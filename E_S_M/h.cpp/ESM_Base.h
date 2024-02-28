@@ -1,0 +1,148 @@
+#pragma once
+#include"E_S_M.h"
+
+namespace Q_A {
+#define GetEleOrder(Order, Index) ((Element*)Order.KeySpace)[Index]
+
+	extern Element EmptyElement;
+
+	bool UniversalSetTest(Element& Ele, Set& S);
+
+	extern Set UniversalSet;
+
+	bool NullSetTest(Element& Ele, Set& S);
+
+	extern Set NullSet;
+
+	bool NullElementSetTest(Element& Ele, Set& S);
+
+	extern Set NullElementSet;
+
+	bool OrderedPairTest(Element& Ele, Set& S);
+
+	extern Set OrderedPairSet;
+
+	bool NewOrderedPairFunction(Element& Domain, Element& Range);
+
+	extern Map NewOrderedPair;
+
+	bool GetPairFirstElementFunction(Element& Domain, Element& Range);
+
+	extern Map GetPairFirstElement;
+
+	bool GetPairSecoundElementFunction(Element& Doamin, Element& Range);
+
+	extern Map GetPairSecoundElement;
+
+	bool PutPairFirstElementFunction(Element& Domain, Element& Range);
+
+	extern Map PutPairFirstElement;
+
+	bool PutPairSecoundElementFunction(Element& Domain, Element& Range);
+
+	extern Map PutPairSecoundElement;
+
+#define GetUIntElement(Ele) (*(unsigned int*)Ele.KeySpace)
+
+	bool UIntSetTest(Element& Ele, Set& S);
+
+	extern Set UIntSet;
+
+	bool ResizeElementFun(Element& Domain, Element& Range);
+
+	extern Map ResizeElement;
+
+	bool ReleaseElementFun(Element& Domain, Element& Range);
+
+	extern Map ReleaseElement;
+
+	bool CopyElementFun(Element& Domain, Element& Range);
+
+	extern Map CopyElement;
+
+#define GetMapElement(MapEle) (*(Map*)MapEle.KeySpace)
+
+	bool ActiveMapSetTest(Element& Doamin, Set& S);
+
+	extern Set ActiveMapSet;
+
+	bool ActiveMapExecuteFun(Element& Domain, Element& Range);
+
+	extern Map ActiveMapExecute;
+
+#define GetCharElement(Ele) (*(char*)Ele.KeySpace)
+
+	bool CharSetTest(Element& Ele, Set& S);
+
+	extern Set CharSet;
+
+	bool CharZeroFunction(Element& Domain, Element& Range);
+
+	extern Map CharZero;
+
+	bool CharNextFunction(Element& Domain, Element& Range);
+
+	extern Map CharNext;
+
+	bool ElementOrderSetTest(Element& Ele, Set& S);
+
+	extern Set ElementOrderSet;
+
+	bool ElementOrderIndexPairSetTest(Element& Ele, Set& S);
+
+	extern Set ElementOrderIndexPairSet;
+
+	bool NewUIntElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map NewUIntElementOrder;
+
+	bool UIntGetElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map UIntGetElementOrder;
+
+	bool UIntPutElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map UIntPutElementOrder;
+
+#define GetBoolElement(Ele) (*(bool*)Ele.KeySpace)
+
+	bool BoolSetTest(Element& Doamin, Set& S);
+
+	extern Set BoolSet;
+
+#define GetPointerElement(Ele) (*(void**)Ele.KeySpace)
+
+	bool PointerSetTest(Element& Ele, Set& S);
+
+	extern Set PointerSet;
+
+#define GetPointerSElement(Ele,Index) (((void**)Ele.KeySpace)[Index])
+
+	bool PointerSSetTest(Element& Ele, Set& S);
+
+	extern Set PointerSSet;
+
+	bool PointerSUIntPairSetTest(Element& Ele, Set& S);
+
+	extern Set PointerSUIntPairSet;
+
+	bool GetPointerSFunction(Element& Domain, Element& Range);
+
+	extern Map GetPointerS;
+
+	bool PutPointerSFunction(Element& Domain, Element& Range);
+
+	extern Map PutPointerS;
+
+	bool TwoCharPairSetTest(Element& Domain, Set& S);
+
+	extern Set TwoCharPairSet;
+
+	bool TwoCharEqualFunction(Element& Domain, Element& Range);
+
+	extern Map TwoCharEqual;
+
+	bool ElementEqualFunction(Element& Domain, Element& Range);
+
+	extern Map ElementEqual;
+}

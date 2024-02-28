@@ -1,0 +1,276 @@
+#include"ESM_Base.h"
+
+namespace Q_A {
+	Element EmptyElement(0, 0);
+
+	bool UniversalSetTest(Element& Ele, Set& S)
+	{
+		return true;
+	}
+
+	Set UniversalSet(EmptyElement, UniversalSetTest);
+
+	bool NullSetTest(Element& Ele, Set& S)
+	{
+		return false;
+	}
+
+	Set NullSet(EmptyElement, NullSetTest);
+
+	bool NullElementSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size == 0;
+	}
+
+	Set NullElementSet(EmptyElement, NullElementSetTest);
+
+	bool OrderedPairTest(Element& Ele, Set& S)
+	{
+		return Ele.Size == sizeof(Element) * 2;
+	}
+
+	Set OrderedPairSet(EmptyElement, OrderedPairTest);
+
+	bool NewOrderedPairFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element) * 2;
+		Range.KeySpace = (char*)new Element[2];
+		return true;
+	}
+
+	Map NewOrderedPair(&NullElementSet, &NullElementSet, NewOrderedPairFunction);
+
+	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(Range, 0) &= Domain;
+		return true;
+	}
+
+	Map GetPairFirstElement(&UniversalSet, &OrderedPairSet, GetPairFirstElementFunction);
+
+	bool GetPairSecoundElementFunction(Element& Domain, Element& Range) {
+		GetEleOrder(Range, 1) &= Domain;
+		return true;
+	}
+
+	Map GetPairSecountElement(&UniversalSet, &OrderedPairSet, GetPairSecoundElementFunction);
+
+	bool PutPairFirstElementFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(Domain,0);
+		return true;
+	}
+
+	Map PutPairFirstElement(&OrderedPairSet, &UniversalSet, PutPairFirstElementFunction);
+
+	bool PutPairSecoundElementFunction(Element& Domain, Element& Range) 
+	{ 
+		Range &= GetEleOrder(Domain, 1);
+		return true;
+	}
+
+	Map PutPairSecoundElement(&OrderedPairSet, &UniversalSet, PutPairSecoundElementFunction);
+
+	bool UIntSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size==sizeof(unsigned int);
+	}
+
+	Set UIntSet(EmptyElement, UIntSetTest);
+
+	bool ResizeElementFun(Element& Domain, Element& Range)
+	{
+		Range.Size = GetUIntElement(Domain);
+		Range.KeySpace = new char[Range.Size];
+		return true;
+	}
+
+	Map ResizeElement(&UIntSet, &NullElementSet, ResizeElementFun);
+
+	bool ReleaseElementFun(Element& Doamin, Element& Range)
+	{
+		if (Range.Size) {
+			delete[] Range.KeySpace;
+			Range.Size = 0;
+			Range.KeySpace = nullptr;
+		}
+		return true;
+	}
+
+	Map ReleaseElement(&NullElementSet, &UniversalSet, ReleaseElementFun);
+
+	bool CopyElementFun(Element& Domain, Element& Range)
+	{
+		Range.Size = Domain.Size;
+		Range.KeySpace = new char[Range.Size];
+		for (unsigned int midI = 0; midI < Range.Size; midI++) {
+			Range.KeySpace[midI] = Domain.KeySpace[midI];
+		}
+		return true;
+	}
+
+	Map CopyElement(&UniversalSet, &NullElementSet, CopyElementFun);
+
+	bool ActiveMapSetTest(Element& Ele, Set& S)
+	{
+		if (Ele.Size != sizeof(Element) * 3) {
+			return false;
+		}
+		return GetEleOrder(Ele, 2).Size == sizeof(Map);
+	}
+
+	Set ActiveMapSet(EmptyElement, ActiveMapSetTest);
+
+	bool ActiveMapExecuteFun(Element& Domain, Element& Range)
+	{
+		return GetMapElement(GetEleOrder(Domain,2)).MapActive(GetEleOrder(Domain,0),GetEleOrder(Domain,1));
+	}
+
+	Map ActiveMapExecute(&ActiveMapSet, &ActiveMapSet, ActiveMapExecuteFun);
+
+	bool CharSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size == sizeof(char);
+	}
+
+	Set CharSet(EmptyElement, CharSetTest);
+
+	bool CharZeroFunction(Element& Domain, Element& Range)
+	{
+		GetCharElement(Range) = '\0';
+		return true;
+	}
+
+	Map CharZero(&NullElementSet, &CharSet, CharZeroFunction);
+
+	bool CharNextFunction(Element& Domain, Element& Range)
+	{
+		return GetCharElement(Range)++;
+	}
+
+	Map CharNext(&NullElementSet, &CharSet, CharNextFunction);
+
+	bool ElementOrderSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size % sizeof(Element) == 0;
+	}
+
+	Set ElementOrderSet(EmptyElement, ElementOrderSetTest);
+
+	bool ElementOrderIndexPairSetTest(Element& Ele, Set& S)
+	{
+		if (Ele.Size != 2 * sizeof(Element)) {
+			return false;
+		}
+		if (GetEleOrder(Ele, 1).Size != sizeof(int)) {
+			return false;
+		}
+		return true;
+	}
+
+	Set ElementOrderIndexPairSet(EmptyElement, ElementOrderIndexPairSetTest);
+
+	bool NewUIntElementOrderFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element) * GetUIntElement(Domain);
+		Range.KeySpace = new char[Range.Size];
+		return true;
+	}
+
+	Map NewUIntElementOrder(&UIntSet, &NullElementSet, NewUIntElementOrderFunction);
+	
+	bool UIntGetElementOrderFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(GetEleOrder(Domain, 0), GetUIntElement(GetEleOrder(Domain, 1)));
+		return true;
+	}
+
+	Map UIntGetElementOrder(&ElementOrderIndexPairSet, &NullElementSet, UIntGetElementOrderFunction);
+
+	bool UIntPutElementOrderFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))) &= Domain;
+		return true;
+	}
+
+	Map UIntPutElementOrder(&NullElementSet, &ElementOrderIndexPairSet, UIntPutElementOrderFunction);
+
+	bool BoolSetTest(Element& Domain, Set& S)
+	{
+		return Domain.Size == sizeof(bool);
+	}
+
+	Set BoolSet(EmptyElement, BoolSetTest);
+
+	bool PointerSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size == sizeof(void*);
+	}
+
+	Set PointerSet(EmptyElement, PointerSetTest);
+
+	bool PointerSSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size % sizeof(void*) == 0;
+	}
+
+	Set PointerSSet(EmptyElement, PointerSSetTest);
+
+	bool PointerSUIntPairSetTest(Element& Ele, Set& S)
+	{
+		if (Ele.Size != sizeof(Element) * 2) {
+			return false;
+		}
+		return GetEleOrder(Ele, 0).Size == sizeof(void*) && GetEleOrder(Ele, 1).Size == sizeof(unsigned int);
+	}
+
+	Set PointerSUIntPairSet(EmptyElement, PointerSUIntPairSetTest);
+
+	bool GetPointerSFunction(Element& Domain, Element& Range)
+	{
+		return GetPointerElement(Range) = GetPointerSElement(GetEleOrder(Domain, 0), GetUIntElement(GetEleOrder(Domain, 1)));
+	}
+
+	Map GetPointerS(&PointerSUIntPairSet, &PointerSet, GetPointerSFunction);
+
+	bool PutPointerSFunction(Element& Domain, Element& Range)
+	{
+		return GetPointerSElement(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))) = GetPointerElement(Domain);
+	}
+
+	Map PutPointerS(&PointerSet, &PointerSUIntPairSet, PutPointerSFunction);
+
+	bool TwoCharPairSetTest(Element& Domain, Set& S)
+	{
+		if (Domain.Size != sizeof(Element) * 2) {
+			return true;
+		}
+		return GetEleOrder(Domain, 0).Size == sizeof(char) && GetEleOrder(Domain, 1).Size == sizeof(char);
+	}
+
+	Set TwoCharPairSet(EmptyElement, TwoCharPairSetTest);
+
+	bool TwoCharEqualFunction(Element& Domain, Element& Range)
+	{
+		return GetBoolElement(Range) = (GetCharElement(GetEleOrder(Domain, 0)) == GetCharElement(GetEleOrder(Domain, 1)));
+	}
+
+	Map TwoCharEqual(&TwoCharPairSet, &BoolSet, TwoCharEqualFunction);
+
+	bool ElementEqualFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size != GetEleOrder(Domain, 1).Size) {
+			GetBoolElement(Range) = false;
+			return true;
+		}
+		for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+			if (GetEleOrder(Domain, 0).KeySpace[midI] != GetEleOrder(Domain, 1).KeySpace[midI]) {
+				GetBoolElement(Range) = false;
+				return true;
+			}
+		}
+		return true;
+	}
+
+	Map ElementEqual(&OrderedPairSet, &BoolSet, ElementEqualFunction);
+}
