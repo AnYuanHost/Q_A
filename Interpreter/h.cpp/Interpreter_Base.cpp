@@ -124,5 +124,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map MapActiveOrderJump(&UIntSet, &MapAcyiveOrderIndexPairSet, MapActiveOrderJumpFunction);
+	Map MapActiveOrderJump(&UIntSet, &MapActiveOrderIndexPairSet, MapActiveOrderJumpFunction);
 }
