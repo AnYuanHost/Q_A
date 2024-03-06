@@ -43,7 +43,7 @@ namespace Q_A {
                 }
                 else {
                     GetUIntOrder(Range, Index)++;
-                    if(GetUIntOrder(Range, Index) != GetUIntOrder(Range, Index + 1)){
+                    if (GetUIntOrder(Range, Index) != GetUIntOrder(Range, Index + 1)) {
                         NextState = false;
                     }
                     break;
@@ -124,7 +124,7 @@ namespace Q_A {
                 GetUIntElement(GetEleOrder(MapOrder[midK], 1)) = CodeBasePointer[midK / 3];
                 midK++;
                 MapOrder[midK].Size = sizeof(Map);
-                MapOrder[midK].KeySpace = (char*) & PutADomainEleMapActiveOrder;
+                MapOrder[midK].KeySpace = (char*)&PutADomainEleMapActiveOrder;
                 midK++;
             }
             if (CodeBasePointer[midJ + 2] > 0) {
@@ -204,7 +204,7 @@ namespace Q_A {
             delete[] Range.KeySpace;
         }
         Range.Size = GetUIntElement(GetEleOrder(Domain, 1)) * sizeof(Element);
-        Range.KeySpace = (char*)new Element[GetUIntElement(GetEleOrder(Domain,1))];
+        Range.KeySpace = (char*)new Element[GetUIntElement(GetEleOrder(Domain, 1))];
         return true;
     }
 
@@ -251,5 +251,8 @@ namespace Q_A {
         if (Ele.Size % sizeof(Element) != 0) {
             return false;
         }
+        return true;
     }
+
+    Set AskAndAnswerorder(EmptyElement, AskAndAnswerOrderTest);
 }

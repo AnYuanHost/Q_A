@@ -24,6 +24,9 @@
     <ClInclude Include="h.cpp\WinThread.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\All_Interpreter.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Interpreter_Base.cpp">

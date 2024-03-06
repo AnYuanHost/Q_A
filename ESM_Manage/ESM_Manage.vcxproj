@@ -127,6 +127,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="h.cpp\All_ESM_Manage.h" />
     <ClInclude Include="h.cpp\ESM_Manage.h" />
   </ItemGroup>
   <ItemGroup>

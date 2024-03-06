@@ -33,6 +33,9 @@
     <ClInclude Include="h.cpp\WinStream.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\All_E_S_M.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\E_S_M.cpp">

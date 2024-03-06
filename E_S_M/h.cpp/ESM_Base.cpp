@@ -204,7 +204,7 @@ namespace Q_A {
 			midEleOrder[midI] = RangeEleOrder[midI];
 		}
 		midEleOrder[Number] &= Domain;
-		Range.Size = (Number + 1) * sizeof(Element);
+		Range.Size = long long(Number + 1) * sizeof(Element);
 		delete[] Range.KeySpace;
 		Range.KeySpace = (char*)midEleOrder;
 		return true;
@@ -212,10 +212,10 @@ namespace Q_A {
 
 	Map PushElementOrder(&UniversalSet, &ElementOrderSet, PushElementOrderFunction);
 
-	bool HeadOutElementOrderFunction(Element& Domain, Element& Range)
+	bool HeadPopElementOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = Domain.Size / sizeof(Element) - 1;
-		Element* midEleOrder = new Element[Number - 1];
+		Element* midEleOrder = new Element[Number];
 		Element* DomainEleOrder = (Element*)Domain.KeySpace;
 		for (unsigned int midI = 0; midI < Number; midI++) {
 			midEleOrder[midI] = DomainEleOrder[midI + 1];
@@ -227,12 +227,12 @@ namespace Q_A {
 		return true;
 	}
 
-	Map HeadOutElementOrder(&ElementOrderSet, &NullElementSet, HeadOutElementOrderFunction);
+	Map HeadPopElementOrder(&ElementOrderSet, &NullElementSet, HeadPopElementOrderFunction);
 
-	bool TailOutElementOrderFunction(Element& Domain, Element& Range)
+	bool TailPopElementOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = Domain.Size / sizeof(Element) - 1;
-		Element* midEleOrder = new Element[Number - 1];
+		Element* midEleOrder = new Element[Number];
 		Element* DomainEleOrder = (Element*)Domain.KeySpace;
 		for (unsigned int midI = 0; midI < Number; midI++) {
 			midEleOrder[midI] = DomainEleOrder[midI + 1];
@@ -244,7 +244,29 @@ namespace Q_A {
 		return true;
 	}
 
-	Map TailOutElementOrder(&ElementOrderSet, &NullElementSet, TailOutElementOrderFunction);
+	Map TailPopElementOrder(&ElementOrderSet, &NullElementSet, TailPopElementOrderFunction);
+
+	bool RandomPopElementOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Number = GetEleOrder(Domain, 0).Size / sizeof(Element) - 1;
+		unsigned int Place = GetUIntElement(GetEleOrder(Domain, 1));
+		Element* midEleOrder = new Element[Number];
+		Element* DomainEleOrder = (Element*)GetEleOrder(Domain, 0).KeySpace;
+		unsigned int midI;
+		for (midI = 0; midI < Place; midI++) {
+			midEleOrder[midI] = DomainEleOrder[midI];
+		}
+		Range &= DomainEleOrder[midI];
+		for (; midI < Number; midI++) {
+			midEleOrder[midI] = DomainEleOrder[midI + 1];
+		}
+		delete[] GetEleOrder(Domain, 0).KeySpace;
+		GetEleOrder(Domain, 0).Size = Number * sizeof(Element);
+		GetEleOrder(Domain, 0).KeySpace = (char*)midEleOrder;
+		return false;
+	}
+
+	Map RandomPopElementOrder(&ElementOrderIndexPairSet, &NullElementSet, TailPopElementOrderFunction);
 
 	bool BoolSetTest(Element& Domain, Set& S)
 	{

@@ -108,13 +108,17 @@ namespace Q_A {
 
 	extern Map PushElementOrder;
 
-	bool HeadOutElementOrderFunction(Element& Domain, Element& Range);
+	bool HeadPopElementOrderFunction(Element& Domain, Element& Range);
 
-	extern Map HeadOutElementOrder;
+	extern Map HeadPopElementOrder;
 
-	bool TailOutElementOrderFunction(Element& Domain, Element& Range);
+	bool TailPopElementOrderFunction(Element& Domain, Element& Range);
 
-	extern Map TailOutElementOrder;
+	extern Map TailPopElementOrder;
+
+	bool RandomPopElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map RandomPopElementOrder;
 
 #define GetBoolElement(Ele) (*(bool*)Ele.KeySpace)
 

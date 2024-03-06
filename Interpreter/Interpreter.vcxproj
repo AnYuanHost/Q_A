@@ -127,6 +127,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="h.cpp\All_Interpreter.h" />
     <ClInclude Include="h.cpp\Code_Base.h" />
     <ClInclude Include="h.cpp\Interpreter_Base.h" />
     <ClInclude Include="h.cpp\WinThread.h" />

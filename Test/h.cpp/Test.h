@@ -1,0 +1,5 @@
+#pragma once
+#include"../../ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"../../E_S_M/h.cpp/All_E_S_M.h"
+#include"../../Interpreter/h.cpp/All_Interpreter.h"
+#include"../../Q_A/h.cpp/All_Q_A.h"
