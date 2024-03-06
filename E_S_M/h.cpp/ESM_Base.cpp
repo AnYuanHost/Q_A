@@ -195,6 +195,57 @@ namespace Q_A {
 
 	Map UIntPutElementOrder(&NullElementSet, &ElementOrderIndexPairSet, UIntPutElementOrderFunction);
 
+	bool PushElementOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Number = Range.Size / sizeof(Element);
+		Element* midEleOrder = new Element[Number + 1];
+		Element* RangeEleOrder = (Element*)Range.KeySpace;
+		for (unsigned int midI = 0; midI < Number; midI++) {
+			midEleOrder[midI] = RangeEleOrder[midI];
+		}
+		midEleOrder[Number] &= Domain;
+		Range.Size = (Number + 1) * sizeof(Element);
+		delete[] Range.KeySpace;
+		Range.KeySpace = (char*)midEleOrder;
+		return true;
+	}
+
+	Map PushElementOrder(&UniversalSet, &ElementOrderSet, PushElementOrderFunction);
+
+	bool HeadOutElementOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Number = Domain.Size / sizeof(Element) - 1;
+		Element* midEleOrder = new Element[Number - 1];
+		Element* DomainEleOrder = (Element*)Domain.KeySpace;
+		for (unsigned int midI = 0; midI < Number; midI++) {
+			midEleOrder[midI] = DomainEleOrder[midI + 1];
+		}
+		Range &= DomainEleOrder[0];
+		Domain.Size = Number * sizeof(Element);
+		delete[] Domain.KeySpace;
+		Domain.KeySpace = (char*)midEleOrder;
+		return true;
+	}
+
+	Map HeadOutElementOrder(&ElementOrderSet, &NullElementSet, HeadOutElementOrderFunction);
+
+	bool TailOutElementOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Number = Domain.Size / sizeof(Element) - 1;
+		Element* midEleOrder = new Element[Number - 1];
+		Element* DomainEleOrder = (Element*)Domain.KeySpace;
+		for (unsigned int midI = 0; midI < Number; midI++) {
+			midEleOrder[midI] = DomainEleOrder[midI + 1];
+		}
+		Range &= DomainEleOrder[Number];
+		Domain.Size = Number * sizeof(Element);
+		delete[] Domain.KeySpace;
+		Domain.KeySpace = (char*)midEleOrder;
+		return true;
+	}
+
+	Map TailOutElementOrder(&ElementOrderSet, &NullElementSet, TailOutElementOrderFunction);
+
 	bool BoolSetTest(Element& Domain, Set& S)
 	{
 		return Domain.Size == sizeof(bool);

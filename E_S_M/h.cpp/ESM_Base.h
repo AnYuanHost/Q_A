@@ -104,6 +104,18 @@ namespace Q_A {
 
 	extern Map UIntPutElementOrder;
 
+	bool PushElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map PushElementOrder;
+
+	bool HeadOutElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map HeadOutElementOrder;
+
+	bool TailOutElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map TailOutElementOrder;
+
 #define GetBoolElement(Ele) (*(bool*)Ele.KeySpace)
 
 	bool BoolSetTest(Element& Doamin, Set& S);
