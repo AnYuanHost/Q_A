@@ -38,7 +38,7 @@ namespace Q_A {
 
 	extern Map ReleaseCodeBaseMapOrder;
 
-	bool AskAndAnswerOrderTest(Element& Ele, Set& S);
+	bool AskAndAnswerExampleTest(Element& Ele, Set& S);
 
-	extern Set AskAndAnswerorder;
+	extern Set AskAndAnswerExample;
 }

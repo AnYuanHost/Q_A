@@ -23,5 +23,8 @@
     <ClCompile Include="h.cpp\Test.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="h.cpp\MainCpp.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

@@ -130,6 +130,7 @@
     <ClInclude Include="h.cpp\Test.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\MainCpp.cpp" />
     <ClCompile Include="h.cpp\Test.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -246,13 +246,10 @@ namespace Q_A {
 
     Map ReleaseCodeBaseMapOrder(&UnsignedIntOrderSet, &MapActiveOrderSet, ReleaseCodeBaseMapOrderFunction);
 
-    bool AskAndAnswerOrderTest(Element& Ele, Set& S)
+    bool AskAndAnswerExampleTest(Element& Ele, Set& S)
     {
-        if (Ele.Size % sizeof(Element) != 0) {
-            return false;
-        }
-        return true;
+        return Ele.Size == sizeof(Element) * 2;
     }
 
-    Set AskAndAnswerorder(EmptyElement, AskAndAnswerOrderTest);
+    Set AskAndAnswerExample(EmptyElement, AskAndAnswerExampleTest);
 }
