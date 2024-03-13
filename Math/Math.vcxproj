@@ -129,10 +129,12 @@
   <ItemGroup>
     <ClInclude Include="h.cpp\All_Math.h" />
     <ClInclude Include="h.cpp\Data.h" />
+    <ClInclude Include="h.cpp\Linear_Algebra.h" />
     <ClInclude Include="h.cpp\Math_Base.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Data.cpp" />
+    <ClCompile Include="h.cpp\Linear_Algebra.cpp" />
     <ClCompile Include="h.cpp\Math_Base.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

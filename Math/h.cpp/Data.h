@@ -1,10 +1,17 @@
 #pragma once
 #include"Math_Base.h"
+#include"Linear_Algebra.h"
 
 namespace Q_A {
 
 #define DataStringSet UniversalSet
 
-	
+	bool MinkowskiDistanceParameterOrderTest(Element& Ele, Set& S);
+
+	extern Set MinkowskiDistanceParameterOrder;
+
+	bool MinkowskiDistanceEvaluationFunction(Element& Domain, Element& Range);
+
+	extern Map MinkowskiDistanceEvaluation;
 
 }

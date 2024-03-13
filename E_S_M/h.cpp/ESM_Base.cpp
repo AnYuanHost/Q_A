@@ -3,6 +3,20 @@
 namespace Q_A {
 	Element EmptyElement(0, 0);
 
+	bool SetSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size = sizeof(Set);
+	}
+
+	Set SetSet(EmptyElement, SetSetTest);
+
+	bool MapSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size == sizeof(Map);
+	}
+
+	Set MapSet(EmptyElement, MapSetTest);
+
 	bool UniversalSetTest(Element& Ele, Set& S)
 	{
 		return true;

@@ -6,6 +6,14 @@ namespace Q_A {
 
 	extern Element EmptyElement;
 
+	bool SetSetTest(Element& Ele, Set& S);
+
+	extern Set SetSet;
+
+	bool MapSetTest(Element& Ele, Set& S);
+
+	extern Set MapSet;
+
 	bool UniversalSetTest(Element& Ele, Set& S);
 
 	extern Set UniversalSet;
