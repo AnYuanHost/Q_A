@@ -21,9 +21,6 @@
     <ClInclude Include="h.cpp\ESM_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\Q_A_MathBase.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="h.cpp\Math_Language.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -42,9 +39,6 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\ESM_Base.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="h.cpp\Q_A_MathBase.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\Math_Language.cpp">

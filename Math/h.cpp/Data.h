@@ -14,4 +14,8 @@ namespace Q_A {
 
 	extern Map MinkowskiDistanceEvaluation;
 
+	bool K_MeansEvaluationParameterOrderTest(Element& Ele, Set& S);
+
+	extern Set K_MeansEvaluationParameterOrder;
+
 }

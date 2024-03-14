@@ -33,4 +33,19 @@ namespace Q_A {
     }
 
     Map MinkowskiDistanceEvaluation(&MinkowskiDistanceParameterOrder, &DoubleSet, MinkowskiDistanceEvaluationFunction);
+
+    bool K_MeansEvaluationParameterOrderTest(Element& Ele, Set& S)
+    {
+        if (Ele.Size == sizeof(Element) * 4) {
+            if (UIntSetTest(GetEleOrder(Ele, 0), UIntSet) &&
+                DoubleMatrixSetTest(GetEleOrder(Ele,1), DoubleMatrixSet) &&
+                UnsignedIntOrderSetTest(GetEleOrder(Ele, 2), UnsignedIntOrderSet)&&
+                DoubleMatrixSetTest(GetEleOrder(Ele,3),DoubleMatrixSet)) {
+                unsigned int SPower = GetUIntElement(GetEleOrder(Ele, 0));
+            }
+        }
+        return false;
+    }
+
+    Set K_MeansEvaluationParameterOrder(EmptyElement, K_MeansEvaluationParameterOrderTest);
 }

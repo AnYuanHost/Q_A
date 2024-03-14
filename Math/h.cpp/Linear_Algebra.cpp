@@ -19,4 +19,5 @@ namespace Q_A {
 	}
 
 	Set DoubleMatrixSet(EmptyElement, DoubleMatrixSetTest);
+
 }

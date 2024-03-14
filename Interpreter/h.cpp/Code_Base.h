@@ -1,5 +1,6 @@
 #pragma once
 #include"Interpreter_Base.h"
+#include"../../Math/h.cpp/All_Math.h"
 
 namespace Q_A {
 	constexpr unsigned int High_1_UInt = 1 << (sizeof(unsigned int) * 8 - 1);
@@ -7,12 +8,6 @@ namespace Q_A {
 	bool PermutationDeviceParameterSetTest(Element& Ele, Set& S);
 
 	extern Set PermutationDeviceParameterSet;
-
-#define GetUIntOrder(Ele,Index) (((unsigned int*)Ele.KeySpace)[Index])
-
-	bool UnsignedIntOrderSetTest(Element& Ele, Set& S);
-
-	extern Set UnsignedIntOrderSet;
 
 	bool InitializeCodeBaseFunction(Element& Domain, Element& Range);
 
