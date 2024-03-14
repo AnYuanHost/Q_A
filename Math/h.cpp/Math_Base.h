@@ -51,6 +51,10 @@ namespace Q_A {
 
 	extern Set UnsignedIntOrderSet;
 
+	bool UIntOrderOrderSetTest(Element& Ele, Set& S);
+
+	extern Set UIntOrderOrderSet;
+
 #define GetDoubleElement(Ele) (*(double*)Ele.KeySpace)
 
 	bool DoubleSetTest(Element& Ele, Set& S);

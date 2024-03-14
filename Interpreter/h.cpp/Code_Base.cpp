@@ -15,6 +15,22 @@ namespace Q_A {
 
     Set UnsignedIntOrderSet(EmptyElement, UnsignedIntOrderSetTest);
 
+    bool UIntOrderOrderSetTest(Element& Ele, Set& S)
+    {
+        if (ElementOrderSetTest(Ele,ElementOrderSet)) {
+            unsigned int Number = Ele.Size / sizeof(Element);
+            for (unsigned int midI = 0; midI < Number; midI++) {
+                if (!UnsignedIntOrderSetTest(GetEleOrder(Ele, midI), UnsignedIntOrderSet)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    Set UIntOrderOrderSet(EmptyElement, UIntOrderOrderSetTest);
+
     bool InitializeCodeBaseFunction(Element& Domain, Element& Range)
     {
         if (Range.Size) {

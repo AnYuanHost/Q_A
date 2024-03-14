@@ -1,6 +1,6 @@
 #pragma once
 #include"ESM_Base.h"
-#include"Q_A_MathBase.h"
+#include"../../Math/h.cpp/All_Math.h"
 
 namespace Q_A {
 

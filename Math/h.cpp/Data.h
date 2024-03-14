@@ -18,4 +18,8 @@ namespace Q_A {
 
 	extern Set K_MeansEvaluationParameterOrder;
 
+	bool K_MeansEvaluationFunction(Element& Domain, Element& Range);
+
+	extern Map K_MeansEvaluation;
+
 }
