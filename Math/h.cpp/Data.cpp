@@ -102,8 +102,58 @@ namespace Q_A {
 
     bool K_MeansRandomMeansFunction(Element& Domain, Element& Range)
     {
+        unsigned int K_Number = GetUIntElement(GetEleOrder(Range, 0));
+        unsigned int DataLength = GetUIntOrder(GetEleOrder(Range, 3), 1);
+        unsigned int RandomIndex;
+        unsigned int midI, midJ, midK;
+        double* MeansData, * DataMatrix;
 
-        return false;
+        Element RandomDouble(sizeof(double), (char*)new double[1]);
+
+        Element K_Section(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+        GetEleOrder(K_Section, 0).Size = GetEleOrder(K_Section, 1).Size = sizeof(double);
+        GetEleOrder(K_Section, 0).KeySpace = (char*)new double[1];
+        GetEleOrder(K_Section, 1).KeySpace = (char*)new double[1];
+
+        GetDoubleElement(GetEleOrder(K_Section, 0)) = 0;
+        GetDoubleElement(GetEleOrder(K_Section, 1)) = GetUIntElement(GetEleOrder(Range, 3));
+
+        GetEleOrder(Range, 1).Size = sizeof(unsigned int) * 2 + sizeof(double) * K_Number * DataLength;
+        GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
+
+        GetUIntOrder(GetEleOrder(Range, 1), 0) = K_Number;
+        GetUIntOrder(GetEleOrder(Range, 1), 1) = DataLength;
+
+        MeansData = (double*)(GetEleOrder(Range, 1).KeySpace + sizeof(unsigned int) * 2);
+        DataMatrix = (double*)(GetEleOrder(Range, 3).KeySpace + sizeof(unsigned int) * 2);
+
+        for (midI = 0; midI < K_Number; midI++) {
+            RandomUniformRealInRangeFunction(K_Section, RandomDouble);
+            RandomIndex = GetDoubleElement(RandomDouble);
+            for (midJ = 0; midJ < midI; midJ++) {
+                for (midK = 0; midK < DataLength; midK++) {
+                    if (MeansData[midJ * DataLength + midK] != DataMatrix[RandomIndex * DataLength + midK]) {
+                        break;
+                    }
+                }
+                if (midK == DataLength) {
+                    break;
+                }
+            }
+            if (midJ != midI) {
+                midI--;
+                continue;
+            }
+            for (midJ = 0; midJ < DataLength; midJ++) {
+                MeansData[midI * DataLength + midJ] = DataMatrix[RandomIndex * DataLength + midJ];
+            }
+        }
+
+        ReleaseElementFun(EmptyElement, RandomDouble);
+        ReleaseElementFun(EmptyElement, GetEleOrder(K_Section, 0));
+        ReleaseElementFun(EmptyElement, GetEleOrder(K_Section, 1));
+        ReleaseElementFun(EmptyElement, K_Section);
+        return true;
     }
 
     Map K_MeansRandomMeans(&NullElementSet, &ElementOrderSet, K_MeansRandomMeansFunction);
