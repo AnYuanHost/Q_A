@@ -22,4 +22,7 @@ namespace Q_A {
 
 	extern Map K_MeansEvaluation;
 
+	bool K_MeansRandomMeansFunction(Element& Domain, Element& Range);
+
+	extern Map K_MeansRandomMeans;
 }

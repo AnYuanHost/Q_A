@@ -45,6 +45,16 @@ namespace Q_A {
 
 	extern Element BaseMathFunctionMapSet;
 
+#define GetDoubleElement(Ele) (*(double*)Ele.KeySpace)
+
+	bool DoubleSetTest(Element& Ele, Set& S);
+
+	extern Set DoubleSet;
+
+	bool DoublePairSetTest(Element& Ele, Set& S);
+
+	extern Set DoublePairSet;
+
 #define GetUIntOrder(Ele,Index) (((unsigned int*)Ele.KeySpace)[Index])
 
 	bool UnsignedIntOrderSetTest(Element& Ele, Set& S);
@@ -55,14 +65,11 @@ namespace Q_A {
 
 	extern Set UIntOrderOrderSet;
 
-#define GetDoubleElement(Ele) (*(double*)Ele.KeySpace)
-
-	bool DoubleSetTest(Element& Ele, Set& S);
-
-	extern Set DoubleSet;
-
 	bool RandomByProbabilityDistributionDescriptionPairTest(Element& Ele, Set& S);
 
 	extern Set RandomByProbabilityDistributionDescrriptionPair;
 
+	bool RandomUniformRealInRangeFunction(Element& Domain, Element& Range);
+
+	extern Map RandomUniformRealInRange;
 }

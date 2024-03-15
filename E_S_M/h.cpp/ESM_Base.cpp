@@ -212,13 +212,14 @@ namespace Q_A {
 	bool PushElementOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = Range.Size / sizeof(Element);
-		Element* midEleOrder = new Element[Number + 1];
+		unsigned int NumberAdd = Number + 1;
+		Element* midEleOrder = new Element[NumberAdd];
 		Element* RangeEleOrder = (Element*)Range.KeySpace;
-		for (unsigned int midI = 0; midI < Number; midI++) {
+		for (unsigned int midI = 0; midI < Number ; midI++) {
 			midEleOrder[midI] = RangeEleOrder[midI];
 		}
 		midEleOrder[Number] &= Domain;
-		Range.Size = long long(Number + 1) * sizeof(Element);
+		Range.Size = long long(Number) * sizeof(Element);
 		delete[] Range.KeySpace;
 		Range.KeySpace = (char*)midEleOrder;
 		return true;
@@ -264,6 +265,9 @@ namespace Q_A {
 	{
 		unsigned int Number = GetEleOrder(Domain, 0).Size / sizeof(Element) - 1;
 		unsigned int Place = GetUIntElement(GetEleOrder(Domain, 1));
+		if (Place >= Number) {
+			return false;
+		}
 		Element* midEleOrder = new Element[Number];
 		Element* DomainEleOrder = (Element*)GetEleOrder(Domain, 0).KeySpace;
 		unsigned int midI;

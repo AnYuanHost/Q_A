@@ -73,6 +73,13 @@ namespace Q_A {
 
 	Set DoubleSet(EmptyElement, DoubleSetTest);
 
+	bool DoublePairSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size == sizeof(double) * 2;
+	}
+
+	Set DoublePairSet(EmptyElement, DoublePairSetTest);
+
 	bool RandomByProbabilityDistributionDescriptionPairTest(Element& Ele, Set& S)
 	{
 		if (Ele.Size == sizeof(Element) * 2) {
@@ -87,4 +94,11 @@ namespace Q_A {
 
 	Set RandomByProbabilityDistributionDescriptionPair(EmptyElement, RandomByProbabilityDistributionDescriptionPairTest);
 
+	bool RandomUniformRealInRangeFunction(Element& Domain, Element& Range)
+	{
+		double* Section = (double*)Domain.KeySpace;
+		return GetDoubleElement(Range) = rand() * (Section[1] - Section[0]) + Section[0];
+	}
+
+	Map RandomUniformRealInRange(&DoublePairSet, &DoubleSet, RandomUniformRealInRangeFunction);
 }

@@ -95,8 +95,17 @@ namespace Q_A {
         ReleaseElementFun(EmptyElement, DoubleAnswer);
 
         GetDoubleElement(Range) = Answer;
-        return false;
+        return true;
     }
 
     Map K_MeansEvaluation(&K_MeansEvaluationParameterOrder, &DoubleSet, K_MeansEvaluationFunction);
+
+    bool K_MeansRandomMeansFunction(Element& Domain, Element& Range)
+    {
+
+        return false;
+    }
+
+    Map K_MeansRandomMeans(&NullElementSet, &ElementOrderSet, K_MeansRandomMeansFunction);
+
 }
