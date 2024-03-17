@@ -9,4 +9,8 @@ namespace Q_A {
 	bool DoubleMatrixSetTest(Element& Ele, Set& S);
 
 	extern Set DoubleMatrixSet;
+
+	bool NewDoubleMatrixFunction(Element& Domain, Element& Range);
+
+	extern Map NewDoubleMatrix;
 }

@@ -25,4 +25,12 @@ namespace Q_A {
 	bool K_MeansRandomMeansFunction(Element& Domain, Element& Range);
 
 	extern Map K_MeansRandomMeans;
+
+	bool K_MeansGetNewMeansGeneralFunction(Element& Domain, Element& Range);
+
+	extern Map K_MeansGetNewMeansGeneral;
+
+	bool K_MeansGetNewMeansPointFunction(Element& Domain, Element& Range);
+
+	extern Map K_MeansGetNewMeansPoint;
 }

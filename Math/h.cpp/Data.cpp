@@ -110,13 +110,9 @@ namespace Q_A {
 
         Element RandomDouble(sizeof(double), (char*)new double[1]);
 
-        Element K_Section(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
-        GetEleOrder(K_Section, 0).Size = GetEleOrder(K_Section, 1).Size = sizeof(double);
-        GetEleOrder(K_Section, 0).KeySpace = (char*)new double[1];
-        GetEleOrder(K_Section, 1).KeySpace = (char*)new double[1];
-
-        GetDoubleElement(GetEleOrder(K_Section, 0)) = 0;
-        GetDoubleElement(GetEleOrder(K_Section, 1)) = GetUIntElement(GetEleOrder(Range, 3));
+        Element K_Section(sizeof(double) * 2, new char[sizeof(double) * 2]);
+        ((double*)(K_Section.KeySpace))[0] = 0;
+        ((double*)(K_Section.KeySpace))[1] = GetUIntElement(GetEleOrder(Range, 3));
 
         GetEleOrder(Range, 1).Size = sizeof(unsigned int) * 2 + sizeof(double) * K_Number * DataLength;
         GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
@@ -140,7 +136,7 @@ namespace Q_A {
                     break;
                 }
             }
-            if (midJ != midI) {
+            if (midJ != midI && midI != 0) {
                 midI--;
                 continue;
             }
@@ -150,12 +146,130 @@ namespace Q_A {
         }
 
         ReleaseElementFun(EmptyElement, RandomDouble);
-        ReleaseElementFun(EmptyElement, GetEleOrder(K_Section, 0));
-        ReleaseElementFun(EmptyElement, GetEleOrder(K_Section, 1));
         ReleaseElementFun(EmptyElement, K_Section);
         return true;
     }
 
     Map K_MeansRandomMeans(&NullElementSet, &ElementOrderSet, K_MeansRandomMeansFunction);
 
+    bool K_MeansGetNewMeansGeneralFunction(Element& Domain, Element& Range)
+    {
+        unsigned int midI, midJ, midK;
+        unsigned int K_MeansNumber = GetUIntElement(GetEleOrder(Range, 0));
+        unsigned int DataNumber = GetUIntElement(GetEleOrder(Range, 3));
+        unsigned int DataLength = GetUIntOrder(GetEleOrder(Range, 3), 1);
+        unsigned int MemoryStep = sizeof(unsigned int) * 4;
+        double MinDistance;
+        unsigned int MeansIndex;
+        unsigned int IndexVectorIndex;
+        bool End = true;
+
+        double* MeansMatrixStart = (double*)(GetEleOrder(Range, 1).KeySpace + sizeof(unsigned int) * 2);
+        double* DataMatrixStart = (double*)(GetEleOrder(Range, 3).KeySpace + sizeof(unsigned int) * 2);
+
+        Element midUIntVector;
+        Element Distance(sizeof(double), (char*)new double[1]);
+        Element MinkowskiDistance(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
+
+        GetEleOrder(MinkowskiDistance, 2).Size = sizeof(unsigned int);
+        GetEleOrder(MinkowskiDistance, 2).KeySpace = new char[sizeof(unsigned int)];
+        GetUIntElement(GetEleOrder(MinkowskiDistance, 2)) = 2;
+        GetEleOrder(MinkowskiDistance, 0).Size = GetEleOrder(MinkowskiDistance, 1).Size = sizeof(double) * DataLength;
+
+        if (GetEleOrder(Range, 2).Size != 0) {
+            for (midI = 0; midI < K_MeansNumber; midI++) {
+                ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), midI));
+            }
+        }
+        else {
+            GetEleOrder(Range, 2).Size = GetUIntElement(GetEleOrder(Range, 0)) * sizeof(Element);
+            GetEleOrder(Range, 2).KeySpace = new char[GetEleOrder(Range, 2).Size];
+            for (midI = 0; midI < GetEleOrder(Range, 2).Size; midI++) {
+                GetEleOrder(Range, 2).KeySpace[midI] = 0;
+            }
+        }
+        for (midI = 0; midI < DataNumber; midI++) {
+            MinDistance = DBL_MAX;
+            GetEleOrder(MinkowskiDistance, 0).KeySpace = (char*)(DataMatrixStart + midI * DataLength);
+            for (midJ = 0; midJ < K_MeansNumber; midJ++) {
+                GetEleOrder(MinkowskiDistance, 1).KeySpace = (char*)(MeansMatrixStart + midJ * DataLength);
+                MinkowskiDistanceEvaluationFunction(MinkowskiDistance, Distance);
+                GetDoubleElement(Distance) = GetDoubleElement(Distance) * GetDoubleElement(Distance);
+                if (GetDoubleElement(Distance) < MinDistance) {
+                    MinDistance = GetDoubleElement(Distance);
+                    MeansIndex = midJ;
+                }
+            }
+            if (GetEleOrder(GetEleOrder(Range, 2), MeansIndex).Size % MemoryStep == 0) {
+                midUIntVector.Size = GetEleOrder(GetEleOrder(Range, 2), MeansIndex).Size + MemoryStep;
+                midUIntVector.KeySpace = new char[midUIntVector.Size];
+                for (midK = 0; midK < GetEleOrder(GetEleOrder(Range, 2), MeansIndex).Size / MemoryStep;midK++) {
+                    unsigned int Start = midK * 4;
+                    GetUIntOrder(midUIntVector, Start) = GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), Start);
+                    GetUIntOrder(midUIntVector, Start + 1) = GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), Start + 1);
+                    GetUIntOrder(midUIntVector, Start + 2) = GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), Start + 2);
+                    GetUIntOrder(midUIntVector, Start + 3) = GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), Start + 3);
+                }
+                ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), MeansIndex));
+                midUIntVector.Size -= sizeof(unsigned int) * 3;
+                GetUIntOrder(midUIntVector, midK * 4) = midI;
+                GetEleOrder(GetEleOrder(Range, 2), MeansIndex) &= midUIntVector;
+            }
+            else {
+                IndexVectorIndex = GetEleOrder(GetEleOrder(Range, 2), MeansIndex).Size / sizeof(unsigned int);
+                GetEleOrder(GetEleOrder(Range, 2), MeansIndex).Size += sizeof(unsigned int);
+                GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), IndexVectorIndex) = midI;
+            }
+        }
+        /**/
+        unsigned int** VectorIndex = new unsigned int* [K_MeansNumber];
+        for (midI = 0; midI < K_MeansNumber; midI++) {
+            VectorIndex[midI] = (unsigned int*)GetEleOrder(GetEleOrder(Range, 2), midI).KeySpace;
+        }
+        return true;
+    }
+
+    Map K_MeansGetNewMeansGeneral(&NullElementSet, &ElementOrderSet, K_MeansGetNewMeansGeneralFunction);
+
+    bool K_MeansGetNewMeansPointFunction(Element& Domain, Element& Range)
+    {
+        bool K_MeansUpdateStatus = true;
+        unsigned int midI, midJ, midK;
+        unsigned int K_MeansNumber = GetUIntElement(GetEleOrder(Domain, 0));
+        unsigned int DataLength = GetUIntOrder(GetEleOrder(Domain, 3), 1);
+
+        double* MeansMatrixStart = (double*)(GetEleOrder(Domain, 1).KeySpace + sizeof(unsigned int) * 2);
+        double* DataMatrixStart = (double*)(GetEleOrder(Domain, 3).KeySpace + sizeof(unsigned int) * 2);
+
+        unsigned int IndexVectorLength;
+        unsigned int Index;
+
+        Element midDoubleVector(sizeof(double) * DataLength, new char[sizeof(double) * DataLength]);
+        double* NewMeansStart = ((double*)midDoubleVector.KeySpace);
+
+        for (midI = 0; midI < K_MeansNumber; midI++) {
+            for (midJ = 0; midJ < DataLength; midJ++) {
+                NewMeansStart[midJ] = 0.0f;
+            }
+            IndexVectorLength = GetEleOrder(GetEleOrder(Domain, 2), midI).Size / sizeof(unsigned int);
+            for (midJ = 0; midJ < IndexVectorLength; midJ++) {
+                Index = GetUIntOrder(GetEleOrder(GetEleOrder(Domain, 2), midI), midJ);
+                for (midK = 0; midK < DataLength; midK++) {
+                    NewMeansStart[midK] += DataMatrixStart[Index * DataLength + midK] / IndexVectorLength;
+                }
+            }
+            for (midJ = 0; midJ < DataLength; midJ++) {
+                if (NewMeansStart[midJ] !=
+                    MeansMatrixStart[midI * DataLength + midJ]) {
+                    MeansMatrixStart[midI * DataLength + midJ] = NewMeansStart[midJ];
+                    K_MeansUpdateStatus = false;
+                }
+            }
+        }
+        GetBoolElement(Range) = K_MeansUpdateStatus;
+        ReleaseElementFun(EmptyElement, midDoubleVector);
+        return true;
+    }
+
+    Map K_MeansGetNewMeansPoint(&ElementOrderSet, &BoolSet, K_MeansGetNewMeansPointFunction);
 }

@@ -4,6 +4,10 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 17.5.33414.496
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Q_A", "Q_A\Q_A.vcxproj", "{F61D39AE-6201-4E0E-9A14-AC3022882D84}"
+	ProjectSection(ProjectDependencies) = postProject
+		{9DADBC73-34A8-4321-A2E9-1F42486DBFEA} = {9DADBC73-34A8-4321-A2E9-1F42486DBFEA}
+		{F5E98064-1DEC-4C8E-AF7F-EFA8CF6589E4} = {F5E98064-1DEC-4C8E-AF7F-EFA8CF6589E4}
+	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "E_S_M", "E_S_M\E_S_M.vcxproj", "{9F6319A0-D3E1-44E7-9A3E-CA8367B5D373}"
 EndProject

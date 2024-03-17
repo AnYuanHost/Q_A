@@ -6,7 +6,7 @@ namespace Q_A {
 		return Ele.Size % sizeof(double) == 0;
 	}
 
-	Set DoubleVector(EmptyElement, DoubleVectorSetTest);
+	Set DoubleVectorSet(EmptyElement, DoubleVectorSetTest);
 
 	bool DoubleMatrixSetTest(Element& Ele, Set& S)
 	{
@@ -20,4 +20,15 @@ namespace Q_A {
 
 	Set DoubleMatrixSet(EmptyElement, DoubleMatrixSetTest);
 
+	bool NewDoubleMatrixFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Number = GetUIntOrder(Domain, 0) * GetUIntOrder(Domain, 1);
+		Range.Size = sizeof(unsigned int) * 2 + sizeof(double) * Number;
+		Range.KeySpace = new char[Range.Size];
+		GetUIntOrder(Range, 0) = GetUIntOrder(Domain, 0);
+		GetUIntOrder(Range, 1) = GetUIntOrder(Domain, 1);
+		return true;
+	}
+
+	Map NewDoubleMatrix(&UnsignedIntOrderSet, &NullElementSet, NewDoubleMatrixFunction);
 }

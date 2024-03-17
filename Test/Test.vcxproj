@@ -133,6 +133,20 @@
     <ClCompile Include="h.cpp\MainCpp.cpp" />
     <ClCompile Include="h.cpp\Test.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ESM_Manage\ESM_Manage.vcxproj">
+      <Project>{22aea31c-d09a-496f-a0bc-9119652a6189}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\E_S_M\E_S_M.vcxproj">
+      <Project>{9f6319a0-d3e1-44e7-9a3e-ca8367b5d373}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Interpreter\Interpreter.vcxproj">
+      <Project>{df553b70-b4c9-4b15-b23a-93decfbac9f2}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Math\Math.vcxproj">
+      <Project>{f5e98064-1dec-4c8e-af7f-efa8cf6589e4}</Project>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

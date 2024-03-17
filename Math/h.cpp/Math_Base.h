@@ -2,6 +2,7 @@
 #include"../../E_S_M/h.cpp/All_E_S_M.h"
 #include<math.h>
 #include<random>
+#include<float.h>
 
 namespace Q_A {
 

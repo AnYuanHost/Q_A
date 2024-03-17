@@ -94,10 +94,14 @@ namespace Q_A {
 
 	Set RandomByProbabilityDistributionDescriptionPair(EmptyElement, RandomByProbabilityDistributionDescriptionPairTest);
 
+	std::default_random_engine RandomEngine;
+
+	std::uniform_real_distribution<double> UniformIn_0_1(0, 1);
+
 	bool RandomUniformRealInRangeFunction(Element& Domain, Element& Range)
 	{
 		double* Section = (double*)Domain.KeySpace;
-		return GetDoubleElement(Range) = rand() * (Section[1] - Section[0]) + Section[0];
+		return GetDoubleElement(Range) = UniformIn_0_1(RandomEngine) * (Section[1] - Section[0]) + Section[0];
 	}
 
 	Map RandomUniformRealInRange(&DoublePairSet, &DoubleSet, RandomUniformRealInRangeFunction);
