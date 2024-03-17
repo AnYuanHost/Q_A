@@ -221,11 +221,12 @@ namespace Q_A {
                 GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), IndexVectorIndex) = midI;
             }
         }
-        /**/
+        /*
         unsigned int** VectorIndex = new unsigned int* [K_MeansNumber];
         for (midI = 0; midI < K_MeansNumber; midI++) {
             VectorIndex[midI] = (unsigned int*)GetEleOrder(GetEleOrder(Range, 2), midI).KeySpace;
         }
+        */
         return true;
     }
 
@@ -272,4 +273,25 @@ namespace Q_A {
     }
 
     Map K_MeansGetNewMeansPoint(&ElementOrderSet, &BoolSet, K_MeansGetNewMeansPointFunction);
+
+    bool ReleaseK_MeansOrderFunction(Element& Domain, Element& Range)
+    {
+        unsigned int K_Number = GetUIntElement(GetEleOrder(Range, 0));
+
+        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 0));
+        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 1));
+        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 3));
+
+        for (unsigned int midI = 0; midI < K_Number; midI++) {
+            ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), midI));
+        }
+
+        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 2));
+
+        ReleaseElementFun(EmptyElement, Range);
+
+        return true;
+    }
+
+    Map ReleaseK_MeansOrder(&NullElementSet, &K_MeansEvaluationParameterOrder, ReleaseK_MeansOrderFunction);
 }

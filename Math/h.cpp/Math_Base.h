@@ -44,8 +44,6 @@ namespace Q_A {
 
 	extern void* BaseMathFunctionMapPointer[6];
 
-	extern Element BaseMathFunctionMapSet;
-
 #define GetDoubleElement(Ele) (*(double*)Ele.KeySpace)
 
 	bool DoubleSetTest(Element& Ele, Set& S);

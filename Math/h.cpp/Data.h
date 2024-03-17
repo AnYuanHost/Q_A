@@ -33,4 +33,8 @@ namespace Q_A {
 	bool K_MeansGetNewMeansPointFunction(Element& Domain, Element& Range);
 
 	extern Map K_MeansGetNewMeansPoint;
+
+	bool ReleaseK_MeansOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseK_MeansOrder;
 }

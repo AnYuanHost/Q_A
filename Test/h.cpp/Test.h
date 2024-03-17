@@ -6,3 +6,9 @@
 #include"../../Math/h.cpp/All_Math.h"
 
 using namespace Q_A;
+
+int Test_K_Means();
+
+#define Test_Index 1
+
+int Test();

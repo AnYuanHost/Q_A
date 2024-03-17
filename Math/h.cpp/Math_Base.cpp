@@ -62,10 +62,6 @@ namespace Q_A {
 
 	Map IntZero(&NullElementSet, &IntSet, IntZeroFunction);
 
-	void* BaseMathFunctionMapPointer[6] = { &IntZero,&IntSuccessor,&TwoIntAdd,&TwoIntSub,&TwoIntMul,&TwoIntDiv };
-
-	Element BaseMathFunctionMapSet(sizeof(void*) * 6, (char*)BaseMathFunctionMapPointer);
-
 	bool DoubleSetTest(Element& Ele, Set& S)
 	{
 		return Ele.Size == sizeof(double);
