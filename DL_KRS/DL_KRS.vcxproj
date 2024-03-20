@@ -18,6 +18,12 @@
       <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="h.cpp\DL_KRS_Base.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="h.cpp\DL_KRS_Base.cpp" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

@@ -6,9 +6,13 @@ namespace Q_A {
 
 	extern Element EmptyElement;
 
+#define GetSetElement(Ele) (*(Set*)Ele.KeySpace)
+
 	bool SetSetTest(Element& Ele, Set& S);
 
 	extern Set SetSet;
+
+#define GetMapElement (*(Map*)Ele.KeySpace);
 
 	bool MapSetTest(Element& Ele, Set& S);
 
@@ -67,8 +71,6 @@ namespace Q_A {
 	bool CopyElementFun(Element& Domain, Element& Range);
 
 	extern Map CopyElement;
-
-#define GetMapElement(MapEle) (*(Map*)MapEle.KeySpace)
 
 	bool ActiveMapSetTest(Element& Doamin, Set& S);
 

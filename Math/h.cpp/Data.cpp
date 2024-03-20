@@ -86,7 +86,7 @@ namespace Q_A {
                 Index = GetUIntOrder(GetEleOrder(GetEleOrder(Domain, 2), midI), midJ);
                 GetEleOrder(MinkowskiDistance,1).KeySpace = (char*)(DataMatrixStart + Index * DataLength);
                 MinkowskiDistanceEvaluationFunction(MinkowskiDistance, DoubleAnswer);
-                Answer += GetDoubleElement(DoubleAnswer);
+                Answer += GetDoubleElement(DoubleAnswer) * GetDoubleElement(DoubleAnswer);
             }
         }
 

@@ -134,6 +134,9 @@
     <ClCompile Include="h.cpp\Test.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\DL_KRS\DL_KRS.vcxproj">
+      <Project>{12401fe8-6be1-4ec4-bdc7-0967f549720b}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\ESM_Manage\ESM_Manage.vcxproj">
       <Project>{22aea31c-d09a-496f-a0bc-9119652a6189}</Project>
     </ProjectReference>
@@ -143,8 +146,14 @@
     <ProjectReference Include="..\Interpreter\Interpreter.vcxproj">
       <Project>{df553b70-b4c9-4b15-b23a-93decfbac9f2}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Language\Language.vcxproj">
+      <Project>{4b0035f2-cf72-4936-8c9b-b74bcb7cc4fc}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Math\Math.vcxproj">
       <Project>{f5e98064-1dec-4c8e-af7f-efa8cf6589e4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Question_Answer\Question_Answer.vcxproj">
+      <Project>{5d888bff-199a-4c86-a8ce-9632b226c954}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
