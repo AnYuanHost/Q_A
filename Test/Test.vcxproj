@@ -146,6 +146,9 @@
     <ProjectReference Include="..\Interpreter\Interpreter.vcxproj">
       <Project>{df553b70-b4c9-4b15-b23a-93decfbac9f2}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\I_O\I_O.vcxproj">
+      <Project>{b12805e4-1ae6-422d-b4bc-5c2b650a629d}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Language\Language.vcxproj">
       <Project>{4b0035f2-cf72-4936-8c9b-b74bcb7cc4fc}</Project>
     </ProjectReference>

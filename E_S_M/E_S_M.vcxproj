@@ -128,16 +128,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="h.cpp\All_E_S_M.h" />
-    <ClInclude Include="h.cpp\StreamBase.h" />
     <ClInclude Include="h.cpp\ESM_Base.h" />
     <ClInclude Include="h.cpp\E_S_M.h" />
-    <ClInclude Include="h.cpp\WinStream.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\ESM_Base.cpp" />
     <ClCompile Include="h.cpp\E_S_M.cpp" />
-    <ClCompile Include="h.cpp\StreamBase.cpp" />
-    <ClCompile Include="h.cpp\WinStream.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

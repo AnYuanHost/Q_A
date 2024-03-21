@@ -26,6 +26,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Language", "Language\Langua
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Question_Answer", "Question_Answer\Question_Answer.vcxproj", "{5D888BFF-199A-4C86-A8CE-9632B226C954}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "I_O", "I_O\I_O.vcxproj", "{B12805E4-1AE6-422D-B4BC-5C2B650A629D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -98,6 +100,14 @@ Global
 		{5D888BFF-199A-4C86-A8CE-9632B226C954}.Release|x64.Build.0 = Release|x64
 		{5D888BFF-199A-4C86-A8CE-9632B226C954}.Release|x86.ActiveCfg = Release|Win32
 		{5D888BFF-199A-4C86-A8CE-9632B226C954}.Release|x86.Build.0 = Release|Win32
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Debug|x64.ActiveCfg = Debug|x64
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Debug|x64.Build.0 = Debug|x64
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Debug|x86.ActiveCfg = Debug|Win32
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Debug|x86.Build.0 = Debug|Win32
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Release|x64.ActiveCfg = Release|x64
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Release|x64.Build.0 = Release|x64
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Release|x86.ActiveCfg = Release|Win32
+		{B12805E4-1AE6-422D-B4BC-5C2B650A629D}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

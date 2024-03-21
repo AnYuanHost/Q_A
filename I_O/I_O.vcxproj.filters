@@ -15,15 +15,15 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\Q_A_Base.h">
+    <ClInclude Include="h.cpp\All_I_O.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\All_Q_A.h">
+    <ClInclude Include="h.cpp\WinFile.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="h.cpp\Q_A_Base.cpp">
+    <ClCompile Include="h.cpp\WinFile.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

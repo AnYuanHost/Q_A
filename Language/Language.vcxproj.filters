@@ -21,9 +21,15 @@
     <ClInclude Include="h.cpp\All_Language.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Stream_Base.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\C_ANSI_Char.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Stream_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

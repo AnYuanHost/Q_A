@@ -21,8 +21,8 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{f61d39ae-6201-4e0e-9a14-ac3022882d84}</ProjectGuid>
-    <RootNamespace>QA</RootNamespace>
+    <ProjectGuid>{b12805e4-1ae6-422d-b4bc-5c2b650a629d}</ProjectGuid>
+    <RootNamespace>IO</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
@@ -127,11 +127,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\All_Q_A.h" />
-    <ClInclude Include="h.cpp\Q_A_Base.h" />
+    <ClInclude Include="h.cpp\All_I_O.h" />
+    <ClInclude Include="h.cpp\WinFile.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="h.cpp\Q_A_Base.cpp" />
+    <ClCompile Include="h.cpp\WinFile.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

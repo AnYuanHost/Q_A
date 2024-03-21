@@ -1,0 +1,78 @@
+#include"Stream_Base.h"
+
+namespace Q_A {
+	bool CutStreamByRangeOrderTest(Element& Ele, Set& S) {
+		if (Ele.Size == sizeof(Element) * 3) {
+			if (UIntSetTest(GetEleOrder(Ele, 0), UIntSet) &&
+				UIntSetTest(GetEleOrder(Ele, 1), UIntSet) &&
+				UniversalSetTest(GetEleOrder(Ele, 2), UniversalSet)) {
+				if (GetUIntElement(GetEleOrder(Ele, 0)) < GetUIntElement(GetEleOrder(Ele, 1)) &&
+					GetUIntElement(GetEleOrder(Ele, 1)) < GetEleOrder(Ele, 2).Size) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	Set CutStreamByRangeOrder(EmptyElement, CutStreamByRangeOrderTest);
+
+	bool CutStreamByRangeFunction(Element& Domain, Element& Range) {
+		unsigned int Start = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int End = GetUIntElement(GetEleOrder(Domain, 1));
+		char* midStream = GetEleOrder(Domain, 2).KeySpace + Start;
+		Range.Size = Start - End;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		for (unsigned int midI = 0; midI < Range.Size; midI++) {
+			Range.KeySpace[midI] = midStream[midI];
+		}
+		return true;
+	}
+
+	Map CutStreamByRange(&CutStreamByRangeOrder, &NullElementSet, CutStreambyRangeFunction);
+
+	bool CutStreamByRangsOrderTest(Element& Ele, Set& S)
+	{
+		if (Ele.Size == sizeof(Element) * 3) {
+			if (UnsignedIntOrderSetTest(GetEleOrder(Ele, 0), UnsignedIntOrderSet) &&
+				UIntSetTest(GetEleOrder(Ele, 1), UIntSet) &&
+				UniversalSetTest(GetEleOrder(Ele, 2), UniversalSet)) {
+				unsigned int OrderedLength = GetEleOrder(Ele, 0).Size / sizeof(unsigned int);
+				if (GetUIntElement(GetEleOrder(Ele, 0)) != 0) {
+					return false;
+				}
+				for (unsigned int midI = 1; midI < OrderedLength; midI++) {
+					if (GetUIntOrder(GetEleOrder(Ele, 0), midI - 1) >= GetUIntOrder(GetEleOrder(Ele, 1), midI)) {
+						return false;
+					}
+				}
+				if (GetUIntElement(GetEleOrder(Ele, 1)) < OrderedLength - 1) {
+					return  (GetUIntOrder(GetEleOrder(Ele, 0), GetUIntElement(GetEleOrder(Ele, 1)) + 1) <= GetEleOrder(Ele, 2).Size);
+				}
+			}
+		}
+		return false;
+	}
+
+	Set CutStreamByRangesOrder(EmptyElement, CutStreamByRangesOrderTest);
+
+	bool CutStreamByRangesFunction(Element& Domain, Element& Range) {
+		unsigned int Start = GetUIntOrder(GetEleOrder(Domain, 0), GetUIntElement(GetEleOrder(Domain, 1)));
+		unsigned int End = GetUIntOrder(GetEleOrder(Domain, 0), GetUIntElement(GetEleOrder(Domain, 1)) + 1);
+		char* midStream = GetEleOrder(Domain, 2).KeySpace + Start;
+		Range.Size = Start - End;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		for (unsigned int midI = 0; midI < Range.Size; midI++) {
+			Range.KeySpace[midI] = midStream[midI];
+		}
+		return true;
+	}
+
+	Map CutStreamByRanges(&CutStreamByRangesOrder, &NullElemntSet, CutStreamByRangsFunction);
+}
