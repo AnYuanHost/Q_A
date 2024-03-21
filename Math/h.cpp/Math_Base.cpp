@@ -11,10 +11,10 @@ namespace Q_A {
 
 	bool TwoIntPairSetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size != sizeof(Element) * 2) {
-			return false;
+		if (OrderedPairTest(Ele,OrderedPairSet)) {
+			return GetEleOrder(Ele, 0).Size == sizeof(int) && GetEleOrder(Ele, 1).Size == sizeof(int);
 		}
-		return GetEleOrder(Ele, 0).Size == sizeof(int) && GetEleOrder(Ele, 1).Size == sizeof(int);
+		return false;
 	}
 
 	Set TwoIntPairSet(EmptyElement, TwoIntPairSetTest);
@@ -78,7 +78,7 @@ namespace Q_A {
 
 	bool RandomByProbabilityDistributionDescriptionPairTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(Element) * 2) {
+		if (OrderedPairTest(Ele,OrderedPairSet)) {
 			if (MapSetTest(GetEleOrder(Ele, 0), MapSet)) {
 				if (GetMapElement(GetEleOrder(Ele, 1)).Domain->TestFunction(GetEleOrder(Ele, 0), *GetMapElement(GetEleOrder(Ele, 1)).Domain)) {
 					return true;

@@ -32,8 +32,4 @@ namespace Q_A {
 	bool ReleaseCodeBaseMapOrderFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseCodeBaseMapOrder;
-
-	bool AskAndAnswerExampleTest(Element& Ele, Set& S);
-
-	extern Set AskAndAnswerExample;
 }

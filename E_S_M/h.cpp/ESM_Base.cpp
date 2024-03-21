@@ -87,7 +87,7 @@ namespace Q_A {
 
 	bool UIntSetTest(Element& Ele, Set& S)
 	{
-		return Ele.Size==sizeof(unsigned int);
+		return Ele.Size == sizeof(unsigned int);
 	}
 
 	Set UIntSet(EmptyElement, UIntSetTest);
@@ -173,13 +173,12 @@ namespace Q_A {
 
 	bool ElementOrderIndexPairSetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size != 2 * sizeof(Element)) {
-			return false;
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			if (GetEleOrder(Ele, 1).Size == sizeof(unsigned int)) {
+				return true;
+			}
 		}
-		if (GetEleOrder(Ele, 1).Size != sizeof(int)) {
-			return false;
-		}
-		return true;
+		return false;
 	}
 
 	Set ElementOrderIndexPairSet(EmptyElement, ElementOrderIndexPairSetTest);
@@ -309,10 +308,10 @@ namespace Q_A {
 
 	bool PointerSUIntPairSetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size != sizeof(Element) * 2) {
-			return false;
+		if (OrderedPairTest(Ele,OrderedPairSet)) {
+			return GetEleOrder(Ele, 0).Size == sizeof(void*) && GetEleOrder(Ele, 1).Size == sizeof(unsigned int);
 		}
-		return GetEleOrder(Ele, 0).Size == sizeof(void*) && GetEleOrder(Ele, 1).Size == sizeof(unsigned int);
+		return false;
 	}
 
 	Set PointerSUIntPairSet(EmptyElement, PointerSUIntPairSetTest);
@@ -331,12 +330,12 @@ namespace Q_A {
 
 	Map PutPointerS(&PointerSet, &PointerSUIntPairSet, PutPointerSFunction);
 
-	bool TwoCharPairSetTest(Element& Domain, Set& S)
+	bool TwoCharPairSetTest(Element& Ele, Set& S)
 	{
-		if (Domain.Size != sizeof(Element) * 2) {
-			return true;
+		if (OrderedPairTest(Ele,OrderedPairSet)) {
+			return GetEleOrder(Ele, 0).Size == sizeof(char) && GetEleOrder(Ele, 1).Size == sizeof(char);
 		}
-		return GetEleOrder(Domain, 0).Size == sizeof(char) && GetEleOrder(Domain, 1).Size == sizeof(char);
+		return false;
 	}
 
 	Set TwoCharPairSet(EmptyElement, TwoCharPairSetTest);
@@ -377,7 +376,7 @@ namespace Q_A {
 
 	bool ArrayIndexPairSetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(Element) * 2) {
+		if (OrderedPairTest(Ele,OrderedPairSet)) {
 			if (ArraySetTest(GetEleOrder(Ele, 0), ArraySet) &&
 				UIntSetTest(GetEleOrder(Ele, 1), UIntSet)) {
 				return true;

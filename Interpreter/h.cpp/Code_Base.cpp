@@ -261,11 +261,4 @@ namespace Q_A {
     }
 
     Map ReleaseCodeBaseMapOrder(&UnsignedIntOrderSet, &MapActiveOrderSet, ReleaseCodeBaseMapOrderFunction);
-
-    bool AskAndAnswerExampleTest(Element& Ele, Set& S)
-    {
-        return Ele.Size == sizeof(Element) * 2;
-    }
-
-    Set AskAndAnswerExample(EmptyElement, AskAndAnswerExampleTest);
 }

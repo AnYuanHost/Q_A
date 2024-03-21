@@ -14,7 +14,7 @@ namespace Q_A {
 		unsigned int Length = GetEleOrder(Domain, 0).Size / sizeof(Element) / 3;
 		GetUIntElement(GetEleOrder(Domain, 1)) = 0;
 		while (GetUIntElement(GetEleOrder(Domain, 1)) < Length) {
-			midPointer = ((Element*)GetEleOrder(Domain, 0).KeySpace) + GetUIntElement(GetEleOrder(Domain,1)) * 3;
+			midPointer = ((Element*)GetEleOrder(Domain, 0).KeySpace) + (long long)GetUIntElement(GetEleOrder(Domain,1)) * 3;
 			if (!GetMapElement(midPointer[0]).MapActive(midPointer[1], midPointer[2])) {
 				return false;
 			}
@@ -50,11 +50,10 @@ namespace Q_A {
 
 	bool MapActiveOrderIndexPairSetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size != sizeof(Element) * 2) {
-			return false;
-		}
-		if (MapActiveOrderSetTest(GetEleOrder(Ele, 0), MapActiveOrderSet) && GetEleOrder(Ele, 1).Size == sizeof(unsigned int)) {
-			return true;
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			if (MapActiveOrderSetTest(GetEleOrder(Ele, 0), MapActiveOrderSet) && GetEleOrder(Ele, 1).Size == sizeof(unsigned int)) {
+				return true;
+			}
 		}
 		return false;
 	}
@@ -100,10 +99,10 @@ namespace Q_A {
 
 	bool BoolUIntPairSetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size != sizeof(Element) * 2) {
-			return false;
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			return GetEleOrder(Ele, 0).Size == sizeof(bool) && GetEleOrder(Ele, 1).Size == sizeof(unsigned int);
 		}
-		return GetEleOrder(Ele, 0).Size == sizeof(bool) && GetEleOrder(Ele, 1).Size == sizeof(unsigned int);
+		return false;
 	}
 
 	Set BoolUIntPairSet(EmptyElement, BoolUIntPairSetTest);

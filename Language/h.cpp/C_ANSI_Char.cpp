@@ -3,11 +3,10 @@
 namespace Q_A {
 	bool DecimalCharANSISetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size != sizeof(char)) {
-			return false;
-		}
-		if (GetCharElement(Ele) >= '0' && GetCharElement(Ele) <= '9') {
-			return true;
+		if (CharSetTest(Ele, CharSet)) {
+			if (GetCharElement(Ele) >= '0' && GetCharElement(Ele) <= '9') {
+				return true;
+			}
 		}
 		return false;
 	}
@@ -23,15 +22,14 @@ namespace Q_A {
 
 	bool FourOperationANSISetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size != sizeof(char)) {
-			return false;
-		}
-		switch (GetCharElement(Ele)) {
-		case '+':
-		case '-':
-		case '*':
-		case '/':
-			return true;
+		if (CharSetTest(Ele, CharSet)) {
+			switch (GetCharElement(Ele)) {
+			case '+':
+			case '-':
+			case '*':
+			case '/':
+				return true;
+			}
 		}
 		return false;
 	}
@@ -40,7 +38,7 @@ namespace Q_A {
 
 	bool COperationANSISetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(char)) {
+		if (CharSetTest(Ele,CharSet)) {
 			switch (GetCharElement(Ele)) {
 			case '+':
 			case '-':
@@ -64,7 +62,7 @@ namespace Q_A {
 
 	bool LowercaseAlphabetANSISetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(char)) {
+		if (CharSetTest(Ele,CharSet)) {
 			return GetCharElement(Ele) >= 'a' && GetCharElement(Ele) <= 'z';
 		}
 		return false;
@@ -74,7 +72,7 @@ namespace Q_A {
 
 	bool CapitalAlphabetANSISetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(char)) {
+		if (CharSetTest(Ele,CharSet)) {
 			return GetCharElement(Ele) >= 'A' && GetCharElement(Ele) <= 'Z';
 		}
 		return false;
@@ -84,7 +82,7 @@ namespace Q_A {
 
 	bool CBoundaryCharacterANSISetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(char)) {
+		if (CharSetTest(Ele,CharSet)) {
 			switch (GetCharElement(Ele)) {
 			case '(':
 			case ')':
@@ -106,7 +104,7 @@ namespace Q_A {
 
 	bool CBlankCharacterANSISetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(char)) {
+		if (CharSetTest(Ele,CharSet)) {
 			switch (GetCharElement(Ele)) {
 			case ' ':
 			case '\t':
@@ -120,7 +118,7 @@ namespace Q_A {
 
 	bool BelongToCharOrderSetTestFunction(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(char)) {
+		if (CharSetTest(Ele,CharSet)) {
 			if (S.SetParameter.Size == 0) {
 				return false;
 			}
@@ -136,7 +134,7 @@ namespace Q_A {
 
 	bool BelongToCharOrderSetTest(Element& Ele, Set& S)
 	{
-		if (Ele.Size == sizeof(Set)) {
+		if (SetSetTest(Ele,SetSet)) {
 			return GetSetElement(Ele).TestFunction == BelongToCharOrderSetTestFunction;
 		}
 		return false;
