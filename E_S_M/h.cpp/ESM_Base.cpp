@@ -364,4 +364,54 @@ namespace Q_A {
 	}
 
 	Map ElementEqual(&OrderedPairSet, &BoolSet, ElementEqualFunction);
+
+	bool ArraySetTest(Element& Ele, Set& S)
+	{
+		if (Ele.Size >= sizeof(unsigned int)) {
+			return (Ele.Size - sizeof(unsigned int)) % GetUIntElement(Ele) == 0;
+		}
+		return false;
+	}
+
+	Set ArraySet(EmptyElement, ArraySetTest);
+
+	bool ArrayIndexPairSetTest(Element& Ele, Set& S)
+	{
+		if (Ele.Size == sizeof(Element) * 2) {
+			if (ArraySetTest(GetEleOrder(Ele, 0), ArraySet) &&
+				UIntSetTest(GetEleOrder(Ele, 1), UIntSet)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	Set ArrayIndexPairSet(EmptyElement, ArrayIndexPairSetTest);
+
+	bool GetArraySectionFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = GetUIntElement(GetEleOrder(Domain,0));
+		Range.KeySpace = GetEleOrder(Domain,0).KeySpace + sizeof(unsigned int) + Range.Size * GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map GetArraySection(&ArrayIndexPairSet, &NullElementSet, GetArraySectionFunction);
+
+	bool PutArraySectionFunction(Element& Domain, Element& Range)
+	{
+		if (Domain.Size == GetUIntElement(GetEleOrder(Range, 0))) {
+			if(Domain.KeySpace == GetEleOrder(Range, 0).KeySpace + sizeof(unsigned int) + Domain.Size * GetUIntElement(GetEleOrder(Range, 1))){
+				return true;
+			}
+			else {
+				char* KeySpace = GetEleOrder(Range, 0).KeySpace + sizeof(unsigned int) + Domain.Size * GetUIntElement(GetEleOrder(Range, 1));
+				for (unsigned int midI = 0; midI < Domain.Size; midI++) {
+					KeySpace[midI] = Domain.KeySpace[midI];
+				}
+			}
+		}
+		return false;
+	}
+
+	Map PutArraySection(&UniversalSet, &ArrayIndexPairSet, PutArraySectionFunction);
 }

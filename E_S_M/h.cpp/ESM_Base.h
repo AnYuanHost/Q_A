@@ -12,7 +12,7 @@ namespace Q_A {
 
 	extern Set SetSet;
 
-#define GetMapElement (*(Map*)Ele.KeySpace);
+#define GetMapElement(Ele) (*(Map*)Ele.KeySpace)
 
 	bool MapSetTest(Element& Ele, Set& S);
 
@@ -171,4 +171,20 @@ namespace Q_A {
 	bool ElementEqualFunction(Element& Domain, Element& Range);
 
 	extern Map ElementEqual;
+
+	bool ArraySetTest(Element& Ele, Set& S);
+
+	extern Set ArraySet;
+
+	bool ArrayIndexPairSetTest(Element& Ele, Set& S);
+
+	extern Set ArrayIndexPairSet;
+
+	bool GetArraySectionFunction(Element& Domain, Element& Range);
+
+	extern Map GetArraySection;
+
+	bool PutArraySectionFunction(Element& Domain, Element& Range);
+
+	extern Map PutArraySection;
 }

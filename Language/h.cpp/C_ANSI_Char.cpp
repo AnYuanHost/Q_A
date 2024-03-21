@@ -77,6 +77,7 @@ namespace Q_A {
 		if (Ele.Size == sizeof(char)) {
 			return GetCharElement(Ele) >= 'A' && GetCharElement(Ele) <= 'Z';
 		}
+		return false;
 	}
 
 	Set CapitalAlphabetANSISet(EmptyElement, CapitalAlphabetANSISetTest);
