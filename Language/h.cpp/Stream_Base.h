@@ -1,6 +1,7 @@
 #pragma once
 #include"../../E_S_M/h.cpp/All_E_S_M.h"
 #include"../../Math/h.cpp/All_Math.h"
+#include<string>
 
 namespace Q_A {
 
@@ -12,11 +13,26 @@ namespace Q_A {
 
 	extern Map CutStreamByRange;
 
-	bool CutStreamByRangsOrderTest(Element& Ele, Set& S);
+	bool CutStreamByRangesOrderTest(Element& Ele, Set& S);
 
 	extern Set CutStreamByRangesOrder;
 
 	bool CutStreamByRangesFunction(Element& Domain, Element& Range);
 
 	extern Map CutStreamByRanges;
+
+#define GetStringElement(Ele) (*(std::string*)Ele.KeySpace)
+
+	bool StringSetTest(Element& Ele, Set& S);
+
+	extern Set StringSet;
+
+	bool StreamToStringFunction(Element& Domain, Element& Range);
+
+	extern Map StreamToString;
+
+	bool StringToStreamFunction(Element& Domain, Element& Range);
+
+	extern Map StringToStream;
+
 }

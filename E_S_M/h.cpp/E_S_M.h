@@ -21,7 +21,7 @@ namespace Q_A {
 		SetTestFunction TestFunction;
 
 		Set();
-		Set(const Element& Ele,const SetTestFunction& Fun);
+		Set(const Element& Ele, const SetTestFunction& Fun);
 		~Set();
 	};
 

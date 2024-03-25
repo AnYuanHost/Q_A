@@ -128,9 +128,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="h.cpp\All_I_O.h" />
+    <ClInclude Include="h.cpp\File_Base.h" />
+    <ClInclude Include="h.cpp\WinCMD.h" />
     <ClInclude Include="h.cpp\WinFile.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\File_Base.cpp" />
+    <ClCompile Include="h.cpp\WinCMD.cpp" />
     <ClCompile Include="h.cpp\WinFile.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -28,6 +28,11 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Question_Answer", "Question
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "I_O", "I_O\I_O.vcxproj", "{B12805E4-1AE6-422D-B4BC-5C2B650A629D}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Txt", "Txt", "{E411B1A3-8417-461D-8543-20EA38032FB9}"
+	ProjectSection(SolutionItems) = preProject
+		Txt\WinFileBase.txt = Txt\WinFileBase.txt
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64

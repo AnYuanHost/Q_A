@@ -25,7 +25,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Set PairInSetPairParameter(EmptyElement, PairInSetPairParametertest);
+	Set PairInSetPairParameter(EmptyElement, PairInSetPairParameterTest);
 
 	bool PairInSetPairTestFunction(Element& Domain, Element& Range)
 	{

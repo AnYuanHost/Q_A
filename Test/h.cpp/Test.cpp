@@ -46,7 +46,7 @@ int Test_K_Means()
 
 int Test()
 {
-#ifdef Test_Index == 1
+#if (Test_Index == 1)
 	return Test_K_Means();
 #else
 	return 0;

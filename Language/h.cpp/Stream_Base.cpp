@@ -32,9 +32,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map CutStreamByRange(&CutStreamByRangeOrder, &NullElementSet, CutStreambyRangeFunction);
+	Map CutStreamByRange(&CutStreamByRangeOrder, &NullElementSet, CutStreamByRangeFunction);
 
-	bool CutStreamByRangsOrderTest(Element& Ele, Set& S)
+	bool CutStreamByRangesOrderTest(Element& Ele, Set& S)
 	{
 		if (Ele.Size == sizeof(Element) * 3) {
 			if (UnsignedIntOrderSetTest(GetEleOrder(Ele, 0), UnsignedIntOrderSet) &&
@@ -74,5 +74,31 @@ namespace Q_A {
 		return true;
 	}
 
-	Map CutStreamByRanges(&CutStreamByRangesOrder, &NullElemntSet, CutStreamByRangsFunction);
+	Map CutStreamByRanges(&CutStreamByRangesOrder, &NullElementSet, CutStreamByRangesFunction);
+
+	bool StringSetTest(Element& Ele, Set& S)
+	{
+		return Ele.Size == sizeof(std::string);
+	}
+
+	Set StringSet(EmptyElement, StringSetTest);
+
+	bool StreamToStringFunction(Element& Domain, Element& Range)
+	{
+		GetStringElement(Range).clear();
+		GetStringElement(Range) = Range.KeySpace;
+		return true;
+	}
+
+	Map StreamToString(&UniversalSet, &StringSet, StreamToStringFunction);
+
+	bool StringToStreamFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = GetStringElement(Domain).size();
+		Range.KeySpace = new char[Range.Size];
+		memcpy_s(Range.KeySpace, Range.Size,GetStringElement(Domain).c_str(),Range.Size);
+		return false;
+	}
+
+	Map StringToStream(&StringSet, &NullElementSet, StringToStreamFunction);
 }
