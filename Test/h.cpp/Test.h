@@ -10,8 +10,14 @@
 
 using namespace Q_A;
 
-int Test_K_Means();
+#define Test_Index 3
 
-#define Test_Index 1
+#if (Test_Index == 1)
+	int Test_K_Means();
+#elif (Test_Index == 2)
+	int Test_ESM_Manage();
+#elif (Test_Index == 3)
+
+#endif
 
 int Test();

@@ -39,6 +39,12 @@ namespace Q_A {
 		}
 	}
 
+	void Element::operator|=(Element& Ele)
+	{
+		Size = Ele.Size;
+		KeySpace = Ele.KeySpace;
+	}
+
 	Set::Set() : SetParameter()
 	{
 		TestFunction = nullptr;

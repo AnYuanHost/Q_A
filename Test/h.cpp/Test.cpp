@@ -1,5 +1,6 @@
 #include"Test.h"
 
+#if (Test_Index == 1)
 int Test_K_Means()
 {
 	Element K_MeansOrder(sizeof(Element) * 4, new char[sizeof(Element) * 4]);
@@ -44,10 +45,44 @@ int Test_K_Means()
 	return 0;
 }
 
+#elif (Test_Index == 2)
+
+int Test_ESM_Manage()
+{
+#define HLength 22
+#define CppLength 27
+
+	char HFileString[] = "..\\Txt\\Test_Use_H.txt";
+	char CppFileString[] = "..\\Txt\\Test_Use_Cpp.txt";
+
+	bool AddressStatues;
+
+	Element HFileAddress(HLength, new char[HLength]);
+
+	Element CppFileAddress(CppLength, new char[CppLength]);
+
+	for (unsigned int midI = 0; midI < HLength; midI++) {
+		HFileAddress.KeySpace[midI] = HFileString[midI];
+	}
+	for (unsigned int midI = 0; midI < CppLength; midI++) {
+		CppFileAddress.KeySpace[midI] = CppFileString[midI];
+	}
+
+	NewESMManageOrderByHeadFunction(HFileAddress, CppFileAddress);
+
+	return 0;
+}
+
+#elif(Test_Index == 3)
+
+#endif
+
 int Test()
 {
 #if (Test_Index == 1)
 	return Test_K_Means();
+#elif (Test_Index == 2)
+	return Test_ESM_Manage();
 #else
 	return 0;
 #endif

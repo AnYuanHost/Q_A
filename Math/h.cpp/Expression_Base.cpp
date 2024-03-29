@@ -1,0 +1,186 @@
+#include "Expression_Base.h"
+
+namespace Q_A {
+	bool ExpressionSetTest(Element& Ele, Set& S)
+	{
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			if (ActiveMapSetTest(GetEleOrder(Ele, 1), ActiveMapSet) &&
+				ElementOrderSetTest(GetEleOrder(Ele,0),ElementOrderSet)) {
+				unsigned int Number = GetEleOrder(Ele, 1).Size / sizeof(Element);
+				for (unsigned int midI = 0; midI < Number; midI++) {
+					if (!ExpressionSetTest(GetEleOrder(GetEleOrder(Ele, 0), midI), ExpressionSet)) {
+						return false;
+					}
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	Set ExpressionSet(EmptyElement, ExpressionSetTest);
+
+	bool ConstExpressionAssigningFunction(Element& Domain, Element& Range)
+	{
+		Range |= Domain;
+		return true;
+	}
+
+	Map ConstExpressionAssigning(&UniversalSet, &UniversalSet, ConstExpressionAssigningFunction);
+
+	bool ConstExpressionDomainAssigningFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 1), 0) &= Domain;
+		return true;
+	}
+
+	Map ConstExpressionDomainAssigning(&UniversalSet, &ExpressionSet, ConstExpressionDomainAssigningFunction);
+
+	bool GetExpressionValueFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Number = GetEleOrder(Range, 0).Size / sizeof(Element);
+		bool Statues = true;
+		for (unsigned int midI = 0; midI < Number; midI++) {
+			GetExpressionValueFunction(EmptyElement,GetEleOrder(GetEleOrder(Range, 0), Number));
+			GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number) |=
+				GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), Number), 1), 1);
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number), NullElementSet)) {
+				Statues = false;
+			}
+		}
+		if (Statues) {
+			ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 1));
+		}
+		return true;
+	}
+
+	Map GetExpressionValue(&NullElementSet, &ExpressionSet, GetExpressionValueFunction);
+
+	bool ReleaseExpressionDomainFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(GetEleOrder(Range, 1), 0).Size == 0) {
+			return true;
+		}
+		Element midActiveMap(sizeof(Element) * 3, (char*) new Element[3]);
+		GetEleOrder(midActiveMap, 0) = EmptyElement;
+		GetEleOrder(midActiveMap, 1) |= GetEleOrder(GetEleOrder(Range, 1), 0);
+		GetEleOrder(midActiveMap, 2) |= Domain;
+		if (!ActiveMapExecuteFun(EmptyElement, midActiveMap)) {
+			return false;
+		}
+		GetEleOrder(GetEleOrder(Range, 1), 0) |= EmptyElement;
+		return true;
+	}
+
+	Map ReleaseExpressionDomain(&MapSet, &ExpressionSet, ReleaseExpressionDomainFunction);
+
+	bool ReleaseExpressionRangeFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(GetEleOrder(Range, 1), 1).Size == 0) {
+			return true;
+		}
+		Element midActiveMap(sizeof(Element) * 3, (char*) new Element[3]);
+		GetEleOrder(midActiveMap, 0) = EmptyElement;
+		GetEleOrder(midActiveMap, 1) |= GetEleOrder(GetEleOrder(Range, 1), 1);
+		GetEleOrder(midActiveMap, 2) |= Domain;
+		if (!ActiveMapExecuteFun(EmptyElement, midActiveMap)) {
+			return false;
+		}
+		GetEleOrder(GetEleOrder(Range, 1), 1) |= EmptyElement;
+		return true;
+	}
+
+	Map ReleaseExpressionRange(&MapSet, &ExpressionSet, ReleaseExpressionRangeFunction);
+
+	bool ExpressionIndexPairTest(Element& Ele, Set& S)
+	{
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			if (ExpressionSetTest(GetEleOrder(Ele, 0), ExpressionSet) &&
+				UIntSetTest(GetEleOrder(Ele, 1), UIntSet)) {
+				if(GetUIntElement(GetEleOrder(Ele,1)) < GetEleOrder(GetEleOrder(Ele,0),0).Size / sizeof(Element))
+					return true;
+			}
+		}
+		return false;
+	}
+
+	Set ExpressionIndexPair(EmptyElement, ExpressionIndexPairTest);
+
+	bool ShallowGetSubExpressionFunction(Element& Domain, Element& Range)
+	{
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), GetUIntElement(GetEleOrder(Domain, 1)));
+		return true;
+	}
+
+	Map ShallowGetSunExpression(&ExpressionIndexPair, &NullElementSet, ShallowGetSubExpressionFunction);
+
+	bool GetSubExpressionFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), GetUIntElement(GetEleOrder(Domain, 1)));
+		return true;
+	}
+
+	Map GetSubExpression(&ExpressionIndexPair, &NullElementSet, GetSubExpressionFunction);
+
+	bool PutSubExpressionFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), 0), GetUIntElement(GetEleOrder(Range, 1))) &= Domain;
+		return true;
+	}
+
+	Map PutSubExpression(&ExpressionSet, &ExpressionIndexPair, PutSubExpressionFunction);
+
+	bool NewExpressionFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element) * 2;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+
+		GetEleOrder(Range, 0).Size = sizeof(Element) * GetUIntElement(Domain);
+		GetEleOrder(Range, 0).KeySpace = new char[GetEleOrder(Range, 0).Size];
+
+		GetEleOrder(Range, 1).Size = sizeof(Element) * 3;
+		GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
+
+		if (GetEleOrder(Range, 0).KeySpace == nullptr ||
+			GetEleOrder(Range, 1).KeySpace == nullptr) {
+			return false;
+		}
+
+		GetEleOrder(GetEleOrder(Range, 1), 0).Size = sizeof(Element) * GetUIntElement(Domain);
+		GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace = new char[GetEleOrder(GetEleOrder(Range, 1), 0).Size];
+
+		return GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace != nullptr;
+	}
+
+	Map NewExpression(&UIntSet, &NullElementSet, &NewExpressionFunction);
+
+	bool ReleaseExpressionFunction(Element& Domain, Element& Range)
+	{
+		unsigned int SubExpressionNumber = GetEleOrder(Range, 0).Size / sizeof(Element);
+		for (unsigned int midI = 0; midI < SubExpressionNumber; midI++) {
+			if (!ReleaseExpressionFunction(EmptyElement,GetEleOrder(GetEleOrder(Range,0),midI))) {
+				return false;
+			}
+		}
+		if (
+			ReleaseElementFun(EmptyElement, GetEleOrder(Range, 0)) &&
+			ReleaseElementFun(EmptyElement, GetEleOrder(Range, 1)) &&
+			ReleaseElementFun(EmptyElement, Range)) {
+			return true;
+		}
+		return false;
+	}
+
+	Map ReleaseExpression(&NullElementSet, &ExpressionSet, ReleaseExpressionFunction);
+
+	bool GetExpressionRangeFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(GetEleOrder(Range, 1), 1);
+		return true;
+	}
+
+	Map GetExpressionRange(&ExpressionSet, &NullElementSet, GetExpressionRangeFunction);
+}

@@ -5,7 +5,7 @@ namespace Q_A {
 
 	bool SetSetTest(Element& Ele, Set& S)
 	{
-		return Ele.Size = sizeof(Set);
+		return Ele.Size == sizeof(Set);
 	}
 
 	Set SetSet(EmptyElement, SetSetTest);
@@ -137,7 +137,7 @@ namespace Q_A {
 
 	bool ActiveMapExecuteFun(Element& Domain, Element& Range)
 	{
-		return GetMapElement(GetEleOrder(Domain,2)).MapActive(GetEleOrder(Domain,0),GetEleOrder(Domain,1));
+		return GetMapElement(GetEleOrder(Range,2)).MapActive(GetEleOrder(Range,0),GetEleOrder(Range,1));
 	}
 
 	Map ActiveMapExecute(&ActiveMapSet, &ActiveMapSet, ActiveMapExecuteFun);
@@ -413,4 +413,36 @@ namespace Q_A {
 	}
 
 	Map PutArraySection(&UniversalSet, &ArrayIndexPairSet, PutArraySectionFunction);
+
+	bool GetAll_ESM_BaseFunction(Element& Domain, Element& Range)
+	{
+		unsigned int ElementNumber = 1;
+		unsigned int SetNumber = 1;
+		unsigned int MapNumber = 1;
+
+		Range.Size = sizeof(Element) * 3;
+		Range.KeySpace = new char[Range.Size];
+
+		GetEleOrder(Range, 0).Size = sizeof(Element) * ElementNumber;
+		GetEleOrder(Range, 0).KeySpace = new char[GetEleOrder(Range, 0).Size];
+		if (GetEleOrder(Range, 0).KeySpace == nullptr) {
+			return false;
+		}
+		{
+			GetEleOrder(GetEleOrder(Range, 0), 0) = EmptyElement;
+		}
+
+		GetEleOrder(Range, 1).Size = sizeof(Element) * SetNumber;
+		GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
+		if (GetEleOrder(Range, 1).KeySpace == nullptr) {
+			return false;
+		}
+		for (unsigned int midI = 0; midI < SetNumber; midI++) {
+			GetEleOrder(GetEleOrder(Range, 1), midI).Size = sizeof(Set);
+		}
+
+		return true;
+	}
+
+	Map GetAll_ESM_Base(&NullElementSet, &NullElementSet, GetAll_ESM_BaseFunction);
 }

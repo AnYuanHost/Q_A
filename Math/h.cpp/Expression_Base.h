@@ -1,0 +1,56 @@
+#pragma once
+#include"../../E_S_M/h.cpp/All_E_S_M.h"
+
+namespace Q_A {
+	bool ExpressionSetTest(Element& Ele, Set& S);
+
+	extern Set ExpressionSet;
+
+	bool ConstExpressionAssigningFunction(Element& Domain, Element& Range);
+
+	extern Map ConstExpressionAssigning;
+
+	bool ConstExpressionDomainAssigningFunction(Element& Domain, Element& Range);
+
+	extern Map ConstExpressionDomainAssigning;
+
+	bool GetExpressionValueFunction(Element& Domain, Element& Range);
+
+	extern Map GetExpressionValue;
+
+	bool ReleaseExpressionDomainFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseExpressionDomain;
+
+	bool ReleaseExpressionRangeFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseExpressionRange;
+
+	bool ExpressionIndexPairTest(Element& Ele, Set& S);
+
+	extern Set ExpressionIndexPair;
+
+	bool ShallowGetSubExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map ShallowGetSunExpression;
+
+	bool GetSubExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map GetSubExpression;
+
+	bool PutSubExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map PutSubExpression;
+
+	bool NewExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map NewExpression;
+
+	bool ReleaseExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseExpression;
+
+	bool GetExpressionRangeFunction(Element& Domain, Element& Range);
+
+	extern Map GetExpressionRange;
+}

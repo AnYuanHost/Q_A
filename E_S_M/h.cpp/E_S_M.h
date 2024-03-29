@@ -10,6 +10,7 @@ namespace Q_A {
 		~Element();
 		void operator&=(Element& Ele);
 		void operator=(const Element& Ele);
+		void operator|=(Element& Ele);
 	};
 
 	struct Set;

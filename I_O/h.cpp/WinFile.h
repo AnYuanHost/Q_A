@@ -4,6 +4,8 @@
 #include<shlwapi.h>
 #include<fstream>
 
+#pragma comment(lib,"shlwapi.lib")
+
 namespace Q_A{
 
 #define GetFstreamElement(Ele) (*(std::fstream*)Ele.KeySpace)

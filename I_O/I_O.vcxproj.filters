@@ -24,7 +24,7 @@
     <ClInclude Include="h.cpp\File_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\WinCMD.h">
+    <ClInclude Include="h.cpp\CMD_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
@@ -35,7 +35,7 @@
     <ClCompile Include="h.cpp\File_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="h.cpp\WinCMD.cpp">
+    <ClCompile Include="h.cpp\CMD_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
