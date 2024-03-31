@@ -54,6 +54,20 @@ namespace Q_A {
 
 	Map NewOrderedPair(&NullElementSet, &NullElementSet, NewOrderedPairFunction);
 
+	bool CopyOrderedPairFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element) * 2;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		CopyElementFun(GetEleOrder(Domain, 0), GetEleOrder(Range, 0));
+		CopyElementFun(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
+		return true;
+	}
+
+	Map CopyOrderedpair(&OrderedPairSet, &NullElementSet, CopyOrderedPairFunction);
+
 	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
 	{
 		GetEleOrder(Range, 0) &= Domain;

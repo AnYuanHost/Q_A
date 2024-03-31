@@ -38,6 +38,10 @@ namespace Q_A {
 
 	extern Map NewOrderedPair;
 
+	bool CopyOrderedPairFunction(Element& Domain, Element& Range);
+
+	extern Map CopyOrderedPair;
+
 	bool GetPairFirstElementFunction(Element& Domain, Element& Range);
 
 	extern Map GetPairFirstElement;

@@ -12,12 +12,31 @@ namespace Q_A {
 	bool TwoIntPairSetTest(Element& Ele, Set& S)
 	{
 		if (OrderedPairTest(Ele,OrderedPairSet)) {
-			return GetEleOrder(Ele, 0).Size == sizeof(int) && GetEleOrder(Ele, 1).Size == sizeof(int);
+			return IntSetTest(GetEleOrder(Ele, 0),IntSet) && IntSetTest(GetEleOrder(Ele, 1),IntSet);
 		}
 		return false;
 	}
 
 	Set TwoIntPairSet(EmptyElement, TwoIntPairSetTest);
+
+	bool TwoUIntPairSetTest(Element& Ele, Set& S)
+	{
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			return UIntSetTest(GetEleOrder(Ele, 0), UIntSet) && UIntSetTest(GetEleOrder(Ele, 1), UIntSet);
+		}
+		return false;
+	}
+
+	Set TwoUIntPairSet(EmptyElement, TwoUIntPairSetTest);
+
+	bool TwoUIntSymmetryFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(GetEleOrder(Range, 0)) = GetUIntElement(GetEleOrder(Domain, 1));
+		GetUIntElement(GetEleOrder(Range, 1)) = GetUIntElement(GetEleOrder(Domain, 0));
+		return true;
+	}
+
+	Map TwoUIntSymmetry(&TwoUIntPair, &TwoUIntPair, TwoUIntSymmetryFunction);
 
 	bool TwoIntAddFunction(Element& Domain, Element& Range)
 	{
@@ -101,4 +120,71 @@ namespace Q_A {
 	}
 
 	Map RandomUniformRealInRange(&DoublePairSet, &DoubleSet, RandomUniformRealInRangeFunction);
+
+	bool UnsignedIntLessFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) < GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map UnsignedIntLess(&TwoUIntPairSet, &BoolSet, UnsignedIntLessFunction);
+
+	bool UnsignedIntLEFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) <= GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map UnsignedIntLE(&TwoUIntPairSet, &BoolSet, UnsignedIntLEFunction);
+
+	bool UnsignedIntGreaterFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) > GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map UnsignedIntGreater(&TwoUIntPairSet, &BoolSet, UnsignedIntGreaterFunction);
+
+	bool UnsignedIntGEFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map UnsignedIntGE(&TwoUIntPairSet, &BoolSet, UnsignedIntGEFunction);
+
+	bool TranslateBoolToUIntFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = GetBoolElement(Domain);
+		return false;
+	}
+
+	Map TranslateBoolToUInt(&TwoUIntPairSet, &BoolSet, TranslateBoolToUIntFunction);
+
+	bool TwoBoolPairTest(Element& Ele, Set& S)
+	{
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			return BoolSetTest(GetEleOrder(Ele, 0), BoolSet) &&
+				BoolSetTest(GetEleOrder(Ele, 1), BoolSet);
+		}
+		return false;
+	}
+
+	Set TwoBoolPair(EmptyElement, TwoBoolPairTest);
+
+	bool BoolOrFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetBoolElement(GetEleOrder(Domain, 0)) || GetBoolElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map BoolOr(&TwoBoolPair, &BoolSet, BoolOrFunction);
+
+	bool BoolAndFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetBoolElement(GetEleOrder(Domain, 0)) && GetBoolElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map BoolAnd(&TwoBoolPair, &BoolSet, BoolAndFunction);
 }

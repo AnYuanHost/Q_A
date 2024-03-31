@@ -18,6 +18,14 @@ namespace Q_A {
 
 	extern Set TwoIntPairSet;
 
+	bool TwoUIntPairSetTest(Element& Ele, Set& S);
+		
+	extern Set TwoUIntPairSet;
+
+	bool TwoUIntSymmetryFunction(Element& Domain, Element& Range);
+
+	extern Map TwoUIntSymmetry;
+
 	bool TwoIntAddFunction(Element& Domain, Element& Range);
 
 	extern Map TwoIntAdd;
@@ -64,6 +72,10 @@ namespace Q_A {
 
 	extern Set UIntOrderOrderSet;
 
+	extern std::default_random_engine RandomEngine;
+
+	extern std::uniform_real_distribution<double> UniformIn_0_1;
+
 	bool RandomByProbabilityDistributionDescriptionPairTest(Element& Ele, Set& S);
 
 	extern Set RandomByProbabilityDistributionDescrriptionPair;
@@ -71,4 +83,36 @@ namespace Q_A {
 	bool RandomUniformRealInRangeFunction(Element& Domain, Element& Range);
 
 	extern Map RandomUniformRealInRange;
+
+	bool UnsignedIntLessFunction(Element& Domain, Element& Range);
+
+	extern Map UnsignedIntLess;
+
+	bool UnsignedIntLEFunction(Element& Domain, Element& Range);
+
+	extern Map UnsignedIntLE;
+
+	bool UnsignedIntGreaterFunction(Element& Domain, Element& Range);
+
+	extern Map UnsignedIntGreater;
+
+	bool UnsignedIntGEFunction(Element& Domain, Element& Range);
+
+	extern Map UnsignedIntGE;
+
+	bool TranslateBoolToUIntFunction(Element& Domain, Element& Range);
+
+	extern Map TranslateBoolToUInt;
+
+	bool TwoBoolPairTest(Element& Ele, Set& S);
+
+	extern Set TwoBoolPair;
+
+	bool BoolOrFunction(Element& Domain, Element& Range);
+
+	extern Map BoolOr;
+
+	bool BoolAndFunction(Element& Domain, Element& Range);
+
+	extern Map BoolAnd;
 }

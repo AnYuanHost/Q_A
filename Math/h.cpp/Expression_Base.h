@@ -53,4 +53,8 @@ namespace Q_A {
 	bool GetExpressionRangeFunction(Element& Domain, Element& Range);
 
 	extern Map GetExpressionRange;
+
+	bool PutExpressionRangeFunction(Element& Domain, Element& Range);
+
+	extern Map PutExpressionRange;
 }

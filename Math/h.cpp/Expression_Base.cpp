@@ -40,12 +40,21 @@ namespace Q_A {
 	{
 		unsigned int Number = GetEleOrder(Range, 0).Size / sizeof(Element);
 		bool Statues = true;
-		for (unsigned int midI = 0; midI < Number; midI++) {
-			GetExpressionValueFunction(EmptyElement,GetEleOrder(GetEleOrder(Range, 0), Number));
-			GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number) |=
-				GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), Number), 1), 1);
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number), NullElementSet)) {
+		if (Number == 1) {
+			GetExpressionValueFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), 0));
+			GetEleOrder(GetEleOrder(Range, 1), 0) |= GetEleOrder(GetEleOrder(Range, 0), 0);
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(Range, 1), 0), NullElementSet)) {
 				Statues = false;
+			}
+		}
+		else {
+			for (unsigned int midI = 0; midI < Number; midI++) {
+				GetExpressionValueFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), Number));
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number) |=
+					GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), Number), 1), 1);
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number), NullElementSet)) {
+					Statues = false;
+				}
 			}
 		}
 		if (Statues) {
@@ -178,9 +187,17 @@ namespace Q_A {
 
 	bool GetExpressionRangeFunction(Element& Domain, Element& Range)
 	{
-		Range &= GetEleOrder(GetEleOrder(Range, 1), 1);
+		Range &= GetEleOrder(GetEleOrder(Domain, 1), 1);
 		return true;
 	}
 
 	Map GetExpressionRange(&ExpressionSet, &NullElementSet, GetExpressionRangeFunction);
+
+	bool PutExpressionRangeFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 1), 1) &= Domain;
+		return true;
+	}
+
+	Map PutExpressionRange(&UniversalSet, &ExpressionSet, PutExpressionRangeFunction);
 }
