@@ -18,5 +18,8 @@
     <ClInclude Include="h.cpp\All_Q_A.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Q_A_Base.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

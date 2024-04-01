@@ -115,4 +115,24 @@ namespace Q_A {
 	bool BoolAndFunction(Element& Domain, Element& Range);
 
 	extern Map BoolAnd;
+
+#define SuperIndexSet UniversalSet
+
+#define SuperIndexSetTest UniversalSetTest
+
+	bool SuperIndexLessFunction(Element& Domain, Element& Range);
+
+	extern Map SuperIndexLess;
+
+	bool SuperIndexLEFunction(Element& Domain, Element& Range);
+
+	extern Map SuperIndexLE;
+
+	bool SuperIndexGreaterFunction(Element& Domain, Element& Range);
+
+	extern Map SuperIndexGreater;
+
+	bool SuperIndexGEFunction(Element& Domain, Element& Range);
+
+	extern Map SuperIndexGE;
 }

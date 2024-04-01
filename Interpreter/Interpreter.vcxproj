@@ -131,11 +131,13 @@
     <ClInclude Include="h.cpp\Code_Base.h" />
     <ClInclude Include="h.cpp\Interpreter_Base.h" />
     <ClInclude Include="h.cpp\WinThread.h" />
+    <ClInclude Include="h.cpp\Win_Dll_Base.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Code_Base.cpp" />
     <ClCompile Include="h.cpp\Interpreter_Base.cpp" />
     <ClCompile Include="h.cpp\WinThread.cpp" />
+    <ClCompile Include="h.cpp\Win_Dll_Base.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

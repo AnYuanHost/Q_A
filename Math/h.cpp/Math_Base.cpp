@@ -187,4 +187,92 @@ namespace Q_A {
 	}
 
 	Map BoolAnd(&TwoBoolPair, &BoolSet, BoolAndFunction);
+
+	bool SuperIndexLessFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size < GetEleOrder(Domain, 1).Size) {
+			GetBoolElement(Range) = true;
+		}
+		else if (GetEleOrder(Domain, 0).Size > GetEleOrder(Domain, 1).Size) {
+			GetBoolElement(Range) = false;
+		}
+		else {
+			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+				if (GetEleOrder(Domain, 0).KeySpace[midI] >= GetEleOrder(Domain, 1).KeySpace[midI]) {
+					GetBoolElement(Range) = false;
+					return true;
+				}
+			}
+			GetBoolElement(Range) = true;
+		}
+		return true;
+	}
+
+	Map SuperIndexLess(&OrderedPairSet, &BoolSet, SuperIndexLessFunction);
+
+	bool SuperIndexLEFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size < GetEleOrder(Domain, 1).Size) {
+			GetBoolElement(Range) = true;
+		}
+		else if (GetEleOrder(Domain, 0).Size > GetEleOrder(Domain, 1).Size) {
+			GetBoolElement(Range) = false;
+		}
+		else {
+			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+				if (GetEleOrder(Domain, 0).KeySpace[midI] > GetEleOrder(Domain, 1).KeySpace[midI]) {
+					GetBoolElement(Range) = false;
+					return true;
+				}
+			}
+			GetBoolElement(Range) = true;
+		}
+		return true;
+	}
+
+	Map SuperIndexLE(&OrderedPairSet, &BoolSet, SuperIndexLEFunction);
+
+	bool SuperIndexGreaterFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size > GetEleOrder(Domain, 0).Size) {
+			GetBoolElement(Range) = true;
+		}
+		else if (GetEleOrder(Domain, 0).Size < GetEleOrder(Domain, 1).Size) {
+			GetBoolElement(Range) = false;
+		}
+		else {
+			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+				if (GetEleOrder(Domain, 0).KeySpace[midI] <= GetEleOrder(Domain, 0).KeySpace[midI]) {
+					GetBoolElement(Range) = false;
+					return true;
+				}
+			}
+			GetBoolElement(Range) = true;
+		}
+		return true;
+	}
+
+	Map SuperIndexGreater(&OrderedPairSet, &BoolSet, SuperIndexGreaterFunction);
+
+	bool SuperIndexGEFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size > GetEleOrder(Domain, 0).Size) {
+			GetBoolElement(Range) = true;
+		}
+		else if (GetEleOrder(Domain, 0).Size < GetEleOrder(Domain, 1).Size) {
+			GetBoolElement(Range) = false;
+		}
+		else {
+			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+				if (GetEleOrder(Domain, 0).KeySpace[midI] < GetEleOrder(Domain, 0).KeySpace[midI]) {
+					GetBoolElement(Range) = false;
+					return true;
+				}
+			}
+			GetBoolElement(Range) = true;
+		}
+		return true;
+	}
+
+	Map SuperIndexGE(&OrderedPairSet, &BoolSet, SuperIndexGEFunction);
 }

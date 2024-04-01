@@ -27,6 +27,9 @@
     <ClInclude Include="h.cpp\All_Interpreter.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Win_Dll_Base.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Interpreter_Base.cpp">
@@ -36,6 +39,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\WinThread.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Win_Dll_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

@@ -2,6 +2,7 @@
 #include"../../E_S_M/h.cpp/ESM_Base.h"
 #include"../../I_O/h.cpp/All_I_O.h"
 #include"../../Language/h.cpp/All_Language.h"
+#include"../../Math/h.cpp/All_Math.h"
 
 namespace Q_A {
 	bool SetPairTest(Element& Ele, Set& S);
@@ -19,9 +20,4 @@ namespace Q_A {
 	bool ESMManageOrderTest(Element& Ele, Set& S);
 	
 	extern Set ESMManageOrder;
-
-	bool NewESMManageOrderByHeadFunction(Element& Domain, Element& Range);
-
-	extern Map NewESMManageOrderByHead;
-
 }
