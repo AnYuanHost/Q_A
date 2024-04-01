@@ -36,13 +36,21 @@ namespace Q_A {
 
 	Map ConstExpressionDomainAssigning(&UniversalSet, &ExpressionSet, ConstExpressionDomainAssigningFunction);
 
+	bool ExpressionDomainQuoteFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 1), 0) |= Domain;
+		return true;
+	}
+
+	Map ExpressionDomainQuote(&UniversalSet, &ExpressionSet, ExpressionDomainQuoteFunction);
+
 	bool GetExpressionValueFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = GetEleOrder(Range, 0).Size / sizeof(Element);
 		bool Statues = true;
 		if (Number == 1) {
 			GetExpressionValueFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), 0));
-			GetEleOrder(GetEleOrder(Range, 1), 0) |= GetEleOrder(GetEleOrder(Range, 0), 0);
+			GetEleOrder(GetEleOrder(Range, 1), 0) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), 0),1),1);
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(Range, 1), 0), NullElementSet)) {
 				Statues = false;
 			}
@@ -58,7 +66,18 @@ namespace Q_A {
 			}
 		}
 		if (Statues) {
+			Element Test;
+			Test |= GetEleOrder(GetEleOrder(Range, 1), 0);
+			Test |= GetEleOrder(GetEleOrder(Range, 1), 1);
+			Test |= GetEleOrder(GetEleOrder(Range, 1), 2);
+			Test |= EmptyElement;
+
 			ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 1));
+
+			Test |= GetEleOrder(GetEleOrder(Range, 1), 0);
+			Test |= GetEleOrder(GetEleOrder(Range, 1), 1);
+			Test |= GetEleOrder(GetEleOrder(Range, 1), 2);
+			Test |= EmptyElement;
 		}
 		return true;
 	}
@@ -152,17 +171,25 @@ namespace Q_A {
 
 		GetEleOrder(Range, 1).Size = sizeof(Element) * 3;
 		GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
+		for (unsigned int midI = 0; midI < sizeof(Element); midI++) {
+			GetEleOrder(Range, 1).KeySpace[midI * 3] = 0;
+			GetEleOrder(Range, 1).KeySpace[midI * 3 + 1] = 0;
+			GetEleOrder(Range, 1).KeySpace[midI * 3 + 2] = 0;
+		}
 
 		if (GetEleOrder(Range, 0).KeySpace == nullptr ||
 			GetEleOrder(Range, 1).KeySpace == nullptr) {
 			return false;
 		}
 
-		GetEleOrder(GetEleOrder(Range, 1), 0).Size = sizeof(Element) * GetUIntElement(Domain);
-		GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace = new char[GetEleOrder(GetEleOrder(Range, 1), 0).Size];
+		if (GetUIntElement(Domain) > 1) {
+			GetEleOrder(GetEleOrder(Range, 1), 0).Size = sizeof(Element) * GetUIntElement(Domain);
+			GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace = new char[GetEleOrder(GetEleOrder(Range, 1), 0).Size];
+		}
 
 		return GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace != nullptr;
 	}
+
 
 	Map NewExpression(&UIntSet, &NullElementSet, &NewExpressionFunction);
 
@@ -200,4 +227,20 @@ namespace Q_A {
 	}
 
 	Map PutExpressionRange(&UniversalSet, &ExpressionSet, PutExpressionRangeFunction);
+
+	bool PutExpressionRangeQuoteFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 1), 1) |= Domain;
+		return false;
+	}
+
+	Map PutExpressionRangeQuote(&UniversalSet, &ExpressionSet, PutExpressionRangeQuoteFunction);
+
+	bool SetExpressionMapFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 1), 2) |= Domain;
+		return true;
+	}
+
+	Map SetExpressionMap(&MapSet, &ExpressionSet, SetExpressionMapFunction);
 }

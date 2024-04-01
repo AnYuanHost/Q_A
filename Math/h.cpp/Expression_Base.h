@@ -14,6 +14,10 @@ namespace Q_A {
 
 	extern Map ConstExpressionDomainAssigning;
 
+	bool ExpressionDomainQuoteFunction(Element& Domain, Element& Range);
+
+	extern Map ExpressionDomainQuote;
+
 	bool GetExpressionValueFunction(Element& Domain, Element& Range);
 
 	extern Map GetExpressionValue;
@@ -57,4 +61,12 @@ namespace Q_A {
 	bool PutExpressionRangeFunction(Element& Domain, Element& Range);
 
 	extern Map PutExpressionRange;
+
+	bool PutExpressionRangeQuoteFunction(Element& Domain, Element& Range);
+
+	extern Map PutExpressionRangeQuote;
+
+	bool SetExpressionMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetExpressionMap;
 }

@@ -36,7 +36,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map TwoUIntSymmetry(&TwoUIntPair, &TwoUIntPair, TwoUIntSymmetryFunction);
+	Map TwoUIntSymmetry(&TwoUIntPairSet, &TwoUIntPairSet, TwoUIntSymmetryFunction);
 
 	bool TwoIntAddFunction(Element& Domain, Element& Range)
 	{

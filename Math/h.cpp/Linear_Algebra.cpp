@@ -49,14 +49,15 @@ namespace Q_A {
 
 	bool NewBoolMatrixFunction(Element& Domain, Element& Range)
 	{
-		unsigned int Number = GetUIntOrder(Domain, 0) * GetUIntOrder(Domain, 1);
+		unsigned int Number = GetUIntElement(GetEleOrder(Domain, 0)) * GetUIntElement(GetEleOrder(Domain, 1));
 		Range.Size = sizeof(unsigned int) * 2 + sizeof(bool) * Number;
 		Range.KeySpace = new char[Range.Size];
+		memset(Range.KeySpace, 0, Range.Size);
 		if (Range.KeySpace == nullptr) {
 			return false;
 		}
-		GetUIntOrder(Range, 0) = GetUIntOrder(Domain, 0);
-		GetUIntOrder(Range, 1) = GetUIntOrder(Domain, 1);
+		GetUIntOrder(Range, 0) = GetUIntElement(GetEleOrder(Domain, 0));
+		GetUIntOrder(Range, 1) = GetUIntElement(GetEleOrder(Domain, 1));
 		return true;
 	}
 
@@ -66,13 +67,18 @@ namespace Q_A {
 	{
 		unsigned int ZeroNumber = 0;
 		bool* BoolData = (bool*)(Domain.KeySpace + sizeof(unsigned int) * 2);
+
+		unsigned int UIntDebug = 0;
+		UIntDebug = GetUIntOrder(Domain, 0);
+		UIntDebug = GetUIntOrder(Domain, 1);
+
 		unsigned int* RowZeroNumber = new unsigned int[GetUIntOrder(Domain, 0)];
 		unsigned int Index;
 		for (unsigned int midI = 0; midI < GetUIntOrder(Domain, 0); midI++) {
 			RowZeroNumber[midI] = 0;
 			for (unsigned int midJ = 0; midJ < GetUIntOrder(Domain, 1); midJ++) {
-				ZeroNumber += BoolData[midI * GetUIntOrder(Domain, 1) + midJ];
-				RowZeroNumber[midI] += BoolData[midI * GetUIntOrder(Domain, 1) + midJ];
+				ZeroNumber += !BoolData[midI * GetUIntOrder(Domain, 1) + midJ];
+				RowZeroNumber[midI] += !BoolData[midI * GetUIntOrder(Domain, 1) + midJ];
 			}
 		}
 		Index = UniformIn_0_1(RandomEngine) * ZeroNumber;

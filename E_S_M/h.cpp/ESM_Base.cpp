@@ -70,6 +70,7 @@ namespace Q_A {
 
 	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
 	{
+		unsigned int Number = GetEleOrder(Domain, 0).Size / sizeof(Element);
 		GetEleOrder(Range, 0) &= Domain;
 		return true;
 	}
@@ -86,6 +87,7 @@ namespace Q_A {
 	bool PutPairFirstElementFunction(Element& Domain, Element& Range)
 	{
 		Range &= GetEleOrder(Domain,0);
+		unsigned int Number = GetEleOrder(Range, 0).Size / sizeof(Element);
 		return true;
 	}
 

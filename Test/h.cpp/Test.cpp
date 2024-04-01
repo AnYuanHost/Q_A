@@ -75,6 +75,76 @@ int Test_ESM_Manage()
 
 #elif(Test_Index == 3)
 
+int Test_Expression()
+{
+	unsigned int UIntNumber = 0;
+	Element UIntEle(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+
+	Element TwoUIntEle(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+	GetEleOrder(TwoUIntEle, 0).Size = sizeof(unsigned int);
+	GetEleOrder(TwoUIntEle, 0).KeySpace = new char[sizeof(unsigned int)];
+	GetEleOrder(TwoUIntEle, 1).Size = sizeof(unsigned int);
+	GetEleOrder(TwoUIntEle, 1).KeySpace = new char[sizeof(unsigned int)];
+
+	GetUIntElement(GetEleOrder(TwoUIntEle, 0)) = GetUIntElement(GetEleOrder(TwoUIntEle, 1)) = 100;
+
+	Element RepeatMatrix;
+
+	NewBoolMatrixFunction(TwoUIntEle, RepeatMatrix);
+
+	Element TwoUIntIndex;
+	Element TwoUIntIndexSymmetry;
+
+	CopyOrderedPairFunction(TwoUIntEle, TwoUIntIndex);
+	CopyOrderedPairFunction(TwoUIntEle, TwoUIntIndexSymmetry);
+
+	Element MidExpression;
+	Element ABExpression;
+	Element ABSymmetryExpression;
+	Element BMatrxiExpression1;
+	Element BMatrixExpression2;
+
+	Element MidMapElement;
+	MidMapElement.Size = sizeof(Map);
+
+	Element ExpressionIndexPairEle(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+	GetEleOrder(ExpressionIndexPairEle, 1).Size = sizeof(unsigned int);
+	GetEleOrder(ExpressionIndexPairEle, 1).KeySpace = new char[sizeof(unsigned int)];
+
+	GetUIntElement(UIntEle) = 0;
+	NewExpressionFunction(UIntEle, MidExpression);
+
+	MidMapElement.KeySpace = (char*)&ConstExpressionAssigning;
+	SetExpressionMapFunction(MidMapElement, MidExpression);
+
+	ExpressionDomainQuoteFunction(RepeatMatrix, MidExpression);
+	
+	GetUIntElement(UIntEle) = 1;
+	NewExpressionFunction(UIntEle, ABExpression);
+
+	GetPairFirstElementFunction(ABExpression, ExpressionIndexPairEle);
+
+	GetUIntElement(GetEleOrder(ExpressionIndexPairEle, 1)) = 0;
+
+	PutSubExpressionFunction(MidExpression, ExpressionIndexPairEle);
+
+	PutPairFirstElementFunction(ExpressionIndexPairEle, ABExpression);
+
+	PutExpressionRangeQuoteFunction(TwoUIntIndex, ABExpression);
+
+	MidMapElement.KeySpace = (char*)&GetRandomZeroUIntInBoolMatrix;
+	SetExpressionMapFunction(MidMapElement, ABExpression);
+
+	GetExpressionValueFunction(EmptyElement, ABExpression);
+
+	unsigned int UIntRead = GetUIntElement(GetEleOrder(TwoUIntIndex, 0));
+	UIntRead = GetUIntElement(GetEleOrder(TwoUIntIndex, 1));
+
+	MidMapElement.Size = 0;
+
+	return 0;
+}
+
 #endif
 
 int Test()
@@ -83,6 +153,8 @@ int Test()
 	return Test_K_Means();
 #elif (Test_Index == 2)
 	return Test_ESM_Manage();
+#elif (Test_Index == 3)
+	return Test_Expression();
 #else
 	return 0;
 #endif
