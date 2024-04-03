@@ -48,4 +48,11 @@ namespace Q_A {
 	}
 
 	Set ESMManageOrder(EmptyElement, ESMManageOrderTest);
+
+	bool NewLibESMOrderFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map NewLibESMOrder(&NullElementSet, &NullElementSet, NewLibESMOrderFunction);
 }

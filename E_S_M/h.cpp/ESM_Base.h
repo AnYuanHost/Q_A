@@ -191,8 +191,4 @@ namespace Q_A {
 	bool PutArraySectionFunction(Element& Domain, Element& Range);
 
 	extern Map PutArraySection;
-
-	bool GetAll_ESM_BaseFunction(Element & Domain, Element & Range);
-
-	extern "C" __declspec(dllexport) Map GetAll_ESM_Base;
 }
