@@ -40,19 +40,33 @@ namespace Q_A {
 	bool ESMManageOrderTest(Element& Ele, Set& S)
 	{
 		if (Ele.Size == sizeof(Element) * 3) {
-			return ElementOrderSetTest(GetEleOrder(Ele, 0), ElementOrderSet) &&
+			if(ElementOrderSetTest(GetEleOrder(Ele, 0), ElementOrderSet) &&
 				ElementOrderSetTest(GetEleOrder(Ele, 1), ElementOrderSet) &&
-				ElementOrderSetTest(GetEleOrder(Ele, 2), ElementOrderSet);
+				ElementOrderSetTest(GetEleOrder(Ele, 2), ElementOrderSet)) {
+				unsigned int Number = GetEleOrder(Ele, 1).Size / sizeof(Element);
+				for (unsigned int midI = 0; midI < Number; midI++) {
+					if (!SetSetTest(GetEleOrder(GetEleOrder(Ele, 1), midI), SetSet)) {
+						return false;
+					}
+				}
+				Number = GetEleOrder(Ele, 2).Size / sizeof(Element);
+				for (unsigned int midI = 0; midI < Number; midI++) {
+					if (!MapSetTest(GetEleOrder(GetEleOrder(Ele, 2), midI), MapSet)) {
+						return false;
+					}
+				}
+				return true;
+			}
 		}
 		return false;
 	}
 
 	Set ESMManageOrder(EmptyElement, ESMManageOrderTest);
 
-	bool NewLibESMOrderFunction(Element& Domain, Element& Range)
+	bool FreeNewLibESMOrderFunction(Element& Domain, Element& Range)
 	{
-		return true;
+		return GetMapElement(Domain).MapActive(EmptyElement,Range);
 	}
 
-	Map NewLibESMOrder(&NullElementSet, &NullElementSet, NewLibESMOrderFunction);
+	Map FreeNewLibESMOrder(&MapSet, &NullElementSet, FreeNewLibESMOrderFunction);
 }
