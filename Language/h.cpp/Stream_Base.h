@@ -35,4 +35,7 @@ namespace Q_A {
 
 	extern Map StringToStream;
 
+	bool SameInitialSubStreamTest(Element& Ele, Set& S);
+
+	extern Set SameInitialSubStream;
 }

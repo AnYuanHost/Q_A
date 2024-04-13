@@ -11,5 +11,4 @@ namespace Q_A {
 	bool SetBelongElementFunction(Element& Domain, Element& Range);
 
 	extern Map SetBelongElement;
-
 }

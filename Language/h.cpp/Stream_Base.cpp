@@ -101,4 +101,19 @@ namespace Q_A {
 	}
 
 	Map StringToStream(&StringSet, &NullElementSet, StringToStreamFunction);
+
+	bool SameInitialSubStreamTest(Element& Ele, Set& S)
+	{
+		if (Ele.Size < S.SetParameter.Size) {
+			return false;
+		}
+		for (unsigned int midI = 0; midI < S.SetParameter.Size; midI++) {
+			if (Ele.KeySpace[midI] != S.SetParameter.KeySpace[midI]) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	Set SameInitialSubStream(EmptyElement, SameInitialSubStreamTest);
 }

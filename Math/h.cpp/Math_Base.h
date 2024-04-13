@@ -116,6 +116,14 @@ namespace Q_A {
 
 	extern Map BoolAnd;
 
+	bool BoolXORFunction(Element& Domain, Element& Range);
+
+	extern Map BoolXOR;
+
+	bool BoolNotFunction(Element& Domain, Element& Range);
+
+	extern Map BoolNot;
+
 #define SuperIndexSet UniversalSet
 
 #define SuperIndexSetTest UniversalSetTest

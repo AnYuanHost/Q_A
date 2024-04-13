@@ -1,5 +1,6 @@
 #pragma once
 #include"E_S_M.h"
+#include<malloc.h>
 
 namespace Q_A {
 #define GetEleOrder(Order, Index) ((Element*)Order.KeySpace)[Index]
@@ -191,4 +192,20 @@ namespace Q_A {
 	bool PutArraySectionFunction(Element& Domain, Element& Range);
 
 	extern Map PutArraySection;
+
+	bool GetElementPointerFunction(Element& Domain, Element& Range);
+
+	extern Map GetElementPointer;
+
+	bool CopySetElementFunction(Element& Domain, Element& Range);
+
+	extern Map CopySetElement;
+
+	bool SetSetParameterFunction(Element& Domain, Element& Range);
+
+	extern Map SetSetParameter;
+
+	bool GetSetParameterFunction(Element& Domain, Element& Range);
+
+	extern Map GetSetParameter;
 }

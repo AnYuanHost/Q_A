@@ -188,6 +188,20 @@ namespace Q_A {
 
 	Map BoolAnd(&TwoBoolPair, &BoolSet, BoolAndFunction);
 
+	bool BoolXORFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetBoolElement(GetEleOrder(Domain, 0)) ^ GetBoolElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map BoolXOR(&TwoBoolPair, &BoolSet, BoolXORFunction);
+
+	bool BoolNotFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = !GetBoolElement(Domain);
+		return false;
+	}
+
 	bool SuperIndexLessFunction(Element& Domain, Element& Range)
 	{
 		if (GetEleOrder(Domain, 0).Size < GetEleOrder(Domain, 1).Size) {

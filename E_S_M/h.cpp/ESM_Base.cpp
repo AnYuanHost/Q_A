@@ -430,35 +430,37 @@ namespace Q_A {
 
 	Map PutArraySection(&UniversalSet, &ArrayIndexPairSet, PutArraySectionFunction);
 
-	bool GetAll_ESM_BaseFunction(Element& Domain, Element& Range)
+	bool GetElementPointerFunction(Element& Domain, Element& Range)
 	{
-		unsigned int ElementNumber = 1;
-		unsigned int SetNumber = 1;
-		unsigned int MapNumber = 1;
-
-		Range.Size = sizeof(Element) * 3;
-		Range.KeySpace = new char[Range.Size];
-
-		GetEleOrder(Range, 0).Size = sizeof(Element) * ElementNumber;
-		GetEleOrder(Range, 0).KeySpace = new char[GetEleOrder(Range, 0).Size];
-		if (GetEleOrder(Range, 0).KeySpace == nullptr) {
-			return false;
-		}
-		{
-			GetEleOrder(GetEleOrder(Range, 0), 0) = EmptyElement;
-		}
-
-		GetEleOrder(Range, 1).Size = sizeof(Element) * SetNumber;
-		GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
-		if (GetEleOrder(Range, 1).KeySpace == nullptr) {
-			return false;
-		}
-		for (unsigned int midI = 0; midI < SetNumber; midI++) {
-			GetEleOrder(GetEleOrder(Range, 1), midI).Size = sizeof(Set);
-		}
-
+		Range |= *(Element*)(GetPointerElement(Domain));
 		return true;
 	}
 
-	Map GetAll_ESM_Base(&NullElementSet, &NullElementSet, GetAll_ESM_BaseFunction);
+	Map GetElementPointer(&PointerSet, &NullElementSet, GetElementPointerFunction);
+
+	bool CopySetElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Set);
+		Range.KeySpace = (char*)new Set[1];
+		GetSetElement(Range).TestFunction = GetSetElement(Domain).TestFunction;
+		return true;
+	}
+
+	Map CopySetElement(&SetSet, &NullElementSet, CopySetElementFunction);
+
+	bool SetSetParameterFunction(Element& Domain, Element& Range)
+	{
+		GetSetElement(Range).SetParameter &= Domain;
+		return true;
+	}
+
+	Map SetSetParameter(&UniversalSet, &SetSet, SetSetParameterFunction);
+
+	bool GetSetParameterFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetSetElement(Domain).SetParameter;
+		return true;
+	}
+
+	Map GetSetParamter(&SetSet, &NullElementSet, GetSetParameterFunction);
 }
