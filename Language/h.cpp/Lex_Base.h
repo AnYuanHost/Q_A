@@ -6,7 +6,17 @@
 
 namespace Q_A {
 
-	bool DeteminingStateNoteSetTest(Element& Domain, Element& Range);
+	bool DeteminingStateEdgeSetTest(Element& Ele, Set& S);
 
-	extern Set DeteminingStateNoteSet;
+	extern Set DeteminingStateEdgeSet;
+
+	bool DeteminingStateNoteTest(Element& Ele, Set& S);
+
+	extern Set DeteminingStateNote;
+
+	bool DeteminingStateHeadTest(Element& Ele, Set& S);
+
+	extern Set DeteminingStateHead;
+
+
 }
