@@ -50,4 +50,16 @@ namespace Q_A {
 
 	extern Map SetDeteminingStateNoteByEdge;
 
+	bool NewDeteminingHeadFunction(Element& Domain, Element& Range);
+
+	extern Map NewDeteminingHead;
+
+	bool SetDeteminingHeadStreamFunction(Element& Domain, Element& Range);
+
+	extern Map SetDeteminingHeadStream;
+
+	bool SetDeteminingHeadNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map SetDeteminingHeadNodeOrder;
+
 }

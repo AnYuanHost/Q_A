@@ -85,6 +85,10 @@ namespace Q_A {
 
 	extern Map ActiveMapExecute;
 
+	bool NewActiveMapFunction(Element& Domain, Element& Range);
+
+	extern Map NewActiveMap;
+
 #define GetCharElement(Ele) (*(char*)Ele.KeySpace)
 
 	bool CharSetTest(Element& Ele, Set& S);

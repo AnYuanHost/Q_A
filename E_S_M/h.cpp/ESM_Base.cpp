@@ -158,6 +158,19 @@ namespace Q_A {
 
 	Map ActiveMapExecute(&ActiveMapSet, &ActiveMapSet, ActiveMapExecuteFun);
 
+	bool NewActiveMapFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element) * 3;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		GetEleOrder(Range, 2).Size = sizeof(Map);
+		return true;
+	}
+
+	Map NewActiveMap(&NullElementSet, &NullElementSet, NewActiveMapFunction);
+
 	bool CharSetTest(Element& Ele, Set& S)
 	{
 		return Ele.Size == sizeof(char);

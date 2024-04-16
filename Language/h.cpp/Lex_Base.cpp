@@ -5,8 +5,7 @@ namespace Q_A {
     {
         if (Ele.Size == sizeof(Element) * 5) {
             if (ExpressionSetTest(GetEleOrder(Ele, 1), ExpressionSet) &&
-                MapSetTest(GetEleOrder(Ele, 3), MapSet) &&
-                MapSetTest(GetEleOrder(Ele, 4), MapSet)) {
+                MapSetTest(GetEleOrder(Ele, 3), MapSet)) {
                 return true;
             }
         }
@@ -114,4 +113,23 @@ namespace Q_A {
     }
 
     Map SetDeteminingStateNoteByEdge(&UniversalIndexPair, &ElementOrderSet, SetDeteminingStateNoteByEdgeFunction);
+
+    bool NewDeteminingHeadFunction(Element& Domain, Element& Range)
+    {
+        Range.Size = sizeof(Element) * 6;
+        Range.KeySpace = new char[Range.Size];
+        if (Range.KeySpace == nullptr) {
+            return false;
+        }
+        if (!NewActiveMapFunction(EmptyElement, GetEleOrder(Range, 2)) ||
+            !NewActiveMapFunction(EmptyElement, GetEleOrder(Range, 3))) {
+            return false;
+        }
+        if (!NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, 4))) {
+            return false;
+        }
+        return true;
+    }
+
+    Map NewDeteminingHead(&NullElementSet, &NullElementSet, NewDeteminingHeadFunction);
 }
