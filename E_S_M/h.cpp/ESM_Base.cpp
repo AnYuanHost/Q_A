@@ -463,4 +463,16 @@ namespace Q_A {
 	}
 
 	Map GetSetParamter(&SetSet, &NullElementSet, GetSetParameterFunction);
+
+	bool UniversalIndexPairTest(Element& Ele, Set& S)
+	{
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			if (UIntSetTest(GetEleOrder(Ele, 1), UIntSet)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	Set UniversalIndexPair(EmptyElement, UniversalIndexPairTest);
 }

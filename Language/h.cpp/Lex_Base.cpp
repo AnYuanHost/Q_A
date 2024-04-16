@@ -54,4 +54,56 @@ namespace Q_A {
     }
 
     Set DeteminingStateHead(EmptyElement, DeteminingStateHeadTest);
+
+    bool NewDeteminingStateEdgeFunction(Element& Domain, Element& Range)
+    {
+        Range.Size = sizeof(Element) * 5;
+        Range.KeySpace = new char[Range.Size];
+        if (Range.KeySpace == nullptr) {
+            return false;
+        }
+        return true;
+    }
+
+    Map NewDeteminingStateEdge(&NullElementSet, &NullElementSet, NewDeteminingStateEdgeFunction);
+
+    bool SetDeteminingStateEdgeExpressionFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, 1) &= Domain;
+        return true;
+    }
+
+    Map SetDeteminingStateEdgeExpression(&ExpressionSet, &ElementOrderSet, SetDeteminingStateEdgeExpressionFunction);
+
+    bool SetDeteminingStateNextStateFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, 2) |= Domain;
+        return true;
+    }
+
+    Map SetDeteminingStateNextState(&DeteminingStateNote, &ElementOIrderSet, SetDeteminingStateNextStateFunction);
+
+    bool SetDeteminingStateEdgeOperationMapFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, 3) |= Domain;
+        return true;
+    }
+
+    Map SetDeteminingStateEdgeOperationMap(&MapSet, &ElemnentOrderSet, SetDeteminingStateEdgeOperationMapFunction);
+
+    bool SetDeteminingStateEdgeTransmitMapFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, 4) |= Domain;
+        return true;
+    }
+
+    Map SetDeteminingStateEdgeTransmitMap(&MapSet, &ElementOrderSet, SetDeteminingStateEdgeTransmitMapFunction);
+
+    bool GetDeteminingStateEdgeExpressionFunction(Element& Domain, Element& Range)
+    {
+        Range &= GetEleOrder(Domain, 1);
+        return false;
+    }
+
+    Map GetDeteminingStateEdgeExpression(&DeteminingStateEdgeSet, &NullElementSet, GetDeteminingStateEdgeExpressionFunction);
 }

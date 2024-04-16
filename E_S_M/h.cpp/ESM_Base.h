@@ -208,4 +208,8 @@ namespace Q_A {
 	bool GetSetParameterFunction(Element& Domain, Element& Range);
 
 	extern Map GetSetParameter;
+
+	bool UniversalIndexPairTest(Element& Ele, Set& S);
+
+	extern Set UniversalIndexPair;
 }

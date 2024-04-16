@@ -18,5 +18,28 @@ namespace Q_A {
 
 	extern Set DeteminingStateHead;
 
+	bool NewDeteminingStateEdgeFunction(Element& Domain, Element& Range);
+
+	extern Map NewDeteminingStateEdge;
+
+	bool SetDeteminingStateEdgeExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map SetDeteminingStateEdgeExpression;
+
+	bool SetDeteminingStateNextStateFunction(Element& Domain, Element& Range);
+
+	extern Map SetDeteminingStateNextState;
+
+	bool SetDeteminingStateEdgeOperationMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetDeteiningStateEdgeOperationMap;
+
+	bool SetDeteminingStateEdgeTransmitMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetDeteminingStateEdgeTransmitMap;
+
+	bool GetDeteminingStateEdgeExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map GetDeteminingStateEdgeExpression;
 
 }
