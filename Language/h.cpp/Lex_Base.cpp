@@ -102,8 +102,16 @@ namespace Q_A {
     bool GetDeteminingStateEdgeExpressionFunction(Element& Domain, Element& Range)
     {
         Range &= GetEleOrder(Domain, 1);
-        return false;
+        return true;
     }
 
     Map GetDeteminingStateEdgeExpression(&DeteminingStateEdgeSet, &NullElementSet, GetDeteminingStateEdgeExpressionFunction);
+
+    bool SetDeteminingStateNoteByEdgeFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 1))) &= GetEleOrder(Domain, 0);
+        return true;
+    }
+
+    Map SetDeteminingStateNoteByEdge(&UniversalIndexPair, &ElementOrderSet, SetDeteminingStateNoteByEdgeFunction);
 }

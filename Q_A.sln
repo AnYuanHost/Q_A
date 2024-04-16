@@ -15,7 +15,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Test", "Test\Test.vcxproj",
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Math", "Math\Math.vcxproj", "{F5E98064-1DEC-4C8E-AF7F-EFA8CF6589E4}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Docx", "Docx", "{11411BF7-703B-46B1-BEEC-270DF0B5DA29}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Doc", "Doc", "{11411BF7-703B-46B1-BEEC-270DF0B5DA29}"
 	ProjectSection(SolutionItems) = preProject
 		Doxc\Math.docx = Doxc\Math.docx
 		Doxc\Q_A.docx = Doxc\Q_A.docx
