@@ -143,4 +143,8 @@ namespace Q_A {
 	bool SuperIndexGEFunction(Element& Domain, Element& Range);
 
 	extern Map SuperIndexGE;
+
+	bool SuperIndexToUIntFunction(Element& Domain, Element& Range);
+
+	extern Map SuperIndexToUInt;
 }

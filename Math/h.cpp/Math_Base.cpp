@@ -289,4 +289,21 @@ namespace Q_A {
 	}
 
 	Map SuperIndexGE(&OrderedPairSet, &BoolSet, SuperIndexGEFunction);
+
+	bool SuperIndexToUIntFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Base = 1;
+		GetUIntElement(Range) = 0;
+		if (Domain.Size > sizeof(unsigned int)) {
+			return false;
+		}
+		for (unsigned int midI = Domain.Size - 1; midI > 0; midI--) {
+			GetUIntElement(Range) += (unsigned int)Domain.KeySpace[midI] * Base + Base;
+			Base <<= sizeof(char);
+		}
+		GetUIntElement(Range) += (unsigned int)Domain.KeySpace[0] * Base;
+		return true;
+	}
+
+	Map SuperIndexToUInt(&SuperIndexSet, &UIntSet, SuperIndexToUIntFunction);
 }
