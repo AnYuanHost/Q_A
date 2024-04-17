@@ -77,6 +77,10 @@ namespace Q_A {
 
 	extern Map CopyElement;
 
+	bool CareElementFunction(Element& Domain, Element& Range);
+	
+	extern Map CareElement;
+
 	bool ActiveMapSetTest(Element& Doamin, Set& S);
 
 	extern Set ActiveMapSet;
@@ -216,4 +220,8 @@ namespace Q_A {
 	bool UniversalIndexPairTest(Element& Ele, Set& S);
 
 	extern Set UniversalIndexPair;
+
+	bool CarePointerFunction(Element& Domain, Element& Range);
+	
+	extern Map CarePointer;
 }

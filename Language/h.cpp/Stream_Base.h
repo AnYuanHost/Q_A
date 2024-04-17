@@ -5,6 +5,10 @@
 
 namespace Q_A {
 
+#define StreamSetTest UniversalSetTest
+
+#define StreamSet UniversalSet
+
 	bool CutStreamByRangeOrderTest(Element& Ele, Set& S);
 
 	extern Set CutStreamByRangeOrder;

@@ -34,9 +34,9 @@ namespace Q_A {
 
 	extern Map SetDeteiningStateEdgeOperationMap;
 
-	bool SetDeteminingStateEdgeTransmitMapFunction(Element& Domain, Element& Range);
+	bool SetDeteminingStateEdgeTransmitElementFunction(Element& Domain, Element& Range);
 
-	extern Map SetDeteminingStateEdgeTransmitMap;
+	extern Map SetDeteminingStateEdgeTransmitElement;
 
 	bool GetDeteminingStateEdgeExpressionFunction(Element& Domain, Element& Range);
 
@@ -50,16 +50,28 @@ namespace Q_A {
 
 	extern Map SetDeteminingStateNoteByEdge;
 
-	bool NewDeteminingHeadFunction(Element& Domain, Element& Range);
+	bool NewDeteminingStateHeadFunction(Element& Domain, Element& Range);
 
-	extern Map NewDeteminingHead;
+	extern Map NewDeteminingStateHead;
 
-	bool SetDeteminingHeadStreamFunction(Element& Domain, Element& Range);
+	bool SetDeteminingStateHeadStreamFunction(Element& Domain, Element& Range);
 
-	extern Map SetDeteminingHeadStream;
+	extern Map SetDeteminingStateHeadStream;
 
-	bool SetDeteminingHeadNodeOrderFunction(Element& Domain, Element& Range);
+	bool SetDeteminingStateHeadNodeOrderFunction(Element& Domain, Element& Range);
 
-	extern Map SetDeteminingHeadNodeOrder;
+	extern Map SetDeteminingStateHeadNodeOrder;
+
+	bool SetDeteminingStateHeadFirstNodeFunction(Element& Domain, Element& Range);
+
+	extern Map SetDeteminingStateHeadFirstNode;
+
+	bool JumpDeteminingStateFunction(Element& Domain, Element& Range);
+
+	extern Map JumpDeteminingState;
+
+	bool ReleaseDeteminingStateHeadFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseDeteminingStateHead;
 
 }

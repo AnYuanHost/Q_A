@@ -90,13 +90,13 @@ namespace Q_A {
 
     Map SetDeteminingStateEdgeOperationMap(&MapSet, &ElemnentOrderSet, SetDeteminingStateEdgeOperationMapFunction);
 
-    bool SetDeteminingStateEdgeTransmitMapFunction(Element& Domain, Element& Range)
+    bool SetDeteminingStateEdgeTransmitElementFunction(Element& Domain, Element& Range)
     {
         GetEleOrder(Range, 4) |= Domain;
         return true;
     }
 
-    Map SetDeteminingStateEdgeTransmitMap(&MapSet, &ElementOrderSet, SetDeteminingStateEdgeTransmitMapFunction);
+    Map SetDeteminingStateEdgeTransmitElement(&UniversalSet, &ElementOrderSet, SetDeteminingStateEdgeTransmitElementFunction);
 
     bool GetDeteminingStateEdgeExpressionFunction(Element& Domain, Element& Range)
     {
@@ -114,7 +114,7 @@ namespace Q_A {
 
     Map SetDeteminingStateNoteByEdge(&UniversalIndexPair, &ElementOrderSet, SetDeteminingStateNoteByEdgeFunction);
 
-    bool NewDeteminingHeadFunction(Element& Domain, Element& Range)
+    bool NewDeteminingStateHeadFunction(Element& Domain, Element& Range)
     {
         Range.Size = sizeof(Element) * 6;
         Range.KeySpace = new char[Range.Size];
@@ -125,11 +125,87 @@ namespace Q_A {
             !NewActiveMapFunction(EmptyElement, GetEleOrder(Range, 3))) {
             return false;
         }
+        GetEleOrder(GetEleOrder(Range, 3), 2).KeySpace = (char*)&CarePointer;
         if (!NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, 4))) {
             return false;
         }
         return true;
     }
 
-    Map NewDeteminingHead(&NullElementSet, &NullElementSet, NewDeteminingHeadFunction);
+    Map NewDeteminingStateHead(&NullElementSet, &NullElementSet, NewDeteminingStateHeadFunction);
+
+    bool SetDeteminingStateHeadStreamFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, 0) |= Domain;
+        return true;
+    }
+
+    Map SetDeteminingStateHeadStream(&StreamSet, &ElementOrderSet, SetDeteminingStateHeadStreamFunction);
+
+    bool SetDeteminingStateHeadNodeOrderFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, 5) |= Domain;
+        return true;
+    }
+
+    Map SetDeteminingStateHeadNodeOrder(&ElementOrderSet, &ElementOrderSet, SetDeteminingStateHeadNodeOrderFunction);
+
+    bool SetDeteminingStateHeadFirstNodeFunction(Element& Domain, Element& Range)
+    {
+        GetEleOrder(Range, 1) |= GetEleOrder(GetEleOrder(Range, 5), GetUIntElement(Domain));
+        return true;
+    }
+
+    Map SetDeteminingStateHeadFirstNode(&UIntSet, &ElementOrderSet, SetDeteminingStateHeadFirstNodeFunction);
+
+    bool JumpDeteminingStateFunction(Element& Domain, Element& Range)
+    {
+        Element midElement;
+        midElement |= GetEleOrder(Range, 1);
+        Element midEdge;
+        unsigned int NextNodeNumber = midElement.Size / sizeof(Element);
+        for (unsigned int midI = 0; midI < NextNodeNumber; midI++) {
+            midEdge |= GetEleOrder(midElement, midI);
+            GetEleOrder(midEdge, 0) &= GetEleOrder(Range, 0);
+            GetExpressionValueFunction(EmptyElement,GetEleOrder(midEdge, 1));
+            GetEleOrder(Range, 0) &= GetEleOrder(midEdge, 0);
+            if (GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(midEdge, 1), 1), 1))) {
+                GetEleOrder(GetEleOrder(Range, 2), 2) |= GetEleOrder(midEdge, 3);
+                if (GetMapElement(GetEleOrder(midEdge, 3)).Domain->TestFunction(EmptyElement, *GetMapElement(GetEleOrder(midEdge, 3)).Domain)) {
+                    GetEleOrder(GetEleOrder(Range, 2), 0) &= GetEleOrder(Range, 0);
+                    ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 2));
+                }
+                else {
+                    GetEleOrder(GetEleOrder(Range, 4), 1) &= GetEleOrder(Range, 0);
+                    GetEleOrder(GetEleOrder(Range, 2), 0) &= GetEleOrder(Range, 4);
+                    ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 2));
+                    GetEleOrder(Range, 4) &= GetEleOrder(GetEleOrder(Range, 2), 0);
+                    GetEleOrder(Range, 0) &= GetEleOrder(GetEleOrder(Range, 4), 1);
+
+                }
+                GetEleOrder(Range, 0) &= GetEleOrder(GetEleOrder(Range, 2), 0);
+                GetEleOrder(GetEleOrder(Range, 3), 0) &= GetEleOrder(GetEleOrder(Range, 2), 1);
+                GetEleOrder(GetEleOrder(Range, 3), 1) |= GetEleOrder(midEdge, 4);
+                ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 3));
+                GetEleOrder(Range, 1) |= GetEleOrder(midEdge, 2);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    Map JumpDeteminingState(&NullElementSet, &DeteminingStateHeadSet, JumpDeteminingStateFunction);
+
+    bool ReleaseDeteminingStateHeadFunction(Element& Domain, Element& Range)
+    {
+        ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), 0));
+        ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), 1));
+        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 4));
+        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 2));
+        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 3));
+        ReleaseElementFun(EmptyElement, Range);
+        return true;
+    }
+
+    Map ReleaseDeteminingStateHead(&NullElementSet, &DetemingStateHeadSet, ReleaseDeteminingStateHeadFunction);
 }

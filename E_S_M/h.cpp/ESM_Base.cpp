@@ -141,6 +141,14 @@ namespace Q_A {
 
 	Map CopyElement(&UniversalSet, &NullElementSet, CopyElementFun);
 
+	bool CareElementFunction(Element& Domain, Element& Range)
+	{
+		Range &= Domain;
+		return true;
+	}
+
+	Map CareElement(&UniversalSet, &NullElementSet, CareElementFunction);
+
 	bool ActiveMapSetTest(Element& Ele, Set& S)
 	{
 		if (Ele.Size != sizeof(Element) * 3) {
@@ -488,4 +496,12 @@ namespace Q_A {
 	}
 
 	Set UniversalIndexPair(EmptyElement, UniversalIndexPairTest);
+
+	bool CarePointerFunction(Element& Domain, Element& Range)
+	{
+		*(Element*)Range.KeySpace &= Domain;
+		return true;
+	}
+
+	Map CarePointer(&UniversalSet, &PointerSet, CarePointerFunction);
 }
