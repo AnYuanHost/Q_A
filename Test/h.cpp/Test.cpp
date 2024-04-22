@@ -80,10 +80,10 @@ int Test_ESM_Manage()
 		else {
 			return false;
 		}
-		OutName << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).Size = /*      */" << Name.size() << ";\n";
-		OutName << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).KeySpace = new char[" << Name.size() << "];\n";
-		OutName << "if (GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).KeySpace == nullptr) {\n\treturn false;\n}\n";
-		OutName << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).KeySpace = (char*)\"" << Name << "\";\n";
+		OutName << "GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).Size = /*      */" << Name.size() << ";\n";
+		OutName << "GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).KeySpace = new char[" << Name.size() << "];\n";
+		OutName << "if (GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).KeySpace == nullptr) {\n\treturn false;\n}\n";
+		OutName << "GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).KeySpace = (char*)\"" << Name << "\";\n";
 		In >> Name;
 	}
 	OutTable.close();
