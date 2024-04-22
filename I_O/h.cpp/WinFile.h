@@ -36,7 +36,7 @@ namespace Q_A{
 
 	bool GetCharFromFstreamFunction(Element& Domain, Element& Range);
 
-	extern Map GetCharFormFstreanFunction;
+	extern Map GetCharFromFstream;
 
 	bool PutCharToFstreamFunction(Element& Domain, Element& Range);
 

@@ -12,7 +12,7 @@ namespace Q_A {
 
 	bool DeteminingStateNoteTest(Element& Ele, Set& S);
 
-	extern Set DeteminingStateNote;
+	extern Set DeteminingStateNoteSet;
 
 	bool DeteminingStateHeadTest(Element& Ele, Set& S);
 

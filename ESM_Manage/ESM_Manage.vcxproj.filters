@@ -21,6 +21,12 @@
     <ClInclude Include="h.cpp\All_ESM_Manage.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\ESM_Manage_Win.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="h.cpp\ESM_Manange_Lib.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\ESM_Manage.cpp">

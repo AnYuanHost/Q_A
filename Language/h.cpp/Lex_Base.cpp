@@ -12,7 +12,7 @@ namespace Q_A {
         return false;
     }
 
-    Set DeteminingStateEdgeSet(EmptyElement, DetminingStateEdgeSetTest);
+    Set DeteminingStateEdgeSet(EmptyElement, DeteminingStateEdgeSetTest);
 
     bool DeteminingStateNoteTest(Element& Ele, Set& S)
     {
@@ -28,20 +28,20 @@ namespace Q_A {
         return false;
     }
 
-    Set DeteminingStateNote(EmptyElement, DeteminingStateNoteTest);
+    Set DeteminingStateNoteSet(EmptyElement, DeteminingStateNoteTest);
 
     bool DeteminingStateHeadTest(Element& Ele, Set& S)
     {
         if (ElementOrderSetTest(Ele, ElementOrderSet)) {
             if (Ele.Size == sizeof(Element) * 6) {
-                if (DeteminingStateNoteTest(GetEleOrder(Ele,1),DeteminingStateNote) &&
+                if (DeteminingStateNoteTest(GetEleOrder(Ele,1),DeteminingStateNoteSet) &&
                     ActiveMapSetTest(GetEleOrder(Ele,2),ActiveMapSet) &&
                     ActiveMapSetTest(GetEleOrder(Ele,3),ActiveMapSet) &&
                     OrderedPairTest(GetEleOrder(Ele,4),OrderedPairSet) &&
                     ElementOrderSetTest(GetEleOrder(Ele, 5), ElementOrderSet)) {
                     unsigned int Length = GetEleOrder(Ele, 5).Size / sizeof(Element);
                     for (unsigned int midI = 0; midI < Length; midI++) {
-                        if (!DeteminingStateNoteTest(GetEleOrder(GetEleOrder(Ele, 5), midI), DeteminingStateNote)) {
+                        if (!DeteminingStateNoteTest(GetEleOrder(GetEleOrder(Ele, 5), midI), DeteminingStateNoteSet)) {
                             return false;
                         }
                     }
@@ -80,7 +80,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SetDeteminingStateNextState(&DeteminingStateNote, &ElementOIrderSet, SetDeteminingStateNextStateFunction);
+    Map SetDeteminingStateNextState(&DeteminingStateNoteSet, &ElementOrderSet, SetDeteminingStateNextStateFunction);
 
     bool SetDeteminingStateEdgeOperationMapFunction(Element& Domain, Element& Range)
     {
@@ -88,7 +88,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SetDeteminingStateEdgeOperationMap(&MapSet, &ElemnentOrderSet, SetDeteminingStateEdgeOperationMapFunction);
+    Map SetDeteminingStateEdgeOperationMap(&MapSet, &ElementOrderSet, SetDeteminingStateEdgeOperationMapFunction);
 
     bool SetDeteminingStateEdgeTransmitElementFunction(Element& Domain, Element& Range)
     {
@@ -194,7 +194,7 @@ namespace Q_A {
         return false;
     }
 
-    Map JumpDeteminingState(&NullElementSet, &DeteminingStateHeadSet, JumpDeteminingStateFunction);
+    Map JumpDeteminingState(&NullElementSet, &DeteminingStateHead, JumpDeteminingStateFunction);
 
     bool ReleaseDeteminingStateHeadFunction(Element& Domain, Element& Range)
     {
@@ -207,5 +207,5 @@ namespace Q_A {
         return true;
     }
 
-    Map ReleaseDeteminingStateHead(&NullElementSet, &DetemingStateHeadSet, ReleaseDeteminingStateHeadFunction);
+    Map ReleaseDeteminingStateHead(&NullElementSet, &DeteminingStateHead, ReleaseDeteminingStateHeadFunction);
 }

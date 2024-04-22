@@ -36,7 +36,7 @@ namespace Q_A {
 
 	bool ShallowGetSubExpressionFunction(Element& Domain, Element& Range);
 
-	extern Map ShallowGetSunExpression;
+	extern Map ShallowGetSubExpression;
 
 	bool GetSubExpressionFunction(Element& Domain, Element& Range);
 

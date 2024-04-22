@@ -78,7 +78,7 @@ namespace Q_A {
 
 	bool RandomByProbabilityDistributionDescriptionPairTest(Element& Ele, Set& S);
 
-	extern Set RandomByProbabilityDistributionDescrriptionPair;
+	extern Set RandomByProbabilityDistributionDescriptionPair;
 
 	bool RandomUniformRealInRangeFunction(Element& Domain, Element& Range);
 

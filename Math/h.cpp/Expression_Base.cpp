@@ -140,7 +140,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ShallowGetSunExpression(&ExpressionIndexPair, &NullElementSet, ShallowGetSubExpressionFunction);
+	Map ShallowGetSubExpression(&ExpressionIndexPair, &NullElementSet, ShallowGetSubExpressionFunction);
 
 	bool GetSubExpressionFunction(Element& Domain, Element& Range)
 	{

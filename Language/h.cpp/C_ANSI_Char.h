@@ -17,7 +17,7 @@ namespace Q_A {
 	
 	bool COperationANSISetTest(Element& Ele, Set& S);
 
-	extern Set CPoerationANSISet;
+	extern Set COperationANSISet;
 
 	bool LowercaseAlphabetANSISetTest(Element& Ele, Set& S);
 
@@ -33,7 +33,7 @@ namespace Q_A {
 
 	bool CBlankCharacterANSISetTest(Element& Ele, Set& S);
 
-	extern Set CBlanCharacterANSISet;
+	extern Set CBlankCharacterANSISet;
 
 	bool BelongToCharOrderSetTestFunction(Element& Ele, Set& S);
 

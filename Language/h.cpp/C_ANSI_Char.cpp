@@ -58,7 +58,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Set CPoerationANSISet(EmptyElement, COperationANSISetTest);
+	Set COperationANSISet(EmptyElement, COperationANSISetTest);
 
 	bool LowercaseAlphabetANSISetTest(Element& Ele, Set& S)
 	{

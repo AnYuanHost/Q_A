@@ -49,27 +49,37 @@ int Test_K_Means()
 
 int Test_ESM_Manage()
 {
-#define HLength 22
-#define CppLength 27
-
-	char HFileString[] = "..\\Txt\\Test_Use_H.txt";
-	char CppFileString[] = "..\\Txt\\Test_Use_Cpp.txt";
-
-	bool AddressStatues;
-
-	Element HFileAddress(HLength, new char[HLength]);
-
-	Element CppFileAddress(CppLength, new char[CppLength]);
-
-	for (unsigned int midI = 0; midI < HLength; midI++) {
-		HFileAddress.KeySpace[midI] = HFileString[midI];
+	std::fstream In("..\\Txt\\ESM_Manange.txt");
+	std::fstream Out("..\\Txt\\ESM_Table.txt");
+	if (!In.is_open()) {
+		return -1;
 	}
-	for (unsigned int midI = 0; midI < CppLength; midI++) {
-		CppFileAddress.KeySpace[midI] = CppFileString[midI];
+	if (!Out.is_open()) {
+		return -2;
 	}
-
-	NewESMManageOrderByHeadFunction(HFileAddress, CppFileAddress);
-
+	std::string Name;
+	std::string Type;
+	std::string ElementType("Element");
+	std::string SetType("Set");
+	std::string MapType("Map");
+	while (!In.eof()) {
+		In >> Name >> Type;
+		if (Type == ElementType) {
+			Out << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */" << Name << ".Size;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*) " << Name << ".KeySpace;\n";
+		}
+		else if (Type == SetType) {
+			Out << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */SetSize;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*)&" << Name << ";\n";
+		}
+		else if (Type == MapType) {
+			Out << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */MapSize;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*)&" << Name << ";\n";
+		}
+		else {
+			return false;
+		}
+		In >> Name;
+	}
+	Out.close();
+	In.close();
 	return 0;
 }
 
