@@ -24,12 +24,15 @@
     <ClInclude Include="h.cpp\ESM_Manage_Win.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\ESM_Manange_Lib.h">
+    <ClInclude Include="h.cpp\ESM_Manage_Lib.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\ESM_Manage.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\ESM_Manage_Lib.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

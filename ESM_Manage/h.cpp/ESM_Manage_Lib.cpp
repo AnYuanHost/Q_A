@@ -411,7 +411,7 @@ constexpr auto LibElementNumber = 200;
 
 	bool ReleaseESMLibOrderFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		return ReleaseElementFun(EmptyElement,ESM_Lib_Manage);
 	}
 
 	Map ReleaseESMLibOrder(&NullElementSet, &NullElementSet, ReleaseESMLibOrderFunction);
