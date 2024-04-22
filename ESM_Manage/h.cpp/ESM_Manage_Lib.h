@@ -18,4 +18,15 @@ namespace Q_A {
 	bool ReleaseESMLibOrderFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseESMLibOrder;
+
+	extern Element ESM_Lib_NameOrder;
+
+	bool NewESMLibNameOrderFunction(Element& Domain, Element& Range);
+
+	extern Map NewESMLibNameOrder;
+
+	bool ReleaseLibNameOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseLibNameOrder;
+
 }

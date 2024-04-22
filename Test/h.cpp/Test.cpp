@@ -49,13 +49,17 @@ int Test_K_Means()
 
 int Test_ESM_Manage()
 {
-	std::fstream In("..\\Txt\\ESM_Manange.txt");
-	std::fstream Out("..\\Txt\\ESM_Table.txt");
+	std::fstream In("..\\Txt\\ESM_Manage.txt");
+	std::fstream OutTable("..\\Txt\\ESM_Table.txt");
+	std::fstream OutName("..\\Txt\\ESM_Name.txt");
 	if (!In.is_open()) {
 		return -1;
 	}
-	if (!Out.is_open()) {
+	if (!OutTable.is_open()) {
 		return -2;
+	}
+	if (!OutName.is_open()) {
+		return -3;
 	}
 	std::string Name;
 	std::string Type;
@@ -65,20 +69,25 @@ int Test_ESM_Manage()
 	while (!In.eof()) {
 		In >> Name >> Type;
 		if (Type == ElementType) {
-			Out << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */" << Name << ".Size;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*) " << Name << ".KeySpace;\n";
+			OutTable << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */ElementSize;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*)&" << Name << ";\n";
 		}
 		else if (Type == SetType) {
-			Out << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */SetSize;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*)&" << Name << ";\n";
+			OutTable << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */SetSize;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*)&" << Name << ";\n";
 		}
 		else if (Type == MapType) {
-			Out << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */MapSize;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*)&" << Name << ";\n";
+			OutTable << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).Size =	/*       */MapSize;\nGetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 2).KeySpace = (char*)&" << Name << ";\n";
 		}
 		else {
 			return false;
 		}
+		OutName << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).Size = /*      */" << Name.size() << ";\n";
+		OutName << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).KeySpace = new char[" << Name.size() << "];\n";
+		OutName << "if (GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).KeySpace == nullptr) {\n\treturn false;\n}\n";
+		OutName << "GetEleOrder(ESM_Lib_Manage, (__LINE__ - StartLine) / 5).KeySpace = (char*)\"" << Name << "\";\n";
 		In >> Name;
 	}
-	Out.close();
+	OutTable.close();
+	OutName.close();
 	In.close();
 	return 0;
 }
