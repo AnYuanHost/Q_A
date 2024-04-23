@@ -116,4 +116,25 @@ namespace Q_A {
 	}
 
 	Set SameInitialSubStream(EmptyElement, SameInitialSubStreamTest);
+
+	bool StreamLexicographicalOrderBeforeFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Length1 = GetEleOrder(Domain, 0).Size;
+		unsigned int Length2 = GetEleOrder(Domain, 1).Size;
+		unsigned int LengthMin = Length1 * (Length1 < Length2) + Length2 * (Length2 <= Length1);
+		char* midKey1 = GetEleOrder(Domain, 0).KeySpace;
+		char* midKey2 = GetEleOrder(Domain, 1).KeySpace;
+		bool Equal = true;
+		for (unsigned int midI = 0; midI < LengthMin; midI++) {
+			if (midKey2[midI] > midKey1[midI]) {
+				GetBoolElement(Range) = false;
+				return true;
+			}
+			Equal = (Equal == true) * (midKey1[midI] != midKey2[midI]) + false;
+		}
+		GetBoolElement(Range) = (Equal && midKey1 < midKey2);
+		return true;
+	}
+
+	Map StreamLexicographicalOrderBefore(&OrderedPairSet, &BoolSet, StreamLexicographicalOrderBeforeFunction);
 }

@@ -42,4 +42,9 @@ namespace Q_A {
 	bool SameInitialSubStreamTest(Element& Ele, Set& S);
 
 	extern Set SameInitialSubStream;
+
+	bool StreamLexicographicalOrderBeforeFunction(Element& Domain, Element& Range);
+
+	extern Map StreamLexicograhicalOrderBefore;
+
 }

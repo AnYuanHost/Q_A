@@ -1673,4 +1673,46 @@ namespace Q_A {
 	}
 
 	Map ReleaseLibNameOrder(&NullElementSet, &NullElementSet, ReleaseLibNameOrderFunction);
+
+	bool GetElementFromESMLibFunction(Element& Domain, Element& Range)
+	{
+		Range |= GetEleOrder(ESM_Lib_Manage, GetUIntElement(Domain));
+		return true;
+	}
+
+	Map GetElementFromESMLib(&UIntSet, &NullElementSet, GetElementFromESMLibFunction);
+
+	bool GetUIntFromESMLibFunction(Element& Domain, Element& Range)
+	{
+		Element StringPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
+		GetEleOrder(StringPair, 0) |= Domain;
+		unsigned int Index = LibElementNumber / 2;
+		unsigned int Start = 0;
+		unsigned int End = LibElementNumber;
+
+		while (1) {
+			GetEleOrder(StringPair, 1) |= GetEleOrder(ESM_Lib_NameOrder, Index);
+			StreamLexicographicalOrderBeforeFunction(StringPair, BoolState);
+			if (GetBoolElement(BoolState)) {
+				End = Index;
+				Index = Start + (End - Start) / 2;
+				continue;
+			}
+			ElementEqualFunction(StringPair, BoolState);
+			if (GetBoolElement(BoolState)) {
+				GetUIntElement(Range) = Index;
+				return true;
+			}
+			else {
+				Start = Index + 1;
+				if (Start > End) {
+					return false;
+				}
+				Index = Start + (End - Start) / 2;
+			}
+		}
+	}
+
+	Map GetUIntFromESMLib(&UniversalSet, &UIntSet, GetUIntFromESMLibFunction);
 }

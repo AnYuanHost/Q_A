@@ -29,4 +29,12 @@ namespace Q_A {
 
 	extern Map ReleaseLibNameOrder;
 
+	bool GetElementFromESMLibFunction(Element& Domain, Element& Range);
+
+	extern Map GetElementFromESMLib;
+
+	bool GetUIntFromESMLibFunction(Element& Domain, Element& Range);
+
+	extern Map GetUIntFromESMLib;
+
 }
