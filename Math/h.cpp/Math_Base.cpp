@@ -211,7 +211,7 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+			for (unsigned int midI = GetEleOrder(Domain,0).Size - 1; midI >= 0; midI--) {
 				if (GetEleOrder(Domain, 0).KeySpace[midI] >= GetEleOrder(Domain, 1).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
@@ -233,7 +233,7 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1; midI >= 0; midI--) {
 				if (GetEleOrder(Domain, 0).KeySpace[midI] > GetEleOrder(Domain, 1).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
@@ -255,7 +255,7 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1; midI >= 0; midI--) {
 				if (GetEleOrder(Domain, 0).KeySpace[midI] <= GetEleOrder(Domain, 0).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
@@ -277,7 +277,7 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = 0; midI < GetEleOrder(Domain, 0).Size; midI++) {
+			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1; midI >= 0; midI--) {
 				if (GetEleOrder(Domain, 0).KeySpace[midI] < GetEleOrder(Domain, 0).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
@@ -297,13 +297,37 @@ namespace Q_A {
 		if (Domain.Size > sizeof(unsigned int)) {
 			return false;
 		}
-		for (unsigned int midI = Domain.Size - 1; midI > 0; midI--) {
+		for (unsigned int midI = 0; midI < Domain.Size; midI++) {
 			GetUIntElement(Range) += (unsigned int)Domain.KeySpace[midI] * Base + Base;
-			Base <<= sizeof(char);
+			Base <<= 8;
 		}
-		GetUIntElement(Range) += (unsigned int)Domain.KeySpace[0] * Base;
+		GetUIntElement(Range) += (unsigned int)Domain.KeySpace[Domain.Size - 1] * Base;
 		return true;
 	}
 
 	Map SuperIndexToUInt(&SuperIndexSet, &UIntSet, SuperIndexToUIntFunction);
+
+	bool UIntToSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midUInt = GetUIntElement(Domain);
+		unsigned int Base = (1 << 8);
+		unsigned int Length = 1;
+		while (midUInt >= Base) {
+			midUInt = midUInt + 1 - Base;
+			Base <<= 8;
+			Length++;
+		}
+		Range.Size = Length;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		char* midKey = (char*)&midUInt;
+		for (unsigned int midI = 0; midI < Range.Size; midI++) {
+			Range.KeySpace[midI] = midKey[midI];
+		}
+		return true;
+	}
+
+	Map UIntToSuperIndex(&UIntSet, &NullElementSet, UIntToSuperIndexFunction);
 }

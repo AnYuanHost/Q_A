@@ -7,10 +7,11 @@
 #include"../../Language/h.cpp/All_Language.h"
 #include"../../Math/h.cpp/All_Math.h"
 #include"../../Question_Answer/h.cpp/All_Q_A.h"
+#include"../../SecondaryProject/h.cpp/All_SP.h"
 
 using namespace Q_A;
 
-#define Test_Index 2
+#define Test_Index 111
 
 #if (Test_Index == 1)
 	int Test_K_Means();
@@ -18,6 +19,8 @@ using namespace Q_A;
 	int Test_ESM_Manage();
 #elif (Test_Index == 3)
 	int Test_Expression();
+#else
+	int Test_Default();
 #endif
 
 int Test();

@@ -37,4 +37,8 @@ namespace Q_A {
 
 	extern Map GetUIntFromESMLib;
 
+	bool GetStreamNameFromESMLibFunction(Element& Domain, Element& Range);
+
+	extern Map GetStreamFromESMLib;
+
 }

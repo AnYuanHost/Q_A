@@ -164,6 +164,13 @@ int Test_Expression()
 	return 0;
 }
 
+#else
+
+int Test_Default()
+{
+	return 0;
+}
+
 #endif
 
 int Test()
@@ -175,6 +182,6 @@ int Test()
 #elif (Test_Index == 3)
 	return Test_Expression();
 #else
-	return 0;
+	return Test_Default();
 #endif
 }

@@ -133,6 +133,9 @@ namespace Q_A {
 	{
 		Range.Size = Domain.Size;
 		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
 		for (unsigned int midI = 0; midI < Range.Size; midI++) {
 			Range.KeySpace[midI] = Domain.KeySpace[midI];
 		}

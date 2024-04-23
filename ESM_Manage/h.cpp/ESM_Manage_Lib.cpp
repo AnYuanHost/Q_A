@@ -1676,8 +1676,11 @@ namespace Q_A {
 
 	bool GetElementFromESMLibFunction(Element& Domain, Element& Range)
 	{
-		Range |= GetEleOrder(ESM_Lib_Manage, GetUIntElement(Domain));
-		return true;
+		if (GetUIntElement(Domain) < LibElementNumber) {
+			Range |= GetEleOrder(ESM_Lib_Manage, GetUIntElement(Domain));
+			return true;
+		}
+		return false;
 	}
 
 	Map GetElementFromESMLib(&UIntSet, &NullElementSet, GetElementFromESMLibFunction);
@@ -1715,4 +1718,11 @@ namespace Q_A {
 	}
 
 	Map GetUIntFromESMLib(&UniversalSet, &UIntSet, GetUIntFromESMLibFunction);
+
+	bool GetStreamNameFromESMLibFunction(Element& Domain, Element& Range)
+	{
+		return CopyElementFun(GetEleOrder(ESM_Lib_NameOrder, GetUIntElement(Domain)), Range);
+	}
+
+	Map GetStreamNameFromESMLib(&UIntSet, &NullElementSet, &GetStreamNameFromESMLibFunction);
 }

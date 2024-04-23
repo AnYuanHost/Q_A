@@ -158,6 +158,9 @@
     <ProjectReference Include="..\Question_Answer\Question_Answer.vcxproj">
       <Project>{5d888bff-199a-4c86-a8ce-9632b226c954}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\SecondaryProject\SecondaryProject.vcxproj">
+      <Project>{e87fec0b-2d3e-478a-b945-661daedd962d}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
