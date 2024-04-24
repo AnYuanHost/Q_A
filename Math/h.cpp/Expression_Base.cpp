@@ -243,4 +243,39 @@ namespace Q_A {
 	}
 
 	Map SetExpressionMap(&MapSet, &ExpressionSet, SetExpressionMapFunction);
+
+	bool ExpressionSuperIndexNodeTest(Element& Ele, Set& S)
+	{
+		if (OrderedPairTest(Ele, OrderedPairSet)) {
+			if (ElementOrderSetTest(GetEleOrder(Ele, 0), ElementOrderSet) &&
+				SuperIndexSetTest(GetEleOrder(Ele, 1), SuperIndexSet)) {
+				unsigned int SubExpressionNumber = GetEleOrder(Ele, 0).Size / sizeof(Element);
+				for (unsigned int midI = 0; midI < SubExpressionNumber; midI++) {
+					if (!(ExpressionSuperIndexNodeTest(GetEleOrder(GetEleOrder(Ele, 0), midI), ExpressionSuperIndexNode))) {
+						return false;
+					}
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	Set ExpressionSuperIndexNode(EmptyElement, ExpressionSuperIndexNodeTest);
+
+	bool ExpressionSuperIndexNodeToExpressionFunction(Element& Domain, Element& Range)
+	{
+		Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+		Element midMapElement;
+		GetUIntElement(midUInt) = GetEleOrder(Domain, 0).Size / sizeof(Element);
+		NewExpressionFunction(midUInt, Range);
+		SuperIndexToElementRQFunction(GetEleOrder(Domain, 1), midMapElement);
+		SetExpressionMapFunction(midMapElement, Range);
+		for (unsigned midI = 0; midI < GetUIntElement(midUInt); midI++) {
+			ExpressionSuperIndexNodeToExpressionFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), GetEleOrder(GetEleOrder(Range, 0), midI));
+		}
+		return true;
+	}
+
+	Map ExpressionSuperIndexNodeToExpression(&ExpressionSuperIndexNode, &NullElementSet, ExpressionSuperIndexNodeToExpressionFunction);
 }

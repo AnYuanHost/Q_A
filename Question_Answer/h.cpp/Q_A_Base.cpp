@@ -18,7 +18,8 @@ namespace Q_A {
     {
         Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
         if (GetUIntFromESMLibFunction(Domain, midUInt)) {
-            
+            UIntToSuperIndexFunction(midUInt, Range);
+            return true;
         }
         return false;
     }

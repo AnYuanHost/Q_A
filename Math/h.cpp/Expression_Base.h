@@ -1,5 +1,7 @@
 #pragma once
 #include"../../E_S_M/h.cpp/All_E_S_M.h"
+#include"../../Question_Answer/h.cpp/All_Q_A.h"
+#include"Math_Base.h"
 
 namespace Q_A {
 	bool ExpressionSetTest(Element& Ele, Set& S);
@@ -69,4 +71,12 @@ namespace Q_A {
 	bool SetExpressionMapFunction(Element& Domain, Element& Range);
 
 	extern Map SetExpressionMap;
+
+	bool ExpressionSuperIndexNodeTest(Element& Ele, Set& S);
+
+	extern Set ExpressionSuperIndexNode;
+
+	bool ExpressionSuperIndexNodeToExpressionFunction(Element& Domain, Element& Range);
+
+	extern Map ExpressionSuperIndexNodeToExpression;
 }

@@ -3,17 +3,17 @@
 namespace Q_A {
 	bool WinFileGetExpressionStructFunction(Element& Domain, Element& Range)
 	{
-		Element midElementNode;
-		Element midMapElement;
 		Element SubExpressionNumber(sizeof(unsigned int), new char[sizeof(unsigned int)]);
-		Element midName;
-		Element midSuperIndex;
-		std::fstream* In = (std::fstream*)Domain.KeySpace;
 
 		GetElementFromFstreamFunction(Domain, SubExpressionNumber);
 		NewExpressionFunction(SubExpressionNumber, Range);
-		GetStreamFromFstreamFunction(Domain, midName);
+		GetElementFromFstreamFunction(Domain, GetEleOrder(Range,1));
 
+		for (unsigned int midI = 0; midI < GetUIntElement(SubExpressionNumber); midI++) {
+			WinFileGetExpressionStructFunction(Domain, GetEleOrder(GetEleOrder(Range, 0), midI));
+		}
+
+		ReleaseElementFun(EmptyElement, SubExpressionNumber);
 
 		return true;
 	}
@@ -22,8 +22,15 @@ namespace Q_A {
 
 	bool WinFilePutExpressionStructFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		Element SubExpressionNumber(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+		GetUIntElement(SubExpressionNumber) = GetEleOrder(Domain, 0).Size / sizeof(Element);
+		PutElementToFstreamFunction(SubExpressionNumber, Range);
+		PutElementToFstreamFunction(GetEleOrder(Domain, 1), Range);
+		for (unsigned int midI = 0; midI < GetUIntElement(SubExpressionNumber); midI++) {
+			WinFilePutExpressionStructFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), Range);
+		}
+		return true;
 	}
 
-	Map WinFilePutExpressionStruct(&ExpressionSet, &FstreamSet, WinFilePutExpressionStructFunction);
+	Map WinFilePutExpressionStruct(&ExpressionSuperIndexSet, &FstreamSet, WinFilePutExpressionStructFunction);
 }

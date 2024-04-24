@@ -129,6 +129,15 @@ namespace Q_A {
 
 	Map ReleaseElement(&NullElementSet, &UniversalSet, ReleaseElementFun);
 
+	bool ZeroElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = 0;
+		Range.KeySpace = nullptr;
+		return true;
+	}
+
+	Map ZeroElement(&NullElementSet, &UniversalSet, ZeroElementFunction);
+
 	bool CopyElementFun(Element& Domain, Element& Range)
 	{
 		Range.Size = Domain.Size;

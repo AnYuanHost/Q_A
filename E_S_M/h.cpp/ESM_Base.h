@@ -73,6 +73,10 @@ namespace Q_A {
 
 	extern Map ReleaseElement;
 
+	bool ZeroElementFunction(Element& Domain, Element& Range);
+
+	extern Map ZeroElement;
+
 	bool CopyElementFun(Element& Domain, Element& Range);
 
 	extern Map CopyElement;

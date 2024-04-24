@@ -21,10 +21,10 @@
     <ClInclude Include="h.cpp\All_ESM_Manage.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\ESM_Manage_Win.h">
+    <ClInclude Include="h.cpp\ESM_Manage_Lib.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\ESM_Manage_Lib.h">
+    <ClInclude Include="h.cpp\ElementEnvironment.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
@@ -33,6 +33,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\ESM_Manage_Lib.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\ElementEnvironment.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
