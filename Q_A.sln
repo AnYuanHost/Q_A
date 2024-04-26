@@ -35,6 +35,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Txt", "Txt", "{E411B1A3-841
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SecondaryProject", "SecondaryProject\SecondaryProject.vcxproj", "{E87FEC0B-2D3E-478A-B945-661DAEDD962D}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CCodeTest", "CCodeTest\CCodeTest.vcxproj", "{F538AC62-54A8-4531-8FD8-558B410F2611}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -123,6 +125,14 @@ Global
 		{E87FEC0B-2D3E-478A-B945-661DAEDD962D}.Release|x64.Build.0 = Release|x64
 		{E87FEC0B-2D3E-478A-B945-661DAEDD962D}.Release|x86.ActiveCfg = Release|Win32
 		{E87FEC0B-2D3E-478A-B945-661DAEDD962D}.Release|x86.Build.0 = Release|Win32
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Debug|x64.ActiveCfg = Debug|x64
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Debug|x64.Build.0 = Debug|x64
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Debug|x86.ActiveCfg = Debug|Win32
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Debug|x86.Build.0 = Debug|Win32
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Release|x64.ActiveCfg = Release|x64
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Release|x64.Build.0 = Release|x64
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Release|x86.ActiveCfg = Release|Win32
+		{F538AC62-54A8-4531-8FD8-558B410F2611}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

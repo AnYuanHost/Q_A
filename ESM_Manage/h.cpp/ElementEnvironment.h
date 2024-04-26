@@ -1,12 +1,53 @@
 #pragma once
 #include"ESM_Manage.h"
+#include"../../Question_Answer/h.cpp/All_Q_A.h"
 
 
 namespace Q_A {
-	extern Element ESM_Manange_OrderTreeHead;
+	extern Element EE_OrderTreeRoot;
 
 	bool ElementEnvironmentNodeTest(Element& Ele, Set& S);
 
-	extern Set ElementEnironmentNode;
+	extern Set ElementEnvironmentNode;
+
+#define EnvironmentElementOrderStep 64
+
+#define EnvironmentSubEnvironmentStep 16
 	
+	bool EEOrderTreeRootInitializeFunction(Element& Domain, Element& Range);
+
+	extern Map EEOrderTreeRootInitialize;
+
+	bool NewElementEnvironmentNodeFunction(Element& Domain, Element& Range);
+
+	extern Map NewElementEnvironment;
+
+	bool AddSubEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map AddSubEnvironment;
+
+	bool AddSubEnvironmentToRootFunction(Element& Domain, Element& Range);
+
+	extern Map AddSubEnvironmentToRoot;
+
+	bool SubElementEnvironmentSearcherSetTest(Element& Ele, Set& S);
+
+	extern Set SubElementEnvironmentSearcherSet;
+
+	bool ElementEnvironmentSearcherSetTest(Element& Ele, Set& S);
+
+	extern Set ElementEnvironmentSearcherSet;
+
+	bool NewSubElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map NewSubElementEnvironmentSearcher;
+
+	bool SubElementEnvironmentSearcherToWholeFunction(Element& Domain, Element& Range);
+
+	extern Map SubElementEnvironmentSearcherToWhole;
+
+	bool AddElementEnvironmentSearcherToEnvironmentNodeFunction(Element& Domain, Element& Range);
+
+	extern Map AddElementEnvironmentSearcherToEnvironmentNode;
+
 }

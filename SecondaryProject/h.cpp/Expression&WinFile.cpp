@@ -29,6 +29,9 @@ namespace Q_A {
 		for (unsigned int midI = 0; midI < GetUIntElement(SubExpressionNumber); midI++) {
 			WinFilePutExpressionStructFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), Range);
 		}
+
+		ReleaseElementFun(EmptyElement, SubExpressionNumber);
+
 		return true;
 	}
 

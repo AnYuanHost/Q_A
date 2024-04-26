@@ -260,8 +260,10 @@ namespace Q_A {
 	bool PushElementOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = Range.Size / sizeof(Element);
-		unsigned int NumberAdd = Number + 1;
-		Element* midEleOrder = new Element[NumberAdd];
+		Element* midEleOrder = new Element[Number + 1];
+		if (midEleOrder == nullptr) {
+			return false;
+		}
 		Element* RangeEleOrder = (Element*)Range.KeySpace;
 		for (unsigned int midI = 0; midI < Number ; midI++) {
 			midEleOrder[midI] = RangeEleOrder[midI];
@@ -439,7 +441,7 @@ namespace Q_A {
 	bool GetArraySectionFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = GetUIntElement(GetEleOrder(Domain,0));
-		Range.KeySpace = GetEleOrder(Domain,0).KeySpace + sizeof(unsigned int) + Range.Size * GetUIntElement(GetEleOrder(Domain, 1));
+		Range.KeySpace = GetEleOrder(Domain,0).KeySpace + (unsigned long long)sizeof(unsigned int) + (unsigned long long)Range.Size * GetUIntElement(GetEleOrder(Domain, 1));
 		return true;
 	}
 
@@ -448,7 +450,7 @@ namespace Q_A {
 	bool PutArraySectionFunction(Element& Domain, Element& Range)
 	{
 		if (Domain.Size == GetUIntElement(GetEleOrder(Range, 0))) {
-			if(Domain.KeySpace == GetEleOrder(Range, 0).KeySpace + sizeof(unsigned int) + Domain.Size * GetUIntElement(GetEleOrder(Range, 1))){
+			if(Domain.KeySpace == GetEleOrder(Range, 0).KeySpace + (unsigned long long)sizeof(unsigned int) + (unsigned long long)Domain.Size * GetUIntElement(GetEleOrder(Range, 1))){
 				return true;
 			}
 			else {
