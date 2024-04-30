@@ -50,4 +50,16 @@ namespace Q_A {
 
 	extern Map AddElementEnvironmentSearcherToEnvironmentNode;
 
+	bool DeleteSubEESFromEESFunction(Element& Domain, Element& Range);
+
+	extern Map DeleteSubEESFromEES;
+
+	bool SelectElementIndexInElementEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map SelectElementIndexInElementEnvironment;
+
+	bool LoginElementIndexInElementEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map LoginElementIndexInElementEnvironment;
+
 }

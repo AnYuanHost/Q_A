@@ -249,6 +249,14 @@ namespace Q_A {
 
 	Map UIntGetElementOrder(&ElementOrderIndexPairSet, &NullElementSet, UIntGetElementOrderFunction);
 
+	bool UIntGetQuoteElementOrderFunction(Element& Domain, Element& Range)
+	{
+		Range |= GetEleOrder(GetEleOrder(Domain, 0), GetUIntElement(GetEleOrder(Domain, 1)));;
+		return true;
+	}
+
+	Map UIntGetQuoteElementOrder(&ElementOrderIndexPairSet, &NullElementSet, UIntGetQuoteElementOrderFunction);
+
 	bool UIntPutElementOrderFunction(Element& Domain, Element& Range)
 	{
 		GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))) &= Domain;

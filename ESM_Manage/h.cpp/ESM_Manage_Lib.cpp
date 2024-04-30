@@ -1689,7 +1689,9 @@ namespace Q_A {
 	{
 		Element StringPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
+
 		GetEleOrder(StringPair, 0) |= Domain;
+
 		unsigned int Index = LibElementNumber / 2;
 		unsigned int Start = 0;
 		unsigned int End = LibElementNumber;

@@ -127,6 +127,10 @@ namespace Q_A {
 
 	extern Map UIntGetElementOrder;
 
+	bool UIntGetQuoteElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map UIntGetQuoteElementOrder;
+
 	bool UIntPutElementOrderFunction(Element& Domain, Element& Range);
 
 	extern Map UIntPutElementOrder;
