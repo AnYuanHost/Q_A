@@ -13,7 +13,10 @@ namespace Q_A {
 						ElementEnvironmentNodeTest(GetEleOrder(Ele, 2), ElementEnvironmentNode)) &&
 					ElementEnvironmentSearcherSetTest(GetEleOrder(Ele,3),ElementEnvironmentSearcherSet)) {
 					unsigned int OrderLength;
-					OrderLength = GetEleOrder(Ele, 1).Size / sizeof(Element) - 1;
+					OrderLength = GetEleOrder(Ele, 1).Size / sizeof(Element);
+					if (OrderLength == 0) {
+						return false;
+					}
 					for (unsigned int midI = 0; midI < OrderLength; midI++) {
 						if (!ElementEnvironmentNodeTest(GetEleOrder(GetEleOrder(Ele, 1), midI), ElementEnvironmentNode)) {
 							return false;
@@ -211,12 +214,11 @@ namespace Q_A {
 
 	Map DeleteSubEESFromEES(&SuperIndexSet, &ElementEnvironmentSearcherSet, DeleteSubEESFromEESFunction);
 
-	bool SelectElementIndexInElementEnvironmentFunction(Element& Domain, Element& Range)
+	bool SelectElementIndexInSubElementEnvironmentFunction(Element& Domain, Element& Range)
 	{
 		unsigned int EleOrderLength = 0;
 		unsigned int EleOrderStep = 0;
 		unsigned int EleOrderShift = 0;
-		Element TargetSuperIndex;
 
 		Element SuperIndexPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		if (SuperIndexPair.KeySpace == nullptr) {
@@ -228,7 +230,7 @@ namespace Q_A {
 			return false;
 		}
 
-		unsigned int midI, midJ, Start, End;
+		unsigned int midI;
 
 		Element midEES;
 		midEES |= GetEleOrder(GetEleOrder(Domain, 0), 3);
@@ -241,6 +243,7 @@ namespace Q_A {
 		EleOrderLength = GetEleOrder(midEES, 1).Size / sizeof(Element);
 		EleOrderStep = 1;
 		GetEleOrder(SuperIndexPair, 0) |= GetEleOrder(Domain, 1);
+
 		for (midI = EleOrderShift; midI < EleOrderLength; midI += EleOrderStep) {
 			GetEleOrder(SuperIndexPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(midEES, 1), midI), 0);
 			ElementEqualFunction(SuperIndexPair, BoolState);
@@ -252,52 +255,183 @@ namespace Q_A {
 				SelectMap |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(midEES, 1), midI), 0), 0);
 
 				GetEleOrder(SelectMap, 0) &= StreamPair;
-				GetEleOrder(SelectMap, 1) &= TargetSuperIndex;
+
 				if (!ActiveMapExecuteFun(EmptyElement, SelectMap)) {
 
 					ZeroElementFunction(EmptyElement, midEES);
 					ZeroElementFunction(EmptyElement, midEES);
 					return false;
 				}
+
 				StreamPair &= GetEleOrder(SelectMap, 0);
-				TargetSuperIndex &= GetEleOrder(SelectMap, 1);
 
-				if (TargetSuperIndex.Size == 0) {
-					GetUIntElement(Range) = UINT_MAX;
-
-					ZeroElementFunction(EmptyElement, midEES);
-					ZeroElementFunction(EmptyElement, midEES);
-					return true;
-				}
-
-				Start = 0;
-				End = GetEleOrder(midEES, 0).Size / sizeof(Element) / 2;
-				midJ = End / 2;
-				GetEleOrder(SelectMap, 0) |= TargetSuperIndex;
-
-				while (Start <= End) {
-					GetEleOrder(SelectMap, 1) |= GetEleOrder(GetEleOrder(midEES, 0), midJ * 2);
-					ElementEqualFunction(SelectMap, BoolState);
-					if (GetBoolElement(BoolState)) {
-						GetUIntElement(Range) = GetUIntElement(GetEleOrder(midEES, 0), midJ * 2 + 1);
-
-						ZeroElementFunction(EmptyElement, midEES);
-						ZeroElementFunction(EmptyElement, midEES);
-						return true;
-					}
-					SuperIndexLessFunction(SelectMap, BoolState);
-					if (GetBoolElement(BoolState)) {
-						End = midJ;
-					}
-					else {
-						Start = midJ + 1;
-					}
-					midJ = Start + (End - Start) / 2;
-				}
-
-				GetUIntElement(Range) = UINT_MAX;
+				Range &= GetEleOrder(SelectMap, 1);
 
 				return true;
+			}
+		}
+		return false;
+	}
+
+	Map SelectElementIndexInSubElementEnvironment(&ElementOrderSet, &UIntSet, SelectElementIndexInSubElementEnvironmentFunction);
+
+	bool SelectElementIndexInElementEnvironmentFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI, midValue1, midValue2, Start, End;
+
+		Element* EO = &GetEleOrder(GetEleOrder(Domain, 0), 0);
+
+		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
+		Element EqualPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+		Element SuperIndexPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+
+		if (BoolState.KeySpace == nullptr ||
+			EqualPair.KeySpace == nullptr ||
+			SuperIndexPair.KeySpace == nullptr) {
+			ReleaseElementFun(EmptyElement, BoolState);
+			ReleaseElementFun(EmptyElement, EqualPair);
+			ReleaseElementFun(EmptyElement, SuperIndexPair);
+			return false;
+		}
+
+		CopyElementFun(EmptyElement, GetEleOrder(EqualPair, 0));
+
+		GetEleOrder(SuperIndexPair, 0) |= GetEleOrder(Domain, 1);
+
+		Start = 0;
+		End = EO->Size / sizeof(Element) / 2;
+		End = End - GetUIntElement(GetEleOrder(*EO, End - 1));
+		
+		midValue1 = midValue2 = End / 2;
+		
+		while (1) {
+			GetEleOrder(EqualPair, 1) |= GetEleOrder(*EO, midValue1 * 2);
+			ElementEqualFunction(EqualPair, BoolState);
+			if (GetBoolElement(BoolState)) {
+				for (midI = midValue1; midI >= Start; midI--) {
+					GetEleOrder(EqualPair, 1) |= GetEleOrder(*EO, midI * 2);
+					ElementEqualFunction(EqualPair, BoolState);
+					if (!GetBoolElement(BoolState)) {
+						midValue1 = midI;
+						break;
+					}
+				}
+				if (midI >= Start) {
+					GetEleOrder(SuperIndexPair, 1) |= GetEleOrder(*EO, midI * 2);
+					ElementEqualFunction(SuperIndexPair, BoolState);
+					if (GetBoolElement(BoolState)) {
+						GetUIntElement(Range) = GetUIntElement(GetEleOrder(*EO,midI * 2 + 1));
+						ReleaseElementFun(EmptyElement, BoolState);
+						ReleaseElementFun(EmptyElement, EqualPair);
+						ReleaseElementFun(EmptyElement, SuperIndexPair);
+						return true;
+					}
+					SuperIndexLessFunction(SuperIndexPair, BoolState);
+					if (GetBoolElement(BoolState)) {
+						End = midI;
+						if (End == Start + 1) {
+							GetEleOrder(SuperIndexPair, 1) |= GetEleOrder(*EO, Start * 2);
+							ElementEqualFunction(SuperIndexPair, BoolState);
+							if (GetBoolElement(BoolState)) {
+								GetUIntElement(Range) = GetUIntElement(GetEleOrder(*EO, Start * 2 + 1));
+							}
+							else {
+								GetUIntElement(Range) = UINT_MAX;
+							}
+							ReleaseElementFun(EmptyElement, BoolState);
+							ReleaseElementFun(EmptyElement, EqualPair);
+							ReleaseElementFun(EmptyElement, SuperIndexPair);
+							return true;
+						}
+						if (End <= Start) {
+							GetUIntElement(Range) = UINT_MAX;
+							ReleaseElementFun(EmptyElement, BoolState);
+							ReleaseElementFun(EmptyElement, EqualPair);
+							ReleaseElementFun(EmptyElement, SuperIndexPair);
+							return true;
+						}
+						midValue1 = midValue2 = Start + (End - Start) / 2;
+						continue;
+					}
+				}
+				for (midI = midValue2; midI < End; midI++) {
+					GetEleOrder(EqualPair, 1) |= GetEleOrder(*EO, midI);
+					ElementEqualFunction(EqualPair, BoolState);
+					if (!GetBoolElement(BoolState)) {
+						midValue2 = midI;
+						break;
+					}
+				}
+				if (midI < End) {
+					GetEleOrder(SuperIndexPair, 1) |= GetEleOrder(*EO, midI * 2);
+					ElementEqualFunction(SuperIndexPair, BoolState);
+					if (GetBoolElement(BoolState)) {
+						GetUIntElement(Range) = GetUIntElement(GetEleOrder(*EO, midI * 2 + 1));
+						ReleaseElementFun(EmptyElement, BoolState);
+						ReleaseElementFun(EmptyElement, EqualPair);
+						ReleaseElementFun(EmptyElement, SuperIndexPair);
+						return true;
+					}
+					SuperIndexLessFunction(SuperIndexPair, BoolState);
+					if (GetBoolElement(BoolState)) {
+						Start = midI + 1;
+						if (End == Start + 1) {
+							GetEleOrder(SuperIndexPair, 1) |= GetEleOrder(*EO, Start * 2);
+							ElementEqualFunction(SuperIndexPair, BoolState);
+							if (GetBoolElement(BoolState)) {
+								GetUIntElement(Range) = GetUIntElement(GetEleOrder(*EO, Start * 2 + 1));
+							}
+							else {
+								GetUIntElement(Range) = UINT_MAX;
+							}
+							ReleaseElementFun(EmptyElement, BoolState);
+							ReleaseElementFun(EmptyElement, EqualPair);
+							ReleaseElementFun(EmptyElement, SuperIndexPair);
+							return true;
+						}
+						if (End < Start) {
+							GetUIntElement(Range) = UINT_MAX;
+							ReleaseElementFun(EmptyElement, BoolState);
+							ReleaseElementFun(EmptyElement, EqualPair);
+							ReleaseElementFun(EmptyElement, SuperIndexPair);
+							return true;
+						}
+						midValue1 = midValue2 = Start + (End - Start) / 2;
+						continue;
+					}
+				}
+			}
+			else {
+				GetEleOrder(SuperIndexPair, 1) |= GetEleOrder(*EO, midValue1 * 2);
+				ElementEqualFunction(SuperIndexPair, BoolState);
+				if (GetBoolElement(BoolState)) {
+					GetUIntElement(Range) = GetUIntElement(GetEleOrder(*EO, midValue1 * 2 + 1));
+					ReleaseElementFun(EmptyElement, BoolState);
+					ReleaseElementFun(EmptyElement, EqualPair);
+					ReleaseElementFun(EmptyElement, SuperIndexPair);
+					return true;
+				}
+				SuperIndexGreaterFunction(SuperIndexPair, BoolState);
+				if (GetBoolElement(BoolState)) {
+					End = midValue1;
+				}
+				else {
+					Start = midValue1 + 1;
+				}
+				if (End == Start + 1) {
+					GetEleOrder(SuperIndexPair, 1) |= GetEleOrder(*EO, Start * 2);
+					if (ElementEqualFunction(SuperIndexPair, BoolState)) {
+						GetUIntElement(Range) = GetUIntElement(GetEleOrder(*EO, Start * 2 + 1));
+					}
+					else {
+						GetUIntElement(Range) = UINT_MAX;
+					}
+					ReleaseElementFun(EmptyElement, BoolState);
+					ReleaseElementFun(EmptyElement, EqualPair);
+					ReleaseElementFun(EmptyElement, SuperIndexPair);
+					return true;
+				}
+				midValue1 = midValue2 = Start + (End - Start) / 2;
 			}
 		}
 		return false;
@@ -316,7 +450,7 @@ namespace Q_A {
 		GetEleOrder(ExistParameter, 0) |= Range;
 		GetEleOrder(ExistParameter, 1) |= GetEleOrder(Domain, 0);
 		GetEleOrder(ExistParameter, 2) |= GetEleOrder(Domain, 1);
-		if (!SelectElementIndexInElementEnvironmentFunction(ExistParameter, ExistIndex)) {
+		if (!SelectElementIndexInSubElementEnvironmentFunction(ExistParameter, ExistIndex)) {
 			return false;
 		}
 		if (GetUIntElement(ExistIndex) == UINT_MAX){

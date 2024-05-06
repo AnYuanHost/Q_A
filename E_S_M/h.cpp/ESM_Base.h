@@ -3,7 +3,7 @@
 #include<malloc.h>
 
 namespace Q_A {
-#define GetEleOrder(Order, Index) ((Element*)Order.KeySpace)[Index]
+#define GetEleOrder(Order, Index) ((Element*)(Order).KeySpace)[Index]
 
 	extern Element EmptyElement;
 

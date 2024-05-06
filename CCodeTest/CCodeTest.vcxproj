@@ -127,9 +127,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="h.cpp\InPut.h" />
     <ClInclude Include="h.cpp\pch.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\InPut.cpp" />
     <ClCompile Include="h.cpp\Main.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

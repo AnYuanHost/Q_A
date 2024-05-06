@@ -35,5 +35,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map WinFilePutExpressionStruct(&ExpressionSuperIndexSet, &FstreamSet, WinFilePutExpressionStructFunction);
+	Map WinFilePutExpressionStruct(&ExpressionIndexPair, &FstreamSet, WinFilePutExpressionStructFunction);
 }

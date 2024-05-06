@@ -54,6 +54,10 @@ namespace Q_A {
 
 	extern Map DeleteSubEESFromEES;
 
+	bool SelectElementIndexInSubElementEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map SelectElementIndexInSubElementEnvironment;
+
 	bool SelectElementIndexInElementEnvironmentFunction(Element& Domain, Element& Range);
 
 	extern Map SelectElementIndexInElementEnvironment;

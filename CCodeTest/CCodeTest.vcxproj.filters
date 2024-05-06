@@ -18,9 +18,15 @@
     <ClInclude Include="h.cpp\pch.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\InPut.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Main.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\InPut.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
