@@ -61,8 +61,8 @@ namespace Q_A {
 		if (Range.KeySpace == nullptr) {
 			return false;
 		}
-		CopyElementFun(GetEleOrder(Domain, 0), GetEleOrder(Range, 0));
-		CopyElementFun(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0));
+		CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
 		return true;
 	}
 
@@ -119,7 +119,7 @@ namespace Q_A {
 
 	bool ReleaseElementFun(Element& Doamin, Element& Range)
 	{
-		if (Range.Size) {
+		if (Range.Size != 0 && Range.KeySpace != 0) {
 			delete[] Range.KeySpace;
 			Range.Size = 0;
 			Range.KeySpace = nullptr;
@@ -138,7 +138,7 @@ namespace Q_A {
 
 	Map ZeroElement(&NullElementSet, &UniversalSet, ZeroElementFunction);
 
-	bool CopyElementFun(Element& Domain, Element& Range)
+	bool CopyElementFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = Domain.Size;
 		Range.KeySpace = new char[Range.Size];
@@ -151,7 +151,19 @@ namespace Q_A {
 		return true;
 	}
 
-	Map CopyElement(&UniversalSet, &NullElementSet, CopyElementFun);
+	Map CopyElement(&UniversalSet, &NullElementSet, CopyElementFunction);
+
+	bool SwapElementFunction(Element& Domain, Element& Range)
+	{
+		Element midEle;
+		midEle |= Range;
+		Range |= Domain;
+		Domain |= midEle;
+		ZeroElementFunction(EmptyElement, midEle);
+		return true;
+	}
+
+	Map SwapElement(&UniversalSet, &UniversalSet, SwapElementFunction);
 
 	bool CareElementFunction(Element& Domain, Element& Range)
 	{
@@ -171,12 +183,12 @@ namespace Q_A {
 
 	Set ActiveMapSet(EmptyElement, ActiveMapSetTest);
 
-	bool ActiveMapExecuteFun(Element& Domain, Element& Range)
+	bool ActiveMapExecuteFunction(Element& Domain, Element& Range)
 	{
 		return GetMapElement(GetEleOrder(Range,2)).MapActive(GetEleOrder(Range,0),GetEleOrder(Range,1));
 	}
 
-	Map ActiveMapExecute(&ActiveMapSet, &ActiveMapSet, ActiveMapExecuteFun);
+	Map ActiveMapExecute(&ActiveMapSet, &ActiveMapSet, ActiveMapExecuteFunction);
 
 	bool NewActiveMapFunction(Element& Domain, Element& Range)
 	{

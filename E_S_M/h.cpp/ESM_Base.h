@@ -77,9 +77,13 @@ namespace Q_A {
 
 	extern Map ZeroElement;
 
-	bool CopyElementFun(Element& Domain, Element& Range);
+	bool CopyElementFunction(Element& Domain, Element& Range);
 
 	extern Map CopyElement;
+
+	bool SwapElementFunction(Element& Domain, Element& Range);
+	
+	extern Map SwapElement;
 
 	bool CareElementFunction(Element& Domain, Element& Range);
 	
@@ -89,7 +93,7 @@ namespace Q_A {
 
 	extern Set ActiveMapSet;
 
-	bool ActiveMapExecuteFun(Element& Domain, Element& Range);
+	bool ActiveMapExecuteFunction(Element& Domain, Element& Range);
 
 	extern Map ActiveMapExecute;
 

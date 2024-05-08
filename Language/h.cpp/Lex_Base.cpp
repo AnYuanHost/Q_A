@@ -173,12 +173,12 @@ namespace Q_A {
                 GetEleOrder(GetEleOrder(Range, 2), 2) |= GetEleOrder(midEdge, 3);
                 if (GetMapElement(GetEleOrder(midEdge, 3)).Domain->TestFunction(EmptyElement, *GetMapElement(GetEleOrder(midEdge, 3)).Domain)) {
                     GetEleOrder(GetEleOrder(Range, 2), 0) &= GetEleOrder(Range, 0);
-                    ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 2));
+                    ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, 2));
                 }
                 else {
                     GetEleOrder(GetEleOrder(Range, 4), 1) &= GetEleOrder(Range, 0);
                     GetEleOrder(GetEleOrder(Range, 2), 0) &= GetEleOrder(Range, 4);
-                    ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 2));
+                    ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, 2));
                     GetEleOrder(Range, 4) &= GetEleOrder(GetEleOrder(Range, 2), 0);
                     GetEleOrder(Range, 0) &= GetEleOrder(GetEleOrder(Range, 4), 1);
 
@@ -186,7 +186,7 @@ namespace Q_A {
                 GetEleOrder(Range, 0) &= GetEleOrder(GetEleOrder(Range, 2), 0);
                 GetEleOrder(GetEleOrder(Range, 3), 0) &= GetEleOrder(GetEleOrder(Range, 2), 1);
                 GetEleOrder(GetEleOrder(Range, 3), 1) |= GetEleOrder(midEdge, 4);
-                ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 3));
+                ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, 3));
                 GetEleOrder(Range, 1) |= GetEleOrder(midEdge, 2);
                 return true;
             }

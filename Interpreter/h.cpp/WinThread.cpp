@@ -3,7 +3,7 @@
 namespace Q_A {
 	DWORD __stdcall ActiveMapCreateThreadFunction(LPVOID lpParam)
 	{
-		return ActiveMapExecuteFun(EmptyElement, *(Element*)lpParam);
+		return ActiveMapExecuteFunction(EmptyElement, *(Element*)lpParam);
 	}
 
 	bool CreateMapThreadFunction(Element& Domain, Element& Range)

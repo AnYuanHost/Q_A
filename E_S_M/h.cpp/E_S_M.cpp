@@ -14,7 +14,7 @@ namespace Q_A {
 
 	Element::~Element()
 	{
-		if (Size) {
+		if (Size != 0 && KeySpace != nullptr) {
 			delete[] KeySpace;
 		}
 	}

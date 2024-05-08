@@ -72,7 +72,7 @@ namespace Q_A {
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 2);
 			Test |= EmptyElement;
 
-			ActiveMapExecuteFun(EmptyElement, GetEleOrder(Range, 1));
+			ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, 1));
 
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 0);
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 1);
@@ -93,7 +93,7 @@ namespace Q_A {
 		GetEleOrder(midActiveMap, 0) = EmptyElement;
 		GetEleOrder(midActiveMap, 1) |= GetEleOrder(GetEleOrder(Range, 1), 0);
 		GetEleOrder(midActiveMap, 2) |= Domain;
-		if (!ActiveMapExecuteFun(EmptyElement, midActiveMap)) {
+		if (!ActiveMapExecuteFunction(EmptyElement, midActiveMap)) {
 			return false;
 		}
 		GetEleOrder(GetEleOrder(Range, 1), 0) |= EmptyElement;
@@ -111,7 +111,7 @@ namespace Q_A {
 		GetEleOrder(midActiveMap, 0) = EmptyElement;
 		GetEleOrder(midActiveMap, 1) |= GetEleOrder(GetEleOrder(Range, 1), 1);
 		GetEleOrder(midActiveMap, 2) |= Domain;
-		if (!ActiveMapExecuteFun(EmptyElement, midActiveMap)) {
+		if (!ActiveMapExecuteFunction(EmptyElement, midActiveMap)) {
 			return false;
 		}
 		GetEleOrder(GetEleOrder(Range, 1), 1) |= EmptyElement;

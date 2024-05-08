@@ -10,9 +10,11 @@ namespace Q_A {
 
 	extern Set ElementEnvironmentNode;
 
-#define EnvironmentElementOrderStep 64
+constexpr auto EnvironmentElementOrderStep = 64;
 
-#define EnvironmentSubEnvironmentStep 16
+constexpr auto EnvironmentSubEnvironmentStep = 16;
+
+constexpr auto SubEnvironmentSearchStep = 16;
 	
 	bool EEOrderTreeRootInitializeFunction(Element& Domain, Element& Range);
 
@@ -37,6 +39,10 @@ namespace Q_A {
 	bool ElementEnvironmentSearcherSetTest(Element& Ele, Set& S);
 
 	extern Set ElementEnvironmentSearcherSet;
+
+	bool NewElementEnvironmentSearchFunction(Element& Domain, Element& Range);
+
+	extern Map NewElementEnvironmentSearch;
 
 	bool NewSubElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 

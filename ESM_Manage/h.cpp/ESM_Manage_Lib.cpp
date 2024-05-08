@@ -1723,7 +1723,7 @@ namespace Q_A {
 
 	bool GetStreamNameFromESMLibFunction(Element& Domain, Element& Range)
 	{
-		return CopyElementFun(GetEleOrder(ESM_Lib_NameOrder, GetUIntElement(Domain)), Range);
+		return CopyElementFunction(GetEleOrder(ESM_Lib_NameOrder, GetUIntElement(Domain)), Range);
 	}
 
 	Map GetStreamNameFromESMLib(&UIntSet, &NullElementSet, &GetStreamNameFromESMLibFunction);
