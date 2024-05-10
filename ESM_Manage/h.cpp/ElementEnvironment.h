@@ -72,4 +72,11 @@ constexpr auto SubEnvironmentSearchStep = 16;
 
 	extern Map LoginElementIndexInElementEnvironment;
 
+	bool LogoutElementIndexInElementEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutElementIndexInElementEnvironment;
+
+	bool SortElementEnvironmentNodeFunction(Element& Domain, Element& Range);
+
+	extern Map SortElementEnvironmentNode;
 }
