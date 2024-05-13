@@ -202,9 +202,9 @@ namespace Q_A {
 			}
 		}
 		if (
-			ReleaseElementFun(EmptyElement, GetEleOrder(Range, 0)) &&
-			ReleaseElementFun(EmptyElement, GetEleOrder(Range, 1)) &&
-			ReleaseElementFun(EmptyElement, Range)) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0)) &&
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1)) &&
+			ReleaseElementFunction(EmptyElement, Range)) {
 			return true;
 		}
 		return false;

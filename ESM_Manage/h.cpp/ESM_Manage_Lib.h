@@ -7,6 +7,7 @@
 #include"../../Language/h.cpp/All_Language.h"
 #include"../../Math/h.cpp/All_Math.h"
 #include"../../Question_Answer/h.cpp/All_Q_A.h"
+#include"../../SecondaryProject/h.cpp/All_SP.h"
 
 namespace Q_A {
 	extern Element ESM_Lib_Manage;

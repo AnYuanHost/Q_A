@@ -83,7 +83,7 @@ int Test_ESM_Manage()
 		OutName << "GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).Size = /*      */" << Name.size() << ";\n";
 		OutName << "GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).KeySpace = new char[" << Name.size() << "];\n";
 		OutName << "if (GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).KeySpace == nullptr) {\n\treturn false;\n}\n";
-		OutName << "GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).KeySpace = (char*)\"" << Name << "\";\n";
+		OutName << "strcpy_s(GetEleOrder(ESM_Lib_NameOrder, (__LINE__ - StartLine) / 5).KeySpace, " << Name.size() << ", (char*)\"" << Name << "\");\n";
 		In >> Name;
 	}
 	OutTable.close();
@@ -168,6 +168,8 @@ int Test_Expression()
 
 int Test_Default()
 {
+	system("Lex.exe");
+
 	return 0;
 }
 

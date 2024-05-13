@@ -69,7 +69,7 @@ namespace Q_A {
 
 	extern Map ResizeElement;
 
-	bool ReleaseElementFun(Element& Domain, Element& Range);
+	bool ReleaseElementFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseElement;
 

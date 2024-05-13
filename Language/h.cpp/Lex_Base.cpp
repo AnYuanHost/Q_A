@@ -198,12 +198,12 @@ namespace Q_A {
 
     bool ReleaseDeteminingStateHeadFunction(Element& Domain, Element& Range)
     {
-        ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), 0));
-        ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), 1));
-        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 4));
-        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 2));
-        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 3));
-        ReleaseElementFun(EmptyElement, Range);
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), 0));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), 1));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 4));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 2));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 3));
+        ReleaseElementFunction(EmptyElement, Range);
         return true;
     }
 

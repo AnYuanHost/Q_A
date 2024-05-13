@@ -90,9 +90,9 @@ namespace Q_A {
             }
         }
 
-        ReleaseElementFun(EmptyElement, GetEleOrder(MinkowskiDistance, 2));
-        ReleaseElementFun(EmptyElement, MinkowskiDistance);
-        ReleaseElementFun(EmptyElement, DoubleAnswer);
+        ReleaseElementFunction(EmptyElement, GetEleOrder(MinkowskiDistance, 2));
+        ReleaseElementFunction(EmptyElement, MinkowskiDistance);
+        ReleaseElementFunction(EmptyElement, DoubleAnswer);
 
         GetDoubleElement(Range) = Answer;
         return true;
@@ -145,8 +145,8 @@ namespace Q_A {
             }
         }
 
-        ReleaseElementFun(EmptyElement, RandomDouble);
-        ReleaseElementFun(EmptyElement, K_Section);
+        ReleaseElementFunction(EmptyElement, RandomDouble);
+        ReleaseElementFunction(EmptyElement, K_Section);
         return true;
     }
 
@@ -178,7 +178,7 @@ namespace Q_A {
 
         if (GetEleOrder(Range, 2).Size != 0) {
             for (midI = 0; midI < K_MeansNumber; midI++) {
-                ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), midI));
+                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), midI));
             }
         }
         else {
@@ -210,7 +210,7 @@ namespace Q_A {
                     GetUIntOrder(midUIntVector, Start + 2) = GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), Start + 2);
                     GetUIntOrder(midUIntVector, Start + 3) = GetUIntOrder(GetEleOrder(GetEleOrder(Range, 2), MeansIndex), Start + 3);
                 }
-                ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), MeansIndex));
+                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), MeansIndex));
                 midUIntVector.Size -= sizeof(unsigned int) * 3;
                 GetUIntOrder(midUIntVector, midK * 4) = midI;
                 GetEleOrder(GetEleOrder(Range, 2), MeansIndex) &= midUIntVector;
@@ -268,7 +268,7 @@ namespace Q_A {
             }
         }
         GetBoolElement(Range) = K_MeansUpdateStatus;
-        ReleaseElementFun(EmptyElement, midDoubleVector);
+        ReleaseElementFunction(EmptyElement, midDoubleVector);
         return true;
     }
 
@@ -278,17 +278,17 @@ namespace Q_A {
     {
         unsigned int K_Number = GetUIntElement(GetEleOrder(Range, 0));
 
-        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 0));
-        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 1));
-        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 3));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 3));
 
         for (unsigned int midI = 0; midI < K_Number; midI++) {
-            ReleaseElementFun(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), midI));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 2), midI));
         }
 
-        ReleaseElementFun(EmptyElement, GetEleOrder(Range, 2));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 2));
 
-        ReleaseElementFun(EmptyElement, Range);
+        ReleaseElementFunction(EmptyElement, Range);
 
         return true;
     }

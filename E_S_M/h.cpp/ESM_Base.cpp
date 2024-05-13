@@ -117,7 +117,7 @@ namespace Q_A {
 
 	Map ResizeElement(&UIntSet, &NullElementSet, ResizeElementFun);
 
-	bool ReleaseElementFun(Element& Doamin, Element& Range)
+	bool ReleaseElementFunction(Element& Doamin, Element& Range)
 	{
 		if (Range.Size != 0 && Range.KeySpace != 0) {
 			delete[] Range.KeySpace;
@@ -127,7 +127,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseElement(&NullElementSet, &UniversalSet, ReleaseElementFun);
+	Map ReleaseElement(&NullElementSet, &UniversalSet, ReleaseElementFunction);
 
 	bool ZeroElementFunction(Element& Domain, Element& Range)
 	{

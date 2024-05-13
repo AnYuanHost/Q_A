@@ -27,6 +27,9 @@
     <ClInclude Include="h.cpp\ElementEnvironment.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\SubEES.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\ESM_Manage.cpp">
@@ -36,6 +39,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\ElementEnvironment.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\SubEES.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

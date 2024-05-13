@@ -22,7 +22,7 @@ constexpr auto SubEnvironmentSearchStep = 16;
 
 	bool NewElementEnvironmentNodeFunction(Element& Domain, Element& Range);
 
-	extern Map NewElementEnvironment;
+	extern Map NewElementEnvironmentNode;
 
 	bool AddSubEnvironmentFunction(Element& Domain, Element& Range);
 
@@ -40,9 +40,9 @@ constexpr auto SubEnvironmentSearchStep = 16;
 
 	extern Set ElementEnvironmentSearcherSet;
 
-	bool NewElementEnvironmentSearchFunction(Element& Domain, Element& Range);
+	bool NewElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 
-	extern Map NewElementEnvironmentSearch;
+	extern Map NewElementEnvironmentSearcher;
 
 	bool NewSubElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 
@@ -52,13 +52,13 @@ constexpr auto SubEnvironmentSearchStep = 16;
 
 	extern Map SubElementEnvironmentSearcherToWhole;
 
-	bool AddElementEnvironmentSearcherToEnvironmentNodeFunction(Element& Domain, Element& Range);
-
-	extern Map AddElementEnvironmentSearcherToEnvironmentNode;
-
 	bool DeleteSubEESFromEESFunction(Element& Domain, Element& Range);
 
 	extern Map DeleteSubEESFromEES;
+
+	bool DeleteSubEENodeFromEENodeFunction(Element& Domain, Element& Range);
+
+	extern Map DeleteSubEENodeFromEENode;
 
 	bool SelectElementIndexInSubElementEnvironmentFunction(Element& Domain, Element& Range);
 
@@ -79,4 +79,8 @@ constexpr auto SubEnvironmentSearchStep = 16;
 	bool SortElementEnvironmentNodeFunction(Element& Domain, Element& Range);
 
 	extern Map SortElementEnvironmentNode;
+
+	bool DefragmentElementEnvironmentNodeFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentElementEnvironmentNode;
 }

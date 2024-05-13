@@ -131,11 +131,13 @@
     <ClInclude Include="h.cpp\ESM_Manage.h" />
     <ClInclude Include="h.cpp\ElementEnvironment.h" />
     <ClInclude Include="h.cpp\ESM_Manage_Lib.h" />
+    <ClInclude Include="h.cpp\SubEES.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\ESM_Manage.cpp" />
     <ClCompile Include="h.cpp\ESM_Manage_Lib.cpp" />
     <ClCompile Include="h.cpp\ElementEnvironment.cpp" />
+    <ClCompile Include="h.cpp\SubEES.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

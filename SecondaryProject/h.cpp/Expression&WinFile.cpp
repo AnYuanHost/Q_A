@@ -13,7 +13,7 @@ namespace Q_A {
 			WinFileGetExpressionStructFunction(Domain, GetEleOrder(GetEleOrder(Range, 0), midI));
 		}
 
-		ReleaseElementFun(EmptyElement, SubExpressionNumber);
+		ReleaseElementFunction(EmptyElement, SubExpressionNumber);
 
 		return true;
 	}
@@ -30,7 +30,7 @@ namespace Q_A {
 			WinFilePutExpressionStructFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), Range);
 		}
 
-		ReleaseElementFun(EmptyElement, SubExpressionNumber);
+		ReleaseElementFunction(EmptyElement, SubExpressionNumber);
 
 		return true;
 	}

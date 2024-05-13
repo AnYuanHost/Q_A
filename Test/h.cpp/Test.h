@@ -11,7 +11,7 @@
 
 using namespace Q_A;
 
-#define Test_Index 111
+#define Test_Index 2
 
 #if (Test_Index == 1)
 	int Test_K_Means();
