@@ -32,7 +32,7 @@ namespace Q_A {
 
 	bool SetDeteminingStateEdgeOperationMapFunction(Element& Domain, Element& Range);
 
-	extern Map SetDeteiningStateEdgeOperationMap;
+	extern Map SetDeteminingStateEdgeOperationMap;
 
 	bool SetDeteminingStateEdgeTransmitElementFunction(Element& Domain, Element& Range);
 

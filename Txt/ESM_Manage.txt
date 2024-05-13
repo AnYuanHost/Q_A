@@ -91,8 +91,8 @@ GetPairSecoundElement	Map	ESM_Base
 GetPointerS	Map	ESM_Base
 GetRandomZeroUIntInBoolMatrix	Map	Linear_Algebra
 GetSetParameter	Map	ESM_Base
-GetStreamFromESMLib	Map	ESM_Manage_Lib
 GetStreamFromFstream	Map	WinFile
+GetStreamNameFromESMLib	Map	ESM_Manage_Lib
 GetSubExpression	Map	Expression_Base
 GetUIntFromESMLib	Map	ESM_Manage_Lib
 HeadPopElementOrder	Map	ESM_Base
@@ -170,8 +170,8 @@ SameInitialSubStream	Set	Stream_Base
 SelectElementIndexInElementEnvironment	Map	ElementEnvironment
 SelectElementIndexInSubElementEnvironment	Map	ElementEnvironment
 SetBelongElement	Map	Set_Base
-SetDeteiningStateEdgeOperationMap	Map	Lex_Base
 SetDeteminingStateEdgeExpression	Map	Lex_Base
+SetDeteminingStateEdgeOperationMap	Map	Lex_Base
 SetDeteminingStateEdgeTransmitElement	Map	Lex_Base
 SetDeteminingStateHeadFirstNode	Map	Lex_Base
 SetDeteminingStateHeadNodeOrder	Map	Lex_Base
@@ -190,7 +190,7 @@ SetSetParameter	Map	ESM_Base
 SetZeroInBoolMatrix	Map	Linear_Algebra
 ShallowGetSubExpression	Map	Expression_Base
 SortElementEnvironmentNode	Map	ElementEnvironment
-StreamLexicographicalOrderBefore	Map	Stream_Base
+StreamLexicograhicalOrderBefore	Map	Stream_Base
 StreamToString	Map	Stream_Base
 StringSet	Set	Stream_Base
 StringToStream	Map	Stream_Base

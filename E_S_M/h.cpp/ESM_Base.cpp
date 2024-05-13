@@ -66,7 +66,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map CopyOrderedpair(&OrderedPairSet, &NullElementSet, CopyOrderedPairFunction);
+	Map CopyOrderedPair(&OrderedPairSet, &NullElementSet, CopyOrderedPairFunction);
 
 	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
 	{
@@ -82,7 +82,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetPairSecountElement(&UniversalSet, &OrderedPairSet, GetPairSecoundElementFunction);
+	Map GetPairSecoundElement(&UniversalSet, &OrderedPairSet, GetPairSecoundElementFunction);
 
 	bool PutPairFirstElementFunction(Element& Domain, Element& Range)
 	{
@@ -517,7 +517,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetSetParamter(&SetSet, &NullElementSet, GetSetParameterFunction);
+	Map GetSetParameter(&SetSet, &NullElementSet, GetSetParameterFunction);
 
 	bool UniversalIndexPairTest(Element& Ele, Set& S)
 	{

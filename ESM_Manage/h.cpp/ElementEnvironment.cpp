@@ -141,7 +141,7 @@ namespace Q_A {
 
 	Set ElementEnvironmentSearcherSet(EmptyElement, ElementEnvironmentSearcherSetTest);
 
-	bool NewElementEnvironmentSearchFunction(Element& Domain, Element& Range)
+	bool NewElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = sizeof(Element) * 2;
 		Range.KeySpace = new char[Range.Size];
@@ -158,7 +158,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewElementEnvironmentSearch(&NullElementSet, &NullElementSet, NewElementEnvironmentSearchFunction);
+	Map NewElementEnvironmentSearcher(&NullElementSet, &NullElementSet, NewElementEnvironmentSearcherFunction);
 
 
 	bool NewSubElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
@@ -750,7 +750,7 @@ namespace Q_A {
 	bool DefragmentElementEnvironmentNodeFunction(Element& Domain, Element& Range)
 	{
 		unsigned int SubEESLength;
-		unsigned int midI, midJ, midK, midO, midP, midQ;
+		unsigned int midI, midJ, midK, midO;
 		unsigned int EESIndexShift, *SubEESIndexShift;
 		unsigned int SubEESNotLazyLength;
 		unsigned int EESNotLazyLength, EESLength;
@@ -870,5 +870,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map DefragmentElementEmvironmentNode(&NullElementSet, &ElementEnvironmentNode, DefragmentElementEnvironmentNodeFunction);
+	Map DefragmentElementEnvironmentNode(&NullElementSet, &ElementEnvironmentNode, DefragmentElementEnvironmentNodeFunction);
 }

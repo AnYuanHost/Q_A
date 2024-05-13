@@ -33,7 +33,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map DelereMapThread(&NullElementSet, &PointerSet, DeleteMapThreadFunction);
+	Map DeleteMapThread(&NullElementSet, &PointerSet, DeleteMapThreadFunction);
 
 	bool FILETIMESetTest(Element& Ele, Set& S)
 	{

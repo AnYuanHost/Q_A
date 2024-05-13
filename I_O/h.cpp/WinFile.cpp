@@ -76,7 +76,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetStreamFromFstrean(&FstreamSet, &UniversalSet, GetStreamFromFstreamFunction);
+	Map GetStreamFromFstream(&FstreamSet, &UniversalSet, GetStreamFromFstreamFunction);
 
 	bool PutStreamToFstreamFunction(Element& Domain, Element& Range)
 	{
@@ -129,7 +129,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetElementFormFstream(&FstreamSet, &NullElementSet, GetElementFromFstreamFunction);
+	Map GetElementFromFstream(&FstreamSet, &NullElementSet, GetElementFromFstreamFunction);
 
 	bool PutElementToFstreamFunction(Element& Domain, Element& Range)
 	{

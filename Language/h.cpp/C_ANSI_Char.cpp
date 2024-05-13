@@ -68,7 +68,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Set LowercaseAlpgabetANSISet(EmptyElement, LowercaseAlphabetANSISetTest);
+	Set LowercaseAlphabetANSISet(EmptyElement, LowercaseAlphabetANSISetTest);
 
 	bool CapitalAlphabetANSISetTest(Element& Ele, Set& S)
 	{

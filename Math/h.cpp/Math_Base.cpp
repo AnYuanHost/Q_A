@@ -202,6 +202,8 @@ namespace Q_A {
 		return false;
 	}
 
+	Map BoolNot(&BoolSet, &BoolSet, BoolNotFunction);
+
 	bool SuperIndexLessFunction(Element& Domain, Element& Range)
 	{
 		if (GetEleOrder(Domain, 0).Size < GetEleOrder(Domain, 1).Size) {

@@ -136,5 +136,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map StreamLexicographicalOrderBefore(&OrderedPairSet, &BoolSet, StreamLexicographicalOrderBeforeFunction);
+	Map StreamLexicograhicalOrderBefore(&OrderedPairSet, &BoolSet, StreamLexicographicalOrderBeforeFunction);
 }
