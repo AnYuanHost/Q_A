@@ -83,4 +83,16 @@ constexpr auto SubEnvironmentSearchStep = 16;
 	bool DefragmentElementEnvironmentNodeFunction(Element& Domain, Element& Range);
 
 	extern Map DefragmentElementEnvironmentNode;
+
+	bool GetElementEnvironmentNodeFunction(Element& Domain, Element& Range);
+
+	extern Map GetElementEnvironmentNode;
+
+	bool PutElementEnvironmentNodeFunction(Element& Domain, Element& Range);
+
+	extern Map PutElementEnvironmentNode;
+
+	bool SelectElementEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map SelectElementEnvironment;
 }

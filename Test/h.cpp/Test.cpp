@@ -103,11 +103,55 @@ int Test_ElementEnvironment_Expression()
 {
 	NewESMLibOrderFunction(EmptyElement, EmptyElement);
 	NewESMLibNameOrderFunction(EmptyElement, EmptyElement);
+	NewLexOrderEESFunction(EmptyElement, EmptyElement);
 
+	if (!EEOrderTreeRootInitializeFunction(EmptyElement, EmptyElement)) {
+		return 1;
+	}
 
+	Element VariateName;
+	Element SuperIndex;
+	Element SubEES;
+	Element ElementParameter(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
+	Element UIntElement(sizeof(unsigned int), new char[sizeof(unsigned int)]);
 
+	VariateName.Size = 12;
+	VariateName.KeySpace = new char[12];
+	strcpy_s(VariateName.KeySpace,12 , "LexOrderEES");
 
+	ElementNameToSuperIndexRQFunction(VariateName, SuperIndex);
+
+	NewSubElementEnvironmentSearcherFunction(SuperIndex, SubEES);
+
+	SubElementEnvironmentSearcherToWholeFunction(SubEES, EE_OrderTreeRoot);
+
+	ReleaseElementFunction(EmptyElement, VariateName);
+
+	VariateName.Size = 9;
+	VariateName.KeySpace = new char[9];
+	strcpy_s(VariateName.KeySpace, 9, "NameTest");
+
+	GetEleOrder(ElementParameter, 0) |= SuperIndex;
+	GetEleOrder(ElementParameter, 1) |= VariateName;
+
+	LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+
+	LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+
+	GetEleOrder(ElementParameter, 0) |= EE_OrderTreeRoot;
+	GetEleOrder(ElementParameter, 1) |= SuperIndex;
+	GetEleOrder(ElementParameter, 2) |= VariateName;
+
+	SelectElementEnvironmentFunction(ElementParameter, UIntElement);
+
+	SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
+
+	DefragmentElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
+
+	LogoutElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	
 	ReleaseLibNameOrderFunction(EmptyElement, EmptyElement);
+
 	return 0;
 }
 

@@ -1941,7 +1941,7 @@ namespace Q_A {
 	bool ReleaseLibNameOrderFunction(Element& Domain, Element& Range)
 	{
 		for (unsigned int midI = 0; midI < LibElementNumber; midI++) {
-			delete[] GetEleOrder(ESM_Lib_NameOrder, midI).KeySpace;
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ESM_Lib_NameOrder, midI));
 		}
 		return ReleaseElementFunction(EmptyElement, ESM_Lib_NameOrder);
 	}
@@ -1993,7 +1993,7 @@ namespace Q_A {
 		}
 	}
 
-	Map GetUIntFromESMLib(&UniversalSet, &UIntSet, GetUIntFromESMLibFunction);
+	Map GetUIntFromESMLib(&StreamSet, &UIntSet, GetUIntFromESMLibFunction);
 
 	bool GetStreamNameFromESMLibFunction(Element& Domain, Element& Range)
 	{

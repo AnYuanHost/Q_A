@@ -6,6 +6,12 @@ namespace Q_A {
         Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
         if (SuperIndexToUIntFunction(Domain, midUInt)) {
             if (GetElementFromESMLibFunction(midUInt,Range)) {
+                if (Range.Size == sizeof(Element)) {
+                    Element midEle;
+                    midEle |= GetEleOrder(Range, 0);
+                    Range |= midEle;
+                    midEle |= EmptyElement;
+                }
                 return true;
             }
         }

@@ -289,7 +289,7 @@ namespace Q_A {
 			midEleOrder[midI] = RangeEleOrder[midI];
 		}
 		midEleOrder[Number] &= Domain;
-		Range.Size = long long(Number) * sizeof(Element);
+		Range.Size = long long(Number + 1) * sizeof(Element);
 		delete[] Range.KeySpace;
 		Range.KeySpace = (char*)midEleOrder;
 		return true;
@@ -430,6 +430,7 @@ namespace Q_A {
 				return true;
 			}
 		}
+		GetBoolElement(Range) = true;
 		return true;
 	}
 

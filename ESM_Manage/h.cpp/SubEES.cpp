@@ -7,9 +7,15 @@ namespace Q_A {
 		unsigned int midValue1, midValue2;
 		unsigned int midI;
 
+		if (End == 0) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+
 		Element EqualPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element EmptyPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
+		Element* EleTest;
 
 		if (EqualPair.KeySpace == nullptr ||
 			EmptyPair.KeySpace == nullptr ||
@@ -26,7 +32,7 @@ namespace Q_A {
 			ElementEqualFunction(EmptyPair, BoolState);
 			if (GetBoolElement(BoolState)) {
 				for (midI = midValue1 - 1; midValue1 >= Start; midI--) {
-					GetEleOrder(EmptyElement, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midI << 1);
+					GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midI << 1);
 					ElementEqualFunction(EmptyPair, BoolState);
 					if (!GetBoolElement(BoolState)) {
 						midValue1 = midI;
@@ -161,18 +167,18 @@ namespace Q_A {
 		if (LexOrderEES.KeySpace == nullptr) {
 			return false;
 		}
-		GetEleOrder(LexOrderEES, 0).Size = 17;
-		GetEleOrder(LexOrderEES, 0).KeySpace = new char[17];
+		GetEleOrder(LexOrderEES, 0).Size = 18;
+		GetEleOrder(LexOrderEES, 0).KeySpace = new char[18];
 		if (GetEleOrder(LexOrderEES,0).KeySpace == nullptr) {
 			return false;
 		}
-		strcpy_s(GetEleOrder(LexOrderEES, 1).KeySpace, 17, "LexOrderEESSelect");
+		strcpy_s(GetEleOrder(LexOrderEES, 0).KeySpace, 18, "LexOrderEESSelect");
 		GetEleOrder(LexOrderEES, 1).Size = 16;
 		GetEleOrder(LexOrderEES, 1).KeySpace = new char[16];
 		if (GetEleOrder(LexOrderEES, 1).KeySpace == nullptr) {
 			return false;
 		}
-		strcpy_s(GetEleOrder(LexOrderEES, 1).KeySpace, 15, "LexOrderEESSort");
+		strcpy_s(GetEleOrder(LexOrderEES, 1).KeySpace, 16, "LexOrderEESSort");
 		return false;
 	}
 
