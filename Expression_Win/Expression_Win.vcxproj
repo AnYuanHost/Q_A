@@ -21,10 +21,9 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{e87fec0b-2d3e-478a-b945-661daedd962d}</ProjectGuid>
-    <RootNamespace>SecondaryProject</RootNamespace>
+    <ProjectGuid>{df957d8d-2ba8-429d-b6e4-3e08f12bdc27}</ProjectGuid>
+    <RootNamespace>ExpressionWin</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
-    <ProjectName>Expression&amp;WinFile</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -41,7 +40,7 @@
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
-    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
     <PlatformToolset>v143</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
@@ -128,11 +127,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\All_Expression&amp;WinFile.h" />
-    <ClInclude Include="h.cpp\Expression&amp;WinFile.h" />
+    <ClInclude Include="h.cpp\All_Expression_Win.h" />
+    <ClInclude Include="h.cpp\Expression_WinFile.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="h.cpp\Expression&amp;WinFile.cpp" />
+    <ClCompile Include="h.cpp\Expression_WinFile.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -1,4 +1,4 @@
-#include"Expression&WinFile.h"
+#include"Expression_WinFile.h"
 
 namespace Q_A {
 	bool WinFileGetExpressionStructFunction(Element& Domain, Element& Range)
@@ -9,7 +9,7 @@ namespace Q_A {
 
 		NewExpressionFunction(SubExpressionNumber, Range);
 
-		GetElementFromFstreamFunction(Domain, GetEleOrder(Range,1));
+		GetElementFromFstreamFunction(Domain, GetEleOrder(Range, 1));
 		GetElementFromFstreamFunction(Domain, GetEleOrder(Range, 2));
 
 		for (unsigned int midI = 0; midI < GetUIntElement(SubExpressionNumber); midI++) {

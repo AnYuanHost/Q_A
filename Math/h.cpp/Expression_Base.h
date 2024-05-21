@@ -80,4 +80,11 @@ namespace Q_A {
 
 	extern Map NewExpressionSuperIndexNode;
 
+	bool ExpressionStreamNodeTest(Element& Ele, Set& S);
+
+	extern Set ExpressionStreamNode;
+
+	bool ExpressionStreamNodeToSuperIndexNodeFunction(Element& Domain, Element& Range);
+
+	extern Map ExpressionStreamNodeToSuperIndexNode;
 }

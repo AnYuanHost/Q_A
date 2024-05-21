@@ -81,6 +81,19 @@ namespace Q_A {
 
 	Map IntZero(&NullElementSet, &IntSet, IntZeroFunction);
 
+	bool NewUIntElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element);
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		GetUIntElement(Range) = 0;
+		return true;
+	}
+
+	Map NewUIntElement(&NullElementSet, &NullElementSet, NewUIntElementFunction);
+
 	bool DoubleSetTest(Element& Ele, Set& S)
 	{
 		return Ele.Size == sizeof(double);

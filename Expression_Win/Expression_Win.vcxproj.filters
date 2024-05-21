@@ -15,15 +15,15 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\All_Expression&amp;WinFile.h">
+    <ClInclude Include="h.cpp\Expression_WinFile.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\Expression&amp;WinFile.h">
+    <ClInclude Include="h.cpp\All_Expression_Win.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="h.cpp\Expression&amp;WinFile.cpp">
+    <ClCompile Include="h.cpp\Expression_WinFile.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

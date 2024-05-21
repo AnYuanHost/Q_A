@@ -141,6 +141,9 @@
     <ProjectReference Include="..\ESM_Manage\ESM_Manage.vcxproj">
       <Project>{22aea31c-d09a-496f-a0bc-9119652a6189}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Expression_Win\Expression_Win.vcxproj">
+      <Project>{df957d8d-2ba8-429d-b6e4-3e08f12bdc27}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\E_S_M\E_S_M.vcxproj">
       <Project>{9f6319a0-d3e1-44e7-9a3e-ca8367b5d373}</Project>
     </ProjectReference>
@@ -158,9 +161,6 @@
     </ProjectReference>
     <ProjectReference Include="..\Question_Answer\Question_Answer.vcxproj">
       <Project>{5d888bff-199a-4c86-a8ce-9632b226c954}</Project>
-    </ProjectReference>
-    <ProjectReference Include="..\SecondaryProject\SecondaryProject.vcxproj">
-      <Project>{e87fec0b-2d3e-478a-b945-661daedd962d}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
