@@ -175,16 +175,14 @@ namespace Q_A {
 			return false;
 		}
 
-		GetEleOrder(Range, 0).Size = sizeof(Element) * GetUIntElement(Domain);
-		GetEleOrder(Range, 0).KeySpace = new char[GetEleOrder(Range, 0).Size];
+		NewUIntElementOrderFunction(Domain, GetEleOrder(Range, 0));
 
 		GetEleOrder(Range, 1).Size = sizeof(Element) * 3;
 		GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
-		for (unsigned int midI = 0; midI < sizeof(Element); midI++) {
-			GetEleOrder(Range, 1).KeySpace[midI * 3] = 0;
-			GetEleOrder(Range, 1).KeySpace[midI * 3 + 1] = 0;
-			GetEleOrder(Range, 1).KeySpace[midI * 3 + 2] = 0;
-		}
+
+		GetEleOrder(GetEleOrder(Range, 1), 0) |= EmptyElement;
+		GetEleOrder(GetEleOrder(Range, 1), 1) |= EmptyElement;
+		GetEleOrder(GetEleOrder(Range, 1), 2) |= EmptyElement;
 
 		if (GetEleOrder(Range, 0).KeySpace == nullptr ||
 			GetEleOrder(Range, 1).KeySpace == nullptr) {
@@ -306,4 +304,22 @@ namespace Q_A {
 	}
 
 	Map ExpressionSuperIndexNodeToExpression(&ExpressionSuperIndexNode, &NullElementSet, ExpressionSuperIndexNodeToExpressionFunction);
+
+	bool NewExpressionSuperIndexNodeFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element) * 3;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+
+		NewUIntElementOrderFunction(Domain, GetEleOrder(Range, 0));
+
+		GetEleOrder(Range, 1) |= EmptyElement;
+		GetEleOrder(Range, 2) |= EmptyElement;
+
+		return true;
+	}
+
+	Map NewExpressionSuperIndexNode(&UIntSet, &NullElementSet, NewExpressionSuperIndexNodeFunction);
 }

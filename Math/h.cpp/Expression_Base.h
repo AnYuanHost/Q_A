@@ -75,4 +75,9 @@ namespace Q_A {
 	bool ExpressionSuperIndexNodeToExpressionFunction(Element& Domain, Element& Range);
 
 	extern Map ExpressionSuperIndexNodeToExpression;
+
+	bool NewExpressionSuperIndexNodeFunction(Element& Domain, Element& Range);
+
+	extern Map NewExpressionSuperIndexNode;
+
 }

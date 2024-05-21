@@ -128,7 +128,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\All_SP.h" />
+    <ClInclude Include="h.cpp\All_Expression&amp;WinFile.h" />
     <ClInclude Include="h.cpp\Expression&amp;WinFile.h" />
   </ItemGroup>
   <ItemGroup>

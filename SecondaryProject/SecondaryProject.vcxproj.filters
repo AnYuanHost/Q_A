@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\All_SP.h">
+    <ClInclude Include="h.cpp\All_Expression&amp;WinFile.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="h.cpp\Expression&amp;WinFile.h">
