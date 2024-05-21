@@ -115,6 +115,8 @@ int Test_ElementEnvironment_Expression()
 	Element ElementParameter(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
 	Element UIntElement(sizeof(unsigned int), new char[sizeof(unsigned int)]);
 
+	Element* VariateOrderName;
+
 	VariateName.Size = 12;
 	VariateName.KeySpace = new char[12];
 	strcpy_s(VariateName.KeySpace,12 , "LexOrderEES");
@@ -127,28 +129,74 @@ int Test_ElementEnvironment_Expression()
 
 	ReleaseElementFunction(EmptyElement, VariateName);
 
-	VariateName.Size = 9;
-	VariateName.KeySpace = new char[9];
-	strcpy_s(VariateName.KeySpace, 9, "NameTest");
-
 	GetEleOrder(ElementParameter, 0) |= SuperIndex;
-	GetEleOrder(ElementParameter, 1) |= VariateName;
 
-	LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+#ifdef _DEBUG
+	Element* EleTest1,* EleTest2;
+#endif
 
-	LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	for (unsigned int midI = 0; midI < LibElementNumber; midI += 2) {
+		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
 
-	GetEleOrder(ElementParameter, 0) |= EE_OrderTreeRoot;
-	GetEleOrder(ElementParameter, 1) |= SuperIndex;
-	GetEleOrder(ElementParameter, 2) |= VariateName;
+		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
 
-	SelectElementEnvironmentFunction(ElementParameter, UIntElement);
+		LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+
+#ifdef _DEBUG
+		EleTest1 = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 0);
+		//EleTest2 = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 1);
+		EleTest1 = &GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 0), midI);
+#endif
+	}
+
+	///*SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
+
+	
+	for (unsigned int midI = 1; midI < LibElementNumber; midI += 2) {
+		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
+
+		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
+
+		LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	}
+
+	//*/
+
+	///*
+
+#ifdef _DEBUG
+	Element* EleOrderTest;
+	EleOrderTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 0);
+#endif
+
+	SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
+
+#ifdef _DEBUG
+	EleOrderTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 0);
+#endif
+	//*/
+
+	for (unsigned int midI = 0; midI < LibElementNumber; midI += 2) {
+		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
+
+		EleTest1 = &GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 0), 0);
+
+		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
+
+		LogoutElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	}
 
 	SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
 
 	DefragmentElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
 
-	LogoutElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	for (unsigned int midI = 1; midI < LibElementNumber; midI += 2) {
+		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
+
+		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
+
+		LogoutElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	}
 	
 	ReleaseLibNameOrderFunction(EmptyElement, EmptyElement);
 

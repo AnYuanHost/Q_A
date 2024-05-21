@@ -3,8 +3,6 @@
 namespace Q_A {
 	Element ESM_Lib_Manage(0, nullptr);
 
-	constexpr auto LibElementNumber = 235;
-
 	bool NewESMLibOrderFunction(Element& Domain, Element& Range)
 	{
 		if (ESM_Lib_Manage.Size != 0) {

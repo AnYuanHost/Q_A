@@ -12,10 +12,12 @@ namespace Q_A {
 			return true;
 		}
 
+		End -= GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), End << 1));
+
 		Element EqualPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element EmptyPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
-		Element* EleTest;
+		Element* EleTest1;
 
 		if (EqualPair.KeySpace == nullptr ||
 			EmptyPair.KeySpace == nullptr ||
@@ -25,13 +27,18 @@ namespace Q_A {
 
 		GetEleOrder(EqualPair, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(EmptyPair, 0) |= EmptyElement;
-		
+
 		while (1) {
+			if (Start >= End) {
+				GetUIntElement(Range) = UINT_MAX;
+				return true;
+			}
 			midValue1 = midValue2 = Start + (End - Start) / 2;
 			GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
+			EleTest1 = &GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
 			ElementEqualFunction(EmptyPair, BoolState);
 			if (GetBoolElement(BoolState)) {
-				for (midI = midValue1 - 1; midValue1 >= Start; midI--) {
+				for (midI = midValue1 - 1; midI != UINT_MAX; midI--) {
 					GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midI << 1);
 					ElementEqualFunction(EmptyPair, BoolState);
 					if (!GetBoolElement(BoolState)) {
@@ -39,7 +46,7 @@ namespace Q_A {
 						break;
 					}
 				}
-				if (midValue1 >= Start) {
+				if (midI >= Start && midI != UINT_MAX) {
 					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
 					ElementEqualFunction(EqualPair, BoolState);
 					if (GetBoolElement(BoolState)) {
@@ -64,7 +71,7 @@ namespace Q_A {
 						break;
 					}
 				}
-				if (midValue2 < End) {
+				if (midI < End) {
 					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue2 << 1);
 					ElementEqualFunction(EqualPair, BoolState);
 					if (GetBoolElement(BoolState)) {
@@ -83,9 +90,26 @@ namespace Q_A {
 				GetUIntElement(Range) = UINT_MAX;
 				return true;
 			}
+			else {
+				GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
+				ElementEqualFunction(EqualPair, BoolState);
+				if (GetBoolElement(BoolState)) {
+					GetUIntElement(Range) = midValue1;
+					return true;
+				}
+				StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
+				if (GetBoolElement(BoolState)) {
+					End = midValue1;
+					continue;
+				}
+				else {
+					Start = midValue1 + 1;
+					continue;
+				}
+			}
 		}
 		
-		return false;
+		return true;
 	}
 
 	Map LexOrderEESSelect(&OrderedPairSet, &UIntSet, LexOrderEESSelectFunction);
@@ -101,6 +125,11 @@ namespace Q_A {
 		Element EmptyPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
 
+#ifdef _DEBUG
+		Element* EleTest1, *EleTest2;
+		Element* EleOrderTest;
+#endif
+
 		if (SwapPair.KeySpace == nullptr ||
 			EmptyPair.KeySpace == nullptr ||
 			BoolState.KeySpace == nullptr) {
@@ -111,6 +140,11 @@ namespace Q_A {
 		
 		for (midI = OrderLength; midI > 0; midI--) {
 			SwapState = true;
+
+#ifdef _DEBUG
+			EleOrderTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 0);
+#endif
+
 			for (midJ = 1; midJ < midI; midJ++) {
 				GetEleOrder(EmptyPair, 1) |= GetEleOrder(Range, (midJ - 1) << 1);
 				ElementEqualFunction(EmptyPair, BoolState);
@@ -122,12 +156,16 @@ namespace Q_A {
 						GetEleOrder(SwapPair, 1) |= GetEleOrder(Range, (midJ << 1) + 1);
 						SuperIndexLessFunction(SwapPair, BoolState);
 						if (!GetBoolElement(BoolState)) {
+							SwapElementFunction(GetEleOrder(Range, (midJ - 1) << 1),
+								GetEleOrder(Range, midJ << 1));
 							SwapElementFunction(GetEleOrder(Range, ((midJ - 1) << 1) + 1),
 								GetEleOrder(Range, (midJ << 1) + 1));
 							SwapState = false;
 						}
 					}
 					else {
+						SwapElementFunction(GetEleOrder(Range, (midJ - 1) << 1),
+							GetEleOrder(Range, midJ << 1));
 						SwapElementFunction(GetEleOrder(Range, ((midJ - 1) << 1) + 1),
 							GetEleOrder(Range, (midJ << 1) + 1));
 						SwapState = false;
@@ -137,21 +175,26 @@ namespace Q_A {
 					GetEleOrder(EmptyPair, 1) |= GetEleOrder(Range, midJ << 1);
 					ElementEqualFunction(EmptyPair,BoolState);
 					if (!GetBoolElement(BoolState)) {
-						GetEleOrder(SwapPair, 0) |= GetEleOrder(Range, ((midJ - 1) << 1) + 1);
-						GetEleOrder(SwapPair, 1) |= GetEleOrder(Range, (midJ << 1) + 1);
+						GetEleOrder(SwapPair, 0) |= GetEleOrder(Range, midJ << 1);
+						GetEleOrder(SwapPair, 1) |= GetEleOrder(Range, (midJ - 1) << 1);
+
+#ifdef _DEBUG
+						EleTest1 = &GetEleOrder(Range, (midJ - 1) << 1);
+						EleTest2 = &GetEleOrder(Range, midJ << 1);
+#endif
 						StreamLexicographicalOrderBeforeFunction(SwapPair, BoolState);
 						if (GetBoolElement(BoolState)) {
-							SwapElementFunction(GetEleOrder(Range, ((midJ - 1) << 1) + 1),
-								GetEleOrder(Range, (midJ << 1) + 1));
 							SwapElementFunction(GetEleOrder(Range, (midJ - 1) << 1),
-								GetEleOrder(Range, (midJ << 1)));
+								GetEleOrder(Range, midJ << 1));
+							SwapElementFunction(GetEleOrder(Range, ((midJ - 1) << 1) + 1),
+								GetEleOrder(Range, ((midJ << 1) + 1)));
 							SwapState = false;
 						}
 					}
 				}
-				if (SwapState) {
-					return true;
-				}
+			}
+			if (SwapState) {
+				return true;
 			}
 		}
 

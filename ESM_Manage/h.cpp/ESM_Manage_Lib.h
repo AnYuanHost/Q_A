@@ -10,6 +10,9 @@
 #include"../../SecondaryProject/h.cpp/All_SP.h"
 
 namespace Q_A {
+
+	constexpr auto LibElementNumber = 235;
+
 	extern Element ESM_Lib_Manage;
 
 	bool NewESMLibOrderFunction(Element& Domain, Element& Range);

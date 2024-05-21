@@ -213,8 +213,8 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = GetEleOrder(Domain,0).Size - 1; midI >= 0; midI--) {
-				if (GetEleOrder(Domain, 0).KeySpace[midI] >= GetEleOrder(Domain, 1).KeySpace[midI]) {
+			for (unsigned int midI = GetEleOrder(Domain,0).Size - 1; midI != UINT_MAX; midI--) {
+				if ((unsigned char)GetEleOrder(Domain, 0).KeySpace[midI] >= (unsigned char)GetEleOrder(Domain, 1).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
 				}
@@ -235,8 +235,8 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1; midI >= 0; midI--) {
-				if (GetEleOrder(Domain, 0).KeySpace[midI] > GetEleOrder(Domain, 1).KeySpace[midI]) {
+			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1;midI != UINT_MAX; midI--) {
+				if ((unsigned char)GetEleOrder(Domain, 0).KeySpace[midI] > (unsigned char)GetEleOrder(Domain, 1).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
 				}
@@ -250,15 +250,15 @@ namespace Q_A {
 
 	bool SuperIndexGreaterFunction(Element& Domain, Element& Range)
 	{
-		if (GetEleOrder(Domain, 0).Size > GetEleOrder(Domain, 0).Size) {
+		if (GetEleOrder(Domain, 0).Size > GetEleOrder(Domain, 1).Size) {
 			GetBoolElement(Range) = true;
 		}
 		else if (GetEleOrder(Domain, 0).Size < GetEleOrder(Domain, 1).Size) {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1; midI >= 0; midI--) {
-				if (GetEleOrder(Domain, 0).KeySpace[midI] <= GetEleOrder(Domain, 0).KeySpace[midI]) {
+			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1;midI != UINT_MAX; midI--) {
+				if ((unsigned char)GetEleOrder(Domain, 0).KeySpace[midI] <= (unsigned char)GetEleOrder(Domain, 1).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
 				}
@@ -279,8 +279,8 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 		else {
-			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1; midI >= 0; midI--) {
-				if (GetEleOrder(Domain, 0).KeySpace[midI] < GetEleOrder(Domain, 0).KeySpace[midI]) {
+			for (unsigned int midI = GetEleOrder(Domain, 0).Size - 1; midI != UINT_MAX; midI--) {
+				if ((unsigned char)GetEleOrder(Domain, 0).KeySpace[midI] < (unsigned char)GetEleOrder(Domain, 1).KeySpace[midI]) {
 					GetBoolElement(Range) = false;
 					return true;
 				}
