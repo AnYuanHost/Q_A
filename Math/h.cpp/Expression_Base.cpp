@@ -248,14 +248,6 @@ namespace Q_A {
 
 	Map PutExpressionRange(&UniversalSet, &ExpressionSet, PutExpressionRangeFunction);
 
-	bool PutExpressionRangeQuoteFunction(Element& Domain, Element& Range)
-	{
-		GetEleOrder(GetEleOrder(Range, 1), 1) |= Domain;
-		return false;
-	}
-
-	Map PutExpressionRangeQuote(&UniversalSet, &ExpressionSet, PutExpressionRangeQuoteFunction);
-
 	bool SetExpressionMapFunction(Element& Domain, Element& Range)
 	{
 		GetEleOrder(GetEleOrder(Range, 1), 2) |= Domain;
@@ -266,9 +258,10 @@ namespace Q_A {
 
 	bool ExpressionSuperIndexNodeTest(Element& Ele, Set& S)
 	{
-		if (OrderedPairTest(Ele, OrderedPairSet)) {
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (ElementOrderSetTest(GetEleOrder(Ele, 0), ElementOrderSet) &&
-				SuperIndexSetTest(GetEleOrder(Ele, 1), SuperIndexSet)) {
+				SuperIndexSetTest(GetEleOrder(Ele, 1),SuperIndexSet) &&
+				SuperIndexSetTest(GetEleOrder(Ele, 2), SuperIndexSet)) {
 				unsigned int SubExpressionNumber = GetEleOrder(Ele, 0).Size / sizeof(Element);
 				for (unsigned int midI = 0; midI < SubExpressionNumber; midI++) {
 					if (!(ExpressionSuperIndexNodeTest(GetEleOrder(GetEleOrder(Ele, 0), midI), ExpressionSuperIndexNode))) {
@@ -291,9 +284,24 @@ namespace Q_A {
 		NewExpressionFunction(midUInt, Range);
 		SuperIndexToElementRQFunction(GetEleOrder(Domain, 1), midMapElement);
 		SetExpressionMapFunction(midMapElement, Range);
+		if (GetEleOrder(Domain, 2).Size != 0) {
+			Element midMap(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
+			if (midMap.KeySpace == nullptr) {
+				return false;
+			}
+			GetEleOrder(midMap, 0) |= EmptyElement;
+			GetEleOrder(midMap, 1) |= EmptyElement;
+			SuperIndexToElementRQFunction(GetEleOrder(Domain, 2), GetEleOrder(midMap, 2));
+			if (!ActiveMapExecuteFunction(EmptyElement, midMap)) {
+				return false;
+			}
+			PutExpressionRangeFunction(GetEleOrder(midMap, 2), Domain);
+		}
 		for (unsigned midI = 0; midI < GetUIntElement(midUInt); midI++) {
 			ExpressionSuperIndexNodeToExpressionFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), GetEleOrder(GetEleOrder(Range, 0), midI));
 		}
+
+		midMapElement |= EmptyElement;
 		return true;
 	}
 

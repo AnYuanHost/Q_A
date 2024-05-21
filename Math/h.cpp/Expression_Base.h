@@ -64,10 +64,6 @@ namespace Q_A {
 
 	extern Map PutExpressionRange;
 
-	bool PutExpressionRangeQuoteFunction(Element& Domain, Element& Range);
-
-	extern Map PutExpressionRangeQuote;
-
 	bool SetExpressionMapFunction(Element& Domain, Element& Range);
 
 	extern Map SetExpressionMap;
