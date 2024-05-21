@@ -3,9 +3,10 @@
 namespace Q_A {
 	bool ExpressionSetTest(Element& Ele, Set& S)
 	{
-		if (OrderedPairTest(Ele, OrderedPairSet)) {
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (ActiveMapSetTest(GetEleOrder(Ele, 1), ActiveMapSet) &&
-				ElementOrderSetTest(GetEleOrder(Ele,0),ElementOrderSet)) {
+				ElementOrderSetTest(GetEleOrder(Ele,0),ElementOrderSet) &&
+				BoolSetTest(GetEleOrder(Ele,2), BoolSet)) {
 				unsigned int Number = GetEleOrder(Ele, 1).Size / sizeof(Element);
 				for (unsigned int midI = 0; midI < Number; midI++) {
 					if (!ExpressionSetTest(GetEleOrder(GetEleOrder(Ele, 0), midI), ExpressionSet)) {
@@ -46,6 +47,9 @@ namespace Q_A {
 
 	bool GetExpressionValueFunction(Element& Domain, Element& Range)
 	{
+		if (GetBoolElement(GetEleOrder(Range, 2))) {
+			return true;
+		}
 		unsigned int Number = GetEleOrder(Range, 0).Size / sizeof(Element);
 		bool Statues = true;
 		if (Number == 1) {
@@ -66,18 +70,23 @@ namespace Q_A {
 			}
 		}
 		if (Statues) {
+
+#ifdef _DEBUG
 			Element Test;
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 0);
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 1);
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 2);
 			Test |= EmptyElement;
+#endif
 
 			ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, 1));
 
+#ifdef _DEBUG
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 0);
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 1);
 			Test |= GetEleOrder(GetEleOrder(Range, 1), 2);
 			Test |= EmptyElement;
+#endif
 		}
 		return true;
 	}
@@ -160,7 +169,7 @@ namespace Q_A {
 
 	bool NewExpressionFunction(Element& Domain, Element& Range)
 	{
-		Range.Size = sizeof(Element) * 2;
+		Range.Size = sizeof(Element) * 3;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
 			return false;
@@ -185,9 +194,19 @@ namespace Q_A {
 		if (GetUIntElement(Domain) > 1) {
 			GetEleOrder(GetEleOrder(Range, 1), 0).Size = sizeof(Element) * GetUIntElement(Domain);
 			GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace = new char[GetEleOrder(GetEleOrder(Range, 1), 0).Size];
+			if (GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace == nullptr) {
+				return false;
+			}
 		}
 
-		return GetEleOrder(GetEleOrder(Range, 1), 0).KeySpace != nullptr;
+		GetEleOrder(Range, 2).Size = sizeof(bool);
+		GetEleOrder(Range, 2).KeySpace = new char[GetEleOrder(Range, 2).Size];
+
+		if (GetEleOrder(Range, 2).KeySpace == nullptr) {
+			return false;
+		}
+
+		return true;
 	}
 
 
@@ -204,6 +223,7 @@ namespace Q_A {
 		if (
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0)) &&
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1)) &&
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 2)) &&
 			ReleaseElementFunction(EmptyElement, Range)) {
 			return true;
 		}
