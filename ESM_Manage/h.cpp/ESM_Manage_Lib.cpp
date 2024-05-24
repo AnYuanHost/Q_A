@@ -319,8 +319,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 148).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 148).KeySpace = (char*)&PutExpressionRange;
 			GetEleOrder(ESM_Lib_Manage, 149).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 149).KeySpace = (char*)&PutExpressionRangeQuote;
-			GetEleOrder(ESM_Lib_Manage, 150).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 150).KeySpace = (char*)&PutPairFirstElement;
 			GetEleOrder(ESM_Lib_Manage, 151).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 151).KeySpace = (char*)&PutPairSecoundElement;
@@ -485,9 +483,9 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 231).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 231).KeySpace = (char*)&WindowsAddress;
 			GetEleOrder(ESM_Lib_Manage, 232).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 232).KeySpace = (char*)&WinFileGetExpressionStruct;
+			GetEleOrder(ESM_Lib_Manage, 232).KeySpace = (char*)&WinFileGetExpressionSuperIndex;
 			GetEleOrder(ESM_Lib_Manage, 233).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 233).KeySpace = (char*)&WinFilePutExpressionStruct;
+			GetEleOrder(ESM_Lib_Manage, 233).KeySpace = (char*)&WinFilePutExpressionSuperIndex;
 			GetEleOrder(ESM_Lib_Manage, 234).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 234).KeySpace = (char*)&ZeroElement;
 

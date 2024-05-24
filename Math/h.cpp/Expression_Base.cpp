@@ -326,21 +326,16 @@ namespace Q_A {
 	bool ExpressionStreamNodeTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-			unsigned int NodeLength = 1;
-			unsigned int OrderLength = Ele.Size / sizeof(Element);
-			for (unsigned int midI = 0; midI < OrderLength; midI++) {
-				if (!(UIntSetTest(GetEleOrder(GetEleOrder(Ele, OrderLength), 0), UIntSet) &&
-					SuperIndexSetTest(GetEleOrder(GetEleOrder(Ele,OrderLength),1),SuperIndexSet) &&
-					SuperIndexSetTest(GetEleOrder(GetEleOrder(Ele,OrderLength),2),SuperIndexSet))){
-					return false;
+			if (ElementOrderSetTest(GetEleOrder(Ele, 0), ElementOrderSet) &&
+				StreamSetTest(GetEleOrder(Ele, 1), StreamSet) &&
+				StreamSetTest(GetEleOrder(Ele, 2), StreamSet)) {
+				unsigned int OrderLength = GetEleOrder(Ele, 0).Size / sizeof(Element);
+				for (unsigned int midI = 0; midI < OrderLength; midI++) {
+					if (!ExpressionStreamNodeTest(GetEleOrder(GetEleOrder(Ele, 0), midI), ExpressionStreamNode)) {
+						return false;
+					}
 				}
-				NodeLength += GetUIntElement(GetEleOrder(GetEleOrder(Ele, OrderLength), 0));
-			}
-			if (NodeLength == OrderLength) {
 				return true;
-			}
-			else {
-				return false;
 			}
 
 		}
@@ -351,24 +346,29 @@ namespace Q_A {
 
 	bool ExpressionStreamNodeToSuperIndexNodeFunction(Element& Domain, Element& Range)
 	{
-		unsigned int SubExpressionLength;
-		Element midUInt;
-		NewUIntElementFunction(EmptyElement, midUInt);
-
-		GetUIntElement(midUInt) = SubExpressionLength = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), 0));
-
-		NewExpressionSuperIndexNodeFunction(midUInt, Range);
-
-		ElementNameToSuperIndexRQFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), 1), GetEleOrder(Range, 1));
-		ElementNameToSuperIndexRQFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), 2), GetEleOrder(Range, 2));
-
-		GetUIntElement(GetEleOrder(Domain, 1))++;
-
-		for (unsigned int midI = 0; midI < SubExpressionLength; midI++){
-			ExpressionStreamNodeToSuperIndexNodeFunction(Domain, GetEleOrder(Range, midI));
+		Element UIntElement(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+		Range.Size = sizeof(Element) * 3;
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr ||
+			UIntElement.KeySpace == nullptr) {
+			return false;
 		}
+
+		GetUIntElement(UIntElement) = GetEleOrder(Domain, 0).Size / sizeof(Element);
+
+		NewUIntElementOrderFunction(UIntElement, GetEleOrder(Range, 0));
+
+		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
+		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 2), GetEleOrder(Range, 2));
+
+		for (unsigned int midI = 0; midI < GetUIntElement(UIntElement); midI++) {
+			if (!ExpressionStreamNodeToSuperIndexNodeFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), GetEleOrder(GetEleOrder(Range, 0), midI))) {
+				return false;
+			}
+		}
+
 		return true;
 	}
 
-	Map ExpressionStreamNodeToSuperIndexNode(&OrderedPairSet, &NullElementSet, ExpressionStreamNodeToSuperIndexNodeFunctuion);
+	Map ExpressionStreamNodeToSuperIndexNode(&OrderedPairSet, &NullElementSet, ExpressionStreamNodeToSuperIndexNodeFunction);
 }

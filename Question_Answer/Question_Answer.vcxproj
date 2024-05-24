@@ -127,6 +127,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="..\Math\h.cpp\Set_Base.h" />
     <ClInclude Include="h.cpp\All_Q_A.h" />
     <ClInclude Include="h.cpp\Q_A_Base.h" />
   </ItemGroup>

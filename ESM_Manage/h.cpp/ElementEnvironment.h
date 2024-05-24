@@ -95,4 +95,8 @@ constexpr auto SubEnvironmentSearchStep = 16;
 	bool SelectElementEnvironmentFunction(Element& Domain, Element& Range);
 
 	extern Map SelectElementEnvironment;
+
+	bool SelectSubEESFromEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map SelectSubEESFromEnvironment;
 }

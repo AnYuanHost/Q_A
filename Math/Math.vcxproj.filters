@@ -30,9 +30,6 @@
     <ClInclude Include="h.cpp\Expression_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\Set_Base.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Math_Base.cpp">

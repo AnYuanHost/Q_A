@@ -132,7 +132,6 @@
     <ClInclude Include="h.cpp\Expression_Base.h" />
     <ClInclude Include="h.cpp\Linear_Algebra.h" />
     <ClInclude Include="h.cpp\Math_Base.h" />
-    <ClInclude Include="h.cpp\Set_Base.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Data.cpp" />

@@ -109,94 +109,48 @@ int Test_ElementEnvironment_Expression()
 		return 1;
 	}
 
-	Element VariateName;
+	Element SubEESName;
 	Element SuperIndex;
 	Element SubEES;
 	Element ElementParameter(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
 	Element UIntElement(sizeof(unsigned int), new char[sizeof(unsigned int)]);
 
-	Element* VariateOrderName;
+	SubEESName.Size = 12;
+	SubEESName.KeySpace = new char[12];
+	strcpy_s(SubEESName.KeySpace,12 , "LexOrderEES");
 
-	VariateName.Size = 12;
-	VariateName.KeySpace = new char[12];
-	strcpy_s(VariateName.KeySpace,12 , "LexOrderEES");
-
-	ElementNameToSuperIndexRQFunction(VariateName, SuperIndex);
+	ElementNameToSuperIndexRQFunction(SubEESName, SuperIndex);
 
 	NewSubElementEnvironmentSearcherFunction(SuperIndex, SubEES);
 
 	SubElementEnvironmentSearcherToWholeFunction(SubEES, EE_OrderTreeRoot);
 
-	ReleaseElementFunction(EmptyElement, VariateName);
+	ReleaseElementFunction(EmptyElement, SubEESName);
 
-	GetEleOrder(ElementParameter, 0) |= SuperIndex;
+	Element NExpressionFileName;
+	Element NExpressionFile;
+	Element NExpression;
 
-#ifdef _DEBUG
-	Element* EleTest1,* EleTest2;
-#endif
+	NExpressionFileName.Size = 20;
+	NExpressionFileName.KeySpace = new char[20];
+	strcpy_s(NExpressionFileName.KeySpace, 20, "../Txt/NameExpression.txt");
 
-	for (unsigned int midI = 0; midI < LibElementNumber; midI += 2) {
-		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
+	ReleaseElementFunction(EmptyElement, NExpressionFileName);
 
-		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
+	Element SExpression;
+	Element Expression;
 
-		LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	OpenFstreamFunction(NExpressionFileName, NExpressionFile);
 
-#ifdef _DEBUG
-		EleTest1 = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 0);
-		//EleTest2 = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 1);
-		EleTest1 = &GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 0), midI);
-#endif
-	}
+	WinFileGetExpressionStreamFunction(NExpressionFile, NExpression);
 
-	///*SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
+	GetEleOrder(ElementParameter, 0) |= NExpression;
+	GetUIntElement(UIntElement) = 0;
+	GetEleOrder(ElementParameter, 1) |= UIntElement;
 
-	
-	for (unsigned int midI = 1; midI < LibElementNumber; midI += 2) {
-		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
+	ExpressionStreamNodeToSuperIndexNodeFunction(NExpression, SExpression);
 
-		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
-
-		LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
-	}
-
-	//*/
-
-	///*
-
-#ifdef _DEBUG
-	Element* EleOrderTest;
-	EleOrderTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 0);
-#endif
-
-	SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
-
-#ifdef _DEBUG
-	EleOrderTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 1), 0), 1), 0);
-#endif
-	//*/
-
-	for (unsigned int midI = 0; midI < LibElementNumber; midI += 2) {
-		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
-
-		EleTest1 = &GetEleOrder(GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 3), 0), 0);
-
-		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
-
-		LogoutElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
-	}
-
-	SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
-
-	DefragmentElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
-
-	for (unsigned int midI = 1; midI < LibElementNumber; midI += 2) {
-		VariateOrderName = &GetEleOrder(ESM_Lib_NameOrder, midI);
-
-		GetEleOrder(ElementParameter, 1) |= *VariateOrderName;
-
-		LogoutElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
-	}
+	ExpressionSuperIndexNodeToExpressionFunction(SExpression, Expression);
 	
 	ReleaseLibNameOrderFunction(EmptyElement, EmptyElement);
 

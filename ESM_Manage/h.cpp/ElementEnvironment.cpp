@@ -195,7 +195,7 @@ namespace Q_A {
 
 		SuperIndexToElementRQFunction(GetEleOrder(Range, 0), midEle);
 		
-		OperationNumber = midEle.Size / sizeof(Element);
+		OperationNumber = GetEleOrder(midEle, 0).Size / sizeof(Element);
 
 		GetEleOrder(Range, 2).Size = sizeof(Element) * OperationNumber;
 		GetEleOrder(Range, 2).KeySpace = new char[GetEleOrder(Range, 2).Size];
@@ -209,7 +209,7 @@ namespace Q_A {
 			if (GetEleOrder(GetEleOrder(Range, 2), midI).KeySpace == nullptr) {
 				return false;
 			}
-			Name |= GetEleOrder(midEle, midI);
+			Name |= GetEleOrder(GetEleOrder(midEle, 0), midI);
 
 			ElementNameToSuperIndexRQFunction(Name, SuperIndex);
 			SuperIndexToElementRQFunction(SuperIndex, MapElement);
@@ -691,6 +691,7 @@ namespace Q_A {
 	{
 		unsigned int midI;
 		unsigned int SubEESNumber, SubEESIndex;
+		unsigned int midUInt;
 
 		Element ExistParameter(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
 		Element SuperIndex;
@@ -729,11 +730,14 @@ namespace Q_A {
 		if (midI == SubEESNumber) {
 			return false;
 		}
-
+#ifdef _DEBUG
 		unsigned int UIntTest = GetUIntElement(UIntElement);
+#endif
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 3), 1), SubEESIndex), 1), GetUIntElement(UIntElement) << 1));
 		SuperIndex |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 3), 1), SubEESIndex), 1), (GetUIntElement(UIntElement) << 1) + 1);
+		midUInt = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 3), 1), SubEESIndex), 1).Size / sizeof(Element) / 2;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 3), 1), SubEESIndex), 1), midUInt << 1))--;
 
 #ifdef _DEBUG
 		Element* EleTest1 = &SuperIndex;
@@ -1043,6 +1047,33 @@ namespace Q_A {
 	}
 
 	Map SelectElementEnvironment(&ElementOrderSet, &UIntSet, SelectElementEnvironmentFunction);
+
+	bool SelectSubEESFromEnvironmentFunction(Element& Domain, Element& Range)
+	{
+		unsigned int SubEESLength = GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 3), 1).Size / sizeof(Element);
+		Element OrderPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+		Element BoolElement(sizeof(bool), new char[sizeof(bool)]);
+		Element* SubEESOrder;
+		Element SuperIndex;
+
+		if (OrderPair.KeySpace == nullptr) {
+			return false;
+		}
+
+		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 1), SuperIndex);
+		if (SuperIndex.Size == 0) {
+			return true;
+		}
+		GetEleOrder(OrderPair, 0) |= SuperIndex;
+		SubEESOrder = &GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 3), 1);
+		for (unsigned int midI = 0; midI < SubEESLength; midI++) {
+			GetEleOrder(OrderPair, 1) |= GetEleOrder(GetEleOrder(*SubEESOrder, midI), 0);
+			ElementEqualFunction(OrderPair, BoolElement);
+		}
+		return false;
+	}
+
+	Map SelectSubEESFromEnvironment(&OrderedPairSet, &NullElementSet, SelectSubEESFromEnvironmentFunction);
 
 
 }
