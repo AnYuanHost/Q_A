@@ -3,7 +3,7 @@
 namespace Q_A {
 	bool WinFileGetUIntFunction(Element& Domain, Element& Range)
 	{
-		GetFstreamElement(Domain) >> GetUIntElement(Domain);
+		GetFstreamElement(Domain) >> GetUIntElement(Range);
 		return true;
 	}
 
@@ -15,7 +15,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map WinFIlePutUInt(&UIntSet, &FstreamSet, WinFilePutUIntFunction);
+	Map WinFilePutUInt(&UIntSet, &FstreamSet, WinFilePutUIntFunction);
 
 	bool WinFileGetStringFunction(Element& Domain, Element& Range)
 	{

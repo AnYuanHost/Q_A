@@ -279,6 +279,7 @@ namespace Q_A {
 		Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
 		Element midMapElement;
 		GetUIntElement(midUInt) = GetEleOrder(Domain, 0).Size / sizeof(Element);
+
 		NewExpressionFunction(midUInt, Range);
 		SuperIndexToElementRQFunction(GetEleOrder(Domain, 1), midMapElement);
 		SetExpressionMapFunction(midMapElement, Range);
@@ -289,11 +290,21 @@ namespace Q_A {
 			}
 			GetEleOrder(midMap, 0) |= EmptyElement;
 			GetEleOrder(midMap, 1) |= EmptyElement;
+
+#ifdef _DEBUG
+			Element* EleTest1 = &GetEleOrder(Domain, 2);
+#endif
+
 			SuperIndexToElementRQFunction(GetEleOrder(Domain, 2), GetEleOrder(midMap, 2));
+
+#ifdef _DEBUG
+			EleTest1 = &GetEleOrder(midMap, 2);
+#endif
+
 			if (!ActiveMapExecuteFunction(EmptyElement, midMap)) {
 				return false;
 			}
-			PutExpressionRangeFunction(GetEleOrder(midMap, 2), Domain);
+			PutExpressionRangeFunction(GetEleOrder(midMap, 2), Range);
 		}
 		for (unsigned midI = 0; midI < GetUIntElement(midUInt); midI++) {
 			ExpressionSuperIndexNodeToExpressionFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), GetEleOrder(GetEleOrder(Range, 0), midI));
@@ -356,10 +367,19 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = GetEleOrder(Domain, 0).Size / sizeof(Element);
 
+#ifdef _DEBUG
+		unsigned int UIntTest = GetUIntElement(UIntElement);
+#endif
+
 		NewUIntElementOrderFunction(UIntElement, GetEleOrder(Range, 0));
 
 		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
 		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 2), GetEleOrder(Range, 2));
+
+#ifdef _DEBUG
+		Element* EleTest1 = &GetEleOrder(Range, 1);
+		Element* EleTest2 = &GetEleOrder(Range, 2);
+#endif
 
 		for (unsigned int midI = 0; midI < GetUIntElement(UIntElement); midI++) {
 			if (!ExpressionStreamNodeToSuperIndexNodeFunction(GetEleOrder(GetEleOrder(Domain, 0), midI), GetEleOrder(GetEleOrder(Range, 0), midI))) {

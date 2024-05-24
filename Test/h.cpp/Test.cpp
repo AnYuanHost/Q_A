@@ -50,7 +50,7 @@ int Test_K_Means()
 int Test_ESM_Manage()
 {
 
-	unsigned int midI;
+	unsigned int midI, LibNumber;
 
 	std::fstream In("..\\Txt\\ESM_Manage.txt");
 	std::fstream OutTable("..\\Txt\\ESM_Table.txt");
@@ -70,7 +70,8 @@ int Test_ESM_Manage()
 	std::string SetType("Set");
 	std::string MapType("Map");
 	midI = 0;
-	while (!In.eof()) {
+	In >> LibNumber;
+	for(midI = 0;midI < LibNumber;midI++) {
 		In >> Name >> Type;
 		if (Type == ElementType) {
 			OutTable << "GetEleOrder(ESM_Lib_Manage, " << midI << ").Size =	/*       */ElementSize; \nGetEleOrder(ESM_Lib_Manage, " << midI << ").KeySpace = (char*)&" << Name << "; \n";
@@ -89,7 +90,6 @@ int Test_ESM_Manage()
 		OutName << "if (GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace == nullptr) {\n\treturn false;\n}\n";
 		OutName << "strcpy_s(GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace, " << Name.size() + 1 << ", (char*)\"" << Name << "\");\n";
 		In >> Name;
-		midI++;
 	}
 	OutTable.close();
 	OutName.close();
@@ -131,16 +131,17 @@ int Test_ElementEnvironment_Expression()
 	Element NExpressionFile;
 	Element NExpression;
 
-	NExpressionFileName.Size = 20;
-	NExpressionFileName.KeySpace = new char[20];
-	strcpy_s(NExpressionFileName.KeySpace, 20, "../Txt/NameExpression.txt");
-
-	ReleaseElementFunction(EmptyElement, NExpressionFileName);
+	NExpressionFileName.Size = 26;
+	NExpressionFileName.KeySpace = new char[26];
+	strcpy_s(NExpressionFileName.KeySpace, 26, "../Txt/NameExpression.txt");
 
 	Element SExpression;
 	Element Expression;
 
+	NewFstreamFunction(EmptyElement, NExpressionFile);
 	OpenFstreamFunction(NExpressionFileName, NExpressionFile);
+
+	ReleaseElementFunction(EmptyElement, NExpressionFileName);
 
 	WinFileGetExpressionStreamFunction(NExpressionFile, NExpression);
 

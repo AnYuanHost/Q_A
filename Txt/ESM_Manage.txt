@@ -1,3 +1,4 @@
+255		
 ActiveMapExecute	Map	ESM_Base
 ActiveMapSet	Set	ESM_Base
 AddSubEnvironment	Map	ElementEnvironment
@@ -66,6 +67,8 @@ ESMManageOrder	Set	ESM_Manange
 ExpressionDomainQuote	Map	Expression_Base
 ExpressionIndexPair	Set	Expression_Base
 ExpressionSet	Set	Expression_Base
+ExpressionStreamNode	Map	Expression_Base
+ExpressionStreamNodeToSuperIndexNode	Map	Expression_Base
 ExpressionSuperIndexNode	Set	Expression_Base
 ExpressionSuperIndexNodeToExpression	Map	Expression_Base
 FILETIMEFourOrderSet	Set	WinThread
@@ -78,6 +81,7 @@ GetARangeEleMapActiveOrder	Map	Interpreter_Base
 GetArraySection	Map	ESM_Base
 GetCharFromFstream	Map	WinFile
 GetDeteminingStateEdgeExpression	Map	Lex_Base
+GetElementEnvironmentNode	Map	ElementEnvironment
 GetElementFromESMLib	Map	ESM_Manage_Lib
 GetElementFromFstream	Map	WinFile
 GetElementPointer	Map	ESM_Base
@@ -104,6 +108,8 @@ JumpDeteminingState	Map	Lex_Base
 LexOrderEES	Element	SubEES
 LexOrderEESSelect	Map	SubEES
 LexOrderEESSort	Map	SubEES
+LoginElementIndexInElementEnvironment	Map	ElementEnvironment
+LoginElementIndexInElementEnvironment	Map	ElementEnvironment
 LowercaseAlphabetANSISet	Set	C_ANSI_Char
 MapActiveOrderActive	Map	Interpreter_Base
 MapActiveOrderActiveTestParameter	Map	Interpreter_Base
@@ -123,9 +129,12 @@ NewElementEnvironmentSearcher	Map	ElementEnvironment
 NewESMLibNameOrder	Map	ESM_Manage_Lib
 NewESMLibOrder	Map	ESM_Manage_Lib
 NewExpression	Map	Expression_Base
+NewExpressionSuperIndexNode	Map	Expression_Base
+NewFstream	Map	WinFile
 NewLexOrderEES	Map	SubEES
 NewOrderedPair	Map	ESM_Base
 NewSubElementEnvironmentSearcher	Map	ElementEnvironment
+NewUIntElement	Map	Math_Base
 NewUIntElementOrder	Map	ESM_Base
 NextCodeBase	Map	Code_Base
 NullElementSet	Set	ESM_Base
@@ -145,9 +154,9 @@ PutADomainEleMapActiveOrder	Map	Interpreter_Base
 PutARangeEleMapActiveOrder	Map	Interpreter_Base
 PutArraySection	Map	ESM_Base
 PutCharToFstream	Map	WinFile
+PutElementEnvironmentNode	Map	ElementEnvironment
 PutElementToFstream	Map	WinFile
 PutExpressionRange	Map	Expression_Base
-PutExpressionRangeQuote	Map	Expression_Base
 PutPairFirstElement	Map	ESM_Base
 PutPairSecoundElement	Map	ESM_Base
 PutPointerS	Map	ESM_Base
@@ -167,8 +176,10 @@ ReleaseLibNameOrder	Map	ESM_Manage_Lib
 ResizeElement	Map	ESM_Base
 ResumeMapThread	Map	WinThread
 SameInitialSubStream	Set	Stream_Base
+SelectElementEnvironment	Map	ElementEnvironment
 SelectElementIndexInElementEnvironment	Map	ElementEnvironment
 SelectElementIndexInSubElementEnvironment	Map	ElementEnvironment
+SelectSubEESFromEnvironment	Map	ElementEnvironment
 SetBelongElement	Map	Set_Base
 SetDeteminingStateEdgeExpression	Map	Lex_Base
 SetDeteminingStateEdgeOperationMap	Map	Lex_Base
@@ -190,6 +201,8 @@ SetSetParameter	Map	ESM_Base
 SetZeroInBoolMatrix	Map	Linear_Algebra
 ShallowGetSubExpression	Map	Expression_Base
 SortElementEnvironmentNode	Map	ElementEnvironment
+StandedTernaryForm	Set	StandedTernaryForm
+StandedTernaryFormExecute	Map	StandedTernaryForm
 StreamLexicograhicalOrderBefore	Map	Stream_Base
 StreamToString	Map	Stream_Base
 StringSet	Set	Stream_Base
@@ -230,6 +243,14 @@ UnsignedIntLE	Map	Math_Base
 UnsignedIntLess	Map	Math_Base
 UnsignedIntOrderSet	Set	Math_Base
 WindowsAddress	Set	WinFile
-WinFileGetExpressionStruct	Map	Expression&WinFile
-WinFilePutExpressionStruct	Map	Expression&WinFile
+WinFileGetExpressionStream	Map	Expression_WinFile
+WinFileGetExpressionSuperIndex	Map	Expression_WinFile
+WinFileGetString	Map	Stream_WinFile
+WinFileGetUInt	Map	Stream_WinFile
+WinFilePutExpressionStream	Map	Expression_WinFile
+WinFilePutExpressionSuperIndex	Map	Expression_WinFile
+WinFilePutLine	Map	Stream_WinFile
+WinFilePutSpace	Map	Stream_WinFile
+WinFilePutString	Map	Stream_WinFile
+WinFilePutUInt	Map	Stream_WinFile
 ZeroElement	Map	ESM_Base

@@ -15,10 +15,28 @@ namespace Q_A {
 
 	Set WindowsAddress(EmptyElement, WindowsAddressTest);
 
+	bool NewFstreamFunction(Element& Domain, Element& Range)
+	{
+		std::fstream* midFstream = new std::fstream;
+		if (midFstream == nullptr) {
+			return false;
+		}
+		Range.Size = sizeof(std::fstream);
+		Range.KeySpace = (char*)midFstream;
+		return true;
+	}
+
+	Map NewFstream(&NullElementSet, &NullElementSet, NewFstreamFunction);
+
 	bool OpenFstreamFunction(Element& Domain, Element& Range)
 	{
 		GetFstreamElement(Range).open(Domain.KeySpace);
-		return GetFstreamElement(Range).is_open();
+		if (GetFstreamElement(Range).is_open()) {
+			return true;
+		}
+		else {
+			return false;
+		}
 	}
 
 	Map OpenFstream(&WindowsAddress, &FstreamSet, OpenFstreamFunction);

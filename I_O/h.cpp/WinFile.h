@@ -18,6 +18,10 @@ namespace Q_A{
 	
 	extern Set WindowsAddress;
 
+	bool NewFstreamFunction(Element& Domain, Element& Range);
+
+	extern Map NewFstream;
+
 	bool OpenFstreamFunction(Element& Domain, Element& Range);
 
 	extern Map OpenFstream;

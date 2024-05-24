@@ -308,14 +308,27 @@ namespace Q_A {
 	bool SuperIndexToUIntFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Base = 1;
+
+#ifdef _DEBUG
 		unsigned int Test;
+#endif
+
 		GetUIntElement(Range) = 0;
+
+#ifdef _DEBUG
+		Test = GetUIntElement(Range);
+#endif
+
 		if (Domain.Size > sizeof(unsigned int)) {
 			return false;
 		}
-		for (unsigned int midI = 0; midI < Domain.Size; midI++) {
-			GetUIntElement(Range) += (unsigned int)Domain.KeySpace[midI] * Base + Base;
+		unsigned int midI;
+		for (midI = 0; midI < Domain.Size; midI++) {
+			GetUIntElement(Range) = GetUIntElement(Range) + (((unsigned int)((unsigned char)Domain.KeySpace[midI])) << (midI << 3)) + Base;
+#ifdef _DEBUG
 			Test = GetUIntElement(Range);
+#endif
+
 			Base <<= 8;
 		}
 		GetUIntElement(Range)--;
