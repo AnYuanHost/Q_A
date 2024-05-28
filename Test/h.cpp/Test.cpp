@@ -52,9 +52,9 @@ int Test_ESM_Manage()
 
 	unsigned int midI, LibNumber;
 
-	std::fstream In("..\\Txt\\ESM_Manage.txt");
-	std::fstream OutTable("..\\Txt\\ESM_Table.txt");
-	std::fstream OutName("..\\Txt\\ESM_Name.txt");
+	std::fstream In("..\\Txt\\ESM_Manage\\ESM_LibManage.txt");
+	std::fstream OutTable("..\\Txt\\ESM_LibManage\\ESM_Table.txt");
+	std::fstream OutName("..\\Txt\\ESM_LibManage\\ESM_Name.txt");
 	if (!In.is_open()) {
 		return -1;
 	}
@@ -131,9 +131,9 @@ int Test_ElementEnvironment_Expression()
 	Element NExpressionFile;
 	Element NExpression;
 
-	NExpressionFileName.Size = 26;
-	NExpressionFileName.KeySpace = new char[26];
-	strcpy_s(NExpressionFileName.KeySpace, 26, "../Txt/NameExpression.txt");
+	NExpressionFileName.Size = 51;
+	NExpressionFileName.KeySpace = new char[51];
+	strcpy_s(NExpressionFileName.KeySpace, 51, "../Txt/Test_Txt/Expression_Test/NameExpression.txt");
 
 	Element SExpression;
 	Element Expression;

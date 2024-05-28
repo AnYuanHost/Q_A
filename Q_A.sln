@@ -29,20 +29,26 @@ EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "I_O", "I_O\I_O.vcxproj", "{B12805E4-1AE6-422D-B4BC-5C2B650A629D}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Txt", "Txt", "{E411B1A3-8417-461D-8543-20EA38032FB9}"
-	ProjectSection(SolutionItems) = preProject
-		Txt\ESM_Manage.txt = Txt\ESM_Manage.txt
-		Txt\ESM_Name.txt = Txt\ESM_Name.txt
-		Txt\ESM_Table.txt = Txt\ESM_Table.txt
-		Txt\NameExpression.txt = Txt\NameExpression.txt
-		Txt\SuperIndexLibTable.txt = Txt\SuperIndexLibTable.txt
-		Txt\WinFileBase.txt = Txt\WinFileBase.txt
-	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CCodeTest", "CCodeTest\CCodeTest.vcxproj", "{F538AC62-54A8-4531-8FD8-558B410F2611}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Expression_Win", "Expression_Win\Expression_Win.vcxproj", "{DF957D8D-2BA8-429D-B6E4-3E08F12BDC27}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Language_IO", "Language_IO\Language_IO.vcxproj", "{210A85C7-324C-4BB9-8C69-CE6433855EE9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Test_Txt", "Test_Txt", "{CE677D4B-6D75-4238-8C05-27B85DFC5486}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ESM_LibManage", "ESM_LibManage", "{92736C09-AB34-48AC-ADCD-6DFB843DEA44}"
+	ProjectSection(SolutionItems) = preProject
+		Txt\ESM_LibManage\ESM_Manage.txt = Txt\ESM_LibManage\ESM_Manage.txt
+		Txt\ESM_LibManage\ESM_Name.txt = Txt\ESM_LibManage\ESM_Name.txt
+		Txt\ESM_LibManage\ESM_Table.txt = Txt\ESM_LibManage\ESM_Table.txt
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Expression_Test", "Expression_Test", "{EBF91E35-96AA-4035-8D8B-6B5A4500F3B5}"
+	ProjectSection(SolutionItems) = preProject
+		Txt\Test_Txt\Expression_Test\NameExpression.txt = Txt\Test_Txt\Expression_Test\NameExpression.txt
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -151,6 +157,11 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CE677D4B-6D75-4238-8C05-27B85DFC5486} = {E411B1A3-8417-461D-8543-20EA38032FB9}
+		{92736C09-AB34-48AC-ADCD-6DFB843DEA44} = {E411B1A3-8417-461D-8543-20EA38032FB9}
+		{EBF91E35-96AA-4035-8D8B-6B5A4500F3B5} = {CE677D4B-6D75-4238-8C05-27B85DFC5486}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {E20DF5A7-AB04-48D4-81F6-DE7A7C6C1742}
