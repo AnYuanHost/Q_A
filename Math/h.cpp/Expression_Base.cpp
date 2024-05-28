@@ -47,9 +47,11 @@ namespace Q_A {
 
 	bool GetExpressionValueFunction(Element& Domain, Element& Range)
 	{
+		/*
 		if (GetBoolElement(GetEleOrder(Range, 2))) {
 			return true;
 		}
+		*/
 		unsigned int Number = GetEleOrder(Range, 0).Size / sizeof(Element);
 		bool Statues = true;
 		if (Number == 1) {
@@ -391,4 +393,27 @@ namespace Q_A {
 	}
 
 	Map ExpressionStreamNodeToSuperIndexNode(&OrderedPairSet, &NullElementSet, ExpressionStreamNodeToSuperIndexNodeFunction);
+
+	bool ExpressionParameterizationFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Range, 0).Size == 0) {
+			unsigned int EOLength = Domain.Size / sizeof(Element);
+			if (!ExpressionDomainQuoteFunction(GetEleOrder(Domain, GetUIntElement(GetEleOrder(Domain, EOLength - 1))), Range)) {
+				return false;
+			}
+			GetUIntElement(GetEleOrder(Domain, EOLength - 1))++;
+		}
+		else {
+			unsigned int SubExpressionNumber = GetEleOrder(Domain, 0).Size / sizeof(Element);
+			for (unsigned int midI = 0; midI < SubExpressionNumber; midI++) {
+				if (!ExpressionParameterizationFunction(Domain, GetEleOrder(GetEleOrder(Range, 0), midI))) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	Map ExpressionParameterization(&ElementOrderSet, &ExpressionSet, ExpressionParameterizationFunction);
 }

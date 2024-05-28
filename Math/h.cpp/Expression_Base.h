@@ -87,4 +87,8 @@ namespace Q_A {
 	bool ExpressionStreamNodeToSuperIndexNodeFunction(Element& Domain, Element& Range);
 
 	extern Map ExpressionStreamNodeToSuperIndexNode;
+
+	bool ExpressionParameterizationFunction(Element& Domain, Element& Range);
+
+	extern Map ExpressionParameterization;
 }

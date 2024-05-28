@@ -1062,6 +1062,7 @@ namespace Q_A {
 
 		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 1), SuperIndex);
 		if (SuperIndex.Size == 0) {
+			GetUIntElement(Range) = UINT_MAX;
 			return true;
 		}
 		GetEleOrder(OrderPair, 0) |= SuperIndex;
@@ -1069,11 +1070,46 @@ namespace Q_A {
 		for (unsigned int midI = 0; midI < SubEESLength; midI++) {
 			GetEleOrder(OrderPair, 1) |= GetEleOrder(GetEleOrder(*SubEESOrder, midI), 0);
 			ElementEqualFunction(OrderPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				GetUIntElement(Range) = midI;
+				return true;
+			}
 		}
-		return false;
+		GetUIntElement(Range) = UINT_MAX;
+		return true;
 	}
 
-	Map SelectSubEESFromEnvironment(&OrderedPairSet, &NullElementSet, SelectSubEESFromEnvironmentFunction);
+	Map SelectSubEESFromEnvironment(&OrderedPairSet, &UIntSet, SelectSubEESFromEnvironmentFunction);
+
+	bool SelectQuoteEESOrderInEENodeFunction(Element& Domain, Element& Range)
+	{
+		unsigned int OrderLength = GetEleOrder(Domain, 0).Size / sizeof(Element) / 2;
+		Range.Size = sizeof(Element) * OrderLength;
+		Range.KeySpace = new char[Range.Size];
+		Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+		Element OrderPair(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
+
+		if (Range.KeySpace == nullptr ||
+			midUInt.KeySpace == nullptr ||
+			OrderPair.KeySpace == nullptr) {
+			return false;
+		}
+
+		GetEleOrder(OrderPair, 0) |= GetEleOrder(Domain, 1);
+
+		for (unsigned int midI = 0; midI < OrderLength; midI++) {
+			GetEleOrder(OrderPair, 1) |= GetEleOrder(GetEleOrder(Domain, 0), midI << 1);
+			GetEleOrder(OrderPair, 2) |= GetEleOrder(GetEleOrder(Domain, 0), (midI << 1) + 1);
+			SelectElementEnvironmentFunction(OrderPair, midUInt);
+			if (GetUIntElement(midUInt) == UINT_MAX) {
+				return false;
+			}
+			GetEleOrder(Range, midI) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), GetUIntElement(midUInt));
+		}
+		return true;
+	}
+
+	Map SelectQuoteEESOrderInEENode(&OrderedPairSet, &NullElementSet, SelectQuoteEESOrderInEENodeFunction);
 
 
 }

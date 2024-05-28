@@ -26,4 +26,12 @@ namespace Q_A {
 	bool WinFilePutSpaceFunction(Element& Domain, Element& Range);
 
 	extern Map WinFilePutSpace;
+
+	bool WinFileGetAllStringFunction(Element& Domain, Element& Range);
+
+	extern Map WinFileGetAllString;
+
+	bool WinFilePutAllStringFunction(Element& Domain, Element& Range);
+
+	extern Map WinFilePutAllString;
 }

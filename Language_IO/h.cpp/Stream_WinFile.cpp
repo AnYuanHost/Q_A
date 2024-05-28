@@ -52,4 +52,30 @@ namespace Q_A {
 	}
 
 	Map WinFilePutSpace(&NullElementSet, &FstreamSet, WinFilePutSpaceFunction);
+
+	bool WinFileGetAllStringFunction(Element& Domain, Element& Range)
+	{
+		Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+		WinFileGetUIntFunction(Domain, midUInt);
+		NewUIntElementOrderFunction(midUInt, Range);
+		for (unsigned int midI = 0; midI < GetUIntElement(midUInt); midI++) {
+			WinFileGetStringFunction(Domain, GetEleOrder(Range, midI));
+		}
+		return true;
+	}
+
+	Map WinFileGetAllString(&FstreamSet, &NullElementSet, WinFileGetAllStringFunction);
+
+	bool WinFilePutAllStringFunction(Element& Domain, Element& Range)
+	{
+		Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+		GetUIntElement(midUInt) = Domain.Size / sizeof(Element);
+		for (unsigned int midI = 0; midI < GetUIntElement(midUInt); midI++) {
+			WinFilePutStringFunction(GetEleOrder(Domain, midI), Range);
+			WinFilePutLineFunction(EmptyElement, Range);
+		}
+		return true;
+	}
+
+	Map WinFIlegetAllString(&ElementOrderSet, &FstreamSet, WinFilePutAllStringFunction);
 }

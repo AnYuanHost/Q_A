@@ -9,7 +9,7 @@ namespace Q_A {
                 return true;
             }
         }
-        return false;
+        return true;
     }
 
     Map SuperIndexToElementRQ(&SuperIndexSet, &NullElementSet, SuperIndexToElementRQFunction);
@@ -22,7 +22,7 @@ namespace Q_A {
             return true;
         }
         Range |= EmptyElement;
-        return false;
+        return true;
     }
 
     Map ElementNameToSuperIndexRQ(&StreamSet, &NullElementSet, ElementNameToSuperIndexRQFunction);
