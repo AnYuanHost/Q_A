@@ -18,9 +18,15 @@
     <ClInclude Include="h.cpp\Stream_WinFile.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Lex_WinFile.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Stream_WinFile.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Lex_WinFile.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

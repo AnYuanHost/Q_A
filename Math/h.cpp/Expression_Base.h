@@ -16,6 +16,10 @@ namespace Q_A {
 
 	extern Map ConstExpressionDomainAssigning;
 
+	bool QuoteExpressionAssigningFunction(Element& Domain, Element& Range);
+
+	extern Map QuoteExpressionAssigning;
+
 	bool ExpressionDomainQuoteFunction(Element& Domain, Element& Range);
 
 	extern Map ExpressionDomainQuote;

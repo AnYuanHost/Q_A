@@ -4,8 +4,14 @@ namespace Q_A {
     bool DeteminingStateEdgeSetTest(Element& Ele, Set& S)
     {
         if (Ele.Size == sizeof(Element) * 5) {
-            if (ExpressionSetTest(GetEleOrder(Ele, 1), ExpressionSet) &&
+            if (ElementOrderSetTest(GetEleOrder(Ele, 1), ElementOrderSet) &&
                 MapSetTest(GetEleOrder(Ele, 3), MapSet)) {
+                unsigned int Length = GetEleOrder(Ele, 1).Size / sizeof(Element);
+                for (unsigned int midI = 0; midI < 0; midI++) {
+                    if (!ExpressionSetTest(GetEleOrder(GetEleOrder(Ele, 1), midI), ExpressionSet)) {
+                        return false;
+                    }
+                }
                 return true;
             }
         }
@@ -72,7 +78,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SetDeteminingStateEdgeExpression(&ExpressionSet, &ElementOrderSet, SetDeteminingStateEdgeExpressionFunction);
+    Map SetDeteminingStateEdgeExpression(&ElementOrderSet, &ElementOrderSet, SetDeteminingStateEdgeExpressionFunction);
 
     bool SetDeteminingStateNextStateFunction(Element& Domain, Element& Range)
     {
@@ -160,18 +166,21 @@ namespace Q_A {
 
     bool JumpDeteminingStateFunction(Element& Domain, Element& Range)
     {
-        Element midElement;
-        midElement |= GetEleOrder(Range, 1);
-        Element midEdge;
-        unsigned int NextNodeNumber = midElement.Size / sizeof(Element);
+        Element* midElement;
+        midElement = &GetEleOrder(Range, 1);
+        Element* midEdge;
+        unsigned int NextNodeNumber = midElement->Size / sizeof(Element);
         for (unsigned int midI = 0; midI < NextNodeNumber; midI++) {
-            midEdge |= GetEleOrder(midElement, midI);
-            GetEleOrder(midEdge, 0) &= GetEleOrder(Range, 0);
-            GetExpressionValueFunction(EmptyElement,GetEleOrder(midEdge, 1));
-            GetEleOrder(Range, 0) &= GetEleOrder(midEdge, 0);
-            if (GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(midEdge, 1), 1), 1))) {
-                GetEleOrder(GetEleOrder(Range, 2), 2) |= GetEleOrder(midEdge, 3);
-                if (GetMapElement(GetEleOrder(midEdge, 3)).Domain->TestFunction(EmptyElement, *GetMapElement(GetEleOrder(midEdge, 3)).Domain)) {
+            midEdge = &GetEleOrder(*midElement, midI);
+            GetEleOrder(*midEdge, 0) &= GetEleOrder(Range, 0);
+            for (unsigned int midJ = 0; midJ < GetEleOrder(*midEdge, 1).Size / sizeof(Element); midJ++) {
+
+            }
+            GetExpressionValueFunction(EmptyElement,GetEleOrder(*midEdge, 1));
+            GetEleOrder(Range, 0) &= GetEleOrder(*midEdge, 0);
+            if (GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(*midEdge, 1), 1), 1))) {
+                GetEleOrder(GetEleOrder(Range, 2), 2) |= GetEleOrder(*midEdge, 3);
+                if (GetMapElement(GetEleOrder(*midEdge, 3)).Domain->TestFunction(EmptyElement, *GetMapElement(GetEleOrder(*midEdge, 3)).Domain)) {
                     GetEleOrder(GetEleOrder(Range, 2), 0) &= GetEleOrder(Range, 0);
                     ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, 2));
                 }
@@ -185,9 +194,9 @@ namespace Q_A {
                 }
                 GetEleOrder(Range, 0) &= GetEleOrder(GetEleOrder(Range, 2), 0);
                 GetEleOrder(GetEleOrder(Range, 3), 0) &= GetEleOrder(GetEleOrder(Range, 2), 1);
-                GetEleOrder(GetEleOrder(Range, 3), 1) |= GetEleOrder(midEdge, 4);
+                GetEleOrder(GetEleOrder(Range, 3), 1) |= GetEleOrder(*midEdge, 4);
                 ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, 3));
-                GetEleOrder(Range, 1) |= GetEleOrder(midEdge, 2);
+                GetEleOrder(Range, 1) |= GetEleOrder(*midEdge, 2);
                 return true;
             }
         }

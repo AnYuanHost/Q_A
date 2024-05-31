@@ -37,6 +37,14 @@ namespace Q_A {
 
 	Map ConstExpressionDomainAssigning(&UniversalSet, &ExpressionSet, ConstExpressionDomainAssigningFunction);
 
+	bool QuoteExpressionAssigningFunction(Element& Domain, Element& Range)
+	{
+		Range |= GetEleOrder(GetEleOrder(Domain, 1), 1);
+		return true;
+	}
+
+	Map QuoteExpressionAssigning(&ExpressionSet, &ExpressionSet, QuoteExpressionAssigningFunction);
+
 	bool ExpressionDomainQuoteFunction(Element& Domain, Element& Range)
 	{
 		GetEleOrder(GetEleOrder(Range, 1), 0) |= Domain;

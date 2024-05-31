@@ -259,10 +259,6 @@ int Test_ElementEnvironment_Expression()
 
 	ExpressionParameterizationFunction(ConstParameter, Expression);
 
-#ifdef _DEBUG
-
-#endif
-
 	GetExpressionValueFunction(EmptyElement, Expression);
 
 	GetExpressionRangeFunction(Expression, midUInt);
