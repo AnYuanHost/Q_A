@@ -63,10 +63,10 @@ namespace Q_A {
 		}
 		else {
 			for (unsigned int midI = 0; midI < Number; midI++) {
-				GetExpressionValueFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), Number));
-				GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number) |=
-					GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), Number), 1), 1);
-				if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), Number), NullElementSet)) {
+				GetExpressionValueFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), midI));
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), midI) |=
+					GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midI), 1), 1);
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), 0), midI), NullElementSet)) {
 					Statues = false;
 				}
 			}
@@ -404,7 +404,7 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(Domain, EOLength - 1))++;
 		}
 		else {
-			unsigned int SubExpressionNumber = GetEleOrder(Domain, 0).Size / sizeof(Element);
+			unsigned int SubExpressionNumber = GetEleOrder(Range, 0).Size / sizeof(Element);
 			for (unsigned int midI = 0; midI < SubExpressionNumber; midI++) {
 				if (!ExpressionParameterizationFunction(Domain, GetEleOrder(GetEleOrder(Range, 0), midI))) {
 					return false;

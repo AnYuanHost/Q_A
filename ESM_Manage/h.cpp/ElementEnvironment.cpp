@@ -345,7 +345,9 @@ namespace Q_A {
 			if (GetBoolElement(BoolState) == true) {
 				GetEleOrder(StreamPair, 0) |= GetEleOrder(Domain, 2);
 				GetEleOrder(StreamPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(*midEES, 1), midI), 1);
+#ifdef _DEBUG
 				Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(*midEES, 1), midI), 1);
+#endif
 				Element* SelectMap;
 				SelectMap = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(*midEES, 1), midI), 2), 0);
 
@@ -353,8 +355,6 @@ namespace Q_A {
 				GetEleOrder(*SelectMap, 1) &= UIntIndex;
 
 				if (!ActiveMapExecuteFunction(EmptyElement, *SelectMap)) {
-
-					ZeroElementFunction(EmptyElement, *midEES);
 					ZeroElementFunction(EmptyElement, *midEES);
 					return false;
 				}
@@ -363,6 +363,8 @@ namespace Q_A {
 				UIntIndex &= GetEleOrder(*SelectMap, 1);
 
 				GetUIntElement(Range) = GetUIntElement(UIntIndex);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexPair);
 
 				return true;
 			}
@@ -1045,6 +1047,7 @@ namespace Q_A {
 
 #ifdef _DEBUG
 		UIntTest = GetUIntElement(UIntElement);
+		//ZeroElementFunction(EmptyElement, OrderPairElement);
 #endif
 
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 3), 0), (GetUIntElement(UIntElement) << 1) + 1));

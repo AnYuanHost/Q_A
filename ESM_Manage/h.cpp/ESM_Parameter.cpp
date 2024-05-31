@@ -16,7 +16,7 @@ namespace Q_A {
 	bool StringPairOrderSelectSubEESFunction(Element& Domain, Element& Range)
 	{
 		unsigned int OrderLength = Domain.Size / sizeof(Element) / 2;
-		Range.Size = sizeof(Element) * 2;
+		Range.Size = sizeof(Element) * 2 * OrderLength;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
 			return false;
@@ -32,8 +32,26 @@ namespace Q_A {
 
 	bool StringPairOrderSelectElementFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		unsigned int OrderLength = GetEleOrder(Domain, 1).Size / sizeof(Element) / 2;
+		Range.Size = sizeof(Element) * OrderLength;
+		Range.KeySpace = new char[Range.Size];
+		Element EleParameter(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
+		Element UIntElement(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+		GetEleOrder(EleParameter, 0) |= GetEleOrder(Domain, 0);
+		for (unsigned int midI = 0; midI < OrderLength; midI++) {
+			GetEleOrder(EleParameter, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midI << 1);
+			GetEleOrder(EleParameter, 2) |= GetEleOrder(GetEleOrder(Domain, 1), (midI << 1) + 1);
+#ifdef _DEBUG
+			Element* EleTest1 = &GetEleOrder(EleParameter, 1);
+			Element* EleTest2 = &GetEleOrder(EleParameter, 2);
+#endif
+			if (!SelectElementEnvironmentFunction(EleParameter, UIntElement)) {
+				return false;
+			}
+			GetEleOrder(Range, midI) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), GetUIntElement(UIntElement));
+		}
+		return true;
 	}
 
-	Map StringPairOrderSelectElement(&ElementOrderSet, &NullElementSet, StringPairOrderSelectElementFunction);
+	Map StringPairOrderSelectElement(&OrderedPairSet, &NullElementSet, StringPairOrderSelectElementFunction);
 }

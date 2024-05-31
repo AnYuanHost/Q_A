@@ -180,6 +180,10 @@ int Test_ElementEnvironment_Expression()
 
 	ExpressionSuperIndexNodeToExpressionFunction(SExpression, Expression);
 
+#ifdef _DEBUG
+	Element* EleTest1 = &GetEleOrder(Expression, 0);
+#endif
+
 	CloseFstreamFunction(EmptyElement, NExpressionFile);
 
 	Element STFFileName;
@@ -226,9 +230,50 @@ int Test_ElementEnvironment_Expression()
 
 	StandedTernaryFormExecuteFunction(EmptyElement, STFInter);
 
-
+	Element ConstParameterFileName;
+	ConstParameterFileName.Size = 56;
+	ConstParameterFileName.KeySpace = new char[ConstParameterFileName.Size];
+	strcpy_s(ConstParameterFileName.KeySpace, 56, "../Txt/Test_Txt/Expression_Test/ExpressionParameter.txt");
 	
+	Element ConstParameterFile;
+	NewFstreamFunction(EmptyElement, ConstParameterFile);
+	OpenFstreamFunction(ConstParameterFileName, ConstParameterFile);
+
+	Element ConstParameterString;
+	WinFileGetAllStringFunction(ConstParameterFile, ConstParameterString);
+
+	Element ConstParameterEES;
+	StringPairOrderSelectSubEESFunction(ConstParameterString, ConstParameterEES);
+
+	GetEleOrder(ElementParameter, 0) |= EE_OrderTreeRoot;
+	GetEleOrder(ElementParameter, 1) |= ConstParameterEES;
+
+	Element ConstParameter;
+	StringPairOrderSelectElementFunction(ElementParameter, ConstParameter);
+
+	Element midUInt;
+	NewUIntElementFunction(EmptyElement, midUInt);
+	GetUIntElement(midUInt) = 0;
+
+	PushElementOrderFunction(midUInt, ConstParameter);
+
+	ExpressionParameterizationFunction(ConstParameter, Expression);
+
+#ifdef _DEBUG
+
+#endif
+
+	GetExpressionValueFunction(EmptyElement, Expression);
+
+	GetExpressionRangeFunction(Expression, midUInt);
+
+#ifdef _DEBUG
+	unsigned int UIntTest = GetUIntElement(midUInt);
+#endif
+
 	ReleaseLibNameOrderFunction(EmptyElement, EmptyElement);
+
+	ZeroElementFunction(EmptyElement, midUInt);
 
 	return 0;
 }
