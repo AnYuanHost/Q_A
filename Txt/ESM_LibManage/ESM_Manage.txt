@@ -1,4 +1,4 @@
-255		
+270
 ActiveMapExecute	Map	ESM_Base
 ActiveMapSet	Set	ESM_Base
 AddSubEnvironment	Map	ElementEnvironment
@@ -66,6 +66,7 @@ ESM_Lib_NameOrder	Element	ESM_Manage_Lib
 ESMManageOrder	Set	ESM_Manange
 ExpressionDomainQuote	Map	Expression_Base
 ExpressionIndexPair	Set	Expression_Base
+ExpressionParameterization	Map	Expression_Base
 ExpressionSet	Set	Expression_Base
 ExpressionStreamNode	Map	Expression_Base
 ExpressionStreamNodeToSuperIndexNode	Map	Expression_Base
@@ -133,6 +134,7 @@ NewExpressionSuperIndexNode	Map	Expression_Base
 NewFstream	Map	WinFile
 NewLexOrderEES	Map	SubEES
 NewOrderedPair	Map	ESM_Base
+NewStandedTernaryFormInter	Map	StandedTernaryForm
 NewSubElementEnvironmentSearcher	Map	ElementEnvironment
 NewUIntElement	Map	Math_Base
 NewUIntElementOrder	Map	ESM_Base
@@ -179,6 +181,7 @@ SameInitialSubStream	Set	Stream_Base
 SelectElementEnvironment	Map	ElementEnvironment
 SelectElementIndexInElementEnvironment	Map	ElementEnvironment
 SelectElementIndexInSubElementEnvironment	Map	ElementEnvironment
+SelectQuoteEESOrderInEENode	Map	Expression_Base
 SelectSubEESFromEnvironment	Map	ElementEnvironment
 SetBelongElement	Map	Set_Base
 SetDeteminingStateEdgeExpression	Map	Lex_Base
@@ -198,13 +201,19 @@ SetOneInBoolMatrix	Map	Linear_Algebra
 SetPair	Set	ESM_Manange
 SetSet	Set	ESM_Base
 SetSetParameter	Map	ESM_Base
+SetStandedTernaryFormEENode	Map	StandedTernaryForm
+SetStandedTernaryFormEESOrder	Map	StandedTernaryForm
+SetStandedTernaryFormSubEES	Map	StandedTernaryForm
 SetZeroInBoolMatrix	Map	Linear_Algebra
 ShallowGetSubExpression	Map	Expression_Base
 SortElementEnvironmentNode	Map	ElementEnvironment
 StandedTernaryForm	Set	StandedTernaryForm
 StandedTernaryFormExecute	Map	StandedTernaryForm
+StandedTernaryFormInter	Set	StandedTernaryForm
 StreamLexicograhicalOrderBefore	Map	Stream_Base
 StreamToString	Map	Stream_Base
+StringPairOrderSelectSubEES	Map	ESM_Parameter
+StringPairOrderSet	Set	ESM_Parameter
 StringSet	Set	Stream_Base
 StringToStream	Map	Stream_Base
 SubElementEnvironmentSearcherSet	Set	ElementEnvironment
@@ -243,14 +252,20 @@ UnsignedIntLE	Map	Math_Base
 UnsignedIntLess	Map	Math_Base
 UnsignedIntOrderSet	Set	Math_Base
 WindowsAddress	Set	WinFile
+WinFileGetAllString	Map	Stream_WinFile
 WinFileGetExpressionStream	Map	Expression_WinFile
 WinFileGetExpressionSuperIndex	Map	Expression_WinFile
+WinFileGetStandedTernaryForm	Map	Interpreter_IO
+WinFileGetSTFOrder	Map	Interpreter_IO
 WinFileGetString	Map	Stream_WinFile
 WinFileGetUInt	Map	Stream_WinFile
+WinFilePutAllString	Map	Stream_WinFile
 WinFilePutExpressionStream	Map	Expression_WinFile
 WinFilePutExpressionSuperIndex	Map	Expression_WinFile
 WinFilePutLine	Map	Stream_WinFile
 WinFilePutSpace	Map	Stream_WinFile
+WinFilePutStandedTernaryForm	Map	Interpreter_IO
+WinFilePutSTFOrder	Map	Interpreter_IO
 WinFilePutString	Map	Stream_WinFile
 WinFilePutUInt	Map	Stream_WinFile
 ZeroElement	Map	ESM_Base

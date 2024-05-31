@@ -8,6 +8,7 @@
 #include"../../Math/h.cpp/All_Math.h"
 #include"../../Question_Answer/h.cpp/All_Q_A.h"
 #include"../../Expression_Win/h.cpp/All_Expression_Win.h"
+#include"../../Interpreter_IO/h.cpp/STF_WinFile.h"
 
 using namespace Q_A;
 

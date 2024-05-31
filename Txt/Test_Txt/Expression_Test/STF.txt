@@ -1,0 +1,8 @@
+7
+NewUIntElement EmptyElement UIntOne
+NewUIntElement EmptyElement UIntTwo
+NewFstream EmptyElement UIntFile
+OpenFstream UIntParameterFile UIntFile
+WinFileGetUInt UIntFile UIntOne
+WinFileGetUInt UIntFile UIntTwo
+CloseFstream EmptyElement UIntFile

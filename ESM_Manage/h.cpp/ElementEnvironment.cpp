@@ -1030,7 +1030,11 @@ namespace Q_A {
 			return false;
 		}
 
-		SuperIndex |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 3), 1), SubEESIndex), (GetUIntElement(UIntElement) << 1) + 1);
+#ifdef _DEBUG
+		unsigned int UIntTest = GetUIntElement(UIntElement);
+#endif
+
+		SuperIndex |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 3), 1), SubEESIndex), 1), (GetUIntElement(UIntElement) << 1) + 1);
 		
 		GetEleOrder(OrderPairElement, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(OrderPairElement, 1) |= SuperIndex;
@@ -1038,6 +1042,10 @@ namespace Q_A {
 		if (!SelectElementIndexInElementEnvironmentFunction(OrderPairElement, UIntElement)) {
 			return false;
 		}
+
+#ifdef _DEBUG
+		UIntTest = GetUIntElement(UIntElement);
+#endif
 
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 3), 0), (GetUIntElement(UIntElement) << 1) + 1));
 

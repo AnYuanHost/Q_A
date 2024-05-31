@@ -77,5 +77,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map WinFIlegetAllString(&ElementOrderSet, &FstreamSet, WinFilePutAllStringFunction);
+	Map WinFilePutAllString(&ElementOrderSet, &FstreamSet, WinFilePutAllStringFunction);
 }

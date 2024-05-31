@@ -40,6 +40,10 @@ namespace Q_A {
 
     bool StandedTernaryFormInterpreter::InterpretStep()
     {
+#ifdef _DEBUG
+        Element* EleTest1 = &GetEleOrder(GetEleOrder(*EleOrder, InterpreterIndex), 2);
+#endif
+
         ElementNameToSuperIndexRQFunction(GetEleOrder(GetEleOrder(*EleOrder, InterpreterIndex), 0), SuperIndex);
         SuperIndexToElementRQFunction(SuperIndex, GetEleOrder(midMap, 2));
 
@@ -53,6 +57,11 @@ namespace Q_A {
                 if (SuperIndex.Size == 0) {
                     GetEleOrder(LoginPair, 0) |= GetEleOrder(EleParameter, 1);
                     GetEleOrder(LoginPair, 1) |= GetEleOrder(EleParameter, 2);
+#ifdef _DEBUG
+                    Element* EleTest1 = &GetEleOrder(LoginPair, 0);
+                    Element* EleTest2 = &GetEleOrder(LoginPair, 1);
+#endif
+
                     LoginElementIndexInElementEnvironmentFunction(LoginPair, *EENode);
                     SortElementEnvironmentNodeFunction(EmptyElement, *EENode);
                     SelectElementEnvironmentFunction(EleParameter, midUInt1);
@@ -73,12 +82,20 @@ namespace Q_A {
 
             GetEleOrder(EleParameter, 2) |= GetEleOrder(GetEleOrder(*EleOrder, InterpreterIndex), 2);
             
+#ifdef _DEUBG
+            EleTest1 = &GetEleOrder(EleParameter, 2);
+#endif
+
             SelectElementEnvironmentFunction(EleParameter, midUInt2);
             if (GetUIntElement(midUInt2) == UINT_MAX) {
-                ElementNameToSuperIndexRQFunction(GetEleOrder(GetEleOrder(*EleOrder, InterpreterIndex), 1), SuperIndex);
+                ElementNameToSuperIndexRQFunction(GetEleOrder(GetEleOrder(*EleOrder, InterpreterIndex), 2), SuperIndex);
                 if (SuperIndex.Size == 0) {
                     GetEleOrder(LoginPair, 0) |= GetEleOrder(EleParameter, 1);
                     GetEleOrder(LoginPair, 1) |= GetEleOrder(EleParameter, 2);
+#ifdef _DEBUG
+                    Element* EleTest1 = &GetEleOrder(LoginPair, 0);
+                    Element* EleTest2 = &GetEleOrder(LoginPair, 1);
+#endif
                     LoginElementIndexInElementEnvironmentFunction(LoginPair, *EENode);
                     SortElementEnvironmentNodeFunction(EmptyElement, *EENode);
                     SelectElementEnvironmentFunction(EleParameter, midUInt2);
@@ -167,7 +184,7 @@ namespace Q_A {
         return GetSTFInterElement(Range).SetSubEES(Domain);
     }
 
-    Map SetStandedTernaryFormSubEES(&SubElementEnvironmentSearcherSet, &StandedTernaryFormInter, SetStandedTernaryFormSubEESFunction);
+    Map SetStandedTernaryFormSubEES(&SuperIndexSet, &StandedTernaryFormInter, SetStandedTernaryFormSubEESFunction);
 
     bool SetStandedTernaryFormEESOrderFunction(Element& Domain, Element& Range)
     {
@@ -178,7 +195,15 @@ namespace Q_A {
 
     bool StandedTernaryFormExecuteFunction(Element& Domain, Element& Range)
     {
-        return GetSTFInterElement(Range).InterpretStep();
+        unsigned int UIntTest;
+        GetSTFInterElement(Range).InterpreterIndex = 0;
+        while (GetSTFInterElement(Range).InterpreterIndex != GetSTFInterElement(Range).OrderLength) {
+#ifdef _DEBUG
+            UIntTest = GetSTFInterElement(Range).InterpreterIndex;
+#endif
+            GetSTFInterElement(Range).InterpretStep();
+        }
+        return true;
     }
 
     Map StandedTernaryFormExecute(&NullElementSet, &OrderedPairSet, StandedTernaryFormExecuteFunction);

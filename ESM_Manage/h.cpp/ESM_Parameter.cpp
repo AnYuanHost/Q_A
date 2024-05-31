@@ -29,4 +29,11 @@ namespace Q_A {
 	}
 
 	Map StringPairOrderSelectSubEES(&ElementOrderSet, &NullElementSet, StringPairOrderSelectSubEESFunction);
+
+	bool StringPairOrderSelectElementFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map StringPairOrderSelectElement(&ElementOrderSet, &NullElementSet, StringPairOrderSelectElementFunction);
 }

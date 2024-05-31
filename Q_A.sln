@@ -48,7 +48,11 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Expression_Test", "Expression_Test", "{EBF91E35-96AA-4035-8D8B-6B5A4500F3B5}"
 	ProjectSection(SolutionItems) = preProject
 		Txt\Test_Txt\Expression_Test\NameExpression.txt = Txt\Test_Txt\Expression_Test\NameExpression.txt
+		Txt\Test_Txt\Expression_Test\STF.txt = Txt\Test_Txt\Expression_Test\STF.txt
+		Txt\Test_Txt\Expression_Test\UIntParameter.txt = Txt\Test_Txt\Expression_Test\UIntParameter.txt
 	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Interpreter_IO", "Interpreter_IO\Interpreter_IO.vcxproj", "{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -154,6 +158,14 @@ Global
 		{210A85C7-324C-4BB9-8C69-CE6433855EE9}.Release|x64.Build.0 = Release|x64
 		{210A85C7-324C-4BB9-8C69-CE6433855EE9}.Release|x86.ActiveCfg = Release|Win32
 		{210A85C7-324C-4BB9-8C69-CE6433855EE9}.Release|x86.Build.0 = Release|Win32
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Debug|x64.ActiveCfg = Debug|x64
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Debug|x64.Build.0 = Debug|x64
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Debug|x86.ActiveCfg = Debug|Win32
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Debug|x86.Build.0 = Debug|Win32
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Release|x64.ActiveCfg = Release|x64
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Release|x64.Build.0 = Release|x64
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Release|x86.ActiveCfg = Release|Win32
+		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

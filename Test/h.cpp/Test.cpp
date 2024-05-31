@@ -50,9 +50,9 @@ int Test_K_Means()
 int Test_ESM_Manage()
 {
 
-	unsigned int midI, LibNumber;
+	unsigned int midI, LibNumber, midJ;
 
-	std::fstream In("..\\Txt\\ESM_Manage\\ESM_LibManage.txt");
+	std::fstream In("..\\Txt\\ESM_LibManage\\ESM_Manage.txt");
 	std::fstream OutTable("..\\Txt\\ESM_LibManage\\ESM_Table.txt");
 	std::fstream OutName("..\\Txt\\ESM_LibManage\\ESM_Name.txt");
 	if (!In.is_open()) {
@@ -64,32 +64,59 @@ int Test_ESM_Manage()
 	if (!OutName.is_open()) {
 		return -3;
 	}
-	std::string Name;
-	std::string Type;
-	std::string ElementType("Element");
-	std::string SetType("Set");
-	std::string MapType("Map");
+
+	std::string midString;
+	char* Name;
+	char* Type;
+	char ElementType[] = "Element";
+	char SetType[] = "Set";
+	char MapType[] = "Map";
 	midI = 0;
 	In >> LibNumber;
+
+	Element EleOrder(sizeof(Element) * 2 * LibNumber, new char[sizeof(Element) * 2 * LibNumber]);
+	Element FileElement;
+	Element OrderPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
+	Element BoolElement(sizeof(bool), new char[sizeof(bool)]);
+	FileElement.KeySpace = (char*)&In;
+
+	for (midI = 0; midI < LibNumber; midI++) {
+		WinFileGetStringFunction(FileElement, GetEleOrder(EleOrder, midI << 1));
+		WinFileGetStringFunction(FileElement, GetEleOrder(EleOrder, (midI << 1) + 1));
+		In >> midString;
+		for (midJ = midI; midJ != 0; midJ--) {
+			GetEleOrder(OrderPair, 0) |= GetEleOrder(EleOrder, midJ << 1);
+			GetEleOrder(OrderPair, 1) |= GetEleOrder(EleOrder, (midJ - 1) << 1);
+			StreamLexicographicalOrderBeforeFunction(OrderPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SwapElementFunction(GetEleOrder(EleOrder, midJ << 1), GetEleOrder(EleOrder, (midJ - 1) << 1));
+				SwapElementFunction(GetEleOrder(EleOrder, (midJ << 1) + 1), GetEleOrder(EleOrder, ((midJ - 1) << 1) + 1));
+			}
+			else {
+				break;
+			}
+		}
+	}
+
 	for(midI = 0;midI < LibNumber;midI++) {
-		In >> Name >> Type;
-		if (Type == ElementType) {
+		Type = GetEleOrder(EleOrder, (midI << 1) + 1).KeySpace;
+		Name = GetEleOrder(EleOrder, midI << 1).KeySpace;
+		if (strcmp(Type,"Element") == 0) {
 			OutTable << "GetEleOrder(ESM_Lib_Manage, " << midI << ").Size =	/*       */ElementSize; \nGetEleOrder(ESM_Lib_Manage, " << midI << ").KeySpace = (char*)&" << Name << "; \n";
 		}
-		else if (Type == SetType) {
+		else if (strcmp(Type, "Set") == 0) {
 			OutTable << "GetEleOrder(ESM_Lib_Manage, " << midI << ").Size =	/*       */SetSize; \nGetEleOrder(ESM_Lib_Manage, " << midI << ").KeySpace = (char*)&" << Name << "; \n";
 		}
-		else if (Type == MapType) {
+		else if (strcmp(Type, "Map") == 0) {
 			OutTable << "GetEleOrder(ESM_Lib_Manage, " << midI << ").Size =	/*       */MapSize; \nGetEleOrder(ESM_Lib_Manage, " << midI << ").KeySpace = (char*)&" << Name << "; \n";
 		}
 		else {
 			return false;
 		}
-		OutName << "GetEleOrder(ESM_Lib_NameOrder, " << midI << ").Size = /*      */" << Name.size() + 1 << ";\n";
-		OutName << "GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace = new char[" << Name.size() + 1 << "];\n";
+		OutName << "GetEleOrder(ESM_Lib_NameOrder, " << midI << ").Size = /*      */" << GetEleOrder(EleOrder,midI << 1).Size << ";\n";
+		OutName << "GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace = new char[" << GetEleOrder(EleOrder, midI << 1).Size << "];\n";
 		OutName << "if (GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace == nullptr) {\n\treturn false;\n}\n";
-		OutName << "strcpy_s(GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace, " << Name.size() + 1 << ", (char*)\"" << Name << "\");\n";
-		In >> Name;
+		OutName << "strcpy_s(GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace, " << GetEleOrder(EleOrder, midI << 1).Size << ", (char*)\"" << Name << "\");\n";
 	}
 	OutTable.close();
 	OutName.close();
@@ -152,6 +179,54 @@ int Test_ElementEnvironment_Expression()
 	ExpressionStreamNodeToSuperIndexNodeFunction(NExpression, SExpression);
 
 	ExpressionSuperIndexNodeToExpressionFunction(SExpression, Expression);
+
+	CloseFstreamFunction(EmptyElement, NExpressionFile);
+
+	Element STFFileName;
+	STFFileName.Size = 40;
+	STFFileName.KeySpace = new char[STFFileName.Size];
+	strcpy_s(STFFileName.KeySpace, 40, "../Txt/Test_Txt/Expression_Test/STF.txt");
+
+	Element UIntParameterName;
+	UIntParameterName.Size = 18;
+	UIntParameterName.KeySpace = new char[UIntParameterName.Size];
+	strcpy_s(UIntParameterName.KeySpace, 18,"UIntParameterFile");
+
+	Element UIntParameterFileName;
+	UIntParameterFileName.Size = 50;
+	UIntParameterFileName.KeySpace = new char[UIntParameterFileName.Size];
+	strcpy_s(UIntParameterFileName.KeySpace, 50, "../Txt/Test_Txt/Expression_Test/UIntParameter.txt");
+
+	GetEleOrder(ElementParameter, 0) |= SuperIndex;
+	GetEleOrder(ElementParameter, 1) |= UIntParameterName;
+
+	LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
+	SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
+
+	GetEleOrder(ElementParameter, 0) |= EE_OrderTreeRoot;
+	GetEleOrder(ElementParameter, 1) |= SuperIndex;
+	GetEleOrder(ElementParameter, 2) |= UIntParameterName;
+
+	SelectElementEnvironmentFunction(ElementParameter, UIntElement);
+
+	GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 0), GetUIntElement(UIntElement)) &= UIntParameterFileName;
+
+	Element STFFile;
+	NewFstreamFunction(EmptyElement, STFFile);
+	OpenFstreamFunction(STFFileName, STFFile);
+	
+	Element StringOrder;
+	WinFileGetSTFOrderFunction(STFFile, StringOrder);
+
+	Element STFInter;
+	NewStandedTernaryFormInterFunction(EmptyElement, STFInter);
+	SetStandedTernaryFormEENodeFunction(EE_OrderTreeRoot, STFInter);
+	SetStandedTernaryFormSubEESFunction(SuperIndex, STFInter);
+	SetStandedTernaryFormEESOrderFunction(StringOrder, STFInter);
+
+	StandedTernaryFormExecuteFunction(EmptyElement, STFInter);
+
+
 	
 	ReleaseLibNameOrderFunction(EmptyElement, EmptyElement);
 

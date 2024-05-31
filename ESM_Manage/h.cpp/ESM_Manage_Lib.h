@@ -9,10 +9,11 @@
 #include"../../Question_Answer/h.cpp/All_Q_A.h"
 #include"../../Expression_Win/h.cpp/All_Expression_Win.h"
 #include"../../Language_IO/h.cpp/Stream_WinFile.h"
+#include"../../Interpreter_IO/h.cpp/STF_WinFile.h"
 
 namespace Q_A {
 
-	constexpr auto LibElementNumber = 255;
+	constexpr auto LibElementNumber = 270;
 
 	extern Element ESM_Lib_Manage;
 

@@ -11,4 +11,8 @@ namespace Q_A {
 	bool StringPairOrderSelectSubEESFunction(Element& Domain, Element& Range);
 
 	extern Map StringPairOrderSelectSubEES;
+
+	bool StringPairOrderSelectElementFunction(Element& Domain, Element& Range);
+
+	extern Map StringPairOrderSelectElement;
 }
