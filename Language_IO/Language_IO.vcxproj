@@ -127,6 +127,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="h.cpp\All_Language_IO.h" />
     <ClInclude Include="h.cpp\Lex_WinFile.h" />
     <ClInclude Include="h.cpp\Stream_WinFile.h" />
   </ItemGroup>

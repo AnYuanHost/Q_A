@@ -18,6 +18,9 @@
     <ClInclude Include="h.cpp\STF_WinFile.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\All_Interpreter_IO.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\STF_WinFile.cpp">
