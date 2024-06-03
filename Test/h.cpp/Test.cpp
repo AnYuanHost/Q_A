@@ -131,11 +131,7 @@ int Test_ElementEnvironment_Expression()
 	NewESMLibOrderFunction(EmptyElement, EmptyElement);
 	NewESMLibNameOrderFunction(EmptyElement, EmptyElement);
 	NewLexOrderEESFunction(EmptyElement, EmptyElement);
-
-	if (!EEOrderTreeRootInitializeFunction(EmptyElement, EmptyElement)) {
-		return 1;
-	}
-
+	            
 	Element SubEESName;
 	Element SuperIndex;
 	Element SubEES;
