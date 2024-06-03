@@ -19,6 +19,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Doc", "Doc", "{11411BF7-703
 	ProjectSection(SolutionItems) = preProject
 		Doxc\Math.docx = Doxc\Math.docx
 		Doxc\Q_A.docx = Doxc\Q_A.docx
+		README.md = README.md
 		Doxc\模型建构.docx = Doxc\模型建构.docx
 	EndProjectSection
 EndProject
