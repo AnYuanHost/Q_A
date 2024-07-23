@@ -129,9 +129,11 @@
   <ItemGroup>
     <ClInclude Include="..\Math\h.cpp\Set_Base.h" />
     <ClInclude Include="h.cpp\All_Q_A.h" />
+    <ClInclude Include="h.cpp\Polling_Base.h" />
     <ClInclude Include="h.cpp\Q_A_Base.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\Polling_Base.cpp" />
     <ClCompile Include="h.cpp\Q_A_Base.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -15,14 +15,6 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Test", "Test\Test.vcxproj",
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Math", "Math\Math.vcxproj", "{F5E98064-1DEC-4C8E-AF7F-EFA8CF6589E4}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Doc", "Doc", "{11411BF7-703B-46B1-BEEC-270DF0B5DA29}"
-	ProjectSection(SolutionItems) = preProject
-		Doxc\Math.docx = Doxc\Math.docx
-		Doxc\Q_A.docx = Doxc\Q_A.docx
-		README.md = README.md
-		Doxc\模型建构.docx = Doxc\模型建构.docx
-	EndProjectSection
-EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Language", "Language\Language.vcxproj", "{4B0035F2-CF72-4936-8C9B-B74BCB7CC4FC}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Question_Answer", "Question_Answer\Question_Answer.vcxproj", "{5D888BFF-199A-4C86-A8CE-9632B226C954}"
@@ -55,6 +47,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Expression_Test", "Expressi
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Interpreter_IO", "Interpreter_IO\Interpreter_IO.vcxproj", "{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Doc", "Doc", "{EBEBBD7A-1624-47AB-AD5A-A693209011C0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

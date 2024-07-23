@@ -24,9 +24,15 @@
     <ClInclude Include="..\Math\h.cpp\Set_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Polling_Base.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Q_A_Base.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Polling_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
