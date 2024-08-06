@@ -50,6 +50,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Interpreter_IO", "Interpret
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Doc", "Doc", "{EBEBBD7A-1624-47AB-AD5A-A693209011C0}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Polling_Base", "Polling_Base\Polling_Base.vcxproj", "{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -162,6 +164,14 @@ Global
 		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Release|x64.Build.0 = Release|x64
 		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Release|x86.ActiveCfg = Release|Win32
 		{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}.Release|x86.Build.0 = Release|Win32
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Debug|x64.ActiveCfg = Debug|x64
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Debug|x64.Build.0 = Debug|x64
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Debug|x86.ActiveCfg = Debug|Win32
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Debug|x86.Build.0 = Debug|Win32
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Release|x64.ActiveCfg = Release|x64
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Release|x64.Build.0 = Release|x64
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Release|x86.ActiveCfg = Release|Win32
+		{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
