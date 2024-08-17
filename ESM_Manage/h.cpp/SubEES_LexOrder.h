@@ -11,9 +11,15 @@ namespace Q_A {
 
 	extern Map LexOrderEESSort;
 
+	bool NewLexOrderEESDefaultParameterFunction(Element& Domain, Element& Range);
+
+	extern Map NewLexOrderEESDefaultParameter;
+
+	extern Element LexOrderEESDefaultParameter;
+
 	bool NewLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map NewLexOrderEES;
 
-	extern Element LexOrderEES;
+	
 }

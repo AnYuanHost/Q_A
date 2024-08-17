@@ -1,9 +1,9 @@
-#include"SubEES.h"
+#include"SubEES_LexOrder.h"
 
 namespace Q_A {
 	bool LexOrderEESSelectFunction(Element& Domain, Element& Range)
 	{
-		unsigned int Start = 0, End = GetEleOrder(Domain, 1).Size / sizeof(Element) / 2;
+		unsigned int Start = 0, End = GetEleOrder(GetEleOrder(Domain, 1), 1).Size / sizeof(Element) / 2;
 		unsigned int midValue1, midValue2;
 		unsigned int midI;
 
@@ -12,16 +12,20 @@ namespace Q_A {
 			return true;
 		}
 
-		End -= GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), End << 1));
+		End -= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), End << 1));
 
 		Element EqualPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element EmptyPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
 		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
+		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 2), 1));
 		Element* EleTest1;
 
 		if (EqualPair.KeySpace == nullptr ||
 			EmptyPair.KeySpace == nullptr ||
 			BoolState.KeySpace == nullptr) {
+			ReleaseElementFunction(EmptyElement, EqualPair);
+			ReleaseElementFunction(EmptyElement, EmptyPair);
+			ReleaseElementFunction(EmptyElement, BoolState);;
 			return false;
 		}
 
@@ -34,12 +38,12 @@ namespace Q_A {
 				return true;
 			}
 			midValue1 = midValue2 = Start + (End - Start) / 2;
-			GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
-			EleTest1 = &GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
+			GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), midValue1 << 1);
+			EleTest1 = &GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), midValue1 << 1);
 			ElementEqualFunction(EmptyPair, BoolState);
 			if (GetBoolElement(BoolState)) {
 				for (midI = midValue1 - 1; midI != UINT_MAX; midI--) {
-					GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midI << 1);
+					GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), midI << 1);
 					ElementEqualFunction(EmptyPair, BoolState);
 					if (!GetBoolElement(BoolState)) {
 						midValue1 = midI;
@@ -47,24 +51,20 @@ namespace Q_A {
 					}
 				}
 				if (midI >= Start && midI != UINT_MAX) {
-					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
+					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), midValue1 << 1);
 					ElementEqualFunction(EqualPair, BoolState);
 					if (GetBoolElement(BoolState)) {
 						GetUIntElement(Range) = midValue1;
 						return true;
 					}
 					StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
-					if (GetBoolElement(BoolState)) {
+					if (!(GetBoolElement(BoolState) ^ AscendingState)) {
 						End = midValue1;
 						continue;
 					}
-					else {
-						GetUIntElement(Range) = UINT_MAX;
-						return true;
-					}
 				}
 				for (midI = midValue2 + 1; midI < End; midI++) {
-					GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midI << 1);
+					GetEleOrder(EmptyPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), midI << 1);
 					ElementEqualFunction(EmptyPair, BoolState);
 					if (!GetBoolElement(BoolState)) {
 						midValue2 = midI;
@@ -72,40 +72,40 @@ namespace Q_A {
 					}
 				}
 				if (midI < End) {
-					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue2 << 1);
+					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), midValue2 << 1);
 					ElementEqualFunction(EqualPair, BoolState);
 					if (GetBoolElement(BoolState)) {
 						GetUIntElement(Range) = midValue2;
 						return true;
 					}
 					StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
-					if (GetBoolElement(BoolState)) {
+					if (!(GetBoolElement(BoolState) ^ AscendingState)) {
 						GetUIntElement(Range) = UINT_MAX;
 						return true;
 					}
 					else {
 						Start = midValue2;
+						continue;
 					}
 				}
 				GetUIntElement(Range) = UINT_MAX;
 				return true;
 			}
 			else {
-				GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), midValue1 << 1);
+				GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1) ,1), midValue1 << 1);
 				ElementEqualFunction(EqualPair, BoolState);
 				if (GetBoolElement(BoolState)) {
 					GetUIntElement(Range) = midValue1;
 					return true;
 				}
 				StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
-				if (GetBoolElement(BoolState)) {
+				if (!(GetBoolElement(BoolState) ^ AscendingState)) {
 					End = midValue1;
-					continue;
 				}
 				else {
 					Start = midValue1 + 1;
-					continue;
 				}
+				continue;
 			}
 		}
 		
@@ -118,6 +118,8 @@ namespace Q_A {
 	{
 		unsigned int midI, midJ;
 		unsigned int OrderLength = Range.Size / sizeof(Element) / 2;
+
+		bool AscendingState = GetBoolElement(GetEleOrder(Range, 2), 1);
 
 		bool SwapState = false;
 
@@ -183,7 +185,7 @@ namespace Q_A {
 						EleTest2 = &GetEleOrder(Range, midJ << 1);
 #endif
 						StreamLexicographicalOrderBeforeFunction(SwapPair, BoolState);
-						if (GetBoolElement(BoolState)) {
+						if (!(GetBoolElement(BoolState) ^ AscendingState)) {
 							SwapElementFunction(GetEleOrder(Range, (midJ - 1) << 1),
 								GetEleOrder(Range, midJ << 1));
 							SwapElementFunction(GetEleOrder(Range, ((midJ - 1) << 1) + 1),
@@ -202,30 +204,4 @@ namespace Q_A {
 	}
 
 	Map LexOrderEESSort(&NullElementSet, &ElementOrderSet, LexOrderEESSortFunction);
-
-	bool NewLexOrderEESFunction(Element& Domain, Element& Range)
-	{
-		LexOrderEES.Size = sizeof(Element) * 2;
-		LexOrderEES.KeySpace = new char[LexOrderEES.Size];
-		if (LexOrderEES.KeySpace == nullptr) {
-			return false;
-		}
-		GetEleOrder(LexOrderEES, 0).Size = 18;
-		GetEleOrder(LexOrderEES, 0).KeySpace = new char[18];
-		if (GetEleOrder(LexOrderEES,0).KeySpace == nullptr) {
-			return false;
-		}
-		strcpy_s(GetEleOrder(LexOrderEES, 0).KeySpace, 18, "LexOrderEESSelect");
-		GetEleOrder(LexOrderEES, 1).Size = 16;
-		GetEleOrder(LexOrderEES, 1).KeySpace = new char[16];
-		if (GetEleOrder(LexOrderEES, 1).KeySpace == nullptr) {
-			return false;
-		}
-		strcpy_s(GetEleOrder(LexOrderEES, 1).KeySpace, 16, "LexOrderEESSort");
-		return false;
-	}
-
-	Map NewLexOrderEES(&NullElementSet, &NullElementSet, NewLexOrderEESFunction);
-
-	Element LexOrderEES;
 }
