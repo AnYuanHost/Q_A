@@ -244,14 +244,14 @@ namespace Q_A {
 
 	Set ElementOrderIndexPairSet(EmptyElement, ElementOrderIndexPairSetTest);
 
-	bool NewUIntElementOrderFunction(Element& Domain, Element& Range)
+	bool UIntNewElementOrderFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = sizeof(Element) * GetUIntElement(Domain);
 		Range.KeySpace = new char[Range.Size];
 		return true;
 	}
 
-	Map NewUIntElementOrder(&UIntSet, &NullElementSet, NewUIntElementOrderFunction);
+	Map UIntNewElementOrder(&UIntSet, &NullElementSet, UIntNewElementOrderFunction);
 	
 	bool UIntGetElementOrderFunction(Element& Domain, Element& Range)
 	{

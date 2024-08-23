@@ -362,4 +362,16 @@ namespace Q_A {
 	}
 
 	Map UIntToSuperIndex(&UIntSet, &NullElementSet, UIntToSuperIndexFunction);
+
+	bool NewBoolElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(bool);
+		Range.KeySpace = new char[sizeof(bool)];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		return true;
+	}
+
+	Map NewBoolElement(&NullElementSet, &NullElementSet, NewBoolElementFunction);
 }

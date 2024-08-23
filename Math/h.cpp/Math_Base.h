@@ -155,4 +155,8 @@ namespace Q_A {
 	bool UIntToSuperIndexFunction(Element& Domain, Element& Range);
 
 	extern Map UIntToSuperIndex;
+
+	bool NewBoolElementFunction(Element& Domain, Element& Range);
+
+	extern Map NewBoolElement;
 }

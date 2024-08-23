@@ -297,7 +297,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 137).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 137).KeySpace = (char*)&NewUIntElement;
 			GetEleOrder(ESM_Lib_Manage, 138).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 138).KeySpace = (char*)&NewUIntElementOrder;
+			GetEleOrder(ESM_Lib_Manage, 138).KeySpace = (char*)&UIntNewElementOrder;
 			GetEleOrder(ESM_Lib_Manage, 139).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 139).KeySpace = (char*)&NextCodeBase;
 			GetEleOrder(ESM_Lib_Manage, 140).Size =	/*       */SetSize;

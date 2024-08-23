@@ -1,6 +1,8 @@
 #include"SubEES_LexOrder.h"
 
 namespace Q_A {
+	Element LexOrderEES;
+
 	bool LexOrderEESSelectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Start = 0, End = GetEleOrder(GetEleOrder(Domain, 1), 1).Size / sizeof(Element) / 2;
@@ -204,4 +206,86 @@ namespace Q_A {
 	}
 
 	Map LexOrderEESSort(&NullElementSet, &ElementOrderSet, LexOrderEESSortFunction);
+
+	bool NewLexOrderEESDefaultParameterFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element) * 5;
+		Range.KeySpace = new char[Range.Size];
+		if(Range.KeySpace == nullptr){
+			return false;
+		}
+		if (!(NewBoolElementFunction(EmptyElement, GetEleOrder(Range, 0)) &&
+			NewBoolElementFunction(EmptyElement, GetEleOrder(Range, 1)) &&
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 2)) &&
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 3)) &&
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 4)))) {
+			return false;
+		}
+		GetBoolElement(GetEleOrder(Range, 0)) = false;
+		GetBoolElement(GetEleOrder(Range, 1)) = true;
+		GetUIntElement(GetEleOrder(Range, 2)) = 16;
+		GetUIntElement(GetEleOrder(Range, 3)) = 2;
+		GetUIntElement(GetEleOrder(Range, 4)) = 2;
+		return true;
+	}
+
+	Map NewLexOrderEESDefaultParameter(&NullElementSet, &NullElementSet, NewLexOrderEESDefaultParameterFunction);
+
+	bool NewLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		Element midUInt;
+		NewUIntElementFunction(EmptyElement, midUInt);
+		GetUIntElement(midUInt) = 3;
+		UIntNewElementOrderFunction(midUInt, Range);
+
+		Element EESName;
+		Element midSuperIndex;
+		EESName.Size = 12;
+		EESName.KeySpace = new char[EESName.Size];
+		strcpy_s(GetEleOrder(EESName, 0).KeySpace, 12, (char*)"LexOrderEES");
+		ElementNameToSuperIndexRQFunction(EESName, midSuperIndex);
+
+		GetEleOrder(Range, 0) &= midSuperIndex;
+
+		GetEleOrder(Range, 1).Size = 0;
+		GetEleOrder(Range, 1).KeySpace = new char[0];
+
+		GetEleOrder(Range, 2) &= Domain;
+
+		return true;
+	}
+
+	Map NewLexOrderEESDefaultParameter(&ElementOrderSet, &NullElementSet, NewLexOrderEESFunction);
+
+	bool GetInformationLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), GetUIntElement(GetEleOrder(Domain, 0)) << 1);
+		return true;
+	}
+
+	Map GetInformationLexOrderEES(&OrderedPairSet, &NullElementSet, GetInformationLexOrderEESFunction);
+
+	bool GetSuperIndexLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 1), (GetUIntElement(GetEleOrder(Domain, 0)) << 1) | 1);
+		return true;
+	}
+
+	Map GetSuperIndexLexOrderEES(&OrderedPairSet, &NullElementSet, GetSuperIndexLexOrderEESFunction);
+
+	bool PutInformationLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 1), GetUIntElement(GetEleOrder(Domain, 0)) << 1) &= GetEleOrder(Domain, 1);
+		return true;
+	}
+
+	Map PutInformationLexOrderEES(&OrderedPairSet, &SubElementEnvironmentSearcherSet, PutInformationLexOrderEESFunction);
+
+	bool PutSuperIndexLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(GetEleOrder(Range, 1), (GetUIntElement(GetEleOrder(Domain, 0)) << 1) | 1) &= GetEleOrder(Domain, 1);
+		return true;
+	}
+
+	Map PutSuperIndexLexOrderEES(&OrderedPairSet, &SubElementEnvironmentSearcherSet, PutSuperIndexLexOrderEESFunction);
 }

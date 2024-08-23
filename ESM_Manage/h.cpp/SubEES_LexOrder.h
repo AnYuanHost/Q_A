@@ -1,8 +1,12 @@
 #pragma once
 #include"ElementEnvironment.h"
 #include"../../Language/h.cpp/Stream_Base.h"
+#include"../../Math/h.cpp/Math_Base.h"
+#include"../../ESM_Manage/h.cpp/ESM_Manage_Lib.h"
 
 namespace Q_A {
+	extern Element LexOrderEES;
+
 	bool LexOrderEESSelectFunction(Element& Domain, Element& Range);
 
 	extern Map LexOrderEESSelect;
@@ -15,11 +19,24 @@ namespace Q_A {
 
 	extern Map NewLexOrderEESDefaultParameter;
 
-	extern Element LexOrderEESDefaultParameter;
-
 	bool NewLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map NewLexOrderEES;
 
+	bool GetInformationLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map GetInformationLexOrderEES;
+
+	bool GetSuperIndexLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map GetSuperIndexLexOrderEES;
+
+	bool PutInformationLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map PutInformationLexOrderEES;
+
+	bool PutSuperIndexLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map PutSuperIndexLexOrderEES;
 	
 }

@@ -57,7 +57,7 @@ namespace Q_A {
 	{
 		Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
 		WinFileGetUIntFunction(Domain, midUInt);
-		NewUIntElementOrderFunction(midUInt, Range);
+		UIntNewElementOrderFunction(midUInt, Range);
 		for (unsigned int midI = 0; midI < GetUIntElement(midUInt); midI++) {
 			WinFileGetStringFunction(Domain, GetEleOrder(Range, midI));
 		}

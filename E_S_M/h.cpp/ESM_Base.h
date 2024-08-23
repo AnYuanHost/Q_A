@@ -123,9 +123,9 @@ namespace Q_A {
 
 	extern Set ElementOrderIndexPairSet;
 
-	bool NewUIntElementOrderFunction(Element& Domain, Element& Range);
+	bool UIntNewElementOrderFunction(Element& Domain, Element& Range);
 
-	extern Map NewUIntElementOrder;
+	extern Map UIntNewElementOrder;
 
 	bool UIntGetElementOrderFunction(Element& Domain, Element& Range);
 

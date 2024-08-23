@@ -185,7 +185,7 @@ namespace Q_A {
 			return false;
 		}
 
-		NewUIntElementOrderFunction(Domain, GetEleOrder(Range, 0));
+		UIntNewElementOrderFunction(Domain, GetEleOrder(Range, 0));
 
 		GetEleOrder(Range, 1).Size = sizeof(Element) * 3;
 		GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 1).Size];
@@ -334,7 +334,7 @@ namespace Q_A {
 			return false;
 		}
 
-		NewUIntElementOrderFunction(Domain, GetEleOrder(Range, 0));
+		UIntNewElementOrderFunction(Domain, GetEleOrder(Range, 0));
 
 		GetEleOrder(Range, 1) |= EmptyElement;
 		GetEleOrder(Range, 2) |= EmptyElement;
@@ -381,7 +381,7 @@ namespace Q_A {
 		unsigned int UIntTest = GetUIntElement(UIntElement);
 #endif
 
-		NewUIntElementOrderFunction(UIntElement, GetEleOrder(Range, 0));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, 0));
 
 		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
 		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 2), GetEleOrder(Range, 2));

@@ -42,9 +42,9 @@ namespace Q_A {
 
 	extern Map GetDeteminingStateEdgeExpression;
 
-#define NewDeteminingStateNodeFunction NewUIntElementOrderFunction
+#define NewDeteminingStateNodeFunction UIntNewElementOrderFunction
 
-#define NewDeteminingStateNode NewUIntElementOrder
+#define NewDeteminingStateNode UIntNewElementOrder
 
 	bool SetDeteminingStateNoteByEdgeFunction(Element& Domain, Element& Range);
 
