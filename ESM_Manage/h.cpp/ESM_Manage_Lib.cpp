@@ -239,7 +239,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 108).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 108).KeySpace = (char*)&LexOrderEESSelect;
 			GetEleOrder(ESM_Lib_Manage, 109).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 109).KeySpace = (char*)&LexOrderEESSort;
+			GetEleOrder(ESM_Lib_Manage, 109).KeySpace = (char*)&DefragmentLexOrderEES;
 			GetEleOrder(ESM_Lib_Manage, 110).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 110).KeySpace = (char*)&LoginElementIndexInElementEnvironment;
 			GetEleOrder(ESM_Lib_Manage, 111).Size =	/*       */MapSize;
@@ -1247,7 +1247,7 @@ namespace Q_A {
 			if (GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace == nullptr) {
 				return false;
 			}
-			strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace, 16, (char*)"LexOrderEESSort");
+			strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace, 16, (char*)"DefragmentLexOrderEES");
 			GetEleOrder(ESM_Lib_NameOrder, 110).Size = /*      */38;
 			GetEleOrder(ESM_Lib_NameOrder, 110).KeySpace = new char[38];
 			if (GetEleOrder(ESM_Lib_NameOrder, 110).KeySpace == nullptr) {

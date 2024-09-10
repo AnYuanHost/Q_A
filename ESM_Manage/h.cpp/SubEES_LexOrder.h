@@ -11,9 +11,9 @@ namespace Q_A {
 
 	extern Map LexOrderEESSelect;
 
-	bool LexOrderEESSortFunction(Element& Domain, Element& Range);
+	bool DefragmenterLexOrderEESFunction(Element& Domain, Element& Range);
 
-	extern Map LexOrderEESSort;
+	extern Map DefragmentLexOrderEES;
 
 	bool NewLexOrderEESDefaultParameterFunction(Element& Domain, Element& Range);
 
@@ -38,5 +38,17 @@ namespace Q_A {
 	bool PutSuperIndexLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map PutSuperIndexLexOrderEES;
+
+	namespace LexOrder{
+		bool FindNextAddressFunction(Element& Information, Element& EleOrder, bool AscendingState, unsigned int& Address);
+	}
+
+	bool LoginLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map LoginLexOrderEES;
+
+	bool LogoutLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutLexOrderEES;
 	
 }
