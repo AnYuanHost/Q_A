@@ -45,5 +45,5 @@ namespace Q_A {
 
 	bool StreamLexicographicalOrderBeforeFunction(Element& Domain, Element& Range);
 
-	extern Map StreamLexicograhicalOrderBefore;
+	extern Map StreamLexicographicalOrderBefore;
 }

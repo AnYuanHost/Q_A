@@ -11,9 +11,9 @@ namespace Q_A {
 
 	extern Map LexOrderEESSelect;
 
-	bool DefragmenterLexOrderEESFunction(Element& Domain, Element& Range);
+	bool LexOrderEESSortFunction(Element& Domain, Element& Range);
 
-	extern Map DefragmentLexOrderEES;
+	extern Map LexOrderEESSort;
 
 	bool NewLexOrderEESDefaultParameterFunction(Element& Domain, Element& Range);
 
