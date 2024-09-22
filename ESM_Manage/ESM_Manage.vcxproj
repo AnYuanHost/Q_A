@@ -128,6 +128,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="h.cpp\All_ESM_Manage.h" />
+    <ClInclude Include="h.cpp\EES_Base.h" />
     <ClInclude Include="h.cpp\ESM_Manage.h" />
     <ClInclude Include="h.cpp\ElementEnvironment.h" />
     <ClInclude Include="h.cpp\ESM_Manage_Lib.h" />
@@ -136,6 +137,7 @@
     <ClInclude Include="h.cpp\SubEES_LexOrder.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\EES_Base.cpp" />
     <ClCompile Include="h.cpp\ESM_Manage.cpp" />
     <ClCompile Include="h.cpp\ESM_Manage_Lib.cpp" />
     <ClCompile Include="h.cpp\ElementEnvironment.cpp" />

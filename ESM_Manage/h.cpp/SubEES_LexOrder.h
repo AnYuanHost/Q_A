@@ -50,5 +50,9 @@ namespace Q_A {
 	bool LogoutLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map LogoutLexOrderEES;
+
+	bool DefragmentLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentLexOrderEES;
 	
 }

@@ -24,12 +24,18 @@
     <ClInclude Include="h.cpp\All_E_S_M.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Exception.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\E_S_M.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\ESM_Base.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Exception.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

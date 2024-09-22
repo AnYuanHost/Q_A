@@ -1,6 +1,6 @@
 #pragma once
 #include"E_S_M.h"
-#include<malloc.h>
+#include"Exception.h"
 
 namespace Q_A {
 #define GetEleOrder(Order, Index) ((Element*)(Order).KeySpace)[Index]

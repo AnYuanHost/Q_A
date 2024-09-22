@@ -52,7 +52,7 @@ namespace Q_A {
 		while (1) {
 			if ((Address1 == LazyPageEnd && Address2 >= LazyEnd) || Address1 > LazyPageEnd) {
 				GetUIntElement(Range) = UINT_MAX;
-				return true;
+				break;
 			}
 
 			midAddress = ((PageSize * PageEnd + End) + (PageSize * PageStart + Start)) >> 1;
@@ -91,7 +91,7 @@ namespace Q_A {
 					ElementEqualFunction(EqualPair, BoolState);
 					if (GetBoolElement(BoolState)) {
 						GetUIntElement(Range) = (midAddress1 * PageSize) + midAddress2;
-						return true;
+						break;
 					}
 					StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
 					if (!(GetBoolElement(BoolState) ^ AscendingState)) {
@@ -140,12 +140,12 @@ namespace Q_A {
 					ElementEqualFunction(EqualPair, BoolState);
 					if (GetBoolElement(BoolState)) {
 						GetUIntElement(Range) = midAddress1 * PageSize + midAddress2;
-						return true;
+						break;
 					}
 					StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
 					if (!(GetBoolElement(BoolState) ^ AscendingState)) {
 						GetUIntElement(Range) = UINT_MAX;
-						return true;
+						break;
 					}
 					else {
 						PageStart = midAddress1;
@@ -154,14 +154,14 @@ namespace Q_A {
 					}
 				}
 				GetUIntElement(Range) = UINT_MAX;
-				return true;
+				break;
 			}
 			else {
 				GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1);
 				ElementEqualFunction(EqualPair, BoolState);
 				if (GetBoolElement(BoolState)) {
 					GetUIntElement(Range) = Address1 * PageSize + Address2;
-					return true;
+					break;
 				}
 				StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
 				if (!(GetBoolElement(BoolState) ^ AscendingState)) {
@@ -176,6 +176,7 @@ namespace Q_A {
 				continue;
 			}
 		}
+		ZeroElementFunction(EmptyElement, PageOrder);
 		return true;
 	}
 
@@ -205,6 +206,7 @@ namespace Q_A {
 		if (SwapPair.KeySpace == nullptr ||
 			EmptyPair.KeySpace == nullptr ||
 			BoolState.KeySpace == nullptr) {
+			ZeroElementFunction(EmptyElement, PageOrder);
 			return false;
 		}
 
@@ -304,6 +306,8 @@ namespace Q_A {
 				break;
 			}
 		}
+		
+		ZeroElementFunction(EmptyElement, PageOrder);
 
 		return true;
 	}
@@ -472,16 +476,64 @@ namespace Q_A {
 
 		LexOrderEESSelectFunction(midPairElement, midUIntElement);
 
-		GetEleOrder(midPairElement, 0) |= midUIntElement;
+		if (GetUIntElement(midUIntElement) != UINT_MAX) {
 
-		GetInformationLexOrderEESFunction(midPairElement, midStreamElement);
+			GetEleOrder(midPairElement, 0) |= midUIntElement;
+
+			GetInformationLexOrderEESFunction(midPairElement, midStreamElement);
+			ReleaseElementFunction(EmptyElement, midStreamElement);
+		}
 
 		ReleaseElementFunction(EmptyElement, midUIntElement);
 		ReleaseElementFunction(EmptyElement, midPairElement);
-		ReleaseElementFunction(EmptyElement, midStreamElement);
 
 		return true;
 	}
 
 	Map LogoutLexOrderEES(&StreamSet, &SubElementEnvironmentSearcharSet, LogoutLexOrderEESFunction);
+
+	bool DefragmentLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, 2), 2));
+		unsigned int PageOrderSize = GetEleOrder(Range, 1).Size / sizeof(Element) - 2;
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, 1), PageOrderSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, 1), PageOrderSize + 1));
+		unsigned int OrderSize = PageEnd * PageSize + End;
+
+		Element PageOrder;
+		PageOrder |= GetEleOrder(Range, 1);
+
+		unsigned int midI, midJ;
+		unsigned int midAddressA1, midAddressA2;
+		unsigned int midAddressB1, midAddressB2;
+
+		bool SwapState;
+
+		for (midI = OrderSize; midI != UINT_MAX; midI--) {
+			SwapState = true;
+			for (midJ = 1; midJ < midI; midJ++) {
+				midAddressA1 = (midJ - 1) / PageSize;
+				midAddressA2 = (midJ - 1) % PageSize;
+				midAddressB1 = midJ / PageSize;
+				midAddressB2 = midJ % PageSize;
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, midAddressA1), midAddressA2 << 1), NullElementSet) &&
+					(!NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, midAddressB1), midAddressB2 << 1), NullElementSet))) {
+					SwapElementFunction(GetEleOrder(GetEleOrder(PageOrder, midAddressA1), midAddressA2 << 1),
+						GetEleOrder(GetEleOrder(PageOrder, midAddressB1), midAddressB2 << 1));
+					SwapElementFunction(GetEleOrder(GetEleOrder(PageOrder, midAddressA1), (midAddressA2 << 1) | 0x1),
+						GetEleOrder(GetEleOrder(PageOrder, midAddressB1), (midAddressB2 << 1) | 0x1 ));
+					SwapState = false;
+				}
+			}
+			if (SwapState) {
+				break;
+			}
+		}
+
+		ZeroElementFunction(EmptyElement, PageOrder);
+
+		return true;
+	}
+
+	Map DefragmentLexOrderEES(&NullElementSet, &SubElementEnvironmentSearcherSet, DefragmentLexOrderEESFunction);
 }
