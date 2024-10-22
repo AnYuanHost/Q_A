@@ -5,13 +5,12 @@ namespace Q_A {
 
 	bool LexOrderEESSelectFunction(Element& Domain, Element& Range)
 	{
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 2), 2));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_PageSize));
 
-		unsigned int PageStart, PageEnd = GetEleOrder(GetEleOrder(Domain, 1), 1).Size / sizeof(Element) - 2;
+		unsigned int PageStart, PageEnd = GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Order).Size / sizeof(Element) - 2;
 		unsigned int Start, End;
 		unsigned int midAddress;
 		unsigned int midI, midJ;
-		unsigned int Address1, Address2;
 		unsigned int midAddress1, midAddress2;
 
 		if (PageEnd == 0) {
@@ -19,11 +18,11 @@ namespace Q_A {
 			return true;
 		}
 
-		Element PageOrder;
-		PageOrder |= GetEleOrder(GetEleOrder(Domain, 1), 1);
+		Element* PageOrder;
+		PageOrder = &GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Order);
 
-		unsigned int LazyEnd = PageSize - GetUIntElement(GetEleOrder(PageOrder, PageEnd + 1));
-		unsigned int LazyPageEnd = GetUIntElement(GetEleOrder(PageOrder, PageEnd));
+		unsigned int LazyEnd = PageSize - GetUIntElement(GetEleOrder(*PageOrder, PageEnd + 1));
+		unsigned int LazyPageEnd = GetUIntElement(GetEleOrder(*PageOrder, PageEnd));
 
 		PageStart = 0;
 		PageEnd;
@@ -31,11 +30,13 @@ namespace Q_A {
 		End = LazyEnd;
 
 
-		Element EqualPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
-		Element EmptyPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
-		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
-		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 2), 1));
-		Element* EleTest1;
+		Element EqualPair;
+		NewOrderedPairFunction(EmptyElement, EqualPair);
+		Element EmptyPair;
+		NewOrderedPairFunction(EmptyElement, EmptyPair);
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
+		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_Asc));
 
 		if (EqualPair.KeySpace == nullptr ||
 			EmptyPair.KeySpace == nullptr ||
@@ -216,11 +217,6 @@ namespace Q_A {
 
 		unsigned int AddressAStart1 = UINT_MAX, AddressAStart2 = UINT_MAX;
 		unsigned int AddressBStart1 = UINT_MAX, AddressBStart2 = UINT_MAX;
-		
-#ifdef _DEBUG
-		Element* EleTest1, *EleTest2;
-		Element* EleOrderTest;
-#endif
 
 		GetEleOrder(EmptyPair, 0) |= EmptyElement;
 
@@ -433,7 +429,7 @@ namespace Q_A {
 
 		if (PageEnd == PageOrderSize && End == 0) {
 			unsigned int ExpangeSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, 2), 2));
-			GetEleOrder(Range, 1).Size = sizeof(Element) * (PageEnd + 2 + ExpangeSize);
+			GetEleOrder(Range, 1).Size = sizeof(Element) * (static_cast<unsigned long long>(PageEnd) + 2 + ExpangeSize);
 			Element* midAddress = new Element[PageEnd + 2 + ExpangeSize];
 			if (midAddress == nullptr) {
 				return false;
@@ -447,8 +443,13 @@ namespace Q_A {
 			GetEleOrder(Range, 1).KeySpace = (char*)midAddress;
 		}
 
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), PageEnd), End << 1) &= GetEleOrder(Domain, 0);
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), PageEnd), (End << 1) | 0x1) &= GetEleOrder(Domain, 1);
+		try {
+			CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), PageEnd), End << 1));
+			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), PageEnd), (End << 1) | 0x1));
+		}
+		catch (Element& ExceptionElement) {
+
+		}
 
 		End++;
 		if (End == PageSize) {

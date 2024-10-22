@@ -3,6 +3,9 @@
 #include"Exception.h"
 
 namespace Q_A {
+
+#define UINT_MAX      0xffffffff
+
 #define GetEleOrder(Order, Index) ((Element*)(Order).KeySpace)[Index]
 
 	extern Element EmptyElement;

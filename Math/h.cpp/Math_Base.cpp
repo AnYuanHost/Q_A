@@ -352,16 +352,60 @@ namespace Q_A {
 		Range.Size = Length;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			return false;
+			throw Element(MemoryOut, nullptr);
 		}
-		char* midKey = (char*)&midUInt;
+		Base = 1 << 8;
 		for (unsigned int midI = 0; midI < Range.Size; midI++) {
-			Range.KeySpace[midI] = midKey[midI];
+			Range.KeySpace[midI] = midUInt % Base;
+			midUInt >>= 8;
 		}
 		return true;
 	}
 
 	Map UIntToSuperIndex(&UIntSet, &NullElementSet, UIntToSuperIndexFunction);
+
+	bool SuperIndexSuccessFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < Domain.Size; midI++) {
+			if (Domain.KeySpace[midI] != UCHAR_MAX) {
+				break;
+			}
+		}
+		if (midI == Domain.Size) {
+			Range.Size = Domain.Size + 1;
+			Range.KeySpace = new char[Range.Size];
+			if (Range.KeySpace == nullptr) {
+				throw Element(MemoryOut, nullptr);
+			}
+			for (midI = 0; midI < Range.Size; midI++) {
+				Range.KeySpace[midI] = 0;
+			}
+			return true;
+		}
+		else {
+			bool CarryState = true;
+			Range.Size = Domain.Size;
+			Range.KeySpace = new char[Range.Size];
+			if (Range.KeySpace == nullptr) {
+				throw Element(MemoryOut, nullptr);
+			}
+			for (midI = 0; midI < Range.Size; midI++) {
+				if (Domain.KeySpace[midI] == UCHAR_MAX && 
+					CarryState == true) {
+					Range.KeySpace[midI] = 0;
+				}
+				else {
+					Range.KeySpace[midI] = Domain.KeySpace[midI] + 1;
+					CarryState = false;
+				}
+			}
+
+		}
+		return true;
+	}
+
+	Map SuperIndexSuccess(&SuperIndexSet, &NullElementSet, SuperIndexSuccessFunction);
 
 	bool NewBoolElementFunction(Element& Domain, Element& Range)
 	{

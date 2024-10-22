@@ -1,11 +1,23 @@
 #pragma once
 #include"ElementEnvironment.h"
+#include"ESM_Exception.h"
 #include"../../Language/h.cpp/Stream_Base.h"
 #include"../../Math/h.cpp/Math_Base.h"
 #include"../../ESM_Manage/h.cpp/ESM_Manage_Lib.h"
 
 namespace Q_A {
 	extern Element LexOrderEES;
+
+	namespace SubEES_LexOrder {
+#define		SEES_LO_SuperIndex		0
+#define		SEES_LO_Order			1
+#define		SEES_LO_Parameter		2
+	#define		SEES_LO_Occupied		0
+	#define		SEES_LO_Asc				1
+	#define		SEES_LO_PageSize		2
+	#define		SEES_LO_ExpandPage		3
+	#define		SEES_LO_RatainPage		4
+	}
 
 	bool LexOrderEESSelectFunction(Element& Domain, Element& Range);
 

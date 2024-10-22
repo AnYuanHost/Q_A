@@ -49,6 +49,9 @@ namespace Q_A {
 	{
 		Range.Size = sizeof(Element) * 2;
 		Range.KeySpace = (char*)new Element[2];
+		if (Range.KeySpace == nullptr) {
+			throw Element(MemoryOut, nullptr);
+		}
 		return true;
 	}
 
@@ -59,10 +62,15 @@ namespace Q_A {
 		Range.Size = sizeof(Element) * 2;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			return false;
+			throw Element(MemoryOut, nullptr);
 		}
-		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0));
-		CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
+		try {
+			CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0));
+			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
+		}
+		catch (Element& midException) {
+			throw Element(MapError, nullptr);
+		}
 		return true;
 	}
 
@@ -70,14 +78,20 @@ namespace Q_A {
 
 	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
 	{
-		unsigned int Number = GetEleOrder(Domain, 0).Size / sizeof(Element);
+		if (!NullElementSetTest(GetEleOrder(Range, 0), NullElementSet)) {
+			throw Element(RezeroElement, nullptr);
+		}
 		GetEleOrder(Range, 0) &= Domain;
 		return true;
 	}
 
 	Map GetPairFirstElement(&UniversalSet, &OrderedPairSet, GetPairFirstElementFunction);
 
-	bool GetPairSecoundElementFunction(Element& Domain, Element& Range) {
+	bool GetPairSecoundElementFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+			throw Element(RezeroElement, nullptr);
+		}
 		GetEleOrder(Range, 1) &= Domain;
 		return true;
 	}
@@ -87,7 +101,6 @@ namespace Q_A {
 	bool PutPairFirstElementFunction(Element& Domain, Element& Range)
 	{
 		Range &= GetEleOrder(Domain,0);
-		unsigned int Number = GetEleOrder(Range, 0).Size / sizeof(Element);
 		return true;
 	}
 
@@ -112,6 +125,9 @@ namespace Q_A {
 	{
 		Range.Size = GetUIntElement(Domain);
 		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			throw Element(MemoryOut, nullptr);
+		}
 		return true;
 	}
 
@@ -121,9 +137,9 @@ namespace Q_A {
 	{
 		if (Range.Size != 0 && Range.KeySpace != 0) {
 			delete[] Range.KeySpace;
-			Range.Size = 0;
-			Range.KeySpace = nullptr;
 		}
+		Range.Size = 0;
+		Range.KeySpace = nullptr;
 		return true;
 	}
 
@@ -143,7 +159,7 @@ namespace Q_A {
 		Range.Size = Domain.Size;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			return false;
+			throw Element(MemoryOut, nullptr);
 		}
 		for (unsigned int midI = 0; midI < Range.Size; midI++) {
 			Range.KeySpace[midI] = Domain.KeySpace[midI];
@@ -178,7 +194,13 @@ namespace Q_A {
 		if (Ele.Size != sizeof(Element) * 3) {
 			return false;
 		}
-		return GetEleOrder(Ele, 2).Size == sizeof(Map);
+		if (GetEleOrder(Ele, 2).Size != sizeof(Map)) {
+			return false;
+		}
+		return GetMapElement(GetEleOrder(Ele,2)).Domain->TestFunction(GetEleOrder(Ele, 0),
+			*GetMapElement(GetEleOrder(Ele, 2)).Domain) &&
+			GetMapElement(GetEleOrder(Ele, 2)).Range->TestFunction(GetEleOrder(Ele, 1),
+				*GetMapElement(GetEleOrder(Ele, 2)).Range);
 	}
 
 	Set ActiveMapSet(EmptyElement, ActiveMapSetTest);
@@ -188,20 +210,24 @@ namespace Q_A {
 		return GetMapElement(GetEleOrder(Range,2)).MapActive(GetEleOrder(Range,0),GetEleOrder(Range,1));
 	}
 
-	Map ActiveMapExecute(&ActiveMapSet, &ActiveMapSet, ActiveMapExecuteFunction);
+	Map ActiveMapExecute(&NullElementSet, &ActiveMapSet, ActiveMapExecuteFunction);
 
 	bool NewActiveMapFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = sizeof(Element) * 3;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			return false;
+			throw Element(MemoryOut, nullptr);
 		}
-		GetEleOrder(Range, 2).Size = sizeof(Map);
+		GetEleOrder(Range, 0).Size = 0;
+		GetEleOrder(Range, 0).KeySpace = nullptr;
+		GetEleOrder(Range, 1).Size = 0;
+		GetEleOrder(Range, 1).KeySpace = nullptr;
+		GetEleOrder(Range, 2) |= Domain;
 		return true;
 	}
 
-	Map NewActiveMap(&NullElementSet, &NullElementSet, NewActiveMapFunction);
+	Map NewActiveMap(&MapSet, &NullElementSet, NewActiveMapFunction);
 
 	bool CharSetTest(Element& Ele, Set& S)
 	{
@@ -235,7 +261,7 @@ namespace Q_A {
 	bool ElementOrderIndexPairSetTest(Element& Ele, Set& S)
 	{
 		if (OrderedPairTest(Ele, OrderedPairSet)) {
-			if (GetEleOrder(Ele, 1).Size == sizeof(unsigned int)) {
+			if (UIntSetTest(GetEleOrder(Ele,1),UIntSet)) {
 				return true;
 			}
 		}
@@ -248,6 +274,9 @@ namespace Q_A {
 	{
 		Range.Size = sizeof(Element) * GetUIntElement(Domain);
 		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			throw Element(MemoryOut, nullptr);
+		}
 		return true;
 	}
 
@@ -271,6 +300,9 @@ namespace Q_A {
 
 	bool UIntPutElementOrderFunction(Element& Domain, Element& Range)
 	{
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))), NullElementSet)) {
+			throw Element(RezeroElement, nullptr);
+		}
 		GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))) &= Domain;
 		return true;
 	}
@@ -282,15 +314,30 @@ namespace Q_A {
 		unsigned int Number = Range.Size / sizeof(Element);
 		char* midEleOrder = new char[sizeof(Element) * (Number + 1)];
 		if (midEleOrder == nullptr) {
-			return false;
+			throw Element(RezeroElement, nullptr);
 		}
 		Element* RangeEleOrder = (Element*)Range.KeySpace;
 		for (unsigned int midI = 0; midI < Number ; midI++) {
 			((Element*)midEleOrder)[midI] |= RangeEleOrder[midI];
 		}
 		((Element*)midEleOrder)[Number] &= Domain;
+		try {
+			ReleaseElementFunction(EmptyElement, Range);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				Element midElement(MapError, nullptr);
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				GetEleOrder(ElementPair, 1) &= midElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionException, nullptr);
+			}
+		}
 		Range.Size = long long(Number + 1) * sizeof(Element);
-		delete[] Range.KeySpace;
 		Range.KeySpace = (char*)midEleOrder;
 		return true;
 	}
@@ -300,14 +347,35 @@ namespace Q_A {
 	bool HeadPopElementOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = Domain.Size / sizeof(Element) - 1;
+		if (Number == UINT_MAX) {
+			throw Element(OrderEmpty, nullptr);
+		}
 		Element* midEleOrder = new Element[Number];
+		if (midEleOrder == nullptr) {
+			throw(MemoryOut, nullptr);
+		}
 		Element* DomainEleOrder = (Element*)Domain.KeySpace;
 		for (unsigned int midI = 0; midI < Number; midI++) {
 			midEleOrder[midI] = DomainEleOrder[midI + 1];
 		}
 		Range &= DomainEleOrder[0];
+		try {
+			ReleaseElementFunction(EmptyElement, Domain);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				Element midElement(MapError, nullptr);
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				GetEleOrder(ElementPair, 1) &= midElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionException, nullptr);
+			}
+		}
 		Domain.Size = Number * sizeof(Element);
-		delete[] Domain.KeySpace;
 		Domain.KeySpace = (char*)midEleOrder;
 		return true;
 	}
@@ -318,13 +386,31 @@ namespace Q_A {
 	{
 		unsigned int Number = Domain.Size / sizeof(Element) - 1;
 		Element* midEleOrder = new Element[Number];
+		if (midEleOrder == nullptr) {
+			throw Element(MemoryOut, nullptr);
+		}
 		Element* DomainEleOrder = (Element*)Domain.KeySpace;
 		for (unsigned int midI = 0; midI < Number; midI++) {
 			midEleOrder[midI] = DomainEleOrder[midI + 1];
 		}
 		Range &= DomainEleOrder[Number];
+		try {
+			ReleaseElementFunction(EmptyElement, Domain);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				Element midElement(MapError, nullptr);
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				GetEleOrder(ElementPair, 1) &= midElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionException, nullptr);
+			}
+		}
 		Domain.Size = Number * sizeof(Element);
-		delete[] Domain.KeySpace;
 		Domain.KeySpace = (char*)midEleOrder;
 		return true;
 	}
@@ -334,11 +420,17 @@ namespace Q_A {
 	bool RandomPopElementOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = GetEleOrder(Domain, 0).Size / sizeof(Element) - 1;
+		if (Number == UINT_MAX) {
+			throw Element(OrderEmpty, nullptr);
+		}
 		unsigned int Place = GetUIntElement(GetEleOrder(Domain, 1));
 		if (Place >= Number) {
-			return false;
+			throw Element(OrderOut, nullptr);
 		}
 		Element* midEleOrder = new Element[Number];
+		if (midEleOrder == nullptr) {
+			throw Element(MemoryOut, nullptr);
+		}
 		Element* DomainEleOrder = (Element*)GetEleOrder(Domain, 0).KeySpace;
 		unsigned int midI;
 		for (midI = 0; midI < Place; midI++) {
@@ -348,7 +440,22 @@ namespace Q_A {
 		for (; midI < Number; midI++) {
 			midEleOrder[midI] = DomainEleOrder[midI + 1];
 		}
-		delete[] GetEleOrder(Domain, 0).KeySpace;
+		try {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 0));
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				Element midElement(MapError, nullptr);
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				GetEleOrder(ElementPair, 1) &= midElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionException, nullptr);
+			}
+		}
 		GetEleOrder(Domain, 0).Size = Number * sizeof(Element);
 		GetEleOrder(Domain, 0).KeySpace = (char*)midEleOrder;
 		return false;
@@ -497,7 +604,10 @@ namespace Q_A {
 	bool CopySetElementFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = sizeof(Set);
-		Range.KeySpace = (char*)new Set[1];
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			throw Element(MemoryOut, nullptr);
+		}
 		GetSetElement(Range).TestFunction = GetSetElement(Domain).TestFunction;
 		return true;
 	}
@@ -506,6 +616,9 @@ namespace Q_A {
 
 	bool SetSetParameterFunction(Element& Domain, Element& Range)
 	{
+		if (NullElementSetTest(GetSetElement(Range).SetParameter, NullElementSet)) {
+			throw Element(RezeroElement, nullptr);
+		}
 		GetSetElement(Range).SetParameter &= Domain;
 		return true;
 	}
@@ -534,7 +647,10 @@ namespace Q_A {
 
 	bool CarePointerFunction(Element& Domain, Element& Range)
 	{
-		*(Element*)Range.KeySpace &= Domain;
+		if (NullElementSetTest(*(Element*)(*(void**)Range.KeySpace), NullElementSet)) {
+			throw Element(RezeroElement,nullptr);
+		}
+		*(Element*)(*(void**)Range.KeySpace) &= Domain;
 		return true;
 	}
 

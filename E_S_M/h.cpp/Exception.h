@@ -10,4 +10,15 @@ namespace Q_A {
 
 	extern Map ThrowException;
 
+	namespace ExceptionCode {
+#define Success 0
+#define MemoryOut 1
+#define MapError 2
+#define RezeroElement 3
+#define OrderEmpty 4
+#define OrderOut 5
+#define ExceptionException 6
+
+	}
+
 }
