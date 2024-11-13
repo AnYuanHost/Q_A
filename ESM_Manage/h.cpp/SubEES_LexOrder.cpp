@@ -1,7 +1,34 @@
 #include"SubEES_LexOrder.h"
 
 namespace Q_A {
-	Element LexOrderEES;
+
+	bool LexOrderEESTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, S)) {
+			if (Ele.Size / sizeof(Element) == 3) {
+				if (SuperIndexSetTest(GetEleOrder(Ele, SEES_LO_SuperIndex), SuperIndexSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, SEES_LO_Order), ElementOrderSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, SEES_LO_Parameter), ElementOrderSet)) {
+					unsigned int OrderSize = GetEleOrder(Ele, SEES_LO_Order).Size / sizeof(Element);
+					if (!(UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Order), OrderSize - 2), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Order), OrderSize - 1), UIntSet))) {
+						return false;
+					}
+					if (!(BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Occupied), BoolSet) &&
+						BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Asc), BoolSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_PageSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_ExpandPage), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_RatainPage), UIntSet))) {
+						return false;
+					}
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	Set LexOrderEES(EmptyElement, LexOrderEESTest);
 
 	bool LexOrderEESSelectFunction(Element& Domain, Element& Range)
 	{
@@ -272,7 +299,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LexOrderEESSort(&NullElementSet, &SubElementEnvironmentSearcherSet, DefragmenterLexOrderEESFunction);
+	Map LexOrderEESSort(&NullElementSet, &LexOrderEES, LexOrderEESSortFunction);
 
 	bool NewLexOrderEESDefaultParameterFunction(Element& Domain, Element& Range)
 	{
@@ -355,7 +382,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutInformationLexOrderEES(&OrderedPairSet, &SubElementEnvironmentSearcherSet, PutInformationLexOrderEESFunction);
+	Map PutInformationLexOrderEES(&OrderedPairSet, &LexOrderEES, PutInformationLexOrderEESFunction);
 
 	bool PutSuperIndexLexOrderEESFunction(Element& Domain, Element& Range)
 	{
@@ -365,7 +392,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutSuperIndexLexOrderEES(&OrderedPairSet, &SubElementEnvironmentSearcherSet, PutSuperIndexLexOrderEESFunction);
+	Map PutSuperIndexLexOrderEES(&OrderedPairSet, &LexOrderEES, PutSuperIndexLexOrderEESFunction);
 	
 	bool ReadInformationLexOrderEESFunction(Element& Domain, Element& Range)
 	{
@@ -375,7 +402,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReadInformationLexOrder(&OrderedPairSet, &SubElementEnvironmentSearcherSet, ReadInformationLexOrderEESFunction);
+	Map ReadInformationLexOrder(&OrderedPairSet, &NullElementSet, ReadInformationLexOrderEESFunction);
 
 	bool ReadSuperIndexLexOrderEESFunction(Element& Domain, Element& Range)
 	{
@@ -385,7 +412,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReadSuperIndexLexOrderEES(&OrderedPairSet, &SubElementEnvironmentSearcherSet, ReadSuperIndexLexOrderEESFunction);
+	Map ReadSuperIndexLexOrderEES(&OrderedPairSet, &NullElementSet, ReadSuperIndexLexOrderEESFunction);
 
 	bool LoginLexOrderEESFunction(Element& Domain, Element& Range)
 	{
@@ -457,7 +484,7 @@ constexpr unsigned int LLOEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map LoginLexOrderEES(&OrderedPairSet, &SubElementEnvironmentSearcherSet, LoginLexOrderEESFunction);
+	Map LoginLexOrderEES(&OrderedPairSet, &LexOrderEES, LoginLexOrderEESFunction);
 
 	bool LogoutLexOrderEESFunction(Element& Domain, Element& Range)
 	{
@@ -484,7 +511,7 @@ constexpr unsigned int LLOEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map LogoutLexOrderEES(&StreamSet, &SubElementEnvironmentSearcharSet, LogoutLexOrderEESFunction);
+	Map LogoutLexOrderEES(&StreamSet, &LexOrderEES, LogoutLexOrderEESFunction);
 
 	bool DefragmentLexOrderEESFunction(Element& Domain, Element& Range)
 	{
@@ -527,9 +554,9 @@ constexpr unsigned int LLOEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map DefragmentLexOrderEES(&NullElementSet, &SubElementEnvironmentSearcherSet, DefragmentLexOrderEESFunction);
+	Map DefragmentLexOrderEES(&NullElementSet, &LexOrderEES, DefragmentLexOrderEESFunction);
 
-	bool FirstLexOrderEESFunction(Element& Domain, Element& Range)
+	bool FirstEmptyLexOrderEESFunction(Element& Domain, Element& Range)
 	{
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SEES_LO_Parameter), SEES_LO_PageSize));
 		unsigned int OrderSize = GetEleOrder(Domain, SEES_LO_Order).Size / sizeof(Element);
@@ -567,13 +594,13 @@ constexpr unsigned int LLOEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map FirstLexOrderEES(&SubElementEnvironmentSearcherSet, &UIntSet, FirstLexOrderEESFunction);;
+	Map FirstEmptyLexOrderEES(&LexOrderEES, &UIntSet, FirstEmptyLexOrderEESFunction);;
 
-	bool NextLexOrderEESFunction(Element& Domain, Element& Range)
+	bool NextAddressLexOrderEESFunction(Element& Domain, Element& Range)
 	{
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0));
 		return true;
 	}
 
-	Map NextLexOrderEES(&OrderedPairSet, &UIntSet, NextLexOrderEESFunction);
+	Map NextAddressLexOrderEES(&OrderedPairSet, &UIntSet, NextAddressLexOrderEESFunction);
 }

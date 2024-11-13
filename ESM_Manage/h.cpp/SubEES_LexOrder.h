@@ -6,7 +6,6 @@
 #include"../../ESM_Manage/h.cpp/ESM_Manage_Lib.h"
 
 namespace Q_A {
-	extern Element LexOrderEES;
 
 	namespace SubEES_LexOrder {
 #define		SEES_LO_SuperIndex		0
@@ -18,6 +17,10 @@ namespace Q_A {
 	#define		SEES_LO_ExpandPage		3
 	#define		SEES_LO_RatainPage		4
 	}
+
+	bool LexOrderEESTest(Element& Ele, Set& S);
+
+	extern Set LexOrderEES;
 
 	bool LexOrderEESSelectFunction(Element& Domain, Element& Range);
 
@@ -71,11 +74,11 @@ namespace Q_A {
 
 	extern Map DefragmentLexOrderEES;
 
-	bool FirstLexOrderEESFunction(Element& Domain, Element& Range);
+	bool FirstEmptyLexOrderEESFunction(Element& Domain, Element& Range);
 
-	extern Map FirstLexOrderEES;
+	extern Map FirstEmptyLexOrderEES;
 	
-	bool NextLexOrderEESFunction(Element& Domain, Element& Range);
+	bool NextAddressLexOrderEESFunction(Element& Domain, Element& Range);
 
-	extern Map NextLexOrderEES;
+	extern Map NextAddressLexOrderEES;
 }

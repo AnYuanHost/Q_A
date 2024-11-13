@@ -928,7 +928,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map RetainElementEnvironmentSearcher;
+	Map RetainElementEnvironmentSearcher(&NullElementSet, &ElementEnvironmentSearcher, RetainElementEnvironmentSearcherFunction);
 
 	bool SelectEES_SISFunction(Element& Domain, Element& Range)
 	{
@@ -1392,7 +1392,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map GetUIntEES_SIS(&OrderedPairSet, &UIntSet, GetUIntEES_SISFunction);
+	Map GetUIntEES_SIS(&OrderedPairSet, &NullElementSet, GetUIntEES_SISFunction);
 
 	bool PutSuperIndexEES_SISFunction(Element& Domain, Element& Range)
 	{
