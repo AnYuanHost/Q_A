@@ -38,7 +38,7 @@ namespace Q_A {
 						}
 						else return false;
 					}
-					EleOrder = &GetEleOrder(Ele, EESMap);
+					EleOrder = &GetEleOrder(GetEleOrder(Ele, EESMap), SISMap);
 					OrderSize = EleOrder->Size;
 					for (midI = 0; midI < OrderSize; midI++) {
 						MapOrderSize = GetEleOrder(*EleOrder, midI).Size / sizeof(Element);
@@ -62,10 +62,26 @@ namespace Q_A {
 						return false;
 					}
 
-					if (GetBoolElement(BoolState)) {
+					if (!GetBoolElement(BoolState)) {
 						ReleaseElementFunction(EmptyElement, BoolState);
-						return true;
+						return false;
 					}
+
+					EleOrder = &GetEleOrder(GetEleOrder(Ele, EESMap), EEMap);
+					OrderSize = EleOrder->Size;
+					for (midI = 0; midI < OrderSize; midI++) {
+						MapOrderSize = GetEleOrder(*EleOrder, midI).Size / sizeof(Element);
+						for (midJ = 0; midJ < MapOrderSize; midJ++) {
+							if (!MapSetTest(
+								GetEleOrder(GetEleOrder(*EleOrder, midI), midJ),
+								MapSet
+							)) {
+								return false;
+							}
+						}
+					}
+
+					return true;
 				}
 			}
 		}

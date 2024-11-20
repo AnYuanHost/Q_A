@@ -58,6 +58,11 @@ namespace Q_A {
 		#define		SISPutSuperIndex	15
 		#define		SISPutUInt			16
 		#define		SISGetFEAddress		17
+	#define		EEMap				1
+		#define		EEExpand			0
+		#define		EEGetElement		1
+		#define		EEPutElement		2
+		#define		EERatain			3
 	}
 
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S);

@@ -11,6 +11,14 @@ namespace Q_A {
                 if (SuperIndexSetTest(GetEleOrder(Ele, EleEnvSuperIndex), SuperIndexSet) &&
                     ElementOrderSetTest(GetEleOrder(Ele, EleEnvOrder), ElementOrderSet) &&
                     ElementOrderSetTest(GetEleOrder(Ele, EleEnvParameter), ElementOrderSet)) {
+                    if (GetEleOrder(Ele, EleEnvParameter).Size / sizeof(Element) != 5) {
+                        return false;
+                    }
+                    for (unsigned int midI = 0; midI < 5; midI++) {
+                        if (!UIntSetTest(GetEleOrder(GetEleOrder(Ele, EleEnvParameter), midI), UIntSet)) {
+                            return false;
+                        }
+                    }
                     return true;
                 }
             }
@@ -63,7 +71,7 @@ namespace Q_A {
 
     Map ElementEnvironmentGetSuperIndex(&ElementEnvironmentSet, &NullElementSet, ElementEnvironmentGetSuperIndexFunction);
 
-    bool ElementEnvironmentAddSpaceFunction(Element& Domain, Element& Range)
+    bool ElementEnvironmentExpandFunction(Element& Domain, Element& Range)
     {
         unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd));
         unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd));
@@ -102,7 +110,7 @@ namespace Q_A {
         return true;
     }
 
-    Map ElementEnvironmentAddSpace(&NullElementSet, &ElementEnvironmentSet, ElementEnvironmentAddSpaceFunction);
+    Map ElementEnvironmentExpand(&NullElementSet, &ElementEnvironmentSet, ElementEnvironmentExpandFunction);
 
     bool ElementEnvironmentGetElementFunction(Element& Domain, Element& Range)
     {

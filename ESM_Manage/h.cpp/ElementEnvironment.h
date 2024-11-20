@@ -33,9 +33,9 @@ namespace Q_A {
 
 	extern Map ElemntEnvironmentGetSuperIndex;
 
-	bool ElementEnvironmentAddSpaceFunction(Element& Domain, Element& Range);
+	bool ElementEnvironmentExpandFunction(Element& Domain, Element& Range);
 
-	extern Map ElementEnvironmentAddSpace;
+	extern Map ElementEnvironmentExpand;
 
 	bool ElementEnvironmentGetElementFunction(Element& Domain, Element& Range);
 	
