@@ -94,6 +94,14 @@ namespace Q_A {
 
 	Map NewUIntElement(&NullElementSet, &NullElementSet, NewUIntElementFunction);
 
+	bool UIntZeroFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = 0;
+		return true;
+	}
+
+	Map UIntZero(&NullElmentSet, &UIntSet, UIntZeroFunction);
+
 	bool DoubleSetTest(Element& Ele, Set& S)
 	{
 		return Ele.Size == sizeof(double);

@@ -68,7 +68,11 @@ namespace Q_A {
 
 	extern Set UIntSet;
 
-	bool ResizeElementFun(Element& Domain, Element& Range);
+	bool NewUIntElementFunction(Element& Domain, Element& Range);
+
+	extern Map NewUIntElement;
+
+	bool ResizeElementFunction(Element& Domain, Element& Range);
 
 	extern Map ResizeElement;
 
@@ -121,6 +125,14 @@ namespace Q_A {
 	bool ElementOrderSetTest(Element& Ele, Set& S);
 
 	extern Set ElementOrderSet;
+
+	bool ElementOrderationFunction(Element& Domain, Element& Range);
+
+	extern Map ElementOrderation;
+
+	bool ElementOrderMergeFunction(Element& Domain, Element& Range);
+
+	extern Map ElementOrderMerge;
 
 	bool ElementOrderIndexPairSetTest(Element& Ele, Set& S);
 

@@ -14,7 +14,7 @@ namespace Q_A {
 	#define		EleEnvPageEnd			1
 	#define		EleEnvEnd				2
 	#define		EleEnvPageExpand		3
-	#define		EleEnvPageRatain		4
+	#define		EleEnvPageRetain		4
 	}
 
 	bool ElementEnvironmentSetTest(Element& Ele, Set& S);
@@ -45,13 +45,33 @@ namespace Q_A {
 
 	extern Map ElementEnvironmentPutElement;
 
-	bool ElementEnvironmentRatainFunction(Element& Domain, Element& Range);
+	bool ElementEnvironmentRetainFunction(Element& Domain, Element& Range);
 	
-	extern Map ElementEnvironmentRatain;
+	extern Map ElementEnvironmentRetain;
+
+	bool ElementEnvironmentNextAddressFunction(Element& Domain, Element& Range);
+
+	extern Map ElementEnvrionmentNextAddress;
+
+	bool ReleaseElementEnvironmentFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseElementEnvironment;
 
 	namespace Code_Test {
 		bool NewElementEnvironmentTestFunction(Element& Domain, Element& Range);
 
 		extern Map NewElementEnvironmentTest;
+
+		bool ElementEnvironmentExpandTestFunction(Element& Domain, Element& Range);
+
+		extern Map ElementEnvironmentExpandTest;
+
+		bool ReleaseElementEnvironmentTestFunction(Element& Domain, Element& Range);
+
+		extern Map ReleaseElementEnvironmentTest;
+
+		bool EleEnvTotalTestFunction(Element& Domain, Element& Range);
+
+		extern Map EleEnvTotalTest;
 	}
 }

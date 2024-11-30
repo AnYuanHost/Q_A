@@ -121,7 +121,7 @@ namespace Q_A {
 
 	Set UIntSet(EmptyElement, UIntSetTest);
 
-	bool ResizeElementFun(Element& Domain, Element& Range)
+	bool ResizeElementFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = GetUIntElement(Domain);
 		Range.KeySpace = new char[Range.Size];
@@ -131,7 +131,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ResizeElement(&UIntSet, &NullElementSet, ResizeElementFun);
+	Map ResizeElement(&UIntSet, &NullElementSet, ResizeElementFunction);
 
 	bool ReleaseElementFunction(Element& Doamin, Element& Range)
 	{
@@ -257,6 +257,47 @@ namespace Q_A {
 	}
 
 	Set ElementOrderSet(EmptyElement, ElementOrderSetTest);
+
+	bool ElementOrderationFunction(Element& Domain, Element& Range)
+	{
+		Element midElement;
+		midElement.Size = sizeof(Element);
+		midElement.KeySpace = (char*)&Range;
+		Range &= midElement;
+		return true;
+	}
+
+	Map ElementOrderation(&NullElementSet, &UniversalSet, ElementOrderationFunction);
+
+	bool ElementOrderMergeFunction(Element& Domain, Element& Range)
+	{
+		unsigned int AimSize = (GetEleOrder(Domain, 0).Size + GetEleOrder(Domain, 1).Size) / sizeof(Element);
+		unsigned int OrderSize;
+		unsigned int midI, Index;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = AimSize;
+
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		OrderSize = GetEleOrder(Domain, 0).Size / sizeof(Element);
+		for (midI = 0, Index = 0; midI < OrderSize; midI++, Index++) {
+			GetEleOrder(Range, Index) &= GetEleOrder(GetEleOrder(Domain, 0), midI);
+		}
+
+		OrderSize = GetEleOrder(Domain, 1).Size / sizeof(Element);
+		for (midI, Index; midI < OrderSize; midI++, Index++) {
+			GetEleOrder(Range, Index) &= GetEleOrder(GetEleOrder(Domain, 1), midI);
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 0));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 1));
+
+		return false;
+	}
+
+	Map ElementOrderMerge(&OrderedPairSet, &NullElementSet, ElementOrderMergeFunction);
 
 	bool ElementOrderIndexPairSetTest(Element& Ele, Set& S)
 	{

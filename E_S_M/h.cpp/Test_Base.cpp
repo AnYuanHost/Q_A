@@ -16,4 +16,57 @@ namespace Q_A {
     }
 
     Set TestScorePair(EmptyElement, TestScorePairTest);
+
+    bool NewTestScorePairFunction(Element& Domain, Element& Range)
+    {
+        NewOrderedPairFunction(EmptyElement, Range);
+        NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 0));
+        NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 1));
+        return true;
+    }
+
+    Map NewTestScorePair(&NullElementSet, &NullElementSet, NewTestScorePairFunction);
+
+    bool ZeroTestScorePairFunction(Element& Domain, Element& Range)
+    {
+        GetUIntElement(GetEleOrder(Range, 0)) = 0;
+        GetUIntElement(GetEleOrder(Range, 1)) = 0;
+        return true;
+    }
+
+    Map ZeroTestScorePair(&NullElmeentSet, &TestScorePair, ZeroTestScorePairFunction);
+
+    bool BoolAddTestScorePairFunction(Element& Domain, Element& Range)
+    {
+        if (GetBoolElement(Domain)) {
+            GetUIntElement(GetEleOrder(Range, 0))++;
+        }
+        GetUIntElement(GetEleOrder(Range, 1))++;
+        return true;
+    }
+
+    Map BoolAddTestScorePair(&BoolSet, &TestScorePair, BoolAddTestScorePairFunction);
+
+    bool AddTestScorePairFunction(Element& Domain, Element& Range)
+    {
+        GetUIntElement(GetEleOrder(Range, 0)) =
+            GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), 0)) +
+            GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), 0));
+        GetUIntElement(GetEleOrder(Range, 1)) =
+            GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), 1)) +
+            GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), 1));
+        return true;
+    }
+
+    Map AddTestScorePair(&OrderedPairSet, &TestScorePair, AddTestScorePairFunction);
+
+    bool ReleaseTestScorePairFunction(Element& Domain, Element& Range)
+    {
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1));
+        ReleaseElementFunction(EmptyElement, Range);
+        return true;
+    }
+
+    Map ReleaseTestScorePair(&NullElement, &TestScorePair, ReleaseTestScorePairFunction);
 }

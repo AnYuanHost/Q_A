@@ -8,4 +8,23 @@ namespace Q_A{
 
 	extern Set TestScorePair;
 
+	bool NewTestScorePairFunction(Element& Domain, Element& Range);
+
+	extern Map NewTestScorePair;
+
+	bool ZeroTestScorePairFunction(Element& Domain, Element& Range);
+
+	extern Map ZeroTestScorePair;
+
+	bool BoolAddTestScorePairFunction(Element& Domain, Element& Range);
+
+	extern Map BoolAddTestScorePair;
+
+	bool AddTestScorePairFunction(Element& Domain, Element& Range);
+
+	extern Map AddScorePair;
+
+	bool ReleaseTestScorePairFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseTestScorePair;
 }

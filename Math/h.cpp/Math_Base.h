@@ -54,7 +54,11 @@ namespace Q_A {
 
 	extern Map NewUIntElement;
 
-	extern void* BaseMathFunctionMapPointer[6];
+	bool UIntZeroFunction(Element& Domain, Element& Range);
+
+	extern Map UIntZero;
+
+	//extern void* BaseMathFunctionMapPointer[6];
 
 #define GetDoubleElement(Ele) (*(double*)Ele.KeySpace)
 

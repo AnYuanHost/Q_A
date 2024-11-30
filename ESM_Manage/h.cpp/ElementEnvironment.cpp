@@ -47,8 +47,8 @@ namespace Q_A {
         GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize)) = 32;
         NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageExpand));
         GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageExpand)) = 2;
-        NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRatain));
-        GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRatain)) = 3;
+        NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRetain));
+        GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRetain)) = 3;
 
         return true;
     }
@@ -132,13 +132,13 @@ namespace Q_A {
 
     Map ElementEnvironmentPutElement(&OrderedPairSet, &ElementEnvironmentSet, &ElementEnvironmentPutElementFunction);
 
-    bool ElementEnvironmentRatainFunction(Element& Domain, Element& Range)
+    bool ElementEnvironmentRetainFunction(Element& Domain, Element& Range)
     {
         unsigned int midI;
 
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize));
         unsigned int AimEndAddress = GetUIntElement(Domain);
-        unsigned int PageRatain = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRatain));
+        unsigned int PageRatain = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRetain));
 
         unsigned int OrderSize = GetEleOrder(Range, EleEnvOrder).Size / sizeof(Element);
 
@@ -179,16 +179,177 @@ namespace Q_A {
         return true;
     }
 
-    Map ElementEnvironmentRatain(&UIntSet, &ElementEnvironmentSet, &ElementEnvironmentRatainFunction);
+    Map ElementEnvironmentRetain(&UIntSet, &ElementEnvironmentSet, &ElementEnvironmentRetainFunction);
+
+    bool ElementEnvironmentNextAddressFunction(Element& Domain, Element& Range)
+    {
+        GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd))
+            * GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize))
+            + GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd));
+        return true;
+    }
+
+    Map ElementEnvironmentNextAddress(&ElementEnvironmentSet, &UIntSet, ElementEnvironmentNextAddressFunction);
+
+    bool ReleaseElementEnvironmentFunction(Element& Domain, Element& Range)
+    {
+        unsigned int midI;
+
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EleEnvSuperIndex));
+
+        for (midI = 0; midI < GetEleOrder(Range, EleEnvOrder).Size / sizeof(Element);midI++) {
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvOrder), midI));
+        }
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EleEnvOrder));
+
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageExpand));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRetain));
+
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EleEnvParameter));
+
+        return true;
+    }
+
+    Map ReleaseElementEnvironment(&NullElementSet, &ElementEnvironmentSet, &ReleaseEelemntEnvironmentFunction);
 
     namespace Code_Test {
         bool NewElementEnvironmentTestFunction(Element& Domain, Element& Range)
         {
-            Element AimElementEnvironment;
-            NewElementEnvironmentFunction(EmptyElement, AimElementEnvironment);
+            Element BoolElement;
+            NewBoolElementFunction(EmptyElement, BoolElement);
+
+            bool ExcState;
+
+            try {
+                NewElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 0));
+
+                throw Element(Success, nullptr);
+            }
+            catch (Element& MapException) {
+
+                try {
+
+                    if (NullElementSetTest(MapException, NullElementSet)) {
+                        GetBoolElement(BoolElement) = ElementEnvironmentSetTest(GetEleOrder(Range, 0), ElementEnvironmentSet);
+                    }
+                    else {
+                        GetBoolElement(BoolElement) = false;
+                        throw Element(Success, nullptr);
+                    }
+
+                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+                    throw Element(Success, nullptr);
+
+                }
+                catch (Element& TestException) {
+                    if (NullElementSetTest(MapException, NullElementSet) &&
+                        NullElementSetTest(TestException, NullElementSet)) {
+                        throw Element(Success, nullptr);
+                    }
+                    else {
+                        try {
+                            ExcState = false;
+
+                            Element PairException;
+                            NewOrderedPairFunction(EmptyElement, PairException);
+                            GetEleOrder(PairException, 0) &= MapException;
+                            GetEleOrder(PairException, 1) &= TestException;
+
+                            ExcState = true;
+                            throw PairException;
+                        }
+                        catch (Element& ExcException) {
+                            if (ExcState) {
+                                throw ExcException;
+                            }
+                            else {
+                                throw Element(ExceptionException, nullptr);
+                            }
+                        }
+                    }
+                }
+            }
+
             return true;
         }
 
-        Map NewElementEnvironmentTest(&NullElementSet, &NullElementSet, NewElementEnvironmentTestFunction);
+        Map NewElementEnvironmentTest(&NullElementSet, &OrderedPairSet, NewElementEnvironmentTestFunction);
+
+        bool ElementEnvironmentExpandTestFunction(Element& Domain, Element& Range)
+        {
+            Element BoolElement;
+            NewBoolElementFunction(EmptyElement, BoolElement);
+
+            unsigned int midI;
+
+            for (midI = 0; midI < 100; midI++) {
+                ElementEnvironmentExpandFunction(EmptyElement, GetEleOrder(Range, 0));
+
+                GetBoolElement(BoolElement) = (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
+                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +
+                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvEnd))) == midI + 1;
+
+                BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+            }
+
+            return true;
+        }
+
+        Map ElementEnvironmentExpandTest(&NullElementSet, &OrderedPairSet, ElementEnvironmentExpandTestFunction);
+
+        bool ReleaseElementEnvironmentTestFunction(Element& Domain, Element& Range)
+        {
+            ReleaseElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 1));
+
+            return true;
+        }
+
+        Map ReleaseElementEnvironmentTest(&NullElementSet, &OrderedPairSet, ReleaseElementEnvironmentTestFunction);
+
+        bool EleEnvTotalTestFunction(Element& Domain, Element& Range)
+        {
+            Element UnitScore;
+            NewTestScorePairFunction(EmptyElement, UnitScore);
+
+            Element midScore;
+            NewTestScorePairFunction(EmptyElement, midScore);
+
+            Element EleEnvElement;
+
+            Element TestParameterPair;
+            NewOrderedPairFunction(EmptyElement, TestParameterPair);
+
+            GetEleOrder(TestParameterPair, 0) &= EleEnvElement;
+            GetEleOrder(TestParameterPair, 1) |= UnitScore;
+
+            NewElementEnvironmentTestFunction(EmptyElement, TestParameterPair);
+
+            EleEnvElement &= GetEleOrder(TestParameterPair, 0);
+
+            GetEleOrder(TestParameterPair, 0) |= Range;
+
+            AddTestScorePairFunction(TestParameterPair, Range);
+
+            ZeroTestScorePairFunction(EmptyElement, UnitScore);
+
+            GetEleOrder(TestParameterPair, 0) |= EleEnvElement;
+            GetEleOrder(TestParameterPair, 1) |= UnitScore;
+
+            ElementEnvironmentExpandTestFunction(EmptyElement, TestParameterPair);
+
+            GetEleOrder(TestParameterPair, 0) |= Range;
+
+            AddTestScorePairFunction(TestParameterPair, Range);
+
+            ZeroTestScorePairFunction(EmptyElement, UnitScore);
+
+            return false;
+        }
+
+        Map EleEnvTotalTest(&NullElementSet, &TestScorePair , EleEnvTotalTestFunction);
     }
 }

@@ -36,7 +36,7 @@ namespace Q_A {
 	#define 	SISParameter		0
 		#define 	SISPageSize			0
 		#define 	SISExpandSize		1
-		#define 	SISRetainSize		2
+		#define 	SISRatainSize		2
 		#define		SISNextAddress		3
 #define 	EESMap				4
 	#define		SISMap				0
@@ -51,18 +51,20 @@ namespace Q_A {
 		#define		SISNewAddress		8
 		#define		SISFirstAddress		9
 		#define		SISNextAddress		10
-		#define		SISReleaseAddress		11
+		#define		SISReleaseAddress	11
 		#define		SISDefragment		12
 		#define		SISGetSuperIndex	13
 		#define		SISGetUInt			14
 		#define		SISPutSuperIndex	15
 		#define		SISPutUInt			16
-		#define		SISGetFEAddress		17
 	#define		EEMap				1
 		#define		EEExpand			0
 		#define		EEGetElement		1
 		#define		EEPutElement		2
 		#define		EERatain			3
+		#define		EENewAddress		4
+		#define		EEReleaseAddress	5
+		#define		EENextAddress		6
 	}
 
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S);
