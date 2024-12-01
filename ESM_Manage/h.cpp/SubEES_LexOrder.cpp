@@ -2,6 +2,8 @@
 
 namespace Q_A {
 
+	using namespace SubEES_LexOrder;
+
 	bool LexOrderEESTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, S)) {
@@ -455,7 +457,7 @@ namespace Q_A {
 			GetEleOrder(Range, SEES_LO_Order) &= midEle;
 		}
 
-constexpr unsigned int LLOEESF_0 = __LINE__ + 1;
+unsigned int LLOEESF_0 = __LINE__ + 1;
 		try {
 			CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageEnd), End << 1));
 			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageEnd), (End << 1) | 0x1));

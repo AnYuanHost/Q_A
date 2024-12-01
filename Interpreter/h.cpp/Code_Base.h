@@ -3,7 +3,7 @@
 #include"../../Math/h.cpp/All_Math.h"
 
 namespace Q_A {
-	constexpr unsigned int High_1_UInt = 1 << (sizeof(unsigned int) * 8 - 1);
+	unsigned int High_1_UInt = 1 << (sizeof(unsigned int) * 8 - 1);
 
 	bool PermutationDeviceParameterSetTest(Element& Ele, Set& S);
 

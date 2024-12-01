@@ -2,6 +2,8 @@
 
 namespace Q_A {
 
+    using namespace ElementEnvironment;
+
     Element ElementEnvironment_Root;
 
     bool ElementEnvironmentSetTest(Element& Ele, Set& S)
@@ -226,7 +228,7 @@ namespace Q_A {
             try {
                 NewElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 0));
 
-                throw Element(Success, nullptr);
+                throw Element(ExceptionCode::Success, nullptr);
             }
             catch (Element& MapException) {
 
@@ -234,21 +236,24 @@ namespace Q_A {
 
                     if (NullElementSetTest(MapException, NullElementSet)) {
                         GetBoolElement(BoolElement) = ElementEnvironmentSetTest(GetEleOrder(Range, 0), ElementEnvironmentSet);
+
+                        BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+                        throw Element(ExceptionCode::Success, nullptr);
                     }
                     else {
                         GetBoolElement(BoolElement) = false;
-                        throw Element(Success, nullptr);
+
+                        BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+                        throw Element(ExceptionCode::Success, nullptr);
                     }
-
-                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
-
-                    throw Element(Success, nullptr);
 
                 }
                 catch (Element& TestException) {
                     if (NullElementSetTest(MapException, NullElementSet) &&
                         NullElementSetTest(TestException, NullElementSet)) {
-                        throw Element(Success, nullptr);
+                        throw Element(ExceptionCode::Success, nullptr);
                     }
                     else {
                         try {
@@ -267,7 +272,7 @@ namespace Q_A {
                                 throw ExcException;
                             }
                             else {
-                                throw Element(ExceptionException, nullptr);
+                                throw Element(ExceptionCode::ExceptionException, nullptr);
                             }
                         }
                     }
@@ -284,10 +289,21 @@ namespace Q_A {
             Element BoolElement;
             NewBoolElementFunction(EmptyElement, BoolElement);
 
+            bool ExcState;
+
             unsigned int midI;
 
             for (midI = 0; midI < 100; midI++) {
-                ElementEnvironmentExpandFunction(EmptyElement, GetEleOrder(Range, 0));
+                try {
+                    ElementEnvironmentExpandFunction(EmptyElement, GetEleOrder(Range, 0));
+
+                    unsigned int Test = std::ios::app;
+
+                    throw Element(ExceptionCode::Success, nullptr);
+                }
+                catch (Element MapException) {
+
+                }
 
                 GetBoolElement(BoolElement) = (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
                     GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +

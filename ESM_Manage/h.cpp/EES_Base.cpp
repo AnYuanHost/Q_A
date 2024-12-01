@@ -1,6 +1,9 @@
 #include"EES_Base.h"
 
 namespace Q_A {
+
+	using namespace ElementEnvironmentSearcher;
+
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
@@ -413,7 +416,7 @@ namespace Q_A {
 
 		GetEleOrder(ParaOrder, 0) |= EENIndex;
 		GetEleOrder(ParaOrder, 1) |= Domain;
-		constexpr unsigned int LEESF_0 = __LINE__ + 1;
+		unsigned int LEESF_0 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISLogin)).MapActive(
 				ParaOrder,
@@ -436,7 +439,7 @@ namespace Q_A {
 		
 		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 1);
 		GetEleOrder(ParaOrder, 1) |= LoginSuperIndex;
-		constexpr unsigned int LEESF_1 = __LINE__ + 1;
+		unsigned int LEESF_1 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESLogin)).MapActive(
 				ParaOrder,
@@ -499,7 +502,7 @@ namespace Q_A {
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
 		GetEleOrder(ParaPair, 1) |= Range;
-constexpr unsigned int LEESF_0 = __LINE__ + 1;
+unsigned int LEESF_0 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SubEESEle), SubEESIndex), SubEESMap), SubEESLogout)).MapActive(
 				ParaPair,
@@ -529,7 +532,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 			return true;
 		}
 
-		constexpr unsigned int LEESF_1 = __LINE__ + 1;
+		unsigned int LEESF_1 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISLogout)).MapActive(
 				midSuperIndex,
@@ -573,7 +576,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 
 		OrderSize = OrderPointer->Size / sizeof(Element);
 
-		constexpr unsigned int SEESF_0 = __LINE__ + 2;
+		unsigned int SEESF_0 = __LINE__ + 2;
 		for (midI = 0; midI < OrderSize; midI++) {
 			try {
 				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(*OrderPointer, midI), SubEESMap), SubEESSort)).MapActive(
@@ -603,7 +606,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 			}
 		}
 
-		constexpr unsigned int SEESF_1 = __LINE__ + 1;
+		unsigned int SEESF_1 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISSort)).MapActive(
 				EmptyElement,
@@ -672,7 +675,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 			throw Element(MemoryOut, nullptr);
 		}
 
-		constexpr unsigned int DEESF_0 = __LINE__ + 1;
+		unsigned int DEESF_0 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, EESMap), SISMap), SISGetLeastSI)).MapActive(
@@ -684,7 +687,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 
 		}
 
-		constexpr unsigned int DEESF_1 = __LINE__ + 2;
+		unsigned int DEESF_1 = __LINE__ + 2;
 		for (midI = 0; midI < SubEESNumber; midI++) {
 			try {
 				SubEESIndexOrder[midI] = midI;
@@ -711,7 +714,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 					);
 
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(SubEESSuperIndexOrder, midI);
-				constexpr unsigned int DEESF_2 = __LINE__ + 2;
+				unsigned int DEESF_2 = __LINE__ + 2;
 				for (midJ = 0; midJ < midI; midJ++) {
 					GetEleOrder(ParaPair, 1) |= GetEleOrder(SubEESSuperIndexOrder, midJ);
 					SuperIndexLessFunction(ParaPair, BoolState);
@@ -750,7 +753,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 			}
 		}
 
-		constexpr unsigned int DEESF_3 = __LINE__ + 3;
+		unsigned int DEESF_3 = __LINE__ + 3;
 		for (midI = 0; midI < SubEESNumber; midI++) {
 			ElePointer = &GetEleOrder(GetEleOrder(Range, EESSubEES), midI);
 			ExcUInt = 0;
@@ -762,7 +765,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 
 				GetEleOrder(EndTestPair, 0) |= GetEleOrder(SubEESEndAddressOrder, midI);
 
-				constexpr unsigned int SEESF_4 = __LINE__ + 1;
+				unsigned int SEESF_4 = __LINE__ + 1;
 				while (1) {
 					try {
 						GetEleOrder(EndTestPair, 1) |= AddressElement;
@@ -913,7 +916,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 			}
 		}
 
-		constexpr unsigned int DEESF_6 = __LINE__ + 1;
+		unsigned int DEESF_6 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISDefragment)).MapActive(
 				EmptyElement,
@@ -1082,7 +1085,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 		Element ParameterPair;
 		NewOrderedPairFunction(EmptyElement, ParameterPair);
 
-		constexpr unsigned int LEES_SISF_0 = __LINE__ + 1;
+		unsigned int LEES_SISF_0 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESMap), SISMap), SISSelect)).MapActive(
 				Domain, midUIntElement
@@ -1111,7 +1114,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 
 		GetEleOrder(GetEleOrder(*PageOrder, PageEnd), (End << 1) | 1) &= GetEleOrder(Domain, 0);
 
-		constexpr unsigned int LEES_SISF_1 = __LINE__ + 1;
+		unsigned int LEES_SISF_1 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESMap), SISMap), SISNext)).MapActive(
 				Domain, SuperIndex
@@ -1172,7 +1175,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 		Element AddressElement;
 		NewUIntElementFunction(EmptyElement, AddressElement);
 
-		constexpr unsigned int LEES_SISF_0 = __LINE__ + 1;
+		unsigned int LEES_SISF_0 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISSelect)).MapActive(
 				Domain,
@@ -1200,7 +1203,7 @@ constexpr unsigned int LEESF_0 = __LINE__ + 1;
 		unsigned int Address = GetUIntElement(AddressElement);
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISPageSize));
 
-		constexpr unsigned int LEES_SISF_1 = __LINE__ + 1;
+		unsigned int LEES_SISF_1 = __LINE__ + 1;
 		try {
 			ReleaseElementFunction(EmptyElement,
 				GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder),

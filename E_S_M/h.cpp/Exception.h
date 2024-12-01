@@ -11,13 +11,13 @@ namespace Q_A {
 	extern Map ThrowException;
 
 	namespace ExceptionCode {
-#define Success 0
-#define MemoryOut 1
-#define MapError 2
-#define RezeroElement 3
-#define OrderEmpty 4
-#define OrderOut 5
-#define ExceptionException 6
+constexpr unsigned int Success =				0;
+constexpr unsigned int MemoryOut =				1;
+constexpr unsigned int MapError =				2;
+constexpr unsigned int RezeroElement =			3;
+constexpr unsigned int OrderEmpty =				4;
+constexpr unsigned int OrderOut =				5;
+constexpr unsigned int ExceptionException =		6;
 
 	}
 

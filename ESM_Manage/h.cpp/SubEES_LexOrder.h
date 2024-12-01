@@ -8,14 +8,14 @@
 namespace Q_A {
 
 	namespace SubEES_LexOrder {
-#define		SEES_LO_SuperIndex		0
-#define		SEES_LO_Order			1
-#define		SEES_LO_Parameter		2
-	#define		SEES_LO_Occupied		0
-	#define		SEES_LO_Asc				1
-	#define		SEES_LO_PageSize		2
-	#define		SEES_LO_ExpandPage		3
-	#define		SEES_LO_RatainPage		4
+constexpr unsigned int		SEES_LO_SuperIndex		=	0;
+constexpr unsigned int		SEES_LO_Order			=	1;
+constexpr unsigned int		SEES_LO_Parameter		=	2;
+	constexpr unsigned int		SEES_LO_Occupied		=	0;
+	constexpr unsigned int		SEES_LO_Asc				=	1;
+	constexpr unsigned int		SEES_LO_PageSize		=	2;
+	constexpr unsigned int		SEES_LO_ExpandPage		=	3;
+	constexpr unsigned int		SEES_LO_RatainPage		=	4;
 	}
 
 	bool LexOrderEESTest(Element& Ele, Set& S);

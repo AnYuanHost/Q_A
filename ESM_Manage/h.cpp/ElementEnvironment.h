@@ -2,19 +2,22 @@
 #include"../../E_S_M/h.cpp/All_E_S_M.h"
 #include "../../Math/h.cpp/All_Math.h"
 
+#include<fstream>
+#include<iostream>
+
 namespace Q_A {
 
 	extern Element ElementEnvironment_Root;
 
 	namespace ElementEnvironment {
-#define		EleEnvSuperIndex		0
-#define		EleEnvOrder				1
-#define		EleEnvParameter			2
-	#define		EleEnvPageSize			0
-	#define		EleEnvPageEnd			1
-	#define		EleEnvEnd				2
-	#define		EleEnvPageExpand		3
-	#define		EleEnvPageRetain		4
+constexpr unsigned int EleEnvSuperIndex		=		0;
+constexpr unsigned int EleEnvOrder			=		1;
+constexpr unsigned int EleEnvParameter		=		2;
+	constexpr unsigned int EleEnvPageSize		=		0;
+	constexpr unsigned int EleEnvPageEnd		=		1;
+	constexpr unsigned int EleEnvEnd			=		2;
+	constexpr unsigned int EleEnvPageExpand		=		3;
+	constexpr unsigned int EleEnvPageRetain		=		4;
 	}
 
 	bool ElementEnvironmentSetTest(Element& Ele, Set& S);

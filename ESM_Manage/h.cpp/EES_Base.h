@@ -4,67 +4,67 @@
 #include"ESM_Exception.h"
 
 namespace Q_A {
-	namespace EES_Struct {
-#define EES_Sub_IS 10
+	namespace ElementEnvironmentSearcher {
+constexpr unsigned int EES_Sub_IS = 10;
 
-#define 	EESEnvironment		0
-#define 	EESSubEES			1
+constexpr unsigned int EESEnvironment	=	0;
+constexpr unsigned int EESSubEES		=	1;
 	//Index
-		#define 	SubEESSuperIndex	0
-		#define 	SubEESEle			1
-		#define 	SubEESMap			2
-			constexpr unsigned int SubEESMapSize = 16;
-			#define		SubEESLogin			0
-			#define		SubEESSelect		1
-			#define		SubEESLogout		2
-			#define		SubEESSort			3
-			#define		SubEESGetInf		4
-			#define		SubEESGetSuperIndex	5
-			#define		SubEESPutInf		6
-			#define		SubEESPutSuperIndex	7
-			#define		SubEESReadInf		8
-			#define		SubEESReadSuperIndex	9
-			#define		NewSubEESAddress	10
-			#define		ZeroSubEESAddress	11
-			#define		ReleaseSubEESAddress	12
-			#define		FESubEESAddress		13
-			#define		NextSubEESAddress	14
-			#define		SubEESRetain		15
+		constexpr unsigned int SubEESSuperIndex		=	0;
+		constexpr unsigned int SubEESEle			=	1;
+		constexpr unsigned int SubEESMap			=	2;
+			unsigned int SubEESMapSize = 16;
+			constexpr unsigned int		SubEESLogin				=	 0;
+			constexpr unsigned int		SubEESSelect			=	 1;
+			constexpr unsigned int		SubEESLogout			=	 2;
+			constexpr unsigned int		SubEESSort				=	 3;
+			constexpr unsigned int		SubEESGetInf			=	 4;
+			constexpr unsigned int		SubEESGetSuperIndex		=	 5;
+			constexpr unsigned int		SubEESPutInf			=	 6;
+			constexpr unsigned int		SubEESPutSuperIndex		=	 7;
+			constexpr unsigned int		SubEESReadInf			=	 8;
+			constexpr unsigned int		SubEESReadSuperIndex	=	 9;
+			constexpr unsigned int		NewSubEESAddress		=	 10;
+			constexpr unsigned int		ZeroSubEESAddress		=	 11;
+			constexpr unsigned int		ReleaseSubEESAddress	=	 12;
+			constexpr unsigned int		FESubEESAddress			=	 13;
+			constexpr unsigned int		NextSubEESAddress		=	 14;
+			constexpr unsigned int		SubEESRetain			=	 15;
 
-#define 	SISOrder			2
-#define 	EESParameter		3
-	#define 	SISParameter		0
-		#define 	SISPageSize			0
-		#define 	SISExpandSize		1
-		#define 	SISRatainSize		2
-		#define		SISNextAddress		3
-#define 	EESMap				4
-	#define		SISMap				0
-		#define		SISTest				0
-		#define		SISNext				1
-		#define		SISSelect			2
-		#define		SISLogin			3
-		#define		SISLogout			4
-		#define		SISSort				5
-		#define		SISGetLeastSI		6
-		#define		SISRetain			7
-		#define		SISNewAddress		8
-		#define		SISFirstAddress		9
-		#define		SISNextAddress		10
-		#define		SISReleaseAddress	11
-		#define		SISDefragment		12
-		#define		SISGetSuperIndex	13
-		#define		SISGetUInt			14
-		#define		SISPutSuperIndex	15
-		#define		SISPutUInt			16
-	#define		EEMap				1
-		#define		EEExpand			0
-		#define		EEGetElement		1
-		#define		EEPutElement		2
-		#define		EERatain			3
-		#define		EENewAddress		4
-		#define		EEReleaseAddress	5
-		#define		EENextAddress		6
+constexpr unsigned int		SISOrder		=	2;
+constexpr unsigned int		EESParameter	=	3;
+	constexpr unsigned int 	SISParameter	=	0;
+		constexpr unsigned int 		SISPageSize			=	0;
+		constexpr unsigned int 		SISExpandSize		=	1;
+		constexpr unsigned int 		SISRatainSize		=	2;
+		constexpr unsigned int		SISNextAddress		=	3;
+constexpr unsigned int		EESMap			=	4;
+	constexpr unsigned int		SISMap			=	0;
+		constexpr unsigned int		SISTest				=	0;
+		constexpr unsigned int		SISNext				=	1;
+		constexpr unsigned int		SISSelect			=	2;
+		constexpr unsigned int		SISLogin			=	3;
+		constexpr unsigned int		SISLogout			=	4;
+		constexpr unsigned int		SISSort				=	5;
+		constexpr unsigned int		SISGetLeastSI		=	6;
+		constexpr unsigned int		SISRetain			=	7;
+		constexpr unsigned int		SISNewAddress		=	8;
+		constexpr unsigned int		SISFirstAddress		=	9;
+		constexpr unsigned int		SISNextAddress		=	10;
+		constexpr unsigned int		SISReleaseAddress	=	11;
+		constexpr unsigned int		SISDefragment		=	12;
+		constexpr unsigned int		SISGetSuperIndex	=	13;
+		constexpr unsigned int		SISGetUInt			=	14;
+		constexpr unsigned int		SISPutSuperIndex	=	15;
+		constexpr unsigned int		SISPutUInt			=	16;
+	constexpr unsigned int		EEMap		=	1;
+		constexpr unsigned int		EEExpand			=	0;
+		constexpr unsigned int		EEGetElement		=	1;
+		constexpr unsigned int		EEPutElement		=	2;
+		constexpr unsigned int		EERatain			=	3;
+		constexpr unsigned int		EENewAddress		=	4;
+		constexpr unsigned int		EEReleaseAddress	=	5;
+		constexpr unsigned int		EENextAddress		=	6;
 	}
 
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S);
