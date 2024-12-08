@@ -2,9 +2,6 @@
 #include"../../E_S_M/h.cpp/All_E_S_M.h"
 #include "../../Math/h.cpp/All_Math.h"
 
-#include<fstream>
-#include<iostream>
-
 namespace Q_A {
 
 	extern Element ElementEnvironment_Root;
@@ -60,14 +57,30 @@ constexpr unsigned int EleEnvParameter		=		2;
 
 	extern Map ReleaseElementEnvironment;
 
+	bool ElementEnvironmentLoginMapFunction(Element& Domain, Element& Range);
+
+	extern Map ElementEnvironemntLoginMap;
+
 	namespace Code_Test {
 		bool NewElementEnvironmentTestFunction(Element& Domain, Element& Range);
 
 		extern Map NewElementEnvironmentTest;
 
+		bool ElementEnvironmentSetGetSuperIndexTestFunction(Element& Domain, Element& Range);
+
+		extern Map ElementEnvironmentSetGetSuperIndexTest;
+
 		bool ElementEnvironmentExpandTestFunction(Element& Domain, Element& Range);
 
 		extern Map ElementEnvironmentExpandTest;
+
+		bool ElementEnvironmentPutGetElementTestFunction(Element& Domain, Element& Range);
+
+		extern Map ElementEnvironmentPutGetElementTest;
+
+		bool ElementEnvironmentRetainTestFunction(Element& Domain, Element& Range);
+
+		extern Map ElementEnvironmentRetainTest;
 
 		bool ReleaseElementEnvironmentTestFunction(Element& Domain, Element& Range);
 
@@ -76,5 +89,9 @@ constexpr unsigned int EleEnvParameter		=		2;
 		bool EleEnvTotalTestFunction(Element& Domain, Element& Range);
 
 		extern Map EleEnvTotalTest;
+
+		bool EleEnvTotalTestReadExcpetionFunction(Element& Domain, Element& Range);
+
+		extern Map EleEnvTotalTestReadException;
 	}
 }

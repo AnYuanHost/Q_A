@@ -21,9 +21,6 @@
     <ClInclude Include="h.cpp\All_ESM_Manage.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\ESM_Manage_Lib.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="h.cpp\SubEES_LexOrder.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -40,6 +37,9 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="h.cpp\ElementEnvironment.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="h.cpp\ESM_Manage_Lib.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>

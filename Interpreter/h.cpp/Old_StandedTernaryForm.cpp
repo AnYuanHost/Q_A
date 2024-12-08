@@ -1,4 +1,4 @@
-#include "StandedTernaryForm.h"
+#include "Old_StandedTernaryForm.h"
 
 namespace Q_A {
     StandedTernaryFormInterpreter::StandedTernaryFormInterpreter() :

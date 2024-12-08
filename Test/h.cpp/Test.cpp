@@ -128,144 +128,14 @@ int Test_ESM_Manage()
 
 int Test_ElementEnvironment_Expression()
 {
-	NewESMLibOrderFunction(EmptyElement, EmptyElement);
-	NewESMLibNameOrderFunction(EmptyElement, EmptyElement);
-	NewLexOrderEESFunction(EmptyElement, EmptyElement);
-	            
-	Element SubEESName;
-	Element SuperIndex;
-	Element SubEES;
-	Element ElementParameter(sizeof(Element) * 3, new char[sizeof(Element) * 3]);
-	Element UIntElement(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+	Element TestScoreTree;
 
-	SubEESName.Size = 12;
-	SubEESName.KeySpace = new char[12];
-	strcpy_s(SubEESName.KeySpace,12 , "LexOrderEES");
+	Code_Test::EleEnvTotalTestFunction(EmptyElement, TestScoreTree);
 
-	ElementNameToSuperIndexRQFunction(SubEESName, SuperIndex);
+	unsigned int Score1, Score2;
 
-	NewSubElementEnvironmentSearcherFunction(SuperIndex, SubEES);
-
-	SubElementEnvironmentSearcherToWholeFunction(SubEES, EE_OrderTreeRoot);
-
-	ReleaseElementFunction(EmptyElement, SubEESName);
-
-	Element NExpressionFileName;
-	Element NExpressionFile;
-	Element NExpression;
-
-	NExpressionFileName.Size = 51;
-	NExpressionFileName.KeySpace = new char[51];
-	strcpy_s(NExpressionFileName.KeySpace, 51, "../Txt/Test_Txt/Expression_Test/NameExpression.txt");
-
-	Element SExpression;
-	Element Expression;
-
-	NewFstreamFunction(EmptyElement, NExpressionFile);
-	OpenFstreamFunction(NExpressionFileName, NExpressionFile);
-
-	ReleaseElementFunction(EmptyElement, NExpressionFileName);
-
-	WinFileGetExpressionStreamFunction(NExpressionFile, NExpression);
-
-	GetEleOrder(ElementParameter, 0) |= NExpression;
-	GetUIntElement(UIntElement) = 0;
-	GetEleOrder(ElementParameter, 1) |= UIntElement;
-
-	ExpressionStreamNodeToSuperIndexNodeFunction(NExpression, SExpression);
-
-	ExpressionSuperIndexNodeToExpressionFunction(SExpression, Expression);
-
-#ifdef _DEBUG
-	Element* EleTest1 = &GetEleOrder(Expression, 0);
-#endif
-
-	CloseFstreamFunction(EmptyElement, NExpressionFile);
-
-	Element STFFileName;
-	STFFileName.Size = 40;
-	STFFileName.KeySpace = new char[STFFileName.Size];
-	strcpy_s(STFFileName.KeySpace, 40, "../Txt/Test_Txt/Expression_Test/STF.txt");
-
-	Element UIntParameterName;
-	UIntParameterName.Size = 18;
-	UIntParameterName.KeySpace = new char[UIntParameterName.Size];
-	strcpy_s(UIntParameterName.KeySpace, 18,"UIntParameterFile");
-
-	Element UIntParameterFileName;
-	UIntParameterFileName.Size = 50;
-	UIntParameterFileName.KeySpace = new char[UIntParameterFileName.Size];
-	strcpy_s(UIntParameterFileName.KeySpace, 50, "../Txt/Test_Txt/Expression_Test/UIntParameter.txt");
-
-	GetEleOrder(ElementParameter, 0) |= SuperIndex;
-	GetEleOrder(ElementParameter, 1) |= UIntParameterName;
-
-	LoginElementIndexInElementEnvironmentFunction(ElementParameter, EE_OrderTreeRoot);
-	SortElementEnvironmentNodeFunction(EmptyElement, EE_OrderTreeRoot);
-
-	GetEleOrder(ElementParameter, 0) |= EE_OrderTreeRoot;
-	GetEleOrder(ElementParameter, 1) |= SuperIndex;
-	GetEleOrder(ElementParameter, 2) |= UIntParameterName;
-
-	SelectElementEnvironmentFunction(ElementParameter, UIntElement);
-
-	GetEleOrder(GetEleOrder(EE_OrderTreeRoot, 0), GetUIntElement(UIntElement)) &= UIntParameterFileName;
-
-	Element STFFile;
-	NewFstreamFunction(EmptyElement, STFFile);
-	OpenFstreamFunction(STFFileName, STFFile);
-	
-	Element StringOrder;
-	WinFileGetSTFOrderFunction(STFFile, StringOrder);
-
-	Element STFInter;
-	NewStandedTernaryFormInterFunction(EmptyElement, STFInter);
-	SetStandedTernaryFormEENodeFunction(EE_OrderTreeRoot, STFInter);
-	SetStandedTernaryFormSubEESFunction(SuperIndex, STFInter);
-	SetStandedTernaryFormEESOrderFunction(StringOrder, STFInter);
-
-	StandedTernaryFormExecuteFunction(EmptyElement, STFInter);
-
-	Element ConstParameterFileName;
-	ConstParameterFileName.Size = 56;
-	ConstParameterFileName.KeySpace = new char[ConstParameterFileName.Size];
-	strcpy_s(ConstParameterFileName.KeySpace, 56, "../Txt/Test_Txt/Expression_Test/ExpressionParameter.txt");
-	
-	Element ConstParameterFile;
-	NewFstreamFunction(EmptyElement, ConstParameterFile);
-	OpenFstreamFunction(ConstParameterFileName, ConstParameterFile);
-
-	Element ConstParameterString;
-	WinFileGetAllStringFunction(ConstParameterFile, ConstParameterString);
-
-	Element ConstParameterEES;
-	StringPairOrderSelectSubEESFunction(ConstParameterString, ConstParameterEES);
-
-	GetEleOrder(ElementParameter, 0) |= EE_OrderTreeRoot;
-	GetEleOrder(ElementParameter, 1) |= ConstParameterEES;
-
-	Element ConstParameter;
-	StringPairOrderSelectElementFunction(ElementParameter, ConstParameter);
-
-	Element midUInt;
-	NewUIntElementFunction(EmptyElement, midUInt);
-	GetUIntElement(midUInt) = 0;
-
-	PushElementOrderFunction(midUInt, ConstParameter);
-
-	ExpressionParameterizationFunction(ConstParameter, Expression);
-
-	GetExpressionValueFunction(EmptyElement, Expression);
-
-	GetExpressionRangeFunction(Expression, midUInt);
-
-#ifdef _DEBUG
-	unsigned int UIntTest = GetUIntElement(midUInt);
-#endif
-
-	ReleaseLibNameOrderFunction(EmptyElement, EmptyElement);
-
-	ZeroElementFunction(EmptyElement, midUInt);
+	Score1 = GetUIntElement(GetEleOrder(GetEleOrder(TestScoreTree, 4), 0));
+	Score2 = GetUIntElement(GetEleOrder(GetEleOrder(TestScoreTree, 4), 1));
 
 	return 0;
 }

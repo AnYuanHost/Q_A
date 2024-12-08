@@ -1,6 +1,8 @@
 #include"Code_Base.h"
 
 namespace Q_A {
+    unsigned int High_1_UInt = 1 << (sizeof(unsigned int) * 8 - 1);
+
     bool PermutationDeviceParameterSetTest(Element& Ele, Set& S)
     {
         return Ele.Size == sizeof(unsigned int) * 2;

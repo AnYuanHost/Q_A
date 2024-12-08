@@ -100,7 +100,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map UIntZero(&NullElmentSet, &UIntSet, UIntZeroFunction);
+	Map UIntZero(&NullElementSet, &UIntSet, UIntZeroFunction);
 
 	bool DoubleSetTest(Element& Ele, Set& S)
 	{

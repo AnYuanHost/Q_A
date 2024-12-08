@@ -4,6 +4,8 @@
 
 namespace Q_A {
 
+	using namespace ExceptionCode;
+
 #define UINT_MAX      0xffffffff
 
 #define GetEleOrder(Order, Index) ((Element*)(Order).KeySpace)[Index]

@@ -18,7 +18,14 @@ constexpr unsigned int RezeroElement =			3;
 constexpr unsigned int OrderEmpty =				4;
 constexpr unsigned int OrderOut =				5;
 constexpr unsigned int ExceptionException =		6;
+constexpr unsigned int ExcProException =		7;
+constexpr unsigned int TestException =			8;
+constexpr unsigned int InitException =			9;
 
 	}
+
+	bool ExceptionSuccessTestFunction(Element& Domain, Element& Range);
+
+	extern Map ExceptionSuccessTest;
 
 }

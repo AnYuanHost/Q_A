@@ -354,7 +354,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewLexOrderEESDefaultParameter(&ElementOrderSet, &NullElementSet, NewLexOrderEESFunction);
+	Map NewLexOrderEES(&ElementOrderSet, &NullElementSet, NewLexOrderEESFunction);
 
 	bool GetInformationLexOrderEESFunction(Element& Domain, Element& Range)
 	{

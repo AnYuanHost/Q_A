@@ -118,6 +118,10 @@ namespace Q_A {
     {
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvPageSize));
         unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+        if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvPageEnd)) * PageSize +
+            GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvEnd))) {
+            throw Element(ExceptionCode::OrderOut, nullptr);
+        }
         Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvOrder), Address / PageSize), Address % PageSize);
         return true;
     }
@@ -128,6 +132,10 @@ namespace Q_A {
     {
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize));
         unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+        if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd)) * PageSize +
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd))) {
+            throw Element(ExceptionCode::OrderOut, nullptr);
+        }
         GetEleOrder(GetEleOrder(GetEleOrder(Range, EleEnvOrder), Address / PageSize), Address % PageSize) &= GetEleOrder(Domain, 1);
         return true;
     }
@@ -140,18 +148,23 @@ namespace Q_A {
 
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize));
         unsigned int AimEndAddress = GetUIntElement(Domain);
-        unsigned int PageRatain = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRetain));
+        unsigned int PageRetain = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRetain));
 
         unsigned int OrderSize = GetEleOrder(Range, EleEnvOrder).Size / sizeof(Element);
 
+        if (AimEndAddress >= GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd)) * PageSize +
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd))) {
+            throw Element(ExceptionCode::OrderOut, nullptr);
+        }
+
         if (AimEndAddress == 0) {
-            if (OrderSize >= PageRatain) {
+            if (OrderSize >= PageRetain) {
                 Element midUIntElement;
                 NewUIntElementFunction(EmptyElement, midUIntElement);
-                GetUIntElement(midUIntElement) = PageRatain;
+                GetUIntElement(midUIntElement) = PageRetain;
                 Element midEleOrder;
                 UIntNewElementOrderFunction(midUIntElement, midEleOrder);
-                for (midI = 0; midI < PageRatain; midI++) {
+                for (midI = 0; midI < PageRetain; midI++) {
                     GetEleOrder(midEleOrder, midI) &= GetEleOrder(GetEleOrder(Range, EleEnvOrder), midI);
                 }
                 for (midI; midI < OrderSize; midI++) {
@@ -161,8 +174,8 @@ namespace Q_A {
                 GetEleOrder(Range, EleEnvOrder) &= midEleOrder;
             }
         }
-        else if (((AimEndAddress - 1) / PageSize + PageRatain) < OrderSize) {
-            unsigned int AimPage = (AimEndAddress - 1) / PageSize + PageRatain;
+        else if (((AimEndAddress - 1) / PageSize + PageRetain) < OrderSize) {
+            unsigned int AimPage = (AimEndAddress - 1) / PageSize + PageRetain;
             Element midUIntElement;
             NewUIntElementFunction(EmptyElement, midUIntElement);
             GetUIntElement(midUIntElement) = AimPage;
@@ -215,15 +228,72 @@ namespace Q_A {
         return true;
     }
 
-    Map ReleaseElementEnvironment(&NullElementSet, &ElementEnvironmentSet, &ReleaseEelemntEnvironmentFunction);
+    Map ReleaseElementEnvironment(&NullElementSet, &ElementEnvironmentSet, &ReleaseElementEnvironmentFunction);
+
+    bool ElementEnvironmentLoginMapFunction(Element& Domain, Element& Range)
+    {
+        unsigned int midI;
+
+        Element midUIntElement;
+        NewUIntElementFunction(EmptyElement, midUIntElement);
+
+        GetUIntElement(midUIntElement) = 7;
+
+        UIntNewElementOrderFunction(midUIntElement, Range);
+
+        for (midI = 0; midI < 7; midI++) {
+            GetEleOrder(Range, midI).Size = sizeof(Map);
+        }
+
+        GetEleOrder(Range, 0).KeySpace = (char*)&ElementEnvironmentExpand;
+        GetEleOrder(Range, 1).KeySpace = (char*)&ElementEnvironmentGetElement;
+        GetEleOrder(Range, 2).KeySpace = (char*)&ElementEnvironmentPutElement;
+        GetEleOrder(Range, 3).KeySpace = (char*)&ElementEnvironmentRetain;
+        GetEleOrder(Range, 4).KeySpace = (char*)&NewUIntElement;
+        GetEleOrder(Range, 5).KeySpace = (char*)&ReleaseElement;
+        GetEleOrder(Range, 6).KeySpace = (char*)&ElementEnvironmentNextAddress;
+
+        return true;
+    }
+
+    Map ElementEnvironmentLoginMap(&NullElementSet, &NullElementSet, ElementEnvironmentLoginMapFunction);
 
     namespace Code_Test {
         bool NewElementEnvironmentTestFunction(Element& Domain, Element& Range)
         {
             Element BoolElement;
-            NewBoolElementFunction(EmptyElement, BoolElement);
+
+            bool BoolState;
 
             bool ExcState;
+
+            bool MapState;
+            bool TestState;
+
+            try {
+                NewBoolElementFunction(EmptyElement, BoolElement);
+
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(Range, 1));
+            }
+            catch (Element& InitException) {
+                try {
+                    BoolState = false;
+                    Element InitPair;
+                    NewOrderedPairFunction(EmptyElement, InitPair);
+                    GetEleOrder(InitPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitPair, 1) &= InitException;
+                    BoolState = true;
+                    throw InitPair;
+                }
+                catch (Element& ExcException) {
+                    if (BoolState) {
+                        throw ExcException;
+                    }
+                    else {
+                        throw Element(ExceptionCode::InitException, nullptr);
+                    }
+                }
+            }
 
             try {
                 NewElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 0));
@@ -234,25 +304,47 @@ namespace Q_A {
 
                 try {
 
-                    if (NullElementSetTest(MapException, NullElementSet)) {
+                    ExceptionSuccessTestFunction(MapException, BoolElement);
+                    MapState = GetBoolElement(BoolElement);
+
+                    if (MapState) {
                         GetBoolElement(BoolElement) = ElementEnvironmentSetTest(GetEleOrder(Range, 0), ElementEnvironmentSet);
-
-                        BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
-
-                        throw Element(ExceptionCode::Success, nullptr);
                     }
                     else {
                         GetBoolElement(BoolElement) = false;
 
                         BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
 
-                        throw Element(ExceptionCode::Success, nullptr);
+                        try {
+                            BoolState = false;
+                            Element MapErrorPair;
+                            NewOrderedPairFunction(EmptyElement, MapErrorPair);
+                            GetEleOrder(MapErrorPair, 0) = Element(ExceptionCode::MapError, nullptr);
+                            GetEleOrder(MapErrorPair, 1) &= MapException;
+                            BoolState = true;
+                            throw MapErrorPair;
+                        }
+                        catch (Element& ExcException) {
+                            if (BoolState) {
+                                throw ExcException;
+                            }
+                            else {
+                                throw Element(ExceptionCode::ExceptionException, nullptr);
+                            }
+                        }
                     }
+
+                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+                    throw Element(ExceptionCode::Success, nullptr);
 
                 }
                 catch (Element& TestException) {
-                    if (NullElementSetTest(MapException, NullElementSet) &&
-                        NullElementSetTest(TestException, NullElementSet)) {
+
+                    ExceptionSuccessTestFunction(TestException, BoolElement);
+                    TestState = GetBoolElement(BoolElement);
+
+                    if (MapState && TestState) {
                         throw Element(ExceptionCode::Success, nullptr);
                     }
                     else {
@@ -267,9 +359,9 @@ namespace Q_A {
                             ExcState = true;
                             throw PairException;
                         }
-                        catch (Element& ExcException) {
+                        catch (Element& ExcProductException) {
                             if (ExcState) {
-                                throw ExcException;
+                                throw ExcProductException;
                             }
                             else {
                                 throw Element(ExceptionCode::ExceptionException, nullptr);
@@ -284,42 +376,756 @@ namespace Q_A {
 
         Map NewElementEnvironmentTest(&NullElementSet, &OrderedPairSet, NewElementEnvironmentTestFunction);
 
+        bool ElementEnvironmentSetGetSuperIndexTestFunction(Element& Domain, Element& Range)
+        {
+            bool BoolState;
+
+            Element BoolElement;
+
+            Element ParameterPair;
+
+            Element ExceptionPair;
+
+            bool MapState;
+            bool TestState;
+
+            Element AimSuperIndex;
+            Element TestSuperIndex;
+            
+            try {
+                NewBoolElementFunction(EmptyElement, BoolElement);
+
+                NewOrderedPairFunction(EmptyElement, ParameterPair);
+
+                Element midUIntElement;
+                NewUIntElementFunction(EmptyElement, midUIntElement);
+
+                GetUIntElement(midUIntElement) = 100;
+
+                UIntToSuperIndexFunction(midUIntElement, AimSuperIndex);
+
+                CopyElementFunction(AimSuperIndex, TestSuperIndex);
+
+                NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, 1));
+
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+                NewOrderedPairFunction(EmptyElement, ExceptionPair);
+            }
+            catch (Element& InitException) {
+                try {
+                    BoolState = false;
+                    Element ExcPair;
+                    NewOrderedPairFunction(EmptyElement, ExcPair);
+                    GetEleOrder(ExcPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(ExcPair, 1) &= InitException;
+                    BoolState = true;
+                    throw InitException;
+                }
+                catch (Element& ExcException) {
+                    if (BoolState) {
+                        throw ExcException;
+                    }
+                    else {
+                        throw Element(ExceptionCode::ExceptionException, nullptr);
+                    }
+                }
+            }
+
+            try {
+                ElementEnvironmentSetSuperIndexFunction(AimSuperIndex, GetEleOrder(Range, 0));
+
+                throw Element(ExceptionCode::Success, nullptr);
+            }
+            catch (Element& MapException) {
+
+                ExceptionSuccessTestFunction(MapException, BoolElement);
+                MapState = GetBoolElement(BoolElement);
+
+                try {
+                    if (MapState) {
+                        GetEleOrder(ParameterPair, 0) |= GetEleOrder(GetEleOrder(Range, 0), EleEnvSuperIndex);
+                        GetEleOrder(ParameterPair, 1) |= TestSuperIndex;
+
+                        ElementEqualFunction(ParameterPair, BoolElement);
+                    }
+                    else {
+                        GetBoolElement(BoolElement) = false;
+                    }
+
+                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+
+                    throw Element(ExceptionCode::Success, nullptr);
+
+                }
+                catch (Element& TestException) {
+
+                    ExceptionSuccessTestFunction(TestException, BoolElement);
+                    TestState = GetBoolElement(BoolElement);
+
+                    if (MapState && TestState) {
+                        GetEleOrder(ExceptionPair, 0) = Element(ExceptionCode::Success, nullptr);
+                    }
+                    else {
+                        try {
+                            NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+                            GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) &= MapException;
+                            GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= TestException;
+
+                            throw Element(ExceptionCode::Success, nullptr);
+                        }
+                        catch (Element& ExcProductException) {
+                            
+                            ExceptionSuccessTestFunction(ExcProductException, BoolElement);
+
+                            if (!GetBoolElement(BoolElement)) {
+                                try {
+                                    Element ExcProPair;
+
+                                    NewOrderedPairFunction(EmptyElement, ExcProPair);
+                                    GetEleOrder(ExcProPair, 0) = Element(ExceptionCode::ExcProException, nullptr);
+                                    GetEleOrder(ExcProPair, 1) &= ExcProductException;
+
+                                    GetEleOrder(ExceptionPair, 0) &= ExcProPair;
+
+                                    throw Element(ExceptionCode::Success, nullptr);
+                                }
+                                catch (Element& ExcException) {
+                                    ExceptionSuccessTestFunction(ExcException, BoolElement);
+                                    if (!GetBoolElement(BoolElement)) {
+                                        GetEleOrder(ExceptionPair, 0) = Element(ExceptionCode::ExceptionException, nullptr);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            try {
+                ElementEnvironmentSetSuperIndexFunction(GetEleOrder(Range, 0), AimSuperIndex);
+
+                throw Element(ExceptionCode::Success, nullptr);
+            }
+            catch (Element& MapException) {
+
+                ExceptionSuccessTestFunction(MapException, BoolElement);
+                MapState = GetBoolElement(BoolElement);
+
+                try {
+                    if (MapState) {
+                        GetEleOrder(ParameterPair, 0) |= AimSuperIndex;
+                        GetEleOrder(ParameterPair, 1) |= TestSuperIndex;
+
+                        ElementEqualFunction(ParameterPair, BoolElement);
+                    }
+                    else {
+                        GetBoolElement(BoolElement) = false;
+                    }
+
+                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+                    throw Element(ExceptionCode::Success, nullptr);
+
+                }
+                catch (Element& TestException) {
+
+                    ExceptionSuccessTestFunction(TestException, BoolElement);
+                    TestState = GetBoolElement(BoolElement);
+
+                    if (MapState && TestState) {
+                        Element SuccessException(ExceptionCode::Success, nullptr);
+                        GetEleOrder(ExceptionPair, 1) &= SuccessException;
+                    }
+                    else {
+                        try {
+                            NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+                            GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) &= MapException;
+                            GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= TestException;
+
+                            throw Element(ExceptionCode::Success, nullptr);
+                        }
+                        catch (Element& ExcProductException) {
+
+                            ExceptionSuccessTestFunction(ExcProductException, BoolElement);
+
+                            if (!GetBoolElement(BoolElement)) {
+                                try {
+                                    Element ExcProPair;
+
+                                    NewOrderedPairFunction(EmptyElement, ExcProPair);
+                                    GetEleOrder(ExcProPair, 0) = Element(ExceptionCode::ExcProException, nullptr);
+                                    GetEleOrder(ExcProPair, 1) &= ExcProductException;
+
+                                    GetEleOrder(ExceptionPair, 1) &= ExcProPair;
+
+                                    throw Element(ExceptionCode::Success, nullptr);
+                                }
+                                catch (Element& ExcException) {
+                                    ExceptionSuccessTestFunction(ExcException, BoolElement);
+                                    if (!GetBoolElement(BoolElement)) {
+                                        GetEleOrder(ExceptionPair, 1) = Element(ExceptionCode::ExceptionException, nullptr);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            ThrowExceptionFunction(EmptyElement, ExceptionPair);
+
+            return true;
+        }
+
+        Map ElementEnvironmentSetGetSuperIndexTest(&NullElementSet, &OrderedPairSet, ElementEnvironmentSetGetSuperIndexTestFunction);
+
         bool ElementEnvironmentExpandTestFunction(Element& Domain, Element& Range)
         {
             Element BoolElement;
-            NewBoolElementFunction(EmptyElement, BoolElement);
 
-            bool ExcState;
+            Element EleOrderSize;
+
+            Element ExcPair;
+
+            Element ExceptionOrder;
+
+            bool BoolState;
 
             unsigned int midI;
 
+            bool MapState;
+            bool TestState;
+
+            unsigned int FalseContinueNumber;
+
+            unsigned int AimEnd;
+
+            try{
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(Range, 1));
+
+                NewBoolElementFunction(EmptyElement, BoolElement);
+
+                NewUIntElementFunction(EmptyElement, EleOrderSize);
+                GetUIntElement(EleOrderSize) = 4;
+
+                NewOrderedPairFunction(EmptyElement, ExcPair);
+
+                FalseContinueNumber = 0;
+            }
+            catch (Element& InitException) {
+                try {
+                    BoolState = false;
+                    Element InitPair;
+                    NewOrderedPairFunction(EmptyElement, InitPair);
+                    GetEleOrder(InitPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitPair, 1) &= InitException;
+                    BoolState = true;
+                    throw InitPair;
+                }
+                catch (Element& ExcException) {
+                    if (BoolState) {
+                        throw ExcException;
+                    }
+                    else {
+                        throw Element(ExceptionCode::ExceptionException, nullptr);
+                    }
+                }
+            }
+
             for (midI = 0; midI < 100; midI++) {
                 try {
-                    ElementEnvironmentExpandFunction(EmptyElement, GetEleOrder(Range, 0));
+                    AimEnd = (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
+                        GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +
+                        GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvEnd)));
 
-                    unsigned int Test = std::ios::app;
+                    ElementEnvironmentExpandFunction(EmptyElement, GetEleOrder(Range, 0));
 
                     throw Element(ExceptionCode::Success, nullptr);
                 }
-                catch (Element MapException) {
+                catch (Element& MapException) {
 
+                    ExceptionSuccessTestFunction(MapException, BoolElement);
+                    MapState = GetBoolElement(BoolElement);
+
+                    try {
+                        if (MapState) {
+                            GetBoolElement(BoolElement) = (
+                                (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
+                                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +
+                                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvEnd))) ==
+                                AimEnd
+                                );
+
+                            if (GetBoolElement(BoolElement)) {
+                                FalseContinueNumber = 0;
+                            }
+                            else {
+                                FalseContinueNumber++;
+                            }
+
+                        }
+                        else {
+                            GetBoolElement(BoolElement) = false;
+                            FalseContinueNumber++;
+                        }
+
+                        BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+                        throw Element(ExceptionCode::Success, nullptr);
+
+                    }
+                    catch (Element& TestException) {
+                        ExceptionSuccessTestFunction(TestException, BoolElement);
+                        TestState = GetBoolElement(BoolElement);
+
+                        if (MapState && TestState) {
+                            continue;
+                        }
+
+                        try {
+                            BoolState = false;
+
+                            Element ExcOrder;
+
+                            UIntNewElementOrderFunction(EleOrderSize, ExcOrder);
+
+                            NewUIntElementFunction(EmptyElement, GetEleOrder(ExcOrder, 0));
+                            GetUIntElement(GetEleOrder(ExcOrder, 0)) = midI;
+
+                            NewUIntElementFunction(EmptyElement, GetEleOrder(ExcOrder, 1));
+                            GetUIntElement(GetEleOrder(ExcOrder, 1)) = AimEnd;
+
+                            GetEleOrder(ExcOrder, 2) &= MapException;
+                            GetEleOrder(ExcOrder, 3) &= TestException;
+
+                            ElementOrderationFunction(EmptyElement, ExcOrder);
+                            
+                            GetEleOrder(ExcPair, 0) &= ExceptionOrder;
+                            GetEleOrder(ExcPair, 1) &= ExcOrder;
+
+                            ElementOrderMergeFunction(ExcPair, ExceptionOrder);
+
+                            BoolState = true;
+                        }
+                        catch (Element& ExcException) {
+                            if (BoolState) {
+                                
+                            }
+                            else {
+                                throw Element(ExceptionCode::ExceptionException, nullptr);
+                            }
+                        }
+                    }
                 }
 
-                GetBoolElement(BoolElement) = (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
-                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +
-                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvEnd))) == midI + 1;
+                if (FalseContinueNumber == 5) {
+                    break;
+                }
 
-                BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
             }
+
+            ThrowExceptionFunction(EmptyElement, ExceptionOrder);
 
             return true;
         }
 
         Map ElementEnvironmentExpandTest(&NullElementSet, &OrderedPairSet, ElementEnvironmentExpandTestFunction);
 
+        bool ElementEnvironmentPutGetElementTestFunction(Element& Domain, Element& Range)
+        {
+            bool BoolState;
+
+            Element BoolElement;
+
+            Element AimAddress;
+            Element AimUInt;
+            Element TestUInt;
+
+            bool MapState;
+            bool TestState;
+
+            Element ParameterPair;
+
+            Element ExceptionPair;
+
+            unsigned int PageSize, UIntAddress;
+
+            try {
+                PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize));
+
+                NewBoolElementFunction(EmptyElement, BoolElement);
+
+                NewUIntElementFunction(EmptyElement, AimAddress);
+                GetUIntElement(AimAddress) = (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
+                    PageSize +
+                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvEnd))) / 2;
+                
+                NewUIntElementFunction(EmptyElement, AimUInt);
+                GetUIntElement(AimUInt) = 1024;
+
+                CopyElementFunction(AimUInt, TestUInt);
+
+                NewOrderedPairFunction(EmptyElement, ParameterPair);
+
+                NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, 1));
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+                NewOrderedPairFunction(EmptyElement, ExceptionPair);
+
+            }
+            catch (Element& InitException) {
+                try {
+                    BoolState = false;
+                    Element InitPair;
+                    NewOrderedPairFunction(EmptyElement, InitPair);
+                    GetEleOrder(InitPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitPair, 1) &= InitException;
+                    BoolState = true;
+                    throw InitPair;
+                }
+                catch (Element& ExcException) {
+                    if (BoolState) {
+                        throw ExcException;
+                    }
+                    else {
+                        throw Element(ExceptionCode::ExceptionException, nullptr);
+                    }
+                }
+            }
+
+            try {
+                GetEleOrder(ParameterPair, 0) |= AimAddress;
+                GetEleOrder(ParameterPair, 1) &= AimUInt;
+
+                ElementEnvironmentPutElementFunction(ParameterPair, GetEleOrder(Range, 0));
+
+                throw Element(ExceptionCode::Success, nullptr);
+
+            }
+            catch (Element& MapException) {
+
+                try {
+                    ExceptionSuccessTestFunction(MapException, BoolElement);
+                    MapState = GetBoolElement(BoolElement);
+
+                    if (MapState) {
+                        GetEleOrder(ParameterPair, 0) |= TestUInt;
+                        GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0),
+                            EleEnvOrder), GetUIntElement(AimAddress) / PageSize), GetUIntElement(AimAddress) % PageSize);
+                        ElementEqualFunction(ParameterPair, BoolElement);
+                    }
+                    else {
+                        GetBoolElement(BoolElement) = false;
+                    }
+
+                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+                
+                    throw Element(ExceptionCode::Success, nullptr);
+                }
+                catch (Element& TestException) {
+
+                    ExceptionSuccessTestFunction(TestException, BoolElement);
+                    TestState = GetBoolElement(BoolElement);
+
+                    if (MapState && TestState) {
+                        GetEleOrder(ExceptionPair, 0) = Element(ExceptionCode::Success, nullptr);
+                    }
+
+                    try {
+                        NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+                        GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) &= MapException;
+                        GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= TestException;
+                    }
+                    catch (Element& ExcProException) {
+                        try {
+                            NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+                            GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) = Element(ExceptionCode::ExcProException, nullptr);
+                            GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= ExcProException;
+                        }catch(Element& ExcException){
+                            GetEleOrder(ExceptionPair, 0) = Element(ExceptionCode::ExceptionException, nullptr);
+                        }
+                    }
+                }
+            }
+
+            try {
+                GetEleOrder(ParameterPair, 0) |= AimAddress;
+                GetEleOrder(ParameterPair, 1) |= GetEleOrder(Range, 0);
+
+                ElementEnvironmentPutElementFunction(ParameterPair, AimUInt);
+
+                throw Element(ExceptionCode::Success, nullptr);
+
+            }
+            catch (Element& MapException) {
+
+                try {
+                    ExceptionSuccessTestFunction(MapException, BoolElement);
+                    MapState = GetBoolElement(BoolElement);
+
+                    if (MapState) {
+                        GetEleOrder(ParameterPair, 0) |= TestUInt;
+                        GetEleOrder(ParameterPair, 1) |= AimUInt;
+                        ElementEqualFunction(ParameterPair, BoolElement);
+                    }
+                    else {
+                        GetBoolElement(BoolElement) = false;
+                    }
+
+                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+                    throw Element(ExceptionCode::Success, nullptr);
+                }
+                catch (Element& TestException) {
+
+                    ExceptionSuccessTestFunction(TestException, BoolElement);
+                    TestState = GetBoolElement(BoolElement);
+
+                    if (MapState && TestState) {
+                        GetEleOrder(ExceptionPair, 1) = Element(ExceptionCode::Success, nullptr);
+                    }
+
+                    try {
+                        NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+                        GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) &= MapException;
+                        GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= TestException;
+                    }
+                    catch (Element& ExcProException) {
+                        try {
+                            NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+                            GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) = Element(ExceptionCode::ExcProException, nullptr);
+                            GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= ExcProException;
+                        }
+                        catch (Element& ExcException) {
+                            GetEleOrder(ExceptionPair, 1) = Element(ExceptionCode::ExceptionException, nullptr);
+                        }
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        Map ElementEnvironmentPutGetElementTest(&NullElementSet, &OrderedPairSet, ElementEnvironmentPutGetElementTestFunction);
+
+        bool ElementEnvironmentRetainTestFunction(Element& Domain, Element& Range)
+        {
+            Element BoolElement;
+
+            bool BoolState;
+
+            bool MapState;
+            bool TestState;
+
+            unsigned int AimAddressArray[3];
+
+            Element UIntEnd;
+            Element UIntElement;
+
+            Element ParameterPair;
+
+            Element ExceptionOrder;
+
+            try {
+                NewBoolElementFunction(EmptyElement, BoolElement);
+                NewUIntElementFunction(EmptyElement, UIntEnd);
+
+                AimAddressArray[0] = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
+                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +
+                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvEnd)) - 2;
+                AimAddressArray[1] = AimAddressArray[0] - GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize));
+                AimAddressArray[2] = AimAddressArray[1] - (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageRetain)) + 1) *
+                    GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize));
+                if (AimAddressArray[2] >= 1024) {
+                    throw Element(ExceptionCode::OrderOut, nullptr);
+                }
+
+                NewUIntElementFunction(EmptyElement, UIntEnd);
+                NewUIntElementFunction(EmptyElement, UIntElement);
+
+                GetUIntElement(UIntElement) = 3;
+                UIntNewElementOrderFunction(UIntElement, ExceptionOrder);
+
+                NewOrderedPairFunction(EmptyElement, ParameterPair);
+
+                UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, 1));
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 2));
+            }
+            catch (Element& InitException) {
+                try {
+                    BoolState = false;
+                    Element InitPair;
+                    NewOrderedPairFunction(EmptyElement, InitPair);
+                    GetEleOrder(InitPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitPair, 1) &= InitException;
+                    BoolState = true;
+                    throw InitPair;
+                }
+                catch (Element& ExcException) {
+                    if (BoolState) {
+                        throw ExcException;
+                    }
+                    else {
+                        throw Element(ExceptionCode::ExceptionException, nullptr);
+                    }
+                }
+            }
+
+            for (unsigned int midI = 0; midI < 3; midI++) {
+                try {
+                    GetUIntElement(UIntEnd) = AimAddressArray[midI];
+                    ElementEnvironmentRetainFunction(UIntEnd, GetEleOrder(Range, 0));
+
+                    throw Element(ExceptionCode::Success, nullptr);
+                }
+                catch (Element& MapException) {
+                    try {
+                        ExceptionSuccessTestFunction(MapException, BoolElement);
+                        MapState = GetBoolElement(BoolElement);
+
+                        if (MapState) {
+                            GetEleOrder(ParameterPair, 0) |= UIntEnd;
+
+                            GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
+                                GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +
+                                GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvEnd));
+
+                            GetEleOrder(ParameterPair, 1) |= UIntElement;
+                        }
+                        else {
+                            GetBoolElement(BoolElement) = false;
+                        }
+
+                        BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), midI));
+                        throw Element(ExceptionCode::Success, nullptr);
+                    }
+                    catch (Element& TestException) {
+                        try {
+                            ExceptionSuccessTestFunction(TestException, BoolElement);
+                            TestState = GetBoolElement(BoolElement);
+
+                            if (MapState && TestState) {
+                                GetEleOrder(ExceptionOrder, midI) = Element(ExceptionCode::Success, nullptr);
+                            }
+                            else {
+                                NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionOrder, midI));
+                                GetEleOrder(GetEleOrder(ExceptionOrder, midI), 0) &= MapException;
+                                GetEleOrder(GetEleOrder(ExceptionOrder, midI), 1) &= TestException;
+                            }
+                        }
+                        catch (Element& ExcProException) {
+                            try {
+                                NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionOrder, midI));
+                                GetEleOrder(GetEleOrder(ExceptionOrder, midI), 0) = Element(ExceptionCode::ExcProException, nullptr);
+                                GetEleOrder(GetEleOrder(ExceptionOrder, midI), 1) &= ExcProException;
+                            }
+                            catch (Element& ExcException) {
+                                GetEleOrder(ExceptionOrder, midI) = Element(ExceptionCode::ExceptionException, nullptr);
+                            }
+                        }
+                    }
+                }
+            }
+
+            throw ExceptionOrder;
+
+            return true;
+        }
+
+        Map ElementEnvironemntRetainTest(&NullElementSet, &OrderedPairSet, ElementEnvironmentRetainTestFunction);
+
         bool ReleaseElementEnvironmentTestFunction(Element& Domain, Element& Range)
         {
-            ReleaseElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 1));
+            Element BoolElement;
+
+            bool BoolState;
+
+            bool MapState;
+            bool TestState;
+
+            try {
+                NewBoolElementFunction(EmptyElement, BoolElement);
+            }
+            catch (Element& InitException) {
+                try {
+                    BoolState = false;
+                    Element InitPair;
+                    NewOrderedPairFunction(EmptyElement, InitException);
+                    GetEleOrder(InitException, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitException, 1) &= InitException;
+                    BoolState = true;
+                    throw InitPair;
+                }
+                catch (Element& ExcException) {
+                    if (BoolState) {
+                        throw ExcException;
+                    }
+                    else {
+                        throw Element(ExceptionCode::ExceptionException, nullptr);
+                    }
+                }
+            }
+
+            try {
+                ReleaseElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 0));
+
+                throw Element(ExceptionCode::Success, nullptr);
+            }
+            catch (Element& MapException) {
+
+                try {
+
+                    ExceptionSuccessTestFunction(MapException, BoolElement);
+                    MapState = GetBoolElement(BoolElement);
+
+                    if (MapState) {
+                        GetBoolElement(BoolElement) = NullElementSetTest(GetEleOrder(Range, 0), NullElementSet);
+                    }
+                    else {
+                        GetBoolElement(BoolElement) = false;
+                    }
+
+                    BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+                    throw Element(ExceptionCode::Success, nullptr);
+
+                }
+                catch (Element& TestException) {
+
+                    ExceptionSuccessTestFunction(TestException, BoolElement);
+                    TestState = GetBoolElement(BoolElement);
+
+                    if (MapState && TestState) {
+                        throw Element(ExceptionCode::Success, nullptr);
+                    }
+                    else {
+                        try {
+                            BoolState = false;
+
+                            Element PairException;
+                            NewOrderedPairFunction(EmptyElement, PairException);
+                            GetEleOrder(PairException, 0) &= MapException;
+                            GetEleOrder(PairException, 1) &= TestException;
+
+                            BoolState = true;
+                            throw PairException;
+                        }
+                        catch (Element& ExcException) {
+                            if (BoolState) {
+                                throw ExcException;
+                            }
+                            else {
+                                throw Element(ExceptionCode::ExceptionException, nullptr);
+                            }
+                        }
+                    }
+                }
+            }
 
             return true;
         }
@@ -328,44 +1134,136 @@ namespace Q_A {
 
         bool EleEnvTotalTestFunction(Element& Domain, Element& Range)
         {
-            Element UnitScore;
-            NewTestScorePairFunction(EmptyElement, UnitScore);
+            bool BoolState;
 
-            Element midScore;
-            NewTestScorePairFunction(EmptyElement, midScore);
+            unsigned int midI;
+
+            Element ZeroElement;
+
+            Element BoolElement;
+
+            Element ParameterPair1;
+            Element ParameterPair2;
+
+            Element midUIntElement;
+
+            Element TestMapOrder;
+
+            Element ExceptionOrder;
 
             Element EleEnvElement;
 
-            Element TestParameterPair;
-            NewOrderedPairFunction(EmptyElement, TestParameterPair);
+            try {
+                NewBoolElementFunction(EmptyElement, BoolElement);
 
-            GetEleOrder(TestParameterPair, 0) &= EleEnvElement;
-            GetEleOrder(TestParameterPair, 1) |= UnitScore;
+                NewOrderedPairFunction(EmptyElement, ParameterPair1);
+                NewOrderedPairFunction(EmptyElement, ParameterPair2);
 
-            NewElementEnvironmentTestFunction(EmptyElement, TestParameterPair);
+                NewUIntElementFunction(EmptyElement, midUIntElement);
 
-            EleEnvElement &= GetEleOrder(TestParameterPair, 0);
+                GetUIntElement(midUIntElement) = 6;
+                UIntNewElementOrderFunction(EmptyElement, Range);
+                UIntNewElementOrderFunction(midUIntElement, TestMapOrder);
 
-            GetEleOrder(TestParameterPair, 0) |= Range;
+                GetEleOrder(TestMapOrder, 0).KeySpace = (char*)&NewElementEnvironmentTest;
+                GetEleOrder(TestMapOrder, 1).KeySpace = (char*)&ElementEnvironmentSetGetSuperIndexTest;
+                GetEleOrder(TestMapOrder, 2).KeySpace = (char*)&ElementEnvironmentExpandTest;
+                GetEleOrder(TestMapOrder, 3).KeySpace = (char*)&ElementEnvironmentPutGetElementTest;
+                GetEleOrder(TestMapOrder, 4).KeySpace = (char*)&ElementEnvironemntRetainTest;
+                GetEleOrder(TestMapOrder, 5).KeySpace = (char*)&ReleaseElementEnvironmentTest;
 
-            AddTestScorePairFunction(TestParameterPair, Range);
+            }
+            catch(Element& InitException){
+                try {
+                    BoolState = false;
+                    Element InitPair;
+                    NewOrderedPairFunction(EmptyElement, InitPair);
+                    GetEleOrder(InitPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitPair, 1) &= InitException;
+                    BoolState = true;
+                    throw InitPair;
+                }
+                catch (Element& ExcException) {
+                    if (BoolState) {
+                        throw ExcException;
+                    }
+                    else {
+                        throw Element(ExceptionCode::ExceptionException, nullptr);
+                    }
+                }
+            }
 
-            ZeroTestScorePairFunction(EmptyElement, UnitScore);
+            for (midI = 0; midI < GetUIntElement (midUIntElement); midI++) {
 
-            GetEleOrder(TestParameterPair, 0) |= EleEnvElement;
-            GetEleOrder(TestParameterPair, 1) |= UnitScore;
+                try {
+                    GetEleOrder(ParameterPair1, 0) &= EleEnvElement;
+                    GetEleOrder(ParameterPair1, 1) &= GetEleOrder(Range, midI);
 
-            ElementEnvironmentExpandTestFunction(EmptyElement, TestParameterPair);
+                    GetMapElement(GetEleOrder(TestMapOrder, midI)).MapActive(EmptyElement, ParameterPair1);
 
-            GetEleOrder(TestParameterPair, 0) |= Range;
+                }
+                catch (Element& TestExp) {
+                    try {
+                        GetEleOrder(Range, midI) &= GetEleOrder(ParameterPair1, 1);
 
-            AddTestScorePairFunction(TestParameterPair, Range);
+                        ElementOrderationFunction(EmptyElement, TestExp);
 
-            ZeroTestScorePairFunction(EmptyElement, UnitScore);
+                        GetEleOrder(ParameterPair2, 0) &= ExceptionOrder;
+                        GetEleOrder(ParameterPair2, 1) &= TestExp;
 
-            return false;
+                        ElementOrderMergeFunction(ParameterPair2, ZeroElement);
+
+                        ExceptionOrder &= ZeroElement;
+                    }
+                    catch (Element& ExcProductException) {
+                        try {
+                            BoolState = false;
+                            Element ExcElement;
+                            NewOrderedPairFunction(EmptyElement, ExcElement);
+                            GetEleOrder(ExcElement, 0) = Element(ExceptionCode::ExcProException, nullptr);
+                            GetEleOrder(ExcElement, 1) &= ExcProductException;
+
+                            BoolState = true;
+                            throw ExcElement;
+                        }
+                        catch (Element& ExcException) {
+                            if (BoolState) {
+                                throw ExcException;
+                            }
+                            else {
+                                throw Element(ExceptionCode::ExceptionException, nullptr);
+                            }
+                        }
+                    }
+                }
+            }
+
+            throw ExceptionOrder;
+
+            return true;
         }
 
-        Map EleEnvTotalTest(&NullElementSet, &TestScorePair , EleEnvTotalTestFunction);
+        Map EleEnvTotalTest(&NullElementSet, &NullElementSet, EleEnvTotalTestFunction);
+
+        bool EleEnvTotalTestReadExcpetionFunction(Element& Domain, Element& Range)
+        {
+            unsigned int Score1, Score2;
+            Element ElePointer;
+
+            unsigned int midI;
+
+            Score1 = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 4), 0));
+            Score2 = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 4), 1));
+
+            Score1 = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), 0));
+            Score2 = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), 0));
+
+            ElePointer |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), 0);
+            ElePointer |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), 1);
+
+            return true;
+        }
+
+        Map EleEnvTotalTestReadException(&OrderedPairSet, &NullElementSet, EleEnvTotalTestReadExcpetionFunction);
     }
 }

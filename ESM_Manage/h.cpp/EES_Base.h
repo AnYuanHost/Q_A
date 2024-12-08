@@ -4,7 +4,7 @@
 #include"ESM_Exception.h"
 
 namespace Q_A {
-	namespace ElementEnvironmentSearcher {
+	namespace EES_Base {
 constexpr unsigned int EES_Sub_IS = 10;
 
 constexpr unsigned int EESEnvironment	=	0;
@@ -50,18 +50,17 @@ constexpr unsigned int		EESMap			=	4;
 		constexpr unsigned int		SISRetain			=	7;
 		constexpr unsigned int		SISNewAddress		=	8;
 		constexpr unsigned int		SISFirstAddress		=	9;
-		constexpr unsigned int		SISNextAddress		=	10;
-		constexpr unsigned int		SISReleaseAddress	=	11;
-		constexpr unsigned int		SISDefragment		=	12;
-		constexpr unsigned int		SISGetSuperIndex	=	13;
-		constexpr unsigned int		SISGetUInt			=	14;
-		constexpr unsigned int		SISPutSuperIndex	=	15;
-		constexpr unsigned int		SISPutUInt			=	16;
+		constexpr unsigned int		SISReleaseAddress	=	10;
+		constexpr unsigned int		SISDefragment		=	11;
+		constexpr unsigned int		SISGetSuperIndex	=	12;
+		constexpr unsigned int		SISGetUInt			=	13;
+		constexpr unsigned int		SISPutSuperIndex	=	14;
+		constexpr unsigned int		SISPutUInt			=	15;
 	constexpr unsigned int		EEMap		=	1;
 		constexpr unsigned int		EEExpand			=	0;
 		constexpr unsigned int		EEGetElement		=	1;
 		constexpr unsigned int		EEPutElement		=	2;
-		constexpr unsigned int		EERatain			=	3;
+		constexpr unsigned int		EERetain			=	3;
 		constexpr unsigned int		EENewAddress		=	4;
 		constexpr unsigned int		EEReleaseAddress	=	5;
 		constexpr unsigned int		EENextAddress		=	6;

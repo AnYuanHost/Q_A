@@ -8,4 +8,12 @@ namespace Q_A {
 	}
 
 	Map ThrowException(&NullElementSet, &ExceptionSet, ThrowExceptionFunction);
+
+	bool ExceptionSuccessTestFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = NullElementSetTest(Domain, NullElementSet);
+		return true;
+	}
+
+	Map ExceptionSuccessTest(&ExceptionSet, &BoolSet, ExceptionSuccessTestFunction);
 }

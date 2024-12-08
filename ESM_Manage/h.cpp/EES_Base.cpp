@@ -2,7 +2,7 @@
 
 namespace Q_A {
 
-	using namespace ElementEnvironmentSearcher;
+	using namespace EES_Base;
 
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S)
 	{
