@@ -11,8 +11,22 @@ namespace Q_A {
 	{
 
 	}
+	
+	Element::Element(const Element& Ele)
+	{
+		Size = Ele.Size;
+		if (Ele.KeySpace == nullptr) {
+			KeySpace = nullptr;
+		}
+		else {
+			KeySpace = new char[Size];
+			for (unsigned int midI = 0; midI < Size; midI++) {
+				KeySpace[midI] = Ele.KeySpace[midI];
+			}
+		}
+	}
 
-	Element::~Element()
+	Element::~Element() noexcept
 	{
 		if (Size != 0 && KeySpace != nullptr) {
 			delete[] KeySpace;
@@ -29,7 +43,8 @@ namespace Q_A {
 
 	void Element::operator=(const Element& Ele)
 	{
-		if (Size) {
+		if (Size != 0 &&
+			KeySpace != nullptr) {
 			delete[] KeySpace;
 		}
 		Size = Ele.Size;
@@ -39,7 +54,7 @@ namespace Q_A {
 		}
 	}
 
-	void Element::operator|=(Element& Ele)
+	void Element::operator|=(const Element& Ele)
 	{
 		Size = Ele.Size;
 		KeySpace = Ele.KeySpace;

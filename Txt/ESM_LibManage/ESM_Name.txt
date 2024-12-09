@@ -10,1611 +10,1893 @@ if (GetEleOrder(ESM_Lib_NameOrder, 1).KeySpace == nullptr) {
 	return false;
 }
 strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1).KeySpace, 13, (char*)"ActiveMapSet");
-GetEleOrder(ESM_Lib_NameOrder, 2).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 2).KeySpace = new char[18];
+GetEleOrder(ESM_Lib_NameOrder, 2).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 2).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 2).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 2).KeySpace, 18, (char*)"AddSubEnvironment");
-GetEleOrder(ESM_Lib_NameOrder, 3).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 3).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 2).KeySpace, 17, (char*)"AddTestScorePair");
+GetEleOrder(ESM_Lib_NameOrder, 3).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 3).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 3).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 3).KeySpace, 18, (char*)"ArrayIndexPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 4).Size = /*      */9;
-GetEleOrder(ESM_Lib_NameOrder, 4).KeySpace = new char[9];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 3).KeySpace, 24, (char*)"AntecedentQuestionReset");
+GetEleOrder(ESM_Lib_NameOrder, 4).Size = /*      */28;
+GetEleOrder(ESM_Lib_NameOrder, 4).KeySpace = new char[28];
 if (GetEleOrder(ESM_Lib_NameOrder, 4).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 4).KeySpace, 9, (char*)"ArraySet");
-GetEleOrder(ESM_Lib_NameOrder, 5).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 5).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 4).KeySpace, 28, (char*)"AntecedentQuestionResetSize");
+GetEleOrder(ESM_Lib_NameOrder, 5).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 5).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 5).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 5).KeySpace, 21, (char*)"BelongToCharOrderSet");
-GetEleOrder(ESM_Lib_NameOrder, 6).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 6).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 5).KeySpace, 18, (char*)"ArrayIndexPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 6).Size = /*      */9;
+GetEleOrder(ESM_Lib_NameOrder, 6).KeySpace = new char[9];
 if (GetEleOrder(ESM_Lib_NameOrder, 6).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 6).KeySpace, 8, (char*)"BoolAnd");
-GetEleOrder(ESM_Lib_NameOrder, 7).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 7).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 6).KeySpace, 9, (char*)"ArraySet");
+GetEleOrder(ESM_Lib_NameOrder, 7).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 7).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 7).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 7).KeySpace, 14, (char*)"BoolMatrixSet");
-GetEleOrder(ESM_Lib_NameOrder, 8).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 8).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 7).KeySpace, 21, (char*)"BelongToCharOrderSet");
+GetEleOrder(ESM_Lib_NameOrder, 8).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 8).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 8).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 8).KeySpace, 8, (char*)"BoolNot");
-GetEleOrder(ESM_Lib_NameOrder, 9).Size = /*      */7;
-GetEleOrder(ESM_Lib_NameOrder, 9).KeySpace = new char[7];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 8).KeySpace, 21, (char*)"BoolAddTestScorePair");
+GetEleOrder(ESM_Lib_NameOrder, 9).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 9).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 9).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 9).KeySpace, 7, (char*)"BoolOr");
-GetEleOrder(ESM_Lib_NameOrder, 10).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 10).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 9).KeySpace, 8, (char*)"BoolAnd");
+GetEleOrder(ESM_Lib_NameOrder, 10).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 10).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 10).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 10).KeySpace, 8, (char*)"BoolSet");
-GetEleOrder(ESM_Lib_NameOrder, 11).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 11).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 10).KeySpace, 14, (char*)"BoolMatrixSet");
+GetEleOrder(ESM_Lib_NameOrder, 11).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 11).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 11).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 11).KeySpace, 16, (char*)"BoolUIntPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 12).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 12).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 11).KeySpace, 8, (char*)"BoolNot");
+GetEleOrder(ESM_Lib_NameOrder, 12).Size = /*      */7;
+GetEleOrder(ESM_Lib_NameOrder, 12).KeySpace = new char[7];
 if (GetEleOrder(ESM_Lib_NameOrder, 12).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 12).KeySpace, 8, (char*)"BoolXOR");
-GetEleOrder(ESM_Lib_NameOrder, 13).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 13).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 12).KeySpace, 7, (char*)"BoolOr");
+GetEleOrder(ESM_Lib_NameOrder, 13).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 13).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 13).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 13).KeySpace, 23, (char*)"CBlankCharacterANSISet");
-GetEleOrder(ESM_Lib_NameOrder, 14).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 14).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 13).KeySpace, 8, (char*)"BoolSet");
+GetEleOrder(ESM_Lib_NameOrder, 14).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 14).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 14).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 14).KeySpace, 26, (char*)"CBoundaryCharacterANSISet");
-GetEleOrder(ESM_Lib_NameOrder, 15).Size = /*      */11;
-GetEleOrder(ESM_Lib_NameOrder, 15).KeySpace = new char[11];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 14).KeySpace, 16, (char*)"BoolUIntPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 15).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 15).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 15).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 15).KeySpace, 11, (char*)"CMDGetLine");
-GetEleOrder(ESM_Lib_NameOrder, 16).Size = /*      */11;
-GetEleOrder(ESM_Lib_NameOrder, 16).KeySpace = new char[11];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 15).KeySpace, 8, (char*)"BoolXOR");
+GetEleOrder(ESM_Lib_NameOrder, 16).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 16).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 16).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 16).KeySpace, 11, (char*)"CMDPutLine");
-GetEleOrder(ESM_Lib_NameOrder, 17).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 17).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 16).KeySpace, 23, (char*)"CBlankCharacterANSISet");
+GetEleOrder(ESM_Lib_NameOrder, 17).Size = /*      */26;
+GetEleOrder(ESM_Lib_NameOrder, 17).KeySpace = new char[26];
 if (GetEleOrder(ESM_Lib_NameOrder, 17).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 17).KeySpace, 18, (char*)"COperationANSISet");
-GetEleOrder(ESM_Lib_NameOrder, 18).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 18).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 17).KeySpace, 26, (char*)"CBoundaryCharacterANSISet");
+GetEleOrder(ESM_Lib_NameOrder, 18).Size = /*      */11;
+GetEleOrder(ESM_Lib_NameOrder, 18).KeySpace = new char[11];
 if (GetEleOrder(ESM_Lib_NameOrder, 18).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 18).KeySpace, 23, (char*)"CapitalAlphabetANSISet");
-GetEleOrder(ESM_Lib_NameOrder, 19).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 19).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 18).KeySpace, 11, (char*)"CMDGetLine");
+GetEleOrder(ESM_Lib_NameOrder, 19).Size = /*      */11;
+GetEleOrder(ESM_Lib_NameOrder, 19).KeySpace = new char[11];
 if (GetEleOrder(ESM_Lib_NameOrder, 19).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 19).KeySpace, 12, (char*)"CareElement");
-GetEleOrder(ESM_Lib_NameOrder, 20).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 20).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 19).KeySpace, 11, (char*)"CMDPutLine");
+GetEleOrder(ESM_Lib_NameOrder, 20).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 20).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 20).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 20).KeySpace, 12, (char*)"CarePointer");
-GetEleOrder(ESM_Lib_NameOrder, 21).Size = /*      */9;
-GetEleOrder(ESM_Lib_NameOrder, 21).KeySpace = new char[9];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 20).KeySpace, 18, (char*)"COperationANSISet");
+GetEleOrder(ESM_Lib_NameOrder, 21).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 21).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 21).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 21).KeySpace, 9, (char*)"CharNext");
-GetEleOrder(ESM_Lib_NameOrder, 22).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 22).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 21).KeySpace, 23, (char*)"CapitalAlphabetANSISet");
+GetEleOrder(ESM_Lib_NameOrder, 22).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 22).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 22).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 22).KeySpace, 8, (char*)"CharSet");
-GetEleOrder(ESM_Lib_NameOrder, 23).Size = /*      */9;
-GetEleOrder(ESM_Lib_NameOrder, 23).KeySpace = new char[9];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 22).KeySpace, 12, (char*)"CareElement");
+GetEleOrder(ESM_Lib_NameOrder, 23).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 23).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 23).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 23).KeySpace, 9, (char*)"CharZero");
-GetEleOrder(ESM_Lib_NameOrder, 24).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 24).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 23).KeySpace, 12, (char*)"CarePointer");
+GetEleOrder(ESM_Lib_NameOrder, 24).Size = /*      */9;
+GetEleOrder(ESM_Lib_NameOrder, 24).KeySpace = new char[9];
 if (GetEleOrder(ESM_Lib_NameOrder, 24).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 24).KeySpace, 13, (char*)"ClearFstream");
-GetEleOrder(ESM_Lib_NameOrder, 25).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 25).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 24).KeySpace, 9, (char*)"CharNext");
+GetEleOrder(ESM_Lib_NameOrder, 25).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 25).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 25).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 25).KeySpace, 13, (char*)"CloseFstream");
-GetEleOrder(ESM_Lib_NameOrder, 26).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 26).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 25).KeySpace, 8, (char*)"CharSet");
+GetEleOrder(ESM_Lib_NameOrder, 26).Size = /*      */9;
+GetEleOrder(ESM_Lib_NameOrder, 26).KeySpace = new char[9];
 if (GetEleOrder(ESM_Lib_NameOrder, 26).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 26).KeySpace, 20, (char*)"CodeBaseInterpreter");
-GetEleOrder(ESM_Lib_NameOrder, 27).Size = /*      */29;
-GetEleOrder(ESM_Lib_NameOrder, 27).KeySpace = new char[29];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 26).KeySpace, 9, (char*)"CharZero");
+GetEleOrder(ESM_Lib_NameOrder, 27).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 27).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 27).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 27).KeySpace, 29, (char*)"CodeBaseInterpreterParameter");
-GetEleOrder(ESM_Lib_NameOrder, 28).Size = /*      */25;
-GetEleOrder(ESM_Lib_NameOrder, 28).KeySpace = new char[25];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 27).KeySpace, 13, (char*)"ClearFstream");
+GetEleOrder(ESM_Lib_NameOrder, 28).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 28).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 28).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 28).KeySpace, 25, (char*)"ConstExpressionAssigning");
-GetEleOrder(ESM_Lib_NameOrder, 29).Size = /*      */31;
-GetEleOrder(ESM_Lib_NameOrder, 29).KeySpace = new char[31];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 28).KeySpace, 13, (char*)"CloseFstream");
+GetEleOrder(ESM_Lib_NameOrder, 29).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 29).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 29).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 29).KeySpace, 31, (char*)"ConstExpressionDomainAssigning");
-GetEleOrder(ESM_Lib_NameOrder, 30).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 30).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 29).KeySpace, 20, (char*)"CodeBaseInterpreter");
+GetEleOrder(ESM_Lib_NameOrder, 30).Size = /*      */29;
+GetEleOrder(ESM_Lib_NameOrder, 30).KeySpace = new char[29];
 if (GetEleOrder(ESM_Lib_NameOrder, 30).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 30).KeySpace, 12, (char*)"CopyElement");
-GetEleOrder(ESM_Lib_NameOrder, 31).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 31).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 30).KeySpace, 29, (char*)"CodeBaseInterpreterParameter");
+GetEleOrder(ESM_Lib_NameOrder, 31).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 31).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 31).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 31).KeySpace, 16, (char*)"CopyOrderedPair");
-GetEleOrder(ESM_Lib_NameOrder, 32).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 32).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 31).KeySpace, 25, (char*)"ConstExpressionAssigning");
+GetEleOrder(ESM_Lib_NameOrder, 32).Size = /*      */31;
+GetEleOrder(ESM_Lib_NameOrder, 32).KeySpace = new char[31];
 if (GetEleOrder(ESM_Lib_NameOrder, 32).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 32).KeySpace, 15, (char*)"CopySetElement");
-GetEleOrder(ESM_Lib_NameOrder, 33).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 33).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 32).KeySpace, 31, (char*)"ConstExpressionDomainAssigning");
+GetEleOrder(ESM_Lib_NameOrder, 33).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 33).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 33).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 33).KeySpace, 16, (char*)"CreateMapThread");
-GetEleOrder(ESM_Lib_NameOrder, 34).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 34).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 33).KeySpace, 12, (char*)"CopyElement");
+GetEleOrder(ESM_Lib_NameOrder, 34).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 34).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 34).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 34).KeySpace, 17, (char*)"CutStreamByRange");
-GetEleOrder(ESM_Lib_NameOrder, 35).Size = /*      */22;
-GetEleOrder(ESM_Lib_NameOrder, 35).KeySpace = new char[22];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 34).KeySpace, 16, (char*)"CopyOrderedPair");
+GetEleOrder(ESM_Lib_NameOrder, 35).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 35).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 35).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 35).KeySpace, 22, (char*)"CutStreamByRangeOrder");
-GetEleOrder(ESM_Lib_NameOrder, 36).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 36).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 35).KeySpace, 15, (char*)"CopySetElement");
+GetEleOrder(ESM_Lib_NameOrder, 36).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 36).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 36).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 36).KeySpace, 18, (char*)"CutStreamByRanges");
-GetEleOrder(ESM_Lib_NameOrder, 37).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 37).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 36).KeySpace, 16, (char*)"CreateMapThread");
+GetEleOrder(ESM_Lib_NameOrder, 37).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 37).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 37).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 37).KeySpace, 23, (char*)"CutStreamByRangesOrder");
-GetEleOrder(ESM_Lib_NameOrder, 38).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 38).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 37).KeySpace, 17, (char*)"CutStreamByRange");
+GetEleOrder(ESM_Lib_NameOrder, 38).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 38).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 38).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 38).KeySpace, 19, (char*)"DecimalCharANSISet");
-GetEleOrder(ESM_Lib_NameOrder, 39).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 39).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 38).KeySpace, 22, (char*)"CutStreamByRangeOrder");
+GetEleOrder(ESM_Lib_NameOrder, 39).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 39).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 39).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 39).KeySpace, 17, (char*)"DecimalCharToInt");
-GetEleOrder(ESM_Lib_NameOrder, 40).Size = /*      */33;
-GetEleOrder(ESM_Lib_NameOrder, 40).KeySpace = new char[33];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 39).KeySpace, 18, (char*)"CutStreamByRanges");
+GetEleOrder(ESM_Lib_NameOrder, 40).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 40).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 40).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 40).KeySpace, 33, (char*)"DefragmentElementEnvironmentNode");
-GetEleOrder(ESM_Lib_NameOrder, 41).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 41).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 40).KeySpace, 23, (char*)"CutStreamByRangesOrder");
+GetEleOrder(ESM_Lib_NameOrder, 41).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 41).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 41).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 41).KeySpace, 16, (char*)"DeleteMapThread");
-GetEleOrder(ESM_Lib_NameOrder, 42).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 42).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 41).KeySpace, 19, (char*)"DecimalCharANSISet");
+GetEleOrder(ESM_Lib_NameOrder, 42).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 42).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 42).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 42).KeySpace, 26, (char*)"DeleteSubEENodeFromEENode");
-GetEleOrder(ESM_Lib_NameOrder, 43).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 43).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 42).KeySpace, 17, (char*)"DecimalCharToInt");
+GetEleOrder(ESM_Lib_NameOrder, 43).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 43).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 43).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 43).KeySpace, 20, (char*)"DeleteSubEESFromEES");
-GetEleOrder(ESM_Lib_NameOrder, 44).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 44).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 43).KeySpace, 18, (char*)"DefragmentEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 44).Size = /*      */37;
+GetEleOrder(ESM_Lib_NameOrder, 44).KeySpace = new char[37];
 if (GetEleOrder(ESM_Lib_NameOrder, 44).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 44).KeySpace, 23, (char*)"DeteminingStateEdgeSet");
-GetEleOrder(ESM_Lib_NameOrder, 45).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 45).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 44).KeySpace, 37, (char*)"DefragmentElementEnvironmentSearcher");
+GetEleOrder(ESM_Lib_NameOrder, 45).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 45).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 45).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 45).KeySpace, 20, (char*)"DeteminingStateHead");
-GetEleOrder(ESM_Lib_NameOrder, 46).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 46).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 45).KeySpace, 22, (char*)"DefragmentLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 46).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 46).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 46).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 46).KeySpace, 23, (char*)"DeteminingStateNoteSet");
-GetEleOrder(ESM_Lib_NameOrder, 47).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 47).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 46).KeySpace, 16, (char*)"DeleteMapThread");
+GetEleOrder(ESM_Lib_NameOrder, 47).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 47).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 47).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 47).KeySpace, 16, (char*)"DoubleMatrixSet");
-GetEleOrder(ESM_Lib_NameOrder, 48).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 48).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 47).KeySpace, 23, (char*)"DeteminingStateEdgeSet");
+GetEleOrder(ESM_Lib_NameOrder, 48).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 48).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 48).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 48).KeySpace, 14, (char*)"DoublePairSet");
-GetEleOrder(ESM_Lib_NameOrder, 49).Size = /*      */10;
-GetEleOrder(ESM_Lib_NameOrder, 49).KeySpace = new char[10];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 48).KeySpace, 20, (char*)"DeteminingStateHead");
+GetEleOrder(ESM_Lib_NameOrder, 49).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 49).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 49).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 49).KeySpace, 10, (char*)"DoubleSet");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 49).KeySpace, 23, (char*)"DeteminingStateNoteSet");
 GetEleOrder(ESM_Lib_NameOrder, 50).Size = /*      */16;
 GetEleOrder(ESM_Lib_NameOrder, 50).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 50).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 50).KeySpace, 16, (char*)"DoubleVectorSet");
-GetEleOrder(ESM_Lib_NameOrder, 51).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 51).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 50).KeySpace, 16, (char*)"DoubleMatrixSet");
+GetEleOrder(ESM_Lib_NameOrder, 51).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 51).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 51).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 51).KeySpace, 26, (char*)"EEOrderTreeRootInitialize");
-GetEleOrder(ESM_Lib_NameOrder, 52).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 52).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 51).KeySpace, 14, (char*)"DoublePairSet");
+GetEleOrder(ESM_Lib_NameOrder, 52).Size = /*      */10;
+GetEleOrder(ESM_Lib_NameOrder, 52).KeySpace = new char[10];
 if (GetEleOrder(ESM_Lib_NameOrder, 52).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 52).KeySpace, 17, (char*)"EE_OrderTreeRoot");
-GetEleOrder(ESM_Lib_NameOrder, 53).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 53).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 52).KeySpace, 10, (char*)"DoubleSet");
+GetEleOrder(ESM_Lib_NameOrder, 53).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 53).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 53).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 53).KeySpace, 15, (char*)"ESMManageOrder");
-GetEleOrder(ESM_Lib_NameOrder, 54).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 54).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 53).KeySpace, 16, (char*)"DoubleVectorSet");
+GetEleOrder(ESM_Lib_NameOrder, 54).Size = /*      */26;
+GetEleOrder(ESM_Lib_NameOrder, 54).KeySpace = new char[26];
 if (GetEleOrder(ESM_Lib_NameOrder, 54).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 54).KeySpace, 15, (char*)"ESM_Lib_Manage");
-GetEleOrder(ESM_Lib_NameOrder, 55).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 55).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 54).KeySpace, 26, (char*)"EES_SISGetLeastSuperIndex");
+GetEleOrder(ESM_Lib_NameOrder, 55).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 55).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 55).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 55).KeySpace, 18, (char*)"ESM_Lib_NameOrder");
-GetEleOrder(ESM_Lib_NameOrder, 56).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 56).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 55).KeySpace, 14, (char*)"EES_SISRetain");
+GetEleOrder(ESM_Lib_NameOrder, 56).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 56).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 56).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 56).KeySpace, 23, (char*)"ElementEnvironmentNode");
-GetEleOrder(ESM_Lib_NameOrder, 57).Size = /*      */30;
-GetEleOrder(ESM_Lib_NameOrder, 57).KeySpace = new char[30];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 56).KeySpace, 15, (char*)"ESMManageOrder");
+GetEleOrder(ESM_Lib_NameOrder, 57).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 57).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 57).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 57).KeySpace, 30, (char*)"ElementEnvironmentSearcherSet");
-GetEleOrder(ESM_Lib_NameOrder, 58).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 58).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 57).KeySpace, 15, (char*)"ESM_Lib_Manage");
+GetEleOrder(ESM_Lib_NameOrder, 58).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 58).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 58).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 58).KeySpace, 13, (char*)"ElementEqual");
-GetEleOrder(ESM_Lib_NameOrder, 59).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 59).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 58).KeySpace, 18, (char*)"ESM_Lib_NameOrder");
+GetEleOrder(ESM_Lib_NameOrder, 59).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 59).KeySpace = new char[27];
 if (GetEleOrder(ESM_Lib_NameOrder, 59).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 59).KeySpace, 26, (char*)"ElementNameToSuperIndexRQ");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 59).KeySpace, 27, (char*)"ElementEnvironemntLoginMap");
 GetEleOrder(ESM_Lib_NameOrder, 60).Size = /*      */25;
 GetEleOrder(ESM_Lib_NameOrder, 60).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 60).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 60).KeySpace, 25, (char*)"ElementOrderIndexPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 61).Size = /*      */24;
-GetEleOrder(ESM_Lib_NameOrder, 61).KeySpace = new char[24];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 60).KeySpace, 25, (char*)"ElementEnvironmentExpand");
+GetEleOrder(ESM_Lib_NameOrder, 61).Size = /*      */29;
+GetEleOrder(ESM_Lib_NameOrder, 61).KeySpace = new char[29];
 if (GetEleOrder(ESM_Lib_NameOrder, 61).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 61).KeySpace, 24, (char*)"ElementOrderInterpreter");
-GetEleOrder(ESM_Lib_NameOrder, 62).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 62).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 61).KeySpace, 29, (char*)"ElementEnvironmentGetElement");
+GetEleOrder(ESM_Lib_NameOrder, 62).Size = /*      */32;
+GetEleOrder(ESM_Lib_NameOrder, 62).KeySpace = new char[32];
 if (GetEleOrder(ESM_Lib_NameOrder, 62).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 62).KeySpace, 16, (char*)"ElementOrderSet");
-GetEleOrder(ESM_Lib_NameOrder, 63).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 63).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 62).KeySpace, 32, (char*)"ElementEnvironmentGetSuperIndex");
+GetEleOrder(ESM_Lib_NameOrder, 63).Size = /*      */30;
+GetEleOrder(ESM_Lib_NameOrder, 63).KeySpace = new char[30];
 if (GetEleOrder(ESM_Lib_NameOrder, 63).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 63).KeySpace, 15, (char*)"ElementSetPair");
-GetEleOrder(ESM_Lib_NameOrder, 64).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 64).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 63).KeySpace, 30, (char*)"ElementEnvironmentNextAddress");
+GetEleOrder(ESM_Lib_NameOrder, 64).Size = /*      */29;
+GetEleOrder(ESM_Lib_NameOrder, 64).KeySpace = new char[29];
 if (GetEleOrder(ESM_Lib_NameOrder, 64).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 64).KeySpace, 13, (char*)"EmptyElement");
-GetEleOrder(ESM_Lib_NameOrder, 65).Size = /*      */22;
-GetEleOrder(ESM_Lib_NameOrder, 65).KeySpace = new char[22];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 64).KeySpace, 29, (char*)"ElementEnvironmentPutElement");
+GetEleOrder(ESM_Lib_NameOrder, 65).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 65).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 65).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 65).KeySpace, 22, (char*)"ExpressionDomainQuote");
-GetEleOrder(ESM_Lib_NameOrder, 66).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 66).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 65).KeySpace, 25, (char*)"ElementEnvironmentRetain");
+GetEleOrder(ESM_Lib_NameOrder, 66).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 66).KeySpace = new char[27];
 if (GetEleOrder(ESM_Lib_NameOrder, 66).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 66).KeySpace, 20, (char*)"ExpressionIndexPair");
-GetEleOrder(ESM_Lib_NameOrder, 67).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 67).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 66).KeySpace, 27, (char*)"ElementEnvironmentSearcher");
+GetEleOrder(ESM_Lib_NameOrder, 67).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 67).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 67).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 67).KeySpace, 27, (char*)"ExpressionParameterization");
-GetEleOrder(ESM_Lib_NameOrder, 68).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 68).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 67).KeySpace, 22, (char*)"ElementEnvironmentSet");
+GetEleOrder(ESM_Lib_NameOrder, 68).Size = /*      */32;
+GetEleOrder(ESM_Lib_NameOrder, 68).KeySpace = new char[32];
 if (GetEleOrder(ESM_Lib_NameOrder, 68).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 68).KeySpace, 14, (char*)"ExpressionSet");
-GetEleOrder(ESM_Lib_NameOrder, 69).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 69).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 68).KeySpace, 32, (char*)"ElementEnvironmentSetSuperIndex");
+GetEleOrder(ESM_Lib_NameOrder, 69).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 69).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 69).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 69).KeySpace, 21, (char*)"ExpressionStreamNode");
-GetEleOrder(ESM_Lib_NameOrder, 70).Size = /*      */37;
-GetEleOrder(ESM_Lib_NameOrder, 70).KeySpace = new char[37];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 69).KeySpace, 13, (char*)"ElementEqual");
+GetEleOrder(ESM_Lib_NameOrder, 70).Size = /*      */26;
+GetEleOrder(ESM_Lib_NameOrder, 70).KeySpace = new char[26];
 if (GetEleOrder(ESM_Lib_NameOrder, 70).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 70).KeySpace, 37, (char*)"ExpressionStreamNodeToSuperIndexNode");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 70).KeySpace, 26, (char*)"ElementNameToSuperIndexRQ");
 GetEleOrder(ESM_Lib_NameOrder, 71).Size = /*      */25;
 GetEleOrder(ESM_Lib_NameOrder, 71).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 71).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 71).KeySpace, 25, (char*)"ExpressionSuperIndexNode");
-GetEleOrder(ESM_Lib_NameOrder, 72).Size = /*      */37;
-GetEleOrder(ESM_Lib_NameOrder, 72).KeySpace = new char[37];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 71).KeySpace, 25, (char*)"ElementOrderIndexPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 72).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 72).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 72).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 72).KeySpace, 37, (char*)"ExpressionSuperIndexNodeToExpression");
-GetEleOrder(ESM_Lib_NameOrder, 73).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 73).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 72).KeySpace, 24, (char*)"ElementOrderInterpreter");
+GetEleOrder(ESM_Lib_NameOrder, 73).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 73).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 73).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 73).KeySpace, 21, (char*)"FILETIMEFourOrderSet");
-GetEleOrder(ESM_Lib_NameOrder, 74).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 74).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 73).KeySpace, 18, (char*)"ElementOrderMerge");
+GetEleOrder(ESM_Lib_NameOrder, 74).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 74).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 74).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 74).KeySpace, 12, (char*)"FILETIMESet");
-GetEleOrder(ESM_Lib_NameOrder, 75).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 75).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 74).KeySpace, 16, (char*)"ElementOrderSet");
+GetEleOrder(ESM_Lib_NameOrder, 75).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 75).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 75).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 75).KeySpace, 21, (char*)"FourOperationANSISet");
-GetEleOrder(ESM_Lib_NameOrder, 76).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 76).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 75).KeySpace, 18, (char*)"ElementOrderation");
+GetEleOrder(ESM_Lib_NameOrder, 76).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 76).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 76).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 76).KeySpace, 19, (char*)"FreeNewLibESMOrder");
-GetEleOrder(ESM_Lib_NameOrder, 77).Size = /*      */11;
-GetEleOrder(ESM_Lib_NameOrder, 77).KeySpace = new char[11];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 76).KeySpace, 15, (char*)"ElementSetPair");
+GetEleOrder(ESM_Lib_NameOrder, 77).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 77).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 77).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 77).KeySpace, 11, (char*)"FstreamSet");
-GetEleOrder(ESM_Lib_NameOrder, 78).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 78).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 77).KeySpace, 13, (char*)"EmptyElement");
+GetEleOrder(ESM_Lib_NameOrder, 78).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 78).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 78).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 78).KeySpace, 28, (char*)"GetADomainEleMapActiveOrder");
-GetEleOrder(ESM_Lib_NameOrder, 79).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 79).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 78).KeySpace, 13, (char*)"ExceptionSet");
+GetEleOrder(ESM_Lib_NameOrder, 79).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 79).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 79).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 79).KeySpace, 27, (char*)"GetARangeEleMapActiveOrder");
-GetEleOrder(ESM_Lib_NameOrder, 80).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 80).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 79).KeySpace, 21, (char*)"ExceptionSuccessTest");
+GetEleOrder(ESM_Lib_NameOrder, 80).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 80).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 80).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 80).KeySpace, 16, (char*)"GetArraySection");
-GetEleOrder(ESM_Lib_NameOrder, 81).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 81).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 80).KeySpace, 22, (char*)"ExpressionDomainQuote");
+GetEleOrder(ESM_Lib_NameOrder, 81).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 81).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 81).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 81).KeySpace, 19, (char*)"GetCharFromFstream");
-GetEleOrder(ESM_Lib_NameOrder, 82).Size = /*      */33;
-GetEleOrder(ESM_Lib_NameOrder, 82).KeySpace = new char[33];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 81).KeySpace, 20, (char*)"ExpressionIndexPair");
+GetEleOrder(ESM_Lib_NameOrder, 82).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 82).KeySpace = new char[27];
 if (GetEleOrder(ESM_Lib_NameOrder, 82).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 82).KeySpace, 33, (char*)"GetDeteminingStateEdgeExpression");
-GetEleOrder(ESM_Lib_NameOrder, 83).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 83).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 82).KeySpace, 27, (char*)"ExpressionParameterization");
+GetEleOrder(ESM_Lib_NameOrder, 83).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 83).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 83).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 83).KeySpace, 26, (char*)"GetElementEnvironmentNode");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 83).KeySpace, 14, (char*)"ExpressionSet");
 GetEleOrder(ESM_Lib_NameOrder, 84).Size = /*      */21;
 GetEleOrder(ESM_Lib_NameOrder, 84).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 84).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 84).KeySpace, 21, (char*)"GetElementFromESMLib");
-GetEleOrder(ESM_Lib_NameOrder, 85).Size = /*      */22;
-GetEleOrder(ESM_Lib_NameOrder, 85).KeySpace = new char[22];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 84).KeySpace, 21, (char*)"ExpressionStreamNode");
+GetEleOrder(ESM_Lib_NameOrder, 85).Size = /*      */37;
+GetEleOrder(ESM_Lib_NameOrder, 85).KeySpace = new char[37];
 if (GetEleOrder(ESM_Lib_NameOrder, 85).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 85).KeySpace, 22, (char*)"GetElementFromFstream");
-GetEleOrder(ESM_Lib_NameOrder, 86).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 86).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 85).KeySpace, 37, (char*)"ExpressionStreamNodeToSuperIndexNode");
+GetEleOrder(ESM_Lib_NameOrder, 86).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 86).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 86).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 86).KeySpace, 18, (char*)"GetElementPointer");
-GetEleOrder(ESM_Lib_NameOrder, 87).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 87).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 86).KeySpace, 25, (char*)"ExpressionSuperIndexNode");
+GetEleOrder(ESM_Lib_NameOrder, 87).Size = /*      */37;
+GetEleOrder(ESM_Lib_NameOrder, 87).KeySpace = new char[37];
 if (GetEleOrder(ESM_Lib_NameOrder, 87).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 87).KeySpace, 19, (char*)"GetExpressionRange");
-GetEleOrder(ESM_Lib_NameOrder, 88).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 88).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 87).KeySpace, 37, (char*)"ExpressionSuperIndexNodeToExpression");
+GetEleOrder(ESM_Lib_NameOrder, 88).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 88).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 88).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 88).KeySpace, 19, (char*)"GetExpressionValue");
-GetEleOrder(ESM_Lib_NameOrder, 89).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 89).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 88).KeySpace, 21, (char*)"FILETIMEFourOrderSet");
+GetEleOrder(ESM_Lib_NameOrder, 89).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 89).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 89).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 89).KeySpace, 16, (char*)"GetFstreamSeekG");
-GetEleOrder(ESM_Lib_NameOrder, 90).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 90).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 89).KeySpace, 12, (char*)"FILETIMESet");
+GetEleOrder(ESM_Lib_NameOrder, 90).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 90).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 90).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 90).KeySpace, 16, (char*)"GetFstreamSeekP");
-GetEleOrder(ESM_Lib_NameOrder, 91).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 91).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 90).KeySpace, 22, (char*)"FirstEmptyLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 91).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 91).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 91).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 91).KeySpace, 17, (char*)"GetMapThreadTime");
-GetEleOrder(ESM_Lib_NameOrder, 92).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 92).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 91).KeySpace, 21, (char*)"FourOperationANSISet");
+GetEleOrder(ESM_Lib_NameOrder, 92).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 92).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 92).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 92).KeySpace, 20, (char*)"GetPairFirstElement");
-GetEleOrder(ESM_Lib_NameOrder, 93).Size = /*      */22;
-GetEleOrder(ESM_Lib_NameOrder, 93).KeySpace = new char[22];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 92).KeySpace, 19, (char*)"FreeNewLibESMOrder");
+GetEleOrder(ESM_Lib_NameOrder, 93).Size = /*      */11;
+GetEleOrder(ESM_Lib_NameOrder, 93).KeySpace = new char[11];
 if (GetEleOrder(ESM_Lib_NameOrder, 93).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 93).KeySpace, 22, (char*)"GetPairSecoundElement");
-GetEleOrder(ESM_Lib_NameOrder, 94).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 94).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 93).KeySpace, 11, (char*)"FstreamSet");
+GetEleOrder(ESM_Lib_NameOrder, 94).Size = /*      */28;
+GetEleOrder(ESM_Lib_NameOrder, 94).KeySpace = new char[28];
 if (GetEleOrder(ESM_Lib_NameOrder, 94).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 94).KeySpace, 12, (char*)"GetPointerS");
-GetEleOrder(ESM_Lib_NameOrder, 95).Size = /*      */30;
-GetEleOrder(ESM_Lib_NameOrder, 95).KeySpace = new char[30];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 94).KeySpace, 28, (char*)"GetADomainEleMapActiveOrder");
+GetEleOrder(ESM_Lib_NameOrder, 95).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 95).KeySpace = new char[27];
 if (GetEleOrder(ESM_Lib_NameOrder, 95).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 95).KeySpace, 30, (char*)"GetRandomZeroUIntInBoolMatrix");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 95).KeySpace, 27, (char*)"GetARangeEleMapActiveOrder");
 GetEleOrder(ESM_Lib_NameOrder, 96).Size = /*      */16;
 GetEleOrder(ESM_Lib_NameOrder, 96).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 96).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 96).KeySpace, 16, (char*)"GetSetParameter");
-GetEleOrder(ESM_Lib_NameOrder, 97).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 97).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 96).KeySpace, 16, (char*)"GetArraySection");
+GetEleOrder(ESM_Lib_NameOrder, 97).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 97).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 97).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 97).KeySpace, 21, (char*)"GetStreamFromFstream");
-GetEleOrder(ESM_Lib_NameOrder, 98).Size = /*      */24;
-GetEleOrder(ESM_Lib_NameOrder, 98).KeySpace = new char[24];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 97).KeySpace, 19, (char*)"GetCharFromFstream");
+GetEleOrder(ESM_Lib_NameOrder, 98).Size = /*      */33;
+GetEleOrder(ESM_Lib_NameOrder, 98).KeySpace = new char[33];
 if (GetEleOrder(ESM_Lib_NameOrder, 98).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 98).KeySpace, 24, (char*)"GetStreamNameFromESMLib");
-GetEleOrder(ESM_Lib_NameOrder, 99).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 99).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 98).KeySpace, 33, (char*)"GetDeteminingStateEdgeExpression");
+GetEleOrder(ESM_Lib_NameOrder, 99).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 99).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 99).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 99).KeySpace, 17, (char*)"GetSubExpression");
-GetEleOrder(ESM_Lib_NameOrder, 100).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 100).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 99).KeySpace, 18, (char*)"GetEESEnvironment");
+GetEleOrder(ESM_Lib_NameOrder, 100).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 100).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 100).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 100).KeySpace, 18, (char*)"GetUIntFromESMLib");
-GetEleOrder(ESM_Lib_NameOrder, 101).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 101).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 100).KeySpace, 21, (char*)"GetElementFromESMLib");
+GetEleOrder(ESM_Lib_NameOrder, 101).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 101).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 101).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 101).KeySpace, 20, (char*)"HeadPopElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 102).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 102).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 101).KeySpace, 22, (char*)"GetElementFromFstream");
+GetEleOrder(ESM_Lib_NameOrder, 102).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 102).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 102).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 102).KeySpace, 19, (char*)"InitializeCodeBase");
-GetEleOrder(ESM_Lib_NameOrder, 103).Size = /*      */7;
-GetEleOrder(ESM_Lib_NameOrder, 103).KeySpace = new char[7];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 102).KeySpace, 18, (char*)"GetElementPointer");
+GetEleOrder(ESM_Lib_NameOrder, 103).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 103).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 103).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 103).KeySpace, 7, (char*)"IntSet");
-GetEleOrder(ESM_Lib_NameOrder, 104).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 104).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 103).KeySpace, 19, (char*)"GetExpressionRange");
+GetEleOrder(ESM_Lib_NameOrder, 104).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 104).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 104).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 104).KeySpace, 13, (char*)"IntSuccessor");
-GetEleOrder(ESM_Lib_NameOrder, 105).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 105).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 104).KeySpace, 19, (char*)"GetExpressionValue");
+GetEleOrder(ESM_Lib_NameOrder, 105).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 105).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 105).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 105).KeySpace, 8, (char*)"IntZero");
-GetEleOrder(ESM_Lib_NameOrder, 106).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 106).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 105).KeySpace, 16, (char*)"GetFstreamSeekG");
+GetEleOrder(ESM_Lib_NameOrder, 106).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 106).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 106).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 106).KeySpace, 20, (char*)"JumpDeteminingState");
-GetEleOrder(ESM_Lib_NameOrder, 107).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 107).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 106).KeySpace, 16, (char*)"GetFstreamSeekP");
+GetEleOrder(ESM_Lib_NameOrder, 107).Size = /*      */26;
+GetEleOrder(ESM_Lib_NameOrder, 107).KeySpace = new char[26];
 if (GetEleOrder(ESM_Lib_NameOrder, 107).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 107).KeySpace, 12, (char*)"LexOrderEES");
-GetEleOrder(ESM_Lib_NameOrder, 108).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 108).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 107).KeySpace, 26, (char*)"GetInformationLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 108).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 108).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 108).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 108).KeySpace, 18, (char*)"LexOrderEESSelect");
-GetEleOrder(ESM_Lib_NameOrder, 109).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 108).KeySpace, 17, (char*)"GetMapThreadTime");
+GetEleOrder(ESM_Lib_NameOrder, 109).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace, 16, (char*)"LexOrderEESSort");
-GetEleOrder(ESM_Lib_NameOrder, 110).Size = /*      */38;
-GetEleOrder(ESM_Lib_NameOrder, 110).KeySpace = new char[38];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 109).KeySpace, 20, (char*)"GetPairFirstElement");
+GetEleOrder(ESM_Lib_NameOrder, 110).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 110).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 110).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 110).KeySpace, 38, (char*)"LoginElementIndexInElementEnvironment");
-GetEleOrder(ESM_Lib_NameOrder, 111).Size = /*      */38;
-GetEleOrder(ESM_Lib_NameOrder, 111).KeySpace = new char[38];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 110).KeySpace, 22, (char*)"GetPairSecoundElement");
+GetEleOrder(ESM_Lib_NameOrder, 111).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 111).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 111).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 111).KeySpace, 38, (char*)"LoginElementIndexInElementEnvironment");
-GetEleOrder(ESM_Lib_NameOrder, 112).Size = /*      */25;
-GetEleOrder(ESM_Lib_NameOrder, 112).KeySpace = new char[25];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 111).KeySpace, 12, (char*)"GetPointerS");
+GetEleOrder(ESM_Lib_NameOrder, 112).Size = /*      */30;
+GetEleOrder(ESM_Lib_NameOrder, 112).KeySpace = new char[30];
 if (GetEleOrder(ESM_Lib_NameOrder, 112).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 112).KeySpace, 25, (char*)"LowercaseAlphabetANSISet");
-GetEleOrder(ESM_Lib_NameOrder, 113).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 113).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 112).KeySpace, 30, (char*)"GetRandomZeroUIntInBoolMatrix");
+GetEleOrder(ESM_Lib_NameOrder, 113).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 113).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 113).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 113).KeySpace, 21, (char*)"MapActiveOrderActive");
-GetEleOrder(ESM_Lib_NameOrder, 114).Size = /*      */34;
-GetEleOrder(ESM_Lib_NameOrder, 114).KeySpace = new char[34];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 113).KeySpace, 16, (char*)"GetSetParameter");
+GetEleOrder(ESM_Lib_NameOrder, 114).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 114).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 114).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 114).KeySpace, 34, (char*)"MapActiveOrderActiveTestParameter");
-GetEleOrder(ESM_Lib_NameOrder, 115).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 115).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 114).KeySpace, 21, (char*)"GetStreamFromFstream");
+GetEleOrder(ESM_Lib_NameOrder, 115).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 115).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 115).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 115).KeySpace, 21, (char*)"MapActiveOrderIfJump");
-GetEleOrder(ESM_Lib_NameOrder, 116).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 116).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 115).KeySpace, 24, (char*)"GetStreamNameFromESMLib");
+GetEleOrder(ESM_Lib_NameOrder, 116).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 116).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 116).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 116).KeySpace, 27, (char*)"MapActiveOrderIndexPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 117).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 117).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 116).KeySpace, 17, (char*)"GetSubExpression");
+GetEleOrder(ESM_Lib_NameOrder, 117).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 117).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 117).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 117).KeySpace, 19, (char*)"MapActiveOrderJump");
-GetEleOrder(ESM_Lib_NameOrder, 118).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 118).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 117).KeySpace, 21, (char*)"GetSuperIndexEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 118).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 118).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 118).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 118).KeySpace, 18, (char*)"MapActiveOrderSet");
-GetEleOrder(ESM_Lib_NameOrder, 119).Size = /*      */7;
-GetEleOrder(ESM_Lib_NameOrder, 119).KeySpace = new char[7];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 118).KeySpace, 25, (char*)"GetSuperIndexLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 119).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 119).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 119).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 119).KeySpace, 7, (char*)"MapSet");
-GetEleOrder(ESM_Lib_NameOrder, 120).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 120).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 119).KeySpace, 15, (char*)"GetUIntEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 120).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 120).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 120).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 120).KeySpace, 13, (char*)"NewActiveMap");
-GetEleOrder(ESM_Lib_NameOrder, 121).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 121).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 120).KeySpace, 18, (char*)"GetUIntFromESMLib");
+GetEleOrder(ESM_Lib_NameOrder, 121).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 121).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 121).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 121).KeySpace, 26, (char*)"NewBaseFileAddressElement");
-GetEleOrder(ESM_Lib_NameOrder, 122).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 122).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 121).KeySpace, 20, (char*)"HeadPopElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 122).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 122).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 122).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 122).KeySpace, 14, (char*)"NewBoolMatrix");
-GetEleOrder(ESM_Lib_NameOrder, 123).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 123).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 122).KeySpace, 19, (char*)"InitializeCodeBase");
+GetEleOrder(ESM_Lib_NameOrder, 123).Size = /*      */7;
+GetEleOrder(ESM_Lib_NameOrder, 123).KeySpace = new char[7];
 if (GetEleOrder(ESM_Lib_NameOrder, 123).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 123).KeySpace, 23, (char*)"NewDeteminingStateEdge");
-GetEleOrder(ESM_Lib_NameOrder, 124).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 124).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 123).KeySpace, 7, (char*)"IntSet");
+GetEleOrder(ESM_Lib_NameOrder, 124).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 124).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 124).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 124).KeySpace, 23, (char*)"NewDeteminingStateHead");
-GetEleOrder(ESM_Lib_NameOrder, 125).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 125).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 124).KeySpace, 13, (char*)"IntSuccessor");
+GetEleOrder(ESM_Lib_NameOrder, 125).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 125).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 125).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 125).KeySpace, 16, (char*)"NewDoubleMatrix");
-GetEleOrder(ESM_Lib_NameOrder, 126).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 126).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 125).KeySpace, 8, (char*)"IntZero");
+GetEleOrder(ESM_Lib_NameOrder, 126).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 126).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 126).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 126).KeySpace, 19, (char*)"NewESMLibNameOrder");
-GetEleOrder(ESM_Lib_NameOrder, 127).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 127).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 126).KeySpace, 20, (char*)"JumpDeteminingState");
+GetEleOrder(ESM_Lib_NameOrder, 127).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 127).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 127).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 127).KeySpace, 15, (char*)"NewESMLibOrder");
-GetEleOrder(ESM_Lib_NameOrder, 128).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 128).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 127).KeySpace, 12, (char*)"LexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 128).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 128).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 128).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 128).KeySpace, 26, (char*)"NewElementEnvironmentNode");
-GetEleOrder(ESM_Lib_NameOrder, 129).Size = /*      */30;
-GetEleOrder(ESM_Lib_NameOrder, 129).KeySpace = new char[30];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 128).KeySpace, 18, (char*)"LexOrderEESSelect");
+GetEleOrder(ESM_Lib_NameOrder, 129).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 129).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 129).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 129).KeySpace, 30, (char*)"NewElementEnvironmentSearcher");
-GetEleOrder(ESM_Lib_NameOrder, 130).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 130).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 129).KeySpace, 16, (char*)"LexOrderEESSort");
+GetEleOrder(ESM_Lib_NameOrder, 130).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 130).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 130).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 130).KeySpace, 14, (char*)"NewExpression");
-GetEleOrder(ESM_Lib_NameOrder, 131).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 131).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 130).KeySpace, 13, (char*)"LoginEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 131).Size = /*      */32;
+GetEleOrder(ESM_Lib_NameOrder, 131).KeySpace = new char[32];
 if (GetEleOrder(ESM_Lib_NameOrder, 131).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 131).KeySpace, 28, (char*)"NewExpressionSuperIndexNode");
-GetEleOrder(ESM_Lib_NameOrder, 132).Size = /*      */11;
-GetEleOrder(ESM_Lib_NameOrder, 132).KeySpace = new char[11];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 131).KeySpace, 32, (char*)"LoginElementEnvironmentSearcher");
+GetEleOrder(ESM_Lib_NameOrder, 132).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 132).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 132).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 132).KeySpace, 11, (char*)"NewFstream");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 132).KeySpace, 17, (char*)"LoginLexOrderEES");
 GetEleOrder(ESM_Lib_NameOrder, 133).Size = /*      */15;
 GetEleOrder(ESM_Lib_NameOrder, 133).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 133).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 133).KeySpace, 15, (char*)"NewLexOrderEES");
-GetEleOrder(ESM_Lib_NameOrder, 134).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 134).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 133).KeySpace, 15, (char*)"LoginSubEESEES");
+GetEleOrder(ESM_Lib_NameOrder, 134).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 134).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 134).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 134).KeySpace, 15, (char*)"NewOrderedPair");
-GetEleOrder(ESM_Lib_NameOrder, 135).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 135).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 134).KeySpace, 14, (char*)"LogoutEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 135).Size = /*      */33;
+GetEleOrder(ESM_Lib_NameOrder, 135).KeySpace = new char[33];
 if (GetEleOrder(ESM_Lib_NameOrder, 135).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 135).KeySpace, 27, (char*)"NewStandedTernaryFormInter");
-GetEleOrder(ESM_Lib_NameOrder, 136).Size = /*      */33;
-GetEleOrder(ESM_Lib_NameOrder, 136).KeySpace = new char[33];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 135).KeySpace, 33, (char*)"LogoutElementEnvironmentSearcher");
+GetEleOrder(ESM_Lib_NameOrder, 136).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 136).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 136).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 136).KeySpace, 33, (char*)"NewSubElementEnvironmentSearcher");
-GetEleOrder(ESM_Lib_NameOrder, 137).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 137).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 136).KeySpace, 18, (char*)"LogoutLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 137).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 137).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 137).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 137).KeySpace, 15, (char*)"NewUIntElement");
-GetEleOrder(ESM_Lib_NameOrder, 138).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 138).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 137).KeySpace, 16, (char*)"LogoutSubEESEES");
+GetEleOrder(ESM_Lib_NameOrder, 138).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 138).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 138).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 138).KeySpace, 20, (char*)"NewUIntElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 139).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 139).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 138).KeySpace, 25, (char*)"LowercaseAlphabetANSISet");
+GetEleOrder(ESM_Lib_NameOrder, 139).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 139).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 139).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 139).KeySpace, 13, (char*)"NextCodeBase");
-GetEleOrder(ESM_Lib_NameOrder, 140).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 140).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 139).KeySpace, 21, (char*)"MapActiveOrderActive");
+GetEleOrder(ESM_Lib_NameOrder, 140).Size = /*      */34;
+GetEleOrder(ESM_Lib_NameOrder, 140).KeySpace = new char[34];
 if (GetEleOrder(ESM_Lib_NameOrder, 140).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 140).KeySpace, 15, (char*)"NullElementSet");
-GetEleOrder(ESM_Lib_NameOrder, 141).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 141).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 140).KeySpace, 34, (char*)"MapActiveOrderActiveTestParameter");
+GetEleOrder(ESM_Lib_NameOrder, 141).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 141).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 141).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 141).KeySpace, 8, (char*)"NullSet");
-GetEleOrder(ESM_Lib_NameOrder, 142).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 142).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 141).KeySpace, 21, (char*)"MapActiveOrderIfJump");
+GetEleOrder(ESM_Lib_NameOrder, 142).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 142).KeySpace = new char[27];
 if (GetEleOrder(ESM_Lib_NameOrder, 142).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 142).KeySpace, 12, (char*)"OpenFstream");
-GetEleOrder(ESM_Lib_NameOrder, 143).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 143).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 142).KeySpace, 27, (char*)"MapActiveOrderIndexPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 143).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 143).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 143).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 143).KeySpace, 18, (char*)"OpenFstreamByPara");
-GetEleOrder(ESM_Lib_NameOrder, 144).Size = /*      */25;
-GetEleOrder(ESM_Lib_NameOrder, 144).KeySpace = new char[25];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 143).KeySpace, 19, (char*)"MapActiveOrderJump");
+GetEleOrder(ESM_Lib_NameOrder, 144).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 144).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 144).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 144).KeySpace, 25, (char*)"OpenFstreamParameterPair");
-GetEleOrder(ESM_Lib_NameOrder, 145).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 145).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 144).KeySpace, 18, (char*)"MapActiveOrderSet");
+GetEleOrder(ESM_Lib_NameOrder, 145).Size = /*      */7;
+GetEleOrder(ESM_Lib_NameOrder, 145).KeySpace = new char[7];
 if (GetEleOrder(ESM_Lib_NameOrder, 145).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 145).KeySpace, 15, (char*)"OrderedPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 146).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 146).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 145).KeySpace, 7, (char*)"MapSet");
+GetEleOrder(ESM_Lib_NameOrder, 146).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 146).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 146).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 146).KeySpace, 23, (char*)"PairInSetPairParameter");
-GetEleOrder(ESM_Lib_NameOrder, 147).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 147).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 146).KeySpace, 13, (char*)"NewActiveMap");
+GetEleOrder(ESM_Lib_NameOrder, 147).Size = /*      */26;
+GetEleOrder(ESM_Lib_NameOrder, 147).KeySpace = new char[26];
 if (GetEleOrder(ESM_Lib_NameOrder, 147).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 147).KeySpace, 18, (char*)"PairInSetPairTest");
-GetEleOrder(ESM_Lib_NameOrder, 148).Size = /*      */30;
-GetEleOrder(ESM_Lib_NameOrder, 148).KeySpace = new char[30];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 147).KeySpace, 26, (char*)"NewBaseFileAddressElement");
+GetEleOrder(ESM_Lib_NameOrder, 148).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 148).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 148).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 148).KeySpace, 30, (char*)"PermutationDeviceParameterSet");
-GetEleOrder(ESM_Lib_NameOrder, 149).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 149).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 148).KeySpace, 15, (char*)"NewBoolElement");
+GetEleOrder(ESM_Lib_NameOrder, 149).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 149).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 149).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 149).KeySpace, 12, (char*)"PointerSSet");
-GetEleOrder(ESM_Lib_NameOrder, 150).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 150).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 149).KeySpace, 14, (char*)"NewBoolMatrix");
+GetEleOrder(ESM_Lib_NameOrder, 150).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 150).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 150).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 150).KeySpace, 20, (char*)"PointerSUIntPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 151).Size = /*      */11;
-GetEleOrder(ESM_Lib_NameOrder, 151).KeySpace = new char[11];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 150).KeySpace, 23, (char*)"NewDeteminingStateEdge");
+GetEleOrder(ESM_Lib_NameOrder, 151).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 151).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 151).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 151).KeySpace, 11, (char*)"PointerSet");
-GetEleOrder(ESM_Lib_NameOrder, 152).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 152).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 151).KeySpace, 23, (char*)"NewDeteminingStateHead");
+GetEleOrder(ESM_Lib_NameOrder, 152).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 152).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 152).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 152).KeySpace, 17, (char*)"PushElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 153).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 153).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 152).KeySpace, 16, (char*)"NewDoubleMatrix");
+GetEleOrder(ESM_Lib_NameOrder, 153).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 153).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 153).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 153).KeySpace, 28, (char*)"PutADomainEleMapActiveOrder");
-GetEleOrder(ESM_Lib_NameOrder, 154).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 154).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 153).KeySpace, 20, (char*)"NewEES_SISParameter");
+GetEleOrder(ESM_Lib_NameOrder, 154).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 154).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 154).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 154).KeySpace, 27, (char*)"PutARangeEleMapActiveOrder");
-GetEleOrder(ESM_Lib_NameOrder, 155).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 155).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 154).KeySpace, 19, (char*)"NewESMLibNameOrder");
+GetEleOrder(ESM_Lib_NameOrder, 155).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 155).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 155).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 155).KeySpace, 16, (char*)"PutArraySection");
-GetEleOrder(ESM_Lib_NameOrder, 156).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 156).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 155).KeySpace, 15, (char*)"NewESMLibOrder");
+GetEleOrder(ESM_Lib_NameOrder, 156).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 156).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 156).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 156).KeySpace, 17, (char*)"PutCharToFstream");
-GetEleOrder(ESM_Lib_NameOrder, 157).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 157).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 156).KeySpace, 22, (char*)"NewElementEnvironment");
+GetEleOrder(ESM_Lib_NameOrder, 157).Size = /*      */30;
+GetEleOrder(ESM_Lib_NameOrder, 157).KeySpace = new char[30];
 if (GetEleOrder(ESM_Lib_NameOrder, 157).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 157).KeySpace, 26, (char*)"PutElementEnvironmentNode");
-GetEleOrder(ESM_Lib_NameOrder, 158).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 158).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 157).KeySpace, 30, (char*)"NewElementEnvironmentSearcher");
+GetEleOrder(ESM_Lib_NameOrder, 158).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 158).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 158).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 158).KeySpace, 20, (char*)"PutElementToFstream");
-GetEleOrder(ESM_Lib_NameOrder, 159).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 159).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 158).KeySpace, 14, (char*)"NewExpression");
+GetEleOrder(ESM_Lib_NameOrder, 159).Size = /*      */28;
+GetEleOrder(ESM_Lib_NameOrder, 159).KeySpace = new char[28];
 if (GetEleOrder(ESM_Lib_NameOrder, 159).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 159).KeySpace, 19, (char*)"PutExpressionRange");
-GetEleOrder(ESM_Lib_NameOrder, 160).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 160).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 159).KeySpace, 28, (char*)"NewExpressionSuperIndexNode");
+GetEleOrder(ESM_Lib_NameOrder, 160).Size = /*      */11;
+GetEleOrder(ESM_Lib_NameOrder, 160).KeySpace = new char[11];
 if (GetEleOrder(ESM_Lib_NameOrder, 160).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 160).KeySpace, 20, (char*)"PutPairFirstElement");
-GetEleOrder(ESM_Lib_NameOrder, 161).Size = /*      */22;
-GetEleOrder(ESM_Lib_NameOrder, 161).KeySpace = new char[22];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 160).KeySpace, 11, (char*)"NewFstream");
+GetEleOrder(ESM_Lib_NameOrder, 161).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 161).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 161).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 161).KeySpace, 22, (char*)"PutPairSecoundElement");
-GetEleOrder(ESM_Lib_NameOrder, 162).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 162).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 161).KeySpace, 15, (char*)"NewLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 162).Size = /*      */31;
+GetEleOrder(ESM_Lib_NameOrder, 162).KeySpace = new char[31];
 if (GetEleOrder(ESM_Lib_NameOrder, 162).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 162).KeySpace, 12, (char*)"PutPointerS");
-GetEleOrder(ESM_Lib_NameOrder, 163).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 163).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 162).KeySpace, 31, (char*)"NewLexOrderEESDefaultParameter");
+GetEleOrder(ESM_Lib_NameOrder, 163).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 163).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 163).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 163).KeySpace, 19, (char*)"PutStreamToFstream");
-GetEleOrder(ESM_Lib_NameOrder, 164).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 164).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 163).KeySpace, 15, (char*)"NewOrderedPair");
+GetEleOrder(ESM_Lib_NameOrder, 164).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 164).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 164).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 164).KeySpace, 17, (char*)"PutSubExpression");
-GetEleOrder(ESM_Lib_NameOrder, 165).Size = /*      */47;
-GetEleOrder(ESM_Lib_NameOrder, 165).KeySpace = new char[47];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 164).KeySpace, 15, (char*)"NewQAFlowGraph");
+GetEleOrder(ESM_Lib_NameOrder, 165).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 165).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 165).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 165).KeySpace, 47, (char*)"RandomByProbabilityDistributionDescriptionPair");
-GetEleOrder(ESM_Lib_NameOrder, 166).Size = /*      */22;
-GetEleOrder(ESM_Lib_NameOrder, 166).KeySpace = new char[22];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 165).KeySpace, 20, (char*)"NewQuestionFlowNode");
+GetEleOrder(ESM_Lib_NameOrder, 166).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 166).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 166).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 166).KeySpace, 22, (char*)"RandomPopElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 167).Size = /*      */25;
-GetEleOrder(ESM_Lib_NameOrder, 167).KeySpace = new char[25];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 166).KeySpace, 17, (char*)"NewTestScorePair");
+GetEleOrder(ESM_Lib_NameOrder, 167).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 167).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 167).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 167).KeySpace, 25, (char*)"RandomUniformRealInRange");
-GetEleOrder(ESM_Lib_NameOrder, 168).Size = /*      */24;
-GetEleOrder(ESM_Lib_NameOrder, 168).KeySpace = new char[24];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 167).KeySpace, 15, (char*)"NewUIntElement");
+GetEleOrder(ESM_Lib_NameOrder, 168).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 168).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 168).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 168).KeySpace, 24, (char*)"ReleaseCodeBaseMapOrder");
-GetEleOrder(ESM_Lib_NameOrder, 169).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 169).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 168).KeySpace, 23, (char*)"NextAddressLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 169).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 169).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 169).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 169).KeySpace, 27, (char*)"ReleaseDeteminingStateHead");
-GetEleOrder(ESM_Lib_NameOrder, 170).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 170).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 169).KeySpace, 13, (char*)"NextCodeBase");
+GetEleOrder(ESM_Lib_NameOrder, 170).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 170).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 170).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 170).KeySpace, 19, (char*)"ReleaseESMLibOrder");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 170).KeySpace, 12, (char*)"NextEES_SIS");
 GetEleOrder(ESM_Lib_NameOrder, 171).Size = /*      */15;
 GetEleOrder(ESM_Lib_NameOrder, 171).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 171).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 171).KeySpace, 15, (char*)"ReleaseElement");
-GetEleOrder(ESM_Lib_NameOrder, 172).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 172).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 171).KeySpace, 15, (char*)"NullElementSet");
+GetEleOrder(ESM_Lib_NameOrder, 172).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 172).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 172).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 172).KeySpace, 18, (char*)"ReleaseExpression");
-GetEleOrder(ESM_Lib_NameOrder, 173).Size = /*      */24;
-GetEleOrder(ESM_Lib_NameOrder, 173).KeySpace = new char[24];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 172).KeySpace, 8, (char*)"NullSet");
+GetEleOrder(ESM_Lib_NameOrder, 173).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 173).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 173).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 173).KeySpace, 24, (char*)"ReleaseExpressionDomain");
-GetEleOrder(ESM_Lib_NameOrder, 174).Size = /*      */23;
-GetEleOrder(ESM_Lib_NameOrder, 174).KeySpace = new char[23];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 173).KeySpace, 12, (char*)"OpenFstream");
+GetEleOrder(ESM_Lib_NameOrder, 174).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 174).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 174).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 174).KeySpace, 23, (char*)"ReleaseExpressionRange");
-GetEleOrder(ESM_Lib_NameOrder, 175).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 175).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 174).KeySpace, 18, (char*)"OpenFstreamByPara");
+GetEleOrder(ESM_Lib_NameOrder, 175).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 175).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 175).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 175).KeySpace, 20, (char*)"ReleaseLibNameOrder");
-GetEleOrder(ESM_Lib_NameOrder, 176).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 176).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 175).KeySpace, 25, (char*)"OpenFstreamParameterPair");
+GetEleOrder(ESM_Lib_NameOrder, 176).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 176).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 176).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 176).KeySpace, 14, (char*)"ResizeElement");
-GetEleOrder(ESM_Lib_NameOrder, 177).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 177).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 176).KeySpace, 15, (char*)"OrderedPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 177).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 177).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 177).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 177).KeySpace, 16, (char*)"ResumeMapThread");
-GetEleOrder(ESM_Lib_NameOrder, 178).Size = /*      */21;
-GetEleOrder(ESM_Lib_NameOrder, 178).KeySpace = new char[21];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 177).KeySpace, 23, (char*)"PairInSetPairParameter");
+GetEleOrder(ESM_Lib_NameOrder, 178).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 178).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 178).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 178).KeySpace, 21, (char*)"SameInitialSubStream");
-GetEleOrder(ESM_Lib_NameOrder, 179).Size = /*      */25;
-GetEleOrder(ESM_Lib_NameOrder, 179).KeySpace = new char[25];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 178).KeySpace, 18, (char*)"PairInSetPairTest");
+GetEleOrder(ESM_Lib_NameOrder, 179).Size = /*      */30;
+GetEleOrder(ESM_Lib_NameOrder, 179).KeySpace = new char[30];
 if (GetEleOrder(ESM_Lib_NameOrder, 179).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 179).KeySpace, 25, (char*)"SelectElementEnvironment");
-GetEleOrder(ESM_Lib_NameOrder, 180).Size = /*      */39;
-GetEleOrder(ESM_Lib_NameOrder, 180).KeySpace = new char[39];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 179).KeySpace, 30, (char*)"PermutationDeviceParameterSet");
+GetEleOrder(ESM_Lib_NameOrder, 180).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 180).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 180).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 180).KeySpace, 39, (char*)"SelectElementIndexInElementEnvironment");
-GetEleOrder(ESM_Lib_NameOrder, 181).Size = /*      */42;
-GetEleOrder(ESM_Lib_NameOrder, 181).KeySpace = new char[42];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 180).KeySpace, 12, (char*)"PointerSSet");
+GetEleOrder(ESM_Lib_NameOrder, 181).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 181).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 181).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 181).KeySpace, 42, (char*)"SelectElementIndexInSubElementEnvironment");
-GetEleOrder(ESM_Lib_NameOrder, 182).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 182).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 181).KeySpace, 20, (char*)"PointerSUIntPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 182).Size = /*      */11;
+GetEleOrder(ESM_Lib_NameOrder, 182).KeySpace = new char[11];
 if (GetEleOrder(ESM_Lib_NameOrder, 182).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 182).KeySpace, 28, (char*)"SelectQuoteEESOrderInEENode");
-GetEleOrder(ESM_Lib_NameOrder, 183).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 183).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 182).KeySpace, 11, (char*)"PointerSet");
+GetEleOrder(ESM_Lib_NameOrder, 183).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 183).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 183).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 183).KeySpace, 28, (char*)"SelectSubEESFromEnvironment");
-GetEleOrder(ESM_Lib_NameOrder, 184).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 184).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 183).KeySpace, 18, (char*)"PostQuestionReset");
+GetEleOrder(ESM_Lib_NameOrder, 184).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 184).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 184).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 184).KeySpace, 17, (char*)"SetBelongElement");
-GetEleOrder(ESM_Lib_NameOrder, 185).Size = /*      */33;
-GetEleOrder(ESM_Lib_NameOrder, 185).KeySpace = new char[33];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 184).KeySpace, 22, (char*)"PostQuestionResetSize");
+GetEleOrder(ESM_Lib_NameOrder, 185).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 185).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 185).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 185).KeySpace, 33, (char*)"SetDeteminingStateEdgeExpression");
-GetEleOrder(ESM_Lib_NameOrder, 186).Size = /*      */35;
-GetEleOrder(ESM_Lib_NameOrder, 186).KeySpace = new char[35];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 185).KeySpace, 17, (char*)"PushElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 186).Size = /*      */28;
+GetEleOrder(ESM_Lib_NameOrder, 186).KeySpace = new char[28];
 if (GetEleOrder(ESM_Lib_NameOrder, 186).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 186).KeySpace, 35, (char*)"SetDeteminingStateEdgeOperationMap");
-GetEleOrder(ESM_Lib_NameOrder, 187).Size = /*      */38;
-GetEleOrder(ESM_Lib_NameOrder, 187).KeySpace = new char[38];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 186).KeySpace, 28, (char*)"PutADomainEleMapActiveOrder");
+GetEleOrder(ESM_Lib_NameOrder, 187).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 187).KeySpace = new char[27];
 if (GetEleOrder(ESM_Lib_NameOrder, 187).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 187).KeySpace, 38, (char*)"SetDeteminingStateEdgeTransmitElement");
-GetEleOrder(ESM_Lib_NameOrder, 188).Size = /*      */32;
-GetEleOrder(ESM_Lib_NameOrder, 188).KeySpace = new char[32];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 187).KeySpace, 27, (char*)"PutARangeEleMapActiveOrder");
+GetEleOrder(ESM_Lib_NameOrder, 188).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 188).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 188).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 188).KeySpace, 32, (char*)"SetDeteminingStateHeadFirstNode");
-GetEleOrder(ESM_Lib_NameOrder, 189).Size = /*      */32;
-GetEleOrder(ESM_Lib_NameOrder, 189).KeySpace = new char[32];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 188).KeySpace, 16, (char*)"PutArraySection");
+GetEleOrder(ESM_Lib_NameOrder, 189).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 189).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 189).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 189).KeySpace, 32, (char*)"SetDeteminingStateHeadNodeOrder");
-GetEleOrder(ESM_Lib_NameOrder, 190).Size = /*      */29;
-GetEleOrder(ESM_Lib_NameOrder, 190).KeySpace = new char[29];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 189).KeySpace, 17, (char*)"PutCharToFstream");
+GetEleOrder(ESM_Lib_NameOrder, 190).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 190).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 190).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 190).KeySpace, 29, (char*)"SetDeteminingStateHeadStream");
-GetEleOrder(ESM_Lib_NameOrder, 191).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 191).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 190).KeySpace, 18, (char*)"PutEESEnvironment");
+GetEleOrder(ESM_Lib_NameOrder, 191).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 191).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 191).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 191).KeySpace, 28, (char*)"SetDeteminingStateNextState");
-GetEleOrder(ESM_Lib_NameOrder, 192).Size = /*      */29;
-GetEleOrder(ESM_Lib_NameOrder, 192).KeySpace = new char[29];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 191).KeySpace, 20, (char*)"PutElementToFstream");
+GetEleOrder(ESM_Lib_NameOrder, 192).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 192).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 192).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 192).KeySpace, 29, (char*)"SetDeteminingStateNoteByEdge");
-GetEleOrder(ESM_Lib_NameOrder, 193).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 193).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 192).KeySpace, 19, (char*)"PutExpressionRange");
+GetEleOrder(ESM_Lib_NameOrder, 193).Size = /*      */26;
+GetEleOrder(ESM_Lib_NameOrder, 193).KeySpace = new char[26];
 if (GetEleOrder(ESM_Lib_NameOrder, 193).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 193).KeySpace, 17, (char*)"SetExpressionMap");
-GetEleOrder(ESM_Lib_NameOrder, 194).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 194).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 193).KeySpace, 26, (char*)"PutInformationLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 194).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 194).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 194).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 194).KeySpace, 16, (char*)"SetFstreamSeekG");
-GetEleOrder(ESM_Lib_NameOrder, 195).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 195).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 194).KeySpace, 20, (char*)"PutPairFirstElement");
+GetEleOrder(ESM_Lib_NameOrder, 195).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 195).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 195).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 195).KeySpace, 16, (char*)"SetFstreamSeekP");
-GetEleOrder(ESM_Lib_NameOrder, 196).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 196).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 195).KeySpace, 22, (char*)"PutPairSecoundElement");
+GetEleOrder(ESM_Lib_NameOrder, 196).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 196).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 196).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 196).KeySpace, 16, (char*)"SetInBoolMatrix");
-GetEleOrder(ESM_Lib_NameOrder, 197).Size = /*      */25;
-GetEleOrder(ESM_Lib_NameOrder, 197).KeySpace = new char[25];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 196).KeySpace, 12, (char*)"PutPointerS");
+GetEleOrder(ESM_Lib_NameOrder, 197).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 197).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 197).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 197).KeySpace, 25, (char*)"SetInBoolMatrixParameter");
-GetEleOrder(ESM_Lib_NameOrder, 198).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 198).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 197).KeySpace, 19, (char*)"PutStreamToFstream");
+GetEleOrder(ESM_Lib_NameOrder, 198).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 198).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 198).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 198).KeySpace, 19, (char*)"SetOneInBoolMatrix");
-GetEleOrder(ESM_Lib_NameOrder, 199).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 199).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 198).KeySpace, 17, (char*)"PutSubExpression");
+GetEleOrder(ESM_Lib_NameOrder, 199).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 199).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 199).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 199).KeySpace, 8, (char*)"SetPair");
-GetEleOrder(ESM_Lib_NameOrder, 200).Size = /*      */7;
-GetEleOrder(ESM_Lib_NameOrder, 200).KeySpace = new char[7];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 199).KeySpace, 21, (char*)"PutSuperIndexEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 200).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 200).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 200).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 200).KeySpace, 7, (char*)"SetSet");
-GetEleOrder(ESM_Lib_NameOrder, 201).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 201).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 200).KeySpace, 25, (char*)"PutSuperIndexLexOrderEES");
+GetEleOrder(ESM_Lib_NameOrder, 201).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 201).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 201).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 201).KeySpace, 16, (char*)"SetSetParameter");
-GetEleOrder(ESM_Lib_NameOrder, 202).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 202).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 201).KeySpace, 15, (char*)"PutUIntEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 202).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 202).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 202).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 202).KeySpace, 28, (char*)"SetStandedTernaryFormEENode");
-GetEleOrder(ESM_Lib_NameOrder, 203).Size = /*      */30;
-GetEleOrder(ESM_Lib_NameOrder, 203).KeySpace = new char[30];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 202).KeySpace, 12, (char*)"QAFlowGraph");
+GetEleOrder(ESM_Lib_NameOrder, 203).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 203).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 203).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 203).KeySpace, 30, (char*)"SetStandedTernaryFormEESOrder");
-GetEleOrder(ESM_Lib_NameOrder, 204).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 204).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 203).KeySpace, 20, (char*)"QuestionDomainReset");
+GetEleOrder(ESM_Lib_NameOrder, 204).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 204).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 204).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 204).KeySpace, 28, (char*)"SetStandedTernaryFormSubEES");
-GetEleOrder(ESM_Lib_NameOrder, 205).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 205).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 204).KeySpace, 24, (char*)"QuestionDomainResetSize");
+GetEleOrder(ESM_Lib_NameOrder, 205).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 205).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 205).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 205).KeySpace, 20, (char*)"SetZeroInBoolMatrix");
-GetEleOrder(ESM_Lib_NameOrder, 206).Size = /*      */24;
-GetEleOrder(ESM_Lib_NameOrder, 206).KeySpace = new char[24];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 205).KeySpace, 17, (char*)"QuestionFlowNode");
+GetEleOrder(ESM_Lib_NameOrder, 206).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 206).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 206).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 206).KeySpace, 24, (char*)"ShallowGetSubExpression");
-GetEleOrder(ESM_Lib_NameOrder, 207).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 207).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 206).KeySpace, 17, (char*)"QuestionMapReset");
+GetEleOrder(ESM_Lib_NameOrder, 207).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 207).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 207).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 207).KeySpace, 27, (char*)"SortElementEnvironmentNode");
-GetEleOrder(ESM_Lib_NameOrder, 208).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 208).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 207).KeySpace, 19, (char*)"QuestionRangeReset");
+GetEleOrder(ESM_Lib_NameOrder, 208).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 208).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 208).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 208).KeySpace, 19, (char*)"StandedTernaryForm");
-GetEleOrder(ESM_Lib_NameOrder, 209).Size = /*      */26;
-GetEleOrder(ESM_Lib_NameOrder, 209).KeySpace = new char[26];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 208).KeySpace, 23, (char*)"QuestionRangeResetSize");
+GetEleOrder(ESM_Lib_NameOrder, 209).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 209).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 209).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 209).KeySpace, 26, (char*)"StandedTernaryFormExecute");
-GetEleOrder(ESM_Lib_NameOrder, 210).Size = /*      */24;
-GetEleOrder(ESM_Lib_NameOrder, 210).KeySpace = new char[24];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 209).KeySpace, 25, (char*)"QuoteExpressionAssigning");
+GetEleOrder(ESM_Lib_NameOrder, 210).Size = /*      */47;
+GetEleOrder(ESM_Lib_NameOrder, 210).KeySpace = new char[47];
 if (GetEleOrder(ESM_Lib_NameOrder, 210).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 210).KeySpace, 24, (char*)"StandedTernaryFormInter");
-GetEleOrder(ESM_Lib_NameOrder, 211).Size = /*      */32;
-GetEleOrder(ESM_Lib_NameOrder, 211).KeySpace = new char[32];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 210).KeySpace, 47, (char*)"RandomByProbabilityDistributionDescriptionPair");
+GetEleOrder(ESM_Lib_NameOrder, 211).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 211).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 211).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 211).KeySpace, 32, (char*)"StreamLexicograhicalOrderBefore");
-GetEleOrder(ESM_Lib_NameOrder, 212).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 212).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 211).KeySpace, 22, (char*)"RandomPopElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 212).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 212).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 212).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 212).KeySpace, 15, (char*)"StreamToString");
-GetEleOrder(ESM_Lib_NameOrder, 213).Size = /*      */28;
-GetEleOrder(ESM_Lib_NameOrder, 213).KeySpace = new char[28];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 212).KeySpace, 25, (char*)"RandomUniformRealInRange");
+GetEleOrder(ESM_Lib_NameOrder, 213).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 213).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 213).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 213).KeySpace, 28, (char*)"StringPairOrderSelectSubEES");
-GetEleOrder(ESM_Lib_NameOrder, 214).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 214).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 213).KeySpace, 24, (char*)"ReleaseCodeBaseMapOrder");
+GetEleOrder(ESM_Lib_NameOrder, 214).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 214).KeySpace = new char[27];
 if (GetEleOrder(ESM_Lib_NameOrder, 214).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 214).KeySpace, 19, (char*)"StringPairOrderSet");
-GetEleOrder(ESM_Lib_NameOrder, 215).Size = /*      */10;
-GetEleOrder(ESM_Lib_NameOrder, 215).KeySpace = new char[10];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 214).KeySpace, 27, (char*)"ReleaseDeteminingStateHead");
+GetEleOrder(ESM_Lib_NameOrder, 215).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 215).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 215).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 215).KeySpace, 10, (char*)"StringSet");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 215).KeySpace, 19, (char*)"ReleaseESMLibOrder");
 GetEleOrder(ESM_Lib_NameOrder, 216).Size = /*      */15;
 GetEleOrder(ESM_Lib_NameOrder, 216).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 216).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 216).KeySpace, 15, (char*)"StringToStream");
-GetEleOrder(ESM_Lib_NameOrder, 217).Size = /*      */33;
-GetEleOrder(ESM_Lib_NameOrder, 217).KeySpace = new char[33];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 216).KeySpace, 15, (char*)"ReleaseElement");
+GetEleOrder(ESM_Lib_NameOrder, 217).Size = /*      */26;
+GetEleOrder(ESM_Lib_NameOrder, 217).KeySpace = new char[26];
 if (GetEleOrder(ESM_Lib_NameOrder, 217).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 217).KeySpace, 33, (char*)"SubElementEnvironmentSearcherSet");
-GetEleOrder(ESM_Lib_NameOrder, 218).Size = /*      */37;
-GetEleOrder(ESM_Lib_NameOrder, 218).KeySpace = new char[37];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 217).KeySpace, 26, (char*)"ReleaseElementEnvironment");
+GetEleOrder(ESM_Lib_NameOrder, 218).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 218).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 218).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 218).KeySpace, 37, (char*)"SubElementEnvironmentSearcherToWhole");
-GetEleOrder(ESM_Lib_NameOrder, 219).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 219).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 218).KeySpace, 18, (char*)"ReleaseExpression");
+GetEleOrder(ESM_Lib_NameOrder, 219).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 219).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 219).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 219).KeySpace, 13, (char*)"SuperIndexGE");
-GetEleOrder(ESM_Lib_NameOrder, 220).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 220).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 219).KeySpace, 24, (char*)"ReleaseExpressionDomain");
+GetEleOrder(ESM_Lib_NameOrder, 220).Size = /*      */23;
+GetEleOrder(ESM_Lib_NameOrder, 220).KeySpace = new char[23];
 if (GetEleOrder(ESM_Lib_NameOrder, 220).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 220).KeySpace, 18, (char*)"SuperIndexGreater");
-GetEleOrder(ESM_Lib_NameOrder, 221).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 221).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 220).KeySpace, 23, (char*)"ReleaseExpressionRange");
+GetEleOrder(ESM_Lib_NameOrder, 221).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 221).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 221).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 221).KeySpace, 13, (char*)"SuperIndexLE");
-GetEleOrder(ESM_Lib_NameOrder, 222).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 222).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 221).KeySpace, 20, (char*)"ReleaseLibNameOrder");
+GetEleOrder(ESM_Lib_NameOrder, 222).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 222).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 222).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 222).KeySpace, 15, (char*)"SuperIndexLess");
-GetEleOrder(ESM_Lib_NameOrder, 223).Size = /*      */22;
-GetEleOrder(ESM_Lib_NameOrder, 223).KeySpace = new char[22];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 222).KeySpace, 19, (char*)"ReleaseQAFlowGraph");
+GetEleOrder(ESM_Lib_NameOrder, 223).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 223).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 223).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 223).KeySpace, 22, (char*)"SuperIndexToElementRQ");
-GetEleOrder(ESM_Lib_NameOrder, 224).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 224).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 223).KeySpace, 24, (char*)"ReleaseQuestionFlowNode");
+GetEleOrder(ESM_Lib_NameOrder, 224).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 224).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 224).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 224).KeySpace, 17, (char*)"SuperIndexToUInt");
-GetEleOrder(ESM_Lib_NameOrder, 225).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 225).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 224).KeySpace, 21, (char*)"ReleaseTestScorePair");
+GetEleOrder(ESM_Lib_NameOrder, 225).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 225).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 225).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 225).KeySpace, 17, (char*)"SuspendMapThread");
-GetEleOrder(ESM_Lib_NameOrder, 226).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 226).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 225).KeySpace, 14, (char*)"ResizeElement");
+GetEleOrder(ESM_Lib_NameOrder, 226).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 226).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 226).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 226).KeySpace, 12, (char*)"SwapElement");
-GetEleOrder(ESM_Lib_NameOrder, 227).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 227).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 226).KeySpace, 16, (char*)"ResumeMapThread");
+GetEleOrder(ESM_Lib_NameOrder, 227).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 227).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 227).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 227).KeySpace, 20, (char*)"TailPopElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 228).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 228).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 227).KeySpace, 25, (char*)"RetainElementEnvironment");
+GetEleOrder(ESM_Lib_NameOrder, 228).Size = /*      */21;
+GetEleOrder(ESM_Lib_NameOrder, 228).KeySpace = new char[21];
 if (GetEleOrder(ESM_Lib_NameOrder, 228).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 228).KeySpace, 20, (char*)"TranslateBoolToUInt");
-GetEleOrder(ESM_Lib_NameOrder, 229).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 229).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 228).KeySpace, 21, (char*)"SameInitialSubStream");
+GetEleOrder(ESM_Lib_NameOrder, 229).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 229).KeySpace = new char[14];
 if (GetEleOrder(ESM_Lib_NameOrder, 229).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 229).KeySpace, 12, (char*)"TwoBoolPair");
-GetEleOrder(ESM_Lib_NameOrder, 230).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 230).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 229).KeySpace, 14, (char*)"SelectEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 230).Size = /*      */28;
+GetEleOrder(ESM_Lib_NameOrder, 230).KeySpace = new char[28];
 if (GetEleOrder(ESM_Lib_NameOrder, 230).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 230).KeySpace, 13, (char*)"TwoCharEqual");
-GetEleOrder(ESM_Lib_NameOrder, 231).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 231).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 230).KeySpace, 28, (char*)"SelectQuoteEESOrderInEENode");
+GetEleOrder(ESM_Lib_NameOrder, 231).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 231).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 231).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 231).KeySpace, 15, (char*)"TwoCharPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 232).Size = /*      */10;
-GetEleOrder(ESM_Lib_NameOrder, 232).KeySpace = new char[10];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 231).KeySpace, 17, (char*)"SetBelongElement");
+GetEleOrder(ESM_Lib_NameOrder, 232).Size = /*      */33;
+GetEleOrder(ESM_Lib_NameOrder, 232).KeySpace = new char[33];
 if (GetEleOrder(ESM_Lib_NameOrder, 232).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 232).KeySpace, 10, (char*)"TwoIntAdd");
-GetEleOrder(ESM_Lib_NameOrder, 233).Size = /*      */10;
-GetEleOrder(ESM_Lib_NameOrder, 233).KeySpace = new char[10];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 232).KeySpace, 33, (char*)"SetDeteminingStateEdgeExpression");
+GetEleOrder(ESM_Lib_NameOrder, 233).Size = /*      */35;
+GetEleOrder(ESM_Lib_NameOrder, 233).KeySpace = new char[35];
 if (GetEleOrder(ESM_Lib_NameOrder, 233).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 233).KeySpace, 10, (char*)"TwoIntDiv");
-GetEleOrder(ESM_Lib_NameOrder, 234).Size = /*      */10;
-GetEleOrder(ESM_Lib_NameOrder, 234).KeySpace = new char[10];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 233).KeySpace, 35, (char*)"SetDeteminingStateEdgeOperationMap");
+GetEleOrder(ESM_Lib_NameOrder, 234).Size = /*      */38;
+GetEleOrder(ESM_Lib_NameOrder, 234).KeySpace = new char[38];
 if (GetEleOrder(ESM_Lib_NameOrder, 234).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 234).KeySpace, 10, (char*)"TwoIntMul");
-GetEleOrder(ESM_Lib_NameOrder, 235).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 235).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 234).KeySpace, 38, (char*)"SetDeteminingStateEdgeTransmitElement");
+GetEleOrder(ESM_Lib_NameOrder, 235).Size = /*      */32;
+GetEleOrder(ESM_Lib_NameOrder, 235).KeySpace = new char[32];
 if (GetEleOrder(ESM_Lib_NameOrder, 235).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 235).KeySpace, 14, (char*)"TwoIntPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 236).Size = /*      */10;
-GetEleOrder(ESM_Lib_NameOrder, 236).KeySpace = new char[10];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 235).KeySpace, 32, (char*)"SetDeteminingStateHeadFirstNode");
+GetEleOrder(ESM_Lib_NameOrder, 236).Size = /*      */32;
+GetEleOrder(ESM_Lib_NameOrder, 236).KeySpace = new char[32];
 if (GetEleOrder(ESM_Lib_NameOrder, 236).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 236).KeySpace, 10, (char*)"TwoIntSub");
-GetEleOrder(ESM_Lib_NameOrder, 237).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 237).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 236).KeySpace, 32, (char*)"SetDeteminingStateHeadNodeOrder");
+GetEleOrder(ESM_Lib_NameOrder, 237).Size = /*      */29;
+GetEleOrder(ESM_Lib_NameOrder, 237).KeySpace = new char[29];
 if (GetEleOrder(ESM_Lib_NameOrder, 237).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 237).KeySpace, 15, (char*)"TwoUIntPairSet");
-GetEleOrder(ESM_Lib_NameOrder, 238).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 238).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 237).KeySpace, 29, (char*)"SetDeteminingStateHeadStream");
+GetEleOrder(ESM_Lib_NameOrder, 238).Size = /*      */28;
+GetEleOrder(ESM_Lib_NameOrder, 238).KeySpace = new char[28];
 if (GetEleOrder(ESM_Lib_NameOrder, 238).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 238).KeySpace, 16, (char*)"TwoUIntSymmetry");
-GetEleOrder(ESM_Lib_NameOrder, 239).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 239).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 238).KeySpace, 28, (char*)"SetDeteminingStateNextState");
+GetEleOrder(ESM_Lib_NameOrder, 239).Size = /*      */29;
+GetEleOrder(ESM_Lib_NameOrder, 239).KeySpace = new char[29];
 if (GetEleOrder(ESM_Lib_NameOrder, 239).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 239).KeySpace, 20, (char*)"UIntGetElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 240).Size = /*      */25;
-GetEleOrder(ESM_Lib_NameOrder, 240).KeySpace = new char[25];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 239).KeySpace, 29, (char*)"SetDeteminingStateNoteByEdge");
+GetEleOrder(ESM_Lib_NameOrder, 240).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 240).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 240).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 240).KeySpace, 25, (char*)"UIntGetQuoteElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 241).Size = /*      */18;
-GetEleOrder(ESM_Lib_NameOrder, 241).KeySpace = new char[18];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 240).KeySpace, 17, (char*)"SetExpressionMap");
+GetEleOrder(ESM_Lib_NameOrder, 241).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 241).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 241).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 241).KeySpace, 18, (char*)"UIntOrderOrderSet");
-GetEleOrder(ESM_Lib_NameOrder, 242).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 242).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 241).KeySpace, 16, (char*)"SetFstreamSeekG");
+GetEleOrder(ESM_Lib_NameOrder, 242).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 242).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 242).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 242).KeySpace, 20, (char*)"UIntPutElementOrder");
-GetEleOrder(ESM_Lib_NameOrder, 243).Size = /*      */8;
-GetEleOrder(ESM_Lib_NameOrder, 243).KeySpace = new char[8];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 242).KeySpace, 16, (char*)"SetFstreamSeekP");
+GetEleOrder(ESM_Lib_NameOrder, 243).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 243).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 243).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 243).KeySpace, 8, (char*)"UIntSet");
-GetEleOrder(ESM_Lib_NameOrder, 244).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 244).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 243).KeySpace, 16, (char*)"SetInBoolMatrix");
+GetEleOrder(ESM_Lib_NameOrder, 244).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 244).KeySpace = new char[25];
 if (GetEleOrder(ESM_Lib_NameOrder, 244).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 244).KeySpace, 17, (char*)"UIntToSuperIndex");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 244).KeySpace, 25, (char*)"SetInBoolMatrixParameter");
 GetEleOrder(ESM_Lib_NameOrder, 245).Size = /*      */19;
 GetEleOrder(ESM_Lib_NameOrder, 245).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 245).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 245).KeySpace, 19, (char*)"UniversalIndexPair");
-GetEleOrder(ESM_Lib_NameOrder, 246).Size = /*      */13;
-GetEleOrder(ESM_Lib_NameOrder, 246).KeySpace = new char[13];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 245).KeySpace, 19, (char*)"SetOneInBoolMatrix");
+GetEleOrder(ESM_Lib_NameOrder, 246).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 246).KeySpace = new char[8];
 if (GetEleOrder(ESM_Lib_NameOrder, 246).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 246).KeySpace, 13, (char*)"UniversalSet");
-GetEleOrder(ESM_Lib_NameOrder, 247).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 247).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 246).KeySpace, 8, (char*)"SetPair");
+GetEleOrder(ESM_Lib_NameOrder, 247).Size = /*      */7;
+GetEleOrder(ESM_Lib_NameOrder, 247).KeySpace = new char[7];
 if (GetEleOrder(ESM_Lib_NameOrder, 247).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 247).KeySpace, 14, (char*)"UnsignedIntGE");
-GetEleOrder(ESM_Lib_NameOrder, 248).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 248).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 247).KeySpace, 7, (char*)"SetSet");
+GetEleOrder(ESM_Lib_NameOrder, 248).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 248).KeySpace = new char[16];
 if (GetEleOrder(ESM_Lib_NameOrder, 248).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 248).KeySpace, 19, (char*)"UnsignedIntGreater");
-GetEleOrder(ESM_Lib_NameOrder, 249).Size = /*      */14;
-GetEleOrder(ESM_Lib_NameOrder, 249).KeySpace = new char[14];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 248).KeySpace, 16, (char*)"SetSetParameter");
+GetEleOrder(ESM_Lib_NameOrder, 249).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 249).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 249).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 249).KeySpace, 14, (char*)"UnsignedIntLE");
-GetEleOrder(ESM_Lib_NameOrder, 250).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 250).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 249).KeySpace, 20, (char*)"SetZeroInBoolMatrix");
+GetEleOrder(ESM_Lib_NameOrder, 250).Size = /*      */24;
+GetEleOrder(ESM_Lib_NameOrder, 250).KeySpace = new char[24];
 if (GetEleOrder(ESM_Lib_NameOrder, 250).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 250).KeySpace, 16, (char*)"UnsignedIntLess");
-GetEleOrder(ESM_Lib_NameOrder, 251).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 251).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 250).KeySpace, 24, (char*)"ShallowGetSubExpression");
+GetEleOrder(ESM_Lib_NameOrder, 251).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 251).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 251).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 251).KeySpace, 20, (char*)"UnsignedIntOrderSet");
-GetEleOrder(ESM_Lib_NameOrder, 252).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 252).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 251).KeySpace, 12, (char*)"SortEES_SIS");
+GetEleOrder(ESM_Lib_NameOrder, 252).Size = /*      */31;
+GetEleOrder(ESM_Lib_NameOrder, 252).KeySpace = new char[31];
 if (GetEleOrder(ESM_Lib_NameOrder, 252).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 252).KeySpace, 20, (char*)"WinFileGetAllString");
-GetEleOrder(ESM_Lib_NameOrder, 253).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 253).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 252).KeySpace, 31, (char*)"SortElementEnvironmentSearcher");
+GetEleOrder(ESM_Lib_NameOrder, 253).Size = /*      */32;
+GetEleOrder(ESM_Lib_NameOrder, 253).KeySpace = new char[32];
 if (GetEleOrder(ESM_Lib_NameOrder, 253).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 253).KeySpace, 27, (char*)"WinFileGetExpressionStream");
-GetEleOrder(ESM_Lib_NameOrder, 254).Size = /*      */31;
-GetEleOrder(ESM_Lib_NameOrder, 254).KeySpace = new char[31];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 253).KeySpace, 32, (char*)"StreamLexicograhicalOrderBefore");
+GetEleOrder(ESM_Lib_NameOrder, 254).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 254).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 254).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 254).KeySpace, 31, (char*)"WinFileGetExpressionSuperIndex");
-GetEleOrder(ESM_Lib_NameOrder, 255).Size = /*      */19;
-GetEleOrder(ESM_Lib_NameOrder, 255).KeySpace = new char[19];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 254).KeySpace, 15, (char*)"StreamToString");
+GetEleOrder(ESM_Lib_NameOrder, 255).Size = /*      */28;
+GetEleOrder(ESM_Lib_NameOrder, 255).KeySpace = new char[28];
 if (GetEleOrder(ESM_Lib_NameOrder, 255).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 255).KeySpace, 19, (char*)"WinFileGetSTFOrder");
-GetEleOrder(ESM_Lib_NameOrder, 256).Size = /*      */29;
-GetEleOrder(ESM_Lib_NameOrder, 256).KeySpace = new char[29];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 255).KeySpace, 28, (char*)"StringPairOrderSelectSubEES");
+GetEleOrder(ESM_Lib_NameOrder, 256).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 256).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 256).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 256).KeySpace, 29, (char*)"WinFileGetStandedTernaryForm");
-GetEleOrder(ESM_Lib_NameOrder, 257).Size = /*      */17;
-GetEleOrder(ESM_Lib_NameOrder, 257).KeySpace = new char[17];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 256).KeySpace, 19, (char*)"StringPairOrderSet");
+GetEleOrder(ESM_Lib_NameOrder, 257).Size = /*      */10;
+GetEleOrder(ESM_Lib_NameOrder, 257).KeySpace = new char[10];
 if (GetEleOrder(ESM_Lib_NameOrder, 257).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 257).KeySpace, 17, (char*)"WinFileGetString");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 257).KeySpace, 10, (char*)"StringSet");
 GetEleOrder(ESM_Lib_NameOrder, 258).Size = /*      */15;
 GetEleOrder(ESM_Lib_NameOrder, 258).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 258).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 258).KeySpace, 15, (char*)"WinFileGetUInt");
-GetEleOrder(ESM_Lib_NameOrder, 259).Size = /*      */20;
-GetEleOrder(ESM_Lib_NameOrder, 259).KeySpace = new char[20];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 258).KeySpace, 15, (char*)"StringToStream");
+GetEleOrder(ESM_Lib_NameOrder, 259).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 259).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 259).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 259).KeySpace, 20, (char*)"WinFilePutAllString");
-GetEleOrder(ESM_Lib_NameOrder, 260).Size = /*      */27;
-GetEleOrder(ESM_Lib_NameOrder, 260).KeySpace = new char[27];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 259).KeySpace, 13, (char*)"SuperIndexGE");
+GetEleOrder(ESM_Lib_NameOrder, 260).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 260).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 260).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 260).KeySpace, 27, (char*)"WinFilePutExpressionStream");
-GetEleOrder(ESM_Lib_NameOrder, 261).Size = /*      */31;
-GetEleOrder(ESM_Lib_NameOrder, 261).KeySpace = new char[31];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 260).KeySpace, 18, (char*)"SuperIndexGreater");
+GetEleOrder(ESM_Lib_NameOrder, 261).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 261).KeySpace = new char[13];
 if (GetEleOrder(ESM_Lib_NameOrder, 261).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 261).KeySpace, 31, (char*)"WinFilePutExpressionSuperIndex");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 261).KeySpace, 13, (char*)"SuperIndexLE");
 GetEleOrder(ESM_Lib_NameOrder, 262).Size = /*      */15;
 GetEleOrder(ESM_Lib_NameOrder, 262).KeySpace = new char[15];
 if (GetEleOrder(ESM_Lib_NameOrder, 262).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 262).KeySpace, 15, (char*)"WinFilePutLine");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 262).KeySpace, 15, (char*)"SuperIndexLess");
 GetEleOrder(ESM_Lib_NameOrder, 263).Size = /*      */19;
 GetEleOrder(ESM_Lib_NameOrder, 263).KeySpace = new char[19];
 if (GetEleOrder(ESM_Lib_NameOrder, 263).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 263).KeySpace, 19, (char*)"WinFilePutSTFOrder");
-GetEleOrder(ESM_Lib_NameOrder, 264).Size = /*      */16;
-GetEleOrder(ESM_Lib_NameOrder, 264).KeySpace = new char[16];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 263).KeySpace, 19, (char*)"SuperIndexSearcher");
+GetEleOrder(ESM_Lib_NameOrder, 264).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 264).KeySpace = new char[18];
 if (GetEleOrder(ESM_Lib_NameOrder, 264).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 264).KeySpace, 16, (char*)"WinFilePutSpace");
-GetEleOrder(ESM_Lib_NameOrder, 265).Size = /*      */29;
-GetEleOrder(ESM_Lib_NameOrder, 265).KeySpace = new char[29];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 264).KeySpace, 18, (char*)"SuperIndexSuccess");
+GetEleOrder(ESM_Lib_NameOrder, 265).Size = /*      */22;
+GetEleOrder(ESM_Lib_NameOrder, 265).KeySpace = new char[22];
 if (GetEleOrder(ESM_Lib_NameOrder, 265).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 265).KeySpace, 29, (char*)"WinFilePutStandedTernaryForm");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 265).KeySpace, 22, (char*)"SuperIndexToElementRQ");
 GetEleOrder(ESM_Lib_NameOrder, 266).Size = /*      */17;
 GetEleOrder(ESM_Lib_NameOrder, 266).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 266).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 266).KeySpace, 17, (char*)"WinFilePutString");
-GetEleOrder(ESM_Lib_NameOrder, 267).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 267).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 266).KeySpace, 17, (char*)"SuperIndexToUInt");
+GetEleOrder(ESM_Lib_NameOrder, 267).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 267).KeySpace = new char[17];
 if (GetEleOrder(ESM_Lib_NameOrder, 267).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 267).KeySpace, 15, (char*)"WinFilePutUInt");
-GetEleOrder(ESM_Lib_NameOrder, 268).Size = /*      */15;
-GetEleOrder(ESM_Lib_NameOrder, 268).KeySpace = new char[15];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 267).KeySpace, 17, (char*)"SuspendMapThread");
+GetEleOrder(ESM_Lib_NameOrder, 268).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 268).KeySpace = new char[12];
 if (GetEleOrder(ESM_Lib_NameOrder, 268).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 268).KeySpace, 15, (char*)"WindowsAddress");
-GetEleOrder(ESM_Lib_NameOrder, 269).Size = /*      */12;
-GetEleOrder(ESM_Lib_NameOrder, 269).KeySpace = new char[12];
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 268).KeySpace, 12, (char*)"SwapElement");
+GetEleOrder(ESM_Lib_NameOrder, 269).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 269).KeySpace = new char[20];
 if (GetEleOrder(ESM_Lib_NameOrder, 269).KeySpace == nullptr) {
 	return false;
 }
-strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 269).KeySpace, 12, (char*)"ZeroElement");
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 269).KeySpace, 20, (char*)"TailPopElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 270).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 270).KeySpace = new char[14];
+if (GetEleOrder(ESM_Lib_NameOrder, 270).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 270).KeySpace, 14, (char*)"TestScorePair");
+GetEleOrder(ESM_Lib_NameOrder, 271).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 271).KeySpace = new char[15];
+if (GetEleOrder(ESM_Lib_NameOrder, 271).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 271).KeySpace, 15, (char*)"ThorwException");
+GetEleOrder(ESM_Lib_NameOrder, 272).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 272).KeySpace = new char[20];
+if (GetEleOrder(ESM_Lib_NameOrder, 272).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 272).KeySpace, 20, (char*)"TranslateBoolToUInt");
+GetEleOrder(ESM_Lib_NameOrder, 273).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 273).KeySpace = new char[12];
+if (GetEleOrder(ESM_Lib_NameOrder, 273).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 273).KeySpace, 12, (char*)"TwoBoolPair");
+GetEleOrder(ESM_Lib_NameOrder, 274).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 274).KeySpace = new char[13];
+if (GetEleOrder(ESM_Lib_NameOrder, 274).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 274).KeySpace, 13, (char*)"TwoCharEqual");
+GetEleOrder(ESM_Lib_NameOrder, 275).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 275).KeySpace = new char[15];
+if (GetEleOrder(ESM_Lib_NameOrder, 275).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 275).KeySpace, 15, (char*)"TwoCharPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 276).Size = /*      */10;
+GetEleOrder(ESM_Lib_NameOrder, 276).KeySpace = new char[10];
+if (GetEleOrder(ESM_Lib_NameOrder, 276).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 276).KeySpace, 10, (char*)"TwoIntAdd");
+GetEleOrder(ESM_Lib_NameOrder, 277).Size = /*      */10;
+GetEleOrder(ESM_Lib_NameOrder, 277).KeySpace = new char[10];
+if (GetEleOrder(ESM_Lib_NameOrder, 277).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 277).KeySpace, 10, (char*)"TwoIntDiv");
+GetEleOrder(ESM_Lib_NameOrder, 278).Size = /*      */10;
+GetEleOrder(ESM_Lib_NameOrder, 278).KeySpace = new char[10];
+if (GetEleOrder(ESM_Lib_NameOrder, 278).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 278).KeySpace, 10, (char*)"TwoIntMul");
+GetEleOrder(ESM_Lib_NameOrder, 279).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 279).KeySpace = new char[14];
+if (GetEleOrder(ESM_Lib_NameOrder, 279).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 279).KeySpace, 14, (char*)"TwoIntPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 280).Size = /*      */10;
+GetEleOrder(ESM_Lib_NameOrder, 280).KeySpace = new char[10];
+if (GetEleOrder(ESM_Lib_NameOrder, 280).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 280).KeySpace, 10, (char*)"TwoIntSub");
+GetEleOrder(ESM_Lib_NameOrder, 281).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 281).KeySpace = new char[15];
+if (GetEleOrder(ESM_Lib_NameOrder, 281).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 281).KeySpace, 15, (char*)"TwoUIntPairSet");
+GetEleOrder(ESM_Lib_NameOrder, 282).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 282).KeySpace = new char[16];
+if (GetEleOrder(ESM_Lib_NameOrder, 282).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 282).KeySpace, 16, (char*)"TwoUIntSymmetry");
+GetEleOrder(ESM_Lib_NameOrder, 283).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 283).KeySpace = new char[20];
+if (GetEleOrder(ESM_Lib_NameOrder, 283).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 283).KeySpace, 20, (char*)"UIntGetElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 284).Size = /*      */25;
+GetEleOrder(ESM_Lib_NameOrder, 284).KeySpace = new char[25];
+if (GetEleOrder(ESM_Lib_NameOrder, 284).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 284).KeySpace, 25, (char*)"UIntGetQuoteElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 285).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 285).KeySpace = new char[20];
+if (GetEleOrder(ESM_Lib_NameOrder, 285).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 285).KeySpace, 20, (char*)"UIntNewElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 286).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 286).KeySpace = new char[18];
+if (GetEleOrder(ESM_Lib_NameOrder, 286).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 286).KeySpace, 18, (char*)"UIntOrderOrderSet");
+GetEleOrder(ESM_Lib_NameOrder, 287).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 287).KeySpace = new char[20];
+if (GetEleOrder(ESM_Lib_NameOrder, 287).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 287).KeySpace, 20, (char*)"UIntPutElementOrder");
+GetEleOrder(ESM_Lib_NameOrder, 288).Size = /*      */8;
+GetEleOrder(ESM_Lib_NameOrder, 288).KeySpace = new char[8];
+if (GetEleOrder(ESM_Lib_NameOrder, 288).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 288).KeySpace, 8, (char*)"UIntSet");
+GetEleOrder(ESM_Lib_NameOrder, 289).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 289).KeySpace = new char[17];
+if (GetEleOrder(ESM_Lib_NameOrder, 289).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 289).KeySpace, 17, (char*)"UIntToSuperIndex");
+GetEleOrder(ESM_Lib_NameOrder, 290).Size = /*      */9;
+GetEleOrder(ESM_Lib_NameOrder, 290).KeySpace = new char[9];
+if (GetEleOrder(ESM_Lib_NameOrder, 290).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 290).KeySpace, 9, (char*)"UIntZero");
+GetEleOrder(ESM_Lib_NameOrder, 291).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 291).KeySpace = new char[19];
+if (GetEleOrder(ESM_Lib_NameOrder, 291).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 291).KeySpace, 19, (char*)"UniversalIndexPair");
+GetEleOrder(ESM_Lib_NameOrder, 292).Size = /*      */13;
+GetEleOrder(ESM_Lib_NameOrder, 292).KeySpace = new char[13];
+if (GetEleOrder(ESM_Lib_NameOrder, 292).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 292).KeySpace, 13, (char*)"UniversalSet");
+GetEleOrder(ESM_Lib_NameOrder, 293).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 293).KeySpace = new char[14];
+if (GetEleOrder(ESM_Lib_NameOrder, 293).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 293).KeySpace, 14, (char*)"UnsignedIntGE");
+GetEleOrder(ESM_Lib_NameOrder, 294).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 294).KeySpace = new char[19];
+if (GetEleOrder(ESM_Lib_NameOrder, 294).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 294).KeySpace, 19, (char*)"UnsignedIntGreater");
+GetEleOrder(ESM_Lib_NameOrder, 295).Size = /*      */14;
+GetEleOrder(ESM_Lib_NameOrder, 295).KeySpace = new char[14];
+if (GetEleOrder(ESM_Lib_NameOrder, 295).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 295).KeySpace, 14, (char*)"UnsignedIntLE");
+GetEleOrder(ESM_Lib_NameOrder, 296).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 296).KeySpace = new char[16];
+if (GetEleOrder(ESM_Lib_NameOrder, 296).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 296).KeySpace, 16, (char*)"UnsignedIntLess");
+GetEleOrder(ESM_Lib_NameOrder, 297).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 297).KeySpace = new char[20];
+if (GetEleOrder(ESM_Lib_NameOrder, 297).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 297).KeySpace, 20, (char*)"UnsignedIntOrderSet");
+GetEleOrder(ESM_Lib_NameOrder, 298).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 298).KeySpace = new char[20];
+if (GetEleOrder(ESM_Lib_NameOrder, 298).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 298).KeySpace, 20, (char*)"WinFileGetAllString");
+GetEleOrder(ESM_Lib_NameOrder, 299).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 299).KeySpace = new char[27];
+if (GetEleOrder(ESM_Lib_NameOrder, 299).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 299).KeySpace, 27, (char*)"WinFileGetExpressionStream");
+GetEleOrder(ESM_Lib_NameOrder, 300).Size = /*      */31;
+GetEleOrder(ESM_Lib_NameOrder, 300).KeySpace = new char[31];
+if (GetEleOrder(ESM_Lib_NameOrder, 300).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 300).KeySpace, 31, (char*)"WinFileGetExpressionSuperIndex");
+GetEleOrder(ESM_Lib_NameOrder, 301).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 301).KeySpace = new char[19];
+if (GetEleOrder(ESM_Lib_NameOrder, 301).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 301).KeySpace, 19, (char*)"WinFileGetSTFOrder");
+GetEleOrder(ESM_Lib_NameOrder, 302).Size = /*      */29;
+GetEleOrder(ESM_Lib_NameOrder, 302).KeySpace = new char[29];
+if (GetEleOrder(ESM_Lib_NameOrder, 302).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 302).KeySpace, 29, (char*)"WinFileGetStandedTernaryForm");
+GetEleOrder(ESM_Lib_NameOrder, 303).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 303).KeySpace = new char[17];
+if (GetEleOrder(ESM_Lib_NameOrder, 303).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 303).KeySpace, 17, (char*)"WinFileGetString");
+GetEleOrder(ESM_Lib_NameOrder, 304).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 304).KeySpace = new char[15];
+if (GetEleOrder(ESM_Lib_NameOrder, 304).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 304).KeySpace, 15, (char*)"WinFileGetUInt");
+GetEleOrder(ESM_Lib_NameOrder, 305).Size = /*      */20;
+GetEleOrder(ESM_Lib_NameOrder, 305).KeySpace = new char[20];
+if (GetEleOrder(ESM_Lib_NameOrder, 305).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 305).KeySpace, 20, (char*)"WinFilePutAllString");
+GetEleOrder(ESM_Lib_NameOrder, 306).Size = /*      */27;
+GetEleOrder(ESM_Lib_NameOrder, 306).KeySpace = new char[27];
+if (GetEleOrder(ESM_Lib_NameOrder, 306).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 306).KeySpace, 27, (char*)"WinFilePutExpressionStream");
+GetEleOrder(ESM_Lib_NameOrder, 307).Size = /*      */31;
+GetEleOrder(ESM_Lib_NameOrder, 307).KeySpace = new char[31];
+if (GetEleOrder(ESM_Lib_NameOrder, 307).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 307).KeySpace, 31, (char*)"WinFilePutExpressionSuperIndex");
+GetEleOrder(ESM_Lib_NameOrder, 308).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 308).KeySpace = new char[15];
+if (GetEleOrder(ESM_Lib_NameOrder, 308).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 308).KeySpace, 15, (char*)"WinFilePutLine");
+GetEleOrder(ESM_Lib_NameOrder, 309).Size = /*      */19;
+GetEleOrder(ESM_Lib_NameOrder, 309).KeySpace = new char[19];
+if (GetEleOrder(ESM_Lib_NameOrder, 309).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 309).KeySpace, 19, (char*)"WinFilePutSTFOrder");
+GetEleOrder(ESM_Lib_NameOrder, 310).Size = /*      */16;
+GetEleOrder(ESM_Lib_NameOrder, 310).KeySpace = new char[16];
+if (GetEleOrder(ESM_Lib_NameOrder, 310).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 310).KeySpace, 16, (char*)"WinFilePutSpace");
+GetEleOrder(ESM_Lib_NameOrder, 311).Size = /*      */29;
+GetEleOrder(ESM_Lib_NameOrder, 311).KeySpace = new char[29];
+if (GetEleOrder(ESM_Lib_NameOrder, 311).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 311).KeySpace, 29, (char*)"WinFilePutStandedTernaryForm");
+GetEleOrder(ESM_Lib_NameOrder, 312).Size = /*      */17;
+GetEleOrder(ESM_Lib_NameOrder, 312).KeySpace = new char[17];
+if (GetEleOrder(ESM_Lib_NameOrder, 312).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 312).KeySpace, 17, (char*)"WinFilePutString");
+GetEleOrder(ESM_Lib_NameOrder, 313).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 313).KeySpace = new char[15];
+if (GetEleOrder(ESM_Lib_NameOrder, 313).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 313).KeySpace, 15, (char*)"WinFilePutUInt");
+GetEleOrder(ESM_Lib_NameOrder, 314).Size = /*      */15;
+GetEleOrder(ESM_Lib_NameOrder, 314).KeySpace = new char[15];
+if (GetEleOrder(ESM_Lib_NameOrder, 314).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 314).KeySpace, 15, (char*)"WindowsAddress");
+GetEleOrder(ESM_Lib_NameOrder, 315).Size = /*      */12;
+GetEleOrder(ESM_Lib_NameOrder, 315).KeySpace = new char[12];
+if (GetEleOrder(ESM_Lib_NameOrder, 315).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 315).KeySpace, 12, (char*)"ZeroElement");
+GetEleOrder(ESM_Lib_NameOrder, 316).Size = /*      */18;
+GetEleOrder(ESM_Lib_NameOrder, 316).KeySpace = new char[18];
+if (GetEleOrder(ESM_Lib_NameOrder, 316).KeySpace == nullptr) {
+	return false;
+}
+strcpy_s(GetEleOrder(ESM_Lib_NameOrder, 316).KeySpace, 18, (char*)"ZeroTestScorePair");

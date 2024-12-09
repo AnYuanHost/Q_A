@@ -4,8 +4,6 @@
 
 namespace Q_A {
 
-	using namespace ExceptionCode;
-
 #define UINT_MAX      0xffffffff
 
 #define GetEleOrder(Order, Index) ((Element*)(Order).KeySpace)[Index]
@@ -129,9 +127,7 @@ namespace Q_A {
 	extern Set ElementOrderSet;
 
 	bool ElementOrderationFunction(Element& Domain, Element& Range);
-
 	extern Map ElementOrderation;
-
 	bool ElementOrderMergeFunction(Element& Domain, Element& Range);
 
 	extern Map ElementOrderMerge;

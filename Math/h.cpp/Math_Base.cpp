@@ -86,7 +86,7 @@ namespace Q_A {
 		Range.Size = sizeof(Element);
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			return false;
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		GetUIntElement(Range) = 0;
 		return true;
@@ -360,7 +360,7 @@ namespace Q_A {
 		Range.Size = Length;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		Base = 1 << 8;
 		for (unsigned int midI = 0; midI < Range.Size; midI++) {
@@ -384,7 +384,7 @@ namespace Q_A {
 			Range.Size = Domain.Size + 1;
 			Range.KeySpace = new char[Range.Size];
 			if (Range.KeySpace == nullptr) {
-				throw Element(MemoryOut, nullptr);
+				throw Element(ExceptionCode::MemoryOut, nullptr);
 			}
 			for (midI = 0; midI < Range.Size; midI++) {
 				Range.KeySpace[midI] = 0;
@@ -396,7 +396,7 @@ namespace Q_A {
 			Range.Size = Domain.Size;
 			Range.KeySpace = new char[Range.Size];
 			if (Range.KeySpace == nullptr) {
-				throw Element(MemoryOut, nullptr);
+				throw Element(ExceptionCode::MemoryOut, nullptr);
 			}
 			for (midI = 0; midI < Range.Size; midI++) {
 				if (Domain.KeySpace[midI] == UCHAR_MAX && 

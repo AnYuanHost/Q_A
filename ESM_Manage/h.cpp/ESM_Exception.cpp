@@ -6,7 +6,7 @@ namespace Q_A {
 		Range.Size = 1;
 		Range.KeySpace = new char[1];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		GetCharElement(Range) = 0;
 		return true;

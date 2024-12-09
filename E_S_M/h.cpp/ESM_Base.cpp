@@ -48,10 +48,12 @@ namespace Q_A {
 	bool NewOrderedPairFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = sizeof(Element) * 2;
-		Range.KeySpace = (char*)new Element[2];
+		Range.KeySpace = new char [Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
 		return true;
 	}
 
@@ -62,14 +64,14 @@ namespace Q_A {
 		Range.Size = sizeof(Element) * 2;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		try {
 			CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0));
 			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
 		}
 		catch (Element& midException) {
-			throw Element(MapError, nullptr);
+			throw Element(ExceptionCode::MapError, nullptr);
 		}
 		return true;
 	}
@@ -79,7 +81,7 @@ namespace Q_A {
 	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, 0), NullElementSet)) {
-			throw Element(RezeroElement, nullptr);
+			throw Element(ExceptionCode::RezeroElement, nullptr);
 		}
 		GetEleOrder(Range, 0) &= Domain;
 		return true;
@@ -90,7 +92,7 @@ namespace Q_A {
 	bool GetPairSecoundElementFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
-			throw Element(RezeroElement, nullptr);
+			throw Element(ExceptionCode::RezeroElement, nullptr);
 		}
 		GetEleOrder(Range, 1) &= Domain;
 		return true;
@@ -126,7 +128,7 @@ namespace Q_A {
 		Range.Size = GetUIntElement(Domain);
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		return true;
 	}
@@ -135,7 +137,7 @@ namespace Q_A {
 
 	bool ReleaseElementFunction(Element& Doamin, Element& Range)
 	{
-		if (Range.Size != 0 && Range.KeySpace != 0) {
+		if (Range.Size != 0 && Range.KeySpace != nullptr) {
 			delete[] Range.KeySpace;
 		}
 		Range.Size = 0;
@@ -159,7 +161,7 @@ namespace Q_A {
 		Range.Size = Domain.Size;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		for (unsigned int midI = 0; midI < Range.Size; midI++) {
 			Range.KeySpace[midI] = Domain.KeySpace[midI];
@@ -217,7 +219,7 @@ namespace Q_A {
 		Range.Size = sizeof(Element) * 3;
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		GetEleOrder(Range, 0).Size = 0;
 		GetEleOrder(Range, 0).KeySpace = nullptr;
@@ -262,7 +264,11 @@ namespace Q_A {
 	{
 		Element midElement;
 		midElement.Size = sizeof(Element);
-		midElement.KeySpace = (char*)&Range;
+		midElement.KeySpace = new char[midElement.Size];
+		if (midElement.KeySpace == nullptr) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+		GetEleOrder(midElement, 0) &= Range;
 		Range &= midElement;
 		return true;
 	}
@@ -287,7 +293,7 @@ namespace Q_A {
 		}
 
 		OrderSize = GetEleOrder(Domain, 1).Size / sizeof(Element);
-		for (midI, Index; midI < OrderSize; midI++, Index++) {
+		for (midI = 0, Index; midI < OrderSize; midI++, Index++) {
 			GetEleOrder(Range, Index) &= GetEleOrder(GetEleOrder(Domain, 1), midI);
 		}
 
@@ -316,7 +322,10 @@ namespace Q_A {
 		Range.Size = sizeof(Element) * GetUIntElement(Domain);
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+		for (unsigned int midI = 0; midI < GetUIntElement(Domain); midI++) {
+			ZeroElementFunction(EmptyElement, GetEleOrder(Range, midI));
 		}
 		return true;
 	}
@@ -342,7 +351,7 @@ namespace Q_A {
 	bool UIntPutElementOrderFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))), NullElementSet)) {
-			throw Element(RezeroElement, nullptr);
+			throw Element(ExceptionCode::RezeroElement, nullptr);
 		}
 		GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))) &= Domain;
 		return true;
@@ -355,7 +364,7 @@ namespace Q_A {
 		unsigned int Number = Range.Size / sizeof(Element);
 		char* midEleOrder = new char[sizeof(Element) * (Number + 1)];
 		if (midEleOrder == nullptr) {
-			throw Element(RezeroElement, nullptr);
+			throw Element(ExceptionCode::RezeroElement, nullptr);
 		}
 		Element* RangeEleOrder = (Element*)Range.KeySpace;
 		for (unsigned int midI = 0; midI < Number ; midI++) {
@@ -368,14 +377,14 @@ namespace Q_A {
 		catch (Element& ExceptionElement) {
 			try {
 				Element ElementPair;
-				Element midElement(MapError, nullptr);
+				Element midElement(ExceptionCode::MapError, nullptr);
 				NewOrderedPairFunction(EmptyElement, ElementPair);
 				GetEleOrder(ElementPair, 0) &= ExceptionElement;
 				GetEleOrder(ElementPair, 1) &= midElement;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 		Range.Size = long long(Number + 1) * sizeof(Element);
@@ -389,11 +398,11 @@ namespace Q_A {
 	{
 		unsigned int Number = Domain.Size / sizeof(Element) - 1;
 		if (Number == UINT_MAX) {
-			throw Element(OrderEmpty, nullptr);
+			throw Element(ExceptionCode::OrderEmpty, nullptr);
 		}
 		Element* midEleOrder = new Element[Number];
 		if (midEleOrder == nullptr) {
-			throw(MemoryOut, nullptr);
+			throw(ExceptionCode::MemoryOut, nullptr);
 		}
 		Element* DomainEleOrder = (Element*)Domain.KeySpace;
 		for (unsigned int midI = 0; midI < Number; midI++) {
@@ -406,14 +415,14 @@ namespace Q_A {
 		catch (Element& ExceptionElement) {
 			try {
 				Element ElementPair;
-				Element midElement(MapError, nullptr);
+				Element midElement(ExceptionCode::MapError, nullptr);
 				NewOrderedPairFunction(EmptyElement, ElementPair);
 				GetEleOrder(ElementPair, 0) &= ExceptionElement;
 				GetEleOrder(ElementPair, 1) &= midElement;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 		Domain.Size = Number * sizeof(Element);
@@ -428,7 +437,7 @@ namespace Q_A {
 		unsigned int Number = Domain.Size / sizeof(Element) - 1;
 		Element* midEleOrder = new Element[Number];
 		if (midEleOrder == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		Element* DomainEleOrder = (Element*)Domain.KeySpace;
 		for (unsigned int midI = 0; midI < Number; midI++) {
@@ -441,14 +450,14 @@ namespace Q_A {
 		catch (Element& ExceptionElement) {
 			try {
 				Element ElementPair;
-				Element midElement(MapError, nullptr);
+				Element midElement(ExceptionCode::MapError, nullptr);
 				NewOrderedPairFunction(EmptyElement, ElementPair);
 				GetEleOrder(ElementPair, 0) &= ExceptionElement;
 				GetEleOrder(ElementPair, 1) &= midElement;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 		Domain.Size = Number * sizeof(Element);
@@ -462,15 +471,15 @@ namespace Q_A {
 	{
 		unsigned int Number = GetEleOrder(Domain, 0).Size / sizeof(Element) - 1;
 		if (Number == UINT_MAX) {
-			throw Element(OrderEmpty, nullptr);
+			throw Element(ExceptionCode::OrderEmpty, nullptr);
 		}
 		unsigned int Place = GetUIntElement(GetEleOrder(Domain, 1));
 		if (Place >= Number) {
-			throw Element(OrderOut, nullptr);
+			throw Element(ExceptionCode::OrderOut, nullptr);
 		}
 		Element* midEleOrder = new Element[Number];
 		if (midEleOrder == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		Element* DomainEleOrder = (Element*)GetEleOrder(Domain, 0).KeySpace;
 		unsigned int midI;
@@ -487,14 +496,14 @@ namespace Q_A {
 		catch (Element& ExceptionElement) {
 			try {
 				Element ElementPair;
-				Element midElement(MapError, nullptr);
+				Element midElement(ExceptionCode::MapError, nullptr);
 				NewOrderedPairFunction(EmptyElement, ElementPair);
 				GetEleOrder(ElementPair, 0) &= ExceptionElement;
 				GetEleOrder(ElementPair, 1) &= midElement;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 		GetEleOrder(Domain, 0).Size = Number * sizeof(Element);
@@ -647,7 +656,7 @@ namespace Q_A {
 		Range.Size = sizeof(Set);
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		GetSetElement(Range).TestFunction = GetSetElement(Domain).TestFunction;
 		return true;
@@ -658,7 +667,7 @@ namespace Q_A {
 	bool SetSetParameterFunction(Element& Domain, Element& Range)
 	{
 		if (NullElementSetTest(GetSetElement(Range).SetParameter, NullElementSet)) {
-			throw Element(RezeroElement, nullptr);
+			throw Element(ExceptionCode::RezeroElement, nullptr);
 		}
 		GetSetElement(Range).SetParameter &= Domain;
 		return true;
@@ -689,7 +698,7 @@ namespace Q_A {
 	bool CarePointerFunction(Element& Domain, Element& Range)
 	{
 		if (NullElementSetTest(*(Element*)(*(void**)Range.KeySpace), NullElementSet)) {
-			throw Element(RezeroElement,nullptr);
+			throw Element(ExceptionCode::RezeroElement,nullptr);
 		}
 		*(Element*)(*(void**)Range.KeySpace) &= Domain;
 		return true;

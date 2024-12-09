@@ -34,7 +34,7 @@ namespace Q_A {
         return true;
     }
 
-    Map ZeroTestScorePair(&NullElmeentSet, &TestScorePair, ZeroTestScorePairFunction);
+    Map ZeroTestScorePair(&NullElementSet, &TestScorePair, ZeroTestScorePairFunction);
 
     bool BoolAddTestScorePairFunction(Element& Domain, Element& Range)
     {
@@ -68,5 +68,14 @@ namespace Q_A {
         return true;
     }
 
-    Map ReleaseTestScorePair(&NullElement, &TestScorePair, ReleaseTestScorePairFunction);
+    Map ReleaseTestScorePair(&NullElementSet, &TestScorePair, ReleaseTestScorePairFunction);
+
+    namespace Code_Method{
+        unsigned int GetTestScorePair(Element& Pair, unsigned int Index)
+        {
+            return GetUIntElement(GetEleOrder(Pair, Index));
+        }
+
+
+    }
 }

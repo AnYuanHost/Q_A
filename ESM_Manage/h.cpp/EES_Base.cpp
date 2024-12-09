@@ -296,7 +296,7 @@ namespace Q_A {
 		midOrdered.Size = (static_cast<unsigned long long>(OrderSize) + 1) * sizeof(Element);
 		midOrdered.KeySpace = new char[midOrdered.Size];
 		if (midOrdered.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 
 		for (midI = 0; midI < OrderSize; midI++) {
@@ -344,7 +344,7 @@ namespace Q_A {
 		midOrdered.Size = (static_cast<unsigned long long>(OrderSize) - 1) * sizeof(Element);
 		midOrdered.KeySpace = new char[midOrdered.Size];
 		if (midOrdered.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 
 		for (midI = 0; midI < SubEESIndex; midI++) {
@@ -375,7 +375,7 @@ namespace Q_A {
 		ParaOrder.Size = sizeof(Element) * 4;
 		ParaOrder.KeySpace = new char[ParaOrder.Size];
 		if (ParaOrder.KeySpace == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		Element BoolState;
 		NewBoolElementFunction(EmptyElement, BoolState);
@@ -433,7 +433,7 @@ namespace Q_A {
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 		
@@ -456,7 +456,7 @@ namespace Q_A {
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 
@@ -519,7 +519,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 			
 		}
@@ -548,7 +548,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 
@@ -601,7 +601,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 					throw ExcElement;
 				}
 				catch (Element& ExcException) {
-					throw Element(ExceptionException, nullptr);
+					throw Element(ExceptionCode::ExceptionException, nullptr);
 				}
 			}
 		}
@@ -623,7 +623,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				throw ExcElement;
 			}
 			catch (Element& ExcException) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 
@@ -672,7 +672,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		Element SISAddress;
 
 		if (SubEESIndexOrder == nullptr) {
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 
 		unsigned int DEESF_0 = __LINE__ + 1;
@@ -748,7 +748,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 					throw ExcElement;
 				}
 				catch (Element& ExcException) {
-					throw Element(ExceptionException, nullptr);
+					throw Element(ExceptionCode::ExceptionException, nullptr);
 				}
 			}
 		}
@@ -1101,7 +1101,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				throw ElementPair;
 			}
 			catch (Element& midException) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 
@@ -1130,7 +1130,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				throw ElementPair;
 			}
 			catch (Element& midException) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 
@@ -1148,7 +1148,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				midEle.Size = sizeof(Element) * long long(Step + PageEnd + 2);
 				midEle.KeySpace = new char[midEle.Size];
 				if (midEle.KeySpace == nullptr) {
-					throw Element(MemoryOut, nullptr);
+					throw Element(ExceptionCode::MemoryOut, nullptr);
 				}
 				for (midI = 0; midI < PageEnd; midI++) {
 					GetEleOrder(midEle, midI) &= GetEleOrder(*PageOrder, midI);
@@ -1192,7 +1192,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 
@@ -1220,7 +1220,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				throw ElementPair;
 			}
 			catch (Element& ExcExcElement) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 

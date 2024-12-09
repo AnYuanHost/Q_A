@@ -30,6 +30,9 @@
     <ClInclude Include="h.cpp\Test_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\ESM_Base_Test.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\E_S_M.cpp">
@@ -42,6 +45,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\Test_Base.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\ESM_Base_Test.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

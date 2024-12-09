@@ -7,10 +7,11 @@ namespace Q_A {
 
 		Element();
 		Element(unsigned int S, char* keySpace);
-		~Element();
+		Element(const Element& Ele);
+		~Element() noexcept;
 		void operator&=(Element& Ele);
 		void operator=(const Element& Ele);
-		void operator|=(Element& Ele);
+		void operator|=(const Element& Ele);
 	};
 
 	struct Set;

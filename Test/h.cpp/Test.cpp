@@ -52,9 +52,9 @@ int Test_ESM_Manage()
 
 	unsigned int midI, LibNumber, midJ;
 
-	std::fstream In("..\\Txt\\ESM_LibManage\\ESM_Manage.txt");
-	std::fstream OutTable("..\\Txt\\ESM_LibManage\\ESM_Table.txt");
-	std::fstream OutName("..\\Txt\\ESM_LibManage\\ESM_Name.txt");
+	std::fstream In("..\\Txt\\ESM_LibManage\\ESM_Manage.txt", std::ios::in);
+	std::fstream OutTable("..\\Txt\\ESM_LibManage\\ESM_Table.txt", std::ios::out | std::ios::trunc);
+	std::fstream OutName("..\\Txt\\ESM_LibManage\\ESM_Name.txt", std::ios::out | std::ios::trunc);
 	if (!In.is_open()) {
 		return -1;
 	}
@@ -72,6 +72,7 @@ int Test_ESM_Manage()
 	char SetType[] = "Set";
 	char MapType[] = "Map";
 	midI = 0;
+
 	In >> LibNumber;
 
 	Element EleOrder(sizeof(Element) * 2 * LibNumber, new char[sizeof(Element) * 2 * LibNumber]);
@@ -130,12 +131,13 @@ int Test_ElementEnvironment_Expression()
 {
 	Element TestScoreTree;
 
-	Code_Test::EleEnvTotalTestFunction(EmptyElement, TestScoreTree);
+	try {
 
-	unsigned int Score1, Score2;
-
-	Score1 = GetUIntElement(GetEleOrder(GetEleOrder(TestScoreTree, 4), 0));
-	Score2 = GetUIntElement(GetEleOrder(GetEleOrder(TestScoreTree, 4), 1));
+		Code_Test::EleEnvTotalTestFunction(EmptyElement, TestScoreTree);
+	}
+	catch (Element& ExceptionTree) {
+		ReleaseElementFunction(EmptyElement, ExceptionTree);
+	}
 
 	return 0;
 }

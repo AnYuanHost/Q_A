@@ -129,12 +129,14 @@
   <ItemGroup>
     <ClInclude Include="h.cpp\All_E_S_M.h" />
     <ClInclude Include="h.cpp\ESM_Base.h" />
+    <ClInclude Include="h.cpp\ESM_Base_Test.h" />
     <ClInclude Include="h.cpp\Exception.h" />
     <ClInclude Include="h.cpp\E_S_M.h" />
     <ClInclude Include="h.cpp\Test_Base.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\ESM_Base.cpp" />
+    <ClCompile Include="h.cpp\ESM_Base_Test.cpp" />
     <ClCompile Include="h.cpp\Exception.cpp" />
     <ClCompile Include="h.cpp\E_S_M.cpp" />
     <ClCompile Include="h.cpp\Test_Base.cpp" />

@@ -81,4 +81,10 @@ constexpr unsigned int		SEES_LO_Parameter		=	2;
 	bool NextAddressLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map NextAddressLexOrderEES;
+
+	namespace Code_Test {
+		bool NewSubEESLexOrderTestFunction(Element& Domain, Element& Range);
+
+		extern Map NewSubEESLexOrdeTest;
+	}
 }

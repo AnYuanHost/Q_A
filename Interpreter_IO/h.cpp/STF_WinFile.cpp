@@ -32,7 +32,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map WinFilePutStandedTernaryForm(&StandedTernaryForm, &FstreamSet, WinFilePutStandedTernaryFormFunction);
+	Map WinFilePutStandedTernaryForm(&UniversalSet, &FstreamSet, WinFilePutStandedTernaryFormFunction);
 
 	bool WinFileGetSTFOrderFunction(Element& Domain, Element& Range)
 	{

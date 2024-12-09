@@ -45,9 +45,11 @@ namespace Q_A {
 			Element* EleTest1 = &GetEleOrder(EleParameter, 1);
 			Element* EleTest2 = &GetEleOrder(EleParameter, 2);
 #endif
+			/*
 			if (!SelectElementEnvironmentFunction(EleParameter, UIntElement)) {
 				return false;
 			}
+			*/
 			GetEleOrder(Range, midI) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), 0), GetUIntElement(UIntElement));
 		}
 		return true;

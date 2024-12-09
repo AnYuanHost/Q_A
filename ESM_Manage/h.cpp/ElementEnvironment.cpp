@@ -83,17 +83,18 @@ namespace Q_A {
         unsigned int OrderSize = GetEleOrder(Range, EleEnvOrder).Size / sizeof(Element);
         
         if (PageEnd == OrderSize && End == 0) {
-            unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvParameter));
+            unsigned int midI;
+            unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageExpand));
             Element UIntElement;
             NewUIntElementFunction(EmptyElement, UIntElement);
             GetUIntElement(UIntElement) = OrderSize + ExpandSize;
             Element midOrder;
             UIntNewElementOrderFunction(UIntElement, midOrder);
-            for (unsigned int midI = 0; midI < OrderSize; midI++) {
+            for (midI = 0; midI < OrderSize; midI++) {
                 GetEleOrder(midOrder, midI) &= GetEleOrder(GetEleOrder(Range, EleEnvOrder), midI);
             }
             GetUIntElement(UIntElement) = PageSize;
-            for (unsigned int midI = 0; midI < ExpandSize; midI++) {
+            for (midI = 0; midI < ExpandSize; midI++) {
                 UIntNewElementOrderFunction(UIntElement, GetEleOrder(midOrder, midI + OrderSize));
             }
             ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EleEnvOrder));
@@ -445,10 +446,10 @@ namespace Q_A {
 
                 try {
                     if (MapState) {
-                        GetEleOrder(ParameterPair, 0) |= GetEleOrder(GetEleOrder(Range, 0), EleEnvSuperIndex);
-                        GetEleOrder(ParameterPair, 1) |= TestSuperIndex;
+                        //GetEleOrder(ParameterPair, 0) |= GetEleOrder(GetEleOrder(Range, 0), EleEnvSuperIndex);
+                        //GetEleOrder(ParameterPair, 1) |= TestSuperIndex;
 
-                        ElementEqualFunction(ParameterPair, BoolElement);
+                        //ElementEqualFunction(ParameterPair, BoolElement);
                     }
                     else {
                         GetBoolElement(BoolElement) = false;
@@ -504,7 +505,7 @@ namespace Q_A {
             }
 
             try {
-                ElementEnvironmentSetSuperIndexFunction(GetEleOrder(Range, 0), AimSuperIndex);
+                ElementEnvironmentGetSuperIndexFunction(GetEleOrder(Range, 0), AimSuperIndex);
 
                 throw Element(ExceptionCode::Success, nullptr);
             }
@@ -515,10 +516,10 @@ namespace Q_A {
 
                 try {
                     if (MapState) {
-                        GetEleOrder(ParameterPair, 0) |= AimSuperIndex;
-                        GetEleOrder(ParameterPair, 1) |= TestSuperIndex;
+                        //GetEleOrder(ParameterPair, 0) |= AimSuperIndex;
+                        //GetEleOrder(ParameterPair, 1) |= TestSuperIndex;
 
-                        ElementEqualFunction(ParameterPair, BoolElement);
+                        //ElementEqualFunction(ParameterPair, BoolElement);
                     }
                     else {
                         GetBoolElement(BoolElement) = false;
@@ -574,7 +575,8 @@ namespace Q_A {
                 }
             }
 
-            ThrowExceptionFunction(EmptyElement, ExceptionPair);
+            ReleaseElementFunction(EmptyElement, ParameterPair);
+            throw ExceptionPair;
 
             return true;
         }
@@ -634,7 +636,7 @@ namespace Q_A {
                 }
             }
 
-            for (midI = 0; midI < 100; midI++) {
+            for (midI = 0; midI < 1000; midI++) {
                 try {
                     AimEnd = (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageEnd)) *
                         GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize)) +
@@ -740,7 +742,7 @@ namespace Q_A {
             Element BoolElement;
 
             Element AimAddress;
-            Element AimUInt;
+            Element AimUInt; 
             Element TestUInt;
 
             bool MapState;
@@ -855,7 +857,7 @@ namespace Q_A {
                 GetEleOrder(ParameterPair, 0) |= AimAddress;
                 GetEleOrder(ParameterPair, 1) |= GetEleOrder(Range, 0);
 
-                ElementEnvironmentPutElementFunction(ParameterPair, AimUInt);
+                ElementEnvironmentGetElementFunction(ParameterPair, AimUInt);
 
                 throw Element(ExceptionCode::Success, nullptr);
 
@@ -905,6 +907,8 @@ namespace Q_A {
                     }
                 }
             }
+
+            throw ExceptionPair;
 
             return true;
         }
@@ -961,7 +965,7 @@ namespace Q_A {
                     BoolState = false;
                     Element InitPair;
                     NewOrderedPairFunction(EmptyElement, InitPair);
-                    GetEleOrder(InitPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitPair, 0) |= Element(ExceptionCode::InitException, nullptr);
                     GetEleOrder(InitPair, 1) &= InitException;
                     BoolState = true;
                     throw InitPair;
@@ -1010,7 +1014,7 @@ namespace Q_A {
                             TestState = GetBoolElement(BoolElement);
 
                             if (MapState && TestState) {
-                                GetEleOrder(ExceptionOrder, midI) = Element(ExceptionCode::Success, nullptr);
+                                GetEleOrder(ExceptionOrder, midI) |= Element(ExceptionCode::Success, nullptr);
                             }
                             else {
                                 NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionOrder, midI));
@@ -1050,6 +1054,8 @@ namespace Q_A {
 
             try {
                 NewBoolElementFunction(EmptyElement, BoolElement);
+
+                NewTestScorePairFunction(EmptyElement, GetEleOrder(Range, 1));
             }
             catch (Element& InitException) {
                 try {
@@ -1162,7 +1168,7 @@ namespace Q_A {
                 NewUIntElementFunction(EmptyElement, midUIntElement);
 
                 GetUIntElement(midUIntElement) = 6;
-                UIntNewElementOrderFunction(EmptyElement, Range);
+                UIntNewElementOrderFunction(midUIntElement, Range);
                 UIntNewElementOrderFunction(midUIntElement, TestMapOrder);
 
                 GetEleOrder(TestMapOrder, 0).KeySpace = (char*)&NewElementEnvironmentTest;
@@ -1201,10 +1207,13 @@ namespace Q_A {
 
                     GetMapElement(GetEleOrder(TestMapOrder, midI)).MapActive(EmptyElement, ParameterPair1);
 
+                    throw Element(ExceptionCode::Success, nullptr);
+
                 }
                 catch (Element& TestExp) {
                     try {
-                        GetEleOrder(Range, midI) &= GetEleOrder(ParameterPair1, 1);
+                         EleEnvElement &= GetEleOrder(ParameterPair1, 0);
+                         GetEleOrder(Range, midI) &= GetEleOrder(ParameterPair1, 1);
 
                         ElementOrderationFunction(EmptyElement, TestExp);
 

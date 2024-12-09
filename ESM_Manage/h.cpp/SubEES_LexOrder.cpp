@@ -221,7 +221,7 @@ namespace Q_A {
 			midAddress1 = midI / PageSize;
 			midAddress2 = midI % PageSize;
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midAddress1), midAddress2 << 1), NullElementSet)) {
-				if (midAddress1 == UINT_MAX) {
+				if (AddressAStart1 == UINT_MAX) {
 					AddressAStart1 = midAddress1;
 					AddressAStart2 = midAddress2;
 				}
@@ -230,7 +230,7 @@ namespace Q_A {
 				}
 			}
 			else {
-				if (midAddressB1 == UINT_MAX) {
+				if (AddressBStart1 == UINT_MAX) {
 					AddressBStart1 = midAddress1;
 					AddressBStart2 = midAddress2;
 				}
@@ -308,7 +308,7 @@ namespace Q_A {
 		Range.Size = sizeof(Element) * 5;
 		Range.KeySpace = new char[Range.Size];
 		if(Range.KeySpace == nullptr){
-			throw Element(MemoryOut, nullptr);
+			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Asc));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Occupied));
@@ -379,7 +379,7 @@ namespace Q_A {
 	bool PutInformationLexOrderEESFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midAddress = GetUIntElement(GetEleOrder(Domain, 0));
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_Parameter), SEES_LO_PageSize);
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
 		GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midAddress / PageSize), (midAddress % PageSize) << 1) &= GetEleOrder(Domain, 1);
 		return true;
 	}
@@ -472,7 +472,7 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 				throw ExcPair;
 			}
 			catch (Element& ExcExcption) {
-				throw Element(ExceptionException, nullptr);
+				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
 
@@ -605,4 +605,8 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 	}
 
 	Map NextAddressLexOrderEES(&OrderedPairSet, &UIntSet, NextAddressLexOrderEESFunction);
+
+	namespace Code_Test {
+
+	}
 }

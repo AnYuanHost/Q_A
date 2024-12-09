@@ -27,4 +27,8 @@ namespace Q_A{
 	bool ReleaseTestScorePairFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseTestScorePair;
+
+	namespace Code_Method {
+		unsigned int GetTestScorePair(Element& Pair, unsigned int Index);
+	}
 }
