@@ -589,7 +589,7 @@ namespace Q_A {
 
             Element EleOrderSize;
 
-            Element ExcPair;
+            Element ParameterPair;
 
             Element ExceptionOrder;
 
@@ -604,6 +604,8 @@ namespace Q_A {
 
             unsigned int AimEnd;
 
+            unsigned int ExceptionOrderSize;
+
             try{
                 NewTestScorePairFunction(EmptyElement, GetEleOrder(Range, 1));
 
@@ -612,7 +614,7 @@ namespace Q_A {
                 NewUIntElementFunction(EmptyElement, EleOrderSize);
                 GetUIntElement(EleOrderSize) = 4;
 
-                NewOrderedPairFunction(EmptyElement, ExcPair);
+                NewOrderedPairFunction(EmptyElement, ParameterPair);
 
                 FalseContinueNumber = 0;
             }
@@ -687,8 +689,6 @@ namespace Q_A {
                         }
 
                         try {
-                            BoolState = false;
-
                             Element ExcOrder;
 
                             UIntNewElementOrderFunction(EleOrderSize, ExcOrder);
@@ -704,19 +704,36 @@ namespace Q_A {
 
                             ElementOrderationFunction(EmptyElement, ExcOrder);
                             
-                            GetEleOrder(ExcPair, 0) &= ExceptionOrder;
-                            GetEleOrder(ExcPair, 1) &= ExcOrder;
+                            GetEleOrder(ParameterPair, 0) &= ExceptionOrder;
+                            GetEleOrder(ParameterPair, 1) &= ExcOrder;
 
-                            ElementOrderMergeFunction(ExcPair, ExceptionOrder);
-
-                            BoolState = true;
+                            ExceptionOrderSize = ExceptionOrder.Size;
+                            ElementOrderMergeFunction(ParameterPair, ExceptionOrder);
                         }
-                        catch (Element& ExcException) {
-                            if (BoolState) {
-                                
+                        catch (Element& ExcProException) {
+                            try {
+                                if (ExceptionOrder.Size == 0) {
+                                    ExceptionOrder &= GetEleOrder(ParameterPair, 0);
+                                }
+
+                                Element ExcProPair;
+                                NewOrderedPairFunction(EmptyElement, ExcProPair);
+                                GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+                                GetEleOrder(ExcProPair, 1) &= ExcProException;
+
+                                if (ExceptionOrder.Size == ExceptionOrderSize) {
+                                    ElementOrderationFunction(EmptyElement, ExcProPair);
+                                    GetEleOrder(ParameterPair, 0) &= ExceptionOrder;
+                                    GetEleOrder(ParameterPair, 1) &= ExcProPair;
+                                    ElementOrderMergeFunction(ParameterPair, ExceptionOrder);
+                                }
+                                else {
+                                    GetEleOrder(ExceptionOrder, ExceptionOrderSize / sizeof(Element) - 1) |= Element(ExceptionCode::ExcProException, nullptr);
+                                }
                             }
-                            else {
-                                throw Element(ExceptionCode::ExceptionException, nullptr);
+                            catch (Element& ExcException) {
+                                ExceptionOrder |= Element(ExceptionCode::ExceptionException, nullptr);
+                                throw ExceptionOrder;
                             }
                         }
                     }
@@ -728,7 +745,7 @@ namespace Q_A {
 
             }
 
-            ThrowExceptionFunction(EmptyElement, ExceptionOrder);
+            throw ExceptionOrder;
 
             return true;
         }

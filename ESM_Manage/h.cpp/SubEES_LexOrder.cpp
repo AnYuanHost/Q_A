@@ -16,14 +16,16 @@ namespace Q_A {
 						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Order), OrderSize - 1), UIntSet))) {
 						return false;
 					}
-					if (!(BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Occupied), BoolSet) &&
-						BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Asc), BoolSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_PageSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_ExpandPage), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_RatainPage), UIntSet))) {
-						return false;
+					if (GetEleOrder(Ele, SEES_LO_Parameter).Size / sizeof(Element) == 5) {
+						if (!(BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Occupied), BoolSet) &&
+							BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Asc), BoolSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_PageSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_ExpandPage), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_RetainPage), UIntSet))) {
+							return false;
+						}
+						return true;
 					}
-					return true;
 				}
 			}
 		}
@@ -64,7 +66,6 @@ namespace Q_A {
 		Element BoolState;
 		NewBoolElementFunction(EmptyElement, BoolState);
 		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_Asc));
-
 
 		GetEleOrder(EqualPair, 0) |= GetEleOrder(Domain, 0);
 
@@ -314,13 +315,13 @@ namespace Q_A {
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Occupied));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_PageSize));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_ExpandPage));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_RatainPage));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_RetainPage));
 
 		GetBoolElement(GetEleOrder(Range, SEES_LO_Asc)) = false;
 		GetBoolElement(GetEleOrder(Range, SEES_LO_Occupied)) = true;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_PageSize)) = 16;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_ExpandPage)) = 2;
-		GetUIntElement(GetEleOrder(Range, SEES_LO_RatainPage)) = 3;
+		GetUIntElement(GetEleOrder(Range, SEES_LO_RetainPage)) = 3;
 		return true;
 	}
 
@@ -418,19 +419,93 @@ namespace Q_A {
 
 	bool LoginLexOrderEESFunction(Element& Domain, Element& Range)
 	{
+		bool BoolState;
+
 		Element midUInt;
 		NewUIntElementFunction(EmptyElement, midUInt);
 		Element ElementPair;
 		NewOrderedPairFunction(EmptyElement, ElementPair);
-		GetEleOrder(ElementPair, 0) |= Domain;
+
+		GetEleOrder(ElementPair, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(ElementPair, 1) |= Range;
-		LexOrderEESSelectFunction(ElementPair, midUInt);
-		if (GetUIntElement(midUInt) == UINT_MAX) {
-			Element ExcElement;
-			NewException_ESMDefaultFunction(EmptyElement, ExcElement);
-			GetESMException(ExcElement) = ExcESMLoginDuplicate;
-			throw ExcElement;
-			return true;
+unsigned int LLOEESF_0 = __LINE__ + 1;
+		try {
+			LexOrderEESSelectFunction(ElementPair, midUInt);
+		}
+		catch (Element& CallException) {
+			try {
+				BoolState = false;
+				Element CallOrder;
+				Element midUIntElement;
+				NewUIntElementFunction(EmptyElement, midUIntElement);
+				GetUIntElement(midUIntElement) = 3;
+				UIntNewElementOrderFunction(midUIntElement, CallOrder);
+				GetEleOrder(CallOrder, 0) |= Element(ExceptionCode::CallException, nullptr);
+				GetUIntElement(midUIntElement) = LLOEESF_0;
+				GetEleOrder(CallOrder, 1) &= midUIntElement;
+				GetEleOrder(CallOrder, 2) &= CallException;
+				BoolState = true;
+				throw CallOrder;
+			}
+			catch (Element& ExcProException) {
+				if (BoolState) {
+					throw ExcProException;
+				}
+				else {
+					try {
+						BoolState = false;
+						Element ExcProPair;
+						NewOrderedPairFunction(EmptyElement, ExcProPair);
+						GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+						GetEleOrder(ExcProPair, 1) &= ExcProException;
+						BoolState = true;
+						throw ExcProPair;
+					}
+					catch (Element& ExcException) {
+						if (BoolState) {
+							throw ExcException;
+						}
+						else {
+							throw Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
+		}
+
+		if (GetUIntElement(midUInt) != UINT_MAX) {
+			try {
+				BoolState = false;
+				Element ExcElement;
+				NewException_ESMDefaultFunction(EmptyElement, ExcElement);
+				GetESMException(ExcElement) = ExcESMLoginDuplicate;
+				BoolState = false;
+				throw ExcElement;
+			}
+			catch (Element& ExcProException) {
+				if (BoolState) {
+					throw ExcProException;
+				}
+				else {
+					try {
+						BoolState = false;
+						Element ExcProPair;
+						NewOrderedPairFunction(EmptyElement, ExcProPair);
+						GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+						GetEleOrder(ExcProPair, 1) &= ExcProException;
+						BoolState = true;
+						throw ExcProPair;
+					}
+					catch (Element& ExcException) {
+						if (BoolState) {
+							throw ExcException;
+						}
+						else {
+							throw Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
 		}
 
 		unsigned int PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
@@ -457,22 +532,49 @@ namespace Q_A {
 			GetEleOrder(Range, SEES_LO_Order) &= midEle;
 		}
 
-unsigned int LLOEESF_0 = __LINE__ + 1;
+unsigned int LLOEESF_1 = __LINE__ + 1;
 		try {
 			CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageEnd), End << 1));
 			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageEnd), (End << 1) | 0x1));
 		}
 		catch (Element& ExceptionElement) {
 			try {
-				Element ExcPair;
-				NewOrderedPairFunction(EmptyElement, ExcPair);
-				GetEleOrder(ExcPair, 0) &= ExceptionElement;
-				NewUIntElementFunction(EmptyElement, GetEleOrder(ExcPair, 1));
-				GetUIntElement(GetEleOrder(ExcPair, 1)) = LLOEESF_0;
-				throw ExcPair;
+				BoolState = false;
+				Element CallOrder;
+				Element midUIntElement;
+				NewUIntElementFunction(EmptyElement, midUIntElement);
+				GetUIntElement(midUIntElement) = 3;
+				UIntNewElementOrderFunction(midUIntElement, CallOrder);
+				GetEleOrder(CallOrder, 0) |= Element(ExceptionCode::CallException, nullptr);
+				GetUIntElement(midUIntElement) = LLOEESF_1;
+				GetEleOrder(CallOrder, 1) &= midUIntElement;
+				GetEleOrder(CallOrder, 2) &= ExceptionElement;
+				BoolState = true;
+				throw CallOrder;
 			}
-			catch (Element& ExcExcption) {
-				throw Element(ExceptionCode::ExceptionException, nullptr);
+			catch (Element& ExcProException) {
+				if (BoolState) {
+					throw ExcProException;
+				}
+				else {
+					try {
+						BoolState = false;
+						Element ExcProPair;
+						NewOrderedPairFunction(EmptyElement, ExcProPair);
+						GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+						GetEleOrder(ExcProPair, 1) &= ExcProException;
+						BoolState = true;
+						throw ExcProPair;
+					}
+					catch (Element& ExcException) {
+						if (BoolState) {
+							throw ExcException;
+						}
+						else {
+							throw Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
 			}
 		}
 
@@ -494,20 +596,58 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 		Element midPairElement;
 		Element midStreamElement;
 
+		bool BoolState;
+
 		NewUIntElementFunction(EmptyElement, midUIntElement);
 		NewOrderedPairFunction(EmptyElement, midPairElement);
 
 		GetEleOrder(midPairElement, 0) |= Domain;
 		GetEleOrder(midPairElement, 1) |= Range;
+		try {
+			LexOrderEESSelectFunction(midPairElement, midUIntElement);
 
-		LexOrderEESSelectFunction(midPairElement, midUIntElement);
+			if (GetUIntElement(midUIntElement) != UINT_MAX) {
 
-		if (GetUIntElement(midUIntElement) != UINT_MAX) {
+				GetEleOrder(midPairElement, 0) |= midUIntElement;
 
-			GetEleOrder(midPairElement, 0) |= midUIntElement;
-
-			GetInformationLexOrderEESFunction(midPairElement, midStreamElement);
-			ReleaseElementFunction(EmptyElement, midStreamElement);
+				GetInformationLexOrderEESFunction(midPairElement, midStreamElement);
+				ReleaseElementFunction(EmptyElement, midStreamElement);
+			}
+		}
+		catch (Element& CallException) {
+			try {
+				BoolState = false;
+				Element CallPair;
+				NewOrderedPairFunction(EmptyElement, CallPair);
+				GetEleOrder(CallPair, 0) |= Element(ExceptionCode::CallException, nullptr);
+				GetEleOrder(CallPair, 1) &= CallException;
+				BoolState = true;
+				throw CallPair;
+			}
+			catch (Element& ExcProException) {
+				if (BoolState) {
+					throw ExcProException;
+				}
+				else {
+					try {
+						BoolState = false;
+						Element ExcProPair;
+						NewOrderedPairFunction(EmptyElement, ExcProPair);
+						GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+						GetEleOrder(ExcProPair, 1) &= ExcProException;
+						BoolState = true;
+						throw ExcProPair;
+					}
+					catch (Element& ExcException) {
+						if (BoolState) {
+							throw ExcException;
+						}
+						else {
+							throw Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
 		}
 
 		return true;
@@ -607,6 +747,483 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 	Map NextAddressLexOrderEES(&OrderedPairSet, &UIntSet, NextAddressLexOrderEESFunction);
 
 	namespace Code_Test {
+		bool NewSubEESLexOrderTestFunction(Element& Domain, Element& Range)
+		{
+			bool BoolState;
 
+			bool MapState;
+			bool TestState;
+
+			Element BoolElement;
+
+			Element SubEESParameter;
+
+			Element ExceptionPair;
+
+			try {
+				NewBoolElementFunction(EmptyElement, BoolElement);
+
+				NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, 1));
+				NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+				NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+				NewOrderedPairFunction(EmptyElement, ExceptionPair);
+
+			}
+			catch (Element& InitException) {
+				try {
+					BoolState = false;
+					Element InitPair;
+					NewOrderedPairFunction(EmptyElement, InitPair);
+					GetEleOrder(InitPair, 0) |= Element(ExceptionCode::InitException, nullptr);
+					GetEleOrder(InitPair, 1) &= InitException;
+					BoolState = true;
+					throw InitException;
+				}
+				catch (Element& ExcProException) {
+					if (BoolState) {
+						throw ExcProException;
+					}
+					else {
+						try {
+							BoolState = false;
+							Element ExcProPair;
+							NewOrderedPairFunction(EmptyElement, ExcProPair);
+							GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(ExcProPair, 1) &= ExcProException;
+							BoolState = true;
+							throw ExcProException;
+						}
+						catch (Element& ExcException) {
+							if (BoolState) {
+								throw ExcException;
+							}
+							else {
+								throw Element(ExceptionCode::ExceptionException, nullptr);
+							}
+						}
+
+					}
+				}
+			}
+
+			try {
+				NewLexOrderEESDefaultParameterFunction(EmptyElement, SubEESParameter);
+				throw Element(ExceptionCode::Success, nullptr);
+			}
+			catch (Element& MapException) {
+				try {
+					ExceptionSuccessTestFunction(MapException, BoolElement);
+					MapState = GetBoolElement(BoolElement);
+
+					if (MapState) {
+						if (SubEESParameter.Size == sizeof(Element) * 5) {
+							BoolState = BoolSetTest(GetEleOrder(SubEESParameter, SEES_LO_Occupied), BoolSet) &&
+								BoolSetTest(GetEleOrder(SubEESParameter, SEES_LO_Asc), BoolSet) &&
+								UIntSetTest(GetEleOrder(SubEESParameter, SEES_LO_PageSize), UIntSet) &&
+								UIntSetTest(GetEleOrder(SubEESParameter, SEES_LO_ExpandPage), UIntSet) &&
+								UIntSetTest(GetEleOrder(SubEESParameter, SEES_LO_RetainPage), UIntSet);
+						}
+						else {
+							BoolState = false;
+						}
+						GetBoolElement(BoolElement) = true;
+					}
+					else {
+						GetBoolElement(BoolElement) = false;
+					}
+
+					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+					throw Element(ExceptionCode::Success, nullptr);
+				}
+				catch (Element& TestException) {
+					try {
+						ExceptionSuccessTestFunction(TestException, BoolElement);
+						TestState = GetBoolElement(BoolElement);
+
+						if (MapState && TestState) {
+							GetEleOrder(ExceptionPair, 0) |= Element(ExceptionCode::Success, nullptr);
+						}
+						else {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) &= MapException;
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= TestException;
+						}
+					}
+					catch (Element& ExcProException) {
+						try {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= ExcProException;
+						}
+						catch (Element& ExcException) {
+							GetEleOrder(ExceptionPair, 0) |= Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
+
+			try {
+				NewLexOrderEESFunction(SubEESParameter, GetEleOrder(Range, 0));
+				throw Element(ExceptionCode::Success, nullptr);
+			}
+			catch (Element& MapException) {
+				try {
+					ExceptionSuccessTestFunction(MapException, BoolElement);
+					MapState = GetBoolElement(BoolElement);
+
+					if (MapState) {
+						GetBoolElement(BoolElement) = LexOrderEESTest(GetEleOrder(Range, 0), LexOrderEES);
+					}
+					else {
+						GetBoolElement(BoolElement) = false;
+					}
+
+					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+					throw Element(ExceptionCode::Success, nullptr);
+				}
+				catch (Element& TestException) {
+					try {
+						ExceptionSuccessTestFunction(TestException, BoolElement);
+						TestState = GetBoolElement(BoolElement);
+
+						if (MapState && TestState) {
+							GetEleOrder(ExceptionPair, 1) |= Element(ExceptionCode::Success, nullptr);
+						}
+						else {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) &= MapException;
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= TestException;
+						}
+					}
+					catch (Element& ExcProElement) {
+						try {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= ExcProElement;
+						}
+						catch (Element& ExcException) {
+							GetEleOrder(ExceptionPair, 1) |= Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
+
+			throw ExceptionPair;
+
+			return true;
+		}
+
+		Map NewSubEESLexOrderTest(&NullElementSet, &OrderedPairSet, NewSubEESLexOrderTestFunction);
+
+		bool LoginLexOrderEESTestFunction(Element& Domain, Element& Range)
+		{
+			bool BoolState;
+
+			bool MapState;
+			bool TestState;
+
+			Element BoolElement;
+
+			Element ExceptionOrder;
+
+			Element midUIntElement;
+
+			Element ParameterPair;
+
+			Element ZeroElement;
+
+			const unsigned int NameNumber = 100;
+
+			char NameTemplate[] = "Name00";
+
+			unsigned int midI, midJ;
+
+			unsigned int EndAddress, OrderSize;
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Parameter), SEES_LO_PageSize));
+
+			try {
+				NewBoolElementFunction(EmptyElement, BoolElement);
+				NewUIntElementFunction(EmptyElement, midUIntElement);
+
+				NewOrderedPairFunction(EmptyElement, ParameterPair);
+				NewTestScorePairFunction(EmptyElement, GetEleOrder(Range, 1));
+			}
+			catch (Element& InitException) {
+				try {
+					BoolState = false;
+					Element InitPair;
+					NewOrderedPairFunction(EmptyElement, InitPair);
+					GetEleOrder(InitPair, 0) |= Element(ExceptionCode::InitException, nullptr);
+					GetEleOrder(InitPair, 1) &= InitException;
+					BoolState = true;
+					throw InitPair;
+				}
+				catch (Element& ExcProException) {
+					if (BoolState) {
+						throw ExcProException;
+					}
+					else {
+						try {
+							BoolState = false;
+							Element ExcProPair;
+							NewOrderedPairFunction(EmptyElement, ExcProPair);
+							GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::InitException, nullptr);
+							GetEleOrder(ExcProPair, 1) &= ExcProException;
+							BoolState = true;
+							throw ExcProPair;
+						}
+						catch (Element& ExcException) {
+							if (BoolState) {
+								throw ExcException;
+							}
+							else {
+								throw Element(ExceptionCode::ExceptionException, nullptr);
+							}
+						}
+					}
+				}
+			}
+
+			for (midI = 0; midI < NameNumber; midI++) {
+				try {
+					OrderSize = GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Order).Size / sizeof(Element);
+					EndAddress = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Order), OrderSize - 2)) * PageSize +
+						GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Order), OrderSize - 1));	
+
+					NameTemplate[4] = '0' + midI / 10;
+					NameTemplate[5] = '0' + midI % 10;
+
+					GetEleOrder(ParameterPair, 0).Size = 7;
+					GetEleOrder(ParameterPair, 0).KeySpace = NameTemplate;
+					GetUIntElement(midUIntElement) = midI;
+					UIntToSuperIndexFunction(midUIntElement, GetEleOrder(ParameterPair, 1));
+					LoginLexOrderEESFunction(ParameterPair, GetEleOrder(Range, 0));
+					throw Element(ExceptionCode::Success, nullptr);
+				}
+				catch (Element& MapException) {
+					try {
+						ExceptionSuccessTestFunction(MapException, BoolElement);
+						MapState = GetBoolElement(BoolElement);
+
+						ReleaseElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
+
+						if (MapState) {
+							OrderSize = GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Order).Size / sizeof(Element);
+							GetBoolElement(BoolElement) = (EndAddress == GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Order), OrderSize - 2)) * PageSize +
+								GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Order), OrderSize - 1)) + 1);
+						}
+						else {
+							GetBoolElement(BoolElement) = false;
+						}
+						
+						BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+						throw Element(ExceptionCode::Success, nullptr);
+					}
+					catch (Element& TestException) {
+						try {
+							ExceptionSuccessTestFunction(MapException, BoolElement);
+							TestState = GetBoolElement(BoolElement);
+
+							if (MapState && TestState) {
+								continue;
+							}
+							else {
+								GetUIntElement(midUIntElement) = 3;
+								Element MapTestOrder;
+								UIntNewElementOrderFunction(midUIntElement, MapTestOrder);
+								NewUIntElementFunction(EmptyElement, GetEleOrder(MapTestOrder, 0));
+								GetUIntElement(GetEleOrder(MapTestOrder, 0)) = midI;
+								GetEleOrder(MapTestOrder, 1) &= MapException;
+								GetEleOrder(MapTestOrder, 2) &= TestException;
+								ElementOrderationFunction(EmptyElement, MapTestOrder);
+
+								GetEleOrder(ParameterPair, 0) &= ExceptionOrder;
+								GetEleOrder(ParameterPair, 1) &= MapTestOrder;
+								ElementOrderMergeFunction(ParameterPair, ZeroElement);
+								
+								ExceptionOrder &= ZeroElement;
+							}
+						}
+						catch (Element& ExcProException) {
+							try {
+								BoolState = false;
+								Element ExcProPair;
+								NewOrderedPairFunction(EmptyElement, ExcProPair);
+								GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+								GetEleOrder(ExcProPair, 1) &= ExcProException;
+								BoolState = true;
+								throw ExcProPair;
+							}
+							catch (Element& ExcException) {
+								if (BoolState) {
+									throw ExcException;
+								}
+								else {
+									throw Element(ExceptionCode::ExceptionException, nullptr);
+								}
+							}
+						}
+					}
+				}
+			}
+
+			throw ExceptionOrder;
+
+			return true;
+		}
+
+		Map LoginLexOrderEESTest(&NullElementSet, &OrderedPairSet, LoginLexOrderEESTestFunction);
+
+		bool SelectLexOrderEESTestFunction(Element& Domain, Element& Range)
+		{
+			unsigned int midI;
+			bool BoolState;
+
+			bool MapState;
+			bool TestState;
+
+			Element BoolElement;
+
+			Element midUIntElement;
+
+			Element ParameterPair;
+
+			char TestName[7] = "Name00";
+
+			Element ExceptionOrder;
+			unsigned int ExceptionOrderSize;
+
+			unsigned int TestNumber;
+
+			try {
+				NewBoolElementFunction(EmptyElement, BoolElement);
+				NewUIntElementFunction(EmptyElement, midUIntElement);
+
+				NewOrderedPairFunction(EmptyElement, ParameterPair);
+			}
+			catch (Element& InitException) {
+				try {
+					BoolState = false;
+					Element InitPair;
+					NewOrderedPairFunction(EmptyElement, InitPair);
+					GetEleOrder(InitPair, 0) |= Element(ExceptionCode::InitException, nullptr);
+					GetEleOrder(InitPair, 1) &= InitException;
+					BoolState = true;
+					throw InitPair;
+				}
+				catch (Element& ExcProException) {
+					if (BoolState) {
+						throw ExcProException;
+					}
+					else {
+						try {
+							BoolState = false;
+							Element ExcProPair;
+							NewOrderedPairFunction(EmptyElement, ExcProPair);
+							GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(ExcProPair, 1) &= ExcProException;
+							BoolState = true;
+						}
+						catch (Element& ExcException) {
+							if (BoolState){
+								throw ExcException;
+							}
+							else {
+								throw Element(ExceptionCode::ExceptionException, nullptr);
+							}
+						}
+					}
+				}
+			}
+
+			for (midI = 0; midI < 10; midI++) {
+				try {
+					TestName[4] = '0' + midI;
+
+					GetEleOrder(ParameterPair, 0).Size = 7;
+					GetEleOrder(ParameterPair, 0).KeySpace = TestName;
+
+					GetEleOrder(ParameterPair, 1) |= GetEleOrder(Range, 1);
+
+					LexOrderEESSelectFunction(ParameterPair, midUIntElement);
+					throw Element(ExceptionCode::Success, nullptr);
+				}
+				catch (Element& MapException) {
+					try {
+						ExceptionSuccessTestFunction(MapException, BoolElement);
+						MapState = GetBoolElement(BoolElement);
+
+						if (MapState) {
+							GetBoolElement(BoolElement) = GetUIntElement(midUIntElement) == (midI * 10);
+						}
+						else {
+							GetBoolElement(BoolElement) = false;
+						}
+
+						BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+						throw Element(ExceptionCode::Success, nullptr);
+					}
+					catch (Element& TestException) {
+						try {
+							ExceptionSuccessTestFunction(TestException, BoolElement);
+							TestState = GetBoolElement(BoolElement);
+
+							if (MapState && TestState) {
+								continue;
+							}
+							else {
+								Element MapTestOrder;
+								GetUIntElement(midUIntElement) = 3;
+								UIntNewElementOrderFunction(midUIntElement, MapTestOrder);
+								NewUIntElementFunction(EmptyElement, GetEleOrder(MapTestOrder, 0));
+								GetUIntElement(GetEleOrder(MapTestOrder, 0)) = midI;
+								GetEleOrder(MapTestOrder, 1) &= MapException;
+								GetEleOrder(MapTestOrder, 2) &= TestException;
+								ElementOrderationFunction(EmptyElement, MapTestOrder);
+								ExceptionOrderSize = ExceptionOrder.Size;
+								GetEleOrder(ParameterPair, 0) &= ExceptionOrder;
+								GetEleOrder(ParameterPair, 1) &= MapTestOrder;
+								ElementOrderMergeFunction(ParameterPair, ExceptionOrder);
+							}
+						}
+						catch (Element& ExcProException) {
+							try {
+								if (ExceptionOrder.Size == 0) {
+									ExceptionOrder &= GetEleOrder(ParameterPair, 1);
+								}
+
+								Element ExcProPair;
+								NewOrderedPairFunction(EmptyElement, ExcProPair);
+								GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+								GetEleOrder(ExcProPair, 1) &= ExcProException;
+
+								if (ExceptionOrder.Size == ExceptionOrderSize) {
+									ElementOrderationFunction(EmptyElement, ExcProPair);
+									GetEleOrder(ParameterPair, 0) &= ExceptionOrder;
+									GetEleOrder(ParameterPair, 1) &= ExcProPair;
+									ElementOrderMergeFunction(ParameterPair, ExceptionOrder);
+								}
+								else {
+									GetEleOrder(ExceptionOrder, ExceptionOrder.Size / sizeof(Element) - 1) &= ExcProPair;
+								}
+							}
+							catch (Element& ExcException) {
+								ExceptionOrder |= Element(ExceptionCode::ExceptionException, nullptr);
+							}
+						}
+					}
+				}
+			}
+
+			throw ExceptionOrder;
+
+			return true;
+		}
+
+		Map SelectLexOrderEESTest(&NullElementSet, &OrderedPairSet, SelectLexOrderEESTestFunction);
 	}
 }

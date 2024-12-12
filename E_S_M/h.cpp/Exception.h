@@ -21,6 +21,7 @@ constexpr unsigned int ExceptionException =		6;
 constexpr unsigned int ExcProException =		7;
 constexpr unsigned int TestException =			8;
 constexpr unsigned int InitException =			9;
+constexpr unsigned int CallException =			10;
 
 	}
 

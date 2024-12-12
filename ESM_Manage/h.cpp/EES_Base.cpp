@@ -468,7 +468,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LoginElementEnvironmentSearcher(&OrderedPairSet,&ElementEnvironmentSearcher, LoginElementEnvironmentSearcherFunction);
+	Map LoginElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, LoginElementEnvironmentSearcherFunction);
 
 	bool LogoutElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{
