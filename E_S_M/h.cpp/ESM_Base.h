@@ -127,7 +127,9 @@ namespace Q_A {
 	extern Set ElementOrderSet;
 
 	bool ElementOrderationFunction(Element& Domain, Element& Range);
+
 	extern Map ElementOrderation;
+
 	bool ElementOrderMergeFunction(Element& Domain, Element& Range);
 
 	extern Map ElementOrderMerge;

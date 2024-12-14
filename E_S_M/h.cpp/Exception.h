@@ -25,6 +25,10 @@ constexpr unsigned int CallException =			10;
 
 	}
 
+	bool ThrowSuccessFunction(Element& Domain, Element& Range);
+
+	extern Map ThrowSuccess;
+
 	bool ExceptionSuccessTestFunction(Element& Domain, Element& Range);
 
 	extern Map ExceptionSuccessTest;

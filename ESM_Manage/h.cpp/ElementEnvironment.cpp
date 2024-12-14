@@ -299,7 +299,7 @@ namespace Q_A {
             try {
                 NewElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 0));
 
-                throw Element(ExceptionCode::Success, nullptr);
+                ThrowSuccessFunction(EmptyElement, EmptyElement);
             }
             catch (Element& MapException) {
 
@@ -337,7 +337,7 @@ namespace Q_A {
 
                     BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
 
                 }
                 catch (Element& TestException) {
@@ -346,7 +346,7 @@ namespace Q_A {
                     TestState = GetBoolElement(BoolElement);
 
                     if (MapState && TestState) {
-                        throw Element(ExceptionCode::Success, nullptr);
+                        ThrowSuccessFunction(EmptyElement, EmptyElement);
                     }
                     else {
                         try {
@@ -437,7 +437,7 @@ namespace Q_A {
             try {
                 ElementEnvironmentSetSuperIndexFunction(AimSuperIndex, GetEleOrder(Range, 0));
 
-                throw Element(ExceptionCode::Success, nullptr);
+                ThrowSuccessFunction(EmptyElement, EmptyElement);
             }
             catch (Element& MapException) {
 
@@ -457,7 +457,7 @@ namespace Q_A {
 
                     BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 0));
 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
 
                 }
                 catch (Element& TestException) {
@@ -474,7 +474,7 @@ namespace Q_A {
                             GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) &= MapException;
                             GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= TestException;
 
-                            throw Element(ExceptionCode::Success, nullptr);
+                            ThrowSuccessFunction(EmptyElement, EmptyElement);
                         }
                         catch (Element& ExcProductException) {
                             
@@ -490,7 +490,7 @@ namespace Q_A {
 
                                     GetEleOrder(ExceptionPair, 0) &= ExcProPair;
 
-                                    throw Element(ExceptionCode::Success, nullptr);
+                                    ThrowSuccessFunction(EmptyElement, EmptyElement);
                                 }
                                 catch (Element& ExcException) {
                                     ExceptionSuccessTestFunction(ExcException, BoolElement);
@@ -507,7 +507,7 @@ namespace Q_A {
             try {
                 ElementEnvironmentGetSuperIndexFunction(GetEleOrder(Range, 0), AimSuperIndex);
 
-                throw Element(ExceptionCode::Success, nullptr);
+                ThrowSuccessFunction(EmptyElement, EmptyElement);
             }
             catch (Element& MapException) {
 
@@ -527,7 +527,7 @@ namespace Q_A {
 
                     BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
 
                 }
                 catch (Element& TestException) {
@@ -545,7 +545,7 @@ namespace Q_A {
                             GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) &= MapException;
                             GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= TestException;
 
-                            throw Element(ExceptionCode::Success, nullptr);
+                            ThrowSuccessFunction(EmptyElement, EmptyElement);
                         }
                         catch (Element& ExcProductException) {
 
@@ -561,7 +561,7 @@ namespace Q_A {
 
                                     GetEleOrder(ExceptionPair, 1) &= ExcProPair;
 
-                                    throw Element(ExceptionCode::Success, nullptr);
+                                    ThrowSuccessFunction(EmptyElement, EmptyElement);
                                 }
                                 catch (Element& ExcException) {
                                     ExceptionSuccessTestFunction(ExcException, BoolElement);
@@ -646,7 +646,7 @@ namespace Q_A {
 
                     ElementEnvironmentExpandFunction(EmptyElement, GetEleOrder(Range, 0));
 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
                 }
                 catch (Element& MapException) {
 
@@ -677,7 +677,7 @@ namespace Q_A {
 
                         BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
 
-                        throw Element(ExceptionCode::Success, nullptr);
+                        ThrowSuccessFunction(EmptyElement, EmptyElement);
 
                     }
                     catch (Element& TestException) {
@@ -821,7 +821,7 @@ namespace Q_A {
 
                 ElementEnvironmentPutElementFunction(ParameterPair, GetEleOrder(Range, 0));
 
-                throw Element(ExceptionCode::Success, nullptr);
+                ThrowSuccessFunction(EmptyElement, EmptyElement);
 
             }
             catch (Element& MapException) {
@@ -842,7 +842,7 @@ namespace Q_A {
 
                     BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 0));
                 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
                 }
                 catch (Element& TestException) {
 
@@ -876,7 +876,7 @@ namespace Q_A {
 
                 ElementEnvironmentGetElementFunction(ParameterPair, AimUInt);
 
-                throw Element(ExceptionCode::Success, nullptr);
+                ThrowSuccessFunction(EmptyElement, EmptyElement);
 
             }
             catch (Element& MapException) {
@@ -896,7 +896,7 @@ namespace Q_A {
 
                     BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
                 }
                 catch (Element& TestException) {
 
@@ -1002,7 +1002,7 @@ namespace Q_A {
                     GetUIntElement(UIntEnd) = AimAddressArray[midI];
                     ElementEnvironmentRetainFunction(UIntEnd, GetEleOrder(Range, 0));
 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
                 }
                 catch (Element& MapException) {
                     try {
@@ -1023,7 +1023,7 @@ namespace Q_A {
                         }
 
                         BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), midI));
-                        throw Element(ExceptionCode::Success, nullptr);
+                        ThrowSuccessFunction(EmptyElement, EmptyElement);
                     }
                     catch (Element& TestException) {
                         try {
@@ -1097,7 +1097,7 @@ namespace Q_A {
             try {
                 ReleaseElementEnvironmentFunction(EmptyElement, GetEleOrder(Range, 0));
 
-                throw Element(ExceptionCode::Success, nullptr);
+                ThrowSuccessFunction(EmptyElement, EmptyElement);
             }
             catch (Element& MapException) {
 
@@ -1115,7 +1115,7 @@ namespace Q_A {
 
                     BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
 
-                    throw Element(ExceptionCode::Success, nullptr);
+                    ThrowSuccessFunction(EmptyElement, EmptyElement);
 
                 }
                 catch (Element& TestException) {
@@ -1124,7 +1124,7 @@ namespace Q_A {
                     TestState = GetBoolElement(BoolElement);
 
                     if (MapState && TestState) {
-                        throw Element(ExceptionCode::Success, nullptr);
+                        ThrowSuccessFunction(EmptyElement, EmptyElement);
                     }
                     else {
                         try {
@@ -1161,96 +1161,52 @@ namespace Q_A {
 
             unsigned int midI;
 
-            Element ZeroElement;
+            Element EleEnvElement;
 
+            Element ZeroElement;
             Element BoolElement;
 
-            Element ParameterPair1;
-            Element ParameterPair2;
-
-            Element midUIntElement;
-
-            Element TestMapOrder;
+            Element ParameterPair;
 
             Element ExceptionOrder;
 
-            Element EleEnvElement;
+            Element midUIntElement;
+            Element midTestScore;
+
+            bool InitState;
 
             try {
                 NewBoolElementFunction(EmptyElement, BoolElement);
-
-                NewOrderedPairFunction(EmptyElement, ParameterPair1);
-                NewOrderedPairFunction(EmptyElement, ParameterPair2);
-
                 NewUIntElementFunction(EmptyElement, midUIntElement);
 
-                GetUIntElement(midUIntElement) = 6;
-                UIntNewElementOrderFunction(midUIntElement, Range);
-                UIntNewElementOrderFunction(midUIntElement, TestMapOrder);
+                NewOrderedPairFunction(EmptyElement, ParameterPair);
 
-                GetEleOrder(TestMapOrder, 0).KeySpace = (char*)&NewElementEnvironmentTest;
-                GetEleOrder(TestMapOrder, 1).KeySpace = (char*)&ElementEnvironmentSetGetSuperIndexTest;
-                GetEleOrder(TestMapOrder, 2).KeySpace = (char*)&ElementEnvironmentExpandTest;
-                GetEleOrder(TestMapOrder, 3).KeySpace = (char*)&ElementEnvironmentPutGetElementTest;
-                GetEleOrder(TestMapOrder, 4).KeySpace = (char*)&ElementEnvironemntRetainTest;
-                GetEleOrder(TestMapOrder, 5).KeySpace = (char*)&ReleaseElementEnvironmentTest;
-
+                ElementOrderationFunction(EmptyElement, ExceptionOrder);
+                GetEleOrder(ExceptionOrder, 0) |= Element(ExceptionCode::Success, nullptr);
             }
-            catch(Element& InitException){
+            catch (Element& InitException) {
                 try {
                     BoolState = false;
                     Element InitPair;
                     NewOrderedPairFunction(EmptyElement, InitPair);
-                    GetEleOrder(InitPair, 0) = Element(ExceptionCode::InitException, nullptr);
+                    GetEleOrder(InitPair, 0) |= Element(ExceptionCode::InitException, nullptr);
                     GetEleOrder(InitPair, 1) &= InitException;
                     BoolState = true;
                     throw InitPair;
                 }
-                catch (Element& ExcException) {
+                catch (Element& ExcProException) {
                     if (BoolState) {
-                        throw ExcException;
+                        throw ExcProException;
                     }
                     else {
-                        throw Element(ExceptionCode::ExceptionException, nullptr);
-                    }
-                }
-            }
-
-            for (midI = 0; midI < GetUIntElement (midUIntElement); midI++) {
-
-                try {
-                    GetEleOrder(ParameterPair1, 0) &= EleEnvElement;
-                    GetEleOrder(ParameterPair1, 1) &= GetEleOrder(Range, midI);
-
-                    GetMapElement(GetEleOrder(TestMapOrder, midI)).MapActive(EmptyElement, ParameterPair1);
-
-                    throw Element(ExceptionCode::Success, nullptr);
-
-                }
-                catch (Element& TestExp) {
-                    try {
-                         EleEnvElement &= GetEleOrder(ParameterPair1, 0);
-                         GetEleOrder(Range, midI) &= GetEleOrder(ParameterPair1, 1);
-
-                        ElementOrderationFunction(EmptyElement, TestExp);
-
-                        GetEleOrder(ParameterPair2, 0) &= ExceptionOrder;
-                        GetEleOrder(ParameterPair2, 1) &= TestExp;
-
-                        ElementOrderMergeFunction(ParameterPair2, ZeroElement);
-
-                        ExceptionOrder &= ZeroElement;
-                    }
-                    catch (Element& ExcProductException) {
                         try {
                             BoolState = false;
-                            Element ExcElement;
-                            NewOrderedPairFunction(EmptyElement, ExcElement);
-                            GetEleOrder(ExcElement, 0) = Element(ExceptionCode::ExcProException, nullptr);
-                            GetEleOrder(ExcElement, 1) &= ExcProductException;
-
+                            Element ExcProPair;
+                            NewOrderedPairFunction(EmptyElement, ExcProPair);
+                            GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+                            GetEleOrder(ExcProPair, 1) &= ExcProException;
                             BoolState = true;
-                            throw ExcElement;
+                            throw ExcProPair;
                         }
                         catch (Element& ExcException) {
                             if (BoolState) {
@@ -1264,7 +1220,39 @@ namespace Q_A {
                 }
             }
 
-            throw ExceptionOrder;
+            try {
+                GetEleOrder(ParameterPair, 0) &= EleEnvElement;
+                GetEleOrder(ParameterPair, 1) &= midTestScore;
+                NewElementEnvironmentTestFunction(EmptyElement, ParameterPair);
+                ThrowSuccessFunction(EmptyElement, EmptyElement);
+            }
+            catch (Element& MapException) {
+                EleEnvElement &= GetEleOrder(ParameterPair, 0);
+                midTestScore &= GetEleOrder(ParameterPair, 1);
+
+                ExceptionSuccessTestFunction(MapException, BoolElement);
+                try {
+                    Element ExceptionElement;
+                    if (GetBoolElement(BoolElement)) {
+                        ExceptionElement &= MapException;
+                    }
+                    else {
+                        NewOrderedPairFunction(EmptyElement, ExceptionElement);
+                        GetEleOrder(ExceptionElement, 0) |= Element(ExceptionCode::MapError, nullptr);
+                        GetEleOrder(ExceptionElement, 1) &= MapException;
+                    }
+
+                    ElementOrderationFunction(EmptyElement, ExceptionElement);
+
+                    GetEleOrder(ParameterPair, 0) &= ExceptionOrder;
+                    GetEleOrder(ParameterPair, 1) &= ExceptionElement;
+                    ElementOrderMergeFunction(ParameterPair, ExceptionOrder);
+                }
+                catch (Element& ExcProException) {
+                    GetEleOrder(ExceptionOrder, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+                    throw ExceptionOrder;
+                }
+            }
 
             return true;
         }

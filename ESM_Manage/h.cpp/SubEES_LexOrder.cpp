@@ -809,7 +809,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 			try {
 				NewLexOrderEESDefaultParameterFunction(EmptyElement, SubEESParameter);
-				throw Element(ExceptionCode::Success, nullptr);
+				ThrowSuccessFunction(EmptyElement, EmptyElement);
 			}
 			catch (Element& MapException) {
 				try {
@@ -835,7 +835,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
 
-					throw Element(ExceptionCode::Success, nullptr);
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
 				}
 				catch (Element& TestException) {
 					try {
@@ -866,7 +866,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 			try {
 				NewLexOrderEESFunction(SubEESParameter, GetEleOrder(Range, 0));
-				throw Element(ExceptionCode::Success, nullptr);
+				ThrowSuccessFunction(EmptyElement, EmptyElement);
 			}
 			catch (Element& MapException) {
 				try {
@@ -882,7 +882,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
 
-					throw Element(ExceptionCode::Success, nullptr);
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
 				}
 				catch (Element& TestException) {
 					try {
@@ -1001,7 +1001,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 					GetUIntElement(midUIntElement) = midI;
 					UIntToSuperIndexFunction(midUIntElement, GetEleOrder(ParameterPair, 1));
 					LoginLexOrderEESFunction(ParameterPair, GetEleOrder(Range, 0));
-					throw Element(ExceptionCode::Success, nullptr);
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
 				}
 				catch (Element& MapException) {
 					try {
@@ -1021,7 +1021,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 						
 						BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
 
-						throw Element(ExceptionCode::Success, nullptr);
+						ThrowSuccessFunction(EmptyElement, EmptyElement);
 					}
 					catch (Element& TestException) {
 						try {
@@ -1043,9 +1043,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 								GetEleOrder(ParameterPair, 0) &= ExceptionOrder;
 								GetEleOrder(ParameterPair, 1) &= MapTestOrder;
-								ElementOrderMergeFunction(ParameterPair, ZeroElement);
-								
-								ExceptionOrder &= ZeroElement;
+								ElementOrderMergeFunction(ParameterPair, ExceptionOrder);
 							}
 						}
 						catch (Element& ExcProException) {
@@ -1150,7 +1148,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 					GetEleOrder(ParameterPair, 1) |= GetEleOrder(Range, 1);
 
 					LexOrderEESSelectFunction(ParameterPair, midUIntElement);
-					throw Element(ExceptionCode::Success, nullptr);
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
 				}
 				catch (Element& MapException) {
 					try {
@@ -1165,7 +1163,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 						}
 
 						BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
-						throw Element(ExceptionCode::Success, nullptr);
+						ThrowSuccessFunction(EmptyElement, EmptyElement);
 					}
 					catch (Element& TestException) {
 						try {
