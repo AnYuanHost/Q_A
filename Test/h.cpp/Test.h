@@ -13,7 +13,7 @@
 
 using namespace Q_A;
 
-#define Test_Index 3
+#define Test_Index 4
 
 #if (Test_Index == 1)
 	int Test_K_Means();
@@ -21,6 +21,8 @@ using namespace Q_A;
 	int Test_ESM_Manage();
 #elif (Test_Index == 3)
 	int Test_ElementEnvironment_Expression();
+#elif (Test_Index == 4)
+	int Test_LexOrder_Expression();
 #else
 	int Test_Default();
 #endif

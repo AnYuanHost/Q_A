@@ -50,9 +50,6 @@
     <ClCompile Include="h.cpp\ESM_Manage_Lib.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="h.cpp\SubEES_LexOrder.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
     <ClCompile Include="h.cpp\ESM_Parameter.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
@@ -66,6 +63,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\ElementEnvironment.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\SubEES_LexOrder.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

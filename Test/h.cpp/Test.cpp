@@ -142,6 +142,21 @@ int Test_ElementEnvironment_Expression()
 	return 0;
 }
 
+#elif(Test_Index==4)
+
+int Test_LexOrder_Expression() {
+	Element TestScoreTree;
+
+	try {
+		Code_Test::LexOrderEESTotalTestFunction(EmptyElement, TestScoreTree);
+	}
+	catch (Element& ExceptionTree) {
+		ReleaseElementFunction(EmptyElement, ExceptionTree);
+	}
+
+	return 0;
+}
+
 #else
 
 int Test_Default()
@@ -161,6 +176,8 @@ int Test()
 	return Test_ESM_Manage();
 #elif (Test_Index == 3)
 	return Test_ElementEnvironment_Expression();
+#elif (Test_Index == 4)
+	return Test_LexOrder_Expression();
 #else
 	return Test_Default();
 #endif

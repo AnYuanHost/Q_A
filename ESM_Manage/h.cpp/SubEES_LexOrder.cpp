@@ -38,150 +38,111 @@ namespace Q_A {
 	{
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_PageSize));
 
-		unsigned int PageStart, PageEnd = GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Order).Size / sizeof(Element) - 2;
 		unsigned int Start, End;
 		unsigned int midAddress;
 		unsigned int midI, midJ;
 		unsigned int Address1, Address2;
 		unsigned int midAddress1, midAddress2;
 
-		if (PageEnd == 0) {
-			GetUIntElement(Range) = UINT_MAX;
-			return true;
-		}
+		bool BoolState;
 
 		Element* PageOrder;
 		PageOrder = &GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Order);
 
-		unsigned int LazyEnd = PageSize - GetUIntElement(GetEleOrder(*PageOrder, PageEnd + 1));
-		unsigned int LazyPageEnd = GetUIntElement(GetEleOrder(*PageOrder, PageEnd));
+		unsigned int OrderSize = PageOrder->Size / sizeof(Element) - 2;
+		unsigned int LazyPageEnd = GetUIntElement(GetEleOrder(*PageOrder, OrderSize));
+		unsigned int LazyEnd = GetUIntElement(GetEleOrder(*PageOrder, OrderSize + 1));
 
-		PageStart = 0;
-		PageEnd;
 		Start = 0;
-		End = LazyEnd;
+		LazyEnd = End = LazyPageEnd * PageSize + LazyEnd;
+		///*
+		Element* EleTest1 = &GetEleOrder(Domain,0);
+		//*/
+		if (End == 0) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
 
 		Element EqualPair;
 		NewOrderedPairFunction(EmptyElement, EqualPair);
-		Element BoolState;
-		NewBoolElementFunction(EmptyElement, BoolState);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
 		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_Asc));
 
 		GetEleOrder(EqualPair, 0) |= GetEleOrder(Domain, 0);
 
 		while (1) {
-			midAddress = ((PageSize * PageEnd + End) + (PageSize * PageStart + Start)) >> 1;
+			midAddress = (Start + End) / 2;
 			Address1 = midAddress / PageSize;
 			Address2 = midAddress % PageSize;
 
-			if ((Address1 == LazyPageEnd && Address2 >= LazyEnd) || Address1 > LazyPageEnd) {
+			if (midAddress >= LazyEnd ||
+				Start >= End) {
 				GetUIntElement(Range) = UINT_MAX;
 				break;
 			}
 
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1), NullElementSet)) {
-				for (midJ = Address2; midJ != UINT_MAX; midJ--) {
-					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), midJ << 1), NullElementSet)) {
-						midAddress1 = Address1;
-						midAddress2 = midJ;
-						break;
-					}
-				}
-				if(midJ == UINT_MAX)
-				for (midI = Address1 - 1; midI != UINT_MAX; midI--) {
-					for (midJ = PageSize - 1; midJ != UINT_MAX; midJ--) {
-						if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), midJ << 1), NullElementSet)) {
-							midAddress1 = midI;
-							midAddress2 = midJ;
-							break;
+				BoolState = false;
+				for (midI = midAddress - 1; midI != UINT_MAX && midI > Start; midI--) {
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) << 1), NullElementSet)) {
+						GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) << 1);
+						ElementEqualFunction(EqualPair, BoolElement);
+						if (GetBoolElement(BoolElement)) {
+							GetUIntElement(Range) = midI;
+							return true;
 						}
-					}
-					if (midJ != UINT_MAX) {
-						break;
-					}
-				}
-				if (((midAddress1 == PageStart && midAddress2 >= Start) || (midAddress1 > PageStart && midAddress1 != UINT_MAX))) {
-					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midAddress1), midAddress2 << 1);
-					ElementEqualFunction(EqualPair, BoolState);
-					if (GetBoolElement(BoolState)) {
-						GetUIntElement(Range) = (midAddress1 * PageSize) + midAddress2;
-						break;
-					}
-					StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
-					if (!(GetBoolElement(BoolState) ^ AscendingState)) {
-						PageEnd = midAddress1;
-						End = midAddress2;
-						continue;
-					}
-				}
-				for (midJ = Address2 + 1; midJ < PageSize; midJ++) {
-					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), midJ << 1), NullElementSet)) {
-						midAddress1 = Address1;
-						midAddress2 = midJ;
-						break;
-					}
-				}
-				if(midJ == PageSize)
-				for (midI = Address1 + 1; midI < PageEnd; midI++) {
-					for (midJ = 0; midJ < PageSize; midJ++) {
-						if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), midJ << 1), NullElementSet)) {
-							midAddress1 = midI;
-							midAddress2 = midJ;
-							break;
+						StreamLexicographicalOrderBeforeFunction(EqualPair, BoolElement);
+						if (!(GetBoolElement(BoolElement) ^ AscendingState)) {
+							End = midI;
+							BoolState = true;
 						}
-					}
-					if (midJ != PageSize) {
 						break;
 					}
 				}
-				if (midJ != PageSize) {
-					for (midJ = 0; midJ < PageEnd; midJ++) {
-						if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), midJ << 1), NullElementSet)) {
-							midAddress1 = PageEnd;
-							midAddress2 = midJ;
-							break;
+				if (BoolState) {
+					continue;
+				}
+				BoolState = false;
+				for (midI = midAddress + 1; midAddress < End; midAddress++) {
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) << 1), NullElementSet)) {
+						GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) << 1);
+						ElementEqualFunction(EqualPair, BoolElement);
+						if (GetBoolElement(BoolElement)) {
+							GetUIntElement(Range) = midI;
+							return true;
 						}
-					 }
+						StreamLexicographicalOrderBeforeFunction(EqualPair, BoolElement);
+						if ((GetBoolElement(BoolElement) ^ AscendingState)) {
+							Start = midI + 1;
+							BoolState = true;
+						}
+						break;
+					}
 				}
-				if ((midAddress1 < PageEnd) || (midAddress1 == PageEnd && midAddress2 < End)) {
-					GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midAddress1), midAddress2 << 1);
-					ElementEqualFunction(EqualPair, BoolState);
-					if (GetBoolElement(BoolState)) {
-						GetUIntElement(Range) = midAddress1 * PageSize + midAddress2;
-						break;
-					}
-					StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
-					if (!(GetBoolElement(BoolState) ^ AscendingState)) {
-						GetUIntElement(Range) = UINT_MAX;
-						break;
-					}
-					else {
-						PageStart = midAddress1;
-						Start = midAddress2;
-						continue;
-					}
+				if (BoolState) {
+					continue;
 				}
 				GetUIntElement(Range) = UINT_MAX;
-				break;
+				return true;
 			}
 			else {
 				GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1);
-				ElementEqualFunction(EqualPair, BoolState);
-				if (GetBoolElement(BoolState)) {
+				///*
+				Element* EleTest1 = &GetEleOrder(EqualPair, 1);
+				//*/
+				ElementEqualFunction(EqualPair, BoolElement);
+				if (GetBoolElement(BoolElement)) {
 					GetUIntElement(Range) = Address1 * PageSize + Address2;
 					break;
 				}
-				StreamLexicographicalOrderBeforeFunction(EqualPair, BoolState);
-				if (!(GetBoolElement(BoolState) ^ AscendingState)) {
-					PageEnd = Address1;
-					End = Address2;
+				StreamLexicographicalOrderBeforeFunction(EqualPair, BoolElement);
+				if (!(GetBoolElement(BoolElement) ^ AscendingState)) {
+					End = midAddress;
 				}
 				else {
-					midAddress = Address1 * PageSize + Address2 + 1;
-					PageStart = midAddress / PageSize;
-					Start = midAddress % PageSize;
+					Start = midAddress + 1;
 				}
-				continue;
 			}
 		}
 
@@ -199,8 +160,8 @@ namespace Q_A {
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
 
-		unsigned int OrderLength = PageOrder->Size / sizeof(Element) - 2;
-		OrderLength = GetUIntElement(GetEleOrder(*PageOrder, OrderLength)) * PageSize + GetUIntElement(GetEleOrder(*PageOrder, OrderLength + 1));
+		unsigned int PageOrderSize = PageOrder->Size / sizeof(Element) - 2;
+		unsigned int OrderLength = GetUIntElement(GetEleOrder(*PageOrder, PageOrderSize)) * PageSize + GetUIntElement(GetEleOrder(*PageOrder, PageOrderSize + 1));
 
 		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_Asc));
 
@@ -286,19 +247,6 @@ namespace Q_A {
 			}
 		}
 
-		for (midI = 0; midI < OrderLength; midI++) {
-			for (midJ = 0; midJ < PageSize; midJ++) {
-				if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midI), midJ << 1), NullElementSet)) {
-					break;
-				}
-			}
-			if (midJ < PageSize) {
-				GetUIntElement(GetEleOrder(*PageOrder, OrderLength)) = midI;
-				GetUIntElement(GetEleOrder(*PageOrder, OrderLength + 1)) = midJ;
-				break;
-			}
-		}
-
 		return true;
 	}
 
@@ -311,14 +259,14 @@ namespace Q_A {
 		if(Range.KeySpace == nullptr){
 			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
-		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Asc));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Occupied));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Asc));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_PageSize));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_ExpandPage));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_RetainPage));
 
-		GetBoolElement(GetEleOrder(Range, SEES_LO_Asc)) = false;
-		GetBoolElement(GetEleOrder(Range, SEES_LO_Occupied)) = true;
+		GetBoolElement(GetEleOrder(Range, SEES_LO_Occupied)) = false;
+		GetBoolElement(GetEleOrder(Range, SEES_LO_Asc)) = true;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_PageSize)) = 16;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_ExpandPage)) = 2;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_RetainPage)) = 3;
@@ -334,14 +282,18 @@ namespace Q_A {
 		GetUIntElement(midUInt) = 3;
 		UIntNewElementOrderFunction(midUInt, Range);
 
+		/*
 		Element EESName;
 		Element midSuperIndex;
 		EESName.Size = 12;
 		EESName.KeySpace = new char[EESName.Size];
 		strcpy_s(EESName.KeySpace, 12, (char*)"LexOrderEES");
 		ElementNameToSuperIndexRQFunction(EESName, midSuperIndex);
-
+		
 		GetEleOrder(Range, SEES_LO_SuperIndex) &= midSuperIndex;
+		*/
+
+		GetEleOrder(Range, SEES_LO_SuperIndex) |= EmptyElement;
 
 		GetUIntElement(midUInt) = 2;
 		UIntNewElementOrderFunction(midUInt, GetEleOrder(Range, SEES_LO_Order));
@@ -479,7 +431,7 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 				Element ExcElement;
 				NewException_ESMDefaultFunction(EmptyElement, ExcElement);
 				GetESMException(ExcElement) = ExcESMLoginDuplicate;
-				BoolState = false;
+				BoolState = true;
 				throw ExcElement;
 			}
 			catch (Element& ExcProException) {
@@ -519,7 +471,7 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 			Element midEle;
 			Element midUInt;
 			NewUIntElementFunction(EmptyElement, midUInt);
-			GetUIntElement(midUInt) = sizeof(Element) * (static_cast<unsigned long long>(PageEnd) + 2 + ExpandSize);
+			GetUIntElement(midUInt) = static_cast<unsigned long long>(PageEnd) + 2 + ExpandSize;
 			UIntNewElementOrderFunction(midUInt, midEle);
 			for (unsigned int midI = 0; midI < PageEnd; midI++) {
 				GetEleOrder(midEle, midI) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI);
@@ -528,8 +480,11 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 			GetEleOrder(midEle, PageOrderSize + ExpandSize + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1);
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Order));
 			GetUIntElement(midUInt) = PageSize << 1;
-			UIntNewElementOrderFunction(midUInt, GetEleOrder(midEle, PageEnd));
+			for (unsigned int midI = 0; midI < ExpandSize; midI++) {
+				UIntNewElementOrderFunction(midUInt, GetEleOrder(midEle, PageOrderSize + midI));
+			}
 			GetEleOrder(Range, SEES_LO_Order) &= midEle;
+			PageOrderSize += ExpandSize;
 		}
 
 unsigned int LLOEESF_1 = __LINE__ + 1;
@@ -584,6 +539,12 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 			GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize))++;
 		}
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1)) = End;
+
+		///*
+		PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
+		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize));
+		End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1));
+		//*/
 
 		return true;
 	}
@@ -740,7 +701,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 	bool NextAddressLexOrderEESFunction(Element& Domain, Element& Range)
 	{
-		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0));
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) + 1;
 		return true;
 	}
 
@@ -1223,5 +1184,86 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		}
 
 		Map SelectLexOrderEESTest(&NullElementSet, &OrderedPairSet, SelectLexOrderEESTestFunction);
+
+		bool LexOrderEESTotalTestFunction(Element& Domain, Element& Range)
+		{
+			bool BoolState;
+
+			Element BoolElement;
+			Element UIntElement;
+
+			Element LexOrderEESElement;
+			Element LexOrderEESParameter;
+
+			Element ParameterPair;
+
+			Element ZeroElement;
+
+			unsigned int midI, midJ;
+
+			Element NameTemplate;
+			NameTemplate.Size = 7;
+			NameTemplate.KeySpace = new char[7];
+			NameTemplate.KeySpace[0] = 'N';
+			NameTemplate.KeySpace[1] = 'a';
+			NameTemplate.KeySpace[2] = 'm';
+			NameTemplate.KeySpace[3] = 'e';
+			NameTemplate.KeySpace[4] = '0';
+			NameTemplate.KeySpace[5] = '0';
+			NameTemplate.KeySpace[6] = '\0';
+
+			NewOrderedPairFunction(EmptyElement, ParameterPair);
+			NewBoolElementFunction(EmptyElement, BoolElement);
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			NewLexOrderEESDefaultParameterFunction(EmptyElement, LexOrderEESParameter);
+			NewLexOrderEESFunction(LexOrderEESParameter, LexOrderEESElement);
+
+			for (midI = 0; midI < 100; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI / 10;
+				NameTemplate.KeySpace[5] = '0' + midI % 10;
+				GetEleOrder(ParameterPair, 0) |= NameTemplate;
+				GetUIntElement(UIntElement) = midI;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParameterPair, 1));
+
+				LoginLexOrderEESFunction(ParameterPair, LexOrderEESElement);
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
+			}
+
+			NameTemplate.KeySpace[5] = '0';
+			for (midI = 0; midI < 10; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI;
+
+				LogoutLexOrderEESFunction(NameTemplate, LexOrderEESElement);
+			}
+
+			LexOrderEESSortFunction(EmptyElement, LexOrderEESElement);
+
+			for (midI = 0; midI < 10; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI;
+				GetUIntElement(UIntElement) = 100 + midI;
+				GetEleOrder(ParameterPair, 0) |= NameTemplate;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParameterPair, 1));
+
+				LoginLexOrderEESFunction(ParameterPair, LexOrderEESElement);
+				LexOrderEESSortFunction(EmptyElement, LexOrderEESElement);
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
+			}
+
+			DefragmentLexOrderEESFunction(EmptyElement, LexOrderEESElement);
+
+			for (midI = 0; midI < 100; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI / 10;
+				NameTemplate.KeySpace[5] = '0' + midI % 10;
+
+				LogoutLexOrderEESFunction(NameTemplate, LexOrderEESElement);
+			}
+
+			return true;
+		}
+
+		Map LexOrderEESTotalTest(&NullElementSet, &NullElementSet, LexOrderEESTotalTestFunction);
 	}
 }

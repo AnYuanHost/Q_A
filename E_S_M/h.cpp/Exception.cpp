@@ -11,7 +11,7 @@ namespace Q_A {
 
 	bool ThrowSuccessFunction(Element& Domain, Element& Range)
 	{
-		ThrowSuccessFunction(EmptyElement, EmptyElement);
+		throw Element(ExceptionCode::Success, nullptr);
 	}
 
 	Map ThrowSuccess(&NullElementSet, &NullElementSet, ThrowSuccessFunction);

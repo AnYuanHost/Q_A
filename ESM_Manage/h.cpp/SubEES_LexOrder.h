@@ -95,8 +95,8 @@ constexpr unsigned int		SEES_LO_Parameter		=	2;
 
 		extern Map SelectLexOrderEESTest;
 
-		bool LogoutLexOrderEESTestFunction(Element& Domain, Element& Range);
+		bool LexOrderEESTotalTestFunction(Element& Domain, Element& Range);
 
-		extern Map LogoutLexOrderEESTest;
+		extern Map LexOrderEESTotalTest;
 	}
 }

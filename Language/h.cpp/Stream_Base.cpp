@@ -121,7 +121,7 @@ namespace Q_A {
 	{
 		unsigned int Length1 = GetEleOrder(Domain, 0).Size;
 		unsigned int Length2 = GetEleOrder(Domain, 1).Size;
-		unsigned int LengthMin = Length1 * (Length1 < Length2) + Length2 * (Length2 <= Length1) - 1;
+		unsigned int LengthMin = Length1 * (Length1 < Length2) + Length2 * (Length2 <= Length1);
 		char* midKey1 = GetEleOrder(Domain, 0).KeySpace;
 		char* midKey2 = GetEleOrder(Domain, 1).KeySpace;
 		bool Equal = true;
