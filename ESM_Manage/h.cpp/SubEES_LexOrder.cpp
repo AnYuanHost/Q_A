@@ -707,6 +707,141 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 	Map NextAddressLexOrderEES(&OrderedPairSet, &UIntSet, NextAddressLexOrderEESFunction);
 
+	bool RetainLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		bool State;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
+		unsigned int OrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1)) + PageEnd * PageSize;
+
+		unsigned int AimAddress = GetUIntElement(Domain);
+
+		unsigned int RetainPage = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_RetainPage));
+
+		if (AimAddress >= End) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+
+		if (AimAddress / PageSize + RetainPage < OrderSize) {
+			unsigned int midI, midJ;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = AimAddress / PageSize + RetainPage + 2;
+
+			Element PageOrder;
+			UIntNewElementOrderFunction(UIntElement, PageOrder);
+			
+			if (End == 0) {
+				for (midI = 0; midI < RetainPage; midI++) {
+					GetEleOrder(PageOrder, midI) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI);
+				}
+				for (midI; midI < OrderSize; midI++) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI));
+				}
+				GetEleOrder(PageOrder, RetainPage) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize);
+				GetEleOrder(PageOrder, RetainPage + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1);
+			}
+			else {
+				Element* EleOrder = &GetEleOrder(Range, SEES_LO_Order);
+				for (midI = AimAddress; midI < End; midI++) {
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*EleOrder, midI / PageSize), (midI % PageSize) << 1), NullElementSet)) {
+						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*EleOrder, midI / PageSize), (midI % PageSize) << 1));
+					}
+				}
+				unsigned int AimPageSize = (AimAddress - 1) / PageSize + RetainPage;
+				for (midI = 0; midI < AimPageSize; midI++) {
+					GetEleOrder(PageOrder, midI) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI);
+				}
+				for (midI; midI < OrderSize; midI++) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI));
+				}
+				GetEleOrder(PageOrder, AimPageSize) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize);
+				GetEleOrder(PageOrder, AimPageSize + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1);
+			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Order));
+			GetEleOrder(Range, SEES_LO_Order) &= PageOrder;
+		}
+
+		return true;
+	}
+
+	Map RetainLexOrderEES(&UIntSet, &LexOrderEES, NextAddressLexOrderEESFunction);
+
+	bool ReleaseLexOrderEESFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
+		unsigned int OrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize)) * PageSize +
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1));
+		unsigned int midAddress1, midAddress2;
+
+		Element* EleOrder = &GetEleOrder(Range, SEES_LO_Order);
+		for (midI = 0; midI < End; midI++) {
+			midAddress1 = midI / PageSize;
+			midAddress2 = midI % PageSize;
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(*EleOrder, midAddress1), midAddress2 << 1), NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*EleOrder, midAddress1), midAddress2 << 1));
+			}
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(*EleOrder, midAddress1), (midAddress2 << 1) | 0x1), NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*EleOrder, midAddress1), (midAddress2 << 1) | 0x1));
+			}
+		}
+
+		for (midI = 0; midI < OrderSize; midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(*EleOrder, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Order));
+
+		for (midI = 0; midI < 5; midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), midI));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Parameter));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_SuperIndex));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseLexOrderEES(&NullElementSet, &LexOrderEES, ReleaseLexOrderEESFunction);
+
+	bool LoginLexOrderEESMapSetFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = 16;
+		UIntNewElementOrderFunction(UIntElement, Range);
+		for (unsigned int midI = 0; midI < 16; midI++) {
+			GetEleOrder(Range, midI).Size = sizeof(Map);
+		}
+		GetEleOrder(Range, EES_Base_Struct::SubEESLogin			).KeySpace = (char*)&LoginLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESSelect		).KeySpace = (char*)&LexOrderEESSelect;
+		GetEleOrder(Range, EES_Base_Struct::SubEESLogout		).KeySpace = (char*)&LogoutLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESSort			).KeySpace = (char*)&LexOrderEESSort;
+		GetEleOrder(Range, EES_Base_Struct::SubEESGetInf		).KeySpace = (char*)&GetInformationLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESGetSuperIndex	).KeySpace = (char*)&GetSuperIndexLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESPutInf		).KeySpace = (char*)&PutInformationLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESPutSuperIndex	).KeySpace = (char*)&PutSuperIndexLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESReadInf		).KeySpace = (char*)&ReadInformationLexOrder;
+		GetEleOrder(Range, EES_Base_Struct::SubEESReadSuperIndex).KeySpace = (char*)&ReadSuperIndexLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::NewSubEESAddress	).KeySpace = (char*)&NewUIntElement;
+		GetEleOrder(Range, EES_Base_Struct::ZeroSubEESAddress	).KeySpace = (char*)&UIntZero;
+		GetEleOrder(Range, EES_Base_Struct::ReleaseSubEESAddress).KeySpace = (char*)&ReleaseElement;
+		GetEleOrder(Range, EES_Base_Struct::FESubEESAddress		).KeySpace = (char*)&FirstEmptyLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::NextSubEESAddress	).KeySpace = (char*)&NextAddressLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESRetain		).KeySpace = (char*)&RetainLexOrderEES;
+		return false;
+	}
+
+	Map LoginLexOrderEESMapSet(&NullElementSet, &NullElementSet, LoginLexOrderEESMapSetFunction);
+
 	namespace Code_Test {
 		bool NewSubEESLexOrderTestFunction(Element& Domain, Element& Range)
 		{
@@ -1219,11 +1354,18 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 			NewLexOrderEESDefaultParameterFunction(EmptyElement, LexOrderEESParameter);
 			NewLexOrderEESFunction(LexOrderEESParameter, LexOrderEESElement);
 
+			GetUIntElement(UIntElement) = UINT_MAX;
+
 			for (midI = 0; midI < 100; midI++) {
 				NameTemplate.KeySpace[4] = '0' + midI / 10;
 				NameTemplate.KeySpace[5] = '0' + midI % 10;
+
+				GetEleOrder(ParameterPair, 0) |= UIntElement;
+				GetEleOrder(ParameterPair, 1) |= LexOrderEESElement;
+				NextAddressLexOrderEESFunction(ParameterPair, UIntElement);
+
 				GetEleOrder(ParameterPair, 0) |= NameTemplate;
-				GetUIntElement(UIntElement) = midI;
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
 				UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParameterPair, 1));
 
 				LoginLexOrderEESFunction(ParameterPair, LexOrderEESElement);
@@ -1243,7 +1385,13 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 			for (midI = 0; midI < 10; midI++) {
 				NameTemplate.KeySpace[4] = '0' + midI;
 				GetUIntElement(UIntElement) = 100 + midI;
+
+				GetEleOrder(ParameterPair, 0) |= UIntElement;
+				GetEleOrder(ParameterPair, 1) |= LexOrderEESElement;
+				NextAddressLexOrderEESFunction(ParameterPair, UIntElement);
+
 				GetEleOrder(ParameterPair, 0) |= NameTemplate;
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
 				UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParameterPair, 1));
 
 				LoginLexOrderEESFunction(ParameterPair, LexOrderEESElement);
@@ -1257,9 +1405,11 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 			for (midI = 0; midI < 100; midI++) {
 				NameTemplate.KeySpace[4] = '0' + midI / 10;
 				NameTemplate.KeySpace[5] = '0' + midI % 10;
-
+				 
 				LogoutLexOrderEESFunction(NameTemplate, LexOrderEESElement);
 			}
+
+			ReleaseLexOrderEESFunction(EmptyElement, LexOrderEESElement);
 
 			return true;
 		}

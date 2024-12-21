@@ -2,7 +2,7 @@
 
 namespace Q_A {
 
-	using namespace EES_Base;
+	using namespace EES_Base_Struct;
 
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S)
 	{
@@ -199,23 +199,23 @@ namespace Q_A {
 			GetEleOrder(*EleOrderPointer, midI).Size = sizeof(Map);
 		}
 
-		GetEleOrder(*EleOrderPointer, SISTest).KeySpace = (char*)&SuperIndexSearcherTest;
-		GetEleOrder(*EleOrderPointer, SISNext).KeySpace = (char*)&NextEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISSelect).KeySpace = (char*)&SelectEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISLogin).KeySpace = (char*)&LoginEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISLogout).KeySpace = (char*)&LogoutEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISSort).KeySpace = (char*)&SortEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISGetLeastSI).KeySpace = (char*)&GetSuperIndexEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISRetain).KeySpace = (char*)&EES_SISRetain;
-		GetEleOrder(*EleOrderPointer, SISNewAddress).KeySpace = (char*)&NewUIntElement;
-		GetEleOrder(*EleOrderPointer, SISFirstAddress).KeySpace = (char*)&UIntZero;
-		GetEleOrder(*EleOrderPointer, SISNextAddress).KeySpace = (char*)&NextEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISReleaseAddress).KeySpace = (char*)&ReleaseElement;
-		GetEleOrder(*EleOrderPointer, SISDefragment).KeySpace = (char*)&DefragmentEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISGetSuperIndex).KeySpace = (char*)&GetSuperIndexEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISGetUInt).KeySpace = (char*)&GetUIntEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISPutSuperIndex).KeySpace = (char*)&PutSuperIndexEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISPutUInt).KeySpace = (char*)&PutUIntEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISTest				).KeySpace = (char*)&SuperIndexSearcherTest;
+		GetEleOrder(*EleOrderPointer, SISNext				).KeySpace = (char*)&NextEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISSelect				).KeySpace = (char*)&SelectEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISLogin				).KeySpace = (char*)&LoginEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISLogout				).KeySpace = (char*)&LogoutEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISSort				).KeySpace = (char*)&SortEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISGetLeastSI			).KeySpace = (char*)&GetSuperIndexEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISRetain				).KeySpace = (char*)&EES_SISRetain;
+		GetEleOrder(*EleOrderPointer, SISNewAddress			).KeySpace = (char*)&NewUIntElement;
+		GetEleOrder(*EleOrderPointer, SISFirstAddress		).KeySpace = (char*)&UIntZero;
+		GetEleOrder(*EleOrderPointer, SISNextAddress		).KeySpace = (char*)&NextEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISReleaseAddress		).KeySpace = (char*)&ReleaseElement;
+		GetEleOrder(*EleOrderPointer, SISDefragment			).KeySpace = (char*)&DefragmentEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISGetSuperIndex		).KeySpace = (char*)&GetSuperIndexEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISGetUInt			).KeySpace = (char*)&GetUIntEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISPutSuperIndex		).KeySpace = (char*)&PutSuperIndexEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISPutUInt			).KeySpace = (char*)&PutUIntEES_SIS;
 
 		return true;
 	}
@@ -1593,10 +1593,16 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 	Map EES_SISRetain(&NullElementSet, &ElementEnvironmentSearcher, EES_SISRetainFunction);
 
-	bool EES_SISGetFEAddressFunction(Element& Domain, Element& Range)
-	{
-		return false;
-	}
+	namespace Code_Test {
+		bool EESTotalTestFunction(Element& Domain, Element& Range)
+		{
+			bool BoolState;
 
-	Map EES_SISGetFEAddress(&ElementEnvironmentSearcher, &UIntSet, EES_SISGetFEAddressFunction);
+			Element EESElement;
+
+			return false;
+		}
+
+		Map EESTotalTest(&NullElementSet, &NullElementSet, EESTotalTestFunction);
+	}
 }

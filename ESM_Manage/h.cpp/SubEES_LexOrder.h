@@ -1,6 +1,7 @@
 #pragma once
 #include"ElementEnvironment.h"
 #include"ESM_Exception.h"
+#include"EES_Base.h"
 #include"../../Language/h.cpp/Stream_Base.h"
 #include"../../Math/h.cpp/Math_Base.h"
 #include"../../ESM_Manage/h.cpp/ESM_Manage_Lib.h"
@@ -81,6 +82,18 @@ constexpr unsigned int		SEES_LO_Parameter		=	2;
 	bool NextAddressLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map NextAddressLexOrderEES;
+
+	bool RetainLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map RetainLexOrderEES;
+
+	bool ReleaseLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseLexOrderEES;
+
+	bool LoginLexOrderEESMapSetFunction(Element& Domain, Element& Range);
+
+	extern Map LoginLexOrderEESMapSet;
 
 	namespace Code_Test {
 		bool NewSubEESLexOrderTestFunction(Element& Domain, Element& Range);

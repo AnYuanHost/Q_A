@@ -4,7 +4,7 @@
 #include"ESM_Exception.h"
 
 namespace Q_A {
-	namespace EES_Base {
+	namespace EES_Base_Struct {
 constexpr unsigned int EES_Sub_IS = 10;
 
 constexpr unsigned int EESEnvironment	=	0;
@@ -166,4 +166,9 @@ constexpr unsigned int		EESMap			=	4;
 
 	extern Map EES_SISRetain;
 
+	namespace Code_Test {
+		bool EESTotalTestFunction(Element& Domain, Element& Range);
+
+		extern Map EESTotalTest;
+	}
 }
