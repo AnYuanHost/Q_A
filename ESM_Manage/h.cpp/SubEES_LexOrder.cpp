@@ -741,6 +741,8 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 				for (midI; midI < OrderSize; midI++) {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI));
 				}
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize)) = AimAddress / PageSize;
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1)) = AimAddress % PageSize;
 				GetEleOrder(PageOrder, RetainPage) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize);
 				GetEleOrder(PageOrder, RetainPage + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1);
 			}
@@ -758,6 +760,8 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 				for (midI; midI < OrderSize; midI++) {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI));
 				}
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize)) = AimAddress / PageSize;
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1)) = AimAddress % PageSize;
 				GetEleOrder(PageOrder, AimPageSize) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize);
 				GetEleOrder(PageOrder, AimPageSize + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1);
 			}
@@ -1402,12 +1406,19 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 			DefragmentLexOrderEESFunction(EmptyElement, LexOrderEESElement);
 
-			for (midI = 0; midI < 100; midI++) {
+			for (midI = 0; midI < 100; midI += 2) {
 				NameTemplate.KeySpace[4] = '0' + midI / 10;
 				NameTemplate.KeySpace[5] = '0' + midI % 10;
 				 
 				LogoutLexOrderEESFunction(NameTemplate, LexOrderEESElement);
 			}
+
+			LexOrderEESSortFunction(EmptyElement, LexOrderEESElement);
+
+			DefragmentLexOrderEESFunction(EmptyElement, LexOrderEESElement);
+
+			GetUIntElement(UIntElement) = 50;
+			RetainLexOrderEESFunction(UIntElement, LexOrderEESElement);
 
 			ReleaseLexOrderEESFunction(EmptyElement, LexOrderEESElement);
 
