@@ -1,6 +1,10 @@
 #pragma once
 #include"../../E_S_M/h.cpp/All_E_S_M.h"
 #include"../../Math/h.cpp/Math_Base.h"
+
+#include"ElementEnvironment.h"
+#include"SubEES_LexOrder.h"
+
 #include"ESM_Exception.h"
 
 namespace Q_A {
@@ -33,11 +37,14 @@ constexpr unsigned int EESSubEES		=	1;
 
 constexpr unsigned int		SISOrder		=	2;
 constexpr unsigned int		EESParameter	=	3;
-	constexpr unsigned int 	SISParameter	=	0;
+	constexpr unsigned int 		SISParameter	=	0;
 		constexpr unsigned int 		SISPageSize			=	0;
 		constexpr unsigned int 		SISExpandSize		=	1;
-		constexpr unsigned int 		SISRatainSize		=	2;
+		constexpr unsigned int 		SISRetainSize		=	2;
 		constexpr unsigned int		SISNextAddress		=	3;
+		constexpr unsigned int		SISPageEnd			=	4;
+		constexpr unsigned int		SISEnd				=	5;
+		constexpr unsigned int		SISLazySize			=	6;
 constexpr unsigned int		EESMap			=	4;
 	constexpr unsigned int		SISMap			=	0;
 		constexpr unsigned int		SISTest				=	0;
@@ -81,6 +88,10 @@ constexpr unsigned int		EESMap			=	4;
 	bool NewEES_SISParameterFunction(Element& Domain, Element& Range);
 
 	extern Map NewEES_SISParameter;
+
+	bool NewEES_SISOrderFunction(Element& Domain, Element& Range);
+
+	extern Map NewEES_SISOrder;
 
 	bool PutEESEnvironmentFunction(Element& Domain, Element& Range);
 
@@ -160,7 +171,7 @@ constexpr unsigned int		EESMap			=	4;
 
 	bool EES_SISGetLeastSuperIndexFunction(Element& Domain, Element& Range);
 
-	extern Map EES_SISGetLeasetSuperIndex;
+	extern Map EES_SISGetLeastSuperIndex;
 
 	bool EES_SISRetainFunction(Element& Domain, Element& Range);
 

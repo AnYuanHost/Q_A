@@ -59,7 +59,7 @@ constexpr unsigned int EleEnvParameter		=		2;
 
 	bool ElementEnvironmentLoginMapFunction(Element& Domain, Element& Range);
 
-	extern Map ElementEnvironemntLoginMap;
+	extern Map ElementEnvironmentLoginMap;
 
 	namespace Code_Test {
 		bool NewElementEnvironmentTestFunction(Element& Domain, Element& Range);

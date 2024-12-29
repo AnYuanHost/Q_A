@@ -332,7 +332,7 @@ namespace Q_A {
 		}
 		unsigned int midI;
 		for (midI = 0; midI < Domain.Size; midI++) {
-			GetUIntElement(Range) = GetUIntElement(Range) + (((unsigned int)((unsigned char)Domain.KeySpace[midI])) << (midI << 3)) + Base - 1;
+			GetUIntElement(Range) = GetUIntElement(Range) + (((unsigned int)((unsigned char)Domain.KeySpace[midI])) << ((Domain.Size - 1 - midI) << 3)) + Base - 1;
 #ifdef _DEBUG
 			Test = GetUIntElement(Range);
 #endif
@@ -350,7 +350,7 @@ namespace Q_A {
 	bool UIntToSuperIndexFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midUInt = GetUIntElement(Domain);
-		unsigned int Base = (1 << 8);
+		unsigned int Base = 1 << 8;
 		unsigned int Length = 1;
 		while (midUInt >= Base) {
 			midUInt = midUInt + 1 - Base;
@@ -362,10 +362,10 @@ namespace Q_A {
 		if (Range.KeySpace == nullptr) {
 			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
-		Base = 1 << 8;
 		for (unsigned int midI = 0; midI < Range.Size; midI++) {
-			Range.KeySpace[midI] = midUInt % Base;
-			midUInt >>= 8;
+			Base >>= 8;
+			Range.KeySpace[midI] = midUInt / Base;
+			midUInt %= Base;
 		}
 		return true;
 	}

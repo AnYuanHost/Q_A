@@ -133,7 +133,7 @@ namespace Q_A {
 				//*/
 				ElementEqualFunction(EqualPair, BoolElement);
 				if (GetBoolElement(BoolElement)) {
-					GetUIntElement(Range) = Address1 * PageSize + Address2;
+					GetUIntElement(Range) = midAddress;
 					break;
 				}
 				StreamLexicographicalOrderBeforeFunction(EqualPair, BoolElement);
@@ -558,21 +558,22 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		Element midStreamElement;
 
 		bool BoolState;
+		unsigned int Address;
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_PageSize));
 
 		NewUIntElementFunction(EmptyElement, midUIntElement);
 		NewOrderedPairFunction(EmptyElement, midPairElement);
 
-		GetEleOrder(midPairElement, 0) |= Domain;
-		GetEleOrder(midPairElement, 1) |= Range;
 		try {
-			LexOrderEESSelectFunction(midPairElement, midUIntElement);
+			LexOrderEESSelectFunction(Domain, midUIntElement);
 
 			if (GetUIntElement(midUIntElement) != UINT_MAX) {
+				Address = GetUIntElement(midUIntElement);
 
-				GetEleOrder(midPairElement, 0) |= midUIntElement;
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Order), Address / PageSize), (Address % PageSize) << 1));
 
-				GetInformationLexOrderEESFunction(midPairElement, midStreamElement);
-				ReleaseElementFunction(EmptyElement, midStreamElement);
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Order), Address / PageSize), ((Address % PageSize) << 1) | 0x1),
+					Range);
 			}
 		}
 		catch (Element& CallException) {
@@ -614,7 +615,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		return true;
 	}
 
-	Map LogoutLexOrderEES(&StreamSet, &LexOrderEES, LogoutLexOrderEESFunction);
+	Map LogoutLexOrderEES(&OrderedPairSet, &NullElementSet, LogoutLexOrderEESFunction);
 
 	bool DefragmentLexOrderEESFunction(Element& Domain, Element& Range)
 	{

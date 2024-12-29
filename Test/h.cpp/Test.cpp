@@ -132,7 +132,6 @@ int Test_ElementEnvironment_Expression()
 	Element TestScoreTree;
 
 	try {
-
 		Code_Test::EleEnvTotalTestFunction(EmptyElement, TestScoreTree);
 	}
 	catch (Element& ExceptionTree) {
@@ -149,6 +148,22 @@ int Test_LexOrder_Expression() {
 
 	try {
 		Code_Test::LexOrderEESTotalTestFunction(EmptyElement, TestScoreTree);
+	}
+	catch (Element& ExceptionTree) {
+		ReleaseElementFunction(EmptyElement, ExceptionTree);
+	}
+
+	return 0;
+}
+
+#elif(Test_Index == 5)
+
+int Test_Expression()
+{
+	Element TestScoreTree;
+
+	try {
+		Code_Test::EESTotalTestFunction(EmptyElement, TestScoreTree);
 	}
 	catch (Element& ExceptionTree) {
 		ReleaseElementFunction(EmptyElement, ExceptionTree);
@@ -178,6 +193,8 @@ int Test()
 	return Test_ElementEnvironment_Expression();
 #elif (Test_Index == 4)
 	return Test_LexOrder_Expression();
+#elif (Test_Index == 5)
+	return Test_Expression();
 #else
 	return Test_Default();
 #endif

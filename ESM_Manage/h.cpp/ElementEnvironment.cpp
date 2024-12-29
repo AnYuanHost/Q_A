@@ -199,9 +199,9 @@ namespace Q_A {
 
     bool ElementEnvironmentNextAddressFunction(Element& Domain, Element& Range)
     {
-        GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd))
-            * GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize))
-            + GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd));
+        GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageEnd))
+            * GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageSize))
+            + GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvEnd));
         return true;
     }
 
@@ -246,13 +246,13 @@ namespace Q_A {
             GetEleOrder(Range, midI).Size = sizeof(Map);
         }
 
-        GetEleOrder(Range, 0).KeySpace = (char*)&ElementEnvironmentExpand;
-        GetEleOrder(Range, 1).KeySpace = (char*)&ElementEnvironmentGetElement;
-        GetEleOrder(Range, 2).KeySpace = (char*)&ElementEnvironmentPutElement;
-        GetEleOrder(Range, 3).KeySpace = (char*)&ElementEnvironmentRetain;
-        GetEleOrder(Range, 4).KeySpace = (char*)&NewUIntElement;
-        GetEleOrder(Range, 5).KeySpace = (char*)&ReleaseElement;
-        GetEleOrder(Range, 6).KeySpace = (char*)&ElementEnvironmentNextAddress;
+        GetEleOrder(Range, EES_Base_Struct::EEExpand         ).KeySpace = (char*)&ElementEnvironmentExpand;
+        GetEleOrder(Range, EES_Base_Struct::EEGetElement     ).KeySpace = (char*)&ElementEnvironmentGetElement;
+        GetEleOrder(Range, EES_Base_Struct::EEPutElement     ).KeySpace = (char*)&ElementEnvironmentPutElement;
+        GetEleOrder(Range, EES_Base_Struct::EERetain         ).KeySpace = (char*)&ElementEnvironmentRetain;
+        GetEleOrder(Range, EES_Base_Struct::EENewAddress     ).KeySpace = (char*)&NewUIntElement;
+        GetEleOrder(Range, EES_Base_Struct::EEReleaseAddress ).KeySpace = (char*)&ReleaseElement;
+        GetEleOrder(Range, EES_Base_Struct::EENextAddress    ).KeySpace = (char*)&ElementEnvironmentNextAddress;
 
         return true;
     }
