@@ -123,6 +123,27 @@ namespace Q_A {
 
 	Set UIntSet(EmptyElement, UIntSetTest);
 
+	bool NewUIntElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(Element);
+		Range.KeySpace = new char[Range.Size];
+		if (Range.KeySpace == nullptr) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+		GetUIntElement(Range) = 0;
+		return true;
+	}
+
+	Map NewUIntElement(&NullElementSet, &NullElementSet, NewUIntElementFunction);
+
+	bool UIntSuccessFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = GetUIntElement(Domain) + 1;
+		return true;
+	}
+
+	Map UIntSuccess(&UIntSet, &UIntSet, UIntSuccessFunction);
+
 	bool ResizeElementFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = GetUIntElement(Domain);

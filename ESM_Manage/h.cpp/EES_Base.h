@@ -17,7 +17,7 @@ constexpr unsigned int EESSubEES		=	1;
 		constexpr unsigned int SubEESSuperIndex		=	0;
 		constexpr unsigned int SubEESEle			=	1;
 		constexpr unsigned int SubEESMap			=	2;
-			constexpr unsigned int SubEESMapSize = 16;
+			constexpr unsigned int SubEESMapSize = 17;
 			constexpr unsigned int		SubEESLogin				=	 0;
 			constexpr unsigned int		SubEESSelect			=	 1;
 			constexpr unsigned int		SubEESLogout			=	 2;
@@ -34,6 +34,7 @@ constexpr unsigned int EESSubEES		=	1;
 			constexpr unsigned int		FESubEESAddress			=	 13;
 			constexpr unsigned int		NextSubEESAddress		=	 14;
 			constexpr unsigned int		SubEESRetain			=	 15;
+			constexpr unsigned int		SubEESDefragment		=	 16;
 
 constexpr unsigned int		SISOrder		=	2;
 constexpr unsigned int		EESParameter	=	3;
@@ -57,12 +58,14 @@ constexpr unsigned int		EESMap			=	4;
 		constexpr unsigned int		SISRetain			=	7;
 		constexpr unsigned int		SISNewAddress		=	8;
 		constexpr unsigned int		SISFirstAddress		=	9;
-		constexpr unsigned int		SISReleaseAddress	=	10;
-		constexpr unsigned int		SISDefragment		=	11;
-		constexpr unsigned int		SISGetSuperIndex	=	12;
-		constexpr unsigned int		SISGetUInt			=	13;
-		constexpr unsigned int		SISPutSuperIndex	=	14;
-		constexpr unsigned int		SISPutUInt			=	15;
+		constexpr unsigned int		SISSuccessAddress	=	10;
+		constexpr unsigned int		SISReleaseAddress	=	11;
+		constexpr unsigned int		SISDefragment		=	12;
+		constexpr unsigned int		SISGetSuperIndex	=	13;
+		constexpr unsigned int		SISGetUInt			=	14;
+		constexpr unsigned int		SISPutSuperIndex	=	15;
+		constexpr unsigned int		SISPutUInt			=	16;
+		constexpr unsigned int		SISRelease			=	17;
 	constexpr unsigned int		EEMap		=	1;
 		constexpr unsigned int		EEExpand			=	0;
 		constexpr unsigned int		EEGetElement		=	1;
@@ -176,6 +179,10 @@ constexpr unsigned int		EESMap			=	4;
 	bool EES_SISRetainFunction(Element& Domain, Element& Range);
 
 	extern Map EES_SISRetain;
+
+	bool EES_SISAddressNextFunction(Element& Domain, Element& Range);
+
+	extern Map EES_SISAddressNext;
 
 	namespace Code_Test {
 		bool EESTotalTestFunction(Element& Domain, Element& Range);

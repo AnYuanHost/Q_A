@@ -81,19 +81,6 @@ namespace Q_A {
 
 	Map IntZero(&NullElementSet, &IntSet, IntZeroFunction);
 
-	bool NewUIntElementFunction(Element& Domain, Element& Range)
-	{
-		Range.Size = sizeof(Element);
-		Range.KeySpace = new char[Range.Size];
-		if (Range.KeySpace == nullptr) {
-			throw Element(ExceptionCode::MemoryOut, nullptr);
-		}
-		GetUIntElement(Range) = 0;
-		return true;
-	}
-
-	Map NewUIntElement(&NullElementSet, &NullElementSet, NewUIntElementFunction);
-
 	bool UIntZeroFunction(Element& Domain, Element& Range)
 	{
 		GetUIntElement(Range) = 0;

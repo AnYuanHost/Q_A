@@ -50,10 +50,6 @@ namespace Q_A {
 
 	extern Map IntZero;
 
-	bool NewUIntElementFunction(Element& Domain, Element& Range);
-
-	extern Map NewUIntElement;
-
 	bool UIntZeroFunction(Element& Domain, Element& Range);
 
 	extern Map UIntZero;

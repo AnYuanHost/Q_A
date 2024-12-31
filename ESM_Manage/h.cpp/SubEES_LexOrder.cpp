@@ -104,7 +104,7 @@ namespace Q_A {
 					continue;
 				}
 				BoolState = false;
-				for (midI = midAddress + 1; midAddress < End; midAddress++) {
+				for (midI = midAddress + 1; midI < End; midI++) {
 					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) << 1), NullElementSet)) {
 						GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) << 1);
 						ElementEqualFunction(EqualPair, BoolElement);
@@ -821,9 +821,9 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-		GetUIntElement(UIntElement) = 16;
+		GetUIntElement(UIntElement) = EES_Base_Struct::SubEESMapSize;
 		UIntNewElementOrderFunction(UIntElement, Range);
-		for (unsigned int midI = 0; midI < 16; midI++) {
+		for (unsigned int midI = 0; midI < EES_Base_Struct::SubEESMapSize; midI++) {
 			GetEleOrder(Range, midI).Size = sizeof(Map);
 		}
 		GetEleOrder(Range, EES_Base_Struct::SubEESLogin			).KeySpace = (char*)&LoginLexOrderEES;
@@ -842,7 +842,9 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		GetEleOrder(Range, EES_Base_Struct::FESubEESAddress		).KeySpace = (char*)&FirstEmptyLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::NextSubEESAddress	).KeySpace = (char*)&NextAddressLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESRetain		).KeySpace = (char*)&RetainLexOrderEES;
-		return false;
+		GetEleOrder(Range, EES_Base_Struct::SubEESDefragment	).KeySpace = (char*)&DefragmentLexOrderEES;
+
+		return true;
 	}
 
 	Map LoginLexOrderEESMapSet(&NullElementSet, &NullElementSet, LoginLexOrderEESMapSetFunction);
