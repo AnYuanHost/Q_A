@@ -165,81 +165,54 @@ namespace Q_A {
 
 		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_Asc));
 
-		bool SwapState = false;
+		bool SwapState;
 
 		Element SwapPair;
 		NewOrderedPairFunction(EmptyElement, SwapPair);
 		Element BoolState;
 		NewBoolElementFunction(EmptyElement, BoolState);
 
-		unsigned int midAddress1, midAddress2;
-		unsigned int midAddressA1, midAddressA2;
-		unsigned int midAddressB1, midAddressB2;
+		unsigned int LazyAddress;
+		unsigned int NLazyAddress;
 
-		unsigned int AddressAStart1 = UINT_MAX, AddressAStart2 = UINT_MAX;
-		unsigned int AddressBStart1 = UINT_MAX, AddressBStart2 = UINT_MAX;
-
-		for (midI = 0; midI < OrderLength; midI++) {
-			midAddress1 = midI / PageSize;
-			midAddress2 = midI % PageSize;
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midAddress1), midAddress2 << 1), NullElementSet)) {
-				if (AddressAStart1 == UINT_MAX) {
-					AddressAStart1 = midAddress1;
-					AddressAStart2 = midAddress2;
-				}
-				if (AddressBStart1 != UINT_MAX) {
-					break;
-				}
-			}
-			else {
-				if (AddressBStart1 == UINT_MAX) {
-					AddressBStart1 = midAddress1;
-					AddressBStart2 = midAddress2;
-				}
-				if (AddressAStart1 != UINT_MAX) {
-					break;
-				}
-			}
-		}
-		
 		for (midI = OrderLength; midI > 0; midI--) {
 			SwapState = true;
-
-			midAddressA1 = AddressAStart1;
-			midAddressA2 = AddressAStart2;
-			midAddressB1 = AddressBStart1;
-			midAddressB2 = AddressBStart2;
-
-			for (midJ = 1; midJ < OrderLength; midJ++) {
-				midAddress1 = midJ / PageSize;
-				midAddress2 = midJ % PageSize;
-				if ((midAddress1 == midAddressA1 && midAddress2 == midAddressA2) ||
-					(midAddress1 == midAddressB1 && midAddress2 == midAddressB2)) {
-					continue;
-				}
-				if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midAddress1), midAddress2 << 1), NullElementSet)) {
-					GetEleOrder(SwapPair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midAddressB1), (midAddressB2 << 1) | 0x1);
-					GetEleOrder(SwapPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midAddress1), (midAddress2 << 1) | 0x1);
-					SuperIndexLessFunction(SwapPair, BoolState);
-					if (!GetBoolElement(BoolState)) {
-						SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressB1), (midAddressB2 << 1) | 0x1)
-							, GetEleOrder(GetEleOrder(*PageOrder, midAddress1), (midAddress2 << 1) | 0x1));
-						SwapState = false;
+			LazyAddress = UINT_MAX;
+			NLazyAddress = UINT_MAX;
+			for (midJ = 0; midJ < midI; midJ++) {
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1), NullElementSet)) {
+					if (LazyAddress != UINT_MAX) {
+						GetEleOrder(SwapPair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, LazyAddress / PageSize), ((LazyAddress % PageSize) << 1) | 0x1);
+						GetEleOrder(SwapPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1);
+						SuperIndexGreaterFunction(SwapPair, BoolState);
+						if (GetBoolElement(BoolState)) {
+							SwapElementFunction(
+								GetEleOrder(GetEleOrder(*PageOrder, LazyAddress / PageSize), ((LazyAddress % PageSize) << 1) | 0x1),
+								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1)
+							);
+							SwapState = false;
+						}
 					}
-					midAddressB1 = midAddress1;
-					midAddressB2 = midAddress2;
+					LazyAddress = midJ;
 				}
 				else {
-					GetEleOrder(SwapPair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midAddressA1), midAddressA2 << 1);
-					GetEleOrder(SwapPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midAddress1), midAddress2 << 1);
-					StreamLexicographicalOrderBeforeFunction(SwapPair, BoolState);
-					if (!GetBoolElement(BoolState)) {
-						SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressA1), midAddressA2 << 1), 
-							GetEleOrder(GetEleOrder(*PageOrder, midAddress1), midAddress2 << 1));
-						SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressA1), (midAddressA2 << 1) | 0x1),
-							GetEleOrder(GetEleOrder(*PageOrder, midAddress1), (midAddress2 << 1) + 1));
-						SwapState = false;
+					if (NLazyAddress != UINT_MAX) {
+						GetEleOrder(SwapPair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1);
+						GetEleOrder(SwapPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, NLazyAddress / PageSize), (NLazyAddress % PageSize) << 1);
+						StreamLexicographicalOrderBeforeFunction(SwapPair, BoolState);
+						if (GetBoolElement(BoolState)) {
+							SwapElementFunction(
+								GetEleOrder(GetEleOrder(*PageOrder, NLazyAddress / PageSize), (NLazyAddress % PageSize) << 1),
+								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1)
+							);
+							SwapElementFunction(
+								GetEleOrder(GetEleOrder(*PageOrder, NLazyAddress / PageSize), ((NLazyAddress % PageSize) << 1) | 0x1),
+								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1)
+							);
+							SwapState = false;
+						}
 					}
+					NLazyAddress = midJ;
 				}
 			}
 			if (SwapState) {

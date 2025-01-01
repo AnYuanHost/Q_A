@@ -733,10 +733,10 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			}
 		}
 
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISDefragment)).MapActive(
-			EmptyElement,
-			Range
-		);
+		for (midI = 0; midI < 110; midI++) {
+			Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / 16), (midI % 16) << 1);
+			EleTest = EleTest;
+		}
 
 		unsigned int DEESF_3 = __LINE__ + 3;
 		for (midI = 0; midI < SubEESNumber; midI++) {
@@ -912,6 +912,15 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 			}
 		}
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISSort)).MapActive(
+			EmptyElement,
+			Range
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISDefragment)).MapActive(
+			EmptyElement,
+			Range
+		);
 
 		Element LeastUInt;
 		NewUIntElementFunction(EmptyElement, LeastUInt);
@@ -1356,31 +1365,27 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		Element BoolState;
 		NewBoolElementFunction(EmptyElement, BoolState);
 
-		for (midI = IndexEnd - 1; midI != UINT_MAX; midI--) {
+		bool SwapState;
+
+		for (midI = IndexEnd - 1; midI != 0; midI--) {
 			midAddressL = midAddressNL = 0;
+			SwapState = true;
 			for (midJ = 0; midJ < midI; midJ++) {
 				if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1), NullElementSet)) {
-					if (midAddressL == UINT_MAX) {
-						midAddressL = midJ;
-						continue;
-					}
-					else {
+					if (midAddressL != UINT_MAX) {
 						GetEleOrder(ComparePair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1);
 						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1);
 						UnsignedIntGreaterFunction(ComparePair, BoolState);
 						if (GetBoolElement(BoolState)) {
 							SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1),
 								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1));
+							SwapState = false;
 						}
-						midAddressL = midJ;
 					}
+					midAddressL = midJ;
 				}
 				else {
-					if (midAddressNL == UINT_MAX) {
-						midAddressNL = midJ;
-						continue;
-					}
-					else {
+					if (midAddressNL != UINT_MAX) {
 						GetEleOrder(ComparePair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midAddressNL / PageSize), (midAddressNL % PageSize) << 1);
 						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1);
 						SuperIndexGreaterFunction(ComparePair, BoolState);
@@ -1389,9 +1394,14 @@ unsigned int LEESF_0 = __LINE__ + 1;
 								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1));
 							SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1),
 								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1));
+							SwapState = false;
 						}
 					}
+					midAddressNL = midJ;
 				}
+			}
+			if (SwapState) {
+				break;
 			}
 		}
 
@@ -1418,7 +1428,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			for (midJ = 0; midJ < midI; midJ++) {
 				if (NullElementSetTest(
 					GetEleOrder(GetEleOrder(*EleOrder, midJ / PageSize), (midJ % PageSize) << 1), NullElementSet) &&
-					NullElementSetTest(
+					!NullElementSetTest(
 					GetEleOrder(GetEleOrder(*EleOrder, (midJ + 1) / PageSize), ((midJ + 1) % PageSize) << 1), NullElementSet)) {
 					SwapElementFunction(
 						GetEleOrder(GetEleOrder(*EleOrder, midJ / PageSize), (midJ % PageSize) << 1),
@@ -1649,7 +1659,12 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				SortElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 			}
 
-			//DefragmentElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+			for (midI = 0; midI < 110; midI++) {
+				Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(EESElement, SISOrder), midI / 16), (midI % 16) << 1);
+				EleTest = EleTest;
+			}
+
+			DefragmentElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 			//*/
 
 			for (midI = 0; midI < 100; midI++) {
