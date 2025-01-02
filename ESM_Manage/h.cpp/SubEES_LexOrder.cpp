@@ -271,13 +271,8 @@ namespace Q_A {
 		*/
 
 		GetEleOrder(Range, SEES_LO_SuperIndex) |= EmptyElement;
-
-		GetUIntElement(midUInt) = 2;
-		UIntNewElementOrderFunction(midUInt, GetEleOrder(Range, SEES_LO_Order));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), 0));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), 1));
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), 0)) = 0;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), 1)) = 0;
+		
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Order));
 
 		GetEleOrder(Range, SEES_LO_Parameter) &= Domain;
 
@@ -1358,11 +1353,15 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 				ReleaseElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
 			}
 
+			GetEleOrder(ParameterPair, 0) |= NameTemplate;
+			GetEleOrder(ParameterPair, 1) |= LexOrderEESElement;
 			NameTemplate.KeySpace[5] = '0';
 			for (midI = 0; midI < 10; midI++) {
 				NameTemplate.KeySpace[4] = '0' + midI;
 
-				LogoutLexOrderEESFunction(NameTemplate, LexOrderEESElement);
+				LogoutLexOrderEESFunction(ParameterPair, ZeroElement);
+
+				ReleaseElementFunction(EmptyElement, ZeroElement);
 			}
 
 			LexOrderEESSortFunction(EmptyElement, LexOrderEESElement);
@@ -1387,11 +1386,15 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 			DefragmentLexOrderEESFunction(EmptyElement, LexOrderEESElement);
 
+			GetEleOrder(ParameterPair, 0) |= NameTemplate;
+			GetEleOrder(ParameterPair, 1) |= LexOrderEESElement;
 			for (midI = 0; midI < 100; midI += 2) {
 				NameTemplate.KeySpace[4] = '0' + midI / 10;
 				NameTemplate.KeySpace[5] = '0' + midI % 10;
 				 
-				LogoutLexOrderEESFunction(NameTemplate, LexOrderEESElement);
+				LogoutLexOrderEESFunction(ParameterPair, ZeroElement);
+
+				ReleaseElementFunction(EmptyElement, ZeroElement);
 			}
 
 			LexOrderEESSortFunction(EmptyElement, LexOrderEESElement);
