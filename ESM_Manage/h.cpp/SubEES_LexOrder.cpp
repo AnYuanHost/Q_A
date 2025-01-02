@@ -16,12 +16,14 @@ namespace Q_A {
 						UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Order), OrderSize - 1), UIntSet))) {
 						return false;
 					}
-					if (GetEleOrder(Ele, SEES_LO_Parameter).Size / sizeof(Element) == 5) {
+					if (GetEleOrder(Ele, SEES_LO_Parameter).Size / sizeof(Element) == 7) {
 						if (!(BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Occupied), BoolSet) &&
 							BoolSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_Asc), BoolSet) &&
 							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_PageSize), UIntSet) &&
 							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_ExpandPage), UIntSet) &&
-							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_RetainPage), UIntSet))) {
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_RetainPage), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_PageEnd), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_LO_Parameter), SEES_LO_End), UIntSet))) {
 							return false;
 						}
 						return true;
@@ -40,18 +42,16 @@ namespace Q_A {
 
 		unsigned int Start, End;
 		unsigned int midAddress;
-		unsigned int midI, midJ;
+		unsigned int midI;
 		unsigned int Address1, Address2;
-		unsigned int midAddress1, midAddress2;
 
 		bool BoolState;
 
 		Element* PageOrder;
 		PageOrder = &GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Order);
 
-		unsigned int OrderSize = PageOrder->Size / sizeof(Element) - 2;
-		unsigned int LazyPageEnd = GetUIntElement(GetEleOrder(*PageOrder, OrderSize));
-		unsigned int LazyEnd = GetUIntElement(GetEleOrder(*PageOrder, OrderSize + 1));
+		unsigned int LazyPageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_PageEnd));
+		unsigned int LazyEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_End));
 
 		Start = 0;
 		LazyEnd = End = LazyPageEnd * PageSize + LazyEnd;
@@ -160,8 +160,8 @@ namespace Q_A {
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
 
-		unsigned int PageOrderSize = PageOrder->Size / sizeof(Element) - 2;
-		unsigned int OrderLength = GetUIntElement(GetEleOrder(*PageOrder, PageOrderSize)) * PageSize + GetUIntElement(GetEleOrder(*PageOrder, PageOrderSize + 1));
+		unsigned int OrderLength = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd)) * PageSize
+			+ GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End));
 
 		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_Asc));
 
@@ -227,22 +227,26 @@ namespace Q_A {
 
 	bool NewLexOrderEESDefaultParameterFunction(Element& Domain, Element& Range)
 	{
-		Range.Size = sizeof(Element) * 5;
-		Range.KeySpace = new char[Range.Size];
-		if(Range.KeySpace == nullptr){
-			throw Element(ExceptionCode::MemoryOut, nullptr);
-		}
+		Element midUIntElement;
+		NewUIntElementFunction(EmptyElement, midUIntElement);
+		GetUIntElement(midUIntElement) = 7;
+		UIntNewElementOrderFunction(midUIntElement, Range);
+
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Occupied));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Asc));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_PageSize));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_ExpandPage));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_RetainPage));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_PageEnd));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_End));
 
 		GetBoolElement(GetEleOrder(Range, SEES_LO_Occupied)) = false;
 		GetBoolElement(GetEleOrder(Range, SEES_LO_Asc)) = true;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_PageSize)) = 16;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_ExpandPage)) = 2;
 		GetUIntElement(GetEleOrder(Range, SEES_LO_RetainPage)) = 3;
+		GetUIntElement(GetEleOrder(Range, SEES_LO_PageEnd)) = 0;
+		GetUIntElement(GetEleOrder(Range, SEES_LO_End)) = 0;
 		return true;
 	}
 
@@ -433,9 +437,9 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 			}
 		}
 
-		unsigned int PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
-		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1));
+		unsigned int PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element);
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End));
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
 
@@ -444,13 +448,12 @@ unsigned int LLOEESF_0 = __LINE__ + 1;
 			Element midEle;
 			Element midUInt;
 			NewUIntElementFunction(EmptyElement, midUInt);
-			GetUIntElement(midUInt) = static_cast<unsigned long long>(PageEnd) + 2 + ExpandSize;
+			GetUIntElement(midUInt) = static_cast<unsigned long long>(PageEnd) + ExpandSize;
 			UIntNewElementOrderFunction(midUInt, midEle);
 			for (unsigned int midI = 0; midI < PageEnd; midI++) {
 				GetEleOrder(midEle, midI) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI);
 			}
-			GetEleOrder(midEle, PageOrderSize + ExpandSize) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize);
-			GetEleOrder(midEle, PageOrderSize + ExpandSize + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1);
+			
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Order));
 			GetUIntElement(midUInt) = PageSize << 1;
 			for (unsigned int midI = 0; midI < ExpandSize; midI++) {
@@ -509,15 +512,9 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		End++;
 		if (End == PageSize) {
 			End = 0;
-			GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize))++;
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd))++;
 		}
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1)) = End;
-
-		///*
-		PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
-		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize));
-		End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1));
-		//*/
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End)) = End;
 
 		return true;
 	}
@@ -593,9 +590,9 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 	bool DefragmentLexOrderEESFunction(Element& Domain, Element& Range)
 	{
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
-		unsigned int PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
-		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), PageOrderSize + 1));
+		unsigned int PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element);
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End));
 		unsigned int OrderSize = PageEnd * PageSize + End;
 
 		Element* PageOrder;
@@ -637,8 +634,8 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 	{
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SEES_LO_Parameter), SEES_LO_PageSize));
 		unsigned int OrderSize = GetEleOrder(Domain, SEES_LO_Order).Size / sizeof(Element);
-		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SEES_LO_Order), OrderSize - 2));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SEES_LO_Order), OrderSize - 1));
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SEES_LO_Parameter), SEES_LO_PageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SEES_LO_Parameter), SEES_LO_End));
 
 		unsigned int StartAddress, EndAddress;
 		unsigned int midAddress;
@@ -683,27 +680,25 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 	bool RetainLexOrderEESFunction(Element& Domain, Element& Range)
 	{
-		bool State;
-
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
-		unsigned int OrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
-		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1)) + PageEnd * PageSize;
-
+		unsigned int PageOrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element);
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End));
+		unsigned int OrderSize = PageEnd * PageSize + End;
 		unsigned int AimAddress = GetUIntElement(Domain);
 
 		unsigned int RetainPage = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_RetainPage));
 
-		if (AimAddress >= End) {
+		if (AimAddress >= OrderSize) {
 			throw Element(ExceptionCode::OrderOut, nullptr);
 		}
 
-		if (AimAddress / PageSize + RetainPage < OrderSize) {
-			unsigned int midI, midJ;
+		if (AimAddress / PageSize + RetainPage < PageOrderSize) {
+			unsigned int midI;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
-			GetUIntElement(UIntElement) = AimAddress / PageSize + RetainPage + 2;
+			GetUIntElement(UIntElement) = AimAddress / PageSize + RetainPage;
 
 			Element PageOrder;
 			UIntNewElementOrderFunction(UIntElement, PageOrder);
@@ -712,13 +707,11 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 				for (midI = 0; midI < RetainPage; midI++) {
 					GetEleOrder(PageOrder, midI) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI);
 				}
-				for (midI; midI < OrderSize; midI++) {
+				for (midI; midI < PageOrderSize; midI++) {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI));
 				}
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize)) = AimAddress / PageSize;
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1)) = AimAddress % PageSize;
-				GetEleOrder(PageOrder, RetainPage) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize);
-				GetEleOrder(PageOrder, RetainPage + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1);
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd)) = AimAddress / PageSize;
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End)) = AimAddress % PageSize;
 			}
 			else {
 				Element* EleOrder = &GetEleOrder(Range, SEES_LO_Order);
@@ -731,13 +724,11 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 				for (midI = 0; midI < AimPageSize; midI++) {
 					GetEleOrder(PageOrder, midI) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI);
 				}
-				for (midI; midI < OrderSize; midI++) {
+				for (midI; midI < PageOrderSize; midI++) {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI));
 				}
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize)) = AimAddress / PageSize;
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1)) = AimAddress % PageSize;
-				GetEleOrder(PageOrder, AimPageSize) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize);
-				GetEleOrder(PageOrder, AimPageSize + 1) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1);
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd)) = AimAddress / PageSize;
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End)) = AimAddress % PageSize;
 			}
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_LO_Order));
 			GetEleOrder(Range, SEES_LO_Order) &= PageOrder;
@@ -753,9 +744,9 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		unsigned int midI;
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageSize));
-		unsigned int OrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element) - 2;
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize)) * PageSize +
-			GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Order), OrderSize + 1));
+		unsigned int OrderSize = GetEleOrder(Range, SEES_LO_Order).Size / sizeof(Element);
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_PageEnd)) * PageSize +
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End));
 		unsigned int midAddress1, midAddress2;
 
 		Element* EleOrder = &GetEleOrder(Range, SEES_LO_Order);
@@ -790,6 +781,19 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 	Map ReleaseLexOrderEES(&NullElementSet, &LexOrderEES, ReleaseLexOrderEESFunction);
 
+	bool LexOrderEESOutTestFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_PageSize));
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_PageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_LO_Parameter), SEES_LO_End));
+
+		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) >= PageEnd * PageSize + End;
+
+		return true;
+	}
+
+	Map LexOrderEESOutTest(&OrderedPairSet, &BoolSet, LexOrderEESOutTestFunction);
+
 	bool LoginLexOrderEESMapSetFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -816,6 +820,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		GetEleOrder(Range, EES_Base_Struct::NextSubEESAddress	).KeySpace = (char*)&NextAddressLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESRetain		).KeySpace = (char*)&RetainLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESDefragment	).KeySpace = (char*)&DefragmentLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESOutTest		).KeySpace = (char*)&LexOrderEESOutTest;
 
 		return true;
 	}

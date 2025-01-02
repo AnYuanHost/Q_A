@@ -17,6 +17,8 @@ constexpr unsigned int		SEES_LO_Parameter		=	2;
 	constexpr unsigned int		SEES_LO_PageSize		=	2;
 	constexpr unsigned int		SEES_LO_ExpandPage		=	3;
 	constexpr unsigned int		SEES_LO_RetainPage		=	4;
+	constexpr unsigned int		SEES_LO_PageEnd			=	5;
+	constexpr unsigned int		SEES_LO_End				=	6;
 	}
 
 	bool LexOrderEESTest(Element& Ele, Set& S);
@@ -90,6 +92,10 @@ constexpr unsigned int		SEES_LO_Parameter		=	2;
 	bool ReleaseLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseLexOrderEES;
+
+	bool LexOrderEESOutTestFunction(Element& Domain, Element& Range);
+
+	extern Map LexOrderEESOutTest;
 
 	bool LoginLexOrderEESMapSetFunction(Element& Domain, Element& Range);
 
