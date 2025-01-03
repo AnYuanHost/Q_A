@@ -741,7 +741,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		GetEleOrder(ParameterPair, 1) &= GetEleOrder(Domain, 2);
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), EEMap), EEPutElement)).MapActive(
 			ParameterPair,
-			Range
+			GetEleOrder(Range, EESEnvironment)
 		);
 
 		ZeroElementFunction(EmptyElement, ZeroElement);
@@ -2069,6 +2069,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			GetEleOrder(ParameterOrder, 2) |= EESElement;
 			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
 
+			unsigned int UIntTest = GetUIntElement((GetEleOrder(GetEleOrder(GetEleOrder(
+				EESElement, EESEnvironment), ElementEnvironment::EleEnvParameter), ElementEnvironment::EleEnvPageSize)));
+
 			NewUIntElementFunction(EmptyElement, ZeroElement);
 			GetUIntElement(ZeroElement) = 100;
 
@@ -2077,7 +2080,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 			GetEleOrder(ParameterOrder, 2) |= EESElement;
 			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
-			unsigned UIntTest = GetUIntElement(ZeroElement);
+			UIntTest = GetUIntElement(ZeroElement);
 
 			ReleaseElementFunction(EmptyElement, ZeroElement);
 

@@ -133,8 +133,9 @@ namespace Q_A {
     {
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize));
         unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-        if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd)) * PageSize +
-            GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd))) {
+        unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd)) * PageSize +
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd));
+        if (Address >= End) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
         GetEleOrder(GetEleOrder(GetEleOrder(Range, EleEnvOrder), Address / PageSize), Address % PageSize) &= GetEleOrder(Domain, 1);
