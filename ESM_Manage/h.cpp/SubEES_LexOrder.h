@@ -19,6 +19,7 @@ constexpr unsigned int		SEES_LO_Parameter		=	2;
 	constexpr unsigned int		SEES_LO_RetainPage		=	4;
 	constexpr unsigned int		SEES_LO_PageEnd			=	5;
 	constexpr unsigned int		SEES_LO_End				=	6;
+	constexpr unsigned int		SEES_LO_LazySize		=	7;
 	}
 
 	bool LexOrderEESTest(Element& Ele, Set& S);

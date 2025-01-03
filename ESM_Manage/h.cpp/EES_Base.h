@@ -49,7 +49,7 @@ constexpr unsigned int		EESParameter	=	3;
 		constexpr unsigned int		SISLazySize			=	6;
 constexpr unsigned int		EESMap			=	4;
 	constexpr unsigned int		SISMap			=	0;
-	  constexpr unsigned int	  SISMapSize	  =	  19;
+	  constexpr unsigned int	  SISMapSize	  =	  20;
 		constexpr unsigned int		SISTest				=	0;
 		constexpr unsigned int		SISNext				=	1;
 		constexpr unsigned int		SISSelect			=	2;
@@ -69,6 +69,7 @@ constexpr unsigned int		EESMap			=	4;
 		constexpr unsigned int		SISPutSuperIndex	=	16;
 		constexpr unsigned int		SISPutUInt			=	17;
 		constexpr unsigned int		SISRelease			=	18;
+		constexpr unsigned int		SISFEAddress		=	19;
 	constexpr unsigned int		EEMap		=	1;
 		constexpr unsigned int		EEExpand			=	0;
 		constexpr unsigned int		EEGetElement		=	1;
@@ -135,6 +136,10 @@ constexpr unsigned int		EESMap			=	4;
 
 	extern Map RetainElementEnvironmentSearcher;
 
+	bool ReleaseElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseElementEnvironmentSearcher;
+
 	bool SelectEES_SISFunction(Element& Domain, Element& Range);
 
 	extern Map SelectEES_SIS;
@@ -186,6 +191,14 @@ constexpr unsigned int		EESMap			=	4;
 	bool EES_SISAddressNextFunction(Element& Domain, Element& Range);
 
 	extern Map EES_SISAddressNext;
+
+	bool EES_SISFEAddressFunction(Element& Domain, Element& Range);
+
+	extern Map EES_SISFEAddress;
+
+	bool ReleaseEES_SISFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseEES_SIS;
 
 	namespace Code_Test {
 		bool EESTotalTestFunction(Element& Domain, Element& Range);
