@@ -664,7 +664,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		unsigned int AimAddress = GetUIntElement(Domain);
 
 		unsigned int RetainPage = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_RetainPage));
-		unsigned int RetainPageSize = (AimAddress + RetainPage * PageSize - 1) / PageSize;
+		unsigned int RetainPageSize = (AimAddress + RetainPage * PageSize - 1) / PageSize + 1;
 
 		unsigned int NewLazySize;
 
@@ -694,7 +694,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 			GetUIntElement(UIntElement) = RetainPageSize;
 			Element midEleOrder;
 			UIntNewElementOrderFunction(UIntElement, midEleOrder);
-			for(midI = 0;midI <= RetainPageSize;midI++){
+			for(midI = 0;midI < RetainPageSize;midI++){
 				GetEleOrder(midEleOrder, midI) &= GetEleOrder(GetEleOrder(Range, SEES_LO_Order), midI);
 			}
 			for (midI; midI < PageOrderSize; midI++) {

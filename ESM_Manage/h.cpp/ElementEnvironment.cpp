@@ -226,6 +226,8 @@ namespace Q_A {
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EleEnvParameter));
 
+        ReleaseElementFunction(EmptyElement, Range);
+
         return true;
     }
 
