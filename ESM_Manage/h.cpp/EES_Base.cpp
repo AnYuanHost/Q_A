@@ -1012,7 +1012,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 					AddressElement
 				);
 
-				GetMapElement(GetEleOrder(GetEleOrder(*ElePointer, SubEESMap), ZeroSubEESAddress)).MapActive(
+				GetMapElement(GetEleOrder(GetEleOrder(*ElePointer, SubEESMap), FirstSubEESAddress)).MapActive(
 					GetEleOrder(*ElePointer, SubEESEle),
 					AddressElement
 				);

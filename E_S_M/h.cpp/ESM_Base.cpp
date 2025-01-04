@@ -726,4 +726,11 @@ namespace Q_A {
 	}
 
 	Map CarePointer(&UniversalSet, &PointerSet, CarePointerFunction);
+
+	bool EmptyMapFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map EmptyMap(&UniversalSet, &UniversalSet, EmptyMapFunction);
 }

@@ -255,4 +255,8 @@ namespace Q_A {
 	bool CarePointerFunction(Element& Domain, Element& Range);
 	
 	extern Map CarePointer;
+
+	bool EmptyMapFunction(Element& Domain, Element& Range);
+
+	extern Map EmptyMap;
 }
