@@ -1,7 +1,7 @@
 #pragma once
-#include"../../Language/h.cpp/All_Language.h"
-#include"../../E_S_M/h.cpp/All_E_S_M.h"
-#include"../../Question_Answer/h.cpp/All_Q_A.h"
+#include"Language/h.cpp/All_Language.h"
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Question_Answer/h.cpp/All_Q_A.h"
 
 namespace Q_A {
 	bool SetPairTest(Element& Ele, Set& S);

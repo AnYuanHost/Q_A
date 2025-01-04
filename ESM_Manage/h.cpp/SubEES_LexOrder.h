@@ -2,9 +2,9 @@
 #include"ElementEnvironment.h"
 #include"ESM_Exception.h"
 #include"EES_Base.h"
-#include"../../Language/h.cpp/Stream_Base.h"
-#include"../../Math/h.cpp/Math_Base.h"
-#include"../../ESM_Manage/h.cpp/ESM_Manage_Lib.h"
+#include"Language/h.cpp/Stream_Base.h"
+#include"Math/h.cpp/Math_Base.h"
+#include"ESM_Manage/h.cpp/ESM_Manage_Lib.h"
 
 namespace Q_A {
 

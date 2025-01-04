@@ -1,8 +1,8 @@
 #pragma once
-#include"../../Math/h.cpp/Expression_Base.h"
-#include"../../I_O/h.cpp/WinFile.h"
-#include"../../Question_Answer/h.cpp/All_Q_A.h"
-#include"../../Language_IO/h.cpp/Stream_WinFile.h"
+#include"Math/h.cpp/Expression_Base.h"
+#include"I_O/h.cpp/WinFile.h"
+#include"Question_Answer/h.cpp/All_Q_A.h"
+#include"Language_IO/h.cpp/Stream_WinFile.h"
 
 namespace Q_A{
 

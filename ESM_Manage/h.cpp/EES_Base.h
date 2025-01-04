@@ -1,6 +1,6 @@
 #pragma once
-#include"../../E_S_M/h.cpp/All_E_S_M.h"
-#include"../../Math/h.cpp/Math_Base.h"
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Math/h.cpp/Math_Base.h"
 
 #include"ElementEnvironment.h"
 #include"SubEES_LexOrder.h"

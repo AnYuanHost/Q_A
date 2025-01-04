@@ -163,7 +163,7 @@ int Test_Expression()
 	Element TestScoreTree;
 
 	try {
-		Code_Test::EESTotalTestFunction(EmptyElement, TestScoreTree);
+		Code_Test::_8BitSearcherTotalTestFunction(EmptyElement, TestScoreTree);
 	}
 	catch (Element& ExceptionTree) {
 		ReleaseElementFunction(EmptyElement, ExceptionTree);
