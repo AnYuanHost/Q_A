@@ -68,7 +68,6 @@ namespace Q_A {
 
         for (unsigned int midI = 0; midI <= UCHAR_MAX; midI++) {
             New8BitElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI << 1));
-            ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midI << 1) | 0x1));
         }
 
         GetUIntElement(UIntElement) = 2;
@@ -115,6 +114,7 @@ namespace Q_A {
         for (midI = UCHAR_MAX + 1; midI > UIntAddress; midI--) {
             GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress << 1) | 0x1);
             LeastAddress = UIntAddress;
+            BoolState = true;
             for (midJ = UIntAddress + 1; midJ < midI; midJ++) {
                 if (Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midJ << 1)) == 0 &&
                     !NullElementSetTest(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ << 1) | 0x1), NullElementSet)) {
@@ -376,14 +376,14 @@ namespace Q_A {
     bool _8BitSearcherOutTestFunction(Element& Domain, Element& Range)
     {
         if (GetUIntElement(GetEleOrder(Domain, 0)) >= UCHAR_MAX) {
-            GetBoolElement(Range) = false;
+            GetBoolElement(Range) = true;
             return true;
         }
         if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) << 1) | 0x1), NullElementSet)) {
-            GetBoolElement(Range) = true;
+            GetBoolElement(Range) = false;
         }
         else {
-            GetBoolElement(Range) = false;
+            GetBoolElement(Range) = true;
         }
         return true;
     }

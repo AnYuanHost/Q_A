@@ -244,7 +244,6 @@ namespace Q_A {
 	{
 		unsigned int midI;
 		unsigned int OrderSize = GetEleOrder(Range, EESSubEES).Size / sizeof(Element);
-		unsigned int SubEESIndex;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -256,12 +255,11 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESSuperIndex);
 			ElementEqualFunction(ParaPair, BoolState);
 			if (GetBoolElement(BoolState)) {
-				SubEESIndex = midI;
 				break;
 			}
 		}
 
-		if (midI == OrderSize && OrderSize != 0) {
+		if (midI != OrderSize) {
 			Element midException;
 			NewException_ESMDefaultFunction(EmptyElement, midException);
 			GetESMException(midException) = ExcESMLoginDuplicate;
@@ -329,12 +327,12 @@ namespace Q_A {
 		for (midI = 0; midI < SubEESIndex; midI++) {
 			GetEleOrder(midOrdered, midI) &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SubEESEle), midI);
 		}
-		for (midI ++ ; midI < OrderSize; midI++) {
+		for (midI++; midI < OrderSize; midI++) {
 			GetEleOrder(midOrdered, midI - 1) &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SubEESEle), midI);
 		}
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Domain, 1), SubEESEle));
-		GetEleOrder(GetEleOrder(Domain, 1), SubEESEle) &= midOrdered;
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Domain, 1), EESSubEES));
+		GetEleOrder(GetEleOrder(Domain, 1), EESSubEES) &= midOrdered;
 
 		return true;
 	}
@@ -875,9 +873,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 		}
 
+		LeastSubEESNumber = 0;
 		unsigned int DEESF_1 = __LINE__ + 2;
 		for (midI = 0; midI < SubEESNumber; midI++) {
-			LeastSubEESNumber = 0;
 			try {
 				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 					Range, EESSubEES), midI), SubEESMap), SubEESDefragment)).MapActive(
@@ -1046,7 +1044,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 									SISAddress
 								);
 
-								//ZeroElementFunction(EmptyElement, OrderSuperIndex);
+								ZeroElementFunction(EmptyElement, OrderSuperIndex);
 
 								GetEleOrder(ParaPair, 0) |= AddressElement;
 								GetEleOrder(ParaPair, 1) |= GetEleOrder(*ElePointer, SubEESEle);
@@ -1154,23 +1152,14 @@ unsigned int LEESF_0 = __LINE__ + 1;
 									}
 								}
 
-								for (unsigned int midS = 0; midS < 100; midS+=10) {
-									Element* Test = &GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midS / 16), (midS % 16) << 1);
-									Test = Test;
-								}
 								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESMap), SISMap), SISSort)).MapActive(
 									EmptyElement,
 									Range
 								);
-
-								for (unsigned int midS = 90; midS < 100; midS++) {
-									Element* Test = &GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midS / 16), (midS % 16) << 1);
-									Test = Test;
-								}
 							}
 
 							GetEleOrder(ParaPair, 0) |= AddressElement;
-							GetEleOrder(ParaPair, 1) |= *ElePointer;
+							GetEleOrder(ParaPair, 1) |= GetEleOrder(*ElePointer, SubEESEle);
 							GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 								Range, EESSubEES), midI), SubEESMap), NewSubEESAddress)).MapActive(
 									EmptyElement,
@@ -1997,6 +1986,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			UIntNewElementOrderFunction(UIntElement, ParameterOrder);
 
 			Element SubEESSuperIndex;
+			Element SubEESSuperIndex8Bit;
 
 			NewElementEnvironmentFunction(EmptyElement, GetEleOrder(ParameterPair, 0));
 			ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
@@ -2017,10 +2007,21 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			GetUIntElement(UIntElement) = 1;
 			UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
 			CopyElementFunction(SubEESSuperIndex, GetEleOrder(ZeroElement, 0));
-			GetEleOrder(ZeroElement, 1) |= SubEESElement;
+			GetEleOrder(ZeroElement, 1) &= SubEESElement;
 			LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ZeroElement, 2));
 
-			ZeroElementFunction(EmptyElement, SubEESElement);
+			LoginSubEESEESFunction(ZeroElement, EESElement);
+
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ZeroElement);
+
+			New8BitSearcherFunction(EmptyElement, SubEESElement);
+
+			GetUIntElement(UIntElement) = 2;
+			UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex8Bit);
+			CopyElementFunction(SubEESSuperIndex8Bit, GetEleOrder(ZeroElement, 0));
+			GetEleOrder(ZeroElement, 1) &= SubEESElement;
+			LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ZeroElement, 2));
 
 			LoginSubEESEESFunction(ZeroElement, EESElement);
 
@@ -2036,6 +2037,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			NameTemplate.KeySpace[5] = '0';
 			NameTemplate.KeySpace[6] = '\0';
 
+			Element _8BitTemplate;
+			New8BitElementFunction(EmptyElement, _8BitTemplate);
+
 			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex;
 			GetEleOrder(ParameterPair, 1) |= NameTemplate;
 
@@ -2046,7 +2050,6 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				LoginElementEnvironmentSearcherFunction(ParameterPair, EESElement);
 			}
 
-			///*
 			NameTemplate.KeySpace[5] = '0';
 			for (midI = 0; midI < 10; midI++) {
 				NameTemplate.KeySpace[4] = '0' + midI;
@@ -2062,42 +2065,28 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				SortElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 			}
 
-			NameTemplate.KeySpace[4] = '0' + 0;
-			NameTemplate.KeySpace[5] = '0' + 0;
-			GetEleOrder(ParameterOrder, 0) |= SubEESSuperIndex;
-			GetEleOrder(ParameterOrder, 1) |= NameTemplate;
-			GetEleOrder(ParameterOrder, 2) |= EESElement;
-			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= _8BitTemplate;
+			for (midI = 1; midI < 11; midI++) {
+				Get8BitElement(_8BitTemplate) = midI;
 
-			unsigned int UIntTest = GetUIntElement((GetEleOrder(GetEleOrder(GetEleOrder(
-				EESElement, EESEnvironment), ElementEnvironment::EleEnvParameter), ElementEnvironment::EleEnvPageSize)));
-
-			NewUIntElementFunction(EmptyElement, ZeroElement);
-			GetUIntElement(ZeroElement) = 100;
-
-			GetEleOrder(ParameterOrder, 2) &= ZeroElement;
-			PutElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
-
-			GetEleOrder(ParameterOrder, 2) |= EESElement;
-			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
-			UIntTest = GetUIntElement(ZeroElement);
-
-			ReleaseElementFunction(EmptyElement, ZeroElement);
-
-
-			for (midI = 0; midI < 110; midI++) {
-				Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(EESElement, SISOrder), midI / 16), (midI % 16) << 1);
-				EleTest = EleTest;
+				LoginElementEnvironmentSearcherFunction(ParameterPair, EESElement);
 			}
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= _8BitTemplate;
+			for (midI = 1; midI < 11; midI+=2) {
+				Get8BitElement(_8BitTemplate) = midI;
+
+				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			SortElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 
 			DefragmentElementEnvironmentSearcherFunction(EmptyElement, EESElement);
-			//*/
 
-			for (midI = 0; midI < 110; midI++) {
-				Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(EESElement, SISOrder), midI / 16), (midI % 16) << 1);
-				EleTest = EleTest;
-			}
-
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex;
+			GetEleOrder(ParameterPair, 1) |= NameTemplate;
 			for (midI = 0; midI < 100; midI++) {
 				NameTemplate.KeySpace[4] = '0' + midI / 10;
 				NameTemplate.KeySpace[5] = '0' + midI % 10;
@@ -2112,6 +2101,12 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			LogoutSubEESEESFunction(ParameterPair, ZeroElement);
 
 			ReleaseLexOrderEESFunction(EmptyElement, ZeroElement);
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= EESElement;
+			LogoutSubEESEESFunction(ParameterPair, ZeroElement);
+
+			Release8BitSearcherFunction(EmptyElement, ZeroElement);
 
 			GetEESEnvironmentFunction(EESElement, ZeroElement);
 
