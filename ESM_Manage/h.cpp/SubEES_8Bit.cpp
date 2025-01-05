@@ -200,7 +200,7 @@ namespace Q_A {
 
         UIntAddress = GetUIntElement(Address);
 
-        Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (UIntAddress << 1) | 0x1);
+        CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (UIntAddress << 1) | 0x1), Range);
 
         Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), UIntAddress << 1)) = 0;
 

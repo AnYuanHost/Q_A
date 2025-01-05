@@ -2075,7 +2075,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
 			GetEleOrder(ParameterPair, 1) |= _8BitTemplate;
-			for (midI = 1; midI < 11; midI+=2) {
+			for (midI = 1; midI < 11; midI += 2) {
 				Get8BitElement(_8BitTemplate) = midI;
 
 				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
@@ -2085,6 +2085,47 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 			DefragmentElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 
+			RetainElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+
+			NameTemplate.KeySpace[4] = '0' + 0;
+			NameTemplate.KeySpace[5] = '0' + 0;
+			GetEleOrder(ParameterOrder, 0) |= SubEESSuperIndex;
+			GetEleOrder(ParameterOrder, 1) |= NameTemplate;
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			NewUIntElementFunction(EmptyElement, ZeroElement);
+			GetUIntElement(ZeroElement) = 100;
+
+			GetEleOrder(ParameterOrder, 2) &= ZeroElement;
+			PutElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
+
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			unsigned int UIntTest = GetUIntElement(ZeroElement);
+
+			ReleaseElementFunction(EmptyElement, ZeroElement);
+		
+			Get8BitElement(_8BitTemplate) = 2;
+			GetEleOrder(ParameterOrder, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterOrder, 1) |= _8BitTemplate;
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			NewUIntElementFunction(EmptyElement, ZeroElement);
+			GetUIntElement(ZeroElement) = 100;
+
+			GetEleOrder(ParameterOrder, 2) &= ZeroElement;
+			PutElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
+
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			UIntTest = GetUIntElement(ZeroElement);
+
+			ReleaseElementFunction(EmptyElement, ZeroElement);
+
 			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex;
 			GetEleOrder(ParameterPair, 1) |= NameTemplate;
 			for (midI = 0; midI < 100; midI++) {
@@ -2093,6 +2134,18 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
 			}
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= _8BitTemplate;
+			for (midI = 2; midI < 11; midI += 2) {
+				Get8BitElement(_8BitTemplate) = midI;
+
+				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(EESElement, SISOrder), 105 / 16), (105 % 16) << 1);
+
+			SortElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 
 			RetainElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 
