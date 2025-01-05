@@ -126,6 +126,8 @@ namespace Q_A {
 
 	extern Map CharNext;
 
+#define GetEleOrderSize(Ele) (Ele.Size / sizeof(Element))
+
 	bool ElementOrderSetTest(Element& Ele, Set& S);
 
 	extern Set ElementOrderSet;

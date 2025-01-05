@@ -1,260 +1,165 @@
 #include"Question_Base.h"
 
 namespace Q_A {
-    bool QuestionFlowNodeTest(Element& Ele, Set& S)
-    {
-        if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-            if (Ele.Size / sizeof(Element) == 5) {
-                if (ElementOrderSetTest(GetEleOrder(Ele, 0), ElementOrderSet) &&
-                    ElementOrderSetTest(GetEleOrder(Ele, 1), ElementOrderSet) &&
-                    MapSetTest(GetEleOrder(Ele, 2), MapSet) &&
-                    ElementOrderSetTest(GetEleOrder(Ele, 3), ElementOrderSet) &&
-                    ElementOrderSetTest(GetEleOrder(Ele, 4), ElementOrderSet)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
+	bool QuestionParameterNodeTest(Element& Ele, Set& S)
+	{
+		if (PointerSetTest(Ele, PointerSet)) {
+			return true;
+		}
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			unsigned int midI, OrderSize;
+			OrderSize = GetEleOrderSize(Ele);
+			for (midI = 0; midI < OrderSize; midI++) {
+				if (!QuestionParameterNodeTest(GetEleOrder(Ele, midI), S)) {
+					return false;
+				}
+			}
+		}
+		return false;
+	}
 
-    Set QuestionFlowNode(EmptyElement, QuestionFlowNodeTest);
+	Set QuestionParameterNode(EmptyElement, QuestionParameterNodeTest);
 
-    bool NewQuestionFlowNodeFunction(Element& Domain, Element& Range)
-    {
-        Range.Size = sizeof(Element) * 5;
-        Range.KeySpace = new char[Range.Size];
-        if (Range.KeySpace == nullptr) {
-            return false;
-        }
-        GetEleOrder(Range, 0) |= EmptyElement;
-        GetEleOrder(Range, 1) |= EmptyElement;
-        GetEleOrder(Range, 2) |= EmptyElement;
-        GetEleOrder(Range, 3) |= EmptyElement;
-        GetEleOrder(Range, 4) |= EmptyElement;
-        return true;
-    }
+	bool QuestionNodeSetTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 5) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, AntecedentQuestionOrder), ElementOrderSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, PostQuestionOrder), ElementOrderSet) &&
+					SuperIndexSetTest (GetEleOrder(Ele, MapInformation), SuperIndexSet) &&
+					QuestionParameterNodeTest(GetEleOrder(Ele, DomainTree), QuestionParameterNode) &&
+					QuestionParameterNodeTest(GetEleOrder(Ele, RangeTree), QuestionParameterNode)){
+					unsigned int midI, PageSize;
+					PageSize = GetEleOrderSize(GetEleOrder(Ele, AntecedentQuestionOrder));
+					for (midI = 0; midI < PageSize; midI++) {
+						if (!UIntSetTest(GetEleOrder(GetEleOrder(Ele, AntecedentQuestionOrder), midI), UIntSet)) {
+							return false;
+						}
+					}
+					PageSize = GetEleOrderSize(GetEleOrder(Ele, PostQuestionOrder));
+					for (midI = 0; midI < PageSize; midI++) {
+						if (!UIntSetTest(GetEleOrder(GetEleOrder(Ele, PostQuestionOrder), midI), UIntSet)) {
+							return false;
+						}
+					}
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
-    Map NewQuestionFlowNode(&NullElementSet, &NullElementSet, NewQuestionFlowNodeFunction);
+	Set QuestionNodeSet(EmptyElement, QuestionNodeSetTest);
 
-    bool ReleaseQuestionFlowNodeFunction(Element& Domain, Element& Range) {
-        unsigned int midI;
-        unsigned int Number;
-        Number = GetEleOrder(Range, 0).Size / sizeof(Element);
-        for (midI = 0; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
-        Number = GetEleOrder(Range, 1).Size / sizeof(Element);
-        for (midI = 0; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1));
-        Number = GetEleOrder(Range, 3).Size / sizeof(Element);
-        for (midI = 0; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 3), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 3));
-        Number = GetEleOrder(Range, 4).Size / sizeof(Element);
-        for (midI = 0; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 4));
-        ReleaseElementFunction(EmptyElement, Range);
-        return true;
-    }
+	bool NewQuestionNodeFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		GetUIntElement(UIntElement) = 5;
+		UIntNewElementOrderFunction(UIntElement, Range);
+		return true;
+	}
 
-    Map ReleaseQuestionFlowNode(&NullElementSet, &QuestionFlowNode, ReleaseQuestionFlowNodeFunction);
+	Map NewQuestionNode(&NullElementSet, &NullElementSet, NewQuestionNodeFunction);
 
-    bool AntecedentQuestionResetSizeFunction(Element& Domain, Element& Range)
-    {
-        unsigned int midI, Number;
-        Number = GetEleOrder(Range, 0).Size / sizeof(Element);
-        for (midI = 0; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
-        Number = GetUIntElement(Domain);
-        GetEleOrder(Range, 0).Size = Number * sizeof(Element);
-        GetEleOrder(Range, 0).KeySpace = new char[GetEleOrder(Range, 0).Size];
-        if (GetEleOrder(Range, 0).KeySpace == nullptr) {
-            return false;
-        }
-        return true;
-    }
+	bool SetQuestionNodeAntecedentFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, AntecedentQuestionOrder), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		GetEleOrder(Range, AntecedentQuestionOrder) &= Domain;
+		return true;
+	}
 
-    Map AntecedentQuestionResetSize(&UIntSet, &QuestionFlowNode, AntecedentQuestionResetSizeFunction);
+	Map SetQuestionNodeAntecedent(&ElementOrderSet, &QuestionNodeSet, SetQuestionNodeAntecedentFunction);
 
-    bool AntecedentQuestionResetFunction(Element& Domain, Element& Range)
-    {
-        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Domain, 1))));
-        return CopyElementFunction(GetEleOrder(Domain,0), GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Domain, 1))));
-    }
+	bool GetQuestionNodeAntecedentFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(Domain, AntecedentQuestionOrder);
+		return true;
+	}
 
-    Map AntecedentQuestionReset(&OrderedPairSet, &QuestionFlowNode, AntecedentQuestionResetFunction);
+	Map GetQuestionNodeAntecedent(&QuestionNodeSet, &NullElementSet, GetQuestionNodeAntecedentFunction);
 
-    bool PostQuestionResetSizeFunction(Element& Domain, Element& Range)
-    {
-        unsigned int midI, Number;
-        Number = GetEleOrder(Range, 1).Size / sizeof(Element);
-        for (midI = 0; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1));
-        Number = GetUIntElement(Domain);
-        GetEleOrder(Range, 1).Size = Number * sizeof(Element);
-        GetEleOrder(Range, 1).KeySpace = new char[GetEleOrder(Range, 0).Size];
-        if (GetEleOrder(Range, 1).KeySpace == nullptr) {
-            return false;
-        }
-        return true;
-    }
+	bool SetQuestionNodePostFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, PostQuestionOrder), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		GetEleOrder(Range, PostQuestionOrder) &= Domain;
+		return true;
+	}
 
-    Map PostQuestionResetSize(&UIntSet, &QuestionFlowNode, PostQuestionResetSizeFunction);
+	Map SetQuestionNodePost(&ElementOrderSet, &QuestionNodeSet, SetQuestionNodePostFunction);
 
-    bool PostQuestionResetFunction(Element& Domain, Element& Range)
-    {
-        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), GetUIntElement(GetEleOrder(Domain, 1))));
-        return CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(Range, 1), GetUIntElement(GetEleOrder(Domain, 1))));
-    }
+	bool GetQuestionNodePostFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(Range, PostQuestionOrder);
+		return true;
+	}
 
-    Map PostQuestionReset(&OrderedPairSet, &QuestionFlowNode, PostQuestionResetFunction);
+	Map GetQuestionNodePost(&QuestionNodeSet, &NullElementSet, GetQuestionNodePostFunction);
 
-    bool QuestionDomainResetSizeFunction(Element& Domain, Element& Range)
-    {
-        unsigned int midI, Number;
-        Number = GetEleOrder(Range, 3).Size / sizeof(Element);
-        for (midI = 0; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 3), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 3));
-        Number = GetUIntElement(Domain);
-        GetEleOrder(Range, 3).Size = Number * sizeof(Element);
-        GetEleOrder(Range, 3).KeySpace = new char[GetEleOrder(Range, 3).Size];
-        if (GetEleOrder(Range, 3).KeySpace == nullptr) {
-            return false;
-        }
-        return true;
-    }
+	bool SetQuestionNodeMapInformationFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, MapInformation), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		GetEleOrder(Range, MapInformation) &= Domain;
+		return true;
+	}
 
-    Map QuestionDomainResetSize(&UIntSet, &QuestionFlowNode, QuestionDomainResetSizeFunction);
+	Map SetQuestionNodeMapInformation(&SuperIndexSet, &QuestionNodeSet, SetQuestionNodeMapInformationFunction);
 
-    bool QuestionDomainResetFunction(Element& Domain, Element& Range)
-    {
-        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 3), GetUIntElement(GetEleOrder(Domain, 1))));
-        return CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(Range, 3), GetUIntElement(GetEleOrder(Domain, 1))));
-    }
+	bool GetQuestionNodeDomainFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(Domain, DomainTree);
+		return true;
+	}
 
-    Map QuestionDomainReset(&OrderedPairSet, &QuestionFlowNode, QuestionDomainResetFunction);
+	Map GetQuestionNodeDomain(&QuestionNodeSet, &NullElementSet, GetQuestionnodeDomainFunction);
 
-    bool QuestionRangeResetSizeFunction(Element& Domain, Element& Range)
-    {
-        unsigned int midI, Number;
-        Number = GetEleOrder(Range, 4).Size / sizeof(Element);
-        for (midI = 4; midI < Number; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), midI));
-        }
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 4));
-        Number = GetUIntElement(Domain);
-        GetEleOrder(Range, 4).Size = Number * sizeof(Element);
-        GetEleOrder(Range, 4).KeySpace = new char[GetEleOrder(Range, 4).Size];
-        if (GetEleOrder(Range, 4).KeySpace == nullptr) {
-            return false;
-        }
-        return true;
-    }
+	bool SetQuestionNodeDomainFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, DomainTree), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		GetEleOrder(Range, DomainTree) &= Domain;
+		return true;
+	}
 
-    Map QuestionRangeResetSize(&UIntSet, &QuestionFlowNode, QuestionDomainResetFunction);
+	Map SetQuesuionNodeDomain(&QuestionParameterNode, &QuestionNodeSet, SetQuestionNodeDomainFunction);
 
-    bool QuestionRangeResetFunction(Element& Domain, Element& Range)
-    {
-        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 4), GetUIntElement(GetEleOrder(Domain, 1))));
-        return CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(Range, 4), GetUIntElement(GetEleOrder(Domain, 1))));
-    }
+	bool GetQuestionNodeRangeFunction(Element& Domain, Element& Range)
+	{
+		Range &= GetEleOrder(Domain, RangeTree);
+		return true;
+	}
 
-    Map QuestionRangeReset(&OrderedPairSet, &QuestionFlowNode, QuestionRangeResetFunction);
+	Map GetQuestionNodeRange(&QuestionNodeSet, &NullElementSet, GetQuestionNodeRangeFunction);
 
-    bool QuestionMapResetFunction(Element& Domain, Element& Range)
-    {
-        GetEleOrder(Range, 2) |= Domain;
-        return true;
-    }
+	bool SetQuestionNodeRangeFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, RangeTree), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		GetEleOrder(Range, RangeTree) &= Domain;
+		return true;
+	}
 
-    Map QuestionMapReset(&MapSet, &QuestionFlowNode, QuestionMapResetFunction);
+	Map SetQuestionNodeRange(&QuestionParameterNode, &QuestionNodeSet, SetQuestionNodeRangeFunction);
 
-    bool QAFlowGraphTest(Element& Ele, Set& S)
-    {
-        if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-            if (Ele.Size / sizeof(Element) == 4) {
-                if (ElementOrderSetTest(GetEleOrder(Ele, 0), ElementOrderSet) &&
-                    ElementOrderSetTest(GetEleOrder(Ele, 1), ElementOrderSet) &&
-                    ElementOrderSetTest(GetEleOrder(Ele, 2), ElementOrderSet) &&
-                    ElementOrderSetTest(GetEleOrder(Ele, 3), ElementOrderSet)) {
-                    unsigned int midI, Size;
-                    Size = GetEleOrder(Ele, 0).Size / sizeof(Element);
-                    for (midI = 0; midI < Size; midI++) {
-                        if (!QuestionFlowNodeTest(GetEleOrder(GetEleOrder(Ele, 0), midI), QuestionFlowNode)) {
-                            return false;
-                        }
-                    }
-                    Size = GetEleOrder(Ele, 1).Size / sizeof(Element);
-                    for (midI = 0; midI < Size; midI++) {
-                        if (!QuestionFlowNodeTest(GetEleOrder(GetEleOrder(Ele, 1), midI), QuestionFlowNode)) {
-                            return false;
-                        }
-                    }
-                    Size = GetEleOrder(Ele, 2).Size / sizeof(Element);
-                    for (midI = 0; midI < Size; midI++) {
-                        if (!QuestionFlowNodeTest(GetEleOrder(GetEleOrder(Ele, 2), midI), QuestionFlowNode)) {
-                            return false;
-                        }
-                    }
-                    Size = GetEleOrder(Ele, 3).Size / sizeof(Element);
-                    for (midI = 0; midI < Size; midI++) {
-                        if (!QuestionFlowNodeTest(GetEleOrder(GetEleOrder(Ele, 3), midI), QuestionFlowNode)) {
-                            return false;
-                        }
-                    }
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
+	bool ReleaseQuestionNodeFunction(Element& Domain, Element& Range)
+	{
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapInformation));
 
-    Set QAFlowGraph(EmptyElement, QAFlowGraphTest);
+		ReleaseElementFunction(EmptyElement, Range);
+		return true;
+	}
 
-    bool NewQAFlowGraphFunction(Element& Domain, Element& Range)
-    {
-        Range.Size = sizeof(Element) * 4;
-        Range.KeySpace = new char[Range.Size];
-        if (Range.KeySpace == nullptr) {
-            return false;
-        }
-        return true;
-    }
-
-    Map NewQAFlowGraph(&NullElementSet, &NullElementSet, NewQAFlowGraphFunction);
-
-    bool ReleaseQAFlowGraphFunction(Element& Domain, Element& Range)
-    {
-        unsigned int midI, midJ, Size;
-        for (midJ = 0; midJ < 4; midJ++) {
-            Size = GetEleOrder(Domain, midJ).Size / sizeof(Element);
-            for (midI = 0; midI < Size; midI++) {
-                if (!GetMapElement(Domain).MapActive(EmptyElement, GetEleOrder(GetEleOrder(Range, midJ), midI))) {
-                    return false;
-                }
-            }
-            if (!ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midJ))) {
-                return false;
-            }
-        }
-        if (!ReleaseElementFunction(EmptyElement, Range)) {
-            return false;
-        }
-        return true;
-    }
-
-    Map ReleaseQAFlowGraph(&MapSet, &QAFlowGraph, ReleaseQAFlowGraphFunction);
-
+	Map ReleaseQuestionNode(&NullElementSet, &QuestionNodeSet, ReleaseQuestionNodeFunction);
 }

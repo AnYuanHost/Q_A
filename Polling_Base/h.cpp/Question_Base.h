@@ -1,66 +1,67 @@
 #pragma once
 #include"E_S_M/h.cpp/All_E_S_M.h"
-
-
+#include"Math/h.cpp/All_Math.h"
 
 namespace Q_A {
-	bool QuestionFlowNodeTest(Element& Ele, Set& S);
+	namespace QuestionNode_Struct {
+		constexpr unsigned int AntecedentQuestionOrder		= 0;
+		constexpr unsigned int PostQuestionOrder			= 1;
+		constexpr unsigned int MapInformation				= 2;
+		constexpr unsigned int DomainTree					= 3;
+		constexpr unsigned int RangeTree					= 4;
+	}
 
-	extern Set QuestionFlowNode;
+	using namespace QuestionNode_Struct;
 
-	bool NewQuestionFlowNodeFunction(Element& Domain, Element& Range);
+	bool QuestionParameterNodeTest(Element& Ele, Set& S);
 
-	extern Map NewQuestionFlowNode;
+	extern Set QuestionParameterNode;
 
-	bool ReleaseQuestionFlowNodeFunction(Element& Domain, Element& Range);
+	bool QuestionNodeSetTest(Element& Ele, Set& S);
 
-	extern Map ReleaseQuestionFlowNode;
+	extern Set QuestionNodeSet;
 
-	bool AntecedentQuestionResetSizeFunction(Element& Domain, Element& Range);
+	bool NewQuestionNodeFunction(Element& Domain, Element& Range);
 
-	extern Map AntecedentQuestionResetSize;
+	extern Map NewQuestionNode;
 
-	bool AntecedentQuestionResetFunction(Element& Domain, Element& Range);
+	bool SetQuestionNodeAntecedentFunction(Element& Domain, Element& Range);
 
-	extern Map AntecedentQuestionReset;
+	extern Map SetQuestionNodeAntecedent;
 
-	bool PostQuestionResetSizeFunction(Element& Domain, Element& Range);
+	bool GetQuestionNodeAntecedentFunction(Element& Domain, Element& Range);
 
-	extern Map PostQuestionResetSize;
+	extern Map GetQuestionNodeAntecedent;
 
-	bool PostQuestionResetFunction(Element& Domain, Element& Range);
+	bool SetQuestionNodePostFunction(Element& Domain, Element& Range);
 
-	extern Map PostQuestionReset;
+	extern Map SetQuestionNodePost;
 
-	bool QuestionDomainResetSizeFunction(Element& Domain, Element& Range);
+	bool GetQuestionNodePostFunction(Element& Domain, Element& Range);
 
-	extern Map QuestionDomainRestSize;
+	extern Map GetQuestionNodePost;
 
-	bool QuestionDomainResetFunction(Element& Domain, Element& Range);
+	bool SetQuestionNodeMapInformationFunction(Element& Domain, Element& Range);
 
-	extern Map QuestionDomainReset;
+	extern Map SetQuestionNodeMapInformation;
 
-	bool QuestionRangeResetSizeFunction(Element& Domain, Element& Range);
+	bool GetQuestionNodeDomainFunction(Element& Domain, Element& Range);
 
-	extern Map QuestionRangeResetSize;
+	extern Map GetQuestionNodeDomain;
 
-	bool QuestionRangeResetFunction(Element& Domain, Element& Range);
+	bool SetQuestionNodeDomainFunction(Element& Domain, Element& Range);
 
-	extern Map QuestionRangeReset;
+	extern Map SetQuestionNodeDomain;
 
-	bool QuestionMapResetFunction(Element& Domain, Element& Range);
+	bool GetQuestionNodeRangeFunction(Element& Domain, Element& Range);
 
-	extern Map QuestionMapReset;
+	extern Map GetQuestionNodeRange;
 
-	bool QAFlowGraphTest(Element& Ele, Set& S);
+	bool SetQuestionNodeRangeFunction(Element& Domain, Element& Range);
 
-	extern Set QAFlowGraph;
+	extern Map SetQuestionNodeRange;
 
-	bool NewQAFlowGraphFunction(Element& Domain, Element& Range);
+	bool ReleaseQuestionNodeFunction(Element& Domain, Element& Range);
 
-	extern Map NewQAFlowGraph;
-
-	bool ReleaseQAFlowGraphFunction(Element& Domain, Element& Range);
-
-	extern Map ReleaseQAFlowGraph;
+	extern Map ReleaseQuestionNode;
 }
