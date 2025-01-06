@@ -64,4 +64,73 @@ namespace Q_A {
 	bool ReleaseQuestionNodeFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseQuestionNode;
+
+	namespace QuestionNodeOrder_Struct {
+		constexpr unsigned int QNO_Order		= 0;
+		constexpr unsigned int QNO_Parameter	= 1;
+			constexpr unsigned int QNO_PageSize		= 0;
+			constexpr unsigned int QNO_First		= 1;
+			constexpr unsigned int QNO_End			= 2;
+			constexpr unsigned int QNO_ExpandSize	= 3;
+			constexpr unsigned int QNO_RetainSize	= 4;
+	}
+
+	using namespace QuestionNodeOrder_Struct;
+
+	bool QuestionNodeOrderTest(Element& Ele, Set& S);
+
+	extern Set QuestionNodeOrder;
+
+	bool NewQuestionNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map NewQuestionNodeOrder;
+
+	bool ExpandQuestionNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ExpandQuestionNodeOrder;
+
+	bool ReadQuestionNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReadQuestionNodeOrder;
+
+	bool GetQuestionNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map GetQuestionNodeOrder;
+	
+	bool PutQuestionNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map PutQuestionNodeOrder;
+
+	bool ReleaseQuestionNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseQuestionNodeOrder;
+
+	namespace QuestionMap_Struct {
+		constexpr unsigned int QM_Order_Processed		= 0;
+		constexpr unsigned int QM_Order_Tractable		= 1;
+		constexpr unsigned int QM_Order_Pending			= 2;
+		constexpr unsigned int QM_Order_Untractable		= 3;
+	}
+
+	using namespace QuestionMap_Struct;
+
+	bool QuestionMapSetTest(Element& Ele, Set& S);
+
+	extern Set QuestionMapSet;
+
+	bool ResloveQuestionMapAddressFunction(Element& Domain, Element& Range);
+
+	extern Map ResloveQuestionMapAddress;
+
+	bool CompoundQuestionMapAddressFunction(Element& Domain, Element& Range);
+
+	extern Map CompoundQuestionMapAddress;
+
+	bool NewQuestionMapFunction(Element& Domain, Element& Range);
+
+	extern Map NewQuestionMap;
+
+	bool ReleaseQuestionMapFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseQuestionMap;
 }

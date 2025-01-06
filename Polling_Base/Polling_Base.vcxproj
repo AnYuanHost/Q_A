@@ -135,6 +135,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\PollingDirven_Base.cpp" />
+    <ClCompile Include="h.cpp\PollingDriven_Base.cpp" />
     <ClCompile Include="h.cpp\PollingDriven_Zero_Base.cpp" />
     <ClCompile Include="h.cpp\Question_Base.cpp" />
   </ItemGroup>
