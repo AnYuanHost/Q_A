@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\Question_Base.h">
+    <ClInclude Include="h.cpp\QuestionNode_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="h.cpp\PollingDriven_Base.h">
@@ -26,10 +26,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="h.cpp\Question_Base.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="h.cpp\PollingDirven_Base.cpp">
+    <ClCompile Include="h.cpp\QuestionNode_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\PollingDriven_Zero_Base.cpp">

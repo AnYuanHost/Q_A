@@ -1,4 +1,4 @@
-#include"Question_Base.h"
+#include"QuestionNode_Base.h"
 
 namespace Q_A {
 	bool QuestionParameterNodeTest(Element& Ele, Set& S)
