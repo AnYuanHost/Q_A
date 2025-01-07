@@ -63,6 +63,43 @@ namespace Q_A {
 
 	extern Map GetQuestionNodePollingDriven;
 
+	bool QuestionNodeConstructMapPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map QuestionNodeConstructMapPollingDriven;
+
+	bool QuestionNodeDestructMapPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map QuestionNodeDestructMapPollingDriven;
+
+	bool QuestionNodeConstructMapMapPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map QuestionNodeConstructMapMapPollingDriven;
+
+	namespace RQNCMDPD_Domain {
+		constexpr unsigned int QuestionTreeNode = 0;
+		constexpr unsigned int EES = 1;
+		constexpr unsigned int DomainUInt = 2;
+		constexpr unsigned int EESParameter = 3;
+		constexpr unsigned int EESGetMap = 4;
+		constexpr unsigned int EESOccupyMap = 5;
+	}
+
+	bool QuestionNodeConstructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map QeustionNodeConstructMapDomainPollingDriven;
+
+	bool RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionQuestionNodeConstructMapDomainPollingDriven;
+
+	bool QuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map QuestionNodeDestructMapDomainPollingDirven;
+
+	bool RecursionQuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionQuestionNodeDestructMapDomainPollingDriven;
+
 	bool ReleasePollingDrivenFunction(Element& Domain, Element& Range);
 
 	extern Map ReleasePollingDriven;
