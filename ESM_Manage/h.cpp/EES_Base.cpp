@@ -21,18 +21,7 @@ namespace Q_A {
 									ElementOrderSetTest(
 										GetEleOrder(GetEleOrder(*EleOrder, midI), SubEESMap), ElementOrderSet
 									)) {
-									if (GetEleOrder(GetEleOrder(*EleOrder, midI), SubEESMap).Size == sizeof(Element) * EES_Sub_IS) {
-										Element* MapOrder = &GetEleOrder(GetEleOrder(*EleOrder, midI), SubEESMap);
-										for (midJ = 0; midJ < EES_Sub_IS; midJ++) {
-											if (!MapSetTest(
-												GetEleOrder(*MapOrder, midJ),
-												MapSet
-											)) {
-												return false;
-											}
-										}
-									}
-									else return false;
+									return true;
 								}
 								else return false;
 							}
@@ -748,6 +737,88 @@ unsigned int LEESF_0 = __LINE__ + 1;
 	}
 
 	Map PutElementEnvironmentSearcher(&ElementOrderSet, &ElementEnvironmentSearcher, PutElementEnvironmentSearcherFunction);
+
+	bool GetOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int SubEESIndex;
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES)); midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES))) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESEle);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESGetOccupy)).MapActive(
+				ParaPair,
+				Range
+			);
+
+		return true;
+	}
+
+	Map GetOccupyElementEnvironmentSearcher(&ElementOrderSet, &BoolSet, GetOccupyElementEnvironementFunction);
+
+	bool PutOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int SubEESIndex;
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, EESSubEES)); midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == GetEleOrderSize(GetEleOrder(Range, EESSubEES))) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 2);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, EESSubEES), SubEESIndex), SubEESMap), SubEESPutOccupy)).MapActive(
+				ParaPair,
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle)
+			);
+
+		return true;
+	}
+
+	Map PutOccupyElementEnvironmentSearcher(&ElementOrderSet, &ElementEnvironmentSearcher, PutOccupyElementEnvironmentSearcherFunction);
 
 	bool SortElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{

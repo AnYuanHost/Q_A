@@ -66,6 +66,14 @@ constexpr unsigned int		SEES_LO_Parameter		=	2;
 
 	extern Map ReadSuperIndexLexOrderEES;
 
+	bool GetOccupyLexOrderEESFunction(Element& Domain, Element& Range);
+
+	extern Map GetOccupyLexOrderEES;
+
+	bool SetOccupyLexOrderEESFunction(Element& Domain, Element& Range);
+	
+	extern Map SetOccupyLexOrderEES;
+
 	bool LoginLexOrderEESFunction(Element& Domain, Element& Range);
 
 	extern Map LoginLexOrderEES;

@@ -15,7 +15,7 @@ constexpr unsigned int EESSubEES			= 1;
 		constexpr unsigned int SubEESSuperIndex			= 0;
 		constexpr unsigned int SubEESEle				= 1;
 		constexpr unsigned int SubEESMap				= 2;
-			constexpr unsigned int SubEESMapSize		  = 18;
+			constexpr unsigned int SubEESMapSize		  = 20;
 			constexpr unsigned int		SubEESLogin				= 0;
 			constexpr unsigned int		SubEESSelect			= 1;
 			constexpr unsigned int		SubEESLogout			= 2;
@@ -34,6 +34,8 @@ constexpr unsigned int EESSubEES			= 1;
 			constexpr unsigned int		SubEESRetain			= 15;
 			constexpr unsigned int		SubEESDefragment		= 16;
 			constexpr unsigned int		SubEESOutTest			= 17;
+			constexpr unsigned int		SubEESGetOccupy			= 18;
+			constexpr unsigned int		SubEESPutOccupy			= 19;
 
 constexpr unsigned int		SISOrder		= 2;
 constexpr unsigned int		EESParameter	= 3;
@@ -129,6 +131,14 @@ constexpr unsigned int		EESGetMap		= 4;
 	bool PutElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 
 	extern Map PutElementEnvironmentSearcher;
+
+	bool GetOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map GetOccupyElementEnvironmentSearcher;
+
+	bool PutOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map PutOccupyElementEnvironemntSearcher;
 
 	bool SortElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 

@@ -31,7 +31,7 @@ namespace Q_A {
                     if (GetEleOrder(Ele, SEES_8Bit_Order).Size == sizeof(Element) * UCHAR_MAX * 2) {
                         unsigned int midI;
                         for (midI = 0; midI < UCHAR_MAX; midI++) {
-                            if (!_8BitSetTest(GetEleOrder(GetEleOrder(Ele, 1), midI << 1), _8BitSet)) {
+                            if (!_8BitSetTest(GetEleOrder(GetEleOrder(Ele, 1), midI * 3), _8BitSet)) {
                                 break;
                             }
                         }
@@ -63,11 +63,11 @@ namespace Q_A {
 
         ZeroElementFunction(EmptyElement, GetEleOrder(Range, SEES_8Bit_SuperIndex));
 
-        GetUIntElement(UIntElement) = (UCHAR_MAX + 1) << 1;
+        GetUIntElement(UIntElement) = (UCHAR_MAX + 1) * 3;
         UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SEES_8Bit_Order));
 
         for (unsigned int midI = 0; midI <= UCHAR_MAX; midI++) {
-            New8BitElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI << 1));
+            New8BitElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3));
         }
 
         GetUIntElement(UIntElement) = 2;
@@ -87,7 +87,7 @@ namespace Q_A {
     bool Select8BitSearcherFunction(Element& Domain, Element& Range)
     {
         unsigned int Address = unsigned char(GetEleOrder(Domain, 0).KeySpace[0]);
-        if (GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), Address << 1).KeySpace[0] == 0) {
+        if (GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), Address * 3).KeySpace[0] == 0) {
             GetUIntElement(Range) = UINT_MAX;
         }
         else {
@@ -112,20 +112,20 @@ namespace Q_A {
         NewBoolElementFunction(EmptyElement, BoolElement);
 
         for (midI = UCHAR_MAX + 1; midI > UIntAddress; midI--) {
-            GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress << 1) | 0x1);
+            GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress * 3) + 1);
             LeastAddress = UIntAddress;
             BoolState = true;
             for (midJ = UIntAddress + 1; midJ < midI; midJ++) {
-                if (Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midJ << 1)) == 0 &&
-                    !NullElementSetTest(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ << 1) | 0x1), NullElementSet)) {
-                    GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ << 1) | 0x1);
+                if (Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midJ * 3)) == 0 &&
+                    !NullElementSetTest(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ * 3) + 1), NullElementSet)) {
+                    GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ * 3) + 1);
                     SuperIndexGreaterFunction(ParaPair, BoolElement);
                     if (GetBoolElement(BoolElement)) {
-                        SwapElementFunction(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (LeastAddress << 1) | 0x1),
-                            GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ << 1) | 0x1));
+                        SwapElementFunction(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (LeastAddress * 3) + 1),
+                            GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ * 3) + 1));
                     }
                     LeastAddress = midJ;
-                    GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ << 1) | 0x1);
+                    GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midJ * 3) + 1);
                     BoolState = false;
                 }
             }
@@ -157,15 +157,16 @@ namespace Q_A {
 
         UIntAddress = Get8BitElement(GetEleOrder(Domain, 0));
 
-        if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress << 1) | 0x1), NullElementSet)) {
+        if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress * 3) + 1), NullElementSet)) {
             Element ExcElement;
             throw ExcElement;
         }
 
-
-        Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), UIntAddress << 1)) =
+        Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), UIntAddress * 3)) =
             Get8BitElement(GetEleOrder(Domain, 0));
-        CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress << 1) | 0x1));
+        CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress * 3) + 1));
+        NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress * 3) + 2));
+
 
         if (GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Parameter), SEES_8Bit_First)) == UINT_MAX) {
             GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Parameter), SEES_8Bit_First)) = UIntAddress;
@@ -200,9 +201,10 @@ namespace Q_A {
 
         UIntAddress = GetUIntElement(Address);
 
-        CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (UIntAddress << 1) | 0x1), Range);
+        CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (UIntAddress * 3) + 1), Range);
+        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (UIntAddress * 3) + 2));
 
-        Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), UIntAddress << 1)) = 0;
+        Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), UIntAddress * 3)) = 0;
 
         if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Parameter), SEES_8Bit_FirstLazy)) == UINT_MAX) {
             GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Parameter), SEES_8Bit_FirstLazy)) = UIntAddress;
@@ -216,7 +218,7 @@ namespace Q_A {
         if (UIntAddress == GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Parameter), SEES_8Bit_First))) {
             unsigned int midI;
             for (midI = UIntAddress + 1; midI <= UCHAR_MAX; midI++) {
-                if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI << 1)) != 0) {
+                if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI * 3)) != 0) {
                     GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Parameter), SEES_8Bit_First)) = midI;
                     return true;
                 }
@@ -235,7 +237,7 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
-        Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) << 1);
+        Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3);
 
         return true;
     }
@@ -248,7 +250,7 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
-        Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) << 1) | 0x1);
+        Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) * 3) + 1);
 
         return true;
     }
@@ -261,7 +263,7 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
-        GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) << 1) &= GetEleOrder(Domain, 1);
+        GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3) &= GetEleOrder(Domain, 1);
 
         return true;
     }
@@ -274,7 +276,7 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
-        GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) << 1) | 0x1) &= GetEleOrder(Domain, 1);
+        GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) * 3) + 1) &= GetEleOrder(Domain, 1);
 
         return true;
     }
@@ -287,7 +289,7 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
-        Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) << 1);
+        Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3);
 
         return true;
     }
@@ -300,12 +302,31 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
         
-        Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) << 1) | 0x1);
+        Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) * 3) + 1);
 
         return true;
     }
 
     Map ReadSuperIndexIn8BitSearcher(&OrderedPairSet, &NullElementSet, ReadSuperIndexIn8BitSearcherFunction);
+
+    bool GetOccupy8BitSearcherFunction(Element& Domain, Element& Range)
+    {
+        GetBoolElement(Range) = GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3 + 2));
+
+        return true;
+    }
+
+    Map GetOccupy8BitSearchar(&OrderedPairSet, &BoolSet, GetOccupy8BitSearcherFunction);
+
+    bool PutOccupy8BitSearcherFunction(Element& Domain, Element& Range)
+    {
+        GetBoolElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3 + 2)) =
+            GetBoolElement(GetEleOrder(Domain, 1));
+
+        return true;
+    }
+
+    Map PutOccupy8BitSearcher(&OrderedPairSet, &_8BitSearcher, PutOccupy8BitSearcherFunction);
 
     bool First8BitSearcherAddressFunction(Element& Domain, Element& Range)
     {
@@ -337,12 +358,12 @@ namespace Q_A {
 
         unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 
-        LazyState = Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) << 1)) == 0;
+        LazyState = Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3)) == 0;
 
         if (LazyState) {
             for (midI = Address + 1; midI <= UCHAR_MAX; midI++) {
-                if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (midI << 1) | 0x1), NullElementSet)) {
-                    if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI << 1)) == 0) {
+                if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (midI * 3) + 1), NullElementSet)) {
+                    if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI * 3)) == 0) {
                         GetUIntElement(Range) = midI;
                         return true;
                     }
@@ -351,7 +372,7 @@ namespace Q_A {
         }
         else {
             for (midI = Address + 1; midI <= UCHAR_MAX; midI++) {
-                if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI << 1)) != 0) {
+                if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI * 3)) != 0) {
                     GetUIntElement(Range) = midI;
                     return true;
                 }
@@ -379,7 +400,7 @@ namespace Q_A {
             GetBoolElement(Range) = true;
             return true;
         }
-        if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) << 1) | 0x1), NullElementSet)) {
+        if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (GetUIntElement(GetEleOrder(Domain, 0)) * 3) + 1), NullElementSet)) {
             GetBoolElement(Range) = false;
         }
         else {
@@ -395,8 +416,9 @@ namespace Q_A {
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_8Bit_SuperIndex));
 
         for (unsigned int midI = 0; midI <= UCHAR_MAX; midI++) {
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI << 1));
-            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midI << 1) | 0x1));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midI * 3) + 1));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midI * 3) + 2));
         }
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_8Bit_Order));
@@ -443,6 +465,8 @@ namespace Q_A {
         GetEleOrder(Range, EES_Base_Struct::SubEESRetain        ).KeySpace = (char*)&Retain8BitSearcher;
         GetEleOrder(Range, EES_Base_Struct::SubEESDefragment    ).KeySpace = (char*)&EmptyMap;
         GetEleOrder(Range, EES_Base_Struct::SubEESOutTest       ).KeySpace = (char*)&_8BitSearcherOutTest;
+        GetEleOrder(Range, EES_Base_Struct::SubEESGetOccupy     ).KeySpace = (char*)&GetOccupy8BitSearcher;
+        GetEleOrder(Range, EES_Base_Struct::SubEESPutOccupy     ).KeySpace = (char*)&PutOccupy8BitSearcher;
 
         return true;
     }
@@ -474,8 +498,8 @@ namespace Q_A {
             New8BitSearcherFunction(EmptyElement, _8BitSearcherElement);
 
             for (midI = 1; midI < 21; midI++) {
-                GetUIntElement(UIntElement) = midI << 1;
-                Get8BitElement(_8BitTemplate) = midI << 1;
+                GetUIntElement(UIntElement) = midI * 3;
+                Get8BitElement(_8BitTemplate) = midI * 3;
                 GetEleOrder(ParameterPair, 0) |= _8BitTemplate;
                 UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParameterPair, 1));
 
@@ -483,12 +507,12 @@ namespace Q_A {
 
                 ReleaseElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
 
-                unsigned int UIntTest = Get8BitElement(GetEleOrder(GetEleOrder(_8BitSearcherElement, SEES_8Bit_Order), (midI << 1) << 1));
+                unsigned int UIntTest = Get8BitElement(GetEleOrder(GetEleOrder(_8BitSearcherElement, SEES_8Bit_Order), (midI * 3) * 3));
                 UIntTest = UIntTest;
             }
 
             for (midI = 1; midI < 21; midI += 2) {
-                Get8BitElement(_8BitTemplate) = midI << 1;
+                Get8BitElement(_8BitTemplate) = midI * 3;
                 GetEleOrder(ParameterPair, 0) |= _8BitTemplate;
                 GetEleOrder(ParameterPair, 1) |= _8BitSearcherElement;
 

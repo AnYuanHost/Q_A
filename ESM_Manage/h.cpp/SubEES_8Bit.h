@@ -77,6 +77,14 @@ namespace Q_A {
 
 	extern Map ReadSuperIndexIn8BitSearcher;
 
+	bool GetOccupy8BitSearcherFunction(Element& Domain, Element& Range);
+	
+	extern Map GetOccupy8BitSearcher;
+
+	bool PutOccupy8BitSearcherFunction(Element& Domain, Element& Range);
+	
+	extern Map PutOccupy8BitSearcher;
+
 	bool First8BitSearcherAddressFunction(Element& Domain, Element& Range);
 
 	extern Map First8BitSearcherAddress;

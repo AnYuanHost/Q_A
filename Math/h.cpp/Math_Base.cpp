@@ -409,6 +409,7 @@ namespace Q_A {
 		if (Range.KeySpace == nullptr) {
 			return false;
 		}
+		GetBoolElement(Range) = false;
 		return true;
 	}
 
