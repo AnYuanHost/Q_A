@@ -23,12 +23,13 @@ namespace Q_A {
 	bool QuestionNodeSetTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-			if (GetEleOrderSize(Ele) == 5) {
+			if (GetEleOrderSize(Ele) == 6) {
 				if (ElementOrderSetTest(GetEleOrder(Ele, AntecedentQuestionOrder), ElementOrderSet) &&
 					ElementOrderSetTest(GetEleOrder(Ele, PostQuestionOrder), ElementOrderSet) &&
 					SuperIndexSetTest (GetEleOrder(Ele, MapInformation), SuperIndexSet) &&
 					QuestionParameterNodeTest(GetEleOrder(Ele, DomainTree), QuestionParameterNode) &&
-					QuestionParameterNodeTest(GetEleOrder(Ele, RangeTree), QuestionParameterNode)){
+					QuestionParameterNodeTest(GetEleOrder(Ele, RangeTree), QuestionParameterNode) &&
+					UIntSetTest(GetEleOrder(Ele, MapActiveState), UIntSet)){
 					unsigned int midI, PageSize;
 					PageSize = GetEleOrderSize(GetEleOrder(Ele, AntecedentQuestionOrder));
 					for (midI = 0; midI < PageSize; midI++) {
@@ -54,8 +55,11 @@ namespace Q_A {
 	bool NewQuestionNodeFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
-		GetUIntElement(UIntElement) = 5;
+		GetUIntElement(UIntElement) = 6;
 		UIntNewElementOrderFunction(UIntElement, Range);
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, MapActiveState));
+
 		return true;
 	}
 
@@ -157,6 +161,8 @@ namespace Q_A {
 	{
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapInformation));
 
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapActiveState));
+
 		ReleaseElementFunction(EmptyElement, Range);
 		return true;
 	}
@@ -173,7 +179,8 @@ namespace Q_A {
 						UIntSetTest(GetEleOrder(GetEleOrder(Ele, QNO_Parameter), QNO_First), UIntSet) &&
 						UIntSetTest(GetEleOrder(GetEleOrder(Ele, QNO_Parameter), QNO_End), UIntSet) &&
 						UIntSetTest(GetEleOrder(GetEleOrder(Ele, QNO_Parameter), QNO_ExpandSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, QNO_Parameter), QNO_RetainSize), UIntSet)) {
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele, QNO_Parameter), QNO_RetainSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele, QNO_Parameter), QNO_OrderSize), UIntSet)) {
 						unsigned int midI, midJ;
 						unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Ele, QNO_Parameter), QNO_PageSize));
 						unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Ele, QNO_Order));
@@ -194,7 +201,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Set QuestionNodeOrder(EmptyElement, QuestionNodeOrdertest);
+	Set QuestionNodeOrder(EmptyElement, QuestionNodeOrderTest);
 
 	bool NewQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
@@ -204,7 +211,7 @@ namespace Q_A {
 
 		UIntNewElementOrderFunction(UIntElement, Range);
 
-		GetUIntElement(UIntElement) = 5;
+		GetUIntElement(UIntElement) = 6;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, QNO_Parameter));
 
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_PageSize));
@@ -212,12 +219,14 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_End));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_ExpandSize));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_RetainSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize));
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_PageSize)) = 32;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_First)) = UINT_MAX;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_End)) = UINT_MAX;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_ExpandSize)) = 3;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_RetainSize)) = 4;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize)) = 0;
 
 		return true;
 	}
@@ -226,49 +235,52 @@ namespace Q_A {
 
 	bool ExpandQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QNO_Parameter), QNO_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QNO_Parameter), QNO_First));
-		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, QNO_Order));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_PageSize));
+		unsigned int QNOSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize));
+		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, QNO_Order));
 
-		if (End / PageSize == OrderSize) {
+		if (QNOSize / PageSize == OrderSize) {
 			unsigned int midI;
-			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QNO_Parameter), QNO_ExpandSize));
+			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_ExpandSize));
 			Element UIntElement;
 			Element EleOrder;
 			NewUIntElementFunction(EmptyElement, UIntElement);
 			GetUIntElement(UIntElement) = OrderSize + ExpandSize;
 			UIntNewElementOrderFunction(UIntElement, EleOrder);
 			for (midI = 0; midI < OrderSize; midI++) {
-				GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Domain, QNO_Order), midI);
+				GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Range, QNO_Order), midI);
 			}
 			GetUIntElement(UIntElement) = PageSize;
 			for (midI; midI < OrderSize + ExpandSize; midI++) {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(EleOrder, midI));
 			}
 
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, QNO_Order));
-			GetEleOrder(Domain, QNO_Order) &= EleOrder;
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, QNO_Order));
+			GetEleOrder(Range, QNO_Order) &= EleOrder;
 		}
 
-		GetUIntElement(Range) = End;
-		GetUIntElement(GetEleOrder(GetEleOrder(Domain, QNO_Parameter), QNO_End))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize))++;
 
 		return true;
 	}
 
-	Map ExpandQuestionNodeOrder(&QuestionNodeOrder, &UIntSet, ExpandQuestionNodeOrderFunction);
+	Map ExpandQuestionNodeOrder(&NullElementSet, &QuestionNodeOrder, ExpandQuestionNodeOrderFunction);
 
 	bool ReadQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_End));
-
-		if (Address >= End) {
+		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_OrderSize));
+		if (Address >= OrderSize) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_PageSize));
+
+		if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Order), Address / PageSize), Address % PageSize), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
 
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Order), Address / PageSize), Address % PageSize);
 
@@ -281,8 +293,9 @@ namespace Q_A {
 	{
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_End));
+		unsigned int Start = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_First));
 
-		if (Address >= End) {
+		if (Address >= End || Address < Start) {
 			Element ExcElement;
 			throw ExcElement;
 		}
@@ -290,6 +303,32 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_PageSize));
 
 		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Order), Address / PageSize), Address % PageSize);
+
+		unsigned int midI;
+
+		if (Address == Start) {
+			for (midI = Start + 1; midI < End; midI++) {
+				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Order), midI / PageSize), midI % PageSize), NullElementSet)) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_First)) = midI;
+					break;
+				}
+			}
+			if (midI >= End) {
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_First)) = UINT_MAX;
+			}
+		}
+
+		if (Address == End) {
+			for (midI = End - 1; midI != UINT_MAX; midI--) {
+				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Order), midI / PageSize), midI % PageSize), NullElementSet)) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_End)) = midI;
+					break;
+				}
+			}
+			if (midI == UINT_MAX) {
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_End)) = UINT_MAX;
+			}
+		}
 
 		return true;
 	}
@@ -299,21 +338,55 @@ namespace Q_A {
 	bool PutQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_End));
+		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize));
 
-		if (Address >= End) {
+		if (Address >= OrderSize) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_PageSize));
 
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, QNO_Order), Address / PageSize), Address % PageSize), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
 		GetEleOrder(GetEleOrder(GetEleOrder(Range, QNO_Order), Address / PageSize), Address % PageSize) &= Range;
+
+		unsigned int Start = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_First));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_End));
+
+		if (Address < Start) {
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_First)) = Address;
+		}
+		if (End == UINT_MAX) {
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_End)) = Address;
+		}
+		else {
+			if (Address > End) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_End)) = Address;
+			}
+		}
 
 		return true;
 	}
 
-	Map PutQuestionNodeOrder(&OrderedPairSet, &QuestionNodeSet, PutQuestionNodeOrderFunction);
+	Map PutQuestionNodeOrder(&OrderedPairSet, &QuestionNodeOrder, PutQuestionNodeOrderFunction);
+
+	bool QuestionNodeOrderEmptyTestFunction(Element& Domain, Element& Range)
+	{
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, QNO_Parameter), QNO_First)) == UINT_MAX) {
+			GetBoolElement(Range) = true;
+		}
+		else {
+			GetBoolElement(Range) = false;
+		}
+
+		return true;
+	}
+
+	Map QuestionNodeOrderEmptyTest(&QuestionNodeOrder, &BoolSet, QuestionNodeOrderEmptyTestFunction);
 
 	bool ReleaseQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{

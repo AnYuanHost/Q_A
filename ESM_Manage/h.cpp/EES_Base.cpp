@@ -1,7 +1,6 @@
 #include"EES_Base.h"
 
 namespace Q_A {
-
 	using namespace EES_Base_Struct;
 
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S)

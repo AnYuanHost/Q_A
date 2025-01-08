@@ -188,6 +188,10 @@ namespace Q_A {
 
 	extern Set PointerSet;
 
+	bool NewPointerElementFunction(Element& Domain, Element& Range);
+
+	extern Map NewPointerElement;
+
 #define GetPointerSElement(Ele,Index) (((void**)Ele.KeySpace)[Index])
 
 	bool PointerSSetTest(Element& Ele, Set& S);

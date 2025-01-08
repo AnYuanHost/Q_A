@@ -128,7 +128,10 @@ namespace Q_A {
 		QuestionNodeConstructMapDomainPollingDrivenFunction(ParaPair,
 			GetEleOrder(GetEleOrder(Range, PD_MapElement), 0));
 
-		QuestionNodeConstructMapMapPollingDrivenFunction(EmptyElement, Range);
+		QuestionNodeConstructMapMapPollingDrivenFunction(
+			GetEleOrder(GetEleOrder(Range, PD_QuestionNode), MapInformation), 
+			GetEleOrder(GetEleOrder(Range, PD_MapElement), 2)
+		);
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, PD_QuestionNode), RangeTree);
 		QuestionNodeConstructMapDomainPollingDrivenFunction(ParaPair,
@@ -163,10 +166,14 @@ namespace Q_A {
 		return true;
 	}
 
-	Map QuestionNodeConstructMapMapPollingDriven(&NullElementSet, &PollingDrivenSet, QuestionNodeConstructMapMapPollingDrivenFunction);
+	Map QuestionNodeConstructMapMapPollingDriven(&SuperIndexSet, &NullElementSet, QuestionNodeConstructMapMapPollingDrivenFunction);
 
 	bool QuestionNodeConstructMapDomainPollingDrivenFunction(Element& Domain, Element& Range)
 	{
+		if (NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet)) {
+			return true;
+		}
+
 		using namespace RQNCMDPD_Domain;
 		Element UIntElement;
 		GetUIntElement(UIntElement) = 6;
@@ -203,12 +210,15 @@ namespace Q_A {
 
 		Element DomainElement;
 		
-		GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 3;
+		GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 6;
 
 		UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), DomainElement);
 
 		GetEleOrder(DomainElement, EES) |= GetEleOrder(Domain, EES);
 		GetEleOrder(DomainElement, DomainUInt) |= GetEleOrder(Domain, DomainUInt);
+		GetEleOrder(DomainElement, EESParameter) |= GetEleOrder(Domain, EESParameter);
+		GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
+		GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
 
 		if (ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode), ElementOrderSet)) {
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
@@ -240,6 +250,10 @@ namespace Q_A {
 
 	bool QuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range)
 	{
+		if (NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet)) {
+			return true;
+		}
+
 		using namespace RQNCMDPD_Domain;
 		Element UIntElement;
 		GetUIntElement(UIntElement) = 6;
@@ -276,12 +290,15 @@ namespace Q_A {
 
 		Element DomainElement;
 
-		GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 3;
+		GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 6;
 
 		UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), DomainElement);
 
 		GetEleOrder(DomainElement, EES) |= GetEleOrder(Domain, EES);
 		GetEleOrder(DomainElement, DomainUInt) |= GetEleOrder(Domain, DomainUInt);
+		GetEleOrder(DomainElement, EESParameter) |= GetEleOrder(Domain, EESParameter);
+		GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
+		GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
 
 		if (ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode), ElementOrderSet)) {
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));

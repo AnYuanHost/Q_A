@@ -9,6 +9,13 @@ namespace Q_A {
 		constexpr unsigned int MapInformation				= 2;
 		constexpr unsigned int DomainTree					= 3;
 		constexpr unsigned int RangeTree					= 4;
+		constexpr unsigned int MapActiveState				= 5;
+	}
+
+	namespace QuestionNode_StateCode {
+		constexpr unsigned int Error		= 0;
+		constexpr unsigned int Wait			= 1;
+		constexpr unsigned int Finish		= 2;
 	}
 
 	using namespace QuestionNode_Struct;
@@ -73,6 +80,7 @@ namespace Q_A {
 			constexpr unsigned int QNO_End			= 2;
 			constexpr unsigned int QNO_ExpandSize	= 3;
 			constexpr unsigned int QNO_RetainSize	= 4;
+			constexpr unsigned int QNO_OrderSize	= 5;
 	}
 
 	using namespace QuestionNodeOrder_Struct;
@@ -100,6 +108,10 @@ namespace Q_A {
 	bool PutQuestionNodeOrderFunction(Element& Domain, Element& Range);
 
 	extern Map PutQuestionNodeOrder;
+
+	bool QuestionNodeOrderEmptyTestFunction(Element& Domain, Element& Range);
+
+	extern Map QuestionNodeOrderEmptyTest;
 
 	bool ReleaseQuestionNodeOrderFunction(Element& Domain, Element& Range);
 

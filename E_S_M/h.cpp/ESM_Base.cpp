@@ -548,6 +548,19 @@ namespace Q_A {
 
 	Set PointerSet(EmptyElement, PointerSetTest);
 
+	bool NewPointerElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(void*);
+		Range.KeySpace = new char[sizeof(void*)];
+		if (Range.KeySpace == nullptr) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+		GetPointerElement(Range) = nullptr;
+		return true;
+	}
+
+	Map NewPointerElement(&NullElementSet, &NullElementSet, NewPointerElementFunction);
+
 	bool PointerSSetTest(Element& Ele, Set& S)
 	{
 		return Ele.Size % sizeof(void*) == 0;

@@ -13,6 +13,12 @@ namespace Q_A {
 			constexpr unsigned int SEES_8Bit_FirstLazy		= 1;
 	}
 
+	namespace SubEES_8Bit_Code {
+		constexpr unsigned int Quote_ElementEnvironmentSearcher		= 0;
+		constexpr unsigned int Quote_ElementEnvironment				= 1;
+		constexpr unsigned int Quote_PollingDrivenZero				= 2;
+	}
+
 	using namespace SubEES_8Bit;
 
 	bool _8BitSetTest(Element& Ele, Set& S);

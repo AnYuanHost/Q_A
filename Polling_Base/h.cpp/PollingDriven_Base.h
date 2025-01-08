@@ -13,12 +13,15 @@ namespace Q_A {
 			constexpr unsigned int PD_Map_Map			= 2;
 		constexpr unsigned int PD_QuestionNode	= 4;
 		constexpr unsigned int PD_Parameter		= 5;
+			constexpr unsigned int PD_Thread			= 0;
 		constexpr unsigned int PD_Map			= 6;
-			constexpr unsigned int PD_EES_Map			= 1;
+			constexpr unsigned int PD_EES_Map			= 0;
 				constexpr unsigned int PD_EES_Occupy			= 0;
 				constexpr unsigned int PD_EES_RelieveOccupy		= 1;
 				constexpr unsigned int PD_EES_Get				= 2;
 				constexpr unsigned int PD_EES_Put				= 3;
+			constexpr unsigned int PD_Ele_Map			= 1;
+				constexpr unsigned int PD_Ele_MapActie			= 0;
 	}
 
 	using namespace PollingDriven_Struct;

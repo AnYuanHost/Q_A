@@ -132,11 +132,13 @@
     <ClInclude Include="h.cpp\PollingDriven_Base.h" />
     <ClInclude Include="h.cpp\PollingDriven_Zero_Base.h" />
     <ClInclude Include="h.cpp\QuestionNode_Base.h" />
+    <ClInclude Include="h.cpp\ZeroPollingDriven.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\PollingDriven_Base.cpp" />
     <ClCompile Include="h.cpp\PollingDriven_Zero_Base.cpp" />
     <ClCompile Include="h.cpp\QuestionNode_Base.cpp" />
+    <ClCompile Include="h.cpp\ZeroPollingDriven.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
