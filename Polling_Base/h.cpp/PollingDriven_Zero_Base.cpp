@@ -4,7 +4,7 @@ namespace Q_A {
 	bool PollingDrivenZeroTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-			if (GetEleOrderSize(Ele) == 5) {
+			if (GetEleOrderSize(Ele) == 8) {
 				return true;
 			}
 		}
@@ -19,7 +19,7 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		GetUIntElement(UIntElement) = 6;
+		GetUIntElement(UIntElement) = 8;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		GetUIntElement(UIntElement) = 3;
@@ -147,6 +147,37 @@ namespace Q_A {
 
 	Map PDZConstructMapDomain(&OrderedPairSet, &NullElementSet, PDZConstructMapDomainFunction);
 
+	bool PDZSelectMapFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), PDZ_PMapSet);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PDZ_Map), PDZ_PMapSet_Map), PDZ_PMapSet_Select)).MapActive(
+			ParaPair,
+			Range
+		);
+
+		if (!NullElementSetTest(Range, NullElementSet)) {
+			return true;
+		}
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), PDZ_UMapSet);
+		SelectUniversalMapSearcherOrderFunction(ParaPair, Range);
+
+		if (!NullElementSetTest(Range, NullElementSet)) {
+			return true;
+		}
+
+		SuperIndexToElementRQFunction(GetEleOrder(Domain, 0), Range);
+
+		return true;
+	}
+
+	Map PDZSelectMap(&OrderedPairSet, &NullElementSet, PDZSelectMapFunction);
+
 	bool PDZDestructMapDomainFunction(Element& Domain, Element& Range)
 	{
 		using namespace RQNCMDPD_Domain;
@@ -186,6 +217,8 @@ namespace Q_A {
 
 	bool PollingDrivenZeroActiveFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_StateCode;
+
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 		
@@ -210,22 +243,48 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		for (midI = Start; midI < End && midI < OrderSize; midI++) {
+		for (midI = Start; midI <= End && midI < OrderSize; midI++) {
 			if (NullElementSetTest(GetEleOrder(*ActiveOrder, midI), NullElementSet)) {
 				continue;
 			}
+
+			if (GetUIntElement(GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapActiveState)) != QN_Zero) {
+				continue;
+			}
+
+			GetUIntElement(GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapActiveState)) = QN_Wait;
 
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), DomainTree);
 			GetEleOrder(ParaPair, 1) |= Range;
 			PDZConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 0));
 
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapInformation);
+			GetEleOrder(ParaPair, 1) |= Range;
+			PDZSelectMapFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 2));
+
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), RangeTree);
 			GetEleOrder(ParaPair, 1) |= Range;
 			PDZConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 1));
 
+			try {
+				ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, PDZ_ActiveMap));
+			}
+			catch (Element& ExcElement) {
+
+			}
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), DomainTree);
+			GetEleOrder(ParaPair, 1) |= Range;
+			PDZDestructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 0));
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), RangeTree);
+			GetEleOrder(ParaPair, 1) |= Range;
+			PDZDestructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 1));
+
+			GetUIntElement(GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapActiveState)) = QN_Success;
 		}
 
-		return false;
+		return true;
 	}
 
 	Map PollingDrivenZeroActive;

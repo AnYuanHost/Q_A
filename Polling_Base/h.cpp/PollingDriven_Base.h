@@ -1,6 +1,7 @@
 #pragma once
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"QuestionNode_Base.h"
+#include"MapSearcher/h.cpp/UniversalMapSearcher.h"
 
 namespace Q_A {
 	namespace PollingDriven_Struct {
@@ -12,9 +13,11 @@ namespace Q_A {
 			constexpr unsigned int PD_Map_Range			= 1;
 			constexpr unsigned int PD_Map_Map			= 2;
 		constexpr unsigned int PD_QuestionNode	= 4;
-		constexpr unsigned int PD_Parameter		= 5;
+		constexpr unsigned int PD_UMapSet		= 5;
+		constexpr unsigned int PD_PMapSet		= 6;
+		constexpr unsigned int PD_Parameter		= 7;
 			constexpr unsigned int PD_Thread			= 0;
-		constexpr unsigned int PD_Map			= 6;
+		constexpr unsigned int PD_Map			= 8;
 			constexpr unsigned int PD_EES_Map			= 0;
 				constexpr unsigned int PD_EES_Occupy			= 0;
 				constexpr unsigned int PD_EES_RelieveOccupy		= 1;
@@ -22,6 +25,8 @@ namespace Q_A {
 				constexpr unsigned int PD_EES_Put				= 3;
 			constexpr unsigned int PD_Ele_Map			= 1;
 				constexpr unsigned int PD_Ele_MapActie			= 0;
+			constexpr unsigned int PD_PMapSet_Map		= 2;
+				constexpr unsigned int PD_PMapSet_Select		= 0;
 	}
 
 	using namespace PollingDriven_Struct;

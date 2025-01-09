@@ -9,19 +9,23 @@ namespace Q_A {
 		constexpr unsigned int PDZ_EES				= 1;
 		constexpr unsigned int PDZ_PDOrder			= 2;
 		constexpr unsigned int PDZ_ActiveMap		= 3;
-		constexpr unsigned int PDZ_Parameter		= 4;
+		constexpr unsigned int PDZ_UMapSet			= 4;
+		constexpr unsigned int PDZ_PMapSet			= 5;
+		constexpr unsigned int PDZ_Parameter		= 6;
 			constexpr unsigned int PDZ_RecursionGraph		= 0;
 			constexpr unsigned int PDZ_RecursionMap			= 1;
 				constexpr unsigned int PDZ_RecursionEnd				= 0;
 				constexpr unsigned int PDZ_RecursionRelease			= 1;
 			constexpr unsigned int PDZ_RecursionState		= 2;
-		constexpr unsigned int PDZ_Map				= 5;
+		constexpr unsigned int PDZ_Map				= 7;
 			constexpr unsigned int PDZ_QM_Map				= 0;
 			constexpr unsigned int PDZ_EES_Map				= 1;
 				constexpr unsigned int PDZ_EES_Get					= 0;
 				constexpr unsigned int PDZ_EES_Put					= 1;
 				constexpr unsigned int PDZ_EES_Occupy				= 2;
 				constexpr unsigned int PDZ_EES_RelieveOccupy		= 3;
+			constexpr unsigned int PDZ_PMapSet_Map			= 2;
+				constexpr unsigned int PDZ_PMapSet_Select			= 0;
 	}
 
 	using namespace PollingDriven_Zero_Struct;
@@ -63,6 +67,10 @@ namespace Q_A {
 	bool PDZConstructMapDomainFunction(Element& Domain, Element& Range);
 
 	extern Map PDZConstructMapDomain;
+
+	bool PDZSelectMapFunction(Element& Domain, Element& Range);
+
+	extern Map PDZSelectMap;
 
 	bool PDZDestructMapDomainFunction(Element& Domain, Element& Range);
 

@@ -140,6 +140,11 @@
     <ClCompile Include="h.cpp\QuestionNode_Base.cpp" />
     <ClCompile Include="h.cpp\ZeroPollingDriven.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MapSearcher\MapSearcher.vcxproj">
+      <Project>{65ec0207-aa4b-4bd9-935f-76ccaecd8693}</Project>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

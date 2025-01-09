@@ -10,12 +10,18 @@ namespace Q_A {
 		constexpr unsigned int DomainTree					= 3;
 		constexpr unsigned int RangeTree					= 4;
 		constexpr unsigned int MapActiveState				= 5;
+		constexpr unsigned int LastAddress					= 6;
+		constexpr unsigned int NextAddress					= 7;
 	}
 
 	namespace QuestionNode_StateCode {
-		constexpr unsigned int Error		= 0;
-		constexpr unsigned int Wait			= 1;
-		constexpr unsigned int Finish		= 2;
+		constexpr unsigned int QN_Zero			= 0;
+		constexpr unsigned int QN_Untractable	= 1;
+		constexpr unsigned int QN_Tractable		= 2;
+		constexpr unsigned int QN_Pending		= 3;
+		constexpr unsigned int QN_Untractable	= 4;
+		constexpr unsigned int QN_Wait			= 5;
+		constexpr unsigned int QN_Success		= 6;
 	}
 
 	using namespace QuestionNode_Struct;
@@ -72,6 +78,38 @@ namespace Q_A {
 
 	extern Map ReleaseQuestionNode;
 
+	namespace QuestionFlowMap_Struct {
+		constexpr unsigned int QFM_Order				= 0;
+		constexpr unsigned int QFM_FEAddress			= 1;
+			constexpr unsigned int QFM_ProcessedF				= 0;
+			constexpr unsigned int QFM_TractableF				= 1;
+			constexpr unsigned int QFM_PendingF					= 2;
+			constexpr unsigned int QFM_UntractableF				= 3;
+			constexpr unsigned int QFM_ProcessedE				= 4;
+			constexpr unsigned int QFM_TractableE				= 5;
+			constexpr unsigned int QFM_PendingE					= 6;
+			constexpr unsigned int QFM_UntractableE				= 7;
+		constexpr unsigned int QFM_Parameter			= 2;
+			constexpr unsigned int QFM_PageSize					= 0;
+			constexpr unsigned int QFM_ExpandSize				= 1;
+			constexpr unsigned int QFM_RetainSize				= 2;
+			constexpr unsigned int QFM_End					= 3;
+			constexpr unsigned int QFM_LazyNumber				= 4;
+	}
+
+	bool QuestionFlowMapTest(Element& Ele, Set& S);
+
+	extern Set QuestionFlowMap;
+
+	bool NewQuestionFlowMapFunction(Element& Domain, Element& Range);
+	
+	extern Map NewQuestionFlowMap;
+
+	bool ReleaseQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseQuestionFlowMap;
+
+	/*
 	namespace QuestionNodeOrder_Struct {
 		constexpr unsigned int QNO_Order		= 0;
 		constexpr unsigned int QNO_Parameter	= 1;
@@ -145,4 +183,6 @@ namespace Q_A {
 	bool ReleaseQuestionMapFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseQuestionMap;
+	*/
+
 }
