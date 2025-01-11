@@ -253,6 +253,346 @@ namespace Q_A {
 
 	Map NewQuestionFlowMap(&NullElementSet, &NullElementSet, NewQuestionFlowMapFunction);
 
+	bool ExpandQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, QFM_Order));
+
+		if (End == PageSize * OrderSize) {
+			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+			unsigned int midI;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element EleOrder;
+			GetUIntElement(UIntElement) = OrderSize + ExpandSize;
+			UIntNewElementOrderFunction(UIntElement, EleOrder);
+			
+			GetUIntElement(UIntElement) = PageSize;
+			for (midI = 0; midI < OrderSize; midI++) {
+				GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Domain, QFM_Order), midI);
+			}
+			for (midI; midI < OrderSize + ExpandSize; midI++) {
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(EleOrder, midI));
+			}
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, QFM_Order));
+			GetEleOrder(Domain, QFM_Order) &= EleOrder;
+		}
+
+		GetUIntElement(Range) = End;
+		GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Order), QFM_End))++;
+
+		return true;
+	}
+
+	Map ExpandQuestionFlowMap(&QuestionFlowMap, &UIntSet, ExpandQuestionFlowMapFunction);
+
+	bool DefragmentQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map DefragmengtQuestionFlowMap(&NullElementSet, &QuestionFlowMap, DefragmentQuestionFlowMapFunction);
+
+	bool GetQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
+
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize), Address % PageSize);
+
+		return true;
+	}
+
+	Map GetQuestionFlowMap(&OrderedPairSet, &NullElementSet, GetQuestionFlowMapFunction);
+
+	bool PutQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
+
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), Address / PageSize), Address % PageSize) &= GetEleOrder(Domain, 1);
+
+		return true;
+	}
+
+	Map PutQuestionFlowMap(&OrderedPairSet, &QuestionFlowMap, PutQuestionFlowMapFunction);
+
+	bool ReadQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
+
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize), Address% PageSize);
+
+		return true;
+	}
+
+	Map ReadQuestionFlowMap(&OrderedPairSet, &NullElementSet, ReadQuestionFlowMapFunction);
+
+	bool FirstTractableQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_FEAddress), QFM_TractableF));
+
+		return true;
+	}
+
+	Map FirstTractableQuestionFlowMap(&QuestionFlowMap, &UIntSet, FirstTractableQuestionFlowMapFunction);
+
+	bool FirstPendingQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_FEAddress), QFM_PendingF));
+
+		return true;
+	}
+
+	Map FirstPendingQuestionFlowMap(&QuestionFlowMap, &UIntSet, FirstPendingQuestionFlowMapFunction);
+
+	bool NextQuestionFlowMapAddressFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 1), QFM_Order), Address / PageSize), Address % PageSize), NextAddress));
+
+		return true;
+	}
+
+	Map NextQuestionFlowMapAddress(&OrderedPairSet, &UIntSet, NextQuestionFlowMapAddressFunction);
+
+	bool BackPushQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_StateCode;
+
+		unsigned int midI, midJ;
+		unsigned int Start, End;
+		unsigned int PostQuestionOrderSize;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
+
+		unsigned int NodeAddress, NextNodeAddress;
+		unsigned int NodeLastAddress, NodeNextAddress;
+		unsigned int PendingAddress;
+		unsigned int PostAddress;
+		unsigned int PostAntecedentSize;
+
+		NodeAddress = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FEAddress), QFM_TractableF));
+
+		unsigned int** PostAddressArray = new unsigned int* [0];
+		unsigned int PostNumber = 0;
+		unsigned int PostAddressArrayPageSize = 16;
+		bool PostAddState;
+		unsigned int PostAddAddress;
+
+		Element* TractableNode;
+		Element* PendingNode;
+		Element* PostNode;
+
+		while (1) {
+			if (NodeAddress == UINT_MAX) {
+				break;
+			}
+
+			TractableNode = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), NodeAddress / PageSize), NodeAddress % PageSize);
+			NextNodeAddress = GetUIntElement(GetEleOrder(*TractableNode, NextAddress));
+			if (GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) == QN_Success) {
+				NodeLastAddress = GetUIntElement(GetEleOrder(*TractableNode, LastAddress));
+				NodeNextAddress = NextNodeAddress;
+				if (NodeLastAddress != UINT_MAX) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress)) =
+						NodeNextAddress;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = NodeNextAddress;
+				}
+				if (NodeNextAddress != UINT_MAX) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress)) =
+						NodeLastAddress;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeLastAddress;
+				}
+
+				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE));
+				if (NodeLastAddress == UINT_MAX) {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE))
+						= GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF))
+						= NodeAddress;
+					GetUIntElement(GetEleOrder(*TractableNode, NextAddress)) 
+					= GetUIntElement(GetEleOrder(*TractableNode, LastAddress)) = UINT_MAX;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
+						= NodeAddress;
+					GetUIntElement(GetEleOrder(*TractableNode, LastAddress)) = NodeLastAddress;
+					GetUIntElement(GetEleOrder(*TractableNode, NextAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) = NodeAddress;
+				}
+				GetUIntElement(GetEleOrder(*TractableNode, NextAddress)) = UINT_MAX;
+
+				PendingAddress = GetUIntElement(GetEleOrder(GetEleOrder(*TractableNode, PostQuestionOrder), 0));
+				PendingNode = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), PendingAddress / PageSize), PendingAddress % PageSize);
+				NodeLastAddress = GetUIntElement(GetEleOrder(*PendingNode, LastAddress));
+				NodeNextAddress = GetUIntElement(GetEleOrder(*PendingNode, NextAddress));
+
+				if (NodeLastAddress != UINT_MAX) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
+						= NodeNextAddress;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF)) = NodeNextAddress;
+				}
+				if (NodeNextAddress != UINT_MAX) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress))
+						= NodeLastAddress;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = NodeLastAddress;
+				}
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*TractableNode, PostQuestionOrder), 0));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(*TractableNode, PostQuestionOrder));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*PendingNode, AntecedentQuestionOrder), 0));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(*PendingNode, AntecedentQuestionOrder));
+
+				GetEleOrder(*TractableNode, PostQuestionOrder) &= GetEleOrder(*PendingNode, PostQuestionOrder);
+
+				PostQuestionOrderSize = GetEleOrderSize(GetEleOrder(*TractableNode, PostQuestionOrder));
+				for (midI = 0; midI < PostQuestionOrderSize; midI++) {
+					if (NullElementSetTest(GetEleOrder(GetEleOrder(*TractableNode, PostQuestionOrder), midI), NullElementSet)) {
+						continue;
+					}
+					PostAddress = GetUIntElement(GetEleOrder(GetEleOrder(*TractableNode, PostQuestionOrder), midI));
+					PostAddState = true;
+					for (midJ = 0; midJ < PostNumber; midJ++) {
+						if (PostAddress > PostAddressArray[midJ / PostAddressArrayPageSize][midJ % PostAddressArrayPageSize]) {
+							PostAddAddress = midJ;
+						}
+						if (PostAddress == PostAddressArray[midJ / PostAddressArrayPageSize][midJ % PostAddressArrayPageSize]) {
+							PostAddState = false;
+							break;
+						}
+					}
+					if (PostAddState) {
+						if (PostNumber % PostAddressArrayPageSize == 0) {
+							unsigned int** NewAddress;
+							NewAddress = new unsigned int* [(PostNumber / PostAddressArrayPageSize) + 1];
+							for (midJ = 0; midJ < PostNumber / PostAddressArrayPageSize; midJ++) {
+								NewAddress[midI] = PostAddressArray[midI];
+							}
+							NewAddress[midI] = new unsigned int[PostAddressArrayPageSize];
+							delete[] PostAddressArray;
+							PostAddressArray = NewAddress;
+						}
+						for (midJ = PostAddAddress; midJ < PostNumber; midJ++) {
+							PostAddressArray[(midJ + 1) / PostAddressArrayPageSize][(midJ + 1) % PostAddressArrayPageSize]
+								= PostAddressArray[midJ / PostAddressArrayPageSize][midJ % PostAddressArrayPageSize];
+						}
+						PostAddressArray[PostAddAddress / PostAddressArrayPageSize][PostAddAddress % PostAddressArrayPageSize] = PostAddress;
+					}
+					else {
+
+					}
+					PostNode = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), PostAddress / PageSize), PostAddress % PageSize), AntecedentQuestionOrder);
+					PostAntecedentSize = GetEleOrderSize((*PostNode));
+					for (midJ = 0; midJ < PostAntecedentSize; midJ++) {
+						if (NullElementSetTest(GetEleOrder(*PostNode, midJ), NullElementSet)) {
+							continue;
+						}
+						if (PendingAddress == GetUIntElement(GetEleOrder(*PostNode, midJ))) {
+							GetUIntElement(GetEleOrder(*PostNode, midJ)) = NodeAddress;
+							break;
+						}
+					}
+				}
+
+				ReleaseQuestionNodeFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), PendingAddress / PageSize), PendingAddress % PageSize));
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_LazyNumber))++;
+
+				GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) = QN_Processed;
+			}
+
+			NodeAddress = NextNodeAddress;
+		}
+
+		bool PendingState;
+		Element* UntractableEle;
+		unsigned int UntractableAddress;
+		unsigned int TractableAddress;
+
+		for (midI = 0; midI < PostNumber; midI++) {
+			UntractableAddress = PostAddressArray[midI / PostAddressArrayPageSize][midI % PostAddressArrayPageSize];
+			UntractableEle = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), UntractableAddress / PageSize), UntractableAddress % PageSize);
+			PendingState = true;
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ++) {
+				TractableAddress = GetUIntElement(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ));
+				if (QN_Processed != GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState))) {
+					PendingState = false;
+					break;
+				}
+			}
+
+			if (PendingState) {
+				NodeNextAddress = GetUIntElement(GetEleOrder(*UntractableEle, NextAddress));
+				NodeLastAddress = GetUIntElement(GetEleOrder(*UntractableEle, LastAddress));
+				if(NodeLastAddress != UINT_MAX){
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress% PageSize), NextAddress))
+						= NodeNextAddress;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = NodeLastAddress;
+				}
+				if (NodeNextAddress != UINT_MAX) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeNextAddress / PageSize), NodeLastAddress % PageSize), LastAddress))
+						= NodeLastAddress;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeNextAddress;
+				}
+
+				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range , QFM_FEAddress), QFM_UntractableE));
+				if (NodeLastAddress != UINT_MAX) {
+					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress% PageSize), NextAddress))
+						= UntractableAddress;
+					GetUIntElement(GetEleOrder(*UntractableEle, LastAddress)) = NodeLastAddress;
+					GetUIntElement(GetEleOrder(*UntractableEle, NextAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = UntractableAddress;
+
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF))
+						= GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE))
+						= UntractableAddress;
+					GetUIntElement(GetEleOrder(*UntractableEle, NextAddress))
+						= GetUIntElement(GetEleOrder(*UntractableEle, LastAddress))
+						= UINT_MAX;
+				}
+			}
+		}
+
+		for (midI = 0; midI < PostNumber / PostAddressArrayPageSize; midI++) {
+			delete[] PostAddressArray[midI];
+		}
+		delete[] PostAddressArray;
+
+		return true;
+	}
+
+	Map BackPushQuestionFlowMap(&NullElementSet, &QuestionFlowMap, BackPushQuestionFlowMapFunction);
+
 	bool ReleaseQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF));

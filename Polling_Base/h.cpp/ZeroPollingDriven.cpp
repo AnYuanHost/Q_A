@@ -77,65 +77,6 @@ namespace Q_A {
 
         SetPollingDrivenZeroEESFunction(EESElement, Range);
 
-        Element QuestionMap;
-        NewQuestionMapFunction(EmptyElement, QuestionMap);
-
-        Element QuestionNode;
-
-        NewQuestionNodeFunction(EmptyElement, QuestionNode);
-
-        GetUIntElement(UIntElement) = 1;
-        UIntNewElementOrderFunction(UIntElement, ZeroElement);
-
-        NewUIntElementFunction(EmptyElement, GetEleOrder(ZeroElement, 0));
-
-        GetUIntElement(GetEleOrder(ZeroElement, 0)) = QM_Order_Untractable << 62 | 0;
-
-        SetQuestionNodePostFunction(ZeroElement, QuestionNode);
-
-        //Get Initialize SuperIndex To Map Information
-
-        Element* LeafElement;
-
-        LeafElement = new Element;
-
-        NewOrderedPairFunction(EmptyElement, *LeafElement);
-        CopyElementFunction(_8BitSuperIndex, GetEleOrder(*LeafElement, 0));
-        New8BitElementFunction(EmptyElement, GetEleOrder(*LeafElement, 1));
-
-        Get8BitElement(GetEleOrder(*LeafElement, 1)) = SubEES_8Bit_Code::Quote_PollingDrivenZero;
-
-        NewPointerElementFunction(EmptyElement, GetEleOrder(QuestionNode, RangeTree));
-
-        GetPointerElement(GetEleOrder(QuestionNode, RangeTree)) = LeafElement;
-
-        ExpandQuestionNodeOrderFunction(EmptyElement, GetEleOrder(QuestionMap, QM_Order_Pending));
-
-        GetUIntElement(UIntElement) = 0;
-        GetEleOrder(ParameterOrder, 0) |= UIntElement;
-        GetEleOrder(ParameterOrder, 1) &= QuestionNode;
-        PutQuestionNodeOrderFunction(ParameterOrder, GetEleOrder(QuestionMap, QM_Order_Pending));
-
-        NewQuestionNodeFunction(EmptyElement, QuestionNode);
-
-        GetUIntElement(UIntElement) = 1;
-        UIntNewElementOrderFunction(UIntElement, ZeroElement);
-
-        GetUIntElement(GetEleOrder(ZeroElement, 0)) = QM_Order_Pending << 62 | 0;
-
-        SetQuestionNodeAntecedentFunction(ZeroElement, QuestionNode);
-
-        //Get RecursionEnd Map SuperIndex To Map SuperIndex
-
-        ExpandQuestionNodeOrderFunction(EmptyElement, GetEleOrder(QuestionMap, QM_Order_Untractable));
-
-        GetUIntElement(UIntElement) = 0;
-        GetEleOrder(ParameterOrder, 0) |= UIntElement;
-        GetEleOrder(ParameterOrder, 1) &= QuestionNode;
-        PutQuestionNodeOrderFunction(ParameterOrder, GetEleOrder(QuestionMap, QM_Order_Untractable));
-
-        SetPollingDrivenZeroParaRecursionMapFunction(QuestionMap, Range);
-
         return true;
     }
 

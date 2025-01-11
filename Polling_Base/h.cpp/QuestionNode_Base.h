@@ -16,7 +16,7 @@ namespace Q_A {
 
 	namespace QuestionNode_StateCode {
 		constexpr unsigned int QN_Zero			= 0;
-		constexpr unsigned int QN_Untractable	= 1;
+		constexpr unsigned int QN_Processed		= 1;
 		constexpr unsigned int QN_Tractable		= 2;
 		constexpr unsigned int QN_Pending		= 3;
 		constexpr unsigned int QN_Untractable	= 4;
@@ -104,6 +104,42 @@ namespace Q_A {
 	bool NewQuestionFlowMapFunction(Element& Domain, Element& Range);
 	
 	extern Map NewQuestionFlowMap;
+
+	bool ExpandQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map ExpandQuestionFlowMap;
+
+	bool DefragmentQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentQuestionFlowMap;
+
+	bool GetQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map GetQuestionFlowMap;
+
+	bool PutQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map PutQuestionFlowMap;
+
+	bool ReadQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map ReadQuestionFlowMap;
+
+	bool FirstTractableQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map FirstTractableQuestionFlowMap;
+
+	bool FirstPendingQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map FirstPendingQuestionFlowMap;
+
+	bool NextQuestionFlowMapAddressFunction(Element& Domain, Element& Range);
+
+	extern Map NextQuestionFlowMapAddress;
+
+	bool BackPushQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map BackPushQuestionFlowMap;
 
 	bool ReleaseQuestionFlowMapFunction(Element& Domain, Element& Range);
 

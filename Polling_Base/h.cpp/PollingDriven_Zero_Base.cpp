@@ -1,6 +1,11 @@
 #include"PollingDriven_Zero_Base.h"
 
 namespace Q_A {
+
+	using namespace PollingDriven_Zero_Struct;
+
+	using namespace PDZRecursionStateCode;
+
 	bool PollingDrivenZeroTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
@@ -149,34 +154,12 @@ namespace Q_A {
 
 	bool PDZSelectMapFunction(Element& Domain, Element& Range)
 	{
-		Element ParaPair;
-		NewOrderedPairFunction(EmptyElement, ParaPair);
-
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), PDZ_PMapSet);
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PDZ_Map), PDZ_PMapSet_Map), PDZ_PMapSet_Select)).MapActive(
-			ParaPair,
-			Range
-		);
-
-		if (!NullElementSetTest(Range, NullElementSet)) {
-			return true;
-		}
-
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), PDZ_UMapSet);
-		SelectUniversalMapSearcherOrderFunction(ParaPair, Range);
-
-		if (!NullElementSetTest(Range, NullElementSet)) {
-			return true;
-		}
-
-		SuperIndexToElementRQFunction(GetEleOrder(Domain, 0), Range);
+		SelectPollingDrivenZero_MapSearcherFunction(Domain, Range);
 
 		return true;
 	}
 
-	Map PDZSelectMap(&OrderedPairSet, &NullElementSet, PDZSelectMapFunction);
+	Map PDZSelectMap(&SuperIndexSet, &NullElementSet, PDZSelectMapFunction);
 
 	bool PDZDestructMapDomainFunction(Element& Domain, Element& Range)
 	{
@@ -221,87 +204,156 @@ namespace Q_A {
 
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
-		
-		QuestionNodeOrderEmptyTestFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionGraph), QM_Order_Tractable), BoolElement);
-		if (GetBoolElement(BoolElement)) {
-			return true;
-		}
 
-		unsigned int midI;
-		unsigned int OrderSize, Start, End;
+		Element NodeAddress;
+		NewUIntElementFunction(EmptyElement, NodeAddress);
 
-		OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, PDZ_Parameter), PDZ_RecursionGraph), QM_Order_Tractable), QNO_Parameter), QNO_OrderSize));
-		Start = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, PDZ_Parameter), PDZ_RecursionGraph), QM_Order_Tractable), QNO_Parameter), QNO_First));
-		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, PDZ_Parameter), PDZ_RecursionGraph), QM_Order_Tractable), QNO_Parameter), QNO_End));
-
-		Element* ActiveOrder = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, PDZ_Parameter), PDZ_RecursionGraph), QM_Order_Tractable), QNO_Order);
+		Element ActiveNode;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		for (midI = Start; midI <= End && midI < OrderSize; midI++) {
-			if (NullElementSetTest(GetEleOrder(*ActiveOrder, midI), NullElementSet)) {
-				continue;
+		FirstTractableQuestionFlowMapFunction(Range, NodeAddress);
+
+		while(1){
+			if (GetUIntElement(NodeAddress) == UINT_MAX) {
+				break;
 			}
 
-			if (GetUIntElement(GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapActiveState)) != QN_Zero) {
-				continue;
+			GetEleOrder(ParaPair, 0) |= NodeAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionGraph);
+			ReadQuestionFlowMapFunction(ParaPair, ActiveNode);
+
+			if (GetUIntElement(GetEleOrder(ActiveNode, MapActiveState)) == QN_Tractable) {
+				GetUIntElement(GetEleOrder(ActiveNode, MapActiveState)) = QN_Wait;
+
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(ActiveNode, DomainTree);
+				GetEleOrder(ParaPair, 1) |= Range;
+				PDZConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 0));
+
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(ActiveNode, MapInformation);
+				GetEleOrder(ParaPair, 1) |= Range;
+				PDZSelectMapFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 2));
+
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(ActiveNode, RangeTree);
+				GetEleOrder(ParaPair, 1) |= Range;
+				PDZConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 1));
+
+				try {
+					ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, PDZ_ActiveMap));
+				}
+				catch (Element& ExcElement) {
+
+				}
+
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(ActiveNode, DomainTree);
+				GetEleOrder(ParaPair, 1) |= Range;
+				PDZDestructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 0));
+
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(ActiveNode, RangeTree);
+				GetEleOrder(ParaPair, 1) |= Range;
+				PDZDestructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 1));
+
+				GetUIntElement(GetEleOrder(ActiveNode, MapActiveState)) = QN_Success;
 			}
 
-			GetUIntElement(GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapActiveState)) = QN_Wait;
+			GetEleOrder(ParaPair, 0) |= NodeAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionGraph);
+			NextQuestionFlowMapAddressFunction(ParaPair, NodeAddress);
+		}
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), DomainTree);
-			GetEleOrder(ParaPair, 1) |= Range;
-			PDZConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 0));
+		ZeroElementFunction(EmptyElement, NodeAddress);
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapInformation);
-			GetEleOrder(ParaPair, 1) |= Range;
-			PDZSelectMapFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 2));
+		return true;
+	}
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), RangeTree);
-			GetEleOrder(ParaPair, 1) |= Range;
-			PDZConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 1));
+	Map PollingDrivenZeroActive(&NullElementSet, &PollingDrivenZero, PollingDrivenZeroActiveFunction);
 
-			try {
-				ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, PDZ_ActiveMap));
+	bool PollingDrivenZeroReplacePendingFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+		using namespace QuestionFlowMap_Struct;
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ZeroElement;
+
+		Element PendingAddress;
+		NewUIntElementFunction(EmptyElement, PendingAddress);
+		Element TractableAddress;
+		NewUIntElementFunction(EmptyElement, TractableAddress);
+
+		unsigned int NodeLastAddress;
+		unsigned int NodeNextAddress;
+
+		Element PDZQNElement;
+		Element PDZMapSuperIndex;
+		Element PDZMap;
+
+		Element TractableElement;
+
+		Element* PDZQFMMap;
+		PDZQFMMap = &GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionGraph);
+
+		while (1) {
+			if (GetUIntElement(PendingAddress) == UINT_MAX) {
+				break;
 			}
-			catch (Element& ExcElement) {
+
+			GetEleOrder(ParaPair, 0) |= PendingAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(ParaPair, PDZQNElement);
+
+			PDZMapSuperIndex |= GetEleOrder(PDZQNElement, MapInformation);
+			SelectPollingDrivenZero_MapSearcherFunction(PDZMapSuperIndex, PDZMap);
+
+			if (!NullElementSetTest(PDZMap, NullElementSet)) {
+				ExpandQuestionFlowMapFunction(*PDZQFMMap, TractableAddress);
+
+				NewQuestionNodeFunction(EmptyElement, TractableElement);
+
+				GetEleOrder(TractableElement, AntecedentQuestionOrder) &= GetEleOrder(PDZQNElement, AntecedentQuestionOrder);
+
+				GetUIntElement(UIntElement) = 1;
+				UIntNewElementOrderFunction(UIntElement, ZeroElement);
+
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ZeroElement, 0));
+				GetUIntElement(GetEleOrder(ZeroElement, 0)) = GetUIntElement(PendingAddress);
+				SetQuestionNodePostFunction(ZeroElement, TractableElement);
+
+
+
+				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableE));
+				if (NodeLastAddress == UINT_MAX) {
+					
+				}
+				else {
+
+				}
 
 			}
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), DomainTree);
-			GetEleOrder(ParaPair, 1) |= Range;
-			PDZDestructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 0));
-
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(*ActiveOrder, midI), RangeTree);
-			GetEleOrder(ParaPair, 1) |= Range;
-			PDZDestructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, PDZ_ActiveMap), 1));
-
-			GetUIntElement(GetEleOrder(GetEleOrder(*ActiveOrder, midI), MapActiveState)) = QN_Success;
+			GetEleOrder(ParaPair, 0) |= PendingAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionGraph);
+			NextQuestionFlowMapAddressFunction(ParaPair, PendingAddress);
 		}
 
 		return true;
 	}
 
-	Map PollingDrivenZeroActive;
-
-	bool PollingDrivenZeroReplaceFunction(Element& Domain, Element& Range)
-	{
-		return false;
-	}
-
-	Map PollingDrivenZeroReplace;
+	Map PollingDrivenZeroReplacePending;
 
 	bool PollingDrivenZeroPushFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		return BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionGraph));
 	}
 
-	Map PollingDrivenZeroPush;
+	Map PollingDrivenZeroPush(&NullElementSet, &PollingDrivenZero, PollingDrivenPushFunction);
 
 	bool PollingDrivenZeroMainFunction(Element& Domain, Element& Range)
 	{
@@ -314,7 +366,7 @@ namespace Q_A {
 	{
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PDZ_ActiveMap));
 
-		ReleaseQuestionMapFunction(EmptyElement, GetEleOrder(Range, PDZ_QuestionMap));
+		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, PDZ_QuestionMap));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionState));
 

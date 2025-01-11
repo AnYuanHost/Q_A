@@ -1,6 +1,46 @@
 #include "PollingDriven_Base.h"
 
 namespace Q_A {
+
+	using namespace PollingDriven_Struct;
+
+	Element PollingDrivenZero_MapSearcher;
+
+	bool InitializePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		using namespace PDZ_MS_Parameter;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = PDZ_MS_MapNumber;
+
+		return true;
+	}
+
+	Map InitializePollingDrivenZero_MapSearcher(&NullElementSet, &NullElementSet, InitializePollingDrivenZero_MapSearcherFunction);
+
+	bool SelectPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map SelectPollingDrivenZero_MapSearcher(&SuperIndexSet, &NullElementSet, SelectPollingDrivenZero_MapSearcherFunction);
+
+	bool InTestPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map InTestPollingDrivenZero_MapSearcher(&SuperIndexSet, &BoolSet, InTestPollingDrivenZero_MapSearcherFunction);
+
+	bool ReleasePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map ReleasePollingDrivenZero_MapSearcher(&NullElementSet, &UniversalSet, ReleasePollingDrivebZero_MapSearcherFunction);
+
 	bool PollingDrivenSetTest(Element& Ele, Set& S)
 	{
 		return true;

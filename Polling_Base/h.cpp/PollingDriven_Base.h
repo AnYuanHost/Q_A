@@ -4,6 +4,29 @@
 #include"MapSearcher/h.cpp/UniversalMapSearcher.h"
 
 namespace Q_A {
+
+	extern Element PollingDrivenZero_MapSearcher;
+
+	namespace PDZ_MS_Parameter {
+		constexpr unsigned int PDZ_MS_MapNumber = 6;
+	}
+
+	bool InitializePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map InitializePollingDrivenZero_MapSearcher;
+
+	bool SelectPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map SelectPollingDrivenZero_MapSearcher;
+
+	bool InTestPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map InTestPollingDrivenZero_MapSearcher;
+
+	bool ReleasePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map ReleasePollingDrivenZero_MapSearcher;
+
 	namespace PollingDriven_Struct {
 		constexpr unsigned int PD_SuperIndex	= 0;
 		constexpr unsigned int PD_EES			= 1;
@@ -19,7 +42,7 @@ namespace Q_A {
 			constexpr unsigned int PD_Thread			= 0;
 		constexpr unsigned int PD_Map			= 8;
 			constexpr unsigned int PD_EES_Map			= 0;
-				constexpr unsigned int PD_EES_Occupy			= 0;
+				constexpr unsigned int PD_EES_Occupy			= 0; 
 				constexpr unsigned int PD_EES_RelieveOccupy		= 1;
 				constexpr unsigned int PD_EES_Get				= 2;
 				constexpr unsigned int PD_EES_Put				= 3;
@@ -28,8 +51,6 @@ namespace Q_A {
 			constexpr unsigned int PD_PMapSet_Map		= 2;
 				constexpr unsigned int PD_PMapSet_Select		= 0;
 	}
-
-	using namespace PollingDriven_Struct;
 
 	bool PollingDrivenSetTest(Element& Ele, Set& S);
 
@@ -84,12 +105,12 @@ namespace Q_A {
 	extern Map QuestionNodeConstructMapMapPollingDriven;
 
 	namespace RQNCMDPD_Domain {
-		constexpr unsigned int QuestionTreeNode = 0;
-		constexpr unsigned int EES = 1;
-		constexpr unsigned int DomainUInt = 2;
-		constexpr unsigned int EESParameter = 3;
-		constexpr unsigned int EESGetMap = 4;
-		constexpr unsigned int EESOccupyMap = 5;
+		constexpr unsigned int QuestionTreeNode			= 0;
+		constexpr unsigned int EES						= 1;
+		constexpr unsigned int DomainUInt				= 2;
+		constexpr unsigned int EESParameter				= 3;
+		constexpr unsigned int EESGetMap				= 4;
+		constexpr unsigned int EESOccupyMap				= 5;
 	}
 
 	bool QuestionNodeConstructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);

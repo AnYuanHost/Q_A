@@ -17,8 +17,11 @@ namespace Q_A {
 				constexpr unsigned int PDZ_RecursionEnd				= 0;
 				constexpr unsigned int PDZ_RecursionRelease			= 1;
 			constexpr unsigned int PDZ_RecursionState		= 2;
+			constexpr unsigned int PDZ_RecursionSuperIndex	= 3;
+				constexpr unsigned int PDZ_RSI_PushBase				= 0;
 		constexpr unsigned int PDZ_Map				= 7;
 			constexpr unsigned int PDZ_QM_Map				= 0;
+				constexpr unsigned int PDZ_QM_BackPush				= 0;
 			constexpr unsigned int PDZ_EES_Map				= 1;
 				constexpr unsigned int PDZ_EES_Get					= 0;
 				constexpr unsigned int PDZ_EES_Put					= 1;
@@ -28,7 +31,10 @@ namespace Q_A {
 				constexpr unsigned int PDZ_PMapSet_Select			= 0;
 	}
 
-	using namespace PollingDriven_Zero_Struct;
+	namespace PDZRecursionStateCode {
+		constexpr unsigned int PDZ_Recursion	= 0;
+		constexpr unsigned int PDZ_End			= 1;
+	}
 
 	bool PollingDrivenZeroTest(Element& Ele, Set& S);
 
@@ -80,9 +86,9 @@ namespace Q_A {
 	
 	extern Map PollingDrivenZeroActive;
 
-	bool PollingDrivenZeroReplaceFunction(Element& Domain, Element& Range);
+	bool PollingDrivenZeroReplacePendingFunction(Element& Domain, Element& Range);
 
-	extern Map PollingDrivenZeroReplace;
+	extern Map PollingDrivenZeroReplacePending;
 
 	bool PollingDrivenZeroPushFunction(Element& Domain, Element& Range);
 
