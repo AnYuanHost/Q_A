@@ -369,7 +369,6 @@ namespace Q_A {
 		using namespace QuestionNode_StateCode;
 
 		unsigned int midI, midJ;
-		unsigned int Start, End;
 		unsigned int PostQuestionOrderSize;
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
@@ -437,35 +436,6 @@ namespace Q_A {
 				}
 				GetUIntElement(GetEleOrder(*TractableNode, NextAddress)) = UINT_MAX;
 
-				PendingAddress = GetUIntElement(GetEleOrder(GetEleOrder(*TractableNode, PostQuestionOrder), 0));
-				PendingNode = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), PendingAddress / PageSize), PendingAddress % PageSize);
-				NodeLastAddress = GetUIntElement(GetEleOrder(*PendingNode, LastAddress));
-				NodeNextAddress = GetUIntElement(GetEleOrder(*PendingNode, NextAddress));
-
-				if (NodeLastAddress != UINT_MAX) {
-					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
-						= NodeNextAddress;
-				}
-				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF)) = NodeNextAddress;
-				}
-				if (NodeNextAddress != UINT_MAX) {
-					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress))
-						= NodeLastAddress;
-				}
-				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = NodeLastAddress;
-				}
-
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*TractableNode, PostQuestionOrder), 0));
-				ReleaseElementFunction(EmptyElement, GetEleOrder(*TractableNode, PostQuestionOrder));
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*PendingNode, AntecedentQuestionOrder), 0));
-				ReleaseElementFunction(EmptyElement, GetEleOrder(*PendingNode, AntecedentQuestionOrder));
-
-				GetEleOrder(*TractableNode, PostQuestionOrder) &= GetEleOrder(*PendingNode, PostQuestionOrder);
-
 				PostQuestionOrderSize = GetEleOrderSize(GetEleOrder(*TractableNode, PostQuestionOrder));
 				for (midI = 0; midI < PostQuestionOrderSize; midI++) {
 					if (NullElementSetTest(GetEleOrder(GetEleOrder(*TractableNode, PostQuestionOrder), midI), NullElementSet)) {
@@ -502,21 +472,7 @@ namespace Q_A {
 					else {
 
 					}
-					PostNode = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), PostAddress / PageSize), PostAddress % PageSize), AntecedentQuestionOrder);
-					PostAntecedentSize = GetEleOrderSize((*PostNode));
-					for (midJ = 0; midJ < PostAntecedentSize; midJ++) {
-						if (NullElementSetTest(GetEleOrder(*PostNode, midJ), NullElementSet)) {
-							continue;
-						}
-						if (PendingAddress == GetUIntElement(GetEleOrder(*PostNode, midJ))) {
-							GetUIntElement(GetEleOrder(*PostNode, midJ)) = NodeAddress;
-							break;
-						}
-					}
 				}
-
-				ReleaseQuestionNodeFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), PendingAddress / PageSize), PendingAddress % PageSize));
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_LazyNumber))++;
 
 				GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) = QN_Processed;
 			}
