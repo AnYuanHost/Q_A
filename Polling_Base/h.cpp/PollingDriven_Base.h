@@ -5,27 +5,6 @@
 
 namespace Q_A {
 
-	extern Element PollingDrivenZero_MapSearcher;
-
-	namespace PDZ_MS_Parameter {
-		constexpr unsigned int PDZ_MS_MapNumber = 6;
-	}
-
-	bool InitializePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
-
-	extern Map InitializePollingDrivenZero_MapSearcher;
-
-	bool SelectPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
-
-	extern Map SelectPollingDrivenZero_MapSearcher;
-
-	bool InTestPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
-
-	extern Map InTestPollingDrivenZero_MapSearcher;
-
-	bool ReleasePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
-
-	extern Map ReleasePollingDrivenZero_MapSearcher;
 
 	namespace PollingDriven_Struct {
 		constexpr unsigned int PD_SuperIndex	= 0;

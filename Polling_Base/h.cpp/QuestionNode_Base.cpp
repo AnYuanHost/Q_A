@@ -489,7 +489,7 @@ namespace Q_A {
 			UntractableAddress = PostAddressArray[midI / PostAddressArrayPageSize][midI % PostAddressArrayPageSize];
 			UntractableEle = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), UntractableAddress / PageSize), UntractableAddress % PageSize);
 			PendingState = true;
-			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ++) {
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ+=2) {
 				TractableAddress = GetUIntElement(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ));
 				if (QN_Processed != GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState))) {

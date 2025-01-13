@@ -4,6 +4,34 @@
 #include"Question_Answer/h.cpp/All_Q_A.h"
 
 namespace Q_A {
+	extern Element PollingDrivenZero_MapSearcher;
+
+	namespace PDZ_MS_Parameter {
+		constexpr unsigned int PDZ_MS_MapNumber = 6;
+		constexpr unsigned int PDZ_MS_AskReplace		= 0;
+		constexpr unsigned int PDZ_MS_Replace			= 1;
+		constexpr unsigned int PDZ_MS_RecyclePD			= 2;
+		constexpr unsigned int PDZ_MS_NewPD				= 3;
+		constexpr unsigned int PDZ_MS_Push				= 4;
+		constexpr unsigned int PDZ_MS_RecycleMap		= 5;
+	}
+
+	bool InitializePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map InitializePollingDrivenZero_MapSearcher;
+
+	bool SelectPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map SelectPollingDrivenZero_MapSearcher;
+
+	bool InTestPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map InTestPollingDrivenZero_MapSearcher;
+
+	bool ReleasePollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map ReleasePollingDrivenZero_MapSearcher;
+
 	namespace PollingDriven_Zero_Struct {
 		constexpr unsigned int PDZ_QuestionMap		= 0;
 		constexpr unsigned int PDZ_EES				= 1;
@@ -33,7 +61,13 @@ namespace Q_A {
 
 	namespace PDZRecursionStateCode {
 		constexpr unsigned int PDZ_Recursion	= 0;
-		constexpr unsigned int PDZ_End			= 1;
+		constexpr unsigned int PDZ_AskReplace	= 1;
+		constexpr unsigned int PDZ_Replace		= 2;
+		constexpr unsigned int PDZ_RecyclePD	= 3;
+		constexpr unsigned int PDZ_NewPD		= 4;
+		constexpr unsigned int PDZ_Push			= 5;
+		constexpr unsigned int PDZ_RecycleMap	= 6;
+		constexpr unsigned int PDZ_End			= 7;
 	}
 
 	bool PollingDrivenZeroTest(Element& Ele, Set& S);
@@ -86,19 +120,65 @@ namespace Q_A {
 	
 	extern Map PollingDrivenZeroActive;
 
+	bool PollingDrivenZeroReplaceTractableFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroReplaceTractable;
+
 	bool PollingDrivenZeroReplacePendingFunction(Element& Domain, Element& Range);
 
 	extern Map PollingDrivenZeroReplacePending;
 
-	bool PollingDrivenZeroPushFunction(Element& Domain, Element& Range);
+	bool PollingDrivenZeroRecursionPushFunction(Element& Domain, Element& Range);
 
-	extern Map PollingDrivenZeroPush;
+	extern Map PollingDrivenRecursionZeroPush;
+
+	bool PollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroRecursionRecycle;
 
 	bool PollingDrivenZeroMainFunction(Element& Domain, Element& Range);
 
 	extern Map PollingDrivenZeroMain;
 
+	bool PollingDrivenZeroAskReplaceFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroAskReplace;
+	
+	bool PollingDrivenZeroReplaceFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroReplace;
+
+	bool PollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroRecyclePD;
+
+	bool PollingDrivenZeroNewPDFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenNewPD;
+
+	bool PollingDrivenZeroPushFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroPush;
+
+	bool PollingDrivenZeroRecycleMapFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroRecycleMap;
+
 	bool ReleasePollingDrivenZeroFunction(Element& Domain, Element& Range);
 
 	extern Map ReleasePollingDrivenZero;
+
+	extern Element RecursionSuperIndex;
+
+	bool InitializeRecursionSuperIndexFunction(Element& Domain, Element& Range);
+	
+	extern Map InitializeRecursionSuperIndex;
+
+	bool PDZRecursionSuperIndexTestFunction(Element& Domain, Element& Range);
+
+	extern Map PDZRecursionSuperIndexTest;
+
+	bool ReleaseRecursionSuperIndexFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseRecursionSuperIndex;
 }
