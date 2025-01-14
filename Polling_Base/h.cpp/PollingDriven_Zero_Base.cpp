@@ -600,26 +600,32 @@ namespace Q_A {
 				case PDZ_AskReplace:
 					CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_AskReplace),
 						GetEleOrder(PendingElement, MapInformation));
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionState)) = PDZ_Replace;
 					break;
 				case PDZ_Replace:
 					CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Replace),
 						GetEleOrder(PendingElement, MapInformation));
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionState)) = PDZ_RecyclePD;
 					break;
 				case PDZ_RecyclePD:
 					CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_RecyclePD),
 						GetEleOrder(PendingElement, MapInformation));
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionState)) = PDZ_NewPD;
 					break;
 				case PDZ_NewPD:
 					CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_NewPD),
 						GetEleOrder(PendingElement, MapInformation));
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionState)) = PDZ_Push;
 					break;
 				case PDZ_Push:
 					CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Push),
 						GetEleOrder(PendingElement, MapInformation));
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionState)) = PDZ_RecycleMap;
 					break;
 				case PDZ_RecycleMap:
 					CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Push),
 						GetEleOrder(PendingElement, MapInformation));
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_Parameter), PDZ_RecursionState)) = PDZ_AskReplace;
 					break;
 				}
 
@@ -663,7 +669,7 @@ namespace Q_A {
 				GetQuestionNodeAntecedentFunction(PDZRElement, ZeroElement);
 				SetQuestionNodeAntecedentFunction(ZeroElement, PendingElement);
 
-				GetUIntElement(UIntElement) = 2;
+				GetUIntElement(UIntElement) = 2; 
 				UIntNewElementOrderFunction(UIntElement, ZeroElement);
 				NewUIntElementFunction(EmptyElement, GetEleOrder(ZeroElement, 0));
 				NewUIntElementFunction(EmptyElement, GetEleOrder(ZeroElement, 1));
@@ -714,7 +720,19 @@ namespace Q_A {
 
 	bool PollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ProcessedAddress;
+		NewUIntElementFunction(EmptyElement, ProcessedAddress);
+
+
+
+		return true;
 	}
 
 	Map PollingDrivenZeroRecursionRecycle;

@@ -93,8 +93,9 @@ namespace Q_A {
 			constexpr unsigned int QFM_PageSize					= 0;
 			constexpr unsigned int QFM_ExpandSize				= 1;
 			constexpr unsigned int QFM_RetainSize				= 2;
-			constexpr unsigned int QFM_End					= 3;
+			constexpr unsigned int QFM_End						= 3;
 			constexpr unsigned int QFM_LazyNumber				= 4;
+			constexpr unsigned int QFM_FirstEmpty				= 5;
 	}
 
 	bool QuestionFlowMapTest(Element& Ele, Set& S);
@@ -125,6 +126,14 @@ namespace Q_A {
 
 	extern Map ReadQuestionFlowMap;
 
+	bool BreakQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map BreakQuerstionFlowMap;
+
+	bool TurnOrderToActiveQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map TurnOrderToActiveQuestionFlowMap;
+
 	bool FirstTractableQuestionFlowMapFunction(Element& Domain, Element& Range);
 
 	extern Map FirstTractableQuestionFlowMap;
@@ -133,6 +142,10 @@ namespace Q_A {
 
 	extern Map FirstPendingQuestionFlowMap;
 
+	bool FirstProcessedQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map FirstProcessedQuestionFlowMap;
+
 	bool NextQuestionFlowMapAddressFunction(Element& Domain, Element& Range);
 
 	extern Map NextQuestionFlowMapAddress;
@@ -140,6 +153,10 @@ namespace Q_A {
 	bool BackPushQuestionFlowMapFunction(Element& Domain, Element& Range);
 
 	extern Map BackPushQuestionFlowMap;
+
+	bool LazyExpandQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map LazyExpandQuestionFlowMap;
 
 	bool ReleaseQuestionFlowMapFunction(Element& Domain, Element& Range);
 

@@ -1,6 +1,8 @@
 #include "PollingDriven_Base.h"
 
 namespace Q_A {
+	using namespace PollingDriven_Struct;
+
 	bool PollingDrivenSetTest(Element& Ele, Set& S)
 	{
 		return true;

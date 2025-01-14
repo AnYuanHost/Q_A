@@ -4,8 +4,6 @@
 #include"MapSearcher/h.cpp/UniversalMapSearcher.h"
 
 namespace Q_A {
-
-
 	namespace PollingDriven_Struct {
 		constexpr unsigned int PD_SuperIndex	= 0;
 		constexpr unsigned int PD_EES			= 1;
