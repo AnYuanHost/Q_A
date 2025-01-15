@@ -128,7 +128,7 @@ namespace Q_A {
 
 	bool BreakQuestionFlowMapFunction(Element& Domain, Element& Range);
 
-	extern Map BreakQuerstionFlowMap;
+	extern Map BreakQuestionFlowMap;
 
 	bool TurnOrderToActiveQuestionFlowMapFunction(Element& Domain, Element& Range);
 

@@ -39,7 +39,7 @@ namespace Q_A {
 		constexpr unsigned int PDZ_ActiveMap		= 3;
 		constexpr unsigned int PDZ_UMapSet			= 4;
 		constexpr unsigned int PDZ_PMapSet			= 5;
-		constexpr unsigned int PDZ_Parameter		= 6;
+		constexpr unsigned int PDZ_RecursionOrder		= 6;
 			constexpr unsigned int PDZ_RecursionGraph		= 0;
 			constexpr unsigned int PDZ_RecursionMap			= 1;
 				constexpr unsigned int PDZ_RecursionEnd				= 0;
@@ -90,9 +90,9 @@ namespace Q_A {
 
 	extern Map SetPollingDrivenZeroParaQuestionMap;
 
-	bool SetPollingDrivenZeroParaRecursionMapFunction(Element& Domain, Element& Range);
+	bool SetPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range);
 
-	extern Map SetPollingDrivenZeroParaRecursionMap;
+	extern Map SetPollingDrivenZeroRecursionMap;
 
 	bool InitializePollingDrivenRecursionMapFunction(Element& Domain, Element& Range);
 	
