@@ -50,6 +50,11 @@ namespace Q_A {
 
         NewElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 
+        NewElementEnvironmentFunction(EmptyElement, GetEleOrder(ParameterOrder, 0));
+        ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParameterOrder, 1));
+
+        PutEESEnvironmentFunction(ParameterOrder, EESElement);
+
         GetUIntElement(UIntElement) = 3;
         UIntNewElementOrderFunction(UIntElement, ZeroElement);
 
@@ -61,12 +66,7 @@ namespace Q_A {
 
         LoginSubEESEESFunction(ZeroElement, EESElement);
 
-        NewElementEnvironmentFunction(EmptyElement, GetEleOrder(ParameterOrder, 0));
-        ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParameterOrder, 1));
-
-        PutEESEnvironmentFunction(ParameterOrder, EESElement);
-
-        Get8BitElement(_8BitTemplate) = 1;
+        Get8BitElement(_8BitTemplate) = SubEES_8Bit_Code::Quote_ElementEnvironmentSearcher;
         GetEleOrder(ParameterOrder, 0) |= _8BitSuperIndex;
         GetEleOrder(ParameterOrder, 1) |= _8BitTemplate;
 
@@ -79,7 +79,7 @@ namespace Q_A {
         GetEleOrder(ParameterOrder, 2) &= ZeroElement;
         PutElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
 
-        Get8BitElement(_8BitTemplate) = 2;
+        Get8BitElement(_8BitTemplate) = SubEES_8Bit_Code::Quote_ElementEnvironment;
         GetEleOrder(ParameterOrder, 0) |= _8BitSuperIndex;
         GetEleOrder(ParameterOrder, 1) |= _8BitTemplate;
 
@@ -130,6 +130,8 @@ namespace Q_A {
             Element PDZElement;
 
             NewZeroPollingDrivenZeroFunction(EmptyElement, PDZElement);
+
+            ReleasePollingDrivenZeroFunction(EmptyElement, PDZElement);
 
             ReleaseRecursionSuperIndexFunction(EmptyElement, EmptyElement);
             ReleasePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);

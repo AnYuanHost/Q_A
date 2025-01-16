@@ -14,9 +14,9 @@ namespace Q_A {
 	}
 
 	namespace SubEES_8Bit_Code {
-		constexpr unsigned int Quote_ElementEnvironmentSearcher		= 0;
-		constexpr unsigned int Quote_ElementEnvironment				= 1;
-		constexpr unsigned int Quote_PollingDrivenZero				= 2;
+		constexpr unsigned int Quote_ElementEnvironmentSearcher		= 1;
+		constexpr unsigned int Quote_ElementEnvironment				= 2;
+		constexpr unsigned int Quote_PollingDrivenZero				= 3;
 	}
 
 	using namespace SubEES_8Bit;

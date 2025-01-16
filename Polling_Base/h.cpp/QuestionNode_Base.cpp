@@ -803,6 +803,10 @@ namespace Q_A {
 
 	bool ReleaseQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		if (NullElementSetTest(Range, NullElementSet)) {
+			return true;
+		}
+
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF));
