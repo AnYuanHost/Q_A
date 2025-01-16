@@ -13,13 +13,13 @@
 
 namespace Q_A {
 
-	constexpr auto LibElementNumber = 270;
+	constexpr auto LibElementNumber = 0;
 
 	extern Element ESM_Lib_Manage;
 
-	bool NewESMLibOrderFunction(Element& Domain, Element& Range);
+	bool InitializeESMLibOrderFunction(Element& Domain, Element& Range);
 
-	extern Map NewESMLibOrder;
+	extern Map InitializeESMLibOrder;
 
 	bool ReleaseESMLibOrderFunction(Element& Domain, Element& Range);
 
@@ -27,13 +27,13 @@ namespace Q_A {
 
 	extern Element ESM_Lib_NameOrder;
 
-	bool NewESMLibNameOrderFunction(Element& Domain, Element& Range);
+	bool InitializeESMLibNameOrderFunction(Element& Domain, Element& Range);
 
-	extern Map NewESMLibNameOrder;
+	extern Map InitializeESMLibNameOrder;
 
-	bool ReleaseLibNameOrderFunction(Element& Domain, Element& Range);
+	bool ReleaseESMLibNameOrderFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseLibNameOrder;
+	extern Map ReleaseESMLibNameOrder;
 
 	bool GetElementFromESMLibFunction(Element& Domain, Element& Range);
 

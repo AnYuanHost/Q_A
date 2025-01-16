@@ -55,6 +55,7 @@ namespace Q_A {
 	bool NewQuestionNodeFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
 		GetUIntElement(UIntElement) = 6;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
@@ -268,7 +269,7 @@ namespace Q_A {
 		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, QFM_Order));
 
 		if (End == PageSize * OrderSize) {
-			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_ExpandSize));
 			unsigned int midI;
 
 			Element UIntElement;
@@ -291,7 +292,7 @@ namespace Q_A {
 		}
 
 		GetUIntElement(Range) = End;
-		GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Order), QFM_End))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End))++;
 
 		return true;
 	}

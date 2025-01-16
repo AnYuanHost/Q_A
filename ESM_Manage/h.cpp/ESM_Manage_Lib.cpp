@@ -3,30 +3,39 @@
 namespace Q_A {
 	Element ESM_Lib_Manage(0, nullptr);
 
-	bool NewESMLibOrderFunction(Element& Domain, Element& Range)
+	bool InitializeESMLibOrderFunction(Element& Domain, Element& Range)
 	{
 		if (ESM_Lib_Manage.Size != 0) {
 			return true;
 		}
 
-		ESM_Lib_Manage.Size = sizeof(Element) * LibElementNumber;
-		ESM_Lib_Manage.KeySpace = new char[ESM_Lib_Manage.Size];
-		if (ESM_Lib_Manage.KeySpace == nullptr) {
-			return false;
-		}
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = LibElementNumber << 1;
+
+		UIntNewElementOrderFunction(UIntElement, ESM_Lib_Manage);
 
 		constexpr auto ElementSize = sizeof(Element);
 		constexpr auto SetSize = sizeof(Set);
 		constexpr auto MapSize = sizeof(Map);
 
+		{
+
+		}
 
 		return true;
 	}
 
-	Map NewESMLibOrder(&NullElementSet, &NullElementSet, NewESMLibOrderFunction);
+	Map InitializeESMLibOrder(&NullElementSet, &NullElementSet, InitializeESMLibOrderFunction);
 
 	bool ReleaseESMLibOrderFunction(Element& Domain, Element& Range)
 	{
+		unsigned int midI;
+		for (midI = 0; midI < LibElementNumber; midI+=2) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ESM_Lib_Manage, midI));
+		}
+
 		return ReleaseElementFunction(EmptyElement,ESM_Lib_Manage);
 	}
 
@@ -34,23 +43,28 @@ namespace Q_A {
 
 	Element ESM_Lib_NameOrder(0, nullptr);
 
-	bool NewESMLibNameOrderFunction(Element& Domain, Element& Range)
+	bool InitializeESMLibNameOrderFunction(Element& Domain, Element& Range)
 	{
 		if (ESM_Lib_NameOrder.Size != 0) {
 			return true;
 		}
-		ESM_Lib_NameOrder.Size = sizeof(Element) * LibElementNumber;
-		ESM_Lib_NameOrder.KeySpace = new char[ESM_Lib_NameOrder.Size];
-		if (ESM_Lib_NameOrder.KeySpace == nullptr) {
-			return false;
+		
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		
+		GetUIntElement(UIntElement) = LibElementNumber << 1;
+		UIntNewElementOrderFunction(UIntElement, ESM_Lib_NameOrder);
+
+		{
+
 		}
 
 		return true;
 	}
 
-	Map NewESMLibNameOrder(&NullElementSet, &NullElementSet, NewESMLibNameOrderFunction);
+	Map InitializeESMLibNameOrder(&NullElementSet, &NullElementSet, InitializeESMLibNameOrderFunction);
 
-	bool ReleaseLibNameOrderFunction(Element& Domain, Element& Range)
+	bool ReleaseESMLibNameOrderFunction(Element& Domain, Element& Range)
 	{
 		for (unsigned int midI = 0; midI < LibElementNumber; midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(ESM_Lib_NameOrder, midI));
@@ -58,7 +72,7 @@ namespace Q_A {
 		return ReleaseElementFunction(EmptyElement, ESM_Lib_NameOrder);
 	}
 
-	Map ReleaseLibNameOrder(&NullElementSet, &NullElementSet, ReleaseLibNameOrderFunction);
+	Map ReleaseESMLibNameOrder(&NullElementSet, &NullElementSet, ReleaseESMLibNameOrderFunction);
 
 	bool GetElementFromESMLibFunction(Element& Domain, Element& Range)
 	{
@@ -67,18 +81,24 @@ namespace Q_A {
 #endif
 
 		if (GetUIntElement(Domain) < LibElementNumber) {
-			Range |= GetEleOrder(ESM_Lib_Manage, GetUIntElement(Domain));
+			Range |= GetEleOrder(ESM_Lib_Manage, (GetUIntElement(Domain) << 1) | 0x1);
 			return true;
 		}
-		return false;
+		else {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		return true;
 	}
 
 	Map GetElementFromESMLib(&UIntSet, &NullElementSet, GetElementFromESMLibFunction);
 
 	bool GetUIntFromESMLibFunction(Element& Domain, Element& Range)
 	{
-		Element StringPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
-		Element BoolState(sizeof(bool), new char[sizeof(bool)]);
+		Element StringPair;
+		NewOrderedPairFunction(EmptyElement, StringPair);
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
 
 		GetEleOrder(StringPair, 0) |= Domain;
 
@@ -119,7 +139,7 @@ namespace Q_A {
 
 	bool GetStreamNameFromESMLibFunction(Element& Domain, Element& Range)
 	{
-		return CopyElementFunction(GetEleOrder(ESM_Lib_NameOrder, GetUIntElement(Domain)), Range);
+		return CopyElementFunction(GetEleOrder(ESM_Lib_NameOrder, GetUIntElement(Domain) << 1), Range);
 	}
 
 	Map GetStreamNameFromESMLib(&UIntSet, &NullElementSet, &GetStreamNameFromESMLibFunction);

@@ -150,6 +150,9 @@ namespace Q_A {
 
 		NewUIntElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState));
 
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PDZ_Map));
+
 		return true;
 	}
 
@@ -851,6 +854,8 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PDZ_RecursionOrder));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PDZ_Map));
 
 		ReleaseElementFunction(EmptyElement, Range);
 

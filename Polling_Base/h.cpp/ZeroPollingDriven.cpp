@@ -54,7 +54,7 @@ namespace Q_A {
         UIntNewElementOrderFunction(UIntElement, ZeroElement);
 
         GetUIntElement(UIntElement) = 0;
-        UIntToSuperIndexFunction(EmptyElement, _8BitSuperIndex);
+        UIntToSuperIndexFunction(UIntElement, _8BitSuperIndex);
         CopyElementFunction(_8BitSuperIndex, GetEleOrder(ZeroElement, 0));
         New8BitSearcherFunction(EmptyElement, GetEleOrder(ZeroElement, 1));
         LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ZeroElement, 2));
@@ -122,6 +122,8 @@ namespace Q_A {
     namespace Code_Test {
         bool ZeroPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range)
         {
+            InitializeESMLibOrderFunction(EmptyElement, EmptyElement);
+            InitializeESMLibNameOrderFunction(EmptyElement, EmptyElement);
             InitializeRecursionSuperIndexFunction(EmptyElement, EmptyElement);
             InitializePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
 
@@ -131,6 +133,8 @@ namespace Q_A {
 
             ReleaseRecursionSuperIndexFunction(EmptyElement, EmptyElement);
             ReleasePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
+            ReleaseESMLibOrderFunction(EmptyElement, EmptyElement);
+            ReleaseESMLibNameOrderFunction(EmptyElement, EmptyElement);
 
             return true;
         }
