@@ -131,6 +131,8 @@ namespace Q_A {
 
             NewZeroPollingDrivenZeroFunction(EmptyElement, PDZElement);
 
+            //PollingDrivenZeroMainFunction(EmptyElement, PDZElement);
+
             ReleasePollingDrivenZeroFunction(EmptyElement, PDZElement);
 
             ReleaseRecursionSuperIndexFunction(EmptyElement, EmptyElement);

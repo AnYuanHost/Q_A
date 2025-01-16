@@ -56,13 +56,14 @@ namespace Q_A {
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-		GetUIntElement(UIntElement) = 6;
+		GetUIntElement(UIntElement) = 8;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, MapActiveState));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, LastAddress));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, NextAddress));
 
+		GetUIntElement(GetEleOrder(Range, MapActiveState)) = QuestionNode_StateCode::QN_Zero;
 		GetUIntElement(GetEleOrder(Range, LastAddress)) = UINT_MAX;
 		GetUIntElement(GetEleOrder(Range, NextAddress)) = UINT_MAX;
 
