@@ -27,6 +27,9 @@
     <ClInclude Include="h.cpp\ZeroPollingDriven.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\All_Polling_Base.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\QuestionNode_Base.cpp">

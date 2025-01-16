@@ -316,7 +316,7 @@ namespace Q_A {
         return true;
     }
 
-    Map GetOccupy8BitSearchar(&OrderedPairSet, &BoolSet, GetOccupy8BitSearcherFunction);
+    Map GetOccupy8BitSearcher(&OrderedPairSet, &BoolSet, GetOccupy8BitSearcherFunction);
 
     bool PutOccupy8BitSearcherFunction(Element& Domain, Element& Range)
     {

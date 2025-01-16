@@ -777,7 +777,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map GetOccupyElementEnvironmentSearcher(&ElementOrderSet, &BoolSet, GetOccupyElementEnvironementFunction);
+	Map GetOccupyElementEnvironmentSearcher(&ElementOrderSet, &BoolSet, GetOccupyElementEnvironmentSearcherFunction);
 
 	bool PutOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{
@@ -819,6 +819,54 @@ unsigned int LEESF_0 = __LINE__ + 1;
 	}
 
 	Map PutOccupyElementEnvironmentSearcher(&ElementOrderSet, &ElementEnvironmentSearcher, PutOccupyElementEnvironmentSearcherFunction);
+
+	bool OccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element DomainOrder;
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, DomainOrder);
+
+		NewBoolElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+		GetBoolElement(GetEleOrder(DomainOrder, 2)) = true;
+
+		GetEleOrder(DomainOrder, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(DomainOrder, 1) |= GetEleOrder(Domain, 1);
+
+		PutOccupyElementEnvironmentSearcherFunction(DomainOrder, Range);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+
+		return true;
+	}
+
+	Map OccupyElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, OccupyElementEnvironmentSearcherFunction);
+
+	bool RelieveOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element DomainOrder;
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, DomainOrder);
+
+		NewBoolElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+		GetBoolElement(GetEleOrder(DomainOrder, 2)) = false;
+
+		GetEleOrder(DomainOrder, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(DomainOrder, 1) |= GetEleOrder(Domain, 1);
+
+		PutOccupyElementEnvironmentSearcherFunction(DomainOrder, Range);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+
+		return true;
+	}
+
+	Map RelieveOccupyElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, OccupyElementEnvironmentSearcherFunction);
 
 	bool SortElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{

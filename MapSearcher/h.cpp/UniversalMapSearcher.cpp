@@ -240,7 +240,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SelectUniversalMapSearcherOrder(&OrdereedPairSet, &NullElementSet, SelectUniversalMapSearcherOrderFuncion);
+	Map SelectUniversalMapSearcherOrder(&OrderedPairSet, &NullElementSet, SelectUniversalMapSearcherOrderFunction);
 
 	bool ReleaseUniversalMapSearcherOrderFunction(Element& Domain, Element& Range)
 	{

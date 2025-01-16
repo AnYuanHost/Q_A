@@ -116,7 +116,7 @@ namespace Q_A {
 
 	Map ReleasePollingDrivenZero_MapSearcher(&NullElementSet, &UniversalSet, ReleasePollingDrivenZero_MapSearcherFunction);
 
-	using namespace PollingDriven_Zero_Struct;
+	using namespace PollingDrivenZero_Struct;
 
 	using namespace PDZRecursionStateCode;
 
@@ -137,6 +137,7 @@ namespace Q_A {
 		unsigned int  midI;
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ZeroElement;
 
 		GetUIntElement(UIntElement) = 8;
 		UIntNewElementOrderFunction(UIntElement, Range);
@@ -144,7 +145,7 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PDZ_ActiveMap));
 
-		GetUIntElement(UIntElement) = 3;
+		GetUIntElement(UIntElement) = 4;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PDZ_RecursionOrder));
 
 		NewUIntElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState));
@@ -177,14 +178,15 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		GetEleOrder(Range, PDZ_EES) &= Domain;
+		GetEleOrder(Range, PDZ_EES) &= GetEleOrder(Domain, 0);
+		GetEleOrder(GetEleOrder(Range, PDZ_Map), PDZ_EES_Map) &= GetEleOrder(Domain, 1);
 
 		return true;
 	}
 
-	Map SetPollingDrivenZeroEES(&ElementEnvironmentSearcher, &PollingDrivenZero, SetPollingDrivenZeroEESFunction);
+	Map SetPollingDrivenZeroEES(&OrderedPairSet, &PollingDrivenZero, SetPollingDrivenZeroEESFunction);
 
-	bool SetPollingDrivenZeroParaQuestionMapFunction(Element& Domain, Element& Range)
+	bool SetPollingDrivenZeroRecursionQuestionMapFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph), NullElementSet)) {
 			Element ExcElement;
@@ -198,7 +200,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetPollingDrivenZeroParaQuestionMap(&QuestionMapSet, &PollingDrivenZero, SetPollingDrivenZeroParaQuestionMapFunction);
+	Map SetPollingDrivenZeroRecursionQuestionMap(&QuestionFlowMap, &PollingDrivenZero, SetPollingDrivenZeroRecursionQuestionMapFunction);
 
 	bool SetPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range)
 	{
@@ -493,7 +495,7 @@ namespace Q_A {
 
 	bool PollingDrivenZeroReplacePendingFunction(Element& Domain, Element& Range)
 	{
-		using namespace PollingDriven_Zero_Struct;
+		using namespace PollingDrivenZero_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace PDZRecursionStateCode;
 		using namespace QuestionNode_StateCode;
@@ -857,7 +859,7 @@ namespace Q_A {
 
 	Map ReleasePollingDrivenZero(&NullElementSet, &PollingDrivenZero, ReleasePollingDrivenZeroFunction);
 
-	Element RecursionSuperIndex;
+	Element RecursionMapSuperIndex;
 
 	bool InitializeRecursionSuperIndexFunction(Element& Domain, Element& Range)
 	{
@@ -872,7 +874,7 @@ namespace Q_A {
 
 		strcpy_s(RecursionSuperIndexName.KeySpace, 24, (char*)"RecursionSuperIndexName");
 
-		ElementNameToSuperIndexRQFunction(RecursionSuperIndexName, RecursionSuperIndexName);
+		ElementNameToSuperIndexRQFunction(RecursionSuperIndexName, RecursionMapSuperIndex);
 
 		return true;
 	}
@@ -885,7 +887,7 @@ namespace Q_A {
 		NewOrderedPairFunction(EmptyElement,ParaPair);
 		
 		GetEleOrder(ParaPair, 0) |= Domain;
-		GetEleOrder(ParaPair, 1) |= RecursionSuperIndex;
+		GetEleOrder(ParaPair, 1) |= RecursionMapSuperIndex;
 		ElementEqualFunction(ParaPair, Range);
 
 		return true;
@@ -895,7 +897,7 @@ namespace Q_A {
 
 	bool ReleaseRecursionSuperIndexFunction(Element& Domain, Element& Range)
 	{
-		ReleaseElementFunction(EmptyElement, RecursionSuperIndex);
+		ReleaseElementFunction(EmptyElement, RecursionMapSuperIndex);
 
 		return true;
 	}

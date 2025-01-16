@@ -142,7 +142,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map QuestionNodeConstructMapPollingDriven(&NullElementSet, &PollingDrivenSet, QuestionNodeContructMapPollingDrivenFunction);
+	Map QuestionNodeConstructMapPollingDriven(&NullElementSet, &PollingDrivenSet, QuestionNodeConstructMapPollingDrivenFunction);
 
 	bool QuestionNodeDestructMapPollingDrivenFunction(Element& Domain, Element& Range)
 	{

@@ -11,4 +11,10 @@ namespace Q_A {
 	bool NewZeroPollingDrivenZeroFunction(Element& Domain, Element& Range);
 
 	extern Map NewZeroPollingDrivenZero;
+
+	namespace Code_Test {
+		bool ZeroPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range);
+
+		extern Map ZeroPollingDrivenZeroTotalTest;
+	}
 }

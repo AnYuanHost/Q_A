@@ -1,8 +1,26 @@
 #include"ZeroPollingDriven.h"
 
 namespace Q_A {
+    using namespace PollingDrivenZero_Struct;
+    using namespace QuestionFlowMap_Struct;
+
     bool LoginEESMapFunction(Element& Domain, Element& Range)
     {
+        Element UIntElement;
+        NewUIntElementFunction(EmptyElement, UIntElement);
+
+        GetUIntElement(UIntElement) = 4;
+        UIntNewElementOrderFunction(UIntElement, Range);
+
+        for (unsigned int midI = 0; midI < 4; midI++) {
+            GetEleOrder(Range, midI).Size = sizeof(Map);
+        }
+
+        GetEleOrder(Range, PDZ_EES_Get).KeySpace = (char*)&GetElementEnvironmentSearcher;
+        GetEleOrder(Range, PDZ_EES_Put).KeySpace = (char*)&PutElementEnvironmentSearcher;
+        GetEleOrder(Range, PDZ_EES_Occupy).KeySpace = (char*)&OccupyElementEnvironmentSearcher;
+        GetEleOrder(Range, PDZ_EES_RelieveOccupy).KeySpace = (char*)&RelieveOccupyElementEnvironmentSearcher;
+
         return true;
     }
 
@@ -24,6 +42,8 @@ namespace Q_A {
         Element _8BitTemplate;
         New8BitElementFunction(EmptyElement, _8BitTemplate);
         Element _8BitSuperIndex;
+
+        Element RecursionGraph;
 
         GetUIntElement(UIntElement) = 3;
         UIntNewElementOrderFunction(UIntElement, ParameterOrder);
@@ -73,12 +93,48 @@ namespace Q_A {
 
         PutElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
 
+        NewQuestionFlowMapFunction(EmptyElement, RecursionGraph);
+        NewQuestionNodeFunction(EmptyElement, ZeroElement);
+
+        CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(ZeroElement, MapInformation));
+        ExpandQuestionFlowMapFunction(RecursionGraph, UIntElement);
+        GetEleOrder(ParameterOrder, 0) |= UIntElement;
+        GetEleOrder(ParameterOrder, 1) &= ZeroElement;
+        PutQuestionFlowMapFunction(ParameterOrder, RecursionGraph);
+
+        GetUIntElement(GetEleOrder(GetEleOrder(RecursionGraph, QFM_FEAddress), QFM_PendingE))
+            = GetUIntElement(GetEleOrder(GetEleOrder(RecursionGraph, QFM_FEAddress), QFM_PendingF))
+            = GetUIntElement(UIntElement);
+
         NewPollingDrivenZeroFunction(EmptyElement, Range);
 
-        SetPollingDrivenZeroEESFunction(EESElement, Range);
+        GetEleOrder(ParameterOrder, 0) &= EESElement;
+        LoginEESMapFunction(EmptyElement, GetEleOrder(ParameterOrder, 1));
+        SetPollingDrivenZeroEESFunction(ParameterOrder, Range);
+
+        SetPollingDrivenZeroRecursionQuestionMapFunction(RecursionGraph, Range);
 
         return true;
     }
 
     Map NewZeroPollingDrivenZero(&NullElementSet, &NullElementSet, &NewZeroPollingDrivenZeroFunction);
+
+    namespace Code_Test {
+        bool ZeroPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range)
+        {
+            InitializeRecursionSuperIndexFunction(EmptyElement, EmptyElement);
+            InitializePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
+
+            Element PDZElement;
+
+            NewZeroPollingDrivenZeroFunction(EmptyElement, PDZElement);
+
+            ReleaseRecursionSuperIndexFunction(EmptyElement, EmptyElement);
+            ReleasePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
+
+            return true;
+        }
+
+        Map ZeroPollingDrivenZeroTotalTest(&NullElementSet, &NullElementSet, ZeroPollingDrivenZeroTotalTestFunction);
+    }
 }

@@ -32,14 +32,14 @@ namespace Q_A {
 
 	extern Map ReleasePollingDrivenZero_MapSearcher;
 
-	namespace PollingDriven_Zero_Struct {
+	namespace PollingDrivenZero_Struct {
 		constexpr unsigned int PDZ_QuestionMap		= 0;
 		constexpr unsigned int PDZ_EES				= 1;
 		constexpr unsigned int PDZ_PDOrder			= 2;
 		constexpr unsigned int PDZ_ActiveMap		= 3;
 		constexpr unsigned int PDZ_UMapSet			= 4;
 		constexpr unsigned int PDZ_PMapSet			= 5;
-		constexpr unsigned int PDZ_RecursionOrder		= 6;
+		constexpr unsigned int PDZ_RecursionOrder	= 6;
 			constexpr unsigned int PDZ_RecursionGraph		= 0;
 			constexpr unsigned int PDZ_RecursionMap			= 1;
 				constexpr unsigned int PDZ_RecursionEnd				= 0;
@@ -47,7 +47,8 @@ namespace Q_A {
 			constexpr unsigned int PDZ_RecursionState		= 2;
 			constexpr unsigned int PDZ_RecursionSuperIndex	= 3;
 				constexpr unsigned int PDZ_RSI_PushBase				= 0;
-		constexpr unsigned int PDZ_Map				= 7;
+		constexpr unsigned int PDZ_KRS_Pipeline		= 7;
+		constexpr unsigned int PDZ_Map				= 8;
 			constexpr unsigned int PDZ_QM_Map				= 0;
 				constexpr unsigned int PDZ_QM_BackPush				= 0;
 			constexpr unsigned int PDZ_EES_Map				= 1;
@@ -86,9 +87,9 @@ namespace Q_A {
 
 	extern Map SetPollingDrivenZeroEES;
 
-	bool SetPollingDrivenZeroParaQuestionMapFunction(Element& Domain, Element& Range);
+	bool SetPollingDrivenZeroRecursionQuestionMapFunction(Element& Domain, Element& Range);
 
-	extern Map SetPollingDrivenZeroParaQuestionMap;
+	extern Map SetPollingDrivenZeroRecursionQuestionMap;
 
 	bool SetPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range);
 
@@ -168,7 +169,7 @@ namespace Q_A {
 
 	extern Map ReleasePollingDrivenZero;
 
-	extern Element RecursionSuperIndex;
+	extern Element RecursionMapSuperIndex;
 
 	bool InitializeRecursionSuperIndexFunction(Element& Domain, Element& Range);
 	

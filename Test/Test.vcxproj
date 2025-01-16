@@ -164,8 +164,14 @@
     <ProjectReference Include="..\Language_IO\Language_IO.vcxproj">
       <Project>{210a85c7-324c-4bb9-8c69-ce6433855ee9}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\MapSearcher\MapSearcher.vcxproj">
+      <Project>{65ec0207-aa4b-4bd9-935f-76ccaecd8693}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Math\Math.vcxproj">
       <Project>{f5e98064-1dec-4c8e-af7f-efa8cf6589e4}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Polling_Base\Polling_Base.vcxproj">
+      <Project>{c6a5051f-88d8-41ed-9eb2-38cab34baf06}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Question_Answer\Question_Answer.vcxproj">
       <Project>{5d888bff-199a-4c86-a8ce-9632b226c954}</Project>

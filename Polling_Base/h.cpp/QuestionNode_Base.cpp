@@ -59,6 +59,11 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, MapActiveState));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, LastAddress));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, NextAddress));
+
+		GetUIntElement(GetEleOrder(Range, LastAddress)) = UINT_MAX;
+		GetUIntElement(GetEleOrder(Range, NextAddress)) = UINT_MAX;
 
 		return true;
 	}
@@ -123,7 +128,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetQuestionNodeDomain(&QuestionNodeSet, &NullElementSet, GetQuestionnodeDomainFunction);
+	Map GetQuestionNodeDomain(&QuestionNodeSet, &NullElementSet, GetQuestionNodeDomainFunction);
 
 	bool SetQuestionNodeDomainFunction(Element& Domain, Element& Range)
 	{
