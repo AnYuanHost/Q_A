@@ -138,7 +138,7 @@ constexpr unsigned int		EESGetMap		= 4;
 
 	bool PutOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 
-	extern Map PutOccupyElementEnvironemntSearcher;
+	extern Map PutOccupyElementEnvironmentSearcher;
 
 	bool OccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 

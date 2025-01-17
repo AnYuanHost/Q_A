@@ -114,6 +114,8 @@ namespace Q_A {
 
         SetPollingDrivenZeroRecursionQuestionMapFunction(RecursionGraph, Range);
 
+        GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState)) = PDZRecursionStateCode::PDZ_AskReplace;
+
         return true;
     }
 
@@ -131,7 +133,7 @@ namespace Q_A {
 
             NewZeroPollingDrivenZeroFunction(EmptyElement, PDZElement);
 
-            //PollingDrivenZeroMainFunction(EmptyElement, PDZElement);
+            PollingDrivenZeroMainFunction(EmptyElement, PDZElement);
 
             ReleasePollingDrivenZeroFunction(EmptyElement, PDZElement);
 

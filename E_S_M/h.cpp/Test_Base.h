@@ -22,7 +22,7 @@ namespace Q_A{
 
 	bool AddTestScorePairFunction(Element& Domain, Element& Range);
 
-	extern Map AddScorePair;
+	extern Map AddTestScorePair;
 
 	bool ReleaseTestScorePairFunction(Element& Domain, Element& Range);
 

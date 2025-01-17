@@ -31,7 +31,7 @@ constexpr unsigned int EleEnvParameter		=		2;
 
 	bool ElementEnvironmentGetSuperIndexFunction(Element& Domain, Element& Range);
 
-	extern Map ElemntEnvironmentGetSuperIndex;
+	extern Map ElementEnvironmentGetSuperIndex;
 
 	bool ElementEnvironmentExpandFunction(Element& Domain, Element& Range);
 
@@ -51,7 +51,7 @@ constexpr unsigned int EleEnvParameter		=		2;
 
 	bool ElementEnvironmentNextAddressFunction(Element& Domain, Element& Range);
 
-	extern Map ElementEnvrionmentNextAddress;
+	extern Map ElementEnvironmentNextAddress;
 
 	bool ReleaseElementEnvironmentFunction(Element& Domain, Element& Range);
 

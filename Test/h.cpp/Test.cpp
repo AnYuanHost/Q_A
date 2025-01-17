@@ -75,15 +75,23 @@ int Test_ESM_Manage()
 
 	In >> LibNumber;
 
-	Element EleOrder(sizeof(Element) * 2 * LibNumber, new char[sizeof(Element) * 2 * LibNumber]);
+	Element UIntElement;
+	NewUIntElementFunction(EmptyElement, UIntElement);
+
+	GetUIntElement(UIntElement) = LibNumber << 1;
+	Element EleOrder;
+	UIntNewElementOrderFunction(UIntElement, EleOrder);
 	Element FileElement;
-	Element OrderPair(sizeof(Element) * 2, new char[sizeof(Element) * 2]);
-	Element BoolElement(sizeof(bool), new char[sizeof(bool)]);
+	Element OrderPair;
+	NewOrderedPairFunction(EmptyElement, OrderPair);
+	Element BoolElement;
+	NewBoolElementFunction(EmptyElement, BoolElement);
+
 	FileElement.KeySpace = (char*)&In;
 
 	for (midI = 0; midI < LibNumber; midI++) {
 		WinFileGetStringFunction(FileElement, GetEleOrder(EleOrder, midI << 1));
-		WinFileGetStringFunction(FileElement, GetEleOrder(EleOrder, (midI << 1) + 1));
+		WinFileGetStringFunction(FileElement, GetEleOrder(EleOrder, (midI << 1) | 0x1));
 		In >> midString;
 		for (midJ = midI; midJ != 0; midJ--) {
 			GetEleOrder(OrderPair, 0) |= GetEleOrder(EleOrder, midJ << 1);
@@ -114,9 +122,8 @@ int Test_ESM_Manage()
 		else {
 			return false;
 		}
-		OutName << "GetEleOrder(ESM_Lib_NameOrder, " << midI << ").Size = /*      */" << GetEleOrder(EleOrder,midI << 1).Size << ";\n";
-		OutName << "GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace = new char[" << GetEleOrder(EleOrder, midI << 1).Size << "];\n";
-		OutName << "if (GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace == nullptr) {\n\treturn false;\n}\n";
+		OutName << "GetUIntElement(UIntElement) = " << GetEleOrder(EleOrder, midI << 1).Size << ";\n";
+		OutName << "ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, " << midI << "));\n";
 		OutName << "strcpy_s(GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace, " << GetEleOrder(EleOrder, midI << 1).Size << ", (char*)\"" << Name << "\");\n";
 	}
 	OutTable.close();

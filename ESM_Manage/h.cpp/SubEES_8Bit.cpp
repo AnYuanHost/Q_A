@@ -318,7 +318,7 @@ namespace Q_A {
 
     Map GetOccupy8BitSearcher(&OrderedPairSet, &BoolSet, GetOccupy8BitSearcherFunction);
 
-    bool PutOccupy8BitSearcherFunction(Element& Domain, Element& Range)
+    bool SetOccupy8BitSearcherFunction(Element& Domain, Element& Range)
     {
         GetBoolElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3 + 2)) =
             GetBoolElement(GetEleOrder(Domain, 1));
@@ -326,7 +326,7 @@ namespace Q_A {
         return true;
     }
 
-    Map PutOccupy8BitSearcher(&OrderedPairSet, &_8BitSearcher, PutOccupy8BitSearcherFunction);
+    Map SetOccupy8BitSearcher(&OrderedPairSet, &_8BitSearcher, SetOccupy8BitSearcherFunction);
 
     bool First8BitSearcherAddressFunction(Element& Domain, Element& Range)
     {
@@ -466,7 +466,7 @@ namespace Q_A {
         GetEleOrder(Range, EES_Base_Struct::SubEESDefragment    ).KeySpace = (char*)&EmptyMap;
         GetEleOrder(Range, EES_Base_Struct::SubEESOutTest       ).KeySpace = (char*)&_8BitSearcherOutTest;
         GetEleOrder(Range, EES_Base_Struct::SubEESGetOccupy     ).KeySpace = (char*)&GetOccupy8BitSearcher;
-        GetEleOrder(Range, EES_Base_Struct::SubEESPutOccupy     ).KeySpace = (char*)&PutOccupy8BitSearcher;
+        GetEleOrder(Range, EES_Base_Struct::SubEESPutOccupy     ).KeySpace = (char*)&SetOccupy8BitSearcher;
 
         return true;
     }

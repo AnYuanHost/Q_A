@@ -97,13 +97,13 @@ namespace Q_A {
 
 	bool InitializePollingDrivenRecursionMapFunction(Element& Domain, Element& Range);
 	
-	extern Map InitializePollingDrivenRecurstionMap;
+	extern Map InitializePollingDrivenRecursionMap;
 
 	extern Map RecursionPollingDrivenMap;
 
-	bool ReleasePollingDrivenDecursionMapFunction(Element& Domain, Element& Range);
+	bool ReleasePollingDrivenRecursionMapFunction(Element& Domain, Element& Range);
 
-	extern Map ReleasePollingDrivenDecursionMap;
+	extern Map ReleasePollingDrivenRecursionMap;
 
 	bool PDZConstructMapDomainFunction(Element& Domain, Element& Range);
 
@@ -115,7 +115,7 @@ namespace Q_A {
 
 	bool PDZDestructMapDomainFunction(Element& Domain, Element& Range);
 
-	extern Map PDZDestructMapDomin;
+	extern Map PDZDestructMapDomain;
 
 	bool PollingDrivenZeroActiveFunction(Element& Domain, Element& Range);
 	
@@ -131,7 +131,7 @@ namespace Q_A {
 
 	bool PollingDrivenZeroRecursionPushFunction(Element& Domain, Element& Range);
 
-	extern Map PollingDrivenRecursionZeroPush;
+	extern Map PollingDrivenZeroRecursionPush;
 
 	bool PollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range);
 
@@ -153,9 +153,9 @@ namespace Q_A {
 
 	extern Map PollingDrivenZeroRecyclePD;
 
-	bool PollingDrivenZeroNewPDFunction(Element& Domain, Element& Range);
+	bool PollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range);
 
-	extern Map PollingDrivenNewPD;
+	extern Map PollingDrivenZeroAllotPD;
 
 	bool PollingDrivenZeroPushFunction(Element& Domain, Element& Range);
 

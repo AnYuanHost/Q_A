@@ -142,7 +142,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetQuesuionNodeDomain(&QuestionParameterNode, &QuestionNodeSet, SetQuestionNodeDomainFunction);
+	Map SetQuestionNodeDomain(&QuestionParameterNode, &QuestionNodeSet, SetQuestionNodeDomainFunction);
 
 	bool GetQuestionNodeRangeFunction(Element& Domain, Element& Range)
 	{
@@ -431,7 +431,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map DefragmengtQuestionFlowMap(&NullElementSet, &QuestionFlowMap, DefragmentQuestionFlowMapFunction);
+	Map DefragmentQuestionFlowMap(&NullElementSet, &QuestionFlowMap, DefragmentQuestionFlowMapFunction);
 
 	bool GetQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
@@ -462,7 +462,7 @@ namespace Q_A {
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
 
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize), Address% PageSize);
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize), Address % PageSize);
 
 		return true;
 	}

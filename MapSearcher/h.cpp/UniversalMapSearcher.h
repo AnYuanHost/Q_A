@@ -36,15 +36,15 @@ namespace Q_A {
 
 	bool UniversalMapSearcherOrderTest(Element& Ele, Set& S);
 
-	extern Set UniverdalMapSearcherOrder;
+	extern Set UniversalMapSearcherOrder;
 
 	bool NewUniversalMapSearcherOrderFunction(Element& Domain, Element& Range);
 
-	extern Map NewUniveralMapSearcherOrer;
+	extern Map NewUniversalMapSearcherOrder;
 
 	bool LoginUniversalMapSearcherOrderFunction(Element& Domain, Element& Range);
 
-	extern Map LoginUniversalMapsearcherOrder;
+	extern Map LoginUniversalMapSearcherOrder;
 
 	bool LogoutUniversalMapSearcherOrderFunction(Element& Domain, Element& Range);
 

@@ -76,7 +76,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Map ReleaseUnniversalMapSearcher(&NullElementSet, &UniversalMapSearcher, ReleaseUniversalMapSearcherFunction);
+	Map ReleaseUniversalMapSearcher(&NullElementSet, &UniversalMapSearcher, ReleaseUniversalMapSearcherFunction);
 
 	bool UniversalMapSearcherOrderTest(Element& Ele, Set& S)
 	{

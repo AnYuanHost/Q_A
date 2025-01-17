@@ -31,7 +31,7 @@ namespace Q_A {
 
 	bool _8BitSearcherTest(Element& Ele, Set& S);
 
-	extern Map _8bitSearcher;
+	extern Set _8BitSearcher;
 
 	bool New8BitSearcherFunction(Element& Domain, Element& Range);
 
@@ -51,7 +51,7 @@ namespace Q_A {
 
 	bool Logout8BitSearcherFunction(Element& Domain, Element& Range);
 
-	extern Map Logut8BitSearcher;
+	extern Map Logout8BitSearcher;
 
 	bool Get8BitIn8BitSearcherFunction(Element& Domain, Element& Range);
 
@@ -81,9 +81,9 @@ namespace Q_A {
 	
 	extern Map GetOccupy8BitSearcher;
 
-	bool PutOccupy8BitSearcherFunction(Element& Domain, Element& Range);
+	bool SetOccupy8BitSearcherFunction(Element& Domain, Element& Range);
 	
-	extern Map PutOccupy8BitSearcher;
+	extern Map SetOccupy8BitSearcher;
 
 	bool First8BitSearcherAddressFunction(Element& Domain, Element& Range);
 

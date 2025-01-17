@@ -85,7 +85,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetStaetPollingDriven(&UIntSet, &PollingDrivenSet, SetStatePollingDrivenFunction);
+	Map SetStatePollingDriven(&UIntSet, &PollingDrivenSet, SetStatePollingDrivenFunction);
 
 	bool GetStatePollingDrivenFunction(Element& Domain, Element& Range)
 	{
@@ -329,7 +329,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ResursionQuestionNodeDestructMapDomainPollingDriven;
+	Map RecursionQuestionNodeDestructMapDomainPollingDriven(&ElementOrderSet, &ElementOrderSet, RecursionQuestionNodeDestructMapDomainPollingDrivenFunction);
 
 	bool ReleasePollingDrivenFunction(Element& Domain, Element& Range)
 	{

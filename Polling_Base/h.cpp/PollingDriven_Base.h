@@ -92,7 +92,7 @@ namespace Q_A {
 
 	bool QuestionNodeConstructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
 
-	extern Map QeustionNodeConstructMapDomainPollingDriven;
+	extern Map QuestionNodeConstructMapDomainPollingDriven;
 
 	bool RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
 
@@ -100,7 +100,7 @@ namespace Q_A {
 
 	bool QuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
 
-	extern Map QuestionNodeDestructMapDomainPollingDirven;
+	extern Map QuestionNodeDestructMapDomainPollingDriven;
 
 	bool RecursionQuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
 
