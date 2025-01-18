@@ -11,7 +11,7 @@ namespace Q_A {
 		constexpr unsigned int PDZ_MS_AskReplace		= 0;
 		constexpr unsigned int PDZ_MS_Replace			= 1;
 		constexpr unsigned int PDZ_MS_RecyclePD			= 2;
-		constexpr unsigned int PDZ_MS_NewPD				= 3;
+		constexpr unsigned int PDZ_MS_AllotPD			= 3;
 		constexpr unsigned int PDZ_MS_Push				= 4;
 		constexpr unsigned int PDZ_MS_RecycleMap		= 5;
 	}

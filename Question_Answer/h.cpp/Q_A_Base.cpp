@@ -3,9 +3,10 @@
 namespace Q_A {
     bool SuperIndexToElementRQFunction(Element& Domain, Element& Range)
     {
-        Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+        Element midUInt;
+        NewUIntElementFunction(EmptyElement, midUInt);
         if (SuperIndexToUIntFunction(Domain, midUInt)) {
-            if (GetElementFromESMLibFunction(midUInt,Range)) {
+            if (GetElementFromESMLibFunction(midUInt, Range)) {
                 return true;
             }
         }
@@ -16,9 +17,11 @@ namespace Q_A {
 
     bool ElementNameToSuperIndexRQFunction(Element& Domain, Element& Range)
     {
-        Element midUInt(sizeof(unsigned int), new char[sizeof(unsigned int)]);
+        Element midUInt;
+        NewUIntElementFunction(EmptyElement, midUInt);
         if (GetUIntFromESMLibFunction(Domain, midUInt)) {
             UIntToSuperIndexFunction(midUInt, Range);
+            unsigned int UIntTest = GetUIntElement(midUInt);
             return true;
         }
         Range |= EmptyElement;

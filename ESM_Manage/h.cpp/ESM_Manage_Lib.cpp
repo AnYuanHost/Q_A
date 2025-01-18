@@ -2241,7 +2241,7 @@ namespace Q_A {
 #endif
 
 		if (GetUIntElement(Domain) < LibElementNumber) {
-			Range |= GetEleOrder(ESM_Lib_Manage, (GetUIntElement(Domain) << 1) | 0x1);
+			Range |= GetEleOrder(ESM_Lib_Manage, GetUIntElement(Domain));
 			return true;
 		}
 		else {

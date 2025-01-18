@@ -230,7 +230,8 @@ namespace Q_A {
 
 	bool ActiveMapExecuteFunction(Element& Domain, Element& Range)
 	{
-		return GetMapElement(GetEleOrder(Range,2)).MapActive(GetEleOrder(Range,0),GetEleOrder(Range,1));
+		Element* EleTest = &GetEleOrder(Range, 2);
+		return GetMapElement(GetEleOrder(Range, 2)).MapActive(GetEleOrder(Range, 0),GetEleOrder(Range, 1));
 	}
 
 	Map ActiveMapExecute(&NullElementSet, &ActiveMapSet, ActiveMapExecuteFunction);
