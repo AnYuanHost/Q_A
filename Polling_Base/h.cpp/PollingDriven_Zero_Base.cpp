@@ -32,7 +32,7 @@ namespace Q_A {
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Replace << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Replace << 1),
-			GetEleOrder(PollingDrivenZero_MapSearcher, (PDZ_MS_AskReplace << 1) | 0x1));
+			GetEleOrder(PollingDrivenZero_MapSearcher, (PDZ_MS_Replace << 1) | 0x1));
 		ReleaseElementFunction(EmptyElement, NameTemplate);
 		
 		GetUIntElement(UIntElement) = 27;
@@ -574,6 +574,8 @@ namespace Q_A {
 
 		FirstPendingQuestionFlowMapFunction(*PDZQFMMap, PendingAddress);
 
+		Element* EleTest = nullptr;
+
 		while (1) {
 			if (GetUIntElement(PendingAddress) == UINT_MAX) {
 				break;
@@ -728,6 +730,10 @@ namespace Q_A {
 				SetQuestionNodeAntecedentFunction(ZeroElement, PDZRElement);
 
 				for (midI = 0; midI < GetEleOrderSize(GetEleOrder(PendingElement, AntecedentQuestionOrder)); midI += 2) {
+					if (NullElementSetTest(GetEleOrder(GetEleOrder(PendingElement, AntecedentQuestionOrder), midI), NullElementSet)) {
+						continue;
+					}
+					
 					NodeAntecedentAddress = GetUIntElement(GetEleOrder(GetEleOrder(PendingElement, AntecedentQuestionOrder), midI));
 					NodeAntePostIndex = GetUIntElement(GetEleOrder(GetEleOrder(PendingElement, AntecedentQuestionOrder), midI | 0x1));
 					
@@ -823,6 +829,10 @@ namespace Q_A {
 
 			GetUIntElement(ProcessedAddress) = GetUIntElement(CycleNextAddress);
 		}
+
+		GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedF))
+			= GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedE))
+			= UINT_MAX;
 
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End));
 		unsigned int LazyNumber = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_LazyNumber));

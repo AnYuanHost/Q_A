@@ -320,7 +320,7 @@ namespace Q_A {
 
 		Element EmptyAddress;
 		NewUIntElementFunction(EmptyElement, EmptyAddress);
-		GetUIntElement(EmptyElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty));
+		GetUIntElement(EmptyAddress) = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty));
 
 		Element SwapElement;
 		Element ZeroElement;
@@ -654,7 +654,7 @@ namespace Q_A {
 						NodeNextAddress;
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = NodeNextAddress;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = NodeNextAddress;
 				}
 				if (NodeNextAddress != UINT_MAX) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
@@ -662,7 +662,7 @@ namespace Q_A {
 						NodeLastAddress;
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeLastAddress;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = NodeLastAddress;
 				}
 
 				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE));
