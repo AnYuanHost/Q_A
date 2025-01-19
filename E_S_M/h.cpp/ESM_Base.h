@@ -10,13 +10,13 @@ namespace Q_A {
 
 	extern Element EmptyElement;
 
-#define GetSetElement(Ele) (*(Set*)Ele.KeySpace)
+#define GetSetElement(Ele) (*(Set*)(Ele).KeySpace)
 
 	bool SetSetTest(Element& Ele, Set& S);
 
 	extern Set SetSet;
 
-#define GetMapElement(Ele) (*(Map*)Ele.KeySpace)
+#define GetMapElement(Ele) (*(Map*)(Ele).KeySpace)
 
 	bool MapSetTest(Element& Ele, Set& S);
 
@@ -62,7 +62,7 @@ namespace Q_A {
 
 	extern Map PutPairSecoundElement;
 
-#define GetUIntElement(Ele) (*(unsigned int*)Ele.KeySpace)
+#define GetUIntElement(Ele) (*(unsigned int*)(Ele).KeySpace)
 
 	bool UIntSetTest(Element& Ele, Set& S);
 
@@ -112,7 +112,7 @@ namespace Q_A {
 
 	extern Map NewActiveMap;
 
-#define GetCharElement(Ele) (*(char*)Ele.KeySpace)
+#define GetCharElement(Ele) (*(char*)(Ele).KeySpace)
 
 	bool CharSetTest(Element& Ele, Set& S);
 
@@ -126,7 +126,7 @@ namespace Q_A {
 
 	extern Map CharNext;
 
-#define GetEleOrderSize(Ele) (Ele.Size / sizeof(Element))
+#define GetEleOrderSize(Ele) ((Ele).Size / sizeof(Element))
 
 	bool ElementOrderSetTest(Element& Ele, Set& S);
 

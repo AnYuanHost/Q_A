@@ -130,12 +130,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="h.cpp\All_Polling_Base.h" />
+    <ClInclude Include="h.cpp\PDZ_KRS_Pipe.h" />
     <ClInclude Include="h.cpp\PollingDriven_Base.h" />
     <ClInclude Include="h.cpp\PollingDriven_Zero_Base.h" />
     <ClInclude Include="h.cpp\QuestionNode_Base.h" />
     <ClInclude Include="h.cpp\ZeroPollingDriven.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\PDZ_KRS_Pipe.cpp" />
     <ClCompile Include="h.cpp\PollingDriven_Base.cpp" />
     <ClCompile Include="h.cpp\PollingDriven_Zero_Base.cpp" />
     <ClCompile Include="h.cpp\QuestionNode_Base.cpp" />

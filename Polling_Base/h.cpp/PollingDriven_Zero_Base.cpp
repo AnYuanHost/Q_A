@@ -193,6 +193,18 @@ namespace Q_A {
 
 	Map SetPollingDrivenZeroQuestionMap(&QuestionFlowMap, &PollingDrivenZero, SetPollingDrivenZeroQuestionMapFunction);
 
+	bool SetPollingDrivenZeroPDZ_KRS_PipeFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, PDZ_KRS_Pipeline), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		GetEleOrder(Range, PDZ_KRS_Pipeline) |= Domain;
+		return true;
+	}
+
+	Map SetPollingDrivenZeroPDZ_KRS_Pipe(&PDZ_KRS_Pipe, &PollingDrivenZero, SetPollingDrivenZeroPDZ_KRS_PipeFunction);
+
 	bool SetPollingDrivenZeroEESFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, PDZ_EES), NullElementSet)) {
@@ -258,8 +270,7 @@ namespace Q_A {
 		using namespace RQNCMDPD_Domain;
 
 		if (NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet)) {
-			Element ExcElement;
-			throw ExcElement;
+			return true;
 		}
 
 		Element UIntElement;
@@ -304,8 +315,6 @@ namespace Q_A {
 		using namespace RQNCMDPD_Domain;
 
 		if (NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet)) {
-			//Element ExcElement;
-			//throw ExcElement;
 			return true;
 		}
 
@@ -867,6 +876,11 @@ namespace Q_A {
 
 	bool PollingDrivenZeroAskReplaceFunction(Element& Domain, Element& Range)
 	{
+		using namespace PDZ_KRS_Pipe_Struct;
+
+		if (NullElementSetTest(GetEleOrder(GetEleOrder(Range, PDZ_KRS_Pipeline), PDZ_KRS_Pipe_Request), NullElementSet)) {
+			GetEleOrder(GetEleOrder(Range, PDZ_KRS_Pipeline), PDZ_KRS_Pipe_Request) |= GetEleOrder(Range, PDZ_QuestionMap);
+		}
 		return true;
 	}
 
@@ -874,6 +888,177 @@ namespace Q_A {
 
 	bool PollingDrivenZeroReplaceFunction(Element& Domain, Element& Range)
 	{
+		using namespace PDZ_KRS_Pipe_Struct;
+		using namespace PDZ_KRS_Pipe_PackageStruct;
+		using namespace QuestionNode_StateCode;
+		using namespace QuestionFlowMap_Struct;
+
+		Element* PackageElement = &GetEleOrder(GetEleOrder(Range, PDZ_KRS_Pipeline), PDZ_KRS_Pipe_OrderPackage);
+		if (NullElementSetTest(*PackageElement, NullElementSet)) {
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element* OrderOrder;
+		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph);
+
+		Element QFMNode;
+		Element ZeroElement;
+
+		Element ExpandAddress;
+		NewUIntElementFunction(EmptyElement, ExpandAddress);
+
+		unsigned int midI, midJ;
+
+		unsigned int NodeLastAddress;
+		unsigned int NodeNextAddress;
+		unsigned int NodeFirstAddress = 0, NodeEndAddress = 0;
+		
+		OrderOrder = &GetEleOrder(*PackageElement, Package_RemoveNode);
+		for (midI = 0; midI < GetEleOrderSize(*OrderOrder); midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(*OrderOrder, midI);
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(EmptyElement, QFMNode);
+			
+			if (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) == QN_Untractable) {
+				NodeFirstAddress = QFM_UntractableF;
+				NodeEndAddress = QFM_UntractableE;
+			}
+			else {
+				NodeFirstAddress = QFM_PendingF;
+				NodeEndAddress = QFM_PendingE;
+			}
+
+			NodeLastAddress = GetUIntElement(GetEleOrder(QFMNode, LastAddress));
+			NodeNextAddress = GetUIntElement(GetEleOrder(QFMNode, NextAddress));
+			if (NodeLastAddress != UINT_MAX) {
+				GetUIntElement(UIntElement) = NodeLastAddress;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(EmptyElement, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = NodeNextAddress;
+				ZeroElementFunction(EmptyElement, ZeroElement);
+			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), NodeFirstAddress)) = NodeNextAddress;
+			}
+			if (NodeNextAddress != UINT_MAX) {
+				GetUIntElement(UIntElement) = NodeNextAddress;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(EmptyElement, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = NodeLastAddress;
+				ZeroElementFunction(EmptyElement, ZeroElement);
+			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), NodeEndAddress)) = NodeLastAddress;
+			}
+
+			BreakQuestionFlowMapFunction(GetEleOrder(*OrderOrder, midI), *PDZQFMMap);
+			ZeroElementFunction(EmptyElement, QFMNode);
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(*OrderOrder, midI));
+		}
+		ReleaseElementFunction(EmptyElement, *OrderOrder);
+
+		OrderOrder = &GetEleOrder(*PackageElement, Package_AddNode);
+		for (midI = 0; midI < GetEleOrderSize(*OrderOrder); midI++) {
+			QFMNode &= GetEleOrder(*OrderOrder, midI);
+
+			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState))) {
+			case QN_Tractable:
+				NodeFirstAddress = QFM_TractableF;
+				NodeEndAddress = QFM_TractableE;
+				break;
+			case QN_Pending:
+				NodeFirstAddress = QFM_PendingF;
+				NodeEndAddress = QFM_PendingE;
+				break;
+			case QN_Untractable:
+				NodeFirstAddress = QFM_UntractableF;
+				NodeEndAddress = QFM_UntractableE;
+				break;
+			default:
+				NodeFirstAddress = NodeEndAddress = UINT_MAX;
+				break;
+			}
+
+			if (NodeFirstAddress == UINT_MAX && NodeEndAddress == UINT_MAX) {
+				continue;
+			}
+
+			ExpandQuestionFlowMapFunction(*PDZQFMMap, ExpandAddress);
+
+			NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), NodeEndAddress));
+			if (NodeLastAddress == UINT_MAX) {
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), NodeFirstAddress))
+					= GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), NodeEndAddress))
+					= GetUIntElement(ExpandAddress);
+				GetUIntElement(GetEleOrder(QFMNode, LastAddress))
+					= GetUIntElement(GetEleOrder(QFMNode, NextAddress))
+					= UINT_MAX;
+			}
+			else {
+				GetUIntElement(UIntElement) = NodeLastAddress;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = GetUIntElement(ExpandAddress);
+				ZeroElementFunction(EmptyElement, ZeroElement);
+
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), NodeEndAddress)) = GetUIntElement(ExpandAddress);
+				GetUIntElement(GetEleOrder(QFMNode, LastAddress)) = NodeLastAddress;
+				GetUIntElement(GetEleOrder(QFMNode, NextAddress)) = UINT_MAX;
+			}
+
+			GetEleOrder(ParaPair, 0) |= ExpandAddress;
+			GetEleOrder(ParaPair, 1) &= QFMNode;
+			PutQuestionFlowMapFunction(ParaPair, *PDZQFMMap);
+		}
+		ReleaseElementFunction(EmptyElement, *OrderOrder);
+
+		OrderOrder = &GetEleOrder(*PackageElement, Package_ResetANP);
+		for (midI = 0; midI < GetEleOrderSize(*OrderOrder); midI += 2) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(*OrderOrder, midI);
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
+
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(QFMNode, PostQuestionOrder)); midJ++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(QFMNode, PostQuestionOrder), midJ));
+			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(QFMNode, PostQuestionOrder));
+			GetEleOrder(QFMNode, PostQuestionOrder) &= GetEleOrder(*OrderOrder, midI | 0x1);
+
+			ZeroElementFunction(EmptyElement, QFMNode);
+			ReleaseElementFunction(EmptyElement, GetEleOrder(*OrderOrder, midI));
+		}
+		ReleaseElementFunction(EmptyElement, *OrderOrder);
+
+		OrderOrder = &GetEleOrder(*PackageElement, Package_ResetPNA);
+		for (midI = 0; midI < GetEleOrderSize(*OrderOrder); midI += 2) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(*OrderOrder, midI);
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
+
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(QFMNode, AntecedentQuestionOrder)); midJ++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(QFMNode, AntecedentQuestionOrder), midJ));
+			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(QFMNode, AntecedentQuestionOrder));
+			GetEleOrder(QFMNode, AntecedentQuestionOrder) &= GetEleOrder(*OrderOrder, midI | 0x1);
+
+			ZeroElementFunction(EmptyElement, QFMNode);
+			ReleaseElementFunction(EmptyElement, GetEleOrder(*OrderOrder, midI));
+		}
+		ReleaseElementFunction(EmptyElement, *OrderOrder);
+
+		ReleaseElementFunction(EmptyElement, *PackageElement);
+
 		return true;
 	}
 

@@ -130,8 +130,12 @@ namespace Q_A {
             InitializePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
 
             Element PDZElement;
+            Element Pipeline;
 
+            NewPDZ_KRS_PipeFunction(EmptyElement, Pipeline);
             NewZeroPollingDrivenZeroFunction(EmptyElement, PDZElement);
+
+            SetPollingDrivenZeroPDZ_KRS_PipeFunction(Pipeline, PDZElement);
 
             PollingDrivenZeroMainFunction(EmptyElement, PDZElement);
 

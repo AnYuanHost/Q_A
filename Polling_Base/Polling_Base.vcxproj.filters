@@ -30,6 +30,9 @@
     <ClInclude Include="h.cpp\All_Polling_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\PDZ_KRS_Pipe.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\QuestionNode_Base.cpp">
@@ -42,6 +45,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\ZeroPollingDriven.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\PDZ_KRS_Pipe.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

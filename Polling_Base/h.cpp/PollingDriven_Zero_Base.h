@@ -1,6 +1,7 @@
 #pragma once
 #include"PollingDriven_Base.h"
 #include"QuestionNode_Base.h"
+#include"PDZ_KRS_Pipe.h"
 #include"Question_Answer/h.cpp/All_Q_A.h"
 
 namespace Q_A {
@@ -82,6 +83,10 @@ namespace Q_A {
 	bool SetPollingDrivenZeroQuestionMapFunction(Element& Domain, Element& Range);
 
 	extern Map SetPollingDrivenZeroQuestionMap;
+
+	bool SetPollingDrivenZeroPDZ_KRS_PipeFunction(Element& Domain, Element& Range);
+
+	extern Map SetPollingDrivenZeroPDZ_KRS_Pipe;
 
 	bool SetPollingDrivenZeroEESFunction(Element& Domain, Element& Range);
 
