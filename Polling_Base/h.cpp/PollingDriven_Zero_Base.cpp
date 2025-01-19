@@ -406,8 +406,6 @@ namespace Q_A {
 			GetUIntElement(NodeAddress) = GetUIntElement(CycleNextAddress);
 		}
 
-		ZeroElementFunction(EmptyElement, NodeAddress);
-
 		return true;
 	}
 
@@ -573,8 +571,6 @@ namespace Q_A {
 		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph);
 
 		FirstPendingQuestionFlowMapFunction(*PDZQFMMap, PendingAddress);
-
-		Element* EleTest = nullptr;
 
 		while (1) {
 			if (GetUIntElement(PendingAddress) == UINT_MAX) {

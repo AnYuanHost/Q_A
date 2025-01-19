@@ -20,6 +20,27 @@ namespace Q_A {
 
 	Set QuestionParameterNode(EmptyElement, QuestionParameterNodeTest);
 
+	bool ReleaseQuestionParameterNodeFunction(Element& Domain, Element& Range)
+	{
+		if (NullElementSetTest(Range, NullElementSet)) {
+			return true;
+		}
+		if (PointerSetTest(Range, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(*(Element*)GetPointerElement(Range), 0));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(*(Element*)GetPointerElement(Range), 1));
+			ReleaseElementFunction(EmptyElement, *(Element*)GetPointerElement(Range));
+		}
+		if (ElementOrderSetTest(Range, ElementOrderSet)) {
+			for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
+				ReleaseQuestionParameterNodeFunction(EmptyElement, GetEleOrder(Range, midI));
+			}
+			ReleaseElementFunction(EmptyElement, Range);
+		}
+		return true;
+	}
+
+	Map ReleaseQuestionParameterNode(&NullElementSet, &QuestionParameterNode, ReleaseQuestionParameterNodeFunction);
+
 	bool QuestionNodeSetTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
@@ -166,9 +187,24 @@ namespace Q_A {
 
 	bool ReleaseQuestionNodeFunction(Element& Domain, Element& Range)
 	{
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapInformation));
+		unsigned int midI;
+		
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, AntecedentQuestionOrder)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, AntecedentQuestionOrder), midI));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, AntecedentQuestionOrder));
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, PostQuestionOrder)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PostQuestionOrder), midI));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PostQuestionOrder));
 
+		ReleaseQuestionParameterNodeFunction(EmptyElement, GetEleOrder(Range, DomainTree));
+		ReleaseQuestionParameterNodeFunction(EmptyElement, GetEleOrder(Range, RangeTree));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapInformation));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapActiveState));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, LastAddress));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, NextAddress));
 
 		ReleaseElementFunction(EmptyElement, Range);
 		return true;
@@ -791,7 +827,7 @@ namespace Q_A {
 			}
 		}
 
-		for (midI = 0; midI < PostNumber / PostAddressArrayPageSize; midI++) {
+		for (midI = 0; midI <= PostNumber / PostAddressArrayPageSize; midI++) {
 			delete[] PostAddressArray[midI];
 		}
 		delete[] PostAddressArray;

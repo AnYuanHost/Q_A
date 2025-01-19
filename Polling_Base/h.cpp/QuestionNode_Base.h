@@ -30,6 +30,10 @@ namespace Q_A {
 
 	extern Set QuestionParameterNode;
 
+	bool ReleaseQuestionParameterNodeFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseQuestionParameterNode;
+
 	bool QuestionNodeSetTest(Element& Ele, Set& S);
 
 	extern Set QuestionNodeSet;
