@@ -338,6 +338,8 @@ namespace Q_A {
 
 	bool DefragmentQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_StateCode;
+
 		unsigned int FEAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty));
 
 		if (FEAddress == UINT_MAX) {
@@ -364,12 +366,32 @@ namespace Q_A {
 		unsigned int midI, midJ;
 		unsigned int BackIndex;
 		unsigned int NodeLastAddress, NodeNextAddress;
+		unsigned int FirstNodeAddress, EndNodeAddress;
 
 		for (midI = End - 1; midI >= LeastAddress; midI--) {
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
 			GetEleOrder(ParaPair, 1) |= Range;
 			GetQuestionFlowMapFunction(ParaPair, SwapElement);
+
+			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState))) {
+			case QN_Untractable:
+				FirstNodeAddress = QFM_UntractableF;
+				EndNodeAddress = QFM_UntractableE;
+				break;
+			case QN_Pending:
+				FirstNodeAddress = QFM_PendingF;
+				EndNodeAddress = QFM_PendingE;
+				break;
+			case QN_Processed:
+				FirstNodeAddress = QFM_ProcessedF;
+				EndNodeAddress = QFM_ProcessedE;
+				break;
+			default:
+				FirstNodeAddress = QFM_TractableF;
+				EndNodeAddress = QFM_TractableE;
+				break;
+			}
 
 			if (NullElementSetTest(SwapElement, NullElementSet)) {
 				continue;
@@ -410,6 +432,9 @@ namespace Q_A {
 				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = GetUIntElement(EmptyAddress);
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), FirstNodeAddress)) = GetUIntElement(EmptyAddress);
+			}
 			if (NodeNextAddress != UINT_MAX) {
 				GetUIntElement(UIntElement) = NodeNextAddress;
 				GetEleOrder(ParaPair, 0) |= UIntElement;
@@ -417,6 +442,9 @@ namespace Q_A {
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
 				GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = GetUIntElement(EmptyAddress);
 				ZeroElementFunction(EmptyElement, ZeroElement);
+			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), EndNodeAddress)) = GetUIntElement(EmptyElement);
 			}
 
 			GetEleOrder(ParaPair, 0) |= EmptyElement;
@@ -827,10 +855,12 @@ namespace Q_A {
 			}
 		}
 
-		for (midI = 0; midI <= PostNumber / PostAddressArrayPageSize; midI++) {
-			delete[] PostAddressArray[midI];
+		if (PostNumber != 0) {
+			for (midI = 0; midI <= (PostNumber - 1) / PostAddressArrayPageSize; midI++) {
+				delete[] PostAddressArray[midI];
+			}
+			delete[] PostAddressArray;
 		}
-		delete[] PostAddressArray;
 
 		return true;
 	}

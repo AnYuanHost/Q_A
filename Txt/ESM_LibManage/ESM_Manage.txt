@@ -1,4 +1,4 @@
-432		
+436		
 EmptyElement	Element	ESM_Base
 SetSet	Set	ESM_Base
 MapSet	Set	ESM_Base
@@ -350,7 +350,11 @@ WinFilePutLine	Map	Stream_WinFile
 WinFilePutSpace	Map	Stream_WinFile
 WinFileGetAllString	Map	Stream_WinFile
 WinFilePutAllString	Map	Stream_WinFile
+PDZ_KRS_Pipe	Set	PDZ_KRS_Pipe
+NewPDZ_KRS_Pipe	Map	PDZ_KRS_Pipe
+ReleasePDZ_KRS_Pipe	Map	PDZ_KRS_Pipe
 QuestionParameterNode	Set	QuestionNode_Base
+ReleaseQuestionParameterNode	Map	QuestionNode_Base
 QuestionNodeSet	Set	QuestionNode_Base
 NewQuestionNode	Map	QuestionNode_Base
 SetQuestionNodeAntecedent	Map	QuestionNode_Base
@@ -381,8 +385,7 @@ LazyExpandQuestionFlowMap	Map	QuestionNode_Base
 ReleaseQuestionFlowMap	Map	QuestionNode_Base
 PollingDrivenSet	Set	PollingDriven_Base
 NewPollingDriven	Map	PollingDriven_Base
-SetSuperIndexPollingDriven	Map	PollingDriven_Base
-GetSuperIndexPollingDriven	Map	PollingDriven_Base
+SetPollingDrivenNodeAddress	Map	PollingDriven_Base
 SetEESPollingDriven	Map	PollingDriven_Base
 GetEESPollingDriven	Map	PollingDriven_Base
 SetStatePollingDriven	Map	PollingDriven_Base
@@ -405,6 +408,7 @@ ReleasePollingDrivenZero_MapSearcher	Map	PollingDriven_Zero_Base
 PollingDrivenZero	Set	PollingDriven_Zero_Base
 NewPollingDrivenZero	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroQuestionMap	Map	PollingDriven_Zero_Base
+SetPollingDrivenZeroPDZ_KRS_Pipe	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroEES	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroRecursionQuestionMap	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroRecursionMap	Map	PollingDriven_Zero_Base

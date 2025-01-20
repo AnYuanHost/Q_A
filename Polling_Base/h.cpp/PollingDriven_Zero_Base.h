@@ -59,6 +59,10 @@ namespace Q_A {
 				constexpr unsigned int PDZ_EES_RelieveOccupy		= 3;
 			constexpr unsigned int PDZ_PMapSet_Map			= 2;
 				constexpr unsigned int PDZ_PMapSet_Select			= 0;
+			constexpr unsigned int PDZ_Thread_Map			= 3;
+				constexpr unsigned int PDZ_Thread_Active			= 0;
+				constexpr unsigned int PDZ_Thread_Test				= 1;
+				constexpr unsigned int PDZ_Thread_Release			= 2;
 	}
 
 	namespace PDZRecursionStateCode {

@@ -5,7 +5,7 @@
 
 namespace Q_A {
 	namespace PollingDriven_Struct {
-		constexpr unsigned int PD_SuperIndex	= 0;
+		constexpr unsigned int PD_NodeAddress	= 0;
 		constexpr unsigned int PD_EES			= 1;
 		constexpr unsigned int PD_State			= 2;
 		constexpr unsigned int PD_MapElement	= 3;
@@ -15,18 +15,26 @@ namespace Q_A {
 		constexpr unsigned int PD_QuestionNode	= 4;
 		constexpr unsigned int PD_UMapSet		= 5;
 		constexpr unsigned int PD_PMapSet		= 6;
-		constexpr unsigned int PD_Parameter		= 7;
-			constexpr unsigned int PD_Thread			= 0;
+		constexpr unsigned int PD_Thread		= 7;
 		constexpr unsigned int PD_Map			= 8;
 			constexpr unsigned int PD_EES_Map			= 0;
-				constexpr unsigned int PD_EES_Occupy			= 0; 
-				constexpr unsigned int PD_EES_RelieveOccupy		= 1;
-				constexpr unsigned int PD_EES_Get				= 2;
-				constexpr unsigned int PD_EES_Put				= 3;
-			constexpr unsigned int PD_Ele_Map			= 1;
-				constexpr unsigned int PD_Ele_MapActie			= 0;
-			constexpr unsigned int PD_PMapSet_Map		= 2;
+				constexpr unsigned int PD_EES_Get				= 0;
+				constexpr unsigned int PD_EES_Put				= 1;
+				constexpr unsigned int PD_EES_Occupy			= 2; 
+				constexpr unsigned int PD_EES_RelieveOccupy		= 3;
+			constexpr unsigned int PD_PMapSet_Map		= 1;
 				constexpr unsigned int PD_PMapSet_Select		= 0;
+			constexpr unsigned int PD_Thread_Map		= 2;
+				constexpr unsigned int PD_Thread_Active			= 0;
+				constexpr unsigned int PD_Thread_Test			= 1;
+				constexpr unsigned int PD_Thread_Release		= 2;
+	}
+
+	namespace PollingDriven_StateCode {
+		constexpr unsigned int PD_Free			= 0;
+		constexpr unsigned int PD_Wait			= 1;
+		constexpr unsigned int PD_Active		= 2;
+		constexpr unsigned int PD_Processed		= 3;
 	}
 
 	bool PollingDrivenSetTest(Element& Ele, Set& S);
@@ -37,13 +45,9 @@ namespace Q_A {
 
 	extern Map NewPollingDriven;
 
-	bool SetSuperIndexPollingDrivenFunction(Element& Domain, Element& Range);
+	bool SetPollingDrivenNodeAddressFunction(Element& Domain, Element& Range);
 
-	extern Map SetSuperIndexPollingDriven;
-
-	bool GetSuperIndexPollingDrivenFunction(Element& Domain, Element& Range);
-
-	extern Map GetSuperIndexPollingDriven;
+	extern Map SetPollingDrivenNodeAddress;
 
 	bool SetEESPollingDrivenFunction(Element& Domain, Element& Range);
 
@@ -105,6 +109,18 @@ namespace Q_A {
 	bool RecursionQuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
 
 	extern Map RecursionQuestionNodeDestructMapDomainPollingDriven;
+
+	bool PollingDrivenMainFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenMain;
+
+	bool PollingDrivenComplateFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivebComplate;
+
+	bool PollingDrivenComplateTestFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenComplateTest;
 
 	bool ReleasePollingDrivenFunction(Element& Domain, Element& Range);
 

@@ -2,6 +2,7 @@
 
 namespace Q_A {
 	using namespace PollingDriven_Struct;
+	using namespace PollingDriven_StateCode;
 
 	bool PollingDrivenSetTest(Element& Ele, Set& S)
 	{
@@ -18,7 +19,12 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 9;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, PD_NodeAddress));
+		GetUIntElement(GetEleOrder(Range, PD_NodeAddress)) = UINT_MAX;
+
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, PD_State));
+		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Free;
+
 		NewActiveMapFunction(EmptyElement, GetEleOrder(Range, PD_MapElement));
 
 		GetUIntElement(UIntElement) = 1;
@@ -29,29 +35,15 @@ namespace Q_A {
 
 	Map NewPollingDriven(&NullElementSet, &NullElementSet, NewPollingDrivenFunction);
 
-	bool SetSuperIndexPollingDrivenFunction(Element& Domain, Element& Range)
+	bool SetPollingDrivenNodeAddressFunction(Element& Domain, Element& Range)
 	{
-		if (!NullElementSetTest(GetEleOrder(Range, PD_SuperIndex), NullElementSet)) {
-			Element ExcElement;
-			throw ExcElement;
-		}
-
-		GetEleOrder(Range, PD_SuperIndex) &= Domain;
+		GetUIntElement(GetEleOrder(Range, PD_NodeAddress)) = GetUIntElement(Domain);
 
 		return true;
 	}
 
-	Map SetSuperIndexPollingDriven(&SuperIndexSet, &PollingDrivenSet, SetSuperIndexPollingDrivenFunction);
-
-	bool GetSuperIndexPollingDrivenFunction(Element& Domain, Element& Range)
-	{
-		Range &= GetEleOrder(Domain, PD_SuperIndex);
-
-		return true;
-	}
-
-	Map GetSuperIndexPollingDriven(&PollingDrivenSet, &NullElementSet, GetSuperIndexPollingDrivenFunction);
-
+	Map SetPollingDrivenNodeAddress(&UIntSet, &PollingDrivenSet, SetPollingDrivenNodeAddressFunction);
+	
 	bool SetEESPollingDrivenFunction(Element& Domain, Element& Range)
 	{
 		if (!(NullElementSetTest(GetEleOrder(Range, PD_EES), NullElementSet))) {
@@ -103,7 +95,7 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		GetEleOrder(Range, PD_QuestionNode) &= Domain;
+		GetEleOrder(Range, PD_QuestionNode) |= Domain;
 
 		return true;
 	}
@@ -331,8 +323,53 @@ namespace Q_A {
 
 	Map RecursionQuestionNodeDestructMapDomainPollingDriven(&ElementOrderSet, &ElementOrderSet, RecursionQuestionNodeDestructMapDomainPollingDrivenFunction);
 
+	bool PollingDrivenMainFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Wait;
+
+		QuestionNodeConstructMapPollingDrivenFunction(EmptyElement, Range);
+
+		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Active;
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PD_Map), PD_Thread_Map), PD_Thread_Active)).MapActive(
+			GetEleOrder(Range, PD_MapElement),
+			GetEleOrder(Range, PD_Thread)
+		);
+
+		return true;
+	}
+
+	Map PollingDrivenMain(&NullElementSet, &PollingDrivenSet, PollingDrivenMainFunction);
+
+	bool PollingDrivenComplateFunction(Element& Domain, Element& Range)
+	{
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PD_Map), PD_Thread_Map), PD_Thread_Release)).MapActive(
+			EmptyElement,
+			GetEleOrder(Range, PD_Thread)
+		);
+
+		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Processed;
+
+		QuestionNodeDestructMapPollingDrivenFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map PollingDrivenComplate(&NullElementSet, &PollingDrivenSet, PollingDrivenComplateFunction);
+
+	bool PollingDrivenComplateTestFunction(Element& Domain, Element& Range)
+	{
+		return GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PD_Map), PD_Thread_Map), PD_Thread_Release)).MapActive(
+			GetEleOrder(Range, PD_Thread),
+			Range
+		);
+	}
+
+	Map PollingDrivenComplateTest(&PollingDrivenSet, &BoolSet, PollingDrivenComplateTestFunction);
+
 	bool ReleasePollingDrivenFunction(Element& Domain, Element& Range)
 	{
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PD_NodeAddress));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PD_State));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PD_MapElement));
 

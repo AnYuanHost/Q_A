@@ -34,5 +34,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleasePAZ_KRS_Pipe(&NullElementSet, &PDZ_KRS_Pipe, ReleasePDZ_KRS_PipeFunction);
+	Map ReleasePDZ_KRS_Pipe(&NullElementSet, &PDZ_KRS_Pipe, ReleasePDZ_KRS_PipeFunction);
 }

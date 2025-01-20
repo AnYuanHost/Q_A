@@ -116,6 +116,9 @@ namespace Q_A {
 
         GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState)) = PDZRecursionStateCode::PDZ_AskReplace;
 
+        NewQuestionFlowMapFunction(EmptyElement, ZeroElement);
+        SetPollingDrivenZeroQuestionMapFunction(ZeroElement, Range);
+
         return true;
     }
 
