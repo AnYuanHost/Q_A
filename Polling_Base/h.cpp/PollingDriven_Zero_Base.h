@@ -178,6 +178,8 @@ namespace Q_A {
 
 	extern Map ReleasePollingDrivenZero;
 
+	extern Map PollingDrivenZeroZeroMap;
+
 	extern Element RecursionMapSuperIndex;
 
 	bool InitializeRecursionSuperIndexFunction(Element& Domain, Element& Range);

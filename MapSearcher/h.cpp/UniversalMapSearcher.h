@@ -10,6 +10,8 @@ namespace Q_A {
 			constexpr unsigned int UMS_Number					= 0;
 	}
 
+	extern Element UniversalMapSearcherElement;
+
 	bool UniversalMapSearcherTest(Element& Ele, Set& S);
 
 	extern Set UniversalMapSearcher;

@@ -5,6 +5,8 @@ namespace Q_A {
 
 	using namespace UniversalMapSearcherOrder_Struct;
 
+	Element UniversalMapSearcherElement;
+
 	bool UniversalMapSearcherTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {

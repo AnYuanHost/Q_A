@@ -1441,6 +1441,8 @@ namespace Q_A {
 
 	Map ReleasePollingDrivenZero(&NullElementSet, &PollingDrivenZero, ReleasePollingDrivenZeroFunction);
 
+	Map PollingDrivenZeroZeroMap(&NullElementSet, &NullElementSet, EmptyMapFunction);
+
 	Element RecursionMapSuperIndex;
 
 	bool InitializeRecursionSuperIndexFunction(Element& Domain, Element& Range)
