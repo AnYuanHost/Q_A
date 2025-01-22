@@ -171,7 +171,7 @@ namespace Q_A {
 
             Element PutHWNode;
 
-            GetUIntElement(UIntElement) = 4;
+            GetUIntElement(UIntElement) = 6;
             UIntNewElementOrderFunction(UIntElement, MapOrder);
 
             GetUIntElement(UIntElement) = 1;

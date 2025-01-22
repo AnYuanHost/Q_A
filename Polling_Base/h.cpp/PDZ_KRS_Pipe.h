@@ -9,6 +9,8 @@ namespace Q_A {
 			constexpr unsigned int Package_AddNode					= 1;
 			constexpr unsigned int Package_ResetANP					= 2;
 			constexpr unsigned int Package_ResetPNA					= 3;
+			constexpr unsigned int Package_LoginElement				= 4;
+			constexpr unsigned int Package_LogoutElement			= 5;
 	}
 
 	bool PDZ_KRS_PipeTest(Element& Ele, Set& Set);
