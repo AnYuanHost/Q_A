@@ -133,6 +133,10 @@ namespace Q_A {
 
         SetPollingDrivenZeroQuestionMapFunction(QuestionMap, Range);
 
+        SetPollingDrivenZeroUniversalMapSearcherFunction(UniversalMapSearcherElement, Range);
+
+        LoginThreadMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_Map), PDZ_Thread_Map));
+
         return true;
     }
 
@@ -141,16 +145,58 @@ namespace Q_A {
     namespace Code_Test {
         bool ZeroPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range)
         {
+            using namespace PDZ_KRS_Pipe_Struct;
+            using namespace QuestionNode_StateCode;
+
             InitializeESMLibOrderFunction(EmptyElement, EmptyElement);
             InitializeESMLibNameOrderFunction(EmptyElement, EmptyElement);
             InitializeRecursionSuperIndexFunction(EmptyElement, EmptyElement);
             InitializePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
             InitializePollingDrivenZeroZeroMapSuperIndexFunction(EmptyElement, EmptyElement);
+            NewUniversalMapSearcherOrderFunction(EmptyElement, UniversalMapSearcherElement);
 
             Element PDZElement;
             Element Pipeline;
 
+            Element UIntElement;
+            NewUIntElementFunction(EmptyElement, UIntElement);
+            Element BoolElement;
+            NewBoolElementFunction(EmptyElement, BoolElement);
+            Element ParaPair;
+            NewOrderedPairFunction(EmptyElement, ParaPair);
+
+            Element MapOrder;
+
+            Element MapName;
+
+            Element PutHWNode;
+
+            GetUIntElement(UIntElement) = 4;
+            UIntNewElementOrderFunction(UIntElement, MapOrder);
+
+            GetUIntElement(UIntElement) = 1;
+            UIntNewElementOrderFunction(UIntElement, GetEleOrder(MapOrder, Package_RemoveNode));
+            NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(MapOrder, Package_RemoveNode), 0));
+            GetUIntElement(GetEleOrder(GetEleOrder(MapOrder, Package_RemoveNode), 0)) = 0;
+
+            GetUIntElement(UIntElement) = 1;
+            UIntNewElementOrderFunction(UIntElement, GetEleOrder(MapOrder, Package_AddNode));
+
+            NewQuestionNodeFunction(EmptyElement, PutHWNode);
+
+            GetUIntElement(UIntElement) = 17;
+            ResizeElementFunction(UIntElement, MapName);
+            strcpy_s(MapName.KeySpace, 17, "CMDPutHelloWorld");
+            ElementNameToSuperIndexRQFunction(MapName, GetEleOrder(PutHWNode, MapInformation));
+            ReleaseElementFunction(EmptyElement, MapName);
+
+            GetUIntElement(GetEleOrder(PutHWNode, MapActiveState)) = QN_Tractable;
+
+            GetEleOrder(GetEleOrder(MapOrder, Package_AddNode), 0) &= PutHWNode;
+
             NewPDZ_KRS_PipeFunction(EmptyElement, Pipeline);
+            GetEleOrder(Pipeline, PDZ_KRS_Pipe_OrderPackage) &= MapOrder;
+
             NewZeroPollingDrivenZeroFunction(EmptyElement, PDZElement);
 
             SetPollingDrivenZeroPDZ_KRS_PipeFunction(Pipeline, PDZElement);

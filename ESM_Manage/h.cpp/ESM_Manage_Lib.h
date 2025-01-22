@@ -15,7 +15,7 @@
 
 namespace Q_A {
 
-	constexpr auto LibElementNumber = 441;
+	constexpr auto LibElementNumber = 450;
 
 	extern Element ESM_Lib_Manage;
 

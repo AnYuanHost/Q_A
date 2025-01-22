@@ -13,4 +13,8 @@ namespace Q_A{
 
 	extern Map CMDPutLine;
 
+	bool CMDPutHelloWorldFunction(Element& Domain, Element& Range);
+
+	extern Map CMDPutHelloWorld;
+
 }

@@ -27,7 +27,7 @@ namespace Q_A {
 
 		NewActiveMapFunction(EmptyElement, GetEleOrder(Range, PD_MapElement));
 
-		GetUIntElement(UIntElement) = 1;
+		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PD_Map));
 
 		return true;
@@ -157,6 +157,8 @@ namespace Q_A {
 
 	bool QuestionNodeConstructMapMapPollingDrivenFunction(Element& Domain, Element& Range)
 	{
+		SuperIndexToElementRQFunction(Domain, Range);
+
 		return true;
 	}
 
@@ -359,8 +361,8 @@ namespace Q_A {
 
 	bool PollingDrivenComplateTestFunction(Element& Domain, Element& Range)
 	{
-		return GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PD_Map), PD_Thread_Map), PD_Thread_Release)).MapActive(
-			GetEleOrder(Range, PD_Thread),
+		return GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, PD_Map), PD_Thread_Map), PD_Thread_Test)).MapActive(
+			GetEleOrder(Domain, PD_Thread),
 			Range
 		);
 	}

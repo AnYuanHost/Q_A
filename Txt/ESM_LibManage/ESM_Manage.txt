@@ -1,4 +1,4 @@
-441		
+450		
 EmptyElement	Element	ESM_Base
 SetSet	Set	ESM_Base
 MapSet	Set	ESM_Base
@@ -175,6 +175,7 @@ ReleaseLexOrderEES	Map	SubEES_LexOrder
 LexOrderEESOutTest	Map	SubEES_LexOrder
 CMDGetLine	Map	CMD_Base
 CMDPutLine	Map	CMD_Base
+CMDPutHelloWorld	Map	CMD_Base
 FstreamSet	Set	WinFile
 WindowsAddress	Set	WinFile
 NewFstream	Map	WinFile
@@ -411,6 +412,8 @@ NewPollingDrivenZero	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroQuestionMap	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroPDZ_KRS_Pipe	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroEES	Map	PollingDriven_Zero_Base
+SetPollingDrivenZeroUniversalMapSearcher	Map	PollingDriven_Zero_Base
+SetPollingDrivenZeroPrivateMapSearcher	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroRecursionQuestionMap	Map	PollingDriven_Zero_Base
 SetPollingDrivenZeroRecursionMap	Map	PollingDriven_Zero_Base
 InitializePollingDrivenRecursionMap	Map	PollingDriven_Zero_Base
@@ -440,3 +443,9 @@ RecursionMapSuperIndex	Element	PollingDriven_Zero_Base
 InitializeRecursionSuperIndex	Map	PollingDriven_Zero_Base
 PDZRecursionSuperIndexTest	Map	PollingDriven_Zero_Base
 ReleaseRecursionSuperIndex	Map	PollingDriven_Zero_Base
+ThreadSet	Set	Thread_Base
+ThreadFunction	Map	Thread_Base
+NewAndActiveThread	Map	Thread_Base
+ThreadComplateTest	Map	Thread_Base
+ThreadComplate	Map	Thread_Base
+LoginThreadMap	Map	Thread_Base

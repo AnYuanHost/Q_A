@@ -33,7 +33,7 @@ namespace Q_A {
 
 	bool NullElementSetTest(Element& Ele, Set& S)
 	{
-		return Ele.Size == 0;
+		return Ele.Size == 0 && Ele.KeySpace == nullptr;
 	}
 
 	Set NullElementSet(EmptyElement, NullElementSetTest);
@@ -230,7 +230,6 @@ namespace Q_A {
 
 	bool ActiveMapExecuteFunction(Element& Domain, Element& Range)
 	{
-		Element* EleTest = &GetEleOrder(Range, 2);
 		return GetMapElement(GetEleOrder(Range, 2)).MapActive(GetEleOrder(Range, 0),GetEleOrder(Range, 1));
 	}
 

@@ -147,6 +147,9 @@
     <ProjectReference Include="..\MapSearcher\MapSearcher.vcxproj">
       <Project>{65ec0207-aa4b-4bd9-935f-76ccaecd8693}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Thread_Base\Thread_Base.vcxproj">
+      <Project>{0a4ce491-1a31-4691-ab13-b58681883e93}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

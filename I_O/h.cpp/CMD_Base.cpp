@@ -12,8 +12,17 @@ namespace Q_A {
 	bool CMDPutLineFunction(Element& Domain, Element& Range)
 	{
 		std::cout << GetStringElement(Domain);
-		return false;
+		return true;
 	}
 
+
 	Map CMDPutLine(&StringSet, &NullElementSet, CMDPutLineFunction);
+
+	bool CMDPutHelloWorldFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "Hello World\n";
+		return true;
+	}
+
+	Map CMDPutHelloWorld(&NullElementSet, &NullElementSet, CMDPutHelloWorldFunction);
 }

@@ -96,6 +96,14 @@ namespace Q_A {
 
 	extern Map SetPollingDrivenZeroEES;
 
+	bool SetPollingDrivenZeroUniversalMapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map SetPollingDrivenZeroUniversalMapSearcher;
+
+	bool SetPollingDrivenZeroPrivateMapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map SetPollingDrivenZeroPrivateMapSearcher;
+
 	bool SetPollingDrivenZeroRecursionQuestionMapFunction(Element& Domain, Element& Range);
 
 	extern Map SetPollingDrivenZeroRecursionQuestionMap;
