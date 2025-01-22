@@ -44,6 +44,7 @@ namespace Q_A {
         Element _8BitSuperIndex;
 
         Element RecursionGraph;
+        Element QuestionMap;
 
         GetUIntElement(UIntElement) = 3;
         UIntNewElementOrderFunction(UIntElement, ParameterOrder);
@@ -116,8 +117,21 @@ namespace Q_A {
 
         GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState)) = PDZRecursionStateCode::PDZ_AskReplace;
 
-        NewQuestionFlowMapFunction(EmptyElement, ZeroElement);
-        SetPollingDrivenZeroQuestionMapFunction(ZeroElement, Range);
+        NewQuestionFlowMapFunction(EmptyElement, QuestionMap);
+        NewQuestionNodeFunction(EmptyElement, ZeroElement);
+
+        ExpandQuestionFlowMapFunction(QuestionMap, UIntElement);
+
+        CopyElementFunction(PollingDrivenZeroZeroMapSuperIndex, GetEleOrder(ZeroElement, MapInformation));
+        GetUIntElement(GetEleOrder(GetEleOrder(QuestionMap, QFM_FEAddress), QFM_PendingE))
+            = GetUIntElement(GetEleOrder(GetEleOrder(QuestionMap, QFM_FEAddress), QFM_PendingF))
+            = GetUIntElement(UIntElement);
+
+        GetEleOrder(ParameterOrder, 0) |= UIntElement;
+        GetEleOrder(ParameterOrder, 1) &= ZeroElement;
+        PutQuestionFlowMapFunction(ParameterOrder, QuestionMap);
+
+        SetPollingDrivenZeroQuestionMapFunction(QuestionMap, Range);
 
         return true;
     }
@@ -131,6 +145,7 @@ namespace Q_A {
             InitializeESMLibNameOrderFunction(EmptyElement, EmptyElement);
             InitializeRecursionSuperIndexFunction(EmptyElement, EmptyElement);
             InitializePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
+            InitializePollingDrivenZeroZeroMapSuperIndexFunction(EmptyElement, EmptyElement);
 
             Element PDZElement;
             Element Pipeline;
@@ -146,6 +161,7 @@ namespace Q_A {
 
             ReleaseRecursionSuperIndexFunction(EmptyElement, EmptyElement);
             ReleasePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
+            ReleasePollingDrivenZeroZeroMapSuperIndexFunction(EmptyElement, EmptyElement);
             ReleaseESMLibOrderFunction(EmptyElement, EmptyElement);
             ReleaseESMLibNameOrderFunction(EmptyElement, EmptyElement);
 

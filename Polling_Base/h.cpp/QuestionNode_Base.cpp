@@ -374,6 +374,10 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= Range;
 			GetQuestionFlowMapFunction(ParaPair, SwapElement);
 
+			if (NullElementSetTest(SwapElement, NullElementSet)) {
+				continue;
+			}
+
 			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState))) {
 			case QN_Untractable:
 				FirstNodeAddress = QFM_UntractableF;
@@ -391,10 +395,6 @@ namespace Q_A {
 				FirstNodeAddress = QFM_TractableF;
 				EndNodeAddress = QFM_TractableE;
 				break;
-			}
-
-			if (NullElementSetTest(SwapElement, NullElementSet)) {
-				continue;
 			}
 
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(SwapElement, AntecedentQuestionOrder)); midJ += 2) {
@@ -859,8 +859,8 @@ namespace Q_A {
 			for (midI = 0; midI <= (PostNumber - 1) / PostAddressArrayPageSize; midI++) {
 				delete[] PostAddressArray[midI];
 			}
-			delete[] PostAddressArray;
 		}
+		delete[] PostAddressArray;
 
 		return true;
 	}

@@ -1443,6 +1443,31 @@ namespace Q_A {
 
 	Map PollingDrivenZeroZeroMap(&NullElementSet, &NullElementSet, EmptyMapFunction);
 
+	Element PollingDrivenZeroZeroMapSuperIndex;
+
+	bool InitializePollingDrivenZeroZeroMapSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element Name;
+		GetUIntElement(UIntElement) = 23;
+		ResizeElementFunction(UIntElement, Name);
+		strcpy_s(Name.KeySpace, 23, (char*)"RecursionMapSuperIndex");
+
+		ElementNameToSuperIndexRQFunction(Name, PollingDrivenZeroZeroMapSuperIndex);
+
+		return true;
+	}
+
+	Map InitializePollingDrivenZeroZeroMapSuperIndex(&NullElementSet, &NullElementSet, InitializePollingDrivenZeroZeroMapSuperIndexFunction);
+
+	bool ReleasePollingDrivenZeroZeroMapSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		return ReleaseElementFunction(EmptyElement, PollingDrivenZeroZeroMapSuperIndex);
+	}
+
+	Map ReleasePollingDrivenZeroZeroMapSuperIndex(&NullElementSet, &NullElementSet, ReleasePollingDrivenZeroZeroMapSuperIndexFunction);
+
 	Element RecursionMapSuperIndex;
 
 	bool InitializeRecursionSuperIndexFunction(Element& Domain, Element& Range)

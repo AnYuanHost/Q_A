@@ -1,4 +1,4 @@
-436		
+441		
 EmptyElement	Element	ESM_Base
 SetSet	Set	ESM_Base
 MapSet	Set	ESM_Base
@@ -280,6 +280,7 @@ NewExpressionSuperIndexNode	Map	Expression_Base
 ExpressionStreamNode	Map	Expression_Base
 ExpressionStreamNodeToSuperIndexNode	Map	Expression_Base
 ExpressionParameterization	Map	Expression_Base
+UniversalMapSearcherElement	Element	UniversalMapSearcher
 UniversalMapSearcher	Set	UniversalMapSearcher
 SelectUniversalMapSearcher	Map	UniversalMapSearcher
 ReleaseUniversalMapSearcher	Map	UniversalMapSearcher
@@ -431,6 +432,10 @@ PollingDrivenZeroAllotPD	Map	PollingDriven_Zero_Base
 PollingDrivenZeroPush	Map	PollingDriven_Zero_Base
 PollingDrivenZeroRecycleMap	Map	PollingDriven_Zero_Base
 ReleasePollingDrivenZero	Map	PollingDriven_Zero_Base
+PollingDrivenZeroZeroMap	Map	PollingDriven_Zero_Base
+PollingDrivenZeroZeroMapSuperIndex	Element	PollingDriven_Zero_Base
+InitializePollingDrivenZeroZeroMapSuperIndex	Map	PollingDriven_Zero_Base
+ReleasePollingDrivenZeroZeroMapSuperIndex	Map	PollingDriven_Zero_Base
 RecursionMapSuperIndex	Element	PollingDriven_Zero_Base
 InitializeRecursionSuperIndex	Map	PollingDriven_Zero_Base
 PDZRecursionSuperIndexTest	Map	PollingDriven_Zero_Base
