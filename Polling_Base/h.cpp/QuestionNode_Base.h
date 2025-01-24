@@ -1,6 +1,7 @@
 #pragma once
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
+#include"KRS_Base/h.cpp/Solution.h"
 
 namespace Q_A {
 	namespace QuestionNode_Struct {
@@ -102,6 +103,19 @@ namespace Q_A {
 			constexpr unsigned int QFM_FirstEmpty				= 5;
 	}
 
+	namespace QuestionFlowMap_ReplacePackage {
+		constexpr unsigned int Package_RemoveNode = 0;
+		constexpr unsigned int Package_AddNode = 1;
+		constexpr unsigned int Package_ResetANP = 2;
+		constexpr unsigned int Package_ResetPNA = 3;
+		constexpr unsigned int Package_LoginElement = 4;
+		constexpr unsigned int Package_LogoutElement = 5;
+	}
+
+	bool QuestionFlowMapReplacePackageTest(Element& Ele, Set& S);
+
+	extern Set QuestionFlowMapReplacePackage;
+
 	bool QuestionFlowMapTest(Element& Ele, Set& S);
 
 	extern Set QuestionFlowMap;
@@ -161,6 +175,10 @@ namespace Q_A {
 	bool LazyExpandQuestionFlowMapFunction(Element& Domain, Element& Range);
 
 	extern Map LazyExpandQuestionFlowMap;
+
+	bool ReplaceQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map ReplaceQuestionFlowMap;
 
 	bool ReleaseQuestionFlowMapFunction(Element& Domain, Element& Range);
 

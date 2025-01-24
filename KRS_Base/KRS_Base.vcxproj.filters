@@ -21,9 +21,21 @@
     <ClInclude Include="h.cpp\KRS_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\AddressCreater.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="h.cpp\Solution.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\KRS_Base.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\AddressCreater.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Solution.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

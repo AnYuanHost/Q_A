@@ -9,10 +9,10 @@ namespace Q_A {
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
 
-        GetUIntElement(UIntElement) = 4;
+        GetUIntElement(UIntElement) = 6;
         UIntNewElementOrderFunction(UIntElement, Range);
 
-        for (unsigned int midI = 0; midI < 4; midI++) {
+        for (unsigned int midI = 0; midI < 6; midI++) {
             GetEleOrder(Range, midI).Size = sizeof(Map);
         }
 
@@ -20,6 +20,8 @@ namespace Q_A {
         GetEleOrder(Range, PDZ_EES_Put).KeySpace = (char*)&PutElementEnvironmentSearcher;
         GetEleOrder(Range, PDZ_EES_Occupy).KeySpace = (char*)&OccupyElementEnvironmentSearcher;
         GetEleOrder(Range, PDZ_EES_RelieveOccupy).KeySpace = (char*)&RelieveOccupyElementEnvironmentSearcher;
+        GetEleOrder(Range, PDZ_EES_Login).KeySpace = (char*)&LoginElementEnvironmentSearcher;
+        GetEleOrder(Range, PDZ_EES_Logout).KeySpace = (char*)&LogoutElementEnvironmentSearcher;
 
         return true;
     }
@@ -147,6 +149,7 @@ namespace Q_A {
         {
             using namespace PDZ_KRS_Pipe_Struct;
             using namespace QuestionNode_StateCode;
+            using namespace QuestionFlowMap_ReplacePackage;
 
             InitializeESMLibOrderFunction(EmptyElement, EmptyElement);
             InitializeESMLibNameOrderFunction(EmptyElement, EmptyElement);

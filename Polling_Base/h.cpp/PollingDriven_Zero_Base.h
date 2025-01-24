@@ -57,6 +57,8 @@ namespace Q_A {
 				constexpr unsigned int PDZ_EES_Put					= 1;
 				constexpr unsigned int PDZ_EES_Occupy				= 2;
 				constexpr unsigned int PDZ_EES_RelieveOccupy		= 3;
+				constexpr unsigned int PDZ_EES_Login				= 4;
+				constexpr unsigned int PDZ_EES_Logout				= 5;
 			constexpr unsigned int PDZ_PMapSet_Map			= 2;
 				constexpr unsigned int PDZ_PMapSet_Select			= 0;
 			constexpr unsigned int PDZ_Thread_Map			= 3;
@@ -157,6 +159,10 @@ namespace Q_A {
 	bool PollingDrivenZeroMainFunction(Element& Domain, Element& Range);
 
 	extern Map PollingDrivenZeroMain;
+
+	bool PollingDrivenZeroLogInOutFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroLoginOut;
 
 	bool PollingDrivenZeroAskReplaceFunction(Element& Domain, Element& Range);
 
