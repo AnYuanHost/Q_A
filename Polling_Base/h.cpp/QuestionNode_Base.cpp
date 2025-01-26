@@ -401,6 +401,7 @@ namespace Q_A {
 			}
 
 			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState))) {
+			case QN_TraUntractable:
 			case QN_Untractable:
 				FirstNodeAddress = QFM_UntractableF;
 				EndNodeAddress = QFM_UntractableE;
@@ -837,9 +838,9 @@ namespace Q_A {
 			if (PendingState) {
 				NodeNextAddress = GetUIntElement(GetEleOrder(*UntractableEle, NextAddress));
 				NodeLastAddress = GetUIntElement(GetEleOrder(*UntractableEle, LastAddress));
-				if(NodeLastAddress != UINT_MAX){
+				if (NodeLastAddress != UINT_MAX) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress% PageSize), NextAddress))
+						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
 						= NodeNextAddress;
 				}
 				else {
@@ -854,26 +855,56 @@ namespace Q_A {
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeNextAddress;
 				}
 
-				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range , QFM_FEAddress), QFM_PendingE));
-				if (NodeLastAddress != UINT_MAX) {
-					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress% PageSize), NextAddress))
-						= UntractableAddress;
-					GetUIntElement(GetEleOrder(*UntractableEle, LastAddress)) = NodeLastAddress;
-					GetUIntElement(GetEleOrder(*UntractableEle, NextAddress)) = UINT_MAX;
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = UntractableAddress;
+				switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState))) {
+				case QN_TraUntractable:
+				{
+					NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE));
+					if (NodeLastAddress != UINT_MAX) {
+						GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+							Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
+							= UntractableAddress;
+						GetUIntElement(GetEleOrder(*UntractableEle, LastAddress)) = NodeLastAddress;
+						GetUIntElement(GetEleOrder(*UntractableEle, NextAddress)) = UINT_MAX;
+						GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = UntractableAddress;
 
-				}
-				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF))
-						= GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE))
-						= UntractableAddress;
-					GetUIntElement(GetEleOrder(*UntractableEle, NextAddress))
-						= GetUIntElement(GetEleOrder(*UntractableEle, LastAddress))
-						= UINT_MAX;
-				}
+					}
+					else {
+						GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF))
+							= GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE))
+							= UntractableAddress;
+						GetUIntElement(GetEleOrder(*UntractableEle, NextAddress))
+							= GetUIntElement(GetEleOrder(*UntractableEle, LastAddress))
+							= UINT_MAX;
+					}
 
-				GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) = QN_Pending;
+					GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) = QN_Tractable;
+				}
+					break;
+				case QN_Untractable:
+				{
+					NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE));
+					if (NodeLastAddress != UINT_MAX) {
+						GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+							Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
+							= UntractableAddress;
+						GetUIntElement(GetEleOrder(*UntractableEle, LastAddress)) = NodeLastAddress;
+						GetUIntElement(GetEleOrder(*UntractableEle, NextAddress)) = UINT_MAX;
+						GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = UntractableAddress;
+
+					}
+					else {
+						GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF))
+							= GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE))
+							= UntractableAddress;
+						GetUIntElement(GetEleOrder(*UntractableEle, NextAddress))
+							= GetUIntElement(GetEleOrder(*UntractableEle, LastAddress))
+							= UINT_MAX;
+					}
+
+					GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) = QN_Pending;
+				}
+					break;
+				}
 			}
 		}
 
@@ -925,11 +956,14 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
 
-			if (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) == QN_Untractable) {
+			unsigned int UIntTest = GetUIntElement(GetEleOrder(QFMNode, MapActiveState));
+			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState))) {
+			case QN_Untractable:
+			case QN_TraUntractable:
 				NodeFirstAddress = QFM_UntractableF;
 				NodeEndAddress = QFM_UntractableE;
-			}
-			else {
+				break;
+			case QN_Pending:
 				NodeFirstAddress = QFM_PendingF;
 				NodeEndAddress = QFM_PendingE;
 			}
@@ -980,6 +1014,7 @@ namespace Q_A {
 				NodeEndAddress = QFM_PendingE;
 				break;
 			case QN_Untractable:
+			case QN_TraUntractable:
 				NodeFirstAddress = QFM_UntractableF;
 				NodeEndAddress = QFM_UntractableE;
 				break;

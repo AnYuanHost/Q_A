@@ -30,6 +30,8 @@ namespace Q_A {
 
     bool NewZeroPollingDrivenZeroFunction(Element& Domain, Element& Range)
     {
+        using namespace QuestionNode_StateCode;
+
         Element ZeroElement;
 
         Element EESElement;
@@ -125,6 +127,7 @@ namespace Q_A {
         ExpandQuestionFlowMapFunction(QuestionMap, UIntElement);
 
         CopyElementFunction(PollingDrivenZeroZeroMapSuperIndex, GetEleOrder(ZeroElement, MapInformation));
+        GetUIntElement(GetEleOrder(ZeroElement, MapActiveState)) = QN_Pending;
         GetUIntElement(GetEleOrder(GetEleOrder(QuestionMap, QFM_FEAddress), QFM_PendingE))
             = GetUIntElement(GetEleOrder(GetEleOrder(QuestionMap, QFM_FEAddress), QFM_PendingF))
             = GetUIntElement(UIntElement);

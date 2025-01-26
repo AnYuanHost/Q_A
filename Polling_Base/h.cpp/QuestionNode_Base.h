@@ -16,13 +16,14 @@ namespace Q_A {
 	}
 
 	namespace QuestionNode_StateCode {
-		constexpr unsigned int QN_Zero			= 0;
-		constexpr unsigned int QN_Processed		= 1;
-		constexpr unsigned int QN_Tractable		= 2;
-		constexpr unsigned int QN_Pending		= 3;
-		constexpr unsigned int QN_Untractable	= 4;
-		constexpr unsigned int QN_Wait			= 5;
-		constexpr unsigned int QN_Success		= 6;
+		constexpr unsigned int QN_Zero				= 0;
+		constexpr unsigned int QN_Processed			= 1;
+		constexpr unsigned int QN_Tractable			= 2;
+		constexpr unsigned int QN_Pending			= 3;
+		constexpr unsigned int QN_Untractable		= 4;
+		constexpr unsigned int QN_Wait				= 5;
+		constexpr unsigned int QN_Success			= 6;
+		constexpr unsigned int QN_TraUntractable	= 7;
 	}
 
 	using namespace QuestionNode_Struct;

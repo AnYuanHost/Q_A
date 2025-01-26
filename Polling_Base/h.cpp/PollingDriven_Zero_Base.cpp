@@ -908,7 +908,7 @@ namespace Q_A {
 			);
 		}
 
-		Element* OrderOrder = &GetEleOrder(Domain, Package_LogoutElement);
+		OrderOrder = &GetEleOrder(Domain, Package_LogoutElement);
 		for (midI = 0; midI < GetEleOrderSize(*OrderOrder); midI++) {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDZ_Map), PDZ_EES_Map), PDZ_EES_Logout)).MapActive(
 				GetEleOrder(*OrderOrder, midI),
