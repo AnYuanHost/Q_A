@@ -8,7 +8,7 @@ namespace Q_A {
 	extern Element PollingDrivenZero_MapSearcher;
 
 	namespace PDZ_MS_Parameter {
-		constexpr unsigned int PDZ_MS_MapNumber = 6;
+	constexpr unsigned int PDZ_MS_MapNumber = 6;
 		constexpr unsigned int PDZ_MS_AskReplace		= 0;
 		constexpr unsigned int PDZ_MS_Replace			= 1;
 		constexpr unsigned int PDZ_MS_RecyclePD			= 2;
@@ -147,6 +147,10 @@ namespace Q_A {
 	bool PollingDrivenZeroReplacePendingFunction(Element& Domain, Element& Range);
 
 	extern Map PollingDrivenZeroReplacePending;
+
+	bool PollingDrivenZeroRecursionReplaceFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenZeroRecrsionReplace;
 
 	bool PollingDrivenZeroRecursionPushFunction(Element& Domain, Element& Range);
 

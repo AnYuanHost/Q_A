@@ -848,7 +848,7 @@ namespace Q_A {
 				}
 				if (NodeNextAddress != UINT_MAX) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, QFM_Order), NodeNextAddress / PageSize), NodeLastAddress % PageSize), LastAddress))
+						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress))
 						= NodeLastAddress;
 				}
 				else {

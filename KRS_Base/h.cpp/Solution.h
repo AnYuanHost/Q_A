@@ -22,4 +22,33 @@ namespace Q_A {
 	bool ReleaseSolutionFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolution;
+
+	namespace SolutionOrder_Struct {
+	constexpr unsigned int SolutionOrderNumber = 3;
+		constexpr unsigned int BaseSolutaion						= 0;
+		constexpr unsigned int InformationCreaterSolution			= 1;
+		constexpr unsigned int InformationCreaterRecycleSolution	= 2;
+	}
+
+	bool NewKRSSolutionOrderFunction(Element& Domain, Element& Range);
+
+	extern Map NewKRSSolutionOrder;
+
+	bool ReleaseKRSSolutionOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseKRSSolutionOrder;
+
+	namespace SolutionManager_Struct {
+	constexpr unsigned int SolutionManagerSize		= 2;
+		constexpr unsigned int SolutionToZero			= 0;
+		constexpr unsigned int SolutionOrderToKRS		= 1;
+	}
+
+	bool NewSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionManager;
+
+	bool ReleaseSolutionManagerFunction(Element& Domain, Element& Range);
+	
+	extern Map ReleaseSolutionManager;
 }
