@@ -164,12 +164,12 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PDZ_ActiveMap));
 
-		GetUIntElement(UIntElement) = 4;
+		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PDZ_RecursionOrder));
 
 		NewUIntElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState));
 
-		GetUIntElement(UIntElement) = 4;
+		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PDZ_Map));
 
 		return true;
@@ -211,6 +211,7 @@ namespace Q_A {
 		}
 
 		GetEleOrder(Range, PDZ_EES) &= GetEleOrder(Domain, 0);
+
 		GetEleOrder(GetEleOrder(Range, PDZ_Map), PDZ_EES_Map) &= GetEleOrder(Domain, 1);
 
 		return true;
@@ -251,19 +252,6 @@ namespace Q_A {
 	}
 
 	Map SetPollingDrivenZeroRecursionQuestionMap(&QuestionFlowMap, &PollingDrivenZero, SetPollingDrivenZeroRecursionQuestionMapFunction);
-
-	bool SetPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range)
-	{
-		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionMap), NullElementSet)) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionMap));
-		}
-
-		GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionMap) &= Domain;
-
-		return true;
-	}
-
-	Map SetPollingDrivenZeroRecursionMap(&ElementOrderSet, &PollingDrivenZero, SetPollingDrivenZeroRecursionMapFunction);
 
 	bool InitializePollingDrivenRecursionMapFunction(Element& Domain, Element& Range)
 	{

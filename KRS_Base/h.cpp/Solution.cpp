@@ -1,49 +1,49 @@
 #include"Solution.h"
 
 namespace Q_A {
-    using namespace Solution_Struct;
+    using namespace SolutionFactory_Struct;
 
-    bool SolutionSetTest(Element& Ele, Set& S)
+    bool SolutionFactorySetTest(Element& Ele, Set& S)
     {
         if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-            if (GetEleOrderSize(Ele) == SolutionOrderSize) {
+            if (GetEleOrderSize(Ele) == SolutionFactoryOrderSize) {
                 return true;
             }
         }
         return false;
     }
 
-    Set SolutionSet(EmptyElement, SolutionSetTest);
+    Set SolutionFactorSet(EmptyElement, SolutionFactorySetTest);
 
-    bool NewSolutionFunction(Element& Domain, Element& Range)
+    bool NewSolutionFactoryFunction(Element& Domain, Element& Range)
     {
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
 
-        GetUIntElement(UIntElement) = SolutionOrderSize;
+        GetUIntElement(UIntElement) = SolutionFactoryOrderSize;
         UIntNewElementOrderFunction(UIntElement, Range);
 
         return true;
     }
 
-    Map NewSolution(&NullElementSet, &NullElementSet, NewSolutionFunction);
+    Map NewSolutionFactory(&NullElementSet, &NullElementSet, NewSolutionFactoryFunction);
 
-    bool ReleaseSolutionFunction(Element& Domain, Element& Range)
+    bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range)
     {
         ReleaseElementFunction(EmptyElement, Range);
 
         return true;
     }
 
-    Map ReleaseSolution(&NullElementSet, &SolutionSet, ReleaseSolutionFunction);
+    Map ReleaseSolutionFactory(&NullElementSet, &SolutionFactorSet, ReleaseSolutionFactoryFunction);
 
-    using namespace SolutionOrder_Struct;
+    using namespace SystemSolutionOrder_Struct;
 
     bool NewKRSSolutionOrderFunction(Element& Domain, Element& Range)
     {
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
-        GetUIntElement(UIntElement) = SolutionOrderNumber;
+        GetUIntElement(UIntElement) = SystemSolutionOrderNumber;
 
         UIntNewElementOrderFunction(UIntElement, Range);
 
@@ -61,9 +61,9 @@ namespace Q_A {
 
     Map ReleaseKRSSolutionOrder(&NullElementSet, &ElementOrderSet, ReleaseKRSSolutionOrderFunction);
 
-    using namespace SolutionManager_Struct;
+    using namespace KRSSolutionManager_Struct;
 
-    bool NewSolutionManagerFunction(Element& Domain, Element& Range)
+    bool NewKRSSolutionManagerFunction(Element& Domain, Element& Range)
     {
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
@@ -71,21 +71,21 @@ namespace Q_A {
 
         UIntNewElementOrderFunction(UIntElement, Range);
         
-        NewKRSSolutionOrderFunction(EmptyElement, GetEleOrder(Range, SolutionOrderToKRS));
+        NewKRSSolutionOrderFunction(EmptyElement, GetEleOrder(Range, SystemSolutionOrder));
 
         return true;
     }
 
-    Map NewSolutionManager(&NullElementSet, &NullElementSet, NewSolutionManagerFunction);
+    Map NewKRSSolutionManager(&NullElementSet, &NullElementSet, NewKRSSolutionManagerFunction);
 
-    bool ReleaseSolutionManagerFunction(Element& Domain, Element& Range)
+    bool ReleaseKRSSolutionManagerFunction(Element& Domain, Element& Range)
     {
-        ReleaseKRSSolutionOrderFunction(EmptyElement, GetEleOrder(Range, SolutionOrderToKRS));
+        ReleaseKRSSolutionOrderFunction(EmptyElement, GetEleOrder(Range, SystemSolutionOrder));
 
         ReleaseElementFunction(EmptyElement, Range);
 
         return true;
     }
 
-    Map ReleaseSolutionManager(&NullElementSet, &ElementOrderSet, ReleaseSolutionManagerFunction);
+    Map ReleaseKRSSolutionManager(&NullElementSet, &ElementOrderSet, ReleaseKRSSolutionManagerFunction);
 }

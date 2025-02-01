@@ -131,12 +131,14 @@
   <ItemGroup>
     <ClInclude Include="h.cpp\AddressCreater.h" />
     <ClInclude Include="h.cpp\All_KRS_Base.h" />
+    <ClInclude Include="h.cpp\Intentional.h" />
     <ClInclude Include="h.cpp\KRS_Base.h" />
     <ClInclude Include="h.cpp\KRS_PollingDrivenZero.h" />
     <ClInclude Include="h.cpp\Solution.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\AddressCreater.cpp" />
+    <ClCompile Include="h.cpp\Intentional.cpp" />
     <ClCompile Include="h.cpp\KRS_Base.cpp" />
     <ClCompile Include="h.cpp\KRS_PollingDrivenZero.cpp" />
     <ClCompile Include="h.cpp\Solution.cpp" />

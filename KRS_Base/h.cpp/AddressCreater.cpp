@@ -35,12 +35,12 @@ namespace Q_A {
 
 	bool SetAddressCreaterBaseAddressFunction(Element& Domain, Element& Range)
 	{
-		GetUIntElement(GetEleOrder(Range, BaseAddress)) = GetUIntElement(UIntElement);
+		GetUIntElement(GetEleOrder(Range, BaseAddress)) = GetUIntElement(Domain);
 
 		return true;
 	}
 
-	Map SetAddressCreaterBaseAddress(&UIntElement, &AddressCreater, SetAddressCreaterBaseAddressFunction);
+	Map SetAddressCreaterBaseAddress(&UIntSet, &AddressCreater, SetAddressCreaterBaseAddressFunction);
 
 	bool AddressCreaterCreateFunction(Element& Domain, Element& Range)
 	{

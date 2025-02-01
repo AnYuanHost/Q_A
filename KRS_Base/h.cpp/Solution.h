@@ -4,27 +4,27 @@
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 
 namespace Q_A {
-	namespace Solution_Struct {
-	constexpr unsigned int SolutionOrderSize = 3;
+	namespace SolutionFactory_Struct {
+	constexpr unsigned int SolutionFactoryOrderSize = 3;
 		constexpr unsigned int InformationCreater	= 0;
 		constexpr unsigned int IC_LogoutEle			= 1;
 		constexpr unsigned int Solution				= 2;
 	}
 
-	bool SolutionSetTest(Element& Ele, Set& S);
+	bool SolutionFactorySetTest(Element& Ele, Set& S);
 
-	extern Set SolutionSet;
+	extern Set SolutionFactorSet;
 
-	bool NewSolutionFunction(Element& Domain, Element& Range);
+	bool NewSolutionFactoryFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolution;
+	extern Map NewSolutionFactory;
 
-	bool ReleaseSolutionFunction(Element& Domain, Element& Range);
+	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseSolution;
+	extern Map ReleaseSolutionFactory;
 
-	namespace SolutionOrder_Struct {
-	constexpr unsigned int SolutionOrderNumber = 3;
+	namespace SystemSolutionOrder_Struct {
+	constexpr unsigned int SystemSolutionOrderNumber = 3;
 		constexpr unsigned int BaseSolutaion						= 0;
 		constexpr unsigned int InformationCreaterSolution			= 1;
 		constexpr unsigned int InformationCreaterRecycleSolution	= 2;
@@ -38,17 +38,17 @@ namespace Q_A {
 
 	extern Map ReleaseKRSSolutionOrder;
 
-	namespace SolutionManager_Struct {
+	namespace KRSSolutionManager_Struct {
 	constexpr unsigned int SolutionManagerSize		= 2;
-		constexpr unsigned int SolutionToZero			= 0;
-		constexpr unsigned int SolutionOrderToKRS		= 1;
+		constexpr unsigned int SystemSolutionOrder		= 0;
+		constexpr unsigned int UserSolutionOrder		= 1;
 	}
 
-	bool NewSolutionManagerFunction(Element& Domain, Element& Range);
+	bool NewKRSSolutionManagerFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolutionManager;
+	extern Map NewKRSSolutionManager;
 
-	bool ReleaseSolutionManagerFunction(Element& Domain, Element& Range);
+	bool ReleaseKRSSolutionManagerFunction(Element& Domain, Element& Range);
 	
-	extern Map ReleaseSolutionManager;
+	extern Map ReleaseKRSSolutionManager;
 }

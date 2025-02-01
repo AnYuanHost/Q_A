@@ -1,5 +1,72 @@
 #pragma once
+#include"E_S_M\h.cpp\All_E_S_M.h"
+#include"Polling_Base\h.cpp\All_Polling_Base.h"
 
 namespace Q_A {
-	
+	namespace KRSPollingDrivenZero_Struct {
+		constexpr unsigned int KRSPDZ_QuestionMap		= 0;
+		constexpr unsigned int KRSPDZ_EES				= 1;
+		constexpr unsigned int KRSPDZ_PDOrder			= 2;
+		constexpr unsigned int KRSPDZ_ActiveMap			= 3;
+		constexpr unsigned int KRSPDZ_UMapSet			= 4;
+		constexpr unsigned int KRSPDZ_PMapSet			= 5;
+		constexpr unsigned int KRSPDZ_RecursionOrder	= 6;
+			constexpr unsigned int KRSPDZ_RecursionGraph		= 0;
+			constexpr unsigned int KRSPDZ_RecursionState		= 1;
+		constexpr unsigned int KRSPDZ_Pipeline			= 7;
+		constexpr unsigned int KRSPDZ_Map				= 8;
+			constexpr unsigned int KRSPDZ_EES_Map				= 0;
+				constexpr unsigned int KRSPDZ_EES_Get					= 0;
+				constexpr unsigned int KRSPDZ_EES_Put					= 1;
+				constexpr unsigned int KRSPDZ_EES_Occupy				= 2;
+				constexpr unsigned int KRSPDZ_EES_RelieveOccupy			= 3;
+				constexpr unsigned int KRSPDZ_EES_Login					= 4;
+				constexpr unsigned int KRSPDZ_EES_Logout				= 5;
+			constexpr unsigned int KRSPDZ_PMapSet_Map			= 1;
+				constexpr unsigned int KRSPDZ_PMapSet_Select			= 0;
+			constexpr unsigned int KRSPDZ_Thread_Map			= 2;
+				constexpr unsigned int KRSPDZ_Thread_Active				= 0;
+				constexpr unsigned int KRSPDZ_Thread_Test				= 1;
+				constexpr unsigned int KRSPDZ_Thread_Release			= 2;
+		constexpr unsigned int KRSPDZ_SolutionManage	= 9;
+			constexpr unsigned int KRSPDZ_PipeSolution_Factory	= 0;
+			constexpr unsigned int KRSPDZ_SolutionOrder_Factory = 1;
+
+	}
+
+	bool KRSPollingDrivenZeroTest(Element& Ele, Set& S);
+
+	extern Set KRSPollingDrivenZero;
+
+	bool NewKRSPollingDrivenZeroFunction(Element& Domain, Element& Range);
+
+	extern Map NewKRSPollingDrivenZero;
+
+	bool SetKRSPollingDrivenZeroEESFunction(Element& Domain, Element& Range);
+
+	extern Map SetKRSPollingDrivenZeroEES;
+
+	bool SetKRSPollingDrivenZeroQuestionMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetKRSPollingDrivenZeroQuestionMap;
+
+	bool SetKRSPollingDrivenZeroPipelineFunction(Element& Domain, Element& Range);
+		
+	extern Map SetKRSPollingDrivenZeroPipeline;
+
+	bool SetKRSPollingDrivenZeroUniversalMapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map SetKRSPollingDrivenZeroUniversalMapSearcher;
+
+	bool SetKRSPollingDrivenZeroPrivateMapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map SetKRSPollingDrivenZeroPrivateMapSearcher;
+
+	bool SetKRSPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetKRSPollingDrivenZeroRecursionMap;
+
+	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseKRSPollingDrivenZero;
 }

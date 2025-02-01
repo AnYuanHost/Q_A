@@ -42,26 +42,19 @@ namespace Q_A {
 		constexpr unsigned int PDZ_PMapSet			= 5;
 		constexpr unsigned int PDZ_RecursionOrder	= 6;
 			constexpr unsigned int PDZ_RecursionGraph		= 0;
-			constexpr unsigned int PDZ_RecursionMap			= 1;
-				constexpr unsigned int PDZ_RecursionEnd				= 0;
-				constexpr unsigned int PDZ_RecursionRelease			= 1;
-			constexpr unsigned int PDZ_RecursionState		= 2;
-			constexpr unsigned int PDZ_RecursionSuperIndex	= 3;
-				constexpr unsigned int PDZ_RSI_PushBase				= 0;
+			constexpr unsigned int PDZ_RecursionState		= 1;
 		constexpr unsigned int PDZ_KRS_Pipeline		= 7;
 		constexpr unsigned int PDZ_Map				= 8;
-			constexpr unsigned int PDZ_QM_Map				= 0;
-				constexpr unsigned int PDZ_QM_BackPush				= 0;
-			constexpr unsigned int PDZ_EES_Map				= 1;
+			constexpr unsigned int PDZ_EES_Map				= 0;
 				constexpr unsigned int PDZ_EES_Get					= 0;
 				constexpr unsigned int PDZ_EES_Put					= 1;
 				constexpr unsigned int PDZ_EES_Occupy				= 2;
 				constexpr unsigned int PDZ_EES_RelieveOccupy		= 3;
 				constexpr unsigned int PDZ_EES_Login				= 4;
 				constexpr unsigned int PDZ_EES_Logout				= 5;
-			constexpr unsigned int PDZ_PMapSet_Map			= 2;
+			constexpr unsigned int PDZ_PMapSet_Map			= 1;
 				constexpr unsigned int PDZ_PMapSet_Select			= 0;
-			constexpr unsigned int PDZ_Thread_Map			= 3;
+			constexpr unsigned int PDZ_Thread_Map			= 2;
 				constexpr unsigned int PDZ_Thread_Active			= 0;
 				constexpr unsigned int PDZ_Thread_Test				= 1;
 				constexpr unsigned int PDZ_Thread_Release			= 2;
@@ -109,10 +102,6 @@ namespace Q_A {
 	bool SetPollingDrivenZeroRecursionQuestionMapFunction(Element& Domain, Element& Range);
 
 	extern Map SetPollingDrivenZeroRecursionQuestionMap;
-
-	bool SetPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range);
-
-	extern Map SetPollingDrivenZeroRecursionMap;
 
 	bool InitializePollingDrivenRecursionMapFunction(Element& Domain, Element& Range);
 	
