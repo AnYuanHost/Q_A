@@ -733,8 +733,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 354).KeySpace = (char*)&SetPollingDrivenZeroPrivateMapSearcher;
 			GetEleOrder(ESM_Lib_Manage, 355).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 355).KeySpace = (char*)&SetPollingDrivenZeroQuestionMap;
-			GetEleOrder(ESM_Lib_Manage, 356).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 356).KeySpace = (char*)&SetPollingDrivenZeroRecursionMap;
 			GetEleOrder(ESM_Lib_Manage, 357).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 357).KeySpace = (char*)&SetPollingDrivenZeroRecursionQuestionMap;
 			GetEleOrder(ESM_Lib_Manage, 358).Size =	/*       */MapSize;

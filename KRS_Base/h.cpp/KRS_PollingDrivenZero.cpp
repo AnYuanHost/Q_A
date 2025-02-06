@@ -122,7 +122,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetKRSPollingDrivenZeroRecursionMap(&UQuestionFlowMap, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroRecursionMapFunction);
+	Map SetKRSPollingDrivenZeroRecursionMap(&QuestionFlowMap, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroRecursionMapFunction);
 
 	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{

@@ -140,4 +140,58 @@ namespace Q_A {
 	}
 
 	Map StreamLexicographicalOrderBefore(&OrderedPairSet, &BoolSet, StreamLexicographicalOrderBeforeFunction);
+
+	bool UIntToStreamFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI, Length;
+		unsigned int midUInt = GetUIntElement(Domain);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Length = 0;
+		while (midUInt >= 10) {
+			Length++;
+			midUInt /= 10;
+		}
+		Length++;
+
+		GetUIntElement(UIntElement) = Length;
+		ResizeElementFunction(UIntElement, Range);
+
+		midUInt = GetUIntElement(Domain);
+		for (midI = Length - 1; midI != UINT_MAX; midI--) {
+			Range.KeySpace[midI] = '0' + midUInt % 10;
+			midUInt /= 10;
+		}
+
+		return true;
+	}
+
+	Map UIntToStream(&UIntSet, &NullElementSet, UIntToStreamFunction);
+
+	bool StreamOrderToStreamFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int AddressShift;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
+			GetUIntElement(UIntElement) += GetEleOrder(Domain, midI).Size;
+		}
+
+		ResizeElementFunction(UIntElement, Range);
+
+		AddressShift = 0;
+		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
+			strcpy_s(Range.KeySpace + AddressShift, GetEleOrder(Domain, midI).Size, GetEleOrder(Domain, midI).KeySpace);
+			AddressShift += GetEleOrder(Domain, midI).Size;
+		}
+
+		return true;
+	}
+
+	Map StreamOrderToStream(&ElementOrderSet, &NullElementSet, StreamOrderToStreamFunction);
 }

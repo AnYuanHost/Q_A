@@ -36,6 +36,9 @@
     <ClInclude Include="h.cpp\Intentional_Manager.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\ZeroKRS.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\KRS_Base.cpp">
@@ -54,6 +57,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\Intentional_Manager.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\ZeroKRS.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

@@ -136,6 +136,7 @@
     <ClInclude Include="h.cpp\KRS_Base.h" />
     <ClInclude Include="h.cpp\KRS_PollingDrivenZero.h" />
     <ClInclude Include="h.cpp\Solution.h" />
+    <ClInclude Include="h.cpp\ZeroKRS.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\AddressCreater.cpp" />
@@ -144,6 +145,7 @@
     <ClCompile Include="h.cpp\KRS_Base.cpp" />
     <ClCompile Include="h.cpp\KRS_PollingDrivenZero.cpp" />
     <ClCompile Include="h.cpp\Solution.cpp" />
+    <ClCompile Include="h.cpp\ZeroKRS.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
