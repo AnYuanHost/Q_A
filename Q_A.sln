@@ -48,8 +48,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Expression_Test", "Expressi
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Interpreter_IO", "Interpreter_IO\Interpreter_IO.vcxproj", "{6BCBC476-439B-42C8-BE71-1C7D9B3D16E9}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Doc", "Doc", "{EBEBBD7A-1624-47AB-AD5A-A693209011C0}"
-EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Polling_Base", "Polling_Base\Polling_Base.vcxproj", "{C6A5051F-88D8-41ED-9EB2-38CAB34BAF06}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MapSearcher", "MapSearcher\MapSearcher.vcxproj", "{65EC0207-AA4B-4BD9-935F-76CCAECD8693}"

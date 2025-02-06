@@ -1,0 +1,256 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36" version="26.0.5">
+  <diagram name="第 1 页" id="Mx9IzzKtrfydqp9i5aP3">
+    <mxGraphModel dx="1434" dy="738" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="dZXSMErccrGx_bvHCce3-48" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-51" target="dZXSMErccrGx_bvHCce3-47">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-1" value="内循环初始化迭代问题" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="17" y="10" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-6" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-14" target="dZXSMErccrGx_bvHCce3-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-2" value="内循环初始化迭代问题实例" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="140" y="77.5" width="80" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-5" value="替换为解决方案" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="135" y="2.5" width="90" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-23" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-12" target="dZXSMErccrGx_bvHCce3-22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-24" value="解决方案实例信息" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-23">
+          <mxGeometry x="-0.0197" y="1" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-29" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-31" target="dZXSMErccrGx_bvHCce3-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-12" value="解决方案实例" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="112.5" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-15" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-14" target="dZXSMErccrGx_bvHCce3-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-16" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-2" target="dZXSMErccrGx_bvHCce3-14">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="172" y="76.25" as="sourcePoint" />
+            <mxPoint x="172" y="1.25" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-14" value="解决方案实例" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="141" y="37.5" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-22" value="拥有信息" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="275" y="32.5" width="70" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-28" value="属于关系" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="490" y="115" width="80" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-32" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-12" target="dZXSMErccrGx_bvHCce3-31">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="350" y="127.5" as="sourcePoint" />
+            <mxPoint x="490" y="127.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-34" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-31" target="dZXSMErccrGx_bvHCce3-33">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-31" value="解决方案集合" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="374" y="112.5" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-36" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-33" target="dZXSMErccrGx_bvHCce3-35">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="602" y="23.636363636363626" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-37" value="文件读入方法索引" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-36">
+          <mxGeometry x="-0.0756" relative="1" as="geometry">
+            <mxPoint x="8" y="-5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-39" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-33" target="dZXSMErccrGx_bvHCce3-38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-41" value="信息构建方法索引" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-39">
+          <mxGeometry x="-0.1971" y="2" relative="1" as="geometry">
+            <mxPoint x="16" y="2" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-33" value="解决方案集合" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="372" y="32.5" width="84" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-35" value="相关文件读入方法" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="605" y="5" width="105" height="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-38" value="相关信息构建方法" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="605" y="57.5" width="115" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-47" value="实例化" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="19.5" y="150" width="65" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-52" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-51" target="dZXSMErccrGx_bvHCce3-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-53" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-1" target="dZXSMErccrGx_bvHCce3-51">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="52" y="60" as="sourcePoint" />
+            <mxPoint x="52" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-51" value="内循环初始化迭代问题实例" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="12" y="87.5" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-63" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-65" target="dZXSMErccrGx_bvHCce3-62">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-61" value="知识库零轮询机初始化问题" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="11" y="210" width="82" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-62" value="实例化" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="21" y="350" width="62" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-67" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-65" target="dZXSMErccrGx_bvHCce3-66">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-71" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-72" target="dZXSMErccrGx_bvHCce3-70">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-66" value="知识库零轮询机初始化问题实例" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="140" y="285" width="92" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-68" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-61" target="dZXSMErccrGx_bvHCce3-65">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="52" y="250" as="sourcePoint" />
+            <mxPoint x="52" y="350" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-65" value="知识库零轮询机初始化问题实例" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="7" y="280" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-70" value="替换为解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="141" y="197.5" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-73" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=none;endFill=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-66" target="dZXSMErccrGx_bvHCce3-72">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="186" y="285" as="sourcePoint" />
+            <mxPoint x="186" y="238" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-75" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-72" target="dZXSMErccrGx_bvHCce3-74">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-72" value="解决方案实例" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="135" y="245" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-81" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-74" target="dZXSMErccrGx_bvHCce3-80">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-82" value="解决方案实例信息" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-81">
+          <mxGeometry x="0.1765" y="1" relative="1" as="geometry">
+            <mxPoint x="1" y="6" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-74" value="解决方案实例" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="275" y="245" width="86" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-76" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="380" y="260" as="sourcePoint" />
+            <mxPoint x="430" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-77" value="复用" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-76">
+          <mxGeometry x="-0.1" y="-2" relative="1" as="geometry">
+            <mxPoint x="-8" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-80" value="拥有信息" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="280.5" y="170" width="75" height="27.5" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-85" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-88" target="dZXSMErccrGx_bvHCce3-84">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-99" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-100" target="dZXSMErccrGx_bvHCce3-98">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-83" value="知识库管理实例" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="17.5" y="537" width="97" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-84" value="属于关系" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="25.75" y="423" width="80.5" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-89" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-83" target="dZXSMErccrGx_bvHCce3-88">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="66.5" y="353" as="sourcePoint" />
+            <mxPoint x="66.5" y="423" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-91" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-88" target="dZXSMErccrGx_bvHCce3-90">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-88" value="知识库管理集合" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="11" y="478" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-93" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-90" target="dZXSMErccrGx_bvHCce3-92">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-94" value="超索引检索方法索引" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-93">
+          <mxGeometry x="0.0177" y="2" relative="1" as="geometry">
+            <mxPoint x="2" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-96" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-90" target="dZXSMErccrGx_bvHCce3-95">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-97" value="意向对象导入方法索引" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-96">
+          <mxGeometry x="-0.0391" y="2" relative="1" as="geometry">
+            <mxPoint x="-8" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-107" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-90" target="dZXSMErccrGx_bvHCce3-106">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-108" value="意向对象导出方法索引" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="dZXSMErccrGx_bvHCce3-107">
+          <mxGeometry x="-0.0703" y="2" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-90" value="知识库管理集合" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="169" y="478" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-92" value="相关超索引检索方法" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="156.5" y="400" width="115" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-95" value="相关意向对象导入方法" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="429.84999999999997" y="443.75" width="124.16" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-98" value="涉及语境" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="22.5" y="637" width="87" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-102" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-83" target="dZXSMErccrGx_bvHCce3-100">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="66" y="567" as="sourcePoint" />
+            <mxPoint x="66" y="637" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-104" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;" edge="1" parent="1" source="dZXSMErccrGx_bvHCce3-100" target="dZXSMErccrGx_bvHCce3-103">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-100" value="语境子检索器实例" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="36" y="587" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-103" value="语境子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="150.5" y="579" width="48.5" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="dZXSMErccrGx_bvHCce3-106" value="相关意向对象导出方法" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="429.84999999999997" y="506.25" width="124.16" height="36" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
