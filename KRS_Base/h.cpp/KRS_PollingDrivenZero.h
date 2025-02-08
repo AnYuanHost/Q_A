@@ -69,4 +69,36 @@ namespace Q_A {
 	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseKRSPollingDrivenZero;
+
+	bool KRSPollingDrivenZeroConstructMapDomainFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroConstructMapDomain;
+
+	bool KRSPollingDrivenZeroDestructMapDomainFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroDestructMapDomain;
+
+	bool KRSPollingDrivenZeroConstructMapFunction(Element& Domain, Element& Range);
+	
+	extern Map KRSPollingDrivenZeroConstructMap;
+
+	bool KRSPollingDrivenZeroRecursionReplaceFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroRecursionReplace;
+
+	bool KRSPollingDrivenZeroRecursionActiveFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroRecursionActive;
+
+	bool KRSPollingDrivenZeroRecursionPushBackFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroRecursionPushBack;
+
+	bool KRSPollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroRecursionRecycle;
+
+	bool KRSPollingDrivenZeroRecursionMainFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroRecursionMain;
 }

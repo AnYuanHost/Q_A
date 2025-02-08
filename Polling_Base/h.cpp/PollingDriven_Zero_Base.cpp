@@ -1005,13 +1005,6 @@ namespace Q_A {
 		using namespace QuestionFlowMap_Struct;
 
 		if (GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState)) == PDZ_End) {
-			Element RecursionAddress;
-			NewUIntElementFunction(EmptyElement, RecursionAddress);
-
-			FirstPendingQuestionFlowMapFunction(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph),
-				RecursionAddress);
-			BreakQuestionFlowMapFunction(RecursionAddress, GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph));
-			
 			return true;
 		}
 
@@ -1033,7 +1026,7 @@ namespace Q_A {
 
 		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph);
 
-		GetUIntElement(ProcessedAddress) = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedF));
+		FirstProcessedQuestionFlowMapFunction(*PDZQFMMap, ProcessedAddress);
 
 		while (1) {
 			unsigned int UIntTest = GetUIntElement(ProcessedAddress);
@@ -1045,8 +1038,6 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= ProcessedAddress;
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
-
-			UIntTest = GetUIntElement(CycleNextAddress);
 			
 			GetEleOrder(ParaPair, 0) |= ProcessedAddress;
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
