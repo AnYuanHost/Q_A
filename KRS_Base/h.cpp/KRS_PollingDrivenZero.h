@@ -101,4 +101,24 @@ namespace Q_A {
 	bool KRSPollingDrivenZeroRecursionMainFunction(Element& Domain, Element& Range);
 
 	extern Map KRSPollingDrivenZeroRecursionMain;
+
+	bool KRSPollingDrivenZeroReplaceFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroReplace;
+
+	bool KRSPollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroRecyclePD;
+
+	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroAllorPD;
+
+	bool KRSPollingDrivenZeroPushBackFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroPushBack;
+
+	bool KRSPollingDrivenZeroRecycleFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroRecycle;
 }

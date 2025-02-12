@@ -415,4 +415,42 @@ namespace Q_A {
 	}
 
 	Map KRSPollingDrivenZeroRecursionMain(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecursionMainFunction);
+
+	bool KRSPollingDrivenZeroReplaceFunction(Element& Domain, Element& Range)
+	{
+
+
+		return true;
+	}
+
+	Map KRSPollingDrivenZeroReplace(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroReplaceFunction);
+
+	bool KRSPollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map KRSPollingDrigvenZeroRecyclePDFunction(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecyclePDFunction);
+
+	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map KRSPollingDrivenZeroAllotPD(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroAllotPDFunction);
+
+	bool KRSPollingDrivenZeroPushBackFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map KRSPollingDrivenZeroPushBack(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroPushBackFunction);
+
+	bool KRSPollingDrivenZeroRecycleFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map KRSPollingDrivenZeroRecycle(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecycleFunction);
+
 }
