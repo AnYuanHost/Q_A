@@ -35,9 +35,9 @@ namespace Q_A {
 
 	extern Map ReleaseSolution;
 
-	bool SolutionReplaceQuestionFlowMapFunction(Element& Domain, Element& Range);
+	bool SolutionReplaceKRSQuestionFlowMapFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionReplaceQuestionFlowMap;
+	extern Map SolutionReplaceKRSQuestionFlowMap;
 
 	namespace SolutionFactory_Struct {
 	constexpr unsigned int SolutionFactoryOrderSize = 3;
@@ -59,13 +59,38 @@ namespace Q_A {
 	extern Map ReleaseSolutionFactory;
 
 	namespace KRSSolutionManager_Struct {
-		constexpr unsigned int KRSSolutionOrderSize		= 0;
-		constexpr unsigned int KRSSolutionOrder			= 1;
+		constexpr unsigned int KRSSolutionOrder			= 0;
+		constexpr unsigned int KRSSolutionParameter		= 1;
+			constexpr unsigned int KRSSolutionOrderPageSize		= 0;
+			constexpr unsigned int KRSSolutionOrderExpandSize	= 1;
+			constexpr unsigned int KRSSolutionOrderRetainSize	= 2;
+			constexpr unsigned int KRSSolutionOrderEnd			= 3;
+			constexpr unsigned int KRSSolutionOrderEmptySize	= 4;
 	}
+
+	bool KRSSolutionManagerTest(Element& Ele, Set& S);
+
+	extern Map KRSSolutionManager;
 
 	bool NewKRSSolutionManagerFunction(Element& Domain, Element& Range);
 
 	extern Map NewKRSSolutionManager;
+
+	bool ReadKRSSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReadKRSSolutionManager;
+
+	bool LoginKRSSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LoginKRSSolutionManager;
+
+	bool LogoutKRSSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutKRSSolutionManager;
+
+	bool DefragmentKRSSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentKRSSolutionManager;
 
 	bool ReleaseKRSSolutionManagerFunction(Element& Domain, Element& Range);
 	

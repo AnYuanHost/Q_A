@@ -28,9 +28,7 @@ namespace Q_A {
 				constexpr unsigned int KRSPDZ_Thread_Active				= 0;
 				constexpr unsigned int KRSPDZ_Thread_Test				= 1;
 				constexpr unsigned int KRSPDZ_Thread_Release			= 2;
-		constexpr unsigned int KRSPDZ_SolutionManage	= 9;
-			constexpr unsigned int KRSPDZ_PipeSolution_Factory	= 0;
-			constexpr unsigned int KRSPDZ_SolutionOrder_Factory = 1;
+		constexpr unsigned int KRSPDZ_SolutionManager	= 9;
 
 	}
 

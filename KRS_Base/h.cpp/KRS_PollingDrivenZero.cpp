@@ -31,7 +31,7 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, KRSPDZ_Map));
 
-		NewKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManage));
+		NewKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
 
 		return true;
 	}
@@ -134,7 +134,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_Map));
 
-		ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManage));
+		ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -418,7 +418,40 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroReplaceFunction(Element& Domain, Element& Range)
 	{
+		using namespace KRSSolutionManager_Struct;
+		using namespace Solution_Struct;
+		using namespace SolutionStateCode;
 
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		
+		Element Solution;
+
+		unsigned int midI;
+
+		unsigned int SolutionPageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderPageSize));
+		unsigned int SolutionEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderEnd));
+
+		for (midI = 0; midI < SolutionEnd; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_SolutionManager);
+			ReadKRSSolutionManagerFunction(ParaPair, Solution);
+
+			if (NullElementSetTest(Solution, NullElementSet)) {
+				continue;
+			}
+
+			if (GetUIntElement(GetEleOrder(Solution, SolutionState)) != Solution_Pending) {
+				continue;
+			}
+
+			SolutionReplaceKRSQuestionFlowMapFunction(Solution, Range);
+
+			LogoutKRSSolutionManagerFunction(UIntElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
+		}
 
 		return true;
 	}
@@ -427,6 +460,51 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_StateCode;
+		using namespace PollingDriven_Struct;
+
+		unsigned int midI, midJ;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element ZeroElement;
+
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, KRSPDZ_PDOrder)); midI++) {
+			PollingDrivenComplateTestFunction(GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI), BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				PollingDrivenComplateFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI));
+
+				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI), PD_NodeAddress));
+
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_QuestionMap);
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, MapActiveState)) = QN_Success;
+				ZeroElementFunction(EmptyElement, ZeroElement);
+
+				ReleasePollingDrivenFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI));
+
+				GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, KRSPDZ_PDOrder)) - 1;
+				UIntNewElementOrderFunction(UIntElement, ZeroElement);
+				for (midJ = 0; midJ < midI; midJ++) {
+					GetEleOrder(ZeroElement, midJ) &= GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midJ);
+				}
+				for (midJ++; midJ < GetEleOrderSize(GetEleOrder(Range, KRSPDZ_PDOrder)); midJ++) {
+					GetEleOrder(ZeroElement, midJ - 1) &= GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midJ);
+				}
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
+				GetEleOrder(Range, KRSPDZ_PDOrder) &= ZeroElement;
+				midI--;
+			}
+		}
+
 		return true;
 	}
 

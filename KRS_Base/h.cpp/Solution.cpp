@@ -174,7 +174,7 @@ namespace Q_A {
 
     Map ReleaseSolution(&NullElementSet, &SolutionSet, ReleaseSolutionFunction);
 
-    bool SolutionReplaceQuestionFlowMapFunction(Element& Domain, Element& Range)
+    bool SolutionReplaceKRSQuestionFlowMapFunction(Element& Domain, Element& Range)
     {
         using namespace KRSPollingDrivenZero_Struct;
         using namespace QuestionNode_StateCode;
@@ -338,7 +338,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SolutionReplaceQuestionFlowMap(&SolutionSet, &KRSPollingDrivenZero, SolutionReplaceQuestionFloaMapFunction);
+    Map SolutionReplaceKRSQuestionFlowMap(&SolutionSet, &KRSPollingDrivenZero, SolutionReplaceQuestionFloaMapFunction);
 
     using namespace SolutionFactory_Struct;
 
@@ -378,20 +378,200 @@ namespace Q_A {
 
     using namespace KRSSolutionManager_Struct;
 
+    bool KRSSolutionManagerTest(Element& Ele, Set& S)
+    {
+        if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+            if (GetEleOrderSize(Ele) == 2) {
+                if (ElementOrderSetTest(GetEleOrder(Ele, KRSSolutionParameter), ElementOrderSet)) {
+                    if (GetEleOrderSize(GetEleOrder(Ele, KRSSolutionParameter)) == 5) {
+                        if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, KRSSolutionParameter), KRSSolutionOrderPageSize), UIntSet) &&
+                            UIntSetTest(GetEleOrder(GetEleOrder(Ele, KRSSolutionParameter), KRSSolutionOrderExpandSize), UIntSet) &&
+                            UIntSetTest(GetEleOrder(GetEleOrder(Ele, KRSSolutionParameter), KRSSolutionOrderRetainSize), UIntSet) &&
+                            UIntSetTest(GetEleOrder(GetEleOrder(Ele, KRSSolutionParameter), KRSSolutionOrderEnd), UIntSet) &&
+                            UIntSetTest(GetEleOrder(GetEleOrder(Ele, KRSSolutionParameter), KRSSolutionOrderEmptySize), UIntSet)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    Set KRSSolutionManager(EmptyElement, KRSSolutionManagerTest);
+
     bool NewKRSSolutionManagerFunction(Element& Domain, Element& Range)
     {
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
+        GetUIntElement(UIntElement) = 2;
 
         UIntNewElementOrderFunction(UIntElement, Range);
+
+        GetUIntElement(UIntElement) = 5;
+        UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, KRSSolutionParameter));
+        {
+            NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderPageSize));
+            NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderExpandSize));
+            NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderRetainSize));
+            NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEnd));
+            NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEmptySize));
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderPageSize))     = 16;
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderExpandSize))   = 2;
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderRetainSize))   = 3;
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEnd))          = 0;
+            GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEmptySize))    = 0;
+        }
 
         return true;
     }
 
     Map NewKRSSolutionManager(&NullElementSet, &NullElementSet, NewKRSSolutionManagerFunction);
 
+    bool ReadKRSSolutionManagerFunction(Element& Domain, Element& Range)
+    {
+        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSSolutionParameter), KRSSolutionOrderPageSize));
+        unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSSolutionParameter), KRSSolutionOrderEnd));
+
+        unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+
+        if (Address >= End) {
+            Element ExcElement;
+            throw ExcElement;
+        }
+
+        Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+            Domain, 1), KRSSolutionOrder), Address / PageSize), Address % PageSize);
+
+        return true;
+    }
+
+    Map ReadKRSSolutionManager(&OrderedPairSet, &NullElementSet, ReadKRSSolutionManagerFunction);
+
+    bool LoginKRSSolutionManagerFunction(Element& Domain, Element& Range)
+    {
+        Element UIntElement;
+        NewUIntElementFunction(EmptyElement, UIntElement);
+
+        unsigned int midI;
+        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderPageSize));
+        unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderExpandSize));
+        unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEnd));
+
+        if (End == GetEleOrderSize(GetEleOrder(Range, KRSSolutionOrder)) * PageSize) {
+            Element ElementOrder;
+            unsigned int AimOrderSize = GetEleOrderSize(GetEleOrder(Range, KRSSolutionOrder)) + ExpandSize;
+            GetUIntElement(UIntElement) = AimOrderSize;
+            UIntNewElementOrderFunction(UIntElement, ElementOrder);
+            for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, KRSSolutionOrder)); midI++) {
+                GetEleOrder(ElementOrder, midI) &= GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), midI);
+            }
+            GetUIntElement(UIntElement) = PageSize;
+            for (midI; midI < AimOrderSize; midI++) {
+                UIntNewElementOrderFunction(UIntElement, GetEleOrder(ElementOrder, midI));
+            }
+            ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSSolutionOrder));
+            GetEleOrder(Range, KRSSolutionOrder) &= ElementOrder;
+        }
+
+        GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), End / PageSize), End % PageSize) &= Domain;
+
+        GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEnd))++;
+
+        return true;
+    }
+
+    Map LoginKRSSolutionManager(&SolutionSet, &KRSSolutionManager, LoginKRSSolutionManagerFunction);
+
+    bool LogoutKRSSolutionManagerFunction(Element& Domain, Element& Range)
+    {
+        unsigned int Address = GetUIntElement(Domain);
+
+        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderPageSize));
+
+        if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), Address / PageSize), Address % PageSize), NullElementSet)) {
+            Element ExcElement;
+            throw ExcElement;
+        }
+
+        ReleaseSolutionFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), Address / PageSize), Address % PageSize) );
+
+        GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEmptySize))++;
+
+        return true;
+    }
+
+    Map LogoutKRSSolutionManager(&UIntSet, &KRSSolutionManager, LogoutKRSSolutionManagerFunction);
+
+    bool DefragmentKRSSolutionManagerFunction(Element& Domain, Element& Range)
+    {
+        unsigned int midI, midJ;
+        unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, KRSSolutionOrder));
+        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderPageSize));
+        unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderRetainSize));
+        unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEnd));
+        unsigned int EmptySize = GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEmptySize));
+
+        unsigned int AimSize;
+        bool SwapState;
+
+        if (End == 0) {
+            Element ExcElement;
+            throw ExcElement;
+        }
+
+        for (midI = 0; midI < End; midI++) {
+            SwapState = true;
+            for (midJ = End - 1; midJ > 0; midJ--) {
+                if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), midJ / PageSize), midJ % PageSize), NullElementSet) &&
+                    NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), (midJ - 1) / PageSize), (midJ - 1) % PageSize), NullElementSet)) {
+                    SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), midJ / PageSize), midJ % PageSize),
+                        GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), (midJ - 1) / PageSize), (midJ - 1) % PageSize));
+                    SwapState = false;
+                }
+            }
+            if (SwapState) {
+                break;
+            }
+        }
+
+        AimSize = (End - EmptySize - 1) / PageSize + RetainSize;
+        if (AimSize < OrderSize) {
+            Element ElementOrder;
+            Element UIntElement;
+            NewUIntElementFunction(EmptyElement, UIntElement);
+            GetUIntElement(UIntElement) = (End - EmptySize - 1) / PageSize + RetainSize;
+            UIntNewElementOrderFunction(UIntElement, ElementOrder);
+
+            for (midI = 0; midI < AimSize; midI++) {
+                GetEleOrder(ElementOrder, midI) &= GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), midI);
+            }
+            for (midI; midI < OrderSize; midI++) {
+                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionOrder), midI));
+            }
+
+            GetEleOrder(Range, KRSSolutionOrder) &= ElementOrder;
+        }
+
+        GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEnd)) = End - EmptySize;
+        GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEmptySize)) = 0;
+
+        return true;
+    }
+
+    Map DefragmentKRSSolutionManager(&NullElementSet, &KRSSolutionManager, DefragmentKRSSolutionManagerFunction);
+
     bool ReleaseKRSSolutionManagerFunction(Element& Domain, Element& Range)
     {
+        {
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderPageSize));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderExpandSize));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderRetainSize));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEnd));
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSSolutionParameter), KRSSolutionOrderEmptySize));
+        }
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSSolutionParameter));
 
         ReleaseElementFunction(EmptyElement, Range);
 

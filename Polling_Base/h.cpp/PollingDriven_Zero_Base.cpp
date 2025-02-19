@@ -1191,8 +1191,6 @@ namespace Q_A {
 			
 				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDZ_PDOrder), midI), PD_NodeAddress));
 				
-				unsigned int UInt = GetUIntElement(UIntElement);
-				
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, PDZ_QuestionMap);
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);

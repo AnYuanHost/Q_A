@@ -126,4 +126,41 @@ namespace Q_A {
 
 	extern Map ReleasePollingDriven;
 
+	namespace PollingDrivenManager_Struct {
+		constexpr unsigned int PDOrder				= 0;
+		constexpr unsigned int PDOrderParameter		= 1;
+			constexpr unsigned int PDOrderPageSize			= 0;
+			constexpr unsigned int PDOrderExpandSize		= 1;
+			constexpr unsigned int PDOrderRetainSize		= 2;
+			constexpr unsigned int PDOrderEnd				= 3;
+			constexpr unsigned int PDOrderEmptySize			= 4;
+	}
+
+	bool PollingDrivenManagerTest(Element& Ele, Set& S);
+
+	extern Map PollingDrivenManager;
+
+	bool NewPollingDrivenManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewPollingDrivenManager;
+
+	bool ReadPollingDrivenManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReadPollingDrivenManager;
+
+	bool AddPollingDrivenManagerFunction(Element& Domain, Element& Range);
+
+	extern Map AddPollingDrivenManager;
+
+	bool RemovePollingDrivenManagerFunction(Element& Domain, Element& Range);
+
+	extern Map RemovePollingDrivenManager;
+
+	bool DefragmentPollingDrivenManagerFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentPollingDrivenManager;
+
+	bool ReleasePollingDrivenManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReleasePollingDrivenManager;
 }

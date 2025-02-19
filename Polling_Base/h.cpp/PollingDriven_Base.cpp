@@ -383,4 +383,212 @@ namespace Q_A {
 	}
 
 	Map ReleasePollingDriven(&NullElementSet, &PollingDrivenSet, ReleasePollingDrivenFunction);
+
+	using namespace PollingDrivenManager_Struct;
+
+	bool PollingDrivenManagerTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, PDOrderParameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele, PDOrderParameter)) == 5) {
+						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, PDOrderParameter), PDOrderPageSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, PDOrderParameter), PDOrderExpandSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, PDOrderParameter), PDOrderRetainSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, PDOrderParameter), PDOrderEnd), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, PDOrderParameter), PDOrderEmptySize), UIntSet)) {
+							return true;
+						}
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	Set PollingDrivenManager(EmptyElement, PollingDrivenManagerTest);
+
+	bool NewPollingDrivenManagerFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		GetUIntElement(UIntElement) = 5;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PDOrderParameter));
+
+		{
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderPageSize));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderExpandSize));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderRetainSize));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEmptySize));
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderPageSize)) = 16;
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderExpandSize)) = 3;
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderRetainSize)) = 2;
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd)) = 0;
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEmptySize)) = 0;
+		}
+
+		return true;
+	}
+
+	Map NewPollingDrivenManager(&NullElementSet, &NullElementSet, NewPollingDrivenManagerFunnction);
+
+	bool ReadPollingDrivenManagerFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PDOrderParameter), PDOrderPageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PDOrderParameter), PDOrderEnd));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+
+		if (Address >= End) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), Address / PageSize), Address % PageSize);
+
+		return true;
+	}
+
+	Map ReadPollingDrivenManager(&OrderedPairSet, &NullElementSet, ReadPollingDrivenManagerFunction);
+
+	bool AddPollingDrivenManagerFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderPageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd));
+		unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderExpandSize));
+		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, PDOrder));
+
+		unsigned int AimSize = OrderSize + ExpandSize;
+
+		if (End % PageSize == 0 &&
+			End / PageSize == GetEleOrderSize(GetEleOrder(Range, PDOrder))) {
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element EleOrder;
+
+			GetUIntElement(UIntElement) = AimSize;
+			UIntNewElementOrderFunction(UIntElement, EleOrder);
+
+			for (midI = 0; midI < OrderSize; midI++) {
+				GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Range, PDOrder), midI);
+			}
+
+			GetUIntElement(UIntElement) = PageSize;
+			for (midI; midI < AimSize; midI++) {
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(EleOrder, midI));
+			}
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PDOrder));
+			GetEleOrder(Range, PDOrder) &= EleOrder;
+		}
+
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), End / PageSize), End % PageSize) &= Domain;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd))++;
+
+		return true;
+	}
+
+	Map AddPollingDrivenManager(&PollingDrivenSet, &PollingDrivenManager, AddPollingDrivenManagerFunction);
+
+	bool RemovePollingDrivenManagerFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderPageSize));
+		unsigned int AimAddress = GetUIntElement(Domain);
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd));
+
+		if (AimAddress >= End) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		
+		ReleaseSolutionFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), AimAddress / PageSize), AimAddress % PageSize));
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd))++;
+
+		return true;
+	}
+
+	Map RemovePollingDrivenManager(&UIntSet, &PollingDrivenManager, RemovePollingDrivenManagerFunction);
+
+	bool DefragmentPollingDrivenManagerFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI, midJ;
+		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, PDOrder));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderPageSize));
+		unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderRetainSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd));
+		unsigned int EmptySize = GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEmptySize));
+
+		unsigned int AimSize;
+		bool SwapState;
+
+		if (End == 0) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		for (midI = 0; midI < End; midI++) {
+			SwapState = true;
+			for (midJ = End - 1; midJ > 0; midJ--) {
+				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), midJ / PageSize), midJ % PageSize), NullElementSet) &&
+					NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), (midJ - 1) / PageSize), (midJ - 1) % PageSize), NullElementSet)) {
+					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), midJ / PageSize), midJ % PageSize),
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), (midJ - 1) / PageSize), (midJ - 1) % PageSize));
+					SwapState = false;
+				}
+			}
+			if (SwapState) {
+				break;
+			}
+		}
+
+		AimSize = (End - EmptySize - 1) / PageSize + RetainSize;
+		if (AimSize < OrderSize) {
+			Element ElementOrder;
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = (End - EmptySize - 1) / PageSize + RetainSize;
+			UIntNewElementOrderFunction(UIntElement, ElementOrder);
+
+			for (midI = 0; midI < AimSize; midI++) {
+				GetEleOrder(ElementOrder, midI) &= GetEleOrder(GetEleOrder(Range, PDOrder), midI);
+			}
+			for (midI; midI < OrderSize; midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrder), midI));
+			}
+
+			GetEleOrder(Range, PDOrder) &= ElementOrder;
+		}
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd)) = End - EmptySize;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEmptySize)) = 0;
+
+		return true;
+	}
+
+	Map DefragmentPollingDrivenManager(&NullElementSet, &PollingDrivenManager, DefragmentPollingDrivenManagerFunction);
+
+	bool ReleasePollingDrivenManagerFunction(Element& Domain, Element& Range)
+	{
+		{
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderPageSize));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderExpandSize));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderRetainSize));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEmptySize));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PDOrderParameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleasePollingDrivenManager(&NullElementSet, &PollingDrivenManager, ReleasePollingDrivenManagerFunction);
 }
