@@ -338,7 +338,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SolutionReplaceKRSQuestionFlowMap(&SolutionSet, &KRSPollingDrivenZero, SolutionReplaceQuestionFloaMapFunction);
+    Map SolutionReplaceKRSQuestionFlowMap(&SolutionSet, &KRSPollingDrivenZero, SolutionReplaceKRSQuestionFlowMapFunction);
 
     using namespace SolutionFactory_Struct;
 

@@ -70,7 +70,7 @@ namespace Q_A {
 
 	bool KRSSolutionManagerTest(Element& Ele, Set& S);
 
-	extern Map KRSSolutionManager;
+	extern Set KRSSolutionManager;
 
 	bool NewKRSSolutionManagerFunction(Element& Domain, Element& Range);
 

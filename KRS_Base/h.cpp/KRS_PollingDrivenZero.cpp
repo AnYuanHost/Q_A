@@ -1,6 +1,88 @@
 #include "KRS_PollingDrivenZero.h"
 
 namespace Q_A {
+	Element KRSPollingDrivenZero_MapSearcher;
+
+	using namespace KRSPDZ_MS_Parameter;
+
+	bool InitializeKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		
+		GetUIntElement(UIntElement) = KRSPDZ_MS_MapNumber << 1;
+
+		UIntNewElementOrderFunction(UIntElement, KRSPollingDrivenZero_MapSearcher);
+
+		Element NameTemplate;
+
+		GetUIntElement(UIntElement) = 28;
+		ResizeElementFunction(UIntElement, NameTemplate);
+		strcpy_s(NameTemplate.KeySpace, 28, (char*)"KRSPollingDrivenZeroReplace");
+		ElementNameToSuperIndexRQFunction(NameTemplate,
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_Replace << 1));
+		SuperIndexToElementRQFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_Replace << 1),
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, (KRSPDZ_MS_Replace << 1) | 0x1));
+		ReleaseElementFunction(EmptyElement, NameTemplate);
+
+		GetUIntElement(UIntElement) = 30;
+		ResizeElementFunction(UIntElement, NameTemplate);
+		strcpy_s(NameTemplate.KeySpace, 30, (char*)"KRSPollingDrivenZeroRecyclePD");
+		ElementNameToSuperIndexRQFunction(NameTemplate,
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_RecyclePD << 1));
+		SuperIndexToElementRQFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_RecyclePD << 1),
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, (KRSPDZ_MS_RecyclePD << 1) | 0x1));
+
+		GetUIntElement(UIntElement) = 28;
+		ResizeElementFunction(UIntElement, NameTemplate);
+		strcpy_s(NameTemplate.KeySpace, 28, (char*)"KRSPollingDrivenZeroAllotPD");
+		ElementNameToSuperIndexRQFunction(NameTemplate,
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_AllotPD << 1));
+		SuperIndexToElementRQFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_AllotPD << 1),
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, (KRSPDZ_MS_AllotPD << 1) | 0x1));
+
+		GetUIntElement(UIntElement) = 29;
+		ResizeElementFunction(UIntElement, NameTemplate);
+		strcpy_s(NameTemplate.KeySpace, 29, (char*)"KRSPollingDrivenZeroPushBack");
+		ElementNameToSuperIndexRQFunction(NameTemplate,
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_PushBack << 1));
+		SuperIndexToElementRQFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_PushBack << 1),
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, (KRSPDZ_MS_PushBack << 1) | 0x1));
+
+		GetUIntElement(UIntElement) = 26;
+		ResizeElementFunction(UIntElement, NameTemplate);
+		strcpy_s(NameTemplate.KeySpace, 26, (char*)"KRSPollingDrivenZeroRecycle");
+		ElementNameToSuperIndexRQFunction(NameTemplate,
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_Recycle << 1));
+		SuperIndexToElementRQFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_Recycle << 1),
+			GetEleOrder(KRSPollingDrivenZero_MapSearcher, (KRSPDZ_MS_Recycle << 1) | 0x1));
+
+		return true;
+	}
+
+	Map InitializeKRSPollingDrivenZero_MapSearcher(&NullElementSet, &NullElementSet, InitializeKRSPollingDrivenZero_MapSearcherFunction);
+
+	bool SelectKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map SelectKRSPollingDrivenZero_MapSearcher;
+
+	bool InTestKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map InTestKRSPollingDrivenZero_MapSearcher;
+
+	bool ReleaseKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map ReleaseKRSPollingDrivenZero_MapSearcher;
+
 	using namespace KRSPollingDrivenZero_Struct;
 
 	bool KRSPollingDrivenZeroTest(Element& Ele, Set& S)
@@ -11,7 +93,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Set KESPollingDrivenZero(EmptyElement, KRSPollingDrivenZeroTest);
+	Set KRSPollingDrivenZero(EmptyElement, KRSPollingDrivenZeroTest);
 
 	bool NewKRSPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{
@@ -68,20 +150,6 @@ namespace Q_A {
 
 	Map SetKRSPollingDrivenZeroQuestionMap(&QuestionFlowMap, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroQuestionMapFunction);
 
-	bool SetKRSPollingDrivenZeroPipelineFunction(Element& Domain, Element& Range)
-	{
-		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_Pipeline), NullElementSet)) {
-			Element ExcElement;
-			throw ExcElement;
-		}
-
-		GetEleOrder(Range, KRSPDZ_Pipeline) |= Domain;
-
-		return true;
-	}
-
-	Map SetKRSPollingDrivenZeroPipeline(&PDZ_KRS_Pipe, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroPipelineFunction);
-
 	bool SetKRSPollingDrivenZeroUniversalMapSearcherFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_UMapSet), NullElementSet)) {
@@ -103,12 +171,13 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		GetEleOrder(Range, KRSPDZ_PMapSet) |= Domain;
+		GetEleOrder(Range, KRSPDZ_PMapSet) |= GetEleOrder(Domain, 0);
+		GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_PMapSet_Map) &= GetEleOrder(Domain, 1);
 
 		return true;
 	}
 
-	Map SetKRSPollingDrivenZeroPrivateMapSearcher(&UniversalSet, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroPrivateMapSearcherFunction);
+	Map SetKRSPollingDrivenZeroPrivateMapSearcher(&OrderedPairSet, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroPrivateMapSearcherFunction);
 
 	bool SetKRSPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range)
 	{
@@ -241,6 +310,222 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecursionReplaceFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_StateCode;
+		using namespace QuestionFlowMap_Struct;
+		using namespace PDZRecursionStateCode;
+		using namespace KRSPDZ_MS_Parameter;
+
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
+			return true;
+		}
+
+		unsigned int midI;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element CycleAddress;
+		NewUIntElementFunction(EmptyElement, CycleAddress);
+		Element CycleNextAddress;
+		NewUIntElementFunction(EmptyElement, CycleNextAddress);
+
+		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph);
+
+		unsigned int APIndex;
+		unsigned int NodeNextAddress, NodeLastAddress;
+
+		FirstPendingQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
+
+		Element PendingNode;
+		Element ExpandNode;
+		Element ZeroElement;
+
+		Element ExpandAddress;
+		NewUIntElementFunction(EmptyElement, ExpandAddress);
+		Element LastExpandAddress;
+		NewUIntElementFunction(EmptyElement, LastExpandAddress);
+
+		while (1) {
+			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
+
+			NodeLastAddress = GetUIntElement(GetEleOrder(PendingNode, LastAddress));
+			NodeNextAddress = GetUIntElement(GetEleOrder(PendingNode, NextAddress));
+			if (NodeLastAddress != UINT_MAX) {
+				GetUIntElement(UIntElement) = NodeLastAddress;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = NodeNextAddress;
+				ZeroElementFunction(EmptyElement, ZeroElement);
+			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_PendingF)) = NodeNextAddress;
+			}
+			if (NodeNextAddress != UINT_MAX) {
+				GetUIntElement(UIntElement) = NodeNextAddress;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = NodeLastAddress;
+				ZeroElementFunction(EmptyElement, ZeroElement);
+			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_PendingE)) = NodeLastAddress;
+			}
+
+			NewQuestionNodeFunction(EmptyElement, ExpandNode);
+			ExpandQuestionFlowMapFunction(*PDZQFMMap, ExpandAddress);
+
+			GetEleOrder(ExpandNode, AntecedentQuestionOrder) &= GetEleOrder(PendingNode, AntecedentQuestionOrder);
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(ExpandNode, AntecedentQuestionOrder)); midI += 2) {
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), midI), NullElementSet)) {
+					continue;
+				}
+				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), midI));
+				APIndex = GetUIntElement(GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), midI | 0x1));
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), APIndex << 1)) = GetUIntElement(ExpandAddress);
+				ZeroElementFunction(EmptyElement, ZeroElement);
+			}
+
+			GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) = QN_Tractable;
+
+			NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableE));
+			if (NodeLastAddress != UINT_MAX) {
+				GetUIntElement(UIntElement) = NodeLastAddress;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = GetUIntElement(ExpandAddress);
+				ZeroElementFunction(EmptyElement, ZeroElement);
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableE)) = GetUIntElement(ExpandAddress);
+				GetUIntElement(GetEleOrder(ExpandNode, LastAddress)) = NodeLastAddress;
+			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableE))
+					= GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableF))
+					= GetUIntElement(ExpandAddress);
+			}
+
+			CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, KRSPDZ_MS_Replace << 1),
+				GetEleOrder(ExpandNode, MapInformation));
+
+			GetEleOrder(ParaPair, 0) |= ExpandAddress;
+			GetEleOrder(ParaPair, 1) &= ExpandNode;
+			PutQuestionFlowMapFunction(ParaPair, *PDZQFMMap);
+
+			GetUIntElement(LastExpandAddress) = GetUIntElement(ExpandAddress);
+
+			for (midI = 1; midI < KRSPDZ_MS_MapNumber; midI++) {
+				NewQuestionNodeFunction(EmptyElement, ExpandNode);
+				ExpandQuestionFlowMapFunction(*PDZQFMMap, ExpandAddress);
+
+				GetEleOrder(ParaPair, 0) |= LastExpandAddress;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+
+				GetUIntElement(UIntElement) = 2;
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(ZeroElement, PostQuestionOrder));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 0));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 1));
+				GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 0)) = GetUIntElement(ExpandAddress);
+				GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 1)) = 0;
+				ZeroElementFunction(EmptyElement, ZeroElement);
+
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(ExpandNode, AntecedentQuestionOrder));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), 0));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), 1));
+				GetUIntElement(GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), 0)) = GetUIntElement(LastExpandAddress);
+				GetUIntElement(GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), 1)) = 0;
+
+				CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, midI << 1),
+					GetEleOrder(ExpandNode, MapInformation));
+
+				GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) = QN_TraUntractable;
+
+				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE));
+				if (NodeLastAddress != UINT_MAX) {
+					GetUIntElement(UIntElement) = NodeLastAddress;
+					GetEleOrder(ParaPair, 0) |= UIntElement;
+					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+					GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = GetUIntElement(ExpandAddress);
+					ZeroElementFunction(EmptyElement, ZeroElement);
+					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(ExpandAddress);
+					GetUIntElement(GetEleOrder(ExpandNode, LastAddress)) = NodeLastAddress;
+				}
+				else {
+					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE))
+						= GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableF))
+						= GetUIntElement(ExpandAddress);
+				}
+
+				GetEleOrder(ParaPair, 0) |= ExpandAddress;
+				GetEleOrder(ParaPair, 1) &= ExpandNode;
+				PutQuestionFlowMapFunction(ParaPair, *PDZQFMMap);
+
+				GetUIntElement(LastExpandAddress) = GetUIntElement(ExpandAddress);
+			}
+
+			GetEleOrder(ParaPair, 0) |= LastExpandAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(ZeroElement, PostQuestionOrder));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 0));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 1));
+			GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 0)) = GetUIntElement(CycleAddress);
+			GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), 1)) = 0;
+			ZeroElementFunction(EmptyElement, ZeroElement);
+
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(PendingNode, AntecedentQuestionOrder));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 0));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 1));
+			GetUIntElement(GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 0)) = GetUIntElement(LastExpandAddress);
+			GetUIntElement(GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 1)) = 0;
+
+			GetUIntElement(GetEleOrder(PendingNode, MapActiveState)) = QN_Untractable;
+
+			NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE));
+			if (NodeLastAddress != UINT_MAX) {
+				GetUIntElement(UIntElement) = NodeLastAddress;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = GetUIntElement(CycleAddress);
+				ZeroElementFunction(EmptyElement, ZeroElement);
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(CycleAddress);
+				GetUIntElement(GetEleOrder(PendingNode, LastAddress)) = NodeLastAddress;
+			}
+			else {
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE))
+					= GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableF))
+					= GetUIntElement(CycleAddress);
+			}
+
+			ZeroElementFunction(EmptyElement, PendingNode);
+
+			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+
+		}
+
 		return true;
 	}
 
@@ -281,13 +566,9 @@ namespace Q_A {
 			if (GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) == QN_Tractable) {
 				GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) = QN_Wait;
 
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, DomainTree);
-				GetEleOrder(ParaPair, 1) |= Range;
-				KRSPollingDrivenZeroConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 0));
+				GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 0) |= EmptyElement;
 
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, RangeTree);
-				GetEleOrder(ParaPair, 1) |= Range;
-				KRSPollingDrivenZeroConstructMapDomainFunction(ParaPair, GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 1));
+				GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 1) |= Range;
 
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, MapInformation);
 				GetEleOrder(ParaPair, 1) |= Range;
@@ -313,7 +594,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map KRSPollingDrivenZeroRecursionPushBack(&NullElementSet, &KESPollingDrivenZero, KRSPollingDrivenZeroRecursionPushBackFunction);
+	Map KRSPollingDrivenZeroRecursionPushBack(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecursionPushBackFunction);
 
 	bool KRSPollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range)
 	{
@@ -462,6 +743,7 @@ namespace Q_A {
 	{
 		using namespace QuestionNode_StateCode;
 		using namespace PollingDriven_Struct;
+		using namespace PollingDrivenManager_Struct;
 
 		unsigned int midI, midJ;
 
@@ -474,13 +756,22 @@ namespace Q_A {
 
 		Element ZeroElement;
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, KRSPDZ_PDOrder)); midI++) {
-			PollingDrivenComplateTestFunction(GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI), BoolElement);
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), PDOrderParameter), PDOrderEnd));
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_PDOrder);
+			ReadPollingDrivenManagerFunction(ParaPair, ZeroElement);
+			if (NullElementSetTest(ZeroElement, NullElementSet)) {
+				continue;
+			}
+			PollingDrivenComplateTestFunction(ZeroElement, BoolElement);
 
 			if (GetBoolElement(BoolElement)) {
-				PollingDrivenComplateFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI));
+				PollingDrivenComplateFunction(EmptyElement, ZeroElement);
 
-				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI), PD_NodeAddress));
+				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(ZeroElement, PD_NodeAddress));
 
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_QuestionMap);
@@ -488,20 +779,15 @@ namespace Q_A {
 				GetUIntElement(GetEleOrder(ZeroElement, MapActiveState)) = QN_Success;
 				ZeroElementFunction(EmptyElement, ZeroElement);
 
-				ReleasePollingDrivenFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midI));
+				RemovePollingDrivenManagerFunction(UIntElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
+			}
+		}
 
-				GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, KRSPDZ_PDOrder)) - 1;
-				UIntNewElementOrderFunction(UIntElement, ZeroElement);
-				for (midJ = 0; midJ < midI; midJ++) {
-					GetEleOrder(ZeroElement, midJ) &= GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midJ);
-				}
-				for (midJ++; midJ < GetEleOrderSize(GetEleOrder(Range, KRSPDZ_PDOrder)); midJ++) {
-					GetEleOrder(ZeroElement, midJ - 1) &= GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), midJ);
-				}
+		unsigned int EmptySize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_PDOrder), PDOrderParameter), PDOrderEmptySize));
 
-				ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
-				GetEleOrder(Range, KRSPDZ_PDOrder) &= ZeroElement;
-				midI--;
+		if (End != 0) {
+			if (End / (End - EmptySize) >= 10) {
+				DefragmentKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
 			}
 		}
 
@@ -512,6 +798,66 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_Struct;
+		using namespace QuestionNode_StateCode;
+		using namespace PollingDriven_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element CycleAddress;
+		NewUIntElementFunction(EmptyElement, CycleAddress);
+		Element CycleNextAddress;
+		NewUIntElementFunction(EmptyElement, CycleNextAddress);
+
+		Element* PDZQFMMap = &GetEleOrder(Range, KRSPDZ_QuestionMap);
+
+		Element PDElement;
+		Element TractableNode;
+
+		FirstTractableQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
+
+		while (1) {
+			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
+
+			if (GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) == QN_Tractable) {
+				GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) = QN_Wait;
+
+				NewPollingDrivenFunction(EmptyElement, PDElement);
+
+				SetPollingDrivenNodeAddressFunction(CycleAddress, PDElement);
+				SetQuestionNodePollingDrivenFunction(TractableNode, PDElement);
+
+				GetEleOrder(PDElement, PD_EES) |= GetEleOrder(Range, KRSPDZ_EES);
+				GetEleOrder(PDElement, PD_UMapSet) |= GetEleOrder(Range, KRSPDZ_UMapSet);
+				GetEleOrder(PDElement, PD_PMapSet) |= GetEleOrder(Range, KRSPDZ_PMapSet);
+				GetEleOrder(GetEleOrder(PDElement, PD_Map), PD_EES_Map) |= GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map);
+				GetEleOrder(GetEleOrder(PDElement, PD_Map), PD_Thread_Map) |= GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_Thread_Map);
+				GetEleOrder(GetEleOrder(PDElement, PD_Map), PD_PMapSet_Map) |= GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_PMapSet_Map);
+
+				PollingDrivenMainFunction(EmptyElement, PDElement);
+
+				AddPollingDrivenManagerFunction(PDElement, GetEleOrder(Range, KRSPDZ_PDOrder));
+			}
+
+			ZeroElementFunction(EmptyElement, TractableNode);
+			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+		}
+
 		return true;
 	}
 
@@ -519,6 +865,8 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroPushBackFunction(Element& Domain, Element& Range)
 	{
+		BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
+
 		return true;
 	}
 
@@ -526,9 +874,231 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecycleFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_StateCode;
+		using namespace PollingDriven_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element CycleAddress;
+		NewUIntElementFunction(EmptyElement, CycleAddress);
+		Element CycleNextAddress;
+		NewUIntElementFunction(EmptyElement, CycleNextAddress);
+
+		Element ProcessedNode;
+		Element ZeroElement;
+
+		Element* PDZQFMMap = &GetEleOrder(Range, KRSPDZ_QuestionMap);
+
+		unsigned int midI, midJ;
+		unsigned int PostIndex;
+
+		FirstProcessedQuestionFlowMapFunction(*PDZQFMMap, CycleNextAddress);
+
+		while (1) {
+			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			ReadQuestionFlowMapFunction(ParaPair, ProcessedNode);
+
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(ProcessedNode, PostQuestionOrder)); midI += 2) {
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), midI), NullElementSet)) {
+					continue;
+				}
+
+				PostIndex = GetUIntElement(GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), (midI | 0x1) << 1));
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), midI);
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex | 0x1));
+				ZeroElementFunction(EmptyElement, ZeroElement);
+
+				BreakQuestionFlowMapFunction(CycleAddress, *PDZQFMMap);
+				ZeroElementFunction(EmptyElement, ProcessedNode);
+			}
+
+			ZeroElementFunction(EmptyElement, ProcessedNode);
+			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+
+
+			GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedF))
+				= GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedE))
+				= UINT_MAX;
+
+			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End));
+			unsigned int LazyNumber = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_LazyNumber));
+
+			if (LazyNumber == End ||
+				(GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedF)) == UINT_MAX &&
+					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableF)) == UINT_MAX &&
+					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableF)) == UINT_MAX)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState))
+					= PDZRecursionStateCode::PDZ_End;
+				return true;
+			}
+
+			unsigned int LeastAddress = End - LazyNumber;
+
+			unsigned int EmptyAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_FirstEmpty));
+			unsigned int FirstNodeAddress = 0, EndNodeAddress = 0;
+			unsigned int NodeLastAddress, NodeNextAddress;
+
+			Element SwapElement;
+
+			if (End == LazyNumber) {
+				return true;
+			}
+			if (End / (End - LazyNumber) > 10) {
+				for (midI = End - 1; midI >= LeastAddress; midI--) {
+					GetUIntElement(UIntElement) = midI;
+					GetEleOrder(ParaPair, 0) |= UIntElement;
+					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+					GetQuestionFlowMapFunction(ParaPair, SwapElement);
+
+					if (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) == QN_Wait) {
+						for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Range, KRSPDZ_PDOrder)); midJ++) {
+							GetUIntElement(UIntElement) = midJ;
+							GetEleOrder(ParaPair, 0) |= UIntElement;
+							GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_PDOrder);
+							ReadKRSSolutionManagerFunction(ParaPair, ZeroElement);
+							if (GetUIntElement(GetEleOrder(ZeroElement, PD_NodeAddress)) == midI) {
+								GetUIntElement(GetEleOrder(ZeroElement, PD_NodeAddress)) = EmptyAddress;
+								ZeroElementFunction(EmptyElement, ZeroElement);
+								break;
+							}
+							ZeroElementFunction(EmptyElement, ZeroElement);
+						}
+					}
+
+					switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState))) {
+					case QN_Untractable:
+						FirstNodeAddress = QFM_UntractableF;
+						EndNodeAddress = QFM_UntractableE;
+						break;
+					case QN_Pending:
+						FirstNodeAddress = QFM_PendingF;
+						EndNodeAddress = QFM_PendingE;
+						break;
+					case QN_Processed:
+						FirstNodeAddress = QFM_ProcessedF;
+						EndNodeAddress = QFM_ProcessedE;
+						break;
+					default:
+						FirstNodeAddress = QFM_TractableF;
+						EndNodeAddress = QFM_TractableE;
+						break;
+					}
+
+					NodeLastAddress = GetUIntElement(GetEleOrder(SwapElement, LastAddress));
+					NodeNextAddress = GetUIntElement(GetEleOrder(SwapElement, NextAddress));
+					if (NodeNextAddress != UINT_MAX) {
+						GetUIntElement(UIntElement) = NodeNextAddress;
+						GetEleOrder(ParaPair, 0) |= UIntElement;
+						GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+						ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+						GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = EmptyAddress;
+						ZeroElementFunction(ParaPair, ZeroElement);
+					}
+					else {
+						GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), FirstNodeAddress)) = EmptyAddress;
+					}
+					if (NodeLastAddress != UINT_MAX) {
+						GetUIntElement(UIntElement) = NodeLastAddress;
+						GetEleOrder(ParaPair, 0) |= UIntElement;
+						GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+						ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+						GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = EmptyAddress;
+						ZeroElementFunction(ParaPair, ZeroElement);
+					}
+					else {
+						GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), EndNodeAddress)) = EmptyAddress;
+					}
+
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(SwapElement, AntecedentQuestionOrder)); midJ += 2) {
+						if (NullElementSetTest(GetEleOrder(GetEleOrder(SwapElement, AntecedentQuestionOrder), midJ), NullElementSet)) {
+							continue;
+						}
+
+						PostIndex = GetUIntElement(GetEleOrder(GetEleOrder(SwapElement, AntecedentQuestionOrder), midJ | 0x1)) << 1;
+						GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(SwapElement, AntecedentQuestionOrder), midJ);
+						GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+						ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+						GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), PostIndex)) = EmptyAddress;
+						ZeroElementFunction(EmptyElement, ZeroElement);
+					}
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(SwapElement, PostQuestionOrder)); midJ += 2) {
+						if (NullElementSetTest(GetEleOrder(GetEleOrder(SwapElement, PostQuestionOrder), midJ), NullElementSet)) {
+							continue;
+						}
+
+						PostIndex = GetUIntElement(GetEleOrder(GetEleOrder(SwapElement, PostQuestionOrder), midJ | 0x1)) << 1;
+						GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(SwapElement, PostQuestionOrder), midJ);
+						GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+						ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+						GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex)) = EmptyAddress;
+						ZeroElementFunction(EmptyElement, ZeroElement);
+					}
+
+					GetUIntElement(UIntElement) = EmptyAddress;
+					GetEleOrder(ParaPair, 0) |= UIntElement;
+					GetEleOrder(ParaPair, 1) &= SwapElement;
+					PutQuestionFlowMapFunction(ParaPair, *PDZQFMMap);
+
+					for (midJ = EmptyAddress + 1; midJ < LeastAddress; midJ++) {
+						GetUIntElement(UIntElement) = midJ;
+						GetEleOrder(ParaPair, 0) |= UIntElement;
+						GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+						ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+						if (NullElementSetTest(ZeroElement, NullElementSet)) {
+							EmptyAddress = midJ;
+							break;
+						}
+						ZeroElementFunction(EmptyElement, ZeroElement);
+					}
+					if (midJ == LeastAddress) {
+						break;
+					}
+				}
+			}
+
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_PageSize));
+			unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_RetainSize));
+			unsigned int AimOrderSize = (LeastAddress + RetainSize * PageSize - 1) + 1;
+
+			if (AimOrderSize < GetEleOrderSize(GetEleOrder(*PDZQFMMap, QFM_Order))) {
+				GetUIntElement(UIntElement) = AimOrderSize;
+				Element EleOrder;
+				UIntNewElementOrderFunction(UIntElement, EleOrder);
+				for (midI = 0; midI < AimOrderSize; midI++) {
+					GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Order), midI);
+				}
+				for (midI; midI < GetEleOrderSize(GetEleOrder(*PDZQFMMap, QFM_Order)); midI++) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Order), midI));
+				}
+				ReleaseElementFunction(EmptyElement, GetEleOrder(*PDZQFMMap, QFM_Order));
+				GetEleOrder(*PDZQFMMap, QFM_Order) &= EleOrder;
+			}
+
+			GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_LazyNumber)) = 0;
+			GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_FirstEmpty)) = UINT_MAX;
+			GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End)) = LeastAddress;
+		}
+
 		return true;
 	}
 
 	Map KRSPollingDrivenZeroRecycle(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecycleFunction);
-
 }

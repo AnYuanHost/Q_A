@@ -3,6 +3,33 @@
 #include"Polling_Base\h.cpp\All_Polling_Base.h"
 
 namespace Q_A {
+	extern Element KRSPollingDrivenZero_MapSearcher;
+
+	namespace KRSPDZ_MS_Parameter {
+		constexpr unsigned int KRSPDZ_MS_MapNumber		= 5;
+			constexpr unsigned int KRSPDZ_MS_Replace			= 0;
+			constexpr unsigned int KRSPDZ_MS_RecyclePD			= 1;
+			constexpr unsigned int KRSPDZ_MS_AllotPD			= 2;
+			constexpr unsigned int KRSPDZ_MS_PushBack			= 3;
+			constexpr unsigned int KRSPDZ_MS_Recycle			= 4;
+	}
+
+	bool InitializeKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map InitializeKRSPollingDrivenZero_MapSearcher;
+
+	bool SelectKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map SelectKRSPollingDrivenZero_MapSearcher;
+
+	bool InTestKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map InTestKRSPollingDrivenZero_MapSearcher;
+
+	bool ReleaseKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseKRSPollingDrivenZero_MapSearcher;
+
 	namespace KRSPollingDrivenZero_Struct {
 		constexpr unsigned int KRSPDZ_QuestionMap		= 0;
 		constexpr unsigned int KRSPDZ_EES				= 1;
@@ -47,10 +74,6 @@ namespace Q_A {
 	bool SetKRSPollingDrivenZeroQuestionMapFunction(Element& Domain, Element& Range);
 
 	extern Map SetKRSPollingDrivenZeroQuestionMap;
-
-	bool SetKRSPollingDrivenZeroPipelineFunction(Element& Domain, Element& Range);
-		
-	extern Map SetKRSPollingDrivenZeroPipeline;
 
 	bool SetKRSPollingDrivenZeroUniversalMapSearcherFunction(Element& Domain, Element& Range);
 

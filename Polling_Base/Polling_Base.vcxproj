@@ -144,6 +144,9 @@
     <ClCompile Include="h.cpp\ZeroPollingDriven.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\KRS_Base\KRS_Base.vcxproj">
+      <Project>{93673baf-a21f-4bfc-8a03-f971a012c7f5}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\MapSearcher\MapSearcher.vcxproj">
       <Project>{65ec0207-aa4b-4bd9-935f-76ccaecd8693}</Project>
     </ProjectReference>

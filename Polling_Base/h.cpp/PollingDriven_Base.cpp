@@ -436,7 +436,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewPollingDrivenManager(&NullElementSet, &NullElementSet, NewPollingDrivenManagerFunnction);
+	Map NewPollingDrivenManager(&NullElementSet, &NullElementSet, NewPollingDrivenManagerFunction);
 
 	bool ReadPollingDrivenManagerFunction(Element& Domain, Element& Range)
 	{

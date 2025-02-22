@@ -138,7 +138,7 @@ namespace Q_A {
 
 	bool PollingDrivenManagerTest(Element& Ele, Set& S);
 
-	extern Map PollingDrivenManager;
+	extern Set PollingDrivenManager;
 
 	bool NewPollingDrivenManagerFunction(Element& Domain, Element& Range);
 
