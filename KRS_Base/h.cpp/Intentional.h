@@ -1,12 +1,15 @@
 #pragma once
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
-#include"I_O/h.cpp/All_I_O.h"
 
 namespace Q_A {
 	bool IntentionalObjectSetTest(Element& Ele, Set& S);
 
 	extern Set IntentionObjectSet;
+
+	bool NewIntentionalObjectFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentionalObject;
 
 	bool ReleaseIntentionalObjectFunction(Element& Domain, Element& Range);
 
@@ -35,12 +38,4 @@ namespace Q_A {
 	bool PutIntentionalObjectFunction(Element& Domain, Element& Range);
 
 	extern Map PutIntentionalObject;
-
-	bool FstreamReadIntentionalObjectFunction(Element& Domain, Element& Range);
-
-	extern Map FstreamReadIntentionalObject;
-
-	bool FstreamWriteIntentionalObjectFunction(Element& Domain, Element& Range);
-
-	extern Map FstreamWriteIntentionalObject;
 }

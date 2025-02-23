@@ -21,6 +21,13 @@ namespace Q_A {
 
 	Set IntentionalObjectSet(EmptyElement, IntentionalObjectSetTest);
 
+	bool NewIntentionalObjectFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map NewIntentionalObject(&NullElementSet, &NullElementSet, NewIntentionalObjectFunction);
+
 	bool ReleaseIntentionalObjectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
@@ -213,49 +220,4 @@ namespace Q_A {
 	}
 
 	Map PutIntentionalObject(&OrderedPairSet, &IntentionalObjectSet, PutIntentionalObjectFunction);
-
-	bool FstreamReadIntentionalObjectFunction(Element& Domain, Element& Range)
-	{
-		unsigned int midI;
-
-		Element OrderSize;
-		GetElementFromFstreamFunction(Domain, OrderSize);
-
-		if (!UIntSetTest(OrderSize, UIntSet)) {
-			Element ExcElement;
-			throw ExcElement;
-		}
-
-		UIntNewElementOrderFunction(OrderSize, Range);
-
-		for (midI = 0; midI < GetUIntElement(OrderSize); midI++) {
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, midI));
-			GetElementFromFstreamFunction(Domain, GetEleOrder(GetEleOrder(Range, midI), 0));
-			GetElementFromFstreamFunction(Domain, GetEleOrder(GetEleOrder(Range, midI), 1));
-		}
-
-		return true;
-	}
-
-	Map FstreamReadIntentionalObject(&FstreamSet, &NullElementSet, FstreamReadIntentionalObjectFunction);
-
-	bool FstreamWriteIntentionalObjectFunction(Element& Domain, Element& Range)
-	{
-		unsigned int midI;
-
-		Element OrderSize;
-		NewUIntElementFunction(EmptyElement, OrderSize);
-		GetUIntElement(OrderSize) = GetEleOrderSize(Domain);
-
-		PutElementToFstreamFunction(OrderSize, Range);
-
-		for (midI = 0; midI < GetUIntElement(OrderSize); midI++) {
-			PutElementToFstreamFunction(GetEleOrder(GetEleOrder(Domain, midI), 0), Range);
-			PutElementToFstreamFunction(GetEleOrder(GetEleOrder(Domain, midI), 1), Range);
-		}
-
-		return true;
-	}
-
-	Map FstreamWriteIntentionalObject(&IntentionalObjectSet, &FstreamSet, FstreamWriteIntentionalObjectFunction);
 }

@@ -1,0 +1,83 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36" version="26.0.11">
+  <diagram name="第 1 页" id="PtM9yZw5vCZxkm3FMxbK">
+    <mxGraphModel dx="1050" dy="618" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-1" value="输出" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="530" y="30" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-2" value="输入" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="70" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-3" value="按键检测" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="720" y="130" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-4" value="命令执行" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="520" y="170" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-5" value="指令分析" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="525" y="100" width="70" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-10" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="jDmn2uTX5nCdXrsrSLr0-14" target="jDmn2uTX5nCdXrsrSLr0-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-23" value="" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;endArrow=classic;" edge="1" parent="1" source="jDmn2uTX5nCdXrsrSLr0-24" target="jDmn2uTX5nCdXrsrSLr0-22">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-8" value="CMD迭代问题" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="150" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-9" value="关于子图识别" style="whiteSpace=wrap;html=1;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="190" y="20" width="90" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-18" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="jDmn2uTX5nCdXrsrSLr0-20" target="jDmn2uTX5nCdXrsrSLr0-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-13" value="CMD问题识别问题" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="150" y="430" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-15" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startFill=0;" edge="1" parent="1" source="jDmn2uTX5nCdXrsrSLr0-8" target="jDmn2uTX5nCdXrsrSLr0-14">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="105" y="150" as="sourcePoint" />
+            <mxPoint x="212" y="45" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-16" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=1 1;" edge="1" parent="1" source="jDmn2uTX5nCdXrsrSLr0-14" target="jDmn2uTX5nCdXrsrSLr0-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-14" value="CMD迭代问题" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="120" y="80" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-17" value="关于映射" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="167.5" y="540" width="75" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-21" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startFill=0;" edge="1" parent="1" source="jDmn2uTX5nCdXrsrSLr0-13" target="jDmn2uTX5nCdXrsrSLr0-20">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="260" y="444" as="sourcePoint" />
+            <mxPoint x="380" y="443" as="targetPoint" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-20" value="CMD问题识别映射" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" vertex="1" parent="1">
+          <mxGeometry x="155" y="485" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-22" value="关于子图替换" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="510" y="310" width="80" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-25" value="" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;endArrow=none;startFill=0;" edge="1" parent="1" source="jDmn2uTX5nCdXrsrSLr0-8" target="jDmn2uTX5nCdXrsrSLr0-24">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="114" y="180" as="sourcePoint" />
+            <mxPoint x="250" y="265" as="targetPoint" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jDmn2uTX5nCdXrsrSLr0-24" value="CMD子图替换映射" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" vertex="1" parent="1">
+          <mxGeometry x="275" y="230" width="60" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
