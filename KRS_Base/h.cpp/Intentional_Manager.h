@@ -36,13 +36,13 @@ namespace Q_A{
 
 	extern Map SetIntentionalAsenderOrder;
 
-	bool SetIntentionalAsenderOrderEESFunction(Element& Domain, Element& Range);
+	bool SetIntentionalAsenderOrderFunction(Element& Domain, Element& Range);
 
-	extern Map SetIntentionalAsenderOrderEES;
+	extern Map SetIntentionalAsenderEES;
 
-	bool SetIntentionalAsenderOrderSubEESSuperIndexFunction(Element& Domain, Element& Range);
+	bool SetIntentionalAsenderSubEESSuperIndexFunction(Element& Domain, Element& Range);
 
-	extern Map SetIntentionalAsenderOrderSubEESSuperIndex;
+	extern Map SetIntentionalAsenderSubEESSuperIndex;
 
 	bool NextIntentionalAsenderFunction(Element& Domain, Element& Range);
 

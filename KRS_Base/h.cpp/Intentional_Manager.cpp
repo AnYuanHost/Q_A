@@ -139,7 +139,7 @@ namespace Q_A {
 
 	Map SetIntentionalAsenderOrder(&ElementOrderSet, &IntentionalAsender, SetIntentionalAsenderOrderFunction);
 
-	bool SetIntentionalAsenderOrderEESFunction(Element& Domain, Element& Range)
+	bool SetIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, IA_EES), NullElementSet)) {
 			Element ExcElement;
@@ -151,9 +151,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetIntentionalAsenderOrderEES(&ElementEnvironmentSet, &IntentionalAsender, SetIntentionalAsenderOrderEESFunction);
+	Map SetIntentionalAsenderEES(&ElementEnvironmentSet, &IntentionalAsender, SetIntentionalAsenderOrderFunction);
 
-	bool SetIntentionalAsenderOrderSubEESSuperIndexFunction(Element& Domain, Element& Range)
+	bool SetIntentionalAsenderSubEESSuperIndexFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, IA_SubEES_SuperIndex), NullElementSet)) {
 			Element ExcElement;
@@ -165,7 +165,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetIntentionalAsenderOrderSubEESSuperIndex(&SuperIndexSet, &IntentionalAsender, SetIntentionalAsenderOrderSubEESSuperIndexFunction);
+	Map SetIntentionalAsenderSubEESSuperIndex(&SuperIndexSet, &IntentionalAsender, SetIntentionalAsenderSubEESSuperIndexFunction);
 
 	bool NextIntentionalAsenderFunction(Element& Domain, Element& Range)
 	{
@@ -186,7 +186,18 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Domain, IA_Order), GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) << 1);
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, IA_EES);
 
-		
+		ReadElementEnvironmentSearcherFunction(ParaOrder, ZeroElement);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, IA_Order), (GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) << 1) | 0x1);
+		GetEleOrder(ParaOrder, 1) |= ZeroElement;
+		SelectIntentionalObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= ZeroElement;
+
+		ReadIntentionalObjectFunction(ParaOrder, Range);
+
+		ZeroElementFunction(EmptyElement, ZeroElement);
 
 		return true;
 	}
@@ -195,6 +206,12 @@ namespace Q_A {
 
 	bool ReleaseIntentionalAsenderFunction(Element& Domain, Element& Range)
 	{
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IA_Order_Size));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IA_Order_Index));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IA_SubEES_SuperIndex));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
 		return true;
 	}
 
