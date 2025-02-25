@@ -115,6 +115,20 @@ namespace Q_A {
 
     Map ElementEnvironmentExpand(&NullElementSet, &ElementEnvironmentSet, ElementEnvironmentExpandFunction);
 
+    bool ElementEnvironmentReadElementFunction(Element& Domain, Element& Range)
+    {
+        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvPageSize));
+        unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+        if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvPageEnd)) * PageSize +
+            GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvEnd))) {
+            throw Element(ExceptionCode::OrderOut, nullptr);
+        }
+        Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvOrder), Address / PageSize), Address % PageSize);
+        return true;
+    }
+
+    Map ElementEnvironemntReadElement(&OrderedPairSet, &NullElementSet, ElementEnvironmentReadElementFunction);
+
     bool ElementEnvironmentGetElementFunction(Element& Domain, Element& Range)
     {
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvPageSize));
@@ -241,15 +255,16 @@ namespace Q_A {
         Element midUIntElement;
         NewUIntElementFunction(EmptyElement, midUIntElement);
 
-        GetUIntElement(midUIntElement) = 7;
+        GetUIntElement(midUIntElement) = 8;
 
         UIntNewElementOrderFunction(midUIntElement, Range);
 
-        for (midI = 0; midI < 7; midI++) {
+        for (midI = 0; midI < 8; midI++) {
             GetEleOrder(Range, midI).Size = sizeof(Map);
         }
 
         GetEleOrder(Range, EES_Base_Struct::EEExpand         ).KeySpace = (char*)&ElementEnvironmentExpand;
+        GetEleOrder(Range, EES_Base_Struct::EEReadElement    ).KeySpace = (char*)&ElementEnvironmentReadElement;
         GetEleOrder(Range, EES_Base_Struct::EEGetElement     ).KeySpace = (char*)&ElementEnvironmentGetElement;
         GetEleOrder(Range, EES_Base_Struct::EEPutElement     ).KeySpace = (char*)&ElementEnvironmentPutElement;
         GetEleOrder(Range, EES_Base_Struct::EERetain         ).KeySpace = (char*)&ElementEnvironmentRetain;

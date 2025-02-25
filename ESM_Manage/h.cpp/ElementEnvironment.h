@@ -37,6 +37,10 @@ constexpr unsigned int EleEnvParameter		=		2;
 
 	extern Map ElementEnvironmentExpand;
 
+	bool ElementEnvironmentReadElementFunction(Element& Domain, Element& Range);
+
+	extern Map ElementEnvironmentReadElement;
+
 	bool ElementEnvironmentGetElementFunction(Element& Domain, Element& Range);
 	
 	extern Map ElementEnvironmentGetElement;

@@ -72,12 +72,13 @@ constexpr unsigned int		EESGetMap		= 4;
 		constexpr unsigned int		SISFEAddress			= 19;
 	constexpr unsigned int		EEMap		= 1;
 		constexpr unsigned int		EEExpand			= 0;
-		constexpr unsigned int		EEGetElement		= 1;
-		constexpr unsigned int		EEPutElement		= 2;
-		constexpr unsigned int		EERetain			= 3;
-		constexpr unsigned int		EENewAddress		= 4;
-		constexpr unsigned int		EEReleaseAddress	= 5;
-		constexpr unsigned int		EENextAddress		= 6;
+		constexpr unsigned int		EEReadElement		= 1;
+		constexpr unsigned int		EEGetElement		= 2;
+		constexpr unsigned int		EEPutElement		= 3;
+		constexpr unsigned int		EERetain			= 4;
+		constexpr unsigned int		EENewAddress		= 5;
+		constexpr unsigned int		EEReleaseAddress	= 6;
+		constexpr unsigned int		EENextAddress		= 7;
 	}
 
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S);

@@ -621,7 +621,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 		GetEleOrder(ParameterPair, 0) |= Information;
 		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(Domain, 2), EESEnvironment);
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), EEMap), EEGetElement)).MapActive(
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), EEMap), EEReadElement)).MapActive(
 			ParameterPair,
 			Range
 		);
