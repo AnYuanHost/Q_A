@@ -78,4 +78,125 @@ namespace Q_A {
 	}
 
 	Map FstreamWriteIntentionalObject(&IntentionalObjectSet, &FstreamSet, FstreamWriteIntentionalObjectFunction);
+
+	using namespace IntentionalAsender_Struct;
+
+	bool IntentionalAsenderTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 5) {
+				if (UIntSetTest(GetEleOrder(Ele, IA_Order_Size), UIntSet) &&
+					UIntSetTest(GetEleOrder(Ele, IA_Order_Index), UIntSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, IA_Order), ElementOrderSet)) {
+					unsigned int midI;
+					for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Ele, IA_Order)); midI++) {
+						if (!SuperIndexSetTest(GetEleOrder(GetEleOrder(Ele, IA_Order), midI), SuperIndexSet)) {
+							return false;
+						}
+					}
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	Set IntentionalAsender(EmptyElement, IntentionalAsenderTest);
+
+	bool NewIntentionalAsenderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = 5;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, IA_Order_Size));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, IA_Order_Index));
+
+		GetUIntElement(GetEleOrder(Range, IA_Order_Size)) = 0;
+		GetUIntElement(GetEleOrder(Range, IA_Order_Index)) = 0;
+
+		return true;
+	}
+
+	Map NewIntentionalAsender(&NullElementSet, &NullElementSet, NewIntentionalAsenderFunction);
+
+	bool SetIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, IA_Order), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(Range, IA_Order) |= Domain;
+
+		GetUIntElement(GetEleOrder(Range, IA_Order_Size)) = GetEleOrderSize(Domain) >> 1;
+		GetUIntElement(GetEleOrder(Range, IA_Order_Index)) = 0;
+
+		return true;
+	}
+
+	Map SetIntentionalAsenderOrder(&ElementOrderSet, &IntentionalAsender, SetIntentionalAsenderOrderFunction);
+
+	bool SetIntentionalAsenderOrderEESFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, IA_EES), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(Range, IA_EES) |= Domain;
+
+		return true;
+	}
+
+	Map SetIntentionalAsenderOrderEES(&ElementEnvironmentSet, &IntentionalAsender, SetIntentionalAsenderOrderEESFunction);
+
+	bool SetIntentionalAsenderOrderSubEESSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, IA_SubEES_SuperIndex), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(Range, IA_SubEES_SuperIndex) &= Domain;
+
+		return true;
+	}
+
+	Map SetIntentionalAsenderOrderSubEESSuperIndex(&SuperIndexSet, &IntentionalAsender, SetIntentionalAsenderOrderSubEESSuperIndexFunction);
+
+	bool NextIntentionalAsenderFunction(Element& Domain, Element& Range)
+	{
+		if (GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) > GetUIntElement(GetEleOrder(Range, IA_Order_Size))) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element ZeroElement;
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, IA_SubEES_SuperIndex);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Domain, IA_Order), GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) << 1);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, IA_EES);
+
+		
+
+		return true;
+	}
+
+	Map NextIntentionalAsender(&IntentionalAsender, &NullElementSet, NextIntentionalAsenderFunction);
+
+	bool ReleaseIntentionalAsenderFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map ReleaseIntentionalAsender(&NullElementSet, &IntentionalAsender, ReleaseIntentionalAsenderFunction);
 }

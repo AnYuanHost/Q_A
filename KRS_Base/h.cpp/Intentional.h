@@ -5,7 +5,7 @@
 namespace Q_A {
 	bool IntentionalObjectSetTest(Element& Ele, Set& S);
 
-	extern Set IntentionObjectSet;
+	extern Set IntentionalObjectSet;
 
 	bool NewIntentionalObjectFunction(Element& Domain, Element& Range);
 

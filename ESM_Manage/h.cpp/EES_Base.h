@@ -124,6 +124,10 @@ constexpr unsigned int		EESGetMap		= 4;
 
 	extern Map LogoutElementEnvironmentSearcher;
 
+	bool ReadElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
+
+	extern Map ReadElementEnvironmentSearcher;
+
 	bool GetElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 
 	extern Map GetElementEnvironmentSearcher;
