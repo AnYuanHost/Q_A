@@ -216,4 +216,403 @@ namespace Q_A {
 	}
 
 	Map ReleaseIntentionalAsender(&NullElementSet, &IntentionalAsender, ReleaseIntentionalAsenderFunction);
+
+	bool IntentionalEmptyOrderTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == (16 << 1) | 0x1) {
+				unsigned int midI;
+				for (midI = 0; midI < GetEleOrderSize(Ele); midI++) {
+					if (!UIntSetTest(GetEleOrder(Ele, midI), UIntSet)) {
+						return false;
+					}
+				}
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	Set IntentionalEmptyOrder(EmptyElement, IntentionalEmptyOrderTest);
+
+	bool NewIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = (16 << 1) | 0x1;
+
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		return true;
+	}
+
+	Map NewIntentionalEmptyOrder(&NullElementSet, &NullElementSet, NewIntentionalEmptyOrderFunction);
+
+	bool FstreamReadIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		GetElementFromFstreamFunction(Domain, GetEleOrder(Range, 0));
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, 0)); midI++) {
+			GetElementFromFstreamFunction(Domain, GetEleOrder(Range, (midI << 1) | 0x1));
+			GetElementFromFstreamFunction(Domain, GetEleOrder(Range, (midI + 1) << 1));
+		}
+
+		return true;
+	}
+
+	Map FstreamReadIntentionalEmptyOrder(&FstreamSet, &IntentionalEmptyOrder, FstreamReadIntentionalEmptyOrderFunction);
+
+	bool FstreamWriteIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		PutElementToFstreamFunction(GetEleOrder(Domain, 0), Range);
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, 0)); midI++) {
+			PutElementToFstreamFunction(GetEleOrder(Domain, (midI << 1) | 0x1), Range);
+			PutElementToFstreamFunction(GetEleOrder(Domain, (midI + 1) << 1), Range);
+		}
+
+		return true;
+	}
+
+	Map FstreamWriteIntentionalEmptyOrder(&IntentionalEmptyOrder, &FstreamSet, FstreamWriteIntentionalEmptyOrderFunction);
+
+	bool LoginIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		if (GetUIntElement(GetEleOrder(Domain, 0)) == 0) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 2);
+		ElementEqualFunction(ParaPair, BoolElement);
+		if (GetBoolElement(BoolElement)) {
+			Range &= GetEleOrder(Domain, 1);
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 2));
+
+			unsigned int midI;
+
+			for (midI = 1; midI < GetUIntElement(GetEleOrder(Domain, 0)); midI++) {
+				GetEleOrder(Domain, (midI << 1) - 1) &= GetEleOrder(Domain, (midI << 1) | 0x1);
+				GetEleOrder(Domain, midI << 1) &= GetEleOrder(Domain, (midI + 1) << 1);
+			}
+
+			GetUIntElement(GetEleOrder(Domain, 0))--;
+		}
+		else {
+			SuperIndexToUIntFunction(GetEleOrder(Domain, 1), UIntElement);
+			
+			Range &= GetEleOrder(Domain, 1);
+
+			GetUIntElement(UIntElement)++;
+
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(Domain, 1));
+		}
+
+		return true;
+	}
+
+	Map LoginIntentionalEmptyOrder(&IntentionalEmptyOrder, &NullElementSet, LoginIntentionalEmptyOrderFunction);
+
+	bool LogoutIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element UIntElement1, UIntElement2;
+		NewUIntElementFunction(EmptyElement, UIntElement1);
+		NewUIntElementFunction(EmptyElement, UIntElement2);
+
+		unsigned int midI, midJ;
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 1);
+		SuperIndexLessFunction(ParaPair, BoolElement);
+		if (GetBoolElement(BoolElement)) {
+			SuperIndexToUIntFunction(Domain, UIntElement1);
+			SuperIndexToUIntFunction(GetEleOrder(Range, 1), UIntElement2);
+			if (GetUIntElement(UIntElement1) + 1 == GetUIntElement(UIntElement2)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1));
+				CopyElementFunction(Domain, GetEleOrder(Range, 1));
+			}
+			else {
+				for (midI = GetUIntElement(GetEleOrder(Range, 1)); midI != 0; midI--) {
+					GetEleOrder(Range, (midI << 1) | 0x1) &= GetEleOrder(Range, (midI << 1) - 1);
+					GetEleOrder(Range, (midI + 1) << 1) &= GetEleOrder(Range, midI << 1);
+				}
+				CopyElementFunction(Domain, GetEleOrder(Range, 1));
+				CopyElementFunction(Domain, GetEleOrder(Range, 2));
+				GetUIntElement(GetEleOrder(Range, 0))++;
+			}
+			return true;
+		}
+
+		for (midI = 1; midI < GetUIntElement(GetEleOrder(Range, 0)); midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, (midI << 1) | 0x1);
+			SuperIndexLessFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SuperIndexToUIntFunction(Domain, UIntElement1);
+				SuperIndexToUIntFunction(GetEleOrder(Range, 1), UIntElement2);
+				if (GetUIntElement(UIntElement1) + 1 == GetUIntElement(UIntElement2)) {
+					SuperIndexToUIntFunction(GetEleOrder(Range, midI << 1), UIntElement2);
+					if (GetUIntElement(UIntElement1) == GetUIntElement(UIntElement2) + 1) {
+						ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI << 1));
+						ReleaseElementFunction(EmptyElement, GetEleOrder(Range, (midI << 1) | 0x1));
+						GetEleOrder(Range, midI << 1) &= GetEleOrder(Range, (midI + 1) << 1);
+
+						for (midJ = midI + 1; midJ < GetUIntElement(GetEleOrder(Range, 0)); midJ++) {
+							GetEleOrder(Range, (midJ << 1) - 1) &= GetEleOrder(Range, (midJ << 1) | 0x1);
+							GetEleOrder(Range, midJ << 1) &= GetEleOrder(Range, (midJ + 1) << 1);
+						}
+
+						GetUIntElement(GetEleOrder(Range, 0))--;
+					}
+					else {
+						ReleaseElementFunction(EmptyElement, GetEleOrder(Range, (midI << 1) | 0x1));
+						CopyElementFunction(Domain, GetEleOrder(Range, (midI << 1) | 0x1));
+					}
+				}
+				else {
+					SuperIndexToUIntFunction(GetEleOrder(Range, midI << 1), UIntElement2);
+					if (GetUIntElement(UIntElement1) == GetUIntElement(UIntElement2) + 1) {
+						ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI << 1));
+						CopyElementFunction(Domain, GetEleOrder(Range, midI << 1));
+					}
+					else {
+						for (midJ = GetUIntElement(GetEleOrder(Range, 0)); midJ != midI; midJ--) {
+							GetEleOrder(Range, (midJ << 1) | 0x1) &= GetEleOrder(Range, (midJ << 1) - 1);
+							GetEleOrder(Range, (midI + 1) << 1) &= GetEleOrder(Range, midJ << 1);
+						}
+
+						CopyElementFunction(Domain, GetEleOrder(Range, (midI << 1) | 0x1));
+						CopyElementFunction(Domain, GetEleOrder(Range, (midI + 1) << 1));
+
+						GetUIntElement(GetEleOrder(Domain, 0))++;
+					}
+				}
+				return true;
+			}
+		}
+
+		SuperIndexToUIntFunction(GetEleOrder(Range, midI << 1), UIntElement2);
+		if (GetUIntElement(UIntElement1) == GetUIntElement(UIntElement2) + 1) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI << 1));
+			CopyElementFunction(Domain, GetEleOrder(Range, midI << 1));
+		}
+		else {
+			CopyElementFunction(Domain, GetEleOrder(Range, (midI << 1) | 0x1));
+			CopyElementFunction(Domain, GetEleOrder(Range, (midI + 1) << 1));
+
+			GetUIntElement(GetEleOrder(Range, 0))++;
+		}
+
+		return true;
+	}
+
+	Map LogoutIntentionalEmptyOrder(&SuperIndexSet, &IntentionalEmptyOrder, LogoutIntentionalEmptyOrderFunction);
+
+	bool ReleaseIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, 0)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, (midI << 1) | 0x1));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, (midI + 1) << 1));
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseIntentionalEmptyOrder(&NullElementSet, &IntentionalEmptyOrder, ReleaseIntentionalEmptyOrderFunction);
+
+	using namespace IntentionalSuperIndexManager_Struct;
+
+	bool IntentionalSuperIndexManagerTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (UIntSetTest(GetEleOrder(Ele, ISIManager_PageNumber), UIntSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, ISIManager_PageOrder), ElementOrderSet)) {
+					unsigned int midI;
+					for (midI = 0; midI < GetUIntElement(GetEleOrder(Ele, ISIManager_PageNumber)); midI++) {
+						if (!(SuperIndexSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
+							Ele, ISIManager_PageOrder), midI), ISIMPage_SuperIndex), SuperIndexSet) &&
+							SuperIndexSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
+								Ele, ISIManager_PageOrder), midI), ISIMPage_End), SuperIndexSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
+								Ele, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber), UIntSet))) {
+							return false;
+						}
+					}
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	Set IntentionalSuperIndexManager(EmptyElement, IntentionalSuperIndexManagerTest);
+
+	bool NewIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		return true;
+	}
+
+	Map NewIntentionalSuperIndexManager(&NullElementSet, &NullElementSet, NewIntentionalSuperIndexManagerFunction);
+
+	bool FstreamReadIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		unsigned int midI;
+
+		GetElementFromFstreamFunction(Domain, GetEleOrder(Range, ISIManager_PageNumber));
+		UIntNewElementOrderFunction(GetEleOrder(Range, ISIManager_PageNumber), GetEleOrder(Range, ISIManager_PageOrder));
+
+		GetUIntElement(UIntElement) = 3;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)); midI++) {
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI));
+
+			GetElementFromFstreamFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex));
+			GetElementFromFstreamFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, ISIManager_PageOrder), midI), ISIMPage_End));
+			GetElementFromFstreamFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber));
+		}
+
+		return true;
+	}
+
+	Map FstreamReadIntentionalSuperIndexManager(&FstreamSet, &IntentionalSuperIndexManager, FstreamReadIntentionalSuperIndexManagerFunction);
+
+	bool LoginIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_EmptyNumber)) == UINT_MAX) {
+			Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_End);
+			
+			SuperIndexSuccessFunction(Range, GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_End));
+		}
+		else {
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			Element BoolElement;
+			NewBoolElementFunction(EmptyElement, BoolElement);
+
+			Element Address;
+			IntentionalSuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_SuperIndex), Address);
+
+			Element Fstream;
+			NewFstreamFunction(EmptyElement, Fstream);
+			OpenFstreamFunction(Address, Fstream);
+
+			Element EmptyOrder;
+			NewIntentionalAsenderFunction(EmptyElement, EmptyOrder);
+			FstreamReadIntentionalEmptyOrderFunction(Fstream, EmptyOrder);
+
+			CloseFstreamFunction(EmptyElement, Fstream);
+
+			LoginIntentionalEmptyOrderFunction(EmptyOrder, Range);
+
+			Element Key;
+			NewUIntElementFunction(EmptyElement, Key);
+			GetUIntElement(Key) = std::ios::trunc | std::ios::out;
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) |= Key;
+			OpenFstreamByParaFunction(ParaPair, Fstream);
+
+			FstreamWriteIntentionalEmptyOrderFunction(EmptyOrder, Fstream);
+			CloseFstreamFunction(EmptyElement, Fstream);
+			
+
+			
+		}
+
+
+
+		return true;
+	}
+
+	Map LoginIntentionalSuperIndexManager(&IntentionalSuperIndexManager, &NullElementSet, LoginIntentionalSuperIndexManagerFunction);
+
+	bool LogoutIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map LogoutIntentionalSuperIndexManager(&SuperIndexSet, &IntentionalSuperIndexManager, LogoutIntentionalSuperIndexManagerFunction);
+
+	bool FstreamWriteIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		PutElementToFstreamFunction(GetEleOrder(Domain, ISIManager_PageNumber), Range);
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)); midI++) {
+			PutElementToFstreamFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, ISIManager_PageOrder), midI), ISIMPage_SuperIndex), Range);
+			PutElementToFstreamFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, ISIManager_PageOrder), midI), ISIMPage_End), Range);
+			PutElementToFstreamFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber), Range);
+		}
+
+		return true;
+	}
+
+	Map FstreamWriteIntentionalSuperIndexManager(&IntentionalSuperIndexManager, &FstreamSet, FstreamWriteIntentionalSuperIndexManagerFunction);
+
+	bool ReleaseIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		if (NullElementSetTest(Range, NullElementSet)) {
+			return true;
+		}
+
+		if (!NullElementSetTest(GetEleOrder(Range, ISIManager_PageNumber), NullElementSet)) {
+			unsigned int midI;
+
+			for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_End));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber));
+			
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI));
+			}
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIManager_PageOrder));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIManager_PageNumber));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseIntentionalSuperIndexManager(&NullElementSet, &IntentionalSuperIndexManager, ReleaseIntentionalSuperIndexManagerFunction);
 }

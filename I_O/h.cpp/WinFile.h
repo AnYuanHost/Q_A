@@ -82,6 +82,10 @@ namespace Q_A{
 
 	extern Map ClearFstream;
 
+	bool ReleaseFstreamFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseFstream;
+
 	bool NewBaseFileAddressElementFunction(Element& Domain, Element& Range);
 
 	extern Map NewBaseFileAddressElement;

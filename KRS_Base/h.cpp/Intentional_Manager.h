@@ -30,7 +30,7 @@ namespace Q_A{
 
 	bool NewIntentionalAsenderFunction(Element& Domain, Element& Range);
 
-	extern Map NewIntentionalasender;
+	extern Map NewIntentionalAsender;
 
 	bool SetIntentionalAsenderOrderFunction(Element& Domain, Element& Range);
 
@@ -51,4 +51,69 @@ namespace Q_A{
 	bool ReleaseIntentionalAsenderFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseIntentionalAsender;
+
+	bool IntentionalEmptyOrderTest(Element& Ele, Set& S);
+
+	extern Set IntentionalEmptyOrder;
+
+	bool NewIntentionalEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentionalEmptyOrder;
+
+	bool FstreamReadIntentionalEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamReadIntentionalEmptyOrder;
+
+	bool FstreamWriteIntentionalEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamWriteIntentionaEmptyOrder;
+
+	bool LoginIntentionalEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map LoginIntentionalEmptyOrder;
+
+	bool LogoutIntentionalEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutIntentionalEmptyOrder;
+
+	bool ReleaseIntentionalEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalEmptyOrder;
+
+	namespace IntentionalSuperIndexManager_Struct {
+		constexpr unsigned int ISIManager_PageNumber		= 0;
+		constexpr unsigned int ISIManager_PageOrder			= 1;
+			//Index
+				constexpr unsigned int ISIMPage_SuperIndex			= 0;
+				constexpr unsigned int ISIMPage_End					= 1;
+				constexpr unsigned int ISIMPage_EmptyNumber			= 2;
+	}
+
+	bool IntentionalSuperIndexManagerTest(Element& Ele, Set& S);
+
+	extern Set IntentionalSuperInexManager;
+
+	bool NewIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentionalSuperIndexManager;
+
+	bool FstreamReadIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamReadIntentionalSuperIndexManager;
+
+	bool LoginIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LoginIntentionalSuperIndexManager;
+
+	bool LogoutIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutIntentionalSuperIndexManager;
+
+	bool FstreamWriteIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamWriteIntentionalSuperIndexManager;
+
+	bool ReleaseIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalSuperIndexManager;
 }
