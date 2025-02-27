@@ -25,6 +25,8 @@ namespace Q_A {
 	bool OpenFstreamFunction(Element& Domain, Element& Range)
 	{
 		GetFstreamElement(Range).open(Domain.KeySpace);
+		GetFstreamElement(Range).seekg(0, std::ios::beg);
+		GetFstreamElement(Range).seekp(0, std::ios::beg);
 		if (GetFstreamElement(Range).is_open()) {
 			return true;
 		}

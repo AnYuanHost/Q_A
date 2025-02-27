@@ -83,6 +83,7 @@ namespace Q_A{
 	namespace IntentionalSuperIndexManager_Struct {
 		constexpr unsigned int ISIManager_PageNumber		= 0;
 		constexpr unsigned int ISIManager_PageOrder			= 1;
+		  constexpr unsigned int ISIManager_PageSize			= 16;
 			//Index
 				constexpr unsigned int ISIMPage_SuperIndex			= 0;
 				constexpr unsigned int ISIMPage_End					= 1;
