@@ -2,8 +2,7 @@
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
-
-#include"KRS_PollingDrivenZero.h"
+#include"KRS_Base/h.cpp/All_KRS_Base.h"
 
 namespace Q_A {
 	namespace Solution_Struct {
