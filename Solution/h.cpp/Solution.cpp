@@ -340,42 +340,6 @@ namespace Q_A {
 
     Map SolutionReplaceKRSQuestionFlowMap(&SolutionSet, &KRSPollingDrivenZero, SolutionReplaceKRSQuestionFlowMapFunction);
 
-    using namespace SolutionFactory_Struct;
-
-    bool SolutionFactorySetTest(Element& Ele, Set& S)
-    {
-        if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-            if (GetEleOrderSize(Ele) == SolutionFactoryOrderSize) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    Set SolutionFactorSet(EmptyElement, SolutionFactorySetTest);
-
-    bool NewSolutionFactoryFunction(Element& Domain, Element& Range)
-    {
-        Element UIntElement;
-        NewUIntElementFunction(EmptyElement, UIntElement);
-
-        GetUIntElement(UIntElement) = SolutionFactoryOrderSize;
-        UIntNewElementOrderFunction(UIntElement, Range);
-
-        return true;
-    }
-
-    Map NewSolutionFactory(&NullElementSet, &NullElementSet, NewSolutionFactoryFunction);
-
-    bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range)
-    {
-        ReleaseElementFunction(EmptyElement, Range);
-
-        return true;
-    }
-
-    Map ReleaseSolutionFactory(&NullElementSet, &SolutionFactorSet, ReleaseSolutionFactoryFunction);
-
     using namespace KRSSolutionManager_Struct;
 
     bool KRSSolutionManagerTest(Element& Ele, Set& S)

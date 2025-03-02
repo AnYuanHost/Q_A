@@ -1,7 +1,7 @@
 #pragma once
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
-#include"KRS_Base/h.cpp/Solution.h"
+#include"Solution/h.cpp/Solution.h"
 
 namespace Q_A {
 	namespace QuestionNode_Struct {

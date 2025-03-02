@@ -38,25 +38,6 @@ namespace Q_A {
 
 	extern Map SolutionReplaceKRSQuestionFlowMap;
 
-	namespace SolutionFactory_Struct {
-	constexpr unsigned int SolutionFactoryOrderSize = 3;
-		constexpr unsigned int InformationCreater	= 0;
-		constexpr unsigned int IC_LogoutEle			= 1;
-		constexpr unsigned int Solution				= 2;
-	}
-
-	bool SolutionFactorySetTest(Element& Ele, Set& S);
-
-	extern Set SolutionFactorSet;
-
-	bool NewSolutionFactoryFunction(Element& Domain, Element& Range);
-
-	extern Map NewSolutionFactory;
-
-	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
-
-	extern Map ReleaseSolutionFactory;
-
 	namespace KRSSolutionManager_Struct {
 		constexpr unsigned int KRSSolutionOrder			= 0;
 		constexpr unsigned int KRSSolutionParameter		= 1;
