@@ -28,15 +28,19 @@ namespace Q_A {
 
 	extern Map SolutionMatchEntryExist;
 
+	bool SolutionMatchEntryExistTestFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionMatchEntryExistTest;
+
 	bool SolutionMatchExistFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionMatchExist;
 
-	bool SolutionMatchEntryPreorderFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionMatchEntryPreorder;
-
 	bool SolutionMatchPreorderFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionMatchPreorder;
+
+	bool SolutionMatchSatisfyTestFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionMatchSatisfyTest;
 }
