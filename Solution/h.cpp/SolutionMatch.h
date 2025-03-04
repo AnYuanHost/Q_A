@@ -43,4 +43,8 @@ namespace Q_A {
 	bool SolutionMatchSatisfyTestFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionMatchSatisfyTest;
+
+	bool SolutionMatchSatisfyReificationFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionMatchSatisfyReification;
 }

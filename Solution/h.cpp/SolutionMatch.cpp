@@ -276,4 +276,20 @@ namespace Q_A{
 	}
 
 	Map SolutionMatchSatisfyTest(&SolutionMatch, &BoolSet, SolutionMatchSatisfyTestFunction);
+
+	bool SolutionMatchSatisfyReificationFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		Element ZeroElement;
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Range, SM_Parameter), SM_PreorderNumber)); midI++) {
+			ZeroElement &= GetEleOrder(GetEleOrder(GetEleOrder(Range, SM_Order), midI), 0);
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SM_Order), midI));
+			GetEleOrder(GetEleOrder(Range, SM_Order), midI) &= ZeroElement;
+		}
+
+		return true;
+	}
+
+	Map SolutionMatchSatisfyReification(&NullElementSet, &SolutionMatch, SolutionMatchSatisfyReificationFunction);
 }
