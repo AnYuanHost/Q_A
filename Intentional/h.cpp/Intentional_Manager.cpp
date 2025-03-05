@@ -139,7 +139,7 @@ namespace Q_A {
 
 	Map SetIntentionalAsenderOrder(&ElementOrderSet, &IntentionalAsender, SetIntentionalAsenderOrderFunction);
 
-	bool SetIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
+	bool SetIntentionalAsenderEESFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, IA_EES), NullElementSet)) {
 			Element ExcElement;
@@ -151,7 +151,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetIntentionalAsenderEES(&ElementEnvironmentSet, &IntentionalAsender, SetIntentionalAsenderOrderFunction);
+	Map SetIntentionalAsenderEES(&ElementEnvironmentSet, &IntentionalAsender, SetIntentionalAsenderEESFunction);
 
 	bool SetIntentionalAsenderSubEESSuperIndexFunction(Element& Domain, Element& Range)
 	{
@@ -204,6 +204,15 @@ namespace Q_A {
 
 	Map NextIntentionalAsender(&IntentionalAsender, &NullElementSet, NextIntentionalAsenderFunction);
 
+	bool ZeroIntentionalAsenderFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(GetEleOrder(Range, IA_Order_Index)) = 0;
+
+		return true;
+	}
+
+	Map ZeroIntentionalAsender(&NullElementSet, &IntentionalAsender, ZeroIntentionalAsenderFunction);
+
 	bool ReleaseIntentionalAsenderFunction(Element& Domain, Element& Range)
 	{
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IA_Order_Size));
@@ -216,6 +225,58 @@ namespace Q_A {
 	}
 
 	Map ReleaseIntentionalAsender(&NullElementSet, &IntentionalAsender, ReleaseIntentionalAsenderFunction);
+
+	bool StreamToIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		unsigned int Offset = 0;
+		GetUIntElement(UIntElement) = *(unsigned int*)(Domain.KeySpace + Offset);
+		Offset += sizeof(unsigned int);
+
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetUIntElement(UIntElement); midI++) {
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, midI));
+
+			GetUIntElement(UIntElement) = *(unsigned int*)(Domain.KeySpace + Offset);
+			Offset += sizeof(unsigned int);
+
+			ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, midI), 0));
+			strcpy_s(GetEleOrder(GetEleOrder(Range, midI), 0).KeySpace, GetUIntElement(UIntElement), Domain.KeySpace + Offset);
+			Offset += GetUIntElement(UIntElement);
+
+			GetUIntElement(UIntElement) = *(unsigned int*)(Domain.KeySpace + Offset);
+			Offset += sizeof(unsigned int);
+
+			ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, midI), 1));
+			strcpy_s(GetEleOrder(GetEleOrder(Range, midI), 1).KeySpace, GetUIntElement(UIntElement), Domain.KeySpace + Offset);
+			Offset += sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map StreanToIntentionalAsenderOrder(&StreamSet, &NullElementSet, StreamToIntentionalAsenderOrderFunction);
+
+	bool ReleaseIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI = 0;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 0));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseIntentionalAsenderOrder(&NullElementSet, &ElementOrderSet, ReleaseIntentionalAsenderOrderFunction);
 
 	bool IntentionalEmptyOrderTest(Element& Ele, Set& S)
 	{

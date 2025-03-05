@@ -36,7 +36,7 @@ namespace Q_A{
 
 	extern Map SetIntentionalAsenderOrder;
 
-	bool SetIntentionalAsenderOrderFunction(Element& Domain, Element& Range);
+	bool SetIntentionalAsenderEESFunction(Element& Domain, Element& Range);
 
 	extern Map SetIntentionalAsenderEES;
 
@@ -48,9 +48,21 @@ namespace Q_A{
 
 	extern Map NextIntentionalAsender;
 
+	bool ZeroIntentionalAsenderFunction(Element& Domain, Element& Range);
+
+	extern Map ZeroIntentionalAsender;
+
 	bool ReleaseIntentionalAsenderFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseIntentionalAsender;
+
+	bool StreamToIntentionalAsenderOrderFunction(Element& Domain, Element& Range);
+
+	extern Map StreamToIntentionalAsenderOrder;
+
+	bool ReleaseIntentionalAsenderOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalAsenderOrder;
 
 	bool IntentionalEmptyOrderTest(Element& Ele, Set& S);
 

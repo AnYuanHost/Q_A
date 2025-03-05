@@ -55,6 +55,10 @@ namespace Q_A {
 
 	extern Map ConstructSolutionFactoryMapInformation;
 
+	bool ConstructSolutionFactoryNodeStateFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructSolutionFactoryNodeState;
+
 	bool ConstructSolutionFactoryInsideLinkFunction(Element& Domain, Element& Range);
 
 	extern Map ConstructSolutionFactoryInsideLink;
@@ -62,6 +66,10 @@ namespace Q_A {
 	bool ConstructSolutionFactoryUniversalOutsideLinkFunction(Element& Domain, Element& Range);
 
 	extern Map ConstructSolutionFactoryUniversalOutsideLink;
+
+	bool ConstructSolutionFactoryDomainInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructSolutionFactoryDomainInformation;
 
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
 

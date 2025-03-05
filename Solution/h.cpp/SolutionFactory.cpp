@@ -153,6 +153,25 @@ namespace Q_A {
 
 	Map ConstructSolutionFactoryMapInformation(&ElementOrderSet, &SolutionFactory, ConstructSolutionFactoryMapInformationFunction);
 
+	bool ConstructSolutionFactoryNodeStateFunction(Element& Domain, Element& Range)
+	{
+		using namespace Solution_Struct;
+		using namespace QuestionNode_Struct;
+
+		unsigned int* UIntStream = (unsigned int*)Domain.KeySpace;
+		unsigned int UIntIndex = 0;
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)); midI++) {
+			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI), MapActiveState))
+				= UIntStream[UIntIndex++];
+		}
+
+		return true;
+	}
+
+	Map ConstructSolutionFactoryNodeState(&StreamSet, &SolutionFactory, ConstructSolutionFactoryNodeStateFunction);
+
 	bool ConstructSolutionFactoryInsideLinkFunction(Element& Domain, Element& Range)
 	{
 		using namespace Solution_Struct;
@@ -539,6 +558,24 @@ namespace Q_A {
 	}
 
 	Map ConstructSolutionFactoryUniversalOutsideLink(&OrderedPairSet, &SolutionFactory, ConstructSolutionFactoryUniversalOutsideLinkFunction);
+
+	bool ConstructSolutionFactoryDomainInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace Solution_Struct;
+		using namespace QuestionNode_Struct;
+
+		unsigned int midI, midJ;
+		for (midI = 0, midJ = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)); midI++) {
+			GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI), DomainTree)
+				&= GetEleOrder(Domain, midJ++);
+			GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI), RangeTree)
+				&= GetEleOrder(Domain, midJ++);
+		}
+
+		return true;
+	}
+
+	Map ConstructSolutionFactoryDomainInformation(&ElementOrderSet, &SolutionFactory, ConstructSolutionFactoryDomainInformationFunction);
 
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range)
 	{
