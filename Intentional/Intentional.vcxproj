@@ -132,6 +132,7 @@
     <ClInclude Include="h.cpp\All_Intentional.h" />
     <ClInclude Include="h.cpp\Intentional.h" />
     <ClInclude Include="h.cpp\Intentional_Manager.h" />
+    <ClInclude Include="h.cpp\Intentional_SuperIndex.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Intentional.cpp" />

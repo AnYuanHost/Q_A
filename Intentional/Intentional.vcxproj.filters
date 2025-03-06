@@ -24,6 +24,9 @@
     <ClInclude Include="h.cpp\Intentional_Manager.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Intentional_SuperIndex.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Intentional.cpp">
