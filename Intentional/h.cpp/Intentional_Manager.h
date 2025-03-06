@@ -60,6 +60,10 @@ namespace Q_A{
 
 	extern Map StreamToIntentionalAsenderOrder;
 
+	bool IntentionalAsenderOrderToStreamFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalAsenderOrderToStream;
+
 	bool ReleaseIntentionalAsenderOrderFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseIntentionalAsenderOrder;

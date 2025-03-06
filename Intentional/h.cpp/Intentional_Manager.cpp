@@ -253,13 +253,52 @@ namespace Q_A {
 
 			ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, midI), 1));
 			strcpy_s(GetEleOrder(GetEleOrder(Range, midI), 1).KeySpace, GetUIntElement(UIntElement), Domain.KeySpace + Offset);
-			Offset += sizeof(unsigned int);
+			Offset += GetUIntElement(UIntElement);
 		}
 
 		return true;
 	}
 
-	Map StreanToIntentionalAsenderOrder(&StreamSet, &NullElementSet, StreamToIntentionalAsenderOrderFunction);
+	Map StreamToIntentionalAsenderOrder(&StreamSet, &NullElementSet, StreamToIntentionalAsenderOrderFunction);
+
+	bool IntentionalAsenderOrderToStreamFunction(Element& Domain, Element& Range)
+	{
+		unsigned int StreamSize = sizeof(unsigned int);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
+			StreamSize += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Domain, midI), 0).Size
+				+ sizeof(unsigned int) + GetEleOrder(GetEleOrder(Domain, midI), 1).Size;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = StreamSize;
+		ResizeElementFunction(UIntElement, Range);
+
+		unsigned int Offset = 0;
+		*(unsigned int*)(Range.KeySpace) = GetEleOrderSize(Domain);
+		Offset += sizeof(unsigned int);
+
+		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
+			*(unsigned int*)(Range.KeySpace + Offset) = GetEleOrder(GetEleOrder(Domain, midI), 0).Size;
+			Offset += sizeof(unsigned int);
+
+			strcpy_s(Range.KeySpace + Offset, GetEleOrder(GetEleOrder(Domain, midI), 0).Size, GetEleOrder(GetEleOrder(Domain, midI), 0).KeySpace);
+			Offset += GetEleOrder(GetEleOrder(Domain, midI), 0).Size;
+
+			*(unsigned int*)(Range.KeySpace + Offset) = GetEleOrder(GetEleOrder(Domain, midI), 1).Size;
+			Offset += sizeof(unsigned int);
+
+			strcpy_s(Range.KeySpace + Offset, GetEleOrder(GetEleOrder(Domain, midI), 1).Size, GetEleOrder(GetEleOrder(Domain, midI), 1).KeySpace);
+			Offset += GetEleOrder(GetEleOrder(Domain, midI), 1).Size;
+		}
+
+		return true;
+	}
+
+	Map IntentionalAsenderOrderToStream(&ElementOrderSet, &NullElementSet, IntentionalAsenderOrderToStreamFunction);
 
 	bool ReleaseIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
 	{

@@ -45,6 +45,38 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = ISIOffset + SBIIAOI;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalObject, 2), 0));
 
+			{
+				unsigned int midI;
+				Element InformationOrder;
+
+				GetUIntElement(UIntElement) = 6;
+				UIntNewElementOrderFunction(UIntElement, InformationOrder);
+
+				for (midI = 0; midI < 6; midI++) {
+					NewOrderedPairFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+					
+					GetUIntElement(UIntElement) = ISIOffset + CannedData;
+					UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, midI), 1));
+				}
+
+				GetUIntElement(UIntElement) = ISIOffset + SBIAOI;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 0), 0));
+				GetUIntElement(UIntElement) = ISIOffset + SBCNMI;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 1), 0));
+				GetUIntElement(UIntElement) = ISIOffset + SBCNSI;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 2), 0));
+				GetUIntElement(UIntElement) = ISIOffset + SBCNII;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 3), 0));
+				GetUIntElement(UIntElement) = ISIOffset + SBCNILI;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 4), 0));
+				GetUIntElement(UIntElement) = ISIOffset + SBILI;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 5), 0));
+
+				IntentionalAsenderOrderToStreamFunction(InformationOrder, GetEleOrder(GetEleOrder(IntentionalObject, 2), 1));
+
+				ReleaseIntentionalAsenderOrderFunction(EmptyElement, InformationOrder);
+			}
+
 			FstreamWriteIntentionalObjectFunction(IntentionalObject, IntentionalFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalFstream);
