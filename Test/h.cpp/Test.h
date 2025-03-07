@@ -11,10 +11,11 @@
 #include"Interpreter_IO/h.cpp/All_Interpreter_IO.h"
 #include"Language_IO/h.cpp/All_Language_IO.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"Solution/h.cpp/All_Solution.h"
 
 using namespace Q_A;
 
-#define Test_Index 5
+#define Test_Index 2
 
 #if (Test_Index == 1)
 	int Test_K_Means();

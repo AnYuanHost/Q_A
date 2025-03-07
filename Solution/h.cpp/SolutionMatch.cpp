@@ -40,7 +40,7 @@ namespace Q_A{
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 0), SM_Parameter);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 0), SM_PatternParameter);
 		ElementEqualFunction(ParaPair, Range);
 
 		return true;
@@ -150,7 +150,7 @@ namespace Q_A{
 			midI++) {
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(TestNode, MapInformation);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, 1), SM_Order), midI), SM_Parameter), 0);
+				Domain, 1), SM_Order), midI), SM_PatternParameter), 0);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(TestNode, PostQuestionOrder)); midJ += 2) {
@@ -164,7 +164,7 @@ namespace Q_A{
 
 					GetEleOrder(ParaPair, 0) |= GetEleOrder(ZeroElement, MapInformation);
 					GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Domain, 1), SM_Order), midI), SM_Parameter), 1);
+						Domain, 1), SM_Order), midI), SM_PatternParameter), 1);
 					ElementEqualFunction(ParaPair, BoolElement);
 
 					ZeroElementFunction(EmptyElement, ZeroElement);
@@ -202,7 +202,7 @@ namespace Q_A{
 			
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(TestNode, MapInformation);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, 1), SM_Order), midI), SM_Parameter), 1);
+				Domain, 1), SM_Order), midI), SM_PatternParameter), 1);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(TestNode, AntecedentQuestionOrder)); midJ += 2) {
@@ -216,7 +216,7 @@ namespace Q_A{
 
 					GetEleOrder(ParaPair, 0) |= GetEleOrder(ZeroElement, MapInformation);
 					GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Domain, 1), SM_Order), midI), SM_Parameter), 1);
+						Domain, 1), SM_Order), midI), SM_PatternParameter), 1);
 					ElementEqualFunction(ParaPair, BoolElement);
 
 					ZeroElementFunction(EmptyElement, ZeroElement);

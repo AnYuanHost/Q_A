@@ -35,7 +35,7 @@ namespace Q_A {
 		}
 	}
 
-	Map OpenFstream(&WindowsAddress, &FstreamSet, OpenFstreamFunction);
+	Map OpenFstream(&StreamSet, &FstreamSet, OpenFstreamFunction);
 
 	bool OpenFstreamParameterPairTest(Element& Ele, Set& S)
 	{
@@ -159,7 +159,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ClearFstream(&NullElementSet, &WindowsAddress, ClearFstreamFunction);
+	Map ClearFstream(&NullElementSet, &FstreamSet, ClearFstreamFunction);
 
 	bool ReleaseFstreamFunction(Element& Domain, Element& Range)
 	{

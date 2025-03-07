@@ -137,9 +137,6 @@
     <ClCompile Include="h.cpp\Test.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\CMD_Base\CMD_Base.vcxproj">
-      <Project>{07ce8592-7260-4781-89cb-f1fb5f88baaa}</Project>
-    </ProjectReference>
     <ProjectReference Include="..\DL_KRS\DL_KRS.vcxproj">
       <Project>{12401fe8-6be1-4ec4-bdc7-0967f549720b}</Project>
     </ProjectReference>
@@ -152,7 +149,7 @@
     <ProjectReference Include="..\E_S_M\E_S_M.vcxproj">
       <Project>{9f6319a0-d3e1-44e7-9a3e-ca8367b5d373}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\Intentional\Intentional.vcxproj">
+    <ProjectReference Include="..\Intentionality\Intentional.vcxproj">
       <Project>{733109b6-a6c7-42bf-bc59-420f20277740}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Interpreter\Interpreter.vcxproj">
@@ -184,6 +181,9 @@
     </ProjectReference>
     <ProjectReference Include="..\Question_Answer\Question_Answer.vcxproj">
       <Project>{5d888bff-199a-4c86-a8ce-9632b226c954}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Solution\Solution.vcxproj">
+      <Project>{468b54b4-223b-46eb-92e2-9c747d937267}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Thread_Base\Thread_Base.vcxproj">
       <Project>{0a4ce491-1a31-4691-ab13-b58681883e93}</Project>

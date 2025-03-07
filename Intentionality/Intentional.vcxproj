@@ -24,6 +24,7 @@
     <ProjectGuid>{733109b6-a6c7-42bf-bc59-420f20277740}</ProjectGuid>
     <RootNamespace>Intentional</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>Intentionality</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -129,14 +130,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\All_Intentional.h" />
-    <ClInclude Include="h.cpp\Intentional.h" />
-    <ClInclude Include="h.cpp\Intentional_Manager.h" />
-    <ClInclude Include="h.cpp\Intentional_SuperIndex.h" />
+    <ClInclude Include="h.cpp\All_Intentionality.h" />
+    <ClInclude Include="h.cpp\Intentionality.h" />
+    <ClInclude Include="h.cpp\Intentionality_Manager.h" />
+    <ClInclude Include="h.cpp\Intentionality_SuperIndex.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="h.cpp\Intentional.cpp" />
-    <ClCompile Include="h.cpp\Intentional_Manager.cpp" />
+    <ClCompile Include="h.cpp\Intentionality.cpp" />
+    <ClCompile Include="h.cpp\Intentionality_Manager.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

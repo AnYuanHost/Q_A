@@ -127,7 +127,7 @@ namespace Q_A {
         return true;
     }
 
-    Map ElementEnvironemntReadElement(&OrderedPairSet, &NullElementSet, ElementEnvironmentReadElementFunction);
+    Map ElementEnvironmentReadElement(&OrderedPairSet, &NullElementSet, ElementEnvironmentReadElementFunction);
 
     bool ElementEnvironmentGetElementFunction(Element& Domain, Element& Range)
     {

@@ -19,7 +19,8 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = 28;
 		ResizeElementFunction(UIntElement, NameTemplate);
-		strcpy_s(NameTemplate.KeySpace, 28, (char*)"PollingDrivenZeroAskReplace");
+		memcpy_s(NameTemplate.KeySpace, 28,
+			(char*)"PollingDrivenZeroAskReplace", 28);
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_AskReplace << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_AskReplace << 1),
@@ -28,7 +29,8 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = 25;
 		ResizeElementFunction(UIntElement, NameTemplate);
-		strcpy_s(NameTemplate.KeySpace, 25, (char*)"PollingDrivenZeroReplace");
+		memcpy_s(NameTemplate.KeySpace, 25,
+			(char*)"PollingDrivenZeroReplace", 25);
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Replace << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Replace << 1),
@@ -37,7 +39,8 @@ namespace Q_A {
 		
 		GetUIntElement(UIntElement) = 27;
 		ResizeElementFunction(UIntElement, NameTemplate);
-		strcpy_s(NameTemplate.KeySpace, 27, (char*)"PollingDrivenZeroRecyclePD");
+		memcpy_s(NameTemplate.KeySpace, 27,
+			(char*)"PollingDrivenZeroRecyclePD", 27);
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_RecyclePD << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_RecyclePD << 1),
@@ -46,7 +49,8 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = 25;
 		ResizeElementFunction(UIntElement, NameTemplate);
-		strcpy_s(NameTemplate.KeySpace, 25, (char*)"PollingDrivenZeroAllotPD");
+		memcpy_s(NameTemplate.KeySpace, 25,
+			(char*)"PollingDrivenZeroAllotPD", 25);
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_AllotPD << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_AllotPD << 1),
@@ -55,7 +59,8 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = 22;
 		ResizeElementFunction(UIntElement, NameTemplate);
-		strcpy_s(NameTemplate.KeySpace, 22, (char*)"PollingDrivenZeroPush");
+		memcpy_s(NameTemplate.KeySpace, 22,
+			(char*)"PollingDrivenZeroPush", 22);
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Push << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_Push << 1),
@@ -64,7 +69,8 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = 28;
 		ResizeElementFunction(UIntElement, NameTemplate);
-		strcpy_s(NameTemplate.KeySpace, 28, (char*)"PollingDrivenZeroRecycleMap");
+		memcpy_s(NameTemplate.KeySpace, 28,
+			(char*)"PollingDrivenZeroRecycleMap", 28);
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_RecycleMap << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(PollingDrivenZero_MapSearcher, PDZ_MS_RecycleMap << 1),
@@ -1558,7 +1564,8 @@ namespace Q_A {
 		Element Name;
 		GetUIntElement(UIntElement) = 23;
 		ResizeElementFunction(UIntElement, Name);
-		strcpy_s(Name.KeySpace, 23, (char*)"RecursionMapSuperIndex");
+		memcpy_s(Name.KeySpace, 23,
+			(char*)"RecursionMapSuperIndex", 23);
 
 		ElementNameToSuperIndexRQFunction(Name, PollingDrivenZeroZeroMapSuperIndex);
 
@@ -1587,7 +1594,8 @@ namespace Q_A {
 
 		ResizeElementFunction(UIntElement, RecursionSuperIndexName);
 
-		strcpy_s(RecursionSuperIndexName.KeySpace, 24, (char*)"RecursionSuperIndexName");
+		memcpy_s(RecursionSuperIndexName.KeySpace, 24,
+			(char*)"RecursionSuperIndexName", 24);
 
 		ElementNameToSuperIndexRQFunction(RecursionSuperIndexName, RecursionMapSuperIndex);
 

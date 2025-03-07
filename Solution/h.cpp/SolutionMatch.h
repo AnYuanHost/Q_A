@@ -13,7 +13,7 @@ namespace Q_A {
 		constexpr unsigned int SM_Order			= 1;
 			//Index
 				constexpr unsigned int SM_Pattern			= 0;
-				constexpr unsigned int SM_Parameter			= 1;
+				constexpr unsigned int SM_PatternParameter	= 1;
 				constexpr unsigned int SM_Information		= 2;
 		constexpr unsigned int SM_Parameter		= 2;
 			constexpr unsigned int SM_ExistNumber		= 0;

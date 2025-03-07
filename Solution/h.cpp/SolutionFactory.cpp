@@ -474,8 +474,6 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = AntecedentNumber;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_ResetPNA));
 
-		unsigned int RemoveNumber;
-
 		for (midI = 0; midI < AntecedentNumber; midI++) {
 			GetUIntElement(UIntElement) = Antecedent[midI / PageSize][midI % PageSize];
 			GetEleOrder(ParaPair, 0) |= UIntElement;

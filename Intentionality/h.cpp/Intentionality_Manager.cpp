@@ -1,7 +1,7 @@
-#include"Intentional_Manager.h"
+#include"Intentionality_Manager.h"
 
 namespace Q_A {
-	bool IntentionalSuperIndexToTxtAddressFunction(Element& Domain, Element& Range)
+	bool IntentionalitySuperIndexToTxtAddressFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -10,14 +10,14 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, StreamOrder);
 		
 		Element FirstStream;
-		GetUIntElement(UIntElement) = 16;
+		GetUIntElement(UIntElement) = 17;
 		ResizeElementFunction(UIntElement, FirstStream);
-		strcpy_s(FirstStream.KeySpace, 16, (char*)"..\\KRS\\KRS_Base\\");
+		memcpy_s(FirstStream.KeySpace, 16, (char*)"..\\KRS\\KRS_Base\\", 16);
 
 		Element EndStream;
 		GetUIntElement(UIntElement) = 5;
 		ResizeElementFunction(UIntElement, EndStream);
-		strcpy_s(EndStream.KeySpace, 5, (char*)".txt");
+		memcpy_s(EndStream.KeySpace, 5, (char*)".txt", 5);
 
 		Element MidStream;
 		SuperIndexToUIntFunction(Domain, UIntElement);
@@ -32,9 +32,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalSuperIndexToTxtAddress(&SuperIndexSet, &NullElementSet, IntentionalSuperIndexToTxtAddressFunction);
+	Map IntentionalitySuperIndexToTxtAddress(&SuperIndexSet, &NullElementSet, IntentionalitySuperIndexToTxtAddressFunction);
 
-	bool FstreamReadIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool FstreamReadIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
@@ -57,9 +57,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamReadIntentionalObject(&FstreamSet, &NullElementSet, FstreamReadIntentionalObjectFunction);
+	Map FstreamReadIntentionalityObject(&FstreamSet, &NullElementSet, FstreamReadIntentionalityObjectFunction);
 
-	bool FstreamWriteIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool FstreamWriteIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
@@ -77,11 +77,11 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamWriteIntentionalObject(&IntentionalObjectSet, &FstreamSet, FstreamWriteIntentionalObjectFunction);
+	Map FstreamWriteIntentionalityObject(&IntentionalityObjectSet, &FstreamSet, FstreamWriteIntentionalityObjectFunction);
 
-	using namespace IntentionalAsender_Struct;
+	using namespace IntentionalityAscender_Struct;
 
-	bool IntentionalAsenderTest(Element& Ele, Set& S)
+	bool IntentionalityAscenderTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 5) {
@@ -102,9 +102,9 @@ namespace Q_A {
 		return false;
 	}
 
-	Set IntentionalAsender(EmptyElement, IntentionalAsenderTest);
+	Set IntentionalityAscender(EmptyElement, IntentionalityAscenderTest);
 
-	bool NewIntentionalAsenderFunction(Element& Domain, Element& Range)
+	bool NewIntentionalityAscenderFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -120,9 +120,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewIntentionalAsender(&NullElementSet, &NullElementSet, NewIntentionalAsenderFunction);
+	Map NewIntentionalityAscender(&NullElementSet, &NullElementSet, NewIntentionalityAscenderFunction);
 
-	bool SetIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
+	bool SetIntentionalityAscenderOrderFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, IA_Order), NullElementSet)) {
 			Element ExcElement;
@@ -137,9 +137,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetIntentionalAsenderOrder(&ElementOrderSet, &IntentionalAsender, SetIntentionalAsenderOrderFunction);
+	Map SetIntentionalityAscenderOrder(&ElementOrderSet, &IntentionalityAscender, SetIntentionalityAscenderOrderFunction);
 
-	bool SetIntentionalAsenderEESFunction(Element& Domain, Element& Range)
+	bool SetIntentionalityAscenderEESFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, IA_EES), NullElementSet)) {
 			Element ExcElement;
@@ -151,9 +151,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetIntentionalAsenderEES(&ElementEnvironmentSet, &IntentionalAsender, SetIntentionalAsenderEESFunction);
+	Map SetIntentionalityAscenderEES(&ElementEnvironmentSet, &IntentionalityAscender, SetIntentionalityAscenderEESFunction);
 
-	bool SetIntentionalAsenderSubEESSuperIndexFunction(Element& Domain, Element& Range)
+	bool SetIntentionalityAscenderSubEESSuperIndexFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, IA_SubEES_SuperIndex), NullElementSet)) {
 			Element ExcElement;
@@ -165,9 +165,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetIntentionalAsenderSubEESSuperIndex(&SuperIndexSet, &IntentionalAsender, SetIntentionalAsenderSubEESSuperIndexFunction);
+	Map SetIntentionalityAscenderSubEESSuperIndex(&SuperIndexSet, &IntentionalityAscender, SetIntentionalityAscenderSubEESSuperIndexFunction);
 
-	bool NextIntentionalAsenderFunction(Element& Domain, Element& Range)
+	bool NextIntentionalityAscenderFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) > GetUIntElement(GetEleOrder(Range, IA_Order_Size))) {
 			Element ExcElement;
@@ -190,30 +190,30 @@ namespace Q_A {
 
 		GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, IA_Order), (GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) << 1) | 0x1);
 		GetEleOrder(ParaOrder, 1) |= ZeroElement;
-		SelectIntentionalObjectFunction(ParaOrder, UIntElement);
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) |= ZeroElement;
 
-		ReadIntentionalObjectFunction(ParaOrder, Range);
+		ReadIntentionalityObjectFunction(ParaOrder, Range);
 
 		ZeroElementFunction(EmptyElement, ZeroElement);
 
 		return true;
 	}
 
-	Map NextIntentionalAsender(&IntentionalAsender, &NullElementSet, NextIntentionalAsenderFunction);
+	Map NextIntentionalityAscender(&IntentionalityAscender, &NullElementSet, NextIntentionalityAscenderFunction);
 
-	bool ZeroIntentionalAsenderFunction(Element& Domain, Element& Range)
+	bool ZeroIntentionalityAscenderFunction(Element& Domain, Element& Range)
 	{
 		GetUIntElement(GetEleOrder(Range, IA_Order_Index)) = 0;
 
 		return true;
 	}
 
-	Map ZeroIntentionalAsender(&NullElementSet, &IntentionalAsender, ZeroIntentionalAsenderFunction);
+	Map ZeroIntentionalityAscender(&NullElementSet, &IntentionalityAscender, ZeroIntentionalityAscenderFunction);
 
-	bool ReleaseIntentionalAsenderFunction(Element& Domain, Element& Range)
+	bool ReleaseIntentionalityAscenderFunction(Element& Domain, Element& Range)
 	{
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IA_Order_Size));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IA_Order_Index));
@@ -224,9 +224,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseIntentionalAsender(&NullElementSet, &IntentionalAsender, ReleaseIntentionalAsenderFunction);
+	Map ReleaseIntentionalityAscender(&NullElementSet, &IntentionalityAscender, ReleaseIntentionalityAscenderFunction);
 
-	bool StreamToIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
+	bool StreamToIntentionalityAscenderOrderFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -245,23 +245,25 @@ namespace Q_A {
 			Offset += sizeof(unsigned int);
 
 			ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, midI), 0));
-			strcpy_s(GetEleOrder(GetEleOrder(Range, midI), 0).KeySpace, GetUIntElement(UIntElement), Domain.KeySpace + Offset);
+			memcpy_s(GetEleOrder(GetEleOrder(Range, midI), 0).KeySpace, GetUIntElement(UIntElement),
+				Domain.KeySpace + Offset, GetUIntElement(UIntElement));
 			Offset += GetUIntElement(UIntElement);
 
 			GetUIntElement(UIntElement) = *(unsigned int*)(Domain.KeySpace + Offset);
 			Offset += sizeof(unsigned int);
 
 			ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, midI), 1));
-			strcpy_s(GetEleOrder(GetEleOrder(Range, midI), 1).KeySpace, GetUIntElement(UIntElement), Domain.KeySpace + Offset);
+			memcpy_s(GetEleOrder(GetEleOrder(Range, midI), 1).KeySpace, GetUIntElement(UIntElement),
+				Domain.KeySpace + Offset, GetUIntElement(UIntElement));
 			Offset += GetUIntElement(UIntElement);
 		}
 
 		return true;
 	}
 
-	Map StreamToIntentionalAsenderOrder(&StreamSet, &NullElementSet, StreamToIntentionalAsenderOrderFunction);
+	Map StreamToIntentionalityAscenderOrder(&StreamSet, &NullElementSet, StreamToIntentionalityAscenderOrderFunction);
 
-	bool IntentionalAsenderOrderToStreamFunction(Element& Domain, Element& Range)
+	bool IntentionalityAscenderOrderToStreamFunction(Element& Domain, Element& Range)
 	{
 		unsigned int StreamSize = sizeof(unsigned int);
 
@@ -285,22 +287,24 @@ namespace Q_A {
 			*(unsigned int*)(Range.KeySpace + Offset) = GetEleOrder(GetEleOrder(Domain, midI), 0).Size;
 			Offset += sizeof(unsigned int);
 
-			strcpy_s(Range.KeySpace + Offset, GetEleOrder(GetEleOrder(Domain, midI), 0).Size, GetEleOrder(GetEleOrder(Domain, midI), 0).KeySpace);
+			memcpy_s(Range.KeySpace + Offset, GetEleOrder(GetEleOrder(Domain, midI), 0).Size,
+				GetEleOrder(GetEleOrder(Domain, midI), 0).KeySpace, GetEleOrder(GetEleOrder(Domain, midI), 0).Size);
 			Offset += GetEleOrder(GetEleOrder(Domain, midI), 0).Size;
 
 			*(unsigned int*)(Range.KeySpace + Offset) = GetEleOrder(GetEleOrder(Domain, midI), 1).Size;
 			Offset += sizeof(unsigned int);
 
-			strcpy_s(Range.KeySpace + Offset, GetEleOrder(GetEleOrder(Domain, midI), 1).Size, GetEleOrder(GetEleOrder(Domain, midI), 1).KeySpace);
+			memcpy_s(Range.KeySpace + Offset, GetEleOrder(GetEleOrder(Domain, midI), 1).Size,
+				GetEleOrder(GetEleOrder(Domain, midI), 1).KeySpace, GetEleOrder(GetEleOrder(Domain, midI), 1).Size);
 			Offset += GetEleOrder(GetEleOrder(Domain, midI), 1).Size;
 		}
 
 		return true;
 	}
 
-	Map IntentionalAsenderOrderToStream(&ElementOrderSet, &NullElementSet, IntentionalAsenderOrderToStreamFunction);
+	Map IntentionalityAscenderOrderToStream(&ElementOrderSet, &NullElementSet, IntentionalityAscenderOrderToStreamFunction);
 
-	bool ReleaseIntentionalAsenderOrderFunction(Element& Domain, Element& Range)
+	bool ReleaseIntentionalityAscenderOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI = 0;
 		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
@@ -315,12 +319,12 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseIntentionalAsenderOrder(&NullElementSet, &ElementOrderSet, ReleaseIntentionalAsenderOrderFunction);
+	Map ReleaseIntentionalityAscenderOrder(&NullElementSet, &ElementOrderSet, ReleaseIntentionalityAscenderOrderFunction);
 
-	bool IntentionalEmptyOrderTest(Element& Ele, Set& S)
+	bool IntentionalityEmptyOrderTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
-			if (GetEleOrderSize(Ele) == (ISIManager_PageSize << 1) | 0x1) {
+			if (GetEleOrderSize(Ele) == (IntentionalitySuperIndexManager_Struct::ISIManager_PageSize << 1) | 0x1) {
 				unsigned int midI;
 				for (midI = 0; midI < GetEleOrderSize(Ele); midI++) {
 					if (!UIntSetTest(GetEleOrder(Ele, midI), UIntSet)) {
@@ -334,23 +338,23 @@ namespace Q_A {
 		return false;
 	}
 
-	Set IntentionalEmptyOrder(EmptyElement, IntentionalEmptyOrderTest);
+	Set IntentionalityEmptyOrder(EmptyElement, IntentionalityEmptyOrderTest);
 
-	bool NewIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	bool NewIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		GetUIntElement(UIntElement) = (ISIManager_PageSize << 1) | 0x1;
+		GetUIntElement(UIntElement) = (IntentionalitySuperIndexManager_Struct::ISIManager_PageSize << 1) | 0x1;
 
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		return true;
 	}
 
-	Map NewIntentionalEmptyOrder(&NullElementSet, &NullElementSet, NewIntentionalEmptyOrderFunction);
+	Map NewIntentionalityEmptyOrder(&NullElementSet, &NullElementSet, NewIntentionalityEmptyOrderFunction);
 
-	bool FstreamReadIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	bool FstreamReadIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
@@ -364,9 +368,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamReadIntentionalEmptyOrder(&FstreamSet, &IntentionalEmptyOrder, FstreamReadIntentionalEmptyOrderFunction);
+	Map FstreamReadIntentionalityEmptyOrder(&FstreamSet, &IntentionalityEmptyOrder, FstreamReadIntentionalityEmptyOrderFunction);
 
-	bool FstreamWriteIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	bool FstreamWriteIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
@@ -380,9 +384,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamWriteIntentionalEmptyOrder(&IntentionalEmptyOrder, &FstreamSet, FstreamWriteIntentionalEmptyOrderFunction);
+	Map FstreamWriteIntentionalityEmptyOrder(&IntentionalityEmptyOrder, &FstreamSet, FstreamWriteIntentionalityEmptyOrderFunction);
 
-	bool LoginIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	bool LoginIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(Domain, 0)) == 0) {
 			Element ExcElement;
@@ -425,9 +429,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LoginIntentionalEmptyOrder(&IntentionalEmptyOrder, &NullElementSet, LoginIntentionalEmptyOrderFunction);
+	Map LoginIntentionalityEmptyOrder(&IntentionalityEmptyOrder, &NullElementSet, LoginIntentionalityEmptyOrderFunction);
 
-	bool LogoutIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	bool LogoutIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
 	{
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -523,9 +527,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LogoutIntentionalEmptyOrder(&SuperIndexSet, &IntentionalEmptyOrder, LogoutIntentionalEmptyOrderFunction);
+	Map LogoutIntentionalityEmptyOrder(&SuperIndexSet, &IntentionalityEmptyOrder, LogoutIntentionalityEmptyOrderFunction);
 
-	bool ReleaseIntentionalEmptyOrderFunction(Element& Domain, Element& Range)
+	bool ReleaseIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, 0)); midI++) {
@@ -540,11 +544,11 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseIntentionalEmptyOrder(&NullElementSet, &IntentionalEmptyOrder, ReleaseIntentionalEmptyOrderFunction);
+	Map ReleaseIntentionalityEmptyOrder(&NullElementSet, &IntentionalityEmptyOrder, ReleaseIntentionalityEmptyOrderFunction);
 
-	using namespace IntentionalSuperIndexManager_Struct;
+	using namespace IntentionalitySuperIndexManager_Struct;
 
-	bool IntentionalSuperIndexManagerTest(Element& Ele, Set& S)
+	bool IntentionalitySuperIndexManagerTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
@@ -569,9 +573,9 @@ namespace Q_A {
 		return false;
 	}
 
-	Set IntentionalSuperIndexManager(EmptyElement, IntentionalSuperIndexManagerTest);
+	Set IntentionalitySuperIndexManager(EmptyElement, IntentionalitySuperIndexManagerTest);
 
-	bool NewIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	bool NewIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -582,9 +586,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewIntentionalSuperIndexManager(&NullElementSet, &NullElementSet, NewIntentionalSuperIndexManagerFunction);
+	Map NewIntentionalitySuperIndexManager(&NullElementSet, &NullElementSet, NewIntentionalitySuperIndexManagerFunction);
 
-	bool FstreamReadIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	bool FstreamReadIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -609,9 +613,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamReadIntentionalSuperIndexManager(&FstreamSet, &IntentionalSuperIndexManager, FstreamReadIntentionalSuperIndexManagerFunction);
+	Map FstreamReadIntentionalitySuperIndexManager(&FstreamSet, &IntentionalitySuperIndexManager, FstreamReadIntentionalitySuperIndexManagerFunction);
 
-	bool LoginIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_EmptyNumber)) == UINT_MAX) {
 			Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_End);
@@ -623,19 +627,19 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element Address;
-			IntentionalSuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_SuperIndex), Address);
+			IntentionalitySuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_SuperIndex), Address);
 
 			Element Fstream;
 			NewFstreamFunction(EmptyElement, Fstream);
 			OpenFstreamFunction(Address, Fstream);
 
 			Element EmptyOrder;
-			NewIntentionalAsenderFunction(EmptyElement, EmptyOrder);
-			FstreamReadIntentionalEmptyOrderFunction(Fstream, EmptyOrder);
+			NewIntentionalityAscenderFunction(EmptyElement, EmptyOrder);
+			FstreamReadIntentionalityEmptyOrderFunction(Fstream, EmptyOrder);
 
 			CloseFstreamFunction(EmptyElement, Fstream);
 
-			LoginIntentionalEmptyOrderFunction(EmptyOrder, Range);
+			LoginIntentionalityEmptyOrderFunction(EmptyOrder, Range);
 
 			Element Key;
 			NewUIntElementFunction(EmptyElement, Key);
@@ -645,22 +649,22 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= Key;
 			OpenFstreamByParaFunction(ParaPair, Fstream);
 
-			FstreamWriteIntentionalEmptyOrderFunction(EmptyOrder, Fstream);
+			FstreamWriteIntentionalityEmptyOrderFunction(EmptyOrder, Fstream);
 			CloseFstreamFunction(EmptyElement, Fstream);
 			ReleaseFstreamFunction(EmptyElement, Fstream);
 
 			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_EmptyNumber))
 				= GetUIntElement(GetEleOrder(EmptyOrder, ISIMPage_EmptyNumber));
 
-			ReleaseIntentionalEmptyOrderFunction(EmptyElement, EmptyOrder);
+			ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 		}
 
 		return true;
 	}
 
-	Map LoginIntentionalSuperIndexManager(&IntentionalSuperIndexManager, &NullElementSet, LoginIntentionalSuperIndexManagerFunction);
+	Map LoginIntentionalitySuperIndexManager(&IntentionalitySuperIndexManager, &NullElementSet, LoginIntentionalitySuperIndexManagerFunction);
 
-	bool LogoutIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	bool LogoutIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -699,18 +703,18 @@ namespace Q_A {
 					NewFstreamFunction(EmptyElement, Fstream);
 
 					Element EmptyOrder;
-					NewIntentionalEmptyOrderFunction(EmptyElement, EmptyOrder);
+					NewIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 					Element AddEmptyOrder;
-					NewIntentionalEmptyOrderFunction(EmptyElement, AddEmptyOrder);
+					NewIntentionalityEmptyOrderFunction(EmptyElement, AddEmptyOrder);
 
 					Element Address;
 
-					IntentionalSuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+					IntentionalitySuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex), Address);
 
 					OpenFstreamFunction(Address, Fstream);
 
-					FstreamReadIntentionalEmptyOrderFunction(Fstream, EmptyOrder);
+					FstreamReadIntentionalityEmptyOrderFunction(Fstream, EmptyOrder);
 
 					CloseFstreamFunction(EmptyElement, Fstream);
 
@@ -739,45 +743,45 @@ namespace Q_A {
 					GetEleOrder(ParaPair, 1) |= UIntElement;
 					OpenFstreamByParaFunction(ParaPair, Fstream);
 
-					FstreamWriteIntentionalEmptyOrderFunction(EmptyOrder, Fstream);
+					FstreamWriteIntentionalityEmptyOrderFunction(EmptyOrder, Fstream);
 
 					CloseFstreamFunction(EmptyElement, Fstream);
 
 					ReleaseElementFunction(EmptyElement, Address);
 
-					IntentionalSuperIndexToTxtAddressFunction(Domain, Address);
+					IntentionalitySuperIndexToTxtAddressFunction(Domain, Address);
 
 					GetEleOrder(ParaPair, 0) |= Address;
 					GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
 					GetEleOrder(ParaPair, 1) |= UIntElement;
 					OpenFstreamByParaFunction(ParaPair, Fstream);
 
-					FstreamWriteIntentionalEmptyOrderFunction(AddEmptyOrder, Fstream);
+					FstreamWriteIntentionalityEmptyOrderFunction(AddEmptyOrder, Fstream);
 
 					CloseFstreamFunction(EmptyElement, Fstream);
 
 					ReleaseFstreamFunction(EmptyElement, Fstream);
 
-					ReleaseIntentionalEmptyOrderFunction(EmptyElement, EmptyOrder);
-					ReleaseIntentionalEmptyOrderFunction(EmptyElement, AddEmptyOrder);
+					ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
+					ReleaseIntentionalityEmptyOrderFunction(EmptyElement, AddEmptyOrder);
 				}
 				else {
 					Element EmptyOrder;
-					NewIntentionalEmptyOrderFunction(EmptyElement, EmptyOrder);
+					NewIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 
 					Element Address;
 
 					Element Fstream;
 					NewFstreamFunction(EmptyElement, Fstream);
 
-					IntentionalSuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+					IntentionalitySuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex), Address);
 
 					OpenFstreamFunction(Address, Fstream);
-					FstreamReadIntentionalEmptyOrderFunction(Fstream, EmptyOrder);
+					FstreamReadIntentionalityEmptyOrderFunction(Fstream, EmptyOrder);
 					CloseFstreamFunction(EmptyElement, Fstream);
 
-					LogoutIntentionalEmptyOrderFunction(Domain, EmptyOrder);
+					LogoutIntentionalityEmptyOrderFunction(Domain, EmptyOrder);
 
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber))
 						= GetUIntElement(GetEleOrder(EmptyOrder, 0));
@@ -787,13 +791,13 @@ namespace Q_A {
 					GetEleOrder(ParaPair, 1) |= UIntElement;
 					OpenFstreamByParaFunction(ParaPair, Fstream);
 
-					FstreamWriteIntentionalEmptyOrderFunction(EmptyOrder, Fstream);
+					FstreamWriteIntentionalityEmptyOrderFunction(EmptyOrder, Fstream);
 
 					CloseFstreamFunction(EmptyElement, Fstream);
 
 					ReleaseFstreamFunction(EmptyElement, Fstream);
 
-					ReleaseIntentionalEmptyOrderFunction(EmptyElement, EmptyOrder);
+					ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 				}
 			}
 			return true;
@@ -805,9 +809,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LogoutIntentionalSuperIndexManager(&SuperIndexSet, &IntentionalSuperIndexManager, LogoutIntentionalSuperIndexManagerFunction);
+	Map LogoutIntentionalitySuperIndexManager(&SuperIndexSet, &IntentionalitySuperIndexManager, LogoutIntentionalitySuperIndexManagerFunction);
 
-	bool FstreamWriteIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	bool FstreamWriteIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
@@ -825,9 +829,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamWriteIntentionalSuperIndexManager(&IntentionalSuperIndexManager, &FstreamSet, FstreamWriteIntentionalSuperIndexManagerFunction);
+	Map FstreamWriteIntentionalitySuperIndexManager(&IntentionalitySuperIndexManager, &FstreamSet, FstreamWriteIntentionalitySuperIndexManagerFunction);
 
-	bool ReleaseIntentionalSuperIndexManagerFunction(Element& Domain, Element& Range)
+	bool ReleaseIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		if (NullElementSetTest(Range, NullElementSet)) {
 			return true;
@@ -853,5 +857,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseIntentionalSuperIndexManager(&NullElementSet, &IntentionalSuperIndexManager, ReleaseIntentionalSuperIndexManagerFunction);
+	Map ReleaseIntentionalitySuperIndexManager(&NullElementSet, &IntentionalitySuperIndexManager, ReleaseIntentionalitySuperIndexManagerFunction);
 }

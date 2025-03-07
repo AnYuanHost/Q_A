@@ -124,7 +124,7 @@ int Test_ESM_Manage()
 		}
 		OutName << "GetUIntElement(UIntElement) = " << GetEleOrder(EleOrder, midI << 1).Size << ";\n";
 		OutName << "ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, " << midI << "));\n";
-		OutName << "strcpy_s(GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace, " << GetEleOrder(EleOrder, midI << 1).Size << ", (char*)\"" << Name << "\");\n";
+		OutName << "memcpy_s(GetEleOrder(ESM_Lib_NameOrder, " << midI << ").KeySpace, " << GetEleOrder(EleOrder, midI << 1).Size << ", (char*)\"" << Name << "\", " << GetEleOrder(EleOrder, midI << 1).Size << ");\n";
 	}
 	OutTable.close();
 	OutName.close();
@@ -170,7 +170,7 @@ int Test_Expression()
 	Element TestScoreTree;
 
 	try {
-		Code_Test::ZeroPollingDrivenZeroTotalTestFunction(EmptyElement, TestScoreTree);
+		Code_Test::CreateSolutionBootstrapKnowledgeFunction(EmptyElement, TestScoreTree);
 	}
 	catch (Element& ExceptionTree) {
 		ReleaseElementFunction(EmptyElement, ExceptionTree);

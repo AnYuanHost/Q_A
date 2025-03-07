@@ -201,6 +201,8 @@ namespace Q_A {
 		unsigned int midI;
 		unsigned int AddressShift;
 
+		unsigned int Test;
+
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -212,7 +214,9 @@ namespace Q_A {
 
 		AddressShift = 0;
 		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
-			strcpy_s(Range.KeySpace + AddressShift, GetEleOrder(Domain, midI).Size, GetEleOrder(Domain, midI).KeySpace);
+			Test = GetEleOrder(Domain, midI).Size;
+			memcpy_s(Range.KeySpace + AddressShift, GetEleOrder(Domain, midI).Size,
+				GetEleOrder(Domain, midI).KeySpace, GetEleOrder(Domain, midI).Size);
 			AddressShift += GetEleOrder(Domain, midI).Size;
 		}
 
@@ -240,7 +244,10 @@ namespace Q_A {
 		
 		ResizeElementFunction(UIntElement, Range);
 
-		strcpy_s(Range.KeySpace, GetUIntElement(UIntElement), (GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int)));
+		memcpy_s(Range.KeySpace,
+			GetUIntElement(UIntElement),
+			(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int)),
+			GetUIntElement(UIntElement));
 
 		return true;
 	}
@@ -250,9 +257,10 @@ namespace Q_A {
 	bool StreamPutElementFunction(Element& Domain, Element& Range)
 	{
 		*(unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1))) = GetEleOrder(Domain, 0).Size;
-		strcpy_s(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int),
+		memcpy_s(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int),
 			GetEleOrder(Domain, 0).Size,
-			GetEleOrder(Domain, 0).KeySpace);
+			GetEleOrder(Domain, 0).KeySpace,
+			GetEleOrder(Domain, 0).Size);
 
 		return true;
 	}

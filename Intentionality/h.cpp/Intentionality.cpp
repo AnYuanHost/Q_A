@@ -1,7 +1,7 @@
-#include"Intentional.h"
+#include"Intentionality.h"
 
 namespace Q_A {
-	bool IntentionalObjectSetTest(Element& Ele, Set& S)
+	bool IntentionalityObjectSetTest(Element& Ele, Set& S)
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			unsigned int midI;
@@ -19,16 +19,16 @@ namespace Q_A {
 		return false;
 	}
 
-	Set IntentionalObjectSet(EmptyElement, IntentionalObjectSetTest);
+	Set IntentionalityObjectSet(EmptyElement, IntentionalityObjectSetTest);
 
-	bool NewIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool NewIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		return true;
 	}
 
-	Map NewIntentionalObject(&NullElementSet, &NullElementSet, NewIntentionalObjectFunction);
+	Map NewIntentionalityObject(&NullElementSet, &NullElementSet, NewIntentionalityObjectFunction);
 
-	bool ReleaseIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool ReleaseIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
@@ -39,9 +39,9 @@ namespace Q_A {
 		return false;
 	}
 
-	Map ReleaseIntentionalObject(&NullElementSet, &IntentionalObjectSet, ReleaseIntentionalObjectFunction);
+	Map ReleaseIntentionalityObject(&NullElementSet, &IntentionalityObjectSet, ReleaseIntentionalityObjectFunction);
 
-	bool SelectIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool SelectIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -81,9 +81,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SelectIntentionalObject(&OrderedPairSet, &UIntSet, SelectIntentionalObjectFunction);
+	Map SelectIntentionalityObject(&OrderedPairSet, &UIntSet, SelectIntentionalityObjectFunction);
 
-	bool AddIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool AddIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI, AddIndex = 0;
 
@@ -97,7 +97,7 @@ namespace Q_A {
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(ParaPair, 1) |= Range;
-		SelectIntentionalObjectFunction(ParaPair, UIntElement);
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 			Element ExcElement;
@@ -135,9 +135,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map AddIntentionalObject(&OrderedPairSet, &IntentionalObjectSet, AddIntentionalObjectFunction);
+	Map AddIntentionalityObject(&OrderedPairSet, &IntentionalityObjectSet, AddIntentionalityObjectFunction);
 
-	bool RemoveIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool RemoveIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI, RemoveIndex;
 
@@ -151,7 +151,7 @@ namespace Q_A {
 		
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
-		SelectIntentionalObjectFunction(ParaPair, UIntElement);
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 			Element ExcElement;
@@ -177,9 +177,9 @@ namespace Q_A {
 		return false;
 	}
 
-	Map RemoveIntentionalObject(&OrderedPairSet, &NullElementSet, RemoveIntentionalObjectFunction);
+	Map RemoveIntentionalityObject(&OrderedPairSet, &NullElementSet, RemoveIntentionalityObjectFunction);
 
-	bool ReadIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool ReadIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Domain, 1))) {
 			Element ExcElement;
@@ -191,9 +191,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReadIntentionalObject(&OrderedPairSet, &NullElementSet, ReadIntentionalObjectFunction);
+	Map ReadIntentionalityObject(&OrderedPairSet, &NullElementSet, ReadIntentionalityObjectFunction);
 
-	bool GetIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool GetIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Domain, 1))) {
 			Element ExcElement;
@@ -205,9 +205,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetIntentionalObject(&OrderedPairSet, &NullElementSet, GetIntentionalObjectFunction);
+	Map GetIntentionalityObject(&OrderedPairSet, &NullElementSet, GetIntentionalityObjectFunction);
 
-	bool PutIntentionalObjectFunction(Element& Domain, Element& Range)
+	bool PutIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(Range)) {
 			Element ExcElement;
@@ -219,5 +219,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutIntentionalObject(&OrderedPairSet, &IntentionalObjectSet, PutIntentionalObjectFunction);
+	Map PutIntentionalityObject(&OrderedPairSet, &IntentionalityObjectSet, PutIntentionalityObjectFunction);
 }

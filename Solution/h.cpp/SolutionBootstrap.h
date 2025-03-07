@@ -1,17 +1,27 @@
 #pragma once
 #include"SolutionFactory.h"
-#include"Intentional/h.cpp/Intentional_Manager.h"
-#include"Intentional/h.cpp/Intentional_SuperIndex.h"
+#include"Intentionality/h.cpp/Intentionality_Manager.h"
+#include"Intentionality/h.cpp/Intentionality_SuperIndex.h"
 #include"I_O/h.cpp/All_I_O.h"
 
 namespace Q_A {
-	namespace IntentionalCreater {
-		bool CreateIntentional_SBIIAOIFunction(Element& Domain, Element& Range);
+	namespace IntentionalityCreater {
+		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range);
 
-		extern Map CreateIntentional_SBIIAOI;
+		extern Map CreateIntentionality_SBIIAOI;
 
-		bool CreateIntentional_SBCNMIFunction(Element& Domain, Element& Range);
+		bool CreateIntentionality_SBCNMIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateInetntional_SBCNMI;
+
+		bool CreateIntentionality_SBCNSIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBCNSI;
+	}
+
+	namespace Code_Test {
+		bool CreateSolutionBootstrapKnowledgeFunction(Element& Domain, Element& Range);
+
+		extern Map CreateSolutionBootstrapKnowledeg;
 	}
 }

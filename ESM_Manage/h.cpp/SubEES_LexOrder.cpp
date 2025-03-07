@@ -267,7 +267,7 @@ namespace Q_A {
 		Element midSuperIndex;
 		EESName.Size = 12;
 		EESName.KeySpace = new char[EESName.Size];
-		strcpy_s(EESName.KeySpace, 12, (char*)"LexOrderEES");
+		memcpy_s(EESName.KeySpace, 12, (char*)"LexOrderEES");
 		ElementNameToSuperIndexRQFunction(EESName, midSuperIndex);
 		
 		GetEleOrder(Range, SEES_LO_SuperIndex) &= midSuperIndex;

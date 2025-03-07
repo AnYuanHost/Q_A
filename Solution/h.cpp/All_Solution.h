@@ -1,2 +1,7 @@
 #pragma once
 #include"Solution.h"
+#include"SolutionMatch.h"
+#include"SolutionFactory.h"
+#include"SolutionBootstrap.h"
+#include"AddressCreater.h"
+#include"InformationCreater.h"

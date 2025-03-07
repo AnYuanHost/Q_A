@@ -15,24 +15,24 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\All_Intentional.h">
+    <ClInclude Include="h.cpp\All_Intentionality.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\Intentional.h">
+    <ClInclude Include="h.cpp\Intentionality.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\Intentional_Manager.h">
+    <ClInclude Include="h.cpp\Intentionality_Manager.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\Intentional_SuperIndex.h">
+    <ClInclude Include="h.cpp\Intentionality_SuperIndex.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="h.cpp\Intentional.cpp">
+    <ClCompile Include="h.cpp\Intentionality.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="h.cpp\Intentional_Manager.cpp">
+    <ClCompile Include="h.cpp\Intentionality_Manager.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

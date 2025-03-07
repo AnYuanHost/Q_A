@@ -192,7 +192,8 @@ namespace Q_A {
 
             GetUIntElement(UIntElement) = 17;
             ResizeElementFunction(UIntElement, MapName);
-            strcpy_s(MapName.KeySpace, 17, "CMDPutHelloWorld");
+            memcpy_s(MapName.KeySpace, 17,
+                "CMDPutHelloWorld", 17);
             ElementNameToSuperIndexRQFunction(MapName, GetEleOrder(PutHWNode, MapInformation));
             ReleaseElementFunction(EmptyElement, MapName);
 

@@ -23,7 +23,8 @@ namespace Q_A {
 		GetFstreamElement(Domain) >> Key;
 		Range.Size = Key.size() + 1;
 		Range.KeySpace = new char[Range.Size];
-		strcpy_s(Range.KeySpace, Range.Size, Key.c_str());
+		memcpy_s(Range.KeySpace, Range.Size,
+			Key.c_str(), Range.Size);
 		return false;
 	}
 
