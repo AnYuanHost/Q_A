@@ -12,7 +12,7 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalitySuperIndex;
-			GetUIntElement(UIntElement) = SBIIAOI;
+			GetUIntElement(UIntElement) = ISIOffset + SBIIAOI;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
 			Element Address;

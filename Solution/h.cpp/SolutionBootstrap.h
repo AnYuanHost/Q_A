@@ -22,6 +22,6 @@ namespace Q_A {
 	namespace Code_Test {
 		bool CreateSolutionBootstrapKnowledgeFunction(Element& Domain, Element& Range);
 
-		extern Map CreateSolutionBootstrapKnowledeg;
+		extern Map CreateSolutionBootstrapKnowledge;
 	}
 }

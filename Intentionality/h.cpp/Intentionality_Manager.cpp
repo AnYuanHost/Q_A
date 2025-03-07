@@ -10,7 +10,7 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, StreamOrder);
 		
 		Element FirstStream;
-		GetUIntElement(UIntElement) = 17;
+		GetUIntElement(UIntElement) = 16;
 		ResizeElementFunction(UIntElement, FirstStream);
 		memcpy_s(FirstStream.KeySpace, 16, (char*)"..\\KRS\\KRS_Base\\", 16);
 
