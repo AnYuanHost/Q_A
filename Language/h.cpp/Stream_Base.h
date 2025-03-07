@@ -31,6 +31,14 @@ namespace Q_A {
 
 	extern Set StringSet;
 
+	bool NewStringFunction(Element& Domain, Element& Range);
+
+	extern Map NewString;
+
+	bool ReleaseStringFunction(Element& Domain, Element& Range);
+	
+	extern Map ReleaseString;
+
 	bool StreamToStringFunction(Element& Domain, Element& Range);
 
 	extern Map StreamToString;
@@ -54,4 +62,16 @@ namespace Q_A {
 	bool StreamOrderToStreamFunction(Element& Domain, Element& Range);
 
 	extern Map StreamOrderToStream;
+	
+	bool StreamReadElementFunction(Element& Domain, Element& Range);
+
+	extern Map StreamReadElement;
+
+	bool StreamGetElementFunction(Element& Domain, Element& Range);
+
+	extern Map StreamGetElement;
+
+	bool StreamPutElementFunction(Element& Domain, Element& Range);
+
+	extern Map StreamPutElement;
 }

@@ -74,4 +74,8 @@ namespace Q_A {
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionFactory;
+
+	bool StreamToNodeMapInformationFunction(Element& Domain, Element& Range);
+
+	extern Map StreamToNodeMapInformation;
 }

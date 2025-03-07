@@ -83,6 +83,32 @@ namespace Q_A {
 
 	Set StringSet(EmptyElement, StringSetTest);
 
+	bool NewStringFunction(Element& Domain, Element& Range)
+	{
+		Range.KeySpace = (char*)new std::string;
+		if (Range.KeySpace == nullptr) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+		Range.Size = sizeof(std::string);
+
+		return true;
+	}
+
+	Map NewString(&NullElementSet, &NullElementSet, NewStringFunction);
+
+	bool ReleaseStringFunction(Element& Domain, Element& Range)
+	{
+		if (Range.KeySpace != nullptr &&
+			Range.Size != 0) {
+			delete[](std::string*)Range.KeySpace;
+		}
+		Range.Size = 0;
+
+		return true;
+	}
+
+	Map ReleaseString(&NullElementSet, &StringSet, ReleaseStringFunction);
+
 	bool StreamToStringFunction(Element& Domain, Element& Range)
 	{
 		GetStringElement(Range).clear();
@@ -194,4 +220,42 @@ namespace Q_A {
 	}
 
 	Map StreamOrderToStream(&ElementOrderSet, &NullElementSet, StreamOrderToStreamFunction);
+
+	bool StreamReadElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = *(unsigned int*)(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)));
+		Range.KeySpace = (GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int));
+
+		return true;
+	}
+
+	Map StreamReadElement(&OrderedPairSet, &NullElementSet, StreamReadElementFunction);
+
+	bool StreamGetElementFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = *(unsigned int*)(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)));
+		
+		ResizeElementFunction(UIntElement, Range);
+
+		strcpy_s(Range.KeySpace, GetUIntElement(UIntElement), (GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int)));
+
+		return true;
+	}
+
+	Map StreamGetElement(&OrderedPairSet, &NullElementSet, StreamGetElementFunction);
+
+	bool StreamPutElementFunction(Element& Domain, Element& Range)
+	{
+		*(unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1))) = GetEleOrder(Domain, 0).Size;
+		strcpy_s(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int),
+			GetEleOrder(Domain, 0).Size,
+			GetEleOrder(Domain, 0).KeySpace);
+
+		return true;
+	}
+
+	Map StreamPutElement(&OrderedPairSet, &StreamSet, StreamPutElementFunction);
 }

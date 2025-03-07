@@ -6,8 +6,12 @@
 
 namespace Q_A {
 	namespace IntentionalCreater {
-		bool CreaterIntentional_SBIIAOIFunction(Element& Domain, Element& Range);
+		bool CreateIntentional_SBIIAOIFunction(Element& Domain, Element& Range);
 
-		extern Map CreaterIntentional_SBIIAOI;
+		extern Map CreateIntentional_SBIIAOI;
+
+		bool CreateIntentional_SBCNMIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateInetntional_SBCNMI;
 	}
 }

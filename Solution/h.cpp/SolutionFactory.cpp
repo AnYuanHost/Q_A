@@ -586,4 +586,63 @@ namespace Q_A {
 
 	Map ReleaseSolutionFactory(&NullElementSet, &SolutionFactory, ReleaseSolutionFactoryFunction);
 
+	bool StreamToNodeMapInformationFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element EleOrder;
+
+		Element StreamPointer;
+
+		unsigned int Offset = 0;
+		unsigned int AimStreamSize = 0;
+		unsigned int midI;
+
+		GetUIntElement(UIntElement) = *(unsigned int*)(Domain.KeySpace + Offset);
+		Offset += sizeof(unsigned int);
+		AimStreamSize += sizeof(unsigned int);
+		UIntNewElementOrderFunction(UIntElement, EleOrder);
+
+		for (midI = 0; midI < GetEleOrderSize(EleOrder); midI++) {
+			GetUIntElement(UIntElement) = *(unsigned int*)(Domain.KeySpace + Offset);
+			Offset += sizeof(unsigned int);
+			ResizeElementFunction(UIntElement, StreamPointer);
+			StreamPointer.KeySpace = Domain.KeySpace + Offset;
+			Offset += GetUIntElement(UIntElement);
+
+			ElementNameToSuperIndexRQFunction(StreamPointer, GetEleOrder(EleOrder, midI));
+
+			AimStreamSize += GetEleOrder(EleOrder, midI).Size;
+
+			ZeroElementFunction(EmptyElement, StreamPointer);
+		}
+
+		GetUIntElement(UIntElement) = AimStreamSize;
+		ResizeElementFunction(UIntElement, Range);
+
+		Offset = 0;
+		*(unsigned int*)(Range.KeySpace + Offset) = GetEleOrderSize(EleOrder);
+		Offset += sizeof(unsigned int);
+
+		for (midI = 0; midI < GetEleOrderSize(EleOrder); midI++) {
+			GetUIntElement(UIntElement) = Offset;
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(EleOrder, midI);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			Offset += sizeof(unsigned int) + GetEleOrder(EleOrder, midI).Size;
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(EleOrder, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, EleOrder);
+
+		return true;
+	}
+
+	Map StreamToNodeMapInformation(&StreamSet, &NullElementSet, StreamToNodeMapInformationFunction);
+
 }
