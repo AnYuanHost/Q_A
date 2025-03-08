@@ -78,4 +78,20 @@ namespace Q_A {
 	bool StreamToNodeMapInformationFunction(Element& Domain, Element& Range);
 
 	extern Map StreamToNodeMapInformation;
+
+	bool CreateSameSubEESInformationFunction(Element& Domain, Element& Range);
+
+	extern Map CreateSameSubEESInformation;
+
+	bool RecursionCreateSameSubEESInformationFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionCreateSameSubEESInformation;
+
+	bool ConstructInformationTreeOrderFromStreamFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructInformationtreeOrderFromStream;
+
+	bool RecursionConstructInformationTreeOrderFromStreamFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionConstructInformationTreeOrderFromStream;
 }

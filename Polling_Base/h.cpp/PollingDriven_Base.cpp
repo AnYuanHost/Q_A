@@ -216,7 +216,7 @@ namespace Q_A {
 		GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
 		GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
 
-		if (ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode), ElementOrderSet)) {
+		if (GetEleOrder(Domain, QuestionTreeNode).Size != 0) {
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
 			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = OrderSize;
 			UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), Range);
@@ -226,8 +226,8 @@ namespace Q_A {
 			}
 		}
 		else {
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(*(Element*)GetPointerElement(GetEleOrder(Domain, QuestionTreeNode)), 0);
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(*(Element*)GetPointerElement(GetEleOrder(Domain, QuestionTreeNode)), 1);
+			GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 0);
+			GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 1);
 			GetMapElement(GetEleOrder(Domain, EESOccupyMap)).MapActive(
 				GetEleOrder(Domain, EESParameter),
 				GetEleOrder(Domain, EES)
@@ -284,19 +284,20 @@ namespace Q_A {
 		unsigned int midI;
 		unsigned int OrderSize;
 
-		Element DomainElement;
+		if (GetEleOrder(Domain, QuestionTreeNode).Size  != 0) {
 
-		GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 6;
+			Element DomainElement;
 
-		UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), DomainElement);
+			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 6;
 
-		GetEleOrder(DomainElement, EES) |= GetEleOrder(Domain, EES);
-		GetEleOrder(DomainElement, DomainUInt) |= GetEleOrder(Domain, DomainUInt);
-		GetEleOrder(DomainElement, EESParameter) |= GetEleOrder(Domain, EESParameter);
-		GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
-		GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
+			UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), DomainElement);
 
-		if (ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode), ElementOrderSet)) {
+			GetEleOrder(DomainElement, EES) |= GetEleOrder(Domain, EES);
+			GetEleOrder(DomainElement, DomainUInt) |= GetEleOrder(Domain, DomainUInt);
+			GetEleOrder(DomainElement, EESParameter) |= GetEleOrder(Domain, EESParameter);
+			GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
+			GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
+
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
 			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = OrderSize;
 			for (midI = 0; midI < OrderSize; midI++) {
@@ -307,8 +308,8 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, Range);
 		}
 		else {
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(*(Element*)GetPointerElement(GetEleOrder(Domain, QuestionTreeNode)), 0);
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(*(Element*)GetPointerElement(GetEleOrder(Domain, QuestionTreeNode)), 1);
+			GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 0);
+			GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 1);
 			GetMapElement(GetEleOrder(Domain, EESOccupyMap)).MapActive(
 				GetEleOrder(Domain, EESParameter),
 				GetEleOrder(Domain, EES)

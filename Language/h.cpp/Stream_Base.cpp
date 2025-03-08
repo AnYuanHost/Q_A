@@ -228,8 +228,12 @@ namespace Q_A {
 	bool StreamReadElementFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = *(unsigned int*)(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)));
-		Range.KeySpace = (GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int));
-
+		if (Range.Size != 0) {
+			Range.KeySpace = (GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int));
+		}
+		else {
+			Range.KeySpace = nullptr;
+		}
 		return true;
 	}
 
