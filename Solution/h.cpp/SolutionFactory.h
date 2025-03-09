@@ -47,10 +47,6 @@ namespace Q_A {
 	
 	extern Map ConstructRemoveSolution;
 
-	bool RequestAddressCreaterSolutionFactoryFunction(Element& Domain, Element& Range);
-
-	extern Map RequestAddressCreaterSolutionFactory;
-
 	bool ConstructSolutionFactoryMapInformationFunction(Element& Domain, Element& Range);
 
 	extern Map ConstructSolutionFactoryMapInformation;

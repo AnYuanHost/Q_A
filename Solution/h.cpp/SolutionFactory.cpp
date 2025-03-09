@@ -120,15 +120,6 @@ namespace Q_A {
 
 	Map ConstructRemoveSolution(&NullElementSet, &SolutionFactory, ConstructRemoveSolutionFunction);
 
-	bool RequestAddressCreaterSolutionFactoryFunction(Element& Domain, Element& Range)
-	{
-		NextAddressCreaterManagerFunction(Domain, GetEleOrder(Range, SF_AddressCreater));
-
-		return true;
-	}
-
-	Map RequestAddressCreaterSolutionFactroy(&OrderedPairSet, &SolutionFactory, RequestAddressCreaterSolutionFactoryFunction);
-
 	bool ConstructSolutionFactoryMapInformationFunction(Element& Domain, Element& Range)
 	{
 		using namespace Solution_Struct;

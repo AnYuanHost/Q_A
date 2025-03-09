@@ -17,8 +17,8 @@ namespace Q_A {
 		constexpr unsigned int Quote_ElementEnvironmentSearcher		= 1;
 		constexpr unsigned int Quote_ElementEnvironment				= 2;
 		constexpr unsigned int Quote_PollingDrivenZero				= 3;
-		constexpr unsigned int Quote_KRS							= 4;
-		constexpr unsigned int Quote_PDZ_KRS_Pipeline				= 5;
+		constexpr unsigned int Quote_SolutionManager				= 4;
+		constexpr unsigned int Quote_AddressCreaterManager			= 5;
 	}
 
 	using namespace SubEES_8Bit;
