@@ -79,19 +79,7 @@ namespace Q_A {
 
 	extern Map StreamToNodeMapInformation;
 
-	bool CreateSameSubEESInformationFunction(Element& Domain, Element& Range);
+	bool StreamToInformationOrderFunction(Element& Domain, Element& Range);
 
-	extern Map CreateSameSubEESInformation;
-
-	bool RecursionCreateSameSubEESInformationFunction(Element& Domain, Element& Range);
-
-	extern Map RecursionCreateSameSubEESInformation;
-
-	bool ConstructInformationTreeOrderFromStreamFunction(Element& Domain, Element& Range);
-
-	extern Map ConstructInformationtreeOrderFromStream;
-
-	bool RecursionConstructInformationTreeOrderFromStreamFunction(Element& Domain, Element& Range);
-
-	extern Map RecursionConstructInformationTreeOrderFromStream;
+	extern Map StreamToInformationOrder;
 }

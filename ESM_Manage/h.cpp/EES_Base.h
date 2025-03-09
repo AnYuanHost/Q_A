@@ -229,6 +229,10 @@ constexpr unsigned int		EESGetMap		= 4;
 
 	extern Map ReleaseEES_SIS;
 
+	bool RecursionUIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionUIntSuperIndexInformationConstructNodeDomain;
+
 	namespace Code_Test {
 		bool EESTotalTestFunction(Element& Domain, Element& Range);
 

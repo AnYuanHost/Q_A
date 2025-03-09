@@ -643,130 +643,29 @@ namespace Q_A {
 
 	Map StreamToNodeMapInformation(&StreamSet, &NullElementSet, StreamToNodeMapInformationFunction);
 
-	bool CreateSameSubEESInformationFunction(Element& Domain, Element& Range)
+	bool StreamToInformationOrderFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ParaOrder;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		GetUIntElement(UIntElement) = 3;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
-
-		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-
-		RecursionConstructInformationTreeOrderFromStreamFunction(ParaOrder, Range);
-
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-
-		return true;
-	}
-
-	Map CreateSameSubEESInfomation(&OrderedPairSet, &NullElementSet, CreateSameSubEESInformationFunction);
-
-	bool RecursionCreateSameSubEESInformationFunction(Element& Domain, Element& Range)
-	{
-		if (GetEleOrder(Domain, 0).Size == 0 &&
-			GetEleOrder(Domain, 0).KeySpace == nullptr) {
-			return true;
-		}
-
-		if (GetEleOrder(Domain, 0).Size != 0) {
-			Element ParaOrder;
-
-			unsigned int midI;
-
-			GetUIntElement(GetEleOrder(Domain, 2)) = 3;
-			UIntNewElementOrderFunction(GetEleOrder(Domain, 2), ParaOrder);
-
-			GetUIntElement(GetEleOrder(Domain, 2)) = GetEleOrderSize(GetEleOrder(Domain, 0));
-			UIntNewElementOrderFunction(GetEleOrder(Domain, 2), Range);
-			
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
-			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
-				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
-
-				RecursionCreateSameSubEESInformationFunction(ParaOrder, GetEleOrder(Range, midI));
-			}
-
-			ReleaseElementFunction(EmptyElement, ParaOrder);
-		}
-		else {
-			Range.KeySpace = (char*)new Element;
-			if (Range.KeySpace == nullptr) {
-				Element ExcElement;
-				throw ExcElement;
-			}
-
-			NewOrderedPairFunction(EmptyElement, *(Element*)(Range.KeySpace));
-
-			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(*(Element*)(Range.KeySpace), 0));
-			CopyElementFunction(*(Element*)(GetEleOrder(Domain, 0).KeySpace), GetEleOrder(*(Element*)(Range.KeySpace), 1));
-		}
+		GetUIntElement(UIntElement) = *(unsigned int*)(Domain.KeySpace);
+		UIntNewElementOrderFunction(UIntElement, Range);
 		
+		unsigned int OrderSize = GetUIntElement(UIntElement);
+		unsigned int Offset = sizeof(unsigned int);
 
-		return true;
-	}
-
-	Map RecursionCreateSameSubEESInformation(&ElementOrderSet, &NullElementSet, RecursionCreateSameSubEESInformationFunction);
-
-	bool ConstructInformationTreeOrderFromStreamFunction(Element& Domain, Element& Range)
-	{
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ParaOrder;
-		GetUIntElement(UIntElement) = 4;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
-
-		GetEleOrder(ParaOrder, 0) |= Domain;
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-		NewOrderedPairFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
-
-		RecursionConstructInformationTreeOrderFromStreamFunction(ParaOrder, Range);
-
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
-
-		return true;
-	}
-
-	Map ConstructInformationTreeOrderFromStream(&StreamSet, &NullElementSet, &ConstructInformationTreeOrderFromStreamFunction);
-
-	bool RecursionConstructInformationTreeOrderFromStreamFunction(Element& Domain, Element& Range)
-	{
-		unsigned int Offset = GetUIntElement(GetEleOrder(Domain, 1));
-		
-		GetUIntElement(GetEleOrder(Domain, 2)) = *(unsigned int*)(GetEleOrder(Domain, 0).KeySpace + Offset);
-		Offset += sizeof(unsigned int);
-		GetUIntElement(GetEleOrder(Domain, 1)) = Offset;
-
-		if (GetUIntElement(GetEleOrder(Domain, 2)) == 0) {
-			Range.KeySpace = (char*)new Element;
-
-			GetUIntElement(GetEleOrder(Domain, 2)) = Offset;
-			GetEleOrder(GetEleOrder(Domain, 3), 0) |= GetEleOrder(Domain, 0);
-			GetEleOrder(GetEleOrder(Domain, 3), 1) |= GetEleOrder(Domain, 2);
-			StreamReadElementFunction(GetEleOrder(Domain, 3), *(Element*)(Range.KeySpace));
-
-			Offset += sizeof(unsigned int) + (*(Element*)Range.KeySpace).Size;
-			GetUIntElement(GetEleOrder(Domain, 1)) = Offset;
-		}
-		else {
-			UIntNewElementOrderFunction(GetEleOrder(Domain, 2), Range);
-
-			unsigned int midI;
-			for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
-				RecursionConstructInformationTreeOrderFromStreamFunction(Domain, GetEleOrder(Range, midI));
-			}
+		unsigned int midI;
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetUIntElement(UIntElement) = Offset;
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamGetElementFunction(ParaPair, GetEleOrder(Range, midI));
 		}
 
 		return true;
 	}
 
-	Map RecursionConstructInformationTreeOrderFromStream(&ElementOrderSet, &NullElementSet, &RecursionConstructInformationTreeOrderFromStreamFunction);
+	Map StreamToInformationOrder(&StreamSet, &NullElementSet, StreamToInformationOrderFunction);
 }
