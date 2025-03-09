@@ -79,6 +79,10 @@ namespace Q_A {
 
 	extern Map StreamToNodeMapInformation;
 
+	bool StreamToSubEESSuperIndexByDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map StreamToSubEESSuperIndexByDictionaries;
+
 	bool StreamToInformationOrderFunction(Element& Domain, Element& Range);
 
 	extern Map StreamToInformationOrder;

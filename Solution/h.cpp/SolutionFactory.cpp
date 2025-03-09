@@ -643,6 +643,29 @@ namespace Q_A {
 
 	Map StreamToNodeMapInformation(&StreamSet, &NullElementSet, StreamToNodeMapInformationFunction);
 
+	bool StreamToSubEESSuperIndexByDictionariesFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Offset = 1;
+		unsigned int OrderSize = *(unsigned int*)(GetEleOrder(Domain, 0).KeySpace);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = OrderSize;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		unsigned int midI;
+		for (midI = 0; midI < OrderSize; midI++) {
+			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 1), *(((unsigned int*)GetEleOrder(Domain, 0).KeySpace) + Offset)),
+				GetEleOrder(Range, midI));
+			Offset++;
+		}
+
+		return true;
+	}
+
+	Map StreanToSubEESSuperIndexByDictionarise(&OrderedPairSet, &NullElementSet, StreamToSubEESSuperIndexByDictionariseFunction);
+
 	bool StreamToInformationOrderFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -662,6 +685,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= Domain;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			StreamGetElementFunction(ParaPair, GetEleOrder(Range, midI));
+			Offset += GetEleOrder(Range, midI).Size + sizeof(unsigned int);
 		}
 
 		return true;
