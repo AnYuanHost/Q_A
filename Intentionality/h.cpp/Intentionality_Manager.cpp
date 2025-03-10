@@ -151,7 +151,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetIntentionalityAscenderEES(&ElementEnvironmentSet, &IntentionalityAscender, SetIntentionalityAscenderEESFunction);
+	Map SetIntentionalityAscenderEES(&ElementEnvironmentSearcher, &IntentionalityAscender, SetIntentionalityAscenderEESFunction);
 
 	bool SetIntentionalityAscenderSubEESSuperIndexFunction(Element& Domain, Element& Range)
 	{
