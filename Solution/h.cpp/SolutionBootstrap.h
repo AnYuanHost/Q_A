@@ -34,6 +34,30 @@ namespace Q_A {
 		bool CreateIntentionality_SBIAOIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateIntentionality_SBIAOI;
+
+		bool CreateIntentionality_SBCNISIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBCNISI;
+
+		bool CreateIntentionality_SBCNISEESIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBCNISEESI;
+
+		bool CreateIntentionality_SBCNIIIFunction(Element& Doamin, Element& Range);
+
+		extern Map CreateIntentionality_SBCNIII;
+
+		bool CreateIntentionality_SBILSIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBILSI;
+
+		bool CreateIntentionality_SBILSEESIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBILSEESI;
+
+		bool CreateIntentionality_SBILIIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBILII;
 	}
 
 	namespace Code_Test {

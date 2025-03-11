@@ -14,7 +14,13 @@ namespace Q_A {
 		constexpr unsigned int SBIAOI					= 8;
 		constexpr unsigned int SBCNISI					= 9;
 		constexpr unsigned int SBCNISEESI				= 10;
-		constexpr unsigned int SNBCNIII					= 11;
+		constexpr unsigned int SBCNIII					= 11;
+		constexpr unsigned int SBILSI					= 12;
+		constexpr unsigned int SBILSEESI				= 13;
+		constexpr unsigned int SBILII					= 14;
+		constexpr unsigned int GPIS						= 15;
+		constexpr unsigned int GPISEES					= 16;
+		constexpr unsigned int GPII						= 17;
 
 	}
 }
