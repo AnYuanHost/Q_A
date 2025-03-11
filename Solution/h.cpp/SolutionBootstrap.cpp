@@ -144,6 +144,7 @@ namespace Q_A {
 				for(midI = 0;midI < OrderSize;midI++){
 					NewStringFunction(EmptyElement, midString);
 					WinFileGetStringFunction(MapNameFstream, midString);
+					const char* CharTest = GetStringElement(midString).c_str();
 					StringToStreamFunction(midString, MapName);
 
 					ElementNameToSuperIndexRQFunction(EmptyElement, GetEleOrder(MapSuperIndexOrder, midI));
@@ -225,7 +226,7 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
-				GetUIntElement(UIntElement) = sizeof(unsigned int) * 20;
+				GetUIntElement(UIntElement) = sizeof(unsigned int) * 12;
 				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 
 				unsigned int Offset;
@@ -233,7 +234,7 @@ namespace Q_A {
 
 				Offset = 0;
 				UIntOrder[Offset] = QN_Tractable;
-				for (Offset = 1; Offset < 20; Offset++) {
+				for (Offset = 1; Offset < 12; Offset++) {
 					UIntOrder[Offset] = QN_TraUntractable;
 				}
 			}
@@ -342,10 +343,10 @@ namespace Q_A {
 
 			{
 				Element NameAddress;
-				GetUIntElement(UIntElement) = 50;
+				GetUIntElement(UIntElement) = 52;
 				ResizeElementFunction(UIntElement, NameAddress);
-				memcpy_s(NameAddress.KeySpace, 50,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapNodeLink.txt", 50);
+				memcpy_s(NameAddress.KeySpace, 52,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapNodeInLink.txt", 52);
 
 				Element UIntFstream;
 				NewFstreamFunction(EmptyElement, UIntFstream);
@@ -354,6 +355,7 @@ namespace Q_A {
 
 				WinFileGetUIntFunction(UIntFstream, UIntElement);
 				unsigned int OrderSize = GetUIntElement(UIntElement) << 1;
+				GetUIntElement(UIntElement) = OrderSize;
 				unsigned int UIntNumber = 1;
 
 				unsigned int UIntLength;
@@ -366,10 +368,11 @@ namespace Q_A {
 					WinFileGetUIntFunction(UIntFstream, UIntElement);
 					UIntNumber++;
 					
-					UIntLength = GetUIntElement(UIntElement) << 1;
+					GetUIntElement(UIntElement) = GetUIntElement(UIntElement) << 1;
+					UIntLength = GetUIntElement(UIntElement);
 					UIntNewElementOrderFunction(UIntElement, GetEleOrder(UIntOrder, midI));
 
-					for (midJ = 0; midJ < GetUIntElement(UIntElement, midI); midJ++) {
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder, midI)); midJ++) {
 						NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
 						WinFileGetUIntFunction(UIntFstream, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
 						UIntNumber++;
@@ -453,6 +456,10 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
+			{
+
+			}
+
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
@@ -529,7 +536,7 @@ namespace Q_A {
 			using namespace IntentionalityCreater;
 
 			CreateIntentionality_SBIIAOIFunction(EmptyElement, EmptyElement);
-			CreateIntentionality_SBCNMIFunction(EmptyElement, EmptyElement);
+			//CreateIntentionality_SBCNMIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBCNSIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBCNIIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBCNILIFunction(EmptyElement, EmptyElement);

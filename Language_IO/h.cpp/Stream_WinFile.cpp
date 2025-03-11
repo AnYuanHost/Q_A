@@ -19,21 +19,16 @@ namespace Q_A {
 
 	bool WinFileGetStringFunction(Element& Domain, Element& Range)
 	{
-		std::string Key;
-		GetFstreamElement(Domain) >> Key;
-		Range.Size = Key.size() + 1;
-		Range.KeySpace = new char[Range.Size];
-		memcpy_s(Range.KeySpace, Range.Size,
-			Key.c_str(), Range.Size);
-		return false;
+		GetFstreamElement(Domain) >> GetStringElement(Range);
+		return true;
 	}
 
-	Map WinFileGetString(&FstreamSet, &NullElementSet, WinFilePutStringFunction);
+	Map WinFileGetString(&FstreamSet, &StringSet, WinFilePutStringFunction);
 
 	bool WinFilePutStringFunction(Element& Domain, Element& Range)
 	{
-		GetFstreamElement(Range) << Domain.KeySpace;
-		return false;
+		GetFstreamElement(Range) << GetStringElement(Domain);
+		return true;
 	}
 
 	Map WinFilePutString(&StreamSet, &FstreamSet, WinFilePutStringFunction);
@@ -60,6 +55,7 @@ namespace Q_A {
 		WinFileGetUIntFunction(Domain, midUInt);
 		UIntNewElementOrderFunction(midUInt, Range);
 		for (unsigned int midI = 0; midI < GetUIntElement(midUInt); midI++) {
+			NewStringFunction(EmptyElement, GetEleOrder(Range, midI));
 			WinFileGetStringFunction(Domain, GetEleOrder(Range, midI));
 		}
 		return true;
