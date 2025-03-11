@@ -341,6 +341,10 @@ namespace Q_A {
 	bool UIntNewElementOrderFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = sizeof(Element) * GetUIntElement(Domain);
+		if (Range.Size == 0) {
+			Range.KeySpace = nullptr;
+			return true;
+		}
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
 			throw Element(ExceptionCode::MemoryOut, nullptr);

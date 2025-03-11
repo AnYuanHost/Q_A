@@ -340,6 +340,70 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
+			{
+				Element NameAddress;
+				GetUIntElement(UIntElement) = 50;
+				ResizeElementFunction(UIntElement, NameAddress);
+				memcpy_s(NameAddress.KeySpace, 50,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapNodeLink.txt", 50);
+
+				Element UIntFstream;
+				NewFstreamFunction(EmptyElement, UIntFstream);
+
+				OpenFstreamFunction(NameAddress, UIntFstream);
+
+				WinFileGetUIntFunction(UIntFstream, UIntElement);
+				unsigned int OrderSize = GetUIntElement(UIntElement) << 1;
+				unsigned int UIntNumber = 1;
+
+				unsigned int UIntLength;
+
+				Element UIntOrder;
+				UIntNewElementOrderFunction(UIntElement, UIntOrder);
+
+				unsigned int midI, midJ;
+				for (midI = 0; midI < OrderSize; midI++) {
+					WinFileGetUIntFunction(UIntFstream, UIntElement);
+					UIntNumber++;
+					
+					UIntLength = GetUIntElement(UIntElement) << 1;
+					UIntNewElementOrderFunction(UIntElement, GetEleOrder(UIntOrder, midI));
+
+					for (midJ = 0; midJ < GetUIntElement(UIntElement, midI); midJ++) {
+						NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+						WinFileGetUIntFunction(UIntFstream, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+						UIntNumber++;
+					}
+				}
+
+				GetUIntElement(UIntElement) = UIntNumber * sizeof(unsigned int);
+
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+
+				UIntNumber = 0;
+				*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber) = OrderSize >> 1;
+				UIntNumber++;
+
+				for (midI = 0; midI < OrderSize; midI++) {
+					*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber)
+						= GetEleOrderSize(GetEleOrder(UIntOrder, midI)) >> 1;
+					UIntNumber++;
+
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder, midI)); midJ++) {
+						*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber)
+							= GetUIntElement(GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+						UIntNumber++;
+
+						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+					}
+					ReleaseElementFunction(EmptyElement, GetEleOrder(UIntOrder, midI));
+				}
+				ReleaseElementFunction(EmptyElement, UIntOrder);
+
+				CloseFstreamFunction(EmptyElement, UIntFstream);
+				ReleaseFstreamFunction(EmptyElement, UIntFstream);
+			}
+
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
@@ -358,7 +422,7 @@ namespace Q_A {
 			return true;
 		}
 
-		Map CreateIntentionality_SBCNILI(&NullElementSte, &NullElementSet, CreateIntentionality_SBCNILIFunction);
+		Map CreateIntentionality_SBCNILI(&NullElementSet, &NullElementSet, CreateIntentionality_SBCNILIFunction);
 
 		bool CreateIntentionality_SBILIFunction(Element& Domain, Element& Range)
 		{

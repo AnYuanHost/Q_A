@@ -655,7 +655,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map StreanToSubEESSuperIndexByDictionarise(&OrderedPairSet, &NullElementSet, StreamToSubEESSuperIndexByDictionariseFunction);
+	Map StreanToSubEESSuperIndexByDictionarise(&OrderedPairSet, &NullElementSet, StreamToSubEESSuperIndexByDictionariesFunction);
 
 	bool StreamToInformationOrderFunction(Element& Domain, Element& Range)
 	{

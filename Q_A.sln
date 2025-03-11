@@ -66,6 +66,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionBootstrap", "Soluti
 		Txt\SolutionBootstrap\BootstrapMapInformationStruct.txt = Txt\SolutionBootstrap\BootstrapMapInformationStruct.txt
 		Txt\SolutionBootstrap\BootstrapMapInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapMapInformationSuperIndex.txt
 		Txt\SolutionBootstrap\BootstrapMapName.txt = Txt\SolutionBootstrap\BootstrapMapName.txt
+		Txt\SolutionBootstrap\BootstrapNodeInLink.txt = Txt\SolutionBootstrap\BootstrapNodeInLink.txt
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Intentionality", "Intentionality\Intentional.vcxproj", "{733109B6-A6C7-42BF-BC59-420F20277740}"
