@@ -185,10 +185,6 @@ namespace Q_A {
 
 	extern Map ReleaseQuestionFlowMap;
 
-	bool RecursionUIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range);
-
-	extern Map RecursionUIntSuperIndexInformationConstructNodeDomain;
-
 	/*
 	namespace QuestionNodeOrder_Struct {
 		constexpr unsigned int QNO_Order		= 0;

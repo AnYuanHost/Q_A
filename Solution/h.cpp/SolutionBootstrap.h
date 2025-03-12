@@ -35,6 +35,14 @@ namespace Q_A {
 
 		extern Map CreateIntentionality_SBIAOI;
 
+		bool RecursionFstreamGetInformationStructFunction(Element& Domain, Element& Range);
+
+		extern Map RecursionFstreamGetInformationStruct;
+
+		bool RecursionPutInformationStructStreamFunction(Element& Domain, Element& Range);
+
+		extern Map RecursionPutInFormationStructStream;
+
 		bool CreateIntentionality_SBCNISIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateIntentionality_SBCNISI;
