@@ -566,6 +566,40 @@ namespace Q_A {
 
 	Map ConstructSolutionFactoryDomainInformation(&ElementOrderSet, &SolutionFactory, ConstructSolutionFactoryDomainInformationFunction);
 
+	bool ConstructSolutionFactoryLoginInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionFactory_Struct;
+		using namespace Solution_Struct;
+
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_LoginElement), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_LoginElement) &= Domain; 
+
+		return true;
+	}
+
+	Map ConstructSolutionFactoryLoginInformation(&ElementOrderSet, &SolutionFactory, ConstructSolutionFactoryLoginInformationFunction);
+
+	bool ConstructSolutionFactoryLogoutInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionFactory_Struct;
+		using namespace Solution_Struct;
+
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_LogoutElement), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_LogoutElement) &= Domain;
+
+		return true;
+	}
+
+	Map ConstructSolutionFactoryLogoutInformation(&ElementOrderSet, &SolutionFactory, ConstructSolutionFactoryLogoutInformationFunction);
+
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range)
 	{
 		ReleaseElementFunction(EmptyElement, Range);

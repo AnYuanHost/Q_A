@@ -5,4 +5,8 @@ namespace Q_A {
 	bool RecursionUIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range);
 
 	extern Map RecursionUIntSuperIndexInformationConstructNodeDomain;
+
+	bool UIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range);
+
+	extern Map UIntSuperIndexInformationCOnstructNodeDomain;
 }

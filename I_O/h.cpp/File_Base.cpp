@@ -165,7 +165,7 @@ namespace Q_A {
 	{
 		if (Range.KeySpace != nullptr &&
 			Range.Size != 0) {
-			delete[](std::fstream*)Range.KeySpace;
+			delete(std::fstream*)Range.KeySpace;
 			Range.Size = 0;
 		}
 

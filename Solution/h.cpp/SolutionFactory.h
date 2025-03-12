@@ -68,6 +68,14 @@ namespace Q_A {
 
 	extern Map ConstructSolutionFactoryDomainInformation;
 
+	bool ConstructSolutionFactoryLoginInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructSolutionFactoryloginInformation;
+
+	bool ConstructSolutionFactoryLogoutInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructSolutionFactoryLogoutInformation;
+
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionFactory;

@@ -47,4 +47,32 @@ namespace Q_A {
 
 	Map RecursionUIntSuperIndexInformationConstructNodeDomain(&ElementOrderSet, &NullElementSet, RecursionUIntSuperIndexInformationConstructNodeDomainFunction);
 
+	bool UIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 6;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
+		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 4));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 5));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 6));
+
+		RecursionUIntSuperIndexInformationConstructNodeDomainFunction(ParaOrder, Range);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 4));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 5));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 6));
+
+		return true;
+	}
+
+	Map UIntSuperIndexInformationConstructNodeDomain(&ElementOrderSet, &NullElementSet, UIntSuperIndexInformationConstructNodeDomainFunction);
+
 }

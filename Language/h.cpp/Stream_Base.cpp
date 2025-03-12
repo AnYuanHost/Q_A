@@ -100,7 +100,7 @@ namespace Q_A {
 	{
 		if (Range.KeySpace != nullptr &&
 			Range.Size != 0) {
-			delete[](std::string*)Range.KeySpace;
+			delete(std::string*)Range.KeySpace;
 		}
 		Range.Size = 0;
 
