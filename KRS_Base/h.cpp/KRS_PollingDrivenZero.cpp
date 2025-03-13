@@ -686,6 +686,10 @@ namespace Q_A {
 	{
 		using namespace PDZRecursionStateCode;
 
+		if (NullElementSetTest(GetEleOrder(Range, KRSPDZ_QuestionMap), NullElementSet)){
+			return true;
+		}
+
 		while (1) {
 			KRSPollingDrivenZeroRecursionReplaceFunction(EmptyElement, Range);
 			KRSPollingDrivenZeroRecursionActiveFunction(EmptyElement, Range);

@@ -87,11 +87,16 @@ int Test_ESM_Manage()
 	Element BoolElement;
 	NewBoolElementFunction(EmptyElement, BoolElement);
 
+	Element String;
+	NewStringFunction(EmptyElement, String);
+
 	FileElement.KeySpace = (char*)&In;
 
 	for (midI = 0; midI < LibNumber; midI++) {
-		WinFileGetStringFunction(FileElement, GetEleOrder(EleOrder, midI << 1));
-		WinFileGetStringFunction(FileElement, GetEleOrder(EleOrder, (midI << 1) | 0x1));
+		WinFileGetStringFunction(FileElement, String);
+		StringToStreamFunction(String, GetEleOrder(EleOrder, midI << 1));
+		WinFileGetStringFunction(FileElement, String);
+		StringToStreamFunction(String, GetEleOrder(EleOrder, (midI << 1) | 0x1));
 		In >> midString;
 		for (midJ = midI; midJ != 0; midJ--) {
 			GetEleOrder(OrderPair, 0) |= GetEleOrder(EleOrder, midJ << 1);
@@ -129,6 +134,8 @@ int Test_ESM_Manage()
 	OutTable.close();
 	OutName.close();
 	In.close();
+
+	ReleaseStringFunction(EmptyElement, String);
 	return 0;
 }
 
@@ -170,7 +177,7 @@ int Test_Expression()
 	Element TestScoreTree;
 
 	try {
-		Code_Test::CreateSolutionBootstrapKnowledgeFunction(EmptyElement, TestScoreTree);
+		Code_Test::KRSPollingDrivenTotalTestFunction(EmptyElement, TestScoreTree);
 	}
 	catch (Element& ExceptionTree) {
 		ReleaseElementFunction(EmptyElement, ExceptionTree);

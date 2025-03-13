@@ -82,7 +82,7 @@ namespace Q_A{
 
 	bool FstreamWriteIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamWriteIntentionaEmptyOrder;
+	extern Map FstreamWriteIntentionalityEmptyOrder;
 
 	bool LoginIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);
 
@@ -108,7 +108,7 @@ namespace Q_A{
 
 	bool IntentionalitySuperIndexManagerTest(Element& Ele, Set& S);
 
-	extern Set IntentionalitySuperInexManager;
+	extern Set IntentionalitySuperIndexManager;
 
 	bool NewIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
 

@@ -159,20 +159,44 @@
     <ProjectReference Include="..\E_S_M\E_S_M.vcxproj">
       <Project>{9f6319a0-d3e1-44e7-9a3e-ca8367b5d373}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Intentionality\Intentional.vcxproj">
+      <Project>{733109b6-a6c7-42bf-bc59-420f20277740}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Interpreter\Interpreter.vcxproj">
       <Project>{df553b70-b4c9-4b15-b23a-93decfbac9f2}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Interpreter_IO\Interpreter_IO.vcxproj">
+      <Project>{6bcbc476-439b-42c8-be71-1c7d9b3d16e9}</Project>
     </ProjectReference>
     <ProjectReference Include="..\I_O\I_O.vcxproj">
       <Project>{b12805e4-1ae6-422d-b4bc-5c2b650a629d}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\KRS_Base\KRS_Base.vcxproj">
+      <Project>{93673baf-a21f-4bfc-8a03-f971a012c7f5}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Language\Language.vcxproj">
       <Project>{4b0035f2-cf72-4936-8c9b-b74bcb7cc4fc}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Language_IO\Language_IO.vcxproj">
+      <Project>{210a85c7-324c-4bb9-8c69-ce6433855ee9}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\MapSearcher\MapSearcher.vcxproj">
+      <Project>{65ec0207-aa4b-4bd9-935f-76ccaecd8693}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Math\Math.vcxproj">
       <Project>{f5e98064-1dec-4c8e-af7f-efa8cf6589e4}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Polling_Base\Polling_Base.vcxproj">
+      <Project>{c6a5051f-88d8-41ed-9eb2-38cab34baf06}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Question_Answer\Question_Answer.vcxproj">
       <Project>{5d888bff-199a-4c86-a8ce-9632b226c954}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Solution\Solution.vcxproj">
+      <Project>{468b54b4-223b-46eb-92e2-9c747d937267}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Thread_Base\Thread_Base.vcxproj">
+      <Project>{0a4ce491-1a31-4691-ab13-b58681883e93}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

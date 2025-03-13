@@ -30,7 +30,7 @@ namespace Q_A {
 
 	bool SetAddressCreaterManagerBaseAddressFunction(Element& Domain, Element& Range);
 
-	extern Map SetAddressManagerBaseAddress;
+	extern Map SetAddressCreaterManagerBaseAddress;
 
 	bool ReleaseAddressCreaterManagerFunction(Element& Domain, Element& Range);
 	

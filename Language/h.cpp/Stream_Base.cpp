@@ -120,9 +120,9 @@ namespace Q_A {
 
 	bool StringToStreamFunction(Element& Domain, Element& Range)
 	{
-		Range.Size = GetStringElement(Domain).size();
+		Range.Size = GetStringElement(Domain).size() + 1;
 		Range.KeySpace = new char[Range.Size];
-		memcpy_s(Range.KeySpace, Range.Size,GetStringElement(Domain).c_str(),Range.Size);
+		memcpy_s(Range.KeySpace, Range.Size, GetStringElement(Domain).c_str(),Range.Size);
 		return false;
 	}
 

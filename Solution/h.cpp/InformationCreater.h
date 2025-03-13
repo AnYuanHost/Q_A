@@ -8,5 +8,5 @@ namespace Q_A {
 
 	bool UIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range);
 
-	extern Map UIntSuperIndexInformationCOnstructNodeDomain;
+	extern Map UIntSuperIndexInformationConstructNodeDomain;
 }

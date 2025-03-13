@@ -1,6 +1,7 @@
 #pragma once
 #include"E_S_M\h.cpp\All_E_S_M.h"
 #include"Polling_Base\h.cpp\All_Polling_Base.h"
+#include"Solution\h.cpp\All_Solution.h"
 
 namespace Q_A {
 	extern Element KRSPollingDrivenZero_MapSearcher;
@@ -133,7 +134,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range);
 
-	extern Map KRSPollingDrivenZeroAllorPD;
+	extern Map KRSPollingDrivenZeroAllotPD;
 
 	bool KRSPollingDrivenZeroPushBackFunction(Element& Domain, Element& Range);
 

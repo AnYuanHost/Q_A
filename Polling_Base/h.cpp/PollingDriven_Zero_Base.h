@@ -155,7 +155,7 @@ namespace Q_A {
 
 	bool PollingDrivenZeroLogInOutFunction(Element& Domain, Element& Range);
 
-	extern Map PollingDrivenZeroLoginOut;
+	extern Map PollingDrivenZeroLogInOut;
 
 	bool PollingDrivenZeroAskReplaceFunction(Element& Domain, Element& Range);
 
