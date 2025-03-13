@@ -91,6 +91,11 @@ namespace Q_A {
 
 	bool NewSolutionFactorySolutionFunction(Element& Domain, Element& Range)
 	{
+		if (!NullElementSetTest(GetEleOrder(Range, SF_Solution), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
 		NewSolutionFunction(EmptyElement, GetEleOrder(Range, SF_Solution));
 
 		return true;
@@ -689,7 +694,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map StreanToSubEESSuperIndexByDictionarise(&OrderedPairSet, &NullElementSet, StreamToSubEESSuperIndexByDictionariesFunction);
+	Map StreamToSubEESSuperIndexByDictionarise(&OrderedPairSet, &NullElementSet, StreamToSubEESSuperIndexByDictionariesFunction);
 
 	bool StreamToInformationOrderFunction(Element& Domain, Element& Range)
 	{

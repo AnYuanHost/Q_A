@@ -22,7 +22,7 @@ namespace Q_A {
 
 	bool SetSolutionFactorySolutionMatchFunction(Element& Domain, Element& Range);
 
-	extern Map SetSolutionFatorySolutionMarch;
+	extern Map SetSolutionFatorySolutionMatch;
 
 	bool SetSolutionFactoryAddressCreaterFunction(Element& Domain, Element& Range);
 

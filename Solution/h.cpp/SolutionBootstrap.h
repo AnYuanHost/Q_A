@@ -3,6 +3,7 @@
 #include"Intentionality/h.cpp/Intentionality_Manager.h"
 #include"Intentionality/h.cpp/Intentionality_SuperIndex.h"
 #include"I_O/h.cpp/All_I_O.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
 
 namespace Q_A {
 
@@ -68,9 +69,15 @@ namespace Q_A {
 		extern Map CreateIntentionality_SBILII;
 	}
 
-	namespace Code_Test {
+	namespace IntentionalityKnowledge_Test {
 		bool CreateSolutionBootstrapKnowledgeFunction(Element& Domain, Element& Range);
 
 		extern Map CreateSolutionBootstrapKnowledge;
+	}
+
+	namespace Code_Test {
+		bool SolutionBootstrapBaseTestFunction(Element& Domain, Element& Range);
+
+		extern Map SolutionBootstrapBaseTest;
 	}
 }

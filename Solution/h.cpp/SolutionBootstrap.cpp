@@ -1140,7 +1140,7 @@ namespace Q_A {
 		Map CreateIntentionality_SBILII(&NullElementSet, &NullElementSet, CreateIntentionality_SBILIIFunction);
 	}
 
-	namespace Code_Test {
+	namespace IntentionalityKnowledge_Test {
 		bool CreateSolutionBootstrapKnowledgeFunction(Element& Domain, Element& Range)
 		{
 			using namespace IntentionalityCreater;
@@ -1163,5 +1163,16 @@ namespace Q_A {
 		}
 
 		Map CtreatSolutionBootstrapKnowledge(&NullElementSet, &NullElementSet, CreateSolutionBootstrapKnowledgeFunction);
+	}
+
+	namespace Code_Test {
+		bool SolutionBootstrapBaseTestFunction(Element& Domain, Element& Range)
+		{
+
+
+			return true;
+		}
+
+		Map SolutionBootstrapBaseTest(&NullElementSet, &NullElementSet, SolutionBootstrapBaseTestFunction);
 	}
 }
