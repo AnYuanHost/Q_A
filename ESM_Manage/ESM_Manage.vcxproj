@@ -138,6 +138,7 @@
     <ClInclude Include="h.cpp\ESM_Parameter.h" />
     <ClInclude Include="h.cpp\SubEES_8Bit.h" />
     <ClInclude Include="h.cpp\SubEES_LexOrder.h" />
+    <ClInclude Include="h.cpp\SubEES_SuperIndex.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\EES_Base.cpp" />
@@ -148,6 +149,7 @@
     <ClCompile Include="h.cpp\ESM_Parameter.cpp" />
     <ClCompile Include="h.cpp\SubEES_8Bit.cpp" />
     <ClCompile Include="h.cpp\SubEES_LexOrder.cpp" />
+    <ClCompile Include="h.cpp\SubEES_SuperIndex.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DL_KRS\DL_KRS.vcxproj">

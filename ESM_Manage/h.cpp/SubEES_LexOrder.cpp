@@ -6,8 +6,8 @@ namespace Q_A {
 
 	bool LexOrderEESTest(Element& Ele, Set& S)
 	{
-		if (ElementOrderSetTest(Ele, S)) {
-			if (Ele.Size / sizeof(Element) == 3) {
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 3) {
 				if (SuperIndexSetTest(GetEleOrder(Ele, SEES_LO_SuperIndex), SuperIndexSet) &&
 					ElementOrderSetTest(GetEleOrder(Ele, SEES_LO_Order), ElementOrderSet) &&
 					ElementOrderSetTest(GetEleOrder(Ele, SEES_LO_Parameter), ElementOrderSet)) {

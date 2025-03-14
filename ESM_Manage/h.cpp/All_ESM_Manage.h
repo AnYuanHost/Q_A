@@ -6,3 +6,4 @@
 #include"ElementEnvironment.h"
 #include"SubEES_8Bit.h"
 #include"SubEES_LexOrder.h"
+#include"SubEES_SuperIndex.h"

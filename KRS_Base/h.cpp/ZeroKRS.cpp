@@ -58,6 +58,13 @@ namespace Q_A{
 			GetUIntElement(UIntElement) = 0;
 			UIntToSuperIndexFunction(UIntElement, _8BitSubEESSuperIndex);
 
+			Element LexOrderSubEES;
+			NewLexOrderEESFunction(EmptyElement, LexOrderSubEES);
+
+			Element LexOrderSubEESSuperIndex;
+			GetUIntElement(UIntElement) = 1;
+			UIntToSuperIndexFunction(UIntElement, LexOrderSubEES);
+
 			Element ElementEnvironment;
 			NewElementEnvironmentFunction(EmptyElement, ElementEnvironment);
 

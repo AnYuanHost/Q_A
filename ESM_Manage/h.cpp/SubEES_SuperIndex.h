@@ -1,0 +1,111 @@
+#pragma once
+#include"ElementEnvironment.h"
+#include"ESM_Exception.h"
+#include"EES_Base.h"
+#include"Language/h.cpp/Stream_Base.h"
+#include"Math/h.cpp/Math_Base.h"
+#include"ESM_Manage/h.cpp/ESM_Manage_Lib.h"
+
+namespace Q_A {
+	namespace SuperIndexSubEES_Struct {
+		constexpr unsigned int		SEES_SI_SuperIndex		= 0;
+		constexpr unsigned int		SEES_SI_Order			= 1;
+		constexpr unsigned int		SEES_SI_Parameter		= 2;
+			constexpr unsigned int		SEES_SI_Occupied			= 0;
+			constexpr unsigned int		SEES_SI_Asc					= 1;
+			constexpr unsigned int		SEES_SI_PageSize			= 2;
+			constexpr unsigned int		SEES_SI_ExpandPage			= 3;
+			constexpr unsigned int		SEES_SI_RetainPage			= 4;
+			constexpr unsigned int		SEES_SI_PageEnd				= 5;
+			constexpr unsigned int		SEES_SI_End					= 6;
+			constexpr unsigned int		SEES_SI_LazySize			= 7;
+	}
+
+	bool SuperIndexSubEESTest(Element& Ele, Set& S);
+
+	extern Set SuperIndexSubEES;
+
+	bool SelectSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map SelectSuperIndexSubEES;
+
+	bool SortSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map SortSuperIndexSubEES;
+
+	bool NewSuperIndexSubEESDefaultParameterFunction(Element& Domain, Element& Range);
+
+	extern Map NewSuperIndexSubEESDefaultParameter;
+
+	bool NewSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map NewSuperIndexSubEES;
+
+	bool GetInformationSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map GetInformationSuperIndexSubEES;
+
+	bool GetSuperIndexSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map GetSuperIndexSuperIndexSubEES;
+
+	bool PutInformationSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map PutInformationSuperIndexSubEES;
+
+	bool PutSuperIndexSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map PutSuperIndexSuperIndexSubEES;
+
+	bool ReadInformationSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map ReadInformationSuperIndexSubEES;
+
+	bool ReadSuperIndexSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSuperIndexSuperIndexSubEES;
+
+	bool GetOccupySuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map GetOccupySuperIndexSubEES;
+
+	bool SetOccupySuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map SetOccupySuperIndexSubEES;
+
+	bool LoginSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSuperIndexSubEES;
+
+	bool LogoutSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutSuperIndexSubEES;
+
+	bool DefragmentSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentSuperIndexSubEES;
+
+	bool FirstEmptySuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map FirstEmptySuperIndexSubEES;
+
+	bool NextAddressSuperIndexSubEESFunction(Element& Domian, Element& Range);
+
+	extern Map NextAddressSuperIndexSubEES;
+
+	bool RetainSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map RetainSuperIndexSubEES;
+
+	bool ReleaseSuperIndexSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSuperIndexSubEES;
+
+	bool SuperIndexSubEESOutTestFunction(Element& Domain, Element& Range);
+
+	extern Map SuperIndexSubEESOutTest;
+
+	bool LoginSuperIndexSubEESMapSetFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSuperIndexSubEESMapSet;
+}

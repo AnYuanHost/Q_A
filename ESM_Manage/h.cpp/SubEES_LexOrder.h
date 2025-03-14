@@ -9,17 +9,17 @@
 namespace Q_A {
 
 	namespace SubEES_LexOrder {
-constexpr unsigned int		SEES_LO_SuperIndex		=	0;
-constexpr unsigned int		SEES_LO_Order			=	1;
-constexpr unsigned int		SEES_LO_Parameter		=	2;
-	constexpr unsigned int		SEES_LO_Occupied		=	0;
-	constexpr unsigned int		SEES_LO_Asc				=	1;
-	constexpr unsigned int		SEES_LO_PageSize		=	2;
-	constexpr unsigned int		SEES_LO_ExpandPage		=	3;
-	constexpr unsigned int		SEES_LO_RetainPage		=	4;
-	constexpr unsigned int		SEES_LO_PageEnd			=	5;
-	constexpr unsigned int		SEES_LO_End				=	6;
-	constexpr unsigned int		SEES_LO_LazySize		=	7;
+		constexpr unsigned int		SEES_LO_SuperIndex		=	0;
+		constexpr unsigned int		SEES_LO_Order			=	1;
+		constexpr unsigned int		SEES_LO_Parameter		=	2;
+			constexpr unsigned int		SEES_LO_Occupied		=	0;
+			constexpr unsigned int		SEES_LO_Asc				=	1;
+			constexpr unsigned int		SEES_LO_PageSize		=	2;
+			constexpr unsigned int		SEES_LO_ExpandPage		=	3;
+			constexpr unsigned int		SEES_LO_RetainPage		=	4;
+			constexpr unsigned int		SEES_LO_PageEnd			=	5;
+			constexpr unsigned int		SEES_LO_End				=	6;
+			constexpr unsigned int		SEES_LO_LazySize		=	7;
 	}
 
 	bool LexOrderEESTest(Element& Ele, Set& S);
