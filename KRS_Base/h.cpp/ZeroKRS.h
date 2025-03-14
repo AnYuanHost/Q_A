@@ -4,7 +4,7 @@
 namespace Q_A {
 
 	namespace Code_Test {
-		bool KRSPollingDrivenTotalTestFunction(Element& Domain, Element& Range);
+		bool KRSPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range);
 
 		extern Map KRSPollingDrivenZeroTotalTest;
 	}

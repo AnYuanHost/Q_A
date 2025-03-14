@@ -202,7 +202,7 @@ namespace Q_A {
             GetEleOrder(GetEleOrder(MapOrder, Package_AddNode), 0) &= PutHWNode;
 
             NewPDZ_KRS_PipeFunction(EmptyElement, Pipeline);
-            GetEleOrder(Pipeline, PDZ_KRS_Pipe_OrderPackage) &= MapOrder;
+            //GetEleOrder(Pipeline, PDZ_KRS_Pipe_OrderPackage) &= MapOrder;
 
             NewZeroPollingDrivenZeroFunction(EmptyElement, PDZElement);
 

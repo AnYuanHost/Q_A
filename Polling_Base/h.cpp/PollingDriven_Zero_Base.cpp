@@ -1099,7 +1099,7 @@ namespace Q_A {
 			PollingDrivenZeroRecursionRecycleFunction(EmptyElement, Range);
 
 			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState)) == PDZ_End) {
-				break;
+				//break;
 			}
 
 			TurnNumber++;

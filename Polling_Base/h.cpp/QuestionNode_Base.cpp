@@ -731,6 +731,7 @@ namespace Q_A {
 			}
 
 			TractableNode = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), NodeAddress / PageSize), NodeAddress % PageSize);
+			Element* EleTest = &GetEleOrder(*TractableNode, NextAddress);
 			CycleNextAddress = GetUIntElement(GetEleOrder(*TractableNode, NextAddress));
 			if (GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) == QN_Success) {
 				NodeLastAddress = GetUIntElement(GetEleOrder(*TractableNode, LastAddress));

@@ -9,7 +9,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Set SolutiuonFactory(EmptyElement, SolutionFactoryTest);
+	Set SolutionFactory(EmptyElement, SolutionFactoryTest);
 
 	bool NewSolutionFactoryFunction(Element& Domain, Element& Range)
 	{
@@ -36,7 +36,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetSolutionFactortySolutionMatch(&SolutionMatch, &SolutionFactory, SetSolutionFactorySolutionMatchFunction);
+	Map SetSolutionFactorySolutionMatch(&SolutionMatch, &SolutionFactory, SetSolutionFactorySolutionMatchFunction);
 
 	bool SetSolutionFactoryAddressCreaterFunction(Element& Domain, Element& Range)
 	{
@@ -694,7 +694,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map StreamToSubEESSuperIndexByDictionarise(&OrderedPairSet, &NullElementSet, StreamToSubEESSuperIndexByDictionariesFunction);
+	Map StreamToSubEESSuperIndexByDictionaries(&OrderedPairSet, &NullElementSet, StreamToSubEESSuperIndexByDictionariesFunction);
 
 	bool StreamToInformationOrderFunction(Element& Domain, Element& Range)
 	{

@@ -6,6 +6,9 @@ namespace Q_A {
         Element midUInt;
         NewUIntElementFunction(EmptyElement, midUInt);
         if (SuperIndexToUIntFunction(Domain, midUInt)) {
+
+            unsigned int UIntTest = GetUIntElement(midUInt);
+
             if (GetElementFromESMLibFunction(midUInt, Range)) {
                 return true;
             }

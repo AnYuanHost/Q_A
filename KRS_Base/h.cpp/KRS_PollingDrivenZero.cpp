@@ -53,10 +53,10 @@ namespace Q_A {
 		SuperIndexToElementRQFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_PushBack << 1),
 			GetEleOrder(KRSPollingDrivenZero_MapSearcher, (KRSPDZ_MS_PushBack << 1) | 0x1));
 
-		GetUIntElement(UIntElement) = 26;
+		GetUIntElement(UIntElement) = 28;
 		ResizeElementFunction(UIntElement, NameTemplate);
-		memcpy_s(NameTemplate.KeySpace, 26,
-			(char*)"KRSPollingDrivenZeroRecycle", 26);
+		memcpy_s(NameTemplate.KeySpace, 28,
+			(char*)"KRSPollingDrivenZeroRecycle", 28);
 		ElementNameToSuperIndexRQFunction(NameTemplate,
 			GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_Recycle << 1));
 		SuperIndexToElementRQFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_Recycle << 1),
@@ -69,24 +69,62 @@ namespace Q_A {
 
 	bool SelectKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		using namespace KRSPDZ_MS_Parameter;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+
+		for (unsigned int midI = 0; midI < KRSPDZ_MS_MapNumber; midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(KRSPollingDrivenZero_MapSearcher, midI << 1);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				Range |= GetEleOrder(KRSPollingDrivenZero_MapSearcher, (midI << 1) | 0x1);
+				return true;
+			}
+		}
+		return true;
 	}
 
-	Map SelectKRSPollingDrivenZero_MapSearcher;
+	Map SelectKRSPollingDrivenZero_MapSearcher(&SuperIndexSet, &NullElementSet, SelectKRSPollingDrivenZero_MapSearcherFunction);
 
 	bool InTestKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		using namespace KRSPDZ_MS_Parameter;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+
+		for (unsigned int midI = 0; midI < KRSPDZ_MS_MapNumber; midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(KRSPollingDrivenZero_MapSearcher, midI << 1);
+			ElementEqualFunction(ParaPair, Range);
+			if (GetBoolElement(Range)) {
+				return true;
+			}
+		}
+		GetBoolElement(Range) = false;
+		return true;
 	}
 
-	Map InTestKRSPollingDrivenZero_MapSearcher;
+	Map InTestKRSPollingDrivenZero_MapSearcher(&SuperIndexSet, &BoolSet, InTestKRSPollingDrivenZero_MapSearcherFunction);
 
 	bool ReleaseKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		using namespace KRSPDZ_MS_Parameter;
+		unsigned int midI;
+		for (midI = 0; midI < KRSPDZ_MS_MapNumber; midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(KRSPollingDrivenZero_MapSearcher, midI << 1));
+		}
+		ReleaseElementFunction(EmptyElement, KRSPollingDrivenZero_MapSearcher);
+		return true;
 	}
 
-	Map ReleaseKRSPollingDrivenZero_MapSearcher;
+	Map ReleaseKRSPollingDrivenZero_MapSearcher(&NullElementSet, &NullElementSet, ReleaseKRSPollingDrivenZero_MapSearcherFunction);
 
 	using namespace KRSPollingDrivenZero_Struct;
 
@@ -280,22 +318,30 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_PMapSet_Map), KRSPDZ_PMapSet_Select), NullElementSet)) {
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_PMapSet);
-			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_PMapSet_Map), KRSPDZ_PMapSet_Select)).MapActive(
-				ParaPair,
-				Range
-			);
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_PMapSet_Map), NullElementSet)) {
+
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_PMapSet_Map), KRSPDZ_PMapSet_Select), NullElementSet)) {
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_PMapSet);
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_PMapSet_Map), KRSPDZ_PMapSet_Select)).MapActive(
+					ParaPair,
+					Range
+				);
+			}
+
 		}
 
 		if (!NullElementSetTest(Range, NullElementSet)) {
 			return true;
 		}
 
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_UMapSet);
-		SelectUniversalMapSearcherOrderFunction(ParaPair, Range);
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_UMapSet), NullElementSet)) {
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_UMapSet);
+			SelectUniversalMapSearcherOrderFunction(ParaPair, Range);
+
+		}
 		
 		if (!NullElementSetTest(Range, NullElementSet)) {
 			return true;
@@ -428,7 +474,7 @@ namespace Q_A {
 					= GetUIntElement(ExpandAddress);
 			}
 
-			CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, KRSPDZ_MS_Replace << 1),
+			CopyElementFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, KRSPDZ_MS_Replace << 1),
 				GetEleOrder(ExpandNode, MapInformation));
 
 			GetEleOrder(ParaPair, 0) |= ExpandAddress;
@@ -459,7 +505,7 @@ namespace Q_A {
 				GetUIntElement(GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), 0)) = GetUIntElement(LastExpandAddress);
 				GetUIntElement(GetEleOrder(GetEleOrder(ExpandNode, AntecedentQuestionOrder), 1)) = 0;
 
-				CopyElementFunction(GetEleOrder(PollingDrivenZero_MapSearcher, midI << 1),
+				CopyElementFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, midI << 1),
 					GetEleOrder(ExpandNode, MapInformation));
 
 				GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) = QN_TraUntractable;
@@ -571,18 +617,23 @@ namespace Q_A {
 			if (GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) == QN_Tractable) {
 				GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) = QN_Wait;
 
-				GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 0) |= EmptyElement;
+				if (!NullElementSetTest(GetEleOrder(TractableNode, MapInformation), NullElementSet)) {
 
-				GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 1) |= Range;
+					GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 0) |= EmptyElement;
 
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, MapInformation);
-				GetEleOrder(ParaPair, 1) |= Range;
-				KRSPollingDrivenZeroConstructMapFunction(ParaPair, GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 2));
+					GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 1) |= Range;
 
-				ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_ActiveMap));
+					GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, MapInformation);
+					GetEleOrder(ParaPair, 1) |= Range;
+					KRSPollingDrivenZeroConstructMapFunction(ParaPair, GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 2));
+
+					ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_ActiveMap));
+				}
 
 				GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) = QN_Success;
 			}
+
+			ZeroElementFunction(EmptyElement, TractableNode);
 
 			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
 		}
@@ -685,20 +736,22 @@ namespace Q_A {
 	bool KRSPollingDrivenZeroRecursionMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace PDZRecursionStateCode;
-
-		if (NullElementSetTest(GetEleOrder(Range, KRSPDZ_QuestionMap), NullElementSet)){
-			return true;
-		}
+		using namespace QuestionFlowMap_Struct;
+		using namespace KRSSolutionManager_Struct;
 
 		while (1) {
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
+				break;
+			}
+			if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_QuestionMap), QFM_Parameter), QFM_End)) == 0 &&
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderEnd)) == 0) {
+				//break;
+			}
+
 			KRSPollingDrivenZeroRecursionReplaceFunction(EmptyElement, Range);
 			KRSPollingDrivenZeroRecursionActiveFunction(EmptyElement, Range);
 			KRSPollingDrivenZeroRecursionPushBackFunction(EmptyElement, Range);
 			KRSPollingDrivenZeroRecursionRecycleFunction(EmptyElement, Range);
-
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
-				break;
-			}
 		}
 
 		return true;
@@ -803,7 +856,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map KRSPollingDrigvenZeroRecyclePDFunction(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecyclePDFunction);
+	Map KRSPollingDrivenZeroRecyclePD(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecyclePDFunction);
 
 	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
 	{

@@ -2,12 +2,16 @@
 
 namespace Q_A{
 	namespace Code_Test {
-		bool KRSPollingDrivenTotalTestFunction(Element& Domain, Element& Range)
+		bool KRSPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range)
 		{
+			using namespace QuestionFlowMap_Struct;
+			using namespace KRSPollingDrivenZero_Struct;
+			using namespace QuestionNode_StateCode;
+
 			InitializeESMLibOrderFunction(EmptyElement, EmptyElement);
 			InitializeESMLibNameOrderFunction(EmptyElement, EmptyElement);
 			InitializeRecursionSuperIndexFunction(EmptyElement, EmptyElement);
-			InitializePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
+			InitializeKRSPollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
 			InitializePollingDrivenZeroZeroMapSuperIndexFunction(EmptyElement, EmptyElement);
 			NewUniversalMapSearcherOrderFunction(EmptyElement, UniversalMapSearcherElement);
 
@@ -19,6 +23,30 @@ namespace Q_A{
 
 			Element KRSPDZ;
 			NewKRSPollingDrivenZeroFunction(EmptyElement, KRSPDZ);
+
+			Element QuestionFlowMap;
+			NewQuestionFlowMapFunction(EmptyElement, QuestionFlowMap);
+			SetKRSPollingDrivenZeroQuestionMapFunction(QuestionFlowMap, KRSPDZ);
+
+			Element RecursionMap;
+			NewQuestionFlowMapFunction(EmptyElement, RecursionMap);
+
+			Element RecursionNode;
+			NewQuestionNodeFunction(EmptyElement, RecursionNode);
+			CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(RecursionNode, MapInformation));
+			GetUIntElement(GetEleOrder(RecursionNode, MapActiveState)) = QN_Pending;
+			ExpandQuestionFlowMapFunction(RecursionMap, UIntElement);
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) &= RecursionNode;
+			PutQuestionFlowMapFunction(ParaOrder, RecursionMap);
+
+			GetUIntElement(GetEleOrder(GetEleOrder(RecursionMap, QFM_FEAddress), QFM_PendingE))
+				= GetUIntElement(GetEleOrder(GetEleOrder(RecursionMap, QFM_FEAddress), QFM_PendingF))
+				= GetUIntElement(UIntElement);
+
+			SetKRSPollingDrivenZeroRecursionMapFunction(RecursionMap, KRSPDZ);
+
+			GetUIntElement(GetEleOrder(GetEleOrder(KRSPDZ, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZRecursionStateCode::PDZ_AskReplace;
 
 			Element EES;
 			NewElementEnvironmentSearcherFunction(EmptyElement, EES);
@@ -122,7 +150,7 @@ namespace Q_A{
 
 			ReleaseUniversalMapSearcherOrderFunction(EmptyElement, UniversalMapSearcherElement);
 			ReleaseRecursionSuperIndexFunction(EmptyElement, EmptyElement);
-			ReleasePollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
+			ReleaseKRSPollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
 			ReleasePollingDrivenZeroZeroMapSuperIndexFunction(EmptyElement, EmptyElement);
 			ReleaseESMLibOrderFunction(EmptyElement, EmptyElement);
 			ReleaseESMLibNameOrderFunction(EmptyElement, EmptyElement);
@@ -130,6 +158,6 @@ namespace Q_A{
 			return true;
 		}
 
-		Map KRSPollingDrivenTotalTest(&NullElementSet, &NullElementSet, KRSPollingDrivenTotalTestFunction);
+		Map KRSPollingDrivenTotalTest(&NullElementSet, &NullElementSet, KRSPollingDrivenZeroTotalTestFunction);
 	}
 }

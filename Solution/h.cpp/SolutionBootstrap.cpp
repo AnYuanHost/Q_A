@@ -1145,8 +1145,11 @@ namespace Q_A {
 		{
 			using namespace IntentionalityCreater;
 
+			InitializeESMLibOrderFunction(EmptyElement, EmptyElement);
+			InitializeESMLibNameOrderFunction(EmptyElement, EmptyElement);
+
 			CreateIntentionality_SBIIAOIFunction(EmptyElement, EmptyElement);
-			//CreateIntentionality_SBCNMIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBCNMIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBCNSIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBCNIIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBCNILIFunction(EmptyElement, EmptyElement);
@@ -1159,6 +1162,9 @@ namespace Q_A {
 			CreateIntentionality_SBILSEESIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBILIIFunction(EmptyElement, EmptyElement);
 
+			ReleaseESMLibOrderFunction(EmptyElement, EmptyElement);
+			ReleaseESMLibNameOrderFunction(EmptyElement, EmptyElement);
+
 			return true;
 		}
 
@@ -1168,7 +1174,6 @@ namespace Q_A {
 	namespace Code_Test {
 		bool SolutionBootstrapBaseTestFunction(Element& Domain, Element& Range)
 		{
-
 
 			return true;
 		}
