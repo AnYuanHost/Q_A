@@ -74,6 +74,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionBootstrap", "Soluti
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Intentionality", "Intentionality\Intentional.vcxproj", "{733109B6-A6C7-42BF-BC59-420F20277740}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "KRS_Lib", "KRS_Lib\KRS_Lib.vcxproj", "{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -241,6 +243,14 @@ Global
 		{733109B6-A6C7-42BF-BC59-420F20277740}.Release|x64.Build.0 = Release|x64
 		{733109B6-A6C7-42BF-BC59-420F20277740}.Release|x86.ActiveCfg = Release|Win32
 		{733109B6-A6C7-42BF-BC59-420F20277740}.Release|x86.Build.0 = Release|Win32
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Debug|x64.ActiveCfg = Debug|x64
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Debug|x64.Build.0 = Debug|x64
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Debug|x86.ActiveCfg = Debug|Win32
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Debug|x86.Build.0 = Debug|Win32
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Release|x64.ActiveCfg = Release|x64
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Release|x64.Build.0 = Release|x64
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Release|x86.ActiveCfg = Release|Win32
+		{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
