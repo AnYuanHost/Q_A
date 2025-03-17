@@ -16,9 +16,8 @@ namespace Q_A {
 			constexpr unsigned int		SEES_SI_PageSize			= 2;
 			constexpr unsigned int		SEES_SI_ExpandPage			= 3;
 			constexpr unsigned int		SEES_SI_RetainPage			= 4;
-			constexpr unsigned int		SEES_SI_PageEnd				= 5;
-			constexpr unsigned int		SEES_SI_End					= 6;
-			constexpr unsigned int		SEES_SI_LazySize			= 7;
+			constexpr unsigned int		SEES_SI_End					= 5;
+			constexpr unsigned int		SEES_SI_LazySize			= 6;
 	}
 
 	bool SuperIndexSubEESTest(Element& Ele, Set& S);
