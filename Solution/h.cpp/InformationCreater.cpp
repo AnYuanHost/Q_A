@@ -2,6 +2,20 @@
 
 namespace Q_A {
 
+	bool InformationToNodeDomainSubEESFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map InformationToNodeDomainSubEES(&StreamSet, &NullElementSet, InformationToNodeDomainSubEESFunction);
+
+	bool InformationToNodeDomainInformationFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map InformationToNodeDomainInformation(&StreamSet, &NullElementSet, InformationToNodeDomainInformationFunction);
+
 	bool RecursionUIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
