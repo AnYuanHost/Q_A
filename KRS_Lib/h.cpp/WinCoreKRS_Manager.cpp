@@ -28,6 +28,20 @@ namespace Q_A {
 
 	bool ReadDictionariesCoreKRSObjectFunction(Element& Domain, Element& Range)
 	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = GetEleOrderSize(Domain);
+
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, CoreKRSObject_Dictionaries));
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI += 2) {
+			CopyElementFunction(GetEleOrder(Domain, midI), GetEleOrder(GetEleOrder(Range, CoreKRSObject_Dictionaries), midI));
+
+			GetEleOrder(GetEleOrder(Range, CoreKRSObject_Dictionaries), midI | 0x1).KeySpace = (char*)GetProcAddress((HMODULE)GetEleOrder(Range, CoreKRSObject_Dll).KeySpace, GetEleOrder(Domain, midI | 0x1).KeySpace);
+		}
+
 		return true;
 	}
 
