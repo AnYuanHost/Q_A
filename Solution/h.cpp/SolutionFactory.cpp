@@ -680,14 +680,18 @@ namespace Q_A {
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
 
 		GetUIntElement(UIntElement) = OrderSize;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		unsigned int midI;
 		for (midI = 0; midI < OrderSize; midI++) {
-			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 1), *(((unsigned int*)GetEleOrder(Domain, 0).KeySpace) + Offset)),
-				GetEleOrder(Range, midI));
+			GetUIntElement(UIntElement) = *((unsigned int*)GetEleOrder(Domain, 0).KeySpace + Offset);
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			GetSuperIndexDictionariesFunction(ParaPair, GetEleOrder(Range, midI));
 			Offset++;
 		}
 

@@ -2188,6 +2188,69 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 	Map ReleaseEES_SIS(&NullElementSet, &ElementEnvironmentSearcher, ReleaseEES_SISFunction);
 
+	bool SuperIndexDictionariesTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(Ele); midI++) {
+				if (!SuperIndexSetTest(GetEleOrder(Ele, midI), SuperIndexSet)) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		return false;
+	}
+
+	Set SuperIndexDictionaries(EmptyElement, SuperIndexDictionariesTest);
+
+	bool NewSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		UIntNewElementOrderFunction(Domain, Range);
+
+		return true;
+	}
+
+	Map NewSuperIndexDictionaries(&UIntSet, &NullElementSet, NewSuperIndexDictionariesFunction);
+
+	bool SetSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 0))), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 0))));
+
+		return true;
+	}
+
+	Map SetSuperIndexDictionaries(&OrderedPairSet, &SuperIndexDictionaries, SetSuperIndexDictionariesFunction);
+
+	bool GetSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 1), GetUIntElement(GetEleOrder(Domain, 0))), Range);
+
+		return true;
+	}
+
+	Map GetSuperIndexDictionaires(&OrderedPairSet, &NullElementSet, GetSuperIndexDictionariesFunction);
+
+	bool ReleaseSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseSuperIndexDictionaries(&NullElementSet, &SuperIndexDictionaries, ReleaseSuperIndexDictionariesFunction);
+
 	namespace Code_Test {
 		bool EESTotalTestFunction(Element& Domain, Element& Range)
 		{

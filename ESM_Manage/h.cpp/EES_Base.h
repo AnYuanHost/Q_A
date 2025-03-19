@@ -229,6 +229,26 @@ constexpr unsigned int		EESGetMap		= 4;
 
 	extern Map ReleaseEES_SIS;
 
+	bool SuperIndexDictionariesTest(Element& Ele, Set& S);
+
+	extern Set SuperIndexDictionaries;
+
+	bool NewSuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewSuperIndexDictionaries;
+
+	bool SetSuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SetSuperIndexDictionaries;
+
+	bool GetSuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map GetSuperIndexDictionaries;
+
+	bool ReleaseSuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSuperIndexDictionaries;
+
 	namespace Code_Test {
 		bool EESTotalTestFunction(Element& Domain, Element& Range);
 
