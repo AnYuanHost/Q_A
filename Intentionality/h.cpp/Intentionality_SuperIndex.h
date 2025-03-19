@@ -21,6 +21,10 @@ namespace Q_A {
 		constexpr unsigned int GPIS						= 15;
 		constexpr unsigned int GPISEES					= 16;
 		constexpr unsigned int GPII						= 17;
+		constexpr unsigned int SBICNMI					= 18;
+		constexpr unsigned int SBICNSI					= 19;
+		constexpr unsigned int SBICNII					= 20;
+		constexpr unsigned int SBICNILI					= 21;
 
 	}
 }

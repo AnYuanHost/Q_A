@@ -67,6 +67,22 @@ namespace Q_A {
 		bool CreateIntentionality_SBILIIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateIntentionality_SBILII;
+
+		bool CreateIntentionality_SBICNMIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBICNMI;
+
+		bool CreateIntentionality_SBICNSIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBICNSI;
+
+		bool CreateIntentionality_SBICNIIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBICNII;
+
+		bool CreateIntentionality_SBICNILIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBICNILI;
 	}
 
 	namespace IntentionalityKnowledge_Test {
