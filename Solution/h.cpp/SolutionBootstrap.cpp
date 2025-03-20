@@ -179,6 +179,90 @@ namespace Q_A {
 
 	bool SelectAllBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element CycleAddress;
+		NewUIntElementFunction(EmptyElement, CycleAddress);
+		Element CycleNextAddress;
+		NewUIntElementFunction(EmptyElement, CycleNextAddress);
+
+		FirstProcessedQuestionFlowMapFunction(GetEleOrder(Domain, 0), CycleAddress);
+
+		unsigned int PendingNumber = 0;
+
+		while (1) {
+			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
+			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
+
+			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+
+			PendingNumber++;
+		}
+
+		if (PendingNumber == 0) {
+			return true;
+		}
+
+		Element PendingOrder;
+
+		GetUIntElement(UIntElement) = PendingNumber;
+		UIntNewElementOrderFunction(UIntElement, PendingOrder);
+
+		FirstProcessedQuestionFlowMapFunction(GetEleOrder(Domain, 0), CycleAddress);
+
+		PendingNumber = 0;
+
+		Element ZeroElement;
+		Element SuperIndex;
+
+		while (1) {
+			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
+			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
+
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
+			ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(ZeroElement, MapInformation);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			SelectBootstrapCaptureDictionariesFunction(ParaPair, SuperIndex);
+
+			if (!NullElementSetTest(SuperIndex, NullElementSet)) {
+				NewOrderedPairFunction(EmptyElement, GetEleOrder(PendingOrder, PendingNumber));
+				CopyElementFunction(CycleAddress, GetEleOrder(GetEleOrder(PendingOrder, PendingNumber), 0));
+				GetEleOrder(GetEleOrder(PendingOrder, PendingNumber), 1) &= SuperIndex;
+				
+				PendingNumber++;
+			}
+
+			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+		}
+
+		GetUIntElement(UIntElement) = PendingNumber;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		unsigned int midI;
+		for (midI = 0; midI < PendingNumber; midI++) {
+			GetEleOrder(Range, midI) &= GetEleOrder(PendingOrder, midI);
+		}
+
 		return true;
 	}
 
