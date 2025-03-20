@@ -44,6 +44,10 @@ namespace Q_A {
 
 	extern Map ReleaseBootstrapCaptureDictionaries;
 
+	bool BootstrapCaptureOutTestFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapCaptureOutTest;
+
 	namespace IntentionalityCreater {
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range);
 

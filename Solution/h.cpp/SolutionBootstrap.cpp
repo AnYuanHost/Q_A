@@ -281,6 +281,15 @@ namespace Q_A {
 
 	Map ReleaseBootstrapCaptureDictionaries(&NullElementSet, &BootstrapCaptureDictionaries, ReleaseBootstrapCaptureDictionariesFunction);
 
+	bool BootstrapCaptureOutTestFunction(Element& Domain, Element& Range)
+	{
+		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) > (GetEleOrderSize(GetEleOrder(Domain, 1)) / 2);
+
+		return true;
+	}
+
+	Map BootstrapCaptureOutTest(&OrderedPairSet, &BoolSet, BootstrapCaptureOutTestFunction);
+
 	namespace IntentionalityCreater {
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range)
 		{
