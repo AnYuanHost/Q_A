@@ -2,6 +2,201 @@
 
 namespace Q_A {
 
+	using namespace BootstrapCaptureDictionaries_Struct;
+
+	bool BootstrapCaptureDictionariesTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, BootstrapCapture_Order), ElementOrderSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, BootstrapCapture_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele, BootstrapCapture_Parameter)) == 1) {
+						if (!UIntSetTest(GetEleOrder(GetEleOrder(Ele, BootstrapCapture_Parameter), BootstrapCapture_Number), UIntSet)) {
+							return false;
+						}
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	Set BootstrapCaptureDictionaries(EmptyElement, BootstrapCaptureDictionariesTest);
+
+	bool NewBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		GetUIntElement(UIntElement) = 1;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, BootstrapCapture_Parameter));
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number)) = 0;
+
+		return true;
+	}
+
+	Map NewBootstrapCaptureDictionaries(&NullElementSet, &NullElementSet, NewBootstrapCaptureDictionariesFunction);
+
+	bool LoginBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+
+		unsigned int midI;
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), midI), BootstrapCapture_SuperIndex);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element EleOrder;
+
+		GetUIntElement(UIntElement) = OrderSize + 1;
+		UIntNewElementOrderFunction(UIntElement, EleOrder);
+
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI);
+		}
+
+		NewOrderedPairFunction(EmptyElement, GetEleOrder(EleOrder, OrderSize));
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(EleOrder, OrderSize), BootstrapCapture_SuperIndex));
+		GetEleOrder(GetEleOrder(EleOrder, OrderSize), BootstrapCapture_Dictionaries) &= GetEleOrder(Domain, 1);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BootstrapCapture_Order));
+		GetEleOrder(Range, BootstrapCapture_Order) &= EleOrder;
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number))++;
+
+		return true;
+	}
+
+	Map LoginBootstrapCaptureDictionaries(&OrderedPairSet, &BootstrapCaptureDictionaries, LoginBootstrapCaptureDictionariesFunction);
+
+	bool LogoutBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+
+		unsigned int midI;
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_SuperIndex);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				break;
+			}
+		}
+
+		if (midI == OrderSize) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element EleOrder;
+		GetUIntElement(UIntElement) = OrderSize - 1;
+		UIntNewElementOrderFunction(UIntElement, EleOrder);
+
+		unsigned int Index = midI;
+		for (midI = 0; midI < Index; midI++) {
+			GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI);
+		}
+
+		unsigned int midJ;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_SuperIndex));
+		for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries)); midJ++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries), midJ));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI));
+
+		for (midI++; midI < OrderSize; midI++) {
+			GetEleOrder(EleOrder, midI - 1) &= GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI);
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BootstrapCapture_Order));
+		GetEleOrder(Range, BootstrapCapture_Order) &= EleOrder;
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number))--;
+
+		return true;
+	}
+
+	Map LogoutBootstrapCaptureDictionaries(&SuperIndexSet, &BootstrapCaptureDictionaries, LogoutBootstrapCaptureDictionariesFunction);
+
+	bool SelectBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int midI, midJ;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Parameter), BootstrapCapture_Number)); midI++) {
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries)); midJ+=2){
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries), midJ);
+				ElementEqualFunction(ParaPair, BoolElement);
+				if (GetBoolElement(BoolElement)) {
+					CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries), midJ | 0x1),
+						Range);
+					break;
+				}
+			}
+		}
+		
+
+		return true;
+	}
+
+	Map SelectBootstrapCaptureDictionaries(&OrderedPairSet, &NullElementSet, SelectBootstrapCaptureDictionariesFunction);
+
+	bool SelectAllBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map SelectAllBootstrapCaptureDictionaries(&ElementOrderSet, &NullElementSet, SelectAllBootstrapCaptureDictionariesFunction);
+
+	bool ReleaseBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
+	{
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BootstrapCapture_Parameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseBootstrapCaptureDictionaries(&NullElementSet, &BootstrapCaptureDictionaries, ReleaseBootstrapCaptureDictionariesFunction);
+
 	namespace IntentionalityCreater {
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range)
 		{
@@ -124,10 +319,10 @@ namespace Q_A {
 				Element MapSuperIndexOrder;
 				
 				Element MapNameAddress;
-				GetUIntElement(UIntElement) = 49;
+				GetUIntElement(UIntElement) = 46;
 				ResizeElementFunction(UIntElement, MapNameAddress);
-				memcpy_s(MapNameAddress.KeySpace, 49,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapName.txt", 49);
+				memcpy_s(MapNameAddress.KeySpace, 46,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapName.txt", 46);
 
 				Element MapNameFstream;
 				NewFstreamFunction(EmptyElement, MapNameFstream);
@@ -344,10 +539,10 @@ namespace Q_A {
 
 			{
 				Element NameAddress;
-				GetUIntElement(UIntElement) = 52;
+				GetUIntElement(UIntElement) = 49;
 				ResizeElementFunction(UIntElement, NameAddress);
-				memcpy_s(NameAddress.KeySpace, 52,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapNodeInLink.txt", 52);
+				memcpy_s(NameAddress.KeySpace, 49,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapNodeInLink.txt", 49);
 
 				Element UIntFstream;
 				NewFstreamFunction(EmptyElement, UIntFstream);
@@ -611,10 +806,10 @@ namespace Q_A {
 				unsigned int midI, OrderSize;
 
 				Element UIntAddress;
-				GetUIntElement(UIntElement) = 62;
+				GetUIntElement(UIntElement) = 59;
 				ResizeElementFunction(UIntElement, UIntAddress);
-				memcpy_s(UIntAddress.KeySpace, 62,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapInformationStruct.txt", 62);
+				memcpy_s(UIntAddress.KeySpace, 59,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapInformationStruct.txt", 59);
 
 				Element UIntFstream;
 				NewFstreamFunction(EmptyElement, UIntFstream);
@@ -706,10 +901,10 @@ namespace Q_A {
 				unsigned int OrderSize, midI;
 
 				Element SubEESAddress;
-				GetUIntElement(UIntElement) = 68;
+				GetUIntElement(UIntElement) = 65;
 				ResizeElementFunction(UIntElement, SubEESAddress);
-				memcpy_s(SubEESAddress.KeySpace, 68,
-					(char*)"..\\Txt..\\SolutionBootstrap\\BootstrapMapInformationSuperIndex.txt", 68);
+				memcpy_s(SubEESAddress.KeySpace, 65,
+					(char*)"..\\Txt..\\SolutionBootstrap\\BootstrapMapInformationSuperIndex.txt", 65);
 
 				Element SubEESFstream;
 				NewFstreamFunction(EmptyElement, SubEESFstream);
@@ -785,10 +980,10 @@ namespace Q_A {
 				unsigned int Size;
 
 				Element InformationAddress;
-				GetUIntElement(UIntElement) = 55;
+				GetUIntElement(UIntElement) = 52;
 				ResizeElementFunction(UIntElement, InformationAddress);
-				memcpy_s(InformationAddress.KeySpace, 55,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapInformation.txt", 55);
+				memcpy_s(InformationAddress.KeySpace, 52,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapInformation.txt", 52);
 
 				Element InformationFstream;
 				NewFstreamFunction(EmptyElement, InformationFstream);
@@ -895,10 +1090,10 @@ namespace Q_A {
 
 			{
 				Element UIntAddress;
-				GetUIntElement(UIntElement) = 63;
+				GetUIntElement(UIntElement) = 60;
 				ResizeElementFunction(UIntElement, UIntAddress);
-				memcpy_s(UIntAddress.KeySpace, 63,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapLoginInformationStruct.txt", 63);
+				memcpy_s(UIntAddress.KeySpace, 60,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapLoginInformationStruct.txt", 60);
 
 				Element UIntFstream;
 				NewFstreamFunction(EmptyElement, UIntFstream);
@@ -985,10 +1180,10 @@ namespace Q_A {
 				unsigned int midI, OrderSize;
 
 				Element UIntAddress;
-				GetUIntElement(UIntElement) = 66;
+				GetUIntElement(UIntElement) = 63;
 				ResizeElementFunction(UIntElement, UIntAddress);
-				memcpy_s(UIntAddress.KeySpace, 66,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapLoginInformationSuperIndex.txt", 66);
+				memcpy_s(UIntAddress.KeySpace, 63,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapLoginInformationSuperIndex.txt", 63);
 
 				Element UIntFstream;
 				NewFstreamFunction(EmptyElement, UIntFstream);
@@ -1071,10 +1266,10 @@ namespace Q_A {
 				unsigned int midI, OrderSize, Offset;
 
 				Element StringAddress;
-				GetUIntElement(UIntElement) = 57;
+				GetUIntElement(UIntElement) = 54;
 				ResizeElementFunction(UIntElement, StringAddress);
-				memcpy_s(StringAddress.KeySpace, 57,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapLoginInformation.txt", 57);
+				memcpy_s(StringAddress.KeySpace, 54,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapLoginInformation.txt", 54);
 
 				Element StringFstream;
 				NewFstreamFunction(EmptyElement, StringFstream);
@@ -1171,10 +1366,10 @@ namespace Q_A {
 			{
 				Element InfAddress;
 
-				GetUIntElement(UIntElement) = 64;
+				GetUIntElement(UIntElement) = 61;
 				ResizeElementFunction(UIntElement, InfAddress);
-				memcpy_s(InfAddress.KeySpace, 64,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeMapInformation.txt", 64);
+				memcpy_s(InfAddress.KeySpace, 61,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeMapInformation.txt", 61);
 
 				Element InfFstream;
 				NewFstreamFunction(EmptyElement, InfFstream);
@@ -1269,10 +1464,10 @@ namespace Q_A {
 			{
 				Element UIntAddress;
 				
-				GetUIntElement(UIntElement) = 58;
+				GetUIntElement(UIntElement) = 55;
 				ResizeElementFunction(UIntElement, UIntAddress);
-				memcpy_s(UIntAddress.KeySpace, 58,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeMapState.txt", 58);
+				memcpy_s(UIntAddress.KeySpace, 55,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeMapState.txt", 55);
 
 				Element UIntFstream;
 				NewFstreamFunction(EmptyElement, UIntFstream);
@@ -1401,10 +1596,10 @@ namespace Q_A {
 			{
 				Element UIntAddress;
 
-				GetUIntElement(UIntElement) = 60;
+				GetUIntElement(UIntElement) = 54;
 				ResizeElementFunction(UIntElement, UIntAddress);
-				memcpy_s(UIntAddress.KeySpace, 60,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeNodeInLink.txt", 60);
+				memcpy_s(UIntAddress.KeySpace, 54,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeNodeInLink.txt", 54);
 
 				Element UIntFstream;
 				NewFstreamFunction(EmptyElement, UIntFstream);

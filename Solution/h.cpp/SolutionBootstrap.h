@@ -7,6 +7,43 @@
 
 namespace Q_A {
 
+	namespace BootstrapCaptureDictionaries_Struct {
+		constexpr unsigned int BootstrapCapture_Order			= 0;
+			//Index
+				constexpr unsigned int BootstrapCapture_SuperIndex		= 0;
+				constexpr unsigned int BootstrapCapture_Dictionaries	= 1;
+		constexpr unsigned int BootstrapCapture_Parameter		= 1;
+			constexpr unsigned int BootstrapCapture_Number			= 0;
+	}
+
+	bool BootstrapCaptureDictionariesTest(Element& Ele, Set& S);
+
+	extern Set BootstrapCaptureDictionaries;
+
+	bool NewBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewBootstrapCaptureDictionaries;
+
+	bool LoginBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginBootstrapCaptureDictionaries;
+
+	bool LogoutBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutBootstrapCaptureDictionaries;
+
+	bool SelectBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SelectBootstrapCaptureDictionaries;
+
+	bool SelectAllBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SelectAllBootstrapCaptureDictionaries;
+
+	bool ReleaseBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseBootstrapCaptureDictionaries;
+
 	namespace IntentionalityCreater {
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range);
 
