@@ -220,4 +220,35 @@ namespace Q_A {
 	}
 
 	Map PutIntentionalityObject(&OrderedPairSet, &IntentionalityObjectSet, PutIntentionalityObjectFunction);
+
+	bool SortIntentionalityObjectFunction(Element& Domain, Element& Range)
+	{
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		bool SwapState;
+
+		unsigned int midI, midJ;
+		for (midI = GetEleOrderSize(Range); midI > 0; midI--) {
+			SwapState = true;
+			for (midJ = 1; midJ < midI; midJ++) {
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, midJ - 1), 0);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, midJ), 0);
+				SuperIndexLessFunction(ParaPair, BoolElement);
+				if (!GetBoolElement(BoolElement)) {
+					SwapElementFunction(GetEleOrder(Range, midJ - 1), GetEleOrder(Range, midJ));
+					SwapState = false;
+				}
+			}
+			if (SwapState) {
+				break;
+			}
+		}
+
+		return true;
+	}
+
+	Map SortIntentionalityObject(&NullElementSet, &IntentionalityObjectSet, SortIntentionalityObjectFunction);
 }

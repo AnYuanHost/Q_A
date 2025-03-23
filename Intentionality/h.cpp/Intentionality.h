@@ -38,4 +38,8 @@ namespace Q_A {
 	bool PutIntentionalityObjectFunction(Element& Domain, Element& Range);
 
 	extern Map PutIntentionalityObject;
+
+	bool SortIntentionalityObjectFunction(Element& Domain, Element& Range);
+
+	extern Map SortIntentionalityObject;
 }
