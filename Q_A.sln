@@ -62,6 +62,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Solution", "Solution\Soluti
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionBootstrap", "SolutionBootstrap", "{FD606EF1-FF28-4F23-AFBA-817596779F90}"
 	ProjectSection(SolutionItems) = preProject
+		Txt\SolutionBootstrap\BootstrapInitializeInformationInformation.txt = Txt\SolutionBootstrap\BootstrapInitializeInformationInformation.txt
 		Txt\SolutionBootstrap\BootstrapInitializeMapInformation.txt = Txt\SolutionBootstrap\BootstrapInitializeMapInformation.txt
 		Txt\SolutionBootstrap\BootstrapInitializeMapState.txt = Txt\SolutionBootstrap\BootstrapInitializeMapState.txt
 		Txt\SolutionBootstrap\BootstrapInitializeNodeInLink.txt = Txt\SolutionBootstrap\BootstrapInitializeNodeInLink.txt

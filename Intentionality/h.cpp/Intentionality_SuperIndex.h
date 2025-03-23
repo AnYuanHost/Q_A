@@ -25,6 +25,10 @@ namespace Q_A {
 		constexpr unsigned int SBICNSI					= 19;
 		constexpr unsigned int SBICNII					= 20;
 		constexpr unsigned int SBICNILI					= 21;
+		constexpr unsigned int SBICNISI					= 22;
+		constexpr unsigned int SBICNISEESI				= 23;
+		constexpr unsigned int SBICNIII					= 24;
+		constexpr unsigned int HDC						= 25;
 
 	}
 }

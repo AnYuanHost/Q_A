@@ -49,6 +49,14 @@ namespace Q_A {
 	extern Map BootstrapCaptureOutTest;
 
 	namespace IntentionalityCreater {
+		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range);
+
+		extern Map FstreamReadInformationStructInformation;
+
+		bool FstreamReadInformationSubEESInformationFunction(Element& Domain, Element& Range);
+
+		extern Map FstreamReadInformationSubEESInformation;
+
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateIntentionality_SBIIAOI;
@@ -124,6 +132,18 @@ namespace Q_A {
 		bool CreateIntentionality_SBICNILIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateIntentionality_SBICNILI;
+
+		bool CreateIntentionality_SBICNISIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBICNISI;
+
+		bool CreateIntentionality_SBICNISEESIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBICNISEESI;
+
+		bool CreateIntentionality_SBICNIIIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBICNIII;
 	}
 
 	namespace IntentionalityKnowledge_Test {
