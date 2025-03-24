@@ -17,7 +17,6 @@ namespace Q_A{
 							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_SI_Parameter), SEES_SI_PageSize), UIntSet) &&
 							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_SI_Parameter), SEES_SI_ExpandPage), UIntSet) &&
 							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_SI_Parameter), SEES_SI_RetainPage), UIntSet) &&
-							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_SI_Parameter), SEES_SI_PageEnd), UIntSet) &&
 							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_SI_Parameter), SEES_SI_End), UIntSet) &&
 							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SEES_SI_Parameter), SEES_SI_LazySize), UIntSet))) {
 							return false;

@@ -5,28 +5,8 @@
 
 namespace Q_A {
 	namespace Code_Test{
-		bool NewOrderedPairTestFunction(Element& Domain, Element& Range);
+		bool ESMbaseTotalTestFunction(Element& Domain, Element& Range);
 
-		extern Map NewOrderedPairTest;
-
-		bool CopyElementPairTestFunction(Element& Domain, Element& Range);
-
-		extern Map CopyElementPairTest;
-
-		bool GetPairFirstElementTestFunction(Element& Domain, Element& Range);
-
-		extern Map GetPairFirstElementTest;
-
-		bool GetPairSecoundElementTestFunction(Element& Domain, Element& Range);
-
-		extern Map GetPairSecoundElementTest;
-
-		bool PutPairFirstElementTestFunction(Element& Domain, Element& Range);
-
-		extern Map PutPairFirstElementTest;
-
-		bool PutPairSecoundElementTestFunction(Element& Domain, Element& Range);
-
-		extern Map PutPairSecoundElementTest;
+		extern Map ESMbaseTotalTest;
 	}
 }
