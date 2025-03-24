@@ -433,6 +433,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -544,6 +545,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -608,6 +610,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -671,6 +674,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -786,6 +790,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -839,6 +844,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -892,6 +898,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -999,6 +1006,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1058,6 +1066,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1171,6 +1180,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1259,6 +1269,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1345,6 +1356,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1446,6 +1458,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1546,6 +1559,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1627,6 +1641,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1678,6 +1693,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1794,6 +1810,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1851,6 +1868,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1910,6 +1928,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2024,6 +2043,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2052,7 +2072,7 @@ namespace Q_A {
 			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
 
 			Element IntentionalityObject;
-			GetUIntElement(UIntElement) = 2;
+			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
@@ -2061,12 +2081,22 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
-			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			GetUIntElement(UIntElement) = ISIOffset + GPIS;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBIILSI;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 
-			{
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBIILSEESI;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 1));
 
-			}
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 3));
+			GetUIntElement(UIntElement) = ISIOffset + GPII;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 1));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2075,7 +2105,8 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
-
+			
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2128,6 +2159,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2181,6 +2213,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2234,6 +2267,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
