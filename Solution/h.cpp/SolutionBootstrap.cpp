@@ -813,7 +813,7 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalitySuperIndex;
-			GetUIntElement(UIntElement) = ISIOffset + SBIILI;
+			GetUIntElement(UIntElement) = ISIOffset + SBILI;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
 			Element Address;
@@ -1912,10 +1912,10 @@ namespace Q_A {
 
 			{
 				Element UIntAddress;
-				GetUIntElement(UIntElement) = 61;
+				GetUIntElement(UIntElement) = 65;
 				ResizeElementFunction(UIntElement, UIntAddress);
-				memcpy_s(UIntAddress.KeySpace, 61,
-					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeInformationSubEES.txt", 61);
+				memcpy_s(UIntAddress.KeySpace, 65,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeInformationSuperIndex.txt", 65);
 
 				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
@@ -1976,7 +1976,6 @@ namespace Q_A {
 				ResizeElementFunction(UIntElement, InformationAddress);
 				memcpy_s(InformationAddress.KeySpace, 66,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeInformationInformation.txt", 66);
-
 
 				unsigned int OrderSize, midI, Offset;
 				unsigned int Size;
@@ -2148,7 +2147,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element UIntAddress;
+				GetUIntElement(UIntElement) = 65;
+				ResizeElementFunction(UIntElement, UIntAddress);
+				memcpy_s(UIntAddress.KeySpace, 65,
+					(char*)"..\\Txt\\SolutionBootstrap\\BoostrapInitializeLoginInformationStruct.txt", 65);
 
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2170,7 +2175,7 @@ namespace Q_A {
 			return true;
 		}
 
-		Map CreateIntentioanlity_SBIILISI(&NullElementSet, &NullElementSet, CreateIntentionality_SBIILISIFunction);
+		Map CreateIntentioanlity_SBIILISI(&NullElementSet, &NullElementSet, CreateIntentionality_SBIILSIFunction);
 
 		bool CreateIntentionality_SBIILSEESIFunction(Element& Domain, Element& Range)
 		{
@@ -2202,7 +2207,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element UIntAddress;
+				GetUIntElement(UIntElement) = 70;
+				ResizeElementFunction(UIntElement, UIntAddress);
+				memcpy_s(UIntAddress.KeySpace, 70,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeLoginInformationSuperIndex.txt", 70);
 
+				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2256,7 +2267,67 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element InformationAddress;
+				GetUIntElement(UIntElement) = 71;
+				ResizeElementFunction(UIntElement, InformationAddress);
+				memcpy_s(InformationAddress.KeySpace, 71,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeLoginInformationInformation.txt", 71);
 
+				unsigned int OrderSize, midI, Offset;
+				unsigned int Size;
+
+				Element InformationFstream;
+				NewFstreamFunction(EmptyElement, InformationFstream);
+
+				OpenFstreamFunction(InformationAddress, InformationFstream);
+
+				WinFileGetUIntFunction(InformationFstream, UIntElement);
+				OrderSize = GetUIntElement(UIntElement);
+
+				Element InformationOrder;
+				UIntNewElementOrderFunction(UIntElement, InformationOrder);
+
+				Size = 0;
+				for (midI = 0; midI < OrderSize; midI++) {
+					WinFileGetUIntFunction(InformationFstream, UIntElement);
+
+					switch (GetUIntElement(UIntElement)) {
+					case 1:
+						WinFileGetUIntFunction(InformationFstream, UIntElement);
+						New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+						Get8BitElement(GetEleOrder(InformationOrder, midI)) = (unsigned char)GetUIntElement(UIntElement);
+
+						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+						break;
+					case 2:
+						Element StringElement;
+						NewStringFunction(EmptyElement, StringElement);
+						WinFileGetStringFunction(InformationFstream, StringElement);
+						StringToStreamFunction(StringElement, GetEleOrder(InformationOrder, midI));
+
+						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+
+						ReleaseStringFunction(EmptyElement, StringElement);
+						break;
+					}
+				}
+
+				GetUIntElement(UIntElement) = Size;
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+
+				Offset = 0;
+				for (midI = 0; midI < OrderSize; midI++) {
+					GetEleOrder(ParaPair, 0) |= GetEleOrder(InformationOrder, midI);
+					GetUIntElement(UIntElement) = Offset;
+					GetEleOrder(ParaPair, 1) |= UIntElement;
+					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+
+					Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+					ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+				}
+
+				CloseFstreamFunction(EmptyElement, InformationFstream);
+				ReleaseFstreamFunction(EmptyElement, InformationFstream);
 			}
 
 			Element IntentionalityFstream;

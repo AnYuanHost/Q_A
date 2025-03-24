@@ -10,7 +10,7 @@ namespace Q_A {
 		constexpr unsigned int SBCNSI					= 4;
 		constexpr unsigned int SBCNII					= 5;
 		constexpr unsigned int SBCNILI					= 6;
-		constexpr unsigned int SBIILI					= 7;
+		constexpr unsigned int SBILI					= 7;
 		constexpr unsigned int SBIAOI					= 8;
 		constexpr unsigned int SBCNISI					= 9;
 		constexpr unsigned int SBCNISEESI				= 10;
