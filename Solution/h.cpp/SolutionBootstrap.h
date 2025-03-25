@@ -160,6 +160,38 @@ namespace Q_A {
 		bool CreateIntentionality_SBIILIIFunction(Element& Domain, Element& Range);
 		
 		extern Map CreateIntentionlity_SBIILII;
+
+		bool CreateIntentionality_SBRIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBRI;
+
+		bool CreateIntentionality_SBRISIFunction(Element & Domain, Element & Range);
+
+		extern Map CreateIntentionality_SBRISI;
+
+		bool CreateIntentionality_SBRISEESIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionaliy_SBRISEESI;
+
+		bool CreateIntentionality_SBRIIIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBRIII;
+
+		bool CreateIntentionality_SBRLIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBRLI;
+
+		bool CreateIntentionality_SBRLISIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBRLISI;
+
+		bool CreateIntentionality_SBRLISEESIFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_SBRLISEESI;
+
+		bool CreateIntentionality_SBRLIIIFunction(Element& Domain, Element& Range);
+		
+		extern Map CreateIntentionality_SBRLIII;
 	}
 
 	namespace IntentionalityKnowledge_Test {

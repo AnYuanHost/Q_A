@@ -33,6 +33,14 @@ namespace Q_A {
 		constexpr unsigned int SBIILSI					= 27;
 		constexpr unsigned int SBIILSEESI				= 28;
 		constexpr unsigned int SBIILII					= 29;
+		constexpr unsigned int SBRI						= 30;
+		constexpr unsigned int SBRISI					= 31;
+		constexpr unsigned int SBRISEESI				= 32;
+		constexpr unsigned int SBRIII					= 33;
+		constexpr unsigned int SBRLI					= 34;
+		constexpr unsigned int SBRLISI					= 35;
+		constexpr unsigned int SBRLISEESI				= 37;
+		constexpr unsigned int SBRLIII					= 38;
 
 	}
 }
