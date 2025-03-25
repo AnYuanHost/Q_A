@@ -1,11 +1,301 @@
-<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36" version="26.0.16">
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36" version="26.1.0" pages="2">
   <diagram name="第 1 页" id="59OXW80xFXAAFZdu1Y2o">
     <mxGraphModel dx="1050" dy="618" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="AKh8kH7057vwy29uPE6s-1" value="" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="200" y="60" width="120" height="60" as="geometry" />
+        <mxCell id="AKh8kH7057vwy29uPE6s-1" value="胡塞尔通用人工智能" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="405" y="40" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-51" value="知识图谱模块" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="120" width="360" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-52" value="知识图谱管理" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="150" width="190" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-54" value="解决方案管理" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="690" y="150" width="170" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-55" value="意向性" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="190" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-56" value="质性" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="220" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-57" value="质料" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="250" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-58" value="" style="group" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="40" y="120" width="430" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-49" value="" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="140" y="260" width="290" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-26" value="" style="group" vertex="1" connectable="0" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry y="30" width="140" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-22" value="" style="group" vertex="1" connectable="0" parent="oXmG3ivZ2M8kYXYNNsFR-26">
+          <mxGeometry width="120" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-9" value="超索引检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-22">
+          <mxGeometry y="210" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-10" value="元素环境" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-22">
+          <mxGeometry y="270" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-11" value="" style="group" vertex="1" connectable="0" parent="oXmG3ivZ2M8kYXYNNsFR-22">
+          <mxGeometry width="120" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-3" value="总元素环境检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-11">
+          <mxGeometry width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-4" value="总元素环境检索器&lt;div&gt;子检索器管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-11">
+          <mxGeometry y="30" width="120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-16" value="" style="group" vertex="1" connectable="0" parent="oXmG3ivZ2M8kYXYNNsFR-22">
+          <mxGeometry y="100" width="120" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-8" value="" style="group" vertex="1" connectable="0" parent="oXmG3ivZ2M8kYXYNNsFR-16">
+          <mxGeometry width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-6" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-8">
+          <mxGeometry width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-7" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-8">
+          <mxGeometry x="20" width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-12" value="" style="group" vertex="1" connectable="0" parent="oXmG3ivZ2M8kYXYNNsFR-16">
+          <mxGeometry x="80" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-13" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-12">
+          <mxGeometry width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-14" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-12">
+          <mxGeometry x="20" width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-15" value="..." style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-12">
+          <mxGeometry x="-50" y="20" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-18" value="子检索器接口集合" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-22">
+          <mxGeometry y="70" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-20" value="超索引检索器&lt;div&gt;接口集合&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-22">
+          <mxGeometry y="170" width="120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-21" value="元素环境接口" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-22">
+          <mxGeometry y="240" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-25" value="总元素环境检索器接口集合" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-26">
+          <mxGeometry x="120" width="20" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-27" value="知识库零轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="140" y="30" width="290" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-28" value="问答流图&lt;div&gt;管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="140" y="60" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-29" value="轮询机&lt;div&gt;管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="230" y="60" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-30" value="解决方案&lt;div&gt;管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="330" y="60" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-31" value="问答流图&lt;div&gt;管理接口&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="140" y="100" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-32" value="轮询机&lt;div&gt;管理接口&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="230" y="100" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-33" value="解决方案&lt;div&gt;管理接口&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="330" y="100" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-34" value="内循环&lt;div&gt;问答流图&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="140" y="200" width="90" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-35" value="外循环&lt;div&gt;问答流图&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="140" y="140" width="90" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-36" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="230" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-37" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="310" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-38" value="..." style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="265" y="205" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-39" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="330" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-40" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="410" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-41" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="250" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-42" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="290" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-43" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="350" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-44" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="390" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-45" value="..." style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="365" y="205" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-47" value="轮询机&lt;div&gt;管理实例&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="230" y="140" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-48" value="解决方案&lt;div&gt;管理实例&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry x="330" y="140" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="oXmG3ivZ2M8kYXYNNsFR-50" value="虚拟机环境" style="whiteSpace=wrap;html=1;" vertex="1" parent="oXmG3ivZ2M8kYXYNNsFR-58">
+          <mxGeometry width="430" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="aSfpjT8VOBW8vIBnBN3N" name="第 2 页">
+    <mxGraphModel dx="1050" dy="618" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-1" value="" style="group" vertex="1" connectable="0" parent="1">
+          <mxGeometry x="100" y="80" width="470" height="390" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-44" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="-40" y="-20" width="510" height="410" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-2" value="" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="140" y="260" width="290" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-3" value="" style="group" vertex="1" connectable="0" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry y="30" width="140" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-4" value="" style="group" vertex="1" connectable="0" parent="kdqZTWShVtMG7x5QnzmT-3">
+          <mxGeometry width="120" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-5" value="超索引检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-4">
+          <mxGeometry y="210" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-6" value="元素环境" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-4">
+          <mxGeometry y="270" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-7" value="" style="group" vertex="1" connectable="0" parent="kdqZTWShVtMG7x5QnzmT-4">
+          <mxGeometry width="120" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-8" value="总元素环境检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-7">
+          <mxGeometry width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-9" value="总元素环境检索器&lt;div&gt;子检索器管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-7">
+          <mxGeometry y="30" width="120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-10" value="" style="group" vertex="1" connectable="0" parent="kdqZTWShVtMG7x5QnzmT-4">
+          <mxGeometry y="100" width="120" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-11" value="" style="group" vertex="1" connectable="0" parent="kdqZTWShVtMG7x5QnzmT-10">
+          <mxGeometry width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-12" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-11">
+          <mxGeometry width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-13" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-11">
+          <mxGeometry x="20" width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-14" value="" style="group" vertex="1" connectable="0" parent="kdqZTWShVtMG7x5QnzmT-10">
+          <mxGeometry x="80" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-15" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-14">
+          <mxGeometry width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-16" value="子检索器" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-14">
+          <mxGeometry x="20" width="20" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-17" value="..." style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-14">
+          <mxGeometry x="-50" y="20" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-18" value="子检索器接口集合" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-4">
+          <mxGeometry y="70" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-19" value="超索引检索器&lt;div&gt;接口集合&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-4">
+          <mxGeometry y="170" width="120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-20" value="元素环境接口" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-4">
+          <mxGeometry y="240" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-21" value="总元素环境检索器接口集合" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-3">
+          <mxGeometry x="120" width="20" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-22" value="知识库零轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="140" y="30" width="290" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-23" value="问答流图&lt;div&gt;管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="140" y="60" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-24" value="轮询机&lt;div&gt;管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="230" y="60" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-25" value="解决方案&lt;div&gt;管理模块&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="330" y="60" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-26" value="问答流图&lt;div&gt;管理接口&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="140" y="100" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-27" value="轮询机&lt;div&gt;管理接口&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="230" y="100" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-28" value="解决方案&lt;div&gt;管理接口&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="330" y="100" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-29" value="内循环&lt;div&gt;问答流图&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="140" y="200" width="90" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-30" value="外循环&lt;div&gt;问答流图&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="140" y="140" width="90" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-31" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="230" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-32" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="310" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-33" value="..." style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="265" y="205" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-34" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="330" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-35" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="410" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-36" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="250" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-37" value="轮询机" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="290" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-38" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="350" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-39" value="解决方案" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="390" y="180" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-40" value="..." style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="365" y="205" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-41" value="轮询机&lt;div&gt;管理实例&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="230" y="140" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-42" value="解决方案&lt;div&gt;管理实例&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="330" y="140" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-43" value="虚拟机环境" style="whiteSpace=wrap;html=1;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry width="430" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="kdqZTWShVtMG7x5QnzmT-45" value="键入标号" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="kdqZTWShVtMG7x5QnzmT-1">
+          <mxGeometry x="180" y="350" width="70" height="30" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
