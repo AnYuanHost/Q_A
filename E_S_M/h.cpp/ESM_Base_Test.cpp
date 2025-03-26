@@ -15,6 +15,8 @@ namespace Q_A {
 
 				Element midUIntElement;
 
+				Element ESMException;
+
 				Element NameTemplate;
 				NameTemplate.Size = 7;
 				NameTemplate.KeySpace = new char[7];
@@ -26,12 +28,13 @@ namespace Q_A {
 				NameTemplate.KeySpace[5] = '0';
 				NameTemplate.KeySpace[6] = '\0';
 
-
 				NewOrderedPairFunction(EmptyElement, ParameterPair);
 				NewUIntElementFunction(EmptyElement, UIntElement);
 				NewActiveMapFunction(EmptyElement, ActiveMapParameter);
 
-				GetUIntElement(UIntElement) = 3;
+				GetUIntElement(UIntElement) = 0;
+				GetUIntElement(ESMException) = GetUIntElement(UIntElement);
+
 				UIntNewElementOrderFunction(UIntElement, UIntElementOrder);
 				NewPointerElementFunction(EmptyElement, PointerElement);
 
@@ -40,22 +43,41 @@ namespace Q_A {
 				GetEleOrder(ParameterPair, 0) |= UIntElement;
 				GetEleOrder(ParameterPair, 1) |= NameTemplate;
 
+				Element first, second;
 				CopyOrderedPairFunction(ParameterPair, Parameter);
-				GetPairFirstElementFunction(UIntElement, Parameter);
-				GetPairSecoundElementFunction(UIntElement, Parameter);
-				PutPairFirstElementFunction(UIntElement, Parameter);
-				PutPairSecoundElementFunction(UIntElement, Parameter);
+				GetPairFirstElementFunction(first, Parameter);
+				GetPairSecoundElementFunction(second, Parameter);
+
+				if (GetUIntElement(first) != GetUIntElement(UIntElement) && GetUIntElement(second) != GetUIntElement(NameTemplate)) {
+					BoolState = false;
+					GetUIntElement(ESMException) = GetUIntElement(UIntElement);
+					throw ESMException;
+				}
+
+				PutPairFirstElementFunction(Parameter, first);
+				PutPairSecoundElementFunction(Parameter, second);
+
+				if (GetUIntElement(first) != GetUIntElement(UIntElement) && GetUIntElement(second) != GetUIntElement(NameTemplate)) {
+					BoolState = false;
+					throw ESMException;
+				}
 
 				UIntSuccessFunction(Parameter, midUIntElement);
 				ResizeElementFunction(UIntElement, midUIntElement);
 
-				GetUIntElement(UIntElement) = 2;
 				CopyElementFunction(UIntElement, midUIntElement);
+				GetUIntElement(UIntElement) = 2;
 				SwapElementFunction(UIntElement, midUIntElement);
+				CareElementFunction(UIntElement, midUIntElement);
+
+				if (GetUIntElement(midUIntElement) != 2) {
+					BoolState = false;
+					GetUIntElement(ESMException) = GetUIntElement(UIntElement);
+					throw ESMException;
+				}
 
 				ReleaseElementFunction(EmptyElement, midUIntElement);
 
-				CareElementFunction(UIntElement, midUIntElement);
 				ZeroElementFunction(EmptyElement, midUIntElement);
 
 				ActiveMapExecuteFunction(EmptyElement, ActiveMapParameter);
@@ -76,52 +98,92 @@ namespace Q_A {
 				UIntGetQuoteElementOrderFunction(ParameterPair, UIntElementOrder);
 				UIntPutElementOrderFunction(UIntElementOrder, Parameter);
 				PushElementOrderFunction(UIntElement, UIntElementOrder);
+
+				if (UIntElementOrder.KeySpace[7] != 2) {
+					BoolState = false;
+					throw ESMException;
+				}
+
 				ReleaseElementFunction(EmptyElement, ParameterPair);
 
 				GetEleOrder(ParameterPair, 0) |= UIntElement;
 				GetEleOrder(ParameterPair, 1) |= NameTemplate;
-				HeadPopElementOrderFunction(UIntElementOrder, ParameterPair);
-				TailPopElementOrderFunction(UIntElementOrder, ParameterPair);
-				RandomPopElementOrderFunction(UIntElementOrder, ParameterPair);
-				ReleaseElementFunction(EmptyElement, ParameterPair);
+				HeadPopElementOrderFunction(ParameterPair, first);
+				TailPopElementOrderFunction(ParameterPair, second);
+				RandomPopElementOrderFunction(ParameterPair, UIntElement);
+
+				ReleaseElementFunction(EmptyElement, UIntElement);
 
 				Element PointerSUIntPair;
+				GetEleOrder(PointerSUIntPair, 0) |= NameTemplate;
+				GetEleOrder(PointerSUIntPair, 1) |= UIntElement;
 				GetPointerSFunction(PointerSUIntPair, PointerElement);
+				ReleaseElementFunction(EmptyElement, PointerSUIntPair);
 				PutPointerSFunction(PointerElement, PointerSUIntPair);
+
 
 				Element BoolTest;
 				TwoCharEqualFunction(ParameterPair, BoolTest);
 
-				ElementEqualFunction(ParameterPair, BoolTest);
+				if (GetBoolElement(BoolTest) == false) {
+					BoolState = false;
+					throw ESMException;
+				}
 				ReleaseElementFunction(EmptyElement, BoolTest);
 
+				ElementEqualFunction(ParameterPair, BoolTest);
+
+				if (GetBoolElement(BoolTest) == false) {
+					BoolState = false;
+					throw ESMException;
+				}
+
+				ReleaseElementFunction(EmptyElement, BoolTest);
+				
 				Element ArrayElement;
 				PutArraySectionFunction(GetEleOrder(ParameterPair, 1), ArrayElement);
-				GetArraySectionFunction(ArrayElement, Parameter);
+				GetArraySectionFunction(ArrayElement, UIntElement);
+				if (UIntElement.KeySpace != GetEleOrder(ParameterPair, 1).KeySpace + (unsigned long long)sizeof(unsigned int) + (unsigned long long)UIntElement.Size * GetUIntElement(GetEleOrder(ParameterPair, 1))) {
+					BoolState = false;
+					throw ESMException;
+				}
+
 				ReleaseElementFunction(EmptyElement, Parameter);
 
+				GetUIntElement(UIntElement) = 3;
+				CarePointerFunction(UIntElement, PointerElement);
 				GetElementPointerFunction(PointerElement, Parameter);
-
-				CopySetElementFunction(ParameterPair, Parameter);
+				if (GetUIntElement(Parameter) != 3) {
+					BoolState = false;
+					GetUIntElement(ESMException) = GetUIntElement(UIntElement);
+					throw ESMException;
+				}
 				ReleaseElementFunction(EmptyElement, Parameter);
 
-				SetSetParameterFunction(Parameter, ParameterPair);
-				GetSetParameterFunction(UIntElement, Parameter);
-
-				CarePointerFunction(UIntElement, Parameter);
+				GetUIntElement(UIntElement) = 3;
+				Element settest;
+				Element setcopy;
+				SetSetParameterFunction(UIntElement, settest);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				CopySetElementFunction(settest, setcopy);
+				GetSetParameterFunction(setcopy, UIntElement);
+				if (GetUIntElement(UIntElement) != 3) {
+					BoolState = false;
+					throw ESMException;
+				}
 
 				EmptyMapFunction(EmptyElement, EmptyElement);
 
+				ReleaseElementFunction(EmptyElement, settest);
 				ReleaseElementFunction(EmptyElement, UIntElement);
 				ReleaseElementFunction(EmptyElement, ActiveMapParameter);
 				ReleaseElementFunction(EmptyElement, UIntElementOrder);
 				ReleaseElementFunction(EmptyElement, PointerElement);
 				ReleaseElementFunction(EmptyElement, NameTemplate);
 			}
-			catch (Element& ExceptionElement) {
+			catch (...) {
 				BoolState = false;
 			}
-			
 			return BoolState;
 		}
 
