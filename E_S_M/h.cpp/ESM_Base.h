@@ -46,21 +46,21 @@ namespace Q_A {
 
 	extern Map CopyOrderedPair;
 
-	bool GetPairFirstElementFunction(Element& Domain, Element& Range);
-
-	extern Map GetPairFirstElement;
-
-	bool GetPairSecoundElementFunction(Element& Doamin, Element& Range);
-
-	extern Map GetPairSecoundElement;
-
 	bool PutPairFirstElementFunction(Element& Domain, Element& Range);
 
 	extern Map PutPairFirstElement;
 
-	bool PutPairSecoundElementFunction(Element& Domain, Element& Range);
+	bool PutPairSecoundElementFunction(Element& Doamin, Element& Range);
 
 	extern Map PutPairSecoundElement;
+
+	bool GetPairFirstElementFunction(Element& Domain, Element& Range);
+
+	extern Map GetPairFirstElement;
+
+	bool GetPairSecoundElementFunction(Element& Domain, Element& Range);
+
+	extern Map GetPairSecoundElement;
 
 #define GetUIntElement(Ele) (*(unsigned int*)(Ele).KeySpace)
 
