@@ -1566,6 +1566,8 @@ namespace Q_A {
 			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+			return true;
 		}
 
 		Map CreateIntentionality_SBICNMI(&NullElementSet, &NullElementSet, CreateIntentionality_SBICNMIFunction);
@@ -1648,6 +1650,8 @@ namespace Q_A {
 			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+			return true;
 		}
 
 		Map CreateIntentionality_SBICNSI(&NullElementSet, &NullElementSet, CreateIntentionality_SBICNSIFunction);
@@ -1700,6 +1704,8 @@ namespace Q_A {
 			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+			return true;
 		}
 
 		Map CreateIntentionality_SBICNII(&NullElementSet, &NullElementSet, CreateIntentionality_SBICNIIFunction);
@@ -1755,7 +1761,6 @@ namespace Q_A {
 
 				unsigned int UIntLength;
 
-				Element UIntOrder;
 				UIntNewElementOrderFunction(UIntElement, UIntOrder);
 
 				unsigned int midI, midJ;
@@ -1817,6 +1822,8 @@ namespace Q_A {
 			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+			return true;
 		}
 
 		Map CreateIntentionality_SBICNILI(&NullElementSet, &NullElementSet, CreateIntentionality_SBICNILIFunction);
