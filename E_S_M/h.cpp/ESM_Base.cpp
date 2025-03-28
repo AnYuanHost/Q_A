@@ -78,7 +78,7 @@ namespace Q_A {
 
 	Map CopyOrderedPair(&OrderedPairSet, &NullElementSet, CopyOrderedPairFunction);
 
-	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
+	bool PutPairFirstElementFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, 0), NullElementSet)) {
 			throw Element(ExceptionCode::RezeroElement, nullptr);
@@ -87,9 +87,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetPairFirstElement(&UniversalSet, &OrderedPairSet, GetPairFirstElementFunction);
+	Map PutPairFirstElement(&UniversalSet, &OrderedPairSet, PutPairFirstElementFunction);
 
-	bool GetPairSecoundElementFunction(Element& Domain, Element& Range)
+	bool PutPairSecoundElementFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
 			throw Element(ExceptionCode::RezeroElement, nullptr);
@@ -98,23 +98,23 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetPairSecoundElement(&UniversalSet, &OrderedPairSet, GetPairSecoundElementFunction);
+	Map PutPairSecoundElement(&UniversalSet, &OrderedPairSet, PutPairSecoundElementFunction);
 
-	bool PutPairFirstElementFunction(Element& Domain, Element& Range)
+	bool GetPairFirstElementFunction(Element& Domain, Element& Range)
 	{
 		Range &= GetEleOrder(Domain,0);
 		return true;
 	}
 
-	Map PutPairFirstElement(&OrderedPairSet, &UniversalSet, PutPairFirstElementFunction);
+	Map GetPairFirstElement(&OrderedPairSet, &UniversalSet, GetPairFirstElementFunction);
 
-	bool PutPairSecoundElementFunction(Element& Domain, Element& Range) 
+	bool GetPairSecoundElementFunction(Element& Domain, Element& Range) 
 	{ 
 		Range &= GetEleOrder(Domain, 1);
 		return true;
 	}
 
-	Map PutPairSecoundElement(&OrderedPairSet, &UniversalSet, PutPairSecoundElementFunction);
+	Map GetPairSecoundElement(&OrderedPairSet, &UniversalSet, GetPairSecoundElementFunction);
 
 	bool UIntSetTest(Element& Ele, Set& S)
 	{

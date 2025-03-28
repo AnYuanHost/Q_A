@@ -363,6 +363,74 @@ namespace Q_A {
 
 		Map FstreamReadInformationSubEESInformation(&StreamSet, &NullElementSet, FstreamReadInformationSubEESInformationFunction);
 
+		bool BootstrapFstreamReadInformationInformationFunction(Element& Domain, Element& Range)
+		{
+
+			unsigned int OrderSize, midI, Offset;
+			unsigned int Size;
+
+			Element InformationFstream;
+			NewFstreamFunction(EmptyElement, InformationFstream);
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			OpenFstreamFunction(Domain, InformationFstream);
+
+			WinFileGetUIntFunction(InformationFstream, UIntElement);
+			OrderSize = GetUIntElement(UIntElement);
+
+			Element InformationOrder;
+			UIntNewElementOrderFunction(UIntElement, InformationOrder);
+
+			Size = 0;
+			for (midI = 0; midI < OrderSize; midI++) {
+				WinFileGetUIntFunction(InformationFstream, UIntElement);
+
+				switch (GetUIntElement(UIntElement)) {
+				case 1:
+					WinFileGetUIntFunction(InformationFstream, UIntElement);
+					New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+					Get8BitElement(GetEleOrder(InformationOrder, midI)) = (unsigned char)GetUIntElement(UIntElement);
+
+					Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+					break;
+				case 2:
+					Element StringElement;
+					NewStringFunction(EmptyElement, StringElement);
+					WinFileGetStringFunction(InformationFstream, StringElement);
+					StringToStreamFunction(StringElement, GetEleOrder(InformationOrder, midI));
+
+					Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+
+					ReleaseStringFunction(EmptyElement, StringElement);
+					break;
+				}
+			}
+
+			GetUIntElement(UIntElement) = Size;
+			ResizeElementFunction(UIntElement, Range);
+
+			Offset = 0;
+			for (midI = 0; midI < OrderSize; midI++) {
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(InformationOrder, midI);
+				GetUIntElement(UIntElement) = Offset;
+				GetEleOrder(ParaPair, 1) |= UIntElement;
+				StreamPutElementFunction(ParaPair, Range);
+
+				Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+				ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+			}
+
+			CloseFstreamFunction(EmptyElement, InformationFstream);
+			ReleaseFstreamFunction(EmptyElement, InformationFstream);
+			return true;
+		}
+
+		Map BootstrapFstreamReadInformationInformation(&StreamSet, &NullElementSet, BootstrapFstreamReadInformationInformationFunction);
+
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range)
 		{
 			using namespace Intentionality_SuperIndex;
@@ -1109,67 +1177,12 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
-				unsigned int OrderSize, midI, Offset;
-				unsigned int Size;
-
 				Element InformationAddress;
 				GetUIntElement(UIntElement) = 52;
 				ResizeElementFunction(UIntElement, InformationAddress);
 				memcpy_s(InformationAddress.KeySpace, 52,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapInformation.txt", 52);
 
-				Element InformationFstream;
-				NewFstreamFunction(EmptyElement, InformationFstream);
-
-				OpenFstreamFunction(InformationAddress, InformationFstream);
-
-				WinFileGetUIntFunction(InformationFstream, UIntElement);
-				OrderSize = GetUIntElement(UIntElement);
-
-				Element InformationOrder;
-				UIntNewElementOrderFunction(UIntElement, InformationOrder);
-
-				Size = 0;
-				for (midI = 0; midI < OrderSize; midI++) {
-					WinFileGetUIntFunction(InformationFstream, UIntElement);
-
-					switch (GetUIntElement(UIntElement)) {
-					case 1:
-						WinFileGetUIntFunction(InformationFstream, UIntElement);
-						New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
-						Get8BitElement(GetEleOrder(InformationOrder, midI)) = (unsigned char)GetUIntElement(UIntElement);
-
-						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
-						break;
-					case 2:
-						Element StringElement;
-						NewStringFunction(EmptyElement, StringElement);
-						WinFileGetStringFunction(InformationFstream, StringElement);
-						StringToStreamFunction(StringElement, GetEleOrder(InformationOrder, midI));
-
-						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
-
-						ReleaseStringFunction(EmptyElement, StringElement);
-						break;
-					}
-				}
-
-				GetUIntElement(UIntElement) = Size;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
-
-				Offset = 0;
-				for (midI = 0; midI < OrderSize; midI++) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(InformationOrder, midI);
-					GetUIntElement(UIntElement) = Offset;
-					GetEleOrder(ParaPair, 1) |= UIntElement;
-					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
-
-					Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
-					ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
-				}
-
-				CloseFstreamFunction(EmptyElement, InformationFstream);
-				ReleaseFstreamFunction(EmptyElement, InformationFstream);
 			}
 
 			Element IntentionalityFstream;
@@ -2365,14 +2378,14 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalitySuperIndex;
-			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			GetUIntElement(UIntElement) = ISIOffset + SBRI;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
 			Element Address;
 			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
 
 			Element IntentionalityObject;
-			GetUIntElement(UIntElement) = 2;
+			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
@@ -2381,12 +2394,22 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
-			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			GetUIntElement(UIntElement) = ISIOffset + GPIS;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBRISI;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 
-			{
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBRISEESI;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 1));
 
-			}
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 3));
+			GetUIntElement(UIntElement) = ISIOffset + GPII;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBRIII;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 1));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2418,7 +2441,7 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalitySuperIndex;
-			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			GetUIntElement(UIntElement) = ISIOffset + SBRISI;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
 			Element Address;
@@ -2438,7 +2461,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element UIntAddress;
+				GetUIntElement(UIntElement) = 58;
+				ResizeElementFunction(UIntElement, UIntAddress);
+				memcpy_s(UIntAddress.KeySpace, 58,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseInformationStruct.txt", 58);
 
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2471,7 +2500,7 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalitySuperIndex;
-			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			GetUIntElement(UIntElement) = ISIOffset + SBRISEESI;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
 			Element Address;
@@ -2491,7 +2520,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element UIntAddress;
+				GetUIntElement(UIntElement) = 62;
+				ResizeElementFunction(UIntElement, UIntAddress);
+				memcpy_s(UIntAddress.KeySpace, 62,
+					(char*)"..\\Txt\\SolutionmBootstrap\\BootstrapReleaseInformationSuperIndex.txt", 62);
 
+				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2524,7 +2559,7 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalitySuperIndex;
-			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			GetUIntElement(UIntElement) = ISIOffset + SBRIII;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
 			Element Address;
@@ -2569,28 +2604,212 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRLIFunction(Element& Domain, Element& Range)
 		{
-			return false;
+			using namespace Intentionality_SuperIndex;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			Element IntentionalitySuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+			Element Address;
+			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
+
+			Element IntentionalityObject;
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			GetUIntElement(UIntElement) = ISIOffset + HDC;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+
+			{
+
+			}
+
+			Element IntentionalityFstream;
+			NewFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
+
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
+
+			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
+			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			return true;
 		}
 
 		Map CreateIntentionality_SBRLI(&NullElementSet, &NullElementSet, CreateIntentionality_SBRLIFunction);
 
 		bool CreateIntentionality_SBRLISIFunction(Element& Domain, Element& Range)
 		{
-			return false;
+			using namespace Intentionality_SuperIndex;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			Element IntentionalitySuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+			Element Address;
+			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
+
+			Element IntentionalityObject;
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			GetUIntElement(UIntElement) = ISIOffset + HDC;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+
+			{
+
+			}
+
+			Element IntentionalityFstream;
+			NewFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
+
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
+
+			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
+			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			return true;
 		}
 
 		Map CreateIntentionality_SBRLISI(&NullElementSet, &NullElementSet, CreateIntentionality_SBRLISIFunction);
 
 		bool CreateIntentionality_SBRLISEESIFunction(Element& Domain, Element& Range)
 		{
-			return false;
+			using namespace Intentionality_SuperIndex;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			Element IntentionalitySuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+			Element Address;
+			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
+
+			Element IntentionalityObject;
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			GetUIntElement(UIntElement) = ISIOffset + HDC;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+
+			{
+
+			}
+
+			Element IntentionalityFstream;
+			NewFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
+
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
+
+			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
+			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			return true;
 		}
 
 		Map CreateIntentionality_SBRLISEESI(&NullElementSet, &NullElementSet, CreateIntentionality_SBRLISEESIFunction);
 
 		bool CreateIntentionality_SBRLIIIFunction(Element& Domain, Element& Range)
 		{
-			return false;
+			using namespace Intentionality_SuperIndex;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			Element IntentionalitySuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
+			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+			Element Address;
+			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
+
+			Element IntentionalityObject;
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			GetUIntElement(UIntElement) = ISIOffset + HDC;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+
+			{
+
+			}
+
+			Element IntentionalityFstream;
+			NewFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
+
+			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
+
+			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
+			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			return true;
 		}
 
 		Map CreateIntentionality_SBRLIII(&NullElementSet, &NullElementSet, CreateIntentionality_SBRLIIIFunction);
@@ -2628,6 +2847,14 @@ namespace Q_A {
 			CreateIntentionality_SBIILSIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBIILSEESIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBIILIIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRISIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRISEESIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRIIIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRLIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRLISIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRLISEESIFunction(EmptyElement, EmptyElement);
+			CreateIntentionality_SBRLIIIFunction(EmptyElement, EmptyElement);
 
 			ReleaseESMLibOrderFunction(EmptyElement, EmptyElement);
 			ReleaseESMLibNameOrderFunction(EmptyElement, EmptyElement);

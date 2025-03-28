@@ -63,6 +63,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionBootstrap", "SolutionBootstrap", "{FD606EF1-FF28-4F23-AFBA-817596779F90}"
 	ProjectSection(SolutionItems) = preProject
 		Txt\SolutionBootstrap\BootstrapInitializeInformationInformation.txt = Txt\SolutionBootstrap\BootstrapInitializeInformationInformation.txt
+		Txt\SolutionBootstrap\BootstrapInitializeInformationStruct.txt = Txt\SolutionBootstrap\BootstrapInitializeInformationStruct.txt
 		Txt\SolutionBootstrap\BootstrapInitializeInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapInitializeInformationSuperIndex.txt
 		Txt\SolutionBootstrap\BootstrapInitializeLoginInformationInformation.txt = Txt\SolutionBootstrap\BootstrapInitializeLoginInformationInformation.txt
 		Txt\SolutionBootstrap\BootstrapInitializeLoginInformationStruct.txt = Txt\SolutionBootstrap\BootstrapInitializeLoginInformationStruct.txt
@@ -78,6 +79,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionBootstrap", "Soluti
 		Txt\SolutionBootstrap\BootstrapMapInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapMapInformationSuperIndex.txt
 		Txt\SolutionBootstrap\BootstrapMapName.txt = Txt\SolutionBootstrap\BootstrapMapName.txt
 		Txt\SolutionBootstrap\BootstrapNodeInLink.txt = Txt\SolutionBootstrap\BootstrapNodeInLink.txt
+		Txt\SolutionBootstrap\BootstrapReleaseInformationInformation.txt = Txt\SolutionBootstrap\BootstrapReleaseInformationInformation.txt
+		Txt\SolutionBootstrap\BootstrapReleaseInformationStruct.txt = Txt\SolutionBootstrap\BootstrapReleaseInformationStruct.txt
+		Txt\SolutionBootstrap\BootstrapReleaseInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapReleaseInformationSuperIndex.txt
+		Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationInformation.txt = Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationInformation.txt
+		Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationStruct.txt = Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationStruct.txt
+		Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationSuperIndex.txt
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Intentionality", "Intentionality\Intentional.vcxproj", "{733109B6-A6C7-42BF-BC59-420F20277740}"

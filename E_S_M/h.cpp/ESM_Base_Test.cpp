@@ -436,8 +436,8 @@ namespace Q_A {
 
 				Element first, second;
 				CopyOrderedPairFunction(ParameterPair, Parameter);
-				GetPairFirstElementFunction(first, Parameter);
-				GetPairSecoundElementFunction(second, Parameter);
+				PutPairFirstElementFunction(first, Parameter);
+				PutPairSecoundElementFunction(second, Parameter);
 
 				if (GetUIntElement(first) != GetUIntElement(UIntElement) && GetUIntElement(second) != GetUIntElement(NameTemplate)) {
 					BoolState = false;
@@ -445,8 +445,8 @@ namespace Q_A {
 					throw ESMException;
 				}
 
-				PutPairFirstElementFunction(Parameter, first);
-				PutPairSecoundElementFunction(Parameter, second);
+				GetPairFirstElementFunction(Parameter, first);
+				GetPairSecoundElementFunction(Parameter, second);
 
 				if (GetUIntElement(first) != GetUIntElement(UIntElement) && GetUIntElement(second) != GetUIntElement(NameTemplate)) {
 					BoolState = false;

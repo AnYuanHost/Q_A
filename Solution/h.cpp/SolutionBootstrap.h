@@ -57,6 +57,10 @@ namespace Q_A {
 
 		extern Map FstreamReadInformationSubEESInformation;
 
+		bool BootstrapFstreamReadInformationInformationFunction(Element& Domain, Element& Range);
+
+		extern Map BootstrapFstreamReadInformationInformation;
+
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateIntentionality_SBIIAOI;
