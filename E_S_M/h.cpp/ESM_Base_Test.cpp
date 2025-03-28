@@ -1,7 +1,398 @@
 #include"ESM_Base_Test.h"
+#include <Math/h.cpp/Math_Base.h>
 
 namespace Q_A {
 	namespace Code_Test {
+		bool NewOrderedPairTestFunction(Element& Domain, Element& Range)
+		{
+			bool BoolState;
+
+			bool MapState;
+			bool TestState;
+
+			Element ExceptionPair;
+
+			Element ParameterPair;
+			
+			Element  BoolElement;
+
+			try {
+				NewOrderedPairFunction(EmptyElement, Range);
+			}
+			catch (Element& MapException) {
+				try {
+					ExceptionSuccessTestFunction(MapException, BoolElement);
+					MapState = GetBoolElement(BoolElement);
+					if (!MapState) {
+						if (Range.Size == sizeof(Element) * 2) {
+							BoolState = OrderedPairTest(Range, OrderedPairSet);
+						}
+						else {
+							BoolState = false;
+						}
+						GetBoolElement(BoolElement) = true;
+					}
+					else {
+						GetBoolElement(BoolElement) = false;
+					}
+
+					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(Range, 1));
+
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
+					}
+					catch (Element& TestException) {
+						ExceptionSuccessTestFunction(TestException, BoolElement);
+						TestState = GetBoolElement(BoolElement);
+
+						if (!MapState && TestState) {
+							GetEleOrder(ExceptionPair, 0) |= Element(ExceptionCode::Success, nullptr);
+						}
+						else {
+							GetEleOrder(ExceptionPair, 0) &= MapException;
+							GetEleOrder(ExceptionPair, 1) &= TestException;
+						}
+					}
+				}
+			throw ExceptionPair;
+			return true;
+		}
+		Map NewOrderedPairTest(&NullElementSet, &NullElementSet, NewOrderedPairTestFunction);
+
+		bool ESMbaseNew1TestFunction(Element& Domain, Element& Range)
+		{
+			bool BoolState;
+
+			bool MapState;
+			bool TestState;
+
+			Element UIntElement;
+
+			Element BoolElement;
+
+			Element ExceptionPair;
+
+			try {
+				NewBoolElementFunction(EmptyElement, BoolElement);
+
+				NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, 1));
+				NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+				NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+				NewOrderedPairFunction(EmptyElement, ExceptionPair);
+
+			}
+			catch (Element& InitException) {
+				try {
+					BoolState = false;
+					Element InitPair;
+					NewOrderedPairFunction(EmptyElement, InitPair);
+					GetEleOrder(InitPair, 0) |= Element(ExceptionCode::InitException, nullptr);
+					GetEleOrder(InitPair, 1) &= InitException;
+					BoolState = true;
+					throw InitException;
+				}
+				catch (Element& ExcProException) {
+					if (BoolState) {
+						throw ExcProException;
+					}
+					else {
+						try {
+							BoolState = false;
+							Element ExcProPair;
+							NewOrderedPairFunction(EmptyElement, ExcProPair);
+							GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(ExcProPair, 1) &= ExcProException;
+							BoolState = true;
+							throw ExcProException;
+						}
+						catch (Element& ExcException) {
+							if (BoolState) {
+								throw ExcException;
+							}
+							else {
+								throw Element(ExceptionCode::ExceptionException, nullptr);
+							}
+						}
+
+					}
+				}
+			}
+
+			try {
+				NewUIntElementFunction(EmptyElement, UIntElement);
+			}
+			catch (Element& MapException) {
+				try {
+					ExceptionSuccessTestFunction(MapException, BoolElement);
+					MapState = GetBoolElement(BoolElement);
+
+					if (!MapState) {
+						if (BoolElement.Size = sizeof(Element)) {
+							BoolState = UIntSetTest(UIntElement, UIntSet);
+						}
+						else {
+							BoolState = false;
+						}
+						GetBoolElement(BoolElement) = true;
+					}
+					else {
+						GetBoolElement(BoolElement) = false;
+					}
+
+					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
+				}
+				catch (Element& TestException) {
+					try {
+						ExceptionSuccessTestFunction(TestException, BoolElement);
+						TestState = GetBoolElement(BoolElement);
+
+						if (!MapState && TestState) {
+							GetEleOrder(ExceptionPair, 0) |= Element(ExceptionCode::Success, nullptr);
+						}
+						else {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) &= MapException;
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= TestException;
+						}
+					}
+					catch (Element& ExcProException) {
+						try {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= ExcProException;
+						}
+						catch (...) {
+							GetEleOrder(ExceptionPair, 0) |= Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
+
+			Element ActiveMapParameter;
+
+			try {
+				NewActiveMapFunction(EmptyElement, ActiveMapParameter);
+			}
+			catch (Element& MapException) {
+				try {
+					ExceptionSuccessTestFunction(MapException, BoolElement);
+					MapState = GetBoolElement(BoolElement);
+
+					if (!MapState) {
+						GetBoolElement(BoolElement) = ActiveMapSetTest(ActiveMapParameter, ActiveMapSet);
+					}
+					else {
+						GetBoolElement(BoolElement) = false;
+					}
+
+					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
+				}
+				catch (Element& TestException) {
+					try {
+						ExceptionSuccessTestFunction(TestException, BoolElement);
+						TestState = GetBoolElement(BoolElement);
+
+						if (!MapState && TestState) {
+							GetEleOrder(ExceptionPair, 1) |= Element(ExceptionCode::Success, nullptr);
+						}
+						else {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) &= MapException;
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= TestException;
+						}
+					}
+					catch (Element& ExcProElement) {
+						try {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= ExcProElement;
+						}
+						catch (...) {
+							GetEleOrder(ExceptionPair, 1) |= Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
+
+			throw ExceptionPair;
+
+			return true;
+		}
+		Map ESMbaseNew1Test(&NullElementSet, &OrderedPairSet, ESMbaseNew1TestFunction);
+
+		bool ESMbaseNew2TestFunction(Element& Domain, Element& Range)
+		{
+			bool BoolState;
+
+			bool MapState;
+			bool TestState;
+
+			Element UIntElement;
+
+			Element BoolElement;
+
+			Element ExceptionPair;
+
+			try {
+				NewBoolElementFunction(EmptyElement, BoolElement);
+				NewUIntElementFunction(EmptyElement, UIntElement);
+
+				NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, 1));
+				NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 0));
+				NewTestScorePairFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+				NewOrderedPairFunction(EmptyElement, ExceptionPair);
+
+			}
+			catch (Element& InitException) {
+				try {
+					BoolState = false;
+					Element InitPair;
+					NewOrderedPairFunction(EmptyElement, InitPair);
+					GetEleOrder(InitPair, 0) |= Element(ExceptionCode::InitException, nullptr);
+					GetEleOrder(InitPair, 1) &= InitException;
+					BoolState = true;
+					throw InitException;
+				}
+				catch (Element& ExcProException) {
+					if (BoolState) {
+						throw ExcProException;
+					}
+					else {
+						try {
+							BoolState = false;
+							Element ExcProPair;
+							NewOrderedPairFunction(EmptyElement, ExcProPair);
+							GetEleOrder(ExcProPair, 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(ExcProPair, 1) &= ExcProException;
+							BoolState = true;
+							throw ExcProException;
+						}
+						catch (Element& ExcException) {
+							if (BoolState) {
+								throw ExcException;
+							}
+							else {
+								throw Element(ExceptionCode::ExceptionException, nullptr);
+							}
+						}
+
+					}
+				}
+			}
+
+			Element UIntNewElementOrder;
+
+			try {
+				UIntNewElementOrderFunction(UIntElement, UIntNewElementOrder);
+			}
+			catch (Element& MapException) {
+				try {
+					ExceptionSuccessTestFunction(MapException, BoolElement);
+					MapState = GetBoolElement(BoolElement);
+
+					if (!MapState) {
+						if (UIntNewElementOrder.Size = sizeof(Element) * GetUIntElement(Domain)) {
+							BoolState = ElementOrderIndexPairSetTest(UIntNewElementOrder, ElementOrderIndexPairSet);
+						}
+						else {
+							BoolState = false;
+						}
+						GetBoolElement(BoolElement) = true;
+					}
+					else {
+						GetBoolElement(BoolElement) = false;
+					}
+
+					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
+				}
+				catch (Element& TestException) {
+					try {
+						ExceptionSuccessTestFunction(TestException, BoolElement);
+						TestState = GetBoolElement(BoolElement);
+
+						if (!MapState && TestState) {
+							GetEleOrder(ExceptionPair, 0) |= Element(ExceptionCode::Success, nullptr);
+						}
+						else {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) &= MapException;
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= TestException;
+						}
+					}
+					catch (Element& ExcProException) {
+						try {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 0));
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(GetEleOrder(ExceptionPair, 0), 1) &= ExcProException;
+						}
+						catch (...) {
+							GetEleOrder(ExceptionPair, 0) |= Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
+
+			Element PointerElement;
+
+			try {
+				NewPointerElementFunction(EmptyElement, PointerElement);
+			}
+			catch (Element& MapException) {
+				try {
+					ExceptionSuccessTestFunction(MapException, BoolElement);
+					MapState = GetBoolElement(BoolElement);
+
+					if (!MapState) {
+						GetBoolElement(BoolElement) = PointerSetTest(PointerElement, PointerSet);
+					}
+					else {
+						GetBoolElement(BoolElement) = false;
+					}
+
+					BoolAddTestScorePairFunction(BoolElement, GetEleOrder(GetEleOrder(Range, 1), 1));
+
+					ThrowSuccessFunction(EmptyElement, EmptyElement);
+				}
+				catch (Element& TestException) {
+					try {
+						ExceptionSuccessTestFunction(TestException, BoolElement);
+						TestState = GetBoolElement(BoolElement);
+
+						if (!MapState && TestState) {
+							GetEleOrder(ExceptionPair, 1) |= Element(ExceptionCode::Success, nullptr);
+						}
+						else {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) &= MapException;
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= TestException;
+						}
+					}
+					catch (Element& ExcProElement) {
+						try {
+							NewOrderedPairFunction(EmptyElement, GetEleOrder(ExceptionPair, 1));
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 0) |= Element(ExceptionCode::ExcProException, nullptr);
+							GetEleOrder(GetEleOrder(ExceptionPair, 1), 1) &= ExcProElement;
+						}
+						catch (...) {
+							GetEleOrder(ExceptionPair, 1) |= Element(ExceptionCode::ExceptionException, nullptr);
+						}
+					}
+				}
+			}
+
+			throw ExceptionPair;
+
+			return true;
+		}
+		Map ESMbaseNewTest(&NullElementSet, &OrderedPairSet, ESMbaseNew2TestFunction);
+
 		bool ESMbaseTotalTestFunction(Element& Domain, Element& Range)
 		{	
 			bool BoolState;
