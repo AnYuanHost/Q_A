@@ -1772,6 +1772,7 @@ namespace Q_A {
 
 				unsigned int UIntLength;
 
+
 				UIntNewElementOrderFunction(UIntElement, UIntOrder);
 
 				unsigned int midI, midJ;

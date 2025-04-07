@@ -112,11 +112,11 @@ namespace Q_A {
 	bool StreamToStringFunction(Element& Domain, Element& Range)
 	{
 		GetStringElement(Range).clear();
-		GetStringElement(Range) = Range.KeySpace;
+		GetStringElement(Domain) = Range.KeySpace;
 		return true;
 	}
 
-	Map StreamToString(&UniversalSet, &StringSet, StreamToStringFunction);
+	Map StreamToString(&StreamSet, &StringSet, StreamToStringFunction);
 
 	bool StringToStreamFunction(Element& Domain, Element& Range)
 	{
