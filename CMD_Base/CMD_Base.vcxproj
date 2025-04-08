@@ -76,6 +76,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>D:\study\visual studio\Q_A;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -90,6 +91,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>D:\study\visual studio\Q_A;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -104,6 +106,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>D:\study\visual studio\Q_A;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -118,6 +121,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>D:\study\visual studio\Q_A;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -127,6 +131,28 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="CMD.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="CMD.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ESM_Manage\ESM_Manage.vcxproj">
+      <Project>{22aea31c-d09a-496f-a0bc-9119652a6189}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\E_S_M\E_S_M.vcxproj">
+      <Project>{9f6319a0-d3e1-44e7-9a3e-ca8367b5d373}</Project>
+      <UseLibraryDependencyInputs>false</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\I_O\I_O.vcxproj">
+      <Project>{b12805e4-1ae6-422d-b4bc-5c2b650a629d}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Language\Language.vcxproj">
+      <Project>{4b0035f2-cf72-4936-8c9b-b74bcb7cc4fc}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Language_IO\Language_IO.vcxproj">
+      <Project>{210a85c7-324c-4bb9-8c69-ce6433855ee9}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
