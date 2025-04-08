@@ -1772,6 +1772,7 @@ namespace Q_A {
 
 				unsigned int UIntLength;
 
+				Element UIntOrder;
 				UIntNewElementOrderFunction(UIntElement, UIntOrder);
 
 				unsigned int midI, midJ;
@@ -2579,7 +2580,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element InformationAddress;
+				GetUIntElement(UIntElement) = 62;
+				ResizeElementFunction(UIntElement, InformationAddress);
+				memcpy_s(InformationAddress.KeySpace, 62,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseInformationInformation.txt", 62);
 
+				BootstrapFstreamReadInformationInformationFunction(InformationAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2619,7 +2626,7 @@ namespace Q_A {
 			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
 
 			Element IntentionalityObject;
-			GetUIntElement(UIntElement) = 2;
+			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
@@ -2628,12 +2635,22 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
-			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			GetUIntElement(UIntElement) = ISIOffset + GPIS;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBRLISI;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 
-			{
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBRLISEESI;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 1));
 
-			}
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 3));
+			GetUIntElement(UIntElement) = ISIOffset + GPII;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 0));
+			GetUIntElement(UIntElement) = ISIOffset + SBRLIII;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 1));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -2685,7 +2702,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element UIntAddress;
+				GetUIntElement(UIntElement) = 62;
+				ResizeElementFunction(UIntElement, UIntAddress);
+				memcpy_s(UIntAddress.KeySpace, 62,
+					(char*)"..\\Txt\\SolutionBoostrap\\BootstrapReleaseLogoutInformationStruct.txt", 62);
 
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2738,7 +2761,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element UIntAddress;
+				GetUIntElement(UIntElement) = 66;
+				ResizeElementFunction(UIntElement, UIntAddress);
+				memcpy_s(UIntAddress.KeySpace, 66,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseLogoutInformationSuperIndex.txt", 66);
 
+				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2791,7 +2820,13 @@ namespace Q_A {
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
 
 			{
+				Element InformationAddress;
+				GetUIntElement(UIntElement) = 67;
+				ResizeElementFunction(UIntElement, InformationAddress);
+				memcpy_s(InformationAddress.KeySpace, 67,
+					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseLogoutInformationInformation.txt", 67);
 
+				BootstrapFstreamReadInformationInformationFunction(InformationAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
 			}
 
 			Element IntentionalityFstream;
@@ -2809,6 +2844,7 @@ namespace Q_A {
 			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
 			return true;
 		}
 
