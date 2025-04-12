@@ -1,9 +1,7 @@
 #pragma once
-#include "stdio.h"
 #include "E_S_M/h.cpp/All_E_S_M.h"
-#include "Language\h.cpp\Stream_Base.h"
-#include "E_S_M\h.cpp\Exception.h"
-#include <stdlib.h>
+#include "Language/h.cpp/Stream_Base.h"
+#include "I_O/h.cpp/CMD_I_O.h"
 
 namespace Q_A {
 

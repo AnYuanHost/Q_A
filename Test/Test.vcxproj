@@ -137,6 +137,9 @@
     <ClCompile Include="h.cpp\Test.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\CMD_Base\CMD_Base.vcxproj">
+      <Project>{07ce8592-7260-4781-89cb-f1fb5f88baaa}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\DL_KRS\DL_KRS.vcxproj">
       <Project>{12401fe8-6be1-4ec4-bdc7-0967f549720b}</Project>
     </ProjectReference>
