@@ -133,4 +133,6 @@ namespace Q_A{
 	bool ReleaseIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseIntentionalitySuperIndexManager;
+
+
 }
