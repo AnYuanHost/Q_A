@@ -1,4 +1,4 @@
-#include"CMD_Base.h"
+#include"CMD_I_O.h"
 
 namespace Q_A {
 	bool CMDGetLineFunction(Element& Domain, Element& Range)

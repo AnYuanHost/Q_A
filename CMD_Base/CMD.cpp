@@ -33,7 +33,17 @@ namespace Q_A {
 
 	bool CMDcommandFunction(Element& Domain, Element& Range)
 	{
-		
+		Element command;
+		NewStringFunction(EmptyElement, command);
+
+		cout << "CMD is ready" << endl;
+
+		while (true)
+		{
+			cout << "Q_A/User";
+			CMDGetLineFunction(EmptyElement, command);
+
+		}
 	}
 
 	Map CMDcommand(&NullElementSet, &NullElementSet, CopyOrderedPairFunction);
