@@ -858,4 +858,205 @@ namespace Q_A {
 	}
 
 	Map ReleaseIntentionalitySuperIndexManager(&NullElementSet, &IntentionalitySuperIndexManager, ReleaseIntentionalitySuperIndexManagerFunction);
+
+	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(Ele); midI++) {
+				if (!SuperIndexSetTest(GetEleOrder(Ele, midI), SuperIndexSet)) {
+					return false;
+				}
+			}
+			return true;
+		}
+		return false;
+	}
+
+	Set IntentionalitySuperIndexOrder(EmptyElement, IntentionalitySuperIndexOrderTest);
+
+	using namespace IntentionalitySuperIndexDictionaries_Struct;
+
+	bool IntentionalitySuperIndexDictionariesTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if(GetEleOrderSize(Ele) == 2){
+				if (SuperIndexSetTest(GetEleOrder(Ele, ISID_SuperIndex), SuperIndexSet) &&
+					IntentionalitySuperIndexDictionariesTest(GetEleOrder(Ele, ISID_Order), IntentionalitySuperIndexDictionaries)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	Set IntentionalitySuperIndexDictionaries(EmptyElement, IntentionalitySuperIndexDictionariesTest);
+
+	bool NewIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		NewOrderedPairFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map NewIntentionalitySuperIndexDictionaries(&NullElementSet, &NullElementSet, NewIntentionalitySuperIndexDictionariesFunction);
+
+	bool SetIntentionalitySuperIndexDictionariesSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, ISID_SuperIndex), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(Range, ISID_SuperIndex) &= Domain;
+
+		return true;
+	}
+
+	Map SetIntentionalitySuperIndexDictionariesSuperIndex(&SuperIndexSet, &IntentionalitySuperIndexDictionaries, SetIntentionalitySuperIndexDictionariesSuperIndexFunction);
+
+	bool SetIntentionalitySuperIndexDictionariesOrderFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, ISID_Order), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(Range, ISID_Order) &= Domain;
+
+		return true;
+	}
+
+	Map SetIntentionalitySuperIndexDictionariesOrder(&ElementOrderSet, &IntentionalitySuperIndexDictionaries, SetIntentionalitySuperIndexDictionariesOrderFunction);
+
+	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element FstreamAddress;
+
+		Element IntentionalityObject;
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order)); midI++) {
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), midI);
+			LoginElementEnvironmentSearcherFunction(ParaOrder, Range);
+
+			Element IntentionalityFstream;
+			NewFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			IntentionalitySuperIndexToTxtAddressFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), midI), FstreamAddress);
+
+			OpenFstreamFunction(FstreamAddress, IntentionalityFstream);
+
+			FstreamReadIntentionalityObjectFunction(IntentionalityFstream, IntentionalityFstream);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), midI);
+			GetEleOrder(ParaOrder, 2) &= IntentionalityObject;
+
+			PutElementEnvironmentSearcherFunction(ParaOrder, Range);
+
+			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
+			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			ReleaseElementFunction(EmptyElement, FstreamAddress);
+		}
+
+		return true;
+	}
+
+	Map LoginIntnetionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, LoginIntentionalitySuperIndexDictionariesFunction);
+
+	bool LogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element ZeroElement;
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order)); midI++) {
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), midI);
+			GetEleOrder(ParaOrder, 2) |= Range;
+			GetElementEnvironmentSearcherFunction(ParaOrder, ZeroElement);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, ZeroElement);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), midI);
+
+			LogoutElementEnvironmentSearcherFunction(ParaOrder, Range);
+		}
+
+		return true;
+	}
+
+	Map LogoutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, LogoutIntentionalitySuperIndexDictionariesFunction);
+
+	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISID_SuperIndex));
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, ISID_Order)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ISID_Order), midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseIntentionalitySuperIndexDictionaries(&NullElementSet, &IntentionalitySuperIndexDictionaries, ReleaseIntentionalitySuperIndexDictionariesFunction);
+
+	using namespace IntentionalitySuperIndexDictionariesManager_Struct;
+
+	bool IntentionalitySuperIndexDictionariesManagerTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (UIntSetTest(GetEleOrder(Ele, ISIDM_Number), UIntSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, ISIDM_Order), ElementOrderSet)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	Set IntentionalitySuperIndexDictionariesManager(EmptyElement, IntentionalitySuperIndexDictionariesManagerTest);
+
+	bool NewIntentionalitySuperIndexDictionariesManagerFunction(Element& Domain, Element& Range)
+	{
+		NewOrderedPairFunction(EmptyElement, Range);
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, ISIDM_Number));
+
+		return true;
+	}
+
+	Map NewIntentionalitySuperIndexDictionariesManager(&NullElementSet, &NullElementSet, NewIntentionalitySuperIndexDictionariesManagerFunction);
+
+	bool ReleaseIntentionalitySuperIndexDictionariesManagerFunction(Element& Domain, Element& Range)
+	{
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIDM_Number));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseIntentionalitySuperIndexDictionariesManager(&NullElementSet, &IntentionalitySuperIndexDictionaries, ReleaseIntentionalitySuperIndexDictionariesManagerFunction);
 }

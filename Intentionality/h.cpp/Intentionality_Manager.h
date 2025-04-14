@@ -134,5 +134,58 @@ namespace Q_A{
 
 	extern Map ReleaseIntentionalitySuperIndexManager;
 
+	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S);
+
+	extern Set IntentionalitySuperIndexOrder;
+
+	namespace IntentionalitySuperIndexDictionaries_Struct {
+		constexpr unsigned int ISID_SuperIndex		= 0;
+		constexpr unsigned int ISID_Order			= 1;
+	}
+
+	bool IntentionalitySuperIndexDictionariesTest(Element& Ele, Set& S);
+
+	extern Set IntentionalitySuperIndexDictionaries;
+
+	bool NewIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentionalitySuperIndexDictionaries;
+
+	bool SetIntentionalitySuperIndexDictionariesSuperIndexFunction(Element& Domain, Element& Range);
+
+	extern Map SetIntentionalitySuperIndexDictionariesSuperIndex;
+
+	bool SetIntentionalitySuperIndexDictionariesOrderFunction(Element& Domain, Element& Range);
+
+	extern Map SetIntentionalitySuperIndexDictionariesOrder;
+
+	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginIntentionalitySuperIndexDictionaries;
+
+	bool LogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutIntnetionalitySuperIndexDictionaries;
+
+	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalitySuperIndexDictionaries;
+
+	namespace IntentionalitySuperIndexDictionariesManager_Struct {
+		constexpr unsigned int ISIDM_Number		= 0;
+		constexpr unsigned int ISIDM_Order		= 1;
+	}
+
+	bool IntentionalitySuperIndexDictionariesManagerTest(Element& Ele, Set& S);
+
+	extern Set IntentionalitySuperIndexDictionariesManager;
+
+	bool NewIntentionalitySuperIndexDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentioanlitySuperIndexDictionariesManager;
+
+	bool ReleaseIntentionalitySuperIndexDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalitySuperIndexDictionariesManager;
 
 }

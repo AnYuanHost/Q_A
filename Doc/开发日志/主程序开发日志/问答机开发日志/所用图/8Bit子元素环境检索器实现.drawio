@@ -1,0 +1,49 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36" version="26.2.10">
+  <diagram name="第 1 页" id="VwPBHasU00xqcGg17S8X">
+    <mxGraphModel dx="1044" dy="623" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="eceQf5tZP1vvEievAy6i-14" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="120" y="80" width="490" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-5" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="eceQf5tZP1vvEievAy6i-1" target="eceQf5tZP1vvEievAy6i-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-6" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="eceQf5tZP1vvEievAy6i-1" target="eceQf5tZP1vvEievAy6i-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="eceQf5tZP1vvEievAy6i-1" target="eceQf5tZP1vvEievAy6i-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-1" value="根节点" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="295" y="110" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-2" value="子检索器&lt;div&gt;超索引&lt;/div&gt;" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="160" y="190" width="80" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-3" value="字典序列" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="190" width="80" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="eceQf5tZP1vvEievAy6i-4" target="eceQf5tZP1vvEievAy6i-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-4" value="子检索器&lt;div&gt;参数&lt;/div&gt;" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="190" width="80" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-8" value="首地址" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="290" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-9" value="首空地址" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="290" width="80" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-11" value="首地址" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="290" width="70" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eceQf5tZP1vvEievAy6i-12" value="首空地址" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="290" width="80" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
