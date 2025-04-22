@@ -105,12 +105,12 @@ namespace Q_A {
 	}
 
 	namespace QuestionFlowMap_ReplacePackage {
-		constexpr unsigned int Package_RemoveNode = 0;
-		constexpr unsigned int Package_AddNode = 1;
-		constexpr unsigned int Package_ResetANP = 2;
-		constexpr unsigned int Package_ResetPNA = 3;
-		constexpr unsigned int Package_LoginElement = 4;
-		constexpr unsigned int Package_LogoutElement = 5;
+		constexpr unsigned int Package_RemoveNode		= 0;
+		constexpr unsigned int Package_AddNode			= 1;
+		constexpr unsigned int Package_ResetANP			= 2;
+		constexpr unsigned int Package_ResetPNA			= 3;
+		constexpr unsigned int Package_LoginElement		= 4;
+		constexpr unsigned int Package_LogoutElement	= 5;
 	}
 
 	bool QuestionFlowMapReplacePackageTest(Element& Ele, Set& S);
