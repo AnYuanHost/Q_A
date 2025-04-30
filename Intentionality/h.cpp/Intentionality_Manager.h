@@ -200,4 +200,48 @@ namespace Q_A{
 
 	extern Map ReleaseIntentionalitySuperIndexDictionariesManager;
 
+	namespace IntentionalityPathAscender_Struct {
+		constexpr unsigned int IPA_First			= 0;
+		constexpr unsigned int IPA_NextOrder		= 1;
+		constexpr unsigned int IPA_Object			= 2;
+		constexpr unsigned int IPA_EES				= 3;
+		constexpr unsigned int IPA_SubEES			= 4;
+	}
+
+	bool IntentionalityPathAscenderTest(Element& Ele, Set& S);
+
+	extern Set IntentionalityPathAscender;
+
+	bool NewIntentionalityPathAscenderFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentionalityPathAscender;
+
+	bool SetIntentionalityPathAscenderEESFunction(Element& Domain, Element& Range);
+
+	extern Map SetIntentionalityPathAscenderEES;
+
+	bool SetIntentionalityPathAscenderSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map SetIntentionalityPathAscenderSubEES;
+
+	bool SetIntentionalityPathAscenderFirstFunction(Element& Domain, Element& Range);
+
+	extern Map SetIntentionalityPathAscenderFirst;
+
+	bool SetIntentionalityPathAscenderNextOrderFunction(Element& Domain, Element& Range);
+
+	extern Map SetIntentionalityPathAscenderNextOrder;
+
+	bool UpdateIntentionalityPathAscenderFunction(Element& Domain, Element& Range);
+
+	extern Map UpdateIntentionalityPathAscender;
+
+	bool ReadIntentionalityPathAscenderFunction(Element& Domain, Element& Range);
+
+	extern Map ReadIntentionalityPathAscender;
+
+	bool ReleaseIntentionalityPathAscenderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalityPathAscender;
+
 }

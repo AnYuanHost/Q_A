@@ -1194,4 +1194,131 @@ namespace Q_A {
 	}
 
 	Map ReleaseIntentionalitySuperIndexDictionariesManager(&NullElementSet, &IntentionalitySuperIndexDictionaries, ReleaseIntentionalitySuperIndexDictionariesManagerFunction);
+
+	using namespace IntentionalityPathAscender_Struct;
+
+	bool IntentionalityPathAscenderTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 5) {
+				if (SuperIndexSetTest(GetEleOrder(Ele, IPA_First), SuperIndexSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, IPA_NextOrder), SuperIndexSet)  &&
+					ElementEnvironmentSearcherTest(GetEleOrder(Ele, IPA_Object), ElementEnvironmentSearcher) &&
+					SuperIndexSetTest(GetEleOrder(Ele, IPA_SubEES), SuperIndexSet)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	Set IntentionalityPathAscender(EmptyElement, IntentionalityPathAscenderTest);
+
+	bool NewIntentionalityPathAscenderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 5;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		return true;
+	}
+
+	Map NewIntentionalityPathAscender(&NullElementSet, &NullElementSet, NewIntentionalityPathAscenderFunction);
+
+	bool SetIntentionalityPathAscenderEESFunction(Element& Domain, Element& Range)
+	{
+		GetEleOrder(Range, IPA_EES) |= Domain;
+
+		return true;
+	}
+
+	Map SetIntentionalityPathAscenderEES(&ElementEnvironmentSearcher, &IntentionalityPathAscender, SetIntentionalityPathAscenderEESFunction);
+
+	bool SetIntentionalityPathAscenderSubEESFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, IPA_SubEES), NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IPA_SubEES));
+		}
+
+		CopyElementFunction(Domain, GetEleOrder(Range, IPA_SubEES));
+
+		return true;
+	}
+
+	Map SetIntentionalityPathAscenderSubEES(&SuperIndexSet, &IntentionalityPathAscender, SetIntentionalityPathAscenderSubEESFunction);
+
+	bool SetIntentionalityPathAscenderFirstFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, IPA_First), NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IPA_First));
+		}
+
+		CopyElementFunction(Domain, GetEleOrder(Range, IPA_First));
+
+		return true;
+	}
+
+	Map SetIntentionalityPathAscenderFirst(&SuperIndexSet, &IntentionalityPathAscender, SetIntentionalityPathAscenderFirstFunction);
+
+	bool SetIntentionalityPathAscenderNextOrderFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, IPA_NextOrder), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(Range, IPA_NextOrder) &= Domain;
+
+		return true;
+	}
+
+	Map SetIntentionalityPathAscenderNextOrder(&ElementOrderSet, &IntentionalityPathAscender, SetIntentionalityPathAscenderNextOrderFunction);
+
+	bool UpdateIntentionalityPathAscenderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element IntObject;
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Range, )
+
+		return true;
+	}
+
+	Map UpdateIntentionalityPathAscender(&NullElementSet, &IntentionalityPathAscender, UpdateIntentionalityPathAscenderFunction);
+
+	bool ReadIntentionalityPathAscenderFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map ReadIntentionalityPathAscender(&IntentionalityPathAscender, &NullElementSet, ReadIntentionalityPathAscenderFunction);
+
+	bool ReleaseIntentionalityPathAscenderFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, IPA_NextOrder), NullElementSet)) {
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, IPA_NextOrder)); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, IPA_NextOrder), midI));
+			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IPA_NextOrder));
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IPA_First));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, IPA_SubEES));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+	 
+	Map ReleaseIntentionalityPathAscender(&NullElementSet, &IntentionalityPathAscender, ReleaseIntentionalityPathAscenderFunction);
 }
