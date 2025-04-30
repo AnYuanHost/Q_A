@@ -159,17 +159,29 @@ namespace Q_A{
 
 	extern Map SetIntentionalitySuperIndexDictionariesOrder;
 
+	bool SystemLoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SystemLoginIntentionalitySuperIndexDictionaries;
+
+	bool SystemLogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SystemLogoutIntnetionalitySuperIndexDictionaries;
+
+	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalitySuperIndexDictionaries;
+
+	bool SelectIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SelectIntentionalitySuperIndexDictionaries;
+
 	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map LoginIntentionalitySuperIndexDictionaries;
 
 	bool LogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map LogoutIntnetionalitySuperIndexDictionaries;
-
-	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
-
-	extern Map ReleaseIntentionalitySuperIndexDictionaries;
+	extern Map LogoutIntentionalitySuperIndexDictionaires;
 
 	namespace IntentionalitySuperIndexDictionariesManager_Struct {
 		constexpr unsigned int ISIDM_Number		= 0;

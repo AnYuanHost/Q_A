@@ -929,7 +929,7 @@ namespace Q_A {
 
 	Map SetIntentionalitySuperIndexDictionariesOrder(&ElementOrderSet, &IntentionalitySuperIndexDictionaries, SetIntentionalitySuperIndexDictionariesOrderFunction);
 
-	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	bool SystemLoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -972,9 +972,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LoginIntnetionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, LoginIntentionalitySuperIndexDictionariesFunction);
+	Map LoginIntnetionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLoginIntentionalitySuperIndexDictionariesFunction);
 
-	bool LogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	bool SystemLogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1003,7 +1003,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LogoutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, LogoutIntentionalitySuperIndexDictionariesFunction);
+	Map LogoutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLogoutIntentionalitySuperIndexDictionariesFunction);
 
 	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -1020,6 +1020,141 @@ namespace Q_A {
 	}
 
 	Map ReleaseIntentionalitySuperIndexDictionaries(&NullElementSet, &IntentionalitySuperIndexDictionaries, ReleaseIntentionalitySuperIndexDictionariesFunction);
+
+	bool SelectIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int Start = 0;
+		unsigned int End = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order));
+
+		unsigned int midAddress;
+		while (Start < End) {
+			midAddress = (Start + End) / 2;
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), midAddress);
+
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				GetUIntElement(Range) = midAddress;
+
+				{
+					Element ExcElement(ExceptionCode::Success, nullptr);
+					throw ExcElement;
+				}
+			}
+
+			SuperIndexLessFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				End = midAddress;
+			}
+			else {
+				Start = midAddress + 1;
+			}
+		}
+
+		{
+			Element ExcElement(ExceptionCode::SelectFailException, nullptr);
+			throw ExcElement;
+		}
+
+		return true;
+	}
+
+	Map SelectIntentionalitySuperIndexDictionaries(&OrderedPairSet, &UIntSet, SelectIntentionalitySuperIndexDictionariesFunction);
+
+	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= Range;
+
+		try {
+			SelectIntentionalitySuperIndexDictionariesFunction(ParaPair, UIntElement);
+		}
+		catch (Element& ExcElement) {
+			if (!ExceptionSuccessTestFunction(ExcElement, BoolElement)) {
+				throw ExcElement;
+			}
+		}
+
+		unsigned int LoginIndex = GetUIntElement(UIntElement);
+
+		Element NewOrder;
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, ISID_Order)) + 1;
+		UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+		unsigned int midI;
+		for (midI = 0; midI < LoginIndex; midI++) {
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, ISID_Order), midI);
+		}
+		CopyElementFunction(Domain, GetEleOrder(NewOrder, midI));
+		for (midI; midI < GetEleOrderSize(GetEleOrder(Range, ISID_Order)); midI++) {
+			GetEleOrder(NewOrder, midI + 1) &= GetEleOrder(GetEleOrder(Range, ISID_Order), midI);
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISID_Order));
+
+		GetEleOrder(Range, ISID_Order) &= NewOrder;
+
+		return true;
+	}
+
+	Map LoginIntentionalitySuperIndexDictionaries(&SuperIndexSet, &IntentionalitySuperIndexDictionaries, LoginIntentionalitySuperIndexDictionariesFunction);
+
+	bool LogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= Range;
+		try {
+			SelectIntentionalitySuperIndexDictionariesFunction(ParaPair, UIntElement);
+		}
+		catch (Element& ExcElement) {
+			if (!ExceptionSuccessTestFunction(ExcElement, BoolElement)) {
+				throw ExcElement;
+			}
+		}
+
+		unsigned int LogoutIndex = GetUIntElement(UIntElement);
+
+		Element NewOrder;
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, ISID_Order)) - 1;
+		UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+		unsigned int midI;
+		for (midI = 0; midI < LogoutIndex; midI++) {
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, ISID_Order), midI);
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ISID_Order), midI));
+		for (midI++; midI < GetEleOrderSize(GetEleOrder(Range, ISID_Order)); midI++) {
+			GetEleOrder(NewOrder, midI - 1) &= GetEleOrder(GetEleOrder(Range, ISID_Order), midI);
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISID_Order));
+
+		GetEleOrder(Range, ISID_Order) &= NewOrder;
+
+		return true;
+	}
+
+	Map LogoutIntentionalitySuperIndexDictionaires(&SuperIndexSet, &IntentionalitySuperIndexDictionaries, LogoutIntentionalitySuperIndexDictionariesFunction);
 
 	using namespace IntentionalitySuperIndexDictionariesManager_Struct;
 
