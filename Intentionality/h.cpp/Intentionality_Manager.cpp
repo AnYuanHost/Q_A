@@ -1286,8 +1286,46 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
 		Element IntObject;
+		Element NextSuperIndex;
 
-		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Range, )
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Range, IPA_SubEES);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, IPA_First);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, IPA_EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntObject);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, IPA_NextOrder)) - 1; midI++) {
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Range, IPA_NextOrder), midI);
+			GetEleOrder(ParaOrder, 1) |= IntObject;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntObject;
+			ReadIntentionalityObjectFunction(ParaOrder, NextSuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Range, IPA_SubEES);
+			GetEleOrder(ParaOrder, 1) |= NextSuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, IPA_EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntObject);
+		}
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Range, IPA_NextOrder), midI);
+		GetEleOrder(ParaOrder, 1) |= IntObject;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			Element ExcELement;
+			throw ExcELement;
+		}
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= IntObject;
+		ReadIntentionalityObjectFunction(UIntElement, GetEleOrder(Range, IPA_Object));
 
 		return true;
 	}
@@ -1296,7 +1334,9 @@ namespace Q_A {
 
 	bool ReadIntentionalityPathAscenderFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		Range |= GetEleOrder(Domain, IPA_Object);
+
+		return true;
 	}
 
 	Map ReadIntentionalityPathAscender(&IntentionalityPathAscender, &NullElementSet, ReadIntentionalityPathAscenderFunction);
