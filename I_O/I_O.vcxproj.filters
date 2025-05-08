@@ -24,7 +24,7 @@
     <ClInclude Include="h.cpp\File_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\CMD_I_O.h">
+    <ClInclude Include="h.cpp\CMD_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>

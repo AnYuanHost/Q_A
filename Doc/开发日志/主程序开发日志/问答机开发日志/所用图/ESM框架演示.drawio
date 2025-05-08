@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36" version="26.3.0">
+  <diagram name="第 1 页" id="d41O7qNWQYyZFmxiTih4">
+    <mxGraphModel dx="1042" dy="623" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-21" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="230" y="100" width="410" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-19" value="" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="290" y="120" width="300" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-13" value="" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="280" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="F4nb5-UJCUfcq_-JZrRT-2" target="F4nb5-UJCUfcq_-JZrRT-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="F4nb5-UJCUfcq_-JZrRT-2" target="F4nb5-UJCUfcq_-JZrRT-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-2" value="定义域" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="310" y="140" width="50" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-4" value="值域" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="520" y="140" width="50" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-5" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="F4nb5-UJCUfcq_-JZrRT-2" target="F4nb5-UJCUfcq_-JZrRT-4">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="390" y="350" as="sourcePoint" />
+            <mxPoint x="440" y="300" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-8" value="映射" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="410" y="160" width="50" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="F4nb5-UJCUfcq_-JZrRT-9" target="F4nb5-UJCUfcq_-JZrRT-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-9" value="定义域&lt;div&gt;元素&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="305" y="310" width="60" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-10" value="值域&lt;div&gt;元素&lt;/div&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="515" y="310" width="60" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-12" value="可执行映射" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="395" y="290" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-15" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fillColor=default;" edge="1" parent="1" source="F4nb5-UJCUfcq_-JZrRT-4" target="F4nb5-UJCUfcq_-JZrRT-10">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="390" y="450" as="sourcePoint" />
+            <mxPoint x="440" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-17" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fillColor=default;" edge="1" parent="1" target="F4nb5-UJCUfcq_-JZrRT-12">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="435" y="220" as="sourcePoint" />
+            <mxPoint x="440" y="400" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="435" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-14" value="" style="shape=flexArrow;endArrow=classic;html=1;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;fillColor=default;" edge="1" parent="1" source="F4nb5-UJCUfcq_-JZrRT-2" target="F4nb5-UJCUfcq_-JZrRT-9">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="340" y="240" as="sourcePoint" />
+            <mxPoint x="440" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-18" value="具体操作" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="260" y="280" width="20" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="F4nb5-UJCUfcq_-JZrRT-20" value="映射概念" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="120" width="20" height="120" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

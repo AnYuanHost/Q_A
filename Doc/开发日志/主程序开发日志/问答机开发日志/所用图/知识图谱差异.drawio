@@ -1,0 +1,71 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36" version="26.2.14">
+  <diagram name="第 1 页" id="Hhj_Gt-gA5xCAWBmgjQx">
+    <mxGraphModel dx="868" dy="519" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-22" value="" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="150" y="80" width="490" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="jq0p_f9dDMXMJc_TKX-R-1" target="jq0p_f9dDMXMJc_TKX-R-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-1" value="集合A" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="260" y="100" width="50" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-2" value="集合B" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="257.5" y="260" width="55" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="jq0p_f9dDMXMJc_TKX-R-4" target="jq0p_f9dDMXMJc_TKX-R-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-4" value="包含于" style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="250" y="180" width="70" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="jq0p_f9dDMXMJc_TKX-R-7" target="jq0p_f9dDMXMJc_TKX-R-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;curved=0;dashed=1;dashPattern=1 2;" edge="1" parent="1" source="jq0p_f9dDMXMJc_TKX-R-7" target="jq0p_f9dDMXMJc_TKX-R-13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="185" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-7" value="集合A" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="465" y="100" width="50" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-8" value="" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="210" y="335" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-9" value="集合A" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="230" y="375" width="50" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-10" value="集合B" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="290" y="375" width="50" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-11" value="集合包含" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="250" width="60" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-13" value="集合B" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="535" y="165" width="50" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-16" value="" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="427" y="335" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-17" value="集合A" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="465" y="335" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-18" value="集合包含" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="434" y="370" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-20" value="包含于" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="250" y="335" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="jq0p_f9dDMXMJc_TKX-R-21" value="集合B" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="504" y="370" width="50" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

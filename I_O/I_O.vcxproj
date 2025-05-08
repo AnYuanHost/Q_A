@@ -131,7 +131,7 @@
   <ItemGroup>
     <ClInclude Include="h.cpp\All_I_O.h" />
     <ClInclude Include="h.cpp\File_Base.h" />
-    <ClInclude Include="h.cpp\CMD_I_O.h" />
+    <ClInclude Include="h.cpp\CMD_Base.h" />
     <ClInclude Include="h.cpp\WinFile.h" />
   </ItemGroup>
   <ItemGroup>

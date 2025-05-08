@@ -165,7 +165,7 @@ namespace Q_A{
 
 	bool SystemLogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map SystemLogoutIntnetionalitySuperIndexDictionaries;
+	extern Map SystemLogoutIntentionalitySuperIndexDictionaries;
 
 	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 

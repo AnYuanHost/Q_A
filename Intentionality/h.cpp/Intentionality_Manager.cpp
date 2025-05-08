@@ -972,7 +972,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LoginIntnetionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLoginIntentionalitySuperIndexDictionariesFunction);
+	Map SystemLoginIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLoginIntentionalitySuperIndexDictionariesFunction);
 
 	bool SystemLogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -1003,7 +1003,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map LogoutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLogoutIntentionalitySuperIndexDictionariesFunction);
+	Map SystemLogoutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLogoutIntentionalitySuperIndexDictionariesFunction);
 
 	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
