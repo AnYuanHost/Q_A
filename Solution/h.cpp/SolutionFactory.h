@@ -52,13 +52,25 @@ namespace Q_A {
 
 	extern Map ConstructSolutionFactoryMapInformation;
 
+	bool ExportSolutionFactoryMapInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ExportSolutionFactoryMapInfomration;
+
 	bool ConstructSolutionFactoryNodeStateFunction(Element& Domain, Element& Range);
 
 	extern Map ConstructSolutionFactoryNodeState;
 
+	bool ExportSolutionFactoryNodeStateFunction(Element& Domain, Element& Range);
+
+	extern Map ExportSolutionFactoryNodeState;
+
 	bool ConstructSolutionFactoryInsideLinkFunction(Element& Domain, Element& Range);
 
 	extern Map ConstructSolutionFactoryInsideLink;
+
+	bool ExportSolutionFactoryInsideLinkFunction(Element& Domain, Element& Range);
+
+	extern Map ExportSolutionFactoryInsideLink;
 
 	bool ConstructSolutionFactoryUniversalOutsideLinkFunction(Element& Domain, Element& Range);
 
@@ -91,4 +103,8 @@ namespace Q_A {
 	bool StreamToInformationOrderFunction(Element& Domain, Element& Range);
 
 	extern Map StreamToInformationOrder;
+
+	bool StreamToElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map StreamToElementOrder;
 }

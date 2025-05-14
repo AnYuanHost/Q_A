@@ -84,6 +84,14 @@ namespace Q_A {
 
 	extern Map ReleaseQuestionNode;
 
+	bool RecursionCopyQuestionNodeTreeFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionCopyQuestionNodeTree;
+
+	bool CopyQuestionNodeFunction(Element& Domain, Element& Range);
+
+	extern Map CopyQuestionNode;
+
 	namespace QuestionFlowMap_Struct {
 		constexpr unsigned int QFM_Order				= 0;
 		constexpr unsigned int QFM_FEAddress			= 1;

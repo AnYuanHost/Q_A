@@ -149,6 +149,44 @@ namespace Q_A {
 
 	Map ConstructSolutionFactoryMapInformation(&ElementOrderSet, &SolutionFactory, ConstructSolutionFactoryMapInformationFunction);
 
+	bool ExportSolutionFactoryMapInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace Solution_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);   
+
+		unsigned int InformationLength;
+		unsigned int midI;
+		unsigned int OrderLength = GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode));
+
+		InformationLength = sizeof(unsigned int);
+		for (midI = 0; midI < OrderLength; midI++) {
+			InformationLength += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), MapInformation).Size;
+		}
+
+		GetUIntElement(UIntElement) = InformationLength;
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)Range.KeySpace = OrderLength;
+
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+		for (midI = 0; midI < OrderLength; midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), MapInformation);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), MapInformation).Size;
+		}
+
+		return true;
+	}
+
+	Map ExportSolutionFactoryMapInformation(&SolutionSet, &NullElementSet, ExportSolutionFactoryMapInformationFunction);
+
 	bool ConstructSolutionFactoryNodeStateFunction(Element& Domain, Element& Range)
 	{
 		using namespace Solution_Struct;
@@ -167,6 +205,33 @@ namespace Q_A {
 	}
 
 	Map ConstructSolutionFactoryNodeState(&StreamSet, &SolutionFactory, ConstructSolutionFactoryNodeStateFunction);
+
+	bool ExportSolutionFactoryNodeStateFunction(Element& Domain, Element& Range)
+	{
+		using namespace Solution_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		
+		unsigned int* UIntStream;
+		unsigned int UIntIndex;
+		unsigned int Length = GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode));
+
+		GetUIntElement(UIntElement) = Length * sizeof(unsigned int);
+		ResizeElementFunction(UIntElement, Range);
+
+		UIntStream = (unsigned int*)Range.KeySpace;
+
+		unsigned int midI;
+		for (midI = 0; midI < Length; midI++) {
+			UIntStream[midI] = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), MapActiveState));
+		}
+
+		return true;
+	}
+
+	Map ExportSolutionFactoryNodeState(&SolutionSet, &NullElementSet, ExportSolutionFactoryNodeStateFunction);
 
 	bool ConstructSolutionFactoryInsideLinkFunction(Element& Domain, Element& Range)
 	{
@@ -232,6 +297,55 @@ namespace Q_A {
 	}
 
 	Map ConstructSolutionFactoryInsideLink(&StreamSet, &SolutionFactory, ConstructSolutionFactoryInsideLinkFunction);
+
+	bool ExportSolutionFactoryInsideLinkFunction(Element& Domain, Element& Range)
+	{
+		using namespace Solution_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		unsigned int UIntNumber;
+		unsigned int UIntOffset;
+
+		UIntNumber = 1;
+
+		unsigned int midI, midJ;
+		unsigned int NodeNumber = GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode));
+
+		unsigned int QuestionNodeNumber;
+
+		for (midI = 0; midI < NodeNumber; midI++) {
+			UIntNumber += GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), AntecedentQuestionOrder)) +
+				GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), PostQuestionOrder));
+		}
+
+		GetUIntElement(UIntElement) = UIntNumber * sizeof(unsigned int);
+		ResizeElementFunction(UIntElement, Range);
+
+		unsigned int* UIntOrder = (unsigned int*)Range.KeySpace;
+
+		UIntOrder[0] = NodeNumber;
+		
+		UIntOffset = 1;
+		for (midI = 0; midI < NodeNumber; midI++) {
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), AntecedentQuestionOrder)); midJ++) {
+				UIntOrder[UIntOffset] = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, Solution_AddNode), midI), AntecedentQuestionOrder), midJ));
+				UIntOffset++;
+			}
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), PostQuestionOrder)); midJ++) {
+				UIntOrder[UIntOffset] = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, Solution_AddNode), midI), PostQuestionOrder), midJ));
+				UIntOffset++;
+			}
+		}
+
+		return true;
+	}
+
+	Map ExportSolutionFactoryInsideLink(&SolutionSet, &NullElementSet, ExportSolutionFactoryInsideLinkFunction);
 
 	bool ConstructSolutionFactoryUniversalOutsideLinkFunction(Element& Domain, Element& Range)
 	{
@@ -726,4 +840,35 @@ namespace Q_A {
 	}
 
 	Map StreamToInformationOrder(&StreamSet, &NullElementSet, StreamToInformationOrderFunction);
+
+	bool StreamToElementOrderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element ZeroElement;
+
+		unsigned int OrderSize = *(unsigned int*)Domain.KeySpace;
+
+		GetUIntElement(UIntElement) = OrderSize;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		unsigned int midI;
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamReadElementFunction(ParaPair, ZeroElement);
+
+			CopyElementFunction(ZeroElement, GetEleOrder(Range, midI));
+
+			GetUIntElement(UIntElement) += GetEleOrder(Range, midI).Size + sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map StreamToElementOrder(&StreamSet, &NullElementSet, StreamToElementOrderFunction);
 }

@@ -212,6 +212,89 @@ namespace Q_A {
 
 	Map ReleaseQuestionNode(&NullElementSet, &QuestionNodeSet, ReleaseQuestionNodeFunction);
 
+	bool RecursionCopyQuestionNodeTreeFunction(Element& Domain, Element& Range)
+	{
+		if (PointerSetTest(GetEleOrder(Domain, 0), PointerSet)) {
+			NewPointerElementFunction(EmptyElement, Range);
+			
+			CopyElementFunction(*(Element*)GetPointerElement(GetEleOrder(Domain, 0)),
+				*(Element*)GetPointerElement(Range));
+		}
+		else {
+			Element ParaOrder;
+
+			GetUIntElement(GetEleOrder(Domain, 1)) = 2;
+			UIntNewElementOrderFunction(GetEleOrder(Domain, 1), ParaOrder);
+
+			GetUIntElement(GetEleOrder(Domain, 1)) = GetEleOrderSize(GetEleOrder(Domain, 0));
+			UIntNewElementOrderFunction(GetEleOrder(Domain, 1), Range);
+
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+				RecursionCopyQuestionNodeTreeFunction(ParaOrder, GetEleOrder(Range, midI));
+			}
+		}
+
+		return true;
+	}
+
+	Map RecursionCopyQuestionNodeTree(&ElementOrderSet, &NullElementSet, RecursionCopyQuestionNodeTreeFunction);
+
+	bool CopyQuestionNodeFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		NewQuestionNodeFunction(EmptyElement, Range);
+
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, AntecedentQuestionOrder));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, AntecedentQuestionOrder));
+
+		unsigned int midI;
+
+		for (midI = 0; midI < GetUIntElement(UIntElement); midI++) {
+			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, AntecedentQuestionOrder), midI),
+				GetEleOrder(GetEleOrder(Range, AntecedentQuestionOrder), midI));
+		}
+
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, PostQuestionOrder));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, PostQuestionOrder));
+
+		for (midI = 0; midI < GetUIntElement(UIntElement); midI++) {
+			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, PostQuestionOrder), midI),
+				GetEleOrder(GetEleOrder(Range, PostQuestionOrder), midI));
+		}
+
+		CopyElementFunction(GetEleOrder(Domain, MapInformation), GetEleOrder(Range, MapInformation));
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, DomainTree);
+		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+
+		RecursionCopyQuestionNodeTreeFunction(ParaOrder, GetEleOrder(Range, DomainTree));
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, RangeTree);
+		
+		RecursionCopyQuestionNodeTreeFunction(ParaOrder, GetEleOrder(Range, RangeTree));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+
+		CopyElementFunction(GetEleOrder(Domain, MapActiveState), GetEleOrder(Range, MapActiveState));
+
+		CopyElementFunction(GetEleOrder(Domain, LastAddress), GetEleOrder(Range, LastAddress));
+
+		CopyElementFunction(GetEleOrder(Domain, NextAddress), GetEleOrder(Range, NextAddress));
+
+		return true;
+	}
+
+	Map CopyQuestionNode(&QuestionNodeSet, &NullElementSet, CopyQuestionNodeFunction);
+
 	using namespace QuestionFlowMap_Struct;
 
 	using namespace QuestionFlowMap_ReplacePackage;
