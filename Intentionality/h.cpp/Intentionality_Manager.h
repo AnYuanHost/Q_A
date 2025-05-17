@@ -118,6 +118,14 @@ namespace Q_A{
 
 	extern Map FstreamReadIntentionalitySuperIndexManager;
 
+	bool InformationToIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map InformationToIntentionalitySuperIndexManager;
+
+	bool IntentionalitySuperIndexManagerToInformationFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexManagerToInformation;
+
 	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
 
 	extern Map LoginIntentionalitySuperIndexManager;

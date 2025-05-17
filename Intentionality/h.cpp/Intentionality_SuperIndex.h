@@ -39,9 +39,9 @@ namespace Q_A {
 		constexpr unsigned int SBRIII					= 33;
 		constexpr unsigned int SBRLI					= 34;
 		constexpr unsigned int SBRLISI					= 35;
-		constexpr unsigned int SBRLISEESI				= 37;
-		constexpr unsigned int SBRLIII					= 38;
-		constexpr unsigned int GAIO						= 39;
-
+		constexpr unsigned int SBRLISEESI				= 36;
+		constexpr unsigned int SBRLIII					= 37;
+		constexpr unsigned int GAIO						= 38;
+		constexpr unsigned int ISIAI					= 39;
 	}
 }

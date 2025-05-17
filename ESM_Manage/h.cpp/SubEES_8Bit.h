@@ -19,6 +19,8 @@ namespace Q_A {
 		constexpr unsigned int Quote_PollingDrivenZero				= 3;
 		constexpr unsigned int Quote_SolutionManager				= 4;
 		constexpr unsigned int Quote_AddressCreaterManager			= 5;
+		constexpr unsigned int Quote_IntentionalityAllotcation		= 6;
+		constexpr unsigned int Quote_IntentionalityManager			= 7;
 	}
 
 	using namespace SubEES_8Bit;

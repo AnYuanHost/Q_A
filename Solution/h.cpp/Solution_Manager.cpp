@@ -1,5 +1,6 @@
 #include"Solution_Manager.h"
 #include"Language/h.cpp/Stream_Base.h"
+#include"ESM_Manage/h.cpp/SubEES_8Bit.h"
 
 namespace Q_A {
 
@@ -550,6 +551,109 @@ namespace Q_A {
 
 	namespace CMD_Main {
 
+		using namespace Environment;
+
+		bool SolutionManageMainInitializeFunction(Element& Domain, Element& Range)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+			GetUIntElement(UIntElement) = EnvironmentOrderLength;
+			UIntNewElementOrderFunction(UIntElement, Range);
+
+			Element EnvironmentElement;
+			NewElementEnvironmentFunction(EmptyElement, EnvironmentElement);
+
+			NewElementEnvironmentSearcherFunction(EmptyElement, GetEleOrder(Range, EES));
+
+			Element _8BitSubEES;
+			New8BitSearcherFunction(EmptyElement, _8BitSubEES);
+
+			LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParaOrder, 0));
+
+			GetEleOrder(ParaOrder, 1) |= _8BitSubEES;
+
+			LoginSubEESEESFunction(ParaOrder, GetEleOrder(Range, EES));
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+
+			Element SuperIndexSubEES;
+			NewSuperIndexSubEESFunction(EmptyElement, SuperIndexSubEES);
+
+			LoginSuperIndexSubEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			
+			GetUIntElement(UIntElement) = 1;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParaOrder, 0));
+
+			GetEleOrder(ParaOrder, 1) |= SuperIndexSubEES;
+
+			LoginSubEESEESFunction(ParaOrder, GetEleOrder(Range, EES));
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+
+			Element LexOrderSubEES;
+			NewLexOrderEESFunction(EmptyElement, LexOrderSubEES);
+
+			LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+
+			GetUIntElement(UIntElement) = 2;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParaOrder, 0));
+
+			GetEleOrder(ParaOrder, 1) |= LexOrderSubEES;
+
+			LoginSubEESEESFunction(ParaOrder, GetEleOrder(Range, EES));
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+
+			Element _8BitSuperIndex;
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, _8BitSuperIndex);
+
+			Element _8BitElement;
+			New8BitElementFunction(EmptyElement, _8BitElement);
+
+			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_ElementEnvironmentSearcher;
+			GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+
+			GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, EES);
+			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+			
+			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_ElementEnvironment;
+			GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+
+			GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			GetEleOrder(ParaOrder, 2) |= EnvironmentElement;
+			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+
+			GetUIntElement(UIntElement) = 1;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, SubEES));
+
+			Element IntentionalityAllocator;
+			NewIntentionalitySuperIndexManagerFunction(EmptyElement, IntentionalityAllocator);
+
+
+
+			ZeroElementFunction(EmptyElement, _8BitSubEES);
+			ZeroElementFunction(EmptyElement, EnvironmentElement);
+
+			return true;
+		}
+
+		Map SolutionManageMainInitialize(&NullElementSet, &NullElementSet, SolutionManageMainInitializeFunction);
+
 		bool SolutionManageMainFunction(Element& Domain, Element& Range)
 		{
 			unsigned int InInt;
@@ -561,36 +665,15 @@ namespace Q_A {
 
 			Element SolutionManage;
 
-			Element UIntElement;
+			Element UIntElement;  
 			NewUIntElementFunction(EmptyElement, UIntElement);
-
-			Element EESElement;
-			NewElementEnvironmentSearcherFunction(EmptyElement, EESElement);
-
-			Element SubEESElement;
-			NewSuperIndexSubEESFunction(EmptyElement, SubEESElement);
-
-			Element SubEESSuperIndex;
-			GetUIntElement(UIntElement) = 1;
-			UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
 
 			Element ParaOrder;
 			GetUIntElement(UIntElement) = 5;
 			UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-			GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= SubEESElement;
-			LoginSuperIndexSubEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-
-			LoginSubEESEESFunction(ParaOrder, EESElement);
-
 			Element ManageEnvironment;
-			GetUIntElement(UIntElement) = 10;
-			UIntNewElementOrderFunction(UIntElement, ManageEnvironment);
-
-			GetEleOrder(ManageEnvironment, 0) |= EESElement;
-			GetEleOrder(ManageEnvironment, 1) |= SubEESSuperIndex;
-			GetEleOrder(ManageEnvironment, 2) |= SubEESElement;
+			SolutionManageMainInitializeFunction(EmptyElement, ManageEnvironment);
 
 			while (1) {
 
@@ -689,7 +772,17 @@ namespace Q_A {
 
 		bool ImportSolutionManageFunction(Element& Domain, Element& Range)
 		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 1), Environment::SubEES);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(GetEleOrder(Domain, 1), Environment::EES);
+
+			ImportStructSolutionFunction(ParaOrder, Range);
 
 			return true;
 		}

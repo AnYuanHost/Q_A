@@ -64,6 +64,16 @@ namespace Q_A {
 
 	namespace CMD_Main {
 
+		namespace Environment {
+		constexpr unsigned int EnvironmentOrderLength = 10;
+			constexpr unsigned int EES			= 0;
+			constexpr unsigned int SubEES		= 1;
+		}
+
+		bool SolutionManageMainInitializeFunction(Element& Domain, Element& Range);
+
+		extern Map SolutionManageMainInitialize;
+
 		bool SolutionManageMainFunction(Element& Domain, Element& Range);
 
 		extern Map SolutionManagerMain;

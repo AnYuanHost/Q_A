@@ -615,6 +615,22 @@ namespace Q_A {
 
 	Map FstreamReadIntentionalitySuperIndexManager(&FstreamSet, &IntentionalitySuperIndexManager, FstreamReadIntentionalitySuperIndexManagerFunction);
 
+	bool InformationToIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		
+
+		return true;
+	}
+
+	Map InformationToIntentionalitySuperIndexManager(&UniversalSet, &IntentionalitySuperIndexManager, InformationToIntentionalitySuperIndexManagerFunction);
+
+	bool IntentionalitySuperIndexManagerToInformationFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map IntentionalitySuperIndexManagerToInformation(&IntentionalitySuperIndexManager, &NullElementSet, IntentionalitySuperIndexManagerToInformationFunction);
+
 	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_EmptyNumber)) == UINT_MAX) {

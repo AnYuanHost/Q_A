@@ -255,18 +255,23 @@ namespace Q_A {
 		}
 
 		Element midOrdered;
-		Element midUIntElement;
-		NewUIntElementFunction(EmptyElement, midUIntElement);
-		GetUIntElement(midUIntElement) = OrderSize + 1;
-		UIntNewElementOrderFunction(midUIntElement, midOrdered);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = OrderSize + 1;
+		UIntNewElementOrderFunction(UIntElement, midOrdered);
 
 		for (midI = 0; midI < OrderSize; midI++) {
 			GetEleOrder(midOrdered, midI) &= GetEleOrder(GetEleOrder(Range, SubEESEle), midI);
 		}
-		GetEleOrder(midOrdered, OrderSize) &= Domain;
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SubEESEle));
-		GetEleOrder(Range, SubEESEle) &= midOrdered;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(midOrdered, OrderSize));
+		CopyElementFunction(GetEleOrder(Domain, SubEESSuperIndex), GetEleOrder(GetEleOrder(midOrdered, OrderSize), SubEESSuperIndex));
+		GetEleOrder(GetEleOrder(midOrdered, OrderSize), SubEESEle) &= GetEleOrder(Domain, SubEESEle);
+		GetEleOrder(GetEleOrder(midOrdered, OrderSize), SubEESMap) &= GetEleOrder(Domain, SubEESMap);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EESSubEES));
+		GetEleOrder(Range, EESSubEES) &= midOrdered;
 
 		return true;
 	}
