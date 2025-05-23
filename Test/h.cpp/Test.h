@@ -12,8 +12,6 @@
 #include"Language_IO/h.cpp/All_Language_IO.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"Solution/h.cpp/All_Solution.h"
-#include "I_O/h.cpp/CMD_I_O.h"
-#
 
 using namespace Q_A;
 
@@ -29,6 +27,9 @@ using namespace Q_A;
 	int Test_LexOrder_Expression();
 #elif (Test_Index == 5)
 	int Test_Expression();
+#elif(Test_Index == 6)
+	int Test_Show();
+
 #else
 	int Test_Default();
 #endif

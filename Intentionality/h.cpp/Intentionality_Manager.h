@@ -76,19 +76,27 @@ namespace Q_A{
 
 	extern Map NewIntentionalityEmptyOrder;
 
-	bool FstreamReadIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);
+	bool FstreamReadIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);	//
 
 	extern Map FstreamReadIntentionalityEmptyOrder;
 
-	bool FstreamWriteIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);
+	bool FstreamWriteIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);	//
 
 	extern Map FstreamWriteIntentionalityEmptyOrder;
 
-	bool LoginIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);
+	bool InformationToIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map InformationToIntentionalityEmptyOrder;
+
+	bool IntentionalityEmptyOrderToInformationFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityEmptyOrderToInformation;
+
+	bool LoginIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);		//
 
 	extern Map LoginIntentionalityEmptyOrder;
 
-	bool LogoutIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);
+	bool LogoutIntentionalityEmptyOrderFunction(Element& Domain, Element& Range);		//
 
 	extern Map LogoutIntentionalityEmptyOrder;
 
@@ -130,6 +138,22 @@ namespace Q_A{
 
 	extern Map LoginIntentionalitySuperIndexManager;
 
+	bool ISIM_CaseSelectFunction(Element& Domain, Element& Range);
+
+	extern Map ISIM_CaseSelect;
+
+	bool ISIM_AllocationSegmentInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ISIM_AllocationSegmentInformation;
+
+	bool ISIM_SegmentInformationInitializeEmptyOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ISIM_SegmentInformationInitializeEmptyOrder;
+
+	bool ISIM_ReleaseSegmentInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ISIM_ReleaseSegmentInformation;
+
 	bool LogoutIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
 
 	extern Map LogoutIntentionalitySuperIndexManager;
@@ -145,6 +169,12 @@ namespace Q_A{
 	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S);
 
 	extern Set IntentionalitySuperIndexOrder;
+
+	namespace IntentionalityCreater {
+		bool CreateSuperIndexManagerInitializeInformationFunction(Element& Domain, Element& Range);
+
+		extern Map CreateSuperIndexManagerInitializeInformation;
+	}
 
 	namespace IntentionalitySuperIndexDictionaries_Struct {
 		constexpr unsigned int ISID_SuperIndex		= 0;

@@ -35,7 +35,7 @@
     <ClCompile Include="h.cpp\File_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
-    <ClCompile Include="h.cpp\CMD_I_O.cpp">
+    <ClCompile Include="h.cpp\CMD_Base.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

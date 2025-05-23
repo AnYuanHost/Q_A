@@ -349,6 +349,8 @@ namespace Q_A {
 
 		UIntNewElementOrderFunction(UIntElement, Range);
 
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 0));
+
 		return true;
 	}
 
@@ -385,6 +387,78 @@ namespace Q_A {
 	}
 
 	Map FstreamWriteIntentionalityEmptyOrder(&IntentionalityEmptyOrder, &FstreamSet, FstreamWriteIntentionalityEmptyOrderFunction);
+
+	bool InformationToIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		GetUIntElement(GetEleOrder(Range, 0)) = *(unsigned int*)Domain.KeySpace;
+
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+		unsigned int midI;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, 0)); midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamGetElementFunction(ParaPair, GetEleOrder(Range, (midI << 1) | 0x1));
+
+			GetUIntElement(UIntElement) += GetEleOrder(Range, (midI << 1) | 0x1).Size + sizeof(unsigned int);
+
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamGetElementFunction(ParaPair, GetEleOrder(Range, (midI + 1) << 1));
+
+			GetUIntElement(UIntElement) += GetEleOrder(Range, (midI + 1) << 1).Size + sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map InformationToIntentionalityEmptyOrder(&StreamSet, &IntentionalityEmptyOrder, InformationToIntentionalityEmptyOrderFunction);
+
+	bool IntentionalityEmptyOrderToInformationFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		unsigned int Offset;
+
+		Offset = sizeof(unsigned int);
+		unsigned int midI;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, 0)); midI++) {
+			Offset += GetEleOrder(Domain, (midI << 1) | 0x1).Size + sizeof(unsigned int);
+			Offset += GetEleOrder(Domain, (midI + 1) | 0x1).Size + sizeof(unsigned int);
+		}
+
+		GetUIntElement(UIntElement) = Offset;
+
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)Range.KeySpace = GetUIntElement(GetEleOrder(Domain, 0));
+
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, 0)); midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, (midI << 1) | 0x1);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += GetEleOrder(Domain, (midI << 1) | 0x1).Size + sizeof(unsigned int);
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, (midI + 1) << 1);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += GetEleOrder(Domain, (midI + 1) << 1).Size + sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map IntentionalityEmptyOrderToInformation(&IntentionalityEmptyOrder, &NullElementSet, IntentionalityEmptyOrderToInformationFunction);
 
 	bool LoginIntentionalityEmptyOrderFunction(Element& Domain, Element& Range)
 	{
@@ -617,15 +691,67 @@ namespace Q_A {
 
 	bool InformationToIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
-		
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element UIntOffset;
+		NewUIntElementFunction(EmptyElement, UIntOffset);
+
+		GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)) = *(unsigned int*)Domain.KeySpace;
+
+		UIntNewElementOrderFunction(GetEleOrder(Range, ISIManager_PageNumber), GetEleOrder(Range, ISIManager_PageOrder));
+
+		GetUIntElement(UIntOffset) = sizeof(unsigned int);
+		unsigned int midI;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)); midI++) {
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI));
+
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= UIntOffset;
+			StreamGetElementFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex));
+
+			GetUIntElement(UIntOffset) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex).Size;
+		}
 
 		return true;
 	}
 
-	Map InformationToIntentionalitySuperIndexManager(&UniversalSet, &IntentionalitySuperIndexManager, InformationToIntentionalitySuperIndexManagerFunction);
+	Map InformationToIntentionalitySuperIndexManager(&StreamSet, &IntentionalitySuperIndexManager, InformationToIntentionalitySuperIndexManagerFunction);
 
 	bool IntentionalitySuperIndexManagerToInformationFunction(Element& Domain, Element& Range)
 	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		unsigned int Size;
+		unsigned int midI;
+
+		Size = sizeof(unsigned int);
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)); midI++) {
+			Size += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_SuperIndex).Size;
+		}
+
+		GetUIntElement(UIntElement) = Size;
+
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)Range.KeySpace = GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber));
+		
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)); midI++) {
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex);
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex).Size;
+		}
+
 		return true;
 	}
 
@@ -679,6 +805,52 @@ namespace Q_A {
 	}
 
 	Map LoginIntentionalitySuperIndexManager(&IntentionalitySuperIndexManager, &NullElementSet, LoginIntentionalitySuperIndexManagerFunction);
+
+	bool ISIM_CaseSelectFunction(Element& Domain, Element& Range)
+	{
+		if (GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)) == 0) {
+			GetUIntElement(Range) = 0;
+		}
+
+		return true;
+	}
+
+	Map ISIM_CaseSelect(&IntentionalitySuperIndexManager, &UIntSet, ISIM_CaseSelectFunction);
+
+	bool ISIM_AllocationSegmentInformationFunction(Element& Domain, Element& Range)
+	{
+		if (GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)) == 0) {
+			NewUIntElementFunction(EmptyElement, Range);
+			GetUIntElement(Range) = 0;
+		}
+		else {
+
+		}
+
+		return true;
+	}
+
+	Map ISIM_AllocationSegmentInformation(&IntentionalitySuperIndexManager, &NullElementSet, ISIM_AllocationSegmentInformationFunction);
+
+	bool ISIM_SegmentInformationInitializeEmptyOrderFunction(Element& Domain, Element& Range)
+	{
+		if (UIntSetTest(Domain, UIntSet)) {
+			if (GetUIntElement(Domain) == 0) {
+				
+			}
+		}
+
+		return true;
+	}
+
+	Map ISIM_SegmentInformationInitializeEmptyOrder(&UniversalSet, &IntentionalityObjectSet, ISIM_SegmentInformationInitializeEmptyOrderFunction);
+
+	bool ISIM_ReleaseSegmentInformationFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map ISIM_ReleaseSegmentInformation(&NullElementSet, &UniversalSet, ISIM_ReleaseSegmentInformationFunction);
 
 	bool LogoutIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
@@ -890,6 +1062,44 @@ namespace Q_A {
 	}
 
 	Set IntentionalitySuperIndexOrder(EmptyElement, IntentionalitySuperIndexOrderTest);
+
+	namespace IntentionalityCreater {
+		bool CreateSuperIndexManagerInitializeInformationFunction(Element& Domain, Element& Range)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			Element StartSuperIndex;
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, StartSuperIndex);
+
+			Element EndSuperIndex;
+			GetUIntElement(UIntElement) = 1;
+			UIntToSuperIndexFunction(UIntElement, EndSuperIndex);
+
+			GetUIntElement(UIntElement) = sizeof(unsigned int) * 3 + StartSuperIndex.Size + EndSuperIndex.Size;
+			ResizeElementFunction(UIntElement, Range);
+
+			*(unsigned int*)Range.KeySpace = 1;
+			GetUIntElement(UIntElement) = sizeof(unsigned int);
+
+			GetEleOrder(ParaPair, 0) |= StartSuperIndex;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + StartSuperIndex.Size;
+
+			GetEleOrder(ParaPair, 0) |= EndSuperIndex;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			return true;
+		}
+
+		Map CreateSuperIndexManagerInitializeInformation(&NullElementSet, &NullElementSet, CreateSuperIndexManagerInitializeInformationFunction);
+	}
 
 	using namespace IntentionalitySuperIndexDictionaries_Struct;
 
