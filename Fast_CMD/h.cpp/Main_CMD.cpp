@@ -15,10 +15,33 @@ namespace Q_A {
 
 	Map MainCMD(&NullElementSet, &NullElementSet, MainCMDFunction);
 
+	bool MainCMDMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "";
+
+		return true;
+	}
+
+	Map MainCMDMainPrintf(&NullElementSet, &NullElementSet, MainCMDMainPrintfFunction);
+
 	bool MainCMDMainFunction(Element& Domain, Element& Range)
 	{
+
 		return true;
 	}
 
 	Map MainCMDMain(&NullElementSet, &NullElementSet, MainCMDMainFunction);
+
+	namespace Code_Test {
+		bool MainCMDTestFunction(Element& Domain, Element& Range)
+		{
+			MainCMDFunction(EmptyElement, EmptyElement);
+
+			return true;
+		}
+
+		Map MainCMDTest(&NullElementSet, &NullElementSet, MainCMDTestFunction);
+	}
 }

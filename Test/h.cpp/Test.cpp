@@ -179,8 +179,10 @@ int Test_Expression()
 	try {
 		//IntentionalityKnowledge_Test::CreateSolutionBootstrapKnowledgeFunction(EmptyElement, EmptyElement);
 
-		Code_Test::KRSPollingDrivenZeroTotalTestFunction(EmptyElement, TestScoreTree);
+		//Code_Test::KRSPollingDrivenZeroTotalTestFunction(EmptyElement, TestScoreTree);
 		//Code_Test::ZeroPollingDrivenZeroTotalTestFunction(EmptyElement, TestScoreTree);
+
+		Code_Test::MainCMDTestFunction(EmptyElement, TestScoreTree);
 	}
 	catch (Element& ExceptionTree) {
 		ReleaseElementFunction(EmptyElement, ExceptionTree);

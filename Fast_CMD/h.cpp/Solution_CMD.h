@@ -4,31 +4,27 @@
 
 namespace Q_A {
 
-	namespace CMD_Main {
+	bool SolutionManageMainFunction(Element& Domain, Element& Range);
 
-		bool SolutionManageMainFunction(Element& Domain, Element& Range);
+	extern Map SolutionManagerMain;
 
-		extern Map SolutionManagerMain;
+	bool PrintfSolutionManageMenu_1Function(Element& Domain, Element& Range);
 
-		bool PrintfSolutionManageMenu_1Function(Element& Domain, Element& Range);
+	extern Map PrintfSolutionManageMenu_1;
 
-		extern Map PrintfSolutionManageMenu_1;
+	bool ImportSolutionManageMainFunction(Element& Domain, Element& Range);
 
-		bool ImportSolutionManageMainFunction(Element& Domain, Element& Range);
+	extern Map ImportSolutionManageMain;
 
-		extern Map ImportSolutionManageMain;
+	bool PrintfImportSolutionManageMainFunction(Element& Domain, Element& Range);
 
-		bool PrintfImportSolutionManageMainFunction(Element& Domain, Element& Range);
+	extern Map PrintfImportSolutionManageMain;
 
-		extern Map PrintfImportSolutionManageMain;
+	bool ImportSolutionManageFunction(Element& Domain, Element& Range);
 
-		bool ImportSolutionManageFunction(Element& Domain, Element& Range);
+	extern Map ImportSolutionManage;
 
-		extern Map ImportSolutionManage;
+	bool NewSolutionManageMainFunction(Element& Domain, Element& Range);
 
-		bool NewSolutionManageMainFunction(Element& Domain, Element& Range);
-
-		extern Map NewSolutionManageMain;
-
-	}
+	extern Map NewSolutionManageMain;
 }

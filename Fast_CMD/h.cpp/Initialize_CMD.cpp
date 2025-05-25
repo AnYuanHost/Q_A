@@ -20,6 +20,11 @@ namespace Q_A {
 
 		NewElementEnvironmentSearcherFunction(EmptyElement, GetEleOrder(Range, EES));
 
+		GetEleOrder(ParaOrder, 0) |= EnvironmentElement;
+		ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+
+		PutEESEnvironmentFunction(ParaOrder, GetEleOrder(Range, EES));
+
 		Element _8BitSubEES;
 		New8BitSearcherFunction(EmptyElement, _8BitSubEES);
 

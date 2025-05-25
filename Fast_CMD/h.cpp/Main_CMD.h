@@ -1,5 +1,6 @@
 #pragma once
 #include"Solution_CMD.h"
+#include"Intentionality_CMD.h"
 
 namespace Q_A{
 
@@ -7,8 +8,17 @@ namespace Q_A{
 
 	extern Map MainCMD;
 
+	bool MainCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map MainCMDMainPrint;
+
 	bool MainCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map MainCMDMain;
 
+	namespace Code_Test {
+		bool MainCMDTestFunction(Element& Domain, Element& Range);
+
+		extern Map MainCMDTest;
+	}
 }

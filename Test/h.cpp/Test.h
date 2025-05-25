@@ -12,6 +12,7 @@
 #include"Language_IO/h.cpp/All_Language_IO.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"Solution/h.cpp/All_Solution.h"
+#include"Fast_CMD/h.cpp/Main_CMD.h"
 
 using namespace Q_A;
 

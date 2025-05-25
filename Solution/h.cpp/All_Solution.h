@@ -5,3 +5,4 @@
 #include"SolutionBootstrap.h"
 #include"AddressCreater.h"
 #include"InformationCreater.h"
+#include"Solution_Manager.h"
