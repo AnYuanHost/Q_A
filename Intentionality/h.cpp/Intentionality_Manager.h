@@ -174,6 +174,18 @@ namespace Q_A{
 		bool CreateSuperIndexManagerInitializeInformationFunction(Element& Domain, Element& Range);
 
 		extern Map CreateSuperIndexManagerInitializeInformation;
+
+		bool CreateSuperIndexManagerIntentionalityFunction(Element& Domain, Element& Range);
+
+		extern Map CreateSuperIndexManagerIntentionality;
+
+		bool CreateFirstEmptyOrderFunction(Element& Domain, Element& Range);
+
+		extern Map CreateFirstEmptyOrder;
+
+		bool CreateFirstEmptyOrderIntentionalityFunction(Element& Domain, Element& Range);
+
+		extern Map CreateFirstEmptyOrderIntentionality;
 	}
 
 	namespace IntentionalitySuperIndexDictionaries_Struct {

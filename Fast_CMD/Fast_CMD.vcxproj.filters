@@ -18,9 +18,21 @@
     <ClInclude Include="h.cpp\Solution_CMD.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Main_CMD.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="h.cpp\Initialize_CMD.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Solution_CMD.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Main_CMD.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Initialize_CMD.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

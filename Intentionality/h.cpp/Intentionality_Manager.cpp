@@ -1064,6 +1064,9 @@ namespace Q_A {
 	Set IntentionalitySuperIndexOrder(EmptyElement, IntentionalitySuperIndexOrderTest);
 
 	namespace IntentionalityCreater {
+
+		using namespace IntentionalitySuperIndex;
+
 		bool CreateSuperIndexManagerInitializeInformationFunction(Element& Domain, Element& Range)
 		{
 			Element UIntElement;
@@ -1099,6 +1102,110 @@ namespace Q_A {
 		}
 
 		Map CreateSuperIndexManagerInitializeInformation(&NullElementSet, &NullElementSet, CreateSuperIndexManagerInitializeInformationFunction);
+
+		bool CreateSuperIndexManagerIntentionalityFunction(Element& Domain, Element& Range)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element IntentionalityObject;
+
+			Element SelectSuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + ISIMI;
+			UIntToSuperIndexFunction(UIntElement, SelectSuperIndex);
+
+			Element Address;
+			IntentionalitySuperIndexToTxtAddressFunction(SelectSuperIndex, Address);
+
+			Element IntentionalityFstream;
+			NewFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			OpenFstreamFunction(Address, IntentionalityFstream);
+
+			GetUIntElement(UIntElement) = 1;
+			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+
+			CreateSuperIndexManagerInitializeInformationFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+
+			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
+
+			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
+			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+			return true;
+		}
+
+		Map CreateSuperIndexManagerIntentionality(&NullElementSet, &NullElementSet, CreateSuperIndexManagerIntentionalityFunction);
+
+		bool CreateFirstEmptyOrderFunction(Element& Domain, Element& Range)
+		{
+			NewIntentionalityEmptyOrderFunction(EmptyElement, Range);
+
+			GetUIntElement(GetEleOrder(Range, 0)) = 1;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, 1));
+
+			GetUIntElement(UIntElement) = 1;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, 2));
+
+			return true;
+		}
+
+		Map CreateFirstEmptyOrder(&NullElementSet, &NullElementSet, CreateFirstEmptyOrderFunction);
+
+		bool CreateFirstEmptyOrderIntentionalityFunction(Element& Domain, Element& Range)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element IntentionalityObject;
+
+			Element SelectSuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + ISIMI;
+			UIntToSuperIndexFunction(UIntElement, SelectSuperIndex);
+
+			Element Address;
+			IntentionalitySuperIndexToTxtAddressFunction(SelectSuperIndex, Address);
+
+			Element IntentionalityFstream;
+			NewFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			OpenFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			GetUIntElement(UIntElement) = 1;
+			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+
+			{
+				Element FirstEmptyOrder;
+				
+				CreateFirstEmptyOrderFunction(EmptyElement, FirstEmptyOrder);
+
+				IntentionalityEmptyOrderToInformationFunction(FirstEmptyOrder, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+
+				ReleaseIntentionalityEmptyOrderFunction(EmptyElement, FirstEmptyOrder);
+			}
+
+			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
+
+			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
+			ReleaseFstreamFunction(EmptyElement, IntentionalityFstream);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+			return true;
+		}
+
+		Map CreateFirstEmptyOrderIntentionality(&NullElementSet, &NullElementSet, CreateFirstEmptyOrderIntentionalityFunction);
 	}
 
 	using namespace IntentionalitySuperIndexDictionaries_Struct;

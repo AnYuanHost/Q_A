@@ -1,7 +1,7 @@
 #pragma once
 
 namespace Q_A {
-	namespace Intentionality_SuperIndex {
+	namespace Intentionality_SuperIndex_Old {
 	  constexpr unsigned int ISIOffset	= 0xffff;
 		constexpr unsigned int EmptyIntentionality		= 0;
 		constexpr unsigned int SBIIAOI					= 1;
@@ -43,5 +43,11 @@ namespace Q_A {
 		constexpr unsigned int SBRLIII					= 37;
 		constexpr unsigned int GAIO						= 38;
 		constexpr unsigned int ISIAI					= 39;
+	}
+
+	namespace IntentionalitySuperIndex {
+	  constexpr unsigned int ISIOffset = 0xffff + 1;
+		constexpr unsigned int ISIMI						= 0;
+		constexpr unsigned int One_SuperIndex				= 1;
 	}
 }

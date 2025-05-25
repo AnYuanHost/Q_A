@@ -129,9 +129,13 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="h.cpp\Initialize_CMD.h" />
+    <ClInclude Include="h.cpp\Main_CMD.h" />
     <ClInclude Include="h.cpp\Solution_CMD.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\Initialize_CMD.cpp" />
+    <ClCompile Include="h.cpp\Main_CMD.cpp" />
     <ClCompile Include="h.cpp\Solution_CMD.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

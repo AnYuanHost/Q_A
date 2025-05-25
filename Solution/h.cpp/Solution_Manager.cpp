@@ -290,11 +290,11 @@ namespace Q_A {
 		ReadElementEnvironmentSearcherFunction(Domain, StartAscendObject);
 
 		Element GAIOSuperIndex;
-		GetUIntElement(UIntElement) = Intentionality_SuperIndex::ISIOffset + Intentionality_SuperIndex::GAIO;
+		GetUIntElement(UIntElement) = Intentionality_SuperIndex_Old::ISIOffset + Intentionality_SuperIndex_Old::GAIO;
 		UIntToSuperIndexFunction(UIntElement, GAIOSuperIndex);
 
 		Element CannedDataSuperIndex;
-		GetUIntElement(UIntElement) = Intentionality_SuperIndex::ISIOffset + Intentionality_SuperIndex::CannedData;
+		GetUIntElement(UIntElement) = Intentionality_SuperIndex_Old::ISIOffset + Intentionality_SuperIndex_Old::CannedData;
 		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
 
 		GetEleOrder(ParaOrder, 0) |= GAIOSuperIndex;
@@ -439,7 +439,7 @@ namespace Q_A {
 		ReadElementEnvironmentSearcherFunction(ParaOrder, StartAscendObject);
 
 		Element GAIOSuperIndex;
-		GetUIntElement(UIntElement) = Intentionality_SuperIndex::ISIOffset + Intentionality_SuperIndex::GAIO;
+		GetUIntElement(UIntElement) = Intentionality_SuperIndex_Old::ISIOffset + Intentionality_SuperIndex_Old::GAIO;
 		UIntToSuperIndexFunction(UIntElement, GAIOSuperIndex);
 
 		GetEleOrder(ParaOrder, 0) |= GAIOSuperIndex;
@@ -451,7 +451,7 @@ namespace Q_A {
 		ReadIntentionalityObjectFunction(ParaOrder, AscendOrder);
 
 		Element ConnedDataSuperIndex;
-		GetUIntElement(UIntElement) = Intentionality_SuperIndex::ISIOffset + Intentionality_SuperIndex::CannedData;
+		GetUIntElement(UIntElement) = Intentionality_SuperIndex_Old::ISIOffset + Intentionality_SuperIndex_Old::CannedData;
 		UIntToSuperIndexFunction(UIntElement, ConnedDataSuperIndex);
 
 		Element UIntOffset;
