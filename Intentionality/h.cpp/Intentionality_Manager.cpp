@@ -1169,7 +1169,7 @@ namespace Q_A {
 			Element IntentionalityObject;
 
 			Element SelectSuperIndex;
-			GetUIntElement(UIntElement) = ISIOffset + ISIMI;
+			GetUIntElement(UIntElement) = ISIOffset + One_SuperIndex;
 			UIntToSuperIndexFunction(UIntElement, SelectSuperIndex);
 
 			Element Address;
@@ -1178,7 +1178,7 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			OpenFstreamFunction(EmptyElement, IntentionalityFstream);
+			OpenFstreamFunction(Address, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = 1;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);

@@ -13,4 +13,12 @@ namespace Q_A {
 	bool IntentionalityCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityCMDMain;
+
+	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityManageMainPrintf;
+
+	bool IntentionalityManageMainFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityManageMain;
 }

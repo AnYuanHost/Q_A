@@ -19,7 +19,11 @@ namespace Q_A {
 	{
 		system("cls");
 
-		std::cout << "";
+		std::cout << "Here is the list of relevant operations for CMD.\n";
+
+		std::cout << "1. Intentionality CMD.\n";
+
+		std::cout << "2. Rerurn.\n";
 
 		return true;
 	}
@@ -28,6 +32,24 @@ namespace Q_A {
 
 	bool MainCMDMainFunction(Element& Domain, Element& Range)
 	{
+		unsigned int SwitchUInt;
+
+		bool WhileState = true;
+
+		while (WhileState) {
+			MainCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+			case 1:
+				IntentionalityCMDMainFunction(Domain, EmptyElement);
+				break;
+			case 2:
+				WhileState = false;
+				break;
+			}
+		}
 
 		return true;
 	}

@@ -19,9 +19,9 @@ namespace Q_A {
 	{
 		system("cls");
 
-		std::cout << "Here is the list of related operations related to intentionality.";
+		std::cout << "Here is the list of related operations related for intentionality.\n";
 
-		std::cout << "1. Initialize Intentionality Manager\n";
+		std::cout << "1. Intentionality Manager.\n";
 
 		std::cout << "2. Return.\n";
 
@@ -44,9 +44,9 @@ namespace Q_A {
 
 			switch (SwitchIndex) {
 			case 1:
-				InitializeIntentionalityManageFunction(EmptyElement, EmptyElement);
+				IntentionalityManageMainFunction(Domain, EmptyElement);
 				break;
-			case 2:
+			default:
 				WhileState = false;
 				break;
 			}
@@ -57,4 +57,50 @@ namespace Q_A {
 	}
 
 	Map IntentionalityCMDMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDMainFunction);
+
+	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Here is the list of related operations related for intentionality management.\n";
+
+		std::cout << "1. Initialize Intentionality Manager.\n";
+
+		std::cout << "2. Login Intentionality Manager.\n";
+
+		std::cout << "3. Return.\n";
+
+		return true;
+	}
+
+	Map IntentionalityManageMainPrintf(&NullElementSet, &NullElementSet, IntentionalityManageMainPrintfFunction);
+
+	bool IntentionalityManageMainFunction(Element& Domain, Element& Range)
+	{
+		unsigned int SwitchUInt;
+
+		bool WhileState = true;
+
+		while (WhileState) {
+
+			IntentionalityManageMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+			case 1:
+				InitializeIntentionalityManageFunction(EmptyElement, EmptyElement);
+				break;
+			case 2:
+				break;
+			default:
+				WhileState = false;
+				break;
+			}
+		}
+
+		return true;
+	}
+
+	Map IntentionalityManageMain(&ElementOrderSet, &NullElementSet, IntentionalityManageMainFunction);
 }
