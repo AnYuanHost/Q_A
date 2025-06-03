@@ -42,6 +42,22 @@ namespace Q_A {
 
 	extern Map TwoIntDiv;
 
+	bool UIntAddFunction(Element& Domain, Element& Range);
+
+	extern Map UIntAdd;
+
+	bool UIntSubFunction(Element& Domain, Element& Range);
+
+	extern Map UIntSub;
+
+	bool UIntMulFunction(Element& Domain, Element& Range);
+
+	extern Map UIntMul;
+
+	bool UIntDivFunction(Element& Domain, Element& Range);
+
+	extern Map UIntDiv;
+
 	bool IntSuccessorFunction(Element& Domain, Element& Range);
 
 	extern Map IntSuccessor;

@@ -66,6 +66,34 @@ namespace Q_A {
 
 	Map TwoIntDiv(&TwoIntPairSet, &IntSet, TwoIntAddFunction);
 
+	bool UIntAddFunction(Element& Domain, Element& Range)
+	{
+		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) + GetUIntElement(GetEleOrder(Domain, 1));
+	}
+
+	Map UIntAdd(&OrderedPairSet, &UIntSet, UIntAddFunction);
+
+	bool UIntSubFunction(Element& Domain, Element& Range)
+	{
+		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) + GetUIntElement(GetEleOrder(Domain, 1));
+	}
+
+	Map UIntSub(&OrderedPairSet, &UIntSet, UIntSubFunction);
+
+	bool UIntMulFunction(Element& Domain, Element& Range)
+	{
+		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) * GetUIntElement(GetEleOrder(Domain, 1));
+	}
+
+	Map UIntMul(&OrderedPairSet, &UIntSet, UIntMulFunction);
+
+	bool UIntDivFunction(Element& Domain, Element& Range)
+	{
+		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) / GetUIntElement(GetEleOrder(Domain, 1));
+	}
+
+	Map UIntDiv(&OrderedPairSet, &UIntSet, UIntDivFunction);
+
 	bool IntSuccessorFunction(Element& Domain, Element& Range)
 	{
 		return GetIntElement(Range) = GetIntElement(Domain) + 1;

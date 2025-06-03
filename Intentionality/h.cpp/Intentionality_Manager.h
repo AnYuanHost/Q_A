@@ -110,8 +110,10 @@ namespace Q_A{
 		  constexpr unsigned int ISIManager_PageSize			= 16;
 			//Index
 				constexpr unsigned int ISIMPage_SuperIndex			= 0;
-				constexpr unsigned int ISIMPage_End					= 1;
-				constexpr unsigned int ISIMPage_EmptyNumber			= 2;
+				constexpr unsigned int ISIMPage_Page				= 1;
+				constexpr unsigned int ISIMPage_End					= 2;
+				constexpr unsigned int ISIMPage_EmptyNumber			= 3;
+				constexpr unsigned int ISIMPage_AllotNumber			= 4;
 	}
 
 	bool IntentionalitySuperIndexManagerTest(Element& Ele, Set& S);
@@ -122,7 +124,7 @@ namespace Q_A{
 
 	extern Map NewIntentionalitySuperIndexManager;
 
-	bool FstreamReadIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
+	bool FstreamReadIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);		//
 
 	extern Map FstreamReadIntentionalitySuperIndexManager;
 
@@ -134,31 +136,23 @@ namespace Q_A{
 
 	extern Map IntentionalitySuperIndexManagerToInformation;
 
+	bool IntentionalitySuperIndexManagerUpdateParameterFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexManagerUpdateParameter;
+
+	bool IntentionalitySuperIndexManagerWeightedScreenFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexMnaagerWeightedScreening;
+
 	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
 
 	extern Map LoginIntentionalitySuperIndexManager;
-
-	bool ISIM_CaseSelectFunction(Element& Domain, Element& Range);
-
-	extern Map ISIM_CaseSelect;
-
-	bool ISIM_AllocationSegmentInformationFunction(Element& Domain, Element& Range);
-
-	extern Map ISIM_AllocationSegmentInformation;
-
-	bool ISIM_SegmentInformationInitializeEmptyOrderFunction(Element& Domain, Element& Range);
-
-	extern Map ISIM_SegmentInformationInitializeEmptyOrder;
-
-	bool ISIM_ReleaseSegmentInformationFunction(Element& Domain, Element& Range);
-
-	extern Map ISIM_ReleaseSegmentInformation;
 
 	bool LogoutIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
 
 	extern Map LogoutIntentionalitySuperIndexManager;
 
-	bool FstreamWriteIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
+	bool FstreamWriteIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);		//
 
 	extern Map FstreamWriteIntentionalitySuperIndexManager;
 

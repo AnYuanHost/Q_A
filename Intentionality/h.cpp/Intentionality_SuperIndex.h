@@ -49,5 +49,6 @@ namespace Q_A {
 	  constexpr unsigned int ISIOffset = 0xffff + 1;
 		constexpr unsigned int ISIMI						= 0;
 		constexpr unsigned int One_SuperIndex				= 1;
+		constexpr unsigned int CannedData					= 2;
 	}
 }
