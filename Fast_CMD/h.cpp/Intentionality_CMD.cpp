@@ -21,7 +21,7 @@ namespace Q_A {
 
 		std::cout << "Here is the list of related operations related for intentionality.\n";
 
-		std::cout << "1. Intentionality Manager.\n";
+		std::cout << "1. Intentionality Manager CMD.\n";
 
 		std::cout << "2. Return.\n";
 

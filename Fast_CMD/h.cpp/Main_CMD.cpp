@@ -23,7 +23,7 @@ namespace Q_A {
 
 		std::cout << "1. Intentionality CMD.\n";
 
-		std::cout << "2. Rerurn.\n";
+		std::cout << "2. Return.\n";
 
 		return true;
 	}
