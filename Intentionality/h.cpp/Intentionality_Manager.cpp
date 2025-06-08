@@ -1577,7 +1577,7 @@ namespace Q_A {
 		return true;
 	}
 
-	extern Map IntentionalitySuperIndexDictionariesInTest(&OrderedPairSet, &BoolElementSet, IntentionalitySuperIndexDictionariesInTestFunction);
+	extern Map IntentionalitySuperIndexDictionariesInTest(&OrderedPairSet, &BoolSet, IntentionalitySuperIndexDictionariesInTestFunction);
 
 	/*
 
