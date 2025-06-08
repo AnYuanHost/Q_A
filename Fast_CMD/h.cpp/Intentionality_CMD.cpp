@@ -10,6 +10,8 @@ namespace Q_A {
 
 		CreateFirstEmptyOrderIntentionalityFunction(EmptyElement, EmptyElement);
 
+
+
 		return true;
 	}
 

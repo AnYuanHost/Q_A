@@ -50,5 +50,6 @@ namespace Q_A {
 		constexpr unsigned int ISIMI						= 0;
 		constexpr unsigned int One_SuperIndex				= 1;
 		constexpr unsigned int CannedData					= 2;
+		constexpr unsigned int SIIDI						= 3;
 	}
 }

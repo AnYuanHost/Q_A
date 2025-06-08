@@ -180,6 +180,10 @@ namespace Q_A{
 		bool CreateFirstEmptyOrderIntentionalityFunction(Element& Domain, Element& Range);
 
 		extern Map CreateFirstEmptyOrderIntentionality;
+
+		bool CreateSuperIndexIntentionalityDictionariesFunction(Element& Domain, Element& Range);
+
+		extern Map CreateSuperIndexIntentionalityDictionaries;
 	}
 
 	namespace IntentionalitySuperIndexDictionaries_Struct {
@@ -215,17 +219,25 @@ namespace Q_A{
 
 	extern Map ReleaseIntentionalitySuperIndexDictionaries;
 
-	bool SelectIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+	bool IntentionalitySuperIndexDictionariesInTestFunction(Element& Domain, Element& Range);
 
-	extern Map SelectIntentionalitySuperIndexDictionaries;
+	extern Map IntentionalitySuperIndexDictionairesInTest;
 
-	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+//	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map LoginIntentionalitySuperIndexDictionaries;
+//	extern Map LoginIntentionalitySuperIndexDictionaries;
 
-	bool LogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+ //	bool LogoutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map LogoutIntentionalitySuperIndexDictionaires;
+//	extern Map LogoutIntentionalitySuperIndexDictionaires;
+
+	bool IntentionalitySuperIndexDictionariesToInformationFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexDictionariestoInformation;
+
+	bool InformationToIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map InformationToIntentionalitySuperIndexDictionaries;
 
 	namespace IntentionalitySuperIndexDictionariesManager_Struct {
 		constexpr unsigned int ISIDM_Number		= 0;
