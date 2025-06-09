@@ -10,7 +10,9 @@ namespace Q_A {
 
 		CreateFirstEmptyOrderIntentionalityFunction(EmptyElement, EmptyElement);
 
+		CreateCannedDataIntentionalityObjectFunction(EmptyElement, EmptyElement);
 
+		CreateSuperIndexIntentionalityDictionariesFunction(EmptyElement, EmptyElement);
 
 		return true;
 	}

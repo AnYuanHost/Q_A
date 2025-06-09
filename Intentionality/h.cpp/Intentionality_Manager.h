@@ -181,6 +181,10 @@ namespace Q_A{
 
 		extern Map CreateFirstEmptyOrderIntentionality;
 
+		bool CreateCannedDataIntentionalityObjectFunction(Element& Domain, Element& Range);
+
+		extern Map CreateCannedDataIntentioanlityObject;
+
 		bool CreateSuperIndexIntentionalityDictionariesFunction(Element& Domain, Element& Range);
 
 		extern Map CreateSuperIndexIntentionalityDictionaries;
@@ -238,6 +242,10 @@ namespace Q_A{
 	bool InformationToIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map InformationToIntentionalitySuperIndexDictionaries;
+
+	bool IntentionalitySuperIndexManagerToDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexManagerToDictionaries;
 
 	namespace IntentionalitySuperIndexDictionariesManager_Struct {
 		constexpr unsigned int ISIDM_Number		= 0;

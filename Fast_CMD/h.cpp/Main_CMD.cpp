@@ -23,7 +23,9 @@ namespace Q_A {
 
 		std::cout << "1. Intentionality CMD.\n";
 
-		std::cout << "2. Return.\n";
+		std::cout << "2. Dictionaries CMD.\n";
+
+		std::cout << "3. Return.\n";
 
 		return true;
 	}
@@ -46,6 +48,9 @@ namespace Q_A {
 				IntentionalityCMDMainFunction(Domain, EmptyElement);
 				break;
 			case 2:
+				DictionariesCMDMainFunction(Domain, EmptyElement);
+				break;
+			default:
 				WhileState = false;
 				break;
 			}

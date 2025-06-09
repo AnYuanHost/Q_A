@@ -1,6 +1,7 @@
 #pragma once
 #include"Solution_CMD.h"
 #include"Intentionality_CMD.h"
+#include"Dictionaries_CMD.h"
 
 namespace Q_A{
 

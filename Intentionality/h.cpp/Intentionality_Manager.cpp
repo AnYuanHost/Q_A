@@ -1293,8 +1293,39 @@ namespace Q_A {
 
 		Map CreateFirstEmptyOrderIntentionality(&NullElementSet, &NullElementSet, CreateFirstEmptyOrderIntentionalityFunction);
 
+		bool CreateCannedDataIntentionalityObjectFunction(Element& Domain, Element& Range)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element Fstream;
+			NewFstreamFunction(EmptyElement, Fstream);
+
+			Element CannedSuperIndex;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, CannedSuperIndex);
+
+			Element FstreamAddress;
+			IntentionalitySuperIndexToTxtAddressFunction(CannedSuperIndex, FstreamAddress);
+
+			OpenFstreamFunction(FstreamAddress, Fstream);
+
+			Element CannedDataObject;
+
+			FstreamWriteIntentionalityObjectFunction(CannedDataObject, Fstream);
+
+			CloseFstreamFunction(EmptyElement, Fstream);
+			ReleaseFstreamFunction(EmptyElement, Fstream);
+
+			return true;
+		}
+
+		Map CreateCannedDataIntentionalityObject(&NullElementSet, &NullElementSet, CreateCannedDataIntentionalityObjectFunction);
+
 		bool CreateSuperIndexIntentionalityDictionariesFunction(Element& Domain, Element& Range)
 		{
+			using namespace IntentionalitySuperIndexDictionaries_Struct;
+
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
 			Element ParaOrder;
@@ -1316,12 +1347,36 @@ namespace Q_A {
 			Element Dictionaries;
 			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
 
-			unsigned int midI;
-			for (midI = 0; midI < 4; midI++) {
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Dictionaries, ISID_Order));
 
-			}
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0));
+			GetUIntElement(UIntElement) = 1;
+
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 1));
+
+			GetUIntElement(UIntElement) = 3;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 2));
+
+			Element DictionariesObject;
+			GetUIntElement(UIntElement) = 1;
+			UIntNewElementOrderFunction(UIntElement, DictionariesObject);
+
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(DictionariesObject, 0));
+
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(DictionariesObject, 0), 0));
+
+			IntentionalitySuperIndexDictionariesToInformationFunction(Dictionaries, GetEleOrder(GetEleOrder(DictionariesObject, 0), 1));
+
+			FstreamWriteIntentionalityObjectFunction(DictionariesObject, DictionariesFstream);
+
+			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
+			ReleaseIntentionalityObjectFunction(EmptyElement, DictionariesObject);
 
 			CloseFstreamFunction(EmptyElement, DictionariesFstream);
+			ReleaseFstreamFunction(EmptyElement, DictionariesFstream);
 
 			return true;
 		}
@@ -1756,6 +1811,46 @@ namespace Q_A {
 	}
 
 	Map InformationToIntentionalitySuperIndexDictionaries(&UniversalSet, &IntentionalitySuperIndexDictionaries, InformationToIntentionalitySuperIndexDictionariesFunction);
+
+	bool IntentionalitySuperIndexManagerToDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		
+		unsigned int Length;
+		unsigned int midI, midJ, midK;
+
+		Length = 0;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)); midI++) {
+			Length += GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, ISIManager_PageOrder), midI), ISIMPage_Page), 0));
+		}
+
+		Length += 1;
+		GetUIntElement(UIntElement) = Length;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, ISID_Order));
+
+		Length -= 1;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ISID_Order), 0));
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, ISID_Order), 0)) = Length;
+
+		for (midI = 0, midK = 0; midI < GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)); midI++) {
+			Length = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, ISIManager_PageOrder), midI), ISIMPage_Page), 0));
+			for (midJ = 0; midJ < Length; midJ++, midK++) {
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, ISIManager_PageOrder), midI), ISIMPage_Page), (midJ + 1) << 1), 
+					GetEleOrder(GetEleOrder(Range, ISID_Order), (midK << 1) | 0x1));
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, ISIManager_PageOrder), midI), ISIMPage_Page), ((midJ + 1) << 1) | 0x1),
+					GetEleOrder(GetEleOrder(Range, ISID_Order), (midK + 1) << 1));
+			}
+		}
+
+		return true;
+	}
+
+	Map IntentionalitySuperIndexManagerToDictionaries(&IntentionalitySuperIndexManager, &IntentionalitySuperIndexDictionaries, IntentionalitySuperIndexManagerToDictionariesFunction);
 
 	using namespace IntentionalitySuperIndexDictionariesManager_Struct;
 
