@@ -39,34 +39,6 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
 
-		Element SuperIndexSubEES;
-		NewSuperIndexSubEESFunction(EmptyElement, SuperIndexSubEES);
-
-		LoginSuperIndexSubEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-
-		GetUIntElement(UIntElement) = 1;
-		UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParaOrder, 0));
-
-		GetEleOrder(ParaOrder, 1) |= SuperIndexSubEES;
-
-		LoginSubEESEESFunction(ParaOrder, GetEleOrder(Range, EES));
-
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-
-		Element LexOrderSubEES;
-		NewLexOrderEESFunction(EmptyElement, LexOrderSubEES);
-
-		LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-
-		GetUIntElement(UIntElement) = 2;
-		UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParaOrder, 0));
-
-		GetEleOrder(ParaOrder, 1) |= LexOrderSubEES;
-
-		LoginSubEESEESFunction(ParaOrder, GetEleOrder(Range, EES));
-
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-
 		Element _8BitSuperIndex;
 		GetUIntElement(UIntElement) = 0;
 		UIntToSuperIndexFunction(UIntElement, _8BitSuperIndex);
@@ -93,14 +65,6 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= EnvironmentElement;
 		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
-
-		GetUIntElement(UIntElement) = 1;
-		UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, SubEES));
-
-		Element IntentionalityAllocator;
-		NewIntentionalitySuperIndexManagerFunction(EmptyElement, IntentionalityAllocator);
-
-
 
 		ZeroElementFunction(EmptyElement, _8BitSubEES);
 		ZeroElementFunction(EmptyElement, EnvironmentElement);

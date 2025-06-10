@@ -4,6 +4,53 @@ namespace Q_A {
 
 	bool OpenIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element DictionariesSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SIIDI;
+		UIntToSuperIndexFunction(UIntElement, DictionariesSuperIndex);
+
+		Element FstreamAddress;
+		IntentionalitySuperIndexToTxtAddressFunction(DictionariesSuperIndex, FstreamAddress);
+
+		Element Fstream;
+		NewFstreamFunction(EmptyElement, Fstream);
+
+		OpenFstreamFunction(FstreamAddress, Fstream);
+
+		Element DictionariesObject;
+		FstreamReadIntentionalityObjectFunction(Fstream, DictionariesObject);
+
+		CloseFstreamFunction(EmptyElement, Fstream);
+		ReleaseFstreamFunction(EmptyElement, Fstream);
+
+		Element CannedDataSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SIIDI;
+		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		Element DictionariesInformation;
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+		ReadIntentionalityObjectFunction(ParaOrder, DictionariesInformation);
+
+		Element Dictionaries;
+		NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
+
+		InformationToIntentionalitySuperIndexDictionariesFunction(DictionariesInformation, Dictionaries);
+
+		Element 
+
+		ZeroElementFunction(EmptyElement, DictionariesInformation);
+
 		return true;
 	}
 
