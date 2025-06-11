@@ -47,7 +47,37 @@ namespace Q_A {
 
 		InformationToIntentionalitySuperIndexDictionariesFunction(DictionariesInformation, Dictionaries);
 
-		Element 
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+		GetUIntElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+
+		Element _8BitSubEESSuperIndex;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, _8BitSubEESSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= _8BitSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		Element KRSSuperIndex;
+		GetUIntElement(UIntElement) = 1;
+		UIntToSuperIndexFunction(UIntElement, KRSSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= _8BitSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		CopyElementFunction(KRSSuperIndex, GetEleOrder(ParaOrder, 2));
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		Element SuperIndexSubEESElement;
+		NewSuperIndexSubEESFunction(EmptyElement, SuperIndexSubEESElement);
+
+		GetEleOrder(ParaOrder, 0) |= KRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) &= SuperIndexSubEESElement;
+		LoginSuperIndexSubEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+
+		LoginSubEESEESFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		GetEleOrder(ParaOrder, 0) |= KRSSuperIndex;
 
 		ZeroElementFunction(EmptyElement, DictionariesInformation);
 
