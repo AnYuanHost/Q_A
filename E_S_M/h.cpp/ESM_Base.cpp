@@ -125,7 +125,7 @@ namespace Q_A {
 
 	bool NewUIntElementFunction(Element& Domain, Element& Range)
 	{
-		Range.Size = sizeof(Element);
+		Range.Size = sizeof(unsigned int);
 		Range.KeySpace = new char[Range.Size];
 		if (Range.KeySpace == nullptr) {
 			throw Element(ExceptionCode::MemoryOut, nullptr);

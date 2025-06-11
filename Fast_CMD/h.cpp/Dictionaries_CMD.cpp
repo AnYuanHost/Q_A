@@ -29,7 +29,7 @@ namespace Q_A {
 		ReleaseFstreamFunction(EmptyElement, Fstream);
 
 		Element CannedDataSuperIndex;
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SIIDI;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
 		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
 
 		GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
@@ -47,9 +47,11 @@ namespace Q_A {
 
 		InformationToIntentionalitySuperIndexDictionariesFunction(DictionariesInformation, Dictionaries);
 
+		ReleaseIntentionalityObjectFunction(EmptyElement, DictionariesObject);
+
 		Element _8BitElement;
 		New8BitElementFunction(EmptyElement, _8BitElement);
-		GetUIntElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
 
 		Element _8BitSubEESSuperIndex;
 		GetUIntElement(UIntElement) = 0;
@@ -68,8 +70,11 @@ namespace Q_A {
 		CopyElementFunction(KRSSuperIndex, GetEleOrder(ParaOrder, 2));
 		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
+		Element SuperIndexSubEESParameter;
+		NewSuperIndexSubEESDefaultParameterFunction(EmptyElement, SuperIndexSubEESParameter);
+
 		Element SuperIndexSubEESElement;
-		NewSuperIndexSubEESFunction(EmptyElement, SuperIndexSubEESElement);
+		NewSuperIndexSubEESFunction(SuperIndexSubEESParameter, SuperIndexSubEESElement);
 
 		GetEleOrder(ParaOrder, 0) |= KRSSuperIndex;
 		GetEleOrder(ParaOrder, 1) &= SuperIndexSubEESElement;
@@ -78,6 +83,9 @@ namespace Q_A {
 		LoginSubEESEESFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
 		GetEleOrder(ParaOrder, 0) |= KRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= Dictionaries;
+
+		SystemLoginIntentionalitySuperIndexDictionariesFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
 		ZeroElementFunction(EmptyElement, DictionariesInformation);
 

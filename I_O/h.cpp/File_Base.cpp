@@ -146,6 +146,7 @@ namespace Q_A {
 
 	bool PutElementToFstreamFunction(Element& Domain, Element& Range)
 	{
+		GetFstreamElement(Range).write((char*)&Domain.Size, sizeof(unsigned int));
 		GetFstreamElement(Range).write(Domain.KeySpace, Domain.Size);
 		return true;
 	}

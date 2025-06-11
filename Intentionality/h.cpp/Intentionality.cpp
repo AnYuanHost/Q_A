@@ -61,7 +61,7 @@ namespace Q_A {
 			}
 
 			Address = (Start + End) >> 1;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), Address), 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), Address), 0);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				GetUIntElement(Range) = Address;
@@ -182,6 +182,7 @@ namespace Q_A {
 	bool ReadIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Domain, 1))) {
+			//unsigned int UIntTest = GetUIntElement(GetEleOrder(Domain, 0));
 			Element ExcElement;
 			throw ExcElement;
 		}

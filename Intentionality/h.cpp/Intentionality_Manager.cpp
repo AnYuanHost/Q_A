@@ -41,6 +41,8 @@ namespace Q_A {
 		Element OrderSize;
 		GetElementFromFstreamFunction(Domain, OrderSize);
 
+		unsigned int UIntTest = GetUIntElement(OrderSize);
+
 		if (!UIntSetTest(OrderSize, UIntSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -1190,6 +1192,8 @@ namespace Q_A {
 		{
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalityObject;
 
@@ -1203,7 +1207,10 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			OpenFstreamFunction(Address, IntentionalityFstream);
+			GetUIntElement(UIntElement) = std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = 1;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
@@ -1251,6 +1258,8 @@ namespace Q_A {
 		{
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element IntentionalityObject;
 
@@ -1264,7 +1273,10 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			OpenFstreamFunction(Address, IntentionalityFstream);
+			GetUIntElement(UIntElement) = std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = 1;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
@@ -1297,6 +1309,8 @@ namespace Q_A {
 		{
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
 
 			Element Fstream;
 			NewFstreamFunction(EmptyElement, Fstream);
@@ -1308,7 +1322,10 @@ namespace Q_A {
 			Element FstreamAddress;
 			IntentionalitySuperIndexToTxtAddressFunction(CannedSuperIndex, FstreamAddress);
 
-			OpenFstreamFunction(FstreamAddress, Fstream);
+			GetUIntElement(UIntElement) = std::ios::out;
+			GetEleOrder(ParaPair, 0) |= FstreamAddress;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaPair, Fstream);
 
 			Element CannedDataObject;
 
@@ -1342,7 +1359,10 @@ namespace Q_A {
 			Element DictionariesFstream;
 			NewFstreamFunction(EmptyElement, DictionariesFstream);
 
-			OpenFstreamFunction(FstreamAddress, DictionariesFstream);
+			GetUIntElement(UIntElement) = std::ios::out;
+			GetEleOrder(ParaOrder, 0) |= FstreamAddress;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaOrder, DictionariesFstream);
 
 			Element Dictionaries;
 			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
@@ -1351,12 +1371,12 @@ namespace Q_A {
 			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Dictionaries, ISID_Order));
 
 			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0));
-			GetUIntElement(UIntElement) = 1;
+			GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0)) = 1;
 
-			GetUIntElement(UIntElement) = 0;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ISIMI;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 1));
 
-			GetUIntElement(UIntElement) = 3;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SIIDI;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 2));
 
 			Element DictionariesObject;
@@ -1475,7 +1495,7 @@ namespace Q_A {
 		bool WhileState;
 
 		unsigned int midI;
-		unsigned int Length = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), 1));
+		unsigned int Length = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), 0));
 		for (midI = 0; midI < Length; midI++) {
 			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI << 1) | 0x1), FirstSuperIndex);
 
@@ -1484,6 +1504,10 @@ namespace Q_A {
 			while (WhileState) {
 				GetEleOrder(ParaOrder, 0) |= FirstSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI + 1) << 1);
+
+				SuperIndexToUIntFunction(FirstSuperIndex, UIntElement);
+				unsigned int UIntTest = GetUIntElement(UIntElement);
+
 				ElementEqualFunction(ParaOrder, BoolElement);
 				if (GetBoolElement(BoolElement)) {
 					WhileState = false;
@@ -1508,6 +1532,9 @@ namespace Q_A {
 				CloseFstreamFunction(EmptyElement, Fstream);
 
 				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
+
+				SuperIndexToUIntFunction(NextSuperIndex, UIntElement);
+				UIntTest = GetUIntElement(UIntElement);
 
 				ReleaseElementFunction(EmptyElement, FirstSuperIndex);
 				FirstSuperIndex &= NextSuperIndex;
@@ -1789,7 +1816,7 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, ISID_Order));
 
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ISID_Order), 0));
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, ISID_Order), 1)) = Length;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, ISID_Order), 0)) = Length;
 
 		GetUIntElement(UIntElement) = sizeof(unsigned int);
 		unsigned int midI;

@@ -389,6 +389,8 @@ namespace Q_A {
 
 	bool SuperIndexSuccessFunction(Element& Domain, Element& Range)
 	{
+		/*
+
 		unsigned int midI;
 		for (midI = 0; midI < Domain.Size; midI++) {
 			if (Domain.KeySpace[midI] != UCHAR_MAX) {
@@ -425,6 +427,15 @@ namespace Q_A {
 			}
 
 		}
+
+		*/
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		SuperIndexToUIntFunction(Domain, UIntElement);
+		GetUIntElement(UIntElement)++;
+		UIntToSuperIndexFunction(UIntElement, Range);
+
 		return true;
 	}
 

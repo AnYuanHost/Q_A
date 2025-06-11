@@ -120,12 +120,6 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-		GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 1), Environment::SubEES);
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(GetEleOrder(Domain, 1), Environment::EES);
-
-		ImportStructSolutionFunction(ParaOrder, Range);
-
 		return true;
 	}
 
