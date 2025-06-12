@@ -1,10 +1,10 @@
 # EmptyElement
 ***
-空元素，其成员Size和KeySpace值默认为0，即：
+元素EmptyElement为空元素，其成员Size和KeySpace值默认为0，即：
 
     Element EmptyElement(0, nullptr);
 
-空元素主要用于填充映射，这些映射往往只操作定义域或者值域元素。
+空元素EmptyElement主要用于填充映射，这些映射往往只操作定义域或者值域元素。
 
     {
         Element UIntElement;

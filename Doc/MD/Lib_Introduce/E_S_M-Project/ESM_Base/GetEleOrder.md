@@ -1,10 +1,10 @@
 # GetEleOrder
 ***
-该宏定义如下：
+宏GetElement定义如下：
 
     #define GetEleorder(Order, Index) ((Element*)(Order).KeySpace)[Index]
 
-该宏用于从一个元素序列中获取指定下标的元素，允许嵌套。
+宏GetEleOrder用于从一个元素序列中获取指定下标的元素，允许嵌套。
 
     {
         Element ParaPair;
