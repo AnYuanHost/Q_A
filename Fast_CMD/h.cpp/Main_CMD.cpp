@@ -1,6 +1,16 @@
 #include"Main_CMD.h"
 
 namespace Q_A {
+	bool InitiatorProcedureMainFunction(Element& Domain, Element& Range)
+	{
+		OpenIntentionalitySuperIndexDictionariesFunction(Domain, EmptyElement);
+
+		IntentionalityManageLoadFunction(Domain, EmptyElement);
+
+		return true;
+	}
+
+	Map InitiatorProcedureMain(&ElementOrderSet, &NullElementSet, InitiatorProcedureMainFunction);
 
 	bool MainCMDFunction(Element& Domain, Element& Range)
 	{
@@ -25,7 +35,9 @@ namespace Q_A {
 
 		std::cout << "2. Dictionaries CMD.\n";
 
-		std::cout << "3. Return.\n";
+		std::cout << "3. Intiator Procedure Main.\n";
+
+		std::cout << "4. Return.\n";
 
 		return true;
 	}
@@ -50,6 +62,8 @@ namespace Q_A {
 			case 2:
 				DictionariesCMDMainFunction(Domain, EmptyElement);
 				break;
+			case 3:
+				InitiatorProcedureMainFunction(Domain, EmptyElement);
 			default:
 				WhileState = false;
 				break;

@@ -5,6 +5,10 @@
 
 namespace Q_A{
 
+	bool InitiatorProcedureMainFunction(Element& Domain, Element& Range);
+
+	extern Map InitiatorProcedureMain;
+
 	bool MainCMDFunction(Element& Domain, Element& Range);
 
 	extern Map MainCMD;
