@@ -127,6 +127,7 @@ namespace Q_A{
 					break;
 				}
 				SuperIndexLessFunction(EqualPair, BoolElement);
+				
 				if (!(GetBoolElement(BoolElement) ^ AscendingState)) {
 					End = midAddress;
 				}

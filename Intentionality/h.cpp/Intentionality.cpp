@@ -182,7 +182,7 @@ namespace Q_A {
 	bool ReadIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Domain, 1))) {
-			//unsigned int UIntTest = GetUIntElement(GetEleOrder(Domain, 0));
+			unsigned int UIntTest = GetUIntElement(GetEleOrder(Domain, 0));
 			Element ExcElement;
 			throw ExcElement;
 		}

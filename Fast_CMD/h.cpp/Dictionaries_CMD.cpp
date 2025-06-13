@@ -61,6 +61,8 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
+		SortElementEnvironmentSearcherFunction(EmptyElement, GetEleOrder(Domain, Environment::EES));
+
 		Element KRSSuperIndex;
 		GetUIntElement(UIntElement) = 1;
 		UIntToSuperIndexFunction(UIntElement, KRSSuperIndex);

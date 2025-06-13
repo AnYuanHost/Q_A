@@ -148,8 +148,10 @@ namespace Q_A {
 		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
 
 		Element IntentionalityManagerInformationSuperIndex;
-		GetUIntElement(UIntElement) = 0;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ISIMI;
 		UIntToSuperIndexFunction(UIntElement, IntentionalityManagerInformationSuperIndex);
+
+		SuperIndexToUIntFunction(CoreKRSSuperIndex, UIntElement);
 
 		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= IntentionalityManagerInformationSuperIndex;
@@ -211,6 +213,10 @@ namespace Q_A {
 		Element IntentionalityManagerIndex;
 		New8BitElementFunction(EmptyElement, IntentionalityManagerIndex);
 		Get8BitElement(IntentionalityManagerIndex) = Quote_IntentionalityAllotor;
+
+		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityManagerIndex;
+		LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
 		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= IntentionalityManagerIndex;

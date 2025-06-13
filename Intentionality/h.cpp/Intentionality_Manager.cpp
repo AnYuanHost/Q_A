@@ -405,7 +405,9 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 1) |= UIntElement;
 		StreamGetElementFunction(ParaPair, GetEleOrder(Range, 1));
 
-		GetUIntElement(UIntElement) += GetEleOrder(Range, 1).Size;
+		GetUIntElement(UIntElement) += GetEleOrder(Range, 1).Size + sizeof(unsigned int);
+
+		unsigned int UIntTest = GetUIntElement(UIntElement);
 
 		unsigned int midI;
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, 0)); midI++) {
@@ -678,6 +680,8 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, Range);
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, ISIManager_PageNumber));
 
 		return true;
 	}
@@ -1159,27 +1163,22 @@ namespace Q_A {
 			Element ParaPair;
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
-			Element StartSuperIndex;
-			GetUIntElement(UIntElement) = 0;
-			UIntToSuperIndexFunction(UIntElement, StartSuperIndex);
+			unsigned int Length;
+			Length = sizeof(unsigned int);
 
-			Element EndSuperIndex;
-			GetUIntElement(UIntElement) = 1;
-			UIntToSuperIndexFunction(UIntElement, EndSuperIndex);
+			Element FirstPageSuperIndex;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::One_SuperIndex;
+			UIntToSuperIndexFunction(UIntElement, FirstPageSuperIndex);
 
-			GetUIntElement(UIntElement) = sizeof(unsigned int) * 3 + StartSuperIndex.Size + EndSuperIndex.Size;
+			Length += sizeof(unsigned int) + FirstPageSuperIndex.Size;
+
+			GetUIntElement(UIntElement) = Length;
 			ResizeElementFunction(UIntElement, Range);
 
 			*(unsigned int*)Range.KeySpace = 1;
+
 			GetUIntElement(UIntElement) = sizeof(unsigned int);
-
-			GetEleOrder(ParaPair, 0) |= StartSuperIndex;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
-			StreamPutElementFunction(ParaPair, Range);
-
-			GetUIntElement(UIntElement) += sizeof(unsigned int) + StartSuperIndex.Size;
-
-			GetEleOrder(ParaPair, 0) |= EndSuperIndex;
+			GetEleOrder(ParaPair, 0) |= FirstPageSuperIndex;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			StreamPutElementFunction(ParaPair, Range);
 
@@ -1217,6 +1216,9 @@ namespace Q_A {
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
 
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
+
 			CreateSuperIndexManagerInitializeInformationFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
 
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
@@ -1240,13 +1242,13 @@ namespace Q_A {
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
 
-			GetUIntElement(UIntElement) = 0;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ISIMI;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, 1));
 
-			GetUIntElement(UIntElement) = 0;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ISIMI;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, 2));
 
-			GetUIntElement(UIntElement) = 1;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SIIDI;
 			UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, 3));
 
 			return true;
@@ -1282,6 +1284,9 @@ namespace Q_A {
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
 
 			{
 				Element FirstEmptyOrder;
@@ -1516,6 +1521,8 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
 				LoginElementEnvironmentSearcherFunction(ParaOrder, Range);
+
+				SortElementEnvironmentSearcherFunction(EmptyElement, Range);
 
 				IntentionalitySuperIndexToTxtAddressFunction(FirstSuperIndex, FstreamAddress);
 
