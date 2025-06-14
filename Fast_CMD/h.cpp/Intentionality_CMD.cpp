@@ -62,6 +62,17 @@ namespace Q_A {
 
 	Map IntentionalityCMDMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDMainFunction);
 
+	bool IntentionalityCMDLoginMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		
+
+		return true;
+	}
+
+	Map IntentionalityCMDLoginMainPrintf(&NullElementSet, &NullElementSet, IntentionalityCMDLoginMainPrintfFunction);
+
 	bool IntentionalityCMDLoginMainFunction(Element& Domain, Element& Range)
 	{
 
@@ -69,7 +80,28 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalityCMDLoginMain(&NullElementSet, &NullElementSet, IntentionalityCMDLoginMainFunction);
+	Map IntentionalityCMDLoginMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDLoginMainFunction);
+
+	bool IntentionalityCMDRecursionLoginFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map IntentionalityCMDRecursionLogin(&ElementOrderSet, &NullElementSet, IntentionalityCMDRecursionLoginFunction);
+
+	bool IntentionalityCMDLogoutMainFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map IntentionalityCMDLogoutMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDLogoutMainFunction);
+
+	bool IntentionalityCMDRecursionLogoutFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map IntentionalityCMDRecursionLogout(&SuperIndexSet, &ElementOrderSet, IntentionalityCMDRecursionLogoutFunction);
 
 	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -83,7 +115,13 @@ namespace Q_A {
 
 		std::cout << "3. Login Intentionality Manager.\n";
 
-		std::cout << "4. Return.\n";
+		std::cout << "4. Logout Intentionality Manager.\n";
+
+		std::cout << "5. Intentionality Manager CMD.\n";
+
+		std::cout << "6. Show Intentionality Manager.\n";
+
+		std::cout << "7. Return.\n";
 
 		return true;
 	}
@@ -108,6 +146,14 @@ namespace Q_A {
 				break;
 			case 2:
 				IntentionalityManageLoadFunction(Domain, EmptyElement);
+				break;
+			case 3:
+				break;
+			case 4:
+				break;
+			case 5:
+				break;
+			case 6:
 				break;
 			default:
 				WhileState = false;
