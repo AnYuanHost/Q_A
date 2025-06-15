@@ -24,7 +24,6 @@
 * [ResizeElement](ResizeElement.md)
 * [ReleaseElement](ReleaseElement.md)
 * [ZeroElement](ZeroElement.md)
-***
 * [CopyElement](CopyElement.md)
 * [SwapElement](SwapElement.md)
 * [CareElement](CareElement.md)
@@ -33,8 +32,10 @@
 * [NewActiveMap](NewActiveMap.md)
 * [GetCharElement](GetCharElement.md)
 * [CharSet](CharSet.md)
+* [NewCharElement](NewCharElement.md)
 * [CharZero](CharZero.md)
 * [CharNext](CharNext.md)
+***
 * [GetEleOrderSize](GetEleOrderSize)
 * [ElementOrderSet](ElementOrderSet.md)
 * [ElementOrderation](ElementOrderation.md)

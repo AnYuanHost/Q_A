@@ -259,6 +259,21 @@ namespace Q_A {
 
 	Set CharSet(EmptyElement, CharSetTest);
 
+	bool NewCharElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(char);
+		Range.KeySpace = new char[1];
+		if (Range.KeySpace == nullptr) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+
+		GetCharElement(Range) = 0;
+
+		return true;
+	}
+
+	Map NewCharElement(&NullElementSet, &NullElementSet, NewCharElementFunction);
+
 	bool CharZeroFunction(Element& Domain, Element& Range)
 	{
 		GetCharElement(Range) = '\0';

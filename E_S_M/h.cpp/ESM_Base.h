@@ -118,6 +118,10 @@ namespace Q_A {
 
 	extern Set CharSet;
 
+	bool NewCharElementFunction(Element& Domain, Element& Range);
+
+	extern Map NewCharElement;
+
 	bool CharZeroFunction(Element& Domain, Element& Range);
 
 	extern Map CharZero;

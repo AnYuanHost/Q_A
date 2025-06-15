@@ -66,7 +66,7 @@ namespace Q_A {
 	{
 		system("cls");
 
-		
+		std::cout << "A SuperIndex will be assigned and presented through the corresponding UInt.\n";
 
 		return true;
 	}
@@ -75,7 +75,16 @@ namespace Q_A {
 
 	bool IntentionalityCMDLoginMainFunction(Element& Domain, Element& Range)
 	{
+		IntentionalityCMDLoginMainPrintfFunction(EmptyElement, EmptyElement);
 
+		Element LoginSuperIndex;
+
+		IntentionalityCMDRecursionLoginFunction(Domain, LoginSuperIndex);
+
+		Element UIntElement;
+		SuperIndexToUIntFunction(LoginSuperIndex, UIntElement);
+
+		std::cout << "UInt: " << GetUIntElement(UIntElement);
 
 		return true;
 	}
