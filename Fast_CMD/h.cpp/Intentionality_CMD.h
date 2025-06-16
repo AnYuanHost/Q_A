@@ -27,6 +27,10 @@ namespace Q_A {
 
 	extern Map IntentionalityCMDRecursionLogin;
 
+	bool IntentionalityCMDLogoutPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityCMDLogoutPrintf;
+
 	bool IntentionalityCMDLogoutMainFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityCMDLogoutMain;

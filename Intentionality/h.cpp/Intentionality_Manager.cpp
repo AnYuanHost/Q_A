@@ -640,6 +640,46 @@ namespace Q_A {
 
 	Map ReleaseIntentionalityEmptyOrder(&NullElementSet, &IntentionalityEmptyOrder, ReleaseIntentionalityEmptyOrderFunction);
 
+	bool IntentionalityEmptyOrderWeightedScreenFunction(Element& Domain, Element& Range)
+	{
+		unsigned int SpaceNumber;
+		unsigned int RandIndex;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 2);
+		ElementEqualFunction(ParaPair, BoolElement);
+
+		if (GetBoolElement(BoolElement)) {
+			SpaceNumber = 0;
+		}
+		else {
+			SpaceNumber = 1;
+		}
+
+		SpaceNumber += ((GetUIntElement(GetEleOrder(Domain, 0)) - 1) << 1) | 0x1;
+
+		RandIndex = rand();
+		RandIndex %= SpaceNumber;
+
+		if (GetBoolElement(BoolElement)) {
+			RandIndex += 2;
+		}
+		else {
+			RandIndex += 1;
+		}
+
+		GetUIntElement(Range) = RandIndex;
+
+		return true;
+	}
+
+	Map IntentionalityEmptyOrderWeightedScreen(&IntentionalityEmptyOrder, &UIntSet, IntentionalityEmptyOrderWeightedScreenFunction);
+
 	using namespace IntentionalitySuperIndexManager_Struct;
 
 	bool IntentionalitySuperIndexManagerTest(Element& Ele, Set& S)
@@ -732,8 +772,11 @@ namespace Q_A {
 		GetUIntElement(UIntOffset) = sizeof(unsigned int);
 		unsigned int midI;
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)); midI++) {
-			GetUIntElement(UIntElement) = 3;
+			GetUIntElement(UIntElement) = 5;
 			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI));
+
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_AllotNumber));
 
 			GetEleOrder(ParaPair, 0) |= Domain;
 			GetEleOrder(ParaPair, 1) |= UIntOffset;
@@ -846,9 +889,9 @@ namespace Q_A {
 				UInt2 += GetUIntElement(UIntC);
 			}
 
-			GetUIntElement(GetEleOrder(Page, ISIMPage_EmptyNumber)) = UInt1;
+			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber)) = UInt1;
 
-			GetUIntElement(GetEleOrder(Page, ISIMPage_AllotNumber)) = UInt2;
+			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_AllotNumber)) = UInt2;
 
 			ZeroElementFunction(EmptyElement, Page);
 		}
@@ -874,23 +917,22 @@ namespace Q_A {
 		UIntIndex %= EmptyNumber;
 
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)); midI++) {
-			if (UIntIndex < GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber))) {
-				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_SuperIndex),
-					Range);
+			if (UIntIndex <= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber))) {
+				GetUIntElement(Range) = midI;
+
 				break;
 			}
 
 			UIntIndex -= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber));
 		}
 
-		CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder),
-			GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)) - 1), ISIMPage_SuperIndex),
-			Range);
+		Element ExcElement;
+		throw ExcElement;
 
 		return true;
 	}
 
-	Map IntentionalitySuperIndexManagerWeightedScreen(&IntentionalitySuperIndexManager, &NullElementSet, IntentionalitySuperIndexManagerWeightedScreenFunction);
+	Map IntentionalitySuperIndexManagerWeightedScreen(&IntentionalitySuperIndexManager, &UIntSet, IntentionalitySuperIndexManagerWeightedScreenFunction);
 
 	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{

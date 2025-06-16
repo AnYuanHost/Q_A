@@ -93,13 +93,70 @@ namespace Q_A {
 
 	bool IntentionalityCMDRecursionLoginFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		using namespace IntentionalitySuperIndexManager_Struct;
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+			Element _8BitElement;
+			New8BitElementFunction(EmptyElement, _8BitElement);
+
+			Element SystemSubEESSuperIndex;
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, SystemSubEESSuperIndex);
+
+			Element IntentionalityManager;
+
+			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+
+			GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
+
+			IntentionalitySuperIndexManagerWeightedScreenFunction(IntentionalityManager, UIntElement);
+
+			Element ActivePage;
+			ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(UIntElement)), ISIMPage_Page);
+
+			Element PageLoginIndex;
+			NewUIntElementFunction(EmptyElement, PageLoginIndex);
+
+			IntentionalityEmptyOrderWeightedScreenFunction(ActivePage, PageLoginIndex);
+
+			ZeroElementFunction(EmptyElement, ActivePage);
+			ZeroElementFunction(EmptyElement, IntentionalityManager);
+		}
+
+		return true;
 	}
 
 	Map IntentionalityCMDRecursionLogin(&ElementOrderSet, &NullElementSet, IntentionalityCMDRecursionLoginFunction);
 
+	bool IntentionalityCMDLogoutPrintfFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map IntentionalityCMDLogoutPrintf(&NullElementSet, &NullElementSet, IntentionalityCMDLogoutPrintfFunction);
+
 	bool IntentionalityCMDLogoutMainFunction(Element& Domain, Element& Range)
 	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element AimSuperIndex;
+
+		
+
+		IntentionalityCMDRecursionLogoutFunction(AimSuperIndex, Domain);
+
 		return false;
 	}
 
@@ -277,6 +334,8 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) |= IntentionalityManagerIndex;
 		GetEleOrder(ParaOrder, 2) |= IntentionalityManager;
 		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		IntentionalitySuperIndexManagerUpdateParameterFunction(EmptyElement, IntentionalityManager);
 
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 		ZeroElementFunction(EmptyElement, IntentionalityManagerInformation);

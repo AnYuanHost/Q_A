@@ -104,6 +104,10 @@ namespace Q_A{
 
 	extern Map ReleaseIntentionalityEmptyOrder;
 
+	bool IntentionalityEmptyOrderWeightedScreenFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityEmptyOrderWeightedScreen;
+
 	namespace IntentionalitySuperIndexManager_Struct {
 		constexpr unsigned int ISIManager_PageNumber		= 0;
 		constexpr unsigned int ISIManager_PageOrder			= 1;
@@ -144,11 +148,11 @@ namespace Q_A{
 
 	extern Map IntentionalitySuperIndexMnaagerWeightedScreening;
 
-	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
+	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);			//
 
 	extern Map LoginIntentionalitySuperIndexManager;
 
-	bool LogoutIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
+	bool LogoutIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);		//
 
 	extern Map LogoutIntentionalitySuperIndexManager;
 
