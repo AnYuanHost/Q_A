@@ -131,6 +131,16 @@ namespace Q_A {
 
 			IntentionalityEmptyOrderWeightedScreenFunction(ActivePage, PageLoginIndex);
 
+			GetEleOrder(ParaOrder, 0) |= IntentionalityManager;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			GetEleOrder(ParaOrder, 2) |= PageLoginIndex;
+
+			IntentionalitySuperIndexManagerNewLoginFeatureFunction(ParaOrder, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+
+			}
+
 			ZeroElementFunction(EmptyElement, ActivePage);
 			ZeroElementFunction(EmptyElement, IntentionalityManager);
 		}

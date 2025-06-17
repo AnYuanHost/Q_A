@@ -50,28 +50,15 @@
 * [ElementOrderation](ElementOrderation.md)
 * [ElementOrderMerge](ElementOrderMerge.md)
 ***
-* [ElementOrderIndexPairSet](ElementOrderIndexPairSet.md)
-***
 * [UIntNewElementOrder](UIntNewElementOrder.md)
-***
 * [UIntGetElementOrder](UIntGetElementOrder.md)
 * [UIntGetQuoteElementOrder](UIntGetQuoteElementOrder.md)
-* [UIntPutElementOrder](UIntPutEleemntOrder.md)
-* [PushElementOrder](PushElementOrder.md)
-* [HeadPopElementOrder](HeadPopElementOrder.md)
-* [TailPopElementOrder](TailPopElementOrder.md)
-* [RandomPopElementOrder](RandomPopElementOrder.md)
+* [UIntPutElementOrder](UIntPutElementOrder.md)
+***
 * [GetBoolElement](GetBoolElement.md)
 * [BoolSet](BoolSet.md)
-* [GetPointerElement](GetPointerElement.md)
-* [PointerSet](PointerSet.md)
-* [NewPointerElement](NewPointerElement.md)
-* [GetPointerSElement](GetPointerSElement.md)
-* [PointerSSet](PointerSSet.md)
-* [PointerSUIntPairSet](PointerSUIntPairSet.md)
-* [GetPointerS](GetPointerS.md)
-* [PutPointerS](PutPointerS.nmd)
-* [TwoCharPairSet](TwoCharPairSet.md)
-* [TwoCharEqual](TwoCharEqual.md)
+* [NewBoolElement](NewBoolElement.md)
+***
 * [ElementEqual](ElementEqual.md)
 ***
+* [EmptyMap](EmptyMap.md)

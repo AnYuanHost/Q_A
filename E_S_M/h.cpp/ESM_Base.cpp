@@ -567,6 +567,19 @@ namespace Q_A {
 
 	Set PointerSet(EmptyElement, PointerSetTest);
 
+	bool NewBoolElementFunction(Element& Domain, Element& Range)
+	{
+		Range.Size = sizeof(bool);
+		Range.KeySpace = new char[sizeof(bool)];
+		if (Range.KeySpace == nullptr) {
+			return false;
+		}
+		GetBoolElement(Range) = false;
+		return true;
+	}
+
+	Map NewBoolElement(&NullElementSet, &NullElementSet, NewBoolElementFunction);
+
 	bool NewPointerElementFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = sizeof(void*);

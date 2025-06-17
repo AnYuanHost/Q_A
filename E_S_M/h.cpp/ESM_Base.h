@@ -192,6 +192,10 @@ namespace Q_A {
 
 	extern Set PointerSet;
 
+	bool NewBoolElementFunction(Element& Domain, Element& Range);
+
+	extern Map NewBoolElement;
+
 	bool NewPointerElementFunction(Element& Domain, Element& Range);
 
 	extern Map NewPointerElement;

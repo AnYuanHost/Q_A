@@ -4,7 +4,7 @@
 
     #define GetUIntElement(Ele) (*(unsigned int*)(Ele).KeySpace)
 
-获取无符号整型元素宏用于将无符号整型元素解析为无符号整型。
+获取无符号整型元素宏（GetUIntElement）用于将无符号整型元素解析为无符号整型。
 
     {
         Element UIntElement;

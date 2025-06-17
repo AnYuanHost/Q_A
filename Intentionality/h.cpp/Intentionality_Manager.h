@@ -164,6 +164,17 @@ namespace Q_A{
 
 	extern Map ReleaseIntentionalitySuperIndexManager;
 
+	namespace IntentionalitySuperIndexManagerLoginFeature {
+	constexpr unsigned int ISIMLF_Length = 3;
+		constexpr unsigned int ISIMLF_First				= 0;
+		constexpr unsigned int ISIMLF_End				= 1;
+		constexpr unsigned int ISIMLF_MergeOrder		= 2;
+	}
+
+	bool IntentionalitySuperIndexManagerNewLoginFeatureFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexManagerNewLoginFeature;
+
 	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S);
 
 	extern Set IntentionalitySuperIndexOrder;
