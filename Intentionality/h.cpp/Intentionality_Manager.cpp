@@ -667,10 +667,10 @@ namespace Q_A {
 		RandIndex %= SpaceNumber;
 
 		if (GetBoolElement(BoolElement)) {
-			RandIndex += 2;
+			RandIndex += 3;
 		}
 		else {
-			RandIndex += 1;
+			RandIndex += 2;
 		}
 
 		GetUIntElement(Range) = RandIndex;
@@ -679,6 +679,36 @@ namespace Q_A {
 	}
 
 	Map IntentionalityEmptyOrderWeightedScreen(&IntentionalityEmptyOrder, &UIntSet, IntentionalityEmptyOrderWeightedScreenFunction);
+
+	bool IntentionalityEmptyOrderMergeOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int End;
+		End = (GetUIntElement(GetEleOrder(Domain, 0)) + 2) << 1;
+
+		if (GetUIntElement(Domain) % 2 == 0) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, GetUIntElement(Domain) - 1));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, GetUIntElement(Domain)));
+
+			for (midI = GetUIntElement(Domain) + 1; midI < End; midI++) {
+				GetEleOrder(Range, midI - 2) &= GetEleOrder(Range, midI);
+			}
+		}
+		else {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, GetUIntElement(Domain)));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, GetUIntElement(Domain) + 1));
+
+			for (midI = GetUIntElement(Domain) + 2; midI < End; midI++) {
+				GetEleOrder(Range, midI - 2) &= GetEleOrder(Range, midI);
+			}
+		}
+
+		GetUIntElement(GetEleOrder(Range, 0))--;
+
+		return true;
+	}
+
+	Map IntentionalityEmptyOrderMergeOrder(&UIntSet, &IntentionalityEmptyOrder, IntentionalityEmptyOrderMergeOrderFunction);
 
 	using namespace IntentionalitySuperIndexManager_Struct;
 
@@ -864,12 +894,12 @@ namespace Q_A {
 
 			UInt1 = GetUIntElement(UIntC);
 
-			SuperIndexToUIntFunction(GetEleOrder(Page, 2), UIntB);
+			SuperIndexToUIntFunction(GetEleOrder(Page, 3), UIntB);
 			GetEleOrder(ParaPair, 0) |= UIntB;
 			GetEleOrder(ParaPair, 1) |= UIntA;
 			UIntSubFunction(ParaPair, UIntC);
 
-			UInt2 = GetUIntElement(UIntC);
+			UInt2 = GetUIntElement(UIntC) + 1;
 
 			for (midJ = 1; midJ < GetUIntElement(GetEleOrder(Page, 0)); midJ++) {
 				SuperIndexToUIntFunction(GetEleOrder(Page, (midJ << 1) | 0x1), UIntA);
@@ -886,7 +916,7 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 1) |= UIntB;
 				UIntSubFunction(ParaPair, UIntC);
 
-				UInt2 += GetUIntElement(UIntC);
+				UInt2 += GetUIntElement(UIntC) + 1;
 			}
 
 			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber)) = UInt1;
@@ -913,6 +943,11 @@ namespace Q_A {
 			EmptyNumber += GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber));
 		}
 
+		if (EmptyNumber == 0) {
+			GetUIntElement(Range) = 0;
+			return true;
+		}
+
 		UIntIndex = rand();
 		UIntIndex %= EmptyNumber;
 
@@ -933,6 +968,13 @@ namespace Q_A {
 	}
 
 	Map IntentionalitySuperIndexManagerWeightedScreen(&IntentionalitySuperIndexManager, &UIntSet, IntentionalitySuperIndexManagerWeightedScreenFunction);
+
+	bool IntentionalitySuperIndexManagerMergeOrderFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map IntentionalitySuperIndexManagerMergeOrder(&UIntSet, &IntentionalitySuperIndexManager, IntentionalitySuperIndexManagerMergeOrderFunction);
 
 	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
@@ -1178,7 +1220,7 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 
 	Map ReleaseIntentionalitySuperIndexManager(&NullElementSet, &IntentionalitySuperIndexManager, ReleaseIntentionalitySuperIndexManagerFunction);
 
-	bool IntentionalitySuperIndexManagerNewLoginFeatureFunction(Element& Domain, Element& Range)
+	bool NewIntentionalitySuperIndexManagerLoginFeatureFunction(Element& Domain, Element& Range)
 	{
 		using namespace IntentionalitySuperIndexManager_Struct;
 		using namespace IntentionalitySuperIndexManagerLoginFeature;
@@ -1209,6 +1251,8 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 
 			GetBoolElement(GetEleOrder(Range, ISIMLF_First)) = true;
 
+			GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
+
 			SuperIndexSuccessFunction(GetEleOrder(Page, 1), LastSuperIndex);
 			SuperIndexSuccessFunction(LastSuperIndex, NextSuperIndex);
 
@@ -1222,6 +1266,9 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 			else {
 				GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = false;
 			}
+
+			ZeroElementFunction(EmptyElement, Page);
+			return true;
 		}
 
 		unsigned int PageEnd;
@@ -1229,10 +1276,89 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 			Domain, 0), ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 1))), ISIMPage_Page), 0));
 		PageEnd = ((PageEnd + 1) << 1) | 0x1;
 
+		if (GetUIntElement(GetEleOrder(Domain, 2)) == PageEnd) {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_First)) = false;
+
+			GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
+
+			if (GetUIntElement(GetEleOrder(Domain, 1)) + 1 ==
+				GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageNumber))) {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = false;
+
+				return true;
+			}
+
+			Element NextPage;
+			NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, 0), ISIManager_PageOrder),
+					GetUIntElement(GetEleOrder(Domain, 1)) + 1),
+				ISIMPage_Page);
+
+			SuperIndexSuccessFunction(GetEleOrder(Page, PageEnd), LastSuperIndex);
+			SuperIndexSuccessFunction(LastSuperIndex, NextSuperIndex);
+
+			GetEleOrder(ParaPair, 0) |= NextSuperIndex;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(NextPage, 2);
+			ElementEqualFunction(ParaPair, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = true;
+			}
+			else {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = false;
+			}
+
+			ZeroElementFunction(EmptyElement, Page);
+			return true;
+		}
+
+		GetBoolElement(GetEleOrder(Range, ISIMLF_First)) = false;
+		GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
+
+		if (GetUIntElement(GetEleOrder(Domain, 1)) % 2 == 0) {
+			SuperIndexSuccessFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)) - 1), LastSuperIndex);
+			SuperIndexSuccessFunction(LastSuperIndex, NextSuperIndex);
+
+			GetEleOrder(ParaPair, 0) |= NextSuperIndex;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)));
+			ElementEqualFunction(ParaPair, BoolElement);
+		}
+		else {
+			SuperIndexSuccessFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2))), LastSuperIndex);
+			SuperIndexSuccessFunction(LastSuperIndex, NextSuperIndex);
+
+			GetEleOrder(ParaPair, 0) |= NextSuperIndex;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)) + 1);
+			ElementEqualFunction(ParaPair, BoolElement);
+		}
+
+		if (GetBoolElement(BoolElement)) {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = true;
+		}
+		else {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = false;
+		}
+
+		ZeroElementFunction(EmptyElement, Page);
 		return true;
 	}
 
-	Map IntentionalitySuperIndexManagerNewLoginFeature(&ElementOrderSet, &NullElementSet, IntentionalitySuperIndexManagerNewLoginFeatureFunction);
+	Map NewIntentionalitySuperIndexManagerLoginFeature(&ElementOrderSet, &NullElementSet, NewIntentionalitySuperIndexManagerLoginFeatureFunction);
+
+	bool ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndexManagerLoginFeature;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_First));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_MergeOrder));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return false;
+	}
+
+	Map ReleaseIntentionalitySuperIndexManagerLoginFeature(&NullElementSet, &ElementOrderSet, ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction);
 
 	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S)
 	{

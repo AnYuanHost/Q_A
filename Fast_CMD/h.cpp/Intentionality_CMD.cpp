@@ -82,9 +82,13 @@ namespace Q_A {
 		IntentionalityCMDRecursionLoginFunction(Domain, LoginSuperIndex);
 
 		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
 		SuperIndexToUIntFunction(LoginSuperIndex, UIntElement);
 
 		std::cout << "UInt: " << GetUIntElement(UIntElement);
+
+		getchar();
+		getchar();
 
 		return true;
 	}
@@ -94,9 +98,11 @@ namespace Q_A {
 	bool IntentionalityCMDRecursionLoginFunction(Element& Domain, Element& Range)
 	{
 		using namespace IntentionalitySuperIndexManager_Struct;
+		using namespace IntentionalitySuperIndexManagerLoginFeature;
 
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element LogoutSuperIndex;
 
 		{
 			Element UIntElement;
@@ -121,34 +127,78 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
 			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
 
-			IntentionalitySuperIndexManagerWeightedScreenFunction(IntentionalityManager, UIntElement);
+			Element PageIndex;
+			NewUIntElementFunction(EmptyElement, PageIndex);
+
+			IntentionalitySuperIndexManagerWeightedScreenFunction(IntentionalityManager, PageIndex);
 
 			Element ActivePage;
-			ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(UIntElement)), ISIMPage_Page);
+			ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex)), ISIMPage_Page);
 
 			Element PageLoginIndex;
 			NewUIntElementFunction(EmptyElement, PageLoginIndex);
 
 			IntentionalityEmptyOrderWeightedScreenFunction(ActivePage, PageLoginIndex);
 
+			Element LoginFeature;
+
 			GetEleOrder(ParaOrder, 0) |= IntentionalityManager;
-			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= PageIndex;
 			GetEleOrder(ParaOrder, 2) |= PageLoginIndex;
 
-			IntentionalitySuperIndexManagerNewLoginFeatureFunction(ParaOrder, BoolElement);
+			NewIntentionalitySuperIndexManagerLoginFeatureFunction(ParaOrder, LoginFeature);
 
-			if (GetBoolElement(BoolElement)) {
+			if (GetBoolElement(GetEleOrder(LoginFeature, ISIMLF_MergeOrder)) == false) {
+				Element NewSuperIndex;
 
+				if (GetUIntElement(PageLoginIndex) % 2 == 0) {
+					SuperIndexPredecessFunction(GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)), NewSuperIndex);
+
+					CopyElementFunction(NewSuperIndex, Range);
+
+					ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)));
+					GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)) &= NewSuperIndex;
+				}
+				else {
+					SuperIndexSuccessFunction(GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)), NewSuperIndex);
+
+					CopyElementFunction(NewSuperIndex, Range);
+
+					ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)));
+					GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)) &= NewSuperIndex;
+				}
+			}
+			else {
+				if (GetBoolElement(GetEleOrder(LoginFeature, ISIMLF_First))) {
+					GetUIntElement(PageIndex)--;
+
+					GetEleOrder(ParaOrder, 0) |= IntentionalityManager;
+					GetEleOrder(ParaOrder, 1) |= PageIndex;
+
+
+				}
+				else if (GetBoolElement(GetEleOrder(LoginFeature, ISIMLF_End))) {
+
+				}
+				else {
+					IntentionalityEmptyOrderMergeOrderFunction(PageLoginIndex, ActivePage);
+				}
 			}
 
 			ZeroElementFunction(EmptyElement, ActivePage);
 			ZeroElementFunction(EmptyElement, IntentionalityManager);
+
+			ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction(EmptyElement, LoginFeature);
+		}
+
+		if (GetBoolElement(BoolElement)) {
+
 		}
 
 		return true;
 	}
 
-	Map IntentionalityCMDRecursionLogin(&ElementOrderSet, &NullElementSet, IntentionalityCMDRecursionLoginFunction);
+	Map IntentionalityCMDRecursionLogin(&ElementOrderSet, &UIntSet, IntentionalityCMDRecursionLoginFunction);
 
 	bool IntentionalityCMDLogoutPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -224,6 +274,7 @@ namespace Q_A {
 				IntentionalityManageLoadFunction(Domain, EmptyElement);
 				break;
 			case 3:
+				IntentionalityCMDLoginMainFunction(Domain, EmptyElement);
 				break;
 			case 4:
 				break;

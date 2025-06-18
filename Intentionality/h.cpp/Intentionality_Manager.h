@@ -108,6 +108,10 @@ namespace Q_A{
 
 	extern Map IntentionalityEmptyOrderWeightedScreen;
 
+	bool IntentionalityEmptyOrderMergeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityEmptyOrderMergeOrder;
+
 	namespace IntentionalitySuperIndexManager_Struct {
 		constexpr unsigned int ISIManager_PageNumber		= 0;
 		constexpr unsigned int ISIManager_PageOrder			= 1;
@@ -148,6 +152,10 @@ namespace Q_A{
 
 	extern Map IntentionalitySuperIndexMnaagerWeightedScreening;
 
+	bool IntentionalitySuperIndexManagerMergeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexManagerMergeOrder;
+
 	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);			//
 
 	extern Map LoginIntentionalitySuperIndexManager;
@@ -171,9 +179,13 @@ namespace Q_A{
 		constexpr unsigned int ISIMLF_MergeOrder		= 2;
 	}
 
-	bool IntentionalitySuperIndexManagerNewLoginFeatureFunction(Element& Domain, Element& Range);
+	bool NewIntentionalitySuperIndexManagerLoginFeatureFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalitySuperIndexManagerNewLoginFeature;
+	extern Map NewIntentionalitySuperIndexManagerLoginFeature;
+
+	bool ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalitySuperIndexManagerLoginFeature;
 
 	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S);
 

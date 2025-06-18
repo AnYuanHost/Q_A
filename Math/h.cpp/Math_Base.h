@@ -175,4 +175,8 @@ namespace Q_A {
 	bool SuperIndexSuccessFunction(Element& Domain, Element& Range);
 
 	extern Map SuperIndexSuccess;
+
+	bool SuperIndexPredecessFunction(Element& Domain, Element& Range);
+
+	extern Map SuperIndexPredecess;
 }

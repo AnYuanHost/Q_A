@@ -75,7 +75,7 @@ namespace Q_A {
 
 	bool UIntSubFunction(Element& Domain, Element& Range)
 	{
-		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) + GetUIntElement(GetEleOrder(Domain, 1));
+		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) - GetUIntElement(GetEleOrder(Domain, 1));
 	}
 
 	Map UIntSub(&OrderedPairSet, &UIntSet, UIntSubFunction);
@@ -469,5 +469,18 @@ namespace Q_A {
 	}
 
 	Map SuperIndexSuccess(&SuperIndexSet, &NullElementSet, SuperIndexSuccessFunction);
+
+	bool SuperIndexPredecessFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		SuperIndexToUIntFunction(Domain, UIntElement);
+		GetUIntElement(UIntElement)--;
+		UIntToSuperIndexFunction(UIntElement, Range);
+
+		return true;
+	}
+
+	Map SuperIndexPredecess(&SuperIndexSet, &NullElementSet, SuperIndexPredecessFunction);
 
 }
