@@ -89,6 +89,10 @@ namespace Q_A {
 
 	bool UIntDivFunction(Element& Domain, Element& Range)
 	{
+		if (GetUIntElement(GetEleOrder(Domain, 1)) == 0) {
+			throw Element(ExceptionCode::ZeroDivision, nullptr);
+		}
+
 		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) / GetUIntElement(GetEleOrder(Domain, 1));
 	}
 
@@ -157,37 +161,37 @@ namespace Q_A {
 
 	Map RandomUniformRealInRange(&DoublePairSet, &DoubleSet, RandomUniformRealInRangeFunction);
 
-	bool UnsignedIntLessFunction(Element& Domain, Element& Range)
+	bool UIntLessFunction(Element& Domain, Element& Range)
 	{
 		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) < GetUIntElement(GetEleOrder(Domain, 1));
 		return true;
 	}
 
-	Map UnsignedIntLess(&TwoUIntPairSet, &BoolSet, UnsignedIntLessFunction);
+	Map UIntLess(&TwoUIntPairSet, &BoolSet, UIntLessFunction);
 
-	bool UnsignedIntLEFunction(Element& Domain, Element& Range)
+	bool UIntLEFunction(Element& Domain, Element& Range)
 	{
 		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) <= GetUIntElement(GetEleOrder(Domain, 1));
 		return true;
 	}
 
-	Map UnsignedIntLE(&TwoUIntPairSet, &BoolSet, UnsignedIntLEFunction);
+	Map UIntLE(&TwoUIntPairSet, &BoolSet, UIntLEFunction);
 
-	bool UnsignedIntGreaterFunction(Element& Domain, Element& Range)
+	bool UIntGreaterFunction(Element& Domain, Element& Range)
 	{
 		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) > GetUIntElement(GetEleOrder(Domain, 1));
 		return true;
 	}
 
-	Map UnsignedIntGreater(&TwoUIntPairSet, &BoolSet, UnsignedIntGreaterFunction);
+	Map UIntGreater(&TwoUIntPairSet, &BoolSet, UIntGreaterFunction);
 
-	bool UnsignedIntGEFunction(Element& Domain, Element& Range)
+	bool UIntGEFunction(Element& Domain, Element& Range)
 	{
 		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(Domain, 1));
 		return true;
 	}
 
-	Map UnsignedIntGE(&TwoUIntPairSet, &BoolSet, UnsignedIntGEFunction);
+	Map UIntGE(&TwoUIntPairSet, &BoolSet, UIntGEFunction);
 
 	bool TranslateBoolToUIntFunction(Element& Domain, Element& Range)
 	{

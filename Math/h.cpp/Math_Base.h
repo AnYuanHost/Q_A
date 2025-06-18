@@ -104,21 +104,21 @@ namespace Q_A {
 
 	extern Map RandomUniformRealInRange;
 
-	bool UnsignedIntLessFunction(Element& Domain, Element& Range);
+	bool UIntLessFunction(Element& Domain, Element& Range);
 
-	extern Map UnsignedIntLess;
+	extern Map UIntLess;
 
-	bool UnsignedIntLEFunction(Element& Domain, Element& Range);
+	bool UIntLEFunction(Element& Domain, Element& Range);
 
-	extern Map UnsignedIntLE;
+	extern Map UIntLE;
 
-	bool UnsignedIntGreaterFunction(Element& Domain, Element& Range);
+	bool UIntGreaterFunction(Element& Domain, Element& Range);
 
-	extern Map UnsignedIntGreater;
+	extern Map UIntGreater;
 
-	bool UnsignedIntGEFunction(Element& Domain, Element& Range);
+	bool UIntGEFunction(Element& Domain, Element& Range);
 
-	extern Map UnsignedIntGE;
+	extern Map UIntGE;
 
 	bool TranslateBoolToUIntFunction(Element& Domain, Element& Range);
 

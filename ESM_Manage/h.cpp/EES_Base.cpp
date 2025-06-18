@@ -1249,7 +1249,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 					try {
 						UIntTest = GetUIntElement(AddressElement);
 						GetEleOrder(EndTestPair, 1) |= AddressElement;
-						UnsignedIntLessFunction(EndTestPair, BoolState);
+						UIntLessFunction(EndTestPair, BoolState);
 						if (GetBoolElement(BoolState)) {
 							break;
 						}
@@ -1466,7 +1466,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				);
 				GetEleOrder(ParaPair, 0) |= EEAddress;
 				GetEleOrder(ParaPair, 1) |= LeastUInt;
-				UnsignedIntLessFunction(ParaPair, BoolState);
+				UIntLessFunction(ParaPair, BoolState);
 				if (GetBoolElement(BoolState)) {
 					GetEleOrder(ParaPair, 0) |= SISAddress;
 					GetEleOrder(ParaPair, 1) &= EEAddress;
@@ -1941,7 +1941,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 					if (midAddressL != UINT_MAX) {
 						GetEleOrder(ComparePair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1);
 						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1);
-						UnsignedIntGreaterFunction(ComparePair, BoolState);
+						UIntGreaterFunction(ComparePair, BoolState);
 						if (GetBoolElement(BoolState)) {
 							SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1),
 								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1));
