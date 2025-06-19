@@ -971,6 +971,47 @@ namespace Q_A {
 
 	bool IntentionalitySuperIndexManagerMergeOrderFunction(Element& Domain, Element& Range)
 	{
+		using namespace IntentionalitySuperIndexManager_Struct;
+
+		unsigned int midI;
+
+		Element Page1;
+		Element Page2;
+
+		Page1 |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(Domain)), ISIMPage_Page);
+		Page2 |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(Domain) + 1), ISIMPage_Page);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Page2, 1));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Page2, 2));
+
+		if (GetUIntElement(GetEleOrder(Page1, 0)) <= GetUIntElement(GetEleOrder(Page2, 0))) {
+			CopyElementFunction(GetEleOrder(Page2, 3), GetEleOrder(Page2, 1));
+
+			GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1) &=
+				GetEleOrder(Page2, 3);
+
+			for (midI = 1; midI < GetUIntElement(GetEleOrder(Page2, 0)); midI++) {
+				GetEleOrder(Page2, (midI << 1)) &= GetEleOrder(Page2, (midI + 1) << 1);
+				GetEleOrder(Page2, (midI << 1) | 0x1) &= GetEleOrder(Page2, ((midI + 1) << 1) | 0x1);
+			}
+
+			GetUIntElement(GetEleOrder(Page2, 0))--;
+
+			GetUIntElement(Domain)++;
+		}
+		else {
+			CopyElementFunction(GetEleOrder(Page1, (GetUIntElement(GetEleOrder(Page1, 0)) << 1) | 0x1),
+				GetEleOrder(Page2, 1));
+
+			GetEleOrder(Page2, 2) &= GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1);
+
+			GetUIntElement(GetEleOrder(Page1, 0))--;
+		}
+
+		ZeroElementFunction(EmptyElement, Page1);
+		ZeroElementFunction(EmptyElement, Page2);
+
 		return true;
 	}
 
@@ -1234,6 +1275,14 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_First));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_End));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_MergeOrder));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_PageEnd));
+
+		if (GetUIntElement(GetEleOrder(Domain, 1)) + 1 == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageNumber))) {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_PageEnd)) = true;
+		}
+		else {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_PageEnd)) = false;
+		}
 
 		Element Page;
 		Page |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageOrder),
@@ -1352,6 +1401,7 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_First));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_End));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_MergeOrder));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_PageEnd));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -1359,6 +1409,42 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 	}
 
 	Map ReleaseIntentionalitySuperIndexManagerLoginFeature(&NullElementSet, &ElementOrderSet, ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction);
+
+	bool NewIntentionalitySuperIndex_1_2_MergeFeatureFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex_1_2_MergeFeature;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = ISIMF_Length;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Last));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Next));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Merge));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Zero));
+
+		return true;
+	}
+
+	Map NewIntentionalitySuperIndex_1_2_MergeFeature(&OrderedPairSet, &NullElementSet, NewIntentionalitySuperIndex_1_2_MergeFeatureFunction);
+
+	bool ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex_1_2_MergeFeature;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Last));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Next));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Merge));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Zero));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseIntentionalitySuperIndex_1_2_MergeFeature(&NullElementSet, &ElementOrderSet, ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction);
 
 	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S)
 	{

@@ -173,10 +173,11 @@ namespace Q_A{
 	extern Map ReleaseIntentionalitySuperIndexManager;
 
 	namespace IntentionalitySuperIndexManagerLoginFeature {
-	constexpr unsigned int ISIMLF_Length = 3;
+	constexpr unsigned int ISIMLF_Length = 4;
 		constexpr unsigned int ISIMLF_First				= 0;
 		constexpr unsigned int ISIMLF_End				= 1;
 		constexpr unsigned int ISIMLF_MergeOrder		= 2;
+		constexpr unsigned int ISIMLF_PageEnd			= 3;
 	}
 
 	bool NewIntentionalitySuperIndexManagerLoginFeatureFunction(Element& Domain, Element& Range);
@@ -186,6 +187,22 @@ namespace Q_A{
 	bool ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseIntentionalitySuperIndexManagerLoginFeature;
+
+	namespace IntentionalitySuperIndex_1_2_MergeFeature {
+	constexpr unsigned int ISIMF_Length = 4;
+		constexpr unsigned int ISIMF_Last			= 0;
+		constexpr unsigned int ISIMF_Next			= 1;
+		constexpr unsigned int ISIMF_Merge			= 2;
+		constexpr unsigned int ISIMF_Zero			= 3;
+	}
+
+	bool NewIntentionalitySuperIndex_1_2_MergeFeatureFunction(Element& Domain, Element& Range);
+
+	Map NewIntentionalitySuperIndex_1_2_MergeFeature;
+
+	bool ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction(Element& Domain, Element& Range);
+
+	Map ReleaseIntentionalitySuperIndex_1_2_MergeFeature;
 
 	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S);
 
