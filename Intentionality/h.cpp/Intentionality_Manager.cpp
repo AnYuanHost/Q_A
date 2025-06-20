@@ -1425,6 +1425,21 @@ ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Merge));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMF_Zero));
 
+		Element ActivePage;
+		ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 0), ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 1))), ISIMPage_Page);
+
+		if (GetUIntElement(GetEleOrder(ActivePage, 0)) == 0) {
+			GetBoolElement(GetEleOrder(Range, ISIMF_Zero)) = true;
+			return true;
+		}
+
+		GetBoolElement(GetEleOrder(Range, ISIMF_Zero));
+
+		if (GetUIntElement(GetEleOrder(ActivePage, 0)) < (ISIManager_PageSize / 2)) {
+			
+		}
+
 		return true;
 	}
 
