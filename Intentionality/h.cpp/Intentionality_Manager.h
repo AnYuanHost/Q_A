@@ -115,13 +115,12 @@ namespace Q_A{
 	namespace IntentionalitySuperIndexManager_Struct {
 		constexpr unsigned int ISIManager_PageNumber		= 0;
 		constexpr unsigned int ISIManager_PageOrder			= 1;
-		  constexpr unsigned int ISIManager_PageSize			= 16;
+		  constexpr unsigned int ISIManager_PageSize			= 18;
 			//Index
 				constexpr unsigned int ISIMPage_SuperIndex			= 0;
 				constexpr unsigned int ISIMPage_Page				= 1;
-				constexpr unsigned int ISIMPage_End					= 2;
-				constexpr unsigned int ISIMPage_EmptyNumber			= 3;
-				constexpr unsigned int ISIMPage_AllotNumber			= 4;
+				constexpr unsigned int ISIMPage_EmptyNumber			= 2;
+				constexpr unsigned int ISIMPage_AllotNumber			= 3;
 	}
 
 	bool IntentionalitySuperIndexManagerTest(Element& Ele, Set& S);
@@ -148,6 +147,10 @@ namespace Q_A{
 
 	extern Map IntentionalitySuperIndexManagerUpdateParameter;
 
+	bool IntentionalitySuperIndexManagerSelectFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySuperIndexManagerSelect;
+
 	bool IntentionalitySuperIndexManagerWeightedScreenFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalitySuperIndexMnaagerWeightedScreening;
@@ -156,13 +159,17 @@ namespace Q_A{
 
 	extern Map IntentionalitySuperIndexManagerMergeOrder;
 
-	bool LoginIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);			//
+	bool IntentionalitySuperIndexManagerMergePageFunction(Element& Domain, Element& Range);
 
-	extern Map LoginIntentionalitySuperIndexManager;
+	extern Map IntentionalitySuperIndexManagerMergePage;
 
-	bool LogoutIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);		//
+	bool LoginPageIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
 
-	extern Map LogoutIntentionalitySuperIndexManager;
+	extern Map LoginPageIntentionalitySuperIndexManager;
+
+	bool LogoutPageIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutPageIntentionalitySuperIndexManager;
 
 	bool FstreamWriteIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);		//
 
@@ -194,15 +201,30 @@ namespace Q_A{
 		constexpr unsigned int ISIMF_Next			= 1;
 		constexpr unsigned int ISIMF_Merge			= 2;
 		constexpr unsigned int ISIMF_Zero			= 3;
+	constexpr double ISIMF_MergeThreshold = 0.3;
 	}
 
 	bool NewIntentionalitySuperIndex_1_2_MergeFeatureFunction(Element& Domain, Element& Range);
 
-	Map NewIntentionalitySuperIndex_1_2_MergeFeature;
+	extern Map NewIntentionalitySuperIndex_1_2_MergeFeature;
 
 	bool ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction(Element& Domain, Element& Range);
 
-	Map ReleaseIntentionalitySuperIndex_1_2_MergeFeature;
+	extern Map ReleaseIntentionalitySuperIndex_1_2_MergeFeature;
+
+	namespace IntentionalitySuperIndexManagerLogoutFeature {
+	constexpr unsigned int ISIMLF_Length = 2;
+		constexpr unsigned int ISIMLF_Subsection		= 0;
+		constexpr unsigned int ISIMLF_Merge				= 1;
+	}
+
+	bool NewIntentionalitySuperIndexManagerLogoutFeatureFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentionalitySuperIndexManagerLogoutFeature;
+
+	bool ReleaseIntentionalitySuperIndexManagerLogoutFeatureFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseIntentionalitySuperIndexManagerLogoutFeature;
 
 	bool IntentionalitySuperIndexOrderTest(Element& Ele, Set& S);
 

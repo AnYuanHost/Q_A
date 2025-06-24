@@ -39,6 +39,22 @@ namespace Q_A {
 		
 	extern Map IntentionalityCMDRecursionLogout;
 
+	bool IntentionalityCMDSelectFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityCMDSelect;
+
+	bool IntentionalityCMDSelectPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityCMDSelectPrintf;
+
+	bool IntentionalityCMDSelectFailPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityCMDSelectFailPrintf;
+
+	bool IntentionalityCMDSelectMainFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityCMDSelectMain;
+
 	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityManageMainPrintf;

@@ -99,9 +99,10 @@ namespace Q_A {
 	{
 		using namespace IntentionalitySuperIndexManager_Struct;
 		using namespace IntentionalitySuperIndexManagerLoginFeature;
+		using namespace IntentionalitySuperIndex_1_2_MergeFeature;
 
-		Element BoolElement;
-		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element LogoutState;
+		NewBoolElementFunction(EmptyElement, LogoutState);
 		Element LogoutSuperIndex;
 
 		{
@@ -195,14 +196,57 @@ namespace Q_A {
 					IntentionalitySuperIndexManagerMergeOrderFunction(PageIndex, IntentionalityManager);
 				}
 				else if (GetBoolElement(GetEleOrder(LoginFeature, ISIMLF_End))) {
-
 					IntentionalitySuperIndexManagerMergeOrderFunction(PageIndex, IntentionalityManager);
 				}
 				else {
 					IntentionalityEmptyOrderMergeOrderFunction(PageLoginIndex, ActivePage);
 				}
 
+				Element _1_2_MergeOrderFeature;
 
+				GetEleOrder(ParaOrder, 0) |= IntentionalityManager;
+				GetEleOrder(ParaOrder, 1) |= PageIndex;
+				NewIntentionalitySuperIndex_1_2_MergeFeatureFunction(ParaOrder, _1_2_MergeOrderFeature);
+
+				if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Zero))) {
+					CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder),
+						GetUIntElement(PageIndex)), ISIMPage_SuperIndex), LogoutSuperIndex);
+					GetBoolElement(LogoutState) = true;
+
+					if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Next)) == false) {
+
+						LogoutPageIntentionalitySuperIndexManagerFunction(PageIndex, IntentionalityManager);
+					}
+					else {
+						Element NextPage;
+						NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(
+							Range, ISIManager_PageOrder),
+							GetUIntElement(PageIndex) + 1),
+							ISIMPage_Page);
+
+						ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
+
+						ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex)), ISIMPage_Page);
+						CopyElementFunction(GetEleOrder(ActivePage, 0), GetEleOrder(NextPage, 1));
+
+						ZeroElementFunction(EmptyElement, NextPage);
+					}
+				}
+				else {
+					if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Merge))) {
+						GetEleOrder(ParaOrder, 0) |= PageIndex;
+						GetEleOrder(ParaOrder, 1) |= GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Last);
+						IntentionalitySuperIndexManagerMergePageFunction(ParaOrder, IntentionalityManager);
+
+						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder),
+							GetUIntElement(PageIndex)), ISIMPage_SuperIndex), LogoutSuperIndex);
+						GetBoolElement(LogoutState) = true;
+
+						LogoutPageIntentionalitySuperIndexManagerFunction(PageIndex, IntentionalityManager);
+					}
+				}
+
+				ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction(EmptyElement, _1_2_MergeOrderFeature);
 			}
 
 			ZeroElementFunction(EmptyElement, ActivePage);
@@ -211,8 +255,8 @@ namespace Q_A {
 			ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction(EmptyElement, LoginFeature);
 		}
 
-		if (GetBoolElement(BoolElement)) {
-
+		if (GetBoolElement(LogoutState)) {
+			IntentionalityCMDRecursionLogoutFunction(LogoutSuperIndex, Domain);
 		}
 
 		return true;
@@ -222,7 +266,13 @@ namespace Q_A {
 
 	bool IntentionalityCMDLogoutPrintfFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		system("cls");
+
+		std::cout << "Input an UInt. Unregister the knowledge corresponding to its corresponding SuperIndex.\n";
+
+		std::cout << "In:\t";
+
+		return true;
 	}
 
 	Map IntentionalityCMDLogoutPrintf(&NullElementSet, &NullElementSet, IntentionalityCMDLogoutPrintfFunction);
@@ -233,21 +283,183 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element AimSuperIndex;
 
-		
+		IntentionalityCMDLogoutPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, AimSuperIndex);
 
 		IntentionalityCMDRecursionLogoutFunction(AimSuperIndex, Domain);
 
-		return false;
+		return true;
 	}
 
 	Map IntentionalityCMDLogoutMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDLogoutMainFunction);
 
 	bool IntentionalityCMDRecursionLogoutFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		Element LoginState;
+		NewBoolElementFunction(EmptyElement, LoginState);
+
+		Element LoginSuperIndex;
+
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+			Element ResultPair;
+			NewOrderedPairFunction(EmptyElement, ResultPair);
+
+			Element PageIndex;
+			NewUIntElementFunction(EmptyElement, PageIndex);
+			Element PageInsideIndex;
+			NewUIntElementFunction(EmptyElement, PageInsideIndex);
+
+			Element IntentionalityManager;
+
+			Element SystemSubEESSuperIndex;
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, SystemSubEESSuperIndex);
+
+			Element _8BitElement;
+			New8BitElementFunction(EmptyElement, _8BitElement);
+			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+
+			GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
+
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
+			GetEleOrder(ResultPair, 0) |= PageIndex;
+			GetEleOrder(ResultPair, 1) |= PageInsideIndex;
+			IntentionalitySuperIndexManagerSelectFunction(ParaOrder, ResultPair);
+
+			if (GetUIntElement(PageIndex) == UINT_MAX) {
+				IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+
+				getchar();
+			}
+			else {
+
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalityManager);
+		}
+		
+		if (GetBoolElement(LoginState)) {
+			IntentionalityCMDRecursionLoginFunction(Range, LoginSuperIndex);
+		}
+
+		return true;
 	}
 
 	Map IntentionalityCMDRecursionLogout(&SuperIndexSet, &ElementOrderSet, IntentionalityCMDRecursionLogoutFunction);
+
+	bool IntentionalityCMDSelectFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SystemSubEESSuperIndex;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, SystemSubEESSuperIndex);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+
+		Element IntentionalityManager;
+
+		GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(GetEleOrder(Domain, 1), Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
+		IntentionalitySuperIndexManagerSelectFunction(ParaOrder, Range);
+		
+		ZeroElementFunction(EmptyElement, IntentionalityManager);
+
+		return true;
+	}
+
+	Map IntentionalityCMDSelect(&OrderedPairSet, &OrderedPairSet, IntentionalityCMDSelectFunction);
+
+	bool IntentionalityCMDSelectPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Input an UInt. Select and manipulate the corresponding knowledge of its SuperIndex.\n";
+
+		std::cout << "In:\t";
+
+		return true;
+	}
+
+	Map IntentionalityCMDSelectPrintf(&NullElementSet, &NullElementSet, IntentionalityCMDSelectPrintfFunction);
+
+	bool IntentionalityCMDSelectFailPrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "Select Failed.\n";
+
+		return true;
+	}
+
+	Map IntentionalityCMDSelectFailPrintf(&NullElementSet, &NullElementSet, IntentionalityCMDSelectFailPrintfFunction);
+
+	bool IntentionalityCMDSelectMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element PageIndex;
+		NewUIntElementFunction(EmptyElement, PageIndex);
+		Element PageInsideIndex;
+		NewUIntElementFunction(EmptyElement, PageInsideIndex);
+		
+		Element SelectSuperIndex;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element ResultPair;
+		NewOrderedPairFunction(EmptyElement, ResultPair);
+
+		IntentionalityCMDSelectPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, SelectSuperIndex);
+
+		GetEleOrder(ParaPair, 0) |= SelectSuperIndex;
+		GetEleOrder(ParaPair, 1) |= Domain;
+		GetEleOrder(ResultPair, 0) |= PageIndex;
+		GetEleOrder(ResultPair, 1) |= PageInsideIndex;
+		IntentionalityCMDSelectFunction(ParaPair, ResultPair);
+
+		if (GetUIntElement(PageIndex) == UINT_MAX) {
+			IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+		}
+		else {
+			std::cout << "UInt Address 1:\t" << GetUIntElement(PageIndex) << "\n";
+			std::cout << "UInt Address 2:\t" << GetUIntElement(PageInsideIndex) << "\n";
+		}
+
+		getchar();
+		getchar();
+
+		return true;
+	}
+
+	Map IntentionalityCMDSelectMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDSelectMainFunction);
 
 	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -263,7 +475,7 @@ namespace Q_A {
 
 		std::cout << "4. Logout Intentionality Manager.\n";
 
-		std::cout << "5. Intentionality Manager CMD.\n";
+		std::cout << "5. Select Intentionality Manager & CMD.\n";
 
 		std::cout << "6. Show Intentionality Manager.\n";
 
@@ -297,8 +509,10 @@ namespace Q_A {
 				IntentionalityCMDLoginMainFunction(Domain, EmptyElement);
 				break;
 			case 4:
+				IntentionalityCMDLogoutMainFunction(Domain, EmptyElement);
 				break;
 			case 5:
+				IntentionalityCMDSelectMainFunction(Domain, EmptyElement);
 				break;
 			case 6:
 				break;

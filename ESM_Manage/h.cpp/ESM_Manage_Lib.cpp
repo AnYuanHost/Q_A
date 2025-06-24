@@ -452,7 +452,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 214).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 214).KeySpace = (char*)&LoginIntentionalityEmptyOrder;
 			GetEleOrder(ESM_Lib_Manage, 215).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 215).KeySpace = (char*)&LoginIntentionalitySuperIndexManager;
+			GetEleOrder(ESM_Lib_Manage, 215).KeySpace = (char*)&LoginPageIntentionalitySuperIndexManager;
 			GetEleOrder(ESM_Lib_Manage, 216).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 216).KeySpace = (char*)&LoginKRSSolutionManager;
 			GetEleOrder(ESM_Lib_Manage, 217).Size =	/*       */MapSize;
@@ -474,7 +474,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 225).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 225).KeySpace = (char*)&LogoutIntentionalityEmptyOrder;
 			GetEleOrder(ESM_Lib_Manage, 226).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 226).KeySpace = (char*)&LogoutIntentionalitySuperIndexManager;
+			GetEleOrder(ESM_Lib_Manage, 226).KeySpace = (char*)&LogoutPageIntentionalitySuperIndexManager;
 			GetEleOrder(ESM_Lib_Manage, 227).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 227).KeySpace = (char*)&LogoutKRSSolutionManager;
 			GetEleOrder(ESM_Lib_Manage, 228).Size =	/*       */MapSize;
@@ -1849,7 +1849,7 @@ namespace Q_A {
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 214).KeySpace, 30, (char*)"LoginIntentionalityEmptyOrder", 30);
 			GetUIntElement(UIntElement) = 37;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 215));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 215).KeySpace, 37, (char*)"LoginIntentionalitySuperIndexManager", 37);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 215).KeySpace, 37, (char*)"LoginPageIntentionalitySuperIndexManager", 37);
 			GetUIntElement(UIntElement) = 24;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 216));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 216).KeySpace, 24, (char*)"LoginKRSSolutionManager", 24);
@@ -1882,7 +1882,7 @@ namespace Q_A {
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 225).KeySpace, 31, (char*)"LogoutIntentionalityEmptyOrder", 31);
 			GetUIntElement(UIntElement) = 38;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 226));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 226).KeySpace, 38, (char*)"LogoutIntentionalitySuperIndexManager", 38);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 226).KeySpace, 38, (char*)"LogoutPageIntentionalitySuperIndexManager", 38);
 			GetUIntElement(UIntElement) = 25;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 227));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 227).KeySpace, 25, (char*)"LogoutKRSSolutionManager", 25);
