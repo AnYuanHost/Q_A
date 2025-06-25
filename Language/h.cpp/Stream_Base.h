@@ -25,7 +25,7 @@ namespace Q_A {
 
 	extern Map CutStreamByRanges;
 
-#define GetStringElement(Ele) (*(std::string*)Ele.KeySpace)
+#define GetStringElement(Ele) (*(std::string*)(Ele).KeySpace)
 
 	bool StringSetTest(Element& Ele, Set& S);
 
