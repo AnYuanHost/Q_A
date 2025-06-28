@@ -172,7 +172,7 @@ namespace Q_A {
 				}
 				else {
 					if (GetUIntElement(PageLoginIndex) % 2 == 0) {
-						SuperIndexPredecessFunction(GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)), NewSuperIndex);
+						SuperIndexPrecursorFunction(GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)), NewSuperIndex);
 
 						CopyElementFunction(NewSuperIndex, Range);
 
@@ -249,6 +249,8 @@ namespace Q_A {
 				ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction(EmptyElement, _1_2_MergeOrderFeature);
 			}
 
+			IntentionalitySuperIndexManagerUpdateParameterFunction(EmptyElement, IntentionalityManager);
+
 			ZeroElementFunction(EmptyElement, ActivePage);
 			ZeroElementFunction(EmptyElement, IntentionalityManager);
 
@@ -298,16 +300,26 @@ namespace Q_A {
 
 	bool IntentionalityCMDRecursionLogoutFunction(Element& Domain, Element& Range)
 	{
+		using namespace IntentionalitySuperIndexManager_Struct;
+		using namespace IntentionalitySuperIndexManagerLogoutFeature;
+		using namespace IntentionalitySuperIndex_1_2_MergeFeature;
+
 		Element LoginState;
 		NewBoolElementFunction(EmptyElement, LoginState);
+		Element LogoutState;
+		NewBoolElementFunction(EmptyElement, LogoutState);
+		Element LoginPageIndex;
+		NewUIntElementFunction(EmptyElement, LoginPageIndex);
 
-		Element LoginSuperIndex;
+		Element IntentionalityManager;
+
+		Element OperateSuperIndex;
 
 		{
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
 			Element ParaOrder;
-			GetUIntElement(UIntElement) = 3;
+			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, ParaOrder);
 			Element ResultPair;
 			NewOrderedPairFunction(EmptyElement, ResultPair);
@@ -316,8 +328,6 @@ namespace Q_A {
 			NewUIntElementFunction(EmptyElement, PageIndex);
 			Element PageInsideIndex;
 			NewUIntElementFunction(EmptyElement, PageInsideIndex);
-
-			Element IntentionalityManager;
 
 			Element SystemSubEESSuperIndex;
 			GetUIntElement(UIntElement) = 0;
@@ -344,15 +354,153 @@ namespace Q_A {
 				getchar();
 			}
 			else {
+				Element LogoutFeature;
 
+				GetEleOrder(ParaOrder, 0) |= Domain;
+				GetEleOrder(ParaOrder, 1) |= PageIndex;
+				GetEleOrder(ParaOrder, 2) |= PageInsideIndex;
+				GetEleOrder(ParaOrder, 3) |= IntentionalityManager;
+				NewIntentionalitySuperIndexManagerLogoutFeatureFunction(ParaOrder, LogoutFeature);
+
+				Element ActivePage;
+				ActivePage |= GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex));
+
+				if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Merge))) {
+					IntentionalityEmptyOrderLogoutMergeFunction(PageInsideIndex, ActivePage);
+
+					if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_End))) {
+						Element NextPage;
+						NextPage |= GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex) + 1);
+
+						ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
+
+						CopyElementFunction(GetEleOrder(ActivePage, (((GetUIntElement(GetEleOrder(ActivePage, 0)) + 1) << 1) | 0x1)),
+							GetEleOrder(NextPage, 1));
+					}
+
+					Element _1_2_MergeOrderFeature;
+
+					GetEleOrder(ParaOrder, 0) |= IntentionalityManager;
+					GetEleOrder(ParaOrder, 1) |= PageIndex;
+					NewIntentionalitySuperIndex_1_2_MergeFeatureFunction(ParaOrder, _1_2_MergeOrderFeature);
+
+					if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Zero))) {
+						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder),
+							GetUIntElement(PageIndex)), ISIMPage_SuperIndex), OperateSuperIndex);
+						GetBoolElement(LogoutState) = true;
+
+						if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Next)) == false) {
+
+							LogoutPageIntentionalitySuperIndexManagerFunction(PageIndex, IntentionalityManager);
+						}
+						else {
+							Element NextPage;
+							NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(
+								Range, ISIManager_PageOrder),
+								GetUIntElement(PageIndex) + 1),
+								ISIMPage_Page);
+
+							ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
+
+							ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex)), ISIMPage_Page);
+							CopyElementFunction(GetEleOrder(ActivePage, 0), GetEleOrder(NextPage, 1));
+
+							ZeroElementFunction(EmptyElement, NextPage);
+						}
+					}
+					else {
+						if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Merge))) {
+							GetEleOrder(ParaOrder, 0) |= PageIndex;
+							GetEleOrder(ParaOrder, 1) |= GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Last);
+							IntentionalitySuperIndexManagerMergePageFunction(ParaOrder, IntentionalityManager);
+
+							CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder),
+								GetUIntElement(PageIndex)), ISIMPage_SuperIndex), OperateSuperIndex);
+							GetBoolElement(LogoutState) = true;
+
+							LogoutPageIntentionalitySuperIndexManagerFunction(PageIndex, IntentionalityManager);
+						}
+					}
+
+					ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction(EmptyElement, _1_2_MergeOrderFeature);
+				}
+				else if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Subsection))) {
+					GetEleOrder(ParaOrder, 0) |= Domain;
+					GetEleOrder(ParaOrder, 1) |= ActivePage;
+					IntentionalityEmptyOrderSubsectionFunction(ParaOrder, ActivePage);
+
+					Element SubsectionFeature;
+
+					NewIntentionalityEmptyOrderSubsectionFeatureFunction(ActivePage, SubsectionFeature);
+
+					if (GetBoolElement(SubsectionFeature)) {
+						PageIntentionalitySuperIndexManagerSubsectionFunction(PageIndex, IntentionalityManager);
+
+						GetBoolElement(LoginState) = true;
+						GetUIntElement(LoginPageIndex) = GetUIntElement(PageIndex) + 1;
+					}
+
+					ReleaseElementFunction(EmptyElement, SubsectionFeature);
+				}
+				else {
+					if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Last))) {
+						Element SuccessSuperIndex;
+						SuperIndexSuccessFunction(GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1), SuccessSuperIndex);
+
+						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1));
+					
+						GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1) &= SuccessSuperIndex;
+					}
+					else {
+						if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_End))) {
+							Element PrecursorSuperIndex;
+							SuperIndexPrecursorFunction(GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1), PrecursorSuperIndex);
+
+							ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1));
+
+							GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1) &= PrecursorSuperIndex;
+						}
+						else {
+							Element NextPage;
+							NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(
+								IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex) + 1), ISIMPage_Page);
+
+							ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
+
+							Element PrecursorSuperIndex;
+							SuperIndexPrecursorFunction(GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1), PrecursorSuperIndex);
+
+							CopyElementFunction(PrecursorSuperIndex, GetEleOrder(NextPage, 1));
+
+							ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1));
+
+							GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1) &= PrecursorSuperIndex;
+
+							ZeroElementFunction(EmptyElement, NextPage);
+						}
+					}
+				}
+
+				ZeroElementFunction(EmptyElement, ActivePage);
+
+				ReleaseIntentionalitySuperIndexManagerLogoutFeatureFunction(EmptyElement, LogoutFeature);
 			}
-
-			ZeroElementFunction(EmptyElement, IntentionalityManager);
 		}
 		
 		if (GetBoolElement(LoginState)) {
-			IntentionalityCMDRecursionLoginFunction(Range, LoginSuperIndex);
+			IntentionalityCMDRecursionLoginFunction(Range, OperateSuperIndex);
+
+			CopyElementFunction(OperateSuperIndex, GetEleOrder(GetEleOrder(GetEleOrder(
+				IntentionalityManager,
+				ISIManager_PageOrder),
+					GetUIntElement(LoginPageIndex)),
+				ISIMPage_SuperIndex));
 		}
+		if (GetBoolElement(LogoutState)) {
+			IntentionalityCMDRecursionLogoutFunction(OperateSuperIndex, Range);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalityManager);
 
 		return true;
 	}

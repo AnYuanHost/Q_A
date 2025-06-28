@@ -112,6 +112,18 @@ namespace Q_A{
 
 	extern Map IntentionalityEmptyOrderMergeOrder;
 
+	bool IntentionalityEmptyOrderLogoutMergeFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityEmptyOrderLogoutMerge;
+
+	bool IntentionalityEmptyOrderSubsectionFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityEmptyOrderSubsection;
+
+	bool NewIntentionalityEmptyOrderSubsectionFeatureFunction(Element& Domain, Element& Range);
+
+	extern Map NewIntentionalityEmptyOrderSubsectionFeature;
+
 	namespace IntentionalitySuperIndexManager_Struct {
 		constexpr unsigned int ISIManager_PageNumber		= 0;
 		constexpr unsigned int ISIManager_PageOrder			= 1;
@@ -171,6 +183,10 @@ namespace Q_A{
 
 	extern Map LogoutPageIntentionalitySuperIndexManager;
 
+	bool PageIntentionalitySuperIndexManagerSubsectionFunction(Element& Domain, Element& Range);
+
+	extern Map PageIntentionalitySuperIndexManagerSubsection;
+
 	bool FstreamWriteIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range);		//
 
 	extern Map FstreamWriteIntentionalitySuperIndexManager;
@@ -213,9 +229,11 @@ namespace Q_A{
 	extern Map ReleaseIntentionalitySuperIndex_1_2_MergeFeature;
 
 	namespace IntentionalitySuperIndexManagerLogoutFeature {
-	constexpr unsigned int ISIMLF_Length = 2;
+	constexpr unsigned int ISIMLF_Length = 4;
 		constexpr unsigned int ISIMLF_Subsection		= 0;
 		constexpr unsigned int ISIMLF_Merge				= 1;
+		constexpr unsigned int ISIMLF_Last				= 2;
+		constexpr unsigned int ISIMLF_End				= 3;
 	}
 
 	bool NewIntentionalitySuperIndexManagerLogoutFeatureFunction(Element& Domain, Element& Range);

@@ -474,7 +474,7 @@ namespace Q_A {
 
 	Map SuperIndexSuccess(&SuperIndexSet, &NullElementSet, SuperIndexSuccessFunction);
 
-	bool SuperIndexPredecessFunction(Element& Domain, Element& Range)
+	bool SuperIndexPrecursorFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -485,6 +485,6 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SuperIndexPredecess(&SuperIndexSet, &NullElementSet, SuperIndexPredecessFunction);
+	Map SuperIndexPrecursor(&SuperIndexSet, &NullElementSet, SuperIndexPrecursorFunction);
 
 }

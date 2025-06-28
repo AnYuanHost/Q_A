@@ -710,6 +710,68 @@ namespace Q_A {
 
 	Map IntentionalityEmptyOrderMergeOrder(&UIntSet, &IntentionalityEmptyOrder, IntentionalityEmptyOrderMergeOrderFunction);
 
+	bool IntentionalityEmptyOrderLogoutMergeFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		unsigned int midI;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, (GetUIntElement(Domain) + 1) << 1));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ((GetUIntElement(Domain) + 1) << 1) | 0x1));
+
+		for (midI = GetUIntElement(Domain) + 1; midI < GetUIntElement(GetEleOrder(Range, 0)); midI++) {
+			GetEleOrder(Range, midI << 1) &= GetEleOrder(Domain, (midI + 1) << 1);
+			GetEleOrder(Range, (midI << 1) | 0x1) &= GetEleOrder(Domain, ((midI + 1) << 1) | 0x1);
+		}
+
+		GetUIntElement(GetEleOrder(Range, 0))--;
+
+		return true;
+	}
+
+	Map IntentionalityEmptyOrderLogoutMerge(&UIntSet, &IntentionalityEmptyOrder, IntentionalityEmptyOrderLogoutMergeFunction);
+
+	bool IntentionalityEmptyOrderSubsectionFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		GetEleOrder(Range, ((GetUIntElement(GetEleOrder(Range, 0)) + 1) << 1) | 0x1)
+			&= GetEleOrder(Range, (GetUIntElement(GetEleOrder(Range, 0)) << 1) | 0x1);
+
+		for (midI = GetUIntElement(GetEleOrder(Range, 0)); midI > GetUIntElement(GetEleOrder(Domain, 1)); midI--) {
+			GetEleOrder(Range, (midI + 1) << 1) &= GetEleOrder(Range, midI << 1);
+			GetEleOrder(Range, (midI << 1) | 0x1) &= GetEleOrder(Range, ((midI - 1) << 1) | 0x1);
+		}
+
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, (((GetUIntElement(GetEleOrder(Domain, 1)) + 1) << 1) | 0x1)));
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, ((GetUIntElement(GetEleOrder(Domain, 1)) + 2) << 1)));
+
+		GetUIntElement(GetEleOrder(Range, 0))++;
+
+		return true;
+	}
+
+	Map IntentionalityEmptyOrderSubsection(&OrderedPairSet, &IntentionalityEmptyOrder, IntentionalityEmptyOrderSubsectionFunction);
+
+	bool NewIntentionalityEmptyOrderSubsectionFeatureFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndexManager_Struct;
+
+		NewBoolElementFunction(EmptyElement, Range);
+
+		if (GetUIntElement(GetEleOrder(Domain, 0)) + 1 == ISIManager_PageSize) {
+			GetBoolElement(Range) = true;
+		}
+		else {
+			GetBoolElement(Range) = false;
+		}
+
+		return true;
+	}
+
+	Map NewIntentionalityEmptyOrderSubsectionFeature(&IntentionalityEmptyOrder, &NullElementSet, NewIntentionalityEmptyOrderSubsectionFeatureFunction);
+
 	using namespace IntentionalitySuperIndexManager_Struct;
 
 	bool IntentionalitySuperIndexManagerTest(Element& Ele, Set& S)
@@ -1210,6 +1272,66 @@ namespace Q_A {
 
 	Map LogoutPageIntentionalitySuperIndexManager(&UIntSet, &IntentionalitySuperIndexManager, LogoutPageIntentionalitySuperIndexManagerFunction);
 
+	bool PageIntentionalitySuperIndexManagerSubsectionFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndexManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element NewOrder;
+
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)) + 1;
+
+		UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+		Element ActivePage;
+		ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(Domain)), ISIMPage_Page);
+
+		unsigned int midI, midJ;
+
+		for (midI = 0; midI <= GetUIntElement(Domain); midI++) {
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI);
+		}
+		for (midI; midI < GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)); midI++) {
+			GetEleOrder(NewOrder, midI + 1) &= GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI);	
+		}
+
+		GetUIntElement(UIntElement) = 4;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, GetUIntElement(Domain) + 1));
+		NewIntentionalityEmptyOrderFunction(EmptyElement, GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_Page));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_EmptyNumber));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_AllotNumber));
+
+		Element NextPage;
+		NextPage |= GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_Page);
+
+		unsigned int MidUInt;
+		MidUInt = ISIManager_PageSize / 2;
+
+		for (midI = 0, midJ = MidUInt; midJ < ISIManager_PageSize; midJ++, midI++) {
+			GetEleOrder(NextPage, (midI + 1) << 1) &= GetEleOrder(ActivePage, (midJ + 1) << 1);
+			GetEleOrder(NextPage, ((midI + 1) << 1) | 0x1) &= GetEleOrder(ActivePage, ((midJ + 1) << 1) | 0x1);
+		}
+
+		GetUIntElement(GetEleOrder(ActivePage, 0)) = MidUInt;
+		GetUIntElement(GetEleOrder(NextPage, 0)) = ISIManager_PageSize - MidUInt;
+
+		CopyElementFunction(GetEleOrder(ActivePage, (MidUInt << 1) | 0x1), GetEleOrder(NextPage, 1));
+
+		GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber))++;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIManager_PageOrder));
+		GetEleOrder(Range, ISIManager_PageOrder) &= NewOrder;
+
+		ZeroElementFunction(EmptyElement, ActivePage);
+		ZeroElementFunction(EmptyElement, NextPage);
+
+		return true;
+	}
+
+	Map PageIntentionalitySuperIndexManagerSubsection(&UIntSet, &IntentionalitySuperIndexManager, PageIntentionalitySuperIndexManagerSubsectionFunction);
+
 	bool FstreamWriteIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
@@ -1532,15 +1654,70 @@ namespace Q_A {
 
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Merge));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Subsection));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Last));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_End));
 
 		Element Page;
 
-		Page |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), ISIManager_PageOrder),
-			GetUIntElement(GetEleOrder(Domain, 0))),
+		Page |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageOrder),
+			GetUIntElement(GetEleOrder(Domain, 1))),
 			ISIMPage_Page);
 
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Page, (GetUIntElement(GetEleOrder(Domain, 1)) + 1) << 1);
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, (GetUIntElement(GetEleOrder(Domain, 2)) + 1) << 1);
+		ElementEqualFunction(ParaPair, BoolElement);
+		if (GetBoolElement(BoolElement)) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, ((GetUIntElement(GetEleOrder(Domain, 2)) + 1) << 1) | 0x1);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = true;
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
 
+				if (GetUIntElement(Domain, 2) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
+					if (GetUIntElement(GetEleOrder(Domain, 1)) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageNumber)) - 1) {
+						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
+					}
+					else {
+						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
+					}
+				}
+				else {
+					GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
+				}
+
+			}
+			else {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = false;
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Last)) = true;
+			}
+		}
+		else {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, ((GetUIntElement(GetEleOrder(Domain, 2)) + 1) << 1) | 0x1);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = false;
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Last)) = false;
+				if (GetUIntElement(Domain, 2) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
+					if (GetUIntElement(GetEleOrder(Domain, 1)) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageNumber)) - 1) {
+						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
+					}
+					else {
+						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
+					}
+				}
+				else {
+					GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
+				}
+			}
+			else {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = false;
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = true;
+			}
+		}
 
 		ZeroElementFunction(EmptyElement, Page);
 
@@ -1555,6 +1732,8 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Subsection));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Merge));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Last));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_End));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
