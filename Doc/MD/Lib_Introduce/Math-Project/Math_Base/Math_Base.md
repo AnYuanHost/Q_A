@@ -20,4 +20,4 @@
 * [UIntToSuperIndex](UIntToSuperIndex.md)
 ***
 * [SuperIndexSuccess](SuperIndexSuccess.md)
-* [SuperIndexPredecess](SuperIndexPredecess.md)
+* [SuperIndexPrecursor](SuperIndexPrecursor.md)

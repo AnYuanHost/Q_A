@@ -66,4 +66,8 @@ namespace Q_A {
 	bool IntentionalityManageLoadFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityManageLoad;
+
+	bool IntentionalitySingleManageCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDMain;
 }

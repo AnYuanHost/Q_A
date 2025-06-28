@@ -595,14 +595,19 @@ namespace Q_A {
 
 		if (GetUIntElement(PageIndex) == UINT_MAX) {
 			IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+
+			getchar();
+			getchar();
 		}
 		else {
-			std::cout << "UInt Address 1:\t" << GetUIntElement(PageIndex) << "\n";
-			std::cout << "UInt Address 2:\t" << GetUIntElement(PageInsideIndex) << "\n";
-		}
+			//std::cout << "UInt Address 1:\t" << GetUIntElement(PageIndex) << "\n";
+			//std::cout << "UInt Address 2:\t" << GetUIntElement(PageInsideIndex) << "\n";
 
-		getchar();
-		getchar();
+			GetEleOrder(ResultPair, 0) |= PageIndex;
+			GetEleOrder(ResultPair, 1) |= PageInsideIndex;
+
+			IntentionalitySingleManageCMDMainFunction(Domain, ResultPair);
+		}
 
 		return true;
 	}
@@ -788,4 +793,11 @@ namespace Q_A {
 	}
 
 	Map IntentionalityManageLoad(&ElementOrderSet, &NullElementSet, IntentionalityManageLoadFunction);
+
+	bool IntentionalitySingleManageCMDMainFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDMain(&ElementOrderSet, &OrderedPairSet, IntentionalitySingleManageCMDMainFunction);
 }

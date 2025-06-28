@@ -5,7 +5,7 @@
 
 namespace Q_A {
 
-#define GetFstreamElement(Ele) (*(std::fstream*)Ele.KeySpace)
+#define GetFstreamElement(Ele) (*(std::fstream*)(Ele).KeySpace)
 
 	bool FstreamSetTest(Element& Ele, Set& S);
 
