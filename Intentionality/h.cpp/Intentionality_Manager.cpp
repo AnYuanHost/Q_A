@@ -1304,7 +1304,7 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_AllotNumber));
 
 		Element NextPage;
-		NextPage |= GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_Page);
+		NextPage |= GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_Page );
 
 		unsigned int MidUInt;
 		MidUInt = ISIManager_PageSize / 2;

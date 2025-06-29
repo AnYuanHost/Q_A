@@ -603,10 +603,7 @@ namespace Q_A {
 			//std::cout << "UInt Address 1:\t" << GetUIntElement(PageIndex) << "\n";
 			//std::cout << "UInt Address 2:\t" << GetUIntElement(PageInsideIndex) << "\n";
 
-			GetEleOrder(ResultPair, 0) |= PageIndex;
-			GetEleOrder(ResultPair, 1) |= PageInsideIndex;
-
-			IntentionalitySingleManageCMDMainFunction(Domain, ResultPair);
+			IntentionalitySingleManageCMDMainFunction(Domain, SelectSuperIndex);
 		}
 
 		return true;
@@ -794,8 +791,59 @@ namespace Q_A {
 
 	Map IntentionalityManageLoad(&ElementOrderSet, &NullElementSet, IntentionalityManageLoadFunction);
 
+	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDShow(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDShowFunction);
+
+	bool IntentionalitySingleManageCMDMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDMainPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDMainPrintfFunction);
+
 	bool IntentionalitySingleManageCMDMainFunction(Element& Domain, Element& Range)
 	{
+		unsigned int SwitchIndex;
+
+		bool WhileState;
+		WhileState = true;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+
+		Element SubEESSuperIndex;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+
+
+		while (WhileState) {
+			IntentionalitySingleManageCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchIndex;
+
+			switch (SwitchIndex) {
+			default:
+				WhileState = false;
+				break;
+			}
+		}
+
 		return true;
 	}
 

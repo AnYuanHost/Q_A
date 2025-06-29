@@ -7,9 +7,6 @@
 * [OpenFstreamByPara](OpenFstreamByPara.md)
 * [CloseFstream](CloseFstream.md)
 ***
-* [GetStreamFromFstream](GetStreamFromFstream.md)
-* [PutStreamToFstream](PutStreamToFstream.md)
-***
 * [SetFstreamSeekP](SetFstreamSeekP.md)
 * [GetFstreamSeekP](GetFstreamSeekP.md)
 * [SetFstreamSeekG](SetFstreamSeekG.md)
