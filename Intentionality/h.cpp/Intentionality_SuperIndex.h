@@ -51,5 +51,6 @@ namespace Q_A {
 		constexpr unsigned int One_SuperIndex				= 1;
 		constexpr unsigned int CannedData					= 2;
 		constexpr unsigned int SIIDI						= 3;
+		constexpr unsigned int ShowStream					= 4;
 	}
 }

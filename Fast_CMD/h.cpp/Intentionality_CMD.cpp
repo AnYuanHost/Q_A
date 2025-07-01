@@ -255,6 +255,22 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, IntentionalityManager);
 
 			ReleaseIntentionalitySuperIndexManagerLoginFeatureFunction(EmptyElement, LoginFeature);
+
+			Element CoreKRSSuperIndex;
+
+			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+			GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+
+			ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= Range;
+
+			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+			ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 		}
 
 		if (GetBoolElement(LogoutState)) {
@@ -264,7 +280,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalityCMDRecursionLogin(&ElementOrderSet, &UIntSet, IntentionalityCMDRecursionLoginFunction);
+	Map IntentionalityCMDRecursionLogin(&ElementOrderSet, &NullElementSet, IntentionalityCMDRecursionLoginFunction);
 
 	bool IntentionalityCMDLogoutPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -339,7 +355,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= _8BitElement;
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
 			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
 
 			GetEleOrder(ParaOrder, 0) |= Domain;
@@ -448,7 +464,7 @@ namespace Q_A {
 						SuperIndexSuccessFunction(GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1), SuccessSuperIndex);
 
 						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1));
-					
+
 						GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1) &= SuccessSuperIndex;
 					}
 					else {
@@ -484,7 +500,33 @@ namespace Q_A {
 				ZeroElementFunction(EmptyElement, ActivePage);
 
 				ReleaseIntentionalitySuperIndexManagerLogoutFeatureFunction(EmptyElement, LogoutFeature);
+
+				Element CoreKRSSuperIndex;
+
+				Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+				GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= _8BitElement;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+
+				ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+				Element IntentionalityObject;
+
+				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= Domain;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+				GetElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
+
+				ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= Domain;
+				LogoutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::EES));
+
+				ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 			}
+
+			ZeroElementFunction(EmptyElement, IntentionalityManager);
 		}
 		
 		if (GetBoolElement(LoginState)) {
@@ -559,6 +601,8 @@ namespace Q_A {
 	{
 		std::cout << "Select Failed.\n";
 
+		std::cout << "Press any key to continue.\n";
+
 		return true;
 	}
 
@@ -596,7 +640,6 @@ namespace Q_A {
 		if (GetUIntElement(PageIndex) == UINT_MAX) {
 			IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
 
-			getchar();
 			getchar();
 		}
 		else {
@@ -697,11 +740,11 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 0;
 		UIntToSuperIndexFunction(UIntElement, SystemSuperIndex);
 
+		Element CoreKRSSuperIndex;
+
 		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= KRSSubEESIndex;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-
-		Element CoreKRSSuperIndex;
 		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
 
 		Element IntentionalityManagerInformationSuperIndex;
@@ -791,19 +834,207 @@ namespace Q_A {
 
 	Map IntentionalityManageLoad(&ElementOrderSet, &NullElementSet, IntentionalityManageLoadFunction);
 
-	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range)
+	bool IntentionalitySingleManageCMDAddIntentionalityRepeatPrintfFunction(Element& Domain, Element& Range)
 	{
+		std::cout << "A corresponding SuperIndexndex already exists. Cannot register again.\n";
+
 		return true;
 	}
 
-	Map IntentionalitySingleManageCMDShow(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDShowFunction);
+	Map IntentionalitySingleManageCMDAddIntentionalityRepeatPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDAddIntentionalityRepeatPrintfFunction);
+
+	bool IntentionalitySingleManageCMDAddIntentionalityMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Enter the UInt value corresponding to the intentionality SuperIndex that is to be added.\n";
+
+		std::cout << "Value:\t";
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDAddIntentionalityMainPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDAddIntentionalityMainPrintfFunction);
+
+	bool IntentionalitySingleManageCMDAddIntentionalityMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		IntentionalitySingleManageCMDAddIntentionalityMainPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		Element AttentionSuperIndex;
+		UIntToSuperIndexFunction(UIntElement, AttentionSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= AttentionSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= Range;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+
+			Element SystemSubEESSuperIndex;
+			GetUIntElement(UIntElement) = 0;
+			UIntToSuperIndexFunction(UIntElement, SystemSubEESSuperIndex);
+
+			Element _8BitElement;
+			New8BitElementFunction(EmptyElement, _8BitElement);
+			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+
+			Element IntentionalityManager;
+
+			GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= _8BitElement;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
+
+			Element ResultPair;
+			NewOrderedPairFunction(EmptyElement, ResultPair);
+
+			Element PageIndex;
+			NewUIntElementFunction(EmptyElement, PageIndex);
+			Element PageInsideIndex;
+			NewUIntElementFunction(EmptyElement, PageInsideIndex);
+
+			GetEleOrder(ParaOrder, 0) |= AttentionSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
+			GetEleOrder(ResultPair, 0) |= PageIndex;
+			GetEleOrder(ResultPair, 1) |= PageInsideIndex;
+			IntentionalityCMDSelectFunction(ParaOrder, ResultPair);
+
+			if (GetUIntElement(PageIndex) == UINT_MAX) {
+				IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+
+				getchar();
+			}
+			else {
+				AddIntentionalityObjectFunction(AttentionSuperIndex, Range);
+
+				SortIntentionalityObjectFunction(EmptyElement, Range);
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalityManager);
+		}
+		else {
+			IntentionalitySingleManageCMDAddIntentionalityRepeatPrintfFunction(EmptyElement, EmptyElement);
+		}
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDAddIntentionalityMain(&ElementOrderSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDAddIntentionalityMainFunction);
+
+	bool IntentionalitySingleManageCMDDeleteIntentionalityMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Enter the UInt value corresponding to the intentional SuperIndex that you intend to delete.\n";
+
+		std::cout << "Value:\t";
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDDeleteIntentionalityMainPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDDeleteIntentionalityMainPrintfFunction);
+
+	bool IntentionalitySingleManageCMDDeleteIntentionalityMainFunction(Element& Domain, Element& Range)
+	{
+		IntentionalitySingleManageCMDDeleteIntentionalityMainPrintfFunction(EmptyElement, EmptyElement);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element DeleteSuperIndex;
+		
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, DeleteSuperIndex);
+
+		GetEleOrder(ParaPair, 0) |= DeleteSuperIndex;
+		GetEleOrder(ParaPair, 1) |= Range;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+
+			getchar();
+		}
+		else {
+			RemoveIntentionalityObjectFunction(UIntElement, Range);
+		}
+
+		return true;
+	}
+
+	Map IntentionalitySIngleManageCMDDeleteIntentionalityMain(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDDeleteIntentionalityMainFunction);
+
+	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element ShowSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
+
+		GetEleOrder(ParaPair, 0) |= ShowSuperIndex;
+		GetEleOrder(ParaPair, 1) |= Domain;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			std::cout << "The Intentionality Object didn't have Show Stream Intentionality.\n";
+		}
+		else {
+			Element Information;
+
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Domain;
+			ReadIntentionalityObjectFunction(ParaPair, Information);
+
+			std::cout << "Show:\t" << Information.KeySpace << std::endl;
+
+			ZeroElementFunction(EmptyElement, Information);
+		}
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDShow(&IntentionalityObjectSet, &NullElementSet, IntentionalitySingleManageCMDShowFunction);
 
 	bool IntentionalitySingleManageCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
+		system("cls");
+
+		std::cout << "Here is a list of single intentionality object manager.\n";
+
+		std::cout << "Here is the Intentionality Object CMD Shoud:\n";
+
+		IntentionalitySingleManageCMDShowFunction(Domain, EmptyElement);
+
+		std::cout << std::endl;
+
+		std::cout << "1. Add Intentionality.\n";
+
+		std::cout << "2. Delete Intentionality.\n";
+
+		std::cout << "3. Reconstruct Intentionality Information.\n";
+
+		std::cout << "4. Show All Intentionality.\n";
+
+		std::cout << "5. Return.\n";
+
 		return true;
 	}
 
-	Map IntentionalitySingleManageCMDMainPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDMainPrintfFunction);
+	Map IntentionalitySingleManageCMDMainPrintf(&IntentionalityObjectSet, &NullElementSet, IntentionalitySingleManageCMDMainPrintfFunction);
 
 	bool IntentionalitySingleManageCMDMainFunction(Element& Domain, Element& Range)
 	{
@@ -827,22 +1058,47 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 0;
 		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
 
+		Element ZeroElement;
+
 		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, ZeroElement);
 
+		ReleaseElementFunction(EmptyElement, SubEESSuperIndex);
+		CopyElementFunction(ZeroElement, SubEESSuperIndex);
+		ZeroElementFunction(EmptyElement, ZeroElement);
+		
+		Element IntentionalityObject;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= Range;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		
+		GetElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
 
 		while (WhileState) {
-			IntentionalitySingleManageCMDMainPrintfFunction(EmptyElement, EmptyElement);
+			IntentionalitySingleManageCMDMainPrintfFunction(IntentionalityObject, EmptyElement);
 
 			std::cin >> SwitchIndex;
 
 			switch (SwitchIndex) {
+			case 1:
+				IntentionalitySingleManageCMDAddIntentionalityMainFunction(Domain, IntentionalityObject);
+				break;
+			case 2:
+				break;
+			case 3:
+				break;
+			case 4:
+				break;
 			default:
 				WhileState = false;
 				break;
 			}
 		}
+
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
 		return true;
 	}

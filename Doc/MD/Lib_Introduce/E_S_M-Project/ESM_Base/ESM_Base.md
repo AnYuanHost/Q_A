@@ -45,7 +45,7 @@
 * [CharZero](CharZero.md)
 * [CharNext](CharNext.md)
 ***
-* [GetEleOrderSize](GetEleOrderSize)
+* [GetEleOrderSize](GetEleOrderSize.md)
 * [ElementOrderSet](ElementOrderSet.md)
 * [ElementOrderation](ElementOrderation.md)
 * [ElementOrderMerge](ElementOrderMerge.md)

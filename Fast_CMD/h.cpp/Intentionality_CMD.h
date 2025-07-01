@@ -2,6 +2,10 @@
 #include"Intentionality/h.cpp/All_Intentionality.h"
 #include"Initialize_CMD.h"
 
+#ifdef _DEBUG
+#include"DebugTool\h.cpp\Debug_BaseTool.h"
+#endif
+
 namespace Q_A {
 	bool InitializeIntentionalityManageFunction(Element& Domain, Element& Range);
 
@@ -66,6 +70,26 @@ namespace Q_A {
 	bool IntentionalityManageLoadFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityManageLoad;
+
+	bool IntentionalitySingleManageCMDAddIntentionalityRepeatPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDAddIntentionalityRepeatPrintf;
+
+	bool IntentionalitySingleManageCMDAddIntentionalityMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDAddIntentionalityMainPrintf;
+
+	bool IntentionalitySingleManageCMDAddIntentionalityMainFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDAddIntentionalityMain;
+
+	bool IntentionalitySingleManageCMDDeleteIntentionalityMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDDeleteIntentionalityMainprintf;
+
+	bool IntentionalitySingleManageCMDDeleteIntentionalityMainFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDDeleteIntentionalityMain;
 
 	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range);
 

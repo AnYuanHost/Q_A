@@ -50,9 +50,14 @@ namespace Q_A {
 
 		UIntNewElementOrderFunction(OrderSize, Range);
 
+		Element* EleTest;
+
 		for (midI = 0; midI < GetUIntElement(OrderSize); midI++) {
 			NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, midI));
 			GetElementFromFstreamFunction(Domain, GetEleOrder(GetEleOrder(Range, midI), 0));
+
+			EleTest = &GetEleOrder(GetEleOrder(Range, midI), 0);
+
 			GetElementFromFstreamFunction(Domain, GetEleOrder(GetEleOrder(Range, midI), 1));
 		}
 
@@ -2117,7 +2122,6 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI + 1) << 1);
 
 				SuperIndexToUIntFunction(FirstSuperIndex, UIntElement);
-				unsigned int UIntTest = GetUIntElement(UIntElement);
 
 				ElementEqualFunction(ParaOrder, BoolElement);
 				if (GetBoolElement(BoolElement)) {
@@ -2147,7 +2151,6 @@ namespace Q_A {
 				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
 
 				SuperIndexToUIntFunction(NextSuperIndex, UIntElement);
-				UIntTest = GetUIntElement(UIntElement);
 
 				ReleaseElementFunction(EmptyElement, FirstSuperIndex);
 				FirstSuperIndex &= NextSuperIndex;
