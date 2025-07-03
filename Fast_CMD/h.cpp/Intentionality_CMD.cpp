@@ -829,6 +829,8 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, IntentionalityManagerInformation);
 		ZeroElementFunction(EmptyElement, IntentionalityManager);
 
+		ZeroElementFunction(EmptyElement, IntentionalityManagerInformationObject);
+
 		return true;
 	}
 
@@ -974,6 +976,141 @@ namespace Q_A {
 
 	Map IntentionalitySIngleManageCMDDeleteIntentionalityMain(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDDeleteIntentionalityMainFunction);
 
+	bool IntentionalitySingleManageCMDShowIntentionalityMainFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
+			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(Domain, midI), 0), UIntElement);
+
+			std::cout << GetUIntElement(UIntElement) << std::endl;
+		}
+
+		getchar();
+
+		return true;
+	}
+
+	Map IntentionaliySingleManageCMDShowIntentionality(&IntentionalityObjectSet, &NullElementSet, IntentionalitySingleManageCMDShowIntentionalityMainFunction);
+
+	bool IntentionalitySingleManageCMDReconstructInformationPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Entry the UInt ccalue for the Intentionality SuperIndex you want to operate.\n";
+
+		std::cout << "Value:\t";
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstructInformationPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructInformationPrintfFunction);
+
+	bool IntentionalitySingleManageCMDReconstructInformationPrintf_1_Function(Element& Domain, Element& Range)
+	{
+		std::cout << "Here is the list about Informtaion type.\n";
+
+		std::cout << "1. Stream Type.\n";
+
+		std::cout << "2. Return.\n";
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstructInformationProntf_1(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructInformationPrintf_1_Function);
+
+	bool IntentionalitySingleManageCMDReconstructStreamPrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "Entry A Stirng:\n";
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstructStringPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructStreamPrintfFunction);
+
+	bool IntentionalitySingleManageCMDReconstructStreamFunction(Element& Domain, Element& Range)
+	{
+		Element StreamElement;
+		
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= Range;
+		GetIntentionalityObjectFunction(ParaPair, StreamElement);
+
+		ReleaseElementFunction(EmptyElement, StreamElement);
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		IntentionalitySingleManageCMDReconstructStreamPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetStringElement(StringElement);
+
+		StringToStreamFunction(StringElement, StreamElement);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) &= StreamElement;
+		PutIntentionalityObjectFunction(ParaPair, Range);
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+
+		return true;
+	}
+
+	Map IntentionalitySingleMangeCMDReconstructStream(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructStreamFunction);;
+
+	bool IntentionalitySingleManageCMDReconstructInformationMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element OperateSuperIndex;
+
+		IntentionalitySingleManageCMDReconstructInformationPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, OperateSuperIndex);
+
+		GetEleOrder(ParaPair, 0) |= OperateSuperIndex;
+		GetEleOrder(ParaPair, 1) |= Range;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+
+			getchar();
+		}
+		else {
+			unsigned int SwitchIndex;
+
+			IntentionalitySingleManageCMDReconstructInformationPrintf_1_Function(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchIndex;
+
+			switch (SwitchIndex) {
+			case 1:
+				IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, Range);
+				break;
+			default:
+				break;
+			}
+
+		}
+
+		return true;
+	}
+
+	Map IntentionalitySIngleManageCMDReconstructInformationMain(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructInformationMainFunction);
+
 	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -1087,10 +1224,12 @@ namespace Q_A {
 				IntentionalitySingleManageCMDAddIntentionalityMainFunction(Domain, IntentionalityObject);
 				break;
 			case 2:
+				IntentionalitySingleManageCMDDeleteIntentionalityMainFunction(EmptyElement, IntentionalityObject);
 				break;
 			case 3:
 				break;
 			case 4:
+				IntentionalitySingleManageCMDShowIntentionalityMainFunction(IntentionalityObject, EmptyElement);
 				break;
 			default:
 				WhileState = false;

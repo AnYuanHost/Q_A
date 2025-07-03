@@ -64,9 +64,6 @@ namespace Q_A {
 				break;
 			case 3:
 				InitiatorProcedureMainFunction(Domain, EmptyElement);
-
-				DebugTestCodeFunction(Domain, EmptyElement);
-
 				break;
 			default:
 				WhileState = false;

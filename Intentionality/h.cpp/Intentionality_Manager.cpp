@@ -2225,6 +2225,81 @@ namespace Q_A {
 
 	Map SystemLogoutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLogoutIntentionalitySuperIndexDictionariesFunction);
 
+	bool FstreamPutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndexDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element Fstream;
+		NewFstreamFunction(EmptyElement, Fstream);
+
+		Element FstreamAddress;
+
+		Element IntentionalityObject;
+
+		Element FirstSuperIndex;
+		Element NextSuperIndex;
+
+		bool WhileState;
+
+		unsigned int midI;
+		unsigned int Length = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), 0));
+		for (midI = 0; midI < Length; midI++) {
+			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI << 1) | 0x1), FirstSuperIndex);
+
+			WhileState = true;
+
+			while (WhileState) {
+				GetEleOrder(ParaOrder, 0) |= FirstSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI + 1) << 1);
+
+				ElementEqualFunction(ParaOrder, BoolElement);
+				if (GetBoolElement(BoolElement)) {
+					WhileState = false;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+				GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
+				GetEleOrder(ParaOrder, 2) |= Range;
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
+
+				IntentionalitySuperIndexToTxtAddressFunction(FirstSuperIndex, FstreamAddress);
+
+				GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
+				GetEleOrder(ParaOrder, 0) |= FstreamAddress;
+				GetEleOrder(ParaOrder, 1) |= UIntElement;
+				OpenFstreamFunction(ParaOrder, Fstream);
+
+				FstreamWriteIntentionalityObjectFunction(IntentionalityObject, Fstream);
+
+				ReleaseElementFunction(EmptyElement, FstreamAddress);
+				CloseFstreamFunction(EmptyElement, Fstream);
+
+				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
+
+				ReleaseElementFunction(EmptyElement, FirstSuperIndex);
+				FirstSuperIndex &= NextSuperIndex;
+			}
+
+			ReleaseElementFunction(EmptyElement, FirstSuperIndex);
+		}
+
+		ReleaseFstreamFunction(EmptyElement, Fstream);
+
+		return true;
+	}
+
+	Map FstreamPutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, FstreamPutIntentionalitySuperIndexDictionariesFunction);
+
 	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISID_SuperIndex));

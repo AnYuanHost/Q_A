@@ -303,6 +303,10 @@ namespace Q_A{
 
 	extern Map SystemLogoutIntentionalitySuperIndexDictionaries;
 
+	bool FstreamPutIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamPutIntentionalitySuperIndexDictionaries;
+
 	bool ReleaseIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseIntentionalitySuperIndexDictionaries;

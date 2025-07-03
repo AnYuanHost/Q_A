@@ -3,8 +3,6 @@
 namespace Q_A {
 	bool DebugTestCodeFunction(Element& Domain, Element& Range)
 	{
-		Element EleTest;
-
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element ParaOrder;
@@ -38,13 +36,9 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
 		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
 
-		EleTest |= GetEleOrder(IntentionalityObject, 0);
-		EleTest |= GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0);
-
 		ZeroElementFunction(EmptyElement, IntentionalityObject);
 
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
-		ZeroElementFunction(EmptyElement, EleTest);
 
 		return true;
 	}

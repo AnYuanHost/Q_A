@@ -91,6 +91,30 @@ namespace Q_A {
 
 	extern Map IntentionalitySingleManageCMDDeleteIntentionalityMain;
 
+	bool IntentionalitySingleManageCMDShowIntentionalityMainFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDShowIntentionalityMain;
+
+	bool IntentionalitySingleManageCMDReconstructInformationPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionlaitySIngleManageCMDReconstructInformationPrintf;
+
+	bool IntentionalitySingleManageCMDReconstructInformationPrintf_1_Function(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDReconstructInformationPrintf_1;
+
+	bool IntentionalitySingleManageCMDReconstructStreamPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDReconsturctStreamPrintf;
+
+	bool IntentionalitySingleManageCMDReconstructStreamFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDReconstructStream;
+
+	bool IntentionalitySingleManageCMDReconstructInformationMainFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDReconstructInformationMain;
+
 	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalitySingleCMDShow;

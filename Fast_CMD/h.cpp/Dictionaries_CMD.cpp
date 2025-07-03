@@ -98,6 +98,87 @@ namespace Q_A {
 
 	bool UpdateIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SystemSubEESSuperIndex;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, SystemSubEESSuperIndex);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element CoreKRSSuperIndex;
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		Element IntentionalitySuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SIIDI;
+		UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+		Element DictionariesIntentionality;
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, DictionariesIntentionality);
+
+		Element IntentionalityManage;
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+		GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManage);
+
+		Element DictionariesElement;
+		NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, DictionariesElement);
+
+		IntentionalitySuperIndexManagerToDictionariesFunction(IntentionalityManage, DictionariesElement);
+
+		Element InformationElement;
+
+		IntentionalitySuperIndexDictionariesToInformationFunction(DictionariesElement, InformationElement);
+
+		ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+		ReleaseSuperIndexDictionariesFunction(EmptyElement, DictionariesElement);
+
+		ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+		Element ZeroElement;
+
+		GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) |= DictionariesIntentionality;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= DictionariesIntentionality;
+		GetIntentionalityObjectFunction(ParaOrder, ZeroElement);
+
+		ReleaseElementFunction(EmptyElement, ZeroElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) &= InformationElement;
+		PutIntentionalityObjectFunction(ParaOrder, DictionariesElement);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= DictionariesElement;
+		FstreamPutIntentionalitySuperIndexDictionariesFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		ZeroElementFunction(EmptyElement, DictionariesIntentionality);
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, IntentionalityManage);
+
 		return true;
 	}
 
