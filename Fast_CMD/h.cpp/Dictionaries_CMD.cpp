@@ -149,8 +149,6 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
 
-		ReleaseSuperIndexDictionariesFunction(EmptyElement, DictionariesElement);
-
 		ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
 		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
 		UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
@@ -169,11 +167,13 @@ namespace Q_A {
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= InformationElement;
-		PutIntentionalityObjectFunction(ParaOrder, DictionariesElement);
+		PutIntentionalityObjectFunction(ParaOrder, DictionariesIntentionality);
 
 		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= DictionariesElement;
 		FstreamPutIntentionalitySuperIndexDictionariesFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, DictionariesElement);
 
 		ZeroElementFunction(EmptyElement, DictionariesIntentionality);
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
@@ -219,6 +219,7 @@ namespace Q_A {
 				break;
 			case 2:
 				UpdateIntentionalitySuperIndexDictionariesFunction(Domain, EmptyElement);
+				break;
 			default:
 				WhileState = false;
 				break;

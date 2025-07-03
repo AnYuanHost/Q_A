@@ -1632,7 +1632,8 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		bool BoolState;
 
 		PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageSize));
-		Element* PageOrder = &GetEleOrder(GetEleOrder(Domain, 1),  SISOrder);
+		Element PageOrder;
+		PageOrder |= GetEleOrder(GetEleOrder(Domain, 1), SISOrder);
 		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageEnd));
 		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISEnd));
 
@@ -1652,16 +1653,17 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			midAddress = (AddressStart + AddressEnd) / 2;
 			Address1 = midAddress / PageSize;
 			Address2 = midAddress % PageSize;
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1), NullElementSet)) {
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1), NullElementSet)) {
 				BoolState = false;
 				for (midI = midAddress - 1; midI >= AddressStart && midI != UINT_MAX; midI--) {
 					Address1 = midI / PageSize;
 					Address2 = midI % PageSize;
-					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1), NullElementSet)) {
-						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1);
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1), NullElementSet)) {
+						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1);
 						ElementEqualFunction(ComparePair, BoolElement);
 						if (GetBoolElement(BoolElement)) {
 							GetUIntElement(Range) = midI;
+							ZeroElementFunction(EmptyElement, PageOrder);
 							return true;
 						}
 						SuperIndexLessFunction(ComparePair, BoolElement);
@@ -1678,16 +1680,18 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				for (midI = midAddress + 1; midI < AddressEnd; midI++) {
 					Address1 = midI / PageSize;
 					Address2 = midI % PageSize;
-					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1), NullElementSet)) {
-						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1);
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1), NullElementSet)) {
+						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1);
 						ElementEqualFunction(ComparePair, BoolElement);
 						if (GetBoolElement(BoolElement)) {
 							GetUIntElement(Range) = midI;
+							ZeroElementFunction(EmptyElement, PageOrder);
 							return true;
 						}
 						SuperIndexLessFunction(ComparePair, BoolElement);
 						if (GetBoolElement(BoolElement)) {
 							GetUIntElement(Range) = UINT_MAX;
+							ZeroElementFunction(EmptyElement, PageOrder);
 							return true;
 						}
 						else {
@@ -1704,11 +1708,11 @@ unsigned int LEESF_0 = __LINE__ + 1;
 				return true;
 			}
 			else {
-				Element* EleTest = &GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1);
-				GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 << 1);
+				GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1);
 				ElementEqualFunction(ComparePair, BoolElement);
 				if (GetBoolElement(BoolElement)) {
 					GetUIntElement(Range) = midAddress;
+					ZeroElementFunction(EmptyElement, PageOrder);
 					return true;
 				}
 				SuperIndexLessFunction(ComparePair, BoolElement);
@@ -1722,7 +1726,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		}
 
 		GetUIntElement(Range) = UINT_MAX;
-
+		ZeroElementFunction(EmptyElement, PageOrder);
 		return true;
 	}
 

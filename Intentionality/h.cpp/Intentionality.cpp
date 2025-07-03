@@ -100,7 +100,7 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 1) |= Range;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 
-		if (GetUIntElement(UIntElement) == UINT_MAX) {
+		if (GetUIntElement(UIntElement) != UINT_MAX) {
 			Element ExcElement;
 			throw ExcElement;
 		}

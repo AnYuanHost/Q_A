@@ -1679,7 +1679,7 @@ namespace Q_A {
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = true;
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
 
-				if (GetUIntElement(Domain, 2) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
+				if (GetUIntElement(GetEleOrder(Domain, 2)) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
 					if (GetUIntElement(GetEleOrder(Domain, 1)) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageNumber)) - 1) {
 						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
 					}
@@ -1706,7 +1706,7 @@ namespace Q_A {
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = false;
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Last)) = false;
-				if (GetUIntElement(Domain, 2) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
+				if (GetUIntElement(GetEleOrder(Domain, 2)) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
 					if (GetUIntElement(GetEleOrder(Domain, 1)) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageNumber)) - 1) {
 						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
 					}
@@ -2277,17 +2277,20 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
 				GetEleOrder(ParaOrder, 0) |= FstreamAddress;
 				GetEleOrder(ParaOrder, 1) |= UIntElement;
-				OpenFstreamFunction(ParaOrder, Fstream);
+				OpenFstreamByParaFunction(ParaOrder, Fstream);
+
+				ReleaseElementFunction(EmptyElement, FstreamAddress);
 
 				FstreamWriteIntentionalityObjectFunction(IntentionalityObject, Fstream);
 
-				ReleaseElementFunction(EmptyElement, FstreamAddress);
 				CloseFstreamFunction(EmptyElement, Fstream);
 
 				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
 
 				ReleaseElementFunction(EmptyElement, FirstSuperIndex);
 				FirstSuperIndex &= NextSuperIndex;
+
+				ZeroElementFunction(EmptyElement, IntentionalityObject);
 			}
 
 			ReleaseElementFunction(EmptyElement, FirstSuperIndex);

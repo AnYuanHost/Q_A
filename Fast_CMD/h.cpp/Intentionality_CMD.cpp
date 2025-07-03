@@ -879,21 +879,6 @@ namespace Q_A {
 
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 
-			Element SystemSubEESSuperIndex;
-			GetUIntElement(UIntElement) = 0;
-			UIntToSuperIndexFunction(UIntElement, SystemSubEESSuperIndex);
-
-			Element _8BitElement;
-			New8BitElementFunction(EmptyElement, _8BitElement);
-			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
-
-			Element IntentionalityManager;
-
-			GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= _8BitElement;
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
-
 			Element ResultPair;
 			NewOrderedPairFunction(EmptyElement, ResultPair);
 
@@ -903,7 +888,7 @@ namespace Q_A {
 			NewUIntElementFunction(EmptyElement, PageInsideIndex);
 
 			GetEleOrder(ParaOrder, 0) |= AttentionSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
+			GetEleOrder(ParaOrder, 1) |= Domain;
 			GetEleOrder(ResultPair, 0) |= PageIndex;
 			GetEleOrder(ResultPair, 1) |= PageInsideIndex;
 			IntentionalityCMDSelectFunction(ParaOrder, ResultPair);
@@ -918,8 +903,6 @@ namespace Q_A {
 
 				SortIntentionalityObjectFunction(EmptyElement, Range);
 			}
-
-			ZeroElementFunction(EmptyElement, IntentionalityManager);
 		}
 		else {
 			IntentionalitySingleManageCMDAddIntentionalityRepeatPrintfFunction(EmptyElement, EmptyElement);
