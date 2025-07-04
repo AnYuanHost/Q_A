@@ -2547,11 +2547,9 @@ namespace Q_A {
 				Domain, ISIManager_PageOrder), midI), ISIMPage_Page), 0));
 		}
 
-		Length += 1;
-		GetUIntElement(UIntElement) = Length;
+		GetUIntElement(UIntElement) = (Length << 1) | 0x1;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, ISID_Order));
 
-		Length -= 1;
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ISID_Order), 0));
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, ISID_Order), 0)) = Length;
 
