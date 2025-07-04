@@ -59,6 +59,10 @@ namespace Q_A {
 
 	extern Map IntentionalityCMDSelectMain;
 
+	bool IntentionalityCMDUpdateMainFunction(Element& Domain, Element& Range);
+
+	extern Map InetntionalityCMDUpdateMain;
+
 	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityManageMainPrintf;

@@ -907,11 +907,11 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = sizeof(unsigned int);
 
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, ISIManager_PageNumber)); midI++) {
-			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex);
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_SuperIndex);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
 			StreamPutElementFunction(ParaPair, Range);
 
-			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI), ISIMPage_SuperIndex).Size;
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_SuperIndex).Size;
 		}
 
 		return true;
@@ -1817,7 +1817,7 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetUIntElement(UIntElement) = std::ios::out;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
 			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
@@ -1886,7 +1886,7 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetUIntElement(UIntElement) = std::ios::out;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
 			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
@@ -1938,7 +1938,7 @@ namespace Q_A {
 			Element FstreamAddress;
 			IntentionalitySuperIndexToTxtAddressFunction(CannedSuperIndex, FstreamAddress);
 
-			GetUIntElement(UIntElement) = std::ios::out;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
 			GetEleOrder(ParaPair, 0) |= FstreamAddress;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, Fstream);
@@ -1975,7 +1975,7 @@ namespace Q_A {
 			Element DictionariesFstream;
 			NewFstreamFunction(EmptyElement, DictionariesFstream);
 
-			GetUIntElement(UIntElement) = std::ios::out;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
 			GetEleOrder(ParaOrder, 0) |= FstreamAddress;
 			GetEleOrder(ParaOrder, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaOrder, DictionariesFstream);

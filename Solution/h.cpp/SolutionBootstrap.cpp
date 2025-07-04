@@ -608,8 +608,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -673,8 +673,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -737,8 +737,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -853,8 +853,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -907,8 +907,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -961,8 +961,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1069,8 +1069,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1129,8 +1129,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1188,8 +1188,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1277,8 +1277,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1364,8 +1364,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1466,8 +1466,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1567,8 +1567,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1651,8 +1651,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1705,8 +1705,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1822,8 +1822,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1882,8 +1882,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -1942,8 +1942,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2056,8 +2056,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2119,8 +2119,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 			
@@ -2178,8 +2178,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2238,8 +2238,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2352,8 +2352,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2415,8 +2415,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2474,8 +2474,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2533,8 +2533,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2592,8 +2592,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2655,8 +2655,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2714,8 +2714,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2773,8 +2773,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
@@ -2832,8 +2832,8 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetEleOrder(ParaPair, 0) |= Address;
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
+			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 

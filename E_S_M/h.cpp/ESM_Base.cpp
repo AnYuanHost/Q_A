@@ -47,13 +47,10 @@ namespace Q_A {
 
 	bool NewOrderedPairFunction(Element& Domain, Element& Range)
 	{
-		Range.Size = sizeof(Element) * 2;
-		Range.KeySpace = new char [Range.Size];
-		if (Range.KeySpace == nullptr) {
-			throw Element(ExceptionCode::MemoryOut, nullptr);
-		}
-		ZeroElementFunction(EmptyElement, GetEleOrder(Range, 0));
-		ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Range);
 		return true;
 	}
 

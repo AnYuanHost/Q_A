@@ -641,6 +641,7 @@ namespace Q_A {
 			IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
 
 			getchar();
+			getchar();
 		}
 		else {
 			//std::cout << "UInt Address 1:\t" << GetUIntElement(PageIndex) << "\n";
@@ -653,6 +654,111 @@ namespace Q_A {
 	}
 
 	Map IntentionalityCMDSelectMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDSelectMainFunction);
+
+	bool IntentionalityCMDUpdateMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndexManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SystemSubEESSuperIndex;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, SystemSubEESSuperIndex);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element CoreKRSSuperIndex;
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		Element IntentionalityManage;
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+		GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManage);
+
+		Element CannedDataSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
+
+		Element IntentionalityObject;
+		Element IntentionalitySuperIndex;
+
+		Element Information;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ISIMI;
+		UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
+
+		GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityObject;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityObject;
+		GetIntentionalityObjectFunction(ParaOrder, Information);
+
+		ReleaseElementFunction(EmptyElement, Information);
+
+		IntentionalitySuperIndexManagerToInformationFunction(IntentionalityManage, Information);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) &= Information;
+		PutIntentionalityObjectFunction(ParaOrder, IntentionalityObject);
+
+		ZeroElementFunction(EmptyElement, IntentionalityObject);
+		ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(IntentionalityManage, ISIManager_PageNumber)); midI++) {
+			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManage, ISIManager_PageOrder), midI), ISIMPage_SuperIndex);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
+
+			GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityObject;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityObject;
+			GetIntentionalityObjectFunction(ParaOrder, Information);
+
+			ReleaseElementFunction(EmptyElement, Information);
+
+			IntentionalityEmptyOrderToInformationFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+			IntentionalityManage, ISIManager_PageOrder), midI), ISIMPage_Page), Information);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) &= Information;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityObject);
+
+			ZeroElementFunction(EmptyElement, IntentionalityObject);
+
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalityManage);
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+
+		return true;
+	}
+
+	Map IntentionalityCMDUpdateMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDUpdateMainFunction);
 
 	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -670,7 +776,7 @@ namespace Q_A {
 
 		std::cout << "5. Select Intentionality Manager & CMD.\n";
 
-		std::cout << "6. Show Intentionality Manager.\n";
+		std::cout << "6. Update Intentionality Manager Information.\n";
 
 		std::cout << "7. Return.\n";
 
@@ -708,6 +814,7 @@ namespace Q_A {
 				IntentionalityCMDSelectMainFunction(Domain, EmptyElement);
 				break;
 			case 6:
+				IntentionalityCMDUpdateMainFunction(Domain, EmptyElement);
 				break;
 			default:
 				WhileState = false;
