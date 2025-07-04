@@ -30,6 +30,9 @@
     <ClInclude Include="h.cpp\Dictionaries_CMD.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Test_CMD.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Solution_CMD.cpp">
@@ -45,6 +48,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\Dictionaries_CMD.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Test_CMD.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

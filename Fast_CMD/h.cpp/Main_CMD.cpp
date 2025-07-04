@@ -65,6 +65,9 @@ namespace Q_A {
 			case 3:
 				InitiatorProcedureMainFunction(Domain, EmptyElement);
 				break;
+			case 12315:
+				TestCMDMainFunction(Domain, EmptyElement);
+				break;
 			default:
 				WhileState = false;
 				break;

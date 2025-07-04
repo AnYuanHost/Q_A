@@ -134,6 +134,7 @@
     <ClInclude Include="h.cpp\Intentionality_CMD.h" />
     <ClInclude Include="h.cpp\Main_CMD.h" />
     <ClInclude Include="h.cpp\Solution_CMD.h" />
+    <ClInclude Include="h.cpp\Test_CMD.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Dictionaries_CMD.cpp" />
@@ -141,6 +142,7 @@
     <ClCompile Include="h.cpp\Intentionality_CMD.cpp" />
     <ClCompile Include="h.cpp\Main_CMD.cpp" />
     <ClCompile Include="h.cpp\Solution_CMD.cpp" />
+    <ClCompile Include="h.cpp\Test_CMD.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
