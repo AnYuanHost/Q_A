@@ -1081,6 +1081,7 @@ namespace Q_A {
 		}
 
 		getchar();
+		getchar();
 
 		return true;
 	}
@@ -1226,7 +1227,12 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= Domain;
 			ReadIntentionalityObjectFunction(ParaPair, Information);
 
-			std::cout << "Show:\t" << Information.KeySpace << std::endl;
+			if (NullElementSetTest(Information, NullElementSet)) {
+				std::cout << "The Intentionality Object didn't have Show Stream Intentionality.\n";
+			}
+			else {
+				std::cout << "Show:\t" << Information.KeySpace << std::endl;
+			}
 
 			ZeroElementFunction(EmptyElement, Information);
 		}
@@ -1317,6 +1323,7 @@ namespace Q_A {
 				IntentionalitySingleManageCMDDeleteIntentionalityMainFunction(EmptyElement, IntentionalityObject);
 				break;
 			case 3:
+				IntentionalitySingleManageCMDReconstructInformationMainFunction(EmptyElement, IntentionalityObject);
 				break;
 			case 4:
 				IntentionalitySingleManageCMDShowIntentionalityMainFunction(IntentionalityObject, EmptyElement);
@@ -1327,6 +1334,9 @@ namespace Q_A {
 			}
 		}
 
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= Range;
+		GetEleOrder(ParaOrder, 2) &= IntentionalityObject;
 		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
 		return true;

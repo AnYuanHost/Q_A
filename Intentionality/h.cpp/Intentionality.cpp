@@ -124,7 +124,8 @@ namespace Q_A {
 		for (midI = 0; midI < AddIndex; midI++) {
 			GetEleOrder(NewOrder, midI) &= GetEleOrder(Range, midI);
 		}
-		GetEleOrder(NewOrder, AddIndex) &= Domain;
+		NewOrderedPairFunction(EmptyElement, GetEleOrder(NewOrder, AddIndex));
+		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(NewOrder, AddIndex), 0));
 		for (midI++; midI < GetEleOrderSize(Range); midI++) {
 			GetEleOrder(NewOrder, midI + 1) &= GetEleOrder(Range, midI);
 		}
@@ -136,7 +137,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map AddIntentionalityObject(&OrderedPairSet, &IntentionalityObjectSet, AddIntentionalityObjectFunction);
+	Map AddIntentionalityObject(&SuperIndexSet, &IntentionalityObjectSet, AddIntentionalityObjectFunction);
 
 	bool RemoveIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
