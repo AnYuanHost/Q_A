@@ -660,10 +660,10 @@ namespace Q_A {
 		ElementEqualFunction(ParaPair, BoolElement);
 
 		if (GetBoolElement(BoolElement)) {
-			SpaceNumber = 0;
+			SpaceNumber = 1;
 		}
 		else {
-			SpaceNumber = 1;
+			SpaceNumber = 0;
 		}
 
 		SpaceNumber += ((GetUIntElement(GetEleOrder(Domain, 0)) - 1) << 1) | 0x1;
@@ -672,10 +672,10 @@ namespace Q_A {
 		RandIndex %= SpaceNumber;
 
 		if (GetBoolElement(BoolElement)) {
-			RandIndex += 3;
+			RandIndex += 2;
 		}
 		else {
-			RandIndex += 2;
+			RandIndex += 3;
 		}
 
 		GetUIntElement(Range) = RandIndex;
@@ -689,7 +689,7 @@ namespace Q_A {
 	{
 		unsigned int midI;
 		unsigned int End;
-		End = (GetUIntElement(GetEleOrder(Domain, 0)) + 2) << 1;
+		End = (GetUIntElement(GetEleOrder(Range, 0)) + 2) << 1;
 
 		if (GetUIntElement(Domain) % 2 == 0) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, GetUIntElement(Domain) - 1));
@@ -744,13 +744,13 @@ namespace Q_A {
 		GetEleOrder(Range, ((GetUIntElement(GetEleOrder(Range, 0)) + 1) << 1) | 0x1)
 			&= GetEleOrder(Range, (GetUIntElement(GetEleOrder(Range, 0)) << 1) | 0x1);
 
-		for (midI = GetUIntElement(GetEleOrder(Range, 0)); midI > GetUIntElement(GetEleOrder(Domain, 1)); midI--) {
-			GetEleOrder(Range, (midI + 1) << 1) &= GetEleOrder(Range, midI << 1);
-			GetEleOrder(Range, (midI << 1) | 0x1) &= GetEleOrder(Range, ((midI - 1) << 1) | 0x1);
+		for (midI = GetUIntElement(GetEleOrder(Range, 0)) - 1; midI > GetUIntElement(GetEleOrder(Domain, 1)); midI--) {
+			GetEleOrder(Range, (midI + 2) << 1) &= GetEleOrder(Range, (midI + 1) << 1);
+			GetEleOrder(Range, ((midI + 1) << 1) | 0x1) &= GetEleOrder(Range, (midI << 1) | 0x1);
 		}
 
-		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, (((GetUIntElement(GetEleOrder(Domain, 1)) + 1) << 1) | 0x1)));
-		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, ((GetUIntElement(GetEleOrder(Domain, 1)) + 2) << 1)));
+		SuperIndexPrecursorFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, (((GetUIntElement(GetEleOrder(Domain, 1)) + 1) << 1) | 0x1)));
+		SuperIndexSuccessFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, ((GetUIntElement(GetEleOrder(Domain, 1)) + 2) << 1)));
 
 		GetUIntElement(GetEleOrder(Range, 0))++;
 
@@ -765,7 +765,7 @@ namespace Q_A {
 
 		NewBoolElementFunction(EmptyElement, Range);
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) + 1 == ISIManager_PageSize) {
+		if (GetUIntElement(GetEleOrder(Domain, 0)) == ISIManager_PageSize) {
 			GetBoolElement(Range) = true;
 		}
 		else {
@@ -955,18 +955,17 @@ namespace Q_A {
 			UInt2 = GetUIntElement(UIntC) + 1;
 
 			for (midJ = 1; midJ < GetUIntElement(GetEleOrder(Page, 0)); midJ++) {
-				SuperIndexToUIntFunction(GetEleOrder(Page, (midJ << 1) | 0x1), UIntA);
-				SuperIndexToUIntFunction(GetEleOrder(Page, (midJ + 1) << 1), UIntB);
+				SuperIndexToUIntFunction(GetEleOrder(Page, (midJ + 1) << 1), UIntA);
+				SuperIndexToUIntFunction(GetEleOrder(Page, (midJ << 1) | 0x1), UIntB);
 				GetEleOrder(ParaPair, 0) |= UIntA;
 				GetEleOrder(ParaPair, 1) |= UIntB;
 				UIntSubFunction(ParaPair, UIntC);
 
-				UInt1 += GetUIntElement(UIntC);
+				UInt1 += GetUIntElement(UIntC) - 1;
 
-				SuperIndexToUIntFunction(GetEleOrder(Page, (midJ + 1) << 1), UIntA);
 				SuperIndexToUIntFunction(GetEleOrder(Page, ((midJ + 1) << 1) | 0x1), UIntB);
-				GetEleOrder(ParaPair, 0) |= UIntA;
-				GetEleOrder(ParaPair, 1) |= UIntB;
+				GetEleOrder(ParaPair, 0) |= UIntB;
+				GetEleOrder(ParaPair, 1) |= UIntA;
 				UIntSubFunction(ParaPair, UIntC);
 
 				UInt2 += GetUIntElement(UIntC) + 1;
@@ -1000,12 +999,14 @@ namespace Q_A {
 			for (midJ = 0; midJ < GetUIntElement(GetEleOrder(Page, 0)); midJ++) {
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, (midJ + 1) << 1);
+
 				SuperIndexGEFunction(ParaPair, BoolElement);
 
 				if (GetBoolElement(BoolElement)) {
 					GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 					GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, ((midJ + 1) << 1) | 0x1);
 					SuperIndexLEFunction(ParaPair, BoolElement);
+
 					if (GetBoolElement(BoolElement)) {
 						GetUIntElement(GetEleOrder(Range, 0)) = midI;
 						GetUIntElement(GetEleOrder(Range, 1)) = midJ;
@@ -1049,7 +1050,7 @@ namespace Q_A {
 			if (UIntIndex <= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber))) {
 				GetUIntElement(Range) = midI;
 
-				break;
+				return true;
 			}
 
 			UIntIndex -= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), midI), ISIMPage_EmptyNumber));
@@ -1290,9 +1291,6 @@ namespace Q_A {
 
 		UIntNewElementOrderFunction(UIntElement, NewOrder);
 
-		Element ActivePage;
-		ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(Domain)), ISIMPage_Page);
-
 		unsigned int midI, midJ;
 
 		for (midI = 0; midI <= GetUIntElement(Domain); midI++) {
@@ -1308,8 +1306,11 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_EmptyNumber));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_AllotNumber));
 
+		Element ActivePage;
+		ActivePage |= GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain)), ISIMPage_Page);
+
 		Element NextPage;
-		NextPage |= GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_Page );
+		NextPage |= GetEleOrder(GetEleOrder(NewOrder, GetUIntElement(Domain) + 1), ISIMPage_Page);
 
 		unsigned int MidUInt;
 		MidUInt = ISIManager_PageSize / 2;

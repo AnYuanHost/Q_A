@@ -450,16 +450,16 @@ namespace Q_A{
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) % PageSize;
-		unsigned int pageend = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) / PageSize;
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) / PageSize;
 
-		if (pageend == PageOrderSize && End == 0) {
+		if (PageEnd == PageOrderSize && End == 0) {
 			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_ExpandPage));
 			Element midEle;
 			Element midUInt;
 			NewUIntElementFunction(EmptyElement, midUInt);
-			GetUIntElement(midUInt) = static_cast<unsigned long long>(pageend) + ExpandSize;
+			GetUIntElement(midUInt) = static_cast<unsigned long long>(PageEnd) + ExpandSize;
 			UIntNewElementOrderFunction(midUInt, midEle);
-			for (unsigned int midI = 0; midI < pageend; midI++) {
+			for (unsigned int midI = 0; midI < PageEnd; midI++) {
 				GetEleOrder(midEle, midI) &= GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midI);
 			}
 
@@ -474,9 +474,9 @@ namespace Q_A{
 
 		unsigned int LSIEESF_1 = __LINE__ + 1;
 		try {
-			CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), pageend), End  * 3));
-			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), pageend), End  * 3 + 1));
-			NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), pageend), End  * 3 + 2));
+			CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), PageEnd), End  * 3));
+			CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), PageEnd), End  * 3 + 1));
+			NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), PageEnd), End  * 3 + 2));
 		}
 		catch (Element& ExceptionElement) {
 			try {
@@ -522,8 +522,9 @@ namespace Q_A{
 		End++;
 		if (End == PageSize) {
 			End = 0;
+			PageEnd++;
 		}
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) = End ;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) = PageEnd * PageSize + End;
 
 		return true;
 	}

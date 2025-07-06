@@ -220,7 +220,7 @@ namespace Q_A {
 					else {
 						Element NextPage;
 						NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, ISIManager_PageOrder),
+							IntentionalityManager, ISIManager_PageOrder),
 							GetUIntElement(PageIndex) + 1),
 							ISIMPage_Page);
 
@@ -267,6 +267,9 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= Range;
+			
+			SuperIndexToUIntFunction(Range, UIntElement);
+			unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
 
 			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
@@ -368,6 +371,7 @@ namespace Q_A {
 				IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
 
 				getchar();
+				getchar();
 			}
 			else {
 				Element LogoutFeature;
@@ -379,7 +383,7 @@ namespace Q_A {
 				NewIntentionalitySuperIndexManagerLogoutFeatureFunction(ParaOrder, LogoutFeature);
 
 				Element ActivePage;
-				ActivePage |= GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex));
+				ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex)), ISIMPage_Page);
 
 				if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Merge))) {
 					IntentionalityEmptyOrderLogoutMergeFunction(PageInsideIndex, ActivePage);
@@ -390,7 +394,7 @@ namespace Q_A {
 
 						ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
 
-						CopyElementFunction(GetEleOrder(ActivePage, (((GetUIntElement(GetEleOrder(ActivePage, 0)) + 1) << 1) | 0x1)),
+						CopyElementFunction(GetEleOrder(ActivePage, ((GetUIntElement(GetEleOrder(ActivePage, 0)) + 1) << 1) | 0x1),
 							GetEleOrder(NextPage, 1));
 					}
 
@@ -406,7 +410,6 @@ namespace Q_A {
 						GetBoolElement(LogoutState) = true;
 
 						if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Next)) == false) {
-
 							LogoutPageIntentionalitySuperIndexManagerFunction(PageIndex, IntentionalityManager);
 						}
 						else {
@@ -441,8 +444,9 @@ namespace Q_A {
 					ReleaseIntentionalitySuperIndex_1_2_MergeFeatureFunction(EmptyElement, _1_2_MergeOrderFeature);
 				}
 				else if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Subsection))) {
+
 					GetEleOrder(ParaOrder, 0) |= Domain;
-					GetEleOrder(ParaOrder, 1) |= ActivePage;
+					GetEleOrder(ParaOrder, 1) |= PageInsideIndex;
 					IntentionalityEmptyOrderSubsectionFunction(ParaOrder, ActivePage);
 
 					Element SubsectionFeature;
@@ -525,9 +529,9 @@ namespace Q_A {
 
 				ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 			}
-
-			ZeroElementFunction(EmptyElement, IntentionalityManager);
 		}
+
+		IntentionalitySuperIndexManagerUpdateParameterFunction(EmptyElement, IntentionalityManager);
 		
 		if (GetBoolElement(LoginState)) {
 			IntentionalityCMDRecursionLoginFunction(Range, OperateSuperIndex);

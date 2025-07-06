@@ -18,6 +18,8 @@ namespace Q_A {
 
 		MainInitializeFunction(EmptyElement, Environment);
 
+		InitiatorProcedureMainFunction(Environment, EmptyElement);
+
 		MainCMDMainFunction(Environment, EmptyElement);
 
 		return true;
@@ -35,9 +37,7 @@ namespace Q_A {
 
 		std::cout << "2. Dictionaries CMD.\n";
 
-		std::cout << "3. Intiator Procedure Main.\n";
-
-		std::cout << "4. Return.\n";
+		std::cout << "3. Return.\n";
 
 		return true;
 	}
@@ -61,9 +61,6 @@ namespace Q_A {
 				break;
 			case 2:
 				DictionariesCMDMainFunction(Domain, EmptyElement);
-				break;
-			case 3:
-				InitiatorProcedureMainFunction(Domain, EmptyElement);
 				break;
 			case 12315:
 				TestCMDMainFunction(Domain, EmptyElement);
