@@ -1156,7 +1156,7 @@ namespace Q_A {
 			}
 
 			GetEleOrder(EleOrder, 1) &= GetEleOrder(AimPage, 1);
-
+			 
 			GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) - 1;
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
 				GetUIntElement(UIntElement)), ISIMPage_Page));
@@ -1181,6 +1181,8 @@ namespace Q_A {
 			GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
 				GetUIntElement(UIntElement)), ISIMPage_Page) &= EleOrder;
 		}
+
+		GetUIntElement(GetEleOrder(Range, ISIManager_PageOrder))--;
 
 		ZeroElementFunction(EmptyElement, AimPage);
 		ZeroElementFunction(EmptyElement, ActivePage);
@@ -1446,7 +1448,7 @@ namespace Q_A {
 		unsigned int PageEnd;
 		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 			Domain, 0), ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 1))), ISIMPage_Page), 0));
-		PageEnd = ((PageEnd + 1) << 1) | 0x1;
+		PageEnd = (PageEnd << 1) | 0x1;
 
 		if (GetUIntElement(GetEleOrder(Domain, 2)) == PageEnd) {
 			GetBoolElement(GetEleOrder(Range, ISIMLF_First)) = false;
@@ -1457,6 +1459,7 @@ namespace Q_A {
 				GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageNumber))) {
 				GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = false;
 
+				ZeroElementFunction(EmptyElement, Page);
 				return true;
 			}
 
@@ -1487,24 +1490,27 @@ namespace Q_A {
 		GetBoolElement(GetEleOrder(Range, ISIMLF_First)) = false;
 		GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
 
-		if (GetUIntElement(GetEleOrder(Domain, 1)) % 2 == 0) {
-			SuperIndexSuccessFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)) - 1), LastSuperIndex);
-			SuperIndexSuccessFunction(LastSuperIndex, NextSuperIndex);
+		Element UIntElement1;
+		NewUIntElementFunction(EmptyElement, UIntElement1);
+		Element UIntElement2;
+		NewUIntElementFunction(EmptyElement, UIntElement2);
 
-			GetEleOrder(ParaPair, 0) |= NextSuperIndex;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)));
-			ElementEqualFunction(ParaPair, BoolElement);
+		if (GetUIntElement(GetEleOrder(Domain, 2)) % 2 == 0) {
+			SuperIndexToUIntFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)) - 1), UIntElement1);
+			SuperIndexToUIntFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2))), UIntElement2);
 		}
 		else {
-			SuperIndexSuccessFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2))), LastSuperIndex);
-			SuperIndexSuccessFunction(LastSuperIndex, NextSuperIndex);
-
-			GetEleOrder(ParaPair, 0) |= NextSuperIndex;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)) + 1);
-			ElementEqualFunction(ParaPair, BoolElement);
+			SuperIndexToUIntFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2))), UIntElement1);
+			SuperIndexToUIntFunction(GetEleOrder(Page, GetUIntElement(GetEleOrder(Domain, 2)) + 1), UIntElement2);
 		}
 
-		if (GetBoolElement(BoolElement)) {
+		unsigned int UIntTest;
+		UIntTest = GetUIntElement(UIntElement1) - IntentionalitySuperIndex::ISIOffset;
+		UIntTest = GetUIntElement(UIntElement2) - IntentionalitySuperIndex::ISIOffset;
+
+		GetUIntElement(UIntElement1) += 2;
+
+		if (GetUIntElement(UIntElement1) == GetUIntElement(UIntElement2)) {
 			GetBoolElement(GetEleOrder(Range, ISIMLF_MergeOrder)) = true;
 		}
 		else {
@@ -1599,7 +1605,7 @@ namespace Q_A {
 				}
 			}
 
-			if (GetUIntElement(GetEleOrder(Domain, 1)) |= (GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageNumber)) - 1)) {
+			if (GetUIntElement(GetEleOrder(Domain, 1)) == (GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageNumber)) - 1)) {
 				AdjacentPage  |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 					Domain, 0), ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 1)) + 1), ISIMPage_Page);
 
@@ -1622,6 +1628,7 @@ namespace Q_A {
 		GetBoolElement(GetEleOrder(Range, ISIMF_Merge)) = false;
 
 		ZeroElementFunction(EmptyElement, ActivePage);
+		ZeroElementFunction(EmptyElement, AdjacentPage);
 
 		return true;
 	}

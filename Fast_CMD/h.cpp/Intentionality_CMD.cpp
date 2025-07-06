@@ -136,16 +136,16 @@ namespace Q_A {
 			Element ActivePage;
 			ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex)), ISIMPage_Page);
 
-			Element PageLoginIndex;
-			NewUIntElementFunction(EmptyElement, PageLoginIndex);
+			Element PageInsideIndex;
+			NewUIntElementFunction(EmptyElement, PageInsideIndex);
 
-			IntentionalityEmptyOrderWeightedScreenFunction(ActivePage, PageLoginIndex);
+			IntentionalityEmptyOrderWeightedScreenFunction(ActivePage, PageInsideIndex);
 
 			Element LoginFeature;
 
 			GetEleOrder(ParaOrder, 0) |= IntentionalityManager;
 			GetEleOrder(ParaOrder, 1) |= PageIndex;
-			GetEleOrder(ParaOrder, 2) |= PageLoginIndex;
+			GetEleOrder(ParaOrder, 2) |= PageInsideIndex;
 
 			NewIntentionalitySuperIndexManagerLoginFeatureFunction(ParaOrder, LoginFeature);
 
@@ -154,42 +154,61 @@ namespace Q_A {
 
 				if (!GetBoolElement(GetEleOrder(LoginFeature, ISIMLF_PageEnd)) &&
 					GetBoolElement(GetEleOrder(LoginFeature, ISIMLF_End))) {
-					SuperIndexSuccessFunction(GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)), NewSuperIndex);
+					SuperIndexSuccessFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), NewSuperIndex);
 
 					CopyElementFunction(NewSuperIndex, Range);
 
-					ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)));
 
 					Element NextPage;
-					NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageLoginIndex)), ISIMPage_Page);
+					NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageInsideIndex)), ISIMPage_Page);
 
 					ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
 					CopyElementFunction(NewSuperIndex, GetEleOrder(NextPage, 1));
 
-					GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)) &= NewSuperIndex;
+					GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)) &= NewSuperIndex;
 
 					ZeroElementFunction(EmptyElement, NextPage);
 				}
 				else {
-					if (GetUIntElement(PageLoginIndex) % 2 == 0) {
-						SuperIndexPrecursorFunction(GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)), NewSuperIndex);
+					if (GetUIntElement(PageInsideIndex) % 2 == 0) {
+						SuperIndexPrecursorFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), NewSuperIndex);
 
 						CopyElementFunction(NewSuperIndex, Range);
 
-						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)));
-						GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)) &= NewSuperIndex;
+						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)));
+						GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)) &= NewSuperIndex;
 					}
 					else {
-						SuperIndexSuccessFunction(GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)), NewSuperIndex);
+						{
+							unsigned int UIntTest;
+							UIntTest = GetUIntElement(PageIndex);
+							SuperIndexToUIntFunction(GetEleOrder(ActivePage, 1), UIntElement);
+							UIntTest = GetUIntElement(UIntElement);
+							SuperIndexToUIntFunction(GetEleOrder(ActivePage, 2), UIntElement);
+							UIntTest = GetUIntElement(UIntElement);
+							SuperIndexToUIntFunction(GetEleOrder(ActivePage, 3), UIntElement);
+							UIntTest = GetUIntElement(UIntElement);
+							UIntTest = UIntTest;
+						}
+
+						SuperIndexSuccessFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), NewSuperIndex);
 
 						CopyElementFunction(NewSuperIndex, Range);
 
-						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)));
-						GetEleOrder(ActivePage, GetUIntElement(PageLoginIndex)) &= NewSuperIndex;
+						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)));
+						GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)) &= NewSuperIndex;
 					}
 				}
 			}
 			else {
+				if (GetUIntElement(PageInsideIndex) % 2 == 0) {
+					SuperIndexPrecursorFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), Range);
+				}
+				else {
+					SuperIndexSuccessFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), Range);
+				}
+
 				if (GetBoolElement(GetEleOrder(LoginFeature, ISIMLF_First))) {
 					GetUIntElement(PageIndex)--;
 
@@ -199,7 +218,7 @@ namespace Q_A {
 					IntentionalitySuperIndexManagerMergeOrderFunction(PageIndex, IntentionalityManager);
 				}
 				else {
-					IntentionalityEmptyOrderMergeOrderFunction(PageLoginIndex, ActivePage);
+					IntentionalityEmptyOrderMergeOrderFunction(PageInsideIndex, ActivePage);
 				}
 
 				Element _1_2_MergeOrderFeature;
@@ -270,6 +289,10 @@ namespace Q_A {
 			
 			SuperIndexToUIntFunction(Range, UIntElement);
 			unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
+
+			if (UIntTest == 1003) {
+				UIntTest = UIntTest;
+			}
 
 			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
@@ -522,6 +545,12 @@ namespace Q_A {
 				GetElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
 
 				ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+
+				SuperIndexToUIntFunction(Domain, UIntElement);
+				unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
+				if (UIntTest == 1003) {
+					UIntTest = UIntTest;
+				}
 
 				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= Domain;
