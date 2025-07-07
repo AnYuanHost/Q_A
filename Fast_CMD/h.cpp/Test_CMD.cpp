@@ -10,11 +10,14 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
+		Element LoginSuperIndex;
 		Element LogoutSuperIndex;
 
 		unsigned int midI;
 		for (midI = 0; midI < 1000; midI++) {
-			IntentionalityCMDRecursionLoginFunction(Domain, EmptyElement);
+			IntentionalityCMDRecursionLoginFunction(Domain, LoginSuperIndex);
+
+			ReleaseElementFunction(EmptyElement, LoginSuperIndex);
 		}
 
 		for (midI = 100; midI < 1000; midI += 10) {
@@ -27,7 +30,9 @@ namespace Q_A {
 		}
 
 		for (midI = 0; midI < 500; midI++) {
-			IntentionalityCMDRecursionLoginFunction(Domain, EmptyElement);
+			IntentionalityCMDRecursionLoginFunction(Domain, LoginSuperIndex);
+
+			ReleaseElementFunction(EmptyElement, LoginSuperIndex);
 		}
 
 		return true;

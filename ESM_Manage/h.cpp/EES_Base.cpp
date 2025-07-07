@@ -433,6 +433,8 @@ namespace Q_A {
 			EENIndex
 		);
 
+		SortElementEnvironmentSearcherFunction(EmptyElement, Range);
+
 		return true;
 	}
 

@@ -153,7 +153,7 @@ namespace Q_A {
 
 	Map ResizeElement(&UIntSet, &NullElementSet, ResizeElementFunction);
 
-	bool ReleaseElementFunction(Element& Doamin, Element& Range)
+	bool ReleaseElementFunction(Element& Domain, Element& Range)
 	{
 		if (Range.Size != 0 && Range.KeySpace != nullptr) {
 			delete[] Range.KeySpace;

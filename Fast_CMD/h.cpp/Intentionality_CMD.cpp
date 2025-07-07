@@ -253,15 +253,15 @@ namespace Q_A {
 				}
 				else {
 					if (GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Merge))) {
+
+						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder),
+							GetUIntElement(PageIndex) + 1 - (unsigned int)GetBoolElement(GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Last))), ISIMPage_SuperIndex), LogoutSuperIndex);
+						GetBoolElement(LogoutState) = true;
+
 						GetEleOrder(ParaOrder, 0) |= PageIndex;
 						GetEleOrder(ParaOrder, 1) |= GetEleOrder(_1_2_MergeOrderFeature, ISIMF_Last);
 						IntentionalitySuperIndexManagerMergePageFunction(ParaOrder, IntentionalityManager);
 
-						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder),
-							GetUIntElement(PageIndex)), ISIMPage_SuperIndex), LogoutSuperIndex);
-						GetBoolElement(LogoutState) = true;
-
-						LogoutPageIntentionalitySuperIndexManagerFunction(PageIndex, IntentionalityManager);
 					}
 				}
 
@@ -286,13 +286,6 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= Range;
-			
-			SuperIndexToUIntFunction(Range, UIntElement);
-			unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
-
-			if (UIntTest == 1003) {
-				UIntTest = UIntTest;
-			}
 
 			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
@@ -365,6 +358,9 @@ namespace Q_A {
 			UIntNewElementOrderFunction(UIntElement, ParaOrder);
 			Element ResultPair;
 			NewOrderedPairFunction(EmptyElement, ResultPair);
+
+			SuperIndexToUIntFunction(Domain, UIntElement);
+			unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
 
 			Element PageIndex;
 			NewUIntElementFunction(EmptyElement, PageIndex);
@@ -546,12 +542,6 @@ namespace Q_A {
 
 				ReleaseIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 
-				SuperIndexToUIntFunction(Domain, UIntElement);
-				unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
-				if (UIntTest == 1003) {
-					UIntTest = UIntTest;
-				}
-
 				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= Domain;
 				LogoutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::EES));
@@ -564,6 +554,14 @@ namespace Q_A {
 		
 		if (GetBoolElement(LoginState)) {
 			IntentionalityCMDRecursionLoginFunction(Range, OperateSuperIndex);
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			SuperIndexToUIntFunction(OperateSuperIndex, UIntElement);
+
+			unsigned int UIntTest = GetUIntElement(LoginPageIndex);
+			UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
 
 			CopyElementFunction(OperateSuperIndex, GetEleOrder(GetEleOrder(GetEleOrder(
 				IntentionalityManager,

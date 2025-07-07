@@ -1120,69 +1120,60 @@ namespace Q_A {
 		Element ActivePage;
 		Element AimPage;
 
-		Element EleOrder;
-
-		ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
-			GetUIntElement(GetEleOrder(Domain, 0))), ISIMPage_Page);
+		Element NewOrder;
 
 		unsigned int midI, midJ;
 
 		if (GetBoolElement(GetEleOrder(Domain, 1))) {
-			GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) - 1;
+			AimPage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 0)) - 1), ISIMPage_Page);
+			ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 0))), ISIMPage_Page);
 		}
 		else {
-			GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) + 1;
+			AimPage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 0))), ISIMPage_Page);
+			ActivePage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 0)) + 1), ISIMPage_Page);
+		
+			GetUIntElement(GetEleOrder(Domain, 0))++;
 		}
 
-		AimPage |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
-			GetUIntElement(UIntElement)), ISIMPage_Page);
-
-		GetUIntElement(UIntElement) = (GetUIntElement(GetEleOrder(AimPage, 0)) + GetUIntElement(GetEleOrder(ActivePage, 0)) + 1) << 1;
-		UIntNewElementOrderFunction(UIntElement, EleOrder);
-
-		NewUIntElementFunction(EmptyElement, GetEleOrder(EleOrder, 0));
-		GetUIntElement(GetEleOrder(EleOrder, 0)) = GetUIntElement(GetEleOrder(AimPage, 0)) + GetUIntElement(GetEleOrder(ActivePage, 0));
-
-		midJ = 0;
-
-		if (GetBoolElement(GetEleOrder(Domain, 1))) {
-			for (midI = 0; midI < GetUIntElement(GetEleOrder(AimPage, 0)); midI++, midJ++) {
-				GetEleOrder(EleOrder, (midJ + 1) << 1) &= GetEleOrder(AimPage, (midI + 1) << 1);
-				GetEleOrder(EleOrder, ((midJ + 1) << 1) | 0x1) &= GetEleOrder(AimPage, ((midI + 1) << 1) | 0x1);
-			}
-			for (midI = 0; midI < GetUIntElement(GetEleOrder(ActivePage, 0)); midI++, midJ++) {
-				GetEleOrder(EleOrder, (midJ + 1) << 1) &= GetEleOrder(ActivePage, (midI + 1) << 1);
-				GetEleOrder(EleOrder, ((midJ + 1) << 1) | 0x1) &= GetEleOrder(ActivePage, ((midI + 1) << 1) | 0x1);
-			}
-
-			GetEleOrder(EleOrder, 1) &= GetEleOrder(AimPage, 1);
-			 
-			GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) - 1;
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
-				GetUIntElement(UIntElement)), ISIMPage_Page));
-			GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
-				GetUIntElement(UIntElement)), ISIMPage_Page) &= EleOrder;
-		}
-		else {
-			for (midI = 0; midI < GetUIntElement(GetEleOrder(ActivePage, 0)); midI++, midJ++) {
-				GetEleOrder(EleOrder, (midJ + 1) << 1) &= GetEleOrder(ActivePage, (midI + 1) << 1);
-				GetEleOrder(EleOrder, ((midJ + 1) << 1) | 0x1) &= GetEleOrder(ActivePage, ((midI + 1) << 1) | 0x1);
-			}
-			for (midI = 0; midI < GetUIntElement(GetEleOrder(AimPage, 0)); midI++, midJ++) {
-				GetEleOrder(EleOrder, (midJ + 1) << 1) &= GetEleOrder(AimPage, (midI + 1) << 1);
-				GetEleOrder(EleOrder, ((midJ + 1) << 1) | 0x1) &= GetEleOrder(AimPage, ((midI + 1) << 1) | 0x1);
-			}
-
-			GetEleOrder(EleOrder, 1) &= GetEleOrder(ActivePage, 1);
-
-			GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) + 1;
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
-				GetUIntElement(UIntElement)), ISIMPage_Page));
-			GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
-				GetUIntElement(UIntElement)), ISIMPage_Page) &= EleOrder;
+		for (midI = 0, midJ = GetUIntElement(GetEleOrder(AimPage, 0)); midI < GetUIntElement(GetEleOrder(ActivePage, 0)); midI++, midJ++) {
+			GetEleOrder(AimPage, (midJ + 1) << 1) &= GetEleOrder(ActivePage, (midI + 1) << 1);
+			GetEleOrder(AimPage, ((midJ + 1) << 1) | 0x1) &= GetEleOrder(ActivePage, ((midI + 1) << 1) | 0x1);
 		}
 
-		GetUIntElement(GetEleOrder(Range, ISIManager_PageOrder))--;
+		Element* EleTest;
+		EleTest = &GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), 2);
+
+		GetUIntElement(GetEleOrder(AimPage, 0)) += GetUIntElement(GetEleOrder(ActivePage, 0));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, 0));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, 1));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
+			GetUIntElement(GetEleOrder(Domain, 0))), ISIMPage_Page));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
+			GetUIntElement(GetEleOrder(Domain, 0))), ISIMPage_SuperIndex));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
+			GetUIntElement(GetEleOrder(Domain, 0))), ISIMPage_AllotNumber));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
+			GetUIntElement(GetEleOrder(Domain, 0))), ISIMPage_EmptyNumber));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder),
+				GetUIntElement(GetEleOrder(Domain, 0))));
+
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)) - 1;
+		UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, 0)); midI++) {
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI);
+			EleTest = &GetEleOrder(NewOrder, midI);
+		}
+		for (midI++; midI < GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)); midI++) {
+			GetEleOrder(NewOrder, midI - 1) &= GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), midI);
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIManager_PageOrder));
+		GetEleOrder(Range, ISIManager_PageOrder) &= NewOrder;
+
+		GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber))--;
 
 		ZeroElementFunction(EmptyElement, AimPage);
 		ZeroElementFunction(EmptyElement, ActivePage);
@@ -1484,6 +1475,7 @@ namespace Q_A {
 			}
 
 			ZeroElementFunction(EmptyElement, Page);
+			ZeroElementFunction(EmptyElement, NextPage);
 			return true;
 		}
 
@@ -1605,7 +1597,7 @@ namespace Q_A {
 				}
 			}
 
-			if (GetUIntElement(GetEleOrder(Domain, 1)) == (GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageNumber)) - 1)) {
+			if (GetUIntElement(GetEleOrder(Domain, 1)) != (GetUIntElement(GetEleOrder(GetEleOrder(Domain, 0), ISIManager_PageNumber)) - 1)) {
 				AdjacentPage  |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 					Domain, 0), ISIManager_PageOrder), GetUIntElement(GetEleOrder(Domain, 1)) + 1), ISIMPage_Page);
 
