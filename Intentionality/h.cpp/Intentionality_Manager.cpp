@@ -945,6 +945,8 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntB;
 			UIntSubFunction(ParaPair, UIntC);
 
+			UInt1 = GetUIntElement(UIntA) - IntentionalitySuperIndex::ISIOffset;
+			UInt1 = GetUIntElement(UIntB) - IntentionalitySuperIndex::ISIOffset;
 			UInt1 = GetUIntElement(UIntC);
 
 			SuperIndexToUIntFunction(GetEleOrder(Page, 3), UIntB);
@@ -1076,14 +1078,14 @@ namespace Q_A {
 		Page1 |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(Domain)), ISIMPage_Page);
 		Page2 |= GetEleOrder(GetEleOrder(GetEleOrder(Range, ISIManager_PageOrder), GetUIntElement(Domain) + 1), ISIMPage_Page);
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Page1, (GetUIntElement(GetEleOrder(Page1, 0)) << 1) | 0x1));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Page2, 1));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Page2, 2));
 
 		if (GetUIntElement(GetEleOrder(Page1, 0)) <= GetUIntElement(GetEleOrder(Page2, 0))) {
 			CopyElementFunction(GetEleOrder(Page2, 3), GetEleOrder(Page2, 1));
 
-			GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1) &=
+			GetEleOrder(Page1, (GetUIntElement(GetEleOrder(Page1, 0)) << 1) | 0x1) &=
 				GetEleOrder(Page2, 3);
 
 			for (midI = 1; midI < GetUIntElement(GetEleOrder(Page2, 0)); midI++) {
@@ -1093,19 +1095,13 @@ namespace Q_A {
 
 			GetUIntElement(GetEleOrder(Page2, 0))--;
 
-			Element UIntElement;
-			NewUIntElementFunction(EmptyElement, UIntElement);
-			SuperIndexToUIntFunction(GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1), UIntElement);
-			unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
-			UIntTest = UIntTest;
-
 			GetUIntElement(Domain)++;
 		}
 		else {
-			CopyElementFunction(GetEleOrder(Page1, (GetUIntElement(GetEleOrder(Page1, 0)) << 1) | 0x1),
+			CopyElementFunction(GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) - 1) << 1) | 0x1),
 				GetEleOrder(Page2, 1));
 
-			GetEleOrder(Page2, 2) &= GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1);
+			GetEleOrder(Page2, 2) &= GetEleOrder(Page1, GetUIntElement(GetEleOrder(Page1, 0)) << 1);
 
 			GetUIntElement(GetEleOrder(Page1, 0))--;
 		}

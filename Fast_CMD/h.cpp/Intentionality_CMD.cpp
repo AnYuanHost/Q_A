@@ -270,6 +270,12 @@ namespace Q_A {
 
 			IntentionalitySuperIndexManagerUpdateParameterFunction(EmptyElement, IntentionalityManager);
 
+			if (GetUIntElement(GetEleOrder(IntentionalityManager, ISIManager_PageNumber)) > 2) {
+				if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), 2), ISIMPage_EmptyNumber)) > 10000) {
+					UIntElement |= UIntElement;
+				}
+			}
+
 			ZeroElementFunction(EmptyElement, ActivePage);
 			ZeroElementFunction(EmptyElement, IntentionalityManager);
 
