@@ -107,4 +107,10 @@ namespace Q_A {
 	bool LoginSuperIndexSubEESMapSetFunction(Element& Domain, Element& Range);
 
 	extern Map LoginSuperIndexSubEESMapSet;
+
+	namespace Code_Test {
+		bool SuperIndexSubEESMainTestFunction(Element& Domain, Element& Range);
+
+		extern Map SuperIndexSubEESMainTest;
+	}
 }

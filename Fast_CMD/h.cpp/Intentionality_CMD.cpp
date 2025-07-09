@@ -161,7 +161,7 @@ namespace Q_A {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)));
 
 					Element NextPage;
-					NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageInsideIndex)), ISIMPage_Page);
+					NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex) + 1), ISIMPage_Page);
 
 					ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
 					CopyElementFunction(NewSuperIndex, GetEleOrder(NextPage, 1));
@@ -286,6 +286,15 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= Range;
+
+			{
+				SuperIndexToUIntFunction(Range, UIntElement);
+				unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
+				std::cout << "Login: " << UIntTest << std::endl;
+				if (UIntTest == 280) {
+					UIntTest = UIntTest;
+				}
+			}
 
 			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
@@ -534,6 +543,15 @@ namespace Q_A {
 				ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
 
 				Element IntentionalityObject;
+
+				{
+					SuperIndexToUIntFunction(Domain, UIntElement);
+					unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
+					std::cout << "Logout : " << UIntTest << std::endl;
+					if (UIntTest == 320) {
+						UIntTest = UIntTest;
+					}
+				}
 
 				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= Domain;

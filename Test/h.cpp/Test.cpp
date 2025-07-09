@@ -177,7 +177,7 @@ int Test_Expression()
 	Element TestScoreTree;
 
 	try {
-		//IntentionalityKnowledge_Test::CreateSolutionBootstrapKnowledgeFunction(EmptyElement, EmptyElement);
+		//Code_Test::SuperIndexSubEESMainTestFunction(EmptyElement, TestScoreTree);
 
 		//Code_Test::KRSPollingDrivenZeroTotalTestFunction(EmptyElement, TestScoreTree);
 		//Code_Test::ZeroPollingDrivenZeroTotalTestFunction(EmptyElement, TestScoreTree);
@@ -187,52 +187,6 @@ int Test_Expression()
 	catch (Element& ExceptionTree) {
 		ReleaseElementFunction(EmptyElement, ExceptionTree);
 	}
-
-	return 0;
-}
-
-#elif(Test_Index == 6)
-
-int Test_Show() {
-	std::cout << "静态库映射字典A导入成功...\n";
-	std::cout << "静态库映射字典B导入成功...\n";
-	std::cout << "快速检索初始化成功...\n";
-	std::cout << "通用映射字典初始化成功...\n";
-	std::cout << "总元素环境检索器初始化开始...\n";
-	std::cout << "\t初始化总元素环境检索器结构...\n";
-	std::cout << "\t初始化8比特子元素环境检索器...\n";
-	std::cout << "\t装载8比特子元素环境检索器...\n";
-	std::cout << "\t初始化字典序子元素环境检索器...\n";
-	std::cout << "\t装载字典序子元素环境检索器...\n";
-	std::cout << "\t初始化元素环境...\n";
-	std::cout << "\t装载元素环境...\n";
-	std::cout << "总元素环境检索器初始化完成...\n";
-	std::cout << "系统变量注册...\n";
-	std::cout << "\t注册总元素环境检索器...\n";
-	std::cout << "\t注册元素环境...\n";
-	std::cout << "系统变量注册完成...\n";
-	std::cout << "零轮询机初始化开始...\n";
-	std::cout << "\t初始化零轮询机结构...\n";
-	std::cout << "\t初始化内循环问答流图...\n";
-	std::cout << "\t装载内循环问答流图...\n";
-	std::cout << "\t初始化外循环问答流图...\n";
-	std::cout << "\t装载外循环问答流图...\n";
-	std::cout << "\t装载总元素环境检索器...\n";
-	std::cout << "\t装载通用映射字典...\n";
-	std::cout << "零轮询机初始化完成...\n";
-	std::cout << "生成Hello World解决方案（测试样例）...\n";
-	std::cout << "注册Hello World解决方案到零轮询机解决方案管理模块...\n";
-	std::cout << "运行零轮询机主函数...\n";
-	std::cout << "\t解决方案管理递交Hello World解决方案...\n";
-	std::cout << "\t子图替换完成...\n";
-	std::cout << "\t分配轮询机到Hello World问题...\n";
-	std::cout << "\t等待轮询机线程执行完成...\n";
-	std::cout << "\nHello World\n\n";
-	std::cout << "\t轮询机执行完成...\n";
-	std::cout << "\t回收轮询机...\n";
-	std::cout << "\t所有问题解答完成，结束主函数...\n";
-	std::cout << "零轮询机主函数执行完成...\n";
-	std::cout << "析构并释放所有系统...\n";
 
 	return 0;
 }

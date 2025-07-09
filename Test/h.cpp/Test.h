@@ -28,8 +28,6 @@ using namespace Q_A;
 	int Test_LexOrder_Expression();
 #elif (Test_Index == 5)
 	int Test_Expression();
-#elif(Test_Index == 6)
-	int Test_Show();
 
 #else
 	int Test_Default();

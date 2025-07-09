@@ -172,16 +172,16 @@ namespace Q_A{
 		unsigned int LazyAddress;
 		unsigned int NLazyAddress;
 
-		for (midI = OrderLength; midI > 0; midI--) {
+		for (midI = 0; midI < OrderLength; midI++) {
 			SwapState = true;
 			LazyAddress = UINT_MAX;
 			NLazyAddress = UINT_MAX;
-			for (midJ = 0; midJ < midI; midJ++) {
+			for (midJ = OrderLength - 1; midJ > midI; midJ--) {
 				if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) * 3), NullElementSet)) {
 					if (LazyAddress != UINT_MAX) {
 						GetEleOrder(SwapPair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, LazyAddress / PageSize), ((LazyAddress % PageSize) * 3) + 1);
 						GetEleOrder(SwapPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) * 3) + 1);
-						SuperIndexGreaterFunction(SwapPair, BoolState);
+						SuperIndexLessFunction(SwapPair, BoolState);
 						if (GetBoolElement(BoolState)) {
 							SwapElementFunction(
 								GetEleOrder(GetEleOrder(*PageOrder, LazyAddress / PageSize), ((LazyAddress % PageSize) * 3) + 1),
@@ -196,7 +196,7 @@ namespace Q_A{
 					if (NLazyAddress != UINT_MAX) {
 						GetEleOrder(SwapPair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) * 3);
 						GetEleOrder(SwapPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, NLazyAddress / PageSize), (NLazyAddress % PageSize) * 3);
-						SuperIndexLessFunction(SwapPair, BoolState);
+						SuperIndexGreaterFunction(SwapPair, BoolState);
 						if (GetBoolElement(BoolState)) {
 							SwapElementFunction(
 								GetEleOrder(GetEleOrder(*PageOrder, NLazyAddress / PageSize), (NLazyAddress % PageSize) * 3),
@@ -363,6 +363,11 @@ namespace Q_A{
 		NewUIntElementFunction(EmptyElement, midUInt);
 		Element ElementPair;
 		NewOrderedPairFunction(EmptyElement, ElementPair);
+
+		SuperIndexToUIntFunction(GetEleOrder(Domain, 0), midUInt);
+		if (GetUIntElement(midUInt) == IntentionalitySuperIndex::ISIOffset + 320) {
+			midUInt |= midUInt;
+		}
 
 		GetEleOrder(ElementPair, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(ElementPair, 1) |= Range;
@@ -812,4 +817,79 @@ namespace Q_A{
 	}
 
 	Map LoginSuperIndexSubEESMapSet(&NullElementSet, &NullElementSet, LoginSuperIndexSubEESMapSetFunction);
+
+	namespace Code_Test {
+		bool SuperIndexSubEESMainTestFunction(Element& Domain, Element& Range)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+			Element SubEESParameter;
+			NewSuperIndexSubEESDefaultParameterFunction(EmptyElement, SubEESParameter);
+
+			Element SuperIndexSubEES;
+			NewSuperIndexSubEESFunction(SubEESParameter, SuperIndexSubEES);
+
+			Element InformationSuperIndex;
+			Element SISSuperIndex;
+
+			unsigned int midI;
+
+			for (midI = 0; midI < 2000; midI++) {
+				GetUIntElement(UIntElement) = midI + IntentionalitySuperIndex::ISIOffset;
+				UIntToSuperIndexFunction(UIntElement, InformationSuperIndex);
+				UIntToSuperIndexFunction(UIntElement, SISSuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= InformationSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= SISSuperIndex;
+
+				LoginSuperIndexSubEESFunction(ParaOrder, SuperIndexSubEES);
+
+				SortSuperIndexSubEESFunction(EmptyElement, SuperIndexSubEES);
+
+				ReleaseElementFunction(EmptyElement, InformationSuperIndex);
+				ReleaseElementFunction(EmptyElement, SISSuperIndex);
+			}
+
+			UIntElement |= UIntElement;
+
+			for (midI = 0; midI < 200; midI++) {
+				GetUIntElement(UIntElement) = midI * 10 + IntentionalitySuperIndex::ISIOffset;
+				UIntToSuperIndexFunction(UIntElement, InformationSuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= InformationSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= SuperIndexSubEES;
+
+				LogoutSuperIndexSubEESFunction(ParaOrder, SISSuperIndex);
+
+				ReleaseElementFunction(EmptyElement, InformationSuperIndex);
+				ReleaseElementFunction(EmptyElement, SISSuperIndex);
+			}
+
+			UIntElement |= UIntElement;
+
+			for (midI = 0; midI < 2000; midI++) {
+				GetUIntElement(UIntElement) = midI * 10 + IntentionalitySuperIndex::ISIOffset;
+				UIntToSuperIndexFunction(UIntElement, InformationSuperIndex);
+				UIntToSuperIndexFunction(UIntElement, SISSuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= InformationSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= SISSuperIndex;
+
+				LoginSuperIndexSubEESFunction(ParaOrder, SuperIndexSubEES);
+
+				SortSuperIndexSubEESFunction(EmptyElement, SuperIndexSubEES);
+
+				ReleaseElementFunction(EmptyElement, InformationSuperIndex);
+				ReleaseElementFunction(EmptyElement, SISSuperIndex);
+			}
+
+			ReleaseSuperIndexSubEESFunction(EmptyElement, SuperIndexSubEES);
+
+			return false;
+		}
+	}
 }

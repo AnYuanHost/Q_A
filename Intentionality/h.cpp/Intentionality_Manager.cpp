@@ -660,10 +660,10 @@ namespace Q_A {
 		ElementEqualFunction(ParaPair, BoolElement);
 
 		if (GetBoolElement(BoolElement)) {
-			SpaceNumber = 1;
+			SpaceNumber = 0;
 		}
 		else {
-			SpaceNumber = 0;
+			SpaceNumber = 1;
 		}
 
 		SpaceNumber += ((GetUIntElement(GetEleOrder(Domain, 0)) - 1) << 1) | 0x1;
@@ -672,10 +672,10 @@ namespace Q_A {
 		RandIndex %= SpaceNumber;
 
 		if (GetBoolElement(BoolElement)) {
-			RandIndex += 2;
+			RandIndex += 3;
 		}
 		else {
-			RandIndex += 3;
+			RandIndex += 2;
 		}
 
 		GetUIntElement(Range) = RandIndex;
@@ -1093,6 +1093,12 @@ namespace Q_A {
 
 			GetUIntElement(GetEleOrder(Page2, 0))--;
 
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			SuperIndexToUIntFunction(GetEleOrder(Page1, ((GetUIntElement(GetEleOrder(Page1, 0)) + 1) << 1) | 0x1), UIntElement);
+			unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
+			UIntTest = UIntTest;
+
 			GetUIntElement(Domain)++;
 		}
 		else {
@@ -1412,7 +1418,7 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		if (GetUIntElement(GetEleOrder(Domain, 2)) == 1) {
+		if (GetUIntElement(GetEleOrder(Domain, 2)) == 2) {
 
 			GetBoolElement(GetEleOrder(Range, ISIMLF_First)) = true;
 
