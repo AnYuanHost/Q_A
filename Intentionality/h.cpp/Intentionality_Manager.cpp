@@ -945,8 +945,8 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntB;
 			UIntSubFunction(ParaPair, UIntC);
 
-			UInt1 = GetUIntElement(UIntA) - IntentionalitySuperIndex::ISIOffset;
-			UInt1 = GetUIntElement(UIntB) - IntentionalitySuperIndex::ISIOffset;
+			//UInt1 = GetUIntElement(UIntA) - IntentionalitySuperIndex::ISIOffset;
+			//UInt1 = GetUIntElement(UIntB) - IntentionalitySuperIndex::ISIOffset;
 			UInt1 = GetUIntElement(UIntC);
 
 			SuperIndexToUIntFunction(GetEleOrder(Page, 3), UIntB);

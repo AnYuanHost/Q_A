@@ -270,11 +270,13 @@ namespace Q_A {
 
 			IntentionalitySuperIndexManagerUpdateParameterFunction(EmptyElement, IntentionalityManager);
 
+			/*
 			if (GetUIntElement(GetEleOrder(IntentionalityManager, ISIManager_PageNumber)) > 2) {
 				if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), 2), ISIMPage_EmptyNumber)) > 10000) {
 					UIntElement |= UIntElement;
 				}
 			}
+			*/
 
 			ZeroElementFunction(EmptyElement, ActivePage);
 			ZeroElementFunction(EmptyElement, IntentionalityManager);
@@ -293,6 +295,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= Range;
 
+			/*
 			{
 				SuperIndexToUIntFunction(Range, UIntElement);
 				unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
@@ -301,6 +304,7 @@ namespace Q_A {
 					UIntTest = UIntTest;
 				}
 			}
+			*/
 
 			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
@@ -550,6 +554,7 @@ namespace Q_A {
 
 				Element IntentionalityObject;
 
+				/*
 				{
 					SuperIndexToUIntFunction(Domain, UIntElement);
 					unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
@@ -558,6 +563,7 @@ namespace Q_A {
 						UIntTest = UIntTest;
 					}
 				}
+				*/
 
 				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= Domain;
@@ -579,6 +585,7 @@ namespace Q_A {
 		if (GetBoolElement(LoginState)) {
 			IntentionalityCMDRecursionLoginFunction(Range, OperateSuperIndex);
 
+			/*
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -586,6 +593,7 @@ namespace Q_A {
 
 			unsigned int UIntTest = GetUIntElement(LoginPageIndex);
 			UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
+			*/
 
 			CopyElementFunction(OperateSuperIndex, GetEleOrder(GetEleOrder(GetEleOrder(
 				IntentionalityManager,
