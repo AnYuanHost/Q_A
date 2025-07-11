@@ -1,0 +1,2471 @@
+#include"EES_Base.h"
+
+namespace Q_A {
+	using namespace EES_Base_Struct;
+
+	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (Ele.Size == sizeof(Element) * 5) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, EESSubEES), ElementOrderSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, EESParameter), ElementOrderSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, EESGetMap), ElementOrderSet)) {
+					Element* EleOrder;
+					unsigned int midI, midJ, OrderSize, MapOrderSize;
+					OrderSize = GetEleOrder(Ele, EESSubEES).Size / sizeof(Element);
+					EleOrder = &GetEleOrder(Ele, EESSubEES);
+					for (midI = 0; midI < OrderSize; midI++) {
+						if (ElementOrderSetTest(GetEleOrder(*EleOrder, midI), ElementOrderSet)) {
+							if (GetEleOrder(*EleOrder, midI).Size == sizeof(Element) * 3) {
+								if (SuperIndexSetTest(GetEleOrder(GetEleOrder(*EleOrder, midI), SubEESSuperIndex), SuperIndexSet) &&
+									ElementOrderSetTest(
+										GetEleOrder(GetEleOrder(*EleOrder, midI), SubEESMap), ElementOrderSet
+									)) {
+									return true;
+								}
+								else return false;
+							}
+							else return false;
+						}
+						else return false;
+					}
+					EleOrder = &GetEleOrder(GetEleOrder(Ele, EESGetMap), SISMap);
+					OrderSize = EleOrder->Size;
+					for (midI = 0; midI < OrderSize; midI++) {
+						MapOrderSize = GetEleOrder(*EleOrder, midI).Size / sizeof(Element);
+						for (midJ = 0; midJ < MapOrderSize; midJ++) {
+							if (!MapSetTest(
+								GetEleOrder(GetEleOrder(*EleOrder, midI), midJ),
+								MapSet
+							)) {
+								return false;
+							}
+						}
+					}
+
+					Element BoolState;
+					NewBoolElementFunction(EmptyElement, BoolState);
+
+					if (GetMapElement(GetEleOrder(GetEleOrder(*EleOrder, SISMap), SISTest)).MapActive(
+						GetEleOrder(Ele, SISOrder),
+						BoolState
+					)) {
+						return false;
+					}
+
+					if (!GetBoolElement(BoolState)) {
+						ReleaseElementFunction(EmptyElement, BoolState);
+						return false;
+					}
+
+					EleOrder = &GetEleOrder(GetEleOrder(Ele, EESGetMap), EEMap);
+					OrderSize = EleOrder->Size;
+					for (midI = 0; midI < OrderSize; midI++) {
+						MapOrderSize = GetEleOrder(*EleOrder, midI).Size / sizeof(Element);
+						for (midJ = 0; midJ < MapOrderSize; midJ++) {
+							if (!MapSetTest(
+								GetEleOrder(GetEleOrder(*EleOrder, midI), midJ),
+								MapSet
+							)) {
+								return false;
+							}
+						}
+					}
+
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	Set ElementEnvironmentSearcher(EmptyElement, ElementEnvironmentSearcherTest);
+	
+	bool SuperIndexSearcherTestFunction(Element& Domain, Element& Range)
+	{
+		if (ElementOrderSetTest(Domain, ElementOrderSet)) {
+			GetBoolElement(Range) = true;
+		}
+
+		GetBoolElement(Range) = false;
+
+		return true;
+	}
+
+	Map SuperIndexSearcherTest(&UniversalSet, &BoolSet, SuperIndexSearcherTestFunction);
+
+	bool NewElementEnvironmentSearcherFunction(Element& Domain, Element& Range) {
+		Element* EleOrderPointer;
+
+		Element midUIntElement;
+		NewUIntElementFunction(EmptyElement, midUIntElement);
+		GetUIntElement(midUIntElement) = 5;
+
+		UIntNewElementOrderFunction(midUIntElement, Range);
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, EESEnvironment));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, EESSubEES));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, SISOrder));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, EESParameter));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, EESGetMap));
+		
+		unsigned int midI;
+
+		GetUIntElement(midUIntElement) = 1;
+
+		UIntNewElementOrderFunction(midUIntElement, GetEleOrder(Range, EESParameter));
+
+		NewEES_SISParameterFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter));
+
+		NewEES_SISOrderFunction(EmptyElement, GetEleOrder(Range, SISOrder));
+		
+	#define MapOrderSize 2
+
+		GetUIntElement(midUIntElement) = MapOrderSize;
+		UIntNewElementOrderFunction(midUIntElement, GetEleOrder(Range, EESGetMap));
+
+		GetUIntElement(midUIntElement) = SISMapSize;
+		UIntNewElementOrderFunction(midUIntElement, GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap));
+
+		EleOrderPointer = &GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap);
+
+		for (midI = 0; midI < SISMapSize; midI++) {
+			GetEleOrder(*EleOrderPointer, midI).Size = sizeof(Map);
+		}
+
+		GetEleOrder(*EleOrderPointer, SISTest				).KeySpace = (char*)&SuperIndexSearcherTest;
+		GetEleOrder(*EleOrderPointer, SISNext				).KeySpace = (char*)&NextEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISSelect				).KeySpace = (char*)&SelectEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISLogin				).KeySpace = (char*)&LoginEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISLogout				).KeySpace = (char*)&LogoutEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISSort				).KeySpace = (char*)&SortEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISGetLeastSI			).KeySpace = (char*)&EES_SISGetLeastSuperIndex;
+		GetEleOrder(*EleOrderPointer, SISRetain				).KeySpace = (char*)&EES_SISRetain;
+		GetEleOrder(*EleOrderPointer, SISNewAddress			).KeySpace = (char*)&NewUIntElement;
+		GetEleOrder(*EleOrderPointer, SISFirstAddress		).KeySpace = (char*)&UIntZero;
+		GetEleOrder(*EleOrderPointer, SISSuccessAddress		).KeySpace = (char*)&EES_SISAddressNext;
+		GetEleOrder(*EleOrderPointer, SISReleaseAddress		).KeySpace = (char*)&ReleaseElement;
+		GetEleOrder(*EleOrderPointer, SISDefragment			).KeySpace = (char*)&DefragmentEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISGetSuperIndex		).KeySpace = (char*)&GetSuperIndexEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISGetUInt			).KeySpace = (char*)&GetUIntEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISPutSuperIndex		).KeySpace = (char*)&PutSuperIndexEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISPutUInt			).KeySpace = (char*)&PutUIntEES_SIS;
+		GetEleOrder(*EleOrderPointer, SISFEAddress			).KeySpace = (char*)&EES_SISFEAddress;
+		
+		return true;
+	}
+
+	Map NewElementEnvironmentSearcher(&NullElementSet, &NullElementSet, NewElementEnvironmentSearcherFunction);
+
+	bool NewEES_SISParameterFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 7;
+
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SISPageSize));
+		GetUIntElement(GetEleOrder(Range, SISPageSize)) = 16;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SISExpandSize));
+		GetUIntElement(GetEleOrder(Range, SISExpandSize)) = 2;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SISRetainSize));
+		GetUIntElement(GetEleOrder(Range, SISRetainSize)) = 3;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SISNextAddress));
+		GetUIntElement(GetEleOrder(Range, SISNextAddress)) = 0;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SISPageEnd));
+		GetUIntElement(GetEleOrder(Range, SISPageEnd)) = 0;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SISEnd));
+		GetUIntElement(GetEleOrder(Range, SISEnd)) = 0;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, SISLazySize));
+
+		return true;
+	}
+
+	Map NewEES_SISParameter(&NullElementSet, &NullElementSet, NewEES_SISParameterFunction);
+
+	bool NewEES_SISOrderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = 3;
+
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		GetUIntElement(UIntElement) = 16 << 1;
+
+		for (unsigned int midI = 0; midI < 3; midI++) {
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, midI));
+		}
+
+		return true;
+	}
+
+	Map NewEES_SISOrder(&NullElementSet, &NullElementSet, NewEES_SISOrderFunction);
+
+	bool PutEESEnvironmentFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, EESEnvironment), NullElementSet)) {
+			return true;
+		}
+		GetEleOrder(Range, EESEnvironment) &= GetEleOrder(Domain, 0);
+		GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap) &= GetEleOrder(Domain, 1);
+		return true;
+	}
+
+	Map PutEESEnvironment(&OrderedPairSet, &ElementEnvironmentSearcher, PutEESEnvironmentFunction);
+
+	bool GetEESEnvironmentFunction(Element& Domain, Element& Range)
+	{
+		if (NullElementSetTest(GetEleOrder(Domain, EESEnvironment), NullElementSet)) {
+			return true;
+		}
+		Range &= GetEleOrder(Domain, EESEnvironment);
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Domain, EESGetMap), EEMap));
+		return true;
+	}
+
+	Map GetEESEnvironment(&ElementEnvironmentSearcher, &NullElementSet, GetEESEnvironmentFunction);
+
+	bool LoginSubEESEESFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int OrderSize = GetEleOrder(Range, EESSubEES).Size / sizeof(Element);
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, SubEESSuperIndex);
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParaPair, BoolState);
+			if (GetBoolElement(BoolState)) {
+				break;
+			}
+		}
+
+		if (midI != OrderSize) {
+			Element midException;
+			NewException_ESMDefaultFunction(EmptyElement, midException);
+			GetESMException(midException) = ExcESMLoginDuplicate;
+			throw midException;
+		}
+
+		Element midOrdered;
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = OrderSize + 1;
+		UIntNewElementOrderFunction(UIntElement, midOrdered);
+
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(midOrdered, midI) &= GetEleOrder(GetEleOrder(Range, SubEESEle), midI);
+		}
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(midOrdered, OrderSize));
+		CopyElementFunction(GetEleOrder(Domain, SubEESSuperIndex), GetEleOrder(GetEleOrder(midOrdered, OrderSize), SubEESSuperIndex));
+		GetEleOrder(GetEleOrder(midOrdered, OrderSize), SubEESEle) &= GetEleOrder(Domain, SubEESEle);
+		GetEleOrder(GetEleOrder(midOrdered, OrderSize), SubEESMap) &= GetEleOrder(Domain, SubEESMap);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EESSubEES));
+		GetEleOrder(Range, EESSubEES) &= midOrdered;
+
+		return true;
+	}
+
+	Map LoginSubEESEES(&ElementOrderSet, &ElementEnvironmentSearcher, LoginSubEESEESFunction);
+
+	bool LogoutSubEESEESFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int OrderSize = GetEleOrder(GetEleOrder(Domain, 1), SubEESEle).Size / sizeof(Element);
+		unsigned int SubEESIndex;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SubEESEle), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParaPair, BoolState);
+			if (GetBoolElement(BoolState)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == OrderSize) {
+			Element midException;
+			NewException_ESMDefaultFunction(EmptyElement, midException);
+			GetESMException(midException) = ExcESMLoginDuplicate;
+			throw midException;
+		}
+
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESSubEES), SubEESIndex), SubEESEle);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESSubEES), SubEESIndex), SubEESSuperIndex));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESSubEES), SubEESIndex), SubEESMap));
+
+		Element midOrdered;
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = OrderSize - 1;
+		UIntNewElementOrderFunction(UIntElement, midOrdered);
+
+		for (midI = 0; midI < SubEESIndex; midI++) {
+			GetEleOrder(midOrdered, midI) &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SubEESEle), midI);
+		}
+		for (midI++; midI < OrderSize; midI++) {
+			GetEleOrder(midOrdered, midI - 1) &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SubEESEle), midI);
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Domain, 1), EESSubEES));
+		GetEleOrder(GetEleOrder(Domain, 1), EESSubEES) &= midOrdered;
+
+		return true;
+	}
+
+	Map LogoutSubEESEES(&OrderedPairSet, &NullElementSet, LogoutSubEESEESFunction);
+
+	bool LoginElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI, EndFlag;
+		unsigned int SubEESIndex;
+
+		EndFlag = GetEleOrder(Range, EESSubEES).Size / sizeof(Element);
+
+		Element EqualPair;
+		NewOrderedPairFunction(EmptyElement, EqualPair);
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
+		Element LoginSuperIndex;
+		Element EENIndex;
+		NewUIntElementFunction(EmptyElement, EENIndex);
+
+		GetEleOrder(EqualPair, 0) |= GetEleOrder(Domain, 0);
+
+		for (midI = 0; midI < EndFlag; midI++) {
+			GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SubEESEle), midI), SubEESSuperIndex);
+			ElementEqualFunction(EqualPair, BoolState);
+			if (GetBoolElement(BoolState)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+		if (midI == EndFlag) {
+			return false;
+		}
+
+		SubEESIndex = midI;
+
+		{
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EENewAddress)).MapActive(
+				EmptyElement,
+				EENIndex
+			);
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EENextAddress)).MapActive(
+				GetEleOrder(Range, EESEnvironment),
+				EENIndex
+			);
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEExpand)).MapActive(
+				EmptyElement,
+				GetEleOrder(Range, EESEnvironment)
+			);
+		}
+
+		GetEleOrder(ParaPair, 0) |= EENIndex;
+		GetEleOrder(ParaPair, 1) |= Range;
+		unsigned int LEESF_0 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISLogin)).MapActive(
+				ParaPair,
+				LoginSuperIndex
+			);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair, 1)) = LEESF_0;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+		
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= LoginSuperIndex;
+		unsigned int LEESF_1 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESLogin)).MapActive(
+				ParaPair,
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle)
+			);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair, 1)) = LEESF_1;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEReleaseAddress)).MapActive(
+			EmptyElement,
+			EENIndex
+		);
+
+		SortElementEnvironmentSearcherFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map LoginElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, LoginElementEnvironmentSearcherFunction);
+
+	bool LogoutElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int SubEESIndex;
+		unsigned int OrderSize;
+
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element midSuperIndex;
+		ZeroElementFunction(EmptyElement, midSuperIndex);
+		Element midUIntAddress;
+		NewUIntElementFunction(EmptyElement, midUIntAddress);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		OrderSize = GetEleOrder(Range, SubEESEle).Size / sizeof(Element);
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SubEESEle), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParaPair, BoolState);
+			if (GetBoolElement(BoolState)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == OrderSize) {
+			return true;
+		}
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle);
+unsigned int LEESF_0 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SubEESEle), SubEESIndex), SubEESMap), SubEESLogout)).MapActive(
+				ParaPair,
+				midSuperIndex
+			);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair,1)) = LEESF_0;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+			
+		}
+
+		if (NullElementSetTest(midSuperIndex, NullElementSet)) {
+			Element midException;
+			NewException_ESMDefaultFunction(EmptyElement, midException);
+			GetESMException(midException) = ExcESMSelect;
+			throw midException;
+			return true;
+		}
+
+		unsigned int LEESF_1 = __LINE__ + 1;
+		try {
+			GetEleOrder(ParaPair, 0) |= midSuperIndex;
+			GetEleOrder(ParaPair, 1) |= Range;
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISLogout)).MapActive(
+				ParaPair,
+				midUIntAddress
+			);
+		}catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair,1)) = LEESF_1;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+
+		if (GetUIntElement(midUIntAddress) == UINT_MAX) {
+			Element midException;
+			NewException_ESMDefaultFunction(EmptyElement, midException);
+			GetESMException(midException) = ExcESMSelect;
+			throw midException;
+			return true;
+		}
+
+		return true;
+	}
+
+	Map LogoutElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, LogoutElementEnvironmentSearcherFunction);;
+
+	bool ReadElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element ParameterPair;
+		NewOrderedPairFunction(EmptyElement, ParameterPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element SubEESAddress;
+		Element SISAddress;
+
+		Element ZeroElement;
+
+		Element Information;
+
+		unsigned int midI;
+		unsigned int SubEESIndex;
+
+		unsigned int SubEESNumber = GetEleOrder(GetEleOrder(Domain, 2), EESSubEES).Size / sizeof(Element);
+
+		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < SubEESNumber; midI++) {
+			GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParameterPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == SubEESNumber) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), NewSubEESAddress)).MapActive(
+			EmptyElement,
+			SubEESAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESEle);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESSelect)).MapActive(
+			ParameterPair,
+			SubEESAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= SubEESAddress;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESOutTest)).MapActive(
+			ParameterPair,
+			BoolElement
+		);
+		if (GetBoolElement(BoolElement)) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESReadSuperIndex)).MapActive(
+			ParameterPair,
+			Information
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), ReleaseSubEESAddress)).MapActive(
+			EmptyElement,
+			SubEESAddress
+		);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISNewAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= Information;
+		GetEleOrder(ParameterPair, 1) |= GetEleOrder(Domain, 2);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISSelect)).MapActive(
+			ParameterPair,
+			SISAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= SISAddress;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISGetUInt)).MapActive(
+			ParameterPair,
+			ZeroElement
+		);
+		Information |= ZeroElement;
+		GetEleOrder(ParameterPair, 0) |= SISAddress;
+		GetEleOrder(ParameterPair, 1) &= ZeroElement;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISPutUInt)).MapActive(
+			ParameterPair,
+			GetEleOrder(Domain, 2)
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISReleaseAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+
+		GetEleOrder(ParameterPair, 0) |= Information;
+		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(Domain, 2), EESEnvironment);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), EEMap), EEReadElement)).MapActive(
+			ParameterPair,
+			Range
+		);
+
+		ZeroElementFunction(EmptyElement, ZeroElement);
+		ZeroElementFunction(EmptyElement, Information);
+
+		return true;
+	}
+
+	Map ReadElementEnvironmentSearcher(&ElementOrderSet, &NullElementSet, ReadElementEnvironmentSearcherFunction);
+
+	bool GetElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element ParameterPair;
+		NewOrderedPairFunction(EmptyElement, ParameterPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element SubEESAddress;
+		Element SISAddress;
+
+		Element ZeroElement;
+
+		Element Information;
+
+		unsigned int midI;
+		unsigned int SubEESIndex;
+
+		unsigned int SubEESNumber = GetEleOrder(GetEleOrder(Domain, 2), EESSubEES).Size / sizeof(Element);
+
+		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < SubEESNumber; midI++) {
+			GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParameterPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == SubEESNumber) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), NewSubEESAddress)).MapActive(
+			EmptyElement,
+			SubEESAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESEle);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESSelect)).MapActive(
+			ParameterPair,
+			SubEESAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= SubEESAddress;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESOutTest)).MapActive(
+			ParameterPair,
+			BoolElement
+		);
+		if (GetBoolElement(BoolElement)) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESReadSuperIndex)).MapActive(
+			ParameterPair,
+			Information
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), ReleaseSubEESAddress)).MapActive(
+			EmptyElement,
+			SubEESAddress
+		);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISNewAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= Information;
+		GetEleOrder(ParameterPair, 1) |= GetEleOrder(Domain, 2);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISSelect)).MapActive(
+			ParameterPair,
+			SISAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= SISAddress;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISGetUInt)).MapActive(
+			ParameterPair,
+			ZeroElement
+		);
+		Information |= ZeroElement;
+		GetEleOrder(ParameterPair, 0) |= SISAddress;
+		GetEleOrder(ParameterPair, 1) &= ZeroElement;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISPutUInt)).MapActive(
+			ParameterPair,
+			GetEleOrder(Domain, 2)
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISReleaseAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+
+		GetEleOrder(ParameterPair, 0) |= Information;
+		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(Domain, 2), EESEnvironment);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), EEMap), EEGetElement)).MapActive(
+			ParameterPair,
+			Range
+		);
+
+		ZeroElementFunction(EmptyElement, ZeroElement);
+		ZeroElementFunction(EmptyElement, Information);
+
+		return true;
+	}
+
+	Map GetElementEnvironmentSearcher(&ElementOrderSet, &NullElementSet, GetElementEnvironmentSearcherFunction);
+
+	bool PutElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element ParameterPair;
+		NewOrderedPairFunction(EmptyElement, ParameterPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element SubEESAddress;
+		Element SISAddress;
+
+		Element ZeroElement;
+
+		Element Information;
+
+		unsigned int midI;
+		unsigned int SubEESIndex;
+
+		unsigned int SubEESNumber = GetEleOrder(Range, EESSubEES).Size / sizeof(Element);
+
+		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < SubEESNumber; midI++) {
+			GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParameterPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == SubEESNumber) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), NewSubEESAddress)).MapActive(
+			EmptyElement,
+			SubEESAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESSelect)).MapActive(
+			ParameterPair,
+			SubEESAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= SubEESAddress;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESOutTest)).MapActive(
+			ParameterPair,
+			BoolElement
+		);
+		if (GetBoolElement(BoolElement)) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESReadSuperIndex)).MapActive(
+			ParameterPair,
+			Information
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), ReleaseSubEESAddress)).MapActive(
+			EmptyElement,
+			SubEESAddress
+		);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISNewAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= Information;
+		GetEleOrder(ParameterPair, 1) |= Range;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSelect)).MapActive(
+			ParameterPair,
+			SISAddress
+		);
+		GetEleOrder(ParameterPair, 0) |= SISAddress;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISGetUInt)).MapActive(
+			ParameterPair,
+			ZeroElement
+		);
+		Information |= ZeroElement;
+		GetEleOrder(ParameterPair, 0) |= SISAddress;
+		GetEleOrder(ParameterPair, 1) &= ZeroElement;
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISPutUInt)).MapActive(
+			ParameterPair,
+			Range
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISReleaseAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+
+		GetEleOrder(ParameterPair, 0) |= Information;
+		GetEleOrder(ParameterPair, 1) &= GetEleOrder(Domain, 2);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEPutElement)).MapActive(
+			ParameterPair,
+			GetEleOrder(Range, EESEnvironment)
+		);
+
+		ZeroElementFunction(EmptyElement, ZeroElement);
+		ZeroElementFunction(EmptyElement, Information);
+
+		return true;
+	}
+
+	Map PutElementEnvironmentSearcher(&ElementOrderSet, &ElementEnvironmentSearcher, PutElementEnvironmentSearcherFunction);
+
+	bool GetOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int SubEESIndex;
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES)); midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES))) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESEle);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESGetOccupy)).MapActive(
+				ParaPair,
+				Range
+			);
+
+		return true;
+	}
+
+	Map GetOccupyElementEnvironmentSearcher(&ElementOrderSet, &BoolSet, GetOccupyElementEnvironmentSearcherFunction);
+
+	bool PutOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int SubEESIndex;
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, EESSubEES)); midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SubEESIndex = midI;
+				break;
+			}
+		}
+
+		if (midI == GetEleOrderSize(GetEleOrder(Range, EESSubEES))) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 2);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, EESSubEES), SubEESIndex), SubEESMap), SubEESPutOccupy)).MapActive(
+				ParaPair,
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle)
+			);
+
+		return true;
+	}
+
+	Map PutOccupyElementEnvironmentSearcher(&ElementOrderSet, &ElementEnvironmentSearcher, PutOccupyElementEnvironmentSearcherFunction);
+
+	bool OccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element DomainOrder;
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, DomainOrder);
+
+		NewBoolElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+		GetBoolElement(GetEleOrder(DomainOrder, 2)) = true;
+
+		GetEleOrder(DomainOrder, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(DomainOrder, 1) |= GetEleOrder(Domain, 1);
+
+		PutOccupyElementEnvironmentSearcherFunction(DomainOrder, Range);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+
+		return true;
+	}
+
+	Map OccupyElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, OccupyElementEnvironmentSearcherFunction);
+
+	bool RelieveOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element DomainOrder;
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, DomainOrder);
+
+		NewBoolElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+		GetBoolElement(GetEleOrder(DomainOrder, 2)) = false;
+
+		GetEleOrder(DomainOrder, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(DomainOrder, 1) |= GetEleOrder(Domain, 1);
+
+		PutOccupyElementEnvironmentSearcherFunction(DomainOrder, Range);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
+
+		return true;
+	}
+
+	Map RelieveOccupyElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, OccupyElementEnvironmentSearcherFunction);
+
+	bool SortElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int OrderSize;
+
+		Element* OrderPointer;
+
+		OrderPointer = &GetEleOrder(Range, EESSubEES);
+
+		OrderSize = OrderPointer->Size / sizeof(Element);
+
+		unsigned int SEESF_0 = __LINE__ + 2;
+		for (midI = 0; midI < OrderSize; midI++) {
+			try {
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(*OrderPointer, midI), SubEESMap), SubEESSort)).MapActive(
+					EmptyElement,
+					GetEleOrder(GetEleOrder(*OrderPointer, midI), SubEESEle)
+				);
+			}
+			catch (Element& ExceptionElement) {
+				try {
+					Element midUIntElement;
+					NewUIntElementFunction(EmptyElement, midUIntElement);
+					GetUIntElement(midUIntElement) = 4;
+					Element ExcElement;
+					UIntNewElementOrderFunction(midUIntElement, ExcElement);
+					NewUIntElementFunction(EmptyElement, GetEleOrder(ExcElement, 0));
+					GetUIntElement(GetEleOrder(ExcElement, 0)) = SEESF_0;
+					NewException_ESMDefaultFunction(EmptyElement, GetEleOrder(ExcElement, 1));
+					GetESMException(GetEleOrder(ExcElement, 1)) = ExcESMForSort;
+					GetUIntElement(midUIntElement) = midI;
+					GetEleOrder(ExcElement, 2) &= midUIntElement;
+					GetEleOrder(ExcElement, 3) &= ExceptionElement;
+					throw ExcElement;
+				}
+				catch (Element& ExcException) {
+					throw Element(ExceptionCode::ExceptionException, nullptr);
+				}
+			}
+		}
+
+		unsigned int SEESF_1 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSort)).MapActive(
+				EmptyElement,
+				Range
+			);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ExcElement;
+				NewOrderedPairFunction(EmptyElement, ExcElement);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ExcElement, 0));
+				GetUIntElement(GetEleOrder(ExcElement, 0)) = SEESF_1;
+				GetEleOrder(ExcElement, 1) &= ExceptionElement;
+				throw ExcElement;
+			}
+			catch (Element& ExcException) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+
+		return true;
+	}
+
+	Map SortElementEnvironmentSearcher(&NullElementSet, &ElementEnvironmentSearcher, SortElementEnvironmentSearcherFunction);
+
+	bool DefragmentElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI, midJ, midK;
+		unsigned int SubEESNumber;
+		unsigned int midUInt;
+		unsigned int ExcUInt;
+		unsigned int LeastSubEESNumber;
+
+		SubEESNumber = GetEleOrder(Range, EESSubEES).Size / sizeof(Element);
+		
+		unsigned int* SubEESIndexOrder = new unsigned int[SubEESNumber];
+
+		Element midUIntElement;
+		NewUIntElementFunction(EmptyElement, midUIntElement);
+		GetUIntElement(midUIntElement) = SubEESNumber;
+		Element SubEESAddressOrder;
+		UIntNewElementOrderFunction(midUIntElement, SubEESAddressOrder);
+		Element SubEESEndAddressOrder;
+		UIntNewElementOrderFunction(midUIntElement, SubEESEndAddressOrder);
+		Element SubEESSuperIndexOrder;
+		UIntNewElementOrderFunction(midUIntElement, SubEESSuperIndexOrder);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element ParaOrder;
+		UIntNewElementOrderFunction(midUIntElement, ParaOrder);
+		Element EndTestPair;
+		NewOrderedPairFunction(EmptyElement, EndTestPair);
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
+		Element ZeroElement, ZeroElement1;
+		Element midElement;
+		Element LeastSuperIndex;
+		Element AddressElement;
+		Element EndAddressElement;
+		Element OrderSuperIndex;
+		Element* ElePointer;
+
+		Element SISAddress;
+		Element AimSISAddress;
+
+		if (SubEESIndexOrder == nullptr) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+
+		unsigned int DEESF_0 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, EESGetMap), SISMap), SISGetLeastSI)).MapActive(
+					Range,
+					LeastSuperIndex
+				);
+		}
+		catch (Element& ExcElement) {
+
+		}
+
+		LeastSubEESNumber = 0;
+		unsigned int DEESF_1 = __LINE__ + 2;
+		for (midI = 0; midI < SubEESNumber; midI++) {
+			try {
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, EESSubEES), midI), SubEESMap), SubEESDefragment)).MapActive(
+						EmptyElement,
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle)
+					);
+
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, EESSubEES), midI), SubEESMap), NewSubEESAddress)).MapActive(
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle),
+						GetEleOrder(SubEESAddressOrder, LeastSubEESNumber)
+					);
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, EESSubEES), midI), SubEESMap), FESubEESAddress)).MapActive(
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle),
+						GetEleOrder(SubEESAddressOrder, LeastSubEESNumber)
+					);
+
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(SubEESAddressOrder, LeastSubEESNumber);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle);
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, EESSubEES), midI), SubEESMap), SubEESOutTest)).MapActive(
+						ParaPair,
+						BoolState
+					);
+
+				if (GetBoolElement(BoolState)) {
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, EESSubEES), midI), SubEESMap), ReleaseSubEESAddress)).MapActive(
+							GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle),
+							GetEleOrder(SubEESAddressOrder, LeastSubEESNumber)
+						);
+				}
+				else {
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, EESSubEES), midI), SubEESMap), NewSubEESAddress)).MapActive(
+							GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle),
+							GetEleOrder(SubEESEndAddressOrder, LeastSubEESNumber)
+						);
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, EESSubEES), midI), SubEESMap), FESubEESAddress)).MapActive(
+							GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle),
+							GetEleOrder(SubEESEndAddressOrder, LeastSubEESNumber)
+						);
+
+					SubEESIndexOrder[LeastSubEESNumber] = midI;
+
+					GetEleOrder(ParaPair, 0) |= GetEleOrder(SubEESAddressOrder, LeastSubEESNumber);
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, EESSubEES), midI), SubEESEle);
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, EESSubEES), midI), SubEESMap), SubEESGetSuperIndex)).MapActive(
+							ParaPair,
+							GetEleOrder(SubEESSuperIndexOrder, LeastSubEESNumber)
+						);
+
+					GetEleOrder(ParaPair, 0) |= GetEleOrder(SubEESSuperIndexOrder, LeastSubEESNumber);
+					unsigned int DEESF_2 = __LINE__ + 2;
+					for (midJ = 0; midJ < LeastSubEESNumber; midJ++) {
+						GetEleOrder(ParaPair, 1) |= GetEleOrder(SubEESSuperIndexOrder, midJ);
+						SuperIndexLessFunction(ParaPair, BoolState);
+						if (GetBoolElement(BoolState)) {
+							ZeroElement &= GetEleOrder(SubEESSuperIndexOrder, LeastSubEESNumber);
+							ZeroElement1 &= GetEleOrder(SubEESAddressOrder, LeastSubEESNumber);
+							midUInt = SubEESIndexOrder[LeastSubEESNumber];
+							for (midK = LeastSubEESNumber; midK > midJ && midK != 0; midK--) {
+								GetEleOrder(SubEESSuperIndexOrder, midK) &= GetEleOrder(SubEESSuperIndexOrder, midK - 1);
+								GetEleOrder(SubEESAddressOrder, midK) &= GetEleOrder(SubEESAddressOrder, midK - 1);
+								SubEESIndexOrder[midK] = SubEESIndexOrder[midK - 1];
+							}
+							GetEleOrder(SubEESSuperIndexOrder, midJ) &= ZeroElement;
+							GetEleOrder(SubEESAddressOrder, midJ) &= ZeroElement1;
+							SubEESIndexOrder[midJ] = midUInt;
+							break;
+						}
+					}
+					LeastSubEESNumber++;
+				}
+			}
+			catch (Element& ExcElement) {
+				try {
+					Element midUIntElement;
+					NewUIntElementFunction(EmptyElement, midUIntElement);
+					GetUIntElement(midUIntElement) = 3;
+					Element ExceptionElement;
+					UIntNewElementOrderFunction(midUIntElement, ExceptionElement);
+					GetUIntElement(midUIntElement) = DEESF_1;
+					GetEleOrder(ExceptionElement, 0) &= midUIntElement;
+					NewUIntElementFunction(EmptyElement, GetEleOrder(ExceptionElement, 1));
+					GetUIntElement(GetEleOrder(ExceptionElement, 1)) = midI;
+					GetEleOrder(ExceptionElement, 2) &= ExcElement;
+					throw ExcElement;
+				}
+				catch (Element& ExcException) {
+					throw Element(ExceptionCode::ExceptionException, nullptr);
+				}
+			}
+		}
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSort)).MapActive(
+			EmptyElement,
+			Range
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISDefragment)).MapActive(
+			EmptyElement,
+			Range
+		);
+
+		Element* EleTest;
+		unsigned int UIntTest;
+		UIntTest = GetUIntElement(GetEleOrder(SubEESAddressOrder, 0));
+		UIntTest = GetUIntElement(GetEleOrder(SubEESEndAddressOrder, 0));
+		EleTest = &GetEleOrder(SubEESSuperIndexOrder, 0);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISNewAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISNewAddress)).MapActive(
+			EmptyElement,
+			AimSISAddress
+		);
+
+		unsigned int DEESF_3 = __LINE__ + 3;
+		for (midI = 0; midI < SubEESNumber; midI++) {
+			ElePointer = &GetEleOrder(GetEleOrder(Range, EESSubEES), midI);
+			ExcUInt = 0;
+
+			try {
+				GetMapElement(GetEleOrder(GetEleOrder(*ElePointer, SubEESMap), NewSubEESAddress)).MapActive(
+					EmptyElement,
+					AddressElement
+				);
+
+				GetMapElement(GetEleOrder(GetEleOrder(*ElePointer, SubEESMap), FirstSubEESAddress)).MapActive(
+					GetEleOrder(*ElePointer, SubEESEle),
+					AddressElement
+				);
+
+				CopyElementFunction(GetEleOrder(SubEESEndAddressOrder, midI), GetEleOrder(EndTestPair, 0));
+
+				unsigned int SEESF_4 = __LINE__ + 1;
+				while (1) {
+					try {
+						UIntTest = GetUIntElement(AddressElement);
+						GetEleOrder(EndTestPair, 1) |= AddressElement;
+						UIntLessFunction(EndTestPair, BoolState);
+						if (GetBoolElement(BoolState)) {
+							break;
+						}
+						else {
+							GetEleOrder(ParaPair, 0) |= AddressElement;
+							GetEleOrder(ParaPair, 1) |= GetEleOrder(*ElePointer, SubEESEle);
+							GetMapElement(GetEleOrder(GetEleOrder(*ElePointer, SubEESMap), SubEESReadSuperIndex)).MapActive(
+								ParaPair,
+								OrderSuperIndex
+							);
+							GetEleOrder(ParaPair, 0) |= OrderSuperIndex;
+							GetEleOrder(ParaPair, 1) |= LeastSuperIndex;
+							SuperIndexLessFunction(ParaPair, BoolState);
+							if (!GetBoolElement(BoolState)) {
+								GetEleOrder(ParaPair, 0) |= OrderSuperIndex;
+								GetEleOrder(ParaPair, 1) |= Range;
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSelect)).MapActive(
+									ParaPair,
+									SISAddress
+								);
+
+								ZeroElementFunction(EmptyElement, OrderSuperIndex);
+
+								GetEleOrder(ParaPair, 0) |= AddressElement;
+								GetEleOrder(ParaPair, 1) |= GetEleOrder(*ElePointer, SubEESEle);
+								GetMapElement(GetEleOrder(GetEleOrder(*ElePointer, SubEESMap), SubEESGetSuperIndex)).MapActive(
+									ParaPair,
+									ZeroElement
+								);
+								ReleaseElementFunction(EmptyElement, ZeroElement);
+
+								GetEleOrder(ParaPair, 0) |= SISAddress;
+								GetEleOrder(ParaPair, 1) |= Range;
+								unsigned int UIntTest = GetUIntElement(AddressElement);
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISGetSuperIndex)).MapActive(
+									ParaPair,
+									ZeroElement
+								);
+								ReleaseElementFunction(EmptyElement, ZeroElement);
+
+								CopyElementFunction(GetEleOrder(SubEESSuperIndexOrder, 0), ZeroElement);
+
+								GetEleOrder(ParaPair, 0) |= AddressElement;
+								GetEleOrder(ParaPair, 1) &= GetEleOrder(SubEESSuperIndexOrder, 0);
+								GetMapElement(GetEleOrder(GetEleOrder(*ElePointer, SubEESMap), SubEESPutSuperIndex)).MapActive(
+									ParaPair,
+									GetEleOrder(*ElePointer, SubEESEle)
+								);
+
+								GetEleOrder(ParaPair, 0) |= SISAddress;
+								GetEleOrder(ParaPair, 1) &= ZeroElement;
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISPutSuperIndex)).MapActive(
+									ParaPair,
+									Range
+								);
+
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSort)).MapActive(
+									EmptyElement,
+									Range
+								);
+
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESMap), NewSubEESAddress)).MapActive(
+									ParaPair,
+									ZeroElement
+								);
+
+								GetEleOrder(ParaPair, 0) |= GetEleOrder(SubEESAddressOrder, 0);
+								GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESEle);
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESMap), NextSubEESAddress)).MapActive(
+									ParaPair,
+									ZeroElement
+								);
+
+								GetEleOrder(ParaPair, 0) |= ZeroElement;
+								GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESEle);
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESMap), SubEESOutTest)).MapActive(
+									ParaPair,
+									BoolState
+								);
+
+								if (GetBoolElement(BoolState)) {
+									GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESMap), ReleaseSubEESAddress)).MapActive(
+										EmptyElement,
+										ZeroElement
+									);
+									GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESMap), ReleaseSubEESAddress)).MapActive(
+										EmptyElement,
+										GetEleOrder(SubEESAddressOrder, 0)
+									);
+									for (midJ = 1; midJ < LeastSubEESNumber; midJ++) {
+										GetEleOrder(SubEESAddressOrder, midJ - 1) &= GetEleOrder(SubEESAddressOrder, midJ);
+										GetEleOrder(SubEESSuperIndexOrder, midJ - 1) &= GetEleOrder(SubEESSuperIndexOrder, midJ);
+										SubEESIndexOrder[midJ - 1] = SubEESIndexOrder[midJ];
+									}
+									LeastSubEESNumber--;
+								}
+								else {
+									GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESMap), ReleaseSubEESAddress)).MapActive(
+										EmptyElement,
+										GetEleOrder(SubEESAddressOrder, 0)
+									);
+									GetEleOrder(SubEESAddressOrder, 0) &= ZeroElement;
+
+									GetEleOrder(ParaPair, 0) |= GetEleOrder(SubEESAddressOrder, 0);
+									GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESEle);
+									GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndexOrder[0]), SubEESMap), SubEESGetSuperIndex)).MapActive(
+										ParaPair,
+										GetEleOrder(SubEESSuperIndexOrder, 0)
+									);
+
+									GetEleOrder(ParaPair, 0) |= GetEleOrder(SubEESSuperIndexOrder, 0);
+									for (midJ = 1; midJ < LeastSubEESNumber; midJ++) {
+										GetEleOrder(ParaPair, 1) |= GetEleOrder(SubEESSuperIndexOrder, midJ);
+										SuperIndexLessFunction(ParaPair, BoolState);
+										if (GetBoolElement(BoolState)) {
+											break;
+										}
+										else {
+											SwapElementFunction(GetEleOrder(SubEESSuperIndexOrder, midJ - 1),
+												GetEleOrder(SubEESSuperIndexOrder, midJ));
+											SwapElementFunction(GetEleOrder(SubEESAddressOrder, midJ - 1),
+												GetEleOrder(SubEESAddressOrder, midJ));
+											unsigned int midUInt = SubEESIndexOrder[midJ - 1];
+											SubEESIndexOrder[midJ - 1] = SubEESIndexOrder[midJ];
+											SubEESIndexOrder[midJ] = midUInt;
+										}
+									}
+								}
+
+								GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSort)).MapActive(
+									EmptyElement,
+									Range
+								);
+							}
+
+							GetEleOrder(ParaPair, 0) |= AddressElement;
+							GetEleOrder(ParaPair, 1) |= GetEleOrder(*ElePointer, SubEESEle);
+							GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+								Range, EESSubEES), midI), SubEESMap), NewSubEESAddress)).MapActive(
+									EmptyElement,
+									ZeroElement
+								);
+							GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+								Range, EESSubEES), midI), SubEESMap), NextSubEESAddress)).MapActive(
+									ParaPair,
+									ZeroElement
+								);
+							GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+								Range, EESSubEES), midI), SubEESMap), ReleaseSubEESAddress)).MapActive(
+									ParaPair,
+									AddressElement
+								);
+							AddressElement &= ZeroElement;
+						}
+					}
+					catch (Element& ExcElement) {
+
+					}
+				}
+
+				GetMapElement(GetEleOrder(GetEleOrder(
+					*ElePointer, SubEESMap), ReleaseSubEESAddress)).MapActive(
+						EmptyElement,
+						AddressElement
+					);
+			}
+			catch (Element& ExcElement) {
+
+			}
+		}
+
+		Element LeastUInt;
+		NewUIntElementFunction(EmptyElement, LeastUInt);
+
+		GetUIntElement(LeastUInt) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageEnd)) *
+			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageSize)) +
+			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISEnd)) -
+			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISLazySize));
+
+		Element LeastAddress;
+		CopyElementFunction(LeastUInt, LeastAddress);
+
+		Element BackAddress;
+		CopyElementFunction(LeastAddress, BackAddress);
+
+		Element EEAddress;
+		Element AimAddress;
+
+		unsigned int NumberTest = 0;
+
+		unsigned int DEESF_6 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISFirstAddress)).MapActive(
+				EmptyElement,
+				SISAddress
+			);
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISNewAddress)).MapActive(
+				EmptyElement,
+				ZeroElement1
+			);
+
+			while (1) {
+				GetEleOrder(ParaPair, 0) |= SISAddress;
+				GetEleOrder(ParaPair, 1) |= LeastAddress;
+				ElementEqualFunction(ParaPair, BoolState);
+				if (GetBoolElement(BoolState)) {
+					break;
+				}
+				GetEleOrder(ParaPair, 0) |= SISAddress;
+				GetEleOrder(ParaPair, 1) |= Range;
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISGetUInt)).MapActive(
+					ParaPair,
+					EEAddress
+				);
+				GetEleOrder(ParaPair, 0) |= EEAddress;
+				GetEleOrder(ParaPair, 1) |= LeastUInt;
+				UIntLessFunction(ParaPair, BoolState);
+				if (GetBoolElement(BoolState)) {
+					GetEleOrder(ParaPair, 0) |= SISAddress;
+					GetEleOrder(ParaPair, 1) &= EEAddress;
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISPutUInt)).MapActive(
+						ParaPair,
+						Range
+					);
+				}
+				else {
+					GetEleOrder(ParaPair, 0) |= EEAddress;
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, EESEnvironment);
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEGetElement)).MapActive(
+						ParaPair,
+						ZeroElement
+					);
+
+					GetEleOrder(ParaPair, 0) |= BackAddress;
+					GetEleOrder(ParaPair, 1) |= Range;
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISGetUInt)).MapActive(
+						ParaPair,
+						AimAddress
+					);
+
+					GetEleOrder(ParaPair, 0) |= AimAddress;
+					GetEleOrder(ParaPair, 1) &= ZeroElement;
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEPutElement)).MapActive(
+						ParaPair,
+						GetEleOrder(Range, EESEnvironment)
+					);
+
+					GetEleOrder(ParaPair, 0) |= SISAddress;
+					GetEleOrder(ParaPair, 1) &= AimAddress;
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISPutUInt)).MapActive(
+						ParaPair,
+						Range
+					);
+
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEReleaseAddress)).MapActive(
+						EmptyElement,
+						EEAddress
+					);
+
+					GetEleOrder(ParaPair, 0) |= BackAddress;
+					GetEleOrder(ParaPair, 1) |= Range;
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSuccessAddress)).MapActive(
+						ParaPair,
+						ZeroElement1
+					);
+
+					SwapElementFunction(BackAddress, ZeroElement1);
+				}
+
+				GetEleOrder(ParaPair, 0) |= SISAddress;
+				GetEleOrder(ParaPair, 1) |= Range;
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSuccessAddress)).MapActive(
+					ParaPair,
+					ZeroElement1
+				);
+
+				SwapElementFunction(SISAddress, ZeroElement1);
+
+				NumberTest++;
+			}
+		}
+		catch (Element& ExcElement) {
+
+		}
+
+		return true;
+	}
+
+	Map DefragmentElementEnvironmentSearcher(&NullElementSet, &ElementEnvironmentSearcher, DefragmentElementEnvironmentSearcherFunction);
+
+	bool RetainElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int OrderSize;
+
+		Element* ElementPointer = &GetEleOrder(Range, EESSubEES);
+
+		OrderSize = (*ElementPointer).Size / sizeof(Element);
+
+		Element SubEESAddress;
+		Element SISAddress;
+
+		for (midI = 0; midI < OrderSize; midI++) {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(*ElementPointer, midI), SubEESMap), NewSubEESAddress)).MapActive(
+				EmptyElement,
+				SubEESAddress
+			);
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(*ElementPointer, midI), SubEESMap), FESubEESAddress)).MapActive(
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle),
+				SubEESAddress
+			);
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(*ElementPointer, midI), SubEESMap), SubEESRetain)).MapActive(
+				SubEESAddress,
+				GetEleOrder(GetEleOrder(*ElementPointer, midI), SubEESEle)
+			);
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(*ElementPointer, midI), SubEESMap), ReleaseSubEESAddress)).MapActive(
+				EmptyElement,
+				SubEESAddress
+			);
+		}
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISNewAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISFEAddress)).MapActive(
+			Range,
+			SISAddress
+		);
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISRetain)).MapActive(
+			SISAddress,
+			Range
+		);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EERetain)).MapActive(
+			SISAddress,
+			GetEleOrder(Range, EESEnvironment)
+		);
+
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISReleaseAddress)).MapActive(
+			EmptyElement,
+			SISAddress
+		);
+
+		return true;
+	}
+
+	Map RetainElementEnvironmentSearcher(&NullElementSet, &ElementEnvironmentSearcher, RetainElementEnvironmentSearcherFunction);
+
+	bool ReleaseElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < 7; midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), midI));
+		}
+		
+		for (midI = 0; midI < 1; midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EESParameter), midI));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EESParameter));
+
+		for (midI = 0; midI < 2; midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EESGetMap), midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EESGetMap));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return false;
+	}
+	
+	Map ReleaseElementEnvironmentSearcher(&NullElementSet, &ElementEnvironmentSearcher, ReleaseElementEnvironmentSearcherFunction);
+
+	bool SelectEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int PageSize, PageEnd, End;
+
+		bool BoolState;
+
+		PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageSize));
+		Element PageOrder;
+		PageOrder |= GetEleOrder(GetEleOrder(Domain, 1), SISOrder);
+		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageEnd));
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISEnd));
+
+		Element ComparePair;
+		NewOrderedPairFunction(EmptyElement, ComparePair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		GetEleOrder(ComparePair, 0) |= GetEleOrder(Domain, 0);
+
+		unsigned int AddressEnd = PageEnd * PageSize + End;
+		unsigned int AddressStart = 0;
+		unsigned int midAddress, Address1, Address2;
+
+		while (AddressStart < AddressEnd) {
+			char CharTest = GetEleOrder(Domain, 0).KeySpace[0];
+			midAddress = (AddressStart + AddressEnd) / 2;
+			Address1 = midAddress / PageSize;
+			Address2 = midAddress % PageSize;
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1), NullElementSet)) {
+				BoolState = false;
+				for (midI = midAddress - 1; midI >= AddressStart && midI != UINT_MAX; midI--) {
+					Address1 = midI / PageSize;
+					Address2 = midI % PageSize;
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1), NullElementSet)) {
+						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1);
+						ElementEqualFunction(ComparePair, BoolElement);
+						if (GetBoolElement(BoolElement)) {
+							GetUIntElement(Range) = midI;
+							ZeroElementFunction(EmptyElement, PageOrder);
+							return true;
+						}
+						SuperIndexLessFunction(ComparePair, BoolElement);
+						if (GetBoolElement(BoolElement)) {
+							AddressEnd = midI;
+							BoolState = true;
+							break;
+						}
+					}
+				}
+				if (BoolState) {
+					continue;
+				}
+				for (midI = midAddress + 1; midI < AddressEnd; midI++) {
+					Address1 = midI / PageSize;
+					Address2 = midI % PageSize;
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1), NullElementSet)) {
+						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1);
+						ElementEqualFunction(ComparePair, BoolElement);
+						if (GetBoolElement(BoolElement)) {
+							GetUIntElement(Range) = midI;
+							ZeroElementFunction(EmptyElement, PageOrder);
+							return true;
+						}
+						SuperIndexLessFunction(ComparePair, BoolElement);
+						if (GetBoolElement(BoolElement)) {
+							GetUIntElement(Range) = UINT_MAX;
+							ZeroElementFunction(EmptyElement, PageOrder);
+							return true;
+						}
+						else {
+							AddressStart = midI + 1;
+							BoolState = true;
+							break;
+						}
+					}
+				}
+				if (BoolState == true) {
+					continue;
+				}
+				GetUIntElement(Range) = UINT_MAX;
+				return true;
+			}
+			else {
+				GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(PageOrder, Address1), Address2 << 1);
+				ElementEqualFunction(ComparePair, BoolElement);
+				if (GetBoolElement(BoolElement)) {
+					GetUIntElement(Range) = midAddress;
+					ZeroElementFunction(EmptyElement, PageOrder);
+					return true;
+				}
+				SuperIndexLessFunction(ComparePair, BoolElement);
+				if (GetBoolElement(BoolElement)) {
+					AddressEnd = midAddress;
+				}
+				else {
+					AddressStart = midAddress + 1;
+				}
+			}
+		}
+
+		GetUIntElement(Range) = UINT_MAX;
+		ZeroElementFunction(EmptyElement, PageOrder);
+		return true;
+	}
+
+	Map SelectEES_SIS(&OrderedPairSet, &UIntSet, SelectEES_SISFunction);
+
+	bool NextEES_SISFunction(Element& Domain, Element& Range)
+	{
+		UIntToSuperIndexFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISNextAddress), Range);
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISNextAddress))++;
+		return true;
+	}
+
+	Map NextEES_SIS(&ElementEnvironmentSearcher, &NullElementSet, NextEES_SISFunction);
+
+	bool LoginEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int PageSize, PageEnd, End, PageOrderEnd;
+
+		PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageSize));
+
+		Element* PageOrder = &GetEleOrder(GetEleOrder(Domain, 1), SISOrder);
+
+		PageOrderEnd = PageOrder->Size / sizeof(Element);
+		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageEnd));
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISEnd));
+
+		Element midUIntElement;
+		NewUIntElementFunction(EmptyElement, midUIntElement);
+		Element SuperIndex;
+		Element ParameterPair;
+		NewOrderedPairFunction(EmptyElement, ParameterPair);
+
+		unsigned int LEES_SISF_0 = __LINE__ + 1;
+		/*
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESMap), SISMap), SISSelect)).MapActive(
+				Domain, midUIntElement
+			);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair, 1)) = LEES_SISF_0;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& midException) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+
+		if (GetUIntElement(midUIntElement) != UINT_MAX) {
+			Element midException;
+			NewException_ESMDefaultFunction(EmptyElement, midException);
+			GetESMException(midException) = ExcESMLoginDuplicate;
+			throw midException;
+		}
+		*/
+
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(*PageOrder, PageEnd), (End << 1) | 0x1));
+
+		unsigned int LEES_SISF_1 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESGetMap), SISMap), SISNext)).MapActive(
+				GetEleOrder(Domain, 1), SuperIndex
+			);
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair, 1)) = LEES_SISF_1;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& midException) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+
+		CopyElementFunction(SuperIndex, Range);
+
+		GetEleOrder(GetEleOrder(*PageOrder, PageEnd), End << 1) &= SuperIndex;
+
+		End++;
+		if (End == PageSize) {
+			End = 0;
+			PageEnd++;
+			if (PageEnd == PageOrderEnd) {
+				unsigned int Step = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISRetainSize));
+				Element midEle;
+				Element midUIntElement;
+				NewUIntElementFunction(EmptyElement, midUIntElement);
+				GetUIntElement(midUIntElement) = Step + PageEnd;
+				UIntNewElementOrderFunction(midUIntElement, midEle);
+
+				for (midI = 0; midI < PageEnd; midI++) {
+					GetEleOrder(midEle, midI) &= GetEleOrder(*PageOrder, midI);
+				}
+				GetUIntElement(midUIntElement) = PageSize << 1;
+				for (midI; midI < PageEnd + Step; midI++) {
+					UIntNewElementOrderFunction(midUIntElement, GetEleOrder(midEle, midI));
+				}
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Domain, 1), SISOrder));
+				GetEleOrder(GetEleOrder(Domain, 1), SISOrder) &= midEle;
+			}
+		}
+
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter),SISParameter), SISPageEnd)) = PageEnd;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter),SISParameter), SISEnd)) = End;
+
+		return true;
+	}
+
+	Map LoginEES_SIS(&OrderedPairSet, &NullElementSet, LoginEES_SISFunction);
+
+	bool LogoutEES_SISFunction(Element& Domain, Element& Range)
+	{
+		Element AddressElement;
+		NewUIntElementFunction(EmptyElement, AddressElement);
+
+		unsigned int LEES_SISF_0 = __LINE__ + 1;
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESGetMap), SISMap), SISSelect)).MapActive(
+				Domain,
+				AddressElement
+			);
+		}
+		catch (Element ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair, 1)) = LEES_SISF_0;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+
+		if (GetUIntElement(AddressElement) == UINT_MAX) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+
+		unsigned int Address = GetUIntElement(AddressElement);
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageSize));
+
+		unsigned int LEES_SISF_1 = __LINE__ + 1;
+		try {
+			ReleaseElementFunction(EmptyElement,
+				GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SISOrder),
+					Address / PageSize),
+					(Address % PageSize) << 1));
+		}
+		catch (Element& ExceptionElement) {
+			try {
+				Element ElementPair;
+				NewOrderedPairFunction(EmptyElement, ElementPair);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+				GetUIntElement(GetEleOrder(ElementPair, 1)) = LEES_SISF_1;
+				GetEleOrder(ElementPair, 0) &= ExceptionElement;
+				throw ElementPair;
+			}
+			catch (Element& ExcExcElement) {
+				throw Element(ExceptionCode::ExceptionException, nullptr);
+			}
+		}
+
+		GetUIntElement(Range) = Address;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISLazySize))++;
+
+		return true;
+	}
+
+	Map LogoutEES_SIS(&OrderedPairSet, &UIntSet , LogoutEES_SISFunction);
+
+	bool SortEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI, midJ;
+		unsigned int IndexEnd;
+		unsigned int End, PageEnd;
+		unsigned int PageSize;
+		unsigned int OrderSize;
+
+		unsigned int midAddressL;
+		unsigned int midAddressNL;
+
+		Element* PageOrder = &GetEleOrder(Range, SISOrder);
+		OrderSize = (*PageOrder).Size / sizeof(Element);
+
+		PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageSize));
+
+		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageEnd));
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISEnd));
+		IndexEnd = PageEnd * PageSize + End;
+
+		Element ComparePair;
+		NewOrderedPairFunction(EmptyElement, ComparePair);
+		Element BoolState;
+		NewBoolElementFunction(EmptyElement, BoolState);
+
+		bool SwapState;
+
+		for (midI = IndexEnd - 1; midI != 0; midI--) {
+			midAddressL = midAddressNL = 0;
+			SwapState = true;
+			for (midJ = 0; midJ < midI; midJ++) {
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1), NullElementSet)) {
+					if (midAddressL != UINT_MAX) {
+						GetEleOrder(ComparePair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1);
+						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1);
+						UIntGreaterFunction(ComparePair, BoolState);
+						if (GetBoolElement(BoolState)) {
+							SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1),
+								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1));
+							SwapState = false;
+						}
+					}
+					midAddressL = midJ;
+				}
+				else {
+					if (midAddressNL != UINT_MAX) {
+						GetEleOrder(ComparePair, 0) |= GetEleOrder(GetEleOrder(*PageOrder, midAddressNL / PageSize), (midAddressNL % PageSize) << 1);
+						GetEleOrder(ComparePair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1);
+						SuperIndexGreaterFunction(ComparePair, BoolState);
+						if (GetBoolElement(BoolState)) {
+							SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressNL / PageSize), (midAddressNL % PageSize) << 1),
+								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), (midJ % PageSize) << 1));
+							SwapElementFunction(GetEleOrder(GetEleOrder(*PageOrder, midAddressL / PageSize), ((midAddressL % PageSize) << 1) | 0x1),
+								GetEleOrder(GetEleOrder(*PageOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1));
+							SwapState = false;
+						}
+					}
+					midAddressNL = midJ;
+				}
+			}
+			if (SwapState) {
+				break;
+			}
+		}
+
+		return true;
+	}
+
+	Map SortEES_SIS(&NullElementSet, &ElementEnvironmentSearcher, SortEES_SISFunction);
+
+	bool DefragmentEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI, midJ;
+
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISEnd));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageSize));
+		unsigned int OrderSize = PageEnd * PageSize + End;
+
+		bool SwapState;
+
+		Element* EleOrder = &GetEleOrder(Range, SISOrder);
+
+		for (midI = OrderSize - 1; midI != 0; midI--) {
+			SwapState = false;
+			for (midJ = 0; midJ < midI; midJ++) {
+				if (NullElementSetTest(
+					GetEleOrder(GetEleOrder(*EleOrder, midJ / PageSize), (midJ % PageSize) << 1), NullElementSet) &&
+					!NullElementSetTest(
+					GetEleOrder(GetEleOrder(*EleOrder, (midJ + 1) / PageSize), ((midJ + 1) % PageSize) << 1), NullElementSet)) {
+					SwapElementFunction(
+						GetEleOrder(GetEleOrder(*EleOrder, midJ / PageSize), (midJ % PageSize) << 1),
+						GetEleOrder(GetEleOrder(*EleOrder, (midJ + 1) / PageSize), ((midJ + 1) % PageSize) << 1)
+					);
+					SwapElementFunction(
+						GetEleOrder(GetEleOrder(*EleOrder, midJ / PageSize), ((midJ % PageSize) << 1) | 0x1),
+						GetEleOrder(GetEleOrder(*EleOrder, (midJ + 1) / PageSize), (((midJ + 1) % PageSize) << 1) | 0x1)
+					);
+					SwapState = true;
+				}
+			}
+			if (!SwapState) {
+				break;
+			}
+		}
+
+		return true;
+	}
+
+	Map DefragmentEES_SIS(&NullElementSet, &ElementEnvironmentSearcher, &DefragmentEES_SISFunction);
+
+	bool GetSuperIndexEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 1), SISOrder), Address / PageSize), (Address % PageSize) << 1);
+		return true;
+	}
+
+	Map GetSuperIndexEES_SIS(&OrderedPairSet, &NullElementSet, GetSuperIndexEES_SISFunction);
+
+	bool GetUIntEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 1), SISOrder), Address / PageSize), ((Address % PageSize) << 1) | 0x1);
+		return true;
+	}
+
+	Map GetUIntEES_SIS(&OrderedPairSet, &NullElementSet, GetUIntEES_SISFunction);
+
+	bool PutSuperIndexEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, SISOrder), Address / PageSize), (Address % PageSize) << 1) &= GetEleOrder(Domain, 1);
+		return true;
+	}
+
+	Map PutSuperIndexEES_SIS(&OrderedPairSet, &ElementEnvironmentSearcher, PutSuperIndexEES_SISFunction);
+
+	bool PutUIntEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, SISOrder), Address / PageSize), ((Address % PageSize) << 1) | 0x1) &= GetEleOrder(Domain, 1);
+		return true;
+	}
+
+	Map PutUIntEES_SIS(&OrderedPairSet, &ElementEnvironmentSearcher, PutUIntEES_SISFunction);
+
+	bool EES_SISGetLeastSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISPageSize));
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISPageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISEnd));
+		unsigned int LazySize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISLazySize));
+
+		Element midUIntElement;
+		NewUIntElementFunction(EmptyElement, midUIntElement);
+		
+		GetUIntElement(midUIntElement) = PageSize * PageEnd + End - LazySize;
+		UIntToSuperIndexFunction(midUIntElement, Range);
+		
+		return true;
+	}
+
+	Map EES_SISGetLeastSuperIndex(&ElementEnvironmentSearcher, &NullElementSet, EES_SISGetLeastSuperIndexFunction);
+
+	bool EES_SISRetainFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageSize));
+
+		unsigned int PageOrderSize = GetEleOrder(Range, SISOrder).Size / sizeof(Element);
+		
+		Element* OrderPointer = &GetEleOrder(Range, SISOrder);
+
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageEnd));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISEnd));
+		unsigned int LazyEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISLazySize));
+		unsigned int OrderSize = PageEnd * PageSize + End;
+		unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISRetainSize));
+
+		unsigned int AimSize = GetUIntElement(Domain);
+		unsigned int AimPageSize = (AimSize + RetainSize * PageSize - 1) / PageSize + 1;
+
+		unsigned int NewLazySize;
+
+		if (AimSize > OrderSize) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+		else {
+			for (midI = OrderSize - 1; midI >= AimSize && midI != UINT_MAX; midI--) {
+				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), (midI % PageSize) << 1), NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), (midI % PageSize) << 1));
+				}
+				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), ((midI % PageSize) << 1) | 0x1), NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), ((midI % PageSize) << 1) | 0x1));
+				}
+			}
+			NewLazySize = 0;
+			for (midI; midI != UINT_MAX; midI--) {
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), (midI % PageSize) << 1), NullElementSet)) {
+					NewLazySize++;
+				}
+			}
+		}
+
+		if (AimPageSize < PageOrderSize) {
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = AimPageSize;
+			Element midEleOrder;
+			UIntNewElementOrderFunction(UIntElement, midEleOrder);
+			for (midI = 0; midI < AimPageSize; midI++) {
+				GetEleOrder(midEleOrder, midI) &= GetEleOrder(GetEleOrder(Range, SISOrder), midI);
+			}
+			for (midI; midI < PageOrderSize; midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SISOrder), midI));
+			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SISOrder));
+			GetEleOrder(Range, SISOrder) &= midEleOrder;
+		}
+
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageEnd)) = GetUIntElement(Domain) / PageSize;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISEnd)) = GetUIntElement(Domain) % PageSize;
+
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISLazySize)) = NewLazySize;
+
+		return true;
+	}
+
+	Map EES_SISRetain(&UIntSet, &ElementEnvironmentSearcher, EES_SISRetainFunction);
+
+	bool EES_SISAddressNextFunction(Element& Domain, Element& Range)
+	{
+		UIntSuccessFunction(GetEleOrder(Domain, 0), Range);
+		return true;
+	}
+
+	Map EES_SISAddressNext(&OrderedPairSet, &UIntSet, EES_SISAddressNextFunction);
+
+	bool EES_SISFEAddressFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISPageEnd))
+			* GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISPageSize))
+			+ GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISEnd))
+			- GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESParameter), SISParameter), SISLazySize));
+		return true;
+	}
+
+	Map EES_SISFEAddress(&ElementEnvironmentSearcher, &UIntSet, EES_SISFEAddressFunction);
+
+	bool ReleaseEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageOrderSize = GetEleOrder(Range, SISOrder).Size / sizeof(Element);
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageSize));
+
+		unsigned int End = PageOrderSize * PageSize;
+
+		unsigned int midI;
+
+		for (midI = 0; midI < End; midI++) {
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), (midI % PageSize) << 1), NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), (midI % PageSize) << 1));
+			}
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), ((midI % PageSize) << 1) | 0x1), NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SISOrder), midI / PageSize), ((midI % PageSize) << 1) | 0x1));
+			}
+		}
+
+		for (midI = 0; midI < PageOrderSize; midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SISOrder), midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SISOrder));
+
+		return true;
+	}
+
+	Map ReleaseEES_SIS(&NullElementSet, &ElementEnvironmentSearcher, ReleaseEES_SISFunction);
+
+	bool SuperIndexDictionariesTest(Element& Ele, Set& S)
+	{
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(Ele); midI++) {
+				if (!SuperIndexSetTest(GetEleOrder(Ele, midI), SuperIndexSet)) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		return false;
+	}
+
+	Set SuperIndexDictionaries(EmptyElement, SuperIndexDictionariesTest);
+
+	bool NewSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		UIntNewElementOrderFunction(Domain, Range);
+
+		return true;
+	}
+
+	Map NewSuperIndexDictionaries(&UIntSet, &NullElementSet, NewSuperIndexDictionariesFunction);
+
+	bool SetSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 0))), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 0))));
+
+		return true;
+	}
+
+	Map SetSuperIndexDictionaries(&OrderedPairSet, &SuperIndexDictionaries, SetSuperIndexDictionariesFunction);
+
+	bool GetSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 1), GetUIntElement(GetEleOrder(Domain, 0))), Range);
+
+		return true;
+	}
+
+	Map GetSuperIndexDictionaires(&OrderedPairSet, &NullElementSet, GetSuperIndexDictionariesFunction);
+
+	bool ReleaseSuperIndexDictionariesFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseSuperIndexDictionaries(&NullElementSet, &SuperIndexDictionaries, ReleaseSuperIndexDictionariesFunction);
+
+	namespace Code_Test {
+		bool EESTotalTestFunction(Element& Domain, Element& Range)
+		{
+			unsigned int midI;
+
+			Element BoolElement;
+			Element UIntElement;
+
+			NewBoolElementFunction(EmptyElement, BoolElement);
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element EESElement;
+
+			Element ParameterPair;
+			NewOrderedPairFunction(EmptyElement, ParameterPair);
+			Element ParameterOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParameterOrder);
+
+			Element SubEESSuperIndex;
+			Element SubEESSuperIndex8Bit;
+
+			NewElementEnvironmentFunction(EmptyElement, GetEleOrder(ParameterPair, 0));
+			ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
+
+			NewElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+
+			PutEESEnvironmentFunction(ParameterPair, EESElement);
+
+			Element ZeroElement;
+			Element SubEESElement;
+
+			NewLexOrderEESDefaultParameterFunction(EmptyElement, ZeroElement);
+			NewLexOrderEESFunction(ZeroElement, SubEESElement);
+
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ZeroElement);
+
+			GetUIntElement(UIntElement) = 1;
+			UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+			CopyElementFunction(SubEESSuperIndex, GetEleOrder(ZeroElement, 0));
+			GetEleOrder(ZeroElement, 1) &= SubEESElement;
+			LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ZeroElement, 2));
+
+			LoginSubEESEESFunction(ZeroElement, EESElement);
+
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ZeroElement);
+
+			New8BitSearcherFunction(EmptyElement, SubEESElement);
+
+			GetUIntElement(UIntElement) = 2;
+			UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex8Bit);
+			CopyElementFunction(SubEESSuperIndex8Bit, GetEleOrder(ZeroElement, 0));
+			GetEleOrder(ZeroElement, 1) &= SubEESElement;
+			LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ZeroElement, 2));
+
+			LoginSubEESEESFunction(ZeroElement, EESElement);
+
+			Element NameTemplate;
+			GetUIntElement(UIntElement) = 7;
+			ResizeElementFunction(UIntElement, NameTemplate);
+
+			NameTemplate.KeySpace[0] = 'N';
+			NameTemplate.KeySpace[1] = 'a';
+			NameTemplate.KeySpace[2] = 'm';
+			NameTemplate.KeySpace[3] = 'e';
+			NameTemplate.KeySpace[4] = '0';
+			NameTemplate.KeySpace[5] = '0';
+			NameTemplate.KeySpace[6] = '\0';
+
+			Element _8BitTemplate;
+			New8BitElementFunction(EmptyElement, _8BitTemplate);
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex;
+			GetEleOrder(ParameterPair, 1) |= NameTemplate;
+
+			for (midI = 0; midI < 100; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI / 10;
+				NameTemplate.KeySpace[5] = '0' + midI % 10;
+
+				LoginElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			NameTemplate.KeySpace[5] = '0';
+			for (midI = 0; midI < 10; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI;
+
+				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			for (midI = 0; midI < 10; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI;
+
+				LoginElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+
+				SortElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+			}
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= _8BitTemplate;
+			for (midI = 1; midI < 11; midI++) {
+				Get8BitElement(_8BitTemplate) = midI;
+
+				LoginElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= _8BitTemplate;
+			for (midI = 1; midI < 11; midI += 2) {
+				Get8BitElement(_8BitTemplate) = midI;
+
+				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			SortElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+
+			DefragmentElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+
+			RetainElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+
+			NameTemplate.KeySpace[4] = '0' + 0;
+			NameTemplate.KeySpace[5] = '0' + 0;
+			GetEleOrder(ParameterOrder, 0) |= SubEESSuperIndex;
+			GetEleOrder(ParameterOrder, 1) |= NameTemplate;
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			NewUIntElementFunction(EmptyElement, ZeroElement);
+			GetUIntElement(ZeroElement) = 100;
+
+			GetEleOrder(ParameterOrder, 2) &= ZeroElement;
+			PutElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
+
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			unsigned int UIntTest = GetUIntElement(ZeroElement);
+
+			ReleaseElementFunction(EmptyElement, ZeroElement);
+		
+			Get8BitElement(_8BitTemplate) = 2;
+			GetEleOrder(ParameterOrder, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterOrder, 1) |= _8BitTemplate;
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			NewUIntElementFunction(EmptyElement, ZeroElement);
+			GetUIntElement(ZeroElement) = 100;
+
+			GetEleOrder(ParameterOrder, 2) &= ZeroElement;
+			PutElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
+
+			GetEleOrder(ParameterOrder, 2) |= EESElement;
+			GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
+
+			UIntTest = GetUIntElement(ZeroElement);
+
+			ReleaseElementFunction(EmptyElement, ZeroElement);
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex;
+			GetEleOrder(ParameterPair, 1) |= NameTemplate;
+			for (midI = 0; midI < 100; midI++) {
+				NameTemplate.KeySpace[4] = '0' + midI / 10;
+				NameTemplate.KeySpace[5] = '0' + midI % 10;
+
+				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= _8BitTemplate;
+			for (midI = 2; midI < 11; midI += 2) {
+				Get8BitElement(_8BitTemplate) = midI;
+
+				LogoutElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+			}
+
+			Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(EESElement, SISOrder), 105 / 16), (105 % 16) << 1);
+
+			SortElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+
+			RetainElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex;
+			GetEleOrder(ParameterPair, 1) |= EESElement;
+			LogoutSubEESEESFunction(ParameterPair, ZeroElement);
+
+			ReleaseLexOrderEESFunction(EmptyElement, ZeroElement);
+
+			GetEleOrder(ParameterPair, 0) |= SubEESSuperIndex8Bit;
+			GetEleOrder(ParameterPair, 1) |= EESElement;
+			LogoutSubEESEESFunction(ParameterPair, ZeroElement);
+
+			Release8BitSearcherFunction(EmptyElement, ZeroElement);
+
+			GetEESEnvironmentFunction(EESElement, ZeroElement);
+
+			ReleaseElementEnvironmentFunction(EmptyElement, ZeroElement);
+
+			ReleaseElementEnvironmentSearcherFunction(EmptyElement, EESElement);
+			
+			return true;
+		}
+
+		Map EESTotalTest(&NullElementSet, &NullElementSet, EESTotalTestFunction);
+	}
+}
