@@ -101,6 +101,10 @@ constexpr unsigned int		EESGetMap		= 4;
 
 	extern Map NewEES_SISOrder;
 
+	bool NewEES_SISMapFunction(Element& Domain, Element& Range);
+
+	extern Map NewEES_SISMap;
+
 	bool PutEESEnvironmentFunction(Element& Domain, Element& Range);
 
 	extern Map PutEESEnvironment;

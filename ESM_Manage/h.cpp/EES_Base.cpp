@@ -124,33 +124,7 @@ namespace Q_A {
 		GetUIntElement(midUIntElement) = MapOrderSize;
 		UIntNewElementOrderFunction(midUIntElement, GetEleOrder(Range, EESGetMap));
 
-		GetUIntElement(midUIntElement) = SISMapSize;
-		UIntNewElementOrderFunction(midUIntElement, GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap));
-
-		EleOrderPointer = &GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap);
-
-		for (midI = 0; midI < SISMapSize; midI++) {
-			GetEleOrder(*EleOrderPointer, midI).Size = sizeof(Map);
-		}
-
-		GetEleOrder(*EleOrderPointer, SISTest				).KeySpace = (char*)&SuperIndexSearcherTest;
-		GetEleOrder(*EleOrderPointer, SISNext				).KeySpace = (char*)&NextEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISSelect				).KeySpace = (char*)&SelectEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISLogin				).KeySpace = (char*)&LoginEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISLogout				).KeySpace = (char*)&LogoutEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISSort				).KeySpace = (char*)&SortEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISGetLeastSI			).KeySpace = (char*)&EES_SISGetLeastSuperIndex;
-		GetEleOrder(*EleOrderPointer, SISRetain				).KeySpace = (char*)&EES_SISRetain;
-		GetEleOrder(*EleOrderPointer, SISNewAddress			).KeySpace = (char*)&NewUIntElement;
-		GetEleOrder(*EleOrderPointer, SISFirstAddress		).KeySpace = (char*)&UIntZero;
-		GetEleOrder(*EleOrderPointer, SISSuccessAddress		).KeySpace = (char*)&EES_SISAddressNext;
-		GetEleOrder(*EleOrderPointer, SISReleaseAddress		).KeySpace = (char*)&ReleaseElement;
-		GetEleOrder(*EleOrderPointer, SISDefragment			).KeySpace = (char*)&DefragmentEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISGetSuperIndex		).KeySpace = (char*)&GetSuperIndexEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISGetUInt			).KeySpace = (char*)&GetUIntEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISPutSuperIndex		).KeySpace = (char*)&PutSuperIndexEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISPutUInt			).KeySpace = (char*)&PutUIntEES_SIS;
-		GetEleOrder(*EleOrderPointer, SISFEAddress			).KeySpace = (char*)&EES_SISFEAddress;
+		NewEES_SISMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap));
 		
 		return true;
 	}
@@ -203,6 +177,42 @@ namespace Q_A {
 	}
 
 	Map NewEES_SISOrder(&NullElementSet, &NullElementSet, NewEES_SISOrderFunction);
+
+	bool NewEES_SISMapFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = SISMapSize;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		unsigned int midI;
+		for (midI = 0; midI < SISMapSize; midI++) {
+			GetEleOrder(Range, midI).Size = sizeof(Map);
+		}
+
+		GetEleOrder(Range, SISTest).KeySpace			= (char*)&SuperIndexSearcherTest;
+		GetEleOrder(Range, SISNext).KeySpace			= (char*)&NextEES_SIS;
+		GetEleOrder(Range, SISSelect).KeySpace			= (char*)&SelectEES_SIS;
+		GetEleOrder(Range, SISLogin).KeySpace			= (char*)&LoginEES_SIS;
+		GetEleOrder(Range, SISLogout).KeySpace			= (char*)&LogoutEES_SIS;
+		GetEleOrder(Range, SISSort).KeySpace			= (char*)&SortEES_SIS;
+		GetEleOrder(Range, SISGetLeastSI).KeySpace		= (char*)&EES_SISGetLeastSuperIndex;
+		GetEleOrder(Range, SISRetain).KeySpace			= (char*)&EES_SISRetain;
+		GetEleOrder(Range, SISNewAddress).KeySpace		= (char*)&NewUIntElement;
+		GetEleOrder(Range, SISFirstAddress).KeySpace	= (char*)&UIntZero;
+		GetEleOrder(Range, SISSuccessAddress).KeySpace	= (char*)&EES_SISAddressNext;
+		GetEleOrder(Range, SISReleaseAddress).KeySpace	= (char*)&ReleaseElement;
+		GetEleOrder(Range, SISDefragment).KeySpace		= (char*)&DefragmentEES_SIS;
+		GetEleOrder(Range, SISGetSuperIndex).KeySpace	= (char*)&GetSuperIndexEES_SIS;
+		GetEleOrder(Range, SISGetUInt).KeySpace			= (char*)&GetUIntEES_SIS;
+		GetEleOrder(Range, SISPutSuperIndex).KeySpace	= (char*)&PutSuperIndexEES_SIS;
+		GetEleOrder(Range, SISPutUInt).KeySpace			= (char*)&PutUIntEES_SIS;
+		GetEleOrder(Range, SISFEAddress).KeySpace		= (char*)&EES_SISFEAddress;
+		return true;
+	}
+
+	Map NewEES_SISMap(&NullElementSet, &NullElementSet, NewEES_SISMapFunction);
 
 	bool PutEESEnvironmentFunction(Element& Domain, Element& Range)
 	{

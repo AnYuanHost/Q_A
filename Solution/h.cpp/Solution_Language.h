@@ -3,7 +3,10 @@
 
 namespace Q_A {
 	namespace Solution_Language_Struct {
-
+		constexpr unsigned int SL_FirstMap					= 0;
+		constexpr unsigned int SL_SecoundMap				= 1;
+		constexpr unsigned int SL_FirstMapParameter			= 2;
+		constexpr unsigned int SL_SecoundMapParameter		= 3;
 	}
 
 	bool FstreamSolutionLanguageTestFunction(Element& Domain, Element& Range);

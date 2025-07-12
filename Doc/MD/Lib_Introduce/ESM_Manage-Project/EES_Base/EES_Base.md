@@ -11,14 +11,17 @@
 * [NewElementEnvironmentSearcher](NewElementEnvironmentSearcher.md)
 * [NewEES_SISParameter](NewEES_SISParameter.md)
 * [NewEES_SISOrder](NewEES_SISOrder.md)
+* [NewEES_SISMap](NewEES_SISMap.md)
 
 ***
 
 * [PutEESEnvironment](PutEESEnvironment.md)
 * [GetEESEnvironment](GetEESEnvironment.md)
+
+***
+
 * [LoginSubEESEES](LoginSubEESEES.md)
 * [LogoutSubEESEES](LogoutSubEESEES.md)
-* [LoginElementEnvironmentSearcher](LoginElementEnvironmentSearcher.md)
 
 ***
 
