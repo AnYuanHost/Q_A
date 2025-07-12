@@ -1,0 +1,25 @@
+{
+	SolutionTest1
+	( Key1 ( Key2 ) )
+	( ( Key3 ) Key4 )
+	Pending
+}
+{
+	[
+		SolutionTest2
+		( Key1 )
+		( Key1 )
+		Tractable
+
+		SolutionTest3
+		( Key1 )
+		( Key2 )
+		Pending
+	]
+	[
+		SolutionTest4
+		( Key1 )
+		( Key2 )
+		Tractable
+	]
+}

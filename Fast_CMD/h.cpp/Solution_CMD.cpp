@@ -1,54 +1,42 @@
 #include"Solution_CMD.h"
 
 namespace Q_A {
-
-	bool SolutionManageMainFunction(Element& Domain, Element& Range)
+	bool SolutionCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
-		unsigned int MenuIndex = 0;
+		system("cls");
 
-		unsigned int SwitchIndex;
+		std::cout << "Here is the list about Solution CMD.\n";
 
-		Element SolutionManage;
+		std::cout << "1. Solution Language Manage.\n";
 
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
+		std::cout << "2. Return.\n";
 
-		Element ParaOrder;
-		GetUIntElement(UIntElement) = 5;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		return true;
+	}
 
-		while (1) {
+	Map SolutionCMDMainPrintf(&NullElementSet, &NullElementSet, SolutionCMDMainPrintfFunction);
 
-			switch (MenuIndex) {
-			case 0:
+	bool SolutionCMDMainFunction(Element& Domain, Element& Range)
+	{
+		unsigned int SwitchUInt;
 
-				PrintfSolutionManageMenu_1Function(EmptyElement, EmptyElement);
+		bool WhileState;
 
-				std::cin >> SwitchIndex;
+		WhileState = true;
 
-				switch (SwitchIndex) {
+		while (WhileState) {
 
-				case 1:
-					ImportSolutionManageMainFunction(Domain, SolutionManage);
-					if (!NullElementSetTest(SolutionManage, NullElementSet)) {
-						MenuIndex = 1;
-					}
-					break;
-				case 2:
-					NewSolutionManageMainFunction(Domain, SolutionManage);
-					if (!NullElementSetTest(SolutionManage, NullElementSet)) {
-						MenuIndex = 1;
-					}
-					break;
-				case 3:
-					return true;
-				default:
-					break;
-				}
-				break;
+			SolutionCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
 			case 1:
+				SolutionLanguageCMDMainFunction(Domain, EmptyElement);
 				break;
-
+			default:
+				WhileState = false;
+				break;
 			}
 
 		}
@@ -56,79 +44,126 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionManageMain(&NullElementSet, &NullElementSet, SolutionManageMainFunction);
+	Map SolutionManageMain(&ElementOrderSet, &NullElementSet, SolutionCMDMainFunction);
 
-	bool PrintfSolutionManageMenu_1Function(Element& Domain, Element& Range)
+	bool SolutionLanguageCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
 		system("cls");
 
-		std::cout << "You Must Either Import a Solution or Create One\n";
+		std::cout << "Here is list about Solution Language CMD.\n";
 
-		std::cout << "1. Import\n";
+		std::cout << "1. Solution Language Test.\n";
 
-		std::cout << "2. Create\n";
-
-		std::cout << "3. Return\n";
+		std::cout << "2. Return.\n";
 
 		return true;
 	}
 
-	Map PrintSolutionMangeMenu_1(&NullElementSet, &NullElementSet, PrintfSolutionManageMenu_1Function);
+	Map SolutionLanguageCMDMainPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDMainPrintfFunction);
 
-	bool ImportSolutionManageMainFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageCMDMainFunction(Element& Domain, Element& Range)
 	{
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
+		unsigned int SwitchUInt;
 
-		Element ManageSuperIndex;
+		bool WhileState;
 
-		PrintfImportSolutionManageMainFunction(EmptyElement, EmptyElement);
+		WhileState = true;
 
-		std::cin >> GetUIntElement(UIntElement);
+		while (WhileState) {
 
-		UIntToSuperIndexFunction(UIntElement, ManageSuperIndex);
+			SolutionLanguageCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-		Element ParaPair;
-		NewOrderedPairFunction(EmptyElement, ParaPair);
+			std::cin >> SwitchUInt;
 
-		GetEleOrder(ParaPair, 0) |= ManageSuperIndex;
-		GetEleOrder(ParaPair, 1) |= Domain;
+			switch (SwitchUInt) {
+			case 1:
+				SolutionLanguageCMDTestMainFunction(EmptyElement, EmptyElement);
+				break;
+			default:
+				WhileState = false;
+				break;
+			}
+		}
 
-		ImportSolutionManageFunction(ParaPair, Range);
+		return false;
+	}
+
+	Map SolutionLanguageCMDMain(&ElementOrderSet, &NullElementSet, SolutionLanguageCMDMainFunction);
+
+	bool SolutionLanguageCMDTestTruePrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "Format compliant with standards.\n";
+
+		getchar();
+		getchar();
 
 		return true;
 	}
 
-	Map ImportSolutionManageMain(&ElementOrderSet, &NullElementSet, ImportSolutionManageMainFunction);
+	Map SolutionLanguageCMDTestTruePrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDTestTruePrintfFunction);
 
-	bool PrintfImportSolutionManageMainFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageCMDTestFalsePrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "The format is not up to standard.\n";
+
+		getchar();
+		getchar();
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDTestFalsePrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDTestFalsePrintfFunction);
+
+	bool SolutionLanguageCMDTestMainPrintfFunction(Element& Domain, Element& Range)
 	{
 		system("cls");
 
-		std::cout << "Type an unsigned integer, convert it to the corresponding hyperindex, and expand the search from the hyperindex according to the format until the load is complete.\n";
+		std::cout << "Entry the Solution Language txt address.\n";
+
+		std::cout << "Address:\t";
 
 		return true;
 	}
 
-	Map PrintfImportSolutionManageMain(&NullElementSet, &NullElementSet, PrintfImportSolutionManageMainFunction);
+	Map SolutionLanguageCMDTestMainPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDTestMainPrintfFunction);
 
-	bool ImportSolutionManageFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageCMDTestMainFunction(Element& Domain, Element& Range)
 	{
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ParaOrder;
-		GetUIntElement(UIntElement) = 3;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element Address;
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		Element FstreamElement;
+		NewFstreamFunction(EmptyElement, FstreamElement);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		SolutionLanguageCMDTestMainPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetStringElement(StringElement);
+
+		StringToStreamFunction(StringElement, Address);
+
+		OpenFstreamFunction(Address, FstreamElement);
+
+		FstreamSolutionLanguageTestFunction(FstreamElement, BoolElement);
+
+		if (GetBoolElement(BoolElement)) {
+			SolutionLanguageCMDTestTruePrintfFunction(EmptyElement, EmptyElement);
+		}
+		else {
+			SolutionLanguageCMDTestFalsePrintfFunction(EmptyElement, EmptyElement);
+		}
+
+		CloseFstreamFunction(EmptyElement, FstreamElement);
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+		ReleaseFstreamFunction(EmptyElement, FstreamElement);
 
 		return true;
 	}
 
-	Map ImportSolutionManage(&OrderedPairSet, &NullElementSet, ImportSolutionManageFunction);
-
-	bool NewSolutionManageMainFunction(Element& Domain, Element& Range)
-	{
-		return true;
-	}
-
-	Map NewSolutionManageMain(&NullElementSet, &NullElementSet, NewSolutionManageMainFunction);
+	Map SolutionLanguageCMDTestMain(&ElementOrderSet, &NullElementSet, SolutionLanguageCMDTestMainFunction);
 }

@@ -37,7 +37,9 @@ namespace Q_A {
 
 		std::cout << "2. Dictionaries CMD.\n";
 
-		std::cout << "3. Return.\n";
+		std::cout << "3. Solution CMD.\n";
+
+		std::cout << "4. Return.\n";
 
 		return true;
 	}
@@ -62,6 +64,8 @@ namespace Q_A {
 			case 2:
 				DictionariesCMDMainFunction(Domain, EmptyElement);
 				break;
+			case 3:
+				SolutionCMDMainFunction(Domain, EmptyElement);
 			case 12315:
 				TestCMDMainFunction(Domain, EmptyElement);
 				break;

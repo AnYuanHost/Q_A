@@ -4,27 +4,35 @@
 
 namespace Q_A {
 
-	bool SolutionManageMainFunction(Element& Domain, Element& Range);
+	bool SolutionCMDMainPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionManagerMain;
+	extern Map SolutionCMDMainPrintf;
 
-	bool PrintfSolutionManageMenu_1Function(Element& Domain, Element& Range);
+	bool SolutionCMDMainFunction(Element& Domain, Element& Range);
 
-	extern Map PrintfSolutionManageMenu_1;
+	extern Map SolutionCMDMain;
 
-	bool ImportSolutionManageMainFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageCMDMainPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map ImportSolutionManageMain;
+	extern Map SolutionLanguageCMDMainPrintf;
 
-	bool PrintfImportSolutionManageMainFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageCMDMainFunction(Element& Domain, Element& Range);
 
-	extern Map PrintfImportSolutionManageMain;
+	extern Map SolutionLanguageCMDMain;
 
-	bool ImportSolutionManageFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageCMDTestTruePrintfFunction(Element& Domain, Element& Range);
 
-	extern Map ImportSolutionManage;
+	extern Map SolutionLanguageCMDTestTruePrintf;
 
-	bool NewSolutionManageMainFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageCMDTestFalsePrintfFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolutionManageMain;
+	extern Map SolutionLanguageCMDTestFalsePrintf;
+
+	bool SolutionLanguageCMDTestMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDTestMainPrintf;
+
+	bool SolutionLanguageCMDTestMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDTestMain;
 }

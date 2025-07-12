@@ -6,3 +6,4 @@
 #include"AddressCreater.h"
 #include"InformationCreater.h"
 #include"Solution_Manager.h"
+#include"Solution_Language.h"

@@ -26,6 +26,9 @@ namespace Q_A {
 
 	bool FstreamSolutionLanguageJumpSpaceFunction(Element& Domain, Element& Range)
 	{
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
 		bool WhileState;
 
 		char FstreamIn;
@@ -33,14 +36,14 @@ namespace Q_A {
 		WhileState = true;
 
 		while (WhileState) {
-			FstreamSolutionLanguageEOFTestFunction(Domain, Range);
+			FstreamSolutionLanguageEOFTestFunction(Range, BoolElement);
 
-			if (GetBoolElement(Range)) {
-				GetBoolElement(Range) = false;
+			if (GetBoolElement(BoolElement)) {
+				GetBoolElement(BoolElement) = false;
 				return true;
 			}
 
-			FstreamIn = GetFstreamElement(Domain).peek();
+			FstreamIn = GetFstreamElement(Range).peek();
 
 			switch (FstreamIn) {
 			case '\n':
@@ -86,6 +89,8 @@ namespace Q_A {
 
 		switch (InChar) {
 		case '{':
+			std::cout << "{\n";
+
 			break;
 		default:
 			GetBoolElement(Range) = false;
@@ -94,11 +99,12 @@ namespace Q_A {
 
 		InChar = GetFstreamElement(Domain).get();
 
-		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
 		bool WhileState = true;
 
 		while (WhileState) {
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
 			FstreamSolutionLanguageEOFTestFunction(Domain, Range);
 
 			if (GetBoolElement(Range)) {
@@ -142,6 +148,8 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '}') {
+			std::cout << "}\n";
+
 			InChar = GetFstreamElement(Domain).get();
 			GetBoolElement(Range) = true;
 		}
@@ -160,12 +168,14 @@ namespace Q_A {
 
 		InChar = GetFstreamElement(Domain).peek();
 
-		if (InChar != '[') {
+		if (InChar == '[') {
+			std::cout << "[\n";
+
 			InChar = GetFstreamElement(Domain).get();
-			GetBoolElement(Range) = Serial_State;
+			GetBoolElement(Range) = Parallel_State;
 		}
 		else {
-			GetBoolElement(Range) = Parallel_State;
+			GetBoolElement(Range) = Serial_State;
 		}
 
 		return true;
@@ -180,34 +190,52 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '(') {
+			std::cout << "(\n";
+
 			InChar = GetFstreamElement(Domain).get();
 
-			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+			bool WhileState = true;
 
-			FstreamSolutionLanguageEOFTestFunction(Domain, Range);
-			
-			if (GetBoolElement(Range) == true) {
-				GetBoolElement(Range) = false;
-				return true;
+			while (WhileState) {
+				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
+				FstreamSolutionLanguageEOFTestFunction(Domain, Range);
+
+				if (GetBoolElement(Range)) {
+					GetBoolElement(Range) = true;
+
+					return true;
+				}
+
+				InChar = GetFstreamElement(Domain).peek();
+
+				if (InChar == '(') {
+					FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
+
+					if (GetBoolElement(Range) == false) {
+						GetBoolElement(Range) = false;
+						return true;
+					}
+				}
+				else if (InChar == ')') {
+					std::cout << ")\n";
+
+					InChar = GetFstreamElement(Domain).get();
+					GetBoolElement(Range) = true;
+					return true;
+				}
+				else {
+					Element StringElement;
+					NewStringFunction(EmptyElement, StringElement);
+
+					GetFstreamElement(Domain) >> GetStringElement(StringElement);
+
+					ReleaseStringFunction(EmptyElement, StringElement);
+				}
 			}
-
-			FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
-
-			if (GetBoolElement(Range) == false) {
-				GetBoolElement(Range) = false;
-				return true;
-			}
-
-			FstreamSolutionLanguageJumpSpaceFunction(Domain, Range);
-
-			FstreamSolutionLanguageEOFTestFunction(Domain, Range);
-
-			if (GetBoolElement(Range) == true) {
-				GetBoolElement(Range) = false;
-				return true;
-			}
-
-
+		}
+		else {
+			GetBoolElement(Range) = false;
 		}
 
 		return true;
@@ -215,8 +243,40 @@ namespace Q_A {
 
 	Map FstreamSolutionLanguageRecursionInformationTest(&FstreamSet, &BoolSet, FstreamSolutionLanguageRecursionInformationTestFunction);
 
+	namespace Node_State {
+		const char* NE_Tractable_Name = "Tractable";
+		const char* NE_Pending_Name = "Pending";
+		const char* NE_Untractable_Name = "Untractable";
+		const char* NE_TraUntractable_Name = "TraUntractable";
+	}
+	
 	bool FstreamSolutionLanguageNodeStateTestFunction(Element& Domain, Element& Range)
 	{
+		using namespace Node_State;
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		GetFstreamElement(Domain) >> GetStringElement(StringElement);
+
+		if (GetStringElement(StringElement) == NE_Tractable_Name) {
+			GetBoolElement(Range) = true;
+		}
+		else if (GetStringElement(StringElement) == NE_Pending_Name) {
+			GetBoolElement(Range) = true;
+		}
+		else if (GetStringElement(StringElement) == NE_Untractable_Name) {
+			GetBoolElement(Range) = true;
+		}
+		else if (GetStringElement(StringElement) == NE_TraUntractable_Name) {
+			GetBoolElement(Range) = true;
+		}
+		else {
+			GetBoolElement(Range) = false;
+		}
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+
 		return true;
 	}
 
@@ -317,6 +377,8 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == ']') {
+			std::cout << "]\n";
+
 			InChar = GetFstreamElement(Domain).get();
 			GetBoolElement(Range) = true;
 		}
