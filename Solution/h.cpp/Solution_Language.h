@@ -2,12 +2,6 @@
 #include"I_O\h.cpp\All_I_O.h"
 
 namespace Q_A {
-	namespace Solution_Language_Struct {
-		constexpr unsigned int SL_FirstMap					= 0;
-		constexpr unsigned int SL_SecoundMap				= 1;
-		constexpr unsigned int SL_FirstMapParameter			= 2;
-		constexpr unsigned int SL_SecoundMapParameter		= 3;
-	}
 
 	bool FstreamSolutionLanguageTestFunction(Element& Domain, Element& Range);
 
@@ -64,4 +58,54 @@ namespace Q_A {
 	bool FstreamSolutionLanguageParallelEndTestFunction(Element& Domain, Element& Range);
 
 	extern Map FstreamSolutionLanguageParallelEndTest;
+
+	namespace SolutionLanguageParameterDictionaries_Strcut {
+		constexpr unsigned int SLPD_Order			= 0;
+		constexpr unsigned int SLPD_Parameter		= 1;
+			constexpr unsigned int SLPD_PageSize		= 0;
+			constexpr unsigned int SLPD_End				= 1;
+			constexpr unsigned int SLPD_EmptySize		= 2;
+			constexpr unsigned int SLPD_ExpandSize		= 3;
+			constexpr unsigned int SLPD_RetainSize		= 4;
+	}
+
+	namespace SolutionLanguageExplanManager_Struct {
+	constexpr unsigned int SL_OrderSize = 4;
+		constexpr unsigned int SL_FirstMap				= 0;
+		constexpr unsigned int SL_SecoundMap			= 1;
+		constexpr unsigned int SL_FirstMapParameter		= 2;
+		constexpr unsigned int SL_SecoundMapParameter	= 3;
+	}
+
+	bool SolutionLanguageExplanManagerSetTest(Element& Ele, Set& S);
+
+	extern Set SolutionLanguageExplanManagerSet;
+
+	bool NewSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionLanguageExplanManager;
+
+	bool FstreamStructSolutionMapFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamStructSolutionMap;
+
+	bool FstreamStructSolutionRecursionInformationFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamStructSolutionRecursionInformation;
+
+	bool FstreamStructSolutionSerialFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamStructSolutionSerial;
+
+	bool FstreamStructSolutionParallelFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamStructSolutionParallel;
+
+	bool FstreamStructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamStructSolutionManLanguageManager;
+
+	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSolutionLanguageExplanManager;
 }

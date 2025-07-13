@@ -1,7 +1,6 @@
 #include"Solution_Language.h"
 
 namespace Q_A {
-	using namespace Solution_Language_Struct;
 
 	using namespace Serial_Parallel_State;
 
@@ -390,4 +389,191 @@ namespace Q_A {
 	}
 
 	Map FstreamSolutionLanguageParallelEndTest(&FstreamSet, &BoolSet, FstreamSolutionLanguageParallelEndTestFunction);
+
+	using namespace SolutionLanguageExplanManager_Struct;
+
+	bool SolutionLanguageExplanManagerSetTest(Element& Ele, Set& S)
+	{
+		if (GetEleOrderSize(Ele) == SL_OrderSize) {
+			if (QuestionFlowMapTest(GetEleOrder(Ele, SL_FirstMap), QuestionFlowMap) &&
+				QuestionFlowMapTest(GetEleOrder(Ele, SL_SecoundMap), QuestionFlowMap) &&
+				ElementOrderSetTest(GetEleOrder(Ele, SL_FirstMapParameter), ElementOrderSet) &&
+				ElementOrderSetTest(GetEleOrder(Ele, SL_SecoundMapParameter), ElementOrderSet)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	Set SolutionLanguageExplanManagerSet(EmptyElement, SolutionLanguageExplanManagerSetTest);
+
+	bool NewSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = SL_OrderSize;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		NewQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
+		NewQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
+
+		Element Parameter;
+		NewLexOrderEESDefaultParameterFunction(EmptyElement, Parameter);
+		NewSuperIndexSubEESFunction(Parameter, GetEleOrder(Range, SL_FirstMapParameter));
+		NewLexOrderEESDefaultParameterFunction(EmptyElement, Parameter);
+		NewSuperIndexSubEESFunction(Parameter, GetEleOrder(Range, SL_SecoundMapParameter));
+
+		return true;
+	}
+
+	Map NewSolutionLanguageExplanManager(&NullElementSet, &NullElementSet, NewSolutionLanguageExplanManagerFunction);
+
+	bool FstreamStructSolutionMapFunction(Element& Domain, Element& Range)
+	{
+		char InChar;
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+		FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+		if (GetBoolElement(BoolElement)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+		
+		InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+
+		bool WhileState = true;
+
+		while (WhileState) {
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+			FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			FstreamSolutionLanguageMapEndTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				break;
+			}
+
+			FstreamSolutionLanguageSerialParallelTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			if (GetBoolElement(BoolElement) == Serial_State) {
+				FstreamStructSolutionSerialFunction(Domain, Range);
+			}
+			else {
+				FstreamStructSolutionParallelFunction(Domain, Range);
+			}
+		}
+
+		return true;
+	}
+
+	Map FstreamStructSolutionMap(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionMapFunction);
+
+	bool FstreamStructSolutionRecursionInformationFunction(Element& Domain, Element& Range)
+	{
+
+
+		return true;
+	}
+
+	Map FstreamStructSolutionRecursionInformation(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionRecursionInformationFunction);
+
+	bool FstreamStructSolutionSerialFunction(Element& Domain, Element& Range)
+	{
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		GetFstreamElement(GetEleOrder(Domain, 0)) >> GetStringElement(StringElement);
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+
+		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
+		FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
+
+		if (GetBoolElement(Range) == false) {
+			GetBoolElement(Range) = false;
+			return true;
+		}
+
+		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
+		FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
+
+		if (GetBoolElement(Range) == false) {
+			GetBoolElement(Range) = false;
+			return true;
+		}
+
+		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
+		FstreamSolutionLanguageNodeStateTestFunction(Domain, Range);
+
+		if (GetBoolElement(Range) == false) {
+			GetBoolElement(Range) = false;
+		}
+		else {
+			GetBoolElement(Range) = true;
+		}
+
+		return true;
+	}
+
+	Map FstreamStructSolutionSerial(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
+
+	bool FstreamStructSolutionParallelFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map FstreamStructSolutionParallel(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
+
+	bool FstreamStructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range)
+	{
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		GetBoolElement(BoolElement) = true;
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= BoolElement;
+		FstreamStructSolutionMapFunction(ParaPair, Range);
+
+		GetBoolElement(BoolElement) = false;
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= BoolElement;
+		FstreamStructSolutionMapFunction(ParaPair, Range);
+
+		return true;
+	}
+
+	Map FstreamStructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionMapLanguageManagerFuncttion);
+
+	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range)
+	{
+		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
+		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
+
+		ReleaseLexOrderEESFunction(EmptyElement, GetEleOrder(Range, SL_FirstMapParameter));
+		ReleaseLexOrderEESFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMapParameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseSolutionLanguageExplanManager(&NullElementSet, &SolutionLanguageExplanManagerSet, ReleaseSolutionLanguageExplanManagerFunction);
 }
