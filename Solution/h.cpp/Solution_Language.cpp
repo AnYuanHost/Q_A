@@ -328,6 +328,10 @@ namespace Q_A {
 	{
 		bool WhileState = true;
 
+		bool ParallelState = true;
+
+		bool ParallelEndState = false;
+
 		while (WhileState) {
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
@@ -348,11 +352,22 @@ namespace Q_A {
 			FstreamSolutionLanguageSerialParallelTestFunction(Domain, Range);
 
 			if (GetBoolElement(Range) == Serial_State) {
+				ParallelEndState = false;
+
 				FstreamSolutionLanguageSerialTestFunction(Domain, Range);
 			}
 			else {
+				if (ParallelState) {
+					GetBoolElement(Range) = false;
+					return true;
+				}
+
+				ParallelEndState = true;
+
 				FstreamSolutionLanguageParallelTestFunction(Domain, Range);
 			}
+
+			ParallelState = false;
 
 			if (GetBoolElement(Range) == false) {
 				GetBoolElement(Range) = false;
@@ -362,6 +377,11 @@ namespace Q_A {
 			else {
 				GetBoolElement(Range) = true;
 			}
+		}
+
+		if (ParallelState) {
+			GetBoolElement(Range) = false;
+			return false;
 		}
 
 		return false;
@@ -492,10 +512,29 @@ namespace Q_A {
 
 	bool FstreamStructSolutionSerialFunction(Element& Domain, Element& Range)
 	{
+		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element StringElement;
 		NewStringFunction(EmptyElement, StringElement);
 
+		Element NewNode;
+		NewQuestionFlowMapFunction(EmptyElement, NewNode);
+
+		Element NewOrder;
+
 		GetFstreamElement(GetEleOrder(Domain, 0)) >> GetStringElement(StringElement);
+
+		StringToStreamFunction(StringElement, GetEleOrder(NewNode, MapInformation));
+
+		if (GetBoolElement(GetEleOrder(Domain, 1))) {
+			ExpandQuestionFlowMapFunction(GetEleOrder(Range, SL_FirstMap), UIntElement);
+		}
+		else {
+			ExpandQuestionFlowMapFunction(GetEleOrder(Range, SL_SecoundMap), UIntElement);
+		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
 
@@ -531,14 +570,14 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamStructSolutionSerial(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
+	Map FstreamStructSolutionSerial(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
 
 	bool FstreamStructSolutionParallelFunction(Element& Domain, Element& Range)
 	{
 		return true;
 	}
 
-	Map FstreamStructSolutionParallel(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
+	Map FstreamStructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
 
 	bool FstreamStructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range)
 	{

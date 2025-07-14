@@ -1773,9 +1773,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		NewOrderedPairFunction(EmptyElement, ParameterPair);
 
 		unsigned int LEES_SISF_0 = __LINE__ + 1;
-		/*
+		
 		try {
-			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESMap), SISMap), SISSelect)).MapActive(
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESGetMap), SISMap), SISSelect)).MapActive(
 				Domain, midUIntElement
 			);
 		}
@@ -1799,7 +1799,6 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			GetESMException(midException) = ExcESMLoginDuplicate;
 			throw midException;
 		}
-		*/
 
 		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(*PageOrder, PageEnd), (End << 1) | 0x1));
 
@@ -1920,7 +1919,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map LogoutEES_SIS(&OrderedPairSet, &UIntSet , LogoutEES_SISFunction);
+	Map LogoutEES_SIS(&OrderedPairSet, &UIntSet, LogoutEES_SISFunction);
 
 	bool SortEES_SISFunction(Element& Domain, Element& Range)
 	{
