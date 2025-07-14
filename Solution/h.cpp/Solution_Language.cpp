@@ -405,10 +405,101 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 		}
 
-		return false;
+		return true;
 	}
 
 	Map FstreamSolutionLanguageParallelEndTest(&FstreamSet, &BoolSet, FstreamSolutionLanguageParallelEndTestFunction);
+
+	bool NewSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLPD_Parameter));
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_ExpandSize));
+
+		return true;
+	}
+
+	Map NewSolutionLanguageParameterDictionaries(&NullElementSet, &NullElementSet, NewSolutionLanguageParameterDictionariesFunction);
+
+	bool LoginSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+	
+	Map LoginSolutionlanguageParameterDictionaries(&StreamSet, &ElementOrderSet, LoginSolutionLanguageParameterDictionariesFunction);
+
+	bool SelectSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map SelectSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, SelectSolutionLanguageParameterDictionariesFunction);
+
+	bool ReadSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map ReadSolutionLanguageParameterDictionaries(&OrderedPairSet, &NullElementSet, ReadSolutionLanguageParameterDictionariesFunction);
+
+	bool GetSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map GetSolutionLanguageParameterDictionaries(&OrderedPairSet, &NullElementSet, GetSolutionLanguageParameterDictionariesFunction);
+
+	bool PutSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map PutSolutionLanguageParameterDictionaries(&OrderedPairSet, &ElementOrderSet, PutSolutionLanguageParameterDictionariesFunction);
+
+	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map SortSolutionLanguageParameterDictionaries(&NullElementSet, &ElementOrderSet, SortSolutionLanguageParameterDictionariesFunction);
+
+	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		unsigned int midI, midJ;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLPD_Order)); midI++) {
+			for (midJ = 0; midJ < GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize)); midJ++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI), midJ));
+			}
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Order), midI));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLPD_Order));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_ExpandSize));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLPD_Parameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseSolutionLanguageParameterDictionaries(&NullElementSet, &ElementOrderSet, ReleaseSolutionLanguageParameterDictionariesFunction);
 
 	using namespace SolutionLanguageExplanManager_Struct;
 
@@ -520,8 +611,14 @@ namespace Q_A {
 		Element StringElement;
 		NewStringFunction(EmptyElement, StringElement);
 
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
 		Element NewNode;
 		NewQuestionFlowMapFunction(EmptyElement, NewNode);
+
+		Element LastNode;
 
 		Element NewOrder;
 
@@ -529,8 +626,47 @@ namespace Q_A {
 
 		StringToStreamFunction(StringElement, GetEleOrder(NewNode, MapInformation));
 
+		unsigned int midI, midJ;
+
 		if (GetBoolElement(GetEleOrder(Domain, 1))) {
-			ExpandQuestionFlowMapFunction(GetEleOrder(Range, SL_FirstMap), UIntElement);
+			ExpandQuestionFlowMapFunction(GetEleOrder(Range, SL_FirstMap), GetEleOrder(Domain, 3));
+
+			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 2)) << 1;
+
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewNode, AntecedentQuestionOrder));
+
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 2)); midI++) {
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 2), midI);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+				ReadQuestionFlowMapFunction(ParaOrder, LastNode);
+
+				GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(LastNode, PostQuestionOrder)) + 2;
+				UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+				for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(LastNode, PostQuestionOrder)); midJ++) {
+					GetEleOrder(NewOrder, midJ) &= GetEleOrder(GetEleOrder(LastNode, PostQuestionOrder), midJ);
+				}
+
+				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ + 1));
+
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1));
+
+				GetUIntElement(GetEleOrder(NewOrder, midJ)) = GetUIntElement(GetEleOrder(Domain, 3));
+				GetUIntElement(GetEleOrder(NewOrder, midJ + 1)) = midI;
+
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1)) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 2), midI));
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1)) = midJ >> 1;
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(LastNode, PostQuestionOrder));
+
+				GetEleOrder(LastNode, PostQuestionOrder) &= NewOrder;
+
+				ZeroElementFunction(EmptyElement, LastNode);
+			}
+
+
 		}
 		else {
 			ExpandQuestionFlowMapFunction(GetEleOrder(Range, SL_SecoundMap), UIntElement);
@@ -599,7 +735,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamStructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionMapLanguageManagerFuncttion);
+	Map FstreamStructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionMapLanguageManagerFunction);
 
 	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range)
 	{

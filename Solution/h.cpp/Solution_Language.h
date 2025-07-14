@@ -59,15 +59,45 @@ namespace Q_A {
 
 	extern Map FstreamSolutionLanguageParallelEndTest;
 
-	namespace SolutionLanguageParameterDictionaries_Strcut {
+	namespace SolutionLanguageParameterDictionaries_Struct {
 		constexpr unsigned int SLPD_Order			= 0;
 		constexpr unsigned int SLPD_Parameter		= 1;
 			constexpr unsigned int SLPD_PageSize		= 0;
 			constexpr unsigned int SLPD_End				= 1;
-			constexpr unsigned int SLPD_EmptySize		= 2;
-			constexpr unsigned int SLPD_ExpandSize		= 3;
-			constexpr unsigned int SLPD_RetainSize		= 4;
+			constexpr unsigned int SLPD_ExpandSize		= 2;
 	}
+
+	bool NewSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionLanguageParameterDictionaries;
+
+	bool LoginSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionLanguageparameterDictionaries;
+
+	bool SelectSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SelectSolutionLanguageParameterDictionaries;
+
+	bool ReadSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSolutionLanguageParameterDictionaires;
+
+	bool GetSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionLanguageParameterDictionaries;
+
+	bool PutSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map PutSolutionLanguageParameterDictionaries;
+
+	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SortSolutionLanguageParameterDictionaries;
+
+	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSolutionLanguageParameterDictionaires;
 
 	namespace SolutionLanguageExplanManager_Struct {
 	constexpr unsigned int SL_OrderSize = 4;
