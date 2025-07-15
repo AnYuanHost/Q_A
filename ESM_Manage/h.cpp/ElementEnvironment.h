@@ -4,8 +4,6 @@
 
 namespace Q_A {
 
-	extern Element ElementEnvironment_Root;
-
 	namespace ElementEnvironment {
 constexpr unsigned int EleEnvSuperIndex		=		0;
 constexpr unsigned int EleEnvOrder			=		1;

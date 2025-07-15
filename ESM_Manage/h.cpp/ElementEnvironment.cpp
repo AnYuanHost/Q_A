@@ -4,8 +4,6 @@ namespace Q_A {
 
     using namespace ElementEnvironment;
 
-    Element ElementEnvironment_Root;
-
     bool ElementEnvironmentSetTest(Element& Ele, Set& S)
     {
         if (ElementOrderSetTest(Ele, ElementOrderSet)) {
@@ -46,7 +44,7 @@ namespace Q_A {
         NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd));
         GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd)) = 0;
         NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize));
-        GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize)) = 32;
+        GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize)) = 64;
         NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageExpand));
         GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageExpand)) = 2;
         NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageRetain));
