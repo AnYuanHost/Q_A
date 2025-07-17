@@ -36,7 +36,7 @@ namespace Q_A {
 
 	extern Map FstreamSolutionLanguageRecursionInformationTest;
 
-	namespace Node_State {
+	namespace Node_State_Stream {
 		extern const char* NE_Tractable_Name;
 		extern const char* NE_Pending_Name;
 		extern const char* NE_Untractable_Name;
@@ -122,6 +122,10 @@ namespace Q_A {
 	bool FstreamStructSolutionRecursionInformationFunction(Element& Domain, Element& Range);
 
 	extern Map FstreamStructSolutionRecursionInformation;
+
+	bool FstreamStructSolutionNodeStateFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamStructSolutionNodeState;
 
 	bool FstreamStructSolutionSerialFunction(Element& Domain, Element& Range);
 

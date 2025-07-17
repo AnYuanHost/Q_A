@@ -242,7 +242,7 @@ namespace Q_A {
 
 	Map FstreamSolutionLanguageRecursionInformationTest(&FstreamSet, &BoolSet, FstreamSolutionLanguageRecursionInformationTestFunction);
 
-	namespace Node_State {
+	namespace Node_State_Stream {
 		const char* NE_Tractable_Name = "Tractable";
 		const char* NE_Pending_Name = "Pending";
 		const char* NE_Untractable_Name = "Untractable";
@@ -251,7 +251,7 @@ namespace Q_A {
 	
 	bool FstreamSolutionLanguageNodeStateTestFunction(Element& Domain, Element& Range)
 	{
-		using namespace Node_State;
+		using namespace Node_State_Stream;
 
 		Element StringElement;
 		NewStringFunction(EmptyElement, StringElement);
@@ -704,11 +704,24 @@ namespace Q_A {
 	{
 		char InChar;
 
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 4;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
+		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
+
+		Element ParallelLink;
+		Element ParallelNextLink;
+
+		Element NewOrder;
+
+		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+		
 		FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
 
 		if (GetBoolElement(BoolElement)) {
@@ -719,6 +732,8 @@ namespace Q_A {
 		InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
 
 		bool WhileState = true;
+
+		unsigned int midI;
 
 		while (WhileState) {
 
@@ -740,12 +755,51 @@ namespace Q_A {
 			FstreamSolutionLanguageSerialParallelTestFunction(GetEleOrder(Domain, 0), BoolElement);
 
 			if (GetBoolElement(BoolElement) == Serial_State) {
-				FstreamStructSolutionSerialFunction(Domain, Range);
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+				GetEleOrder(ParaOrder, 2) |= ParallelLink;
+				FstreamStructSolutionSerialFunction(ParaOrder, Range);
 			}
 			else {
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+				GetEleOrder(ParaOrder, 2) |= ParallelLink;
 				FstreamStructSolutionParallelFunction(Domain, Range);
+
+				for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
+				}
+				ReleaseElementFunction(EmptyElement, ParallelLink);
+
+				ParallelLink &= ParallelNextLink;
 			}
+
+			GetUIntElement(UIntElement) = GetEleOrderSize(ParallelNextLink) + 1;
+			UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+			for (midI = 0; midI < GetEleOrderSize(ParallelNextLink); midI++) {
+				GetEleOrder(NewOrder, midI) &= GetEleOrder(ParallelNextLink, midI);
+			}
+
+			NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midI));
+			GetUIntElement(GetEleOrder(NewOrder, midI)) = GetUIntElement(GetEleOrder(Domain, 3));
+
+			ReleaseElementFunction(EmptyElement, ParallelNextLink);
+
 		}
+
+		for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
+		}
+		ReleaseElementFunction(EmptyElement, ParallelLink);
+
+		for (midI = 0; midI < GetEleOrderSize(ParallelNextLink); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelNextLink, midI));
+		}
+		ReleaseElementFunction(EmptyElement, ParallelNextLink);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
 
 		return true;
 	}
@@ -754,12 +808,110 @@ namespace Q_A {
 
 	bool FstreamStructSolutionRecursionInformationFunction(Element& Domain, Element& Range)
 	{
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
 
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		Element NewOrder;
+
+		Element NewStream;
+
+		char InChar;
+
+		InChar = GetFstreamElement(GetEleOrder(Domain, 0)).peek();
+
+		if (InChar == '(') {
+
+			InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+
+			bool WhileState = true;
+
+			while (WhileState) {
+				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+				FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), Range);
+
+				InChar = GetFstreamElement(GetEleOrder(Domain, 0)).peek();
+
+				if (InChar == ')') {
+					InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+				}
+				else {
+					unsigned int IndexAddress;
+					IndexAddress = GetEleOrderSize(Range);
+
+					GetUIntElement(UIntElement) = IndexAddress + 1;
+					UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+					unsigned int midI;
+					for (midI = 0; midI < IndexAddress; midI++) {
+						GetEleOrder(NewOrder, midI) &= GetEleOrder(Range, midI);
+					}
+
+					ReleaseElementFunction(EmptyElement, Range);
+					Range &= NewOrder;
+
+					if (InChar == '(') {
+						FstreamStructSolutionRecursionInformationFunction(Domain, GetEleOrder(Range, IndexAddress));
+					}
+					else {
+						GetFstreamElement(GetEleOrder(Domain, 0)) >> GetStringElement(StringElement);
+
+						StringToStreamFunction(StringElement, NewStream);
+
+						LoginSolutionLanguageParameterDictionariesFunction(NewStream, GetEleOrder(Domain, 2));
+
+						NewOrderedPairFunction(EmptyElement, GetEleOrder(Range, IndexAddress));
+						GetEleOrder(Range, IndexAddress).Size = 0;
+
+						GetEleOrder(GetEleOrder(Range, IndexAddress), 1) &= NewStream;
+					}
+				}
+			}
+		}
+
+		ReleaseStringFunction(EmptyElement, StringElement);
 
 		return true;
 	}
 
-	Map FstreamStructSolutionRecursionInformation(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionRecursionInformationFunction);
+	Map FstreamStructSolutionRecursionInformation(&ElementOrderSet, &NullElementSet, FstreamStructSolutionRecursionInformationFunction);
+
+	bool FstreamStructSolutionNodeStateFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+		using namespace QuestionNode_StateCode;
+		using namespace Node_State_Stream;
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		GetFstreamElement(Domain) >> GetStringElement(StringElement);
+
+		if (GetStringElement(StringElement) == NE_Tractable_Name) {
+			GetUIntElement(GetEleOrder(Range, MapActiveState)) = QN_Tractable;
+		}
+		else if (GetStringElement(StringElement) == NE_Pending_Name) {
+			GetUIntElement(GetEleOrder(Range, MapActiveState)) = QN_Pending;
+		}
+		else if (GetStringElement(StringElement) == NE_Untractable_Name) {
+			GetUIntElement(GetEleOrder(Range, MapActiveState)) = QN_Untractable;
+		}
+		else if (GetStringElement(StringElement) == NE_TraUntractable_Name) {
+			GetUIntElement(GetEleOrder(Range, MapActiveState)) = QN_TraUntractable;
+		}
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+
+		return false;
+	}
+
+	Map FstreamStructSolutionNodeState(&FstreamSet, &QuestionNodeSet, FstreamStructSolutionNodeStateFunction);
 
 	bool FstreamStructSolutionSerialFunction(Element& Domain, Element& Range)
 	{
@@ -770,6 +922,8 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element StringElement;
 		NewStringFunction(EmptyElement, StringElement);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
 
 		Element ParaOrder;
 		GetUIntElement(UIntElement) = 3;
@@ -826,41 +980,105 @@ namespace Q_A {
 				ZeroElementFunction(EmptyElement, LastNode);
 			}
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_FirstMapParameter);
+			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
 
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+			FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_FirstMapParameter);
+			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 		else {
-			ExpandQuestionFlowMapFunction(GetEleOrder(Range, SL_SecoundMap), UIntElement);
+			ExpandQuestionFlowMapFunction(GetEleOrder(Range, SL_SecoundMap), GetEleOrder(Domain, 3));
+
+			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 2)) << 1;
+
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewNode, AntecedentQuestionOrder));
+
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 2)); midI++) {
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 2), midI);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+				ReadQuestionFlowMapFunction(ParaOrder, LastNode);
+
+				GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(LastNode, PostQuestionOrder)) + 2;
+				UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+				for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(LastNode, PostQuestionOrder)); midJ++) {
+					GetEleOrder(NewOrder, midJ) &= GetEleOrder(GetEleOrder(LastNode, PostQuestionOrder), midJ);
+				}
+
+				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ + 1));
+
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1));
+
+				GetUIntElement(GetEleOrder(NewOrder, midJ)) = GetUIntElement(GetEleOrder(Domain, 3));
+				GetUIntElement(GetEleOrder(NewOrder, midJ + 1)) = midI;
+
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1)) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 2), midI));
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1)) = midJ >> 1;
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(LastNode, PostQuestionOrder));
+
+				GetEleOrder(LastNode, PostQuestionOrder) &= NewOrder;
+
+				ZeroElementFunction(EmptyElement, LastNode);
+			}
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_SecoundMapParameter);
+			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+			FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_SecoundMapParameter);
+			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
 
-		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 
-		FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
+		FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
 
-		if (GetBoolElement(Range) == false) {
-			GetBoolElement(Range) = false;
-			return true;
+		if (GetBoolElement(BoolElement)) {
+			Element ExcElement;
+			throw ExcElement;
 		}
 
-		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+		FstreamStructSolutionNodeStateFunction(GetEleOrder(Domain, 0), NewNode);
 
-		FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
-
-		if (GetBoolElement(Range) == false) {
-			GetBoolElement(Range) = false;
-			return true;
-		}
-
-		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-		FstreamSolutionLanguageNodeStateTestFunction(Domain, Range);
-
-		if (GetBoolElement(Range) == false) {
-			GetBoolElement(Range) = false;
+		if (GetBoolElement(GetEleOrder(Domain, 1))) {
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 3);
+			GetEleOrder(ParaOrder, 1) &= NewNode;
+			PutQuestionFlowMapFunction(ParaOrder, GetEleOrder(Range, SL_FirstMap));
 		}
 		else {
-			GetBoolElement(Range) = true;
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 3);
+			GetEleOrder(ParaOrder, 1) &= NewNode;
+			PutQuestionFlowMapFunction(ParaOrder, GetEleOrder(Range, SL_SecoundMap));
 		}
 
 		return true;
@@ -870,6 +1088,102 @@ namespace Q_A {
 
 	bool FstreamStructSolutionParallelFunction(Element& Domain, Element& Range)
 	{
+		using namespace SolutionLanguageExplanManager_Struct;
+		
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 4;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element ParallelLink;
+		Element ParallelNextLink;
+
+		Element NewOrder;
+
+		char InChar;
+
+		InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+
+		bool ParallelState = false;
+
+		bool WhileState = true;
+
+		unsigned int midI;
+
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 2));
+		UIntNewElementOrderFunction(UIntElement, ParallelLink);
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 2)); midI++) {
+			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 2), midI), GetEleOrder(ParallelLink, midI));
+		}
+
+		while (WhileState) {
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+			FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			InChar = GetFstreamElement(GetEleOrder(Domain, 0)).peek();
+
+			if (InChar == ']') {
+				InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+
+				for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
+				}
+				ReleaseElementFunction(EmptyElement, ParallelLink);
+
+				for (midI = 0; midI < GetEleOrderSize(ParallelNextLink); midI++) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelNextLink, midI));
+				}
+				ReleaseElementFunction(EmptyElement, ParallelNextLink);
+
+				break;
+			}
+			else {
+				if (InChar == '[') {
+					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+					GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+					GetEleOrder(ParaOrder, 2) |= ParallelLink;
+					GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
+					FstreamStructSolutionParallelFunction(ParaOrder, Range);
+
+					GetUIntElement(UIntElement) = GetEleOrderSize(ParallelNextLink) + 1;
+					UIntNewElementOrderFunction(UIntElement, NewOrder);
+					
+					for (midI = 0; midI < GetEleOrderSize(ParallelNextLink); midI++) {
+						GetEleOrder(NewOrder, midI) &= GetEleOrder(ParallelNextLink, midI);
+					}
+					NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midI));
+					GetUIntElement(GetEleOrder(NewOrder, midI)) = GetUIntElement(GetEleOrder(Domain, 3));
+
+					ParallelState = true;
+
+				}
+				else {
+					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+					GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+					GetEleOrder(ParaOrder, 2) |= ParallelLink;
+					GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
+					FstreamStructSolutionSerialFunction(ParaOrder, Range);
+
+					GetUIntElement(UIntElement) = 1;
+					UIntNewElementOrderFunction(UIntElement, ParallelNextLink);
+					NewUIntElementFunction(EmptyElement, GetEleOrder(ParallelNextLink, 0));
+					GetUIntElement(GetEleOrder(ParallelNextLink, 0)) = GetUIntElement(GetEleOrder(Domain, 3));
+
+					for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
+						ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
+					}
+					ReleaseElementFunction(EmptyElement, ParallelLink);
+
+					ParallelLink &= ParallelNextLink;
+				}
+			}
+		}
+
 		return true;
 	}
 
