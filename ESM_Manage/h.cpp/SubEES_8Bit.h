@@ -3,7 +3,7 @@
 #include"EES_Base.h"
 
 namespace Q_A {
-#define Get8BitElement(Ele) (*((unsigned char*)(Ele.KeySpace)))
+#define Get8BitElement(Ele) (*((unsigned char*)((Ele).KeySpace)))
 
 	namespace SubEES_8Bit {
 		constexpr unsigned int SEES_8Bit_SuperIndex		= 0;

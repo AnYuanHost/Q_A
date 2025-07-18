@@ -86,8 +86,8 @@ namespace Q_A {
 
     bool Select8BitSearcherFunction(Element& Domain, Element& Range)
     {
-        unsigned int Address = unsigned char(GetEleOrder(Domain, 0).KeySpace[0]);
-        if (GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), Address * 3).KeySpace[0] == 0) {
+        unsigned int Address = Get8BitElement(GetEleOrder(Domain, 0));
+        if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), Address * 3)) == 0) {
             GetUIntElement(Range) = UINT_MAX;
         }
         else {
@@ -237,7 +237,8 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
-        Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3);
+        CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3),
+            Range);
 
         return true;
     }
@@ -263,7 +264,8 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
-        GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3) &= GetEleOrder(Domain, 1);
+        Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3)) = Get8BitElement(GetEleOrder(Domain, 1));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 1));
 
         return true;
     }
@@ -388,6 +390,14 @@ namespace Q_A {
 
     bool Retain8BitSearcherFunction(Element& Domain, Element& Range)
     {
+        unsigned int midI;
+        for (midI = 1; midI < UCHAR_MAX; midI++) {
+            if (Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3)) == 0) {
+                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3 + 1));
+            }
+        }
+
+
         GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Parameter), SEES_8Bit_FirstLazy)) = UINT_MAX;
         return true;
     }
