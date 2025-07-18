@@ -142,4 +142,15 @@ namespace Q_A {
 	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionLanguageExplanManager;
+
+	namespace DomainInformationTypeName {
+		extern const char* String_TypeName;
+		extern const char* UInt_TypeName;
+		extern const char* SuperIndex_TypeName;
+		extern const char* Bool_TypeName;
+	}
+	
+	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamConstructSolutionInformation;
 }

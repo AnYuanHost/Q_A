@@ -130,11 +130,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="h.cpp\All_Language.h" />
+    <ClInclude Include="h.cpp\CMD_Language.h" />
     <ClInclude Include="h.cpp\C_ANSI_Char.h" />
     <ClInclude Include="h.cpp\Lex_Base.h" />
     <ClInclude Include="h.cpp\Stream_Base.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\CMD_Language.cpp" />
     <ClCompile Include="h.cpp\C_ANSI_Char.cpp" />
     <ClCompile Include="h.cpp\Lex_Base.cpp" />
     <ClCompile Include="h.cpp\Stream_Base.cpp" />
