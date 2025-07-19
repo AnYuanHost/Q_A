@@ -427,6 +427,20 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End));
 		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_ExpandSize));
 
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize)) = 16;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_ExpandSize)) = 2;
+
+		unsigned int midI;
+
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_ExpandSize));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLPD_Order));
+
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize)) << 1;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLPD_Order)); midI++) {
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_Order), midI));
+		}
+
 		return true;
 	}
 
@@ -692,11 +706,8 @@ namespace Q_A {
 		NewQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
 		NewQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
 
-		Element Parameter;
-		NewLexOrderEESDefaultParameterFunction(EmptyElement, Parameter);
-		NewSuperIndexSubEESFunction(Parameter, GetEleOrder(Range, SL_FirstMapParameter));
-		NewLexOrderEESDefaultParameterFunction(EmptyElement, Parameter);
-		NewSuperIndexSubEESFunction(Parameter, GetEleOrder(Range, SL_SecoundMapParameter));
+		NewSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_FirstMapParameter));
+		NewSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMapParameter));
 
 		return true;
 	}
@@ -719,7 +730,9 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
 
 		Element ParallelLink;
+		//ZeroElementFunction(EmptyElement, ParallelLink);
 		Element ParallelNextLink;
+		//ZeroElementFunction(EmptyElement, ParallelNextLink);
 
 		Element NewOrder;
 
@@ -733,6 +746,8 @@ namespace Q_A {
 		}
 		
 		InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+
+		std::cout << '{' << std::endl;
 
 		bool WhileState = true;
 
@@ -768,7 +783,7 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 				GetEleOrder(ParaOrder, 2) |= ParallelLink;
-				FstreamStructSolutionParallelFunction(Domain, Range);
+				FstreamStructSolutionParallelFunction(ParaOrder, Range);
 
 				for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
@@ -786,7 +801,7 @@ namespace Q_A {
 			}
 
 			NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midI));
-			GetUIntElement(GetEleOrder(NewOrder, midI)) = GetUIntElement(GetEleOrder(Domain, 3));
+			GetUIntElement(GetEleOrder(NewOrder, midI)) = GetUIntElement(GetEleOrder(ParaOrder, 3));
 
 			ReleaseElementFunction(EmptyElement, ParallelNextLink);
 
@@ -830,6 +845,8 @@ namespace Q_A {
 
 		if (InChar == '(') {
 
+			std::cout << '(' << std::endl;
+
 			InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
 
 			bool WhileState = true;
@@ -837,12 +854,15 @@ namespace Q_A {
 			while (WhileState) {
 				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 
-				FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), Range);
+				FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
 
 				InChar = GetFstreamElement(GetEleOrder(Domain, 0)).peek();
 
 				if (InChar == ')') {
+					std::cout << ')' << std::endl;
+
 					InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+					break;
 				}
 				else {
 					unsigned int IndexAddress;
@@ -900,6 +920,9 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(Range, MapActiveState)) = QN_Tractable;
 		}
 		else if (GetStringElement(StringElement) == NE_Pending_Name) {
+			Element* EleTest;
+			EleTest = &GetEleOrder(Range, MapActiveState);
+
 			GetUIntElement(GetEleOrder(Range, MapActiveState)) = QN_Pending;
 		}
 		else if (GetStringElement(StringElement) == NE_Untractable_Name) {
@@ -933,7 +956,7 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
 		Element NewNode;
-		NewQuestionFlowMapFunction(EmptyElement, NewNode);
+		NewQuestionNodeFunction(EmptyElement, NewNode);
 
 		Element LastNode;
 
@@ -981,6 +1004,15 @@ namespace Q_A {
 				GetEleOrder(LastNode, PostQuestionOrder) &= NewOrder;
 
 				ZeroElementFunction(EmptyElement, LastNode);
+			}
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+			FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
 			}
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
@@ -1038,6 +1070,15 @@ namespace Q_A {
 				GetEleOrder(LastNode, PostQuestionOrder) &= NewOrder;
 
 				ZeroElementFunction(EmptyElement, LastNode);
+			}
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+			FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
 			}
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
@@ -1109,8 +1150,6 @@ namespace Q_A {
 
 		char InChar;
 
-		InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
-
 		bool ParallelState = false;
 
 		bool WhileState = true;
@@ -1131,6 +1170,9 @@ namespace Q_A {
 			InChar = GetFstreamElement(GetEleOrder(Domain, 0)).peek();
 
 			if (InChar == ']') {
+
+				std::cout << "]\n";
+
 				InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
 
 				for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
@@ -1219,8 +1261,8 @@ namespace Q_A {
 		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
 		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
 
-		ReleaseLexOrderEESFunction(EmptyElement, GetEleOrder(Range, SL_FirstMapParameter));
-		ReleaseLexOrderEESFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMapParameter));
+		ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_FirstMapParameter));
+		ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMapParameter));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -1282,7 +1324,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FirstMapParameter);
 			SelectSolutionLanguageParameterDictionariesFunction(ParaPair, Address);
 
-			if (GetUIntElement(UIntElement) != UINT_MAX) {
+			if (GetUIntElement(Address) != UINT_MAX) {
 
 				GetEleOrder(ParaPair, 0) |= Address;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FirstMapParameter);
