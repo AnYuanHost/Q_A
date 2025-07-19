@@ -8,18 +8,18 @@
 	[
 		SolutionTest2
 		( Key1 )
-		( Key1 )
+		( Key5 )
 		Tractable
 
 		SolutionTest3
-		( Key1 )
-		( Key2 )
+		( Key6 )
+		( Key7 )
 		Pending
 	]
 	[
 		SolutionTest4
 		( Key1 )
-		( Key2 )
+		( Key8 )
 		Tractable
 	]
 }

@@ -1,0 +1,8 @@
+Key1 String Key1
+Key2 String Key2
+Key3 SuperIndex 111
+Key4 SuperIndex 222
+Key5 UInt 1
+Key6 UInt 2
+Key7 Bool 0
+Key8 Bool 1

@@ -54,7 +54,11 @@ namespace Q_A {
 
 		std::cout << "1. Solution Language Test.\n";
 
-		std::cout << "2. Return.\n";
+		std::cout << "2. Load Solution Language Manager.\n";
+
+		std::cout << "3. Load Solution Language Information.\n";
+
+		std::cout << "4. Return.\n";
 
 		return true;
 	}
@@ -69,6 +73,8 @@ namespace Q_A {
 
 		WhileState = true;
 
+		Element SolutionLanguageManager;
+
 		while (WhileState) {
 
 			SolutionLanguageCMDMainPrintfFunction(EmptyElement, EmptyElement);
@@ -78,6 +84,12 @@ namespace Q_A {
 			switch (SwitchUInt) {
 			case 1:
 				SolutionLanguageCMDTestMainFunction(EmptyElement, EmptyElement);
+				break;
+			case 2:
+				SolutionLanguageCMDLoadMainFunction(Domain, SolutionLanguageManager);
+				break;
+			case 3:
+				SolutionLanguageCMDLoadParameterMainFunction(Domain, SolutionLanguageManager);
 				break;
 			default:
 				WhileState = false;
@@ -166,4 +178,113 @@ namespace Q_A {
 	}
 
 	Map SolutionLanguageCMDTestMain(&ElementOrderSet, &NullElementSet, SolutionLanguageCMDTestMainFunction);
+
+	bool SolutionLanguageCMDLoadPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Type the Address of the Solution language you want to import.\n";
+
+		std::cout << "Address:\t";
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDLoadPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDLoadPrintfFunction);
+
+	bool SolutionLanguageCMDReLoadPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Repeatedly Load the Solution Language.\n";
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDReLoadPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDReLoadPrintfFunction);
+
+	bool SolutionLanguageCMDLoadMainFunction(Element& Domain, Element& Range)
+	{
+		if (!NullElementSetTest(Range, NullElementSet)) {
+			SolutionLanguageCMDReLoadPrintfFunction(EmptyElement, EmptyElement);
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		Element Address;
+
+		Element FstreamElement;
+		NewFstreamFunction(EmptyElement, FstreamElement);
+
+		SolutionLanguageCMDLoadPrintfFunction(EmptyElement, EmptyElement);
+		
+		std::cin >> GetStringElement(StringElement);
+		StringToStreamFunction(StringElement, Address);
+
+		OpenFstreamFunction(Address, FstreamElement);
+
+		NewSolutionLanguageExplanManagerFunction(EmptyElement, Range);
+
+		FstreamStructSolutionMapLanguageManagerFunction(FstreamElement, Range);
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+
+		CloseFstreamFunction(EmptyElement, FstreamElement);
+		ReleaseFstreamFunction(EmptyElement, FstreamElement);
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDLoadMain(&ElementOrderSet, &UniversalSet, SolutionLanguageCMDLoadMainFunction);
+
+	bool SolutionLanguageCMDLoadParameterPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Type the Address of Solution Language Parameter to import.\n";
+
+		std::cout << "Address:\t";
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDLoadParameterPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDLoadParameterPrintfFunction);
+
+	bool SolutionLanguageCMDLoadParameterMainFunction(Element& Domain, Element& Range)
+	{
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		Element Address;
+
+		Element FstreamElement;
+		NewFstreamFunction(EmptyElement, FstreamElement);
+
+		SolutionLanguageCMDLoadParameterPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetStringElement(StringElement);
+
+		StringToStreamFunction(StringElement, Address);
+
+		OpenFstreamFunction(Address, FstreamElement);
+
+		FstreamConstructSolutionInformationFunction(FstreamElement, Range);
+
+		TransformSolutionParameterInformationFunction(EmptyElement, Range);
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+
+		CloseFstreamFunction(EmptyElement, FstreamElement);
+		ReleaseFstreamFunction(EmptyElement, FstreamElement);
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDLoadParameterMain(&ElementOrderSet, &SolutionLanguageExplanManagerSet, SolutionLanguageCMDLoadParameterMainFunction);
 }

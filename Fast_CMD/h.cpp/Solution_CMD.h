@@ -35,4 +35,24 @@ namespace Q_A {
 	bool SolutionLanguageCMDTestMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageCMDTestMain;
+
+	bool SolutionLanguageCMDLoadPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionlanguageCMDLoadPrintf;
+
+	bool SolutionLanguageCMDReLoadPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDReLoadPrintf;
+
+	bool SolutionLanguageCMDLoadMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDLoadMain;
+
+	bool SolutionLanguageCMDLoadParameterPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDLoadParameterPrintf;
+
+	bool SolutionLanguageCMDLoadParameterMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDLoadParameterMain;
 }
