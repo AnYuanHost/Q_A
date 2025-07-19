@@ -173,6 +173,10 @@ namespace Q_A {
 
 	extern Map FirstProcessedQuestionFlowMap;
 
+	bool FirstUntractableQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map FirstUntractableQuestionFlowMap;
+
 	bool NextQuestionFlowMapAddressFunction(Element& Domain, Element& Range);
 
 	extern Map NextQuestionFlowMapAddress;

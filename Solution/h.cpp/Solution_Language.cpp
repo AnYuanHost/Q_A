@@ -1410,4 +1410,233 @@ namespace Q_A {
 	}
 
 	Map FstreamConstructSolutionInformation(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionInformationFunction);
+
+	bool RecursionTransformSolutionParameterInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageExplanManager_Struct;
+
+		unsigned int midI;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element Information;
+
+		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
+			if (GetEleOrder(Range, midI).Size == 0) {
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, midI), 1);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_FirstMapParameter);
+				SelectSolutionLanguageParameterDictionariesFunction(ParaPair, UIntElement);
+
+				if (GetUIntElement(UIntElement) != UINT_MAX) {
+					GetEleOrder(ParaPair, 0) |= UIntElement;
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_FirstMapParameter);
+					ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+
+					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
+					CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
+
+					ZeroElementFunction(EmptyElement, Information);
+				}
+				else {
+					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, midI), 1);
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_SecoundMapParameter);
+					SelectSolutionLanguageParameterDictionariesFunction(ParaPair, UIntElement);
+
+					if (GetUIntElement(UIntElement) != UINT_MAX) {
+						GetEleOrder(ParaPair, 0) |= UIntElement;
+						GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_SecoundMapParameter);
+						ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+
+						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
+						CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
+
+						ZeroElementFunction(EmptyElement, Information);
+					}
+					else {
+						Element ExcElement;
+						throw ExcElement;
+					}
+				}
+			}
+			else {
+				RecursionTransformSolutionParameterInformationFunction(Domain, GetEleOrder(Range, midI));
+			}
+		}
+
+		return true;
+	}
+
+	Map RecursionTransformSolutionParameterInformation(&SolutionLanguageExplanManagerSet, &ElementOrderSet, RecursionTransformSolutionParameterInformationFunction);
+
+	bool TransformSolutionParameterInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+		using namespace SolutionLanguageExplanManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element NodeAddress;
+		NewUIntElementFunction(EmptyElement, NodeAddress);
+		Element NodeNextAddress;
+		NewUIntElementFunction(EmptyElement, NodeNextAddress);
+
+		Element ActiveNode;
+
+		FirstUntractableQuestionFlowMapFunction(GetEleOrder(Range, SL_FirstMap), NodeAddress);
+
+		while (1) {
+			if (GetUIntElement(NodeAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			ReadQuestionFlowMapFunction(ParaOrder, ActiveNode);
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, RangeTree));
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			NextQuestionFlowMapAddressFunction(ParaOrder, NodeNextAddress);
+
+			GetUIntElement(NodeAddress) = GetUIntElement(NodeNextAddress);
+		}
+
+		FirstTractableQuestionFlowMapFunction(GetEleOrder(Range, SL_FirstMap), NodeAddress);
+
+		while (1) {
+			if (GetUIntElement(NodeAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			ReadQuestionFlowMapFunction(ParaOrder, ActiveNode);
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, RangeTree));
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			NextQuestionFlowMapAddressFunction(ParaOrder, NodeNextAddress);
+
+			GetUIntElement(NodeAddress) = GetUIntElement(NodeNextAddress);
+		}
+
+		FirstPendingQuestionFlowMapFunction(GetEleOrder(Range, SL_FirstMap), NodeAddress);
+
+		while (1) {
+			if (GetUIntElement(NodeAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			ReadQuestionFlowMapFunction(ParaOrder, ActiveNode);
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, RangeTree));
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			NextQuestionFlowMapAddressFunction(ParaOrder, NodeNextAddress);
+
+			GetUIntElement(NodeAddress) = GetUIntElement(NodeNextAddress);
+		}
+
+		FirstUntractableQuestionFlowMapFunction(GetEleOrder(Range, SL_SecoundMap), NodeAddress);
+
+		while (1) {
+			if (GetUIntElement(NodeAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			ReadQuestionFlowMapFunction(ParaOrder, ActiveNode);
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, RangeTree));
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			NextQuestionFlowMapAddressFunction(ParaOrder, NodeNextAddress);
+
+			GetUIntElement(NodeAddress) = GetUIntElement(NodeNextAddress);
+		}
+
+		FirstTractableQuestionFlowMapFunction(GetEleOrder(Range, SL_SecoundMap), NodeAddress);
+
+		while (1) {
+			if (GetUIntElement(NodeAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			ReadQuestionFlowMapFunction(ParaOrder, ActiveNode);
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, RangeTree));
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			NextQuestionFlowMapAddressFunction(ParaOrder, NodeNextAddress);
+
+			GetUIntElement(NodeAddress) = GetUIntElement(NodeNextAddress);
+		}
+
+		FirstPendingQuestionFlowMapFunction(GetEleOrder(Range, SL_SecoundMap), NodeAddress);
+
+		while (1) {
+			if (GetUIntElement(NodeAddress) == UINT_MAX) {
+				break;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			ReadQuestionFlowMapFunction(ParaOrder, ActiveNode);
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, RangeTree));
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			NextQuestionFlowMapAddressFunction(ParaOrder, NodeNextAddress);
+
+			GetUIntElement(NodeAddress) = GetUIntElement(NodeNextAddress);
+		}
+
+		return true;
+	}
+
+	Map TransformSolutionParameterInformation(&NullElementSet, &SolutionLanguageExplanManagerSet, TransformSolutionParameterInformationFunction);
+
+
 }

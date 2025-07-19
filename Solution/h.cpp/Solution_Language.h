@@ -136,7 +136,7 @@ namespace Q_A {
 	extern Map FstreamStructSolutionParallel;
 
 	bool FstreamStructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range);
-
+	
 	extern Map FstreamStructSolutionManLanguageManager;
 
 	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range);
@@ -153,4 +153,12 @@ namespace Q_A {
 	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range);
 
 	extern Map FstreamConstructSolutionInformation;
+
+	bool RecursionTransformSolutionParameterInformationFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionTransformSolutionParameterInformation;
+
+	bool TransformSolutionParameterInformationFunction(Element& Domain, Element& Range);
+
+	extern Map TransformSolutionParameterInformation;
 }

@@ -765,6 +765,15 @@ namespace Q_A {
 
 	Map FirstProcessedQuestionFlowMap(&QuestionFlowMap, &UIntSet, FirstProcessedQuestionFlowMapFunction);
 
+	bool FirstUntractableQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_FEAddress), QFM_UntractableF));
+
+		return true;
+	}
+
+	Map FirstUntractableQuestionFlowMap(&QuestionFlowMap, &UIntSet, FirstUntractableQuestionFlowMapFunction);
+
 	bool NextQuestionFlowMapAddressFunction(Element& Domain, Element& Range)
 	{
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
