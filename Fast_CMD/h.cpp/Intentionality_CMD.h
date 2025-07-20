@@ -119,6 +119,14 @@ namespace Q_A {
 
 	extern Map IntentionalitySingleManageCMDReconstructStream;
 
+	bool IntentionalitySingleManageCMDReconstructSuperIndexPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDReconstructSuperIndexPrintf;
+
+	bool IntentionalitySingleManageCMDReconstructSuperIndexFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDReconstructSuperIndex;
+
 	bool IntentionalitySingleManageCMDReconstructInformationMainFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalitySingleManageCMDReconstructInformationMain;

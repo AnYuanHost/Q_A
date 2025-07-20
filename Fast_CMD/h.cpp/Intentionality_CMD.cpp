@@ -1273,6 +1273,8 @@ namespace Q_A {
 
 		std::cout << "1. Stream Type.\n";
 
+		std::cout << "2. Super Index.\n";
+
 		std::cout << "2. Return.\n";
 
 		return true;
@@ -1320,7 +1322,47 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalitySingleMangeCMDReconstructStream(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructStreamFunction);;
+	Map IntentionalitySingleMangeCMDReconstructStream(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructStreamFunction);
+
+	bool IntentionalitySingleManageCMDReconstructSuperIndexPrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "Entry A UInt:\n";
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstructSuperIndexPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructSuperIndexPrintfFunction);
+
+	bool IntentionalitySingleManageCMDReconstructSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		Element SuperIndexElement;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= Range;
+		GetIntentionalityObjectFunction(ParaPair, SuperIndexElement);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		IntentionalitySingleManageCMDReconstructSuperIndexPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) &= SuperIndexElement;
+		PutIntentionalityObjectFunction(ParaPair, Range);
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstructSuperIndex(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructSuperIndexFunction);
 
 	bool IntentionalitySingleManageCMDReconstructInformationMainFunction(Element& Domain, Element& Range)
 	{
