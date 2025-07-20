@@ -927,21 +927,17 @@ namespace Q_A {
 
 		std::cout << "Here is the list of related operations related for intentionality management.\n";
 
-		std::cout << "1. Initialize Intentionality Manager.\n";
+		std::cout << "1. Login Intentionality Manager.\n";
 
-		std::cout << "2. Load Intentionality Manager\n";
+		std::cout << "2. Logout Intentionality Manager.\n";
 
-		std::cout << "3. Login Intentionality Manager.\n";
+		std::cout << "3. Select Intentionality Manager & CMD.\n";
 
-		std::cout << "4. Logout Intentionality Manager.\n";
+		std::cout << "4. Update Intentionality Manager Information.\n";
 
-		std::cout << "5. Select Intentionality Manager & CMD.\n";
+		std::cout << "5. Show All Intentionality.\n";
 
-		std::cout << "6. Update Intentionality Manager Information.\n";
-
-		std::cout << "7. Show All Intentionality.\n";
-
-		std::cout << "8. Return.\n";
+		std::cout << "6. Return.\n";
 
 		return true;
 	}
@@ -962,24 +958,18 @@ namespace Q_A {
 
 			switch (SwitchUInt) {
 			case 1:
-				InitializeIntentionalityManageFunction(EmptyElement, EmptyElement);
-				break;
-			case 2:
-				IntentionalityManageLoadFunction(Domain, EmptyElement);
-				break;
-			case 3:
 				IntentionalityCMDLoginMainFunction(Domain, EmptyElement);
 				break;
-			case 4:
+			case 2:
 				IntentionalityCMDLogoutMainFunction(Domain, EmptyElement);
 				break;
-			case 5:
+			case 3:
 				IntentionalityCMDSelectMainFunction(Domain, EmptyElement);
 				break;
-			case 6:
+			case 4:
 				IntentionalityCMDUpdateMainFunction(Domain, EmptyElement);
 				break;
-			case 7:
+			case 5:
 				IntentionalityCMDShowAllIntentionalityMainFunction(Domain, EmptyElement);
 				break;
 			default:
@@ -1275,7 +1265,9 @@ namespace Q_A {
 
 		std::cout << "2. Super Index.\n";
 
-		std::cout << "2. Return.\n";
+		std::cout << "3. Super Index Order.\n";
+
+		std::cout << "4. Return.\n";
 
 		return true;
 	}
@@ -1364,6 +1356,64 @@ namespace Q_A {
 
 	Map IntentionalitySingleManageCMDReconstructSuperIndex(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructSuperIndexFunction);
 
+	bool IntentionalitySingleManageCMDReconstructSuperIndexOrderPrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "Enter the number of Super Index.\n";
+
+		std::cout << "Enter A UInt:\t";
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstructSuperIndexOrderPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructSuperIndexOrderPrintfFunction);
+
+	bool IntentionalitySingleManageCMDReconstructSuperIndexOrderFunction(Element& Domain, Element& Range)
+	{
+		Element InformationElement;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element NewOrder;
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= Range;
+		GetIntentionalityObjectFunction(ParaPair, InformationElement);
+
+		ReleaseElementFunction(EmptyElement, InformationElement);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		IntentionalitySingleManageCMDReconstructSuperIndexOrderPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(NewOrder); midI++) {
+			std::cout << "Entry A UInt:\t";
+
+			std::cin >> GetUIntElement(UIntElement);
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(NewOrder, midI));
+		}
+
+		StreamOrderToStreamFunction(NewOrder, InformationElement);
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) &= InformationElement;
+		PutIntentionalityObjectFunction(ParaPair, Range);
+
+		for (midI = 0; midI < GetEleOrderSize(NewOrder); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(NewOrder, midI));
+		}
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstructSuperIndexOrder(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructSuperIndexOrderFunction);
+
 	bool IntentionalitySingleManageCMDReconstructInformationMainFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -1399,6 +1449,11 @@ namespace Q_A {
 			case 1:
 				IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, Range);
 				break;
+			case 2:
+				IntentionalitySingleManageCMDReconstructSuperIndexFunction(UIntElement, Range);
+				break;
+			case 3:
+				IntentionalitySingleManageCMDReconstructSuperIndexOrderFunction(UIntElement, Range);
 			default:
 				break;
 			}
