@@ -1351,6 +1351,115 @@ namespace Q_A {
 
 	Map FstreamWriteIntentionalitySuperIndexManager(&IntentionalitySuperIndexManager, &FstreamSet, FstreamWriteIntentionalitySuperIndexManagerFunction);
 
+	bool FirstSuperIndexIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndexManager_Struct;
+
+		CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, ISIManager_PageOrder), 0), ISIMPage_Page), 2), Range);
+
+		return true;
+	}
+
+	Map FirstSuperIndexIntentionalitySuperIndexManager(&IntentionalitySuperIndexManager, &NullElementSet, FirstSuperIndexIntentionalitySuperIndexManagerFunction);
+
+	bool NextSuperIndexIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndexManager_Struct;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element ResultPair;
+		NewOrderedPairFunction(EmptyElement, ResultPair);
+
+		Element ResultPageIndex;
+		NewUIntElementFunction(EmptyElement, ResultPageIndex);
+		Element ResultPageInsideIndex;
+		NewUIntElementFunction(EmptyElement, ResultPageInsideIndex);
+
+		GetEleOrder(ResultPair, 0) |= ResultPageIndex;
+		GetEleOrder(ResultPair, 1) |= ResultPageInsideIndex;
+		
+		IntentionalitySuperIndexManagerSelectFunction(Domain, ResultPair);
+
+		if (GetUIntElement(ResultPageIndex) == UINT_MAX) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1),
+			ISIManager_PageOrder),
+			GetUIntElement(ResultPageIndex)),
+			ISIMPage_Page),
+			((GetUIntElement(ResultPageInsideIndex) + 1) << 1) | 0x1);
+		ElementEqualFunction(ParaPair, BoolElement);
+
+		if (GetBoolElement(BoolElement)) {
+			if (GetUIntElement(ResultPageInsideIndex) ==
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1),
+					ISIManager_PageOrder),
+					GetUIntElement(ResultPageIndex)),
+					ISIMPage_Page),
+					0)) {
+				if (GetUIntElement(ResultPageIndex) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), ISIManager_PageNumber))) {
+					SuperIndexSuccessFunction(GetEleOrder(Domain, 0), Range);
+				}
+				else {
+					CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 
+						ISIManager_PageOrder), 
+						GetUIntElement(ResultPageIndex) + 1),
+						ISIMPage_Page),
+						2),
+						Range);
+				}
+			}
+			else {
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1),
+					ISIManager_PageOrder),
+					GetUIntElement(ResultPageIndex)),
+					ISIMPage_Page),
+					(GetUIntElement(ResultPageInsideIndex) + 2) << 1),
+					Range);
+			}
+		}
+		else {
+			SuperIndexSuccessFunction(GetEleOrder(Domain, 0), Range);
+		}
+
+		return true;
+	}
+
+	Map NextSuperIndexIntentionalitySuperIndexManager(&OrderedPairSet, &NullElementSet, NextSuperIndexIntentionalitySuperIndexManagerFunction);
+
+	bool OutTestIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
+	{
+		Element ResultPair;
+		NewOrderedPairFunction(EmptyElement, ResultPair);
+		
+		Element ResultPageIndex;
+		NewUIntElementFunction(EmptyElement, ResultPageIndex);
+		Element ResultPageInsideIndex;
+		NewUIntElementFunction(EmptyElement, ResultPageInsideIndex);
+
+		GetEleOrder(ResultPair, 0) |= ResultPageIndex;
+		GetEleOrder(ResultPair, 1) |= ResultPageInsideIndex;
+
+		IntentionalitySuperIndexManagerSelectFunction(Domain, ResultPair);
+
+		if (GetUIntElement(ResultPageIndex) == UINT_MAX) {
+			GetBoolElement(Range) = true;
+		}
+		else {
+			GetBoolElement(Range) = false;
+		}
+
+		return true;
+	}
+
+	Map OutTestIntentionalitySuperIndexManager(&OrderedPairSet, &BoolSet, OutTestIntentionalitySuperIndexManagerFunction);
+
 	bool ReleaseIntentionalitySuperIndexManagerFunction(Element& Domain, Element& Range)
 	{
 		if (NullElementSetTest(Range, NullElementSet)) {

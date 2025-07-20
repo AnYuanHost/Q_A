@@ -821,7 +821,105 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalityCMDUpdateMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDUpdateMainFunction);
+	Map IntentionalityC1MDUpdateMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDUpdateMainFunction);
+
+	bool IntentionalityCMDShowAllIntentionalityMainFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element SystemSuperIndex;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, SystemSuperIndex);
+
+		Element CoreKRSSuperIndex;
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;  
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		Element IntentionalityManager;
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
+
+		Element IntentionalitySuperIndex;
+		Element NextSuperIndex;
+
+		Element IntentionalityObject;
+
+		unsigned int midI;
+
+		midI = 0;
+
+		FirstSuperIndexIntentionalitySuperIndexManagerFunction(IntentionalityManager, IntentionalitySuperIndex);
+
+		while (1) {
+			GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
+			OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				break;
+			}
+
+			if (midI % 100 == 0) {
+
+				getchar();
+
+				system("cls");
+			}
+
+			midI++;
+
+			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityObject);
+
+			SuperIndexToUIntFunction(IntentionalitySuperIndex, UIntElement);
+
+			std::cout << GetUIntElement(UIntElement);
+
+			std::cout << '\t';
+
+			IntentionalitySingleManageCMDShowFunction(IntentionalityObject, EmptyElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityObject);
+
+			GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
+			NextSuperIndexIntentionalitySuperIndexManagerFunction(ParaOrder, NextSuperIndex);
+
+			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			IntentionalitySuperIndex &= NextSuperIndex;
+		}
+
+		getchar();
+
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, IntentionalityManager);
+
+		return false;
+	}
+
+	Map IntentionalityCMDShowAllIntentionalityMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDShowAllIntentionalityMainFunction);
 
 	bool IntentionalityManageMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -841,7 +939,9 @@ namespace Q_A {
 
 		std::cout << "6. Update Intentionality Manager Information.\n";
 
-		std::cout << "7. Return.\n";
+		std::cout << "7. Show All Intentionality.\n";
+
+		std::cout << "8. Return.\n";
 
 		return true;
 	}
@@ -878,6 +978,9 @@ namespace Q_A {
 				break;
 			case 6:
 				IntentionalityCMDUpdateMainFunction(Domain, EmptyElement);
+				break;
+			case 7:
+				IntentionalityCMDShowAllIntentionalityMainFunction(Domain, EmptyElement);
 				break;
 			default:
 				WhileState = false;
