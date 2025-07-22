@@ -161,4 +161,20 @@ namespace Q_A {
 	bool TransformSolutionParameterInformationFunction(Element& Domain, Element& Range);
 
 	extern Map TransformSolutionParameterInformation;
+
+	bool SolutionLanguageManagerToNodeInformationDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerToNodeInformationData;
+
+	bool SolutionLanguageManagerToMapInsideLinkInformationDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerToMapInsideLinkInformationData;
+
+	bool SolutionLanguageManagerToNodeStateInformationDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerToNodeStateInformationDate;
+
+	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerToNodeDomainInformationData;
 }

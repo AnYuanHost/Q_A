@@ -1680,5 +1680,178 @@ namespace Q_A {
 
 	Map TransformSolutionParameterInformation(&NullElementSet, &SolutionLanguageExplanManagerSet, TransformSolutionParameterInformationFunction);
 
+	bool SolutionLanguageManagerToNodeInformationDataFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
 
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element Offset;
+		NewUIntElementFunction(EmptyElement, Offset);
+
+		Element Node;
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize));
+
+		unsigned int midI;
+
+		unsigned int StreamSize;
+		StreamSize = sizeof(unsigned int);
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Domain;
+			ReadQuestionFlowMapFunction(ParaPair, Node);
+
+			StreamSize += sizeof(unsigned int) + GetEleOrder(Node, MapInformation).Size;
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		GetUIntElement(UIntElement) = StreamSize;
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)Range.KeySpace = End;
+
+		GetUIntElement(Offset) = sizeof(unsigned int);
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Domain;
+			ReadQuestionFlowMapFunction(ParaPair, Node);
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Node, MapInformation);
+			GetEleOrder(ParaPair, 1) |= Offset;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(Offset) += sizeof(unsigned int) + GetEleOrder(Node, MapInformation).Size;
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		return true;
+	}
+
+	Map SolutionLanguageManagerToNodeInformationData(&QuestionFlowMap, &NullElementSet, SolutionLanguageManagerToNodeInformationDataFunction);
+
+	bool SolutionLanguageManagerToMapInsideLinkInformationDataFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element Node;
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize));
+
+		unsigned int midI, midJ;
+		unsigned int Offset;
+
+		unsigned int UIntNumber = 1;
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Domain;
+			ReadQuestionFlowMapFunction(ParaPair, Node);
+
+			UIntNumber++;
+
+			UIntNumber += GetEleOrderSize(GetEleOrder(Domain, AntecedentQuestionOrder));
+
+			UIntNumber++;
+
+			UIntNumber += GetEleOrderSize(GetEleOrder(Domain, PostQuestionOrder));
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		UIntNumber *= sizeof(unsigned int);
+
+		GetUIntElement(UIntElement) = UIntNumber;
+		ResizeElementFunction(UIntElement, Range);
+
+		((unsigned int*)Range.KeySpace)[0] = End;
+		Offset = 1;
+		
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Domain;
+			ReadQuestionFlowMapFunction(ParaPair, Node);
+
+			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Domain, AntecedentQuestionOrder)) >> 1;
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Domain, AntecedentQuestionOrder)); midJ++) {
+				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, AntecedentQuestionOrder), midJ));
+			}
+
+			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Domain, PostQuestionOrder)) >> 1;
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Domain, PostQuestionOrder)); midJ++) {
+				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, PostQuestionOrder), midJ));
+			}
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		return true;
+	}
+
+	Map SolutionLanguageManagerToMapInsideLinkInformationData(&QuestionFlowMap, &NullElementSet, SolutionLanguageManagerToMapInsideLinkInformationDataFunction);
+
+	bool SolutionLanguageManagerToNodeStateInformationDataFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element Node;
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize));
+
+		unsigned int midI;
+
+		unsigned int StreamSize;
+		StreamSize = sizeof(unsigned int) * End;
+
+		GetUIntElement(UIntElement) = StreamSize;
+		ResizeElementFunction(UIntElement, Range);
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Domain;
+			ReadQuestionFlowMapFunction(ParaPair, Node);
+
+			((unsigned int*)Range.KeySpace)[midI] = GetUIntElement(GetEleOrder(Node, MapActiveState));
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		return true;
+	}
+
+	Map SolutionLanguageManagerToNodeStateInformationData(&QuestionFlowMap, &NullElementSet, SolutionLanguageManagerToNodeStateInformationDataFunction);
+
+	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map SolutionLanguageManagerToNodeDomainInformationData(&QuestionFlowMap, &NullElementSet, SolutionLanguageManagerToNodeDomainInformationDataFunction);
 }
