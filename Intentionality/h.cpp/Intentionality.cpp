@@ -141,45 +141,35 @@ namespace Q_A {
 
 	bool RemoveIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
-		unsigned int midI, RemoveIndex;
-
 		Element NewOrder;
+
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
-		Element BoolElement;
-		NewBoolElementFunction(EmptyElement, BoolElement);
-		
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
-		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 
-		if (GetUIntElement(UIntElement) == UINT_MAX) {
-			Element ExcElement;
-			throw ExcElement;
-		}
+		unsigned int midI;
 
-		RemoveIndex = GetUIntElement(UIntElement);
-
-		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 1)) - 1;
+		GetUIntElement(UIntElement) = GetEleOrderSize(Range) - 1;
 		UIntNewElementOrderFunction(UIntElement, NewOrder);
 
-		for (midI = 0; midI < RemoveIndex; midI++) {
-			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Domain, 1), midI);
+		for (midI = 0; midI < GetUIntElement(Domain); midI++) {
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(Range, midI);
 		}
-		Range &= GetEleOrder(GetEleOrder(Domain, 1), midI);
-		for (midI++; midI < GetEleOrderSize(GetEleOrder(Domain, 1)); midI++) {
-			GetEleOrder(NewOrder, midI - 1) &= GetEleOrder(GetEleOrder(Domain, 1), midI);
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 0));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		for (midI++; midI < GetEleOrderSize(Range); midI++) {
+			GetEleOrder(NewOrder, midI - 1) &= GetEleOrder(Range, midI);
 		}
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 1));
-		GetEleOrder(Domain, 1) &= NewOrder;
+		ReleaseElementFunction(EmptyElement, Range);
+		Range &= NewOrder;
 
 		return false;
 	}
 
-	Map RemoveIntentionalityObject(&OrderedPairSet, &NullElementSet, RemoveIntentionalityObjectFunction);
+	Map RemoveIntentionalityObject(&UIntSet, &IntentionalityObjectSet, RemoveIntentionalityObjectFunction);
 
 	bool ReadIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{

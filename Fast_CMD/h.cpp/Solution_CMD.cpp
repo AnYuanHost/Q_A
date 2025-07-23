@@ -79,6 +79,9 @@ namespace Q_A {
 
 		Element ActiveSolutionLanguageSuperIndex;
 
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
 		while (WhileState) {
 
 			SolutionLanguageCMDMainPrintfFunction(EmptyElement, EmptyElement);
@@ -97,6 +100,12 @@ namespace Q_A {
 				break;
 			case 4:
 				SolutionLanguageCMDLoadSolutionMainFunction(Domain, ActiveSolutionLanguageSuperIndex);
+				break;
+			case 5:
+				GetEleOrder(ParaPair, 0) |= SolutionLanguageManager;
+				GetEleOrder(ParaPair, 1) |= ActiveSolutionLanguageSuperIndex;
+				SolutionLanguageCMDUpdateSolutionMainFunction(Domain, ParaPair);
+				break;
 			default:
 				WhileState = false;
 				break;
