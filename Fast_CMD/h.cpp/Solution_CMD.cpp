@@ -60,7 +60,9 @@ namespace Q_A {
 
 		std::cout << "4. Select Solution Intentionality.\n";
 
-		std::cout << "5. Return.\n";
+		std::cout << "5. Update Solution Intentionality.\n";
+
+		std::cout << "6. Return.\n";
 
 		return true;
 	}
@@ -315,6 +317,28 @@ namespace Q_A {
 	}
 
 	Map SolutionLanguageCMDLoadSolutionMainPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDLoadSolutionMainPrintfFunction);
+
+	bool SolutionLanguageCMDLoadSolutionTruePrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "The Super Index that satisfies the format.\n";
+
+		getchar();
+		getchar();
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDLoadSolutionTruePrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDLoadSolutionTruePrintfFunction);
+
+	bool SolutionLanguageCMDLoadSolutionFalsePrintfFunction(Element& Domain, Element& Range)
+	{
+		std::cout << "The Super Index that does not satisfies the format.\n";
+
+		getchar();
+		getchar();
+
+		return true;
+	}
 
 	bool SolutionLanguageCMDLoadSolutionMainFunction(Element& Domain, Element& Range)
 	{
@@ -572,6 +596,11 @@ namespace Q_A {
 
 		if (SolutionTest == false) {
 			ReleaseElementFunction(EmptyElement, Range);
+
+			SolutionLanguageCMDLoadSolutionFalsePrintfFunction(EmptyElement, EmptyElement);
+		}
+		else {
+			SolutionLanguageCMDLoadSolutionTruePrintfFunction(EmptyElement, EmptyElement);
 		}
 		
 		ZeroElementFunction(EmptyElement, IntentionalityManager);

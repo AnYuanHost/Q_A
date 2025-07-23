@@ -143,6 +143,10 @@ namespace Q_A {
 
 	extern Map IntentionalitySingleCMDShow;
 
+	bool IntentionalitySingleManageCMDReconstructFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalitySingleManageCMDReconstruct;
+
 	bool IntentionalitySingleManageCMDMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalitySingleManageCMDMainPrintf;

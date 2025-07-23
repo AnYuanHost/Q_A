@@ -2249,6 +2249,8 @@ namespace Q_A {
 
 				OpenFstreamFunction(FstreamAddress, Fstream);
 
+				GetFstreamElement(Fstream).seekg(0, std::ios::cur);
+
 				FstreamReadIntentionalityObjectFunction(Fstream, IntentionalityObject);
 
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);

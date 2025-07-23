@@ -1276,6 +1276,7 @@ namespace Q_A {
 		const char* UInt_TypeName = "UInt";
 		const char* SuperIndex_TypeName = "SuperIndex";
 		const char* Bool_TypeName = "Bool";
+		const char* EmptyElement_TypeName = "EmptyElement";
 	}
 
 	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range)
@@ -1371,6 +1372,10 @@ namespace Q_A {
 					NewBoolElementFunction(EmptyElement, Information);
 					GetFstreamElement(Domain) >> GetBoolElement(Information);
 				}
+				else if (GetStringElement(StringElement) == EmptyElement_TypeName) {
+					GetFstreamElement(Domain) >> GetStringElement(StringElement);
+					Information |= EmptyElement;
+				}
 				else {
 					Element ExcElement;
 					throw ExcElement;
@@ -1434,6 +1439,10 @@ namespace Q_A {
 				else if (GetStringElement(StringElement) == Bool_TypeName) {
 					NewBoolElementFunction(EmptyElement, Information);
 					GetFstreamElement(Domain) >> GetBoolElement(Information);
+				}
+				else if (GetStringElement(StringElement) == EmptyElement_TypeName) {
+					GetFstreamElement(Domain) >> GetStringElement(StringElement);
+					Information |= EmptyElement;
 				}
 				else {
 					Element ExcElement;

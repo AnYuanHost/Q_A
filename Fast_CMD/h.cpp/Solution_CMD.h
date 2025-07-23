@@ -60,6 +60,14 @@ namespace Q_A {
 
 	extern Map SolutionLanguageCMDLoadSolutionMainPrintf;
 
+	bool SolutionLanguageCMDLoadSolutionTruePrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDLoadSolutionTruePrintf;
+
+	bool SolutionLanguageCMDLoadSolutionFalsePrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDLoadSolutionFalsePrintf;
+
 	bool SolutionLanguageCMDLoadSolutionMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageCMDLoadSolutionMain;

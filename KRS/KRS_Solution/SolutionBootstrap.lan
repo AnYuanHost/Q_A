@@ -1,0 +1,8 @@
+{
+}
+{
+	CMDPutHelloWorld
+	( EmptyElement )
+	( EmptyElement )
+	Tractable
+}

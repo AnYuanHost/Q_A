@@ -148,6 +148,7 @@ namespace Q_A {
 		extern const char* UInt_TypeName;
 		extern const char* SuperIndex_TypeName;
 		extern const char* Bool_TypeName;
+		extern const char* EmptyElement_TypeName;
 	}
 	
 	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range);

@@ -1505,6 +1505,22 @@ namespace Q_A {
 
 	Map IntentionalitySingleManageCMDShow(&IntentionalityObjectSet, &NullElementSet, IntentionalitySingleManageCMDShowFunction);
 
+	bool IntentionalitySingleManageCMDReconstructFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 0));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map IntentionalitySingleManageCMDReconstruct(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructFunction);
+
 	bool IntentionalitySingleManageCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
 		system("cls");
@@ -1525,7 +1541,9 @@ namespace Q_A {
 
 		std::cout << "4. Show All Intentionality.\n";
 
-		std::cout << "5. Return.\n";
+		std::cout << "5. Reconstruct.\n";
+
+		std::cout << "6. Return.\n";
 
 		return true;
 	}
@@ -1590,6 +1608,9 @@ namespace Q_A {
 				break;
 			case 4:
 				IntentionalitySingleManageCMDShowIntentionalityMainFunction(IntentionalityObject, EmptyElement);
+				break;
+			case 5:
+				IntentionalitySingleManageCMDReconstructFunction(EmptyElement, IntentionalityObject);
 				break;
 			default:
 				WhileState = false;
