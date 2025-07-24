@@ -704,12 +704,12 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) |= MapObject;
 		ReadIntentionalityObjectFunction(ParaOrder, ReadSuperIndex);
 
-		ZeroElementFunction(EmptyElement, ReadSuperIndex);
-
 		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= ReadSuperIndex;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
 		ReadElementEnvironmentSearcherFunction(ParaOrder, StreamObject);
+
+		ZeroElementFunction(EmptyElement, ReadSuperIndex);
 
 		GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= StreamObject;
@@ -830,12 +830,12 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) |= MapObject;
 		ReadIntentionalityObjectFunction(ParaOrder, ReadSuperIndex);
 
-		ZeroElementFunction(EmptyElement, ReadSuperIndex);
-
 		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= ReadSuperIndex;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
 		ReadElementEnvironmentSearcherFunction(ParaOrder, StreamObject);
+
+		ZeroElementFunction(EmptyElement, ReadSuperIndex);
 
 		GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= StreamObject;
