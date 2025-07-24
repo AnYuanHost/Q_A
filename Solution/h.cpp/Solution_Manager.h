@@ -61,6 +61,4 @@ namespace Q_A {
 	bool ExportStructSolutionFunction(Element& Domain, Element& Range);
 
 	extern Map ExportStructSolution;
-
-
 }

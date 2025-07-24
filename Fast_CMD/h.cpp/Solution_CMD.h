@@ -79,4 +79,20 @@ namespace Q_A {
 	bool SolutionLanguageCMDUpdateSolutionMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageCMDUpdateSolutionMain;
+
+	bool SolutionKRSCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionKRSCMDMainPrintf;
+
+	bool SolutionKRSCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionKRSCMDMain;
+
+	bool SolutionKRSCMDZeroSolutionTestMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionKRSCMDZeroSolutionTestMainPrintf;
+
+	bool SolutionKRSCMDZeroSolutionTestMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionKRSCMDZeroSolutionTestMain;
 }

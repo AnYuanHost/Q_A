@@ -9,7 +9,9 @@ namespace Q_A {
 
 		std::cout << "1. Solution Language Manage.\n";
 
-		std::cout << "2. Return.\n";
+		std::cout << "2. Solution KRS Manage.\n";
+
+		std::cout << "3. Return.\n";
 
 		return true;
 	}
@@ -935,4 +937,66 @@ namespace Q_A {
 	}
 
 	Map SolutionLanguageCMDUpdateSolutionMain(&ElementOrderSet, &OrderedPairSet, SolutionLanguageCMDUpdateSolutionMainFunction);
+
+	bool SolutionKRSCMDMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Here is list about Solution KRS CMD.\n";
+
+		std::cout << "1. Single Solution KRS Test.\n";
+
+		std::cout << "2. Return.\n";
+
+		return true;
+	}
+
+	Map SolutionKRSCMDMainPrintf(&NullElementSet, &NullElementSet, SolutionKRSCMDMainPrintfFunction);
+
+	bool SolutionKRSCMDMainFunction(Element& Domain, Element& Range)
+	{
+		unsigned int SwitchIndex;
+
+		bool WhileState;
+		WhileState = true;
+
+		while (1) {
+			SolutionKRSCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchIndex;
+
+			switch (SwitchIndex) {
+			case 1:
+				SolutionKRSCMDZeroSolutionTestMainFunction(Domain, EmptyElement);
+				break;
+			default:
+				WhileState = false;
+				break;
+			}
+		}
+
+		return true;
+	}
+
+	Map SolutionKRSCMDMain(&ElementOrderSet, &NullElementSet, SolutionKRSCMDMainFunction);
+
+	bool SolutionKRSCMDZeroSolutionTestMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Entry The Solution Super Index.\n";
+
+		std::cout << "Entry A UInt\t";
+
+		return true;
+	}
+
+	Map SolutionKRSCMDZeroSolutionTestMainPrintf(&NullElementSet, &NullElementSet, SolutionKRSCMDZeroSolutionTestMainFunction);
+
+	bool SolutionKRSCMDZeroSolutionTestMainFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map SolutionKRSCMDZeroSolutionTestMain(&ElementOrderSet, &NullElementSet, SolutionKRSCMDZeroSolutionTestMainFunction);
 }

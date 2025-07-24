@@ -91,6 +91,14 @@ namespace Q_A {
 
 	extern Map PutSolutionLanguageParameterDictionaries;
 
+	bool GetStateSolutionLanguageParameterDictonariesFunction(Element& Domain, Element& Range);
+
+	extern Map GetStateSolutionLanguageParameterDictionaries;
+
+	bool PutStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map PutStateSolutionLanguageParameterDictionaries;
+
 	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SortSolutionLanguageParameterDictionaries;
@@ -149,6 +157,16 @@ namespace Q_A {
 		extern const char* SuperIndex_TypeName;
 		extern const char* Bool_TypeName;
 		extern const char* EmptyElement_TypeName;
+	}
+
+	namespace DomainInformationLoginoutTypeName {
+		extern const char* Login_TypeName;
+		extern const char* Logout_TypeName;
+		extern const char* Common_TypeName;
+
+		constexpr unsigned int Login_Type = 0;
+		constexpr unsigned int Logout_Type = 1;
+		constexpr unsigned int Common_Type = 2;
 	}
 	
 	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range);
