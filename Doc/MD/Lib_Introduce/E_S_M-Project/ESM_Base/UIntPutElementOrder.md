@@ -1,10 +1,11 @@
 # UIntPutElementOrder
+
 ***
 映射UIntPutElementOrder接受元素序偶（OrderedPairSet）为定义域，元素序列素集合（ElementOrderSet）为值域元素，定义如下：
 
     Map UIntPutElementOrder(&OrderedPairSet, &ElementOrderSet, UIntPutElementOrderFunction);
 
-元素序列获取映射（UIntGetElementOrder）分析定义域序偶元素，序偶格式为<UniversalSet, UIntSet>，含义为<待操作的元素， 操作地址>。按照地址信息将全集元素转交传递到值域元素序列的对应位置上。
+元素序列存放映射（UIntPutElementOrder）分析定义域序偶元素，序偶格式为<UniversalSet, UIntSet>，含义为<待操作的元素， 操作地址>。按照地址信息将全集元素转交传递到值域元素序列的对应位置上。
 
     {
         Element UIntElement;

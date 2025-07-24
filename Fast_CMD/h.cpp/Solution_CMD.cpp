@@ -434,7 +434,7 @@ namespace Q_A {
 				
 				GetEleOrder(ParaOrder, 0) |= BeforeIntentionalitySuperIndex;
 				GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
-				IntentionalitySuperIndexManagerSelectFunction(EmptyElement, ParaOrder);
+				IntentionalitySuperIndexManagerSelectFunction(ParaOrder, ResultPair);
 
 				if (GetUIntElement(ResultIndex) == UINT_MAX) {
 					SolutionTest = false;
@@ -457,6 +457,7 @@ namespace Q_A {
 					unsigned int midI;
 
 					for (midI = 0; midI < 4; midI++) {
+						ReleaseElementFunction(EmptyElement, KeySuperIndex);
 						GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSMI + midI;
 						UIntToSuperIndexFunction(UIntElement, KeySuperIndex);
 
@@ -477,6 +478,9 @@ namespace Q_A {
 							IntentionalitySuperIndexManagerSelectFunction(ParaOrder, ResultPair);
 
 							if (GetUIntElement(ResultIndex) == UINT_MAX) {
+								SuperIndexToUIntFunction(StreamSuperIndex, UIntElement);
+								unsigned int UIntTest = GetUIntElement(UIntElement);
+								SolutionTest = false;
 								SolutionTest = false;
 							}
 							else {

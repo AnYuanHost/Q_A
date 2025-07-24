@@ -179,6 +179,15 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
+		{
+			if (GetEleOrderSize(GetEleOrder(Domain, 1)) > 4) {
+				Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 4), 1);
+				if (EleTest->Size == 0) {
+					EleTest = EleTest;
+				}
+			}
+		}
+
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), GetUIntElement(GetEleOrder(Domain, 0))), 1);
 
 		return true;
