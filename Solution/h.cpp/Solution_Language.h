@@ -116,11 +116,13 @@ namespace Q_A {
 	extern Map ReleaseSolutionLanguageParameterDictionaires;
 
 	namespace SolutionLanguageExplanManager_Struct {
-	constexpr unsigned int SL_OrderSize = 4;
+	constexpr unsigned int SL_OrderSize = 6;
 		constexpr unsigned int SL_FirstMap				= 0;
 		constexpr unsigned int SL_SecoundMap			= 1;
 		constexpr unsigned int SL_FirstMapParameter		= 2;
 		constexpr unsigned int SL_SecoundMapParameter	= 3;
+		constexpr unsigned int SL_FMPContext			= 4;
+		constexpr unsigned int SL_SMPContext			= 5;
 	}
 
 	bool SolutionLanguageExplanManagerSetTest(Element& Ele, Set& S);
@@ -201,9 +203,21 @@ namespace Q_A {
 
 	extern Map SolutionLanguageManagerToNodeStateInformationDate;
 
+	bool RecursionSolutionLanguageManagerCalculateDataLengthFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionSolutionLanguageManagerCalculateDataLength;
+
+	bool RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionSolutionLanguageManagerToNodeDomainInformationData;
+
 	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToNodeDomainInformationData;
+
+	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerToContextDictionariesData;
 
 	namespace SolutionLanguageContextDictionaries_Struct {
 		constexpr unsigned int SLCD_PageOrder =		0;
