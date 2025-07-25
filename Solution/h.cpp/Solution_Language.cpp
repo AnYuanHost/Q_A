@@ -2059,12 +2059,18 @@ namespace Q_A {
 	{
 		unsigned int midI;
 
+		if (Domain.Size == 0) {
+			GetUIntElement(Range) += Domain.Size + sizeof(unsigned int);
+			return true;
+		}
+
 		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
 			if (GetEleOrder(Domain, midI).Size == 0) {
 				GetUIntElement(Range) += GetEleOrder(GetEleOrder(Domain, midI), 1).Size + sizeof(unsigned int);
 			}
 			else {
 				if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
+					GetUIntElement(Range) += sizeof(unsigned int);
 					RecursionSolutionLanguageManagerCalculateDataLengthFunction(GetEleOrder(Domain, midI), Range);
 				}
 				else {
@@ -2081,10 +2087,50 @@ namespace Q_A {
 
 	bool RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range)
 	{
+		unsigned int midI;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		if (GetEleOrder(Domain, 0).Size == 0) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Domain, 0), 1).Size;
+
+			return true;
+		}
+
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
+			if (GetEleOrder(GetEleOrder(Domain, midI), 0).Size == 0) {
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), midI), 1);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+				StreamPutElementFunction(ParaPair, Range);
+
+				GetUIntElement(GetEleOrder(Domain, 1)) += GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), midI), 1).Size + sizeof(unsigned int);
+			}
+			else {
+				if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
+					
+					(*(unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 0), midI));
+					GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
+
+					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+					RecursionSolutionLanguageManagerCalculateDataLengthFunction(Domain, Range);
+				}
+				else {
+					Element ExcElement;
+					throw ExcElement;
+				}
+			}
+		}
+
 		return true;
 	}
 
-	Map RecursionSolutionLanguageManagerToNodeDomainInformationData(&ElementOrderSet, &UniversalSet, RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction);
+	Map RecursionSolutionLanguageManagerToNodeDomainInformationData(&OrderedPairSet, &UniversalSet, RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction);
 
 	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range)
 	{
@@ -2093,7 +2139,58 @@ namespace Q_A {
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
 
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element Offset;
+		NewUIntElementFunction(EmptyElement, Offset);
+
+		GetUIntElement(Offset) = sizeof(unsigned int);
+
+		Element Node;
+
+		unsigned int midI;
+		unsigned int NodeNumber = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+
+		for (midI = 0; midI < NodeNumber; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Domain;
+			ReadQuestionFlowMapFunction(ParaOrder, Node);
+
+			RecursionSolutionLanguageManagerCalculateDataLengthFunction(GetEleOrder(Node, DomainTree), Offset);
+			RecursionSolutionLanguageManagerCalculateDataLengthFunction(GetEleOrder(Node, RangeTree), Offset);
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		ResizeElementFunction(Offset, Range);
+
+		*(unsigned int*)Range.KeySpace = NodeNumber;
+		GetUIntElement(Offset) = sizeof(unsigned int);
+
+		for (midI = 0; midI < NodeNumber; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Domain;
+			ReadQuestionFlowMapFunction(ParaOrder, Node);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Node, DomainTree);
+			GetEleOrder(ParaOrder, 1) |= Offset;
+			RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(ParaOrder, Range);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Node, RangeTree);
+			GetEleOrder(ParaOrder, 1) |= Offset;
+			RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(ParaOrder, Range);
+
+			ZeroElementFunction(ParaOrder, Node);
+		}
 
 		return true;
 	}
