@@ -99,6 +99,14 @@ namespace Q_A {
 
 	extern Map PutStateSolutionLanguageParameterDictionaries;
 
+	bool GetContextSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map GetCOntextSolutionLanguageParameterDictionaries;
+
+	bool PutContextSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map PutContextSolutionLanguageParameterDictionaries;
+
 	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SortSolutionLanguageParameterDictionaries;
@@ -196,4 +204,36 @@ namespace Q_A {
 	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToNodeDomainInformationData;
+
+	namespace SolutionLanguageContextDictionaries_Struct {
+		constexpr unsigned int SLCD_PageOrder =		0;
+		constexpr unsigned int SLCD_Parameter =		1;
+			constexpr unsigned int SLCD_PageSize			= 0;
+			constexpr unsigned int SLCD_ExpandSize			= 1;
+			constexpr unsigned int SLCD_End					= 2;
+	}
+
+	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S);
+
+	extern Set SolutionLanguageContextDictionaries;
+
+	bool NewSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionLanguageCOntextDictionaries;
+
+	bool SelectSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SelectSolutionLanguageContextDictionaires;
+
+	bool LoginSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionLanguageContextDictionaries;
+
+	bool SortSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SortSolutionLanguageContextDictionaries;
+
+	bool ReleaseSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSolutionLanguageContextDictionaries;
 }
