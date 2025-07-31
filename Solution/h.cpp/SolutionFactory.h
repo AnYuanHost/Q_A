@@ -8,8 +8,11 @@ namespace Q_A {
 	namespace SolutionFactory_Struct {
 		constexpr unsigned int SF_SolutionMatch			= 0;
 		constexpr unsigned int SF_AddressCreater		= 1;
-		constexpr unsigned int SF_QuestionFlowMap		= 2;
-		constexpr unsigned int SF_Solution				= 3;
+		constexpr unsigned int SF_ICDictionaries		= 2;
+		constexpr unsigned int SF_QuestionFlowMap		= 3;
+		constexpr unsigned int SF_Solution				= 4;
+		constexpr unsigned int SF_LoginSolution			= 5;
+		constexpr unsigned int SF_LogoutSolution		= 6;
 	}
 
 	bool SolutionFactoryTest(Element& Ele, Set& S);
