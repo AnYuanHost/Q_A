@@ -871,4 +871,33 @@ namespace Q_A {
 	}
 
 	Map StreamToElementOrder(&StreamSet, &NullElementSet, StreamToElementOrderFunction);
+
+	bool ConstructSolutionFactoryLoginSolutionFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map ConstructSolutionFactoryLoginSolution(&SolutionFactory, &BoolSet, ConstructSolutionFactoryLoginSolutionFunction);
+
+	bool GetSolutionFactoryLoginSolutionFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map GetSolutionFactoryLoginSolution(&SolutionFactory, &BoolSet, GetSolutionFactoryLoginSolutionFunction);
+
+	bool ConstructSolutionFactoryLogoutSolutionFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map ConstructSolutionFactoryLogoutSolution(&SolutionFactory, &BoolSet, ConstructSolutionFactoryLogoutSolutionFunction);
+
+	bool GetSolutionFactoryLogoutSolutionFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map GetSolutionFactoryLogoutSolution(&SolutionFactory, &BoolSet, GetSolutionFactoryLogoutSolutionFunction);
+
 }

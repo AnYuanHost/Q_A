@@ -65,6 +65,11 @@ namespace Q_A {
 			constexpr unsigned int SLPD_PageSize		= 0;
 			constexpr unsigned int SLPD_End				= 1;
 			constexpr unsigned int SLPD_ExpandSize		= 2;
+
+			constexpr unsigned int SLPD_LanguageParameter		= 0;
+			constexpr unsigned int SLPD_BaseInformation			= 1;
+			constexpr unsigned int SLPD_ContextInformation		= 2;
+			constexpr unsigned int SLPD_LoginOutState			= 3;
 	}
 
 	bool NewSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
@@ -91,13 +96,17 @@ namespace Q_A {
 
 	extern Map PutSolutionLanguageParameterDictionaries;
 
-	bool GetStateSolutionLanguageParameterDictonariesFunction(Element& Domain, Element& Range);
+	bool GetStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map GetStateSolutionLanguageParameterDictionaries;
 
 	bool PutStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map PutStateSolutionLanguageParameterDictionaries;
+
+	bool ReadContextSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadContextSolutionLanguageParameterDictionaries;
 
 	bool GetContextSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -116,13 +125,15 @@ namespace Q_A {
 	extern Map ReleaseSolutionLanguageParameterDictionaires;
 
 	namespace SolutionLanguageExplanManager_Struct {
-	constexpr unsigned int SL_OrderSize = 6;
+	constexpr unsigned int SL_OrderSize = 8;
 		constexpr unsigned int SL_FirstMap				= 0;
 		constexpr unsigned int SL_SecoundMap			= 1;
 		constexpr unsigned int SL_FirstMapParameter		= 2;
 		constexpr unsigned int SL_SecoundMapParameter	= 3;
 		constexpr unsigned int SL_FMPContext			= 4;
 		constexpr unsigned int SL_SMPContext			= 5;
+		constexpr unsigned int SL_LoginInformation		= 6;
+		constexpr unsigned int SL_LogoutInformation		= 7;
 	}
 
 	bool SolutionLanguageExplanManagerSetTest(Element& Ele, Set& S);
@@ -173,10 +184,12 @@ namespace Q_A {
 		extern const char* Login_TypeName;
 		extern const char* Logout_TypeName;
 		extern const char* Common_TypeName;
+		extern const char* LoginOut_TypeName;
 
-		constexpr unsigned int Login_Type = 0;
-		constexpr unsigned int Logout_Type = 1;
-		constexpr unsigned int Common_Type = 2;
+		constexpr unsigned int Login_Type		= 0;
+		constexpr unsigned int Logout_Type		= 1;
+		constexpr unsigned int Common_Type		= 2;
+		constexpr unsigned int LoginOut_Type	= 3;
 	}
 	
 	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range);
@@ -219,6 +232,10 @@ namespace Q_A {
 
 	extern Map SolutionLanguageManagerToContextDictionariesData;
 
+	bool SolutionLanguageManagerConstructLoginOutInformationFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerConstructLoginOutInformation;
+
 	namespace SolutionLanguageContextDictionaries_Struct {
 		constexpr unsigned int SLCD_PageOrder =		0;
 		constexpr unsigned int SLCD_Parameter =		1;
@@ -250,4 +267,21 @@ namespace Q_A {
 	bool ReleaseSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionLanguageContextDictionaries;
+
+	namespace LoginOutInformationDictionaries_Struct {
+		constexpr unsigned int LIOID_Number		= 0;
+		constexpr unsigned int LIOID_Order		= 1;
+	}
+
+	bool LoginOutInformationDictionariesTest(Element& Ele, Set& S);
+
+	extern Set LoginOutInformationDictionaries;
+
+	bool NewLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewLoginOutInformationDictionaries;
+
+	bool ReleaseLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseLoginOutInformationDictionaries;
 }

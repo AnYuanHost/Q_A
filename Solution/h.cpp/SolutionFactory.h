@@ -110,4 +110,20 @@ namespace Q_A {
 	bool StreamToElementOrderFunction(Element& Domain, Element& Range);
 
 	extern Map StreamToElementOrder;
+
+	bool ConstructSolutionFactoryLoginSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructSolutionFactoryLoginSolution;
+
+	bool GetSolutionFactoryLoginSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionFactoryLoginSolution;
+
+	bool ConstructSolutionFactoryLogoutSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructSolutionFactoryLogoutSolution;
+
+	bool GetSolutionFactoryLogoutSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionFactoryLogoutSolution;
 }
