@@ -284,4 +284,8 @@ namespace Q_A {
 	bool ReleaseLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseLoginOutInformationDictionaries;
+
+	bool LoginOutInformationDictionariesConstructInformationFunction(Element& Domain, Element& Range);
+
+	extern Map LoginOutInformationDictionariesConstructInformation;
 }

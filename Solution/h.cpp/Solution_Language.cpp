@@ -2695,4 +2695,49 @@ namespace Q_A {
 	}
 
 	Map ReleaseLoginOutInformationDictionaries(&NullElementSet, &LoginOutInformationDictionaries, ReleaseLoginOutInformationDictionariesFunction);
+
+	bool LoginOutInformationDictionariesConstructInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace LoginOutInformationDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		unsigned int Length;
+
+		Length = sizeof(unsigned int);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, LIOID_Number)); midI++) {
+			Length += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Range, LIOID_Order), midI << 1).Size;
+			Length += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Range, LIOID_Order), (midI << 1) | 0x1).Size;
+		}
+
+		GetUIntElement(UIntElement) = Length;
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)Range.KeySpace = GetUIntElement(GetEleOrder(Range, LIOID_Number));
+
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, LIOID_Number)); midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, LIOID_Order), midI << 1);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Range, LIOID_Order), midI << 1).Size;
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, LIOID_Order), (midI << 1) | 0x1);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Range, LIOID_Order), (midI << 1) | 0x1).Size;
+		}
+
+		return true;
+	}
+
+	Map LoginOutInformationDictionariesConstructInformation(&LoginOutInformationDictionaries, &NullElementSet, LoginOutInformationDictionariesConstructInformationFunction);
 }
