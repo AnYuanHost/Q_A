@@ -57,9 +57,15 @@ namespace Q_A {
 		constexpr unsigned int QAFMSNSI						= 21;
 		constexpr unsigned int QAFMSILI						= 22;
 		constexpr unsigned int QAFMSDI						= 23;
-		constexpr unsigned int QAFMSCDI						= 25;
 
 		constexpr unsigned int SBRQAFM						= 29;
 		constexpr unsigned int SARQAFM						= 30;
+
+		constexpr unsigned int SBRPI						= 26;
+		constexpr unsigned int SARPI						= 43;
+		constexpr unsigned int SLIPI						= 25;
+		constexpr unsigned int SLOPI						= 44;
+		constexpr unsigned int SBRCI						= 45;
+		constexpr unsigned int SARCI						= 46;
 	}
 }

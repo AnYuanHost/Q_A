@@ -68,6 +68,10 @@ namespace Q_A {
 
 	extern Map SolutionLanguageCMDLoadSolutionFalsePrintf;
 
+	bool SolutionLanguageQuestionFlowMapIntentionalityTestFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLangugaeQuestionFlowMapIntentionalityTest;
+
 	bool SolutionLanguageCMDLoadSolutionMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageCMDLoadSolutionMain;
