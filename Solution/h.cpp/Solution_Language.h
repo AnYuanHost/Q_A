@@ -72,6 +72,10 @@ namespace Q_A {
 			constexpr unsigned int SLPD_LoginOutState			= 3;
 	}
 
+	bool SolutionLanguageParameterDictionariesTest(Element& Ele, Set& S);
+
+	extern Set SolutionLanguageParameterDictionaries;
+
 	bool NewSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map NewSolutionLanguageParameterDictionaries;
@@ -228,6 +232,14 @@ namespace Q_A {
 
 	extern Map SolutionLanguageManagerToNodeDomainInformationData;
 
+	bool SolutionLanguageManagerToParameterInformationDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerToParaemetrInformationData;
+
+	bool SolutionLanguageManagerConstructContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageManagerConstructContextDictionaries;
+
 	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToContextDictionariesData;
@@ -235,6 +247,10 @@ namespace Q_A {
 	bool SolutionLanguageManagerConstructLoginOutInformationFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerConstructLoginOutInformation;
+
+	bool SolutionLanguageManagerToLoginOutInformationDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLangugaeManagerToLoginOutInformationData;
 
 	namespace SolutionLanguageContextDictionaries_Struct {
 		constexpr unsigned int SLCD_PageOrder =		0;

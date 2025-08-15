@@ -410,6 +410,31 @@ namespace Q_A {
 
 	Map FstreamSolutionLanguageParallelEndTest(&FstreamSet, &BoolSet, FstreamSolutionLanguageParallelEndTestFunction);
 
+	bool SolutionLanguageParameterDictionariesTest(Element& Ele, Set& S)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, SLPD_Order), ElementOrderSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele, SLPD_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele, SLPD_Parameter)) == 3) {
+						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, SLPD_Parameter), SLPD_PageSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SLPD_Parameter), SLPD_End), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, SLPD_Parameter), SLPD_ExpandSize), UIntSet)) {
+							return true;
+						}
+
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	Set SolutionLanguageParameterDictionaries(EmptyElement, SolutionLanguageParameterDictionariesTest);
+
 	bool NewSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
@@ -499,7 +524,7 @@ namespace Q_A {
 		return true;
 	}
 	
-	Map LoginSolutionlanguageParameterDictionaries(&StreamSet, &ElementOrderSet, LoginSolutionLanguageParameterDictionariesFunction);
+	Map LoginSolutionlanguageParameterDictionaries(&StreamSet, &SolutionLanguageParameterDictionaries, LoginSolutionLanguageParameterDictionariesFunction);
 
 	bool SelectSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -607,7 +632,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutSolutionLanguageParameterDictionaries(&OrderedPairSet, &ElementOrderSet, PutSolutionLanguageParameterDictionariesFunction);
+	Map PutSolutionLanguageParameterDictionaries(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutSolutionLanguageParameterDictionariesFunction);
 
 	bool GetStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -647,7 +672,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutStateSolutionLanguageParameterDictionaries(&OrderedPairSet, &ElementOrderSet, PutStateSolutionLanguageParameterDictionariesFunction);
+	Map PutStateSolutionLanguageParameterDictionaries(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutStateSolutionLanguageParameterDictionariesFunction);
 
 	bool ReadContextSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -707,7 +732,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutContextSolutionLanguageParameterDictionaries(&OrderedPairSet, &ElementOrderSet, PutContextSolutionLanguageParameterDictionariesFunction);
+	Map PutContextSolutionLanguageParameterDictionaries(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutContextSolutionLanguageParameterDictionariesFunction);
 
 	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -774,7 +799,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SortSolutionLanguageParameterDictionaries(&NullElementSet, &ElementOrderSet, SortSolutionLanguageParameterDictionariesFunction);
+	Map SortSolutionLanguageParameterDictionaries(&NullElementSet, &SolutionLanguageParameterDictionaries, SortSolutionLanguageParameterDictionariesFunction);
 
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -804,7 +829,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseSolutionLanguageParameterDictionaries(&NullElementSet, &ElementOrderSet, ReleaseSolutionLanguageParameterDictionariesFunction);
+	Map ReleaseSolutionLanguageParameterDictionaries(&NullElementSet, &SolutionLanguageParameterDictionaries, ReleaseSolutionLanguageParameterDictionariesFunction);
 
 	using namespace SolutionLanguageExplanManager_Struct;
 
@@ -2229,6 +2254,134 @@ namespace Q_A {
 
 	Map SolutionLanguageManagerToNodeDomainInformationData(&QuestionFlowMap, &NullElementSet, SolutionLanguageManagerToNodeDomainInformationDataFunction);
 
+	bool SolutionLanguageManagerToParameterInformationDataFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		
+		unsigned int End;
+		unsigned int Length;
+		unsigned int midI;
+		unsigned int PageSize;
+
+		End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_End));
+		PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_PageSize));
+
+		Length = sizeof(unsigned int);
+
+		for (midI = 0; midI < End; midI++) {
+			Length += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_LanguageParameter).Size;
+
+			Length += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_BaseInformation).Size;
+
+			Length += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_ContextInformation).Size;
+
+			Length += sizeof(unsigned int);
+		}
+
+		GetUIntElement(UIntElement) = Length;
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)Range.KeySpace = End;
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+
+		for (midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_LanguageParameter);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_LanguageParameter).Size;
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_BaseInformation);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_BaseInformation).Size;
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_ContextInformation);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_ContextInformation).Size;
+
+			*(unsigned int*)(Range.KeySpace + GetUIntElement(UIntElement)) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, SLPD_Order), midI / PageSize), (midI % PageSize) * 4 + SLPD_LoginOutState));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map SolutionLanguageManagerToParameterInformationData(&SolutionLanguageParameterDictionaries, &NullElementSet, SolutionLanguageManagerToParameterInformationDataFunction);
+
+	bool SolutionLanguageManagerConstructContextDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element ContextElement;
+
+		unsigned int End;
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMapParameter), SLPD_Parameter), SLPD_End));
+
+		unsigned int midI;
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FirstMapParameter);
+			ReadContextSolutionLanguageParameterDictionariesFunction(ParaPair, ContextElement);
+
+			GetEleOrder(ParaPair, 0) |= ContextElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FMPContext);
+			SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
+			
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				LoginSolutionLanguageContextDictionariesFunction(ContextElement, GetEleOrder(Range, SL_FMPContext));
+			}
+
+			ZeroElementFunction(EmptyElement, ContextElement);
+		}
+
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMapParameter), SLPD_Parameter), SLPD_End));
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
+			ReadContextSolutionLanguageParameterDictionariesFunction(ParaPair, ContextElement);
+
+			GetEleOrder(ParaPair, 0) |= ContextElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SMPContext);
+			SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
+
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				LoginSolutionLanguageContextDictionariesFunction(ContextElement, GetEleOrder(Range, SL_SMPContext));
+			}
+
+			ZeroElementFunction(EmptyElement, ContextElement);
+		}
+
+		return true;
+	}
+
+	Map SolutionLanguageManagerConstructContextDictionaries(&NullElementSet, &SolutionLanguageExplanManagerSet, SolutionLanguageManagerConstructContextDictionariesFunction);
+
 	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageContextDictionaries_Struct;
@@ -2410,6 +2563,13 @@ namespace Q_A {
 	}
 
 	Map SolutionLanguageManagerConstructLoginOutInformation(&NullElementSet, &SolutionLanguageExplanManagerSet, SolutionLanguageManagerConstructLoginOutInformationFunction);
+
+	bool SolutionLanguageManagerToLoginOutInformationDataFunction(Element& Domain, Element& Range)
+	{
+		return LoginOutInformationDictionariesConstructInformationFunction(Domain, Range);
+	}
+
+	Map SolutionLangugaeManagerToLoginOutInformationData(&LoginOutInformationDictionaries, &NullElementSet, SolutionLanguageManagerToLoginOutInformationDataFunction);
 
 	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S)
 	{

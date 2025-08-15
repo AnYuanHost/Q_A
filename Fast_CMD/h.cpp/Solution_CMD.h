@@ -20,6 +20,10 @@ namespace Q_A {
 
 	extern Map SolutionLanguageCMDMain;
 
+	bool SolutionLanguageCMDUpdateManagerFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageCMDUpdateManager;
+
 	bool SolutionLanguageCMDTestTruePrintfFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageCMDTestTruePrintf;
@@ -71,6 +75,10 @@ namespace Q_A {
 	bool SolutionLanguageQuestionFlowMapIntentionalityTestFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLangugaeQuestionFlowMapIntentionalityTest;
+
+	bool SolutionLanguageCannedDataIntentionalityTestFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLangugaeCannedDataIntentionalityTest;
 
 	bool SolutionLanguageCMDLoadSolutionMainFunction(Element& Domain, Element& Range);
 
