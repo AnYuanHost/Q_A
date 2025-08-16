@@ -1541,9 +1541,9 @@ namespace Q_A {
 
 		std::cout << "4. Show All Intentionality.\n";
 
-		std::cout << "5. Reconstruct.\n";
+		std::cout << "5. Return.\n";
 
-		std::cout << "6. Return.\n";
+		std::cout << "10001. Reconstruct.\n";
 
 		return true;
 	}
@@ -1609,7 +1609,7 @@ namespace Q_A {
 			case 4:
 				IntentionalitySingleManageCMDShowIntentionalityMainFunction(IntentionalityObject, EmptyElement);
 				break;
-			case 5:
+			case 10001:
 				IntentionalitySingleManageCMDReconstructFunction(EmptyElement, IntentionalityObject);
 				break;
 			default:
