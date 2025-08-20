@@ -78,7 +78,7 @@ namespace Q_A {
 
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, Address1), Address2 * 3), NullElementSet)) {
 				BoolState = false;
-				for (midI = midAddress - 1; midI != UINT_MAX && midI > Start; midI--) {
+				for (midI = midAddress - 1; midI != UINT_MAX && midI >= Start; midI--) {
 					if (!NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) * 3), NullElementSet)) {
 						GetEleOrder(EqualPair, 1) |= GetEleOrder(GetEleOrder(*PageOrder, midI / PageSize), (midI % PageSize) * 3);
 						ElementEqualFunction(EqualPair, BoolElement);

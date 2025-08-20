@@ -96,7 +96,7 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 0) |= Domain;
 		GetEleOrder(ParaPair, 1) |= Range;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 
@@ -108,7 +108,7 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = GetEleOrderSize(Range) + 1;
 		UIntNewElementOrderFunction(UIntElement, NewOrder);
 
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 0) |= Domain;
 		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, midI), 0);
 			SuperIndexLessFunction(ParaPair, BoolElement);
@@ -126,7 +126,7 @@ namespace Q_A {
 		}
 		NewOrderedPairFunction(EmptyElement, GetEleOrder(NewOrder, AddIndex));
 		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(NewOrder, AddIndex), 0));
-		for (midI++; midI < GetEleOrderSize(Range); midI++) {
+		for (; midI < GetEleOrderSize(Range); midI++) {
 			GetEleOrder(NewOrder, midI + 1) &= GetEleOrder(Range, midI);
 		}
 

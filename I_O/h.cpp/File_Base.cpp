@@ -24,7 +24,7 @@ namespace Q_A {
 
 	bool OpenFstreamFunction(Element& Domain, Element& Range)
 	{
-		GetFstreamElement(Range).open(Domain.KeySpace);
+		GetFstreamElement(Range).open(Domain.KeySpace, std::ios::in | std::ios::binary);
 		GetFstreamElement(Range).seekg(0, std::ios::beg);
 		GetFstreamElement(Range).seekp(0, std::ios::beg);
 		if (GetFstreamElement(Range).is_open()) {
@@ -147,7 +147,9 @@ namespace Q_A {
 	bool PutElementToFstreamFunction(Element& Domain, Element& Range)
 	{
 		GetFstreamElement(Range).write((char*)&Domain.Size, sizeof(unsigned int));
-		GetFstreamElement(Range).write(Domain.KeySpace, Domain.Size);
+		if (Domain.Size != 0) {
+			GetFstreamElement(Range).write(Domain.KeySpace, Domain.Size);
+		}
 		return true;
 	}
 

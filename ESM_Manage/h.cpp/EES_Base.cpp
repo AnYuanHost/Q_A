@@ -465,6 +465,18 @@ namespace Q_A {
 		Element midUIntAddress;
 		NewUIntElementFunction(EmptyElement, midUIntAddress);
 
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			SuperIndexToUIntFunction(EmptyElement, UIntElement);
+
+			unsigned int UIntTest = GetUIntElement(UIntElement);
+			if (UIntTest == 65569) {
+				UIntTest = UIntTest;
+			}
+		}
+
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 		OrderSize = GetEleOrder(Range, SubEESEle).Size / sizeof(Element);
 		for (midI = 0; midI < OrderSize; midI++) {

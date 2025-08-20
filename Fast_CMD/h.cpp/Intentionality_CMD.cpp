@@ -1163,8 +1163,6 @@ namespace Q_A {
 			}
 			else {
 				AddIntentionalityObjectFunction(AttentionSuperIndex, Range);
-
-				SortIntentionalityObjectFunction(EmptyElement, Range);
 			}
 		}
 		else {

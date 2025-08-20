@@ -16,6 +16,8 @@ namespace Q_A {
 	{
 		Element Environment;
 
+		//InitializeIntentionalityManageFunction(EmptyElement, EmptyElement);
+
 		MainInitializeFunction(EmptyElement, Environment);
 
 		InitiatorProcedureMainFunction(Environment, EmptyElement);

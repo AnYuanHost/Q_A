@@ -1398,11 +1398,11 @@ namespace Q_A {
 
 		if (GetBoolElement(BoolElement)) {
 			if (GetUIntElement(ResultPageInsideIndex) ==
-				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1),
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1),
 					ISIManager_PageOrder),
 					GetUIntElement(ResultPageIndex)),
 					ISIMPage_Page),
-					0)) {
+					0))) {
 				if (GetUIntElement(ResultPageIndex) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), ISIManager_PageNumber))) {
 					SuperIndexSuccessFunction(GetEleOrder(Domain, 0), Range);
 				}
@@ -1928,7 +1928,7 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
 			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
@@ -1997,7 +1997,7 @@ namespace Q_A {
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
-			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
 			GetEleOrder(ParaPair, 0) |= Address;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
@@ -2049,7 +2049,7 @@ namespace Q_A {
 			Element FstreamAddress;
 			IntentionalitySuperIndexToTxtAddressFunction(CannedSuperIndex, FstreamAddress);
 
-			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
 			GetEleOrder(ParaPair, 0) |= FstreamAddress;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, Fstream);
@@ -2086,7 +2086,7 @@ namespace Q_A {
 			Element DictionariesFstream;
 			NewFstreamFunction(EmptyElement, DictionariesFstream);
 
-			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
 			GetEleOrder(ParaOrder, 0) |= FstreamAddress;
 			GetEleOrder(ParaOrder, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaOrder, DictionariesFstream);
@@ -2232,8 +2232,6 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 0) |= FirstSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI + 1) << 1);
 
-				SuperIndexToUIntFunction(FirstSuperIndex, UIntElement);
-
 				ElementEqualFunction(ParaOrder, BoolElement);
 				if (GetBoolElement(BoolElement)) {
 					WhileState = false;
@@ -2263,7 +2261,7 @@ namespace Q_A {
 
 				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
 
-				SuperIndexToUIntFunction(NextSuperIndex, UIntElement);
+				//SuperIndexToUIntFunction(NextSuperIndex, UIntElement);
 
 				ReleaseElementFunction(EmptyElement, FirstSuperIndex);
 				FirstSuperIndex &= NextSuperIndex;
@@ -2380,6 +2378,13 @@ namespace Q_A {
 					WhileState = false;
 				}
 
+				{
+					SuperIndexToUIntFunction(FirstSuperIndex, UIntElement);
+					if (GetUIntElement(UIntElement) == 65568) {
+						WhileState = WhileState;
+					}
+				}
+
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
 				GetEleOrder(ParaOrder, 2) |= Range;
@@ -2387,7 +2392,7 @@ namespace Q_A {
 
 				IntentionalitySuperIndexToTxtAddressFunction(FirstSuperIndex, FstreamAddress);
 
-				GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc;
+				GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
 				GetEleOrder(ParaOrder, 0) |= FstreamAddress;
 				GetEleOrder(ParaOrder, 1) |= UIntElement;
 				OpenFstreamByParaFunction(ParaOrder, Fstream);
