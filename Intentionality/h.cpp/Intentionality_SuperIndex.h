@@ -53,19 +53,19 @@ namespace Q_A {
 		constexpr unsigned int SIIDI						= 3;
 		constexpr unsigned int ShowStream					= 4;
 
-		constexpr unsigned int QAFMSMI						= 20;
-		constexpr unsigned int QAFMSNSI						= 21;
-		constexpr unsigned int QAFMSILI						= 22;
-		constexpr unsigned int QAFMSDI						= 23;
+		constexpr unsigned int QAFMSMI						= 5;
+		constexpr unsigned int QAFMSNSI						= 6;
+		constexpr unsigned int QAFMSILI						= 7;
+		constexpr unsigned int QAFMSDI						= 8;
 
-		constexpr unsigned int SBRQAFM						= 29;
-		constexpr unsigned int SARQAFM						= 30;
+		constexpr unsigned int SBRQAFM						= 9;
+		constexpr unsigned int SARQAFM						= 10;
 
-		constexpr unsigned int SBRPI						= 26;
-		constexpr unsigned int SARPI						= 43;
-		constexpr unsigned int SLIPI						= 25;
-		constexpr unsigned int SLOPI						= 44;
-		constexpr unsigned int SBRCI						= 45;
-		constexpr unsigned int SARCI						= 46;
+		constexpr unsigned int SBRPI						= 11;
+		constexpr unsigned int SARPI						= 12;
+		constexpr unsigned int SLIPI						= 13;
+		constexpr unsigned int SLOPI						= 14;
+		constexpr unsigned int SBRCI						= 15;
+		constexpr unsigned int SARCI						= 16;
 	}
 }
