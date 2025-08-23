@@ -2668,7 +2668,7 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 1) |= Range;
 		SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
 
-		if (GetUIntElement(UIntElement) == UINT_MAX) {
+		if (GetUIntElement(UIntElement) != UINT_MAX) {
 			return true;
 		}
 
