@@ -66,6 +66,7 @@ namespace Q_A {
 			constexpr unsigned int SLPD_End				= 1;
 			constexpr unsigned int SLPD_ExpandSize		= 2;
 
+			constexpr unsigned int SLPD_OrderSize = 4;
 			constexpr unsigned int SLPD_LanguageParameter		= 0;
 			constexpr unsigned int SLPD_BaseInformation			= 1;
 			constexpr unsigned int SLPD_ContextInformation		= 2;
@@ -252,12 +253,19 @@ namespace Q_A {
 
 	extern Map SolutionLangugaeManagerToLoginOutInformationData;
 
+#define ContextInformationTypeName DomainInformationTypeName
+
 	namespace SolutionLanguageContextDictionaries_Struct {
 		constexpr unsigned int SLCD_PageOrder =		0;
 		constexpr unsigned int SLCD_Parameter =		1;
 			constexpr unsigned int SLCD_PageSize			= 0;
 			constexpr unsigned int SLCD_ExpandSize			= 1;
 			constexpr unsigned int SLCD_End					= 2;
+
+			constexpr unsigned int SLCD_OrderSize = 3;
+			constexpr unsigned int SLCD_Information			= 0;
+			constexpr unsigned int SLCD_SuperIndex			= 1;
+			constexpr unsigned int SLCD_BaseInformation		= 2;
 	}
 
 	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S);
@@ -279,6 +287,10 @@ namespace Q_A {
 	bool SortSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SortSolutionLanguageContextDictionaries;
+
+	bool FstreamReadSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamReadSolutionLanguageContextDictionaries; 
 
 	bool ReleaseSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 

@@ -60,13 +60,15 @@ namespace Q_A {
 
 		std::cout << "3. Load Solution Language Information.\n";
 
-		std::cout << "4. Update Solution Manager.\n";
+		std::cout << "4. Load Solution Language Context.\n";
 
-		std::cout << "5. Select Solution Intentionality.\n";
+		std::cout << "5. Update Solution Manager.\n";
 
-		std::cout << "6. Update Solution Intentionality.\n";
+		std::cout << "6. Select Solution Intentionality.\n";
 
-		std::cout << "7. Return.\n";
+		std::cout << "7. Update Solution Intentionality.\n";
+
+		std::cout << "8. Return.\n";
 
 		return true;
 	}
@@ -105,11 +107,14 @@ namespace Q_A {
 				SolutionLanguageCMDLoadParameterMainFunction(Domain, SolutionLanguageManager);
 				break;
 			case 4:
-				SolutionLanguageCMDUpdateManagerFunction(EmptyElement, SolutionLanguageManager);
+				SolutionLanguageCMDLoadContextMainFunction(Domain, SolutionLanguageManager);
+				break;
 			case 5:
+				SolutionLanguageCMDUpdateManagerFunction(EmptyElement, SolutionLanguageManager);
+			case 6:
 				SolutionLanguageCMDLoadSolutionMainFunction(Domain, ActiveSolutionLanguageSuperIndex);
 				break;
-			case 6:
+			case 7:
 				GetEleOrder(ParaPair, 0) |= SolutionLanguageManager;
 				GetEleOrder(ParaPair, 1) |= ActiveSolutionLanguageSuperIndex;
 				SolutionLanguageCMDUpdateSolutionMainFunction(Domain, ParaPair);
@@ -330,6 +335,51 @@ namespace Q_A {
 
 	Map SolutionLanguageCMDLoadParameterMain(&ElementOrderSet, &SolutionLanguageExplanManagerSet, SolutionLanguageCMDLoadParameterMainFunction);
 
+	bool SolutionLanguageCMDLoadContextMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Type the Address of Solution Language Context to import.\n";
+
+		std::cout << "Address:\t";
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDLoadContextMainPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDLoadContextMainPrintfFunction);
+
+	bool SolutionLanguageCMDLoadContextMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageExplanManager_Struct;
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+
+		Element Address;
+
+		Element FstreamElement;
+		NewFstreamFunction(EmptyElement, FstreamElement);
+
+		SolutionLanguageCMDLoadContextMainPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetStringElement(StringElement);
+
+		StringToStreamFunction(StringElement, Address);
+
+		OpenFstreamFunction(Address, FstreamElement);
+
+		FstreamReadSolutionLanguageContextDictionariesFunction(FstreamElement, GetEleOrder(Range, SL_FMPContext));
+
+		CloseFstreamFunction(EmptyElement, FstreamElement);
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+		ReleaseFstreamFunction(EmptyElement, FstreamElement);
+
+		return true;
+	}
+
+	Map SolutionLanguageCMDLoadContextMain(&ElementOrderSet, &SolutionLanguageExplanManagerSet, SolutionLanguageCMDLoadContextMainFunction);
+
 	bool SolutionLanguageCMDLoadSolutionMainPrintfFunction(Element& Domain, Element& Range)
 	{
 		system("cls");
@@ -492,7 +542,7 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element ParaOrder;
-		GetUIntElement(UIntElement) = 3;
+		GetUIntElement(UIntElement) = 4;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
@@ -590,7 +640,7 @@ namespace Q_A {
 
 				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-				GetEleOrder(ParaOrder, 2) |= GetEleOrder(ParaOrder, Environment::EES);
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
 				ReadElementEnvironmentSearcherFunction(ParaOrder, MapObject);
 
 				ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
@@ -640,7 +690,7 @@ namespace Q_A {
 
 				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-				GetEleOrder(ParaOrder, 2) |= GetEleOrder(ParaOrder, Environment::EES);
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
 				ReadElementEnvironmentSearcherFunction(ParaOrder, MapObject);
 
 				ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);

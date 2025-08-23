@@ -60,33 +60,6 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CMD_Base", "CMD_Base\CMD_Ba
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Solution", "Solution\Solution.vcxproj", "{468B54B4-223B-46EB-92E2-9C747D937267}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionBootstrap", "SolutionBootstrap", "{FD606EF1-FF28-4F23-AFBA-817596779F90}"
-	ProjectSection(SolutionItems) = preProject
-		Txt\SolutionBootstrap\BootstrapInitializeInformationInformation.txt = Txt\SolutionBootstrap\BootstrapInitializeInformationInformation.txt
-		Txt\SolutionBootstrap\BootstrapInitializeInformationStruct.txt = Txt\SolutionBootstrap\BootstrapInitializeInformationStruct.txt
-		Txt\SolutionBootstrap\BootstrapInitializeInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapInitializeInformationSuperIndex.txt
-		Txt\SolutionBootstrap\BootstrapInitializeLoginInformationInformation.txt = Txt\SolutionBootstrap\BootstrapInitializeLoginInformationInformation.txt
-		Txt\SolutionBootstrap\BootstrapInitializeLoginInformationStruct.txt = Txt\SolutionBootstrap\BootstrapInitializeLoginInformationStruct.txt
-		Txt\SolutionBootstrap\BootstrapInitializeLoginInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapInitializeLoginInformationSuperIndex.txt
-		Txt\SolutionBootstrap\BootstrapInitializeMapInformation.txt = Txt\SolutionBootstrap\BootstrapInitializeMapInformation.txt
-		Txt\SolutionBootstrap\BootstrapInitializeMapState.txt = Txt\SolutionBootstrap\BootstrapInitializeMapState.txt
-		Txt\SolutionBootstrap\BootstrapInitializeNodeInLink.txt = Txt\SolutionBootstrap\BootstrapInitializeNodeInLink.txt
-		Txt\SolutionBootstrap\BootstrapLoginInformation.txt = Txt\SolutionBootstrap\BootstrapLoginInformation.txt
-		Txt\SolutionBootstrap\BootstrapLoginInformationStruct.txt = Txt\SolutionBootstrap\BootstrapLoginInformationStruct.txt
-		Txt\SolutionBootstrap\BootstrapLoginInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapLoginInformationSuperIndex.txt
-		Txt\SolutionBootstrap\BootstrapMapInformation.txt = Txt\SolutionBootstrap\BootstrapMapInformation.txt
-		Txt\SolutionBootstrap\BootstrapMapInformationStruct.txt = Txt\SolutionBootstrap\BootstrapMapInformationStruct.txt
-		Txt\SolutionBootstrap\BootstrapMapInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapMapInformationSuperIndex.txt
-		Txt\SolutionBootstrap\BootstrapMapName.txt = Txt\SolutionBootstrap\BootstrapMapName.txt
-		Txt\SolutionBootstrap\BootstrapNodeInLink.txt = Txt\SolutionBootstrap\BootstrapNodeInLink.txt
-		Txt\SolutionBootstrap\BootstrapReleaseInformationInformation.txt = Txt\SolutionBootstrap\BootstrapReleaseInformationInformation.txt
-		Txt\SolutionBootstrap\BootstrapReleaseInformationStruct.txt = Txt\SolutionBootstrap\BootstrapReleaseInformationStruct.txt
-		Txt\SolutionBootstrap\BootstrapReleaseInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapReleaseInformationSuperIndex.txt
-		Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationInformation.txt = Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationInformation.txt
-		Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationStruct.txt = Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationStruct.txt
-		Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationSuperIndex.txt = Txt\SolutionBootstrap\BootstrapReleaseLogoutInformationSuperIndex.txt
-	EndProjectSection
-EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Intentionality", "Intentionality\Intentional.vcxproj", "{733109B6-A6C7-42BF-BC59-420F20277740}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "KRS_Lib", "KRS_Lib\KRS_Lib.vcxproj", "{C425C971-CE2C-41E9-BE10-4F1D52AA28C6}"
@@ -94,6 +67,17 @@ EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Fast_CMD", "Fast_CMD\Fast_CMD.vcxproj", "{C602355A-00AB-4B4F-B9EA-7DDC001E2DE5}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DebugTool", "DebugTool\DebugTool.vcxproj", "{FFA18E77-F5B5-4A42-86B9-1909EFA3BF61}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "KRS", "KRS", "{839ADB8A-55F5-43A6-A83B-739811DD029B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution_Language", "Solution_Language", "{4166DC06-756A-4213-858C-416B4BDFB375}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution_Bootstrap", "Solution_Bootstrap", "{7BD86C21-8738-4654-955D-6FA498A77E53}"
+	ProjectSection(SolutionItems) = preProject
+		KRS\KRS_Solution\SolutionBootstrap.con = KRS\KRS_Solution\SolutionBootstrap.con
+		KRS\KRS_Solution\SolutionBootstrap.lan = KRS\KRS_Solution\SolutionBootstrap.lan
+		KRS\KRS_Solution\SolutionBootstrap.pi = KRS\KRS_Solution\SolutionBootstrap.pi
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -292,7 +276,8 @@ Global
 		{CE677D4B-6D75-4238-8C05-27B85DFC5486} = {E411B1A3-8417-461D-8543-20EA38032FB9}
 		{92736C09-AB34-48AC-ADCD-6DFB843DEA44} = {E411B1A3-8417-461D-8543-20EA38032FB9}
 		{EBF91E35-96AA-4035-8D8B-6B5A4500F3B5} = {CE677D4B-6D75-4238-8C05-27B85DFC5486}
-		{FD606EF1-FF28-4F23-AFBA-817596779F90} = {E411B1A3-8417-461D-8543-20EA38032FB9}
+		{4166DC06-756A-4213-858C-416B4BDFB375} = {839ADB8A-55F5-43A6-A83B-739811DD029B}
+		{7BD86C21-8738-4654-955D-6FA498A77E53} = {4166DC06-756A-4213-858C-416B4BDFB375}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {E20DF5A7-AB04-48D4-81F6-DE7A7C6C1742}
