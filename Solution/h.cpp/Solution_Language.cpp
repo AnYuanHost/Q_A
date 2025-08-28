@@ -801,6 +801,76 @@ namespace Q_A {
 
 	Map SortSolutionLanguageParameterDictionaries(&NullElementSet, &SolutionLanguageParameterDictionaries, SortSolutionLanguageParameterDictionariesFunction);
 
+	bool InformationConstructSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int End = *(unsigned int*)Domain.KeySpace;
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+
+		unsigned int midI;
+		unsigned int PageEnd;
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End)) = End;
+
+		PageEnd = End / PageSize;
+		GetUIntElement(UIntElement) = PageEnd;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLPD_Order));
+
+		GetUIntElement(UIntElement) = PageSize * SLPD_OrderSize;
+
+		for (midI = 0; midI < PageEnd; midI++) {
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_Order), midI));
+		}
+
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+
+		for (midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Domain;
+			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_LanguageParameter));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int)
+				+ GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_LanguageParameter).Size;
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Domain;
+			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_BaseInformation));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int)
+				+ GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_BaseInformation).Size;
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Domain;
+			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_ContextInformation));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int)
+				+ GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_ContextInformation).Size;
+
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_LoginOutState));
+
+			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_LoginOutState)) =
+				*(unsigned int*)(Domain.KeySpace + GetUIntElement(UIntElement));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map InformationConstructSolutionLanguageParameterDictionaries(&SuperIndexSet, &SolutionLanguageParameterDictionaries, InformationConstructSolutionLanguageParameterDictionariesFunction);
+
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
@@ -2544,6 +2614,41 @@ namespace Q_A {
 	}
 
 	Map SolutionLangugaeManagerToLoginOutInformationData(&LoginOutInformationDictionaries, &NullElementSet, SolutionLanguageManagerToLoginOutInformationDataFunction);
+
+	bool IntentionalityConstructSolutionLanguageManagerFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageExplanManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 4;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element SystemSuperIndex;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, SystemSuperIndex);
+
+		Element CoreKRSSuperIndex;
+		
+		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 1);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		Element ActiveSuperIndex;
+
+
+
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		
+		return true;
+	}
+
+	Map IntentioanlityConstructSolutionLanguageManager(&OrderedPairSet, &SolutionLanguageExplanManagerSet, IntentionalityConstructSolutionLanguageManagerFunction);
 
 	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S)
 	{

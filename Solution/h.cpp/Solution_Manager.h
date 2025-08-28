@@ -1,64 +1,39 @@
 #pragma once
 #include"Solution.h"
 #include"SolutionFactory.h"
+#include"Solution_Language.h"
 
 namespace Q_A {
 
-	namespace SolutionManager_Struct {
-		constexpr unsigned int SM_MergeMap				= 0;
-		constexpr unsigned int SM_ReplaceMap			= 1;
-		constexpr unsigned int SM_MergeSuperIndex		= 2;
-		constexpr unsigned int SM_ReplaceSuperIndex		= 3;
-		constexpr unsigned int SM_EES					= 4;
-		constexpr unsigned int SM_SubEES				= 5;
-		constexpr unsigned int SM_Parameter				= 6;
-			constexpr unsigned int SM_MergeMapParameter		= 0;
-			constexpr unsigned int SM_ReplaceMapParameter	= 1;
-				constexpr unsigned int SM_MapFirstNodeOrder		= 0;
-				constexpr unsigned int SM_MapEndNodeOrder		= 1;
+	namespace SolutionInformationManager_Struct {
+		constexpr unsigned int SIM_OrderSize = 3;
+
+		constexpr unsigned int SIM_SuperIndex				= 0;
+		constexpr unsigned int SIM_SLMSuperIndex			= 1;
+		constexpr unsigned int SIM_SolutionLanguageManager	= 2;
 	}
 
-	bool SolutionManagerTest(Element& Ele, Set& S);
+	bool SolutionInformationManagerTest(Element& Ele, Set& S);
 
-	extern Set SolutionManager;
+	extern Set SolutionInformationManager;
 
-	bool NewSolutionManagerFunction(Element& Domain, Element& Range);
+	bool NewSolutionInformationManagerFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolutionMnager;
+	extern Map NewSolutionInformationManager;
 
-	bool SetSolutionManagerMergeSuperIndexFunction(Element& Domain, Element& Range);
+	bool SetSolutionInformationManagerSuperIndexFunction(Element& Domain, Element& Range);
 
-	extern Map SetSolutionManagerMergeSuperIndex;
+	extern Map SetSolutionInformationManagerSuperIndex;
 
-	bool SetSolutionManagerReplaceSuperIndexFunction(Element& Domain, Element& Range);
+	bool GetSolutionInformationManagerSuperIndexFunction(Element& Domain, Element& Range);
 
-	extern Map SetSolutionManagerReplaceSuperIndex;
+	extern Map GetSolutionInformationManagerSuperIndex;
 
-	bool SetSolutionManagerEESFunction(Element& Domain, Element& Range);
+	bool UpdateSolutionInformationManagerLanguageManagerFunction(Element& Domain, Element& Range);
 
-	extern Map SetSolutionManagerEES;
+	extern Map UpdateSolutionInformationManagerLanguageManager;
 
-	bool SetSolutionManagerSubEESFunction(Element& Domain, Element& Range);
+	bool ReleaseSolutionInformationManagerFunction(Element& Domain, Element& Range);
 
-	extern Map SetSolutionManagerSubEES;
-
-	bool ReleaseSolutionManagerFunction(Element& Domain, Element& Range);
-
-	extern Map ReleaseSolutionManager;
-
-	bool SolutionToQuestionFlowMapStructFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionToQuestionFlowMapStruct;
-
-	bool QuestionFlowMapStructToSolutionFunction(Element& Domain, Element& Range);
-
-	extern Map QuestionFlowMapStructToSolution;
-
-	bool ImportStructSolutionFunction(Element& Domain, Element& Range);
-
-	extern Map ImportStructSolution;
-
-	bool ExportStructSolutionFunction(Element& Domain, Element& Range);
-
-	extern Map ExportStructSolution;
+	extern Map ReleaseSolutionInformationManager;
 }

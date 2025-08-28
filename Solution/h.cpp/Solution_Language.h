@@ -125,6 +125,10 @@ namespace Q_A {
 
 	extern Map SortSolutionLanguageParameterDictionaries;
 
+	bool InformationConstructSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructSolutionLanguageParameterDictionaries;
+
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionLanguageParameterDictionaires;
@@ -253,6 +257,10 @@ namespace Q_A {
 
 	extern Map SolutionLangugaeManagerToLoginOutInformationData;
 
+	bool IntentionalityConstructSolutionLanguageManagerFunction(Element& Domain, Element& Range);
+
+	extern Map IntentionalityConstructSolutionLanguageManager;
+
 #define ContextInformationTypeName DomainInformationTypeName
 
 	namespace SolutionLanguageContextDictionaries_Struct {
@@ -274,7 +282,7 @@ namespace Q_A {
 
 	bool NewSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolutionLanguageCOntextDictionaries;
+	extern Map NewSolutionLanguageContextDictionaries;
 
 	bool SelectSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
