@@ -298,7 +298,11 @@ namespace Q_A {
 
 	bool FstreamReadSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamReadSolutionLanguageContextDictionaries; 
+	extern Map FstreamReadSolutionLanguageContextDictionaries;
+
+	bool InformationConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructSolutionLanguageContextDictionaries;
 
 	bool ReleaseSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
@@ -320,6 +324,10 @@ namespace Q_A {
 	bool ReleaseLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseLoginOutInformationDictionaries;
+
+	bool InformationConstructLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructLoginOutInformationDictionaries;
 
 	bool LoginOutInformationDictionariesConstructInformationFunction(Element& Domain, Element& Range);
 

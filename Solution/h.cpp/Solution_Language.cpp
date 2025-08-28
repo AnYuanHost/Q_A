@@ -808,7 +808,7 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element ParaOrder;
-		GetUIntElement(UIntElement) = 3;
+		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
 		unsigned int End = *(unsigned int*)Domain.KeySpace;
@@ -832,24 +832,24 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = sizeof(unsigned int);
 
 		for (midI = 0; midI < End; midI++) {
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= Domain;
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
 			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_LanguageParameter));
 
 			GetUIntElement(UIntElement) += sizeof(unsigned int)
 				+ GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_LanguageParameter).Size;
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= Domain;
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
 			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_BaseInformation));
 
 			GetUIntElement(UIntElement) += sizeof(unsigned int)
 				+ GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_BaseInformation).Size;
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= Domain;
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
 			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_ContextInformation));
 
@@ -869,7 +869,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InformationConstructSolutionLanguageParameterDictionaries(&SuperIndexSet, &SolutionLanguageParameterDictionaries, InformationConstructSolutionLanguageParameterDictionariesFunction);
+	Map InformationConstructSolutionLanguageParameterDictionaries(&StreamSet, &SolutionLanguageParameterDictionaries, InformationConstructSolutionLanguageParameterDictionariesFunction);
 
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -3047,6 +3047,65 @@ namespace Q_A {
 
 	Map FstreamReadSolutionLanguageContextDictionaries(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamReadSolutionLanguageContextDictionariesFunction);
 
+	bool InformationConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageContextDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int End;
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_End));
+
+		End = *(unsigned int*)Domain.KeySpace;
+
+		unsigned int PageEnd = End / PageSize;
+
+		unsigned int midI;
+
+		GetUIntElement(UIntElement) = PageEnd;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLCD_PageOrder));
+
+		GetUIntElement(UIntElement) = PageSize * SLCD_OrderSize;
+		for (midI = 0; midI < PageEnd; midI++) {
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midI));
+		}
+
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+		for (midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_PageSize + SLCD_Information));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_PageSize + SLCD_Information).Size;
+
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_PageSize + SLCD_SuperIndex));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_PageSize + SLCD_SuperIndex).Size;
+
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_PageSize + SLCD_BaseInformation));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_PageSize + SLCD_BaseInformation).Size;
+		}
+
+		return true;
+	}
+
+	Map InformationConstructSolutionLanguageContextDictionaries(&StreamSet, &SolutionLanguageContextDictionaries, InformationConstructSolutionLanguageContextDictionariesFunction);
+
 	bool ReleaseSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageContextDictionaries_Struct;
@@ -3129,6 +3188,40 @@ namespace Q_A {
 	}
 
 	Map ReleaseLoginOutInformationDictionaries(&NullElementSet, &LoginOutInformationDictionaries, ReleaseLoginOutInformationDictionariesFunction);
+
+	bool InformationConstructLoginOutInformationDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace LoginOutInformationDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int End;
+
+		End = *(unsigned int*)Domain.KeySpace;
+
+		GetUIntElement(UIntElement) = End;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, LIOID_Order));
+
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+
+		unsigned int midI;
+		for (midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaOrder, 0) |= Domain;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(Range, LIOID_Order), midI));
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(Range, LIOID_Order), midI).Size;
+		}
+
+		return true;
+	}
+
+	Map InformationConstructLoginOutInformationDictionaries(&StreamSet, &LoginOutInformationDictionaries, InformationConstructLoginOutInformationDictionariesFunction);
 
 	bool LoginOutInformationDictionariesConstructInformationFunction(Element& Domain, Element& Range)
 	{
