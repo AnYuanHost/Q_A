@@ -197,6 +197,18 @@ namespace Q_A {
 
 	extern Map ReleaseQuestionFlowMap;
 
+	bool QuoteQuestionFlowMapTest(Element& Ele, Set& S);
+
+	extern Set QuoteQuestionFlowMap;
+
+	bool NewQuoteQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map NewQuoteQuestionFlowMap;
+
+	bool ReleaseQuoteQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseQuoteQuestionFlowMap;
+
 	/*
 	namespace QuestionNodeOrder_Struct {
 		constexpr unsigned int QNO_Order		= 0;

@@ -1214,10 +1214,56 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, QFM_Parameter));
 
+		ReleaseElementFunction(EmptyElement, Range);
+
 		return true;
 	}
 
 	Map ReleaseQuestionFlowMap(&NullElementSet, &QuestionFlowMap, ReleaseQuestionFlowMapFunction);
+
+	bool QuoteQuestionFlowMapTest(Element& Ele, Set& S)
+	{
+		return QuestionFlowMapTest(Ele, S);
+	}
+
+	Set QuoteQuestionFlowMap(EmptyElement, QuoteQuestionFlowMapTest);
+
+	bool NewQuoteQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		return NewQuestionFlowMapFunction(EmptyElement, Range);
+	}
+
+	Map NewQuoteQuestionFlowMap(&NullElementSet, &NullElmeentSet, NewQuoteQuestionFlowMapFunction);
+
+	bool ReleaseQuoteQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionFlowMap_Struct;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, QFM_FEAddress));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_ExpandSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_RetainSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_LazyNumber));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, QFM_Parameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseQuoteQuestionFlowMap(&NullElementSet, &QuoteQuestionFlowMap, ReleaseQuoteQuestionFlowMapFunction);
 
 	/*
 	bool QuestionNodeOrderTest(Element& Ele, Set& S)

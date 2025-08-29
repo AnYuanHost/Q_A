@@ -2075,6 +2075,36 @@ namespace Q_A {
 
 	Map SolutionLanguageManagerToNodeInformationData(&QuestionFlowMap, &NullElementSet, SolutionLanguageManagerToNodeInformationDataFunction);
 
+	bool InformationConstructNodeInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int NodeNumber;
+
+		NodeNumber = *(unsigned int*)Domain.KeySpace;
+
+		unsigned int midI;
+
+		Element NodeElement;
+
+		for (midI = 0; midI < NodeNumber; midI++) {
+			NewQuestionNodeFunction(EmptyElement, NodeElement);
+
+			
+		}
+
+		return true;
+	}
+
+	Map InformationConstructNodeInformation(&StreamSet, &NullElementSet, InformationConstructNodeInformationFunction);
+
 	bool SolutionLanguageManagerToMapInsideLinkInformationDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionFlowMap_Struct;

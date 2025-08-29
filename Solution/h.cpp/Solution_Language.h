@@ -217,13 +217,25 @@ namespace Q_A {
 
 	extern Map SolutionLanguageManagerToNodeInformationData;
 
+	bool InformationConstructNodeInformationFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructNodeInformation;
+
 	bool SolutionLanguageManagerToMapInsideLinkInformationDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToMapInsideLinkInformationData;
 
+	bool InformationConstructMapInsideLinkFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructMapInsideLink;
+
 	bool SolutionLanguageManagerToNodeStateInformationDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToNodeStateInformationDate;
+
+	bool InformationConstructNodeStateFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructNodeState;
 
 	bool RecursionSolutionLanguageManagerCalculateDataLengthFunction(Element& Domain, Element& Range);
 
@@ -236,6 +248,10 @@ namespace Q_A {
 	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToNodeDomainInformationData;
+
+	bool InformationConstructNodeDomainInformationFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructNodeDomainInformation;
 
 	bool SolutionLanguageManagerToParameterInformationDataFunction(Element& Domain, Element& Range);
 
