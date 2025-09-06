@@ -59,6 +59,34 @@ namespace Q_A {
 
 	extern Map FstreamSolutionLanguageParallelEndTest;
 
+	namespace SolutionLanguageNodeOrder_Struct {
+		constexpr unsigned int SLNO_Order			= 0;
+		constexpr unsigned int SLNO_Parameter		= 1;
+			constexpr unsigned int SLNO_PageSize		= 0;
+			constexpr unsigned int SLNO_End				= 1;
+			constexpr unsigned int SLNO_ExpandSize		= 2;
+	}
+
+	bool SolutionLanguageNodeOrderTest(Element& Ele, Set& S);
+
+	extern Set SolutionLanguageNodeOrder;
+
+	bool NewSolutionLanguageNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionLanguageNodeOrder;
+
+	bool LoginSolutionLanguageNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionLanguageNodeOrder;
+
+	bool ReadSolutionLanguageNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSolutionLanguageNodeOrder;
+
+	bool ReleaseSolutionLanguageNodeOrderFunction(Element& Doamin, Element& Range);
+
+	extern Map ReleaseSolutionLanguageNodeOrder;
+
 	namespace SolutionLanguageParameterDictionaries_Struct {
 		constexpr unsigned int SLPD_Order			= 0;
 		constexpr unsigned int SLPD_Parameter		= 1;
