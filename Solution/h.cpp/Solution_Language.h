@@ -273,6 +273,10 @@ namespace Q_A {
 
 	extern Map RecursionSolutionLanguageManagerToNodeDomainInformationData;
 
+	bool RecursionInformationConstructNodeDomainParameterFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionInformationConstructNodeDomainParameter;
+
 	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToNodeDomainInformationData;

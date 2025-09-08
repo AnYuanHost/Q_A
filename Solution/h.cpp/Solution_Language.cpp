@@ -2354,6 +2354,57 @@ namespace Q_A {
 
 	Map SolutionLanguageManagerToMapInsideLinkInformationData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageManagerToMapInsideLinkInformationDataFunction);
 
+	bool InformationConstructMapInsideLinkFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageNodeOrder_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_End));
+
+		unsigned int midI, midJ;
+		unsigned int Offset = 0;
+		unsigned int OrderSize;
+
+		Element Node;
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Range;
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, Node);
+
+			OrderSize = ((unsigned int*)Domain.KeySpace)[Offset++];
+
+			GetUIntElement(UIntElement) = OrderSize;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Node, AntecedentQuestionOrder));
+			for (midJ = 0; midJ < OrderSize; midJ++) {
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ));
+				GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ)) = ((unsigned int*)Domain.KeySpace)[Offset++];
+			}
+
+			OrderSize = ((unsigned int*)Domain.KeySpace)[Offset++];
+
+			GetUIntElement(UIntElement) = OrderSize;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Node, PostQuestionOrder));
+			for (midJ = 0; midJ < OrderSize; midJ++) {
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ));
+				GetUIntElement(GetEleOrder(Node, PostQuestionOrder), midJ) = ((unsigned int*)Node.KeySpace)[Offset++];
+			}
+			
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		return true;
+	}
+
+	Map InformationConstructMapInsideLink(&StreamSet, &SolutionLanguageNodeOrder, InformationConstructMapInsideLinkFunction);
+
 	bool SolutionLanguageManagerToNodeStateInformationDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
@@ -2393,18 +2444,51 @@ namespace Q_A {
 
 	Map SolutionLanguageManagerToNodeStateInformationData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageManagerToNodeStateInformationDataFunction);
 
+	bool InformationConstructNodeStateFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageNodeOrder_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_End));
+
+		unsigned int midI;
+
+		Element Node;
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Range;
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, Node);
+
+			GetUIntElement(GetEleOrder(Node, MapActiveState)) = ((unsigned int*)Domain.KeySpace)[midI];
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		return true;
+	}
+
+	Map InformationConstructNodeState(&StreamSet, &SolutionLanguageNodeOrder, InformationConstructNodeStateFunction);
+
 	bool RecursionSolutionLanguageManagerCalculateDataLengthFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
 		if (Domain.Size == 0) {
-			GetUIntElement(Range) += Domain.Size + sizeof(unsigned int);
+			GetUIntElement(Range) += Domain.Size + sizeof(unsigned int) + sizeof(unsigned int);
 			return true;
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
 			if (GetEleOrder(Domain, midI).Size == 0) {
-				GetUIntElement(Range) += GetEleOrder(GetEleOrder(Domain, midI), 1).Size + sizeof(unsigned int);
+				GetUIntElement(Range) += GetEleOrder(GetEleOrder(Domain, midI), 1).Size + sizeof(unsigned int) + sizeof(unsigned int);
 			}
 			else {
 				if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
@@ -2431,6 +2515,10 @@ namespace Q_A {
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
 		if (GetEleOrder(Domain, 0).Size == 0) {
+			*((unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = 0;
+
+			GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
+
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
 			StreamPutElementFunction(ParaPair, Range);
@@ -2469,6 +2557,47 @@ namespace Q_A {
 	}
 
 	Map RecursionSolutionLanguageManagerToNodeDomainInformationData(&OrderedPairSet, &UniversalSet, RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction);
+
+	bool RecursionInformationConstructNodeDomainParameterFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int OrderSize;
+		OrderSize = *((unsigned int*)(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1))));
+
+		GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
+
+		if (OrderSize == 0) {
+			NewOrderedPairFunction(EmptyElement, Range);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+			StreamReadElementFunction(ParaOrder, GetEleOrder(Range, 1));
+
+			GetUIntElement(GetEleOrder(Domain, 1)) += GetEleOrder(Range, 1).Size;
+
+			Range.Size = 0;
+		}
+		else {
+			GetUIntElement(UIntElement) = OrderSize;
+			UIntNewElementOrderFunction(UIntElement, Range);
+
+			unsigned int midI;
+			for (midI = 0; midI < OrderSize; midI++) {
+				RecursionInformationConstructNodeDomainParameterFunction(Domain, GetEleOrder(Range, midI));
+			}
+		}
+
+		return true;
+	}
+
+	Map RecursionInformationConstructNodeDomainParameter(&ElementOrderSet, &NullElementSet, RecursionInformationConstructNodeDomainParameterFunction);
 
 	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range)
 	{
@@ -2510,8 +2639,7 @@ namespace Q_A {
 
 		ResizeElementFunction(Offset, Range);
 
-		*(unsigned int*)Range.KeySpace = NodeNumber;
-		GetUIntElement(Offset) = sizeof(unsigned int);
+		GetUIntElement(Offset) = 0;
 
 		for (midI = 0; midI < NodeNumber; midI++) {
 			GetUIntElement(UIntElement) = midI;
@@ -2534,6 +2662,47 @@ namespace Q_A {
 	}
 
 	Map SolutionLanguageManagerToNodeDomainInformationData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageManagerToNodeDomainInformationDataFunction);
+
+	bool InformationConstructNodeDomainInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageNodeOrder_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_End));
+
+		unsigned int midI;
+
+		Element ParaDomain;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaDomain);
+
+		GetEleOrder(ParaDomain, 0) |= Domain;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaDomain, 1));
+
+		Element Node;
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(UIntElement) = midI;
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= Range;
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, Node);
+
+			RecursionInformationConstructNodeDomainParameterFunction(ParaDomain, GetEleOrder(Node, DomainTree));
+
+			RecursionInformationConstructNodeDomainParameterFunction(ParaDomain, GetEleOrder(Node, RangeTree));
+
+			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		return true;
+	}
+
+	Map InformationConstructNodeDomainInformation(&StreamSet, &SolutionLanguageNodeOrder, InformationConstructNodeDomainInformationFunction);
 
 	bool SolutionLanguageManagerToParameterInformationDataFunction(Element& Domain, Element& Range)
 	{
