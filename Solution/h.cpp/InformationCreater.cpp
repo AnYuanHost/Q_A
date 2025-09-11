@@ -1,26 +1,33 @@
 #include"InformationCreater.h"
 
 namespace Q_A {
-	bool InformationCreaterDictionariesTest(Element& Ele, Set& S)
+	bool ContextDictionariesTest(Element& Ele, Set& S)
 	{
-		using namespace InformationCreaterDictionaries_Struct;
+		using namespace ContextDictionaries_Struct;
 
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
-				if (UIntSetTest(GetEleOrder(Ele, ICD_Number), UIntSet)) {
-					return true;
+				if (ElementOrderSetTest(GetEleOrder(Ele, CD_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele, CD_Parameter)) == 4) {
+						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, CD_Parameter), CD_End), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, CD_Parameter), CD_PageSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, CD_Parameter), CD_ExpandSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, CD_Parameter), CD_RetainSize), UIntSet)) {
+							return true;
+						}
+					}
 				}
 			}
 		}
 
 		return false;
 	}
+	
+	Set ContextDictionaries(EmptyElement, ContextDictionariesTest);
 
-	Set InformationCreaterDictionaries(EmptyElement, InformationCreaterDictionariesTest);
-
-	bool NewInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
+	bool NewContextDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace InformationCreaterDictionaries_Struct;
+		using namespace ContextDictionaries_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -28,293 +35,113 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
-		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, ICD_Number));
+		GetUIntElement(UIntElement) = 4;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, CD_Parameter));
 
-		return true;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_End));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_PageSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_ExpandSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_RetainSize));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_PageSize)) = 16;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_ExpandSize)) = 2;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_RetainSize)) = 3;
+
+		return false;
 	}
 
-	Map NewInformationCreaterDictionaries(&NullElementSet, &NullElementSet, NewInformationCreaterDictionariesFunction);
+	Map NewContextDictionaries(&NullElementSet, &NullElementSet, NewContextDictionariesFunction);
 
-	bool InformationConstructInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
+	bool ReleaseContextDictionariesFunction(Element& Domain, Element& Range)
 	{
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ParaPair;
-		NewOrderedPairFunction(EmptyElement, ParaPair);
-
-		GetUIntElement(UIntElement) = (*(unsigned int*)Domain.KeySpace) << 1;
-
-		UIntNewElementOrderFunction(EmptyElement, Range);
-		
-		GetUIntElement(UIntElement) = sizeof(unsigned int);
-
-		unsigned int midI;
-		for (midI = 0; midI < GetEleOrderSize(Range); midI += 2) {
-			GetEleOrder(ParaPair, 0) |= Domain;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
-			StreamGetElementFunction(ParaPair, GetEleOrder(Range, midI));
-
-			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(Range, midI).Size;
-		}
-
-		return true;
-	}
-
-	Map InformationConstructInformationCreaterDictionaries(&StreamSet, &NullElementSet, InformationConstructInformationCreaterDictionariesFunction);
-
-	bool SortInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
-	{
-		using namespace InformationCreaterDictionaries_Struct;
-
-		Element ParaPair;
-		NewOrderedPairFunction(EmptyElement, ParaPair);
-		Element BoolElement;
-		NewBoolElementFunction(EmptyElement, BoolElement);
-
-		bool SwapState;
+		using namespace ContextDictionaries_Struct;
 
 		unsigned int midI, midJ;
-		unsigned int Length = GetUIntElement(GetEleOrder(Range, ICD_Number));
-		for (midI = 0; midI < Length; midI++) {
-			SwapState = true;
-			for (midJ = Length - 1; midJ > midI; midJ--) {
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, ICD_Order), (midJ << 1));
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, ICD_Order), (midJ - 1) << 1);
-				StreamLexicographicalOrderBeforeFunction(ParaPair, BoolElement);
-				if (GetBoolElement(BoolElement)) {
-					SwapState = false;
-					SwapElementFunction(GetEleOrder(GetEleOrder(Range, ICD_Order), (midJ << 1)),
-						GetEleOrder(GetEleOrder(Range, ICD_Order), (midJ - 1) << 1));
-					SwapElementFunction(GetEleOrder(GetEleOrder(Range, ICD_Order), (midJ << 1) | 0x1),
-						GetEleOrder(GetEleOrder(Range, ICD_Order), ((midJ - 1) << 1) | 0x1));
-				}
-			}
-			if (SwapState) {
-				break;
-			}
-		}
-
-		return true;
-	}
-
-	Map SortInformationCreaterDictionaries(&NullElementSet, &InformationCreaterDictionaries, SortInformationCreaterDictionariesFunction);
-
-	bool SelectInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
-	{
-		using namespace InformationCreaterDictionaries_Struct;
-
-		Element ParaPair;
-		NewOrderedPairFunction(EmptyElement, ParaPair);
-		Element BoolElement;
-		NewBoolElementFunction(EmptyElement, BoolElement);
-
-		unsigned int Start = 0;
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), ICD_Number));
-		unsigned int midAddress;
-
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		while (1) {
-			if (Start >= End) {
-				break;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, CD_Order)); midI++) {
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(Range, CD_Order), midI)); midJ++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CD_Order), midI), midJ));
 			}
 
-			midAddress = (Start + End) / 2;
-
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ICD_Order), midAddress << 1);
-			ElementEqualFunction(ParaPair, BoolElement);
-			if (GetBoolElement(BoolElement)) {
-				GetUIntElement(Range) = midAddress;
-				return true;
-			}
-
-			StreamLexicographicalOrderBeforeFunction(ParaPair, BoolElement);
-			if (GetBoolElement(BoolElement)) {
-				End = midAddress;
-			}
-			else {
-				Start = midAddress + 1;
-			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Order), midI));
 		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, CD_Order));
 
-		return true;
-	}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_PageSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_ExpandSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CD_Parameter), CD_RetainSize));
 
-	Map SelectInformationCreaterDictionaries(&OrderedPairSet, &UIntSet, SelectInformationCreaterDictionariesFunction);
-
-	bool ReadInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
-	{
-		using namespace InformationCreaterDictionaries_Struct;
-
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-
-		if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), ICD_Order))) {
-			Element ExcElement;
-			throw ExcElement;
-		}
-
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ICD_Order), Address << 1);
-
-		return true;
-	}
-
-	Map ReadInformationCreaterDictionaries(&OrderedPairSet, &NullElementSet, ReadInformationCreaterDictionariesFunction);
-
-	bool GetInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
-	{
-		using namespace InformationCreaterDictionaries_Struct;
-
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-
-		if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), ICD_Order))) {
-			Element ExcElement;
-			throw ExcElement;
-		}
-
-		Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ICD_Order), Address << 1);
-
-		return true;
-	}
-
-	Map GetInformationCreaterDictionaries(&OrderedPairSet, &NullElementSet, GetInformationCreaterDictionariesFunction);
-
-	bool PutInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
-	{
-		using namespace InformationCreaterDictionaries_Struct;
-
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-
-		if (Address >= GetUIntElement(GetEleOrder(Range, ICD_Order))) {
-			Element ExcElement;
-			throw ExcElement;
-		}
-
-		GetEleOrder(GetEleOrder(Range, ICD_Order), Address << 1) &= GetEleOrder(Domain, 1);
-		return true;
-	}
-
-	Map PutInformationCreaterDictionaries(&OrderedPairSet, &InformationCreaterDictionaries, PutInformationCreaterDictionariesFunction);
-
-	bool ReleaseInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
-	{
-		using namespace InformationCreaterDictionaries_Struct;
-
-		unsigned int midI;
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, ICD_Order)); midI++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, ICD_Order), midI));
-		}
-
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ICD_Order));
-
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ICD_Number));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, CD_Parameter));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
 		return true;
 	}
 
-	Map ReleaseInformationCreaterDictionaries(&NullElementSet, &InformationCreaterDictionaries, ReleaseInformationCreaterDictionariesFunction);
+	Map ReleaseContextDictionaries(&NullElementSet, &ContextDictionaries, ReleaseContextDictionariesFunction);
 
-	bool CopyConstructInformationCreaterDictionariesFunction(Element& Domain, Element& Range)
+	bool ContextActiveDictionariesTest(Element& Ele, Set& S)
 	{
-		using namespace InformationCreaterDictionaries_Struct;
+		using namespace ContextActiveDictionaries_Struct;
 
-		unsigned int midI;
-		unsigned int Length = GetUIntElement(Range, ICD_Number);
-		for (midI = 0; midI < Length; midI++) {
-			CopyElementFunction(GetEleOrder(GetEleOrder(Range, ICD_Order), midI << 1),
-				GetEleOrder(GetEleOrder(Range, ICD_Order), (midI << 1) | 0x1));
-		}
-
-		return true;
-	}
-
-	Map CopyConstructInformationCreaterDictionaries(&NullElementSet, &InformationCreaterDictionaries, CopyConstructInformationCreaterDictionariesFunction);
-
-	bool InformationToNodeDomainSubEESFunction(Element& Domain, Element& Range)
-	{
-		return true;
-	}
-
-	Map InformationToNodeDomainSubEES(&StreamSet, &NullElementSet, InformationToNodeDomainSubEESFunction);
-
-	bool InformationToNodeDomainInformationFunction(Element& Domain, Element& Range)
-	{
-		return true;
-	}
-
-	Map InformationToNodeDomainInformation(&StreamSet, &NullElementSet, InformationToNodeDomainInformationFunction);
-
-	bool RecursionUIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range)
-	{
-		unsigned int midI;
-		unsigned int OrderSize;
-
-		OrderSize = *((unsigned int*)(GetEleOrder(Domain, 0).KeySpace) + GetUIntElement(GetEleOrder(Domain, 3)));
-		GetUIntElement(GetEleOrder(Domain, 3))++;
-
-		if (OrderSize == 0) {
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(Domain, 1), GetUIntElement(GetEleOrder(Domain, 4))), NullElementSet)) {
-				GetUIntElement(GetEleOrder(Domain, 4))++;
-			}
-			else {
-				Range.KeySpace = (char*) new Element;
-				if (Range.KeySpace == nullptr) {
-					Element ExcElement;
-					throw ExcElement;
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, CAD_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele, CAD_Parameter)) == 1) {
+						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, CAD_Parameter), CAD_End), UIntSet)) {
+							return true;
+						}
+					}
 				}
-
-				NewOrderedPairFunction(EmptyElement, *(Element*)Range.KeySpace);
-
-				CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 1), GetUIntElement(GetEleOrder(Domain, 4))),
-					GetEleOrder(*(Element*)Range.KeySpace, 0));
-				GetUIntElement(GetEleOrder(Domain, 4))++;
-
-				CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 2), GetUIntElement(GetEleOrder(Domain, 5))),
-					GetEleOrder(*(Element*)Range.KeySpace, 1));
-				GetUIntElement(GetEleOrder(Domain, 5))++;
-
-			}
-		}
-		else {
-			GetUIntElement(GetEleOrder(Domain, 6)) = OrderSize;
-			UIntNewElementOrderFunction(GetEleOrder(Domain, 6), Range);
-
-			for (midI = 0; midI < OrderSize; midI++) {
-				RecursionUIntSuperIndexInformationConstructNodeDomainFunction(Domain, GetEleOrder(Range, midI));
 			}
 		}
 
-		return true;
+		return false;
 	}
 
-	Map RecursionUIntSuperIndexInformationConstructNodeDomain(&ElementOrderSet, &NullElementSet, RecursionUIntSuperIndexInformationConstructNodeDomainFunction);
+	Set ContextActiveDictionaries(EmptyElement, ContextActiveDictionariesTest);
 
-	bool UIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range)
+	bool NewContextActiveDictionariesFunction(Element& Domain, Element& Range)
 	{
+		using namespace ContextActiveDictionaries_Struct;
+
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ParaOrder;
-		GetUIntElement(UIntElement) = 6;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 4));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 5));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 6));
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Range);
 
-		RecursionUIntSuperIndexInformationConstructNodeDomainFunction(ParaOrder, Range);
+		GetUIntElement(UIntElement) = 1;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, CAD_Parameter));
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 4));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 5));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 6));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, CAD_Parameter), CAD_End));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, CAD_Parameter), CAD_End)) = 0;
 
 		return true;
 	}
 
-	Map UIntSuperIndexInformationConstructNodeDomain(&ElementOrderSet, &NullElementSet, UIntSuperIndexInformationConstructNodeDomainFunction);
+	Map NewContextActiveDictionaries(&NullElementSet, &NullElementSet, NewContextActiveDictionariesFunction);
 
+	bool ReleaseContextActiveDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace ContextActiveDictionaries_Struct;
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, CAD_Order)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CAD_Order), midI));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, CAD_Order));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, CAD_Parameter), CAD_End));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, CAD_Parameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseContextActiveDictionaries(&NullElementSet, &ContextActiveDictionaries, ReleaseContextActiveDictionariesFunction);
 }

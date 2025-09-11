@@ -3,65 +3,49 @@
 #include"Language/h.cpp/All_Language.h"
 
 namespace Q_A {
+	namespace ContextDictionaries_Struct {
+		constexpr unsigned int CD_Order				= 0;
+		constexpr unsigned int CD_Parameter			= 1;
+			constexpr unsigned int CD_PageSize			= 0;
+			constexpr unsigned int CD_End				= 1;
+			constexpr unsigned int CD_ExpandSize		= 2;
+			constexpr unsigned int CD_RetainSize		= 3;
 
-	namespace InformationCreaterDictionaries_Struct {
-		constexpr unsigned int ICD_Number		= 0;
-		constexpr unsigned int ICD_Order		= 1;
+		constexpr unsigned int CD_OrderSize			= 1;
+			constexpr unsigned int CD_Information		= 0;
 	}
 
-	bool InformationCreaterDictionariesTest(Element& Ele, Set& S);
+	bool ContextDictionariesTest(Element& Ele, Set& S);
 
-	extern Set InformationCreaterDictionaries;
+	extern Set ContextDictionaries;
 
-	bool NewInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
+	bool NewContextDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map NewInformationCreaterDictionaries;
+	extern Map NewContextDictionaries;
 
-	bool InformationConstructInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
+	bool ReleaseContextDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructInformationCreaterDictionaries;
+	extern Map ReleaseContextDictionaries;
 
-	bool SortInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
+	namespace ContextActiveDictionaries_Struct {
+		constexpr unsigned int CAD_Order			= 0;
+		constexpr unsigned int CAD_Parameter		= 1;
+			constexpr unsigned int CAD_End				= 0;
 
-	extern Map SortInformationCreaterDictionaries;
+		constexpr unsigned int CAD_OrderSize		= 2;
+			constexpr unsigned int CAD_Information		= 0;
+			constexpr unsigned int CAD_SuperIndex		= 1;
+	}
 
-	bool SelectInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
+	bool ContextActiveDictionariesTest(Element& Ele, Set& S);
 
-	extern Map SelectInformationCreaterDictionaries;
+	extern Set ContextActiveDictionaries;
 
-	bool ReadInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
+	bool NewContextActiveDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReadInformationCreaterDictionaries;
+	extern Map NewContextActiveDictionaries;
 
-	bool GetInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
+	bool ReleaseContextActiveDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map GetInformationCreaterDictionaries;
-
-	bool PutInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
-
-	extern Map PutInformationCreaterDcitionaries;
-
-	bool ReleaseInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
-
-	extern Map ReleaseInformationCreaterDictionaries;
-
-	bool CopyConstructInformationCreaterDictionariesFunction(Element& Domain, Element& Range);
-
-	extern Map CopyConstructInformationCreaterDictionaries;
-
-	bool InformationToNodeDomainSubEESFunction(Element& Domain, Element& Range);
-
-	extern Map InformationToNodeDomainSubEES;
-
-	bool InformationToNodeDomainInformationFunction(Element& Domain, Element& Range);
-
-	extern Map InformationToNodeDomainInformation;
-
-	bool RecursionUIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range);
-
-	extern Map RecursionUIntSuperIndexInformationConstructNodeDomain;
-
-	bool UIntSuperIndexInformationConstructNodeDomainFunction(Element& Domain, Element& Range);
-
-	extern Map UIntSuperIndexInformationConstructNodeDomain;
+	extern Map ReleaseContextActiveDictionaries;
 }
