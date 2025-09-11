@@ -396,6 +396,24 @@ namespace Q_A {
 
 	Map UIntPutElementOrder(&NullElementSet, &ElementOrderIndexPairSet, UIntPutElementOrderFunction);
 
+	bool CopyElementOrderFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = GetEleOrderSize(Domain);
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
+			CopyElementFunction(GetEleOrder(Domain, midI), GetEleOrder(Range, midI));
+		}
+
+		return true;
+	}
+
+	Map CopyElementOrder(&ElementOrderSet, &NullElementSet, CopyElementOrderFunction);
+
 	bool PushElementOrderFunction(Element& Domain, Element& Range)
 	{
 		unsigned int Number = Range.Size / sizeof(Element);

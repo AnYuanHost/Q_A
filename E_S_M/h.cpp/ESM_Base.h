@@ -164,6 +164,10 @@ namespace Q_A {
 
 	extern Map UIntPutElementOrder;
 
+	bool CopyElementOrderFunction(Element& Domain, Element& Range);
+
+	extern Map CopyElementOrder;
+
 	bool PushElementOrderFunction(Element& Domain, Element& Range);
 
 	extern Map PushElementOrder;

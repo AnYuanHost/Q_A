@@ -94,11 +94,12 @@ namespace Q_A {
 			constexpr unsigned int SLPD_End				= 1;
 			constexpr unsigned int SLPD_ExpandSize		= 2;
 
-			constexpr unsigned int SLPD_OrderSize = 4;
+			constexpr unsigned int SLPD_OrderSize = 5;
 			constexpr unsigned int SLPD_LanguageParameter		= 0;
 			constexpr unsigned int SLPD_BaseInformation			= 1;
 			constexpr unsigned int SLPD_ContextInformation		= 2;
 			constexpr unsigned int SLPD_LoginOutState			= 3;
+			constexpr unsigned int SLPD_Information				= 4;
 	}
 
 	bool SolutionLanguageParameterDictionariesTest(Element& Ele, Set& S);
@@ -149,6 +150,18 @@ namespace Q_A {
 
 	extern Map PutContextSolutionLanguageParameterDictionaries;
 
+	bool ReadSolutionLanguageParameterDictionariesInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSolutionLanguageParameterDictionariesInformation;
+
+	bool GetSolutionLanguageParameterDictionariesInformationFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionLanguageParameterDictionariesInformation;
+
+	bool PutSolutionLanguageParameterDictionariesInformationFunction(Element& Domain, Element& Range);
+
+	extern Map PutSolutionLanguageParameterDictionariesInformation;
+
 	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SortSolutionLanguageParameterDictionaries;
@@ -156,6 +169,10 @@ namespace Q_A {
 	bool InformationConstructSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map InformationConstructSolutionLanguageParameterDictionaries;
+
+	bool CopySolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map CopySolutionLanguageParameterDictionaries;
 
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -352,6 +369,10 @@ namespace Q_A {
 
 	extern Map InformationConstructSolutionLanguageContextDictionaries;
 
+	bool CopySolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map CopySolutionLanguageContextDictionaries;
+
 	bool ReleaseSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionLanguageContextDictionaries;
@@ -376,6 +397,10 @@ namespace Q_A {
 	bool InformationConstructLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map InformationConstructLoginOutInformationDictionaries;
+
+	bool CopyLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map CopyLoginOutInformationDictionaries;
 
 	bool LoginOutInformationDictionariesConstructInformationFunction(Element& Domain, Element& Range);
 
