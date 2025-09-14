@@ -133,11 +133,13 @@
     <ClInclude Include="h.cpp\All_Intentionality.h" />
     <ClInclude Include="h.cpp\Intentionality.h" />
     <ClInclude Include="h.cpp\Intentionality_Manager.h" />
+    <ClInclude Include="h.cpp\Intentionality_MapManager.h" />
     <ClInclude Include="h.cpp\Intentionality_SuperIndex.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Intentionality.cpp" />
     <ClCompile Include="h.cpp\Intentionality_Manager.cpp" />
+    <ClCompile Include="h.cpp\Intentionality_MapManager.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

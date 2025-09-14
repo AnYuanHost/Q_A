@@ -27,12 +27,18 @@
     <ClInclude Include="h.cpp\Intentionality_SuperIndex.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\Intentionality_MapManager.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Intentionality.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\Intentionality_Manager.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\Intentionality_MapManager.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>
