@@ -1170,7 +1170,7 @@ namespace Q_A {
 
 	Map NewSolutionLanguageExplanManager(&NullElementSet, &NullElementSet, NewSolutionLanguageExplanManagerFunction);
 
-	bool FstreamStructSolutionMapFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionMapFunction(Element& Domain, Element& Range)
 	{
 		char InChar;
 
@@ -1231,13 +1231,13 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 				GetEleOrder(ParaOrder, 2) |= ParallelLink;
-				FstreamStructSolutionSerialFunction(ParaOrder, Range);
+				FstreamConstructSolutionSerialFunction(ParaOrder, Range);
 			}
 			else {
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 				GetEleOrder(ParaOrder, 2) |= ParallelLink;
-				FstreamStructSolutionParallelFunction(ParaOrder, Range);
+				FstreamConstructSolutionParallelFunction(ParaOrder, Range);
 
 				for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
@@ -1276,9 +1276,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamStructSolutionMap(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionMapFunction);
+	Map FstreamConstructSolutionMap(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionMapFunction);
 
-	bool FstreamStructSolutionRecursionInformationFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionRecursionInformationFunction(Element& Domain, Element& Range)
 	{
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
@@ -1334,7 +1334,7 @@ namespace Q_A {
 					Range &= NewOrder;
 
 					if (InChar == '(') {
-						FstreamStructSolutionRecursionInformationFunction(Domain, GetEleOrder(Range, IndexAddress));
+						FstreamConstructSolutionRecursionInformationFunction(Domain, GetEleOrder(Range, IndexAddress));
 					}
 					else {
 						GetFstreamElement(GetEleOrder(Domain, 0)) >> GetStringElement(StringElement);
@@ -1357,9 +1357,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamStructSolutionRecursionInformation(&ElementOrderSet, &NullElementSet, FstreamStructSolutionRecursionInformationFunction);
+	Map FstreamConstructSolutionRecursionInformation(&ElementOrderSet, &NullElementSet, FstreamConstructSolutionRecursionInformationFunction);
 
-	bool FstreamStructSolutionNodeStateFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionNodeStateFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
@@ -1391,9 +1391,9 @@ namespace Q_A {
 		return false;
 	}
 
-	Map FstreamStructSolutionNodeState(&FstreamSet, &QuestionNodeSet, FstreamStructSolutionNodeStateFunction);
+	Map FstreamConstructSolutionNodeState(&FstreamSet, &QuestionNodeSet, FstreamConstructSolutionNodeStateFunction);
 
-	bool FstreamStructSolutionSerialFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionSerialFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplanManager_Struct;
 		using namespace QuestionNode_Struct;
@@ -1485,7 +1485,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_FirstMapParameter);
-			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
+			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 
@@ -1499,7 +1499,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_FirstMapParameter);
-			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
+			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 		else {
 			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 2)) << 1;
@@ -1549,7 +1549,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_SecoundMapParameter);
-			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
+			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 
@@ -1563,7 +1563,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_SecoundMapParameter);
-			FstreamStructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
+			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
@@ -1577,16 +1577,16 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		FstreamStructSolutionNodeStateFunction(GetEleOrder(Domain, 0), NewNode);
+		FstreamConstructSolutionNodeStateFunction(GetEleOrder(Domain, 0), NewNode);
 
 		ZeroElementFunction(EmptyElement, NewNode);
 
 		return true;
 	}
 
-	Map FstreamStructSolutionSerial(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
+	Map FstreamConstructSolutionSerial(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionSerialFunction);
 
-	bool FstreamStructSolutionParallelFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionParallelFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplanManager_Struct;
 		
@@ -1649,7 +1649,7 @@ namespace Q_A {
 					GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 					GetEleOrder(ParaOrder, 2) |= ParallelLink;
 					GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
-					FstreamStructSolutionParallelFunction(ParaOrder, Range);
+					FstreamConstructSolutionParallelFunction(ParaOrder, Range);
 
 					GetUIntElement(UIntElement) = GetEleOrderSize(ParallelNextLink) + 1;
 					UIntNewElementOrderFunction(UIntElement, NewOrder);
@@ -1668,7 +1668,7 @@ namespace Q_A {
 					GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 					GetEleOrder(ParaOrder, 2) |= ParallelLink;
 					GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
-					FstreamStructSolutionSerialFunction(ParaOrder, Range);
+					FstreamConstructSolutionSerialFunction(ParaOrder, Range);
 
 					GetUIntElement(UIntElement) = 1;
 					UIntNewElementOrderFunction(UIntElement, ParallelNextLink);
@@ -1688,9 +1688,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamStructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionSerialFunction);
+	Map FstreamConstructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionSerialFunction);
 
-	bool FstreamStructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range)
 	{
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
@@ -1700,17 +1700,17 @@ namespace Q_A {
 		GetBoolElement(BoolElement) = true;
 		GetEleOrder(ParaPair, 0) |= Domain;
 		GetEleOrder(ParaPair, 1) |= BoolElement;
-		FstreamStructSolutionMapFunction(ParaPair, Range);
+		FstreamConstructSolutionMapFunction(ParaPair, Range);
 
 		GetBoolElement(BoolElement) = false;
 		GetEleOrder(ParaPair, 0) |= Domain;
 		GetEleOrder(ParaPair, 1) |= BoolElement;
-		FstreamStructSolutionMapFunction(ParaPair, Range);
+		FstreamConstructSolutionMapFunction(ParaPair, Range);
 
 		return true;
 	}
 
-	Map FstreamStructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamStructSolutionMapLanguageManagerFunction);
+	Map FstreamConstructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionMapLanguageManagerFunction);
 
 	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range)
 	{

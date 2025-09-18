@@ -198,29 +198,29 @@ namespace Q_A {
 
 	extern Map NewSolutionLanguageExplanManager;
 
-	bool FstreamStructSolutionMapFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionMapFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamStructSolutionMap;
+	extern Map FstreamConstructSolutionMap;
 
-	bool FstreamStructSolutionRecursionInformationFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionRecursionInformationFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamStructSolutionRecursionInformation;
+	extern Map FstreamConstructSolutionRecursionInformation ;
 
-	bool FstreamStructSolutionNodeStateFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionNodeStateFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamStructSolutionNodeState;
+	extern Map FstreamConstructSolutionNodeState;
 
-	bool FstreamStructSolutionSerialFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionSerialFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamStructSolutionSerial;
+	extern Map FstreamConstructSolutionSerial;
 
-	bool FstreamStructSolutionParallelFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionParallelFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamStructSolutionParallel;
+	extern Map FstreamConstructSolutionParallel;
 
-	bool FstreamStructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range);
 	
-	extern Map FstreamStructSolutionManLanguageManager;
+	extern Map FstreamConstructSolutionMapLanguageManager;
 
 	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range);
 
@@ -276,7 +276,7 @@ namespace Q_A {
 
 	bool SolutionLanguageManagerToNodeStateInformationDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerToNodeStateInformationDate;
+	extern Map SolutionLanguageManagerToNodeStateInformationData;
 
 	bool InformationConstructNodeStateFunction(Element& Domain, Element& Range);
 

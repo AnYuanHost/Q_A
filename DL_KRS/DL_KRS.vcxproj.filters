@@ -15,10 +15,10 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="h.cpp\DL_KRS_Base.h">
+    <ClInclude Include="h.cpp\All_DL_KRS.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\All_DL_KRS.h">
+    <ClInclude Include="h.cpp\DL_KRS_Base.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>

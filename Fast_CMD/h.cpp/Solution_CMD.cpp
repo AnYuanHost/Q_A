@@ -278,7 +278,7 @@ namespace Q_A {
 
 		NewSolutionLanguageExplanManagerFunction(EmptyElement, Range);
 
-		FstreamStructSolutionMapLanguageManagerFunction(FstreamElement, Range);
+		FstreamConstructSolutionMapLanguageManagerFunction(FstreamElement, Range);
 
 		ReleaseStringFunction(EmptyElement, StringElement);
 

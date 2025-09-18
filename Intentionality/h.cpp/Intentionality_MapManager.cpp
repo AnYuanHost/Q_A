@@ -332,7 +332,6 @@ namespace Q_A {
 		}
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, DEM_Order));
 
-
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, DEM_Parameter), DEM_End));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, DEM_Parameter));
