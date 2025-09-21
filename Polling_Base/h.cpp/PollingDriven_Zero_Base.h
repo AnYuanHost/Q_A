@@ -34,6 +34,8 @@ namespace Q_A {
 	extern Map ReleasePollingDrivenZero_MapSearcher;
 
 	namespace PollingDrivenZero_Struct {
+	constexpr unsigned int PDZ_OrderNumber = 9;
+
 		constexpr unsigned int PDZ_QuestionMap		= 0;
 		constexpr unsigned int PDZ_EES				= 1;
 		constexpr unsigned int PDZ_PDOrder			= 2;

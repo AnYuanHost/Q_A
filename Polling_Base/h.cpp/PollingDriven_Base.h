@@ -116,7 +116,7 @@ namespace Q_A {
 
 	bool PollingDrivenComplateFunction(Element& Domain, Element& Range);
 
-	extern Map PollingDrivebComplate;
+	extern Map PollingDrivenComplate;
 
 	bool PollingDrivenComplateTestFunction(Element& Domain, Element& Range);
 

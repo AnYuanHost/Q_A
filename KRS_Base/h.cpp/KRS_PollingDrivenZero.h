@@ -32,6 +32,7 @@ namespace Q_A {
 	extern Map ReleaseKRSPollingDrivenZero_MapSearcher;
 
 	namespace KRSPollingDrivenZero_Struct {
+	constexpr unsigned int KRSPDZ_OrderNumber = 9;
 		constexpr unsigned int KRSPDZ_QuestionMap		= 0;
 		constexpr unsigned int KRSPDZ_EES				= 1;
 		constexpr unsigned int KRSPDZ_PDOrder			= 2;
@@ -41,7 +42,7 @@ namespace Q_A {
 		constexpr unsigned int KRSPDZ_RecursionOrder	= 6;
 			constexpr unsigned int KRSPDZ_RecursionGraph		= 0;
 			constexpr unsigned int KRSPDZ_RecursionState		= 1;
-		constexpr unsigned int KRSPDZ_Pipeline			= 7;
+		constexpr unsigned int KRSPDZ_SolutionManager = 7;
 		constexpr unsigned int KRSPDZ_Map				= 8;
 			constexpr unsigned int KRSPDZ_EES_Map				= 0;
 				constexpr unsigned int KRSPDZ_EES_Get					= 0;
@@ -56,7 +57,6 @@ namespace Q_A {
 				constexpr unsigned int KRSPDZ_Thread_Active				= 0;
 				constexpr unsigned int KRSPDZ_Thread_Test				= 1;
 				constexpr unsigned int KRSPDZ_Thread_Release			= 2;
-		constexpr unsigned int KRSPDZ_SolutionManager	= 9;
 
 	}
 

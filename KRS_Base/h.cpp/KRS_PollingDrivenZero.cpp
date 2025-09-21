@@ -143,7 +143,7 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		GetUIntElement(UIntElement) = 10;
+		GetUIntElement(UIntElement) = KRSPDZ_OrderNumber;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		NewActiveMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_ActiveMap));

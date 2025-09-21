@@ -159,12 +159,10 @@ namespace Q_A {
 
 	bool NewPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{
-		unsigned int  midI;
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ZeroElement;
 
-		GetUIntElement(UIntElement) = 9;
+		GetUIntElement(UIntElement) = PDZ_OrderNumber;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		GetUIntElement(UIntElement) = 3;
