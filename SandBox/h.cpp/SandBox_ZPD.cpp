@@ -27,6 +27,23 @@ namespace Q_A {
 
 	Map NewSandBoxPollingDrivenZero(&NullElementSet, &NullElementSet, NewSandBoxPollingDrivenZeroFunction);
 
+	bool InitializeSandBoxPollingDrivenZeroFunction(Element& Domain, Element& Range)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+
+		KRSPollingDrivenZeroConstructQuestionFlowMapFunction(EmptyElement, Range);
+
+		NewPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
+
+		NewKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
+
+		KRSPollingDrivenZeroConstructRecursionFlowMapFunction(EmptyElement, Range);
+
+		return false; 
+	}
+
+	Map InitializeSandBoxPollingDriven(&NullElementSet, &KRSPollingDriven, InitializeSandBoxPollingDrivenZeroFunction);
+
 	bool PDZConstructSandBoxPDZFunction(Element& Domain, Element& Range)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
@@ -39,16 +56,25 @@ namespace Q_A {
 
 		GetEleOrder(Range, KRSPDZ_Map) |= GetEleOrder(Domain, KRSPDZ_Map);
 
-		NewQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
-
-		NewPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
-
-		
-
 		return true;
 	}
 
 	Map PDZConstructSandBoxPDZ(&PollingDrivenZero, &PollingDrivenZero, PDZConstructSandBoxPDZFunction);
+
+	bool DestructSandBoxPDZQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+
+		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
+
+		ReleasePollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
+
+		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph));
+
+		ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
+
+		return true;
+	}
 
 	bool ReleaseSandBoxPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{
@@ -63,8 +89,6 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_RecursionOrder));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_Map));
-
-		ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_Map));
 
 		ReleaseElementFunction(EmptyElement, Range);
 

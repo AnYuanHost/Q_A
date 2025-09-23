@@ -143,4 +143,16 @@ namespace Q_A {
 	bool KRSPollingDrivenZeroRecycleFunction(Element& Domain, Element& Range);
 
 	extern Map KRSPollingDrivenZeroRecycle;
+
+	bool KRSPollingDrivenZeroConstructQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroConstructQuestionFlowMap;
+
+	bool KRSPollingDrivenZeroConstructRecursionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroConstructRecursionFlowMap;
+
+	bool KRSPollingDrivenZeroZeroRecursionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map KRSPollingDrivenZeroZeroRecursionFlowMap;
 }

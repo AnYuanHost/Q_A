@@ -1163,4 +1163,65 @@ namespace Q_A {
 	}
 
 	Map KRSPollingDrivenZeroRecycle(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecycleFunction);
+
+	bool KRSPollingDrivenZeroConstructQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+
+		Element QFMElement;
+		NewQuestionFlowMapFunction(EmptyElement, QFMElement);
+		SetKRSPollingDrivenZeroQuestionMapFunction(QFMElement, Range);
+
+		return true;
+	}
+
+	Map KRSPollingDrivenZeroConstructQuestionFlowMap(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroConstructQuestionFlowMapFunction);
+
+	bool KRSPollingDrivenZeroConstructRecursionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_StateCode;
+		using namespace QuestionFlowMap_Struct;
+		using namespace KRSPollingDrivenZero_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element RQFMElement;
+		NewQuestionFlowMapFunction(EmptyElement, RQFMElement);
+
+		Element RecursionNode;
+		NewQuestionNodeFunction(EmptyElement, RecursionNode);
+		CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(RecursionNode, MapInformation));
+		GetUIntElement(GetEleOrder(RecursionNode, MapActiveState)) = QN_Pending;
+		ExpandQuestionFlowMapFunction(RQFMElement, UIntElement);
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) &= RecursionNode;
+		PutQuestionFlowMapFunction(ParaOrder, RQFMElement);
+
+		GetUIntElement(GetEleOrder(GetEleOrder(RQFMElement, QFM_FEAddress), QFM_PendingE))
+			= GetUIntElement(GetEleOrder(GetEleOrder(RQFMElement, QFM_FEAddress), QFM_PendingF))
+			= GetUIntElement(UIntElement);
+
+		SetKRSPollingDrivenZeroRecursionMapFunction(RQFMElement, Range);
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZRecursionStateCode::PDZ_AskReplace;
+
+		return true;
+	}
+
+	Map KRSPollingDrivenZeroConstructRecursionFlowMap(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroConstructRecursionFlowMapFunction);
+
+	bool KRSPollingDrivenZeroZeroRecursionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZRecursionStateCode::PDZ_AskReplace;
+
+		return true;
+	}
+
+	Map KRSPollingDrivenZeroZeroRecursionFlowMap(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroZeroRecursionFlowMapFunction);
 }

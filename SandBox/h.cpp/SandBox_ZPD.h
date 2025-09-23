@@ -6,9 +6,17 @@ namespace Q_A {
 
 	extern Map NewSandBoxPollingDrivenZero;
 
+	bool InitializeSandBoxPollingDrivenZeroFunction(Element& Domain, Element& Range);
+
+	extern Map InitializeSandboxPollingDirvenZero;
+
 	bool PDZConstructSandBoxPDZFunction(Element& Domain, Element& Range);
 
 	extern Map PDZConstructSandBoxPDZ;
+
+	bool DestructSandBoxPDZQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map PDZDestructSanBoxPDZQuestionFlowMap;
 
 	bool ReleaseSandBoxPollingDrivenZeroFunction(Element& Domain, Element& Range);
 
