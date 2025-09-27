@@ -36,4 +36,48 @@ namespace Q_A {
 	bool ReleaseSolutionInformationManagerFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionInformationManager;
+
+	namespace SolutionInformationDictionaries_Struct {
+		constexpr unsigned int SID_SuperIndex		= 0;
+		constexpr unsigned int SID_Order			= 1;
+		constexpr unsigned int SID_Parameter		= 2;
+			constexpr unsigned int SID_PageSize		= 0;
+			constexpr unsigned int SID_End			= 1;
+			constexpr unsigned int SID_ExpandSize		= 2;
+			constexpr unsigned int SID_RetainSize		= 3;
+			constexpr unsigned int SID_EmptyNumber		= 4;
+
+		constexpr unsigned int SID_OrderSize			= 1;
+			constexpr unsigned int SID_Information			= 0;
+	}
+
+	bool SolutionInformationDictionariesTest(Element& Ele, Set& S);
+
+	extern Set SolutionInformationDictionaries;
+
+	bool NewSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionInfomrationDictionaries;
+
+	bool SelectSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SelectSolutionInformationDictionaries;
+
+	bool LoginSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionInformationDictionaries;
+
+	bool LogoutSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutSolutionInformationDictionaries;
+
+	bool SortSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SortSolutionInformationDictionaries;
+
+	bool ReleaseSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSolutionInformationDictionaries;
+
+
 }
