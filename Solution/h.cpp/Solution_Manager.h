@@ -75,9 +75,77 @@ namespace Q_A {
 
 	extern Map SortSolutionInformationDictionaries;
 
+	bool SolutionInformationDictionariesToInformationFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionInformationDictionariesToInformation;
+
+	bool InformationConstructSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map InformationConstructSolutionInformationDictionaries;
+
 	bool ReleaseSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionInformationDictionaries;
 
+	namespace SolutionDictionariesManager_Struct {
+		constexpr unsigned int SDM_Order			= 0;
+		constexpr unsigned int SDM_Parameter		= 1;
+			constexpr unsigned int SDM_End			= 0;
+			constexpr unsigned int SDM_PageSize		= 1;
+			constexpr unsigned int SDM_ExpandSize		= 2;
+			constexpr unsigned int SDM_RetainSize		= 3;
+			constexpr unsigned int SDM_EmptyNumber		= 4;
 
+		constexpr unsigned int SDM_OrderSize = 2;
+			constexpr unsigned int SDM_SuperIndex		= 0;
+			constexpr unsigned int SDM_Dictionaries	= 1;
+	}
+
+	bool SolutionDictionariesManagerTest(Element& Ele, Set& S);
+
+	extern Set SolutionDictionariesManager;
+
+	bool NewSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionDictionariesManager;
+
+	bool SelectSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map SelectSolutionDictionariesManager;
+
+	bool ReadSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSolutionDictionariesManagerDictionaries;
+
+	bool GetSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionDictionariesManagerDictionaries;
+
+	bool PutSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map PutSolutionDictionariesManagerDictionaries;
+
+	bool LoginSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionDictionariesManager;
+
+	bool LogoutSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutSolutionDictionariesManager;
+
+	bool SortSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map SortSolutionDictionariesManager;
+
+	bool DefragmentSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentSolutionDictionariesManager;
+
+	bool RetainSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map RetainSolutionDictionariesManager;
+
+	bool ReleaseSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSolutionDictionariesManager;
 }
