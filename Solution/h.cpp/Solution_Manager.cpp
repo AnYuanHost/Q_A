@@ -160,6 +160,7 @@ namespace Q_A {
 	bool SelectSolutionInformationDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionInformationDictionaries_Struct;
+		using namespace SolutionInformationManager_Struct;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -194,7 +195,7 @@ namespace Q_A {
 							ElementEqualFunction(ParaPair, BoolElement);
 							if (GetBoolElement(BoolElement)) {
 								GetUIntElement(Range) = midI;
-								return;
+								return true;
 							}
 							SuperIndexLessFunction(ParaPair, BoolElement);
 							if (GetBoolElement(BoolElement)) {
@@ -216,7 +217,7 @@ namespace Q_A {
 						ElementEqualFunction(ParaPair, BoolElement);
 						if (GetBoolElement(BoolElement)) {
 							GetUIntElement(Range) = midI;
-							return;
+							return true;
 						}
 						SuperIndexGreaterFunction(ParaPair, BoolElement);
 						if (GetBoolElement(BoolElement)) {
@@ -456,7 +457,7 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		unsigned int End = *(unsigned int*)Domain.Size;
+		unsigned int End = *(unsigned int*)Domain.KeySpace;
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_PageSize));
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_End)) = End;
@@ -754,7 +755,7 @@ namespace Q_A {
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SDM_Parameter), SDM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), SDM_Parameter), SDM_End);
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SDM_Parameter), SDM_End));
 
 		unsigned int Start = 0;
 
@@ -774,6 +775,7 @@ namespace Q_A {
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 				Domain, 1), SDM_Order), MidAddress / PageSize), (MidAddress % PageSize) * SDM_OrderSize + SDM_SuperIndex), NullElementSet)) {
 				if (MidAddress != 0) {
+					LessState = false;
 					for (midI = MidAddress - 1; midI >= Start; midI--) {
 						if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 							Domain, 1), SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex), NullElementSet)) {
@@ -789,9 +791,6 @@ namespace Q_A {
 							if (GetBoolElement(BoolElement)) {
 								LessState = true;
 							}
-							else {
-								LessState = false;
-							}
 							break;
 						}
 					}
@@ -800,6 +799,7 @@ namespace Q_A {
 						continue;
 					}
 				}
+				GreaterState = false;
 				for (midI = MidAddress + 1; midI < End; midI++) {
 					if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Domain, 1), SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex), NullElementSet)) {
@@ -814,9 +814,6 @@ namespace Q_A {
 						SuperIndexLessFunction(ParaPair, BoolElement);
 						if (GetBoolElement(BoolElement)) {
 							GreaterState = false;
-						}
-						else {
-							GreaterState = true;
 						}
 						break;
 					}

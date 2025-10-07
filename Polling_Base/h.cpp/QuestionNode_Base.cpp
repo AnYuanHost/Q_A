@@ -1233,7 +1233,7 @@ namespace Q_A {
 		return NewQuestionFlowMapFunction(EmptyElement, Range);
 	}
 
-	Map NewQuoteQuestionFlowMap(&NullElementSet, &NullElmeentSet, NewQuoteQuestionFlowMapFunction);
+	Map NewQuoteQuestionFlowMap(&NullElementSet, &NullElementSet, NewQuoteQuestionFlowMapFunction);
 
 	bool ReleaseQuoteQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{

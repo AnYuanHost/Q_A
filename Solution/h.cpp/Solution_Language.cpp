@@ -933,7 +933,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutSolutionLanguageParameterDictionariesInformation(&OrderedPairSet, &SolutionLangaugeParameterDictionaries, PutSolutionLanguageParameterDictionariesInformationFunction);
+	Map PutSolutionLanguageParameterDictionariesInformation(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutSolutionLanguageParameterDictionariesInformationFunction);
 
 	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{

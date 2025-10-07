@@ -95,7 +95,6 @@ namespace Q_A {
 	Map SuperIndexSearcherTest(&UniversalSet, &BoolSet, SuperIndexSearcherTestFunction);
 
 	bool NewElementEnvironmentSearcherFunction(Element& Domain, Element& Range) {
-		Element* EleOrderPointer;
 
 		Element midUIntElement;
 		NewUIntElementFunction(EmptyElement, midUIntElement);
@@ -108,8 +107,6 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, GetEleOrder(Range, SISOrder));
 		ZeroElementFunction(EmptyElement, GetEleOrder(Range, EESParameter));
 		ZeroElementFunction(EmptyElement, GetEleOrder(Range, EESGetMap));
-		
-		unsigned int midI;
 
 		GetUIntElement(midUIntElement) = 1;
 

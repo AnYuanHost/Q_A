@@ -1,6 +1,6 @@
-<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36" version="28.1.0">
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36" version="28.2.5">
   <diagram name="第 1 页" id="56QTNHoVQgCBUQjKcj1T">
-    <mxGraphModel dx="1042" dy="623" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" background="#ffffff" math="0" shadow="0">
+    <mxGraphModel dx="3033" dy="1558" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" background="#ffffff" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -385,10 +385,10 @@
         <mxCell id="wehSgrPdHgdCTN4-6WAw-63" value="流信息&lt;div&gt;意向性&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" parent="1" vertex="1">
           <mxGeometry x="615" y="420" width="70" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="BJuZ8gIgHzUiKlTen_36-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;curved=0;" parent="1" source="BJuZ8gIgHzUiKlTen_36-1" target="BJuZ8gIgHzUiKlTen_36-2" edge="1">
+        <mxCell id="BJuZ8gIgHzUiKlTen_36-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;curved=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="BJuZ8gIgHzUiKlTen_36-1" target="BJuZ8gIgHzUiKlTen_36-2" edge="1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="70" y="380" />
+              <mxPoint x="70" y="397" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -403,8 +403,25 @@
         <mxCell id="BJuZ8gIgHzUiKlTen_36-1" value="解决方案&lt;div&gt;管理结构&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
           <mxGeometry x="40" y="650" width="60" height="40" as="geometry" />
         </mxCell>
+        <mxCell id="eVTHlXJEb1CFpX7_A2fo-1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;curved=0;" edge="1" parent="1" source="BJuZ8gIgHzUiKlTen_36-2" target="wehSgrPdHgdCTN4-6WAw-6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="140" y="285" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="eVTHlXJEb1CFpX7_A2fo-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;curved=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="BJuZ8gIgHzUiKlTen_36-2" target="wehSgrPdHgdCTN4-6WAw-7">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="348" y="322" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="140" y="352" />
+              <mxPoint x="363" y="352" />
+              <mxPoint x="363" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="BJuZ8gIgHzUiKlTen_36-2" value="包含解决方案&lt;div&gt;管理结构&lt;/div&gt;" style="whiteSpace=wrap;html=1;rounded=1;" parent="1" vertex="1">
-          <mxGeometry x="120" y="360" width="80" height="40" as="geometry" />
+          <mxGeometry x="100" y="377" width="80" height="40" as="geometry" />
         </mxCell>
         <mxCell id="BJuZ8gIgHzUiKlTen_36-4" value="" style="whiteSpace=wrap;html=1;rounded=1;" parent="1" vertex="1">
           <mxGeometry x="120" y="440" width="90" height="910" as="geometry" />
