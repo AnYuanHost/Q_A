@@ -87,6 +87,51 @@ namespace Q_A {
 
 	extern Map ReleaseSolutionInformationDictionaries;
 
+	namespace SolutionElementManager_Struct {
+		constexpr unsigned int SEM_Order			= 0;
+		constexpr unsigned int SEM_Parameter		= 1;
+
+		constexpr unsigned int SEM_OrderSize		= 2;
+			constexpr unsigned int SEM_SuperIndex		= 0;
+			constexpr unsigned int SEM_Manager		= 1;
+	}
+
+	bool SolutionElementManagerTest(Element& Ele, Set& S);
+
+	extern Set SolutionElementManager;
+
+	bool NewSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionElementManager;
+
+	bool ConstructSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructSolutionElementManager;
+
+	bool SelectSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map SelectSolutionElementManager;
+
+	bool ReadSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSolutionElementManager;
+
+	bool GetSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionElementManager;
+
+	bool PutSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map PutSolutionElementManager;
+
+	bool DestructSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map DestructSolutionElementManager;
+
+	bool ReleaseSolutionElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseSolutionElementManager;
+
 	namespace SolutionDictionariesManager_Struct {
 		constexpr unsigned int SDM_Order			= 0;
 		constexpr unsigned int SDM_Parameter		= 1;
@@ -96,9 +141,10 @@ namespace Q_A {
 			constexpr unsigned int SDM_RetainSize		= 3;
 			constexpr unsigned int SDM_EmptyNumber		= 4;
 
-		constexpr unsigned int SDM_OrderSize = 2;
+		constexpr unsigned int SDM_OrderSize = 3;
 			constexpr unsigned int SDM_SuperIndex		= 0;
 			constexpr unsigned int SDM_Dictionaries	= 1;
+			constexpr unsigned int SDM_Manager		= 2;
 	}
 
 	bool SolutionDictionariesManagerTest(Element& Ele, Set& S);
@@ -124,6 +170,18 @@ namespace Q_A {
 	bool PutSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map PutSolutionDictionariesManagerDictionaries;
+
+	bool ReadSolutionDictionariesManagerSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSolutionDictionariesManagerSolutionManager;
+
+	bool GetSolutionDictionariesManagerSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionDictionariesManagerSolutionManager;
+
+	bool PutSolutionDictionariesManagerSolutionManagerFunction(Element& Domain, Element& Range);
+
+	extern Map PutSolutionDictionariesManagerSolutionManager;
 
 	bool LoginSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
 
