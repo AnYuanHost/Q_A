@@ -719,7 +719,7 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= SolutionObject;
 				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
-				if (GetBoolElement(UIntElement) == UINT_MAX) {
+				if (GetUIntElement(UIntElement) == UINT_MAX) {
 					ZeroElementFunction(EmptyElement, SolutionObject);
 
 					SolutionTest = false;
@@ -772,7 +772,7 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= SolutionObject;
 				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
-				if (GetBoolElement(UIntElement) == UINT_MAX) {
+				if (GetUIntElement(UIntElement) == UINT_MAX) {
 					ZeroElementFunction(EmptyElement, SolutionObject);
 
 					SolutionTest = false;
@@ -825,7 +825,7 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= SolutionObject;
 				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
-				if (GetBoolElement(UIntElement) == UINT_MAX) {
+				if (GetUIntElement(UIntElement) == UINT_MAX) {
 					ZeroElementFunction(EmptyElement, SolutionObject);
 
 					SolutionTest = false;
@@ -878,7 +878,7 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= SolutionObject;
 				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
-				if (GetBoolElement(UIntElement) == UINT_MAX) {
+				if (GetUIntElement(UIntElement) == UINT_MAX) {
 					ZeroElementFunction(EmptyElement, SolutionObject);
 
 					SolutionTest = false;
@@ -931,7 +931,7 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= SolutionObject;
 				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
-				if (GetBoolElement(UIntElement) == UINT_MAX) {
+				if (GetUIntElement(UIntElement) == UINT_MAX) {
 					ZeroElementFunction(EmptyElement, SolutionObject);
 
 					SolutionTest = false;
@@ -984,7 +984,7 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= SolutionObject;
 				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
-				if (GetBoolElement(UIntElement) == UINT_MAX) {
+				if (GetUIntElement(UIntElement) == UINT_MAX) {
 					ZeroElementFunction(EmptyElement, SolutionObject);
 
 					SolutionTest = false;
@@ -1667,9 +1667,11 @@ namespace Q_A {
 
 		std::cout << "Here is list about Solution KRS CMD.\n";
 
-		std::cout << "1. Single Solution KRS Test.\n";
+		std::cout << "1. Solution Manager.\n";
 
-		std::cout << "2. Return.\n";
+		std::cout << "2. Single Solution KRS Test.\n";
+
+		std::cout << "3. Return.\n";
 
 		return true;
 	}
@@ -1689,7 +1691,7 @@ namespace Q_A {
 			std::cin >> SwitchIndex;
 
 			switch (SwitchIndex) {
-			case 1:
+			case 2:
 				SolutionKRSCMDZeroSolutionTestMainFunction(Domain, EmptyElement);
 				break;
 			default:
@@ -1702,6 +1704,20 @@ namespace Q_A {
 	}
 
 	Map SolutionKRSCMDMain(&ElementOrderSet, &NullElementSet, SolutionKRSCMDMainFunction);
+
+	bool SolutionManagerMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map SolutionManagerMainPrintf(&NullElementSet, &NullElementSet, SolutionManagerMainPrintfFunction);
+
+	bool SolutionManagerMainFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map SolutionManagerMain(&ElementOrderSet, &NullElementSet, SolutionManagerMainFunction);
 
 	bool SolutionKRSCMDZeroSolutionTestMainPrintfFunction(Element& Domain, Element& Range)
 	{

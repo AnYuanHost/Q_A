@@ -2477,7 +2477,7 @@ namespace Q_A {
 			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Node, PostQuestionOrder));
 			for (midJ = 0; midJ < OrderSize; midJ++) {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ));
-				GetUIntElement(GetEleOrder(Node, PostQuestionOrder), midJ) = ((unsigned int*)Node.KeySpace)[Offset++];
+				GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ)) = ((unsigned int*)Node.KeySpace)[Offset++];
 			}
 			
 			ZeroElementFunction(EmptyElement, Node);

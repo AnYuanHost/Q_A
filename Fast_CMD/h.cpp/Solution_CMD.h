@@ -108,6 +108,14 @@ namespace Q_A {
 
 	extern Map SolutionKRSCMDMain;
 
+	bool SolutionManagerMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionManagerMainPrintf;
+
+	bool SolutionManagerMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionManagerMain;
+
 	bool SolutionKRSCMDZeroSolutionTestMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionKRSCMDZeroSolutionTestMainPrintf;
