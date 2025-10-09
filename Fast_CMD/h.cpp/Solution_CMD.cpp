@@ -1705,19 +1705,106 @@ namespace Q_A {
 
 	Map SolutionKRSCMDMain(&ElementOrderSet, &NullElementSet, SolutionKRSCMDMainFunction);
 
-	bool SolutionManagerMainPrintfFunction(Element& Domain, Element& Range)
+	bool SolutionManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		system("cls");
+
+		std::cout << "Here is list about Solution KRS Manager CMD.\n";
+
+		std::cout << "1. Solution Dictionaries Manager.\n";
+
+		std::cout << "2. Return.\n";
+
+		return true;
 	}
 
-	Map SolutionManagerMainPrintf(&NullElementSet, &NullElementSet, SolutionManagerMainPrintfFunction);
+	Map SolutionManagerCMDMainPrintf(&NullElementSet, &NullElementSet, SolutionManagerCMDMainPrintfFunction);
 
-	bool SolutionManagerMainFunction(Element& Domain, Element& Range)
+	bool SolutionManagerCMDMainFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		bool WhileState = true;
+
+		unsigned int SwitchUInt;
+
+		while (WhileState) {
+			SolutionManagerCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+			case 1:
+				SolutionDictionariesManagerCMDMainFunction(Domain, EmptyElement);
+				break;
+			default:
+				WhileState = false;
+				break;
+			}
+		}
+
+		return true;
 	}
 
-	Map SolutionManagerMain(&ElementOrderSet, &NullElementSet, SolutionManagerMainFunction);
+	Map SolutionManagerCMDMain(&ElementOrderSet, &NullElementSet, SolutionManagerCMDMainFunction);
+
+	bool SolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Here is list about Solution Dictionaries Manager CMD.\n";
+
+		std::cout << "1. Load A Solution Dictionaries Manager.\n";
+
+		std::cout << "2. Unload Solution Dictionaries Manager.\n";
+
+		std::cout << "3. Show Solution Dictionaries Manager.\n";
+
+		std::cout << "4. Login Solution Dictionaries Manager.\n";
+
+		std::cout << "5. Logout Solution Dictionaries Manager.\n";
+
+		std::cout << "6. Select Solution Dictionaries Manager.\n";
+
+		std::cout << "7. Return.\n";
+
+		return true;
+	}
+
+	Map SolutionDictionariesManagerCMDMainPrintf(&NullElementSet, &NullElementSet, SolutionDictionariesManagerCMDMainPrintfFunction);
+
+	bool SolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		bool WhileState = true;
+
+		unsigned int SwitchUInt;
+
+		while (WhileState) {
+			SolutionDictionariesManagerCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+			case 1:
+				break;
+			case 2:
+				break;
+			case 3:
+				break;
+			case 4:
+				break;
+			case 5:
+				break;
+			case 6:
+				break;
+			default:
+				WhileState - false;
+				break;
+			}
+		}
+
+		return true;
+	}
+
+	Map SolutionDictionariesManagerCMDMain(&ElementOrderSet, &NullElementSet, SolutionDictionariesManagerCMDMainFunction);
 
 	bool SolutionKRSCMDZeroSolutionTestMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -1725,7 +1812,7 @@ namespace Q_A {
 
 		std::cout << "Entry The Solution Super Index.\n";
 
-		std::cout << "Entry A UInt\t";
+		std::cout << "Entry A UInt:\t";
 
 		return true;
 	}
