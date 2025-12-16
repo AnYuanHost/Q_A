@@ -22,20 +22,22 @@
         namespace SubEES_8Bit{
             constexpr unsigned int SEES_8Bit_SuperIndex = 0;
 
-            //Sub Element Environment Searcher 8 Bit Super Index
-            //8Bit子元素环境检索器超索引，用于补正更多的知识信息，便于深入操作
+            // Sub Element Environment Searcher 8 Bit Super Index
+            // 8Bit子元素环境检索器超索引，用于补正更多的知识信息，便于深入操作
 
             constexpr unsigned int SEES_8Bit_Order = 1;
 
-            //Sub Element Environment Searcher 8 Bit Super Index
-            //8Bit子元素环境检索器序列，用于存储8比特信息到超索引信息的映射关系
+            // Sub Element Environment Searcher 8 Bit Order
+            // 8Bit子元素环境检索器序列，用于存储8比特信息到超索引信息的映射关系
 
             constexpr unsigned int SEES_8Bit_Parameter = 2;
             
-            // Sub Element Environment Searcher 8 Bit SuperIndex;
-            //8Bit子元素环境检索器参数，用于提供运行所需各项参数
+            // Sub Element Environment Searcher 8 Bit Parameter
+            // 8Bit子元素环境检索器参数，用于提供运行所需各项参数
         }
     }
+
+***
 
 8比特子元素环境检索器容器不需要过多赘述，下面介绍8Bit子元素环境检索器参数：
 
@@ -44,13 +46,13 @@
 
             constexpr unsigned int SEES_8Bit_First = 0;
 
-            //Sub Element Environment Searcher First Address
-            //8比特子元素环境检索器第一地址，该参数用于记录8比特子元素环境检索器第一个已分配地址
+            // Sub Element Environment Searcher First Address
+            // 8比特子元素环境检索器第一地址，该参数用于记录8比特子元素环境检索器第一个已分配地址
 
             constexpr unsigned int SEES_8Bit_FirstLazy = 1;
 
-            //Sub Element Environment Searcher First Lazy Address
-            //8比特子元素环境检索器第一置懒地址，该参数用于记录8比特子元素环境检索器第一个被置懒的地址
+            // Sub Element Environment Searcher First Lazy Address
+            // 8比特子元素环境检索器第一置懒地址，该参数用于记录8比特子元素环境检索器第一个被置懒的地址
     }
 
 

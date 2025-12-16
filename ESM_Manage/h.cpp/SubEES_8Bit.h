@@ -7,15 +7,15 @@ namespace Q_A {
 
 	namespace SubEES_8Bit {
 		constexpr unsigned int SEES_8Bit_SuperIndex		= 0;
-		constexpr unsigned int SEES_8Bit_Order			= 1;
-		constexpr unsigned int SEES_8Bit_Parameter		= 2;
+		constexpr unsigned int SEES_8Bit_Order				= 1;
+		constexpr unsigned int SEES_8Bit_Parameter			= 2;
 			constexpr unsigned int SEES_8Bit_First			= 0;
 			constexpr unsigned int SEES_8Bit_FirstLazy		= 1;
 	}
 
 	namespace SubEES_8Bit_Code {
 		constexpr unsigned int Quote_ElementEnvironmentSearcher		= 1;
-		constexpr unsigned int Quote_ElementEnvironment				= 2;
+		constexpr unsigned int Quote_ElementEnvironment			= 2;
 		constexpr unsigned int Quote_PollingDrivenZero				= 3;
 		constexpr unsigned int Quote_SolutionManager				= 4;
 		constexpr unsigned int Quote_AddressCreaterManager			= 5;

@@ -6,8 +6,8 @@
 
     Map Select8BitSearcher(&OrderedPairSet, &UIntSet, Select8BitSearcherFunction);
 
-8比特子元素环境检索器检索映射（Select8BitSearcher）分析定义域序偶元素，其格式为<_8BitElement, _8BitSearcher>，其信息为：<待检索8比特信息，8比特子元素环境检索器>。按照8比特检索信息，在8比特子元素环境检索器中完成检索，将检索到的地址信息存储到值域无符号整型元素上。
+8比特子元素环境检索器检索映射（Select8BitSearcher）分析定义域序偶元素，其格式为：<_8BitElement, _8BitSearcher>，其信息为：<待检索8比特信息，8比特子元素环境检索器>。按照8比特检索信息，在8比特子元素环境检索器中完成检索，将检索到的地址信息存储到值域无符号整型元素上。
 
 如果未能检索到对应信息，则赋值UINT_MAX。
 
-关于如何使用新建8比特元素映射完成构建并使用，跳转至[SubEES_8Bite](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
+关于如何使用8比特子元素环境检索器检索映射，跳转至[SubEES_8Bite案例](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。

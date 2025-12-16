@@ -2,7 +2,7 @@
 
 ***
 
-* [SubEES_LexOrder](SubEES_LexOrder.md)
+* [SubEES_LexOrder](SubEES_LexOrder_Namespace.md)
 * [LesOrderEES](LexOrderEES.md)
 
 ***

@@ -10,4 +10,4 @@
 
 因为8比特子元素环境检索器检索信息位置固定且不会更改，该排序主要针对已置懒元素映射关系的调整。
 
-关于如何完成8比特子元素环境检索器排序，跳转至[SubEES_8Bite](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
+关于如何完成8比特子元素环境检索器排序，跳转至[SubEES_8Bit案例](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
