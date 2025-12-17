@@ -10,4 +10,4 @@
 
 因为是固定容器，没有严格意义上的缩容操作，仅重置其懒元素地址，并将所有懒元素值清除。
 
-关于如何完成8比特子元素环境检索器缩容，跳转至[SubEES_8Bite](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
+关于如何完成8比特子元素环境检索器缩容，跳转至[SubEES_8Bit](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。

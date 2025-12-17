@@ -10,4 +10,4 @@
 
 如果地址信息超出8比特子元素环境检索器容器范围，则抛出异常。
 
-关于如何从8比特子元素环境检索器存放超索引信息，跳转至[SubEES_8Bite](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
+关于如何从8比特子元素环境检索器存放超索引信息，跳转至[SubEES_8Bit](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。

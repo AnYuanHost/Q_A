@@ -8,4 +8,4 @@
 
 释放8比特子元素环境检索器映射（Release8BitSearcher）释放值域8比特子元素环境检索器元素。
 
-关于如何释放8比特子元素环境检索器，跳转至[SubEES_8Bite](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
+关于如何释放8比特子元素环境检索器，跳转至[SubEES_8Bit](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。

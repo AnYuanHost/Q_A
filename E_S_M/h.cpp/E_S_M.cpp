@@ -1,4 +1,5 @@
 #include"E_S_M.h"
+#include"ESM_Base.h"
 
 namespace Q_A {
 	Element::Element()
@@ -35,6 +36,11 @@ namespace Q_A {
 
 	void Element::operator&=(Element& Ele)
 	{
+		if (!NullElementSetTest(*this, NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
 		Size = Ele.Size;
 		KeySpace = Ele.KeySpace;
 		Ele.Size = 0;

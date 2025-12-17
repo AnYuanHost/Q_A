@@ -12,4 +12,4 @@
 
 如果未能检索到对应注销检索信息，则抛出异常。
 
-关于如何完成8比特子元素环境检索器注销，跳转至[SubEES_8Bite](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
+关于如何使用8比特子元素环境检索器注销映射，跳转至[SubEES_8Bit](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。

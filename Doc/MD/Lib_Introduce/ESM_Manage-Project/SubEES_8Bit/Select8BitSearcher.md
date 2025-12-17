@@ -10,4 +10,4 @@
 
 如果未能检索到对应信息，则赋值UINT_MAX。
 
-关于如何使用8比特子元素环境检索器检索映射，跳转至[SubEES_8Bite案例](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
+关于如何使用8比特子元素环境检索器检索映射，跳转至[SubEES_8Bit案例](SubEES_8Bit_Case.md)，或者[EES_Base案例](..\EES_Base\EES_Base_Case.md)。
