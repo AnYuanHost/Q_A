@@ -6,8 +6,20 @@ ESM_Manage项目被打包成一个静态库，其负责向智能体提供一系�
 
 ***
 
+## 元素环境检索器基础模块：
+
 * [EES_Base](EES_Base//EES_Base.md)
+
+***
+
+## 元素环境模块：
+
 * [ElementEnvironment](ElementEnvironment/ElementEnvironment.md)
+
+***
+
+## 内核用子元素环境检索器模块：
+
 * [SubEES_8Bit](SubEES_8Bit/SubEES_8Bit.md)
 * [SubEES_LexOrder](SubEES_LexOrder/SubEES_LexOrder.md)
-* [SubEES_SuperIndex](SubEES_SuperIndex.md)
+* [SubEES_SuperIndex](SubEES_SuperIndex/SubEES_SuperIndex.md)
