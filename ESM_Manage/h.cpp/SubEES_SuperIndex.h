@@ -10,13 +10,13 @@ namespace Q_A {
 	namespace SuperIndexSubEES_Struct {
 		constexpr unsigned int		SEES_SI_SuperIndex		= 0;
 		constexpr unsigned int		SEES_SI_Order			= 1;
-		constexpr unsigned int		SEES_SI_Parameter		= 2;
+		constexpr unsigned int		SEES_SI_Parameter			= 2;
 			constexpr unsigned int		SEES_SI_Occupied			= 0;
-			constexpr unsigned int		SEES_SI_Asc					= 1;
+			constexpr unsigned int		SEES_SI_Asc				= 1;
 			constexpr unsigned int		SEES_SI_PageSize			= 2;
-			constexpr unsigned int		SEES_SI_ExpandPage			= 3;
-			constexpr unsigned int		SEES_SI_RetainPage			= 4;
-			constexpr unsigned int		SEES_SI_End					= 5;
+			constexpr unsigned int		SEES_SI_ExpandPage		= 3;
+			constexpr unsigned int		SEES_SI_RetainPage		= 4;
+			constexpr unsigned int		SEES_SI_End				= 5;
 			constexpr unsigned int		SEES_SI_LazySize			= 6;
 	}
 

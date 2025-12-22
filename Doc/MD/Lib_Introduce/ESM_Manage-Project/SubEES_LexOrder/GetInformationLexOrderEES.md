@@ -6,7 +6,7 @@
 
     Map GetInformationLexOrderEES(&OrderedPairSet, &NullElementSet, GetInformationLexOrderEESFunction);
 
-字典序子元素环境检索器获取信息映射（GetInformationLexOrderEES）分析定义域序偶元素，其格式为：<UIntSet, LexOrderEES>，其信息为<字典序检索信息，字典序子元素环境检索器>。按照地址信息从字典序子元素环境检索器中获取对应地址的检索信息，并将其转交传递到值域空元素上。
+字典序子元素环境检索器获取信息映射（GetInformationLexOrderEES）分析定义域序偶元素，其格式为：<UIntSet, LexOrderEES>，其信息为<地址信息，字典序子元素环境检索器>。按照地址信息从字典序子元素环境检索器中获取对应地址的检索信息，并将其转交传递到值域空元素上。
 
 该获取映射的目的在于获取相关信息元素并进行操作，故使用转交传递。而转交传递本质上是对容器的破坏行为，所以操作完成后应该由同一地址的放回指令传回子检索器，避免后续的错误。
 

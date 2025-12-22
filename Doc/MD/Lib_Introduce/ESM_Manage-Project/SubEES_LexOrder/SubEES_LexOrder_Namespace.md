@@ -20,7 +20,7 @@
         }
     }
 
-子元素环境检索器字典序（SubEES_LexOrder, Lexicographical）通过命名空间确定对于一个字典序子元素环境检索器，应该如何解析其结构并操作其信息。字典序字元素环境检索器以元素序列实现树结构的存储，可以通过命名空间指明的下标通过宏GetEleOrder来获取对应元素。
+子元素环境检索器字典序命名空间（SubEES_LexOrder, Lexicographical）通过命名空间确定对于一个字典序子元素环境检索器，应该如何解析其结构并操作其信息。字典序子元素环境检索器以元素序列实现树结构的存储，可以通过命名空间指明的下标通过宏GetEleOrder来获取对应元素。
 
 在第一层结构，完成字典序子元素环境检索器的基本结构划分，字典序子元素环境检索器超索引、字典序子元素环境检索器序列（容器）以及字典序子元素环境检索器参数。其中，字典序子元素环境检索器超索引用于提供额外的辅助信息来完成深入的知识操作，在简单的运行环境下可以不做要求。
 
@@ -76,7 +76,7 @@
 
 			constexpr unsigned int	SEES_LO_PageEnd			=	5;
 
-			// Sub Element Environment Searcher Lexicograpgical Order Page End
+			// Sub Element Environment Searcher Lexicograpgical Order Page End 
 			// 字典序子元素环境检索器末尾页下标，该参数用于记录字典序子元素环境检索器页表容器末尾页下标信息
 
 			constexpr unsigned int	SEES_LO_End				=	6;
