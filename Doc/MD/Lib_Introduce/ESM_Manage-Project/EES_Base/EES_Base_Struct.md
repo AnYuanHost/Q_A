@@ -10,7 +10,7 @@
             constexpr unsigned int SubEESSuperIndex         = 0;
             constexpr unsigned int SubEESEle                = 1;
             constexpr unsigned int SubEESMap                = 2;
-                constexpr unsigned int SubEESMapSize            = 20;
+              constexpr unsigned int SubEESMapSize            = 20;
                 constexpr unsigned int SubEESLogin                 = 0;
                 constexpr unsigned int SubEESSelect                = 1;
                 constexpr unsigned int SubEESLogout                = 2;

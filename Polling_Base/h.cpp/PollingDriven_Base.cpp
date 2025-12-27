@@ -72,7 +72,7 @@ namespace Q_A {
 
 	bool SetStatePollingDrivenFunction(Element& Domain, Element& Range)
 	{
-		GetBoolElement(GetEleOrder(Range, PD_State)) = GetBoolElement(Domain);
+		GetUIntElement(GetEleOrder(Range, PD_State)) = GetUIntElement(Domain);
 
 		return true;
 	}
@@ -81,7 +81,7 @@ namespace Q_A {
 
 	bool GetStatePollingDrivenFunction(Element& Domain, Element& Range)
 	{
-		GetBoolElement(Domain) = GetBoolElement(GetEleOrder(Domain, PD_State));
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, PD_State));
 
 		return true;
 	}

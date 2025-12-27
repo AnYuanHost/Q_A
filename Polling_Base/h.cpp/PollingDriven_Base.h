@@ -5,18 +5,18 @@
 
 namespace Q_A {
 	namespace PollingDriven_Struct {
-		constexpr unsigned int PD_NodeAddress	= 0;
-		constexpr unsigned int PD_EES			= 1;
+		constexpr unsigned int PD_NodeAddress		= 0;
+		constexpr unsigned int PD_EES				= 1;
 		constexpr unsigned int PD_State			= 2;
-		constexpr unsigned int PD_MapElement	= 3;
+		constexpr unsigned int PD_MapElement		= 3;
 			constexpr unsigned int PD_Map_Domain		= 0;
-			constexpr unsigned int PD_Map_Range			= 1;
+			constexpr unsigned int PD_Map_Range		= 1;
 			constexpr unsigned int PD_Map_Map			= 2;
-		constexpr unsigned int PD_QuestionNode	= 4;
-		constexpr unsigned int PD_UMapSet		= 5;
-		constexpr unsigned int PD_PMapSet		= 6;
-		constexpr unsigned int PD_Thread		= 7;
-		constexpr unsigned int PD_Map			= 8;
+		constexpr unsigned int PD_QuestionNode		= 4;
+		constexpr unsigned int PD_UMapSet			= 5;
+		constexpr unsigned int PD_PMapSet			= 6;
+		constexpr unsigned int PD_Thread			= 7;
+		constexpr unsigned int PD_Map				= 8;
 			constexpr unsigned int PD_EES_Map			= 0;
 				constexpr unsigned int PD_EES_Get				= 0;
 				constexpr unsigned int PD_EES_Put				= 1;
@@ -33,7 +33,7 @@ namespace Q_A {
 	namespace PollingDriven_StateCode {
 		constexpr unsigned int PD_Free			= 0;
 		constexpr unsigned int PD_Wait			= 1;
-		constexpr unsigned int PD_Active		= 2;
+		constexpr unsigned int PD_Active			= 2;
 		constexpr unsigned int PD_Processed		= 3;
 	}
 
