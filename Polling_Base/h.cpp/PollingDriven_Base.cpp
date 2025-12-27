@@ -250,7 +250,7 @@ namespace Q_A {
 			return true;
 		}
 
-		using namespace RQNCMDPD_Domain;
+		using namespace RQNDCMDPD_Domain;
 		Element UIntElement;
 		GetUIntElement(UIntElement) = 6;
 
@@ -265,8 +265,8 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(DomainElement, EESParameter));
 
-		GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_Put);
-		GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_RelieveOccupy);
+		GetEleOrder(DomainElement, EESPutMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_Put);
+		GetEleOrder(DomainElement, EESRelieveOccupyMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_RelieveOccupy);
 
 		RecursionQuestionNodeDestructMapDomainPollingDrivenFunction(DomainElement, Range);
 
@@ -280,7 +280,7 @@ namespace Q_A {
 
 	bool RecursionQuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range)
 	{
-		using namespace RQNCMDPD_Domain;
+		using namespace RQNDCMDPD_Domain;
 		unsigned int midI;
 		unsigned int OrderSize;
 
@@ -295,8 +295,8 @@ namespace Q_A {
 			GetEleOrder(DomainElement, EES) |= GetEleOrder(Domain, EES);
 			GetEleOrder(DomainElement, DomainUInt) |= GetEleOrder(Domain, DomainUInt);
 			GetEleOrder(DomainElement, EESParameter) |= GetEleOrder(Domain, EESParameter);
-			GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
-			GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
+			GetEleOrder(DomainElement, EESPutMap) |= GetEleOrder(Domain, EESPutMap);
+			GetEleOrder(DomainElement, EESRelieveOccupyMap) |= GetEleOrder(Domain, EESRelieveOccupyMap);
 
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
 			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = OrderSize;
@@ -310,13 +310,13 @@ namespace Q_A {
 		else {
 			GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 0);
 			GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 1);
-			GetMapElement(GetEleOrder(Domain, EESOccupyMap)).MapActive(
+			GetMapElement(GetEleOrder(Domain, EESRelieveOccupyMap)).MapActive(
 				GetEleOrder(Domain, EESParameter),
 				GetEleOrder(Domain, EES)
 			);
 			
 			GetEleOrder(GetEleOrder(Domain, EESParameter), 2) &= Range;
-			GetMapElement(GetEleOrder(Domain, EESGetMap)).MapActive(
+			GetMapElement(GetEleOrder(Domain, EESPutMap)).MapActive(
 				GetEleOrder(Domain, EESParameter),
 				GetEleOrder(Domain, EES)
 			);

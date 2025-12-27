@@ -102,6 +102,15 @@ namespace Q_A {
 
 	extern Map RecursionQuestionNodeConstructMapDomainPollingDriven;
 
+	namespace RQNDCMDPD_Domain {
+		constexpr unsigned int QuestionTreeNode		= 0;
+		constexpr unsigned int EES					= 1;
+		constexpr unsigned int DomainUInt				= 2;
+		constexpr unsigned int EESParameter			= 3;
+		constexpr unsigned int EESPutMap				= 4;
+		constexpr unsigned int EESRelieveOccupyMap		= 5;
+	}
+
 	bool QuestionNodeDestructMapDomainPollingDrivenFunction(Element& Domain, Element& Range);
 
 	extern Map QuestionNodeDestructMapDomainPollingDriven;
