@@ -76,7 +76,7 @@
 ### 轮询机管理基本指令：
 
 * [NewPollingDrivenManager](NewPollingDrivenManager.md)
-* [ReadPollingDrivenManager](ReadPollingDrivebManager.md)
+* [ReadPollingDrivenManager](ReadPollingDrivenManager.md)
 * [AddPollingDrivenManager](AddPollingDrivenManager.md)
 * [RemovePollingDrivenManager](RemovePollingDrivenManager.md)
 * [DefragmentPollingDrivenManager](DefragmentPollingDrivenManager.md)
