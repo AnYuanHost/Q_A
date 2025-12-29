@@ -26,8 +26,6 @@ namespace Q_A {
 		constexpr unsigned int QN_TraUntractable	= 7;
 	}
 
-	using namespace QuestionNode_Struct;
-
 	bool QuestionParameterNodeTest(Element& Ele, Set& S);
 
 	extern Set QuestionParameterNode;

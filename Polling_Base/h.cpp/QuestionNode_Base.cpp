@@ -1,6 +1,9 @@
 #include"QuestionNode_Base.h"
 
 namespace Q_A {
+
+	using namespace QuestionNode_Struct;
+
 	bool QuestionParameterNodeTest(Element& Ele, Set& S)
 	{
 		if (PointerSetTest(Ele, PointerSet)) {

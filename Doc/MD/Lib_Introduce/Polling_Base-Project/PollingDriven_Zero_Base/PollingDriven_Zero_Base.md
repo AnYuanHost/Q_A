@@ -18,4 +18,3 @@
 * [PollingDrivenZero](PollingDrivenZero.md)
 * [NewPollingDrivenZero](NewPollingDrivenZero.md)
 * [SetPollingDrivenZeroQuestionMap](SetPollingDrivenZeroQuestion.md)
-* [SetPollingDrivenZero]
