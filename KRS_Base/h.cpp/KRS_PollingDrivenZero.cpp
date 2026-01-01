@@ -362,6 +362,7 @@ namespace Q_A {
 	bool KRSPollingDrivenZeroRecursionReplaceFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_StateCode;
+		using namespace QuestionNode_Struct;
 		using namespace QuestionFlowMap_Struct;
 		using namespace PDZRecursionStateCode;
 		using namespace KRSPDZ_MS_Parameter;
@@ -586,6 +587,7 @@ namespace Q_A {
 	{
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_StateCode;
+		using namespace QuestionNode_Struct;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -655,6 +657,7 @@ namespace Q_A {
 	bool KRSPollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
 		using namespace PDZRecursionStateCode;
 
 		if (GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
@@ -804,6 +807,7 @@ namespace Q_A {
 	bool KRSPollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_StateCode;
+		using namespace QuestionNode_Struct;
 		using namespace PollingDriven_Struct;
 		using namespace PollingDrivenManager_Struct;
 
@@ -938,6 +942,7 @@ namespace Q_A {
 	{
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_StateCode;
+		using namespace QuestionNode_Struct;
 		using namespace PollingDriven_Struct;
 
 		Element UIntElement;
@@ -1180,6 +1185,7 @@ namespace Q_A {
 	bool KRSPollingDrivenZeroConstructRecursionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_StateCode;
+		using namespace QuestionNode_Struct;
 		using namespace QuestionFlowMap_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
 
