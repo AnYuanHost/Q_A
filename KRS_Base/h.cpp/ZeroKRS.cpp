@@ -5,6 +5,7 @@ namespace Q_A{
 		bool KRSPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range)
 		{
 			using namespace QuestionFlowMap_Struct;
+			using namespace QuestionNode_Struct;
 			using namespace KRSPollingDrivenZero_Struct;
 			using namespace QuestionNode_StateCode;
 

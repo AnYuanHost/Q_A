@@ -22,7 +22,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ThreadFunction(&ActiveMapSet, &NullElementSet, ThreadFunctionFunction);
+	Map ThreadFunction(&ActiveMapSet, &BoolSet, ThreadFunctionFunction);
 
 	bool NewAndActiveThreadFunction(Element& Domain, Element& Range)
 	{
@@ -31,6 +31,7 @@ namespace Q_A {
 
 		std::thread MapThread(ThreadFunctionFunction, std::ref(Domain), std::ref(Range));
 		MapThread.detach();
+
 		return true;
 	}
 
@@ -38,9 +39,6 @@ namespace Q_A {
 
 	bool ThreadComplateTestFunction(Element& Domain, Element& Range)
 	{
-		if (NullElementSetTest(Domain, NullElementSet)) {
-			return true;
-		}
 		GetBoolElement(Range) = GetBoolElement(Domain);
 		return true;
 	}
