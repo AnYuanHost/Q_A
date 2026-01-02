@@ -26,6 +26,7 @@ namespace Q_A {
 
 	bool NewAndActiveThreadFunction(Element& Domain, Element& Range)
 	{
+		
 		NewBoolElementFunction(EmptyElement, Range);
 		GetBoolElement(Range) = false;
 

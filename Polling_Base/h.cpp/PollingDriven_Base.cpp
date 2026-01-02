@@ -113,6 +113,8 @@ namespace Q_A {
 
 	bool QuestionNodeConstructMapPollingDrivenFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_Struct;
+
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
@@ -138,6 +140,8 @@ namespace Q_A {
 
 	bool QuestionNodeDestructMapPollingDrivenFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_Struct;
+
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
