@@ -179,6 +179,7 @@ namespace Q_A {
         using namespace KRSPollingDrivenZero_Struct;
         using namespace QuestionNode_StateCode;
         using namespace QuestionFlowMap_Struct;
+        using namespace QuestionNode_Struct;
 
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
