@@ -1128,9 +1128,9 @@ namespace Q_A {
 
 	Map ReleaseSolutionLanguageParameterDictionaries(&NullElementSet, &SolutionLanguageParameterDictionaries, ReleaseSolutionLanguageParameterDictionariesFunction);
 
-	using namespace SolutionLanguageExplanManager_Struct;
+	using namespace SolutionLanguageExplainManager_Struct;
 
-	bool SolutionLanguageExplanManagerSetTest(Element& Ele, Set& S)
+	bool SolutionLanguageExplainManagerSetTest(Element& Ele, Set& S)
 	{
 		if (GetEleOrderSize(Ele) == SL_OrderSize) {
 			if (SolutionLanguageNodeOrderTest(GetEleOrder(Ele, SL_FirstMap), SolutionLanguageNodeOrder) &&
@@ -1143,9 +1143,9 @@ namespace Q_A {
 		return false;
 	}
 
-	Set SolutionLanguageExplanManagerSet(EmptyElement, SolutionLanguageExplanManagerSetTest);
+	Set SolutionLanguageExplainManagerSet(EmptyElement, SolutionLanguageExplainManagerSetTest);
 
-	bool NewSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range)
+	bool NewSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1168,7 +1168,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewSolutionLanguageExplanManager(&NullElementSet, &NullElementSet, NewSolutionLanguageExplanManagerFunction);
+	Map NewSolutionLanguageExplainManager(&NullElementSet, &NullElementSet, NewSolutionLanguageExplainManagerFunction);
 
 	bool FstreamConstructSolutionMapFunction(Element& Domain, Element& Range)
 	{
@@ -1276,7 +1276,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamConstructSolutionMap(&OrderedPairSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionMapFunction);
+	Map FstreamConstructSolutionMap(&OrderedPairSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionMapFunction);
 
 	bool FstreamConstructSolutionRecursionInformationFunction(Element& Domain, Element& Range)
 	{
@@ -1395,7 +1395,7 @@ namespace Q_A {
 
 	bool FstreamConstructSolutionSerialFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace QuestionNode_Struct;
 
 		Element UIntElement;
@@ -1584,11 +1584,11 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamConstructSolutionSerial(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionSerialFunction);
+	Map FstreamConstructSolutionSerial(&ElementOrderSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionSerialFunction);
 
 	bool FstreamConstructSolutionParallelFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 		
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1688,7 +1688,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamConstructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionSerialFunction);
+	Map FstreamConstructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionSerialFunction);
 
 	bool FstreamConstructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range)
 	{
@@ -1710,9 +1710,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamConstructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionMapLanguageManagerFunction);
+	Map FstreamConstructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionMapLanguageManagerFunction);
 
-	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range)
+	bool ReleaseSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range)
 	{
 		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
 		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
@@ -1731,7 +1731,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseSolutionLanguageExplanManager(&NullElementSet, &SolutionLanguageExplanManagerSet, ReleaseSolutionLanguageExplanManagerFunction);
+	Map ReleaseSolutionLanguageExplainManager(&NullElementSet, &SolutionLanguageExplainManagerSet, ReleaseSolutionLanguageExplainManagerFunction);
 
 	namespace DomainInformationTypeName {
 		const char* String_TypeName = "String";
@@ -1752,7 +1752,7 @@ namespace Q_A {
 	{
 		using namespace DomainInformationTypeName;
 		using namespace DomainInformationLoginoutTypeName;
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
 		Element UIntElement;
@@ -2014,11 +2014,11 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamConstructSolutionInformation(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamConstructSolutionInformationFunction);
+	Map FstreamConstructSolutionInformation(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionInformationFunction);
 
 	bool RecursionTransformSolutionParameterInformationFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 
 		unsigned int midI;
 
@@ -2073,13 +2073,13 @@ namespace Q_A {
 		return true;
 	}
 
-	Map RecursionTransformSolutionParameterInformation(&SolutionLanguageExplanManagerSet, &ElementOrderSet, RecursionTransformSolutionParameterInformationFunction);
+	Map RecursionTransformSolutionParameterInformation(&SolutionLanguageExplainManagerSet, &ElementOrderSet, RecursionTransformSolutionParameterInformationFunction);
 
 	bool TransformSolutionParameterInformationFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2261,7 +2261,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map TransformSolutionParameterInformation(&NullElementSet, &SolutionLanguageExplanManagerSet, TransformSolutionParameterInformationFunction);
+	Map TransformSolutionParameterInformation(&NullElementSet, &SolutionLanguageExplainManagerSet, TransformSolutionParameterInformationFunction);
 
 	bool SolutionLanguageManagerToNodeInformationDataFunction(Element& Domain, Element& Range)
 	{
@@ -2749,6 +2749,7 @@ namespace Q_A {
 	bool InformationConstructNodeDomainInformationFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
+		using namespace QuestionNode_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2860,7 +2861,7 @@ namespace Q_A {
 
 	bool SolutionLanguageManagerConstructContextDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
 		Element UIntElement;
@@ -2913,7 +2914,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerConstructContextDictionaries(&NullElementSet, &SolutionLanguageExplanManagerSet, SolutionLanguageManagerConstructContextDictionariesFunction);
+	Map SolutionLanguageManagerConstructContextDictionaries(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageManagerConstructContextDictionariesFunction);
 
 	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range)
 	{
@@ -2959,7 +2960,7 @@ namespace Q_A {
 
 	bool SolutionLanguageManagerConstructLoginOutInformationFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 		using namespace DomainInformationLoginoutTypeName;
 		using namespace LoginOutInformationDictionaries_Struct;
@@ -3069,7 +3070,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerConstructLoginOutInformation(&NullElementSet, &SolutionLanguageExplanManagerSet, SolutionLanguageManagerConstructLoginOutInformationFunction);
+	Map SolutionLanguageManagerConstructLoginOutInformation(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageManagerConstructLoginOutInformationFunction);
 
 	bool SolutionLanguageManagerToLoginOutInformationDataFunction(Element& Domain, Element& Range)
 	{
@@ -3080,7 +3081,7 @@ namespace Q_A {
 
 	bool IntentionalityConstructSolutionLanguageManagerFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3111,7 +3112,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentioanlityConstructSolutionLanguageManager(&OrderedPairSet, &SolutionLanguageExplanManagerSet, IntentionalityConstructSolutionLanguageManagerFunction);
+	Map IntentioanlityConstructSolutionLanguageManager(&OrderedPairSet, &SolutionLanguageExplainManagerSet, IntentionalityConstructSolutionLanguageManagerFunction);
 
 	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S)
 	{
@@ -3319,7 +3320,7 @@ namespace Q_A {
 
 	bool FstreamReadSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageContextDictionaries_Struct;
 		using namespace ContextInformationTypeName;
 
@@ -3508,7 +3509,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamReadSolutionLanguageContextDictionaries(&FstreamSet, &SolutionLanguageExplanManagerSet, FstreamReadSolutionLanguageContextDictionariesFunction);
+	Map FstreamReadSolutionLanguageContextDictionaries(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamReadSolutionLanguageContextDictionariesFunction);
 
 	bool InformationConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{

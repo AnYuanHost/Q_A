@@ -19,7 +19,7 @@ namespace Q_A {
         GetUIntElement(UIntElement) = 5;
         UIntNewElementOrderFunction(UIntElement, Range);
 
-        NewSolutionLanguageExplanManagerFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
+        NewSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
 
         return true;
     }
@@ -35,7 +35,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SetSolutionFactorySolutionInformation(&SolutionLanguageExplanManagerSet, &SolutionFactory, SetSolutionFactorySolutionInformationFunction);
+    Map SetSolutionFactorySolutionInformation(&SolutionLanguageExplainManagerSet, &SolutionFactory, SetSolutionFactorySolutionInformationFunction);
 
     bool SetSolutionFactoryMatchMapFunction(Element& Domain, Element& Range)
     {
@@ -80,7 +80,7 @@ namespace Q_A {
     bool SolutionFactoryCopyInformationFunction(Element& Domain, Element& Range)
     {
         using namespace SolutionFactory_Struct;
-        using namespace SolutionLanguageExplanManager_Struct;
+        using namespace SolutionLanguageExplainManager_Struct;
 
         CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_FirstMapParameter), GetEleOrder(GetEleOrder(
@@ -117,7 +117,7 @@ namespace Q_A {
 
         ZeroElementFunction(EmptyElement, GetEleOrder(Range, SF_SolutionInformation));
 
-        ReleaseSolutionLanguageExplanManagerFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
+        ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SF_InformationCreaterSuperIndex));
 

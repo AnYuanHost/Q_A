@@ -132,7 +132,7 @@ namespace Q_A {
 
 	bool SolutionLanguageCMDUpdateManagerFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -147,7 +147,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageCMDUpdateManager(&NullElementSet, &SolutionLanguageExplanManagerSet, SolutionLanguageCMDUpdateManagerFunction);
+	Map SolutionLanguageCMDUpdateManager(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageCMDUpdateManagerFunction);
 
 	bool SolutionLanguageCMDTestTruePrintfFunction(Element& Domain, Element& Range)
 	{
@@ -276,7 +276,7 @@ namespace Q_A {
 
 		OpenFstreamFunction(Address, FstreamElement);
 
-		NewSolutionLanguageExplanManagerFunction(EmptyElement, Range);
+		NewSolutionLanguageExplainManagerFunction(EmptyElement, Range);
 
 		FstreamConstructSolutionMapLanguageManagerFunction(FstreamElement, Range);
 
@@ -333,7 +333,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageCMDLoadParameterMain(&ElementOrderSet, &SolutionLanguageExplanManagerSet, SolutionLanguageCMDLoadParameterMainFunction);
+	Map SolutionLanguageCMDLoadParameterMain(&ElementOrderSet, &SolutionLanguageExplainManagerSet, SolutionLanguageCMDLoadParameterMainFunction);
 
 	bool SolutionLanguageCMDLoadContextMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -350,7 +350,7 @@ namespace Q_A {
 
 	bool SolutionLanguageCMDLoadContextMainFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 
 		Element StringElement;
 		NewStringFunction(EmptyElement, StringElement);
@@ -378,7 +378,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageCMDLoadContextMain(&ElementOrderSet, &SolutionLanguageExplanManagerSet, SolutionLanguageCMDLoadContextMainFunction);
+	Map SolutionLanguageCMDLoadContextMain(&ElementOrderSet, &SolutionLanguageExplainManagerSet, SolutionLanguageCMDLoadContextMainFunction);
 
 	bool SolutionLanguageCMDLoadSolutionMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -1067,7 +1067,7 @@ namespace Q_A {
 
 	bool SolutionLanguageCMDUpdateSolutionMainFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionLanguageExplanManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
 
 		if (NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
 			SolutionLanguageCMDUpdateSolutionMainFailPrintfFunction(EmptyElement, EmptyElement);

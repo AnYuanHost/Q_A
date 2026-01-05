@@ -178,7 +178,7 @@ namespace Q_A {
 
 	extern Map ReleaseSolutionLanguageParameterDictionaires;
 
-	namespace SolutionLanguageExplanManager_Struct {
+	namespace SolutionLanguageExplainManager_Struct {
 	constexpr unsigned int SL_OrderSize = 8;
 		constexpr unsigned int SL_FirstMap				= 0;
 		constexpr unsigned int SL_SecoundMap			= 1;
@@ -190,13 +190,13 @@ namespace Q_A {
 		constexpr unsigned int SL_LogoutInformation		= 7;
 	}
 
-	bool SolutionLanguageExplanManagerSetTest(Element& Ele, Set& S);
+	bool SolutionLanguageExplainManagerSetTest(Element& Ele, Set& S);
 
-	extern Set SolutionLanguageExplanManagerSet;
+	extern Set SolutionLanguageExplainManagerSet;
 
-	bool NewSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range);
+	bool NewSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolutionLanguageExplanManager;
+	extern Map NewSolutionLanguageExplainManager;
 
 	bool FstreamConstructSolutionMapFunction(Element& Domain, Element& Range);
 
@@ -222,9 +222,9 @@ namespace Q_A {
 	
 	extern Map FstreamConstructSolutionMapLanguageManager;
 
-	bool ReleaseSolutionLanguageExplanManagerFunction(Element& Domain, Element& Range);
+	bool ReleaseSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseSolutionLanguageExplanManager;
+	extern Map ReleaseSolutionLanguageExplainManager;
 
 	namespace DomainInformationTypeName {
 		extern const char* String_TypeName;

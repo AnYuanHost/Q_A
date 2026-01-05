@@ -1,0 +1,172 @@
+# Solution_Language
+
+***
+
+***
+
+## 解决方案语言文件基础指令一:
+
+* [FstreamSolutionLanguage](FstreamSolutionLanguage.md)
+* [FstreamSolutionLanguageJumpSpace](FstreamSolutionLanguageJumpSpace.md)
+* [FstreamSolutionLanguageEOFTest](FstreamSolutionLanguageEOFTest.md)
+* [FstreamSolutionLanguageMapTest](FstreamSolutionLanguageMapTest.md)
+* [FstreamSolutionLanguageMapEndTest](FstreamSolutionLanguageMapEndTest.md)
+
+***
+
+## 解决方案语言文件基础指令二（并行检测）：
+
+* [Serial_Paralllel_State](Serial_Parallel_State.md)
+* [FstreamSolutionLanguageSerialParallelTest](FstreamSolutionLanguageSerialParallelTest.md)
+* [FstreamSolutionLanguageRecursionInformationTest](FstreamSolutionLanguageRecursionInformationTest.md)
+
+***
+
+## 解决方案语言文件基础指令三（节点状态）：
+
+* [Node_State_Stream](Node_State_Stream.md)
+* [FstreamSolutionLanguageNodeStateTest](FstreamSolutionLangaugeNodeStateTest.md)
+
+***
+
+## 解决方案语言文件基础指令四：
+
+* [FstreamSolutionLanguageSerialTest](FstreamSolutionLanguageSerialTest.md)
+* [FstreamSolutionLanguageParallelTest](FstreamSolutionLanguageParallelTest.md)
+* [FstreamSolutionLanguageParallelEndTest](FstreamSolutionLanguageParallelEndTest.md)
+
+***
+
+## 解决方案节点序列结构与定义：
+
+* [SolutionLanguageNodeOrder_Struct](SolutionLanguageNodeOrder_Struct.md)
+* [SolutionLanguageNodeOrder](SolutionLangaugeNodeOrder.md)
+
+***
+
+## 解决方案节点序列基础指令：
+
+* [NewSolutionLanguageNodeOrder](NewSolutionLanguageNodeOrder.md)
+* [LoginSolutionLanguageNodeOrder](LoginSolutionLanguageNodeOrder.md)
+* [ReadSolutionLanguageNodeOrder](ReadSolutionLanguageNodeOrder.md)
+* [ReleaseSolutionLanguageNodeOrder](ReleaseSolutionLanguageNodeOrder.md)
+  
+***
+
+## 解决方案语言参数字典结构与定义：
+
+* [SolutionLanguageParameterDictionaries_Struct](SolutionLanguageParameterDictionaries_Struct.md)
+* [SolutionLanguageParameterDictionaries](SolutionLanguageParameterDictionaries.md)
+
+***
+
+## 解决方案语言参数字典基础指令：
+
+* [NewSolutionLanguageParameterDictionaries](NewSolutionLanguageParameterDictionaries.md)
+* [LoginSolutionLanguageParameterDictionaries](LoginSolutionLanguageParameterDictionaries.md)
+* [SelectSolutionLanguageParameterDictionaries](SelectSolutionLanguageParameterDictionaries.md)
+* [ReadSolutionLanguageParameterDictionaries](ReadSOlutionLanguageParameterDictionaries.md)
+* [GetSolutionLanguageParameterDictionaries](GetSolutionLanguageParameterDictionaries.md)
+* [PutSolutionLanguageParameterDictionaries](PutSolutionLanguageParameterDictionaries.md)
+* [GetStateSolutionLanguageParameterDictionaries](GetStateSolutionLanguageParameterDictionaries.md)
+* [ReadContextSolutionLanguageParameterDictionaries](ReadContextSolutionLanguageParameterDictionaries.md)
+* [GetContextSolutionLanguageParameterDictionaries](GetContextSolutionLanguageParameterDictionaries.md)
+* [PutContextSolutionLanguageParameterDictionaries](PutContextSolutionLanguageParameterDictionaries.md)
+* [ReadSolutionLanguageParameterDictionariesInformation](ReadSolutionLanguageParameterDictionariesInformation.md)
+* [GetSolutionLanguageParameterDictionariesInformation](GetSolutionLangaugeParameterDictionariesInformation.md)
+* [PutSolutionLanguageParameterDictionariesInformation](PutSolutionLanguageParameterDictionariesInformation.md)
+* [SortSolutionLanguageParameterDictionaries](SortSolutionLanguageParameterDictionaries.md)
+* [InformationConstructSolutionLanguageParameterDictionaries](InformationConstructSolutionLanguageParameterDictionaries.md)
+* [CopySolutionLanguageParameterDictionaries](CopySolutionLanguageParameterDictionaries.md)
+* [ReleaseSolutionLanguageParameterDictionaries](ReleaseSolutionLanguageParameterDictionaries.md)
+
+***
+
+## 解决方案语言解释管理结构与定义：
+
+* [SolutionLanguageExplainManager_Struct](SolutionLanguageExplainManager_Struct.md)
+* [SolutionLanguageExplainManagerSet](SolutionLanguageExplainManagerSet.md)
+
+***
+
+## 解决方案语言解释管理基础指令一：
+
+* [NewSolutionLanguageExplainManager](NewSolutionLanguageExplainManager.md)
+* [FstreamConstructSolutionMap](FstreamConstructSolutionMap.md)
+* [FstreamConstructSolutionRecursionInformation](FstreamConstructSolutionRecursionInformation.md)
+* [FstreamConstructSolutionNodeState](FstreamConstructSOlutionNodeState.md)
+* [FstreamConstructSolutionSerial](FstreamConstructSolutionSerial.md)
+* [FstreamConstructSolutionParallel](FstreamConstructSolutionParallel.md)
+* [FstreamConstructSolutionMapLangaugeManager](FstreamConstructSolutionMapLanaguagerManager.md)
+* [ReleaseSolutionLangaugeExplainManager](ReleaseSolutionLanguageExplainManager.md)
+  
+***
+
+## 域信息相关信息：
+
+* [DomainInformationTypeName](DomainInformationTypeName.md)
+* [DomainInformationLoginoutTypeName](DomainInformationLoginoutTypeName.md)
+
+***
+
+## 解决方案语言解释管理基础指令二：
+
+* [FstreamConstructSolutionInformation](FstreamConstructSolutionInformation.md)
+* [RecursionTransformSolutionParameterInformation](RecursionTransformSolutionParameterInformation.md)
+* [TransformSolutionParameterInformation](TransformSolutionParameterInformation.md)
+* [SolutionLanguageManagerToNodeInformatiopnData](SolutionLanguageManagerToNodeInformationData.md)
+* [InformationConstructNodeInformation](InformationConstructNodeInformation.md)
+* [SolutionLanguageManagerToMapInsideLinkInformationData](SolutionLanguageManagerToMapInsideLinkInformationData.md)
+* [InformationConstructMapInsideLink](InformationConstructMapInsideLink.md)
+* [SolutionLanguageManagerToNodeStateInformationData](SolutionLanguageManagerToNodeStateInformationData.md)
+* [InformationConstructNodeState](InformationCOnstructNodeState.md)
+* [RecursionSolutionLanguageManagerCalculateDataLength](RecursionSolutionLanguageManagerCalculateDataLength.md)
+* [RecursionSolutionLanguageManagerToNodeDomainInformationData](RecursionSolutionLanguageManagerToNodeDomainInformationData.md)
+* [RecursionInformationConstructNodeDomainParameter](RecursionInformationConstructNodeDomainParameter.md)
+* [SolutionLanguageManagerToNodeDomainInformationData](SolutionLanguageManagerToNodeDomainInformationData.md)
+* [InformationConstructNodeDomainInformation](InformationConstructNodeDomainInformation.md)
+* [SolutionLanguageManagerToParameterInformationData](SolutionLanguageManagerToParameterInformationData.md)
+* [SolutionLanguageManagerConstructContextDictionaries](SolutionLanguageManagerConstructContextDictionaries.md)
+* [SolutionLanguageManagerToContextDictionariesData](SolutionLanguageManagerToCOntextDictionariesData.md)
+* [SolutionLanguageManagerConstructLoginOutInformation](SolutionLanguageManagerConstructLoginOutInformation.md)
+* [SolutionLanguageManagerToLoginOutInformationData](SolutionLanguageManagerToLoginOutInformationData.md)
+* [IntentionalityConstructSolutionLanguageManager](IntentionalityCOnstructSolutionLanguageManager.md)
+
+***
+
+## 解决方案语言语境字典结构与定义：
+
+* [ContextInformationTypeName](ContextInformationTypeName)
+* [SolutionLanguageContextDictionaries_Struct](SolutionLanguageContextDictionaries_Struct.md)
+* [SolutionLanguageContextDictionaries](SolutionLanguageContextDictionaries.md)
+
+***
+
+## 解决方案语言语境字典基础指令：
+
+* [NewSolutionLanguageContextDictionaries](NewSolutionLanguageContextDictionaries.md)
+* [SelectSolutionLanguageContextDictionaries](SelectSolutionLanguageContextDictionaries.md)
+* [LoginSolutionLanguageContextDictionaries](LoginSolutionLanguageContextDictionaries.md)
+* [LogoutSolutionLanguageContextDictionaries](LogoutSolutionLanguageContextDictionaries.md)
+* [SortSolutionLanguageContextDictionaries](SortSolutionLanguageContextDictionaries.md)
+* [FstreamReadSolutionLanguageContextDictionaries](FstreamReadSolutionLanguageContextDictionaries.md)
+* [InformationConstructSolutionLanguageContextDictionaries](InformationCOnstructSolutionLanguageContextDictionaries.md)
+* [CopySolutionLanguageContextDictionaries](CopySolutionLanguageCOntextDictionaries.md)
+* [ReleaseSolutionLanguageContextDictionaries](ReleaseSolutionLanguageContextDictionaries.md)
+  
+***
+
+## 注册注销信息字典结构与定义：
+
+* [LoginOutInformationDictionaries_Struct](LoginOutInformationDictionaries_Struct.md)
+* [LoginOutInformationDictionaries](LoginOutInformationDictionaries.md)
+
+***
+
+## 注册注销信息字典基础指令：
+
+* [NewLoginOutInformationDictionaries](NewLoginOutInformationDictionaries.md)
+* [ReleaseLoginOutInformationDictionaries](ReleaseLoginOutInformationDictionaries.md)
+* [InformationConstructLoginOutInformationDictionaries](InformationConstructLoginOutInformationDictionaries.md)
+* [CopyLoginOutInformationDictionries](CopyLoginOutInformationDictionaries.md)
+* [LoginOutInformationDictionariesConstructInformation](LoginOutInformationDictionariesConstructInformation.md)

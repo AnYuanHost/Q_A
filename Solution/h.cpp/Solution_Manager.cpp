@@ -20,7 +20,7 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = SIM_OrderSize;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
-		NewSolutionLanguageExplanManagerFunction(EmptyElement, GetEleOrder(Range, SIM_SolutionLanguageManager));
+		NewSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SIM_SolutionLanguageManager));
 
 		return true;
 	}
@@ -94,7 +94,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SIM_SuperIndex));
 
-		ReleaseSolutionLanguageExplanManagerFunction(EmptyElement, GetEleOrder(Range, SIM_SolutionLanguageManager));
+		ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SIM_SolutionLanguageManager));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
