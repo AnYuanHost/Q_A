@@ -1690,7 +1690,7 @@ namespace Q_A {
 
 	Map FstreamConstructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionSerialFunction);
 
-	bool FstreamConstructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionLanguageExplainManagerMapFunction(Element& Domain, Element& Range)
 	{
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
@@ -1710,7 +1710,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamConstructSolutionMapLanguageManager(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionMapLanguageManagerFunction);
+	Map FstreamConstructSolutionLanguageExplainManagerMap(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionLanguageExplainManagerMapFunction);
 
 	bool ReleaseSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range)
 	{

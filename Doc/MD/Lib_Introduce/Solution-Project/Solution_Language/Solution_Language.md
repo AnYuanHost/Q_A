@@ -95,10 +95,10 @@
 * [NewSolutionLanguageExplainManager](NewSolutionLanguageExplainManager.md)
 * [FstreamConstructSolutionMap](FstreamConstructSolutionMap.md)
 * [FstreamConstructSolutionRecursionInformation](FstreamConstructSolutionRecursionInformation.md)
-* [FstreamConstructSolutionNodeState](FstreamConstructSOlutionNodeState.md)
+* [FstreamConstructSolutionNodeState](FstreamConstructSolutionNodeState.md)
 * [FstreamConstructSolutionSerial](FstreamConstructSolutionSerial.md)
 * [FstreamConstructSolutionParallel](FstreamConstructSolutionParallel.md)
-* [FstreamConstructSolutionMapLangaugeManager](FstreamConstructSolutionMapLanaguagerManager.md)
+* [FstreamConstructSolutionLanguageExplainManagerMap](FstreamConstructSolutionLanguagerExplainManagerMap.md)
 * [ReleaseSolutionLangaugeExplainManager](ReleaseSolutionLanguageExplainManager.md)
   
 ***

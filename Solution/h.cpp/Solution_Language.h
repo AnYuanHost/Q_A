@@ -218,9 +218,9 @@ namespace Q_A {
 
 	extern Map FstreamConstructSolutionParallel;
 
-	bool FstreamConstructSolutionMapLanguageManagerFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionLanguageExplainManagerMapFunction(Element& Domain, Element& Range);
 	
-	extern Map FstreamConstructSolutionMapLanguageManager;
+	extern Map FstreamConstructSolutionLanguageExplainManagerMap;
 
 	bool ReleaseSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range);
 
