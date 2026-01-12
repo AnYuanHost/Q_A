@@ -118,17 +118,17 @@ namespace Q_A {
 
 	extern Map SelectSolutionLanguageParameterDictionaries;
 
-	bool ReadSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+	bool ReadBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReadSolutionLanguageParameterDictionaires;
+	extern Map ReadBaseInformationSolutionLanguageParameterDictionaires;
 
-	bool GetSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+	bool GetBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map GetSolutionLanguageParameterDictionaries;
+	extern Map GetBaseInformationSolutionLanguageParameterDictionaries;
 
-	bool PutSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+	bool PutBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map PutSolutionLanguageParameterDictionaries;
+	extern Map PutBaseInformationSolutionLanguageParameterDictionaries;
 
 	bool GetStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 

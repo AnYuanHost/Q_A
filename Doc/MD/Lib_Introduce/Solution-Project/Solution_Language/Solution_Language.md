@@ -65,9 +65,9 @@
 * [NewSolutionLanguageParameterDictionaries](NewSolutionLanguageParameterDictionaries.md)
 * [LoginSolutionLanguageParameterDictionaries](LoginSolutionLanguageParameterDictionaries.md)
 * [SelectSolutionLanguageParameterDictionaries](SelectSolutionLanguageParameterDictionaries.md)
-* [ReadSolutionLanguageParameterDictionaries](ReadSolutionLanguageParameterDictionaries.md)
-* [GetSolutionLanguageParameterDictionaries](GetSolutionLanguageParameterDictionaries.md)
-* [PutSolutionLanguageParameterDictionaries](PutSolutionLanguageParameterDictionaries.md)
+* [ReadBaseInformationSolutionLanguageParameterDictionaries](ReadBaseInformationSolutionLanguageParameterDictionaries.md)
+* [GetBaseInformationSolutionLanguageParameterDictionaries](GetBaseInformationSolutionLanguageParameterDictionaries.md)
+* [PutBaseInformationSolutionLanguageParameterDictionaries](PutBaseInformationSolutionLanguageParameterDictionaries.md)
 * [GetStateSolutionLanguageParameterDictionaries](GetStateSolutionLanguageParameterDictionaries.md)
 * [PutStateSolutionLanguageParameterDictionaries](PutStateSolutionLanguageParameterDictionaries.md)
 * [ReadContextSolutionLanguageParameterDictionaries](ReadContextSolutionLanguageParameterDictionaries.md)
@@ -113,8 +113,8 @@
 ## 解决方案语言解释管理基础指令二：
 
 * [FstreamConstructSolutionInformation](FstreamConstructSolutionInformation.md)
-* [RecursionTransformSolutionParameterInformation](RecursionTransformSolutionParameterInformation.md)
-* [TransformSolutionParameterInformation](TransformSolutionParameterInformation.md)
+* [RecursionTransformSolutionParameterInformation](RecursionTransformSolutionParameterInformation.md) / 需要调整
+* [TransformSolutionParameterInformation](TransformSolutionParameterInformation.md) / 需要调整
 * [SolutionLanguageManagerToNodeInformatiopnData](SolutionLanguageManagerToNodeInformationData.md)
 * [InformationConstructNodeInformation](InformationConstructNodeInformation.md)
 * [SolutionLanguageManagerToMapInsideLinkInformationData](SolutionLanguageManagerToMapInsideLinkInformationData.md)

@@ -718,7 +718,7 @@ namespace Q_A {
 
 	Map SelectSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, SelectSolutionLanguageParameterDictionariesFunction);
 
-	bool ReadSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	bool ReadBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
@@ -736,9 +736,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReadSolutionLanguageParameterDictionaries(&OrderedPairSet, &NullElementSet, ReadSolutionLanguageParameterDictionariesFunction);
+	Map ReadSolutionLanguageParameterDictionaries(&OrderedPairSet, &NullElementSet, ReadBaseInformationSolutionLanguageParameterDictionariesFunction);
 
-	bool GetSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	bool GetBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
@@ -756,9 +756,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetSolutionLanguageParameterDictionaries(&OrderedPairSet, &NullElementSet, GetSolutionLanguageParameterDictionariesFunction);
+	Map GetBaseInformationSolutionLanguageParameterDictionaries(&OrderedPairSet, &NullElementSet, GetBaseInformationSolutionLanguageParameterDictionariesFunction);
 
-	bool PutSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	bool PutBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
@@ -776,7 +776,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map PutSolutionLanguageParameterDictionaries(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutSolutionLanguageParameterDictionariesFunction);
+	Map PutBaseInformationSolutionLanguageParameterDictionaries(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutBaseInformationSolutionLanguageParameterDictionariesFunction);
 
 	bool GetStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -1799,7 +1799,7 @@ namespace Q_A {
 
 				GetEleOrder(ParaPair, 0) |= Address;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FirstMapParameter);
-				ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
 				if (!NullElementSetTest(Information, NullElementSet)) {
 					Element ExcElement;
@@ -1844,7 +1844,7 @@ namespace Q_A {
 
 				GetEleOrder(ParaPair, 0) |= Address;
 				GetEleOrder(ParaPair, 1) &= Information;
-				PutSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_FirstMapParameter));
+				PutBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_FirstMapParameter));
 
 				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
@@ -1909,7 +1909,7 @@ namespace Q_A {
 
 				GetEleOrder(ParaPair, 0) |= Address;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
-				ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
 				if (!NullElementSetTest(Information, NullElementSet)) {
 					Element ExcElement;;
@@ -1954,7 +1954,7 @@ namespace Q_A {
 
 				GetEleOrder(ParaPair, 0) |= Address;
 				GetEleOrder(ParaPair, 1) &= Information;
-				PutSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_SecoundMapParameter));
+				PutBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_SecoundMapParameter));
 
 				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
@@ -2037,7 +2037,7 @@ namespace Q_A {
 				if (GetUIntElement(UIntElement) != UINT_MAX) {
 					GetEleOrder(ParaPair, 0) |= UIntElement;
 					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_FirstMapParameter);
-					ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+					ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
 					CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
@@ -2052,7 +2052,7 @@ namespace Q_A {
 					if (GetUIntElement(UIntElement) != UINT_MAX) {
 						GetEleOrder(ParaPair, 0) |= UIntElement;
 						GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_SecoundMapParameter);
-						ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+						ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
 						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
 						CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
@@ -3029,7 +3029,7 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
 
-				ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
 				CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_LoginInformation), LIOID_Order), LoginNumber));
 
@@ -3041,7 +3041,7 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
 
-				ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
 				CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_LogoutInformation), LIOID_Order), LogoutNumber));
 
@@ -3053,7 +3053,7 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
 
-				ReadSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
 				CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_LoginInformation), LIOID_Order), LoginNumber));
 				CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_LogoutInformation), LIOID_Order), LogoutNumber));
