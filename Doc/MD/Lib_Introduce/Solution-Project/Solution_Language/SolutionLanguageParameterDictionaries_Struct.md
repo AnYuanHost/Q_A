@@ -92,6 +92,6 @@
             constexpr unsigned int SLPD_Information				= 4;
 
             // Solution Language Parameter Dictionaries Information
-            // 解决方案参数字典信息
+            // 解决方案参数字典信息，该元素用于记录最终运行时使用的信息
         }
     }

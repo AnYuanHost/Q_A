@@ -140,9 +140,9 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-		//SolutionLanguageManagerConstructContextDictionariesFunction(EmptyElement, Range);
+		//SolutionLanguageExplainManagerConstructContextDictionariesFunction(EmptyElement, Range);
 
-		SolutionLanguageManagerConstructLoginOutInformationFunction(EmptyElement, Range);
+		SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(EmptyElement, Range);
 
 		return true;
 	}
@@ -1158,7 +1158,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToNodeInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
+		SolutionLanguageNodeOrderMapInformationToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1194,7 +1194,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToNodeStateInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
+		SolutionLanguageNodeOrderStateToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1228,7 +1228,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToMapInsideLinkInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
+		SolutionLanguageNodeOrderInsideLinkToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1264,7 +1264,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToNodeDomainInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
+		SolutionLanguageNodeOrderDomainParameterToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1320,7 +1320,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToNodeInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
+		SolutionLanguageNodeOrderMapInformationToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1356,7 +1356,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToNodeStateInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
+		SolutionLanguageNodeOrderStateToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1390,7 +1390,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToMapInsideLinkInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
+		SolutionLanguageNodeOrderInsideLinkToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1426,7 +1426,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToNodeDomainInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
+		SolutionLanguageNodeOrderDomainParameterToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMap), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1463,7 +1463,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToParameterInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMapParameter), Information);
+		SolutionLanguageParameterDictionariesToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FirstMapParameter), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1500,7 +1500,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToParameterInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMapParameter), Information);
+		SolutionLanguageParameterDictionariesToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SecoundMapParameter), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1537,7 +1537,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToLoginOutInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LoginInformation), Information);
+		LoginOutInformationDictionariesToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LoginInformation), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1574,7 +1574,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerToLoginOutInformationDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LogoutInformation), Information);
+		LoginOutInformationDictionariesToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LogoutInformation), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1607,7 +1607,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerConstructContextDictionariesFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FMPContext), Information);
+		SolutionLanguageExplainManagerConstructContextDictionariesFunction(GetEleOrder(GetEleOrder(Range, 0), SL_FMPContext), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -1644,7 +1644,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		SolutionLanguageManagerConstructContextDictionariesFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SMPContext), Information);
+		SolutionLanguageExplainManagerConstructContextDictionariesFunction(GetEleOrder(GetEleOrder(Range, 0), SL_SMPContext), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;

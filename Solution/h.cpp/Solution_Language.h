@@ -258,71 +258,71 @@ namespace Q_A {
 
 	extern Map TransformSolutionParameterInformation;
 
-	bool SolutionLanguageManagerToNodeInformationDataFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageNodeOrderMapInformationToDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerToNodeInformationData;
+	extern Map SolutionLanguageNodeOrderMapInformationToData;
 
-	bool InformationConstructNodeInformationFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionNodeOrderMapInformationFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructNodeInformation;
+	extern Map DataConstructSolutionNodeOrderMapInformation;
 
-	bool SolutionLanguageManagerToMapInsideLinkInformationDataFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageNodeOrderInsideLinkToDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerToMapInsideLinkInformationData;
+	extern Map SolutionLanguageNodeOrderInsideLinkToData;
 
-	bool InformationConstructMapInsideLinkFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionLanguageNodeOrderInsideLinkFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructMapInsideLink;
+	extern Map DataConstructSolutionLanguageNodeOrderInsideLink;
 
-	bool SolutionLanguageManagerToNodeStateInformationDataFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageNodeOrderStateToDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerToNodeStateInformationData;
+	extern Map SolutionLanguageNodeOrderStateToData;
 
-	bool InformationConstructNodeStateFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionLanguageNodeOrderStateFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructNodeState;
+	extern Map DataConstructSolutionLanguageNodeOrderState;
 
-	bool RecursionSolutionLanguageManagerCalculateDataLengthFunction(Element& Domain, Element& Range);
+	bool RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(Element& Domain, Element& Range);
 
-	extern Map RecursionSolutionLanguageManagerCalculateDataLength;
+	extern Map RecursionSolutionLanguageNodeOrderParameterDataLengthCalculate;
 
-	bool RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
+	bool RecursionSolutionLanguageNodeOrderParameterToDataFunction(Element& Domain, Element& Range);
 
 	extern Map RecursionSolutionLanguageManagerToNodeDomainInformationData;
 
-	bool RecursionInformationConstructNodeDomainParameterFunction(Element& Domain, Element& Range);
+	bool RecursionDataConstructSolutionLanguageNodeOrderParameterFunction(Element& Domain, Element& Range);
 
-	extern Map RecursionInformationConstructNodeDomainParameter;
+	extern Map RecursionDataConstructSolutionLangaugeNodeOrderParameter;
 
-	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageNodeOrderDomainParameterToDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerToNodeDomainInformationData;
+	extern Map SolutionLanguageNodeOrderDomainParameterToData;
 
-	bool InformationConstructNodeDomainInformationFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionLanguageNodeOrderDomainParameterFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructNodeDomainInformation;
+	extern Map DataConstructSolutionLanguageNodeOrderDomainParameter;
 
-	bool SolutionLanguageManagerToParameterInformationDataFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageParameterDictionariesToDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageManagerToParaemetrInformationData;
 
-	bool SolutionLanguageManagerConstructContextDictionariesFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageExplainManagerConstructContextDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerConstructContextDictionaries;
+	extern Map SolutionLanguageExplainManagerConstructContextDictionaries;
 
 	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerToContextDictionariesData;
+	extern Map SolutionLanguageContextDictionariesToData;
 
-	bool SolutionLanguageManagerConstructLoginOutInformationFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerConstructLoginOutInformation;
+	extern Map SolutionLanguageExplainManagerConstructLoginOutDictionaries;
 
-	bool SolutionLanguageManagerToLoginOutInformationDataFunction(Element& Domain, Element& Range);
+	bool LoginOutInformationDictionariesToDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLangugaeManagerToLoginOutInformationData;
+	extern Map LoginOutInformationDictionariesToData;
 
-	bool IntentionalityConstructSolutionLanguageManagerFunction(Element& Domain, Element& Range);
+	bool IntentionalityObjectConstructSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityConstructSolutionLanguageManager;
 

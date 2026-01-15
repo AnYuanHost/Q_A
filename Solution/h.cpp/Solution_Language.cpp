@@ -2037,7 +2037,7 @@ namespace Q_A {
 				if (GetUIntElement(UIntElement) != UINT_MAX) {
 					GetEleOrder(ParaPair, 0) |= UIntElement;
 					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_FirstMapParameter);
-					ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+					ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, Information);
 
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
 					CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
@@ -2052,7 +2052,7 @@ namespace Q_A {
 					if (GetUIntElement(UIntElement) != UINT_MAX) {
 						GetEleOrder(ParaPair, 0) |= UIntElement;
 						GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_SecoundMapParameter);
-						ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+						ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, Information);
 
 						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
 						CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
@@ -2100,6 +2100,23 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= NodeAddress;
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, ActiveNode);
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
+
+			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, RangeTree));
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
+
+		}
+
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMap), SLNO_Parameter), SLNO_End));
+
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(NodeAddress) = midI;
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
 			ReadSolutionLanguageNodeOrderFunction(ParaOrder, ActiveNode);
 
 			RecursionTransformSolutionParameterInformationFunction(Range, GetEleOrder(ActiveNode, DomainTree));
@@ -2263,7 +2280,7 @@ namespace Q_A {
 
 	Map TransformSolutionParameterInformation(&NullElementSet, &SolutionLanguageExplainManagerSet, TransformSolutionParameterInformationFunction);
 
-	bool SolutionLanguageManagerToNodeInformationDataFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageNodeOrderMapInformationToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2322,9 +2339,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerToNodeInformationData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageManagerToNodeInformationDataFunction);
+	Map SolutionLanguageNodeOrderMapInformationToData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageNodeOrderMapInformationToDataFunction);
 
-	bool InformationConstructNodeInformationFunction(Element& Domain, Element& Range)
+	bool DataConstructSolutionNodeOrderMapInformationFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2367,9 +2384,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InformationConstructNodeInformation(&StreamSet, &SolutionLanguageNodeOrder, InformationConstructNodeInformationFunction);
+	Map DataConstructSolutionNodeOrderMapInformation(&StreamSet, &SolutionLanguageNodeOrder, DataConstructSolutionNodeOrderMapInformationFunction);
 
-	bool SolutionLanguageManagerToMapInsideLinkInformationDataFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageNodeOrderInsideLinkToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2435,9 +2452,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerToMapInsideLinkInformationData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageManagerToMapInsideLinkInformationDataFunction);
+	Map SolutionLanguageNodeOrderInsideLinkToData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageNodeOrderInsideLinkToDataFunction);
 
-	bool InformationConstructMapInsideLinkFunction(Element& Domain, Element& Range)
+	bool DataConstructSolutionLanguageNodeOrderInsideLinkFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2486,9 +2503,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InformationConstructMapInsideLink(&StreamSet, &SolutionLanguageNodeOrder, InformationConstructMapInsideLinkFunction);
+	Map DataConstructSolutionLanguageNodeOrderInsideLink(&StreamSet, &SolutionLanguageNodeOrder, DataConstructSolutionLanguageNodeOrderInsideLinkFunction);
 
-	bool SolutionLanguageManagerToNodeStateInformationDataFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageNodeOrderStateToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2525,9 +2542,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerToNodeStateInformationData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageManagerToNodeStateInformationDataFunction);
+	Map SolutionLanguageNodeOrderStateToData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageNodeOrderStateToDataFunction);
 
-	bool InformationConstructNodeStateFunction(Element& Domain, Element& Range)
+	bool DataConstructSolutionLanguageNodeOrderStateFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2558,39 +2575,35 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InformationConstructNodeState(&StreamSet, &SolutionLanguageNodeOrder, InformationConstructNodeStateFunction);
+	Map DataConstructSolutionLanguageNodeOrderState(&StreamSet, &SolutionLanguageNodeOrder, DataConstructSolutionLanguageNodeOrderStateFunction);
 
-	bool RecursionSolutionLanguageManagerCalculateDataLengthFunction(Element& Domain, Element& Range)
+	bool RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
 		if (Domain.Size == 0) {
-			GetUIntElement(Range) += Domain.Size + sizeof(unsigned int) + sizeof(unsigned int);
+			GetUIntElement(Range) += sizeof(unsigned int) +
+				GetEleOrder(Domain, 1).Size + sizeof(unsigned int);
 			return true;
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
-			if (GetEleOrder(Domain, midI).Size == 0) {
-				GetUIntElement(Range) += GetEleOrder(GetEleOrder(Domain, midI), 1).Size + sizeof(unsigned int) + sizeof(unsigned int);
+			if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
+				GetUIntElement(Range) += sizeof(unsigned int);
+				RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(GetEleOrder(Domain, midI), Range);
 			}
 			else {
-				if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
-					GetUIntElement(Range) += sizeof(unsigned int);
-					RecursionSolutionLanguageManagerCalculateDataLengthFunction(GetEleOrder(Domain, midI), Range);
-				}
-				else {
-					Element ExcElement;
-					throw ExcElement;
-				}
+				Element ExcElement;
+				throw ExcElement;
 			}
 		}
 
 		return true;
 	}
 
-	Map RecursionSolutionLanguageManagerCalculateDataLength(&ElementOrderSet, &UIntSet, RecursionSolutionLanguageManagerCalculateDataLengthFunction);
+	Map RecursionSolutionLanguageNodeOrderParameterDataLengthCalculate(&ElementOrderSet, &UIntSet, RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction);
 
-	bool RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range)
+	bool RecursionSolutionLanguageNodeOrderParameterToDataFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
 
@@ -2612,36 +2625,27 @@ namespace Q_A {
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
-			if (GetEleOrder(GetEleOrder(Domain, midI), 0).Size == 0) {
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), midI), 1);
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
-				StreamPutElementFunction(ParaPair, Range);
+			if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
+					
+				(*(unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 0), midI));
+				GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
 
-				GetUIntElement(GetEleOrder(Domain, 1)) += GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), midI), 1).Size + sizeof(unsigned int);
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+				RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(Domain, Range);
 			}
 			else {
-				if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
-					
-					(*(unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 0), midI));
-					GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
-
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
-					RecursionSolutionLanguageManagerCalculateDataLengthFunction(Domain, Range);
-				}
-				else {
-					Element ExcElement;
-					throw ExcElement;
-				}
+				Element ExcElement;
+				throw ExcElement;
 			}
 		}
 
 		return true;
 	}
 
-	Map RecursionSolutionLanguageManagerToNodeDomainInformationData(&OrderedPairSet, &UniversalSet, RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction);
+	Map RecursionSolutionLanguageManagerToNodeDomainInformationData(&OrderedPairSet, &StreamSet, RecursionSolutionLanguageNodeOrderParameterToDataFunction);
 
-	bool RecursionInformationConstructNodeDomainParameterFunction(Element& Domain, Element& Range)
+	bool RecursionDataConstructSolutionLanguageNodeOrderParameterFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_Struct;
 
@@ -2663,7 +2667,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			StreamReadElementFunction(ParaOrder, GetEleOrder(Range, 1));
 
-			GetUIntElement(GetEleOrder(Domain, 1)) += GetEleOrder(Range, 1).Size;
+			GetUIntElement(GetEleOrder(Domain, 1)) += GetEleOrder(Range, 1).Size + sizeof(unsigned int);
 
 			Range.Size = 0;
 		}
@@ -2673,16 +2677,16 @@ namespace Q_A {
 
 			unsigned int midI;
 			for (midI = 0; midI < OrderSize; midI++) {
-				RecursionInformationConstructNodeDomainParameterFunction(Domain, GetEleOrder(Range, midI));
+				RecursionDataConstructSolutionLanguageNodeOrderParameterFunction(Domain, GetEleOrder(Range, midI));
 			}
 		}
 
 		return true;
 	}
 
-	Map RecursionInformationConstructNodeDomainParameter(&ElementOrderSet, &NullElementSet, RecursionInformationConstructNodeDomainParameterFunction);
+	Map RecursionDataConstructSolutionLangaugeNodeOrderParameter(&OrderedPairSet, &NullElementSet, RecursionDataConstructSolutionLanguageNodeOrderParameterFunction);
 
-	bool SolutionLanguageManagerToNodeDomainInformationDataFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageNodeOrderDomainParameterToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2714,8 +2718,8 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 1) |= Domain;
 			ReadSolutionLanguageNodeOrderFunction(ParaOrder, Node);
 
-			RecursionSolutionLanguageManagerCalculateDataLengthFunction(GetEleOrder(Node, DomainTree), Offset);
-			RecursionSolutionLanguageManagerCalculateDataLengthFunction(GetEleOrder(Node, RangeTree), Offset);
+			RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(GetEleOrder(Node, DomainTree), Offset);
+			RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(GetEleOrder(Node, RangeTree), Offset);
 
 			ZeroElementFunction(EmptyElement, Node);
 		}
@@ -2732,11 +2736,11 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Node, DomainTree);
 			GetEleOrder(ParaOrder, 1) |= Offset;
-			RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(ParaOrder, Range);
+			RecursionSolutionLanguageNodeOrderParameterToDataFunction(ParaOrder, Range);
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Node, RangeTree);
 			GetEleOrder(ParaOrder, 1) |= Offset;
-			RecursionSolutionLanguageManagerToNodeDomainInformationDataFunction(ParaOrder, Range);
+			RecursionSolutionLanguageNodeOrderParameterToDataFunction(ParaOrder, Range);
 
 			ZeroElementFunction(ParaOrder, Node);
 		}
@@ -2744,9 +2748,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerToNodeDomainInformationData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageManagerToNodeDomainInformationDataFunction);
+	Map SolutionLanguageNodeOrderDomainParameterToData(&SolutionLanguageNodeOrder, &NullElementSet, SolutionLanguageNodeOrderDomainParameterToDataFunction);
 
-	bool InformationConstructNodeDomainInformationFunction(Element& Domain, Element& Range)
+	bool DataConstructSolutionLanguageNodeOrderDomainParameterFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
@@ -2776,19 +2780,21 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 1) |= Range;
 			ReadSolutionLanguageNodeOrderFunction(ParaOrder, Node);
 
-			RecursionInformationConstructNodeDomainParameterFunction(ParaDomain, GetEleOrder(Node, DomainTree));
+			RecursionDataConstructSolutionLanguageNodeOrderParameterFunction(ParaDomain, GetEleOrder(Node, DomainTree));
 
-			RecursionInformationConstructNodeDomainParameterFunction(ParaDomain, GetEleOrder(Node, RangeTree));
+			RecursionDataConstructSolutionLanguageNodeOrderParameterFunction(ParaDomain, GetEleOrder(Node, RangeTree));
 
 			ZeroElementFunction(EmptyElement, Node);
 		}
 
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaDomain, 1));
+
 		return true;
 	}
 
-	Map InformationConstructNodeDomainInformation(&StreamSet, &SolutionLanguageNodeOrder, InformationConstructNodeDomainInformationFunction);
+	Map DataConstructSolutionLanguageNodeOrderDomainParameter(&StreamSet, &SolutionLanguageNodeOrder, DataConstructSolutionLanguageNodeOrderDomainParameterFunction);
 
-	bool SolutionLanguageManagerToParameterInformationDataFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageParameterDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
@@ -2857,9 +2863,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerToParameterInformationData(&SolutionLanguageParameterDictionaries, &NullElementSet, SolutionLanguageManagerToParameterInformationDataFunction);
+	Map SolutionLanguageParameterDictionariesToData(&SolutionLanguageParameterDictionaries, &NullElementSet, SolutionLanguageParameterDictionariesToDataFunction);
 
-	bool SolutionLanguageManagerConstructContextDictionariesFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageExplainManagerConstructContextDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
@@ -2914,7 +2920,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerConstructContextDictionaries(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageManagerConstructContextDictionariesFunction);
+	Map SolutionLanguageExplainManagerConstructContextDictionaries(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageExplainManagerConstructContextDictionariesFunction);
 
 	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range)
 	{
@@ -2956,9 +2962,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerToContextDictionariesData(&SolutionLanguageContextDictionaries, &NullElementSet, SolutionLanguageManagerToContextDictionariesDataFunction);
+	Map SolutionLanguageContextDictionariesToData(&SolutionLanguageContextDictionaries, &NullElementSet, SolutionLanguageManagerToContextDictionariesDataFunction);
 
-	bool SolutionLanguageManagerConstructLoginOutInformationFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
@@ -3070,16 +3076,16 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageManagerConstructLoginOutInformation(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageManagerConstructLoginOutInformationFunction);
+	Map SolutionLanguageExplainManagerConstructLoginOutDictionaries(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction);
 
-	bool SolutionLanguageManagerToLoginOutInformationDataFunction(Element& Domain, Element& Range)
+	bool LoginOutInformationDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
 		return LoginOutInformationDictionariesConstructInformationFunction(Domain, Range);
 	}
 
-	Map SolutionLangugaeManagerToLoginOutInformationData(&LoginOutInformationDictionaries, &NullElementSet, SolutionLanguageManagerToLoginOutInformationDataFunction);
+	Map LoginOutInformationDictionariesToData(&LoginOutInformationDictionaries, &NullElementSet, LoginOutInformationDictionariesToDataFunction);
 
-	bool IntentionalityConstructSolutionLanguageManagerFunction(Element& Domain, Element& Range)
+	bool IntentionalityObjectConstructSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
 
@@ -3097,11 +3103,6 @@ namespace Q_A {
 		UIntToSuperIndexFunction(UIntElement, SystemSuperIndex);
 
 		Element CoreKRSSuperIndex;
-		
-		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= _8BitElement;
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 1);
-		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
 
 		Element ActiveSuperIndex;
 
@@ -3112,7 +3113,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentioanlityConstructSolutionLanguageManager(&OrderedPairSet, &SolutionLanguageExplainManagerSet, IntentionalityConstructSolutionLanguageManagerFunction);
+	Map IntentioanlityObjectConstructSolutionLanguageExplainManager(&IntentionalityObjectSet, &SolutionLanguageExplainManagerSet, IntentionalityObjectConstructSolutionLanguageExplainManagerFunction);
 
 	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S)
 	{
