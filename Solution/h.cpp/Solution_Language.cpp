@@ -3512,7 +3512,7 @@ namespace Q_A {
 
 	Map FstreamReadSolutionLanguageContextDictionaries(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamReadSolutionLanguageContextDictionariesFunction);
 
-	bool InformationConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
+	bool DataConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageContextDictionaries_Struct;
 
@@ -3569,7 +3569,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InformationConstructSolutionLanguageContextDictionaries(&StreamSet, &SolutionLanguageContextDictionaries, InformationConstructSolutionLanguageContextDictionariesFunction);
+	Map DataConstructSolutionLanguageContextDictionaries(&StreamSet, &SolutionLanguageContextDictionaries, DataConstructSolutionLanguageContextDictionariesFunction);
 
 	bool CopySolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -3682,7 +3682,7 @@ namespace Q_A {
 
 	Map ReleaseLoginOutInformationDictionaries(&NullElementSet, &LoginOutInformationDictionaries, ReleaseLoginOutInformationDictionariesFunction);
 
-	bool InformationConstructLoginOutInformationDictionariesFunction(Element& Domain, Element& Range)
+	bool DataConstructLoginOutInformationDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace LoginOutInformationDictionaries_Struct;
 
@@ -3714,7 +3714,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InformationConstructLoginOutInformationDictionaries(&StreamSet, &LoginOutInformationDictionaries, InformationConstructLoginOutInformationDictionariesFunction);
+	Map DataConstructLoginOutInformationDictionaries(&StreamSet, &LoginOutInformationDictionaries, DataConstructLoginOutInformationDictionariesFunction);
 
 	bool CopyLoginOutInformationDictionariesFunction(Element& Domain, Element& Range)
 	{

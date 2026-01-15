@@ -130,14 +130,13 @@
 * [SolutionLanguageExplainManagerConstructContextDictionaries](SolutionLanguageExplainManagerConstructContextDictionaries.md)
 * [SolutionLanguageContextDictionariesToData](SolutionLanguageContextDictionariesToData.md)
 * [SolutionLanguageExplainManagerConstructLoginOutDictionaries](SolutionLanguageExplainManagerConstructLoginOutDictionaries.md)
-* [rLoginOutInformationDictionariesToData](LoginOutInformationDictionariesToData.md)
 * [IntentionalityObjectConstructSolutionLanguageExplainManager](IntentionalityObjectConstructSolutionLanguageExplainManager.md)
 
 ***
 
 ## 解决方案语言语境字典结构与定义：
 
-* [ContextInformationTypeName](ContextInformationTypeName)
+* [ContextInformationTypeName](ContextInformationTypeName.md)
 * [SolutionLanguageContextDictionaries_Struct](SolutionLanguageContextDictionaries_Struct.md)
 * [SolutionLanguageContextDictionaries](SolutionLanguageContextDictionaries.md)
 
@@ -151,8 +150,8 @@
 * [LogoutSolutionLanguageContextDictionaries](LogoutSolutionLanguageContextDictionaries.md)
 * [SortSolutionLanguageContextDictionaries](SortSolutionLanguageContextDictionaries.md)
 * [FstreamReadSolutionLanguageContextDictionaries](FstreamReadSolutionLanguageContextDictionaries.md)
-* [InformationConstructSolutionLanguageContextDictionaries](InformationCOnstructSolutionLanguageContextDictionaries.md)
-* [CopySolutionLanguageContextDictionaries](CopySolutionLanguageCOntextDictionaries.md)
+* [DataConstructSolutionLanguageContextDictionaries](DataConstructSolutionLanguageContextDictionaries.md)
+* [CopySolutionLanguageContextDictionaries](CopySolutionLanguageContextDictionaries.md)
 * [ReleaseSolutionLanguageContextDictionaries](ReleaseSolutionLanguageContextDictionaries.md)
   
 ***
@@ -168,6 +167,6 @@
 
 * [NewLoginOutInformationDictionaries](NewLoginOutInformationDictionaries.md)
 * [ReleaseLoginOutInformationDictionaries](ReleaseLoginOutInformationDictionaries.md)
-* [InformationConstructLoginOutInformationDictionaries](InformationConstructLoginOutInformationDictionaries.md)
+* [DataConstructLoginOutInformationDictionaries](DataConstructLoginOutInformationDictionaries.md)
 * [CopyLoginOutInformationDictionries](CopyLoginOutInformationDictionaries.md)
-* [LoginOutInformationDictionariesConstructInformation](LoginOutInformationDictionariesConstructInformation.md)
+* [LoginOutInformationDictionariesToData](LoginOutInformationDictionariesToData.md)

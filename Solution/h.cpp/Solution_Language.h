@@ -318,10 +318,6 @@ namespace Q_A {
 
 	extern Map SolutionLanguageExplainManagerConstructLoginOutDictionaries;
 
-	bool LoginOutInformationDictionariesToDataFunction(Element& Domain, Element& Range);
-
-	extern Map LoginOutInformationDictionariesToData;
-
 	bool IntentionalityObjectConstructSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalityConstructSolutionLanguageManager;
@@ -365,9 +361,9 @@ namespace Q_A {
 
 	extern Map FstreamReadSolutionLanguageContextDictionaries;
 
-	bool InformationConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructSolutionLanguageContextDictionaries;
+	extern Map DataConstructSolutionLanguageContextDictionaries;
 
 	bool CopySolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
@@ -394,9 +390,9 @@ namespace Q_A {
 
 	extern Map ReleaseLoginOutInformationDictionaries;
 
-	bool InformationConstructLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
+	bool DataConstructLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructLoginOutInformationDictionaries;
+	extern Map DataConstructLoginOutInformationDictionaries;
 
 	bool CopyLoginOutInformationDictionariesFunction(Element& Domain, Element& Range);
 
