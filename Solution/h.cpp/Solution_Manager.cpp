@@ -5,6 +5,18 @@
 namespace Q_A {
 	bool SolutionInformationManagerTest(Element& Ele, Set& S)
 	{
+		using namespace SolutionInformationManager_Struct;
+
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 3) {
+				if (SuperIndexSetTest(GetEleOrder(Ele, SIM_SuperIndex), SuperIndexSet) &&
+					SuperIndexSetTest(GetEleOrder(Ele, SIM_SLMSuperIndex), SuperIndexSet) &&
+					(NullElementSetTest(GetEleOrder(Ele, SIM_SolutionLanguageManager), NullElementSet) ||
+						SolutionLanguageExplainManagerSetTest(GetEleOrder(Ele, SIM_SolutionLanguageManager), SolutionLanguageExplainManagerSet))) {
+					return true;
+				}
+			}
+		}
 		return false;
 	}
 
@@ -402,7 +414,7 @@ namespace Q_A {
 
 	Map SortSolutionInformationDictionaries(&NullElementSet, &SolutionInformationDictionaries, SortSolutionInformationDictionariesFunction);
 
-	bool SolutionInformationDictionariesToInformationFunction(Element& Domain, Element& Range)
+	bool SolutionInformationDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionInformationDictionaries_Struct;
 		using namespace SolutionInformationManager_Struct;
@@ -452,9 +464,9 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionInfomrationDictionariesToInformation(&SolutionInformationDictionaries, &NullElementSet, SolutionInformationDictionariesToInformationFunction);
+	Map SolutionInfomrationDictionariesToInformation(&SolutionInformationDictionaries, &NullElementSet, SolutionInformationDictionariesToDataFunction);
 
-	bool InformationConstructSolutionInformationDictionariesFunction(Element& Domain, Element& Range)
+	bool DataConstructSolutionInformationDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionInformationDictionaries_Struct;
 		using namespace SolutionInformationManager_Struct;
@@ -500,7 +512,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InformationConstructSolutionInformationDictionaries(&StreamSet, &SolutionInformationDictionaries, InformationConstructSolutionInformationDictionariesFunction);
+	Map DataConstructSolutionInformationDictionaries(&StreamSet, &SolutionInformationDictionaries, DataConstructSolutionInformationDictionariesFunction);
 
 	bool ReleaseSolutionInformationDictionariesFunction(Element& Domain, Element& Range)
 	{

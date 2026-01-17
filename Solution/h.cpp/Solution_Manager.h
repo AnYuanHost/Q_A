@@ -75,13 +75,13 @@ namespace Q_A {
 
 	extern Map SortSolutionInformationDictionaries;
 
-	bool SolutionInformationDictionariesToInformationFunction(Element& Domain, Element& Range);
+	bool SolutionInformationDictionariesToDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionInformationDictionariesToInformation;
+	extern Map SolutionInformationDictionariesToData;
 
-	bool InformationConstructSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructSolutionInformationDictionaries;
+	extern Map DataConstructSolutionInformationDictionaries;
 
 	bool ReleaseSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
 

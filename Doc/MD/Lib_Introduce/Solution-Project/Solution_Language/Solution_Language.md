@@ -6,7 +6,7 @@
 
 ## 解决方案语言文件基础指令一:
 
-* [FstreamSolutionLanguage](FstreamSolutionLanguage.md)
+* [FstreamSolutionLanguageTest](FstreamSolutionLanguageTest.md)
 * [FstreamSolutionLanguageJumpSpace](FstreamSolutionLanguageJumpSpace.md)
 * [FstreamSolutionLanguageEOFTest](FstreamSolutionLanguageEOFTest.md)
 * [FstreamSolutionLanguageMapTest](FstreamSolutionLanguageMapTest.md)
