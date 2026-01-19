@@ -19,7 +19,7 @@ namespace Q_A {
         GetUIntElement(UIntElement) = 5;
         UIntNewElementOrderFunction(UIntElement, Range);
 
-        NewSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
+        NewSolutionLanguageExplainManagerDictionariesFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
 
         return true;
     }

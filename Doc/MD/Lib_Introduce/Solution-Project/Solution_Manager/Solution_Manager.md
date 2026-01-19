@@ -16,7 +16,6 @@
 * [NewSolutionInformationManager](NewSolutionInformationManager.md)
 * [SetSolutionInformationManagerSuperIndex](SetSolutionInformationManagerSuperIndex.md)
 * [GetSolutionInformationManagerSuperIndex](GetSolutionInformationManagerSuperIndex.md)
-* [UpdateSolutionInformationManager](UpdateSolutionInformationManager.md)
 * [ReleaseSolutionInformationManager](ReleaseSolutionInformationManger.md)
 
 ***
@@ -41,22 +40,22 @@
 
 ***
 
-## 解决方案元素管理结构与定义：
+## 解决方案语言表达管理字典结构与定义：
 
-* [SolutionElementManager_Struct](SolutionElementManager_Struct.md)
-* [SolutionElementManager](SolutionElementManager.md)
+* [SolutionLanguageExplainManagerDictionaries_Struct](SolutionLanguageExplainManagerDictionaries_Struct.md)
+* [SolutionLanguageExplainManagerDictionaries](SolutionLanguageExpalinManagerDictionaries.md)
 
 ***
 
 ## 解决方案元素管理基础指令：
 
-* [NewSolutionElementManager](NewSolutionElementManager.md)
-* [SolutionInformationDictionariesConstructSolutionElementManager](SolutionInfomrationDictionariesConstructSolutionElementManager.md)
-* [SelectSolutionElementManager](SelectSolutionElmeentManager.md)
-* [ReadSolutionElementManager](ReadSolutionElementManager.md)
-* [GetSolutionElementManager](GetSolutionElementManager.md)
-* [PutSolutionElmeentManager](PutSolutionElmeentManager.md)
-* [ReleaseSolutionElementManager](ReleaseSolutionElementManager.md)
+* [NewSolutionLanguageExplainManagerDictionaries](NewSolutionLanguageExplainManagerDictionaries.md)
+* [SolutionInformationDictionariesConstructSolutionLanguageExplainManagerDictionaries](SolutionInfomrationDictionariesConstructSolutionLanguageExplainManagerDictionaries.md)
+* [SelectSolutionLanguageExplainManagerDictionaries](SelectSolutionLanguageExplainManagerDictionaries.md)
+* [ReadSolutionLanguageExplainManagerDictionaries](ReadSolutionLanguageExplainManagerDictionaries.md)
+* [GetSolutionLanguageExplainManagerDictionaries](GetSolutionLanguageExplainManagerDictionaries.md)
+* [PutSolutionLanguageExplainManagerDictionaries](PutSolutionLanguageExplainManagerDictionaries.md)
+* [ReleaseSolutionLanguageExplainManagerDictionaries](ReleaseSolutionLanguageExplainManagerDictionaries.md)
 
 ***
 

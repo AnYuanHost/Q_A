@@ -276,7 +276,7 @@ namespace Q_A {
 
 		OpenFstreamFunction(Address, FstreamElement);
 
-		NewSolutionLanguageExplainManagerFunction(EmptyElement, Range);
+		NewSolutionLanguageExplainManagerDictionariesFunction(EmptyElement, Range);
 
 		FstreamConstructSolutionLanguageExplainManagerMapFunction(FstreamElement, Range);
 

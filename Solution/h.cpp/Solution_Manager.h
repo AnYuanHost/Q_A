@@ -6,11 +6,10 @@
 namespace Q_A {
 
 	namespace SolutionInformationManager_Struct {
-		constexpr unsigned int SIM_OrderSize = 3;
+		constexpr unsigned int SIM_OrderSize = 2;
 
 		constexpr unsigned int SIM_SuperIndex				= 0;
 		constexpr unsigned int SIM_SLMSuperIndex			= 1;
-		constexpr unsigned int SIM_SolutionLanguageManager	= 2;
 	}
 
 	bool SolutionInformationManagerTest(Element& Ele, Set& S);
@@ -28,10 +27,6 @@ namespace Q_A {
 	bool GetSolutionInformationManagerSuperIndexFunction(Element& Domain, Element& Range);
 
 	extern Map GetSolutionInformationManagerSuperIndex;
-
-	bool UpdateSolutionInformationManagerLanguageManagerFunction(Element& Domain, Element& Range);
-
-	extern Map UpdateSolutionInformationManagerLanguageManager;
 
 	bool ReleaseSolutionInformationManagerFunction(Element& Domain, Element& Range);
 
@@ -87,50 +82,51 @@ namespace Q_A {
 
 	extern Map ReleaseSolutionInformationDictionaries;
 
-	namespace SolutionElementManager_Struct {
-		constexpr unsigned int SEM_Order			= 0;
-		constexpr unsigned int SEM_Parameter		= 1;
+	namespace SolutionLanguageExplainManagerDictionaries_Struct {
+		constexpr unsigned int SLEMD_Order			= 0;
+		constexpr unsigned int SLEMD_Parameter			= 1;
+			constexpr unsigned int SLEMD_End				= 0;
 
-		constexpr unsigned int SEM_OrderSize		= 2;
-			constexpr unsigned int SEM_SuperIndex		= 0;
-			constexpr unsigned int SEM_Manager		= 1;
+		constexpr unsigned int SLEMD_OrderSize			= 2;
+			constexpr unsigned int SLEMD_SuperIndex		= 0;
+			constexpr unsigned int SLEMD_Manager			= 1;
 	}
 
-	bool SolutionElementManagerTest(Element& Ele, Set& S);
+	bool SolutionLanguageExplainManagerDictionariesTest(Element& Ele, Set& S);
 
-	extern Set SolutionElementManager;
+	extern Set SolutionLanguageExplainManagerDictionaries;
 
-	bool NewSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool NewSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolutionElementManager;
+	extern Map NewSolutionLanguageExplainManagerDictionaries;
 
-	bool ConstructSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool ConstructSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ConstructSolutionElementManager;
+	extern Map ConstructSolutionLanguageExplainManagerDictionaries;
 
-	bool SelectSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool SelectSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map SelectSolutionElementManager;
+	extern Map SelectSolutionLanguageExplainManagerDictionaries;
 
-	bool ReadSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool ReadSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReadSolutionElementManager;
+	extern Map ReadSolutionLanguageExplainManagerDictionaries;
 
-	bool GetSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool GetSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map GetSolutionElementManager;
+	extern Map GetSolutionLanguageExplainManagerDictionaries;
 
-	bool PutSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool PutSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map PutSolutionElementManager;
+	extern Map PutSolutionLanguageExplainManagerDictionaries;
 
-	bool DestructSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool DestructSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map DestructSolutionElementManager;
+	extern Map DestructSolutionSolutionLanguageManagerDictionaries;
 
-	bool ReleaseSolutionElementManagerFunction(Element& Domain, Element& Range);
+	bool ReleaseSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseSolutionElementManager;
+	extern Map ReleaseSolutionLanguageExplainManagerDictionaries;
 
 	namespace SolutionDictionariesManager_Struct {
 		constexpr unsigned int SDM_Order			= 0;

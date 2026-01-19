@@ -10,9 +10,7 @@ namespace Q_A {
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 3) {
 				if (SuperIndexSetTest(GetEleOrder(Ele, SIM_SuperIndex), SuperIndexSet) &&
-					SuperIndexSetTest(GetEleOrder(Ele, SIM_SLMSuperIndex), SuperIndexSet) &&
-					(NullElementSetTest(GetEleOrder(Ele, SIM_SolutionLanguageManager), NullElementSet) ||
-						SolutionLanguageExplainManagerSetTest(GetEleOrder(Ele, SIM_SolutionLanguageManager), SolutionLanguageExplainManagerSet))) {
+					SuperIndexSetTest(GetEleOrder(Ele, SIM_SLMSuperIndex), SuperIndexSet)) {
 					return true;
 				}
 			}
@@ -31,8 +29,6 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = SIM_OrderSize;
 		UIntNewElementOrderFunction(UIntElement, Range);
-
-		NewSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SIM_SolutionLanguageManager));
 
 		return true;
 	}
@@ -65,48 +61,11 @@ namespace Q_A {
 
 	Map GetSolutionInformationManagerSuperIndex(&SolutionInformationManager, &NullElementSet, GetSolutionInformationManagerSuperIndexFunction);
 
-	bool UpdateSolutionInformationManagerLanguageManagerFunction(Element& Domain, Element& Range)
-	{
-		using namespace SolutionInformationManager_Struct;
-
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ParaOrder;
-		GetUIntElement(UIntElement) = 4;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
-
-		Element _8BitElement;
-		New8BitElementFunction(EmptyElement, _8BitElement);
-
-		Element SystemSuperIndex;
-		GetUIntElement(UIntElement) = 0;
-		UIntToSuperIndexFunction(UIntElement, SystemSuperIndex);
-
-		Element CoreKRSSuperIndex;
-
-		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= _8BitElement;
-		GetEleOrder(ParaOrder, 2) |= Domain;
-		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
-
-		Element ActiveSuperIndex;
-
-		
-
-		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
-
-		return true;
-	}
-
-	Map UpdateSolutionInformationManagerLanguageManager(&ElementEnvironmentSearcher, &SolutionInformationManager, UpdateSolutionInformationManagerLanguageManagerFunction);
-
 	bool ReleaseSolutionInformationManagerFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionInformationManager_Struct;
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SIM_SuperIndex));
-
-		ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SIM_SolutionLanguageManager));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -546,22 +505,31 @@ namespace Q_A {
 
 	Map ReleaseSolutionInformationDictionaries(&NullElementSet, &SolutionInformationDictionaries, ReleaseSolutionInformationDictionariesFunction);
 
-	bool SolutionElementManagerTest(Element& Ele, Set& S)
+	bool SolutionLanguageExplainManagerDictionariesTest(Element& Ele, Set& S)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, SLEMD_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele, SLEMD_Parameter)) == 1) {
+						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, SLEMD_Parameter), SLEMD_End), UIntSet)) {
+							return true;
+						}
+					}
+				}
+			}
 			return true;
 		}
 
 		return false;
 	}
 
-	Set SolutionElementManager(EmptyElement, SolutionElementManagerTest);
+	Set SolutionLanguageExplainManagerDictionaries(EmptyElement, SolutionLanguageExplainManagerDictionariesTest);
 
-	bool NewSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool NewSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -569,15 +537,22 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
+		GetUIntElement(UIntElement) = 1;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLEMD_Parameter));
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLEMD_Parameter), SLEMD_End));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLEMD_Parameter), SLEMD_End)) = 0;
+
 		return false;
 	}
 
-	Map NewSolutionElementManager(&NullElementSet, &NullElementSet, NewSolutionElementManagerFunction);
+	Map NewSolutionLanguageExplainManagerDictionaries(&NullElementSet, &NullElementSet, NewSolutionLanguageExplainManagerDictionariesFunction);
 
-	bool ConstructSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool ConstructSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionInformationDictionaries_Struct;
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -585,31 +560,31 @@ namespace Q_A {
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SID_Parameter), SID_End));
 		unsigned int SIDPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SID_Parameter), SID_PageSize));
 
-		GetUIntElement(UIntElement) = End * SEM_OrderSize;
+		GetUIntElement(UIntElement) = End * SLEMD_OrderSize;
 		
-		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SEM_Order));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLEMD_Order));
 
 		unsigned int midI;
 		for (midI = 0; midI < End; midI++) {
 			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, SID_Order), midI / SIDPageSize), (midI % SIDPageSize) * SID_OrderSize + SID_SuperIndex),
-				GetEleOrder(GetEleOrder(Range, SEM_Order), midI * SEM_OrderSize + SEM_SuperIndex));
+				GetEleOrder(GetEleOrder(Range, SLEMD_Order), midI * SLEMD_OrderSize + SLEMD_SuperIndex));
 		}
 
 		return true;
 	}
 
-	Map ConstructSolutionElementManager(&SolutionInformationDictionaries, &SolutionElementManager, ConstructSolutionElementManagerFunction);
+	Map ConstructSolutionLanguageExplainManagerDictionaries(&SolutionInformationDictionaries, &SolutionLanguageExplainManagerDictionaries, ConstructSolutionLanguageExplainManagerDictionariesFunction);
 
-	bool SelectSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool SelectSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		unsigned int End = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SEM_Order)) / SEM_OrderSize;
+		unsigned int End = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SLEMD_Order)) / SLEMD_OrderSize;
 
 		unsigned int Start = 0;
 		unsigned int MidAddress;
@@ -622,7 +597,7 @@ namespace Q_A {
 			MidAddress = (Start + End) / 2;
 
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEM_Order), MidAddress * SEM_OrderSize + SEM_SuperIndex);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLEMD_Order), MidAddress * SLEMD_OrderSize + SLEMD_SuperIndex);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				GetUIntElement(Range) = MidAddress;
@@ -640,84 +615,84 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SelectSolutionElementManager(&OrderedPairSet, &UIntSet, SelectSolutionElementManagerFunction);
+	Map SelectSolutionLanguageExplainManagerDictionaries(&OrderedPairSet, &UIntSet, SelectSolutionLanguageExplainManagerDictionariesFunction);
 
-	bool ReadSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool ReadSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SEM_Order)) / SEM_OrderSize){
+		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SLEMD_Order)) / SLEMD_OrderSize){
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEM_Order), GetUIntElement(GetEleOrder(Domain, 0)) * SEM_OrderSize + SEM_Manager);
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLEMD_Order), GetUIntElement(GetEleOrder(Domain, 0)) * SLEMD_OrderSize + SLEMD_Manager);
 
 		return true;
 	}
 
-	Map ReadSolutionElementManager(&OrderedPairSet, &NullElementSet, ReadSolutionElementManagerFunction);
+	Map ReadSolutionLanguageExplainManagerDictionaries(&OrderedPairSet, &NullElementSet, ReadSolutionLanguageExplainManagerDictionariesFunction);
 
-	bool GetSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool GetSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SEM_Order)) / SEM_OrderSize) {
+		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SLEMD_Order)) / SLEMD_OrderSize) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEM_Order), GetUIntElement(GetEleOrder(Domain, 0)) * SEM_OrderSize + SEM_Manager);
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLEMD_Order), GetUIntElement(GetEleOrder(Domain, 0)) * SLEMD_OrderSize + SLEMD_Manager);
 
 		return true;
 	}
 
-	Map GetSolutionElementManager(&OrderedPairSet, &NullElementSet, GetSolutionElementManagerFunction);
+	Map GetSolutionLanguageExplainManagerDictionaries(&OrderedPairSet, &NullElementSet, GetSolutionLanguageExplainManagerDictionariesFunction);
 
-	bool PutSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool PutSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Range, SEM_Order)) / SEM_OrderSize) {
+		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Range, SLEMD_Order)) / SLEMD_OrderSize) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		GetEleOrder(GetEleOrder(Range, SEM_Order), GetUIntElement(GetEleOrder(Domain, 0)) * SEM_OrderSize + SEM_Manager) &=
+		GetEleOrder(GetEleOrder(Range, SLEMD_Order), GetUIntElement(GetEleOrder(Domain, 0)) * SLEMD_OrderSize + SLEMD_Manager) &=
 			GetEleOrder(Domain, 1);
 
 		return true;
 	}
 
-	Map PutSolutionElementManager(&OrderedPairSet, &SolutionElementManager, PutSolutionElementManagerFunction);
+	Map PutSolutionLanguageExplainManagerDictionaries(&OrderedPairSet, &SolutionLanguageExplainManagerDictionaries, PutSolutionLanguageExplainManagerDictionariesFunction);
 
-	bool DestructSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool DestructSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
-		unsigned int End = GetEleOrderSize(GetEleOrder(Range, SEM_Order));
+		unsigned int End = GetEleOrderSize(GetEleOrder(Range, SLEMD_Order));
 		unsigned int midI;
 
 		for (midI = 0; midI < End; midI++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEM_Order), midI * SEM_OrderSize + SEM_SuperIndex));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLEMD_Order), midI * SLEMD_OrderSize + SLEMD_SuperIndex));
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEM_Order));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLEMD_Order));
 
 		return true;
 	}
 
-	Map DestructSolutionElementManager(&NullElementSet, &SolutionElementManager, DestructSolutionElementManagerFunction);
+	Map DestructSolutionSolutionLanguageManagerDictionaries(&NullElementSet, &SolutionLanguageExplainManagerDictionaries, DestructSolutionLanguageExplainManagerDictionariesFunction);
 
-	bool ReleaseSolutionElementManagerFunction(Element& Domain, Element& Range)
+	bool ReleaseSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
-		using namespace SolutionElementManager_Struct;
+		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
 
 		ReleaseElementFunction(EmptyElement, Range);
 
 		return true;
 	}
 
-	Map ReleaseSolutionElementManager(&NullElementSet, &SolutionElementManager, ReleaseSolutionElementManagerFunction);
+	Map ReleaseSolutionLanguageExplainManagerDictionaries(&NullElementSet, &SolutionLanguageExplainManagerDictionaries, ReleaseSolutionLanguageExplainManagerDictionariesFunction);
 
 	bool SolutionDictionariesManagerTest(Element& Ele, Set& S)
 	{

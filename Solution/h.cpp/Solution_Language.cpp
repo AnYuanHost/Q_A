@@ -1168,7 +1168,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewSolutionLanguageExplainManager(&NullElementSet, &NullElementSet, NewSolutionLanguageExplainManagerFunction);
+	Map NewSolutionLanguageExplainManager(&NullElementSet, &NullElementSet, NewSolutionLanguageExplainManagerDictionariesFunction);
 
 	bool FstreamConstructSolutionMapFunction(Element& Domain, Element& Range)
 	{

@@ -6,11 +6,10 @@
 
     {
         namespace SolutionInformationManager_Struct {
-            constexpr unsigned int SIM_OrderSize = 3;
+            constexpr unsigned int SIM_OrderSize = 23;
         
             constexpr unsigned int SIM_SuperIndex				= 0;
             constexpr unsigned int SIM_SLMSuperIndex			= 1;
-            constexpr unsigned int SIM_SolutionLanguageManager	= 2;
         }
     }
 
@@ -22,7 +21,7 @@
 
     {
         namespace SolutionInformationManager_Struct {
-            constexpr unsigned int SIM_OrderSize = 3;
+            constexpr unsigned int SIM_OrderSize = 2;
 
             // Solution Information Manager Order Size
             // 解决方案信息管理序列大小，该数值用于记录解决方案信息管理元素的序列长度
@@ -36,10 +35,6 @@
 
             // Solution Information Manager Solution Language Manager Super Index
             // 解决方案信息管理解决方案语言管理超索引，该元素用于记录解决方案语言管理的超索引信息
-
-            constexpr unsigned int SIM_SolutionLanguageManager	= 2;
-
-            // Solution Information Manager Solution Language Manager
-            // 解决方案信息管理解决方案语言管理，该元素作为插槽记录解决方案语言管理
+            
         }
     }
