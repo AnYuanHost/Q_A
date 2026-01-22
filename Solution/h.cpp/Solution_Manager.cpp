@@ -560,6 +560,8 @@ namespace Q_A {
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SID_Parameter), SID_End));
 		unsigned int SIDPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SID_Parameter), SID_PageSize));
 
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLEMD_Parameter), SLEMD_End)) = End;
+
 		GetUIntElement(UIntElement) = End * SLEMD_OrderSize;
 		
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLEMD_Order));
@@ -686,6 +688,10 @@ namespace Q_A {
 	bool ReleaseSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLEMD_Parameter), SLEMD_End));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLEMD_Parameter));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
