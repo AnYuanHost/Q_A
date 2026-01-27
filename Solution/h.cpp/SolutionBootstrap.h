@@ -48,6 +48,85 @@ namespace Q_A {
 
 	extern Map BootstrapCaptureOutTest;
 
+	namespace BootstrapSolutionDictionariesManager_Struct {
+		constexpr unsigned int BSDM_Order			= 0;
+		constexpr unsigned int BSDM_Parameter		= 1;
+			constexpr unsigned int BSDM_End			= 0;
+			constexpr unsigned int BSDM_PageSize		= 1;
+			constexpr unsigned int BSDM_ExpandSize		= 2;
+			constexpr unsigned int BSDM_RetainSize		= 3;
+			constexpr unsigned int BSDM_EmptyNumber	= 4;
+
+		constexpr unsigned int BSDM_OrderSize		= 3;
+			constexpr unsigned int BSDM_DictionariesSuperIndex		= 0;
+			constexpr unsigned int BSDM_Dictionaries				= 1;
+			constexpr unsigned int BSDM_DictionariesMap			= 2;
+				constexpr unsigned int BSDMDM_Read		= 0;
+				constexpr unsigned int BSDMDM_NewAddress	= 1;
+				constexpr unsigned int BSDMDM_NextAddress	= 2;
+				constexpr unsigned int BSDMDM_OutTest		= 3;
+	}
+
+	bool BootstrapSolutionDictionariesManagerTest(Element& Ele, Set& S);
+
+	extern Set BootstrapSolutionDictionariesManager;
+
+	bool NewBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map NewBootstrapSolutionDictionariesManager;
+
+	bool SelectBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map SelectBootstrapSolutionDictionariesManager;
+
+	bool LoginBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LoginBootstrapSolutionDictionariesManager;
+
+	bool LogoutBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutBootstrapSolutionDictionariesManager;
+
+	bool ReadBootstrapSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadBootstrapSolutionDictionariesManagerDictionaries;
+
+	bool SetBootstrapSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SetBootstrapSolutionDictionariesManagerDictionaries;
+
+	bool GetBootstrapSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map GetBootstrapSolutionDictionariesManagerDictionaries;
+
+	bool ReadBootstrapSolutionDictionariesManagerDictionariesMapFunction(Element& Domain, Element& Range);
+
+	extern Map ReadBootstrapSolutionDictionariesManagerDictionariesMap;
+
+	bool SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetBootstrapSolutionDictionariesManagerDictionariesMap;
+
+	bool GetBootstrapSolutionDictionariesManagerDictionariesMapFunction(Element& Domain, Element& Range);
+
+	extern Map GetBootstrapSolutionDictionariesManagerDictionariesMap;
+
+	bool SortBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map SortBootstrapSolutionDictionariesManager;
+
+	bool DefragmentBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map DefragmentBootstrapSolutionDictionariesManager;
+
+	bool RetainBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map RetainBootstrapSolutionDictionariesManager;
+
+	bool ReleaseBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseBootstrapSolutionDictionariesManager;
+
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range);
 
