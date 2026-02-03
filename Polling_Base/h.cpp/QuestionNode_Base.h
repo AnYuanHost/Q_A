@@ -43,6 +43,10 @@ namespace Q_A {
 
 	extern Map NewQuestionNode;
 
+	bool SetQuestionNodeSuperIndexFunction(Element& Domain, Element& Range);
+
+	extern Map SetQuestionNodeSuperIndex;
+
 	bool SetQuestionNodeAntecedentFunction(Element& Domain, Element& Range);
 
 	extern Map SetQuestionNodeAntecedent;

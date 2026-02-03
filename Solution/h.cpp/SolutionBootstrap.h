@@ -7,6 +7,8 @@
 
 namespace Q_A {
 
+	/*
+
 	namespace BootstrapCaptureDictionaries_Struct {
 		constexpr unsigned int BootstrapCapture_Order			= 0;
 			//Index
@@ -47,6 +49,8 @@ namespace Q_A {
 	bool BootstrapCaptureOutTestFunction(Element& Domain, Element& Range);
 
 	extern Map BootstrapCaptureOutTest;
+
+	*/
 
 	namespace BootstrapSolutionDictionariesManager_Struct {
 		constexpr unsigned int BSDM_Order			= 0;
@@ -196,6 +200,24 @@ namespace Q_A {
 	bool BootstrapBranchControlReleaseTestFunction(Element& Domain, Element& Range);
 
 	extern Map BootstrapBranchControlReleaseTest;
+
+	namespace BootstrapContext_SuperIndexCode {
+
+	}
+
+	extern Element BootstrapNormalInspireMapInformation;
+
+	bool InitializeBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range);
+
+	extern Map InitializeBootstrapNormalInspireMapInformation;
+
+	bool ReleaseBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseBootstrapNormalInspireMapInformation;
+
+	bool BootstrapNormalCatchFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapNormalCatch;
 
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range);

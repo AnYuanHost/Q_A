@@ -2,6 +2,8 @@
 
 namespace Q_A {
 
+	/*
+
 	using namespace BootstrapCaptureDictionaries_Struct;
 
 	bool BootstrapCaptureDictionariesTest(Element& Ele, Set& S)
@@ -289,6 +291,8 @@ namespace Q_A {
 	}
 
 	Map BootstrapCaptureOutTest(&OrderedPairSet, &BoolSet, BootstrapCaptureOutTestFunction);
+
+	*/
 
 	bool BootstrapSolutionDictionariesManagerTest(Element& Ele, Set& S)
 	{
@@ -1123,6 +1127,47 @@ namespace Q_A {
 	}
 
 	Map BootstrapBranchControlReleaseTest(&BoolSet, &UIntSet, BootstrapBranchControlReleaseTestFunction);
+
+	bool InitializeBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element Information;
+		GetUIntElement(UIntElement) = 10;
+		ResizeElementFunction(UIntElement, Information);
+
+		
+
+		return true;
+	}
+
+	Map InitializeBootstrapNormalInspireMapInformation(&NullElementSet, &NullElementSet, InitializeBootstrapNormalInspireMapInformationFunction);
+
+	bool ReleaseBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+
+	Map ReleaseBootstrapNormalInspireMapInformation(&NullElementSet, &NullElementSet, ReleaseBootstrapNormalInspireMapInformationFunction);
+
+	bool BootstrapNormalCatchFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element NodeAddress;
+		NewUIntElementFunction(EmptyElement, NodeAddress);
+
+
+
+		return true;
+	}
+
+	Map BootstrapNormalCatch(&OrderedPairSet, &OrderedPairSet, BootstrapNormalCatchFunction);
 
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range)

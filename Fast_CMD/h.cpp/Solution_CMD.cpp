@@ -1537,8 +1537,8 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		LoginOutInformationDictionariesToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LoginInformation), Information);
-
+		LoginOutInformationDictionariesConstructInformationFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LoginInformation), Information);
+		
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
 		PutIntentionalityObjectFunction(ParaOrder, StreamObject);
@@ -1574,7 +1574,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		LoginOutInformationDictionariesToDataFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LogoutInformation), Information);
+		LoginOutInformationDictionariesConstructInformationFunction(GetEleOrder(GetEleOrder(Range, 0), SL_LogoutInformation), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;

@@ -14,6 +14,7 @@
 	        constexpr unsigned int MapActiveState				= 5;
 	        constexpr unsigned int LastAddress					= 6;
 	        constexpr unsigned int NextAddress					= 7;
+            constexpr unsigned int SuperIndex                   = 8;
         }
     }
 
@@ -63,6 +64,11 @@
 
             // Next Address
             // 问答节点下一节点地址，该元素记录问答节点在序列中的下一节点地址信息
+
+            constexpr unsigned int SuperIndex                   = 8;
+
+            // Super Index
+            // 问答节点超索引，该元素补充拓展信息，以支持更多操作
             
         }
     }

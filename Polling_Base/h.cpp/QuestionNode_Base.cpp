@@ -97,6 +97,22 @@ namespace Q_A {
 
 	Map NewQuestionNode(&NullElementSet, &NullElementSet, NewQuestionNodeFunction);
 
+	bool SetQuestionNodeSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+
+		if (!NullElementSetTest(GetEleOrder(Range, SuperIndex), NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(Range, SuperIndex) &= Domain;
+
+		return true;
+	}
+
+	Map SetQuestionNodeSuperIndex(&SuperIndexSet, &QuestionNodeSet, SetQuestionNodeSuperIndexFunction);
+
 	bool SetQuestionNodeAntecedentFunction(Element& Domain, Element& Range)
 	{
 		if (!NullElementSetTest(GetEleOrder(Range, AntecedentQuestionOrder), NullElementSet)) {
@@ -209,6 +225,7 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapActiveState));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, LastAddress));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, NextAddress));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SuperIndex));
 
 		ReleaseElementFunction(EmptyElement, Range);
 		return true;

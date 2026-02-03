@@ -17,6 +17,7 @@
 ## 问答节点基础指令：
 
 * [NewQuestionNode](NewQuestionNode.md)
+* [SetQuestionNodeSueprIndex](SetQuestionNodeSuperIndex.md)
 * [SetQuestionNodeAntecedent](SetQuestionNodeAntecedent.md)
 * [GetQuestionNodeAntecedent](GetQuestionNodeAntecedent.md)
 * [SetQuestionNodePost](SetQuestionNodePost.md)

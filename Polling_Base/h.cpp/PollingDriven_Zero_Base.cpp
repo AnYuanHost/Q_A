@@ -356,6 +356,7 @@ namespace Q_A {
 
 	bool PollingDrivenZeroActiveFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 
 		Element BoolElement;
@@ -779,6 +780,7 @@ namespace Q_A {
 	{
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
 		using namespace PDZ_MS_Parameter;
 
 		if (GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState)) == PDZ_End) {
@@ -1007,6 +1009,7 @@ namespace Q_A {
 	bool PollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
 
 		if (GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionState)) == PDZ_End) {
 			return true;
@@ -1175,6 +1178,7 @@ namespace Q_A {
 	bool PollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_StateCode;
+		using namespace QuestionNode_Struct;
 
 		unsigned int midI, midJ;
 
@@ -1226,6 +1230,7 @@ namespace Q_A {
 	bool PollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_StateCode;
+		using namespace QuestionNode_Struct;
 
 		unsigned int midI;
 
@@ -1308,6 +1313,7 @@ namespace Q_A {
 	bool PollingDrivenZeroRecycleMapFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 		using namespace PollingDriven_Struct;
 

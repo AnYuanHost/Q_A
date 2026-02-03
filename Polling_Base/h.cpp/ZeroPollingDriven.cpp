@@ -31,6 +31,7 @@ namespace Q_A {
     bool NewZeroPollingDrivenZeroFunction(Element& Domain, Element& Range)
     {
         using namespace QuestionNode_StateCode;
+        using namespace QuestionNode_Struct;
 
         Element ZeroElement;
 
@@ -152,6 +153,7 @@ namespace Q_A {
         {
             using namespace PDZ_KRS_Pipe_Struct;
             using namespace QuestionNode_StateCode;
+            using namespace QuestionNode_Struct;
             using namespace QuestionFlowMap_ReplacePackage;
 
             InitializeESMLibOrderFunction(EmptyElement, EmptyElement);

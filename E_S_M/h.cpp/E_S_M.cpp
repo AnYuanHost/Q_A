@@ -36,10 +36,12 @@ namespace Q_A {
 
 	void Element::operator&=(Element& Ele)
 	{
+		/*
 		if (!NullElementSetTest(*this, NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
 		}
+		*/
 
 		Size = Ele.Size;
 		KeySpace = Ele.KeySpace;
