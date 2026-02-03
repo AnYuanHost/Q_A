@@ -65,6 +65,7 @@ namespace Q_A {
 				constexpr unsigned int BSDMDM_NewAddress	= 1;
 				constexpr unsigned int BSDMDM_NextAddress	= 2;
 				constexpr unsigned int BSDMDM_OutTest		= 3;
+				constexpr unsigned int BSDMDM_Release		= 4;
 	}
 
 	bool BootstrapSolutionDictionariesManagerTest(Element& Ele, Set& S);
@@ -126,6 +127,75 @@ namespace Q_A {
 	bool ReleaseBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseBootstrapSolutionDictionariesManager;
+
+	namespace BootstrapSDMLoginoutDictionaries_Struct {
+		constexpr unsigned int BSDMLD_Order			= 0;
+		constexpr unsigned int BSDMLD_Parameter		= 1;
+			constexpr unsigned int BSDMLD_PageSize			= 0;
+			constexpr unsigned int BSDMLD_ExpandSize		= 1;
+			constexpr unsigned int BSDMLD_End				= 2;
+
+		constexpr unsigned int BSDMLD_OrderSize		= 3;
+			constexpr unsigned int BSDMLD_SuperIndex		= 0;
+			constexpr unsigned int BSDMLD_Dictionaries		= 1;
+			constexpr unsigned int BSDMLD_DictionariesMap	= 2;
+	}
+
+	bool BootstrapSDMLoginoutDictionariesTest(Element& Ele, Set& S);
+
+	extern Set BootstrapSDMLoginoutDictionaries;
+
+	bool NewBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewBootstrapSDMLoginoutDictionaries;
+
+	bool LoginBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginBootstrapSDMLoginoutDictionaries;
+
+	bool ZeroBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ZeroBootstrapSDMLoginoutDictionaries;
+
+	bool ReleaseBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseBootstrapSDMLoginoutDictionaries;
+
+	bool BootstrapSDMLoginoutDictionariesLoginFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapSDMLoginDictionariesLogin;
+
+	bool BootstrapSDMLoginoutDictionariesLogoutFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapSDMLoginoutDictionariesLogout;
+
+	namespace BootstrapBranchControl_Code {
+		constexpr unsigned int BBC_Normal			= 0;
+		constexpr unsigned int BBC_Login			= 1;
+		constexpr unsigned int BBC_Logout			= 2;
+		constexpr unsigned int BBC_Defragment		= 3;
+		constexpr unsigned int BBC_Release		= 4;
+	}
+
+	bool BootstrapBranchControlNormalTestFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapBranchControlNormalTest;
+
+	bool BootstrapBranchControlLoginTestFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapBranchControlLoginTest;
+
+	bool BootstrapBranchControlLogoutTestFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapBranchControlLogoutTest;
+
+	bool BootstrapBranchControlDefragmentTestFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapBranchControlDefragmentTest;
+
+	bool BootstrapBranchControlReleaseTestFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapBranchControlReleaseTest;
 
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range);

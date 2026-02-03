@@ -481,6 +481,14 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
 
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap), BSDMDM_Release)).MapActive(
+				EmptyElement,
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries)
+			);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap));
+
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_EmptyNumber))++;
 
 		return true;
@@ -817,6 +825,304 @@ namespace Q_A {
 	}
 
 	Map ReleaseBootstrapSolutionDictionariesManager(&NullElementSet, &BootstrapSolutionDictionariesManager, ReleaseBootstrapSolutionDictionariesManagerFunction);
+
+	bool BootstrapSDMLoginoutDictionariesTest(Element& Ele, Set& S)
+	{
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+
+		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (GetEleOrderSize(Ele) == 2) {
+				if (ElementOrderSetTest(GetEleOrder(Ele, BSDMLD_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele, BSDMLD_Parameter)) == 3) {
+						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDMLD_Parameter), BSDMLD_PageSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDMLD_Parameter), BSDMLD_ExpandSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDMLD_Parameter), BSDMLD_End), UIntSet)) {
+							return true;
+						}
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	Set BootstrapSDMLoginoutDictionares(EmptyElement, BootstrapSDMLoginoutDictionariesTest);
+
+	bool NewBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, BSDMLD_Parameter));
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize)) = 16;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize)) = 2;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End)) = 0;
+
+		return true;
+	}
+
+	Map NewBootstrapSDMLoginoutDictionaries(&NullElementSet, &NullElementSet, NewBootstrapSDMLoginoutDictionariesFunction);
+
+	bool LoginBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End));
+
+		if (End % PageSize == 0 &&
+			GetEleOrderSize(GetEleOrder(Range, BSDMLD_Order)) == End / PageSize) {
+			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize));
+			
+			unsigned int midI;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element NewOrder;
+
+			GetUIntElement(UIntElement) = (End / PageSize) + ExpandSize;
+			UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, BSDMLD_Order)); midI++) {
+				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, BSDMLD_Order), midI);
+			}
+
+			GetUIntElement(UIntElement) = BSDMLD_OrderSize * PageSize;
+			for (midI; midI < (End / PageSize) + ExpandSize; midI++) {
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
+			}
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDMLD_Order));
+			GetEleOrder(Range, BSDMLD_Order) &= NewOrder;
+		}
+
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), End / PageSize), (End % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex)
+			&= GetEleOrder(Domain, 0);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), End / PageSize), (End % PageSize) * BSDMLD_OrderSize + BSDMLD_Dictionaries)
+			&= GetEleOrder(Domain, 1);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), End / PageSize), (End % PageSize) * BSDMLD_OrderSize + BSDMLD_DictionariesMap)
+			&= GetEleOrder(Domain, 2);
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), BSDMLD_End))++;
+
+		return true;
+	}
+
+	Map LoginBootstrapSDMLoginoutDictionaries(&ElementOrderSet, &BootstrapSDMLoginoutDictionaries, LoginBootstrapSDMLoginoutDictionariesFunction);
+
+	bool ZeroBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+
+		unsigned int midI;
+
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, BSDMLD_Order)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Order), midI));
+		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDMLD_Order));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End)) = 0;
+
+		return true;
+	}
+
+	Map ZeroBootstrapSDMLoginoutDictionaries(&NullElementSet, &BootstrapSDMLoginoutDictionaries, ZeroBootstrapSDMLoginoutDictionariesFunction);
+
+	bool ReleaseBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End));
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDMLD_Parameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseBootstrapSDMLoginoutDictionaries(&NullElementSet, &BootstrapSDMLoginoutDictionaries, ReleaseBootstrapSDMLoginoutDictionariesFunction);
+
+	bool BootstrapSDMLoginoutDictionariesLoginFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+		using namespace BootstrapSolutionDictionariesManager_Struct;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_End));
+
+		unsigned int midI;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+
+		for (midI = 0; midI < End; midI++) {
+
+			LoginBootstrapSolutionDictionariesManagerFunction(
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
+					Range
+				);
+
+			SortBootstrapSolutionDictionariesManagerFunction(EmptyElement, Range);
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex);
+			GetEleOrder(ParaPair, 1) |= Range;
+
+			SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Address);
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) &= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_Dictionaries);
+
+			SetBootstrapSolutionDictionariesManagerDictionariesFunction(ParaPair, Range);
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) &= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_DictionariesMap);
+
+			SetBootstrapSolutionDictionariesManagerDictionariesFunction(ParaPair, Range);
+		}
+
+		ZeroBootstrapSDMLoginoutDictionariesFunction(EmptyElement, Domain);
+
+		return true;
+	}
+
+	Map BootstrapSDMLoginoutDictionariesLogin(&BootstrapSDMLoginoutDictionaries, &BootstrapSolutionDictionariesManager, BootstrapSDMLoginoutDictionariesLoginFunction);
+
+	bool BootstrapSDMLoginoutDictionariesLogoutFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+		using namespace BootstrapSolutionDictionariesManager_Struct;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_End));
+
+		unsigned int midI;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+
+		Element Dictionaries;
+		Element DictionariesMap;
+
+		for (midI = 0; midI < End; midI++) {
+
+			LogoutBootstrapSolutionDictionariesManagerFunction(
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
+				Range
+			);
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex));
+		}
+
+		return true;
+	}
+
+	Map BootstrapSDMLoginoutDictionariesLogout(&BootstrapSDMLoginoutDictionaries, &BootstrapSolutionDictionariesManager, BootstrapSDMLoginoutDictionariesLogoutFunction);
+
+	bool BootstrapBranchControlNormalTestFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapBranchControl_Code;
+
+		GetUIntElement(Range) = BBC_Normal;
+
+		return true;
+	}
+
+	Map BootstrapBranchControlNormalTest(&NullElementSet, &UIntSet, BootstrapBranchControlNormalTestFunction);
+
+	bool BootstrapBranchControlLoginTestFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapBranchControl_Code;
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_End)) == 0) {
+			return true;
+		}
+
+		GetUIntElement(Range) = BBC_Normal;
+
+		return true;
+	}
+
+	Map BootstrapBranchControlLoginTest(&BootstrapSDMLoginoutDictionaries, &UIntSet, BootstrapBranchControlLoginTestFunction);
+
+	bool BootstrapBranchControlLogoutTestFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapBranchControl_Code;
+		using namespace BootstrapSDMLoginoutDictionaries_Struct;
+		using namespace BootstrapSolutionDictionariesManager_Struct;
+
+		if (GetUIntElement(Range) != BBC_Normal) {
+			return true;
+		}
+
+		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), BSDMLD_Parameter), BSDMLD_End)) != 0) {
+			GetUIntElement(Range) = BBC_Logout;
+		}
+
+		return true;
+	}
+
+	Map BootstrapBranchControlLogoutTest(&OrderedPairSet, &UIntSet, BootstrapBranchControlLogoutTestFunction);
+
+	bool BootstrapBranchControlDefragmentTestFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapSolutionDictionariesManager_Struct;
+		using namespace BootstrapBranchControl_Code;
+		
+		if (GetUIntElement(Range) != BBC_Normal) {
+			return true;
+		}
+
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDM_Parameter), BSDM_EmptyNumber)) == 0) {
+			return true;
+		}
+
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDM_Parameter), BSDM_End)) /
+			GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDM_Parameter), BSDM_EmptyNumber)) < 4) {
+			GetUIntElement(Range) = BBC_Defragment;
+		}
+
+		return true;
+	}
+
+	Map BootstrapBranchControlDefragmentTest(&BootstrapSolutionDictionariesManager, &UIntSet, BootstrapBranchControlDefragmentTestFunction);
+
+	bool BootstrapBranchControlReleaseTestFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapBranchControl_Code;
+
+		if (GetBoolElement(Domain)) {
+			GetUIntElement(Range) = BBC_Release;
+		}
+
+		return true;
+	}
+
+	Map BootstrapBranchControlReleaseTest(&BoolSet, &UIntSet, BootstrapBranchControlReleaseTestFunction);
 
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range)

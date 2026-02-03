@@ -53,7 +53,8 @@ namespace Q_A {
 					SuperIndexSetTest (GetEleOrder(Ele, MapInformation), SuperIndexSet) &&
 					QuestionParameterNodeTest(GetEleOrder(Ele, DomainTree), QuestionParameterNode) &&
 					QuestionParameterNodeTest(GetEleOrder(Ele, RangeTree), QuestionParameterNode) &&
-					UIntSetTest(GetEleOrder(Ele, MapActiveState), UIntSet)){
+					UIntSetTest(GetEleOrder(Ele, MapActiveState), UIntSet) &&
+					SuperIndexSetTest(GetEleOrder(Ele, SuperIndex), SuperIndexSet)){
 					unsigned int midI, PageSize;
 					PageSize = GetEleOrderSize(GetEleOrder(Ele, AntecedentQuestionOrder));
 					for (midI = 0; midI < PageSize; midI++) {

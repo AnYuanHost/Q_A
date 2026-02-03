@@ -11,8 +11,9 @@ namespace Q_A {
 		constexpr unsigned int DomainTree					= 3;
 		constexpr unsigned int RangeTree					= 4;
 		constexpr unsigned int MapActiveState				= 5;
-		constexpr unsigned int LastAddress					= 6;
-		constexpr unsigned int NextAddress					= 7;
+		constexpr unsigned int LastAddress				= 6;
+		constexpr unsigned int NextAddress				= 7;
+		constexpr unsigned int SuperIndex					= 8;
 	}
 
 	namespace QuestionNode_StateCode {
