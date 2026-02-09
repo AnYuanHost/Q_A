@@ -81,6 +81,12 @@ constexpr unsigned int		EESGetMap		= 4;
 		constexpr unsigned int		EENextAddress		= 7;
 	}
 
+	namespace ElementOccupy_Code {
+		constexpr unsigned int EO_Free		= 0;
+		constexpr unsigned int EO_Occupy	= 1;
+		constexpr unsigned int EO_Read		= 2;
+	}
+
 	bool ElementEnvironmentSearcherTest(Element& Ele, Set& S);
 
 	extern Set ElementEnvironmentSearcher;

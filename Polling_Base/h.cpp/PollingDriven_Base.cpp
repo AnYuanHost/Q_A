@@ -461,6 +461,210 @@ namespace Q_A {
 
 	Map ReadPollingDrivenManager(&OrderedPairSet, &NullElementSet, ReadPollingDrivenManagerFunction);
 
+	bool RecursionPollingDrivenNodeOccupyTestFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size == 0) {
+			if (GetEleOrder(GetEleOrder(Domain, 0), 0).Size == 0) {
+				return true;
+			}
+			else {
+				GetEleOrder(GetEleOrder(Domain, 3), 0) |= GetEleOrder(GetEleOrder(Domain, 0), 0);
+				GetEleOrder(GetEleOrder(Domain, 3), 1) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
+				GetEleOrder(GetEleOrder(Domain, 3), 2) |= GetEleOrder(Domain, 1);
+				GetOccupyElementEnvironmentSearcherFunction(GetEleOrder(Domain, 3), GetEleOrder(Domain, 4));
+
+				if (GetBoolElement(GetEleOrder(Domain, 4)) == true) {
+					GetBoolElement(Range) = true;
+				}
+			}
+		}
+		else {
+			unsigned int midI;
+
+			Element ParaOrder;
+			GetUIntElement(GetEleOrder(Domain, 3)) = 4;
+			UIntNewElementOrderFunction(GetEleOrder(Domain, 3), ParaOrder);
+
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
+				GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
+				RecursionPollingDrivenNodeOccupyTestFunction(ParaOrder, Range);
+
+				if (GetBoolElement(Range) == true) {
+					break;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	Map RecursionPollingDrivenNodeOccupyTest(&ElementOrderSet, &BoolSet, RecursionPollingDrivenNodeOccupyTestFunction);
+
+	bool PollingDrivenNodeOccupyTestFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+
+		GetBoolElement(Range) = false;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 4;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element RecursionParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, RecursionParaOrder);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), DomainTree);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaOrder, 2) |= UIntElement;
+		GetEleOrder(ParaOrder, 3) |= RecursionParaOrder;
+		RecursionPollingDrivenNodeOccupyTestFunction(ParaOrder, Range);
+
+		if (GetBoolElement(Range) == true) {
+			return true;
+		}
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), RangeTree);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+		GetEleOrder(ParaOrder, 2) |= UIntElement;
+		GetEleOrder(ParaOrder, 3) |= RecursionParaOrder;
+		RecursionPollingDrivenNodeOccupyTestFunction(ParaOrder, Range);
+
+		return true;
+	}
+
+	Map PollingDrivenNodeOccupyTest(&OrderedPairSet, &BoolSet, PollingDrivenNodeOccupyTestFunction);
+
+	bool RecursionPollingDrivenNodeOccupyFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size == 0) {
+			if (GetEleOrder(GetEleOrder(Domain, 0), 0).Size == 0) {
+				return true;
+			}
+			else {
+				GetEleOrder(GetEleOrder(Domain, 2), 0) |= GetEleOrder(GetEleOrder(Domain, 0), 0);
+				GetEleOrder(GetEleOrder(Domain, 2), 1) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
+				OccupyElementEnvironmentSearcherFunction(GetEleOrder(Domain, 2), Range);
+			}
+
+			return true;
+		}
+		else {
+			Element ParaOrder;
+			GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), 2)) = 3;
+			UIntNewElementOrderFunction(GetEleOrder(GetEleOrder(Domain, 1), 2), ParaOrder);
+
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
+				RecursionPollingDrivenNodeOccupyFunction(ParaOrder, Range);
+			}
+		}
+
+		return true;
+	}
+
+	Map RecursionPollingDrivenNodeOccupy(&ElementOrderSet, &ElementEnvironmentSearcher, RecursionPollingDrivenNodeOccupyFunction);
+
+	bool PollingDrivenNodeOccupyFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element RecursionParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, RecursionParaOrder);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, DomainTree);
+		GetEleOrder(ParaOrder, 1) |= UIntElement;
+		GetEleOrder(ParaOrder, 2) |= RecursionParaOrder;
+		RecursionPollingDrivenNodeOccupyFunction(ParaOrder, Range);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, RangeTree);
+		GetEleOrder(ParaOrder, 1) |= UIntElement;
+		GetEleOrder(ParaOrder, 2) |= RecursionParaOrder;
+		RecursionPollingDrivenNodeOccupyFunction(ParaOrder, Range);
+
+		return true;
+	}
+
+	Map PollingDrivenNodeOccupy(&QuestionNodeSet, &ElementEnvironmentSearcher, PollingDrivenNodeOccupyFunction);
+
+	bool RecursionPollingDrivenNodeRelieveOccupyFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size == 0) {
+			if (GetEleOrder(GetEleOrder(Domain, 0), 0).Size == 0) {
+				return true;
+			}
+			else {
+				GetEleOrder(GetEleOrder(Domain, 2), 0) |= GetEleOrder(GetEleOrder(Domain, 0), 0);
+				GetEleOrder(GetEleOrder(Domain, 2), 1) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
+				RelieveOccupyElementEnvironmentSearcherFunction(GetEleOrder(Domain, 2), Range);
+			}
+		}
+		else {
+			Element ParaOrder;
+			GetUIntElement(GetEleOrder(Domain, 1)) = 3;
+			UIntNewElementOrderFunction(GetEleOrder(Domain, 1), ParaOrder);
+
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
+				RecursionPollingDrivenNodeRelieveOccupyFunction(ParaOrder, Range);
+			}
+		}
+
+		return true;
+	}
+
+	Map RecursionPollingDrivenNodeRelieveOccupy(&ElementOrderSet, &ElementEnvironmentSearcher, RecursionPollingDrivenNodeRelieveOccupyFunction);
+
+	bool PollingDrivenNodeRelieveOccupyFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element RecursionParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, RecursionParaOrder);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, DomainTree);
+		GetEleOrder(ParaOrder, 1) |= UIntElement;
+		GetEleOrder(ParaOrder, 2) |= RecursionParaOrder;
+		RecursionPollingDrivenNodeRelieveOccupyFunction(ParaOrder, Range);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, RangeTree);
+		GetEleOrder(ParaOrder, 1) |= UIntElement;
+		GetEleOrder(ParaOrder, 2) |= RecursionParaOrder;
+		RecursionPollingDrivenNodeRelieveOccupyFunction(ParaOrder, Range);
+
+		return true;
+	}
+
+	Map PollingDrivenNodeRelieveOccupy(&QuestionNodeSet, &ElementEnvironmentSearcher, PollingDrivenNodeRelieveOccupyFunction);
+
 	bool AddPollingDrivenManagerFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;

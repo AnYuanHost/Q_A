@@ -907,7 +907,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map GetOccupyElementEnvironmentSearcher(&ElementOrderSet, &BoolSet, GetOccupyElementEnvironmentSearcherFunction);
+	Map GetOccupyElementEnvironmentSearcher(&ElementOrderSet, &UIntSet, GetOccupyElementEnvironmentSearcherFunction);
 
 	bool PutOccupyElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{
@@ -967,6 +967,8 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 		PutOccupyElementEnvironmentSearcherFunction(DomainOrder, Range);
 
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 2));
+
 		ReleaseElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
 
 		return true;
@@ -990,6 +992,8 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		GetEleOrder(DomainOrder, 1) |= GetEleOrder(Domain, 1);
 
 		PutOccupyElementEnvironmentSearcherFunction(DomainOrder, Range);
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(DomainOrder, 2));
 

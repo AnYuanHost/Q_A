@@ -65,11 +65,12 @@ namespace Q_A {
 			constexpr unsigned int BSDM_DictionariesSuperIndex		= 0;
 			constexpr unsigned int BSDM_Dictionaries				= 1;
 			constexpr unsigned int BSDM_DictionariesMap			= 2;
-				constexpr unsigned int BSDMDM_Read		= 0;
-				constexpr unsigned int BSDMDM_NewAddress	= 1;
-				constexpr unsigned int BSDMDM_NextAddress	= 2;
-				constexpr unsigned int BSDMDM_OutTest		= 3;
-				constexpr unsigned int BSDMDM_Release		= 4;
+				constexpr unsigned int BSDMDM_Read					= 0;
+				constexpr unsigned int BSDMDM_NewAddress			= 1;
+				constexpr unsigned int BSDMDM_NextAddress			= 2;
+				constexpr unsigned int BSDMDM_ReleaseAddress		= 3;
+				constexpr unsigned int BSDMDM_OutTest				= 4;
+				constexpr unsigned int BSDMDM_Release				= 5;
 	}
 
 	bool BootstrapSolutionDictionariesManagerTest(Element& Ele, Set& S);
@@ -205,19 +206,23 @@ namespace Q_A {
 
 	}
 
-	extern Element BootstrapNormalInspireMapInformation;
+	extern Element BootstrapInspireMapInformation;
 
-	bool InitializeBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range);
+	bool InitializeBootstrapInspireMapInformationFunction(Element& Domain, Element& Range);
 
-	extern Map InitializeBootstrapNormalInspireMapInformation;
+	extern Map InitializeBootstrapInspireMapInformation;
 
-	bool ReleaseBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range);
+	bool ReleaseBootstrapInspireMapInformationFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseBootstrapNormalInspireMapInformation;
+	extern Map ReleaseBootstrapInspireMapInformation;
 
-	bool BootstrapNormalCatchFunction(Element& Domain, Element& Range);
+	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range);
 
-	extern Map BootstrapNormalCatch;
+	extern Map BootstrapCatchInspire;
+
+	bool BootstrapConstructSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapConstructSolution;
 
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range);

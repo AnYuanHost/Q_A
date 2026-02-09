@@ -1128,46 +1128,165 @@ namespace Q_A {
 
 	Map BootstrapBranchControlReleaseTest(&BoolSet, &UIntSet, BootstrapBranchControlReleaseTestFunction);
 
-	bool InitializeBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range)
+	Element BootstrapInspireMapInformation;
+
+	bool InitializeBootstrapInspireMapInformationFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		Element Information;
-		GetUIntElement(UIntElement) = 10;
-		ResizeElementFunction(UIntElement, Information);
+		GetUIntElement(UIntElement) = 20;
+		ResizeElementFunction(UIntElement, BootstrapInspireMapInformation);
 
-		
+		memcpy_s(BootstrapInspireMapInformation.KeySpace, 20,
+			(char*)"BootstrapInspireMap", 20);
 
 		return true;
 	}
 
-	Map InitializeBootstrapNormalInspireMapInformation(&NullElementSet, &NullElementSet, InitializeBootstrapNormalInspireMapInformationFunction);
+	Map InitializeBootstrapInspireMapInformation(&NullElementSet, &NullElementSet, InitializeBootstrapInspireMapInformationFunction);
 
-	bool ReleaseBootstrapNormalInspireMapInformationFunction(Element& Domain, Element& Range)
+	bool ReleaseBootstrapInspireMapInformationFunction(Element& Domain, Element& Range)
 	{
+		ReleaseElementFunction(EmptyElement, BootstrapInspireMapInformation);
+
 		return true;
 	}
 
-	Map ReleaseBootstrapNormalInspireMapInformation(&NullElementSet, &NullElementSet, ReleaseBootstrapNormalInspireMapInformationFunction);
+	Map ReleaseBootstrapInspireMapInformation(&NullElementSet, &NullElementSet, ReleaseBootstrapInspireMapInformationFunction);
 
-	bool BootstrapNormalCatchFunction(Element& Domain, Element& Range)
+	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
+		using namespace BootstrapSolutionDictionariesManager_Struct;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
 		Element NodeAddress;
 		NewUIntElementFunction(EmptyElement, NodeAddress);
+		Element NextAddress;
+		NewUIntElementFunction(EmptyElement, NextAddress);
 
+		Element SolutionAddress;
 
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element Node;
+
+		unsigned int midI;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_End));
+
+		FirstPendingQuestionFlowMapFunction(GetEleOrder(Domain, 0), NodeAddress);
+
+		GetEleOrder(Range, 0) |= EmptyElement;
+
+		while (GetUIntElement(NodeAddress) != UINT_MAX) {
+			GetEleOrder(ParaPair, 0) |= NodeAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
+			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
+
+			GetEleOrder(ParaPair, 0) |= NodeAddress;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			ReadQuestionFlowMapFunction(ParaPair, Node);
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Node, MapInformation);
+			
+			for (midI = 0; midI < End; midI++) {
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap), BSDMDM_NewAddress)).MapActive(
+						EmptyElement,
+						SolutionAddress
+					);
+
+				GetEleOrder(ParaPair, 0) |= SolutionAddress;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap), BSDMDM_OutTest)).MapActive(
+						ParaPair,
+						BoolElement
+					);
+
+				if (GetBoolElement(BoolElement)) {
+					GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap), BSDMDM_ReleaseAddress)).MapActive(
+							EmptyElement,
+							SolutionAddress
+						);
+
+					continue;
+				}
+
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap), BSDMDM_Read)).MapActive(
+						ParaPair,
+						GetEleOrder(Range, 1)
+					);
+
+				GetEleOrder(Range, 0) |= Node;
+
+				break;
+			}
+
+			ZeroElementFunction(EmptyElement, Node);
+
+			GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
+
+			if (midI != End) {
+				break;
+			}
+		}
 
 		return true;
 	}
 
-	Map BootstrapNormalCatch(&OrderedPairSet, &OrderedPairSet, BootstrapNormalCatchFunction);
+	Map BootstrapCatchInspire(&OrderedPairSet, &OrderedPairSet, BootstrapCatchInspireFunction);
+
+	bool BootstrapConstructSolutionFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionFactory_Struct;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+		PollingDrivenNodeOccupyTestFunction(ParaPair, BoolElement);
+
+		if (GetBoolElement(BoolElement) == true) {
+			return true;
+		}
+
+
+
+		Element SolutionFactoryElement;
+		NewSolutionFactoryFunction(EmptyElement, SolutionFactoryElement);
+
+		Element QuestionQuoteMap;
+		NewQuoteQuestionFlowMapFunction(EmptyElement, QuestionQuoteMap);
+
+		
+
+		SetSolutionFactoryMatchMapFunction(QuestionQuoteMap, SolutionFactoryElement);
+
+		ReleaseQuoteQuestionFlowMapFunction(EmptyElement, QuestionQuoteMap);
+
+		ReleaseSolutionFactoryFunction(EmptyElement, SolutionFactoryElement);
+
+		return true;
+	}
+
+	Map BootstrapConstructSolution(&ElementOrderSet, &NullElementSet, BootstrapConstructSolutionFunction);
 
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range)

@@ -2,6 +2,7 @@
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"QuestionNode_Base.h"
 #include"MapSearcher/h.cpp/UniversalMapSearcher.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 
 namespace Q_A {
 	namespace PollingDriven_Struct {
@@ -156,6 +157,30 @@ namespace Q_A {
 	bool ReadPollingDrivenManagerFunction(Element& Domain, Element& Range);
 
 	extern Map ReadPollingDrivenManager;
+
+	bool RecursionPollingDrivenNodeOccupyTestFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionPollingDrivenNodeOccupyTest;
+
+	bool PollingDrivenNodeOccupyTestFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenNodeOccupyTest;
+
+	bool RecursionPollingDrivenNodeOccupyFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionPollingDrivenNodeOccupy;
+
+	bool PollingDrivenNodeOccupyFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenNodeOccupy;
+
+	bool RecursionPollingDrivenNodeRelieveOccupyFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionPollingDrivenNodeRelieveOccupy;
+
+	bool PollingDrivenNodeRelieveOccupyFunction(Element& Domain, Element& Range);
+
+	extern Map PollingDrivenNodeRelieveOccupy;
 
 	bool AddPollingDrivenManagerFunction(Element& Domain, Element& Range);
 
