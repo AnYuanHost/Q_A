@@ -1256,18 +1256,10 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		Element BoolElement;
-		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element NodeAddress;
+		NewUIntElementFunction(EmptyElement, NodeAddress);
 
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
-		PollingDrivenNodeOccupyTestFunction(ParaPair, BoolElement);
-
-		if (GetBoolElement(BoolElement) == true) {
-			return true;
-		}
-
-
+		Element ZeroNode;
 
 		Element SolutionFactoryElement;
 		NewSolutionFactoryFunction(EmptyElement, SolutionFactoryElement);
@@ -1275,9 +1267,18 @@ namespace Q_A {
 		Element QuestionQuoteMap;
 		NewQuoteQuestionFlowMapFunction(EmptyElement, QuestionQuoteMap);
 
-		
+		ExpandQuestionFlowMapFunction(QuestionQuoteMap, NodeAddress);
+
+		ZeroNode |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 0) |= NodeAddress;
+		GetEleOrder(ParaPair, 1) &= ZeroNode;
+		PutQuestionFlowMapFunction(ParaPair, QuestionQuoteMap);
 
 		SetSolutionFactoryMatchMapFunction(QuestionQuoteMap, SolutionFactoryElement);
+
+		SetSolutionFactorySolutionInformationFunction(GetEleOrder(Domain, 1), SolutionFactoryElement);
+
+		SolutionFactoryCopyInformationFunction(EmptyElement, SolutionFactoryElement);
 
 		ReleaseQuoteQuestionFlowMapFunction(EmptyElement, QuestionQuoteMap);
 

@@ -42,6 +42,25 @@ namespace Q_A {
 
 	extern Map SolutionFactoryCopyInformation;
 
+	namespace RSFCRIF_Parameter {
+		constexpr unsigned int Domain_QuestionNodeOrder			= 0;
+		constexpr unsigned int Domain_LanguageNodeOrder			= 1;
+		constexpr unsigned int Domain_ParaPair					= 2;
+		constexpr unsigned int Domain_UIntElement				= 3;
+		constexpr unsigned int Domain_ZeroElement				= 4;
+
+		constexpr unsigned int Range_SolutionParameterDictionaries		= 0;
+		constexpr unsigned int Range_SolutionContextDictionaries		= 1;
+	}
+
+	bool RecursionSolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionSolutionFactoryConstructRealityInformation;
+
+	bool SolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range);
+	
+	extern Map SolutionFactoryConstructRealityInformation;
+
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionFactory;

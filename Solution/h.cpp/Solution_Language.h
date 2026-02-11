@@ -94,12 +94,13 @@ namespace Q_A {
 			constexpr unsigned int SLPD_End				= 1;
 			constexpr unsigned int SLPD_ExpandSize		= 2;
 
-			constexpr unsigned int SLPD_OrderSize = 5;
+			constexpr unsigned int SLPD_OrderSize = 6;
 			constexpr unsigned int SLPD_LanguageParameter		= 0;
 			constexpr unsigned int SLPD_BaseInformation			= 1;
 			constexpr unsigned int SLPD_ContextInformation		= 2;
 			constexpr unsigned int SLPD_LoginOutState			= 3;
 			constexpr unsigned int SLPD_Information				= 4;
+			constexpr unsigned int SLPD_FirstAddress			= 5;
 	}
 
 	bool SolutionLanguageParameterDictionariesTest(Element& Ele, Set& S);
@@ -165,6 +166,14 @@ namespace Q_A {
 	bool SortSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SortSolutionLanguageParameterDictionaries;
+
+	bool RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction(Element& Domain, Element& Range);
+
+	extern Map RecursionSolutionLanguageParameterDictionariesCalculateFirstAddress;
+
+	bool SolutionLanguageParameterDictionariesCalculateFirstAddressFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageParameterDictionariesCalculateFirstAddress;
 
 	bool InformationConstructSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 

@@ -1004,6 +1004,152 @@ namespace Q_A {
 
 	Map SortSolutionLanguageParameterDictionaries(&NullElementSet, &SolutionLanguageParameterDictionaries, SortSolutionLanguageParameterDictionariesFunction);
 
+	bool RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 0).Size == 0) {
+			if (GetEleOrder(GetEleOrder(Domain, 0), 1).Size == 0) {
+				return true;
+			}
+			else {
+				GetEleOrder(GetEleOrder(Domain, 2), 0) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
+				GetEleOrder(GetEleOrder(Domain, 2), 1) |= GetEleOrder(Domain, 1);
+				ElementEqualFunction(GetEleOrder(Domain, 2), GetEleOrder(Domain, 3));
+
+				return true;
+			}
+		}
+		else {
+			Element ParaOrder;
+			GetUIntElement(GetEleOrder(Domain, 4)) = 5;
+			UIntNewElementOrderFunction(GetEleOrder(Domain, 4), ParaOrder);
+
+			GetUIntElement(GetEleOrder(Domain, 5))++;
+
+			unsigned int midI;
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
+				((unsigned int*)Range.KeySpace)[GetUIntElement(GetEleOrder(Domain, 5)) - 1] = midI;
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
+				GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
+				GetEleOrder(ParaOrder, 4) |= GetEleOrder(Domain, 4);
+				GetEleOrder(ParaOrder, 5) |= GetEleOrder(Domain, 5);
+				RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction(ParaOrder, Range);
+
+				if (GetBoolElement(GetEleOrder(Domain, 3))) {
+					break;
+				}
+			}
+
+			if (midI == GetEleOrderSize(GetEleOrder(Domain, 0))) {
+				((unsigned int*)Range.KeySpace)[GetUIntElement(GetEleOrder(Domain, 5)) - 1] = UINT_MAX;
+				GetUIntElement(GetEleOrder(Domain, 5))--;
+			}
+		}
+
+		return true;
+	}
+
+	Map RecursionSolutionLanguageParameterDictionariesCalculateFirstAddress(&ElementOrderSet, &UniversalSet, RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction);
+
+	bool SolutionLanguageParameterDictionariesCalculateFirstAddressFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		using namespace QuestionNode_Struct;
+		using namespace SolutionLanguageNodeOrder_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+		GetUIntElement(UIntElement) = End;
+
+		unsigned int NodeEnd = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_End));
+		unsigned int NodePageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_PageSize));
+
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLPD_FirstAddress));
+
+		Element UIntArray;
+		GetUIntElement(UIntElement) = sizeof(unsigned int) * 64;
+		ResizeElementFunction(UIntElement, UIntArray);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 6;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element Depth;
+		NewUIntElementFunction(EmptyElement, Depth);
+
+		unsigned int midI, midJ, midK;
+
+		GetBoolElement(BoolElement) = false;
+
+		for (midI = 0; midI < End; midI++) {
+			for (midK = 0; midK < NodeEnd; midK++) {
+				for (midJ = 0; midJ < 64; midJ++) {
+					((unsigned int*)UIntArray.KeySpace)[midJ] = UINT_MAX;
+				}
+
+				GetUIntElement(Depth) = 0;
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, SLNO_Order), midK / NodePageSize), midK % NodePageSize), DomainTree);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_Information);
+				GetEleOrder(ParaOrder, 2) |= ParaPair;
+				GetEleOrder(ParaOrder, 3) |= BoolElement;
+				GetEleOrder(ParaOrder, 4) |= UIntElement;
+				GetEleOrder(ParaOrder, 5) |= Depth;
+				RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction(ParaOrder, UIntArray);
+
+				if (GetUIntElement(Depth) != 0) {
+					GetUIntElement(UIntElement) = GetUIntElement(Depth) * sizeof(unsigned int);
+					ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI));
+					for (midJ = 0; midJ < GetUIntElement(Depth); midJ++) {
+						((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[midJ] =
+							((unsigned int*)UIntArray.KeySpace)[midJ];
+					}
+
+					break;
+				}
+				else {
+					GetUIntElement(Depth) = 0;
+
+					GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Domain, SLNO_Order), midK / NodePageSize), midK % NodePageSize), RangeTree);
+					GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_Information);
+					GetEleOrder(ParaOrder, 2) |= ParaPair;
+					GetEleOrder(ParaOrder, 3) |= BoolElement;
+					GetEleOrder(ParaOrder, 4) |= UIntElement;
+					GetEleOrder(ParaOrder, 5) |= Depth;
+					RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction(ParaOrder, UIntArray);
+
+					if (GetUIntElement(Depth) != 0) {
+						GetUIntElement(UIntElement) = GetUIntElement(Depth) * sizeof(unsigned int);
+						ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI));
+						for (midJ = 0; midJ < GetUIntElement(Depth); midJ++) {
+							((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[midJ] =
+								((unsigned int*)UIntArray.KeySpace)[midJ];
+						}
+
+						break;
+					}
+				}
+			}
+		}
+
+		return true;
+	}
+
+	Map SolutionLanguageParameterDictionariesCalculateFirstAddress(&SolutionLanguageNodeOrder, &SolutionLanguageParameterDictionaries, SolutionLanguageParameterDictionariesCalculateFirstAddressFunction);
+
 	bool InformationConstructSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
