@@ -1109,10 +1109,13 @@ namespace Q_A {
 				RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction(ParaOrder, UIntArray);
 
 				if (GetUIntElement(Depth) != 0) {
-					GetUIntElement(UIntElement) = GetUIntElement(Depth) * sizeof(unsigned int);
+					GetUIntElement(UIntElement) = (GetUIntElement(Depth) + 1) * sizeof(unsigned int);
 					ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI));
+
+					((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[0] = midK * 2;
+
 					for (midJ = 0; midJ < GetUIntElement(Depth); midJ++) {
-						((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[midJ] =
+						((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[midJ + 1] =
 							((unsigned int*)UIntArray.KeySpace)[midJ];
 					}
 
@@ -1132,10 +1135,13 @@ namespace Q_A {
 					RecursionSolutionLanguageParameterDictionariesCalculateFirstAddressFunction(ParaOrder, UIntArray);
 
 					if (GetUIntElement(Depth) != 0) {
-						GetUIntElement(UIntElement) = GetUIntElement(Depth) * sizeof(unsigned int);
+						GetUIntElement(UIntElement) = (GetUIntElement(Depth) + 1) * sizeof(unsigned int);
 						ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI));
+
+						((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[0] = midK * 2 + 1;
+
 						for (midJ = 0; midJ < GetUIntElement(Depth); midJ++) {
-							((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[midJ] =
+							((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[midJ + 1] =
 								((unsigned int*)UIntArray.KeySpace)[midJ];
 						}
 
@@ -1242,6 +1248,24 @@ namespace Q_A {
 	}
 
 	Map CopySolutionLanguageParameterDictionaries(&SolutionLanguageParameterDictionaries, &SolutionLanguageParameterDictionaries, CopySolutionLanguageParameterDictionariesFunction);
+
+	bool SolutionLanguageParameterDictionariesNormalInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+
+		unsigned int midI;
+		for (midI = 0; midI < End; midI++) {
+			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_BaseInformation),
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_Information));
+		}
+
+		return true;
+	}
+
+	Map SolutionLanguageParameterDictionariesNormalInformation(&NullElementSet, &SolutionLanguageParameterDictionaries, SolutionLanguageParameterDictionariesNormalInformationFunction);
 
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{

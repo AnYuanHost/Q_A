@@ -8,10 +8,11 @@
 namespace Q_A {
 	namespace SolutionFactory_Struct {
 		constexpr unsigned int SF_SolutionInformation			= 0;
-		constexpr unsigned int SF_MatchMap						= 1;
-		constexpr unsigned int SF_ParameterInformation			= 2;
-		constexpr unsigned int SF_Solution						= 3;
-		constexpr unsigned int SF_InformationCreaterSuperIndex	= 4;
+		constexpr unsigned int SF_QuestionFlowMap				= 1;
+		constexpr unsigned int SF_MatchMap						= 2;
+		constexpr unsigned int SF_ParameterInformation			= 3;
+		constexpr unsigned int SF_Solution						= 4;
+		constexpr unsigned int SF_InformationCreaterSuperIndex	= 5;
 	}
 
 	bool SolutionFactoryTest(Element& Ele, Set& S);
@@ -25,6 +26,10 @@ namespace Q_A {
 	bool SetSolutionFactorySolutionInformationFunction(Element& Domain, Element& Range);
 
 	extern Map SetSolutionFactorySolutionInformation;
+
+	bool SetSolutionFactoryQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetSolutionFactoryQuestionFlowMap;
 
 	bool SetSolutionFactoryMatchMapFunction(Element& Domain, Element& Range);
 
@@ -43,14 +48,10 @@ namespace Q_A {
 	extern Map SolutionFactoryCopyInformation;
 
 	namespace RSFCRIF_Parameter {
-		constexpr unsigned int Domain_QuestionNodeOrder			= 0;
-		constexpr unsigned int Domain_LanguageNodeOrder			= 1;
-		constexpr unsigned int Domain_ParaPair					= 2;
-		constexpr unsigned int Domain_UIntElement				= 3;
-		constexpr unsigned int Domain_ZeroElement				= 4;
-
-		constexpr unsigned int Range_SolutionParameterDictionaries		= 0;
-		constexpr unsigned int Range_SolutionContextDictionaries		= 1;
+		constexpr unsigned int Domain_NodeParameter		= 0;
+		constexpr unsigned int Domain_Depth				= 1;
+		constexpr unsigned int Domain_UInt				= 2;
+		constexpr unsigned int Domain_Address			= 3;
 	}
 
 	bool RecursionSolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range);
@@ -60,6 +61,22 @@ namespace Q_A {
 	bool SolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range);
 	
 	extern Map SolutionFactoryConstructRealityInformation;
+
+	bool SolutionFactoryConstructRealityNodeFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactoryConstructRealityNode;
+
+	bool SolutionFactoryConstructSecoundNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactoryConstructSecoundNodeOrder;
+
+	bool SolutionFactorySecoundNodeOrderInlinkConstructFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactorySecoundNodeOrderAddressCreater;
+
+	bool SolutionFactorySecoundNodeOrderAPLinkConstructFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactorySecoundNodeOrderAPLinkConstruct;
 
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
 

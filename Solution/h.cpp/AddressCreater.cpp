@@ -47,7 +47,7 @@ namespace Q_A {
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 1) {
-				if (UIntSetTest(GetEleOrder(Ele, ACM_BaseAddress), UIntSet)) {
+				if (QuestionFlowMapTest(GetEleOrder(Ele, ACM_QuestionFlowMap), UIntSet)) {
 					return true;
 				}
 			}
@@ -66,26 +66,13 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 1;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
-		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, ACM_BaseAddress));
-
 		return true;
 	}
 
 	Map NewAddressCreaterManager(&NullElementSet, &NullElementSet, NewAddressCreaterManagerFunction);
 
-	bool SetAddressCreaterManagerBaseAddressFunction(Element& Domain, Element& Range)
-	{
-		GetUIntElement(GetEleOrder(Range, ACM_BaseAddress)) = GetUIntElement(Domain);
-
-		return true;
-	}
-
-	Map SetAddressCreaterManagerBaseAddress(&UIntSet, &AddressCreaterManager, SetAddressCreaterManagerBaseAddressFunction);
-
 	bool ReleaseAddressCreaterManagerFunction(Element& Domain, Element& Range)
 	{
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ACM_BaseAddress));
-
 		ReleaseElementFunction(EmptyElement, Range);
 
 		return true;
@@ -95,18 +82,32 @@ namespace Q_A {
 
 	bool NextAddressCreaterManagerFunction(Element& Domain, Element& Range)
 	{
+		using namespace AddressCreaterManager_Struct;
+
 		UIntNewElementOrderFunction(GetEleOrder(Domain, 0), Range);
 
 		unsigned int midI;
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, 0)); midI++) {
 			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, midI));
-			GetUIntElement(GetEleOrder(Range, midI)) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), ACM_BaseAddress)) + midI;
+			ExpandQuestionFlowMapFunction(GetEleOrder(GetEleOrder(Domain, 1), ACM_QuestionFlowMap), GetEleOrder(Range, midI));
 		}
-
-		GetUIntElement(GetEleOrder(GetEleOrder(Domain, 1), ACM_BaseAddress)) += midI;
 
 		return true;
 	}
 
 	Map NextAddressCreaterManager(&OrderedPairSet, &NullElementSet, NextAddressCreaterManagerFunction);
+
+	bool ReleaseAddressOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseAddressOrder(&NullElementSet, &ElementOrderSet, ReleaseAddressOrderFunction);
 }

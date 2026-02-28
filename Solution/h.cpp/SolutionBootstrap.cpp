@@ -1255,6 +1255,8 @@ namespace Q_A {
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
 
 		Element NodeAddress;
 		NewUIntElementFunction(EmptyElement, NodeAddress);
@@ -1264,23 +1266,21 @@ namespace Q_A {
 		Element SolutionFactoryElement;
 		NewSolutionFactoryFunction(EmptyElement, SolutionFactoryElement);
 
-		Element QuestionQuoteMap;
-		NewQuoteQuestionFlowMapFunction(EmptyElement, QuestionQuoteMap);
+		Element QuestionOrder;
+		GetUIntElement(UIntElement) = 1;
+		UIntNewElementOrderFunction(UIntElement, QuestionOrder);
 
-		ExpandQuestionFlowMapFunction(QuestionQuoteMap, NodeAddress);
-
-		ZeroNode |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 0) |= NodeAddress;
-		GetEleOrder(ParaPair, 1) &= ZeroNode;
-		PutQuestionFlowMapFunction(ParaPair, QuestionQuoteMap);
-
-		SetSolutionFactoryMatchMapFunction(QuestionQuoteMap, SolutionFactoryElement);
+		SetSolutionFactoryMatchMapFunction(QuestionOrder, SolutionFactoryElement);
 
 		SetSolutionFactorySolutionInformationFunction(GetEleOrder(Domain, 1), SolutionFactoryElement);
 
 		SolutionFactoryCopyInformationFunction(EmptyElement, SolutionFactoryElement);
 
-		ReleaseQuoteQuestionFlowMapFunction(EmptyElement, QuestionQuoteMap);
+		SolutionLanguageParameterDictionariesNormalInformationFunction(EmptyElement, 
+			GetEleOrder(GetEleOrder(SolutionFactoryElement, SF_ParameterInformation), SL_SecoundMapParameter));
+
+		GetSolutionFactoryMatchMapFunction(SolutionFactoryElement, QuestionOrder);
+		ReleaseElementFunction(EmptyElement, QuestionOrder);
 
 		ReleaseSolutionFactoryFunction(EmptyElement, SolutionFactoryElement);
 

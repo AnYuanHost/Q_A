@@ -1280,8 +1280,6 @@ namespace Q_A {
             unsigned int Score1, Score2;
             Element ElePointer;
 
-            unsigned int midI;
-
             Score1 = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 4), 0));
             Score2 = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 4), 1));
 

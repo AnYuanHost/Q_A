@@ -183,6 +183,10 @@ namespace Q_A {
 
 	extern Map CopySolutionLanguageParameterDictionaries;
 
+	bool SolutionLanguageParameterDictionariesNormalInformationFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageParameterDictionariesNormalInformation;
+
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionLanguageParameterDictionaires;

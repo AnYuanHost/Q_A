@@ -17,7 +17,7 @@ namespace Q_A {
 	extern Map ReleaseAddressCreater;
 
 	namespace AddressCreaterManager_Struct {
-		constexpr unsigned int ACM_BaseAddress	= 0;
+		constexpr unsigned int ACM_QuestionFlowMap		= 0;
 	}
 
 	bool AddressCreaterManagerTest(Element& Ele, Set& S);
@@ -28,10 +28,6 @@ namespace Q_A {
 
 	extern Map NewAddressCreaterManager;
 
-	bool SetAddressCreaterManagerBaseAddressFunction(Element& Domain, Element& Range);
-
-	extern Map SetAddressCreaterManagerBaseAddress;
-
 	bool ReleaseAddressCreaterManagerFunction(Element& Domain, Element& Range);
 	
 	extern Map ReleaseAddressCreaterManager;
@@ -39,4 +35,8 @@ namespace Q_A {
 	bool NextAddressCreaterManagerFunction(Element& Domain, Element& Range);
 
 	extern Map NextAddressCreaterManager;
+
+	bool ReleaseAddressOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseAddressOrder;
 }
