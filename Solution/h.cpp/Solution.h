@@ -6,14 +6,13 @@
 
 namespace Q_A {
 	namespace Solution_Struct {
-	constexpr unsigned int SolutionOrderSize = 7;
+	constexpr unsigned int SolutionOrderSize = 6;
 		constexpr unsigned int SolutionState			= 0;
 		constexpr unsigned int Solution_RemoveNode		= 1;
 		constexpr unsigned int Solution_AddNode			= 2;
-		constexpr unsigned int Solution_ResetANP		= 3;
-		constexpr unsigned int Solution_ResetPNA		= 4;
-		constexpr unsigned int Solution_LoginElement	= 5;
-		constexpr unsigned int Solution_LogoutElement	= 6;
+		constexpr unsigned int Solution_LoginElement	= 3;
+		constexpr unsigned int Solution_LogoutElement	= 4;
+		constexpr unsigned int Solution_Solution		= 5;
 	}
 
 	namespace SolutionStateCode {
@@ -37,6 +36,18 @@ namespace Q_A {
 	bool SolutionReplaceKRSQuestionFlowMapFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionReplaceKRSQuestionFlowMap;
+
+	bool SortUIntAddressOrderFunction(unsigned int* Array, unsigned int Size);
+
+	bool SelectUIntAddressOrderFunction(unsigned int* Array, unsigned int Size, unsigned int UIntInformation, unsigned int& ResultAddress);
+
+	bool SolutionLoginOutKRSElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
+	
+	extern Map SolutionLoginOutKRSElementEnvironmentSearcher;
+
+	bool SolutionReplaceKRSPollingDrivenFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionReplaceKRSPollingDriven;
 
 	namespace KRSSolutionManager_Struct {
 		constexpr unsigned int KRSSolutionOrder			= 0;

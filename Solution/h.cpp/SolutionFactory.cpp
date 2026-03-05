@@ -20,7 +20,7 @@ namespace Q_A {
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
 
-        GetUIntElement(UIntElement) = 6;
+        GetUIntElement(UIntElement) = SF_OrderSize;
         UIntNewElementOrderFunction(UIntElement, Range);
 
         NewSolutionLanguageExplainManagerDictionariesFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
@@ -92,6 +92,22 @@ namespace Q_A {
 
     Map SetSolutionFactoryInformationCreaterSuperIndex(&SuperIndexSet, &SolutionFactory, SetSolutionFactoryInformationCreaterSuperIndexFunction);
 
+    bool SetSolutionFactoryAddressOrderFunction(Element& Domain, Element& Range)
+    {
+        using namespace SolutionFactory_Struct;
+
+        if (!NullElementSetTest(GetEleOrder(Range, SF_AddressOrder), NullElementSet)) {
+            Element ExcElement;
+            throw ExcElement;
+        }
+
+        GetEleOrder(Range, SF_AddressOrder) &= Domain;
+
+        return true;
+    }
+
+    Map SetSolutionFactoryAddressOrder(&ElementOrderSet, &SolutionFactory, SetSolutionFactoryAddressOrderFunction);
+
     bool SolutionFactoryCopyInformationFunction(Element& Domain, Element& Range)
     {
         using namespace SolutionFactory_Struct;
@@ -114,18 +130,28 @@ namespace Q_A {
         CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_FMPContext), GetEleOrder(GetEleOrder(
                 Range, SF_ParameterInformation), SL_FMPContext));
-
+        
         CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_SMPContext), GetEleOrder(GetEleOrder(
                 Range, SF_ParameterInformation), SL_SMPContext));
 
+        /*
         CopyLoginOutInformationDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_LoginInformation), GetEleOrder(GetEleOrder(
                 Range, SF_ParameterInformation), SL_LoginInformation));
+        */
 
+        GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_LoginInformation) |=
+            GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_LoginInformation);
+
+        /*
         CopyLoginOutInformationDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_LogoutInformation), GetEleOrder(GetEleOrder(
                 Range, SF_ParameterInformation), SL_LogoutInformation));
+        */
+
+        GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_LogoutInformation)
+            |= GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_LogoutInformation);
 
         return true;
     }
@@ -239,14 +265,15 @@ namespace Q_A {
         unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Parameter), SLNO_End));
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Parameter), SLNO_PageSize));
 
-        GetUIntElement(UIntElement) = End;
+        GetUIntElement(UIntElement) = End * 2;
         UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode));
 
         unsigned int midI;
-        for (midI = 0; midI < End; midI++) {
+        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)); midI += 2) {
+            CopyElementFunction(GetEleOrder(GetEleOrder(Range, SF_AddressOrder), midI / 2), GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI));
             SolutionFactoryConstructRealityNodeFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
                 Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Order), midI / PageSize), midI % PageSize),
-                GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI));
+                GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI + 1));
         }
 
         return true;
@@ -262,7 +289,7 @@ namespace Q_A {
         using namespace SolutionLanguageNodeOrder_Struct;
         using namespace QuestionNode_Struct;
 
-        unsigned int End = GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode));
+        unsigned int End = GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)) / 2;
 
         Element ParaPair;
         NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -276,7 +303,7 @@ namespace Q_A {
         unsigned int midI, midJ;
         for (midI = 0; midI < End; midI++) {
             NodeZero |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap), midI);
-            NodeOne |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
+            NodeOne |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI * 2 + 1);
 
             if (!NullElementSetTest(GetEleOrder(NodeZero, AntecedentQuestionOrder), NullElementSet)) {
                 GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(NodeZero, AntecedentQuestionOrder));
@@ -431,12 +458,21 @@ namespace Q_A {
     bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range)
     {
         using namespace SolutionFactory_Struct;
+        using namespace SolutionLanguageExplainManager_Struct;
 
         ZeroElementFunction(EmptyElement, GetEleOrder(Range, SF_SolutionInformation));
 
-        ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
+        ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_FirstMapParameter));
+        ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_SecoundMapParameter));
+
+        ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_FMPContext));
+        ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_SMPContext));
+
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SF_InformationCreaterSuperIndex));
+
+        ReleaseAddressOrderFunction(EmptyElement, GetEleOrder(Range, SF_AddressOrder));
 
         ReleaseElementFunction(EmptyElement, Range);
 

@@ -456,7 +456,8 @@ namespace Q_A {
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 
-			GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) = QN_Tractable;
+			GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) &= (UINT_MAX ^ 0x7);
+			GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) |= QN_Tractable;
 
 			NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableE));
 			if (NodeLastAddress != UINT_MAX) {
@@ -509,7 +510,8 @@ namespace Q_A {
 				CopyElementFunction(GetEleOrder(KRSPollingDrivenZero_MapSearcher, midI << 1),
 					GetEleOrder(ExpandNode, MapInformation));
 
-				GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) = QN_TraUntractable;
+				GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) &= (UINT_MAX ^ 0x7);
+				GetUIntElement(GetEleOrder(ExpandNode, MapActiveState)) |= QN_TraUntractable;
 
 				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE));
 				if (NodeLastAddress != UINT_MAX) {
@@ -553,7 +555,8 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 0)) = GetUIntElement(LastExpandAddress);
 			GetUIntElement(GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 1)) = 0;
 
-			GetUIntElement(GetEleOrder(PendingNode, MapActiveState)) = QN_Untractable;
+			GetUIntElement(GetEleOrder(PendingNode, MapActiveState)) &= (UINT_MAX ^ 0x7);
+			GetUIntElement(GetEleOrder(PendingNode, MapActiveState)) |= QN_Untractable;
 
 			NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableE));
 			if (NodeLastAddress != UINT_MAX) {
@@ -616,8 +619,10 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
-			if (GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) == QN_Tractable) {
-				GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) = QN_Wait;
+			if (GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) % 8 == QN_Tractable) {
+
+				GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) &= (UINT_MAX ^ 0x7);
+				GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) |= QN_Wait;
 
 				if (!NullElementSetTest(GetEleOrder(TractableNode, MapInformation), NullElementSet)) {
 
@@ -794,7 +799,7 @@ namespace Q_A {
 				continue;
 			}
 
-			SolutionReplaceKRSQuestionFlowMapFunction(Solution, Range);
+			SolutionReplaceKRSPollingDrivenFunction(Solution, Range);
 
 			LogoutKRSSolutionManagerFunction(UIntElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
 		}

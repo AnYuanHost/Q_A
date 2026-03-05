@@ -4,6 +4,18 @@ namespace Q_A {
 
 	using namespace QuestionNode_Struct;
 
+	bool SetQuestionNodeStateFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_StateCode;
+
+		GetUIntElement(GetEleOrder(Range, MapActiveState)) &= (UINT_MAX ^ 0x7);
+		GetUIntElement(GetEleOrder(Range, MapActiveState)) |= GetUIntElement(Domain);
+
+		return true;
+	}
+
+	Map SetQuestionNodeState(&UIntSet, &QuestionNodeSet, SetQuestionNodeStateFunction);
+
 	bool QuestionParameterNodeTest(Element& Ele, Set& S)
 	{
 		if (PointerSetTest(Ele, PointerSet)) {
@@ -504,7 +516,7 @@ namespace Q_A {
 				continue;
 			}
 
-			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState))) {
+			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) % 8) {
 			case QN_TraUntractable:
 			case QN_Untractable:
 				FirstNodeAddress = QFM_UntractableF;
@@ -750,9 +762,10 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = GetUIntElement(Domain);
 		}
 
-		ZeroElementFunction(EmptyElement, TurnNode);
+		GetUIntElement(UIntElement) = QuestionNode_StateCode::QN_Tractable;
+		SetQuestionNodeStateFunction(UIntElement, TurnNode);
 
-		GetUIntElement(GetEleOrder(TurnNode, MapActiveState)) = QuestionNode_StateCode::QN_Tractable;
+		ZeroElementFunction(EmptyElement, TurnNode);
 
 		return true;
 	}
@@ -834,6 +847,9 @@ namespace Q_A {
 		bool PostAddState;
 		unsigned int PostAddAddress;
 
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
 		Element* TractableNode;
 		Element* PendingNode;
 		Element* PostNode;
@@ -846,7 +862,7 @@ namespace Q_A {
 			TractableNode = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), NodeAddress / PageSize), NodeAddress % PageSize);
 			Element* EleTest = &GetEleOrder(*TractableNode, NextAddress);
 			CycleNextAddress = GetUIntElement(GetEleOrder(*TractableNode, NextAddress));
-			if (GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) == QN_Success) {
+			if (GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) % 8 == QN_Success) {
 				NodeLastAddress = GetUIntElement(GetEleOrder(*TractableNode, LastAddress));
 				NodeNextAddress = GetUIntElement(GetEleOrder(*TractableNode, NextAddress));
 				if (NodeLastAddress != UINT_MAX) {
@@ -925,7 +941,8 @@ namespace Q_A {
 					}
 				}
 
-				GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) = QN_Processed;
+				GetUIntElement(UIntElement) = QN_Processed;
+				SetQuestionNodeStateFunction(UIntElement, *TractableNode);
 			}
 
 			NodeAddress = CycleNextAddress;
@@ -943,7 +960,7 @@ namespace Q_A {
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ+=2) {
 				TractableAddress = GetUIntElement(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ));
 				if (QN_Processed != GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState))) {
+					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState)) % 8) {
 					PendingState = false;
 					break;
 				}
@@ -969,7 +986,7 @@ namespace Q_A {
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeNextAddress;
 				}
 
-				switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState))) {
+				switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) % 8) {
 				case QN_TraUntractable:
 				{
 					NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE));
@@ -991,7 +1008,8 @@ namespace Q_A {
 							= UINT_MAX;
 					}
 
-					GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) = QN_Tractable;
+					GetUIntElement(UIntElement) = QN_Tractable;
+					SetQuestionNodeStateFunction(UIntElement, *UntractableEle);
 				}
 					break;
 				case QN_Untractable:
@@ -1015,7 +1033,8 @@ namespace Q_A {
 							= UINT_MAX;
 					}
 
-					GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) = QN_Pending;
+					GetUIntElement(UIntElement) = QN_Pending;
+					SetQuestionNodeStateFunction(UIntElement, *UntractableEle);
 				}
 					break;
 				}
@@ -1071,7 +1090,7 @@ namespace Q_A {
 			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
 
 			unsigned int UIntTest = GetUIntElement(GetEleOrder(QFMNode, MapActiveState));
-			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState))) {
+			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) % 8) {
 			case QN_Untractable:
 			case QN_TraUntractable:
 				NodeFirstAddress = QFM_UntractableF;
@@ -1118,7 +1137,7 @@ namespace Q_A {
 		for (midI = 0; midI < GetEleOrderSize(*OrderOrder); midI++) {
 			QFMNode &= GetEleOrder(*OrderOrder, midI);
 
-			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState))) {
+			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) % 8) {
 			case QN_Tractable:
 				NodeFirstAddress = QFM_TractableF;
 				NodeEndAddress = QFM_TractableE;

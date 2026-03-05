@@ -25,7 +25,13 @@ namespace Q_A {
 		constexpr unsigned int QN_Wait				= 5;
 		constexpr unsigned int QN_Success			= 6;
 		constexpr unsigned int QN_TraUntractable	= 7;
+
+		constexpr unsigned int QN_Parallel			= 0x8;
 	}
+
+	bool SetQuestionNodeStateFunction(Element& Domain, Element& Range);
+
+	extern Map SetQuestionNodeState;
 
 	bool QuestionParameterNodeTest(Element& Ele, Set& S);
 
