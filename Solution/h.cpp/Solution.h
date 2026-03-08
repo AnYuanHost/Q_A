@@ -41,6 +41,8 @@ namespace Q_A {
 
 	bool SelectUIntAddressOrderFunction(unsigned int* Array, unsigned int Size, unsigned int UIntInformation, unsigned int& ResultAddress);
 
+	bool SelectQuestionLinkOrderFunction(Element& LinkOrder, unsigned int UIntInformation, unsigned int& ResultAddress);
+
 	bool SolutionLoginOutKRSElementEnvironmentSearcherFunction(Element& Domain, Element& Range);
 	
 	extern Map SolutionLoginOutKRSElementEnvironmentSearcher;

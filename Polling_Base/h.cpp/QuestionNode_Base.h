@@ -101,6 +101,14 @@ namespace Q_A {
 
 	extern Map CopyQuestionNode;
 
+	bool SortQuestionNodeLinkOrderFunction(Element& Domain, Element& Range);
+
+	extern Map SortQuestionNodeLinkOrder;
+
+	bool ReleaseQuestionNodeLinkOrderFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseQuestionNodeLinkOrder;
+
 	namespace QuestionFlowMap_Struct {
 		constexpr unsigned int QFM_Order				= 0;
 		constexpr unsigned int QFM_FEAddress			= 1;
@@ -162,9 +170,9 @@ namespace Q_A {
 
 	extern Map ReadQuestionFlowMap;
 
-	bool BreakQuestionFlowMapFunction(Element& Domain, Element& Range);
+	bool RemoveQuestionFlowMapNodeFunction(Element& Domain, Element& Range);
 
-	extern Map BreakQuestionFlowMap;
+	extern Map RemoveQuestionFlowMapNode;
 
 	bool TurnOrderToActiveQuestionFlowMapFunction(Element& Domain, Element& Range);
 

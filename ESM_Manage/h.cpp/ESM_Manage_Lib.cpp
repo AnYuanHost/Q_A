@@ -62,7 +62,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 19).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 19).KeySpace = (char*)&BoolXOR;
 			GetEleOrder(ESM_Lib_Manage, 20).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 20).KeySpace = (char*)&BreakQuestionFlowMap;
+			GetEleOrder(ESM_Lib_Manage, 20).KeySpace = (char*)&RemoveQuestionFlowMapNode;
 			GetEleOrder(ESM_Lib_Manage, 21).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 21).KeySpace = (char*)&CBlankCharacterANSISet;
 			GetEleOrder(ESM_Lib_Manage, 22).Size =	/*       */SetSize;

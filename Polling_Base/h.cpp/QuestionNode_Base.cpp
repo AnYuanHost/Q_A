@@ -328,6 +328,52 @@ namespace Q_A {
 
 	Map CopyQuestionNode(&QuestionNodeSet, &NullElementSet, CopyQuestionNodeFunction);
 
+	bool SortQuestionNodeLinkOrderFunction(Element& Domain, Element& Range)
+	{
+		bool SwapState;
+		unsigned int midI, midJ, SwapKey;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI += 2) {
+			SwapState = true;
+
+			for (midJ = GetEleOrderSize(Range) - 2; midJ > midI; midJ -= 2) {
+				if (GetUIntElement(GetEleOrder(Range, midJ)) < GetUIntElement(GetEleOrder(Range, midJ - 2))) {
+
+					SwapKey = GetUIntElement(GetEleOrder(Range, midJ));
+					GetUIntElement(GetEleOrder(Range, midJ)) = GetUIntElement(GetEleOrder(Range, midJ - 2));
+					GetUIntElement(GetEleOrder(Range, midJ - 2)) = SwapKey;
+
+					SwapKey = GetUIntElement(GetEleOrder(Range, midJ + 1));
+					GetUIntElement(GetEleOrder(Range, midJ + 1)) = GetUIntElement(GetEleOrder(Range, midJ - 1));
+					GetUIntElement(GetEleOrder(Range, midJ - 1)) = SwapKey;
+
+					SwapState = false;
+				}
+			}
+
+			if (SwapState) {
+				break;
+			}
+		}
+
+		return true;
+	}
+
+	Map SortQuestionNodeLinkOrder(&NullElementSet, &ElementOrderSet, SortQuestionNodeLinkOrderFunction);
+
+	bool ReleaseQuestionNodeLinkOrderFunction(Element& Domain, Element& Range)
+	{
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, Range);
+
+		return true;
+	}
+
+	Map ReleaseQuestionNodeLinkOrder(&NullElementSet, &ElementOrderSet, ReleaseQuestionNodeLinkOrderFunction);
+
 	using namespace QuestionFlowMap_Struct;
 
 	using namespace QuestionFlowMap_ReplacePackage;
@@ -516,7 +562,7 @@ namespace Q_A {
 				continue;
 			}
 
-			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) % 8) {
+			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7) {
 			case QN_TraUntractable:
 			case QN_Untractable:
 				FirstNodeAddress = QFM_UntractableF;
@@ -672,10 +718,15 @@ namespace Q_A {
 
 	Map ReadQuestionFlowMap(&OrderedPairSet, &NullElementSet, ReadQuestionFlowMapFunction);
 
-	bool BreakQuestionFlowMapFunction(Element& Domain, Element& Range)
+	bool RemoveQuestionFlowMapNodeFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_Struct;
+		using namespace QuestionNode_StateCode;
+		using namespace QuestionFlowMap_Struct;
+
 		unsigned int Address = GetUIntElement(Domain);
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
+
 		if (Address >= End) {
 			Element ExcElement;
 			throw ExcElement;
@@ -688,6 +739,73 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty)) = Address;
 		}
 
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element Node;
+
+		Element LinkNode;
+
+		GetEleOrder(ParaPair, 0) |= Domain;
+		GetEleOrder(ParaPair, 1) |= Range;
+		ReadQuestionFlowMapFunction(ParaPair, Node);
+
+		switch (GetUIntElement(GetEleOrder(Node, MapActiveState)) & 0x7) {
+		case QN_Untractable:
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			}
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			}
+			break;
+		case QN_Pending:
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			}
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			}
+			break;
+		case QN_Processed:
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			}
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			}
+			break;
+		default:
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			}
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) == GetUIntElement(Domain)) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			}
+			break;
+		}
+
+		if (GetUIntElement(GetEleOrder(Node, LastAddress)) != UINT_MAX) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Node, LastAddress);
+			GetEleOrder(ParaPair, 1) |= Range;
+			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+
+			GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+
+			ZeroElementFunction(EmptyElement, LinkNode);
+		}
+
+		if (GetUIntElement(GetEleOrder(Node, NextAddress)) != UINT_MAX) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Node, NextAddress);
+			GetEleOrder(ParaPair, 1) |= Range;
+			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+
+			GetUIntElement(GetEleOrder(LinkNode, LastAddress)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+
+			ZeroElementFunction(EmptyElement, LinkNode);
+		}
+
+		ZeroElementFunction(EmptyElement, Node);
+
 		ReleaseQuestionNodeFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), Address / PageSize), Address % PageSize));
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_LazyNumber))++;
@@ -695,7 +813,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map BreakQuestionFlowMap(&UIntSet, &QuestionFlowMap, BreakQuestionFlowMapFunction);
+	Map RemoveQuestionFlowMapNode(&UIntSet, &QuestionFlowMap, RemoveQuestionFlowMapNodeFunction);
 
 	bool TurnOrderToActiveQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
@@ -862,7 +980,7 @@ namespace Q_A {
 			TractableNode = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), NodeAddress / PageSize), NodeAddress % PageSize);
 			Element* EleTest = &GetEleOrder(*TractableNode, NextAddress);
 			CycleNextAddress = GetUIntElement(GetEleOrder(*TractableNode, NextAddress));
-			if (GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) % 8 == QN_Success) {
+			if (GetUIntElement(GetEleOrder(*TractableNode, MapActiveState)) & 0x7 == QN_Success) {
 				NodeLastAddress = GetUIntElement(GetEleOrder(*TractableNode, LastAddress));
 				NodeNextAddress = GetUIntElement(GetEleOrder(*TractableNode, NextAddress));
 				if (NodeLastAddress != UINT_MAX) {
@@ -960,7 +1078,7 @@ namespace Q_A {
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ+=2) {
 				TractableAddress = GetUIntElement(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ));
 				if (QN_Processed != GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState)) % 8) {
+					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState)) & 0x7) {
 					PendingState = false;
 					break;
 				}
@@ -986,7 +1104,7 @@ namespace Q_A {
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeNextAddress;
 				}
 
-				switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) % 8) {
+				switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) & 0x7) {
 				case QN_TraUntractable:
 				{
 					NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE));
@@ -1090,7 +1208,7 @@ namespace Q_A {
 			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
 
 			unsigned int UIntTest = GetUIntElement(GetEleOrder(QFMNode, MapActiveState));
-			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) % 8) {
+			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) & 0x7) {
 			case QN_Untractable:
 			case QN_TraUntractable:
 				NodeFirstAddress = QFM_UntractableF;
@@ -1126,7 +1244,7 @@ namespace Q_A {
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), NodeEndAddress)) = NodeLastAddress;
 			}
 
-			BreakQuestionFlowMapFunction(GetEleOrder(*OrderOrder, midI), Range);
+			RemoveQuestionFlowMapNodeFunction(GetEleOrder(*OrderOrder, midI), Range);
 			ZeroElementFunction(EmptyElement, QFMNode);
 
 			ReleaseElementFunction(EmptyElement, GetEleOrder(*OrderOrder, midI));
@@ -1137,7 +1255,7 @@ namespace Q_A {
 		for (midI = 0; midI < GetEleOrderSize(*OrderOrder); midI++) {
 			QFMNode &= GetEleOrder(*OrderOrder, midI);
 
-			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) % 8) {
+			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) & 0x7) {
 			case QN_Tractable:
 				NodeFirstAddress = QFM_TractableF;
 				NodeEndAddress = QFM_TractableE;

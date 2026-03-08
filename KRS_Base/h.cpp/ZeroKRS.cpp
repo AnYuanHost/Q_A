@@ -34,9 +34,12 @@ namespace Q_A{
 
 			Element RecursionNode;
 			NewQuestionNodeFunction(EmptyElement, RecursionNode);
+
 			CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(RecursionNode, MapInformation));
 			GetUIntElement(GetEleOrder(RecursionNode, MapActiveState)) = QN_Pending;
+
 			ExpandQuestionFlowMapFunction(RecursionMap, UIntElement);
+
 			GetEleOrder(ParaOrder, 0) |= UIntElement;
 			GetEleOrder(ParaOrder, 1) &= RecursionNode;
 			PutQuestionFlowMapFunction(ParaOrder, RecursionMap);

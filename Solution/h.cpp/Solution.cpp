@@ -138,18 +138,28 @@ namespace Q_A {
         Element  UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
 
-        unsigned int AEmptyOrder[64], PEmptyOrder[64];
         unsigned int ARemoveOrder[64], PRemoveOrder[64];
+        unsigned int APOrder[64], PAOrder[64];
         unsigned int AOrder[64], POrder[64];
-        unsigned int AEmptyNumber, PEmptyNumber;
         unsigned int ARemoveNumber, PRemoveNumber;
+        unsigned int APNumber, PANumber;
         unsigned int ANumber, PNumber;
 
-        AEmptyNumber = PEmptyNumber = 0;
+        unsigned int AimNumber;
+        unsigned int SubNumber;
+        unsigned int SubOrder[64];
+        unsigned int ResultAddress;
+
+        Element ANodeOrder[64], PNodeOrder[64];
+        Element APNodeOrder[64], PANodeOrder[64];
+
         ARemoveNumber = PRemoveNumber = 0;
+        APNumber = PANumber = 0;
         ANumber = PNumber = 0;
 
-        unsigned int midI, midJ, midK;
+        Element NewOrder;
+
+        unsigned int midI, midJ, midK, midL;
 
         for (midI = 0; midI < End; midI += 2) {
             if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
@@ -158,41 +168,36 @@ namespace Q_A {
             }
 
             if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI + 1), AntecedentQuestionOrder)) == 0) {
-                AEmptyOrder[AEmptyNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI));
-                AEmptyNumber++;
+                APOrder[APNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI));
+                APNumber++;
             }
 
             if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI + 1), PostQuestionOrder)) == 0) {
-                PEmptyOrder[PEmptyNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI));
-                PEmptyNumber++;
+                PAOrder[PANumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI));
+                PANumber++;
             }
         }
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
+        for (midI = 0; midI < APNumber; midI++) {
             GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI);
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
             ReadQuestionFlowMapFunction(ParaPair, Node);
-
-            GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI));
-            GetEleOrder(ParaPair, 0) |= UIntElement;
-            GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
-            ReadQuestionFlowMapFunction(ParaPair, RealityNode);
 
             if (GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder)) == 0) {
 
                 ARemoveOrder[ARemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI));
                 ARemoveNumber++;
 
-                for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(RealityNode, AntecedentQuestionOrder)); midJ += 2) {
+                for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder)); midJ += 2) {
                     for (midK = 0; midK < ANumber; midK++) {
-                        if (GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, AntecedentQuestionOrder), midJ)) ==
+                        if (GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ)) ==
                             AOrder[midK]) {
                             break;
                         }
                     }
 
                     if (ANumber == midK) {
-                        AOrder[ANumber] = GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, AntecedentQuestionOrder), midJ));
+                        AOrder[ANumber] = GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ));
                         ANumber++;
                     }
                 }
@@ -203,22 +208,20 @@ namespace Q_A {
                 PRemoveOrder[PRemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI));
                 PRemoveNumber++;
 
-                for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(RealityNode, PostQuestionOrder)); midJ += 2) {
+                for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)); midJ += 2) {
                     for (midK = 0; midK < PNumber; midK++) {
-                        if (GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, PostQuestionOrder), midJ)) ==
+                        if (GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ)) ==
                             POrder[midK]) {
                             break;
                         }
                     }
 
                     if (PNumber == midK) {
-                        POrder[PNumber] = GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, AntecedentQuestionOrder), midK));
+                        POrder[PNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midK));
                         PNumber++;
                     }
                 }
             }
-
-            ZeroElementFunction(EmptyElement, RealityNode);
 
             ZeroElementFunction(EmptyElement, Node);
         }
@@ -227,51 +230,233 @@ namespace Q_A {
         SortUIntAddressOrderFunction(POrder, PNumber);
         SortUIntAddressOrderFunction(ARemoveOrder, ARemoveNumber);
         SortUIntAddressOrderFunction(PRemoveOrder, PRemoveNumber);
-        SortUIntAddressOrderFunction(AEmptyOrder, AEmptyNumber);
-        SortUIntAddressOrderFunction(PEmptyOrder, PEmptyNumber);
+        SortUIntAddressOrderFunction(APOrder, APNumber);
+        SortUIntAddressOrderFunction(PAOrder, PANumber);
 
-        for (midI = 0; midI < AEmptyNumber; midI++) {
-            GetUIntElement(UIntElement) = AEmptyOrder[midI];
+        for (midI = 0; midI < ANumber; midI++) {
+            GetUIntElement(UIntElement) = AOrder[midI];
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
-            ReadQuestionFlowMapFunction(ParaPair, RealityNode);
 
-            GetUIntElement(UIntElement) = ANumber * 2;
-            UIntNewElementOrderFunction(UIntElement, GetEleOrder(RealityNode, AntecedentQuestionOrder));
-
-            for (midJ = 0; midJ < ANumber; midJ++) {
-                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(RealityNode, AntecedentQuestionOrder), midJ * 2));
-                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(RealityNode, AntecedentQuestionOrder), midJ * 2 + 1);
-
-                GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, AntecedentQuestionOrder), midJ * 2)) = AOrder[midJ];
-            }
-
-            ZeroElementFunction(EmptyElement, RealityNode);
+            ReadQuestionFlowMapFunction(ParaPair, ANodeOrder[midI]);
         }
 
-        for (midI = 0; midI < PEmptyNumber; midI++) {
-            GetUIntElement(UIntElement) = PEmptyOrder[midI];
+        for (midI = 0; midI < PNumber; midI++) {
+            GetUIntElement(UIntElement) = POrder[midI];
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
-            ReadQuestionFlowMapFunction(ParaPair, RealityNode);
+
+            ReadQuestionFlowMapFunction(ParaPair, PNodeOrder[midI]);
+        }
+
+        for (midI = 0; midI < APNumber; midI++) {
+            GetUIntElement(UIntElement) = APOrder[midI];
+            GetEleOrder(ParaPair, 0) |= UIntElement;
+            GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
+
+            ReadQuestionFlowMapFunction(ParaPair, APNodeOrder[midI]);
+        }
+
+        for (midI = 0; midI < PANumber; midI++) {
+            GetUIntElement(UIntElement) = PAOrder[midI];
+            GetEleOrder(ParaPair, 0) |= UIntElement;
+            GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
+
+            ReadQuestionFlowMapFunction(ParaPair, PANodeOrder[midI]);
+        }
+
+        for (midI = 0; midI < APNumber; midI++) {
+
+            GetUIntElement(UIntElement) = ANumber * 2;
+            UIntNewElementOrderFunction(UIntElement, GetEleOrder(APNodeOrder[midI], AntecedentQuestionOrder));
+
+            for (midJ = 0; midJ < ANumber; midJ++) {
+                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(APNodeOrder[midI], AntecedentQuestionOrder), midJ * 2));
+                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(APNodeOrder[midI], AntecedentQuestionOrder), midJ * 2 + 1));
+
+                GetUIntElement(GetEleOrder(GetEleOrder(APNodeOrder[midI], AntecedentQuestionOrder), midJ * 2)) = AOrder[midJ];
+            }
+        }
+
+        for (midI = 0; midI < PANumber; midI++) {
 
             GetUIntElement(UIntElement) = PNumber * 2;
-            UIntNewElementOrderFunction(UIntElement, GetEleOrder(RealityNode, PostQuestionOrder));
+            UIntNewElementOrderFunction(UIntElement, GetEleOrder(PANodeOrder[midI], PostQuestionOrder));
 
             for (midJ = 0; midJ < PNumber; midJ++) {
-                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(RealityNode, PostQuestionOrder), midI * 2));
-                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(RealityNode, PostQuestionOrder), midI * 2 + 1));
+                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PANodeOrder[midI], PostQuestionOrder), midI * 2));
+                NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PANodeOrder[midI], PostQuestionOrder), midI * 2 + 1));
 
-                GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, PostQuestionOrder), midI * 2)) = POrder[midI];
+                GetUIntElement(GetEleOrder(GetEleOrder(PANodeOrder[midI], PostQuestionOrder), midI * 2)) = POrder[midI];
+            }
+        }
+
+        for (midI = 0; midI < ANumber; midI++) {
+            SubNumber = 0;
+
+            for (midJ = 0; midJ < ARemoveNumber; midJ++) {
+                SelectQuestionLinkOrderFunction(
+                    GetEleOrder(ANodeOrder[midI], PostQuestionOrder), ARemoveOrder[midJ], ResultAddress);
+
+                if (ResultAddress == UINT_MAX) {
+                    continue;
+                }
+                else {
+                    SubOrder[SubNumber] = midJ;
+                    SubNumber++;
+                }
             }
 
-            ZeroElementFunction(EmptyElement, RealityNode);
+            SubOrder[SubNumber] = ARemoveNumber;
+            SubNumber++;
+            
+            AimNumber = GetEleOrderSize(GetEleOrder(ANodeOrder[midI], PostQuestionOrder)) / 2 - SubNumber + APNumber;
+
+            GetUIntElement(UIntElement) = AimNumber * 2;
+            UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+            for (midJ = 0; midJ < GetUIntElement(UIntElement); midJ++) {
+                NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+            }
+
+            midK = midL = 0;
+            for (midJ = 0; midJ < SubNumber; midJ++) {
+                for (midK; midK < SubOrder[midJ]; midK++) {
+                    GetUIntElement(GetEleOrder(NewOrder, midL * 2)) =
+                        GetUIntElement(GetEleOrder(GetEleOrder(ANodeOrder[midI], PostQuestionOrder), midK * 2));
+                    GetUIntElement(GetEleOrder(NewOrder, midL * 2 + 1)) =
+                        GetUIntElement(GetEleOrder(GetEleOrder(ANodeOrder[midI], PostQuestionOrder), midK * 2 + 1));
+                    midL++;
+                }
+            }
+
+            for (midJ = 0; midJ < APNumber; midJ++) {
+                GetUIntElement(GetEleOrder(NewOrder, midL * 2)) = APOrder[midJ];
+                GetUIntElement(GetEleOrder(NewOrder, midL * 2 + 1)) = midI;
+            }
+
+            SortQuestionNodeLinkOrderFunction(EmptyElement, NewOrder);
+
+            for (midJ = 0; midJ < AimNumber; midJ++) {
+                SelectUIntAddressOrderFunction(APOrder, APNumber, GetUIntElement(GetEleOrder(NewOrder, midJ * 2)), ResultAddress);
+
+                if (ResultAddress == UINT_MAX) {
+                    GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(NewOrder, midJ * 2));
+                    GetEleOrder(ParaPair, 0) |= UIntElement;
+                    GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
+                    ReadQuestionFlowMapFunction(ParaPair, RealityNode);
+
+                    GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, AntecedentQuestionOrder),
+                        GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) * 2 + 1)) =
+                        midJ;
+
+                    ZeroElementFunction(EmptyElement, RealityNode);
+                }
+                else {
+                    GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) = midI;
+                    GetUIntElement(GetEleOrder(GetEleOrder(APNodeOrder[ResultAddress], AntecedentQuestionOrder), midI * 2 + 1)) = midJ;
+                }
+            }
+
+            ReleaseQuestionNodeLinkOrderFunction(EmptyElement, GetEleOrder(ANodeOrder[midI], PostQuestionOrder));
+            GetEleOrder(ANodeOrder[midI], PostQuestionOrder) &= NewOrder;
+        }
+
+        for (midI = 0; midI < PNumber; midI++) {
+            SubNumber = 0;
+
+            for (midJ = 0; midJ < PRemoveNumber; midJ++) {
+                SelectQuestionLinkOrderFunction(
+                    GetEleOrder(PNodeOrder[midI], AntecedentQuestionOrder), PRemoveOrder[midJ], ResultAddress);
+
+                if (ResultAddress == UINT_MAX) {
+                    continue;
+                }
+                else {
+                    SubOrder[SubNumber] = midJ;
+                    SubNumber++;
+                }
+            }
+
+            SubOrder[SubNumber] = PRemoveNumber;
+            SubNumber++;
+
+            AimNumber = GetEleOrderSize(GetEleOrder(PNodeOrder[midI], AntecedentQuestionOrder)) / 2 - SubNumber + PANumber;
+
+            GetUIntElement(UIntElement) = AimNumber * 2;
+            UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+            for (midJ = 0; midJ < GetUIntElement(UIntElement); midJ++) {
+                NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+            }
+
+            midK = midL = 0;
+            for (midJ = 0; midJ < SubNumber; midJ++) {
+                for (midK; midK < SubOrder[midJ]; midK++) {
+                    GetUIntElement(GetEleOrder(NewOrder, midL * 2)) =
+                        GetUIntElement(GetEleOrder(GetEleOrder(PNodeOrder[midI], AntecedentQuestionOrder), midK * 2));
+                    GetUIntElement(GetEleOrder(NewOrder, midL * 2 + 1)) =
+                        GetUIntElement(GetEleOrder(GetEleOrder(PNodeOrder[midI], AntecedentQuestionOrder), midK * 2 + 1));
+                    midL++;
+                }
+            }
+
+            for (midJ = 0; midJ < PANumber; midJ++) {
+                GetUIntElement(GetEleOrder(NewOrder, midL * 2)) = PAOrder[midJ];
+                GetUIntElement(GetEleOrder(NewOrder, midL * 2 + 1)) = midI;
+            }
+
+            SortQuestionNodeLinkOrderFunction(EmptyElement, NewOrder);
+
+            for (midJ = 0; midJ < AimNumber; midJ++) {
+                SelectUIntAddressOrderFunction(PAOrder, PANumber, GetUIntElement(GetEleOrder(NewOrder, midJ * 2)), ResultAddress);
+
+                if (ResultAddress == UINT_MAX) {
+                    GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(NewOrder, midJ * 2));
+                    GetEleOrder(ParaPair, 0) |= UIntElement;
+                    GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
+                    ReadQuestionFlowMapFunction(ParaPair, RealityNode);
+
+                    GetUIntElement(GetEleOrder(GetEleOrder(RealityNode, PostQuestionOrder),
+                        GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) * 2 + 1)) =
+                        midJ;
+
+                    ZeroElementFunction(EmptyElement, RealityNode);
+                }
+                else {
+                    GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) = midI;
+                    GetUIntElement(GetEleOrder(GetEleOrder(PANodeOrder[ResultAddress], PostQuestionOrder), midI * 2 + 1)) = midJ;
+                }
+            }
+
+            ReleaseQuestionNodeLinkOrderFunction(EmptyElement, GetEleOrder(PNodeOrder[midI], AntecedentQuestionOrder));
+            GetEleOrder(PNodeOrder[midI], AntecedentQuestionOrder) &= NewOrder;
+        }
+
+        for (midI = 0; midI < ANumber; midI++) {
+            ZeroElementFunction(EmptyElement, ANodeOrder[midI]);
+        }
+
+        for (midI = 0; midI < PNumber; midI++) {
+            ZeroElementFunction(EmptyElement, PNodeOrder[midI]);
+        }
+
+        for (midI = 0; midI < APNumber; midI++) {
+            ZeroElementFunction(EmptyElement, APNodeOrder[midI]);
+        }
+
+        for (midI = 0; midI < PANumber; midI++) {
+            ZeroElementFunction(EmptyElement, PANodeOrder[midI]);
+        }
+
+        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
+            RemoveQuestionFlowMapNodeFunction(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), Domain);
         }
 
         return true;
     }
 
-    Map SolutionReplaceKRSQuestionFlowMap(&SolutionSet, &OrderedPairSet, SolutionReplaceKRSQuestionFlowMapFunction);
+    Map SolutionReplaceKRSQuestionFlowMap(&SolutionSet, &QuestionFlowMap, SolutionReplaceKRSQuestionFlowMapFunction);
 
     bool SortUIntAddressOrderFunction(unsigned int* Array, unsigned int Size)
     {
@@ -302,6 +487,23 @@ namespace Q_A {
         }
 
         if (midI == Size) {
+            ResultAddress = UINT_MAX;
+        }
+
+        return true;
+    }
+
+    bool SelectQuestionLinkOrderFunction(Element& LinkOrder, unsigned int UIntInformation, unsigned int& ResultAddress)
+    {
+        unsigned int midI;
+        for (midI = 0; midI < GetEleOrderSize(LinkOrder); midI += 2) {
+            if (UIntInformation == GetUIntElement(GetEleOrder(LinkOrder, midI + 1))) {
+                ResultAddress = midI / 2;
+                break;
+            }
+        }
+
+        if (midI == GetEleOrderSize(LinkOrder)) {
             ResultAddress = UINT_MAX;
         }
 
@@ -366,7 +568,7 @@ namespace Q_A {
             GetEleOrder(ParaPair, 1) |= *QFMMap;
             ReadQuestionFlowMapFunction(ParaPair, RemoveNode);
 
-            switch (GetUIntElement(GetEleOrder(RemoveNode, MapActiveState)) % 8) {
+            switch (GetUIntElement(GetEleOrder(RemoveNode, MapActiveState)) & 0x7) {
             case QN_Untractable:
             case QN_TraUntractable:
                 StateOrderFirst = QFM_UntractableF;
@@ -406,13 +608,13 @@ namespace Q_A {
                 GetUIntElement(GetEleOrder(GetEleOrder(*QFMMap, QFM_FEAddress), StateOrderEnd)) = NodeLastAddress;
             }
 
-            BreakQuestionFlowMapFunction(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), *QFMMap);
+            RemoveQuestionFlowMapNodeFunction(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), *QFMMap);
             ZeroElementFunction(EmptyElement, RemoveNode);
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode)); midI += 2) {
             switch (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-                Domain, Solution_AddNode), midI + 1), MapActiveState)) % 8) {
+                Domain, Solution_AddNode), midI + 1), MapActiveState)) & 0x7) {
             case QN_Tractable:
                 StateOrderFirst = QFM_TractableF;
                 StateOrderEnd = QFM_TractableE;
