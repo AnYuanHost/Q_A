@@ -178,6 +178,10 @@ namespace Q_A {
 
 	extern Map TurnOrderToActiveQuestionFlowMap;
 
+	bool OrderAddQuestionFlowMapFunction(Element& Domain, Element& Range);
+
+	extern Map OrderAddQuestionFlowMap;
+
 	bool FirstTractableQuestionFlowMapFunction(Element& Domain, Element& Range);
 
 	extern Map FirstTractableQuestionFlowMap;

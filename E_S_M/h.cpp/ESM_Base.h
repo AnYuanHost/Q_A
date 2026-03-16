@@ -62,7 +62,7 @@ namespace Q_A {
 
 	extern Map GetPairSecoundElement;
 
-#define GetUIntElement(Ele) (*(unsigned int*)(Ele).KeySpace)
+#define GetUIntElement(Ele) (((unsigned int*)(Ele).KeySpace)[0])
 
 	bool UIntSetTest(Element& Ele, Set& S);
 

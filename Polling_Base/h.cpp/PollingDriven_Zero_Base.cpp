@@ -392,7 +392,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, ActiveNode);
 
-			if (GetUIntElement(GetEleOrder(ActiveNode, MapActiveState)) & 0x7 == QN_Tractable) {
+			if ((GetUIntElement(GetEleOrder(ActiveNode, MapActiveState)) & 0x7) == QN_Tractable) {
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, ActiveNode);
 
@@ -1280,7 +1280,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
-			if (GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7 == QN_Tractable) {
+			if ((GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7) == QN_Tractable) {
 				
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
@@ -1423,7 +1423,7 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				GetQuestionFlowMapFunction(ParaPair, SwapElement);
 
-				if (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7 == QN_Wait) {
+				if ((GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7) == QN_Wait) {
 					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Range, PDZ_PDOrder)); midJ++) {
 						if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
 							Range, PDZ_PDOrder), midJ), PD_NodeAddress))
