@@ -1,5 +1,12 @@
 #include"Solution_Language.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"I_O/h.cpp/All_I_O.h"
+#include"Solution/h.cpp/All_Solution.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+
+#include<iostream>
+
 namespace Q_A {
 
 	using namespace Serial_Parallel_State;
@@ -3510,7 +3517,7 @@ namespace Q_A {
 		Element StringElement;
 		NewStringFunction(EmptyElement, StringElement);
 
-		bool BAState;
+		//bool BAState;
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
 

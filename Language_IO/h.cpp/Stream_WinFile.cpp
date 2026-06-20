@@ -1,5 +1,9 @@
 #include"Stream_WinFile.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"I_O/h.cpp/All_I_O.h"
+#include"Language/h.cpp/Stream_Base.h"
+
 namespace Q_A {
 	bool WinFileGetUIntFunction(Element& Domain, Element& Range)
 	{

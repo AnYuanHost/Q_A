@@ -1,5 +1,10 @@
 #include"SubEES_8Bit.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"ElementEnvironment.h"
+#include"EES_Base.h"
+#include"Math/h.cpp/All_Math.h"
+
 namespace Q_A {
     bool _8BitSetTest(Element& Ele, Set& S)
     {

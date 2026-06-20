@@ -1,5 +1,14 @@
 #include"Dictionaries_CMD.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Intentionality/h.cpp/All_Intentionality.h"
+#include"Initialize_CMD.h"
+#include"Math/h.cpp/All_Math.h"
+#include"I_O/h.cpp/All_I_O.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+
+#include<iostream>
+
 namespace Q_A {
 
 	bool OpenIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)

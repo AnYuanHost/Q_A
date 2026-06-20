@@ -1,4 +1,9 @@
 #include"Solution.h"
+
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Math/h.cpp/All_Math.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Solution_Language.h"
 
 namespace Q_A {
@@ -76,7 +81,7 @@ namespace Q_A {
 
     bool ReleaseSolutionFunction(Element& Domain, Element& Range)
     {
-        unsigned int midI, midJ;
+        unsigned int midI;
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SolutionState));
 

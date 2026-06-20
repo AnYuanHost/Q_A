@@ -1,5 +1,9 @@
 #include"STF_WinFile.h"
 
+#include"Language_IO/h.cpp/Stream_WinFile.h"
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"I_O/h.cpp/All_I_O.h"
+
 namespace Q_A {
 	bool WinFileGetStandedTernaryFormFunction(Element& Domain, Element& Range)
 	{
@@ -11,6 +15,7 @@ namespace Q_A {
 		WinFileGetStringFunction(Domain, GetEleOrder(Range, 0));
 		WinFileGetStringFunction(Domain, GetEleOrder(Range, 1));
 		WinFileGetStringFunction(Domain, GetEleOrder(Range, 2));
+
 #ifdef _DEBUG
 		Element* EleTest1 = &GetEleOrder(Range, 0);
 		Element* EleTest2 = &GetEleOrder(Range, 1);

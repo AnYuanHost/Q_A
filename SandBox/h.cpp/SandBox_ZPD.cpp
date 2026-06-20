@@ -1,5 +1,10 @@
 #include"SandBox_ZPD.h"
 
+#include"Polling_Base\h.cpp\All_Polling_Base.h"
+#include"KRS_Base/h.cpp/All_KRS_Base.h"
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Solution/h.cpp/All_Solution.h"
+
 namespace Q_A {
 	bool NewSandBoxPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{

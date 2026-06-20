@@ -1,8 +1,5 @@
 #pragma once
-#include"PollingDriven_Base.h"
-#include"QuestionNode_Base.h"
-#include"PDZ_KRS_Pipe.h"
-#include"Question_Answer/h.cpp/All_Q_A.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	extern Element PollingDrivenZero_MapSearcher;

@@ -1,5 +1,12 @@
 #include"SolutionFactory.h"
 
+#include"InformationCreater.h"
+#include"All_Solution.h"
+
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"Math/h.cpp/All_Math.h"
+
 namespace Q_A {
 
     bool SolutionFactoryTest(Element& Ele, Set& S)

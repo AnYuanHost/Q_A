@@ -129,6 +129,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="h.cpp\All_Fast_CMD.h" />
     <ClInclude Include="h.cpp\Dictionaries_CMD.h" />
     <ClInclude Include="h.cpp\Initialize_CMD.h" />
     <ClInclude Include="h.cpp\Intentionality_CMD.h" />

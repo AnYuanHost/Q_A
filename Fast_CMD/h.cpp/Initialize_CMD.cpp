@@ -1,5 +1,7 @@
 #include"Initialize_CMD.h"
 
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+
 namespace Q_A {
 
 	using namespace Environment;

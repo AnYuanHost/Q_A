@@ -1,5 +1,14 @@
 #include"Intentionality_Manager.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"I_O/h.cpp/All_I_O.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Math/h.cpp/All_Math.h"
+#include"Language/h.cpp/All_Language.h"
+
+#include"Intentionality.h"
+#include"Intentionality_SuperIndex.h"
+
 namespace Q_A {
 	bool IntentionalitySuperIndexToTxtAddressFunction(Element& Domain, Element& Range)
 	{

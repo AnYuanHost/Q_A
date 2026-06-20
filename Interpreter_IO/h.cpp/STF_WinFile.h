@@ -1,5 +1,5 @@
 #pragma once
-#include"Language_IO/h.cpp/Stream_WinFile.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool WinFileGetStandedTernaryFormFunction(Element& Domain, Element& Range);

@@ -1,6 +1,5 @@
 #pragma once
-#include"Interpreter_Base.h"
-#include"Math/h.cpp/All_Math.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	extern unsigned int High_1_UInt;

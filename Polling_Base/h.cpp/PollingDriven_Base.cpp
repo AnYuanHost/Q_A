@@ -1,5 +1,10 @@
 #include "PollingDriven_Base.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"QuestionNode_Base.h"
+#include"MapSearcher/h.cpp/UniversalMapSearcher.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+
 namespace Q_A {
 	using namespace PollingDriven_Struct;
 	using namespace PollingDriven_StateCode;

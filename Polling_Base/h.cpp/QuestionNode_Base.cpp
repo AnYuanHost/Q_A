@@ -1,5 +1,9 @@
 #include"QuestionNode_Base.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Math/h.cpp/All_Math.h"
+#include"Solution/h.cpp/Solution.h"
+
 namespace Q_A {
 
 	using namespace QuestionNode_Struct;
@@ -1060,9 +1064,9 @@ namespace Q_A {
 
 		unsigned int NodeAddress;
 		unsigned int NodeLastAddress, NodeNextAddress;
-		unsigned int PendingAddress;
+		//unsigned int PendingAddress;
 		unsigned int PostAddress;
-		unsigned int PostAntecedentSize;
+		//unsigned int PostAntecedentSize;
 
 		unsigned int CycleNextAddress;
 
@@ -1078,8 +1082,8 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
 		Element* TractableNode;
-		Element* PendingNode;
-		Element* PostNode;
+		//Element* PendingNode;
+		//Element* PostNode;
 
 		while (1) {
 			if (NodeAddress == UINT_MAX) {

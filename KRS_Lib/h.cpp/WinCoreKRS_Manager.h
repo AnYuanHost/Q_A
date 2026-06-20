@@ -1,6 +1,5 @@
 #pragma once
-#include"CoreKRS_Manager.h"
-#include<Windows.h>
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool OpenCoreKRSObjectDllFunction(Element& Domain, Element& Range);

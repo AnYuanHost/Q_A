@@ -1,11 +1,5 @@
 #pragma once
-#include"E_S_M/h.cpp/All_E_S_M.h"
-#include"Math/h.cpp/Math_Base.h"
-
-#include"ElementEnvironment.h"
-#include"SubEES_LexOrder.h"
-
-#include"ESM_Exception.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	namespace EES_Base_Struct {

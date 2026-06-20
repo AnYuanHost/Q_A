@@ -1,4 +1,6 @@
 #include"PDZ_KRS_Pipe.h"
+#include"E_S_M\h.cpp\All_E_S_M.h"
+#include"QuestionNode_Base.h"
 
 namespace Q_A {
 	using namespace PDZ_KRS_Pipe_Struct;

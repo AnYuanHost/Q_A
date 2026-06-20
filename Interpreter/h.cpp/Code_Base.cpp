@@ -1,5 +1,9 @@
 #include"Code_Base.h"
 
+#include"Interpreter_Base.h"
+#include"Math/h.cpp/All_Math.h"
+#include"E_S_M/h.cpp/All_E_S_M.h"
+
 namespace Q_A {
     unsigned int High_1_UInt = 1 << (sizeof(unsigned int) * 8 - 1);
 

@@ -1,4 +1,6 @@
 #include"WinThread.h"
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Code_Base.h"
 
 namespace Q_A {
 	DWORD __stdcall ActiveMapCreateThreadFunction(LPVOID lpParam)

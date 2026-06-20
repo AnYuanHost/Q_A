@@ -1,7 +1,5 @@
 #pragma once
-#include"E_S_M/h.cpp/All_E_S_M.h"
-#include"Language/h.cpp/All_Language.h"
-#include<iostream>
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A{
 	

@@ -1,5 +1,16 @@
 #include"Intentionality_CMD.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Intentionality/h.cpp/All_Intentionality.h"
+#include"Initialize_CMD.h"
+#include"ESM_Manage\h.cpp\All_ESM_Manage.h"
+
+#ifdef _DEBUG
+#include"DebugTool\h.cpp\Debug_BaseTool.h"
+#endif
+
+#include<iostream>
+
 namespace Q_A {
 
 	bool InitializeIntentionalityManageFunction(Element& Domain, Element& Range)

@@ -1,5 +1,9 @@
 #include"ZeroKRS.h"
 
+#include"KRS_PollingDrivenZero.h"
+#include"Solution/h.cpp/All_Solution.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+
 namespace Q_A{
 	namespace Code_Test {
 		bool KRSPollingDrivenZeroTotalTestFunction(Element& Domain, Element& Range)

@@ -1,6 +1,5 @@
 #pragma once
-#include"Intentionality/h.cpp/All_Intentionality.h"
-#include"Initialize_CMD.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool OpenIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);

@@ -1,5 +1,14 @@
 #include"SolutionBootstrap.h"
 
+#include"Intentionality/h.cpp/All_Intentionality.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+
+#include"SolutionFactory.h"
+#include"Intentionality/h.cpp/Intentionality_Manager.h"
+#include"Intentionality/h.cpp/Intentionality_SuperIndex.h"
+#include"I_O/h.cpp/All_I_O.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
+
 namespace Q_A {
 
 	/*
@@ -480,7 +489,7 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize);
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
 		unsigned int Address = GetUIntElement(UIntElement);
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));

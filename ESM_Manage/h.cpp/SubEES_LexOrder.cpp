@@ -1,4 +1,10 @@
 #include"SubEES_LexOrder.h"
+#include"ElementEnvironment.h"
+#include"ESM_Exception.h"
+#include"EES_Base.h"
+#include"Language/h.cpp/Stream_Base.h"
+#include"Math/h.cpp/Math_Base.h"
+#include"ESM_Manage/h.cpp/ESM_Manage_Lib.h"
 
 namespace Q_A {
 
@@ -1012,7 +1018,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 			char NameTemplate[] = "Name00";
 
-			unsigned int midI, midJ;
+			unsigned int midI;
 
 			unsigned int EndAddress, OrderSize;
 			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SEES_LO_Parameter), SEES_LO_PageSize));
@@ -1168,7 +1174,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 			Element ExceptionOrder;
 			unsigned int ExceptionOrderSize;
 
-			unsigned int TestNumber;
+			//unsigned int TestNumber;
 
 			try {
 				NewBoolElementFunction(EmptyElement, BoolElement);
@@ -1299,7 +1305,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 		bool LexOrderEESTotalTestFunction(Element& Domain, Element& Range)
 		{
-			bool BoolState;
+			//bool BoolState;
 
 			Element BoolElement;
 			Element UIntElement;
@@ -1311,7 +1317,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 			Element ZeroElement;
 
-			unsigned int midI, midJ;
+			unsigned int midI;
 
 			Element NameTemplate;
 			NameTemplate.Size = 7;

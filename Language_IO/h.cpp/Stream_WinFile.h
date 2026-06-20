@@ -1,6 +1,5 @@
 #pragma once
-#include"I_O/h.cpp/WinFile.h"
-#include"Language/h.cpp/Stream_Base.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool WinFileGetUIntFunction(Element& Domain, Element& Range);

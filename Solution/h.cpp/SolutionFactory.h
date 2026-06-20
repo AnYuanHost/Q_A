@@ -1,9 +1,5 @@
 #pragma once
-#include"Solution.h"
-#include"SolutionMatch.h"
-#include"AddressCreater.h"
-#include"InformationCreater.h"
-#include"Solution_Language.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	namespace SolutionFactory_Struct {

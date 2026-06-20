@@ -1,8 +1,5 @@
 #pragma once
-#include"E_S_M/h.cpp/All_E_S_M.h"
-#include"QuestionNode_Base.h"
-#include"MapSearcher/h.cpp/UniversalMapSearcher.h"
-#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	namespace PollingDriven_Struct {

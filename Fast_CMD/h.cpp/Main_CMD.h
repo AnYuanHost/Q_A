@@ -1,8 +1,5 @@
 #pragma once
-#include"Solution_CMD.h"
-#include"Intentionality_CMD.h"
-#include"Dictionaries_CMD.h"
-#include"Test_CMD.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A{
 

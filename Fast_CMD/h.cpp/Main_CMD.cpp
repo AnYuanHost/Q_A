@@ -1,4 +1,13 @@
 #include"Main_CMD.h"
+#include"Solution_CMD.h"
+#include"Intentionality_CMD.h"
+#include"Dictionaries_CMD.h"
+#include"Test_CMD.h"
+#include"Initialize_CMD.h"
+
+#include"E_S_M/h.cpp/All_E_S_M.h"
+
+#include<iostream>
 
 namespace Q_A {
 	bool InitiatorProcedureMainFunction(Element& Domain, Element& Range)

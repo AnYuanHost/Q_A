@@ -1,10 +1,5 @@
 #pragma once
-#include"E_S_M/h.cpp/All_E_S_M.h"
-#include"Math/h.cpp/All_Math.h"
-
-#ifdef _DEBUG
-#include"DebugTool\h.cpp\Debug_BaseTool.h"
-#endif
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool IntentionalityObjectSetTest(Element& Ele, Set& S);

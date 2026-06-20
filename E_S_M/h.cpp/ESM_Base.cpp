@@ -1,4 +1,5 @@
 #include"ESM_Base.h"
+#include"Exception.h"
 
 namespace Q_A {
 	Element EmptyElement(0, 0);

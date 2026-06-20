@@ -1,7 +1,5 @@
 #pragma once
-#include"All_Polling_Base.h"
-#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
-#include"Thread_Base/h.cpp/All_Thread_Base.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 

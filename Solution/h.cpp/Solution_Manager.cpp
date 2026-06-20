@@ -1,6 +1,13 @@
 #include"Solution_Manager.h"
+
 #include"Language/h.cpp/Stream_Base.h"
 #include"ESM_Manage/h.cpp/SubEES_8Bit.h"
+#include"Solution.h"
+#include"SolutionFactory.h"
+#include"Solution_Language.h"
+
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Math/h.cpp/All_Math.h"
 
 namespace Q_A {
 	bool SolutionInformationManagerTest(Element& Ele, Set& S)

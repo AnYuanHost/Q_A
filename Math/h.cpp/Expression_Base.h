@@ -1,7 +1,5 @@
 #pragma once
-#include"E_S_M/h.cpp/All_E_S_M.h"
-#include"Question_Answer/h.cpp/All_Q_A.h"
-#include"Math_Base.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool ExpressionSetTest(Element& Ele, Set& S);

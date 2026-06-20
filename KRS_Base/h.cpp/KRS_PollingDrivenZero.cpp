@@ -1,5 +1,14 @@
 #include "KRS_PollingDrivenZero.h"
 
+#include"E_S_M\h.cpp\All_E_S_M.h"
+#include"Polling_Base\h.cpp\All_Polling_Base.h"
+#include"Solution\h.cpp\All_Solution.h"
+#include"Question_Answer/h.cpp/All_Q_A.h"
+#include"MapSearcher/h.cpp/All_MapSearcher.h"
+#include"Math/h.cpp/All_Math.h"
+
+#include<string>
+
 namespace Q_A {
 	Element KRSPollingDrivenZero_MapSearcher;
 
@@ -820,7 +829,7 @@ namespace Q_A {
 		using namespace PollingDriven_Struct;
 		using namespace PollingDrivenManager_Struct;
 
-		unsigned int midI, midJ;
+		unsigned int midI;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);

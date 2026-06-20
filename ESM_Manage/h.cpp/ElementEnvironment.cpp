@@ -1,5 +1,9 @@
 #include"ElementEnvironment.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Math/h.cpp/All_Math.h"
+#include"EES_Base.h"
+
 namespace Q_A {
 
     using namespace ElementEnvironment;
@@ -785,7 +789,7 @@ namespace Q_A {
 
             Element ExceptionPair;
 
-            unsigned int PageSize, UIntAddress;
+            unsigned int PageSize;
 
             try {
                 PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), EleEnvParameter), EleEnvPageSize));
@@ -1175,7 +1179,7 @@ namespace Q_A {
         {
             bool BoolState;
 
-            unsigned int midI;
+            //unsigned int midI;
 
             Element EleEnvElement;
 

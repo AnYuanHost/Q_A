@@ -1,10 +1,5 @@
 #pragma once
-#include"Intentionality/h.cpp/All_Intentionality.h"
-#include"Initialize_CMD.h"
-
-#ifdef _DEBUG
-#include"DebugTool\h.cpp\Debug_BaseTool.h"
-#endif
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool InitializeIntentionalityManageFunction(Element& Domain, Element& Range);

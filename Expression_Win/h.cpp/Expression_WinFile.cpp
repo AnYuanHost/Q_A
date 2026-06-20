@@ -1,5 +1,11 @@
 #include"Expression_WinFile.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Math/h.cpp/Expression_Base.h"
+#include"I_O/h.cpp/All_I_O.h"
+#include"Question_Answer/h.cpp/All_Q_A.h"
+#include"Language_IO/h.cpp/All_Language_IO.h"
+
 namespace Q_A {
 	bool WinFileGetExpressionSuperIndexFunction(Element& Domain, Element& Range)
 	{

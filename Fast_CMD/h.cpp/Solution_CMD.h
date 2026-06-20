@@ -1,6 +1,5 @@
 #pragma once
-#include"Solution/h.cpp/All_Solution.h"
-#include"Initialize_CMD.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 

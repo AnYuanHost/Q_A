@@ -1,7 +1,5 @@
 #pragma once
-#include"E_S_M/h.cpp/All_E_S_M.h"
-#include"Math_Base.h"
-#include"Linear_Algebra.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
 	bool ElementSetPairTest(Element& Ele, Set& S);

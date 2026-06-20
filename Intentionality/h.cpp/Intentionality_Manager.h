@@ -1,7 +1,5 @@
 #pragma once
-#include"Intentionality.h"
-#include"I_O/h.cpp/All_I_O.h"
-#include"ESM_Manage/h.cpp/ElementEnvironment.h"
+#include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A{
 	bool IntentionalitySuperIndexToTxtAddressFunction(Element& Domain, Element& Range);

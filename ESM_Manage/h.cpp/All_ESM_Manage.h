@@ -1,4 +1,5 @@
 #pragma once
+#include"EES_Base.h"
 #include"ESM_Manage.h"
 #include"ESM_Manage_Lib.h"
 #include"ESM_Exception.h"

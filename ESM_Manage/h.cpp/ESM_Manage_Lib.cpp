@@ -535,7 +535,8 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 264).KeySpace = (char*)&NewOrderedPair;
 			GetEleOrder(ESM_Lib_Manage, 265).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 265).KeySpace = (char*)&NewPDZ_KRS_Pipe;
-			GetEleOrder(ESM_Lib_Manage, 266).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 266).Size =	MapSize;
+
 			GetEleOrder(ESM_Lib_Manage, 266).KeySpace = (char*)&NewPointerElement;
 			GetEleOrder(ESM_Lib_Manage, 267).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 267).KeySpace = (char*)&NewPollingDriven;
@@ -597,7 +598,8 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 296).KeySpace = (char*)&PDZSelectMap;
 			GetEleOrder(ESM_Lib_Manage, 297).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 297).KeySpace = (char*)&PDZ_KRS_Pipe;
-			GetEleOrder(ESM_Lib_Manage, 298).Size =	/*       */SetSize;
+			GetEleOrder(ESM_Lib_Manage, 298).Size = SetSize;
+
 			GetEleOrder(ESM_Lib_Manage, 298).KeySpace = (char*)&PairInSetPairParameter;
 			GetEleOrder(ESM_Lib_Manage, 299).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 299).KeySpace = (char*)&PairInSetPairTest;
@@ -944,19 +946,23 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 476).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 476).KeySpace = (char*)&SolutionFactory;
 			GetEleOrder(ESM_Lib_Manage, 477).Size =	/*       */SetSize;
+
+			/*
 			GetEleOrder(ESM_Lib_Manage, 477).KeySpace = (char*)&SolutionMatch;
-			GetEleOrder(ESM_Lib_Manage, 478).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 478).Size =	MapSize;
 			GetEleOrder(ESM_Lib_Manage, 478).KeySpace = (char*)&SolutionMatchEntryExist;
-			GetEleOrder(ESM_Lib_Manage, 479).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 479).Size =	MapSize;
 			GetEleOrder(ESM_Lib_Manage, 479).KeySpace = (char*)&SolutionMatchEntryExistTest;
-			GetEleOrder(ESM_Lib_Manage, 480).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 480).Size =	MapSize;
 			GetEleOrder(ESM_Lib_Manage, 480).KeySpace = (char*)&SolutionMatchExist;
-			GetEleOrder(ESM_Lib_Manage, 481).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 481).Size =	MapSize;
 			GetEleOrder(ESM_Lib_Manage, 481).KeySpace = (char*)&SolutionMatchPreorder;
-			GetEleOrder(ESM_Lib_Manage, 482).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 482).Size =	MapSize;
 			GetEleOrder(ESM_Lib_Manage, 482).KeySpace = (char*)&SolutionMatchSatisfyReification;
-			GetEleOrder(ESM_Lib_Manage, 483).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 483).Size =	MapSize;
 			GetEleOrder(ESM_Lib_Manage, 483).KeySpace = (char*)&SolutionMatchSatisfyTest;
+			*/
+
 			GetEleOrder(ESM_Lib_Manage, 484).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 484).KeySpace = (char*)&SolutionReplaceKRSQuestionFlowMap;
 			GetEleOrder(ESM_Lib_Manage, 485).Size =	/*       */SetSize;

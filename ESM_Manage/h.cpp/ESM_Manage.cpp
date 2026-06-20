@@ -1,5 +1,10 @@
 #include"ESM_Manage.h"
 
+#include"Question_Answer/h.cpp/All_Q_A.h"
+#include"Language/h.cpp/All_Language.h"
+#include"Math/h.cpp/All_Math.h"
+#include"E_S_M/h.cpp/All_E_S_M.h"
+
 namespace Q_A {
 	bool SetPairTest(Element& Ele, Set& S)
 	{

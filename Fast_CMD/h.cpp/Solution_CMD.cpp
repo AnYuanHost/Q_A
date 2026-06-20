@@ -1,5 +1,11 @@
 #include"Solution_CMD.h"
 
+#include"Solution/h.cpp/All_Solution.h"
+#include"Initialize_CMD.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+
+#include<iostream>
+
 namespace Q_A {
 	bool SolutionCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -1796,7 +1802,7 @@ namespace Q_A {
 			case 6:
 				break;
 			default:
-				WhileState - false;
+				WhileState = false;
 				break;
 			}
 		}

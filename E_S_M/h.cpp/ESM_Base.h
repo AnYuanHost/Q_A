@@ -1,6 +1,5 @@
 #pragma once
 #include"E_S_M.h"
-#include"Exception.h"
 
 namespace Q_A {
 
@@ -62,7 +61,7 @@ namespace Q_A {
 
 	extern Map GetPairSecoundElement;
 
-#define GetUIntElement(Ele) (((unsigned int*)(Ele).KeySpace)[0])
+#define GetUIntElement(Ele) (((unsigned int*)((Ele).KeySpace))[0])
 
 	bool UIntSetTest(Element& Ele, Set& S);
 

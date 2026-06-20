@@ -1,5 +1,14 @@
 #include"EES_Base.h"
 
+#include"Math/h.cpp/Math_Base.h"
+
+#include"ElementEnvironment.h"
+#include"SubEES_LexOrder.h"
+
+#include"ESM_Exception.h"
+
+#include"SubEES_8Bit.h"
+
 namespace Q_A {
 	using namespace EES_Base_Struct;
 

@@ -1,5 +1,9 @@
 #include"CMD_Base.h"
 
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Language/h.cpp/All_Language.h"
+#include<iostream>
+
 namespace Q_A {
 	bool CMDGetLineFunction(Element& Domain, Element& Range)
 	{

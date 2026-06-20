@@ -33,6 +33,9 @@
     <ClInclude Include="h.cpp\Test_CMD.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\All_Fast_CMD.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Solution_CMD.cpp">

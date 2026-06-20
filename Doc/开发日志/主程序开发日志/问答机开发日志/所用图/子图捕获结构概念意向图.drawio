@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="第 1 页" id="wBomIUuAaspdGLxni1Mc">
+    <mxGraphModel dx="1414" dy="743" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="" vertex="1">
+          <mxGeometry height="60" width="320" x="345" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-1" edge="1" parent="1" source="Bi-dpZIr8DTNaowoRJUw-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;curved=0;" target="Bi-dpZIr8DTNaowoRJUw-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-8" edge="1" parent="1" source="Bi-dpZIr8DTNaowoRJUw-2" style="edgeStyle=orthogonalEdgeStyle;shape=connector;curved=0;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;endArrow=classic;dashed=1;" target="gU5eF9xUnQCoFpXkXZkC-3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="170" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Bi-dpZIr8DTNaowoRJUw-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="匹配工厂集合" vertex="1">
+          <mxGeometry height="20" width="80" x="130" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="Bi-dpZIr8DTNaowoRJUw-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;" value="导向特征序列" vertex="1">
+          <mxGeometry height="20" width="75" x="132.5" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-7" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="40" width="410" x="340" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-3" parent="gU5eF9xUnQCoFpXkXZkC-7" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="" vertex="1">
+          <mxGeometry height="40" width="410" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-2" parent="gU5eF9xUnQCoFpXkXZkC-7" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="问答流&lt;div&gt;图实例&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="40" x="10" y="5" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-5" parent="gU5eF9xUnQCoFpXkXZkC-7" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="匹配信息管理" vertex="1">
+          <mxGeometry height="20" width="70" x="130" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-6" parent="gU5eF9xUnQCoFpXkXZkC-7" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="匹配结果" vertex="1">
+          <mxGeometry height="30" width="50" x="350" y="5" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-9" edge="1" parent="1" source="gU5eF9xUnQCoFpXkXZkC-5" style="edgeStyle=orthogonalEdgeStyle;shape=connector;curved=0;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;endArrow=classic;" target="Bi-dpZIr8DTNaowoRJUw-3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="505" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="解决方案信息" vertex="1">
+          <mxGeometry height="30" width="36" x="355" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="第一层信息" vertex="1">
+          <mxGeometry height="30" width="70" x="464" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="层级信息" vertex="1">
+          <mxGeometry height="30" width="60" x="595" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-14" edge="1" parent="1" source="gU5eF9xUnQCoFpXkXZkC-5" style="edgeStyle=orthogonalEdgeStyle;shape=connector;curved=0;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;endArrow=classic;dashed=1;" target="gU5eF9xUnQCoFpXkXZkC-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-17" edge="1" parent="1" source="gU5eF9xUnQCoFpXkXZkC-15" style="edgeStyle=orthogonalEdgeStyle;shape=connector;curved=0;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;endArrow=classic;" target="gU5eF9xUnQCoFpXkXZkC-16" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="140" y="805" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-18" edge="1" parent="1" source="gU5eF9xUnQCoFpXkXZkC-15" style="edgeStyle=orthogonalEdgeStyle;shape=connector;curved=0;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;endArrow=classic;dashed=1;" target="gU5eF9xUnQCoFpXkXZkC-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="节点存在捕获" vertex="1">
+          <mxGeometry height="30" width="80" x="90" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="gU5eF9xUnQCoFpXkXZkC-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=default;" value="结果" vertex="1">
+          <mxGeometry height="30" width="50" x="830" y="790" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
