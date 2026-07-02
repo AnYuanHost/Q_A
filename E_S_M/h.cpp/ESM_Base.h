@@ -95,6 +95,10 @@ namespace Q_A {
 	
 	extern Map SwapElement;
 
+	bool  QuoteElementFunction(Element& Domain, Element& Range);
+
+	extern Map QuoteElement;
+
 	bool CareElementFunction(Element& Domain, Element& Range);
 	
 	extern Map CareElement;

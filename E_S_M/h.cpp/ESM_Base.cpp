@@ -202,6 +202,14 @@ namespace Q_A {
 
 	Map SwapElement(&UniversalSet, &UniversalSet, SwapElementFunction);
 
+	bool QuoteElementFunction(Element& Domain, Element& Range)
+	{
+		Range |= Domain;
+		return true;
+	}
+
+	Map QuoteElement(&UniversalSet, &NullElementSet, QuoteElementFunction);
+
 	bool CareElementFunction(Element& Domain, Element& Range)
 	{
 		Range &= Domain;
