@@ -51,17 +51,17 @@ namespace Q_A {
 
 	extern Map SetFstreamSeekP;
 
-	bool GetFstreamSeekPFunction(Element& Domain, Element& Range);
+	bool GetFstreamTellPFunction(Element& Domain, Element& Range);
 
-	extern Map GetFstreamSeekP;
+	extern Map GetFstreamTellP;
 
 	bool SetFstreamSeekGFunction(Element& Domain, Element& Range);
 
 	extern Map SetFstreamSeekG;
 
-	bool GetFstreamSeekGFunction(Element& Domain, Element& Range);
+	bool GetFstreamTellGFunction(Element& Domain, Element& Range);
 
-	extern Map GetFstreamSeekG;
+	extern Map GetFstreamTellG;
 
 	bool GetElementFromFstreamFunction(Element& Domain, Element& Range);
 

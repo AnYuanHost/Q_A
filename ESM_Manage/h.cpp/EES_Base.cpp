@@ -2184,7 +2184,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 	bool EES_SISAddressNextFunction(Element& Domain, Element& Range)
 	{
-		UIntSuccessFunction(GetEleOrder(Domain, 0), Range);
+		UIntSuccessorFunction(GetEleOrder(Domain, 0), Range);
 		return true;
 	}
 

@@ -110,13 +110,13 @@ namespace Q_A {
 
 	Map SetFstreamSeekP(&UIntSet, &FstreamSet, SetFstreamSeekPFunction);
 
-	bool GetFstreamSeekPFunction(Element& Domain, Element& Range)
+	bool GetFstreamTellPFunction(Element& Domain, Element& Range)
 	{
 		GetUIntElement(Range) = GetFstreamElement(Domain).tellp();
 		return true;
 	}
 
-	Map GetFstreamSeekP(&FstreamSet, &UIntSet, GetFstreamSeekPFunction);
+	Map GetFstreamTellP(&FstreamSet, &UIntSet, GetFstreamTellPFunction);
 
 	bool SetFstreamSeekGFunction(Element& Domain, Element& Range)
 	{
@@ -126,13 +126,13 @@ namespace Q_A {
 
 	Map SetFstreamSeekG(&UIntSet, &FstreamSet, SetFstreamSeekGFunction);
 
-	bool GetFstreamSeekGFunction(Element& Domain, Element& Range)
+	bool GetFstreamTellGFunction(Element& Domain, Element& Range)
 	{
 		GetUIntElement(Range) = GetFstreamElement(Domain).tellg();
 		return false;
 	}
 
-	Map GetFstreamSeekG(&FstreamSet, &UIntSet, GetFstreamSeekGFunction);
+	Map GetFstreamTellG(&FstreamSet, &UIntSet, GetFstreamTellGFunction);
 
 	bool GetElementFromFstreamFunction(Element& Domain, Element& Range)
 	{
@@ -165,7 +165,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ClearFstream(&NullElementSet, &FstreamSet, ClearFstreamFunction);
+	Map ClearFstream(&NullElementSet, &StreSet, ClearFstreamFunction);
 
 	bool ReleaseFstreamFunction(Element& Domain, Element& Range)
 	{

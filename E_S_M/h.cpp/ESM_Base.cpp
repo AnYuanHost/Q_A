@@ -134,13 +134,13 @@ namespace Q_A {
 
 	Map NewUIntElement(&NullElementSet, &NullElementSet, NewUIntElementFunction);
 
-	bool UIntSuccessFunction(Element& Domain, Element& Range)
+	bool UIntSuccessorFunction(Element& Domain, Element& Range)
 	{
 		GetUIntElement(Range) = GetUIntElement(Domain) + 1;
 		return true;
 	}
 
-	Map UIntSuccess(&UIntSet, &UIntSet, UIntSuccessFunction);
+	Map UIntSuccessor(&UIntSet, &UIntSet, UIntSuccessorFunction);
 
 	bool ResizeElementFunction(Element& Domain, Element& Range)
 	{
@@ -787,8 +787,8 @@ namespace Q_A {
 
 	bool CarePointerFunction(Element& Domain, Element& Range)
 	{
-		if (NullElementSetTest(*(Element*)(*(void**)Range.KeySpace), NullElementSet)) {
-			throw Element(ExceptionCode::RezeroElement,nullptr);
+		if (!NullElementSetTest(*(Element*)(*(void**)Range.KeySpace), NullElementSet)) {
+			throw Element(ExceptionCode::RezeroElement, nullptr);
 		}
 		*(Element*)(*(void**)Range.KeySpace) &= Domain;
 		return true;

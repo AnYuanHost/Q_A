@@ -195,7 +195,7 @@ int Test_Expression()
 
 int Test_Default()
 {
-	system("Lex.exe");
+	system("Lex.exe"); 
 
 	return 0;
 }

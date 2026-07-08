@@ -286,9 +286,9 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 139).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 139).KeySpace = (char*)&GetExpressionValue;
 			GetEleOrder(ESM_Lib_Manage, 140).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 140).KeySpace = (char*)&GetFstreamSeekG;
+			GetEleOrder(ESM_Lib_Manage, 140).KeySpace = (char*)&GetFstreamTellG;
 			GetEleOrder(ESM_Lib_Manage, 141).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 141).KeySpace = (char*)&GetFstreamSeekP;
+			GetEleOrder(ESM_Lib_Manage, 141).KeySpace = (char*)&GetFstreamTellP;
 			GetEleOrder(ESM_Lib_Manage, 142).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 142).KeySpace = (char*)&GetInformationLexOrderEES;
 			GetEleOrder(ESM_Lib_Manage, 143).Size =	/*       */MapSize;
@@ -1066,7 +1066,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 537).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 537).KeySpace = (char*)&UIntSet;
 			GetEleOrder(ESM_Lib_Manage, 538).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 538).KeySpace = (char*)&UIntSuccess;
+			GetEleOrder(ESM_Lib_Manage, 538).KeySpace = (char*)&UIntSuccessor;
 			GetEleOrder(ESM_Lib_Manage, 540).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 540).KeySpace = (char*)&UIntToStream;
 			GetEleOrder(ESM_Lib_Manage, 541).Size =	/*       */MapSize;

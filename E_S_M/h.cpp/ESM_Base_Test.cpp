@@ -82,7 +82,7 @@ namespace Q_A {
 				BoolState = false;
 			}
 
-			UIntSuccessFunction(UIntElement, midUIntElement);
+			UIntSuccessorFunction(UIntElement, midUIntElement);
 			if (GetUIntElement(midUIntElement) != 2) {
 				BoolState = false;
 			}

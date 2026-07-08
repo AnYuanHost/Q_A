@@ -71,9 +71,9 @@ namespace Q_A {
 
 	extern Map NewUIntElement;
 
-	bool UIntSuccessFunction(Element& Domain, Element& Range);
+	bool UIntSuccessorFunction(Element& Domain, Element& Range);
 
-	extern Map UIntSuccess;
+	extern Map UIntSuccessor;
 
 	bool ResizeElementFunction(Element& Domain, Element& Range);
 
