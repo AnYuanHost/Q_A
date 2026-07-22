@@ -115,6 +115,18 @@ namespace Q_A {
 
 	extern Map SolutionManagerCMDMain;
 
+	bool SolutionDictionariesManagerExistFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionDictionariesManagerExist;
+
+	bool NewSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionDictionariesManagerCMDMain;
+
+	bool LoadSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LoadSolutionDictionariesManagerCMDMain;
+
 	bool SolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionDictionariesManagerCMDMainPrintf;
@@ -130,4 +142,8 @@ namespace Q_A {
 	bool SolutionKRSCMDZeroSolutionTestMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionKRSCMDZeroSolutionTestMain;
+
+	bool SolutionExecuteCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionExecuteCMDMain;
 }

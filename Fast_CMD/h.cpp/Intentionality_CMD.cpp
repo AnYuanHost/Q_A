@@ -303,6 +303,17 @@ namespace Q_A {
 
 			ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
 
+			///*
+			{
+				Element UIntElement;
+				NewUIntElementFunction(EmptyElement, UIntElement);
+				SuperIndexToUIntFunction(CoreKRSSuperIndex, UIntElement);
+
+				unsigned int midI = GetUIntElement(UIntElement);
+				midI = midI;
+			}
+			//*/
+
 			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= Range;
 
@@ -567,14 +578,15 @@ namespace Q_A {
 
 				/*
 				{
-					SuperIndexToUIntFunction(Domain, UIntElement);
-					unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
-					std::cout << "Logout : " << UIntTest << std::endl;
-					if (UIntTest == 320) {
-						UIntTest = UIntTest;
-					}
+					Element UIntElement;
+					NewUIntElementFunction(EmptyElement, UIntElement);
+
+					SuperIndexToUIntFunction(CoreKRSSuperIndex, UIntElement);
+
+					unsigned int midI = GetUIntElement(UIntElement);
+					midI = midI;
 				}
-				*/
+				//*/
 
 				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= Domain;

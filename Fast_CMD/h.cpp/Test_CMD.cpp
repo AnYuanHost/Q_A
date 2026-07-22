@@ -5,6 +5,7 @@
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
 #include"Intentionality/h.cpp/All_Intentionality.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 
 #include<iostream>
 
@@ -38,6 +39,12 @@ namespace Q_A {
 		}
 
 		for (midI = 0; midI < 500; midI++) {
+			using namespace EES_Base_Struct;
+			using namespace SuperIndexSubEES_Struct;
+
+			Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, 0), EESSubEES), 1), SubEESEle), SEES_SI_Order), 0);
+
 			IntentionalityCMDRecursionLoginFunction(Domain, LoginSuperIndex);
 
 			ReleaseElementFunction(EmptyElement, LoginSuperIndex);

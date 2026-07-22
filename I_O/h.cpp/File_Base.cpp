@@ -165,7 +165,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ClearFstream(&NullElementSet, &StreSet, ClearFstreamFunction);
+	Map ClearFstream(&NullElementSet, &StreamSet, ClearFstreamFunction);
 
 	bool ReleaseFstreamFunction(Element& Domain, Element& Range)
 	{

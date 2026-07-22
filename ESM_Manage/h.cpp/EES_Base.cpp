@@ -478,7 +478,7 @@ namespace Q_A {
 			SuperIndexToUIntFunction(EmptyElement, UIntElement);
 
 			unsigned int UIntTest = GetUIntElement(UIntElement);
-			if (UIntTest == 65569) {
+			if (UIntTest == 101 + 0xffff + 1) {
 				UIntTest = UIntTest;
 			}
 		}
@@ -708,12 +708,20 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			EmptyElement,
 			SubEESAddress
 		);
+
 		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 1);
 		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESEle);
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESSelect)).MapActive(
 			ParameterPair,
 			SubEESAddress
 		);
+
+		/*
+
+			unsigned int UIntTest = GetUIntElement(SubEESAddress);
+			UIntTest = UIntTest;
+		//}*/
+
 		GetEleOrder(ParameterPair, 0) |= SubEESAddress;
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESOutTest)).MapActive(
 			ParameterPair,
@@ -722,6 +730,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		if (GetBoolElement(BoolElement)) {
 			throw Element(ExceptionCode::OrderOut, nullptr);
 		}
+
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESSubEES), SubEESIndex), SubEESMap), SubEESReadSuperIndex)).MapActive(
 			ParameterPair,
 			Information

@@ -77,6 +77,7 @@ namespace Q_A {
 				break;
 			case 3:
 				SolutionCMDMainFunction(Domain, EmptyElement);
+				break;
 			case 12315:
 				TestCMDMainFunction(Domain, EmptyElement);
 				break;
