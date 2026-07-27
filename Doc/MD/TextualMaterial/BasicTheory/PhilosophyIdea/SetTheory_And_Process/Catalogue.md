@@ -1,4 +1,4 @@
-# 集合论与功能主义 • 目录
+# 集合论与过程哲学 • 目录
 
 ***
 
@@ -6,5 +6,4 @@
 
 ***
 
-## [引入功能主义](Introduce_Functionalism.md)
-
+## [引入过程哲学](Introduce_Process.md)
