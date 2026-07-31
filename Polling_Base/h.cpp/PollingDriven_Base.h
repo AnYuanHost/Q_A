@@ -5,7 +5,7 @@ namespace Q_A {
 	namespace PollingDriven_Struct {
 		constexpr unsigned int PD_NodeAddress		= 0;
 		constexpr unsigned int PD_EES				= 1;
-		constexpr unsigned int PD_State			= 2;
+		constexpr unsigned int PD_State				= 2;
 		constexpr unsigned int PD_MapElement		= 3;
 			constexpr unsigned int PD_Map_Domain		= 0;
 			constexpr unsigned int PD_Map_Range		= 1;
