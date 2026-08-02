@@ -907,8 +907,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 453).KeySpace = (char*)&SetOneInBoolMatrix;
 			GetEleOrder(ESM_Lib_Manage, 454).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 454).KeySpace = (char*)&SetPair;
-			GetEleOrder(ESM_Lib_Manage, 455).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 455).KeySpace = (char*)&SetPollingDrivenNodeAddress;
 			GetEleOrder(ESM_Lib_Manage, 456).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 456).KeySpace = (char*)&SetPollingDrivenZeroEES;
 			GetEleOrder(ESM_Lib_Manage, 457).Size =	/*       */MapSize;

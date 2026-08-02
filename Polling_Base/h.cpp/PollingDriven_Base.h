@@ -3,18 +3,17 @@
 
 namespace Q_A {
 	namespace PollingDriven_Struct {
-		constexpr unsigned int PD_NodeAddress		= 0;
-		constexpr unsigned int PD_EES				= 1;
-		constexpr unsigned int PD_State				= 2;
-		constexpr unsigned int PD_MapElement		= 3;
+		constexpr unsigned int PD_EES				= 0;
+		constexpr unsigned int PD_State				= 1;
+		constexpr unsigned int PD_MapElement		= 2;
 			constexpr unsigned int PD_Map_Domain		= 0;
 			constexpr unsigned int PD_Map_Range		= 1;
 			constexpr unsigned int PD_Map_Map			= 2;
-		constexpr unsigned int PD_QuestionNode		= 4;
-		constexpr unsigned int PD_UMapSet			= 5;
-		constexpr unsigned int PD_PMapSet			= 6;
-		constexpr unsigned int PD_Thread			= 7;
-		constexpr unsigned int PD_Map				= 8;
+		constexpr unsigned int PD_QuestionNode		= 3;
+		constexpr unsigned int PD_UMapSet			= 4;
+		constexpr unsigned int PD_PMapSet			= 5;
+		constexpr unsigned int PD_Thread			= 6;
+		constexpr unsigned int PD_Map				= 7;
 			constexpr unsigned int PD_EES_Map			= 0;
 				constexpr unsigned int PD_EES_Get				= 0;
 				constexpr unsigned int PD_EES_Put				= 1;
@@ -42,10 +41,6 @@ namespace Q_A {
 	bool NewPollingDrivenFunction(Element& Domain, Element& Range);
 
 	extern Map NewPollingDriven;
-
-	bool SetPollingDrivenNodeAddressFunction(Element& Domain, Element& Range);
-
-	extern Map SetPollingDrivenNodeAddress;
 
 	bool SetEESPollingDrivenFunction(Element& Domain, Element& Range);
 

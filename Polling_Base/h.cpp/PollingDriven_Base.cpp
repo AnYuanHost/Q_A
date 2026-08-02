@@ -21,11 +21,8 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		GetUIntElement(UIntElement) = 9;
+		GetUIntElement(UIntElement) = 8;
 		UIntNewElementOrderFunction(UIntElement, Range);
-
-		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, PD_NodeAddress));
-		GetUIntElement(GetEleOrder(Range, PD_NodeAddress)) = UINT_MAX;
 
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Range, PD_State));
 		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Free;
@@ -39,15 +36,6 @@ namespace Q_A {
 	}
 
 	Map NewPollingDriven(&NullElementSet, &NullElementSet, NewPollingDrivenFunction);
-
-	bool SetPollingDrivenNodeAddressFunction(Element& Domain, Element& Range)
-	{
-		GetUIntElement(GetEleOrder(Range, PD_NodeAddress)) = GetUIntElement(Domain);
-
-		return true;
-	}
-
-	Map SetPollingDrivenNodeAddress(&UIntSet, &PollingDrivenSet, SetPollingDrivenNodeAddressFunction);
 	
 	bool SetEESPollingDrivenFunction(Element& Domain, Element& Range)
 	{
@@ -109,7 +97,7 @@ namespace Q_A {
 
 	bool GetQuestionNodePollingDrivenFunction(Element& Domain, Element& Range)
 	{
-		Range &= GetEleOrder(Domain, PD_QuestionNode);
+		Range |= GetEleOrder(Domain, PD_QuestionNode);
 
 		return true;
 	}
@@ -381,7 +369,6 @@ namespace Q_A {
 
 	bool ReleasePollingDrivenFunction(Element& Domain, Element& Range)
 	{
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PD_NodeAddress));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PD_State));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PD_MapElement));
 

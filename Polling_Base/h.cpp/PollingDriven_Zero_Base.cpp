@@ -1214,17 +1214,9 @@ namespace Q_A {
 
 			if (GetBoolElement(BoolElement)) {
 				PollingDrivenComplateFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_PDOrder), midI));
-			
-				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDZ_PDOrder), midI), PD_NodeAddress));
-				
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, PDZ_QuestionMap);
-				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
 
 				GetUIntElement(UIntElement) = QN_Success;
-				SetQuestionNodeStateFunction(UIntElement, ZeroElement);
-
-				ZeroElementFunction(EmptyElement, ZeroElement);
+				SetQuestionNodeStateFunction(UIntElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, PDZ_PDOrder), midI), PD_QuestionNode));
 
 				ReleasePollingDrivenFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_PDOrder), midI));
 
@@ -1295,7 +1287,6 @@ namespace Q_A {
 
 				NewPollingDrivenFunction(EmptyElement, PDElement);
 
-				SetPollingDrivenNodeAddressFunction(TractableAddress, PDElement);
 				SetQuestionNodePollingDrivenFunction(TractableNode, PDElement);
 
 				GetEleOrder(PDElement, PD_EES) |= GetEleOrder(Range, PDZ_EES);
@@ -1430,18 +1421,6 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				GetQuestionFlowMapFunction(ParaPair, SwapElement);
-
-				if ((GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7) == QN_Wait) {
-					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Range, PDZ_PDOrder)); midJ++) {
-						if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, PDZ_PDOrder), midJ), PD_NodeAddress))
-							== midI) {
-							GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PDZ_PDOrder), midJ), PD_NodeAddress))
-								= EmptyAddress;
-							break;
-						}
-					}
-				}
 
 				switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7) {
 				case QN_Untractable:
