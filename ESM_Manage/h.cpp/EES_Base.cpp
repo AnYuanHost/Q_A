@@ -388,13 +388,9 @@ namespace Q_A {
 				EmptyElement,
 				EENIndex
 			);
-			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EENextAddress)).MapActive(
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEExpand)).MapActive(
 				GetEleOrder(Range, EESEnvironment),
 				EENIndex
-			);
-			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEExpand)).MapActive(
-				EmptyElement,
-				GetEleOrder(Range, EESEnvironment)
 			);
 		}
 

@@ -50,10 +50,6 @@ constexpr unsigned int EleEnvParameter		=		2;
 	
 	extern Map ElementEnvironmentRetain;
 
-	bool ElementEnvironmentNextAddressFunction(Element& Domain, Element& Range);
-
-	extern Map ElementEnvironmentNextAddress;
-
 	bool ReleaseElementEnvironmentFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseElementEnvironment;

@@ -77,31 +77,33 @@ namespace Q_A {
 
     bool ElementEnvironmentExpandFunction(Element& Domain, Element& Range)
     {
-        unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd));
-        unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd));
+        unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageEnd));
+        unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvEnd));
         
-        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageSize));
+        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageSize));
 
-        unsigned int OrderSize = GetEleOrder(Range, EleEnvOrder).Size / sizeof(Element);
+        unsigned int OrderSize = GetEleOrder(Domain, EleEnvOrder).Size / sizeof(Element);
         
         if (PageEnd == OrderSize && End == 0) {
             unsigned int midI;
-            unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageExpand));
+            unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageExpand));
             Element UIntElement;
             NewUIntElementFunction(EmptyElement, UIntElement);
             GetUIntElement(UIntElement) = OrderSize + ExpandSize;
             Element midOrder;
             UIntNewElementOrderFunction(UIntElement, midOrder);
             for (midI = 0; midI < OrderSize; midI++) {
-                GetEleOrder(midOrder, midI) &= GetEleOrder(GetEleOrder(Range, EleEnvOrder), midI);
+                GetEleOrder(midOrder, midI) &= GetEleOrder(GetEleOrder(Domain, EleEnvOrder), midI);
             }
             GetUIntElement(UIntElement) = PageSize;
             for (midI = 0; midI < ExpandSize; midI++) {
                 UIntNewElementOrderFunction(UIntElement, GetEleOrder(midOrder, midI + OrderSize));
             }
-            ReleaseElementFunction(EmptyElement, GetEleOrder(Range, EleEnvOrder));
-            GetEleOrder(Range, EleEnvOrder) &= midOrder;
+            ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, EleEnvOrder));
+            GetEleOrder(Domain, EleEnvOrder) &= midOrder;
         }
+
+        GetUIntElement(Range) = PageEnd * PageSize + End;
 
         End++;
         if (End == PageSize) {
@@ -109,13 +111,13 @@ namespace Q_A {
             PageEnd++;
         }
 
-        GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvPageEnd)) = PageEnd;
-        GetUIntElement(GetEleOrder(GetEleOrder(Range, EleEnvParameter), EleEnvEnd)) = End;
+        GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageEnd)) = PageEnd;
+        GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvEnd)) = End;
 
         return true;
     }
 
-    Map ElementEnvironmentExpand(&NullElementSet, &ElementEnvironmentSet, ElementEnvironmentExpandFunction);
+    Map ElementEnvironmentExpand(&ElementEnvironmentSet, &UIntSet, ElementEnvironmentExpandFunction);
 
     bool ElementEnvironmentReadElementFunction(Element& Domain, Element& Range)
     {
@@ -214,16 +216,6 @@ namespace Q_A {
 
     Map ElementEnvironmentRetain(&UIntSet, &ElementEnvironmentSet, &ElementEnvironmentRetainFunction);
 
-    bool ElementEnvironmentNextAddressFunction(Element& Domain, Element& Range)
-    {
-        GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageEnd))
-            * GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageSize))
-            + GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvEnd));
-        return true;
-    }
-
-    Map ElementEnvironmentNextAddress(&ElementEnvironmentSet, &UIntSet, ElementEnvironmentNextAddressFunction);
-
     bool ReleaseElementEnvironmentFunction(Element& Domain, Element& Range)
     {
         unsigned int midI;
@@ -272,7 +264,6 @@ namespace Q_A {
         GetEleOrder(Range, EES_Base_Struct::EERetain         ).KeySpace = (char*)&ElementEnvironmentRetain;
         GetEleOrder(Range, EES_Base_Struct::EENewAddress     ).KeySpace = (char*)&NewUIntElement;
         GetEleOrder(Range, EES_Base_Struct::EEReleaseAddress ).KeySpace = (char*)&ReleaseElement;
-        GetEleOrder(Range, EES_Base_Struct::EENextAddress    ).KeySpace = (char*)&ElementEnvironmentNextAddress;
 
         return true;
     }

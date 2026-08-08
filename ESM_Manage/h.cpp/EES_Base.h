@@ -72,7 +72,6 @@ constexpr unsigned int		EESGetMap		= 4;
 		constexpr unsigned int		EERetain			= 4;
 		constexpr unsigned int		EENewAddress		= 5;
 		constexpr unsigned int		EEReleaseAddress	= 6;
-		constexpr unsigned int		EENextAddress		= 7;
 	}
 
 	namespace ElementOccupy_Code {

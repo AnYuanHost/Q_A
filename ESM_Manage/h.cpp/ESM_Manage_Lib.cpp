@@ -167,8 +167,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 79).KeySpace = (char*)&ElementEnvironmentGetSuperIndex;
 			GetEleOrder(ESM_Lib_Manage, 80).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 80).KeySpace = (char*)&ElementEnvironmentLoginMap;
-			GetEleOrder(ESM_Lib_Manage, 81).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 81).KeySpace = (char*)&ElementEnvironmentNextAddress;
 			GetEleOrder(ESM_Lib_Manage, 82).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 82).KeySpace = (char*)&ElementEnvironmentPutElement;
 			GetEleOrder(ESM_Lib_Manage, 83).Size =	/*       */MapSize;
