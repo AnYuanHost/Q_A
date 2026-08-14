@@ -73,7 +73,7 @@ NewElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 
 ```C++
 NewElementEnvironmentFunction(EmptyElement, GetEleOrder(ParameterPair, 0));
-ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParameetrPaier, 1));
+ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
 
 PutEESEnvironmentFunction(ParameterPair, EESElement);
 ```
@@ -140,7 +140,7 @@ LoginSubEESEESFunction(ParameterOrder, EESElement);
 ```C++
 New8BitSearcherFunction(EmptyElement, SubEESElement);
 
-CopyElementFunction(_8BitSearcherSuperIndex, GetEleOrder(ParameterOrder, 0));
+CopyElementFunction(_8BitSubEESSuperIndex, GetEleOrder(ParameterOrder, 0));
 GetEleOrder(ParameterOrder, 1) &= SubEESElement;
 LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ParameterOrder, 2));
 
@@ -159,8 +159,6 @@ LoginSubEESEESFunction(ParameterOrder, EESElement);
 
 超索引子检索器在注册时，将0~100的无符号整型元素对应的超索引元素作为检索信息，完成注册。
 
-8比特子检索器在注册时，将0~100的无符号整型元素对应的8比特元素作为检索信息，完成注册。
-
 ```C++
 for(midI = 0; midI < 100; midI++){
     GetUIntElement(UIntElement) = midI;
@@ -170,15 +168,17 @@ for(midI = 0; midI < 100; midI++){
     GetEleOrder(ParameterPair, 0) |= SuperIndexSubEESSuperIndex;
     GetEleOrder(ParameterPair, 1) |= SuperIndexElement;
 
-    LoginElementENvironmentSearcherFunction(ParameterPair, EESElement);
+    LoginElementEnvironmentSearcherFunction(ParameterPair, EESElement);
 
-    ReleaseElementFUnction(EmptyElement, SuperIndexElement);
+    ReleaseElementFunction(EmptyElement, SuperIndexElement);
 }
 ```
 
+8比特子检索器在注册时，将1~101的无符号整型元素对应的8比特元素作为检索信息，完成注册。这是因为0对应的8比特元素被视为置懒标志，所以不能设置为0。
+
 ```C++
 for(midI = 0; midI < 100; midI++){
-    Get8BitElement(_8BitElement) = midI;
+    Get8BitElement(_8BitElement) = midI + 1;
 
     GetEleOrder(ParameterPair, 0) |= _8BitSubEESSuperIndex;
     GetEleOrder(ParameterPair, 1) |= _8BitElement;
@@ -209,7 +209,7 @@ for(midI = 0; midI < 100; midI++){
 
     ReleaseElementFunction(EmptyElement, SuperIndexElement);
 
-    Get8BitElement(_8BitElement) = midI;
+    Get8BitElement(_8BitElement) = midI + 1;
 
     NewUIntElementFunction(EmptyElement, ZeroElement);
     GetUIntElement(ZeroElement) = midI * 2 + 1;
@@ -249,7 +249,7 @@ for(midI = 0; midI < 100; midI++){
     ReleaseElementFunction(EmptyElement, SuperIndexElement);
     ZeroElementFunction(EmptyElement, ZeroElement);
 
-    Get8BitElement(_8BitElement) = midI;
+    Get8BitElement(_8BitElement) = midI + 1;
 
     GetEleOrder(ParameterOrder, 0) |= _8BitSubEESSuperIndex;
     GetEleOrder(ParameterOrder, 1) |= _8BitElement;
@@ -287,14 +287,14 @@ for(midI = 0; midI < 100; midI += 2){
     ReleaseElementFunction(EmptyElement, ZeroElement);
     ReleaseElementFunction(EmptyElement, SuperIndexElement);
 
-    Get8BitElement(_8BitElement) = midI;
+    Get8BitElement(_8BitElement) = midI + 1;
 
     GetEleOrder(ParameterOrder, 0) |= _8BitElement;
     GetEleOrder(ParameterOrder, 1) |= SuperIndexElement;
     GetEleOrder(ParameterOrder, 2) |= EESElement;
     GetElementEnvironmentSearcherFunction(ParameterOrder, ZeroElement);
 
-    RelaseElementFunction(EmptyElement, ZeroElement);
+    ReleaseElementFunction(EmptyElement, ZeroElement);
 }
 ```
 
@@ -315,7 +315,7 @@ for(midI = 0; midI < 100; midI += 2){
 
     ReleaseElementFunction(EmptyElement, SuperIndexElement);
 
-    Get8BitElement(_8BitElement) = midI;
+    Get8BitElement(_8BitElement) = midI + 1;
 
     GetEleOrder(ParameterPair, 0) |= _8BitSubEESSuperIndex;
     GetEleOrder(ParameterPair, 1) |= _8BitElement;
@@ -341,7 +341,7 @@ RetainElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 
 ## 占用与解除占用
 
-在轮询机制中，为了防止两个轮询机操作同一个元素，需要为元素加锁，也就是占用和解除占用。原始版本中不直接提供占用和解除占用的映射，所以需要手动获取占用信息并进行操作。
+在轮询机制中，为了防止两个轮询机操作同一个元素，需要为元素加锁，也就是占用和解除占用。原始版本中的子元素检索器不被要求直接提供占用和解除占用的映射，只要求提供获取和存放占用信息。所以这里使用两种模式来完成。
 
 ***
 
@@ -350,7 +350,7 @@ RetainElementEnvironmentSearcherFunction(EmptyElement, EESElement);
 获取一个已注册元素的占用情况，检测其是否被占用，若没有被占用则进行占用。
 
 ```C++
-GetUIntElemen(UIntElement) = 1;
+GetUIntElement(UIntElement) = 1;
 UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
 GetEleOrder(ParameterOrder, 0) |= SuperIndexSubEESSuperIndex;
@@ -364,7 +364,7 @@ if(GetBoolElement(BoolElement) == false){
     GetEleOrder(ParameterOrder, 0) |= SuperIndexSubEESSuperIndex;
     GetEleOrder(ParameterOrder, 1) |= SuperIndexElement;
     GetEleOrder(ParameterOrder, 2) |= BoolElement;
-    SetOccupyElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
+    PutOccupyElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
 }
 
 ReleaseElementFunction(EmptyElement, SuperIndexElement);
@@ -377,7 +377,7 @@ ReleaseElementFunction(EmptyElement, SuperIndexElement);
 因为上一节完成了对一个元素的占用，所以这里对这个元素进行检测和解除占用。
 
 ```C++
-GetUIntElemen(UIntElement) = 1;
+GetUIntElement(UIntElement) = 1;
 UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
 GetEleOrder(ParameterOrder, 0) |= SuperIndexSubEESSuperIndex;
@@ -391,8 +391,29 @@ if(GetBoolElement(BoolElement) == true){
     GetEleOrder(ParameterOrder, 0) |= SuperIndexSubEESSuperIndex;
     GetEleOrder(ParameterOrder, 1) |= SuperIndexElement;
     GetEleOrder(ParameterOrder, 2) |= BoolElement;
-    SetOccupyElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
+    PutOccupyElementEnvironmentSearcherFunction(ParameterOrder, EESElement);
 }
+
+ReleaseElementFunction(EmptyElement, SuperIndexElement);
+```
+
+***
+
+### 直接占用和解除
+
+为了方便使用，总元素环境检索器提供了直接的占用和解除占用方法。
+
+```C++
+GetUIntElement(UIntElement) = 1;
+UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+GetEleOrder(ParameterPair, 0) |= SuperIndexSubEESSuperIndex;
+GetEleOrder(ParameterPair, 1) |= SuperIndexElement;
+OccupyElementEnvironmentSearcherFunction(ParameterPair, EESElement);
+
+GetEleOrder(ParameterPair, 0) |= SuperIndexSubEESSuperIndex;
+GetEleOrder(ParameterPair, 1) |= SuperIndexElement;
+RelieveOccupyElementEnvironmentSearcherFunction(ParameterPair, EESElement);
 
 ReleaseElementFunction(EmptyElement, SuperIndexElement);
 ```
@@ -421,7 +442,7 @@ for(midI = 1; midI < 100; midI += 2){
 
     ReleaseElementFunction(EmptyElement, SuperIndexElement);
 
-    Get8BitElement(_8BitElement) = midI;
+    Get8BitElement(_8BitElement) = midI + 1;
 
     GetEleOrder(ParameterOrder, 0) |= _8BitSubEESSuperIndex;
     GetEleOrder(ParameterOrder, 1) |= _8BitElement;
@@ -462,7 +483,7 @@ GetEleOrder(ParameterPair, 0) |= _8BitSubEESSuperIndex;
 GetEleOrder(ParameterPair, 1) |= EESElement;
 LogoutSubEESEESFunction(ParameterPair, ZeroElement);
 
-Release8BitSubEESFunction(EmptyElement, ZeroElement);
+Release8BitSearcherFunction(EmptyElement, ZeroElement);
 ```
 
 ***

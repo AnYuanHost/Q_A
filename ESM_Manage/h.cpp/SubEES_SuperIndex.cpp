@@ -840,7 +840,7 @@ namespace Q_A{
 		GetEleOrder(Range, EES_Base_Struct::SubEESDefragment		).KeySpace = (char*)&DefragmentSuperIndexSubEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESOutTest			).KeySpace = (char*)&SuperIndexSubEESOutTest;
 		GetEleOrder(Range, EES_Base_Struct::SubEESGetOccupy			).KeySpace = (char*)&GetOccupySuperIndexSubEES;
-		GetEleOrder(Range, EES_Base_Struct::SubEESPutOccupy			).KeySpace = (char*)&GetOccupySuperIndexSubEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESPutOccupy			).KeySpace = (char*)&SetOccupySuperIndexSubEES;
 
 		return true;
 	}
