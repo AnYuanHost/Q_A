@@ -65,6 +65,7 @@ constexpr unsigned int		EESGetMap		= 4;
 		constexpr unsigned int		SISRelease				= 18;
 		constexpr unsigned int		SISFEAddress			= 19;
 	constexpr unsigned int		EEMap		= 1;
+	  constexpr unsigned int	  EEMapSize		= 7;
 		constexpr unsigned int		EEExpand			= 0;
 		constexpr unsigned int		EEReadElement		= 1;
 		constexpr unsigned int		EEGetElement		= 2;

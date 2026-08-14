@@ -67,6 +67,7 @@ namespace EES_Base_Struct{
             constexpr unsigned int SISRelease           = 18;
             constexpr unsigned int SISFEAddress         = 19;
         constexpr unsigned int EEMap        = 1;
+	      constexpr unsigned int EEMapSize		= 7;
             constexpr unsigned int EEExpand         = 0;
             constexpr unsigned int EEReadElement    = 1;
             constexpr unsigned int EEGetElement     = 2;
@@ -74,7 +75,6 @@ namespace EES_Base_Struct{
             constexpr unsigned int EERetain         = 4;
             constexpr unsigned int EENewAddress     = 5;
             constexpr unsigned int EEReleaseAddress = 6;
-            constexpr unsigned int EENextAddress    = 7;
 }
 ```
 

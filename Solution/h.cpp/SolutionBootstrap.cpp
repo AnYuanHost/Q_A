@@ -4,10 +4,13 @@
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 
 #include"SolutionFactory.h"
-#include"Intentionality/h.cpp/Intentionality_Manager.h"
-#include"Intentionality/h.cpp/Intentionality_SuperIndex.h"
 #include"I_O/h.cpp/All_I_O.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"Language/h.cpp/All_Language.h"
+#include"Question_Answer/h.cpp/All_Q_A.h"
+#include"Solution/h.cpp/All_Solution.h"
+#include"Math/h.cpp/All_Math.h"
+#include"Language_IO/h.cpp/All_Language_IO.h"
 
 namespace Q_A {
 

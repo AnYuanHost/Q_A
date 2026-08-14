@@ -23,7 +23,6 @@
 * [ElementEnvironmentGetElement](ElementEnvironmentGetElement.md)
 * [ElementEnvironmentPutElement](ElementEnvironmentPutElement.md)
 * [ElementEnvironmentRetain](ElementEnvironmentRetain.md)
-* [ElementEnvironmentNextAddress](ElementEnvironmentNextAddress.md)
 * [ReleaseElementEnvironment](ReleaseElementEnvironment.md)
 
 ***

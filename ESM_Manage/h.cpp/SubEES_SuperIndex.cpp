@@ -5,6 +5,7 @@
 #include"Language/h.cpp/Stream_Base.h"
 #include"Math/h.cpp/Math_Base.h"
 #include"ESM_Manage/h.cpp/ESM_Manage_Lib.h"
+#include"Intentionality/h.cpp/All_Intentionality.h"
 
 namespace Q_A{
 
@@ -552,6 +553,8 @@ namespace Q_A{
 			PageEnd++;
 		}
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) = PageEnd * PageSize + End;
+
+		SortSuperIndexSubEESFunction(EmptyElement, Range);
 
 		return true;
 	}

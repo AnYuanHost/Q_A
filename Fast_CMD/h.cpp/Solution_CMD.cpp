@@ -3,6 +3,10 @@
 #include"Solution/h.cpp/All_Solution.h"
 #include"Initialize_CMD.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Intentionality/h.cpp/All_Intentionality.h"
+#include"I_O/h.cpp/All_I_O.h"
+#include"Language/h.cpp/All_Language.h"
+#include"Math/h.cpp/All_Math.h"
 
 #include"Intentionality_CMD.h"
 

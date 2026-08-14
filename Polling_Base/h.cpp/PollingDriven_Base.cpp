@@ -4,6 +4,9 @@
 #include"QuestionNode_Base.h"
 #include"MapSearcher/h.cpp/UniversalMapSearcher.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Solution/h.cpp/All_Solution.h"
+#include"Math/h.cpp/All_Math.h"
+#include"Question_Answer/h.cpp/All_Q_A.h"
 
 namespace Q_A {
 	using namespace PollingDriven_Struct;

@@ -445,8 +445,6 @@ namespace Q_A {
 			EENIndex
 		);
 
-		SortElementEnvironmentSearcherFunction(EmptyElement, Range);
-
 		return true;
 	}
 
@@ -1881,6 +1879,8 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter),SISParameter), SISPageEnd)) = PageEnd;
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter),SISParameter), SISEnd)) = End;
 
+		SortEES_SISFunction(EmptyElement, GetEleOrder(Domain, 1));
+
 		return true;
 	}
 
@@ -2333,29 +2333,23 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			NewLexOrderEESDefaultParameterFunction(EmptyElement, ZeroElement);
 			NewLexOrderEESFunction(ZeroElement, SubEESElement);
 
-			GetUIntElement(UIntElement) = 3;
-			UIntNewElementOrderFunction(UIntElement, ZeroElement);
-
 			GetUIntElement(UIntElement) = 1;
 			UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
-			CopyElementFunction(SubEESSuperIndex, GetEleOrder(ZeroElement, 0));
-			GetEleOrder(ZeroElement, 1) &= SubEESElement;
-			LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ZeroElement, 2));
+			CopyElementFunction(SubEESSuperIndex, GetEleOrder(ParameterOrder, 0));
+			GetEleOrder(ParameterOrder, 1) &= SubEESElement;
+			LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ParameterOrder, 2));
 
-			LoginSubEESEESFunction(ZeroElement, EESElement);
-
-			GetUIntElement(UIntElement) = 3;
-			UIntNewElementOrderFunction(UIntElement, ZeroElement);
+			LoginSubEESEESFunction(ParameterOrder, EESElement);
 
 			New8BitSearcherFunction(EmptyElement, SubEESElement);
 
 			GetUIntElement(UIntElement) = 2;
 			UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex8Bit);
-			CopyElementFunction(SubEESSuperIndex8Bit, GetEleOrder(ZeroElement, 0));
-			GetEleOrder(ZeroElement, 1) &= SubEESElement;
-			LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ZeroElement, 2));
+			CopyElementFunction(SubEESSuperIndex8Bit, GetEleOrder(ParameterOrder, 0));
+			GetEleOrder(ParameterOrder, 1) &= SubEESElement;
+			LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ParameterOrder, 2));
 
-			LoginSubEESEESFunction(ZeroElement, EESElement);
+			LoginSubEESEESFunction(ParameterOrder, EESElement);
 
 			Element NameTemplate;
 			GetUIntElement(UIntElement) = 7;

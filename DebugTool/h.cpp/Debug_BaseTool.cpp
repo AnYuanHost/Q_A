@@ -1,4 +1,5 @@
 #include"Debug_BaseTool.h"
+#include"Math/h.cpp/Math_Base.h"
 
 namespace Q_A {
 	bool DebugTestCodeFunction(Element& Domain, Element& Range)

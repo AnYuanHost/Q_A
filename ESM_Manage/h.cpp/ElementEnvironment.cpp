@@ -249,11 +249,11 @@ namespace Q_A {
         Element midUIntElement;
         NewUIntElementFunction(EmptyElement, midUIntElement);
 
-        GetUIntElement(midUIntElement) = 8;
+        GetUIntElement(midUIntElement) = EES_Base_Struct::EEMapSize;
 
         UIntNewElementOrderFunction(midUIntElement, Range);
 
-        for (midI = 0; midI < 8; midI++) {
+        for (midI = 0; midI < EES_Base_Struct::EEMapSize; midI++) {
             GetEleOrder(Range, midI).Size = sizeof(Map);
         }
 

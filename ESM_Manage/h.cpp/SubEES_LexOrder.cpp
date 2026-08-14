@@ -380,7 +380,8 @@ namespace Q_A {
 
 		GetEleOrder(ElementPair, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(ElementPair, 1) |= Range;
-unsigned int LLOEESF_0 = __LINE__ + 1;
+
+		unsigned int LLOEESF_0 = __LINE__ + 1;
 		try {
 			LexOrderEESSelectFunction(ElementPair, midUInt);
 		}
@@ -536,6 +537,8 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 
 		End++;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_LO_Parameter), SEES_LO_End)) = End;
+
+		LexOrderEESSortFunction(EmptyElement, Range);
 
 		return true;
 	}

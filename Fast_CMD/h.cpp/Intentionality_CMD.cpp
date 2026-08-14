@@ -4,6 +4,8 @@
 #include"Intentionality/h.cpp/All_Intentionality.h"
 #include"Initialize_CMD.h"
 #include"ESM_Manage\h.cpp\All_ESM_Manage.h"
+#include"Language/h.cpp/All_Language.h"
+#include"Math/h.cpp/All_Math.h"
 
 #ifdef _DEBUG
 #include"DebugTool\h.cpp\Debug_BaseTool.h"

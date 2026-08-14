@@ -3,6 +3,10 @@
 #include"KRS_PollingDrivenZero.h"
 #include"Solution/h.cpp/All_Solution.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"Language/h.cpp/All_Language.h"
+#include"MapSearcher/h.cpp/All_MapSearcher.h"
+#include"Math/h.cpp/All_Math.h"
 
 namespace Q_A{
 	namespace Code_Test {
