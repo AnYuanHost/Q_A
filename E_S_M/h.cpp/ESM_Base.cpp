@@ -396,14 +396,16 @@ namespace Q_A {
 
 	bool UIntPutElementOrderFunction(Element& Domain, Element& Range)
 	{
-		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))), NullElementSet)) {
+		if (!NullElementSetTest(GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 1))), NullElementSet)) {
 			throw Element(ExceptionCode::RezeroElement, nullptr);
 		}
-		GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Range, 1))) &= Domain;
+
+		GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 1))) &= GetEleOrder(Domain, 0);
+
 		return true;
 	}
 
-	Map UIntPutElementOrder(&NullElementSet, &ElementOrderIndexPairSet, UIntPutElementOrderFunction);
+	Map UIntPutElementOrder(&OrderedPairSet, &ElementOrderSet, UIntPutElementOrderFunction);
 
 	bool CopyElementOrderFunction(Element& Domain, Element& Range)
 	{

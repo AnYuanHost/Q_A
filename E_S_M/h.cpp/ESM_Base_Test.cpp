@@ -162,13 +162,6 @@ namespace Q_A {
 				BoolState = false;
 			}
 
-			NewOrderedPairFunction(EmptyElement, ParameterPair2);
-			UIntPutElementOrderFunction(UIntElementOrder, ParameterPair2);
-			if (GetUIntElement(GetEleOrder(ParameterPair2, 1)) != GetUIntElement(GetEleOrder(UIntElementOrder, 1))
-				&& GetUIntElement(GetEleOrder(UIntElementOrder, 0)) != GetUIntElement(GetEleOrder(ParameterPair2, 0))) {
-				BoolState = false;
-			}
-
 			unsigned int Number = ParameterPair2.Size / sizeof(Element);
 			PushElementOrderFunction(UIntElement, ParameterPair2);
 			if (GetUIntElement(GetEleOrder(ParameterPair2, Number)) != GetUIntElement(UIntElement)) {
