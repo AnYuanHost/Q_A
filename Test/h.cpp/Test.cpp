@@ -15,7 +15,7 @@ int Test_K_Means()
 
 	NewDoubleMatrixFunction(DataSize, GetEleOrder(K_MeansOrder, 3));
 
-	ReleaseElementFun(EmptyElement, DataSize);
+	ReleaseElementFunction(EmptyElement, DataSize);
 
 	double X_Key[] = { 1,2,1,2,4,5,4,5 };
 	double Y_Key[] = { 1,1,2,2,3,3,4,4 };

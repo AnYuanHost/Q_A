@@ -212,6 +212,7 @@ namespace Q_A {
 		GetEleOrder(Range, SISDefragment).KeySpace		= (char*)&DefragmentEES_SIS;
 		GetEleOrder(Range, SISGetSuperIndex).KeySpace	= (char*)&GetSuperIndexEES_SIS;
 		GetEleOrder(Range, SISGetUInt).KeySpace			= (char*)&GetUIntEES_SIS;
+		GetEleOrder(Range, SISReadUInt).KeySpace		= (char*)&ReadUIntEES_SIS;
 		GetEleOrder(Range, SISPutSuperIndex).KeySpace	= (char*)&PutSuperIndexEES_SIS;
 		GetEleOrder(Range, SISPutUInt).KeySpace			= (char*)&PutUIntEES_SIS;
 		GetEleOrder(Range, SISFEAddress).KeySpace		= (char*)&EES_SISFEAddress;
@@ -632,16 +633,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			SISAddress
 		);
 		GetEleOrder(ParameterPair, 0) |= SISAddress;
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISGetUInt)).MapActive(
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISReadUInt)).MapActive(
 			ParameterPair,
-			ZeroElement
-		);
-		Information |= ZeroElement;
-		GetEleOrder(ParameterPair, 0) |= SISAddress;
-		GetEleOrder(ParameterPair, 1) &= ZeroElement;
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISPutUInt)).MapActive(
-			ParameterPair,
-			GetEleOrder(Domain, 2)
+			Information
 		);
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISReleaseAddress)).MapActive(
 			EmptyElement,
@@ -745,16 +739,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			SISAddress
 		);
 		GetEleOrder(ParameterPair, 0) |= SISAddress;
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISGetUInt)).MapActive(
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISReadUInt)).MapActive(
 			ParameterPair,
-			ZeroElement
-		);
-		Information |= ZeroElement;
-		GetEleOrder(ParameterPair, 0) |= SISAddress;
-		GetEleOrder(ParameterPair, 1) &= ZeroElement;
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISPutUInt)).MapActive(
-			ParameterPair,
-			GetEleOrder(Domain, 2)
+			Information
 		);
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 2), EESGetMap), SISMap), SISReleaseAddress)).MapActive(
 			EmptyElement,
@@ -2120,6 +2107,18 @@ unsigned int LEESF_0 = __LINE__ + 1;
 	}
 
 	Map GetUIntEES_SIS(&OrderedPairSet, &NullElementSet, GetUIntEES_SISFunction);
+
+	bool ReadUIntEES_SISFunction(Element& Domain, Element& Range)
+	{
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISPageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 1), SISOrder), Address / PageSize), ((Address % PageSize) << 1) | 0x1);
+
+		return true;
+	}
+
+	Map ReadUIntEES_SIS(&OrderedPairSet, &NullElementSet, ReadUIntEES_SISFunction);
 
 	bool PutSuperIndexEES_SISFunction(Element& Domain, Element& Range)
 	{

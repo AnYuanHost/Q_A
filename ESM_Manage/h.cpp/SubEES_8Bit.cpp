@@ -68,11 +68,12 @@ namespace Q_A {
 
         ZeroElementFunction(EmptyElement, GetEleOrder(Range, SEES_8Bit_SuperIndex));
 
-        GetUIntElement(UIntElement) = (UCHAR_MAX + 1) * 3;
+        GetUIntElement(UIntElement) = UCHAR_MAX * 3;
         UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SEES_8Bit_Order));
 
-        for (unsigned int midI = 0; midI <= UCHAR_MAX; midI++) {
+        for (unsigned int midI = 0; midI < UCHAR_MAX; midI++) {
             New8BitElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3));
+            NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3 + 2));
         }
 
         GetUIntElement(UIntElement) = 2;
@@ -170,8 +171,6 @@ namespace Q_A {
         Get8BitElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), UIntAddress * 3)) =
             Get8BitElement(GetEleOrder(Domain, 0));
         CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress * 3) + 1));
-        NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress * 3) + 2));
-
 
         if (GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Parameter), SEES_8Bit_First)) == UINT_MAX) {
             GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Parameter), SEES_8Bit_First)) = UIntAddress;
@@ -181,6 +180,8 @@ namespace Q_A {
                 GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Parameter), SEES_8Bit_First)) = UIntAddress;
             }
         }
+
+        Sort8BitSearcherFunction(EmptyElement, Range);
 
         return true;
     }
@@ -207,7 +208,6 @@ namespace Q_A {
         UIntAddress = GetUIntElement(Address);
 
         CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (UIntAddress * 3) + 1), Range);
-        ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (UIntAddress * 3) + 2));
 
         Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), UIntAddress * 3)) = 0;
 
@@ -222,7 +222,7 @@ namespace Q_A {
 
         if (UIntAddress == GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Parameter), SEES_8Bit_First))) {
             unsigned int midI;
-            for (midI = UIntAddress + 1; midI <= UCHAR_MAX; midI++) {
+            for (midI = UIntAddress + 1; midI < UCHAR_MAX; midI++) {
                 if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI * 3)) != 0) {
                     GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Parameter), SEES_8Bit_First)) = midI;
                     return true;
@@ -238,7 +238,7 @@ namespace Q_A {
 
     bool Get8BitIn8BitSearcherFunction(Element& Domain, Element& Range)
     {
-        if (GetUIntElement(GetEleOrder(Domain, 0)) > UCHAR_MAX) {
+        if (GetUIntElement(GetEleOrder(Domain, 0)) >= UCHAR_MAX) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
@@ -252,7 +252,7 @@ namespace Q_A {
 
     bool GetSuperIndexIn8BitSearcherFunction(Element& Domain, Element& Range)
     {
-        if (GetUIntElement(GetEleOrder(Domain, 0)) > UCHAR_MAX) {
+        if (GetUIntElement(GetEleOrder(Domain, 0)) >= UCHAR_MAX) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
@@ -265,7 +265,7 @@ namespace Q_A {
 
     bool Put8BitTo8BitSearcherFunction(Element& Domain, Element& Range)
     {
-        if (GetUIntElement(GetEleOrder(Domain, 0)) > UCHAR_MAX) {
+        if (GetUIntElement(GetEleOrder(Domain, 0)) >= UCHAR_MAX) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
@@ -279,7 +279,7 @@ namespace Q_A {
 
     bool PutSuperIndexTo8BitSearcherFunction(Element& Domain, Element& Range)
     {
-        if (GetUIntElement(GetEleOrder(Domain, 0)) > UCHAR_MAX) {
+        if (GetUIntElement(GetEleOrder(Domain, 0)) >= UCHAR_MAX) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
@@ -292,7 +292,7 @@ namespace Q_A {
 
     bool Read8BitIn8BitSearcherFunction(Element& Domain, Element& Range)
     {
-        if (GetUIntElement(GetEleOrder(Domain, 0)) > UCHAR_MAX) {
+        if (GetUIntElement(GetEleOrder(Domain, 0)) >= UCHAR_MAX) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
 
@@ -305,7 +305,7 @@ namespace Q_A {
 
     bool ReadSuperIndexIn8BitSearcherFunction(Element& Domain, Element& Range)
     {
-        if (GetUIntElement(GetEleOrder(Domain, 0)) > UCHAR_MAX) {
+        if (GetUIntElement(GetEleOrder(Domain, 0)) >= UCHAR_MAX) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
         
@@ -368,7 +368,7 @@ namespace Q_A {
         LazyState = Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), GetUIntElement(GetEleOrder(Domain, 0)) * 3)) == 0;
 
         if (LazyState) {
-            for (midI = Address + 1; midI <= UCHAR_MAX; midI++) {
+            for (midI = Address + 1; midI < UCHAR_MAX; midI++) {
                 if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), (midI * 3) + 1), NullElementSet)) {
                     if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI * 3)) == 0) {
                         GetUIntElement(Range) = midI;
@@ -378,7 +378,7 @@ namespace Q_A {
             }
         }
         else {
-            for (midI = Address + 1; midI <= UCHAR_MAX; midI++) {
+            for (midI = Address + 1; midI < UCHAR_MAX; midI++) {
                 if (Get8BitElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_8Bit_Order), midI * 3)) != 0) {
                     GetUIntElement(Range) = midI;
                     return true;
@@ -401,7 +401,6 @@ namespace Q_A {
                 ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3 + 1));
             }
         }
-
 
         GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_8Bit_Parameter), SEES_8Bit_FirstLazy)) = UINT_MAX;
         return true;

@@ -715,18 +715,7 @@ namespace Q_A{
 		}
 		else {
 			for (midI = OrderSize - 1; midI >= AimAddress && midI != UINT_MAX; midI--) {
-				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midI / PageSize), (midI % PageSize) * 3), NullElementSet)) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midI / PageSize), (midI % PageSize) * 3));
-				}
-				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midI / PageSize), ((midI % PageSize) * 3) + 1), NullElementSet)) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midI / PageSize), ((midI % PageSize) * 3) + 1));
-				}
-			}
-			NewLazySize = 0;
-			for (midI; midI != UINT_MAX; midI--) {
-				if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midI / PageSize), (midI % PageSize) * 3), NullElementSet)) {
-					NewLazySize++;
-				}
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midI / PageSize), ((midI % PageSize) * 3) + 1));
 			}
 		}
 
@@ -748,7 +737,7 @@ namespace Q_A{
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) = AimAddress ;
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_LazySize)) = NewLazySize;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_LazySize)) = 0;
 
 		return true;
 	}
