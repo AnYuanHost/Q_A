@@ -87,6 +87,15 @@ namespace Q_A {
 			}
 		}
 
+		std::cout << "Update Intentionality Dictionaries?\n" << "1. Yes.\n" << "2. No.\n";
+
+		std::cin >> SwitchUInt;
+
+		if (SwitchUInt == 1) {
+			IntentionalityCMDUpdateMainFunction(Domain, EmptyElement);
+			UpdateIntentionalitySuperIndexDictionariesFunction(Domain, EmptyElement);
+		}
+
 		return true;
 	}
 

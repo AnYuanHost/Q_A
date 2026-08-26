@@ -941,7 +941,7 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 		ZeroElementFunction(EmptyElement, IntentionalityManager);
 
-		return false;
+		return true;
 	}
 
 	Map IntentionalityCMDShowAllIntentionalityMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDShowAllIntentionalityMainFunction);

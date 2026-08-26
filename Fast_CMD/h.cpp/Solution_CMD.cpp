@@ -49,7 +49,7 @@ namespace Q_A {
 				SolutionLanguageCMDMainFunction(Domain, EmptyElement);
 				break;
 			case 2:
-				SolutionExecuteCMDMainFunction(Domain, EmptyElement);
+				SolutionDictionariesCMDMainFunction(Domain, EmptyElement);
 			default:
 				WhileState = false;
 				break;
@@ -1777,28 +1777,32 @@ namespace Q_A {
 	{
 		using namespace SolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_PageSize)) != 0) {
+		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_PageSize)) != 0 ||
+			!NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
 			SolutionDictionariesManagerExistFunction(EmptyElement, EmptyElement);
 			return true;
 		}
 
-		Element AimSuperIndex;
 		Element AimIntentionality;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element SuperIndexElement;
+		Element StreamElement;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-		IntentionalityCMDRecursionLoginFunction(Domain, AimSuperIndex);
+		IntentionalityCMDRecursionLoginFunction(Domain, GetEleOrder(Range, 1));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_PageSize)) = 64;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_End)) = 0;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_ExpandSize)) = 3;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_RetainSize)) = 2;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_EmptyNumber)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_PageSize)) = 64;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_ExpandSize)) = 3;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_RetainSize)) = 2;
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_EmptyNumber)) = 0;
 
 		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ShowStream;
 		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -1810,14 +1814,26 @@ namespace Q_A {
 
 		IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, AimIntentionality);
 
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::SDMI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+		AddIntentionalityObjectFunction(SuperIndexElement, AimIntentionality);
+
+		GetEleOrder(ParaPair, 0) |= SuperIndexElement;
+		GetEleOrder(ParaPair, 1) |= AimIntentionality;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		
+
 		return true;
 	}
 
-	Map NewSolutionDictionariesManagerCMDMain(&ElementOrderSet, &SolutionDictionariesManager, &NewSolutionDictionariesManagerCMDMainFunction);
+	Map NewSolutionDictionariesManagerCMDMain(&ElementOrderSet, &OrderedPairSet, &NewSolutionDictionariesManagerCMDMainFunction);
 
 	bool LoadSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		return true;
 	}
 
 	Map LoadSolutionDictionariesManagerCMDMain(&ElementOrderSet, &SolutionDictionariesManager, LoadSolutionDictionariesManagerCMDMainFunction);
@@ -1832,19 +1848,17 @@ namespace Q_A {
 
 		std::cout << "2. Load  Solution Dictionaries Manager.\n";
 
-		std::cout << "3. Unload Solution Dictionaries Manager.\n";
+		std::cout << "3. Show Solution Dictionaries Manager.\n";
 
-		std::cout << "4. Show Solution Dictionaries Manager.\n";
+		std::cout << "4. New Solution Dictionaries.\n";
 
-		std::cout << "5. Login Solution Dictionaries Manager.\n";
+		std::cout << "5. Login Solution Dictionaries.\n";
 
-		std::cout << "6. New Solution Dictionaries Manager.\n";
+		std::cout << "6. Logout Solution Dictionaries.\n";
 
-		std::cout << "7. Logout Solution Dictionaries Manager.\n";
+		std::cout << "7. Update Solution Dictionaries Manager.\n";
 
-		std::cout << "8. Select Solution Dictionaries Manager.\n";
-
-		std::cout << "9. Return.\n";
+		std::cout << "8. Return.\n";
 
 		return true;
 	}
@@ -1857,8 +1871,13 @@ namespace Q_A {
 
 		unsigned int SwitchUInt;
 
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
 		Element SDMElement;
 		NewSolutionDictionariesManagerFunction(EmptyElement, SDMElement);
+
+		Element IntentionalitySuperIndex;
 
 		while (WhileState) {
 			SolutionDictionariesManagerCMDMainPrintfFunction(EmptyElement, EmptyElement);
@@ -1867,6 +1886,14 @@ namespace Q_A {
 
 			switch (SwitchUInt) {
 			case 1:
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+
+				NewSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
+
 				break;
 			case 2:
 				break;
@@ -1915,10 +1942,48 @@ namespace Q_A {
 
 	Map SolutionKRSCMDZeroSolutionTestMain(&ElementOrderSet, &NullElementSet, SolutionKRSCMDZeroSolutionTestMainFunction);
 
-	bool SolutionExecuteCMDMainFunction(Element& Domain, Element& Range)
+	bool SolutionDictionariesCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		system("cls");
+
+		std::cout << "Here is the list of Solution Dictionaries for CMD.\n";
+
+		std::cout << "1. Solution Dictionaries Manage CMD.\n";
+
+		std::cout << "2. Solution Dictionaries CMD.\n";
+
+		std::cout << "2. Return.\n";
+
+		return true;
 	}
 
-	Map SolutionExecuteCMDMain(&ElementOrderSet, &NullElementSet, SolutionExecuteCMDMainFunction);
+	Map SolutionDictionariesCMDMainPrintf(&NullElementSet, &NullElementSet, SolutionDictionariesCMDMainPrintfFunction);
+
+	bool SolutionDictionariesCMDMainFunction(Element& Domain, Element& Range)
+	{
+		unsigned int SwitchUInt;
+
+		bool WhileState = true;
+
+		while(WhileState){
+
+			SolutionDictionariesCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+			case 1:
+				SolutionDictionariesManagerCMDMainFunction(Domain, EmptyElement);
+				break;
+			default:
+				WhileState = false;
+				break;
+			}
+
+		}
+
+		return true;
+	}
+
+	Map SolutionExecuteCMDMain(&ElementOrderSet, &NullElementSet, SolutionDictionariesCMDMainFunction);
 }

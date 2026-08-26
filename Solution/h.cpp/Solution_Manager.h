@@ -197,6 +197,14 @@ namespace Q_A {
 
 	extern Map RetainSolutionDictionariesManager;
 
+	bool SolutionDictionariesManagerToDataFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionDictionariesManagerToData;
+
+	bool DataToSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
+
+	extern Map DataToSolutionDictionariesManager;
+
 	bool ReleaseSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseSolutionDictionariesManager;

@@ -143,7 +143,11 @@ namespace Q_A {
 
 	extern Map SolutionKRSCMDZeroSolutionTestMain;
 
-	bool SolutionExecuteCMDMainFunction(Element& Domain, Element& Range);
+	bool SolutionDictionariesCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionDictionariesCMDMainPrintf;
+
+	bool SolutionDictionariesCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionExecuteCMDMain;
 }
