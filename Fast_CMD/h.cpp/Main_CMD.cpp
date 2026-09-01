@@ -87,6 +87,8 @@ namespace Q_A {
 			}
 		}
 
+		system("cls");
+
 		std::cout << "Update Intentionality Dictionaries?\n" << "1. Yes.\n" << "2. No.\n";
 
 		std::cin >> SwitchUInt;

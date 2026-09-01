@@ -60,7 +60,7 @@ namespace Q_A {
 
 		Element _8BitElement;
 		New8BitElementFunction(EmptyElement, _8BitElement);
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 
 		Element _8BitSubEESSuperIndex;
 		GetUIntElement(UIntElement) = 0;
@@ -122,7 +122,7 @@ namespace Q_A {
 
 		Element CoreKRSSuperIndex;
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);

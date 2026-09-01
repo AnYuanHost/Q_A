@@ -298,7 +298,7 @@ namespace Q_A {
 
 			Element CoreKRSSuperIndex;
 
-			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+			Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 			GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= _8BitElement;
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
@@ -569,7 +569,7 @@ namespace Q_A {
 
 				Element CoreKRSSuperIndex;
 
-				Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+				Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 				GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
 				GetEleOrder(ParaOrder, 1) |= _8BitElement;
 				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
@@ -762,7 +762,7 @@ namespace Q_A {
 
 		Element CoreKRSSuperIndex;
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 0) |= SystemSubEESSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
@@ -870,7 +870,7 @@ namespace Q_A {
 
 		Element CoreKRSSuperIndex;
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;  
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
@@ -1022,7 +1022,7 @@ namespace Q_A {
 
 		Element KRSSubEESIndex;
 		New8BitElementFunction(EmptyElement, KRSSubEESIndex);
-		Get8BitElement(KRSSubEESIndex) = Quote_CoreKRS;
+		Get8BitElement(KRSSubEESIndex) = Quote_CoreKRSSuperIndex;
 
 		Element SystemSuperIndex;
 		GetUIntElement(UIntElement) = 0;
@@ -1589,7 +1589,7 @@ namespace Q_A {
 		Element _8BitElement;
 		New8BitElementFunction(EmptyElement, _8BitElement);
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 
 		Element SubEESSuperIndex;
 		GetUIntElement(UIntElement) = 0;

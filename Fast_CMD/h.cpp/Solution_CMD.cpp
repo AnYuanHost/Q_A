@@ -570,7 +570,7 @@ namespace Q_A {
 
 		Element CoreKRSSuperIndex;
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
@@ -1102,7 +1102,7 @@ namespace Q_A {
 
 		Element CoreKRSSuperIndex;
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
@@ -1767,18 +1767,50 @@ namespace Q_A {
 		std::cout << "Solution Dictionary Manager Already Exists.\n";
 
 		getchar();
+		getchar();
 
 		return true;
 	}
 
 	Map SolutionDictionariesManagerExist(&NullElementSet, &NullElementSet, SolutionDictionariesManagerExistFunction);
 
+	bool SolutionDictionariesManagerNoExistFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Solution Dictionaries Manager No Exists.\n";
+
+		getchar();
+		getchar();
+
+		return true;
+	}
+
+	Map SolutionDictionariesManagerNoExist(&NullElementSet, &NullElementSet, SolutionDictionariesManagerNoExistFunction);
+
+	bool NewSolutionDictionariesManagerCMDMainSuccessPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		SuperIndexToUIntFunction(Domain, UIntElement);
+
+		std::cout << "Login Super Index: " << GetUIntElement(UIntElement) << std::endl;
+
+		getchar();
+
+		return true;
+	}
+
+	Map NewSolutionDictionariesManagerCMDMainSuccessPrintf(&SuperIndexSet, &NullElementSet, NewSolutionDictionariesManagerCMDMainSuccessPrintfFunction);
+
 	bool NewSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_PageSize)) != 0 ||
-			!NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+		if (!NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
 			SolutionDictionariesManagerExistFunction(EmptyElement, EmptyElement);
 			return true;
 		}
@@ -1796,6 +1828,12 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+		Element SubEESSuperIndex;
+
+		Element CoreKRSSuperIndex;
+
 		IntentionalityCMDRecursionLoginFunction(Domain, GetEleOrder(Range, 1));
 
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_PageSize)) = 64;
@@ -1804,7 +1842,7 @@ namespace Q_A {
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_RetainSize)) = 2;
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_EmptyNumber)) = 0;
 
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ShowStream;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 		AddIntentionalityObjectFunction(SuperIndexElement, AimIntentionality);
 
@@ -1816,7 +1854,7 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, SuperIndexElement);
 
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::SDMI;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SDMI;
 		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 		AddIntentionalityObjectFunction(SuperIndexElement, AimIntentionality);
 
@@ -1824,19 +1862,621 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 1) |= AimIntentionality;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 
-		
+		SolutionDictionariesManagerToDataFunction(GetEleOrder(Range, 0), StreamElement);
+
+		GetEleOrder(ParaPair, 0) |= UIntElement;
+		GetEleOrder(ParaPair, 1) &= StreamElement;
+		PutIntentionalityObjectFunction(ParaPair, AimIntentionality);
+
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		GetEleOrder(ParaOrder, 2) &= AimIntentionality;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 
 		return true;
 	}
 
 	Map NewSolutionDictionariesManagerCMDMain(&ElementOrderSet, &OrderedPairSet, &NewSolutionDictionariesManagerCMDMainFunction);
 
-	bool LoadSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	bool LoadSolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
+		system("cls");
+
+		std::cout << "Entry Super Index: ";
+
 		return true;
 	}
 
-	Map LoadSolutionDictionariesManagerCMDMain(&ElementOrderSet, &SolutionDictionariesManager, LoadSolutionDictionariesManagerCMDMainFunction);
+	Map LoadSolutionDictionariesManagerCMDMainPrintf(&NullElementSet, &NullElementSet, LoadSolutionDictionariesManagerCMDMainPrintfFunction);
+
+	bool LoadSolutionDictionariesManagerCMDOutPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Intentionality Element Not Found.\n";
+
+		getchar();
+
+		return true;
+	}
+
+	Map LoadSolutionDictionariesManagerCMDOutPrintf(&NullElementSet, &NullElementSet, LoadSolutionDictionariesManagerCMDOutPrintfFunction);
+
+	bool LoadSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		if (!NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+			SolutionDictionariesManagerExistFunction(EmptyElement, EmptyElement);
+			return true;
+		}
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SubEESSuperIndex;
+		Element CoreKRSSuperIndex;
+		Element SuperIndexElement;
+
+		Element IntentionalityManager;
+		Element IntentionalityElement;
+
+		Element StreamElement;
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		LoadSolutionDictionariesManagerCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, GetEleOrder(Range, 1));
+
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Range, 1);
+		GetEleOrder(ParaPair, 1) |= IntentionalityManager;
+		OutTestIntentionalitySuperIndexManagerFunction(ParaPair, BoolElement);
+
+		if (GetBoolElement(BoolElement)) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 1));
+			LoadSolutionDictionariesManagerCMDOutPrintfFunction(EmptyElement, EmptyElement);
+
+			return true;
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalityManager);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SDMI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaPair, 0) |= SuperIndexElement;
+		GetEleOrder(ParaPair, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= UIntElement;
+		GetEleOrder(ParaPair, 1) |= IntentionalityElement;
+		ReadIntentionalityObjectFunction(ParaPair, StreamElement);
+
+		DataToSolutionDictionariesManagerFunction(StreamElement, GetEleOrder(Range, 0));
+
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+		ZeroElementFunction(EmptyElement, StreamElement);
+
+		return true;
+	}
+
+	Map LoadSolutionDictionariesManagerCMDMain(&ElementOrderSet, &OrderedPairSet, LoadSolutionDictionariesManagerCMDMainFunction);
+
+	bool ShowSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		if (NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+			SolutionDictionariesManagerNoExistFunction(EmptyElement, EmptyElement);
+			return true;
+		}
+
+		getchar();
+		
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element SubEESSuperIndex;
+		Element CoreKRSSuperIndex;
+		Element SuperIndexElement;
+
+		Element StreamElement1;
+		Element StreamElement2;
+
+		Element IntentionalityElement;
+
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			StreamElement1 |= EmptyElement;
+		}
+		else {
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement1);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		unsigned int midI, midJ;
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_PageSize));
+		unsigned int EmptyNumber = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_EmptyNumber));
+
+		system("cls");
+
+		std::cout << "Manager Show: " << StreamElement1.KeySpace << " 0/" << End - EmptyNumber << std::endl;
+
+		for (midI = 0, midJ = 0; midI < End; midI++, midJ++) {
+
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, 0), SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex), NullElementSet)) {
+				continue;
+			}
+
+			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, 0), SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex),
+				UIntElement);
+			std::cout << "Super Index: " << GetUIntElement(UIntElement) << " Show: ";
+
+			GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, 0), SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				std::cout << "The Intentionality Object didn't have Show Stream Intentionality.";
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= UIntElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				ReadIntentionalityObjectFunction(ParaOrder, StreamElement2);
+
+				std::cout << StreamElement2.KeySpace;
+			}
+
+			std::cout << std::endl;
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+			ZeroElementFunction(EmptyElement, StreamElement2);
+
+			if ((midJ + 1) % PageSize == 0 && (midI + 1) != End) {
+				getchar();
+
+				system("cls");
+
+				std::cout << "Manager Show: " << StreamElement1.KeySpace << " " << midI << "/" << End << std::endl;
+			}
+		}
+
+		getchar();
+
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, StreamElement1);
+
+		return true;
+	}
+
+	Map ShowSolutionDictionariesManagerCMDMain(&ElementOrderSet, &OrderedPairSet, ShowSolutionDictionariesManagerCMDMainFunction);
+
+	bool AddSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		if (NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+			SolutionDictionariesManagerNoExistFunction(EmptyElement, EmptyElement);
+			return true;
+		}
+
+		system("cls");
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SubEESSuperIndex;
+		Element CoreKRSSuperIndex;
+		Element SuperIndexElement;
+
+		Element SolutionDictionaries;
+
+		Element IntentionalityElement;
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element SolutionDictionariesElement;
+		NewSolutionInformationDictionariesFunction(EmptyElement, SolutionDictionariesElement);
+
+		Element StreamElement;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SDI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		SolutionInformationDictionariesToDataFunction(SolutionDictionariesElement, StreamElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) &= StreamElement;
+		PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+
+		IntentionalityCMDRecursionLoginFunction(Domain, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+
+		LoginSolutionDictionariesManagerFunction(SuperIndexElement, GetEleOrder(Range, 0));
+
+		ReleaseSolutionInformationDictionariesFunction(EmptyElement, SolutionDictionariesElement);
+
+		return true;
+	}
+
+	Map AddSolutionDictionariesManagerCMDMain(&ElementOrderSet, &OrderedPairSet, AddSolutionDictionariesManagerCMDMainFunction);
+
+	bool LoginSolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Entry Super Index: ";
+
+		return true;
+	}
+	
+	Map LoginSolutionDictionariesManagerCMDMainPrintf(&NullElementSet, &NullElementSet, LoginSolutionDictionariesManagerCMDMainPrintfFunction);
+
+	bool LoginSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		if (NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+			SolutionDictionariesManagerNoExistFunction(EmptyElement, EmptyElement);
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element SubEESSuperIndex;
+
+		Element SuperIndexElement;
+		Element IntentionalitySuperIndex;
+		
+		Element CoreKRSSuperIndex;
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element IntentionalityElement;
+		Element IntentionalityManager;
+
+		LoginSolutionDictionariesManagerCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+		std::cin >> GetUIntElement(UIntElement);
+		UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 0);
+		SelectSolutionDictionariesManagerFunction(ParaOrder, UIntElement);
+
+		if (GetUIntElement(UIntElement) != UINT_MAX) {
+			std::cout << "Solution Dictionaries Exist.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManager);
+
+		GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityManager;
+		OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+		ZeroElementFunction(EmptyElement, IntentionalityManager);
+
+		if (GetBoolElement(BoolElement)) {
+			std::cout << "Intentionality Element Not Found.\n";
+
+			getchar();
+			getchar();
+			
+			return true;
+		}
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SDI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+		
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+
+			std::cout << "Intentionality Element Don't Have Dictionaries Intentionality.\n";
+
+			getchar();
+			getchar();
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+			ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+
+			return true;
+		}
+
+		LoginSolutionDictionariesManagerFunction(IntentionalitySuperIndex, GetEleOrder(Range, 0));
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+
+		return true;
+	}
+
+	Map LoginSolutionDictionariesManagerCMDMain(&ElementOrderSet, &OrderedPairSet, LoginSolutionDictionariesManagerCMDMainFunction);
+
+	bool LogoutSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		if (NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+			SolutionDictionariesManagerNoExistFunction(EmptyElement, EmptyElement);
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(UIntElement, ParaPair);
+
+		Element SuperIndexElement;
+
+		system("cls");
+
+		std::cout << "Put Logout Intentionality Super Index: ";
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaPair, 0) |= SuperIndexElement;
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, 0);
+		SelectSolutionDictionariesManagerFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			std::cout << "Intentionality Super Index Not Exist.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		LogoutSolutionDictionariesManagerFunction(SuperIndexElement, GetEleOrder(Range, 0));
+
+		return true;
+	}
+
+	Map LogoutSolutionDictionariesManagerCMDMain(&ElementOrderSet, &OrderedPairSet, LogoutSolutionDictionariesManagerCMDMainFunction);
+
+	bool UpdateSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		if (NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
+			SolutionDictionariesManagerNoExistFunction(EmptyElement, EmptyElement);
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element StreamElement;
+		Element SuperIndexElement;
+
+		SortSolutionDictionariesManagerFunction(EmptyElement, GetEleOrder(Range, 0));
+
+		DefragmentSolutionDictionariesManagerFunction(EmptyElement, GetEleOrder(Range, 0));
+
+		RetainSolutionDictionariesManagerFunction(EmptyElement, GetEleOrder(Range, 0));
+
+		SolutionDictionariesManagerToDataFunction(GetEleOrder(Range, 0), StreamElement);
+
+		Element SubEESSuperIndex;
+		Element CoreKRSSuperIndex;
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		Element IntentionalityElement;
+		Element ZeroElement;
+
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		GetElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SDMI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		GetIntentionalityObjectFunction(ParaOrder, ZeroElement);
+
+		ReleaseElementFunction(EmptyElement, ZeroElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) &= StreamElement;
+		PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+
+		return true;
+	}
 
 	bool SolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -1846,11 +2486,11 @@ namespace Q_A {
 
 		std::cout << "1. New Solution Dictionaries Manager.\n";
 
-		std::cout << "2. Load  Solution Dictionaries Manager.\n";
+		std::cout << "2. Load Solution Dictionaries Manager.\n";
 
 		std::cout << "3. Show Solution Dictionaries Manager.\n";
 
-		std::cout << "4. New Solution Dictionaries.\n";
+		std::cout << "4. Add Solution Dictionaries.\n";
 
 		std::cout << "5. Login Solution Dictionaries.\n";
 
@@ -1895,23 +2535,98 @@ namespace Q_A {
 				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
 
 				break;
+
 			case 2:
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+
+				LoadSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
+
 				break;
+
 			case 3:
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+
+				ShowSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
+
 				break;
+
 			case 4:
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+				
+				AddSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
+
 				break;
+
 			case 5:
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+
+				LoginSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
+
 				break;
+
 			case 6:
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+
+				LogoutSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
+
 				break;
+
 			case 7:
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+
+				UpdateSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
+
 				break;
-			case 8:
-				break;
+
 			default:
 				WhileState = false;
 				break;
+			}
+		}
+
+		if (!NullElementSetTest(IntentionalitySuperIndex, NullElementSet)) {
+			system("cls");
+
+			std::cout << "Update Solution Dictionaries Manager?\n";
+
+			std::cout << "1. Yes.\n";
+
+			std::cout << "2. No.\n";
+
+			std::cin >> SwitchUInt;
+
+			if (SwitchUInt == 1) {
+				GetEleOrder(ParaPair, 0) &= SDMElement;
+				GetEleOrder(ParaPair, 1) &= IntentionalitySuperIndex;
+
+				UpdateSolutionDictionariesManagerCMDMainFunction(Domain, ParaPair);
+
+				SDMElement &= GetEleOrder(ParaPair, 0);
+				IntentionalitySuperIndex &= GetEleOrder(ParaPair, 1);
 			}
 		}
 
@@ -1952,7 +2667,7 @@ namespace Q_A {
 
 		std::cout << "2. Solution Dictionaries CMD.\n";
 
-		std::cout << "2. Return.\n";
+		std::cout << "3. Return.\n";
 
 		return true;
 	}

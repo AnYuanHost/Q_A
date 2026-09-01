@@ -119,13 +119,53 @@ namespace Q_A {
 
 	extern Map SolutionDictionariesManagerExist;
 
+	bool SolutionDictionariesManagerNoExistFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionDictionariesManagerNoExist;
+
+	bool NewSolutionDictionariesManagerCMDMainSuccessPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map NewSolutionDictionariesManagerCMDMainSuccessPrintf;
+
 	bool NewSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map NewSolutionDictionariesManagerCMDMain;
 
+	bool LoadSolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map LoadSolutionDictionariesManagerCMDMainPrintf;
+
+	bool LoadSolutionDictionariesManagerCMDOutPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map LoadSolutionDictionariesManagerCMDOutPrintf;
+
 	bool LoadSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map LoadSolutionDictionariesManagerCMDMain;
+
+	bool ShowSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ShowSolutionDictionariesManagerCMDMain;
+
+	bool AddSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map AddSolutionDictionariesManagerCMDMain;
+
+	bool LoginSolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionDictionariesManagerCMDMainPrintf;
+
+	bool LoginSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionDictionariesManagerCMDMain;
+
+	bool LogoutSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutSolutionDictionariesManagerCMDMain;
+
+	bool UpdateSolutionDictionariesManagerCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map UpdateSolutionDictionariesManagerCMDMain;
 
 	bool SolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
 

@@ -1157,17 +1157,6 @@ namespace Q_A {
 		unsigned int Offset = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_EmptyNumber));
 		unsigned int AimSize = End - Offset;
 
-		for (midI = 0; midI < AimSize; midI++) {
-			GetEleOrder(GetEleOrder(GetEleOrder(Range, SDM_Order), midI / PageSize), (midI / PageSize) * SDM_OrderSize + SDM_SuperIndex) &=
-				GetEleOrder(GetEleOrder(GetEleOrder(Range, SDM_Order), (midI + Offset) / PageSize), ((midI + Offset) / PageSize) * SDM_OrderSize + SDM_SuperIndex);
-
-			GetEleOrder(GetEleOrder(GetEleOrder(Range, SDM_Order), midI / PageSize), (midI / PageSize) * SDM_OrderSize + SDM_Dictionaries) &=
-				GetEleOrder(GetEleOrder(GetEleOrder(Range, SDM_Order), (midI + Offset) / PageSize), ((midI + Offset) / PageSize) * SDM_OrderSize + SDM_Dictionaries);
-
-			GetEleOrder(GetEleOrder(GetEleOrder(Range, SDM_Order), midI / PageSize), (midI / PageSize) * SDM_OrderSize + SDM_Manager) &=
-				GetEleOrder(GetEleOrder(GetEleOrder(Range, SDM_Order), (midI + Offset) / PageSize), ((midI + Offset) / PageSize) * SDM_OrderSize + SDM_Manager);
-		}
-
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_End)) = AimSize;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_EmptyNumber)) = 0;
 
@@ -1201,9 +1190,136 @@ namespace Q_A {
 
 	Map RetainSolutionDictionariesManager(&NullElementSet, &SolutionDictionariesManager, RetainSolutionDictionariesManagerFunction);
 
+	bool SolutionDictionariesManagerToDataFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element Offset;
+		NewUIntElementFunction(EmptyElement, Offset);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		unsigned int midI;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SDM_Parameter), SDM_PageSize));
+
+		unsigned int StreamLength = 0;
+		StreamLength += sizeof(unsigned int) * 4;
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Domain, SDM_Parameter), SDM_End)); midI++) {
+			StreamLength += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex).Size;
+		}
+
+		GetUIntElement(UIntElement) = StreamLength;
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 0) = 
+			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SDM_Parameter), SDM_End));
+		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 1) =
+			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SDM_Parameter), SDM_PageSize));
+		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 2) =
+			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SDM_Parameter), SDM_ExpandSize));
+		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 3) =
+			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SDM_Parameter), SDM_RetainSize));
+
+		GetUIntElement(Offset) = sizeof(unsigned int) * 4;
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Domain, SDM_Parameter), SDM_End)); midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex);
+			GetEleOrder(ParaPair, 1) |= Offset;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(Offset) += sizeof(unsigned int)
+				+ GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex).Size;
+		}
+
+		return true;
+	}
+
+	Map SolutionDictionariesManagerToData(&SolutionDictionariesManager, &NullElementSet, SolutionDictionariesManagerToDataFunction);
+
+	bool DataToSolutionDictionariesManagerFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionDictionariesManager_Struct;
+
+		Element Offset;
+		NewUIntElementFunction(EmptyElement, Offset);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		unsigned int midI, midJ;
+		unsigned int OrderSize;
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_End))
+			= *(unsigned int*)(Domain.KeySpace + sizeof(unsigned int) * 0);
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_PageSize))
+			= *(unsigned int*)(Domain.KeySpace + sizeof(unsigned int) * 1);
+		unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_ExpandSize))
+			= *(unsigned int*)(Domain.KeySpace + sizeof(unsigned int) * 2);
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_RetainSize)) = *(unsigned int*)(Domain.KeySpace + sizeof(unsigned int) * 3);
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_EmptyNumber)) = 0;
+
+		OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_End)) / PageSize + ExpandSize;
+
+		GetUIntElement(UIntElement) = OrderSize;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SDM_Order));
+
+		GetUIntElement(UIntElement) = PageSize * SDM_OrderSize;
+		for (midI = 0; midI < OrderSize; midI++) {
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SDM_Order), midI));
+		}
+
+		GetUIntElement(Offset) = sizeof(unsigned int) * 4;
+
+		for (midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= Offset;
+			StreamGetElementFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex));
+
+			GetUIntElement(Offset) += sizeof(unsigned int)
+				+ GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex).Size;
+		}
+
+		return true;
+	}
+
+	Map DataToSolutionDictionariesManager(&StreamSet, &SolutionDictionariesManager, DataToSolutionDictionariesManagerFunction);
+
 	bool ReleaseSolutionDictionariesManagerFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionDictionariesManager_Struct;
+
+		unsigned int End = GetUIntElement(GetEleOrder(Range, SDM_Parameter), SDM_End);
+		unsigned int PageSize = GetUIntElement(GetEleOrder(Range, SDM_Parameter), SDM_PageSize);
+
+		unsigned int midI;
+
+		for (midI = 0; midI < End; midI++) {
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex), NullElementSet)) {
+				continue;
+			}
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SDM_Order), midI / PageSize), (midI % PageSize) * SDM_OrderSize + SDM_SuperIndex));
+		}
+
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SDM_Order)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SDM_Order), midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SDM_Order));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_End));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_PageSize));

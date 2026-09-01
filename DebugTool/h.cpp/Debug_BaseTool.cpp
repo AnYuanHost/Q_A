@@ -19,7 +19,7 @@ namespace Q_A {
 
 		Element CoreKRSSuperIndex;
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRS;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 0) |= SystemSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
