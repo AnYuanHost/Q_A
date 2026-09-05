@@ -68,6 +68,8 @@ namespace Q_A {
 
 			Address = (Start + End) >> 1;
 
+			Element* EleTest = &GetEleOrder(GetEleOrder(Domain, 1), Address);
+
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), Address), 0);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {

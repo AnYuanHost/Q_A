@@ -119,9 +119,9 @@ namespace Q_A {
 
 	extern Map SolutionDictionariesManagerExist;
 
-	bool SolutionDictionariesManagerNoExistFunction(Element& Domain, Element& Range);
+	bool SolutionDictionariesManagerNotExistFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionDictionariesManagerNoExist;
+	extern Map SolutionDictionariesManagerNotExist;
 
 	bool NewSolutionDictionariesManagerCMDMainSuccessPrintfFunction(Element& Domain, Element& Range);
 
@@ -175,6 +175,46 @@ namespace Q_A {
 
 	extern Map SolutionDictionariesManagerCMDMain;
 
+	bool SolutionDictionariesManagerCMDExistFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionDictionariesManagerCMDExist;
+
+	bool SolutionDictionariesManagerCMDNotExistFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionDictionariesManagerCMDNotExist;
+
+	bool LoadSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LoadSolutionSingleDictionariesCMDMain;
+
+	bool ShowSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ShowSolutionSIngleDictionariesCMDMain;
+
+	bool AddSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map AddSolutionSingleDictionariesCMDMain;
+
+	bool LoginSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LoginSolutionSingleDictionariesCMDMain;
+
+	bool LogoutSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutSolutionSingleDictionariesCMDMain;
+
+	bool UpdateSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map UpdateSolutionSingleDictionariesCMDMain;
+
+	bool SolutionSingleDictionariesCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleDictionariesCMDMainPrintf;
+
+	bool SolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleDictionariesCMDMain;
+
 	bool SolutionKRSCMDZeroSolutionTestMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionKRSCMDZeroSolutionTestMainPrintf;
@@ -189,5 +229,5 @@ namespace Q_A {
 
 	bool SolutionDictionariesCMDMainFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionExecuteCMDMain;
+	extern Map SolutionDictionariesCMDMain;
 }

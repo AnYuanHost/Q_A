@@ -160,13 +160,13 @@ namespace Q_A {
 
 			midAddress = (Start + End) / 2;
 
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, 1), SID_Order), midAddress / PageSize), (midAddress % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex), NullElementSet)) {
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, 1), SID_Order), midAddress / PageSize), (midAddress % PageSize) * SID_OrderSize + SID_Information), NullElementSet)) {
 
 				if (midAddress != 0) {
 					for (midI = midAddress - 1; midI >= Start; midI--) {
-						if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-							Domain, 1), SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex), NullElementSet)) {
+						if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+							Domain, 1), SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), NullElementSet)) {
 							GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 							GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 								Domain, 1), SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex);
@@ -187,8 +187,8 @@ namespace Q_A {
 					}
 				}
 				for (midI = midAddress + 1; midI < End; midI++) {
-					if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Domain, 1), SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex), NullElementSet)) {
+					if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Domain, 1), SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), NullElementSet)) {
 						GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 						GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 							Domain, 1), SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex);
@@ -278,8 +278,8 @@ namespace Q_A {
 			}
 
 			GetUIntElement(UIntElement) = PageSize * SID_OrderSize;
-			for (midI = 0; midI < GetEleOrderSize(NewOrder); midI++) {
-				UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SID_Order), midI));
+			for (; midI < GetEleOrderSize(NewOrder); midI++) {
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
 			}
 
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SID_Order));
@@ -293,7 +293,7 @@ namespace Q_A {
 		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 			Range, SID_Order), End / PageSize), (End % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Order), SID_End))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_End))++;
 
 		SortSolutionInformationDictionariesFunction(EmptyElement, Range);
 
@@ -350,12 +350,16 @@ namespace Q_A {
 		bool SwapState;
 		bool BreakState;
 
+		if (End == 0) {
+			return true;
+		}
+
 		for (midI = 0; midI < End - 1; midI++) {
 			BreakState = true;
 			for (midJ = End - 1; midJ > midI; midJ--) {
 				SwapState = false;
-				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SID_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex), NullElementSet)) {
-					if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SID_Order), midJ / PageSize), (midJ % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex), NullElementSet)) {
+				if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SID_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SID_OrderSize + SID_Information), NullElementSet)) {
+					if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SID_Order), midJ / PageSize), (midJ % PageSize) * SID_OrderSize + SID_Information), NullElementSet)) {
 						SwapState = true;
 					}
 					else{
@@ -373,12 +377,57 @@ namespace Q_A {
 					BreakState = false;
 				}
 			}
+
+			if (BreakState) {
+				break;
+			}
 		}
 
 		return true;
 	}
 
 	Map SortSolutionInformationDictionaries(&NullElementSet, &SolutionInformationDictionaries, SortSolutionInformationDictionariesFunction);
+
+	bool RetainSolutionInformationDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionInformationDictionaries_Struct;
+
+		unsigned int AimEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_End))
+			- GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_EmptyNumber));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_PageSize));
+		unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_RetainSize));
+
+		if (AimEnd / PageSize + RetainSize < GetEleOrderSize(GetEleOrder(Range, SID_Order))) {
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element NewOrder;
+			GetUIntElement(UIntElement) = AimEnd / PageSize + RetainSize;
+			UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+			unsigned int midI;
+
+			for (midI = 0; midI < AimEnd / PageSize + RetainSize; midI++) {
+				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, SID_Order), midI);
+			}
+
+			for (midI; midI < GetEleOrderSize(GetEleOrder(Range, SID_Order)); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SID_Order), midI));
+			}
+
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SID_Order));
+			GetEleOrder(Range, SID_Order) &= NewOrder;
+		}
+		
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_End)) -=
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_EmptyNumber));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_EmptyNumber)) = 0;
+
+		return true;
+	}
+
+	Map RetainSolutionInformationDictionaries(&NullElementSet, &SolutionInformationDictionaries, RetainSolutionInformationDictionariesFunction);
 
 	bool SolutionInformationDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
@@ -444,11 +493,12 @@ namespace Q_A {
 
 		unsigned int End = *(unsigned int*)Domain.KeySpace;
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_PageSize));
+		unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_ExpandSize));
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_End)) = End;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_EmptyNumber)) = 0;
 
-		unsigned int PageEnd = End / PageSize;
+		unsigned int PageEnd = End / PageSize + ExpandSize;
 
 		GetUIntElement(UIntElement) = PageEnd;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SID_Order));
@@ -467,7 +517,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaPair, 0) |= Domain;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
-			StreamReadElementFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			StreamGetElementFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), SIM_SuperIndex));
 
 			GetUIntElement(UIntElement) += sizeof(unsigned int) +
@@ -487,14 +537,24 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SID_SuperIndex));
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_End));
 
-		unsigned int midI, midJ;
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SID_Order)); midI++) {
-			for (midJ = 0; midJ < PageSize; midJ++) {
-				ReleaseSolutionInformationManagerFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SID_Order), midI), midJ));
+		unsigned int midI;
+		
+		for (midI = 0; midI < End; midI++) {
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information), NullElementSet)) {
+				continue;
 			}
+
+			ReleaseSolutionInformationManagerFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, SID_Order), midI / PageSize), (midI % PageSize) * SID_OrderSize + SID_Information));
+		}
+
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SID_Order)); midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SID_Order), midI));
 		}
+
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SID_Order));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SID_Parameter), SID_End));
@@ -995,7 +1055,7 @@ namespace Q_A {
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_End));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_PageSize));
 
-		if (End % PageSize == 0 && GetEleOrderSize(GetEleOrder(Range, SDM_Order))) {
+		if (End % PageSize == 0 && GetEleOrderSize(GetEleOrder(Range, SDM_Order)) == End / PageSize) {
 			Element NewOrder;
 
 			GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(
@@ -1300,8 +1360,8 @@ namespace Q_A {
 	{
 		using namespace SolutionDictionariesManager_Struct;
 
-		unsigned int End = GetUIntElement(GetEleOrder(Range, SDM_Parameter), SDM_End);
-		unsigned int PageSize = GetUIntElement(GetEleOrder(Range, SDM_Parameter), SDM_PageSize);
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SDM_Parameter), SDM_PageSize));
 
 		unsigned int midI;
 

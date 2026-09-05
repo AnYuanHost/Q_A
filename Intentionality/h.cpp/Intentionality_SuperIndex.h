@@ -68,8 +68,12 @@ namespace Q_A {
 		constexpr unsigned int SBRCI						= 15;
 		constexpr unsigned int SARCI						= 16;
 
-		constexpr unsigned int SDMI							= 34;
+		constexpr unsigned int SDMS							= 34;
 
-		constexpr unsigned int SDI							= 36;
+		constexpr unsigned int SolutionSet					= 35;
+
+		constexpr unsigned int SDS							= 36;
+
+		constexpr unsigned int E_Belong_S					= 38;
 	}
 }
