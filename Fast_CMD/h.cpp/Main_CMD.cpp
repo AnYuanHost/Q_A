@@ -7,6 +7,9 @@
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Math/h.cpp/All_Math.h"
+
 #include<iostream>
 
 namespace Q_A {
@@ -21,6 +24,41 @@ namespace Q_A {
 
 	Map InitiatorProcedureMain(&ElementOrderSet, &NullElementSet, InitiatorProcedureMainFunction);
 
+	bool ConstructEnvironmentMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+		Element SubEESSuperIndex;
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::CoreKRSSuperIndex));
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_IntentionalityAllotor;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::IntentionalityManager));
+
+
+
+		return true;
+	}
+
+	Map ConstructEnvironmentMain(&NullElementSet, &ElementOrderSet, ConstructEnvironmentMainFunction);
+
 	bool MainCMDFunction(Element& Domain, Element& Range)
 	{
 		Element Environment;
@@ -30,6 +68,8 @@ namespace Q_A {
 		MainInitializeFunction(EmptyElement, Environment);
 
 		InitiatorProcedureMainFunction(Environment, EmptyElement);
+
+		ConstructEnvironmentMainFunction(EmptyElement, Environment);
 
 		MainCMDMainFunction(Environment, EmptyElement);
 

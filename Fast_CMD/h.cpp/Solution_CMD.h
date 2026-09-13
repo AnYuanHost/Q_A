@@ -99,22 +99,6 @@ namespace Q_A {
 
 	extern Map SolutionLanguageCMDUpdateSolutionMain;
 
-	bool SolutionKRSCMDMainPrintfFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionKRSCMDMainPrintf;
-
-	bool SolutionKRSCMDMainFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionKRSCMDMain;
-
-	bool SolutionManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionManagerCMDMainPrintf;
-
-	bool SolutionManagerCMDMainFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionManagerCMDMain;
-
 	bool SolutionDictionariesManagerExistFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionDictionariesManagerExist;
@@ -215,14 +199,6 @@ namespace Q_A {
 
 	extern Map SolutionSingleDictionariesCMDMain;
 
-	bool SolutionKRSCMDZeroSolutionTestMainPrintfFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionKRSCMDZeroSolutionTestMainPrintf;
-
-	bool SolutionKRSCMDZeroSolutionTestMainFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionKRSCMDZeroSolutionTestMain;
-
 	bool SolutionDictionariesCMDMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionDictionariesCMDMainPrintf;
@@ -230,4 +206,64 @@ namespace Q_A {
 	bool SolutionDictionariesCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionDictionariesCMDMain;
+
+	bool LoadSolutionSingleCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LoadSolutionSingleCMDMain;
+
+	bool SolutionSingleTestCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleTestCMDMain;
+
+	bool AddSolutionSingleInformationCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map AddSolutionSingleInformationCMDMain;
+
+	bool AddSolutionSingleMapInformationCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map AddSolutionSIngleInformationCMDMain;
+
+	bool ReconstructSolutionSingleCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleCMDMain;
+
+	bool SolutionSingleSelectMapCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleSelectMapCMDMain;
+
+	bool SolutionSingleShowCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleShowCMDMain;
+
+	bool ReconstructSolutionSingleLoginParameterCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleLoginParameterCMDMain;
+
+	bool ReconstructSolutionSingleLogoutParameterCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleLogoutParameterCMDMain;
+
+	namespace SolutionSingleCMDMainRange_Code {
+		constexpr unsigned int SS_SuperIndex		= 0;
+		constexpr unsigned int SS_Element			= 1;
+		constexpr unsigned int SSI_SuperIndex		= 2;
+		constexpr unsigned int SSI_Element			= 3;
+		constexpr unsigned int FirstMapSelect		= 4;
+	}
+
+	bool SolutionSingleCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleCMDMainPrintf;
+
+	bool SolutionSingleCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleCMDMain;
+
+	bool SolutionSingleMapCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleMapCMDMain;
+
+	bool SolutionSingleMapCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleMapCMDMain;
 }

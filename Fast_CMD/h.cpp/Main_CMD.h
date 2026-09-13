@@ -7,6 +7,10 @@ namespace Q_A{
 
 	extern Map InitiatorProcedureMain;
 
+	bool ConstructEnvironmentMainFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructEnvironmentMain;
+
 	bool MainCMDFunction(Element& Domain, Element& Range);
 
 	extern Map MainCMD;

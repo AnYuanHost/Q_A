@@ -75,5 +75,11 @@ namespace Q_A {
 		constexpr unsigned int SDS							= 36;
 
 		constexpr unsigned int E_Belong_S					= 38;
+
+		constexpr unsigned int SolutionInformationManager	= 39;
+
+		constexpr unsigned int SLEM							= 40;
+
+		constexpr unsigned int SLEMMapInformation			= 41;
 	}
 }
