@@ -332,6 +332,12 @@ namespace Q_A {
 
 			LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 
+			Element IntentionalityObject;
+			NewIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
+			
+			GetEleOrder(ParaOrder, 2) &= IntentionalityObject;
+			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
 			ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 		}
 

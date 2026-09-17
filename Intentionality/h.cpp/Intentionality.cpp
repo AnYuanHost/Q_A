@@ -29,6 +29,12 @@ namespace Q_A {
 
 	bool NewIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetUIntElement(UIntElement) = 1;
+		UIntNewElementOrderFunction(UIntElement, Range);
+
 		return true;
 	}
 
@@ -37,12 +43,15 @@ namespace Q_A {
 	bool ReleaseIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
-		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 0));
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, 0)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midI), 0));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midI), 1));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), midI));
 		}
-		return false;
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
+
+		return true;
 	}
 
 	Map ReleaseIntentionalityObject(&NullElementSet, &IntentionalityObjectSet, ReleaseIntentionalityObjectFunction);
@@ -57,7 +66,7 @@ namespace Q_A {
 		unsigned int Start, End, Address;
 
 		Start = 0;
-		End = GetEleOrderSize(GetEleOrder(Domain, 1));
+		End = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), 0));
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 
@@ -68,9 +77,9 @@ namespace Q_A {
 
 			Address = (Start + End) >> 1;
 
-			Element* EleTest = &GetEleOrder(GetEleOrder(Domain, 1), Address);
+			Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), Address);
 
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), Address), 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), Address), 0);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				GetUIntElement(Range) = Address;
@@ -113,34 +122,34 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		GetUIntElement(UIntElement) = GetEleOrderSize(Range) + 1;
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, 0)) + 1;
 		UIntNewElementOrderFunction(UIntElement, NewOrder);
 
 		GetEleOrder(ParaPair, 0) |= Domain;
-		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, midI), 0);
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, 0)); midI++) {
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midI), 0);
 			SuperIndexLessFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				AddIndex = midI;
 				break;
 			}
 		}
-		if (midI == GetEleOrderSize(Range)) {
+		if (midI == GetEleOrderSize(GetEleOrder(Range, 0))) {
 			AddIndex = midI;
 		}
 
 		for (midI = 0; midI < AddIndex; midI++) {
-			GetEleOrder(NewOrder, midI) &= GetEleOrder(Range, midI);
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, 0), midI);
 		}
 		NewOrderedPairFunction(EmptyElement, GetEleOrder(NewOrder, AddIndex));
 		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(NewOrder, AddIndex), 0));
-		for (; midI < GetEleOrderSize(Range); midI++) {
-			GetEleOrder(NewOrder, midI + 1) &= GetEleOrder(Range, midI);
+		for (; midI < GetEleOrderSize(GetEleOrder(Range, 0)); midI++) {
+			GetEleOrder(NewOrder, midI + 1) &= GetEleOrder(GetEleOrder(Range, 0), midI);
 		}
 
-		ReleaseElementFunction(EmptyElement, Range);
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
 
-		Range &= NewOrder;
+		GetEleOrder(Range, 0) &= NewOrder;
 
 		return true;
 	}
@@ -158,21 +167,21 @@ namespace Q_A {
 
 		unsigned int midI;
 
-		GetUIntElement(UIntElement) = GetEleOrderSize(Range) - 1;
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, 0)) - 1;
 		UIntNewElementOrderFunction(UIntElement, NewOrder);
 
 		for (midI = 0; midI < GetUIntElement(Domain); midI++) {
-			GetEleOrder(NewOrder, midI) &= GetEleOrder(Range, midI);
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, 0), midI);
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 0));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
-		for (midI++; midI < GetEleOrderSize(Range); midI++) {
-			GetEleOrder(NewOrder, midI - 1) &= GetEleOrder(Range, midI);
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midI), 0));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midI), 1));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, 0), midI));
+		for (midI++; midI < GetEleOrderSize(GetEleOrder(Range, 0)); midI++) {
+			GetEleOrder(NewOrder, midI - 1) &= GetEleOrder(GetEleOrder(Range, 0), midI);
 		}
 
-		ReleaseElementFunction(EmptyElement, Range);
-		Range &= NewOrder;
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 0));
+		GetEleOrder(Range, 0) &= NewOrder;
 
 		return false;
 	}
@@ -181,22 +190,22 @@ namespace Q_A {
 
 	bool ReadIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Domain, 1))) {
+		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), 0))) {
 			unsigned int UIntTest = GetUIntElement(GetEleOrder(Domain, 0));
 			Element ExcElement;
 			throw ExcElement;
 		}
 
 		{
-			if (GetEleOrderSize(GetEleOrder(Domain, 1)) > 4) {
-				Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 4), 1);
+			if (GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), 0)) > 4) {
+				Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), 4), 1);
 				if (EleTest->Size == 0) {
 					EleTest = EleTest;
 				}
 			}
 		}
 
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), GetUIntElement(GetEleOrder(Domain, 0))), 1);
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), GetUIntElement(GetEleOrder(Domain, 0))), 1);
 
 		return true;
 	}
@@ -205,12 +214,12 @@ namespace Q_A {
 
 	bool GetIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Domain, 1))) {
+		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), 0))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		Range &= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), GetUIntElement(GetEleOrder(Domain, 0))), 1);
+		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), 0), GetUIntElement(GetEleOrder(Domain, 0))), 1);
 
 		return true;
 	}
@@ -219,12 +228,12 @@ namespace Q_A {
 
 	bool PutIntentionalityObjectFunction(Element& Domain, Element& Range)
 	{
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(Range)) {
+		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetEleOrderSize(GetEleOrder(Range, 0))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		GetEleOrder(GetEleOrder(Range, GetUIntElement(GetEleOrder(Domain, 0))), 1) &= GetEleOrder(Domain, 1);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), GetUIntElement(GetEleOrder(Domain, 0))), 1) &= GetEleOrder(Domain, 1);
 
 		return true;
 	}
@@ -241,14 +250,14 @@ namespace Q_A {
 		bool SwapState;
 
 		unsigned int midI, midJ;
-		for (midI = GetEleOrderSize(Range); midI > 0; midI--) {
+		for (midI = GetEleOrderSize(GetEleOrder(Range, 0)); midI > 0; midI--) {
 			SwapState = true;
 			for (midJ = 1; midJ < midI; midJ++) {
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, midJ - 1), 0);
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, midJ), 0);
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midJ - 1), 0);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), midJ), 0);
 				SuperIndexLessFunction(ParaPair, BoolElement);
 				if (!GetBoolElement(BoolElement)) {
-					SwapElementFunction(GetEleOrder(Range, midJ - 1), GetEleOrder(Range, midJ));
+					SwapElementFunction(GetEleOrder(GetEleOrder(Range, 0), midJ - 1), GetEleOrder(GetEleOrder(Range, 0), midJ));
 					SwapState = false;
 				}
 			}

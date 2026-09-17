@@ -1455,23 +1455,23 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = ISIOffset + SBIIAOI;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
+			Element SuperIndexElement;
+			Element StreamElement;
+
 			Element Address;
 			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
 
 			Element IntentionalityObject;
 
-			GetUIntElement(UIntElement) = 2;
-			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
+			NewIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
-			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
-
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
 			GetUIntElement(UIntElement) = ISIOffset + SBIIAOI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityObject);
+
+			/*
 			{
 				unsigned int midI;
 				Element InformationOrder;
@@ -1499,10 +1499,11 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = ISIOffset + SBIILI;
 				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 5), 0));
 
-				IntentionalityAscenderOrderToStreamFunction(InformationOrder, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				IntentionalityAscenderOrderToStreamFunction(InformationOrder, StreamElement);
 
 				ReleaseIntentionalityAscenderOrderFunction(EmptyElement, InformationOrder);
 			}
+			*/
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1512,7 +1513,6 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
-			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1534,6 +1534,9 @@ namespace Q_A {
 			Element ParaPair;
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
+			Element SuperIndexElement;
+			Element StreamElement;
+
 			Element IntentionalitySuperIndex;
 			GetUIntElement(UIntElement) = ISIOffset + SBCNMI;
 			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
@@ -1542,17 +1545,7 @@ namespace Q_A {
 			IntentionalitySuperIndexToTxtAddressFunction(IntentionalitySuperIndex, Address);
 
 			Element IntentionalityObject;
-			GetUIntElement(UIntElement) = 2;
-			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
-
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
-			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
-
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
-			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			NewIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 
 			{
 				unsigned int AimSize = sizeof(unsigned int);
@@ -1599,22 +1592,36 @@ namespace Q_A {
 				ReleaseFstreamFunction(EmptyElement, MapNameFstream);
 
 				GetUIntElement(UIntElement) = AimSize;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, StreamElement);
 
-				*((unsigned int*)(GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + Offset)) = OrderSize;
+				*((unsigned int*)(StreamElement.KeySpace + Offset)) = OrderSize;
 				Offset = sizeof(unsigned int);
 
 				for (midI = 0; midI < OrderSize; midI++) {
 					GetUIntElement(UIntElement) = Offset;
 					GetEleOrder(ParaPair, 0) = GetEleOrder(MapSuperIndexOrder, midI);
 					GetEleOrder(ParaPair, 1) = UIntElement;
-					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+					StreamPutElementFunction(ParaPair, StreamElement);
 					Offset += sizeof(unsigned int) + GetEleOrder(MapSuperIndexOrder, midI).Size;
 
 					ReleaseElementFunction(EmptyElement, GetEleOrder(MapSuperIndexOrder, midI));
 				}
 				ReleaseElementFunction(EmptyElement, MapSuperIndexOrder);
 			}
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityObject);
+
+			GetEleOrder(ParaPair, 0) |= SuperIndexElement;
+			GetEleOrder(ParaPair, 1) |= IntentionalityObject;
+			SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) &= StreamElement;
+			PutIntentionalityObjectFunction(ParaPair, IntentionalityObject);
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
@@ -1624,7 +1631,6 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
-			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
 
 			CloseFstreamFunction(EmptyElement, IntentionalityFstream);

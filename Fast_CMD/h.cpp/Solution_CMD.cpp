@@ -1903,6 +1903,11 @@ namespace Q_A {
 
 		IntentionalityCMDRecursionLoginFunction(Domain, GetEleOrder(Range, 1));
 
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, AimIntentionality);
+
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_PageSize)) = 64;
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_End)) = 0;
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 0), SDM_Parameter), SDM_ExpandSize)) = 3;
@@ -1954,19 +1959,8 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 0;
 		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
 
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
-
-		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= _8BitElement;
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
-
-		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
-		GetEleOrder(ParaOrder, 2) &= AimIntentionality;
-		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
-
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, AimIntentionality);
 
 		return true;
 	}
@@ -2291,6 +2285,13 @@ namespace Q_A {
 
 		Element StreamElement;
 
+		IntentionalityCMDRecursionLoginFunction(Domain, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
@@ -2336,25 +2337,10 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) &= StreamElement;
 		PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
-		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
-		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
-
-		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= _8BitElement;
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
-
 		ReleaseElementFunction(EmptyElement, SuperIndexElement);
 
-		IntentionalityCMDRecursionLoginFunction(Domain, SuperIndexElement);
-
-		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
-		GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
-		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
-
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
 
 		LoginSolutionDictionariesManagerFunction(SuperIndexElement, GetEleOrder(Range, 0));
 
@@ -3116,6 +3102,15 @@ namespace Q_A {
 
 		Element SuperIndexElement;
 
+		IntentionalityCMDRecursionLoginFunction(Domain, SuperIndexElement);
+
+		LoginSolutionInformationDictionariesFunction(SuperIndexElement, GetEleOrder(Range, 1));
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
@@ -3145,27 +3140,9 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 		PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
-		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
-		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
-
-		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
-
-		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= _8BitElement;
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
-
 		ReleaseElementFunction(EmptyElement, SuperIndexElement);
-		IntentionalityCMDRecursionLoginFunction(Domain, SuperIndexElement);
 
-		LoginSolutionInformationDictionariesFunction(SuperIndexElement, GetEleOrder(Range, 1));
-
-		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
-		GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
-		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
-
-		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
 
 		return true;
 	}
@@ -3807,7 +3784,7 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_SuperIndex);
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, SSI_SuperIndex));
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
 
 		ZeroElementFunction(EmptyElement, IntentionalityElement);
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
@@ -4053,7 +4030,7 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-		GetElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
 
 		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -4207,13 +4184,9 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 		}
-
-		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-		GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
-		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 		
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
 
 		return true;
 	}
@@ -4276,6 +4249,11 @@ namespace Q_A {
 
 			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
@@ -4328,10 +4306,7 @@ namespace Q_A {
 
 			CopyElementFunction(IntentionalitySuperIndex, Range);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		return true;
@@ -4407,7 +4382,6 @@ namespace Q_A {
 			}
 		}
 
-
 		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SolutionInformationManager;
 		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 		
@@ -4417,13 +4391,6 @@ namespace Q_A {
 
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 			AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SS_Element));
-
-			IntentionalityElement |= GetEleOrder(Range, SS_Element);
-
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SS_SuperIndex);
-			GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
 		}
 
 		ReleaseElementFunction(EmptyElement, SuperIndexElement);
@@ -4554,10 +4521,7 @@ namespace Q_A {
 
 			GetEleOrder(Range, SSI_Element) |= IntentionalityElement;
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		ReleaseElementFunction(EmptyElement, SuperIndexElement);
@@ -5169,6 +5133,11 @@ namespace Q_A {
 		else {
 			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 			ReleaseElementFunction(EmptyElement, SuperIndexElement);
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -5204,10 +5173,7 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) |= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		if (SuccessState == false) {
@@ -5215,7 +5181,7 @@ namespace Q_A {
 		}
 
 		GetEleOrder(ParaOrder, 0) |= OperateAddress;
-		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
 		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
 
 		return true;
@@ -5374,6 +5340,11 @@ namespace Q_A {
 		else {
 			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 			ReleaseElementFunction(EmptyElement, SuperIndexElement);
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -5409,10 +5380,7 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) |= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		if (SuccessState == false) {
@@ -5579,6 +5547,11 @@ namespace Q_A {
 		else {
 			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 			ReleaseElementFunction(EmptyElement, SuperIndexElement);
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -5614,10 +5587,7 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) |= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		if (SuccessState == false) {
@@ -5784,6 +5754,11 @@ namespace Q_A {
 		else {
 			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 			ReleaseElementFunction(EmptyElement, SuperIndexElement);
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -5819,10 +5794,7 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) |= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		if (SuccessState == false) {
@@ -5989,6 +5961,11 @@ namespace Q_A {
 		else {
 			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 			ReleaseElementFunction(EmptyElement, SuperIndexElement);
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -6024,10 +6001,7 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) |= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		if (SuccessState == false) {
@@ -6194,6 +6168,11 @@ namespace Q_A {
 		else {
 			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 			ReleaseElementFunction(EmptyElement, SuperIndexElement);
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -6229,10 +6208,7 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) |= IntentionalityElement;
-			PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
 
 		if (SuccessState == false) {
@@ -6390,6 +6366,9 @@ namespace Q_A {
 				break;
 			}
 		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, SS_SuperIndex));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, SSI_SuperIndex));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, FirstMapSelect));
 
