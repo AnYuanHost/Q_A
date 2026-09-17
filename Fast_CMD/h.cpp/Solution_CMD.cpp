@@ -6230,31 +6230,37 @@ namespace Q_A {
 
 		std::cout << "Here Is The List About Single Solution Element.\n";
 
-		std::cout << "1. Load Solution Element.\n";
+		std::cout << " 1. Load Solution Element.\n";
 
-		std::cout << "2. Solution Element Intentionality Test.\n";
+		std::cout << " 2. Solution Element Intentionality Test.\n";
 
-		std::cout << "3. Reconstruct Solution Element Main Intentionality.\n";
+		std::cout << " 3. Reconstruct Solution Element Main Intentionality.\n";
 
-		std::cout << "4. Opreate Solution Element First Map.\n";
+		std::cout << " 4. Opreate Solution Element First Map.\n";
 
-		std::cout << "5. Opreate Solution Element Secound Map.\n";
+		std::cout << " 5. Opreate Solution Element Secound Map.\n";
 
-		std::cout << "6. Reconstruct Solution Before Parameter Intentionality.\n";
+		std::cout << " 6. Reconstruct Solution Before Parameter Intentionality.\n";
 
-		std::cout << "7. Reconstruct Solution After Parameter Intentionality.\n";
+		std::cout << " 7. Reconstruct Solution After Parameter Intentionality.\n";
 
-		std::cout << "8. Reconstruct Solution Login Parameter Intentionality.\n";
+		std::cout << " 8. Reconstruct Solution Login Parameter Intentionality.\n";
 
-		std::cout << "9. Reconstruct Solution Logout Parameter Intentionality.\n";
+		std::cout << " 9. Reconstruct Solution Logout Parameter Intentionality.\n";
 
 		std::cout << "10. Reconstruct Solution Before Context Intentionality.\n";
 
 		std::cout << "11. Reconstruct Solution After Context Intentionality.\n";
 
-		std::cout << "12. Show Solution Element Intentionality.\n";
+		std::cout << "12. Reconstruct Solution Language File.\n";
 
-		std::cout << "13. Return.\n";
+		std::cout << "13. Reconstruct Solution Parameter File.\n";
+
+		std::cout << "14. Reconstruct Solution Context File.\n";
+
+		std::cout << "15. Show Solution Element Intentionality.\n";
+
+		std::cout << "16. Return.\n";
 
 		return true;
 	}

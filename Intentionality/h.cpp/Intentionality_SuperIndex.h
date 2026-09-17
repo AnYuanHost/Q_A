@@ -79,5 +79,11 @@ namespace Q_A {
 		constexpr unsigned int SolutionInformationManager	= 39;
 
 		constexpr unsigned int SLEMMapInformation			= 41;
+
+		constexpr unsigned int FileAddress					= 12;
+		
+		constexpr unsigned int LanguageFile					= 19;
+		constexpr unsigned int ParameterFile				= 44;
+		constexpr unsigned int ContextFile					= 41;
 	}
 }
