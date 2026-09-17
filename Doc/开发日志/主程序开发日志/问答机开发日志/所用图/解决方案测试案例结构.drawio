@@ -1,0 +1,33 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="第 1 页" id="w1khGsZE3kckrXbm0VrX">
+    <mxGraphModel dx="2028" dy="623" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="zaXSoj3AfyilnfSprhgE-4" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="60" width="125" x="-32.5" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="zaXSoj3AfyilnfSprhgE-1" parent="zaXSoj3AfyilnfSprhgE-4" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案" vertex="1">
+          <mxGeometry height="30" width="125" as="geometry" />
+        </mxCell>
+        <mxCell id="zaXSoj3AfyilnfSprhgE-3" parent="zaXSoj3AfyilnfSprhgE-4" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65576" vertex="1">
+          <mxGeometry height="30" width="60" x="32.5" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="zaXSoj3AfyilnfSprhgE-6" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="zaXSoj3AfyilnfSprhgE-5" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="205" y="230" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="zaXSoj3AfyilnfSprhgE-8" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="60" width="155" x="175" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="zaXSoj3AfyilnfSprhgE-5" parent="zaXSoj3AfyilnfSprhgE-8" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案信息管理" vertex="1">
+          <mxGeometry height="30" width="155" as="geometry" />
+        </mxCell>
+        <mxCell id="zaXSoj3AfyilnfSprhgE-7" parent="zaXSoj3AfyilnfSprhgE-8" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65553" vertex="1">
+          <mxGeometry height="30" width="60" x="47.5" y="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

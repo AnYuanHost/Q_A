@@ -52,8 +52,6 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
 		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::IntentionalityManager));
 
-
-
 		return true;
 	}
 

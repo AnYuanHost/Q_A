@@ -24,6 +24,11 @@
         <mxCell id="XStL--QM44oit7FSZZj0-48" edge="1" parent="1" source="XStL--QM44oit7FSZZj0-4" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="XStL--QM44oit7FSZZj0-47" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-2" edge="1" parent="1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="255.13" y="310" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
         <mxCell id="XStL--QM44oit7FSZZj0-4" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="3. 解决方案管理" vertex="1">
           <mxGeometry height="30" width="130" x="130" y="280" as="geometry" />
         </mxCell>
@@ -47,7 +52,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="XStL--QM44oit7FSZZj0-9" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="4. 返回" vertex="1">
-          <mxGeometry height="30" width="80" x="130" y="460" as="geometry" />
+          <mxGeometry height="30" width="80" x="130" y="680" as="geometry" />
         </mxCell>
         <mxCell id="XStL--QM44oit7FSZZj0-10" edge="1" parent="1" source="XStL--QM44oit7FSZZj0-1" style="edgeStyle=entityRelationEdgeStyle;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="XStL--QM44oit7FSZZj0-9" value="">
           <mxGeometry relative="1" as="geometry">
@@ -162,7 +167,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="XStL--QM44oit7FSZZj0-47" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="2. 解决方案字典管理" vertex="1">
-          <mxGeometry height="30" width="150" x="274" y="400" as="geometry" />
+          <mxGeometry height="30" width="150" x="284" y="400" as="geometry" />
         </mxCell>
         <mxCell id="XStL--QM44oit7FSZZj0-49" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="1. 解决方案语言测试" vertex="1">
           <mxGeometry height="30" width="115" x="485" y="10" as="geometry" />
@@ -229,6 +234,91 @@
         </mxCell>
         <mxCell id="2uZAqno3E3tVidXPVKwc-18" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="3. 展示解决方案管理" vertex="1">
           <mxGeometry height="30" width="115" x="690" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-4" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="N9IE_D8Sqr77UV8cUDvK-3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="434" y="611.25" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-6" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="N9IE_D8Sqr77UV8cUDvK-5" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="434" y="611.25" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-8" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="N9IE_D8Sqr77UV8cUDvK-7" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="434" y="611.25" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-10" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="N9IE_D8Sqr77UV8cUDvK-9" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="434" y="611.25" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-12" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="N9IE_D8Sqr77UV8cUDvK-11" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="434" y="611.25" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-14" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-13" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-16" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-15" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-18" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-17" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-20" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-19" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-22" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-21" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-24" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-23" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-26" edge="1" parent="1" source="N9IE_D8Sqr77UV8cUDvK-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="N9IE_D8Sqr77UV8cUDvK-25" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-1" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="3. 单个解决方案管理" vertex="1">
+          <mxGeometry height="30" width="150" x="284" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-3" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="1. 装载解决方案元素" vertex="1">
+          <mxGeometry height="30" width="150" x="483.75" y="440.5" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-5" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="2. 解决方案元素测试" vertex="1">
+          <mxGeometry height="30" width="140" x="483.75" y="480.5" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-7" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="3. 重构解决方案主要意向" vertex="1">
+          <mxGeometry height="30" width="170" x="478.75" y="520.5" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-9" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="4. 操作解决方案前置图" vertex="1">
+          <mxGeometry height="30" width="160" x="477.75" y="560.5" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-11" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="5. 操作解决方案后置图" vertex="1">
+          <mxGeometry height="30" width="160" x="478.75" y="600.5" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-13" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="6. 重构解决方案前置参数" vertex="1">
+          <mxGeometry height="30" width="170" x="475" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-15" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="7. 重构解决方案后置参数" vertex="1">
+          <mxGeometry height="30" width="170" x="475" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-17" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="8. 重构解决方案注册参数" vertex="1">
+          <mxGeometry height="30" width="170" x="472.75" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-19" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="9. 重构解决方案注销参数" vertex="1">
+          <mxGeometry height="30" width="170" x="473.75" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-21" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="10. 重构解决方案前置语境" vertex="1">
+          <mxGeometry height="30" width="180" x="470" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-23" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="11. 重构解决方案后置语境" vertex="1">
+          <mxGeometry height="30" width="180" x="473.75" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="N9IE_D8Sqr77UV8cUDvK-25" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="12. 解决方案信息展示" vertex="1">
+          <mxGeometry height="30" width="160" x="472.75" y="820" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

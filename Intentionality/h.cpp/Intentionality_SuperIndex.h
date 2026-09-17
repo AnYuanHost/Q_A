@@ -61,12 +61,12 @@ namespace Q_A {
 		constexpr unsigned int SBRQAFM						= 9;
 		constexpr unsigned int SARQAFM						= 10;
 
-		constexpr unsigned int SBRPI						= 11;
-		constexpr unsigned int SARPI						= 12;
+		constexpr unsigned int SRBPI						= 11;
+		constexpr unsigned int SRAPI						= 18;
 		constexpr unsigned int SLIPI						= 13;
 		constexpr unsigned int SLOPI						= 14;
-		constexpr unsigned int SBRCI						= 15;
-		constexpr unsigned int SARCI						= 16;
+		constexpr unsigned int SRBCI						= 15;
+		constexpr unsigned int SRACI						= 16;
 
 		constexpr unsigned int SDMS							= 34;
 
@@ -77,8 +77,6 @@ namespace Q_A {
 		constexpr unsigned int E_Belong_S					= 38;
 
 		constexpr unsigned int SolutionInformationManager	= 39;
-
-		constexpr unsigned int SLEM							= 40;
 
 		constexpr unsigned int SLEMMapInformation			= 41;
 	}
