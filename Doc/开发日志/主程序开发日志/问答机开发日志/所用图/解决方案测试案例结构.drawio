@@ -1,11 +1,11 @@
 <mxfile host="app.diagrams.net">
   <diagram name="第 1 页" id="w1khGsZE3kckrXbm0VrX">
-    <mxGraphModel dx="2241" dy="743" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="2829" dy="1038" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="zaXSoj3AfyilnfSprhgE-4" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="60" width="125" x="-810" y="525" as="geometry" />
+          <mxGeometry height="60" width="125" x="-810" y="565" as="geometry" />
         </mxCell>
         <mxCell id="zaXSoj3AfyilnfSprhgE-1" parent="zaXSoj3AfyilnfSprhgE-4" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案" vertex="1">
           <mxGeometry height="30" width="125" as="geometry" />
@@ -15,17 +15,205 @@
         </mxCell>
         <mxCell id="zaXSoj3AfyilnfSprhgE-6" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="zaXSoj3AfyilnfSprhgE-5" value="">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="-572.5" y="545" as="sourcePoint" />
+            <mxPoint x="-572.5" y="585" as="sourcePoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="zaXSoj3AfyilnfSprhgE-8" connectable="0" parent="1" style="group" value="" vertex="1">
-          <mxGeometry height="60" width="155" x="-637.5" y="525" as="geometry" />
+          <mxGeometry height="60" width="155" x="-637.5" y="565" as="geometry" />
         </mxCell>
         <mxCell id="zaXSoj3AfyilnfSprhgE-5" parent="zaXSoj3AfyilnfSprhgE-8" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案信息管理" vertex="1">
           <mxGeometry height="30" width="155" as="geometry" />
         </mxCell>
         <mxCell id="zaXSoj3AfyilnfSprhgE-7" parent="zaXSoj3AfyilnfSprhgE-8" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65553" vertex="1">
           <mxGeometry height="30" width="60" x="47.5" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-2" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;exitX=1;exitY=1;exitDx=0;exitDy=0;" target="xeto48RzDbA4EpmtnxVQ-1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-420" y="585" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-4" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="60" width="170" x="-413" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-1" parent="xeto48RzDbA4EpmtnxVQ-4" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案前置问答流图" vertex="1">
+          <mxGeometry height="30" width="170" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-3" parent="xeto48RzDbA4EpmtnxVQ-4" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65581" vertex="1">
+          <mxGeometry height="30" width="60" x="55" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-44" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-43" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-47" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-46" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-52" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-51" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-55" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-54" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-5" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案后置问答流图" vertex="1">
+          <mxGeometry height="30" width="164" x="-410" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-6" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="65569" vertex="1">
+          <mxGeometry height="30" width="60" x="-358" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-9" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-13" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-12" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-15" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="60" width="170" x="-410" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-12" parent="xeto48RzDbA4EpmtnxVQ-15" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案后置问答流图参数" vertex="1">
+          <mxGeometry height="30" width="170" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-14" parent="xeto48RzDbA4EpmtnxVQ-15" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="65568" vertex="1">
+          <mxGeometry height="30" width="60" x="55" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-16" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="60" width="170" x="-410" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-8" parent="xeto48RzDbA4EpmtnxVQ-16" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案前置问答流图参数" vertex="1">
+          <mxGeometry height="30" width="170" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-10" parent="xeto48RzDbA4EpmtnxVQ-16" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="65582" vertex="1">
+          <mxGeometry height="30" width="60" x="55" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-18" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-17" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-20" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="60" width="155" x="-413" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-17" parent="xeto48RzDbA4EpmtnxVQ-20" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案注册参数" vertex="1">
+          <mxGeometry height="30" width="155" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-19" parent="xeto48RzDbA4EpmtnxVQ-20" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65583" vertex="1">
+          <mxGeometry height="30" width="60" x="55" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-22" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-21" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-24" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="60" width="155" x="-413" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-21" parent="xeto48RzDbA4EpmtnxVQ-24" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案注销参数" vertex="1">
+          <mxGeometry height="30" width="155" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-23" parent="xeto48RzDbA4EpmtnxVQ-24" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65567" vertex="1">
+          <mxGeometry height="30" width="60" x="55" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-25" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案前置问答流图语境" vertex="1">
+          <mxGeometry height="30" width="170" x="-416" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-26" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-25" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-27" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65584" vertex="1">
+          <mxGeometry height="30" width="60" x="-358" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-28" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案后置问答流图语境" vertex="1">
+          <mxGeometry height="30" width="170" x="-413" y="680" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-29" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-28" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-30" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65566" vertex="1">
+          <mxGeometry height="30" width="60" x="-361" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-31" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案前置问答流图映射信息" vertex="1">
+          <mxGeometry height="30" width="190" x="-190" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-32" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-31" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-33" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案前置问答流图状态信息" vertex="1">
+          <mxGeometry height="30" width="190" x="-190" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-34" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-33" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-35" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="65585" vertex="1">
+          <mxGeometry height="30" width="60" x="-125" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-36" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="65565" vertex="1">
+          <mxGeometry height="30" width="60" x="-125" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-37" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案前置问答流图内连接信息" vertex="1">
+          <mxGeometry height="30" width="190" x="-190" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-38" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-37" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-39" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="65564" vertex="1">
+          <mxGeometry height="30" width="60" x="-130" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-40" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案前置问答流图参数信息" vertex="1">
+          <mxGeometry height="30" width="190" x="-195" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-41" edge="1" parent="1" source="xeto48RzDbA4EpmtnxVQ-1" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-40" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-42" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;autosize=1;resizable=0;" value="65556" vertex="1">
+          <mxGeometry height="30" width="60" x="-130" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-43" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案后置问答流图映射信息" vertex="1">
+          <mxGeometry height="30" width="183" x="-191.5" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-45" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65586" vertex="1">
+          <mxGeometry height="30" width="60" x="-130" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-46" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案后置问答流图状态信息" vertex="1">
+          <mxGeometry height="30" width="190" x="-195" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-48" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65563" vertex="1">
+          <mxGeometry height="30" width="60" x="-130" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-51" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案后置问答流图内连接信息" vertex="1">
+          <mxGeometry height="30" width="183" x="-195" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-53" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65562" vertex="1">
+          <mxGeometry height="30" width="60" x="-130" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-54" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案后置问答流图参数信息" vertex="1">
+          <mxGeometry height="30" width="183" x="-195" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-56" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65557" vertex="1">
+          <mxGeometry height="30" width="60" x="-130" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-57" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案语言文件地址" vertex="1">
+          <mxGeometry height="30" width="164" x="-417.5" y="740" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-58" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-57" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-59" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65587" vertex="1">
+          <mxGeometry height="30" width="60" x="-361" y="770" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-60" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案参数表文件" vertex="1">
+          <mxGeometry height="30" width="155" x="-417.5" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-61" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-60" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-62" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65588" vertex="1">
+          <mxGeometry height="30" width="60" x="-370" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-63" parent="1" style="whiteSpace=wrap;html=1;shape=partialRectangle;top=0;left=0;bottom=1;right=0;points=[[0,1],[1,1]];fillColor=none;align=center;verticalAlign=bottom;routingCenterY=0.5;snapToPoint=1;recursiveResize=0;autosize=1;treeFolding=1;treeMoving=1;newEdgeStyle={&quot;edgeStyle&quot;:&quot;entityRelationEdgeStyle&quot;,&quot;startArrow&quot;:&quot;none&quot;,&quot;endArrow&quot;:&quot;none&quot;,&quot;segment&quot;:10,&quot;curved&quot;:1,&quot;sourcePerimeterSpacing&quot;:0,&quot;targetPerimeterSpacing&quot;:0};" value="系统内核解决方案自举构建初始化解决方案语境文件" vertex="1">
+          <mxGeometry height="30" width="155" x="-413" y="860" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-64" edge="1" parent="1" source="zaXSoj3AfyilnfSprhgE-5" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=none;endArrow=none;segment=10;curved=1;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="xeto48RzDbA4EpmtnxVQ-63" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="xeto48RzDbA4EpmtnxVQ-65" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="65589" vertex="1">
+          <mxGeometry height="30" width="60" x="-365" y="890" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

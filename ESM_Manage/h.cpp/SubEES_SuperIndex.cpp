@@ -708,8 +708,6 @@ namespace Q_A{
 		unsigned int RetainPage = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_RetainPage));
 		unsigned int RetainPageSize = (AimAddress + RetainPage * PageSize - 1) / PageSize + 1;
 
-		unsigned int NewLazySize;
-
 		if (AimAddress > OrderSize) {
 			throw Element(ExceptionCode::OrderOut, nullptr);
 		}

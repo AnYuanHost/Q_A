@@ -59,6 +59,7 @@ namespace Q_A {
 			case '\n':
 			case ' ':
 			case '\t':
+			case '\r':
 				FstreamIn = GetFstreamElement(Range).get();
 				break;
 			default:

@@ -231,10 +231,6 @@ namespace Q_A {
 
 	extern Map SolutionSingleSelectMapCMDMain;
 
-	bool SolutionSingleShowCMDMainFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionSingleShowCMDMain;
-
 	bool ReconstructSolutionSingleBeforeParameterCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map ReconstructSolutionSingleLoginParameterCMDMain;
@@ -259,6 +255,26 @@ namespace Q_A {
 
 	extern Map ReconstructSolutionSingleAfterContextCMDMain;
 
+	bool ReconstructSolutionSingleLanguageFileCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleLanagugeFileCMDMain;
+
+	bool ReconstructSolutionSingleParameterFileCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleParameterFileCMDMain;
+
+	bool ReconstructSolutionSingleContextFileCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleContextFileCMDMain;
+
+	bool SolutionSingleCompileCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleCompileCMDMain;
+
+	bool SolutionSingleShowCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleShowCMDMain;
+
 	namespace SolutionSingleCMDMainRange_Code {
 		constexpr unsigned int SS_SuperIndex		= 0;
 		constexpr unsigned int SS_Element			= 1;
@@ -274,6 +290,26 @@ namespace Q_A {
 	bool SolutionSingleCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionSingleCMDMain;
+
+	bool SolutionSingleMapShowCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionSingleMapShowCMDMain;
+
+	bool ReconstructSolutionSingleMapMapInformationCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleMapMapInformationCMDMain;
+
+	bool ReconstructSolutionSingleMapStateInformationCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleMapStateInformationCMDMain;
+
+	bool ReconstructSolutionSingleMapInlinkInformationCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleMapInlinkInformationCMDMain;
+
+	bool ReconstructSolutionSingleMapParameterInformationCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map ReconstructSolutionSingleMapParameterInformationCMDMain;
 
 	bool SolutionSingleMapCMDMainPrintfFunction(Element& Domain, Element& Range);
 

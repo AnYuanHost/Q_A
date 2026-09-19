@@ -123,6 +123,9 @@ namespace Q_A {
 			case 1:
 				SolutionLanguageCMDTestMainFunction(EmptyElement, EmptyElement);
 				break;
+
+
+
 			case 2:
 				SolutionLanguageCMDLoadMainFunction(Domain, SolutionLanguageManager);
 				break;
@@ -142,6 +145,7 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 1) |= ActiveSolutionLanguageSuperIndex;
 				SolutionLanguageCMDUpdateSolutionMainFunction(Domain, ParaPair);
 				break;
+
 			default:
 				WhileState = false;
 				break;
@@ -4567,19 +4571,13 @@ namespace Q_A {
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 		Element Address;
 		NewUIntElementFunction(EmptyElement, Address);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
 
 		Element SuperIndexElement;
 		Element MapSuperIndex;
 
-		std::cout << "Select Solution Map, Before Or After?\n";
-
-		std::cout << "1. Before Map.\n";
-
-		std::cout << "2. After Map.\n";
-
-		std::cin >> UInt;
-
-		if (UInt == 1) {
+		if (GetBoolElement(GetEleOrder(Range, FirstMapSelect)) == true) {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SBRQAFM;
 		}
 		else {
@@ -4607,7 +4605,11 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SSI_Element);
 		ReadIntentionalityObjectFunction(ParaPair, SuperIndexElement);
 
-		if (NullElementSetTest(SuperIndexElement, NullElementSet)) {
+		GetEleOrder(ParaPair, 0) |= SuperIndexElement;
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+		OutTestIntentionalitySuperIndexManagerFunction(ParaPair, BoolElement);
+
+		if (GetBoolElement(BoolElement) == true) {
 
 			Element ParaOrder;
 			GetUIntElement(UIntElement) = 3;
@@ -4717,6 +4719,11 @@ namespace Q_A {
 			else {
 				IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
 
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
 				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 				UIntToSuperIndexFunction(UIntElement, SuperIndexElement1);
 
@@ -4755,7 +4762,7 @@ namespace Q_A {
 
 				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSMI;
 				UIntToSuperIndexFunction(UIntElement, SuperIndexElement1);
-				
+
 				AddIntentionalityObjectFunction(SuperIndexElement1, IntentionalityElement);
 
 				ReleaseElementFunction(EmptyElement, SuperIndexElement1);
@@ -4770,17 +4777,23 @@ namespace Q_A {
 
 				AddIntentionalityObjectFunction(SuperIndexElement1, IntentionalityElement);
 
-				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::EES);
-				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-				GetEleOrder(ParaOrder, 2) &= IntentionalityElement;
-				PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+				ReleaseElementFunction(EmptyElement, SuperIndexElement1);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSDI;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement1);
+
+				AddIntentionalityObjectFunction(SuperIndexElement1, IntentionalityElement);
 
 				ZeroElementFunction(EmptyElement, SuperIndexElement);
-				CopyElementFunction(IntentionalitySuperIndex, SuperIndexElement);
 
 				GetEleOrder(ParaOrder, 0) |= Address;
 				GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
 				PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement);
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
 			}
 		}
 
@@ -4792,195 +4805,6 @@ namespace Q_A {
 	}
 
 	Map SolutionSingleSelectMapCMDMain(&ElementOrderSet, &ElementOrderSet, SolutionSingleSelectMapCMDMainFunction);
-
-	bool SolutionSingleShowCMDMainFunction(Element& Domain, Element& Range)
-	{
-		using namespace SolutionSingleCMDMainRange_Code;
-
-		system("cls");
-
-		if (NullElementSetTest(GetEleOrder(Range, SS_SuperIndex), NullElementSet)) {
-			std::cout << "Solutio Not Load.\n";
-			
-			getchar();
-			getchar();
-
-			return true;
-		}
-
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
-		Element ParaOrder;
-		GetUIntElement(UIntElement) = 3;
-		UIntNewElementOrderFunction(UIntElement, ParaOrder);
-
-		Element SuperIndexElement;
-
-		Element IntentionalitySuperIndex;
-		Element IntentionalityElement;
-
-		Element ShowSuperIndex;
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
-		UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
-
-		Element StreamElement;
-
-		const char* ShowTitle[8] = {
-			"Before/First Map:\n",
-			"After/Secound Map:\n",
-			"Before Parameter:\n",
-			"After Parameter:\n",
-			"Login Parameter:\n",
-			"Logout Parameter:\n",
-			"Before Context:\n",
-			"After Context:\n"
-		};
-
-		unsigned int IntentionalityIndex[8] = {
-			IntentionalitySuperIndex::SBRQAFM,
-			IntentionalitySuperIndex::SARQAFM,
-			IntentionalitySuperIndex::SRBPI,
-			IntentionalitySuperIndex::SRAPI,
-			IntentionalitySuperIndex::SLIPI,
-			IntentionalitySuperIndex::SLOPI,
-			IntentionalitySuperIndex::SRBCI,
-			IntentionalitySuperIndex::SRACI
-		};
-
-		std::cout << "Solution Intentionality:\n";
-
-		SuperIndexToUIntFunction(GetEleOrder(Range, SS_SuperIndex), UIntElement);
-
-		std::cout << "Super Index: " << GetUIntElement(UIntElement) << " ";
-
-		GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SS_Element);
-		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
-
-		GetEleOrder(ParaOrder, 0) |= UIntElement;
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SS_Element);
-		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
-
-		if (NullElementSetTest(StreamElement, NullElementSet)) {
-			std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
-		}
-		else {
-			std::cout << "Show: " << StreamElement.KeySpace << std::endl;
-		}
-
-		std::cout << std::endl;
-
-		ZeroElementFunction(EmptyElement, StreamElement);
-
-		std::cout << "Solution Information Intentionality:\n";
-
-		if (NullElementSetTest(GetEleOrder(Range, SSI_SuperIndex), NullElementSet)) {
-			std::cout << "Solution Information Intentionality Not Found.\n";
-
-			getchar();
-			getchar();
-
-			return true;
-		}
-
-		SuperIndexToUIntFunction(GetEleOrder(Range, SSI_SuperIndex), UIntElement);
-
-		std::cout << "Super Index: " << GetUIntElement(UIntElement) << " ";
-
-		GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
-
-		GetEleOrder(ParaOrder, 0) |= UIntElement;
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
-
-		if (NullElementSetTest(StreamElement, NullElementSet)) {
-			std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
-		}
-		else {
-			std::cout << "Show: " << StreamElement.KeySpace << std::endl;
-		}
-
-		ZeroElementFunction(EmptyElement, StreamElement);
-
-		std::cout << std::endl << std::endl;
-
-		unsigned int midI;
-
-		for (midI = 0; midI < 8; midI++) {
-
-			std::cout << ShowTitle[midI];
-
-			ReleaseElementFunction(EmptyElement, SuperIndexElement);
-			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalityIndex[midI];
-			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
-
-			Element* EleTest = &GetEleOrder(Range, SSI_Element);
-
-			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
-
-			if (GetUIntElement(UIntElement) == UINT_MAX) {
-				std::cout << "\tIntentionality Not Found.\n\n";
-
-				continue;
-			}
-
-			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
-
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
-
-			if (IntentionalitySuperIndex.Size == 0) {
-
-				std::cout << "\tIntentionality Not Found.\n\n";
-
-				continue;
-			}
-
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
-			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
-
-			SuperIndexToUIntFunction(IntentionalitySuperIndex, UIntElement);
-
-			std::cout << "\tSuper Index: " << GetUIntElement(UIntElement) << " ";
-
-			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
-			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
-
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
-			ReadElementEnvironmentSearcherFunction(ParaOrder, StreamElement);
-
-			if (NullElementSetTest(StreamElement, NullElementSet)) {
-				std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
-			}
-			else {
-				std::cout << "Show: " << StreamElement.KeySpace << std::endl;
-			}
-
-			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
-			ZeroElementFunction(EmptyElement, IntentionalityElement);
-			ZeroElementFunction(EmptyElement, StreamElement);
-
-			std::cout << std::endl;
-		}
-
-		getchar();
-		getchar();
-
-		return true;
-	}
-
-	Map SolutionSingleShowCMDMain(&ElementOrderSet, &ElementOrderSet, SolutionSingleShowCMDMainFunction);
 
 	bool ReconstructSolutionSingleBeforeParameterCMDMainFunction(Element& Domain, Element& Range)
 	{
@@ -5039,11 +4863,20 @@ namespace Q_A {
 		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
 
 		if (UInt == 1 || UInt == 2) {
-			GetEleOrder(ParaOrder, 0) |= OperateAddress;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
 
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
 		}
 		else {
 			return true;
@@ -5164,7 +4997,7 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SRBPI;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 0) |= Address;
 			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
@@ -5246,11 +5079,20 @@ namespace Q_A {
 		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
 
 		if (UInt == 1 || UInt == 2) {
-			GetEleOrder(ParaOrder, 0) |= OperateAddress;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
 
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
 		}
 		else {
 			return true;
@@ -5371,7 +5213,7 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SRAPI;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 0) |= Address;
 			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
@@ -5388,7 +5230,7 @@ namespace Q_A {
 		}
 
 		GetEleOrder(ParaOrder, 0) |= OperateAddress;
-		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
 		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
 
 		return true;
@@ -5453,11 +5295,20 @@ namespace Q_A {
 		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
 
 		if (UInt == 1 || UInt == 2) {
-			GetEleOrder(ParaOrder, 0) |= OperateAddress;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
 
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
 		}
 		else {
 			return true;
@@ -5578,7 +5429,7 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SLIPI;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 0) |= Address;
 			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
@@ -5595,7 +5446,7 @@ namespace Q_A {
 		}
 
 		GetEleOrder(ParaOrder, 0) |= OperateAddress;
-		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
 		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
 
 		return true;
@@ -5660,11 +5511,20 @@ namespace Q_A {
 		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
 
 		if (UInt == 1 || UInt == 2) {
-			GetEleOrder(ParaOrder, 0) |= OperateAddress;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
 
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
 		}
 		else {
 			return true;
@@ -5785,7 +5645,7 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SLOPI;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 0) |= Address;
 			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
@@ -5802,7 +5662,7 @@ namespace Q_A {
 		}
 
 		GetEleOrder(ParaOrder, 0) |= OperateAddress;
-		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
 		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
 
 		return true;
@@ -5867,11 +5727,20 @@ namespace Q_A {
 		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
 
 		if (UInt == 1 || UInt == 2) {
-			GetEleOrder(ParaOrder, 0) |= OperateAddress;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
 
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
 		}
 		else {
 			return true;
@@ -5992,7 +5861,7 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SRBCI;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 0) |= Address;
 			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
@@ -6009,7 +5878,7 @@ namespace Q_A {
 		}
 
 		GetEleOrder(ParaOrder, 0) |= OperateAddress;
-		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
 		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
 
 		return true;
@@ -6074,11 +5943,20 @@ namespace Q_A {
 		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
 
 		if (UInt == 1 || UInt == 2) {
-			GetEleOrder(ParaOrder, 0) |= OperateAddress;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
-			GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
 
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
 		}
 		else {
 			return true;
@@ -6199,7 +6077,7 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SRACI;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 0) |= Address;
 			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
 			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
 
@@ -6216,13 +6094,1080 @@ namespace Q_A {
 		}
 
 		GetEleOrder(ParaOrder, 0) |= OperateAddress;
-		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
 		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
 
 		return true;
 	}
 
 	Map ReconstructSolutionSingleAfterContextCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleAfterContextCMDMainFunction);
+
+	bool ReconstructSolutionSingleLanguageFileCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionSingleCMDMainRange_Code;
+
+		system("cls");
+
+		if (NullElementSetTest(GetEleOrder(Range, SSI_SuperIndex), NullElementSet)) {
+			std::cout << "Solution Information Intentionality Not Loaded.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SuperIndexElement;
+
+		Element ZeroElement;
+
+		unsigned int UInt;
+
+		bool ReconstructState = false;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::LanguageFile;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+		if (GetUIntElement(Address) == UINT_MAX) {
+			AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+		}
+
+		GetEleOrder(ParaOrder, 0) |= Address;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+		if (NullElementSetTest(IntentionalitySuperIndex, NullElementSet)) {
+			std::cout << "Language File Address Intentionality Not Found.\n";
+
+			ReconstructState = true;
+		}
+		else {
+			std::cout << "Reconstruct Intentionality?\n";
+
+			std::cout << "1. Yes.\n";
+
+			std::cout << "2. No.\n";
+
+			std::cin >> UInt;
+
+			if (UInt == 0) {
+				ReconstructState = true;
+			}
+		}
+
+		if (ReconstructState == true) {
+
+			if (!NullElementSetTest(IntentionalitySuperIndex, NullElementSet)) {
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, ZeroElement);
+
+				ReleaseElementFunction(EmptyElement, ZeroElement);
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			std::cout << "Load Or New?\n";
+
+			std::cout << "1. Load.\n";
+
+			std::cout << "2. New.\n";
+
+			std::cin >> UInt;
+
+			if (UInt == 1) {
+				std::cout << "Entry Super Index: ";
+
+				std::cin >> GetUIntElement(UIntElement);
+
+				UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+				OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+				if (GetBoolElement(BoolElement) == true) {
+					std::cout << "Intentionality Not Found.\n";
+
+					getchar();
+					getchar();
+
+					return true;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+				PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
+			}
+			else {
+				IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+				IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+				PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
+			}
+		}
+
+		std::cout << "Reconstruct File Address?\n";
+
+		std::cout << "1. Yes.\n";
+
+		std::cout << "2. No.\n";
+
+		std::cin >> UInt;
+
+		if (UInt == 1) {
+			Element FileAddress;
+			Element StringElement;
+			NewStringFunction(EmptyElement, StringElement);
+
+			Element FstreamElement;
+			NewFstreamFunction(EmptyElement, FstreamElement);
+
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			std::cout << "Entry Address:\n";
+
+			std::cin >> GetStringElement(StringElement);
+			StringToStreamFunction(StringElement, FileAddress);
+
+			OpenFstreamFunction(FileAddress, FstreamElement);
+
+			FstreamSolutionLanguageTestFunction(FstreamElement, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				SolutionLanguageCMDTestTruePrintfFunction(EmptyElement, EmptyElement);
+
+				GetEleOrder(ParaOrder, 0) |= UIntElement;
+				GetEleOrder(ParaOrder, 1) &= FileAddress;
+				PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+			}
+			else {
+				SolutionLanguageCMDTestFalsePrintfFunction(EmptyElement, EmptyElement);
+			}
+
+			CloseFstreamFunction(EmptyElement, FstreamElement);
+
+			ReleaseElementFunction(EmptyElement, StringElement);
+			ReleaseElementFunction(EmptyElement, FstreamElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+		return true;
+	}
+
+	Map ReconstructSolutionSingleLangaugeFileCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleLanguageFileCMDMainFunction);
+
+	bool ReconstructSolutionSingleParameterFileCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionSingleCMDMainRange_Code;
+
+		system("cls");
+
+		if (NullElementSetTest(GetEleOrder(Range, SSI_SuperIndex), NullElementSet)) {
+			std::cout << "Solution Information Intentionality Not Loaded.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SuperIndexElement;
+
+		Element ZeroElement;
+
+		unsigned int UInt;
+
+		bool ReconstructState = false;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ParameterFile;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+		if (GetUIntElement(Address) == UINT_MAX) {
+			AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+		}
+
+		GetEleOrder(ParaOrder, 0) |= Address;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+		if (NullElementSetTest(IntentionalitySuperIndex, NullElementSet)) {
+			std::cout << "Parameter File Address Intentionality Not Found.\n";
+
+			ReconstructState = true;
+		}
+		else {
+			std::cout << "Reconstruct Intentionality?\n";
+
+			std::cout << "1. Yes.\n";
+
+			std::cout << "2. No.\n";
+
+			std::cin >> UInt;
+
+			if (UInt == 0) {
+				ReconstructState = true;
+			}
+		}
+
+		if (ReconstructState == true) {
+
+			if (!NullElementSetTest(IntentionalitySuperIndex, NullElementSet)) {
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, ZeroElement);
+
+				ReleaseElementFunction(EmptyElement, ZeroElement);
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			std::cout << "Load Or New?\n";
+
+			std::cout << "1. Load.\n";
+
+			std::cout << "2. New.\n";
+
+			std::cin >> UInt;
+
+			if (UInt == 1) {
+				std::cout << "Entry Super Index: ";
+
+				std::cin >> GetUIntElement(UIntElement);
+
+				UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+				OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+				if (GetBoolElement(BoolElement) == true) {
+					std::cout << "Intentionality Not Found.\n";
+
+					getchar();
+					getchar();
+
+					return true;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+				PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
+			}
+			else {
+				IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+				IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+				PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
+			}
+		}
+
+		std::cout << "Reconstruct File Address?\n";
+
+		std::cout << "1. Yes.\n";
+
+		std::cout << "2. No.\n";
+
+		std::cin >> UInt;
+
+		if (UInt == 1) {
+			Element FileAddress;
+			Element StringElement;
+			NewStringFunction(EmptyElement, StringElement);
+
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			std::cout << "Entry Address:\n";
+
+			std::cin >> GetStringElement(StringElement);
+			StringToStreamFunction(StringElement, FileAddress);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) &= FileAddress;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, StringElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+		return true;
+	}
+
+	Map ReconstructSolutionSingleParameterFileCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleParameterFileCMDMainFunction);
+
+	bool ReconstructSolutionSingleContextFileCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionSingleCMDMainRange_Code;
+
+		system("cls");
+
+		if (NullElementSetTest(GetEleOrder(Range, SSI_SuperIndex), NullElementSet)) {
+			std::cout << "Solution Information Intentionality Not Loaded.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SuperIndexElement;
+
+		Element ZeroElement;
+
+		unsigned int UInt;
+
+		bool ReconstructState = false;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ContextFile;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+		if (GetUIntElement(Address) == UINT_MAX) {
+			AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, SSI_Element));
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+		}
+
+		GetEleOrder(ParaOrder, 0) |= Address;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+		if (NullElementSetTest(IntentionalitySuperIndex, NullElementSet)) {
+			std::cout << "Language File Address Intentionality Not Found.\n";
+
+			ReconstructState = true;
+		}
+		else {
+			std::cout << "Reconstruct Intentionality?\n";
+
+			std::cout << "1. Yes.\n";
+
+			std::cout << "2. No.\n";
+
+			std::cin >> UInt;
+
+			if (UInt == 0) {
+				ReconstructState = true;
+			}
+		}
+
+		if (ReconstructState == true) {
+
+			if (!NullElementSetTest(IntentionalitySuperIndex, NullElementSet)) {
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+				GetIntentionalityObjectFunction(ParaOrder, ZeroElement);
+
+				ReleaseElementFunction(EmptyElement, ZeroElement);
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			std::cout << "Load Or New?\n";
+
+			std::cout << "1. Load.\n";
+
+			std::cout << "2. New.\n";
+
+			std::cin >> UInt;
+
+			if (UInt == 1) {
+				std::cout << "Entry Super Index: ";
+
+				std::cin >> GetUIntElement(UIntElement);
+
+				UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+				OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+				if (GetBoolElement(BoolElement) == true) {
+					std::cout << "Intentionality Not Found.\n";
+
+					getchar();
+					getchar();
+
+					return true;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+				PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
+			}
+			else {
+				IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+				IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+				PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, SSI_Element));
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
+			}
+		}
+
+		std::cout << "Reconstruct File Address?\n";
+
+		std::cout << "1. Yes.\n";
+
+		std::cout << "2. No.\n";
+
+		std::cin >> UInt;
+
+		if (UInt == 1) {
+			Element FileAddress;
+			Element StringElement;
+			NewStringFunction(EmptyElement, StringElement);
+
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			std::cout << "Entry Address:\n";
+
+			std::cin >> GetStringElement(StringElement);
+			StringToStreamFunction(StringElement, FileAddress);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) &= FileAddress;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, StringElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+		return true;
+	}
+
+	Map ReconstructSolutionSingleContextFileCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleContextFileCMDMainFunction);
+
+	bool SolutionSingleCompileCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionSingleCMDMainRange_Code;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = UINT_MAX;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SuperIndexElement;
+
+		Element StreamElement;
+
+		Element FstreamElement;
+		NewFstreamFunction(EmptyElement, FstreamElement);
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SolutionExplain;
+
+		Element CannedSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		UIntToSuperIndexFunction(UIntElement, CannedSuperIndex);
+
+		Element AddressSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+		UIntToSuperIndexFunction(UIntElement, AddressSuperIndex);
+
+		NewSolutionLanguageExplainManagerFunction(EmptyElement, SolutionExplain);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::LanguageFile;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		ZeroElementFunction(EmptyElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= AddressSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+		OpenFstreamFunction(StreamElement, FstreamElement);
+
+		ZeroElementFunction(EmptyElement, StreamElement);
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		FstreamConstructSolutionLanguageExplainManagerMapFunction(FstreamElement, SolutionExplain);
+
+		CloseFstreamFunction(EmptyElement, FstreamElement);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ParameterFile;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		ZeroElementFunction(EmptyElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= AddressSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+		OpenFstreamFunction(StreamElement, FstreamElement);
+
+		FstreamConstructSolutionInformationFunction(FstreamElement, SolutionExplain);
+
+		CloseFstreamFunction(EmptyElement, FstreamElement);
+
+		ZeroElementFunction(EmptyElement, StreamElement);
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ContextFile;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		ZeroElementFunction(EmptyElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= AddressSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		OpenFstreamFunction(StreamElement, FstreamElement);
+
+		FstreamReadSolutionLanguageContextDictionariesFunction(FstreamElement, SolutionExplain);
+
+		CloseFstreamFunction(EmptyElement, FstreamElement);
+
+		ZeroElementFunction(EmptyElement, StreamElement);
+
+		ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SolutionExplain);
+
+		return true;
+	}
+
+	Map SolutionSingleCompileCMDMain(&ElementOrderSet, &ElementOrderSet, SolutionSingleCompileCMDMainFunction);
+
+	bool SolutionSingleShowCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionSingleCMDMainRange_Code;
+
+		system("cls");
+
+		if (NullElementSetTest(GetEleOrder(Range, SS_SuperIndex), NullElementSet)) {
+			std::cout << "Solutio Not Load.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SuperIndexElement;
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element ShowSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
+
+		Element StreamElement;
+
+		const char* ShowTitle[8] = {
+			"Before/First Map:\n",
+			"After/Secound Map:\n",
+			"Before Parameter:\n",
+			"After Parameter:\n",
+			"Login Parameter:\n",
+			"Logout Parameter:\n",
+			"Before Context:\n",
+			"After Context:\n"
+		};
+
+		unsigned int IntentionalityIndex[8] = {
+			IntentionalitySuperIndex::SBRQAFM,
+			IntentionalitySuperIndex::SARQAFM,
+			IntentionalitySuperIndex::SRBPI,
+			IntentionalitySuperIndex::SRAPI,
+			IntentionalitySuperIndex::SLIPI,
+			IntentionalitySuperIndex::SLOPI,
+			IntentionalitySuperIndex::SRBCI,
+			IntentionalitySuperIndex::SRACI
+		};
+
+		const char* ShowTitle2[3] = {
+			"Language File Intentionality:\n",
+			"Parameter File Intentionality:\n",
+			"Context File Intentionality:\n"
+		};
+
+		unsigned int IntentionalityIndex2[3] = {
+			IntentionalitySuperIndex::LanguageFile,
+			IntentionalitySuperIndex::ParameterFile,
+			IntentionalitySuperIndex::ContextFile
+		};
+
+		std::cout << "Solution Intentionality:\n";
+
+		SuperIndexToUIntFunction(GetEleOrder(Range, SS_SuperIndex), UIntElement);
+
+		std::cout << "Super Index: " << GetUIntElement(UIntElement) << " ";
+
+		GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SS_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SS_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+		if (NullElementSetTest(StreamElement, NullElementSet)) {
+			std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
+		}
+		else {
+			std::cout << "Show: " << StreamElement.KeySpace << std::endl;
+		}
+
+		std::cout << std::endl;
+
+		ZeroElementFunction(EmptyElement, StreamElement);
+
+		std::cout << "Solution Information Intentionality:\n";
+
+		if (NullElementSetTest(GetEleOrder(Range, SSI_SuperIndex), NullElementSet)) {
+			std::cout << "Solution Information Intentionality Not Found.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		SuperIndexToUIntFunction(GetEleOrder(Range, SSI_SuperIndex), UIntElement);
+
+		std::cout << "Super Index: " << GetUIntElement(UIntElement) << " ";
+
+		GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+		if (NullElementSetTest(StreamElement, NullElementSet)) {
+			std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
+		}
+		else {
+			std::cout << "Show: " << StreamElement.KeySpace << std::endl;
+		}
+
+		ZeroElementFunction(EmptyElement, StreamElement);
+
+		std::cout << std::endl << std::endl;
+
+		unsigned int midI;
+
+		for (midI = 0; midI < 8; midI++) {
+
+			std::cout << ShowTitle[midI];
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalityIndex[midI];
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			Element* EleTest = &GetEleOrder(Range, SSI_Element);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				std::cout << "\tIntentionality Not Found.\n\n";
+
+				continue;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			if (IntentionalitySuperIndex.Size == 0) {
+
+				std::cout << "\tIntentionality Not Found.\n\n";
+
+				continue;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			SuperIndexToUIntFunction(IntentionalitySuperIndex, UIntElement);
+
+			std::cout << "\tSuper Index: " << GetUIntElement(UIntElement) << " ";
+
+			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+			if (NullElementSetTest(StreamElement, NullElementSet)) {
+				std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
+			}
+			else {
+				std::cout << "Show: " << StreamElement.KeySpace << std::endl;
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			std::cout << std::endl;
+		}
+
+		for (midI = 0; midI < 3; midI++) {
+
+			std::cout << ShowTitle2[midI];
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalityIndex2[midI];
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				std::cout << "\tIntentionality Not Found.\n\n";
+
+				continue;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SSI_Element);
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			if (IntentionalitySuperIndex.Size == 0) {
+
+				std::cout << "\tIntentionality Not Found.\n\n";
+
+				continue;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			SuperIndexToUIntFunction(IntentionalitySuperIndex, UIntElement);
+
+			std::cout << "\tSuper Index: " << GetUIntElement(UIntElement) << " ";
+
+			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+			if (NullElementSetTest(StreamElement, NullElementSet)) {
+				std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
+			}
+			else {
+				std::cout << "Show: " << StreamElement.KeySpace << std::endl;
+			}
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::FileAddress;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+			if (NullElementSetTest(StreamElement, NullElementSet)) {
+				std::cout << "\tAddress File Empty.\n";
+			}
+			else {
+				std::cout << "\tAddress: " << StreamElement.KeySpace << std::endl;
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			std::cout << std::endl;
+		}
+
+		getchar();
+		getchar();
+
+		return true;
+	}
+
+	Map SolutionSingleShowCMDMain(&ElementOrderSet, &ElementOrderSet, SolutionSingleShowCMDMainFunction);
 
 	bool SolutionSingleCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -6260,7 +7205,9 @@ namespace Q_A {
 
 		std::cout << "15. Show Solution Element Intentionality.\n";
 
-		std::cout << "16. Return.\n";
+		std::cout << "16. Compile Solution Intentionality.\n";
+
+		std::cout << "17. Return.\n";
 
 		return true;
 	}
@@ -6361,6 +7308,24 @@ namespace Q_A {
 
 			case 12:
 
+				ReconstructSolutionSingleLanguageFileCMDMainFunction(Domain, ParaOrder);
+
+				break;
+
+			case 13:
+
+				ReconstructSolutionSingleParameterFileCMDMainFunction(Domain, ParaOrder);
+
+				break;
+
+			case 14:
+
+				ReconstructSolutionSingleContextFileCMDMainFunction(Domain, ParaOrder);
+
+				break;
+
+			case 15:
+
 				SolutionSingleShowCMDMainFunction(Domain, ParaOrder);
 
 				break;
@@ -6383,31 +7348,950 @@ namespace Q_A {
 
 	Map SolutionSingleCMDMain(&ElementOrderSet, &NullElementSet, SolutionSingleCMDMainFunction);
 
+	bool SolutionSingleMapShowCMDMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element SuperIndexElement;
+		Element StreamElement;
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element ShowSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
+
+		const char* ShowTitle[4] = {
+			"Map Information:\n",
+			"State Information:\n",
+			"Inlink Information:\n",
+			"Parameter Information:\n"
+		};
+
+		unsigned int IntentionalityIndex[4] = {
+			IntentionalitySuperIndex::QAFMSMI,
+			IntentionalitySuperIndex::QAFMSNSI,
+			IntentionalitySuperIndex::QAFMSILI,
+			IntentionalitySuperIndex::QAFMSDI
+		};
+
+		system("cls");
+
+		SuperIndexToUIntFunction(GetEleOrder(Range, 0), UIntElement);
+		std::cout << "Super Index: " << GetUIntElement(UIntElement) << " Show: ";
+
+		GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+		std::cout << StreamElement.KeySpace << std::endl;
+
+		std::cout << std::endl;
+
+		ZeroElementFunction(EmptyElement, StreamElement);
+
+		for (unsigned int midI = 0; midI < 4; midI++) {
+
+			std::cout << ShowTitle[midI];
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalityIndex[midI];
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				std::cout << "\tIntentionality Not Found.\n\n";
+
+				continue;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			if (IntentionalitySuperIndex.Size == 0) {
+
+				std::cout << "\tIntentionality Not Found.\n\n";
+
+				continue;
+			}
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			SuperIndexToUIntFunction(IntentionalitySuperIndex, UIntElement);
+
+			std::cout << "\tSuper Index: " << GetUIntElement(UIntElement) << " ";
+
+			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+			if (NullElementSetTest(StreamElement, NullElementSet)) {
+				std::cout << "Show: The Intentionality Object didn't have Show Stream Intentionality.\n";
+			}
+			else {
+				std::cout << "Show: " << StreamElement.KeySpace << std::endl;
+			}
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			std::cout << std::endl;
+		}
+
+		getchar();
+		getchar();
+
+		return true;
+	}
+
+	bool ReconstructSolutionSingleMapMapInformationCMDMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+
+		Element OperateAddress;
+		NewUIntElementFunction(EmptyElement, OperateAddress);
+
+		Element SuperIndexElement;
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SuperIndexElement1;
+		Element SuperIndexElement2;
+
+		unsigned int UInt;
+
+		std::cout << "Load And Add, Or Return?\n";
+
+		std::cout << "1. Load.\n";
+
+		std::cout << "2. Add.\n";
+
+		std::cout << "3. Return.\n";
+
+		std::cin >> UInt;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSMI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+
+		if (UInt == 1 || UInt == 2) {
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, 1));
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
+		}
+		else {
+			return true;
+		}
+
+		bool SuccessState = true;
+
+		if (UInt == 1) {
+			do {
+				std::cout << "Entry Super Index: ";
+
+				std::cin >> GetUIntElement(UIntElement);
+
+				UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+				OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+				if (GetBoolElement(BoolElement) == true) {
+					std::cout << "Intentionality Not Found.\n";
+
+					getchar();
+					getchar();
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+				if (GetUIntElement(Address) == UINT_MAX) {
+					std::cout << "Intentionality E_Belong_S Not Found.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement1);
+
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSMI;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement2);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement1;
+				GetEleOrder(ParaOrder, 1) |= SuperIndexElement2;
+				ElementEqualFunction(ParaOrder, BoolElement);
+
+				ZeroElementFunction(EmptyElement, SuperIndexElement1);
+
+				if (GetBoolElement(BoolElement) == false) {
+					std::cout << "E_Belong_S Intentionality Mismatch.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+			} while (0);
+		}
+		else {
+			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSMI;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		if (SuccessState == false) {
+			return true;
+		}
+
+		GetEleOrder(ParaOrder, 0) |= OperateAddress;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, 1));
+
+		return true;
+	}
+
+	bool ReconstructSolutionSingleMapStateInformationCMDMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+
+		Element OperateAddress;
+		NewUIntElementFunction(EmptyElement, OperateAddress);
+
+		Element SuperIndexElement;
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SuperIndexElement1;
+		Element SuperIndexElement2;
+
+		unsigned int UInt;
+
+		std::cout << "Load And Add, Or Return?\n";
+
+		std::cout << "1. Load.\n";
+
+		std::cout << "2. Add.\n";
+
+		std::cout << "3. Return.\n";
+
+		std::cin >> UInt;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSNSI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+
+		if (UInt == 1 || UInt == 2) {
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, 1));
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
+		}
+		else {
+			return true;
+		}
+
+		bool SuccessState = true;
+
+		if (UInt == 1) {
+			do {
+				std::cout << "Entry Super Index: ";
+
+				std::cin >> GetUIntElement(UIntElement);
+
+				UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+				OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+				if (GetBoolElement(BoolElement) == true) {
+					std::cout << "Intentionality Not Found.\n";
+
+					getchar();
+					getchar();
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+				if (GetUIntElement(Address) == UINT_MAX) {
+					std::cout << "Intentionality E_Belong_S Not Found.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement1);
+
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSNSI;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement2);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement1;
+				GetEleOrder(ParaOrder, 1) |= SuperIndexElement2;
+				ElementEqualFunction(ParaOrder, BoolElement);
+
+				ZeroElementFunction(EmptyElement, SuperIndexElement1);
+
+				if (GetBoolElement(BoolElement) == false) {
+					std::cout << "E_Belong_S Intentionality Mismatch.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+			} while (0);
+		}
+		else {
+			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSNSI;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		if (SuccessState == false) {
+			return true;
+		}
+
+		GetEleOrder(ParaOrder, 0) |= OperateAddress;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, 1));
+
+		return true;
+	}
+
+	bool ReconstructSolutionSingleMapInlinkInformationCMDMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+
+		Element OperateAddress;
+		NewUIntElementFunction(EmptyElement, OperateAddress);
+
+		Element SuperIndexElement;
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SuperIndexElement1;
+		Element SuperIndexElement2;
+
+		unsigned int UInt;
+
+		std::cout << "Load And Add, Or Return?\n";
+
+		std::cout << "1. Load.\n";
+
+		std::cout << "2. Add.\n";
+
+		std::cout << "3. Return.\n";
+
+		std::cin >> UInt;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSILI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+
+		if (UInt == 1 || UInt == 2) {
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, 1));
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
+		}
+		else {
+			return true;
+		}
+
+		bool SuccessState = true;
+
+		if (UInt == 1) {
+			do {
+				std::cout << "Entry Super Index: ";
+
+				std::cin >> GetUIntElement(UIntElement);
+
+				UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+				OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+				if (GetBoolElement(BoolElement) == true) {
+					std::cout << "Intentionality Not Found.\n";
+
+					getchar();
+					getchar();
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+				if (GetUIntElement(Address) == UINT_MAX) {
+					std::cout << "Intentionality E_Belong_S Not Found.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement1);
+
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSILI;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement2);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement1;
+				GetEleOrder(ParaOrder, 1) |= SuperIndexElement2;
+				ElementEqualFunction(ParaOrder, BoolElement);
+
+				ZeroElementFunction(EmptyElement, SuperIndexElement1);
+
+				if (GetBoolElement(BoolElement) == false) {
+					std::cout << "E_Belong_S Intentionality Mismatch.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+			} while (0);
+		}
+		else {
+			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSILI;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		if (SuccessState == false) {
+			return true;
+		}
+
+		GetEleOrder(ParaOrder, 0) |= OperateAddress;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, 1));
+
+		return true;
+	}
+
+	bool ReconstructSolutionSingleMapParameterInformationCMDMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+
+		Element OperateAddress;
+		NewUIntElementFunction(EmptyElement, OperateAddress);
+
+		Element SuperIndexElement;
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+
+		Element SuperIndexElement1;
+		Element SuperIndexElement2;
+
+		unsigned int UInt;
+
+		std::cout << "Load And Add, Or Return?\n";
+
+		std::cout << "1. Load.\n";
+
+		std::cout << "2. Add.\n";
+
+		std::cout << "3. Return.\n";
+
+		std::cin >> UInt;
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSDI;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+		SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+
+		if (UInt == 1 || UInt == 2) {
+			if (GetUIntElement(OperateAddress) == UINT_MAX) {
+				AddIntentionalityObjectFunction(SuperIndexElement, GetEleOrder(Range, 1));
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				SelectIntentionalityObjectFunction(ParaOrder, OperateAddress);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= OperateAddress;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 1);
+				GetIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+				ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+			}
+		}
+		else {
+			return true;
+		}
+
+		bool SuccessState = true;
+
+		if (UInt == 1) {
+			do {
+				std::cout << "Entry Super Index: ";
+
+				std::cin >> GetUIntElement(UIntElement);
+
+				UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+				OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+				if (GetBoolElement(BoolElement) == true) {
+					std::cout << "Intentionality Not Found.\n";
+
+					getchar();
+					getchar();
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+				ReleaseElementFunction(EmptyElement, SuperIndexElement);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+				if (GetUIntElement(Address) == UINT_MAX) {
+					std::cout << "Intentionality E_Belong_S Not Found.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				GetEleOrder(ParaOrder, 0) |= Address;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				ReadIntentionalityObjectFunction(ParaOrder, SuperIndexElement1);
+
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSDI;
+				UIntToSuperIndexFunction(UIntElement, SuperIndexElement2);
+
+				GetEleOrder(ParaOrder, 0) |= SuperIndexElement1;
+				GetEleOrder(ParaOrder, 1) |= SuperIndexElement2;
+				ElementEqualFunction(ParaOrder, BoolElement);
+
+				ZeroElementFunction(EmptyElement, SuperIndexElement1);
+
+				if (GetBoolElement(BoolElement) == false) {
+					std::cout << "E_Belong_S Intentionality Mismatch.\n";
+
+					getchar();
+					getchar();
+
+					ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+					SuccessState = false;
+
+					break;
+				}
+
+				ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+			} while (0);
+		}
+		else {
+			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::E_Belong_S;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::QAFMSDI;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) &= SuperIndexElement;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		if (SuccessState == false) {
+			return true;
+		}
+
+		GetEleOrder(ParaOrder, 0) |= OperateAddress;
+		GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+		PutIntentionalityObjectFunction(ParaOrder, GetEleOrder(Range, 1));
+
+		return true;
+	}
+
 	bool SolutionSingleMapCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
 		system("cls");
 
 		std::cout << "Here Is The List Of Solution Single Map.\n";
 
-		std::cout << "1. Show Solution Single Map,\n";
+		std::cout << "1. Show Solution Single Map.\n";
 
-		std::cout << "2. Update Solution Language Fstream Address.\n";
+		std::cout << "2. Update Solution Struct Map Information Intentionality.\n";
 
-		std::cout << "3. Update Solution Language Parameter Fstream Address.\n";
+		std::cout << "3. Update Solution Struct Node State Intentionality.\n";
 
-		std::cout << "4. Update Solution Language Context Fstream Address.\n";
+		std::cout << "4. Update Solution Struct Inside Link Intentionality.\n";
 
-		std::cout << "5. Update Solution Struct Map Information Intentionality.\n";
+		std::cout << "5. Update Solution Struct Node Domain Intentionality.\n";
 
-		std::cout << "6. Update Solution Struct Node State Intentionality.\n";
-
-		std::cout << "7. Update Solution Struct Inside Link Intentionality.\n";
-
-		std::cout << "8. Update Solution Struct Node Domain Intentionality.\n";
-
-		std::cout << "9. Solution Language To Solution Intentionality.\n";
-
-		std::cout << "10. Return.\n";
+		std::cout << "6. Return.\n";
 
 		return true;
 	}
@@ -6416,6 +8300,72 @@ namespace Q_A {
 
 	bool SolutionSingleMapCMDMainFunction(Element& Domain, Element& Range)
 	{
+		unsigned int SwitchUInt;
+		
+		bool WhileState = true;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element RangePair;
+		NewOrderedPairFunction(EmptyElement, RangePair);
+
+		GetEleOrder(RangePair, 0) |= Range;
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= Range;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(RangePair, 1));
+
+		while (WhileState) {
+			
+			SolutionSingleMapCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+
+			case 1:
+
+				SolutionSingleMapShowCMDMainFunction(Domain, RangePair);
+
+				break;
+
+			case 2:
+
+				ReconstructSolutionSingleMapMapInformationCMDMainFunction(Domain, RangePair);
+
+				break;
+
+			case 3:
+
+				ReconstructSolutionSingleMapStateInformationCMDMainFunction(Domain, RangePair);
+
+				break;
+
+			case 4:
+
+				ReconstructSolutionSingleMapInlinkInformationCMDMainFunction(Domain, RangePair);
+
+				break;
+
+			case 5:
+
+				ReconstructSolutionSingleMapParameterInformationCMDMainFunction(Domain, RangePair);
+
+				break;
+
+			default:
+
+				WhileState = false;
+
+				break;
+			}
+		}
+
 		return true;
 	}
 
