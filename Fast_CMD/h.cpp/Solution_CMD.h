@@ -235,10 +235,6 @@ namespace Q_A {
 
 	extern Map ReconstructSolutionSingleLoginParameterCMDMain;
 
-	bool ReconstructSolutionSingleAfterParameterCMDMainFunction(Element& Domain, Element& Range);
-
-	extern Map ReconstructSolutionSingleAfterParameterCMDMain;
-
 	bool ReconstructSolutionSingleLoginParameterCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map ReconstructSolutionSingleLoginParameterCMDMain;
@@ -250,10 +246,6 @@ namespace Q_A {
 	bool ReconstructSolutionSingleBeforeContextCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map ReconstructSolutionSingleBeforeContextCMDMain;
-
-	bool ReconstructSolutionSingleAfterContextCMDMainFunction(Element& Domain, Element& Range);
-
-	extern Map ReconstructSolutionSingleAfterContextCMDMain;
 
 	bool ReconstructSolutionSingleLanguageFileCMDMainFunction(Element& Domain, Element& Range);
 

@@ -239,11 +239,12 @@ namespace Q_A{
 	extern Map ReleaseIntentionalitySuperIndex_1_2_MergeFeature;
 
 	namespace IntentionalitySuperIndexManagerLogoutFeature {
-	constexpr unsigned int ISIMLF_Length = 4;
+	constexpr unsigned int ISIMLF_Length = 5;
 		constexpr unsigned int ISIMLF_Subsection		= 0;
 		constexpr unsigned int ISIMLF_Merge				= 1;
 		constexpr unsigned int ISIMLF_Last				= 2;
 		constexpr unsigned int ISIMLF_End				= 3;
+		constexpr unsigned int ISIMLF_Side				= 4;
 	}
 
 	bool NewIntentionalitySuperIndexManagerLogoutFeatureFunction(Element& Domain, Element& Range);

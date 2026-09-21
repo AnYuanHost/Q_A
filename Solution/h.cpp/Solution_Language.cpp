@@ -477,7 +477,7 @@ namespace Q_A {
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_End));
 		
 		if (End % PageSize == 0 &&
-			End / PageSize == GetEleOrderSize(GetEleOrder(Domain, SLNO_Parameter))) {
+			End / PageSize == GetEleOrderSize(GetEleOrder(Domain, SLNO_Order))) {
 			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_ExpandSize));
 
 			Element UIntElement;
@@ -508,7 +508,7 @@ namespace Q_A {
 		
 		GetUIntElement(Range) = End;
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Order), SLNO_End))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_End))++;
 
 		return true;
 	}
@@ -519,8 +519,8 @@ namespace Q_A {
 	{
 		using namespace SolutionLanguageNodeOrder_Struct;
 
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_End));
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLNO_Parameter), SLNO_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLNO_Parameter), SLNO_PageSize));
 
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 
@@ -529,7 +529,7 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), Address / PageSize), Address % PageSize);
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLNO_Order), Address / PageSize), Address % PageSize);
 
 		return true;
 	}
@@ -647,10 +647,6 @@ namespace Q_A {
 			return true;
 		}
 
-		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), Address / PageSize), (Address % PageSize) * SLPD_OrderSize));
-
-		Address++;
-
 		if ((Address % PageSize) == 0 && (Address / PageSize == GetEleOrderSize(GetEleOrder(Range, SLPD_Order)))) {
 			Element NewOrder;
 			GetUIntElement(UIntElement) = Address / PageSize + GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_ExpandSize));
@@ -664,16 +660,18 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = PageSize * SLPD_OrderSize;
 			for (midI; midI < GetEleOrderSize(NewOrder); midI++) {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
-				for (midJ = 0; midJ < PageSize; midJ++) {
-					NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewOrder, midI), midJ * SLPD_OrderSize + SLPD_LoginOutState));
-				}
 			}
 
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLPD_Order));
 			GetEleOrder(Range, SLPD_Order) &= NewOrder;
 		}
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End)) = Address;
+		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), Address / PageSize), (Address % PageSize) * SLPD_OrderSize));
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), Address / PageSize), ((Address % PageSize) * SLPD_OrderSize) + SLPD_BIType));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), Address / PageSize), ((Address % PageSize) * SLPD_OrderSize) + SLPD_LoginOutState));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End))++;
 
 		SortSolutionLanguageParameterDictionariesFunction(EmptyElement, Range);
 
@@ -729,6 +727,46 @@ namespace Q_A {
 	}
 
 	Map SelectSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, SelectSolutionLanguageParameterDictionariesFunction);
+
+	bool ReadBITypeSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+
+		if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLPD_Parameter), SLPD_End))) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLPD_Parameter), SLPD_PageSize));
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain, 1), SLPD_Order), Address / PageSize), ((Address % PageSize) * SLPD_OrderSize) + SLPD_BIType));
+
+		return true;
+	}
+
+	Map ReadBITypeSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, ReadBITypeSolutionLanguageParameterDictionariesFunction);
+
+	bool PutBITypeSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+
+		if (Address >= GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End))) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), Address / PageSize), ((Address % PageSize) * SLPD_OrderSize) + SLPD_BIType))
+			= GetUIntElement(GetEleOrder(Domain, 1));
+
+		return true;
+	}
+
+	Map PutBITypeSolutionLanguageParameterDictionaries(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutBITypeSolutionLanguageParameterDictionariesFunction);
 
 	bool ReadBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -790,7 +828,7 @@ namespace Q_A {
 
 	Map PutBaseInformationSolutionLanguageParameterDictionaries(&OrderedPairSet, &SolutionLanguageParameterDictionaries, PutBaseInformationSolutionLanguageParameterDictionariesFunction);
 
-	bool GetStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
+	bool ReadStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
@@ -808,7 +846,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetStateSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, GetStateSolutionLanguageParameterDictionariesFunction);
+	Map GetStateSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, ReadStateSolutionLanguageParameterDictionariesFunction);
 
 	bool PutStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -1283,18 +1321,24 @@ namespace Q_A {
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
-		unsigned int midI, midJ;
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLPD_Order)); midI++) {
-			for (midJ = 0; midJ < GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize)); midJ++) {
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI), midJ * SLPD_OrderSize));
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI), (midJ * SLPD_OrderSize) + 1));
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI), (midJ * SLPD_OrderSize) + 2));
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI), (midJ * SLPD_OrderSize) + 3));
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI), (midJ * SLPD_OrderSize) + 4));
-			}
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End));
 
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLPD_Order)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize),  (midI % PageSize) * SLPD_OrderSize + SLPD_LanguageParameter));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), ((midI % PageSize) * SLPD_OrderSize) + SLPD_BIType));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), ((midI % PageSize) * SLPD_OrderSize) + SLPD_BaseInformation));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), ((midI % PageSize) * SLPD_OrderSize) + SLPD_ContextInformation));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), ((midI % PageSize) * SLPD_OrderSize) + SLPD_LoginOutState));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), ((midI % PageSize) * SLPD_OrderSize) + SLPD_Information));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), ((midI % PageSize) * SLPD_OrderSize) + SLPD_FirstAddress));
+		}
+
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLPD_Order)); midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Order), midI));
 		}
+
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLPD_Order));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
@@ -1317,8 +1361,7 @@ namespace Q_A {
 		if (GetEleOrderSize(Ele) == SL_OrderSize) {
 			if (SolutionLanguageNodeOrderTest(GetEleOrder(Ele, SL_FirstMap), SolutionLanguageNodeOrder) &&
 				SolutionLanguageNodeOrderTest(GetEleOrder(Ele, SL_SecoundMap), SolutionLanguageNodeOrder) &&
-				ElementOrderSetTest(GetEleOrder(Ele, SL_FirstMapParameter), ElementOrderSet) &&
-				ElementOrderSetTest(GetEleOrder(Ele, SL_SecoundMapParameter), ElementOrderSet)) {
+				ElementOrderSetTest(GetEleOrder(Ele, SL_MapParameter), ElementOrderSet)) {
 				return true;
 			}
 		}
@@ -1338,11 +1381,9 @@ namespace Q_A {
 		NewSolutionLanguageNodeOrderFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
 		NewSolutionLanguageNodeOrderFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
 
-		NewSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_FirstMapParameter));
-		NewSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMapParameter));
+		NewSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_MapParameter));
 
-		NewSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_FMPContext));
-		NewSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_SMPContext));
+		NewSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_MPContext));
 
 		NewLoginOutInformationDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_LoginInformation));
 		NewLoginOutInformationDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_LogoutInformation));
@@ -1666,7 +1707,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_FirstMapParameter);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
 			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
@@ -1680,7 +1721,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_FirstMapParameter);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
 			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 		else {
@@ -1730,7 +1771,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_SecoundMapParameter);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
 			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
@@ -1744,7 +1785,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_SecoundMapParameter);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
 			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 
@@ -1896,14 +1937,12 @@ namespace Q_A {
 
 	bool ReleaseSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range)
 	{
-		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
-		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
+		ReleaseSolutionLanguageNodeOrderFunction(EmptyElement, GetEleOrder(Range, SL_FirstMap));
+		ReleaseSolutionLanguageNodeOrderFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMap));
 
-		ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_FirstMapParameter));
-		ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_SecoundMapParameter));
+		ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_MapParameter));
 
-		ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_FMPContext));
-		ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_SMPContext));
+		ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_MPContext));
 
 		ReleaseLoginOutInformationDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_LoginInformation));
 		ReleaseLoginOutInformationDictionariesFunction(EmptyElement, GetEleOrder(Range, SL_LogoutInformation));
@@ -1920,7 +1959,7 @@ namespace Q_A {
 		const char* UInt_TypeName = "UInt";
 		const char* SuperIndex_TypeName = "SuperIndex";
 		const char* Bool_TypeName = "Bool";
-		const char* EmptyElement_TypeName = "EmptyElement";
+		const char* Empty_TypeName = "EmptyElement";
 	}
 
 	namespace DomainInformationLoginoutTypeName {
@@ -1942,8 +1981,7 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		unsigned int Length = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMapParameter), SLPD_Parameter), SLPD_End)) +
-			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMapParameter), SLPD_Parameter), SLPD_End));
+		unsigned int Length = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MapParameter), SLPD_Parameter), SLPD_End));
 
 		unsigned int LoginNumber = 0;
 
@@ -1952,6 +1990,8 @@ namespace Q_A {
 
 		Element Address;
 		NewUIntElementFunction(EmptyElement, Address);
+		Element Address1;
+		NewUIntElementFunction(EmptyElement, Address1);
 
 		Element LoginStream;
 
@@ -1959,6 +1999,8 @@ namespace Q_A {
 
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		unsigned int midUInt;
 
 		while (1) {
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
@@ -1974,221 +2016,130 @@ namespace Q_A {
 			StringToStreamFunction(StringElement, LoginStream);
 
 			GetEleOrder(ParaPair, 0) |= LoginStream;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FirstMapParameter);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 			SelectSolutionLanguageParameterDictionariesFunction(ParaPair, Address);
 
-			if (GetUIntElement(Address) != UINT_MAX) {
+			if (GetUIntElement(Address) == UINT_MAX) {
+				ReleaseElementFunction(EmptyElement, StringElement);
 
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FirstMapParameter);
-				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
+				Element ExcElement;
+				throw ExcElement;
+			}
 
-				if (!NullElementSetTest(Information, NullElementSet)) {
-					Element ExcElement;
-					throw ExcElement;
-				}
+			GetEleOrder(ParaPair, 0) |= LoginStream;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
+			SelectSolutionLanguageParameterDictionariesFunction(ParaPair, Address);
 
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
+			FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
 
-				if (GetBoolElement(BoolElement)) {
-					Element ExcElement;
-					throw ExcElement;
-				}
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
+			}
 
-				GetFstreamElement(Domain) >> GetStringElement(StringElement);
+			GetFstreamElement(Domain) >> GetStringElement(StringElement);
 
-				if (GetStringElement(StringElement) == String_TypeName) {
-					GetFstreamElement(Domain) >> GetStringElement(StringElement);
-					StringToStreamFunction(StringElement, Information);
-				}
-				else if (GetStringElement(StringElement) == UInt_TypeName) {
-					NewUIntElementFunction(EmptyElement, Information);
-					GetFstreamElement(Domain) >> GetUIntElement(Information);
-				}
-				else if (GetStringElement(StringElement) == SuperIndex_TypeName) {
-					GetFstreamElement(Domain) >> GetUIntElement(UIntElement);
-					UIntToSuperIndexFunction(UIntElement, Information);
-				}
-				else if (GetStringElement(StringElement) == Bool_TypeName) {
-					NewBoolElementFunction(EmptyElement, Information);
-					GetFstreamElement(Domain) >> GetBoolElement(Information);
-				}
-				else if (GetStringElement(StringElement) == EmptyElement_TypeName) {
-					GetFstreamElement(Domain) >> GetStringElement(StringElement);
-					Information |= EmptyElement;
-				}
-				else {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) &= Information;
-				PutBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_FirstMapParameter));
-
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-				if (GetBoolElement(BoolElement)) {
-					Element ExcElement;
-					throw ExcElement;
-				}
+			if (GetStringElement(StringElement) == String_TypeName) {
+				midUInt = String_Type;
 
 				GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
 				StringToStreamFunction(StringElement, Information);
+			}
+			else if (GetStringElement(StringElement) == UInt_TypeName) {
+				midUInt = UInt_Type;
 
-				LoginSolutionLanguageContextDictionariesFunction(Information, GetEleOrder(Range, SL_FMPContext));
+				NewUIntElementFunction(EmptyElement, Information);
+				GetFstreamElement(Domain) >> GetUIntElement(Information);
+			}
+			else if (GetStringElement(StringElement) == SuperIndex_TypeName) {
+				midUInt = SuperIndex_Type;
 
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) &= Information;
-				PutContextSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_FirstMapParameter));
+				GetFstreamElement(Domain) >> GetUIntElement(UIntElement);
+				UIntToSuperIndexFunction(UIntElement, Information);
+			}
+			else if (GetStringElement(StringElement) == Bool_TypeName) {
+				midUInt = Bool_Type;
 
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+				NewBoolElementFunction(EmptyElement, Information);
+				GetFstreamElement(Domain) >> GetBoolElement(Information);
+			}
+			else if (GetStringElement(StringElement) == Empty_TypeName) {
+				midUInt = Empty_Type;
 
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-				if (GetBoolElement(BoolElement)) {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
+				ZeroElementFunction(EmptyElement, Information);
 				GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
-				if (GetStringElement(StringElement) == Login_TypeName) {
-					GetUIntElement(UIntElement) = Login_Type;
-				}
-				else if (GetStringElement(StringElement) == Logout_TypeName) {
-					GetUIntElement(UIntElement) = Logout_Type;
-				}
-				else if (GetStringElement(StringElement) == Common_TypeName) {
-					GetUIntElement(UIntElement) = Common_Type;
-				}
-				else if (GetStringElement(StringElement) == LoginOut_TypeName) {
-					GetUIntElement(UIntElement) = LoginOut_Type;
-				}
-				else {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) |= UIntElement;
-				PutStateSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_FirstMapParameter));
 			}
 			else {
-				GetEleOrder(ParaPair, 0) |= LoginStream;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
-				SelectSolutionLanguageParameterDictionariesFunction(ParaPair, Address);
-
-				if (GetUIntElement(Address) == UINT_MAX) {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
-				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
-
-				if (!NullElementSetTest(Information, NullElementSet)) {
-					Element ExcElement;;
-					throw ExcElement;
-				}
-
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-				if (GetBoolElement(BoolElement)) {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
-				if (GetStringElement(StringElement) == String_TypeName) {
-					GetFstreamElement(Domain) >> GetStringElement(StringElement);
-					StringToStreamFunction(StringElement, Information);
-				}
-				else if (GetStringElement(StringElement) == UInt_TypeName) {
-					NewUIntElementFunction(EmptyElement, Information);
-					GetFstreamElement(Domain) >> GetUIntElement(Information);
-				}
-				else if (GetStringElement(StringElement) == SuperIndex_TypeName) {
-					GetFstreamElement(Domain) >> GetUIntElement(UIntElement);
-					UIntToSuperIndexFunction(UIntElement, Information);
-				}
-				else if (GetStringElement(StringElement) == Bool_TypeName) {
-					NewBoolElementFunction(EmptyElement, Information);
-					GetFstreamElement(Domain) >> GetBoolElement(Information);
-				}
-				else if (GetStringElement(StringElement) == EmptyElement_TypeName) {
-					GetFstreamElement(Domain) >> GetStringElement(StringElement);
-					Information |= EmptyElement;
-				}
-				else {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) &= Information;
-				PutBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_SecoundMapParameter));
-
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-				if (GetBoolElement(BoolElement)) {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
-				StringToStreamFunction(StringElement, Information);
-
-				LoginSolutionLanguageContextDictionariesFunction(Information, GetEleOrder(Range, SL_SMPContext));
-
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) &= Information;
-				PutContextSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_SecoundMapParameter));
-
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-				if (GetBoolElement(BoolElement)) {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
-				if (GetStringElement(StringElement) == Login_TypeName) {
-					GetUIntElement(UIntElement) = Login_Type;
-				}
-				else if (GetStringElement(StringElement) == Logout_TypeName) {
-					GetUIntElement(UIntElement) = Logout_Type;
-				}
-				else if (GetStringElement(StringElement) == Common_TypeName) {
-					GetUIntElement(UIntElement) = Common_Type;
-				}
-				else if (GetStringElement(StringElement) == LoginOut_TypeName) {
-					GetUIntElement(UIntElement) = LoginOut_Type;
-				}
-				else {
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				GetEleOrder(ParaPair, 0) |= Address;
-				GetEleOrder(ParaPair, 1) |= UIntElement;
-				PutStateSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_SecoundMapParameter));
+				Element ExcElement;
+				throw ExcElement;
 			}
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			PutBITypeSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) &= Information;
+			PutBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
+			FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			GetFstreamElement(Domain) >> GetStringElement(StringElement);
+
+			StringToStreamFunction(StringElement, Information);
+
+			GetEleOrder(ParaPair, 0) |= Information;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MPContext);
+			SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address1);
+
+			if (GetUIntElement(Address1) == UINT_MAX) {
+				LoginSolutionLanguageContextDictionariesFunction(Information, GetEleOrder(Range, SL_MPContext));
+			}
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) &= Information;
+			PutContextSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
+			FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			GetFstreamElement(Domain) >> GetStringElement(StringElement);
+
+			if (GetStringElement(StringElement) == Login_TypeName) {
+				GetUIntElement(UIntElement) = Login_Type;
+			}
+			else if (GetStringElement(StringElement) == Logout_TypeName) {
+				GetUIntElement(UIntElement) = Logout_Type;
+			}
+			else if (GetStringElement(StringElement) == Common_TypeName) {
+				GetUIntElement(UIntElement) = Common_Type;
+			}
+			else if (GetStringElement(StringElement) == LoginOut_TypeName) {
+				GetUIntElement(UIntElement) = LoginOut_Type;
+			}
+			else {
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			GetEleOrder(ParaPair, 0) |= Address;
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			PutStateSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
@@ -2213,12 +2164,12 @@ namespace Q_A {
 		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
 			if (GetEleOrder(Range, midI).Size == 0) {
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, midI), 1);
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_FirstMapParameter);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_MapParameter);
 				SelectSolutionLanguageParameterDictionariesFunction(ParaPair, UIntElement);
 
 				if (GetUIntElement(UIntElement) != UINT_MAX) {
 					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_FirstMapParameter);
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_MapParameter);
 					ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, Information);
 
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
@@ -2227,24 +2178,8 @@ namespace Q_A {
 					ZeroElementFunction(EmptyElement, Information);
 				}
 				else {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, midI), 1);
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_SecoundMapParameter);
-					SelectSolutionLanguageParameterDictionariesFunction(ParaPair, UIntElement);
-
-					if (GetUIntElement(UIntElement) != UINT_MAX) {
-						GetEleOrder(ParaPair, 0) |= UIntElement;
-						GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_SecoundMapParameter);
-						ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, Information);
-
-						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
-						CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
-
-						ZeroElementFunction(EmptyElement, Information);
-					}
-					else {
-						Element ExcElement;
-						throw ExcElement;
-					}
+					Element ExcElement;
+					throw ExcElement;
 				}
 			}
 			else {
@@ -3060,40 +2995,21 @@ namespace Q_A {
 		Element ContextElement;
 
 		unsigned int End;
-		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMapParameter), SLPD_Parameter), SLPD_End));
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MapParameter), SLPD_Parameter), SLPD_End));
 
 		unsigned int midI;
 		for (midI = 0; midI < End; midI++) {
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FirstMapParameter);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 			ReadContextSolutionLanguageParameterDictionariesFunction(ParaPair, ContextElement);
 
 			GetEleOrder(ParaPair, 0) |= ContextElement;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FMPContext);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MPContext);
 			SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
 			
 			if (GetUIntElement(UIntElement) == UINT_MAX) {
-				LoginSolutionLanguageContextDictionariesFunction(ContextElement, GetEleOrder(Range, SL_FMPContext));
-			}
-
-			ZeroElementFunction(EmptyElement, ContextElement);
-		}
-
-		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMapParameter), SLPD_Parameter), SLPD_End));
-
-		for (midI = 0; midI < End; midI++) {
-			GetUIntElement(UIntElement) = midI;
-			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
-			ReadContextSolutionLanguageParameterDictionariesFunction(ParaPair, ContextElement);
-
-			GetEleOrder(ParaPair, 0) |= ContextElement;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SMPContext);
-			SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
-
-			if (GetUIntElement(UIntElement) == UINT_MAX) {
-				LoginSolutionLanguageContextDictionariesFunction(ContextElement, GetEleOrder(Range, SL_SMPContext));
+				LoginSolutionLanguageContextDictionariesFunction(ContextElement, GetEleOrder(Range, SL_MPContext));
 			}
 
 			ZeroElementFunction(EmptyElement, ContextElement);
@@ -3169,14 +3085,14 @@ namespace Q_A {
 		LogoutNumber = 0;
 
 		unsigned int midI;
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMapParameter), SLPD_Parameter), SLPD_End));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MapParameter), SLPD_Parameter), SLPD_End));
 
 		for (midI = 0; midI < End; midI++) {
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 
-			GetStateSolutionLanguageParameterDictionariesFunction(ParaPair, StateUInt);
+			ReadStateSolutionLanguageParameterDictionariesFunction(ParaPair, StateUInt);
 
 			switch (GetUIntElement(StateUInt)) {
 			case Login_Type:
@@ -3208,14 +3124,14 @@ namespace Q_A {
 		for (midI = 0; midI < End; midI++) {
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 
-			GetStateSolutionLanguageParameterDictionariesFunction(ParaPair, StateUInt);
+			ReadStateSolutionLanguageParameterDictionariesFunction(ParaPair, StateUInt);
 
 			switch (GetUIntElement(StateUInt)) {
 			case Login_Type:
 				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 
 				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
@@ -3227,7 +3143,7 @@ namespace Q_A {
 				break;
 			case Logout_Type:
 				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 
 				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
@@ -3239,7 +3155,7 @@ namespace Q_A {
 				break;
 			case LoginOut_Type:
 				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SecoundMapParameter);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 
 				ReadBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, Information);
 
@@ -3501,7 +3417,7 @@ namespace Q_A {
 
 	Map SortSolutionLanguageContextDictionaries(&NullElementSet, &SolutionLanguageContextDictionaries, SortSolutionLanguageContextDictionariesFunction);
 
-	bool FstreamReadSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageContextDictionaries_Struct;
@@ -3540,151 +3456,83 @@ namespace Q_A {
 			StringToStreamFunction(StringElement, Information);
 
 			GetEleOrder(ParaPair, 0) |= Information;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_FMPContext);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MPContext);
 			SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
 
-			if (GetUIntElement(UIntElement) == UINT_MAX) {
-				GetEleOrder(ParaPair, 0) |= Information;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_SMPContext);
-				SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
+			if (GetUIntElement(UIntElement) != UINT_MAX) {
+				ReleaseStringFunction(EmptyElement, StringElement);
 
-				if (GetUIntElement(UIntElement) == UINT_MAX) {
-					ReleaseStringFunction(EmptyElement, StringElement);
-
-					Element ExcElement;
-					throw ExcElement;
-				}
-				else {
-					ReleaseElementFunction(EmptyElement, Information);
-
-					FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-					FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-					if (GetBoolElement(BoolElement)) {
-						ReleaseStringFunction(EmptyElement, StringElement);
-
-						Element ExcElement;
-						throw ExcElement;
-					}
-
-					GetFstreamElement(Domain) >> GetUIntElement(InUInt);
-					UIntToSuperIndexFunction(InUInt, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SMPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
-
-					FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-					FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-					if (GetBoolElement(BoolElement)) {
-						ReleaseStringFunction(EmptyElement, StringElement);
-
-						Element ExcElement;
-						throw ExcElement;
-					}
-
-					GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
-					FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-					FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-					if (GetBoolElement(BoolElement)) {
-						ReleaseStringFunction(EmptyElement, StringElement);
-
-						Element ExcElement;
-						throw ExcElement;
-					}
-
-					if (GetStringElement(StringElement) == String_TypeName) {
-						GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
-						StringToStreamFunction(StringElement, Information);
-					}
-					else if (GetStringElement(StringElement) == UInt_TypeName) {
-						NewUIntElementFunction(EmptyElement, Information);
-						GetFstreamElement(Domain) >> GetUIntElement(Information);
-					}
-					else if (GetStringElement(StringElement) == SuperIndex_TypeName) {
-						GetFstreamElement(Domain) >> GetUIntElement(InUInt);
-						UIntToSuperIndexFunction(InUInt, Information);
-					}
-					else if (GetStringElement(StringElement) == Bool_TypeName) {
-						NewBoolElementFunction(EmptyElement, Information);
-						GetFstreamElement(Domain) >> GetBoolElement(Information);
-					}
-					else if (GetStringElement(StringElement) == EmptyElement_TypeName) {
-						GetFstreamElement(Domain) >> GetStringElement(StringElement);
-						ReleaseElementFunction(EmptyElement, Information);
-					}
-
-					CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SMPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_BaseInformation));
-				}
+				Element ExcElement;
+				throw ExcElement;
 			}
-			else {
-				ReleaseElementFunction(EmptyElement, Information);
 
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+			LoginSolutionLanguageContextDictionariesFunction(Information, GetEleOrder(Range, SL_MPContext));
 
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
+			GetEleOrder(ParaPair, 0) |= Information;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MPContext);
+			SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
 
-				if (GetBoolElement(BoolElement)) {
-					ReleaseStringFunction(EmptyElement, StringElement);
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
-					Element ExcElement;
-					throw ExcElement;
-				}
+			FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
 
-				GetFstreamElement(Domain) >> GetUIntElement(InUInt);
-				UIntToSuperIndexFunction(InUInt, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FMPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
+			if (GetBoolElement(BoolElement)) {
+				ReleaseStringFunction(EmptyElement, StringElement);
 
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+				Element ExcElement;
+				throw ExcElement;
+			}
 
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
+			GetFstreamElement(Domain) >> GetUIntElement(InUInt);
+			UIntToSuperIndexFunction(InUInt, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
 
-				if (GetBoolElement(BoolElement)) {
-					ReleaseStringFunction(EmptyElement, StringElement);
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
-					Element ExcElement;
-					throw ExcElement;
-				}
+			FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
 
+			if (GetBoolElement(BoolElement)) {
+				ReleaseStringFunction(EmptyElement, StringElement);
+
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			GetFstreamElement(Domain) >> GetStringElement(StringElement);
+
+			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
+
+			FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				ReleaseStringFunction(EmptyElement, StringElement);
+
+				Element ExcElement;
+				throw ExcElement;
+			}
+
+			if (GetStringElement(StringElement) == String_TypeName) {
 				GetFstreamElement(Domain) >> GetStringElement(StringElement);
 
-				FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
-
-				FstreamSolutionLanguageEOFTestFunction(Domain, BoolElement);
-
-				if (GetBoolElement(BoolElement)) {
-					ReleaseStringFunction(EmptyElement, StringElement);
-
-					Element ExcElement;
-					throw ExcElement;
-				}
-
-				if (GetStringElement(StringElement) == String_TypeName) {
-					GetFstreamElement(Domain) >> GetStringElement(StringElement);
-
-					StringToStreamFunction(StringElement, Information);
-				}
-				else if (GetStringElement(StringElement) == UInt_TypeName) {
-					NewUIntElementFunction(EmptyElement, Information);
-					GetFstreamElement(Domain) >> GetUIntElement(Information);
-				}
-				else if (GetStringElement(StringElement) == SuperIndex_TypeName) {
-					GetFstreamElement(Domain) >> GetUIntElement(InUInt);
-					UIntToSuperIndexFunction(InUInt, Information);
-				}
-				else if (GetStringElement(StringElement) == Bool_TypeName) {
-					NewBoolElementFunction(EmptyElement, Information);
-					GetFstreamElement(Domain) >> GetBoolElement(Information);
-				}
-				else if (GetStringElement(StringElement) == EmptyElement_TypeName) {
-					GetFstreamElement(Domain) >> GetStringElement(StringElement);
-					ReleaseElementFunction(EmptyElement, Information);
-				}
-
-				CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FMPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_BaseInformation));
+				StringToStreamFunction(StringElement, Information);
 			}
+			else if (GetStringElement(StringElement) == UInt_TypeName) {
+				NewUIntElementFunction(EmptyElement, Information);
+				GetFstreamElement(Domain) >> GetUIntElement(Information);
+			}
+			else if (GetStringElement(StringElement) == SuperIndex_TypeName) {
+				GetFstreamElement(Domain) >> GetUIntElement(InUInt);
+				UIntToSuperIndexFunction(InUInt, Information);
+			}
+			else if (GetStringElement(StringElement) == Bool_TypeName) {
+				NewBoolElementFunction(EmptyElement, Information);
+				GetFstreamElement(Domain) >> GetBoolElement(Information);
+			}
+			else if (GetStringElement(StringElement) == Empty_TypeName) {
+				GetFstreamElement(Domain) >> GetStringElement(StringElement);
+				ReleaseElementFunction(EmptyElement, Information);
+			}
+
+			CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_BaseInformation));
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
@@ -3692,7 +3540,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamReadSolutionLanguageContextDictionaries(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamReadSolutionLanguageContextDictionariesFunction);
+	Map FstreamReadSolutionLanguageContextDictionaries(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionLanguageContextDictionariesFunction);
 
 	bool DataConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{

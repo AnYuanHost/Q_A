@@ -94,13 +94,14 @@ namespace Q_A {
 			constexpr unsigned int SLPD_End				= 1;
 			constexpr unsigned int SLPD_ExpandSize		= 2;
 
-			constexpr unsigned int SLPD_OrderSize = 6;
+			constexpr unsigned int SLPD_OrderSize = 7;
 			constexpr unsigned int SLPD_LanguageParameter		= 0;
-			constexpr unsigned int SLPD_BaseInformation			= 1;
-			constexpr unsigned int SLPD_ContextInformation		= 2;
-			constexpr unsigned int SLPD_LoginOutState			= 3;
-			constexpr unsigned int SLPD_Information				= 4;
-			constexpr unsigned int SLPD_FirstAddress			= 5;
+			constexpr unsigned int SLPD_BIType					= 1;
+			constexpr unsigned int SLPD_BaseInformation			= 2;
+			constexpr unsigned int SLPD_ContextInformation		= 3;
+			constexpr unsigned int SLPD_LoginOutState			= 4;
+			constexpr unsigned int SLPD_Information				= 5;
+			constexpr unsigned int SLPD_FirstAddress			= 6;
 	}
 
 	bool SolutionLanguageParameterDictionariesTest(Element& Ele, Set& S);
@@ -119,6 +120,14 @@ namespace Q_A {
 
 	extern Map SelectSolutionLanguageParameterDictionaries;
 
+	bool ReadBITypeSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadBITypeSolutionLanguageParameterDictionaries;
+
+	bool PutBITypeSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map PutBITypeSolutionLangugaeParameterDictionaries;
+
 	bool ReadBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReadBaseInformationSolutionLanguageParameterDictionaires;
@@ -131,7 +140,7 @@ namespace Q_A {
 
 	extern Map PutBaseInformationSolutionLanguageParameterDictionaries;
 
-	bool GetStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+	bool ReadStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map GetStateSolutionLanguageParameterDictionaries;
 
@@ -192,15 +201,13 @@ namespace Q_A {
 	extern Map ReleaseSolutionLanguageParameterDictionaires;
 
 	namespace SolutionLanguageExplainManager_Struct {
-	constexpr unsigned int SL_OrderSize = 8;
+	constexpr unsigned int SL_OrderSize = 6;
 		constexpr unsigned int SL_FirstMap				= 0;
 		constexpr unsigned int SL_SecoundMap			= 1;
-		constexpr unsigned int SL_FirstMapParameter		= 2;
-		constexpr unsigned int SL_SecoundMapParameter	= 3;
-		constexpr unsigned int SL_FMPContext			= 4;
-		constexpr unsigned int SL_SMPContext			= 5;
-		constexpr unsigned int SL_LoginInformation		= 6;
-		constexpr unsigned int SL_LogoutInformation		= 7;
+		constexpr unsigned int SL_MapParameter			= 2;
+		constexpr unsigned int SL_MPContext				= 3;
+		constexpr unsigned int SL_LoginInformation		= 4;
+		constexpr unsigned int SL_LogoutInformation		= 5;
 	}
 
 	bool SolutionLanguageExplainManagerSetTest(Element& Ele, Set& S);
@@ -244,7 +251,13 @@ namespace Q_A {
 		extern const char* UInt_TypeName;
 		extern const char* SuperIndex_TypeName;
 		extern const char* Bool_TypeName;
-		extern const char* EmptyElement_TypeName;
+		extern const char* Empty_TypeName;
+
+		const unsigned int String_Type = 0;
+		const unsigned int UInt_Type = 1;
+		const unsigned int SuperIndex_Type = 2;
+		const unsigned int Bool_Type = 3;
+		const unsigned int Empty_Type = 4;
 	}
 
 	namespace DomainInformationLoginoutTypeName {
@@ -370,7 +383,7 @@ namespace Q_A {
 
 	extern Map SortSolutionLanguageContextDictionaries;
 
-	bool FstreamReadSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map FstreamReadSolutionLanguageContextDictionaries;
 

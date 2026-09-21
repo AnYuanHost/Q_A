@@ -127,20 +127,12 @@ namespace Q_A {
             GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
 
         CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_FirstMapParameter), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_FirstMapParameter));
-
-        CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_SecoundMapParameter), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_SecoundMapParameter));
+            Range, SF_SolutionInformation), SL_MapParameter), GetEleOrder(GetEleOrder(
+                Range, SF_ParameterInformation), SL_MapParameter));
 
         CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_FMPContext), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_FMPContext));
-        
-        CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_SMPContext), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_SMPContext));
+            Range, SF_SolutionInformation), SL_MPContext), GetEleOrder(GetEleOrder(
+                Range, SF_ParameterInformation), SL_MPContext));
 
         /*
         CopyLoginOutInformationDictionariesFunction(GetEleOrder(GetEleOrder(
@@ -469,11 +461,9 @@ namespace Q_A {
 
         ZeroElementFunction(EmptyElement, GetEleOrder(Range, SF_SolutionInformation));
 
-        ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_FirstMapParameter));
-        ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_SecoundMapParameter));
+        ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_MapParameter));
 
-        ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_FMPContext));
-        ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_SMPContext));
+        ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_MPContext));
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
 

@@ -1289,7 +1289,7 @@ namespace Q_A {
 		SolutionFactoryCopyInformationFunction(EmptyElement, SolutionFactoryElement);
 
 		SolutionLanguageParameterDictionariesNormalInformationFunction(EmptyElement, 
-			GetEleOrder(GetEleOrder(SolutionFactoryElement, SF_ParameterInformation), SL_SecoundMapParameter));
+			GetEleOrder(GetEleOrder(SolutionFactoryElement, SF_ParameterInformation), SL_MapParameter));
 
 		GetSolutionFactoryMatchMapFunction(SolutionFactoryElement, QuestionOrder);
 		ReleaseElementFunction(EmptyElement, QuestionOrder);

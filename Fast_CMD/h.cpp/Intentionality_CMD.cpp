@@ -531,41 +531,30 @@ namespace Q_A {
 					ReleaseElementFunction(EmptyElement, SubsectionFeature);
 				}
 				else {
-					if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Last))) {
+					if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Side)) == true) {
 						Element SuccessSuperIndex;
 						SuperIndexSuccessFunction(GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1), SuccessSuperIndex);
 
 						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1));
-
 						GetEleOrder(ActivePage, (GetUIntElement(PageInsideIndex) + 1) << 1) &= SuccessSuperIndex;
 					}
 					else {
-						if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_End))) {
-							Element PrecursorSuperIndex;
-							SuperIndexPrecursorFunction(GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1), PrecursorSuperIndex);
+						Element PrecursorSuperIndex;
+						SuperIndexPrecursorFunction(GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1), PrecursorSuperIndex);
 
-							ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1));
+						ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1));
 
-							GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1) &= PrecursorSuperIndex;
-						}
-						else {
+						if (GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_End)) && !GetBoolElement(GetEleOrder(LogoutFeature, ISIMLF_Last))) {
 							Element NextPage;
-							NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(
-								IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex) + 1), ISIMPage_Page);
+							NextPage |= GetEleOrder(GetEleOrder(GetEleOrder(IntentionalityManager, ISIManager_PageOrder), GetUIntElement(PageIndex) + 1), ISIMPage_Page);
 
 							ReleaseElementFunction(EmptyElement, GetEleOrder(NextPage, 1));
-
-							Element PrecursorSuperIndex;
-							SuperIndexPrecursorFunction(GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1), PrecursorSuperIndex);
-
 							CopyElementFunction(PrecursorSuperIndex, GetEleOrder(NextPage, 1));
-
-							ReleaseElementFunction(EmptyElement, GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1));
-
-							GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1) &= PrecursorSuperIndex;
 
 							ZeroElementFunction(EmptyElement, NextPage);
 						}
+
+						GetEleOrder(ActivePage, ((GetUIntElement(PageInsideIndex) + 1) << 1) | 0x1) &= PrecursorSuperIndex;
 					}
 				}
 
@@ -1259,8 +1248,8 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
 		unsigned int midI;
-		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
-			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(Domain, midI), 0), UIntElement);
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
+			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), midI), 0), UIntElement);
 
 			std::cout << GetUIntElement(UIntElement) << std::endl;
 		}

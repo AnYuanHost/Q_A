@@ -1783,12 +1783,27 @@ namespace Q_A {
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Subsection));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Last));
 		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_End));
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Side));
 
 		Element Page;
 
 		Page |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageOrder),
 			GetUIntElement(GetEleOrder(Domain, 1))),
 			ISIMPage_Page);
+
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageNumber)) - 1 == GetUIntElement(GetEleOrder(Domain, 1))) {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_Last)) = true;
+		}
+		else {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_Last)) = false;
+		}
+
+		if (GetUIntElement(GetEleOrder(Domain, 2)) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
+		}
+		else {
+			GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
+		}
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 		GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, (GetUIntElement(GetEleOrder(Domain, 2)) + 1) << 1);
@@ -1800,24 +1815,11 @@ namespace Q_A {
 			if (GetBoolElement(BoolElement)) {
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = true;
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
-
-				if (GetUIntElement(GetEleOrder(Domain, 2)) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
-					if (GetUIntElement(GetEleOrder(Domain, 1)) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageNumber)) - 1) {
-						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
-					}
-					else {
-						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
-					}
-				}
-				else {
-					GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
-				}
-
 			}
 			else {
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = false;
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
-				GetBoolElement(GetEleOrder(Range, ISIMLF_Last)) = true;
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Side)) = true;
 			}
 		}
 		else {
@@ -1825,20 +1827,9 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Page, ((GetUIntElement(GetEleOrder(Domain, 2)) + 1) << 1) | 0x1);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
+				GetBoolElement(GetEleOrder(Range, ISIMLF_Side)) = false;
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = false;
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Subsection)) = false;
-				GetBoolElement(GetEleOrder(Range, ISIMLF_Last)) = false;
-				if (GetUIntElement(GetEleOrder(Domain, 2)) == GetUIntElement(GetEleOrder(Page, 0)) - 1) {
-					if (GetUIntElement(GetEleOrder(Domain, 1)) == GetUIntElement(GetEleOrder(GetEleOrder(Domain, 3), ISIManager_PageNumber)) - 1) {
-						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = true;
-					}
-					else {
-						GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
-					}
-				}
-				else {
-					GetBoolElement(GetEleOrder(Range, ISIMLF_End)) = false;
-				}
 			}
 			else {
 				GetBoolElement(GetEleOrder(Range, ISIMLF_Merge)) = false;
@@ -1861,6 +1852,7 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Merge));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Last));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, ISIMLF_Side));
 
 		ReleaseElementFunction(EmptyElement, Range);
 

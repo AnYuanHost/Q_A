@@ -61,12 +61,10 @@ namespace Q_A {
 		constexpr unsigned int SBRQAFM						= 9;
 		constexpr unsigned int SARQAFM						= 10;
 
-		constexpr unsigned int SRBPI						= 11;
-		constexpr unsigned int SRAPI						= 18;
+		constexpr unsigned int SRPI							= 11;
 		constexpr unsigned int SLIPI						= 13;
 		constexpr unsigned int SLOPI						= 14;
-		constexpr unsigned int SRBCI						= 15;
-		constexpr unsigned int SRACI						= 16;
+		constexpr unsigned int SRCI							= 15;
 
 		constexpr unsigned int SDMS							= 34;
 
