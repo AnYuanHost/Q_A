@@ -123,17 +123,11 @@ namespace Q_A {
 			case 1:
 				SolutionLanguageCMDTestMainFunction(EmptyElement, EmptyElement);
 				break;
-
-
-
 			case 2:
 				SolutionLanguageCMDLoadMainFunction(Domain, SolutionLanguageManager);
 				break;
 			case 3:
 				SolutionLanguageCMDLoadParameterMainFunction(Domain, SolutionLanguageManager);
-				break;
-			case 4:
-				SolutionLanguageCMDLoadContextMainFunction(Domain, SolutionLanguageManager);
 				break;
 			case 5:
 				SolutionLanguageCMDUpdateManagerFunction(EmptyElement, SolutionLanguageManager);
@@ -375,6 +369,7 @@ namespace Q_A {
 
 	Map SolutionLanguageCMDLoadContextMainPrintf(&NullElementSet, &NullElementSet, SolutionLanguageCMDLoadContextMainPrintfFunction);
 
+	/*
 	bool SolutionLanguageCMDLoadContextMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
@@ -406,6 +401,7 @@ namespace Q_A {
 	}
 
 	Map SolutionLanguageCMDLoadContextMain(&ElementOrderSet, &SolutionLanguageExplainManagerSet, SolutionLanguageCMDLoadContextMainFunction);
+	*/
 
 	bool SolutionLanguageCMDLoadSolutionMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -5838,6 +5834,7 @@ namespace Q_A {
 
 	Map ReconstructSolutionSingleParameterFileCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleParameterFileCMDMainFunction);
 
+	/*
 	bool ReconstructSolutionSingleContextFileCMDMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionSingleCMDMainRange_Code;
@@ -6041,10 +6038,22 @@ namespace Q_A {
 	}
 
 	Map ReconstructSolutionSingleContextFileCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleContextFileCMDMainFunction);
+	*/
 
 	bool SolutionSingleCompileCMDMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionSingleCMDMainRange_Code;
+
+		system("cls");
+
+		if (NullElementSetTest(GetEleOrder(Range, SSI_Element), NullElementSet)) {
+			std::cout << "Solution Information Not loaded.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -6208,16 +6217,14 @@ namespace Q_A {
 			IntentionalitySuperIndex::SRCI,
 		};
 
-		const char* ShowTitle2[3] = {
+		const char* ShowTitle2[2] = {
 			"Language File Intentionality:\n",
 			"Parameter File Intentionality:\n",
-			"Context File Intentionality:\n"
 		};
 
-		unsigned int IntentionalityIndex2[3] = {
+		unsigned int IntentionalityIndex2[2] = {
 			IntentionalitySuperIndex::LanguageFile,
 			IntentionalitySuperIndex::ParameterFile,
-			IntentionalitySuperIndex::ContextFile
 		};
 
 		std::cout << "Solution Intentionality:\n";
@@ -6347,7 +6354,7 @@ namespace Q_A {
 			std::cout << std::endl;
 		}
 
-		for (midI = 0; midI < 3; midI++) {
+		for (midI = 0; midI < 2; midI++) {
 
 			std::cout << ShowTitle2[midI];
 
@@ -6470,13 +6477,11 @@ namespace Q_A {
 
 		std::cout << "13. Reconstruct Solution Parameter File.\n";
 
-		std::cout << "14. Reconstruct Solution Context File.\n";
+		std::cout << "14. Show Solution Element Intentionality.\n";
 
-		std::cout << "15. Show Solution Element Intentionality.\n";
+		std::cout << "15. Compile Solution Intentionality.\n";
 
-		std::cout << "16. Compile Solution Intentionality.\n";
-
-		std::cout << "17. Return.\n";
+		std::cout << "16. Return.\n";
 
 		return true;
 	}
@@ -6577,17 +6582,11 @@ namespace Q_A {
 
 			case 14:
 
-				ReconstructSolutionSingleContextFileCMDMainFunction(Domain, ParaOrder);
-
-				break;
-
-			case 15:
-
 				SolutionSingleShowCMDMainFunction(Domain, ParaOrder);
 
 				break;
 
-			case 16:
+			case 15:
 
 				SolutionSingleCompileCMDMainFunction(Domain, ParaOrder);
 

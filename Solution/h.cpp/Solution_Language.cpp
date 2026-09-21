@@ -2002,6 +2002,8 @@ namespace Q_A {
 
 		unsigned int midUInt;
 
+		bool ParameterEmptyState;
+
 		while (1) {
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
@@ -2041,6 +2043,8 @@ namespace Q_A {
 
 			GetFstreamElement(Domain) >> GetStringElement(StringElement);
 
+			ParameterEmptyState = false;
+
 			if (GetStringElement(StringElement) == String_TypeName) {
 				midUInt = String_Type;
 
@@ -2066,6 +2070,8 @@ namespace Q_A {
 				GetFstreamElement(Domain) >> GetBoolElement(Information);
 			}
 			else if (GetStringElement(StringElement) == Empty_TypeName) {
+				ParameterEmptyState = true;
+
 				midUInt = Empty_Type;
 
 				ZeroElementFunction(EmptyElement, Information);
@@ -2095,19 +2101,28 @@ namespace Q_A {
 
 			GetFstreamElement(Domain) >> GetStringElement(StringElement);
 
-			StringToStreamFunction(StringElement, Information);
+			if (GetStringElement(StringElement) == UnlimitedContextDictionaries::UnlimitedContextName || ParameterEmptyState) {
+				Information |= EmptyElement;
 
-			GetEleOrder(ParaPair, 0) |= Information;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MPContext);
-			SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address1);
-
-			if (GetUIntElement(Address1) == UINT_MAX) {
-				LoginSolutionLanguageContextDictionariesFunction(Information, GetEleOrder(Range, SL_MPContext));
+				GetEleOrder(ParaPair, 0) |= Address;
+				GetEleOrder(ParaPair, 1) &= Information;
+				PutContextSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
 			}
+			else {
+				StringToStreamFunction(StringElement, Information);
 
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) &= Information;
-			PutContextSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
+				GetEleOrder(ParaPair, 0) |= Information;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MPContext);
+				SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address1);
+
+				if (GetUIntElement(Address1) == UINT_MAX) {
+					LoginSolutionLanguageContextDictionariesFunction(Information, GetEleOrder(Range, SL_MPContext));
+				}
+
+				GetEleOrder(ParaPair, 0) |= Address;
+				GetEleOrder(ParaPair, 1) &= Information;
+				PutContextSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
+			}
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
@@ -3213,6 +3228,10 @@ namespace Q_A {
 
 	Map IntentioanlityObjectConstructSolutionLanguageExplainManager(&IntentionalityObjectSet, &SolutionLanguageExplainManagerSet, IntentionalityObjectConstructSolutionLanguageExplainManagerFunction);
 
+	namespace UnlimitedContextDictionaries {
+		const char* UnlimitedContextName = "Unlimited";
+	}
+
 	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S)
 	{
 		using namespace SolutionLanguageContextDictionaries_Struct;
@@ -3417,6 +3436,7 @@ namespace Q_A {
 
 	Map SortSolutionLanguageContextDictionaries(&NullElementSet, &SolutionLanguageContextDictionaries, SortSolutionLanguageContextDictionariesFunction);
 
+	/*
 	bool FstreamConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
@@ -3541,6 +3561,7 @@ namespace Q_A {
 	}
 
 	Map FstreamReadSolutionLanguageContextDictionaries(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionLanguageContextDictionariesFunction);
+	*/
 
 	bool DataConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{

@@ -82,6 +82,5 @@ namespace Q_A {
 		
 		constexpr unsigned int LanguageFile					= 19;
 		constexpr unsigned int ParameterFile				= 44;
-		constexpr unsigned int ContextFile					= 41;
 	}
 }

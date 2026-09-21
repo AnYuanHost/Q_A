@@ -61,11 +61,7 @@ namespace Q_A {
 
 	bool SolutionLanguageCMDLoadContextMainPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageCMDLoadCOntextMainPrintf;
-
-	bool SolutionLanguageCMDLoadContextMainFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionLanguageCMDLoadContextMain;
+	extern Map SolutionLanguageCMDLoadContextMainPrintf;
 
 	bool SolutionLanguageCMDLoadSolutionMainPrintfFunction(Element& Domain, Element& Range);
 
@@ -254,10 +250,6 @@ namespace Q_A {
 	bool ReconstructSolutionSingleParameterFileCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map ReconstructSolutionSingleParameterFileCMDMain;
-
-	bool ReconstructSolutionSingleContextFileCMDMainFunction(Element& Domain, Element& Range);
-
-	extern Map ReconstructSolutionSingleContextFileCMDMain;
 
 	bool SolutionSingleCompileCMDMainFunction(Element& Domain, Element& Range);
 

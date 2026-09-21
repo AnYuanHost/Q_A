@@ -363,6 +363,10 @@ namespace Q_A {
 			constexpr unsigned int SLCD_BaseInformation		= 2;
 	}
 
+	namespace UnlimitedContextDictionaries {
+		extern const char* UnlimitedContextName;
+	}
+
 	bool SolutionLanguageContextDictionariesTest(Element& Ele, Set& S);
 
 	extern Set SolutionLanguageContextDictionaries;
@@ -382,10 +386,6 @@ namespace Q_A {
 	bool SortSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SortSolutionLanguageContextDictionaries;
-
-	bool FstreamConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
-
-	extern Map FstreamReadSolutionLanguageContextDictionaries;
 
 	bool DataConstructSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
