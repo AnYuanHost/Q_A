@@ -36,6 +36,10 @@ namespace Q_A {
 
 	extern Map FstreamSolutionLanguageRecursionInformationTest;
 
+	bool FstreamSolutionLanguageInformationTestFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamSolutionLanguageInformationTest;
+
 	namespace Node_State_Stream {
 		extern const char* NE_Tractable_Name;
 		extern const char* NE_Pending_Name;
@@ -224,7 +228,11 @@ namespace Q_A {
 
 	bool FstreamConstructSolutionRecursionInformationFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamConstructSolutionRecursionInformation ;
+	extern Map FstreamConstructSolutionRecursionInformation;
+
+	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamConstructSolutionInformation;
 
 	bool FstreamConstructSolutionNodeStateFunction(Element& Domain, Element& Range);
 
@@ -272,9 +280,9 @@ namespace Q_A {
 		constexpr unsigned int LoginOut_Type	= 3;
 	}
 	
-	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range);
+	bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamConstructSolutionInformation;
+	extern Map FstreamConstructSolutionParameterInformation;
 
 	bool RecursionTransformSolutionParameterInformationFunction(Element& Domain, Element& Range);
 
@@ -330,13 +338,13 @@ namespace Q_A {
 
 	bool SolutionLanguageParameterDictionariesToDataFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLanguageManagerToParaemetrInformationData;
+	extern Map SolutionLanguageParameterDictionariesToData;
 
 	bool SolutionLanguageExplainManagerConstructContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageExplainManagerConstructContextDictionaries;
 
-	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range);
+	bool SolutionLanguageContextDictionariesToDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageContextDictionariesToData;
 
@@ -383,6 +391,10 @@ namespace Q_A {
 
 	extern Map LoginSolutionLanguageContextDictionaries;
 
+	bool LoginUnlimitedSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginUnlimitedSolutionLanguageContextDictionaries;
+
 	bool SortSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map SortSolutionLanguageContextDictionaries;
@@ -424,7 +436,7 @@ namespace Q_A {
 
 	extern Map CopyLoginOutInformationDictionaries;
 
-	bool LoginOutInformationDictionariesConstructInformationFunction(Element& Domain, Element& Range);
+	bool LoginOutInformationDictionariesToDataFunction(Element& Domain, Element& Range);
 
-	extern Map LoginOutInformationDictionariesConstructInformation;
+	extern Map LoginOutInformationDictionariesToData;
 }

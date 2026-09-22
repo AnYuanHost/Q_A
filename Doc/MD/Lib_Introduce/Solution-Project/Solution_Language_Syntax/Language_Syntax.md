@@ -103,9 +103,10 @@ TraUntractable 不可执行（特殊）：节点在前置节点全部完成后�
 
 ## 参数结构
 
-问答流图节点的参数以序列树的形式存在，每一个节点下的所有节点以小括号作为边界。因为最终传入定义域和值域时也需要封装为一个根节点元素，所以即使只有一个参数也需要写小括号。
+问答流图节点的参数以序列树的形式存在，每一个节点下并列的兄弟节点以小括号作为边界。
 
 ```C++
+Parameter0
 ( Parameter1 ( Parameter2 Parameter3) Parameter4 )
 ```
 
@@ -120,8 +121,8 @@ TraUntractable 不可执行（特殊）：节点在前置节点全部完成后�
 
 {
     CMDPutHelloWorld
-	( EmptyElement )
-	( EmptyElement )
+	EmptyElement
+	EmptyElement
 	Tractable
 }
 ```

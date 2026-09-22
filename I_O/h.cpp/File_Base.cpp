@@ -137,11 +137,18 @@ namespace Q_A {
 	bool GetElementFromFstreamFunction(Element& Domain, Element& Range)
 	{
 		GetFstreamElement(Domain).read((char*)&Range.Size, sizeof(unsigned int));
-		Range.KeySpace = new char[Range.Size];
-		if (Range.KeySpace == nullptr) {
-			return false;
+
+		if (Range.Size == 0) {
+			Range |= EmptyElement;
 		}
-		GetFstreamElement(Domain).read(Range.KeySpace, Range.Size);
+		else {
+			Range.KeySpace = new char[Range.Size];
+			if (Range.KeySpace == nullptr) {
+				return false;
+			}
+			GetFstreamElement(Domain).read(Range.KeySpace, Range.Size);
+		}
+
 		return true;
 	}
 

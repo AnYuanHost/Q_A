@@ -254,6 +254,29 @@ namespace Q_A {
 
 	Map FstreamSolutionLanguageRecursionInformationTest(&FstreamSet, &BoolSet, FstreamSolutionLanguageRecursionInformationTestFunction);
 
+	bool FstreamSolutionLanguageInformationTestFunction(Element& Domain, Element& Range)
+	{
+		char InChar;
+
+		InChar = GetFstreamElement(Domain).peek();
+
+		if (InChar == '(') {
+			FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
+		}
+		else {
+			Element StringElement;
+			NewStringFunction(EmptyElement, StringElement);
+
+			GetFstreamElement(Domain) >> GetStringElement(StringElement);
+
+			ReleaseStringFunction(EmptyElement, StringElement);
+		}
+
+		return true;
+	}
+
+	Map FstreamSolutionLanguageInformationTest(&FstreamSet, &BoolSet, FstreamSolutionLanguageInformationTestFunction);
+
 	namespace Node_State_Stream {
 		const char* NE_Tractable_Name = "Tractable";
 		const char* NE_Pending_Name = "Pending";
@@ -304,7 +327,7 @@ namespace Q_A {
 
 		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
-		FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
+		FstreamSolutionLanguageInformationTestFunction(Domain, Range);
 
 		if (GetBoolElement(Range) == false) {
 			GetBoolElement(Range) = false;
@@ -313,7 +336,7 @@ namespace Q_A {
 
 		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
-		FstreamSolutionLanguageRecursionInformationTestFunction(Domain, Range);
+		FstreamSolutionLanguageInformationTestFunction(Domain, Range);
 
 		if (GetBoolElement(Range) == false) {
 			GetBoolElement(Range) = false;
@@ -1582,6 +1605,40 @@ namespace Q_A {
 
 	Map FstreamConstructSolutionRecursionInformation(&ElementOrderSet, &NullElementSet, FstreamConstructSolutionRecursionInformationFunction);
 
+	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range)
+	{
+		Element NewStream;
+
+		char InChar;
+
+		InChar = GetFstreamElement(GetEleOrder(Domain, 0)).peek();
+
+		if (InChar == '(') {
+			FstreamConstructSolutionRecursionInformationFunction(Domain, Range);
+		}
+		else {
+			Element StringElement;
+			NewStringFunction(EmptyElement, StringElement);
+
+			GetFstreamElement(GetEleOrder(Domain, 0)) >> GetStringElement(StringElement);
+
+			StringToStreamFunction(StringElement, NewStream);
+
+			LoginSolutionLanguageParameterDictionariesFunction(NewStream, GetEleOrder(Domain, 2));
+
+			NewOrderedPairFunction(EmptyElement, Range);
+			Range.Size = 0;
+
+			GetEleOrder(Range, 1) &= NewStream;
+
+			ReleaseStringFunction(EmptyElement, StringElement);
+		}
+
+		return true;
+	}
+
+	Map FstreamConstructSolutionInformation(&ElementOrderSet, &NullElementSet, FstreamConstructSolutionInformationFunction);
+
 	bool FstreamConstructSolutionNodeStateFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_Struct;
@@ -1708,7 +1765,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
-			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
+			FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 
@@ -1722,7 +1779,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
-			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
+			FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 		else {
 			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 2)) << 1;
@@ -1772,7 +1829,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
-			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
+			FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 
@@ -1786,7 +1843,7 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
-			FstreamConstructSolutionRecursionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
+			FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
@@ -1969,7 +2026,7 @@ namespace Q_A {
 		const char* LoginOut_TypeName = "LoginOut";
 	}
 
-	bool FstreamConstructSolutionInformationFunction(Element& Domain, Element& Range)
+	bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Element& Range)
 	{
 		using namespace DomainInformationTypeName;
 		using namespace DomainInformationLoginoutTypeName;
@@ -2159,10 +2216,12 @@ namespace Q_A {
 
 		ReleaseStringFunction(EmptyElement, StringElement);
 
+		LoginUnlimitedSolutionLanguageContextDictionariesFunction(GetEleOrder(Range, SL_MapParameter), GetEleOrder(Range, SL_MPContext));
+
 		return true;
 	}
 
-	Map FstreamConstructSolutionInformation(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionInformationFunction);
+	Map FstreamConstructSolutionParameterInformation(&FstreamSet, &SolutionLanguageExplainManagerSet, FstreamConstructSolutionParameterInformationFunction);
 
 	bool RecursionTransformSolutionParameterInformationFunction(Element& Domain, Element& Range)
 	{
@@ -3035,7 +3094,7 @@ namespace Q_A {
 
 	Map SolutionLanguageExplainManagerConstructContextDictionaries(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageExplainManagerConstructContextDictionariesFunction);
 
-	bool SolutionLanguageManagerToContextDictionariesDataFunction(Element& Domain, Element& Range)
+	bool SolutionLanguageContextDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageContextDictionaries_Struct;
 
@@ -3075,7 +3134,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageContextDictionariesToData(&SolutionLanguageContextDictionaries, &NullElementSet, SolutionLanguageManagerToContextDictionariesDataFunction);
+	Map SolutionLanguageContextDictionariesToData(&SolutionLanguageContextDictionaries, &NullElementSet, SolutionLanguageContextDictionariesToDataFunction);
 
 	bool SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -3190,13 +3249,6 @@ namespace Q_A {
 	}
 
 	Map SolutionLanguageExplainManagerConstructLoginOutDictionaries(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction);
-
-	bool LoginOutInformationDictionariesToDataFunction(Element& Domain, Element& Range)
-	{
-		return LoginOutInformationDictionariesConstructInformationFunction(Domain, Range);
-	}
-
-	Map LoginOutInformationDictionariesToData(&LoginOutInformationDictionaries, &NullElementSet, LoginOutInformationDictionariesToDataFunction);
 
 	bool IntentionalityObjectConstructSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range)
 	{
@@ -3395,6 +3447,109 @@ namespace Q_A {
 	}
 
 	Map LoginSolutionLanguageContextDictionaries(&StreamSet, &SolutionLanguageContextDictionaries, LoginSolutionLanguageContextDictionariesFunction);
+
+	bool LoginUnlimitedSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		using namespace SolutionLanguageContextDictionaries_Struct;
+
+		unsigned int PDPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_PageSize));
+		unsigned int CDPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
+
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element StreamElement;
+		Element AimStreamElement;
+
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+		Element StringElement1;
+		NewStringFunction(EmptyElement, StringElement1);
+
+		unsigned int UInt;
+
+		unsigned int midI = 0;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_End)); midI++) {
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ContextInformation), NullElementSet)) {
+				continue;
+			}
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ContextInformation);
+			GetEleOrder(ParaPair, 1) |= Range;
+			SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address);
+
+			if (GetUIntElement(Address) != UINT_MAX) {
+				continue;
+			}
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_LanguageParameter);
+			GetEleOrder(ParaPair, 1) |= Range;
+			SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address);
+
+			if (GetUIntElement(Address) == UINT_MAX) {
+				LoginSolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_LanguageParameter),
+					Range);
+			}
+			else {
+				UInt = 0;
+
+				do {
+					GetStringElement(StringElement) = std::to_string(UInt);
+					
+					StreamToStringFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+						Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_LanguageParameter),
+						StringElement1);
+
+					GetStringElement(StringElement1) += GetStringElement(StringElement);
+
+					StringToStreamFunction(StringElement1, StreamElement);
+
+					GetEleOrder(ParaPair, 0) |= StreamElement;
+					GetEleOrder(ParaPair, 1) |= Range;
+					SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address);
+
+					if (GetUIntElement(Address) == UINT_MAX) {
+
+						LoginSolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(GetEleOrder(
+							Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_LanguageParameter),
+							Range);
+
+						ReleaseElementFunction(EmptyElement, StreamElement);
+
+						break;
+					}
+
+					UInt++;
+
+					ReleaseElementFunction(EmptyElement, StreamElement);
+
+					if (UInt == 100) {
+						break;
+					}
+
+				} while (1);
+
+				if (UInt == 100) {
+					Element ExcElement;
+					throw ExcElement;
+				}
+			}
+		}
+
+		ReleaseStringFunction(EmptyElement, StringElement);
+		ReleaseStringFunction(EmptyElement, StringElement);
+
+		return true;
+	}
+
+	Map LoginUnlimitedSolutionLanguageContextDictionaries(&SolutionLanguageParameterDictionaries, &SolutionLanguageContextDictionaries, LoginUnlimitedSolutionLanguageContextDictionariesFunction);
 
 	bool SortSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -3783,7 +3938,7 @@ namespace Q_A {
 
 	Map CopyLoginOutInformationDictionaries(&LoginOutInformationDictionaries, &LoginOutInformationDictionaries, CopyLoginOutInformationDictionariesFunction);
 
-	bool LoginOutInformationDictionariesConstructInformationFunction(Element& Domain, Element& Range)
+	bool LoginOutInformationDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace LoginOutInformationDictionaries_Struct;
 
@@ -3797,27 +3952,27 @@ namespace Q_A {
 		Length = sizeof(unsigned int);
 
 		unsigned int midI;
-		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, LIOID_Number)); midI++) {
-			Length += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Range, LIOID_Order), midI).Size;
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, LIOID_Number)); midI++) {
+			Length += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Domain, LIOID_Order), midI).Size;
 		}
 
 		GetUIntElement(UIntElement) = Length;
 		ResizeElementFunction(UIntElement, Range);
 
-		*(unsigned int*)Range.KeySpace = GetUIntElement(GetEleOrder(Range, LIOID_Number));
+		*(unsigned int*)Range.KeySpace = GetUIntElement(GetEleOrder(Domain, LIOID_Number));
 
 		GetUIntElement(UIntElement) = sizeof(unsigned int);
 
-		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, LIOID_Number)); midI++) {
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, LIOID_Order), midI);
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(Domain, LIOID_Number)); midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, LIOID_Order), midI);
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			StreamPutElementFunction(ParaPair, Range);
 
-			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Range, LIOID_Order), midI).Size;
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(Domain, LIOID_Order), midI).Size;
 		}
 
 		return true;
 	}
 
-	Map LoginOutInformationDictionariesConstructInformation(&LoginOutInformationDictionaries, &NullElementSet, LoginOutInformationDictionariesConstructInformationFunction);
+	Map LoginOutInformationDictionariesToData(&LoginOutInformationDictionaries, &NullElementSet, LoginOutInformationDictionariesToDataFunction);
 }

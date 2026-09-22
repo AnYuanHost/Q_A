@@ -2,7 +2,7 @@
 }
 {
 	CMDPutHelloWorld
-	( EmptyElement )
-	( EmptyElement )
+	EmptyElement
+	EmptyElement
 	Tractable
 }

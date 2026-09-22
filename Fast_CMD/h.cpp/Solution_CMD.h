@@ -227,9 +227,9 @@ namespace Q_A {
 
 	extern Map SolutionSingleSelectMapCMDMain;
 
-	bool ReconstructSolutionSingleBeforeParameterCMDMainFunction(Element& Domain, Element& Range);
+	bool ReconstructSolutionSingleParameterCMDMainFunction(Element& Domain, Element& Range);
 
-	extern Map ReconstructSolutionSingleLoginParameterCMDMain;
+	extern Map ReconstructSolutionSingleParameterCMDMain;
 
 	bool ReconstructSolutionSingleLoginParameterCMDMainFunction(Element& Domain, Element& Range);
 
