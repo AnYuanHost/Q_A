@@ -233,12 +233,12 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range)
 	{
-		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph), NullElementSet)) {
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph) &= Domain;
+		GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap) &= Domain;
 
 		return true;
 	}
@@ -247,7 +247,13 @@ namespace Q_A {
 
 	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_ActiveMap));
+		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_QuestionMap), NullElementSet)) {
+			ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
+		}
+
+		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap), NullElementSet)){
+			ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap));
+		}
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState));
 
@@ -394,7 +400,7 @@ namespace Q_A {
 		Element CycleNextAddress;
 		NewUIntElementFunction(EmptyElement, CycleNextAddress);
 
-		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph);
+		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap);
 
 		unsigned int APIndex;
 		unsigned int NodeNextAddress, NodeLastAddress;
@@ -604,7 +610,7 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph);
+		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap);
 
 		Element CycleAddress;
 		NewUIntElementFunction(EmptyElement, CycleAddress);
@@ -665,7 +671,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecursionPushBackFunction(Element& Domain, Element& Range)
 	{
-		BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph));
+		BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap));
 
 		return true;
 	}
@@ -695,7 +701,7 @@ namespace Q_A {
 		Element CycleNextAddress;
 		NewUIntElementFunction(EmptyElement, CycleNextAddress);
 
-		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph);
+		Element* PDZQFMMap = &GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap);
 
 		Element ProcessedNode;
 		Element ZeroElement;

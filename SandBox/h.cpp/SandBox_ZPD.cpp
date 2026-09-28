@@ -74,7 +74,7 @@ namespace Q_A {
 
 		ReleasePollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
 
-		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionGraph));
+		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap));
 
 		ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
 

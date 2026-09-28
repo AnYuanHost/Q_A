@@ -38,7 +38,7 @@ namespace Q_A {
 		constexpr unsigned int KRSPDZ_UMapSet			= 4;
 		constexpr unsigned int KRSPDZ_PMapSet			= 5;
 		constexpr unsigned int KRSPDZ_RecursionOrder	= 6;
-			constexpr unsigned int KRSPDZ_RecursionGraph		= 0;
+			constexpr unsigned int KRSPDZ_RecursionMap		= 0;
 			constexpr unsigned int KRSPDZ_RecursionState		= 1;
 		constexpr unsigned int KRSPDZ_SolutionManager = 7;
 		constexpr unsigned int KRSPDZ_Map				= 8;

@@ -3,13 +3,12 @@
 
 namespace Q_A {
 	namespace Solution_Struct {
-	constexpr unsigned int SolutionOrderSize = 6;
+	constexpr unsigned int SolutionOrderSize = 5;
 		constexpr unsigned int SolutionState			= 0;
 		constexpr unsigned int Solution_RemoveNode		= 1;
 		constexpr unsigned int Solution_AddNode			= 2;
 		constexpr unsigned int Solution_LoginElement	= 3;
 		constexpr unsigned int Solution_LogoutElement	= 4;
-		constexpr unsigned int Solution_Solution		= 5;
 	}
 
 	namespace SolutionStateCode {

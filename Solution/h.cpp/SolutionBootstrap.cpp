@@ -1286,10 +1286,10 @@ namespace Q_A {
 
 		SetSolutionFactorySolutionInformationFunction(GetEleOrder(Domain, 1), SolutionFactoryElement);
 
-		SolutionFactoryCopyInformationFunction(EmptyElement, SolutionFactoryElement);
+		SolutionFactoryCopyParameterInformationFunction(EmptyElement, SolutionFactoryElement);
 
 		SolutionLanguageParameterDictionariesNormalInformationFunction(EmptyElement, 
-			GetEleOrder(GetEleOrder(SolutionFactoryElement, SF_ParameterInformation), SL_MapParameter));
+			GetEleOrder(GetEleOrder(SolutionFactoryElement, SF_ParameterDictionaries), SL_MapParameter));
 
 		GetSolutionFactoryMatchMapFunction(SolutionFactoryElement, QuestionOrder);
 		ReleaseElementFunction(EmptyElement, QuestionOrder);

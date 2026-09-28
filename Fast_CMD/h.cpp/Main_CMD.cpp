@@ -38,6 +38,13 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
 		UIntToSuperIndexFunction(UIntElement, SubEESSuperIndex);
 
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_SystemSubEESSuperIndex;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::SystemSuperIndex));
+
 		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSSuperIndex;
 
 		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
@@ -52,6 +59,13 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
 		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::IntentionalityManager));
 
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_AddressCreaterManager;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::AddressCreater));
+
 		return true;
 	}
 
@@ -63,6 +77,8 @@ namespace Q_A {
 
 		//InitializeIntentionalityManageFunction(EmptyElement, EmptyElement);
 
+		InitializeStaticEnvironmentElementFunction(EmptyElement, EmptyElement);
+
 		MainInitializeFunction(EmptyElement, Environment);
 
 		InitiatorProcedureMainFunction(Environment, EmptyElement);
@@ -70,6 +86,10 @@ namespace Q_A {
 		ConstructEnvironmentMainFunction(EmptyElement, Environment);
 
 		MainCMDMainFunction(Environment, EmptyElement);
+
+		MainRecycleFunction(EmptyElement, Environment);
+
+		RecycleStaticEnvironmentElementFunction(EmptyElement, EmptyElement);
 
 		return true;
 	}

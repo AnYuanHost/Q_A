@@ -96,9 +96,9 @@ namespace Q_A {
 
 	extern Map NewSolutionMatchInformationOrder;
 
-	bool SolutionCalculateMatchInformationOrderFunction(Element& Domain, Element& Range);
+	bool SolutionNodeOrderCalculateMatchInformationOrderFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionCalculateMatchInformationOrder;
+	extern Map SolutionNodeOrderCalculateMatchInformationOrder;
 
 	bool SolutionMatchInformationOrderToInformationFunction(Element& Domain, Element& Range);
 

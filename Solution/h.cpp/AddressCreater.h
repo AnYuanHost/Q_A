@@ -27,6 +27,10 @@ namespace Q_A {
 
 	extern Map NewAddressCreaterManager;
 
+	bool SetAddressCreaterManagerMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetAddressCreaterManagerMap;
+
 	bool ReleaseAddressCreaterManagerFunction(Element& Domain, Element& Range);
 	
 	extern Map ReleaseAddressCreaterManager;

@@ -7,6 +7,7 @@
 #include"I_O/h.cpp/All_I_O.h"
 #include"Language/h.cpp/All_Language.h"
 #include"Math/h.cpp/All_Math.h"
+#include"KRS_Base/h.cpp/All_KRS_Base.h"
 
 #include"Intentionality_CMD.h"
 
@@ -25,7 +26,9 @@ namespace Q_A {
 
 		std::cout << "3. Solution Single Manage.\n";
 
-		std::cout << "4. Return.\n";
+		std::cout << "4. Solution Execute.\n";
+
+		std::cout << "5. Return.\n";
 
 		return true;
 	}
@@ -57,6 +60,10 @@ namespace Q_A {
 
 			case 3:
 				SolutionSingleCMDMainFunction(Domain, EmptyElement);
+				break;
+
+			case 4:
+				SolutionExecuteCMDMainFunction(Domain, EmptyElement);
 				break;
 
 			default:
@@ -168,7 +175,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageCMDUpdateManager(&NullElementSet, &SolutionLanguageExplainManagerSet, SolutionLanguageCMDUpdateManagerFunction);
+	Map SolutionLanguageCMDUpdateManager(&NullElementSet, &SolutionLanguageExplainManager, SolutionLanguageCMDUpdateManagerFunction);
 
 	bool SolutionLanguageCMDTestTruePrintfFunction(Element& Domain, Element& Range)
 	{
@@ -354,7 +361,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageCMDLoadParameterMain(&ElementOrderSet, &SolutionLanguageExplainManagerSet, SolutionLanguageCMDLoadParameterMainFunction);
+	Map SolutionLanguageCMDLoadParameterMain(&ElementOrderSet, &SolutionLanguageExplainManager, SolutionLanguageCMDLoadParameterMainFunction);
 
 	bool SolutionLanguageCMDLoadContextMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -400,7 +407,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLanguageCMDLoadContextMain(&ElementOrderSet, &SolutionLanguageExplainManagerSet, SolutionLanguageCMDLoadContextMainFunction);
+	Map SolutionLanguageCMDLoadContextMain(&ElementOrderSet, &SolutionLanguageExplainManager, SolutionLanguageCMDLoadContextMainFunction);
 	*/
 
 	bool SolutionLanguageCMDLoadSolutionMainPrintfFunction(Element& Domain, Element& Range)
@@ -7732,4 +7739,409 @@ namespace Q_A {
 	}
 
 	Map SolutionSingleMapCMDMain(&ElementOrderSet, &SuperIndexSet, SolutionSingleMapCMDMainFunction);
+
+	bool LoadSolutionExecuteCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageExplainManager_Struct;
+
+		system("cls");
+
+		if (!NullElementSetTest(GetEleOrder(Range, 0), NullElementSet)) {
+			std::cout << "Solution Language Explain Is Loaded.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element SuperIndexElement;
+
+		Element CannedDataSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
+
+		Element SolutionSuperIndex;
+		Element SolutionIntentionality;
+		Element SolutionInformationSuperIndex;
+		Element SolutionInformationElement;
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+		Element IntentionalityElement1;
+
+		Element StreamElement;
+
+		unsigned int midI;
+
+		unsigned int MISuperIndex[4] = {
+			IntentionalitySuperIndex::QAFMSMI,
+			IntentionalitySuperIndex::QAFMSNSI,
+			IntentionalitySuperIndex::QAFMSILI,
+			IntentionalitySuperIndex::QAFMSDI
+		};
+
+		Map* MIMap[4] = {
+			&DataConstructSolutionLanguageNodeOrderMapInformation,
+			&DataConstructSolutionLanguageNodeOrderState,
+			&DataConstructSolutionLanguageNodeOrderInsideLink,
+			&DataConstructSolutionLanguageNodeOrderDomainParameter
+		};
+
+		unsigned int MISuperIndex1[4] = {
+			IntentionalitySuperIndex::SRPI,
+			IntentionalitySuperIndex::SLIPI,
+			IntentionalitySuperIndex::SLOPI,
+			IntentionalitySuperIndex::SRCI
+		};
+
+		unsigned int MIIndex[4] = {
+			SL_MapParameter,
+			SL_LoginInformation,
+			SL_LogoutInformation,
+			SL_MPContext
+		};
+
+		Map* MIMap1[4] = {
+			&DataConstructSolutionLanguageParameterDictionaries,
+			&DataConstructLoginOutInformationDictionaries,
+			&DataConstructLoginOutInformationDictionaries,
+			&DataConstructSolutionLanguageContextDictionaries
+		};
+
+		std::cout << "Entry Super Index: ";
+
+		std::cin >> GetUIntElement(UIntElement);
+
+		UIntToSuperIndexFunction(UIntElement, SolutionSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= SolutionSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+		OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+		if (GetBoolElement(BoolElement) == true) {
+			std::cout << "Solution Intentionality Not Found.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		CopyElementFunction(SolutionSuperIndex, GetEleOrder(Range, 0));
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= SolutionSuperIndex;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, SolutionIntentionality);
+
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SolutionInformationManager;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= SolutionIntentionality;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= SolutionIntentionality;
+		ReadIntentionalityObjectFunction(ParaOrder, SolutionInformationSuperIndex);
+
+		ZeroElementFunction(EmptyElement, SolutionIntentionality);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= SolutionInformationSuperIndex;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, SolutionInformationElement);
+
+		ZeroElementFunction(EmptyElement, SolutionInformationSuperIndex);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SBRQAFM;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= SolutionInformationElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= SolutionInformationElement;
+		ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+		for (midI = 0; midI < 4; midI++) {
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + MISuperIndex[midI];
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement1);
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+			MIMap[midI]->MapActive(StreamElement, GetEleOrder(GetEleOrder(Range, 1), SL_FirstMap));
+
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement1);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		ReleaseElementFunction(EmptyElement, SuperIndexElement);
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::SARQAFM;
+		UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+		GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+		GetEleOrder(ParaOrder, 1) |= SolutionInformationElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= SolutionInformationElement;
+		ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+		for (midI = 0; midI < 4; midI++) {
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + MISuperIndex[midI];
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement1);
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+			MIMap[midI]->MapActive(StreamElement, GetEleOrder(GetEleOrder(Range, 1), SL_SecoundMap));
+
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement1);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		for (midI = 0; midI < 4; midI++) {
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + MISuperIndex1[midI];
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= SolutionInformationElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= SolutionInformationElement;
+			ReadIntentionalityObjectFunction(ParaOrder, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement1);
+
+			ZeroElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+			MIMap1[midI]->MapActive(StreamElement, GetEleOrder(GetEleOrder(Range, 1), MIIndex[midI]));
+
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement1);
+		}
+
+		ZeroElementFunction(EmptyElement, SolutionInformationElement);
+
+		return true;
+	}
+
+	Map LoadSolutionExecuteCMDMain(&ElementOrderSet, &OrderedPairSet, LoadSolutionExecuteCMDMainFunction);
+
+	bool SolutionExecuteExecuteCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionFactory_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element SolutionFactory;
+		NewSolutionFactoryFunction(EmptyElement, SolutionFactory);
+
+		Element SolutionElement;
+
+		Element AddressOrder;
+
+		SetSolutionFactorySolutionInformationFunction(GetEleOrder(Range, 1), SolutionFactory);
+
+		SetSolutionFactoryQuestionFlowMapFunction(GetEleOrder(GetEleOrder(Domain, Environment::KRSPDZ), KRSPDZ_QuestionMap), SolutionFactory);
+
+		SolutionFactoryCopyParameterInformationFunction(EmptyElement, SolutionFactory);
+		
+
+		SolutionFactoryNewSolutionFunction(EmptyElement, SolutionFactory);
+		
+
+		SetSolutionFactoryAddressManagerFunction(GetEleOrder(Domain, Environment::AddressCreater), SolutionFactory);
+
+		SolutionFactoryAskAddressFunction(EmptyElement, SolutionFactory);
+
+
+		SolutionLanguageParameterDictionariesNormalInformationFunction(EmptyElement, GetEleOrder(SolutionFactory, SF_ParameterDictionaries));
+		
+
+		SolutionFactoryConstructSecoundNodeOrderFunction(EmptyElement, SolutionFactory);
+
+		SolutionFactoryConstructRealityInformationFunction(EmptyElement, SolutionFactory);
+
+		SolutionFactorySecoundNodeOrderInlinkConstructFunction(EmptyElement, SolutionFactory);
+
+		SolutionFactorySecoundNodeOrderAPLinkConstructFunction(EmptyElement, SolutionFactory);
+
+
+		SolutionFactoryGetSolutionFunction(SolutionFactory, SolutionElement);
+
+		ReleaseSolutionFactoryFunction(EmptyElement, SolutionFactory);
+
+		return true;
+	}
+
+	Map SolutionExecuteExecuteCMDMain(&ElementOrderSet, &OrderedPairSet, SolutionExecuteExecuteCMDMainFunction);
+
+	bool SolutionExecuteCMDMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Here Is The List Of Solution Execute.\n";
+
+		std::cout << "1. Load Simple Solution.\n";
+
+		std::cout << "2. Solution Execute.\n";
+
+		std::cout << "3. Return.\n";
+
+		return true;
+	}
+
+	Map SolutionExecuteCMDMainPrintf(&NullElementSet, &NullElementSet, SolutionExecuteCMDMainPrintfFunction);
+
+	bool SolutionExecuteCMDMainFunction(Element& Domain, Element& Range)
+	{
+
+		unsigned int SwitchUInt;
+
+		bool WhileState = true;
+
+		Element SolutionSuperIndex;
+
+		Element SolutionExplain;
+		NewSolutionLanguageExplainManagerFunction(EmptyElement, SolutionExplain);
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		GetEleOrder(ParaPair, 1) |= SolutionExplain;
+
+		while (WhileState) {
+
+			SolutionExecuteCMDMainPrintfFunction(EmptyElement, EmptyElement); 
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+			case 1:
+
+				GetEleOrder(ParaPair, 0) |= SolutionSuperIndex;
+
+				LoadSolutionExecuteCMDMainFunction(Domain, ParaPair);
+
+				SolutionSuperIndex |= GetEleOrder(ParaPair, 0);
+
+				break;
+
+			case 2:
+
+				SolutionExecuteExecuteCMDMainFunction(Domain, ParaPair);
+
+				break;
+
+			default:
+
+				WhileState = false;
+
+				break;
+			}
+		}
+
+		ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SolutionExplain);
+
+		return true;
+	}
+
+	Map SolutionExecuteCMDMain(&ElementOrderSet, &NullElementSet, SolutionExecuteCMDMainFunction);
 }

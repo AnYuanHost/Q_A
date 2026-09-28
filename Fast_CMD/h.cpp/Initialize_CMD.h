@@ -9,9 +9,23 @@ namespace Q_A {
 		constexpr unsigned int KRSPDZ					= 1;
 		constexpr unsigned int CoreKRSSuperIndex		= 2;
 		constexpr unsigned int IntentionalityManager	= 3;
+		constexpr unsigned int SystemSuperIndex			= 4;
+		constexpr unsigned int AddressCreater			= 5;
 	}
+
+	bool InitializeStaticEnvironmentElementFunction(Element& Domain, Element& Range);
+
+	extern Map InitializeStaticEnvironmentElement;
 
 	bool MainInitializeFunction(Element& Domain, Element& Range);
 
 	extern Map MainInitialize;
+
+	bool MainRecycleFunction(Element& Domain, Element& Range);
+
+	extern Map MainRecycle;
+
+	bool RecycleStaticEnvironmentElementFunction(Element& Domain, Element& Range);
+
+	extern Map RecycleStaticEnvironmentElement;
 }

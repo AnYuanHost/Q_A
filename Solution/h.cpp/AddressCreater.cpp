@@ -76,6 +76,17 @@ namespace Q_A {
 
 	Map NewAddressCreaterManager(&NullElementSet, &NullElementSet, NewAddressCreaterManagerFunction);
 
+	bool SetAddressCreaterManagerMapFunction(Element& Domain, Element& Range)
+	{
+		using namespace AddressCreaterManager_Struct;
+
+		GetEleOrder(Range, ACM_QuestionFlowMap) |= Domain;
+
+		return true;
+	}
+
+	Map SetAddressCreaterManagerMap(&QuestionFlowMap, &AddressCreaterManager, SetAddressCreaterManagerMapFunction);
+
 	bool ReleaseAddressCreaterManagerFunction(Element& Domain, Element& Range)
 	{
 		ReleaseElementFunction(EmptyElement, Range);

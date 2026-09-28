@@ -19,8 +19,7 @@ namespace Q_A {
                     ElementOrderSetTest(GetEleOrder(Ele, Solution_RemoveNode), ElementOrderSet) &&
                     ElementOrderSetTest(GetEleOrder(Ele, Solution_AddNode), ElementOrderSet) &&
                     ElementOrderSetTest(GetEleOrder(Ele, Solution_LoginElement), ElementOrderSet) &&
-                    ElementOrderSetTest(GetEleOrder(Ele, Solution_LogoutElement), ElementOrderSet) &&
-                    SolutionLanguageExplainManagerSetTest(GetEleOrder(Ele, Solution_Solution), SolutionLanguageExplainManagerSet)) {
+                    ElementOrderSetTest(GetEleOrder(Ele, Solution_LogoutElement), ElementOrderSet)) {
                     unsigned int midI;
                     for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Ele, Solution_RemoveNode)); midI++) {
                         if (!UIntSetTest(GetEleOrder(GetEleOrder(Ele, Solution_RemoveNode), midI), UIntSet)) {
@@ -113,8 +112,6 @@ namespace Q_A {
             }
         }
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, Solution_LogoutElement));
-
-        ZeroElementFunction(EmptyElement, GetEleOrder(Range, Solution_Solution));
 
         ReleaseElementFunction(EmptyElement, Range);
 

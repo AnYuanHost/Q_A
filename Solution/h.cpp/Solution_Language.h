@@ -99,7 +99,7 @@ namespace Q_A {
 			constexpr unsigned int SLPD_ExpandSize		= 2;
 
 			constexpr unsigned int SLPD_OrderSize = 7;
-			constexpr unsigned int SLPD_LanguageParameter		= 0;
+			constexpr unsigned int SLPD_ParameterName		= 0;
 			constexpr unsigned int SLPD_BIType					= 1;
 			constexpr unsigned int SLPD_BaseInformation			= 2;
 			constexpr unsigned int SLPD_ContextInformation		= 3;
@@ -188,9 +188,9 @@ namespace Q_A {
 
 	extern Map SolutionLanguageParameterDictionariesCalculateFirstAddress;
 
-	bool InformationConstructSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map InformationConstructSolutionLanguageParameterDictionaries;
+	extern Map DataConstructSolutionLanguageParameterDictionaries;
 
 	bool CopySolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -205,18 +205,23 @@ namespace Q_A {
 	extern Map ReleaseSolutionLanguageParameterDictionaires;
 
 	namespace SolutionLanguageExplainManager_Struct {
-	constexpr unsigned int SL_OrderSize = 6;
+	constexpr unsigned int SL_OrderSize = 7;
 		constexpr unsigned int SL_FirstMap				= 0;
 		constexpr unsigned int SL_SecoundMap			= 1;
 		constexpr unsigned int SL_MapParameter			= 2;
 		constexpr unsigned int SL_MPContext				= 3;
 		constexpr unsigned int SL_LoginInformation		= 4;
 		constexpr unsigned int SL_LogoutInformation		= 5;
+		constexpr unsigned int SL_APNode		= 6;
+			constexpr unsigned int SL_FirstMapANode			= 0;
+			constexpr unsigned int SL_SecoundMapANode		= 1;
+			constexpr unsigned int SL_FirstMapPNode			= 2;
+			constexpr unsigned int SL_SecoundMapPNode		= 3;
 	}
 
 	bool SolutionLanguageExplainManagerSetTest(Element& Ele, Set& S);
 
-	extern Set SolutionLanguageExplainManagerSet;
+	extern Set SolutionLanguageExplainManager;
 
 	bool NewSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range);
 
@@ -296,9 +301,9 @@ namespace Q_A {
 
 	extern Map SolutionLanguageNodeOrderMapInformationToData;
 
-	bool DataConstructSolutionNodeOrderMapInformationFunction(Element& Domain, Element& Range);
+	bool DataConstructSolutionLanguageNodeOrderMapInformationFunction(Element& Domain, Element& Range);
 
-	extern Map DataConstructSolutionNodeOrderMapInformation;
+	extern Map DataConstructSolutionLanguageNodeOrderMapInformation;
 
 	bool SolutionLanguageNodeOrderInsideLinkToDataFunction(Element& Domain, Element& Range);
 
@@ -344,6 +349,18 @@ namespace Q_A {
 
 	extern Map SolutionLanguageExplainManagerConstructContextDictionaries;
 
+	bool SolutionLanguageExplainManagerConstructAPNodeOrderFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageExplainManagerConstructAPNodeOrder;
+
+	bool SolutionLanguageAPNodeToDataFunctiuon(Element& Domain, Element& Range);
+
+	extern Map SolutionLanguageAPNodeToData;
+
+	bool DataToSolutionLanguageAPNodeFunction(Element& Domain, Element& Range);
+
+	extern Map DataToSolutionLanguageAPNode;
+
 	bool SolutionLanguageContextDictionariesToDataFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionLanguageContextDictionariesToData;
@@ -365,10 +382,9 @@ namespace Q_A {
 			constexpr unsigned int SLCD_ExpandSize			= 1;
 			constexpr unsigned int SLCD_End					= 2;
 
-			constexpr unsigned int SLCD_OrderSize = 3;
+			constexpr unsigned int SLCD_OrderSize = 2;
 			constexpr unsigned int SLCD_Information			= 0;
 			constexpr unsigned int SLCD_SuperIndex			= 1;
-			constexpr unsigned int SLCD_BaseInformation		= 2;
 	}
 
 	namespace UnlimitedContextDictionaries {
@@ -394,6 +410,18 @@ namespace Q_A {
 	bool LoginUnlimitedSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map LoginUnlimitedSolutionLanguageContextDictionaries;
+
+	bool ReadSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadSolutionLanguageContextDictionaries;
+
+	bool GetSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map GetSolutionLanguageContextDictionaries;
+
+	bool PutSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map PutSolutionLanguageContextDictionaries;
 
 	bool SortSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 

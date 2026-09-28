@@ -6,6 +6,7 @@
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"Math/h.cpp/All_Math.h"
+#include"KRS_Base/h.cpp/All_KRS_Base.h"
 
 namespace Q_A {
 
@@ -30,7 +31,7 @@ namespace Q_A {
         GetUIntElement(UIntElement) = SF_OrderSize;
         UIntNewElementOrderFunction(UIntElement, Range);
 
-        NewSolutionLanguageExplainManagerDictionariesFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
+        NewSolutionLanguageExplainManagerDictionariesFunction(EmptyElement, GetEleOrder(Range, SF_ParameterDictionaries));
 
         return true;
     }
@@ -46,7 +47,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SetSolutionFactorySolutionInformation(&SolutionLanguageExplainManagerSet, &SolutionFactory, SetSolutionFactorySolutionInformationFunction);
+    Map SetSolutionFactorySolutionInformation(&SolutionLanguageExplainManager, &SolutionFactory, SetSolutionFactorySolutionInformationFunction);
 
     bool SetSolutionFactoryQuestionFlowMapFunction(Element& Domain, Element& Range)
     {
@@ -99,79 +100,150 @@ namespace Q_A {
 
     Map SetSolutionFactoryInformationCreaterSuperIndex(&SuperIndexSet, &SolutionFactory, SetSolutionFactoryInformationCreaterSuperIndexFunction);
 
-    bool SetSolutionFactoryAddressOrderFunction(Element& Domain, Element& Range)
+    bool SetSolutionFactoryAddressManagerFunction(Element& Domain, Element& Range)
     {
         using namespace SolutionFactory_Struct;
 
-        if (!NullElementSetTest(GetEleOrder(Range, SF_AddressOrder), NullElementSet)) {
+        if (!NullElementSetTest(GetEleOrder(Range, SF_AddressCreater), NullElementSet)) {
             Element ExcElement;
             throw ExcElement;
         }
 
-        GetEleOrder(Range, SF_AddressOrder) &= Domain;
+        GetEleOrder(Range, SF_AddressCreater) |= Domain;
 
         return true;
     }
 
-    Map SetSolutionFactoryAddressOrder(&ElementOrderSet, &SolutionFactory, SetSolutionFactoryAddressOrderFunction);
+    Map SetSolutionFactoryAddressManager(&ElementOrderSet, &SolutionFactory, SetSolutionFactoryAddressManagerFunction);
 
-    bool SolutionFactoryCopyInformationFunction(Element& Domain, Element& Range)
+    bool SolutionFactoryNewSolutionFunction(Element& Domain, Element& Range)
+    {
+        using namespace SolutionFactory_Struct;
+
+        NewSolutionFunction(EmptyElement, GetEleOrder(Range, SF_Solution));
+
+        return true;
+    }
+
+    Map SolutionFactoryNewSolution(&NullElementSet, &SolutionFactory, SolutionFactoryNewSolutionFunction);
+
+    bool SolutionFactoryGetSolutionFunction(Element& Domain, Element& Range)
+    {
+        using namespace SolutionFactory_Struct;
+
+        Range &= GetEleOrder(Domain, SF_Solution);
+
+        return true;
+    }
+
+    Map SolutionFactoryGetSolution(&SolutionFactory, &NullElementSet, SolutionFactoryGetSolutionFunction);
+
+    bool SolutionFactoryAskAddressFunction(Element& Domain, Element& Range)
     {
         using namespace SolutionFactory_Struct;
         using namespace SolutionLanguageExplainManager_Struct;
 
-        GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_FirstMap) |=
-            GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_FirstMap);
+        Element UIntElement;
+        NewUIntElementFunction(EmptyElement, UIntElement);
+        Element ParaPair;
+        NewOrderedPairFunction(EmptyElement, ParaPair);
 
-        GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_SecoundMap) |=
-            GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
+        GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap));
 
-        CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_MapParameter), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_MapParameter));
-
-        CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_MPContext), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_MPContext));
-
-        /*
-        CopyLoginOutInformationDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_LoginInformation), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_LoginInformation));
-        */
-
-        GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_LoginInformation) |=
-            GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_LoginInformation);
-
-        /*
-        CopyLoginOutInformationDictionariesFunction(GetEleOrder(GetEleOrder(
-            Range, SF_SolutionInformation), SL_LogoutInformation), GetEleOrder(GetEleOrder(
-                Range, SF_ParameterInformation), SL_LogoutInformation));
-        */
-
-        GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_LogoutInformation)
-            |= GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_LogoutInformation);
+        GetEleOrder(ParaPair, 0) |= UIntElement;
+        GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_AddressCreater);
+        NextAddressCreaterManagerFunction(ParaPair, GetEleOrder(Range, SF_AddressOrder));
 
         return true;
     }
 
-    Map SolutionFactoryCopyInformation(&NullElementSet, &SolutionFactory, SolutionFactoryCopyInformationFunction);
+    Map SolutionFactoryAskAddress(&NullElementSet, &SolutionFactory, SolutionFactoryAskAddressFunction);
+
+    bool SolutionFactoryCopyParameterInformationFunction(Element& Domain, Element& Range)
+    {
+        using namespace SolutionFactory_Struct;
+        using namespace SolutionLanguageExplainManager_Struct;
+
+        GetEleOrder(GetEleOrder(Range, SF_ParameterDictionaries), SL_FirstMap) |=
+            GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_FirstMap);
+
+        GetEleOrder(GetEleOrder(Range, SF_ParameterDictionaries), SL_SecoundMap) |=
+            GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
+
+        CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
+            Range, SF_SolutionInformation), SL_MapParameter), GetEleOrder(GetEleOrder(
+                Range, SF_ParameterDictionaries), SL_MapParameter));
+
+        CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
+            Range, SF_SolutionInformation), SL_MPContext), GetEleOrder(GetEleOrder(
+                Range, SF_ParameterDictionaries), SL_MPContext));
+
+        /*
+        CopyLoginOutInformationDictionariesFunction(GetEleOrder(GetEleOrder(
+            Range, SF_SolutionInformation), SL_LoginInformation), GetEleOrder(GetEleOrder(
+                Range, SF_ParameterDictionaries), SL_LoginInformation));
+        */
+
+        GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_LoginInformation) |=
+            GetEleOrder(GetEleOrder(Range, SF_ParameterDictionaries), SL_LoginInformation);
+
+        /*
+        CopyLoginOutInformationDictionariesFunction(GetEleOrder(GetEleOrder(
+            Range, SF_SolutionInformation), SL_LogoutInformation), GetEleOrder(GetEleOrder(
+                Range, SF_ParameterDictionaries), SL_LogoutInformation));
+        */
+
+        GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_LogoutInformation)
+            |= GetEleOrder(GetEleOrder(Range, SF_ParameterDictionaries), SL_LogoutInformation);
+
+        return true;
+    }
+
+    Map SolutionFactoryCopyParameterInformation(&NullElementSet, &SolutionFactory, SolutionFactoryCopyParameterInformationFunction);
 
     bool RecursionSolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range)
     {
         using namespace SolutionLanguageParameterDictionaries_Struct;
+        using namespace DomainInformationTypeName;
         using namespace RSFCRIF_Parameter;
 
-        if (GetUIntElement(GetEleOrder(Domain, Domain_Depth)) ==
-            GetUIntElement(GetEleOrder(Domain, Domain_UInt))) {
-            CopyElementFunction(GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1),
-                Range);
+        if (GetEleOrder(Domain, Domain_NodeParameter).Size == 0) {
+            NewOrderedPairFunction(EmptyElement, Range);
+            Range.Size = 0;
+
+            if (GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 0).KeySpace == "EmptyElement") {
+                GetEleOrder(Range, 1) |= EmptyElement;
+            }
+            else {
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_Dictionaries);
+                SelectSolutionLanguageParameterDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_UInt));
+
+                if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
+                    Element ExcElement;
+                    throw ExcElement;
+                }
+
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_Dictionaries);
+                ReadSolutionLanguageParameterDictionariesInformationFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_ZeroElement));
+
+                CopyElementFunction(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 1));
+            }
         }
         else {
-            GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter),
-                ((unsigned int*)GetEleOrder(Domain, Domain_Address).KeySpace)[GetUIntElement(GetEleOrder(Domain, Domain_UInt))]);
-            GetUIntElement(GetEleOrder(Domain, Domain_UInt))++;
-            RecursionSolutionFactoryConstructRealityInformationFunction(Domain, Range);
+            GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = GetEleOrderSize(GetEleOrder(Domain, Domain_NodeParameter));
+            UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
+
+            Element NodeParameter;
+            NodeParameter |= GetEleOrder(Domain, Domain_NodeParameter);
+
+            for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
+                GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(NodeParameter, midI);
+                RecursionSolutionFactoryConstructRealityInformationFunction(Domain, GetEleOrder(Range, midI));
+            }
+            
+            ZeroElementFunction(EmptyElement, NodeParameter);
         }
 
         return true;
@@ -185,53 +257,37 @@ namespace Q_A {
         using namespace QuestionFlowMap_Struct;
         using namespace QuestionNode_Struct;
         using namespace SolutionLanguageParameterDictionaries_Struct;
+        using namespace SolutionLanguageExplainManager_Struct;
+        using namespace Solution_Struct;
         using namespace RSFCRIF_Parameter;
-
-        Element ParameterInformation;
-        ParameterInformation |= GetEleOrder(Range, SF_ParameterInformation);
 
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
-        Element Depth;
-        NewUIntElementFunction(EmptyElement, Depth);
 
         Element ParaOrder;
-        GetUIntElement(UIntElement) = 4;
+        GetUIntElement(UIntElement) = 5;
         UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-        unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End));
-        unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
+        unsigned int End = GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap));
 
-        unsigned int ZeroAddress;
+        GetEleOrder(ParaOrder, Domain_Dictionaries) |= GetEleOrder(Range, SF_ParameterDictionaries);
+        NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_UInt));
+        NewOrderedPairFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_ParaPair));
 
         unsigned int midI;
         for (midI = 0; midI < End; midI++) {
-            ZeroAddress = ((unsigned int*)GetEleOrder(GetEleOrder(GetEleOrder(
-                ParameterInformation, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_FirstAddress).KeySpace)[0];
+            GetEleOrder(ParaOrder, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+                Range, SF_SolutionInformation), SL_SecoundMap), midI), DomainTree);
 
-            if (ZeroAddress % 2 == 0) {
-                GetEleOrder(ParaOrder, Domain_NodeParameter) |= 
-                    GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_MatchMap), ZeroAddress / 2), DomainTree);
-            }
-            else {
-                GetEleOrder(ParaOrder, Domain_NodeParameter) |=
-                    GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_MatchMap), ZeroAddress / 2), RangeTree);
-            }
+            RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+                Range, SF_Solution), Solution_AddNode), (midI * 2) + 1), DomainTree));
 
-            GetUIntElement(Depth) = GetEleOrder(GetEleOrder(GetEleOrder(ParameterInformation, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_FirstAddress).Size / sizeof(unsigned int);
-            GetEleOrder(ParaOrder, Domain_Depth) |= Depth;
+            GetEleOrder(ParaOrder, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+                Range, SF_SolutionInformation), SL_SecoundMap), midI), RangeTree);
 
-            GetUIntElement(UIntElement) = 1;
-            GetEleOrder(ParaOrder, Domain_UInt) |= UIntElement;
-
-            GetEleOrder(ParaOrder, Domain_Address) |= GetEleOrder(GetEleOrder(GetEleOrder(
-                ParameterInformation, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_FirstAddress);
-
-            RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
-                ParameterInformation, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_Information));
+            RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+                Range, SF_Solution), Solution_AddNode), (midI * 2) + 1), RangeTree));
         }
-
-        ZeroElementFunction(EmptyElement, ParameterInformation);
 
         return true;
     }
@@ -270,6 +326,7 @@ namespace Q_A {
         unsigned int midI;
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)); midI += 2) {
             CopyElementFunction(GetEleOrder(GetEleOrder(Range, SF_AddressOrder), midI / 2), GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI));
+            
             SolutionFactoryConstructRealityNodeFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
                 Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Order), midI / PageSize), midI % PageSize),
                 GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI + 1));
@@ -292,7 +349,6 @@ namespace Q_A {
 
         Element ParaPair;
         NewOrderedPairFunction(EmptyElement, ParaPair);
-
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -309,7 +365,7 @@ namespace Q_A {
                 UIntNewElementOrderFunction(UIntElement, GetEleOrder(NodeOne, AntecedentQuestionOrder));
 
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(NodeZero, AntecedentQuestionOrder)); midJ += 2) {
-                    CopyElementFunction(GetEleOrder(Domain, GetUIntElement(GetEleOrder(GetEleOrder(NodeZero, AntecedentQuestionOrder), midJ / 2))),
+                    CopyElementFunction(GetEleOrder(GetEleOrder(Range, SF_AddressOrder), GetUIntElement(GetEleOrder(GetEleOrder(NodeZero, AntecedentQuestionOrder), midJ / 2))),
                         GetEleOrder(GetEleOrder(NodeOne, AntecedentQuestionOrder), midJ));
                     CopyElementFunction(GetEleOrder(GetEleOrder(NodeZero, AntecedentQuestionOrder), midJ + 1),
                         GetEleOrder(GetEleOrder(NodeOne, AntecedentQuestionOrder), midJ + 1));
@@ -321,7 +377,7 @@ namespace Q_A {
                 UIntNewElementOrderFunction(UIntElement, GetEleOrder(NodeOne, PostQuestionOrder));
 
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(NodeZero, PostQuestionOrder)); midJ += 2) {
-                    CopyElementFunction(GetEleOrder(Domain, GetUIntElement(GetEleOrder(GetEleOrder(NodeZero, PostQuestionOrder), midJ / 2))),
+                    CopyElementFunction(GetEleOrder(GetEleOrder(Range, SF_AddressOrder), GetUIntElement(GetEleOrder(GetEleOrder(NodeZero, PostQuestionOrder), midJ / 2))),
                         GetEleOrder(GetEleOrder(NodeOne, PostQuestionOrder), midJ));
                     CopyElementFunction(GetEleOrder(GetEleOrder(NodeZero, PostQuestionOrder), midJ + 1),
                         GetEleOrder(GetEleOrder(NodeOne, PostQuestionOrder), midJ + 1));
@@ -335,7 +391,7 @@ namespace Q_A {
         return true;
     }
 
-    Map SolutionFactorySecoundNodeOrderAddressCreater(&ElementOrderSet, &SolutionFactory, SolutionFactorySecoundNodeOrderInlinkConstructFunction);
+    Map SolutionFactorySecoundNodeOrderAddressCreater(&NullElementSet, &SolutionFactory, SolutionFactorySecoundNodeOrderInlinkConstructFunction);
 
     bool SolutionFactorySecoundNodeOrderAPLinkConstructFunction(Element& Domain, Element& Range)
     {
@@ -345,114 +401,20 @@ namespace Q_A {
 
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
-
         Element ParaPair;
         NewOrderedPairFunction(EmptyElement, ParaPair);
 
-        Element Node;
-
-        unsigned int AntecedentNumber, PostNumber;
-        unsigned int RemoveAntecedentNumber, RemovePostNumber;
-        unsigned int AntecedentOrder[64];
-        unsigned int PostOrder[64];
-        unsigned int RemoveAntecedentOrder[64];
-        unsigned int RemovePostOrder[64];
-
-        unsigned int NodeNumber = GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap));
-
-        AntecedentNumber = 0;
-        PostNumber = 0;
-        RemoveAntecedentNumber = 0;
-        RemovePostNumber = 0;
-
-        unsigned int midI, midJ, midK;
-        for (midI = 0; midI < NodeNumber; midI++) {
-            if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-                Range, SF_SolutionInformation), SL_SecoundMap), midI), AntecedentQuestionOrder)) == 0) {
-
-                RemoveAntecedentOrder[RemoveAntecedentNumber] = midI;
-                RemoveAntecedentNumber++;
-                
-                GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, midI));
-                GetEleOrder(ParaPair, 0) |= UIntElement;
-                GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
-                ReadQuestionFlowMapFunction(ParaPair, Node);
-
-                for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder)); midJ += 2) {
-                    for (midK = 0; midK < AntecedentNumber; midK++) {
-
-                        if (GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ)) == AntecedentOrder[midK]) {
-                            break;
-                        }
-                    }
-
-                    if (midK == AntecedentNumber) {
-                        AntecedentOrder[AntecedentNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ));
-
-                        AntecedentNumber++;
-                    }
-                }
-
-                ZeroElementFunction(EmptyElement, Node);
-            }
-
-            if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-                Range, SF_SolutionInformation), SL_SecoundMap), midI), PostQuestionOrder)) == 0) {
-
-                RemovePostOrder[RemovePostNumber] = midI;
-                RemovePostNumber++;
-
-                GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, midI));
-                GetEleOrder(ParaPair, 0) |= UIntElement;
-                GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
-                ReadQuestionFlowMapFunction(ParaPair, Node);
-
-                for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)); midJ += 2) {
-                    for (midK = 0; midK < PostNumber; midK++) {
-
-                        if (GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ)) == PostOrder[midK]) {
-                            break;
-                        }
-                    }
-
-                    if (midK == PostNumber) {
-                        PostOrder[PostNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ));
-
-                        PostNumber++;
-                    }
-                }
-
-                ZeroElementFunction(EmptyElement, Node);
-
-            }
-        }
-
-        for (midI = 1; midI < AntecedentNumber; midI++) {
-            for (midJ = AntecedentNumber - 1; midJ > midI; midJ--) {
-                if (AntecedentOrder[midJ - 1] > AntecedentOrder[midJ]) {
-                    midK = AntecedentOrder[midI - 1];
-                    AntecedentOrder[midJ - 1] = AntecedentOrder[midJ];
-                    AntecedentOrder[midJ] = midK;
-                }
-            }
-        }
-
-        for (midI = 1; midI < PostNumber; midI++) {
-            for (midJ = PostNumber - 1; midJ > midI; midJ--) {
-                if (PostOrder[midJ - 1] > PostOrder[midJ]) {
-                    midK = PostOrder[midI - 1];
-                    PostOrder[midJ - 1] = PostOrder[midJ];
-                    PostOrder[midJ] = midK;
-                }
-            }
-        }
+        unsigned int APQuestionNodeNumber;
+        unsigned int APQuestionNodeAddress[64];
+        unsigned int APSolutionNodeNumber;
+        unsigned int APSolutionNodeAddress[64];
 
 
 
         return true;
     }
 
-    Map SolutionFactorySecoundNodeOrderAPLinkConstruct(&ElementOrderSet, &SolutionFactory, SolutionFactorySecoundNodeOrderAPLinkConstructFunction);
+    Map SolutionFactorySecoundNodeOrderAPLinkConstruct(&NullElementSet, &SolutionFactory, SolutionFactorySecoundNodeOrderAPLinkConstructFunction);
 
     bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range)
     {
@@ -461,11 +423,11 @@ namespace Q_A {
 
         ZeroElementFunction(EmptyElement, GetEleOrder(Range, SF_SolutionInformation));
 
-        ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_MapParameter));
+        ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterDictionaries), SL_MapParameter));
 
-        ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterInformation), SL_MPContext));
+        ReleaseSolutionLanguageContextDictionariesFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SF_ParameterDictionaries), SL_MPContext));
 
-        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SF_ParameterInformation));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SF_ParameterDictionaries));
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SF_InformationCreaterSuperIndex));
 

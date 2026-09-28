@@ -302,4 +302,20 @@ namespace Q_A {
 	bool SolutionSingleMapCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionSingleMapCMDMain;
+
+	bool LoadSolutionExecuteCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map LoadSolutionExecuteCMDMain;
+
+	bool SolutionExecuteExecuteCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionExecuteExecuteCMDMain;
+
+	bool SolutionExecuteCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionExecuteCMDMainPrintf;
+
+	bool SolutionExecuteCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionExecuteCMDMain;
 }

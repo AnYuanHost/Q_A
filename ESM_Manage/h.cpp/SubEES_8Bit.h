@@ -20,8 +20,9 @@ namespace Q_A {
 		constexpr unsigned int Quote_PollingDrivenZero				= 3;
 		constexpr unsigned int Quote_SolutionManager				= 4;
 		constexpr unsigned int Quote_IntentionalityAllotor			= 5;
-		constexpr unsigned int Quote_CoreKRSSuperIndex						= 6;
+		constexpr unsigned int Quote_CoreKRSSuperIndex				= 6;
 		constexpr unsigned int Quote_AddressCreaterManager			= 7;
+		constexpr unsigned int Quote_SystemSubEESSuperIndex			= 8;
 	}
 
 	using namespace SubEES_8Bit;

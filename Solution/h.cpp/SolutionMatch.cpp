@@ -501,10 +501,10 @@ namespace Q_A{
 
 	Map NewSolutionMatchInformationOrder(&NullElementSet, &NullElementSet, NewSolutionMatchInformationOrderFunction);
 
-	bool SolutionCalculateMatchInformationOrderFunction(Element& Domain, Element& Range)
+	bool SolutionNodeOrderCalculateMatchInformationOrderFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionMatchInformationOrder_Struct;
-		using namespace Solution_Struct;
+		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 
@@ -518,13 +518,16 @@ namespace Q_A{
 
 		Element TestOrder;
 
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_End));
+
 		unsigned int midI, midJ;
 
 		unsigned int OrderSize;
 		OrderSize = 0;
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
-			if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), AntecedentQuestionOrder)) != 0) {
+		for (midI = 0; midI < End; midI++) {
+			if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI), AntecedentQuestionOrder)) != 0) {
 				continue;
 			}
 
@@ -535,12 +538,12 @@ namespace Q_A{
 		UIntNewElementOrderFunction(UIntElement, TestOrder);
 
 		OrderSize = 0;
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
-			if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), AntecedentQuestionOrder)) == 0) {
+		for (midI = 0; midI < End; midI++) {
+			if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI), AntecedentQuestionOrder)) == 0) {
 				continue;
 			}
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), MapInformation);
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI), MapInformation);
 			for (midJ = 0; midJ < OrderSize; midJ++) {
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(TestOrder, midJ);
 
@@ -553,7 +556,7 @@ namespace Q_A{
 			}
 
 			if (midJ == OrderSize) {
-				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), MapInformation),
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI), MapInformation),
 					GetEleOrder(TestOrder, OrderSize));
 
 				NewUIntElementFunction(EmptyElement, GetEleOrder(TestOrder, OrderSize));
@@ -584,12 +587,12 @@ namespace Q_A{
 
 		ReleaseElementFunction(EmptyElement, TestOrder);
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
-			if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), AntecedentQuestionOrder)) == 0) {
+		for (midI = 0; midI < End; midI++) {
+			if (GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI), AntecedentQuestionOrder)) == 0) {
 				continue;
 			}
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), MapInformation);
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI), MapInformation);
 			for (midJ = 0; midJ < OrderSize; midJ++) {
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, SMIO_Order), midJ * SMIO_OrderSize + SMIO_MapInformation);
 
@@ -607,7 +610,7 @@ namespace Q_A{
 		return true;
 	}
 
-	Map SolutionCalculateMatchInformationOrder(&SolutionSet, &SolutionMatchInformationOrder, SolutionCalculateMatchInformationOrderFunction);
+	Map SolutionNodeOrderCalculateMatchInformationOrder(&SolutionLanguageNodeOrder, &SolutionMatchInformationOrder, SolutionNodeOrderCalculateMatchInformationOrderFunction);
 
 	bool SolutionMatchInformationOrderToInformationFunction(Element& Domain, Element& Range)
 	{
@@ -1933,7 +1936,7 @@ namespace Q_A{
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SMPD_Order));
 
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(Range, SMPD_End)); midI++) {
-			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_LanguageParameter),
+			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), midI / PageSize), (midI % PageSize) * SLPD_OrderSize + SLPD_ParameterName),
 				GetEleOrder(GetEleOrder(Range, SMPD_Order), midI * SMPD_OrderSize + SMPD_ParameterName));
 
 			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SMPD_Order), midI * SMPD_OrderSize + SMPD_Number));
@@ -2752,7 +2755,7 @@ namespace Q_A{
 		return true;
 	}
 
-	Map SetSolutionMatchFactoryMatchInformation(&NullElementSet, &SolutionMatchFactory, SetSolutionMatchFactoryMatchInformationFunction);
+	Map SetSolutionMatchFactoryMatchInformation(&SolutionMatchInformationManager, &SolutionMatchFactory, SetSolutionMatchFactoryMatchInformationFunction);
 
 	bool SetSolutionMatchFactoryFirstLevelFunction(Element& Domain, Element& Range)
 	{
@@ -2763,7 +2766,7 @@ namespace Q_A{
 		return true;
 	}
 
-	Map SetSolutionMatchFactoryFirstLevel(&SolutionMapMatchAddressOrder, &SolutionMatchFactory, SetSolutionMatchFactoryFirstLevelFunction);
+	Map SetSolutionMatchFactoryFirstLevel(&SolutionMatchInformationManagerDictionaries, &SolutionMatchFactory, SetSolutionMatchFactoryFirstLevelFunction);
 	
 	bool ConstructSolutionMatchFactoryResultFunction(Element& Domain, Element& Range)
 	{

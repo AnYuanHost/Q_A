@@ -3,15 +3,16 @@
 
 namespace Q_A {
 	namespace SolutionFactory_Struct {
-		constexpr unsigned int SF_OrderSize = 7;
+		constexpr unsigned int SF_OrderSize = 8;
 
 		constexpr unsigned int SF_SolutionInformation			= 0;
 		constexpr unsigned int SF_QuestionFlowMap				= 1;
-		constexpr unsigned int SF_MatchMap						= 2;
-		constexpr unsigned int SF_ParameterInformation			= 3;
-		constexpr unsigned int SF_Solution						= 4;
-		constexpr unsigned int SF_InformationCreaterSuperIndex	= 5;
-		constexpr unsigned int SF_AddressOrder					= 6;
+		constexpr unsigned int SF_AddressCreater				= 2;
+		constexpr unsigned int SF_MatchMap						= 3;
+		constexpr unsigned int SF_ParameterDictionaries			= 4;
+		constexpr unsigned int SF_Solution						= 5;
+		constexpr unsigned int SF_InformationCreaterSuperIndex	= 6;
+		constexpr unsigned int SF_AddressOrder					= 7;
 	}
 
 	bool SolutionFactoryTest(Element& Ele, Set& S);
@@ -42,19 +43,32 @@ namespace Q_A {
 
 	extern Map SetSolutionFactoryInformationCreaterSuperIndex;
 
-	bool SetSolutionFactoryAddressOrderFunction(Element& Domain, Element& Range);
+	bool SetSolutionFactoryAddressManagerFunction(Element& Domain, Element& Range);
 
-	extern Map SetSolutionFactoryAddressOrder;
+	extern Map SetSolutionFactoryAddressManager;
 
-	bool SolutionFactoryCopyInformationFunction(Element& Domain, Element& Range);
+	bool SolutionFactoryNewSolutionFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionFactoryCopyInformation;
+	extern Map SolutionFactoryNewSolution;
+
+	bool SolutionFactoryGetSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactoryGetSolution;
+
+	bool SolutionFactoryAskAddressFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactoryAskAddress;
+
+	bool SolutionFactoryCopyParameterInformationFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactoryCopyParameterInformation;
 
 	namespace RSFCRIF_Parameter {
 		constexpr unsigned int Domain_NodeParameter		= 0;
-		constexpr unsigned int Domain_Depth				= 1;
-		constexpr unsigned int Domain_UInt				= 2;
-		constexpr unsigned int Domain_Address			= 3;
+		constexpr unsigned int Domain_Dictionaries		= 1;
+		constexpr unsigned int Domain_ParaPair			= 2;
+		constexpr unsigned int Domain_UInt				= 3;
+		constexpr unsigned int Domain_ZeroElement		= 4;
 	}
 
 	bool RecursionSolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range);
