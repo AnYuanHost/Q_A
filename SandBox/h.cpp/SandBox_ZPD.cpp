@@ -38,7 +38,7 @@ namespace Q_A {
 
 		KRSPollingDrivenZeroConstructQuestionFlowMapFunction(EmptyElement, Range);
 
-		NewPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
+		NewPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDManager));
 
 		NewKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
 
@@ -72,7 +72,7 @@ namespace Q_A {
 
 		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
 
-		ReleasePollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDOrder));
+		ReleasePollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDManager));
 
 		ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap));
 

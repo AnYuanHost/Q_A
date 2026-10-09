@@ -3,16 +3,17 @@
 
 namespace Q_A {
 	namespace SolutionFactory_Struct {
-		constexpr unsigned int SF_OrderSize = 8;
+		constexpr unsigned int SF_OrderSize = 9;
 
 		constexpr unsigned int SF_SolutionInformation			= 0;
 		constexpr unsigned int SF_QuestionFlowMap				= 1;
 		constexpr unsigned int SF_AddressCreater				= 2;
 		constexpr unsigned int SF_MatchMap						= 3;
 		constexpr unsigned int SF_ParameterDictionaries			= 4;
-		constexpr unsigned int SF_Solution						= 5;
-		constexpr unsigned int SF_InformationCreaterSuperIndex	= 6;
-		constexpr unsigned int SF_AddressOrder					= 7;
+		constexpr unsigned int SF_ContextDictionaries			= 5;
+		constexpr unsigned int SF_Solution						= 6;
+		constexpr unsigned int SF_InformationCreaterSuperIndex	= 7;
+		constexpr unsigned int SF_AddressOrder					= 8;
 	}
 
 	bool SolutionFactoryTest(Element& Ele, Set& S);
@@ -55,6 +56,10 @@ namespace Q_A {
 
 	extern Map SolutionFactoryGetSolution;
 
+	bool SolutionFactorySetSolutionInformationFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactorySeySolutionInformation;
+
 	bool SolutionFactoryAskAddressFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionFactoryAskAddress;
@@ -62,6 +67,10 @@ namespace Q_A {
 	bool SolutionFactoryCopyParameterInformationFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionFactoryCopyParameterInformation;
+
+	bool SolutionFactoryConstructRealityMapInformationFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactoryConstructRealityMapInformation;
 
 	namespace RSFCRIF_Parameter {
 		constexpr unsigned int Domain_NodeParameter		= 0;
@@ -79,10 +88,6 @@ namespace Q_A {
 	
 	extern Map SolutionFactoryConstructRealityInformation;
 
-	bool SolutionFactoryConstructRealityNodeFunction(Element& Domain, Element& Range);
-
-	extern Map SolutionFactoryConstructRealityNode;
-
 	bool SolutionFactoryConstructSecoundNodeOrderFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionFactoryConstructSecoundNodeOrder;
@@ -91,9 +96,13 @@ namespace Q_A {
 
 	extern Map SolutionFactorySecoundNodeOrderAddressCreater;
 
-	bool SolutionFactorySecoundNodeOrderAPLinkConstructFunction(Element& Domain, Element& Range);
+	bool SolutionFactorySecoundNodeStateConstructFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionFactorySecoundNodeOrderAPLinkConstruct;
+	extern Map SolutionFactorySecoundNodeStateConstruct;
+
+	bool SolutionFactoryConstructLoginOutFunction(Element& Domain, Element& Range);
+
+	extern Map SolutionFactoryConstructLoginOut;
 
 	bool ReleaseSolutionFactoryFunction(Element& Domain, Element& Range);
 

@@ -212,7 +212,7 @@ namespace Q_A {
 		constexpr unsigned int SL_MPContext				= 3;
 		constexpr unsigned int SL_LoginInformation		= 4;
 		constexpr unsigned int SL_LogoutInformation		= 5;
-		constexpr unsigned int SL_APNode		= 6;
+		constexpr unsigned int SL_APNode				= 6;
 			constexpr unsigned int SL_FirstMapANode			= 0;
 			constexpr unsigned int SL_SecoundMapANode		= 1;
 			constexpr unsigned int SL_FirstMapPNode			= 2;
@@ -376,7 +376,7 @@ namespace Q_A {
 #define ContextInformationTypeName DomainInformationTypeName
 
 	namespace SolutionLanguageContextDictionaries_Struct {
-		constexpr unsigned int SLCD_PageOrder =		0;
+		constexpr unsigned int SLCD_Order =		0;
 		constexpr unsigned int SLCD_Parameter =		1;
 			constexpr unsigned int SLCD_PageSize			= 0;
 			constexpr unsigned int SLCD_ExpandSize			= 1;

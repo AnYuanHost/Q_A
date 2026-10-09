@@ -37,12 +37,19 @@ namespace Q_A {
 		Element ParaOrder;
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element ZeroElement;
 
 		GetUIntElement(UIntElement) = EnvironmentOrderLength;
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		Element KRSPDZElement;
 		NewKRSPollingDrivenZeroFunction(EmptyElement, KRSPDZElement);
+
+		ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement, ZeroElement);
+		SetKRSPollingDrivenZeroEESMapFunction(ZeroElement, KRSPDZElement);
+
+		ConstructKRSPollingDrivenZeroThreadMapFunction(EmptyElement, ZeroElement);
+		SetKRSPollingDrivenZeroThreadMapFunction(ZeroElement, KRSPDZElement);
 
 		Element QuestionMap;
 		NewQuestionFlowMapFunction(EmptyElement, QuestionMap);
@@ -52,23 +59,29 @@ namespace Q_A {
 		NewQuestionFlowMapFunction(EmptyElement, RecursionMap);
 
 		Element RecursionNode;
-		NewQuestionNodeFunction(EmptyElement, RecursionNode);
 
 		Element AddressCreater;
 		NewAddressCreaterManagerFunction(EmptyElement, AddressCreater);
 
-		CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(RecursionNode, MapInformation));
-		GetUIntElement(GetEleOrder(RecursionNode, MapActiveState)) = QN_Pending;
-
 		ExpandQuestionFlowMapFunction(RecursionMap, UIntElement);
-
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
-		GetEleOrder(ParaOrder, 1) &= RecursionNode;
-		PutQuestionFlowMapFunction(ParaOrder, RecursionMap);
+		GetEleOrder(ParaOrder, 1) |= RecursionMap;
+		ReadQuestionFlowMapFunction(ParaOrder, RecursionNode);
 
 		GetUIntElement(GetEleOrder(GetEleOrder(RecursionMap, QFM_FEAddress), QFM_PendingE))
 			= GetUIntElement(GetEleOrder(GetEleOrder(RecursionMap, QFM_FEAddress), QFM_PendingF))
 			= GetUIntElement(UIntElement);
+
+		CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(RecursionNode, MapInformation));
+		GetUIntElement(GetEleOrder(RecursionNode, MapActiveState)) = QN_Pending;
+
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(RecursionNode, AntecedentQuestionOrder));
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(RecursionNode, AntecedentQuestionOrder), 0));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(RecursionNode, AntecedentQuestionOrder), 1));
+
+		ZeroElementFunction(EmptyElement, RecursionNode);
 
 		SetKRSPollingDrivenZeroRecursionMapFunction(RecursionMap, KRSPDZElement);
 

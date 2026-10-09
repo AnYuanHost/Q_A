@@ -8,6 +8,7 @@
 #include"Language/h.cpp/All_Language.h"
 #include"Math/h.cpp/All_Math.h"
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
 
 #include"Intentionality_CMD.h"
 
@@ -7743,6 +7744,7 @@ namespace Q_A {
 	bool LoadSolutionExecuteCMDMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace QuestionNode_Struct;
 
 		system("cls");
 
@@ -7966,7 +7968,6 @@ namespace Q_A {
 			ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
 
 			MIMap[midI]->MapActive(StreamElement, GetEleOrder(GetEleOrder(Range, 1), SL_SecoundMap));
-
 			ZeroElementFunction(EmptyElement, StreamElement);
 
 			ZeroElementFunction(EmptyElement, IntentionalityElement1);
@@ -8022,6 +8023,8 @@ namespace Q_A {
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionFactory_Struct;
 
+		system("cls");
+
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element ParaOrder;
@@ -8057,16 +8060,25 @@ namespace Q_A {
 
 		SolutionFactoryConstructSecoundNodeOrderFunction(EmptyElement, SolutionFactory);
 
-		SolutionFactoryConstructRealityInformationFunction(EmptyElement, SolutionFactory);
+		SolutionFactorySetSolutionInformationFunction(EmptyElement, SolutionFactory);
 
-		SolutionFactorySecoundNodeOrderInlinkConstructFunction(EmptyElement, SolutionFactory);
-
-		SolutionFactorySecoundNodeOrderAPLinkConstructFunction(EmptyElement, SolutionFactory);
+		
+		SolutionFactoryConstructLoginOutFunction(EmptyElement, SolutionFactory);
 
 
 		SolutionFactoryGetSolutionFunction(SolutionFactory, SolutionElement);
 
+
+		LoginKRSSolutionManagerFunction(SolutionElement, GetEleOrder(GetEleOrder(Domain, Environment::KRSPDZ), KRSPDZ_SolutionManager));
+
+
+		KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, GetEleOrder(Domain, Environment::KRSPDZ));
+
+
 		ReleaseSolutionFactoryFunction(EmptyElement, SolutionFactory);
+
+		getchar();
+		getchar();
 
 		return true;
 	}
@@ -8092,6 +8104,8 @@ namespace Q_A {
 
 	bool SolutionExecuteCMDMainFunction(Element& Domain, Element& Range)
 	{
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace QuestionNode_Struct;
 
 		unsigned int SwitchUInt;
 
@@ -8105,7 +8119,7 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		GetEleOrder(ParaPair, 1) |= SolutionExplain;
+		Element* EleTest = nullptr;
 
 		while (WhileState) {
 
@@ -8116,17 +8130,25 @@ namespace Q_A {
 			switch (SwitchUInt) {
 			case 1:
 
-				GetEleOrder(ParaPair, 0) |= SolutionSuperIndex;
+				GetEleOrder(ParaPair, 0) &= SolutionSuperIndex;
+				GetEleOrder(ParaPair, 1) &= SolutionExplain;
 
 				LoadSolutionExecuteCMDMainFunction(Domain, ParaPair);
 
-				SolutionSuperIndex |= GetEleOrder(ParaPair, 0);
+				SolutionSuperIndex &= GetEleOrder(ParaPair, 0);
+				SolutionExplain &= GetEleOrder(ParaPair, 1);
 
 				break;
 
 			case 2:
 
+				GetEleOrder(ParaPair, 0) &= SolutionSuperIndex;
+				GetEleOrder(ParaPair, 1) &= SolutionExplain;
+
 				SolutionExecuteExecuteCMDMainFunction(Domain, ParaPair);
+
+				SolutionSuperIndex &= GetEleOrder(ParaPair, 0);
+				SolutionExplain &= GetEleOrder(ParaPair, 1);
 
 				break;
 

@@ -120,14 +120,14 @@ namespace Q_A {
 		QuestionNodeConstructMapDomainPollingDrivenFunction(ParaPair,
 			GetEleOrder(GetEleOrder(Range, PD_MapElement), 0));
 
-		QuestionNodeConstructMapMapPollingDrivenFunction(
-			GetEleOrder(GetEleOrder(Range, PD_QuestionNode), MapInformation), 
-			GetEleOrder(GetEleOrder(Range, PD_MapElement), 2)
-		);
-
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, PD_QuestionNode), RangeTree);
 		QuestionNodeConstructMapDomainPollingDrivenFunction(ParaPair,
 			GetEleOrder(GetEleOrder(Range, PD_MapElement), 1));
+
+		QuestionNodeConstructMapMapPollingDrivenFunction(
+			Range, 
+			GetEleOrder(GetEleOrder(Range, PD_MapElement), 2)
+		);
 
 		return true;
 	}
@@ -157,7 +157,52 @@ namespace Q_A {
 
 	bool QuestionNodeConstructMapMapPollingDrivenFunction(Element& Domain, Element& Range)
 	{
-		SuperIndexToElementRQFunction(Domain, Range);
+		using namespace PollingDriven_Struct;
+		using namespace QuestionNode_Struct;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element ZeroElement;
+
+		ZeroElementFunction(EmptyElement, Range);
+
+		if (!NullElementSetTest(GetEleOrder(Domain, PD_PMapSet), NullElementSet)) {
+
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, PD_Map), PD_PMapSet_Map), NullElementSet)) {
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, PD_QuestionNode), MapInformation);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, PD_PMapSet);
+				GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, PD_Map), PD_PMapSet_Map), PD_PMapSet_Select)).MapActive(
+					ParaPair,
+					Range
+				);
+			}
+
+		}
+
+		if (!NullElementSetTest(Range, NullElementSet)) {
+			return true;
+		}
+
+		if (!NullElementSetTest(GetEleOrder(Domain, PD_UMapSet), NullElementSet)) {
+
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, PD_QuestionNode), MapInformation);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, PD_UMapSet);
+			SelectUniversalMapSearcherOrderFunction(ParaPair, Range);
+
+		}
+
+		if (!NullElementSetTest(Range, NullElementSet)) {
+			return true;
+		}
+
+		ElementNameToSuperIndexRQFunction(GetEleOrder(GetEleOrder(Domain, PD_QuestionNode), MapInformation), ZeroElement);
+
+		SuperIndexToElementRQFunction(ZeroElement, Range);
+
+		if (NullElementSetTest(Range, NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
 
 		return true;
 	}
@@ -171,10 +216,12 @@ namespace Q_A {
 		}
 
 		using namespace RQNCMDPD_Domain;
+
 		Element UIntElement;
-		GetUIntElement(UIntElement) = 6;
+		NewUIntElementFunction(EmptyElement, UIntElement);
 
 		Element DomainElement;
+		GetUIntElement(UIntElement) = 6;
 		UIntNewElementOrderFunction(UIntElement, DomainElement);
 
 		GetEleOrder(DomainElement, QuestionTreeNode) |= GetEleOrder(Domain, 0);
@@ -226,19 +273,23 @@ namespace Q_A {
 			}
 		}
 		else {
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 0);
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 1);
-			GetMapElement(GetEleOrder(Domain, EESOccupyMap)).MapActive(
-				GetEleOrder(Domain, EESParameter),
-				GetEleOrder(Domain, EES)
-			);
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0), NullElementSet)) {
 
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 2) |= GetEleOrder(Domain, EES);
-			GetMapElement(GetEleOrder(Domain, EESGetMap)).MapActive(
-				GetEleOrder(Domain, EESParameter),
-				Range
-			);
+				GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0);
+				GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
+				GetMapElement(GetEleOrder(Domain, EESOccupyMap)).MapActive(
+					GetEleOrder(Domain, EESParameter),
+					GetEleOrder(Domain, EES)
+				);
+
+				GetEleOrder(GetEleOrder(Domain, EESParameter), 2) |= GetEleOrder(Domain, EES);
+				GetMapElement(GetEleOrder(Domain, EESGetMap)).MapActive(
+					GetEleOrder(Domain, EESParameter),
+					Range
+				);
+			}
 		}
+
 		return true;
 	}
 
@@ -252,6 +303,7 @@ namespace Q_A {
 
 		using namespace RQNDCMDPD_Domain;
 		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
 		GetUIntElement(UIntElement) = 6;
 
 		Element DomainElement;
@@ -308,19 +360,22 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, Range);
 		}
 		else {
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 0);
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(*(Element*)GetEleOrder(Domain, QuestionTreeNode).KeySpace, 1);
-			GetMapElement(GetEleOrder(Domain, EESRelieveOccupyMap)).MapActive(
-				GetEleOrder(Domain, EESParameter),
-				GetEleOrder(Domain, EES)
-			);
-			
-			GetEleOrder(GetEleOrder(Domain, EESParameter), 2) &= Range;
-			GetMapElement(GetEleOrder(Domain, EESPutMap)).MapActive(
-				GetEleOrder(Domain, EESParameter),
-				GetEleOrder(Domain, EES)
-			);
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0), NullElementSet)) {
+				GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0);
+				GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
+				GetMapElement(GetEleOrder(Domain, EESRelieveOccupyMap)).MapActive(
+					GetEleOrder(Domain, EESParameter),
+					GetEleOrder(Domain, EES)
+				);
+
+				GetEleOrder(GetEleOrder(Domain, EESParameter), 2) &= Range;
+				GetMapElement(GetEleOrder(Domain, EESPutMap)).MapActive(
+					GetEleOrder(Domain, EESParameter),
+					GetEleOrder(Domain, EES)
+				);
+			}
 		}
+
 		return true;
 	}
 
@@ -449,7 +504,7 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), Address / PageSize), Address % PageSize);
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PDOrder), Address / PageSize), Address % PageSize);
 
 		return true;
 	}
@@ -712,8 +767,8 @@ namespace Q_A {
 			throw ExcElement;
 		}
 		
-		ReleaseSolutionFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), AimAddress / PageSize), AimAddress % PageSize));
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEnd))++;
+		ReleasePollingDrivenFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, PDOrder), AimAddress / PageSize), AimAddress % PageSize));
+		GetUIntElement(GetEleOrder(GetEleOrder(Range, PDOrderParameter), PDOrderEmptySize))++;
 
 		return true;
 	}

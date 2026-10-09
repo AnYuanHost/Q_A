@@ -33,7 +33,7 @@ namespace Q_A {
 	constexpr unsigned int KRSPDZ_OrderNumber = 9;
 		constexpr unsigned int KRSPDZ_QuestionMap		= 0;
 		constexpr unsigned int KRSPDZ_EES				= 1;
-		constexpr unsigned int KRSPDZ_PDOrder			= 2;
+		constexpr unsigned int KRSPDZ_PDManager			= 2;
 		constexpr unsigned int KRSPDZ_ActiveMap			= 3;
 		constexpr unsigned int KRSPDZ_UMapSet			= 4;
 		constexpr unsigned int KRSPDZ_PMapSet			= 5;
@@ -44,11 +44,12 @@ namespace Q_A {
 		constexpr unsigned int KRSPDZ_Map				= 8;
 			constexpr unsigned int KRSPDZ_EES_Map				= 0;
 				constexpr unsigned int KRSPDZ_EES_Get					= 0;
-				constexpr unsigned int KRSPDZ_EES_Put					= 1;
-				constexpr unsigned int KRSPDZ_EES_Occupy				= 2;
-				constexpr unsigned int KRSPDZ_EES_RelieveOccupy			= 3;
-				constexpr unsigned int KRSPDZ_EES_Login					= 4;
-				constexpr unsigned int KRSPDZ_EES_Logout				= 5;
+				constexpr unsigned int KRSPDZ_EES_Read					= 1;
+				constexpr unsigned int KRSPDZ_EES_Put					= 2;
+				constexpr unsigned int KRSPDZ_EES_Occupy				= 3;
+				constexpr unsigned int KRSPDZ_EES_RelieveOccupy			= 4;
+				constexpr unsigned int KRSPDZ_EES_Login					= 5;
+				constexpr unsigned int KRSPDZ_EES_Logout				= 6;
 			constexpr unsigned int KRSPDZ_PMapSet_Map			= 1;
 				constexpr unsigned int KRSPDZ_PMapSet_Select			= 0;
 			constexpr unsigned int KRSPDZ_Thread_Map			= 2;
@@ -85,6 +86,22 @@ namespace Q_A {
 	bool SetKRSPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range);
 
 	extern Map SetKRSPollingDrivenZeroRecursionMap;
+
+	bool ConstructKRSPollingDrivenZeroEESMapFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructKRSPollingDrivenZeroEESMap;
+
+	bool SetKRSPollingDrivenZeroEESMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetKRSPollingDrivenZeroEESMap;
+
+	bool ConstructKRSPollingDrivenZeroThreadMapFunction(Element& Domain, Element& Range);
+
+	extern Map ConstructKRSPollingDirvenZeroThreadMap;
+
+	bool SetKRSPollingDrivenZeroThreadMapFunction(Element& Domain, Element& Range);
+
+	extern Map SetKRSPollingDrivneZeroThreadMap;
 
 	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range);
 

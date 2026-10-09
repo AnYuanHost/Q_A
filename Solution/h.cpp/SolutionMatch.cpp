@@ -1707,7 +1707,7 @@ namespace Q_A{
 
 				Node |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, RCSLMIOF_Solution), Solution_AddNode), Offset);
 
-				for (midK = 0; midK < GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)); midK++) {
+				for (midK = 0; midK < GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)); midK += 2) {
 
 					Address = GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midK * 2));
 

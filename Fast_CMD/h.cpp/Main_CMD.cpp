@@ -66,6 +66,13 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
 		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::AddressCreater));
 
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_PollingDrivenZero;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::KRSPDZ));
+
 		return true;
 	}
 

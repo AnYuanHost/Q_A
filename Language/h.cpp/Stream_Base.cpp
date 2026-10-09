@@ -251,10 +251,12 @@ namespace Q_A {
 		
 		ResizeElementFunction(UIntElement, Range);
 
-		memcpy_s(Range.KeySpace,
-			GetUIntElement(UIntElement),
-			(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int)),
-			GetUIntElement(UIntElement));
+		if (GetUIntElement(UIntElement) != 0) {
+			memcpy_s(Range.KeySpace,
+				GetUIntElement(UIntElement),
+				(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int)),
+				GetUIntElement(UIntElement));
+		}
 
 		return true;
 	}
@@ -264,10 +266,13 @@ namespace Q_A {
 	bool StreamPutElementFunction(Element& Domain, Element& Range)
 	{
 		*(unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1))) = GetEleOrder(Domain, 0).Size;
-		memcpy_s(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int),
-			GetEleOrder(Domain, 0).Size,
-			GetEleOrder(Domain, 0).KeySpace,
-			GetEleOrder(Domain, 0).Size);
+
+		if (GetEleOrder(Domain, 0).Size != 0) {
+			memcpy_s(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)) + sizeof(unsigned int),
+				GetEleOrder(Domain, 0).Size,
+				GetEleOrder(Domain, 0).KeySpace,
+				GetEleOrder(Domain, 0).Size);
+		}
 
 		return true;
 	}

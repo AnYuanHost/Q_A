@@ -953,7 +953,8 @@ namespace Q_A {
 		}
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLPD_Parameter), SLPD_PageSize));
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), SLPD_Order), Address / PageSize), (Address % PageSize) * SLPD_OrderSize + SLPD_Information);
+
+		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLPD_Order), Address / PageSize), (Address % PageSize) * SLPD_OrderSize + SLPD_Information);
 
 		return true;
 	}
@@ -1260,7 +1261,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= Domain;
 			GetEleOrder(ParaOrder, 1) |= Offset;
-			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+			StreamGetElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, SLPD_Order), Address / PageSize), (Address % PageSize) * SLPD_OrderSize + SLPD_BaseInformation));
 
 			GetUIntElement(Offset) += sizeof(unsigned int)
@@ -1268,7 +1269,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= Domain;
 			GetEleOrder(ParaOrder, 1) |= Offset;
-			StreamReadElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
+			StreamGetElementFunction(ParaOrder, GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, SLPD_Order), Address / PageSize), (Address % PageSize) * SLPD_OrderSize + SLPD_ContextInformation));
 
 			GetUIntElement(Offset) += sizeof(unsigned int)
@@ -1295,12 +1296,11 @@ namespace Q_A {
 	{
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
 		unsigned int PageEnd = GetEleOrderSize(GetEleOrder(Domain, SLPD_Order));
 		unsigned int midI;
-
-		for (midI = 0; midI < PageEnd; midI++) {
-			CopyElementOrderFunction(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI), GetEleOrder(GetEleOrder(Range, SLPD_Order), midI));
-		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_End)) =
 			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_End));
@@ -1308,6 +1308,17 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_PageSize));
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_ExpandSize)) =
 			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_ExpandSize));
+
+		GetUIntElement(UIntElement) = PageEnd;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLPD_Order));
+
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_PageSize)) * SLPD_OrderSize;
+
+		for (midI = 0; midI < PageEnd; midI++) {
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_Order), midI));
+
+			CopyElementOrderFunction(GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI), GetEleOrder(GetEleOrder(Range, SLPD_Order), midI));
+		}
 
 		return true;
 	}
@@ -2730,7 +2741,7 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= Domain;
 			GetEleOrder(ParaOrder, 1) |= Offset;
-			StreamReadElementFunction(ParaOrder, GetEleOrder(NodeElement, MapInformation));
+			StreamGetElementFunction(ParaOrder, GetEleOrder(NodeElement, MapInformation));
 
 			GetUIntElement(Offset) += GetEleOrder(NodeElement, MapInformation).Size + sizeof(unsigned int);
 
@@ -2760,7 +2771,7 @@ namespace Q_A {
 		unsigned int midI, midJ;
 		unsigned int Offset;
 
-		unsigned int UIntNumber = 1;
+		unsigned int UIntNumber = 0;
 		for (midI = 0; midI < End; midI++) {
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
@@ -2769,11 +2780,11 @@ namespace Q_A {
 
 			UIntNumber++;
 
-			UIntNumber += GetEleOrderSize(GetEleOrder(Domain, AntecedentQuestionOrder));
+			UIntNumber += GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder));
 
 			UIntNumber++;
 
-			UIntNumber += GetEleOrderSize(GetEleOrder(Domain, PostQuestionOrder));
+			UIntNumber += GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder));
 
 			ZeroElementFunction(EmptyElement, Node);
 		}
@@ -2783,8 +2794,7 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = UIntNumber;
 		ResizeElementFunction(UIntElement, Range);
 
-		((unsigned int*)Range.KeySpace)[0] = End;
-		Offset = 1;
+		Offset = 0;
 		
 		for (midI = 0; midI < End; midI++) {
 			GetUIntElement(UIntElement) = midI;
@@ -2792,14 +2802,14 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= Domain;
 			ReadSolutionLanguageNodeOrderFunction(ParaPair, Node);
 
-			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Domain, AntecedentQuestionOrder)) >> 1;
-			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Domain, AntecedentQuestionOrder)); midJ++) {
-				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, AntecedentQuestionOrder), midJ));
+			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder)) >> 1;
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder)); midJ++) {
+				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ));
 			}
 
-			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Domain, PostQuestionOrder)) >> 1;
-			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Domain, PostQuestionOrder)); midJ++) {
-				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, PostQuestionOrder), midJ));
+			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)) >> 1;
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)); midJ++) {
+				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ));
 			}
 
 			ZeroElementFunction(EmptyElement, Node);
@@ -2935,17 +2945,17 @@ namespace Q_A {
 
 	bool RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(Element& Domain, Element& Range)
 	{
+		GetUIntElement(Range) += sizeof(unsigned int);
+
 		unsigned int midI;
 
 		if (Domain.Size == 0) {
-			GetUIntElement(Range) += sizeof(unsigned int) +
-				GetEleOrder(Domain, 1).Size + sizeof(unsigned int);
+			GetUIntElement(Range) += GetEleOrder(Domain, 1).Size + sizeof(unsigned int);
 			return true;
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(Domain); midI++) {
 			if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
-				GetUIntElement(Range) += sizeof(unsigned int);
 				RecursionSolutionLanguageNodeOrderParameterDataLengthCalculateFunction(GetEleOrder(Domain, midI), Range);
 			}
 			else {
@@ -2966,11 +2976,11 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
+		*((unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = GetEleOrderSize(GetEleOrder(Domain, 0));
+
+		GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
+
 		if (GetEleOrder(Domain, 0).Size == 0) {
-			*((unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = 0;
-
-			GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
-
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
 			StreamPutElementFunction(ParaPair, Range);
@@ -2982,9 +2992,6 @@ namespace Q_A {
 
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 0)); midI++) {
 			if (ElementOrderSetTest(GetEleOrder(Domain, midI), ElementOrderSet)) {
-					
-				(*(unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 0), midI));
-				GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
 
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), midI);
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
@@ -3021,7 +3028,9 @@ namespace Q_A {
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-			StreamReadElementFunction(ParaOrder, GetEleOrder(Range, 1));
+			StreamGetElementFunction(ParaOrder, GetEleOrder(Range, 1));
+
+			Element* EleTest = &GetEleOrder(Range, 1);
 
 			GetUIntElement(GetEleOrder(Domain, 1)) += GetEleOrder(Range, 1).Size + sizeof(unsigned int);
 
@@ -3061,7 +3070,7 @@ namespace Q_A {
 		Element Offset;
 		NewUIntElementFunction(EmptyElement, Offset);
 
-		GetUIntElement(Offset) = sizeof(unsigned int);
+		GetUIntElement(Offset) = 0;
 
 		Element Node;
 
@@ -3124,9 +3133,11 @@ namespace Q_A {
 		Element ParaDomain;
 		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, ParaDomain);
+		Element Offset;
+		NewUIntElementFunction(EmptyElement, Offset);
 
 		GetEleOrder(ParaDomain, 0) |= Domain;
-		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaDomain, 1));
+		GetEleOrder(ParaDomain, 1) |= Offset;
 
 		Element Node;
 
@@ -3142,8 +3153,6 @@ namespace Q_A {
 
 			ZeroElementFunction(EmptyElement, Node);
 		}
-
-		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaDomain, 1));
 
 		return true;
 	}
@@ -3278,7 +3287,7 @@ namespace Q_A {
 		unsigned int midI;
 
 		for (midI = 0; midI < End; midI++) {
-			Length += GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_OrderSize + SLCD_Information).Size + sizeof(unsigned int);
+			Length += GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLCD_Order), midI / PageSize), (midI % PageSize) * SLCD_OrderSize + SLCD_Information).Size + sizeof(unsigned int);
 		}
 
 		GetUIntElement(UIntElement) = Length;
@@ -3289,11 +3298,11 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = sizeof(unsigned int);
 
 		for (midI = 0; midI < End; midI++) {
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_OrderSize + SLCD_Information);
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLCD_Order), midI / PageSize), (midI % PageSize) * SLCD_OrderSize + SLCD_Information);
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			StreamPutElementFunction(ParaPair, Range);
 
-			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLCD_PageOrder), midI / PageSize), (midI % PageSize) * SLCD_OrderSize + SLCD_Information).Size;
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLCD_Order), midI / PageSize), (midI % PageSize) * SLCD_OrderSize + SLCD_Information).Size;
 		}
 
 		return true;
@@ -3455,7 +3464,7 @@ namespace Q_A {
 
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
-				if (ElementOrderSetTest(GetEleOrder(Ele, SLCD_PageOrder), ElementOrderSet) &&
+				if (ElementOrderSetTest(GetEleOrder(Ele, SLCD_Order), ElementOrderSet) &&
 					ElementOrderSetTest(GetEleOrder(Ele, SLCD_Parameter), ElementOrderSet)) {
 					if (GetEleOrderSize(GetEleOrder(Ele, SLCD_Parameter)) == 3) {
 						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, SLCD_Parameter), SLCD_End), UIntSet) &&
@@ -3500,12 +3509,12 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
 
 		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_ExpandSize));
-		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLCD_PageOrder));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLCD_Order));
 
 		GetUIntElement(UIntElement) = PageSize * SLCD_OrderSize;
 
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_ExpandSize)); midI++) {
-			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midI));
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLCD_Order), midI));
 		}
 
 		return true;
@@ -3537,7 +3546,7 @@ namespace Q_A {
 
 			Address = (Start + End) / 2;
 
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_PageOrder), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_Information);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_Information);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement) == true) {
 				GetUIntElement(Range) = Address;
@@ -3580,17 +3589,17 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_End));
 
-		if (End % PageSize == 0 && End / PageSize == GetEleOrderSize(GetEleOrder(Range, SLCD_PageOrder))) {
+		if (End % PageSize == 0 && End / PageSize == GetEleOrderSize(GetEleOrder(Range, SLCD_Order))) {
 			Element NewOrder;
 
-			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, SLCD_PageOrder)) +
+			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, SLCD_Order)) +
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_ExpandSize));
 
 			UIntNewElementOrderFunction(UIntElement, NewOrder);
 
 			unsigned int midI;
-			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLCD_PageOrder)); midI++) {
-				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midI);
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLCD_Order)); midI++) {
+				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, SLCD_Order), midI);
 			}
 
 			GetUIntElement(UIntElement) = PageSize * SLCD_OrderSize;
@@ -3598,11 +3607,11 @@ namespace Q_A {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
 			}
 
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLCD_PageOrder));
-			GetEleOrder(Range, SLCD_PageOrder) &= NewOrder;
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLCD_Order));
+			GetEleOrder(Range, SLCD_Order) &= NewOrder;
 		}
 
-		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), End / PageSize), (End % PageSize) * SLCD_OrderSize + SLCD_Information));
+		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), End / PageSize), (End % PageSize) * SLCD_OrderSize + SLCD_Information));
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_End))++;
 
@@ -3724,7 +3733,7 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Parameter), SLCD_PageSize));
 
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), SLCD_PageOrder), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+			Domain, 1), SLCD_Order), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
 
 		return true;
 	}
@@ -3739,7 +3748,7 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Parameter), SLCD_PageSize));
 
 		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), SLCD_PageOrder), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+			Domain, 1), SLCD_Order), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
 
 		return true;
 	}
@@ -3754,7 +3763,7 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
 
 		GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, SLCD_PageOrder), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex)
+			Range, SLCD_Order), Address / PageSize), (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex)
 			&= GetEleOrder(Domain, 1);
 
 		return true;
@@ -3781,15 +3790,15 @@ namespace Q_A {
 		for (midI = 1; midI < End; midI++) {
 			SwapState = true;
 			for (midJ = End - 1; midJ >= midI; midJ--) {
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midJ / PageSize), (midJ % PageSize) * SLCD_OrderSize + SLCD_Information);
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information);
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), midJ / PageSize), (midJ % PageSize) * SLCD_OrderSize + SLCD_Information);
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information);
 				StreamLexicographicalOrderBeforeFunction(ParaPair, BoolElement);
 				if (GetBoolElement(BoolElement)) {
 					SwapState = false;
-					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midJ / PageSize), (midJ % PageSize) * SLCD_OrderSize + SLCD_Information),
-						GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information));
-					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midJ / PageSize), (midJ % PageSize) * SLCD_OrderSize + SLCD_SuperIndex),
-						GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
+					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), midJ / PageSize), (midJ % PageSize) * SLCD_OrderSize + SLCD_Information),
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information));
+					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), midJ / PageSize), (midJ % PageSize) * SLCD_OrderSize + SLCD_SuperIndex),
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
 				}
 			}
 			if (SwapState) {
@@ -3870,7 +3879,7 @@ namespace Q_A {
 			}
 
 			GetFstreamElement(Domain) >> GetUIntElement(InUInt);
-			UIntToSuperIndexFunction(InUInt, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
+			UIntToSuperIndexFunction(InUInt, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MPContext), SLCD_Order), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
@@ -3918,7 +3927,7 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, Information);
 			}
 
-			CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MPContext), SLCD_PageOrder), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_BaseInformation));
+			CopyElementFunction(Information, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_MPContext), SLCD_Order), GetUIntElement(UIntElement) / PageSize), (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_BaseInformation));
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
@@ -3967,7 +3976,7 @@ namespace Q_A {
 			Address = GetUIntElement(UIntElement);
 
 			GetUIntElement(Offset) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(
-				Range, SLCD_PageOrder), Address / PageSize), (Address % PageSize) * SLCD_PageSize + SLCD_Information).Size;
+				Range, SLCD_Order), Address / PageSize), (Address % PageSize) * SLCD_PageSize + SLCD_Information).Size;
 
 			ZeroElementFunction(EmptyElement, StreamElement);
 		}
@@ -3981,17 +3990,11 @@ namespace Q_A {
 	{
 		using namespace SolutionLanguageContextDictionaries_Struct;
 
-		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, SLCD_PageOrder));
+		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, SLCD_Order));
 		unsigned int midI;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-
-		GetUIntElement(UIntElement) = OrderSize;
-
-		for (midI = 0; midI < OrderSize; midI++) {
-			CopyElementOrderFunction(GetEleOrder(GetEleOrder(Domain, SLCD_PageOrder), midI), GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midI));
-		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_End)) =
 			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLCD_Parameter), SLCD_End));
@@ -3999,6 +4002,13 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLCD_Parameter), SLCD_PageSize));
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_ExpandSize)) =
 			GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLCD_Parameter), SLCD_ExpandSize));
+
+		GetUIntElement(UIntElement) = OrderSize;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SLCD_Order));
+
+		for (midI = 0; midI < OrderSize; midI++) {
+			CopyElementOrderFunction(GetEleOrder(GetEleOrder(Domain, SLCD_Order), midI), GetEleOrder(GetEleOrder(Range, SLCD_Order), midI));
+		}
 
 		return true;
 	}
@@ -4012,13 +4022,13 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
 
 		unsigned int midI, midJ;
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLCD_PageOrder)); midI++) {
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLCD_Order)); midI++) {
 			for (midJ = 0; midJ < PageSize * SLCD_OrderSize; midJ++) {
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midI), midJ));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), midI), midJ));
 			}
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLCD_PageOrder), midI));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLCD_Order), midI));
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLCD_PageOrder));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SLCD_Order));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_End));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_ExpandSize));
