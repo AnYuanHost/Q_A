@@ -117,7 +117,7 @@ namespace Q_A {
         Element BoolElement;
         NewBoolElementFunction(EmptyElement, BoolElement);
 
-        for (midI = UCHAR_MAX + 1; midI > UIntAddress; midI--) {
+        for (midI = UCHAR_MAX; midI > UIntAddress; midI--) {
             GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (UIntAddress * 3) + 1);
             LeastAddress = UIntAddress;
             BoolState = true;
@@ -429,7 +429,7 @@ namespace Q_A {
     {
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SEES_8Bit_SuperIndex));
 
-        for (unsigned int midI = 0; midI <= UCHAR_MAX; midI++) {
+        for (unsigned int midI = 0; midI < UCHAR_MAX; midI++) {
             ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), midI * 3));
             ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midI * 3) + 1));
             ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SEES_8Bit_Order), (midI * 3) + 2));

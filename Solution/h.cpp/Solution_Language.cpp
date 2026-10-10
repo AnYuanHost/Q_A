@@ -182,7 +182,6 @@ namespace Q_A {
 		if (InChar == '[') {
 			std::cout << "[\n";
 
-			InChar = GetFstreamElement(Domain).get();
 			GetBoolElement(Range) = Parallel_State;
 		}
 		else {
@@ -1439,15 +1438,13 @@ namespace Q_A {
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
 		Element ParaOrder;
-		GetUIntElement(UIntElement) = 4;
+		GetUIntElement(UIntElement) = 5;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
 		NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, 3));
 
 		Element ParallelLink;
 		Element ParallelNextLink;
-
-		Element NewOrder;
 
 		FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 		
@@ -1489,35 +1486,27 @@ namespace Q_A {
 
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-				GetEleOrder(ParaOrder, 2) |= ParallelLink;
+				GetEleOrder(ParaOrder, 2) &= ParallelLink;
+				GetEleOrder(ParaOrder, 4) &= ParallelNextLink;
 				FstreamConstructSolutionSerialFunction(ParaOrder, Range);
 			}
 			else {
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-				GetEleOrder(ParaOrder, 2) |= ParallelLink;
+				GetEleOrder(ParaOrder, 2) &= ParallelLink;
+				GetEleOrder(ParaOrder, 4) &= ParallelNextLink;
 				FstreamConstructSolutionParallelFunction(ParaOrder, Range);
-
-				for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
-				}
-				ReleaseElementFunction(EmptyElement, ParallelLink);
-
-				ParallelLink &= ParallelNextLink;
 			}
 
-			GetUIntElement(UIntElement) = GetEleOrderSize(ParallelNextLink) + 1;
-			UIntNewElementOrderFunction(UIntElement, NewOrder);
+			ParallelLink &= GetEleOrder(ParaOrder, 2);
+			ParallelNextLink &= GetEleOrder(ParaOrder, 4);
 
-			for (midI = 0; midI < GetEleOrderSize(ParallelNextLink); midI++) {
-				GetEleOrder(NewOrder, midI) &= GetEleOrder(ParallelNextLink, midI);
+			for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
 			}
+			ReleaseElementFunction(EmptyElement, ParallelLink);
 
-			NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midI));
-			GetUIntElement(GetEleOrder(NewOrder, midI)) = GetUIntElement(GetEleOrder(ParaOrder, 3));
-
-			ReleaseElementFunction(EmptyElement, ParallelNextLink);
-
+			ParallelLink &= ParallelNextLink;
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
@@ -1725,6 +1714,8 @@ namespace Q_A {
 
 		GetFstreamElement(GetEleOrder(Domain, 0)) >> GetStringElement(StringElement);
 
+		std::cout << GetStringElement(StringElement) << std::endl;
+
 		StringToStreamFunction(StringElement, GetEleOrder(NewNode, MapInformation));
 
 		unsigned int midI, midJ;
@@ -1750,14 +1741,14 @@ namespace Q_A {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
 				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ + 1));
 
-				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1));
-				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2 + 1));
 
 				GetUIntElement(GetEleOrder(NewOrder, midJ)) = GetUIntElement(GetEleOrder(Domain, 3));
 				GetUIntElement(GetEleOrder(NewOrder, midJ + 1)) = midI;
 
-				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1)) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 2), midI));
-				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1)) = midJ >> 1;
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2)) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 2), midI));
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2 + 1)) = midJ >> 1;
 
 				ReleaseElementFunction(EmptyElement, GetEleOrder(LastNode, PostQuestionOrder));
 
@@ -1802,7 +1793,7 @@ namespace Q_A {
 			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 2)); midI++) {
 				GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, 2), midI);
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
-				ReadQuestionFlowMapFunction(ParaOrder, LastNode);
+				ReadSolutionLanguageNodeOrderFunction(ParaOrder, LastNode);
 
 				GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(LastNode, PostQuestionOrder)) + 2;
 				UIntNewElementOrderFunction(UIntElement, NewOrder);
@@ -1814,17 +1805,16 @@ namespace Q_A {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
 				NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ + 1));
 
-				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1));
-				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2 + 1));
 
 				GetUIntElement(GetEleOrder(NewOrder, midJ)) = GetUIntElement(GetEleOrder(Domain, 3));
 				GetUIntElement(GetEleOrder(NewOrder, midJ + 1)) = midI;
 
-				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI << 1)) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 2), midI));
-				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), (midI << 1) | 0x1)) = midJ >> 1;
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2)) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, 2), midI));
+				GetUIntElement(GetEleOrder(GetEleOrder(NewNode, AntecedentQuestionOrder), midI * 2 + 1)) = midJ >> 1;
 
 				ReleaseElementFunction(EmptyElement, GetEleOrder(LastNode, PostQuestionOrder));
-
 				GetEleOrder(LastNode, PostQuestionOrder) &= NewOrder;
 
 				ZeroElementFunction(EmptyElement, LastNode);
@@ -1874,6 +1864,13 @@ namespace Q_A {
 
 		ZeroElementFunction(EmptyElement, NewNode);
 
+		GetUIntElement(UIntElement) = 1;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Domain, 4));
+
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Domain, 4), 0));
+
+		GetUIntElement(GetEleOrder(GetEleOrder(Domain, 4), 0)) = GetUIntElement(GetEleOrder(Domain, 3));
+
 		return true;
 	}
 
@@ -1889,7 +1886,7 @@ namespace Q_A {
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
 		Element ParaOrder;
-		GetUIntElement(UIntElement) = 4;
+		GetUIntElement(UIntElement) = 5;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
 		Element ParallelLink;
@@ -1899,19 +1896,14 @@ namespace Q_A {
 
 		char InChar;
 
-		bool ParallelState = false;
-
 		bool WhileState = true;
 
-		unsigned int midI;
+		bool FirstState = true;
 
-		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 2));
-		UIntNewElementOrderFunction(UIntElement, ParallelLink);
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 2)); midI++) {
-			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, 2), midI), GetEleOrder(ParallelLink, midI));
-		}
+		unsigned int midI, midJ;
 
 		while (WhileState) {
+
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
 
 			FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
@@ -1922,51 +1914,93 @@ namespace Q_A {
 
 				std::cout << "]\n";
 
+				FirstState = true;
+
 				InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
 
-				for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
-				}
-				ReleaseElementFunction(EmptyElement, ParallelLink);
+				GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, 4)) + GetEleOrderSize(ParallelLink);
+				UIntNewElementOrderFunction(UIntElement, NewOrder);
 
-				for (midI = 0; midI < GetEleOrderSize(ParallelNextLink); midI++) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelNextLink, midI));
+				for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, 4)); midI++) {
+					GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Domain, 4), midI);
 				}
-				ReleaseElementFunction(EmptyElement, ParallelNextLink);
+				for (midI, midJ = 0; midI < GetEleOrderSize(NewOrder); midI++, midJ++) {
+					GetEleOrder(NewOrder, midI) &= GetEleOrder(ParallelLink, midJ);
+				}
+
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 4));
+				GetEleOrder(Domain, 4) &= NewOrder;
+
+				ReleaseElementFunction(EmptyElement, ParallelLink);
 
 				break;
 			}
 			else {
 				if (InChar == '[') {
-					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
-					GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-					GetEleOrder(ParaOrder, 2) |= ParallelLink;
-					GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
-					FstreamConstructSolutionParallelFunction(ParaOrder, Range);
 
-					GetUIntElement(UIntElement) = GetEleOrderSize(ParallelNextLink) + 1;
-					UIntNewElementOrderFunction(UIntElement, NewOrder);
-					
-					for (midI = 0; midI < GetEleOrderSize(ParallelNextLink); midI++) {
-						GetEleOrder(NewOrder, midI) &= GetEleOrder(ParallelNextLink, midI);
+					if (FirstState == true) {
+
+						FirstState = false;
+
+						InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();
+
+						FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+						FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
+						GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+						GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+						GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, 2);
+						GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
+						GetEleOrder(ParaOrder, 4) &= ParallelNextLink;
+						FstreamConstructSolutionSerialFunction(ParaOrder, Range);
+
+						ParallelNextLink &= GetEleOrder(ParaOrder, 4);
+
+						ParallelLink &= ParallelNextLink;
 					}
-					NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midI));
-					GetUIntElement(GetEleOrder(NewOrder, midI)) = GetUIntElement(GetEleOrder(Domain, 3));
+					else {
 
-					ParallelState = true;
+						std::cout << "[\n";
 
+						GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+						GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+						GetEleOrder(ParaOrder, 2) &= ParallelLink;
+						GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
+						GetEleOrder(ParaOrder, 4) &= ParallelNextLink;
+						FstreamConstructSolutionParallelFunction(ParaOrder, Range);
+
+						ParallelLink &= GetEleOrder(ParaOrder, 2);
+						ParallelNextLink &= GetEleOrder(ParaOrder, 4);
+
+						for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
+							ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
+						}
+						ReleaseElementFunction(EmptyElement, ParallelLink);
+
+						ParallelLink &= ParallelNextLink;
+					}
 				}
 				else {
+
+					if (FirstState) {
+						WhileState = false;
+						continue;
+					}
+
+					FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
+
+					FstreamSolutionLanguageEOFTestFunction(GetEleOrder(Domain, 0), BoolElement);
+
 					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 					GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
-					GetEleOrder(ParaOrder, 2) |= ParallelLink;
+					GetEleOrder(ParaOrder, 2) &= ParallelLink;
 					GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, 3);
+					GetEleOrder(ParaOrder, 4) &= ParallelNextLink;
 					FstreamConstructSolutionSerialFunction(ParaOrder, Range);
 
-					GetUIntElement(UIntElement) = 1;
-					UIntNewElementOrderFunction(UIntElement, ParallelNextLink);
-					NewUIntElementFunction(EmptyElement, GetEleOrder(ParallelNextLink, 0));
-					GetUIntElement(GetEleOrder(ParallelNextLink, 0)) = GetUIntElement(GetEleOrder(Domain, 3));
+					ParallelLink &= GetEleOrder(ParaOrder, 2);
+					ParallelNextLink &= GetEleOrder(ParaOrder, 4);
 
 					for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
 						ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
@@ -2802,12 +2836,12 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= Domain;
 			ReadSolutionLanguageNodeOrderFunction(ParaPair, Node);
 
-			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder)) >> 1;
+			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder));
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, AntecedentQuestionOrder)); midJ++) {
 				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Node, AntecedentQuestionOrder), midJ));
 			}
 
-			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)) >> 1;
+			((unsigned int*)Range.KeySpace)[Offset++] = GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder));
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(Node, PostQuestionOrder)); midJ++) {
 				((unsigned int*)Range.KeySpace)[Offset++] = GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ));
 			}
@@ -2860,7 +2894,7 @@ namespace Q_A {
 			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Node, PostQuestionOrder));
 			for (midJ = 0; midJ < OrderSize; midJ++) {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ));
-				GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ)) = ((unsigned int*)Node.KeySpace)[Offset++];
+				GetUIntElement(GetEleOrder(GetEleOrder(Node, PostQuestionOrder), midJ)) = ((unsigned int*)Domain.KeySpace)[Offset++];
 			}
 			
 			ZeroElementFunction(EmptyElement, Node);

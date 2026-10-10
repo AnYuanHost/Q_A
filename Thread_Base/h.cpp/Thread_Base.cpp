@@ -23,6 +23,7 @@ namespace Q_A {
 		ActiveMapExecuteFunction(EmptyElement, Domain);
 
 		GetBoolElement(Range) = true;
+
 		return true;
 	}
 

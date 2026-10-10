@@ -6272,6 +6272,9 @@ namespace Q_A {
 
 		ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SolutionExplain);
 
+		getchar();
+		getchar();
+
 		return true;
 	}
 

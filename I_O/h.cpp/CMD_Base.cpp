@@ -19,7 +19,6 @@ namespace Q_A {
 		return true;
 	}
 
-
 	Map CMDPutLine(&StringSet, &NullElementSet, CMDPutLineFunction);
 
 	bool CMDPutHelloWorldFunction(Element& Domain, Element& Range)
