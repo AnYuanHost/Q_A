@@ -17,6 +17,7 @@ namespace Q_A {
 		InitializeKRSPollingDrivenZero_MapSearcherFunction(EmptyElement, EmptyElement);
 		InitializePollingDrivenZeroZeroMapSuperIndexFunction(EmptyElement, EmptyElement);
 		NewUniversalMapSearcherOrderFunction(EmptyElement, UniversalMapSearcherElement);
+		InitializeEmptyElementNameFunction(EmptyElement, EmptyElement);
 
 		return true;
 	}
@@ -44,9 +45,6 @@ namespace Q_A {
 
 		Element KRSPDZElement;
 		NewKRSPollingDrivenZeroFunction(EmptyElement, KRSPDZElement);
-
-		ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement, ZeroElement);
-		SetKRSPollingDrivenZeroEESMapFunction(ZeroElement, KRSPDZElement);
 
 		ConstructKRSPollingDrivenZeroThreadMapFunction(EmptyElement, ZeroElement);
 		SetKRSPollingDrivenZeroThreadMapFunction(ZeroElement, KRSPDZElement);
@@ -90,7 +88,6 @@ namespace Q_A {
 		Element EnvironmentElement;
 		NewElementEnvironmentFunction(EmptyElement, EnvironmentElement);
 
-		Element EESElement;
 		NewElementEnvironmentSearcherFunction(EmptyElement, GetEleOrder(Range, EES));
 
 		GetEleOrder(ParaOrder, 0) |= EnvironmentElement;
@@ -103,7 +100,7 @@ namespace Q_A {
 
 		LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
 
-		GetUIntElement(UIntElement) = 0;
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
 		UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParaOrder, 0));
 
 		GetEleOrder(ParaOrder, 1) |= _8BitSubEES;
@@ -111,6 +108,19 @@ namespace Q_A {
 		LoginSubEESEESFunction(ParaOrder, GetEleOrder(Range, EES));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+
+		Element LexSubEES;
+		NewLexOrderEESDefaultParameterFunction(EmptyElement, ZeroElement);
+		NewLexOrderEESFunction(ZeroElement, LexSubEES);
+
+		Element LexSubEESSuperIndex;
+		ApplySubEESSuperIndexFunction(GetEleOrder(Range, EES), LexSubEESSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) |= LexSubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) &= LexSubEES;
+		LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+
+		LoginSubEESEESFunction(ParaOrder, GetEleOrder(Range, EES));
 
 		Element _8BitSuperIndex;
 		GetUIntElement(UIntElement) = 0;
@@ -149,8 +159,8 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 2) |= EnvironmentElement;
 		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
 
-		GetEleOrder(ParaOrder, 0) |= EESElement;
-		LoginEESMapFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Range, EES);
+		ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
 		SetKRSPollingDrivenZeroEESFunction(ParaOrder, KRSPDZElement);
 
 		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_PollingDrivenZero;
@@ -173,6 +183,16 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= _8BitElement;
 		GetEleOrder(ParaOrder, 2) &= AddressCreater;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_FirstContextSuperIndex;
+		GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+
+		GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) &= LexSubEESSuperIndex;
 		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
 
 		ZeroElementFunction(EmptyElement, _8BitSuperIndex);

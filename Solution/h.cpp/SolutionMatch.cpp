@@ -2013,7 +2013,7 @@ namespace Q_A{
 		return true;
 	}
 
-	Set SolutioMatchInformationManager(EmptyElement, SolutionMatchInformationManagerTest);
+	Set SolutionMatchInformationManager(EmptyElement, SolutionMatchInformationManagerTest);
 
 	bool NewSolutionMatchInformationManagerFunction(Element& Domain, Element& Range)
 	{
@@ -3134,7 +3134,7 @@ namespace Q_A{
 		return true;
 	}
 
-	Map SMFRMLevelAddressCalculate(&ElementOrderSet, &SolutionMapMatchAddressOrder, SMFRMFLevelAddressCalculateFunction);
+	Map SMFRMFLevelAddressCalculate(&ElementOrderSet, &SolutionMapMatchAddressOrder, SMFRMFLevelAddressCalculateFunction);
 
 	bool SMFRMFLinkTestFunction(Element& Domain, Element& Range)
 	{

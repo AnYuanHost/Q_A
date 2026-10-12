@@ -114,6 +114,10 @@ constexpr unsigned int		EESGetMap		= 4;
 
 	extern Map GetEESEnvironment;
 
+	bool ApplySubEESSuperIndexFunction(Element& Domain, Element& Range);
+
+	extern Map ApplySubEESSuperIndex;
+
 	bool LoginSubEESEESFunction(Element& Domain, Element& Range);
 
 	extern Map LoginSubEESEES;

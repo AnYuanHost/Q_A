@@ -98,7 +98,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SortIntentiopnalityMapManager(&NullElementSet, &IntentionalityMapManager, SortIntentionalityMapManagerFunction);
+	Map SortIntentionalityMapManager(&NullElementSet, &IntentionalityMapManager, SortIntentionalityMapManagerFunction);
 
 	bool FstreamStructIntentionalityMapManagerFunction(Element& Domain, Element& Range)
 	{
@@ -167,7 +167,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseIntentionalityMapManagers(&NullElementSet, &IntentionalityMapManager, ReleaseIntentionalityMapManagerFunction);
+	Map ReleaseIntentionalityMapManager(&NullElementSet, &IntentionalityMapManager, ReleaseIntentionalityMapManagerFunction);
 
 	bool DllElementManagerTest(Element& Ele, Set& S)
 	{

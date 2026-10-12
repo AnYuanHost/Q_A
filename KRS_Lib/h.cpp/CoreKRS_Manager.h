@@ -86,7 +86,7 @@ namespace Q_A {
 
 	bool LoginCoreKRSManagerFunction(Element& Domain, Element& Range);
 
-	extern Map LoginCOreKRSManager;
+	extern Map LoginCoreKRSManager;
 
 	bool LogoutCoreKRSManagerFunction(Element& Domain, Element& Range);
 

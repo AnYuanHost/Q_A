@@ -22,7 +22,7 @@ namespace Q_A {
 
 	bool InformationToSolutionMapInformationOrderFunction(Element& Domain, Element& Range);
 
-	extern Map InformationToSolutionInformationOrder;
+	extern Map InformationToSolutionMapInformationOrder;
 
 	bool ReleaseSolutionMapInformationOrderFunction(Element& Domain, Element& Range);
 
@@ -140,7 +140,7 @@ namespace Q_A {
 
 	bool DestructSolutionMapMatchOrderFunction(Element& Domain, Element& Range);
 
-	extern Map DestrcutSolutionMapMatchOrder;
+	extern Map DestructSolutionMapMatchOrder;
 
 	bool ConstructSolutionMapMatchOrderFunction(Element& Domain, Element& Range);
 
@@ -190,7 +190,7 @@ namespace Q_A {
 
 	bool ConstructSolutionMapMatchAddressOrderFunction(Element& Domain, Element& Range);
 
-	extern Map ConstructSolutionMapmatchAddressOrder;
+	extern Map ConstructSolutionMapMatchAddressOrder;
 
 	bool ConstructFirstSolutionMapMatchAddressOrderFunction(Element& Domain, Element& Range);
 
@@ -198,11 +198,11 @@ namespace Q_A {
 
 	bool NextSolutionMapMatchAddressOrderFunction(Element& Domain, Element& Range);
 
-	extern Map NextSolutionMapPatchAddressOrder;
+	extern Map NextSolutionMapMatchAddressOrder;
 
 	bool SolutionMapMatchAddressOrderStartTestFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionMapMdddatchAddressOrderStartTest;
+	extern Map SolutionMapMatchAddressOrderStartTest;
 	
 	bool CalculateSolutionMapMatchAddressOrderAddressFunction(Element& Domain, Element& Range);
 
@@ -278,7 +278,7 @@ namespace Q_A {
 
 	bool SolutionMatchParameterDictionariesTest(Element& Ele, Set& S);
 
-	extern Set SolutionMatchParameterDiactionaries;
+	extern Set SolutionMatchParameterDictionaries;
 
 	bool NewSolutionMatchParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -376,11 +376,11 @@ namespace Q_A {
 
 	bool DefragmentSolutionMatchInformationManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map DefragemntSolutionMatchInformationManagerDictionaries;
+	extern Map DefragmentSolutionMatchInformationManagerDictionaries;
 
 	bool ReadSolutionMatchInformationManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReadSolutionmatchInformatoionManagerDictionaries;
+	extern Map ReadSolutionMatchInformationManagerDictionaries;
 
 	bool GetSolutionMatchInformationManagerDictionariesFunction(Element& Domain, Element& Range);
 
@@ -525,7 +525,7 @@ namespace Q_A {
 
 	bool SMFRMFLevelAddressCalculateFunction(Element& Domain, Element& Range);
 
-	extern Map SMFRMFLevelAddressCalculateTest;
+	extern Map SMFRMFLevelAddressCalculate;
 
 	namespace SMFRMF_LT_Domain {
 		constexpr unsigned int LT_OrderSize = 6;

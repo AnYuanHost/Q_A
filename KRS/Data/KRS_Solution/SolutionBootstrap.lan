@@ -1,5 +1,50 @@
 {
 }
 {
-	
+	NewUIntElement
+    EmptyElement
+    UIntA
+    Tractable
+
+    NewUIntElement
+    EmptyElement
+    UIntB
+    TraUntractable
+
+    NewUIntElement
+    EmptyElement
+    UIntC
+    TraUntractable
+
+    UIntSuccessor
+    UIntA
+    UIntA
+    TraUntractable
+
+    UIntSuccessor
+    UIntB
+    UIntB
+    TraUntractable
+
+    UIntAdd
+    ( UIntA UIntB )
+    UIntC
+    TraUntractable
+
+    ReleaseElement
+    EmptyElement
+    UIntA
+    TraUntractable
+
+    ReleaseElement
+    EmptyElement
+    UIntB
+    TraUntractable
+    
+    ReleaseElement
+    EmptyElement
+    UIntB
+    TraUntractable
+
+
 }

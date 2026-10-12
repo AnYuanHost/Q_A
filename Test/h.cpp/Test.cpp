@@ -52,9 +52,9 @@ int Test_ESM_Manage()
 
 	unsigned int midI, LibNumber, midJ;
 
-	std::fstream In("..\\Txt\\ESM_LibManage\\ESM_Manage.txt", std::ios::in);
-	std::fstream OutTable("..\\Txt\\ESM_LibManage\\ESM_Table.txt", std::ios::out | std::ios::trunc);
-	std::fstream OutName("..\\Txt\\ESM_LibManage\\ESM_Name.txt", std::ios::out | std::ios::trunc);
+	std::fstream In("..\\..\\Txt\\ESM_LibManage\\ESM_Manage.txt", std::ios::in);
+	std::fstream OutTable("..\\..\\Txt\\ESM_LibManage\\ESM_Table.txt", std::ios::out | std::ios::trunc);
+	std::fstream OutName("..\\..\\Txt\\ESM_LibManage\\ESM_Name.txt", std::ios::out | std::ios::trunc);
 	if (!In.is_open()) {
 		return -1;
 	}

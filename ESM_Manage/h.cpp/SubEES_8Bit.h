@@ -23,6 +23,7 @@ namespace Q_A {
 		constexpr unsigned int Quote_CoreKRSSuperIndex				= 6;
 		constexpr unsigned int Quote_AddressCreaterManager			= 7;
 		constexpr unsigned int Quote_SystemSubEESSuperIndex			= 8;
+		constexpr unsigned int Quote_FirstContextSuperIndex			= 9;
 	}
 
 	using namespace SubEES_8Bit;

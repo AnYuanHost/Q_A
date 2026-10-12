@@ -317,6 +317,8 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(DomainElement, EESParameter));
 
+		Map* MapTest = &GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_Put));
+
 		GetEleOrder(DomainElement, EESPutMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_Put);
 		GetEleOrder(DomainElement, EESRelieveOccupyMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_RelieveOccupy);
 

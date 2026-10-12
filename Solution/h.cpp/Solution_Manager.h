@@ -50,7 +50,7 @@ namespace Q_A {
 
 	bool NewSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map NewSolutionInfomrationDictionaries;
+	extern Map NewSolutionInformationDictionaries;
 
 	bool SelectSolutionInformationDictionariesFunction(Element& Domain, Element& Range);
 

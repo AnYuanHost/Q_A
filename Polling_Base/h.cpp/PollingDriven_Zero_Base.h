@@ -138,7 +138,7 @@ namespace Q_A {
 
 	bool PollingDrivenZeroRecursionReplaceFunction(Element& Domain, Element& Range);
 
-	extern Map PollingDrivenZeroRecrsionReplace;
+	extern Map PollingDrivenZeroRecursionReplace;
 
 	bool PollingDrivenZeroRecursionPushFunction(Element& Domain, Element& Range);
 

@@ -118,7 +118,7 @@ namespace Q_A {
 
 	bool LoginSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map LoginSolutionLanguageparameterDictionaries;
+	extern Map LoginSolutionLanguageParameterDictionaries;
 
 	bool SelectSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -130,11 +130,11 @@ namespace Q_A {
 
 	bool PutBITypeSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map PutBITypeSolutionLangugaeParameterDictionaries;
+	extern Map PutBITypeSolutionLanguageParameterDictionaries;
 
 	bool ReadBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReadBaseInformationSolutionLanguageParameterDictionaires;
+	extern Map ReadBaseInformationSolutionLanguageParameterDictionaries;
 
 	bool GetBaseInformationSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -158,7 +158,7 @@ namespace Q_A {
 
 	bool GetContextSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map GetCOntextSolutionLanguageParameterDictionaries;
+	extern Map GetContextSolutionLanguageParameterDictionaries;
 
 	bool PutContextSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -202,7 +202,7 @@ namespace Q_A {
 
 	bool ReleaseSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseSolutionLanguageParameterDictionaires;
+	extern Map ReleaseSolutionLanguageParameterDictionaries;
 
 	namespace SolutionLanguageExplainManager_Struct {
 	constexpr unsigned int SL_OrderSize = 7;
@@ -272,6 +272,12 @@ namespace Q_A {
 		const unsigned int Bool_Type = 3;
 		const unsigned int Empty_Type = 4;
 	}
+
+	extern Element EmptyElementName;
+
+	bool InitializeEmptyElementNameFunction(Element& Domain, Element& Range);
+
+	extern Map InitializeEmptyElementName;
 
 	namespace DomainInformationLoginoutTypeName {
 		extern const char* Login_TypeName;
@@ -371,7 +377,7 @@ namespace Q_A {
 
 	bool IntentionalityObjectConstructSolutionLanguageExplainManagerFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalityConstructSolutionLanguageManager;
+	extern Map IntentionalityObjectConstructSolutionLanguageExplainManager;
 
 #define ContextInformationTypeName DomainInformationTypeName
 
@@ -401,7 +407,7 @@ namespace Q_A {
 
 	bool SelectSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map SelectSolutionLanguageContextDictionaires;
+	extern Map SelectSolutionLanguageContextDictionaries;
 
 	bool LoginSolutionLanguageContextDictionariesFunction(Element& Domain, Element& Range);
 

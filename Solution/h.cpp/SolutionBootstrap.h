@@ -164,7 +164,7 @@ namespace Q_A {
 
 	bool BootstrapSDMLoginoutDictionariesLoginFunction(Element& Domain, Element& Range);
 
-	extern Map BootstrapSDMLoginDictionariesLogin;
+	extern Map BootstrapSDMLoginoutDictionariesLogin;
 
 	bool BootstrapSDMLoginoutDictionariesLogoutFunction(Element& Domain, Element& Range);
 

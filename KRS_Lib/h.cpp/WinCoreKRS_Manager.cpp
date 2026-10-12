@@ -1,6 +1,7 @@
 #include"WinCoreKRS_Manager.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
+#include"Language/h.cpp/All_Language.h"
 #include"CoreKRS_Manager.h"
 #include<Windows.h>
 
@@ -49,5 +50,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReadDictionariesCoreKKRSObject(&ElementOrderSet, &CoreKRSObject, ReadDictionariesCoreKRSObjectFunction);
+	Map ReadDictionariesCoreKRSObject(&ElementOrderSet, &CoreKRSObject, ReadDictionariesCoreKRSObjectFunction);
 }

@@ -15,10 +15,10 @@ namespace Q_A {
 		constexpr unsigned int PD_Thread			= 6;
 		constexpr unsigned int PD_Map				= 7;
 			constexpr unsigned int PD_EES_Map			= 0;
-				constexpr unsigned int PD_EES_Get				= 0;
-				constexpr unsigned int PD_EES_Put				= 1;
-				constexpr unsigned int PD_EES_Occupy			= 2; 
-				constexpr unsigned int PD_EES_RelieveOccupy		= 3;
+				constexpr unsigned int PD_EES_Get				= 1;
+				constexpr unsigned int PD_EES_Put				= 2;
+				constexpr unsigned int PD_EES_Occupy			= 3; 
+				constexpr unsigned int PD_EES_RelieveOccupy		= 4;
 			constexpr unsigned int PD_PMapSet_Map		= 1;
 				constexpr unsigned int PD_PMapSet_Select		= 0;
 			constexpr unsigned int PD_Thread_Map		= 2;

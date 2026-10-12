@@ -8020,6 +8020,48 @@ namespace Q_A {
 
 	Map LoadSolutionExecuteCMDMain(&ElementOrderSet, &OrderedPairSet, LoadSolutionExecuteCMDMainFunction);
 
+	bool FirstContextConstructCMDMainFunction(Element& Domain, Element& Range)
+	{
+		using namespace SolutionLanguageContextDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SuperIndexElement;
+		Element ZeroElement;
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		unsigned int midI;
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_FirstContextSuperIndex;
+		
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::SystemSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, SuperIndexElement);
+
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_End)); midI++) {
+			GetUIntElement(UIntElement) = midI;
+
+			CopyElementFunction(SuperIndexElement, ZeroElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) &= ZeroElement;
+			PutSolutionLanguageContextDictionariesFunction(ParaOrder, Range);
+		}
+
+		ZeroElementFunction(EmptyElement, SuperIndexElement);
+
+		return true;
+	}
+
+	Map FirstContextConstructCMDMain(&ElementOrderSet, &SolutionLanguageContextDictionaries, FirstContextConstructCMDMainFunction);
+
 	bool SolutionExecuteExecuteCMDMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
@@ -8048,6 +8090,8 @@ namespace Q_A {
 		SetSolutionFactoryQuestionFlowMapFunction(GetEleOrder(GetEleOrder(Domain, Environment::KRSPDZ), KRSPDZ_QuestionMap), SolutionFactory);
 
 		SolutionFactoryCopyParameterInformationFunction(EmptyElement, SolutionFactory);
+
+		FirstContextConstructCMDMainFunction(Domain, GetEleOrder(SolutionFactory, SF_ContextDictionaries));
 		
 
 		SolutionFactoryNewSolutionFunction(EmptyElement, SolutionFactory);

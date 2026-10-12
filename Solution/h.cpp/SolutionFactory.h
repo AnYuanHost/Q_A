@@ -58,7 +58,7 @@ namespace Q_A {
 
 	bool SolutionFactorySetSolutionInformationFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionFactorySeySolutionInformation;
+	extern Map SolutionFactorySetSolutionInformation;
 
 	bool SolutionFactoryAskAddressFunction(Element& Domain, Element& Range);
 
@@ -73,11 +73,13 @@ namespace Q_A {
 	extern Map SolutionFactoryConstructRealityMapInformation;
 
 	namespace RSFCRIF_Parameter {
-		constexpr unsigned int Domain_NodeParameter		= 0;
-		constexpr unsigned int Domain_Dictionaries		= 1;
-		constexpr unsigned int Domain_ParaPair			= 2;
-		constexpr unsigned int Domain_UInt				= 3;
-		constexpr unsigned int Domain_ZeroElement		= 4;
+		constexpr unsigned int Domain_NodeParameter				= 0;
+		constexpr unsigned int Domain_ParaPair					= 1;
+		constexpr unsigned int Domain_UInt						= 2;
+		constexpr unsigned int Domain_Bool						= 3;
+		constexpr unsigned int Domain_ZeroElement				= 4;
+		constexpr unsigned int Domain_ParameterDictionaries		= 5;
+		constexpr unsigned int Domain_ContextDictionaries		= 6;
 	}
 
 	bool RecursionSolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range);
@@ -94,7 +96,7 @@ namespace Q_A {
 
 	bool SolutionFactorySecoundNodeOrderInlinkConstructFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionFactorySecoundNodeOrderAddressCreater;
+	extern Map SolutionFactorySecoundNodeOrderInlinkConstruct;
 
 	bool SolutionFactorySecoundNodeStateConstructFunction(Element& Domain, Element& Range);
 

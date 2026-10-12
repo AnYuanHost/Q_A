@@ -862,7 +862,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Set BootstrapSDMLoginoutDictionares(EmptyElement, BootstrapSDMLoginoutDictionariesTest);
+	Set BootstrapSDMLoginoutDictionaries(EmptyElement, BootstrapSDMLoginoutDictionariesTest);
 
 	bool NewBootstrapSDMLoginoutDictionariesFunction(Element& Domain, Element& Range)
 	{

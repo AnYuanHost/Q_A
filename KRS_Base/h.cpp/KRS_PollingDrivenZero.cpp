@@ -350,7 +350,7 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(ParaOrder, EESParameter));
 
-		GetEleOrder(ParaOrder, EESGetMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Get);
+		GetEleOrder(ParaOrder, EESGetMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Read);
 		GetEleOrder(ParaOrder, EESOccupyMap) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Occupy);
 
 		RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(ParaOrder, Range);
@@ -1020,7 +1020,7 @@ namespace Q_A {
 
 				NewPollingDrivenFunction(EmptyElement, PDElement);
 
-				Element* EleTest = &GetEleOrder(TractableNode, MapInformation);
+				Element* EleTest = &GetEleOrder(Range, KRSPDZ_EES);
 
 				SetQuestionNodePollingDrivenFunction(TractableNode, PDElement);
 

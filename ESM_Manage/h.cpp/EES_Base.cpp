@@ -245,6 +245,46 @@ namespace Q_A {
 
 	Map GetEESEnvironment(&ElementEnvironmentSearcher, &NullElementSet, GetEESEnvironmentFunction);
 
+	bool ApplySubEESSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element NewOrder;
+
+		unsigned int Max = 0;
+
+		unsigned int midI;
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, EESSubEES)); midI++) {
+			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESSubEES), midI), SubEESSuperIndex), UIntElement);
+		
+			if (GetUIntElement(UIntElement) > Max) {
+				Max = GetUIntElement(UIntElement);
+			}
+		}
+
+		GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Domain, EESSubEES)) + 1;
+		UIntNewElementOrderFunction(UIntElement, NewOrder);
+
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, EESSubEES)); midI++) {
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Domain, EESSubEES), midI);
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, EESSubEES));
+		GetEleOrder(Domain, EESSubEES) &= NewOrder;
+
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Domain, EESSubEES), midI));
+
+		GetUIntElement(UIntElement) = Max + 1;
+		UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, EESSubEES), midI), SubEESSuperIndex));
+
+		UIntToSuperIndexFunction(UIntElement, Range);
+
+		return true;
+	}
+
+	Map ApplySubEESSuperIndex(&ElementEnvironmentSearcher, &NullElementSet, ApplySubEESSuperIndexFunction);
+
 	bool LoginSubEESEESFunction(Element& Domain, Element& Range)
 	{
 		unsigned int midI;
@@ -265,10 +305,21 @@ namespace Q_A {
 		}
 
 		if (midI != OrderSize) {
-			Element midException;
-			NewException_ESMDefaultFunction(EmptyElement, midException);
-			GetESMException(midException) = ExcESMLoginDuplicate;
-			throw midException;
+
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle), NullElementSet)) {
+
+				Element midException;
+				NewException_ESMDefaultFunction(EmptyElement, midException);
+				GetESMException(midException) = ExcESMLoginDuplicate;
+				throw midException;
+
+			}
+			else {
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESEle) &= GetEleOrder(Domain, SubEESEle);
+				GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), midI), SubEESMap) &= GetEleOrder(Domain, SubEESMap);
+
+				return true;
+			}
 		}
 
 		Element midOrdered;
@@ -2321,7 +2372,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map GetSuperIndexDictionaires(&OrderedPairSet, &NullElementSet, GetSuperIndexDictionariesFunction);
+	Map GetSuperIndexDictionaries(&OrderedPairSet, &NullElementSet, GetSuperIndexDictionariesFunction);
 
 	bool ReleaseSuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{

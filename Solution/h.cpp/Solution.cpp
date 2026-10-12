@@ -91,21 +91,13 @@ namespace Q_A {
         }
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, Solution_AddNode));
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, Solution_LoginElement)); midI++) {
-            if (!OrderedPairTest(GetEleOrder(GetEleOrder(Range, Solution_LoginElement), midI), OrderedPairSet)) {
-                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, Solution_LoginElement), midI), 0));
-                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, Solution_LoginElement), midI), 1));
-                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, Solution_LoginElement), midI));
-            }
+        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, Solution_LoginElement)); midI += 2 ) {
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, Solution_LoginElement), midI));
         }
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, Solution_LoginElement));
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, Solution_LogoutElement)); midI++) {
-            if (!OrderedPairTest(GetEleOrder(GetEleOrder(Range, Solution_LogoutElement), midI), OrderedPairSet)) {
-                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, Solution_LogoutElement), midI), 0));
-                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, Solution_LogoutElement), midI), 1));
-                ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, Solution_LogoutElement), midI));
-            }
+        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, Solution_LogoutElement)); midI += 2) {
+            ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, Solution_LogoutElement), midI));
         }
         ReleaseElementFunction(EmptyElement, GetEleOrder(Range, Solution_LogoutElement));
 
@@ -571,6 +563,8 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, Solution_LoginElement), midI);
             GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, Solution_LoginElement), midI + 1);
 
+            Map* EleTest = &GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Login));
+
             GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Login)).MapActive(
                 ParaPair,
                 GetEleOrder(Range, KRSPDZ_EES)
@@ -603,6 +597,8 @@ namespace Q_A {
         Element ParaPair;
         NewOrderedPairFunction(EmptyElement, ParaPair);
 
+        SolutionLoginOutKRSElementEnvironmentSearcherFunction(Domain, Range);
+
         GetUIntElement(GetEleOrder(Domain, SolutionState)) = Solution_Replacing;
 
         if (!NullElementSetTest(GetEleOrder(Domain, Solution_RemoveNode), NullElementSet) ||
@@ -610,8 +606,6 @@ namespace Q_A {
 
             SolutionReplaceKRSQuestionFlowMapFunction(Domain, GetEleOrder(Range, KRSPDZ_QuestionMap));
         }
-
-        SolutionLoginOutKRSElementEnvironmentSearcherFunction(Domain, Range);
 
         return true;
     }

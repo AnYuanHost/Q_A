@@ -163,7 +163,7 @@ namespace Q_A{
 
 	bool IntentionalitySuperIndexManagerWeightedScreenFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalitySuperIndexMnaagerWeightedScreening;
+	extern Map IntentionalitySuperIndexManagerWeightedScreen;
 
 	bool IntentionalitySuperIndexManagerMergeOrderFunction(Element& Domain, Element& Range);
 
@@ -324,7 +324,7 @@ namespace Q_A{
 
 	bool IntentionalitySuperIndexDictionariesInTestFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalitySuperIndexDictionairesInTest;
+	extern Map IntentionalitySuperIndexDictionariesInTest;
 
 //	bool LoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
@@ -336,7 +336,7 @@ namespace Q_A{
 
 	bool IntentionalitySuperIndexDictionariesToInformationFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalitySuperIndexDictionariestoInformation;
+	extern Map IntentionalitySuperIndexDictionariesToInformation;
 
 	bool InformationToIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
 
@@ -357,7 +357,7 @@ namespace Q_A{
 
 	bool NewIntentionalitySuperIndexDictionariesManagerFunction(Element& Domain, Element& Range);
 
-	extern Map NewIntentioanlitySuperIndexDictionariesManager;
+	extern Map NewIntentionalitySuperIndexDictionariesManager;
 
 	bool ReleaseIntentionalitySuperIndexDictionariesManagerFunction(Element& Domain, Element& Range);
 

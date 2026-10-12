@@ -307,6 +307,10 @@ namespace Q_A {
 
 	extern Map LoadSolutionExecuteCMDMain;
 
+	bool FirstContextConstructCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map FirstContextConstructCMDMain;
+
 	bool SolutionExecuteExecuteCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map SolutionExecuteExecuteCMDMain;

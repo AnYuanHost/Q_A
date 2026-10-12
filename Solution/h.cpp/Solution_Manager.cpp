@@ -479,7 +479,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionInfomrationDictionariesToInformation(&SolutionInformationDictionaries, &NullElementSet, SolutionInformationDictionariesToDataFunction);
+	Map SolutionInformationDictionariesToData(&SolutionInformationDictionaries, &NullElementSet, SolutionInformationDictionariesToDataFunction);
 
 	bool DataConstructSolutionInformationDictionariesFunction(Element& Domain, Element& Range)
 	{

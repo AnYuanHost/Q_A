@@ -215,12 +215,35 @@ namespace Q_A {
             NewOrderedPairFunction(EmptyElement, Range);
             Range.Size = 0;
 
-            if (GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 0).KeySpace == "EmptyElement") {
+            Element* EleTest = &GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+
+            GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+            GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= EmptyElementName;
+            ElementEqualFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_Bool));
+
+            if (GetBoolElement(GetEleOrder(Domain, Domain_Bool)) == true) {
                 GetEleOrder(Range, 1) |= EmptyElement;
             }
             else {
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_Dictionaries);
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                SelectSolutionLanguageContextDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_UInt));
+
+                if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
+                    Element ExcElement;
+                    throw ExcElement;
+                }
+
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                ReadSolutionLanguageContextDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_ZeroElement));
+
+                CopyElementFunction(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 0));
+
+                ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
+
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
                 SelectSolutionLanguageParameterDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_UInt));
 
                 if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
@@ -229,10 +252,12 @@ namespace Q_A {
                 }
 
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_Dictionaries);
+                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
                 ReadSolutionLanguageParameterDictionariesInformationFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_ZeroElement));
 
                 CopyElementFunction(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 1));
+
+                ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
             }
         }
         else {
@@ -269,12 +294,14 @@ namespace Q_A {
         NewUIntElementFunction(EmptyElement, UIntElement);
 
         Element ParaOrder;
-        GetUIntElement(UIntElement) = 5;
+        GetUIntElement(UIntElement) = 7;
         UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-        GetEleOrder(ParaOrder, Domain_Dictionaries) |= GetEleOrder(Domain, 1);
         NewUIntElementFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_UInt));
+        NewBoolElementFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_Bool));
         NewOrderedPairFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_ParaPair));
+        GetEleOrder(ParaOrder, Domain_ParameterDictionaries) |= GetEleOrder(Domain, 1);
+        GetEleOrder(ParaOrder, Domain_ContextDictionaries) |= GetEleOrder(Domain, 2);
 
         GetEleOrder(ParaOrder, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(Domain, 0), DomainTree);
 
@@ -285,12 +312,13 @@ namespace Q_A {
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, RangeTree));
 
         ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_UInt));
+        ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_Bool));
         ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, Domain_ParaPair));
 
         return true;
     }
 
-    Map SolutionFactoryConstructRealityInformation(&OrderedPairSet, &QuestionNodeSet, SolutionFactoryConstructRealityInformationFunction);
+    Map SolutionFactoryConstructRealityInformation(&ElementOrderSet, &QuestionNodeSet, SolutionFactoryConstructRealityInformationFunction);
 
     bool SolutionFactoryConstructSecoundNodeOrderFunction(Element& Domain, Element& Range)
     {
@@ -301,8 +329,9 @@ namespace Q_A {
 
         Element UIntElement;
         NewUIntElementFunction(EmptyElement, UIntElement);
-        Element ParaPair;
-        NewOrderedPairFunction(EmptyElement, ParaPair);
+        Element ParaOrder;
+        GetUIntElement(UIntElement) = 3;
+        UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
         Element OneNode;
         Element AimNode;
@@ -318,26 +347,27 @@ namespace Q_A {
             CopyElementFunction(GetEleOrder(GetEleOrder(Range, SF_AddressOrder), midI), 
                 GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI));
 
-            GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
-            GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
-            ReadQuestionFlowMapFunction(ParaPair, AimNode);
+            GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
+            GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
+            ReadQuestionFlowMapFunction(ParaOrder, AimNode);
 
             GetUIntElement(UIntElement) = midI;
-            GetEleOrder(ParaPair, 0) |= UIntElement;
-            GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
-            ReadSolutionLanguageNodeOrderFunction(ParaPair, OneNode);
+            GetEleOrder(ParaOrder, 0) |= UIntElement;
+            GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
+            ReadSolutionLanguageNodeOrderFunction(ParaOrder, OneNode);
 
             SolutionFactoryConstructRealityMapInformationFunction(OneNode, AimNode);
 
             SolutionFactorySecoundNodeStateConstructFunction(OneNode, AimNode);
 
-            GetEleOrder(ParaPair, 0) |= OneNode;
-            GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_AddressOrder);
-            SolutionFactorySecoundNodeOrderInlinkConstructFunction(ParaPair, AimNode);
+            GetEleOrder(ParaOrder, 0) |= OneNode;
+            GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_AddressOrder);
+            SolutionFactorySecoundNodeOrderInlinkConstructFunction(ParaOrder, AimNode);
 
-            GetEleOrder(ParaPair, 0) |= OneNode;
-            GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
-            SolutionFactoryConstructRealityInformationFunction(ParaPair, AimNode);
+            GetEleOrder(ParaOrder, 0) |= OneNode;
+            GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
+            GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SF_ContextDictionaries);
+            SolutionFactoryConstructRealityInformationFunction(ParaOrder, AimNode);
 
             ZeroElementFunction(EmptyElement, OneNode);
             ZeroElementFunction(EmptyElement, AimNode);
@@ -434,7 +464,7 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
-                Range, SF_Solution), SL_LoginInformation), midI * 2 + 1));
+                Range, SF_Solution), Solution_LoginElement), midI * 2 + 1));
 
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
@@ -447,7 +477,7 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ContextDictionaries);
             ReadSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
-                Range, SF_Solution), SL_LoginInformation), midI * 2));
+                Range, SF_Solution), Solution_LoginElement), midI * 2));
 
             ZeroElementFunction(EmptyElement, ContextInformation);
         }
@@ -464,7 +494,7 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
-                Range, SF_Solution), SL_LogoutInformation), midI * 2 + 1));
+                Range, SF_Solution), Solution_LogoutElement), midI * 2 + 1));
 
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
@@ -477,7 +507,7 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ContextDictionaries);
             ReadSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
-                Range, SF_Solution), SL_LogoutInformation), midI * 2));
+                Range, SF_Solution), Solution_LogoutElement), midI * 2));
 
             ZeroElementFunction(EmptyElement, ContextInformation);
         }

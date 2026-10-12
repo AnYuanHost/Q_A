@@ -382,7 +382,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReadObjectStateCOreKRSManager(&OrderedPairSet, &NullElementSet, ReadObjectStateCoreKRSManagerFunction);
+	Map ReadObjectStateCoreKRSManager(&OrderedPairSet, &NullElementSet, ReadObjectStateCoreKRSManagerFunction);
 
 	bool ReleaseCoreKRSManagerFunction(Element& Domain, Element& Range)
 	{

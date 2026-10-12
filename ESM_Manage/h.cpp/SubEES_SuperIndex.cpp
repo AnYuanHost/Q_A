@@ -339,7 +339,7 @@ namespace Q_A{
 		return true;
 	}
 
-	Map ReadInformationSuperIndex(&OrderedPairSet, &NullElementSet, ReadInformationSuperIndexSubEESFunction);
+	Map ReadInformationSuperIndexSubEES(&OrderedPairSet, &NullElementSet, ReadInformationSuperIndexSubEESFunction);
 
 	bool ReadSuperIndexSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
@@ -816,7 +816,7 @@ namespace Q_A{
 		GetEleOrder(Range, EES_Base_Struct::SubEESGetSuperIndex		).KeySpace = (char*)&GetSuperIndexSuperIndexSubEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESPutInf			).KeySpace = (char*)&PutInformationSuperIndexSubEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESPutSuperIndex		).KeySpace = (char*)&PutSuperIndexSuperIndexSubEES;
-		GetEleOrder(Range, EES_Base_Struct::SubEESReadInf			).KeySpace = (char*)&ReadInformationSuperIndex;
+		GetEleOrder(Range, EES_Base_Struct::SubEESReadInf			).KeySpace = (char*)&ReadInformationSuperIndexSubEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESReadSuperIndex	).KeySpace = (char*)&ReadSuperIndexSuperIndexSubEES;
 		GetEleOrder(Range, EES_Base_Struct::NewSubEESAddress		).KeySpace = (char*)&NewUIntElement;
 		GetEleOrder(Range, EES_Base_Struct::FirstSubEESAddress		).KeySpace = (char*)&UIntZero;

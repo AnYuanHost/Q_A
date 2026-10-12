@@ -52,21 +52,21 @@ namespace Q_A {
 		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) - GetIntElement(GetEleOrder(Domain, 1));
 	}
 
-	Map TwoIntSub(&TwoIntPairSet, &IntSet, TwoIntAddFunction);
+	Map TwoIntSub(&TwoIntPairSet, &IntSet, TwoIntSubFunction);
 
 	bool TwoIntMulFunction(Element& Domain, Element& Range)
 	{
 		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) * GetIntElement(GetEleOrder(Domain, 1));
 	}
 
-	Map TwoIntMul(&TwoIntPairSet, &IntSet, TwoIntAddFunction);
+	Map TwoIntMul(&TwoIntPairSet, &IntSet, TwoIntMulFunction);
 
 	bool TwoIntDivFunction(Element& Domain, Element& Range)
 	{
 		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) / GetIntElement(GetEleOrder(Domain, 1));
 	}
 
-	Map TwoIntDiv(&TwoIntPairSet, &IntSet, TwoIntAddFunction);
+	Map TwoIntDiv(&TwoIntPairSet, &IntSet, TwoIntDivFunction);
 
 	bool UIntAddFunction(Element& Domain, Element& Range)
 	{

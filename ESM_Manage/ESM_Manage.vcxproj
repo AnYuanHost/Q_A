@@ -176,6 +176,9 @@
     <ProjectReference Include="..\KRS_Base\KRS_Base.vcxproj">
       <Project>{93673baf-a21f-4bfc-8a03-f971a012c7f5}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\KRS_Lib\KRS_Lib.vcxproj">
+      <Project>{c425c971-ce2c-41e9-be10-4f1d52aa28c6}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Language\Language.vcxproj">
       <Project>{4b0035f2-cf72-4936-8c9b-b74bcb7cc4fc}</Project>
     </ProjectReference>

@@ -333,7 +333,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReadInformationLexOrder(&OrderedPairSet, &NullElementSet, ReadInformationLexOrderEESFunction);
+	Map ReadInformationLexOrderEES(&OrderedPairSet, &NullElementSet, ReadInformationLexOrderEESFunction);
 
 	bool ReadSuperIndexLexOrderEESFunction(Element& Domain, Element& Range)
 	{
@@ -801,7 +801,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		GetEleOrder(Range, EES_Base_Struct::SubEESGetSuperIndex	).KeySpace = (char*)&GetSuperIndexLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESPutInf		).KeySpace = (char*)&PutInformationLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESPutSuperIndex	).KeySpace = (char*)&PutSuperIndexLexOrderEES;
-		GetEleOrder(Range, EES_Base_Struct::SubEESReadInf		).KeySpace = (char*)&ReadInformationLexOrder;
+		GetEleOrder(Range, EES_Base_Struct::SubEESReadInf		).KeySpace = (char*)&ReadInformationLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESReadSuperIndex).KeySpace = (char*)&ReadSuperIndexLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::NewSubEESAddress	).KeySpace = (char*)&NewUIntElement;
 		GetEleOrder(Range, EES_Base_Struct::FirstSubEESAddress	).KeySpace = (char*)&UIntZero;
@@ -812,7 +812,7 @@ unsigned int LLOEESF_1 = __LINE__ + 1;
 		GetEleOrder(Range, EES_Base_Struct::SubEESDefragment	).KeySpace = (char*)&DefragmentLexOrderEES;
 		GetEleOrder(Range, EES_Base_Struct::SubEESOutTest		).KeySpace = (char*)&LexOrderEESOutTest;
 		GetEleOrder(Range, EES_Base_Struct::SubEESGetOccupy		).KeySpace = (char*)&GetOccupyLexOrderEES;
-		GetEleOrder(Range, EES_Base_Struct::SubEESPutOccupy		).KeySpace = (char*)&GetOccupyLexOrderEES;
+		GetEleOrder(Range, EES_Base_Struct::SubEESPutOccupy		).KeySpace = (char*)&SetOccupyLexOrderEES;
 
 		return true;
 	}

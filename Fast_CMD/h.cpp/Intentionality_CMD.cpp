@@ -841,7 +841,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalityC1MDUpdateMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDUpdateMainFunction);
+	Map IntentionalityCMDUpdateMain(&ElementOrderSet, &NullElementSet, IntentionalityCMDUpdateMainFunction);
 
 	bool IntentionalityCMDShowAllIntentionalityMainFunction(Element& Domain, Element& Range)
 	{
