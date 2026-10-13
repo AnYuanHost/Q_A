@@ -1,7 +1,8 @@
 {
 }
 {
-	[
+    [
+
         NewUIntElement
         EmptyElement
         UIntA
@@ -12,7 +13,8 @@
         UIntA
         TraUntractable
 
-    ][
+    ]
+    [
 
         NewUIntElement
         EmptyElement
@@ -24,16 +26,46 @@
         UIntB
         TraUntractable
 
-    ][
+    ]
+    [
+
         NewUIntElement
         EmptyElement
         UIntC
         Tractable
+
+    ][
+
+        NewOrderedPair
+        EmptyElement
+        AddPair
+        Tractable
+
     ]
 
+    PutPairFirstElement
+    UIntA
+    AddPair
+    TraUntractable
+
+    PutPairSecoundElement
+    UIntB
+    AddPair
+    TraUntractable
+
     UIntAdd
-    ( UIntA UIntB )
+    AddPair
     UIntC
+    TraUntractable
+
+    GetPairFirstElement
+    AddPair
+    UIntA
+    TraUntractable
+
+    GetPairSecoundElement
+    AddPair
+    UIntB
     TraUntractable
 
     [
@@ -51,11 +83,19 @@
         UIntB
         TraUntractable
 
-    ][
-        
+    ]
+    [
+
         ReleaseElement
         EmptyElement
         UIntC
+        TraUntractable
+
+    ][
+
+        ReleaseElement
+        EmptyElement
+        AddPair
         TraUntractable
 
     ]

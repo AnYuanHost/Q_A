@@ -249,6 +249,8 @@ namespace Q_A {
 
 		GetUIntElement(UIntElement) = *(unsigned int*)(GetEleOrder(Domain, 0).KeySpace + GetUIntElement(GetEleOrder(Domain, 1)));
 		
+		unsigned int UIntTest = GetUIntElement(UIntElement);
+
 		ResizeElementFunction(UIntElement, Range);
 
 		if (GetUIntElement(UIntElement) != 0) {

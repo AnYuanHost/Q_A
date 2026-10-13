@@ -4027,9 +4027,9 @@ namespace Q_A {
 			Address = GetUIntElement(UIntElement);
 
 			GetUIntElement(Offset) += sizeof(unsigned int) + GetEleOrder(GetEleOrder(GetEleOrder(
-				Range, SLCD_Order), Address / PageSize), (Address % PageSize) * SLCD_PageSize + SLCD_Information).Size;
+				Range, SLCD_Order), midI / PageSize), (midI % PageSize) * SLCD_OrderSize + SLCD_Information).Size;
 
-			ZeroElementFunction(EmptyElement, StreamElement);
+			ReleaseElementFunction(EmptyElement, StreamElement);
 		}
 
 		return true;
