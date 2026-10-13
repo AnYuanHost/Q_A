@@ -1124,6 +1124,8 @@ namespace Q_A {
 
 		unsigned int UIntTest = UINT_MAX;
 
+		Element* EleTest;
+
 		while (1) {
 			if (NodeAddress == UINT_MAX) {
 				break;
@@ -1131,14 +1133,11 @@ namespace Q_A {
 
 			TractableNode |= GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), NodeAddress / PageSize), NodeAddress % PageSize);
 			
-			Element* EleTest = &GetEleOrder(TractableNode, NextAddress);
-
-			UIntTest = GetUIntElement(GetEleOrder(TractableNode, MapActiveState));
-			
 			CycleNextAddress = GetUIntElement(GetEleOrder(TractableNode, NextAddress));
 
 			if ((GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7) == QN_Success) {
-				UIntTest = NodeAddress;
+
+				Element* EleTest = &GetEleOrder(TractableNode, MapInformation);
 
 				NodeLastAddress = GetUIntElement(GetEleOrder(TractableNode, LastAddress));
 				NodeNextAddress = GetUIntElement(GetEleOrder(TractableNode, NextAddress));
@@ -1180,6 +1179,7 @@ namespace Q_A {
 				}
 
 				PostQuestionOrderSize = GetEleOrderSize(GetEleOrder(TractableNode, PostQuestionOrder));
+
 				for (midI = 0; midI < PostQuestionOrderSize; midI+=2) {
 
 					PostAddress = GetUIntElement(GetEleOrder(GetEleOrder(TractableNode, PostQuestionOrder), midI));
@@ -1218,6 +1218,10 @@ namespace Q_A {
 			PendingState = true;
 
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ+=2) {
+				if (NullElementSetTest(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ), NullElementSet)) {
+					continue;
+				}
+
 				TractableAddress = GetUIntElement(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ));
 				if (QN_Processed != (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState)) & 0x7)) {

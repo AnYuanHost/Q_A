@@ -1,50 +1,62 @@
 {
 }
 {
-	NewUIntElement
-    EmptyElement
-    UIntA
-    Tractable
+	[
+        NewUIntElement
+        EmptyElement
+        UIntA
+        Tractable
 
-    NewUIntElement
-    EmptyElement
-    UIntB
-    TraUntractable
+        UIntSuccessor
+        UIntA
+        UIntA
+        TraUntractable
 
-    NewUIntElement
-    EmptyElement
-    UIntC
-    TraUntractable
+    ][
 
-    UIntSuccessor
-    UIntA
-    UIntA
-    TraUntractable
+        NewUIntElement
+        EmptyElement
+        UIntB
+        Tractable
 
-    UIntSuccessor
-    UIntB
-    UIntB
-    TraUntractable
+        UIntSuccessor
+        UIntB
+        UIntB
+        TraUntractable
+
+    ][
+        NewUIntElement
+        EmptyElement
+        UIntC
+        Tractable
+    ]
 
     UIntAdd
     ( UIntA UIntB )
     UIntC
     TraUntractable
 
-    ReleaseElement
-    EmptyElement
-    UIntA
-    TraUntractable
+    [
 
-    ReleaseElement
-    EmptyElement
-    UIntB
-    TraUntractable
-    
-    ReleaseElement
-    EmptyElement
-    UIntB
-    TraUntractable
+        ReleaseElement
+        EmptyElement
+        UIntA
+        TraUntractable
 
+    ]
+    [
 
+        ReleaseElement
+        EmptyElement
+        UIntB
+        TraUntractable
+
+    ][
+        
+        ReleaseElement
+        EmptyElement
+        UIntC
+        TraUntractable
+
+    ]
 }

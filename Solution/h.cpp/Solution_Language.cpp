@@ -1500,6 +1500,8 @@ namespace Q_A {
 			ParallelLink &= GetEleOrder(ParaOrder, 2);
 			ParallelNextLink &= GetEleOrder(ParaOrder, 4);
 
+			unsigned int UIntTest = GetEleOrderSize(ParallelNextLink);
+
 			for (midI = 0; midI < GetEleOrderSize(ParallelLink); midI++) {
 				ReleaseElementFunction(EmptyElement, GetEleOrder(ParallelLink, midI));
 			}
@@ -1931,8 +1933,6 @@ namespace Q_A {
 				GetEleOrder(Domain, 4) &= NewOrder;
 
 				ReleaseElementFunction(EmptyElement, ParallelLink);
-
-				break;
 			}
 			else {
 				if (InChar == '[') {
@@ -1983,8 +1983,7 @@ namespace Q_A {
 				else {
 
 					if (FirstState) {
-						WhileState = false;
-						continue;
+						break;
 					}
 
 					FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, GetEleOrder(Domain, 0));
