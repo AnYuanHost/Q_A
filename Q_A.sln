@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.5.33414.496
+# Visual Studio Version 18
+VisualStudioVersion = 18.10.12224.181 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "E_S_M", "E_S_M\E_S_M.vcxproj", "{9F6319A0-D3E1-44E7-9A3E-CA8367B5D373}"
 EndProject
@@ -76,6 +76,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution_Bootstrap", "Solut
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SandBox", "SandBox\SandBox.vcxproj", "{56DE893C-8050-496F-A4AE-B24DF9094518}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Bootstrap_Base", "Bootstrap_Base\Bootstrap_Base.vcxproj", "{C60B3306-3A4F-4034-B260-0326CD420C4E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -261,6 +263,14 @@ Global
 		{56DE893C-8050-496F-A4AE-B24DF9094518}.Release|x64.Build.0 = Release|x64
 		{56DE893C-8050-496F-A4AE-B24DF9094518}.Release|x86.ActiveCfg = Release|Win32
 		{56DE893C-8050-496F-A4AE-B24DF9094518}.Release|x86.Build.0 = Release|Win32
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Debug|x64.ActiveCfg = Debug|x64
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Debug|x64.Build.0 = Debug|x64
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Debug|x86.ActiveCfg = Debug|Win32
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Debug|x86.Build.0 = Debug|Win32
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Release|x64.ActiveCfg = Release|x64
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Release|x64.Build.0 = Release|x64
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Release|x86.ActiveCfg = Release|Win32
+		{C60B3306-3A4F-4034-B260-0326CD420C4E}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

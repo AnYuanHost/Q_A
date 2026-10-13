@@ -1,6 +1,5 @@
 #include"SolutionFactory.h"
 
-#include"InformationCreater.h"
 #include"All_Solution.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"

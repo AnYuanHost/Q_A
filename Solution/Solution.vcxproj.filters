@@ -27,15 +27,6 @@
     <ClInclude Include="h.cpp\SolutionFactory.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\SolutionMatch.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="h.cpp\InformationCreater.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="h.cpp\SolutionBootstrap.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="h.cpp\Solution_Manager.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -51,15 +42,6 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\SolutionFactory.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="h.cpp\SolutionMatch.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="h.cpp\InformationCreater.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="h.cpp\SolutionBootstrap.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\Solution_Manager.cpp">
