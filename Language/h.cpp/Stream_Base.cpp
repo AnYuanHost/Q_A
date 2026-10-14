@@ -40,8 +40,7 @@ namespace Q_A {
 	bool CutStreamByRangesOrderTest(Element& Ele, Set& S)
 	{
 		if (Ele.Size == sizeof(Element) * 3) {
-			if (UnsignedIntOrderSetTest(GetEleOrder(Ele, 0), UnsignedIntOrderSet) &&
-				UIntSetTest(GetEleOrder(Ele, 1), UIntSet) &&
+			if (UIntSetTest(GetEleOrder(Ele, 1), UIntSet) &&
 				UniversalSetTest(GetEleOrder(Ele, 2), UniversalSet)) {
 				unsigned int OrderedLength = GetEleOrder(Ele, 0).Size / sizeof(unsigned int);
 				if (GetUIntElement(GetEleOrder(Ele, 0)) != 0) {

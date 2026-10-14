@@ -136,6 +136,8 @@ namespace Q_A {
 				FstreamSolutionLanguageSerialTestFunction(Domain, Range);
 			}
 			else {
+				GetFstreamElement(Domain).get();
+
 				FstreamSolutionLanguageParallelTestFunction(Domain, Range);
 			}
 
@@ -379,6 +381,9 @@ namespace Q_A {
 			FstreamSolutionLanguageParallelEndTestFunction(Domain, Range);
 
 			if (GetBoolElement(Range)) {
+
+				GetFstreamElement(Domain).get();
+
 				WhileState = false;
 				break;
 			}

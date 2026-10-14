@@ -21,9 +21,6 @@
     <ClInclude Include="h.cpp\All_Math.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\Data.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
     <ClInclude Include="h.cpp\Linear_Algebra.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -33,9 +30,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Math_Base.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="h.cpp\Data.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="h.cpp\Linear_Algebra.cpp">
