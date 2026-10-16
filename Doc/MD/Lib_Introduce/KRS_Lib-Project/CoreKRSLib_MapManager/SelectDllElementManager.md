@@ -27,4 +27,4 @@ SelectDllElementManagerFunction(SuperIndexElement, ManagerEntry);
 ZeroElementFunction(EmptyElement, ManagerEntry);
 ```
 
-在案例代码中，以超索引元素SuperIndexElement为检索信息，通过SelectDllElementManager检索对应管理器条目并转交到ManagerEntry。转交语义意味着ManagerEntry取得该条目的持有权，使用完毕必须ZeroElementFunction清零；若检索所依据的登记结构已被释放，转交得到的条目即失效。检索、读取与释放的完整流程，跳转至[意向性映射管理器案例](Intentionality_MapManager_Case.md)。
+在案例代码中，以超索引元素SuperIndexElement为检索信息，通过SelectDllElementManager检索对应管理器条目并转交到ManagerEntry。转交语义意味着ManagerEntry取得该条目的持有权，使用完毕必须ZeroElementFunction清零；若检索所依据的登记结构已被释放，转交得到的条目即失效。检索、读取与释放的完整流程，跳转至[核心KRS库映射管理器案例](CoreKRSLib_MapManager_Case.md)。

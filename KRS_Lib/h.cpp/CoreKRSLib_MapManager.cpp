@@ -1,4 +1,4 @@
-#include"Intentionality_MapManager.h"
+#include"CoreKRSLib_MapManager.h"
 
 #include"E_S_M\h.cpp\All_E_S_M.h"
 #include"I_O\h.cpp\All_I_O.h"
@@ -7,15 +7,15 @@
 
 namespace Q_A {
 
-	namespace IntentionalityMapManager_TypeName {
+	namespace CoreKRSLibMapManager_TypeName {
 		const char* Element_TypeName = "Element";
 		const char* Set_TypeName = "Set";
 		const char* Map_TypeName = "Map";
 	}
 
-	bool IntentionalityMapManagerTest(Element& Ele, Set& S)
+	bool CoreKRSLibMapManagerTest(Element& Ele, Set& S)
 	{
-		using namespace IntentionalityMapManager_Struct;
+		using namespace CoreKRSLibMapManager_Struct;
 
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
@@ -32,11 +32,11 @@ namespace Q_A {
 		return false;
 	}
 
-	Set IntentionalityMapManager(EmptyElement, IntentionalityMapManagerTest);
+	Set CoreKRSLibMapManager(EmptyElement, CoreKRSLibMapManagerTest);
 
-	bool NewIntentionalityMapManagerFunction(Element& Domain, Element& Range)
+	bool NewCoreKRSLibMapManagerFunction(Element& Domain, Element& Range)
 	{
-		using namespace IntentionalityMapManager_Struct;
+		using namespace CoreKRSLibMapManager_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -54,11 +54,11 @@ namespace Q_A {
 		return true;
 	}
 
-	Map NewIntentionalityMapManager(&NullElementSet, &NullElementSet, NewIntentionalityMapManagerFunction);
+	Map NewCoreKRSLibMapManager(&NullElementSet, &NullElementSet, NewCoreKRSLibMapManagerFunction);
 
-	bool SortIntentionalityMapManagerFunction(Element& Domain, Element& Range)
+	bool SortCoreKRSLibMapManagerFunction(Element& Domain, Element& Range)
 	{
-		using namespace IntentionalityMapManager_Struct;
+		using namespace CoreKRSLibMapManager_Struct;
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -98,12 +98,12 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SortIntentionalityMapManager(&NullElementSet, &IntentionalityMapManager, SortIntentionalityMapManagerFunction);
+	Map SortCoreKRSLibMapManager(&NullElementSet, &CoreKRSLibMapManager, SortCoreKRSLibMapManagerFunction);
 
-	bool FstreamStructIntentionalityMapManagerFunction(Element& Domain, Element& Range)
+	bool FstreamStructCoreKRSLibMapManagerFunction(Element& Domain, Element& Range)
 	{
-		using namespace IntentionalityMapManager_Struct;
-		using namespace IntentionalityMapManager_TypeName;
+		using namespace CoreKRSLibMapManager_Struct;
+		using namespace CoreKRSLibMapManager_TypeName;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -145,18 +145,18 @@ namespace Q_A {
 			GetFstreamElement(Domain) >> GetStringElement(StringElement);
 		}
 
-		SortIntentionalityMapManagerFunction(EmptyElement, Range);
+		SortCoreKRSLibMapManagerFunction(EmptyElement, Range);
 
 		ReleaseStringFunction(EmptyElement, StringElement);
 
 		return true;
 	}
 
-	Map FstreamStructIntentionalityMapManager(&FstreamSet, &IntentionalityMapManager, FstreamStructIntentionalityMapManagerFunction);
+	Map FstreamStructCoreKRSLibMapManager(&FstreamSet, &CoreKRSLibMapManager, FstreamStructCoreKRSLibMapManagerFunction);
 
-	bool ReleaseIntentionalityMapManagerFunction(Element& Domain, Element& Range)
+	bool ReleaseCoreKRSLibMapManagerFunction(Element& Domain, Element& Range)
 	{
-		using namespace IntentionalityMapManager_Struct;
+		using namespace CoreKRSLibMapManager_Struct;
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, IMM_Parameter), IMM_End));
 
@@ -167,7 +167,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseIntentionalityMapManager(&NullElementSet, &IntentionalityMapManager, ReleaseIntentionalityMapManagerFunction);
+	Map ReleaseCoreKRSLibMapManager(&NullElementSet, &CoreKRSLibMapManager, ReleaseCoreKRSLibMapManagerFunction);
 
 	bool DllElementManagerTest(Element& Ele, Set& S)
 	{

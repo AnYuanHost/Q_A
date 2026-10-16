@@ -28,4 +28,4 @@ unsigned int Index = GetUIntElement(
     GetEleOrder(ManagerEntry, DllElementManager_Struct::DEM_SuperIndex));
 ```
 
-案例中从管理器条目 ManagerEntry 出发读取超索引位置（DEM_SuperIndex），由 GetUIntElement 取出登记的超索引编号。序位置（DEM_Order）的两个子位置分别以 DEM_Information 与 DEM_Element 访问，参数位置（DEM_Parameter）以 DEM_End 判定参数末端。关于动态库元素管理器的完整案例，跳转至[意向性映射管理器案例](Intentionality_MapManager_Case.md)。
+案例中从管理器条目 ManagerEntry 出发读取超索引位置（DEM_SuperIndex），由 GetUIntElement 取出登记的超索引编号。序位置（DEM_Order）的两个子位置分别以 DEM_Information 与 DEM_Element 访问，参数位置（DEM_Parameter）以 DEM_End 判定参数末端。关于动态库元素管理器的完整案例，跳转至[核心KRS库映射管理器案例](CoreKRSLib_MapManager_Case.md)。

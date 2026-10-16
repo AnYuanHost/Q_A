@@ -130,9 +130,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="h.cpp\All_KRS_Lib.h" />
+    <ClInclude Include="h.cpp\CoreKRSLib_MapManager.h" />
+    <ClInclude Include="h.cpp\CoreKRSLib_WinMapManager.h" />
     <ClInclude Include="h.cpp\CoreKRS_Manager.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\CoreKRSLib_MapManager.cpp" />
+    <ClCompile Include="h.cpp\CoreKRSLib_WinMapManager.cpp" />
     <ClCompile Include="h.cpp\CoreKRS_Manager.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

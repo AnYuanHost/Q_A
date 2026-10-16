@@ -28,4 +28,4 @@ SetDllElementManagerDllFunction(Pair, EmptyElement);
 ZeroElementFunction(EmptyElement, Pair);
 ```
 
-在案例代码中，经NewOrderedPairFunction构造序偶元素Pair，登记〈Windows动态库元素，管理器〉序偶，由GetPairFirstElement与GetPairSecoundElement（Secound是库的历史拼写）分取第一、第二元素。随后经SetDllElementManagerDll把Windows动态库元素写入管理器条目的动态库元素位置。序偶Pair用毕必须ZeroElementFunction清零；清零序偶不释放其引用的管理器条目与动态库元素，条目本身仍需[ReleaseDllElementManager](ReleaseDllElementManager.md)释放。关于动态库元素管理器的完整案例，跳转至[意向性映射管理器案例](Intentionality_MapManager_Case.md)。
+在案例代码中，经NewOrderedPairFunction构造序偶元素Pair，登记〈Windows动态库元素，管理器〉序偶，由GetPairFirstElement与GetPairSecoundElement（Secound是库的历史拼写）分取第一、第二元素。随后经SetDllElementManagerDll把Windows动态库元素写入管理器条目的动态库元素位置。序偶Pair用毕必须ZeroElementFunction清零；清零序偶不释放其引用的管理器条目与动态库元素，条目本身仍需[ReleaseDllElementManager](ReleaseDllElementManager.md)释放。关于动态库元素管理器的完整案例，跳转至[核心KRS库映射管理器案例](CoreKRSLib_MapManager_Case.md)。

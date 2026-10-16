@@ -29,4 +29,4 @@ ZeroElementFunction(EmptyElement, ExportElement);
 ZeroElementFunction(EmptyElement, ManagerEntry);
 ```
 
-在案例代码中，通过ReadDllElementManagerElement从ManagerEntry的序结构中读出 DLL 导出元素，以引用传递到ExportElement。ExportElement是引用语义的读出结果，用毕必须ZeroElementFunction清零；若ManagerEntry随后被[ReleaseDllElementManager](ReleaseDllElementManager.md)释放而未清零该引用，即构成悬垂引用。关于检索与读取的完整案例，跳转至[意向性映射管理器案例](Intentionality_MapManager_Case.md)。
+在案例代码中，通过ReadDllElementManagerElement从ManagerEntry的序结构中读出 DLL 导出元素，以引用传递到ExportElement。ExportElement是引用语义的读出结果，用毕必须ZeroElementFunction清零；若ManagerEntry随后被[ReleaseDllElementManager](ReleaseDllElementManager.md)释放而未清零该引用，即构成悬垂引用。关于检索与读取的完整案例，跳转至[核心KRS库映射管理器案例](CoreKRSLib_MapManager_Case.md)。

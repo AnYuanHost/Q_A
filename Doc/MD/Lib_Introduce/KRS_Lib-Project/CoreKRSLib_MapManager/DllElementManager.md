@@ -19,4 +19,4 @@ Set DllElementManager(EmptyElement, DllElementManagerTest);
 
 ## 案例：
 
-关于动态库元素管理器集合的构造、超索引与动态库设置、检索、读取与释放，跳转至[意向性映射管理器案例](Intentionality_MapManager_Case.md)。
+关于动态库元素管理器集合的构造、超索引与动态库设置、检索、读取与释放，跳转至[核心KRS库映射管理器案例](CoreKRSLib_MapManager_Case.md)。

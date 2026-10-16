@@ -18,11 +18,23 @@
     <ClInclude Include="h.cpp\All_KRS_Lib.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="h.cpp\CoreKRSLib_MapManager.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="h.cpp\CoreKRSLib_WinMapManager.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="h.cpp\CoreKRS_Manager.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\CoreKRSLib_MapManager.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="h.cpp\CoreKRSLib_WinMapManager.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClCompile Include="h.cpp\CoreKRS_Manager.cpp">
       <Filter>源文件</Filter>
     </ClCompile>

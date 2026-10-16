@@ -3,7 +3,7 @@
 
 namespace Q_A {
 
-	namespace IntentionalityMapManager_Struct {
+	namespace CoreKRSLibMapManager_Struct {
 		constexpr unsigned int IMM_Order			= 0;
 		constexpr unsigned int IMM_Parameter		= 1;
 			constexpr unsigned int IMM_End				= 0;
@@ -13,7 +13,7 @@ namespace Q_A {
 			constexpr unsigned int IMM_ElementCategory	= 1;
 	}
 
-	namespace IntentionalityMapManager_TypeName {
+	namespace CoreKRSLibMapManager_TypeName {
 		extern const char* Element_TypeName;
 		extern const char* Set_TypeName;
 		extern const char* Map_TypeName;
@@ -23,29 +23,29 @@ namespace Q_A {
 		constexpr unsigned int Map_Type			= 2;
 	}
 
-	bool IntentionalityMapManagerTest(Element& Ele, Set& S);
+	bool CoreKRSLibMapManagerTest(Element& Ele, Set& S);
 
-	extern Set IntentionalityMapManager;
+	extern Set CoreKRSLibMapManager;
 
-	bool NewIntentionalityMapManagerFunction(Element& Domain, Element& Range);
+	bool NewCoreKRSLibMapManagerFunction(Element& Domain, Element& Range);
 
-	extern Map NewIntentionalityMapManager;
+	extern Map NewCoreKRSLibMapManager;
 
-	bool SortIntentionalityMapManagerFunction(Element& Domain, Element& Range);
+	bool SortCoreKRSLibMapManagerFunction(Element& Domain, Element& Range);
 
-	extern Map SortIntentionalityMapManager;
+	extern Map SortCoreKRSLibMapManager;
 
-	bool FstreamStructIntentionalityMapManagerFunction(Element& Domain, Element& Range);
+	bool FstreamStructCoreKRSLibMapManagerFunction(Element& Domain, Element& Range);
 
-	extern Map FstreamStructIntentionalityMapManager;
+	extern Map FstreamStructCoreKRSLibMapManager;
 
-	bool ReleaseIntentionalityMapManagerFunction(Element& Domain, Element& Range);
+	bool ReleaseCoreKRSLibMapManagerFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseIntentionalityMapManager;
+	extern Map ReleaseCoreKRSLibMapManager;
 
 	namespace DllElementManager_Struct {
 		constexpr unsigned int DEM_SuperIndex		= 0;
-		constexpr unsigned int DEM_Order		= 1;
+		constexpr unsigned int DEM_Order			= 1;
 		constexpr unsigned int DEM_Dll				= 2;
 		constexpr unsigned int DEM_Parameter		= 3;
 			constexpr unsigned int DEM_End				= 0;

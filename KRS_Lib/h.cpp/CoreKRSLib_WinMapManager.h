@@ -1,5 +1,5 @@
 #pragma once
-#include"Intentionality_MapManager.h"
+#include"CoreKRSLib_MapManager.h"
 #include<windows.h>
 
 namespace Q_A {

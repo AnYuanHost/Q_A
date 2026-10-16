@@ -1,4 +1,4 @@
-#include"Intentionality_WinMapManager.h"
+#include"CoreKRSLib_WinMapManager.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"I_O/h.cpp/All_I_O.h"
@@ -50,7 +50,7 @@ namespace Q_A {
 
 	bool GetElementFromWinDllFunction(Element& Domain, Element& Range)
 	{
-		using namespace IntentionalityMapManager_TypeName;
+		using namespace CoreKRSLibMapManager_TypeName;
 
 		if (GetUIntElement(GetEleOrder(Domain, 1)) == Element_Type) {
 			Range.Size = sizeof(Element);
@@ -90,7 +90,7 @@ namespace Q_A {
 
 	bool DictionariesConstructDllElementManagerFunction(Element& Domain, Element& Range)
 	{
-		using namespace IntentionalityMapManager_Struct;
+		using namespace CoreKRSLibMapManager_Struct;
 		using namespace DllElementManager_Struct;
 
 		Element UIntElement;
@@ -119,5 +119,5 @@ namespace Q_A {
 		return true;
 	}
 
-	Map DictionariesConstructDllElementManager(&IntentionalityMapManager, &DllElementManager, DictionariesConstructDllElementManagerFunction);
+	Map DictionariesConstructDllElementManager(&CoreKRSLibMapManager, &DllElementManager, DictionariesConstructDllElementManagerFunction);
 }
