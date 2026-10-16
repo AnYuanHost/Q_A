@@ -131,11 +131,9 @@
   <ItemGroup>
     <ClInclude Include="h.cpp\All_KRS_Lib.h" />
     <ClInclude Include="h.cpp\CoreKRS_Manager.h" />
-    <ClInclude Include="h.cpp\WinCoreKRS_Manager.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\CoreKRS_Manager.cpp" />
-    <ClCompile Include="h.cpp\WinCoreKRS_Manager.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

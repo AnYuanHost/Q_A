@@ -21,15 +21,9 @@
     <ClInclude Include="h.cpp\CoreKRS_Manager.h">
       <Filter>头文件</Filter>
     </ClInclude>
-    <ClInclude Include="h.cpp\WinCoreKRS_Manager.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\CoreKRS_Manager.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="h.cpp\WinCoreKRS_Manager.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
   </ItemGroup>

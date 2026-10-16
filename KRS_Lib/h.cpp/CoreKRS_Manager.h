@@ -2,105 +2,53 @@
 #include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
-	namespace CoreKRSObject_Struct {
-		constexpr unsigned int CoreKRSObject_SuperIndex			= 0;
-		constexpr unsigned int CoreKRSObject_Dll				= 1;
-		constexpr unsigned int CoreKRSObject_Dictionaries		= 2;
-		constexpr unsigned int CoreKRSObject_SubEES				= 3;
-		constexpr unsigned int CoreKRSObject_LoginSuperIndex	= 4;
-		constexpr unsigned int CoreKRSObject_LogoutSuperIndex	= 5;
+
+	namespace CoreKRSDictionaries_Struct {
+		constexpr unsigned int CoreKRSD_Order			= 0;
+		constexpr unsigned int CoreKRSD_Parameter		= 1;
+			constexpr unsigned int CoreKRSD_PageSize		= 0;
+			constexpr unsigned int CoreKRSD_End				= 1;
+			constexpr unsigned int CoreKRSD_ExpandSize		= 2;
+			constexpr unsigned int CoreKRSD_RetainSize		= 3;
+
+		constexpr unsigned int CoreKRSD_OrderSize		= 1;
+		constexpr unsigned int CoreKRSD_SuperIndex		= 0;
 	}
 
-	bool CoreKRSObjectTest(Element& Ele, Set& S);
+	bool CoreKRSDictionariesTest(Element& Ele, Set& S);
 
-	extern Set CoreKRSObject;
+	extern Set CoreKRSDictionaries;
 
-	bool NewCoreKRSObjectFunction(Element& Domain, Element& Range);
-	
-	extern Map NewCoreKRSObject;
+	bool NewCoreKRSDictionariesFunction(Element& Domain, Element& Range);
 
-	bool SetCoreKRSObjectSuperIndexFunction(Element& Domain, Element& Range);
+	extern Map NewCoreKRSDictionaries;
 
-	extern Map SetCoreKRSObjectSuperIndex;
+	bool LoginCoreKRSDictionariesFunction(Element& Domain, Element& Range);
 
-	bool SetCoreKRSObjectSubEESFunction(Element& Domain, Element& Range);
+	extern Map LoginCoreKRSDictionaries;
 
-	extern Map SetCoreKRSObjectSubEES;
+	bool LogoutCoreKRSDictionariesFunction(Element& Doamin, Element& Range);
 
-	bool ReadCoreKRSObjectSubEESFunction(Element& Domain, Element& Range);
+	extern Map LogoutCoreKRSDictionaries;
 
-	extern Map ReadCoreKRSObjectSubEES;
+	bool DefragmentCoreKRSDictionariesFunction(Element& Domain, Element& Range);
 
-	bool SetLoginSuperIndexCoreKRSObjectFunction(Element& Domain, Element& Range);
+	extern Map DefragmentCoreKRSDictionaries;
 
-	extern Map SetLoginSuperIndexCoreKRSObject;
+	bool SortCoreKRSDictionariesFunction(Element& Domain, Element& Range);
 
-	bool SetLogoutSuperIndexCoreKRSObjectFunction(Element& Domain, Element& Range);
+	extern Map SortCoreKRSDictionaries;
 
-	extern Map SetLogoutSuperIndexCoreKRSObject;
+	bool CoreKRSDictionariesToDataFunction(Element& Domain, Element& Range);
 
-	bool ReadLoginSuperIndexCoreKRSObjectFunction(Element& Domain, Element& Range);
+	extern Map CoreKRSDictionariesToData;
 
-	extern Map ReadLoginSuperIndexCoreKRSObject;
+	bool DataToCoreKRSDictionariesFunction(Element& Domain, Element& Range);
 
-	bool ReadLogoutSuperIndexCoreKRSObjectFunction(Element& Domain, Element& Range);
+	extern Map DataToCoreKRSDictionaries;
 
-	extern Map ReadLogoutSuperIndexCoreKRSObject;
+	bool ReleaseCoreKRSDictionariesFunction(Element& Domain, Element& Range);
 
-	bool ReleaseDictionariesCoreKRSObjectSubEESFunction(Element& Domain, Element& Range);
+	extern Map ReleaseCoreDictionaries;
 
-	extern Map ReleaseDictionariesCoreKRSObjectSubEES;
-
-	bool ReleaseCoreKRSObjectFunction(Element& Domain, Element& Range);
-
-	extern Map ReleaseCoreKRSObject;
-
-	namespace CoreKRSManager_Struct {
-		constexpr unsigned int CoreKRS_Order			= 0;
-			//Index
-				constexpr unsigned int CoreKRS_Object			= 0;
-				constexpr unsigned int CoreKRS_State			= 1;
-		constexpr unsigned int CoreKRS_Parameter		= 1;
-			constexpr unsigned int CoreKRS_PageSize			= 0;
-			constexpr unsigned int CoreKRS_ExpandSize		= 1;
-			constexpr unsigned int CoreKRS_RetainSize		= 2;
-			constexpr unsigned int CoreKRS_End				= 3;
-	}
-
-	namespace CoreKRSObject_StateCode {
-		constexpr unsigned int CoreKRSObject_Usable			= 0;
-		constexpr unsigned int CoreKRSObject_Unusable		= 1;
-	}
-
-	bool CoreKRSManagerTest(Element& Ele, Set& S);
-
-	extern Set CoreKRSManager;
-
-	bool NewCoreKRSManagerFunction(Element& Domain, Element& Range);
-
-	extern Map NewCoreKRSManager;
-
-	bool SelectCoreKRSManagerFunction(Element& Domain, Element& Range);
-
-	extern Map SelectCoreKRSManager;
-
-	bool LoginCoreKRSManagerFunction(Element& Domain, Element& Range);
-
-	extern Map LoginCoreKRSManager;
-
-	bool LogoutCoreKRSManagerFunction(Element& Domain, Element& Range);
-
-	extern Map LogoutCoreKRSManager;
-
-	bool SetObjectStateCoreKRSManagerFunction(Element& Domain, Element& Range);
-
-	extern Map SetObjectStateCoreKRSManager;
-
-	bool ReadObjectStateCoreKRSManagerFunction(Element& Domain, Element& Raneg);
-
-	extern Map ReadObjectStateCoreKRSManager;
-
-	bool ReleaseCoreKRSManagerFunction(Element& Domain, Element& Range);
-
-	extern Map ReleaseCoreKRSManager;
 }
