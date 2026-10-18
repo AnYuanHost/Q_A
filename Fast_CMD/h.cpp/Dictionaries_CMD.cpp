@@ -446,7 +446,24 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement1);
 
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			std::cout << "Entry Dll Address: ";
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement1);
+
 			ZeroElementFunction(EmptyElement, IntentionalityElement1);
+
+			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDExecuteInformation;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
 
 			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}

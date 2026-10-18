@@ -144,11 +144,16 @@
     <ClInclude Include="h.cpp\InformationCreater.h" />
     <ClInclude Include="h.cpp\SolutionBootstrap.h" />
     <ClInclude Include="h.cpp\SolutionMatch.h" />
+    <ClInclude Include="h.cpp\SolutionMatchTest.h" />
+    <ClInclude Include="h.cpp\SingleMatch.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\InformationCreater.cpp" />
     <ClCompile Include="h.cpp\SolutionBootstrap.cpp" />
     <ClCompile Include="h.cpp\SolutionMatch.cpp" />
+    <ClCompile Include="h.cpp\SolutionMatchTest.cpp" />
+    <ClCompile Include="h.cpp\SingleMatch.cpp" />
+    <ClCompile Include="h.cpp\BootstrapTestMain.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

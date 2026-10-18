@@ -1,4 +1,5 @@
 #include"SolutionBootstrap.h"
+#include"SolutionMatchTest.h"
 
 #include"Intentionality/h.cpp/All_Intentionality.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
@@ -691,9 +692,9 @@ namespace Q_A {
 				}
 				else {
 					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, BSDM_Order), midK / PageSize), (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 
 					SuperIndexLessFunction(ParaPair, BoolElement);
 
@@ -794,7 +795,7 @@ namespace Q_A {
 		unsigned int EmptyNumber = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_EmptyNumber));
 
 		unsigned int AimSize = End - EmptyNumber;
-		unsigned int AimPageSize = AimSize / PageSize;
+		unsigned int AimPageSize = (AimSize + PageSize - 1) / PageSize;
 
 		if (GetEleOrderSize(GetEleOrder(Range, BSDM_Order)) > (AimPageSize + RetainSize)) {
 			Element UIntElement;
@@ -1014,7 +1015,7 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) &= GetEleOrder(GetEleOrder(GetEleOrder(
 				Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_DictionariesMap);
 
-			SetBootstrapSolutionDictionariesManagerDictionariesFunction(ParaPair, Range);
+			SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(ParaPair, Range);
 		}
 
 		ZeroBootstrapSDMLoginoutDictionariesFunction(EmptyElement, Domain);
@@ -1046,11 +1047,11 @@ namespace Q_A {
 		for (midI = 0; midI < End; midI++) {
 
 			LogoutBootstrapSolutionDictionariesManagerFunction(
-				GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
 				Range
 			);
 
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex));
 		}
 
 		return true;
@@ -1078,7 +1079,7 @@ namespace Q_A {
 			return true;
 		}
 
-		GetUIntElement(Range) = BBC_Normal;
+		GetUIntElement(Range) = BBC_Login;
 
 		return true;
 	}
@@ -1203,7 +1204,7 @@ namespace Q_A {
 			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
 
 			GetEleOrder(ParaPair, 0) |= NodeAddress;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
 			ReadQuestionFlowMapFunction(ParaPair, Node);
 
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(Node, MapInformation);
@@ -1281,6 +1282,8 @@ namespace Q_A {
 		Element QuestionOrder;
 		GetUIntElement(UIntElement) = 1;
 		UIntNewElementOrderFunction(UIntElement, QuestionOrder);
+
+		GetEleOrder(QuestionOrder, 0) |= GetEleOrder(Domain, 0);
 
 		SetSolutionFactoryMatchMapFunction(QuestionOrder, SolutionFactoryElement);
 
@@ -3921,7 +3924,7 @@ namespace Q_A {
 	namespace Code_Test {
 		bool SolutionBootstrapBaseTestFunction(Element& Domain, Element& Range)
 		{
-			return true;
+			return SolutionMatchBaseTestFunction(Domain, Range);
 		}
 
 		Map SolutionBootstrapBaseTest(&NullElementSet, &NullElementSet, SolutionBootstrapBaseTestFunction);

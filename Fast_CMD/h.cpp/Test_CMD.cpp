@@ -6,6 +6,7 @@
 #include"Math/h.cpp/All_Math.h"
 #include"Intentionality/h.cpp/All_Intentionality.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Bootstrap_Base/h.cpp/All_Bootstrap_Base.h"
 
 #include<iostream>
 
@@ -63,7 +64,9 @@ namespace Q_A {
 
 		std::cout << "1. Presssure Test Intentionality Manager.\n";
 
-		std::cout << "2. Return.\n";
+		std::cout << "2. Bootstrap Base / SolutionMatch unit test.\n";
+
+		std::cout << "3. Return.\n";
 
 		return true;
 	}
@@ -85,6 +88,9 @@ namespace Q_A {
 			switch (SwitchIndex) {
 			case 1:
 				PressureTestIntentionalityManageFunction(Domain, EmptyElement);
+				break;
+			case 2:
+				std::cout << "Bootstrap_Base tests: build Bootstrap_Base project (Application config) and run its BootstrapTestMain entry.\n";
 				break;
 			default:
 				WhileState = false;
