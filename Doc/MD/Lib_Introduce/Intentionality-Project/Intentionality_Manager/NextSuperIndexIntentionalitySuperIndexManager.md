@@ -2,10 +2,10 @@
 
 ***
 
-映射NextSuperIndexIntentionalitySuperIndexManager接受意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为定义域，超索引集合（SuperIndexSet）为值域，定义为：
+映射NextSuperIndexIntentionalitySuperIndexManager接受元素序偶集合（OrderedPairSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map NextSuperIndexIntentionalitySuperIndexManager(&IntentionalitySuperIndexManagerSet, &SuperIndexSet, NextSuperIndexIntentionalitySuperIndexManagerFunction);
+Map NextSuperIndexIntentionalitySuperIndexManager(&OrderedPairSet, &NullElementSet, NextSuperIndexIntentionalitySuperIndexManagerFunction);
 ```
 
 意向性超索引管理器下一个超索引映射（NextSuperIndexIntentionalitySuperIndexManager）把定义域管理器的登记位置推进到下一个超索引，将该超索引引用传递到值域超索引元素上。如果已至登记末端，则值域为空元素。与[FirstSuperIndexIntentionalitySuperIndexManager](FirstSuperIndexIntentionalitySuperIndexManager.md)配对完成遍历，推进过程不修改管理器的页结构。

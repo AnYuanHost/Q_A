@@ -2,10 +2,10 @@
 
 ***
 
-映射ConstructKRSPollingDrivenZeroEESMap接受空元素集合（NullElementSet）为定义域，知识库零轮询机集合（KRSPollingDrivenZero）为值域，定义为：
+映射ConstructKRSPollingDrivenZeroEESMap接受空元素集合（NullElementSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map ConstructKRSPollingDrivenZeroEESMap(&NullElementSet, &KRSPollingDrivenZero, ConstructKRSPollingDrivenZeroEESMapFunction);
+Map ConstructKRSPollingDrivenZeroEESMap(&NullElementSet, &NullElementSet, ConstructKRSPollingDrivenZeroEESMapFunction);
 ```
 
 知识库零轮询机构造元素环境检索器映射（ConstructKRSPollingDrivenZeroEESMap）在值域知识库零轮询机元素的映射集合位置`KRSPollingDrivenZero_Struct::KRSPDZ_Map`下构造元素环境检索器映射组`KRSPDZ_EES_Map`，按该组七个位置常量`KRSPDZ_EES_Get`（获取）、`KRSPDZ_EES_Read`（读取）、`KRSPDZ_EES_Put`（存入）、`KRSPDZ_EES_Occupy`（占用）、`KRSPDZ_EES_RelieveOccupy`（解除占用）、`KRSPDZ_EES_Login`（登录）、`KRSPDZ_EES_Logout`（登出）注册对应的元素环境检索器操作映射，供轮询执行时按位置常量取出执行。

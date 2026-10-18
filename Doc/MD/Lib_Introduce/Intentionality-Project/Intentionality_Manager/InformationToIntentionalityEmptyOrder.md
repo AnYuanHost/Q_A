@@ -2,10 +2,10 @@
 
 ***
 
-映射InformationToIntentionalityEmptyOrder接受全集（UniversalSet）为定义域，意向性空序集合（IntentionalityEmptyOrderSet）为值域，定义为：
+映射InformationToIntentionalityEmptyOrder接受流集合（StreamSet）为定义域，意向性空序集合（IntentionalityEmptyOrder）为值域，定义为：
 
 ```C++
-Map InformationToIntentionalityEmptyOrder(&UniversalSet, &IntentionalityEmptyOrderSet, InformationToIntentionalityEmptyOrderFunction);
+Map InformationToIntentionalityEmptyOrder(&StreamSet, &IntentionalityEmptyOrder, InformationToIntentionalityEmptyOrderFunction);
 ```
 
 信息元素重建意向性空序映射（InformationToIntentionalityEmptyOrder）将定义域展开的结构信息元素重建为空序，恢复空序的分段有序结构并写入值域元素。重建完成后，值域元素即属于意向性空序集合（[IntentionalityEmptyOrder](IntentionalityEmptyOrder.md)），可以直接参与登录、登出与合并操作。

@@ -2,10 +2,10 @@
 
 ***
 
-映射StreamToIntentionalityAscenderOrder接受流集合（StreamSet）为定义域，意向性攀升器集合（IntentionalityAscenderSet）为值域，定义为：
+映射StreamToIntentionalityAscenderOrder接受流集合（StreamSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map StreamToIntentionalityAscenderOrder(&StreamSet, &IntentionalityAscenderSet, StreamToIntentionalityAscenderOrderFunction);
+Map StreamToIntentionalityAscenderOrder(&StreamSet, &NullElementSet, StreamToIntentionalityAscenderOrderFunction);
 ```
 
 文本流转换为意向性攀升器元素序映射（StreamToIntentionalityAscenderOrder）将定义域文本流解析为元素序，写入攀升器的元素序位置，即IntentionalityAscender_Struct::IA_Order（序号 2）。解析完成后，攀升器即可按该元素序执行攀升遍历。

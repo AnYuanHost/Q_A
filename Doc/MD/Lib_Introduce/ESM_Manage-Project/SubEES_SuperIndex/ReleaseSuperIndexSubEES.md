@@ -5,7 +5,7 @@
 映射ReleaseSuperIndexSubEES接受空元素集合（NullElementSet）为定义域，超索引子元素环境检索器集合（SuperIndexSubEES）为值域，定义为：
 
 ```C++
-Map ReleaseSuperIndexSubEES(&NullElementSet, &SuperIndexSubEES, RelaseSuperIndexSubEESFunction);
+Map ReleaseSuperIndexSubEES(&NullElementSet, &SuperIndexSubEES, ReleaseSuperIndexSubEESFunction);
 ```
 
 超索引子元素环境检索器释放映射（ReleaseSuperIndexSubEES）分析并释放值域超索引子元素环境检索器元素。

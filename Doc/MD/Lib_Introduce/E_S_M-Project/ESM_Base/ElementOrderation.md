@@ -5,7 +5,7 @@
 映射ElementOrderation接受空元素集合（NullElementSet）为定义域，全集（UniversalSet）为值域，定义如下：
 
 ```C++
-Map ElementOrderation(&NullElementSet, &UniversalSet, ElementOrderedtionFunction);
+Map ElementOrderation(&NullElementSet, &UniversalSet, ElementOrderationFunction);
 ```
     
 元素序列化映射（ElementOrderation）将值域全集元素封装到一元序列中。

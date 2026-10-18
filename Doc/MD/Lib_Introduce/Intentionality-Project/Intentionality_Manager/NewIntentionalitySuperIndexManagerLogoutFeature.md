@@ -5,7 +5,7 @@
 映射NewIntentionalitySuperIndexManagerLogoutFeature接受空元素集合（NullElementSet）为定义域和值域，定义为：
 
 ```C++
-Map NewIntentionalitySuperIndexManagerLogoutFeature(&NullElementSet, &NullElementSet, NewIntentionalitySuperIndexManagerLogoutFeatureFunction);
+Map NewIntentionalitySuperIndexManagerLogoutFeature(&ElementOrderSet, &NullElementSet, NewIntentionalitySuperIndexManagerLogoutFeatureFunction);
 ```
 
 意向性超索引管理器登出特征新建映射（NewIntentionalitySuperIndexManagerLogoutFeature）在值域空元素上构造意向性超索引管理器登出所需的登出特征结构，即一个 5 元素的元素序。构造完成后，值域元素即可配合[LogoutPageIntentionalitySuperIndexManager](LogoutPageIntentionalitySuperIndexManager.md)记录登出过程中的整理状态，位置常量见[IntentionalitySuperIndexManagerLogoutFeature](IntentionalitySuperIndexManagerLogoutFeature.md)。

@@ -5,7 +5,7 @@
 映射GetOccupy8BitSearcher接受元素序偶集合（OrderedPairSet）为定义域，布尔类型集合（BoolSet）为值域，定义如下：
 
 ```C++
-Map GetOccupy8BitSearcher(&OrderedPairSet, &UIntSet, GetOccupy8BitSearcherFunction);
+Map GetOccupy8BitSearcher(&OrderedPairSet, &BoolSet, GetOccupy8BitSearcherFunction);
 ```
 
 8比特子元素环境检索器获取占用映射（GetOccupy8BitSearcher）分析定义域元素序偶元素，其格式为：<UIntSet, _8BitSearcher>，其信息为：<8比特子检索器地址，8比特子检索器>。在8比特子检索器对应地址上，完成占用情况的获取，将占用信息赋值到值域布尔类型元素上。

@@ -2,13 +2,13 @@
 
 ***
 
-映射IntentionalityEmptyOrderLogoutMerge接受元素序偶集合（OrderedPairSet）为定义域，意向性空序集合（IntentionalityEmptyOrderSet）为值域，定义为：
+映射IntentionalityEmptyOrderLogoutMerge接受无符号整型集合（UIntSet）为定义域，意向性空序集合（IntentionalityEmptyOrder）为值域，定义为：
 
 ```C++
-Map IntentionalityEmptyOrderLogoutMerge(&OrderedPairSet, &IntentionalityEmptyOrderSet, IntentionalityEmptyOrderLogoutMergeFunction);
+Map IntentionalityEmptyOrderLogoutMerge(&UIntSet, &IntentionalityEmptyOrder, IntentionalityEmptyOrderLogoutMergeFunction);
 ```
 
-意向性空序登出合并映射（IntentionalityEmptyOrderLogoutMerge）分析定义域元素序偶元素，其结构为：<UIntSet, IntentionalityEmptyOrderSet>，其信息为：<地址信息，空序>。将定义域地址信息代表的位置归还到空序中，并对空序执行合并整理，把合并后的空序置于值域。
+意向性空序登出合并映射（IntentionalityEmptyOrderLogoutMerge）分析定义域无符号整型元素，其信息为登出位置地址信息。将值域意向性空序中该地址对应位置的序偶项释放，并对空序执行前移合并整理，空序计数减一。
 
 ***
 
@@ -19,20 +19,16 @@ Element EmptyOrderElement;
 NewIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrderElement);
 // Initialize EmptyOrderElement
 
-Element LogoutMergePair;
-NewOrderedPairFunction(EmptyElement, LogoutMergePair);
+Element AddressElement;
+NewUIntElementFunction(EmptyElement, AddressElement);
+// Initialize Logout Address information
 
-// Initialize Address information (UIntSet) in GetPairFirstElement(LogoutMergePair)
-GetPairSecoundElement(LogoutMergePair) &= EmptyOrderElement;
+IntentionalityEmptyOrderLogoutMergeFunction(AddressElement, EmptyOrderElement);
 
-Element ResultEmptyOrderElement;
-IntentionalityEmptyOrderLogoutMergeFunction(LogoutMergePair, ResultEmptyOrderElement);
+// The Entry at the given address is removed and the EmptyOrder is merged in place
 
-// ResultEmptyOrderElement holds the Logged-out and Merged EmptyOrder
-
-ReleaseIntentionalityEmptyOrderFunction(EmptyElement, ResultEmptyOrderElement);
+ZeroElementFunction(EmptyElement, AddressElement);
 ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrderElement);
-ZeroElementFunction(EmptyElement, LogoutMergePair);
 ```
 
-案例解释：序偶的第一元素是待归还的地址信息，必须来自该空序上一次成功的登录；第二元素是以引用接入的原空序。本映射把[LogoutIntentionalityEmptyOrder](LogoutIntentionalityEmptyOrder.md)的归还与[IntentionalityEmptyOrderMergeOrder](IntentionalityEmptyOrderMergeOrder.md)的整理合为一步，归还与整理在同一调用内完成，无需再单独登出。结果空序由调用方持有并负责释放，原空序的释放责任不变，序偶参数用ZeroElement解除。完整的登录与登出流程，跳转至[意向性空序案例](IntentionalityEmptyOrder_Case.md)。
+案例解释：定义域为待登出的地址信息，必须来自该空序上一次成功的登录；值域为被整理的原空序。本映射把[LogoutIntentionalityEmptyOrder](LogoutIntentionalityEmptyOrder.md)的归还与[IntentionalityEmptyOrderMergeOrder](IntentionalityEmptyOrderMergeOrder.md)的整理合为一步，在原空序上就地完成。地址元素用ZeroElement解除，空序最终由[ReleaseIntentionalityEmptyOrder](ReleaseIntentionalityEmptyOrder.md)释放。完整的登录与登出流程，跳转至[意向性空序案例](IntentionalityEmptyOrder_Case.md)。

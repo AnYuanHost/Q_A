@@ -17,7 +17,7 @@ namespace Q_A{
 
 	bool MainCMDMainPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map MainCMDMainPrint;
+	extern Map MainCMDMainPrintf;
 
 	bool MainCMDMainFunction(Element& Domain, Element& Range);
 

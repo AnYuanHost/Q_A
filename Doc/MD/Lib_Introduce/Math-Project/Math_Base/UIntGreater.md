@@ -2,10 +2,10 @@
 
 ***
 
-映射UIntGreater接受元素序偶集合（OrderedPairSet）为定义域，布尔类型集合（BoolSet）为值域，定义如下：
+映射UIntGreater接受双无符号整型序偶集合（TwoUIntPairSet）为定义域，布尔类型集合（BoolSet）为值域，定义如下：
 
 ```C++
-Map UIntGreater(&OrderedPairSet, &BoolSet, UIntGreaterFunction);
+Map UIntGreater(&TwoUIntPairSet, &BoolSet, UIntGreaterFunction);
 ```
 
 无符号整型大于映射（UIntGreater）分析定义域元素序偶元素，其格式为<UIntSet, UIntSet>。比较第一元素的无符号整型值是否大于第二元素的值，比较结果置于值域布尔类型元素上。

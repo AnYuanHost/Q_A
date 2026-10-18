@@ -5,7 +5,7 @@
 映射SetDllElementManagerSuperIndex接受元素序偶集合（OrderedPairSet）为定义域，其结构为：<超索引集合, 动态库元素管理器集合>，其信息为：<超索引，管理器>；空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map SetDllElementManagerSuperIndex(&OrderedPairSet, &NullElementSet, SetDllElementManagerSuperIndexFunction);
+Map SetDllElementManagerSuperIndex(&SuperIndexSet, &DllElementManager, SetDllElementManagerSuperIndexFunction);
 ```
 
 动态库元素管理器超索引设置映射（SetDllElementManagerSuperIndex）取定义域序偶的第一元素（超索引）与第二元素（动态库元素管理器条目），将超索引写入管理器条目的超索引位置（[DEM_SuperIndex](DllElementManager_Struct.md)）。值域空元素仅作为映射的出口，不产生返回内容。

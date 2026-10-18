@@ -5,7 +5,7 @@
 映射ZeroElement接受空元素集合（NullElementSet）为定义域，全集（UniversalSet）为值域，定义如下：
 
 ```C++
-Map ZeroElement(&NullElementSet, &UnivesalSet, ZeroElementFunction);
+Map ZeroElement(&NullElementSet, &UniversalSet, ZeroElementFunction);
 ```
 
 归零元素映射（ZeroElement）将值域元素直接归零。（元素归零后和EmptyElement相同）

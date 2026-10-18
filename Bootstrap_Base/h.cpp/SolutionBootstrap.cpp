@@ -1641,7 +1641,7 @@ namespace Q_A {
 			return true;
 		}
 
-		Map CreaterIntentionality_SBCNMI(&NullElementSet, &NullElementSet, CreateIntentionality_SBCNMIFunction);
+		Map CreateIntentionality_SBCNMI(&NullElementSet, &NullElementSet, CreateIntentionality_SBCNMIFunction);
 
 		bool CreateIntentionality_SBCNSIFunction(Element& Domain, Element& Range)
 		{
@@ -3211,7 +3211,7 @@ namespace Q_A {
 			return true;
 		}
 
-		Map CreateIntentioanlity_SBIILISI(&NullElementSet, &NullElementSet, CreateIntentionality_SBIILSIFunction);
+		Map CreateIntentionality_SBIILSI(&NullElementSet, &NullElementSet, CreateIntentionality_SBIILSIFunction);
 
 		bool CreateIntentionality_SBIILSEESIFunction(Element& Domain, Element& Range)
 		{
@@ -3447,7 +3447,7 @@ namespace Q_A {
 			return true;
 		}
 
-		Map CreateIntentionlity_SBRI(&NullElementSet, &NullElementSet, CreateIntentionality_SBRIFunction);
+		Map CreateIntentionality_SBRI(&NullElementSet, &NullElementSet, CreateIntentionality_SBRIFunction);
 
 		bool CreateIntentionality_SBRISIFunction(Element& Domain, Element& Range)
 		{
@@ -3915,7 +3915,7 @@ namespace Q_A {
 			return true;
 		}
 
-		Map CtreatSolutionBootstrapKnowledge(&NullElementSet, &NullElementSet, CreateSolutionBootstrapKnowledgeFunction);
+		Map CreateSolutionBootstrapKnowledge(&NullElementSet, &NullElementSet, CreateSolutionBootstrapKnowledgeFunction);
 	}
 
 	namespace Code_Test {

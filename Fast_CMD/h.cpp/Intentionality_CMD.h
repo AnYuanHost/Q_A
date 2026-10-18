@@ -56,7 +56,7 @@ namespace Q_A {
 
 	bool IntentionalityCMDUpdateMainFunction(Element& Domain, Element& Range);
 
-	extern Map InetntionalityCMDUpdateMain;
+	extern Map IntentionalityCMDUpdateMain;
 
 	bool IntentionalityCMDShowAllIntentionalityMainFunction(Element& Domain, Element& Range);
 
@@ -88,7 +88,7 @@ namespace Q_A {
 
 	bool IntentionalitySingleManageCMDDeleteIntentionalityMainPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalitySingleManageCMDDeleteIntentionalityMainprintf;
+	extern Map IntentionalitySingleManageCMDDeleteIntentionalityMainPrintf;
 
 	bool IntentionalitySingleManageCMDDeleteIntentionalityMainFunction(Element& Domain, Element& Range);
 
@@ -100,7 +100,7 @@ namespace Q_A {
 
 	bool IntentionalitySingleManageCMDReconstructInformationPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionlaitySIngleManageCMDReconstructInformationPrintf;
+	extern Map IntentionalitySingleManageCMDReconstructInformationPrintf;
 
 	bool IntentionalitySingleManageCMDReconstructInformationPrintf_1_Function(Element& Domain, Element& Range);
 
@@ -108,7 +108,7 @@ namespace Q_A {
 
 	bool IntentionalitySingleManageCMDReconstructStreamPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalitySingleManageCMDReconsturctStreamPrintf;
+	extern Map IntentionalitySingleManageCMDReconstructStreamPrintf;
 
 	bool IntentionalitySingleManageCMDReconstructStreamFunction(Element& Domain, Element& Range);
 
@@ -128,7 +128,7 @@ namespace Q_A {
 
 	bool IntentionalitySingleManageCMDReconstructSuperIndexOrderFunction(Element& Domain, Element& Range);
 
-	extern Map InetntionalitySingleManageCMDReconstructSuperIndexOrder;
+	extern Map IntentionalitySingleManageCMDReconstructSuperIndexOrder;
 
 	bool IntentionalitySingleManageCMDReconstructInformationMainFunction(Element& Domain, Element& Range);
 
@@ -136,7 +136,7 @@ namespace Q_A {
 
 	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range);
 
-	extern Map IntentionalitySingleCMDShow;
+	extern Map IntentionalitySingleManageCMDShow;
 
 	bool IntentionalitySingleManageCMDReconstructFunction(Element& Domain, Element& Range);
 

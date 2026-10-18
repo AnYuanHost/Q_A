@@ -2,10 +2,10 @@
 
 ***
 
-映射ReleaseIntentionalitySuperIndexManager接受空元素集合（NullElementSet）为定义域，意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为值域，定义为：
+映射ReleaseIntentionalitySuperIndexManager接受空元素集合（NullElementSet）为定义域，意向性超索引管理器集合（IntentionalitySuperIndexManager）为值域，定义为：
 
 ```C++
-Map ReleaseIntentionalitySuperIndexManager(&NullElementSet, &IntentionalitySuperIndexManagerSet, ReleaseIntentionalitySuperIndexManagerFunction);
+Map ReleaseIntentionalitySuperIndexManager(&NullElementSet, &IntentionalitySuperIndexManager, ReleaseIntentionalitySuperIndexManagerFunction);
 ```
 
 意向性超索引管理器释放映射（ReleaseIntentionalitySuperIndexManager）分析并释放值域意向性超索引管理器及其持有的全部页序资源。释放后值域元素不再属于意向性超索引管理器集合，必须由[NewIntentionalitySuperIndexManager](NewIntentionalitySuperIndexManager.md)重新构造才能再次使用。

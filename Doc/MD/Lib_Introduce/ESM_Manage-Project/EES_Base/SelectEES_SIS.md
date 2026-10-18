@@ -1,9 +1,9 @@
 # SelectEES_SIS
 
-映射SelectEES_SIS接受元素序偶集合（OrderedPairSet）为定义域，无符号整型集合（NullElementSet）为值域，定义如下：
+映射SelectEES_SIS接受元素序偶集合（OrderedPairSet）为定义域，无符号整型集合（UIntSet）为值域，定义如下：
 
 ```C++
-Map SelectEES_SIS(&OrderedPairSet, &NullElementSet, SelectEES_SISFunction);
+Map SelectEES_SIS(&OrderedPairSet, &UIntSet, SelectEES_SISFunction);
 ```
 
 超索引检索器检索映射（SelectEES_SIS）分析定义域元素序偶元素，其格式为：<SuperIndexSet, ElementEnvironmentSearcher>，其信息为：<超索引检索信息总元素环境检索器>。按照检索信息在与总元素环境检索器绑定的超索引检索器上搜索，搜索到的地址结果赋值给值域无符号整型元素。

@@ -2,10 +2,10 @@
 
 ***
 
-映射OpenFstreamByPara接受元素序偶集合（OrderedPairSet）为定义域，文件元素集合（FstreamSet）为值域，定义如下：
+映射OpenFstreamByPara接受文件流打开参数序偶（OpenFstreamParameterPair）为定义域，文件集合（FstreamSet）为值域，定义如下：
 
 ```C++
-Map OpenFstreamByPara(&OrderedPairSet, &FstreamSet, OpenFstreamByParaFunction);
+Map OpenFstreamByPara(&OpenFstreamParameterPair, &FstreamSet, OpenFstreamByParaFunction);
 ```
 
 有参打开文件映射（OpenFstreamByPara）分析定义域序偶元素，其格式为<StreamSet, UIntSet>，涵盖信息：<文件地址，打开文件参数>。该映射会在值域文件元素上操作，按照参数信息打开文件。

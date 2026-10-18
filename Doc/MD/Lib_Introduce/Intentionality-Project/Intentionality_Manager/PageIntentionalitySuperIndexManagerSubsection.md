@@ -5,7 +5,7 @@
 映射PageIntentionalitySuperIndexManagerSubsection接受意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为定义域和值域，定义为：
 
 ```C++
-Map PageIntentionalitySuperIndexManagerSubsection(&IntentionalitySuperIndexManagerSet, &IntentionalitySuperIndexManagerSet, PageIntentionalitySuperIndexManagerSubsectionFunction);
+Map PageIntentionalitySuperIndexManagerSubsection(&UIntSet, &IntentionalitySuperIndexManager, PageIntentionalitySuperIndexManagerSubsectionFunction);
 ```
 
 意向性超索引管理器分段映射（PageIntentionalitySuperIndexManagerSubsection）把定义域管理器的页结构切分为子段，将子段构造为新的意向性超索引管理器置于值域。定义域管理器保持原样，不受分段影响，值域结果由调用方接管。分段语义与意向性空序的分段一致：把整体结构划分为可独立整理的子段。

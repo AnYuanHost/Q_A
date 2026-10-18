@@ -2,10 +2,10 @@
 
 ***
 
-映射IntentionalitySuperIndexManagerToDictionaries接受意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为定义域，意向性超索引字典集合（IntentionalitySuperIndexDictionariesSet）为值域，定义为：
+映射IntentionalitySuperIndexManagerToDictionaries接受意向性超索引管理器集合（IntentionalitySuperIndexManager）为定义域，意向性超索引字典集合（IntentionalitySuperIndexDictionaries）为值域，定义为：
 
 ```C++
-Map IntentionalitySuperIndexManagerToDictionaries(&IntentionalitySuperIndexManagerSet, &IntentionalitySuperIndexDictionariesSet, IntentionalitySuperIndexManagerToDictionariesFunction);
+Map IntentionalitySuperIndexManagerToDictionaries(&IntentionalitySuperIndexManager, &IntentionalitySuperIndexDictionaries, IntentionalitySuperIndexManagerToDictionariesFunction);
 ```
 
 意向性超索引管理器转字典映射（IntentionalitySuperIndexManagerToDictionaries）分析定义域管理器中登记的超索引与序信息，把它们提取为值域上的意向性超索引字典，一次得到超索引位置（ISID_SuperIndex）与序位置（ISID_Order）均已填充的完整字典。提取是拷贝式操作：定义域管理器的内容与归属不变，值域字典由调用方接管。

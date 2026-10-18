@@ -459,7 +459,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReleaseCoreDictionaries(&NullElementSet, &CoreKRSDictionaries, ReleaseCoreKRSDictionariesFunction);
+	Map ReleaseCoreKRSDictionaries(&NullElementSet, &CoreKRSDictionaries, ReleaseCoreKRSDictionariesFunction);
 
 	// ========== 核心KRS信息管理器（CoreKRSManager） ==========
 	// 分页登记若干 {超索引, 动态库, 通用映射序} 项：超索引为登记键，
@@ -707,7 +707,7 @@ namespace Q_A {
 		// 释放该项的全部子位置（超索引、动态库、通用映射序），留下空位；空位由 Defragment 归拢。
 		ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, Index, CoreKRSM_SuperIndex));
 		ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, Index, CoreKRSM_Dll));
-		ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, Index, CoreKRSM_UMapOrder));
+		ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, Index, CoreKRSM_KRSDictionaries));
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSM_Parameter), CoreKRSM_EmptyNumber))++;
 
@@ -757,8 +757,8 @@ namespace Q_A {
 						CoreKRSManagerSlot(Range, midJ - 1, CoreKRSM_SuperIndex));
 					SwapElementFunction(CoreKRSManagerSlot(Range, midJ, CoreKRSM_Dll),
 						CoreKRSManagerSlot(Range, midJ - 1, CoreKRSM_Dll));
-					SwapElementFunction(CoreKRSManagerSlot(Range, midJ, CoreKRSM_UMapOrder),
-						CoreKRSManagerSlot(Range, midJ - 1, CoreKRSM_UMapOrder));
+					SwapElementFunction(CoreKRSManagerSlot(Range, midJ, CoreKRSM_KRSDictionaries),
+						CoreKRSManagerSlot(Range, midJ - 1, CoreKRSM_KRSDictionaries));
 					BreakState = false;
 				}
 			}
@@ -795,8 +795,8 @@ namespace Q_A {
 					CoreKRSManagerSlot(Range, midJ, CoreKRSM_SuperIndex));
 				SwapElementFunction(CoreKRSManagerSlot(Range, midI, CoreKRSM_Dll),
 					CoreKRSManagerSlot(Range, midJ, CoreKRSM_Dll));
-				SwapElementFunction(CoreKRSManagerSlot(Range, midI, CoreKRSM_UMapOrder),
-					CoreKRSManagerSlot(Range, midJ, CoreKRSM_UMapOrder));
+				SwapElementFunction(CoreKRSManagerSlot(Range, midI, CoreKRSM_KRSDictionaries),
+					CoreKRSManagerSlot(Range, midJ, CoreKRSM_KRSDictionaries));
 			}
 
 			midJ++;
@@ -805,7 +805,7 @@ namespace Q_A {
 		for (midI = midJ; midI < End; midI++) {
 			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_SuperIndex));
 			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_Dll));
-			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_UMapOrder));
+			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_KRSDictionaries));
 		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSM_Parameter), CoreKRSM_End)) = midJ;
@@ -897,7 +897,7 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		Range |= CoreKRSManagerSlot(GetEleOrder(Domain, 1), Index, CoreKRSM_UMapOrder);
+		Range |= CoreKRSManagerSlot(GetEleOrder(Domain, 1), Index, CoreKRSM_KRSDictionaries);
 
 		return true;
 	}
@@ -913,7 +913,7 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		Range &= CoreKRSManagerSlot(GetEleOrder(Domain, 1), Index, CoreKRSM_UMapOrder);
+		Range &= CoreKRSManagerSlot(GetEleOrder(Domain, 1), Index, CoreKRSM_KRSDictionaries);
 
 		return true;
 	}
@@ -929,7 +929,7 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		CoreKRSManagerSlot(Range, Index, CoreKRSM_UMapOrder) &= GetEleOrder(Domain, 1);
+		CoreKRSManagerSlot(Range, Index, CoreKRSM_KRSDictionaries) &= GetEleOrder(Domain, 1);
 
 		return true;
 	}
@@ -949,7 +949,7 @@ namespace Q_A {
 		for (midI = 0; midI < End; midI++) {
 			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_SuperIndex));
 			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_Dll));
-			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_UMapOrder));
+			ReleaseElementFunction(EmptyElement, CoreKRSManagerSlot(Range, midI, CoreKRSM_KRSDictionaries));
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, CoreKRSM_Order)); midI++) {

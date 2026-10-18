@@ -2,10 +2,10 @@
 
 ***
 
-映射IntentionalitySuperIndexDictionariesToInformation接受意向性超索引字典集合（IntentionalitySuperIndexDictionariesSet）为定义域，全集（UniversalSet）为值域，定义为：
+映射IntentionalitySuperIndexDictionariesToInformation接受意向性超索引字典集合（IntentionalitySuperIndexDictionaries）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map IntentionalitySuperIndexDictionariesToInformation(&IntentionalitySuperIndexDictionariesSet, &UniversalSet, IntentionalitySuperIndexDictionariesToInformationFunction);
+Map IntentionalitySuperIndexDictionariesToInformation(&IntentionalitySuperIndexDictionaries, &NullElementSet, IntentionalitySuperIndexDictionariesToInformationFunction);
 ```
 
 意向性超索引字典转信息映射（IntentionalitySuperIndexDictionariesToInformation）把定义域字典展开为结构信息元素（Information），在值域全集元素上给出字典两个位置的展开内容。展开是拷贝式操作：定义域字典的内容与归属不变，值域得到的是独立的信息元素。

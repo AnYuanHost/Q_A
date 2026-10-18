@@ -49,7 +49,7 @@ namespace Q_A {
 
 	bool ReleaseCoreKRSDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map ReleaseCoreDictionaries;
+	extern Map ReleaseCoreKRSDictionaries;
 
 	namespace CoreKRSManager_Struct {
 		constexpr unsigned int CoreKRSM_Order			= 0;
@@ -63,7 +63,7 @@ namespace Q_A {
 		constexpr unsigned int CoreKRSM_OrderSize		= 3;
 			constexpr unsigned int CoreKRSM_SuperIndex		= 0;
 			constexpr unsigned int CoreKRSM_Dll				= 1;
-			constexpr unsigned int CoreKRSM_UMapOrder		= 2;	
+			constexpr unsigned int CoreKRSM_KRSDictionaries	= 2;	
 	}
 
 	bool CoreKRSManagerTest(Element& Ele, Set& S);

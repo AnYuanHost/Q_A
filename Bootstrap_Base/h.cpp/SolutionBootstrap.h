@@ -239,7 +239,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNMIFunction(Element& Domain, Element& Range);
 
-		extern Map CreateInetntional_SBCNMI;
+		extern Map CreateIntentionality_SBCNMI;
 
 		bool CreateIntentionality_SBCNSIFunction(Element& Domain, Element& Range);
 
@@ -251,7 +251,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNILIFunction(Element& Domain, Element& Range);
 
-		extern Map CreateIntentionality_SBCILI;
+		extern Map CreateIntentionality_SBCNILI;
 
 		bool CreateIntentionality_SBILIFunction(Element& Domain, Element& Range);
 
@@ -267,7 +267,7 @@ namespace Q_A {
 
 		bool RecursionPutInformationStructStreamFunction(Element& Domain, Element& Range);
 
-		extern Map RecursionPutInFormationStructStream;
+		extern Map RecursionPutInformationStructStream;
 
 		bool CreateIntentionality_SBCNISIFunction(Element& Domain, Element& Range);
 
@@ -335,7 +335,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBIILIIFunction(Element& Domain, Element& Range);
 		
-		extern Map CreateIntentionlity_SBIILII;
+		extern Map CreateIntentionality_SBIILII;
 
 		bool CreateIntentionality_SBRIFunction(Element& Domain, Element& Range);
 
@@ -347,7 +347,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRISEESIFunction(Element& Domain, Element& Range);
 
-		extern Map CreateIntentionaliy_SBRISEESI;
+		extern Map CreateIntentionality_SBRISEESI;
 
 		bool CreateIntentionality_SBRIIIFunction(Element& Domain, Element& Range);
 

@@ -2,10 +2,10 @@
 
 ***
 
-映射FstreamWriteIntentionalityEmptyOrder接受意向性空序集合（IntentionalityEmptyOrderSet）为定义域，文件集合（FstreamSet）为值域，定义为：
+映射FstreamWriteIntentionalityEmptyOrder接受意向性空序集合（IntentionalityEmptyOrder）为定义域，文件集合（FstreamSet）为值域，定义为：
 
 ```C++
-Map FstreamWriteIntentionalityEmptyOrder(&IntentionalityEmptyOrderSet, &FstreamSet, FstreamWriteIntentionalityEmptyOrderFunction);
+Map FstreamWriteIntentionalityEmptyOrder(&IntentionalityEmptyOrder, &FstreamSet, FstreamWriteIntentionalityEmptyOrderFunction);
 ```
 
 意向性空序文件写入映射（FstreamWriteIntentionalityEmptyOrder）将定义域意向性空序序列化写入值域文件。写入完成后，值域文件保存的正是定义域空序的分段有序结构，可由[FstreamReadIntentionalityEmptyOrder](FstreamReadIntentionalityEmptyOrder.md)读回重建。

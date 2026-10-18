@@ -2,10 +2,10 @@
 
 ***
 
-映射NextIntentionalityAscender接受意向性攀升器集合（IntentionalityAscenderSet）为定义域，无符号整型集合（UIntSet）为值域，定义为：
+映射NextIntentionalityAscender接受意向性攀升器集合（IntentionalityAscender）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map NextIntentionalityAscender(&IntentionalityAscenderSet, &UIntSet, NextIntentionalityAscenderFunction);
+Map NextIntentionalityAscender(&IntentionalityAscender, &NullElementSet, NextIntentionalityAscenderFunction);
 ```
 
 下一个意向性攀升器映射（NextIntentionalityAscender）将定义域攀升器推进至下一个序位置，推进针对IA_Order位置持有的元素序展开，推进位置由IA_Order_Index记录、序末端由IA_Order_Size界定，将推进结果赋值到值域无符号整型元素：0 表示成功推进，1 表示已至序末端。

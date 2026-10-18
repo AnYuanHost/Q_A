@@ -5,7 +5,7 @@
 映射ReleaseElement接受空元素集合（NullElementSet）为定义域，全集（UniversalSet）为值域，定义如下：
 
 ```C++
-Map ReleaseElement(&NullElement, &UniversalSet, ReleaseElementFunction);
+Map ReleaseElement(&NullElementSet, &UniversalSet, ReleaseElementFunction);
 
 释放元素映射（ReleaseElement）将值域任意元素的内存空间释放，并将其值归零。（元素释放后和EmptyElement相同）
 ```

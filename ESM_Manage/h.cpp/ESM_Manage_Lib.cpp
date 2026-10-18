@@ -110,7 +110,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 54).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 54).KeySpace = (char*)&ConstExpressionDomainAssigning;
 			GetEleOrder(ESM_Lib_Manage, 56).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 56).KeySpace = (char*)&ConstructKRSPollingDirvenZeroThreadMap;
+			GetEleOrder(ESM_Lib_Manage, 56).KeySpace = (char*)&ConstructKRSPollingDrivenZeroThreadMap;
 			GetEleOrder(ESM_Lib_Manage, 57).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 57).KeySpace = (char*)&ConstructKRSPollingDrivenZeroEESMap;
 			GetEleOrder(ESM_Lib_Manage, 60).Size =	/*       */MapSize;
@@ -180,7 +180,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 104).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 104).KeySpace = (char*)&DefragmentSuperIndexSubEES;
 			GetEleOrder(ESM_Lib_Manage, 107).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 107).KeySpace = (char*)&DestructSolutionSolutionLanguageManagerDictionaries;
+			GetEleOrder(ESM_Lib_Manage, 107).KeySpace = (char*)&DestructSolutionLanguageExplainManagerDictionaries;
 			GetEleOrder(ESM_Lib_Manage, 108).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 108).KeySpace = (char*)&DeteminingStateEdgeSet;
 			GetEleOrder(ESM_Lib_Manage, 109).Size =	/*       */SetSize;
@@ -343,8 +343,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 190).KeySpace = (char*)&FstreamSolutionLanguageSerialTest;
 			GetEleOrder(ESM_Lib_Manage, 191).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 191).KeySpace = (char*)&FstreamSolutionLanguageTest;
-			GetEleOrder(ESM_Lib_Manage, 192).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 192).KeySpace = (char*)&FstreamStructIntentionalityMapManager;
 			GetEleOrder(ESM_Lib_Manage, 193).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 193).KeySpace = (char*)&FstreamWriteIntentionalityEmptyOrder;
 			GetEleOrder(ESM_Lib_Manage, 194).Size =	/*       */MapSize;
@@ -440,7 +438,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 249).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 249).KeySpace = (char*)&GetStatePollingDriven;
 			GetEleOrder(ESM_Lib_Manage, 250).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 250).KeySpace = (char*)&GetStateSolutionLanguageParameterDictionaries;
+			GetEleOrder(ESM_Lib_Manage, 250).KeySpace = (char*)&ReadStateSolutionLanguageParameterDictionaries;
 			GetEleOrder(ESM_Lib_Manage, 251).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 251).KeySpace = (char*)&GetStreamFromFstream;
 			GetEleOrder(ESM_Lib_Manage, 252).Size =	/*       */MapSize;
@@ -511,8 +509,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 289).KeySpace = (char*)&IntentionalityEmptyOrderToInformation;
 			GetEleOrder(ESM_Lib_Manage, 290).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 290).KeySpace = (char*)&IntentionalityEmptyOrderWeightedScreen;
-			GetEleOrder(ESM_Lib_Manage, 291).Size =	/*       */SetSize;
-			GetEleOrder(ESM_Lib_Manage, 291).KeySpace = (char*)&IntentionalityMapManager;
 			GetEleOrder(ESM_Lib_Manage, 292).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 292).KeySpace = (char*)&IntentionalityObjectSet;
 			GetEleOrder(ESM_Lib_Manage, 293).Size =	/*       */SetSize;
@@ -723,8 +719,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 424).KeySpace = (char*)&NewIntentionalityEmptyOrder;
 			GetEleOrder(ESM_Lib_Manage, 425).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 425).KeySpace = (char*)&NewIntentionalityEmptyOrderSubsectionFeature;
-			GetEleOrder(ESM_Lib_Manage, 426).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 426).KeySpace = (char*)&NewIntentionalityMapManager;
 			GetEleOrder(ESM_Lib_Manage, 427).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 427).KeySpace = (char*)&NewIntentionalityObject;
 			GetEleOrder(ESM_Lib_Manage, 428).Size =	/*       */MapSize;
@@ -1058,7 +1052,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 626).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 626).KeySpace = (char*)&RecursionCopyQuestionNodeTree;
 			GetEleOrder(ESM_Lib_Manage, 627).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 627).KeySpace = (char*)&RecursionDataConstructSolutionLangaugeNodeOrderParameter;
+			GetEleOrder(ESM_Lib_Manage, 627).KeySpace = (char*)&RecursionDataConstructSolutionLanguageNodeOrderParameter;
 			GetEleOrder(ESM_Lib_Manage, 628).Size =	/*       */ElementSize;
 			GetEleOrder(ESM_Lib_Manage, 628).KeySpace = (char*)&RecursionMapSuperIndex;
 			GetEleOrder(ESM_Lib_Manage, 629).Size =	/*       */MapSize;
@@ -1076,7 +1070,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 635).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 635).KeySpace = (char*)&RecursionSolutionFactoryConstructRealityInformation;
 			GetEleOrder(ESM_Lib_Manage, 636).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 636).KeySpace = (char*)&RecursionSolutionLanguageManagerToNodeDomainInformationData;
+			GetEleOrder(ESM_Lib_Manage, 636).KeySpace = (char*)&RecursionSolutionLanguageNodeOrderParameterToData;
 			GetEleOrder(ESM_Lib_Manage, 637).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 637).KeySpace = (char*)&RecursionSolutionLanguageNodeOrderParameterDataLengthCalculate;
 			GetEleOrder(ESM_Lib_Manage, 638).Size =	/*       */MapSize;
@@ -1121,8 +1115,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 666).KeySpace = (char*)&ReleaseIntentionalityAscenderOrder;
 			GetEleOrder(ESM_Lib_Manage, 667).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 667).KeySpace = (char*)&ReleaseIntentionalityEmptyOrder;
-			GetEleOrder(ESM_Lib_Manage, 668).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 668).KeySpace = (char*)&ReleaseIntentionalityMapManager;
 			GetEleOrder(ESM_Lib_Manage, 669).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 669).KeySpace = (char*)&ReleaseIntentionalityObject;
 			GetEleOrder(ESM_Lib_Manage, 670).Size =	/*       */MapSize;
@@ -1330,7 +1322,7 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 806).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 806).KeySpace = (char*)&SetKRSPollingDrivenZeroUniversalMapSearcher;
 			GetEleOrder(ESM_Lib_Manage, 807).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 807).KeySpace = (char*)&SetKRSPollingDrivneZeroThreadMap;
+			GetEleOrder(ESM_Lib_Manage, 807).KeySpace = (char*)&SetKRSPollingDrivenZeroThreadMap;
 			GetEleOrder(ESM_Lib_Manage, 811).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 811).KeySpace = (char*)&SetOccupy8BitSearcher;
 			GetEleOrder(ESM_Lib_Manage, 812).Size =	/*       */MapSize;
@@ -1475,8 +1467,6 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 913).KeySpace = (char*)&SortEES_SIS;
 			GetEleOrder(ESM_Lib_Manage, 914).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 914).KeySpace = (char*)&SortElementEnvironmentSearcher;
-			GetEleOrder(ESM_Lib_Manage, 915).Size =	/*       */MapSize;
-			GetEleOrder(ESM_Lib_Manage, 915).KeySpace = (char*)&SortIntentionalityMapManager;
 			GetEleOrder(ESM_Lib_Manage, 916).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 916).KeySpace = (char*)&SortIntentionalityObject;
 			GetEleOrder(ESM_Lib_Manage, 917).Size =	/*       */MapSize;
@@ -1831,7 +1821,7 @@ namespace Q_A {
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 55).KeySpace, 43, (char*)"ConstructFirstSolutionMapMatchAddressOrder", 43);
 			GetUIntElement(UIntElement) = 39;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 56));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 56).KeySpace, 39, (char*)"ConstructKRSPollingDirvenZeroThreadMap", 39);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 56).KeySpace, 39, (char*)"ConstructKRSPollingDrivenZeroThreadMap", 39);
 			GetUIntElement(UIntElement) = 36;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 57));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 57).KeySpace, 36, (char*)"ConstructKRSPollingDrivenZeroEESMap", 36);
@@ -1982,9 +1972,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 30;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 106));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 106).KeySpace, 30, (char*)"DestructSolutionMapMatchOrder", 30);
-			GetUIntElement(UIntElement) = 52;
+			GetUIntElement(UIntElement) = 51;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 107));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 107).KeySpace, 52, (char*)"DestructSolutionSolutionLanguageManagerDictionaries", 52);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 107).KeySpace, 51, (char*)"DestructSolutionLanguageExplainManagerDictionaries", 51);
 			GetUIntElement(UIntElement) = 23;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 108));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 108).KeySpace, 23, (char*)"DeteminingStateEdgeSet", 23);
@@ -2411,9 +2401,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 22;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 249));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 249).KeySpace, 22, (char*)"GetStatePollingDriven", 22);
-			GetUIntElement(UIntElement) = 46;
+			GetUIntElement(UIntElement) = 47;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 250));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 250).KeySpace, 46, (char*)"GetStateSolutionLanguageParameterDictionaries", 46);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 250).KeySpace, 47, (char*)"ReadStateSolutionLanguageParameterDictionaries", 47);
 			GetUIntElement(UIntElement) = 21;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 251));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 251).KeySpace, 21, (char*)"GetStreamFromFstream", 21);
@@ -3538,7 +3528,7 @@ namespace Q_A {
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 626).KeySpace, 30, (char*)"RecursionCopyQuestionNodeTree", 30);
 			GetUIntElement(UIntElement) = 57;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 627));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 627).KeySpace, 57, (char*)"RecursionDataConstructSolutionLangaugeNodeOrderParameter", 57);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 627).KeySpace, 57, (char*)"RecursionDataConstructSolutionLanguageNodeOrderParameter", 57);
 			GetUIntElement(UIntElement) = 23;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 628));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 628).KeySpace, 23, (char*)"RecursionMapSuperIndex", 23);
@@ -3563,9 +3553,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 52;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 635));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 635).KeySpace, 52, (char*)"RecursionSolutionFactoryConstructRealityInformation", 52);
-			GetUIntElement(UIntElement) = 60;
+			GetUIntElement(UIntElement) = 50;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 636));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 636).KeySpace, 60, (char*)"RecursionSolutionLanguageManagerToNodeDomainInformationData", 60);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 636).KeySpace, 50, (char*)"RecursionSolutionLanguageNodeOrderParameterToData", 50);
 			GetUIntElement(UIntElement) = 63;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 637));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 637).KeySpace, 63, (char*)"RecursionSolutionLanguageNodeOrderParameterDataLengthCalculate", 63);
@@ -4078,7 +4068,7 @@ namespace Q_A {
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 806).KeySpace, 44, (char*)"SetKRSPollingDrivenZeroUniversalMapSearcher", 44);
 			GetUIntElement(UIntElement) = 33;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 807));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 807).KeySpace, 33, (char*)"SetKRSPollingDrivneZeroThreadMap", 33);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 807).KeySpace, 33, (char*)"SetKRSPollingDrivenZeroThreadMap", 33);
 			GetUIntElement(UIntElement) = 32;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 808));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 808).KeySpace, 32, (char*)"SetLoginSuperIndexCoreKRSObject", 32);

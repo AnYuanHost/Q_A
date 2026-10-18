@@ -750,7 +750,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map DestructSolutionSolutionLanguageManagerDictionaries(&NullElementSet, &SolutionLanguageExplainManagerDictionaries, DestructSolutionLanguageExplainManagerDictionariesFunction);
+	Map DestructSolutionLanguageExplainManagerDictionaries(&NullElementSet, &SolutionLanguageExplainManagerDictionaries, DestructSolutionLanguageExplainManagerDictionariesFunction);
 
 	bool ReleaseSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range)
 	{

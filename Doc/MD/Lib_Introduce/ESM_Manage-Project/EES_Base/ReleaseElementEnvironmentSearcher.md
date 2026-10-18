@@ -2,10 +2,10 @@
 
 ***
 
-映射ReleaseElementEnvironmentSearcher接受空元素集合（NullElementSet）为定义域，总元素环境检索器集合（ElementEnvironemntSearcher）为值域，定义如下：
+映射ReleaseElementEnvironmentSearcher接受空元素集合（NullElementSet）为定义域，总元素环境检索器集合（ElementEnvironmentSearcher）为值域，定义如下：
 
 ```C++
-Map ReleaseElementEnvironmentSearcher(&NullElementSet, &ElementEnvironmentSearcher, RelaseElementEnvironmentSearcherFunction);
+Map ReleaseElementEnvironmentSearcher(&NullElementSet, &ElementEnvironmentSearcher, ReleaseElementEnvironmentSearcherFunction);
 ```
 
 释放总元素环境检索器映射（ReleaseElementEnvironmentSearcher）将值域总元素环境检索器解析并释放。

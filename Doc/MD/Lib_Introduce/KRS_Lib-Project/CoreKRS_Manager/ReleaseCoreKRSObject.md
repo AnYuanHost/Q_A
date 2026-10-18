@@ -1,3 +1,6 @@
+> [!CAUTION]
+> **部分过时** - 经 2026-10-18 源码审查, 本文档引用的以下 API 已不在源代码中实现: `CoreKRSObject`。 相关内容可能已失效。
+
 # ReleaseCoreKRSObject
 
 ***

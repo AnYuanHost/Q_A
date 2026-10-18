@@ -2,10 +2,10 @@
 
 ***
 
-映射CreateSuperIndexManagerIntentionality接受全集（UniversalSet）为定义域，意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为值域，定义为：
+映射CreateSuperIndexManagerIntentionality接受空元素集合（NullElementSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map CreateSuperIndexManagerIntentionality(&UniversalSet, &IntentionalitySuperIndexManagerSet, CreateSuperIndexManagerIntentionalityFunction);
+Map CreateSuperIndexManagerIntentionality(&NullElementSet, &NullElementSet, CreateSuperIndexManagerIntentionalityFunction);
 ```
 
 意向性超索引管理器构造映射（CreateSuperIndexManagerIntentionality）是意向性构造命名空间IntentionalityCreater中的构造映射，分析定义域信息元素中的初始化参数，在值域元素上一步构造完整的意向性超索引管理器。管理器以页（Page）为单位管理超索引地址信息。构造完成后，值域元素即属于意向性超索引管理器集合（IntentionalitySuperIndexManagerSet），可以接受其他意向性超索引管理器映射的操作。

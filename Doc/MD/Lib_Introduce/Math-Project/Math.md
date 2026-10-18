@@ -16,7 +16,7 @@
 
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
-| Math_Base | [Math_Base](Math/Math_Base/Math_Base.md) | 26 |
+| Math_Base | [Math_Base](Math_Base/Math_Base.md) | 26 |
 | Expression_Base | [Expression_Base](Math/Expression_Base/Expression_Base.md) | 23 |
 | Linear_Algebra | [Linear_Algebra](Math/Linear_Algebra/Linear_Algebra.md) | 10 |
 | Set_Base | [Set_Base](Math/Set_Base/Set_Base.md) | 2 |

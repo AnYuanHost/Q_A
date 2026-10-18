@@ -2,10 +2,10 @@
 
 ***
 
-映射CreateSuperIndexIntentionalityDictionaries接受全集（UniversalSet）为定义域，意向性超索引字典集合（IntentionalitySuperIndexDictionariesSet）为值域，定义为：
+映射CreateSuperIndexIntentionalityDictionaries接受空元素集合（NullElementSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map CreateSuperIndexIntentionalityDictionaries(&UniversalSet, &IntentionalitySuperIndexDictionariesSet, CreateSuperIndexIntentionalityDictionariesFunction);
+Map CreateSuperIndexIntentionalityDictionaries(&NullElementSet, &NullElementSet, CreateSuperIndexIntentionalityDictionariesFunction);
 ```
 
 意向性超索引字典构造映射（CreateSuperIndexIntentionalityDictionaries）是意向性构造命名空间IntentionalityCreater中的构造映射，分析定义域信息元素提供的超索引与序内容，在值域元素上一步构造超索引字典，即超索引与序的对应表。构造完成后，值域元素即属于意向性超索引字典集合（[IntentionalitySuperIndexDictionaries](IntentionalitySuperIndexDictionaries.md)），可以接受设置超索引、设置序、系统登录、成员测试等字典映射的操作。

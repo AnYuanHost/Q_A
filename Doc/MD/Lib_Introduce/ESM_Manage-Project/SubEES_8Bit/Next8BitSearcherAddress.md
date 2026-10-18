@@ -2,7 +2,7 @@
 
 ***
 
-映射Next8BitSearcherAddress接受元素序偶集合（OrderedPairSet）为定义域，无符号整型集合（NullElementSet）为值域，定义如下：
+映射Next8BitSearcherAddress接受元素序偶集合（OrderedPairSet）为定义域，无符号整型集合（UIntSet）为值域，定义如下：
 
 ```C++
 Map Next8BitSearcherAddress(&OrderedPairSet, &UIntSet, Next8BitSearcherAddressFunction);

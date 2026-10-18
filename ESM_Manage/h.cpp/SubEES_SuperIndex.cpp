@@ -907,5 +907,7 @@ namespace Q_A{
 
 			return false;
 		}
+
+		Map SuperIndexSubEESMainTest(&NullElementSet, &NullElementSet, SuperIndexSubEESMainTestFunction);
 	}
 }

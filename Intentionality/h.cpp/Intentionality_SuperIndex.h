@@ -82,5 +82,9 @@ namespace Q_A {
 		
 		constexpr unsigned int LanguageFile					= 19;
 		constexpr unsigned int ParameterFile				= 44;
+
+		constexpr unsigned int CoreKRSDictionaries			= 22;
+		constexpr unsigned int CoreKRSDExecuteInformation	= 21;
+		constexpr unsigned int CoreKRSDDllAddress			= 55;
 	}
 }

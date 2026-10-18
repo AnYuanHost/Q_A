@@ -22,7 +22,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map InitilaizeAgentEnvironment(&NullElementSet, &NullElementSet, InitializeStaticEnvironmentElementFunction);
+	Map InitializeStaticEnvironmentElement(&NullElementSet, &NullElementSet, InitializeStaticEnvironmentElementFunction);
 
 	bool MainInitializeFunction(Element& Domain, Element& Range)
 	{

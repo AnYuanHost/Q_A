@@ -5,7 +5,7 @@
 映射NewIntentionalityEmptyOrderSubsectionFeature接受空元素集合（NullElementSet）为定义域和值域，定义为：
 
 ```C++
-Map NewIntentionalityEmptyOrderSubsectionFeature(&NullElementSet, &NullElementSet, NewIntentionalityEmptyOrderSubsectionFeatureFunction);
+Map NewIntentionalityEmptyOrderSubsectionFeature(&IntentionalityEmptyOrder, &NullElementSet, NewIntentionalityEmptyOrderSubsectionFeatureFunction);
 ```
 
 意向性空序分段特征新建映射（NewIntentionalityEmptyOrderSubsectionFeature）在值域空元素上构造意向性空序分段操作所需的分段特征结构。构造完成后，该特征元素即可配合[IntentionalityEmptyOrderSubsection](IntentionalityEmptyOrderSubsection.md)组织子段划分。

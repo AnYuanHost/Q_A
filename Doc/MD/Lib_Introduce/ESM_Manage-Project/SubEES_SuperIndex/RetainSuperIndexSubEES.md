@@ -2,13 +2,13 @@
 
 ***
 
-映射RetainSuperIndexSubEES接受空元素集合（NullElementSet）为定义域，超索引子元素环境检索器集合（SuperIndexSubEES）为值域，其定义为：
+映射RetainSuperIndexSubEES接受无符号整型集合（UIntSet）为定义域，超索引子元素环境检索器集合（SuperIndexSubEES）为值域，其定义为：
 
 ```C++
-Map RetainSuperIndexSubEES(&NullElementSet, &SuperIndexSubEES, RetainSuperIndexSubEESFunction);
+Map RetainSuperIndexSubEES(&UIntSet, &SuperIndexSubEES, RetainSuperIndexSubEESFunction);
 ```
 
-超索引子元素环境检索器缩容映射（RetainSuperIndexSubEES）将值域超索引子元素环境减速器进行缩容处理，将所有置懒空间去除。
+超索引子元素环境检索器缩容映射（RetainSuperIndexSubEES）将值域超索引子元素环境检索器进行缩容处理，将所有置懒空间去除。
 
 缩容映射必须跟在碎片整理后面，这是元素环境检索器的指导手册要求完成的，缩容映射只需要将末尾的空余空间去除即可。
 

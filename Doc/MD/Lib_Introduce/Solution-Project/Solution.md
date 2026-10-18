@@ -16,11 +16,11 @@
 
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
-| Solution_Language | [Solution_Language](Solution/Solution_Language/Solution_Language.md) | 23 |
-| Solution_Manager | [Solution_Manager](Solution/Solution_Manager/Solution_Manager.md) | 9 |
-| SolutionFactory | [SolutionFactory](Solution/SolutionFactory/SolutionFactory.md) | 14 |
-| Solution | [Solution](Solution/Solution/Solution.md) | 2 |
-| AddressCreater | [AddressCreater](Solution/AddressCreater/AddressCreater.md) | 2 |
+| Solution_Language | [Solution_Language](Solution_Language/Solution_Language.md) | 23 |
+| Solution_Manager | [Solution_Manager](Solution_Manager/Solution_Manager.md) | 9 |
+| SolutionFactory | [SolutionFactory](SolutionFatcory/SolutionFactory.md) | 14 |
+| Solution | [Solution](Solution/Solution.md) | 2 |
+| AddressCreater | [AddressCreater](AddressCreater/AddressCreater.md) | 2 |
 
 ## 说明
 

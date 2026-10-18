@@ -5,7 +5,7 @@
 映射ElementNameToSuperIndexRQ接受流元素集合（StreamSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map ElementNameToSuperIndexRQ(&StreamSset, &NullElementSet, ElementNameToSuperIndexRQFunction);
+Map ElementNameToSuperIndexRQ(&StreamSet, &NullElementSet, ElementNameToSuperIndexRQFunction);
 ```
 
 元素名称转超索引映射（ElementNameToSuperIndexRQ）在静态库公开的映射表单中，按照名称搜索其对应的超索引信息，将其拷贝到值域空元素上。

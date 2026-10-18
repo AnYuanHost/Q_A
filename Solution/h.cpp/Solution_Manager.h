@@ -124,7 +124,7 @@ namespace Q_A {
 
 	bool DestructSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map DestructSolutionSolutionLanguageManagerDictionaries;
+	extern Map DestructSolutionLanguageExplainManagerDictionaries;
 
 	bool ReleaseSolutionLanguageExplainManagerDictionariesFunction(Element& Domain, Element& Range);
 

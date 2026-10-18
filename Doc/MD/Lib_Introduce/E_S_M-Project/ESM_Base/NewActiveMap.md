@@ -5,7 +5,7 @@
 映射NewActiveMap接受空元素集合（NullElementSet）为定义域和值域，定义如下：
 
 ```C++
-Map NewActiveMap(&NullElementSet, &NullElementSet, NewActiveMapFunction);
+Map NewActiveMap(&MapSet, &NullElementSet, NewActiveMapFunction);
 ```
 
 新建可执行映射映射（NewActiveMap）在值域空元素上创建一个三元序列，即一个空的可执行映射。

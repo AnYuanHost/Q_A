@@ -7,6 +7,10 @@
 #include"I_O/h.cpp/All_I_O.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 
+#include"KRS_Lib/h.cpp/All_KRS_Lib.h"
+
+#include"Intentionality_CMD.h"
+
 #include<iostream>
 
 namespace Q_A {
@@ -192,6 +196,448 @@ namespace Q_A {
 
 	Map UpdateIntentionalitySuperIndexDictionaries(&ElementOrderSet, &NullElementSet, UpdateIntentionalitySuperIndexDictionariesFunction);
 
+	bool LoadCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element CannedDataSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
+
+		Element IntentionalityElement;
+
+		Element Information;
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 0);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			std::cout << "Intentionality Not Found.";
+
+			getchar();
+			getchar();
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+			return true;
+		}
+
+		GetEleOrder(ParaOrder, 0) |= UIntElement;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		ReadIntentionalityObjectFunction(ParaOrder, Information);
+
+		DataToCoreKRSDictionariesFunction(Information, GetEleOrder(Range, 1));
+
+		DictionariesConstructCoreKRSManagerFunction(GetEleOrder(Range, 1), GetEleOrder(Range, 2));
+
+		ZeroElementFunction(EmptyElement, Information);
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		return true;
+	}
+
+	Map LoadCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, LoadCoreKRSDictionariesCMDFunction);
+
+	bool ShowCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
+	{
+		using namespace CoreKRSManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element ShowSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
+
+		Element SuperIndexElement;
+		Element IntentionalityElement;
+
+		Element StreamElement;
+
+		unsigned int midI, midJ;
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 2), CoreKRSM_Parameter), CoreKRSM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 2), CoreKRSM_Parameter), CoreKRSM_PageSize));
+		unsigned int EmptyNumber = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 2), CoreKRSM_Parameter), CoreKRSM_EmptyNumber));
+
+		getchar();
+		system("cls");
+
+		std::cout << "Manager Show: Core KRS Manager" << " 0/" << End - EmptyNumber << std::endl;
+
+		for (midI = 0, midJ = 0; midI < End; midI++, midJ++) {
+
+			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, 2), CoreKRSM_Order), midI / PageSize), (midI % PageSize) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex), NullElementSet)) {
+				continue;
+			}
+
+			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, 2), CoreKRSM_Order), midI / PageSize), (midI % PageSize) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex),
+				UIntElement);
+			std::cout << "Super Index: " << GetUIntElement(UIntElement) << " Show: ";
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, 2), CoreKRSM_Order), midI / PageSize), (midI % PageSize) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			if (GetUIntElement(UIntElement) == UINT_MAX) {
+				std::cout << "The Intentionality Object didn't have Show Stream Intentionality.";
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= UIntElement;
+				GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+				ReadIntentionalityObjectFunction(ParaOrder, StreamElement);
+
+				std::cout << StreamElement.KeySpace;
+			}
+
+			std::cout << std::endl;
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			if ((midJ + 1) % PageSize == 0 && (midI + 1) != End) {
+				getchar();
+
+				system("cls");
+
+				std::cout << "Manager Show: Core KRS Manager" << " " << midI << "/" << End - EmptyNumber << std::endl;
+			}
+		}
+
+		getchar();
+
+		return true;
+	}
+
+	Map ShowCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, ShowCoreKRSDictionariesCMDFunction);
+
+	bool LoginCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element SuperIndexElement;
+
+		Element IntentionalitySuperIndex;
+		Element IntentionalityElement;
+		Element IntentionalityElement1;
+
+		unsigned int UInt;
+
+		std::cout << "Add Or New?\n";
+
+		std::cout << "1. Add.\n";
+
+		std::cout << "2. New.\n";
+
+		std::cin >> UInt;
+
+		if (UInt == 1) {
+			std::cout << "Entry Super Index: ";
+
+			std::cin >> GetUIntElement(UIntElement);
+
+			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
+			OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
+
+			if (GetBoolElement(BoolElement)) {
+				std::cout << "Intentionality Object Not Found.\n";
+
+				getchar();
+				getchar();
+
+				return true;
+			}
+			else {
+				LoginCoreKRSDictionariesCMDFunction(IntentionalitySuperIndex, GetEleOrder(Range, 1));
+				LoginCoreKRSDictionariesFunction(IntentionalitySuperIndex, GetEleOrder(Range, 2));
+			}
+		}
+		else {
+			Element ShowSuperIndex;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+			UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
+
+			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+			LoginCoreKRSDictionariesCMDFunction(IntentionalitySuperIndex, GetEleOrder(Range, 1));
+			LoginCoreKRSDictionariesFunction(IntentionalitySuperIndex, GetEleOrder(Range, 2));
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			AddIntentionalityObjectFunction(ShowSuperIndex, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			std::cout << "Entry Core KRS Name: ";
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
+
+			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
+
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDDllAddress;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement1);
+
+			AddIntentionalityObjectFunction(ShowSuperIndex, IntentionalityElement1);
+
+			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			std::cout << "Entry Dll Intentionality Show Stream: ";
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement1);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement1);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement1);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement);
+		}
+
+		return true;
+	}
+
+	Map LoginCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, LoginCoreKRSDictionariesCMDFunction);
+
+	bool LogoutCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map LogoutCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, LogoutCoreKRSDictionariesCMDFunction);
+
+	bool SelectCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map SelectCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, SelectCoreKRSDictionariesCMDFunction);
+
+	bool UpdateCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
+	{
+		return false;
+	}
+
+	Map UpdateCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, UpdateCoreKRSDictionariesCMDFunction);
+
+	bool ReconstructCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
+	{
+		using namespace CoreKRSDictionaries_Struct;
+
+		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 1), CoreKRSD_Parameter), CoreKRSD_End)) != 0) {
+			std::cout << "Dictionaries Has Loaded.\n";
+
+			getchar();
+			getchar();
+
+			return true;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element CannedDataSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
+
+		Element Information;
+
+		Element IntentionalityElement;
+
+		unsigned int UInt;
+
+		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, 0);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
+
+		GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			AddIntentionalityObjectFunction(CannedDataSuperIndex, IntentionalityElement);
+
+			GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+		}
+
+		std::cout << "Reconstruct Canned Data?\n";
+
+		std::cout << "1. Yes.\n";
+
+		std::cout << "2. No.\n";
+
+		std::cin >> UInt;
+
+		if (UInt == 1) {
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			GetIntentionalityObjectFunction(ParaOrder, Information);
+
+			ReleaseElementFunction(EmptyElement, Information);
+
+			CoreKRSDictionariesToDataFunction(GetEleOrder(Range, 1), Information);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) &= Information;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+		}
+
+		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		return true;
+	}
+
+	Map ReconstructCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, ReconstructCoreKRSDictionariesCMDFunction);
+
+	bool CoreKRSManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
+	{
+		system("cls");
+
+		std::cout << "Here Is The List About Core KRS Manager/Dictionaries CMD.\n";
+
+		std::cout << "1. Load Core KRS Dictionaries.\n";
+
+		std::cout << "2. Show All Core KRS.\n";
+
+		std::cout << "3. Login Core KRS.\n";
+
+		std::cout << "4. Logout Core KRS.\n";
+
+		std::cout << "5. Select Core KRS.\n";
+
+		std::cout << "6. Update Core KRS Manager/Dictionaries.\n";
+
+		std::cout << "7. Return.\n";
+
+		std::cout << "101. Reconstruct Core KRS Dictionaries.\n";
+
+		return true;
+	}
+
+	Map CoreKRSManagerCMDMainPrintf(&NullElementSet, &NullElementSet, CoreKRSManagerCMDMainPrintfFunction);
+
+	bool CoreKRSManagerCMDMainFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 5;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element CoreKRSDictionariesSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDictionaries;
+		UIntToSuperIndexFunction(UIntElement, CoreKRSDictionariesSuperIndex);
+
+		Element Dictionaries;
+		NewCoreKRSDictionariesFunction(EmptyElement, Dictionaries);
+		Element Manager;
+		NewCoreKRSManagerFunction(EmptyElement, Manager);
+
+		GetEleOrder(ParaOrder, 0) &= CoreKRSDictionariesSuperIndex;
+		GetEleOrder(ParaOrder, 1) &= Dictionaries;
+		GetEleOrder(ParaOrder, 2) &= Manager;
+
+		unsigned int SwitchUInt;
+
+		bool WhileState = true;
+
+		while (WhileState) {
+
+			CoreKRSManagerCMDMainPrintfFunction(EmptyElement, EmptyElement);
+
+			std::cin >> SwitchUInt;
+
+			switch (SwitchUInt) {
+			case 1:
+				LoadCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
+				break;
+			case 2:
+				ShowCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
+				break;
+			case 101:
+				ReconstructCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
+				break;
+			default:
+				WhileState = false;
+				break;
+			}
+		}
+
+		CoreKRSDictionariesSuperIndex &= GetEleOrder(ParaOrder, 0);
+		Dictionaries &= GetEleOrder(ParaOrder, 1);
+		Manager &= GetEleOrder(ParaOrder, 2);
+
+		ReleaseCoreKRSDictionariesFunction(EmptyElement, Dictionaries);
+		ReleaseCoreKRSManagerFunction(EmptyElement, Manager);
+
+		return true;
+	}
+
+	Map CoreKRSManagerCMDMain(&ElementOrderSet, &NullElementSet, CoreKRSManagerCMDMainFunction);
+
 	bool DictionariesCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
 		system("cls");
@@ -202,7 +648,9 @@ namespace Q_A {
 
 		std::cout << "2. Update Intentionality Super Index Dictionaries.\n";
 
-		std::cout << "3. Return.\n";
+		std::cout << "3. Core KRS Dictionaries CMD.\n";
+
+		std::cout << "4. Return.\n";
 
 		return false;
 	}
@@ -227,6 +675,9 @@ namespace Q_A {
 				break;
 			case 2:
 				UpdateIntentionalitySuperIndexDictionariesFunction(Domain, EmptyElement);
+				break;
+			case 3:
+				CoreKRSManagerCMDMainFunction(Domain, EmptyElement);
 				break;
 			default:
 				WhileState = false;

@@ -5,12 +5,12 @@
 映射CreateCannedDataIntentioanlityObject接受空元素集合（NullElementSet）为定义域和值域，定义为：
 
 ```C++
-Map CreateCannedDataIntentioanlityObject(&NullElementSet, &NullElementSet, CreateCannedDataIntentionalityObjectFunction);
+Map CreateCannedDataIntentionalityObject(&NullElementSet, &NullElementSet, CreateCannedDataIntentionalityObjectFunction);
 ```
 
 预制数据意向性对象构造映射（CreateCannedDataIntentioanlityObject）是意向性构造命名空间IntentionalityCreater中的构造映射，在值域空元素上构造预制数据意向性对象，把系统内置的预制数据（CannedData）登记为意向性对象。构造完成后，值域元素即属于意向性对象集合（[IntentionalityObjectSet](../Intentionality/IntentionalityObjectSet.md)），可以接受添加质性、检索、读取质料等意向性对象映射的操作。
 
-注意：本映射的 Map 符号保留了历史拼写 CreateCannedDataIntentioanlityObject，其 Function 符号为 CreateCannedDataIntentionalityObjectFunction，引用时勿混淆。
+注意：本映射的符号存在历史拼写不一致——头文件中的 extern 声明为 CreateCannedDataIntentioanlityObject，而实现文件中实际定义的 Map 符号为 CreateCannedDataIntentionalityObject（即上面的签名），其 Function 符号为 CreateCannedDataIntentionalityObjectFunction，引用时勿混淆。
 
 ***
 

@@ -2,10 +2,10 @@
 
 ***
 
-映射LogoutIntentionalityEmptyOrder接受无符号整型集合（UIntSet）为定义域，意向性空序集合（IntentionalityEmptyOrderSet）为值域，定义为：
+映射LogoutIntentionalityEmptyOrder接受超索引集合（SuperIndexSet）为定义域，意向性空序集合（IntentionalityEmptyOrder）为值域，定义为：
 
 ```C++
-Map LogoutIntentionalityEmptyOrder(&UIntSet, &IntentionalityEmptyOrderSet, LogoutIntentionalityEmptyOrderFunction);
+Map LogoutIntentionalityEmptyOrder(&SuperIndexSet, &IntentionalityEmptyOrder, LogoutIntentionalityEmptyOrderFunction);
 ```
 
 意向性空序登出映射（LogoutIntentionalityEmptyOrder）将定义域地址信息代表的位置登出（归还）到值域空序中，该位置离开工作态、重新计入空闲位置，并被合并进空序的分段有序序列。配对映射为[LoginIntentionalityEmptyOrder](LoginIntentionalityEmptyOrder.md)。

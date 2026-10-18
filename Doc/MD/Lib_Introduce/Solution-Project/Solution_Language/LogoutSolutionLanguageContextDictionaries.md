@@ -1,3 +1,6 @@
+> [!NOTE]
+> **名称存疑** - 经 2026-10-18 源码审查, 本文档标题 `LogoutSolutionLanguageContextDictionaries` 未在源代码中找到, 最接近的实现标识符为 `LoginSolutionLanguageContextDictionaries`, `PutSolutionLanguageContextDictionaries`, 可能是文档命名错别字。
+
 # LogoutSolutionLanguageContextDictionaries
 
 ***

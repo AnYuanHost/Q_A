@@ -2,10 +2,10 @@
 
 ***
 
-映射ReadDllElementManagerSuperIndex接受动态库元素管理器集合（DllElementManager）为定义域，超索引集合（SuperIndexSet）为值域，定义为：
+映射ReadDllElementManagerSuperIndex接受动态库元素管理器集合（DllElementManager）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map ReadDllElementManagerSuperIndex(&DllElementManager, &SuperIndexSet, ReadDllElementManagerSuperIndexFunction);
+Map ReadDllElementManagerSuperIndex(&DllElementManager, &NullElementSet, ReadDllElementManagerSuperIndexFunction);
 ```
 
 动态库元素管理器超索引读取映射（ReadDllElementManagerSuperIndex）按定义域管理器条目的超索引位置（[DEM_SuperIndex](DllElementManager_Struct.md)）读出登记的超索引，将其引用传递到值域元素。值域元素引用管理器条目内部的超索引，不复制内容，使用完毕必须清零。

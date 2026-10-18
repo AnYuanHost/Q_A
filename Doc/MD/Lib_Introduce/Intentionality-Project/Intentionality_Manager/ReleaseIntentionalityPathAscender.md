@@ -2,10 +2,10 @@
 
 ***
 
-映射ReleaseIntentionalityPathAscender接受空元素集合（NullElementSet）为定义域，意向性路径攀升器集合（IntentionalityPathAscenderSet）为值域，定义为：
+映射ReleaseIntentionalityPathAscender接受空元素集合（NullElementSet）为定义域，意向性路径攀升器集合（IntentionalityPathAscender）为值域，定义为：
 
 ```C++
-Map ReleaseIntentionalityPathAscender(&NullElementSet, &IntentionalityPathAscenderSet, ReleaseIntentionalityPathAscenderFunction);
+Map ReleaseIntentionalityPathAscender(&NullElementSet, &IntentionalityPathAscender, ReleaseIntentionalityPathAscenderFunction);
 ```
 
 意向性路径攀升器释放映射（ReleaseIntentionalityPathAscender）分析并释放值域攀升器及其持有的全部资源，包括首（IPA_First）、下一个序（IPA_NextOrder）、意向性对象（IPA_Object）、元素环境检索器（IPA_EES）与子元素环境检索器（IPA_SubEES）五个位置的内容。释放后值域元素不再属于意向性路径攀升器集合（[IntentionalityPathAscender](IntentionalityPathAscender.md)），必须由[NewIntentionalityPathAscender](NewIntentionalityPathAscender.md)重新构造才能再次使用。

@@ -2,10 +2,10 @@
 
 ***
 
-映射FstreamReadIntentionalityObject接受文件集合（FstreamSet）为定义域，意向性对象集合（IntentionalityObjectSet）为值域，定义为：
+映射FstreamReadIntentionalityObject接受文件集合（FstreamSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map FstreamReadIntentionalityObject(&FstreamSet, &IntentionalityObjectSet, FstreamReadIntentionalityObjectFunction);
+Map FstreamReadIntentionalityObject(&FstreamSet, &NullElementSet, FstreamReadIntentionalityObjectFunction);
 ```
 
 意向性对象文件读取映射（FstreamReadIntentionalityObject）从定义域文件中读取意向性对象数据，在值域意向性对象上重建。重建完成后，值域元素即属于意向性对象集合（[IntentionalityObjectSet](../Intentionality/IntentionalityObjectSet.md)），可以接受其他意向性对象映射的操作，重建出的意向性对象由调用方接管。

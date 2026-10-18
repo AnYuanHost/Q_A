@@ -577,7 +577,7 @@ namespace Q_A {
 		return false;
 	}
 
-	Map RandomPopElementOrder(&ElementOrderIndexPairSet, &NullElementSet, TailPopElementOrderFunction);
+	Map RandomPopElementOrder(&ElementOrderIndexPairSet, &NullElementSet, RandomPopElementOrderFunction);
 
 	bool BoolSetTest(Element& Domain, Set& S)
 	{

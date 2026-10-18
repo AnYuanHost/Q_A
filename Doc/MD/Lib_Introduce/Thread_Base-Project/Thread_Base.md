@@ -12,7 +12,7 @@
 
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
-| Thread_Base | [Thread_Base](Thread_Base/Thread_Base/Thread_Base.md) | 1 |
+| Thread_Base | [Thread_Base](Thread_Base/Thread_Base.md) | 1 |
 
 ## 说明
 

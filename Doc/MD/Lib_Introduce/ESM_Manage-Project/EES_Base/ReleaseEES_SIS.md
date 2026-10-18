@@ -5,7 +5,7 @@
 映射ReleaseEES_SIS接受空元素集合（NullElementSet）为定义域，总元素环境检索器集合（ElementEnvironmentSearcher）为值域，定义如下：
 
 ```C++
-Map ReleaseEES_SIS(&NullElementSet, &ElementEnvironemntSearcher, ReleaseEES_SISFunction);
+Map ReleaseEES_SIS(&NullElementSet, &ElementEnvironmentSearcher, ReleaseEES_SISFunction);
 ```
 
 释放超索引检索器映射（ReleaseEES_SIS）将与值域总元素环境检索器绑定的超索引检索器容器释放。

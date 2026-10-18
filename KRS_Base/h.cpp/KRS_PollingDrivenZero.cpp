@@ -293,7 +293,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ConstructKRSPollingDirvenZeroThreadMap(&NullElementSet, &NullElementSet, ConstructKRSPollingDrivenZeroThreadMapFunction);
+	Map ConstructKRSPollingDrivenZeroThreadMap(&NullElementSet, &NullElementSet, ConstructKRSPollingDrivenZeroThreadMapFunction);
 
 	bool SetKRSPollingDrivenZeroThreadMapFunction(Element& Domain, Element& Range)
 	{
@@ -304,7 +304,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SetKRSPollingDrivneZeroThreadMap(&ElementOrderSet, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroThreadMapFunction);
+	Map SetKRSPollingDrivenZeroThreadMap(&ElementOrderSet, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroThreadMapFunction);
 
 	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{

@@ -2,10 +2,10 @@
 
 ***
 
-映射UIntGetQuoteElementOrder接受元素序偶（OrderedPairSet）为定义域，空元素集合（NullElementSet）为值域元素，定义如下：
+映射UIntGetQuoteElementOrder接受元素序列索引序偶集合（ElementOrderIndexPairSet）为定义域，空元素集合（NullElementSet）为值域元素，定义如下：
 
 ```C++
-Map UIntGetQuoteElementOrder(&OrderedPairSet, &NullElementSet, UIntGetQuoteElementOrderFunction);
+Map UIntGetQuoteElementOrder(&ElementOrderIndexPairSet, &NullElementSet, UIntGetQuoteElementOrderFunction);
 ```
 
 元素序列获取引用映射（UIntGetQuoteElementOrder）分析定义域序偶元素，序偶格式为<ElementOrderSet, UIntSet>，含义为<待操作的元素序列， 操作地址>。按照地址信息从元素序列中获取对应的元素，将其引用传递到值域空元素上。

@@ -48,7 +48,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map MapActiveOrderActiveTestParameter(&MapActiveOrderIndexPairSet, &BoolSet, MapActiveOrderActiveFunction);
+	Map MapActiveOrderActiveTestParameter(&MapActiveOrderIndexPairSet, &BoolSet, MapActiveOrderActiveTestParameterFunction);
 
 	bool MapActiveOrderIndexPairSetTest(Element& Ele, Set& S)
 	{

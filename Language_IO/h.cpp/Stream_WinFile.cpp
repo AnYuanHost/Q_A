@@ -27,7 +27,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map WinFileGetString(&FstreamSet, &StringSet, WinFilePutStringFunction);
+	Map WinFileGetString(&FstreamSet, &StringSet, WinFileGetStringFunction);
 
 	bool WinFilePutStringFunction(Element& Domain, Element& Range)
 	{

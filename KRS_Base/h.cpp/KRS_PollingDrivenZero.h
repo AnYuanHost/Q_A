@@ -97,11 +97,11 @@ namespace Q_A {
 
 	bool ConstructKRSPollingDrivenZeroThreadMapFunction(Element& Domain, Element& Range);
 
-	extern Map ConstructKRSPollingDirvenZeroThreadMap;
+	extern Map ConstructKRSPollingDrivenZeroThreadMap;
 
 	bool SetKRSPollingDrivenZeroThreadMapFunction(Element& Domain, Element& Range);
 
-	extern Map SetKRSPollingDrivneZeroThreadMap;
+	extern Map SetKRSPollingDrivenZeroThreadMap;
 
 	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range);
 

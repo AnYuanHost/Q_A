@@ -5,7 +5,7 @@
 映射GetPairSecoundElement接受定义域为序偶集合，值域为空元素集合，定义如下：
 
 ```C++
-    Map GetPairSecoundElement(&OrderedPairSet, &NullElementSet, GetPairSecoundElementFunction);
+    Map GetPairSecoundElement(&OrderedPairSet, &UniversalSet, GetPairSecoundElementFunction);
 ```
 
 取序偶第二元素映射（GetPairSecoundElement）将定义域序偶第二元素转交传递到值域空元素上。该方法主要用于在虚拟机中执行序偶相关操作。

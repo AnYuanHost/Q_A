@@ -15,7 +15,7 @@
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
 | C_ANSI_Char | [C_ANSI_Char](Language/C_ANSI_Char/C_ANSI_Char.md) | 9 |
-| Stream_Base | [Stream_Base](Language/Stream_Base/Stream_Base.md) | 7 |
+| Stream_Base | [Stream_Base](Stream_Base/Stream_Base.md) | 7 |
 | Lex_Base | [Lex_Base](Language/Lex_Base/Lex_Base.md) | 18 |
 
 ## 说明

@@ -2,42 +2,33 @@
 
 ***
 
-映射IntentionalityEmptyOrderMergeOrder接受元素序偶集合（OrderedPairSet）为定义域，意向性空序集合（IntentionalityEmptyOrderSet）为值域，定义为：
+映射IntentionalityEmptyOrderMergeOrder接受无符号整型集合（UIntSet）为定义域，意向性空序集合（IntentionalityEmptyOrder）为值域，定义为：
 
 ```C++
-Map IntentionalityEmptyOrderMergeOrder(&OrderedPairSet, &IntentionalityEmptyOrderSet, IntentionalityEmptyOrderMergeOrderFunction);
+Map IntentionalityEmptyOrderMergeOrder(&UIntSet, &IntentionalityEmptyOrder, IntentionalityEmptyOrderMergeOrderFunction);
 ```
 
-意向性空序合并序映射（IntentionalityEmptyOrderMergeOrder）分析定义域元素序偶元素，其结构为：<IntentionalityEmptyOrderSet, IntentionalityEmptyOrderSet>，其信息为：<空序，空序>。将两个空序合并为一个有序空序，把合并结果构造为新的意向性空序置于值域。两个定义域空序保持原样，不受合并影响。
+意向性空序合并序映射（IntentionalityEmptyOrderMergeOrder）分析定义域无符号整型元素，其信息为待移除的位置序号。将值域意向性空序中该序号所在的序偶项（奇偶相邻对）释放，后续项前移合并整理，空序计数减一。
 
 ***
 
 ## 案例：
 
 ```C++
-Element FirstEmptyOrderElement;
-NewIntentionalityEmptyOrderFunction(EmptyElement, FirstEmptyOrderElement);
-// Initialize FirstEmptyOrderElement
+Element EmptyOrderElement;
+NewIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrderElement);
+// Initialize EmptyOrderElement
 
-Element SecondEmptyOrderElement;
-NewIntentionalityEmptyOrderFunction(EmptyElement, SecondEmptyOrderElement);
-// Initialize SecondEmptyOrderElement
+Element IndexElement;
+NewUIntElementFunction(EmptyElement, IndexElement);
+// Initialize the position index to be removed
 
-Element MergePair;
-NewOrderedPairFunction(EmptyElement, MergePair);
+IntentionalityEmptyOrderMergeOrderFunction(IndexElement, EmptyOrderElement);
 
-GetPairFirstElement(MergePair) &= FirstEmptyOrderElement;
-GetPairSecoundElement(MergePair) &= SecondEmptyOrderElement;
+// The Pair at the given index is removed and the Order is merged in place
 
-Element MergedEmptyOrderElement;
-IntentionalityEmptyOrderMergeOrderFunction(MergePair, MergedEmptyOrderElement);
-
-// MergedEmptyOrderElement is a new EmptyOrder holding both Segments
-
-ReleaseIntentionalityEmptyOrderFunction(EmptyElement, MergedEmptyOrderElement);
-ReleaseIntentionalityEmptyOrderFunction(EmptyElement, SecondEmptyOrderElement);
-ReleaseIntentionalityEmptyOrderFunction(EmptyElement, FirstEmptyOrderElement);
-ZeroElementFunction(EmptyElement, MergePair);
+ZeroElementFunction(EmptyElement, IndexElement);
+ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrderElement);
 ```
 
-案例解释：序偶的两个元素分别是以引用接入的两个原空序，合并结果在值域上新构造为一个独立空序。三个空序各自持有自己的分段结构，必须分别用[ReleaseIntentionalityEmptyOrder](ReleaseIntentionalityEmptyOrder.md)释放，序偶参数用ZeroElement解除；把合并结果当作原空序的引用而跳过其中任意一次释放，都会造成分段结构泄漏。完整的筛选与合并流程，跳转至[意向性空序案例](IntentionalityEmptyOrder_Case.md)。
+案例解释：定义域为待移除的位置序号，值域为被整理的原空序。合并在原空序上就地进行，不产生新的空序元素；序号元素用ZeroElement解除，空序最终由[ReleaseIntentionalityEmptyOrder](ReleaseIntentionalityEmptyOrder.md)释放。完整的筛选与合并流程，跳转至[意向性空序案例](IntentionalityEmptyOrder_Case.md)。

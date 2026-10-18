@@ -13,7 +13,7 @@
 
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
-| KRS_PollingDrivenZero | [KRS_PollingDrivenZero](KRS_Base/KRS_PollingDrivenZero/KRS_PollingDrivenZero.md) | 5 |
+| KRS_PollingDrivenZero | [KRS_PollingDrivenZero](KRS_PollingDrivenZero/KRS_PollingDrivenZero.md) | 5 |
 
 ## 说明
 

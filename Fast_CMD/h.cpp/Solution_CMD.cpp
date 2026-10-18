@@ -77,7 +77,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionManageMain(&ElementOrderSet, &NullElementSet, SolutionCMDMainFunction);
+	Map SolutionCMDMain(&ElementOrderSet, &NullElementSet, SolutionCMDMainFunction);
 
 	bool SolutionLanguageCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -539,7 +539,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SoluionLanguageQuestionFlowMapIntentionalityTest(&ElementOrderSet, &BoolSet, SolutionLanguageQuestionFlowMapIntentionalityTestFunction);
+	Map SolutionLanguageQuestionFlowMapIntentionalityTest(&ElementOrderSet, &BoolSet, SolutionLanguageQuestionFlowMapIntentionalityTestFunction);
 
 	bool SolutionLanguageCannedDataIntentionalityTestFunction(Element& Domain, Element& Range)
 	{
@@ -566,7 +566,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map SolutionLangugaeCannedDataIntentionalityTest(&IntentionalityObjectSet, &BoolSet, SolutionLanguageCannedDataIntentionalityTestFunction);
+	Map SolutionLanguageCannedDataIntentionalityTest(&IntentionalityObjectSet, &BoolSet, SolutionLanguageCannedDataIntentionalityTestFunction);
 
 	bool SolutionLanguageCMDLoadSolutionMainFunction(Element& Domain, Element& Range)
 	{
@@ -2283,6 +2283,8 @@ namespace Q_A {
 
 		return true;
 	}
+
+	Map UpdateSolutionDictionariesManagerCMDMain(&ElementOrderSet, &ElementOrderSet, UpdateSolutionDictionariesManagerCMDMainFunction);
 
 	bool SolutionDictionariesManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -4671,7 +4673,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReconstructSolutionSingleBeforeParameterCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleBeforeContextCMDMainFunction);
+	Map ReconstructSolutionSingleParameterCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleParameterCMDMainFunction);
 
 	bool ReconstructSolutionSingleLoginParameterCMDMainFunction(Element& Domain, Element& Range)
 	{
@@ -5540,7 +5542,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map ReconstructSolutionSingleLangaugeFileCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleLanguageFileCMDMainFunction);
+	Map ReconstructSolutionSingleLanguageFileCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleLanguageFileCMDMainFunction);
 
 	bool ReconstructSolutionSingleParameterFileCMDMainFunction(Element& Domain, Element& Range)
 	{
@@ -6844,6 +6846,8 @@ namespace Q_A {
 		return true;
 	}
 
+	Map SolutionSingleMapShowCMDMain(&ElementOrderSet, &ElementOrderSet, SolutionSingleMapShowCMDMainFunction);
+
 	bool ReconstructSolutionSingleMapMapInformationCMDMainFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -7044,6 +7048,8 @@ namespace Q_A {
 
 		return true;
 	}
+
+	Map ReconstructSolutionSingleMapMapInformationCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleMapMapInformationCMDMainFunction);
 
 	bool ReconstructSolutionSingleMapStateInformationCMDMainFunction(Element& Domain, Element& Range)
 	{
@@ -7246,6 +7252,8 @@ namespace Q_A {
 		return true;
 	}
 
+	Map ReconstructSolutionSingleMapStateInformationCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleMapStateInformationCMDMainFunction);
+
 	bool ReconstructSolutionSingleMapInlinkInformationCMDMainFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -7447,6 +7455,8 @@ namespace Q_A {
 		return true;
 	}
 
+	Map ReconstructSolutionSingleMapInlinkInformationCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleMapInlinkInformationCMDMainFunction);
+
 	bool ReconstructSolutionSingleMapParameterInformationCMDMainFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -7647,6 +7657,8 @@ namespace Q_A {
 
 		return true;
 	}
+
+	Map ReconstructSolutionSingleMapParameterInformationCMDMain(&ElementOrderSet, &ElementOrderSet, ReconstructSolutionSingleMapParameterInformationCMDMainFunction);
 
 	bool SolutionSingleMapCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{

@@ -2,10 +2,10 @@
 
 ***
 
-映射ZeroIntentionalityAscender接受空元素集合（NullElementSet）为定义域，意向性攀升器集合（IntentionalityAscenderSet）为值域，定义为：
+映射ZeroIntentionalityAscender接受空元素集合（NullElementSet）为定义域，意向性攀升器集合（IntentionalityAscender）为值域，定义为：
 
 ```C++
-Map ZeroIntentionalityAscender(&NullElementSet, &IntentionalityAscenderSet, ZeroIntentionalityAscenderFunction);
+Map ZeroIntentionalityAscender(&NullElementSet, &IntentionalityAscender, ZeroIntentionalityAscenderFunction);
 ```
 
 意向性攀升器清零映射（ZeroIntentionalityAscender）将值域攀升器各位置内容清零复位，不释放攀升器结构本身。被清零的是IA_Order_Size、IA_Order_Index、IA_Order、IA_EES与IA_SubEES_SuperIndex五个位置的内容，攀升器元素仍属于意向性攀升器集合（[IntentionalityAscender](IntentionalityAscender.md)），可以继续接受设置与推进操作。

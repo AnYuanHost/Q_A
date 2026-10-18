@@ -2,10 +2,10 @@
 
 ***
 
-映射IntentionalitySuperIndexManagerToInformation接受意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为定义域，全集（UniversalSet）为值域，定义为：
+映射IntentionalitySuperIndexManagerToInformation接受意向性超索引管理器集合（IntentionalitySuperIndexManager）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map IntentionalitySuperIndexManagerToInformation(&IntentionalitySuperIndexManagerSet, &UniversalSet, IntentionalitySuperIndexManagerToInformationFunction);
+Map IntentionalitySuperIndexManagerToInformation(&IntentionalitySuperIndexManager, &NullElementSet, IntentionalitySuperIndexManagerToInformationFunction);
 ```
 
 意向性超索引管理器展开为信息元素映射（IntentionalitySuperIndexManagerToInformation）将定义域意向性超索引管理器的页数、页序与各页条目展开为结构信息元素写入值域，展开结果是扁平的结构信息，可由[InformationToIntentionalitySuperIndexManager](InformationToIntentionalitySuperIndexManager.md)重建回等价的管理器。展开不改变定义域管理器的内容，定义域保持原样。

@@ -12,7 +12,7 @@
 
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
-| Q_A_Base | [Q_A_Base](Question_Answer/Q_A_Base/Q_A_Base.md) | 0（仅索引） |
+| Q_A_Base | [Q_A_Base](Q_A_Base/Q_A_Base.md) | 0（仅索引） |
 
 ## 说明
 

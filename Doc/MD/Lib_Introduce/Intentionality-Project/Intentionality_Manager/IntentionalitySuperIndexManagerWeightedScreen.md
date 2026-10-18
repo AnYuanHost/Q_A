@@ -2,13 +2,13 @@
 
 ***
 
-映射IntentionalitySuperIndexManagerWeightedScreen接受元素序偶集合（OrderedPairSet）为定义域，意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为值域，定义为：
+映射IntentionalitySuperIndexManagerWeightedScreen接受意向性超索引管理器集合（IntentionalitySuperIndexManager）为定义域，无符号整型集合（UIntSet）为值域，定义为：
 
 ```C++
-Map IntentionalitySuperIndexManagerWeightedScreen(&OrderedPairSet, &IntentionalitySuperIndexManagerSet, IntentionalitySuperIndexManagerWeightedScreenFunction);
+Map IntentionalitySuperIndexManagerWeightedScreen(&IntentionalitySuperIndexManager, &UIntSet, IntentionalitySuperIndexManagerWeightedScreenFunction);
 ```
 
-意向性超索引管理器加权筛选映射（IntentionalitySuperIndexManagerWeightedScreen）分析定义域元素序偶元素，其结构为：<UIntSet, IntentionalitySuperIndexManagerSet>，其信息为：<权重信息，意向性超索引管理器>。按权重条件筛选管理器中的页与位置，将筛选结果构造为新的意向性超索引管理器置于值域。定义域管理器保持原样，不受筛选影响。
+意向性超索引管理器加权筛选映射（IntentionalitySuperIndexManagerWeightedScreen）分析定义域意向性超索引管理器元素，统计各页空位数（EmptyNumber）并按空位数进行加权随机筛选，将选中的页序号写入值域无符号整型元素；若总空位数为 0 则值域置 0。定义域管理器保持原样，不受筛选影响。
 
 ***
 
@@ -20,25 +20,15 @@ Element ManagerElement;
 NewIntentionalitySuperIndexManagerFunction(EmptyElement, ManagerElement);
 // Initialize ManagerElement
 
-Element ParameterPair;
-NewOrderedPairFunction(EmptyElement, ParameterPair);
+Element ResultUIntElement;
+NewUIntElementFunction(EmptyElement, ResultUIntElement);
 
-Element WeightElement;
-NewUIntElementFunction(EmptyElement, WeightElement);
-// Initialize Weight Information in WeightElement
+IntentionalitySuperIndexManagerWeightedScreenFunction(ManagerElement, ResultUIntElement);
 
-CopyElementFunction(WeightElement, GetPairFirstElement(ParameterPair));
-GetPairSecoundElement(ParameterPair) &= ManagerElement;
+// GetUIntElement(ResultUIntElement) holds the selected Page index
 
-Element ScreenedManagerElement;
-IntentionalitySuperIndexManagerWeightedScreenFunction(ParameterPair, ScreenedManagerElement);
-
-// ScreenedManagerElement is a new Manager holding the selected Pages and Positions
-
-ReleaseIntentionalitySuperIndexManagerFunction(EmptyElement, ScreenedManagerElement);
+ZeroElementFunction(EmptyElement, ResultUIntElement);
 ReleaseIntentionalitySuperIndexManagerFunction(EmptyElement, ManagerElement);
-ZeroElementFunction(EmptyElement, WeightElement);
-ZeroElementFunction(EmptyElement, ParameterPair);
 ```
 
-案例解释：序偶的第一元素是权重信息，第二元素是被筛选的原管理器。筛选结果不是原管理器的引用，而是值域上新构造的独立管理器，因此原管理器与结果管理器各自独立释放：结果管理器用[ReleaseIntentionalitySuperIndexManager](ReleaseIntentionalitySuperIndexManager.md)释放，序偶与权重元素用ZeroElement解除。筛选出的页与位置在原管理器中依然存在，两份管理器不可混用于同一条目的登录与登出。完整的筛选与合并流程，跳转至[意向性超索引管理器案例](IntentionalitySuperIndexManager_Case.md)。
+案例解释：定义域为被筛选的意向性超索引管理器，值域无符号整型元素接收按各页空位数加权随机选中的页序号。筛选只读取管理器的页参数信息，原管理器保持原样；结果元素用ZeroElement解除，管理器本身由[ReleaseIntentionalitySuperIndexManager](ReleaseIntentionalitySuperIndexManager.md)释放。完整的筛选与合并流程，跳转至[意向性超索引管理器案例](IntentionalitySuperIndexManager_Case.md)。

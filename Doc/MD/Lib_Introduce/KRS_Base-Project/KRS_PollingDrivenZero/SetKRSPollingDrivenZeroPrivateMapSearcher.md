@@ -2,10 +2,10 @@
 
 ***
 
-映射SetKRSPollingDrivenZeroPrivateMapSearcher接受元素序列集合（ElementOrderSet）为定义域，知识库零轮询机集合（KRSPollingDrivenZero）为值域，定义为：
+映射SetKRSPollingDrivenZeroPrivateMapSearcher接受元素序偶集合（OrderedPairSet）为定义域，知识库零轮询机集合（KRSPollingDrivenZero）为值域，定义为：
 
 ```C++
-Map SetKRSPollingDrivenZeroPrivateMapSearcher(&ElementOrderSet, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroPrivateMapSearcherFunction);
+Map SetKRSPollingDrivenZeroPrivateMapSearcher(&OrderedPairSet, &KRSPollingDrivenZero, SetKRSPollingDrivenZeroPrivateMapSearcherFunction);
 ```
 
 知识库零轮询机私有映射集合设置映射（SetKRSPollingDrivenZeroPrivateMapSearcher）将定义域元素序列（私有映射检索序列）设置到值域知识库零轮询机元素的私有映射集合位置`KRSPollingDrivenZero_Struct::KRSPDZ_PMapSet`上，该位置记录知识库零轮询机所使用的私有映射。私有映射序列的检索入口为`KRSPDZ_PMapSet_Map`下的`KRSPDZ_PMapSet_Select`，轮询机在此按检索信息在私有映射集合中完成检索。

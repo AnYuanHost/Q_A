@@ -863,7 +863,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map GetStateSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, ReadStateSolutionLanguageParameterDictionariesFunction);
+	Map ReadStateSolutionLanguageParameterDictionaries(&OrderedPairSet, &UIntSet, ReadStateSolutionLanguageParameterDictionariesFunction);
 
 	bool PutStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -2018,7 +2018,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map FstreamConstructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplainManager, FstreamConstructSolutionSerialFunction);
+	Map FstreamConstructSolutionParallel(&ElementOrderSet, &SolutionLanguageExplainManager, FstreamConstructSolutionParallelFunction);
 
 	bool FstreamConstructSolutionLanguageExplainManagerMapFunction(Element& Domain, Element& Range)
 	{
@@ -3063,7 +3063,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map RecursionSolutionLanguageManagerToNodeDomainInformationData(&OrderedPairSet, &StreamSet, RecursionSolutionLanguageNodeOrderParameterToDataFunction);
+	Map RecursionSolutionLanguageNodeOrderParameterToData(&OrderedPairSet, &StreamSet, RecursionSolutionLanguageNodeOrderParameterToDataFunction);
 
 	bool RecursionDataConstructSolutionLanguageNodeOrderParameterFunction(Element& Domain, Element& Range)
 	{
@@ -3106,7 +3106,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map RecursionDataConstructSolutionLangaugeNodeOrderParameter(&OrderedPairSet, &NullElementSet, RecursionDataConstructSolutionLanguageNodeOrderParameterFunction);
+	Map RecursionDataConstructSolutionLanguageNodeOrderParameter(&OrderedPairSet, &NullElementSet, RecursionDataConstructSolutionLanguageNodeOrderParameterFunction);
 
 	bool SolutionLanguageNodeOrderDomainParameterToDataFunction(Element& Domain, Element& Range)
 	{

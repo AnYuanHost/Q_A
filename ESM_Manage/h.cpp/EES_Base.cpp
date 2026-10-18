@@ -1090,7 +1090,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		return true;
 	}
 
-	Map RelieveOccupyElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, OccupyElementEnvironmentSearcherFunction);
+	Map RelieveOccupyElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, RelieveOccupyElementEnvironmentSearcherFunction);
 
 	bool SortElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{

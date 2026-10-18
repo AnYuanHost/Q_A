@@ -2,10 +2,10 @@
 
 ***
 
-映射SystemLogoutIntentionalitySuperIndexDictionaries接受意向性超索引字典集合（IntentionalitySuperIndexDictionariesSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
+映射SystemLogoutIntentionalitySuperIndexDictionaries接受元素序偶集合（OrderedPairSet）为定义域，总元素环境检索器集合（ElementEnvironmentSearcher）为值域，定义为：
 
 ```C++
-Map SystemLogoutIntentionalitySuperIndexDictionaries(&IntentionalitySuperIndexDictionariesSet, &NullElementSet, SystemLogoutIntentionalitySuperIndexDictionariesFunction);
+Map SystemLogoutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, SystemLogoutIntentionalitySuperIndexDictionariesFunction);
 ```
 
 意向性超索引字典系统登出映射（SystemLogoutIntentionalitySuperIndexDictionaries）把定义域字典从系统字典表单中注销，使该字典离开工作态、不再参与全局检索。登出不改变字典自身的超索引与序内容，字典本身依然有效，仍可重新登录或被释放。

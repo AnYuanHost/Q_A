@@ -2,10 +2,10 @@
 
 ***
 
-映射ReadDllElementManagerElement接受动态库元素管理器集合（DllElementManager）为定义域，空元素集合（NullElementSet）为值域，定义为：
+映射ReadDllElementManagerElement接受元素序偶集合（OrderedPairSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map ReadDllElementManagerElement(&DllElementManager, &NullElementSet, ReadDllElementManagerElementFunction);
+Map ReadDllElementManagerElement(&OrderedPairSet, &NullElementSet, ReadDllElementManagerElementFunction);
 ```
 
 动态库元素管理器元素读取映射（ReadDllElementManagerElement）按定义域管理器条目的序位置（[DEM_Order](DllElementManager_Struct.md)）读取 DLL 导出元素（序结构的元素子位置 DEM_Element），将其引用传递到值域空元素上。值域元素引用管理器条目内部的 DLL 导出元素，不复制内容，使用完毕必须清零。

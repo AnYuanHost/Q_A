@@ -177,6 +177,6 @@ namespace Q_A{
 			return true;
 		}
 
-		Map KRSPollingDrivenTotalTest(&NullElementSet, &NullElementSet, KRSPollingDrivenZeroTotalTestFunction);
+		Map KRSPollingDrivenZeroTotalTest(&NullElementSet, &NullElementSet, KRSPollingDrivenZeroTotalTestFunction);
 	}
 }

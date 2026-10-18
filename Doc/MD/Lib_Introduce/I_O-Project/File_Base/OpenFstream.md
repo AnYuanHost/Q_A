@@ -5,7 +5,7 @@
 映射OpenFstream接受流集合（StreamSet）为定义域，文件类型集合（FstreamSet）为值域，定义如下：
 
 ```C++
-Map OpenFstream(&StreamSet, &FstreamSSet, OpenFstreamFunction);
+Map OpenFstream(&StreamSet, &FstreamSet, OpenFstreamFunction);
 ```
 
 打开文件映射（OpenFstream）按照定义域流元素地址，以默认参数打开值域文件元素。

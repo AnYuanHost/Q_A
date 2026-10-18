@@ -1069,7 +1069,7 @@ namespace Q_A {
             return true;
         }
 
-        Map ElementEnvironemntRetainTest(&NullElementSet, &OrderedPairSet, ElementEnvironmentRetainTestFunction);
+        Map ElementEnvironmentRetainTest(&NullElementSet, &OrderedPairSet, ElementEnvironmentRetainTestFunction);
 
         bool ReleaseElementEnvironmentTestFunction(Element& Domain, Element& Range)
         {
@@ -1270,7 +1270,7 @@ namespace Q_A {
 
         Map EleEnvTotalTest(&NullElementSet, &NullElementSet, EleEnvTotalTestFunction);
 
-        bool EleEnvTotalTestReadExcpetionFunction(Element& Domain, Element& Range)
+        bool EleEnvTotalTestReadExceptionFunction(Element& Domain, Element& Range)
         {
             unsigned int Score1, Score2;
             Element ElePointer;
@@ -1287,6 +1287,6 @@ namespace Q_A {
             return true;
         }
 
-        Map EleEnvTotalTestReadException(&OrderedPairSet, &NullElementSet, EleEnvTotalTestReadExcpetionFunction);
+        Map EleEnvTotalTestReadException(&OrderedPairSet, &NullElementSet, EleEnvTotalTestReadExceptionFunction);
     }
 }

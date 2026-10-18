@@ -5,7 +5,7 @@
 映射LoginLexOrderEESMapSet接受空元素集合（NullElementSet）为定义域和值域，其定义为：
 
 ```C++
-Map LoginLexOrderEESMapSet(&NullElementSet, &NullElementSet, LoginLexOrderEESMapSet);
+Map LoginLexOrderEESMapSet(&NullElementSet, &NullElementSet, LoginLexOrderEESMapSetFunction);
 ```
 
 字典序子元素环境检索器注册指令集映射（LoginLexOrderEESMapSet）在值域空元素上构造一个元素序列作为指令包，并完成相关赋值。

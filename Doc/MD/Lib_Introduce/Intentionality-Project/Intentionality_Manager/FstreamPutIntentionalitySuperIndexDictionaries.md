@@ -2,10 +2,10 @@
 
 ***
 
-映射FstreamPutIntentionalitySuperIndexDictionaries接受意向性超索引字典集合（IntentionalitySuperIndexDictionariesSet）为定义域，文件集合（FstreamSet）为值域，定义为：
+映射FstreamPutIntentionalitySuperIndexDictionaries接受元素序偶集合（OrderedPairSet）为定义域，总元素环境检索器集合（ElementEnvironmentSearcher）为值域，定义为：
 
 ```C++
-Map FstreamPutIntentionalitySuperIndexDictionaries(&IntentionalitySuperIndexDictionariesSet, &FstreamSet, FstreamPutIntentionalitySuperIndexDictionariesFunction);
+Map FstreamPutIntentionalitySuperIndexDictionaries(&OrderedPairSet, &ElementEnvironmentSearcher, FstreamPutIntentionalitySuperIndexDictionariesFunction);
 ```
 
 意向性超索引字典文件写入映射（FstreamPutIntentionalitySuperIndexDictionaries）把定义域字典序列化写入值域文件元素，其写入内容为字典两个位置上的超索引与序。写入只读取定义域字典的内容，不转移它的所有权——字典仍由调用方持有，仍由[ReleaseIntentionalitySuperIndexDictionaries](ReleaseIntentionalitySuperIndexDictionaries.md)释放；值域文件元素由文件流自身管理。

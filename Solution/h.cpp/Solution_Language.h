@@ -146,7 +146,7 @@ namespace Q_A {
 
 	bool ReadStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
-	extern Map GetStateSolutionLanguageParameterDictionaries;
+	extern Map ReadStateSolutionLanguageParameterDictionaries;
 
 	bool PutStateSolutionLanguageParameterDictionariesFunction(Element& Domain, Element& Range);
 
@@ -333,11 +333,11 @@ namespace Q_A {
 
 	bool RecursionSolutionLanguageNodeOrderParameterToDataFunction(Element& Domain, Element& Range);
 
-	extern Map RecursionSolutionLanguageManagerToNodeDomainInformationData;
+	extern Map RecursionSolutionLanguageNodeOrderParameterToData;
 
 	bool RecursionDataConstructSolutionLanguageNodeOrderParameterFunction(Element& Domain, Element& Range);
 
-	extern Map RecursionDataConstructSolutionLangaugeNodeOrderParameter;
+	extern Map RecursionDataConstructSolutionLanguageNodeOrderParameter;
 
 	bool SolutionLanguageNodeOrderDomainParameterToDataFunction(Element& Domain, Element& Range);
 

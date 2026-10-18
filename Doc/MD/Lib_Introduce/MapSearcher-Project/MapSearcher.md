@@ -12,7 +12,7 @@
 
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
-| UniversalMapSearcher | [UniversalMapSearcher](MapSearcher/UniversalMapSearcher/UniversalMapSearcher.md) | 8 |
+| UniversalMapSearcher | [UniversalMapSearcher](UniversalMapSearcher/UniversalMapSearcher.md) | 8 |
 
 ## 说明
 

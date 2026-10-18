@@ -107,7 +107,7 @@ namespace Q_A {
 	namespace Code_Test {
 		bool NewSubEESLexOrderTestFunction(Element& Domain, Element& Range);
 
-		extern Map NewSubEESLexOrdeTest;
+		extern Map NewSubEESLexOrderTest;
 
 		bool LoginLexOrderEESTestFunction(Element& Domain, Element& Range);
 

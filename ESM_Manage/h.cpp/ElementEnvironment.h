@@ -87,7 +87,7 @@ constexpr unsigned int EleEnvParameter		=		2;
 
 		extern Map EleEnvTotalTest;
 
-		bool EleEnvTotalTestReadExcpetionFunction(Element& Domain, Element& Range);
+		bool EleEnvTotalTestReadExceptionFunction(Element& Domain, Element& Range);
 
 		extern Map EleEnvTotalTestReadException;
 	}

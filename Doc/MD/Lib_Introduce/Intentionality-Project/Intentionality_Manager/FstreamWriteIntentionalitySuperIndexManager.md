@@ -2,10 +2,10 @@
 
 ***
 
-映射FstreamWriteIntentionalitySuperIndexManager接受意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为定义域，文件集合（FstreamSet）为值域，定义为：
+映射FstreamWriteIntentionalitySuperIndexManager接受意向性超索引管理器集合（IntentionalitySuperIndexManager）为定义域，文件集合（FstreamSet）为值域，定义为：
 
 ```C++
-Map FstreamWriteIntentionalitySuperIndexManager(&IntentionalitySuperIndexManagerSet, &FstreamSet, FstreamWriteIntentionalitySuperIndexManagerFunction);
+Map FstreamWriteIntentionalitySuperIndexManager(&IntentionalitySuperIndexManager, &FstreamSet, FstreamWriteIntentionalitySuperIndexManagerFunction);
 ```
 
 意向性超索引管理器文件写入映射（FstreamWriteIntentionalitySuperIndexManager）将定义域意向性超索引管理器序列化写入值域文件。写入完成后，值域文件保存的正是定义域管理器的页数、页序与各页条目内容，可由[FstreamReadIntentionalitySuperIndexManager](FstreamReadIntentionalitySuperIndexManager.md)读回重建。写入只读取定义域管理器的内容，不转移它的所有权。

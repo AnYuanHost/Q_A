@@ -2,10 +2,10 @@
 
 ***
 
-映射ConstructKRSPollingDirvenZeroThreadMap接受空元素集合（NullElementSet）为定义域，知识库零轮询机集合（KRSPollingDrivenZero）为值域，定义为：
+映射ConstructKRSPollingDirvenZeroThreadMap接受空元素集合（NullElementSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map ConstructKRSPollingDirvenZeroThreadMap(&NullElementSet, &KRSPollingDrivenZero, ConstructKRSPollingDrivenZeroThreadMapFunction);
+Map ConstructKRSPollingDirvenZeroThreadMap(&NullElementSet, &NullElementSet, ConstructKRSPollingDrivenZeroThreadMapFunction);
 ```
 
 拼写说明：映射对象的源头拼写为`ConstructKRSPollingDirvenZeroThreadMap`，其中`Dirven`是`Driven`的历史错拼，按源头头文件原样保留；其配套真函数在头文件中声明为`ConstructKRSPollingDrivenZeroThreadMapFunction`（拼写正确），映射对象与真函数拼写不一致，同样按源头保留，调用时函数用`…DrivenZeroThreadMapFunction`、映射用`…DirvenZeroThreadMap`。

@@ -21,12 +21,12 @@
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
 | ESM_Exception | [ESM_Exception](ESM_Manage/ESM_Exception/ESM_Exception.md) | 5 |
-| ESM_Manage | [ESM_Manage](ESM_Manage/ESM_Manage/ESM_Manage.md) | 4 |
+| ESM_Manage | [ESM_Manage](ESM_Manage.md) | 4 |
 | ESM_Manage_Lib | [ESM_Manage_Lib](ESM_Manage/ESM_Manage_Lib/ESM_Manage_Lib.md) | 7 |
 | ESM_Parameter | [ESM_Parameter](ESM_Manage/ESM_Parameter/ESM_Parameter.md) | 3 |
-| EES_Base | [EES_Base](ESM_Manage/EES_Base/EES_Base.md) | 9 |
-| ElementEnvironment | [ElementEnvironment](ESM_Manage/ElementEnvironment/ElementEnvironment.md) | 1 |
-| SubEES_SuperIndex | [SubEES_SuperIndex](ESM_Manage/SubEES_SuperIndex/SubEES_SuperIndex.md) | 2 |
+| EES_Base | [EES_Base](EES_Base/EES_Base.md) | 9 |
+| ElementEnvironment | [ElementEnvironment](ElementEnvironment/ElementEnvironment.md) | 1 |
+| SubEES_SuperIndex | [SubEES_SuperIndex](SubEES_SuperIndex/SubEES_SuperIndex.md) | 2 |
 
 ## 说明
 

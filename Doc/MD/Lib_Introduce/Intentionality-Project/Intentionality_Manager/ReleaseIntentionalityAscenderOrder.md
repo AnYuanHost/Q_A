@@ -2,10 +2,10 @@
 
 ***
 
-映射ReleaseIntentionalityAscenderOrder接受空元素集合（NullElementSet）为定义域，意向性攀升器集合（IntentionalityAscenderSet）为值域，定义为：
+映射ReleaseIntentionalityAscenderOrder接受空元素集合（NullElementSet）为定义域，元素序列集合（ElementOrderSet）为值域，定义为：
 
 ```C++
-Map ReleaseIntentionalityAscenderOrder(&NullElementSet, &IntentionalityAscenderSet, ReleaseIntentionalityAscenderOrderFunction);
+Map ReleaseIntentionalityAscenderOrder(&NullElementSet, &ElementOrderSet, ReleaseIntentionalityAscenderOrderFunction);
 ```
 
 意向性攀升器元素序释放映射（ReleaseIntentionalityAscenderOrder）分析并释放攀升器持有的元素序，即IA_Order位置的内容，保留攀升器结构本身与IA_EES、IA_SubEES_SuperIndex两个检索器位置的内容。释放后攀升器仍属于意向性攀升器集合（[IntentionalityAscender](IntentionalityAscender.md)），可以重新写入元素序继续使用。

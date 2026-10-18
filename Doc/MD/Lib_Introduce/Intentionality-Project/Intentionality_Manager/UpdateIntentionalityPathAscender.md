@@ -2,10 +2,10 @@
 
 ***
 
-映射UpdateIntentionalityPathAscender接受意向性路径攀升器集合（IntentionalityPathAscenderSet）为定义域，无符号整型集合（UIntSet）为值域，定义为：
+映射UpdateIntentionalityPathAscender接受空元素集合（NullElementSet）为定义域，意向性路径攀升器集合（IntentionalityPathAscender）为值域，定义为：
 
 ```C++
-Map UpdateIntentionalityPathAscender(&IntentionalityPathAscenderSet, &UIntSet, UpdateIntentionalityPathAscenderFunction);
+Map UpdateIntentionalityPathAscender(&NullElementSet, &IntentionalityPathAscender, UpdateIntentionalityPathAscenderFunction);
 ```
 
 意向性路径攀升器更新映射（UpdateIntentionalityPathAscender）依据攀升器当前指向的意向性对象（IPA_Object）、元素环境检索器（IPA_EES）与子元素环境检索器（IPA_SubEES）推进路径，刷新攀升器内部信息，即当前对象位置与下一个序位置，并把结果赋值到值域无符号整型元素上：0 表示成功推进，1 表示已至路径末端。

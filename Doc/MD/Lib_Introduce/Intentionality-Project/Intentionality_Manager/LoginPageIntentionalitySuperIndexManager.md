@@ -2,10 +2,10 @@
 
 ***
 
-映射LoginPageIntentionalitySuperIndexManager接受意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为定义域，无符号整型集合（UIntSet）为值域，定义为：
+映射LoginPageIntentionalitySuperIndexManager接受元素序偶集合（OrderedPairSet）为定义域，意向性超索引管理器集合（IntentionalitySuperIndexManager）为值域，定义为：
 
 ```C++
-Map LoginPageIntentionalitySuperIndexManager(&IntentionalitySuperIndexManagerSet, &UIntSet, LoginPageIntentionalitySuperIndexManagerFunction);
+Map LoginPageIntentionalitySuperIndexManager(&OrderedPairSet, &IntentionalitySuperIndexManager, LoginPageIntentionalitySuperIndexManagerFunction);
 ```
 
 意向性超索引管理器页登录映射（LoginPageIntentionalitySuperIndexManager）从定义域管理器中登录（分配）一个空闲条目，将分配到的页号与位置信息赋值到值域无符号整型元素上，该条目随即由空闲态进入工作态。配对映射为[LogoutPageIntentionalitySuperIndexManager](LogoutPageIntentionalitySuperIndexManager.md)。

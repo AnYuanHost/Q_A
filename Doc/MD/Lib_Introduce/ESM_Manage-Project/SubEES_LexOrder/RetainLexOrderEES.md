@@ -2,10 +2,10 @@
 
 ***
 
-映射RetainLexOrderEES接受空元素集合（NullElementSet）为定义域，字典序子元素环境检索器集合（LexOrderEES）为值域，定义为：
+映射RetainLexOrderEES接受无符号整型集合（UIntSet）为定义域，字典序子元素环境检索器集合（LexOrderEES）为值域，定义为：
 
 ```C++
-Map RetainLexOrderEES(&NullElementSet, &LexOrderEES, RetainLexOrderEESFunction);
+Map RetainLexOrderEES(&UIntSet, &LexOrderEES, RetainLexOrderEESFunction);
 ```
 
 字典序子元素环境检索器缩容映射（RetainLexOrderEES）将值域字典序子元素环境检索器的容器进行缩容处理，将所有置懒的空间去除。

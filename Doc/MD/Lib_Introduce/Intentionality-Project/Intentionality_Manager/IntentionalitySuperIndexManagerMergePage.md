@@ -2,10 +2,10 @@
 
 ***
 
-映射IntentionalitySuperIndexManagerMergePage接受元素序偶集合（OrderedPairSet）为定义域，意向性超索引管理器集合（IntentionalitySuperIndexManagerSet）为值域，定义为：
+映射IntentionalitySuperIndexManagerMergePage接受元素序偶集合（OrderedPairSet）为定义域，意向性超索引管理器集合（IntentionalitySuperIndexManager）为值域，定义为：
 
 ```C++
-Map IntentionalitySuperIndexManagerMergePage(&OrderedPairSet, &IntentionalitySuperIndexManagerSet, IntentionalitySuperIndexManagerMergePageFunction);
+Map IntentionalitySuperIndexManagerMergePage(&OrderedPairSet, &IntentionalitySuperIndexManager, IntentionalitySuperIndexManagerMergePageFunction);
 ```
 
 意向性超索引管理器合并页映射（IntentionalitySuperIndexManagerMergePage）分析定义域元素序偶元素，其结构为：<UIntSet, IntentionalitySuperIndexManagerSet>，其信息为：<页信息，意向性超索引管理器>。按页信息把指定页的空闲条目合并整理，空页整页回收，把整理结果构造为新的意向性超索引管理器置于值域。定义域管理器保持原样，不受整理影响。

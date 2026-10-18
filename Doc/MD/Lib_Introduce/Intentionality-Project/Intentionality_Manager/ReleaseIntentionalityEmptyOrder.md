@@ -2,10 +2,10 @@
 
 ***
 
-映射ReleaseIntentionalityEmptyOrder接受空元素集合（NullElementSet）为定义域，意向性空序集合（IntentionalityEmptyOrderSet）为值域，定义为：
+映射ReleaseIntentionalityEmptyOrder接受空元素集合（NullElementSet）为定义域，意向性空序集合（IntentionalityEmptyOrder）为值域，定义为：
 
 ```C++
-Map ReleaseIntentionalityEmptyOrder(&NullElementSet, &IntentionalityEmptyOrderSet, ReleaseIntentionalityEmptyOrderFunction);
+Map ReleaseIntentionalityEmptyOrder(&NullElementSet, &IntentionalityEmptyOrder, ReleaseIntentionalityEmptyOrderFunction);
 ```
 
 意向性空序释放映射（ReleaseIntentionalityEmptyOrder）分析并释放值域意向性空序及其持有的全部分段结构资源。释放后值域元素不再属于意向性空序集合，必须由[NewIntentionalityEmptyOrder](NewIntentionalityEmptyOrder.md)重新构造才能再次使用。

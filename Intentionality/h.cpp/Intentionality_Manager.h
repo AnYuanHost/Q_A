@@ -278,7 +278,7 @@ namespace Q_A{
 
 		bool CreateCannedDataIntentionalityObjectFunction(Element& Domain, Element& Range);
 
-		extern Map CreateCannedDataIntentioanlityObject;
+		extern Map CreateCannedDataIntentionalityObject;
 
 		bool CreateSuperIndexIntentionalityDictionariesFunction(Element& Domain, Element& Range);
 

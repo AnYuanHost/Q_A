@@ -41,7 +41,7 @@ namespace Q_A {
 
 	bool SolutionLanguageCMDLoadPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionlanguageCMDLoadPrintf;
+	extern Map SolutionLanguageCMDLoadPrintf;
 
 	bool SolutionLanguageCMDReLoadPrintfFunction(Element& Domain, Element& Range);
 
@@ -77,11 +77,11 @@ namespace Q_A {
 
 	bool SolutionLanguageQuestionFlowMapIntentionalityTestFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLangugaeQuestionFlowMapIntentionalityTest;
+	extern Map SolutionLanguageQuestionFlowMapIntentionalityTest;
 
 	bool SolutionLanguageCannedDataIntentionalityTestFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionLangugaeCannedDataIntentionalityTest;
+	extern Map SolutionLanguageCannedDataIntentionalityTest;
 
 	bool SolutionLanguageCMDLoadSolutionMainFunction(Element& Domain, Element& Range);
 
@@ -169,7 +169,7 @@ namespace Q_A {
 
 	bool ShowSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
 
-	extern Map ShowSolutionSIngleDictionariesCMDMain;
+	extern Map ShowSolutionSingleDictionariesCMDMain;
 
 	bool AddSolutionSingleDictionariesCMDMainFunction(Element& Domain, Element& Range);
 
@@ -217,7 +217,7 @@ namespace Q_A {
 
 	bool AddSolutionSingleMapInformationCMDMainFunction(Element& Domain, Element& Range);
 
-	extern Map AddSolutionSIngleInformationCMDMain;
+	extern Map AddSolutionSingleMapInformationCMDMain;
 
 	bool ReconstructSolutionSingleCMDMainFunction(Element& Domain, Element& Range);
 
@@ -245,7 +245,7 @@ namespace Q_A {
 
 	bool ReconstructSolutionSingleLanguageFileCMDMainFunction(Element& Domain, Element& Range);
 
-	extern Map ReconstructSolutionSingleLanagugeFileCMDMain;
+	extern Map ReconstructSolutionSingleLanguageFileCMDMain;
 
 	bool ReconstructSolutionSingleParameterFileCMDMainFunction(Element& Domain, Element& Range);
 
@@ -297,7 +297,7 @@ namespace Q_A {
 
 	bool SolutionSingleMapCMDMainPrintfFunction(Element& Domain, Element& Range);
 
-	extern Map SolutionSingleMapCMDMain;
+	extern Map SolutionSingleMapCMDMainPrintf;
 
 	bool SolutionSingleMapCMDMainFunction(Element& Domain, Element& Range);
 

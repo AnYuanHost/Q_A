@@ -2,10 +2,10 @@
 
 ***
 
-映射LoginIntentionalityEmptyOrder接受意向性空序集合（IntentionalityEmptyOrderSet）为定义域，无符号整型集合（UIntSet）为值域，定义为：
+映射LoginIntentionalityEmptyOrder接受意向性空序集合（IntentionalityEmptyOrder）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map LoginIntentionalityEmptyOrder(&IntentionalityEmptyOrderSet, &UIntSet, LoginIntentionalityEmptyOrderFunction);
+Map LoginIntentionalityEmptyOrder(&IntentionalityEmptyOrder, &NullElementSet, LoginIntentionalityEmptyOrderFunction);
 ```
 
 意向性空序登录映射（LoginIntentionalityEmptyOrder）从定义域空序中登录（占用）一个空闲位置，将分配到的地址信息赋值到值域无符号整型元素上，该位置随即离开空序、进入工作态。配对映射为[LogoutIntentionalityEmptyOrder](LogoutIntentionalityEmptyOrder.md)。

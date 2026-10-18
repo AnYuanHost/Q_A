@@ -5,7 +5,7 @@
 映射SetDllElementManagerDll接受元素序偶集合（OrderedPairSet）为定义域，其结构为：<全集, 动态库元素管理器集合>，其信息为：<Windows动态库元素，管理器>；空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map SetDllElementManagerDll(&OrderedPairSet, &NullElementSet, SetDllElementManagerDllFunction);
+Map SetDllElementManagerDll(&UniversalSet, &DllElementManager, SetDllElementManagerDllFunction);
 ```
 
 动态库元素管理器动态库设置映射（SetDllElementManagerDll）取定义域序偶的第一元素（Windows动态库元素）与第二元素（动态库元素管理器条目），将Windows动态库元素写入管理器条目的动态库元素位置（[DEM_Dll](DllElementManager_Struct.md)）。值域空元素仅作为映射的出口，不产生返回内容。

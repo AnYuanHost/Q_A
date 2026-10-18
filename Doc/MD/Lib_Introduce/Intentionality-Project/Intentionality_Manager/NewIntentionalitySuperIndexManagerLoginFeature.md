@@ -5,7 +5,7 @@
 映射NewIntentionalitySuperIndexManagerLoginFeature接受空元素集合（NullElementSet）为定义域和值域，定义为：
 
 ```C++
-Map NewIntentionalitySuperIndexManagerLoginFeature(&NullElementSet, &NullElementSet, NewIntentionalitySuperIndexManagerLoginFeatureFunction);
+Map NewIntentionalitySuperIndexManagerLoginFeature(&ElementOrderSet, &NullElementSet, NewIntentionalitySuperIndexManagerLoginFeatureFunction);
 ```
 
 意向性超索引管理器登录特征新建映射（NewIntentionalitySuperIndexManagerLoginFeature）在值域空元素上构造意向性超索引管理器登录所需的登录特征结构，即一个 4 元素的元素序。构造完成后，值域元素即可配合[LoginPageIntentionalitySuperIndexManager](LoginPageIntentionalitySuperIndexManager.md)记录登录过程中的遍历状态，位置常量见[IntentionalitySuperIndexManagerLoginFeature](IntentionalitySuperIndexManagerLoginFeature.md)。

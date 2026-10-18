@@ -47,7 +47,7 @@ namespace Q_A {
 		return false; 
 	}
 
-	Map InitializeSandBoxPollingDriven(&NullElementSet, &KRSPollingDrivenZero, InitializeSandBoxPollingDrivenZeroFunction);
+	Map InitializeSandBoxPollingDrivenZero(&NullElementSet, &KRSPollingDrivenZero, InitializeSandBoxPollingDrivenZeroFunction);
 
 	bool PDZConstructSandBoxPDZFunction(Element& Domain, Element& Range)
 	{

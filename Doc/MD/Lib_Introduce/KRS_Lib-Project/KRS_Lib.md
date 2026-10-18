@@ -15,15 +15,15 @@
 
 | 模块 | 模块索引 | 本文档库生成实体 |
 | --- | --- | --- |
-| CoreKRS_Manager | [CoreKRS_Manager](KRS_Lib/CoreKRS_Manager/CoreKRS_Manager.md) | 60 |
-| WinCoreKRS_Manager | [WinCoreKRS_Manager](KRS_Lib/WinCoreKRS_Manager/WinCoreKRS_Manager.md) | 3 |
-| CoreKRSLib_MapManager | [CoreKRSLib_MapManager](KRS_Lib/CoreKRSLib_MapManager/CoreKRSLib_MapManager.md) | 17 |
+| CoreKRS_Manager | [CoreKRS_Manager](CoreKRS_Manager/CoreKRS_Manager.md) | 60 |
+| WinCoreKRS_Manager | [WinCoreKRS_Manager](WinCoreKRS_Manager/WinCoreKRS_Manager.md) | 3 |
+| CoreKRSLib_MapManager | [CoreKRSLib_MapManager](CoreKRSLib_MapManager/CoreKRSLib_MapManager.md) | 17 |
 | CoreKRSLib_WinMapManager（文档未生成） | - | - |
 
 ## 说明
 
 - 固定文档库无 KRS_Lib-Project 目录，本项目实体全部由本文档库生成；术语参照 [KRS_Base-Project](D:/AGI/Q_A/AI0001/Q_A/Doc/MD/Lib_Introduce/KRS_Base-Project/)。
-- `CoreKRS_Manager` 模块的 60 个实体分属四组：超索引字典（10）、知识库信息体（15）、符号表（19）、信息管理器（16）；另有一篇跨实体案例 [CoreKRSSymbolTable_Case](KRS_Lib/CoreKRS_Manager/CoreKRSSymbolTable_Case.md)。
-- 信息体的符号表槽位与 [ReadDictionariesCoreKRSObject](KRS_Lib/WinCoreKRS_Manager/ReadDictionariesCoreKRSObject.md) 沿用历史命名 `Dictionaries`，语义即"符号表"。
-- 分页家族（超索引字典、符号表、信息管理器）共用分页运行参数（页容量、末尾标志、扩容量、保留容量，默认 16 / 0 / 2 / 3）；[CoreKRSDictionaries_Struct](KRS_Lib/CoreKRS_Manager/CoreKRSDictionaries_Struct.md) 沿用历史声明形式（非 constexpr 的 `unsigned int`），其余结构命名空间为 `constexpr unsigned int`；[CoreKRSManager_Struct](KRS_Lib/CoreKRS_Manager/CoreKRSManager_Struct.md) 另设空位计数（CoreKRSM_EmptyNumber）。
+- `CoreKRS_Manager` 模块的 60 个实体分属四组：超索引字典（10）、知识库信息体（15）、符号表（19）、信息管理器（16）；另有一篇跨实体案例 [CoreKRSSymbolTable_Case](CoreKRS_Manager/CoreKRSSymbolTable_Case.md)。
+- 信息体的符号表槽位与 [ReadDictionariesCoreKRSObject](WinCoreKRS_Manager/ReadDictionariesCoreKRSObject.md) 沿用历史命名 `Dictionaries`，语义即"符号表"。
+- 分页家族（超索引字典、符号表、信息管理器）共用分页运行参数（页容量、末尾标志、扩容量、保留容量，默认 16 / 0 / 2 / 3）；[CoreKRSDictionaries_Struct](CoreKRS_Manager/CoreKRSDictionaries_Struct.md) 沿用历史声明形式（非 constexpr 的 `unsigned int`），其余结构命名空间为 `constexpr unsigned int`；[CoreKRSManager_Struct](CoreKRS_Manager/CoreKRSManager_Struct.md) 另设空位计数（CoreKRSM_EmptyNumber）。
 - 语义由头文件声明、结构常量与命名约定推断。

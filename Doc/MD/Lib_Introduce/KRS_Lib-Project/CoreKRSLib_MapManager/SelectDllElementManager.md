@@ -2,10 +2,10 @@
 
 ***
 
-映射SelectDllElementManager接受超索引集合（SuperIndexSet）为定义域，动态库元素管理器集合（DllElementManager）为值域，定义为：
+映射SelectDllElementManager接受元素序偶集合（OrderedPairSet）为定义域，无符号整型集合（UIntSet）为值域，定义为：
 
 ```C++
-Map SelectDllElementManager(&SuperIndexSet, &DllElementManager, SelectDllElementManagerFunction);
+Map SelectDllElementManager(&OrderedPairSet, &UIntSet, SelectDllElementManagerFunction);
 ```
 
 动态库元素管理器检索映射（SelectDllElementManager）以定义域元素携带的超索引为检索信息，在登记的管理器条目中按超索引匹配对应条目，将检索到的管理器条目转交赋值到值域元素上。检索的定位依据是条目的超索引位置（[DEM_SuperIndex](DllElementManager_Struct.md)），执行前应先经[超索引设置](SetDllElementManagerSuperIndex.md)完成登记。

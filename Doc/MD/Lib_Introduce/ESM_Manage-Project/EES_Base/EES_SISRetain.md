@@ -2,10 +2,10 @@
 
 ***
 
-映射EES_SISRetain接受空元素集合（NullElementSet）为定义域，总元素环境检索器集合（ElementEnvironmentSearcher）为值域，定义如下：
+映射EES_SISRetain接受无符号整型集合（UIntSet）为定义域，总元素环境检索器集合（ElementEnvironmentSearcher）为值域，定义如下：
 
 ```C++
-Map EES_SISRetain(&NullElementSet, &ElementEnvironmentSearcher, EES_SISRetainFunction);
+Map EES_SISRetain(&UIntSet, &ElementEnvironmentSearcher, EES_SISRetainFunction);
 ```
 
 超索引检索器缩容映射（EES_SISRetain）在与值域总元素环境检索器绑定的超索引检索器上完成缩容操作。

@@ -2,10 +2,10 @@
 
 ***
 
-映射ReadIntentionalityPathAscender接受意向性路径攀升器集合（IntentionalityPathAscenderSet）为定义域，空元素集合（NullElementSet）为值域，定义为：
+映射ReadIntentionalityPathAscender接受意向性路径攀升器集合（IntentionalityPathAscender）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map ReadIntentionalityPathAscender(&IntentionalityPathAscenderSet, &NullElementSet, ReadIntentionalityPathAscenderFunction);
+Map ReadIntentionalityPathAscender(&IntentionalityPathAscender, &NullElementSet, ReadIntentionalityPathAscenderFunction);
 ```
 
 意向性路径攀升器读取映射（ReadIntentionalityPathAscender）读取攀升器当前指向的意向性对象（IPA_Object），将其引用传递到值域空元素上。读取不拷贝意向性对象，值域元素只是该对象的引用视图，不因此取得对象的所有权。

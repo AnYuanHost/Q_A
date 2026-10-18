@@ -2,10 +2,10 @@
 
 ***
 
-映射IntentionalityEmptyOrderToInformation接受意向性空序集合（IntentionalityEmptyOrderSet）为定义域，全集（UniversalSet）为值域，定义为：
+映射IntentionalityEmptyOrderToInformation接受意向性空序集合（IntentionalityEmptyOrder）为定义域，空元素集合（NullElementSet）为值域，定义为：
 
 ```C++
-Map IntentionalityEmptyOrderToInformation(&IntentionalityEmptyOrderSet, &UniversalSet, IntentionalityEmptyOrderToInformationFunction);
+Map IntentionalityEmptyOrderToInformation(&IntentionalityEmptyOrder, &NullElementSet, IntentionalityEmptyOrderToInformationFunction);
 ```
 
 意向性空序展开为信息元素映射（IntentionalityEmptyOrderToInformation）将定义域意向性空序展开为结构信息元素写入值域，展开结果是扁平的序结构信息，可由[InformationToIntentionalityEmptyOrder](InformationToIntentionalityEmptyOrder.md)重建回等价的空序。

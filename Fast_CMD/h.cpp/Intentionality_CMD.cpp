@@ -1238,7 +1238,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalitySIngleManageCMDDeleteIntentionalityMain(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDDeleteIntentionalityMainFunction);
+	Map IntentionalitySingleManageCMDDeleteIntentionalityMain(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDDeleteIntentionalityMainFunction);
 
 	bool IntentionalitySingleManageCMDShowIntentionalityMainFunction(Element& Domain, Element& Range)
 	{
@@ -1260,7 +1260,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionaliySingleManageCMDShowIntentionality(&IntentionalityObjectSet, &NullElementSet, IntentionalitySingleManageCMDShowIntentionalityMainFunction);
+	Map IntentionalitySingleManageCMDShowIntentionalityMain(&IntentionalityObjectSet, &NullElementSet, IntentionalitySingleManageCMDShowIntentionalityMainFunction);
 
 	bool IntentionalitySingleManageCMDReconstructInformationPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -1290,7 +1290,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalitySingleManageCMDReconstructInformationProntf_1(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructInformationPrintf_1_Function);
+	Map IntentionalitySingleManageCMDReconstructInformationPrintf_1(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructInformationPrintf_1_Function);
 
 	bool IntentionalitySingleManageCMDReconstructStreamPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -1299,7 +1299,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalitySingleManageCMDReconstructStringPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructStreamPrintfFunction);
+	Map IntentionalitySingleManageCMDReconstructStreamPrintf(&NullElementSet, &NullElementSet, IntentionalitySingleManageCMDReconstructStreamPrintfFunction);
 
 	bool IntentionalitySingleManageCMDReconstructStreamFunction(Element& Domain, Element& Range)
 	{
@@ -1332,7 +1332,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalitySingleMangeCMDReconstructStream(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructStreamFunction);
+	Map IntentionalitySingleManageCMDReconstructStream(&UIntSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructStreamFunction);
 
 	bool IntentionalitySingleManageCMDReconstructSuperIndexPrintfFunction(Element& Domain, Element& Range)
 	{
@@ -1481,7 +1481,7 @@ namespace Q_A {
 		return true;
 	}
 
-	Map IntentionalitySIngleManageCMDReconstructInformationMain(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructInformationMainFunction);
+	Map IntentionalitySingleManageCMDReconstructInformationMain(&NullElementSet, &IntentionalityObjectSet, IntentionalitySingleManageCMDReconstructInformationMainFunction);
 
 	bool IntentionalitySingleManageCMDShowFunction(Element& Domain, Element& Range)
 	{

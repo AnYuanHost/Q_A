@@ -5,7 +5,7 @@
 映射CharNext接受字符元素集合（CharSet）为定义域和值域，定义如下：
 
 ```C++
-Map CharNext(&NullElementSet, &NullElementSet, CharNextFunction);
+Map CharNext(&NullElementSet, &CharSet, CharNextFunction);
 ```
 
 字符后继映射（CharNext）计算定义域字符元素字符值的后继，将其赋值到值域字符元素。

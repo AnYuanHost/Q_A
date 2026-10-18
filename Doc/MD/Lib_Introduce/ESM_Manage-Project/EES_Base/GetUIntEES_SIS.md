@@ -8,7 +8,7 @@
 Map GetUIntEES_SIS(&OrderedPairSet, &NullElementSet, GetUIntEES_SISFunction);
 ```
 
-总元素环境检索器获取无符号整型映射（GetUIntEES_SIS）分析定义域序偶元素，其格式为：<UIntSet, ElementEnvironemntSearcher>，其信息为：<超索引检索器地址信息, 总元素环境检索器>。按照超索引检索器地址信息，在总元素环境检索器绑定的超索引检索器对应位置上，完成对无符号整型元素的获取。
+总元素环境检索器获取无符号整型映射（GetUIntEES_SIS）分析定义域序偶元素，其格式为：<UIntSet, ElementEnvironmentSearcher>，其信息为：<超索引检索器地址信息, 总元素环境检索器>。按照超索引检索器地址信息，在总元素环境检索器绑定的超索引检索器对应位置上，完成对无符号整型元素的获取。
 
 该无符号整型信息指超索引检索器负责维护的超索引信息-元素环境地址映射关系中的元素环境地址，其可以用于元素环境对应位置元素的操作。
 
