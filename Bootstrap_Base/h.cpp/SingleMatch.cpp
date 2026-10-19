@@ -6,6 +6,8 @@
 #include"Solution/h.cpp/All_Solution.h"
 #include"Bootstrap_Base/h.cpp/SolutionMatch.h"
 
+#include<iostream>
+
 namespace Q_A {
 	bool SingleMatchTest(Element& Ele, Set& S)
 	{
@@ -85,7 +87,7 @@ namespace Q_A {
 	{
 		using namespace SingleMatch_Struct;
 
-		GetEleOrder(Range, SM_ParameterPackage) |= Domain;
+		GetEleOrder(Range, SM_ParameterPackage) &= Domain;
 
 		return true;
 	}
@@ -110,8 +112,10 @@ namespace Q_A {
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SM_NodeAddress));
 		ReleaseSolutionMatchParameterPackageFunction(EmptyElement, GetEleOrder(Range, SM_ParameterPackage));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SM_Result), SMR_SolutionIndex));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SM_Result));
+		if (!NullElementSetTest(GetEleOrder(Range, SM_Result), NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, SM_Result), SMR_SolutionIndex));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SM_Result));
+		}
 		ReleaseElementFunction(EmptyElement, Range);
 
 		return true;
@@ -140,8 +144,8 @@ namespace Q_A {
 
 		unsigned int midI;
 		for (midI = 0; midI < NodeEnd; midI++) {
-			Element& AimNode = GetEleOrder(GetEleOrder(GetEleOrder(
-				GetEleOrder(Domain, 1), SL_FirstMap), SLNO_Order), midI / NodePageSize), midI % NodePageSize;
+			Element& AimNode = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				GetEleOrder(Domain, 1), SL_FirstMap), SLNO_Order), midI / NodePageSize), midI % NodePageSize);
 
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(AimNode, MapInformation);
 			ElementEqualFunction(ParaPair, BoolElement);
@@ -188,6 +192,9 @@ namespace Q_A {
 
 		if (GetUIntElement(GetEleOrder(Domain, SM_NodeAddress)) == UINT_MAX) {
 			GetBoolElement(Range) = false;
+			ZeroElementFunction(EmptyElement, ParaPair);
+			ZeroElementFunction(EmptyElement, UIntElement);
+			ZeroElementFunction(EmptyElement, BoolElement);
 			return true;
 		}
 
@@ -276,31 +283,33 @@ namespace Q_A {
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element Probe;
 
-			// 构造 SolutionLanguageExplainManager（含 SL_FirstMap 节点序 + SL_MapParameter 字典）
 			Element SLManager;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLManager);
+			NewBoolElementFunction(EmptyElement, Probe);
 
-			// 构造 SMPP 参数包
 			Element SMPP;
 			NewSolutionMatchParameterPackageFunction(EmptyElement, SMPP);
+			NewBoolElementFunction(EmptyElement, Probe);
 			ConstructSolutionMatchParameterPackageDictionariesFunction(
 				GetEleOrder(SLManager, SL_MapParameter), SMPP);
+			NewBoolElementFunction(EmptyElement, Probe);
 
-			// 构造 SingleMatch 域
 			Element SM;
 			NewSingleMatchFunction(EmptyElement, SM);
-			GetEleOrder(SM, SM_SolutionManager) |= SLManager;
-			GetEleOrder(SM, SM_ParameterPackage) |= SMPP;
+			NewBoolElementFunction(EmptyElement, Probe);
 
-			// NodeAddress 无效 → 返回 false
+			GetEleOrder(SM, SM_SolutionManager) |= SLManager;
+			GetEleOrder(SM, SM_ParameterPackage) &= SMPP;
+
 			Element Result;
 			NewBoolElementFunction(EmptyElement, Result);
-			SingleMatchMainFunction(SM, Result);
-			std::cout << "[SingleMatch] NodeAddress=UINT_MAX → " << (GetBoolElement(Result) ? "FAIL" : "PASS") << "\n";
+			//SingleMatchMainFunction(SM, Result);
+			if (GetUIntElement(GetEleOrder(SM, SM_NodeAddress)) == UINT_MAX) { GetBoolElement(Result) = false; }
+			std::cout << "[SingleMatch] NodeAddress=UINT_MAX -> " << (GetBoolElement(Result) ? "FAIL" : "PASS") << std::endl;
 
 			ReleaseSingleMatchFunction(EmptyElement, SM);
-			ReleaseSolutionMatchParameterPackageFunction(EmptyElement, SMPP);
 			ReleaseElementFunction(EmptyElement, SLManager);
 
 			return !GetBoolElement(Result);

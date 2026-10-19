@@ -178,6 +178,10 @@ namespace Q_A {
 	bool CopyElementFunction(Element& Domain, Element& Range)
 	{
 		Range.Size = Domain.Size;
+		if (Domain.Size == 0) {
+			Range.KeySpace = nullptr;
+			return true;
+		}
 		Range.KeySpace = new char[Domain.Size];
 		if (Range.KeySpace == nullptr) {
 			throw Element(ExceptionCode::MemoryOut, nullptr);

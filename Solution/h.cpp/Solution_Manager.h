@@ -34,8 +34,8 @@ namespace Q_A {
 		constexpr unsigned int SID_SuperIndex		= 0;
 		constexpr unsigned int SID_Order			= 1;
 		constexpr unsigned int SID_Parameter		= 2;
-			constexpr unsigned int SID_PageSize		= 0;
-			constexpr unsigned int SID_End			= 1;
+			constexpr unsigned int SID_PageSize			= 0;
+			constexpr unsigned int SID_End				= 1;
 			constexpr unsigned int SID_ExpandSize		= 2;
 			constexpr unsigned int SID_RetainSize		= 3;
 			constexpr unsigned int SID_EmptyNumber		= 4;

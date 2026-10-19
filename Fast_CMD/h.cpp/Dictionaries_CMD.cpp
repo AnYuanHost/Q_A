@@ -347,9 +347,13 @@ namespace Q_A {
 
 		Element SuperIndexElement;
 
+		Element KRSSuperIndex;
+
 		Element IntentionalitySuperIndex;
 		Element IntentionalityElement;
 		Element IntentionalityElement1;
+
+		Element ZeroElement;
 
 		unsigned int UInt;
 
@@ -366,9 +370,9 @@ namespace Q_A {
 
 			std::cin >> GetUIntElement(UIntElement);
 
-			UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
+			UIntToSuperIndexFunction(UIntElement, KRSSuperIndex);
 
-			GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 0) |= KRSSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::IntentionalityManager);
 			OutTestIntentionalitySuperIndexManagerFunction(ParaOrder, BoolElement);
 
@@ -381,8 +385,8 @@ namespace Q_A {
 				return true;
 			}
 			else {
-				LoginCoreKRSDictionariesCMDFunction(IntentionalitySuperIndex, GetEleOrder(Range, 1));
-				LoginCoreKRSDictionariesFunction(IntentionalitySuperIndex, GetEleOrder(Range, 2));
+				LoginCoreKRSDictionariesCMDFunction(KRSSuperIndex, GetEleOrder(Range, 1));
+				LoginCoreKRSDictionariesFunction(KRSSuperIndex, GetEleOrder(Range, 2));
 			}
 		}
 		else {
@@ -390,29 +394,25 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
 			UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
 
-			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+			IntentionalityCMDRecursionLoginFunction(Domain, KRSSuperIndex);
 
-			LoginCoreKRSDictionariesCMDFunction(IntentionalitySuperIndex, GetEleOrder(Range, 1));
-			LoginCoreKRSDictionariesFunction(IntentionalitySuperIndex, GetEleOrder(Range, 2));
+			LoginCoreKRSDictionariesCMDFunction(KRSSuperIndex, GetEleOrder(Range, 1));
+			LoginCoreKRSDictionariesFunction(KRSSuperIndex, GetEleOrder(Range, 2));
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
-			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 1) |= KRSSuperIndex;
 			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
 			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
 
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
-
 			AddIntentionalityObjectFunction(ShowSuperIndex, IntentionalityElement);
 
-			GetEleOrder(ParaOrder, 0) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
 			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
 			std::cout << "Entry Core KRS Name: ";
 
 			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement);
-
-			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
 
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDDllAddress;
 			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
@@ -456,6 +456,10 @@ namespace Q_A {
 
 			ZeroElementFunction(EmptyElement, IntentionalityElement1);
 
+			GetEleOrder(ParaOrder, 0) |= Address;
+			GetEleOrder(ParaOrder, 1) &= IntentionalitySuperIndex;
+			PutIntentionalityObjectFunction(ParaOrder, IntentionalityElement);
+
 			ReleaseElementFunction(EmptyElement, IntentionalitySuperIndex);
 
 			ReleaseElementFunction(EmptyElement, SuperIndexElement);
@@ -464,6 +468,34 @@ namespace Q_A {
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement);
 
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement;
+			SelectIntentionalityObjectFunction(ParaOrder, Address);
+
+			IntentionalityCMDRecursionLoginFunction(Domain, IntentionalitySuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= IntentionalitySuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement1);
+
+			AddIntentionalityObjectFunction(ShowSuperIndex, IntentionalityElement1);
+
+			GetEleOrder(ParaOrder, 0) |= ShowSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= IntentionalityElement1;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			std::cout << "Entry KRS Name:\n";
+
+			IntentionalitySingleManageCMDReconstructStreamFunction(UIntElement, IntentionalityElement1);
+
+			ReleaseElementFunction(EmptyElement, SuperIndexElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(EmptyElement, SuperIndexElement);
+
+			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityElement1);
+
+			ZeroElementFunction(EmptyElement, IntentionalityElement1);
 
 			ZeroElementFunction(EmptyElement, IntentionalityElement);
 		}
@@ -475,21 +507,29 @@ namespace Q_A {
 
 	bool LogoutCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element SuperIndexElement;
+
+		return true;
 	}
 
 	Map LogoutCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, LogoutCoreKRSDictionariesCMDFunction);
 
 	bool SelectCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		return true;
 	}
 
 	Map SelectCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, SelectCoreKRSDictionariesCMDFunction);
 
 	bool UpdateCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range)
 	{
-		return false;
+		return true;
 	}
 
 	Map UpdateCoreKRSDictionariesCMD(&ElementOrderSet, &ElementOrderSet, UpdateCoreKRSDictionariesCMDFunction);

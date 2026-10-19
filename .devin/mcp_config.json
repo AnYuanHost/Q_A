@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "q_a": {
+      "command": "D:\\AGI\\Q_A\\AI0001\\Q_A\\x64\\Debug\\Q_A_MCP.exe",
+      "args": []
+    }
+  }
+}

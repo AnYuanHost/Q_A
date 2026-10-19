@@ -368,6 +368,17 @@ namespace Q_A {
 		bool CreateIntentionality_SBRLIIIFunction(Element& Domain, Element& Range);
 		
 		extern Map CreateIntentionality_SBRLIII;
+
+		// Plugin-private knowledge-base object dictionary (ISID): records the plugin
+		// object super-index range, persisted as the BootstrapSIID intentionality object.
+		bool CreateBootstrapIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+		extern Map CreateBootstrapIntentionalitySuperIndexDictionaries;
+
+		// Load: read the dictionary object -> ISID structure (for CoreKRSManager mount).
+		bool OpenBootstrapIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
+
+		extern Map OpenBootstrapIntentionalitySuperIndexDictionaries;
 	}
 
 	namespace IntentionalityKnowledge_Test {

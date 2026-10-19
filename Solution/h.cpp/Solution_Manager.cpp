@@ -620,6 +620,7 @@ namespace Q_A {
 	{
 		using namespace SolutionInformationDictionaries_Struct;
 		using namespace SolutionLanguageExplainManagerDictionaries_Struct;
+		using namespace SolutionInformationManager_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -635,7 +636,16 @@ namespace Q_A {
 
 		unsigned int midI;
 		for (midI = 0; midI < End; midI++) {
-			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, SID_Order), midI / SIDPageSize), (midI % SIDPageSize) * SID_OrderSize + SID_SuperIndex),
+			// The SLEMD key is the solution super-index (SIM_SuperIndex), not the
+			// whole SIM element.
+			CopyElementFunction(
+				GetEleOrder(
+					GetEleOrder(
+						GetEleOrder(
+							GetEleOrder(Domain, SID_Order),
+							midI / SIDPageSize),
+						(midI % SIDPageSize) * SID_OrderSize + SID_Information),
+					SIM_SuperIndex),
 				GetEleOrder(GetEleOrder(Range, SLEMD_Order), midI * SLEMD_OrderSize + SLEMD_SuperIndex));
 		}
 

@@ -140,13 +140,13 @@ namespace Q_A {
 
 			OrderSize = GetEleOrder(ParameterPair1, 0).Size / sizeof(Element);
 			for (midI = 0, Index = 0; midI < OrderSize; midI++, Index++) {
-				if (GetUIntElement(ElementOrder, Index) != GetUIntElement(GetEleOrder(ParameterPair1, 0), midI))
+				if (GetUIntElement(GetEleOrder(ElementOrder, Index)) != GetUIntElement(GetEleOrder(GetEleOrder(ParameterPair1, 0), midI)))
 					return false;
 			}
 
 			OrderSize = GetEleOrder(ParameterPair1, 1).Size / sizeof(Element);
 			for (midI = 0, Index; midI < OrderSize; midI++, Index++) {
-				if (GetUIntElement(ElementOrder, Index) != GetUIntElement(GetEleOrder(ParameterPair1, 1), midI))
+				if (GetUIntElement(GetEleOrder(ElementOrder, Index)) != GetUIntElement(GetEleOrder(GetEleOrder(ParameterPair1, 1), midI)))
 					return false;
 			}
 			ReleaseElementFunction(EmptyElement, ElementOrder);

@@ -1,10 +1,10 @@
 #include"SolutionBootstrap.h"
 #include"SolutionMatchTest.h"
+#include"BootstrapIntentionalitySuperIndex.h"
 
 #include"Intentionality/h.cpp/All_Intentionality.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 
-#include"SolutionFactory.h"
 #include"I_O/h.cpp/All_I_O.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"Language/h.cpp/All_Language.h"
@@ -1447,7 +1447,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1530,7 +1530,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNMIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1648,7 +1648,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNSIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 			using namespace QuestionNode_StateCode;
 
 			Element UIntElement;
@@ -1713,7 +1713,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNIIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1777,7 +1777,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNILIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1893,7 +1893,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBILIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1947,7 +1947,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBIAOIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2049,7 +2049,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNISIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2109,7 +2109,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNISEESIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2169,7 +2169,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBCNIIIFunction(Element& Doamin, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2228,7 +2228,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBILSIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2317,7 +2317,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBILSEESIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2404,7 +2404,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBILIIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2506,7 +2506,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBICNMIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2607,7 +2607,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBICNSIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2691,7 +2691,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBICNIIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2745,7 +2745,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBICNILIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2862,7 +2862,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBICNISIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2922,7 +2922,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBICNISEESIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2982,7 +2982,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBICNIIIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3095,7 +3095,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBIILIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3158,7 +3158,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBIILSIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3218,7 +3218,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBIILSEESIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3278,7 +3278,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBIILIIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3391,7 +3391,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3454,7 +3454,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRISIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3513,7 +3513,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRISEESIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3572,7 +3572,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRIIIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3631,7 +3631,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRLIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3694,7 +3694,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRLISIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3753,7 +3753,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRLISEESIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3812,7 +3812,7 @@ namespace Q_A {
 
 		bool CreateIntentionality_SBRLIIIFunction(Element& Domain, Element& Range)
 		{
-			using namespace Intentionality_SuperIndex_Old;
+			using namespace BootstrapIntentionalitySuperIndex;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3869,6 +3869,135 @@ namespace Q_A {
 		}
 
 		Map CreateIntentionality_SBRLIII(&NullElementSet, &NullElementSet, CreateIntentionality_SBRLIIIFunction);
+
+		bool CreateBootstrapIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+		{
+			using namespace BootstrapIntentionalitySuperIndex;
+			using namespace IntentionalitySuperIndexDictionaries_Struct;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+			Element SuperIndexElement;
+
+			Element DictionariesSuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + BootstrapSIID;
+			UIntToSuperIndexFunction(UIntElement, DictionariesSuperIndex);
+
+			Element FstreamAddress;
+			IntentionalitySuperIndexToTxtAddressFunction(DictionariesSuperIndex, FstreamAddress);
+
+			Element DictionariesFstream;
+			NewFstreamFunction(EmptyElement, DictionariesFstream);
+
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
+			GetEleOrder(ParaOrder, 0) |= FstreamAddress;
+			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			OpenFstreamByParaFunction(ParaOrder, DictionariesFstream);
+
+			Element Dictionaries;
+			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
+
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Dictionaries, ISID_Order));
+
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0));
+			GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0)) = 1;
+
+			GetUIntElement(UIntElement) = ISIOffset + SBIIAOI;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 1));
+
+			GetUIntElement(UIntElement) = ISIOffset + BootstrapSIID;
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 2));
+
+			SetIntentionalitySuperIndexDictionariesSuperIndexFunction(DictionariesSuperIndex, Dictionaries);
+
+			Element DictionariesObject;
+			NewIntentionalityObjectFunction(EmptyElement, DictionariesObject);
+
+			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
+			AddIntentionalityObjectFunction(SuperIndexElement, DictionariesObject);
+
+			Element StreamElement;
+			IntentionalitySuperIndexDictionariesToInformationFunction(Dictionaries, StreamElement);
+
+			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) &= StreamElement;
+			PutIntentionalityObjectFunction(ParaOrder, DictionariesObject);
+
+			FstreamWriteIntentionalityObjectFunction(DictionariesObject, DictionariesFstream);
+
+			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
+			ReleaseIntentionalityObjectFunction(EmptyElement, DictionariesObject);
+			ZeroElementFunction(EmptyElement, StreamElement);
+
+			CloseFstreamFunction(EmptyElement, DictionariesFstream);
+			ReleaseFstreamFunction(EmptyElement, DictionariesFstream);
+			ReleaseElementFunction(EmptyElement, FstreamAddress);
+
+			return true;
+		}
+
+		Map CreateBootstrapIntentionalitySuperIndexDictionaries(&NullElementSet, &NullElementSet, CreateBootstrapIntentionalitySuperIndexDictionariesFunction);
+
+		bool OpenBootstrapIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
+		{
+			using namespace BootstrapIntentionalitySuperIndex;
+			using namespace IntentionalitySuperIndexDictionaries_Struct;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+			Element DictionariesSuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + BootstrapSIID;
+			UIntToSuperIndexFunction(UIntElement, DictionariesSuperIndex);
+
+			Element FstreamAddress;
+			IntentionalitySuperIndexToTxtAddressFunction(DictionariesSuperIndex, FstreamAddress);
+
+			Element Fstream;
+			NewFstreamFunction(EmptyElement, Fstream);
+			OpenFstreamFunction(FstreamAddress, Fstream);
+
+			Element DictionariesObject;
+			FstreamReadIntentionalityObjectFunction(Fstream, DictionariesObject);
+
+			CloseFstreamFunction(EmptyElement, Fstream);
+			ReleaseFstreamFunction(EmptyElement, Fstream);
+
+			Element CannedDataSuperIndex;
+			GetUIntElement(UIntElement) = ISIOffset + CannedData;
+			UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
+
+			GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+
+			Element DictionariesInformation;
+			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+			ReadIntentionalityObjectFunction(ParaOrder, DictionariesInformation);
+
+			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, Range);
+			InformationToIntentionalitySuperIndexDictionariesFunction(DictionariesInformation, Range);
+
+			ReleaseIntentionalityObjectFunction(EmptyElement, DictionariesObject);
+			ZeroElementFunction(EmptyElement, DictionariesInformation);
+
+			return true;
+		}
+
+		Map OpenBootstrapIntentionalitySuperIndexDictionaries(&NullElementSet, &IntentionalitySuperIndexDictionaries, OpenBootstrapIntentionalitySuperIndexDictionariesFunction);
 	}
 
 	namespace IntentionalityKnowledge_Test {
@@ -3911,6 +4040,8 @@ namespace Q_A {
 			CreateIntentionality_SBRLISIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBRLISEESIFunction(EmptyElement, EmptyElement);
 			CreateIntentionality_SBRLIIIFunction(EmptyElement, EmptyElement);
+
+			CreateBootstrapIntentionalitySuperIndexDictionariesFunction(EmptyElement, EmptyElement);
 
 			ReleaseESMLibOrderFunction(EmptyElement, EmptyElement);
 			ReleaseESMLibNameOrderFunction(EmptyElement, EmptyElement);

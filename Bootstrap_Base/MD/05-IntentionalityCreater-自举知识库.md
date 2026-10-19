@@ -45,16 +45,40 @@
 
 生成的对象挂在知识库的固定超索引下，供内核启动时 `OpenIntentionalitySuperIndexDictionaries`/`IntentionalityManageLoad` 恢复。
 
-## ⚠ 关键兼容性警告
+## 超索引基址（已迁移到独立区间）
 
-**当前实现使用 `Intentionality_SuperIndex_Old`（`ISIOffset=0xffff`）体系**——与新内核 `IntentionalitySuperIndex`（`0x10000`）**不兼容**：
+Bootstrap 是独立插件——拥有**自己的私有意向性超索引体系**，不与内核 `IntentionalitySuperIndex` 冲突：
 
-| 体系 | 基址 | 状态 |
+| 体系 | 基址 | 归属 |
 |---|---|---|
-| `Intentionality_SuperIndex_Old` | `0xffff` | Bootstrap_Base 生成器所用（旧） |
-| `IntentionalitySuperIndex` | `0x10000` | 新内核加载器所用 |
+| `BootstrapIntentionalitySuperIndex` | `0x20000` | **Bootstrap_Base 插件**（当前） |
+| `IntentionalitySuperIndex` | `0x10000` | 内核 |
+| `Intentionality_SuperIndex_Old` | `0xffff` | 废弃（旧基址 + 槽码 ≤39 会越界进内核区间，故迁出） |
 
-→ 用 `CreateSolutionBootstrapKnowledge` 生成的知识库对象，**新加载器不识别**。需将全部 `CreateIntentionality_SBI*` 的槽位超索引从 `ISIOffset` 系迁移到 `IntentionalitySuperIndex` 系。此迁移**尚未执行**——列入 [08-已知问题](08-已知问题与风险.md)。
+定义见 `Bootstrap_Base/h.cpp/BootstrapIntentionalitySuperIndex.h`：
+- `ISIOffset = 0x20000`
+- 槽码沿用旧体系（`SBIIAOI=1`…`ISIAI=39`）
+- 新增 `BootstrapSIID = 40`（插件私有知识库对象字典自身超索引）
+- 新增 `BootstrapKRSM = 41`（插件在 `CoreKRSManager` 的注册超索引）
+
+`SolutionBootstrap.cpp` 中全部 `using namespace BootstrapIntentionalitySuperIndex;`（32 处 `CreateIntentionality_SBI*`）已完成迁移。
+
+## 插件私有知识库对象字典（ISID）
+
+Bootstrap 插件有自己的"知识库对象字典"——记录插件对象的超索引区间，落盘为 `KRS_Base\<BootstrapSIID>.txt`：
+
+```cpp
+Map CreateBootstrapIntentionalitySuperIndexDictionaries(&NullElementSet,&NullElementSet,...);
+// 生成：字典对象超索引 = ISIOffset + BootstrapSIID(0x20028)
+//        ISID_Order = 区间 [ISIOffset+SBIIAOI, ISIOffset+BootstrapSIID]
+//        → 覆盖全部 SBI 对象槽码 1..40
+// 落盘：CannedData 槽存 ISID 信息流 → FstreamWriteIntentionalityObject
+
+Map OpenBootstrapIntentionalitySuperIndexDictionaries(&NullElementSet,&IntentionalitySuperIndexDictionaries,...);
+// 装载：读字典对象 → CannedData → InformationToIntentionalitySuperIndexDictionaries → ISID
+```
+
+`CreateSolutionBootstrapKnowledge` 末尾已调用字典生成器——32 个 SBI 对象落盘后，再生成字典对象。
 
 ## 典型生成调用样例
 
