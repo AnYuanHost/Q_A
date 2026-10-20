@@ -1,4 +1,4 @@
-#include"Intentionality_CMD.h"
+﻿#include"Intentionality_CMD.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Intentionality/h.cpp/All_Intentionality.h"
@@ -974,7 +974,7 @@ namespace Q_A {
 
 			IntentionalityManageMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:

@@ -1,4 +1,4 @@
-#include"Main_CMD.h"
+﻿#include"Main_CMD.h"
 #include"Solution_CMD.h"
 #include"Intentionality_CMD.h"
 #include"Dictionaries_CMD.h"
@@ -131,7 +131,7 @@ namespace Q_A {
 		while (WhileState) {
 			MainCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:
@@ -156,7 +156,7 @@ namespace Q_A {
 
 		std::cout << "Update Intentionality Dictionaries?\n" << "1. Yes.\n" << "2. No.\n";
 
-		std::cin >> SwitchUInt;
+		if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 		if (SwitchUInt == 1) {
 			IntentionalityCMDUpdateMainFunction(Domain, EmptyElement);

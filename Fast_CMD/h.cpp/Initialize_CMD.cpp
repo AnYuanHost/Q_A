@@ -3,6 +3,7 @@
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 #include"Math/h.cpp/All_Math.h"
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
+#include"KRS_Lib/h.cpp/All_KRS_Lib.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"MapSearcher/h.cpp/All_MapSearcher.h"
 #include"Solution/h.cpp/All_Solution.h"
@@ -201,6 +202,10 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, _8BitSubEES);
 		ZeroElementFunction(EmptyElement, EnvironmentElement); 
 
+		// 核心KRS字典登记表常驻环境槽：记录各知识库入口超索引、运行时语境与依赖序，
+		// 供依赖级联检索（ReadCoreKRSDependObject）在会话全程可用。
+		NewCoreKRSDictionariesFunction(EmptyElement, GetEleOrder(Range, Environment::CoreKRSDictionaries));
+
 		return true;
 	}
 
@@ -234,6 +239,8 @@ namespace Q_A {
 		GetElementEnvironmentSearcherFunction(ParaOrder, KRSPDZElement);
 
 		ReleaseKRSPollingDrivenZeroFunction(EmptyElement, KRSPDZElement);
+
+		ReleaseCoreKRSDictionariesFunction(EmptyElement, GetEleOrder(Range, Environment::CoreKRSDictionaries));
 
 		return true;
 	}

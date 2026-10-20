@@ -11,6 +11,7 @@ namespace Q_A {
 		constexpr unsigned int IntentionalityManager	= 3;
 		constexpr unsigned int SystemSuperIndex			= 4;
 		constexpr unsigned int AddressCreater			= 5;
+		constexpr unsigned int CoreKRSDictionaries		= 6;
 	}
 
 	bool InitializeStaticEnvironmentElementFunction(Element& Domain, Element& Range);

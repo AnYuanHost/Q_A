@@ -1,4 +1,4 @@
-#include"Solution_CMD.h"
+﻿#include"Solution_CMD.h"
 
 #include"Solution/h.cpp/All_Solution.h"
 #include"Initialize_CMD.h"
@@ -48,7 +48,7 @@ namespace Q_A {
 
 			SolutionCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:
@@ -125,7 +125,7 @@ namespace Q_A {
 
 			SolutionLanguageCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:
@@ -2332,7 +2332,7 @@ namespace Q_A {
 		while (WhileState) {
 			SolutionDictionariesManagerCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:
@@ -2427,7 +2427,7 @@ namespace Q_A {
 
 			std::cout << "2. No.\n";
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			if (SwitchUInt == 1) {
 				GetEleOrder(ParaPair, 0) &= SDMElement;
@@ -3142,7 +3142,7 @@ namespace Q_A {
 
 			SolutionSingleDictionariesCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:
@@ -3224,7 +3224,7 @@ namespace Q_A {
 
 			std::cout << "2. No.\n";
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			if (SwitchUInt == 1) {
 				GetEleOrder(ParaPair, 0) &= DictionariesSuperIndex;
@@ -3271,7 +3271,7 @@ namespace Q_A {
 
 			SolutionDictionariesCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:
@@ -6620,7 +6620,7 @@ namespace Q_A {
 		while (WhileState) {
 			SolutionSingleCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:
@@ -7709,7 +7709,7 @@ namespace Q_A {
 			
 			SolutionSingleMapCMDMainPrintfFunction(EmptyElement, EmptyElement);
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 
@@ -8184,7 +8184,7 @@ namespace Q_A {
 
 			SolutionExecuteCMDMainPrintfFunction(EmptyElement, EmptyElement); 
 
-			std::cin >> SwitchUInt;
+			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 			switch (SwitchUInt) {
 			case 1:

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 namespace Q_A {
 	namespace Intentionality_SuperIndex_Old {
@@ -86,5 +86,7 @@ namespace Q_A {
 		constexpr unsigned int CoreKRSDictionaries			= 22;
 		constexpr unsigned int CoreKRSDExecuteInformation	= 21;
 		constexpr unsigned int CoreKRSDDllAddress			= 55;
+		// 启动信息实例上的"依赖知识库"质性类型对象（内核 KRS 对象 65600）。
+		constexpr unsigned int CoreKRSDependInformation		= 64;
 	}
 }
