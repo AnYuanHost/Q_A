@@ -10,6 +10,10 @@ namespace Q_A {
 
 	extern Map UpdateIntentionalitySuperIndexDictionaries;
 
+	bool CoreKRSDictionariesSingleCMDMainPrintfFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSDictionariesSingleCMDMainPrintf;
+
 	bool CoreKRSDictionariesSingleCMDMainFunction(Element& Domain, Element& Range);
 
 	extern Map CoreKRSDictionariesSingleCMDMain;
