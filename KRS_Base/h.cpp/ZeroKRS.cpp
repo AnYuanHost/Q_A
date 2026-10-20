@@ -37,6 +37,8 @@ namespace Q_A{
 			NewQuestionFlowMapFunction(EmptyElement, QuestionFlowMap);
 			SetKRSPollingDrivenZeroQuestionMapFunction(QuestionFlowMap, KRSPDZ);
 
+			SetKRSPollingDrivenZeroUniversalMapSearcherFunction(UniversalMapSearcherElement, KRSPDZ);
+
 			Element RecursionMap;
 			NewQuestionFlowMapFunction(EmptyElement, RecursionMap);
 

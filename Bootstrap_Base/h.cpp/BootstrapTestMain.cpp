@@ -24,6 +24,12 @@ int main()
 	std::cout << "SolutionMatch: " << (Result ? "PASS" : "FAIL") << "\n";
 	std::cout.flush();
 
-	std::cout << (Result && SingleResult && ClassifyResult ? "Result: PASS\n" : "Result: FAIL\n");
-	return (Result && SingleResult && ClassifyResult) ? 0 : 1;
+	// KRS load test is self-contained (file-level reads only).
+	bool KRSResult = Q_A::Code_Test::BootstrapKRSLoadTestFunction(
+		Q_A::EmptyElement, Q_A::EmptyElement);
+	std::cout << "BootstrapKRSLoad: " << (KRSResult ? "PASS" : "FAIL") << "\n";
+	std::cout.flush();
+
+	std::cout << (Result && SingleResult && ClassifyResult && KRSResult ? "Result: PASS\n" : "Result: FAIL\n");
+	return (Result && SingleResult && ClassifyResult && KRSResult) ? 0 : 1;
 }

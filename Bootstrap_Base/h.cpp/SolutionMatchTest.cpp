@@ -343,7 +343,7 @@ namespace Q_A {
 			ReleaseSolutionLanguageParameterDictionariesFunction(EmptyElement, SLPD);
 			ReleaseElementFunction(EmptyElement, TestTree);
 			ReleaseElementFunction(EmptyElement, AimTree);
-			ReleaseElementFunction(EmptyElement, ParamName);
+			ZeroElementFunction(EmptyElement, ParamName);
 			ReleaseElementFunction(EmptyElement, TestDomain);
 
 			return true;

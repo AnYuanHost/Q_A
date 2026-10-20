@@ -1,4 +1,4 @@
-#include"UniversalMapSearcher.h"
+﻿#include"UniversalMapSearcher.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -47,6 +47,9 @@ namespace Q_A {
 		unsigned int midI;
 		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, SUMSF_UMS), UMS_Parameter), UMS_Number));
 
+		// 目标符号写入序偶第一元素，与每个条目的符号（序偶第二元素）比较。
+		GetEleOrder(GetEleOrder(Domain, SUMSF_Pair), 0) |= GetEleOrder(Domain, SUMSF_SuperIndex);
+
 		for (midI = 0; midI < OrderSize; midI++) {
 			GetEleOrder(GetEleOrder(Domain, SUMSF_Pair), 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, SUMSF_UMS), UMS_Order), midI << 1);
 			ElementEqualFunction(GetEleOrder(Domain, SUMSF_Pair), GetEleOrder(Domain, SUMSF_Bool));
@@ -77,6 +80,8 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, UMS_Parameter), UMS_Number));
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, UMS_Parameter));
+
+		ReleaseElementFunction(EmptyElement, Range);
 
 		return false;
 	}
@@ -174,7 +179,7 @@ namespace Q_A {
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), UMS_SuperIndex);
 		for (midI = 0; midI < OrderSize; midI++) {
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), UMSO_Order), midI);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), UMSO_Order), midI), UMS_SuperIndex);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				break;
@@ -242,6 +247,9 @@ namespace Q_A {
 			}
 		}
 
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, SUMSF_Pair));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, SUMSF_Bool));
+
 		return true;
 	}
 
@@ -249,6 +257,15 @@ namespace Q_A {
 
 	bool ReleaseUniversalMapSearcherOrderFunction(Element& Domain, Element& Range)
 	{
+		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, UMSO_Order));
+
+		unsigned int midI;
+		for (midI = 0; midI < OrderSize; midI++) {
+			ReleaseUniversalMapSearcherFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, UMSO_Order), midI));
+		}
+
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, UMSO_Order));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, UMSO_Parameter));
 		ReleaseElementFunction(EmptyElement, Range);
 
 		return true;

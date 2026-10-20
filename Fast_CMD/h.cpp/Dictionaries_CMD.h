@@ -30,6 +30,10 @@ namespace Q_A {
 
 	extern Map LoginCoreKRSDictionariesCMD;
 
+	bool InitializeNewCoreKRSIntentionalityCMDFunction(Element& Domain, Element& Range);
+
+	extern Map InitializeNewCoreKRSIntentionalityCMD;
+
 	bool LogoutCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range);
 
 	extern Map LogoutCoreKRSDictionariesCMD;
