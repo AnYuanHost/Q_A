@@ -136,3 +136,101 @@ KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZElement);   // 启
 - `Logout/Select/UpdateCoreKRSDictionariesCMD` 为 `return false` 空实现（`Dictionaries_CMD.cpp:447-466`）。
 - `Intentionality_Manager.h` extern `CreateCannedDataIntentioanlityObject` 与 cpp 定义 `CreateCannedDataIntentionalityObject` 拼写不一致。
 - `LogoutPageIntentionalitySuperIndexManagerFunction` 末尾 `PageNumber++` 疑似应为 `--`。
+
+### KRS 子检索器语境生命周期（Load/退出 对称管理）
+
+- `LoadCoreKRSDictionariesCMDFunction` 装载字典后逐登记项调 `CoreKRSEnsureKRSContext`：
+  链可解析且语境槽空 → `ApplySubEESSuperIndex`+`LoginSubEESEES`+`SystemLogin` 分配
+  超索引子检索器并装载 ISID 全部对象，SI 写回登记项语境槽；已挂载（探测命中）→ 复用。
+- `CoreKRSManagerCMDMain` 退出时 `CoreKRSUnmountAllDictionaries` 逐登记项按语境槽 SI：
+  `SystemLogoutIntentionalitySuperIndexDictionaries({语境SI,ISID},EES)` 逐对象
+  Get+Release+Logout 清空 → `LogoutSubEESEES({语境SI,EES},SubEES)` 摘除 →
+  `ReleaseSuperIndexSubEES` 销毁 → `GetCoreKRSDictionariesContext` 清槽。
+  **内核语境 SI 项必须跳过**（属系统资源）。
+- `LogoutSubEESEES` 的 Domain={语境SI, EES}（`EES[SubEESEle=1]`=EESSubEES 序，
+  两常量同值），Range 接管摘出的子检索器元素，需自行 `ReleaseSuperIndexSubEES`。
+- `SystemLogout` 按 ISID 连续区间逐 SI Get/Logout——区间内空洞或未注册 SI 会
+  throw Element(OrderOut)；菜单级清理应包 try/catch 保证注销步骤仍执行。
+- 管理界面 `Show`/`Select` 等显示项结尾有 `getchar();getchar();` 暂停——
+  管道驱动测试时每个显示项后须补一个 `\n`，否则下个数字会被 getchar 吃掉
+  造成菜单输入错位（曾因此误触发 Login 污染 65558/ISID，须 git checkout 恢复）。
+
+### 跨知识库质性三级查询与依赖自动持久化
+
+- Add 意向性序偶时质性 SI 必须"在环境中可查询到"（对象挂载于可及语境）。
+  `IntentionalitySingleManageCMDAddIntentionalityMain`：ISM 分配查询 miss →
+  `CoreKRSQualitySelectCMDFunction({CMDDomain, QualitySI}, UInt)` 三级定位。
+- `SelectCoreKRSQualityContext`（KRS_Lib）查序：自身语境（当前
+  Quote_CoreKRSSuperIndex 值）→ 内核语境（Environment::CoreKRSSuperIndex，
+  ≠自身才查）→ 自身登记项 DependOrder DFS。全部走 `SelectSuperIndexSubEES`
+  非异常探测；命中返回 {命中语境SI, 命中登记项SI}。
+- 自身登记项反查：遍历 `CoreKRSDictionaries` 找 Context==当前语境的项。
+- 命中依赖链外部库（HitEntrySI 非空且≠自身）→ 自动 `LoginCoreKRSDepend`
+  记运行时依赖（内存）；**持久化延迟到菜单退出**——UnmountAll 对每项
+  `CoreKRSPersistDependOrder`（入口→启动信息实例→EnsureDependInstance
+  无则新建→WriteDependInstance 重写依赖流）——必须在内核引用恢复后执行
+  （EnsureDependInstance 经 Quote_IntentionalityAllotor 分配实例 SI）。
+- Manager 退出顺序：先 `CoreKRSUnmountAllDictionaries`（依赖持久化+语境清理）
+  再 `UpdateCoreKRSDictionariesCMD`（全量落盘含新依赖实例/ISID 推进）。
+
+### 跨库质性/质料符号表（写回符号化 + 装载转译）
+
+- 目标：插件库 A 的意向性对象若引用了依赖库 B 的质性/质料 SI，落盘时把该
+  SI 换成 A 库自己的「符号占位对象 SI」，装载时按 A 的 DependOrder 序位置
+  把符号还原为 B 的实际 SI——防止多个依赖库下相同裸 SI 值互相干扰。
+- 挂接：A 库启动信息实例上 `ISIOffset+CoreKRSQualitySymbolTable`(0x8100)
+  槽 → 质性符号表实例 SI；`+CoreKRSMaterialSymbolTable`(0x8101) → 质料符号表
+  实例 SI。表实例序偶 = {符号占位 SI → 序{依赖序索引 u32, 目标 SI}}。
+- 符号化 `CoreKRSSymbolizeKRSObjects`（单库界面 Update 时）：遍历本库 ISID
+  对象逐序偶，质性/质料槽若为 SI 且**段≠内核段(1) 且 ≠本库段**，且
+  `CoreKRSSegmentDependIndex`（按依赖项 ISID 首 SI 段匹配）命中 → 建/复用符号
+  并把槽位换成符号 SI。**质料判定必须用段判定，不能用依赖语境 Select 探测**
+  ——未挂载依赖的语境槽是内核兜底 SI，会误把指向内核对象的质料当依赖引用
+  （曾写坏 65605 启动信息对象）。
+- 符号 SI 由 `Quote_IntentionalityAllotor`（本库管理器）分配在本库段，故段判定
+  天然跳过符号对象自身；表实例对象按 SI 显式跳过（IsTable）。
+- 转译 `CoreKRSTranslateKRSSymbols`（挂载后）：遍历本库 ISID 对象，槽位命中
+  符号表序偶 → 取 {dep-index, target-SI} 的 target 写回槽位（不探测语境，
+  直接按依赖序位置换值）；表实例对象自身跳过。
+- 写回流程：符号化 → `UpdateIntentionalitySuperIndexDictionaries`（全量落盘本库
+  ISID 区间到本库文件夹）→ `CoreKRSRestoreSymbolized` 恢复运行时 SI 值。
+
+### Element 所有权与析构陷阱（极易踩）
+
+- `Element::~Element()` 在 `Size != 0 && KeySpace != nullptr` 时 `delete[] KeySpace`
+  ——**每个局部 Element 变量都是 RAII 拥有者**。把视图指针塞进局部 Element
+  （`ele |= 视图`、`ele.KeySpace = 共享指针+偏移`）后离开作用域即非法释放：
+  MSVC Debug 堆上表现为**挂起死等**（看似死循环），Release 下是堆损坏。
+- 惯例：视图元素用完必须 `ZeroElementFunction(EmptyElement, ele)` 显式清零
+  （Size=0 则析构跳过 delete）。`ReadElementEnvironmentSearcher`、
+  `ReadIntentionalityObject`、`ReadCoreKRSDictionariesDepend`、
+  `CoreKRSReadObject` 等 Read 系全部返回**视图**——调用方 Zero，不得 Release。
+- `a &= b`（move）：b 的 KeySpace 移交 a 后 b 清零——b 析构安全；a 接管所有权。
+- `a |= b`（quote）：浅拷贝视图——a 只是别名，Zero 解除，**不可 Release**。
+- `CopyElementFunction` 深拷贝（新分配）——产出拥有元素，可 Release。
+- `SelectIntentionalityObjectFunction` 的输出 Range 用 `GetUIntElement(Range)=地址`
+  写入——**调用前必须 `NewUIntElementFunction` 预分配 4 字节**，否则写空指针崩。
+- 符号化条目质料必须是**扁平字节** `[u32依赖索引|目标SI]`：`PutElementToFstream`
+  只写 `[u32 size][裸字节]`，序元素作质料会把 Element 结构体（含指针+填充）
+  原样落盘，重载后 KeySpace 是垃圾指针。
+
+### 已修复（本次迭代）
+
+- ~~EES 第 3 语境挂载崩溃~~：真凶是 `ReleaseCoreKRSDictionariesFunction` 内
+  页索引 `midI % PageSize` 写错（应为 `midI / PageSize`）——`midI=2` 时越界
+  访问 Order[2] segfault（字典只有 2 页）。与 SubEES 数量无关。
+- 字典重复 Load 双重释放：`LoadCoreKRSDictionariesCMDFunction` 已加幂等
+  （End≠0 直接 return）。
+- 符号化/转译的 `TargetView` 视图析构 UB（4 处）与 `CoreKRSFindSymbol`/
+  `_Reverse` 同类（2 处）——均已补 `ZeroElementFunction`。
+
+### 已知问题（未修复）
+
+- **`UIntToSuperIndexFunction`（Math_Base.cpp:402）段边界编码 bug**：当编码结果
+  的中间字节恰为 256 时 `(unsigned char)256=0` 溢出，SI 编解码错误。受影响段：
+  0x40000、0x50000 等（offset 高位字节后跟 0x00 的段）。安全段：0x10000、0x20000、
+  0x30000、0x60000（编码中间字节=0xFF）。新插件库 offset 应选用安全段，
+  避免 0x40000/0x50000。修复需重构 bijective base-256 编码（风险高，未动）。
+- 新建插件库（New 流程）的页空序/ISIMI 元数据落盘不完整——文件里缺「已分配
+  区间」尾部记录，重载重建的 ISM 分配起点与已用 SI 冲突（手工修数据可救；
+  根治需 New 流程补写管理器元数据）。

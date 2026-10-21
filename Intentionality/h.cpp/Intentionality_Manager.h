@@ -2,9 +2,19 @@
 #include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A{
+	extern unsigned int KRSIntentionalityISIOffset;
+
 	bool IntentionalitySuperIndexToTxtAddressFunction(Element& Domain, Element& Range);
 
 	extern Map IntentionalitySuperIndexToTxtAddress;
+
+	bool LoginKRSFolderDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginKRSFolderDictionaries;
+
+	bool ReadKRSFolderDictionariesFunction(Element& Domain, Element& Folder);
+
+	extern Map ReadKRSFolderDictionaries;
 
 	bool FstreamReadIntentionalityObjectFunction(Element& Domain, Element& Range);
 

@@ -88,5 +88,11 @@ namespace Q_A {
 		constexpr unsigned int CoreKRSDDllAddress			= 55;
 		// 启动信息实例上的"依赖知识库"质性类型对象（内核 KRS 对象 65600）。
 		constexpr unsigned int CoreKRSDependInformation		= 64;
+		// 启动信息实例上的"依赖库质性符号表/质料符号表"挂接质性。
+		// 取内核段高区保留值（ISIOffset+0x8100/0x8101 → SI 98560/98561），
+		// 避开低位对象分配区间（内核管理器自 65604 起单向增长）。
+		// 质料为符号表实例对象超索引；仅作内部挂接质性，无对应类型对象文件。
+		constexpr unsigned int CoreKRSQualitySymbolTable	= 0x8100;
+		constexpr unsigned int CoreKRSMaterialSymbolTable	= 0x8101;
 	}
 }

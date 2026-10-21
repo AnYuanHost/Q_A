@@ -18,10 +18,12 @@ Set CoreKRSDictionaries(EmptyElement, CoreKRSDictionariesTest);
 | CoreKRSD_End | 1 | 参数结构：末尾标志（已登记超索引数） |
 | CoreKRSD_ExpandSize | 2 | 参数结构：扩容量（增页页数） |
 | CoreKRSD_RetainSize | 3 | 参数结构：保留容量（压缩后最少保留页数） |
-| CoreKRSD_OrderSize | 1 | 每项位置数量 |
+| CoreKRSD_OrderSize | 3 | 每项位置数量 |
 | CoreKRSD_SuperIndex | 0 | 项内：超索引 |
+| CoreKRSD_Context | 1 | 项内：语境超索引（运行时，不序列化） |
+| CoreKRSD_DependOrder | 2 | 项内：依赖序（运行时，不序列化） |
 
-登记表是分页阵列：第 `midI / CoreKRSD_PageSize` 页的第 `midI % CoreKRSD_PageSize` 项的第 CoreKRSD_SuperIndex 位登记一个超索引；每项位置数量为 CoreKRSD_OrderSize=1。页容量默认 16、末尾标志默认 0、扩容量默认 2、保留容量默认 3，由[新建超索引字典](NewCoreKRSDictionaries.md)设定。以本集合为值域的映射有：[NewCoreKRSDictionaries](NewCoreKRSDictionaries.md)（构造）、[LoginCoreKRSDictionaries](LoginCoreKRSDictionaries.md)（登记）、[LogoutCoreKRSDictionaries](LogoutCoreKRSDictionaries.md)（注销）、[SortCoreKRSDictionaries](SortCoreKRSDictionaries.md)（排序）、[DefragmentCoreKRSDictionaries](DefragmentCoreKRSDictionaries.md)（压缩空位）、[DataToCoreKRSDictionaries](DataToCoreKRSDictionaries.md)（数据回填）、[ReleaseCoreDictionaries](ReleaseCoreDictionaries.md)（释放）；以本集合为定义域的有：[CoreKRSDictionariesToData](CoreKRSDictionariesToData.md)。
+登记表是分页阵列：第 `midI / CoreKRSD_PageSize` 页的第 `midI % CoreKRSD_PageSize` 项的第 CoreKRSD_SuperIndex 位登记一个超索引；每项位置数量为 CoreKRSD_OrderSize=3，另两位依次为语境超索引（CoreKRSD_Context）与依赖序（CoreKRSD_DependOrder），均仅驻留内存、不随字典序列化。页容量默认 16、末尾标志默认 0、扩容量默认 2、保留容量默认 3，由[新建超索引字典](NewCoreKRSDictionaries.md)设定。以本集合为值域的映射有：[NewCoreKRSDictionaries](NewCoreKRSDictionaries.md)（构造）、[LoginCoreKRSDictionaries](LoginCoreKRSDictionaries.md)（登记）、[LogoutCoreKRSDictionaries](LogoutCoreKRSDictionaries.md)（注销）、[SortCoreKRSDictionaries](SortCoreKRSDictionaries.md)（排序）、[DefragmentCoreKRSDictionaries](DefragmentCoreKRSDictionaries.md)（压缩空位）、[DataToCoreKRSDictionaries](DataToCoreKRSDictionaries.md)（数据回填）、[ReleaseCoreDictionaries](ReleaseCoreDictionaries.md)（释放）；以本集合为定义域的有：[CoreKRSDictionariesToData](CoreKRSDictionariesToData.md)。语境与依赖序的读写见 [ReadCoreKRSDictionariesContext](ReadCoreKRSDictionariesContext.md)/[GetCoreKRSDictionariesContext](GetCoreKRSDictionariesContext.md)/[PutCoreKRSDictionariesContext](PutCoreKRSDictionariesContext.md) 与 [ReadCoreKRSDictionariesDepend](ReadCoreKRSDictionariesDepend.md)/[LoginCoreKRSDepend](LoginCoreKRSDepend.md)/[LogoutCoreKRSDepend](LogoutCoreKRSDepend.md)。
 
 本集合的成员判定由判定函数 CoreKRSDictionariesTest 完成，判据为：元素序共 2 位；登记表与参数两位均为元素序；参数元素序共 4 位且四位均为无符号元素。
 

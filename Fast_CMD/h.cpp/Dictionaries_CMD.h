@@ -18,6 +18,14 @@ namespace Q_A {
 
 	extern Map CoreKRSDictionariesSingleCMDMain;
 
+	bool CoreKRSQualitySelectCMDFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSQualitySelectCMD;
+
+	bool CoreKRSIntentionalityCMDMainFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSIntentionalityCMDMain;
+
 	bool LoadCoreKRSDictionariesCMDFunction(Element& Domain, Element& Range);
 
 	extern Map LoadCoreKRSDictionariesCMD;

@@ -583,8 +583,58 @@ namespace Q_A {
 		return false;
 	}
 
+	// 在指定语境中探测目标超索引是否注册（SelectSuperIndexSubEES 非异常路径）。
+	// 语境 SI 找不到对应 SubEES 或对象未注册均返回 false。
+	static bool CoreKRSSelectInContext(Element& ContextSuperIndex, Element& TargetSuperIndex,
+		Element& EES)
+	{
+		using namespace EES_Base_Struct;
+
+		Element SearcherEle;
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element PairSelect;
+		NewOrderedPairFunction(EmptyElement, PairSelect);
+
+		unsigned int SubEESNumber = GetEleOrder(EES, EESSubEES).Size / sizeof(Element);
+		for (unsigned int midI = 0; midI < SubEESNumber; midI++) {
+			GetEleOrder(PairSelect, 0) |= ContextSuperIndex;
+			GetEleOrder(PairSelect, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(EES, EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(PairSelect, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SearcherEle |= GetEleOrder(GetEleOrder(GetEleOrder(EES, EESSubEES), midI), SubEESEle);
+				break;
+			}
+		}
+		ReleaseElementFunction(EmptyElement, BoolElement);
+		ReleaseElementFunction(EmptyElement, PairSelect);
+
+		if (NullElementSetTest(SearcherEle, NullElementSet)) {
+			return false;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element SelectResult;
+		NewUIntElementFunction(EmptyElement, SelectResult);
+
+		GetEleOrder(ParaPair, 0) |= TargetSuperIndex;
+		GetEleOrder(ParaPair, 1) |= SearcherEle;
+		SelectSuperIndexSubEESFunction(ParaPair, SelectResult);
+		ZeroElementFunction(EmptyElement, SearcherEle);
+
+		bool Found = GetUIntElement(SelectResult) != UINT_MAX;
+		ReleaseElementFunction(EmptyElement, SelectResult);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		return Found;
+	}
+
 	static bool CoreKRSReadDependObjectDFS(Element& Dictionaries, Element& EntrySuperIndex,
-		Element& TargetSuperIndex, Element& EES, Element& Visited, Element& Object)
+		Element& TargetSuperIndex, Element& EES, Element& Visited, Element& Object,
+		Element* HitEntrySI = nullptr)
 	{
 		if (CoreKRSDependVisitedTest(EntrySuperIndex, Visited)) {
 			return false;
@@ -655,6 +705,9 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, Context);
 
 			if (!NullElementSetTest(Object, NullElementSet)) {
+				if (HitEntrySI != nullptr) {
+					CopyElementFunction(EntrySuperIndex, *HitEntrySI);
+				}
 				return true;
 			}
 		}
@@ -670,7 +723,7 @@ namespace Q_A {
 
 		for (unsigned int midI = 0; midI < GetEleOrderSize(DependOrder); midI++) {
 			if (CoreKRSReadDependObjectDFS(Dictionaries, GetEleOrder(DependOrder, midI),
-				TargetSuperIndex, EES, Visited, Object)) {
+				TargetSuperIndex, EES, Visited, Object, HitEntrySI)) {
 				ZeroElementFunction(EmptyElement, DependOrder);
 				return true;
 			}
@@ -705,6 +758,134 @@ namespace Q_A {
 	}
 
 	Map ReadCoreKRSDependObject(&ElementOrderSet, &NullElementSet, ReadCoreKRSDependObjectFunction);
+
+	// 沿依赖链 DFS 定位目标超索引所在语境（只探测不读对象）。
+	// 命中时 HitContextSI/HitEntrySI 写入命中语境与命中登记项（拷贝，调用方释放）。
+	static bool CoreKRSSelectQualityContextDFS(Element& Dictionaries, Element& EntrySuperIndex,
+		Element& TargetSuperIndex, Element& EES, Element& Visited,
+		Element& HitContextSI, Element& HitEntrySI)
+	{
+		if (CoreKRSDependVisitedTest(EntrySuperIndex, Visited)) {
+			return false;
+		}
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element Context;
+		GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+		GetEleOrder(ParaPair, 1) |= Dictionaries;
+		ReadCoreKRSDictionariesContextFunction(ParaPair, Context);
+
+		if (!NullElementSetTest(Context, NullElementSet)) {
+			if (CoreKRSSelectInContext(Context, TargetSuperIndex, EES)) {
+				CopyElementFunction(Context, HitContextSI);
+				CopyElementFunction(EntrySuperIndex, HitEntrySI);
+				ZeroElementFunction(EmptyElement, Context);
+				return true;
+			}
+		}
+		ZeroElementFunction(EmptyElement, Context);
+
+		Element DependOrder;
+		GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+		GetEleOrder(ParaPair, 1) |= Dictionaries;
+		ReadCoreKRSDictionariesDependFunction(ParaPair, DependOrder);
+
+		for (unsigned int midI = 0; midI < GetEleOrderSize(DependOrder); midI++) {
+			if (CoreKRSSelectQualityContextDFS(Dictionaries, GetEleOrder(DependOrder, midI),
+				TargetSuperIndex, EES, Visited, HitContextSI, HitEntrySI)) {
+				ZeroElementFunction(EmptyElement, DependOrder);
+				return true;
+			}
+		}
+
+		ZeroElementFunction(EmptyElement, DependOrder);
+		return false;
+	}
+
+	// 三级语境质性定位：自身语境 → 系统内核知识库语境 → 自身登记项依赖链 DFS。
+	// Domain={Dictionaries, SelfEntrySI, SelfContextSI, CoreContextSI, TargetSI, EES}
+	//   SelfEntrySI/SelfContextSI 可传空元素（无登记项语境时仅查内核路径）。
+	// Range=命中时输出 2 项序 {命中语境SI, 命中登记项SI(自身/内核命中→空元素)}；
+	//   未命中 Range 保持空元素。
+	bool SelectCoreKRSQualityContextFunction(Element& Domain, Element& Range)
+	{
+		Element& Dictionaries = GetEleOrder(Domain, 0);
+		Element& SelfEntrySI = GetEleOrder(Domain, 1);
+		Element& SelfContextSI = GetEleOrder(Domain, 2);
+		Element& CoreContextSI = GetEleOrder(Domain, 3);
+		Element& TargetSI = GetEleOrder(Domain, 4);
+		Element& EES = GetEleOrder(Domain, 5);
+
+		Element HitContextSI;
+		Element HitEntrySI;
+
+		bool Found = false;
+
+		// 1. 自身语境。
+		if (!NullElementSetTest(SelfContextSI, NullElementSet) &&
+			CoreKRSSelectInContext(SelfContextSI, TargetSI, EES)) {
+			CopyElementFunction(SelfContextSI, HitContextSI);
+			Found = true;
+		}
+
+		// 2. 系统内核知识库语境（与自身不同才查）。
+		if (!Found && !NullElementSetTest(CoreContextSI, NullElementSet)) {
+			Element BoolElement;
+			NewBoolElementFunction(EmptyElement, BoolElement);
+			bool SameAsSelf = false;
+			if (!NullElementSetTest(SelfContextSI, NullElementSet)) {
+				Element PairSelect;
+				NewOrderedPairFunction(EmptyElement, PairSelect);
+				GetEleOrder(PairSelect, 0) |= SelfContextSI;
+				GetEleOrder(PairSelect, 1) |= CoreContextSI;
+				ElementEqualFunction(PairSelect, BoolElement);
+				SameAsSelf = GetBoolElement(BoolElement);
+				ReleaseElementFunction(EmptyElement, PairSelect);
+			}
+			if (!SameAsSelf && CoreKRSSelectInContext(CoreContextSI, TargetSI, EES)) {
+				CopyElementFunction(CoreContextSI, HitContextSI);
+				Found = true;
+			}
+			ReleaseElementFunction(EmptyElement, BoolElement);
+		}
+
+		// 3. 自身登记项依赖链 DFS。
+		if (!Found && !NullElementSetTest(SelfEntrySI, NullElementSet)) {
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element Visited;
+			GetUIntElement(UIntElement) = 0;
+			UIntNewElementOrderFunction(UIntElement, Visited);
+			Found = CoreKRSSelectQualityContextDFS(Dictionaries, SelfEntrySI,
+				TargetSI, EES, Visited, HitContextSI, HitEntrySI);
+			for (unsigned int midI = 0; midI < GetEleOrderSize(Visited); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Visited, midI));
+			}
+			ReleaseElementFunction(EmptyElement, Visited);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+		}
+
+		if (Found) {
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element Result;
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, Result);
+			GetEleOrder(Result, 0) &= HitContextSI;
+			GetEleOrder(Result, 1) &= HitEntrySI;
+			Range &= Result;
+		}
+		else {
+			ReleaseElementFunction(EmptyElement, HitContextSI);
+			ReleaseElementFunction(EmptyElement, HitEntrySI);
+		}
+
+		return true;
+	}
+
+	Map SelectCoreKRSQualityContext(&ElementOrderSet, &NullElementSet, SelectCoreKRSQualityContextFunction);
 
 	bool CoreKRSDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
@@ -830,7 +1011,7 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
 				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex));
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
-				midI % PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_Context));
+				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_Context));
 			Element& DependOrder = GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
 				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_DependOrder);
 			for (unsigned int midK = 0; midK < GetEleOrderSize(DependOrder); midK++) {

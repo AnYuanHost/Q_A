@@ -4,6 +4,11 @@
 
 该源文件为庞杂系统提供意向性对象的管理基础设施：意向性对象的文件读写与文本地址解析，以及围绕意向性攀升器、意向性空序、意向性超索引管理器、意向性超索引字典、意向性路径攀升器五大结构的全套操作映射。这些结构共同承担意向性网络的地址分配、超索引检索、持久化与遍历职责。
 
+此外提供两个进程级基础设施：
+
+- 全局变量 `KRSIntentionalityISIOffset`（`unsigned int`，初始化为 [IntentionalitySuperIndex::ISIOffset](../Intentionality_SuperIndex/IntentionalitySuperIndex.md)）——供上层（如 Fast_CMD）在 `ISIOffset + 类型编号` 语义下计算挂接质性超索引。
+- 模块级目录登记表（由 [LoginKRSFolderDictionaries](LoginKRSFolderDictionaries.md)/[ReadKRSFolderDictionaries](ReadKRSFolderDictionaries.md) 维护），为 [IntentionalitySuperIndexToTxtAddress](IntentionalitySuperIndexToTxtAddress.md) 提供超索引区间到知识库文件夹的路径解析。
+
 ***
 
 ## 模块顶层映射：
@@ -11,6 +16,8 @@
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | [意向性超索引转文本地址映射](IntentionalitySuperIndexToTxtAddress.md) | 映射 | 把超索引信息解析为对应的文本地址 |
+| [知识库目录字典登记映射](LoginKRSFolderDictionaries.md) | 映射 | 登记「超索引区间 → 文件夹」目录映射 |
+| [知识库目录字典读取映射](ReadKRSFolderDictionaries.md) | 映射 | 按超索引查询登记的文件夹地址 |
 | [意向性对象文件读取映射](FstreamReadIntentionalityObject.md) | 映射 | 从文件读取意向性对象并重建 |
 | [意向性对象文件写入映射](FstreamWriteIntentionalityObject.md) | 映射 | 把意向性对象序列化写入文件 |
 

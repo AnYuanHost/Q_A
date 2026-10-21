@@ -7,6 +7,8 @@
 #include"Language/h.cpp/All_Language.h"
 #include"Math/h.cpp/All_Math.h"
 
+#include"Dictionaries_CMD.h"
+
 #ifdef _DEBUG
 #include"DebugTool\h.cpp\Debug_BaseTool.h"
 #endif
@@ -409,7 +411,7 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, ResultPair);
 
 			SuperIndexToUIntFunction(Domain, UIntElement);
-			unsigned int UIntTest = GetUIntElement(UIntElement) - IntentionalitySuperIndex::ISIOffset;
+			unsigned int UIntTest = GetUIntElement(UIntElement) - KRSIntentionalityISIOffset;
 
 			Element PageIndex;
 			NewUIntElementFunction(EmptyElement, PageIndex);
@@ -772,7 +774,7 @@ namespace Q_A {
 		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManage);
 
 		Element CannedDataSuperIndex;
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		GetUIntElement(UIntElement) = KRSIntentionalityISIOffset + IntentionalitySuperIndex::CannedData;
 		UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
 
 		Element IntentionalityObject;
@@ -780,7 +782,7 @@ namespace Q_A {
 
 		Element Information;
 
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ISIMI;
+		GetUIntElement(UIntElement) = KRSIntentionalityISIOffset + IntentionalitySuperIndex::ISIMI;
 		UIntToSuperIndexFunction(UIntElement, IntentionalitySuperIndex);
 
 		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
@@ -1031,7 +1033,7 @@ namespace Q_A {
 		ReadElementEnvironmentSearcherFunction(ParaOrder, CoreKRSSuperIndex);
 
 		Element IntentionalityManagerInformationSuperIndex;
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ISIMI;
+		GetUIntElement(UIntElement) = KRSIntentionalityISIOffset + IntentionalitySuperIndex::ISIMI;
 		UIntToSuperIndexFunction(UIntElement, IntentionalityManagerInformationSuperIndex);
 
 		SuperIndexToUIntFunction(CoreKRSSuperIndex, UIntElement);
@@ -1043,7 +1045,7 @@ namespace Q_A {
 		ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityManagerInformationObject);
 
 		Element ConnedDataSuperIndex;
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::CannedData + IntentionalitySuperIndex::ISIOffset;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::CannedData + KRSIntentionalityISIOffset;
 		UIntToSuperIndexFunction(UIntElement, ConnedDataSuperIndex);
 
 		GetEleOrder(ParaOrder, 0) |= ConnedDataSuperIndex;
@@ -1177,9 +1179,28 @@ namespace Q_A {
 			IntentionalityCMDSelectFunction(ParaOrder, ResultPair);
 
 			if (GetUIntElement(PageIndex) == UINT_MAX) {
-				IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+				// 本库管理器未分配该超索引 → 三级语境查询：
+				// 自身语境 → 系统内核知识库语境 → 自身依赖知识库语境。
+				// 命中外部登记库时该调用同时登记运行时依赖（菜单退出持久化）。
+				Element QualityDomain;
+				NewOrderedPairFunction(EmptyElement, QualityDomain);
+				GetEleOrder(QualityDomain, 0) |= Domain;
+				GetEleOrder(QualityDomain, 1) |= AttentionSuperIndex;
+				Element QualityResult;
+				NewUIntElementFunction(EmptyElement, QualityResult);
+				CoreKRSQualitySelectCMDFunction(QualityDomain, QualityResult);
+				ReleaseElementFunction(EmptyElement, QualityDomain);
 
-				getchar();
+				if (GetUIntElement(QualityResult) == 0) {
+					ReleaseElementFunction(EmptyElement, QualityResult);
+					IntentionalityCMDSelectFailPrintfFunction(EmptyElement, EmptyElement);
+
+					getchar();
+				}
+				else {
+					ReleaseElementFunction(EmptyElement, QualityResult);
+					AddIntentionalityObjectFunction(AttentionSuperIndex, Range);
+				}
 			}
 			else {
 				AddIntentionalityObjectFunction(AttentionSuperIndex, Range);
@@ -1491,7 +1512,7 @@ namespace Q_A {
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
 		Element ShowSuperIndex;
-		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		GetUIntElement(UIntElement) = KRSIntentionalityISIOffset + IntentionalitySuperIndex::ShowStream;
 		UIntToSuperIndexFunction(UIntElement, ShowSuperIndex);
 
 		GetEleOrder(ParaPair, 0) |= ShowSuperIndex;
@@ -1612,7 +1633,7 @@ namespace Q_A {
 		while (WhileState) {
 			IntentionalitySingleManageCMDMainPrintfFunction(IntentionalityObject, EmptyElement);
 
-			std::cin >> SwitchIndex;
+			if (!(std::cin >> SwitchIndex)) SwitchIndex = 0;
 
 			switch (SwitchIndex) {
 			case 1:

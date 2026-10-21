@@ -33,6 +33,14 @@
 | [超索引字典转数据映射](CoreKRSDictionariesToData.md) | 映射 | 把超索引字典序列化为字节流 |
 | [数据转超索引字典映射](DataToCoreKRSDictionaries.md) | 映射 | 从字节流回填超索引字典 |
 | [释放超索引字典映射](ReleaseCoreDictionaries.md) | 映射 | 释放超索引字典的全部资源 |
+| [超索引字典语境读取映射](ReadCoreKRSDictionariesContext.md) | 映射 | 读取登记项语境超索引槽的视图 |
+| [超索引字典语境取出映射](GetCoreKRSDictionariesContext.md) | 映射 | 移出登记项语境超索引槽 |
+| [超索引字典语境装入映射](PutCoreKRSDictionariesContext.md) | 映射 | 装入登记项语境超索引槽 |
+| [超索引字典依赖序读取映射](ReadCoreKRSDictionariesDepend.md) | 映射 | 读取登记项依赖序槽的视图 |
+| [核心KRS依赖登记映射](LoginCoreKRSDepend.md) | 映射 | 登记依赖目标入口到登记项依赖序 |
+| [核心KRS依赖注销映射](LogoutCoreKRSDepend.md) | 映射 | 从登记项依赖序移除依赖入口 |
+| [依赖级联对象读取映射](ReadCoreKRSDependObject.md) | 映射 | 沿依赖图 DFS 定向读取目标对象 |
+| [核心KRS质性语境定位映射](SelectCoreKRSQualityContext.md) | 映射 | 三级语境定位目标超索引所在语境 |
 
 ### 知识库信息体：
 

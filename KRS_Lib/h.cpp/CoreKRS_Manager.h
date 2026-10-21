@@ -79,6 +79,10 @@ namespace Q_A {
 
 	extern Map ReadCoreKRSDependObject;
 
+	bool SelectCoreKRSQualityContextFunction(Element& Domain, Element& Range);
+
+	extern Map SelectCoreKRSQualityContext;
+
 	bool CoreKRSDictionariesToDataFunction(Element& Domain, Element& Range);
 
 	extern Map CoreKRSDictionariesToData;

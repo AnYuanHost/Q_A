@@ -170,6 +170,16 @@ Bootstrap 知识库已按"文件夹地址 + 相对地址"模式落盘（私有�
 - **菜单**：Core KRS 单项菜单 `6/7/8` = 查看/登录/注销依赖；`10` = Test Depend Read（输入目标 SI，验证级联读取）。
 - **持久化注意**：分配新实例 SI 后必须走到 `UpdateIntentionalitySuperIndexDictionaries`（主菜单退出时询问 "Update Intentionality Dictionaries?" 选 1，或管理器菜单退出自动调）才会把 ISID/空序末端推进写盘；否则重启后新对象不在 ISID 内不可装载。logout 对未装载实例已容错（跳过持久清理，仅运行时移除；依赖清空时移除启动信息上的 dep 序偶）。
 
+### 3.11 单知识库意向性对象管理界面（CoreKRSIntentionalityCMDMain）
+
+单项菜单选项 `11`：进入选中知识库自己的意向性对象字典管理（Login/Logout/Select/Update/ShowAll），复用内核 `IntentionalityManageMain` 全套实现。核心机制是**三处运行时切换**，不改 IntentionalityCMD 任何逻辑：
+
+- **语境切换**：把 8Bit 系统引用 `Quote_CoreKRSSuperIndex`/`Quote_IntentionalityAllotor` 的槽值临时换成本库语境 SI 与本库 ISM——`Get`（移出本体备份，**不能用 Put 覆盖**，`PutSuperIndexTo8BitSearcher` 对槽位直接 `&=` 会丢旧值泄漏内核管理器）→ `Put` 新值 → 退出时反向恢复。封装：`CoreKRSRead8BitQuote`/`CoreKRSGet8BitQuote`/`CoreKRSPut8BitQuote`（注意 Get/Read 的 Domain[2]=EES，Put 的 Domain[2]=值元素）。
+- **基址切换**：全局 `KRSIntentionalityISIOffset`（`Intentionality_Manager.cpp`，默认 0x10000）——CMD 层算槽质性/固定对象 SI（CannedData/ShowStream/ISIMI/SIIDI）全部以此为基址；进本库管理时切到 `ISID[1]` 的首 SI（=私有偏移），退出恢复。**只改了对象级操作的 8 处使用点**；启动信息链质性（65557/65589/65590/65600）恒为内核空间，未动。
+- **目录映射**：`LoginKRSFolderDictionaries({BeginSI,EndSI,Folder})`/`ReadKRSFolderDictionaries`（`Intentionality_Manager.cpp`）——`IntentionalitySuperIndexToTxtAddress` 命中登记区间则用登记的文件夹绝对地址，否则默认 `..\..\KRS\KRS_Base\`。**必须登记整个私有偏移段 `[Offset, Offset+0xFFFF]`** 而非 ISID 现区间——管理器新分配的 SI 在 ISID 末端之后扩展，只登记现区间会导致新对象文件写回 KRS_Base。
+
+挂载（`CoreKRSMountKRS`）：`ApplySubEESSuperIndex`→`NewSuperIndexSubEESDefaultParameter`+`NewSuperIndexSubEES`→`LoginSuperIndexSubEESMapSet`+`LoginSubEESEES`（Domain=SubEES项{SI,Ele,MapSet}）→`SystemLoginIntentionalitySuperIndexDictionaries`（逐 SI 读文件注册，**先登记目录映射再调**）→`PutCoreKRSDictionariesContext` 写登记项语境槽；同进程再进复用语境不重复挂载。管理器物化（`CoreKRSReadKRSManager`）：语境下读 `Offset+ISIMI` 对象 → `Offset+CannedData` 质性 → `InformationToISM` → 逐页读 `ISIMPage_SuperIndex` 对象 → **`NewIntentionalityEmptyOrder` 后** `InformationToIntentionalityEmptyOrder`（Range 必须是已建序，空元素直接写槽位会 segfault）→ `UpdateParameter`。持久化：菜单退出询问时 `UpdateIntentionalitySuperIndexDictionaries`（写 ISID 进 SIID 对象 + `FstreamPut` 全量落盘到本库目录）。
+
 ## 4. 常见坑
 
 - **菜单 `cin >>` 输入耗尽死循环**：所有 CMD 菜单循环里 `std::cin >> SwitchUInt` 失败（EOF/非数字输入）时 `SwitchUInt` 保持**上次值** → 无限重入同一 case；且 failbit 置位后后续 cin 全部失败。已统一改为 `if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;`（失败走 default 退出循环）。新增菜单分支/新菜单函数必须沿用此写法。

@@ -10,18 +10,144 @@
 #include"Intentionality_SuperIndex.h"
 
 namespace Q_A {
+	// 活跃知识库意向性超索引基址：CMD 层计算对象槽质性/固定对象 SI
+	// （CannedData/ShowStream/ISIMI/SIIDI 等）时以此为基址。
+	// 内核知识库恒为 IntentionalitySuperIndex::ISIOffset(0x10000)；
+	// 进入插件知识库管理界面期间切换为该库 ISID 首 SI（如 0x20000），退出恢复。
+	unsigned int KRSIntentionalityISIOffset = IntentionalitySuperIndex::ISIOffset;
+
+	namespace {
+		// KRS 目录映射：SI 区间 → 知识库文件夹绝对地址流。
+		// 元素序项 = {BeginSuperIndex, EndSuperIndex, FolderStream}。
+		// 插件知识库（如 Bootstrap_KRS）挂载时登记其 ISID 区间与文件夹，
+		// 使 IntentionalitySuperIndexToTxtAddress 能把对象文件解析到正确目录；
+		// 未登记区间回落默认的 ..\..\KRS\KRS_Base\。
+		Element KRSFolderDictionaries;
+
+		static Element& CoreKRSFolderDictionariesInstance()
+		{
+			if (NullElementSetTest(KRSFolderDictionaries, NullElementSet)) {
+				Element UIntElement;
+				NewUIntElementFunction(EmptyElement, UIntElement);
+				GetUIntElement(UIntElement) = 0;
+				UIntNewElementOrderFunction(UIntElement, KRSFolderDictionaries);
+			}
+			return KRSFolderDictionaries;
+		}
+	}
+
+	// 登记 SI 区间 → KRS 文件夹绝对地址。Folder 为含尾部 '\' 的路径流
+	// （如 "D:\\AGI\\Q_A\\AI0001\\Q_A\\KRS\\Bootstrap_KRS\\"）。
+	// Domain = {BeginSuperIndex, EndSuperIndex, Folder}；已存在同区间则覆盖。
+	bool LoginKRSFolderDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element& Dict = CoreKRSFolderDictionariesInstance();
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		for (unsigned int midI = 0; midI < GetEleOrderSize(Dict); midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Dict, midI), 0);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dict, midI), 0));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dict, midI), 1));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dict, midI), 2));
+				GetEleOrder(GetEleOrder(Dict, midI), 0) &= GetEleOrder(Domain, 0);
+				GetEleOrder(GetEleOrder(Dict, midI), 1) &= GetEleOrder(Domain, 1);
+				GetEleOrder(GetEleOrder(Dict, midI), 2) &= GetEleOrder(Domain, 2);
+				return true;
+			}
+		}
+
+		Element Entry;
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, Entry);
+		GetEleOrder(Entry, 0) &= GetEleOrder(Domain, 0);
+		GetEleOrder(Entry, 1) &= GetEleOrder(Domain, 1);
+		GetEleOrder(Entry, 2) &= GetEleOrder(Domain, 2);
+		PushElementOrderFunction(Entry, Dict);
+
+		return true;
+	}
+
+	Map LoginKRSFolderDictionaries(&ElementOrderSet, &NullElementSet, LoginKRSFolderDictionariesFunction);
+
+	// 按 SI 查已登记的 KRS 文件夹地址流；命中返回 true 且 Folder 为共享视图
+	// （用毕 Zero 解绑），未命中返回 false。
+	bool ReadKRSFolderDictionariesFunction(Element& Domain, Element& Folder)
+	{
+		Element& Dict = CoreKRSFolderDictionariesInstance();
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		for (unsigned int midI = 0; midI < GetEleOrderSize(Dict); midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Dict, midI), 0);
+			SuperIndexLessFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				continue;
+			}
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Dict, midI), 1);
+			GetEleOrder(ParaPair, 1) |= Domain;
+			SuperIndexLessFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				continue;
+			}
+			Folder |= GetEleOrder(GetEleOrder(Dict, midI), 2);
+			return true;
+		}
+		return false;
+	}
+
+	Map ReadKRSFolderDictionaries(&SuperIndexSet, &NullElementSet, ReadKRSFolderDictionariesFunction);
+
 	bool IntentionalitySuperIndexToTxtAddressFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element StreamOrder;
-		GetUIntElement(UIntElement) = 3;
+		GetUIntElement(UIntElement) = 4;
 		UIntNewElementOrderFunction(UIntElement, StreamOrder);
 		
 		Element FirstStream;
-		GetUIntElement(UIntElement) = 19;
-		ResizeElementFunction(UIntElement, FirstStream);
-		memcpy_s(FirstStream.KeySpace, 19, (char*)"..\\..\\KRS\\KRS_Base\\", 19);
+		Element FolderView;
+		if (ReadKRSFolderDictionariesFunction(Domain, FolderView)) {
+			// 命中登记区间：文件夹流规范化——去尾 \0、补尾部 '\'。
+			CopyElementFunction(FolderView, FirstStream);
+			ZeroElementFunction(EmptyElement, FolderView);
+			unsigned int FolderLength = FirstStream.Size;
+			while (FolderLength != 0 && FirstStream.KeySpace[FolderLength - 1] == '\0') {
+				FolderLength--;
+			}
+			bool NeedSeparator = FolderLength != 0 &&
+				FirstStream.KeySpace[FolderLength - 1] != '\\' && FirstStream.KeySpace[FolderLength - 1] != '/';
+			if (NeedSeparator) {
+				GetUIntElement(UIntElement) = FolderLength + 1;
+				Element Fixed;
+				ResizeElementFunction(UIntElement, Fixed);
+				memcpy_s(Fixed.KeySpace, FolderLength, FirstStream.KeySpace, FolderLength);
+				Fixed.KeySpace[FolderLength] = '\\';
+				ReleaseElementFunction(EmptyElement, FirstStream);
+				FirstStream &= Fixed;
+			}
+			else {
+				FirstStream.Size = FolderLength;
+			}
+		}
+		else {
+			GetUIntElement(UIntElement) = 19;
+			ResizeElementFunction(UIntElement, FirstStream);
+			memcpy_s(FirstStream.KeySpace, 19, (char*)"..\\..\\KRS\\KRS_Base\\", 19);
+		}
 
 		Element EndStream;
 		GetUIntElement(UIntElement) = 5;
@@ -32,9 +158,16 @@ namespace Q_A {
 		SuperIndexToUIntFunction(Domain, UIntElement);
 		UIntToStreamFunction(UIntElement, MidStream);
 
+		// StreamOrderToStream 不补 NUL，fstream::open 需要终止符——末段带 \0。
+		Element NULStream;
+		GetUIntElement(UIntElement) = 1;
+		ResizeElementFunction(UIntElement, NULStream);
+		NULStream.KeySpace[0] = '\0';
+
 		GetEleOrder(StreamOrder, 0) |= FirstStream;
 		GetEleOrder(StreamOrder, 1) |= MidStream;
 		GetEleOrder(StreamOrder, 2) |= EndStream;
+		GetEleOrder(StreamOrder, 3) |= NULStream;
 
 		StreamOrderToStreamFunction(StreamOrder, Range);
 

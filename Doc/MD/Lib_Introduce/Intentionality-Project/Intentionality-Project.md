@@ -11,7 +11,7 @@ Intentionality项目为庞杂系统提供意向性网络的工程化实现基础
 | 模块 | 模块索引 | 实体数 |
 | --- | --- | --- |
 | Intentionality | [Intentionality](Intentionality/Intentionality.md) | 11 |
-| Intentionality_Manager | [Intentionality_Manager](Intentionality_Manager/Intentionality_Manager.md) | 97 |
+| Intentionality_Manager | [Intentionality_Manager](Intentionality_Manager/Intentionality_Manager.md) | 99 |
 | Intentionality_SuperIndex | [Intentionality_SuperIndex](Intentionality_SuperIndex/Intentionality_SuperIndex.md) | 2 |
 
 ***
