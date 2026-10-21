@@ -63,6 +63,14 @@ ReadIntentionalityObjectFunction(ParaPair, 质料);             // 取质料
 | 3 | **插件意向性字典对象（SIID）** | 记录插件对象占用的超索引区间 `[起始, 末尾]`；字典对象自身超索引 = `ISIOffset + SIID码`，序列化 ISID 存其 `CannedData` 槽 | `BootstrapSIID = 40` → 对象 0x20028，区间 `[0x20001, 0x20028]` |
 | 4 | **插件注册超索引（KRSM 键）** | 插件在 `CoreKRSManager` 中的登记键 | `BootstrapKRSM = 41` → 0x20029 |
 | 5 | **知识库启动信息实例 + 三个地址信息实例** | 插件为自身创建的具体实例对象：启动信息实例上以类型对象为质性挂接三个实例——`质性65577→DLL信息实例`（CannedData=插件 DLL 地址）、`质性65589→文件夹地址实例`（CannedData=知识库文件夹路径）、`质性65590→相对地址实例`（CannedData=字典文件相对地址）；文件夹地址+相对地址拼出插件字典文件全路径 | 65577/65589/65590 是内核 KRS 中的**类型对象**（仅结构标记，不填数据），插件创建各自实例承担实际地址 |
+| 6 | **知识库基础信息实例（新模型）** | 每个知识库（含插件）构建时应在内部字典申请一个「基础信息实例对象」：以 `E_Belong_S` 质性指向类型对象 `CoreKRSBaseInformation`（77，声明"该对象属于知识库基础信息"）；实例上以 `CoreKRSElementTable`（75，动态链接库符号表）与 `CoreKRSMapTable`（76，通用映射检索符号表）质性挂接两张**符号表实例对象** | 常量见 `Intentionality_SuperIndex.h`；符号表实例与 CannedData 同构——表内序偶 `{符号/键 → 质料}`，具体信息（DLL 公开符号、映射键值）存于符号条目 `CannedData` 槽 |
+
+**基础信息实例查询语义**：定位插件对外公开能力 = 找到该库基础信息实例（`E_Belong_S → CoreKRSBaseInformation` 反向定位）→ `Read(ElementTable/MapTable)` 得符号表实例 → 遍历符号条目取 `CannedData`。与内部符号化占位表（`ISIOffset+0x8100/0x8101`）区分：75/76 是插件**对外接口层**，0x8100/0x8101 是跨库引用落盘时的内部符号映射。
+
+**基础信息实例落地约定**（KRS_Lib 桥接已实现）：
+- 登记项 `CoreKRSD_BaseInformation` 槽在库挂载时由 `CoreKRSScanBaseInformation` 自动装填（遍历库 ISID 找 `E_Belong_S → 77` 实例），插件无需手动登记；未建基础信息实例的库该槽留空。
+- **符号表实例对象**格式：`{CannedData(库offset+2) → 流}`，流 = `[u32 项数][{u32 符号名长}{符号名}{u32 类型码}×N]`（与 `DllElementManagerToData` 同构）。类型码 0/1/2 = Element/Set/Map。
+- 解析地址不落盘：装载经 `CoreKRSLoadElementTable` 按 WinDll 逐符号 `GetProcAddress` 重解析；写回经 `CoreKRSSaveElementTable`。插件 DLL 符号清单即按此结构写入符号表实例对象。
 
 ## 3. 提供方式（落地实现）
 

@@ -1,4 +1,4 @@
-#include"CoreKRSLib_MapManager.h"
+﻿#include"CoreKRSLib_MapManager.h"
 
 #include"E_S_M\h.cpp\All_E_S_M.h"
 #include"I_O\h.cpp\All_I_O.h"
@@ -86,7 +86,7 @@ namespace Q_A {
 					SwapElementFunction(GetEleOrder(GetEleOrder(Range, IMM_Order), midJ * IMM_OrderSize + IMM_Information),
 						GetEleOrder(GetEleOrder(Range, IMM_Order), (midJ - 1) * IMM_OrderSize + IMM_Information));
 					SwapElementFunction(GetEleOrder(GetEleOrder(Range, IMM_Order), midJ * IMM_OrderSize + IMM_ElementCategory),
-						GetEleOrder(GetEleOrder(Range, IMM_Order), midJ * IMM_OrderSize + IMM_ElementCategory));
+						GetEleOrder(GetEleOrder(Range, IMM_Order), (midJ - 1) * IMM_OrderSize + IMM_ElementCategory));
 				}
 			}
 
@@ -327,6 +327,91 @@ namespace Q_A {
 
 	Map ReadDllElementManagerElement(&OrderedPairSet, &NullElementSet, ReadDllElementManagerElementFunction);
 
+	// 持久化：流结构 [u32 项数]，逐项 [u32 符号名长][符号名][u32 类型码]。
+	// 解析地址（GetProcAddress 产物）不落盘，重启后由调用方按 DEM_Dll 重解析。
+	bool DllElementManagerToDataFunction(Element& Domain, Element& Range)
+	{
+		using namespace DllElementManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		unsigned int midI;
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, DEM_Parameter), DEM_End));
+
+		unsigned int StreamLength = sizeof(unsigned int);
+		for (midI = 0; midI < End; midI++) {
+			StreamLength += sizeof(unsigned int) * 2 +
+				GetEleOrder(GetEleOrder(Domain, DEM_Order), midI * DEM_OrderSize + DEM_Information).Size;
+		}
+
+		GetUIntElement(UIntElement) = StreamLength;
+		ResizeElementFunction(UIntElement, Range);
+
+		*(unsigned int*)Range.KeySpace = End;
+		GetUIntElement(UIntElement) = sizeof(unsigned int);
+
+		for (midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, DEM_Order), midI * DEM_OrderSize + DEM_Information);
+			GetEleOrder(ParaPair, 1) |= UIntElement;
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(UIntElement) += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(Domain, DEM_Order), midI * DEM_OrderSize + DEM_Information).Size;
+
+			*(unsigned int*)(Range.KeySpace + GetUIntElement(UIntElement)) =
+				GetUIntElement(GetEleOrder(GetEleOrder(Domain, DEM_Order), midI * DEM_OrderSize + DEM_ElementCategory));
+			GetUIntElement(UIntElement) += sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map DllElementManagerToData(&DllElementManager, &NullElementSet, DllElementManagerToDataFunction);
+
+	// Range 为已 NewDllElementManager 的空管理器；重建 Order 清单{符号名,类型码}与末尾，
+	// Element 槽留空（未解析态），由调用方按 DEM_Dll 用 GetElementFromWinDll 重解析。
+	bool DataToDllElementManagerFunction(Element& Domain, Element& Range)
+	{
+		using namespace DllElementManager_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element Offset;
+		NewUIntElementFunction(EmptyElement, Offset);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		unsigned int midI;
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, DEM_Parameter), DEM_End))
+			= *(unsigned int*)Domain.KeySpace;
+
+		GetUIntElement(UIntElement) = End * DEM_OrderSize;
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, DEM_Order));
+
+		GetUIntElement(Offset) = sizeof(unsigned int);
+
+		for (midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= Offset;
+			StreamGetElementFunction(ParaPair, GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_Information));
+
+			GetUIntElement(Offset) += sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_Information).Size;
+
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_ElementCategory));
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_ElementCategory))
+				= *(unsigned int*)(Domain.KeySpace + GetUIntElement(Offset));
+			GetUIntElement(Offset) += sizeof(unsigned int);
+		}
+
+		return true;
+	}
+
+	Map DataToDllElementManager(&StreamSet, &DllElementManager, DataToDllElementManagerFunction);
+
 	bool ReleaseDllElementManagerFunction(Element& Domain, Element& Range)
 	{
 		using namespace DllElementManager_Struct;
@@ -334,6 +419,7 @@ namespace Q_A {
 		unsigned int midI;
 		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Range, DEM_Parameter), DEM_End)); midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_Information));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_ElementCategory));
 		}
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, DEM_Order));
 

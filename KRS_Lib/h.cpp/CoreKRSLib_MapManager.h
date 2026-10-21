@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
@@ -50,9 +50,11 @@ namespace Q_A {
 		constexpr unsigned int DEM_Parameter		= 3;
 			constexpr unsigned int DEM_End				= 0;
 
-		constexpr unsigned int DEM_OrderSize		= 2;
+		constexpr unsigned int DEM_OrderSize		= 3;
 			constexpr unsigned int DEM_Information		= 0;
-			constexpr unsigned int DEM_Element			= 1;
+			// 符号类型码（Element/Set/Map），由构造写入、随持久化落盘。
+			constexpr unsigned int DEM_ElementCategory	= 1;
+			constexpr unsigned int DEM_Element			= 2;
 	}
 
 	bool DllElementManagerTest(Element& Ele, Set& S);
@@ -86,6 +88,18 @@ namespace Q_A {
 	bool ReadDllElementManagerElementFunction(Element& Domain, Element& Range);
 
 	extern Map ReadDllElementManagerElement;
+
+	// 持久化：符号清单{符号名,类型码}落盘为流；解析地址为运行期产物不落盘，
+	// DataTo 重建成"未解析"清单态（Element 槽空位），由调用方按 DEM_Dll 重解析。
+	// ToData：Domain=DllElementManager，Range=数据流。
+	bool DllElementManagerToDataFunction(Element& Domain, Element& Range);
+
+	extern Map DllElementManagerToData;
+
+	// DataTo：Domain=数据流，Range=DllElementManager（Order/Parameter 重建）。
+	bool DataToDllElementManagerFunction(Element& Domain, Element& Range);
+
+	extern Map DataToDllElementManager;
 
 	bool ReleaseDllElementManagerFunction(Element& Domain, Element& Range);
 

@@ -10,6 +10,9 @@
 #include"ESM_Manage/h.cpp/EES_Base.h"
 #include"ESM_Manage/h.cpp/SubEES_SuperIndex.h"
 
+#include"Intentionality/h.cpp/Intentionality.h"
+#include"Intentionality/h.cpp/Intentionality_SuperIndex.h"
+
 namespace Q_A {
 
 	using namespace CoreKRSDictionaries_Struct;
@@ -733,6 +736,80 @@ namespace Q_A {
 		return false;
 	}
 
+	// 基础信息存取：BaseInformation 槽为该知识库内"知识库基础信息"意向性对象的
+	// 超索引（仅驻留内存，不随序列化；由语境挂载流程装填）。
+	bool ReadCoreKRSDictionariesBaseInformationFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+		CoreKRSDSelectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) != UINT_MAX) {
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Parameter), CoreKRSD_PageSize));
+			Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Order),
+				GetUIntElement(UIntElement) / PageSize),
+				(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation);
+		}
+
+		return true;
+	}
+
+	Map ReadCoreKRSDictionariesBaseInformation(&OrderedPairSet, &NullElementSet, ReadCoreKRSDictionariesBaseInformationFunction);
+
+	bool GetCoreKRSDictionariesBaseInformationFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+		CoreKRSDSelectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) != UINT_MAX) {
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Parameter), CoreKRSD_PageSize));
+			Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Order),
+				GetUIntElement(UIntElement) / PageSize),
+				(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation);
+		}
+
+		return true;
+	}
+
+	Map GetCoreKRSDictionariesBaseInformation(&OrderedPairSet, &NullElementSet, GetCoreKRSDictionariesBaseInformationFunction);
+
+	bool PutCoreKRSDictionariesBaseInformationFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= Range;
+		CoreKRSDSelectFunction(ParaPair, UIntElement);
+
+		// 未在登记：字典中无该超索引。
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSD_Parameter), CoreKRSD_PageSize));
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), GetUIntElement(UIntElement) / PageSize),
+			(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation) &= GetEleOrder(Domain, 1);
+
+		return true;
+	}
+
+	Map PutCoreKRSDictionariesBaseInformation(&OrderedPairSet, &CoreKRSDictionaries, PutCoreKRSDictionariesBaseInformationFunction);
+
 	bool ReadCoreKRSDependObjectFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -1018,6 +1095,8 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, GetEleOrder(DependOrder, midK));
 			}
 			ReleaseElementFunction(EmptyElement, DependOrder);
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
+				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, CoreKRSD_Order)); midI++) {
@@ -1551,4 +1630,293 @@ namespace Q_A {
 	}
 
 	Map ReleaseCoreKRSManager(&NullElementSet, &CoreKRSManager, ReleaseCoreKRSManagerFunction);
+
+	// ===== 知识库基础信息 / 符号表实例桥接 =====
+
+	// 辅助：在指定语境中读取意向性对象（返回读视图，调用方用完 ZeroElementFunction 解绑）。
+	// 先按语境 SI 找 SubEES searcher 并 Select 探测目标是否注册（UINT_MAX=未注册），
+	// 命中才 Read——避免对不含目标的语境触发 first-chance 异常中断。
+	static bool CoreKRSReadContextObject(Element& ContextSI, Element& TargetSuperIndex,
+		Element& EES, Element& Object)
+	{
+		using namespace EES_Base_Struct;
+
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+		Element PairSelect;
+		NewOrderedPairFunction(EmptyElement, PairSelect);
+
+		Element SearcherEle;
+		unsigned int SubEESNumber = GetEleOrder(EES, EESSubEES).Size / sizeof(Element);
+		for (unsigned int midI = 0; midI < SubEESNumber; midI++) {
+			GetEleOrder(PairSelect, 0) |= ContextSI;
+			GetEleOrder(PairSelect, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(EES, EESSubEES), midI), SubEESSuperIndex);
+			ElementEqualFunction(PairSelect, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				SearcherEle |= GetEleOrder(GetEleOrder(GetEleOrder(EES, EESSubEES), midI), SubEESEle);
+				break;
+			}
+		}
+		ReleaseElementFunction(EmptyElement, BoolElement);
+		ReleaseElementFunction(EmptyElement, PairSelect);
+
+		if (NullElementSetTest(SearcherEle, NullElementSet)) {
+			return false;
+		}
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element SelectResult;
+		NewUIntElementFunction(EmptyElement, SelectResult);
+
+		GetEleOrder(ParaPair, 0) |= TargetSuperIndex;
+		GetEleOrder(ParaPair, 1) |= SearcherEle;
+		SelectSuperIndexSubEESFunction(ParaPair, SelectResult);
+
+		bool Found = GetUIntElement(SelectResult) != UINT_MAX;
+		if (Found) {
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+			GetEleOrder(ParaOrder, 0) |= ContextSI;
+			GetEleOrder(ParaOrder, 1) |= TargetSuperIndex;
+			GetEleOrder(ParaOrder, 2) |= EES;
+			ReadElementEnvironmentSearcherFunction(ParaOrder, Object);
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+		}
+		ReleaseElementFunction(EmptyElement, SelectResult);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ZeroElementFunction(EmptyElement, SearcherEle);
+		return Found;
+	}
+
+	// 辅助：登记项自身语境（视图，用完 Zero）。
+	static bool CoreKRSReadSelfContext(Element& Dictionaries, Element& EntrySI, Element& Context)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		GetEleOrder(ParaPair, 0) |= EntrySI;
+		GetEleOrder(ParaPair, 1) |= Dictionaries;
+		ReadCoreKRSDictionariesContextFunction(ParaPair, Context);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		return !NullElementSetTest(Context, NullElementSet);
+	}
+
+	// 读基础信息实例的 CoreKRSElementTable 槽，输出符号表实例超索引（拷贝）。
+	// Domain={KRSOffset UInt, 字典, 登记超索引, EES}。
+	bool CoreKRSReadBaseInformationElementTableFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element BaseInfoSI;
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 2);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+		ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI);
+		if (NullElementSetTest(BaseInfoSI, NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element Context;
+		if (!CoreKRSReadSelfContext(GetEleOrder(Domain, 1), GetEleOrder(Domain, 2), Context)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element Object;
+		if (!CoreKRSReadContextObject(Context, BaseInfoSI, GetEleOrder(Domain, 3), Object)) {
+			ZeroElementFunction(EmptyElement, Context);
+			Element ExcElement;
+			throw ExcElement;
+		}
+		ZeroElementFunction(EmptyElement, Context);
+		ZeroElementFunction(EmptyElement, BaseInfoSI);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) + IntentionalitySuperIndex::CoreKRSElementTable;
+		Element Quality;
+		UIntToSuperIndexFunction(UIntElement, Quality);
+
+		GetEleOrder(ParaPair, 0) |= Quality;
+		GetEleOrder(ParaPair, 1) |= Object;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			ReleaseElementFunction(EmptyElement, Quality);
+			ZeroElementFunction(EmptyElement, Object);
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= UIntElement;
+		GetEleOrder(ParaPair, 1) |= Object;
+		Element TableSI;
+		ReadIntentionalityObjectFunction(ParaPair, TableSI);
+		CopyElementFunction(TableSI, Range);
+		ZeroElementFunction(EmptyElement, TableSI);
+
+		ReleaseElementFunction(EmptyElement, Quality);
+		ZeroElementFunction(EmptyElement, Object);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+
+		return true;
+	}
+
+	Map CoreKRSReadBaseInformationElementTable(&ElementOrderSet, &NullElementSet,
+		CoreKRSReadBaseInformationElementTableFunction);
+
+	// 读符号表实例 CannedData 流重建 DllElementManager 并按 WinDll 重解析全部符号。
+	// Domain={KRSOffset UInt, 字典, 登记超索引, EES, WinDll, 符号表实例SI}。
+	bool CoreKRSLoadElementTableFunction(Element& Domain, Element& Range)
+	{
+		using namespace DllElementManager_Struct;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element Context;
+		if (!CoreKRSReadSelfContext(GetEleOrder(Domain, 1), GetEleOrder(Domain, 2), Context)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element Object;
+		if (!CoreKRSReadContextObject(Context, GetEleOrder(Domain, 5), GetEleOrder(Domain, 3), Object)) {
+			ZeroElementFunction(EmptyElement, Context);
+			Element ExcElement;
+			throw ExcElement;
+		}
+		ZeroElementFunction(EmptyElement, Context);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) + IntentionalitySuperIndex::CannedData;
+		Element Quality;
+		UIntToSuperIndexFunction(UIntElement, Quality);
+
+		GetEleOrder(ParaPair, 0) |= Quality;
+		GetEleOrder(ParaPair, 1) |= Object;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			ReleaseElementFunction(EmptyElement, Quality);
+			ZeroElementFunction(EmptyElement, Object);
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		// CannedData 质料（流视图）→ DataTo 重建 DEM。
+		Element DataStream;
+		GetEleOrder(ParaPair, 0) |= UIntElement;
+		GetEleOrder(ParaPair, 1) |= Object;
+		ReadIntentionalityObjectFunction(ParaPair, DataStream);
+
+		NewDllElementManagerFunction(EmptyElement, Range);
+		DataToDllElementManagerFunction(DataStream, Range);
+		ZeroElementFunction(EmptyElement, DataStream);
+		ZeroElementFunction(EmptyElement, Object);
+
+		// 挂接 DLL 并逐符号重解析（GetProcAddress）。
+		SetDllElementManagerDllFunction(GetEleOrder(Domain, 4), Range);
+
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, DEM_Parameter), DEM_End));
+		for (unsigned int midI = 0; midI < End; midI++) {
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_Information);
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_ElementCategory);
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, DEM_Dll);
+			GetElementFromWinDllFunction(ParaOrder, GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_Element));
+		}
+
+		ReleaseElementFunction(EmptyElement, ParaOrder);
+		ReleaseElementFunction(EmptyElement, Quality);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+
+		return true;
+	}
+
+	Map CoreKRSLoadElementTable(&ElementOrderSet, &NullElementSet, CoreKRSLoadElementTableFunction);
+
+	// 将 DllElementManager 清单写回符号表实例对象 CannedData 槽并落回语境。
+	// Domain={KRSOffset UInt, 字典, 登记超索引, EES, 符号表实例SI, DEM}。
+	bool CoreKRSSaveElementTableFunction(Element& Domain, Element& Range)
+	{
+		using namespace DllElementManager_Struct;
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element DataStream;
+		DllElementManagerToDataFunction(GetEleOrder(Domain, 5), DataStream);
+
+		Element Context;
+		if (!CoreKRSReadSelfContext(GetEleOrder(Domain, 1), GetEleOrder(Domain, 2), Context)) {
+			ReleaseElementFunction(EmptyElement, DataStream);
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element Object;
+		if (!CoreKRSReadContextObject(Context, GetEleOrder(Domain, 4), GetEleOrder(Domain, 3), Object)) {
+			ZeroElementFunction(EmptyElement, Context);
+			ReleaseElementFunction(EmptyElement, DataStream);
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		// 对象变异需拥有副本（视图变异会破坏 SubEES 共享存储）。
+		Element ObjectCopy;
+		CopyElementFunction(Object, ObjectCopy);
+		ZeroElementFunction(EmptyElement, Object);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) + IntentionalitySuperIndex::CannedData;
+		Element Quality;
+		UIntToSuperIndexFunction(UIntElement, Quality);
+
+		GetEleOrder(ParaPair, 0) |= Quality;
+		GetEleOrder(ParaPair, 1) |= ObjectCopy;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			// 无 CannedData 槽：追加新序偶再填质料。
+			AddIntentionalityObjectFunction(Quality, ObjectCopy);
+			GetEleOrder(ParaPair, 0) |= Quality;
+			GetEleOrder(ParaPair, 1) |= ObjectCopy;
+			SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+		}
+
+		// 替换质料：释放旧流后转移新流所有权。
+		Element& Material = GetEleOrder(GetEleOrder(GetEleOrder(ObjectCopy, 0), GetUIntElement(UIntElement)), 1);
+		ReleaseElementFunction(EmptyElement, Material);
+		Material &= DataStream;
+
+		// 写回语境。
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		GetEleOrder(ParaOrder, 0) |= Context;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 4);
+		GetEleOrder(ParaOrder, 2) |= ObjectCopy;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, 3));
+
+		ReleaseElementFunction(EmptyElement, ParaOrder);
+		ReleaseElementFunction(EmptyElement, Quality);
+		ReleaseElementFunction(EmptyElement, ObjectCopy);
+		ZeroElementFunction(EmptyElement, Context);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+
+		return true;
+	}
+
+	Map CoreKRSSaveElementTable(&ElementOrderSet, &NullElementSet, CoreKRSSaveElementTableFunction);
 }

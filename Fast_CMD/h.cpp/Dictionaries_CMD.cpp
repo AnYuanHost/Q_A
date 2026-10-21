@@ -2167,6 +2167,128 @@ namespace Q_A {
 		//   登记项语境槽非空 → 已挂载复用；空 → 申请新 SubEES 语境并装载 ISID 全部对象、
 		//   写回语境槽。
 		// 输出：ISID（物化的字典结构，调用方持有并释放）、KRSOffset（私有基址）、
+		// 遍历本库 ISID 区间查找"知识库基础信息"实例（对象含序偶
+// E_Belong_S → CoreKRSBaseInformation），命中后把该实例超索引装填进
+// 登记项 BaseInformation 槽——运行期即可按 {登记项, 超索引} 在该库
+// 语境中直接读基础信息实例，并经 CoreKRSElementTable/CoreKRSMapTable
+// 质性继续取符号表实例。
+static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex,
+	Element& ContextSI, Element& ISID, Element& Dictionaries, unsigned int KRSOffset)
+{
+	using namespace IntentionalitySuperIndexDictionaries_Struct;
+	using namespace IntentionalitySuperIndex;
+
+	Element UIntElement;
+	NewUIntElementFunction(EmptyElement, UIntElement);
+	Element ParaPair;
+	NewOrderedPairFunction(EmptyElement, ParaPair);
+	Element BoolElement;
+	NewBoolElementFunction(EmptyElement, BoolElement);
+
+	Element BelongQuality;
+	GetUIntElement(UIntElement) = KRSOffset + E_Belong_S;
+	UIntToSuperIndexFunction(UIntElement, BelongQuality);
+	Element BaseInfoType;
+	GetUIntElement(UIntElement) = KRSOffset + CoreKRSBaseInformation;
+	UIntToSuperIndexFunction(UIntElement, BaseInfoType);
+
+	unsigned int SectionNumber = GetUIntElement(GetEleOrder(GetEleOrder(ISID, ISID_Order), 0));
+	for (unsigned int midS = 0; midS < SectionNumber; midS++) {
+		Element Cursor;
+		CopyElementFunction(GetEleOrder(GetEleOrder(ISID, ISID_Order), (midS << 1) | 0x1), Cursor);
+		Element SectionEnd;
+		CopyElementFunction(GetEleOrder(GetEleOrder(ISID, ISID_Order), (midS + 1) << 1), SectionEnd);
+
+		while (1) {
+			// 终止：Cursor > SectionEnd（SectionEnd < Cursor）。
+			GetEleOrder(ParaPair, 0) |= SectionEnd;
+			GetEleOrder(ParaPair, 1) |= Cursor;
+			SuperIndexLessFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				break;
+			}
+
+			Element Object;
+			ZeroElementFunction(EmptyElement, Object);
+			{
+				// 以挂载返回的 ContextSI 显式读对象（环境序引用非本库语境）。
+				Element ParaOrder;
+				GetUIntElement(UIntElement) = 3;
+				UIntNewElementOrderFunction(UIntElement, ParaOrder);
+				GetEleOrder(ParaOrder, 0) |= ContextSI;
+				GetEleOrder(ParaOrder, 1) |= Cursor;
+				GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+				try {
+					ReadElementEnvironmentSearcherFunction(ParaOrder, Object);
+				}
+				catch (...) {
+				}
+				ReleaseElementFunction(EmptyElement, ParaOrder);
+			}
+
+			if (NullElementSetTest(Object, NullElementSet)) {
+				// 未注册/读失败（如 ISID 区间含缺文件对象）：跳过继续。
+				Element NextSkip;
+				SuperIndexSuccessFunction(Cursor, NextSkip);
+				ZeroElementFunction(EmptyElement, Cursor);
+				Cursor &= NextSkip;
+				continue;
+			}
+
+			GetEleOrder(ParaPair, 0) |= BelongQuality;
+			GetEleOrder(ParaPair, 1) |= Object;
+			SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+			if (GetUIntElement(UIntElement) != UINT_MAX) {
+				Element Material;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= Object;
+				ReadIntentionalityObjectFunction(ParaPair, Material);
+
+				GetEleOrder(ParaPair, 0) |= Material;
+				GetEleOrder(ParaPair, 1) |= BaseInfoType;
+				ElementEqualFunction(ParaPair, BoolElement);
+
+				if (GetBoolElement(BoolElement)) {
+					Element PutPair;
+					NewOrderedPairFunction(EmptyElement, PutPair);
+					GetEleOrder(PutPair, 0) |= EntrySuperIndex;
+					GetEleOrder(PutPair, 1) |= Cursor;
+					PutCoreKRSDictionariesBaseInformationFunction(PutPair, Dictionaries);
+					ReleaseElementFunction(EmptyElement, PutPair);
+
+					ZeroElementFunction(EmptyElement, Material);
+					ZeroElementFunction(EmptyElement, Object);
+					ReleaseElementFunction(EmptyElement, Cursor);
+					ReleaseElementFunction(EmptyElement, SectionEnd);
+					ReleaseElementFunction(EmptyElement, BelongQuality);
+					ReleaseElementFunction(EmptyElement, BaseInfoType);
+					ReleaseElementFunction(EmptyElement, BoolElement);
+					ReleaseElementFunction(EmptyElement, UIntElement);
+					ReleaseElementFunction(EmptyElement, ParaPair);
+					return;
+				}
+				ZeroElementFunction(EmptyElement, Material);
+			}
+			ZeroElementFunction(EmptyElement, Object);
+
+			Element Next;
+			SuperIndexSuccessFunction(Cursor, Next);
+			ZeroElementFunction(EmptyElement, Cursor);
+			Cursor &= Next;
+		}
+
+		ReleaseElementFunction(EmptyElement, Cursor);
+		ReleaseElementFunction(EmptyElement, SectionEnd);
+	}
+
+	ReleaseElementFunction(EmptyElement, BelongQuality);
+	ReleaseElementFunction(EmptyElement, BaseInfoType);
+	ReleaseElementFunction(EmptyElement, BoolElement);
+	ReleaseElementFunction(EmptyElement, UIntElement);
+	ReleaseElementFunction(EmptyElement, ParaPair);
+}
+
 		//   ContextSI（独立语境超索引元素，调用方持有并释放）。
 		// 返回 false = 链不可解析（如内核自身占位登记），ISID/ContextSI 可能部分初始化。
 		static bool CoreKRSEnsureKRSContext(Element& Domain, Element& EntrySuperIndex,
@@ -2222,6 +2344,11 @@ namespace Q_A {
 				// 序位置的实际依赖库换回目标 SI（无符号表则空转）。
 				CoreKRSTranslateKRSSymbols(Domain, EntrySuperIndex, ContextSI,
 					ISID, Dictionaries);
+
+				// 基础信息装填：遍历本库 ISID 找 E_Belong_S→CoreKRSBaseInformation
+				// 实例，其超索引写入登记项 BaseInformation 槽（运行期查询入口）。
+				CoreKRSScanBaseInformation(Domain, EntrySuperIndex, ContextSI,
+					ISID, Dictionaries, KRSOffset);
 			}
 			else {
 				// 统一输出所有权：视图 → 独立副本（调用方一律按独立元素释放）。

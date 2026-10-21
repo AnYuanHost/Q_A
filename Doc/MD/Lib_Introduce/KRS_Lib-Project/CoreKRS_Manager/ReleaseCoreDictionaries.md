@@ -8,7 +8,7 @@
 Map ReleaseCoreDictionaries(&NullElementSet, &CoreKRSDictionaries, ReleaseCoreKRSDictionariesFunction);
 ```
 
-释放超索引字典映射（ReleaseCoreDictionaries）释放值域字典的全部资源：逐项释放登记项三个槽位——超索引、语境超索引与依赖序（依赖序再逐槽释放其各入口超索引）——逐页释放页表、释放参数结构 4 位与参数位置、最后释放字典元素本身，使值域元素脱离超索引字典集合。执行前先以判定函数 CoreKRSDictionariesTest 校验值域确为字典元素，非字典元素直接返回、不做释放。
+释放超索引字典映射（ReleaseCoreDictionaries）释放值域字典的全部资源：逐项释放登记项四个槽位——超索引、语境超索引、依赖序（依赖序再逐槽释放其各入口超索引）与基础信息超索引——逐页释放页表、释放参数结构 4 位与参数位置、最后释放字典元素本身，使值域元素脱离超索引字典集合。执行前先以判定函数 CoreKRSDictionariesTest 校验值域确为字典元素，非字典元素直接返回、不做释放。
 
 页索引按 `midI / PageSize` 计算（`midI % PageSize` 为页内槽偏移）——历史上此处曾误写成 `%`，导致登记项数越过一页后越界访问页表。
 

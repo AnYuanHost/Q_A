@@ -11,11 +11,12 @@
 | DEM_Dll | 2 | 动态库元素位置 |
 | DEM_Parameter | 3 | 参数位置 |
 | DEM_End | 0 | 参数末端标记，隶属参数位置的参数结构 |
-| DEM_OrderSize | 2 | 序结构尺寸 |
-| DEM_Information | 0 | 序结构：信息 |
-| DEM_Element | 1 | 序结构：元素 |
+| DEM_OrderSize | 3 | 序结构尺寸 |
+| DEM_Information | 0 | 序结构：信息（符号名） |
+| DEM_ElementCategory | 1 | 序结构：符号类型码（Element/Set/Map） |
+| DEM_Element | 2 | 序结构：元素（解析地址） |
 
-动态库元素管理器元素共 4 个位置（超索引、序、动态库元素、参数）。序位置是一个 DEM_OrderSize=2 的结构，包含信息与元素两个子位置；参数位置是一个以 DEM_End 结尾的参数结构。通过宏 GetEleOrder(元素, 序号) 读取各位置，嵌套结构逐层访问，如 GetEleOrder(GetEleOrder(元素, DllElementManager_Struct::DEM_Order), DllElementManager_Struct::DEM_Element)。
+动态库元素管理器元素共 4 个位置（超索引、序、动态库元素、参数）。序位置是一个 DEM_OrderSize=3 的结构，包含信息（符号名）、符号类型码与元素（解析地址）三个子位置；参数位置是一个以 DEM_End 结尾的参数结构。类型码槽由构造流程（[DictionariesConstructDllElementManager](../CoreKRSLib_MapManager/DictionariesConstructDllElementManager.md) 从符号清单登记）写入，并随 [DllElementManagerToData](DllElementManagerToData.md) 持久化——解析地址（GetProcAddress 产物）为运行期值不落盘，重启后由 [CoreKRSLoadElementTable](../CoreKRS_Manager/CoreKRSLoadElementTable.md) 按 WinDll 重解析。通过宏 GetEleOrder(元素, 序号) 读取各位置，嵌套结构逐层访问，如 GetEleOrder(GetEleOrder(元素, DllElementManager_Struct::DEM_Order), DllElementManager_Struct::DEM_Element)。
 
 ***
 
@@ -28,4 +29,4 @@ unsigned int Index = GetUIntElement(
     GetEleOrder(ManagerEntry, DllElementManager_Struct::DEM_SuperIndex));
 ```
 
-案例中从管理器条目 ManagerEntry 出发读取超索引位置（DEM_SuperIndex），由 GetUIntElement 取出登记的超索引编号。序位置（DEM_Order）的两个子位置分别以 DEM_Information 与 DEM_Element 访问，参数位置（DEM_Parameter）以 DEM_End 判定参数末端。关于动态库元素管理器的完整案例，跳转至[核心KRS库映射管理器案例](CoreKRSLib_MapManager_Case.md)。
+案例中从管理器条目 ManagerEntry 出发读取超索引位置（DEM_SuperIndex），由 GetUIntElement 取出登记的超索引编号。序位置（DEM_Order）的三个子位置分别以 DEM_Information、DEM_ElementCategory 与 DEM_Element 访问，参数位置（DEM_Parameter）以 DEM_End 判定参数末端。关于动态库元素管理器的完整案例，跳转至[核心KRS库映射管理器案例](CoreKRSLib_MapManager_Case.md)。

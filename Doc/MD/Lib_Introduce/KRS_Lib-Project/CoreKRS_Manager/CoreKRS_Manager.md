@@ -41,6 +41,12 @@
 | [核心KRS依赖注销映射](LogoutCoreKRSDepend.md) | 映射 | 从登记项依赖序移除依赖入口 |
 | [依赖级联对象读取映射](ReadCoreKRSDependObject.md) | 映射 | 沿依赖图 DFS 定向读取目标对象 |
 | [核心KRS质性语境定位映射](SelectCoreKRSQualityContext.md) | 映射 | 三级语境定位目标超索引所在语境 |
+| [超索引字典基础信息读取映射](ReadCoreKRSDictionariesBaseInformation.md) | 映射 | 读取登记项基础信息超索引槽的视图 |
+| [超索引字典基础信息取出映射](GetCoreKRSDictionariesBaseInformation.md) | 映射 | 移出登记项基础信息超索引槽 |
+| [超索引字典基础信息装入映射](PutCoreKRSDictionariesBaseInformation.md) | 映射 | 装入登记项基础信息超索引槽 |
+| [知识库基础信息符号表读取映射](CoreKRSReadBaseInformationElementTable.md) | 映射 | 经基础信息槽读动态链接库符号表实例超索引 |
+| [动态链接库符号表装载映射](CoreKRSLoadElementTable.md) | 映射 | 符号表实例对象还原为 DllElementManager 并重解析 |
+| [动态链接库符号表写回映射](CoreKRSSaveElementTable.md) | 映射 | DllElementManager 清单写回符号表实例对象 |
 
 ### 知识库信息体：
 

@@ -11,10 +11,12 @@ namespace Q_A {
 			constexpr unsigned int CoreKRSD_ExpandSize		= 2;
 			constexpr unsigned int CoreKRSD_RetainSize		= 3;
 
-		constexpr unsigned int CoreKRSD_OrderSize		= 3;
+		constexpr unsigned int CoreKRSD_OrderSize		= 4;
 			constexpr unsigned int CoreKRSD_SuperIndex		= 0;
 			constexpr unsigned int CoreKRSD_Context			= 1;
 			constexpr unsigned int CoreKRSD_DependOrder		= 2;
+			// 该知识库内"知识库基础信息"意向性对象的超索引（运行期装填）。
+			constexpr unsigned int CoreKRSD_BaseInformation	= 3;
 	}
 
 	bool CoreKRSDictionariesTest(Element& Ele, Set& S);
@@ -75,9 +77,52 @@ namespace Q_A {
 	// Range 得目标意向性对象视图。先在当前知识库自身语境读取；未命中则沿
 	// DependOrder 依赖图 DFS（访问集防环，支持 A→B→C 多级传递）逐级语境读取；
 	// 全部语境均未命中 throw。调用方负责 Zero 视图解绑。
+	// 基础信息存取：BaseInformation 槽记录该知识库内"知识库基础信息"意向性对象的
+	// 超索引（E_Belong_S→CoreKRSBaseInformation 的实例）。运行期装填，不随序列化。
+	// Read：Domain={登记超索引, 字典}，Range |= 基础信息超索引共享视图。
+	bool ReadCoreKRSDictionariesBaseInformationFunction(Element& Domain, Element& Range);
+
+	extern Map ReadCoreKRSDictionariesBaseInformation;
+
+	// Get：Domain={登记超索引, 字典}，Range &= 移出基础信息超索引（槽复位空位）。
+	bool GetCoreKRSDictionariesBaseInformationFunction(Element& Domain, Element& Range);
+
+	extern Map GetCoreKRSDictionariesBaseInformation;
+
+	// Put：Domain={登记超索引, 基础信息超索引}，Range=字典；转交进该登记项的基础信息槽。
+	bool PutCoreKRSDictionariesBaseInformationFunction(Element& Domain, Element& Range);
+
+	extern Map PutCoreKRSDictionariesBaseInformation;
+
 	bool ReadCoreKRSDependObjectFunction(Element& Domain, Element& Range);
 
 	extern Map ReadCoreKRSDependObject;
+
+	// 知识库基础信息 / 符号表实例桥接（KRS_Lib 静态库层）：
+	// 基础信息实例 = 库内对象 {E_Belong_S → CoreKRSBaseInformation}，
+	// 其 {CoreKRSElementTable → 符号表实例SI} 挂接 DLL 公开符号表对象。
+	// 符号表实例对象 = {CannedData → DllElementManagerToData 流}（{符号名,类型码} 清单）。
+	// 域参数 KRSOffset 为当前库的意向性超索引基址（显式传入，不依赖 CMD 全局切换）。
+
+	// ReadBaseInformationElementTable：Domain={KRSOffset UInt, 字典, 登记超索引, EES}，
+	// Range=符号表实例超索引（拷贝）。经登记项 BaseInformation 槽读基础信息实例并取
+	// CoreKRSElementTable 槽质料。未登记/未挂接抛异常。
+	bool CoreKRSReadBaseInformationElementTableFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSReadBaseInformationElementTable;
+
+	// LoadElementTable：Domain={KRSOffset UInt, 字典, 登记超索引, EES, WinDll, 符号表实例SI}，
+	// Range=DllElementManager（拥有）。读符号表实例 CannedData 流重建 DEM，并按 WinDll 重解析
+	// 每个符号（GetProcAddress）。
+	bool CoreKRSLoadElementTableFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSLoadElementTable;
+
+	// SaveElementTable：Domain={KRSOffset UInt, 字典, 登记超索引, EES, 符号表实例SI, DEM}。
+	// DEM 清单写回符号表实例对象 CannedData 槽并落回语境。
+	bool CoreKRSSaveElementTableFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSSaveElementTable;
 
 	bool SelectCoreKRSQualityContextFunction(Element& Domain, Element& Range);
 

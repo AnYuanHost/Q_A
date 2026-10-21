@@ -10,9 +10,9 @@
 
 | 模块 | 模块索引 | 实体数 |
 | --- | --- | --- |
-| CoreKRS_Manager | [CoreKRS_Manager](CoreKRS_Manager/CoreKRS_Manager.md) | 69 |
+| CoreKRS_Manager | [CoreKRS_Manager](CoreKRS_Manager/CoreKRS_Manager.md) | 75 |
 | WinCoreKRS_Manager | [WinCoreKRS_Manager](WinCoreKRS_Manager/WinCoreKRS_Manager.md) | 3 |
-| CoreKRSLib_MapManager | [CoreKRSLib_MapManager](CoreKRSLib_MapManager/CoreKRSLib_MapManager.md) | 18 |
+| CoreKRSLib_MapManager | [CoreKRSLib_MapManager](CoreKRSLib_MapManager/CoreKRSLib_MapManager.md) | 20 |
 | CoreKRSLib_WinMapManager（文档未生成） | - | - |
 
 ***
@@ -31,8 +31,8 @@
 ## 说明
 
 - 术语参照 [KRS_Base-Project](../KRS_Base-Project)。
-- `CoreKRS_Manager` 模块的 68 个实体分属四组：超索引字典（18）、知识库信息体（15）、符号表（19）、信息管理器（16）；另有一篇跨实体案例 [CoreKRSSymbolTable_Case](CoreKRS_Manager/CoreKRSSymbolTable_Case.md)。
-- `CoreKRSLib_MapManager` 模块承接静态库映射表单管理与动态库元素登记两组（共 17 个实体），另有一篇跨实体案例 [CoreKRSLib_MapManager_Case](CoreKRSLib_MapManager/CoreKRSLib_MapManager_Case.md)。
+- `CoreKRS_Manager` 模块的 74 个实体分属五组：超索引字典（21）、知识库信息体（15）、符号表（19）、信息管理器（16）、基础信息桥接（3）；另有一篇跨实体案例 [CoreKRSSymbolTable_Case](CoreKRS_Manager/CoreKRSSymbolTable_Case.md)。
+- `CoreKRSLib_MapManager` 模块承接静态库映射表单管理与动态库元素登记两组（共 19 个实体），另有一篇跨实体案例 [CoreKRSLib_MapManager_Case](CoreKRSLib_MapManager/CoreKRSLib_MapManager_Case.md)。
 - 信息体的符号表槽位与 [ReadDictionariesCoreKRSObject](WinCoreKRS_Manager/ReadDictionariesCoreKRSObject.md) 沿用历史命名 `Dictionaries`，语义即"符号表"。
 - 分页家族（超索引字典、符号表、信息管理器）共用分页运行参数（页容量、末尾标志、扩容量、保留容量，默认 16 / 0 / 2 / 3）；[CoreKRSDictionaries_Struct](CoreKRS_Manager/CoreKRSDictionaries_Struct.md) 沿用历史声明形式（非 constexpr 的 `unsigned int`），其余结构命名空间为 `constexpr unsigned int`；[CoreKRSManager_Struct](CoreKRS_Manager/CoreKRSManager_Struct.md) 另设空位计数（CoreKRSM_EmptyNumber）。
 - 语义由头文件声明、结构常量与命名约定推断。

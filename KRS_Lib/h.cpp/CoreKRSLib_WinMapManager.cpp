@@ -20,7 +20,7 @@ namespace Q_A {
 		Range.Size = sizeof(HMODULE);
 		Range.KeySpace = (char*)new HMODULE;
 
-		if (Range.KeySpace = nullptr) {
+		if (Range.KeySpace == nullptr) {
 			Element ExcElement;
 			throw ExcElement;
 		}
@@ -109,6 +109,9 @@ namespace Q_A {
 		for (midI = 0; midI < End; midI++) {
 			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, IMM_Order), midI * IMM_OrderSize + IMM_Information),
 				GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_Information));
+
+			CopyElementFunction(GetEleOrder(GetEleOrder(Domain, IMM_Order), midI * IMM_OrderSize + IMM_ElementCategory),
+				GetEleOrder(GetEleOrder(Range, DEM_Order), midI * DEM_OrderSize + DEM_ElementCategory));
 
 			GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, IMM_Order), midI * IMM_OrderSize + IMM_Information);
 			GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Domain, IMM_Order), midI * IMM_OrderSize + IMM_ElementCategory);

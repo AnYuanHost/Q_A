@@ -33,6 +33,8 @@
 | [动态库元素管理器动态库获取映射](GetDllElementManagerDll.md) | 映射 | 取出管理器持有的动态库元素 |
 | [动态库元素管理器检索映射](SelectDllElementManager.md) | 映射 | 按超索引检索并转交管理器条目 |
 | [动态库元素管理器元素读取映射](ReadDllElementManagerElement.md) | 映射 | 读取管理器条目中的DLL导出元素 |
+| [动态库元素管理器序列化映射](DllElementManagerToData.md) | 映射 | 符号清单{符号名,类型码}落盘为数据流 |
+| [数据转动态库元素管理器映射](DataToDllElementManager.md) | 映射 | 从数据流重建符号清单（未解析态） |
 | [动态库元素管理器释放映射](ReleaseDllElementManager.md) | 映射 | 释放动态库元素管理器条目并复位 |
 
 ***

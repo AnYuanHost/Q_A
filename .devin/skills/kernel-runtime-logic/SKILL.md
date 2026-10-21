@@ -76,6 +76,35 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
 - **持久化路径**：`IntentionalitySuperIndexToTxtAddress` → `..\..\KRS\KRS_Base\<UInt>.txt`（**相对进程工作目录**，cwd 必须距仓库根 `Q_A` 恰好两级，否则内核启动即因文件缺失而崩/读空）。`Test.exe`/`Q_A_MCP.exe` 的 `main` 已 `SetCurrentDirectory(exe_dir)` 自锚定；`Bootstrap_Base.exe` 未锚定须手动保证 cwd。
 - **超索引分配器** `IntentionalitySuperIndexManager`：分页空闲区间管理器；`*WeightedScreen` 加权选页选位、`Select` 反查 `<页,页内位置>`、`MergeOrder/LogoutMerge/MergePage/Subsection` 维护区间、`UpdateParameter` 重算页参数。
 
+### 知识库公开能力模型（CoreKRSBaseInformation / 符号表质性）
+
+- **三个新意向性对象常量**（`Intentionality_SuperIndex.h`，均位于命名空间 `IntentionalitySuperIndex`）：
+  - `CoreKRSElementTable = 75`：**动态链接库符号表**质性——挂接"可查询 DLL 公开信息"的符号表实例对象（符号名 → CannedData 信息条目）。
+  - `CoreKRSMapTable = 76`：**通用映射检索符号表**质性——挂接该知识库对外提供的映射信息符号表实例（映射键 → CannedData 信息条目）。
+  - `CoreKRSBaseInformation = 77`：**知识库基础信息**类型对象——不是槽标签，而是"基础信息实例"的归属类型标记。
+- **每个内核知识库构建时**应在内部字典申请一个「基础信息实例对象」：
+  ```
+  基础信息实例对象（每库一个，库构建时在内部字典申请）
+    ├─ 质性 E_Belong_S ──> 质料 CoreKRSBaseInformation(77)   // 声明"该对象属于知识库基础信息"
+    ├─ 质性 CoreKRSElementTable(75) ──> 质料 动态链接库符号表实例超索引
+    └─ 质性 CoreKRSMapTable(76)    ──> 质料 通用映射检索符号表实例超索引
+  ```
+- **符号表实例对象**与 CannedData 同构：表内序偶 `{符号/键质性 → 质料}`，具体信息（DLL 符号名→公开地址、映射键→检索结果）存于符号条目的 `CannedData` 槽。
+- **查询语义**：定位某库公开能力 = 先找到该库基础信息实例（`E_Belong_S → CoreKRSBaseInformation` 反向定位）→ `Read(ElementTable/MapTable)` 得符号表实例 → 遍历符号条目取 `CannedData`。
+- 与 `CoreKRSDDllAddress=55`（单个 DLL 地址槽标签）、符号化符号表 `0x8100/0x8101`（内部跨库引用占位，见 §7）**区分**：75/76 是"整张公开符号表"的质性，属库对外接口层。
+
+### 基础信息实现（登记项槽 + 桥接 + DEM 持久化）
+
+- **登记项新增 `CoreKRSD_BaseInformation = 3` 槽**（`CoreKRSD_OrderSize` 3→4，`KRS_Lib/CoreKRS_Manager.h`）：存该库基础信息实例超索引，仅驻留内存、不随字典序列化（与 Context/DependOrder 一致）。访问器 `Read/Get/PutCoreKRSDictionariesBaseInformation`（照 Context 三件套模式；Release 增加槽释放）。
+- **挂载时装填**：`CoreKRSEnsureKRSContext` 新建语境分支（Translate 后）调 `CoreKRSScanBaseInformation`（`Fast_CMD/Dictionaries_CMD.cpp`）——按 **ISID 项格式 `[0]=区间数, 每区间 2 元素 {起始,末尾}`**（不是 3 元素/项！）遍历本库全部对象，读对象须**显式传挂载返回的 ContextSI**（环境序引用不是本库语境），并 try 包读（ISID 区间可能含缺文件对象，`ReadElementEnvironmentSearcher` 对未注册 SI 抛异常）；命中 `E_Belong_S → CoreKRSBaseInformation` 实例后 `Put` 进登记项槽。
+- **桥接三函数**（`KRS_Lib/CoreKRS_Manager.cpp`，Domain 显式传 KRSOffset，不依赖 CMD 全局切换）：
+  - `CoreKRSReadBaseInformationElementTable`：{offset, 字典, 登记SI, EES} → 基础信息实例（经登记项槽）→ 读 `CoreKRSElementTable` 槽 → 输出符号表实例超索引（**深拷贝**）。
+  - `CoreKRSLoadElementTable`：{offset, 字典, 登记SI, EES, WinDll, 表实例SI} → 读表实例 CannedData 流 → `DataToDllElementManager` 重建 `{符号名,类型码}` → `SetDllElementManagerDll` + 逐符号 `GetElementFromWinDll`（GetProcAddress）重解析 → 拥有 DEM。
+  - `CoreKRSSaveElementTable`：{offset, 字典, 登记SI, EES, 表实例SI, DEM} → `DllElementManagerToData` 序列化 → 读表实例对象并**深拷贝副本**再变异（视图变异破坏 SubEES 共享存储）→ 替换/追加 CannedData 序偶质料（`Release` 旧流 + `&=` 新流）→ `PutElementEnvironmentSearcher` 写回。
+- **符号表实例对象格式**：`{CannedData(库offset+2) → DllElementManagerToData 流}`；流 = `[u32 项数][{u32 符号名长}{符号名}{u32 类型码}×N]`。**解析地址（GetProcAddress 产物）不落盘**——重启经 Load 按 WinDll 重解析。
+- **DllElementManager 结构**：`DEM_OrderSize` 2→3，新增 `DEM_ElementCategory`（类型码槽，由 `DictionariesConstructDllElementManager` 从 IMM 拷贝、随 ToData 落盘、Release 释放）；`DllElementManagerToData`/`DataToDllElementManager`（DataTo 值域须为已 New 的空 DEM，Element 槽留空待解析）。
+- 已端到端验证（内核+2 插件库）：装填命中→桥接读得表实例 SI→Load 重建 DEM（End=1, WinDll 句柄非 0）→Save 写回（文件字节与原始一致）。
+
 ## 4. 增删改同步流程（登录/注销/编辑/写回）
 
 - **登录新知识** `IntentionalityCMDRecursionLogin`（`Intentionality_CMD.cpp:111`）：管理器加权选位 → 按 LoginFeature 切分空闲端点或页间合并（必要时递归 `RecursionLogout` 挤出项）→ `UpdateParameter` → CoreKRS SubEES 下 `Login` 超索引并 `Put` 空对象 → 新编号即 UInt。
