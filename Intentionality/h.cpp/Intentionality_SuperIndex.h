@@ -95,6 +95,10 @@ namespace Q_A {
 
 		constexpr unsigned int CoreKRSBaseInformation		= 77;
 
+		// 内核知识库基础信息实例上的"启动解决方案"挂接质性：
+		// 质料为启动解决方案意向性对象超索引，标准启动流程据此定位并执行。
+		constexpr unsigned int CoreKRSStartupSolution		= 78;
+
 		// 启动信息实例上的"依赖库质性符号表/质料符号表"挂接质性。
 		// 取内核段高区保留值（ISIOffset+0x8100/0x8101 → SI 98560/98561），
 		// 避开低位对象分配区间（内核管理器自 65604 起单向增长）。

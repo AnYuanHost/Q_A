@@ -16,18 +16,53 @@ allowed-tools:
 
 ## 1. 内核启动序列
 
-入口 `MainCMDFunction`（`Main_CMD.cpp:81`）固定六步：
+入口 `MainCMDFunction`（`Main_CMD.cpp`）固定序列：
 
 ```
 InitializeStaticEnvironmentElement   // 静态设施：ESM库序/名称序/递归超索引/检索器
 MainInitialize                        // 构造 Environment 元素序（见 §2）
 InitiatorProcedureMain                // 从 KRS 恢复：字典 + 超索引管理器
+                                      // + CoreKRSInitializeManagement：构造内核
+                                      //   字典/管理器本体并注册进系统语境
 ConstructEnvironmentMain              // 引用码读取资源 → 固化到 Environment 槽位
-MainCMDMain                           // 主菜单循环
-MainRecycle + RecycleStaticEnvironmentElement  // 释放 KRSPDZ + 静态设施
+                                      // （字典/管理器槽固化为共享视图）
+LoadCoreKRSManagement                 // 依赖序 DFS 装载+挂载各知识库语境
+MainCMDMain                           // 主菜单循环；退出段先
+                                      // CoreKRSUnloadDictionaries（依赖持久化+卸载语境）
+                                      // 再提示 Update（Yes → UpdateCoreKRSManagement 落盘）
+MainRecycle + RecycleStaticEnvironmentElement  // 系统语境 Get 取回 KRSPDZ/管理器/字典
+                                               // 本体 → Release + Logout 摘键
 ```
 
+**内核知识库管理的系统语境化**：字典（CoreKRSDictionaries）与管理元素
+（CoreKRSManager）**本体驻留系统 8Bit SubEES**（语境 SI=0，引用码
+`Quote_CoreKRSDictionaries=10` / `Quote_CoreKRSManager=11`，本体 `&=` 移交）；
+`Environment::CoreKRSDictionaries=6` / `CoreKRSManager=7` 槽仅存共享**视图**。
+装载/卸载/落盘/释放统一由 MainCMD 编排（`Load/Update/Unload +
+MainRecycle`），`CoreKRSManagerCMDMain` 界面只取环境槽视图操作、
+不再构造/注销/装载/卸载。DictionariesCMD 的 Load ISID 菜单已移除
+（Initiator 已完成）。
+
 **新写内核模块/功能时遵循同一顺序**：先确保依赖在 EES 中已登记（`Login+Put`），再用引用码 `Read` 取用；新增系统资源须在 `Initialize_CMD.h` 的 `Environment` 命名空间加槽位常量，并在 `MainInitialize`/`ConstructEnvironmentMain` 中登记。
+
+### 标准启动项目 Q_A_Start（非交互启动流程）
+
+独立 exe 项目 `Q_A_Start/`（VS 启动项目），`Q_A_Start::StandardStartup`（`h.cpp/Startup.cpp`）：
+
+```
+InitializeStaticEnvironmentElement → MainInitialize → InitiatorProcedureMain
+→ ConstructEnvironmentMain                                    // 同交互版前四步
+→ LoadCoreKRSDictionariesCMD({字典SI, 字典, 管理器})          // 内部依赖序 DFS 挂载
+→ 定位启动解决方案 → 物化 → SolutionFactory 装配 → KRSPDZ 执行
+→ CoreKRSUnloadDictionaries → IntentionalityCMDUpdateMain
+→ UpdateCoreKRSDictionariesCMD → MainRecycle → RecycleStaticEnvironmentElement
+```
+
+- **依赖序 DFS**：`CoreKRSEnsureKRSContextDependFirst`（Dictionaries_CMD.cpp）——Visited 序判重防环，先递归挂载登记项 DependOrder 声明的依赖库，再 `CoreKRSEnsureKRSContext` 挂载自身；单项失败不中断其余项。
+- **启动解决方案定位**：`argv[1]`=解决方案超索引 UInt 显式指定；否则 `CoreKRSReadStartupSolution` 读**内核**登记项基础信息实例的 `CoreKRSStartupSolution`(78) 槽质料。
+- **物化/执行** `KRSStartLoadSolution`/`KRSStartExecuteSolution`：原交互版 `LoadSolutionExecuteCMDMain`/`SolutionExecuteExecuteCMDMain` 的非交互等价（SI 参数化、无 cin/getchar）。新增两处交互版没有的健壮性：对象 `IntentionalityObjectSetTest` 校验 + 每槽 `Select≠UINT_MAX` 校验（传错对象不再越界崩）；全部失败/异常路径统一 Cleanup（视图 Zero + 拥有元素 Release）。
+- **cwd 自锚定**：`MainCpp.cpp` 的 `GetModuleFileNameA`+`SetCurrentDirectoryA` 锚到 exe 目录（`x64\<Config>`，两级深），与 Test/Q_A_MCP 同款；`vcxproj.user` 另设 `LocalDebuggerWorkingDirectory=$(TargetDir)`。
+- VS 启动项目记录在 `.vs/Q_A/v18/.suo`（二进制，`StartupProject=` UTF-16 GUID 记录）。
 
 ## 2. Environment 槽位与 EES 注册表
 
@@ -41,13 +76,16 @@ MainRecycle + RecycleStaticEnvironmentElement  // 释放 KRSPDZ + 静态设施
 | 3 `IntentionalityManager` | 意向性超索引管理器（超索引分配器） |
 | 4 `SystemSuperIndex` | 系统子 EES 超索引 |
 | 5 `AddressCreater` | 地址生成器管理器 |
+| 6 `CoreKRSDictionaries` | 内核知识库字典（视图，本体在系统语境） |
+| 7 `CoreKRSManager` | 内核知识库管理元素（视图，本体在系统语境） |
 
-**引用码协议**（`SubEES_8Bit.h:15-27`）：超索引 0 = 系统 8Bit SubEES，其内 8Bit 码映射系统资源：
+**引用码协议**（`SubEES_8Bit.h:15-28`）：超索引 0 = 系统 8Bit SubEES，其内 8Bit 码映射系统资源：
 
 ```
 1=EES自身  2=ElementEnvironment  3=KRSPDZ  4=SolutionManager
 5=IntentionalityAllotor  6=CoreKRSSuperIndex  7=AddressCreaterManager
 8=SystemSubEESSuperIndex  9=FirstContextSuperIndex
+10=CoreKRSDictionaries  11=CoreKRSManager
 ```
 
 **标准存取模式**（全项目通用，照抄即可）：
@@ -159,7 +197,101 @@ KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZElement);   // 启
 
 `KRSPDZ` 在 `MainInitialize` 时已装配：ThreadMap + QuestionMap + RecursionMap（内建 Pending 递归节点，前驱序 `{0,1}`，状态 `PDZ_AskReplace`）+ EES 映射检索 + AddressCreater。
 
-## 7. 已知源码缺陷（写相关代码时注意）
+## 7. 脚本分支与循环表达：空父任务节点 → Pending 捕获 → 子任务替换
+
+脚本语言（Solution Language）**没有直接的分支/循环语句**——控制流通过「挂起父任务节点 + 自举匹配替换」实现（`Bootstrap_Base`，详见 `Bootstrap_Base/MD/`）：
+
+**开发规则**：需要在脚本中实现分支或循环时，不要在节点图里静态展开分支路径，而是**在进入分支/循环的位置放置一个空的父任务节点**（不含可执行映射，仅携带 MapInformation + 参数树的可匹配占位节点）。该节点进入问答流图后处于 `Pending` 挂起态，随后由捕获-匹配-替换链处理：
+
+```
+脚本节点图（含空父任务节点）
+   │  节点入图 → 无可执行 Map → 进入 Pending 等待队列
+   ▼
+BootstrapCatchInspire（捕获）：遍历 QFMap 的 Pending 节点
+   → 对每个挂起节点，在 BSDM（解法字典管理器）登记的各字典中查询
+     "该父任务应替换为什么子任务"（解法信息/解释管理器索引）
+   │  Range = <捕获节点, 解法信息>
+   ▼
+匹配判断：SingleMatchMain（单节点父任务，线性扫）
+         / SolutionMatchFactoryMain（多节点父任务子图，分层枚举）
+   → MapInformation 类型初筛 + DomainTree/RangeTree 参数树绑定
+   │  判断通过 → 命中该挂起节点应展开的子任务解图
+   ▼
+BootstrapConstructSolution：由 <节点, 解法信息> 构造 SolutionFactory
+   → SetSolutionFactoryMatchMap(节点序) + SetSolutionFactorySolutionInformation
+   → CopyParameterInformation → NormalInformation 参数字典规格化
+   │  生成 Solution → LoginKRSSolutionManager → KRSPDZ 递归执行
+   ▼
+结果：下一次循环体 / 被选中的分支子图被加载进问答流图继续执行
+```
+
+要点：
+- **空父任务节点的 MapInformation 就是"该执行什么"的查询键**——分支/循环体的具体子图不内联在脚本里，而是由 BSDM 中登记的字典按匹配结果动态提供；同一父任务节点可因参数绑定不同而展开为不同子任务（条件分支），或被重复展开（循环体再入图）。
+- 字典须先 `LoginBSDMDictionariesManager` 登记进 BSDM，`CatchInspire` 才查得到；解法管理器（SolutionLanguageExplainManager）即字典值侧的内容。
+- 父任务是单节点时用 `SingleMatch`（O(N) 线性），多节点连通子图才用 `SolutionMatch` 分层同构枚举——写脚本时优先把父任务设计成单节点占位。
+- 参数树的"假叶子"约定（OrderedPair 但 Size=0）见 Bootstrap_Base/MD/00；绑定冲突抛 `throw Element` 空元素异常。
+
+## 8. 参数注册时机与常量模式（脚本语言开发规则）
+
+解决方案子任务所需参数的**注册必须发生**——默认由内核在加载解决方案实例时完成（`SolutionFactoryConstructLoginOut` 按 `SL_LoginInformation`/`SL_LogoutInformation` 生成 Solution 的登录/登出序偶）。但**允许经其他途径提前注册**，典型场景是需要预处理的情况：
+
+- **规则**：无论注册走哪条途径，时机都应落在 **SolutionFactory 生成具体解决方案实例**这一步（装配序列中 `CopyParameterInformation`→`NormalInformation`→`ConstructSecoundNodeOrder`→`ConstructLoginOut` 之间）。早于工厂装配注册 = 语境尚未就绪；晚于生成 = 子任务节点展开时参数未就绪。
+- **二次加工点**：工厂把 `SL_MapParameter`（SLPD 参数字典）拷贝到 `SF_ParameterDictionaries`、`SL_MPContext` 拷到 `SF_ContextDictionaries`，随后 `NormalInformation` 做规格化（每个 `BIType≠Empty` 的参数把 `BaseInformation` 拷入 `Information` 槽）。若参数名在目标语境中会重复，就需要一个**信息加工解法**（本身也是一个脚本/解决方案）来指明加工任务如何完成——例如按语境对 `ParameterName` 做自由加工（加前缀/改写），使同名参数在不同语境下不冲突。
+- **扩展点**：信息加工步里可以挂额外操作——在完成名称加工的同时**完成参数注册**，并对「语境+参数名」键对应的元素做构造/初始化等附带操作。
+
+### 常量模式（Common 参数）
+
+常量就是该模式的标准用法——在脚本参数语言中按此填写 SLPD 条目：
+
+| SLPD 槽 | 常量写法 |
+| --- | --- |
+| `SLPD_LoginOutState` | **`Common_Type`（=2，Loginout 枚举：Login=0/Logout=1/Common=2/LoginOut=3）**——不参与登录/登出调度 |
+| `SLPD_BIType` | 对应的基础信息类型（`DomainInformationTypeName`：String=0/UInt=1/SuperIndex=2/Bool=3/Empty=4） |
+| `SLPD_BaseInformation` | **常量值本体** |
+| `SLPD_ParameterName` | 可留空——由二次加工自动分配 |
+
+**运行行为**：解决方案工厂做参数名二次加工时，常量自动获得分配的名称 → 完成注册 → 以「语境+分配名」为键的元素被构造并按 `BaseInformation` 中的常量值初始化——之后脚本节点按普通参数引用即可。
+
+### 参数注销模式（空映射任务 → 注销字段）
+
+从脚本语言中注销参数的表达法——**不要直接调注销原语**，按「挂起任务 → 匹配替换 → 解决方案注销字段」的既定机制走：
+
+```
+任务完成处放一个空映射任务节点（无映射可执行，仅作挂起占位）
+  ├─ 节点参数 = 需要注销的全部参数            // 参数全带上，供匹配/登记
+  ▼
+节点入 Pending → BootstrapCatchInspire 捕获 → BSDM 字典查询 → 匹配通过
+  ▼
+BootstrapConstructSolution 生成解决方案：
+  ├─ 子任务同样是一个空映射任务，但不带任何参数      // 注销动作本身无参数
+  └─ 所有待注销参数填入解决方案的注销字段
+     （解释管理器 SL_LogoutInformation → 工厂装配出
+       Solution_LogoutElement 平铺序偶 {语境地址, 参数信息}）
+  ▼
+KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
+  逐序偶调 KRSPDZ_EES_Logout（LogoutElementEnvironmentSearcher）
+  → 自动完成注销
+```
+
+**关键警告——注销 ≠ 释放**：`LogoutElementEnvironmentSearcher` 只把变量从总元素环境检索器（EES/对应 SubEES）中**摘除注册键**，**不会释放对应的元素**。因此在发起注销任务之前，必须**显式完成各元素的释放工作**（先经释放型映射/任务把元素载荷 `Release`，再走空映射注销任务摘除注册）；否则元素成为 EES 外的孤儿内存（泄漏）。
+
+## 9. 设计理念与启发性父问题（脚本语言开发元规则）
+
+**关键理念：任务拆碎、分散实现**——前面各节的分支/循环（§7）、参数注册/常量/注销（§8）体现同一模式：脚本语言本身**不硬编码控制结构与内建动作**，而是把任务拆成挂起父任务节点，分散交予已有机制（Pending 捕获 → BSDM 字典查询 → 匹配判断 → 解决方案替换 → KRSPDZ 执行）逐个兑现。**评估和设计任何一个脚本语言要完成的任务时，都按此理念发问**：该任务能否表达为「挂起节点 + 字典登记的解法 + 匹配替换」的组合？能，则不应做成语言级特性。
+
+**启发性父问题（元决策的任务化）**：在匹配问答流图和加工解决方案的过程中，决策本身也表达为启发性的父任务节点——典型决策点包括：
+
+- 是否按匹配结果确定使用哪个**解决方案模板**；
+- 如何对参数的**基础信息做二次加工**（见 §8 加工点）。
+
+这些决策点通过**加载对应的解决方案**实现：把启发性父问题替换为「用于判断该用哪个解决方案 / 如何二次加工参数」的子问题——即元决策也走同一套「挂起→捕获→匹配→替换」链路，不在引擎里写死策略。
+
+**对自举构建的硬依赖**：启发性父任务只能由自举构建的流程抛出（它产生于匹配/加工过程内部，不是脚本作者手写的静态节点），因此：
+
+1. 这类「元决策」解决方案必须把自身**登记进自举构建的字典管理（BSDM）**——`CatchInspire` 只查已登记字典，未登记的解法不可被捕获替换；
+2. 使用/产生启发性父任务的知识库，其 KRS 登记项**应声明对自举构建知识库的依赖（DependOrder）**——保证挂载顺序正确（自举库先挂）且跨库质性查询可达启发性父任务所需的类型对象。
+
+## 10. 已知源码缺陷（写相关代码时注意）
 
 - `SolutionLanguageCMDMainFunction` 菜单 case 5 缺 `break` 落入 case 6（`Solution_CMD.cpp:140`）。
 - `Logout/Select/UpdateCoreKRSDictionariesCMD` 为 `return false` 空实现（`Dictionaries_CMD.cpp:447-466`）。
@@ -230,6 +362,14 @@ KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZElement);   // 启
   ——**每个局部 Element 变量都是 RAII 拥有者**。把视图指针塞进局部 Element
   （`ele |= 视图`、`ele.KeySpace = 共享指针+偏移`）后离开作用域即非法释放：
   MSVC Debug 堆上表现为**挂起死等**（看似死循环），Release 下是堆损坏。
+- **序（ElementOrder）的释放不递归**：`KeySpace` 是 `char*`，子元素是字节
+  overlay——`ReleaseElementFunction`/析构只 `delete[]` 数组，**不调子元素
+  析构**。推论：序内 `|=` 视图随序消失安全（无需 Zero）；序内 `&=` 的
+  **拥有元素会被泄漏**——必须显式 `ReleaseElementFunction(序内元素)` 或
+  `&=` 取回再释放序（`CoreKRSManagerCMDMain` 的取回惯例即为此）。
+- `ReleaseElementFunction` = delete[] + 置零；`ZeroElementFunction` = 仅置零
+  不释放（视图清零标准操作）；对 `|=` 视图调 Release = delete 共享块 →
+  源元素悬垂 double-free。
 - 惯例：视图元素用完必须 `ZeroElementFunction(EmptyElement, ele)` 显式清零
   （Size=0 则析构跳过 delete）。`ReadElementEnvironmentSearcher`、
   `ReadIntentionalityObject`、`ReadCoreKRSDictionariesDepend`、

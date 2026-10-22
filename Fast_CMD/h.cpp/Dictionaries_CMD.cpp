@@ -1100,6 +1100,8 @@ namespace Q_A {
 		// 前置声明：实现位于下方匿名命名空间（与 CoreKRSMountKRS 等共用设施同区）。
 		static bool CoreKRSEnsureKRSContext(Element& Domain, Element& EntrySuperIndex,
 			Element& Dictionaries, Element& ISID, unsigned int& KRSOffset, Element& ContextSI);
+		static void CoreKRSEnsureKRSContextDependFirst(Element& Domain, Element& EntrySuperIndex,
+			Element& Dictionaries, Element& VisitedOrder);
 		static void CoreKRSTranslateKRSSymbols(Element& Domain, Element& EntrySuperIndex,
 			Element& ContextSI, Element& ISID, Element& Dictionaries);
 		static void CoreKRSUnmountAllDictionaries(Element& Domain, Element& Dictionaries);
@@ -1176,6 +1178,8 @@ namespace Q_A {
 		// 为每个登记知识库在总元素环境检索器中分配子检索器（超索引子检索器类型）：
 		// 语境槽已填（探测到既有挂载）→ 复用；链可解析而语境空 → 申请新子检索器
 		// 并把 ISID 区间全部对象注册进该语境。链不可解析（如内核自身）跳过。
+		// 挂载按依赖序 DFS：登记项声明的依赖知识库先于被依赖者完成挂载，
+		// 访问集判重防环（A→B→A 依赖环不会死递归）。
 		{
 			Element& Dictionaries = GetEleOrder(Range, 1);
 			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(
@@ -1184,24 +1188,21 @@ namespace Q_A {
 				Dictionaries, CoreKRSD_Parameter), CoreKRSD_PageSize));
 			unsigned int midI;
 
+			Element VisitedOrder;
+			GetUIntElement(UIntElement) = 0;
+			UIntNewElementOrderFunction(UIntElement, VisitedOrder);
+
 			for (midI = 0; midI < End; midI++) {
 				Element& Entry = GetEleOrder(GetEleOrder(GetEleOrder(Dictionaries, CoreKRSD_Order),
 					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex);
 
-				Element ISID;
-				NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
-				Element ContextSI;
-				unsigned int KRSOffset = 0;
-				try {
-					CoreKRSEnsureKRSContext(Domain, Entry, Dictionaries, ISID, KRSOffset, ContextSI);
-				}
-				catch (Element&) {
-				}
-				ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
-				if (!NullElementSetTest(ContextSI, NullElementSet)) {
-					ReleaseElementFunction(EmptyElement, ContextSI);
-				}
+				CoreKRSEnsureKRSContextDependFirst(Domain, Entry, Dictionaries, VisitedOrder);
 			}
+
+			for (midI = 0; midI < GetEleOrderSize(VisitedOrder); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(VisitedOrder, midI));
+			}
+			ReleaseElementFunction(EmptyElement, VisitedOrder);
 		}
 
 		ZeroElementFunction(EmptyElement, Information);
@@ -2361,6 +2362,66 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			return true;
 		}
 
+		// 依赖优先 DFS 挂载：先递归确保登记项 DependOrder 中声明的依赖知识库
+		// 完成 CoreKRSEnsureKRSContext（依赖先于被依赖者进入语境），再挂载自身。
+		// VisitedOrder（超索引元素序，槽=超索引拷贝）判重防环；
+		// 单个登记项的挂载失败（链不可解析/异常）不中断其余登记项。
+		static void CoreKRSEnsureKRSContextDependFirst(Element& Domain, Element& EntrySuperIndex,
+			Element& Dictionaries, Element& VisitedOrder)
+		{
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			Element BoolElement;
+			NewBoolElementFunction(EmptyElement, BoolElement);
+
+			for (unsigned int midI = 0; midI < GetEleOrderSize(VisitedOrder); midI++) {
+				GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(VisitedOrder, midI);
+				ElementEqualFunction(ParaPair, BoolElement);
+				if (GetBoolElement(BoolElement)) {
+					ReleaseElementFunction(EmptyElement, BoolElement);
+					ReleaseElementFunction(EmptyElement, ParaPair);
+					return;
+				}
+			}
+			{
+				Element VisitedSuperIndex;
+				CopyElementFunction(EntrySuperIndex, VisitedSuperIndex);
+				PushElementOrderFunction(VisitedSuperIndex, VisitedOrder);
+			}
+
+			// 先确保依赖项挂载。
+			Element DependOrder;
+			GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+			GetEleOrder(ParaPair, 1) |= Dictionaries;
+			ReadCoreKRSDictionariesDependFunction(ParaPair, DependOrder);
+
+			for (unsigned int midI = 0; midI < GetEleOrderSize(DependOrder); midI++) {
+				CoreKRSEnsureKRSContextDependFirst(Domain, GetEleOrder(DependOrder, midI),
+					Dictionaries, VisitedOrder);
+			}
+			ZeroElementFunction(EmptyElement, DependOrder);
+
+			// 再挂载自身。
+			Element ISID;
+			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+			Element ContextSI;
+			unsigned int KRSOffset = 0;
+			try {
+				CoreKRSEnsureKRSContext(Domain, EntrySuperIndex, Dictionaries,
+					ISID, KRSOffset, ContextSI);
+			}
+			catch (Element&) {
+			}
+			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+			if (!NullElementSetTest(ContextSI, NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, ContextSI);
+			}
+
+			ReleaseElementFunction(EmptyElement, BoolElement);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+		}
+
 		// 把登记项的运行时依赖序持久化到启动信息链依赖实例的 CannedData：
 		// 入口对象（内核语境读）→启动信息实例→EnsureDependInstance（无则新建挂接；
 		// 此时 Quote_IntentionalityAllotor 为内核管理器，新实例分配在内核空间）
@@ -3498,6 +3559,257 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		}
 	}
 
+	// ===== 标准启动流程 API =====
+
+	// 定位启动解决方案意向性对象。Domain = Environment。
+	// Range 得启动解决方案超索引（独立副本，调用方释放）；
+	// 未配置（无内核登记项/无基础信息实例/无 CoreKRSStartupSolution 槽）→ Range 为空。
+	// 定位链：内核登记项（语境槽 = 内核语境超索引）→ BaseInformation 槽
+	// → 基础信息实例对象 → 质性 ISIOffset+CoreKRSStartupSolution → 质料 = 解决方案超索引。
+	// 内核登记项的启动信息链不可解析，EnsureKRSContext 不为它装填基础信息槽，
+	// 故槽空时此函数先用内核 ISID 对象重建 ISID 并触发一次 CoreKRSScanBaseInformation。
+	bool CoreKRSReadStartupSolutionFunction(Element& Domain, Element& Range)
+	{
+		using namespace CoreKRSDictionaries_Struct;
+		using namespace IntentionalitySuperIndex;
+
+		ZeroElementFunction(EmptyElement, Range);
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		if (NullElementSetTest(Dictionaries, NullElementSet)) {
+			return true;
+		}
+
+		Element& CoreContext = GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		// 找内核登记项：语境槽等于内核语境超索引（链不可解析的登记项
+		// 在 RecordDictionariesContext 中被记为内核语境，其余登记项语境为空或私有）。
+		Element KernelEntrySI;
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, CoreKRSD_Parameter), CoreKRSD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, CoreKRSD_Parameter), CoreKRSD_PageSize));
+		for (unsigned int midI = 0; midI < End; midI++) {
+			Element& ContextSlot = GetEleOrder(GetEleOrder(GetEleOrder(Dictionaries, CoreKRSD_Order),
+				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_Context);
+			if (NullElementSetTest(ContextSlot, NullElementSet)) {
+				continue;
+			}
+			GetEleOrder(ParaPair, 0) |= ContextSlot;
+			GetEleOrder(ParaPair, 1) |= CoreContext;
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Dictionaries, CoreKRSD_Order),
+					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex),
+					KernelEntrySI);
+				break;
+			}
+		}
+
+		if (NullElementSetTest(KernelEntrySI, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, BoolElement);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			return true;
+		}
+
+		// 读内核登记项基础信息槽；空则用内核 ISID 对象重建 ISID 并扫描装填。
+		Element BaseInfoSI;
+		GetEleOrder(ParaPair, 0) |= KernelEntrySI;
+		GetEleOrder(ParaPair, 1) |= Dictionaries;
+		ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI);
+
+		if (NullElementSetTest(BaseInfoSI, NullElementSet)) {
+			ZeroElementFunction(EmptyElement, BaseInfoSI);
+			Element KernelISID;
+			{
+				Element ISIDSuperIndex;
+				GetUIntElement(UIntElement) = ISIOffset + SIIDI;
+				UIntToSuperIndexFunction(UIntElement, ISIDSuperIndex);
+				Element ISIDObject;
+				try {
+					CoreKRSReadObject(Domain, ISIDSuperIndex, ISIDObject);
+				}
+				catch (Element&) {
+				}
+				ReleaseElementFunction(EmptyElement, ISIDSuperIndex);
+				if (!NullElementSetTest(ISIDObject, NullElementSet)) {
+					Element CannedDataQuality;
+					GetUIntElement(UIntElement) = ISIOffset + CannedData;
+					UIntToSuperIndexFunction(UIntElement, CannedDataQuality);
+					Element ISIDInformation;
+					if (CoreKRSReadSlotInstance(CannedDataQuality, ISIDObject, ISIDInformation)) {
+						NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, KernelISID);
+						InformationToIntentionalitySuperIndexDictionariesFunction(ISIDInformation, KernelISID);
+						ReleaseElementFunction(EmptyElement, ISIDInformation);
+					}
+					ReleaseElementFunction(EmptyElement, CannedDataQuality);
+					ZeroElementFunction(EmptyElement, ISIDObject);
+				}
+			}
+			if (!NullElementSetTest(KernelISID, NullElementSet)) {
+				CoreKRSScanBaseInformation(Domain, KernelEntrySI, CoreContext,
+					KernelISID, Dictionaries, ISIOffset);
+				ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, KernelISID);
+			}
+			GetEleOrder(ParaPair, 0) |= KernelEntrySI;
+			GetEleOrder(ParaPair, 1) |= Dictionaries;
+			ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI);
+		}
+
+		if (!NullElementSetTest(BaseInfoSI, NullElementSet)) {
+			Element BaseInfoObject;
+			try {
+				CoreKRSReadObject(Domain, BaseInfoSI, BaseInfoObject);
+			}
+			catch (Element&) {
+			}
+			if (!NullElementSetTest(BaseInfoObject, NullElementSet)) {
+				Element StartupQuality;
+				GetUIntElement(UIntElement) = ISIOffset + CoreKRSStartupSolution;
+				UIntToSuperIndexFunction(UIntElement, StartupQuality);
+				CoreKRSReadSlotInstance(StartupQuality, BaseInfoObject, Range);
+				ReleaseElementFunction(EmptyElement, StartupQuality);
+				ZeroElementFunction(EmptyElement, BaseInfoObject);
+			}
+			ZeroElementFunction(EmptyElement, BaseInfoSI);
+		}
+
+		ReleaseElementFunction(EmptyElement, KernelEntrySI);
+		ReleaseElementFunction(EmptyElement, BoolElement);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		return true;
+	}
+
+	Map CoreKRSReadStartupSolution(&ElementOrderSet, &NullElementSet, CoreKRSReadStartupSolutionFunction);
+
+	// 标准启动流程的卸载阶段：逐登记项持久化运行时依赖序并卸载各知识库语境
+	// （内核语境跳过）。Domain = Environment；字典未装载时为空转。
+	bool CoreKRSUnloadDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		if (NullElementSetTest(Dictionaries, NullElementSet)) {
+			return true;
+		}
+		CoreKRSUnmountAllDictionaries(Domain, Dictionaries);
+		return true;
+	}
+
+	Map CoreKRSUnloadDictionaries(&ElementOrderSet, &NullElementSet, CoreKRSUnloadDictionariesFunction);
+
+	// 内核知识库管理启动：构造字典与管理元素本体并注册进系统语境
+	// （8Bit SubEES 引用码 Quote_CoreKRSDictionaries / Quote_CoreKRSManager）。
+	// 本体经 &= 移交系统语境；环境槽引用由 ConstructEnvironmentMain 固化视图。
+	// Domain = Environment。须在系统 8Bit SubEES 已挂载后调用（Initiator 阶段）。
+	bool CoreKRSInitializeManagementFunction(Element& Domain, Element& Range)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element ZeroSI;
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, ZeroSI);
+
+		Element _8BitElement;
+		New8BitElementFunction(EmptyElement, _8BitElement);
+
+		// 字典：New → Login 键 → Put 本体进系统语境。
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSDictionaries;
+		GetEleOrder(ParaOrder, 0) |= ZeroSI;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+		Element Dictionaries;
+		NewCoreKRSDictionariesFunction(EmptyElement, Dictionaries);
+		GetEleOrder(ParaOrder, 2) &= Dictionaries;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		// 管理元素：同上注册到 Quote_CoreKRSManager。
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSManager;
+		GetEleOrder(ParaOrder, 0) |= ZeroSI;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		LoginElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+		Element Manager;
+		NewCoreKRSManagerFunction(EmptyElement, Manager);
+		GetEleOrder(ParaOrder, 2) &= Manager;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+		// 序内 [0]/[1] 是 |= 视图（随序释放自动消失），[2] 已 &= 移交 EES
+		// （Size=0）——直接释放序数组即可。
+		ReleaseElementFunction(EmptyElement, ParaOrder);
+		ReleaseElementFunction(EmptyElement, _8BitElement);
+		ReleaseElementFunction(EmptyElement, ZeroSI);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+
+		return true;
+	}
+
+	Map CoreKRSInitializeManagement(&ElementOrderSet, &NullElementSet, CoreKRSInitializeManagementFunction);
+
+	// 组装内核知识库管理 Range = {字典对象超索引, 字典, 管理元素}：
+	// 字典/管理元素取环境槽固化视图（本体在系统语境，视图共享读写）。
+	// 调用方用完须调 CoreKRSManagementParaOrderFree——[0] 是 &= 拥有元素
+	// 须显式释放（序释放只 delete 数组、不递归子元素，否则泄漏）。
+	static void CoreKRSManagementParaOrder(Element& Domain, Element& ParaOrder)
+	{
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element DictSuperIndex;
+		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDictionaries;
+		UIntToSuperIndexFunction(UIntElement, DictSuperIndex);
+
+		GetEleOrder(ParaOrder, 0) &= DictSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::CoreKRSManager);
+
+		ReleaseElementFunction(EmptyElement, UIntElement);
+	}
+
+	// 释放 CoreKRSManagementParaOrder 组装的序：释放 [0] 拥有元素，
+	// 两个视图槽随序释放自动消失（序不递归子元素析构）。
+	static void CoreKRSManagementParaOrderFree(Element& ParaOrder)
+	{
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+		ReleaseElementFunction(EmptyElement, ParaOrder);
+	}
+
+	// 内核知识库管理装载：按启动信息链恢复字典登记项、重建管理器索引并
+	// 依赖序挂载各知识库语境。Domain = Environment。
+	bool LoadCoreKRSManagementFunction(Element& Domain, Element& Range)
+	{
+		Element ParaOrder;
+		CoreKRSManagementParaOrder(Domain, ParaOrder);
+		LoadCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
+		CoreKRSManagementParaOrderFree(ParaOrder);
+		return true;
+	}
+
+	Map LoadCoreKRSManagement(&ElementOrderSet, &NullElementSet, LoadCoreKRSManagementFunction);
+
+	// 内核知识库管理落盘：字典序列化写回字典对象并全量落盘覆盖范围内对象。
+	// Domain = Environment。
+	bool UpdateCoreKRSManagementFunction(Element& Domain, Element& Range)
+	{
+		Element ParaOrder;
+		CoreKRSManagementParaOrder(Domain, ParaOrder);
+		UpdateCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
+		CoreKRSManagementParaOrderFree(ParaOrder);
+		return true;
+	}
+
+	Map UpdateCoreKRSManagement(&ElementOrderSet, &NullElementSet, UpdateCoreKRSManagementFunction);
+
 	// 三级语境质性校验：检测质性超索引是否可在自身所在语境、系统内核
 	// 知识库语境、自身登记项依赖的知识库语境中被查询到。
 	// Domain={CMDDomain, QualitySI}：CMDDomain 为含 Environment 槽的命令域。
@@ -4203,19 +4515,17 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 		std::cout << "Here Is The List About Core KRS Manager/Dictionaries CMD.\n";
 
-		std::cout << "1. Load Core KRS Dictionaries.\n";
+		std::cout << "1. Show All Core KRS.\n";
 
-		std::cout << "2. Show All Core KRS.\n";
+		std::cout << "2. Login Core KRS.\n";
 
-		std::cout << "3. Login Core KRS.\n";
+		std::cout << "3. Logout Core KRS.\n";
 
-		std::cout << "4. Logout Core KRS.\n";
+		std::cout << "4. Select Core KRS.\n";
 
-		std::cout << "5. Select Core KRS.\n";
+		std::cout << "5. Update Core KRS Manager/Dictionaries.\n";
 
-		std::cout << "6. Update Core KRS Manager/Dictionaries.\n";
-
-		std::cout << "7. Return.\n";
+		std::cout << "6. Return.\n";
 
 		std::cout << "101. Reconstruct Core KRS Dictionaries.\n";
 
@@ -4226,41 +4536,22 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 	bool CoreKRSManagerCMDMainFunction(Element& Domain, Element& Range)
 	{
-		using namespace CoreKRSDictionaries_Struct;
-
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element ParaOrder;
-		GetUIntElement(UIntElement) = 5;
+		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
 		Element CoreKRSDictionariesSuperIndex;
 		GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDictionaries;
 		UIntToSuperIndexFunction(UIntElement, CoreKRSDictionariesSuperIndex);
 
-		// 字典登记表常驻环境槽（Environment::CoreKRSDictionaries），跨菜单会话与插件可用；
-		// 管理器为会话级索引，字典已有登记而管理器为空时重建（如重入菜单未再 Load）。
-		Element Manager;
-		NewCoreKRSManagerFunction(EmptyElement, Manager);
-
+		// 字典与管理元素常驻系统语境（Initiator 注册、MainCMD 装载、
+		// MainRecycle 释放）——此处仅取环境槽固化视图，不构造不注销；
+		// 装载/卸载/落盘由 MainCMD 统一管理。
 		GetEleOrder(ParaOrder, 0) &= CoreKRSDictionariesSuperIndex;
 		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, Environment::CoreKRSDictionaries);
-		GetEleOrder(ParaOrder, 2) &= Manager;
-
-		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(ParaOrder, 1), CoreKRSD_Parameter), CoreKRSD_End)) != 0 &&
-			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(ParaOrder, 2), CoreKRSManager_Struct::CoreKRSM_Parameter), CoreKRSManager_Struct::CoreKRSM_End)) == 0) {
-			DictionariesConstructCoreKRSManagerFunction(GetEleOrder(ParaOrder, 1), GetEleOrder(ParaOrder, 2));
-		}
-
-		// 字典未装载兜底：直接进入 Login 等登记路径时字典常驻槽为空，
-		// 空字典上登记会把已登记项静默丢成只剩新项——先自动装载。
-		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(ParaOrder, 1), CoreKRSD_Parameter), CoreKRSD_End)) == 0) {
-			try {
-				LoadCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
-			}
-			catch (Element&) {
-			}
-		}
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::CoreKRSManager);
 
 		unsigned int SwitchUInt;
 
@@ -4274,21 +4565,18 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 			switch (SwitchUInt) {
 			case 1:
-				LoadCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
-				break;
-			case 2:
 				ShowCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
 				break;
-			case 3:
+			case 2:
 				LoginCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
 				break;
-			case 4:
+			case 3:
 				LogoutCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
 				break;
-			case 5:
+			case 4:
 				SelectCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
 				break;
-			case 6:
+			case 5:
 				UpdateCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
 				break;
 			case 101:
@@ -4300,21 +4588,10 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			}
 		}
 
-		// 菜单退出：先按字典语境槽索引分别清空并注销各知识库的子检索器
-		// （内核语境跳过；含运行时依赖序→依赖实例持久化，写路径只经内核语境），
-		// 再 Update 统一落盘——依赖持久化写入的内存对象随全量写回进文件。
-		try {
-			CoreKRSUnmountAllDictionaries(Domain, GetEleOrder(ParaOrder, 1));
-		}
-		catch (Element&) {
-		}
-
-		UpdateCoreKRSDictionariesCMDFunction(Domain, ParaOrder);
-
+		// 取回 [0] 拥有元素防序释放泄漏；[1]/[2] 视图随序释放自动消失。
 		CoreKRSDictionariesSuperIndex &= GetEleOrder(ParaOrder, 0);
-		Manager &= GetEleOrder(ParaOrder, 2);
 
-		ReleaseCoreKRSManagerFunction(EmptyElement, Manager);
+		ReleaseElementFunction(EmptyElement, CoreKRSDictionariesSuperIndex);
 
 		return true;
 	}
@@ -4327,13 +4604,11 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 		std::cout << "Here is the list of relevant operations for Dictionaries CMD.\n";
 
-		std::cout << "1. Load Intentionality Super Index Dictionaries.\n";
+		std::cout << "1. Update Intentionality Super Index Dictionaries.\n";
 
-		std::cout << "2. Update Intentionality Super Index Dictionaries.\n";
+		std::cout << "2. Core KRS Dictionaries CMD.\n";
 
-		std::cout << "3. Core KRS Dictionaries CMD.\n";
-
-		std::cout << "4. Return.\n";
+		std::cout << "3. Return.\n";
 
 		return false;
 	}
@@ -4354,12 +4629,9 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 			switch (SwitchUInt) {
 			case 1:
-				OpenIntentionalitySuperIndexDictionariesFunction(Domain, EmptyElement);
-				break;
-			case 2:
 				UpdateIntentionalitySuperIndexDictionariesFunction(Domain, EmptyElement);
 				break;
-			case 3:
+			case 2:
 				CoreKRSManagerCMDMainFunction(Domain, EmptyElement);
 				break;
 			default:

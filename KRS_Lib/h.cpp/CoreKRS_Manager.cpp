@@ -205,6 +205,9 @@ namespace Q_A {
 			}
 			ReleaseElementFunction(EmptyElement, DependOrder);
 		}
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, CoreKRSD_Order), GetUIntElement(UIntElement) / PageSize),
+			(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
 
 		return true;
 	}
@@ -242,6 +245,10 @@ namespace Q_A {
 					(midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_DependOrder),
 					GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midJ / PageSize),
 						(midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_DependOrder));
+				SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midI / PageSize),
+					(midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation),
+					GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midJ / PageSize),
+						(midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
 			}
 
 			midJ++;
@@ -258,6 +265,8 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, GetEleOrder(DependOrder, midK));
 			}
 			ReleaseElementFunction(EmptyElement, DependOrder);
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midI / PageSize),
+				(midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
 		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSD_Parameter), CoreKRSD_End)) = midJ;
@@ -345,6 +354,10 @@ namespace Q_A {
 						midJ / PageSize), (midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_DependOrder),
 						GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
 							(midJ - 1) / PageSize), ((midJ - 1) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_DependOrder));
+					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
+						midJ / PageSize), (midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation),
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
+							(midJ - 1) / PageSize), ((midJ - 1) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
 					BreakState = false;
 				}
 			}

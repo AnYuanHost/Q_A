@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
@@ -21,6 +21,38 @@ namespace Q_A {
 	bool CoreKRSQualitySelectCMDFunction(Element& Domain, Element& Range);
 
 	extern Map CoreKRSQualitySelectCMD;
+
+	// 标准启动流程：定位启动解决方案意向性对象（内核基础信息实例
+	// CoreKRSStartupSolution 槽的质料）。Domain = Environment；
+	// Range 得解决方案超索引独立副本，未配置则为空元素。
+	bool CoreKRSReadStartupSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSReadStartupSolution;
+
+	// 标准启动流程的卸载阶段：逐登记项持久化运行时依赖序并卸载各
+	// 知识库语境（内核语境跳过）。Domain = Environment。
+	bool CoreKRSUnloadDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSUnloadDictionaries;
+
+	// 内核知识库管理启动：构造字典与管理元素本体并注册进系统语境
+	// （8Bit 引用 Quote_CoreKRSDictionaries / Quote_CoreKRSManager，
+	// 本体移交系统语境）。Domain = Environment，Initiator 阶段调用。
+	bool CoreKRSInitializeManagementFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSInitializeManagement;
+
+	// 内核知识库管理装载：组装 {字典超索引, 字典, 管理元素}（环境槽视图）
+	// 调 LoadCoreKRSDictionariesCMD。Domain = Environment。
+	bool LoadCoreKRSManagementFunction(Element& Domain, Element& Range);
+
+	extern Map LoadCoreKRSManagement;
+
+	// 内核知识库管理落盘：组装同上调 UpdateCoreKRSDictionariesCMD。
+	// Domain = Environment。
+	bool UpdateCoreKRSManagementFunction(Element& Domain, Element& Range);
+
+	extern Map UpdateCoreKRSManagement;
 
 	bool CoreKRSIntentionalityCMDMainFunction(Element& Domain, Element& Range);
 

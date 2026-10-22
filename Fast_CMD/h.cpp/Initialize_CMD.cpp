@@ -200,11 +200,7 @@ namespace Q_A {
 
 		ZeroElementFunction(EmptyElement, _8BitSuperIndex);
 		ZeroElementFunction(EmptyElement, _8BitSubEES);
-		ZeroElementFunction(EmptyElement, EnvironmentElement); 
-
-		// 核心KRS字典登记表常驻环境槽：记录各知识库入口超索引、运行时语境与依赖序，
-		// 供依赖级联检索（ReadCoreKRSDependObject）在会话全程可用。
-		NewCoreKRSDictionariesFunction(EmptyElement, GetEleOrder(Range, Environment::CoreKRSDictionaries));
+		ZeroElementFunction(EmptyElement, EnvironmentElement);
 
 		return true;
 	}
@@ -240,7 +236,36 @@ namespace Q_A {
 
 		ReleaseKRSPollingDrivenZeroFunction(EmptyElement, KRSPDZElement);
 
-		ReleaseCoreKRSDictionariesFunction(EmptyElement, GetEleOrder(Range, Environment::CoreKRSDictionaries));
+		// 内核知识库管理释放：字典/管理元素本体在系统语境
+		// （Initiator 阶段注册到 Quote_CoreKRSDictionaries/Quote_CoreKRSManager），
+		// 环境槽仅固化视图——经系统语境 Get 取回本体后释放并 Logout 摘键。
+		Element ZeroSI;
+		GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+		UIntToSuperIndexFunction(UIntElement, ZeroSI);
+
+		Element CoreKRSManagerElement;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSManager;
+		GetEleOrder(ParaOrder, 0) |= ZeroSI;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, EES);
+		GetElementEnvironmentSearcherFunction(ParaOrder, CoreKRSManagerElement);
+		GetEleOrder(ParaOrder, 0) |= ZeroSI;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		LogoutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+		ReleaseCoreKRSManagerFunction(EmptyElement, CoreKRSManagerElement);
+
+		Element CoreKRSDictionariesElement;
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSDictionaries;
+		GetEleOrder(ParaOrder, 0) |= ZeroSI;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, EES);
+		GetElementEnvironmentSearcherFunction(ParaOrder, CoreKRSDictionariesElement);
+		GetEleOrder(ParaOrder, 0) |= ZeroSI;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		LogoutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, EES));
+		ReleaseCoreKRSDictionariesFunction(EmptyElement, CoreKRSDictionariesElement);
+
+		ReleaseElementFunction(EmptyElement, ZeroSI);
 
 		return true;
 	}

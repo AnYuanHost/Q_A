@@ -19,6 +19,10 @@ namespace Q_A {
 
 		IntentionalityManageLoadFunction(Domain, EmptyElement);
 
+		// 内核知识库管理启动：构造字典与管理元素并注册到系统语境
+		// （Quote_CoreKRSDictionaries / Quote_CoreKRSManager）。
+		CoreKRSInitializeManagementFunction(Domain, EmptyElement);
+
 		return true;
 	}
 
@@ -73,6 +77,22 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
 		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::KRSPDZ));
 
+		// 内核知识库管理引用固化：字典/管理元素本体在系统语境（Initiator 注册），
+		// 环境槽仅存共享视图。
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSDictionaries;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::CoreKRSDictionaries));
+
+		Get8BitElement(_8BitElement) = SubEES_8Bit_Code::Quote_CoreKRSManager;
+
+		GetEleOrder(ParaOrder, 0) |= SubEESSuperIndex;
+		GetEleOrder(ParaOrder, 1) |= _8BitElement;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, Environment::EES);
+		ReadElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Range, Environment::CoreKRSManager));
+
 		return true;
 	}
 
@@ -91,6 +111,9 @@ namespace Q_A {
 		InitiatorProcedureMainFunction(Environment, EmptyElement);
 
 		ConstructEnvironmentMainFunction(EmptyElement, Environment);
+
+		// 依赖序装载内核知识库字典登记项并挂载各知识库语境（装载由 MainCMD 统一进行）。
+		LoadCoreKRSManagementFunction(Environment, EmptyElement);
 
 		MainCMDMainFunction(Environment, EmptyElement);
 
@@ -154,13 +177,23 @@ namespace Q_A {
 
 		system("cls");
 
+		// 内核知识库管理卸载：逐登记项持久化运行时依赖序（写内存对象）
+		// 并卸载各知识库挂载语境——由 MainCMD 统一管理，不再随管理界面退出。
+		try {
+			CoreKRSUnloadDictionariesFunction(Domain, EmptyElement);
+		}
+		catch (Element&) {
+		}
+
 		std::cout << "Update Intentionality Dictionaries?\n" << "1. Yes.\n" << "2. No.\n";
 
 		if (!(std::cin >> SwitchUInt)) SwitchUInt = 0;
 
 		if (SwitchUInt == 1) {
 			IntentionalityCMDUpdateMainFunction(Domain, EmptyElement);
-			UpdateIntentionalitySuperIndexDictionariesFunction(Domain, EmptyElement);
+			// 字典序列化写回字典对象 CannedData 并全量落盘覆盖范围内对象
+			// （内部已含 UpdateIntentionalitySuperIndexDictionaries）。
+			UpdateCoreKRSManagementFunction(Domain, EmptyElement);
 		}
 
 		return true;
