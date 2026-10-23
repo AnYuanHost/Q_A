@@ -193,10 +193,28 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`[Q_A Console] server listening on http://localhost:${PORT}`);
+// 动态端口：显式 PORT 严格绑定；未设时从 3789 起顺延探测空闲端口（最多 +20）。
+// 实际端口写入 data/server-port.txt 供启动脚本/外部工具读取。
+const PORT_FILE = path.join(__dirname, '..', 'data', 'server-port.txt');
+const STRICT_PORT = !!process.env.PORT;
+let attempt = 0;
+server.once('listening', () => {
+  const bound = server.address().port;
+  console.log(`[Q_A Console] server listening on http://localhost:${bound}`);
   console.log(`[Q_A Console] kernel mode: ${adapter.mode}${LOG ? ' · request log on' : ''}`);
+  try { fs.mkdirSync(path.dirname(PORT_FILE), { recursive: true }); fs.writeFileSync(PORT_FILE, String(bound)); } catch { }
 });
+function listen() {
+  const p = PORT + attempt;
+  server.once('error', (e) => {
+    if (e.code === 'EADDRINUSE' && !STRICT_PORT && attempt < 20) {
+      console.log(`[Q_A Console] port ${p} in use, trying ${p + 1}…`);
+      attempt++; listen();
+    } else { throw e; }
+  });
+  server.listen(p);
+}
+listen();
 
 // 优雅关闭（Ctrl+C 时释放端口，避免下次启动 EADDRINUSE）
 for (const sig of ['SIGINT', 'SIGTERM']) {

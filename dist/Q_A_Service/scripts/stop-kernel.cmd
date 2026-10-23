@@ -1,3 +1,3 @@
 @echo off
 taskkill /F /IM Service_Base.exe 2>nul
-echo ???????
+echo Kernel service stopped.
