@@ -137,6 +137,9 @@
   <ItemGroup>
     <ClCompile Include="h.cpp\MainCpp.cpp" />
     <ClCompile Include="h.cpp\Startup.cpp" />
+    <ClCompile Include="..\Bootstrap_Base\h.cpp\SolutionBootstrap.cpp" />
+    <ClCompile Include="..\Bootstrap_Base\h.cpp\SolutionMatch.cpp" />
+    <ClCompile Include="..\Bootstrap_Base\h.cpp\SolutionMatchTest.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ESM_Manage\ESM_Manage.vcxproj">

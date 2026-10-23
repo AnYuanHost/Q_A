@@ -1,15 +1,97 @@
-#include"QuestionNode_Base.h"
+﻿#include"QuestionNode_Base.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
 #include"Solution/h.cpp/Solution.h"
+#include<unordered_map>
+#include<cstdio>
+#include<cstring>
 
 namespace Q_A {
 
 	using namespace QuestionNode_Struct;
 
+	std::recursive_mutex QuestionFlowMapMutex;
+
+	static std::unordered_map<char*, unsigned int> QuestionFlowExecCountMap;
+
+	void QuestionFlowExecEnter(Element& Engine)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		if (Engine.KeySpace != nullptr) {
+			QuestionFlowExecCountMap[Engine.KeySpace]++;
+		}
+	}
+
+	void QuestionFlowExecLeave(Element& Engine)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		if (Engine.KeySpace != nullptr &&
+			QuestionFlowExecCountMap[Engine.KeySpace] > 0) {
+			QuestionFlowExecCountMap[Engine.KeySpace]--;
+		}
+	}
+
+	unsigned int QuestionFlowExecInFlight(Element& Engine)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		if (Engine.KeySpace == nullptr) {
+			return 0;
+		}
+		return QuestionFlowExecCountMap[Engine.KeySpace];
+	}
+
+	static std::unordered_map<char*, bool> QuestionFlowQuiesceMap;
+
+	void QuestionFlowQuiesceSet(Element& Engine)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		if (Engine.KeySpace != nullptr) {
+			QuestionFlowQuiesceMap[Engine.KeySpace] = true;
+		}
+	}
+
+	bool QuestionFlowQuiesced(Element& Engine)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		if (Engine.KeySpace == nullptr) {
+			return false;
+		}
+		return QuestionFlowQuiesceMap[Engine.KeySpace];
+	}
+
+	// 静默期仍须派发的节点 map 名：引擎机件 + 自举基础设施
+	// （主循环捕获/构建/收尾判定 + 收尾/注销图的全部原语）。
+	// 业务解法节点不在表中——静默后一律不再派发。
+	bool QuestionFlowQuiesceBypass(Element& NodeMI)
+	{
+		static const char* AllowNames[] = {
+			"KRSPollingDrivenZeroReplace", "KRSPollingDrivenZeroRecyclePD",
+			"KRSPollingDrivenZeroAllotPD", "KRSPollingDrivenZeroPushBack",
+			"KRSPollingDrivenZeroRecycle",
+			"BootstrapInspireWindDown", "BootstrapCatchInspire",
+			"BootstrapBuildKeyedSolution", "BootstrapInspireRearm",
+			"BootstrapWaitInspireDrain", "BootstrapPostInspireQuestion",
+			"BootstrapSetBool", "BootstrapClearBool",
+			"BootstrapSetEngineExit", "BootstrapReleaseByType",
+			"ReleaseElement", "ReleaseSolutionLanguageExplainManager",
+			"ReleaseSolutionFactory", "NewBoolElement" };
+		if (NodeMI.KeySpace == nullptr) {
+			return false;
+		}
+		for (unsigned int midK = 0; midK < sizeof(AllowNames) / sizeof(AllowNames[0]); midK++) {
+			size_t NameLen = strlen(AllowNames[midK]);
+			if (NodeMI.Size == NameLen + 1 &&
+				memcmp(NodeMI.KeySpace, AllowNames[midK], NameLen) == 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	bool SetQuestionNodeStateFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 
 		GetUIntElement(GetEleOrder(Range, MapActiveState)) = GetUIntElement(Domain);
@@ -40,6 +122,7 @@ namespace Q_A {
 
 	bool ReleaseQuestionParameterNodeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (NullElementSetTest(Range, NullElementSet)) {
 			return true;
 		}
@@ -94,6 +177,7 @@ namespace Q_A {
 
 	bool NewQuestionNodeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		GetUIntElement(UIntElement) = 9;
@@ -114,6 +198,7 @@ namespace Q_A {
 
 	bool SetQuestionNodeSuperIndexFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_Struct;
 
 		if (!NullElementSetTest(GetEleOrder(Range, SuperIndex), NullElementSet)) {
@@ -130,6 +215,7 @@ namespace Q_A {
 
 	bool SetQuestionNodeAntecedentFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, AntecedentQuestionOrder), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -142,6 +228,7 @@ namespace Q_A {
 
 	bool GetQuestionNodeAntecedentFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Range &= GetEleOrder(Domain, AntecedentQuestionOrder);
 		return true;
 	}
@@ -150,6 +237,7 @@ namespace Q_A {
 
 	bool SetQuestionNodePostFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, PostQuestionOrder), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -162,6 +250,7 @@ namespace Q_A {
 
 	bool GetQuestionNodePostFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Range &= GetEleOrder(Range, PostQuestionOrder);
 		return true;
 	}
@@ -170,6 +259,7 @@ namespace Q_A {
 
 	bool SetQuestionNodeMapInformationFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, MapInformation), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -182,6 +272,7 @@ namespace Q_A {
 
 	bool GetQuestionNodeDomainFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Range &= GetEleOrder(Domain, DomainTree);
 		return true;
 	}
@@ -190,6 +281,7 @@ namespace Q_A {
 
 	bool SetQuestionNodeDomainFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, DomainTree), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -202,6 +294,7 @@ namespace Q_A {
 
 	bool GetQuestionNodeRangeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Range &= GetEleOrder(Domain, RangeTree);
 		return true;
 	}
@@ -210,6 +303,7 @@ namespace Q_A {
 
 	bool SetQuestionNodeRangeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, RangeTree), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -222,6 +316,7 @@ namespace Q_A {
 
 	bool ReleaseQuestionNodeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int midI;
 		
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, AntecedentQuestionOrder)); midI++) {
@@ -250,6 +345,7 @@ namespace Q_A {
 
 	bool RecursionCopyQuestionNodeTreeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (PointerSetTest(GetEleOrder(Domain, 0), PointerSet)) {
 			NewPointerElementFunction(EmptyElement, Range);
 			
@@ -280,6 +376,7 @@ namespace Q_A {
 
 	bool CopyQuestionNodeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -333,6 +430,7 @@ namespace Q_A {
 
 	bool SortQuestionNodeLinkOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		bool SwapState;
 		unsigned int midI, midJ, SwapKey;
 		for (midI = 0; midI < GetEleOrderSize(Range); midI += 2) {
@@ -365,6 +463,7 @@ namespace Q_A {
 
 	bool ReleaseQuestionNodeLinkOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int midI;
 		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
@@ -437,6 +536,7 @@ namespace Q_A {
 
 	bool NewQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -488,6 +588,10 @@ namespace Q_A {
 
 	bool ExpandQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		if (Domain.KeySpace == nullptr || Domain.Size < 3) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize));
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
 		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, QFM_Order));
@@ -528,6 +632,7 @@ namespace Q_A {
 
 	bool DefragmentQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 
 		unsigned int FEAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty));
@@ -690,8 +795,18 @@ namespace Q_A {
 
 	bool GetQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
+
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_End));
+		unsigned int PageNumber = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order));
+
+		if (Address == UINT_MAX || Address >= End || PageSize == 0 ||
+			Address / PageSize >= PageNumber) {
+			ZeroElementFunction(EmptyElement, Range);
+			return true;
+		}
 
 		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize), Address % PageSize);
 
@@ -702,6 +817,7 @@ namespace Q_A {
 
 	bool PutQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
 
@@ -714,8 +830,18 @@ namespace Q_A {
 
 	bool ReadQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_End));
+		unsigned int PageNumber = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order));
+
+		// 防御：无效/过期地址（并发摘除或构建异常）返回空元素而非越界解引用。
+		if (Address == UINT_MAX || Address >= End || PageSize == 0 ||
+			Address / PageSize >= PageNumber) {
+			ZeroElementFunction(EmptyElement, Range);
+			return true;
+		}
 
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize), Address % PageSize);
 
@@ -726,12 +852,14 @@ namespace Q_A {
 
 	bool RemoveQuestionFlowMapNodeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionFlowMap_Struct;
 
 		unsigned int Address = GetUIntElement(Domain);
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
+
 
 		if (Address >= End) {
 			Element ExcElement;
@@ -754,6 +882,7 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 0) |= Domain;
 		GetEleOrder(ParaPair, 1) |= Range;
 		ReadQuestionFlowMapFunction(ParaPair, Node);
+
 
 		switch (GetUIntElement(GetEleOrder(Node, MapActiveState)) & 0x7) {
 		case QN_Untractable:
@@ -823,6 +952,7 @@ namespace Q_A {
 
 	bool TurnOrderToActiveQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int NodeLastAddress;
 		unsigned int NodeNextAddress;
 
@@ -898,6 +1028,7 @@ namespace Q_A {
 
 	bool OrderAddQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
@@ -1043,6 +1174,7 @@ namespace Q_A {
 
 	bool FirstTractableQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_FEAddress), QFM_TractableF));
 
 		return true;
@@ -1052,6 +1184,7 @@ namespace Q_A {
 
 	bool FirstPendingQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_FEAddress), QFM_PendingF));
 
 		return true;
@@ -1061,6 +1194,7 @@ namespace Q_A {
 
 	bool FirstProcessedQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_FEAddress), QFM_ProcessedF));
 
 		return true;
@@ -1070,6 +1204,7 @@ namespace Q_A {
 
 	bool FirstUntractableQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_FEAddress), QFM_UntractableF));
 
 		return true;
@@ -1079,6 +1214,7 @@ namespace Q_A {
 
 	bool NextQuestionFlowMapAddressFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 
@@ -1095,6 +1231,7 @@ namespace Q_A {
 
 	bool BackPushQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
 
@@ -1215,6 +1352,21 @@ namespace Q_A {
 			UntractableAddress = PostAddressArray[midI];
 
 			UntractableEle = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), UntractableAddress / PageSize), UntractableAddress % PageSize);
+
+			// 仅处理处于 Untractable/TraUntractable 链的后继：Tractable/
+			// Pending/Processed 节点已在正确链上，强行摘链会破坏链结构
+			// （内建编排节点的 Post 链即属此类）。
+			{
+				unsigned int SuccState = 0;
+				if (!NullElementSetTest(*UntractableEle, NullElementSet)) {
+					SuccState =
+						GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) & 0x7;
+				}
+				if (SuccState != QN_Untractable && SuccState != QN_TraUntractable) {
+					continue;
+				}
+			}
+
 			PendingState = true;
 
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ+=2) {
@@ -1312,6 +1464,7 @@ namespace Q_A {
 
 	bool LazyExpandQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_LazyNumber))++;
 
 		return true;
@@ -1321,6 +1474,7 @@ namespace Q_A {
 
 	bool ReplaceQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_StateCode;
 
@@ -1356,6 +1510,15 @@ namespace Q_A {
 			case QN_Pending:
 				NodeFirstAddress = QFM_PendingF;
 				NodeEndAddress = QFM_PendingE;
+				break;
+			case QN_Processed:
+				NodeFirstAddress = QFM_ProcessedF;
+				NodeEndAddress = QFM_ProcessedE;
+				break;
+			default:
+				NodeFirstAddress = QFM_TractableF;
+				NodeEndAddress = QFM_TractableE;
+				break;
 			}
 
 			NodeLastAddress = GetUIntElement(GetEleOrder(QFMNode, LastAddress));
@@ -1364,7 +1527,7 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = NodeLastAddress;
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
-				ReadQuestionFlowMapFunction(EmptyElement, ZeroElement);
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
 				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = NodeNextAddress;
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
@@ -1375,7 +1538,7 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = NodeNextAddress;
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
-				ReadQuestionFlowMapFunction(EmptyElement, ZeroElement);
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
 				GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = NodeLastAddress;
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
@@ -1488,6 +1651,7 @@ namespace Q_A {
 
 	bool ReleaseQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (NullElementSetTest(Range, NullElementSet)) {
 			return true;
 		}
@@ -1527,6 +1691,7 @@ namespace Q_A {
 
 	bool NewQuoteQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		return NewQuestionFlowMapFunction(EmptyElement, Range);
 	}
 
@@ -1534,6 +1699,7 @@ namespace Q_A {
 
 	bool ReleaseQuoteQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionFlowMap_Struct;
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF));
@@ -1599,6 +1765,7 @@ namespace Q_A {
 
 	bool NewQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		GetUIntElement(UIntElement) = 2;
@@ -1629,6 +1796,7 @@ namespace Q_A {
 
 	bool ExpandQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_PageSize));
 		unsigned int QNOSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize));
 		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, QNO_Order));
@@ -1662,6 +1830,7 @@ namespace Q_A {
 
 	bool ReadQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_OrderSize));
 		if (Address >= OrderSize) {
@@ -1685,6 +1854,7 @@ namespace Q_A {
 
 	bool GetQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_End));
 		unsigned int Start = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QNO_Parameter), QNO_First));
@@ -1731,6 +1901,7 @@ namespace Q_A {
 
 	bool PutQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize));
 
@@ -1770,6 +1941,7 @@ namespace Q_A {
 
 	bool QuestionNodeOrderEmptyTestFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, QNO_Parameter), QNO_First)) == UINT_MAX) {
 			GetBoolElement(Range) = true;
 		}
@@ -1784,6 +1956,7 @@ namespace Q_A {
 
 	bool ReleaseQuestionNodeOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_PageSize));
 		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, QNO_Order));
 		unsigned int midI, midJ;
@@ -1830,6 +2003,7 @@ namespace Q_A {
 
 	bool ResloveQuestionMapAddressFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		unsigned int UInt = GetUIntElement(Domain);
 
 		GetUIntElement(GetEleOrder(Range, 1)) = UInt & 0x3ffffff;
@@ -1844,6 +2018,7 @@ namespace Q_A {
 
 	bool CompoundQuestionMapAddressFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) << (7 * 8 + 6) | GetUIntElement(GetEleOrder(Domain, 1));
 
 		return true;
@@ -1853,6 +2028,7 @@ namespace Q_A {
 
 	bool NewQuestionMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		GetUIntElement(UIntElement) = 4;
@@ -1870,6 +2046,7 @@ namespace Q_A {
 
 	bool ReleaseQuestionMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		ReleaseQuestionNodeOrderFunction(EmptyElement, GetEleOrder(Range, QM_Order_Processed));
 		ReleaseQuestionNodeOrderFunction(EmptyElement, GetEleOrder(Range, QM_Order_Tractable));
 		ReleaseQuestionNodeOrderFunction(EmptyElement, GetEleOrder(Range, QM_Order_Pending));

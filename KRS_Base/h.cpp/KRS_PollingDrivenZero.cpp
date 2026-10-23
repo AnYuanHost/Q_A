@@ -1,4 +1,4 @@
-#include "KRS_PollingDrivenZero.h"
+﻿#include "KRS_PollingDrivenZero.h"
 
 #include"E_S_M\h.cpp\All_E_S_M.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
@@ -18,6 +18,7 @@ namespace Q_A {
 
 	bool InitializeKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		
@@ -57,6 +58,7 @@ namespace Q_A {
 
 	bool SelectKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPDZ_MS_Parameter;
 
 		Element ParaPair;
@@ -84,6 +86,7 @@ namespace Q_A {
 
 	bool InTestKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPDZ_MS_Parameter;
 
 		Element ParaPair;
@@ -106,6 +109,7 @@ namespace Q_A {
 
 	bool ReleaseKRSPollingDrivenZero_MapSearcherFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPDZ_MS_Parameter;
 		unsigned int midI;
 		for (midI = 0; midI < KRSPDZ_MS_MapNumber; midI++) {
@@ -131,6 +135,7 @@ namespace Q_A {
 
 	bool NewKRSPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -151,6 +156,8 @@ namespace Q_A {
 
 		NewPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDManager));
 
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_Exit));
+
 		return true;
 	}
 
@@ -158,6 +165,7 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroEESFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_EES), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -174,6 +182,7 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroQuestionMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_QuestionMap), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -188,6 +197,7 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroUniversalMapSearcherFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_UMapSet), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -202,6 +212,7 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroPrivateMapSearcherFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_PMapSet), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -217,6 +228,7 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroRecursionMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap), NullElementSet)) {
 			Element ExcElement;
 			throw ExcElement;
@@ -231,6 +243,7 @@ namespace Q_A {
 
 	bool ConstructKRSPollingDrivenZeroEESMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 
 		unsigned int midI;
@@ -261,6 +274,7 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroEESMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 
 		GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map) &= Domain;
@@ -272,6 +286,7 @@ namespace Q_A {
 
 	bool ConstructKRSPollingDrivenZeroThreadMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 
 		Element UIntElement;
@@ -297,6 +312,7 @@ namespace Q_A {
 
 	bool SetKRSPollingDrivenZeroThreadMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 
 		GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_Thread_Map) &= Domain;
@@ -308,6 +324,7 @@ namespace Q_A {
 
 	bool ReleaseKRSPollingDrivenZeroFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_QuestionMap), NullElementSet)) {
 			ReleaseQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
 		}
@@ -324,6 +341,10 @@ namespace Q_A {
 
 		ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
 
+		if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_Exit), NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_Exit));
+		}
+
 		ReleaseElementFunction(EmptyElement, Range);
 
 		return true;
@@ -333,6 +354,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroConstructMapDomainFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace RQNCMDPD_Domain;
 
@@ -362,6 +384,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroDestructMapDomainFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace RQNCMDPD_Domain;
 
@@ -391,6 +414,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroConstructMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 		Element ZeroElement;
@@ -428,6 +452,11 @@ namespace Q_A {
 
 		ElementNameToSuperIndexRQFunction(GetEleOrder(Domain, 0), ZeroElement);
 
+		if (NullElementSetTest(ZeroElement, NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
 		SuperIndexToElementRQFunction(ZeroElement, Range);
 
 		if (NullElementSetTest(Range, NullElementSet)) {
@@ -442,6 +471,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecursionReplaceFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
 		using namespace QuestionFlowMap_Struct;
@@ -640,6 +670,16 @@ namespace Q_A {
 			
 			ZeroElementFunction(EmptyElement, ZeroElement);
 
+			// 挂起节点的 AntecedentQuestionOrder 可能为空（NewQuestionNode/
+			// ConstructRecursionFlowMap/PostInspireQuestion 均不分配）——原版
+			// PollingDrivenZero 在写槽前先 UIntNewElementOrderFunction 分配，
+			// 移植时漏掉该行导致首次 expand 向空序写 0x0 崩溃（写 0x0 AV）。
+			if (NullElementSetTest(GetEleOrder(PendingNode, AntecedentQuestionOrder), NullElementSet)) {
+				GetUIntElement(UIntElement) = 2;
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(PendingNode, AntecedentQuestionOrder));
+			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 0));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 1));
 			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 0));
 			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 1));
 			GetUIntElement(GetEleOrder(GetEleOrder(PendingNode, AntecedentQuestionOrder), 0)) = GetUIntElement(LastExpandAddress);
@@ -684,6 +724,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecursionActiveFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
@@ -752,6 +793,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecursionPushBackFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap));
 
 		return true;
@@ -761,6 +803,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace PDZRecursionStateCode;
@@ -802,6 +845,14 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, ProcessedNode);
 
+			// 处理中节点可能已被并发移除——空节点取下标会崩溃，
+			// 跳过本轮并推进游标。
+			if (NullElementSetTest(ProcessedNode, NullElementSet)) {
+				ZeroElementFunction(EmptyElement, ProcessedNode);
+				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+				continue;
+			}
+
 			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(ProcessedNode, PostQuestionOrder)); midI+=2) {
 				if (NullElementSetTest(GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), midI), NullElementSet)) {
 					continue;
@@ -811,6 +862,13 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				// 前驱节点可能已被移除（读加固后返回空元素）——空元素
+				// 取下标会解引用空指针，跳过。
+				if (NullElementSetTest(ZeroElement, NullElementSet) ||
+					(PostIndex | 0x1) >= GetEleOrderSize(GetEleOrder(ZeroElement, AntecedentQuestionOrder))) {
+					ZeroElementFunction(EmptyElement, ZeroElement);
+					continue;
+				}
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex));
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex | 0x1));
 				ZeroElementFunction(EmptyElement, ZeroElement);
@@ -832,7 +890,9 @@ namespace Q_A {
 		if (End == LazyNumber) {
 			return true;
 		}
-		if (End / (End - LazyNumber) > 10) {
+		// defrag 判定：End/(End-Lazy)>10 时整理碎片。碎片整理会重排节点
+		// 地址，可能破坏内建 Post 链/PD 引用（启动验证阶段先禁用）。
+		if (false && End / (End - LazyNumber) > 10) {
 			DefragmentQuestionFlowMapFunction(EmptyElement, *PDZQFMMap);
 		}
 
@@ -849,6 +909,13 @@ namespace Q_A {
 
 		while (1) {
 			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
+				break;
+			}
+			// 显式退出标志：初值为假，退出流程（收尾解决方案）置真后，
+			// 主循环不再执行新一轮替换/分配/回写/回收，逐层退出。
+			if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_Exit), NullElementSet) &&
+				GetBoolElement(GetEleOrder(Range, KRSPDZ_Exit))) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZ_End;
 				break;
 			}
 			if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_QuestionMap), QFM_Parameter), QFM_End)) == 0 &&
@@ -869,6 +936,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroReplaceFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSSolutionManager_Struct;
 		using namespace Solution_Struct;
 		using namespace SolutionStateCode;
@@ -914,6 +982,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
 		using namespace PollingDriven_Struct;
@@ -963,7 +1032,7 @@ namespace Q_A {
 
 		if (End - EmptySize != 0) {
 			if (End / (End - EmptySize) >= 10) {
-				DefragmentKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDManager));
+				DefragmentPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDManager));
 			}
 		}
 
@@ -974,6 +1043,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 		using namespace PollingDriven_Struct;
@@ -1015,6 +1085,15 @@ namespace Q_A {
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
 			if ((GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7) == QN_Tractable) {
+				// 静默栅：收尾阶段阻断业务节点派发——白名单内
+				// 基础设施/收尾图节点仍放行。节点保持 QN_Tractable
+				// 滞留，由收尾判定忽略、引擎退出时随进程回收。
+				if (QuestionFlowQuiesced(Range) &&
+					!QuestionFlowQuiesceBypass(GetEleOrder(TractableNode, MapInformation))) {
+					ZeroElementFunction(EmptyElement, TractableNode);
+					GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+					continue;
+				}
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
 
@@ -1047,6 +1126,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroPushBackFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
 
 		return true;
@@ -1056,6 +1136,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecycleFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
@@ -1096,17 +1177,36 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, ProcessedNode);
 
+			// 处理中节点可能已被并发移除——空节点取下标会崩溃，
+			// 跳过本轮并推进游标。
+			if (NullElementSetTest(ProcessedNode, NullElementSet)) {
+				ZeroElementFunction(EmptyElement, ProcessedNode);
+				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+				continue;
+			}
+
 			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(ProcessedNode, PostQuestionOrder)); midI += 2) {
 				if (NullElementSetTest(GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), midI), NullElementSet)) {
 					continue;
 				}
 
+				if (midI + 1 >= GetEleOrderSize(GetEleOrder(ProcessedNode, PostQuestionOrder))) {
+					break;
+				}
 				PostIndex = GetUIntElement(GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), midI + 1)) * 2;
 
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), midI);
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
 
+				// 引用的前驱节点可能已被并行结算/回收移除（读加固后返回
+				// 空元素而非抛异常）——空节点无 AntecedentQuestionOrder，
+				// 直接跳过，避免对空元素取下标。
+				if (NullElementSetTest(ZeroElement, NullElementSet) ||
+					PostIndex + 1 >= GetEleOrderSize(GetEleOrder(ZeroElement, AntecedentQuestionOrder))) {
+					ZeroElementFunction(EmptyElement, ZeroElement);
+					continue;
+				}
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex));
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex + 1));
 				ZeroElementFunction(EmptyElement, ZeroElement);
@@ -1126,9 +1226,13 @@ namespace Q_A {
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End));
 		unsigned int LazyNumber = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_LazyNumber));
 
+
+		// 退出判定：图中无"任务"——处理中/可处理/挂起三链均空才终止。
+		// 挂起节点是待替换的任务，必须计入（否则自举主循环首轮后即被
+		// 误判排空）；不可处理链是终态残留，不阻塞退出。
 		if (LazyNumber == End ||
 			(GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedF)) == UINT_MAX &&
-				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableF)) == UINT_MAX &&
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_PendingF)) == UINT_MAX &&
 				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableF)) == UINT_MAX)) {
 			GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState))
 				= PDZRecursionStateCode::PDZ_End;
@@ -1295,6 +1399,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroConstructQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 
 		Element QFMElement;
@@ -1308,6 +1413,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroConstructRecursionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
 		using namespace QuestionFlowMap_Struct;
@@ -1349,6 +1455,7 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroZeroRecursionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZRecursionStateCode::PDZ_AskReplace;

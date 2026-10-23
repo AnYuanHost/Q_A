@@ -111,6 +111,13 @@ namespace Q_A {
 
 	extern Map CoreKRSReadBaseInformationElementTable;
 
+	// ReadBaseInformationMapTable：Domain={KRSOffset UInt, 字典, 登记超索引, EES}，
+	// Range=映射符号表实例超索引（拷贝）。经登记项 BaseInformation 槽读基础信息实例
+	// 并取 CoreKRSMapTable 槽质料。未登记/未挂接抛异常。
+	bool CoreKRSReadBaseInformationMapTableFunction(Element& Domain, Element& Range);
+
+	extern Map CoreKRSReadBaseInformationMapTable;
+
 	// LoadElementTable：Domain={KRSOffset UInt, 字典, 登记超索引, EES, WinDll, 符号表实例SI}，
 	// Range=DllElementManager（拥有）。读符号表实例 CannedData 流重建 DEM，并按 WinDll 重解析
 	// 每个符号（GetProcAddress）。

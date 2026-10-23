@@ -60,6 +60,7 @@ Bootstrap 是独立插件——拥有**自己的私有意向性超索引体系**
 - 槽码沿用旧体系（`SBIIAOI=1`…`ISIAI=39`）
 - 新增 `BootstrapSIID = 40`（插件私有知识库对象字典自身超索引）
 - 新增 `BootstrapKRSM = 41`（插件在 `CoreKRSManager` 的注册超索引）
+- 新增 `BootstrapInspireSolution = 0x8100`（「自举构建用解决方案」质性类型码，高区保留——SI=164096=0x28100，与内核 `0x81xx` 内部挂接质性同惯例，避开低位分配区间）。依赖自举构建的 KRS 在自身基础信息实例上以此质性挂接「字典意向性对象」SI（其 CannedData 槽存 SMIMD 序列化流=自举专用单节点父任务字典），详见 `04` 篇 §7。类型对象已落盘 `KRS/Bootstrap_KRS/164096.txt`（ShowStream=「自举构建用解决方案」），ISID 区间与页空序占用区间已同步追加；`CreateIntentionality_BootstrapInspireSolution` 供重建路径调用
 
 `SolutionBootstrap.cpp` 中全部 `using namespace BootstrapIntentionalitySuperIndex;`（32 处 `CreateIntentionality_SBI*`）已完成迁移。
 

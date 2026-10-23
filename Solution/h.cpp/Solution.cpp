@@ -1,4 +1,4 @@
-#include"Solution.h"
+﻿#include"Solution.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -110,6 +110,7 @@ namespace Q_A {
 
     bool SolutionReplaceKRSQuestionFlowMapFunction(Element& Domain, Element& Range)
     {
+        std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
         using namespace Solution_Struct;
         using namespace QuestionNode_Struct;
         using namespace QuestionNode_StateCode;
@@ -465,11 +466,50 @@ namespace Q_A {
             }
         }
 
+        // 防御：移除/新增地址可能因并发替换或构建异常而失效——
+        // 越界、页号超出页序、槽为空者一律跳过，避免解引用悬空页。
+        unsigned int QFEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
+        unsigned int QFPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
+        unsigned int QFPageNumber = GetEleOrderSize(GetEleOrder(Range, QFM_Order));
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
-            RemoveQuestionFlowMapNodeFunction(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), Domain);
+            unsigned int Addr = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI));
+            if (Addr == UINT_MAX || Addr >= QFEnd ||
+                (QFPageSize != 0 && Addr / QFPageSize >= QFPageNumber)) {
+                continue;
+            }
+            Element ChkNode;
+            GetUIntElement(UIntElement) = Addr;
+            GetEleOrder(ParaPair, 0) |= UIntElement;
+            GetEleOrder(ParaPair, 1) |= Range;
+            ReadQuestionFlowMapFunction(ParaPair, ChkNode);
+            bool ChkEmpty = NullElementSetTest(ChkNode, NullElementSet);
+            ZeroElementFunction(EmptyElement, ChkNode);
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+            if (ChkEmpty) {
+                continue;
+            }
+            RemoveQuestionFlowMapNodeFunction(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), Range);
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode)); midI++) {
+            unsigned int Addr = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI));
+            if (Addr == UINT_MAX || Addr >= QFEnd ||
+                (QFPageSize != 0 && Addr / QFPageSize >= QFPageNumber)) {
+                continue;
+            }
+            Element ChkNode;
+            GetUIntElement(UIntElement) = Addr;
+            GetEleOrder(ParaPair, 0) |= UIntElement;
+            GetEleOrder(ParaPair, 1) |= Range;
+            ReadQuestionFlowMapFunction(ParaPair, ChkNode);
+            bool ChkEmpty = NullElementSetTest(ChkNode, NullElementSet);
+            ZeroElementFunction(EmptyElement, ChkNode);
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+            if (ChkEmpty) {
+                continue;
+            }
             OrderAddQuestionFlowMapFunction(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), Range);
         }
 
@@ -563,6 +603,7 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, Solution_LoginElement), midI);
             GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, Solution_LoginElement), midI + 1);
 
+
             Map* EleTest = &GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Login));
 
             GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Login)).MapActive(
@@ -574,6 +615,7 @@ namespace Q_A {
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_LogoutElement)); midI += 2) {
             GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, Solution_LogoutElement), midI);
             GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, Solution_LogoutElement), midI + 1);
+
 
             GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Logout)).MapActive(
                 ParaPair,
@@ -594,16 +636,12 @@ namespace Q_A {
         using namespace QuestionNode_Struct;
         using namespace Solution_Struct;
 
-        Element ParaPair;
-        NewOrderedPairFunction(EmptyElement, ParaPair);
-
         SolutionLoginOutKRSElementEnvironmentSearcherFunction(Domain, Range);
 
         GetUIntElement(GetEleOrder(Domain, SolutionState)) = Solution_Replacing;
 
         if (!NullElementSetTest(GetEleOrder(Domain, Solution_RemoveNode), NullElementSet) ||
             !NullElementSetTest(GetEleOrder(Domain, Solution_AddNode), NullElementSet)) {
-
             SolutionReplaceKRSQuestionFlowMapFunction(Domain, GetEleOrder(Range, KRSPDZ_QuestionMap));
         }
 

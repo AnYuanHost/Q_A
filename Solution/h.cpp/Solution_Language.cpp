@@ -1,4 +1,4 @@
-#include"Solution_Language.h"
+﻿#include"Solution_Language.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"I_O/h.cpp/All_I_O.h"
@@ -2045,33 +2045,62 @@ namespace Q_A {
 	bool SolutionLanguageExplainManagerConstructAPNodeOrderFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLanguageNodeOrder_Struct;
 		using namespace QuestionNode_Struct;
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+		Element NodeAddress;
+		NewUIntElementFunction(EmptyElement, NodeAddress);
+
+		Element ActiveNode;
+
 		unsigned int midI;
+		unsigned int End;
 
 		unsigned int FirstANumber, FirstPNumber, SecoundANumber, SecoundPNumber;
 
 		FirstANumber = FirstPNumber = SecoundANumber = SecoundPNumber = 0;
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SL_FirstMap)); midI++) {
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMap), midI), AntecedentQuestionOrder), NullElementSet)) {
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMap), SLNO_Parameter), SLNO_End));
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(NodeAddress) = midI;
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, ActiveNode);
+
+			if (NullElementSetTest(GetEleOrder(ActiveNode, AntecedentQuestionOrder), NullElementSet)) {
 				FirstANumber++;
 			}
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMap), midI), PostQuestionOrder), NullElementSet)) {
+			if (NullElementSetTest(GetEleOrder(ActiveNode, PostQuestionOrder), NullElementSet)) {
 				FirstPNumber++;
 			}
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
 		}
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SL_SecoundMap)); midI++) {
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMap), midI), AntecedentQuestionOrder), NullElementSet)) {
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMap), SLNO_Parameter), SLNO_End));
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(NodeAddress) = midI;
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, ActiveNode);
+
+			if (NullElementSetTest(GetEleOrder(ActiveNode, AntecedentQuestionOrder), NullElementSet)) {
 				SecoundANumber++;
 			}
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMap), midI), PostQuestionOrder), NullElementSet)) {
+			if (NullElementSetTest(GetEleOrder(ActiveNode, PostQuestionOrder), NullElementSet)) {
 				SecoundPNumber++;
 			}
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
 		}
 
 		GetUIntElement(UIntElement) = FirstANumber;
@@ -2085,35 +2114,56 @@ namespace Q_A {
 
 		FirstANumber = FirstPNumber = SecoundANumber = SecoundPNumber = 0;
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SL_FirstMap)); midI++) {
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMap), midI), AntecedentQuestionOrder), NullElementSet)) {
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMap), SLNO_Parameter), SLNO_End));
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(NodeAddress) = midI;
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_FirstMap);
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, ActiveNode);
+
+			if (NullElementSetTest(GetEleOrder(ActiveNode, AntecedentQuestionOrder), NullElementSet)) {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_FirstMapANode), FirstANumber));
 				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_FirstMapANode), FirstANumber)) = midI;
-				
+
 				FirstANumber++;
 			}
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_FirstMap), midI), PostQuestionOrder), NullElementSet)) {
+			if (NullElementSetTest(GetEleOrder(ActiveNode, PostQuestionOrder), NullElementSet)) {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_FirstMapPNode), FirstPNumber));
 				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_FirstMapPNode), FirstPNumber)) = midI;
-				
+
 				FirstPNumber++;
 			}
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
 		}
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SL_SecoundMap)); midI++) {
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMap), midI), AntecedentQuestionOrder), NullElementSet)) {
+		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMap), SLNO_Parameter), SLNO_End));
+		for (midI = 0; midI < End; midI++) {
+			GetUIntElement(NodeAddress) = midI;
+
+			GetEleOrder(ParaOrder, 0) |= NodeAddress;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SL_SecoundMap);
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, ActiveNode);
+
+			if (NullElementSetTest(GetEleOrder(ActiveNode, AntecedentQuestionOrder), NullElementSet)) {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_SecoundMapANode), SecoundANumber));
 				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_SecoundMapANode), SecoundANumber)) = midI;
 
 				SecoundANumber++;
 			}
-			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_SecoundMap), midI), PostQuestionOrder), NullElementSet)) {
+			if (NullElementSetTest(GetEleOrder(ActiveNode, PostQuestionOrder), NullElementSet)) {
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_SecoundMapPNode), SecoundPNumber));
 				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, SL_APNode), SL_SecoundMapPNode), SecoundPNumber)) = midI;
 
 				SecoundPNumber++;
 			}
+
+			ZeroElementFunction(EmptyElement, ActiveNode);
 		}
+
+		ReleaseElementFunction(EmptyElement, ParaOrder);
+		ReleaseElementFunction(EmptyElement, NodeAddress);
 
 		return true;
 	}
@@ -2307,6 +2357,15 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
 			SelectSolutionLanguageParameterDictionariesFunction(ParaPair, Address);
 
+			if (GetUIntElement(Address) == UINT_MAX) {
+				// 纯注销参数等可不出现在 .lan 节点中——自动登记名记录。
+				LoginSolutionLanguageParameterDictionariesFunction(
+					LoginStream, GetEleOrder(Range, SL_MapParameter));
+				GetEleOrder(ParaPair, 0) |= LoginStream;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SL_MapParameter);
+				SelectSolutionLanguageParameterDictionariesFunction(
+					ParaPair, Address);
+			}
 			if (GetUIntElement(Address) == UINT_MAX) {
 				ReleaseElementFunction(EmptyElement, StringElement);
 
@@ -3498,8 +3557,6 @@ namespace Q_A {
 
 		Element ActiveSuperIndex;
 
-
-
 		ZeroElementFunction(EmptyElement, CoreKRSSuperIndex);
 		
 		return true;
@@ -3656,7 +3713,7 @@ namespace Q_A {
 			}
 
 			GetUIntElement(UIntElement) = PageSize * SLCD_OrderSize;
-			for (midI = 0; midI < GetEleOrderSize(NewOrder); midI++) {
+			for (; midI < GetEleOrderSize(NewOrder); midI++) {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
 			}
 
@@ -3665,6 +3722,7 @@ namespace Q_A {
 		}
 
 		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), End / PageSize), (End % PageSize) * SLCD_OrderSize + SLCD_Information));
+
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_End))++;
 

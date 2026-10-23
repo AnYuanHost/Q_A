@@ -1,0 +1,118 @@
+{
+}
+{
+    SolutionLanguageExplainManagerConstructAPNodeOrder
+    EmptyElement
+    CurSLM
+    Tractable
+
+    NewSolutionFactory
+    EmptyElement
+    SF
+    TraUntractable
+
+    SetSolutionFactorySolutionInformation
+    CurSLM
+    SF
+    TraUntractable
+
+    UIntGetQuoteElementOrder
+    ( Engine Zero )
+    QFMap
+    TraUntractable
+
+    SetSolutionFactoryQuestionFlowMap
+    QFMap
+    SF
+    TraUntractable
+
+    BootstrapSFLoadParameters
+    CurPackage
+    SF
+    TraUntractable
+
+    BootstrapFillInspireContext
+    CurSLM
+    SF
+    TraUntractable
+
+    SolutionFactoryNewSolution
+    EmptyElement
+    SF
+    TraUntractable
+
+    SetSolutionFactoryAddressManager
+    ACM
+    SF
+    TraUntractable
+
+    SolutionFactoryAskAddress
+    EmptyElement
+    SF
+    TraUntractable
+
+    SolutionFactoryConstructSecoundNodeOrder
+    EmptyElement
+    SF
+    TraUntractable
+
+    SolutionFactorySetSolutionInformation
+    EmptyElement
+    SF
+    TraUntractable
+
+    SolutionFactoryConstructLoginOut
+    EmptyElement
+    SF
+    TraUntractable
+
+    SolutionFactoryGetSolution
+    SF
+    Solution
+    TraUntractable
+
+    BootstrapAdoptSolutionKeys
+    EmptyElement
+    Solution
+    TraUntractable
+
+    UIntNewElementOrder
+    One
+    RmOrd
+    TraUntractable
+
+    CopyElement
+    CurNodeAddr
+    NodeCopy
+    TraUntractable
+
+    UIntPutElementOrder
+    ( NodeCopy Zero )
+    RmOrd
+    TraUntractable
+
+    UIntPutElementOrder
+    ( RmOrd RemoveIdx )
+    Solution
+    TraUntractable
+
+    UIntGetQuoteElementOrder
+    ( Engine SMIdx )
+    SolMgr
+    TraUntractable
+
+    LoginKRSSolutionManager
+    Solution
+    SolMgr
+    TraUntractable
+
+    BootstrapInspireRearm
+    ( Engine ConstructKey SkipOrder )
+    Rearmed
+    TraUntractable
+
+    BootstrapClearBool
+    BuildBusy
+    RSTB
+    TraUntractable
+}

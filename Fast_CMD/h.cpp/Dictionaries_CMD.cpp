@@ -9,6 +9,8 @@
 
 #include"KRS_Lib/h.cpp/All_KRS_Lib.h"
 #include"Language/h.cpp/All_Language.h"
+#include"MapSearcher/h.cpp/All_MapSearcher.h"
+#include"Question_Answer/h.cpp/Q_A_Base.h"
 
 #include"Intentionality_CMD.h"
 
@@ -75,7 +77,10 @@ namespace Q_A {
 			catch (Element&) {
 				// EES 中无法读取时仍应尝试注销：管理器占用标记独立于可读性。
 			}
-			if (!NullElementSetTest(Object, NullElementSet)) {
+			// 仅意向性对象（[0] 为序偶表）才遍历质料链；ISM 管理器对象等
+			// 非意向性对象不误解析其内部结构。
+			if (!NullElementSetTest(Object, NullElementSet) &&
+				IntentionalityObjectSetTest(Object, IntentionalityObjectSet)) {
 
 			Element CannedQuality;
 			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
@@ -121,6 +126,9 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, CannedQuality);
 			ReleaseElementFunction(EmptyElement, ShowQuality);
 			ZeroElementFunction(EmptyElement, Object);
+			}
+			else {
+				ZeroElementFunction(EmptyElement, Object);
 			}
 
 			IntentionalityCMDRecursionLogoutFunction(SuperIndex, Domain);
@@ -1639,28 +1647,22 @@ namespace Q_A {
 		}
 
 		if (GetUIntElement(Index) == UINT_MAX) {
-			std::cout << "Core KRS Not Found.\n";
-
-			getchar();
-			getchar();
-
-			return true;
+			// 未登记仍继续执行对象清理：登记项可能已先行移除而意向性对象
+			// 残留在内核意向性管理中（孤儿对象清理路径）。
+			std::cout << "Core KRS Not Registered. Clean Orphan Intentionality Objects Only.\n";
 		}
 
-		unsigned int UInt;
-
-		std::cout << "Release The Intentionality Objects?\n";
-
-		std::cout << "1. Yes.\n";
-
-		std::cout << "2. No.\n";
-
-		std::cin >> UInt;
-
-		if (UInt == 1) {
-			// 以被注销的意向性字典为根节点，沿意向性结构递归释放所有意向性对象。
+		// 注销知识库时同步移除其相关意向性对象：以入口对象为根沿质料链
+		// 递归（启动信息实例/各类信息实例/依赖实例/符号表实例…），每对象
+		// 经 IntentionalityCMDRecursionLogout 归还内核管理器超索引并摘除
+		// EES 注册——不再询问，注销语义含对象清理。
+		{
 			Element Visited;
-			CoreKRSRecursionLogoutObject(Domain, KRSSuperIndex, Visited);
+			try {
+				CoreKRSRecursionLogoutObject(Domain, KRSSuperIndex, Visited);
+			}
+			catch (Element&) {
+			}
 
 			for (unsigned int midI = 0; midI < GetEleOrderSize(Visited); midI++) {
 				ReleaseElementFunction(EmptyElement, GetEleOrder(Visited, midI));
@@ -1668,8 +1670,11 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, Visited);
 		}
 
-		LogoutCoreKRSDictionariesFunction(KRSSuperIndex, GetEleOrder(Range, 1));
-		LogoutCoreKRSManagerFunction(KRSSuperIndex, GetEleOrder(Range, 2));
+		if (GetUIntElement(Index) != UINT_MAX) {
+			LogoutCoreKRSDictionariesFunction(KRSSuperIndex, GetEleOrder(Range, 1));
+			LogoutCoreKRSManagerFunction(KRSSuperIndex, GetEleOrder(Range, 2));
+		}
+		ReleaseElementFunction(EmptyElement, Index);
 
 		ReleaseElementFunction(EmptyElement, KRSSuperIndex);
 
@@ -2254,7 +2259,10 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 					Element PutPair;
 					NewOrderedPairFunction(EmptyElement, PutPair);
 					GetEleOrder(PutPair, 0) |= EntrySuperIndex;
-					GetEleOrder(PutPair, 1) |= Cursor;
+					// Put 按 &= 移交槽内所有权：必须给深拷贝——
+					// 传 |= 视图会把 Cursor 的缓冲区搬进槽，随后
+					// Cursor 释放同一缓冲区导致槽悬垂（退出阶段堆损坏）。
+					CopyElementFunction(Cursor, GetEleOrder(PutPair, 1));
 					PutCoreKRSDictionariesBaseInformationFunction(PutPair, Dictionaries);
 					ReleaseElementFunction(EmptyElement, PutPair);
 
@@ -2289,6 +2297,208 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 	ReleaseElementFunction(EmptyElement, UIntElement);
 	ReleaseElementFunction(EmptyElement, ParaPair);
 }
+
+		// 解析登记项启动信息链 → DLL 信息实例（质性 65577）→ CannedData 地址流
+		// （拥有拷贝输出，调用方 Release）；链任一环节缺失返回 false。
+		static bool CoreKRSResolveKRSDllAddress(Element& Domain, Element& EntrySuperIndex,
+			Element& DllAddress)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			Element QualityElement;
+			Element InstanceSuperIndex;
+			Element Entry;
+			Element StartInfo;
+			Element InstanceObject;
+
+			bool Resolved = false;
+			try {
+				CoreKRSReadObject(Domain, EntrySuperIndex, Entry);
+				GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDExecuteInformation;
+				UIntToSuperIndexFunction(UIntElement, QualityElement);
+				if (CoreKRSReadSlotInstance(QualityElement, Entry, InstanceSuperIndex)) {
+					CoreKRSReadObject(Domain, InstanceSuperIndex, StartInfo);
+					ReleaseElementFunction(EmptyElement, InstanceSuperIndex);
+
+					ReleaseElementFunction(EmptyElement, QualityElement);
+					GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + CoreKRSDllInformationType;
+					UIntToSuperIndexFunction(UIntElement, QualityElement);
+					if (CoreKRSReadSlotInstance(QualityElement, StartInfo, InstanceSuperIndex)) {
+						CoreKRSReadObject(Domain, InstanceSuperIndex, InstanceObject);
+						ReleaseElementFunction(EmptyElement, InstanceSuperIndex);
+						ReleaseElementFunction(EmptyElement, QualityElement);
+						GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+						UIntToSuperIndexFunction(UIntElement, QualityElement);
+						Resolved = CoreKRSReadSlotInstance(QualityElement, InstanceObject, DllAddress);
+						ZeroElementFunction(EmptyElement, InstanceObject);
+					}
+					ZeroElementFunction(EmptyElement, StartInfo);
+				}
+			}
+			catch (Element&) {
+			}
+
+			ReleaseElementFunction(EmptyElement, QualityElement);
+			ReleaseElementFunction(EmptyElement, InstanceSuperIndex);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			ZeroElementFunction(EmptyElement, Entry);
+			ZeroElementFunction(EmptyElement, StartInfo);
+			ZeroElementFunction(EmptyElement, InstanceObject);
+			return Resolved;
+		}
+
+		// 按已解析的 DllElementManager 符号清单构造通用映射检索器：
+		// UMS={表实例SI, [{符号名流(深拷贝), Map元素视图(DLL内对象指针)}*N], {N}}。
+		// Map 槽是借用视图（ReleaseUniversalMapSearcher 只释放偶数键槽，不触及 Map 槽）。
+		static void CoreKRSConstructMapUMS(Element& DEM, Element& TableSI, Element& UMS)
+		{
+			using namespace DllElementManager_Struct;
+			using namespace UniversalMapSearcher_Struct;
+
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, UMS);
+
+			CopyElementFunction(TableSI, GetEleOrder(UMS, UMS_SuperIndex));
+
+			unsigned int Number = GetUIntElement(GetEleOrder(GetEleOrder(DEM, DEM_Parameter), DEM_End));
+			GetUIntElement(UIntElement) = Number << 1;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(UMS, UMS_Order));
+			for (unsigned int midI = 0; midI < Number; midI++) {
+				Element& Order = GetEleOrder(DEM, DEM_Order);
+				CopyElementFunction(GetEleOrder(Order, midI * DEM_OrderSize + DEM_Information),
+					GetEleOrder(GetEleOrder(UMS, UMS_Order), midI << 1));
+				GetEleOrder(GetEleOrder(UMS, UMS_Order), (midI << 1) | 0x1) |=
+					GetEleOrder(Order, midI * DEM_OrderSize + DEM_Element);
+			}
+
+			GetUIntElement(UIntElement) = 1;
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(UMS, UMS_Parameter));
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UMS, UMS_Parameter), UMS_Number));
+			GetUIntElement(GetEleOrder(GetEleOrder(UMS, UMS_Parameter), UMS_Number)) = Number;
+
+			ReleaseElementFunction(EmptyElement, UIntElement);
+		}
+
+		// 挂载桥接：登记项 Dll 槽装填（启动信息链解析 DLL 地址 → LoadLibrary），
+		// UMap 槽装填（基础信息实例 CoreKRSMapTable 槽 → 符号表实例 CannedData →
+		// DEM 重建 + GetProcAddress 重解析 → 通用映射检索器），并把检索器登录进
+		// 全局 UMSO（KRSPDZ_UMapSet 派发路径）。幂等：槽已装填即跳过；
+		// 无 DLL/无映射符号表的知识库属合法形态，任一环节缺失静默略过。
+		static void CoreKRSBridgeKRSMaps(Element& Domain, Element& EntrySuperIndex,
+			Element& Dictionaries, unsigned int KRSOffset)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
+
+			Element Index;
+			NewUIntElementFunction(EmptyElement, Index);
+			GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+			GetEleOrder(ParaPair, 1) |= Manager;
+			SelectCoreKRSManagerFunction(ParaPair, Index);
+			if (GetUIntElement(Index) == UINT_MAX) {
+				ReleaseElementFunction(EmptyElement, Index);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				ReleaseElementFunction(EmptyElement, ParaPair);
+				return;
+			}
+
+			// Dll 槽：空则解析启动信息链 DLL 地址并 LoadLibrary 装入。
+			Element DllView;
+			ZeroElementFunction(EmptyElement, DllView);
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) |= Manager;
+			ReadCoreKRSManagerDllFunction(ParaPair, DllView);
+			if (NullElementSetTest(DllView, NullElementSet)) {
+				Element DllAddress;
+				ZeroElementFunction(EmptyElement, DllAddress);
+				if (CoreKRSResolveKRSDllAddress(Domain, EntrySuperIndex, DllAddress) &&
+					!NullElementSetTest(DllAddress, NullElementSet) && DllAddress.Size > 1) {
+					Element WinDll;
+					NewWinDllFunction(EmptyElement, WinDll);
+					LoadWinDllFunction(DllAddress, WinDll);
+					if (GetWinDllElement(WinDll) != 0) {
+						GetEleOrder(ParaPair, 0) |= Index;
+						GetEleOrder(ParaPair, 1) &= WinDll;
+						PutCoreKRSManagerDllFunction(ParaPair, Manager);
+					}
+					else {
+						ReleaseElementFunction(EmptyElement, WinDll);
+					}
+				}
+				ZeroElementFunction(EmptyElement, DllAddress);
+
+				ZeroElementFunction(EmptyElement, DllView);
+				GetEleOrder(ParaPair, 0) |= Index;
+				GetEleOrder(ParaPair, 1) |= Manager;
+				ReadCoreKRSManagerDllFunction(ParaPair, DllView);
+			}
+
+			// UMap 槽：空且 Dll 已就位 → 映射符号表 → UMS → 槽与全局 UMSO。
+			Element UMapView;
+			ZeroElementFunction(EmptyElement, UMapView);
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) |= Manager;
+			ReadCoreKRSManagerUMapFunction(ParaPair, UMapView);
+			if (NullElementSetTest(UMapView, NullElementSet) &&
+				!NullElementSetTest(DllView, NullElementSet)) {
+				try {
+					Element OffsetUInt;
+					NewUIntElementFunction(EmptyElement, OffsetUInt);
+					GetUIntElement(OffsetUInt) = KRSOffset;
+
+					Element ParaOrder;
+					GetUIntElement(UIntElement) = 6;
+					UIntNewElementOrderFunction(UIntElement, ParaOrder);
+					GetEleOrder(ParaOrder, 0) |= OffsetUInt;
+					GetEleOrder(ParaOrder, 1) |= Dictionaries;
+					GetEleOrder(ParaOrder, 2) |= EntrySuperIndex;
+					GetEleOrder(ParaOrder, 3) |= GetEleOrder(Domain, Environment::EES);
+
+					Element TableSI;
+					ZeroElementFunction(EmptyElement, TableSI);
+					CoreKRSReadBaseInformationMapTableFunction(ParaOrder, TableSI);
+					if (!NullElementSetTest(TableSI, NullElementSet)) {
+						GetEleOrder(ParaOrder, 4) |= DllView;
+						GetEleOrder(ParaOrder, 5) |= TableSI;
+
+						Element DEM;
+						CoreKRSLoadElementTableFunction(ParaOrder, DEM);
+
+						Element UMS;
+						CoreKRSConstructMapUMS(DEM, TableSI, UMS);
+						Element UMS2;
+						CoreKRSConstructMapUMS(DEM, TableSI, UMS2);
+
+						ReleaseDllElementManagerFunction(EmptyElement, DEM);
+
+						GetEleOrder(ParaPair, 0) |= Index;
+						GetEleOrder(ParaPair, 1) &= UMS;
+						PutCoreKRSManagerUMapFunction(ParaPair, Manager);
+
+						LoginUniversalMapSearcherOrderFunction(UMS2, UniversalMapSearcherElement);
+					}
+					ReleaseElementFunction(EmptyElement, TableSI);
+					ReleaseElementFunction(EmptyElement, ParaOrder);
+					ReleaseElementFunction(EmptyElement, OffsetUInt);
+				}
+				catch (Element&) {
+				}
+			}
+
+			ZeroElementFunction(EmptyElement, UMapView);
+			ZeroElementFunction(EmptyElement, DllView);
+			ReleaseElementFunction(EmptyElement, Index);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+		}
 
 		//   ContextSI（独立语境超索引元素，调用方持有并释放）。
 		// 返回 false = 链不可解析（如内核自身占位登记），ISID/ContextSI 可能部分初始化。
@@ -2358,6 +2568,9 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				ZeroElementFunction(EmptyElement, ContextSI);
 				ContextSI &= ContextCopy;
 			}
+
+			// 通用映射桥接：管理器 Dll 槽装载、UMap 槽构建映射检索器并登录全局 UMSO。
+			CoreKRSBridgeKRSMaps(Domain, EntrySuperIndex, Dictionaries, KRSOffset);
 
 			return true;
 		}
@@ -3809,6 +4022,62 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 	}
 
 	Map UpdateCoreKRSManagement(&ElementOrderSet, &NullElementSet, UpdateCoreKRSManagementFunction);
+
+	// 自举构建字典管理装载分派：经 ESMLib 名称序把插件编排 Map
+	// "BootstrapLoadInspireDictionaries" 解析为元素并激活（Domain 组装为
+	// {CoreKRSDictionaries 视图, EES 视图}）。插件侧确保固定语境与
+	// Inspire BSDM 注册存在并逐库装载特殊解决方案字典。
+	// 名称未解析/指针槽未桥接时静默跳过——桥接就位后即自动生效。
+	bool BootstrapInspireDictionariesDispatchFunction(Element& Domain, Element& Range)
+	{
+		GetUIntElement(Range) = 0;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element NameElement;
+		GetUIntElement(UIntElement) = sizeof("BootstrapLoadInspireDictionaries");
+		ResizeElementFunction(UIntElement, NameElement);
+		memcpy_s(NameElement.KeySpace, NameElement.Size,
+			"BootstrapLoadInspireDictionaries", NameElement.Size);
+
+		Element MapSuperIndex;
+		ElementNameToSuperIndexRQFunction(NameElement, MapSuperIndex);
+		ReleaseElementFunction(EmptyElement, NameElement);
+		if (NullElementSetTest(MapSuperIndex, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
+		Element MapElement;
+		SuperIndexToElementRQFunction(MapSuperIndex, MapElement);
+		ReleaseElementFunction(EmptyElement, MapSuperIndex);
+		if (NullElementSetTest(MapElement, NullElementSet) ||
+			MapElement.KeySpace == nullptr) {
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
+		Element LoadDomain;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, LoadDomain);
+		GetEleOrder(LoadDomain, 0) |= GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		GetEleOrder(LoadDomain, 1) |= GetEleOrder(Domain, Environment::EES);
+
+		try {
+			GetMapElement(MapElement).MapActive(LoadDomain, Range);
+		}
+		catch (Element&) {
+		}
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(LoadDomain, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(LoadDomain, 1));
+		ReleaseElementFunction(EmptyElement, LoadDomain);
+		ZeroElementFunction(EmptyElement, MapElement);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+
+		return true;
+	}
 
 	// 三级语境质性校验：检测质性超索引是否可在自身所在语境、系统内核
 	// 知识库语境、自身登记项依赖的知识库语境中被查询到。

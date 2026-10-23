@@ -1,0 +1,18 @@
+{
+}
+{
+	BootstrapCatchInspire
+	( Engine BSDM )
+	( BCR )
+	Tractable
+
+	BootstrapConstructSolution
+	( BCR Engine ACM )
+	( Produced )
+	TraUntractable
+
+	BootstrapInspireRearm
+	( Engine LoopKey )
+	( Rearmed )
+	TraUntractable
+}

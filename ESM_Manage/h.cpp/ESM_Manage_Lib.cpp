@@ -1,4 +1,4 @@
-#include"ESM_Manage_Lib.h"
+﻿#include"ESM_Manage_Lib.h"
 #include"DL_KRS/h.cpp/All_DL_KRS.h"
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
@@ -1750,6 +1750,42 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 8;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 20));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 20).KeySpace, 8, (char*)"BoolXOR", 8);
+			GetUIntElement(UIntElement) = 35;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 21));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 21).KeySpace, 35, (char*)"BootstrapAttachInspireDictionaries", 35);
+			GetUIntElement(UIntElement) = 37;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 22));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 22).KeySpace, 37, (char*)"BootstrapBranchControlDefragmentTest", 37);
+			GetUIntElement(UIntElement) = 32;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 23));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 23).KeySpace, 32, (char*)"BootstrapBranchControlLoginTest", 32);
+			GetUIntElement(UIntElement) = 33;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 24));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 24).KeySpace, 33, (char*)"BootstrapBranchControlLogoutTest", 33);
+			GetUIntElement(UIntElement) = 33;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 25));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 25).KeySpace, 33, (char*)"BootstrapBranchControlNormalTest", 33);
+			GetUIntElement(UIntElement) = 34;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 26));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 26).KeySpace, 34, (char*)"BootstrapBranchControlReleaseTest", 34);
+			GetUIntElement(UIntElement) = 22;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 27));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 27).KeySpace, 22, (char*)"BootstrapCatchInspire", 22);
+			GetUIntElement(UIntElement) = 27;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 28));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 28).KeySpace, 27, (char*)"BootstrapConstructSolution", 27);
+			GetUIntElement(UIntElement) = 33;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 29));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 29).KeySpace, 33, (char*)"BootstrapEmptyParentDictionaries", 33);
+			GetUIntElement(UIntElement) = 33;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 30));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 30).KeySpace, 33, (char*)"BootstrapLoadInspireDictionaries", 33);
+			GetUIntElement(UIntElement) = 22;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 31));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 31).KeySpace, 22, (char*)"BootstrapMatchInspire", 22);
+			GetUIntElement(UIntElement) = 33;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 32));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 32).KeySpace, 33, (char*)"BootstrapReadInspireDictionaries", 33);
 			GetUIntElement(UIntElement) = 23;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 33));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 33).KeySpace, 23, (char*)"CBlankCharacterANSISet", 23);
@@ -2452,9 +2488,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 45;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 266));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 266).KeySpace, 45, (char*)"InformationToIntentionalitySuperIndexManager", 45);
-			GetUIntElement(UIntElement) = 38;
+			GetUIntElement(UIntElement) = 41;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 267));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 267).KeySpace, 38, (char*)"InformationToSolutionMapInformationOrder", 38);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 267).KeySpace, 41, (char*)"InformationToSolutionMapInformationOrder", 41);
 			GetUIntElement(UIntElement) = 57;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 268));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 268).KeySpace, 57, (char*)"InformationToSolutionMatchInformationManagerDictionaries", 57);
@@ -2503,9 +2539,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 36;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 283));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 283).KeySpace, 36, (char*)"IntentionalityAscenderOrderToStream", 36);
-			GetUIntElement(UIntElement) = 47;
+			GetUIntElement(UIntElement) = 60;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 284));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 284).KeySpace, 47, (char*)"IntentionalityObjectConstructSolutionLanguageExplainManager", 47);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 284).KeySpace, 60, (char*)"IntentionalityObjectConstructSolutionLanguageExplainManager", 60);
 			GetUIntElement(UIntElement) = 25;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 285));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 285).KeySpace, 25, (char*)"IntentionalityEmptyOrder", 25);
@@ -2566,9 +2602,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 47;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 304));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 304).KeySpace, 47, (char*)"IntentionalitySuperIndexManagerUpdateParameter", 47);
-			GetUIntElement(UIntElement) = 49;
+			GetUIntElement(UIntElement) = 46;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 305));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 305).KeySpace, 49, (char*)"IntentionalitySuperIndexManagerWeightedScreen", 49);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 305).KeySpace, 46, (char*)"IntentionalitySuperIndexManagerWeightedScreen", 46);
 			GetUIntElement(UIntElement) = 30;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 306));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 306).KeySpace, 30, (char*)"IntentionalitySuperIndexOrder", 30);
@@ -3235,9 +3271,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 22;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 529));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 529).KeySpace, 22, (char*)"PollingDrivenZeroPush", 22);
-			GetUIntElement(UIntElement) = 33;
+			GetUIntElement(UIntElement) = 34;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 530));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 530).KeySpace, 33, (char*)"PollingDrivenZeroRecursionReplace", 33);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 530).KeySpace, 34, (char*)"PollingDrivenZeroRecursionReplace", 34);
 			GetUIntElement(UIntElement) = 31;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 531));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 531).KeySpace, 31, (char*)"PollingDrivenZeroRecursionPush", 31);
@@ -3505,9 +3541,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 39;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 619));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 619).KeySpace, 39, (char*)"ReadSolutionLevelMatchInformationOrder", 39);
-			GetUIntElement(UIntElement) = 49;
+			GetUIntElement(UIntElement) = 48;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 620));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 620).KeySpace, 49, (char*)"ReadSolutionMatchInformationManagerDictionaries", 49);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 620).KeySpace, 48, (char*)"ReadSolutionMatchInformationManagerDictionaries", 48);
 			GetUIntElement(UIntElement) = 29;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 621));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 621).KeySpace, 29, (char*)"ReadSuperIndexIn8BitSearcher", 29);
@@ -3862,9 +3898,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 23;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 738));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 738).KeySpace, 23, (char*)"RetainSuperIndexSubEES", 23);
-			GetUIntElement(UIntElement) = 32;
+			GetUIntElement(UIntElement) = 28;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 739));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 739).KeySpace, 32, (char*)"SMFRMFLevelAddressCalculate", 32);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 739).KeySpace, 28, (char*)"SMFRMFLevelAddressCalculate", 28);
 			GetUIntElement(UIntElement) = 28;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 740));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 740).KeySpace, 28, (char*)"SMFRMFLevelAddressFirstTest", 28);
@@ -4222,9 +4258,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 27;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 861));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 861).KeySpace, 27, (char*)"SolutionFactoryNewSolution", 27);
-			GetUIntElement(UIntElement) = 46;
+			GetUIntElement(UIntElement) = 47;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 862));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 862).KeySpace, 46, (char*)"SolutionFactorySecoundNodeOrderInlinkConstruct", 46);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 862).KeySpace, 47, (char*)"SolutionFactorySecoundNodeOrderInlinkConstruct", 47);
 			GetUIntElement(UIntElement) = 41;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 863));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 863).KeySpace, 41, (char*)"SolutionFactorySecoundNodeStateConstruct", 41);
@@ -4321,9 +4357,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 29;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 894));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 894).KeySpace, 29, (char*)"SolutionMapMatchOrderOutTest", 29);
-			GetUIntElement(UIntElement) = 41;
+			GetUIntElement(UIntElement) = 38;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 895));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 895).KeySpace, 41, (char*)"SolutionMapMatchAddressOrderStartTest", 41);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 895).KeySpace, 38, (char*)"SolutionMapMatchAddressOrderStartTest", 38);
 			GetUIntElement(UIntElement) = 21;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 896));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 896).KeySpace, 21, (char*)"SolutionMatchFactory", 21);
@@ -4348,9 +4384,9 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 43;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 903));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 903).KeySpace, 43, (char*)"SolutionMatchInformationOrderToInformation", 43);
-			GetUIntElement(UIntElement) = 36;
+			GetUIntElement(UIntElement) = 35;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 904));
-			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 904).KeySpace, 36, (char*)"SolutionMatchParameterDictionaries", 36);
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 904).KeySpace, 35, (char*)"SolutionMatchParameterDictionaries", 35);
 			GetUIntElement(UIntElement) = 30;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 905));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 905).KeySpace, 30, (char*)"SolutionMatchParameterPackage", 30);
@@ -4762,6 +4798,15 @@ namespace Q_A {
 
 		while (1) {
 			if (Start >= End) {
+				// 名称表存在逆序与空槽，二分可能误判方向——失败时线性兜底。
+				for (Index = 0; Index < LibElementNumber; Index++) {
+					GetEleOrder(StringPair, 1) |= GetEleOrder(ESM_Lib_NameOrder, Index);
+					ElementEqualFunction(StringPair, BoolState);
+					if (GetBoolElement(BoolState)) {
+						GetUIntElement(Range) = Index;
+						return true;
+					}
+				}
 				GetUIntElement(Range) = UINT_MAX;
 				return false;
 			}

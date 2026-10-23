@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
 
 namespace Q_A {
@@ -56,6 +56,7 @@ namespace Q_A {
 			constexpr unsigned int BSDM_ExpandSize		= 2;
 			constexpr unsigned int BSDM_RetainSize		= 3;
 			constexpr unsigned int BSDM_EmptyNumber	= 4;
+			constexpr unsigned int BSDM_ParameterSize	= 5;
 
 		constexpr unsigned int BSDM_OrderSize		= 3;
 			constexpr unsigned int BSDM_DictionariesSuperIndex		= 0;
@@ -128,6 +129,198 @@ namespace Q_A {
 	bool ReleaseBootstrapSolutionDictionariesManagerFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseBootstrapSolutionDictionariesManager;
+
+	// Empty-parent-task dictionaries (BEPD): paged solution dictionary for
+	// empty parent tasks. Entry = <SolutionSuperIndex, AllowLoad(Bool), SolutionInformation>.
+	// Match semantics: an entry is a candidate iff AllowLoad == true.
+	namespace BootstrapEmptyParentDictionaries_Struct {
+		constexpr unsigned int BEPD_Order			= 0;
+		constexpr unsigned int BEPD_Parameter		= 1;
+			constexpr unsigned int BEPD_PageSize			= 0;
+			constexpr unsigned int BEPD_End					= 1;
+			constexpr unsigned int BEPD_ExpandSize			= 2;
+			constexpr unsigned int BEPD_RetainSize			= 3;
+			constexpr unsigned int BEPD_EmptyNumber			= 4;
+
+		constexpr unsigned int BEPD_OrderSize		= 3;
+			constexpr unsigned int BEPD_SuperIndex				= 0;
+			constexpr unsigned int BEPD_AllowLoad				= 1;
+			constexpr unsigned int BEPD_SolutionInformation		= 2;
+	}
+
+	bool BootstrapEmptyParentDictionariesTest(Element& Ele, Set& S);
+
+	extern Set BootstrapEmptyParentDictionaries;
+
+	bool NewBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map NewBootstrapEmptyParentDictionaries;
+
+	bool LoginBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginBootstrapEmptyParentDictionaries;
+
+	bool LogoutBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutBootstrapEmptyParentDictionaries;
+
+	bool SortBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SortBootstrapEmptyParentDictionaries;
+
+	bool SelectBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map SelectBootstrapEmptyParentDictionaries;
+
+	bool ReadBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadBootstrapEmptyParentDictionaries;
+
+	bool SetBootstrapEmptyParentAllowLoadFunction(Element& Domain, Element& Range);
+
+	extern Map SetBootstrapEmptyParentAllowLoad;
+
+	bool ReleaseBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReleaseBootstrapEmptyParentDictionaries;
+
+	// BSDMDM adapter maps: expose each dictionary class through the uniform
+	// 6-slot cursor interface (Read/NewAddress/NextAddress/ReleaseAddress/OutTest/Release).
+	// BEPD adapter:
+	bool BEPDDMReadFunction(Element& Domain, Element& Range);
+	extern Map BEPDDMRead;
+	bool BEPDDMNewAddressFunction(Element& Domain, Element& Range);
+	extern Map BEPDDMNewAddress;
+	bool BEPDDMNextAddressFunction(Element& Domain, Element& Range);
+	extern Map BEPDDMNextAddress;
+	bool BEPDDMReleaseAddressFunction(Element& Domain, Element& Range);
+	extern Map BEPDDMReleaseAddress;
+	bool BEPDDMOutTestFunction(Element& Domain, Element& Range);
+	extern Map BEPDDMOutTest;
+	bool BEPDDMReleaseFunction(Element& Domain, Element& Range);
+	extern Map BEPDDMRelease;
+
+	bool GetBEPDDictionariesMapFunction(Element& Domain, Element& Range);
+
+	extern Map GetBEPDDictionariesMap;
+
+	// SMIMD adapter:
+	bool SMIMDDMReadFunction(Element& Domain, Element& Range);
+	extern Map SMIMDDMRead;
+	bool SMIMDDMNewAddressFunction(Element& Domain, Element& Range);
+	extern Map SMIMDDMNewAddress;
+	bool SMIMDDMNextAddressFunction(Element& Domain, Element& Range);
+	extern Map SMIMDDMNextAddress;
+	bool SMIMDDMReleaseAddressFunction(Element& Domain, Element& Range);
+	extern Map SMIMDDMReleaseAddress;
+	bool SMIMDDMOutTestFunction(Element& Domain, Element& Range);
+	extern Map SMIMDDMOutTest;
+	bool SMIMDDMReleaseFunction(Element& Domain, Element& Range);
+	extern Map SMIMDDMRelease;
+
+	bool GetSMIMDDictionariesMapFunction(Element& Domain, Element& Range);
+
+	extern Map GetSMIMDDictionariesMap;
+
+	// Match-inspire domain: <QuestionFlowMap, NodeAddress, Dictionaries, DictionariesSuperIndex>
+	namespace BootstrapMatchInspireDomain_Struct {
+		constexpr unsigned int BMID_QuestionFlowMap			= 0;
+		constexpr unsigned int BMID_NodeAddress				= 1;
+		constexpr unsigned int BMID_Dictionaries			= 2;
+		constexpr unsigned int BMID_DictionariesSuperIndex	= 3;
+
+		constexpr unsigned int BMID_OrderSize				= 4;
+	}
+
+	// Match-inspire result entry: <DictionariesSuperIndex, SolutionSuperIndex, MatchPackage>
+	namespace BootstrapMatchInspireResult_Struct {
+		constexpr unsigned int BMIR_DictionariesSuperIndex	= 0;
+		constexpr unsigned int BMIR_SolutionSuperIndex		= 1;
+		constexpr unsigned int BMIR_MatchPackage			= 2;
+
+		constexpr unsigned int BMIR_OrderSize				= 3;
+	}
+
+	// Generic match-and-emit: dispatches on dictionary class.
+	// BEPD -> emits one result per entry whose AllowLoad is true (MatchPackage = SolutionInformation).
+	// SMIMD (single-node or complex parent dictionaries alike) -> runs the complex
+	// matcher per SMIM entry; on success MatchPackage = SMRP.
+	bool BootstrapMatchInspireFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapMatchInspire;
+
+	// Catch result entry: <NodeAddress, MatchOrder(BMIR order)>
+	namespace BootstrapCatchResult_Struct {
+		constexpr unsigned int BCR_NodeAddress	= 0;
+		constexpr unsigned int BCR_MatchOrder	= 1;
+		constexpr unsigned int BCR_MapInformation = 2;
+
+		constexpr unsigned int BCR_OrderSize	= 3;
+	}
+
+	// ==== 自举构建专用解法字典（Inspire BSDM）提交/装载协议 ====
+	// 专门提供给自举构建流程的特殊单节点父任务字典（用于替换匹配中判定、
+	// 选择以及解决方案工厂二次加工等启发性任务）：依赖自举构建的 KRS 在自身
+	// "知识库基础信息"实例上挂接质性 BootstrapInspireSolution
+	// （BSII::ISIOffset+0x8100），质料为该库内"字典意向性对象"超索引；
+	// 对象 CannedData 槽（提交方 offset+CannedData）存 SMIMD 序列化流。
+	// 装载时逐库检查该质性，命中即读对象 CannedData 重建 SMIMD，并作为一页
+	// （页键 = 字典对象超索引，操作表 = SMIMD 6 槽适配表）登录进自举专用 BSDM。
+
+	// BootstrapReadInspireDictionaries：单库检查+装载。
+	// Domain = {ContextSI, BaseInfoSI, EES, InspireBSDM}；
+	// Range 须为预建 UInt——本次新装载条数（0=无挂接/已装载/读取失败）。
+	namespace BootstrapReadInspireDictionaries_Struct {
+		constexpr unsigned int BRID_ContextSuperIndex		= 0;
+		constexpr unsigned int BRID_BaseInformationSI		= 1;
+		constexpr unsigned int BRID_EES					= 2;
+		constexpr unsigned int BRID_InspireDictionaries	= 3;
+
+		constexpr unsigned int BRID_OrderSize				= 4;
+	}
+
+	bool BootstrapReadInspireDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapReadInspireDictionaries;
+
+	// BootstrapLoadInspireDictionaries：先确保自举构建字典管理语境存在——
+	// 固定语境超索引 BootstrapInspireContext::ContextSI（SuperIndexSubEES 型）
+	// 下的固定项 DictionariesManagerSI 承载 Inspire BSDM 本体（幂等：
+	// 已注册则直接取回复用）；随后遍历 CoreKRSDictionaries 全部登记项，
+	// 对每项取 {ContextSI, BaseInfoSI} 调 BootstrapReadInspireDictionaries。
+	// 内核运行时新挂载的知识库再次调用本 Map 即完成增量登记。
+	// Domain = {CoreKRSDictionaries, EES}；
+	// Range 须为预建 UInt——新装载总条数。
+	namespace BootstrapLoadInspireDictionaries_Struct {
+		constexpr unsigned int BLID_CoreKRSDictionaries	= 0;
+		constexpr unsigned int BLID_EES					= 1;
+
+		constexpr unsigned int BLID_OrderSize				= 2;
+	}
+
+	bool BootstrapLoadInspireDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapLoadInspireDictionaries;
+
+	// BootstrapAttachInspireDictionaries：提交方挂接工具（KRS 侧）。
+	// 在给定语境中构造"字典意向性对象"（CannedData = SMIMD 序列化流）并写入
+	// 语境，再把 {BootstrapInspireSolution → DictObjSI} 质性序偶挂到基础信息
+	// 实例上。DictObjSI 由调用方按本库管理器预先分配；跨库质性在落盘时经
+	// 质性符号表符号化（要求 DependOrder 声明自举构建知识库依赖）。
+	// Domain = {ContextSI, BaseInfoSI, DictObjSI, SMIMD, EES}。
+	namespace BootstrapAttachInspireDictionaries_Struct {
+		constexpr unsigned int BAID_ContextSuperIndex		= 0;
+		constexpr unsigned int BAID_BaseInformationSI		= 1;
+		constexpr unsigned int BAID_DictionariesObjectSI	= 2;
+		constexpr unsigned int BAID_Dictionaries			= 3;
+		constexpr unsigned int BAID_EES					= 4;
+
+		constexpr unsigned int BAID_OrderSize				= 5;
+	}
+
+	bool BootstrapAttachInspireDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapAttachInspireDictionaries;
 
 	namespace BootstrapSDMLoginoutDictionaries_Struct {
 		constexpr unsigned int BSDMLD_Order			= 0;
@@ -216,9 +409,202 @@ namespace Q_A {
 
 	extern Map BootstrapCatchInspire;
 
+	// ==== 自举构建主循环：捕获→分派→再入 ====
+	// BootstrapConstructSolution（分派）：把一次捕获结果（BCR 序）逐条兑现为
+	// "专属解决方案工厂流程（不做二次加工参数）"产出的解决方案实例并装载进
+	// 系统解决方案管理（专用引擎 KRSPDZ_SolutionManager）。
+	// Domain = {CatchResult(BCR 序), KRSPDZ(专用引擎本体), AddressCreater(绑定
+	// 特殊问答流图的地址生成器)}——EES 由引擎 KRSPDZ_EES 槽取得。
+	// 逐 BCR 条目 {NodeAddress, MatchOrder(BMIR 序)}：逐 BMIR
+	// {DictSI, SolutionSI, MatchPackage}——
+	//   · 经 EES 探测字典对象 SI 所在语境 → 读解法档案对象 → 物化解释管理器
+	//     （SBRQAFM/SARQAFM/SRPI/SLIPI/SLOPI/SRCI 全套，槽质性按解法对象段偏移）；
+	//   · MatchPackage 为 SMRP 时（复杂匹配）把匹配期绑定的参数包并入
+	//     参数字典（跳过 NormalInformation 二次加工——绑定值已就位）；
+	//   · MatchPackage 为解释管理器时（BEPD 直连）直接使用；
+	//   · 工厂装配（NewSolution→AskAddress→ConstructSecoundNodeOrder→
+	//     ConstructLoginOut）→ Solution_RemoveNode = {节点地址}（单节点父任务）
+	//     → LoginKRSSolutionManager(专用引擎)；
+	// 单项失败跳过下一条；Range 为预建 UInt——成功登录的解数。
+	namespace BootstrapConstructSolution_Struct {
+		constexpr unsigned int BCS_CatchResult		= 0;
+		constexpr unsigned int BCS_KRSPDZ			= 1;
+		constexpr unsigned int BCS_AddressCreater	= 2;
+
+		constexpr unsigned int BCS_OrderSize			= 3;
+	}
+
 	bool BootstrapConstructSolutionFunction(Element& Domain, Element& Range);
 
 	extern Map BootstrapConstructSolution;
+
+	// BootstrapPostInspireQuestion：向特殊问答流图登录一个挂起的启发性父问题
+	// 节点（无执行映射，仅 MapInformation + 状态 Pending 的可匹配占位）。
+	// Domain = {KRSPDZ(专用引擎), MapInformation}；Range = 预建 UInt——新节点地址。
+	bool BootstrapPostInspireQuestionFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapPostInspireQuestion;
+
+	// ── 流水线脚本原语（MD/09-自举构建流水线-脚本化设计）─────────────────────
+
+	// BootstrapBuildKeyedSolution：按"节点键→解法SLM"对表部署流水线基础设施
+	// 任务——扫 BCR 读节点 MapInformation 与键比对，命中则以对应 SLM 参数元素
+	// 为匹配包走 BuildInspireSolution（SLM 槽经叶子 {语境,SI} 已解析为语境项）。
+	// Domain = {BCR, 键A, SLM_A, 键B, SLM_B, KRSPDZ, AddressCreater}；
+	// Range = 预建 UInt——成功部署数。
+	bool BootstrapBuildKeyedSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapBuildKeyedSolution;
+
+	// BootstrapSelectCatchItem：选首个"非跳过键"BCR 项（流水线分派用）。
+	// Domain = {BCR, 跳过键A, 跳过键B, KRSPDZ}；Range = {Item视图, Bool}。
+	bool BootstrapSelectCatchItemFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapSelectCatchItem;
+
+	// BootstrapPrepareConstructItem：判定可否替换并产出构造输入——
+	// 选首个 SMRP 包 BMIR（否则首个 SLM 包 BMIR），物化 SLM。
+	// Domain = {Item, KRSPDZ}；Range = {NodeAddr副本, 匹配包副本(仅SMRP),
+	// 物化SLM, Bool 可替换}。
+	bool BootstrapPrepareConstructItemFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapPrepareConstructItem;
+
+	// BootstrapSFLoadParameters：参数字典装载+二次加工（SMRP 并包/
+	// CopyParameterInformation+NormalInformation 双路分派）。
+	// Domain = 匹配包元素（可空）；Range = 工厂元素（就地改参数字典）。
+	bool BootstrapSFLoadParametersFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapSFLoadParameters;
+
+	// BootstrapFillInspireContext：SL_MPContext 拷贝+全参数填 Inspire 语境。
+	// Domain = SLM 元素；Range = 工厂元素（就地改语境字典）。
+	bool BootstrapFillInspireContextFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapFillInspireContext;
+
+	// BootstrapAdoptSolutionKeys：解法登录/登出键逐元素深拷贝（防 SF 释放悬空）。
+	// Domain 空；Range = 解法元素。
+	bool BootstrapAdoptSolutionKeysFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapAdoptSolutionKeys;
+
+	// BootstrapPostIf：脚本分支原语——Bool 为真时挂起一个 MapInformation=Key
+	// 的挂起节点。Domain = {KRSPDZ, Bool, Key}；Range = 预建 UInt——新地址。
+	bool BootstrapPostIfFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapPostIf;
+
+	// BootstrapInspireRearm：主循环再入门——特殊问答流图上仍存在挂起节点
+	// （未处理的启发性父问题）时，以给定 MapInformation 再登录一个挂起节点
+	// （主循环入口），供下一次捕获-分派迭代展开；无挂起则不再登录（图排空
+	// 后专用引擎自然 PDZ_End 终止）。
+	// Domain = {KRSPDZ(专用引擎), LoopNodeInformation}；Range = 预建 Bool——
+	// 是否登录了再入节点。
+	bool BootstrapInspireRearmFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapInspireRearm;
+
+	// BootstrapInspireWindDown：逐层退出第一层——特殊问答流图排空
+	// （无启发性挂起、Tractable 链仅余本节点）后按 APosted/BPosted
+	// 标志依次抛"收尾A/收尾B"键控节点，各自附挂循环再入节点；
+	// 全毕返回假（不再抛节点），末级由注销B置引擎 Exit 标志。
+	// Domain = {引擎, 循环键, 收尾A键, 收尾B键, 自身键, APosted,
+	//           ADone, BPosted, BDone}；Range = Bool。
+	bool BootstrapInspireWindDownFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapInspireWindDown;
+
+	// BootstrapWaitInspireDrain：排空门——自旋等在飞执行数降至阈值，
+	// 收尾解法链首用其保证后续释放节点运行时无并发迭代存活。
+	bool BootstrapWaitInspireDrainFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapWaitInspireDrain;
+
+	// BootstrapSetEngineExit：置引擎 KRSPDZ_Exit 标志（Bool，
+	// 初始为假）——标志为真时零轮询机主循环逐层退出。
+	// Domain = KRSPDZ 引擎元素。
+	bool BootstrapSetEngineExitFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapSetEngineExit;
+
+	// BootstrapSetBool：置 Bool 元素为真（收尾解法置完成标志）。
+	// Domain 为 Bool 元素本体（叶子就地写）。
+	bool BootstrapSetBoolFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapSetBool;
+
+	// BootstrapClearBool：置 Bool 为假——busy 信号量复位原语，
+	// 与 BuildKeyed 锁内 CAS 配对保证共享工作槽解法串行。
+	bool BootstrapClearBoolFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapClearBool;
+
+	// BootstrapReleaseByType：按类型释放元素——收尾解法以此释放
+	// 语境内积累的工作元素。已知复合类型走对应 Release*
+	// （SLM/SF/Solution/SMRP）；一般元素序递归释放子元素；
+	// 平铺元素直接 ReleaseElement。仅限拥有权元素，视图禁传。
+	// Domain 为待释放元素本体。
+	bool BootstrapReleaseByTypeFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapReleaseByType;
+
+	// BootstrapSettleCatchItem：分派结算——所选条目不可替换时，将其挂起
+	// 节点从 Pending 链摘除、置 QN_Untractable 并挂 Untractable 链尾，
+	// 使不可处理节点不再阻塞图排空/收尾推进。
+	// Domain = {KRSPDZ, Buildable(Bool), NodeAddr(UInt)}。
+	bool BootstrapSettleCatchItemFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapSettleCatchItem;
+
+	// BootstrapConstructInspireSolution：初始化用——不经捕获匹配，直接以
+	// 解法档案超索引物化解释管理器并装配登录（供初始化脚本生成主循环首体）。
+	// Domain = {SolutionSI, KRSPDZ(专用引擎), AddressCreater}；
+	// Range = 预建 UInt——成功登录的解数（0/1）。
+	namespace BootstrapConstructInspireSolution_Struct {
+		constexpr unsigned int BCIS_SolutionSI			= 0;
+		constexpr unsigned int BCIS_KRSPDZ				= 1;
+		constexpr unsigned int BCIS_AddressCreater		= 2;
+
+		constexpr unsigned int BCIS_OrderSize			= 3;
+	}
+
+	bool BootstrapConstructInspireSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapConstructInspireSolution;
+
+	// BootstrapDriveInspireEngine：驱动专用引擎递归主循环直到 PDZ_End
+	// （返回后特殊问答流图已排空——主循环终止）。
+	// Domain = {KRSPDZ(专用引擎)}。
+	bool BootstrapDriveInspireEngineFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapDriveInspireEngine;
+
+	// BootstrapConstructInspireSLMSolution：初始化用变体——匹配包直接是
+	// 内存中的解释管理器（脚本编译产物），不走档案物化。
+	// Domain = {解释管理器, KRSPDZ, AddressCreater}；Range = 产解计数 UInt。
+	bool BootstrapConstructInspireSLMSolutionFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapConstructInspireSLMSolution;
+
+	// 脚本名 → Map 私有检索集：编排 Map 名称未进 ESM_Lib_NameOrder
+	// （编译期扁平表整体移位不可行），经 KRSPDZ 私有映射检索器
+	// （KRSPDZ_PMapSet + 私有选择 Map）完成名称流 → Map 元素解析，
+	// 命中优先于通用检索器/ESMLib 链。
+	// BootstrapScriptMapSelect：Domain={MapInformation, PMapSet}，
+	// Range=命中的 Map 元素视图。
+	bool BootstrapScriptMapSelectFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapScriptMapSelect;
+
+	// 平铺 {名称流, Map元素}×N 序（进程级单例）。
+	extern Element BootstrapScriptPMapSet;
+
+	// BootstrapInstallScriptMapSet：在指定引擎上安装私有映射检索集
+	// （Domain 空，Range=KRSPDZ；幂等——PMapSet 槽非空跳过）。
+	bool BootstrapInstallScriptMapSetFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapInstallScriptMapSet;
 
 	namespace IntentionalityCreater {
 		bool FstreamReadInformationStructInformationFunction(Element& Domain, Element& Range);
@@ -236,6 +622,13 @@ namespace Q_A {
 		bool CreateIntentionality_SBIIAOIFunction(Element& Domain, Element& Range);
 
 		extern Map CreateIntentionality_SBIIAOI;
+
+		// "自举构建用解决方案"质性类型意向性对象（SI = ISIOffset+BootstrapInspireSolution）。
+		// 仅写一个序偶 {ShowStream → GBK 名称流}——高区保留质性类型无需 CannedData。
+		// 供自举知识库重建路径调用；已存在对象文件时调用将覆盖同名文件。
+		bool CreateIntentionality_BootstrapInspireSolutionFunction(Element& Domain, Element& Range);
+
+		extern Map CreateIntentionality_BootstrapInspireSolution;
 
 		bool CreateIntentionality_SBCNMIFunction(Element& Domain, Element& Range);
 

@@ -29,6 +29,7 @@ namespace Q_A {
 
 			constexpr unsigned int BISIOffset				= BootstrapIntentionalitySuperIndex::ISIOffset;	// 0x20000
 			constexpr unsigned int BCannedDataQuality		= BISIOffset + BootstrapIntentionalitySuperIndex::CannedData;	// 131074
+			constexpr unsigned int BInspireSolutionSI		= BISIOffset + BootstrapIntentionalitySuperIndex::BootstrapInspireSolution;	// 164096 自举构建用解决方案类型对象
 
 			const char* const KernelKRSFolder = "..\\..\\KRS\\KRS_Base\\";
 
@@ -258,11 +259,15 @@ namespace Q_A {
 			ReleaseObject(BootstrapDictObject);
 
 			unsigned int RangeCount = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0));
-			Test_Assert("ISID has exactly one range", RangeCount == 1);
+			Test_Assert("ISID has base-objects + type-object ranges", RangeCount == 2);
 			unsigned int RangeBegin = SuperIndexUInt(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 1));
 			unsigned int RangeEnd = SuperIndexUInt(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 2));
 			Test_Assert("ISID range covers Bootstrap base objects",
 				RangeBegin == BISIOffset && RangeEnd >= BISIOffset + 3);
+			unsigned int Range2Begin = SuperIndexUInt(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 3));
+			unsigned int Range2End = SuperIndexUInt(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 4));
+			Test_Assert("ISID second range = inspire-solution type object",
+				Range2Begin == BInspireSolutionSI && Range2End == BInspireSolutionSI);
 
 			// ===== 4. 管理者对象 → 页序 → 首存储页空序（仿 IntentionalityManageLoad） =====
 			Element ManagerObject;
@@ -328,27 +333,33 @@ namespace Q_A {
 
 			Test_Assert("empty order independent item = manager SI",
 				SuperIndexUInt(GetEleOrder(EmptyOrder, 1)) == RangeBegin);
-			Test_Assert("empty order occupied range = base objects",
+			Test_Assert("empty order occupied ranges cover all ISID ranges",
+				GetUIntElement(GetEleOrder(EmptyOrder, 0)) == RangeCount &&
 				SuperIndexUInt(GetEleOrder(EmptyOrder, 2)) == RangeBegin &&
-				SuperIndexUInt(GetEleOrder(EmptyOrder, 3)) == RangeEnd);
+				SuperIndexUInt(GetEleOrder(EmptyOrder, 3)) == RangeEnd &&
+				SuperIndexUInt(GetEleOrder(EmptyOrder, 4)) == Range2Begin &&
+				SuperIndexUInt(GetEleOrder(EmptyOrder, 5)) == Range2End);
 
 			ReleaseIntentionalityEmptyOrderFunction(EmptyElement, EmptyOrder);
 			ReleaseIntentionalitySuperIndexManagerFunction(EmptyElement, Manager);
 			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
 
-			// ===== 5. 逐对象装载 ISID 范围内全部对象 =====
+			// ===== 5. 逐对象装载 ISID 全部区间内对象 =====
 			bool AllLoaded = true;
-			for (unsigned int SI = RangeBegin; SI <= RangeEnd; SI++) {
-				Element Obj;
-				std::string ObjPath = Folder + "\\" + std::to_string(SI) + ".txt";
-				bool Ok = ReadObjectFile(ObjPath, Obj);
-				std::string Name = "load intentionality object " + std::to_string(SI);
-				Test_Assert(Name.c_str(), Ok);
-				if (Ok) {
-					ReleaseObject(Obj);
-				}
-				else {
-					AllLoaded = false;
+			const unsigned int Ranges[2][2] = { { RangeBegin, RangeEnd }, { Range2Begin, Range2End } };
+			for (unsigned int RI = 0; RI < RangeCount && RI < 2; RI++) {
+				for (unsigned int SI = Ranges[RI][0]; SI <= Ranges[RI][1]; SI++) {
+					Element Obj;
+					std::string ObjPath = Folder + "\\" + std::to_string(SI) + ".txt";
+					bool Ok = ReadObjectFile(ObjPath, Obj);
+					std::string Name = "load intentionality object " + std::to_string(SI);
+					Test_Assert(Name.c_str(), Ok);
+					if (Ok) {
+						ReleaseObject(Obj);
+					}
+					else {
+						AllLoaded = false;
+					}
 				}
 			}
 			Test_Assert("all ISID objects loadable", AllLoaded);

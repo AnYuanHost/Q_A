@@ -48,6 +48,15 @@ namespace Q_A {
 
 	extern Map LoadCoreKRSManagement;
 
+	// 自举构建字典管理装载分派：经 ESMLib 名称序把插件编排 Map
+	// "BootstrapLoadInspireDictionaries" 解析为元素并激活——
+	// 插件内部确保固定语境（BootstrapInspireContext::ContextSI）与
+	// Inspire BSDM 注册存在，并遍历 CoreKRSDictionaries 装载各库
+	// 挂接的特殊解决方案字典。名称未解析/指针槽未桥接时静默跳过
+	// （DLL 符号表桥接就位后自动生效），不视为主流程失败。
+	// Domain = Environment。Range 预建 UInt = 新装载条数（跳过时为 0）。
+	bool BootstrapInspireDictionariesDispatchFunction(Element& Domain, Element& Range);
+
 	// 内核知识库管理落盘：组装同上调 UpdateCoreKRSDictionariesCMD。
 	// Domain = Environment。
 	bool UpdateCoreKRSManagementFunction(Element& Domain, Element& Range);

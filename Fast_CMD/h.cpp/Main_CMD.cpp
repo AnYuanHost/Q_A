@@ -115,6 +115,18 @@ namespace Q_A {
 		// 依赖序装载内核知识库字典登记项并挂载各知识库语境（装载由 MainCMD 统一进行）。
 		LoadCoreKRSManagementFunction(Environment, EmptyElement);
 
+		// 自举构建字典管理装载：各 KRS 经基础信息实例挂接的特殊解决方案
+		// 字典注册进固定语境（BootstrapInspireContext）的 Inspire BSDM——
+		// 名称分派插件 Map，插件未桥接就位时静默跳过。
+		try {
+			Element InspireCount;
+			NewUIntElementFunction(EmptyElement, InspireCount);
+			BootstrapInspireDictionariesDispatchFunction(Environment, InspireCount);
+			ReleaseElementFunction(EmptyElement, InspireCount);
+		}
+		catch (Element&) {
+		}
+
 		MainCMDMainFunction(Environment, EmptyElement);
 
 		MainRecycleFunction(EmptyElement, Environment);

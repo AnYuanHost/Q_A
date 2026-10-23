@@ -167,7 +167,14 @@ namespace Q_A{
 
 			PutElementEnvironmentSearcherFunction(ParaOrder, EES);
 			
-			KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZ);
+			try {
+				KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZ);
+			}
+			catch (...) {
+				fprintf(stderr, "[ZK] outer RecursionMain threw | "); fflush(stderr);
+				throw;
+			}
+			fprintf(stderr, "[ZK] outer RecursionMain returned | "); fflush(stderr);
 
 			ReleaseUniversalMapSearcherOrderFunction(EmptyElement, UniversalMapSearcherElement);
 			ReleaseRecursionSuperIndexFunction(EmptyElement, EmptyElement);

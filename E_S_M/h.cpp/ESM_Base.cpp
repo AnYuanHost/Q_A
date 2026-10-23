@@ -1,3 +1,4 @@
+﻿#include <cstdio>
 #include"ESM_Base.h"
 #include"Exception.h"
 

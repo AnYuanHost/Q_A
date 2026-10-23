@@ -1,4 +1,4 @@
-#include"SolutionFactory.h"
+﻿#include"SolutionFactory.h"
 
 #include"All_Solution.h"
 
@@ -41,6 +41,7 @@ namespace Q_A {
 
     bool SetSolutionFactorySolutionInformationFunction(Element& Domain, Element& Range)
     {
+    	std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
         using namespace SolutionFactory_Struct;
 
         GetEleOrder(Range, SF_SolutionInformation) |= Domain;
@@ -52,6 +53,7 @@ namespace Q_A {
 
     bool SetSolutionFactoryQuestionFlowMapFunction(Element& Domain, Element& Range)
     {
+    	std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
         using namespace SolutionFactory_Struct;
 
         GetEleOrder(Range, SF_QuestionFlowMap) |= Domain;
@@ -214,8 +216,17 @@ namespace Q_A {
             NewOrderedPairFunction(EmptyElement, Range);
             Range.Size = 0;
 
+            // 无参数树（空 DomainTree/RangeTree——合法脚本构造）：
+            // 产空叶子直接返回，避免对空 KeySpace 读槽 1 越界。
+            if (NullElementSetTest(GetEleOrder(Domain, Domain_NodeParameter), NullElementSet)) {
+                return true;
+            }
+
             Element* EleTest = &GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
 
+            {
+                Element& _l = GetEleOrder(Domain, Domain_NodeParameter);
+            }
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= EmptyElementName;
             ElementEqualFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_Bool));
@@ -321,6 +332,7 @@ namespace Q_A {
 
     bool SolutionFactoryConstructSecoundNodeOrderFunction(Element& Domain, Element& Range)
     {
+    	std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
         using namespace SolutionFactory_Struct;
         using namespace Solution_Struct;
         using namespace SolutionLanguageExplainManager_Struct;

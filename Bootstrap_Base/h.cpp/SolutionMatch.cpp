@@ -1,4 +1,4 @@
-#include"SolutionMatch.h"
+﻿#include"SolutionMatch.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -1050,6 +1050,7 @@ namespace Q_A{
 
 	bool CalculateSolutionMapMatchOrderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SolutionMapMatchOrder_Struct;
 		using namespace QuestionNode_Struct;
 
@@ -1586,7 +1587,7 @@ namespace Q_A{
 
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SMMAO_Order));
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SMMAO_Number));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SMMAO_End));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -2770,6 +2771,7 @@ namespace Q_A{
 
 	bool NewSolutionMatchFactoryFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SolutionMatchFactory_Struct;
 
 		Element UIntElement;
@@ -2785,6 +2787,7 @@ namespace Q_A{
 
 	bool SetSolutionMatchFactoryQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SolutionMatchFactory_Struct;
 
 		GetEleOrder(Range, SMF_QuestionFlowMap) |= Domain;
@@ -2847,6 +2850,7 @@ namespace Q_A{
 
 	bool SMFRMFirstLevelTestFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SMFRM_FLTF_Domain;
 
 		using namespace SolutionLanguageParameterDictionaries_Struct;
@@ -3098,6 +3102,7 @@ namespace Q_A{
 
 	bool SMFRMFLevelAddressCalculateFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SolutionMapMatchAddressOrder_Struct;
 		using namespace SolutionMatchInformationOrder_Struct;
 		using namespace QuestionFlowMap_Struct;
@@ -3201,6 +3206,7 @@ namespace Q_A{
 
 	bool SMFRMFLinkTestFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 
 		using namespace SMFRMF_LT_Domain;
 		using namespace SolutionMapMatchAddressOrder_Struct;
@@ -3484,6 +3490,7 @@ namespace Q_A{
 
 	bool SMFRMFParameterTestFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SolutionMapMatchAddressOrder_Struct;
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionMatchInformationOrder_Struct;
@@ -4036,6 +4043,7 @@ namespace Q_A{
 
 	bool SolutionMatchExistFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_Struct;
 
 		Element BoolElement;
@@ -4075,6 +4083,7 @@ namespace Q_A{
 
 	bool SolutionMatchPreorderFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_Struct;
 
 		Element UIntElement;

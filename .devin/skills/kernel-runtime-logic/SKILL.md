@@ -152,6 +152,8 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
 
 ## 5. 脚本语言编译（Solution Language）
 
+**脚本源文件格式约定**：`.lan` = 语言文件（`{}`/`[]`/参数树/状态词节点语法）、`.pi` = 参数文件（`名 类型 默认值` 行）、`.con` = 语境文件。脚本源统一存放 `KRS/Data/KRS_Solution/`（相对运行 cwd 引用 `../../KRS/Data/KRS_Solution/…`），每个脚本的源文件地址由所属知识库中的**源文件记录对象**保存——对象两序偶：质性「显示名」→ GBK 名称，质性「脚本源文件地址」→ 源码路径；质量性 SI 用所属库自身空间编码——内核库为 `FF 05`(SI 65540)/`FF 0D`(SI 65548)，自举库为自举空间镜像 `00 FF 06`(0x20004)/`00 FF 0E`(0x2000C)（例：`KRS/KRS_Base/65587/65588.txt` → `SolutionBootstrap.lan/.pi`；`KRS/Bootstrap_KRS/131078~131081.txt` → `BootstrapInspire{Loop,Initialize}.{lan,pi}`）。
+
 菜单 `SolutionCMDMain`（`Solution_CMD.cpp:39`）。编译/登记脚本流程：
 
 1. `Load Manager`：`FstreamConstructSolutionLanguageExplainManagerMap` 从语言定义 txt 构造 `SolutionLanguageExplainManager`（`SL_FirstMap`/`SL_SecoundMap` 两张节点序图 + 参数/登录/登出信息 + `SL_MPContext`）。
@@ -159,6 +161,28 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
 3. `Update Manager`：`SolutionLanguageExplainManagerConstructLoginOutDictionaries`。
 4. `Select Solution Intentionality`（`:571`）：校验目标意向性档案完整性——SBRQAFM/SARQAFM 各指向含 QAFMS\* 四件套（均带 CannedData）的图对象，SRPI/SLIPI/SRCI 指向 CannedData 对象；全过才设为当前脚本。
 5. `Update Solution Intentionality`（`:1015`）：`SolutionLanguageNodeOrder{MapInformation,State,InsideLink,DomainParameter}ToData` 把两张图四件套序列化，逐个 `Put` 回各 QAFMS\* 对象 CannedData 槽——即编译结果回写 KRS。
+
+### 5.1 节点状态词与执行顺序（关键约定）
+
+**块内节点自动按书写顺序建立前置链**：解析器（`FstreamConstructSolutionMapFunction`）维护 `ParallelLink`/`ParallelNextLink`——每个节点解析后成为后续节点的前置；后节点的 `AntecedentQuestionOrder` = 前面所有节点的地址，前节点的 `PostQuestionOrder` 追加回链（`FstreamConstructSolutionSerialFunction`，`Solution_Language.cpp:1735-1770`）。
+
+**状态词约定（必须遵守）**：
+- **无前置任务（块内首个）节点 → `Tractable`**——立即进入可执行链；
+- **有前置任务的节点 → `Untractable`/`TraUntractable`**——挂在 Untractable 链，前置全部 Processed 后经 `BackPushQuestionFlowMap` 转 Tractable 再执行（串行顺序保障）；
+- **`Pending`** 仅用于挂起占位节点（空父任务，等捕获替换/循环再入）。
+- 若把有前置的节点误标 `Tractable`：Active 阶段全部节点一次性同时执行（无视前置），产生顺序错乱、Allot 阶段把所有节点同时挂 PD 执行、递归崩溃等大量怪象（已实测）。内核样例 `SolutionBootstrap.lan`：首节点 `Tractable`、其余全部 `TraUntractable`。
+- 状态词→状态码（`FstreamConstructSolutionNodeState`）：`Tractable=2/Pending=3/Untractable=4/TraUntractable=7`。
+
+**主循环轮询驱动链**（`KRSPDZ`）：RecursionMap 初始 Pending 递归节点被 `KRSPollingDrivenZeroRecursionReplace` 展开为 5 个内建编排节点（Replace/RecyclePD/AllotPD/PushBack/Recycle）——[0] 为 `Tractable`、[1..4] 为 `TraUntractable`（前置=前一个内建节点）串行；链尾 Recycle 的 Post 回指初始 Pending 节点（其状态被置 `QN_Untractable` 挂 Untractable 链，BackPush 前置满足后转 Pending 再触发 Replace）——即**轮询循环是内建机制**（`first-pending=0` 反复出现属正常）。**主循环结束条件**：`KRSPollingDrivenZeroRecycle`（主 QFM 清理）判定 `LazyNumber==End || (Processed/Untractable/Tractable 三链全空)` → 置 `PDZ_End`。
+
+**`.pi` 参数登录态列（五列 `名 类型 值 语境名 登录态`）**：
+- **`Common`（常量）**：不参与登录/登出调度——仅适用于纯常量输入参数（值列=SI 键或常量流）。
+- **`Login`（输出/可写参数）**：Map 执行期经 `Occupy`（`PutOccupyElementEnvironmentSearcher`→`SubEESPutOccupy`）占据写槽的参数必须**登录占位**。若输出参数误标 `Common`：键未注册 → PD 叶子解析 `Occupy` 的 `SubEESSelect` miss 返回 `UINT_MAX` → `SetOccupySuperIndexSubEES` 越界写页 → 崩。内核样例：输入参数 `Common`、输出参数（被 Map 写入的 Range 名）`Login`。
+- `Unlimited` 语境 = 参数名自身为键（经 SLCD）。
+
+**Solution 登录/登出键必须深拷贝**：`SolutionFactoryConstructLoginOut` 生成的 `Solution_LoginElement`/`LogoutElement` 键是 `Read` 系输出（**视图**指向工厂 `SF_ParameterDictionaries`/`SF_ContextDictionaries`）。若工厂装配后立即 `ReleaseSolutionFactory`（Solution 跨函数生命周期，如 `BootstrapBuildInspireSolution`），视图即悬空（Debug 下 `0xDD` 已释放标记）——**GetSolution 后必须逐元素深拷贝登录/登出键**再登录 SolutionManager。
+
+**编写新脚本**：节点状态词/共享槽所有权/捕获-构建-收尾流水线约定见 `solution-script-writing` skill；插件侧提交/字典接入见 `plugin-development` §3.15。
 
 ## 6. 零轮询机启动与解决方案解释执行
 
@@ -197,6 +221,18 @@ KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZElement);   // 启
 
 `KRSPDZ` 在 `MainInitialize` 时已装配：ThreadMap + QuestionMap + RecursionMap（内建 Pending 递归节点，前驱序 `{0,1}`，状态 `PDZ_AskReplace`）+ EES 映射检索 + AddressCreater。
 
+### 6.1 自举引擎受控收尾（WindDown → Quiesce → Drain → CleanupA/B → LogoutA/B）
+
+`BootstrapInspireWindDown`（主循环图节点，每轮执行）判定「实际工作」后推进状态机：
+- **工作判定**：扫挂起/可处理/不可解（`TraUntractable`）三链 + 解法管理器 `Solution_Pending` + `QuestionFlowExecInFlight>1`；`BootstrapIsInfraMapName` 过滤基础设施（循环/分派/构建/收尾/注销图节点 map 名 + 5 个引擎机件名，字面值表比对——**不读 `KRSPollingDrivenZero_MapSearcher` 全局表**：DLL 边界下该全局元素在 Bootstrap_Base.dll 与 Q_A_Start.exe 各有一份，宿主进程初始化的是 exe 副本，dll 副本为空）。
+- **Quiesce 静默栅**（`QuestionFlowQuiesceSet`）：APosted 置位时置引擎静默标志（进程级 map，按引擎 `KeySpace` 键控）；此后两版 `AllotPD`（KRS/通用 PDZ）对非白名单节点**不再派发 PD**——白名单=机件名+收尾/循环图 map 名（`QuestionFlowQuiesceBypass`，`QuestionNode_Base.cpp`）。被阻节点滞留 `QN_Tractable`、WindDown 在静默期不计其为工作。
+- **排空门 `BootstrapWaitInspireDrain`**：cleanupA/B 链首自旋至在飞计数 ≤3 稳定 5 轮——保证释放共享项（SLM/SF/语境）时无在飞执行持有悬垂引用。
+- **收尾链**：`postidx 2`→投 CleanupAKey（释放工作参数槽）；`postidx 3`→投 CleanupBKey（排空门后释放 SLM/键项，尾部自带 Catch+最小 Domain BuildKeyed 认领 LogoutB）；LogoutB 调 `BootstrapSetEngineExit` 置 `KRSPDZ_Exit` → RecursionMain 检出退出 → 进程结束 OS 回收。**注销表（.pi `Logout` 行）在解法部署瞬间执行**——运行期仍被引用的项（EES/SLM/键）只能标 `Common`，否则会话内注销致后续节点访问悬空。
+- **分派即结算**：`BootstrapSettleCatchItem` 不论 Buildable 一律把父问题摘出挂起链（延续由 PostIf 抛出的构建节点承担）——否则父问题滞留被反复捕获分派、收尾判定恒见"工作"。
+- **在飞计数**（`QuestionFlowExecEnter/Leave/InFlight`，`QuestionNode_Base`）：`ThreadFunctionFunction` 包裹 PD 线程执行。引擎机件经 RecursionActive 行内执行不计数。
+- **QFM 全局递归锁**（`QuestionFlowMapMutex`）：`QuestionNode_Base` 全部流图原语 + `SolutionReplaceKRSQuestionFlowMap` + `KRSPollingDrivenZero*` 机件统一持锁；视图（`Read`/`Get` 返回）只在锁内消费。
+- **易错点**：`ReadQuestionFlowMap`/`Get` 越界返回空元素（已加固）——调用方取下标前须 `NullElementSetTest`；`KRSPollingDrivenZero(Recursion)Recycle` 的 Post 序对前驱可能已被移除，两处循环均已加空值守卫；SI 项须持独立缓冲（`CopyElementFunction` 深拷贝 `&=` 移交），否则 `ReleaseElement` 会 delete 共享底层缓冲致静态析构二次释放。
+
 ## 7. 脚本分支与循环表达：空父任务节点 → Pending 捕获 → 子任务替换
 
 脚本语言（Solution Language）**没有直接的分支/循环语句**——控制流通过「挂起父任务节点 + 自举匹配替换」实现（`Bootstrap_Base`，详见 `Bootstrap_Base/MD/`）：
@@ -207,15 +243,16 @@ KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZElement);   // 启
 脚本节点图（含空父任务节点）
    │  节点入图 → 无可执行 Map → 进入 Pending 等待队列
    ▼
-BootstrapCatchInspire（捕获）：遍历 QFMap 的 Pending 节点
-   → 对每个挂起节点，在 BSDM（解法字典管理器）登记的各字典中查询
-     "该父任务应替换为什么子任务"（解法信息/解释管理器索引）
-   │  Range = <捕获节点, 解法信息>
+BootstrapCatchInspire（捕获）：遍历 QFMap 全部 Pending 节点 × BSDM 全部页
+   → 页字典经 Set Test 分派后逐页调 BootstrapMatchInspire
+   │  Range = BCR 序 <NodeAddress, BMIR结果序>（仅含命中节点）
    ▼
-匹配判断：SingleMatchMain（单节点父任务，线性扫）
-         / SolutionMatchFactoryMain（多节点父任务子图，分层枚举）
-   → MapInformation 类型初筛 + DomainTree/RangeTree 参数树绑定
-   │  判断通过 → 命中该挂起节点应展开的子任务解图
+BootstrapMatchInspire（通用匹配执行器，Domain=BMID
+        <QFMap, NodeAddress, Dictionaries, DictionariesSI>）：
+   · 空父任务字典 BEPD → 逐条目判 AllowLoad==true → 候选
+   · 单/复杂节点字典 SMIMD → 父侧首层游标 + SMF 装配
+       → SolutionMatchFactoryMain 复杂匹配（涵盖单节点）
+   │  Range = BMIR 序 <DictSI, SolutionSI, MatchPackage(SMRP/解法信息)>
    ▼
 BootstrapConstructSolution：由 <节点, 解法信息> 构造 SolutionFactory
    → SetSolutionFactoryMatchMap(节点序) + SetSolutionFactorySolutionInformation
@@ -225,11 +262,64 @@ BootstrapConstructSolution：由 <节点, 解法信息> 构造 SolutionFactory
 结果：下一次循环体 / 被选中的分支子图被加载进问答流图继续执行
 ```
 
+**三类父任务字典**（BSDM 页内字典对象按结构分派，单/复杂同构）：
+
+| 字典类 | 结构 | 匹配语义 |
+|---|---|---|
+| 空父任务 | `BootstrapEmptyParentDictionaries`（BEPD：条目 `{解法SI, AllowLoad(Bool), 解法信息}`） | 仅判 `AllowLoad==true` |
+| 单节点父任务 | `SolutionMatchInformationManagerDictionaries`（SMIMD：条目 `{解法SI, SMIM}`） | 复杂匹配（单节点=SMIO 单组退化） |
+| 复杂节点父任务 | 同 SMIMD | 完整分层子图同构枚举 |
+
 要点：
 - **空父任务节点的 MapInformation 就是"该执行什么"的查询键**——分支/循环体的具体子图不内联在脚本里，而是由 BSDM 中登记的字典按匹配结果动态提供；同一父任务节点可因参数绑定不同而展开为不同子任务（条件分支），或被重复展开（循环体再入图）。
-- 字典须先 `LoginBSDMDictionariesManager` 登记进 BSDM，`CatchInspire` 才查得到；解法管理器（SolutionLanguageExplainManager）即字典值侧的内容。
-- 父任务是单节点时用 `SingleMatch`（O(N) 线性），多节点连通子图才用 `SolutionMatch` 分层同构枚举——写脚本时优先把父任务设计成单节点占位。
+- 字典须先 `LoginBSDMDictionariesManager` 登记进 BSDM（配套 `GetBEPDDictionariesMap`/`GetSMIMDDictionariesMap` 生成 6 槽 BSDMDM 操作表），`CatchInspire` 才查得到；SMIM（`{SolutionManager, FirstLevelInformation(SMIO), LevelInformation(SLMIO)}`）即复杂匹配材料。
+- 单节点与复杂父任务**统一走复杂匹配**：入口节点总是"第-1层"游标唯一节点，复杂子图经 PostQuestionOrder 在匹配内部展开——此即"复杂匹配涵盖单节点"。
+- `SolutionParentClassify` 把解法 SID 按前图节点数 0/1/≥2 分类为 Empty/Single/Multi 三本 SID——登记侧工具，分类结果再灌入 BEPD/SMIMD。
 - 参数树的"假叶子"约定（OrderedPair 但 Size=0）见 Bootstrap_Base/MD/00；绑定冲突抛 `throw Element` 空元素异常。
+- 已知边界：父侧首层游标 `Offset=0` 只试解法组内首候选——组内多候选时首层预检可能误杀，待游标枚举推进（见 MD/08 §5）。
+
+### 自举构建专用解法字典（Inspire BSDM）
+
+专门提供给自举构建流程的**特殊单节点父任务字典**（用于替换匹配中判定/选择、解决方案工厂二次加工等启发性任务的替换）——**不混入通用 BSDM**，登录进独立 BSDM。提交/装载协议（实现于 `Bootstrap_Base`，详见 `Bootstrap_Base/MD/04` §7）：
+
+```
+依赖方 KRS 基础信息实例: { BootstrapInspireSolution(0x28100) → 字典意向性对象SI }
+字典意向性对象(本库语境):  { offset+CannedData → SMIMD 序列化流 }
+装载: BootstrapLoadInspireDictionaries{CoreKRSD, EES}（内部 Ensure 语境+BSDM）
+      → 逐库经 BootstrapReadInspireDictionaries{ContextSI,BaseInfoSI,EES,BSDM}
+      → InformationToSMIMD → 登录 Inspire BSDM 一页(页键=字典对象SI, 操作表=SMIMD 适配)
+提交: BootstrapAttachInspireDictionaries{ContextSI,BaseInfoSI,DictObjSI,SMIMD,EES}
+      → 建字典对象写语境 + 基础信息挂质性序偶
+```
+
+- 质性类型对象已落盘 `KRS/Bootstrap_KRS/164096.txt`（ShowStream=「自举构建用解决方案」）；`BootstrapInspireSolution=0x8100` 为高区保留码，跨库质性引用落盘时经质性符号表符号化（需 DependOrder 声明自举库先挂）。
+- 三个新 Map 连同其余编排名已登记 `ESM_Lib_NameOrder[21..32]`（填满原 21-32 空洞槽，保二分查找正确）；指针仍待 DLL 符号表桥接。
+
+**Inspire BSDM 宿主语境（固定检索信息常量）**：字典管理本体驻留 EES 内固定语境——子检索器类型固定 **SuperIndexSubEES**（以后一律该型）。常量（`BootstrapIntentionalitySuperIndex.h` 的 `BootstrapInspireContext` 命名空间）：`ContextSI=0xFF00`（固定语境 SI，不走 Apply 动态分配）、`DictionariesManagerSI=1`（BSDM 本体项 SI）、`KRSPDZSI=2`（**自举构建专用 KRSPDZ 引擎**——`KRSPDZ_QuestionMap` 即"特殊问答流图"、`KRSPDZ_SolutionManager` 即系统解决方案管理、`KRSPDZ_EES` 共享全局检索器）、`AddressCreaterSI=3`（绑定特殊图的地址生成器）。代码/脚本访问字典管理 = EES 操作域 `{SI(0xFF00), SI(1), EES}`。启动挂接：`BootstrapInspireDictionariesDispatch`（Fast_CMD/Dictionaries_CMD）经名称分派调 `BootstrapLoadInspireDictionaries`，在 `MainCMD`（LoadCoreKRSManagement 后）与 `Q_A_Start`（挂载报告后）调用，桥接未就位时静默跳过；运行时新挂载 KRS 重调即增量登记。
+
+**主循环机制链（自举构建脚本语言的地基，`Bootstrap_Base/MD/04` §8）**：
+- `BootstrapEnsureInspireContext` 幂等确保语境+BSDM+**专用引擎**（NewKRSPDZ+ThreadMap+QuestionMap+共享 UniversalMapSearcher+ConstructRecursionFlowMap+EESMap——阶段名经共享 UMapSet 解析，无需 ESMLib 指针桥接即可执行）+**地址生成器**（绑定特殊图）。
+- `BootstrapConstructSolution`（分派）：`Domain={BCR, 引擎, ACM}`——逐 BCR 条目：BEPD 直连 SLM 或 `BootstrapProbeContextForSI`+`BootstrapLoadInspireSolutionSLM`（段参数化物化）→ 专属工厂装配（**SMRP 路径跳过 NormalInformation**——匹配期绑定值已入 Information；BEPD 路径标准 NormalInformation）→ `Solution_RemoveNode={节点地址}`+A/P 边界序 → `LoginKRSSolutionManager(引擎)`。上下文按参数名映射语境（自举保留参数→0xFF00；CoreKRSD/EES→SI(0)）。
+- 配套：`BootstrapPostInspireQuestion`（登录挂起启发节点）、`BootstrapInspireRearm`（有非主循环键挂起节点时再登录循环入口——循环再入门，无则终止）、`BootstrapConstructInspireSolution`（初始化产首体，RemoveNode 留空纯部署）、`BootstrapDriveInspireEngine`（驱动专用引擎至 PDZ_End）。
+- 脚本文件：`KRS/Data/KRS_Solution/BootstrapInspireLoop{.lan,.pi}`（主循环：Catch→Construct→Rearm）+ `BootstrapInspireInitialize{.lan,.pi}`（初始化：Load→Construct首体→Drive）。循环=单文件自替换：循环体的字典条目=循环体自身。源文件地址已登记进自举库源文件记录对象 `KRS/Bootstrap_KRS/131078~131081.txt`（ISID/ISIMI 占用区间同步扩至 {131072,131081}）。
+- `BootstrapCatchInspire` Domain[0] 兼容 QFMap 或引擎元素（脚本侧经 EES 只能拿到引擎——内部取 `KRSPDZ_QuestionMap` 槽）。
+
+**分支控制启发问题（Branch Control）——多解匹配时的"选哪一个"**：
+
+同一父任务节点可被多个解决方案匹配——`BootstrapCatchInspire` 产出的 BCR 条目 `MatchOrder` **保留全部命中 BMIR**（BEPD 每 AllowLoad 条目一个、SMIMD 每个匹配 SMIM 一个），当前 `BootstrapPrepareConstructItem` 的兜底规则是写死的「首个 SMRP 包优先，否则首个 SLM 包」——不区分场景。"选哪一个"是元决策，不应写死在引擎里，按 §9 启发性父问题模式同样任务化：
+
+> **在需要分支判断的启发性问题之前，放置一个「分支控制」启发性问题**——它同样是挂起父任务节点（自有 MapInformation 键），经 Catch→BSDM 匹配被替换为「分支控制子任务」解决方案。该子任务先完成选择计算，再调控后续分支节点的候选集——**先计算、再调控**；计算与调控都由特殊字典流程自身完成。
+
+两条调控通道（按字典类型分）：
+
+- **BEPD（空父任务字典）——AllowLoad 调控**。条目含 `AllowLoad` 槽，`BootstrapMatchInspire` 逐条目判 `AllowLoad==true` 才产生候选。控制子任务计算后调 `SetBootstrapEmptyParentAllowLoad`（Domain=`{条目地址, Bool}`，Range=**活 BEPD 元素**就地写）翻转标志，只放行选中条目 → 分支节点下一轮捕获得唯一命中。**候选条目初始应登记为 `AllowLoad=false`**——分支节点即便在调控完成前被提前捕获也零命中（时序安全），控制子任务执行后放开所选即收敛。
+- **SMIMD（单/复杂父任务字典）——参数绑定调控**。无 AllowLoad；控制子任务计算后由 `BootstrapPostInspireQuestion` 抛出带**计算所得参数绑定**的分支挂起节点——绑定值参与匹配约束，不同绑定使复杂匹配只命中预期解。「同一父任务节点因参数绑定不同展开为不同子任务」即条件分支的标准表达。
+
+**时序保证**：稳妥形态是分支挂起节点由控制子任务的替换子图尾部携带（或控制子任务显式 Post）——结构上保证先计算后调控；静态同图存在亦可，全候选 `AllowLoad=false` 使提前捕获无害。
+
+**活字典获取**：BSDM 本体在 Inspire 语境项 1（EES 操作域 `{SI(0xFF00), SI(1), EES}`）；`BSDM_Order` 分页条目槽 `BSDM_Dictionaries(1)` 即活字典元素——`SetAllowLoad`/BSDMDM 六槽操作表（`GetBEPDDictionariesMap`/`GetSMIMDDictionariesMap` 产出：Read/NewAddress/NextAddress/ReleaseAddress/OutTest/Release，Range=活字典元素）都经该视图就地作用；条目枚举 = NewAddress 首址 + NextAddress 迭代 + Read 取 `{SolutionSI, AllowLoad, SolutionInformation}` 副本。
+
+**脚本可达性**：`SetBootstrapEmptyParentAllowLoad`、`GetBEPDDictionariesMap`、`GetSMIMDDictionariesMap` 已登记进 `BootstrapScriptMapTable`（PMapSet 私有检索），分支控制解法脚本节点 `MapInformation` 直接写名称即可命中。BSDMDM 适配器不在名序——它们随页操作表交付，脚本读页 `BSDM_DictionariesMap(2)` 槽取得操作表后直接 `MapActive` 调用。
 
 ## 8. 参数注册时机与常量模式（脚本语言开发规则）
 
@@ -288,8 +378,41 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
 
 **对自举构建的硬依赖**：启发性父任务只能由自举构建的流程抛出（它产生于匹配/加工过程内部，不是脚本作者手写的静态节点），因此：
 
-1. 这类「元决策」解决方案必须把自身**登记进自举构建的字典管理（BSDM）**——`CatchInspire` 只查已登记字典，未登记的解法不可被捕获替换；
+1. 这类「元决策」解决方案必须把自身**登记进自举构建的字典管理（BSDM）**——`CatchInspire` 只查已登记字典，未登记的解法不可被捕获替换；其中面向自举构建流程的替换规则（判定/选择/二次加工启发）按 §7「Inspire BSDM」协议经 KRS 基础信息 `BootstrapInspireSolution` 质性提交，登录进独立专用 BSDM；
 2. 使用/产生启发性父任务的知识库，其 KRS 登记项**应声明对自举构建知识库的依赖（DependOrder）**——保证挂载顺序正确（自举库先挂）且跨库质性查询可达启发性父任务所需的类型对象。
+
+### 9.1 插件公开映射的"最小完备"原则（设计缺陷教训）
+
+**教训背景**：Bootstrap_Base 为自举构建一次性导出了大批**编排型**公开映射（`BootstrapLoadInspireDictionaries`/`BootstrapConstructInspireSolution`/`BootstrapConstructInspireSLMSolution`/`BootstrapPostInspireQuestion`/`BootstrapInspireRearm`/`BootstrapDriveInspireEngine`/`BootstrapCatchInspire`/`BootstrapMatchInspire`/`BootstrapConstructSolution` 等，填满 `ESM_Lib_NameOrder` 21–32 槽位）。其中大量映射做的是"读元素→调已有原语→写回"的组合编排，本可由脚本表达——属设计缺陷。
+
+**准则**：每个知识库都是插件，其绑定 DLL 的公开映射集 = 对外命令接口。设计目标**完备即可、最小为准**——只要公开映射满足了功能需求、是完备的，就不要再增加新的额外映射。新增一个映射的完整成本 = 函数本体 + ESMLib 名序槽位（须保二分有序）+ DLL 符号表条目 + 跨库符号化/转译 + 持久化 + 长期 API 维护；编排型逻辑下放为映射 = 把脚本层职责错误塞进插件 API。
+
+**新增映射前的判别法**：
+1. 该操作是否是**纯元素级原语**（脚本语言不可达：进程/线程/IO/内存/检索器构造等）？——是：可新增。
+2. 该操作是否只是"读几个元素→调已有映射→写回"的**编排组合**？——是：写成脚本/解决方案登记进字典，不新增映射。
+3. 新映射与已有映射只差别在固定参数/固定流程 → 应作为**解决方案**登记（BSDM/普通解法字典），而非导出符号。
+
+### 9.2 C++ 元素操作与脚本语言的等效表达原则
+
+**在代码中通过各种元素操作完成的功能，都应该可以转化成脚本语言的写法**——即使脚本写法更复杂。复杂性不构成新增 C++ 映射的理由；只要表达力足够，组合路径总存在：
+
+- 一个高层步骤可能需要**多次脚本替换**（挂起节点 → 捕获匹配 → 子图展开 → 再挂起 → …逐层兑现）；
+- 循环、分支经 §7 空父任务节点 + 字典替换 + `BootstrapInspireRearm` 循环再入表达，不是语言级语句；
+- 参数的名称冲突/初始化可经 §8 **参数信息二次开发**（加工点附带注册/构造操作）解决；
+- 复杂流程可拆给**多个解决方案协作**（A 解法产生启发性父任务 → B 解法匹配替换 → C 解法登出清理）。
+
+**开发纪律——抽象逻辑在 C++/脚本两面的同步实现**：设计任何新功能时同时问两面：
+
+| C++ 侧 | 脚本侧对应 |
+| --- | --- |
+| 函数调用序列（编排） | 节点序 + 前置链（Untractable/TraUntractable 状态词表达依赖顺序） |
+| 参数/局部变量 | `.pi` 参数 + Login/Logout/Common 登录态 + 语境注册 |
+| `if`/`while` | 空父任务挂起 + 字典匹配替换 + 循环再入 |
+| 数据结构读写 | 元素序操作映射 + EES/SubEES 读写原语 |
+| 返回值 | 输出参数（`Login`）经 `Occupy` 写槽 |
+| 函数指针/回调 | 解决方案模板 + BSDM 匹配分派 |
+
+每写一段 C++ 编排逻辑，立即自问"这段能否由脚本表达"——能，则只把其中真正不可脚本化的**原语**保留为公开映射，编排移回脚本；反之脚本写不动（缺原语）时才补映射，且只补最小原语而非整段流程。
 
 ## 10. 已知源码缺陷（写相关代码时注意）
 
@@ -297,6 +420,31 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
 - `Logout/Select/UpdateCoreKRSDictionariesCMD` 为 `return false` 空实现（`Dictionaries_CMD.cpp:447-466`）。
 - `Intentionality_Manager.h` extern `CreateCannedDataIntentioanlityObject` 与 cpp 定义 `CreateCannedDataIntentionalityObject` 拼写不一致。
 - `LogoutPageIntentionalitySuperIndexManagerFunction` 末尾 `PageNumber++` 疑似应为 `--`。
+- **`NewBootstrapSolutionDictionariesManagerFunction`（已修）**：`BSDM_Parameter` 子序只分配 4 槽但写入 5 个（End/PageSize/ExpandSize/RetainSize/EmptyNumber，索引 0-4）——越界写踩堆（症状：崩溃点漂移、CRT `_CrtCheckMemory` 报 `debug_heap.cpp(280)`）。已改为 `BSDM_ParameterSize=5`。**排查"崩溃漂移"（每次崩在不同位置）优先开 `_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF|_CRTDBG_CHECK_ALWAYS_DF)` + `_CrtSetReportMode(_CRT_ASSERT,_CRTDBG_MODE_FILE)` 定位首个堆踩踏点。**
+- **`PollingDriven_Zero_Base.cpp` 第二段 Processed 清理 `PostIndex`（已修）**：`Post[(midI|1)<<1]` 越界读（Post 序对只有 2 槽 `{后继地址, 对序号}`，对序号在槽 `midI|1`，槽位=对序号×2）——应为 `Post[midI|1]<<1`（与 KRS 版同款）。**Post 序对槽 1 = 对序号（非槽位）**，引用侧须 `<<1` 转槽位。
+- **`ReplaceQuestionFlowMap`（`QuestionNode_Base.cpp:1375`）switch 缺 Processed/Tractable 分支（已修）**：`NodeFirstAddress/NodeEndAddress` 未初始化即用于 FE 链表修复——链端节点（Last/Next 为 `UINT_MAX`）走 else 分支用垃圾索引越界写 `QFM_FEAddress`。必须补全 `QN_Processed→QFM_ProcessedF/E` 与 `default→QFM_TractableF/E`。
+- **`ReplaceQuestionFlowMap` 邻居修复 `ReadQuestionFlowMapFunction(EmptyElement, ...)`（已修）**：`ParaPair` 组装好后误传 `EmptyElement` 作 Domain——`GetEleOrder(空,0)` 读地址 0 崩。应传 `ParaPair`。
+- **`BackPushQuestionFlowMap` 无状态过滤（已加）**：它把 Processed 节点收集的 **Post 后继**一律按"Untractable 链节点"摘链+转链——但后继可能是已 Tractable/Pending/Processed 的节点（内建编排节点的 Post 链即此类）→ 误摘破坏 Tractable 链。已加过滤：仅处理 `QN_Untractable(4)/QN_TraUntractable(7)` 状态的后继。
+- **`RecursionRecycle`（KRS 版）defrag 判定**：`End/(End-LazyNumber)>10` 触发 `DefragmentQuestionFlowMap`——碎片整理会重排节点地址，可能破坏外部引用（PD 元素/Post 链）；启动验证阶段已禁用（`if (false && ...)`）。
+- **PD 节点执行用 detach 异步线程**（`Thread_Base.cpp` `NewAndActiveThread` → `std::thread(...).detach()`）——线程内执行节点 Map 后置 `Bool=true`；`ThreadComplateTest` 读该 Bool。线程未完成（Map 卡/慢）时节点停在 `QN_Wait`、主循环不收敛（`tf` 链不推进）。Debug 下定位 PD 卡点须检查对应 Map 是否返回。
+
+### 对象文件格式与手工构造对象的编码要点（排障已验证）
+
+- **意向性对象文件格式**：`E{u32 对数}` + 每序偶 `E{质性SI}E{质料}`——
+  对数本身也是 `[u32 size][u32 count]` 的元素头（`GetElementFromFstream`
+  按元素读）。写成裸 `u32 对数` 会让装载把对数当元素 size 读 →
+  `UIntSetTest` 失败抛异常 → `SystemLogin` 中断、挂载被静默吞，
+  登记项语境槽留空（症状：`0 Contexts Mounted`）。
+- **SI 落盘字节**：`UIntToSuperIndex` bijective base-256 三字节；
+  bootstrap 段（0x20000+码）常用值：CannedData=00FF04、ShowStream=00FF06、
+  E_Belong_S=00FF28、CoreKRSElementTable=00FF4D、
+  CoreKRSBaseInformation=00FF4F。文档/脚本中的 `0xFF4D` 这类写法是
+  **编码后字节**不是 UInt 码值——当 UInt 再编码会得到 00FE4E 等垃圾。
+- **`PutCoreKRSDictionariesBaseInformation`（`&=` 移交槽所有权）**
+  调用方必须传拥有元素/深拷贝；`CoreKRSScanBaseInformation` 曾传
+  `|= Cursor` 视图 → 槽持有 Cursor 缓冲区、Cursor 随后释放 → 槽悬垂
+  → MainRecycle 释放字典本体时堆损坏挂死（已修为 `CopyElementFunction`）。
+  同类 `Put`* 槽一律照此检查。
 
 ### KRS 子检索器语境生命周期（Load/退出 对称管理）
 
@@ -392,14 +540,20 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
   （End≠0 直接 return）。
 - 符号化/转译的 `TargetView` 视图析构 UB（4 处）与 `CoreKRSFindSymbol`/
   `_Reverse` 同类（2 处）——均已补 `ZeroElementFunction`。
+- 映射桥接 `CoreKRSConstructMapUMS` 把 `DEM_Order` 误当子序集逐条
+  `GetEleOrder(条目, DEM_*)` 解引用（实际为平铺序，索引应
+  `midI*DEM_OrderSize+槽`）——挂载时崩，已修。桥接链路（Dll 槽装载→
+  MapTable(76)→DEM+GetProcAddress→双份 UMS→管理器 UMap 槽+全局 UMSO）
+  经 Constant_Base（65618）端到端验证通过。
 
 ### 已知问题（未修复）
 
 - **`UIntToSuperIndexFunction`（Math_Base.cpp:402）段边界编码 bug**：当编码结果
   的中间字节恰为 256 时 `(unsigned char)256=0` 溢出，SI 编解码错误。受影响段：
   0x40000、0x50000 等（offset 高位字节后跟 0x00 的段）。安全段：0x10000、0x20000、
-  0x30000、0x60000（编码中间字节=0xFF）。新插件库 offset 应选用安全段，
-  避免 0x40000/0x50000。修复需重构 bijective base-256 编码（风险高，未动）。
+  0x30000、0x60000（编码中间字节=0xFF）。**0x70000 已实测往返正确**（bijective
+  base-256，编码字节恒 <256，`UIntToSuperIndex`/`SuperIndexToUInt` 双射成立），
+  Constant_Base 即用此段。修复需重构 bijective base-256 编码（风险高，未动）。
 - 新建插件库（New 流程）的页空序/ISIMI 元数据落盘不完整——文件里缺「已分配
   区间」尾部记录，重载重建的 ISM 分配起点与已用 SI 冲突（手工修数据可救；
   根治需 New 流程补写管理器元数据）。

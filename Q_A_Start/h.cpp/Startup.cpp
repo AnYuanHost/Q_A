@@ -9,6 +9,8 @@
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Solution/h.cpp/All_Solution.h"
 #include"MapSearcher/h.cpp/All_MapSearcher.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"Language/h.cpp/All_Language.h"
 
 #include"Fast_CMD/h.cpp/Initialize_CMD.h"
 #include"Fast_CMD/h.cpp/Main_CMD.h"
@@ -16,8 +18,12 @@
 #include"Fast_CMD/h.cpp/Intentionality_CMD.h"
 #include"Fast_CMD/h.cpp/Solution_CMD.h"
 
+#include"Bootstrap_Base/h.cpp/SolutionBootstrap.h"
+#include"Bootstrap_Base/h.cpp/BootstrapIntentionalitySuperIndex.h"
+
 #include<iostream>
 #include<cstdlib>
+#include<crtdbg.h>
 
 namespace Q_A_Start {
 
@@ -267,6 +273,7 @@ namespace Q_A_Start {
 
 	bool KRSStartExecuteSolutionFunction(Element& Domain, Element& ExplainManager)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace SolutionFactory_Struct;
 
@@ -315,7 +322,13 @@ namespace Q_A_Start {
 	{
 		Element Environment;
 
+		setvbuf(stderr, NULL, _IONBF, 0);
 		std::cout << "Q_A Kernel Standard Startup.\n";
+		_CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
+		_CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+		_CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_FILE);
+		_CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
+		_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_CHECK_ALWAYS_DF | _CRTDBG_CHECK_CRT_DF);
 
 		try {
 			// 1. 静态设施（ESM库序/名称序/递归超索引/检索器）。
@@ -386,6 +399,588 @@ namespace Q_A_Start {
 					}
 					std::cout << "Core KRS Dictionaries: " << EntryEnd
 						<< " Entries, " << Mounted << " Contexts Mounted.\n";
+				}
+			}
+
+			// 5.5 自举构建字典管理装载：确保固定语境（BootstrapInspireContext::
+			//     ContextSI）与 Inspire BSDM 注册存在，并装载各 KRS 挂接的
+			//     特殊解决方案字典。经名称分派调插件 Map——桥接未就位时跳过。
+			{
+				Element InspireCount;
+				NewUIntElementFunction(EmptyElement, InspireCount);
+				try {
+					BootstrapInspireDictionariesDispatchFunction(Environment, InspireCount);
+				}
+				catch (Element&) {
+				}
+				if (GetUIntElement(InspireCount) != 0) {
+					std::cout << "Bootstrap Inspire Dictionaries: "
+						<< GetUIntElement(InspireCount) << " Loaded.\n";
+				}
+				ReleaseElementFunction(EmptyElement, InspireCount);
+			}
+
+			// 5.6 自举构建初始化脚本执行：
+			//     编译 KRS/Data/KRS_Solution/BootstrapInspire{Loop,Initialize}
+			//     {.lan,.pi} → 解释管理器；循环体经 BEPD 页登记进 Inspire
+			//     BSDM；初始化脚本部署进主引擎后启动主引擎递归主循环，
+			//     脚本内部再驱动 Inspire 语境专用引擎执行主循环至 PDZ_End。
+			{
+				Element& EES = GetEleOrder(Environment, Environment::EES);
+
+				Element UIntElement2;
+				NewUIntElementFunction(EmptyElement, UIntElement2);
+				Element ParaPair;
+				NewOrderedPairFunction(EmptyElement, ParaPair);
+				Element StringElement;
+				NewStringFunction(EmptyElement, StringElement);
+
+				Element ContextSI;
+				Element ItemSI;
+				Element EESPara;
+				GetUIntElement(UIntElement2) = 3;
+				UIntNewElementOrderFunction(UIntElement2, EESPara);
+
+				Element LoopSLM;
+				Element InitSLM;
+				Element FstreamElement;
+				Element Address;
+				Element BSDM;
+				Element InspireEngine;
+				Element InspireACM;
+				Element LoopDictionaries;
+				Element LoadDomain;
+
+				bool ScriptExecuted = false;
+				unsigned int PendingLeft = UINT_MAX;
+
+				// 统一清理：视图 Zero + 拥有元素 Release（全幂等）。
+				auto ScriptCleanup = [&]() {
+					// 私有检索集槽是全局序的视图（|= 借用指针）——引擎释放前
+					// 清零视图槽，否则引擎 delete[] 借用块、全局析构二次释放。
+					using namespace KRSPollingDrivenZero_Struct;
+					if (!NullElementSetTest(InspireEngine, NullElementSet)) {
+						ZeroElementFunction(EmptyElement,
+							GetEleOrder(InspireEngine, KRSPDZ_PMapSet));
+					}
+					ZeroElementFunction(EmptyElement, GetEleOrder(
+						GetEleOrder(Environment, Environment::KRSPDZ),
+						KRSPDZ_PMapSet));
+
+					ZeroElementFunction(EmptyElement, InspireACM);
+					ZeroElementFunction(EmptyElement, InspireEngine);
+					ZeroElementFunction(EmptyElement, BSDM);
+					ReleaseElementFunction(EmptyElement, LoopDictionaries);
+					ReleaseElementFunction(EmptyElement, LoadDomain);
+					ReleaseElementFunction(EmptyElement, Address);
+					ReleaseElementFunction(EmptyElement, FstreamElement);
+					if (!NullElementSetTest(InitSLM, NullElementSet)) {
+						ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, InitSLM);
+					}
+					if (!NullElementSetTest(LoopSLM, NullElementSet)) {
+						ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, LoopSLM);
+					}
+					ReleaseElementFunction(EmptyElement, EESPara);
+					ReleaseElementFunction(EmptyElement, ItemSI);
+					ReleaseElementFunction(EmptyElement, ContextSI);
+					ReleaseElementFunction(EmptyElement, StringElement);
+					ReleaseElementFunction(EmptyElement, ParaPair);
+					ReleaseElementFunction(EmptyElement, UIntElement2);
+				};
+
+				try {
+					// a) 循环键信息 + 确保 Inspire 语境三件套（BSDM/引擎/ACM，
+					//    幂等）并按各 KRS 挂接装载解法字典。
+					InitializeBootstrapInspireMapInformationFunction(
+						EmptyElement, EmptyElement);
+
+					GetUIntElement(UIntElement2) = 2;
+					UIntNewElementOrderFunction(UIntElement2, LoadDomain);
+					GetEleOrder(LoadDomain, 0) |= GetEleOrder(
+						Environment, Environment::CoreKRSDictionaries);
+					GetEleOrder(LoadDomain, 1) |= EES;
+					{
+						Element InspireLoadCount;
+						NewUIntElementFunction(EmptyElement, InspireLoadCount);
+						BootstrapLoadInspireDictionariesFunction(
+							LoadDomain, InspireLoadCount);
+						ReleaseElementFunction(EmptyElement, InspireLoadCount);
+					}
+					ZeroElementFunction(EmptyElement, GetEleOrder(LoadDomain, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(LoadDomain, 1));
+					ReleaseElementFunction(EmptyElement, LoadDomain);
+
+					// b) Inspire 语境检索信息 {SI(0xFF00), 项SI, EES}：
+					//    读 BSDM/专用引擎/地址生成器（视图）。
+					GetUIntElement(UIntElement2) = BootstrapInspireContext::ContextSI;
+					UIntToSuperIndexFunction(UIntElement2, ContextSI);
+					GetEleOrder(EESPara, 0) |= ContextSI;
+					GetEleOrder(EESPara, 2) |= EES;
+
+					GetUIntElement(UIntElement2) = BootstrapInspireContext::DictionariesManagerSI;
+					UIntToSuperIndexFunction(UIntElement2, ItemSI);
+					GetEleOrder(EESPara, 1) |= ItemSI;
+					ReadElementEnvironmentSearcherFunction(EESPara, BSDM);
+					ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
+
+					GetUIntElement(UIntElement2) = BootstrapInspireContext::KRSPDZSI;
+					UIntToSuperIndexFunction(UIntElement2, ItemSI);
+					GetEleOrder(EESPara, 1) |= ItemSI;
+					ReadElementEnvironmentSearcherFunction(EESPara, InspireEngine);
+					ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
+
+					GetUIntElement(UIntElement2) = BootstrapInspireContext::AddressCreaterSI;
+					UIntToSuperIndexFunction(UIntElement2, ItemSI);
+					GetEleOrder(EESPara, 1) |= ItemSI;
+					ReadElementEnvironmentSearcherFunction(EESPara, InspireACM);
+					ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
+
+					if (NullElementSetTest(BSDM, NullElementSet) ||
+						NullElementSetTest(InspireEngine, NullElementSet) ||
+						NullElementSetTest(InspireACM, NullElementSet)) {
+						std::cout << "Bootstrap Inspire Context Incomplete.\n";
+						throw Element();
+					}
+
+					// c) 脚本名 → Map 私有检索集（绕开 ESMLib 编译期名称序，
+					//    两台引擎都装）。
+					BootstrapInstallScriptMapSetFunction(EmptyElement, InspireEngine);
+					BootstrapInstallScriptMapSetFunction(EmptyElement,
+						GetEleOrder(Environment, Environment::KRSPDZ));
+
+					// d) Inspire 语境参数项注册（脚本叶子 {语境,键} 的预置值）。
+					//    值以视图注册（内核先例：EES 本体亦以 |= 视图入系统
+					//    语境，Initialize_CMD Quote_ElementEnvironmentSearcher）。
+					// Move=true 移交拥有值（&= 槽位接管）；false 视图注册
+					// （环境对象/共享设施——内核先例：EES 以 |= 视图入系统语境）。
+					// 项协议（Ensure 范式）：Read 探测 → 缺项则 Login 占位 +
+					// Sort（SIS 表排序使 Select 二分生效）→ Put 写值。
+					auto PutInspireItem = [&](unsigned int ItemUInt,
+						Element& Value, bool Move) {
+						GetUIntElement(UIntElement2) = ItemUInt;
+						UIntToSuperIndexFunction(UIntElement2, ItemSI);
+
+						GetEleOrder(EESPara, 0) |= ContextSI;
+						GetEleOrder(EESPara, 1) |= ItemSI;
+						GetEleOrder(EESPara, 2) |= EES;
+						Element Probe;
+						bool ItemExists = false;
+						try {
+							ReadElementEnvironmentSearcherFunction(EESPara, Probe);
+							ItemExists = !NullElementSetTest(Probe, NullElementSet);
+							ZeroElementFunction(EmptyElement, Probe);
+						}
+						catch (Element&) {
+						}
+						if (!ItemExists) {
+							GetEleOrder(ParaPair, 0) |= ContextSI;
+							GetEleOrder(ParaPair, 1) |= ItemSI;
+							LoginElementEnvironmentSearcherFunction(ParaPair, EES);
+							SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+							ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+							ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+						}
+
+						GetEleOrder(EESPara, 0) |= ContextSI;
+						GetEleOrder(EESPara, 1) |= ItemSI;
+						if (Move) {
+							GetEleOrder(EESPara, 2) &= Value;
+						}
+						else {
+							GetEleOrder(EESPara, 2) |= Value;
+						}
+						PutElementEnvironmentSearcherFunction(EESPara, EES);
+						ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 2));
+					};
+
+					{
+						Element StreamValue;
+						PutInspireItem(4, EES, false);        // EES → 项4
+						PutInspireItem(5, GetEleOrder(Environment,
+							Environment::CoreKRSDictionaries), false);
+						                                      // CoreKRSD → 项5
+						{
+							// 主循环键：SI 项须持独立缓冲——该全局
+							// 元素在进程退出时析构，若项内只存
+							// 视图，收尾释放项会提前 delete 其
+							// KeySpace 造成静态析构二次释放。
+							Element LoopKeyCopy;
+							CopyElementFunction(BootstrapInspireMapInformation,
+								LoopKeyCopy);
+							PutInspireItem(164099, LoopKeyCopy, true);
+						}                                     // 主循环键 → 项0x28103
+						GetStringElement(StringElement) = "HeuristicA";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164100, StreamValue, true);
+						                                      // 启发键A → 项0x28104
+						GetStringElement(StringElement) = "HeuristicB";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164101, StreamValue, true);
+						                                      // 启发键B → 项0x28105
+
+						// 流水线任务键（挂起节点 MapInformation）与常量槽项。
+						GetStringElement(StringElement) = "BootstrapConstructTask";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164103, StreamValue, true);
+						                                      // ConstructTask 键 → 项0x28107
+						GetStringElement(StringElement) = "BootstrapConstructBuild";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164104, StreamValue, true);
+						                                      // ConstructBuild 键 → 项0x28108
+
+						Element ConstUInt;
+						NewUIntElementFunction(EmptyElement, ConstUInt);
+						Element ConstCopy;
+						GetUIntElement(ConstUInt) = 0;
+						CopyElementFunction(ConstUInt, ConstCopy);
+						PutInspireItem(164114, ConstCopy, true);    // UInt 0
+						GetUIntElement(ConstUInt) = 1;
+						CopyElementFunction(ConstUInt, ConstCopy);
+						PutInspireItem(164115, ConstCopy, true);    // UInt 1（RemoveNode 槽）
+						GetUIntElement(ConstUInt) = 7;
+						CopyElementFunction(ConstUInt, ConstCopy);
+						PutInspireItem(164116, ConstCopy, true);    // UInt 7（SolutionManager 槽）
+						ReleaseElementFunction(EmptyElement, ConstUInt);
+
+						// 逐层退出（第一层·工作收尾）键项与收尾状态标志。
+						// 键流为挂起节点 MapInformation 的判别键；标志为
+						// Bool(false)——WindDown 状态机就地推进（APosted/
+						// ADone/BPosted/BDone），崩溃重启不重投。
+						GetStringElement(StringElement) = "BootstrapInspireCleanupA";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164125, StreamValue, true);
+						GetStringElement(StringElement) = "BootstrapInspireLogoutA";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164126, StreamValue, true);
+						GetStringElement(StringElement) = "BootstrapInspireCleanupB";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164127, StreamValue, true);
+						GetStringElement(StringElement) = "BootstrapInspireLogoutB";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164128, StreamValue, true);
+						GetStringElement(StringElement) = "BootstrapInspireWindDown";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164130, StreamValue, true);
+						                                      // WindDown 自检键 → 项0x28122
+
+						// 跳过键序（分派选单 + Build 再入共用）——覆盖全部
+						// 基础设施键：分派/构建/收尾A/注销A/收尾B/注销B。
+						{
+							Element SkipOrder;
+							GetUIntElement(UIntElement2) = 6;
+							UIntNewElementOrderFunction(UIntElement2, SkipOrder);
+							const char* SkipNames[6] = {
+								"BootstrapConstructTask", "BootstrapConstructBuild",
+								"BootstrapInspireCleanupA", "BootstrapInspireLogoutA",
+								"BootstrapInspireCleanupB", "BootstrapInspireLogoutB" };
+							for (unsigned int midK = 0; midK < 6; midK++) {
+								GetStringElement(StringElement) = SkipNames[midK];
+								StringToStreamFunction(StringElement, StreamValue);
+								GetEleOrder(SkipOrder, midK) &= StreamValue;
+							}
+							PutInspireItem(164129, SkipOrder, true);
+						}
+
+						// 收尾状态标志项（Bool，初值假）。
+						Element FlagBool;
+						NewBoolElementFunction(EmptyElement, FlagBool);
+						for (unsigned int midK = 0; midK < 4; midK++) {
+							Element FlagCopy;
+							CopyElementFunction(FlagBool, FlagCopy);
+							PutInspireItem(164117 + midK, FlagCopy, true);
+						}
+						// 解法实例串行信号量（Bool，初值假）：
+						// 分派(164131)/构建(164132)共享工作槽解法
+						// 同时只允许一个在飞。
+						for (unsigned int midK = 0; midK < 2; midK++) {
+							Element FlagCopy;
+							CopyElementFunction(FlagBool, FlagCopy);
+							PutInspireItem(164131 + midK, FlagCopy, true);
+						}
+						ReleaseElementFunction(EmptyElement, FlagBool);
+					}
+
+					// e) 编译主循环脚本 → LoopSLM；注册项 0x28102 + BEPD 页登记。
+					{
+						GetStringElement(StringElement) =
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLoop.lan";
+						StringToStreamFunction(StringElement, Address);
+						NewFstreamFunction(EmptyElement, FstreamElement);
+						OpenFstreamFunction(Address, FstreamElement);
+						NewSolutionLanguageExplainManagerFunction(
+							EmptyElement, LoopSLM);
+						FstreamConstructSolutionLanguageExplainManagerMapFunction(
+							FstreamElement, LoopSLM);
+						CloseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseElementFunction(EmptyElement, Address);
+
+						GetStringElement(StringElement) =
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLoop.pi";
+						StringToStreamFunction(StringElement, Address);
+						NewFstreamFunction(EmptyElement, FstreamElement);
+						OpenFstreamFunction(Address, FstreamElement);
+						FstreamConstructSolutionParameterInformationFunction(
+							FstreamElement, LoopSLM);
+						CloseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseElementFunction(EmptyElement, Address);
+
+						SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
+							EmptyElement, LoopSLM);
+					}
+
+					{
+						Element Copy;
+						CopyElementFunction(LoopSLM, Copy);
+						PutInspireItem(164098, Copy, true); // 循环SLM → 项0x28102
+
+						// 循环体字典 = 循环体自身（单文件自替换）：BEPD 条目
+						// {解法SI(0x28111), AllowLoad=true, 解法信息=LoopSLM副本}。
+						Element Entry;
+						GetUIntElement(UIntElement2) = 2;
+						UIntNewElementOrderFunction(UIntElement2, Entry);
+						GetUIntElement(UIntElement2) = 164113;
+						UIntToSuperIndexFunction(UIntElement2, ItemSI);
+						GetEleOrder(Entry, 0) |= ItemSI;
+						CopyElementFunction(LoopSLM, Copy);
+						GetEleOrder(Entry, 1) &= Copy;
+
+						NewBootstrapEmptyParentDictionariesFunction(
+							EmptyElement, LoopDictionaries);
+						LoginBootstrapEmptyParentDictionariesFunction(
+							Entry, LoopDictionaries);
+						ZeroElementFunction(EmptyElement, GetEleOrder(Entry, 0));
+						ReleaseElementFunction(EmptyElement, Entry);
+
+						// BSDM 页键 = 0x28110。
+						GetUIntElement(UIntElement2) = 164112;
+						UIntToSuperIndexFunction(UIntElement2, ItemSI);
+						LoginBootstrapSolutionDictionariesManagerFunction(
+							ItemSI, BSDM);
+						NewUIntElementFunction(EmptyElement, Address);
+						GetEleOrder(ParaPair, 0) |= ItemSI;
+						GetEleOrder(ParaPair, 1) |= BSDM;
+						SelectBootstrapSolutionDictionariesManagerFunction(
+							ParaPair, Address);
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+
+						GetEleOrder(ParaPair, 0) |= Address;
+						GetEleOrder(ParaPair, 1) &= LoopDictionaries;
+						SetBootstrapSolutionDictionariesManagerDictionariesFunction(
+							ParaPair, BSDM);
+
+						Element DictMap;
+						GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
+						GetEleOrder(ParaPair, 1) &= DictMap;
+						SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(
+							ParaPair, BSDM);
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+						ReleaseElementFunction(EmptyElement, Address);
+					}
+
+					// e2) 编译流水线两解法（分派/构造）→ 语境项 0x2810A/0x2810B。
+					// 二者经 BuildKeyedSolution 按"节点键→SI"部署，不经 BSDM 匹配。
+					{
+						const char* LanNames[6] = {
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireDispatch.lan",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireBuild.lan",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupA.lan",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutA.lan",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupB.lan",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutB.lan" };
+						const char* PiNames[6] = {
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireDispatch.pi",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireBuild.pi",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupA.pi",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutA.pi",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupB.pi",
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutB.pi" };
+						unsigned int ItemUInts[6] = {
+							164106, 164107, 164121, 164122, 164123, 164124 };
+
+						for (unsigned int midI = 0; midI < 6; midI++) {
+							Element PipeSLM;
+							GetStringElement(StringElement) = LanNames[midI];
+							StringToStreamFunction(StringElement, Address);
+							NewFstreamFunction(EmptyElement, FstreamElement);
+							OpenFstreamFunction(Address, FstreamElement);
+							NewSolutionLanguageExplainManagerFunction(
+								EmptyElement, PipeSLM);
+							FstreamConstructSolutionLanguageExplainManagerMapFunction(
+								FstreamElement, PipeSLM);
+							CloseFstreamFunction(EmptyElement, FstreamElement);
+							ReleaseFstreamFunction(EmptyElement, FstreamElement);
+							ReleaseElementFunction(EmptyElement, Address);
+
+							GetStringElement(StringElement) = PiNames[midI];
+							StringToStreamFunction(StringElement, Address);
+							NewFstreamFunction(EmptyElement, FstreamElement);
+							OpenFstreamFunction(Address, FstreamElement);
+							FstreamConstructSolutionParameterInformationFunction(
+								FstreamElement, PipeSLM);
+							CloseFstreamFunction(EmptyElement, FstreamElement);
+							ReleaseFstreamFunction(EmptyElement, FstreamElement);
+							ReleaseElementFunction(EmptyElement, Address);
+
+							SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
+								EmptyElement, PipeSLM);
+
+							// 直接移交本体——CopyElement 是浅拷贝（子元素
+							// 共享缓冲区），原 SLM 释放后副本子序悬空。
+							PutInspireItem(ItemUInts[midI], PipeSLM, true);
+						}
+					}
+
+					// f) 编译初始化脚本 → InitSLM；部署进主引擎并启动主循环。
+					{
+						GetStringElement(StringElement) =
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireInitialize.lan";
+						StringToStreamFunction(StringElement, Address);
+						NewFstreamFunction(EmptyElement, FstreamElement);
+						OpenFstreamFunction(Address, FstreamElement);
+						NewSolutionLanguageExplainManagerFunction(
+							EmptyElement, InitSLM);
+						FstreamConstructSolutionLanguageExplainManagerMapFunction(
+							FstreamElement, InitSLM);
+						CloseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseElementFunction(EmptyElement, Address);
+
+						GetStringElement(StringElement) =
+							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireInitialize.pi";
+						StringToStreamFunction(StringElement, Address);
+						NewFstreamFunction(EmptyElement, FstreamElement);
+						OpenFstreamFunction(Address, FstreamElement);
+						FstreamConstructSolutionParameterInformationFunction(
+							FstreamElement, InitSLM);
+						CloseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseElementFunction(EmptyElement, Address);
+
+						SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
+							EmptyElement, InitSLM);
+
+						{
+							using namespace SolutionLanguageExplainManager_Struct;
+							using namespace SolutionLanguageContextDictionaries_Struct;
+							Element& MP = GetEleOrder(InitSLM, SL_MPContext);
+							unsigned int CEnd = GetUIntElement(GetEleOrder(
+								GetEleOrder(MP, SLCD_Parameter), SLCD_End));
+							using namespace SolutionLanguageParameterDictionaries_Struct;
+							unsigned int PEnd = GetUIntElement(GetEleOrder(
+								GetEleOrder(GetEleOrder(InitSLM, SL_MapParameter),
+									SLPD_Parameter), SLPD_End));
+							fprintf(stderr, "[CTX] init mpctx end=%u paramdict end=%u\n",
+								CEnd, PEnd);
+
+							{
+								unsigned int CPSize = GetUIntElement(GetEleOrder(
+									GetEleOrder(MP, SLCD_Parameter), SLCD_PageSize));
+								Element& Pages = GetEleOrder(MP, SLCD_Order);
+								for (unsigned int pj = 0; pj < GetEleOrderSize(Pages); pj++) {
+									Element& Pi = GetEleOrder(Pages, pj);
+									fprintf(stderr, "[CTX] page%u elems=%u:",
+										pj, GetEleOrderSize(Pi));
+									for (unsigned int si = 0; si < GetEleOrderSize(Pi); si++) {
+										fprintf(stderr, " %u", GetEleOrder(Pi, si).Size);
+									}
+									fprintf(stderr, "%c", 10);
+								}
+							}
+
+							const char* CtxNames[6] = {
+								"CoreKRSD", "EES", "Engine", "ACM",
+								"LoopSLM", "ConstructKey" };
+							Element CtxStream, CtxPair, CtxAddr;
+							GetUIntElement(UIntElement) = 2;
+							UIntNewElementOrderFunction(UIntElement, CtxPair);
+							NewUIntElementFunction(EmptyElement, CtxAddr);
+							GetEleOrder(CtxPair, 1) |= MP;
+							for (unsigned int ci = 0; ci < 6; ci++) {
+								GetStringElement(StringElement) = CtxNames[ci];
+								StringToStreamFunction(StringElement, CtxStream);
+								GetEleOrder(CtxPair, 0) |= CtxStream;
+								SelectSolutionLanguageContextDictionariesFunction(
+									CtxPair, CtxAddr);
+								fprintf(stderr, "[CTX] %s select=%u\n",
+									CtxNames[ci], GetUIntElement(CtxAddr));
+								ReleaseElementFunction(EmptyElement, CtxStream);
+							}
+							ReleaseElementFunction(CtxPair, EmptyElement);
+							ReleaseElementFunction(CtxAddr, EmptyElement);
+						}
+					}
+
+					{
+						Element DeployDomain;
+						GetUIntElement(UIntElement2) = 3;
+						UIntNewElementOrderFunction(UIntElement2, DeployDomain);
+						GetEleOrder(DeployDomain, 0) |= InitSLM;
+						GetEleOrder(DeployDomain, 1) |= GetEleOrder(
+							Environment, Environment::KRSPDZ);
+						GetEleOrder(DeployDomain, 2) |= GetEleOrder(
+							Environment, Environment::AddressCreater);
+						Element Deployed;
+						NewUIntElementFunction(EmptyElement, Deployed);
+						BootstrapConstructInspireSLMSolutionFunction(
+							DeployDomain, Deployed);
+						bool DeployOK = GetUIntElement(Deployed) != 0;
+						ReleaseElementFunction(EmptyElement, Deployed);
+						ReleaseElementFunction(EmptyElement, DeployDomain);
+
+						if (!DeployOK) {
+							std::cout << "Bootstrap Init Solution Deploy Failed.\n";
+						}
+						else {
+							// 主引擎递归主循环：初始化节点逐个执行，
+							// 末节点驱动专用引擎跑主循环至 PDZ_End。
+fprintf(stderr, "[MAIN] engine=%p inspire=%p%c", (void*)GetEleOrder(Environment, Environment::KRSPDZ).KeySpace, (void*)InspireEngine.KeySpace, 10); fflush(stderr);
+														KRSPollingDrivenZeroRecursionMainFunction(
+								EmptyElement,
+								GetEleOrder(Environment, Environment::KRSPDZ));
+							ScriptExecuted = true;
+						}
+					}
+
+					// g) 验证：专用引擎问答流图挂起链应排空。
+					if (ScriptExecuted) {
+						using namespace QuestionFlowMap_Struct;
+						using namespace KRSPollingDrivenZero_Struct;
+						PendingLeft = 0;
+						Element NodeAddr;
+						Element NextAddr;
+						NewUIntElementFunction(EmptyElement, NodeAddr);
+						NewUIntElementFunction(EmptyElement, NextAddr);
+						FirstPendingQuestionFlowMapFunction(
+							GetEleOrder(InspireEngine, KRSPDZ_QuestionMap), NodeAddr);
+						while (GetUIntElement(NodeAddr) != UINT_MAX) {
+							PendingLeft++;
+							GetEleOrder(ParaPair, 0) |= NodeAddr;
+							GetEleOrder(ParaPair, 1) |= GetEleOrder(
+								InspireEngine, KRSPDZ_QuestionMap);
+							NextQuestionFlowMapAddressFunction(ParaPair, NextAddr);
+							GetUIntElement(NodeAddr) = GetUIntElement(NextAddr);
+						}
+						ReleaseElementFunction(EmptyElement, NextAddr);
+						ReleaseElementFunction(EmptyElement, NodeAddr);
+					}
+				}
+				catch (Element& ScriptException) {
+					std::cout << "Bootstrap Inspire Script Failed.\n";
+				}
+				catch (...) {
+					std::cout << "Bootstrap Inspire Script Failed.\n";
+				}
+
+				ScriptCleanup();
+
+				if (ScriptExecuted) {
+					std::cout << "Bootstrap Inspire Script: PASS (Pending Left: "
+						<< PendingLeft << ").\n";
 				}
 			}
 

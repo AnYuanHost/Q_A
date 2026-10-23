@@ -1783,6 +1783,73 @@ namespace Q_A {
 	Map CoreKRSReadBaseInformationElementTable(&ElementOrderSet, &NullElementSet,
 		CoreKRSReadBaseInformationElementTableFunction);
 
+	// 读基础信息实例的 CoreKRSMapTable 槽，输出映射符号表实例超索引（拷贝）。
+	// Domain={KRSOffset UInt, 字典, 登记超索引, EES}。
+	bool CoreKRSReadBaseInformationMapTableFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		Element BaseInfoSI;
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 2);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+		ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI);
+		if (NullElementSetTest(BaseInfoSI, NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element Context;
+		if (!CoreKRSReadSelfContext(GetEleOrder(Domain, 1), GetEleOrder(Domain, 2), Context)) {
+			ZeroElementFunction(EmptyElement, BaseInfoSI);
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		Element Object;
+		if (!CoreKRSReadContextObject(Context, BaseInfoSI, GetEleOrder(Domain, 3), Object)) {
+			ZeroElementFunction(EmptyElement, Context);
+			ZeroElementFunction(EmptyElement, BaseInfoSI);
+			Element ExcElement;
+			throw ExcElement;
+		}
+		ZeroElementFunction(EmptyElement, Context);
+		ZeroElementFunction(EmptyElement, BaseInfoSI);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(Domain, 0)) + IntentionalitySuperIndex::CoreKRSMapTable;
+		Element Quality;
+		UIntToSuperIndexFunction(UIntElement, Quality);
+
+		GetEleOrder(ParaPair, 0) |= Quality;
+		GetEleOrder(ParaPair, 1) |= Object;
+		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			ReleaseElementFunction(EmptyElement, Quality);
+			ZeroElementFunction(EmptyElement, Object);
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		GetEleOrder(ParaPair, 0) |= UIntElement;
+		GetEleOrder(ParaPair, 1) |= Object;
+		Element TableSI;
+		ReadIntentionalityObjectFunction(ParaPair, TableSI);
+		CopyElementFunction(TableSI, Range);
+		ZeroElementFunction(EmptyElement, TableSI);
+
+		ReleaseElementFunction(EmptyElement, Quality);
+		ZeroElementFunction(EmptyElement, Object);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+
+		return true;
+	}
+
+	Map CoreKRSReadBaseInformationMapTable(&ElementOrderSet, &NullElementSet,
+		CoreKRSReadBaseInformationMapTableFunction);
+
 	// 读符号表实例 CannedData 流重建 DllElementManager 并按 WinDll 重解析全部符号。
 	// Domain={KRSOffset UInt, 字典, 登记超索引, EES, WinDll, 符号表实例SI}。
 	bool CoreKRSLoadElementTableFunction(Element& Domain, Element& Range)
