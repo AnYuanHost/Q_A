@@ -1,0 +1,23 @@
+{
+}
+{
+	ServicePack
+	( TagStreamV ByeStr )
+	PayPkg
+	Tractable
+
+	ServiceResponseMake
+	( OkTrue PayPkg EmptyErr )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	Done
+	TraUntractable
+
+	BootstrapSetEngineExit
+	Engine
+	Exited
+	TraUntractable
+}

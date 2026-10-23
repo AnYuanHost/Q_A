@@ -1,0 +1,84 @@
+﻿#pragma once
+#include"E_S_M/h.cpp/E_S_M.h"
+#include"ServiceIntentionalitySuperIndex.h"
+
+namespace Q_A {
+	// ===== 服务指令（通用映射公开符号）=====
+	// 前后端交互 = 交换目录文件 + TLV 打包元素（格式见
+	// .devin/skills/kernel-service-protocol/SKILL.md）。
+	//
+	// 「类型包」（TypedPackage）元素模型：Order[2] {类型码 UInt, 内容元素}——
+	// 类型码与 TLV 标签一致：0=Empty 1=Bool 2=UInt 3=Stream 4=Order
+	// （Order 内容为子类型包序）。脚本侧用 ServicePack 逐个包构造，
+	// ServiceEncode 序列化；ServiceDecode 反向还原类型包。
+
+	// ServicePack：Domain = {类型码 UInt, 内容元素}；Range = 类型包 Order[2]。
+	// 全部五种类型统一走此映射（Order 内容传已含子类型包的元素序）。
+	bool ServicePackFunction(Element& Domain, Element& Range);
+
+	// ServiceEncode：Domain = {类型包}；Range = TLV 流（不含文件帧头）。
+	bool ServiceEncodeFunction(Element& Domain, Element& Range);
+
+	// ServiceDecode：Domain = {TLV 流}；Range = 类型包（还原嵌套结构）。
+	bool ServiceDecodeFunction(Element& Domain, Element& Range);
+
+	// ServiceRequestNext：Domain = {交换目录流, 超时毫秒 UInt}；
+	// Range = Order[3] {命中 Bool, 请求类型包, 请求文件路径流}。
+	// 扫 <目录>\requests\*.req，取序号最小者，读取解码后立即删除（认领）。
+	// 无请求时：超时=0 单次扫描直接返回未命中；超时>0 每 50ms 轮询至超时。
+	bool ServiceRequestNextFunction(Element& Domain, Element& Range);
+
+	// ServiceRespond：Domain = {交换目录流, 请求类型包, 响应序 Order[3]
+	// {okBool类型包, 载荷类型包, 错误流类型包}}；Range = Bool。
+	// 从请求类型包 [0] 提取 seq，组 Order[4] 响应根编码后写入
+	// <目录>\responses\<seq>.rsp（先 .tmp 再改名保证原子可见）。
+	bool ServiceRespondFunction(Element& Domain, Element& Range);
+
+	// ServiceField：Domain = {请求类型包, 字段名流}；Range = 内容元素（无则空）。
+	// 保留名："seq"→根[0] 内容(UInt)、"op"→根[1] 内容(Stream)、
+	// "params"→根[2] 内容；其余名在 params 序偶表 {名类型包, 值类型包} 中匹配，
+	// 返回值类型包的**内容元素**（Order 值返回其子类型包序本身）。
+	bool ServiceFieldFunction(Element& Domain, Element& Range);
+
+	// ServiceOrderItem：Domain = {序元素, UInt 下标}；Range = 子元素深拷贝。
+	bool ServiceOrderItemFunction(Element& Domain, Element& Range);
+
+	// ServiceFieldEq：Domain = {请求类型包, 字段名流, 期望值流}；Range = Bool。
+	// 字段内容字节等于期望值 → true（op 路由用）。
+	bool ServiceFieldEqFunction(Element& Domain, Element& Range);
+
+	// ServiceResponseMake：Domain = {ok Bool, 载荷类型包, 错误流}；
+	// Range = 响应序 Order[3] {Bool类型包, 载荷类型包, Stream类型包}——
+	// 可直接作为 ServiceRespond 的第三参。
+	bool ServiceResponseMakeFunction(Element& Domain, Element& Range);
+
+	// ServiceOr / ServiceNot：Bool 组合元语（条件门用）。
+	bool ServiceOrFunction(Element& Domain, Element& Range);
+	bool ServiceNotFunction(Element& Domain, Element& Range);
+	bool ServiceAndFunction(Element& Domain, Element& Range);
+	// 服务常驻进程入口（--daemon）：持续认领请求并路由响应。
+	int ServiceDaemonMain();
+
+	// ===== 服务知识库数据对象生成（测试/生成器用）=====
+	// 在 KRS\Service_KRS\ 写 524288-524293 六个意向性对象文件，
+	// 并向内核 KRS_Base 写登记链对象 65623-65627 + 更新字典对象 65558
+	// 与内核 ISID(65539)/首页(65537) 覆盖区间到 65627。幂等。
+	bool ServiceGenerateKRSDataFunction(Element& Domain, Element& Range);
+	extern Map ServiceGenerateKRSData;
+}
+extern "C" {
+	// Map 对象本体须以未修饰名导出，内核桥接按符号名 GetProcAddress 取得
+	// Map* 装配通用映射检索器（UMS 键 = 公开名流）。
+	__declspec(dllexport) extern Q_A::Map ServicePack;
+	__declspec(dllexport) extern Q_A::Map ServiceEncode;
+	__declspec(dllexport) extern Q_A::Map ServiceDecode;
+	__declspec(dllexport) extern Q_A::Map ServiceRequestNext;
+	__declspec(dllexport) extern Q_A::Map ServiceRespond;
+	__declspec(dllexport) extern Q_A::Map ServiceField;
+	__declspec(dllexport) extern Q_A::Map ServiceOrderItem;
+	__declspec(dllexport) extern Q_A::Map ServiceFieldEq;
+	__declspec(dllexport) extern Q_A::Map ServiceResponseMake;
+	__declspec(dllexport) extern Q_A::Map ServiceOr;
+	__declspec(dllexport) extern Q_A::Map ServiceNot;
+	__declspec(dllexport) extern Q_A::Map ServiceAnd;
+}

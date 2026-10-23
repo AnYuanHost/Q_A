@@ -1,5 +1,6 @@
-#include "PollingDriven_Base.h"
+﻿#include "PollingDriven_Base.h"
 
+#include<cstdio>
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"QuestionNode_Base.h"
 #include"MapSearcher/h.cpp/UniversalMapSearcher.h"
@@ -196,6 +197,11 @@ namespace Q_A {
 		}
 
 		ElementNameToSuperIndexRQFunction(GetEleOrder(GetEleOrder(Domain, PD_QuestionNode), MapInformation), ZeroElement);
+
+		if (NullElementSetTest(ZeroElement, NullElementSet)) {
+			Element ExcElement;
+			throw ExcElement;
+		}
 
 		SuperIndexToElementRQFunction(ZeroElement, Range);
 

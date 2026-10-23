@@ -1,4 +1,4 @@
-#include"SingleMatch.h"
+﻿#include"SingleMatch.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
@@ -26,6 +26,7 @@ namespace Q_A {
 
 	bool NewSingleMatchFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SingleMatch_Struct;
 		using namespace SingleMatchResult_Struct;
 
@@ -52,6 +53,7 @@ namespace Q_A {
 
 	bool SetSingleMatchQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SingleMatch_Struct;
 
 		GetEleOrder(Range, SM_QuestionFlowMap) |= Domain;
@@ -176,6 +178,7 @@ namespace Q_A {
 
 	bool SingleMatchMainFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace SingleMatch_Struct;
 		using namespace SingleMatchResult_Struct;
 		using namespace SolutionLanguageNodeOrder_Struct;

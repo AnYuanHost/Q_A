@@ -1,4 +1,5 @@
-#include"Thread_Base.h"
+﻿#include"Thread_Base.h"
+#include<cstdio>
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -20,7 +21,16 @@ namespace Q_A {
 
 	bool ThreadFunctionFunction(Element& Domain, Element& Range)
 	{
-		ActiveMapExecuteFunction(EmptyElement, Domain);
+		Element& ExecEngine = GetEleOrder(Domain, 1);
+		QuestionFlowExecEnter(ExecEngine);
+		try {
+			ActiveMapExecuteFunction(EmptyElement, Domain);
+		}
+		catch (...) {
+			QuestionFlowExecLeave(ExecEngine);
+			throw;
+		}
+		QuestionFlowExecLeave(ExecEngine);
 
 		GetBoolElement(Range) = true;
 

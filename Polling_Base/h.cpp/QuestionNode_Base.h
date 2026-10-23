@@ -1,7 +1,25 @@
-#pragma once
+﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
+#include<mutex>
 
 namespace Q_A {
+	// 问答流图（QFM_Order/QFM_Parameter 及各链）的全局互斥：
+	// 任何读写流图节点/链结构的代码路径在执行期间必须持有该锁——
+	// ReadQuestionFlowMap 等返回的是页内视图，并发增删会使其悬空。
+	extern std::recursive_mutex QuestionFlowMapMutex;
+
+	// 在飞节点映射执行计数（按引擎元素缓冲地址分桶）：
+	// PD 线程派发的节点执行期间不在任何链上，链扫描无法感知——
+	// 收尾判定以 InFlight==1（仅自身）作为"无在飞工作"依据。
+	void QuestionFlowExecEnter(Element& Engine);
+	void QuestionFlowExecLeave(Element& Engine);
+	unsigned int QuestionFlowExecInFlight(Element& Engine);
+
+	// 静默栅：收尾开始后阻断业务节点的 PD 派发（白名单内的
+	// 基础设施/收尾图 map 仍放行）。与在飞计数共用引擎键空间。
+	void QuestionFlowQuiesceSet(Element& Engine);
+	bool QuestionFlowQuiesced(Element& Engine);
+	bool QuestionFlowQuiesceBypass(Element& NodeMI);
 	namespace QuestionNode_Struct {
 		constexpr unsigned int AntecedentQuestionOrder		= 0;
 		constexpr unsigned int PostQuestionOrder			= 1;

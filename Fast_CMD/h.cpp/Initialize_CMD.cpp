@@ -1,4 +1,4 @@
-#include"Initialize_CMD.h"
+﻿#include"Initialize_CMD.h"
 
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 #include"Math/h.cpp/All_Math.h"
@@ -27,6 +27,7 @@ namespace Q_A {
 
 	bool MainInitializeFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace Environment;
 
 		using namespace QuestionFlowMap_Struct;

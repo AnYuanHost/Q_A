@@ -1,0 +1,11 @@
+Engine SuperIndex 2 Unlimited Common
+SvcDir EmptyElement Null Unlimited Common
+SvcPackage String SvcPackage Unlimited Common
+ParamsName String params Unlimited Common
+TagOrderV UInt 4 Unlimited Common
+OkTrue Bool 1 Unlimited Common
+EmptyErr EmptyElement Null Unlimited Common
+SvcParams String SvcParams Unlimited Login
+PayPkg String PayPkg Unlimited Login
+RespOrder String RespOrder Unlimited Login
+Done String Done Unlimited Login
