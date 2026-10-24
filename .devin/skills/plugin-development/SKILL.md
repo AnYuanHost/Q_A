@@ -251,6 +251,49 @@ Bootstrap 知识库已按"文件夹地址 + 相对地址"模式落盘（私有�
 - **构建验证**：sln 构建 `Service_Base` → Debug 出 dll、Release 出回环测试 exe；
   测试在 `x64\Release` 跑全 PASS 即协议闭环（生成+认领+字段+响应+解码）。
 
+
+### 3.17 语境抽象与语境库（Context_Base）
+
+**语境信息的两条来源**——解法参数字典（SLPD）中每个参数的语境指派（SLCD 条目
+`{语境信息键 → 语境SI}`）只可能来自以下两处，插件设计脚本语言时必须显式区分：
+
+1. **父任务节点继承**：挂起的父任务节点是**已经得到解释的**——其参数已被
+   绑定到具体语境项，故携带具体语境信息。参数若出现在父任务中，其语境
+   指派沿匹配结果继承（匹配包 `SMRP→SMPP→SMPP_Context` 是这条通道的
+   数据载体）；子解法同名参数使用父参数所在语境，保证父子共享同一语境项。
+2. **语境构造启发性父问题**：不在父任务节点中出现的参数无法由父任务指明。
+   此时须在**参数信息二次加工的启发性父问题附近**（自举流水线中即
+   `BootstrapSFLoadParameters`/`BootstrapFillInspireContext` 所在的
+   构建启发节点之前）投递一个**语境构造启发性父问题**（挂起键节点）。
+   该父问题被捕获后替换为**脚本语言专门提供的语境构造解法**——由它指明
+   未指明参数的语境（申请新语境/指派固定语境/按库自有规则指派）。
+   语境库只提供基本方法，各库据此实现自身的指明规则。
+
+**流水线接线**（自举库实现）：分派解法产出构造输入后先投 `ContextConstructKey`
+（不再直投 `BuildKey`）→ 语境构造解法读取 `CurPackage`/`CurCtxDict`（
+`BootstrapPrepareConstructItem` 备好的 SLM 语境字典副本）执行
+`ContextInherit + ContextAssignUnset` 后尾投 `BuildKey` → 构建解法消费
+已指派的语境字典。即"先语境、再构建"。
+
+**Context_Base 插件**（私域偏移 `0x90000`，对象 589824-589829，登记链
+65628-65632，私库 `KRS\Context_KRS`）参照 Constant_Base 结构，导出
+语境生命周期与语境信息加工两组原语映射：
+
+| Map | Domain | Range | 语义 |
+| --- | --- | --- | --- |
+| `ContextApply` | `{EES}` | 语境SI | 动态申请：`ApplySubEESSuperIndex`→`NewSuperIndexSubEES`→`LoginSuperIndexSubEESMapSet`→`LoginSubEESEES`（Apply 预留三槽项，Login 填充） |
+| `ContextEnsure` | `{语境SI, EES}` | Bool | 固定语境幂等确保——0xFF00 先例通用化：扫 `EES[EESSubEES]` 探测→未注册则构 SubEES 直登（不走 Apply）；已注册返回 true |
+| `ContextLogout` | `{语境SI, EES}` | Bool | `LogoutSubEESEES` 摘项 + `ReleaseSuperIndexSubEES` 释放检索器本体 |
+| `ContextSelect` | `{SLCD, 语境信息键}` | SI元素(未指派为空) | 查单参数语境指派 |
+| `ContextAssign` | `{SLCD, 键, 语境SI}` | Bool | 单参数指派（条目存在才写，覆盖式 Put） |
+| `ContextAssignUnset` | `{SLCD, 语境SI}` | UInt | 全部未指派（SI 槽为空）条目统一填语境——"只填空缺"语义，不覆盖继承结果 |
+| `ContextInherit` | `{源(SMRP/SMPP/SLCD), 目标SLCD}` | UInt | 来源一的可执行原语：源中同名已指派项复制到目标未指派项；SMRP 源自动取 `SMRP→SMPP→SMPP_Context` |
+| `ContextNew` | 空 | SLCD | 空语境字典构造（自建指派表用） |
+
+**设计准则**：语境库管"语境（SubEES）本身的生命周期 + 语境字典（SLCD）
+的指派加工"；语境项级读写仍走既有 EES 映射/叶子绑定机制，不重复导出。
+`AssignUnset`/`Inherit` 一律只写未指派项——先继承后兜底，两来源不互踩。
+
 ## 4. 常见坑
 
 - **`DEM_Order` 是平铺序不是子序集**：`DllElementManager` 条目按 `midI*DEM_OrderSize + DEM_Information/DEM_ElementCategory/DEM_Element` **平铺索引**（`CoreKRSLoadElementTable:1913` 即此约定）；写成 `GetEleOrder(Order, midI*3)` 再对槽当子序 `GetEleOrder(槽, DEM_*)` 是把名流 buffer 当 Element 数组解引用——必崩（桥接首次运行即踩此坑）。同类平铺约定：UMS `UMS_Order`（键/Map 交替）、`BootstrapScriptPMapSet`。
@@ -272,3 +315,140 @@ Bootstrap 知识库已按"文件夹地址 + 相对地址"模式落盘（私有�
 - **空槽防御**：对可能为空的槽先 `NullElementSetTest` 再 `GetUIntElement`，否则解引用空 KeySpace 崩溃；结构化释放（`ReleaseIntentionalityObject`/`Release*Dictionaries`/`Release*Manager`）对空元素同样非法，统一清理路径上须先判空。
 - **ProjectReference 无 sln 映射**：sln 未列出的被引用项目，metaproj 构建时回退项目默认平台（Win32），其 ItemDefinitionGroup 若缺 `AdditionalIncludeDirectories` 会编译失败——`Expression_Win` 已加入 sln（x64 映射）并补了 Win32 include dir。
 - **BOM/编码**：无 BOM 源文件中的中文注释，UTF-8 多字节字符尾字节（如 `。` 的 0x82）是 GBK 引导字节，会被 MSVC 按 CP936 吞掉下一行代码；新文件保存为 UTF-8 with BOM。
+- **dllexport 必须放在 Map 定义上**：`extern "C" { __declspec(dllexport) extern Q_A::Map X; }` 写在头文件只算声明——**定义处无 dllexport 则 DLL 导出表为空**，内核 `GetProcAddress` 取不到符号、解法节点 Map=null 即节点线程 `0xC0000005`。常量库范式：定义行直接写 `extern "C" { __declspec(dllexport) Q_A::Map X(&DomSet,&RngSet,XFunction); }`。验证：`dumpbin /EXPORTS <dll>` 必须列出未修饰符号名。
+
+- **`CopySolutionLanguageContextDictionaries` 要求 Range 已是 SLCD**：它直接写 `Range[SLCD_Parameter]` 等槽位不做分配——对 null 槽调用即 AV。拷贝前必须先 `NewSolutionLanguageContextDictionariesFunction(EmptyElement, 目标槽)`（`BootstrapPrepareConstructItem` 产 `CurCtxDict` 即踩此坑）。`Read` 系函数返回的是条目 **SI 槽视图**（非整条目）；`Login` 签名是 `(语境信息元素, 字典)`（Domain=元素本体、Range=字典），与 `Select({信息,字典}→idx)`/`Put({idx,元素}→字典)` 的序偶域不同，勿混。
+
+- **SLCD/SMRP/SMPP/SLM 判别只能用集测试，不可用尺寸启发式**：SLM 本身是 7 槽序偶，`GetEleOrderSize>=2` 永远成立——用尺寸区分"序偶域{SLM,字典} vs SLM 本体"或"SMPP vs SLM"都会误判后按错布局解槽 → AV。正确判别：`SolutionLanguageExplainManagerSetTest(Domain)`（SLM 本体）→ `SolutionLanguageContextDictionariesTest(槽)`（SLCD）逐级排除；SMRP/SMPP 判别用"槽[1]是否 SLCD"的结构特征（`Context_Base::ContextSourceDictionaries` 范式），不可为判别引 Bootstrap 库（分层反向依赖）。
+
+- **`BootstrapBuildKeyedSolution` 键对布局自适应**：Domain=`{BCR, 键,SLM ×N, Engine, ACM, flags…}`，原硬编码 `FlagCount=size-17`（假定 6 键对+2 flag）对 21/23 元布局会错位（23 元时把键对误判为 flag → Engine/ACM 指针错 → 静默失败）。已改为**尾部连续 Bool 元素计数**（`BoolSetTest` 从尾向前数 APosted/BPosted/DispatchBusy/BuildBusy）——新增键对/flag 均无需改公式。CleanupStarted 跳过区间 `midK∈[1,3]`（dispatch/build/语境构造三键在收尾启动后不再构建）。
+
+- **SI 编码是 bijective-256**：`UIntToSuperIndex(65628)` = `{FF,5D}`——`ff5d` 在 65558 登记表里**就是** 65628（`ff53`=65618 常量、`ff58`=65623），不是 SI(93)。看登记项 hex 时别按直觉反解；`ApplySubEESSuperIndex` 申请的新语境 SI 是 `Max+1` 的 UInt，与 KRS 对象 SI 编码同规则。
+
+## 9. 解决方案知识化（Solution Archive）——结构规范与当前状态
+
+**审计结论（2026-10）**：除内核库外，Bootstrap/Constant/Context/Service 四库的
+解决方案**此前均不受超索引字典管理**——脚本在运行时经 `CompileSolutionSLM`
+从 `.lan/.pi` 文件编译，KRS 里只有基础对象（ISIMI/页/SIID/基础信息/映射符号表）。
+内核库的"启动解决方案"（65576）是唯一先例：档案对象 → Info → 图/参数字典 →
+CannedData 流，加载时 `DataConstruct*` 反序列化物化。
+
+### 9.1 意向性结构（每方案 11 对象，照内核先例）
+
+```
+档案对象 { ShowStream(名流), SolutionInformationManager(39) → InfoSI }
+Info 对象 { ShowStream, SBRQAFM(9) → 图SI,
+            SRPI(11)/SLIPI(13)/SLOPI(25)/SRCI(15) → 参数字典对象SI }
+图对象   { ShowStream, QAFMSMI(5)/QAFMSNSI(6)/QAFMSILI(7)/QAFMSDI(8)
+           → 四件套 CannedData 对象SI }
+数据对象 { CannedData(2) → 序列化流 }
+```
+
+**槽位常量**：档案 SI 固定占 `ISIOffset+40+i`（i=方案序号，照内核 65576=offset+40）；
+其余 10 对象自 `ISIOffset+ObjectEnd+1` 顺序分配，写入器自动跳过 40..47 段。
+SIID 区间与首页链 End 必须同步扩到最终对象 SI。
+
+### 9.2 序列化/反序列化（Solution 库 `SolutionArchive.h/.cpp`）
+
+| 流 | 序列化（结构→流） | 反序列化（流→结构） |
+|---|---|---|
+| MapInformation | `SolutionLanguageNodeOrderMapInformationToData` | `DataConstructSolutionLanguageNodeOrderMapInformation` |
+| State | `...StateToData` | `...State` |
+| InsideLink | `...InsideLinkToData` | `...InsideLink` |
+| DomainParameter | `...DomainParameterToData` | `...DomainParameter` |
+| Parameter | `SolutionLanguageParameterDictionariesToData` | `DataConstructSolutionLanguageParameterDictionaries` |
+| Login/Logout | `LoginOutInformationDictionariesToData` ×2 | `DataConstructLoginOutInformationDictionaries` ×2 |
+| Context | `SolutionLanguageContextDictionariesToData` | `DataConstructSolutionLanguageContextDictionaries` |
+
+**模块 API**：`SolutionArchiveSerializeSLM` / `SolutionArchiveDeserializeSLM` /
+`SolutionArchiveWriteObjects`（写 11 对象到库文件夹）/ `SolutionArchiveRead`
+（EES 语境通道，**域必须 3 元 `{语境SI, 对象SI, EES}`**，遍历 SubEES 列表试读并缓存
+语境 SI）/ `SolutionArchiveReadFromFolder`（库文件夹直读）。
+
+### 9.3 踩过的坑（已修）
+
+- **EES 读对象是 3 元域**：`{SI, EES}` 二元会越界崩溃；对象在 SubEES 语境里，
+  EES 顶层项是语境本身。读不存在的语境/项抛 C++ 异常（可捕获）。
+- **Read 返回视图**：读出的对象只能 `ZeroElementFunction`，`Release` 会释放
+  EES 内部内存导致后续崩溃。
+- **`EES[EESSubEES]` 是"每项 3 槽子序"列表**（`GetEleOrder(list,i)` 再取
+  `SubEESSuperIndex`），不是平铺。
+- **CannedData 质性必须用库偏移**：`ISIOffsetValue + CannedData`；全局
+  `ISIOffset` 是内核库偏移，会导致 Select 失败。
+- **读成功后 EES 索引可能重排**：遍历出的语境 SI 要缓存（CtxHint），后续直读。
+- **新建 C++ 文件必须加 UTF-8 BOM**：否则 MSVC 按 CP936 解析中文注释，
+  破坏后续语法（`extern Map` 报"缺少类型说明符"）。
+- **页对象 EmptyOrder 流含"独立项 SI"前缀，与 SIID 格式不同**：
+  `InformationToIntentionalityEmptyOrder` 的流格式 =
+  `[count][独立项SI][{Begin,End}×count]`，而 SIID =
+  `[count][{Begin,End}×count]` 无独立项。重写区间对象时两种格式
+  不可混用——漏写独立项会使后续元素全部错位（曾把 Bootstrap 首页
+  写成 SIID 格式 → 空序流损坏）。各库独立项取值不同：Bootstrap
+  首页 = ISIMI(131072)，Context 首页 = 页对象自身 SI(589825)，
+  重写前须先解码原流确认。
+- **Context_Base 已补入 Q_A.sln**（项目 GUID
+  `{B3C4D5E6-7F8A-4B9C-AD0E-1F2A3B4C5D6E}`）——此前不在 sln 中，
+  只能直接编 vcxproj 产出 `Context_Base\x64\Release\` 三级深
+  陷阱产物。改 sln 项目清单时同步检查 Constant/Service 同段。
+- **源码与 obj 同秒时间戳会让增量构建跳过编译**：改完必须 `touch` 源文件，
+  否则运行的是旧二进制（曾导致探针一直存在）。
+
+### 9.4 双图结构（关键修复，已端到端验证）
+
+**引擎执行的是后图（SL_SecoundMap），不是前图（SL_FirstMap）**：
+`FstreamConstructSolutionLanguageExplainManagerMapFunction` 两次解析 `.lan`
+（Bool=true→前图、false→后图）；`SolutionFactory`（`SolutionFactoryNewSolution`
+等）读的是 **`SL_SecoundMap`**。只序列化前图 → 加载后节点为 0 → 引擎部署空解法。
+必须照内核先例双图都存：
+
+- Info 槽 `SBRQAFM(9)` → **前图对象**（`SL_FirstMap` 4 件套）
+- Info 槽 `SARQAFM(10)` → **后图对象**（`SL_SecoundMap` 4 件套）
+- **每方案 16 对象**：档案 + Info + 2 图 + 8 图数据 + 4 参数字典
+- 12 条序列化流：前图 4 + 后图 4 + 参数 4
+- **节点数校验读后图**（`SL_SecoundMap` 的 `SLNO_End`），前图可能为 0 属正常
+
+**验证数据**（Service 库 7 方案）：后图节点数 3/4/4/4/3/3/23，
+118 对象（6 基础 + 112 方案），引擎 `[PLAN] ... loaded from KRS archive nodes=N`，
+ping→pong / echo / inspect.machine / inspect.qflow / unknown_op 全通过。
+
+### 9.5 当前状态
+
+- **生成器**：`ServiceKRSData.cpp` 的 `EnableSolutionArchive = true`——生成 112
+  对象、区间扩到 [524288, 524406]。
+- **加载**：`ServiceEngine.cpp` 的 `LoadPlanSLM` 优先 `SolutionArchiveReadFromFolder`
+  （库文件夹直读，内核 `CoreKRSResolveKRSFile` 同构），失败回落 `.lan/.pi` 编译。
+- **EES 语境通道**（`SolutionArchiveRead`）暂不启用：daemon 挂载物化不完整
+  （只物化前 48 对象）且读后 EES 索引重排会使 SubEES 视图失效（读第 5 个对象即崩）。
+  待修内核挂载/索引稳定性后再启用；当前文件直读已满足"受 ISID 管理 + 从库读"。
+- **Bootstrap 库（已接入 2026-10-25）**：8 个自举脚本全部知识化——
+  生成器 `Bootstrap_Base/h.cpp/BootstrapKRSArchive.cpp`
+  （`Bootstrap_Base.exe gen-krs` 触发，见 `BootstrapTestMain`），
+  档案段 `0x20000+40..47`（Loop/Initialize/Dispatch/Build/CleanupA/LogoutA/
+  CleanupB/LogoutB），伴随对象自 `+48` 起（`+10..+39` 预留描述单元扩展区），
+  128 对象、SIID/页对象区间扩到 `[131072, 131239]`、第二区间
+  `{164096,164096}` 保留；加载侧 `Q_A_Start/h.cpp/Startup.cpp` 的
+  `LoadBootstrapSLM`（档案优先+`PlanNodeCount` 校验+文件回落）。
+  **Q_A_Start.exe 端到端验证通过**：8 方案全部
+  `loaded from KRS archive nodes=N`（3/8/6/23/22/1/25/2），
+  主循环正常收敛退出。
+- **挂载完整性（已修 2026-10）**：`SystemLogin` 空洞容错修复后 118 对象全部
+  物化进语境，`kbase.objects` 枚举完整（含 7 方案档案/Info/前后流图/四件套，
+  名经段基址 ShowStream 查询显示）。前端知识库页可见全部脚本意向性对象。
+- **Context 库（已接入 2026-10-25）**：`ContextConstructAssign` 知识化——
+  生成器 `Context_Base/h.cpp/ContextKRSArchive.cpp`（在 `ContextTestMain`
+  的 `ContextGenerateKRSData` 后自动执行；`Context_Base.exe` 直接跑即可），
+  档案槽 `0x90000+40`=589864，伴随对象 `+48..+62`=589872-589886（16 对象组），
+  SIID(589827)/页(589825) 单区间 EndSI 扩到 589886，后图 3 节点。
+  加载侧：`Startup.cpp` 的 `LoadBootstrapSLM` 已**段参数化**
+  （`ArchiveSI & 0xFFFF0000` 推导库文件夹与 ISIOffset：0x20000→Bootstrap_KRS、
+  0x90000→Context_KRS），流水线 `ArchiveSIs[0]`=589864。
+  Q_A_Start 端到端验证：`ContextConstructAssign loaded from KRS archive
+  nodes=3`，全部 9 方案档案加载 + PASS。
+  注：`Context_Base` 项目已补入 `Q_A.sln`（原缺失，仅能直接编 vcxproj）。
+- **常量库无脚本方案**（纯符号/常量对象 458752-458757），无需档案化。
+  `ServiceInspectContexts.lan/.pi` 是孤儿脚本——对应功能由
+  `ServiceInspectContextsFunction`（C++ Map）直连实现，未部署为解决方案，
+  不档案化。
+- **遗留**：EES 语境通道稳定性（`SolutionArchiveRead`）；引擎线程偶发
+  `SolutionReplaceKRSQuestionFlowMapFunction` SEH（启动时序竞争，非确定性，
+  地址在 Service_Base.exe 内 0x61376 附近——exe 已开 GenerateMapFile 便于定位）。

@@ -7,6 +7,10 @@
 #include"Intentionality/h.cpp/Intentionality_Manager.h"
 #include"Intentionality/h.cpp/Intentionality_SuperIndex.h"
 
+#include"Language/h.cpp/All_Language.h"
+
+#include"Solution/h.cpp/All_Solution.h"
+
 #include<Windows.h>
 #include<iostream>
 #include<string>
@@ -205,6 +209,137 @@ namespace Q_A {
 		Element U;
 		NewUIntElementFunction(EmptyElement, U);
 
+		// ===== 0. 服务方案知识化（Solution Archive）=====
+		// 照内核启动解决方案的意向性结构，把 7 个服务脚本方案序列化为知识库
+		// 对象组（档案 + 信息 + 图 + 四件套 + 参数字典 = 11 对象/方案），登记进
+		// 本库超索引字典区间；档案对象固定占 ISIOffset+40.. 槽位段，
+		// 其余对象自 ObjectEnd+1 起顺序分配（写入器跳过档案段）。
+		// 知识化开关：Solution Archive 对象组生成已实现（结构照内核启动方案），
+		// 但反序列化往返（节点丢失）与 83 对象挂载稳定性仍在修，默认关闭——
+		// 开启后区间扩到方案对象段，加载侧经 SolutionArchiveRead* 优先读档案。
+		constexpr bool EnableSolutionArchive = true;
+		unsigned int LibEndSI = ISIOffset + ObjectEnd;
+		if (EnableSolutionArchive) {
+			const char* PlanNames[7] = {
+				"ServiceInspireLoop", "ServicePing", "ServiceEcho", "ServiceDefault",
+				"ServiceShutdown", "ServiceInspectQFlow", "ServiceInspectMachine" };
+			unsigned int ArchiveBase = ISIOffset + 40;
+			unsigned int CursorSI = ISIOffset + ObjectEnd + 1;
+			bool PlanOk = true;
+
+			for (unsigned int midP = 0; midP < 7 && PlanOk; midP++) {
+				Element SLM;
+				bool Compiled = false;
+				try {
+					Element Address, FstreamElement, StringElement;
+					NewFstreamFunction(EmptyElement, FstreamElement);
+					NewStringFunction(EmptyElement, StringElement);
+
+					std::string LanPath = std::string("..\\..\\KRS\\Data\\KRS_Solution\\") +
+						PlanNames[midP] + ".lan";
+					GetStringElement(StringElement) = LanPath.c_str();
+					StringToStreamFunction(StringElement, Address);
+					OpenFstreamFunction(Address, FstreamElement);
+					NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+					FstreamConstructSolutionLanguageExplainManagerMapFunction(FstreamElement, SLM);
+					CloseFstreamFunction(EmptyElement, FstreamElement);
+					ReleaseElementFunction(EmptyElement, Address);
+
+					std::string PiPath = std::string("..\\..\\KRS\\Data\\KRS_Solution\\") +
+						PlanNames[midP] + ".pi";
+					GetStringElement(StringElement) = PiPath.c_str();
+					StringToStreamFunction(StringElement, Address);
+					OpenFstreamFunction(Address, FstreamElement);
+					FstreamConstructSolutionParameterInformationFunction(FstreamElement, SLM);
+					CloseFstreamFunction(EmptyElement, FstreamElement);
+					ReleaseElementFunction(EmptyElement, Address);
+
+					ReleaseStringFunction(EmptyElement, StringElement);
+					ReleaseFstreamFunction(EmptyElement, FstreamElement);
+					SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(EmptyElement, SLM);
+					Compiled = true;
+				}
+				catch (...) {
+					Compiled = false;
+				}
+
+				if (!Compiled) {
+					std::cout << "  [archive] compile failed: " << PlanNames[midP] << std::endl;
+				}
+				if (Compiled) {
+					Element Domain, UU, ISIOff, ArcSI, CurSI, NameStream, FolderEl, BoolOut;
+					NewUIntElementFunction(EmptyElement, UU);
+					GetUIntElement(UU) = 6;
+					UIntNewElementOrderFunction(UU, Domain);
+					ReleaseElementFunction(EmptyElement, UU);
+
+					NewUIntElementFunction(EmptyElement, ISIOff);
+					NewUIntElementFunction(EmptyElement, ArcSI);
+					NewUIntElementFunction(EmptyElement, CurSI);
+					GetUIntElement(ISIOff) = ISIOffset;
+					GetUIntElement(ArcSI) = ArchiveBase + midP;
+					GetUIntElement(CurSI) = CursorSI;
+
+					GetEleOrder(Domain, 0) |= ISIOff;
+					GetEleOrder(Domain, 1) |= ArcSI;
+					GetEleOrder(Domain, 2) |= CurSI;
+					GetEleOrder(Domain, 3) |= SLM;
+
+					{
+						Element NU;
+						NewUIntElementFunction(EmptyElement, NU);
+						unsigned int NameLen = (unsigned int)strlen(PlanNames[midP]) + 1;
+						GetUIntElement(NU) = NameLen;
+						ResizeElementFunction(NU, NameStream);
+						memcpy_s(NameStream.KeySpace, NameLen, PlanNames[midP], NameLen);
+						ReleaseElementFunction(EmptyElement, NU);
+					}
+					GetEleOrder(Domain, 4) |= NameStream;
+
+					{
+						Element NU;
+						NewUIntElementFunction(EmptyElement, NU);
+						unsigned int FolderLen = (unsigned int)LibFolder.size() + 1;
+						GetUIntElement(NU) = FolderLen;
+						ResizeElementFunction(NU, FolderEl);
+						memcpy_s(FolderEl.KeySpace, FolderLen, LibFolder.c_str(), FolderLen);
+						ReleaseElementFunction(EmptyElement, NU);
+					}
+					GetEleOrder(Domain, 5) |= FolderEl;
+
+					NewBoolElementFunction(EmptyElement, BoolOut);
+					SolutionArchiveWriteObjectsFunction(Domain, BoolOut);
+					PlanOk = GetBoolElement(BoolOut);
+					if (!PlanOk) {
+						std::cout << "  [archive] write failed: " << PlanNames[midP]
+							<< " cursor=" << CursorSI << std::endl;
+					}
+					CursorSI = GetUIntElement(CurSI);
+					if (PlanOk) LibEndSI = CursorSI - 1;
+
+					ReleaseElementFunction(EmptyElement, BoolOut);
+					ZeroElementFunction(EmptyElement, GetEleOrder(Domain, 3));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Domain, 4));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Domain, 5));
+					ReleaseElementFunction(EmptyElement, Domain);
+					ReleaseElementFunction(EmptyElement, ISIOff);
+					ReleaseElementFunction(EmptyElement, ArcSI);
+					ReleaseElementFunction(EmptyElement, CurSI);
+					ReleaseElementFunction(EmptyElement, NameStream);
+					ReleaseElementFunction(EmptyElement, FolderEl);
+				}
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			}
+
+			if (!PlanOk) {
+				std::cout << "Service solution archive generation failed." << std::endl;
+			}
+		}
+
+		if (EnableSolutionArchive) {
+			std::cout << "  [archive] LibEndSI=" << LibEndSI << std::endl;
+		}
+
 		// ===== 1. 库内六个对象 =====
 		// 524288 ISIMI：CannedData = [页数=1][{size,SI(首页)}]
 		{
@@ -247,7 +382,7 @@ namespace Q_A {
 			Element PageSI, BeginSI, EndSI;
 			MakeSI(ISIOffset + One_SuperIndex, PageSI);
 			MakeSI(ISIOffset + ObjectBegin, BeginSI);
-			MakeSI(ISIOffset + ObjectEnd, EndSI);
+			MakeSI(LibEndSI, EndSI);
 			GetUIntElement(U) = sizeof(unsigned int) + (sizeof(unsigned int) + PageSI.Size) +
 				(sizeof(unsigned int) + BeginSI.Size) * 2;
 			Element Mat;
@@ -294,7 +429,7 @@ namespace Q_A {
 
 			Element BeginSI, EndSI;
 			MakeSI(ISIOffset + ObjectBegin, BeginSI);
-			MakeSI(ISIOffset + ObjectEnd, EndSI);
+			MakeSI(LibEndSI, EndSI);
 			GetUIntElement(U) = sizeof(unsigned int) +
 				(sizeof(unsigned int) + BeginSI.Size) * 2;
 			Element Mat;
@@ -369,6 +504,11 @@ namespace Q_A {
 				"ServiceOr",
 				"ServiceNot",
 				"ServiceAnd",
+				"ServiceKBaseList",
+				"ServiceKBaseObjects",
+				"ServiceInspectContexts",
+				"ServiceInspectQFlow",
+				"ServiceInspectMachine",
 			};
 			constexpr unsigned int EntryNumber = sizeof(Names) / sizeof(Names[0]);
 			constexpr unsigned int Map_Type = 2;

@@ -2,7 +2,7 @@
 }
 {
 	ServiceRequestNext
-	( SvcDir SvcTimeout )
+	( SvcDir SvcTimeout SvcOpFilter )
 	SvcNext
 	Tractable
 
@@ -46,6 +46,26 @@
 	P3
 	TraUntractable
 
+	ServiceFieldEq
+	( SvcPackage OpName SvcQFlowOp )
+	IsQFlow
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine IsQFlow SvcQFlowKey )
+	PQ1
+	TraUntractable
+
+	ServiceFieldEq
+	( SvcPackage OpName SvcMachOp )
+	IsMach
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine IsMach SvcMachKey )
+	PQ2
+	TraUntractable
+
 	ServiceOr
 	( IsPing IsEcho )
 	OrA
@@ -53,6 +73,16 @@
 
 	ServiceOr
 	( OrA IsShutdown )
+	OrB
+	TraUntractable
+
+	ServiceOr
+	( OrB IsQFlow )
+	OrC
+	TraUntractable
+
+	ServiceOr
+	( OrC IsMach )
 	Known
 	TraUntractable
 
@@ -82,7 +112,7 @@
 	TraUntractable
 
 	BootstrapBuildKeyedSolution
-	( BCR SvcLoopKey SvcLoopSLM SvcPingKey SvcPingSLM SvcEchoKey SvcEchoSLM SvcDefaultKey SvcDefaultSLM SvcShutdownKey SvcShutdownSLM Engine ACM APosted )
+	( BCR SvcLoopKey SvcLoopSLM SvcPingKey SvcPingSLM SvcEchoKey SvcEchoSLM SvcDefaultKey SvcDefaultSLM SvcShutdownKey SvcShutdownSLM SvcQFlowKey SvcQFlowSLM SvcMachKey SvcMachSLM SvcLoopKey SvcLoopSLM Engine ACM )
 	Produced
 	TraUntractable
 }

@@ -26,6 +26,10 @@ Found String Found Unlimited Login
 CurNodeAddr String CurNodeAddr Unlimited Login
 CurPackage String CurPackage Unlimited Login
 CurSLM String CurSLM Unlimited Login
+CurCtxDict String CurCtxDict Unlimited Login
+InhCount String InhCount Unlimited Login
+AsnCount String AsnCount Unlimited Login
+CCPosted String CCPosted Unlimited Login
 Buildable String Buildable Unlimited Login
 Posted String Posted Unlimited Login
 Settled String Settled Unlimited Login

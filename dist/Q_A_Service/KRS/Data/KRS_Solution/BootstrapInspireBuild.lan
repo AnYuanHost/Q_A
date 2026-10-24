@@ -32,7 +32,7 @@
     TraUntractable
 
     BootstrapFillInspireContext
-    CurSLM
+    ( CurSLM CurCtxDict )
     SF
     TraUntractable
 

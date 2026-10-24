@@ -135,6 +135,8 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <GenerateMapFile>true</GenerateMapFile>
+      <MapExports>true</MapExports>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -148,6 +150,7 @@
   <ItemGroup>
     <ClCompile Include="h.cpp\Service.cpp" />
     <ClCompile Include="h.cpp\ServiceDaemon.cpp" />
+    <ClCompile Include="h.cpp\ServiceEngine.cpp" />
     <ClCompile Include="h.cpp\ServiceKRSData.cpp" />
     <ClCompile Include="h.cpp\ServiceTestMain.cpp" />
   </ItemGroup>
@@ -172,6 +175,15 @@
     </ProjectReference>
     <ProjectReference Include="..\KRS_Base\KRS_Base.vcxproj">
       <Project>{93673baf-a21f-4bfc-8a03-f971a012c7f5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Bootstrap_Lib\Bootstrap_Lib.vcxproj">
+      <Project>{0B59FB25-FFDF-4708-9810-D88590520817}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Fast_CMD\Fast_CMD.vcxproj">
+      <Project>{c602355a-00ab-4b4f-b9ea-7ddc001e2de5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\KRS_Lib\KRS_Lib.vcxproj">
+      <Project>{c425c971-ce2c-41e9-be10-4f1d52aa28c6}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Language\Language.vcxproj">
       <Project>{4b0035f2-cf72-4936-8c9b-b74bcb7cc4fc}</Project>

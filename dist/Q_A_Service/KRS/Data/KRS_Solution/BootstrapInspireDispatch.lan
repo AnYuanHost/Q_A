@@ -13,11 +13,11 @@
 
     BootstrapPrepareConstructItem
     ( Item Engine )
-    ( CurNodeAddr CurPackage CurSLM Buildable )
+    ( CurNodeAddr CurPackage CurSLM CurCtxDict Buildable )
     TraUntractable
 
     BootstrapPostIf
-    ( Engine Buildable BuildKey )
+    ( Engine Buildable ContextConstructKey )
     Posted
     TraUntractable
 

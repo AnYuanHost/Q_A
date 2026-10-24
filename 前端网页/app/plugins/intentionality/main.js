@@ -14,7 +14,15 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const OBS = path.join(ROOT, 'Q_A_Test-master', 'KRS', 'Data', 'Obsidian', 'Q_A');
+// 与 server/kernel-adapter.js 同一套候选：环境变量优先，其次旧工作区布局，最后内核仓库布局
+const OBS_CANDIDATES = [
+  process.env.KRS_DIR && path.join(process.env.KRS_DIR, 'Data', 'Obsidian', 'Q_A'),
+  path.join(ROOT, 'Q_A_Test-master', 'KRS', 'Data', 'Obsidian', 'Q_A'),
+  path.join(ROOT, '..', 'KRS', 'Data', 'Obsidian', 'Q_A'),
+].filter(Boolean);
+const OBS = OBS_CANDIDATES.find((p) => {
+  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+}) || OBS_CANDIDATES[OBS_CANDIDATES.length - 1];
 
 const slug = (s) => String(s).replace(/[^\w\u4e00-\u9fa5-]+/g, '-').replace(/^-+|-+$/g, '') || 'object';
 

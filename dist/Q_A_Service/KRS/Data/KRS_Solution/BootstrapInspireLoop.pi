@@ -7,6 +7,8 @@ ConstructKey SuperIndex 164103 Unlimited Common
 BuildKey SuperIndex 164104 Unlimited Common
 DispatchSLMSI SuperIndex 164106 Unlimited Common
 BuildSLMSI SuperIndex 164107 Unlimited Common
+ContextConstructKey SuperIndex 164102 Unlimited Common
+ContextConstructSLM SuperIndex 164105 Unlimited Common
 CleanupAKey SuperIndex 164125 Unlimited Common
 LogoutAKey SuperIndex 164126 Unlimited Common
 CleanupBKey SuperIndex 164127 Unlimited Common

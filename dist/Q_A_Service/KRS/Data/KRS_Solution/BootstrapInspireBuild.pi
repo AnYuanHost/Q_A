@@ -9,6 +9,7 @@ EmptyElement EmptyElement Null Unlimited Common
 CurNodeAddr String CurNodeAddr Unlimited Common
 CurPackage String CurPackage Unlimited Common
 CurSLM String CurSLM Unlimited Common
+CurCtxDict String CurCtxDict Unlimited Common
 SF String SF Unlimited Common
 QFMap String QFMap Unlimited Common
 SolMgr String SolMgr Unlimited Common

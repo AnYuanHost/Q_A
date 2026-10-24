@@ -14,6 +14,7 @@
 
 #include<iostream>
 #include<cstdio>
+#include<cstring>
 
 namespace Q_A {
 
@@ -680,8 +681,20 @@ namespace Q_A {
 	}
 }
 
-int main()
+int main(int argc, char** argv)
 {
+	// gen-krs：自举知识库解决方案知识化——把 8 个自举脚本编译为
+	// Solution Archive 意向性对象组写入 Bootstrap_KRS 并扩展 SIID 区间。
+	if (argc > 1 && strcmp(argv[1], "gen-krs") == 0) {
+		Q_A::Element BoolOut;
+		Q_A::NewBoolElementFunction(Q_A::EmptyElement, BoolOut);
+		Q_A::BootstrapGenerateSolutionArchiveFunction(Q_A::EmptyElement, BoolOut);
+		bool Ok = GetBoolElement(BoolOut);
+		Q_A::ReleaseElementFunction(Q_A::EmptyElement, BoolOut);
+		std::cout << "gen-krs: " << (Ok ? "OK" : "FAIL") << "\n";
+		return Ok ? 0 : 1;
+	}
+
 	std::cout << "Bootstrap_Base unit tests\n";
 
 	// Script-dispatch detection first: self-contained (ESMLib tables only).

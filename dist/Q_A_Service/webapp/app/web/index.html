@@ -33,7 +33,7 @@
         <button class="nav-item is-active" data-view="dashboard"><span class="nav-index">01</span>仪表盘</button>
         <button class="nav-item" data-view="kbase"><span class="nav-index">02</span>知识库</button>
         <button class="nav-item" data-view="solutions"><span class="nav-index">03</span>解决方案</button>
-        <button class="nav-item" data-view="cases"><span class="nav-index">04</span>内核检测</button>
+        <button class="nav-item" data-view="cases"><span class="nav-index">04</span>内核快照</button>
       </nav>
 
       <div class="sidebar-foot">
@@ -149,8 +149,13 @@
         </div>
       </section>
 
-      <!-- 视图：内核检测（概览小窗口 → 点击展开详情 + 返回） -->
+      <!-- 视图：内核快照（概览小窗口 → 点击展开详情 + 返回；持续刷新按固定频率拉取） -->
       <section class="view" id="view-cases">
+        <div class="ic-toolbar">
+          <button class="ws-btn ws-btn-small" id="ic-refresh" type="button">刷新</button>
+          <button class="ws-btn ws-btn-small" id="ic-auto" type="button" aria-pressed="false">持续刷新</button>
+          <span class="flow-note" id="ic-tick">每 200ms 拉取一次内核快照</span>
+        </div>
         <div class="ic-overview" id="ic-overview"><p class="flow-note">加载中……</p></div>
         <div class="ic-detail" id="ic-detail" hidden>
           <div class="ic-detail-head">

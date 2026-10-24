@@ -54,3 +54,60 @@ allowed-tools:
 ## 5. 调试约定
 
 保留低频生命周期探针（`[WD]` postidx/work、`[BK]` enter/hit、`[DRN]`、`[SC]`、`[STL]`、`[PQ]`、`[DRIVE]`）；热路径探针（`[EX]`/`[EXP]`/`[PDM]`/`[THS]`/`[SLO]`/`[BB]`/`[MO]`/`[EES]`）用完即删——一次跑可产生 4 万+ 行日志。诊断先看 `[WD]` 的 work 归因（pending/tractable/untractable/inflight/slm）定位引擎认为的工作是什么。
+
+## 6. 语境抽象（两来源）与语境构造启发节点
+
+解法部署时每个参数的语境指派（SLCD `{语境信息键 → 语境SI}`）只有两条来源：
+
+1. **父任务继承**：父任务节点已被解释、其参数绑定到具体语境项——出现在
+   父任务中的参数沿匹配继承父语境（载体：`SMRP→SMPP→SMPP_Context`），
+   父子共享同一语境项。`.pi` 写法上这类参数照常声明，语境由继承填充，
+   不由 `.pi` 的"语境"列写死。
+2. **语境构造启发性父问题**：父任务未出现的参数在此指派。流水线在
+   二次加工附近先投 `ContextConstructKey` 挂起节点 → 语境构造解法
+   （本库提供基本方法 `ContextConstructAssign`）执行
+   `ContextInherit`（继承）→ `ContextAssignUnset`（未指派统一填默认
+   语境）→ 尾投 `BuildKey` 续构建。其他库仿写该方法解法替换自身规则。
+
+**Context_Base 原语**（脚本可达，私域 0x90000）：
+`ContextApply`（申请新语境）、`ContextEnsure`（固定语境幂等确保，
+0xFF00 先例）、`ContextLogout`、`ContextSelect`、`ContextAssign`、
+`ContextAssignUnset`（只填空缺）、`ContextInherit`（源可为
+SMRP/SMPP/SLCD）、`ContextNew`。
+
+**接线约定**：
+
+- `BootstrapPrepareConstructItem` 的 Range 五槽产出
+  `{节点地址, 匹配包, SLM, CurCtxDict, Buildable}`——`CurCtxDict`@3
+  （SLM 语境字典副本，内部 `New`+`Copy` 预建）、`Buildable`@4；
+  语境构造解法就地改写它；构建解法
+  `BootstrapFillInspireContext` 以 `( CurSLM CurCtxDict )` 为 Domain
+  消费，未指派项仍回退固定语境 0xFF00。
+- 语境构造键属流水线基础设施键：入 `SkipOrder`（防被分派误选），
+  `BuildKeyed` Domain 追加键/SLM 对（收尾期随分派/构建一并停构）。
+- 共享槽 `CurCtxDict`/`InhCount`/`AsnCount`/`CCPosted`/`RSTC` 在
+  init.pi `Login` 占位，消费解法 `Common` 引用；`DefContextSI` 为
+  SI 元素项（存默认语境 SI，自举=0xFF00）。
+- 固定语境（如 0xFF00）申请新语境**不可用** `ContextApply`（Apply
+  发 Max+1 动态号），固定 SI 走 `ContextEnsure` 直登先例路径。**端到端验证记录**（Q_A_Start，8 键对 23 元布局）：
+`BootstrapConstructTask` → dispatch(key1) → `[PQ] BootstrapContextConstruct`
+→ ctx 解法(key3 构建：`ContextInherit`→`ContextAssignUnset`→`PostInspireQuestion`)
+→ `[PQ] BootstrapConstructBuild` → build(key2)——三轮重复无 AV。
+键对序：loop(0)/dispatch(1)/build(2)/**ctx(3)**/cleanupA(4)/logoutA(5)/
+cleanupB(6)/logoutB(7)。键注册：ContextConstructKey@164102、
+ContextConstructSLM@164105、DefCtxSI@164108（SI 元素=BootstrapInspire
+Context::ContextSI）。偶发节点线程 AV（约 1/40s，时序竞争）待定位。
+
+## 7. 脚本命名与前端流图可见性（已端到端验证）
+
+- **节点 label = MapInformation 名字流**：`BootstrapPostInspireQuestion` 把
+  `Domain[1]`（PostIf 的键名流，如 `SvcLoopKey`→"ServiceLoop"）整体写入节点
+  `MapInformation` 槽；`inspect.flow` 优先读该槽作为 label。因此**键名流就是
+  前端展示的父任务名**——脚本里键常量（SvcPingKey 等）的值应写成可读的服务名
+  （"ServicePing"），不要用数字/占位串。
+- **解法子图的节点名**：解法激活后子图节点的 label 来自各自 Map 的脚本节点名
+  （`.lan` 第二列 Map 名，如 `ServiceRequestNext`）——`.lan` 写好后无需额外
+  标注即可在前端看到逐节点执行状态（wait/tractable/tra-untractable/processed）。
+- **验证路径**：`Service_Base --daemon` + 前端 `/api/v1/inspect` 的
+  `data.flow.nodes[].label` 应为脚本 Map 名；若出现 "SI 0"/"node #N" 说明节点
+  MapInformation 未写入（检查 Post 是否走 `BootstrapPostIf`/`BootstrapPostInspireQuestion`）。

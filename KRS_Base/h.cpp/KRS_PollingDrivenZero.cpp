@@ -765,16 +765,41 @@ namespace Q_A {
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
 
 				if (!NullElementSetTest(GetEleOrder(TractableNode, MapInformation), NullElementSet)) {
+					Element& AM = GetEleOrder(Range, KRSPDZ_ActiveMap);
+					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 2));
 
-					GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 0) |= EmptyElement;
+					if (!NullElementSetTest(GetEleOrder(TractableNode, DomainTree), NullElementSet) &&
+						GetEleOrder(TractableNode, DomainTree).Size != 0) {
+						GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, DomainTree);
+						GetEleOrder(ParaPair, 1) |= Range;
+						KRSPollingDrivenZeroConstructMapDomainFunction(ParaPair, GetEleOrder(AM, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					}
 
-					GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 1) |= Range;
+					GetEleOrder(AM, 1) |= Range;
 
 					GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, MapInformation);
 					GetEleOrder(ParaPair, 1) |= Range;
-					KRSPollingDrivenZeroConstructMapFunction(ParaPair, GetEleOrder(GetEleOrder(Range, KRSPDZ_ActiveMap), 2));
+					KRSPollingDrivenZeroConstructMapFunction(ParaPair, GetEleOrder(AM, 2));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
 
-					ActiveMapExecuteFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_ActiveMap));
+					if (!NullElementSetTest(GetEleOrder(AM, 2), NullElementSet)) {
+						try {
+							ActiveMapExecuteFunction(EmptyElement, AM);
+						}
+						catch (Element&) {
+						}
+						catch (...) {
+						}
+					}
+
+					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 2));
 				}
 
 				GetUIntElement(UIntElement) = QN_Success;
@@ -967,6 +992,7 @@ namespace Q_A {
 			if (GetUIntElement(GetEleOrder(Solution, SolutionState)) != Solution_Pending) {
 				continue;
 			}
+
 
 			SolutionReplaceKRSPollingDrivenFunction(Solution, Range);
 
@@ -1227,13 +1253,16 @@ namespace Q_A {
 		unsigned int LazyNumber = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_LazyNumber));
 
 
-		// 退出判定：图中无"任务"——处理中/可处理/挂起三链均空才终止。
-		// 挂起节点是待替换的任务，必须计入（否则自举主循环首轮后即被
-		// 误判排空）；不可处理链是终态残留，不阻塞退出。
+		// 退出判定：图中无"任务"——四链全空才终止。
+		// 挂起节点是待替换任务；不可处理链承载被 Settle 认领、等待
+		// 解法替换的节点以及 TraUntractable 业务节点——同属在途工作，
+		// 漏数会在构建窗口内误判排空（Settle 后/Replace 前的空档）。
 		if (LazyNumber == End ||
 			(GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_ProcessedF)) == UINT_MAX &&
 				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_PendingF)) == UINT_MAX &&
+				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableF)) == UINT_MAX &&
 				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableF)) == UINT_MAX)) {
+		{ Element& _f=GetEleOrder(*PDZQFMMap, QFM_FEAddress); fprintf(stderr, "[ZRC] END lazy=%u end=%u prF=%u peF=%u unF=%u trF=%u\n", LazyNumber, End, GetUIntElement(GetEleOrder(_f,QFM_ProcessedF)), GetUIntElement(GetEleOrder(_f,QFM_PendingF)), GetUIntElement(GetEleOrder(_f,QFM_UntractableF)), GetUIntElement(GetEleOrder(_f,QFM_TractableF))); fflush(stderr); }
 			GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState))
 				= PDZRecursionStateCode::PDZ_End;
 			return true;

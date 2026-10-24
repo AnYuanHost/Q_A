@@ -2403,27 +2403,49 @@ namespace Q_A {
 					WhileState = false;
 				}
 
-				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
-				GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
-				LoginElementEnvironmentSearcherFunction(ParaOrder, Range);
+				// ISID 区间允许空洞（如档案保留槽）：先读对象文件，读成功才
+				// 注册键并写入——缺失/损坏的对象直接跳过，不产生任何键记录。
+				bool Logged = false;
+				try {
+					IntentionalitySuperIndexToTxtAddressFunction(FirstSuperIndex, FstreamAddress);
 
-				SortElementEnvironmentSearcherFunction(EmptyElement, Range);
+					OpenFstreamFunction(FstreamAddress, Fstream);
+					if (!GetFstreamElement(Fstream).is_open()) {
+						Element ExcElement;
+						throw ExcElement;
+					}
 
-				IntentionalitySuperIndexToTxtAddressFunction(FirstSuperIndex, FstreamAddress);
+					GetFstreamElement(Fstream).seekg(0, std::ios::cur);
 
-				OpenFstreamFunction(FstreamAddress, Fstream);
+					FstreamReadIntentionalityObjectFunction(Fstream, IntentionalityObject);
 
-				GetFstreamElement(Fstream).seekg(0, std::ios::cur);
+					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
+					LoginElementEnvironmentSearcherFunction(ParaOrder, Range);
+					Logged = true;
 
-				FstreamReadIntentionalityObjectFunction(Fstream, IntentionalityObject);
+					SortElementEnvironmentSearcherFunction(EmptyElement, Range);
 
-				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
-				GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
-				GetEleOrder(ParaOrder, 2) &= IntentionalityObject;
-				PutElementEnvironmentSearcherFunction(ParaOrder, Range);
-
+					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
+					GetEleOrder(ParaOrder, 2) &= IntentionalityObject;
+					PutElementEnvironmentSearcherFunction(ParaOrder, Range);
+				}
+				catch (...) {
+					if (Logged) {
+						try {
+							GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+							GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
+							LogoutElementEnvironmentSearcherFunction(ParaOrder, Range);
+						}
+						catch (...) {}
+					}
+				}
+				try { CloseFstreamFunction(EmptyElement, Fstream); } catch (...) {}
 				ReleaseElementFunction(EmptyElement, FstreamAddress);
-				CloseFstreamFunction(EmptyElement, Fstream);
+				if (IntentionalityObject.KeySpace != nullptr) {
+					ReleaseElementFunction(EmptyElement, IntentionalityObject);
+				}
 
 				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
 
@@ -2478,16 +2500,20 @@ namespace Q_A {
 					WhileState = false;
 				}
 
-				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
-				GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
-				GetEleOrder(ParaOrder, 2) |= Range;
-				GetElementEnvironmentSearcherFunction(ParaOrder, ZeroElement);
+				// 区间内允许空洞：未注册/已摘除的 SI 跳过，不中断整个区间清理。
+				try {
+					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
+					GetEleOrder(ParaOrder, 2) |= Range;
+					GetElementEnvironmentSearcherFunction(ParaOrder, ZeroElement);
 
-				ReleaseIntentionalityObjectFunction(EmptyElement, ZeroElement);
+					ReleaseIntentionalityObjectFunction(EmptyElement, ZeroElement);
 
-				GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
-				GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
-				LogoutElementEnvironmentSearcherFunction(ParaOrder, Range);
+					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
+					LogoutElementEnvironmentSearcherFunction(ParaOrder, Range);
+				}
+				catch (...) {}
 
 				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
 				ReleaseElementFunction(EmptyElement, FirstSuperIndex);

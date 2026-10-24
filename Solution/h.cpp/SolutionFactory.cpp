@@ -222,11 +222,7 @@ namespace Q_A {
                 return true;
             }
 
-            Element* EleTest = &GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
 
-            {
-                Element& _l = GetEleOrder(Domain, Domain_NodeParameter);
-            }
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= EmptyElementName;
             ElementEqualFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_Bool));

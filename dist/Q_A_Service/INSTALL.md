@@ -22,7 +22,7 @@ or `curl http://localhost:<port>/api/v1/status` -> "kernelAlive": true.
 ## 4. Layout
   x64\Release\Service_Base.exe   kernel service (--daemon; no args = self-test)
   x64\Debug\*.dll                kernel plugin libraries
-  KRS\                           knowledge base data (KRS_Base / Service_KRS / Data\KRS_Solution)
+  KRS\                           knowledge base data (KRS_Base / *_KRS / Data\KRS_Solution)
   KRS\Service_Exchange\          frontend<->kernel exchange dir (requests/ responses/)
   webapp\app\                    frontend server + pages (pure Node, no npm deps)
   scripts\                       start/stop scripts (ASCII, codepage-safe)

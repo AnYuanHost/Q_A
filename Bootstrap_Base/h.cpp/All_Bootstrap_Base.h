@@ -1,5 +1,6 @@
 #pragma once
 #include"BootstrapIntentionalitySuperIndex.h"
+#include"BootstrapKRSArchive.h"
 #include"BootstrapKRSLoadTest.h"
 #include"InformationCreater.h"
 #include"SolutionBootstrap.h"

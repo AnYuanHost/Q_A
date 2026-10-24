@@ -173,7 +173,7 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
 - 若把有前置的节点误标 `Tractable`：Active 阶段全部节点一次性同时执行（无视前置），产生顺序错乱、Allot 阶段把所有节点同时挂 PD 执行、递归崩溃等大量怪象（已实测）。内核样例 `SolutionBootstrap.lan`：首节点 `Tractable`、其余全部 `TraUntractable`。
 - 状态词→状态码（`FstreamConstructSolutionNodeState`）：`Tractable=2/Pending=3/Untractable=4/TraUntractable=7`。
 
-**主循环轮询驱动链**（`KRSPDZ`）：RecursionMap 初始 Pending 递归节点被 `KRSPollingDrivenZeroRecursionReplace` 展开为 5 个内建编排节点（Replace/RecyclePD/AllotPD/PushBack/Recycle）——[0] 为 `Tractable`、[1..4] 为 `TraUntractable`（前置=前一个内建节点）串行；链尾 Recycle 的 Post 回指初始 Pending 节点（其状态被置 `QN_Untractable` 挂 Untractable 链，BackPush 前置满足后转 Pending 再触发 Replace）——即**轮询循环是内建机制**（`first-pending=0` 反复出现属正常）。**主循环结束条件**：`KRSPollingDrivenZeroRecycle`（主 QFM 清理）判定 `LazyNumber==End || (Processed/Untractable/Tractable 三链全空)` → 置 `PDZ_End`。
+**主循环轮询驱动链**（`KRSPDZ`）：RecursionMap 初始 Pending 递归节点被 `KRSPollingDrivenZeroRecursionReplace` 展开为 5 个内建编排节点（Replace/RecyclePD/AllotPD/PushBack/Recycle）——[0] 为 `Tractable`、[1..4] 为 `TraUntractable`（前置=前一个内建节点）串行；链尾 Recycle 的 Post 回指初始 Pending 节点（其状态被置 `QN_Untractable` 挂 Untractable 链，BackPush 前置满足后转 Pending 再触发 Replace）——即**轮询循环是内建机制**（`first-pending=0` 反复出现属正常）。**主循环结束条件**：`KRSPollingDrivenZeroRecycle`（主 QFM 清理）判定 `LazyNumber==End || (Processed/Pending/Untractable/Tractable 四链全空)` → 置 `PDZ_End`。**四链必须全数**：`BootstrapSettleCatchItem` 把认领节点迁到 Untractable 链等替换，漏数该链会在「认领后/解法激活前」窗口误判排空（已实测第三轮即退）。
 
 **`.pi` 参数登录态列（五列 `名 类型 值 语境名 登录态`）**：
 - **`Common`（常量）**：不参与登录/登出调度——仅适用于纯常量输入参数（值列=SI 键或常量流）。
@@ -460,6 +460,13 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
   两常量同值），Range 接管摘出的子检索器元素，需自行 `ReleaseSuperIndexSubEES`。
 - `SystemLogout` 按 ISID 连续区间逐 SI Get/Logout——区间内空洞或未注册 SI 会
   throw Element(OrderOut)；菜单级清理应包 try/catch 保证注销步骤仍执行。
+- **`SystemLogin`/`SystemLogout` 已对区间空洞容错（已修）**：ISID 区间允许含
+  缺失对象的 SI（如档案保留槽）。Login 改为**先读对象文件再注册键**——
+  `OpenFstream` 失败/对象读失败 → 跳过该 SI 不中断区间；**顺序不可倒过来**：
+  先 Login 键再 Logout 摘除会使下一次 Put 访问违例（Service_KRS 在
+  offset+47 保留槽处实测崩溃于 524336）。Logout 对未注册 SI 逐条 try
+  跳过。注意 `OpenFstream` 缺文件返回 false 不抛异常——必须显式查
+  `is_open()` 再读，否则读到空流会注册进一个空对象。
 - 管理界面 `Show`/`Select` 等显示项结尾有 `getchar();getchar();` 暂停——
   管道驱动测试时每个显示项后须补一个 `\n`，否则下个数字会被 getchar 吃掉
   造成菜单输入错位（曾因此误触发 Login 污染 65558/ISID，须 git checkout 恢复）。

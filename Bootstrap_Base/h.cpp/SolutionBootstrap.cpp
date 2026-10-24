@@ -2032,12 +2032,20 @@ namespace Q_A {
 	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> ChainLock(QuestionFlowMapMutex);
+		fprintf(stderr, "[CT] fn-enter domsz=%u d0null=%d d1null=%d d0sz=%u d1sz=%u\n", GetEleOrderSize(Domain), (int)NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet), (int)NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet), GetEleOrder(Domain, 0).Size, GetEleOrder(Domain, 1).Size);
+		fflush(stderr);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 		using namespace BootstrapMatchInspireDomain_Struct;
 		using namespace BootstrapCatchResult_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
+
+		if (GetEleOrderSize(Domain) < 2 ||
+			NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet) ||
+			NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet)) {
+			return true;
+			}
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -3107,7 +3115,24 @@ namespace Q_A {
 				continue;
 			}
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
+			// Context-assigned entries (ContextInherit/ContextAssign) are
+			// authoritative; this pass only fills entries still unassigned.
+			{
+				GetEleOrder(ParaOrder, 0) |= UIntElement;
+				GetEleOrder(ParaOrder, 1) |= Dictionaries;
+				// Read returns a view of the entry SI slot.
+				Element CurSI;
+				ReadSolutionLanguageContextDictionariesFunction(
+					ParaOrder, CurSI);
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				bool Assigned = !NullElementSetTest(CurSI, NullElementSet);
+				ZeroElementFunction(EmptyElement, CurSI);
+				if (Assigned) {
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+					continue;
+				}
+			}
+
 			Element Copy;
 			CopyElementFunction(InspireContextSI, Copy);
 			GetEleOrder(ParaOrder, 1) &= Copy;
@@ -3200,6 +3225,57 @@ namespace Q_A {
 			CopySolutionLanguageContextDictionariesFunction(
 				GetEleOrder(SLMView, SL_MPContext),
 				GetEleOrder(Factory, SF_ContextDictionaries));
+			if (UseSMRP) {
+				// Source-1 inherit: SMPP_Context entries assigned during
+				// matching carry the parent context; merge into the
+				// factory dictionaries (assigned entries only).
+				Element& SMPP2 = GetEleOrder(MatchPackage, SMRP_ParameterPackage);
+				Element& SMPCtx = GetEleOrder(SMPP2, SMPP_Context);
+				if (SolutionLanguageContextDictionariesTest(
+					SMPCtx, SolutionLanguageContextDictionaries)) {
+					using namespace SolutionLanguageContextDictionaries_Struct;
+					Element& Par = GetEleOrder(SMPCtx, SLCD_Parameter);
+					unsigned int PgSize = GetUIntElement(GetEleOrder(Par, SLCD_PageSize));
+					unsigned int CEnd = GetUIntElement(GetEleOrder(Par, SLCD_End));
+					Element& COrd = GetEleOrder(SMPCtx, SLCD_Order);
+					Element AddrPair;
+					NewOrderedPairFunction(EmptyElement, AddrPair);
+					for (unsigned int ci = 0; ci < CEnd; ci++) {
+						Element& En = GetEleOrder(GetEleOrder(
+							COrd, ci / PgSize), (ci % PgSize) * SLCD_OrderSize);
+						if (NullElementSetTest(GetEleOrder(En, SLCD_Information),
+							NullElementSet) || NullElementSetTest(
+							GetEleOrder(En, SLCD_SuperIndex), NullElementSet)) {
+							continue;
+						}
+						// Login(info, dict) is idempotent; then Select for
+						// the entry index and Put the inherited SI copy.
+						LoginSolutionLanguageContextDictionariesFunction(
+							GetEleOrder(En, SLCD_Information),
+							GetEleOrder(Factory, SF_ContextDictionaries));
+						GetEleOrder(AddrPair, 0) |= GetEleOrder(En, SLCD_Information);
+						GetEleOrder(AddrPair, 1) |= GetEleOrder(
+							Factory, SF_ContextDictionaries);
+						Element IdxEle;
+						NewUIntElementFunction(EmptyElement, IdxEle);
+						SelectSolutionLanguageContextDictionariesFunction(
+							AddrPair, IdxEle);
+						ZeroElementFunction(EmptyElement, GetEleOrder(AddrPair, 0));
+						if (GetUIntElement(IdxEle) == UINT_MAX) {
+							ZeroElementFunction(EmptyElement, GetEleOrder(AddrPair, 1));
+							ReleaseElementFunction(EmptyElement, IdxEle);
+							continue;
+						}
+						Element SICopy;
+						CopyElementFunction(GetEleOrder(En, SLCD_SuperIndex), SICopy);
+						GetEleOrder(AddrPair, 0) &= IdxEle;
+						GetEleOrder(AddrPair, 1) &= SICopy;
+						PutSolutionLanguageContextDictionariesFunction(
+							AddrPair, GetEleOrder(Factory, SF_ContextDictionaries));
+					}
+					ReleaseElementFunction(EmptyElement, AddrPair);
+				}
+			}
 			BootstrapFillInspireContextDictionaries(
 				GetEleOrder(Factory, SF_ParameterDictionaries),
 				GetEleOrder(Factory, SF_ContextDictionaries));
@@ -3380,7 +3456,14 @@ namespace Q_A {
 		// APosted 为真时跳过 pair1/2（分派/构建）；BPosted 为真时连
 		// pair0（循环）也跳过——循环不再繁殖迭代。
 		unsigned int DomainSize = GetEleOrderSize(Domain);
-		unsigned int FlagCount = DomainSize > 17 ? DomainSize - 17 : 0;
+		// Tail Bool elements are the posted-flags (APosted/BPosted/...);
+		// the pair count is no longer fixed (context-construct pair
+		// inserted between build and cleanup), so count flags by type.
+		unsigned int FlagCount = 0;
+		while (FlagCount + 3 <= DomainSize &&
+			BoolSetTest(GetEleOrder(Domain, DomainSize - 1 - FlagCount), BoolSet)) {
+			FlagCount++;
+		}
 		unsigned int PairNumber = (DomainSize - 2 - FlagCount - 1) / 2;
 		bool CleanupStarted = FlagCount >= 1 &&
 			!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount), NullElementSet) &&
@@ -3403,6 +3486,12 @@ namespace Q_A {
 			Element& Item = GetEleOrder(CatchResult, midI);
 			if (NullElementSetTest(Item, NullElementSet)) {
 				continue;
+			}
+			{
+				Element& mi = GetEleOrder(Item, BCR_MapInformation);
+				fprintf(stderr, "[BK] item%u mi=%.*s\n", midI,
+					(int)mi.Size, mi.KeySpace ? mi.KeySpace : "");
+				fflush(stderr);
 			}
 
 			Element Node;
@@ -3432,7 +3521,7 @@ namespace Q_A {
 				}
 				// 收尾已启动 → 分派/构建键不再构建；收尾B 已抛出 →
 				// 循环再入键也不再构建。
-				if (CleanupStarted && midK >= 1 && midK <= 2) {
+				if (CleanupStarted && midK >= 1 && midK <= 3) {
 					continue;
 				}
 				if (CleanupFinal && midK == 0) {
@@ -3628,20 +3717,20 @@ namespace Q_A {
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
 		if (NullElementSetTest(Range, NullElementSet)) {
-			GetUIntElement(UIntElement) = 4;
+			GetUIntElement(UIntElement) = 5;
 			UIntNewElementOrderFunction(UIntElement, Range);
 		}
 		else {
-			for (unsigned int midI = 0; midI < 4; midI++) {
+			for (unsigned int midI = 0; midI < 5 && midI < GetEleOrderSize(Range); midI++) {
 				if (!NullElementSetTest(GetEleOrder(Range, midI), NullElementSet)) {
 					ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
 				}
 			}
 		}
-		if (NullElementSetTest(GetEleOrder(Range, 3), NullElementSet)) {
-			NewBoolElementFunction(EmptyElement, GetEleOrder(Range, 3));
+		if (NullElementSetTest(GetEleOrder(Range, 4), NullElementSet)) {
+			NewBoolElementFunction(EmptyElement, GetEleOrder(Range, 4));
 		}
-		GetBoolElement(GetEleOrder(Range, 3)) = false;
+		GetBoolElement(GetEleOrder(Range, 4)) = false;
 
 		Element& Item = GetEleOrder(Domain, 0);
 		Element& EES = GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_EES);
@@ -3709,8 +3798,16 @@ namespace Q_A {
 		if (SolutionMatchResultPackageTest(Package, SolutionMatchResultPackage)) {
 			CopyElementFunction(Package, GetEleOrder(Range, 1));
 		}
+		// CurCtxDict: SLM declared context entries copy — the context
+		// construct heuristic assigns them (inherit/default/policy).
+		// Copy writes into an existing SLCD; allocate Range[3] first.
+		NewSolutionLanguageContextDictionariesFunction(
+			EmptyElement, GetEleOrder(Range, 3));
+		CopySolutionLanguageContextDictionariesFunction(GetEleOrder(
+			SLM, SolutionLanguageExplainManager_Struct::SL_MPContext),
+			GetEleOrder(Range, 3));
 		GetEleOrder(Range, 2) &= SLM;
-		GetBoolElement(GetEleOrder(Range, 3)) = true;
+		GetBoolElement(GetEleOrder(Range, 4)) = true;
 
 		ReleaseElementFunction(EmptyElement, UIntElement);
 		return true;
@@ -3753,9 +3850,27 @@ namespace Q_A {
 		using namespace SolutionFactory_Struct;
 		using namespace SolutionLanguageExplainManager_Struct;
 
+		// Domain {SLM, CtxDict}: copy the context-construct output
+		// dictionary directly; legacy Domain={SLM} uses SL_MPContext.
+		Element* Source = nullptr;
+		// Domain is either the SLM element itself (legacy callers)
+		// or a pair {SLM, CtxDict}; test the SLM set first — an
+		// SLM is itself a multi-slot order so size>=2 alone is
+		// not a valid pair discriminator.
+		if (SolutionLanguageExplainManagerSetTest(
+			Domain, SolutionLanguageExplainManager)) {
+			Source = &GetEleOrder(Domain, SL_MPContext);
+		}
+		else if (GetEleOrderSize(Domain) >= 2 &&
+			SolutionLanguageContextDictionariesTest(
+				GetEleOrder(Domain, 1), SolutionLanguageContextDictionaries)) {
+			Source = &GetEleOrder(Domain, 1);
+		}
+		else {
+			Source = &GetEleOrder(GetEleOrder(Domain, 0), SL_MPContext);
+		}
 		CopySolutionLanguageContextDictionariesFunction(
-			GetEleOrder(Domain, SL_MPContext),
-			GetEleOrder(Range, SF_ContextDictionaries));
+			*Source, GetEleOrder(Range, SF_ContextDictionaries));
 		BootstrapFillInspireContextDictionaries(
 			GetEleOrder(Range, SF_ParameterDictionaries),
 			GetEleOrder(Range, SF_ContextDictionaries));
@@ -3800,7 +3915,10 @@ namespace Q_A {
 		}
 		GetUIntElement(Range) = UINT_MAX;
 
-		if (!GetBoolElement(GetEleOrder(Domain, 1))) {
+		if (GetEleOrderSize(Domain) < 3 ||
+			NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet) ||
+			NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet) ||
+			!GetBoolElement(GetEleOrder(Domain, 1))) {
 			return true;
 		}
 

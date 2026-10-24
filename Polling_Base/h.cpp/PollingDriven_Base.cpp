@@ -279,7 +279,15 @@ namespace Q_A {
 			}
 		}
 		else {
-			if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0), NullElementSet)) {
+			// Empty leaf (unbound output slot): nothing to resolve, skip the
+			// EES occupy/get pair entirely. Reading order slots on a null
+			// KeySpace dereferences a null pointer.
+			if (NullElementSetTest(GetEleOrder(Domain, QuestionTreeNode), NullElementSet)) {
+				return true;
+			}
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0), NullElementSet) &&
+				!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1), NullElementSet)) {
+
 
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0);
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
@@ -293,6 +301,10 @@ namespace Q_A {
 					GetEleOrder(Domain, EESParameter),
 					Range
 				);
+			}
+			else {
+				Element& _t = GetEleOrder(Domain, QuestionTreeNode);
+				Element& _s0 = GetEleOrder(_t, 0);
 			}
 		}
 
@@ -368,7 +380,8 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, Range);
 		}
 		else {
-			if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0), NullElementSet)) {
+			if (!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0), NullElementSet) &&
+				!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1), NullElementSet)) {
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0);
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
 				GetMapElement(GetEleOrder(Domain, EESRelieveOccupyMap)).MapActive(
@@ -391,16 +404,32 @@ namespace Q_A {
 
 	bool PollingDrivenMainFunction(Element& Domain, Element& Range)
 	{
+		using namespace QuestionNode_Struct;
+		Element& MIDbg = GetEleOrder(GetEleOrder(Range, PD_QuestionNode), MapInformation);
+
 		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Wait;
 
-		QuestionNodeConstructMapPollingDrivenFunction(EmptyElement, Range);
+		try {
+			QuestionNodeConstructMapPollingDrivenFunction(EmptyElement, Range);
+		}
+		catch (...) {
+			throw;
+		}
+		{
+			Element& MapEleDbg = GetEleOrder(GetEleOrder(Range, PD_MapElement), 2);
+		}
 
 		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Active;
 
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PD_Map), PD_Thread_Map), PD_Thread_Active)).MapActive(
-			GetEleOrder(Range, PD_MapElement),
-			GetEleOrder(Range, PD_Thread)
-		);
+		try {
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PD_Map), PD_Thread_Map), PD_Thread_Active)).MapActive(
+				GetEleOrder(Range, PD_MapElement),
+				GetEleOrder(Range, PD_Thread)
+			);
+		}
+		catch (...) {
+			throw;
+		}
 
 		return true;
 	}

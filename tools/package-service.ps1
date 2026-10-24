@@ -16,12 +16,12 @@ function Copy-Tree($Src, $Dst) {
 }
 Write-Host "== Kernel binaries =="
 New-Item -ItemType Directory -Force -Path "$Pkg\x64\Release", "$Pkg\x64\Debug" | Out-Null
-foreach ($exe in 'Service_Base.exe','Bootstrap_Base.exe','Constant_Base.exe','Q_A_Start.exe') {
+foreach ($exe in 'Service_Base.exe','Bootstrap_Base.exe','Constant_Base.exe','Context_Base.exe','Q_A_Start.exe') {
     $f = Join-Path $Root "x64\Release\$exe"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Release\"; Write-Host "  + $exe" } }
-foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll') {
+foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Context_Base.dll') {
     $f = Join-Path $Root "x64\Debug\$dll"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Debug\"; Write-Host "  + $dll" } }
 Write-Host "== KRS data =="
-foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
+foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS','Context_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
 foreach ($d in 'KRS_Solution','KRS_Base','KRS_Base_Adam','KRS_Base_Eve','Obsidian') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
 Write-Host "  + KRS\Service_Exchange (empty)"
@@ -99,7 +99,7 @@ or `curl http://localhost:<port>/api/v1/status` -> "kernelAlive": true.
 ## 4. Layout
   x64\Release\Service_Base.exe   kernel service (--daemon; no args = self-test)
   x64\Debug\*.dll                kernel plugin libraries
-  KRS\                           knowledge base data (KRS_Base / Service_KRS / Data\KRS_Solution)
+  KRS\                           knowledge base data (KRS_Base / *_KRS / Data\KRS_Solution)
   KRS\Service_Exchange\          frontend<->kernel exchange dir (requests/ responses/)
   webapp\app\                    frontend server + pages (pure Node, no npm deps)
   scripts\                       start/stop scripts (ASCII, codepage-safe)

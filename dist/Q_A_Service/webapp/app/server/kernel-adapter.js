@@ -315,44 +315,36 @@ function solutionOwnerMap() {
   });
 }
 
-/** SI 空间（高 16 位）→ 唯一归属库。多库共用的空间（如内核 0x10000）不参与推断。 */
-function spaceOwnerMap() {
-  return ttlCache('spaceOwners', () => {
-    const claims = new Map(); // space -> Map(baseId -> baseName)
+/** 方案档案对象 → 归属知识库映射（权威：库字典（ISID）中实际加载的档案）。
+ *  档案对象识别：含 SolutionInformationManager 质性槽（各库偏移+39，低字=0x27）；
+ *  其 ShowStream（低字=4）质料为方案名 → <名>.lan/.pi 归属该库。 */
+function archiveOwnerMap() {
+  return ttlCache('solArchives', () => {
+    const map = new Map(); // 文件名 -> {baseId, baseName, si, desc}
     for (const b of buildKnowledgeBases().filter((x) => x.kind === 'units')) {
-      for (const f of kbaseFiles(b.dirRel)) {
+      for (const f of kbaseFiles(b.dirRel).filter((x) => x.name.endsWith('.txt'))) {
+        let buf;
+        try { buf = fs.readFileSync(path.join(KRS_DIR, f.rel)); } catch { continue; }
+        let isArchive = false, name = null;
+        for (const p of parseUnitPairs(buf)) {
+          const qsi = decodeSIBytes(p.q);
+          if (qsi === null) continue;
+          const low = qsi & 0xffff;
+          if (low === 0x27) isArchive = true;                     // SolutionInformationManager
+          else if (low === 4) name = gbk.decode(p.m).replace(/\0+$/, '').trim() || name; // ShowStream
+        }
+        if (!isArchive || !name) continue;
         const si = Number(path.basename(f.name, '.txt'));
-        if (!Number.isFinite(si)) continue;
-        const sp = si >> 16;
-        if (!claims.has(sp)) claims.set(sp, new Map());
-        claims.get(sp).set(b.id, b.name);
-      }
-    }
-    const map = new Map();
-    for (const [sp, owners] of claims) {
-      if (owners.size === 1) {
-        const [id, name] = [...owners.entries()][0];
-        map.set(sp, { baseId: id, baseName: name });
+        for (const ext of ['.lan', '.pi']) {
+          const fn = name + ext;
+          if (!map.has(fn)) {
+            map.set(fn, { baseId: b.id, baseName: b.name, si, desc: 'solution-archive' });
+          }
+        }
       }
     }
     return map;
   });
-}
-
-/** 未登记方案的归属推断：.pi 参数引用的超索引空间，取占比最高且唯一归属者 */
-function inferBaseFromPi(source, spaceOwners) {
-  if (!source) return null;
-  const tally = new Map();
-  for (const m of source.matchAll(/SuperIndex\s+(\d+)/g)) {
-    const sp = Number(m[1]) >> 16;
-    tally.set(sp, (tally.get(sp) || 0) + 1);
-  }
-  let best = null;
-  for (const [sp, n] of tally) {
-    if (!spaceOwners.has(sp)) continue;                    // 只认唯一归属的空间
-    if (!best || n > best.n) best = { n, base: spaceOwners.get(sp) };
-  }
-  return best ? best.base : null;
 }
 
 /* ---- 内核检视数据（语境 / 问答流图 / 轮询机） ---- */
@@ -593,8 +585,8 @@ const adapter = {
   async listSolutions() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/solutions');
     return ttlCache('solutions', () => {
+      const archives = archiveOwnerMap();
       const owners = solutionOwnerMap();
-      const spaceOwners = spaceOwnerMap();
       const out = [];
       for (const f of scanKrs(KRS_DIR).filter((x) => /\.(lan|pi)$/i.test(x.name))) {
         const item = {
@@ -606,8 +598,10 @@ const adapter = {
         if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
         if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
         try { item.source = fs.readFileSync(path.join(KRS_DIR, f.rel), 'utf8'); } catch { /* 无源码按二进制展示 */ }
-        // 归属：描述单元登记优先；未登记则按 .pi 参数的超索引空间推断
-        item.base = owners.get(f.name) || inferBaseFromPi(item.source, spaceOwners);
+        // 归属：库字典中加载的档案对象（ISID 收录的 Solution Archive）优先；
+        // 次为描述单元登记（+0xC 脚本源地址对象）。未载入任何库字典的方案
+        // （如孤儿脚本）base=null → 归入"未登记归属"，不再按 .pi 空间猜测。
+        item.base = archives.get(f.name) || owners.get(f.name) || null;
         out.push(item);
       }
       return out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));
@@ -623,8 +617,25 @@ const adapter = {
    */
   async listKnowledgeBases() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/kbases');
+    // ① 真实内核服务：kbase.list op 返回内核已装载知识库登记项
+    //    {id:登记SI, name:ShowStream, kind, mounted, context:语境SI, depends:[SI]}
+    try {
+      const svc = require('./service-exchange');
+      const r = await svc.call('kbase.list', {}, { timeoutMs: 1500 });
+      if (r && r.ok && Array.isArray(r.payload) && r.payload.length) {
+        return r.payload.map((b) => ({
+          source: 'kernel',
+          // 内核语境无目录路径——计数/体积来自 SubEES 页遍历统计（objects/totalSize）
+          path: b.mounted ? `context:${b.context}` : '',
+          unitCount: b.objects || 0,
+          totalSize: b.totalSize || 0,
+          ...b,
+        }));
+      }
+    } catch { /* 服务未运行 → 静态扫描兜底 */ }
     return ttlCache('kbases', () =>
-      buildKnowledgeBases().filter((b) => b.kind === 'units').map(({ dirRel, ...b }) => b));
+      buildKnowledgeBases().filter((b) => b.kind === 'units')
+        .map(({ dirRel, ...b }) => ({ source: 'mock', ...b })));
   },
 
   /**
@@ -636,6 +647,43 @@ const adapter = {
    */
   async getKnowledgeBase(id) {
     if (adapter.mode === 'kernel') return kernelCall(`/api/v1/kbases/${encodeURIComponent(id)}`);
+    // ① 内核服务：id 为登记SI数字 → kbase.list 定位语境 → kbase.objects 枚举语境对象
+    try {
+      const svc = require('./service-exchange');
+      const lr = await svc.call('kbase.list', {}, { timeoutMs: 2000 });
+      const hit = (lr && lr.ok ? lr.payload : []).find((b) => String(b.id) === String(id));
+      if (hit) {
+        let objects = [];
+        if (hit.mounted && hit.context != null) {
+          const or_ = await svc.call('kbase.objects', { context: hit.context }, { timeoutMs: 5000 });
+          if (or_ && or_.ok && Array.isArray(or_.payload)) objects = or_.payload;
+        }
+        const entries = objects.map((o) => ({
+          id: String(o.si),
+          label: o.name || String(o.si),
+          name: o.name || null,
+          si: o.si,
+          kind: 'unit',
+          sub: '意向性对象',
+          path: `context:${hit.context}`,
+          size: o.size || 0,
+          refs: o.refs || [],
+        }));
+        return {
+          id: String(hit.id),
+          name: hit.name,
+          kind: hit.kind,
+          path: `context:${hit.context}`,
+          stats: { entries: entries.length, edges: entries.reduce((s, x) => s + (x.refs || []).length, 0) },
+          names: Object.fromEntries(entries.filter((e) => e.name).map((e) => [e.id, e.name])),
+          entries,
+          source: 'kernel',
+          mounted: hit.mounted,
+          context: hit.context,
+          depends: hit.depends || [],
+        };
+      }
+    } catch { /* 服务未运行 → 静态扫描兜底 */ }
     return ttlCache('kbase:' + id, () => {
       const b = buildKnowledgeBases().find((x) => x.id === id && x.kind === 'units');
       if (!b) { const e = new Error(`知识库 ${id} 不存在`); e.code = 404; throw e; }
@@ -718,6 +766,22 @@ const adapter = {
 
   async getPollingState() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/polling');
+    // ① 真实内核服务：inspect.snapshot 载荷中的轮询机与问题流状态
+    try {
+      const svc = require('./service-exchange');
+      const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
+      if (r && r.ok && r.payload && typeof r.payload === 'object') {
+        const pl = r.payload;
+        if (Array.isArray(pl.machines) || Array.isArray(pl.questionFlow)) {
+          return {
+            mode: 'kernel',
+            machines: Array.isArray(pl.machines) ? pl.machines : [],
+            questionFlow: Array.isArray(pl.questionFlow) ? pl.questionFlow : [],
+            note: '内核服务 inspect.snapshot 实时上报',
+          };
+        }
+      }
+    } catch { /* 服务未运行 → 静态兜底 */ }
     // mock：给出结构化的轮询机视图（语义来自 Doc 文档，数值为演示值）
     return {
       mode: 'mock',
@@ -762,11 +826,11 @@ const adapter = {
       const svc = require('./service-exchange');
       const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
       if (r && r.ok) {
-        // payload = 序偶表 [[名,值],…] → 对象，覆盖静态底图同名字段
-        const pl = {};
-        for (const pair of Array.isArray(r.payload) ? r.payload : []) {
-          if (Array.isArray(pair) && pair.length === 2) pl[pair[0]] = pair[1];
-        }
+        // payload 经 toJs 还原：序偶表已是对象；兼容旧序偶数组形态
+        const pl = (r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload))
+          ? r.payload
+          : Object.fromEntries((Array.isArray(r.payload) ? r.payload : [])
+            .filter((p) => Array.isArray(p) && p.length === 2));
         return { source: 'kernel', ...stat, ...pl };
       }
     } catch { /* 服务未运行 / op 未知 → 落到静态快照 */ }

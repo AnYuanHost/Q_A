@@ -5,39 +5,59 @@
 (function () {
   'use strict';
 
+  /** 节点状态 -> 颜色（8 态全覆盖；未知态回落灰） */
   const COLORS = {
-    Tractable: '#57c98b',
-    TraUntractable: '#f2a93b',
-    Pending: '#6ea8ff',
-    Untractable: '#e05d4b',
+    zero: '#5c6670',
+    processed: '#4a90d9',
+    tractable: '#57c98b',
+    pending: '#6ea8ff',
+    untractable: '#e05d4b',
+    wait: '#f2c94c',
+    success: '#27ae60',
+    'tra-untractable': '#f2a93b',
   };
 
-  /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {{nodes:Array,edges:Array,graphs:Array}} g  flow-preview 的 graph 结果
-   */
-  function draw(canvas, g, opts) {
-    const highlightId = opts && opts.highlightId;
-    const ctx = canvas.getContext('2d');
-    // HiDPI：backing store = CSS 尺寸 × dpr，绘制在 CSS 像素空间进行（见 forceGraph）
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const aw = canvas.width, ah = canvas.height;
-    const cw = canvas.clientWidth;
-    let k = 1;
-    if (cw) {
-      const bw = Math.round(cw * dpr), bh = Math.round(cw * dpr * ah / aw);
-      if (canvas.width !== bw) { canvas.width = bw; canvas.height = bh; }
-      k = dpr;
-    }
-    const W = canvas.width / k;
-    ctx.setTransform(k, 0, 0, k, 0, 0);
-    ctx.clearRect(0, 0, W, canvas.height / k);
+  /** 节点状态 -> 中文（优先服务端 stateText） */
+  const STATE_TEXT = {
+    zero: '零态', processed: '已处理', tractable: '可执行', pending: '挂起',
+    untractable: '不可执行', wait: '等待中', success: '成功', 'tra-untractable': '待前驱',
+  };
 
-    /* dir='lr'：从左向右单向流（层=列）；默认上向下分层 */
-    const lr = opts && opts.dir === 'lr';
+  /** 每 canvas 的视图状态（缩放/平移/布局缓存） */
+  const VIEWS = new WeakMap();
+
+  /** 估算文本像素宽（12px 等宽字体，中文按 12、ASCII 按 7） */
+  function textWidth(s, asciiPx) {
+    let w = 0;
+    for (const ch of String(s || '')) w += ch.charCodeAt(0) > 0x2e80 ? (asciiPx + 5) : asciiPx;
+    return w;
+  }
+
+  /** 轮询机状态 -> 颜色（PDManager 在册机四态） */
+  const PD_COLORS = {
+    free: '#5c6670', wait: '#f2c94c', active: '#57c98b', processed: '#4a90d9',
+  };
+
+  /** 节点卡尺寸：宽度按映射名自适应（不截断），高两行（名 + 状态）；
+   *  已分配轮询机的节点加一行机况（三行卡，为轮询机预留显示空间） */
+  function nodeSize(node) {
+    const w = Math.max(110, Math.min(300, textWidth(node.label, 7) + 28));
+    return { w, h: node.machine ? 56 : 40 };
+  }
+
+  /** 状态中文（服务端 stateText 优先） */
+  function stateTextOf(node) {
+    return node.stateText || STATE_TEXT[node.state] || node.state || '';
+  }
+
+  /** 世界坐标布局：lr=从左到右按层成列；否则上到下 */
+  function layout(g, lr) {
     const pos = new Map();
+    const nodeById = new Map();
+    let maxW = 110;
+    (g.nodes || []).forEach((n) => { nodeById.set(n.id, n); maxW = Math.max(maxW, nodeSize(n).w); });
     if (lr) {
-      const padX = 90, gapX = 170, gapY = 58;
+      const padX = maxW / 2 + 20, gapX = maxW + 46, gapY = 84;
       let cursorY = 40;
       g.graphs.forEach((gr) => {
         let maxCol = 0;
@@ -46,7 +66,7 @@
           const x = padX + li * gapX;
           ids.forEach((id, i) => pos.set(id, { x, y: cursorY + i * gapY }));
         });
-        cursorY += maxCol * gapY + 30; // 多图时按最长列换行
+        cursorY += maxCol * gapY + 30;
       });
     } else {
       const padY = 30, gapY = 58;
@@ -55,47 +75,95 @@
         gr.layers.forEach((ids, li) => {
           const y = cursorY + li * gapY;
           const n = ids.length;
-          ids.forEach((id, i) => pos.set(id, { x: W / 2 + (i - (n - 1) / 2) * 150, y }));
+          ids.forEach((id, i) => pos.set(id, { x: (i - (n - 1) / 2) * 150, y }));
         });
         cursorY += gr.layers.length * gapY + 18;
       });
     }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    pos.forEach((p, id) => {
+      const n = nodeById.get(id);
+      const sz = nodeSize(n || { label: '' });
+      minX = Math.min(minX, p.x - sz.w / 2); maxX = Math.max(maxX, p.x + sz.w / 2);
+      minY = Math.min(minY, p.y - sz.h / 2); maxY = Math.max(maxY, p.y + sz.h / 2);
+    });
+    if (!pos.size) { minX = 0; minY = 0; maxX = 100; maxY = 60; }
+    return { pos, nodeById, bbox: { minX: minX - 24, minY: minY - 30, maxX: maxX + 24, maxY: maxY + 24 } };
+  }
 
+  /** 视口 CSS 尺寸（未布局时给兜底值） */
+  function viewportOf(canvas) {
+    const vw = canvas.clientWidth || (canvas.parentElement && canvas.parentElement.clientWidth) || 900;
+    const vh = canvas.clientHeight || 480;
+    return { vw, vh };
+  }
+
+  /** 适配全图：缩放使内容完整可见并居中 */
+  function fitView(canvas, view) {
+    const { vw, vh } = viewportOf(canvas);
+    const bw = Math.max(1, view.bbox.maxX - view.bbox.minX);
+    const bh = Math.max(1, view.bbox.maxY - view.bbox.minY);
+    const s = Math.min(1, (vw - 16) / bw, (vh - 16) / bh);
+    view.scale = s;
+    view.tx = (vw - bw * s) / 2 - view.bbox.minX * s;
+    view.ty = (vh - bh * s) / 2 - view.bbox.minY * s;
+  }
+
+  /** 重绘（世界坐标 -> 视口变换） */
+  function render(canvas, view) {
+    const ctx = canvas.getContext('2d');
+    const { vw, vh } = viewportOf(canvas);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bw = Math.round(vw * dpr), bh = Math.round(vh * dpr);
+    if (canvas.width !== bw) canvas.width = bw;
+    if (canvas.height !== bh) canvas.height = bh;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.tx, dpr * view.ty);
+
+    const g = view.g, pos = view.pos, nodeById = view.nodeById;
+    const lr = view.lr;
+    const highlightId = view.highlightId;
+
+    // 边
     ctx.strokeStyle = 'rgba(242,169,59,0.35)';
     ctx.lineWidth = 1;
     for (const e of g.edges) {
       const a = pos.get(e.from), b = pos.get(e.to);
       if (!a || !b) continue;
+      const na = nodeById.get(e.from), nb = nodeById.get(e.to);
+      const aw2 = na ? nodeSize(na).w / 2 : 55;
+      const bw2 = nb ? nodeSize(nb).w / 2 : 55;
       ctx.beginPath();
-      if (lr) { // 左→右水平贝塞尔
-        ctx.moveTo(a.x + 62, a.y);
-        ctx.bezierCurveTo(a.x + 104, a.y, b.x - 104, b.y, b.x - 62, b.y);
+      if (lr) {
+        ctx.moveTo(a.x + aw2, a.y);
+        ctx.bezierCurveTo(a.x + aw2 + 40, a.y, b.x - bw2 - 40, b.y, b.x - bw2, b.y);
       } else {
-        ctx.moveTo(a.x, a.y + 14);
-        ctx.bezierCurveTo(a.x, a.y + 34, b.x, b.y - 34, b.x, b.y - 14);
+        ctx.moveTo(a.x, a.y + 20);
+        ctx.bezierCurveTo(a.x, a.y + 40, b.x, b.y - 40, b.x, b.y - 20);
       }
       ctx.stroke();
-      if (lr) { // 单向流箭头：终点处小三角指示方向
-        const ux = 1, uy = (b.y - a.y) / 40; // 终点近似切向（水平为主）
+      if (lr) {
+        const ux = 1, uy = (b.y - a.y) / 40;
         const n = Math.sqrt(ux * ux + uy * uy) || 1;
         const tx = ux / n, ty = uy / n;
         ctx.beginPath();
-        ctx.moveTo(b.x - 62, b.y);
-        ctx.lineTo(b.x - 62 - tx * 7 - ty * 3.4, b.y - ty * 7 + tx * 3.4);
-        ctx.lineTo(b.x - 62 - tx * 7 + ty * 3.4, b.y - ty * 7 - tx * 3.4);
+        ctx.moveTo(b.x - bw2, b.y);
+        ctx.lineTo(b.x - bw2 - tx * 7 - ty * 3.4, b.y - ty * 7 + tx * 3.4);
+        ctx.lineTo(b.x - bw2 - tx * 7 + ty * 3.4, b.y - ty * 7 - tx * 3.4);
         ctx.closePath();
         ctx.fillStyle = 'rgba(242,169,59,0.5)';
         ctx.fill();
       }
     }
 
-    ctx.font = '12px Consolas, monospace';
+    // 节点卡：映射名（完整）+ 中文状态 + 地址；边框/文字按状态着色
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const node of g.nodes) {
       const p = pos.get(node.id);
       if (!p) continue;
-      const w = 124, h = 28;
+      const { w, h } = nodeSize(node);
       const color = COLORS[node.state] || '#5c6670';
       const on = highlightId && node.id === highlightId;
       ctx.fillStyle = on ? 'rgba(242,169,59,0.18)' : 'rgba(16,20,26,0.95)';
@@ -108,17 +176,120 @@
       else ctx.rect(p.x - w / 2, p.y - h / 2, w, h);
       ctx.fill(); ctx.stroke();
       ctx.shadowBlur = 0;
+      const mRow = !!node.machine;
+      ctx.font = '12px Consolas, monospace';
       ctx.fillStyle = color;
-      ctx.fillText(node.label.length > 14 ? node.label.slice(0, 13) + '…' : node.label, p.x, p.y);
+      ctx.fillText(node.label, p.x, p.y - (mRow ? 16 : 7));
+      ctx.font = '10px Consolas, monospace';
+      ctx.fillStyle = 'rgba(180,190,200,0.8)';
+      const addr = node.addr != null ? ` #${node.addr}` : '';
+      ctx.fillText(stateTextOf(node) + addr, p.x, p.y + (mRow ? -1 : 9));
+      // 轮询机行：PDManager 分配的轮询机（机顶色条 + 机号/机态）
+      if (mRow) {
+        const mc = PD_COLORS[node.machine.state] || '#9aa3ad';
+        ctx.fillStyle = mc;
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(p.x - w / 2, p.y - h / 2, w, 3);
+        ctx.globalAlpha = 1;
+        ctx.fillText(
+          `PD#${node.machine.id} ${node.machine.stateText || node.machine.state}`,
+          p.x, p.y + 14);
+      }
     }
 
+    // 图标签
     ctx.fillStyle = '#5c6670';
     ctx.textAlign = 'left';
     g.graphs.forEach((gr, i) => {
       const firstId = gr.layers[0] && gr.layers[0][0];
       const first = firstId ? pos.get(firstId) : null;
-      if (first) ctx.fillText(`图 ${i + 1}`, 10, first.y - 18);
+      if (first) ctx.fillText(`图 ${i + 1}`, first.x - 60, first.y - 34);
     });
+  }
+
+  /** 当前拖拽目标（单鼠标 → 全局单例）；window 监听只注册一次，
+   *  避免每次重建 canvas 都累积一对失效的 window 闭包。 */
+  let activeDrag = null;
+  let globalBound = false;
+
+  /** 绑定拖动 / 滚轮缩放 / 双击复位（每 canvas 一次） */
+  function bind(canvas, view) {
+    if (!globalBound) {
+      globalBound = true;
+      window.addEventListener('mousemove', (e) => {
+        if (!activeDrag) return;
+        activeDrag.view.tx = activeDrag.tx + (e.clientX - activeDrag.x);
+        activeDrag.view.ty = activeDrag.ty + (e.clientY - activeDrag.y);
+        render(activeDrag.canvas, activeDrag.view);
+      });
+      window.addEventListener('mouseup', () => {
+        if (!activeDrag) return;
+        activeDrag.canvas.style.cursor = 'grab';
+        activeDrag = null;
+      });
+    }
+    if (view.bound) return;
+    view.bound = true;
+    canvas.style.cursor = 'grab';
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('mousedown', (e) => {
+      activeDrag = { canvas, view, x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
+      canvas.style.cursor = 'grabbing';
+      e.preventDefault();
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      const s2 = Math.max(0.2, Math.min(3, view.scale * factor));
+      const k2 = s2 / view.scale;
+      view.tx = mx - (mx - view.tx) * k2;
+      view.ty = my - (my - view.ty) * k2;
+      view.scale = s2;
+      render(canvas, view);
+    }, { passive: false });
+    canvas.addEventListener('dblclick', () => {
+      fitView(canvas, view);
+      render(canvas, view);
+    });
+  }
+
+  /**
+   * 问答流图绘制（视口模式：canvas 为固定视口，内容可拖动/缩放；
+   * 首次绘制自动适配全图，双击复位）。
+   * @param {HTMLCanvasElement} canvas
+   * @param {{nodes:Array,edges:Array,graphs:Array}} g  flow-preview 的 graph 结果
+   * @param {{dir?:string, highlightId?:string, height?:string, refit?:boolean}} opts
+   */
+  function draw(canvas, g, opts) {
+    const lr = opts && opts.dir === 'lr';
+    const lay = layout(g, lr);
+    let view = VIEWS.get(canvas);
+    if (!view) {
+      // 外部可传 opts.view 恢复视图（canvas 每次重建时保持拖动/缩放状态）。
+      // 恢复的视图 bound 恒为 true（旧 canvas 已绑定），而事件监听绑在具体
+      // canvas 元素上——必须复位 bound，让 bind() 给新 canvas 重新挂监听。
+      view = (opts && opts.view) || { scale: 1, tx: 0, ty: 0 };
+      view.bound = false;
+      view.inited = !!(opts && opts.view);
+      VIEWS.set(canvas, view);
+    }
+    view.g = g;
+    view.lr = lr;
+    view.pos = lay.pos;
+    view.nodeById = lay.nodeById;
+    view.bbox = lay.bbox;
+    view.highlightId = opts && opts.highlightId;
+    if (!canvas.style.width) canvas.style.width = '100%';
+    if (!canvas.style.height) canvas.style.height = (opts && opts.height) || '480px';
+    bind(canvas, view);
+    if (!view.inited || (opts && opts.refit)) {
+      fitView(canvas, view);
+      view.inited = true;
+    }
+    render(canvas, view);
+    canvas.__flowView = view; // 供调用方持久化（重建 canvas 后传回 opts.view）
   }
 
   /* ────────────────────────────────────────────
@@ -183,6 +354,25 @@
     const PAD = 9; // 节点最小间距
     let pin = null; // 被拖住的节点：参与推挤他人，但自身不积分
 
+    /* 椭圆软边界：超出范围的节点投影回椭圆弧面 + 削弱外法线残余速度。
+     * 替代矩形钳制（clamp 会把上下边缘节点拍平成一条直线）——大图时
+     * 边缘节点沿椭圆弧分布，整体轮廓圆润。 */
+    const BCX = W / 2, BCY = H / 2;
+    const BRX = Math.max(40, W / 2 - 26), BRY = Math.max(30, H / 2 - 26);
+    function bound(n) {
+      const dx = n.x - BCX, dy = n.y - BCY;
+      const e2 = (dx / BRX) * (dx / BRX) + (dy / BRY) * (dy / BRY);
+      if (e2 <= 1) return;
+      const e = Math.sqrt(e2);
+      n.x = BCX + dx / e;
+      n.y = BCY + dy / e;
+      // 边界阻尼：抵消沿外法线向外的速度分量，防止节点贴边抖动
+      const nx = dx / (e * BRX), ny = dy / (e * BRY);
+      const nl = Math.sqrt(nx * nx + ny * ny) || 1;
+      const vn = (n.vx * nx + n.vy * ny) / nl;
+      if (vn > 0) { n.vx -= (nx / nl) * vn; n.vy -= (ny / nl) * vn; }
+    }
+
     /** 防重叠：把过近的节点对沿连线推开到 半径和+PAD */
     function resolveOverlap() {
       for (let i = 0; i < N; i++) {
@@ -236,11 +426,11 @@
         n.vy += (H / 2 - n.y) * GRAV * k;
         n.x += n.vx; n.y += n.vy;
         n.vx *= damp; n.vy *= damp;
-        // 收敛在画布内，防飞出
-        n.x = Math.max(20, Math.min(W - 20, n.x));
-        n.y = Math.max(20, Math.min(H - 20, n.y));
+        bound(n);
       }
       resolveOverlap();
+      // 防重叠推挤可能把节点顶出椭圆——收尾再投影一次
+      for (const n of nodes) bound(n);
     }
     for (let t = 0; t < 280; t++) tickOnce(false); // 初始静态布局（全力度 + 无重叠）
 

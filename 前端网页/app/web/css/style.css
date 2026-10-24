@@ -484,7 +484,10 @@ code {
 .pi-table tbody tr:hover td { background: rgba(242,169,59,.05); color: var(--ink); }
 .pi-table td:first-child { color: var(--amber-hot); }
 
-/* ---------------- 内核检测（概览小窗口 → 详情） ---------------- */
+/* ---------------- 内核快照（概览小窗口 → 详情） ---------------- */
+.ic-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ic-toolbar .ws-btn.is-on { border-color: var(--amber); color: var(--amber-hot); }
+.ic-toolbar .ic-tick-live { color: var(--ok, #5fbf77); }
 .ic-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .ic-card {
   border: 1px solid var(--line); border-radius: 12px; background: var(--bg-panel);
@@ -808,6 +811,7 @@ code {
 .plug-stat { font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); margin-bottom: 10px; }
 .plug-out { margin-top: 10px; max-height: 220px; overflow: auto; font-family: var(--mono); font-size: 12px; color: var(--ink-dim); background: #0a0d10; border: 1px solid var(--line); border-radius: 8px; padding: 12px; white-space: pre-wrap; }
 .plug-canvas { margin-top: 10px; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #0a0d10; }
+.flow-hint { color: #5c6670; font-size: 12px; }
 
 /* ---------------- 工作区（工业风 IDE） ---------------- */
 .ide {

@@ -143,6 +143,7 @@
   <ItemGroup>
     <ClInclude Include="h.cpp\All_Bootstrap_Base.h" />
     <ClInclude Include="h.cpp\BootstrapIntentionalitySuperIndex.h" />
+    <ClInclude Include="h.cpp\BootstrapKRSArchive.h" />
     <ClInclude Include="h.cpp\BootstrapKRSLoadTest.h" />
     <ClInclude Include="h.cpp\InformationCreater.h" />
     <ClInclude Include="h.cpp\SolutionBootstrap.h" />
@@ -152,6 +153,7 @@
     <ClInclude Include="h.cpp\SolutionParentClassify.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="h.cpp\BootstrapKRSArchive.cpp" />
     <ClCompile Include="h.cpp\BootstrapKRSLoadTest.cpp" />
     <ClCompile Include="h.cpp\InformationCreater.cpp" />
     <ClCompile Include="h.cpp\SolutionBootstrap.cpp" />

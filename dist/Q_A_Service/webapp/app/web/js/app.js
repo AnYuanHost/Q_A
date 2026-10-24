@@ -13,7 +13,7 @@
  *   dashboard  仪表盘    —— 内核状态 / 轮询机拓扑 / 流图状态摘要
  *   kbase      知识库    —— 已加载知识域 + 超索引知识单元（搜索/筛选/排序/详情）
  *   solutions  解决方案  —— 后端知识库中的 .lan/.pi 脚本（只读查看）
- *   cases      内核检测  —— 语境注册表 / 问答流图 / 轮询机 / 实测矩阵
+ *   cases      内核快照  —— 语境注册表 / 问答流图 / 轮询机（支持持续刷新）
  *
  * ── 数据流 ────────────────────────────────────────────────
  *   所有数据访问走 DataSource（data-source.js）：
@@ -32,12 +32,24 @@
 
 const API_NOTE = '/api/v1';
 
+/** 流图节点状态中文名（服务端 stateText 缺失时兜底） */
+const STATE_CN = {
+  zero: '零态', processed: '已处理', tractable: '可执行', pending: '挂起',
+  untractable: '不可执行', wait: '等待中', success: '成功', 'tra-untractable': '待前驱',
+};
+
+/** 轮询机状态中文名（引擎态 + PDManager 在册轮询机四态） */
+const MACHINE_STATE_CN = {
+  running: '运行中', idle: '空闲', exited: '已退出',
+  free: '空闲', wait: '等待', active: '执行中', processed: '已完成',
+};
+
 /** 视图 id → 中文标题（导航、面包屑共用） */
 const VIEW_TITLES = {
   dashboard: '仪表盘',
   kbase: '知识库',
   solutions: '解决方案',
-  cases: '内核检测',
+  cases: '内核快照',
 };
 
 /** 已完成首次加载的视图（避免重复请求） */
@@ -139,6 +151,9 @@ function switchView(name) {
   // URL 深链：把当前视图写进 hash（replaceState 不污染历史）
   if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
 
+  // 离开内核快照视图 → 停掉持续刷新定时器，避免后台空转请求
+  if (name !== 'cases' && typeof IC !== 'undefined' && IC.timer) stopIcAuto();
+
   if (!loadedViews.has(name)) {
     VIEW_RENDERERS[name]();
     loadedViews.add(name);
@@ -157,14 +172,26 @@ function paintSourceBadge(mode) {
   $('#mode-pill').textContent = mode === 'live' ? 'MODE: LIVE' : 'MODE: OFFLINE';
 }
 
-/** 轮询机列表（仪表盘与问答流图共用） */
+/** 轮询机列表（仪表盘用）：引擎卡 + PDManager 在册轮询机明细
+ *  units 来自零轮询机的轮询机管理（KRSPDZ_PDManager 分页表逐槽枚举）。 */
 function paintMachines(container, machines) {
   container.innerHTML = '';
   for (const m of machines || []) {
     const div = document.createElement('div');
     div.className = 'machine';
-    div.innerHTML = `<b>${esc(m.name)}</b><span>${esc(m.role)}</span><i>${esc(String(m.state || '').toUpperCase())}</i>`;
+    div.innerHTML = `<b>${esc(m.name)}</b><span>${esc(m.role)}</span><i>${esc(MACHINE_STATE_CN[m.state] || String(m.state || '').toUpperCase())}</i>`;
+    if (m.poolEnd != null) {
+      div.innerHTML += `<span>池 ${m.poolLive ?? '—'}/${m.poolEnd} 在册 · 空位 ${m.poolEmpty ?? '—'}</span>`;
+    }
     container.appendChild(div);
+    for (const u of m.units || []) {
+      const ud = document.createElement('div');
+      ud.className = 'machine';
+      const bound = (u.node != null && u.node !== 0xFFFFFFFF)
+        ? ` → ${esc(u.nodeLabel || ('节点#' + u.node))}` : '';
+      ud.innerHTML = `<b>PD#${u.id}</b><span>轮询机${bound}</span><i>${esc(u.stateText || MACHINE_STATE_CN[u.state] || u.state)}</i>`;
+      container.appendChild(ud);
+    }
   }
   if (!container.children.length) {
     container.innerHTML = '<p class="flow-note">后端未上报轮询机信息。</p>';
@@ -176,7 +203,7 @@ function paintFlowStates(listEl, noteEl, flow, note) {
   const rows = flow || [];
   const max = Math.max(1, ...rows.map((x) => x.count));
   listEl.innerHTML = rows.map((x) =>
-    `<div class="flow-row"><span class="flow-state">${esc(x.state)}</span>` +
+    `<div class="flow-row"><span class="flow-state">${esc(x.stateText || STATE_CN[x.state] || x.state)}</span>` +
     `<span class="flow-bar"><i style="width:${(x.count / max) * 100}%"></i></span>` +
     `<b class="flow-count">${x.count}</b></div>`).join('');
   noteEl.textContent = note || '';
@@ -434,7 +461,7 @@ const SOL = {
   piOpen: false,      // 底部浮动参数表展开状态
 };
 
-/** /solutions 平铺清单 → 按"归属知识库"分组（后端由描述单元的 +0xC 质料推断），同名 .lan+.pi 归并为一份方案 */
+/** /solutions 平铺清单 → 按"归属知识库"分组（后端按库字典加载的档案对象/描述单元登记判定），同名 .lan+.pi 归并为一份方案 */
 async function renderSolutions() {
   const list = $('#sol-list');
   try {
@@ -451,7 +478,7 @@ async function renderSolutions() {
       else if (ext === 'pi') g.pi = s;
       if (s.modified) g.modified = s.modified;
     }
-    // ② 按归属知识库分组（.pi 的参数空间推断优先，.lan 的描述登记兜底）
+    // ② 按归属知识库分组（库字典档案对象优先，描述单元登记兜底）
     const libs = new Map();
     for (const g of stems.values()) {
       const base = (g.pi && g.pi.base) || (g.lan && g.lan.base) || null;
@@ -555,34 +582,71 @@ function paintPiFloat() {
   }
 }
 
-/** ── 04 内核检测（概览小窗口 → 点击展开详情 + 返回） ── */
+/** ── 04 内核快照（概览小窗口 → 点击展开详情 + 返回；手动/持续刷新） ── */
 
-const IC = { data: null, cases: null, open: null };
+const IC = { data: null, open: null, timer: null, inflight: false, auto: false };
+
+const IC_REFRESH_MS = 200;    // 持续刷新频率：每 0.2s 提交一次 inspect.snapshot 请求
 
 const IC_CARDS = [
   { id: 'contexts', title: '语境注册表', sub: 'EES · 登记语境与参数' },
-  { id: 'flow', title: '当前问答流图', sub: '从左向右单向流' },
-  { id: 'machines', title: '轮询机', sub: '已分配轮询机' },
-  { id: 'cases', title: '实测矩阵', sub: 'VS2026 构建+运行' },
+  { id: 'flow', title: '问答流图 · 轮询机', sub: '从左向右单向流 · 节点标注已分配轮询机' },
 ];
+
+/** 单次拉取内核快照并重绘（inflight 守卫防止请求重叠） */
+async function refreshIc() {
+  if (IC.inflight) return;
+  IC.inflight = true;
+  try {
+    IC.data = await DataSource.get('/inspect').catch(() => null);
+    paintIcOverview();
+    $$('#ic-overview .ic-card').forEach((c) =>
+      c.addEventListener('click', () => openIc(c.dataset.ic)));
+    if (IC.open) {
+      const body = $('#ic-body');
+      body.innerHTML = '';
+      paintIcDetail(IC.open, body);
+    }
+    const tick = $('#ic-tick');
+    if (tick) {
+      tick.textContent = `已刷新 ${new Date().toLocaleTimeString()} · 每 ${IC_REFRESH_MS}ms 拉取一次`;
+    }
+  } finally {
+    IC.inflight = false;
+  }
+}
+
+function startIcAuto() {
+  IC.auto = true;
+  const btn = $('#ic-auto');
+  if (btn) { btn.classList.add('is-on'); btn.setAttribute('aria-pressed', 'true'); btn.textContent = '持续刷新 · 开启'; }
+  if (IC.timer) clearInterval(IC.timer);
+  IC.timer = setInterval(refreshIc, IC_REFRESH_MS);
+  refreshIc();
+}
+
+function stopIcAuto() {
+  IC.auto = false;
+  if (IC.timer) { clearInterval(IC.timer); IC.timer = null; }
+  const btn = $('#ic-auto');
+  if (btn) { btn.classList.remove('is-on'); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '持续刷新'; }
+  const tick = $('#ic-tick');
+  if (tick) tick.textContent = `每 ${IC_REFRESH_MS}ms 拉取一次内核快照`;
+}
 
 async function renderKernelCases() {
   const ov = $('#ic-overview');
   try {
-    const [insp, cases] = await Promise.all([
-      DataSource.get('/inspect').catch(() => null),
-      DataSource.get('/cases').catch(() => null),
-    ]);
-    IC.data = insp;
-    IC.cases = cases;
-    paintIcOverview();
-    $$('#ic-overview .ic-card').forEach((c) =>
-      c.addEventListener('click', () => openIc(c.dataset.ic)));
+    await refreshIc();
     $('#ic-back').onclick = () => {
       IC.open = null;
       $('#ic-detail').hidden = true;
       ov.hidden = false;
     };
+    const rBtn = $('#ic-refresh');
+    if (rBtn) rBtn.onclick = () => refreshIc();
+    const aBtn = $('#ic-auto');
+    if (aBtn) aBtn.onclick = () => (IC.auto ? stopIcAuto() : startIcAuto());
   } catch (e) {
     ov.innerHTML = `<p class="flow-note" style="color:var(--danger)">${esc(e.message)}</p>`;
   }
@@ -593,16 +657,24 @@ function paintIcOverview() {
   const d = IC.data || {};
   const stats = {
     contexts: d.contexts
-      ? `${d.contexts.length} 语境 · ${d.contexts.reduce((s, x) => s + x.count, 0)} 参数` : '无数据',
-    flow: d.flow && d.flow.nodes ? `${d.flow.nodes.length} 节点 · ${d.flow.edges.length} 边` : '无数据',
-    machines: d.machines ? `${d.machines.length} 台` : '无数据',
-    cases: IC.cases ? `${IC.cases.passed}/${IC.cases.total} 通过` : '无数据',
+      ? `${d.contexts.length} 语境 · ${d.contexts.reduce((s, x) => s + (x.objects || x.count || 0), 0)} 对象` : '无数据',
+    flow: d.flow && d.flow.nodes
+      ? `${d.flow.nodes.length} 节点 · ${d.flow.edges.length} 边` +
+        (d.machines && d.machines[0] && d.machines[0].units
+          ? ` · ${d.machines[0].units.length} 台轮询机` : '')
+      : '无数据',
   };
   $('#ic-overview').innerHTML = IC_CARDS.map((c) =>
     `<div class="ic-card" data-ic="${c.id}">` +
     `<b>${c.title}</b><i>${c.sub}</i>` +
     `<span>${stats[c.id]}</span></div>`).join('') +
     (d.source ? `<p class="flow-note ic-source">数据源：${d.source === 'kernel' ? '内核服务（inspect.snapshot）' : 'KRS 静态快照'}${d.note ? ' —— ' + esc(d.note) : ''}</p>` : '');
+}
+
+/** 详情分派（openIc 与持续刷新重绘共用） */
+function paintIcDetail(kind, body) {
+  if (kind === 'contexts') paintIcContexts(body);
+  else paintIcFlow(body);
 }
 
 /** 展开详情窗格 */
@@ -616,25 +688,32 @@ function openIc(kind) {
   $('#ic-sub').textContent = meta.sub;
   const body = $('#ic-body');
   body.innerHTML = '';
-  if (kind === 'contexts') paintIcContexts(body);
-  else if (kind === 'flow') paintIcFlow(body);
-  else if (kind === 'machines') paintIcMachines(body);
-  else if (kind === 'cases') paintIcCases(body);
+  paintIcDetail(kind, body);
 }
 
-/** 语境注册表：每个语境一卡——参数计数、类型分布、注册参数表 */
+/** 语境注册表：每个语境一卡——参数计数、类型分布、注册参数表
+ *  inspect.contexts 真实数据形状：{si,name,type,count,objects,totalSize,system,params[]} */
 function paintIcContexts(body) {
   const ctxs = (IC.data && IC.data.contexts) || [];
   if (!ctxs.length) { body.innerHTML = '<p class="flow-note">无语境数据</p>'; return; }
   body.innerHTML = ctxs.map((c) => {
-    const typePills = Object.entries(c.types || {})
+    const typePills = Object.entries(c.types || (c.params || []).reduce((m, p) => {
+      m[p.type] = (m[p.type] || 0) + 1; return m;
+    }, {}))
       .map(([t, n]) => `<span class="pill">${esc(t)} ×${n}</span>`).join('');
     const rows = (c.params || []).map((p) =>
       `<tr><td>${esc(p.name)}</td><td>${esc(p.type)}</td><td>${esc(p.value)}</td>` +
       `<td>${esc(p.context)}</td><td>${esc(p.from)}</td></tr>`).join('');
+    const meta = [c.desc,
+      c.objects != null ? `${c.objects} 对象` : null,
+      c.totalSize != null ? `${c.totalSize} B` : null,
+      c.si != null ? `SI ${c.si}` : null,
+    ].filter(Boolean).join(' · ');
     return `<div class="ic-ctx">` +
-      `<div class="ic-ctx-head"><b>${esc(c.name)}</b><span>${c.count} 参数</span>${typePills}</div>` +
-      (c.desc ? `<div class="ic-ctx-desc">${esc(c.desc)}</div>` : '') +
+      `<div class="ic-ctx-head"><b>${esc(c.name)}</b>` +
+      (c.system ? '<span class="pill pill-accent">系统</span>' : '') +
+      `<span>${c.count != null ? c.count : (c.params || []).length} 参数</span>${typePills}</div>` +
+      (meta ? `<div class="ic-ctx-desc">${esc(meta)}</div>` : '') +
       `<table class="pi-table ic-ctx-table"><thead><tr>` +
       `<th>参数名</th><th>类型</th><th>值</th><th>语境</th><th>登记方案</th>` +
       `</tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -644,84 +723,53 @@ function paintIcContexts(body) {
 /** 问答流图：从左向右单向流（FlowDraw.draw dir:'lr'） */
 function paintIcFlow(body) {
   const flow = IC.data && IC.data.flow;
+  const m0 = ((IC.data && IC.data.machines) || [])[0];
+  const driven = !!(m0 && m0.driven);
   if (!flow || !flow.nodes || !flow.nodes.length) {
-    body.innerHTML = '<p class="flow-note">无流图数据</p>'; return;
-  }
-  const adapted = adaptFlowGraph({ nodes: flow.nodes, edges: flow.edges });
-  const layers = adapted.graphs[0].layers;
-  const maxCol = Math.max(...layers.map((l) => l.length));
-  const canvas = document.createElement('canvas');
-  canvas.className = 'plug-canvas';
-  canvas.width = Math.max(760, 110 + layers.length * 170);
-  canvas.height = Math.max(160, 60 + maxCol * 58);
-  body.innerHTML =
-    `<p class="flow-note">来源：<b>${esc(flow.source || '—')}</b> —— ${flow.nodes.length} 映射节点 · ${flow.edges.length} 数据流边</p>`;
-  body.appendChild(canvas);
-  FlowDraw.draw(canvas, adapted, { dir: 'lr' });
-}
-
-/** 轮询机：每台一卡展示全部字段 + 节点状态分布 */
-function paintIcMachines(body) {
-  const d = IC.data || {};
-  const list = document.createElement('div');
-  list.className = 'machine-list';
-  body.appendChild(list);
-  paintMachines(list, d.machines);
-  const note = document.createElement('p');
-  note.className = 'flow-note';
-  body.appendChild(note);
-  const fl = document.createElement('div');
-  fl.className = 'flow-list';
-  body.appendChild(fl);
-  paintFlowStates(fl, note, d.questionFlow, d.pollingNote || '');
-}
-
-/** 实测矩阵（VS2026 构建+运行） */
-function paintIcCases(body) {
-  const data = IC.cases;
-  if (!data || !data.cases) {
-    body.innerHTML = '<p class="flow-note">案例矩阵数据缺失（server/data/case-results.json）</p>';
+    body.innerHTML = '<p class="flow-note">问答流图为空' +
+      (driven ? '（引擎已驱动但当前无挂起节点）'
+        : ' —— 零轮询机尚未被驱动：服务请求目前由 ServiceDaemon 宿主循环处理' +
+          '（与 ServiceInspireLoop.lan 同构的 C++ 实现），因此问答流图没有常驻节点') +
+      '</p>';
     return;
   }
-  const summary = document.createElement('div');
-  summary.className = 'case-toolbar';
-  summary.innerHTML =
-    `<span class="pill pill-accent">构建通过 ${data.total}/${data.total}</span>` +
-    `<span class="pill">正常退出 ${data.passed}</span>` +
-    `<span class="pill">轮询循环 ${data.total - data.passed}</span>` +
-    `<span class="pill">${esc(data.toolchain)}</span>`;
-  body.appendChild(summary);
-  const list = document.createElement('div');
-  list.className = 'case-list';
-  for (const c of data.cases) {
-    const isPolling = String(c.runStatus || '').includes('polling');
-    const ok = c.runStatus === 'exited' && c.exitCode === 0;
-    const card = document.createElement('div');
-    card.className = 'case-card ' + (ok ? 'is-ok' : isPolling ? 'is-polling' : 'is-fail');
-    card.innerHTML =
-      '<div class="case-head">' +
-      `  <b>${esc(c.name)}</b>` +
-      `  <span class="case-verdict">${ok ? '正常退出' : isPolling ? '轮询循环' : '失败'}</span>` +
-      '</div>' +
-      '<div class="case-body">' +
-      `  <span>常量 <code>${esc(c.id)}</code></span>` +
-      `  <span>构建 ${(c.buildMs / 1000).toFixed(1)}s</span>` +
-      (c.runMs ? `<span>运行 ${c.runMs}ms</span>` : '') +
-      (c.exitCode != null ? `<span>退出码 ${c.exitCode}</span>` : '') +
-      (c.outputLines != null ? `<span>输出 ${c.outputLines} 行</span>` : '') +
-      '</div>' +
-      (c.outputPreview ? `<div class="case-preview">${esc(c.outputPreview)}</div>` : '') +
-      (c.buildError ? `<div class="case-preview is-error">${esc(c.buildError)}</div>` : '');
-    list.appendChild(card);
+  const adapted = adaptFlowGraph({ nodes: flow.nodes, edges: flow.edges });
+  // 轮询机合并：PDManager 在册轮询机按绑定节点地址挂到流图节点上
+  const units = (m0 && m0.units) || [];
+  const unitByNode = new Map();
+  for (const u of units) {
+    if (u.node != null && u.node !== 0xFFFFFFFF) unitByNode.set(u.node, u);
   }
-  body.appendChild(list);
-  const note = document.createElement('p');
-  note.className = 'case-note';
-  note.textContent = `矩阵生成于 ${data.generatedAt} —— 每个案例 = 修改 SwitchCase → MSBuild 构建 → 实际运行`;
-  body.appendChild(note);
+  for (const n of adapted.nodes) {
+    const u = unitByNode.get(n.addr);
+    if (u) n.machine = u;
+  }
+  const layers = adapted.graphs[0].layers;
+  const maxCol = Math.max(...layers.map((l) => l.length));
+  // 视口模式：canvas 固定占满容器宽，高度按最大列节点数自适应（320~680），
+  // 内容超出视口时由 FlowDraw 初始 fit 缩放显示全图，支持拖动/滚轮缩放/双击复位。
+  // 行距 84 = 节点卡高（带轮询机行 56）+ 间距。
+  const vh = Math.max(320, Math.min(680, 60 + maxCol * 84));
+  // canvas 复用：刷新重绘保留同一元素——事件监听与进行中的拖拽不被打断
+  const canvas = body.querySelector('canvas.qa-flow') || document.createElement('canvas');
+  canvas.className = 'plug-canvas qa-flow';
+  canvas.style.width = '100%';
+  canvas.style.height = vh + 'px';
+  const poolText = m0 && m0.poolEnd != null
+    ? ` · 轮询机池 ${m0.poolLive ?? '—'}/${m0.poolEnd} 在册（空位 ${m0.poolEmpty ?? '—'}）` +
+      ` · 引擎 ${MACHINE_STATE_CN[m0.state] || m0.state} · 在飞 ${m0.inFlight ?? '—'}`
+    : '';
+  body.innerHTML =
+    `<p class="flow-note">来源：<b>${esc(flow.source || '内核 inspect.qflow')}</b> —— ${flow.nodes.length} 映射节点 · ${flow.edges.length} 数据流边` +
+    esc(poolText) +
+    ` · <span class="flow-hint">拖动平移 · 滚轮缩放 · 双击复位</span></p>`;
+  body.appendChild(canvas);
+  // 视图持久化：canvas 每轮重建时恢复拖动/缩放状态（IC.flowView）
+  FlowDraw.draw(canvas, adapted, { dir: 'lr', height: vh + 'px', view: IC.flowView });
+  IC.flowView = canvas.__flowView;
 }
 
-/** ── 05 流图适配（内核检测 · 当前问答流图详情用） ── */
+/** ── 05 流图适配（内核快照 · 当前问答流图详情用） ── */
 
 /**
  * 把后端上报的流图数据适配为 FlowDraw 需要的分层图结构：
@@ -738,6 +786,8 @@ function adaptFlowGraph(pol) {
     id: n.id != null ? n.id : `n${i}`,
     label: String(n.label || n.name || n.id || `节点${i}`),
     state: n.state || '',
+    stateText: n.stateText,
+    addr: n.addr,   // QFM 节点地址——轮询机按此键绑定回节点
   }));
   const edges = (pol.edges || []).map((e) => ({ from: e.from, to: e.to }));
 

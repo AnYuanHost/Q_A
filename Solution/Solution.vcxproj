@@ -146,6 +146,7 @@
     <ClInclude Include="h.cpp\Solution.h" />
     <ClInclude Include="h.cpp\SolutionFactory.h" />
     <ClInclude Include="h.cpp\Solution_Language.h" />
+    <ClInclude Include="h.cpp\SolutionArchive.h" />
     <ClInclude Include="h.cpp\Solution_Manager.h" />
   </ItemGroup>
   <ItemGroup>
@@ -153,6 +154,7 @@
     <ClCompile Include="h.cpp\Solution.cpp" />
     <ClCompile Include="h.cpp\SolutionFactory.cpp" />
     <ClCompile Include="h.cpp\Solution_Language.cpp" />
+    <ClCompile Include="h.cpp\SolutionArchive.cpp" />
     <ClCompile Include="h.cpp\Solution_Manager.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -451,6 +451,95 @@ namespace Q_A_Start {
 				Element LoopDictionaries;
 				Element LoadDomain;
 
+				// SLM node count of the post graph (archive round-trip check).
+				auto PlanNodeCount = [](Element& SLM) -> unsigned int {
+					using namespace SolutionLanguageExplainManager_Struct;
+					using namespace SolutionLanguageNodeOrder_Struct;
+					try {
+						// Engine executes the post map (SL_SecoundMap).
+						Element& FM = GetEleOrder(SLM, SL_SecoundMap);
+						if (!ElementOrderSetTest(FM, ElementOrderSet) ||
+							GetEleOrderSize(FM) <= SLNO_Parameter) {
+							return 0;
+						}
+						Element& Prm = GetEleOrder(FM, SLNO_Parameter);
+						if (!ElementOrderSetTest(Prm, ElementOrderSet) ||
+							GetEleOrderSize(Prm) <= SLNO_End) {
+							return 0;
+						}
+						return GetUIntElement(GetEleOrder(Prm, SLNO_End));
+					}
+					catch (...) {
+						return 0;
+					}
+				};
+
+				// Bootstrap plan SLM loader: prefer Bootstrap_KRS Solution Archive
+				// (dual-map 16-object groups, archive SI = 0x20000+40+i), fall back to
+				// .lan/.pi file compilation. ArchiveSI=0 means file-only.
+				auto LoadBootstrapSLM = [&](const char* Name, unsigned int ArchiveSI,
+					Element& SLM) -> bool {
+					if (ArchiveSI != 0) {
+						// Segment-derived library: 0x20000 -> Bootstrap_KRS,
+						// 0x90000 -> Context_KRS (same 16-object archive layout).
+						unsigned int Seg = ArchiveSI & 0xFFFF0000;
+						const char* LibFolder = (Seg == 0x90000)
+							? "..\\..\\KRS\\Context_KRS\\"
+							: "..\\..\\KRS\\Bootstrap_KRS\\";
+						Element Tmp;
+						NewSolutionLanguageExplainManagerFunction(EmptyElement, Tmp);
+						bool Ok = false;
+						try {
+							Ok = SolutionArchiveReadFromFolder(
+								LibFolder, Seg,
+								ArchiveSI, Tmp) && PlanNodeCount(Tmp) > 0;
+						}
+						catch (...) {
+							Ok = false;
+						}
+						if (Ok) {
+							std::cout << "  " << Name << " loaded from KRS archive nodes="
+								<< PlanNodeCount(Tmp) << "\n";
+							SLM &= Tmp;
+							return true;
+						}
+						ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, Tmp);
+					}
+					// Fallback: compile from .lan/.pi files.
+					try {
+						std::string Base = "..\\..\\KRS\\Data\\KRS_Solution\\";
+						std::string LanPath = Base + Name + ".lan";
+						std::string PiPath = Base + Name + ".pi";
+						GetStringElement(StringElement) = LanPath.c_str();
+						StringToStreamFunction(StringElement, Address);
+						NewFstreamFunction(EmptyElement, FstreamElement);
+						OpenFstreamFunction(Address, FstreamElement);
+						NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+						FstreamConstructSolutionLanguageExplainManagerMapFunction(
+							FstreamElement, SLM);
+						CloseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseElementFunction(EmptyElement, Address);
+
+						GetStringElement(StringElement) = PiPath.c_str();
+						StringToStreamFunction(StringElement, Address);
+						NewFstreamFunction(EmptyElement, FstreamElement);
+						OpenFstreamFunction(Address, FstreamElement);
+						FstreamConstructSolutionParameterInformationFunction(
+							FstreamElement, SLM);
+						CloseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseFstreamFunction(EmptyElement, FstreamElement);
+						ReleaseElementFunction(EmptyElement, Address);
+
+						SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
+							EmptyElement, SLM);
+						return true;
+					}
+					catch (...) {
+						return false;
+					}
+				};
+
 				bool ScriptExecuted = false;
 				unsigned int PendingLeft = UINT_MAX;
 
@@ -621,6 +710,11 @@ namespace Q_A_Start {
 						                                      // 启发键B → 项0x28105
 
 						// 流水线任务键（挂起节点 MapInformation）与常量槽项。
+						GetStringElement(StringElement) = "BootstrapContextConstruct";
+						StringToStreamFunction(StringElement, StreamValue);
+						PutInspireItem(164102, StreamValue, true);
+						                                      // ContextConstruct key -> item 0x28106
+
 						GetStringElement(StringElement) = "BootstrapConstructTask";
 						StringToStreamFunction(StringElement, StreamValue);
 						PutInspireItem(164103, StreamValue, true);
@@ -629,6 +723,14 @@ namespace Q_A_Start {
 						StringToStreamFunction(StringElement, StreamValue);
 						PutInspireItem(164104, StreamValue, true);
 						                                      // ConstructBuild 键 → 项0x28108
+
+						// Default context item for ContextConstructAssign (AssignUnset fallback)
+						{
+							Element DefSI;
+							GetUIntElement(UIntElement2) = BootstrapInspireContext::ContextSI;
+							UIntToSuperIndexFunction(UIntElement2, DefSI);
+							PutInspireItem(164108, DefSI, true);
+						}
 
 						Element ConstUInt;
 						NewUIntElementFunction(EmptyElement, ConstUInt);
@@ -669,13 +771,14 @@ namespace Q_A_Start {
 						// 基础设施键：分派/构建/收尾A/注销A/收尾B/注销B。
 						{
 							Element SkipOrder;
-							GetUIntElement(UIntElement2) = 6;
+							GetUIntElement(UIntElement2) = 7;
 							UIntNewElementOrderFunction(UIntElement2, SkipOrder);
-							const char* SkipNames[6] = {
+							const char* SkipNames[7] = {
 								"BootstrapConstructTask", "BootstrapConstructBuild",
+								"BootstrapContextConstruct",
 								"BootstrapInspireCleanupA", "BootstrapInspireLogoutA",
 								"BootstrapInspireCleanupB", "BootstrapInspireLogoutB" };
-							for (unsigned int midK = 0; midK < 6; midK++) {
+							for (unsigned int midK = 0; midK < 7; midK++) {
 								GetStringElement(StringElement) = SkipNames[midK];
 								StringToStreamFunction(StringElement, StreamValue);
 								GetEleOrder(SkipOrder, midK) &= StreamValue;
@@ -702,34 +805,10 @@ namespace Q_A_Start {
 						ReleaseElementFunction(EmptyElement, FlagBool);
 					}
 
-					// e) 编译主循环脚本 → LoopSLM；注册项 0x28102 + BEPD 页登记。
+					// e) 加载主循环解法 → LoopSLM（优先 Bootstrap_KRS 档案，回落文件编译）；注册项 0x28102 + BEPD 页登记。
 					{
-						GetStringElement(StringElement) =
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLoop.lan";
-						StringToStreamFunction(StringElement, Address);
-						NewFstreamFunction(EmptyElement, FstreamElement);
-						OpenFstreamFunction(Address, FstreamElement);
-						NewSolutionLanguageExplainManagerFunction(
-							EmptyElement, LoopSLM);
-						FstreamConstructSolutionLanguageExplainManagerMapFunction(
-							FstreamElement, LoopSLM);
-						CloseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseElementFunction(EmptyElement, Address);
-
-						GetStringElement(StringElement) =
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLoop.pi";
-						StringToStreamFunction(StringElement, Address);
-						NewFstreamFunction(EmptyElement, FstreamElement);
-						OpenFstreamFunction(Address, FstreamElement);
-						FstreamConstructSolutionParameterInformationFunction(
-							FstreamElement, LoopSLM);
-						CloseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseElementFunction(EmptyElement, Address);
-
-						SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
-							EmptyElement, LoopSLM);
+						LoadBootstrapSLM("BootstrapInspireLoop",
+							BootstrapIntentionalitySuperIndex::ISIOffset + 40, LoopSLM);
 					}
 
 					{
@@ -785,84 +864,29 @@ namespace Q_A_Start {
 					// e2) 编译流水线两解法（分派/构造）→ 语境项 0x2810A/0x2810B。
 					// 二者经 BuildKeyedSolution 按"节点键→SI"部署，不经 BSDM 匹配。
 					{
-						const char* LanNames[6] = {
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireDispatch.lan",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireBuild.lan",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupA.lan",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutA.lan",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupB.lan",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutB.lan" };
-						const char* PiNames[6] = {
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireDispatch.pi",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireBuild.pi",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupA.pi",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutA.pi",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireCleanupB.pi",
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireLogoutB.pi" };
-						unsigned int ItemUInts[6] = {
-							164106, 164107, 164121, 164122, 164123, 164124 };
+						const char* PlanNames[7] = {
+							"ContextConstructAssign", "BootstrapInspireDispatch",
+							"BootstrapInspireBuild", "BootstrapInspireCleanupA",
+							"BootstrapInspireLogoutA", "BootstrapInspireCleanupB",
+							"BootstrapInspireLogoutB" };
+						// Archive slots: bootstrap plans -> 0x20000+42..47;
+						// ContextConstructAssign -> Context_KRS 0x90000+40 = 589864.
+						unsigned int ArchiveSIs[7] = {
+							589864, 131114, 131115, 131116, 131117, 131118, 131119 };
+						unsigned int ItemUInts[7] = {
+							164105, 164106, 164107, 164121, 164122, 164123, 164124 };
 
-						for (unsigned int midI = 0; midI < 6; midI++) {
+						for (unsigned int midI = 0; midI < 7; midI++) {
 							Element PipeSLM;
-							GetStringElement(StringElement) = LanNames[midI];
-							StringToStreamFunction(StringElement, Address);
-							NewFstreamFunction(EmptyElement, FstreamElement);
-							OpenFstreamFunction(Address, FstreamElement);
-							NewSolutionLanguageExplainManagerFunction(
-								EmptyElement, PipeSLM);
-							FstreamConstructSolutionLanguageExplainManagerMapFunction(
-								FstreamElement, PipeSLM);
-							CloseFstreamFunction(EmptyElement, FstreamElement);
-							ReleaseFstreamFunction(EmptyElement, FstreamElement);
-							ReleaseElementFunction(EmptyElement, Address);
-
-							GetStringElement(StringElement) = PiNames[midI];
-							StringToStreamFunction(StringElement, Address);
-							NewFstreamFunction(EmptyElement, FstreamElement);
-							OpenFstreamFunction(Address, FstreamElement);
-							FstreamConstructSolutionParameterInformationFunction(
-								FstreamElement, PipeSLM);
-							CloseFstreamFunction(EmptyElement, FstreamElement);
-							ReleaseFstreamFunction(EmptyElement, FstreamElement);
-							ReleaseElementFunction(EmptyElement, Address);
-
-							SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
-								EmptyElement, PipeSLM);
-
-							// 直接移交本体——CopyElement 是浅拷贝（子元素
-							// 共享缓冲区），原 SLM 释放后副本子序悬空。
+							LoadBootstrapSLM(PlanNames[midI], ArchiveSIs[midI], PipeSLM);
+							// Move the SLM body (CopyElement is shallow).
 							PutInspireItem(ItemUInts[midI], PipeSLM, true);
 						}
 					}
-
 					// f) 编译初始化脚本 → InitSLM；部署进主引擎并启动主循环。
 					{
-						GetStringElement(StringElement) =
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireInitialize.lan";
-						StringToStreamFunction(StringElement, Address);
-						NewFstreamFunction(EmptyElement, FstreamElement);
-						OpenFstreamFunction(Address, FstreamElement);
-						NewSolutionLanguageExplainManagerFunction(
-							EmptyElement, InitSLM);
-						FstreamConstructSolutionLanguageExplainManagerMapFunction(
-							FstreamElement, InitSLM);
-						CloseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseElementFunction(EmptyElement, Address);
-
-						GetStringElement(StringElement) =
-							"..\\..\\KRS\\Data\\KRS_Solution\\BootstrapInspireInitialize.pi";
-						StringToStreamFunction(StringElement, Address);
-						NewFstreamFunction(EmptyElement, FstreamElement);
-						OpenFstreamFunction(Address, FstreamElement);
-						FstreamConstructSolutionParameterInformationFunction(
-							FstreamElement, InitSLM);
-						CloseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseFstreamFunction(EmptyElement, FstreamElement);
-						ReleaseElementFunction(EmptyElement, Address);
-
-						SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
-							EmptyElement, InitSLM);
+						LoadBootstrapSLM("BootstrapInspireInitialize",
+							BootstrapIntentionalitySuperIndex::ISIOffset + 41, InitSLM);
 
 						{
 							using namespace SolutionLanguageExplainManager_Struct;

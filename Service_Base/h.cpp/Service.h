@@ -56,6 +56,40 @@ namespace Q_A {
 	bool ServiceOrFunction(Element& Domain, Element& Range);
 	bool ServiceNotFunction(Element& Domain, Element& Range);
 	bool ServiceAndFunction(Element& Domain, Element& Range);
+
+	// ServiceKBaseObjects：Domain = {语境SI UInt元素, EES 元素}；
+	// Range = TagOrder 类型包——语境内已注册对象序列表
+	// [{si:UInt, name:UTF8流(ShowStream)}]。
+	// 经 EES SubEES 表定位语境子检索器，遍历其 SISOrder 页（每对象 {SI,Obj} 对），
+	// ShowStream 直接读自页内对象元素（不经 EES 再检索）。
+	bool ServiceKBaseObjectsFunction(Element& Domain, Element& Range);
+
+	// ServiceInspectContexts：Domain = {EES 元素, 内核语境SI元素}；
+	// 遍历 EES[EESSubEES] 子检索器登记表 → 语境注册表
+	// [{si, type, name, objects, totalSize}]
+	bool ServiceInspectContextsFunction(Element& Domain, Element& Range);
+
+	// ServiceInspectQFlow：Domain = {KRSPDZ 元素}；
+	// 读引擎 KRSPDZ_QuestionMap → 节点遍历 → {nodes,edges,counts}
+	bool ServiceInspectQFlowFunction(Element& Domain, Element& Range);
+
+	// ServiceInspectMachine：Domain = {KRSPDZ 元素, served UInt 元素}；
+	// 读 KRSPDZ 引擎状态 → {name, role, state, round, exit, inFlight, questionFlow}
+	bool ServiceInspectMachineFunction(Element& Domain, Element& Range);
+
+	// ServiceEnginePrepare：Domain = {Environment, 输出专用引擎(可空)}；
+	// 建 0xFF00 引导语境体系 + 编译部署 ServiceInspireLoop 方案到专用引擎。
+	// Range = UInt：0 失败 / 1 已部署（宿主应起线程跑 RecursionMain）。
+	bool ServiceEnginePrepareFunction(Element& Domain, Element& Range);
+
+	// ServiceKBaseList：Domain = {CoreKRSManager 元素, CoreKRSDictionaries 元素,
+	// 内核语境超索引元素, EES 元素}；Range = TagOrder 类型包——
+	// 已登记知识库序列表，每项为序偶表对象
+	// {id:UInt(登记键SI), name:UTF8流(ShowStream), kind:Stream("units"),
+	//  mounted:Bool(语境已挂载), context:UInt(语境SI)或Empty}。
+	// 数据来自内核已装载知识库（登记项语境槽），非文件扫描。
+	bool ServiceKBaseListFunction(Element& Domain, Element& Range);
+
 	// 服务常驻进程入口（--daemon）：持续认领请求并路由响应。
 	int ServiceDaemonMain();
 
@@ -81,4 +115,9 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ServiceOr;
 	__declspec(dllexport) extern Q_A::Map ServiceNot;
 	__declspec(dllexport) extern Q_A::Map ServiceAnd;
+	__declspec(dllexport) extern Q_A::Map ServiceKBaseList;
+	__declspec(dllexport) extern Q_A::Map ServiceKBaseObjects;
+	__declspec(dllexport) extern Q_A::Map ServiceInspectContexts;
+	__declspec(dllexport) extern Q_A::Map ServiceInspectQFlow;
+	__declspec(dllexport) extern Q_A::Map ServiceInspectMachine;
 }

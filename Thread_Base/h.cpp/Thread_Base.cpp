@@ -1,5 +1,9 @@
 ﻿#include"Thread_Base.h"
 #include<cstdio>
+#include<windows.h>
+#ifndef EXCEPTION_EXECUTE_HANDLER
+#define EXCEPTION_EXECUTE_HANDLER 1
+#endif
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -19,16 +23,26 @@ namespace Q_A {
 
 	Set ThreadSet(EmptyElement, ThreadSetTest);
 
+	static int SehThreadFilter(unsigned int Code)
+	{
+		fprintf(stderr, "[TH] node thread AV code=0x%08X", Code);
+		fflush(stderr);
+		return EXCEPTION_EXECUTE_HANDLER;
+	}
+
+	static void ThreadExecBody(Element& Domain, Element& Range)
+	{
+		ActiveMapExecuteFunction(EmptyElement, Domain);
+	}
+
 	bool ThreadFunctionFunction(Element& Domain, Element& Range)
 	{
 		Element& ExecEngine = GetEleOrder(Domain, 1);
 		QuestionFlowExecEnter(ExecEngine);
-		try {
-			ActiveMapExecuteFunction(EmptyElement, Domain);
+		__try {
+			ThreadExecBody(Domain, Range);
 		}
-		catch (...) {
-			QuestionFlowExecLeave(ExecEngine);
-			throw;
+		__except (SehThreadFilter(GetExceptionCode())) {
 		}
 		QuestionFlowExecLeave(ExecEngine);
 
