@@ -11,6 +11,7 @@
   const activities = [];
   const rendered = new Map(); // activityId -> { nodes: [] }（缓存面板 DOM，避免切换时重复请求）
   let activeId = null;
+  let curScope = 'kbase'; // 当前编辑区语境：kbase|script——共享按钮恒显，独有按钮按语境过滤
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -26,12 +27,17 @@
     const bar = $('#ide-activity');
     if (!bar) return;
 
-    bar.innerHTML = activities.map((a) =>
-      `<button class="ide-act${a.id === activeId ? ' is-active' : ''}" data-act="${a.id}" title="${a.label}" aria-label="${a.label}">${a.icon || '•'}</button>`
-    ).join('');
+    // 共享（scope 未标/shared）恒显在上；独有（scope==curScope）经分隔线显示在下
+    const shared = activities.filter((a) => !a.scope || a.scope === 'shared');
+    const own = activities.filter((a) => a.scope === curScope);
+    if (![...shared, ...own].some((a) => a.id === activeId)) activeId = (shared[0] || own[0] || {}).id;
+    const btn = (a) =>
+      `<button class="ide-act${a.id === activeId ? ' is-active' : ''}" data-act="${a.id}" title="${a.label}" aria-label="${a.label}">${a.icon || '•'}</button>`;
+    bar.innerHTML = shared.map(btn).join('') +
+      (own.length ? '<div class="ide-act-sep"></div>' + own.map(btn).join('') : '');
     $$('[data-act]', bar).forEach((b) => b.addEventListener('click', () => show(b.dataset.act)));
 
-    const act = activities.find((a) => a.id === activeId);
+    const act = [...shared, ...own].find((a) => a.id === activeId);
     $('#ide-side-title').textContent = act ? act.label : '';
     const body = $('#ide-side-body');
     if (!act) { body.innerHTML = ''; return; }
@@ -69,7 +75,19 @@
     if (id) rendered.delete(id); else rendered.clear();
   }
 
-  function show(id) { activeId = id; render(); }
+  function show(id) {
+    const side = document.querySelector('.ide-columns .ide-side');
+    if (id === activeId && side) {
+      // 已激活再点——缩回/展开侧边栏
+      side.classList.toggle('collapsed');
+      if (!side.classList.contains('collapsed')) render();
+      else { 11746('.ide-act').forEach((b) => b.classList.toggle('is-active', b.dataset.act === id)); }
+      return;
+    }
+    activeId = id;
+    if (side) side.classList.remove('collapsed');
+    render();
+  }
 
   /* ---------- 标签页 ---------- */
 
@@ -95,7 +113,11 @@
   }
 
   function selectTab(id) {
+    const sc = id === 'script' ? 'script' : 'kbase';
+    if (sc !== curScope) { curScope = sc; render(); }
     $$('#ide-tabs [data-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === id));
+    const _ov = document.getElementById('ws-overlay');
+    if (_ov) _ov.hidden = true; // 点标签按钮后插件/流图/调试覆盖层隐藏，回到编辑区
     $$('#ide-editors .ide-editor').forEach((e) => {
       const on = e.dataset.tab === id;
       e.hidden = !on;

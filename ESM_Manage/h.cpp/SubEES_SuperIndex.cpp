@@ -1,4 +1,4 @@
-#include"SubEES_SuperIndex.h"
+﻿#include"SubEES_SuperIndex.h"
 #include"ElementEnvironment.h"
 #include"ESM_Exception.h"
 #include"EES_Base.h"
@@ -38,6 +38,9 @@ namespace Q_A{
 	}
 
 	Set SuperIndexSubEES(EmptyElement, SuperIndexSubEESTest);
+
+	// KRS 写互斥定义（声明见 SubEES_SuperIndex.h）
+	std::recursive_mutex KRSWriteMutex;
 
 	bool SelectSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
@@ -313,6 +316,7 @@ namespace Q_A{
 
 	bool PutInformationSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		unsigned int midAddress = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 		GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midAddress / PageSize), (midAddress % PageSize) * 3) &= GetEleOrder(Domain, 1);
@@ -323,6 +327,7 @@ namespace Q_A{
 
 	bool PutSuperIndexSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		unsigned int midAddress = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 		GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midAddress / PageSize), ((midAddress % PageSize) * 3) + 1) &= GetEleOrder(Domain, 1);
@@ -380,6 +385,7 @@ namespace Q_A{
 
 	bool LoginSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		bool BoolState;
 
 		Element midUInt;
@@ -563,6 +569,7 @@ namespace Q_A{
 
 	bool LogoutSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		Element midUIntElement;
 		Element midPairElement;
 		Element midStreamElement;
@@ -633,6 +640,7 @@ namespace Q_A{
 
 	bool DefragmentSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 		unsigned int PageOrderSize = GetEleOrder(Range, SEES_SI_Order).Size / sizeof(Element);
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End));
@@ -698,6 +706,7 @@ namespace Q_A{
 
 	bool RetainSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		unsigned int midI;
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 		unsigned int PageOrderSize = GetEleOrder(Range, SEES_SI_Order).Size / sizeof(Element);

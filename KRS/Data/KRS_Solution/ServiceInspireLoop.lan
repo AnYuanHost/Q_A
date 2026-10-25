@@ -1,109 +1,45 @@
 {
 }
 {
+	ServiceRouteFilter
+	( SvcRoutes WriteBusy )
+	SvcOpFilter
+	Tractable
+
 	ServiceRequestNext
 	( SvcDir SvcTimeout SvcOpFilter )
 	SvcNext
-	Tractable
+	TraUntractable
 
 	ServiceOrderItem
 	( SvcNext Zero )
 	SvcFound
 	TraUntractable
 
+	ServiceGateMark
+	( SvcFound )
+	GateMark
+	TraUntractable
+
+
 	ServiceOrderItem
 	( SvcNext One )
 	SvcPackage
 	TraUntractable
 
-	ServiceFieldEq
-	( SvcPackage OpName PingOp )
-	IsPing
+	ServiceRouteMatch
+	( SvcPackage SvcRoutes )
+	RouteKey
 	TraUntractable
 
 	BootstrapPostIf
-	( Engine IsPing SvcPingKey )
+	( Engine SvcFound RouteKey )
 	P1
-	TraUntractable
-
-	ServiceFieldEq
-	( SvcPackage OpName EchoOp )
-	IsEcho
-	TraUntractable
-
-	BootstrapPostIf
-	( Engine IsEcho SvcEchoKey )
-	P2
-	TraUntractable
-
-	ServiceFieldEq
-	( SvcPackage OpName ShutdownOp )
-	IsShutdown
-	TraUntractable
-
-	BootstrapPostIf
-	( Engine IsShutdown SvcShutdownKey )
-	P3
-	TraUntractable
-
-	ServiceFieldEq
-	( SvcPackage OpName SvcQFlowOp )
-	IsQFlow
-	TraUntractable
-
-	BootstrapPostIf
-	( Engine IsQFlow SvcQFlowKey )
-	PQ1
-	TraUntractable
-
-	ServiceFieldEq
-	( SvcPackage OpName SvcMachOp )
-	IsMach
-	TraUntractable
-
-	BootstrapPostIf
-	( Engine IsMach SvcMachKey )
-	PQ2
-	TraUntractable
-
-	ServiceOr
-	( IsPing IsEcho )
-	OrA
-	TraUntractable
-
-	ServiceOr
-	( OrA IsShutdown )
-	OrB
-	TraUntractable
-
-	ServiceOr
-	( OrB IsQFlow )
-	OrC
-	TraUntractable
-
-	ServiceOr
-	( OrC IsMach )
-	Known
-	TraUntractable
-
-	ServiceNot
-	( Known )
-	Unknown
-	TraUntractable
-
-	ServiceAnd
-	( SvcFound Unknown )
-	NeedDefault
-	TraUntractable
-
-	BootstrapPostIf
-	( Engine NeedDefault SvcDefaultKey )
-	P4
 	TraUntractable
 
 	BootstrapPostIf
 	( Engine TrueVal SvcLoopKey )
-	P5
+	P2
 	TraUntractable
 
 	BootstrapCatchInspire
@@ -111,8 +47,13 @@
 	BCR
 	TraUntractable
 
+	ServiceRouteDomain
+	( BCR SvcRoutes Engine ACM WriteBusy )
+	BKDom
+	TraUntractable
+
 	BootstrapBuildKeyedSolution
-	( BCR SvcLoopKey SvcLoopSLM SvcPingKey SvcPingSLM SvcEchoKey SvcEchoSLM SvcDefaultKey SvcDefaultSLM SvcShutdownKey SvcShutdownSLM SvcQFlowKey SvcQFlowSLM SvcMachKey SvcMachSLM SvcLoopKey SvcLoopSLM Engine ACM )
+	BKDom
 	Produced
 	TraUntractable
 }

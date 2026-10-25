@@ -985,6 +985,9 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_SolutionManager);
 			ReadKRSSolutionManagerFunction(ParaPair, Solution);
 
+			// 注意：解法槽可能残留悬空元素（Logout 置空后槽被复用、
+			// 或解法构建失败未出槽）——Null/Size 检查不足以拦截，
+			// 解法槽生命周期需要引擎层 redesign（引用计数/代次）。
 			if (NullElementSetTest(Solution, NullElementSet)) {
 				continue;
 			}
@@ -992,7 +995,6 @@ namespace Q_A {
 			if (GetUIntElement(GetEleOrder(Solution, SolutionState)) != Solution_Pending) {
 				continue;
 			}
-
 
 			SolutionReplaceKRSPollingDrivenFunction(Solution, Range);
 
@@ -1262,7 +1264,6 @@ namespace Q_A {
 				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_PendingF)) == UINT_MAX &&
 				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_UntractableF)) == UINT_MAX &&
 				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_TractableF)) == UINT_MAX)) {
-		{ Element& _f=GetEleOrder(*PDZQFMMap, QFM_FEAddress); fprintf(stderr, "[ZRC] END lazy=%u end=%u prF=%u peF=%u unF=%u trF=%u\n", LazyNumber, End, GetUIntElement(GetEleOrder(_f,QFM_ProcessedF)), GetUIntElement(GetEleOrder(_f,QFM_PendingF)), GetUIntElement(GetEleOrder(_f,QFM_UntractableF)), GetUIntElement(GetEleOrder(_f,QFM_TractableF))); fflush(stderr); }
 			GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState))
 				= PDZRecursionStateCode::PDZ_End;
 			return true;

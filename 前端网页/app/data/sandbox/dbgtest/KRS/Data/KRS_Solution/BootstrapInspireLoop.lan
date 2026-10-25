@@ -1,0 +1,18 @@
+{
+}
+{
+	BootstrapInspireWindDown
+	( Engine LoopKey CleanupAKey CleanupBKey WindSelfKey APosted ADone BPosted BDone SkipOrder )
+	Rearmed
+	Tractable
+
+	BootstrapCatchInspire
+	( Engine BSDM )
+	BCR
+	TraUntractable
+
+	BootstrapBuildKeyedSolution
+	( BCR LoopKey LoopSLM ConstructKey DispatchSLMSI BuildKey BuildSLMSI ContextConstructKey ContextConstructSLM CleanupAKey CleanupASLM LogoutAKey LogoutASLM CleanupBKey CleanupBSLM LogoutBKey LogoutBSLM Engine ACM APosted BPosted DispatchBusy BuildBusy )
+	Produced
+	TraUntractable
+}

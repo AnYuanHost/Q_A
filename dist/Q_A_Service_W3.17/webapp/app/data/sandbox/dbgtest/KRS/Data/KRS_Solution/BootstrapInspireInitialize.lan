@@ -1,0 +1,43 @@
+{
+}
+{
+	NewUIntElement
+	EmptyElement
+	One
+	Tractable
+
+	UIntSuccessor
+	One
+	One
+	TraUntractable
+
+	BootstrapLoadInspireDictionaries
+	( CoreKRSD EES )
+	Count
+	TraUntractable
+
+	BootstrapConstructInspireSLMSolution
+	( LoopSLM Engine ACM )
+	InitProduced
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine HeuristicKeyA )
+	PostAddressA
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine HeuristicKeyB )
+	PostAddressB
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine ConstructKey )
+	PostConstruct
+	TraUntractable
+
+	BootstrapDriveInspireEngine
+	( Engine )
+	DriveResult
+	TraUntractable
+}

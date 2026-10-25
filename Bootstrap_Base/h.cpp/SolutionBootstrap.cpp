@@ -2032,8 +2032,6 @@ namespace Q_A {
 	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> ChainLock(QuestionFlowMapMutex);
-		fprintf(stderr, "[CT] fn-enter domsz=%u d0null=%d d1null=%d d0sz=%u d1sz=%u\n", GetEleOrderSize(Domain), (int)NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet), (int)NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet), GetEleOrder(Domain, 0).Size, GetEleOrder(Domain, 1).Size);
-		fflush(stderr);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace BootstrapSolutionDictionariesManager_Struct;
@@ -2174,9 +2172,6 @@ namespace Q_A {
 			UIntNewElementOrderFunction(UIntElement, CatchOrder);
 		}
 
-		fprintf(stderr, "[CT] bcr size=%u\n",
-			NullElementSetTest(CatchOrder, NullElementSet) ? 0 : GetEleOrderSize(CatchOrder));
-		fflush(stderr);
 
 		// Range 可能持有 EES 取回的上轮元素——并发的上一轮 BuildKeyed /
 		// 分派解法仍持其视图，此处只脱离不释放，由收尾流程统一释放。
@@ -3428,12 +3423,20 @@ namespace Q_A {
 	// Range = UInt 成功部署数。
 	bool BootstrapBuildKeyedSolutionFunction(Element& Domain, Element& Range)
 	{
+		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
+		// {BCR, 键,SLM ×N, Engine, ACM}）时解包一层。常规多参域
+		// 恒 >=5 元素且 [0]=BCR 非裸序，不会误判。
+		if (GetEleOrderSize(Domain) == 1 &&
+			ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
+			GetEleOrderSize(GetEleOrder(Domain, 0)) >= 5) {
+			return BootstrapBuildKeyedSolutionFunction(
+				GetEleOrder(Domain, 0), Range);
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace BootstrapCatchResult_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_Struct;
 
-		fprintf(stderr, "[BK] enter domsz=%u\n", GetEleOrderSize(Domain)); fflush(stderr);
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -3489,9 +3492,6 @@ namespace Q_A {
 			}
 			{
 				Element& mi = GetEleOrder(Item, BCR_MapInformation);
-				fprintf(stderr, "[BK] item%u mi=%.*s\n", midI,
-					(int)mi.Size, mi.KeySpace ? mi.KeySpace : "");
-				fflush(stderr);
 			}
 
 			Element Node;
@@ -3563,17 +3563,23 @@ namespace Q_A {
 					if (!Claimed) {
 						break;
 					}
+					// ConstructAPNodeOrder 就地改写 SLM 的 A/P 序——若直传
+					// 路由表 SLM（Domain 引用），首次构建后即被改造，第二次
+					// 重复构建会产残缺解法（SolutionState 等槽越界 SEH）。
+					// 深拷贝传入，路由表 SLM 保持原样可复用。
+					Element SLMCopy;
+					CopyElementFunction(SLM, SLMCopy);
 					bool Built = false;
 					try {
 						Built = BootstrapBuildInspireSolution(
-							GetEleOrder(Item, BCR_NodeAddress), SLM, SLM,
+							GetEleOrder(Item, BCR_NodeAddress), SLMCopy, SLMCopy,
 							Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
 							true);
 					}
 					catch (Element&) {
 						Built = false;
 					}
-					fprintf(stderr, "[BK] key%u hit built=%d\n", midK, (int)Built); fflush(stderr);
+					ReleaseElementFunction(EmptyElement, SLMCopy);
 					if (Built) {
 						GetUIntElement(Range)++;
 						if (midK == 1 && FlagCount >= 3 &&
@@ -3690,8 +3696,6 @@ namespace Q_A {
 			GetBoolElement(GetEleOrder(Range, 1)) = true;
 			break;
 		}
-		fprintf(stderr, "[SC] ret sel=%d\n",
-			(int)GetBoolElement(GetEleOrder(Range, 1))); fflush(stderr);
 
 		ReleaseElementFunction(EmptyElement, UIntElement);
 		ReleaseElementFunction(EmptyElement, BoolElement);
@@ -3945,9 +3949,6 @@ namespace Q_A {
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 
-		fprintf(stderr, "[PQ] post mi=%.*s\n",
-			(int)GetEleOrder(Domain, 1).Size,
-			(char*)GetEleOrder(Domain, 1).KeySpace); fflush(stderr);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -4280,7 +4281,6 @@ namespace Q_A {
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
 
-		fprintf(stderr, "[WD] enter\n"); fflush(stderr);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -4335,9 +4335,6 @@ namespace Q_A {
 				Element& PDMI = GetEleOrder(PendingNode, MapInformation);
 				if (!NullElementSetTest(PendingNode, NullElementSet) &&
 					!NullElementSetTest(PDMI, NullElementSet)) {
-					fprintf(stderr, "[WD] pend%s addr=%u mi=%.*s\n",
-						IsLoop ? " infra" : "", GetUIntElement(NodeAddress),
-						(int)PDMI.Size, (char*)PDMI.KeySpace); fflush(stderr);
 				}
 			}
 			ZeroElementFunction(EmptyElement, PendingNode);
@@ -4347,9 +4344,6 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= NodeAddress;
 				GetEleOrder(ParaPair, 1) |= QFMap;
 				ReadQuestionFlowMapFunction(ParaPair, MIEle);
-				fprintf(stderr, "[WD] pending work addr=%u mi=%.*s%c", GetUIntElement(NodeAddress),
-					NullElementSetTest(MIEle, NullElementSet) ? 0 : (int)GetEleOrder(MIEle, MapInformation).Size,
-					NullElementSetTest(MIEle, NullElementSet) ? "" : (char*)GetEleOrder(MIEle, MapInformation).KeySpace, 10); fflush(stderr);
 				ZeroElementFunction(EmptyElement, MIEle);
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
@@ -4382,7 +4376,6 @@ namespace Q_A {
 				ZeroElementFunction(EmptyElement, TractableNode);
 
 				if (!IsSelf && !QuiescePhase) {
-					fprintf(stderr, "[WD] tractable work addr=%u%c", GetUIntElement(NodeAddress), 10); fflush(stderr);
 					HasWork = true;
 					break;
 				}
@@ -4412,9 +4405,6 @@ namespace Q_A {
 					!BootstrapIsInfraMapName(
 						GetEleOrder(UntractableNode, MapInformation),
 						Domain, ParaPair, BoolElement)) {
-					fprintf(stderr, "[WD] trauntractable work addr=%u\n",
-						GetUIntElement(NodeAddress));
-					fflush(stderr);
 					HasWork = true;
 					ZeroElementFunction(EmptyElement, UntractableNode);
 					break;
@@ -4439,7 +4429,6 @@ namespace Q_A {
 				if (!NullElementSetTest(Sol, NullElementSet) &&
 					GetUIntElement(GetEleOrder(Sol, SolutionState)) == SolutionStateCode::Solution_Pending &&
 					!QuiescePhase) {
-					fprintf(stderr, "[WD] solution work idx=%u%c", midS, 10); fflush(stderr);
 					HasWork = true;
 				}
 				ZeroElementFunction(EmptyElement, Sol);
@@ -4454,12 +4443,9 @@ namespace Q_A {
 		// 在飞执行：PD 派发节点执行期间不在任何链上——仅本节点在飞
 		// 才算无工作；其余在飞执行一律视为未排空。
 		if (!HasWork && QuestionFlowExecInFlight(Engine) > 1) {
-			fprintf(stderr, "[WD] inflight execs=%u%c", QuestionFlowExecInFlight(Engine), 10); fflush(stderr);
 			HasWork = true;
 		}
 
-		fprintf(stderr, "[WD] domsz=%u haswork=%d\n",
-			GetEleOrderSize(Domain), (int)HasWork); fflush(stderr);
 
 		// 推进状态机——每步先就地置标志再抛键控节点，崩溃重启亦不
 		// 重投；每步附挂一个循环再入节点保证下轮捕获覆盖新节点。
@@ -4479,9 +4465,6 @@ namespace Q_A {
 			PostKeyIndex = 3;
 		}
 
-		fprintf(stderr, "[WD] postidx=%u apos=%d bpos=%d\n",
-			PostKeyIndex, (int)GetBoolElement(APosted),
-			(int)GetBoolElement(BPosted)); fflush(stderr);
 
 		// 附投循环再入节点作"存活信标"：挂起链一旦瞬时空，回收通路
 		// 即置 PDZ_End。但收尾B 抛出后不再繁殖迭代——收尾B 解法在
@@ -4543,8 +4526,6 @@ namespace Q_A {
 			}
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		}
-		fprintf(stderr, "[DRN] drained inflight=%u\n",
-			QuestionFlowExecInFlight(Engine)); fflush(stderr);
 		return true;
 	}
 
@@ -4639,7 +4620,6 @@ namespace Q_A {
 	// Domain = {引擎, Buildable(Bool), NodeAddr(UInt)}；Range 未用。
 	bool BootstrapSettleCatchItemFunction(Element& Domain, Element& Range)
 	{
-		fprintf(stderr, "[STL] enter\n"); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> ChainLock(QuestionFlowMapMutex);
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionFlowMap_Struct;
@@ -4697,7 +4677,6 @@ namespace Q_A {
 			return true;
 		}
 		if (NullElementSetTest(Node, NullElementSet)) {
-			fprintf(stderr, "[ST] null/getfail node addr=%u\n", NodeAddress); fflush(stderr);
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
 			ReleaseElementFunction(EmptyElement, ParaOrder);
@@ -4707,8 +4686,6 @@ namespace Q_A {
 
 		// 已不在挂起链（已被认领/替换）→ 写回原样，放弃。
 		if ((GetUIntElement(GetEleOrder(Node, MapActiveState)) & 0x7) != QN_Pending) {
-			fprintf(stderr, "[ST] not pending addr=%u st=%u\n", NodeAddress,
-				GetUIntElement(GetEleOrder(Node, MapActiveState))); fflush(stderr);
 			GetEleOrder(ParaOrder, 0) |= NodeAddrEle;
 			GetEleOrder(ParaOrder, 1) &= Node;
 			PutQuestionFlowMapFunction(ParaOrder, QFMap);
@@ -4845,10 +4822,8 @@ namespace Q_A {
 			KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, GetEleOrder(Domain, 0));
 		}
 		catch (...) {
-			fprintf(stderr, "[DRIVE] inner RecursionMain threw | "); fflush(stderr);
 			throw;
 		}
-		fprintf(stderr, "[DRIVE] inner RecursionMain returned | "); fflush(stderr);
 		return true;
 	}
 

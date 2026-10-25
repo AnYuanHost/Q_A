@@ -327,6 +327,24 @@ Bootstrap 知识库已按"文件夹地址 + 相对地址"模式落盘（私有�
 
 ## 9. 解决方案知识化（Solution Archive）——结构规范与当前状态
 
+> **严厉要求：脚本语言统一接受知识库脚本语言字典管理。**
+> 任何知识库（内核库及全部插件库）所使用的脚本语言解决方案，**必须**
+> 以归档意向性对象组的形式写入该库自己的 KRS，纳入其 ISID（意向性
+> 超索引字典）区间管理；禁止"只在 `KRS\Data\KRS_Solution\` 放散文件、
+> 运行时现编译"作为长期形态。具体要求：
+>
+> 1. **结构统一**：每方案照内核 65576 先例归档为 16 对象组（档案 + Info
+>    + 前后双图对象 + 8 图数据 + 4 参数字典），档案槽固定占
+>    `ISIOffset+40..47`，伴随对象自 `+48` 起。
+> 2. **区间同步**：归档后 SIID 区间与首页 EmptyOrder 的 End 必须随
+>    `LibEndSI` 动态推进——不得沿用 `ObjectEnd` 常量，否则挂载/扫描会
+>    截断归档对象。
+> 3. **加载统一**：运行侧一律 `SolutionArchiveReadFromFolder` 档案优先，
+>    `.lan/.pi` 文件编译仅作开发期回落；路由表/引擎按档案 SI 键控，
+>    不得在宿主代码里硬编码方案分支。
+> 4. **新库准入**：新增知识库若在脚本中表达任何行为（含占位 echo/探针
+>    方案），首个方案归档即其脚本语言字典管理能力的准入验收。
+
 **审计结论（2026-10）**：除内核库外，Bootstrap/Constant/Context/Service 四库的
 解决方案**此前均不受超索引字典管理**——脚本在运行时经 `CompileSolutionSLM`
 从 `.lan/.pi` 文件编译，KRS 里只有基础对象（ISIMI/页/SIID/基础信息/映射符号表）。
@@ -449,6 +467,76 @@ ping→pong / echo / inspect.machine / inspect.qflow / unknown_op 全通过。
   `ServiceInspectContexts.lan/.pi` 是孤儿脚本——对应功能由
   `ServiceInspectContextsFunction`（C++ Map）直连实现，未部署为解决方案，
   不档案化。
-- **遗留**：EES 语境通道稳定性（`SolutionArchiveRead`）；引擎线程偶发
-  `SolutionReplaceKRSQuestionFlowMapFunction` SEH（启动时序竞争，非确定性，
-  地址在 Service_Base.exe 内 0x61376 附近——exe 已开 GenerateMapFile 便于定位）。
+- **Workshop 库（已接入 2026-10-25）**：`Workshop_Base` 为第 5 个插件库——
+  私域偏移 `0xA0000`（655360-655365），登记链 65633-65637，私库
+  `KRS\Workshop_KRS`。符号表实例 655365 挂 `MapTable`(76) 质性，
+  仅含 `WorkshopVersion`（符号表勿混入未定义/未导出的符号名——
+  GetProcAddress 失败会被桥接静默跳过但属无效条目）。挂载已端到端验证：
+  `kbase.list` 见 `65633 工作坊知识库 ctx=7 objs=6`。
+  **启动报告语义**：`Q_A_Start` 的 "N Entries, M Contexts Mounted" 中
+  N = 65558 CannedData 帧内序列化登记项数（**不含内核自身**），
+  M = 语境槽非空项数——5 插件库全挂载即 "5 Entries, 5 Contexts Mounted"
+  （不是 6）；`kbase.list` 另合成内核行故显示 6 行。
+  **陈旧 daemon 陷阱**：daemon 的 kbase.list 反映其进程启动时的挂载
+  快照——登记文件更新后必须重启 daemon 才能看到新库，否则会误判
+  "挂载失败"（本轮曾因此追查幻影问题数小时）。
+- **Workshop 库脚本语言字典管理（已接入 2026-10）**：`WorkshopEcho`
+  （`KRS\Data\KRS_Solution\WorkshopEcho.lan/.pi`，仿 `ServiceEcho`
+  自包含结构）已按统一结构归档进 `KRS\Workshop_KRS`——档案槽
+  `0xA0000+40`=655400，伴随对象 `+48..` 实际生成 655408-655422
+  （16 对象组），生成器在 `WorkshopKRSData.cpp` 归档段调
+  `FstreamConstructSolutionLanguageExplainManagerMapFunction` 编译为
+  SLM 后 `SolutionArchiveWriteObjects` 落盘；页对象/SIID 区间末改由
+  动态 `LibEndSI`（归档成功后 = `CursorSI-1`=655422）控制。
+  **路由**：Service 路由表对象 524335 追加 `ws.echo → 655400`
+  （写类路由条目），daemon 启动 `service routes loaded: 8 entries`，
+  引擎经 ServiceRouteLoad 物化→捕获→BuildKeyed 部署入零轮询机问答
+  流图并执行——`ws.echo` 端到端已验证（返回请求 payload 原样回显，
+  走引擎非宿主，宿主 dispatch 无该 op 分支）。脚本源文件格式硬性
+  要求：**无 BOM + LF**（BOM/CRLF 会令脚本编译器静默失败）。
+- **Workshop W5 原语与宿主 op（已端到端验证 2026-10-25）**：DLL 导出
+  扩到 11 Map（符号表对象 655365 同步 11 名）——新增
+  `WorkshopSolutionCompile{lan流,pi流[,keep Bool]→{ok,fN,sN,err,slm}}`
+  （keep=false 时 SLM 在 DLL 内释放）、
+  `WorkshopSolutionArchive{offset,archiveSI,cursorSI,slm,name流,folder流→
+  {ok,endSI}}`（**Domain[2] 是 in/out**：`SolutionArchiveWriteObjects`
+  把推进后游标写回，最后占用 SI=写回值-1；成功后本函数自动扩页对象
+  `offset+1` 与 SIID `offset+3` 的区间尾，**SLM 由本函数消费释放**）、
+  `WorkshopRouteRegister{op流,archiveSI,flags→Bool}`（改写
+  `Service_KRS/524335.txt`，同名幂等覆盖）、
+  `WorkshopKRSCreate{folder流,offset,name流→Bool}`（新建数据型库
+  4 管理对象+基础信息+空符号表+`_version.txt`，folder 已存在即拒绝）。
+  宿主 op（ServiceDaemon dispatch）：`ws.sol.compile`（校验）、
+  `ws.sol.archive`（编译+归档原子，档案槽自动分配 offset+40..47、
+  伴随对象自 `SvcWsMaxSI+1` 起）、`ws.route.register`、
+  `ws.kb.create`。**端到端验证**：compile→archive(655401+655423..437)
+  →route.register(ws.testecho2)→重启后 38 对象随扩展 ISID 挂载、
+  9 路由加载、`ws.testecho2` 经引擎执行回显成功。
+  **三个实测坑**：① `SolutionArchiveWriteObjects` 的 `LibFolder+<SI>.txt`
+  直拼不补分隔符——folder 参数必须带尾 `\`（归档 Map 已自规范化）；
+  ② SIID/页对象流的 `count` 字段是**区间对数**不是 SI 条数
+  （SIID=2*count，页=1+2*count），解析按流到末尾；
+  ③ 跨模块堆纪律不变：Map 输出宿主侧一律 `ZeroElement` 不 `Release`，
+  DLL 内部分配（SLM 等）必须由 DLL 内函数释放。
+- **沙盒插件（`app/plugins/sandbox`，W4 已落地）**：
+  `create/start/stop/reset/destroy/applyDraft/run/inspect/log` 命令 +
+  `sandbox-state`/`sandbox-trace` SSE 事件。布局 `app/data/sandbox/<id>/`
+  = `x64/Release/Service_Base.exe` + `x64/Debug/*.dll` +
+  `KRS/`（排除 Obsidian/Adam/Eve/Test_KRS，~55M）+ 空
+  `Service_Exchange` + `sandbox.json`。经
+  `service-exchange.createClient({dir,exePath,spawnArgs:['--daemon','--sandbox']})`
+  建独立客户端并 `kernel-adapter.registerSandboxClient(id,client)` 注册。
+  **两个已修的前端 bug（复现即功能全失）**：
+  1. `fs.cpSync` 的 filter **对根目录也生效**——`x64/Debug` 按
+     `.dll` 过滤会把根目录 `Debug` 拒掉 → 插件 DLL 全失 →
+     `WorkshopObjectLogin` 调不到 → `login_failed`；
+     规则＝"目录一律放行，只对文件名过滤"。
+  2. `listDaemons` 的 PowerShell `Get-CimInstance` 按系统 GBK 输出、
+     node 按 UTF-8 解码——路径含中文（`前端网页`）即乱码 →
+     `daemonPids` 漏报、`stopDaemon`/`daemonRunning` 失效；
+     修法＝命令内 `[Console]::OutputEncoding=[Text.Encoding]::UTF8`。
+- **遗留**：EES 语境通道稳定性（`SolutionArchiveRead`）；引擎并发
+  请求节拍（并发 ws.echo 超时，串行正常——WindDown 收敛判定相关，
+  属既有引擎行为非本库引入）。引擎启动 SEH 竞争已修：
+  `SolutionReplaceKRSQuestionFlowMapFunction` 三层防御（入口结构
+  校验/Index 槽空校验/固定数组上界守卫），8/8 启动无异常。

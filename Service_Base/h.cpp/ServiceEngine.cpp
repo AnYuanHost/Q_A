@@ -11,9 +11,14 @@
 #include"Math/h.cpp/All_Math.h"
 #include"Language/h.cpp/All_Language.h"
 #include"I_O/h.cpp/All_I_O.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"MapSearcher/h.cpp/All_MapSearcher.h"
 
 #include<Windows.h>
 #include<string>
+#include<thread>
+#include<atomic>
+#include<vector>
 
 namespace Q_A {
 	namespace ServiceEngine {
@@ -30,7 +35,7 @@ namespace Q_A {
 			GetStringElement(StringElement) = LanPath;
 			StringToStreamFunction(StringElement, Address);
 			OpenFstreamFunction(Address, FstreamElement);
-			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+				NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			FstreamConstructSolutionLanguageExplainManagerMapFunction(FstreamElement, SLM);
 			CloseFstreamFunction(EmptyElement, FstreamElement);
 			ReleaseElementFunction(EmptyElement, Address);
@@ -128,6 +133,7 @@ namespace Q_A {
 		{ "ServiceRespond", &ServiceRespond },
 		{ "ServiceField", &ServiceField },
 		{ "ServiceOrderItem", &ServiceOrderItem },
+		{ "ServiceOrderItemKeep", &ServiceOrderItemKeep },
 		{ "ServiceFieldEq", &ServiceFieldEq },
 		{ "ServiceResponseMake", &ServiceResponseMake },
 		{ "ServiceOr", &ServiceOr },
@@ -138,6 +144,12 @@ namespace Q_A {
 		{ "ServiceInspectContexts", &ServiceInspectContexts },
 		{ "ServiceInspectQFlow", &ServiceInspectQFlow },
 		{ "ServiceInspectMachine", &ServiceInspectMachine },
+		{ "ServiceRouteLoad", &ServiceRouteLoad },
+		{ "ServiceRouteFilter", &ServiceRouteFilter },
+		{ "ServiceRouteMatch", &ServiceRouteMatch },
+		{ "ServiceRouteDomain", &ServiceRouteDomain },
+		{ "ServiceGateBusy", &ServiceGateBusy },
+		{ "ServiceGateMark", &ServiceGateMark },
 		{ "BootstrapPostIf", &BootstrapPostIf },
 		{ "BootstrapCatchInspire", &BootstrapCatchInspire },
 		{ "BootstrapBuildKeyedSolution", &BootstrapBuildKeyedSolution },
@@ -261,7 +273,6 @@ namespace Q_A {
 		catch (...) {
 			Ok = false;
 		}
-		fflush(stderr);
 		return Ok;
 	}
 
@@ -347,22 +358,6 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, ACMSI);
 		}
 
-		{
-			Element& EM = GetEleOrder(Engine, KRSPDZ_Map);
-			fprintf(stderr,
-				"[ENGDUMP] ees=%d map=%d eesmap=%d thrmap=%d qmap=%d slnmgr=%d pdmgr=%d exit=%d pmapset=%d pmapsmap=%d\n",
-				(int)NullElementSetTest(GetEleOrder(Engine, KRSPDZ_EES), NullElementSet),
-				(int)NullElementSetTest(EM, NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(EM, KRSPDZ_EES_Map), NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(EM, KRSPDZ_Thread_Map), NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(Engine, KRSPDZ_QuestionMap), NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(Engine, KRSPDZ_SolutionManager), NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(Engine, KRSPDZ_PDManager), NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(Engine, KRSPDZ_Exit), NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(Engine, KRSPDZ_PMapSet), NullElementSet),
-				(int)NullElementSetTest(GetEleOrder(EM, KRSPDZ_PMapSet_Map), NullElementSet));
-			fflush(stderr);
-		}
 		bool Ready = KRSPollingDrivenZeroTest(Engine, KRSPollingDrivenZero);
 		if (!Ready) {
 			ZeroElementFunction(EmptyElement, Engine);
@@ -426,6 +421,22 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, SlotSI);
 		};
 
+		// 字符串键版 Put：Login 缺失键 + 把 Value 放进键控槽（值所有权移交）。
+		auto PutSvcKeyedItem = [&](const char* KeyStr, Element& Value) {
+			Element KeyEl, KeyStream;
+			NewStringFunction(EmptyElement, KeyEl);
+			GetStringElement(KeyEl) = KeyStr;
+			StringToStreamFunction(KeyEl, KeyStream);
+			GetEleOrder(EESPara, 1) |= KeyStream;
+			GetEleOrder(EESPara, 2) &= Value;
+			GetEleOrder(EESPara, 0) |= ItemSI;
+			PutElementEnvironmentSearcherFunction(EESPara, EES);
+			GetEleOrder(EESPara, 2) |= EES;
+			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
+			ReleaseElementFunction(EmptyElement, KeyEl);
+			ReleaseElementFunction(EmptyElement, KeyStream);
+		};
+
 		const char* SvcKeyNames[7] = {
 			"ServiceLoop", "ServicePing", "ServiceEcho",
 			"ServiceDefault", "ServiceShutdown", "ServiceInspectQFlow",
@@ -474,9 +485,40 @@ namespace Q_A {
 			"NeedDefault", "P1S", "P2S", "P3S", "P4S", "P5S",
 			"IsQFlow", "PQ1S", "IsMach", "PQ2S",
 			"BCR", "Produced", "SvcOp", "SvcParams", "EESEle",
-			"PayPkg", "RespOrder", "Done", "Exited" };
+			"PayPkg", "RespOrder", "Done", "Exited",
+			"SvcRoutes", "RouteKey", "BKDom", "WriteBusy", "SvcOpFilter", "GateMark" };
 		for (unsigned int midK = 0; midK < sizeof(SvcSlotKeys) / sizeof(const char*); midK++) {
 			LoginSvcStringKey(SvcSlotKeys[midK]);
+		}
+
+		// 路由表装填：ServiceRouteLoad 生成 {名,SLM,标志} 序写入 SvcRoutes
+		// 槽（含合成 ServiceLoop/ServiceDefault 固定键项）；WriteBusy 置初值
+		// false。工坊追加路由条目后重跑 RouteLoad 即热更新。
+		{
+			Element RD, Routes;
+			GetUIntElement(UIntElement) = 1;
+			UIntNewElementOrderFunction(UIntElement, RD);
+			GetEleOrder(RD, 0) |= EES;
+			ZeroElementFunction(EmptyElement, Routes);
+			try {
+				ServiceRouteLoadFunction(RD, Routes);
+			}
+			catch (...) {
+			}
+			if (ElementOrderSetTest(Routes, ElementOrderSet) &&
+				GetEleOrderSize(Routes) > 0) {
+				fprintf(stderr, "service routes loaded: %u entries\n",
+					(unsigned int)GetEleOrderSize(Routes));
+				PutSvcKeyedItem("SvcRoutes", Routes);
+			}
+			else {
+				fprintf(stderr, "service routes: load failed\n");
+			}
+			ReleaseElementFunction(EmptyElement, RD);
+			Element WBusy;
+			NewBoolElementFunction(EmptyElement, WBusy);
+			GetBoolElement(WBusy) = false;
+			PutSvcKeyedItem("WriteBusy", WBusy);
 		}
 
 		// 方案 SLM 加载：优先从知识库超索引字典的 Solution Archive 读取
@@ -529,9 +571,6 @@ namespace Q_A {
 					}
 				}
 				if (Ok) {
-					fprintf(stderr, "[PLAN] %s loaded from KRS archive nodes=%u\n",
-						Name, PlanNodeCount(Tmp));
-					fflush(stderr);
 					SLM &= Tmp;	// 所有权转移（Tmp 不释放）
 					return true;
 				}
@@ -539,8 +578,6 @@ namespace Q_A {
 			}
 
 			// 2) 回落 .lan/.pi 文件编译。
-			fprintf(stderr, "[PLAN] %s archive miss; compile from files\n", Name);
-			fflush(stderr);
 			std::string LanPath = "..\\..\\KRS\\Data\\KRS_Solution\\";
 			std::string PiPath = LanPath;
 			LanPath += Name; LanPath += ".lan";
@@ -553,9 +590,6 @@ namespace Q_A {
 			catch (...) {
 				Ok = false;
 			}
-			fprintf(stderr, "[PLAN] %s file-compiled nodes=%u ok=%d\n",
-				Name, PlanNodeCount(SLM), (int)Ok);
-			fflush(stderr);
 			return Ok;
 		};
 
@@ -610,6 +644,22 @@ namespace Q_A {
 			GetStringElement(StringElement) = "service.inspect.machine";
 			StringToStreamFunction(StringElement, StreamValue);
 			PutSvcItem(164188, StreamValue, true);
+			GetStringElement(StringElement) = "str";
+			StringToStreamFunction(StringElement, StreamValue);
+			PutSvcItem(164189, StreamValue, true);
+			GetStringElement(StringElement) = "uint";
+			StringToStreamFunction(StringElement, StreamValue);
+			PutSvcItem(164190, StreamValue, true);
+			GetStringElement(StringElement) = "bool";
+			StringToStreamFunction(StringElement, StreamValue);
+			PutSvcItem(164191, StreamValue, true);
+			GetStringElement(StringElement) = "si";
+			StringToStreamFunction(StringElement, StreamValue);
+			PutSvcItem(164192, StreamValue, true);
+			GetStringElement(StringElement) = "dbg-demo";
+			StringToStreamFunction(StringElement, StreamValue);
+			PutSvcItem(164193, StreamValue, true);
+			GetUIntElement(ValU) = 2;      PutSvcItem(164194, ValU, false);
 
 			ReleaseElementFunction(EmptyElement, ValU);
 			ReleaseElementFunction(EmptyElement, ValB);
@@ -639,7 +689,6 @@ namespace Q_A {
 		Element LoopSLM;
 		bool Compiled = LoadPlanSLM("ServiceInspireLoop", 0, LoopSLM);
 
-		fflush(stderr);
 
 		// 3.5) Register the loop SLM and the catch-all BEPD page so the posted
 		//      keys land in BCR and BuildKeyedSolution can rebuild the loop.
@@ -713,12 +762,7 @@ namespace Q_A {
 		fprintf(stderr, "service engine: loop %s, items %s\n",
 			Deployed ? "deployed" : "deploy-failed",
 			Registered ? "registered" : "register-failed");
-		fflush(stderr);
 		InstallSvcPMapSet(Engine);
-		fprintf(stderr, "[PDM-ref] Catch=%p Build=%p PostIf=%p Req=%p\n",
-			(void*)&BootstrapCatchInspire, (void*)&BootstrapBuildKeyedSolution,
-			(void*)&BootstrapPostIf, (void*)&ServiceRequestNext);
-		fflush(stderr);
 
 		// 4) Hand the dedicated engine back to the host (Domain[1], optional).
 		//    Borrow-view only: the engine body lives in the 0xFF00 context;
@@ -741,5 +785,266 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, UIntElement);
 		return true;
 	}
+
+	// ===== 进程级沙盒（--sandbox daemon）：独立临时引擎装配 + 方案试跑 =====
+
+	// 装配独立临时引擎（仿 BootstrapEnsureInspireContext 引擎段：NewKRSPDZ +
+	// ThreadMap + QuestionFlowMap + UMS + RecursionFlowMap + EESMap + ACM 绑
+	// 流图）。引擎本体不登录语境——由调用方持有并移交驱动线程。
+	static bool SandboxAssembleEngine(Element& Env, Element& Engine, Element& ACM)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		try {
+			NewKRSPollingDrivenZeroFunction(EmptyElement, Engine);
+
+			Element ThreadMap;
+			ConstructKRSPollingDrivenZeroThreadMapFunction(EmptyElement, ThreadMap);
+			SetKRSPollingDrivenZeroThreadMapFunction(ThreadMap, Engine);
+
+			Element QuestionFlowMap;
+			NewQuestionFlowMapFunction(EmptyElement, QuestionFlowMap);
+			SetKRSPollingDrivenZeroQuestionMapFunction(QuestionFlowMap, Engine);
+
+			SetKRSPollingDrivenZeroUniversalMapSearcherFunction(
+				UniversalMapSearcherElement, Engine);
+
+			KRSPollingDrivenZeroConstructRecursionFlowMapFunction(
+				EmptyElement, Engine);
+
+			Element UIntE, ParaOrder;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = 3;
+			UIntNewElementOrderFunction(UIntE, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntE);
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Env, Environment::EES);
+			ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement,
+				GetEleOrder(ParaOrder, 1));
+			SetKRSPollingDrivenZeroEESFunction(ParaOrder, Engine);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+
+			NewAddressCreaterManagerFunction(EmptyElement, ACM);
+			SetAddressCreaterManagerMapFunction(
+				GetEleOrder(Engine, KRSPDZ_QuestionMap), ACM);
+
+			InstallSvcPMapSet(Engine);
+			return true;
+		}
+		catch (...) {
+			return false;
+		}
+	}
+
+	// 段基址 → 库文件夹（档案直读通道）。
+	static const char* SandboxSegFolder(unsigned int Seg)
+	{
+		switch (Seg) {
+		case 0x10000: return "KRS_Base";
+		case 0x20000: return "Bootstrap_KRS";
+		case 0x70000: return "Constant_KRS";
+		case 0x80000: return "Service_KRS";
+		case 0x90000: return "Context_KRS";
+		case 0xA0000: return "Workshop_KRS";
+		}
+		return nullptr;
+	}
+
+	bool ServiceSandboxRunFunction(Element& Domain, Element& Range)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		Element UIntE;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		GetUIntElement(UIntE) = 4;
+		UIntNewElementOrderFunction(UIntE, Range);
+		Element BoolE;
+		NewBoolElementFunction(EmptyElement, BoolE);
+		GetBoolElement(BoolE) = false;
+		GetEleOrder(Range, 2) &= BoolE;
+		ReleaseElementFunction(EmptyElement, BoolE);
+		GetUIntElement(UIntE) = 0;
+		UIntNewElementOrderFunction(UIntE, GetEleOrder(Range, 3));
+
+		unsigned int ArchiveSI = GetEleOrderSize(Domain) > 1 &&
+			GetEleOrder(Domain, 1).Size == sizeof(unsigned int)
+			? GetUIntElement(GetEleOrder(Domain, 1)) : 0;
+		std::string Name;
+		if (GetEleOrderSize(Domain) > 2 &&
+			GetEleOrder(Domain, 2).KeySpace != nullptr &&
+			GetEleOrder(Domain, 2).Size > 0) {
+			Name.assign(GetEleOrder(Domain, 2).KeySpace,
+				GetEleOrder(Domain, 2).Size - 1);
+		}
+		unsigned int Rounds = GetEleOrderSize(Domain) > 3 &&
+			GetEleOrder(Domain, 3).Size == sizeof(unsigned int) &&
+			GetUIntElement(GetEleOrder(Domain, 3)) != 0
+			? GetUIntElement(GetEleOrder(Domain, 3)) : 40;
+		unsigned int TimeoutMs = GetEleOrderSize(Domain) > 4 &&
+			GetEleOrder(Domain, 4).Size == sizeof(unsigned int) &&
+			GetUIntElement(GetEleOrder(Domain, 4)) != 0
+			? GetUIntElement(GetEleOrder(Domain, 4)) : 15000;
+
+		// 1) 物化 SLM（档案 SI 或 KRS_Solution 脚本名）
+		Element SLM;
+		bool Loaded = false;
+		if (ArchiveSI != 0) {
+			const char* Folder = SandboxSegFolder(ArchiveSI & 0xFFFF0000);
+			if (Folder != nullptr) {
+			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+				try {
+					Loaded = SolutionArchiveReadFromFolder(
+						std::string("..\\..\\KRS\\") + Folder + "\\",
+						ArchiveSI & 0xFFFF0000, ArchiveSI, SLM);
+				}
+				catch (...) { Loaded = false; }
+				if (!Loaded) {
+					ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+				}
+			}
+		}
+		else if (!Name.empty()) {
+			std::string Lan = "..\\..\\KRS\\Data\\KRS_Solution\\" + Name + ".lan";
+			std::string Pi = "..\\..\\KRS\\Data\\KRS_Solution\\" + Name + ".pi";
+			try {
+				Loaded = ServiceEngine::CompileSolutionSLM(
+					Lan.c_str(), Pi.c_str(), SLM);
+			}
+			catch (...) { Loaded = false; }
+		}
+		if (!Loaded) {
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 0));
+			GetUIntElement(GetEleOrder(Range, 0)) = 3;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 1));
+			ReleaseElementFunction(EmptyElement, SLM);
+			ReleaseElementFunction(EmptyElement, UIntE);
+			return true;
+		}
+
+		// 2) 装配 + 部署
+		Element& Env = GetEleOrder(Domain, 0);
+		Element Engine, ACM;
+		bool Deployed = false;
+		try {
+			Deployed = SandboxAssembleEngine(Env, Engine, ACM) &&
+				DeployLoopSolution(Env, Engine, ACM, SLM);
+		}
+		catch (...) { Deployed = false; }
+		ReleaseElementFunction(EmptyElement, SLM);
+		if (!Deployed) {
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 0));
+			GetUIntElement(GetEleOrder(Range, 0)) = 0;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Range, 1));
+			ReleaseElementFunction(EmptyElement, Engine);
+			ReleaseElementFunction(EmptyElement, ACM);
+			ReleaseElementFunction(EmptyElement, UIntE);
+			return true;
+		}
+
+		// 3) 堆移交 + 驱动线程。Done 为驱动完成标志：宿主按 Done/超时决定
+		//    引擎归宿（线程已退→宿主 ReleaseKRSPDZ；线程未退→引擎留堆移交
+		//    线程自然终结后由进程回收——沙盒进程级隔离接受此限制）。
+		Element* HeapEngine = new Element();
+		*HeapEngine &= Engine;
+		Element* HeapACM = new Element();
+		*HeapACM &= ACM;
+		std::atomic<bool>* Done = new std::atomic<bool>(false);
+		std::thread([HeapEngine, Done]() {
+			try {
+				KRSPollingDrivenZeroRecursionMainFunction(
+					EmptyElement, *HeapEngine);
+			}
+			catch (...) {}
+			Done->store(true);
+		}).detach();
+
+		// 4) 按轮采集问答流图快照（inspect 自带 QFM 锁）
+		std::vector<Element> Snaps;
+		unsigned int Ticks = 0;
+		bool Finished = false;
+		unsigned int IdleRounds = 0;
+		unsigned long long T0 = GetTickCount64();
+		while (Ticks < Rounds && GetTickCount64() - T0 < TimeoutMs &&
+			!Done->load()) {
+			Sleep(200);
+			Ticks++;
+			Element Snap;
+			try {
+				Element IDom, IU;
+				NewUIntElementFunction(EmptyElement, IU);
+				GetUIntElement(IU) = 1;
+				UIntNewElementOrderFunction(IU, IDom);
+				ReleaseElementFunction(EmptyElement, IU);
+				GetEleOrder(IDom, 0) |= *HeapEngine;
+				ServiceInspectQFlowFunction(IDom, Snap);
+				ZeroElementFunction(EmptyElement, GetEleOrder(IDom, 0));
+				ReleaseElementFunction(EmptyElement, IDom);
+			}
+			catch (...) {
+				GetUIntElement(UIntE) = 0;
+				UIntNewElementOrderFunction(UIntE, Snap);
+			}
+			Element Pair, TickE;
+			GetUIntElement(UIntE) = 2;
+			UIntNewElementOrderFunction(UIntE, Pair);
+			NewUIntElementFunction(EmptyElement, TickE);
+			GetUIntElement(TickE) = Ticks;
+			GetEleOrder(Pair, 0) &= TickE;
+			GetEleOrder(Pair, 1) &= Snap;
+			Snaps.push_back(Pair);
+
+			unsigned int InFlight = 0;
+			try { InFlight = QuestionFlowExecInFlight(*HeapEngine); }
+			catch (...) { InFlight = 0; }
+			bool Ex = false;
+			if (GetEleOrderSize(*HeapEngine) > KRSPDZ_Exit) {
+				Element& ExE = GetEleOrder(*HeapEngine, KRSPDZ_Exit);
+				Ex = ExE.KeySpace != nullptr && ExE.Size > 0 &&
+					ExE.KeySpace[0] != 0;
+			}
+			if (Ex) { Finished = true; break; }
+			if (InFlight == 0 && Ticks >= 3) {
+				if (++IdleRounds >= 3) { Finished = true; break; }
+			}
+			else { IdleRounds = 0; }
+		}
+		if (Done->load()) Finished = true;
+		bool TimedOut = !Finished;
+
+		// 5) 引擎归宿：等驱动线程最多 0.5s 退出后释放；未退则留堆。
+		for (int W = 0; W < 25 && !Done->load(); W++) Sleep(20);
+		if (Done->load()) {
+			try {
+				ReleaseKRSPollingDrivenZeroFunction(EmptyElement, *HeapEngine);
+			}
+			catch (...) {}
+			delete HeapEngine;
+			delete HeapACM;
+		}
+		delete Done;
+
+		// 6) 组 Range
+		Element CodeE, TicksE, ToE;
+		NewUIntElementFunction(EmptyElement, CodeE);
+		NewUIntElementFunction(EmptyElement, TicksE);
+		NewBoolElementFunction(EmptyElement, ToE);
+		GetUIntElement(CodeE) = TimedOut ? 2u : 1u;
+		GetUIntElement(TicksE) = Ticks;
+		GetBoolElement(ToE) = TimedOut;
+		GetEleOrder(Range, 0) &= CodeE;
+		GetEleOrder(Range, 1) &= TicksE;
+		GetEleOrder(Range, 2) &= ToE;
+		Element TraceOrder;
+		GetUIntElement(UIntE) = (unsigned int)Snaps.size();
+		UIntNewElementOrderFunction(UIntE, TraceOrder);
+		for (unsigned int I = 0; I < Snaps.size(); I++) {
+			GetEleOrder(TraceOrder, I) &= Snaps[I];
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, 3));
+		GetEleOrder(Range, 3) &= TraceOrder;
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return true;
+	}
+
 
 }

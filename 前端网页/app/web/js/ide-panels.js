@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 工作区侧边栏面板（内置贡献）
  *
  * 面板只做"外壳 + 调用插件命令"，具体能力由插件提供（outline / pi-helper / snippets / maplib / kbase-manager / docs-index）。
@@ -572,7 +572,7 @@
   }
 
   /* ---------- 工作区标签页：调试 ---------- */
-  const dbg = { trace: [], blocked: [], i: -1, timer: null, ready: false };
+  const dbg = { trace: [], blocked: [], i: -1, timer: null, ready: false, outSeq: 0, outTimer: null };
 
   function renderDebug() {
     const root = document.querySelector('#debug-root');
@@ -602,6 +602,24 @@
     QAPluginHost.status(`已载入：${r.trace.length} 步 / 阻塞 ${r.blocked.length}`);
   }
 
+  async function pullDebugOut() {
+    const root = document.querySelector('#debug-root');
+    if (!root) return;
+    const r = await safe(() => QAPluginHost.call('debug-console', 'tail', { since: dbg.outSeq }), null);
+    if (!r) return;
+    dbg.outSeq = r.lastSeq || 0;
+    const o = root.querySelector('#dbg-out');
+    if (o && r.lines) { o.textContent += r.lines; o.scrollTop = o.scrollHeight; }
+    const st = root.querySelector('#dbg-out-stat');
+    if (st) st.textContent = 'seq=' + dbg.outSeq;
+  }
+
+  async function sendDebugOut(items) {
+    const r = await safe(() => QAPluginHost.call('debug-console', 'output', { items }), null);
+    if (r) { QAPluginHost.status('调试输出 seq=' + r.seq); }
+    await pullDebugOut();
+  }
+
   function ensureDebug() {
     const root = document.querySelector('#debug-root');
     if (!root) return;
@@ -619,7 +637,20 @@
         '<div class="dbg-grid">' +
         '  <pre class="plug-out" id="dbg-cur"></pre>' +
         '  <div class="ide-list" id="dbg-list"></div>' +
-        '</div>';
+        '</div>' +
+        '<div class="dbg-out-head">输出' +
+        '  <button class="ws-btn ws-btn-small" id="dbg-out-pull">拉取</button>' +
+        '  <button class="ws-btn ws-btn-small" id="dbg-out-auto">自动</button>' +
+        '  <button class="ws-btn ws-btn-small" id="dbg-out-clear">清空</button>' +
+        '  <select class="ide-input" id="dbg-out-t" style="width:80px">' +
+        '    <option value="str">str</option><option value="uint">uint</option>' +
+        '    <option value="bool">bool</option><option value="si">si</option></select>' +
+        '  <input class="ide-input" id="dbg-out-v" placeholder="值（如 42 / true / 文本）" style="width:200px">' +
+        '  <button class="ws-btn ws-btn-small ws-btn-accent" id="dbg-out-send">发送</button>' +
+        '  <button class="ws-btn ws-btn-small" id="dbg-out-demo">示例</button>' +
+        '  <span class="ide-hint" id="dbg-out-stat"></span>' +
+        '</div>' +
+        '<pre class="plug-out" id="dbg-out"></pre>';
       root.querySelector('#dbg-load').addEventListener('click', loadDebug);
       root.querySelector('#dbg-prev').addEventListener('click', () => { if (dbg.i > 0) { dbg.i--; applyStep(); } });
       root.querySelector('#dbg-next').addEventListener('click', () => { if (dbg.i < dbg.trace.length - 1) { dbg.i++; applyStep(); } });
@@ -631,6 +662,26 @@
           else { clearInterval(dbg.timer); dbg.timer = null; }
         }, 700);
       });
+      root.querySelector('#dbg-out-pull').addEventListener('click', pullDebugOut);
+      root.querySelector('#dbg-out-clear').addEventListener('click', () => {
+        const o = root.querySelector('#dbg-out'); if (o) o.textContent = '';
+      });
+      root.querySelector('#dbg-out-auto').addEventListener('click', (ev) => {
+        if (dbg.outTimer) { clearInterval(dbg.outTimer); dbg.outTimer = null; ev.target.textContent = '自动'; return; }
+        dbg.outTimer = setInterval(pullDebugOut, 1500); ev.target.textContent = '停止'; pullDebugOut();
+      });
+      root.querySelector('#dbg-out-send').addEventListener('click', async () => {
+        const t = root.querySelector('#dbg-out-t').value;
+        const raw = root.querySelector('#dbg-out-v').value;
+        let v = raw;
+        if (t === 'uint' || t === 'si') v = Number(raw) || 0;
+        if (t === 'bool') v = /^(1|true|是|y)$/i.test(raw.trim());
+        await sendDebugOut([{ t, v }]);
+      });
+      root.querySelector('#dbg-out-demo').addEventListener('click', () => sendDebugOut([
+        { t: 'str', v: 'demo' }, { t: 'uint', v: 42 }, { t: 'bool', v: true }, { t: 'si', v: 655400 },
+      ]));
+      pullDebugOut();
     }
     loadDebug();
   }
@@ -653,9 +704,65 @@
   function registerAll() {
     if (!window.Workbench || !window.QAPluginHost) return;
     Workbench.register({ id: 'files', label: '文件', icon: '🗂', panels: [filesPanel] });
-    Workbench.register({ id: 'edit', label: '编辑', icon: '✎', panels: [outlinePanel, piPanel, snippetsPanel, versionPanel, runnerPanel, quickLint, quickDocgen] });
+    Workbench.register({ id: 'edit', label: '编辑', icon: '✎', scope: 'script', panels: [outlinePanel, piPanel, snippetsPanel, versionPanel, runnerPanel, quickLint, quickDocgen] });
     Workbench.register({ id: 'lib', label: '库', icon: '▤', panels: [maplibPanel, kbasePanel, demandPanel, kernelPanel, quickDep] });
     Workbench.register({ id: 'doc', label: '文档', icon: '❏', panels: [docsPanel, kwPanel, capPanel, quickSync, quickTest] });
+
+    // 插件面板组：直接挂插件元素到内容区（不再嵌套外层窗口），
+    // 不显示每个插件的标题详情；整区滚动，顶部仅一个刷新按钮。
+    // 插件列表：仅名称；点击把该插件 UI 挂载到工作区覆盖层（#ws-plugin），
+    // 覆盖知识库/脚本编辑区；点标签按钮后覆盖层隐藏（workbench.selectTab 负责）。
+    const pluginPanels = {
+      title: '插件',
+      render(content) {
+        const wrap = document.createElement('div');
+        wrap.innerHTML = '<div class="plug-row"><button class="ws-btn ws-btn-small" id="pb-rf">刷新</button>'
+          + '<input class="plug-search" id="pb-q" placeholder="搜索插件…" style="flex:1;margin-left:6px"></div>'
+          + '<div id="pb-list"></div>';
+        content.appendChild(wrap);
+        const avail = () => {
+          const man = (window.QAPluginHost && QAPluginHost.manifests) || [];
+          const pan = (window.QAPluginHost && QAPluginHost.panels) || [];
+          return man.filter((m) => pan.some((p) => p.pluginId === m.id));
+        };
+        function openPlugin(id, name) {
+          const pan = (QAPluginHost.panels || []).find((p) => p.pluginId === id);
+          const ov = document.getElementById('ws-overlay');
+          const holder = document.getElementById('ws-plugin-body');
+          if (!pan || !ov || !holder) return;
+          const ti = document.getElementById('ws-plugin-title');
+          if (ti) ti.textContent = name || pan.title || id;
+          holder.innerHTML = '';
+          if (pan.element) holder.appendChild(pan.element);
+          document.getElementById('ws-plugin').hidden = false;
+          const f = document.getElementById('ws-flow'); if (f) f.hidden = true;
+          const d = document.getElementById('ws-debug'); if (d) d.hidden = true;
+          ov.hidden = false;
+        }
+        function renderList() {
+          const q = ((wrap.querySelector('#pb-q') || {}).value || '').trim().toLowerCase();
+          const lb = wrap.querySelector('#pb-list');
+          const list = avail().filter((m) => !q || (m.name || m.id).toLowerCase().includes(q));
+          lb.innerHTML = '';
+          if (!list.length) lb.innerHTML = '<div class="ide-item ide-empty">无插件</div>';
+          list.forEach((m) => {
+            const it = document.createElement('div');
+            it.className = 'ide-item';
+            it.innerHTML = '<b>' + (m.name || m.id) + '</b>';
+            it.addEventListener('click', () => openPlugin(m.id, m.name));
+            lb.appendChild(it);
+          });
+        }
+        wrap.querySelector('#pb-rf').addEventListener('click', () => {
+          if (window.QAPluginHost && QAPluginHost.load) QAPluginHost.load().then(renderList).catch(renderList);
+          else renderList();
+        });
+        wrap.querySelector('#pb-q').addEventListener('input', renderList);
+        if (window.QAPluginHost && QAPluginHost.load) QAPluginHost.load().then(renderList).catch(renderList);
+        else renderList();
+      }
+    };
+    Workbench.register({ id: 'plugins', label: '插件', icon: '◈', panels: [pluginPanels] });
 
     if (window.WorkspaceStore) {
       WorkspaceStore.subscribe('flow', redrawFlow);

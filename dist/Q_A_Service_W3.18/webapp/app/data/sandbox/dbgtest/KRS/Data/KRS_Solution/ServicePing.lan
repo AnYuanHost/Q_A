@@ -1,0 +1,18 @@
+{
+}
+{
+	ServicePack
+	( TagStreamV PongStr )
+	PayPkg
+	Tractable
+
+	ServiceResponseMake
+	( OkTrue PayPkg EmptyElement )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	Done
+	TraUntractable
+}

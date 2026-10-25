@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
 #include"ServiceIntentionalitySuperIndex.h"
+#include<string>
+#include<vector>
 
 namespace Q_A {
 	// ===== 服务指令（通用映射公开符号）=====
@@ -42,6 +44,7 @@ namespace Q_A {
 
 	// ServiceOrderItem：Domain = {序元素, UInt 下标}；Range = 子元素深拷贝。
 	bool ServiceOrderItemFunction(Element& Domain, Element& Range);
+	bool ServiceOrderItemKeepFunction(Element& Domain, Element& Range);
 
 	// ServiceFieldEq：Domain = {请求类型包, 字段名流, 期望值流}；Range = Bool。
 	// 字段内容字节等于期望值 → true（op 路由用）。
@@ -64,6 +67,11 @@ namespace Q_A {
 	// ShowStream 直接读自页内对象元素（不经 EES 再检索）。
 	bool ServiceKBaseObjectsFunction(Element& Domain, Element& Range);
 
+
+	// ServiceKBaseObject：Domain = {语境SI UInt元素, 对象SI UInt元素, EES 元素}；
+	// Range = TagOrder 对象包 {si,name,size,pairs:[{q,t,v}]}——单对象全表读。
+	bool ServiceKBaseObjectFunction(Element& Domain, Element& Range);
+
 	// ServiceInspectContexts：Domain = {EES 元素, 内核语境SI元素}；
 	// 遍历 EES[EESSubEES] 子检索器登记表 → 语境注册表
 	// [{si, type, name, objects, totalSize}]
@@ -76,6 +84,42 @@ namespace Q_A {
 	// ServiceInspectMachine：Domain = {KRSPDZ 元素, served UInt 元素}；
 	// 读 KRSPDZ 引擎状态 → {name, role, state, round, exit, inFlight, questionFlow}
 	bool ServiceInspectMachineFunction(Element& Domain, Element& Range);
+
+	// ===== 服务路由表（数据驱动 op→处理方案分派）=====
+	// 持久层：Service_KRS 对象 524335（档案带末槽），CannedData =
+	//   [u32 N][{u32 名长(含NUL)}{op名}{u32 档案SI}{u32 标志(bit0=写)}]×N。
+	// 内存路由表元素 = Order[N+2] × Order[3]{键名流, SLM, 标志 UInt}：
+	//   [0] 合成 "ServiceLoop"（BuildKeyed pair0＝最后构建的循环键），
+	//   [末] 合成 "ServiceDefault" 兜底键；中间为表条目。
+
+	struct ServiceRouteEntry {
+		std::string Op;
+		unsigned int ArchiveSI;
+		unsigned int Flags;
+	};
+
+	// 读路由表对象文件 → 条目序（只解析不写回，写路径属工坊职责）。
+	bool ServiceRouteEntriesRead(std::vector<ServiceRouteEntry>& Out);
+
+	// ServiceRouteLoad {EES} → 路由表元素 Order×{名,SLM,标志}。
+	// 装填一次入 SvcRoutes 语境槽；工坊追加条目后重跑本映射即热更新。
+	bool ServiceRouteLoadFunction(Element& Domain, Element& Range);
+
+	// ServiceRouteFilter {路由表, WriteBusy} → op 名流（逗号分隔 allow 名单）。
+	// 仅含可认领项；WriteBusy 真时剔除写类条目（写请求留在目录排队）。
+	bool ServiceRouteFilterFunction(Element& Domain, Element& Range);
+
+	// ServiceRouteMatch {请求包, 路由表} → 键名流。
+	// 命中返回 op 名（挂起节点 MapInformation 键），未命中 "ServiceDefault"。
+	bool ServiceRouteMatchFunction(Element& Domain, Element& Range);
+
+	// ServiceRouteDomain {BCR, 路由表, Engine, ACM, [WriteBusy]} →
+	// BuildKeyed 域 Order{BCR, 键,SLM ×N, Engine, ACM}（纯元素拼装）。
+	bool ServiceRouteDomainFunction(Element& Domain, Element& Range);
+	// 门闩查询 {dummy}->Bool / 认领置位 {found}->Bool（占用由
+	// ServiceRespond 写完响应时在 C++ 内释放）。
+	bool ServiceGateBusyFunction(Element& Domain, Element& Range);
+	bool ServiceGateMarkFunction(Element& Domain, Element& Range);
 
 	// ServiceEnginePrepare：Domain = {Environment, 输出专用引擎(可空)}；
 	// 建 0xFF00 引导语境体系 + 编译部署 ServiceInspireLoop 方案到专用引擎。
@@ -91,7 +135,17 @@ namespace Q_A {
 	bool ServiceKBaseListFunction(Element& Domain, Element& Range);
 
 	// 服务常驻进程入口（--daemon）：持续认领请求并路由响应。
-	int ServiceDaemonMain();
+	// Sandbox=true（--sandbox 标志）启用 sandbox.* 宿主 op——进程级副本
+	// 沙盒 daemon：布局与主仓库同构但 KRS/交换目录为独立副本。
+	int ServiceDaemonMain(bool Sandbox);
+
+	// 沙盒试跑（仅 --sandbox daemon 应答）：物化 SLM → 装配独立临时引擎
+	// → 部署 → RecursionMain 驱动 → 按轮采集问答流图快照。
+	// Domain = {Env, ArchiveSI(UInt,0=不用), 名(流,空=不用),
+	//           Rounds(UInt,0=默认40), TimeoutMs(UInt,0=默认15000)}
+	// Range  = Order{ code(UInt 0失败/1完成/2超时/3来源缺失), ticks(UInt),
+	//                 timeout(Bool), trace(Order[{tick(UInt), snap包}] ) }
+	bool ServiceSandboxRunFunction(Element& Domain, Element& Range);
 
 	// ===== 服务知识库数据对象生成（测试/生成器用）=====
 	// 在 KRS\Service_KRS\ 写 524288-524293 六个意向性对象文件，
@@ -110,6 +164,7 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ServiceRespond;
 	__declspec(dllexport) extern Q_A::Map ServiceField;
 	__declspec(dllexport) extern Q_A::Map ServiceOrderItem;
+	__declspec(dllexport) extern Q_A::Map ServiceOrderItemKeep;
 	__declspec(dllexport) extern Q_A::Map ServiceFieldEq;
 	__declspec(dllexport) extern Q_A::Map ServiceResponseMake;
 	__declspec(dllexport) extern Q_A::Map ServiceOr;
@@ -120,4 +175,10 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ServiceInspectContexts;
 	__declspec(dllexport) extern Q_A::Map ServiceInspectQFlow;
 	__declspec(dllexport) extern Q_A::Map ServiceInspectMachine;
+	__declspec(dllexport) extern Q_A::Map ServiceRouteLoad;
+	__declspec(dllexport) extern Q_A::Map ServiceRouteFilter;
+	__declspec(dllexport) extern Q_A::Map ServiceRouteMatch;
+	__declspec(dllexport) extern Q_A::Map ServiceRouteDomain;
+	__declspec(dllexport) extern Q_A::Map ServiceGateBusy;
+	__declspec(dllexport) extern Q_A::Map ServiceGateMark;
 }

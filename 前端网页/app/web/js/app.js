@@ -50,6 +50,7 @@ const VIEW_TITLES = {
   kbase: '知识库',
   solutions: '解决方案',
   cases: '内核快照',
+  workspace: '工作区',
 };
 
 /** 已完成首次加载的视图（避免重复请求） */
@@ -76,21 +77,6 @@ function fmtTime(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', { hour12: false });
-}
-
-/** 数字滚动动画（从上次值缓动到目标值） */
-function countUp(el, target) {
-  const DURATION_MS = 900;
-  const from = Number(el.dataset.count || 0);
-  el.dataset.count = target;
-  const t0 = performance.now();
-  const tick = (t) => {
-    const p = Math.min((t - t0) / DURATION_MS, 1);
-    const eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(from + (target - from) * eased).toLocaleString('en-US');
-    if (p < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
 }
 
 /** 构建 <dl> 键值对 */
@@ -141,7 +127,97 @@ const VIEW_RENDERERS = {
   kbase: renderKBase,
   solutions: renderSolutions,
   cases: renderKernelCases,
+  workspace: renderWorkspace,
 };
+
+/* ══════════════════════ 5.5 工作区（IDE 骨架） ══════════════════════ */
+
+let workspaceReady = false;
+
+/** 工作区视图初始化：装配 Workbench 骨架、插件宿主、面板与命令（只跑一次） */
+function renderWorkspace() {
+  if (workspaceReady) { if (window.WorkspaceBrowse) WorkspaceBrowse.load(); return; }
+  workspaceReady = true;
+
+  // 骨架：面板注册 → 工作台初始化（标签页/底部面板）
+  if (window.IDEPanels) IDEPanels.registerAll();
+  if (window.Workbench) Workbench.init();
+
+  // 知识库只读浏览（W1-3：库/对象/脚本）
+  if (window.WorkspaceBrowse) WorkspaceBrowse.init();
+
+  // 脚本页工具栏 → WorkspaceActions
+  const wire = (id, fn) => { const b = $(id); if (b && window.WorkspaceActions) b.addEventListener('click', fn); };
+  wire('#ws-btn-validate', () => WorkspaceActions.validate());
+  wire('#ws-btn-complete', () => WorkspaceActions.completeScript().catch(() => { }));
+  wire('#ws-btn-draft-save', () => WorkspaceActions.saveDraft());
+  wire('#ws-btn-draft-load', () => WorkspaceActions.restoreDraft());
+
+  // .lan 实时语法高亮：透明 textarea + LanToolkit.highlight 背板
+  (function initLanHl() {
+    const ta = document.getElementById('ws-lan');
+    if (!ta || ta.dataset.hl) return; ta.dataset.hl = '1';
+    const back = document.createElement('pre');
+    back.className = 'hl-back';
+    ta.parentElement.insertBefore(back, ta);
+    ta.parentElement.classList.add('hl-wrap');
+    const sync = () => {
+      back.innerHTML = (window.LanToolkit ? LanToolkit.highlight(ta.value) : ta.value) + '
+';
+      back.scrollTop = ta.scrollTop; back.scrollLeft = ta.scrollLeft;
+    };
+    ta.addEventListener('input', sync);
+    ta.addEventListener('scroll', sync);
+    sync();
+  })();
+
+  // 脚本视图切换：编辑器内嵌 编辑/流图/调试 三态（qa-tab-open 复用懒渲染）
+  function wsView(mode) {
+    // 整个编辑区切换：overlay 覆盖全部 .ide-editor；内部 flow/debug 二选一
+    const ov = document.getElementById('ws-overlay');
+    const flow = document.getElementById('ws-flow');
+    const dbg = document.getElementById('ws-debug');
+    if (ov) ov.hidden = mode === 'edit';
+    if (flow) flow.hidden = mode !== 'flow';
+    if (dbg) dbg.hidden = mode !== 'debug';
+    if (mode !== 'edit') {
+      window.dispatchEvent(new CustomEvent('qa-tab-open', { detail: mode }));
+    }
+  }
+  let wsMode = 'edit';
+  const _vf = document.getElementById('ws-view-flow');
+  if (_vf) _vf.addEventListener('click', () => { wsMode = wsMode === 'flow' ? 'edit' : 'flow'; wsView(wsMode); });
+  const _vd = document.getElementById('ws-view-debug');
+  if (_vd) _vd.addEventListener('click', () => { wsMode = 'debug'; wsView(wsMode); });
+  const _fb = document.getElementById('ws-flow-back');
+  if (_fb) _fb.addEventListener('click', () => { wsMode = 'edit'; wsView(wsMode); });
+  const _pb = document.getElementById('ws-plugin-back');
+  if (_pb) _pb.addEventListener('click', () => {
+    const ov = document.getElementById('ws-overlay'); if (ov) ov.hidden = true;
+    const wp = document.getElementById('ws-plugin'); if (wp) wp.hidden = true;
+  });
+  const _db = document.getElementById('ws-debug-back');
+  if (_db) _db.addEventListener('click', () => { wsMode = 'edit'; wsView(wsMode); });
+
+  // 插件宿主（live 后端时拉取插件清单；离线/内核直连时跳过）
+  if (window.QAPluginHost && window.DataSource && DataSource.mode === 'live') {
+    QAPluginHost.load().catch(() => { });
+  }
+
+  // 状态提示 → 状态栏
+  window.addEventListener('qa-status', (e) => {
+    if (window.Workbench) Workbench.setStatus(e.detail);
+  });
+
+  // 命令面板登记（跨插件动作）
+  if (window.CommandPalette && window.WorkspaceActions) {
+    CommandPalette.register({ id: 'ws.validate', title: '脚本：校验', hint: '校验当前 .lan/.pi', run: () => WorkspaceActions.validate() });
+    CommandPalette.register({ id: 'ws.complete', title: '脚本：一键整理', hint: '展开常数+补参数+格式化', run: () => WorkspaceActions.completeScript() });
+    CommandPalette.register({ id: 'ws.draft.save', title: '草稿：保存', run: () => WorkspaceActions.saveDraft() });
+    CommandPalette.register({ id: 'ws.draft.load', title: '草稿：恢复', run: () => WorkspaceActions.restoreDraft() });
+    CommandPalette.register({ id: 'ws.browse.reload', title: '知识库：重新加载', run: () => { if (window.WorkspaceBrowse) WorkspaceBrowse.load(); } });
+  }
+}
 
 function switchView(name) {
   if (!VIEW_TITLES[name]) name = 'dashboard';
@@ -172,43 +248,6 @@ function paintSourceBadge(mode) {
   $('#mode-pill').textContent = mode === 'live' ? 'MODE: LIVE' : 'MODE: OFFLINE';
 }
 
-/** 轮询机列表（仪表盘用）：引擎卡 + PDManager 在册轮询机明细
- *  units 来自零轮询机的轮询机管理（KRSPDZ_PDManager 分页表逐槽枚举）。 */
-function paintMachines(container, machines) {
-  container.innerHTML = '';
-  for (const m of machines || []) {
-    const div = document.createElement('div');
-    div.className = 'machine';
-    div.innerHTML = `<b>${esc(m.name)}</b><span>${esc(m.role)}</span><i>${esc(MACHINE_STATE_CN[m.state] || String(m.state || '').toUpperCase())}</i>`;
-    if (m.poolEnd != null) {
-      div.innerHTML += `<span>池 ${m.poolLive ?? '—'}/${m.poolEnd} 在册 · 空位 ${m.poolEmpty ?? '—'}</span>`;
-    }
-    container.appendChild(div);
-    for (const u of m.units || []) {
-      const ud = document.createElement('div');
-      ud.className = 'machine';
-      const bound = (u.node != null && u.node !== 0xFFFFFFFF)
-        ? ` → ${esc(u.nodeLabel || ('节点#' + u.node))}` : '';
-      ud.innerHTML = `<b>PD#${u.id}</b><span>轮询机${bound}</span><i>${esc(u.stateText || MACHINE_STATE_CN[u.state] || u.state)}</i>`;
-      container.appendChild(ud);
-    }
-  }
-  if (!container.children.length) {
-    container.innerHTML = '<p class="flow-note">后端未上报轮询机信息。</p>';
-  }
-}
-
-/** 问答流图四态计数条形图（仪表盘与问答流图共用） */
-function paintFlowStates(listEl, noteEl, flow, note) {
-  const rows = flow || [];
-  const max = Math.max(1, ...rows.map((x) => x.count));
-  listEl.innerHTML = rows.map((x) =>
-    `<div class="flow-row"><span class="flow-state">${esc(x.stateText || STATE_CN[x.state] || x.state)}</span>` +
-    `<span class="flow-bar"><i style="width:${(x.count / max) * 100}%"></i></span>` +
-    `<b class="flow-count">${x.count}</b></div>`).join('');
-  noteEl.textContent = note || '';
-}
-
 /** ── 01 仪表盘 ── */
 async function renderDashboard() {
   try {
@@ -219,27 +258,26 @@ async function renderDashboard() {
       ? '已连接后端接口，数据实时反映内核知识库与轮询机状态；内核插件接口就绪后一键切换，页面零改动。'
       : '当前为离线快照模式（数据来自真实 KRS 目录的自动生成快照）；启动 node server/server.js 即可切回实时模式。';
 
-    countUp($('#stat-units'), st.superIndexCount || 0);
-    countUp($('#stat-entry'), st.solutionEntrypoint || 0);
-    countUp($('#stat-runtime'), (st.runtimeData && st.runtimeData.fileCount) || 0);
     $('#stat-mode').textContent = DataSource.mode.toUpperCase();
+    $('#status-tag').textContent = DataSource.mode === 'live' ? 'LIVE' : 'SNAPSHOT';
 
     renderKV($('#status-kv'), [
       ['系统', st.system],
       ['数据快照', st.snapshot],
+      ['内核连通', st.kernelAlive == null ? '—'
+        : (st.kernelAlive ? `<b style="color:var(--ok)">在线${st.kernelReply ? '（' + esc(st.kernelReply) + '）' : ''}</b>`
+          : `<b style="color:var(--danger)">无响应${st.kernelReply ? '：' + esc(String(st.kernelReply)) : ''}</b>`)],
       ['超索引单元', `<b>${st.superIndexCount}</b>`],
       ['运行时数据', st.runtimeData && st.runtimeData.present
         ? `${st.runtimeData.fileCount} 文件 · 最后写入 ${fmtTime(st.runtimeData.lastWrite)}` : '未发现'],
       ['接口端点', st.kernelLink || `${API_NOTE}（${DataSource.mode}）`],
       ['备注', (st.notes || []).join('；')],
     ]);
-
-    const pol = await DataSource.get('/polling');
-    paintMachines($('#machine-list'), pol.machines);
-    paintFlowStates($('#flow-list'), $('#flow-note'), pol.questionFlow, pol.note);
-    $('#flow-tag').textContent = DataSource.mode === 'live' ? 'LIVE' : 'SNAPSHOT';
   } catch (e) {
-    $('#link-state').classList.add('is-down');
+    // 真实断连（已降级 offline）才标红；业务错误（如某次服务超时）
+    // 保持按实际模式重绘，避免"快照可用但徽标常红"的假象。
+    paintSourceBadge(DataSource.mode);
+    if (DataSource.mode !== 'live') $('#link-state').classList.add('is-down');
     $('#hero-sub').textContent = `⚠ 数据加载失败：${e.message}`;
   }
 }
@@ -835,6 +873,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 数据源探测（live/offline），完成后进入首个视图（支持 #hash 深链）
   await DataSource.init();
   paintSourceBadge(DataSource.mode);
+
+  // 断连降级 / 自动回升：重绘连接徽标并以新数据源重渲当前视图
+  // （DataSource 后台探活只在内部翻转 mode，UI 须订阅后才同步）。
+  DataSource.onModeChange(() => {
+    paintSourceBadge(DataSource.mode);
+    // 回升 live 且工作区已初始化 → 重载插件清单（离线期未拉到的 Node 插件）
+    if (DataSource.mode === 'live' && workspaceReady && window.QAPluginHost) {
+      QAPluginHost.load().catch(() => { });
+    }
+    // 模式切换后所有已渲染视图的数据都已过期：清空渲染记录，
+    // 再次切入时按新数据源重渲；当前视图立即重渲。
+    loadedViews.clear();
+    const cur = document.querySelector('.view.is-active');
+    const name = cur && cur.id.replace(/^view-/, '');
+    if (name && VIEW_RENDERERS[name]) {
+      loadedViews.add(name);
+      VIEW_RENDERERS[name]();
+    }
+  });
 
   const initial = (location.hash || '').replace(/^#/, '');
   switchView(VIEW_TITLES[initial] ? initial : 'dashboard');

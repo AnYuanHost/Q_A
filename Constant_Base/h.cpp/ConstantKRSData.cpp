@@ -489,7 +489,7 @@ namespace Q_A {
 			NewIntentionalityObjectFunction(EmptyElement, Obj);
 			Element Q, V;
 			MakeSI(KQ_CannedData, Q);
-			MakeStream("D:\\AGI\\Q_A\\AI0001\\Q_A\\x64\\Debug\\Constant_Base.dll", V);
+			MakeStream("..\\..\\x64\\Debug\\Constant_Base.dll", V);
 			ObjectAddPair(Obj, Q, V);
 			ReleaseElementFunction(EmptyElement, Q);
 			MakeSI(KQ_ShowStream, Q);
@@ -506,7 +506,7 @@ namespace Q_A {
 			NewIntentionalityObjectFunction(EmptyElement, Obj);
 			Element Q, V;
 			MakeSI(KQ_CannedData, Q);
-			MakeStream("D:\\AGI\\Q_A\\AI0001\\Q_A\\KRS\\Constant_KRS", V);
+			MakeStream("..\\..\\KRS\\Constant_KRS", V);
 			ObjectAddPair(Obj, Q, V);
 			ReleaseElementFunction(EmptyElement, Q);
 			MakeSI(KQ_ShowStream, Q);

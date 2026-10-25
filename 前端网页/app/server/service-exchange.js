@@ -26,14 +26,6 @@ const VERSION = 1;
 // TLV Tag
 const T_EMPTY = 0, T_BOOL = 1, T_UINT = 2, T_STREAM = 3, T_ORDER = 4;
 
-let exchangeDir = process.env.SERVICE_EXCHANGE_DIR || DEFAULT_DIR;
-let timeoutMs = Number(process.env.SERVICE_TIMEOUT_MS || 5000);
-
-function configure(opts = {}) {
-  if (opts.dir) exchangeDir = opts.dir;
-  if (opts.timeoutMs) timeoutMs = opts.timeoutMs;
-}
-
 /* ---------- TLV 编码 ---------- */
 
 function pack(tag, content) { return { tag, content }; }
@@ -159,94 +151,171 @@ function toJs(pkg) {
   }
 }
 
-/* ---------- 文件交换 ---------- */
+/* ---------- 文件交换：客户端工厂 ----------
+ * 每个客户端绑定一个交换目录与一个 daemon 可执行文件：
+ *   main    —— 仓库/包布局下的主 daemon（<root>/KRS/Service_Exchange ↔ <root>/x64/Release/Service_Base.exe）
+ *   沙盒    —— 进程级副本（app/data/sandbox/<id>/ 同构布局），由 sandbox 插件 createClient 创建
+ * daemon 按 exe 绝对路径区分，多实例可并存、互不认领对方交换目录。 */
 
-let nextSeq = Date.now() % 100000;
-
-/* daemon 自拉起：请求超时且 Service_Base.exe 不在运行 → spawn --daemon
- * 并轮询等待其内核初始化完成（~20s）。在跑的 daemon 绝不重复拉起
- * （双 daemon 会竞争认领同一交换目录）。 */
-let daemonSpawned = false;
-
-function daemonExePath() {
-  // 交换目录两级上溯 = 仓库/包根 → x64\Release\Service_Base.exe
-  return path.resolve(exchangeDir, '..', '..', 'x64', 'Release', 'Service_Base.exe');
-}
-
-function daemonRunning(exe) {
-  // 仅本布局下的 daemon 算数——dist 包的同名进程监听的是它自己的交换目录
+/** 列出在跑的 Service_Base.exe：[{pid, path}] */
+function listDaemons() {
   try {
-    const out = require('child_process').execSync(
-      'powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name=\'Service_Base.exe\'\\" | Select-Object -ExpandProperty ExecutablePath"',
-      { encoding: 'utf8' });
-    const want = (exe || daemonExePath()).toLowerCase();
-    return out.split(/\r?\n/).some((p) => p.trim().toLowerCase() === want);
-  } catch { return false; }
-}
-
-function ensureDaemon() {
-  const exe = daemonExePath();
-  if (daemonRunning(exe)) return false;
-  if (!fs.existsSync(exe)) return false;
-  try {
-    const { spawn } = require('child_process');
-    const p = spawn(exe, ['--daemon'], {
-      cwd: path.dirname(exe), detached: true, stdio: 'ignore',
+    // execFileSync 直接调 powershell（不经 cmd.exe，避免 $()/引号被 cmd 改写）。
+    // OutputEncoding 切 UTF-8：进程路径含非 ASCII（前端网页）时按系统 GBK 输出
+    // 会让 node utf8 解码乱码，路径比较失配 → daemonPids 漏报、stopDaemon 失效。
+    const out = require('child_process').execFileSync('powershell', ['-NoProfile', '-Command',
+      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
+      "Get-CimInstance Win32_Process -Filter \"Name='Service_Base.exe'\" | " +
+      "ForEach-Object { '{0}|{1}' -f $_.ProcessId, $_.ExecutablePath }"],
+    { encoding: 'utf8', windowsHide: true });
+    return out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+      const i = l.indexOf('|');
+      return { pid: Number(l.slice(0, i)), path: l.slice(i + 1) };
     });
-    p.unref();
-    daemonSpawned = true;
-    return true;
-  } catch { return false; }
+  } catch { return []; }
 }
 
-async function requestOnce(op, params, timeout) {
-  const reqDir = path.join(exchangeDir, 'requests');
-  const rspDir = path.join(exchangeDir, 'responses');
-  fs.mkdirSync(reqDir, { recursive: true });
-  fs.mkdirSync(rspDir, { recursive: true });
+function createClient(opts = {}) {
+  let exchangeDir = opts.dir || DEFAULT_DIR;
+  // 引擎脚本 op 走问答流逐轮调度，单个请求可能排队数轮（实测 >5s）；
+  // 宿主直答 op 毫秒级。默认 20s 覆盖慢路径，可按调用单独收紧。
+  let timeoutMs = opts.timeoutMs || 20000;
+  // 客户端建立时清扫陈旧交换文件（上次会话遗留的孤儿 .req/.rsp），防 seq 碰撞串包
+  gcStale(exchangeDir);
+  let gcAt = Date.now();
 
-  const seq = nextSeq++;
-  const reqPath = path.join(reqDir, seq + '.req');
-  const rspPath = path.join(rspDir, seq + '.rsp');
-
-  // 原子发布请求：先写 .tmp 再改名
-  fs.writeFileSync(reqPath + '.tmp', encodeRequest(seq, op, params));
-  fs.renameSync(reqPath + '.tmp', reqPath);
-
-  const deadline = Date.now() + timeout;
-  while (Date.now() < deadline) {
-    if (fs.existsSync(rspPath)) {
-      const buf = fs.readFileSync(rspPath);
-      try { fs.unlinkSync(rspPath); } catch { }
-      return decodeResponse(buf);
-    }
-    await new Promise(r => setTimeout(r, 50));
-  }
-  const e = new Error(`service timeout: ${op} (seq=${seq})`);
-  e.code = 504;
-  throw e;
-}
-
-async function call(op, params = {}, opts = {}) {
-  const timeout = opts.timeoutMs || timeoutMs;
-  try {
-    return await requestOnce(op, params, timeout);
-  } catch (e) {
-    // daemon 未运行 → 拉起并等待内核初始化；在跑则按原超时抛错
-    if (!ensureDaemon()) throw e;
-    const bootDeadline = Date.now() + (opts.bootTimeoutMs || 45000);
-    let last = e;
-    while (Date.now() < bootDeadline) {
-      try {
-        return await requestOnce(op, params, Math.min(timeout, 3000));
-      } catch (e2) {
-        last = e2;
-        if (!daemonRunning()) break;   // 拉起的进程已退出 → 不再等
+  function gcStale(dir) {
+    const cut = Date.now() - 60000;
+    for (const sub of ['requests', 'responses']) {
+      const d = path.join(dir, sub);
+      let names;
+      try { names = fs.readdirSync(d); } catch { continue; }
+      for (const n of names) {
+        if (!/^\d+\.(req|rsp)$/.test(n)) continue;
+        const p = path.join(d, n);
+        try { if (fs.statSync(p).mtimeMs < cut) fs.unlinkSync(p); } catch { }
       }
-      await new Promise(r => setTimeout(r, 400));
     }
-    throw last;
   }
+  const fixedExe = opts.exePath || null;
+  const spawnArgs = opts.spawnArgs || ['--daemon'];
+  // seq 单调递增；daemon 取最小 seq 认领，各客户端交换目录独立故不互相影响
+  let nextSeq = Date.now() % 100000;
+
+  /** 交换目录两级上溯 = 布局根 → x64\Release\Service_Base.exe */
+  const exePath = () => fixedExe || path.resolve(exchangeDir, '..', '..', 'x64', 'Release', 'Service_Base.exe');
+
+  function daemonPids() {
+    const want = exePath().toLowerCase();
+    return listDaemons().filter((d) => d.path.toLowerCase() === want).map((d) => d.pid);
+  }
+  const daemonRunning = () => daemonPids().length > 0;
+
+  /* daemon 自拉起：请求超时且本布局 daemon 不在运行 → spawn 并等待内核初始化（~20s）。
+   * 在跑的 daemon 绝不重复拉起（双 daemon 会竞争认领同一交换目录）。 */
+  function ensureDaemon() {
+    const exe = exePath();
+    const pids = daemonPids();
+    if (pids.length > 1) {
+      // 已有多个 daemon 竞争同一交换目录：只留最早启动的，其余结束
+      for (const pid of pids.slice(1)) { try { process.kill(pid); } catch { } }
+      return false;
+    }
+    if (pids.length === 1) return false;
+    if (!fs.existsSync(exe)) return false;
+    try {
+      const { spawn } = require('child_process');
+      const p = spawn(exe, spawnArgs, { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
+      p.unref();
+      return true;
+    } catch { return false; }
+  }
+
+  /** 结束本布局下的 daemon（沙盒 stop/reset 用）；返回被结束的 pid 列表 */
+  function stopDaemon() {
+    const pids = daemonPids();
+    for (const pid of pids) {
+      try { process.kill(pid); } catch { /* 已退出 */ }
+    }
+    return pids;
+  }
+
+  async function requestOnce(op, params, timeout) {
+    const reqDir = path.join(exchangeDir, 'requests');
+    const rspDir = path.join(exchangeDir, 'responses');
+    fs.mkdirSync(reqDir, { recursive: true });
+    fs.mkdirSync(rspDir, { recursive: true });
+    if (Date.now() - gcAt > 60000) { gcStale(exchangeDir); gcAt = Date.now(); }
+
+    const seq = nextSeq++;
+    const reqPath = path.join(reqDir, seq + '.req');
+    const rspPath = path.join(rspDir, seq + '.rsp');
+
+    // 原子发布请求：先写 .tmp 再改名
+    fs.writeFileSync(reqPath + '.tmp', encodeRequest(seq, op, params));
+    fs.renameSync(reqPath + '.tmp', reqPath);
+
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+      if (fs.existsSync(rspPath)) {
+        const buf = fs.readFileSync(rspPath);
+        try { fs.unlinkSync(rspPath); } catch { }
+        return decodeResponse(buf);
+      }
+      await new Promise(r => setTimeout(r, 50));
+    }
+    // 超时：尝试撤回尚未被认领的请求。若 daemon 已读入（ClaimRequestFile 先读再删），
+    // 删除失败无副作用——daemon 完成后的孤儿 .rsp 由 gcStale 回收。
+    try { fs.unlinkSync(reqPath); } catch { }
+    const e = new Error(`service timeout: ${op} (seq=${seq})`);
+    e.code = 504;
+    throw e;
+  }
+
+  async function call(op, params = {}, callOpts = {}) {
+    const timeout = callOpts.timeoutMs || timeoutMs;
+    try {
+      return await requestOnce(op, params, timeout);
+    } catch (e) {
+      // daemon 未运行 → 拉起并等待内核初始化；在跑则按原超时抛错
+      if (callOpts.noSpawn || !ensureDaemon()) throw e;
+      const bootDeadline = Date.now() + (callOpts.bootTimeoutMs || 45000);
+      let last = e;
+      while (Date.now() < bootDeadline) {
+        try {
+          return await requestOnce(op, params, Math.min(timeout, 3000));
+        } catch (e2) {
+          last = e2;
+          if (!daemonRunning()) break;   // 拉起的进程已退出 → 不再等
+        }
+        await new Promise(r => setTimeout(r, 400));
+      }
+      throw last;
+    }
+  }
+
+  function configure(o = {}) {
+    if (o.dir) exchangeDir = o.dir;
+    if (o.timeoutMs) timeoutMs = o.timeoutMs;
+  }
+
+  return {
+    call, requestOnce, configure, ensureDaemon, stopDaemon, daemonRunning, daemonPids,
+    get exchangeDir() { return exchangeDir; },
+    get exePath() { return exePath(); },
+  };
 }
 
-module.exports = { call, configure, exchangeDir: () => exchangeDir, encodeRequest, decodeResponse, MAGIC_REQ, MAGIC_RSP };
+/** 主客户端：仓库/包布局的主 daemon（保持既有 svc.call 用法不变） */
+const main = createClient({
+  dir: process.env.SERVICE_EXCHANGE_DIR || DEFAULT_DIR,
+  timeoutMs: Number(process.env.SERVICE_TIMEOUT_MS || 5000),
+});
+
+module.exports = {
+  call: main.call,
+  configure: main.configure,
+  exchangeDir: () => main.exchangeDir,
+  main, createClient, listDaemons,
+  encodeRequest, decodeResponse, MAGIC_REQ, MAGIC_RSP,
+};

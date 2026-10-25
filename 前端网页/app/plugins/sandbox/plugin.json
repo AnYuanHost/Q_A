@@ -1,0 +1,23 @@
+{
+  "id": "sandbox",
+  "name": "沙盒",
+  "version": "0.1.0",
+  "description": "进程级副本沙盒：复制内核布局到 app/data/sandbox/<id> 启动独立 daemon，承载试提交（applyDraft）与模拟运行（sandbox.run），崩溃不影响主 daemon。",
+  "author": "生态侧",
+  "main": "main.js",
+  "ui": "ui.js",
+  "contributes": {
+    "commands": [
+      { "id": "create", "title": "创建沙盒" },
+      { "id": "start", "title": "启动沙盒" },
+      { "id": "stop", "title": "停止沙盒" },
+      { "id": "reset", "title": "重置沙盒" },
+      { "id": "destroy", "title": "销毁沙盒" },
+      { "id": "applyDraft", "title": "试提交" },
+      { "id": "run", "title": "模拟运行" },
+      { "id": "inspect", "title": "沙盒状态" },
+      { "id": "log", "title": "沙盒日志" }
+    ],
+    "panels": [ { "id": "sandbox.panel", "title": "沙盒监视", "location": "sidebar" } ]
+  }
+}

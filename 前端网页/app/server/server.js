@@ -43,12 +43,15 @@ function sendJSON(res, code, obj) {
   res.end(body);
 }
 
+// 请求体上限：工作区提交批量对象/整份脚本，需大于原 64 KB
+const BODY_LIMIT = 2 * 1024 * 1024;
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (c) => {
       data += c;
-      if (data.length > 64 * 1024) reject(new Error('body too large'));
+      if (data.length > BODY_LIMIT) reject(new Error('body too large'));
     });
     req.on('end', () => resolve(data));
     req.on('error', reject);
@@ -74,8 +77,20 @@ const routes = {
     }
     if (rest[0] === 'solutions') return adapter.listSolutions();
     if (rest[0] === 'domains') return adapter.listDomains();
+    if (rest[0] === 'kbases' && rest[1] === 'object') {
+      const q = new URLSearchParams(search);
+      return adapter.getKBaseObject(q.get('context'), q.get('si'));
+    }
     if (rest[0] === 'kbases' && rest.length === 1) return adapter.listKnowledgeBases();
     if (rest[0] === 'kbases' && rest.length === 2) return adapter.getKnowledgeBase(decodeURIComponent(rest[1]));
+    if (rest[0] === 'ws' && rest[1] === 'version') {
+      const q = new URLSearchParams(search);
+      return adapter.getWsVersion(q.get('context'));
+    }
+    if (rest[0] === 'ws' && rest[1] === 'snapshots') {
+      const q = new URLSearchParams(search);
+      return adapter.listWsSnapshots(q.get('context'));
+    }
     if (rest[0] === 'polling') return adapter.getPollingState();
     if (rest[0] === 'inspect') return adapter.getInspect();
     if (rest[0] === 'cases') return adapter.getKernelCases();
@@ -101,6 +116,8 @@ const routes = {
     const rest = seg.slice(2);
     if (rest[0] === 'question') return adapter.askQuestion(payload);
     if (rest[0] === 'kernel' && rest[1] === 'plugin') return adapter.invokeKernelPlugin(payload);
+    if (rest[0] === 'ws' && rest[1] === 'commit') return adapter.wsCommit(payload);
+    if (rest[0] === 'ws' && rest[1] === 'snapshot' && rest[2] === 'restore') return adapter.wsSnapshotRestore(payload);
     // 插件命令 / 激活：POST /api/v1/plugins/:id/:action
     if (rest[0] === 'plugins' && rest.length === 3) {
       const id = decodeURIComponent(rest[1]);
@@ -166,8 +183,8 @@ const server = http.createServer(async (req, res) => {
       }
       sendJSON(res, 200, { ok: true, data: result });
     } catch (e) {
-      const code = e.code === 404 ? 404 : 500;
-      sendJSON(res, code, { ok: false, error: e.message || 'internal error' });
+      const code = (typeof e.code === 'number' && e.code >= 400 && e.code < 600) ? e.code : 500;
+      sendJSON(res, code, { ok: false, error: e.message || 'internal error', payload: e.payload });
     }
     return;
   }

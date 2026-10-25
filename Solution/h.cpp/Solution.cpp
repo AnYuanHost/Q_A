@@ -146,9 +146,51 @@ namespace Q_A {
         unsigned int midI, midJ, midK, midL;
         unsigned int Index;
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapANode)); midI++) {
-            Index = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapANode), midI));
 
+        // 启动竞争防御：引擎线程可能在 SLM 未就绪时进入——
+        // Domain[Solution_Information]/SL_APNode/SL_FirstMapANode
+        // 任一为空即拒绝，避免解空链 AV（间歇 SEH 根因）。
+        {
+            bool StructOk = Domain.KeySpace != nullptr &&
+                ElementOrderSetTest(Domain, ElementOrderSet) &&
+                GetEleOrderSize(Domain) > Solution_Information;
+            if (StructOk) {
+                Element& Info = GetEleOrder(Domain, Solution_Information);
+                StructOk = Info.KeySpace != nullptr &&
+                    ElementOrderSetTest(Info, ElementOrderSet) &&
+                    GetEleOrderSize(Info) > SL_APNode;
+                if (StructOk) {
+                    Element& APN = GetEleOrder(Info, SL_APNode);
+                    StructOk = APN.KeySpace != nullptr &&
+                        ElementOrderSetTest(APN, ElementOrderSet) &&
+                        GetEleOrderSize(APN) > SL_SecoundMapPNode;
+                }
+            }
+            if (!StructOk) {
+                Element ExcElement;
+                throw ExcElement;
+            }
+        }
+
+        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapANode)); midI++) {
+            {
+            	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
+            		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapANode), midI);
+            	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
+            		Element ExcElement;
+            		throw ExcElement;
+            	}
+            	Index = GetUIntElement(IdxEle);
+            }
+
+            if (ARemoveNumber >= 64) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
+            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode))) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
             ARemove[ARemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), Index));
             
             GetUIntElement(UIntElement) = ARemove[ARemoveNumber];
@@ -165,6 +207,10 @@ namespace Q_A {
                 }
 
                 if (midK == APNumber) {
+                    if (APNumber >= 64) {
+                    	Element ExcElement;
+                    	throw ExcElement;
+                    }
                     AP[APNumber] = GetUIntElement(GetEleOrder(GetEleOrder(ARemoveNode[ARemoveNumber], AntecedentQuestionOrder), midJ));
 
                     GetUIntElement(UIntElement) = AP[APNumber];
@@ -181,8 +227,24 @@ namespace Q_A {
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapPNode)); midI++) {
-            Index = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapPNode), midI));
+            {
+            	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
+            		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapPNode), midI);
+            	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
+            		Element ExcElement;
+            		throw ExcElement;
+            	}
+            	Index = GetUIntElement(IdxEle);
+            }
 
+            if (PRemoveNumber >= 64) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
+            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode))) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
             PRemove[PRemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), Index));
 
             GetUIntElement(UIntElement) = PRemove[PRemoveNumber];
@@ -199,6 +261,10 @@ namespace Q_A {
                 }
 
                 if (midK == PANumber) {
+                    if (PANumber >= 64) {
+                    	Element ExcElement;
+                    	throw ExcElement;
+                    }
                     PA[PANumber] = GetUIntElement(GetEleOrder(GetEleOrder(PRemoveNode[PRemoveNumber], PostQuestionOrder), midJ));
 
                     GetUIntElement(UIntElement) = PA[PANumber];
@@ -215,8 +281,24 @@ namespace Q_A {
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode)); midI++) {
-            Index = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode), midI));
+            {
+            	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
+            		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode), midI);
+            	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
+            		Element ExcElement;
+            		throw ExcElement;
+            	}
+            	Index = GetUIntElement(IdxEle);
+            }
 
+            if (AAddNumber >= 64) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
+            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode))) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
             AAdd[AAddNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), Index));
 
             GetUIntElement(UIntElement) = AAdd[AAddNumber];
@@ -229,8 +311,24 @@ namespace Q_A {
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode)); midI++) {
-            Index = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode), midI));
+            {
+            	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
+            		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode), midI);
+            	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
+            		Element ExcElement;
+            		throw ExcElement;
+            	}
+            	Index = GetUIntElement(IdxEle);
+            }
 
+            if (AAddNumber >= 64) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
+            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode))) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
             AAdd[AAddNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), Index));
 
             GetUIntElement(UIntElement) = AAdd[AAddNumber];
@@ -243,8 +341,24 @@ namespace Q_A {
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapPNode)); midI++) {
-            Index = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapPNode), midI));
+            {
+            	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
+            		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapPNode), midI);
+            	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
+            		Element ExcElement;
+            		throw ExcElement;
+            	}
+            	Index = GetUIntElement(IdxEle);
+            }
 
+            if (PAddNumber >= 64) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
+            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode))) {
+            	Element ExcElement;
+            	throw ExcElement;
+            }
             PAdd[PAddNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), Index));
 
             GetUIntElement(UIntElement) = PAdd[PAddNumber];
@@ -288,6 +402,10 @@ namespace Q_A {
 
                 for (midK = 0; midK < ARemoveNumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ)) == ARemove[midK]) {
+                        if (RemoveNumber >= 64) {
+                        	Element ExcElement;
+                        	throw ExcElement;
+                        }
                         RemoveAddress[RemoveNumber] = midJ / 2;
 
                         RemoveNumber++;
@@ -381,6 +499,10 @@ namespace Q_A {
 
                 for (midK = 0; midK < PRemoveNumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)) == ARemove[midK]) {
+                        if (RemoveNumber >= 64) {
+                        	Element ExcElement;
+                        	throw ExcElement;
+                        }
                         RemoveAddress[RemoveNumber] = midJ / 2;
 
                         RemoveNumber++;

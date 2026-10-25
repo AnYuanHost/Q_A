@@ -57,10 +57,46 @@
     else window.Workbench && Workbench.problems(issues.map((x) => `${x.level === 'error' ? '✗' : '!'} ${x.pi ? '.pi:' : ''}L${x.line || '—'} ${x.message}`).join('\n'));
   }
 
-  function validate() {
+  // 映射表缓存：maplib.search 空 q 返回全量 {results:[{name}]}
+  let _mapSet = null;
+  async function mapSet() {
+    if (_mapSet) return _mapSet;
+    const r = await QAPluginHost.call('maplib', 'search', { q: '', limit: 100000 });
+    const arr = (r && r.results) || (r && r.data && r.data.results) || [];
+    _mapSet = new Set(arr.map((x) => x.name));
+    return _mapSet;
+  }
+  // .lan PLAIN 行首词 = 映射名候选（跳过状态行/括号行/注释）
+  const NODE_STATES = ['Stable','TraStable','Untractable','TraUntractable'];
+  function mapCalls(src) {
+    const out = [];
+    String(src).split(/\r?\n/).forEach((raw, i) => {
+      const t = raw.trim();
+      if (!t || t.startsWith('//') || t.startsWith('#')) return;
+      if (/^[\[\]{}()]+$/.test(t.replace(/\s+/g, ''))) return;
+      if (NODE_STATES.includes(t)) return;
+      if (window.LanToolkit && LanToolkit.classifyLine) {
+        const k = LanToolkit.classifyLine(raw).kind;
+        if (k !== 'plain' && k !== 0 && k !== undefined && k !== null && String(k).toLowerCase() !== 'plain') return;
+      }
+      out.push({ name: t.split(/\s+/)[0], line: i + 1 });
+    });
+    return out;
+  }
+  async function checkMaps(src, issues) {
+    try {
+      const maps = await mapSet();
+      mapCalls(src).forEach((c) => {
+        if (c.name && !maps.has(c.name))
+          issues.push({ level: 'warn', line: c.line, message: `映射 ${c.name} 未在映射表中查到` });
+      });
+    } catch (_) { /* maplib 离线时跳过 */ }
+  }
+  async function validate() {
     let issues = [];
     try { issues = window.LanToolkit.validate(lan(), pi()); }
     catch (e) { issues = [{ line: 0, level: 'error', message: '校验异常：' + e.message }]; }
+    await checkMaps(lan(), issues);
     store().set('validation', issues);
     renderValidation(issues);
     return issues;
@@ -88,7 +124,7 @@
     const n = await call('maplib', 'node', { name });
     insertScript(n.lan);
     const added = await fillPi();
-    const issues = validate();
+    const issues = await validate();
     await refreshFlow();
     notify(`已插入 ${name}${added.length ? '，补 ' + added.length + ' 行参数' : ''}${issues.length ? '，' + issues.length + ' 条提示' : '，校验通过'}`);
     return { name, added, issues };
@@ -112,7 +148,7 @@
     } catch { /* ignore */ }
     const added = await fillPi();
     setLan(window.LanToolkit.format(lan()));
-    const issues = validate();
+    const issues = await validate();
     const g = await refreshFlow();
     await refreshVersions();
     notify(`整理完成：展开 ${expanded} 个常数、补 ${added.length} 行参数、${issues.length} 条提示、流图 ${g ? g.nodeCount : 0} 节点`);

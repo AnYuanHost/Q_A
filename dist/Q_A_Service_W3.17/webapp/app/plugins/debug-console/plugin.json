@@ -1,0 +1,14 @@
+{
+  "id": "debug-console",
+  "name": "调试输出",
+  "version": "0.1.0",
+  "description": "工作坊调试区输出：ws.debug.output 写入类型化值行（uint/bool/str/si/bytes/order），ws.debug.tail 增量拉取显示到工作区「调试」标签页输出控制台。",
+  "author": "生态侧",
+  "main": "main.js",
+  "contributes": {
+    "commands": [
+      { "id": "output", "title": "输出调试值" },
+      { "id": "tail", "title": "拉取输出行" }
+    ]
+  }
+}

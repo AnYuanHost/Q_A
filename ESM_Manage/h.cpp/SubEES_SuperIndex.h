@@ -1,7 +1,13 @@
-#pragma once
+﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
+#include<mutex>
 
 namespace Q_A {
+	// KRS 写互斥：超索引语境（SuperIndexSubEES）字典增删改的全局串行点——
+	// 写原语（Login/Logout/Put*/Retain/Defragment）与宿主读 op（如
+	// kbase.objects 页表枚举）共用，防止写线程与枚举线程并发遍历页表。
+	extern std::recursive_mutex KRSWriteMutex;
+
 	namespace SuperIndexSubEES_Struct {
 		constexpr unsigned int		SEES_SI_SuperIndex		= 0;
 		constexpr unsigned int		SEES_SI_Order			= 1;

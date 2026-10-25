@@ -1,10 +1,16 @@
-﻿# Q_A Service package builder
+# Q_A Service package builder
 # Usage: powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 [-OutDir dist]
-param([string]$OutDir = "dist")
+param([string]$OutDir = "dist", [string]$PkgName = "Q_A_Service",
+      [switch]$Major, [switch]$Confirm)
+# 版本规则（.devin/rules/packaging.md）：
+#   小版本 = 日常迭代打包，dist/ 内仅保留最新 3 个；
+#   大版本 = 仅显式要求并核验后，-Major -Confirm，输出到 dist/history/，不自动清理。
+if ($Major -and -not $Confirm) { throw 'Major package requires -Confirm after user verification' }
+if ($Major) { $OutDir = "$OutDir\history" }
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Pkg  = Join-Path $Root "$OutDir\Q_A_Service"
-$Zip  = Join-Path $Root "$OutDir\Q_A_Service-$(Get-Date -Format yyyyMMdd-HHmm).zip"
+$Pkg  = Join-Path $Root "$OutDir\$PkgName"
+$Zip  = Join-Path $Root "$OutDir\$PkgName-$(Get-Date -Format yyyyMMdd-HHmm).zip"
 if (Test-Path $Pkg) { cmd /c "rmdir /s /q `"$Pkg`"" | Out-Null }
 if (Test-Path $Pkg) { Remove-Item $Pkg -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Pkg | Out-Null
@@ -18,10 +24,10 @@ Write-Host "== Kernel binaries =="
 New-Item -ItemType Directory -Force -Path "$Pkg\x64\Release", "$Pkg\x64\Debug" | Out-Null
 foreach ($exe in 'Service_Base.exe','Bootstrap_Base.exe','Constant_Base.exe','Context_Base.exe','Q_A_Start.exe') {
     $f = Join-Path $Root "x64\Release\$exe"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Release\"; Write-Host "  + $exe" } }
-foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Context_Base.dll') {
+foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Context_Base.dll','Workshop_Base.dll') {
     $f = Join-Path $Root "x64\Debug\$dll"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Debug\"; Write-Host "  + $dll" } }
 Write-Host "== KRS data =="
-foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS','Context_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
+foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS','Context_KRS','Workshop_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
 foreach ($d in 'KRS_Solution','KRS_Base','KRS_Base_Adam','KRS_Base_Eve','Obsidian') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
 Write-Host "  + KRS\Service_Exchange (empty)"
@@ -121,3 +127,18 @@ $MB = [math]::Round((Get-Item $Zip).Length / 1MB, 1)
 Write-Host ""
 Write-Host "Done: $Pkg"
 Write-Host "Zip:  $Zip ($MB MB)"
+
+# --- 小版本清理：dist/ 下 Q_A_Service_W* 目录与 zip 仅保留最新 3 个 ---
+if (-not $Major) {
+  $base = Join-Path $Root $OutDir
+  $dirs = Get-ChildItem $base -Directory -Filter 'Q_A_Service_W*' | Sort-Object LastWriteTime -Descending
+  $dirs | Select-Object -Skip 3 | ForEach-Object {
+    Write-Host "  - prune dir $($_.Name)"
+    Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  $zips = Get-ChildItem $base -File -Filter 'Q_A_Service_W*.zip' | Sort-Object LastWriteTime -Descending
+  $zips | Select-Object -Skip 3 | ForEach-Object {
+    Write-Host "  - prune zip $($_.Name)"
+    Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue
+  }
+}

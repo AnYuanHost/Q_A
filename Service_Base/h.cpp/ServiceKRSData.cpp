@@ -10,6 +10,7 @@
 #include"Language/h.cpp/All_Language.h"
 
 #include"Solution/h.cpp/All_Solution.h"
+#include"ServiceObjectIO.h"
 
 #include<Windows.h>
 #include<iostream>
@@ -17,183 +18,7 @@
 #include<fstream>
 
 namespace Q_A {
-	namespace {
-		using namespace ServiceIntentionalitySuperIndex;
-
-		// ===== 元素构造小助手 =====
-		void MakeSI(unsigned int Value, Element& Out)
-		{
-			Element U;
-			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = Value;
-			UIntToSuperIndexFunction(U, Out);
-			ReleaseElementFunction(EmptyElement, U);
-		}
-
-		void MakeStream(const char* Text, Element& Out)
-		{
-			Element U;
-			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = (unsigned int)strlen(Text) + 1;
-			ResizeElementFunction(U, Out);
-			memcpy_s(Out.KeySpace, Out.Size, Text, Out.Size);
-			ReleaseElementFunction(EmptyElement, U);
-		}
-
-		// UTF-16 文本 → GBK(代码页936) 名流（含 NUL 结尾）。
-		void MakeGBKStream(const wchar_t* Text, Element& Out)
-		{
-			constexpr unsigned int GBKCodePage = 936;
-			int Len = WideCharToMultiByte(GBKCodePage, 0, Text, -1, nullptr, 0, nullptr, nullptr);
-			Element U;
-			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = (unsigned int)Len;
-			ResizeElementFunction(U, Out);
-			WideCharToMultiByte(GBKCodePage, 0, Text, -1, Out.KeySpace, Len, nullptr, nullptr);
-			ReleaseElementFunction(EmptyElement, U);
-		}
-
-		// 对象加序偶：Add 质性槽 → Select 位序 → Put 质料（质料所有权移交）。
-		void ObjectAddPair(Element& Object, Element& Quality, Element& Material)
-		{
-			AddIntentionalityObjectFunction(Quality, Object);
-
-			Element Pair;
-			NewOrderedPairFunction(EmptyElement, Pair);
-			Element Idx;
-			NewUIntElementFunction(EmptyElement, Idx);
-
-			GetEleOrder(Pair, 0) |= Quality;
-			GetEleOrder(Pair, 1) |= Object;
-			SelectIntentionalityObjectFunction(Pair, Idx);
-
-			GetEleOrder(Pair, 0) |= Idx;
-			GetEleOrder(Pair, 1) &= Material;
-			PutIntentionalityObjectFunction(Pair, Object);
-
-			ReleaseElementFunction(EmptyElement, Pair);
-			ReleaseElementFunction(EmptyElement, Idx);
-		}
-
-		bool WriteObjectFile(const std::string& Path, Element& Object)
-		{
-			Element Fstream;
-			NewFstreamFunction(EmptyElement, Fstream);
-
-			std::fstream& FS = *(std::fstream*)Fstream.KeySpace;
-			FS.open(Path.c_str(), std::ios::out | std::ios::binary | std::ios::trunc);
-			if (!FS.is_open()) {
-				ReleaseFstreamFunction(EmptyElement, Fstream);
-				return false;
-			}
-			FstreamWriteIntentionalityObjectFunction(Object, Fstream);
-			FS.close();
-			ReleaseFstreamFunction(EmptyElement, Fstream);
-			return true;
-		}
-
-		bool ReadObjectFile(const std::string& Path, Element& Object)
-		{
-			Element Address;
-			Address.Size = (unsigned int)Path.size() + 1;
-			Address.KeySpace = (char*)Path.c_str();
-
-			Element Fstream;
-			NewFstreamFunction(EmptyElement, Fstream);
-			if (!OpenFstreamFunction(Address, Fstream)) {
-				ZeroElementFunction(EmptyElement, Address);
-				ReleaseFstreamFunction(EmptyElement, Fstream);
-				return false;
-			}
-			ZeroElementFunction(EmptyElement, Address);
-			try {
-				FstreamReadIntentionalityObjectFunction(Fstream, Object);
-			}
-			catch (Element&) {
-				CloseFstreamFunction(EmptyElement, Fstream);
-				ReleaseFstreamFunction(EmptyElement, Fstream);
-				return false;
-			}
-			CloseFstreamFunction(EmptyElement, Fstream);
-			ReleaseFstreamFunction(EmptyElement, Fstream);
-			return true;
-		}
-
-		// 取对象指定质性槽的质料（读视图，调用方 Zero）。
-		bool ObjectReadSlot(Element& Object, unsigned int QualityUInt, Element& Material)
-		{
-			Element Quality;
-			MakeSI(QualityUInt, Quality);
-			Element Pair;
-			NewOrderedPairFunction(EmptyElement, Pair);
-			Element Idx;
-			NewUIntElementFunction(EmptyElement, Idx);
-
-			GetEleOrder(Pair, 0) |= Quality;
-			GetEleOrder(Pair, 1) |= Object;
-			SelectIntentionalityObjectFunction(Pair, Idx);
-			bool Found = GetUIntElement(Idx) != UINT_MAX;
-			if (Found) {
-				GetEleOrder(Pair, 0) |= Idx;
-				GetEleOrder(Pair, 1) |= Object;
-				ReadIntentionalityObjectFunction(Pair, Material);
-			}
-			ReleaseElementFunction(EmptyElement, Pair);
-			ReleaseElementFunction(EmptyElement, Idx);
-			ReleaseElementFunction(EmptyElement, Quality);
-			return Found;
-		}
-
-		// 对象指定质性槽覆盖写质料（无则 Add，有则 Release 旧值再 Put）。
-		void ObjectPutSlot(Element& Object, unsigned int QualityUInt, Element& Material)
-		{
-			Element Quality;
-			MakeSI(QualityUInt, Quality);
-			Element Pair;
-			NewOrderedPairFunction(EmptyElement, Pair);
-			Element Idx;
-			NewUIntElementFunction(EmptyElement, Idx);
-
-			GetEleOrder(Pair, 0) |= Quality;
-			GetEleOrder(Pair, 1) |= Object;
-			SelectIntentionalityObjectFunction(Pair, Idx);
-			if (GetUIntElement(Idx) == UINT_MAX) {
-				ObjectAddPair(Object, Quality, Material);
-			}
-			else {
-				GetEleOrder(Pair, 0) |= Idx;
-				Element Old;
-				GetEleOrder(Pair, 1) |= Object;
-				GetIntentionalityObjectFunction(Pair, Old);
-				ReleaseElementFunction(EmptyElement, Old);
-				GetEleOrder(Pair, 0) |= Idx;
-				GetEleOrder(Pair, 1) &= Material;
-				PutIntentionalityObjectFunction(Pair, Object);
-			}
-			ReleaseElementFunction(EmptyElement, Pair);
-			ReleaseElementFunction(EmptyElement, Idx);
-			ReleaseElementFunction(EmptyElement, Quality);
-		}
-
-		// 在 [u32 count][{u32 size}{bytes}×N] 元素帧流中查找目标元素（字节相等）。
-		bool StreamContainsElement(Element& Stream, Element& Target)
-		{
-			char* Cur = Stream.KeySpace + sizeof(unsigned int) * 4;
-			char* End = Stream.KeySpace + Stream.Size;
-			while (Cur + sizeof(unsigned int) <= End) {
-				unsigned int S = *(unsigned int*)Cur;
-				if (Cur + sizeof(unsigned int) + S > End) {
-					break;
-				}
-				if (S == Target.Size &&
-					memcmp(Cur + sizeof(unsigned int), Target.KeySpace, S) == 0) {
-					return true;
-				}
-				Cur += sizeof(unsigned int) + S;
-			}
-			return false;
-		}
-	}
+	using namespace SvcObjIO;
 
 	bool ServiceGenerateKRSDataFunction(Element& Domain, Element& Range)
 	{
@@ -338,6 +163,57 @@ namespace Q_A {
 
 		if (EnableSolutionArchive) {
 			std::cout << "  [archive] LibEndSI=" << LibEndSI << std::endl;
+		}
+
+		// ===== 0.5 服务路由表对象 524335（档案带末槽 ISIOffset+47）=====
+		// CannedData = [u32 N][{u32 名长(含NUL)}{op名}{u32 档案SI}{u32 标志}]×N；
+		// 标志 bit0=写类 op。新增 op = 追加一条目即可，服务主循环不再改。
+		{
+			const struct { const char* Op; unsigned int Archive; unsigned int Flags; }
+				Routes[] = {
+				{ "service.ping",             ISIOffset + 41, 0 },
+				{ "service.echo",             ISIOffset + 42, 0 },
+				{ "service.shutdown",         ISIOffset + 44, 0 },
+				{ "service.inspect.qflow",    ISIOffset + 45, 0 },
+				{ "service.inspect.machine",  ISIOffset + 46, 0 },
+				{ "ws.echo",                  0xA0000 + 40, 0 },
+			};
+			constexpr unsigned int RouteN =
+				sizeof(Routes) / sizeof(Routes[0]);
+			unsigned int StreamLength = sizeof(unsigned int);
+			for (unsigned int midI = 0; midI < RouteN; midI++) {
+				StreamLength += sizeof(unsigned int) * 3 +
+					(unsigned int)strlen(Routes[midI].Op) + 1;
+			}
+			GetUIntElement(U) = StreamLength;
+			Element Mat;
+			ResizeElementFunction(U, Mat);
+			char* Cur = Mat.KeySpace;
+			*(unsigned int*)Cur = RouteN; Cur += sizeof(unsigned int);
+			for (unsigned int midI = 0; midI < RouteN; midI++) {
+				unsigned int NL = (unsigned int)strlen(Routes[midI].Op) + 1;
+				*(unsigned int*)Cur = NL;              Cur += 4;
+				memcpy_s(Cur, NL, Routes[midI].Op, NL); Cur += NL;
+				*(unsigned int*)Cur = Routes[midI].Archive; Cur += 4;
+				*(unsigned int*)Cur = Routes[midI].Flags;   Cur += 4;
+			}
+
+			Element Obj;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			Element Quality;
+			MakeSI(ISIOffset + CannedData, Quality);
+			ObjectAddPair(Obj, Quality, Mat);
+			ReleaseElementFunction(EmptyElement, Quality);
+
+			Element Name;
+			MakeGBKStream(L"服务知识库操作路由表", Name);
+			Element ShowQ;
+			MakeSI(ISIOffset + ShowStream, ShowQ);
+			ObjectAddPair(Obj, ShowQ, Name);
+
+			if (!WriteObjectFile(LibFolder + "524335.txt", Obj)) return false;
+			ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+			ReleaseElementFunction(EmptyElement, ShowQ);
 		}
 
 		// ===== 1. 库内六个对象 =====
@@ -499,6 +375,7 @@ namespace Q_A {
 				"ServiceRespond",
 				"ServiceField",
 				"ServiceOrderItem",
+				"ServiceOrderItemKeep",
 				"ServiceFieldEq",
 				"ServiceResponseMake",
 				"ServiceOr",
@@ -509,6 +386,10 @@ namespace Q_A {
 				"ServiceInspectContexts",
 				"ServiceInspectQFlow",
 				"ServiceInspectMachine",
+				"ServiceRouteLoad",
+				"ServiceRouteFilter",
+				"ServiceRouteMatch",
+				"ServiceRouteDomain",
 			};
 			constexpr unsigned int EntryNumber = sizeof(Names) / sizeof(Names[0]);
 			constexpr unsigned int Map_Type = 2;
@@ -677,7 +558,7 @@ namespace Q_A {
 			NewIntentionalityObjectFunction(EmptyElement, Obj);
 			Element Q, V;
 			MakeSI(KQ_CannedData, Q);
-			MakeStream("D:\\AGI\\Q_A\\AI0001\\Q_A\\x64\\Debug\\Service_Base.dll", V);
+			MakeStream("..\\..\\x64\\Debug\\Service_Base.dll", V);
 			ObjectAddPair(Obj, Q, V);
 			ReleaseElementFunction(EmptyElement, Q);
 			MakeSI(KQ_ShowStream, Q);
@@ -694,7 +575,7 @@ namespace Q_A {
 			NewIntentionalityObjectFunction(EmptyElement, Obj);
 			Element Q, V;
 			MakeSI(KQ_CannedData, Q);
-			MakeStream("D:\\AGI\\Q_A\\AI0001\\Q_A\\KRS\\Service_KRS", V);
+			MakeStream("..\\..\\KRS\\Service_KRS", V);
 			ObjectAddPair(Obj, Q, V);
 			ReleaseElementFunction(EmptyElement, Q);
 			MakeSI(KQ_ShowStream, Q);

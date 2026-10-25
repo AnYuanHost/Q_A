@@ -887,56 +887,6 @@ namespace Q_A_Start {
 					{
 						LoadBootstrapSLM("BootstrapInspireInitialize",
 							BootstrapIntentionalitySuperIndex::ISIOffset + 41, InitSLM);
-
-						{
-							using namespace SolutionLanguageExplainManager_Struct;
-							using namespace SolutionLanguageContextDictionaries_Struct;
-							Element& MP = GetEleOrder(InitSLM, SL_MPContext);
-							unsigned int CEnd = GetUIntElement(GetEleOrder(
-								GetEleOrder(MP, SLCD_Parameter), SLCD_End));
-							using namespace SolutionLanguageParameterDictionaries_Struct;
-							unsigned int PEnd = GetUIntElement(GetEleOrder(
-								GetEleOrder(GetEleOrder(InitSLM, SL_MapParameter),
-									SLPD_Parameter), SLPD_End));
-							fprintf(stderr, "[CTX] init mpctx end=%u paramdict end=%u\n",
-								CEnd, PEnd);
-
-							{
-								unsigned int CPSize = GetUIntElement(GetEleOrder(
-									GetEleOrder(MP, SLCD_Parameter), SLCD_PageSize));
-								Element& Pages = GetEleOrder(MP, SLCD_Order);
-								for (unsigned int pj = 0; pj < GetEleOrderSize(Pages); pj++) {
-									Element& Pi = GetEleOrder(Pages, pj);
-									fprintf(stderr, "[CTX] page%u elems=%u:",
-										pj, GetEleOrderSize(Pi));
-									for (unsigned int si = 0; si < GetEleOrderSize(Pi); si++) {
-										fprintf(stderr, " %u", GetEleOrder(Pi, si).Size);
-									}
-									fprintf(stderr, "%c", 10);
-								}
-							}
-
-							const char* CtxNames[6] = {
-								"CoreKRSD", "EES", "Engine", "ACM",
-								"LoopSLM", "ConstructKey" };
-							Element CtxStream, CtxPair, CtxAddr;
-							GetUIntElement(UIntElement) = 2;
-							UIntNewElementOrderFunction(UIntElement, CtxPair);
-							NewUIntElementFunction(EmptyElement, CtxAddr);
-							GetEleOrder(CtxPair, 1) |= MP;
-							for (unsigned int ci = 0; ci < 6; ci++) {
-								GetStringElement(StringElement) = CtxNames[ci];
-								StringToStreamFunction(StringElement, CtxStream);
-								GetEleOrder(CtxPair, 0) |= CtxStream;
-								SelectSolutionLanguageContextDictionariesFunction(
-									CtxPair, CtxAddr);
-								fprintf(stderr, "[CTX] %s select=%u\n",
-									CtxNames[ci], GetUIntElement(CtxAddr));
-								ReleaseElementFunction(EmptyElement, CtxStream);
-							}
-							ReleaseElementFunction(CtxPair, EmptyElement);
-							ReleaseElementFunction(CtxAddr, EmptyElement);
-						}
 					}
 
 					{
@@ -962,7 +912,6 @@ namespace Q_A_Start {
 						else {
 							// 主引擎递归主循环：初始化节点逐个执行，
 							// 末节点驱动专用引擎跑主循环至 PDZ_End。
-fprintf(stderr, "[MAIN] engine=%p inspire=%p%c", (void*)GetEleOrder(Environment, Environment::KRSPDZ).KeySpace, (void*)InspireEngine.KeySpace, 10); fflush(stderr);
 														KRSPollingDrivenZeroRecursionMainFunction(
 								EmptyElement,
 								GetEleOrder(Environment, Environment::KRSPDZ));

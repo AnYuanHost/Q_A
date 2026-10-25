@@ -19,6 +19,8 @@ allowed-tools:
 - `.lan`：`{}` 块内按行四元组 `Map名 / Domain / Range / 状态词`。块内自动串行——首个节点 `Tractable`，其余 `Untractable`/`TraUntractable`；`Pending` 只用于挂起占位（键节点/循环再入）。**有前置绝不能写 `Tractable`**（全节点并发执行、顺序错乱、递归崩）。
 - `.pi`：五列 `名 类型 值 语境 登录态`。语境 `Unlimited` = 参数名自身为键；登录态 `Common`（常量输入）、`Login`（Map 会 Occupy 写入的输出槽——不登录即 SubEESSelect miss 越界崩）、`Logout`（**解法部署瞬间**注销语境项——不是解法结束时）。
 - Domain 三种形态：裸名（语境项）、`SI 键`（如 `SuperIndex 164103` 叶子→SI 项元素）、`( 名1 名2 …)` 序组。
+- **文件编码硬性要求**：`.lan`/`.pi` 必须为**无 BOM、LF 换行**——UTF-8 BOM 或 CRLF 会令 `FstreamConstructSolutionLanguageExplainManagerMapFunction` 静默编译失败（WorkshopEcho 首版即踩此坑）。
+- **归档管理（严厉要求）**：脚本方案写完不是终点——任何库的脚本语言解决方案**必须**以归档意向性对象组写入所属库的 KRS 并接受其 ISID 字典管理（档案槽 `ISIOffset+40..47`，伴随对象 `+48` 起，共 16 对象组），运行时档案优先加载、`.lan/.pi` 仅作开发回落。散文件形态不得作为长期形态。结构与生成器写法见 `plugin-development` §9。
 
 ## 2. 自举流水线编排（已验证模式）
 
@@ -50,6 +52,7 @@ allowed-tools:
 5. 捕获名去重：MI/map 名与现有键/map 名不撞（`ElementEqual` 名流比对）。
 6. 收尾白名单：解法若须在 quiesce 期执行，其 map 名须在 `QuestionFlowQuiesceBypass`/`BootstrapIsInfraMapName` 名单。
 7. 验证：`Q_A_Start.exe` 全跑通：heuristic→dispatch→build→settle→cleanup→Logout→exit=0；连续多跑查竞态。
+8. **归档入库（必做）**：按 §1"归档管理"要求把方案编译为 SLM 后经 `SolutionArchiveWriteObjects` 写入所属库 KRS（档案槽 `+40..47`，SIID/首页 End 用动态 LibEndSI 扩界）；服务型 op 同步在 Service 路由表 524335 加条目指向档案 SI，daemon 重启后 `routes loaded` 计数+1 且 op 端到端回包即零轮询机问答流图注册完成的实证。
 
 ## 5. 调试约定
 
@@ -111,3 +114,51 @@ Context::ContextSI）。偶发节点线程 AV（约 1/40s，时序竞争）待�
 - **验证路径**：`Service_Base --daemon` + 前端 `/api/v1/inspect` 的
   `data.flow.nodes[].label` 应为脚本 Map 名；若出现 "SI 0"/"node #N" 说明节点
   MapInformation 未写入（检查 Post 是否走 `BootstrapPostIf`/`BootstrapPostInspireQuestion`）。
+
+## 8. Workshop 调试输出解法模板（`WorkshopDebugOutput` 端到端验证）
+
+**目标**：脚本解法输出调试行到调试区 + 正确回包（非 timeout/裸对象）。
+
+**已验证文件**：`KRS/Data/KRS_Solution/WorkshopDebugDemo.lan/.pi`（26 节点）。
+
+**关键约定**：
+
+- `WorkshopDebugOutput` Domain = 变长序，每项是 `{type流, value}` 序偶：
+  `type` 是 `str`/`uint`/`bool`/`si`/`bytes` 的类型名流，`value` 是元素。
+- 返回 `{ok Bool, seq UInt, line Stream}`——`line` 是格式化行流。
+- `WorkshopDebugTail` Domain=`{since UInt}` → `{ok,lastSeq,lines流}`。
+- **空 items → `bad_items`**——Domain 空序返回失败。
+
+**序偶构造（`PutPairFirstElement`/`PutPairSecoundElement`）**：
+
+- `NewOrderedPair EmptyElement → P`——产空序偶 `P`。
+- `PutPairFirstElement Val → P`——Domain=值元素，Range=序偶名。
+- `PutPairSecoundElement Val → P`——同上，第二槽。
+- **`PutPair*` 的 `&=` 是移动**——`Val` 语境项被掏空；**先 `CopyElement`**
+  再 `PutPair*` 保源值。
+
+**字面量参数必须 `Login`**（不是 `Common`）——`TStr`/`MsgV`/`NumV`/`OkTrue`
+等固定值参数注册为 `Login`，部署期建语境项，`Occupy` 才命中。
+`Common` 只用于服务语境预注册键（`SvcDir`/`SvcPackage`/`SvcRoutes`/`Two`/
+`OkTrue`/`TagStreamV`/`Engine` 等）。
+
+**服务响应链**（`ServiceRespond` 发包）：
+
+1. `ServiceOrderItem (DbgResult Two)`——取 `DbgResult[2]`（line 流）
+2. `ServicePack (TagStreamV LineC)`——`TagStreamV` 打包成类型包
+3. `ServiceResponseMake (OkTrue PayPkg EmptyElement)`——`{ok=1, payload=PayPkg}`
+4. `ServiceRespond (SvcDir PkgCopy RespOrder)`——**`PkgCopy` 是解法首节点
+   `CopyElement SvcPackage` 的产物**——`SvcPackage` 语境项会被 Loop 下一轮
+   `ServiceOrderItem` 覆盖，解法必须首节点抢拷贝。
+
+**完整解法参考 `WorkshopDebugDemo.lan`**——`CopyElement SvcPackage→PkgCopy`
+→ `NewOrderedPair`/`CopyElement`/`PutPair*` 构造 `{type,value}` 序偶 ×4
+→ `WorkshopDebugOutput`→`DbgResult` → `ServiceOrderItem`/`ServicePack`/
+`ServiceResponseMake`/`ServiceRespond`。
+
+**已知引擎竞态**（待修复）：
+
+- `KRSPollingDrivenZeroReplaceFunction` 遍历 SolutionManager 时可能读到
+  悬空解法槽（解法执行后槽未置空或槽被复用）——`GetEleOrder(Solution,0)`
+  越界 SEH。单发调用可通，重复调用可能崩——解法槽生命周期需引擎层
+  redesign（引用计数/代次），非脚本层可修。

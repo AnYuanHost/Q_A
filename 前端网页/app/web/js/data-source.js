@@ -24,8 +24,32 @@ const DataSource = (() => {
   /** 当前模式：'live' | 'offline' */
   let mode = 'offline';
 
+  /** 模式变更订阅（live⇄offline 切换即通知——UI 据此重绘徽标/重取数据） */
+  const modeListeners = new Set();
+  function setMode(m) {
+    if (mode === m) return;
+    mode = m;
+    for (const fn of modeListeners) { try { fn(m); } catch { } }
+  }
+
   /** 探活超时（毫秒） */
   const PROBE_TIMEOUT_MS = 2000;
+
+  /** offline 状态下后台重探活的节流间隔（毫秒） */
+  const REPROBE_INTERVAL_MS = 5000;
+  let lastProbeAt = 0;
+  let probeInFlight = false;
+
+  /** 后台重探活：不阻塞当前离线取数，探活成功即回升 live */
+  function maybeReprobe() {
+    if (location.protocol === 'file:' || probeInFlight) return;
+    if (Date.now() - lastProbeAt < REPROBE_INTERVAL_MS) return;
+    lastProbeAt = Date.now();
+    probeInFlight = true;
+    probe(API_BASE + '/health', PROBE_TIMEOUT_MS)
+      .then((ok) => { if (ok) setMode('live'); })
+      .finally(() => { probeInFlight = false; });
+  }
 
   /** ---------- 基础请求 ---------- */
 
@@ -43,11 +67,18 @@ const DataSource = (() => {
     }
   }
 
-  /** live 模式统一请求：返回 data 字段，失败抛错 */
+  /** live 模式统一请求：返回 data 字段。
+   *  fetch 抛错 = 网络层失败（后端不可达/连接中断）→ 触发降级；
+   *  服务端已应答但 !r.ok/!j.ok = 业务错误（超时/参数错误）→ 带 apiError
+   *  标记上抛，连接未断不降级。 */
   async function apiGet(pathname, init) {
     const r = await fetch(API_BASE + pathname, init);
     const j = await r.json().catch(() => ({ ok: false, error: 'bad json' }));
-    if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    if (!r.ok || !j.ok) {
+      const e = new Error(j.error || `HTTP ${r.status}`);
+      e.apiError = true;
+      throw e;
+    }
     return j.data;
   }
 
@@ -112,21 +143,34 @@ const DataSource = (() => {
     /** 初始化探测：决定 live / offline，返回最终模式 */
     async init() {
       if (location.protocol === 'file:') {
-        mode = 'offline';
+        setMode('offline');
         return mode;
       }
       // 探活用轻量 /health（不扫盘）；失败则降级离线
-      mode = (await probe(API_BASE + '/health', PROBE_TIMEOUT_MS)) ? 'live' : 'offline';
+      setMode((await probe(API_BASE + '/health', PROBE_TIMEOUT_MS)) ? 'live' : 'offline');
       return mode;
     },
 
-    /** GET 任意契约路径，自动选择 live / offline */
+    /** GET 任意契约路径，自动选择 live / offline。
+     *  降级只发生在网络层失败（后端真实断连）；离线期间后台周期重探
+     *  /health，后端恢复即自动回升 live——单次抖动不再永久锁死离线。 */
     async get(pathname) {
       if (mode === 'live') {
         try { return await apiGet(pathname); }
-        catch { mode = 'offline'; throw new Error('后端连接中断，已降级为离线快照'); }
+        catch (e) {
+          if (e.apiError) throw e;
+          setMode('offline');
+          throw new Error('后端连接中断，已降级为离线快照');
+        }
       }
+      maybeReprobe();
       return offlineGet(pathname);
+    },
+
+    /** 订阅模式变更（live⇄offline）：fn(mode)；返回退订函数 */
+    onModeChange(fn) {
+      modeListeners.add(fn);
+      return () => modeListeners.delete(fn);
     },
   };
 })();

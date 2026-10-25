@@ -149,7 +149,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Service.cpp" />
-    <ClCompile Include="h.cpp\ServiceDaemon.cpp" />
+    <ClCompile Include="h.cpp\ServiceDaemon.cpp">
+      <ExceptionHandling>Async</ExceptionHandling>
+    </ClCompile>
     <ClCompile Include="h.cpp\ServiceEngine.cpp" />
     <ClCompile Include="h.cpp\ServiceKRSData.cpp" />
     <ClCompile Include="h.cpp\ServiceTestMain.cpp" />

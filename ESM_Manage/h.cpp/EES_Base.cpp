@@ -436,6 +436,7 @@ namespace Q_A {
 		SubEESIndex = midI;
 
 		{
+
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EENewAddress)).MapActive(
 				EmptyElement,
 				EENIndex
@@ -445,6 +446,7 @@ namespace Q_A {
 				EENIndex
 			);
 		}
+
 
 		GetEleOrder(ParaPair, 0) |= EENIndex;
 		GetEleOrder(ParaPair, 1) |= Range;
@@ -469,6 +471,7 @@ namespace Q_A {
 			}
 		}
 		
+
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
 		GetEleOrder(ParaPair, 1) |= LoginSuperIndex;
 		unsigned int LEESF_1 = __LINE__ + 1;
@@ -491,6 +494,7 @@ namespace Q_A {
 				throw Element(ExceptionCode::ExceptionException, nullptr);
 			}
 		}
+
 
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEReleaseAddress)).MapActive(
 			EmptyElement,

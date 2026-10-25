@@ -1,0 +1,59 @@
+{
+}
+{
+	ServiceRouteFilter
+	( SvcRoutes WriteBusy )
+	SvcOpFilter
+	Tractable
+
+	ServiceRequestNext
+	( SvcDir SvcTimeout SvcOpFilter )
+	SvcNext
+	TraUntractable
+
+	ServiceOrderItem
+	( SvcNext Zero )
+	SvcFound
+	TraUntractable
+
+	ServiceGateMark
+	( SvcFound )
+	GateMark
+	TraUntractable
+
+
+	ServiceOrderItem
+	( SvcNext One )
+	SvcPackage
+	TraUntractable
+
+	ServiceRouteMatch
+	( SvcPackage SvcRoutes )
+	RouteKey
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine SvcFound RouteKey )
+	P1
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine TrueVal SvcLoopKey )
+	P2
+	TraUntractable
+
+	BootstrapCatchInspire
+	( Engine BSDM )
+	BCR
+	TraUntractable
+
+	ServiceRouteDomain
+	( BCR SvcRoutes Engine ACM WriteBusy )
+	BKDom
+	TraUntractable
+
+	BootstrapBuildKeyedSolution
+	BKDom
+	Produced
+	TraUntractable
+}

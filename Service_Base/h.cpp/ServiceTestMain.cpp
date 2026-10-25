@@ -83,8 +83,12 @@ int main(int argc, char** argv)
 		}
 	}
 
+	bool SandboxMode = false;
 	for (int I = 1; I < argc; I++) {
-		if (strcmp(argv[I], "--daemon") == 0) return Q_A::ServiceDaemonMain();
+		if (strcmp(argv[I], "--sandbox") == 0) SandboxMode = true;
+	}
+	for (int I = 1; I < argc; I++) {
+		if (strcmp(argv[I], "--daemon") == 0) return Q_A::ServiceDaemonMain(SandboxMode);
 	}
 
 	std::cout << std::unitbuf;

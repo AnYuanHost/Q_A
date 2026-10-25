@@ -144,6 +144,11 @@ Order[3]{ok,payload,err}（seq 由 `ServiceRespond` 从请求包 [0] 自取并�
 | `ServiceInspectContexts` | {EES, 内核语境SI} | 语境注册表包序（见 4.1 `inspect.contexts`） |
 | `ServiceInspectQFlow` | {KRSPDZ} | 问答流图序偶表 `{nodes,edges,counts}`（`QuestionFlowMapMutex` 内扫描） |
 | `ServiceInspectMachine` | {KRSPDZ, served UInt} | 轮询机状态包序（见 4.1 `inspect.machine`） |
+| `ServiceRouteLoad` | {路由表对象质料} | 运行时路由序（Order×{名流,SLM,标志}） |
+| `ServiceRouteFilter` | {路由序, 兼容位} | op allow 过滤串（门闩忙时哨兵 `service.__none__`） |
+| `ServiceRouteMatch` | {请求包, 路由序} | 匹配键名流（miss→`ServiceDefault`） |
+| `ServiceRouteDomain` | {BCR, 路由序, Engine, ACM, 兼容位} | BuildKeyed 动态域（17 元） |
+| `ServiceGateMark` | {found Bool} | Bool（认领置在途门闩，原子量） |
 
 服务知识库脚本：`KRS/Data/KRS_Solution/ServiceInspect{Contexts,QFlow,Machine}.lan/.pi`
 ——inspect 三方案经 `Engine SuperIndex 2`（语境内 KRSPDZ 固定项）取引擎本体，
@@ -165,14 +170,35 @@ Order[3]{ok,payload,err}（seq 由 `ServiceRespond` 从请求包 [0] 自取并�
 `Service_Base.exe --daemon` 以 `x64\<Config>` 为 cwd 启动后，宿主 dispatch 与专用
 `KRSPDZ` 引擎服务环**双轨分工**（已验证）：
 
-- **引擎认领**：`SvcOpFilter=service.ping,service.echo,service.shutdown`——循环体
-  `ServiceRequestNext` 用 allow 名单认领这三个 op，经 FieldEq→PostIf→Catch→
-  `BootstrapBuildKeyedSolution`（15 元域 `{BCR,键对×6,Engine,ACM}`）→ 键控子解法
-  执行 → `ServiceRespond` 写 `.rsp`。ping→pong、echo→params 回显实测通过。
-- **宿主兜底**：dispatch 传 `!`-前缀 deny 名单，认领其余全部 op（`inspect.*`/
-  `kbase.*`/未注册 op→`unknown_op`）。`ClaimRequestFileFiltered`：`!` 前缀=拒绝
-  名单，文件不匹配即保留给对方消费者。
+- **引擎认领（W2 路由表化）**：op 分派不再硬编码——路由表持久化在
+  `Service_KRS/524335`（档案带末槽，SI 区间 [524288,524406] 已覆盖），
+  CannedData 格式 `[u32 N]{u32名长}{op名}{u32档案SI}{u32标志}×N`。
+  生成器写 6 条 op（ping/echo/shutdown/inspect.qflow/inspect.machine/
+  **ws.echo**——指向 Workshop 库 `WorkshopEcho` 归档 655400，跨库路由首例，
+  已端到端验证：引擎捕获→BuildKeyed 部署入问答流图→回显 payload）；
+  运行时序 = 合成首项 `ServiceLoop` + 持久项 + 合成尾项 `ServiceDefault`，
+  每项 `{名流, SLM, 标志}`（`SvcRouteFlagWrite=1/SvcRouteFlagInfra=2`）。
+  四原语：`ServiceRouteLoad`（读表建运行时序）、`ServiceRouteFilter`
+  （产 RequestNext 的 allow 过滤串；门闩忙时返回哨兵 `service.__none__`）、
+  `ServiceRouteMatch`（op→键名，miss 落 ServiceDefault）、`ServiceRouteDomain`
+  （把匹配键对展开成 BuildKeyed 的 17 元动态域）。**新增 op = 档案化解法 +
+  路由表加一行，不改循环脚本/宿主代码**。
+- **在途门闩（并发安全）**：`SvcRequestBusyUntil`（`std::atomic` 截止时间戳，
+  30s 自动过期防死锁）——`ServiceGateMark(SvcFound)` 认领后置位，
+  `ServiceRespond` 写完响应复位，`RouteFilter` 直读原子量。**不得把门闩状态
+  经共享 Common 槽往返**（`WriteBusy` 槽已弃用仅作兼容位）：引擎节点在
+  detach 线程上并发跑，槽写会撕读 Element 致随机 SEH（实测二分定位）。
+- **宿主兜底**：dispatch 的 `!`-前缀 deny 名单由同一路由表
+  （`ServiceRouteEntriesRead`）派生——引擎认领哪些宿主就避开哪些，
+  单源防双轨漂移；路由表读不到回退硬编码五 op。`inspect.*`/`kbase.*`/
+  未注册 op 由宿主直接应答（`unknown_op` 兜底）。
+- **引擎退出移交**：引擎 recursion 返回或 SEH 后 `gSvcEngineP=nullptr`、
+  deny 名单停用，全部 op 回落宿主 dispatch（第二次 shutdown 由宿主退进程）。
 - **请求积压可回溯**：引擎启动前列入队的 `.req` 会按 seq 序补处理补响应。
+- **视图寿命**：`ServiceRouteEntriesRead` 的对象质料视图（`ObjectReadSlot`）
+  必须在宿主对象存活期内解析完——先 `ReleaseIntentionalityObject` 再读
+  `Mat` = 悬空；视图用 `ZeroElementFunction`，不得 `Release`（曾致
+  非确定性启动崩溃）。
 
 **两个已修复的运行期陷阱**：
 
@@ -184,6 +210,73 @@ Order[3]{ok,payload,err}（seq 由 `ServiceRespond` 从请求包 [0] 自取并�
   `\\` 压成 `\` 产生非法转义 `"...\..\..\KRS\..."`→ 绑定值丢全部反斜杠
   （`....KRSService_Exchange`）→ 引擎扫错目录永不认领。写 C++ 路径字面量必须
   用 `chr(92)` 显式保反斜杠，写完立即 `grep` 验证磁盘内容。
+
+## 7.3 沙盒专属 op（`--sandbox` daemon，已端到端验证）
+
+`Service_Base.exe --daemon --sandbox` 以独立 KRS 副本 + 独立交换目录运行，
+与主 daemon 并存（同一 exe 不同目录布局，`daemonPids` 按 exe 路径精确区分）。
+
+- **op gating**：`sandbox.status`/`sandbox.run` 在宿主 dispatch 层按
+  `Sandbox` 标志门控——非 `--sandbox` 模式直接 `unknown_op`
+  （路由表无沙盒条目；gating 在 op 分派层而非路由匹配层）。
+- **`sandbox.status` → `{sandbox:true, pid, uptimeMs, engine, exchange}`**。
+- **`sandbox.run {archive:SI | name:.lan/.pi, rounds, timeoutMs}` →
+  `{code, ticks, timeout, trace:[{tick, snapshot}]}`**——宿主 C++
+  `ServiceSandboxRunFunction` 直连实现：
+  SLM 物化（`SolutionArchiveReadFromFolder` 档案 SI 优先、
+  `CompileSolutionSLM` 脚本编译回落）→ `SandboxAssembleEngine`
+  建专用 KRSPDZ 引擎 + `LoginKRSSolutionManager` 部署 → 驱动线程
+  `KRSPollingDrivenZeroRecursionMain` → 按轮经 `inspect.flow/machine`
+  同路径快照 → `code`（1=完成收敛、3=物化失败）。
+  **`SandboxDeploy`/`SandboxAwait` 脚本链版（`SandboxRun.lan`）属
+  W5 归档链范畴，未实现**——当前为低层 C++ 直连。
+- **SLM 反序列化前置约束（已修、复现即 SEH）**：
+  `SolutionArchiveReadFromFolder` 要求输出 SLM **已被
+  `NewSolutionLanguageExplainManagerFunction` 初始化**——裸 `Element`
+  （KeySpace=nullptr）会让 `DeserializeSLM` 内 `GetEleOrder(SLM,
+  SL_FirstMap)` 越界（主引擎 LoadPlanSLM 同构初始化+失败用
+  `ReleaseSolutionLanguageExplainManagerFunction`）。
+- **沙盒 ws.* / 引擎路由**：沙盒 daemon 带自身引擎与路由表副本——
+  `ws.echo`/`ws.version`/`ws.commit`/`kbase.list` 全链路只写沙盒 KRS；
+  `applyDraft`（前端）= ws.commit 试提交 → 重启 → `kbase.list` 启动验证。
+- **并存/崩溃隔离已验证**：杀沙盒进程后主 daemon `ping→pong`；
+  主 daemon 不得持有沙盒进程句柄依赖（`taskkill /pid` 杀沙盒只影响自身）。
+
+## 7.4 Workshop W5 宿主 op（已端到端验证）
+
+经 `SvcUMSCall` 桥接调用 `Workshop_Base.dll` 的 W5 导出 Map（宿主 dispatch，
+不要求引擎在线；`context` 参数为 Workshop 语境 SI，当前=7）：
+
+| op | params | payload | 底层 Map |
+|---|---|---|---|
+| `ws.sol.compile` | `{context, lan, pi}` | `{firstNodes, secondNodes}` | `WorkshopSolutionCompile`（keep=false，SLM 校验后 DLL 内释放） |
+| `ws.sol.archive` | `{context, lan, pi, name[, archiveSI]}` | `{archiveSI, cursorSI, endSI, firstNodes, secondNodes}` | 先 Compile 再 `WorkshopSolutionArchive`——档案槽自动取 offset+40..47 首个空位（或显式 archiveSI），伴随对象自库内最大 SI+1 起连续 15 个，**SIID(offset+3)/页对象(offset+1) 区间尾同步扩到 endSI**（不扩则重启后归档对象不可挂载），SLM 由归档 Map 消费释放 |
+| `ws.route.register` | `{op, archiveSI[, flags=1]}` | `true` | `WorkshopRouteRegister`——改写 `Service_KRS/524335.txt` 路由表对象，同名幂等覆盖；**运行中引擎的路由内存表不热更**，须重启 daemon（或沙盒 restart）生效 |
+| `ws.kb.create` | `{folder, offset, name}` | `true` | `WorkshopKRSCreate`——新建数据型知识库（4 管理对象+基础信息+空符号表+`_version.txt`）；offset 必须 64K 对齐非零，folder 已存在即拒绝 |
+
+错误：`context_not_mounted`、`bad_source`（lan/pi 空）、`compile_failed`
+（payload.error 含原因）、`archive_si_unavailable`（槽位满/已占用）、
+`bad_name`（非 `[A-Za-z0-9_.-]`）、`archive_failed`、`route_register_failed`、
+`bad_params`、`kb_create_failed`。
+
+**端到端验证链**（2026-10-25）：`ws.sol.compile`(WorkshopEcho 源)
+→ `ws.sol.archive`(name=WsTestEcho2，自动槽 655401+伴随 655423..655437)
+→ `ws.route.register`(ws.testecho2→655401) → daemon 重启 →
+38 对象随扩展 ISID 挂载、`service routes loaded: 9`、`ws.testecho2`
+经引擎部署执行并回显 payload。
+
+## 7.5 Workshop 调试输出 op（已端到端验证）
+
+| op | params | payload | 底层 Map |
+|---|---|---|---|
+| `ws.debug.output` | `{items:[{t,v}...]}`（t: uint/bool/str/bytes/si，同 SvcWsMaterial） | `{seq, line}` | `WorkshopDebugOutput`——逐项格式化为 `type:value` 合成一行，进 DLL 内环形缓冲（512 行循环） |
+| `ws.debug.tail` | `{since?}` | `{lastSeq, lines}` | `WorkshopDebugTail`——返回 seq>since 的全部行（
+ 分隔流） |
+
+- Domain 项 = 序偶 `{type流, value元素}`：Element 无运行时类型码，类型必须由 type 流显式声明。
+- **`|=` 只共享视图、`&=` 才转移所有权**：往 Order 槽放本地构造元素后若随即 Release 局部元素，槽位 KeySpace 悬空（曾因 `|= Pair` + Release 触发 SEH）。
+- Map 多值返回时 Range 必须是 Order（`UIntNewElementOrderFunction`），Bool 等子槽**在槽内直接构造**。
+- 前端桥接：`debug-console` 插件（output/tail 命令），工作区「调试」标签页输出控制台增量拉取。
 
 ## 8. 版本与错误
 
@@ -278,3 +371,15 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
 - **禁止按 .pi 参数超索引空间推断**：各库方案参数普遍引用 Bootstrap 段（164xxx），会把 Service/Context 方案全部误判为 Bootstrap_KRS。`spaceOwnerMap`/`inferBaseFromPi` 已删除。
 - 页面端 Node 进程缓存 require——改了 kernel-adapter.js 必须**重启 web 服务器**才生效；dist 包另需重跑 tools/package-service.ps1（先停 dist web，目录被锁会打包失败）。
 - 现况（18 个 .lan）：Bootstrap_KRS 8 个（131112-131119）、Context_KRS 1 个（589864）、Service_KRS 7 个（524328-524334）、KRS_Base 1 个（65587）；ServiceInspectContexts 未登记（孤儿脚本，C++ Map 直连实现）。
+
+## 7.5 脚本库获取与打包 op（ws.sol.list / ws.sol.pack）
+
+| op | 契约 | 说明 |
+|---|---|---|
+| `ws.sol.list` | `{context}` → `{solutions:[{archiveSI,name,hasLan,hasPi}]}` | 扫库档案槽 `offset+40..47`，读档案对象 `ShowStream`(ISIOffset+4) 方案名；`hasLan/hasPi` 标 `KRS/Data/KRS_Solution/<name>.lan/.pi` 源是否存在 |
+| `ws.sol.pack` | `{context[,archiveSI]}` → `{name,zip_b64,files}` | **stored-zip**（手写 CRC32+local header+central dir+EOCD）打包方案。每方案条目 `<archiveSI>/<name>.lan|.pi` + `<archiveSI>/<name>/objects/<SI>.txt`——**lan/pi 源 + 16 个档案对象组全量**，zip 可移植/解压重载 |
+
+**档案对象组槽链**（`SvcWsArchiveObjects`，与 `SolutionArchiveReadFromFolder` 同链）：
+`archiveSI` → `SA_SIM(39)`→InfoSI → `{SA_SBRQAFM(9)→FMapSI, SA_SARQAFM(10)→SMapSI, SA_SRPI/SLIPI/SLOPI/SRCI(11/13/25/15)→PrmSI[4]}` → `{SA_QAFMSMI/SNSI/SILI/SDI(5/6/7/8)→FMI[4]+SMI[4]}`——共 16 对象。
+
+**前端插件 `script-library`**（`plugins/script-library/`）：侧栏面板——语境 SI 输入→刷新列方案→查看 lan/pi→单包/全包下载 zip。

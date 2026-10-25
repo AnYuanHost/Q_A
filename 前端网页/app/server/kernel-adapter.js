@@ -53,6 +53,7 @@ const startedAt = Date.now();
  * 关闭：环境变量 QA_NO_CACHE=1；调 TTL：QA_CACHE_TTL_MS。
  */
 const _cache = new Map();
+const sandboxClients = new Map();   // sandboxId -> service-exchange 客户端
 const CACHE_TTL_MS = Number(process.env.QA_CACHE_TTL_MS || 3000);
 const CACHE_OFF = process.env.QA_NO_CACHE === '1';
 function ttlCache(key, producer) {
@@ -528,13 +529,23 @@ const adapter = {
   async getStatus() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/status');
     if (adapter.mode === 'service') {
-      const r = await serviceExchange.call('service.ping');
+      // ping 有 5~15s 间歇延迟：超时只降级为 kernelAlive=false，
+      // 不让整个 /status 失败（否则仪表盘报加载失败+误标断连，
+      // 而 inspect 等其他 op 明明在工作）。
+      let kernelAlive = false, kernelReply = null;
+      try {
+        const r = await serviceExchange.call('service.ping', {}, { timeoutMs: 12000 });
+        kernelAlive = !!r.ok;
+        kernelReply = r.payload;
+      } catch (e) {
+        kernelReply = String((e && e.message) || e);
+      }
       const units = listTxtUnits();
       return {
         mode: 'service',
         system: '庞杂系统 Q_A 内核',
         snapshot: krsSnapshotLabel(),
-        kernelAlive: r.ok, kernelReply: r.payload,
+        kernelAlive, kernelReply,
         uptimeSec: Math.round((Date.now() - startedAt) / 1000),
         superIndexCount: units.length,
         solutionEntrypoint: 65576,
@@ -725,6 +736,26 @@ const adapter = {
   },
 
   /** 轻量健康检查：探活专用，不扫盘（前端 data-source 的 probe 也走这里） */
+  /** 清空 TTL 缓存：工作区提交/回滚改写 KRS 后调用，使知识库/方案/超索引视图立即反映新数据 */
+  invalidate() {
+    const n = _cache.size;
+    _cache.clear();
+    return { cleared: n };
+  },
+
+  /** 内核服务客户端：主 daemon（默认）或指定沙盒客户端（sandbox 插件注册） */
+  svc(target) {
+    const sx = require('./service-exchange');
+    if (!target || target === 'main') return sx.main;
+    const c = sandboxClients.get(target);
+    if (!c) { const e = new Error(`沙盒不存在或未启动：${target}`); e.code = 404; throw e; }
+    return c;
+  },
+
+  /** 沙盒客户端注册表（sandbox 插件创建/销毁时维护） */
+  registerSandboxClient(id, client) { sandboxClients.set(id, client); },
+  unregisterSandboxClient(id) { sandboxClients.delete(id); },
+
   async getHealth() {
     return {
       ok: true,
@@ -895,6 +926,54 @@ const adapter = {
       superIndexUsed: [65576],
       latencyMs: 0,
     };
+  },
+
+  /* ---- W3 工作区提交链（ws.* 服务 op，service 模式专属） ---- */
+
+  /** 单对象详情 {si,name,size,pairs:[{q,t,v}]} */
+  async getKBaseObject(context, si) {
+    const svc = require('./service-exchange');
+    const r = await svc.call('kbase.object', { context: Number(context), si: Number(si) }, { timeoutMs: 10000 });
+    if (!r || !r.ok) { const e = new Error((r && r.err) || 'object_read_failed'); e.code = 502; throw e; }
+    return { source: 'kernel', ...r.payload };
+  },
+
+  /** 工作区版本/可写状态 {context,offset,writable,version,folder} */
+  async getWsVersion(context) {
+    const svc = require('./service-exchange');
+    const r = await svc.call('ws.version', { context: Number(context) }, { timeoutMs: 8000 });
+    if (!r || !r.ok) { const e = new Error((r && r.err) || 'ws_version_failed'); e.code = 502; throw e; }
+    return { source: 'kernel', ...r.payload };
+  },
+
+  /** 快照清单 [{id}] */
+  async listWsSnapshots(context) {
+    const svc = require('./service-exchange');
+    const r = await svc.call('ws.snapshots', { context: Number(context) }, { timeoutMs: 8000 });
+    if (!r || !r.ok) { const e = new Error((r && r.err) || 'ws_snapshots_failed'); e.code = 502; throw e; }
+    return r.payload || [];
+  },
+
+  /** 受控提交 {context, baseVersion, requestId, ops:[{kind,si?,pairs?}]} */
+  async wsCommit(payload) {
+    const svc = require('./service-exchange');
+    const r = await svc.call('ws.commit', payload, { timeoutMs: 90000 });
+    if (!r) { const e = new Error('service timeout'); e.code = 504; throw e; }
+    if (!r.ok) {
+      const e = new Error(r.err || 'commit_failed');
+      e.code = r.err === 'conflict' ? 409 : 502;
+      e.payload = r.payload;
+      throw e;
+    }
+    return { source: 'kernel', ...r.payload };
+  },
+
+  /** 快照回滚 {context, snapshot} */
+  async wsSnapshotRestore(payload) {
+    const svc = require('./service-exchange');
+    const r = await svc.call('ws.snapshot.restore', payload, { timeoutMs: 60000 });
+    if (!r || !r.ok) { const e = new Error((r && r.err) || 'restore_failed'); e.code = 502; throw e; }
+    return { source: 'kernel', ...r.payload };
   },
 };
 

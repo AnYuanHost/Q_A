@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    庞杂系统 · 内核控制台 — 设计系统
    方向：工业终端风（琥珀磷光）
    主色 amber #f2a93b / 背景 #0b0e11 / 网格 + 噪点氛围
@@ -816,9 +816,9 @@ code {
 /* ---------------- 工作区（工业风 IDE） ---------------- */
 .ide {
   display: grid;
-  grid-template-columns: 52px 280px 1fr;
-  height: calc(100vh - 150px);
-  min-height: 560px;
+  grid-template-columns: 52px 1fr;
+  height: calc(100vh - 52px);
+  min-height: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
@@ -833,6 +833,7 @@ code {
   background: none; color: var(--ink-faint); font-size: 17px; cursor: pointer;
   transition: color 0.2s, background 0.2s, border-color 0.2s;
 }
+.ide-act-sep { width: 26px; height: 1px; background: var(--line); margin: 5px 0; flex-shrink: 0; }
 .ide-act:hover { color: var(--amber); background: rgba(242, 169, 59, 0.08); }
 .ide-act.is-active { color: var(--amber-hot); border-color: rgba(242, 169, 59, 0.4); background: rgba(242, 169, 59, 0.12); }
 
@@ -878,7 +879,7 @@ code {
   padding: 7px 14px; border-radius: 6px 6px 0 0; cursor: pointer;
 }
 .ide-tab.is-active { color: var(--amber-hot); background: var(--bg-panel); border-color: var(--line); }
-.ide-editors { overflow: auto; padding: 12px; }
+.ide-editors { overflow: auto; padding: 6px; }
 .ide-editor { height: 100%; }
 
 .ide-bottom { border-top: 1px solid var(--line); background: #0a0d10; }
@@ -920,7 +921,14 @@ code {
 .sd-del { background: rgba(224, 93, 75, 0.12); color: #f0a99e; }
 .sd-same { color: var(--ink-dim); }
 .flow-root { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------------- 工作区·知识库浏览 ---------------- */
+.browse-grid { display: grid; grid-template-columns: 230px 1fr 300px; gap: 12px; min-height: 480px; }
+.browse-grid .ide-list { max-height: none; overflow: auto; }
+@media (max-width: 1100px) { .browse-grid { grid-template-columns: 1fr; } }
 .dbg-grid { display: grid; grid-template-columns: 1fr 320px; gap: 12px; }
+.dbg-out-head { display: flex; gap: 8px; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; font-size: 12px; color: var(--ink-dim); }
+#dbg-out { min-height: 120px; }
 @media (max-width: 980px) { .dbg-grid { grid-template-columns: 1fr; } }
 
 /* ---------------- 命令面板 ---------------- */
@@ -962,3 +970,42 @@ code {
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 18px rgba(242, 169, 59, 0.25);
   animation: viewIn 0.25s var(--ease);
 }
+
+/* 工作区重组：tabs 上移——ide-body 承载 tabs+columns，side/main 平行 */
+.ide-body { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.ide-columns { flex: 1; display: flex; min-height: 0; }
+.ide-columns .ide-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ide-columns .ide-side { width: 280px; flex-shrink: 0; transition: width 0.2s; }
+.ide-columns .ide-side.collapsed { width: 0; overflow: hidden; border-right: none; }
+.ide-columns .ide-side.collapsed .ide-side-title,
+.ide-columns .ide-side.collapsed .ide-side-body { display: none; }
+/* 标签按钮组悬浮在工作区右缘 */
+.ide-tabs { position: absolute; right: 0; top: 10px; z-index: 6; display: flex;
+  flex-direction: column; gap: 4px; align-items: stretch;
+  background: rgba(10,13,16,0.72); backdrop-filter: blur(6px); border: 1px solid var(--line);
+  border-right: none; border-radius: 8px 0 0 8px; padding: 6px 4px;
+  width: 12px; overflow: hidden; transition: width 0.18s ease, padding 0.18s ease; }
+.ide-tabs:hover, .ide-tabs:focus-within { width: auto; padding: 6px 6px; }
+.ide-tabs .ide-tab { writing-mode: vertical-rl; padding: 8px 5px; }
+#ws-flow, #ws-debug { flex: 1; overflow: auto; min-height: 360px; }
+
+/* 流图/调试覆盖层：占满整个 ide-editors 区域 */
+.ide-editors { position: relative; }
+.ws-overlay { position: absolute; inset: 0; z-index: 4; background: var(--bg-panel);
+  display: flex; flex-direction: column; }
+/* hidden 被 display:flex 覆盖——显式隐藏规则必须存在 */
+.ws-overlay[hidden], #ws-flow[hidden], #ws-debug[hidden], #ws-plugin[hidden], .ws-grid[hidden],
+.ws-toolbar[hidden], .ide-bottom[hidden] { display: none !important; }
+
+/* 工作区紧凑填充：去视图留白，ide 占满可用高度 */
+#view-workspace { padding-top: 6px; margin: 0 calc(-1 * var(--pad)); }
+#view-workspace .ide { border-radius: 8px; }
+
+/* .lan 实时高亮：透明 textarea + 高亮背板（字体/内边距必须一致） */
+.hl-wrap { position: relative; }
+.hl-back { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none;
+  white-space: pre; font: inherit; font-family: var(--mono); font-size: 12px; line-height: 1.55;
+  padding: 10px 12px; color: var(--ink); }
+#ws-lan { position: relative; z-index: 1; background: transparent; color: transparent;
+  caret-color: var(--amber-hot); font-family: var(--mono); font-size: 12px; line-height: 1.55; }
+#ws-lan::selection { background: rgba(242,169,59,0.25); color: transparent; }

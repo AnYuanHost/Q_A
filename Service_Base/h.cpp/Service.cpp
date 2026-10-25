@@ -7,14 +7,22 @@
 #include"KRS_Lib/h.cpp/All_KRS_Lib.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
+#include"ServiceObjectIO.h"
+#include"Solution/h.cpp/All_Solution.h"
 
 #include<Windows.h>
 #include<string>
 #include<vector>
 #include<algorithm>
+#include<atomic>
 
 namespace Q_A {
 	namespace {
+	// ===== 在途请求门闩（前置声明，见路由表段注释）=====
+	// 在途截止时间戳（GetTickCount64 ms）：0=空闲；异常未释放的占用
+	// 最多挂起 30s 后自动失效，防单个坏请求锁死全部服务 op。
+	static std::atomic<unsigned long long> SvcRequestBusyUntil{ 0 };
+	constexpr unsigned long long SvcRequestBusyMs = 30000;
 		// ===== TLV 标签（与类型包类型码一致，见 kernel-service-protocol skill）=====
 		constexpr unsigned char TagEmpty = 0x00;
 		constexpr unsigned char TagBool = 0x01;
@@ -570,10 +578,12 @@ namespace Q_A {
 		std::string Target = RspDir + "\\" + std::to_string(Seq) + ".rsp";
 		std::string Tmp = Target + ".tmp";
 		if (!WriteWholeFile(Tmp, Bytes)) {
+			SvcRequestBusyUntil.store(0);
 			return true;
 		}
 		GetBoolElement(Range) =
 			MoveFileExA(Tmp.c_str(), Target.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+		SvcRequestBusyUntil.store(0);
 		return true;
 	}
 
@@ -652,6 +662,22 @@ namespace Q_A {
 		if (Order.KeySpace != nullptr && Idx < GetEleOrderSize(Order)) {
 			CopyElementFunction(GetEleOrder(Order, Idx), Range);
 		}
+		return true;
+	}
+
+	// OrderItemKeep {序, 索引} → 元素：输入为空序/越界时**不动 Range**
+	// ——Range 槽保留绑定值，写回后语境项还原原样。专供 Loop 的
+	// SvcPackage 槽：无请求轮不清空，在途解法跨轮仍读到在途请求包。
+	bool ServiceOrderItemKeepFunction(Element& Domain, Element& Range)
+	{
+		Element& Order = GetEleOrder(Domain, 0);
+		unsigned int Idx = GetEleOrder(Domain, 1).Size == sizeof(unsigned int) ?
+			GetUIntElement(GetEleOrder(Domain, 1)) : UINT_MAX;
+		if (Order.KeySpace == nullptr || Idx >= GetEleOrderSize(Order)) {
+			return true;
+		}
+		ZeroElementFunction(EmptyElement, Range);
+		CopyElementFunction(GetEleOrder(Order, Idx), Range);
 		return true;
 	}
 
@@ -970,6 +996,7 @@ namespace Q_A {
 	// 数据全部来自已装载内核状态，非文件扫描。
 	bool ServiceKBaseListFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		using namespace CoreKRSManager_Struct;
 
 		Element& Manager = GetEleOrder(Domain, 0);
@@ -1170,6 +1197,7 @@ namespace Q_A {
 	// ({语境SI,对象SI,EES}) 三级翻译；质性序偶表里 SI 质料 → refs。
 	bool ServiceKBaseObjectsFunction(Element& Domain, Element& Range)
 	{
+	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		using namespace EES_Base_Struct;
 
 		unsigned int CtxUInt = GetUIntElement(GetEleOrder(Domain, 0));
@@ -1215,11 +1243,13 @@ namespace Q_A {
 						unsigned int SlotSI = (midI % PageSize) * 3;
 						if (SlotSI >= GetEleOrderSize(Page)) break;
 						Element& ObjSI = GetEleOrder(Page, SlotSI);
-						if (!SuperIndexSetTest(ObjSI, SuperIndexSet)) {
-							continue;
+						if (!SuperIndexSetTest(ObjSI, SuperIndexSet) ||
+							ObjSI.KeySpace == nullptr || ObjSI.Size == 0) {
+							continue;	// 登出残留空槽
 						}
 						SuperIndexToUIntFunction(ObjSI, UIntE);
 						unsigned int SI = GetUIntElement(UIntE);
+						if (SI == 0) continue;
 
 						std::string Name;
 						std::vector<unsigned int> Refs;
@@ -1320,6 +1350,134 @@ namespace Q_A {
 	// Domain = {EES, 内核语境SI}：遍历 EES[EESSubEES] 全部子检索器项，
 	// 输出真实语境注册表 [{si,type,name,objects,totalSize,system,params}]。
 	// params 截断为前 24 个占用对象SI（避免大语境载荷膨胀）。
+
+	// ServiceKBaseObject：Domain = {语境SI UInt, 对象SI UInt, EES}；
+	// Range = TagOrder 对象包 {si,name,size,pairs:[{q:uint,t:"si"|"bytes",v}]}——
+	// 单对象序偶全表读，供前端编辑视图与提交链 diff 使用。
+	bool ServiceKBaseObjectFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		unsigned int CtxUInt = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int ObjUInt = GetUIntElement(GetEleOrder(Domain, 1));
+		Element& EES = GetEleOrder(Domain, 2);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		Element CtxSIEle, ObjSIEle;
+		GetUIntElement(UIntElement) = CtxUInt;
+		UIntToSuperIndexFunction(UIntElement, CtxSIEle);
+		GetUIntElement(UIntElement) = ObjUInt;
+		UIntToSuperIndexFunction(UIntElement, ObjSIEle);
+
+		Element Para3;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, Para3);
+
+		Element ObjEle;
+		ZeroElementFunction(EmptyElement, ObjEle);
+		GetEleOrder(Para3, 0) |= CtxSIEle;
+		GetEleOrder(Para3, 1) |= ObjSIEle;
+		GetEleOrder(Para3, 2) |= EES;
+		try {
+			ReadElementEnvironmentSearcherFunction(Para3, ObjEle);
+		}
+		catch (Element&) {
+			ZeroElementFunction(EmptyElement, ObjEle);
+		}
+
+		std::string Name;
+		unsigned int ObjSize = ObjEle.Size;
+		std::vector<Element> PairStore;
+		if (ObjEle.KeySpace != nullptr &&
+			ElementOrderSetTest(ObjEle, ElementOrderSet) &&
+			GetEleOrderSize(ObjEle) >= 1 &&
+			ElementOrderSetTest(GetEleOrder(ObjEle, 0), ElementOrderSet)) {
+			ObjSize = GetEleOrder(ObjEle, 0).Size;
+			Element& PairTable = GetEleOrder(ObjEle, 0);
+			for (unsigned int P = 0; P < GetEleOrderSize(PairTable); P++) {
+				Element& Pr = GetEleOrder(PairTable, P);
+				if (!ElementOrderSetTest(Pr, ElementOrderSet) ||
+					GetEleOrderSize(Pr) < 2) {
+					continue;
+				}
+				Element& QS = GetEleOrder(Pr, 0);
+				if (QS.KeySpace == nullptr || QS.Size != 3) {	// SuperIndex 恒 3 字节（SetTest 恒真不可用）
+					continue;
+				}
+				SuperIndexToUIntFunction(QS, UIntElement);
+				unsigned int Q = GetUIntElement(UIntElement);
+				Element& Mat = GetEleOrder(Pr, 1);
+
+				if (Q == (ObjUInt & 0xFFFF0000u) + IntentionalitySuperIndex::ShowStream &&
+					Mat.KeySpace != nullptr && Mat.Size > 0) {
+					Name = GbkToUtf8(Mat.KeySpace, Mat.Size);
+				}
+
+				Element QP, MP, It;
+				SvcUIntPkg(Q, QP);
+				Element TU;
+				NewUIntElementFunction(EmptyElement, TU);
+				bool MatIsSI = Mat.KeySpace != nullptr && Mat.Size == 3 &&
+					SuperIndexToUIntFunction(Mat, TU);
+				if (MatIsSI) {
+					Element TP, VP;
+					SvcStrPkgN("si", TP);
+					SvcUIntPkg(GetUIntElement(TU), VP);
+					SvcObjPkg({ {"t",&TP},{"v",&VP} }, MP);
+					ReleaseElementFunction(EmptyElement, TU);
+					ReleaseElementFunction(EmptyElement, TP);
+					ReleaseElementFunction(EmptyElement, VP);
+				}
+				else {
+					Element TP, VP;
+					SvcStrPkgN("bytes", TP);
+					Element C;
+					GetUIntElement(UIntElement) =
+						Mat.KeySpace != nullptr ? Mat.Size : 0;
+					ResizeElementFunction(UIntElement, C);
+					if (Mat.KeySpace != nullptr && Mat.Size > 0) {
+						memcpy_s(C.KeySpace, C.Size, Mat.KeySpace, Mat.Size);
+					}
+					SvcPack(3, C, VP);
+					ReleaseElementFunction(EmptyElement, C);
+					SvcObjPkg({ {"t",&TP},{"v",&VP} }, MP);
+					ReleaseElementFunction(EmptyElement, TP);
+					ReleaseElementFunction(EmptyElement, VP);
+				}
+				ReleaseElementFunction(EmptyElement, TU);
+				SvcObjPkg({ {"q",&QP},{"m",&MP} }, It);
+				PairStore.push_back(It);
+				ReleaseElementFunction(EmptyElement, QP);
+				ReleaseElementFunction(EmptyElement, MP);
+			}
+		}
+
+		Element SiP, NmP, SzP, PsP;
+		SvcUIntPkg(ObjUInt, SiP);
+		SvcStrPkgN(Name, NmP);
+		SvcUIntPkg(ObjSize, SzP);
+		{
+			std::vector<Element*> Its;
+			for (auto& E : PairStore) Its.push_back(&E);
+			SvcArrPkg(Its, PsP);
+		}
+		SvcObjPkg({ {"si",&SiP},{"name",&NmP},{"size",&SzP},{"pairs",&PsP} }, Range);
+		ReleaseElementFunction(EmptyElement, SiP);
+		ReleaseElementFunction(EmptyElement, NmP);
+		ReleaseElementFunction(EmptyElement, SzP);
+		ReleaseElementFunction(EmptyElement, PsP);
+		for (auto& E : PairStore) ReleaseElementFunction(EmptyElement, E);
+
+		ZeroElementFunction(EmptyElement, ObjEle);	// 读视图
+		ReleaseElementFunction(EmptyElement, Para3);
+		ReleaseElementFunction(EmptyElement, CtxSIEle);
+		ReleaseElementFunction(EmptyElement, ObjSIEle);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
 	bool ServiceInspectContextsFunction(Element& Domain, Element& Range)
 	{
 		using namespace EES_Base_Struct;
@@ -1804,6 +1962,284 @@ namespace Q_A {
 		return true;
 	}
 
+	// ===== 服务路由表 =====
+	constexpr unsigned int SvcRouteFlagWrite = 1;
+	constexpr unsigned int SvcRouteFlagInfra = 2;
+
+	// ===== 在途请求门闩 =====
+	// 共享槽（SvcPackage 等）被在途方案跨轮引用，任一时刻只允许
+	// 一个请求在途：认领置位；ServiceRespond 写完响应即释放。工坊
+	// 写类 op 因同一机制天然串行（占用期 RouteFilter 全部拒绝）。
+
+	// {}→Bool：门闩当前状态（busy=true 时 RouteFilter 输出哨兵）。
+	bool ServiceGateBusyFunction(Element& Domain, Element& Range)
+	{
+		(void)Domain;
+		MakeBool(SvcRequestBusyUntil.load() > GetTickCount64(), Range);
+		return true;
+	}
+
+	// {found}→Bool：found 为真即在途置位（C++ 内原子，无读改写竞争）。
+	bool ServiceGateMarkFunction(Element& Domain, Element& Range)
+	{
+		bool Found = ElementOrderSetTest(Domain, ElementOrderSet) &&
+			GetEleOrderSize(Domain) > 0 &&
+			GetEleOrder(Domain, 0).KeySpace != nullptr &&
+			GetEleOrder(Domain, 0).Size != 0 &&
+			GetEleOrder(Domain, 0).KeySpace[0] != 0;
+		if (Found) {
+			SvcRequestBusyUntil.store(GetTickCount64() + SvcRequestBusyMs);
+		}
+		MakeBool(SvcRequestBusyUntil.load() > GetTickCount64(), Range);
+		return true;
+	}
+
+
+	// 档案 SI 段 → 库文件夹（直读通道，同 Prepare 侧 LoadPlanSLM 约定）。
+	inline const char* SvcRouteLibFolder(unsigned int ArchiveSI)
+	{
+		switch (ArchiveSI & 0xFFFF0000) {
+		case 0x20000: return "..\\..\\KRS\\Bootstrap_KRS\\";
+		case 0x70000: return "..\\..\\KRS\\Constant_KRS\\";
+		case 0x90000: return "..\\..\\KRS\\Context_KRS\\";
+		case 0xA0000: return "..\\..\\KRS\\Workshop_KRS\\";
+		}
+		return "..\\..\\KRS\\Service_KRS\\";
+	}
+
+	bool ServiceRouteEntriesRead(std::vector<ServiceRouteEntry>& Out)
+	{
+		Element Obj;
+		if (!SvcObjIO::ReadObjectFile("..\\..\\KRS\\Service_KRS\\524335.txt",
+			Obj)) {
+			return false;
+		}
+		Element Mat;
+		ZeroElementFunction(EmptyElement, Mat);
+		bool Found = SvcObjIO::ObjectReadSlot(Obj,
+			ServiceIntentionalitySuperIndex::ISIOffset +
+				ServiceIntentionalitySuperIndex::CannedData, Mat);
+		if (!Found || Mat.KeySpace == nullptr ||
+			Mat.Size < sizeof(unsigned int)) {
+			ZeroElementFunction(EmptyElement, Mat);
+			ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+			return false;
+		}
+		char* Cur = Mat.KeySpace;
+		char* End = Mat.KeySpace + Mat.Size;
+		unsigned int N = *(unsigned int*)Cur; Cur += 4;
+		for (unsigned int midI = 0; midI < N && Cur < End; midI++) {
+			if (Cur + 4 > End) break;
+			unsigned int NL = *(unsigned int*)Cur; Cur += 4;
+			if (Cur + NL + 8 > End) break;
+			ServiceRouteEntry E;
+			E.Op.assign(Cur, NL);
+			while (!E.Op.empty() && E.Op.back() == '\0') E.Op.pop_back();
+			Cur += NL;
+			E.ArchiveSI = *(unsigned int*)Cur; Cur += 4;
+			E.Flags = *(unsigned int*)Cur; Cur += 4;
+			Out.push_back(E);
+		}
+		ZeroElementFunction(EmptyElement, Mat);
+		ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+		return true;
+	}
+
+	// 物化路由条目 SLM：档案直读（段→文件夹），读不到即弃条。
+	static bool SvcRouteLoadSLM(unsigned int ArchiveSI, Element& SLM)
+	{
+		try {
+			if (SolutionArchiveReadFromFolder(
+				SvcRouteLibFolder(ArchiveSI), ArchiveSI & 0xFFFF0000,
+				ArchiveSI, SLM)) {
+				return true;
+			}
+		}
+		catch (...) {
+		}
+		return false;
+	}
+
+	// 向路由序追加一项 {名, SLM, 标志}：定长序不可长，整体重建扩容。
+	static void SvcRouteAppend(Element& Routes, const char* Name,
+		Element& SLM, unsigned int Flags)
+	{
+		unsigned int OldSize = ElementOrderSetTest(Routes, ElementOrderSet) ?
+			GetEleOrderSize(Routes) : 0;
+		Element U;
+		MakeUInt(OldSize + 1, U);
+		Element NewOrder;
+		UIntNewElementOrderFunction(U, NewOrder);
+		ReleaseElementFunction(EmptyElement, U);
+		for (unsigned int midI = 0; midI < OldSize; midI++) {
+			GetEleOrder(NewOrder, midI) &= GetEleOrder(Routes, midI);
+			ZeroElementFunction(EmptyElement, GetEleOrder(Routes, midI));
+		}
+		Routes &= NewOrder;
+
+		Element Entry;
+		MakeUInt(3, U);
+		UIntNewElementOrderFunction(U, Entry);
+		ReleaseElementFunction(EmptyElement, U);
+		Element NameEl;
+		MakeBytes(Name, (unsigned int)strlen(Name) + 1, NameEl);
+		GetEleOrder(Entry, 0) &= NameEl;
+		GetEleOrder(Entry, 1) &= SLM;
+		Element FlagEl;
+		MakeUInt(Flags, FlagEl);
+		GetEleOrder(Entry, 2) &= FlagEl;
+		GetEleOrder(Routes, OldSize) &= Entry;
+	}
+
+	bool ServiceRouteLoadFunction(Element& Domain, Element& Range)
+	{
+		(void)Domain;
+		ZeroElementFunction(EmptyElement, Range);
+		Element U0;
+		MakeUInt(0, U0);
+		UIntNewElementOrderFunction(U0, Range);
+		ReleaseElementFunction(EmptyElement, U0);
+
+		// 首项固定 ServiceLoop（pair0，BuildKeyed 最后构建）。
+		{
+			Element SLM;
+			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			if (SvcRouteLoadSLM(0x80000 + 40, SLM)) {
+				SvcRouteAppend(Range, "ServiceLoop", SLM, SvcRouteFlagInfra);
+			}
+			else {
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			}
+		}
+		std::vector<ServiceRouteEntry> Entries;
+		ServiceRouteEntriesRead(Entries);
+		for (auto& E : Entries) {
+			Element SLM;
+			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			if (SvcRouteLoadSLM(E.ArchiveSI, SLM)) {
+				SvcRouteAppend(Range, E.Op.c_str(), SLM, E.Flags);
+			}
+			else {
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			}
+		}
+		// 末项固定 ServiceDefault（未知 op 兜底）。
+		{
+			Element SLM;
+			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			if (SvcRouteLoadSLM(0x80000 + 43, SLM)) {
+				SvcRouteAppend(Range, "ServiceDefault", SLM, SvcRouteFlagInfra);
+			}
+			else {
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			}
+		}
+		return true;
+	}
+
+	bool ServiceRouteFilterFunction(Element& Domain, Element& Range)
+	{
+		Element& Routes = GetEleOrder(Domain, 0);
+		// Domain[1] 兼容位（.lan 仍传 WriteBusy 槽）已弃用——门闩直接读
+		// C++ 原子量：槽往返会被并发节点的槽写撕读（Common 槽非锁保护）。
+		bool WriteBusy = SvcRequestBusyUntil.load() > GetTickCount64();
+		// 门闩占用 → 哨兵过滤，本轮全部 op 拒绝（请求留在目录）。
+		if (WriteBusy) {
+			MakeBytes("service.__none__", 19, Range);
+			return true;
+		}
+
+		std::string List;
+		if (ElementOrderSetTest(Routes, ElementOrderSet)) {
+			for (unsigned int midI = 0; midI < GetEleOrderSize(Routes); midI++) {
+				Element& E = GetEleOrder(Routes, midI);
+				if (!ElementOrderSetTest(E, ElementOrderSet) ||
+					GetEleOrderSize(E) < 3) {
+					continue;
+				}
+				Element& F = GetEleOrder(E, 2);
+				unsigned int Flags = F.Size == sizeof(unsigned int) ?
+					GetUIntElement(F) : 0;
+				if (Flags & SvcRouteFlagInfra) continue;
+				if (WriteBusy && (Flags & SvcRouteFlagWrite)) continue;
+				Element& Nm = GetEleOrder(E, 0);
+				if (Nm.KeySpace == nullptr || Nm.Size == 0) continue;
+				std::string EntryOp(Nm.KeySpace, Nm.Size);
+				while (!EntryOp.empty() && EntryOp.back() == '\0')
+					EntryOp.pop_back();
+				if (EntryOp.empty()) continue;
+				if (!List.empty()) List += ',';
+				List += EntryOp;
+			}
+		}
+		// 空过滤语义=不过滤（见 ClaimRequestFileFiltered），必须给哨兵。
+		if (List.empty()) List = "service.__none__";
+		MakeBytes(List.c_str(), (unsigned int)List.size() + 1, Range);
+		return true;
+	}
+
+	bool ServiceRouteMatchFunction(Element& Domain, Element& Range)
+	{
+		Element OpValue;
+		ZeroElementFunction(EmptyElement, OpValue);
+		std::string OpField = "op";
+		ExtractField(GetEleOrder(Domain, 0), OpField, OpValue);
+		std::string Op;
+		if (OpValue.KeySpace != nullptr && OpValue.Size > 0) {
+			Op.assign(OpValue.KeySpace, OpValue.Size);
+			while (!Op.empty() && Op.back() == '\0') Op.pop_back();
+		}
+		ReleaseElementFunction(EmptyElement, OpValue);
+
+		Element& Routes = GetEleOrder(Domain, 1);
+		std::string Hit = "ServiceDefault";
+		if (ElementOrderSetTest(Routes, ElementOrderSet) && !Op.empty()) {
+			for (unsigned int midI = 0; midI < GetEleOrderSize(Routes); midI++) {
+				Element& E = GetEleOrder(Routes, midI);
+				if (!ElementOrderSetTest(E, ElementOrderSet) ||
+					GetEleOrderSize(E) < 3) {
+					continue;
+				}
+				Element& F = GetEleOrder(E, 2);
+				unsigned int Flags = F.Size == sizeof(unsigned int) ?
+					GetUIntElement(F) : 0;
+				if (Flags & SvcRouteFlagInfra) continue;
+				Element& Nm = GetEleOrder(E, 0);
+				if (Nm.KeySpace == nullptr || Nm.Size == 0) continue;
+				std::string EntryOp(Nm.KeySpace, Nm.Size);
+				while (!EntryOp.empty() && EntryOp.back() == '\0')
+					EntryOp.pop_back();
+				if (EntryOp == Op) { Hit = EntryOp; break; }
+			}
+		}
+		MakeBytes(Hit.c_str(), (unsigned int)Hit.size() + 1, Range);
+		return true;
+	}
+
+	bool ServiceRouteDomainFunction(Element& Domain, Element& Range)
+	{
+		Element& Routes = GetEleOrder(Domain, 1);
+		unsigned int N = ElementOrderSetTest(Routes, ElementOrderSet) ?
+			GetEleOrderSize(Routes) : 0;
+		Element U;
+		MakeUInt(1 + N * 2 + 2, U);
+		UIntNewElementOrderFunction(U, Range);
+		ReleaseElementFunction(EmptyElement, U);
+		GetEleOrder(Range, 0) |= GetEleOrder(Domain, 0);
+		for (unsigned int midI = 0; midI < N; midI++) {
+			Element& E = GetEleOrder(Routes, midI);
+			if (!ElementOrderSetTest(E, ElementOrderSet) ||
+				GetEleOrderSize(E) < 2) {
+				continue;
+			}
+			GetEleOrder(Range, 1 + midI * 2) |= GetEleOrder(E, 0);
+			GetEleOrder(Range, 2 + midI * 2) |= GetEleOrder(E, 1);
+		}
+		GetEleOrder(Range, 1 + N * 2) |= GetEleOrder(Domain, 2);
+		GetEleOrder(Range, 2 + N * 2) |= GetEleOrder(Domain, 3);
+		return true;
+	}
+
 }
 extern "C" {
 	__declspec(dllexport) Q_A::Map ServicePack(
@@ -1820,6 +2256,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceFieldFunction);
 	__declspec(dllexport) Q_A::Map ServiceOrderItem(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceOrderItemFunction);
+	__declspec(dllexport) Q_A::Map ServiceOrderItemKeep(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceOrderItemKeepFunction);
 	__declspec(dllexport) Q_A::Map ServiceFieldEq(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceFieldEqFunction);
 	__declspec(dllexport) Q_A::Map ServiceResponseMake(
@@ -1834,12 +2272,26 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceKBaseListFunction);
 	__declspec(dllexport) Q_A::Map ServiceKBaseObjects(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceKBaseObjectsFunction);
-	__declspec(dllexport) Q_A::Map ServiceInspectContexts(
+		__declspec(dllexport) Q_A::Map ServiceKBaseObject(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceKBaseObjectFunction);
+__declspec(dllexport) Q_A::Map ServiceInspectContexts(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectContextsFunction);
 	__declspec(dllexport) Q_A::Map ServiceInspectQFlow(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectQFlowFunction);
 	__declspec(dllexport) Q_A::Map ServiceInspectMachine(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectMachineFunction);
+	__declspec(dllexport) Q_A::Map ServiceRouteLoad(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceRouteLoadFunction);
+	__declspec(dllexport) Q_A::Map ServiceRouteFilter(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceRouteFilterFunction);
+	__declspec(dllexport) Q_A::Map ServiceRouteMatch(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceRouteMatchFunction);
+	__declspec(dllexport) Q_A::Map ServiceRouteDomain(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceRouteDomainFunction);
+	__declspec(dllexport) Q_A::Map ServiceGateBusy(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceGateBusyFunction);
+	__declspec(dllexport) Q_A::Map ServiceGateMark(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceGateMarkFunction);
 }
 
 

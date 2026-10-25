@@ -1,4 +1,4 @@
-#include"Intentionality_Manager.h"
+﻿#include"Intentionality_Manager.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"I_O/h.cpp/All_I_O.h"
@@ -546,6 +546,16 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
+		// 流完整性校验：区间数若超出流可容纳上限即垃圾值，
+		// 每区间至少 2 项 x (4B 偏移 + SI 3B) = 14B。防止死循环。
+		if (Domain.KeySpace == nullptr || Domain.Size < sizeof(unsigned int)) {
+			return false;
+		}
+		if (*(unsigned int*)Domain.KeySpace >
+			(Domain.Size - sizeof(unsigned int)) / (2 * (sizeof(unsigned int) + 3))) {
+			return false;
+		}
+
 		GetUIntElement(GetEleOrder(Range, 0)) = *(unsigned int*)Domain.KeySpace;
 
 		GetUIntElement(UIntElement) = sizeof(unsigned int);
@@ -1002,7 +1012,17 @@ namespace Q_A {
 		Element UIntOffset;
 		NewUIntElementFunction(EmptyElement, UIntOffset);
 
-		GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)) = *(unsigned int*)Domain.KeySpace;
+		// 流完整性校验：PageNumber 取自流前4字节——旧版/异构对象读出的
+		// 垃圾值会导致数十亿次分配循环。每页至少占 4B 数 + SI(3B) = 7B。
+		if (Domain.KeySpace == nullptr || Domain.Size < sizeof(unsigned int)) {
+			return false;
+		}
+		unsigned int PageN = *(unsigned int*)Domain.KeySpace;
+		if (PageN > (Domain.Size - sizeof(unsigned int)) / (sizeof(unsigned int) + 3)) {
+			return false;
+		}
+
+		GetUIntElement(GetEleOrder(Range, ISIManager_PageNumber)) = PageN;
 
 		UIntNewElementOrderFunction(GetEleOrder(Range, ISIManager_PageNumber), GetEleOrder(Range, ISIManager_PageOrder));
 
