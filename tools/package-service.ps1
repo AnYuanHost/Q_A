@@ -27,7 +27,7 @@ foreach ($exe in 'Service_Base.exe','Bootstrap_Base.exe','Constant_Base.exe','Co
 foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Context_Base.dll','Workshop_Base.dll') {
     $f = Join-Path $Root "x64\Debug\$dll"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Debug\"; Write-Host "  + $dll" } }
 Write-Host "== KRS data =="
-foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS','Context_KRS','Workshop_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
+foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS','Context_KRS','Workshop_KRS','Assist_KRS','MaterialType_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
 foreach ($d in 'KRS_Solution','KRS_Base','KRS_Base_Adam','KRS_Base_Eve','Obsidian') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
 Write-Host "  + KRS\Service_Exchange (empty)"
@@ -60,6 +60,7 @@ node server\server.js
 @'
 @echo off
 rem One-click: kernel + web (two windows) + open browser
+call "%~dp0stop-kernel.cmd"
 start "Q_A Kernel Service" /min cmd /k "%~dp0start-kernel.cmd"
 del /q "%~dp0..\webapp\app\data\server-port.txt" 2>nul
 timeout /t 2 /nobreak >nul

@@ -193,7 +193,6 @@ namespace Q_A {
 				{ "assist.kb.create",         0xB0000 + 47, 1 },
 				{ "assist.kb.unregister",     0xB0000 + 47, 1 },
 				{ "assist.kb.load",           0xB0000 + 47, 1 },
-				{ "kbase.dirs",               0xB0000 + 47, 1 },
 				{ "kb.obj.create",            0xB0000 + 47, 1 },
 				{ "kb.obj.remove",            0xB0000 + 47, 1 },
 				{ "kb.obj.put",               0xB0000 + 47, 1 },
