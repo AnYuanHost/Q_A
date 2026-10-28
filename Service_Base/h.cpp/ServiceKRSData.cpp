@@ -45,14 +45,17 @@ namespace Q_A {
 		constexpr bool EnableSolutionArchive = true;
 		unsigned int LibEndSI = ISIOffset + ObjectEnd;
 		if (EnableSolutionArchive) {
-			const char* PlanNames[7] = {
+			const char* PlanNames[8] = {
 				"ServiceInspireLoop", "ServicePing", "ServiceEcho", "ServiceDefault",
-				"ServiceShutdown", "ServiceInspectQFlow", "ServiceInspectMachine" };
+				"ServiceShutdown", "ServiceInspectQFlow", "ServiceInspectMachine",
+				"SvcLoopPost" };
+			// SvcLoopKey（164140）专属父任务海报——头槽 +0x100 避开
+			// 档案带/路由表占用区。
 			unsigned int ArchiveBase = ISIOffset + 40;
 			unsigned int CursorSI = ISIOffset + ObjectEnd + 1;
 			bool PlanOk = true;
 
-			for (unsigned int midP = 0; midP < 7 && PlanOk; midP++) {
+			for (unsigned int midP = 0; midP < 8 && PlanOk; midP++) {
 				Element SLM;
 				bool Compiled = false;
 				try {
@@ -102,7 +105,7 @@ namespace Q_A {
 					NewUIntElementFunction(EmptyElement, ArcSI);
 					NewUIntElementFunction(EmptyElement, CurSI);
 					GetUIntElement(ISIOff) = ISIOffset;
-					GetUIntElement(ArcSI) = ArchiveBase + midP;
+					GetUIntElement(ArcSI) = midP < 7 ? ArchiveBase + midP : ISIOffset + 0x100;
 					GetUIntElement(CurSI) = CursorSI;
 
 					GetEleOrder(Domain, 0) |= ISIOff;
@@ -141,6 +144,7 @@ namespace Q_A {
 					}
 					CursorSI = GetUIntElement(CurSI);
 					if (PlanOk) LibEndSI = CursorSI - 1;
+					if (PlanOk && ISIOffset + 0x100 > LibEndSI) LibEndSI = ISIOffset + 0x100;
 
 					ReleaseElementFunction(EmptyElement, BoolOut);
 					ZeroElementFunction(EmptyElement, GetEleOrder(Domain, 3));
@@ -177,6 +181,25 @@ namespace Q_A {
 				{ "service.inspect.qflow",    ISIOffset + 45, 0 },
 				{ "service.inspect.machine",  ISIOffset + 46, 0 },
 				{ "ws.echo",                  0xA0000 + 40, 0 },
+				{ "ws.dbgdemo",               0xA0000 + 43, 0 },
+				{ "ws.dbgsolo",               0xA0000 + 44, 0 },
+				{ "assist.echo",              0xB0000 + 40, 1 },
+				{ "assist.register",          0xB0000 + 41, 1 },
+				{ "assist.unregister",        0xB0000 + 42, 1 },
+				{ "assist.post",              0xB0000 + 44, 1 },
+				{ "service.post",             ISIOffset + 119, 1 },
+				{ "workshop.post",            0xA0000 + 63, 1 },
+				{ "assist.task",              0xB0000 + 41, 1 },
+				{ "assist.kb.create",         0xB0000 + 46, 1 },
+				{ "assist.kb.unregister",     0xB0000 + 46, 1 },
+				{ "assist.kb.load",           0xB0000 + 46, 1 },
+				{ "kbase.dirs",               0xB0000 + 46, 1 },
+				{ "kb.obj.create",            0xB0000 + 46, 1 },
+				{ "kb.obj.remove",            0xB0000 + 46, 1 },
+				{ "kb.obj.put",               0xB0000 + 46, 1 },
+				{ "kb.obj.slot.remove",       0xB0000 + 46, 1 },
+				{ "service.task",             ISIOffset + 41, 1 },
+				{ "workshop.task",            0xA0000 + 40, 1 },
 			};
 			constexpr unsigned int RouteN =
 				sizeof(Routes) / sizeof(Routes[0]);
@@ -701,4 +724,410 @@ namespace Q_A {
 	}
 
 	Map ServiceGenerateKRSData(&NullElementSet, &NullElementSet, ServiceGenerateKRSDataFunction);
+
+	// ===== 辅助知识库（Assist_KRS, 0xB0000）数据对象生成 =====
+	// 1) 4 个脚本方案重归档（档案槽固定 +40/+41/+42/+44——路由表引用）；
+	// 2) 本库 ISID(720899)/首页(720897) 区间覆盖到 LibEndSI（旧区间漏
+	//    0xB0015-0xB001C 伴随对象与 0xB0028 档案槽）；
+	// 3) 内核侧登记链对象 65638-65641 + 字典 65558 追加登记项 + 内核
+	//    ISID(65539)/首页(65537) 末区间尾扩展——使 LoadCoreKRSManagement
+	//    挂载时 Assist 与其余库一并完成加载。纯脚本库无 DLL 信息槽。幂等。
+	bool AssistGenerateKRSDataFunction(Element& Domain, Element& Range)
+	{
+		const std::string LibFolder = "..\\..\\KRS\\Assist_KRS\\";
+		const std::string KernelFolder = "..\\..\\KRS\\KRS_Base\\";
+		constexpr unsigned int AOffset = 0xB0000;
+		(void)Domain; (void)Range;
+
+		CreateDirectoryA("..\\..\\KRS\\Assist_KRS", nullptr);
+
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+
+		// ===== 0. Assist 方案重归档 =====
+		{
+			const struct { const char* Name; unsigned int Archive; }
+				Plans[] = {
+				{ "AssistEcho",       AOffset + 40 },
+				{ "AssistRegister",   AOffset + 41 },
+				{ "AssistUnregister", AOffset + 42 },
+				{ "AssistTaskPost",   AOffset + 45 },
+				{ "AssistKBOp",       AOffset + 46 },
+				{ "AssistPost",       AOffset + 44 },
+			};
+			unsigned int CursorSI = AOffset + 48;	// 伴随对象区（预留带 +29..+47）
+			unsigned int LibEndSI = AOffset + 0x7A;
+			bool PlanOk = true;
+
+			for (unsigned int midP = 0; midP < 5 && PlanOk; midP++) {
+				Element SLM;
+				bool Compiled = false;
+				try {
+					Element Address, FstreamElement, StringElement;
+					NewFstreamFunction(EmptyElement, FstreamElement);
+					NewStringFunction(EmptyElement, StringElement);
+
+					std::string LanPath = std::string("..\\..\\KRS\\Data\\KRS_Solution\\") +
+						Plans[midP].Name + ".lan";
+					GetStringElement(StringElement) = LanPath.c_str();
+					StringToStreamFunction(StringElement, Address);
+					OpenFstreamFunction(Address, FstreamElement);
+					NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+					FstreamConstructSolutionLanguageExplainManagerMapFunction(FstreamElement, SLM);
+					CloseFstreamFunction(EmptyElement, FstreamElement);
+					ReleaseElementFunction(EmptyElement, Address);
+
+					std::string PiPath = std::string("..\\..\\KRS\\Data\\KRS_Solution\\") +
+						Plans[midP].Name + ".pi";
+					GetStringElement(StringElement) = PiPath.c_str();
+					StringToStreamFunction(StringElement, Address);
+					OpenFstreamFunction(Address, FstreamElement);
+					FstreamConstructSolutionParameterInformationFunction(FstreamElement, SLM);
+					CloseFstreamFunction(EmptyElement, FstreamElement);
+					ReleaseElementFunction(EmptyElement, Address);
+
+					ReleaseStringFunction(EmptyElement, StringElement);
+					ReleaseFstreamFunction(EmptyElement, FstreamElement);
+					SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(EmptyElement, SLM);
+					Compiled = true;
+				}
+				catch (...) {
+					Compiled = false;
+				}
+
+				if (!Compiled) {
+					std::cout << "  [archive] compile failed: " << Plans[midP].Name << std::endl;
+				}
+				if (Compiled) {
+					Element Domain2, UU, ISIOff, ArcSI, CurSI, NameStream, FolderEl, BoolOut;
+					NewUIntElementFunction(EmptyElement, UU);
+					GetUIntElement(UU) = 6;
+					UIntNewElementOrderFunction(UU, Domain2);
+					ReleaseElementFunction(EmptyElement, UU);
+
+					NewUIntElementFunction(EmptyElement, ISIOff);
+					NewUIntElementFunction(EmptyElement, ArcSI);
+					NewUIntElementFunction(EmptyElement, CurSI);
+					GetUIntElement(ISIOff) = AOffset;
+					GetUIntElement(ArcSI) = Plans[midP].Archive;
+					GetUIntElement(CurSI) = CursorSI;
+
+					GetEleOrder(Domain2, 0) |= ISIOff;
+					GetEleOrder(Domain2, 1) |= ArcSI;
+					GetEleOrder(Domain2, 2) |= CurSI;
+					GetEleOrder(Domain2, 3) |= SLM;
+
+					{
+						Element NU;
+						NewUIntElementFunction(EmptyElement, NU);
+						unsigned int NameLen = (unsigned int)strlen(Plans[midP].Name) + 1;
+						GetUIntElement(NU) = NameLen;
+						ResizeElementFunction(NU, NameStream);
+						memcpy_s(NameStream.KeySpace, NameLen, Plans[midP].Name, NameLen);
+						ReleaseElementFunction(EmptyElement, NU);
+					}
+					GetEleOrder(Domain2, 4) |= NameStream;
+
+					{
+						Element NU;
+						NewUIntElementFunction(EmptyElement, NU);
+						unsigned int FolderLen = (unsigned int)LibFolder.size() + 1;
+						GetUIntElement(NU) = FolderLen;
+						ResizeElementFunction(NU, FolderEl);
+						memcpy_s(FolderEl.KeySpace, FolderLen, LibFolder.c_str(), FolderLen);
+						ReleaseElementFunction(EmptyElement, NU);
+					}
+					GetEleOrder(Domain2, 5) |= FolderEl;
+
+					NewBoolElementFunction(EmptyElement, BoolOut);
+					SolutionArchiveWriteObjectsFunction(Domain2, BoolOut);
+					PlanOk = GetBoolElement(BoolOut);
+					if (!PlanOk) {
+						std::cout << "  [archive] write failed: " << Plans[midP].Name
+							<< " cursor=" << CursorSI << std::endl;
+					}
+					CursorSI = GetUIntElement(CurSI);
+					if (PlanOk && CursorSI - 1 > LibEndSI) LibEndSI = CursorSI - 1;
+
+					ReleaseElementFunction(EmptyElement, BoolOut);
+					ZeroElementFunction(EmptyElement, GetEleOrder(Domain2, 3));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Domain2, 4));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Domain2, 5));
+					ReleaseElementFunction(EmptyElement, Domain2);
+					ReleaseElementFunction(EmptyElement, ISIOff);
+					ReleaseElementFunction(EmptyElement, ArcSI);
+					ReleaseElementFunction(EmptyElement, CurSI);
+					ReleaseElementFunction(EmptyElement, NameStream);
+					ReleaseElementFunction(EmptyElement, FolderEl);
+				}
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			}
+			if (!PlanOk) {
+				std::cout << "Assist solution archive generation failed." << std::endl;
+			}
+			else {
+				std::cout << "  [assist archive] LibEndSI=" << LibEndSI << std::endl;
+			}
+
+			// ===== 1. 修 Assist 首页(720897)/ISID(720899) 区间 → {0xB0000, LibEndSI} =====
+			const unsigned int AQ_CannedData = AOffset + 2;
+			{
+				// 720897 首页 EmptyOrder：[u32 区间数=1][页SI][{begin,end}]
+				Element Obj;
+				if (ReadObjectFile(LibFolder + "720897.txt", Obj)) {
+					Element PageSI, BeginSI, EndSI;
+					MakeSI(AOffset + 1, PageSI);
+					MakeSI(AOffset, BeginSI);
+					MakeSI(LibEndSI, EndSI);
+					GetUIntElement(U) = sizeof(unsigned int) + (sizeof(unsigned int) + PageSI.Size) +
+						(sizeof(unsigned int) + BeginSI.Size) * 2;
+					Element Mat;
+					ResizeElementFunction(U, Mat);
+					char* Cur = Mat.KeySpace;
+					*(unsigned int*)Cur = 1; Cur += 4;
+					*(unsigned int*)Cur = PageSI.Size; Cur += 4;
+					memcpy_s(Cur, PageSI.Size, PageSI.KeySpace, PageSI.Size); Cur += PageSI.Size;
+					*(unsigned int*)Cur = BeginSI.Size; Cur += 4;
+					memcpy_s(Cur, BeginSI.Size, BeginSI.KeySpace, BeginSI.Size); Cur += BeginSI.Size;
+					*(unsigned int*)Cur = EndSI.Size; Cur += 4;
+					memcpy_s(Cur, EndSI.Size, EndSI.KeySpace, EndSI.Size);
+					ReleaseElementFunction(EmptyElement, PageSI);
+					ReleaseElementFunction(EmptyElement, BeginSI);
+					ReleaseElementFunction(EmptyElement, EndSI);
+					ObjectPutSlot(Obj, AQ_CannedData, Mat);
+					WriteObjectFile(LibFolder + "720897.txt", Obj);
+					ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+				}
+
+				// 720899 ISID：[u32 区间数=1][{begin,end}]
+				Element Obj2;
+				if (ReadObjectFile(LibFolder + "720899.txt", Obj2)) {
+					Element BeginSI, EndSI;
+					MakeSI(AOffset, BeginSI);
+					MakeSI(LibEndSI, EndSI);
+					GetUIntElement(U) = sizeof(unsigned int) +
+						(sizeof(unsigned int) + BeginSI.Size) * 2;
+					Element Mat;
+					ResizeElementFunction(U, Mat);
+					char* Cur = Mat.KeySpace;
+					*(unsigned int*)Cur = 1; Cur += 4;
+					*(unsigned int*)Cur = BeginSI.Size; Cur += 4;
+					memcpy_s(Cur, BeginSI.Size, BeginSI.KeySpace, BeginSI.Size); Cur += BeginSI.Size;
+					*(unsigned int*)Cur = EndSI.Size; Cur += 4;
+					memcpy_s(Cur, EndSI.Size, EndSI.KeySpace, EndSI.Size);
+					ReleaseElementFunction(EmptyElement, BeginSI);
+					ReleaseElementFunction(EmptyElement, EndSI);
+					ObjectPutSlot(Obj2, AQ_CannedData, Mat);
+					WriteObjectFile(LibFolder + "720899.txt", Obj2);
+					ReleaseIntentionalityObjectFunction(EmptyElement, Obj2);
+				}
+			}
+		}
+
+		// ===== 2. 内核侧登记链对象 65638-65641（无 DLL 信息槽）=====
+		const unsigned int KQ_ShowStream = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::ShowStream;
+		const unsigned int KQ_CannedData = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+		const unsigned int KQ_StartInfo = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDExecuteInformation;
+		const unsigned int KQ_Folder = IntentionalitySuperIndex::ISIOffset + 53;		// 65589
+		const unsigned int KQ_Relative = IntentionalitySuperIndex::ISIOffset + 54;	// 65590
+
+		const unsigned int EntrySI = 65638;
+		const unsigned int StartInfoSI = 65639;
+		const unsigned int FolderSI = 65640;
+		const unsigned int RelativeSI = 65641;
+
+		// 幂等探测：65558 字典已含登记项 65638 即视为内核侧已完整生成
+		{
+			Element Obj;
+			if (!ReadObjectFile(KernelFolder + "65558.txt", Obj)) return false;
+
+			Element Mat;
+			ZeroElementFunction(EmptyElement, Mat);
+			if (ObjectReadSlot(Obj, KQ_CannedData, Mat)) {
+				Element EntrySIEle;
+				MakeSI(EntrySI, EntrySIEle);
+				bool Registered = StreamContainsElement(Mat, EntrySIEle);
+				ReleaseElementFunction(EmptyElement, EntrySIEle);
+				ZeroElementFunction(EmptyElement, Mat);
+				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+				if (Registered) {
+					ReleaseElementFunction(EmptyElement, U);
+					return true;
+				}
+			}
+			else {
+				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+				return false;
+			}
+		}
+
+		// 65638 入口：{ShowStream→名, 65557→启动信息SI}
+		{
+			Element Obj;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			Element Q, V;
+			MakeSI(KQ_ShowStream, Q);
+			MakeGBKStream(L"辅助知识库", V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			MakeSI(KQ_StartInfo, Q);
+			MakeSI(StartInfoSI, V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			if (!WriteObjectFile(KernelFolder + "65638.txt", Obj)) return false;
+			ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+		}
+
+		// 65639 启动信息：{ShowStream→名, 65589→文件夹实例, 65590→相对地址实例}
+		{
+			Element Obj;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			Element Q, V;
+			MakeSI(KQ_ShowStream, Q);
+			MakeGBKStream(L"辅助知识库启动信息", V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			MakeSI(KQ_Folder, Q);
+			MakeSI(FolderSI, V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			MakeSI(KQ_Relative, Q);
+			MakeSI(RelativeSI, V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			if (!WriteObjectFile(KernelFolder + "65639.txt", Obj)) return false;
+			ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+		}
+
+		// 65640 文件夹信息：{CannedData→绝对文件夹地址}
+		{
+			Element Obj;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			Element Q, V;
+			MakeSI(KQ_CannedData, Q);
+			MakeStream("..\\..\\KRS\\Assist_KRS", V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			MakeSI(KQ_ShowStream, Q);
+			MakeGBKStream(L"辅助知识库文件夹地址信息", V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			if (!WriteObjectFile(KernelFolder + "65640.txt", Obj)) return false;
+			ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+		}
+
+		// 65641 相对地址信息：{CannedData→SIID 文件名}
+		{
+			Element Obj;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			Element Q, V;
+			MakeSI(KQ_CannedData, Q);
+			MakeStream("720899.txt", V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			MakeSI(KQ_ShowStream, Q);
+			MakeGBKStream(L"辅助知识库相对地址信息", V);
+			ObjectAddPair(Obj, Q, V);
+			ReleaseElementFunction(EmptyElement, Q);
+			if (!WriteObjectFile(KernelFolder + "65641.txt", Obj)) return false;
+			ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+		}
+
+		// ===== 3. 内核 ISID(65539) / 首页(65537) 末区间尾扩展到 65641 =====
+		{
+			const char* Names[2] = { "65539.txt", "65537.txt" };
+			for (unsigned int midI = 0; midI < 2; midI++) {
+				Element Obj;
+				if (!ReadObjectFile(KernelFolder + Names[midI], Obj)) return false;
+
+				Element Mat;
+				ZeroElementFunction(EmptyElement, Mat);
+				if (!ObjectReadSlot(Obj, KQ_CannedData, Mat)) {
+					ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+					return false;
+				}
+
+				Element NewEndSI;
+				MakeSI(65641, NewEndSI);
+
+				char* Cur = Mat.KeySpace + sizeof(unsigned int);
+				char* LastElem = Cur;
+				while (Cur + sizeof(unsigned int) <= Mat.KeySpace + Mat.Size) {
+					LastElem = Cur;
+					Cur += sizeof(unsigned int) + *(unsigned int*)Cur;
+				}
+				if (LastElem == Mat.KeySpace + sizeof(unsigned int) ||
+					NewEndSI.Size != *(unsigned int*)LastElem) {
+					ReleaseElementFunction(EmptyElement, NewEndSI);
+					ZeroElementFunction(EmptyElement, Mat);
+					ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+					return false;
+				}
+
+				Element LastView;
+				LastView.Size = *(unsigned int*)LastElem;
+				LastView.KeySpace = LastElem + sizeof(unsigned int);
+				Element LastUInt;
+				NewUIntElementFunction(EmptyElement, LastUInt);
+				SuperIndexToUIntFunction(LastView, LastUInt);
+				ZeroElementFunction(EmptyElement, LastView);
+				if (GetUIntElement(LastUInt) >= 65641) {
+					ReleaseElementFunction(EmptyElement, LastUInt);
+					ReleaseElementFunction(EmptyElement, NewEndSI);
+					ZeroElementFunction(EmptyElement, Mat);
+					ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+					continue;
+				}
+				ReleaseElementFunction(EmptyElement, LastUInt);
+
+				memcpy_s(LastElem + sizeof(unsigned int), NewEndSI.Size,
+					NewEndSI.KeySpace, NewEndSI.Size);
+				ReleaseElementFunction(EmptyElement, NewEndSI);
+
+				Element MatCopy;
+				CopyElementFunction(Mat, MatCopy);
+				ZeroElementFunction(EmptyElement, Mat);
+				ObjectPutSlot(Obj, KQ_CannedData, MatCopy);
+				if (!WriteObjectFile(KernelFolder + Names[midI], Obj)) return false;
+				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+			}
+		}
+
+		// ===== 4. 内核字典 65558 CannedData 追加登记项 65638（最后一步）=====
+		{
+			Element Obj;
+			if (!ReadObjectFile(KernelFolder + "65558.txt", Obj)) return false;
+
+			Element Mat;
+			ZeroElementFunction(EmptyElement, Mat);
+			if (!ObjectReadSlot(Obj, KQ_CannedData, Mat)) {
+				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+				return false;
+			}
+
+			Element EntrySIEle;
+			MakeSI(EntrySI, EntrySIEle);
+
+			unsigned int OldSize = Mat.Size;
+			GetUIntElement(U) = OldSize + sizeof(unsigned int) + EntrySIEle.Size;
+			Element NewMat;
+			ResizeElementFunction(U, NewMat);
+			memcpy_s(NewMat.KeySpace, NewMat.Size, Mat.KeySpace, OldSize);
+			*(unsigned int*)NewMat.KeySpace = *(unsigned int*)Mat.KeySpace + 1;
+			char* Cur = NewMat.KeySpace + OldSize;
+			*(unsigned int*)Cur = EntrySIEle.Size; Cur += 4;
+			memcpy_s(Cur, EntrySIEle.Size, EntrySIEle.KeySpace, EntrySIEle.Size);
+			ReleaseElementFunction(EmptyElement, EntrySIEle);
+			ZeroElementFunction(EmptyElement, Mat);
+
+			ObjectPutSlot(Obj, KQ_CannedData, NewMat);
+			if (!WriteObjectFile(KernelFolder + "65558.txt", Obj)) return false;
+			ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+		}
+
+		ReleaseElementFunction(EmptyElement, U);
+		return true;
+	}
+
+	Map AssistGenerateKRSData(&NullElementSet, &NullElementSet, AssistGenerateKRSDataFunction);
 }

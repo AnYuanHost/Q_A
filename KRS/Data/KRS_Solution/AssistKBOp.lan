@@ -1,0 +1,27 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+	ServiceField
+	( SvcPackage OpName )
+	OpField
+	Tractable
+
+	ServiceField
+	( SvcPackage ParamsName )
+	SvcParams
+	TraUntractable
+
+	AssistKBOp
+	( OpField SvcParams )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	Done
+	TraUntractable
+}
