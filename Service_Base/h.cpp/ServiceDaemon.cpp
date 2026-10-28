@@ -879,6 +879,8 @@ namespace {
 	}
 
 	// 读档案对象的方案名（ShowStream=ISIOffset+4 名流）；失败空串。
+	std::string SvcGbkToUtf8(const std::string& S);
+
 	std::string SvcWsArchiveName(const std::string& Folder,
 		unsigned int Offset, unsigned int ArchiveSI)
 	{
@@ -896,7 +898,7 @@ namespace {
 		}
 		ZeroElementFunction(EmptyElement, Mat);
 		ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
-		return Out;
+		return SvcGbkToUtf8(Out);
 	}
 
 	// CRC32（IEEE 802.3）——zip 打包用。
@@ -1789,7 +1791,7 @@ namespace Q_A {
 						ReleaseElementFunction(EmptyElement, B);
 					}
 					UIntPkg(SvcWsVersionRead(LI.Folder), VP);
-					StrPkgN(LI.Folder, FP);
+					StrPkgN(SvcGbkToUtf8(LI.Folder), FP);
 					ObjPkg({ {"context",&CP},{"offset",&OP},{"writable",&WP},
 						{"version",&VP},{"folder",&FP} }, PayPkg);
 					ReleaseElementFunction(EmptyElement, CP);
@@ -2333,7 +2335,7 @@ namespace Q_A {
 					if (!Compiled) {
 						Ok = false; Err = "compile_failed";
 						Element EP, FP, SP;
-						StrPkgN(CErr, EP);
+						StrPkgN(SvcGbkToUtf8(CErr), EP);
 						UIntPkg(FN, FP);
 						UIntPkg(SN, SP);
 						ObjPkg({ {"error",&EP},{"firstNodes",&FP},{"secondNodes",&SP} }, PayPkg);
@@ -2852,7 +2854,7 @@ namespace Q_A {
 
 						Element DP, FP, OP, RP, MP, EP2, NP;
 						StrPkgN(Bn, DP);
-						StrPkgN(F, FP);
+						StrPkgN(SvcGbkToUtf8(F), FP);
 						UIntPkg(0, OP);
 						UIntPkg(1, RP);
 						UIntPkg(Mnt ? 1u : 0u, MP);
@@ -3031,8 +3033,8 @@ namespace Q_A {
 						Element SP, LP;
 						UIntPkg(GetEleOrder(Rng, 1).KeySpace != nullptr ?
 							GetUIntElement(GetEleOrder(Rng, 1)) : 0, SP);
-						StrPkgN(GetEleOrder(Rng, 2).KeySpace != nullptr ?
-							std::string(GetEleOrder(Rng, 2).KeySpace) : "", LP);
+						StrPkgN(SvcGbkToUtf8(GetEleOrder(Rng, 2).KeySpace != nullptr ?
+							std::string(GetEleOrder(Rng, 2).KeySpace) : ""), LP);
 						ObjPkg({ {"seq",&SP},{"line",&LP} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, SP);
 						ReleaseElementFunction(EmptyElement, LP);
@@ -3067,8 +3069,8 @@ namespace Q_A {
 					Element SP, LP;
 					UIntPkg(GetEleOrder(Rng, 1).KeySpace != nullptr ?
 						GetUIntElement(GetEleOrder(Rng, 1)) : 0, SP);
-					StrPkgN(GetEleOrder(Rng, 2).KeySpace != nullptr ?
-						std::string(GetEleOrder(Rng, 2).KeySpace) : "", LP);
+					StrPkgN(SvcGbkToUtf8(GetEleOrder(Rng, 2).KeySpace != nullptr ?
+						std::string(GetEleOrder(Rng, 2).KeySpace) : ""), LP);
 					ObjPkg({ {"lastSeq",&SP},{"lines",&LP} }, PayPkg);
 					ReleaseElementFunction(EmptyElement, SP);
 					ReleaseElementFunction(EmptyElement, LP);

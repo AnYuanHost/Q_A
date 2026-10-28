@@ -15,9 +15,12 @@
 #include<vector>
 #include<algorithm>
 #include<atomic>
+#include<map>
 
 namespace Q_A {
 	namespace {
+	constexpr unsigned int SvcRouteFlagWrite = 1;
+	constexpr unsigned int SvcRouteFlagInfra = 2;
 	// ===== 在途请求门闩（前置声明，见路由表段注释）=====
 	// 在途截止时间戳（GetTickCount64 ms）：0=空闲；异常未释放的占用
 	// 最多挂起 30s 后自动失效，防单个坏请求锁死全部服务 op。
@@ -362,7 +365,7 @@ namespace Q_A {
 	// Allowed 为空 = 不过滤（认领任意 op）。不匹配时保留文件给其他消费者。
 	bool ClaimRequestFileFiltered(const std::string& Path, Element& Package,
 		const std::string& Allowed)
-	{
+{
 		std::string Data;
 		if (!ReadWholeFile(Path, Data)) {
 			return false;
@@ -501,7 +504,7 @@ namespace Q_A {
 					std::string PathCopy = Path;
 					MakeBytes(PathCopy.c_str(), (unsigned int)PathCopy.size() + 1,
 						GetEleOrder(Range, 2));
-					return true;
+		return true;
 				}
 				ReleaseElementFunction(EmptyElement, Package);
 			}
@@ -673,7 +676,8 @@ namespace Q_A {
 		Element& Order = GetEleOrder(Domain, 0);
 		unsigned int Idx = GetEleOrder(Domain, 1).Size == sizeof(unsigned int) ?
 			GetUIntElement(GetEleOrder(Domain, 1)) : UINT_MAX;
-		if (Order.KeySpace == nullptr || Idx >= GetEleOrderSize(Order)) {
+		if (Order.KeySpace == nullptr || Idx >= GetEleOrderSize(Order) ||
+			NullElementSetTest(GetEleOrder(Order, Idx), NullElementSet)) {
 			return true;
 		}
 		ZeroElementFunction(EmptyElement, Range);
@@ -1686,7 +1690,7 @@ namespace Q_A {
 			std::string Id = "n" + std::to_string(A);
 			Element IdP, LbP, StP, StxP, AdP, N;
 			SvcStrPkgN(Id, IdP);
-			SvcStrPkgN(Label, LbP);
+			SvcStrPkgN(GbkToUtf8(Label.data(), (unsigned int)Label.size()), LbP);
 			SvcStrPkg(StateName[State], (unsigned int)strlen(StateName[State]), StP);
 			SvcStrPkgN(StateText[State], StxP);
 			SvcUIntPkg(A, AdP);
@@ -1699,14 +1703,24 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, StxP);
 			ReleaseElementFunction(EmptyElement, AdP);
 
-			// NextAddress 链 → edge
-			Element& NextEle = GetEleOrder(Node, NextAddress);
-			if (NextEle.KeySpace != nullptr && NextEle.Size == sizeof(unsigned int)) {
-				unsigned int Next = GetUIntElement(NextEle);
-				if (Next != UINT_MAX && Next < End) {
+			// 图拓扑边：PostQuestionOrder 序偶 {后继地址, 端口索引} —— 正规
+			// 问答流图边（NextAddress 是状态链表指针，非图边——此前误作
+			// 边渲染，致执行中节点与首个待前驱节点间断裂呈并行假象）。
+			Element& PostOrd = GetEleOrder(Node, PostQuestionOrder);
+			if (ElementOrderSetTest(PostOrd, ElementOrderSet)) {
+				unsigned int OSize = GetEleOrderSize(PostOrd);
+				for (unsigned int midO = 0; midO + 1 < OSize; midO += 2) {
+					Element& Tgt = GetEleOrder(PostOrd, midO);
+					if (Tgt.KeySpace == nullptr || Tgt.Size != sizeof(unsigned int)) {
+						continue;
+					}
+					unsigned int TgtAddr = GetUIntElement(Tgt);
+					if (TgtAddr == UINT_MAX || TgtAddr >= End) {
+						continue;
+					}
 					Element FP, TP, E;
 					SvcStrPkgN(Id, FP);
-					SvcStrPkgN("n" + std::to_string(Next), TP);
+					SvcStrPkgN("n" + std::to_string(TgtAddr), TP);
 					SvcObjPkg({ {"from",&FP},{"to",&TP} }, E);
 					EStore.push_back(E);
 					ReleaseElementFunction(EmptyElement, FP);
@@ -1902,7 +1916,8 @@ namespace Q_A {
 								UStP);
 							SvcStrPkgN(PDStateText[PDState], UTxP);
 							SvcUIntPkg(NodeAddr, NdP);
-							SvcStrPkgN(NodeLabel, NlP);
+							SvcStrPkgN(GbkToUtf8(NodeLabel.data(),
+								(unsigned int)NodeLabel.size()), NlP);
 							SvcObjPkg({ {"id",&IdP},{"state",&UStP},
 								{"stateText",&UTxP},{"node",&NdP},
 								{"nodeLabel",&NlP} }, U);
@@ -1963,8 +1978,6 @@ namespace Q_A {
 	}
 
 	// ===== 服务路由表 =====
-	constexpr unsigned int SvcRouteFlagWrite = 1;
-	constexpr unsigned int SvcRouteFlagInfra = 2;
 
 	// ===== 在途请求门闩 =====
 	// 共享槽（SvcPackage 等）被在途方案跨轮引用，任一时刻只允许
@@ -2003,6 +2016,7 @@ namespace Q_A {
 		case 0x70000: return "..\\..\\KRS\\Constant_KRS\\";
 		case 0x90000: return "..\\..\\KRS\\Context_KRS\\";
 		case 0xA0000: return "..\\..\\KRS\\Workshop_KRS\\";
+		case 0xB0000: return "..\\..\\KRS\\Assist_KRS\\";
 		}
 		return "..\\..\\KRS\\Service_KRS\\";
 	}

@@ -157,6 +157,7 @@
 
   /* ── 详情（对象槽表 + 编辑） ── */
 
+  const gbkDec = typeof TextDecoder !== 'undefined' ? new TextDecoder('gbk') : null;
   function slotText(m) {
     if (!m) return '—';
     if (m.t === 'si') return `SI ${m.v}`;
@@ -165,6 +166,11 @@
       const bytes = atob(v);
       // GBK 字节尽量可读化（可打印 ASCII 直出，否则 hex）
       if (/^[\x20-\x7e]+$/.test(bytes)) return bytes;
+      if (gbkDec) {
+        const u8 = Uint8Array.from(bytes, (c) => c.charCodeAt(0));
+        const t = gbkDec.decode(u8);
+        if (!t.includes('�')) return t.replace(/\0+$/, '');
+      }
       return Array.from(bytes).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
     } catch { return v.slice(0, 80); }
   }
