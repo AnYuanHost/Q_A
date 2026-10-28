@@ -1120,6 +1120,20 @@ namespace {
 	}
 
 	// 对象包字段（TagOrder 序偶表内）取字符串 / UInt。
+
+	std::string SvcGbkToUtf8(const std::string& S)
+	{
+		if (S.empty()) return "";
+		int WLen = MultiByteToWideChar(936, 0, S.c_str(), (int)S.size(), nullptr, 0);
+		if (WLen <= 0) return S;
+		std::wstring W(WLen, 0);
+		MultiByteToWideChar(936, 0, S.c_str(), (int)S.size(), &W[0], WLen);
+		int ULen = WideCharToMultiByte(CP_UTF8, 0, W.c_str(), WLen, nullptr, 0, nullptr, nullptr);
+		if (ULen <= 0) return S;
+		std::string U(ULen, 0);
+		WideCharToMultiByte(CP_UTF8, 0, W.c_str(), WLen, &U[0], ULen, nullptr, nullptr);
+		return U;
+	}
 	std::string SvcWsObjStr(Element& Pkg, const char* Key)
 	{
 		Element* V = ObjField(Pkg, Key);
@@ -2843,7 +2857,7 @@ namespace Q_A {
 						UIntPkg(1, RP);
 						UIntPkg(Mnt ? 1u : 0u, MP);
 						UIntPkg(EU, EP2);
-						StrPkgN(N, NP);
+						StrPkgN(SvcGbkToUtf8(N), NP);
 						Element R;
 						ObjPkg({ {"dir",&DP},{"folder",&FP},{"offset",&OP},
 							{"registered",&RP},{"mounted",&MP},{"entry",&EP2},{"name",&NP} }, R);
