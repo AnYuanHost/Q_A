@@ -897,7 +897,7 @@ code {
   padding: 7px 14px; border-radius: 6px 6px 0 0; cursor: pointer;
 }
 .ide-tab.is-active { color: var(--amber-hot); background: var(--bg-panel); border-color: var(--line); }
-.ide-editors { overflow: auto; padding: 6px; }
+.ide-editors { overflow: hidden; padding: 6px; }
 .ide-editor { height: 100%; }
 
 .ide-bottom { border-top: 1px solid var(--line); background: #0a0d10; }
@@ -1040,3 +1040,5 @@ code {
 .ws-btn-danger { color: #e05555; border: 1px solid rgba(224,85,85,.5); }
 .ws-btn-danger:hover { background: rgba(224,85,85,.15); }
 .ws-btn-disabled, .ws-btn:disabled { opacity: .4; cursor: not-allowed; color: var(--ink-faint); }
+
+#ws-plugin:not([hidden]), #ws-debug:not([hidden]), #ws-overlay:not([hidden]) { display: flex; flex-direction: column; }

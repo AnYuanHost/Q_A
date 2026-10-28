@@ -172,24 +172,18 @@ function renderWorkspace() {
 
   // 脚本视图切换：编辑器内嵌 编辑/流图/调试 三态（qa-tab-open 复用懒渲染）
   function wsView(mode) {
-    // 整个编辑区切换：overlay 覆盖全部 .ide-editor；内部 flow/debug 二选一
+    // 覆盖层切换：debug/插件视图（流图界面已移除）
     const ov = document.getElementById('ws-overlay');
-    const flow = document.getElementById('ws-flow');
     const dbg = document.getElementById('ws-debug');
     if (ov) ov.hidden = mode === 'edit';
-    if (flow) flow.hidden = mode !== 'flow';
     if (dbg) dbg.hidden = mode !== 'debug';
     if (mode !== 'edit') {
       window.dispatchEvent(new CustomEvent('qa-tab-open', { detail: mode }));
     }
   }
   let wsMode = 'edit';
-  const _vf = document.getElementById('ws-view-flow');
-  if (_vf) _vf.addEventListener('click', () => { wsMode = wsMode === 'flow' ? 'edit' : 'flow'; wsView(wsMode); });
   const _vd = document.getElementById('ws-view-debug');
   if (_vd) _vd.addEventListener('click', () => { wsMode = 'debug'; wsView(wsMode); });
-  const _fb = document.getElementById('ws-flow-back');
-  if (_fb) _fb.addEventListener('click', () => { wsMode = 'edit'; wsView(wsMode); });
   const _pb = document.getElementById('ws-plugin-back');
   if (_pb) _pb.addEventListener('click', () => {
     const ov = document.getElementById('ws-overlay'); if (ov) ov.hidden = true;

@@ -182,7 +182,6 @@
                   <button class="ws-btn ws-btn-small" id="ws-btn-complete" type="button">整理</button>
                   <button class="ws-btn ws-btn-small" id="ws-btn-draft-save" type="button">存草稿</button>
                   <button class="ws-btn ws-btn-small" id="ws-btn-draft-load" type="button">恢复草稿</button>
-                  <button class="ws-btn ws-btn-small" id="ws-view-flow" type="button">视图:流图</button>
                   <button class="ws-btn ws-btn-small" id="ws-view-debug" type="button">调试</button>
                   <span class="ws-hint">工作区脚本编辑（草稿不写入内核，提交链后续接通）</span>
                 </div>
@@ -212,20 +211,14 @@
               </div>
 
               <div class="ws-overlay" id="ws-overlay" hidden>
-<div id="ws-flow" hidden style="flex:1;display:flex;flex-direction:column;flex:1">
-                  <div class="ws-toolbar">
-                    <button class="ws-btn ws-btn-small" id="ws-flow-back" type="button">← 返回脚本</button>
-                  </div>
-                  <div id="flow-root" class="flow-root" style="flex:1"></div>
-                </div>
-                <div id="ws-plugin" hidden style="flex:1;display:flex;flex-direction:column;flex:1">
+<div id="ws-plugin" hidden style="flex:1">
                   <div class="ws-toolbar">
                     <button class="ws-btn ws-btn-small" id="ws-plugin-back" type="button">← 返回</button>
                     <span id="ws-plugin-title" class="ws-hint"></span>
                   </div>
                   <div id="ws-plugin-body" style="flex:1;overflow:auto"></div>
                 </div>
-                <div id="ws-debug" hidden style="flex:1;display:flex;flex-direction:column;flex:1">
+                <div id="ws-debug" hidden style="flex:1">
                   <div class="ws-toolbar">
                     <button class="ws-btn ws-btn-small" id="ws-debug-back" type="button">← 返回脚本</button>
                   </div>
