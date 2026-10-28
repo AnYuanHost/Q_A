@@ -20,6 +20,7 @@
   let selEntry = null;
   let curEntries = [];
   let objDetail = null;   // 当前选中对象的 {si,name,pairs:[{q,m:{t,v}}]}
+  let editIdx = -1;       // 正在编辑的属性行（-1 无 / 索引 / 'new'）
 
   async function svcCall(op, params) {
     const r = await fetch('/api/v1/svc', {
@@ -147,7 +148,7 @@
       : '<div class="ide-item ide-empty">无对象</div>';
     box.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => {
       selEntry = curEntries.find((x) => String(x.id) === d.dataset.id) || null;
-      objDetail = null;
+      objDetail = null; editIdx = -1;
       renderObjects(); openDetail();
     }));
   }
@@ -183,25 +184,41 @@
     if (!selBase) { box.innerHTML = '<div class="ide-hint">选择左侧知识库</div>'; return; }
     if (selEntry) {
       const canEdit = !!(selBase.registered && selBase.mounted);
-      const rows = (objDetail && objDetail.pairs || []).map((p, i) =>
-        `<div class="ide-item"><b>q ${esc(p.q)}</b><span>${esc(slotText(p.m))}` +
-        (canEdit ? ` <u class="kb-op" data-del-slot="${i}" data-q="${esc(p.q)}">删槽</u>` : '') +
-        `</div>`).join('');
+      const pairs = (objDetail && objDetail.pairs) || [];
+      const propRow = (i, p) => {
+        if (canEdit && editIdx === i) {
+          const matTxt = p && p.m ? (slotText(p.m) === '质料信息非标准格式' ? '' : slotText(p.m)) : '';
+          return `<div class="ide-item br-prop-edit">` +
+            `<b><input class="plug-input plug-input-sm" id="br-pe-q" value="${esc(p ? p.q : '')}" placeholder="质性超索引"/></b>` +
+            `<span><input class="plug-input plug-input-sm" id="br-pe-m" value="${esc(matTxt)}" placeholder="质料（按字符串处理）"/>` +
+            `<u class="kb-op" id="br-pe-save">保存</u><u class="kb-op" id="br-pe-cancel">取消</u></span></div>`;
+        }
+        return `<div class="ide-item${canEdit ? ' br-prop' : ''}"${canEdit ? ` data-pi="${i}"` : ''}>` +
+          `<b>q ${esc(p.q)}</b><span>${esc(slotText(p.m))}` +
+          (canEdit ? ` <u class="kb-op" data-del-prop data-q="${esc(p.q)}">移除</u>` : '') + `</span></div>`;
+      };
+      const rows = pairs.map((p, i) => propRow(i, p)).join('') +
+        (canEdit && editIdx === 'new' ? propRow('new', null) : '');
       box.innerHTML =
-        `<div class="ide-stat">对象 ${esc(selEntry.id)}` +
-        (canEdit ? ` <u class="kb-op" id="br-obj-del">删对象</u> <u class="kb-op" id="br-slot-add">置槽</u>` : '') +
+        `<div class="ide-stat">对象 ${esc(selEntry.id)} · ${esc((objDetail && objDetail.name) || selEntry.name || '—')}` +
+        (canEdit ? ` <u class="kb-op" id="br-prop-add">新增属性</u> <u class="kb-op" id="br-obj-del">删对象</u>` : '') +
         `</div>` +
-        `<div class="ide-list" style="max-height:none">` +
-        `<div class="ide-item"><b>名称</b><span>${esc((objDetail && objDetail.name) || selEntry.name || '—')}</span></div>` +
-        (rows || '<div class="ide-item"><b>—</b><span>（无槽位/未读取）</span></div>') +
+        `<div class="ide-list" style="flex:1;min-height:0;overflow:auto">` +
+        (rows || '<div class="ide-item"><b>—</b><span>（无属性）</span></div>') +
         `</div>`;
       if (canEdit) {
+        const add = $('#br-prop-add');
+        if (add) add.addEventListener('click', () => { editIdx = 'new'; renderDetail(); });
         const del = $('#br-obj-del');
         if (del) del.addEventListener('click', objRemove);
-        const add = $('#br-slot-add');
-        if (add) add.addEventListener('click', slotPut);
-        box.querySelectorAll('[data-del-slot]').forEach((d) =>
-          d.addEventListener('click', () => slotRemove(Number(d.dataset.q))));
+        box.querySelectorAll('[data-del-prop]').forEach((d) =>
+          d.addEventListener('click', (ev) => { ev.stopPropagation(); slotRemove(Number(d.dataset.q)); }));
+        box.querySelectorAll('[data-pi]').forEach((d) =>
+          d.addEventListener('dblclick', () => { editIdx = Number(d.dataset.pi); renderDetail(); }));
+        const save = $('#br-pe-save');
+        if (save) save.addEventListener('click', propSave);
+        const cancel = $('#br-pe-cancel');
+        if (cancel) cancel.addEventListener('click', () => { editIdx = -1; renderDetail(); });
       }
       return;
     }
@@ -268,6 +285,33 @@
     } catch (e) { status('置槽失败：' + e.message); }
   }
 
+  // 质性超索引可检索校验：仅查当前知识库对象清单（跨域检索待补充）
+  function qualityRetrievable(q) {
+    if (curEntries.some((e) => Number(e.id) === q)) return true;
+    const pairs = (objDetail && objDetail.pairs) || [];
+    return pairs.some((p) => Number(p.q) === q);   // 已存在的槽位质性放行
+  }
+
+  // 属性保存（双击编辑/新增）：先置新槽，质性变更再删旧槽；质料按字符串处理
+  async function propSave() {
+    const oldP = (editIdx === 'new') ? null : (objDetail.pairs || [])[editIdx];
+    const newQ = Number($('#br-pe-q').value.trim());
+    const newM = $('#br-pe-m').value;
+    if (!Number.isInteger(newQ) || newQ <= 0) { status('质性超索引须为正整数'); return; }
+    if (!qualityRetrievable(newQ)) {
+      status('质性超索引在当前知识库内不可检索（暂不支持跨域检索）'); return;
+    }
+    try {
+      await svcCall('kb.obj.put', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: newQ, data: newM });
+      if (oldP && Number(oldP.q) !== newQ) {
+        await svcCall('kb.obj.slot.remove', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: Number(oldP.q) });
+      }
+      editIdx = -1;
+      status('属性已保存');
+      await openDetail();
+    } catch (e) { status('保存失败：' + e.message); }
+  }
+
   async function slotRemove(q) {
     if (!confirm(`删除质性 ${q} 槽？`)) return;
     try {
@@ -281,7 +325,7 @@
 
   async function openBase(b) {
     try {
-      selBase = b; selEntry = null; objDetail = null;
+      selBase = b; selEntry = null; objDetail = null; editIdx = -1;
       // 已挂载库取语境对象清单；未登记库直接扫文件不可行则空表
       if (b.mounted && b.context != null) {
         const r = await svcCall('kbase.objects', { context: b.context });

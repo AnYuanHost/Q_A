@@ -1042,3 +1042,5 @@ code {
 .ws-btn-disabled, .ws-btn:disabled { opacity: .4; cursor: not-allowed; color: var(--ink-faint); }
 
 #ws-plugin:not([hidden]), #ws-debug:not([hidden]), #ws-overlay:not([hidden]) { display: flex; flex-direction: column; }
+.br-prop { cursor: text; }
+.br-prop-edit input { display: block; width: 100%; margin: 2px 0; }
