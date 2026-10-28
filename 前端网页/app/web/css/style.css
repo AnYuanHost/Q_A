@@ -941,8 +941,12 @@ code {
 .flow-root { display: flex; flex-direction: column; gap: 8px; }
 
 /* ---------------- 工作区·知识库浏览 ---------------- */
-.browse-grid { display: grid; grid-template-columns: 230px 1fr 300px; gap: 12px; min-height: 480px; }
-.browse-grid .ide-list { max-height: none; overflow: auto; }
+.browse-grid { display: grid; grid-template-columns: 230px 1fr 300px; gap: 12px; height: 100%; min-height: 0; }
+.browse-grid .intent-col { overflow: hidden; min-height: 0; }
+.browse-grid .ide-list { max-height: none; flex: 1; min-height: 0; overflow: auto; }
+.ide-editor[data-tab="browse"] { height: 100%; }
+.ide-editor[data-tab="browse"] .flow-root { height: 100%; }
+.ide-editor[data-tab="script"]:not([hidden]) { display: flex; flex-direction: column; }
 @media (max-width: 1100px) { .browse-grid { grid-template-columns: 1fr; } }
 .dbg-grid { display: grid; grid-template-columns: 1fr 320px; gap: 12px; }
 .dbg-out-head { display: flex; gap: 8px; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; font-size: 12px; color: var(--ink-dim); }

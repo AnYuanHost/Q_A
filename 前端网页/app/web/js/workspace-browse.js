@@ -63,7 +63,7 @@
       '  </div>' +
       '  <div class="intent-col">' +
       '    <div class="intent-toolbar"><span class="ide-hint">属性栏</span></div>' +
-      '    <div id="br-detail" style="display:flex;flex-direction:column;height:100%;overflow:auto"></div>' +
+      '    <div id="br-detail" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto"></div>' +
       '  </div>' +
       '</div>';
     root.querySelector('#br-refresh').addEventListener('click', load);
