@@ -179,19 +179,19 @@ namespace {
 
 	void RunSvcEngineGuarded()
 	{
-		__try {
-			SvcEngineRaw();
-			fputs("[ENG] recursion returned", stderr);
+		while (gEngineDriven && gSvcEngineP != nullptr) {
+			__try {
+				SvcEngineRaw();
+			}
+			__except (SvcEngineFilter(GetExceptionCode(), GetExceptionInformation())) {
+				fprintf(stderr, "[ENG] SEH crash code=0x%08X addr=%p\n",
+					gEngineCrashCode, gEngineCrashAddr);
+				fflush(stderr);
+				break;
+			}
+			// 空闲返回（PDZ_End）不等于退役：让出时间片后重驱动。
+			Sleep(1);
 		}
-		__except (SvcEngineFilter(GetExceptionCode(), GetExceptionInformation())) {
-			char B[160];
-			_snprintf_s(B, sizeof(B), _TRUNCATE, "[ENG] SEH crash code=0x%08X addr=%p",
-				gEngineCrashCode, gEngineCrashAddr);
-			fputs(B, stderr);
-		}
-		fflush(stderr);
-		// engine exited or crashed: yield engine-owned ops back to
-		// host dispatch so ping/echo/shutdown keep being served.
 		gSvcEngineP = nullptr;
 		gEngineDriven = false;
 	}
@@ -508,9 +508,11 @@ namespace {
 		bool Ok = false;
 		try {
 			SelectUniversalMapSearcherOrderFunction(Pair, Sel);
+			fprintf(stderr, "[UMS] %s sel=%p\r\n", Name, (void*)Sel.KeySpace);
 			if (Sel.KeySpace != nullptr) {
 				Map& M = *(Map*)Sel.KeySpace;
 				Ok = M.MapActive != nullptr && M.MapActive(Dom, Out);
+				fprintf(stderr, "[UMS] %s active=%d\r\n", Name, (int)Ok);
 			}
 		}
 		catch (...) {
@@ -2263,6 +2265,18 @@ namespace Q_A {
 				bool Mounted = KbDomainP != nullptr && CtxU != 0 &&
 					SvcWsLibInfo(GetEleOrder(*KbDomainP, 3), CtxU, LI);
 				if (!Mounted) {
+					// direct folder/offset path: archive into a data-type KB
+					// that has no mounted context (e.g. Assist_KRS).
+					Element RePrm;
+					SvcField(Req, "params", RePrm);
+					std::string DF = SvcWsStrParam(RePrm, "kbFolder");
+					unsigned int DO = SvcWsUIntParam(RePrm, "kbOffset", 0);
+					ReleaseElementFunction(EmptyElement, RePrm);
+					if (!DF.empty() && DO != 0 && (DO & 0xFFFFu) == 0) {
+						LI.Offset = DO; LI.Folder = DF; LI.Mounted = true; Mounted = true;
+					}
+				}
+				if (!Mounted) {
 					Ok = false; Err = "context_not_mounted";
 					Element EmptyP;
 					EmptyOrderPkg(EmptyP);
@@ -2325,13 +2339,13 @@ namespace Q_A {
 						// 归档：档案槽自动/指定（offset+40..47），伴随对象自最大 SI+1 起
 						unsigned int Arch = ArchReq;
 						if (Arch == 0) {
-							for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 47; S++) {
+							for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 127; S++) {
 								if (!SvcWsFileExists(LI.Folder + "/" +
 									std::to_string(S) + ".txt")) { Arch = S; break; }
 							}
 						}
 						unsigned int Cursor = SvcWsMaxSI(LI.Folder) + 1;
-						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 47 ||
+						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 127 ||
 							SvcWsFileExists(LI.Folder + "/" +
 							std::to_string(Arch) + ".txt");
 						if (Arch == 0 || BadSI) {
@@ -2482,6 +2496,473 @@ namespace Q_A {
 					ReleaseElementFunction(EmptyElement, Dom);
 				}
 			}
+			else if (Op == "assist.kb.create") {
+				// {name,folder,offset,relative?,dll?} → {created,entry}：
+				// 指定地址新建数据型知识库（WorkshopKRSCreate 骨架）→
+				// 非交互内核登记（入口对象+启动信息链）→ 依赖优先挂载 → 字典落盘。
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Fd = SvcWsStrParam(ParamsOut, "folder");
+				std::string Nm = SvcWsStrParam(ParamsOut, "name");
+				std::string Rel = SvcWsStrParam(ParamsOut, "relative");
+				std::string Dll = SvcWsStrParam(ParamsOut, "dll");
+				unsigned int Off = SvcWsUIntParam(ParamsOut, "offset", 0);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				// offset 省略(0) → 扫全部库目录已用段，取首个空闲 0x10000 段。
+				if (Off == 0) {
+					std::set<unsigned int> UsedSegs;
+					for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
+						std::string Dir = "..\\..\\KRS\\" + D + "\\";
+						WIN32_FIND_DATAA Fd2;
+						HANDLE H = FindFirstFileA((Dir + "*.txt").c_str(), &Fd2);
+						if (H != INVALID_HANDLE_VALUE) {
+							do {
+								unsigned int V = (unsigned int)atoi(Fd2.cFileName);
+								if (V >= 0x10000u) UsedSegs.insert(V & 0xFFFF0000u);
+							} while (FindNextFileA(H, &Fd2));
+							FindClose(H);
+						}
+					}
+					for (unsigned int Seg = 0x20000u; Seg < 0xFF0000u; Seg += 0x10000u) {
+						if (!UsedSegs.count(Seg)) { Off = Seg; break; }
+					}
+				}
+				if (Rel.empty()) Rel = std::to_string(Off + 3) + ".txt";
+
+				bool Collide = false;
+				if (!Fd.empty() && Off != 0 && (Off & 0xFFFFu) == 0 && Off > 0x10000u) {
+					// 段冲突检查：任一已存在库目录含 <Off>.txt/<Off+3>.txt 即冲突。
+					for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
+						std::string Dir = "..\\..\\KRS\\" + D + "\\";
+						if (GetFileAttributesA((Dir + std::to_string(Off) + ".txt").c_str()) != INVALID_FILE_ATTRIBUTES ||
+							GetFileAttributesA((Dir + std::to_string(Off + 3) + ".txt").c_str()) != INVALID_FILE_ATTRIBUTES) {
+							Collide = true;
+							break;
+						}
+					}
+				}
+
+				if (KbDomainP == nullptr || Fd.empty() || Nm.empty() || Off == 0 ||
+					(Off & 0xFFFFu) != 0 || Off <= 0x10000u || Collide) {
+					Ok = false;
+					Err = KbDomainP == nullptr ? "kernel_not_loaded" :
+						Collide ? "offset_collide" : "bad_params";
+					Element EmptyP;
+					EmptyOrderPkg(EmptyP);
+					PayPkg &= EmptyP;
+				}
+				else {
+					// a) 骨架：WorkshopKRSCreate {文件夹流, 偏移, 名流} → Bool。
+					Element Dom, Rng, U;
+					MakeUIntE(3, U);
+					UIntNewElementOrderFunction(U, Dom);
+					ReleaseElementFunction(EmptyElement, U);
+					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Dom, 0));
+					MakeUIntE(Off, GetEleOrder(Dom, 1));
+					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Dom, 2));
+					ZeroElementFunction(EmptyElement, Rng);
+					bool R2 = SvcUMSCall("WorkshopKRSCreate", Dom, Rng) &&
+						Rng.KeySpace != nullptr && GetBoolElement(Rng);
+					ZeroElementFunction(EmptyElement, Rng);
+					ReleaseElementFunction(EmptyElement, Dom);
+
+					if (!R2) {
+						Ok = false; Err = "kb_create_failed";
+						Element EmptyP;
+						EmptyOrderPkg(EmptyP);
+						PayPkg &= EmptyP;
+					}
+					else {
+						// b) 内核登记：Range = {名流(GBK), 文件夹流, 相对地址流,
+						//    Dll地址流, 回填UInt}。
+						Element Prms, U5;
+						MakeUIntE(5, U5);
+						UIntNewElementOrderFunction(U5, Prms);
+						ReleaseElementFunction(EmptyElement, U5);
+
+						// UTF-8 名 → UTF-16 → GBK 名流。
+						std::wstring WNm;
+						{
+							int WLen = MultiByteToWideChar(CP_UTF8, 0,
+								Nm.c_str(), (int)Nm.size(), nullptr, 0);
+							if (WLen > 0) {
+								WNm.resize(WLen);
+								MultiByteToWideChar(CP_UTF8, 0,
+									Nm.c_str(), (int)Nm.size(), &WNm[0], WLen);
+							}
+						}
+						if (!WNm.empty()) {
+							SvcObjIO::MakeGBKStream(WNm.c_str(), GetEleOrder(Prms, 0));
+						}
+						else {
+							MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1,
+								GetEleOrder(Prms, 0));
+						}
+						MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Prms, 1));
+						MakeBytesE(Rel.c_str(), (unsigned int)Rel.size() + 1, GetEleOrder(Prms, 2));
+						MakeBytesE(Dll.c_str(), (unsigned int)Dll.size() + 1, GetEleOrder(Prms, 3));
+						MakeUIntE(0, GetEleOrder(Prms, 4));
+
+						bool R3 = false;
+						try {
+							R3 = CoreKRSRegisterServiceFunction(Environment, Prms);
+						}
+						catch (Element&) {
+						}
+						unsigned int EntryU =
+							GetEleOrder(Prms, 4).KeySpace != nullptr ?
+							GetUIntElement(GetEleOrder(Prms, 4)) : 0;
+						ReleaseElementFunction(EmptyElement, Prms);
+
+						if (!R3 || EntryU == 0) {
+							Ok = false; Err = "kb_register_failed";
+							Element EmptyP;
+							EmptyOrderPkg(EmptyP);
+							PayPkg &= EmptyP;
+						}
+						else {
+							Element BP, EP;
+							MakeBoolE(true, BP);
+							UIntPkg(EntryU, EP);
+							ObjPkg({ {"created",&BP},{"entry",&EP} }, PayPkg);
+							ReleaseElementFunction(EmptyElement, BP);
+							ReleaseElementFunction(EmptyElement, EP);
+						}
+					}
+				}
+			}
+			else if (Op == "assist.kb.unregister") {
+				// {entry} → {unregistered}：运行时语境卸载 → 入口链递归注销 →
+				// 字典/管理器摘除 → 字典落盘；库文件夹保留。
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				if (KbDomainP == nullptr || EntryU == 0) {
+					Ok = false;
+					Err = KbDomainP == nullptr ? "kernel_not_loaded" : "bad_params";
+					Element EmptyP;
+					EmptyOrderPkg(EmptyP);
+					PayPkg &= EmptyP;
+				}
+				else {
+					Element Prms, U2;
+					MakeUIntE(2, U2);
+					UIntNewElementOrderFunction(U2, Prms);
+					ReleaseElementFunction(EmptyElement, U2);
+					MakeUIntE(EntryU, GetEleOrder(Prms, 0));
+					MakeBoolE(false, GetEleOrder(Prms, 1));
+
+					bool R2 = false;
+					try {
+						R2 = CoreKRSUnregisterServiceFunction(Environment, Prms);
+					}
+					catch (Element&) {
+					}
+					bool Done = R2 &&
+						GetEleOrder(Prms, 1).KeySpace != nullptr &&
+						GetBoolElement(GetEleOrder(Prms, 1));
+					ReleaseElementFunction(EmptyElement, Prms);
+
+					if (!Done) {
+						Ok = false; Err = "kb_unregister_failed";
+						Element EmptyP;
+						EmptyOrderPkg(EmptyP);
+						PayPkg &= EmptyP;
+					}
+					else {
+						Element BP;
+						MakeBoolE(true, BP);
+						Pack(1, BP, PayPkg);
+						ReleaseElementFunction(EmptyElement, BP);
+					}
+				}
+			}
+			else if (Op == "assist.kb.load") {
+				// {entry}→已登记项挂载；{folder[,name,offset]}→已有库目录登记+挂载。
+				// 返回 {loaded,entry,mounted}。
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				std::string Fd = SvcWsStrParam(ParamsOut, "folder");
+				std::string Nm = SvcWsStrParam(ParamsOut, "name");
+				unsigned int Off = SvcWsUIntParam(ParamsOut, "offset", 0);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				if (KbDomainP == nullptr || (EntryU == 0 && Fd.empty())) {
+					Ok = false; Err = KbDomainP == nullptr ? "kernel_not_loaded" : "bad_params";
+					Element EmptyP;
+					EmptyOrderPkg(EmptyP);
+					PayPkg &= EmptyP;
+				}
+				else {
+					if (EntryU == 0) {
+						// 目录登记：由 *.txt 文件名推导段基址（最小 SI & ~0xFFFF）。
+						if (Off == 0) {
+							std::string Dir = Fd;
+							if (!Dir.empty() && Dir.back() != '\\' && Dir.back() != '/') Dir += '\\';
+							unsigned int MinSI = 0;
+							WIN32_FIND_DATAA Fd2;
+							HANDLE H = FindFirstFileA((Dir + "*.txt").c_str(), &Fd2);
+							if (H != INVALID_HANDLE_VALUE) {
+								do {
+									unsigned int V = (unsigned int)atoi(Fd2.cFileName);
+									if (V >= 0x10000u && (MinSI == 0 || V < MinSI)) MinSI = V;
+								} while (FindNextFileA(H, &Fd2));
+								FindClose(H);
+							}
+							Off = MinSI & 0xFFFF0000u;
+						}
+						if (Nm.empty()) {
+							Nm = Fd;
+							while (!Nm.empty() && (Nm.back() == '\\' || Nm.back() == '/')) Nm.pop_back();
+							size_t K = Nm.find_last_of("\\/");
+							if (K != std::string::npos) Nm = Nm.substr(K + 1);
+						}
+						if (Off != 0 && !Nm.empty()) {
+							Element Prms, U5;
+							MakeUIntE(5, U5);
+							UIntNewElementOrderFunction(U5, Prms);
+							ReleaseElementFunction(EmptyElement, U5);
+							{
+								std::wstring WNm(Nm.begin(), Nm.end());
+								SvcObjIO::MakeGBKStream(WNm.c_str(), GetEleOrder(Prms, 0));
+							}
+							MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Prms, 1));
+							std::string Rel = std::to_string(Off + 3) + ".txt";
+							MakeBytesE(Rel.c_str(), (unsigned int)Rel.size() + 1, GetEleOrder(Prms, 2));
+							Element EmptyS;
+							MakeBytesE("", 1, EmptyS);
+							GetEleOrder(Prms, 3) &= EmptyS;
+							MakeUIntE(0, GetEleOrder(Prms, 4));
+							bool R2 = false;
+							try {
+								R2 = CoreKRSRegisterServiceFunction(Environment, Prms);
+							}
+							catch (Element&) {
+							}
+							if (R2 && GetEleOrder(Prms, 4).KeySpace != nullptr) {
+								EntryU = GetUIntElement(GetEleOrder(Prms, 4));
+							}
+							ReleaseElementFunction(EmptyElement, Prms);
+						}
+					}
+
+					bool Loaded = false;
+					if (EntryU != 0) {
+						Element Prms, U2;
+						MakeUIntE(2, U2);
+						UIntNewElementOrderFunction(U2, Prms);
+						ReleaseElementFunction(EmptyElement, U2);
+						MakeUIntE(EntryU, GetEleOrder(Prms, 0));
+						MakeBoolE(false, GetEleOrder(Prms, 1));
+						try {
+							CoreKRSMountServiceFunction(Environment, Prms);
+						}
+						catch (Element&) {
+						}
+						Loaded = GetEleOrder(Prms, 1).KeySpace != nullptr &&
+							GetBoolElement(GetEleOrder(Prms, 1));
+						ReleaseElementFunction(EmptyElement, Prms);
+					}
+
+					if (!Loaded) {
+						Ok = false; Err = "kb_load_failed";
+						Element EmptyP;
+						EmptyOrderPkg(EmptyP);
+						PayPkg &= EmptyP;
+					}
+					else {
+						Element EP;
+						UIntPkg(EntryU, EP);
+						ObjPkg({ {"entry",&EP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, EP);
+					}
+				}
+			}
+			else if (Op == "kbase.dirs") {
+				// 枚举 KRS\ 下库目录 + 内核登记状态合并：
+				// → [{dir,folder,offset,registered,mounted,entry,name}]
+				std::vector<Element> Rows;
+				std::set<std::string> RegDirs;
+				// a) 已登记项：manager 页遍历 → EntryInfo 解析文件夹。
+				if (KbDomainP != nullptr) {
+					using namespace CoreKRSManager_Struct;
+					Element& Manager = GetEleOrder(*KbDomainP, 0);
+					Element UIntE;
+					NewUIntElementFunction(EmptyElement, UIntE);
+					unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(
+						Manager, CoreKRSM_Parameter), CoreKRSM_End));
+					unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(
+						Manager, CoreKRSM_Parameter), CoreKRSM_PageSize));
+					for (unsigned int I = 0; I < End; I++) {
+						Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(
+							Manager, CoreKRSM_Order), I / PageSize),
+							(I % PageSize) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
+						if (NullElementSetTest(Slot, NullElementSet)) continue;
+						SuperIndexToUIntFunction(Slot, UIntE);
+						unsigned int EU = GetUIntElement(UIntE);
+
+						Element Prms, U4;
+						MakeUIntE(4, U4);
+						UIntNewElementOrderFunction(U4, Prms);
+						ReleaseElementFunction(EmptyElement, U4);
+						MakeUIntE(EU, GetEleOrder(Prms, 0));
+						Element E1, E2;
+						MakeBytesE("", 1, E1); MakeBytesE("", 1, E2);
+						GetEleOrder(Prms, 1) &= E1;
+						GetEleOrder(Prms, 2) &= E2;
+						MakeBoolE(false, GetEleOrder(Prms, 3));
+						try {
+							CoreKRSEntryInfoServiceFunction(Environment, Prms);
+						}
+						catch (Element&) {
+						}
+						std::string F = GetEleOrder(Prms, 1).KeySpace != nullptr ?
+							std::string(GetEleOrder(Prms, 1).KeySpace,
+								GetEleOrder(Prms, 1).Size > 0 ? GetEleOrder(Prms, 1).Size - 1 : 0) : "";
+						std::string N = GetEleOrder(Prms, 2).KeySpace != nullptr ?
+							std::string(GetEleOrder(Prms, 2).KeySpace,
+								GetEleOrder(Prms, 2).Size > 0 ? GetEleOrder(Prms, 2).Size - 1 : 0) : "";
+						bool Mnt = GetEleOrder(Prms, 3).KeySpace != nullptr &&
+							GetBoolElement(GetEleOrder(Prms, 3));
+						ReleaseElementFunction(EmptyElement, Prms);
+
+						std::string Bn = F;
+						while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
+						size_t K = Bn.find_last_of("\\/");
+						if (K != std::string::npos) Bn = Bn.substr(K + 1);
+						RegDirs.insert(Bn);
+
+						Element DP, FP, OP, RP, MP, EP2, NP;
+						StrPkgN(Bn, DP);
+						StrPkgN(F, FP);
+						UIntPkg(0, OP);
+						UIntPkg(1, RP);
+						UIntPkg(Mnt ? 1u : 0u, MP);
+						UIntPkg(EU, EP2);
+						StrPkgN(N, NP);
+						Element R;
+						ObjPkg({ {"dir",&DP},{"folder",&FP},{"offset",&OP},
+							{"registered",&RP},{"mounted",&MP},{"entry",&EP2},{"name",&NP} }, R);
+						Rows.push_back(R);
+						ReleaseElementFunction(EmptyElement, DP);
+						ReleaseElementFunction(EmptyElement, FP);
+						ReleaseElementFunction(EmptyElement, OP);
+						ReleaseElementFunction(EmptyElement, RP);
+						ReleaseElementFunction(EmptyElement, MP);
+						ReleaseElementFunction(EmptyElement, EP2);
+						ReleaseElementFunction(EmptyElement, NP);
+					}
+					ReleaseElementFunction(EmptyElement, UIntE);
+				}
+				// b) 未登记库目录：不在 RegDirs 的 *_KRS 目录。
+				for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
+					if (RegDirs.count(D)) continue;
+					if (D.size() < 4 || D.compare(D.size() - 4, 4, "_KRS") != 0) continue;
+					unsigned int MinSI = 0;
+					std::string Dir = "..\\..\\KRS\\" + D + "\\";
+					WIN32_FIND_DATAA Fd2;
+					HANDLE H = FindFirstFileA((Dir + "*.txt").c_str(), &Fd2);
+					if (H != INVALID_HANDLE_VALUE) {
+						do {
+							unsigned int V = (unsigned int)atoi(Fd2.cFileName);
+							if (V >= 0x10000u && (MinSI == 0 || V < MinSI)) MinSI = V;
+						} while (FindNextFileA(H, &Fd2));
+						FindClose(H);
+					}
+					if (MinSI == 0) continue;
+					Element DP, FP, OP, RP, MP, EP2, NP;
+					StrPkgN(D, DP);
+					StrPkgN(Dir, FP);
+					UIntPkg(MinSI & 0xFFFF0000u, OP);
+					UIntPkg(0, RP);
+					UIntPkg(0, MP);
+					UIntPkg(0, EP2);
+					StrPkgN(D, NP);
+					Element R;
+					ObjPkg({ {"dir",&DP},{"folder",&FP},{"offset",&OP},
+						{"registered",&RP},{"mounted",&MP},{"entry",&EP2},{"name",&NP} }, R);
+					Rows.push_back(R);
+					ReleaseElementFunction(EmptyElement, DP);
+					ReleaseElementFunction(EmptyElement, FP);
+					ReleaseElementFunction(EmptyElement, OP);
+					ReleaseElementFunction(EmptyElement, RP);
+					ReleaseElementFunction(EmptyElement, MP);
+					ReleaseElementFunction(EmptyElement, EP2);
+					ReleaseElementFunction(EmptyElement, NP);
+				}
+				{
+					std::vector<Element*> Rs;
+					for (auto& E : Rows) Rs.push_back(&E);
+					ArrPkg(Rs, PayPkg);
+					for (auto& E : Rows) ReleaseElementFunction(EmptyElement, E);
+				}
+			}
+			else if (Op == "kb.obj.create" || Op == "kb.obj.remove" ||
+				Op == "kb.obj.put" || Op == "kb.obj.slot.remove") {
+				// 库语境意向性对象增删改：kb.obj.create {entry,name?} → {si}
+				//   kb.obj.remove {entry,si}  kb.obj.put {entry,si,quality,data}
+				//   kb.obj.slot.remove {entry,si,quality}   → {done}
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int OpCode = Op == "kb.obj.create" ? 1u :
+					Op == "kb.obj.remove" ? 2u :
+					Op == "kb.obj.put" ? 3u : 4u;
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				unsigned int SIU = SvcWsUIntParam(ParamsOut, "si", 0);
+				unsigned int QU = SvcWsUIntParam(ParamsOut, "quality", 0);
+				std::string Data = SvcWsStrParam(ParamsOut,
+					OpCode == 1u ? "name" : "data");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				if (KbDomainP == nullptr || EntryU == 0 ||
+					(OpCode != 1u && SIU == 0)) {
+					Ok = false;
+					Err = KbDomainP == nullptr ? "kernel_not_loaded" : "bad_params";
+					Element EmptyP;
+					EmptyOrderPkg(EmptyP);
+					PayPkg &= EmptyP;
+				}
+				else {
+					Element Prms, U6;
+					MakeUIntE(6, U6);
+					UIntNewElementOrderFunction(U6, Prms);
+					ReleaseElementFunction(EmptyElement, U6);
+					MakeUIntE(OpCode, GetEleOrder(Prms, 0));
+					MakeUIntE(EntryU, GetEleOrder(Prms, 1));
+					MakeUIntE(SIU, GetEleOrder(Prms, 2));
+					MakeUIntE(QU, GetEleOrder(Prms, 3));
+					MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1,
+						GetEleOrder(Prms, 4));
+					MakeUIntE(0, GetEleOrder(Prms, 5));
+
+					bool R2 = false;
+					try {
+						R2 = CoreKRSObjectOpServiceFunction(Environment, Prms);
+					}
+					catch (Element&) {
+					}
+					unsigned int NewU = GetEleOrder(Prms, 5).KeySpace != nullptr ?
+						GetUIntElement(GetEleOrder(Prms, 5)) : 0;
+					ReleaseElementFunction(EmptyElement, Prms);
+
+					if (!R2) {
+						Ok = false; Err = "kb_obj_failed";
+						Element EmptyP;
+						EmptyOrderPkg(EmptyP);
+						PayPkg &= EmptyP;
+					}
+					else {
+						Element DP2;
+						UIntPkg(OpCode == 1u ? NewU : 1u, DP2);
+						ObjPkg({ {OpCode == 1u ? "si" : "done",&DP2} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, DP2);
+					}
+				}
+			}
 			else if (Op == "ws.debug.output") {
 				// {items:[{t,v}...]} -> {seq,line}：工作坊调试区输出行
 				Element ParamsOut;
@@ -2601,7 +3082,7 @@ namespace Q_A {
 					const std::string SrcDir = "../../KRS/Data/KRS_Solution/";
 					std::vector<Element*> Items;
 					std::vector<Element> Store;
-					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 47; S++) {
+					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 127; S++) {
 						if (!SvcWsFileExists(LI.Folder + "/" +
 							std::to_string(S) + ".txt")) continue;
 						std::string Nm = SvcWsArchiveName(LI.Folder, LI.Offset, S);
@@ -2696,7 +3177,7 @@ namespace Q_A {
 					std::vector<Element*> FItems;
 					std::vector<Element> FStore;
 					std::string PackName = "solutions";
-					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 47; S++) {
+					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 127; S++) {
 						if (ArchReq != 0 && S != ArchReq) continue;
 						if (!SvcWsFileExists(LI.Folder + "/" +
 							std::to_string(S) + ".txt")) continue;

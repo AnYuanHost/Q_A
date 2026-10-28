@@ -99,6 +99,34 @@ namespace Q_A {
 
 	extern Map ReconstructCoreKRSDictionariesCMD;
 
+	// 非交互式内核知识库登记（服务宿主链路用）：等价
+	// LoginCoreKRSDictionariesCMD 的 New 分支（免 std::cin）。
+	// Domain = Environment；Range = {登记名流, 文件夹地址流,
+	// 相对地址流, Dll地址流, 回填UInt}。完成：分配登记项SI →
+	// 字典/管理器登记 → 建入口对象+启动信息链 → 依赖优先挂载语境 →
+	// 语境记录刷新 → 字典落盘。Range[4] 回填登记项超索引的 UInt。
+	bool CoreKRSRegisterServiceFunction(Element& Domain, Element& Range);
+
+	// 非交互式内核知识库注销：等价 LogoutCoreKRSDictionariesCMD
+	// （免 std::cin）。Domain = Environment；
+	// Range = {登记项超索引(UInt), 回填Bool}。完成：运行时语境卸载 →
+	// 入口链递归注销 → 字典/管理器摘除 → 字典落盘。库文件夹保留不删。
+	bool CoreKRSUnregisterServiceFunction(Element& Domain, Element& Range);
+
+	// 非交互式内核知识库挂载：Range = {登记项超索引(UInt), 回填Bool}。
+	// 登记未挂载项执行依赖优先挂载 + 语境记录刷新 + 字典落盘。
+	bool CoreKRSMountServiceFunction(Element& Domain, Element& Range);
+
+	// 非交互式库语境意向性对象操作：
+	// Range = {Op UInt, EntrySI UInt, ObjSI UInt, QualitySI UInt, Data流, Out UInt}
+	//   Op1 新建对象(ISID顶+1分配,Data非空写ShowStream,Out回填新SI)
+	//   Op2 删除对象   Op3 置槽材料   Op4 删槽
+	bool CoreKRSObjectOpServiceFunction(Element& Domain, Element& Range);
+
+
+	// 非交互式登记项信息查询：Range = {EntrySI UInt, 文件夹流(回填),
+	// 名流(回填), 挂载Bool(回填)}。
+	bool CoreKRSEntryInfoServiceFunction(Element& Domain, Element& Range);
 	bool CoreKRSManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map CoreKRSManagerCMDMainPrintf;

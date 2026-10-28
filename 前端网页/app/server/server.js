@@ -118,6 +118,13 @@ const routes = {
     if (rest[0] === 'kernel' && rest[1] === 'plugin') return adapter.invokeKernelPlugin(payload);
     if (rest[0] === 'ws' && rest[1] === 'commit') return adapter.wsCommit(payload);
     if (rest[0] === 'ws' && rest[1] === 'snapshot' && rest[2] === 'restore') return adapter.wsSnapshotRestore(payload);
+    // 通用服务 op 桥：POST /api/v1/svc {op, params} —— 前端发起、后端捕获处理
+    // （含 assist.kb.create / assist.kb.unregister 知识库生命周期操作）。
+    if (rest[0] === 'svc') {
+      const op = payload && payload.op;
+      if (typeof op !== 'string' || !op) { const e = new Error('bad params: op'); e.code = 400; throw e; }
+      return adapter.serviceCall(op, payload.params || {});
+    }
     // 插件命令 / 激活：POST /api/v1/plugins/:id/:action
     if (rest[0] === 'plugins' && rest.length === 3) {
       const id = decodeURIComponent(rest[1]);

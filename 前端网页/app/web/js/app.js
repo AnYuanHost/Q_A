@@ -162,8 +162,7 @@ function renderWorkspace() {
     ta.parentElement.insertBefore(back, ta);
     ta.parentElement.classList.add('hl-wrap');
     const sync = () => {
-      back.innerHTML = (window.LanToolkit ? LanToolkit.highlight(ta.value) : ta.value) + '
-';
+      back.innerHTML = (window.LanToolkit ? LanToolkit.highlight(ta.value) : ta.value) + '\n';
       back.scrollTop = ta.scrollTop; back.scrollLeft = ta.scrollLeft;
     };
     ta.addEventListener('input', sync);
@@ -601,6 +600,36 @@ function selectSolution(libId, stem) {
     SOL.curPi = null;
     f.hidden = true;
   }
+
+  // 流图按钮：选中带 .lan 的方案后显示，点击展开/收起右侧流图抽屉
+  const fb = $('#sol-flow-btn');
+  if (fb) {
+    fb.hidden = !(g.lan && g.lan.source != null);
+    fb.onclick = () => toggleSolFlow(g.stem, g.lan && g.lan.source);
+  }
+
+  const fc = $('#sol-flow-close');
+  if (fc) fc.onclick = () => { $('#sol-flow-side').hidden = true; };
+}
+
+/** 问答流图抽屉：选中 .lan 方案后可展开/收起，右侧侧栏渲染流图 */
+async function toggleSolFlow(stem, lan) {
+  const side = $('#sol-flow-side');
+  if (!side) return;
+  const opening = side.hidden;
+  side.hidden = !side.hidden;
+  if (!opening || !lan) return;
+  $('#sol-flow-title').textContent = stem + ' 问答流图';
+  const stat = $('#sol-flow-stat');
+  stat.textContent = '解析中…';
+  try {
+    const g = await QAPluginHost.call('flow-preview', 'graph', { lan });
+    const canvas = $('#sol-flow-canvas');
+    const layers = g.graphs.reduce((s, x) => s + x.layers.length, 0);
+    canvas.height = Math.max(300, 60 + layers * 58);
+    FlowDraw.draw(canvas, g);
+    stat.textContent = `${g.graphs.length}图·${g.nodeCount}节点·${g.edgeCount}边`;
+  } catch (e) { stat.textContent = '解析失败：' + e.message; }
 }
 
 /** 浮动参数表：展开时渲染为参数表（名/类型/值/语境/登录态），非原始文本 */

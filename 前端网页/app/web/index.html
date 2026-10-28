@@ -126,8 +126,14 @@
           </aside>
 
           <div class="kb-main sol-main">
-            <div class="kb-head"><b id="sol-title">← 选择左侧解决方案</b></div>
+            <div class="kb-head"><b id="sol-title">← 选择左侧解决方案</b><button class="ws-btn ws-btn-small" id="sol-flow-btn" hidden>流图</button></div>
             <div class="sol-pane" id="sol-pane"></div>
+            <div class="sol-flow-side" id="sol-flow-side" hidden>
+              <div class="sol-flow-head"><b id="sol-flow-title">问答流图</b>
+              <span class="pill" id="sol-flow-stat"></span>
+              <button class="ws-btn ws-btn-small" id="sol-flow-close" type="button">收起</button></div>
+              <div class="sol-flow-body"><canvas id="sol-flow-canvas" class="plug-canvas qa-flow"></canvas></div>
+            </div>
             <div class="sol-pi-float" id="sol-pi-float" hidden>
               <button class="sol-pi-toggle" id="sol-pi-toggle" type="button"></button>
               <div class="sol-pi-body" id="sol-pi-body" hidden></div>

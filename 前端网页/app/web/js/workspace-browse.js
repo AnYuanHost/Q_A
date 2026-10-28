@@ -1,10 +1,11 @@
 /**
- * 工作区「知识库」标签页 —— 只读浏览
+ * 工作区「知识库」标签页 —— 生命周期管理 + 意向性对象增删改查
  *
- * 三栏：已挂载知识库 → 意向性对象 → 对象详情 / 库内方案。
- * 数据源：/api/v1/kbases、/api/v1/kbases/:id、/api/v1/solutions。
- * service 模式下经文件交换协议实时读内核；后端不在时 adapter 回退静态扫描。
- * 只读：本面板不做任何写操作；点方案名只把 .lan 载入脚本工作台草稿。
+ * 三栏：知识库（含未登记库目录）→ 意向性对象 → 对象详情/槽编辑。
+ * 生命周期：新建(初始化地址→建库+登记+挂载) / 注销(解除登记) / 加载(登记或挂载)。
+ * 对象操作：新建对象 / 删除对象 / 置槽材料 / 删槽。
+ * 数据源：POST /api/v1/svc → service-exchange → daemon 宿主 op
+ *   （assist.kb.create/load/unregister、kbase.dirs、kb.obj.*、kbase.object(s)）。
  */
 (function () {
   'use strict';
@@ -15,9 +16,22 @@
 
   let inited = false;
   let bases = [];
-  let selBase = null;   // 当前选中库（api 项）
-  let selEntry = null;  // 当前选中对象
+  let selBase = null;
+  let selEntry = null;
+  let curEntries = [];
+  let objDetail = null;   // 当前选中对象的 {si,name,pairs:[{q,m:{t,v}}]}
 
+  async function svcCall(op, params) {
+    const r = await fetch('/api/v1/svc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op, params: params || {} }),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: 'bad json' }));
+    if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    if (j.data && j.data.ok === false) throw new Error(j.data.err || op + ' failed');
+    return j.data || {};
+  }
   async function apiGet(p) {
     const r = await fetch('/api/v1' + p);
     const j = await r.json();
@@ -36,11 +50,15 @@
     root.innerHTML =
       '<div class="browse-grid">' +
       '  <div class="intent-col">' +
-      '    <div class="intent-toolbar"><span class="ide-hint" id="br-stat">知识库</span><button class="ws-btn ws-btn-small" id="br-refresh">刷新</button></div>' +
+      '    <div class="intent-toolbar"><span class="ide-hint" id="br-stat">知识库</span>' +
+      '      <button class="ws-btn ws-btn-small" id="br-new">新建</button>' +
+      '      <button class="ws-btn ws-btn-small" id="br-refresh">刷新</button></div>' +
       '    <div class="ide-list" id="br-bases" style="max-height:none"></div>' +
       '  </div>' +
       '  <div class="intent-col">' +
-      '    <div class="intent-toolbar"><span class="ide-hint" id="br-obj-stat">对象</span><input class="plug-input plug-input-sm" id="br-obj-q" placeholder="过滤 si/名" /></div>' +
+      '    <div class="intent-toolbar"><span class="ide-hint" id="br-obj-stat">对象</span>' +
+      '      <button class="ws-btn ws-btn-small" id="br-obj-new" title="在当前知识库中新建意向性对象">+对象</button>' +
+      '      <input class="plug-input plug-input-sm" id="br-obj-q" placeholder="过滤 si/名" /></div>' +
       '    <div class="ide-list" id="br-objects" style="max-height:none"></div>' +
       '  </div>' +
       '  <div class="intent-col">' +
@@ -49,9 +67,46 @@
       '  </div>' +
       '</div>';
     root.querySelector('#br-refresh').addEventListener('click', load);
+    root.querySelector('#br-new').addEventListener('click', kbCreate);
+    root.querySelector('#br-obj-new').addEventListener('click', objCreate);
     root.querySelector('#br-obj-q').addEventListener('input', renderObjects);
     return root;
   }
+
+  /* ── 生命周期操作 ── */
+
+  async function kbCreate() {
+    const folder = prompt('初始化地址（后端文件夹，相对 daemon 运行目录，如 ../../KRS/MyKb_KRS）：', '../../KRS/MyKb_KRS');
+    if (!folder) return;
+    const name = prompt('知识库名称（留空取目录名）：', '') ||
+      folder.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+    try {
+      status('新建知识库中……');
+      const r = await svcCall('assist.kb.create', { name, folder });
+      status(`登记完成：${name}（SI ${r.payload && r.payload.entry}）`);
+      await load();
+    } catch (e) { status('新建失败：' + e.message); }
+  }
+
+  async function kbUnregister(b) {
+    if (!confirm(`解除登记「${b.name || b.dir}」(${b.entry})？\n解除后重启不再加载；库文件夹保留不删。`)) return;
+    try {
+      await svcCall('assist.kb.unregister', { entry: Number(b.entry) });
+      status(`已注销：${b.name || b.dir}`);
+      await load();
+    } catch (e) { status('注销失败：' + e.message); }
+  }
+
+  async function kbLoad(b) {
+    try {
+      const params = b.registered ? { entry: Number(b.entry) } : { folder: b.folder };
+      const r = await svcCall('assist.kb.load', params);
+      status(`已加载：${b.name || b.dir}（SI ${r.payload && r.payload.entry}）`);
+      await load();
+    } catch (e) { status('加载失败：' + e.message); }
+  }
+
+  /* ── 库清单（kbase.dirs：目录+登记状态合并） ── */
 
   function renderBases() {
     const box = $('#br-bases');
@@ -59,14 +114,28 @@
     const stat = $('#br-stat');
     if (stat) stat.textContent = `知识库 ${bases.length}`;
     box.innerHTML = bases.length
-      ? bases.map((b) =>
-        `<div class="ide-item${selBase && String(selBase.id) === String(b.id) ? ' is-active' : ''}" data-id="${esc(b.id)}">` +
-        `<b>${esc(b.name || b.id)}</b><span>${b.mounted ? '已挂载' : '未挂载'} · ${b.unitCount ?? b.objects ?? 0} 对象</span></div>`).join('')
+      ? bases.map((b, i) => {
+        const act = b.registered
+          ? `<u class="kb-op" data-i="${i}" data-op="unreg" title="解除登记（重启不再加载）">注销</u>`
+          : '';
+        const ld = (!b.registered || !b.mounted)
+          ? `<u class="kb-op" data-i="${i}" data-op="load" title="${b.registered ? '挂载已登记项' : '登记并挂载目录库'}">加载</u>`
+          : '';
+        const st = b.mounted ? '已挂载' : (b.registered ? '已登记·未挂载' : '未登记');
+        return `<div class="ide-item${selBase && (selBase.entry || selBase.dir) === (b.entry || b.dir) ? ' is-active' : ''}" data-i="${i}">` +
+          `<b>${esc(b.name || b.dir)}</b><span>${st} · ${b.objects || 0} 对象 ${ld}${act}</span></div>`;
+      }).join('')
       : '<div class="ide-item ide-empty">无知识库</div>';
-    box.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => openBase(d.dataset.id)));
+    box.querySelectorAll('.kb-op').forEach((d) => d.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const b = bases[Number(d.dataset.i)];
+      if (d.dataset.op === 'unreg') kbUnregister(b); else kbLoad(b);
+    }));
+    box.querySelectorAll('.ide-item[data-i]').forEach((d) => d.addEventListener('click', () => openBase(bases[Number(d.dataset.i)])));
   }
 
-  let curEntries = [];
+  /* ── 对象清单 ── */
+
   function renderObjects() {
     const box = $('#br-objects');
     if (!box) return;
@@ -81,8 +150,23 @@
       : '<div class="ide-item ide-empty">无对象</div>';
     box.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => {
       selEntry = curEntries.find((x) => String(x.id) === d.dataset.id) || null;
-      renderObjects(); renderDetail();
+      objDetail = null;
+      renderObjects(); openDetail();
     }));
+  }
+
+  /* ── 详情（对象槽表 + 编辑） ── */
+
+  function slotText(m) {
+    if (!m) return '—';
+    if (m.t === 'si') return `SI ${m.v}`;
+    const v = m.v || '';
+    try {
+      const bytes = atob(v);
+      // GBK 字节尽量可读化（可打印 ASCII 直出，否则 hex）
+      if (/^[\x20-\x7e]+$/.test(bytes)) return bytes;
+      return Array.from(bytes).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
+    } catch { return v.slice(0, 80); }
   }
 
   function renderDetail() {
@@ -90,45 +174,128 @@
     if (!box) return;
     if (!selBase) { box.innerHTML = '<div class="ide-hint">选择左侧知识库</div>'; return; }
     if (selEntry) {
-      const refs = (selEntry.refs || []).map((r) => `<span class="plug-tag">${esc(r)}</span>`).join(' ');
+      const canEdit = !!(selBase.registered && selBase.mounted);
+      const rows = (objDetail && objDetail.pairs || []).map((p, i) =>
+        `<div class="ide-item"><b>q ${esc(p.q)}</b><span>${esc(slotText(p.m))}` +
+        (canEdit ? ` <u class="kb-op" data-del-slot="${i}" data-q="${esc(p.q)}">删槽</u>` : '') +
+        `</div>`).join('');
       box.innerHTML =
-        `<div class="ide-stat">对象 ${esc(selEntry.id)}</div>` +
+        `<div class="ide-stat">对象 ${esc(selEntry.id)}` +
+        (canEdit ? ` <u class="kb-op" id="br-obj-del">删对象</u> <u class="kb-op" id="br-slot-add">置槽</u>` : '') +
+        `</div>` +
         `<div class="ide-list" style="max-height:none">` +
-        `<div class="ide-item"><b>名称</b><span>${esc(selEntry.name || selEntry.label || '—')}</span></div>` +
-        `<div class="ide-item"><b>SI</b><span>${esc(selEntry.si != null ? selEntry.si : selEntry.id)}</span></div>` +
-        `<div class="ide-item"><b>体积</b><span>${fmtKB(selEntry.size)}</span></div>` +
-        `<div class="ide-item"><b>引用</b><span>${refs || '—'}</span></div>` +
+        `<div class="ide-item"><b>名称</b><span>${esc((objDetail && objDetail.name) || selEntry.name || '—')}</span></div>` +
+        (rows || '<div class="ide-item"><b>—</b><span>（无槽位/未读取）</span></div>') +
         `</div>`;
+      if (canEdit) {
+        const del = $('#br-obj-del');
+        if (del) del.addEventListener('click', objRemove);
+        const add = $('#br-slot-add');
+        if (add) add.addEventListener('click', slotPut);
+        box.querySelectorAll('[data-del-slot]').forEach((d) =>
+          d.addEventListener('click', () => slotRemove(Number(d.dataset.q))));
+      }
       return;
     }
     box.innerHTML =
-      `<div class="ide-stat">${esc(selBase.name || selBase.id)}</div>` +
+      `<div class="ide-stat">${esc(selBase.name || selBase.dir)}</div>` +
       `<div class="ide-list" style="max-height:none">` +
-      `<div class="ide-item"><b>登记</b><span>SI ${esc(selBase.id)}</span></div>` +
+      `<div class="ide-item"><b>登记</b><span>${selBase.registered ? 'SI ' + esc(selBase.entry) : '未登记'}</span></div>` +
       `<div class="ide-item"><b>语境</b><span>${esc(selBase.context != null ? selBase.context : '—')}</span></div>` +
+      `<div class="ide-item"><b>目录</b><span>${esc(selBase.folder || '—')}</span></div>` +
       `<div class="ide-item"><b>对象</b><span>${curEntries.length}</span></div>` +
-      `<div class="ide-item"><b>体积</b><span>${fmtKB(selBase.totalSize)}</span></div>` +
-      `<div class="ide-item"><b>依赖</b><span>${(selBase.depends || []).map(esc).join(', ') || '—'}</span></div>` +
       `</div>`;
   }
 
-  async function openBase(id) {
+  async function openDetail() {
+    if (selEntry && selBase && selBase.context != null) {
+      try {
+        const r = await svcCall('kbase.object', { context: selBase.context, si: Number(selEntry.id) });
+        objDetail = r.payload || null;
+      } catch { objDetail = null; }
+    }
+    renderDetail();
+  }
+
+  /* ── 对象 CRUD ── */
+
+  async function objCreate() {
+    if (!selBase || !selBase.registered) { status('先选中一个已登记知识库'); return; }
+    const name = prompt('新对象 ShowStream 名（可空）：', '') ?? '';
     try {
-      const d = await apiGet('/kbases/' + encodeURIComponent(id));
-      selBase = d; selEntry = null;
-      curEntries = d.entries || [];
+      const r = await svcCall('kb.obj.create', { entry: Number(selBase.entry), name });
+      status(`新建对象 SI ${r.payload && r.payload.si}`);
+      await openBase(selBase);
+    } catch (e) { status('新建对象失败：' + e.message); }
+  }
+
+  async function objRemove() {
+    if (!confirm(`删除对象 SI ${selEntry.id}？（从语境摘除，文件保留）`)) return;
+    try {
+      await svcCall('kb.obj.remove', { entry: Number(selBase.entry), si: Number(selEntry.id) });
+      status(`已删除 SI ${selEntry.id}`);
+      selEntry = null; objDetail = null;
+      await openBase(selBase);
+    } catch (e) { status('删除失败：' + e.message); }
+  }
+
+  async function slotPut() {
+    const q = prompt('质性超索引（UInt，如 65538=CannedData / 库基址+ShowStream）：', '65538');
+    if (q == null) return;
+    const data = prompt('材料（写入为流）：', '');
+    if (data == null) return;
+    try {
+      await svcCall('kb.obj.put', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: Number(q), data });
+      status('已置槽');
+      await openDetail();
+    } catch (e) { status('置槽失败：' + e.message); }
+  }
+
+  async function slotRemove(q) {
+    if (!confirm(`删除质性 ${q} 槽？`)) return;
+    try {
+      await svcCall('kb.obj.slot.remove', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: q });
+      status('已删槽');
+      await openDetail();
+    } catch (e) { status('删槽失败：' + e.message); }
+  }
+
+  /* ── 数据装配 ── */
+
+  async function openBase(b) {
+    try {
+      selBase = b; selEntry = null; objDetail = null;
+      // 已挂载库取语境对象清单；未登记库直接扫文件不可行则空表
+      if (b.mounted && b.context != null) {
+        const r = await svcCall('kbase.objects', { context: b.context });
+        curEntries = (r.payload || []).map((o) => ({ id: o.si, name: o.name, size: o.size }));
+      } else {
+        const d = b.id != null ? await apiGet('/kbases/' + encodeURIComponent(b.id)).catch(() => null) : null;
+        curEntries = (d && d.entries) || [];
+      }
       renderBases(); renderObjects(); renderDetail();
-      status(`已载入 ${d.name}：${curEntries.length} 个对象`);
+      status(`已载入 ${b.name || b.dir}：${curEntries.length} 个对象`);
     } catch (e) { status('载入失败：' + e.message); }
   }
 
   async function load() {
     try {
-      const [kb, sol] = await Promise.all([apiGet('/kbases'), apiGet('/solutions')]);
-      bases = (kb || []).filter((b) => b.kind === 'units' || b.mounted);
-      if (selBase && !bases.some((b) => String(b.id) === String(selBase.id))) { selBase = null; curEntries = []; selEntry = null; }
+      const r = await svcCall('kbase.dirs', {});
+      const dirs = (r.payload || []);
+      // 登记项补 objects/context（kbase.list 提供挂载计数与语境）
+      let reg = [];
+      try { reg = (await svcCall('kbase.list', {})).payload || []; } catch { }
+      bases = dirs.map((d) => {
+        const hit = reg.find((x) => Number(x.id) === Number(d.entry));
+        return { ...d, context: hit ? hit.context : null, objects: hit ? hit.objects : 0, mounted: hit ? !!hit.mounted : d.mounted };
+      });
+      if (!bases.length) {
+        const kb = await apiGet('/kbases').catch(() => []);
+        bases = (kb || []).map((b) => ({ dir: b.name, name: b.name, entry: b.id, registered: 1, mounted: b.mounted ? 1 : 0, context: b.context, objects: b.unitCount || b.objects || 0, folder: '' }));
+      }
+      if (selBase && !bases.some((b) => (b.entry || b.dir) === (selBase.entry || selBase.dir))) { selBase = null; curEntries = []; selEntry = null; }
       renderBases();
-      if (selBase) await openBase(selBase.id);
+      if (selBase) await openBase(selBase);
       else { renderObjects(); renderDetail(); }
     } catch (e) {
       const box = $('#br-bases');

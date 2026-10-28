@@ -379,6 +379,8 @@ code {
 .kb-item.is-active b { color: var(--amber-hot); }
 .kb-item span { font-size: 11.5px; color: var(--ink-faint); }
 .kb-item i { font-style: normal; font-family: var(--mono); font-size: 10px; color: var(--amber); letter-spacing: .12em; }
+.kb-item u.kb-unreg { font-family: var(--mono); font-size: 10px; color: var(--danger,#d55); text-decoration: none; cursor: pointer; border: 1px solid rgba(213,85,85,.4); border-radius: 3px; padding: 1px 5px; }
+.kb-item u.kb-unreg:hover { background: rgba(213,85,85,.15); }
 .kb-main {
   height: 100%; min-height: 0; min-width: 0;
   display: flex; flex-direction: column;
@@ -455,6 +457,22 @@ code {
 .sol-main { position: relative; }
 .sol-pane { flex: 1; min-height: 0; overflow: auto; padding-bottom: 92px; }
 .sol-pane .sol-source { border-radius: 10px; }
+
+/* 问答流图右侧抽屉：钉在主区右缘，流图按钮开合 */
+.sol-flow-side {
+  position: absolute; top: 52px; right: 0; bottom: 0; width: 380px;
+  max-width: 46%; z-index: 7; display: flex; flex-direction: column;
+  background: rgba(17, 21, 25, .97); border-left: 1px solid var(--line-strong);
+  box-shadow: -6px 0 18px rgba(0, 0, 0, .45); backdrop-filter: blur(4px);
+}
+.sol-flow-side[hidden] { display: none; }
+.sol-flow-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0;
+}
+.sol-flow-head > b { font-family: var(--mono); font-size: 12px; color: var(--amber-hot); }
+.sol-flow-body { flex: 1; overflow: auto; min-height: 0; padding: 6px; }
+.sol-flow-body canvas { width: 100%; }
 
 /* 参数表浮动面板：钉在主区底部，展开小按钮控制开合 */
 .sol-pi-float {
@@ -1009,3 +1027,6 @@ code {
 #ws-lan { position: relative; z-index: 1; background: transparent; color: transparent;
   caret-color: var(--amber-hot); font-family: var(--mono); font-size: 12px; line-height: 1.55; }
 #ws-lan::selection { background: rgba(242,169,59,0.25); color: transparent; }
+
+.kb-op { font-family: var(--mono); font-size: 10px; color: var(--amber); text-decoration: none; cursor: pointer; border: 1px solid rgba(242,169,59,.4); border-radius: 3px; padding: 0 4px; margin-left: 4px; }
+.kb-op:hover { background: rgba(242,169,59,.15); }

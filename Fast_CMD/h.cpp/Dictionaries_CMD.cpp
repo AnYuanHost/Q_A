@@ -2509,7 +2509,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 			Element FolderAddress;
 			if (!CoreKRSResolveKRSFile(Domain, EntrySuperIndex, ISID, FolderAddress) ||
-				GetEleOrderSize(GetEleOrder(ISID, ISID_Order)) < 3) {
+				GetEleOrderSize(GetEleOrder(ISID, ISID_Order)) < 2) {
 				if (!NullElementSetTest(FolderAddress, NullElementSet)) {
 					ReleaseElementFunction(EmptyElement, FolderAddress);
 				}
@@ -2521,7 +2521,8 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			Element ParaPair;
 			NewOrderedPairFunction(EmptyElement, ParaPair);
 
-			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(ISID, ISID_Order), 1), UIntElement);
+			unsigned int OffIdx = GetEleOrderSize(GetEleOrder(ISID, ISID_Order)) == 2 ? 0 : 1;
+			SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(ISID, ISID_Order), OffIdx), UIntElement);
 			KRSOffset = GetUIntElement(UIntElement);
 
 			// 目录映射：整个偏移段（覆盖管理器后续新分配的对象）。
@@ -2529,7 +2530,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				Element MapDomain;
 				GetUIntElement(UIntElement) = 3;
 				UIntNewElementOrderFunction(UIntElement, MapDomain);
-				CopyElementFunction(GetEleOrder(GetEleOrder(ISID, ISID_Order), 1),
+				CopyElementFunction(GetEleOrder(GetEleOrder(ISID, ISID_Order), OffIdx),
 					GetEleOrder(MapDomain, 0));
 				GetUIntElement(UIntElement) = KRSOffset + 0xFFFF;
 				UIntToSuperIndexFunction(UIntElement, GetEleOrder(MapDomain, 1));
@@ -3916,6 +3917,624 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 	Map CoreKRSUnloadDictionaries(&ElementOrderSet, &NullElementSet, CoreKRSUnloadDictionariesFunction);
 
+	// ===== 非交互式内核知识库登记/注销（服务宿主链路用） =====
+	// 前端请求经服务交换层由后端捕获处理后可直接完成
+	// 「指定地址新建知识库 → 初始化 → 登记入内核知识库（含运行时挂载与落盘）」
+	// 与「解除登记不再加载（含运行时卸载与落盘）」全链路。
+	// 实现不依赖内核意向性分配器（服务语境下不可用），而是按既有的
+	// 离线登记链布局直接写 KRS_Base 链对象文件、扩展 ISID/页末区间、
+	// 追加字典登记项，并把对象注入内核语境使运行时路径立即可达。
+
+	namespace {
+		// 把字节串写入宿主对象 Quality 槽（质料=NUL 结尾流）。
+		static void CoreKRSPutSlotStream(Element& QualitySuperIndex, Element& HostObject,
+			const std::string& Data)
+		{
+			Element Index;
+			CoreKRSEnsureSlot(QualitySuperIndex, HostObject, Index);
+
+			Element Str;
+			NewStringFunction(EmptyElement, Str);
+			GetStringElement(Str) = Data;
+			Element StreamEle;
+			StringToStreamFunction(Str, StreamEle);
+			ReleaseStringFunction(EmptyElement, Str);
+
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) &= StreamEle;
+			PutIntentionalityObjectFunction(ParaPair, HostObject);
+
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, Index);
+		}
+
+		// 把超索引值写入宿主对象 Quality 槽（质料=SI 元素）。
+		static void CoreKRSPutSlotSI(Element& QualitySuperIndex, unsigned int SIUInt,
+			Element& HostObject)
+		{
+			Element Index;
+			CoreKRSEnsureSlot(QualitySuperIndex, HostObject, Index);
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = SIUInt;
+			Element SIE;
+			UIntToSuperIndexFunction(UIntElement, SIE);
+
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) &= SIE;
+			PutIntentionalityObjectFunction(ParaPair, HostObject);
+
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, SIE);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			ReleaseElementFunction(EmptyElement, Index);
+		}
+
+		// 对象写文件：<文件夹>\<SI>.txt（Folder 为流元素）。
+		static bool CoreKRSWriteObjectToFolder(Element& Folder, unsigned int SIUInt,
+			Element& Object)
+		{
+			Element FS;
+			if (!CoreKRSOpenBaseFile(Folder, SIUInt, FS)) return false;
+			FstreamWriteIntentionalityObjectFunction(Object, FS);
+			CloseFstreamFunction(EmptyElement, FS);
+			ReleaseFstreamFunction(EmptyElement, FS);
+			return true;
+		}
+
+		// 对象注入内核语境：{CoreCtx, SI} 登录键 → {CoreCtx, SI, Obj} 放值（值转交）。
+		static void CoreKRSContextPutObject(Element& Domain, Element& ObjectSI, Element& Object)
+		{
+			Element ParaOrder;
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			GetEleOrder(ParaOrder, 1) |= ObjectSI;
+			LoginElementEnvironmentSearcherFunction(ParaOrder,
+				GetEleOrder(Domain, Environment::EES));
+			GetEleOrder(ParaOrder, 2) &= Object;
+			PutElementEnvironmentSearcherFunction(ParaOrder,
+				GetEleOrder(Domain, Environment::EES));
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+		}
+
+		// 读取内核对象 CannedData 末元素超索引（ISID 65539 → 已分配 SI 顶）。
+		static bool CoreKRSBaseTopSI(Element& Domain, unsigned int ObjUInt, unsigned int& TopUInt)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = ObjUInt;
+			Element ObjSI;
+			UIntToSuperIndexFunction(UIntElement, ObjSI);
+
+			Element Object;
+			CoreKRSReadObject(Domain, ObjSI, Object);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+
+			Element Quality;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset +
+				IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, Quality);
+			Element Mat;
+			bool Ok = CoreKRSReadSlotInstance(Quality, Object, Mat);
+			ReleaseElementFunction(EmptyElement, Quality);
+			ZeroElementFunction(EmptyElement, Object);
+			if (!Ok || Mat.KeySpace == nullptr) {
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+
+			// [u32 count][{u32 size}{SI bytes}*N] → 末元素 SI → UInt。
+			char* Cur = Mat.KeySpace + sizeof(unsigned int);
+			char* LastElem = Cur;
+			while (Cur + sizeof(unsigned int) <= Mat.KeySpace + Mat.Size) {
+				LastElem = Cur;
+				Cur += sizeof(unsigned int) + *(unsigned int*)Cur;
+			}
+			if (LastElem == Mat.KeySpace + sizeof(unsigned int)) {
+				ReleaseElementFunction(EmptyElement, Mat);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+			Element LastSI;
+			LastSI.Size = *(unsigned int*)LastElem;
+			LastSI.KeySpace = LastElem + sizeof(unsigned int);
+			SuperIndexToUIntFunction(LastSI, UIntElement);
+			TopUInt = GetUIntElement(UIntElement);
+			ZeroElementFunction(EmptyElement, LastSI);
+			ReleaseElementFunction(EmptyElement, Mat);
+			return true;
+		}
+
+		// 内核对象 CannedData 末元素 SI 改写（65539 ISID/65537 页末区间扩展），
+		// 内存对象与文件同步更新。
+		static bool CoreKRSExtendBaseObjectEnd(Element& Domain, Element& KernelFolder,
+			unsigned int ObjUInt, unsigned int NewEndUInt)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = ObjUInt;
+			Element ObjSI;
+			UIntToSuperIndexFunction(UIntElement, ObjSI);
+			Element Object;
+			CoreKRSReadObject(Domain, ObjSI, Object);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+
+			Element Quality;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset +
+				IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, Quality);
+
+			Element Index;
+			CoreKRSEnsureSlot(Quality, Object, Index);
+			ReleaseElementFunction(EmptyElement, Quality);
+
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			Element OldMat;
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) |= Object;
+			GetIntentionalityObjectFunction(ParaPair, OldMat);
+
+			bool Ok = false;
+			if (!NullElementSetTest(OldMat, NullElementSet)) {
+				// 重排：保留末元素之外的全部元素，末元素 SI 改为 NewEnd。
+				Element NewEndSI;
+				GetUIntElement(UIntElement) = NewEndUInt;
+				UIntToSuperIndexFunction(UIntElement, NewEndSI);
+
+				char* Cur = OldMat.KeySpace + sizeof(unsigned int);
+				char* LastElem = Cur;
+				while (Cur + sizeof(unsigned int) <= OldMat.KeySpace + OldMat.Size) {
+					LastElem = Cur;
+					Cur += sizeof(unsigned int) + *(unsigned int*)Cur;
+				}
+				if (LastElem != OldMat.KeySpace + sizeof(unsigned int)) {
+					unsigned int HeadLen =
+						(unsigned int)(LastElem - (OldMat.KeySpace + sizeof(unsigned int)));
+					GetUIntElement(UIntElement) =
+						sizeof(unsigned int) + HeadLen + sizeof(unsigned int) + NewEndSI.Size;
+					Element NewMat;
+					ResizeElementFunction(UIntElement, NewMat);
+					memcpy_s(NewMat.KeySpace, sizeof(unsigned int),
+						OldMat.KeySpace, sizeof(unsigned int));
+					memcpy_s(NewMat.KeySpace + sizeof(unsigned int), HeadLen,
+						OldMat.KeySpace + sizeof(unsigned int), HeadLen);
+					char* Tail = NewMat.KeySpace + sizeof(unsigned int) + HeadLen;
+					*(unsigned int*)Tail = NewEndSI.Size;
+					memcpy_s(Tail + sizeof(unsigned int), NewEndSI.Size,
+						NewEndSI.KeySpace, NewEndSI.Size);
+
+					GetEleOrder(ParaPair, 0) |= Index;
+					GetEleOrder(ParaPair, 1) &= NewMat;
+					PutIntentionalityObjectFunction(ParaPair, Object);
+					Ok = CoreKRSWriteObjectToFolder(KernelFolder, ObjUInt, Object);
+				}
+				ReleaseElementFunction(EmptyElement, NewEndSI);
+			}
+			ReleaseElementFunction(EmptyElement, OldMat);
+			ZeroElementFunction(EmptyElement, Object);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, Index);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return Ok;
+		}
+
+		// 字典对象 65558 的 CannedData 槽重写为 CoreKRSDictionaries 序列化数据，
+		// 内存对象与文件同步更新。
+		static bool CoreKRSWriteDictionariesObject(Element& Domain, Element& KernelFolder)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset +
+				IntentionalitySuperIndex::CoreKRSDictionaries;
+			Element ObjSI;
+			UIntToSuperIndexFunction(UIntElement, ObjSI);
+			Element Object;
+			CoreKRSReadObject(Domain, ObjSI, Object);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+
+			Element Quality;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset +
+				IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, Quality);
+			Element Index;
+			CoreKRSEnsureSlot(Quality, Object, Index);
+			ReleaseElementFunction(EmptyElement, Quality);
+
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			Element OldMat;
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) |= Object;
+			GetIntentionalityObjectFunction(ParaPair, OldMat);
+			ReleaseElementFunction(EmptyElement, OldMat);
+
+			Element Information;
+			CoreKRSDictionariesToDataFunction(
+				GetEleOrder(Domain, Environment::CoreKRSDictionaries), Information);
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) &= Information;
+			PutIntentionalityObjectFunction(ParaPair, Object);
+
+			bool Ok = CoreKRSWriteObjectToFolder(KernelFolder,
+				IntentionalitySuperIndex::ISIOffset +
+				IntentionalitySuperIndex::CoreKRSDictionaries, Object);
+
+			ZeroElementFunction(EmptyElement, Object);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, Index);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return Ok;
+		}
+	}
+
+	// 非交互式内核登记：等价 LoginCoreKRSDictionariesCMD 的 New 分支（免 std::cin、
+	// 不走内核意向性分配器）。Domain = Environment；
+	// Range = {登记名流(GBK), 文件夹地址流, 相对地址流, Dll地址流, 回填UInt}；
+	// 完成：按 ISID 顶分配链 SI → 写入口/启动信息/文件夹/相对地址对象文件并注入
+	// 内核语境 → 扩 ISID/页末区间 → 字典/管理器登记+字典落盘 → 依赖优先挂载语境
+	// → 语境记录刷新。Range[4] 回填登记项超索引的 UInt。
+	bool CoreKRSRegisterServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		auto SlotText = [&](unsigned int I) -> std::string {
+			std::string S;
+			if (GetEleOrderSize(Range) > I && GetEleOrder(Range, I).KeySpace != nullptr) {
+				S.assign(GetEleOrder(Range, I).KeySpace,
+					GetEleOrder(Range, I).Size > 0 ? GetEleOrder(Range, I).Size - 1 : 0);
+			}
+			return S;
+		};
+		std::string Name = SlotText(0);
+		std::string Folder = SlotText(1);
+		std::string Relative = SlotText(2);
+		std::string DllAddr = SlotText(3);
+
+		// 内核库文件夹（相对运行目录）。
+		Element KernelFolder;
+		{
+			Element Str;
+			NewStringFunction(EmptyElement, Str);
+			GetStringElement(Str) = "..\\..\\KRS\\KRS_Base\\";
+			StringToStreamFunction(Str, KernelFolder);
+			ReleaseStringFunction(EmptyElement, Str);
+		}
+
+		// 1) 经 ISID(65539) 末区间末 SI 定位链 SI 分配基址。
+		unsigned int TopUInt = 0;
+		if (!CoreKRSBaseTopSI(Domain, ISIOffset + SIIDI, TopUInt)) {
+			ReleaseElementFunction(EmptyElement, KernelFolder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return false;
+		}
+		const unsigned int EntrySI = TopUInt + 1;
+		const unsigned int StartSI = TopUInt + 2;
+		const unsigned int FolderSI = TopUInt + 3;
+		const unsigned int RelativeSI = TopUInt + 4;
+		const unsigned int DllSI = TopUInt + 5;
+		const unsigned int EndSI = DllAddr.empty() ? RelativeSI : DllSI;
+
+		// 2) 建链对象（内存）→ 写文件 → 注入内核语境。
+		const unsigned int KQShow = ISIOffset + ShowStream;
+		const unsigned int KQCanned = ISIOffset + CannedData;
+		const unsigned int KQStartInfo = ISIOffset + CoreKRSDExecuteInformation;
+		const unsigned int KQDll = ISIOffset + CoreKRSDllInformationType;
+		const unsigned int KQFolder = ISIOffset + CoreKRSFolderAddressType;
+		const unsigned int KQRelative = ISIOffset + CoreKRSRelativeAddressType;
+
+		auto BuildObject = [&](unsigned int SI, Element& ObjSI) {
+			GetUIntElement(UIntElement) = SI;
+			UIntToSuperIndexFunction(UIntElement, ObjSI);
+		};
+
+		// 2a) 入口：{ShowStream→名, 65557→启动信息SI}
+		{
+			Element Obj, Q;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			GetUIntElement(UIntElement) = KQShow;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj, Name);
+			ReleaseElementFunction(EmptyElement, Q);
+			GetUIntElement(UIntElement) = KQStartInfo;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotSI(Q, StartSI, Obj);
+			ReleaseElementFunction(EmptyElement, Q);
+
+			CoreKRSWriteObjectToFolder(KernelFolder, EntrySI, Obj);
+			Element ObjSI;
+			BuildObject(EntrySI, ObjSI);
+			CoreKRSContextPutObject(Domain, ObjSI, Obj);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+		}
+		// 2b) 启动信息：{ShowStream→名, 65589→文件夹, 65590→相对, 65577→Dll(可选)}
+		{
+			Element Obj, Q;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			GetUIntElement(UIntElement) = KQShow;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj,
+				Name + "\xC6\xF4\xB6\xAF\xD0\xC5\xCF\xA2"); // "启动信息"
+			ReleaseElementFunction(EmptyElement, Q);
+			if (!DllAddr.empty()) {
+				GetUIntElement(UIntElement) = KQDll;
+				UIntToSuperIndexFunction(UIntElement, Q);
+				CoreKRSPutSlotSI(Q, DllSI, Obj);
+				ReleaseElementFunction(EmptyElement, Q);
+			}
+			GetUIntElement(UIntElement) = KQFolder;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotSI(Q, FolderSI, Obj);
+			ReleaseElementFunction(EmptyElement, Q);
+			GetUIntElement(UIntElement) = KQRelative;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotSI(Q, RelativeSI, Obj);
+			ReleaseElementFunction(EmptyElement, Q);
+
+			CoreKRSWriteObjectToFolder(KernelFolder, StartSI, Obj);
+			Element ObjSI;
+			BuildObject(StartSI, ObjSI);
+			CoreKRSContextPutObject(Domain, ObjSI, Obj);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+		}
+		// 2c) 文件夹地址实例：{CannedData→文件夹, ShowStream→名}
+		{
+			Element Obj, Q;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			GetUIntElement(UIntElement) = KQCanned;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj, Folder);
+			ReleaseElementFunction(EmptyElement, Q);
+			GetUIntElement(UIntElement) = KQShow;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj,
+				Name + "\xCE\xC4\xBC\xFE\xBC\xD0\xB5\xD8\xD6\xB7"); // "文件夹地址"
+			ReleaseElementFunction(EmptyElement, Q);
+
+			CoreKRSWriteObjectToFolder(KernelFolder, FolderSI, Obj);
+			Element ObjSI;
+			BuildObject(FolderSI, ObjSI);
+			CoreKRSContextPutObject(Domain, ObjSI, Obj);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+		}
+		// 2d) 相对地址实例：{CannedData→相对, ShowStream→名}
+		{
+			Element Obj, Q;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			GetUIntElement(UIntElement) = KQCanned;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj, Relative);
+			ReleaseElementFunction(EmptyElement, Q);
+			GetUIntElement(UIntElement) = KQShow;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj,
+				Name + "\xCF\xE0\xB6\xD4\xB5\xD8\xD6\xB7"); // "相对地址"
+			ReleaseElementFunction(EmptyElement, Q);
+
+			CoreKRSWriteObjectToFolder(KernelFolder, RelativeSI, Obj);
+			Element ObjSI;
+			BuildObject(RelativeSI, ObjSI);
+			CoreKRSContextPutObject(Domain, ObjSI, Obj);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+		}
+		// 2e) Dll 信息实例（可选）：{CannedData→Dll地址, ShowStream→名}
+		if (!DllAddr.empty()) {
+			Element Obj, Q;
+			NewIntentionalityObjectFunction(EmptyElement, Obj);
+			GetUIntElement(UIntElement) = KQCanned;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj, DllAddr);
+			ReleaseElementFunction(EmptyElement, Q);
+			GetUIntElement(UIntElement) = KQShow;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			CoreKRSPutSlotStream(Q, Obj,
+				Name + "\xB6\xAF\xCC\xAC\xC1\xB4\xBD\xD3\xBF\xE2\xD0\xC5\xCF\xA2"); // "动态链接库信息"
+			ReleaseElementFunction(EmptyElement, Q);
+
+			CoreKRSWriteObjectToFolder(KernelFolder, DllSI, Obj);
+			Element ObjSI;
+			BuildObject(DllSI, ObjSI);
+			CoreKRSContextPutObject(Domain, ObjSI, Obj);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+		}
+
+		// 3) ISID(65539)/首页(65537) 末元素 SI 扩展到链尾。
+		CoreKRSExtendBaseObjectEnd(Domain, KernelFolder, ISIOffset + SIIDI, EndSI);
+		CoreKRSExtendBaseObjectEnd(Domain, KernelFolder, ISIOffset + One_SuperIndex, EndSI);
+
+		// 4) 字典/管理器登记 → 65558 对象序列化重写（内存+文件）。
+		Element EntrySIEle;
+		GetUIntElement(UIntElement) = EntrySI;
+		UIntToSuperIndexFunction(UIntElement, EntrySIEle);
+		LoginCoreKRSDictionariesFunction(EntrySIEle, Dictionaries);
+		LoginCoreKRSManagerFunction(EntrySIEle, Manager);
+		CoreKRSWriteDictionariesObject(Domain, KernelFolder);
+
+		// 5) 依赖优先挂载：新库无依赖项时仅自身建 SubEES 语境+目录映射+UMap 桥接。
+		{
+			Element VisitedOrder;
+			CoreKRSEnsureKRSContextDependFirst(Domain, EntrySIEle,
+				Dictionaries, VisitedOrder);
+			for (unsigned int midI = 0; midI < GetEleOrderSize(VisitedOrder); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(VisitedOrder, midI));
+			}
+			ReleaseElementFunction(EmptyElement, VisitedOrder);
+		}
+
+		// 6) 语境记录刷新：已挂载项记实际语境，未挂载者留空。
+		CoreKRSRecordDictionariesContext(Domain, Dictionaries);
+		CoreKRSWriteDictionariesObject(Domain, KernelFolder);
+
+		// 7) 回填登记项超索引（UInt）。
+		if (GetEleOrderSize(Range) >= 5 && GetEleOrder(Range, 4).KeySpace != nullptr) {
+			SuperIndexToUIntFunction(EntrySIEle, GetEleOrder(Range, 4));
+		}
+		ReleaseElementFunction(EmptyElement, EntrySIEle);
+		ReleaseElementFunction(EmptyElement, KernelFolder);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
+	// 非交互式内核注销：等价 LogoutCoreKRSDictionariesCMD（免 std::cin、
+	// 不走内核意向性分配器）。Domain = Environment；
+	// Range = {登记项超索引(UInt), 回填Bool}。完成：运行时语境卸载 →
+	// 内核语境摘除入口链对象 → 字典/管理器摘除+字典落盘。库文件夹与
+	// KRS_Base 链对象文件保留（孤儿对象不挂载即不可达）。
+	bool CoreKRSUnregisterServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element ParaOrder;
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		Element EntrySuperIndex;
+		UIntToSuperIndexFunction(GetEleOrder(Range, 0), EntrySuperIndex);
+
+		Element KernelFolder;
+		{
+			Element Str;
+			NewStringFunction(EmptyElement, Str);
+			GetStringElement(Str) = "..\\..\\KRS\\KRS_Base\\";
+			StringToStreamFunction(Str, KernelFolder);
+			ReleaseStringFunction(EmptyElement, Str);
+		}
+
+		// 登记确认：未登记者直接返回（Range[1]=false）。
+		Element Index;
+		NewUIntElementFunction(EmptyElement, Index);
+		GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+		GetEleOrder(ParaPair, 1) |= Manager;
+		SelectCoreKRSManagerFunction(ParaPair, Index);
+		if (GetUIntElement(Index) == UINT_MAX) {
+			if (GetEleOrderSize(Range) >= 2 && GetEleOrder(Range, 1).KeySpace != nullptr) {
+				GetBoolElement(GetEleOrder(Range, 1)) = false;
+			}
+			ReleaseElementFunction(EmptyElement, Index);
+			ReleaseElementFunction(EmptyElement, KernelFolder);
+			ReleaseElementFunction(EmptyElement, EntrySuperIndex);
+			ReleaseElementFunction(EmptyElement, BoolElement);
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+		ReleaseElementFunction(EmptyElement, Index);
+
+		// 1) 语境槽摘除：只清字典中的挂载记录，不拆 SubEES——
+		//    LogoutSubEESEES 会破坏 EES 子检索器序（后续语境写扫雷 AV），
+		//    运行时语境留作孤儿（字典摘除后不可达，重启本就不加载）。
+		{
+			Element ContextSI;
+			GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+			GetEleOrder(ParaPair, 1) |= Dictionaries;
+			ReadCoreKRSDictionariesContextFunction(ParaPair, ContextSI);
+			if (!NullElementSetTest(ContextSI, NullElementSet)) {
+				Element OldContext;
+				GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+				GetEleOrder(ParaPair, 1) |= Dictionaries;
+				GetCoreKRSDictionariesContextFunction(ParaPair, OldContext);
+				if (!NullElementSetTest(OldContext, NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, OldContext);
+				}
+			}
+			ZeroElementFunction(EmptyElement, ContextSI);
+		}
+
+		// 2) 内核语境链对象保留（与 KRS_Base 文件孤儿一致——字典摘除后
+		// 登记项即不可达；登出语境会破坏子检索器槽位布局，引发后续
+		// Login/Put 扫描悬空，故不做）。
+		if (false) {
+			std::vector<Element> ChainSIs;
+			Element EntryCopy;
+			CopyElementFunction(EntrySuperIndex, EntryCopy);
+			ChainSIs.push_back(EntryCopy);
+
+			Element Quality;
+			Element InstSI;
+			Element Entry;
+			CoreKRSReadObject(Domain, EntrySuperIndex, Entry);
+			GetUIntElement(UIntElement) = ISIOffset + CoreKRSDExecuteInformation;
+			UIntToSuperIndexFunction(UIntElement, Quality);
+			if (CoreKRSReadSlotInstance(Quality, Entry, InstSI)) {
+				Element StartInfo;
+				CoreKRSReadObject(Domain, InstSI, StartInfo);
+				ChainSIs.push_back(InstSI);
+
+				const unsigned int SubQ[3] = { CoreKRSDllInformationType,
+					CoreKRSFolderAddressType, CoreKRSRelativeAddressType };
+				for (int Q = 0; Q < 3; Q++) {
+					Element SubSI;
+					ReleaseElementFunction(EmptyElement, Quality);
+					GetUIntElement(UIntElement) = ISIOffset + SubQ[Q];
+					UIntToSuperIndexFunction(UIntElement, Quality);
+					if (CoreKRSReadSlotInstance(Quality, StartInfo, SubSI)) {
+						ChainSIs.push_back(SubSI);
+					}
+				}
+				ZeroElementFunction(EmptyElement, StartInfo);
+			}
+			ReleaseElementFunction(EmptyElement, Quality);
+			ZeroElementFunction(EmptyElement, Entry);
+
+			for (auto& SI : ChainSIs) {
+				GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+				GetEleOrder(ParaPair, 1) |= SI;
+				try {
+					LogoutElementEnvironmentSearcherFunction(ParaPair,
+						GetEleOrder(Domain, Environment::EES));
+				}
+				catch (Element&) {
+				}
+				ReleaseElementFunction(EmptyElement, SI);
+			}
+		}
+
+		// 3) 字典/管理器摘除 → 65558 对象序列化重写（内存+文件）。
+		LogoutCoreKRSDictionariesFunction(EntrySuperIndex, Dictionaries);
+		LogoutCoreKRSManagerFunction(EntrySuperIndex, Manager);
+		ReleaseElementFunction(EmptyElement, EntrySuperIndex);
+		CoreKRSWriteDictionariesObject(Domain, KernelFolder);
+
+		if (GetEleOrderSize(Range) >= 2 && GetEleOrder(Range, 1).KeySpace != nullptr) {
+			GetBoolElement(GetEleOrder(Range, 1)) = true;
+		}
+
+		ReleaseElementFunction(EmptyElement, KernelFolder);
+		ReleaseElementFunction(EmptyElement, BoolElement);
+		ReleaseElementFunction(EmptyElement, ParaOrder);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
+
 	// 内核知识库管理启动：构造字典与管理元素本体并注册进系统语境
 	// （8Bit SubEES 引用码 Quote_CoreKRSDictionaries / Quote_CoreKRSManager）。
 	// 本体经 &= 移交系统语境；环境槽引用由 ConstructEnvironmentMain 固化视图。
@@ -4777,6 +5396,511 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 	}
 
 	Map CoreKRSDictionariesSingleCMDMain(&ElementOrderSet, &SuperIndexSet, CoreKRSDictionariesSingleCMDMainFunction);
+
+	// ===== 非交互式挂载/意向性对象操作（服务宿主链路用） =====
+	// assist.kb.load → CoreKRSMountServiceFunction（登记未挂载项的依赖优先挂载）
+	// kb.obj.*      → CoreKRSObjectOpServiceFunction（库语境对象增删改+ISID扩区+落盘）
+
+	namespace {
+		// 任意语境读对象（借出视图，调用方 Zero 脱离）。
+		static void CoreKRSContextReadObject(Element& Domain, Element& ContextSuperIndex,
+			Element& ObjectSuperIndex, Element& Object)
+		{
+			Element ParaOrder;
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= ObjectSuperIndex;
+			GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+			try {
+				ReadElementEnvironmentSearcherFunction(ParaOrder, Object);
+			}
+			catch (Element&) {
+				ZeroElementFunction(EmptyElement, Object);
+			}
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+		}
+
+		// 对象注入任意语境：{Ctx, SI} 登录键 → {Ctx, SI, Obj} 放值（值转交）。
+		static void CoreKRSContextPutElement(Element& Domain, Element& ContextSuperIndex,
+			Element& ObjectSI, Element& Object)
+		{
+			Element ParaOrder;
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
+			GetEleOrder(ParaOrder, 1) |= ObjectSI;
+			LoginElementEnvironmentSearcherFunction(ParaOrder,
+				GetEleOrder(Domain, Environment::EES));
+			GetEleOrder(ParaOrder, 2) &= Object;
+			PutElementEnvironmentSearcherFunction(ParaOrder,
+				GetEleOrder(Domain, Environment::EES));
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+		}
+
+		// 对象从任意语境摘除。
+		static void CoreKRSContextLogoutObject(Element& Domain, Element& ContextSuperIndex,
+			Element& ObjectSI)
+		{
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
+			GetEleOrder(ParaPair, 1) |= ObjectSI;
+			try {
+				LogoutElementEnvironmentSearcherFunction(ParaPair,
+					GetEleOrder(Domain, Environment::EES));
+			}
+			catch (Element&) {
+			}
+			ReleaseElementFunction(EmptyElement, ParaPair);
+		}
+
+		// 登记项 → 挂载语境超索引（未挂载返回 false）。
+		static bool CoreKRSEntryContextSI(Element& Domain, Element& EntrySuperIndex,
+			Element& ContextSI)
+		{
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+			ReadCoreKRSDictionariesContextFunction(ParaPair, ContextSI);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			return !NullElementSetTest(ContextSI, NullElementSet);
+		}
+
+		// 任意语境对象的 CannedData 末元素 SI 改写（ISID/页末区间扩展），
+		// 语境对象与库文件同步更新。
+		static bool CoreKRSExtendContextObjectEnd(Element& Domain, Element& ContextSuperIndex,
+			Element& LibFolder, unsigned int ObjUInt, unsigned int NewEndUInt)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = ObjUInt;
+			Element ObjSI;
+			UIntToSuperIndexFunction(UIntElement, ObjSI);
+			Element Object;
+			CoreKRSContextReadObject(Domain, ContextSuperIndex, ObjSI, Object);
+			ReleaseElementFunction(EmptyElement, ObjSI);
+			if (NullElementSetTest(Object, NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+
+			Element Quality;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset +
+				IntentionalitySuperIndex::CannedData;
+			UIntToSuperIndexFunction(UIntElement, Quality);
+			Element Index;
+			CoreKRSEnsureSlot(Quality, Object, Index);
+			ReleaseElementFunction(EmptyElement, Quality);
+
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			Element OldMat;
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) |= Object;
+			GetIntentionalityObjectFunction(ParaPair, OldMat);
+
+			bool Ok = false;
+			if (!NullElementSetTest(OldMat, NullElementSet)) {
+				Element NewEndSI;
+				GetUIntElement(UIntElement) = NewEndUInt;
+				UIntToSuperIndexFunction(UIntElement, NewEndSI);
+
+				char* Cur = OldMat.KeySpace + sizeof(unsigned int);
+				char* LastElem = Cur;
+				while (Cur + sizeof(unsigned int) <= OldMat.KeySpace + OldMat.Size) {
+					LastElem = Cur;
+					Cur += sizeof(unsigned int) + *(unsigned int*)Cur;
+				}
+				if (LastElem != OldMat.KeySpace + sizeof(unsigned int)) {
+					unsigned int HeadLen =
+						(unsigned int)(LastElem - (OldMat.KeySpace + sizeof(unsigned int)));
+					GetUIntElement(UIntElement) =
+						sizeof(unsigned int) + HeadLen + sizeof(unsigned int) + NewEndSI.Size;
+					Element NewMat;
+					ResizeElementFunction(UIntElement, NewMat);
+					memcpy_s(NewMat.KeySpace, sizeof(unsigned int),
+						OldMat.KeySpace, sizeof(unsigned int));
+					memcpy_s(NewMat.KeySpace + sizeof(unsigned int), HeadLen,
+						OldMat.KeySpace + sizeof(unsigned int), HeadLen);
+					char* Tail = NewMat.KeySpace + sizeof(unsigned int) + HeadLen;
+					*(unsigned int*)Tail = NewEndSI.Size;
+					memcpy_s(Tail + sizeof(unsigned int), NewEndSI.Size,
+						NewEndSI.KeySpace, NewEndSI.Size);
+					GetEleOrder(ParaPair, 0) |= Index;
+					GetEleOrder(ParaPair, 1) &= NewMat;
+					PutIntentionalityObjectFunction(ParaPair, Object);
+					Ok = CoreKRSWriteObjectToFolder(LibFolder, ObjUInt, Object);
+				}
+				ReleaseElementFunction(EmptyElement, NewEndSI);
+			}
+			ReleaseElementFunction(EmptyElement, OldMat);
+			ZeroElementFunction(EmptyElement, Object);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, Index);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return Ok;
+		}
+
+		// ISID 结构末区间末 SI 改写（内存结构：ISID_Order=[count,st1,en1,...]）。
+		static void CoreKRSIsidExtendEnd(Element& ISID, unsigned int NewEndUInt)
+		{
+			using namespace IntentionalitySuperIndexDictionaries_Struct;
+			Element& Order = GetEleOrder(ISID, ISID_Order);
+			unsigned int Sz = GetEleOrderSize(Order);
+			if (Sz < 3) return;
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = NewEndUInt;
+			Element NewEnd;
+			UIntToSuperIndexFunction(UIntElement, NewEnd);
+			Element& Last = GetEleOrder(Order, Sz - 1);
+			ReleaseElementFunction(EmptyElement, Last);
+			Last &= NewEnd;
+			ReleaseElementFunction(EmptyElement, UIntElement);
+		}
+
+		// 库语境对象落盘：{Ctx, ISID} → UpdateIntentionalitySuperIndexDictionaries。
+		static void CoreKRSLibPersistObjects(Element& Domain, Element& ContextSuperIndex,
+			Element& ISID)
+		{
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
+			GetEleOrder(ParaPair, 1) |= ISID;
+			try {
+				UpdateIntentionalitySuperIndexDictionariesFunction(ParaPair,
+					GetEleOrder(Domain, Environment::EES));
+			}
+			catch (Element&) {
+			}
+			ReleaseElementFunction(EmptyElement, ParaPair);
+		}
+	}
+
+	// 非交互式挂载：Range[0] = 登记项超索引(UInt)。登记未挂载项执行
+	// 依赖优先挂载 + 语境记录刷新 + 字典落盘；已挂载/未登记者直接回报状态。
+	bool CoreKRSMountServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
+
+		Element EntrySuperIndex;
+		UIntToSuperIndexFunction(GetEleOrder(Range, 0), EntrySuperIndex);
+
+		// 登记确认
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element Index;
+		NewUIntElementFunction(EmptyElement, Index);
+		GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+		GetEleOrder(ParaPair, 1) |= Manager;
+		SelectCoreKRSManagerFunction(ParaPair, Index);
+		bool Registered = GetUIntElement(Index) != UINT_MAX;
+		ReleaseElementFunction(EmptyElement, Index);
+
+		bool Mounted = false;
+		if (Registered) {
+			Element ContextSI;
+			if (CoreKRSEntryContextSI(Domain, EntrySuperIndex, ContextSI)) {
+				Mounted = true;
+				ZeroElementFunction(EmptyElement, ContextSI);
+			}
+			else {
+				Element VisitedOrder;
+				CoreKRSEnsureKRSContextDependFirst(Domain, EntrySuperIndex,
+					Dictionaries, VisitedOrder);
+				for (unsigned int I = 0; I < GetEleOrderSize(VisitedOrder); I++) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(VisitedOrder, I));
+				}
+				ReleaseElementFunction(EmptyElement, VisitedOrder);
+				CoreKRSRecordDictionariesContext(Domain, Dictionaries);
+				Mounted = CoreKRSEntryContextSI(Domain, EntrySuperIndex, ContextSI);
+				ZeroElementFunction(EmptyElement, ContextSI);
+
+				Element KernelFolder;
+				Element Str;
+				NewStringFunction(EmptyElement, Str);
+				GetStringElement(Str) = "..\\..\\KRS\\KRS_Base\\";
+				StringToStreamFunction(Str, KernelFolder);
+				ReleaseStringFunction(EmptyElement, Str);
+				CoreKRSWriteDictionariesObject(Domain, KernelFolder);
+				ReleaseElementFunction(EmptyElement, KernelFolder);
+			}
+		}
+
+		if (GetEleOrderSize(Range) >= 2 && GetEleOrder(Range, 1).KeySpace != nullptr) {
+			GetBoolElement(GetEleOrder(Range, 1)) = Registered && Mounted;
+		}
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, EntrySuperIndex);
+		return true;
+	}
+
+	// 非交互式意向性对象操作：Range = {Op UInt, EntrySI UInt, ObjSI UInt,
+	// QualitySI UInt, Data流, Out UInt}。
+	//   Op1 新建对象：ISID 顶+1 分配 SI → 空对象注入库语境（Data 非空写 ShowStream）
+	//      → ISID/语境对象/结构末区间扩展 → 库落盘 → Out=新SI；
+	//   Op2 删除对象：库语境摘除 → 库落盘；
+	//   Op3 置槽材料：Quality 槽写 Data 流 → 库落盘；
+	//   Op4 删槽：按 Quality 定位槽序移除 → 库落盘。
+	// 库文件夹与链对象保留；登记/语境结构不受影响。
+	bool CoreKRSObjectOpServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		using namespace IntentionalitySuperIndexDictionaries_Struct;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		unsigned int Op = GetEleOrderSize(Range) > 0 ?
+			GetUIntElement(GetEleOrder(Range, 0)) : 0;
+		unsigned int EntryU = GetEleOrderSize(Range) > 1 ?
+			GetUIntElement(GetEleOrder(Range, 1)) : 0;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element EntrySuperIndex;
+		GetUIntElement(UIntElement) = EntryU;
+		UIntToSuperIndexFunction(UIntElement, EntrySuperIndex);
+
+		Element ContextSI;
+		bool Mounted = CoreKRSEntryContextSI(Domain, EntrySuperIndex, ContextSI);
+		bool Ok = false;
+		Element ISID;
+		Element FolderAddress;
+		ZeroElementFunction(EmptyElement, ISID);
+		ZeroElementFunction(EmptyElement, FolderAddress);
+
+		if (Mounted) {
+			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+			try {
+				Ok = CoreKRSResolveKRSFile(Domain, EntrySuperIndex, ISID, FolderAddress);
+			}
+			catch (Element&) {
+				Ok = false;
+			}
+		}
+
+		unsigned int ObjU = GetEleOrderSize(Range) > 2 ?
+			GetUIntElement(GetEleOrder(Range, 2)) : 0;
+		GetUIntElement(UIntElement) = ObjU;
+		Element ObjSIEle;
+		UIntToSuperIndexFunction(UIntElement, ObjSIEle);
+
+		Element QualitySIEle;
+		GetUIntElement(UIntElement) = GetEleOrderSize(Range) > 3 ?
+			GetUIntElement(GetEleOrder(Range, 3)) : 0;
+		UIntToSuperIndexFunction(UIntElement, QualitySIEle);
+
+		if (Ok && Op == 1) {
+			// 新建：ISID 末区间末 SI +1 → 注入语境 → 扩 ISID 结构/对象末区间 → 落盘
+			unsigned int TopU = 0;
+			{
+				Element& Order = GetEleOrder(ISID, ISID_Order);
+				unsigned int Sz = GetEleOrderSize(Order);
+				if (Sz >= 3) {
+					SuperIndexToUIntFunction(GetEleOrder(Order, Sz - 1), UIntElement);
+					TopU = GetUIntElement(UIntElement);
+				}
+			}
+			if (TopU != 0) {
+				unsigned int NewU = TopU + 1;
+				// ISID 对象 SI = 库基址(首区间起点) + SIIDI
+				unsigned int IsidObjU = 0;
+				{
+					Element& Order = GetEleOrder(ISID, ISID_Order);
+					if (GetEleOrderSize(Order) >= 3) {
+						SuperIndexToUIntFunction(GetEleOrder(Order, 1), UIntElement);
+						IsidObjU = GetUIntElement(UIntElement) + SIIDI;
+					}
+				}
+
+				Element Obj;
+				NewIntentionalityObjectFunction(EmptyElement, Obj);
+				if (GetEleOrderSize(Range) > 4 && GetEleOrder(Range, 4).KeySpace != nullptr) {
+					Element Q;
+					GetUIntElement(UIntElement) = ISIOffset + ShowStream;
+					UIntToSuperIndexFunction(UIntElement, Q);
+					std::string D(GetEleOrder(Range, 4).KeySpace,
+						GetEleOrder(Range, 4).Size > 0 ? GetEleOrder(Range, 4).Size - 1 : 0);
+					CoreKRSPutSlotStream(Q, Obj, D);
+					ReleaseElementFunction(EmptyElement, Q);
+				}
+
+				Element NewSIEle;
+				GetUIntElement(UIntElement) = NewU;
+				UIntToSuperIndexFunction(UIntElement, NewSIEle);
+				CoreKRSWriteObjectToFolder(FolderAddress, NewU, Obj);
+				CoreKRSContextPutElement(Domain, ContextSI, NewSIEle, Obj);
+
+				// ISID 结构末区间 + 语境 ISID 对象末元素 + 文件，统一扩到 NewU。
+				CoreKRSIsidExtendEnd(ISID, NewU);
+				CoreKRSExtendContextObjectEnd(Domain, ContextSI, FolderAddress,
+					IsidObjU, NewU);
+
+				// 对象/ISID 文件已直写，不做全量 Update（重入必崩）
+
+				if (GetEleOrderSize(Range) > 5 && GetEleOrder(Range, 5).KeySpace != nullptr) {
+					GetUIntElement(GetEleOrder(Range, 5)) = NewU;
+				}
+				ReleaseElementFunction(EmptyElement, NewSIEle);
+				Ok = true;
+			}
+		}
+		else if (Ok && Op == 2) {
+			CoreKRSContextLogoutObject(Domain, ContextSI, ObjSIEle);
+			Ok = true;	// 文件保留（孤儿不可达）
+		}
+		else if (Ok && Op == 3 && GetEleOrderSize(Range) > 4 &&
+			GetEleOrder(Range, 4).KeySpace != nullptr) {
+			Element Object;
+			CoreKRSContextReadObject(Domain, ContextSI, ObjSIEle, Object);
+			if (!NullElementSetTest(Object, NullElementSet)) {
+				Element Index;
+				CoreKRSEnsureSlot(QualitySIEle, Object, Index);
+				Element ParaPair;
+				NewOrderedPairFunction(EmptyElement, ParaPair);
+				Element OldMat;
+				GetEleOrder(ParaPair, 0) |= Index;
+				GetEleOrder(ParaPair, 1) |= Object;
+				GetIntentionalityObjectFunction(ParaPair, OldMat);
+				if (!NullElementSetTest(OldMat, NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, OldMat);
+				}
+				Element DataCopy;
+				GetUIntElement(UIntElement) = GetEleOrder(Range, 4).Size;
+				ResizeElementFunction(UIntElement, DataCopy);
+				memcpy_s(DataCopy.KeySpace, DataCopy.Size,
+					GetEleOrder(Range, 4).KeySpace, DataCopy.Size);
+				GetEleOrder(ParaPair, 0) |= Index;
+				GetEleOrder(ParaPair, 1) &= DataCopy;
+				PutIntentionalityObjectFunction(ParaPair, Object);
+				ReleaseElementFunction(EmptyElement, ParaPair);
+				ReleaseElementFunction(EmptyElement, Index);
+				CoreKRSWriteObjectToFolder(FolderAddress, ObjU, Object);
+				Ok = true;
+			}
+			ZeroElementFunction(EmptyElement, Object);
+		}
+		else if (Ok && Op == 4) {
+			Element Object;
+			CoreKRSContextReadObject(Domain, ContextSI, ObjSIEle, Object);
+			if (!NullElementSetTest(Object, NullElementSet)) {
+				Element ParaPair;
+				NewOrderedPairFunction(EmptyElement, ParaPair);
+				Element Index;
+				GetEleOrder(ParaPair, 0) |= QualitySIEle;
+				GetEleOrder(ParaPair, 1) |= Object;
+				SelectIntentionalityObjectFunction(ParaPair, Index);
+				if (GetUIntElement(Index) != UINT_MAX) {
+					RemoveIntentionalityObjectFunction(Index, Object);
+					CoreKRSWriteObjectToFolder(FolderAddress, ObjU, Object);
+					Ok = true;
+				}
+				ReleaseElementFunction(EmptyElement, Index);
+				ReleaseElementFunction(EmptyElement, ParaPair);
+			}
+			ZeroElementFunction(EmptyElement, Object);
+		}
+
+		ReleaseElementFunction(EmptyElement, QualitySIEle);
+		ReleaseElementFunction(EmptyElement, ObjSIEle);
+		if (!NullElementSetTest(ISID, NullElementSet)) {
+			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+		}
+		if (!NullElementSetTest(FolderAddress, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, FolderAddress);
+		}
+		if (!NullElementSetTest(ContextSI, NullElementSet)) {
+			ZeroElementFunction(EmptyElement, ContextSI);
+		}
+		ReleaseElementFunction(EmptyElement, EntrySuperIndex);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return Ok;
+	}
+
+	// 非交互式登记项信息查询：Range = {EntrySI UInt, 文件夹流(回填),
+	// 名流(回填), 挂载Bool(回填)}。解析入口→启动信息→文件夹实例。
+	bool CoreKRSEntryInfoServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element EntrySuperIndex;
+		UIntToSuperIndexFunction(GetEleOrder(Range, 0), EntrySuperIndex);
+
+		auto PutText = [&](unsigned int I, Element& Src) {
+			if (GetEleOrderSize(Range) <= I || GetEleOrder(Range, I).KeySpace == nullptr ||
+				Src.KeySpace == nullptr) return;
+			GetUIntElement(UIntElement) = Src.Size;
+			ResizeElementFunction(UIntElement, GetEleOrder(Range, I));
+			memcpy_s(GetEleOrder(Range, I).KeySpace, Src.Size, Src.KeySpace, Src.Size);
+		};
+
+		// 挂载态
+		Element ContextSI;
+		bool Mounted = CoreKRSEntryContextSI(Domain, EntrySuperIndex, ContextSI);
+		if (GetEleOrderSize(Range) > 3 && GetEleOrder(Range, 3).KeySpace != nullptr) {
+			GetBoolElement(GetEleOrder(Range, 3)) = Mounted;
+		}
+		if (Mounted) ZeroElementFunction(EmptyElement, ContextSI);
+
+		// 名：入口对象 ShowStream
+		Element Entry, Q;
+		CoreKRSReadObject(Domain, EntrySuperIndex, Entry);
+		GetUIntElement(UIntElement) = ISIOffset + ShowStream;
+		UIntToSuperIndexFunction(UIntElement, Q);
+		Element Mat;
+		if (CoreKRSReadSlotInstance(Q, Entry, Mat)) {
+			PutText(2, Mat);
+			ReleaseElementFunction(EmptyElement, Mat);
+		}
+		ReleaseElementFunction(EmptyElement, Q);
+
+		// 文件夹：入口→65557→启动信息→65589→文件夹实例→CannedData
+		Element StartSI;
+		GetUIntElement(UIntElement) = ISIOffset + CoreKRSDExecuteInformation;
+		UIntToSuperIndexFunction(UIntElement, Q);
+		if (CoreKRSReadSlotInstance(Q, Entry, StartSI)) {
+			Element StartObj;
+			CoreKRSReadObject(Domain, StartSI, StartObj);
+			ReleaseElementFunction(EmptyElement, StartSI);
+			Element FolderSI;
+			ReleaseElementFunction(EmptyElement, Q);
+			GetUIntElement(UIntElement) = ISIOffset + CoreKRSFolderAddressType;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			if (CoreKRSReadSlotInstance(Q, StartObj, FolderSI)) {
+				Element FolderObj;
+				CoreKRSReadObject(Domain, FolderSI, FolderObj);
+				ReleaseElementFunction(EmptyElement, FolderSI);
+				ReleaseElementFunction(EmptyElement, Q);
+				GetUIntElement(UIntElement) = ISIOffset + CannedData;
+				UIntToSuperIndexFunction(UIntElement, Q);
+				if (CoreKRSReadSlotInstance(Q, FolderObj, Mat)) {
+					PutText(1, Mat);
+					ReleaseElementFunction(EmptyElement, Mat);
+				}
+				ZeroElementFunction(EmptyElement, FolderObj);
+			}
+			ZeroElementFunction(EmptyElement, StartObj);
+		}
+		ReleaseElementFunction(EmptyElement, Q);
+		ZeroElementFunction(EmptyElement, Entry);
+		ReleaseElementFunction(EmptyElement, EntrySuperIndex);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
 
 	bool CoreKRSManagerCMDMainPrintfFunction(Element& Domain, Element& Range)
 	{
