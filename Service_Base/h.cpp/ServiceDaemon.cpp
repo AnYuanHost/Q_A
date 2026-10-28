@@ -1135,9 +1135,11 @@ namespace {
 		ZeroElementFunction(EmptyElement, PayPkg);
 		try {
 			if (G_KbEnvP == nullptr) { Err = "kernel_not_loaded"; goto done; }
-			std::string Op = GetEleOrder(Domain, 0).KeySpace != nullptr ?
-				std::string(GetEleOrder(Domain, 0).KeySpace) : "";
-			Element& Prms = GetEleOrder(Domain, 1);
+			Element OpE, Prms;
+			SvcField(GetEleOrder(Domain, 0), "op", OpE);
+			SvcField(GetEleOrder(Domain, 0), "params", Prms);
+			std::string Op = OpE.KeySpace != nullptr ?
+				std::string(OpE.KeySpace, OpE.Size ? OpE.Size - 1 : 0) : "";
 			std::string Nm = SvcWsStrParam(Prms, "name"), Fd = SvcWsStrParam(Prms, "folder");
 			std::string Dt = SvcWsStrParam(Prms, "data");
 			unsigned int EntryU = SvcWsUIntParam(Prms, "entry", 0);
@@ -1167,35 +1169,33 @@ namespace {
 				}
 				if (!Off || (Off & 0xffff)) { Err = "bad_offset"; goto done; }
 				{
-					Element WNm, WFd;
-					SvcObjIO::MakeGBKStream(std::wstring(Nm.begin(), Nm.end()).c_str(), WNm);
-					SvcObjIO::MakeGBKStream(std::wstring(Fd.begin(), Fd.end()).c_str(), WFd);
 					MakeUIntE(3, U); UIntNewElementOrderFunction(U, Params);
 					ReleaseElementFunction(EmptyElement, U);
-					GetEleOrder(Params, 0) &= WNm;
-					GetEleOrder(Params, 1) &= WFd;
-					MakeUIntE(Off, GetEleOrder(Params, 2));
+					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Params, 0));
+					MakeUIntE(Off, GetEleOrder(Params, 1));
+					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 2));
 					bool Built = SvcUMSCall("WorkshopKRSCreate", Params, Rng) &&
-						GetEleOrderSize(Rng) > 0 && GetEleOrder(Rng, 0).KeySpace != nullptr &&
-						GetBoolElement(GetEleOrder(Rng, 0));
+						Rng.KeySpace != nullptr && GetBoolElement(Rng);
 					ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Built) { Err = "kb_create_failed"; goto done; }
-					MakeUIntE(6, U); UIntNewElementOrderFunction(U, Params);
+					MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
 					ReleaseElementFunction(EmptyElement, U);
-					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Params, 0));
-					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 1));
-					MakeUIntE(Off, GetEleOrder(Params, 2));
-					MakeBytesE("", 1, GetEleOrder(Params, 3));
+					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 0));
+					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Params, 1));
 					MakeBytesE((std::to_string(Off + 3) + ".txt").c_str(),
-						(unsigned int)std::to_string(Off + 3).size() + 5, GetEleOrder(Params, 5));
+						(unsigned int)std::to_string(Off + 3).size() + 5, GetEleOrder(Params, 2));
+					MakeBytesE("", 1, GetEleOrder(Params, 3));
+					MakeUIntE(0, GetEleOrder(Params, 4));
 					bool Reg = CoreKRSRegisterServiceFunction(*G_KbEnvP, Params);
 					unsigned int ES = GetEleOrder(Params, 4).KeySpace != nullptr ?
 						GetUIntElement(GetEleOrder(Params, 4)) : 0;
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Reg) { Err = "kb_register_failed"; goto done; }
 					Element EP; UIntPkg(ES, EP);
-					ObjPkg({ {"created",&EP},{"entry",&EP} }, PayPkg);
+					Element BP2; MakeBoolE(true, BP2);
+					ObjPkg({ {"created",&BP2},{"entry",&EP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, BP2);
 					ReleaseElementFunction(EmptyElement, EP);
 					Ok = true;
 				}
@@ -1233,19 +1233,19 @@ namespace {
 					}
 					unsigned int FOff = MinSI & 0xffff0000;
 					if (!FOff) { Err = "bad_folder"; goto done; }
-					MakeUIntE(6, U); UIntNewElementOrderFunction(U, Params);
+					MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
 					ReleaseElementFunction(EmptyElement, U);
 					std::string Bn = Fd;
 					while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
 					size_t K = Bn.find_last_of("\\/");
 					if (K != std::string::npos) Bn = Bn.substr(K + 1);
 					if (Nm.empty()) Nm = Bn;
-					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Params, 0));
-					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 1));
-					MakeUIntE(FOff, GetEleOrder(Params, 2));
-					MakeBytesE("", 1, GetEleOrder(Params, 3));
+					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 0));
+					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Params, 1));
 					MakeBytesE((std::to_string(FOff + 3) + ".txt").c_str(),
-						(unsigned int)std::to_string(FOff + 3).size() + 5, GetEleOrder(Params, 5));
+						(unsigned int)std::to_string(FOff + 3).size() + 5, GetEleOrder(Params, 2));
+					MakeBytesE("", 1, GetEleOrder(Params, 3));
+					MakeUIntE(0, GetEleOrder(Params, 4));
 					bool Reg = CoreKRSRegisterServiceFunction(*G_KbEnvP, Params);
 					EntryU = GetEleOrder(Params, 4).KeySpace != nullptr ?
 						GetUIntElement(GetEleOrder(Params, 4)) : 0;
@@ -1282,6 +1282,7 @@ namespace {
 			}
 			else if (Op == "kbase.dirs") {
 				std::vector<Element> Rows;
+				std::vector<std::string> RowDirs;
 				{
 					WIN32_FIND_DATAA Fd2;
 					HANDLE H = FindFirstFileA("..\\..\\KRS\\*", &Fd2);
@@ -1300,6 +1301,7 @@ namespace {
 							ObjPkg({ {"dir",&DP},{"folder",&FP},{"offset",&OP},
 								{"registered",&RP},{"mounted",&MP},{"entry",&EP},{"name",&NP} }, R);
 							Rows.push_back(R);
+							RowDirs.push_back(D);
 						} while (FindNextFileA(H, &Fd2));
 						FindClose(H);
 					}
@@ -1743,30 +1745,6 @@ namespace Q_A {
 			MakeKbDomain(Environment, KbDomain);
 			KbDomainP = &KbDomain;
 			G_KbEnvP = &Environment;
-			// 登记 AssistKBOp 到 UMS（.lan 方案经引擎 MapSearcher→UMS 按名调用）
-			{
-				using namespace UniversalMapSearcher_Struct;
-				using namespace UniversalMapSearcherOrder_Struct;
-				Element& UmsOrd = GetEleOrder(UniversalMapSearcherElement, UMS_Order);
-				Element& UmsNum = GetEleOrder(GetEleOrder(
-					UniversalMapSearcherElement, UMS_Parameter), UMS_Number);
-				unsigned int N = GetUIntElement(UmsNum);
-				Element NU; MakeUIntE(N * 2 + 2, NU);
-				Element NO; UIntNewElementOrderFunction(NU, NO);
-				ReleaseElementFunction(EmptyElement, NU);
-				for (unsigned int i = 0; i < N * 2; i++)
-					GetEleOrder(NO, i) |= GetEleOrder(UmsOrd, i);
-				MakeBytesE("AssistKBOp", 11, GetEleOrder(NO, N * 2));
-				Element MP;
-				MP.KeySpace = (char*)&AssistKBOpMap;
-				MP.Size = sizeof(Map);
-				GetEleOrder(NO, N * 2 + 1) &= MP;
-				ReleaseElementFunction(EmptyElement,
-					GetEleOrder(UniversalMapSearcherElement, UMS_Order));
-				GetEleOrder(UniversalMapSearcherElement, UMS_Order) &= NO;
-				GetUIntElement(UmsNum) = N + 1;
-				fprintf(stderr, "[UMS] AssistKBOp registered (%u)\n", N + 1);
-			}
 			std::cout << "kernel dictionaries loaded\n";
 
 			// ===== 服务专用引擎装配：0xFF00 引导体系 + 部署 ServiceInspireLoop =====
@@ -1793,7 +1771,41 @@ namespace Q_A {
 					});
 					EngineThread.detach();
 					std::cout << "service engine thread started\n";
-				}
+					// 登记 AssistKBOp 到 UMS（.lan 方案经引擎 MapSearcher→UMS 按名调用）。
+					// 仿 CoreKRSConstructMapUMS 形状：三槽 {SI, Order{名,Map}, Parameter{N}}，
+					// 经 LoginUniversalMapSearcherOrderFunction 追加进全局 UMSO。
+					try {
+						using namespace UniversalMapSearcher_Struct;
+						using namespace UniversalMapSearcherOrder_Struct;
+						Element UU, UMS;
+						MakeUIntE(3, UU); UIntNewElementOrderFunction(UU, UMS);
+						MakeBytesE("AssistKBOpCall", 15,
+							GetEleOrder(UMS, UMS_SuperIndex));
+						MakeUIntE(2, UU);
+						UIntNewElementOrderFunction(UU,
+							GetEleOrder(UMS, UMS_Order));
+						MakeBytesE("AssistKBOpCall", 15,
+							GetEleOrder(GetEleOrder(UMS, UMS_Order), 0));
+						Element MP;
+						MP.KeySpace = (char*)&AssistKBOpMap;
+						MP.Size = sizeof(Map);
+						GetEleOrder(GetEleOrder(UMS, UMS_Order), 1) &= MP;
+						MakeUIntE(1, UU);
+						UIntNewElementOrderFunction(UU,
+							GetEleOrder(UMS, UMS_Parameter));
+						MakeUIntE(1,
+							GetEleOrder(GetEleOrder(UMS, UMS_Parameter), 0));
+						ReleaseElementFunction(EmptyElement, UU);
+						LoginUniversalMapSearcherOrderFunction(UMS,
+							UniversalMapSearcherElement);
+						fprintf(stderr, "[UMS] AssistKBOpCall registered\n");
+					}
+					catch (...) {
+						fprintf(stderr, "[UMS] AssistKBOpCall register failed\n");
+					}
+
+					}
+
 				ReleaseElementFunction(EmptyElement, PrepResult);
 				ZeroElementFunction(EmptyElement, GetEleOrder(PrepDomain, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(PrepDomain, 1));
@@ -3096,7 +3108,7 @@ namespace Q_A {
 				// 枚举 KRS\ 下库目录 + 内核登记状态合并：
 				// → [{dir,folder,offset,registered,mounted,entry,name}]
 				std::vector<Element> Rows;
-				std::set<std::string> RegDirs;
+				std::vector<std::string> RowDirs;
 				// a) 已登记项：manager 页遍历 → EntryInfo 解析文件夹。
 				{
 					using namespace CoreKRSManager_Struct;
@@ -3145,7 +3157,6 @@ namespace Q_A {
 						while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
 						size_t K = Bn.find_last_of("\\/");
 						if (K != std::string::npos) Bn = Bn.substr(K + 1);
-						RegDirs.insert(Bn);
 
 						Element DP, FP, OP, RP, MP, EP2, NP;
 						StrPkgN(Bn, DP);
@@ -3171,7 +3182,6 @@ namespace Q_A {
 				}
 				// b) 未登记库目录：不在 RegDirs 的 *_KRS 目录。
 				for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
-					if (RegDirs.count(D)) continue;
 					if (D.size() < 4 || D.compare(D.size() - 4, 4, "_KRS") != 0) continue;
 					unsigned int MinSI = 0;
 					std::string Dir = "..\\..\\KRS\\" + D + "\\";

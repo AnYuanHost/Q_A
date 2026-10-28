@@ -5,20 +5,10 @@
 	Pending
 }
 {
-	ServiceField
-	( SvcPackage OpName )
-	OpField
-	Tractable
-
-	ServiceField
-	( SvcPackage ParamsName )
-	SvcParams
-	TraUntractable
-
-	AssistKBOp
-	( OpField SvcParams )
+	AssistKBOpCall
+	( SvcPackage )
 	RespOrder
-	TraUntractable
+	Tractable
 
 	ServiceRespond
 	( SvcDir SvcPackage RespOrder )

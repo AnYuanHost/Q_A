@@ -190,14 +190,14 @@ namespace Q_A {
 				{ "service.post",             ISIOffset + 119, 1 },
 				{ "workshop.post",            0xA0000 + 63, 1 },
 				{ "assist.task",              0xB0000 + 41, 1 },
-				{ "assist.kb.create",         0xB0000 + 46, 1 },
-				{ "assist.kb.unregister",     0xB0000 + 46, 1 },
-				{ "assist.kb.load",           0xB0000 + 46, 1 },
-				{ "kbase.dirs",               0xB0000 + 46, 1 },
-				{ "kb.obj.create",            0xB0000 + 46, 1 },
-				{ "kb.obj.remove",            0xB0000 + 46, 1 },
-				{ "kb.obj.put",               0xB0000 + 46, 1 },
-				{ "kb.obj.slot.remove",       0xB0000 + 46, 1 },
+				{ "assist.kb.create",         0xB0000 + 47, 1 },
+				{ "assist.kb.unregister",     0xB0000 + 47, 1 },
+				{ "assist.kb.load",           0xB0000 + 47, 1 },
+				{ "kbase.dirs",               0xB0000 + 47, 1 },
+				{ "kb.obj.create",            0xB0000 + 47, 1 },
+				{ "kb.obj.remove",            0xB0000 + 47, 1 },
+				{ "kb.obj.put",               0xB0000 + 47, 1 },
+				{ "kb.obj.slot.remove",       0xB0000 + 47, 1 },
 				{ "service.task",             ISIOffset + 41, 1 },
 				{ "workshop.task",            0xA0000 + 40, 1 },
 			};
@@ -752,14 +752,15 @@ namespace Q_A {
 				{ "AssistRegister",   AOffset + 41 },
 				{ "AssistUnregister", AOffset + 42 },
 				{ "AssistTaskPost",   AOffset + 45 },
-				{ "AssistKBOp",       AOffset + 46 },
 				{ "AssistPost",       AOffset + 44 },
+				{ "AssistKBOp",       AOffset + 47 },
 			};
 			unsigned int CursorSI = AOffset + 48;	// 伴随对象区（预留带 +29..+47）
 			unsigned int LibEndSI = AOffset + 0x7A;
 			bool PlanOk = true;
+			const unsigned int PlanN = sizeof(Plans) / sizeof(Plans[0]);
 
-			for (unsigned int midP = 0; midP < 5 && PlanOk; midP++) {
+			for (unsigned int midP = 0; midP < PlanN && PlanOk; midP++) {
 				Element SLM;
 				bool Compiled = false;
 				try {
