@@ -116,14 +116,14 @@
     box.innerHTML = bases.length
       ? bases.map((b, i) => {
         const act = b.registered
-          ? `<u class="kb-op" data-i="${i}" data-op="unreg" title="解除登记（重启不再加载）">注销</u>`
+          ? `<u class="kb-op kb-op-x" data-i="${i}" data-op="unreg" title="解除登记（重启不再加载）">✕</u>`
           : '';
         const ld = (!b.registered || !b.mounted)
           ? `<u class="kb-op" data-i="${i}" data-op="load" title="${b.registered ? '挂载已登记项' : '登记并挂载目录库'}">加载</u>`
           : '';
         const st = b.mounted ? '已挂载' : (b.registered ? '已登记·未挂载' : '未登记');
         return `<div class="ide-item${selBase && (selBase.entry || selBase.dir) === (b.entry || b.dir) ? ' is-active' : ''}" data-i="${i}">` +
-          `<b>${esc(b.name || b.dir)}</b><span>${st} · ${b.objects || 0} 对象 ${ld}${act}</span></div>`;
+          `<b>${act}${esc(b.name || b.dir)}</b><span>${st} · ${b.objects || 0} 对象 ${ld}</span></div>`;
       }).join('')
       : '<div class="ide-item ide-empty">无知识库</div>';
     box.querySelectorAll('.kb-op').forEach((d) => d.addEventListener('click', (ev) => {
