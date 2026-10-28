@@ -1236,8 +1236,8 @@ namespace {
 					MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
 					ReleaseElementFunction(EmptyElement, U);
 					std::string Bn = Fd;
-					while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
-					size_t K = Bn.find_last_of("\\/");
+						while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
+						size_t K = Bn.find_last_of("\\/");
 					if (K != std::string::npos) Bn = Bn.substr(K + 1);
 					if (Nm.empty()) Nm = Bn;
 					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 0));
@@ -1337,19 +1337,17 @@ namespace {
 						bool Mnt = GetEleOrder(P4, 3).KeySpace != nullptr &&
 							GetBoolElement(GetEleOrder(P4, 3));
 						ReleaseElementFunction(EmptyElement, P4);
-						// 覆盖同名目录行（去重）
+						// 覆盖同名目录行（去重）：登记项的目录 basename 与扫描行 dir 一致即替换
 						std::string Bn = F;
 						while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
 						size_t K = Bn.find_last_of("\\/");
 						if (K != std::string::npos) Bn = Bn.substr(K + 1);
-						for (auto it = Rows.begin(); it != Rows.end();) {
-							// 行内 dir 字段比对：行首 TagOrder 第二个元素
-							if (GetEleOrderSize(*it) > 1 &&
-								GetEleOrder(*it, 1).KeySpace != nullptr &&
-								std::string(GetEleOrder(*it, 1).KeySpace) == Bn) {
-								ReleaseElementFunction(EmptyElement, *it);
-								it = Rows.erase(it);
-							} else ++it;
+						for (size_t q = 0; q < RowDirs.size();) {
+							if (RowDirs[q] == Bn) {
+								ReleaseElementFunction(EmptyElement, Rows[q]);
+								Rows.erase(Rows.begin() + q);
+								RowDirs.erase(RowDirs.begin() + q);
+							} else ++q;
 						}
 						Element DP, FP, OP, RP, MP, EP, NP;
 						StrPkgN(Bn, DP); StrPkgN(SvcGbkToUtf8(F), FP);
