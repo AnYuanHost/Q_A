@@ -897,7 +897,7 @@ code {
   padding: 7px 14px; border-radius: 6px 6px 0 0; cursor: pointer;
 }
 .ide-tab.is-active { color: var(--amber-hot); background: var(--bg-panel); border-color: var(--line); }
-.ide-editors { overflow: hidden; padding: 6px; }
+.ide-editors { flex: 1; min-height: 0; overflow: hidden; padding: 6px; }
 .ide-editor { height: 100%; }
 
 .ide-bottom { border-top: 1px solid var(--line); background: #0a0d10; }
@@ -996,7 +996,7 @@ code {
 /* 工作区重组：tabs 上移——ide-body 承载 tabs+columns，side/main 平行 */
 .ide-body { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
 .ide-columns { flex: 1; display: flex; min-height: 0; }
-.ide-columns .ide-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ide-columns .ide-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .ide-columns .ide-side { width: 280px; flex-shrink: 0; transition: width 0.2s; }
 .ide-columns .ide-side.collapsed { width: 0; overflow: hidden; border-right: none; }
 .ide-columns .ide-side.collapsed .ide-side-title,
