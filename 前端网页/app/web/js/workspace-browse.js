@@ -164,15 +164,20 @@
     const v = m.v || '';
     try {
       const bytes = atob(v);
-      // GBK 字节尽量可读化（可打印 ASCII 直出，否则 hex）
-      if (/^[\x20-\x7e]+$/.test(bytes)) return bytes;
+      // 可显示判据：纯可打印 ASCII，或 GBK 解码后全部为可显示文本
+      // （ASCII 可打印 / CJK 统一表意 / 中文标点 / 全角）且含中文字符。
+      // 其余（二进制、符号混杂、解码残片）一律不显示。
+      if (/^[ -~]+$/.test(bytes)) return bytes;
       if (gbkDec) {
         const u8 = Uint8Array.from(bytes, (c) => c.charCodeAt(0));
-        const t = gbkDec.decode(u8);
-        if (!t.includes('�')) return t.replace(/\0+$/, '');
+        const t = gbkDec.decode(u8).replace(/\0+$/, '');
+        if (t && !t.includes('�') && /[一-鿿]/.test(t) &&
+            /^[ -~一-鿿　-〿＀-￯‘’“”…·]+$/.test(t)) {
+          return t;
+        }
       }
-      return Array.from(bytes).map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
-    } catch { return v.slice(0, 80); }
+      return '质料信息非标准格式';
+    } catch { return '质料信息非标准格式'; }
   }
 
   function renderDetail() {
