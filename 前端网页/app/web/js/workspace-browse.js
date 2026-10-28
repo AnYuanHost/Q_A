@@ -62,8 +62,8 @@
       '    <div class="ide-list" id="br-objects" style="max-height:none"></div>' +
       '  </div>' +
       '  <div class="intent-col">' +
-      '    <div class="intent-toolbar"><span class="ide-hint">详情</span></div>' +
-      '    <div id="br-detail"></div>' +
+      '    <div class="intent-toolbar"><span class="ide-hint">属性栏</span></div>' +
+      '    <div id="br-detail" style="display:flex;flex-direction:column;height:100%;overflow:auto"></div>' +
       '  </div>' +
       '</div>';
     root.querySelector('#br-refresh').addEventListener('click', load);
@@ -115,15 +115,12 @@
     if (stat) stat.textContent = `知识库 ${bases.length}`;
     box.innerHTML = bases.length
       ? bases.map((b, i) => {
-        const act = b.registered
-          ? `<u class="kb-op kb-op-x" data-i="${i}" data-op="unreg" title="解除登记（重启不再加载）">✕</u>`
-          : '';
         const ld = (!b.registered || !b.mounted)
           ? `<u class="kb-op" data-i="${i}" data-op="load" title="${b.registered ? '挂载已登记项' : '登记并挂载目录库'}">加载</u>`
           : '';
         const st = b.mounted ? '已挂载' : (b.registered ? '已登记·未挂载' : '未登记');
         return `<div class="ide-item${selBase && (selBase.entry || selBase.dir) === (b.entry || b.dir) ? ' is-active' : ''}" data-i="${i}">` +
-          `<b>${act}${esc(b.name || b.dir)}</b><span>${st} · ${b.objects || 0} 对象 ${ld}</span></div>`;
+          `<b>${esc(b.name || b.dir)}</b><span>${st} · ${b.objects || 0} 对象 ${ld}</span></div>`;
       }).join('')
       : '<div class="ide-item ide-empty">无知识库</div>';
     box.querySelectorAll('.kb-op').forEach((d) => d.addEventListener('click', (ev) => {
@@ -208,14 +205,23 @@
       }
       return;
     }
+    const delable = !!(selBase.registered && !selBase.system);
     box.innerHTML =
       `<div class="ide-stat">${esc(selBase.name || selBase.dir)}</div>` +
-      `<div class="ide-list" style="max-height:none">` +
+      `<div class="ide-list" style="flex:1;overflow:auto">` +
       `<div class="ide-item"><b>登记</b><span>${selBase.registered ? 'SI ' + esc(selBase.entry) : '未登记'}</span></div>` +
       `<div class="ide-item"><b>语境</b><span>${esc(selBase.context != null ? selBase.context : '—')}</span></div>` +
       `<div class="ide-item"><b>目录</b><span>${esc(selBase.folder || '—')}</span></div>` +
       `<div class="ide-item"><b>对象</b><span>${curEntries.length}</span></div>` +
-      `</div>`;
+      `</div>` +
+      (selBase.registered
+        ? `<div class="br-detail-foot">` +
+          (delable
+            ? `<button class="ws-btn ws-btn-danger" id="br-kb-del">删除</button>`
+            : `<button class="ws-btn ws-btn-disabled" disabled title="内核知识库不可删除">删除</button>`) +
+          `</div>`
+        : '');
+    if (delable) $('#br-kb-del').addEventListener('click', () => kbUnregister(selBase));
   }
 
   async function openDetail() {
@@ -298,7 +304,9 @@
       try { reg = (await svcCall('kbase.list', {})).payload || []; } catch { }
       bases = dirs.map((d) => {
         const hit = reg.find((x) => Number(x.id) === Number(d.entry));
-        return { ...d, context: hit ? hit.context : null, objects: hit ? hit.objects : 0, mounted: hit ? !!hit.mounted : d.mounted };
+        return { ...d, context: hit ? hit.context : null, objects: hit ? hit.objects : 0,
+          mounted: hit ? !!hit.mounted : d.mounted,
+          system: hit ? !!hit.system : ['Bootstrap_KRS','Constant_KRS','Service_KRS','Context_KRS','Workshop_KRS','Assist_KRS','KRS_Base'].includes(d.dir) };
       });
       if (!bases.length) {
         const kb = await apiGet('/kbases').catch(() => []);

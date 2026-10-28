@@ -1032,3 +1032,7 @@ code {
 .kb-op:hover { background: rgba(242,169,59,.15); }
 .kb-op-x { color: #e05555; border-color: rgba(224,85,85,.5); font-size: 11px; line-height: 1; margin-left: 0; margin-right: 5px; }
 .kb-op-x:hover { background: rgba(224,85,85,.18); color: #ff6b6b; }
+.br-detail-foot { padding: 8px 4px 4px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
+.ws-btn-danger { color: #e05555; border: 1px solid rgba(224,85,85,.5); }
+.ws-btn-danger:hover { background: rgba(224,85,85,.15); }
+.ws-btn-disabled, .ws-btn:disabled { opacity: .4; cursor: not-allowed; color: var(--ink-faint); }
