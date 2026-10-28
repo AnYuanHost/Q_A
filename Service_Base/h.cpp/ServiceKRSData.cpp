@@ -198,6 +198,8 @@ namespace Q_A {
 				{ "kb.obj.remove",            0xB0000 + 47, 1 },
 				{ "kb.obj.put",               0xB0000 + 47, 1 },
 				{ "kb.obj.slot.remove",       0xB0000 + 47, 1 },
+				{ "kb.type.info",             0xB0000 + 47, 1 },
+				{ "kb.obj.materialtype",      0xB0000 + 47, 1 },
 				{ "service.task",             ISIOffset + 41, 1 },
 				{ "workshop.task",            0xA0000 + 40, 1 },
 			};

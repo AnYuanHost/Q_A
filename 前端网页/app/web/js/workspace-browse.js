@@ -20,6 +20,7 @@
   let selEntry = null;
   let curEntries = [];
   let objDetail = null;   // 当前选中对象的 {si,name,pairs:[{q,m:{t,v}}]}
+  let mtCache = new Map(); // 质性SI→质料类型码（MaterialType_KRS 标注查询缓存）
   let editIdx = -1;       // 正在编辑的属性行（-1 无 / 索引 / 'new'）
 
   async function svcCall(op, params) {
@@ -178,6 +179,24 @@
     } catch { return '质料信息非标准格式'; }
   }
 
+  // 按质料类型标注解码显示：1=UInt 2=SI 3=Bool 4=文本；0 走通用判定
+  function slotTextT(q, m) {
+    if (!m) return '—';
+    if (m.t === 'si') return `SI ${m.v}`;
+    const t = mtCache.get(Number(q)) || 0;
+    if (t && m.t === 'bytes') {
+      try {
+        const b = atob(m.v || '');
+        if (t === 1 && b.length >= 4) {
+          const u8 = Uint8Array.from(b.slice(0, 4), (c) => c.charCodeAt(0));
+          return String(new DataView(u8.buffer).getUint32(0, true));
+        }
+        if (t === 3 && b.length >= 1) return b.charCodeAt(0) ? 'true' : 'false';
+      } catch (_) { /* fallthrough */ }
+    }
+    return slotText(m);
+  }
+
   function renderDetail() {
     const box = $('#br-detail');
     if (!box) return;
@@ -187,14 +206,14 @@
       const pairs = (objDetail && objDetail.pairs) || [];
       const propRow = (i, p) => {
         if (canEdit && editIdx === i) {
-          const matTxt = p && p.m ? (slotText(p.m) === '质料信息非标准格式' ? '' : slotText(p.m)) : '';
+          const matTxt = p && p.m ? (slotTextT(p.q, p.m) === '质料信息非标准格式' ? '' : slotTextT(p.q, p.m)) : '';
           return `<div class="ide-item br-prop-edit">` +
             `<b><input class="plug-input plug-input-sm" id="br-pe-q" value="${esc(p ? p.q : '')}" placeholder="质性超索引"/></b>` +
             `<span><input class="plug-input plug-input-sm" id="br-pe-m" value="${esc(matTxt)}" placeholder="质料（按字符串处理）"/>` +
             `<u class="kb-op" id="br-pe-save">保存</u><u class="kb-op" id="br-pe-cancel">取消</u></span></div>`;
         }
         return `<div class="ide-item${canEdit ? ' br-prop' : ''}"${canEdit ? ` data-pi="${i}"` : ''}>` +
-          `<b>q ${esc(p.q)}</b><span>${esc(slotText(p.m))}` +
+          `<b>q ${esc(p.q)}</b><span>${esc(slotTextT(p.q, p.m))}` +
           (canEdit ? ` <u class="kb-op" data-del-prop data-q="${esc(p.q)}">移除</u>` : '') + `</span></div>`;
       };
       const rows = pairs.map((p, i) => propRow(i, p)).join('') +
@@ -247,6 +266,15 @@
         const r = await svcCall('kbase.object', { context: selBase.context, si: Number(selEntry.id) });
         objDetail = r.payload || null;
       } catch { objDetail = null; }
+      // 批量查询各质性的质料类型标注（MaterialType_KRS），缓存供显示解码
+      mtCache = new Map();
+      const qs = [...new Set(((objDetail && objDetail.pairs) || []).map((p) => Number(p.q)).filter((n) => n > 0))];
+      await Promise.all(qs.map(async (q) => {
+        try {
+          const tq = await svcCall('kb.obj.materialtype', { entry: Number(selBase.entry), si: q });
+          mtCache.set(q, tq && tq.payload ? Number(tq.payload.type) || 0 : 0);
+        } catch (_) { mtCache.set(q, 0); }
+      }));
     }
     renderDetail();
   }
@@ -315,8 +343,30 @@
         status('质性超索引在当前知识库内不可检索（跨域引用请用"目标库SI 目标对象SI"）'); return;
       }
     }
+    // 质料类型标注：查质性对象是否经意向性网络声明质料类型
+    // （MaterialType_KRS：1=无符号整型 2=超索引 3=布尔 4=文本流；0=未标注按文本）。
+    let mt = 0;
     try {
-      await svcCall('kb.obj.put', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: xref ? newQ : Number(newQ), data: newM });
+      const tq = await svcCall('kb.obj.materialtype', { entry: Number(selBase.entry), si: xref ? newQ : Number(newQ) });
+      mt = tq && tq.payload ? Number(tq.payload.type) || 0 : 0;
+    } catch (_) { mt = 0; }
+    const put = { entry: Number(selBase.entry), si: Number(selEntry.id), quality: xref ? newQ : Number(newQ) };
+    const mtStr = newM.trim();
+    if (mt === 1) {
+      if (!/^\d+$/.test(mtStr)) { status('该质性要求无符号整型质料'); return; }
+      put.dataUInt = Number(mtStr);
+    } else if (mt === 2) {
+      if (/^\d+\s+\d+$/.test(mtStr)) put.dataXref = mtStr;
+      else if (/^\d+$/.test(mtStr)) put.dataSI = Number(mtStr);
+      else { status('该质性要求超索引质料（SI 或"目标库SI 目标对象SI"）'); return; }
+    } else if (mt === 3) {
+      if (!/^(0|1|true|false)$/i.test(mtStr)) { status('该质性要求布尔质料（0/1/true/false）'); return; }
+      put.dataBool = /^(1|true)$/i.test(mtStr) ? 1 : 0;
+    } else {
+      put.data = newM;
+    }
+    try {
+      await svcCall('kb.obj.put', put);
       if (oldP && Number(oldP.q) !== Number(newQ)) {
         await svcCall('kb.obj.slot.remove', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: Number(oldP.q) });
       }

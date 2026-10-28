@@ -1131,6 +1131,201 @@ namespace {
 	// Range 回填 {okBool,payload,errStr} 供 ServiceRespond 直接下发。
 	static Element* G_KbEnvP = nullptr;
 
+
+	// ==== 质料类型知识库：懒初始化确保 ====
+	// 提供 5 个意向性对象：MaterialType(质料类型) / UInt(无符号整型) /
+	//   SuperIndex(超索引) / Bool(布尔类型) / TextStream(文本流类型)。
+	// Out[6] = {entry, matType, uint, si, bool, text}（全为 SI UInt）。
+	static bool EnsureMaterialTypeKRS(unsigned int Out[6], const char*& Stage)
+	{
+		Stage = "env";
+		if (G_KbEnvP == nullptr) return false;
+		memset(Out, 0, sizeof(unsigned int) * 6);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		unsigned int EntryU = 0;
+
+		// 1) 已登记项按目录 basename 匹配
+		{
+			using namespace CoreKRSManager_Struct;
+			Element& Mgr = GetEleOrder(*G_KbEnvP, Environment::CoreKRSManager);
+			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(
+			Mgr, CoreKRSM_Parameter), CoreKRSM_End));
+			unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(
+			Mgr, CoreKRSM_Parameter), CoreKRSM_PageSize));
+			for (unsigned int I = 0; I < End && !EntryU; I++) {
+				Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(
+				Mgr, CoreKRSM_Order), I / Pg),
+				(I % Pg) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
+				if (NullElementSetTest(Slot, NullElementSet)) continue;
+				SuperIndexToUIntFunction(Slot, UIntElement);
+				unsigned int EU = GetUIntElement(UIntElement);
+				Element P4, U4, E1, E2;
+				MakeUIntE(4, U4); UIntNewElementOrderFunction(U4, P4);
+				ReleaseElementFunction(EmptyElement, U4);
+				MakeUIntE(EU, GetEleOrder(P4, 0));
+				MakeBytesE("", 1, E1); MakeBytesE("", 1, E2);
+				GetEleOrder(P4, 1) &= E1; GetEleOrder(P4, 2) &= E2;
+				MakeBoolE(false, GetEleOrder(P4, 3));
+				try { CoreKRSEntryInfoServiceFunction(*G_KbEnvP, P4); }
+				catch (...) {}
+				std::string F = GetEleOrder(P4, 1).KeySpace != nullptr ?
+				std::string(GetEleOrder(P4, 1).KeySpace) : "";
+				ReleaseElementFunction(EmptyElement, P4);
+				std::string Bn = F;
+				while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
+				size_t K = Bn.find_last_of("\\/");
+				if (K != std::string::npos) Bn = Bn.substr(K + 1);
+				if (Bn == "MaterialType_KRS" &&
+				GetFileAttributesA(F.c_str()) != INVALID_FILE_ATTRIBUTES &&
+				(GetFileAttributesA(F.c_str()) & FILE_ATTRIBUTE_DIRECTORY)) EntryU = EU;
+				else if (Bn == "MaterialType_KRS") {
+					// 登记项残留但库目录已失：注销后走新建路径
+					Element UU, UP;
+					MakeUIntE(2, UU); UIntNewElementOrderFunction(UU, UP);
+					ReleaseElementFunction(EmptyElement, UU);
+					MakeUIntE(EU, GetEleOrder(UP, 0));
+					try { CoreKRSUnregisterServiceFunction(*G_KbEnvP, UP); } catch (...) {}
+					ReleaseElementFunction(EmptyElement, UP);
+				}
+			}
+		}
+
+		// 2) 未登记 → 创建目录骨架 + 登记 + 挂载
+		if (!EntryU) {
+			unsigned int Off = 0;
+			bool UsedSeg[256] = { false };
+			WIN32_FIND_DATAA D2;
+			HANDLE HD = FindFirstFileA("..\\..\\KRS\\*\*.txt", &D2);
+			if (HD != INVALID_HANDLE_VALUE) {
+				do {
+					unsigned int V = (unsigned int)strtoul(D2.cFileName, nullptr, 10);
+					if (V) UsedSeg[(V >> 16) & 0xff] = true;
+				} while (FindNextFileA(HD, &D2));
+				FindClose(HD);
+			}
+			for (unsigned int C = 3; C < 256 && !Off; C++)
+			if (!UsedSeg[C]) Off = C << 16;
+			if (!Off) { Stage = "no_seg"; ReleaseElementFunction(EmptyElement, UIntElement); return false; }
+			Element U, Params, Rng;
+			MakeUIntE(3, U); UIntNewElementOrderFunction(U, Params);
+			ReleaseElementFunction(EmptyElement, U);
+			MakeBytesE("..\\..\\KRS\\MaterialType_KRS", 27, GetEleOrder(Params, 0));
+			MakeUIntE(Off, GetEleOrder(Params, 1));
+			MakeBytesE("MaterialType", 13, GetEleOrder(Params, 2));
+			bool Built = SvcUMSCall("WorkshopKRSCreate", Params, Rng) &&
+			Rng.KeySpace != nullptr && GetBoolElement(Rng);
+			ZeroElementFunction(EmptyElement, Rng);
+			ReleaseElementFunction(EmptyElement, Params);
+			if (!Built) { Stage = "create"; ReleaseElementFunction(EmptyElement, UIntElement); return false; }
+			MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
+			ReleaseElementFunction(EmptyElement, U);
+			MakeBytesE("MaterialType", 13, GetEleOrder(Params, 0));
+			MakeBytesE("..\\..\\KRS\\MaterialType_KRS", 27, GetEleOrder(Params, 1));
+			std::string Rel = std::to_string(Off + 3) + ".txt";
+			MakeBytesE(Rel.c_str(), (unsigned int)Rel.size() + 1, GetEleOrder(Params, 2));
+			MakeBytesE("", 1, GetEleOrder(Params, 3));
+			MakeUIntE(0, GetEleOrder(Params, 4));
+			bool Reg = false;
+			try { Reg = CoreKRSRegisterServiceFunction(*G_KbEnvP, Params); } catch (...) {}
+			EntryU = GetEleOrder(Params, 4).KeySpace != nullptr ?
+			GetUIntElement(GetEleOrder(Params, 4)) : 0;
+			ReleaseElementFunction(EmptyElement, Params);
+			if (!Reg || !EntryU) { Stage = Reg ? "reg_entry" : "reg"; ReleaseElementFunction(EmptyElement, UIntElement); return false; }
+		}
+
+		// 3) 确保挂载
+		{
+			Element U, P2;
+			MakeUIntE(2, U); UIntNewElementOrderFunction(U, P2);
+			ReleaseElementFunction(EmptyElement, U);
+			MakeUIntE(EntryU, GetEleOrder(P2, 0));
+			try { CoreKRSMountServiceFunction(*G_KbEnvP, P2); } catch (...) {}
+			ReleaseElementFunction(EmptyElement, P2);
+		}
+
+		Stage = "ctx";
+		// 4) 语境 SI → 枚举对象按 ShowStream 名匹配，缺失则创建
+		unsigned int CtxU = 0;
+		{
+			using namespace CoreKRSManager_Struct;
+			Element& Mgr = GetEleOrder(*G_KbEnvP, Environment::CoreKRSManager);
+			Element ESI;
+			GetUIntElement(UIntElement) = EntryU;
+			UIntToSuperIndexFunction(UIntElement, ESI);
+			Element PP; NewOrderedPairFunction(EmptyElement, PP);
+			Element CS;
+			GetEleOrder(PP, 0) |= ESI;
+			GetEleOrder(PP, 1) |= GetEleOrder(*G_KbEnvP, Environment::CoreKRSDictionaries);
+			try { ReadCoreKRSDictionariesContextFunction(PP, CS); } catch (...) {}
+			ReleaseElementFunction(EmptyElement, PP);
+			ReleaseElementFunction(EmptyElement, ESI);
+			if (!NullElementSetTest(CS, NullElementSet)) {
+				SuperIndexToUIntFunction(CS, UIntElement);
+				CtxU = GetUIntElement(UIntElement);
+				ZeroElementFunction(EmptyElement, CS);
+			}
+		}
+		if (!CtxU) { Stage = "ctx"; ReleaseElementFunction(EmptyElement, UIntElement); return false; }
+
+		Stage = "enum";
+		static const char* TypeNames[5] = {
+			"MaterialType", "UInt", "SuperIndex", "Bool", "TextStream" };
+		unsigned int Found[5] = { 0, 0, 0, 0, 0 };
+		{
+			Element ObDomain, U, PayPkg;
+			MakeUIntE(2, U); UIntNewElementOrderFunction(U, ObDomain);
+			ReleaseElementFunction(EmptyElement, U);
+			MakeUIntE(CtxU, GetEleOrder(ObDomain, 0));
+			GetEleOrder(ObDomain, 1) |= GetEleOrder(*G_KbEnvP, Environment::EES);
+			ZeroElementFunction(EmptyElement, PayPkg);
+			try { ServiceKBaseObjectsFunction(ObDomain, PayPkg); } catch (...) {}
+			if (TPType(PayPkg) == 4) {
+				Element& Arr = TPContent(PayPkg);
+				for (unsigned int I = 0; I < GetEleOrderSize(Arr); I++) {
+					Element& Row = GetEleOrder(Arr, I);
+					if (TPType(Row) != 4) continue;
+					unsigned int SI = SvcWsUIntParam(TPContent(Row), "si", 0);
+					std::string N = SvcWsStrParam(TPContent(Row), "name");
+					for (unsigned int k = 0; k < 5; k++)
+					if (N == TypeNames[k]) Found[k] = SI;
+				}
+			}
+			ReleaseElementFunction(EmptyElement, PayPkg);
+			ReleaseElementFunction(EmptyElement, GetEleOrder(ObDomain, 0));
+			ReleaseElementFunction(EmptyElement, ObDomain);
+		}
+		for (unsigned int k = 0; k < 5; k++) {
+			if (Found[k]) continue;
+			Element U, Params;
+			MakeUIntE(7, U); UIntNewElementOrderFunction(U, Params);
+			ReleaseElementFunction(EmptyElement, U);
+			MakeUIntE(1, GetEleOrder(Params, 0));
+			MakeUIntE(EntryU, GetEleOrder(Params, 1));
+			MakeUIntE(0, GetEleOrder(Params, 2));
+			MakeUIntE(0, GetEleOrder(Params, 3));
+			MakeBytesE(TypeNames[k], (unsigned int)strlen(TypeNames[k]) + 1,
+			GetEleOrder(Params, 4));
+			MakeUIntE(0, GetEleOrder(Params, 5));
+			bool Ok2 = false;
+			try { Ok2 = CoreKRSObjectOpServiceFunction(*G_KbEnvP, Params); } catch (...) {}
+			Found[k] = GetEleOrder(Params, 5).KeySpace != nullptr ?
+			GetUIntElement(GetEleOrder(Params, 5)) : 0;
+			ReleaseElementFunction(EmptyElement, Params);
+			if (!Ok2 || !Found[k]) {
+				Stage = Ok2 ? "obj_si" : "obj_op";
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+		}
+
+		Stage = "ok";
+		Out[0] = EntryU;
+		for (unsigned int k = 0; k < 5; k++) Out[k + 1] = Found[k];
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
 	bool AssistKBOpFunction(Element& Domain, Element& Range)
 	{
 		bool Ok = false;
@@ -1331,8 +1526,29 @@ namespace {
 				unsigned int OC = Op == "kb.obj.create" ? 1u : Op == "kb.obj.remove" ? 2u :
 					Op == "kb.obj.put" ? 3u : 4u;
 				if (!EntryU) { Err = "bad_params"; goto done; }
-				MakeUIntE(7, U); UIntNewElementOrderFunction(U, Params);
-				ReleaseElementFunction(EmptyElement, U);
+				unsigned int MatMode = 0, MatVal = 0;
+				{
+					unsigned int Dsi = SvcWsUIntParam(Prms, "dataSI", 0);
+					std::string Dxr = SvcWsStrParam(Prms, "dataXref");
+					if (Dxr.find(' ') != std::string::npos) {
+						unsigned int T1 = (unsigned int)strtoul(Dxr.c_str(), nullptr, 10);
+						unsigned int T2 = (unsigned int)strtoul(Dxr.c_str() + Dxr.find(' ') + 1, nullptr, 10);
+						Element XR3, XU3;
+						MakeUIntE(4, XU3); UIntNewElementOrderFunction(XU3, XR3);
+						ReleaseElementFunction(EmptyElement, XU3);
+						MakeUIntE(EntryU, GetEleOrder(XR3, 0));
+						MakeUIntE(T1, GetEleOrder(XR3, 1));
+						MakeUIntE(T2, GetEleOrder(XR3, 2));
+						MakeUIntE(0, GetEleOrder(XR3, 3));
+						try { CoreKRSQualityXrefServiceFunction(*G_KbEnvP, XR3); } catch (...) {}
+						MatVal = GetEleOrder(XR3, 3).KeySpace ? GetUIntElement(GetEleOrder(XR3, 3)) : 0;
+						ReleaseElementFunction(EmptyElement, XR3);
+						if (MatVal) MatMode = 2;
+					} else if (Dsi) { MatMode = 2; MatVal = Dsi; }
+					else if (SvcWsParam(Prms, "dataUInt") != nullptr) { MatMode = 1; MatVal = SvcWsUIntParam(Prms, "dataUInt", 0); }
+					else if (SvcWsParam(Prms, "dataBool") != nullptr) { MatMode = 3; MatVal = SvcWsUIntParam(Prms, "dataBool", 0); }
+				}
+				MakeUIntE(8, U); UIntNewElementOrderFunction(U, Params);
 				MakeUIntE(OC, GetEleOrder(Params, 0));
 				MakeUIntE(EntryU, GetEleOrder(Params, 1));
 				MakeUIntE(ObjU, GetEleOrder(Params, 2));
@@ -1340,6 +1556,8 @@ namespace {
 				const std::string& Dv = OC == 1 ? Nm : Dt;
 				MakeBytesE(Dv.c_str(), (unsigned int)Dv.size() + 1, GetEleOrder(Params, 4));
 				MakeUIntE(0, GetEleOrder(Params, 5));
+				MakeUIntE(MatMode, GetEleOrder(Params, 6));
+				MakeUIntE(MatVal, GetEleOrder(Params, 7));
 				bool R = false;
 				try { R = CoreKRSObjectOpServiceFunction(*G_KbEnvP, Params); }
 				catch (...) { }
@@ -1351,6 +1569,67 @@ namespace {
 				else MakeBoolE(true, PayPkg);
 				Ok = true;
 			}
+		else if (Op == "kb.type.info" || Op == "kb.obj.materialtype") {
+			unsigned int TOut[6];
+			const char* Stage = "";
+			if (!EnsureMaterialTypeKRS(TOut, Stage)) { Err = std::string("type_kb_failed:") + Stage; goto done; }
+			if (Op == "kb.type.info") {
+				Element EP, MP, UP, SP, BP, TP2;
+				UIntPkg(TOut[0], EP); UIntPkg(TOut[1], MP); UIntPkg(TOut[2], UP);
+				UIntPkg(TOut[3], SP); UIntPkg(TOut[4], BP); UIntPkg(TOut[5], TP2);
+				ObjPkg({ {"entry",&EP},{"matType",&MP},{"uint",&UP},
+					{"si",&SP},{"bool",&BP},{"text",&TP2} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, EP); ReleaseElementFunction(EmptyElement, MP);
+				ReleaseElementFunction(EmptyElement, UP); ReleaseElementFunction(EmptyElement, SP);
+				ReleaseElementFunction(EmptyElement, BP); ReleaseElementFunction(EmptyElement, TP2);
+			}
+			else {
+				// {entry, si} → 查质性的质料类型标注；si 支持 "A B" 跨库串
+				unsigned int Q2 = ObjU;
+				{
+					std::string SS = SvcWsStrParam(Prms, "si");
+					size_t Sp2 = SS.find(' ');
+					if (Sp2 != std::string::npos) {
+						unsigned int T1 = (unsigned int)strtoul(SS.c_str(), nullptr, 10);
+						unsigned int T2 = (unsigned int)strtoul(SS.c_str() + Sp2 + 1, nullptr, 10);
+						Element XR2, XU2;
+						MakeUIntE(4, XU2); UIntNewElementOrderFunction(XU2, XR2);
+						ReleaseElementFunction(EmptyElement, XU2);
+						MakeUIntE(EntryU, GetEleOrder(XR2, 0));
+						MakeUIntE(T1, GetEleOrder(XR2, 1));
+						MakeUIntE(T2, GetEleOrder(XR2, 2));
+						MakeUIntE(0, GetEleOrder(XR2, 3));
+						try { CoreKRSQualityXrefServiceFunction(*G_KbEnvP, XR2); } catch (...) {}
+						Q2 = GetEleOrder(XR2, 3).KeySpace ? GetUIntElement(GetEleOrder(XR2, 3)) : 0;
+						ReleaseElementFunction(EmptyElement, XR2);
+					}
+				}
+				Element U, Params;
+				MakeUIntE(10, U); UIntNewElementOrderFunction(U, Params);
+				ReleaseElementFunction(EmptyElement, U);
+				MakeUIntE(EntryU, GetEleOrder(Params, 0));
+				MakeUIntE(Q2, GetEleOrder(Params, 1));
+				MakeUIntE(TOut[0], GetEleOrder(Params, 2));
+				MakeUIntE(TOut[1], GetEleOrder(Params, 3));
+				MakeUIntE(TOut[2], GetEleOrder(Params, 4));
+				MakeUIntE(TOut[3], GetEleOrder(Params, 5));
+				MakeUIntE(TOut[4], GetEleOrder(Params, 6));
+				MakeUIntE(TOut[5], GetEleOrder(Params, 7));
+				MakeUIntE(0, GetEleOrder(Params, 8));
+				MakeUIntE(0, GetEleOrder(Params, 9));
+				bool OkQ = false;
+				try { OkQ = CoreKRSMaterialTypeQueryServiceFunction(*G_KbEnvP, Params); } catch (...) {}
+				unsigned int TU = GetUIntElement(GetEleOrder(Params, 8));
+				unsigned int TS = GetUIntElement(GetEleOrder(Params, 9));
+				ReleaseElementFunction(EmptyElement, Params);
+				if (!OkQ) { Err = "mtype_query_failed"; goto done; }
+				Element TP3, SP3;
+				UIntPkg(TU, TP3); UIntPkg(TS, SP3);
+				ObjPkg({ {"type",&TP3},{"typeSI",&SP3} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, TP3); ReleaseElementFunction(EmptyElement, SP3);
+			}
+			Ok = true;
+		}
 			else if (Op == "kbase.dirs") {
 				std::vector<Element> Rows;
 				std::vector<std::string> RowDirs;
@@ -1363,7 +1642,7 @@ namespace {
 								Fd2.cFileName[0] == '.') continue;
 							std::string D = Fd2.cFileName;
 							if (D.find("_KRS") == std::string::npos || D == "KRS_Base" ||
-								D == "Assist_KRS") continue;
+								D == "Assist_KRS" || D == "MaterialType_KRS") continue;
 							Element DP, FP, OP, RP, MP, EP, NP;
 							StrPkgN(D, DP);
 							StrPkgN("..\\..\\KRS\\" + D, FP);
@@ -1422,7 +1701,7 @@ namespace {
 							} else ++q;
 						}
 						Element DP, FP, OP, RP, MP, EP, NP;
-						if (Bn == "Assist_KRS") continue;
+						if (Bn == "Assist_KRS" || Bn == "MaterialType_KRS") continue;
 						StrPkgN(Bn, DP); StrPkgN(SvcGbkToUtf8(F), FP);
 						UIntPkg(0, OP); UIntPkg(1, RP); UIntPkg(Mnt ? 1u : 0u, MP);
 						UIntPkg(EU, EP); StrPkgN(SvcGbkToUtf8(N), NP);
@@ -3734,6 +4013,72 @@ namespace Q_A {
 						ReleaseElementFunction(EmptyElement, ToP);
 						ReleaseElementFunction(EmptyElement, TrP);
 						ReleaseElementFunction(EmptyElement, ROut);
+					}
+				}
+			}
+			else if (Op == "kb.type.info" || Op == "kb.obj.materialtype") {
+				unsigned int TOut[6];
+				const char* Stage = "";
+				if (!EnsureMaterialTypeKRS(TOut, Stage)) { Ok = false; static std::string SE; SE = std::string("type_kb_failed:") + Stage; Err = SE.c_str(); }
+				else if (Op == "kb.type.info") {
+					Element EP, MP, UP, SP, BP, TP2;
+					UIntPkg(TOut[0], EP); UIntPkg(TOut[1], MP); UIntPkg(TOut[2], UP);
+					UIntPkg(TOut[3], SP); UIntPkg(TOut[4], BP); UIntPkg(TOut[5], TP2);
+					ObjPkg({ {"entry",&EP},{"matType",&MP},{"uint",&UP},
+						{"si",&SP},{"bool",&BP},{"text",&TP2} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, EP); ReleaseElementFunction(EmptyElement, MP);
+					ReleaseElementFunction(EmptyElement, UP); ReleaseElementFunction(EmptyElement, SP);
+					ReleaseElementFunction(EmptyElement, BP); ReleaseElementFunction(EmptyElement, TP2);
+					Ok = true;
+				}
+				else {
+					unsigned int EntryU2 = SvcWsUIntParam(GetEleOrder(Req, 1), "entry", 0);
+					unsigned int ObjU2 = SvcWsUIntParam(GetEleOrder(Req, 1), "si", 0);
+					Element Prm2;
+					SvcField(Req, "params", Prm2);
+					EntryU2 = SvcWsUIntParam(Prm2, "entry", EntryU2);
+					ObjU2 = SvcWsUIntParam(Prm2, "si", ObjU2);
+					std::string SS = SvcWsStrParam(Prm2, "si");
+					size_t Sp2 = SS.find(' ');
+					if (Sp2 != std::string::npos) {
+						unsigned int T1 = (unsigned int)strtoul(SS.c_str(), nullptr, 10);
+						unsigned int T2 = (unsigned int)strtoul(SS.c_str() + Sp2 + 1, nullptr, 10);
+						Element XR2, XU2;
+						MakeUIntE(4, XU2); UIntNewElementOrderFunction(XU2, XR2);
+						ReleaseElementFunction(EmptyElement, XU2);
+						MakeUIntE(EntryU2, GetEleOrder(XR2, 0));
+						MakeUIntE(T1, GetEleOrder(XR2, 1));
+						MakeUIntE(T2, GetEleOrder(XR2, 2));
+						MakeUIntE(0, GetEleOrder(XR2, 3));
+						try { CoreKRSQualityXrefServiceFunction(*G_KbEnvP, XR2); } catch (...) {}
+						ObjU2 = GetEleOrder(XR2, 3).KeySpace ? GetUIntElement(GetEleOrder(XR2, 3)) : 0;
+						ReleaseElementFunction(EmptyElement, XR2);
+					}
+					Element U, Params;
+					MakeUIntE(10, U); UIntNewElementOrderFunction(U, Params);
+					ReleaseElementFunction(EmptyElement, U);
+					MakeUIntE(EntryU2, GetEleOrder(Params, 0));
+					MakeUIntE(ObjU2, GetEleOrder(Params, 1));
+					MakeUIntE(TOut[0], GetEleOrder(Params, 2));
+					MakeUIntE(TOut[1], GetEleOrder(Params, 3));
+					MakeUIntE(TOut[2], GetEleOrder(Params, 4));
+					MakeUIntE(TOut[3], GetEleOrder(Params, 5));
+					MakeUIntE(TOut[4], GetEleOrder(Params, 6));
+					MakeUIntE(TOut[5], GetEleOrder(Params, 7));
+					MakeUIntE(0, GetEleOrder(Params, 8));
+					MakeUIntE(0, GetEleOrder(Params, 9));
+					bool OkQ = false;
+					try { OkQ = CoreKRSMaterialTypeQueryServiceFunction(*G_KbEnvP, Params); } catch (...) {}
+					unsigned int TU = GetUIntElement(GetEleOrder(Params, 8));
+					unsigned int TS = GetUIntElement(GetEleOrder(Params, 9));
+					ReleaseElementFunction(EmptyElement, Params);
+					if (!OkQ) { Ok = false; Err = "mtype_query_failed"; }
+					else {
+						Element TP3, SP3;
+						UIntPkg(TU, TP3); UIntPkg(TS, SP3);
+						ObjPkg({ {"type",&TP3},{"typeSI",&SP3} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, TP3); ReleaseElementFunction(EmptyElement, SP3);
+						Ok = true;
 					}
 				}
 			}

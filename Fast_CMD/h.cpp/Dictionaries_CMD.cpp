@@ -6111,6 +6111,190 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		catch (...) { return false; }
 	}
 
+	// ===== 质料类型查询（质料类型知识库标注） =====
+	// Range = {当前库登记SI, 质性SI, 类型库登记SI, 质料类型SI, UInt型SI, 超索引型SI,
+	//   布尔型SI, 文本流型SI} → Range[8]=类型码(0无/1uint/2si/3bool/4text)、
+	//   Range[9]=解析出的类型对象SI UInt。
+	// 质性对象经本库语境或质性符号表转译（跨域符号→依赖DFS）定位；
+	// 其上"质性=质料类型"槽的质料即标注的类型对象（同域SI或符号SI）。
+	bool CoreKRSMaterialTypeQueryServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		using namespace IntentionalitySuperIndexDictionaries_Struct;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		if (GetEleOrderSize(Range) < 10) return false;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		unsigned int EntryU = GetUIntElement(GetEleOrder(Range, 0));
+		unsigned int QU = GetUIntElement(GetEleOrder(Range, 1));
+		unsigned int TypeEntryU = GetUIntElement(GetEleOrder(Range, 2));
+		unsigned int MatTypeU = GetUIntElement(GetEleOrder(Range, 3));
+		unsigned int TypeUs[4] = {
+			GetUIntElement(GetEleOrder(Range, 4)), GetUIntElement(GetEleOrder(Range, 5)),
+			GetUIntElement(GetEleOrder(Range, 6)), GetUIntElement(GetEleOrder(Range, 7)) };
+
+		Element EntrySI, QSIEle, MatTypeSI;
+		GetUIntElement(UIntElement) = EntryU; UIntToSuperIndexFunction(UIntElement, EntrySI);
+		GetUIntElement(UIntElement) = QU; UIntToSuperIndexFunction(UIntElement, QSIEle);
+		GetUIntElement(UIntElement) = MatTypeU; UIntToSuperIndexFunction(UIntElement, MatTypeSI);
+		Element TypeSIs[4];
+		for (unsigned int i = 0; i < 4; i++) {
+			GetUIntElement(UIntElement) = TypeUs[i];
+			UIntToSuperIndexFunction(UIntElement, TypeSIs[i]);
+		}
+		GetUIntElement(GetEleOrder(Range, 8)) = 0;
+		GetUIntElement(GetEleOrder(Range, 9)) = 0;
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element ContextSI;
+		bool Ok = CoreKRSEntryContextSI(Domain, EntrySI, ContextSI);
+		Element ISID, FolderAddress;
+		ZeroElementFunction(EmptyElement, ISID);
+		ZeroElementFunction(EmptyElement, FolderAddress);
+		if (Ok) {
+			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+			try { Ok = CoreKRSResolveKRSFile(Domain, EntrySI, ISID, FolderAddress); }
+			catch (Element&) { Ok = false; }
+		}
+		if (!Ok) {
+			ReleaseElementFunction(EmptyElement, ISID); ReleaseElementFunction(EmptyElement, FolderAddress);
+			ReleaseElementFunction(EmptyElement, EntrySI); ReleaseElementFunction(EmptyElement, QSIEle);
+			ReleaseElementFunction(EmptyElement, MatTypeSI); ReleaseElementFunction(EmptyElement, UIntElement);
+			for (unsigned int i = 0; i < 4; i++) ReleaseElementFunction(EmptyElement, TypeSIs[i]);
+			return false;
+		}
+		unsigned int SavedISIOff = KRSIntentionalityISIOffset;
+		struct ISIOffGuard { unsigned int S; ~ISIOffGuard() { KRSIntentionalityISIOffset = S; } } G{ SavedISIOff };
+		{
+			Element& O0 = GetEleOrder(ISID, ISID_Order);
+			if (GetEleOrderSize(O0) >= 2) {
+				SuperIndexToUIntFunction(GetEleOrder(O0, 1), UIntElement);
+				KRSIntentionalityISIOffset = GetUIntElement(UIntElement);
+			}
+		}
+
+		// 本库质性符号表（可能不存在）——用于符号↔{dep,target} 双向解释。
+		Element TableSI, TableObj;
+		ZeroElementFunction(EmptyElement, TableObj);
+		if (CoreKRSReadSymbolTableInstance(Domain, EntrySI, CoreKRSQualitySymbolTable, TableSI))
+			CoreKRSReadSymbolTableObject(Domain, ContextSI, TableSI, TableObj);
+
+		Element ParaPair, BoolE;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		NewBoolElementFunction(EmptyElement, BoolE);
+
+		// 符号表键 SI → {dep, targetSI视图}（TargetOut 为视图须 Zero）。
+		auto LookupSym = [&](Element& KeySI, unsigned int& DepOut, Element& TargetOut) -> bool {
+			if (NullElementSetTest(TableObj, NullElementSet)) return false;
+			Element Idx; NewUIntElementFunction(EmptyElement, Idx);
+			GetEleOrder(ParaPair, 0) |= KeySI; GetEleOrder(ParaPair, 1) |= TableObj;
+			SelectIntentionalityObjectFunction(ParaPair, Idx);
+			if (GetUIntElement(Idx) == UINT_MAX) {
+				ReleaseElementFunction(EmptyElement, Idx); return false;
+			}
+			Element MV;
+			GetEleOrder(ParaPair, 0) |= Idx; GetEleOrder(ParaPair, 1) |= TableObj;
+			ReadIntentionalityObjectFunction(ParaPair, MV);
+			ReleaseElementFunction(EmptyElement, Idx);
+			bool ok = MV.KeySpace != nullptr && MV.Size > sizeof(unsigned int) &&
+				MV.Size <= sizeof(unsigned int) + 4;
+			if (ok) {
+				DepOut = *(unsigned int*)MV.KeySpace;
+				TargetOut.Size = MV.Size - sizeof(unsigned int);
+				TargetOut.KeySpace = MV.KeySpace + sizeof(unsigned int);
+			}
+			ZeroElementFunction(EmptyElement, MV);
+			return ok;
+		};
+
+		// 质性对象定位：本库语境直读，失败则符号→依赖DFS。
+		Element Obj;
+		CoreKRSContextReadObject(Domain, ContextSI, QSIEle, Obj);
+		if (NullElementSetTest(Obj, NullElementSet)) {
+			unsigned int Dep0 = 0; Element Tgt0;
+			if (LookupSym(QSIEle, Dep0, Tgt0)) {
+				Element RD;
+				GetUIntElement(UIntElement) = 4; UIntNewElementOrderFunction(UIntElement, RD);
+				GetEleOrder(RD, 0) |= Dictionaries;
+				GetEleOrder(RD, 1) |= EntrySI;
+				GetEleOrder(RD, 2) |= Tgt0;
+				GetEleOrder(RD, 3) |= GetEleOrder(Domain, Environment::EES);
+				try { ReadCoreKRSDependObjectFunction(RD, Obj); } catch (Element&) {}
+				ReleaseElementFunction(EmptyElement, RD);
+				ZeroElementFunction(EmptyElement, Tgt0);
+			}
+		}
+
+		unsigned int TypeU = 0, TypeSIU = 0;
+		if (!NullElementSetTest(Obj, NullElementSet)) {
+			Element& Pairs = GetEleOrder(Obj, 0);
+			for (unsigned int i = 0; i < GetEleOrderSize(Pairs); i++) {
+				Element& Pr = GetEleOrder(Pairs, i);
+				if (GetEleOrderSize(Pr) < 2) continue;
+				Element& PQ = GetEleOrder(Pr, 0);
+				Element& PM = GetEleOrder(Pr, 1);
+				bool Annot = false;
+				GetEleOrder(ParaPair, 0) |= PQ; GetEleOrder(ParaPair, 1) |= MatTypeSI;
+				ElementEqualFunction(ParaPair, BoolE);
+				Annot = GetBoolElement(BoolE);
+				if (!Annot) {
+					unsigned int D1 = 0; Element T1;
+					if (LookupSym(PQ, D1, T1)) {
+						GetEleOrder(ParaPair, 0) |= T1; GetEleOrder(ParaPair, 1) |= MatTypeSI;
+						ElementEqualFunction(ParaPair, BoolE);
+						Annot = GetBoolElement(BoolE);
+						ZeroElementFunction(EmptyElement, T1);
+					}
+				}
+				if (!Annot || PM.KeySpace == nullptr) continue;
+				// 命中标注槽——质料即类型对象（同域SI / 符号SI / UInt 编码）。
+				for (unsigned int k = 0; k < 4 && !TypeU; k++) {
+					GetEleOrder(ParaPair, 0) |= PM; GetEleOrder(ParaPair, 1) |= TypeSIs[k];
+					ElementEqualFunction(ParaPair, BoolE);
+					if (GetBoolElement(BoolE)) { TypeU = k + 1; TypeSIU = TypeUs[k]; break; }
+				}
+				if (!TypeU) {
+					unsigned int D2 = 0; Element T2;
+					if (LookupSym(PM, D2, T2)) {
+						for (unsigned int k = 0; k < 4 && !TypeU; k++) {
+							GetEleOrder(ParaPair, 0) |= T2; GetEleOrder(ParaPair, 1) |= TypeSIs[k];
+							ElementEqualFunction(ParaPair, BoolE);
+							if (GetBoolElement(BoolE)) { TypeU = k + 1; TypeSIU = TypeUs[k]; break; }
+						}
+						ZeroElementFunction(EmptyElement, T2);
+					}
+				}
+				if (!TypeU && PM.Size >= sizeof(unsigned int)) {
+					unsigned int V = *(unsigned int*)PM.KeySpace;
+					for (unsigned int k = 0; k < 4 && !TypeU; k++)
+						if (V == TypeUs[k]) { TypeU = k + 1; TypeSIU = TypeUs[k]; }
+				}
+				if (!TypeU) {
+					std::string T(PM.KeySpace, PM.Size);
+					unsigned int V = (unsigned int)strtoul(T.c_str(), nullptr, 10);
+					for (unsigned int k = 0; k < 4 && !TypeU; k++)
+						if (V && V == TypeUs[k]) { TypeU = k + 1; TypeSIU = TypeUs[k]; }
+				}
+				break;
+			}
+		}
+
+		GetUIntElement(GetEleOrder(Range, 8)) = TypeU;
+		GetUIntElement(GetEleOrder(Range, 9)) = TypeSIU;
+		ZeroElementFunction(EmptyElement, Obj);
+		ZeroElementFunction(EmptyElement, TableObj);
+		ReleaseElementFunction(EmptyElement, TableSI);
+		ReleaseElementFunction(EmptyElement, BoolE); ReleaseElementFunction(EmptyElement, ParaPair);
+		ZeroElementFunction(EmptyElement, ContextSI);
+		ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+		ReleaseElementFunction(EmptyElement, FolderAddress);
+		ReleaseElementFunction(EmptyElement, EntrySI); ReleaseElementFunction(EmptyElement, QSIEle);
+		ReleaseElementFunction(EmptyElement, MatTypeSI); ReleaseElementFunction(EmptyElement, UIntElement);
+		for (unsigned int i = 0; i < 4; i++) ReleaseElementFunction(EmptyElement, TypeSIs[i]);
+		return true;
+	}
+
 	bool CoreKRSObjectOpServiceFunction(Element& Domain, Element& Range)
 	{
 		using namespace IntentionalitySuperIndex;
@@ -6278,11 +6462,42 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				if (!NullElementSetTest(OldMat, NullElementSet)) {
 					ReleaseElementFunction(EmptyElement, OldMat);
 				}
+				// 类型化质料：Range[6]=模式(0字节流/1无符号整型/2超索引/3布尔)，
+				// Range[7]=值 UInt——质料类型知识库标注驱动前端选定。
+				unsigned int MatMode = GetEleOrderSize(Range) > 6 &&
+					GetEleOrder(Range, 6).KeySpace != nullptr ?
+					GetUIntElement(GetEleOrder(Range, 6)) : 0;
+				unsigned int MatVal = GetEleOrderSize(Range) > 7 &&
+					GetEleOrder(Range, 7).KeySpace != nullptr ?
+					GetUIntElement(GetEleOrder(Range, 7)) : 0;
 				Element DataCopy;
-				GetUIntElement(UIntElement) = GetEleOrder(Range, 4).Size;
-				ResizeElementFunction(UIntElement, DataCopy);
-				memcpy_s(DataCopy.KeySpace, DataCopy.Size,
-					GetEleOrder(Range, 4).KeySpace, DataCopy.Size);
+				if (MatMode == 1) {
+					Element VE; NewUIntElementFunction(EmptyElement, VE);
+					GetUIntElement(VE) = sizeof(unsigned int);
+					ResizeElementFunction(VE, DataCopy);
+					*(unsigned int*)DataCopy.KeySpace = MatVal;
+					ReleaseElementFunction(EmptyElement, VE);
+				}
+				else if (MatMode == 2) {
+					Element VE; NewUIntElementFunction(EmptyElement, VE);
+					GetUIntElement(VE) = MatVal;
+					UIntToSuperIndexFunction(VE, DataCopy);
+					ReleaseElementFunction(EmptyElement, VE);
+				}
+				else if (MatMode == 3) {
+					Element BE; NewBoolElementFunction(EmptyElement, BE);
+					GetBoolElement(BE) = (MatVal != 0);
+					GetUIntElement(UIntElement) = 1;
+					ResizeElementFunction(UIntElement, DataCopy);
+					DataCopy.KeySpace[0] = GetBoolElement(BE) ? 1 : 0;
+					ReleaseElementFunction(EmptyElement, BE);
+				}
+				else {
+					GetUIntElement(UIntElement) = GetEleOrder(Range, 4).Size;
+					ResizeElementFunction(UIntElement, DataCopy);
+					memcpy_s(DataCopy.KeySpace, DataCopy.Size,
+						GetEleOrder(Range, 4).KeySpace, DataCopy.Size);
+				}
 				GetEleOrder(ParaPair, 0) |= Index;
 				GetEleOrder(ParaPair, 1) &= DataCopy;
 				PutIntentionalityObjectFunction(ParaPair, Object);
