@@ -293,17 +293,31 @@
   }
 
   // 属性保存（双击编辑/新增）：先置新槽，质性变更再删旧槽；质料按字符串处理
+  // 属性保存（双击编辑/新增）：先置新槽，质性变更再删旧槽；质料按字符串处理。
+  // 质性可为跨库引用"目标库SI 目标对象SI"（空格分隔）——字符串下发由后端
+  // 符号表解析为本库符号SI（表单缺失自动初始化+依赖补登+分配注册）。
   async function propSave() {
     const oldP = (editIdx === 'new') ? null : (objDetail.pairs || [])[editIdx];
-    const newQ = Number($('#br-pe-q').value.trim());
+    const rawQ = $('#br-pe-q').value.trim();
     const newM = $('#br-pe-m').value;
-    if (!Number.isInteger(newQ) || newQ <= 0) { status('质性超索引须为正整数'); return; }
-    if (!qualityRetrievable(newQ)) {
-      status('质性超索引在当前知识库内不可检索（暂不支持跨域检索）'); return;
+    const xref = rawQ.includes(' ');
+    let newQ;
+    if (xref) {
+      const toks = rawQ.split(/\s+/);
+      if (toks.length !== 2 || !/^\d+$/.test(toks[0]) || !/^\d+$/.test(toks[1])) {
+        status('跨库引用须为"目标库SI 目标对象SI"两个超索引'); return;
+      }
+      newQ = rawQ;
+    } else {
+      newQ = Number(rawQ);
+      if (!Number.isInteger(newQ) || newQ <= 0) { status('质性超索引须为正整数'); return; }
+      if (!qualityRetrievable(newQ)) {
+        status('质性超索引在当前知识库内不可检索（跨域引用请用"目标库SI 目标对象SI"）'); return;
+      }
     }
     try {
-      await svcCall('kb.obj.put', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: newQ, data: newM });
-      if (oldP && Number(oldP.q) !== newQ) {
+      await svcCall('kb.obj.put', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: xref ? newQ : Number(newQ), data: newM });
+      if (oldP && Number(oldP.q) !== Number(newQ)) {
         await svcCall('kb.obj.slot.remove', { entry: Number(selBase.entry), si: Number(selEntry.id), quality: Number(oldP.q) });
       }
       editIdx = -1;

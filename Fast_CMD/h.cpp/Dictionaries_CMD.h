@@ -123,6 +123,10 @@ namespace Q_A {
 	//   Op2 删除对象   Op3 置槽材料   Op4 删槽
 	bool CoreKRSObjectOpServiceFunction(Element& Domain, Element& Range);
 
+	// 跨库质性引用：Range={当前库登记项SI, 目标库指示SI, 目标对象SI}
+	// → Range[3] 回填本库符号 SI（表单初始化/依赖补登/符号注册一体）。
+	bool CoreKRSQualityXrefServiceFunction(Element& Domain, Element& Range);
+
 
 	// 非交互式登记项信息查询：Range = {EntrySI UInt, 文件夹流(回填),
 	// 名流(回填), 挂载Bool(回填)}。

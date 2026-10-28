@@ -1149,6 +1149,29 @@ namespace {
 			unsigned int EntryU = SvcWsUIntParam(Prms, "entry", 0);
 			unsigned int ObjU = SvcWsUIntParam(Prms, "si", 0);
 			unsigned int QU = SvcWsUIntParam(Prms, "quality", 0);
+			// 跨库质性引用：quality 为"目标库SI 目标对象SI"双值串 → 经本库符号表解析为本库符号SI
+			{
+				std::string QS = SvcWsStrParam(Prms, "quality");
+				size_t Sp = QS.find(' ');
+				if (Sp != std::string::npos) {
+					unsigned int T1 = (unsigned int)strtoul(QS.c_str(), nullptr, 10);
+					unsigned int T2 = (unsigned int)strtoul(QS.c_str() + Sp + 1, nullptr, 10);
+					Element XR, XU;
+					MakeUIntE(4, XU); UIntNewElementOrderFunction(XU, XR);
+					ReleaseElementFunction(EmptyElement, XU);
+					MakeUIntE(EntryU, GetEleOrder(XR, 0));
+					MakeUIntE(T1, GetEleOrder(XR, 1));
+					MakeUIntE(T2, GetEleOrder(XR, 2));
+					MakeUIntE(0, GetEleOrder(XR, 3));
+					bool XRok = false;
+					try { XRok = CoreKRSQualityXrefServiceFunction(*G_KbEnvP, XR); }
+					catch (...) { }
+					if (XRok)
+						QU = GetEleOrder(XR, 3).KeySpace ? GetUIntElement(GetEleOrder(XR, 3)) : 0;
+					ReleaseElementFunction(EmptyElement, XR);
+					if (!QU) { Err = "xref_failed"; goto done; }
+				}
+			}
 			unsigned int Off = SvcWsUIntParam(Prms, "offset", 0);
 			Element U, Params, Rng;
 			Element ParaPair;
@@ -1317,7 +1340,9 @@ namespace {
 				const std::string& Dv = OC == 1 ? Nm : Dt;
 				MakeBytesE(Dv.c_str(), (unsigned int)Dv.size() + 1, GetEleOrder(Params, 4));
 				MakeUIntE(0, GetEleOrder(Params, 5));
-				bool R = CoreKRSObjectOpServiceFunction(*G_KbEnvP, Params);
+				bool R = false;
+				try { R = CoreKRSObjectOpServiceFunction(*G_KbEnvP, Params); }
+				catch (...) { }
 				unsigned int Out = GetEleOrder(Params, 5).KeySpace != nullptr ?
 					GetUIntElement(GetEleOrder(Params, 5)) : 0;
 				ReleaseElementFunction(EmptyElement, Params);
