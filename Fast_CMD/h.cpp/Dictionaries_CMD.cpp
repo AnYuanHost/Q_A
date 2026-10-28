@@ -5758,7 +5758,34 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		}
 		else if (Ok && Op == 2) {
 			CoreKRSContextLogoutObject(Domain, ContextSI, ObjSIEle);
-			Ok = true;	// 文件保留（孤儿不可达）
+			// 同步移除知识库对象文件——ISID 区间不可打洞但缺文件挂载跳过，
+			// 对象自此不可达（真正从知识库字典摘除，而非仅语境登出）。
+			if (FolderAddress.KeySpace != nullptr) {
+				std::string ObjPath(FolderAddress.KeySpace,
+					FolderAddress.Size > 0 ? FolderAddress.Size - 1 : 0);
+				while (!ObjPath.empty() && ObjPath.back() == '\\') ObjPath.pop_back();
+				ObjPath += "\\" + std::to_string(ObjU) + ".txt";
+				DeleteFileA(ObjPath.c_str());
+			}
+			// ISID 末区间收缩：仅当移除的恰为末 SI 时回退（中段留空洞由挂载跳过）。
+			{
+				Element& IsidOrder = GetEleOrder(ISID, ISID_Order);
+				unsigned int IsidSz = GetEleOrderSize(IsidOrder);
+				if (IsidSz >= 3) {
+					Element TopU2; NewUIntElementFunction(EmptyElement, TopU2);
+					SuperIndexToUIntFunction(GetEleOrder(IsidOrder, IsidSz - 1), TopU2);
+					if (GetUIntElement(TopU2) == ObjU) {
+						GetUIntElement(TopU2) = ObjU - 1;
+						Element NewEnd2; UIntToSuperIndexFunction(TopU2, NewEnd2);
+						Element& Last2 = GetEleOrder(IsidOrder, IsidSz - 1);
+						ReleaseElementFunction(EmptyElement, Last2);
+						Last2 &= NewEnd2;
+						CoreKRSWriteDictionariesObject(Domain, FolderAddress);
+					}
+					ReleaseElementFunction(EmptyElement, TopU2);
+				}
+			}
+			Ok = true;
 		}
 		else if (Ok && Op == 3 && GetEleOrderSize(Range) > 4 &&
 			GetEleOrder(Range, 4).KeySpace != nullptr) {
