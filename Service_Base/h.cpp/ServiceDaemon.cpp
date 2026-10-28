@@ -1220,6 +1220,47 @@ namespace {
 					if (!Mn) { Err = "kb_mount_failed"; goto done; }
 				}
 				else if (!Fd.empty()) {
+					// 目录已登记 → 直接挂载该登记项（避免同库双登记致管理器错乱）
+					{
+						std::string Bn0 = Fd;
+									while (!Bn0.empty() && (Bn0.back() == '\\' || Bn0.back() == '/')) Bn0.pop_back();
+									size_t K0 = Bn0.find_last_of("\\/");
+									if (K0 != std::string::npos) Bn0 = Bn0.substr(K0 + 1);
+						using namespace CoreKRSManager_Struct;
+						Element& Mgr = GetEleOrder(*G_KbEnvP, Environment::CoreKRSManager);
+						Element UE0; NewUIntElementFunction(EmptyElement, UE0);
+						unsigned int E0 = GetUIntElement(GetEleOrder(GetEleOrder(Mgr, CoreKRSM_Parameter), CoreKRSM_End));
+						unsigned int Pg0 = GetUIntElement(GetEleOrder(GetEleOrder(Mgr, CoreKRSM_Parameter), CoreKRSM_PageSize));
+						for (unsigned int I0 = 0; I0 < E0; I0++) {
+							Element& Sl0 = GetEleOrder(GetEleOrder(GetEleOrder(Mgr, CoreKRSM_Order), I0 / Pg0), (I0 % Pg0) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
+							if (NullElementSetTest(Sl0, NullElementSet)) continue;
+							SuperIndexToUIntFunction(Sl0, UE0);
+							unsigned int EU0 = GetUIntElement(UE0);
+							Element P5, U5, F5, N5;
+							MakeUIntE(4, U5); UIntNewElementOrderFunction(U5, P5); ReleaseElementFunction(EmptyElement, U5);
+							MakeUIntE(EU0, GetEleOrder(P5, 0));
+							MakeBytesE("", 1, F5); MakeBytesE("", 1, N5);
+							GetEleOrder(P5, 1) &= F5; GetEleOrder(P5, 2) &= N5;
+							MakeBoolE(false, GetEleOrder(P5, 3));
+							try { CoreKRSEntryInfoServiceFunction(*G_KbEnvP, P5); } catch (Element&) {}
+							std::string FF = GetEleOrder(P5, 1).KeySpace ? std::string(GetEleOrder(P5, 1).KeySpace) : "";
+							ReleaseElementFunction(EmptyElement, P5);
+							while (!FF.empty() && (FF.back() == '\\' || FF.back() == '/')) FF.pop_back();
+							size_t KK = FF.find_last_of("\\/");
+							if (KK != std::string::npos) FF = FF.substr(KK + 1);
+							if (FF == Bn0) { EntryU = EU0; break; }
+						}
+						ReleaseElementFunction(EmptyElement, UE0);
+					}
+					if (EntryU) {
+						MakeUIntE(2, U); UIntNewElementOrderFunction(U, Params);
+						ReleaseElementFunction(EmptyElement, U);
+						MakeUIntE(EntryU, GetEleOrder(Params, 0));
+						bool Mn = CoreKRSMountServiceFunction(*G_KbEnvP, Params);
+						ReleaseElementFunction(EmptyElement, Params);
+						if (!Mn) { Err = "kb_mount_failed"; goto done; }
+						goto loadout;
+					}
 					WIN32_FIND_DATAA Fd2; unsigned int MinSI = 0;
 					std::string Pat = Fd;
 					if (Pat.back() != '\\' && Pat.back() != '/') Pat += '\\';
@@ -1253,6 +1294,7 @@ namespace {
 					if (!Reg) { Err = "kb_register_failed"; goto done; }
 				}
 				else { Err = "bad_params"; goto done; }
+				loadout:
 				Element EP; UIntPkg(EntryU, EP);
 				ObjPkg({ {"entry",&EP} }, PayPkg);
 				ReleaseElementFunction(EmptyElement, EP); Ok = true;
@@ -1291,7 +1333,8 @@ namespace {
 							if (!(Fd2.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
 								Fd2.cFileName[0] == '.') continue;
 							std::string D = Fd2.cFileName;
-							if (D.find("_KRS") == std::string::npos && D != "KRS_Base") continue;
+							if (D.find("_KRS") == std::string::npos || D == "KRS_Base" ||
+								D == "Assist_KRS") continue;
 							Element DP, FP, OP, RP, MP, EP, NP;
 							StrPkgN(D, DP);
 							StrPkgN("..\\..\\KRS\\" + D, FP);
@@ -1350,6 +1393,7 @@ namespace {
 							} else ++q;
 						}
 						Element DP, FP, OP, RP, MP, EP, NP;
+						if (Bn == "Assist_KRS") continue;
 						StrPkgN(Bn, DP); StrPkgN(SvcGbkToUtf8(F), FP);
 						UIntPkg(0, OP); UIntPkg(1, RP); UIntPkg(Mnt ? 1u : 0u, MP);
 						UIntPkg(EU, EP); StrPkgN(SvcGbkToUtf8(N), NP);
