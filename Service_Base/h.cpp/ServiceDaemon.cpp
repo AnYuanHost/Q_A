@@ -3507,6 +3507,8 @@ namespace Q_A {
 						while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
 						size_t K = Bn.find_last_of("\\/");
 						if (K != std::string::npos) Bn = Bn.substr(K + 1);
+						if (Bn == "Assist_KRS" || Bn == "MaterialType_KRS") continue;
+						RowDirs.push_back(Bn);
 
 						Element DP, FP, OP, RP, MP, EP2, NP;
 						StrPkgN(Bn, DP);
@@ -3533,6 +3535,11 @@ namespace Q_A {
 				// b) 未登记库目录：不在 RegDirs 的 *_KRS 目录。
 				for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
 					if (D.size() < 4 || D.compare(D.size() - 4, 4, "_KRS") != 0) continue;
+					if (D == "Assist_KRS" || D == "MaterialType_KRS") continue;
+					bool Dup = false;
+					for (size_t q = 0; q < RowDirs.size(); ++q)
+						if (RowDirs[q] == D) { Dup = true; break; }
+					if (Dup) continue;
 					unsigned int MinSI = 0;
 					std::string Dir = "..\\..\\KRS\\" + D + "\\";
 					WIN32_FIND_DATAA Fd2;
