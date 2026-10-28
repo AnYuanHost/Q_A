@@ -179,16 +179,20 @@ namespace {
 
 	void RunSvcEngineGuarded()
 	{
+		unsigned int CrashStreak = 0;
 		while (gEngineDriven && gSvcEngineP != nullptr) {
 			__try {
 				SvcEngineRaw();
 			}
 			__except (SvcEngineFilter(GetExceptionCode(), GetExceptionInformation())) {
-				fprintf(stderr, "[ENG] SEH crash code=0x%08X addr=%p\n",
-					gEngineCrashCode, gEngineCrashAddr);
+				fprintf(stderr, "[ENG] SEH crash code=0x%08X addr=%p%s",
+					gEngineCrashCode, gEngineCrashAddr, "\n");
 				fflush(stderr);
-				break;
+				if (++CrashStreak >= 8) break;
+				Sleep(50);
+				continue;
 			}
+			CrashStreak = 0;
 			// 空闲返回（PDZ_End）不等于退役：让出时间片后重驱动。
 			Sleep(1);
 		}
