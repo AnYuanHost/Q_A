@@ -1,4 +1,4 @@
-﻿# Q_A Service package builder
+# Q_A Service package builder
 # Usage: powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 [-OutDir dist]
 param([string]$OutDir = "dist", [string]$PkgName = "Q_A_Service",
       [switch]$Major, [switch]$Confirm)
@@ -37,7 +37,7 @@ if (-not $AppSrc) { throw 'frontend app dir not found under repo root' }
 $AppSrc = Join-Path $AppSrc 'app'
 foreach ($d in 'server','web','plugins','data') {
     $dst = Join-Path $Pkg "webapp\app\$d"; New-Item -ItemType Directory -Force -Path $dst | Out-Null
-    Copy-Item (Join-Path $AppSrc "$d\*") $dst -Recurse -Force; Write-Host "  + webapp\app\$d"
+    robocopy (Join-Path $AppSrc $d) $dst /E /NFL /NDL /NJH /NJS /XD sandbox node_modules .git /XF *.log server-port.txt tools_t_*.js | Out-Null; Write-Host "  + webapppp\$d"
 }
 Copy-Item (Join-Path $AppSrc 'README.md') "$Pkg\webapp\app\" -Force
 Write-Host "== Launch scripts =="
