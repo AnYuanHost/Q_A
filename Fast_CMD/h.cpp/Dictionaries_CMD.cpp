@@ -5242,6 +5242,81 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		SelectCoreKRSManagerFunction(ParaPair, Index);
 		bool Registered = GetUIntElement(Index) != UINT_MAX;
 		ReleaseElementFunction(EmptyElement, Index);
+		if (!Registered) {
+			// 游离登记项自愈：对象存在且含启动信息槽但不在管理器序中
+			// （历史注销残留/字典丢失）→ 补登记入字典+管理器后走正常挂载。
+			bool Orphan = false;
+			{
+				// 语境内登记对象已被注销清空为空壳，判定须按
+				// KRS_Base\<EntryU>.txt 文件对象是否含启动信息槽。
+				Element FAddr0, FObj0;
+				ZeroElementFunction(EmptyElement, FAddr0);
+				ZeroElementFunction(EmptyElement, FObj0);
+				try {
+					Element KFold0, KStr0, RelStr0, RelE0;
+					NewStringFunction(EmptyElement, KStr0);
+					GetStringElement(KStr0) = "..\\..\\KRS\\KRS_Base\\";
+					StringToStreamFunction(KStr0, KFold0);
+					ReleaseStringFunction(EmptyElement, KStr0);
+					NewStringFunction(EmptyElement, RelStr0);
+					GetStringElement(RelStr0) =
+						std::to_string(GetUIntElement(GetEleOrder(Range, 0))) + ".txt";
+					StringToStreamFunction(RelStr0, RelE0);
+					ReleaseStringFunction(EmptyElement, RelStr0);
+					CoreKRSJoinFileAddress(KFold0, RelE0, FAddr0);
+					ReleaseElementFunction(EmptyElement, RelE0);
+					ReleaseElementFunction(EmptyElement, KFold0);
+				if (CoreKRSReadFileObject(FAddr0, FObj0)) {
+						Element QSIE;
+						{
+							Element UIntE2;
+							NewUIntElementFunction(EmptyElement, UIntE2);
+							GetUIntElement(UIntE2) = ISIOffset + CoreKRSDExecuteInformation;
+							UIntToSuperIndexFunction(UIntE2, QSIE);
+							ReleaseElementFunction(EmptyElement, UIntE2);
+						}
+						Element& Pairs = GetEleOrder(FObj0, 0);
+						for (unsigned int PI = 0; PI < GetEleOrderSize(Pairs); PI++) {
+							Element& QE = GetEleOrder(GetEleOrder(Pairs, PI), 0);
+							if (QE.KeySpace != nullptr && QSIE.KeySpace != nullptr &&
+								QE.Size == QSIE.Size &&
+								memcmp(QE.KeySpace, QSIE.KeySpace, QSIE.Size) == 0) {
+											Orphan = true;
+								break;
+							}
+						}
+						ReleaseElementFunction(EmptyElement, QSIE);
+					}
+				}
+				catch (Element&) {
+				}
+				if (!NullElementSetTest(FObj0, NullElementSet)) {
+					ReleaseIntentionalityObjectFunction(EmptyElement, FObj0);
+				}
+				ReleaseElementFunction(EmptyElement, FAddr0);
+			}
+			if (Orphan) {
+				LoginCoreKRSDictionariesFunction(EntrySuperIndex, Dictionaries);
+				LoginCoreKRSManagerFunction(EntrySuperIndex, Manager);
+				NewUIntElementFunction(EmptyElement, Index);
+				GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+				GetEleOrder(ParaPair, 1) |= Manager;
+				SelectCoreKRSManagerFunction(ParaPair, Index);
+				Registered = GetUIntElement(Index) != UINT_MAX;
+				ReleaseElementFunction(EmptyElement, Index);
+				if (Registered) {
+					Element KFolder;
+					Element KStr;
+					NewStringFunction(EmptyElement, KStr);
+					GetStringElement(KStr) = "..\\..\\KRS\\KRS_Base\\";
+					StringToStreamFunction(KStr, KFolder);
+					ReleaseStringFunction(EmptyElement, KStr);
+					CoreKRSWriteDictionariesObject(Domain, KFolder);
+					ReleaseElementFunction(EmptyElement, KFolder);
+				}
+			}
+		}
+
 
 		bool Mounted = false;
 		if (Registered) {

@@ -430,7 +430,7 @@
         const hit = reg.find((x) => Number(x.id) === Number(d.entry));
         return { ...d, context: hit ? hit.context : null, objects: hit ? hit.objects : 0,
           mounted: hit ? !!hit.mounted : d.mounted,
-          system: hit ? !!hit.system : ['Bootstrap_KRS','Constant_KRS','Service_KRS','Context_KRS','Workshop_KRS','Assist_KRS','KRS_Base'].includes(d.dir) };
+          system: hit ? !!hit.system : ['Bootstrap_KRS','Constant_KRS','Service_KRS','Context_KRS','Workshop_KRS','Assist_KRS','MaterialType_KRS','KRS_Base'].includes(d.dir) };
       });
       if (!bases.length) {
         const kb = await apiGet('/kbases').catch(() => []);

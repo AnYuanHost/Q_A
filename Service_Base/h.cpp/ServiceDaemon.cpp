@@ -1762,8 +1762,7 @@ namespace {
 							if (!(Fd2.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
 								Fd2.cFileName[0] == '.') continue;
 							std::string D = Fd2.cFileName;
-							if (D.find("_KRS") == std::string::npos || D == "KRS_Base" ||
-								D == "Assist_KRS" || D == "MaterialType_KRS") continue;
+							if (D.find("_KRS") == std::string::npos || D == "KRS_Base") continue;
 							Element DP, FP, OP, RP, MP, EP, NP;
 							StrPkgN(D, DP);
 							StrPkgN("..\\..\\KRS\\" + D, FP);
@@ -1822,7 +1821,6 @@ namespace {
 							} else ++q;
 						}
 						Element DP, FP, OP, RP, MP, EP, NP;
-						if (Bn == "Assist_KRS" || Bn == "MaterialType_KRS") continue;
 						StrPkgN(Bn, DP); StrPkgN(SvcGbkToUtf8(F), FP);
 						UIntPkg(0, OP); UIntPkg(1, RP); UIntPkg(Mnt ? 1u : 0u, MP);
 						UIntPkg(EU, EP); StrPkgN(SvcGbkToUtf8(N), NP);
@@ -2386,6 +2384,15 @@ namespace Q_A {
 			}
 			Served++;
 			Element& Req = GetEleOrder(NxRange, 1);
+
+			// KbDomain 借用视图按请求重绑：运行期字典/管理器被重建时
+			// （LoadCoreKRSManagement 替换 env 槽内容）旧借用视图指向过期数据。
+			if (KbDomainP != nullptr) {
+				GetEleOrder(KbDomain, 0) |= GetEleOrder(Environment, Environment::CoreKRSManager);
+				GetEleOrder(KbDomain, 1) |= GetEleOrder(Environment, Environment::CoreKRSDictionaries);
+				GetEleOrder(KbDomain, 2) |= GetEleOrder(Environment, Environment::CoreKRSSuperIndex);
+				GetEleOrder(KbDomain, 3) |= GetEleOrder(Environment, Environment::EES);
+			}
 
 			Element OpOut;
 			SvcField(Req, "op", OpOut);
@@ -3677,7 +3684,6 @@ namespace Q_A {
 						while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
 						size_t K = Bn.find_last_of("\\/");
 						if (K != std::string::npos) Bn = Bn.substr(K + 1);
-						if (Bn == "Assist_KRS" || Bn == "MaterialType_KRS") continue;
 						RowDirs.push_back(Bn);
 
 						Element DP, FP, OP, RP, MP, EP2, NP;
@@ -3719,7 +3725,6 @@ namespace Q_A {
 				// b) 未登记库目录：不在 RegDirs 的 *_KRS 目录。
 				for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
 					if (D.size() < 4 || D.compare(D.size() - 4, 4, "_KRS") != 0) continue;
-					if (D == "Assist_KRS" || D == "MaterialType_KRS") continue;
 					bool Dup = false;
 					for (size_t q = 0; q < RowDirs.size(); ++q)
 						if (RowDirs[q] == D) { Dup = true; break; }
