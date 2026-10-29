@@ -2221,9 +2221,10 @@ namespace {
 				Element BoolE;
 				NewBoolElementFunction(EmptyElement, BoolE);
 				while (true) {
-					GetEleOrder(ParaOrder, 0) |= First;
-					GetEleOrder(ParaOrder, 1) |= End;
-					ElementEqualFunction(ParaOrder, BoolE);
+					// End 为含端点（ISID 区间 [st,en] 闭区间，同 2562 原生扫描约定）。
+					GetEleOrder(ParaOrder, 0) |= End;
+					GetEleOrder(ParaOrder, 1) |= First;
+					SuperIndexLessFunction(ParaOrder, BoolE);
 					if (GetBoolElement(BoolE)) break;
 					GetEleOrder(ParaOrder, 0) |= ContextSI;
 					GetEleOrder(ParaOrder, 1) |= First;
@@ -6709,9 +6710,10 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 						GetUIntElement(UIntElement) = 3;
 						UIntNewElementOrderFunction(UIntElement, ParaO);
 						while (true) {
-							GetEleOrder(ParaO, 0) |= First;
-							GetEleOrder(ParaO, 1) |= End;
-							ElementEqualFunction(ParaO, BoolE);
+							// End 为含端点（ISID 区间 [st,en] 闭区间）。
+							GetEleOrder(ParaO, 0) |= End;
+							GetEleOrder(ParaO, 1) |= First;
+							SuperIndexLessFunction(ParaO, BoolE);
 							if (GetBoolElement(BoolE)) break;
 							ZeroElementFunction(EmptyElement, Obj);
 							bool Got = false;
