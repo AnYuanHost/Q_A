@@ -1414,6 +1414,16 @@ namespace {
 						GetUIntElement(GetEleOrder(Params, 4)) : 0;
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Reg) { Err = "kb_register_failed"; goto done; }
+					{
+						// 新建库默认合并格式：登记后立即转换为单文件存储。
+						Element MP, MU5;
+						MakeUIntE(2, MU5); UIntNewElementOrderFunction(MU5, MP);
+						ReleaseElementFunction(EmptyElement, MU5);
+						MakeUIntE(ES, GetEleOrder(MP, 0));
+						MakeBoolE(false, GetEleOrder(MP, 1));
+						try { CoreKRSMergeKRSStorageFunction(*G_KbEnvP, MP); } catch (...) {}
+						ReleaseElementFunction(EmptyElement, MP);
+					}
 					Element EP; UIntPkg(ES, EP);
 					Element BP2; MakeBoolE(true, BP2);
 					ObjPkg({ {"created",&BP2},{"entry",&EP} }, PayPkg);
@@ -1705,9 +1715,23 @@ namespace {
 						StrPkgN(Bn, DP); StrPkgN(SvcGbkToUtf8(F), FP);
 						UIntPkg(0, OP); UIntPkg(1, RP); UIntPkg(Mnt ? 1u : 0u, MP);
 						UIntPkg(EU, EP); StrPkgN(SvcGbkToUtf8(N), NP);
+						Element MGP;
+						{
+							Element MQ2, MU9;
+							MakeUIntE(2, MU9); UIntNewElementOrderFunction(MU9, MQ2);
+							ReleaseElementFunction(EmptyElement, MU9);
+							MakeUIntE(EU, GetEleOrder(MQ2, 0));
+							MakeBoolE(false, GetEleOrder(MQ2, 1));
+							try { CoreKRSIsMergedEntryServiceFunction(*G_KbEnvP, MQ2); } catch (Element&) {}
+							UIntPkg(GetEleOrder(MQ2, 1).KeySpace != nullptr &&
+							GetBoolElement(GetEleOrder(MQ2, 1)) ? 1u : 0u, MGP);
+							ReleaseElementFunction(EmptyElement, MQ2);
+						}
 						Element R;
 						ObjPkg({ {"dir",&DP},{"folder",&FP},{"offset",&OP},
-							{"registered",&RP},{"mounted",&MP},{"entry",&EP},{"name",&NP} }, R);
+							{"registered",&RP},{"mounted",&MP},{"entry",&EP},{"name",&NP},
+							{"merged",&MGP} }, R);
+						ReleaseElementFunction(EmptyElement, MGP);
 						Rows.push_back(R);
 					}
 					ReleaseElementFunction(EmptyElement, UE);
@@ -1716,6 +1740,33 @@ namespace {
 				for (auto& R : Rows) RV.push_back(&R);
 				ArrPkg(RV, PayPkg);
 				for (auto& R : Rows) ReleaseElementFunction(EmptyElement, R);
+				Ok = true;
+			}
+			else if (Op == "kbase.merge" || Op == "kbase.merged") {
+				if (EntryU == 0) { Err = "bad_params"; goto done; }
+				Element MP2, MU6;
+				MakeUIntE(2, MU6); UIntNewElementOrderFunction(MU6, MP2);
+				ReleaseElementFunction(EmptyElement, MU6);
+				MakeUIntE(EntryU, GetEleOrder(MP2, 0));
+				MakeBoolE(false, GetEleOrder(MP2, 1));
+				bool Mg = false;
+				try {
+					if (Op == "kbase.merge") {
+						Mg = CoreKRSMergeKRSStorageFunction(*G_KbEnvP, MP2);
+					}
+					else {
+						Mg = CoreKRSIsMergedEntryServiceFunction(*G_KbEnvP, MP2);
+					}
+				}
+				catch (...) {}
+				bool MV = GetEleOrder(MP2, 1).KeySpace != nullptr &&
+					GetBoolElement(GetEleOrder(MP2, 1));
+				ReleaseElementFunction(EmptyElement, MP2);
+				if (!Mg) { Err = "merge_failed"; goto done; }
+				Element MBP;
+				UIntPkg(MV ? 1u : 0u, MBP);
+				ObjPkg({ {"merged",&MBP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, MBP);
 				Ok = true;
 			}
 			else { Err = "unknown_op"; }
@@ -3294,6 +3345,14 @@ namespace Q_A {
 							PayPkg &= EmptyP;
 						}
 						else {
+							// 新建库默认合并格式。
+							Element MP3, MU7;
+							MakeUIntE(2, MU7); UIntNewElementOrderFunction(MU7, MP3);
+							ReleaseElementFunction(EmptyElement, MU7);
+							MakeUIntE(EntryU, GetEleOrder(MP3, 0));
+							MakeBoolE(false, GetEleOrder(MP3, 1));
+							try { CoreKRSMergeKRSStorageFunction(Environment, MP3); } catch (...) {}
+							ReleaseElementFunction(EmptyElement, MP3);
 							Element BP, EP;
 							MakeBoolE(true, BP);
 							UIntPkg(EntryU, EP);
@@ -3518,9 +3577,23 @@ namespace Q_A {
 						UIntPkg(Mnt ? 1u : 0u, MP);
 						UIntPkg(EU, EP2);
 						StrPkgN(SvcGbkToUtf8(N), NP);
+						Element MGP;
+						{
+							Element MQ2, MU9;
+							MakeUIntE(2, MU9); UIntNewElementOrderFunction(MU9, MQ2);
+							ReleaseElementFunction(EmptyElement, MU9);
+							MakeUIntE(EU, GetEleOrder(MQ2, 0));
+							MakeBoolE(false, GetEleOrder(MQ2, 1));
+							try { CoreKRSIsMergedEntryServiceFunction(Environment, MQ2); } catch (Element&) {}
+							UIntPkg(GetEleOrder(MQ2, 1).KeySpace != nullptr &&
+							GetBoolElement(GetEleOrder(MQ2, 1)) ? 1u : 0u, MGP);
+							ReleaseElementFunction(EmptyElement, MQ2);
+						}
 						Element R;
 						ObjPkg({ {"dir",&DP},{"folder",&FP},{"offset",&OP},
-							{"registered",&RP},{"mounted",&MP},{"entry",&EP2},{"name",&NP} }, R);
+							{"registered",&RP},{"mounted",&MP},{"entry",&EP2},{"name",&NP},
+							{"merged",&MGP} }, R);
+						ReleaseElementFunction(EmptyElement, MGP);
 						Rows.push_back(R);
 						ReleaseElementFunction(EmptyElement, DP);
 						ReleaseElementFunction(EmptyElement, FP);
@@ -4021,6 +4094,44 @@ namespace Q_A {
 						ReleaseElementFunction(EmptyElement, TrP);
 						ReleaseElementFunction(EmptyElement, ROut);
 					}
+				}
+			}
+			else if (Op == "kbase.merge" || Op == "kbase.merged") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (EntryU == 0) {
+					Ok = false; Err = "bad_params";
+					Element EmptyP;
+					EmptyOrderPkg(EmptyP);
+					PayPkg &= EmptyP;
+				}
+				else {
+					Element MP4, MU8;
+					MakeUIntE(2, MU8); UIntNewElementOrderFunction(MU8, MP4);
+					ReleaseElementFunction(EmptyElement, MU8);
+					MakeUIntE(EntryU, GetEleOrder(MP4, 0));
+					MakeBoolE(false, GetEleOrder(MP4, 1));
+					fprintf(stderr, "[kbmerge] call entry=%u\n", EntryU); fflush(stderr);
+					bool Mg = false;
+					try {
+						if (Op == "kbase.merge") {
+							Mg = CoreKRSMergeKRSStorageFunction(Environment, MP4);
+						}
+						else {
+							Mg = CoreKRSIsMergedEntryServiceFunction(Environment, MP4);
+						}
+					}
+					catch (Element&) {
+					}
+					bool MV = GetEleOrder(MP4, 1).KeySpace != nullptr &&
+						GetBoolElement(GetEleOrder(MP4, 1));
+					ReleaseElementFunction(EmptyElement, MP4);
+					Element MBP;
+					UIntPkg((Mg && MV) ? 1u : 0u, MBP);
+					ObjPkg({ {"merged",&MBP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, MBP);
 				}
 			}
 			else if (Op == "kb.type.info" || Op == "kb.obj.materialtype") {

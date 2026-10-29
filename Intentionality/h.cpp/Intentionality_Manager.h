@@ -16,6 +16,18 @@ namespace Q_A{
 
 	extern Map ReadKRSFolderDictionaries;
 
+	bool LoginKRSMergedFileDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LoginKRSMergedFileDictionaries;
+
+	bool ReadKRSMergedFileDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map ReadKRSMergedFileDictionaries;
+
+	bool LogoutKRSMergedFileDictionariesFunction(Element& Domain, Element& Range);
+
+	extern Map LogoutKRSMergedFileDictionaries;
+
 	bool FstreamReadIntentionalityObjectFunction(Element& Domain, Element& Range);
 
 	extern Map FstreamReadIntentionalityObject;
@@ -23,6 +35,14 @@ namespace Q_A{
 	bool FstreamWriteIntentionalityObjectFunction(Element& Domain, Element& Range);
 
 	extern Map FstreamWriteIntentionalityObject;
+
+	bool FstreamReadIntentionalityObjectSuperIndexFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamReadIntentionalityObjectSuperIndex;
+
+	bool FstreamWriteIntentionalityObjectSuperIndexFunction(Element& Domain, Element& Range);
+
+	extern Map FstreamWriteIntentionalityObjectSuperIndex;
 
 	namespace IntentionalityAscender_Struct {
 		constexpr unsigned int IA_Order_Size		= 0;

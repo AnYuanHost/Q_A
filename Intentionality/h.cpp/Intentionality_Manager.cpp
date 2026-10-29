@@ -8,6 +8,7 @@
 
 #include"Intentionality.h"
 #include"Intentionality_SuperIndex.h"
+#include<excpt.h>
 
 namespace Q_A {
 	// 活跃知识库意向性超索引基址：CMD 层计算对象槽质性/固定对象 SI
@@ -109,6 +110,123 @@ namespace Q_A {
 	}
 
 	Map ReadKRSFolderDictionaries(&SuperIndexSet, &NullElementSet, ReadKRSFolderDictionariesFunction);
+
+	// 合并存储映射：语境SI → {合并文件地址流, 字典对象超索引}。
+	// 合并库挂载/转换时登记，语境卸载时注销；对象写路径命中时
+	// 把逐对象文件写转为整库合并文件重写。
+	static Element KRSMergedFileDictionaries;
+
+	static Element& KRSMergedFileDictionariesInstance()
+	{
+		if (NullElementSetTest(KRSMergedFileDictionaries, NullElementSet)) {
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = 0;
+			UIntNewElementOrderFunction(UIntElement, KRSMergedFileDictionaries);
+		}
+		return KRSMergedFileDictionaries;
+	}
+
+	// Domain = {ContextSI, FileAddress, DictSI}（三元素均转交）；同语境覆盖。
+	bool LoginKRSMergedFileDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element& Dict = KRSMergedFileDictionariesInstance();
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		for (unsigned int midI = 0; midI < GetEleOrderSize(Dict); midI++) {
+			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Dict, midI), 0);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dict, midI), 1));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dict, midI), 2));
+				CopyElementFunction(GetEleOrder(Domain, 1),
+					GetEleOrder(GetEleOrder(Dict, midI), 1));
+				CopyElementFunction(GetEleOrder(Domain, 2),
+					GetEleOrder(GetEleOrder(Dict, midI), 2));
+				return true;
+			}
+		}
+
+		Element Entry;
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, Entry);
+		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Entry, 0));
+		CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(Entry, 1));
+		CopyElementFunction(GetEleOrder(Domain, 2), GetEleOrder(Entry, 2));
+		PushElementOrderFunction(Entry, Dict);
+
+		return true;
+	}
+
+	Map LoginKRSMergedFileDictionaries(&ElementOrderSet, &NullElementSet, LoginKRSMergedFileDictionariesFunction);
+
+	// Domain = ContextSI；命中 → Range 为 OrderedPair{FileAddress, DictSI} 共享视图（Zero 解绑）。
+	bool ReadKRSMergedFileDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element& Dict = KRSMergedFileDictionariesInstance();
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		for (unsigned int midI = 0; midI < GetEleOrderSize(Dict); midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Dict, midI), 0);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				Element& E = GetEleOrder(Dict, midI);
+				NewOrderedPairFunction(EmptyElement, Range);
+				GetEleOrder(Range, 0) |= GetEleOrder(E, 1);
+				GetEleOrder(Range, 1) |= GetEleOrder(E, 2);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	Map ReadKRSMergedFileDictionaries(&SuperIndexSet, &NullElementSet, ReadKRSMergedFileDictionariesFunction);
+
+	// Domain = ContextSI：摘除合并映射条目（语境卸载时调用）。
+	bool LogoutKRSMergedFileDictionariesFunction(Element& Domain, Element& Range)
+	{
+		Element& Dict = KRSMergedFileDictionariesInstance();
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolElement;
+		NewBoolElementFunction(EmptyElement, BoolElement);
+
+		for (unsigned int midI = 0; midI < GetEleOrderSize(Dict); midI++) {
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Dict, midI), 0);
+			ElementEqualFunction(ParaPair, BoolElement);
+			if (GetBoolElement(BoolElement)) {
+				Element PopPara;
+				NewOrderedPairFunction(EmptyElement, PopPara);
+				GetEleOrder(PopPara, 0) |= Dict;
+				Element Idx;
+				NewUIntElementFunction(EmptyElement, Idx);
+				GetUIntElement(Idx) = midI;
+				GetEleOrder(PopPara, 1) &= Idx;
+				Element Removed;
+				RandomPopElementOrderFunction(PopPara, Removed);
+				ReleaseElementFunction(EmptyElement, PopPara);
+				ReleaseElementFunction(EmptyElement, Removed);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	Map LogoutKRSMergedFileDictionaries(&SuperIndexSet, &NullElementSet, LogoutKRSMergedFileDictionariesFunction);
 
 	bool IntentionalitySuperIndexToTxtAddressFunction(Element& Domain, Element& Range)
 	{
@@ -229,6 +347,30 @@ namespace Q_A {
 	}
 
 	Map FstreamWriteIntentionalityObject(&IntentionalityObjectSet, &FstreamSet, FstreamWriteIntentionalityObjectFunction);
+
+	// 合并存储格式读映射：单文件多对象记录 = E{对象超索引} + 标准对象记录
+	// （E{意向性数量} + 逐序偶 E{质性SI}E{质料}）。SI 随记录自描述，
+	// 装载整个知识库不再需要意向性对象字典定位文件。
+	// Domain = fstream；Range = OrderedPair{对象超索引, 意向性对象}（两者均移交）。
+	bool FstreamReadIntentionalityObjectSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		NewOrderedPairFunction(EmptyElement, Range);
+		GetElementFromFstreamFunction(Domain, GetEleOrder(Range, 0));
+		FstreamReadIntentionalityObjectFunction(Domain, GetEleOrder(Range, 1));
+		return true;
+	}
+
+	Map FstreamReadIntentionalityObjectSuperIndex(&FstreamSet, &NullElementSet, FstreamReadIntentionalityObjectSuperIndexFunction);
+
+	// 合并存储格式写映射：Domain = OrderedPair{对象超索引, 意向性对象}；Range = fstream。
+	bool FstreamWriteIntentionalityObjectSuperIndexFunction(Element& Domain, Element& Range)
+	{
+		PutElementToFstreamFunction(GetEleOrder(Domain, 0), Range);
+		FstreamWriteIntentionalityObjectFunction(GetEleOrder(Domain, 1), Range);
+		return true;
+	}
+
+	Map FstreamWriteIntentionalityObjectSuperIndex(&OrderedPairSet, &FstreamSet, FstreamWriteIntentionalityObjectSuperIndexFunction);
 
 	using namespace IntentionalityAscender_Struct;
 
@@ -1680,6 +1822,7 @@ namespace Q_A {
 			GetUIntElement(GetEleOrder(Domain, 1))), ISIMPage_Page);
 
 		Element NextSuperIndex;
+		ZeroElementFunction(EmptyElement, NextSuperIndex);
 		Element LastSuperIndex;
 		
 		Element ParaPair;
@@ -2383,6 +2526,36 @@ namespace Q_A {
 
 	Map SetIntentionalitySuperIndexDictionariesOrder(&ElementOrderSet, &IntentionalitySuperIndexDictionaries, SetIntentionalitySuperIndexDictionariesOrderFunction);
 
+	static bool SafeSI2Txt(Element& SI, Element& Out)
+{
+	__try { IntentionalitySuperIndexToTxtAddressFunction(SI, Out); return true; }
+	__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+	static bool SafeOpenFS(Element& Addr, Element& FS)
+{
+	__try { OpenFstreamFunction(Addr, FS); return true; }
+	__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+	static bool SafeReadObj(Element& FS, Element& Obj)
+{
+	__try { FstreamReadIntentionalityObjectFunction(FS, Obj); return true; }
+	__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+	static bool SafeLoginEES(Element& P, Element& R)
+{
+	__try { LoginElementEnvironmentSearcherFunction(P, R); return true; }
+	__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+	static bool SafePutEES(Element& P, Element& R)
+{
+	__try { PutElementEnvironmentSearcherFunction(P, R); return true; }
+	__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
 	bool SystemLoginIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -2399,8 +2572,10 @@ namespace Q_A {
 		NewFstreamFunction(EmptyElement, Fstream);
 
 		Element FstreamAddress;
+		ZeroElementFunction(EmptyElement, FstreamAddress);
 
 		Element IntentionalityObject;
+		ZeroElementFunction(EmptyElement, IntentionalityObject);
 
 		Element FirstSuperIndex;
 		Element NextSuperIndex;
@@ -2408,17 +2583,22 @@ namespace Q_A {
 		bool WhileState;
 
 		unsigned int midI;
-		unsigned int Length = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), 0));
+		Element& LoginOrder = GetEleOrder(GetEleOrder(Domain, 1), ISID_Order);
+		unsigned int BaseI = 1;
+		unsigned int Length;
+		if (GetEleOrderSize(LoginOrder) == 2) Length = 1, BaseI = 0;
+		else Length = GetUIntElement(GetEleOrder(LoginOrder, 0));
+		fprintf(stderr, "[SysLogin] ordsz=%u len=%u base=%u\n", GetEleOrderSize(LoginOrder), Length, BaseI);
 		for (midI = 0; midI < Length; midI++) {
-			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI << 1) | 0x1), FirstSuperIndex);
+			CopyElementFunction(GetEleOrder(LoginOrder, BaseI + (midI << 1)), FirstSuperIndex);
 
 			WhileState = true;
 
 			while (WhileState) {
 				GetEleOrder(ParaOrder, 0) |= FirstSuperIndex;
-				GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), ISID_Order), (midI + 1) << 1);
+				GetEleOrder(ParaOrder, 1) |= GetEleOrder(LoginOrder, BaseI + (midI << 1) + 1);
 
-				ElementEqualFunction(ParaOrder, BoolElement);
+				try { ElementEqualFunction(ParaOrder, BoolElement); } catch (...) { WhileState = false; break; }
 				if (GetBoolElement(BoolElement)) {
 					WhileState = false;
 				}
@@ -2427,21 +2607,22 @@ namespace Q_A {
 				// 注册键并写入——缺失/损坏的对象直接跳过，不产生任何键记录。
 				bool Logged = false;
 				try {
-					IntentionalitySuperIndexToTxtAddressFunction(FirstSuperIndex, FstreamAddress);
+					fprintf(stderr, "[SysLogin] iter begin\n");
+					if (!SafeSI2Txt(FirstSuperIndex, FstreamAddress)) { fprintf(stderr,"[SysLogin] fail addr\n"); Element ExcX; throw ExcX; }
 
-					OpenFstreamFunction(FstreamAddress, Fstream);
-					if (!GetFstreamElement(Fstream).is_open()) {
+					if (!SafeOpenFS(FstreamAddress, Fstream)) { fprintf(stderr,"[SysLogin] fail open\n"); Element ExcX; throw ExcX; }
+					if (!GetFstreamElement(Fstream).is_open()) { fprintf(stderr,"[SysLogin] fail isopen\n");
 						Element ExcElement;
 						throw ExcElement;
 					}
 
 					GetFstreamElement(Fstream).seekg(0, std::ios::cur);
 
-					FstreamReadIntentionalityObjectFunction(Fstream, IntentionalityObject);
+					if (!SafeReadObj(Fstream, IntentionalityObject)) { fprintf(stderr,"[SysLogin] fail read\n"); Element ExcX; throw ExcX; }
 
 					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
-					LoginElementEnvironmentSearcherFunction(ParaOrder, Range);
+					if (!SafeLoginEES(ParaOrder, Range)) { fprintf(stderr,"[SysLogin] fail login\n"); Element ExcX; throw ExcX; }
 					Logged = true;
 
 					SortElementEnvironmentSearcherFunction(EmptyElement, Range);
@@ -2449,7 +2630,8 @@ namespace Q_A {
 					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
 					GetEleOrder(ParaOrder, 2) &= IntentionalityObject;
-					PutElementEnvironmentSearcherFunction(ParaOrder, Range);
+					if (!SafePutEES(ParaOrder, Range)) { fprintf(stderr,"[SysLogin] fail put\n"); Element ExcX; throw ExcX; }
+					fprintf(stderr, "[SysLogin] put done\n");
 				}
 				catch (...) {
 					if (Logged) {
@@ -2462,12 +2644,14 @@ namespace Q_A {
 					}
 				}
 				try { CloseFstreamFunction(EmptyElement, Fstream); } catch (...) {}
-				ReleaseElementFunction(EmptyElement, FstreamAddress);
+				try { ReleaseElementFunction(EmptyElement, FstreamAddress); } catch (...) {}
+				ZeroElementFunction(EmptyElement, FstreamAddress);
 				if (IntentionalityObject.KeySpace != nullptr) {
-					ReleaseElementFunction(EmptyElement, IntentionalityObject);
+					try { ReleaseElementFunction(EmptyElement, IntentionalityObject); } catch (...) {}
+					ZeroElementFunction(EmptyElement, IntentionalityObject);
 				}
 
-				SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex);
+				try { SuperIndexSuccessFunction(FirstSuperIndex, NextSuperIndex); } catch (...) { WhileState = false; break; }
 
 				//SuperIndexToUIntFunction(NextSuperIndex, UIntElement);
 
@@ -2476,8 +2660,10 @@ namespace Q_A {
 			}
 			
 			ReleaseElementFunction(EmptyElement, FirstSuperIndex);
+			fprintf(stderr, "[SysLogin] midI done\n");
 		}
 
+		fprintf(stderr, "[SysLogin] all done\n");
 		ReleaseFstreamFunction(EmptyElement, Fstream);
 
 		return true;

@@ -108,6 +108,16 @@
     } catch (e) { status('加载失败：' + e.message); }
   }
 
+  async function kbMerge(b) {
+    if (!confirm(`将「${b.name || b.dir}」的多文件存储合并为单文件格式？\n合并后删除各对象分散文件，读写走 merged.txt。`)) return;
+    try {
+      status('合并存储中……');
+      await svcCall('kbase.merge', { entry: Number(b.entry) });
+      status(`已合并：${b.name || b.dir}`);
+      await load();
+    } catch (e) { status('合并失败：' + e.message); }
+  }
+
   /* ── 库清单（kbase.dirs：目录+登记状态合并） ── */
 
   function renderBases() {
@@ -120,15 +130,21 @@
         const ld = (!b.registered || !b.mounted)
           ? `<u class="kb-op" data-i="${i}" data-op="load" title="${b.registered ? '挂载已登记项' : '登记并挂载目录库'}">加载</u>`
           : '';
+        const mg = (b.registered && !b.system && b.merged === 0)
+          ? `<u class="kb-op" data-i="${i}" data-op="merge" title="多文件存储合并为单文件">合并</u>`
+          : '';
+        const fmt = b.registered ? (b.merged ? ' · 合并' : ' · 多文件') : '';
         const st = b.mounted ? '已挂载' : (b.registered ? '已登记·未挂载' : '未登记');
         return `<div class="ide-item${selBase && (selBase.entry || selBase.dir) === (b.entry || b.dir) ? ' is-active' : ''}" data-i="${i}">` +
-          `<b>${esc(b.name || b.dir)}</b><span>${st} · ${b.objects || 0} 对象 ${ld}</span></div>`;
+          `<b>${esc(b.name || b.dir)}</b><span>${st}${fmt} · ${b.objects || 0} 对象 ${ld}${mg}</span></div>`;
       }).join('')
       : '<div class="ide-item ide-empty">无知识库</div>';
     box.querySelectorAll('.kb-op').forEach((d) => d.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const b = bases[Number(d.dataset.i)];
-      if (d.dataset.op === 'unreg') kbUnregister(b); else kbLoad(b);
+      if (d.dataset.op === 'unreg') kbUnregister(b);
+      else if (d.dataset.op === 'merge') kbMerge(b);
+      else kbLoad(b);
     }));
     box.querySelectorAll('.ide-item[data-i]').forEach((d) => d.addEventListener('click', () => openBase(bases[Number(d.dataset.i)])));
   }

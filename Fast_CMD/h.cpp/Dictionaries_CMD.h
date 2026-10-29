@@ -133,6 +133,12 @@ namespace Q_A {
 	// 非交互式登记项信息查询：Range = {EntrySI UInt, 文件夹流(回填),
 	// 名流(回填), 挂载Bool(回填)}。
 	bool CoreKRSEntryInfoServiceFunction(Element& Domain, Element& Range);
+
+	// 登记项是否合并存储：Range = {EntrySI UInt, 回填Bool}。
+	bool CoreKRSIsMergedEntryServiceFunction(Element& Domain, Element& Range);
+
+	// 多文件库 → 合并单文件转换：Range = {EntrySI UInt, 回填Bool done}。
+	bool CoreKRSMergeKRSStorageFunction(Element& Domain, Element& Range);
 	bool CoreKRSManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map CoreKRSManagerCMDMainPrintf;

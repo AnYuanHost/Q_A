@@ -26,6 +26,7 @@ namespace Q_A {
 		constexpr unsigned int CoreKRSDllInformationType		= 41;	// 类型对象65577 系统内核知识库动态链接库信息
 		constexpr unsigned int CoreKRSFolderAddressType			= 53;	// 类型对象65589 文件夹地址
 		constexpr unsigned int CoreKRSRelativeAddressType		= 54;	// 类型对象65590 系统内核用知识库字典意向性对象相对地址
+		constexpr unsigned int CoreKRSDictionariesSuperIndexType = 66;	// 类型对象65602 系统内核用知识库字典意向性对象超索引
 
 		// 从 CoreKRS SubEES 读取 SuperIndex 对应的意向性对象（返回读引用，用 Zero 解绑）。
 		static void CoreKRSReadObject(Element& Domain, Element& SuperIndex, Element& Object)
@@ -683,6 +684,11 @@ namespace Q_A {
 		// 顺带解析启动信息上的依赖信息实例（质性=内核类型对象65600），把依赖入口
 		// 超索引序写进字典 DependOrder 槽。
 		// 链不可解析（自举内核等不走文件链的知识库）时按内核语境记录。
+		// 前置声明：合并存储辅助（实现位于下方同匿名命名空间）。
+		static bool CoreKRSReadMergedFile(Element& FileAddress, Element& Records);
+		static bool CoreKRSMergedDictISID(Element& Records, Element& DictSI, Element& ISID);
+		static void CoreKRSReleaseMergedRecords(Element& Records);
+
 		static void CoreKRSRecordDictionariesContext(Element& Domain, Element& Dictionaries)
 		{
 			using namespace CoreKRSDictionaries_Struct;
@@ -703,6 +709,8 @@ namespace Q_A {
 			Element FolderAddress;
 			Element RelativeAddress;
 			Element FileAddress;
+			Element DictSIElem;
+			ZeroElementFunction(EmptyElement, DictSIElem);
 
 			Element DictObject;
 			Element DictInformation;
@@ -768,6 +776,20 @@ namespace Q_A {
 						ZeroElementFunction(EmptyElement, InstanceObject);
 					}
 
+					// 启动信息 →字典超索引实例（质性65602）→ CannedData → 字典对象SI。
+					ReleaseElementFunction(EmptyElement, QualityElement);
+					GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + CoreKRSDictionariesSuperIndexType;
+					UIntToSuperIndexFunction(UIntElement, QualityElement);
+					if (CoreKRSReadSlotInstance(QualityElement, StartInfo, InstanceSuperIndex)) {
+						CoreKRSReadObject(Domain, InstanceSuperIndex, InstanceObject);
+						ReleaseElementFunction(EmptyElement, InstanceSuperIndex);
+						ReleaseElementFunction(EmptyElement, QualityElement);
+						GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+						UIntToSuperIndexFunction(UIntElement, QualityElement);
+						CoreKRSReadSlotInstance(QualityElement, InstanceObject, DictSIElem);
+						ZeroElementFunction(EmptyElement, InstanceObject);
+					}
+
 					// 启动信息 →依赖信息实例（质性 65600）→ CannedData → 依赖入口超索引流。
 					ReleaseElementFunction(EmptyElement, QualityElement);
 					GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CoreKRSDependInformation;
@@ -791,7 +813,29 @@ namespace Q_A {
 					if (!NullElementSetTest(FolderAddress, NullElementSet) &&
 						!NullElementSetTest(RelativeAddress, NullElementSet)) {
 						CoreKRSJoinFileAddress(FolderAddress, RelativeAddress, FileAddress);
-						if (CoreKRSReadFileObject(FileAddress, DictObject)) {
+						if (!NullElementSetTest(DictSIElem, NullElementSet)) {
+							// 合并格式：相对地址指合并文件 → 全记录 → 字典SI定位 ISID。
+							Element MRecs2;
+							ZeroElementFunction(EmptyElement, MRecs2);
+							if (CoreKRSReadMergedFile(FileAddress, MRecs2) &&
+								CoreKRSMergedDictISID(MRecs2, DictSIElem, DictDictionaries)) {
+								ChainResolved = true;
+								if (GetEleOrderSize(GetEleOrder(DictDictionaries, ISID_Order)) >= 3) {
+									if (CoreKRSProbeContext(Domain,
+										GetEleOrder(GetEleOrder(DictDictionaries, ISID_Order), 1), Context)) {
+										GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+										GetEleOrder(ParaPair, 1) &= Context;
+										PutCoreKRSDictionariesContextFunction(ParaPair, Dictionaries);
+									}
+								}
+								ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, DictDictionaries);
+								NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, DictDictionaries);
+							}
+							if (!NullElementSetTest(MRecs2, NullElementSet)) {
+								CoreKRSReleaseMergedRecords(MRecs2);
+							}
+						}
+						else if (CoreKRSReadFileObject(FileAddress, DictObject)) {
 							// 字典对象的数据序偶（CannedData 类质性，序偶按质性升序在首位）：
 							// 其质性属该知识库自身超索引空间，故不按内核质性查找而直接读序偶0的质料。
 							if (GetEleOrderSize(GetEleOrder(DictObject, 0)) != 0) {
@@ -835,6 +879,7 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, FolderAddress);
 				ReleaseElementFunction(EmptyElement, RelativeAddress);
 				ReleaseElementFunction(EmptyElement, FileAddress);
+				ReleaseElementFunction(EmptyElement, DictSIElem);
 				// 结构化释放对空元素非法，须先判空。
 				if (!NullElementSetTest(DictObject, NullElementSet)) {
 					ReleaseIntentionalityObjectFunction(EmptyElement, DictObject);
@@ -1016,6 +1061,12 @@ namespace Q_A {
 
 	Map OpenIntentionalitySuperIndexDictionaries(&ElementOrderSet, &NullElementSet, OpenIntentionalitySuperIndexDictionariesFunction);
 
+namespace {
+	// 前置声明：实现位于下方匿名命名空间。
+	static bool CoreKRSWriteMergedKRSObjects(Element& Domain, Element& ContextSI,
+		Element& ISID, Element& FileAddress);
+}
+
 	bool UpdateIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -1089,9 +1140,22 @@ namespace Q_A {
 		GetEleOrder(ParaOrder, 1) &= InformationElement;
 		PutIntentionalityObjectFunction(ParaOrder, DictionariesIntentionality);
 
-		GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= DictionariesElement;
-		FstreamPutIntentionalitySuperIndexDictionariesFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+		// 合并库 → 整库重写单文件；否则逐对象 .txt 落盘。
+		{
+			Element MInfo;
+			if (ReadKRSMergedFileDictionariesFunction(CoreKRSSuperIndex, MInfo)) {
+				CoreKRSWriteMergedKRSObjects(Domain, CoreKRSSuperIndex,
+					DictionariesElement, GetEleOrder(MInfo, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 1));
+				ReleaseElementFunction(EmptyElement, MInfo);
+			}
+			else {
+				GetEleOrder(ParaOrder, 0) |= CoreKRSSuperIndex;
+				GetEleOrder(ParaOrder, 1) |= DictionariesElement;
+				FstreamPutIntentionalitySuperIndexDictionariesFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+			}
+		}
 
 		ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, DictionariesElement);
 
@@ -1971,12 +2035,256 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, InstanceSuperIndex);
 		}
 
-		// ===== 单知识库意向性对象字典管理 =====
+	
+	// ===== 单知识库意向性对象字典管理 =====
 
 		// 解析登记项启动信息链 → 字典文件 → ISID 与文件夹地址。
 		// 成功返回 true（ISID/Folder 有效）；链不可解析返回 false。
+		// ── 合并存储：单文件多对象记录 E{SI}+E{对数}+序偶 ──
+		// 读合并文件全部记录到 Records（ElementOrder of OrderedPair{SI,Obj}）。
+		static bool CoreKRSReadMergedFile(Element& FileAddress, Element& Records)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			GetUIntElement(UIntElement) = 0;
+			UIntNewElementOrderFunction(UIntElement, Records);
+			Element FS;
+			NewFstreamFunction(EmptyElement, FS);
+			if (!OpenFstreamFunction(FileAddress, FS) || !GetFstreamElement(FS).is_open()) {
+				CloseFstreamFunction(EmptyElement, FS);
+				ReleaseFstreamFunction(EmptyElement, FS);
+				ReleaseElementFunction(EmptyElement, Records);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+			while (GetFstreamElement(FS).good() &&
+				GetFstreamElement(FS).peek() != std::char_traits<char>::eof()) {
+				Element Rec;
+				try {
+					FstreamReadIntentionalityObjectSuperIndexFunction(FS, Rec);
+				}
+				catch (...) {
+					break;
+				}
+				if (GetFstreamElement(FS).fail()) {
+					ReleaseElementFunction(EmptyElement, Rec);
+					break;
+				}
+				PushElementOrderFunction(Rec, Records);
+			}
+			CloseFstreamFunction(EmptyElement, FS);
+			ReleaseFstreamFunction(EmptyElement, FS);
+			return GetEleOrderSize(Records) != 0;
+		}
+
+		// 记录序中定位字典对象（SI==DictSI），其序偶0质料反序列化为 ISID。
+		static bool CoreKRSMergedDictISID(Element& Records, Element& DictSI, Element& ISID)
+		{
+			Element BoolElement;
+			NewBoolElementFunction(EmptyElement, BoolElement);
+			// 字节级比对（文件读回的 SI 是裸字节元素，与超索引元素可能类型不等）。
+			bool Found = false;
+			for (unsigned int i = 0; i < GetEleOrderSize(Records); i++) {
+				Element& Rec = GetEleOrder(Records, i);
+				Element& RecSI = GetEleOrder(Rec, 0);
+				if (RecSI.KeySpace == nullptr || DictSI.KeySpace == nullptr ||
+					RecSI.Size != DictSI.Size ||
+					memcmp(RecSI.KeySpace, DictSI.KeySpace, DictSI.Size) != 0) continue;
+				Element& Obj = GetEleOrder(Rec, 1);
+				try {
+					if (GetEleOrderSize(Obj) != 0 &&
+						GetEleOrderSize(GetEleOrder(Obj, 0)) != 0) {
+						Element DictInfo;
+						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Obj, 0), 0), 1), DictInfo);
+						InformationToIntentionalitySuperIndexDictionariesFunction(DictInfo, ISID);
+						ReleaseElementFunction(EmptyElement, DictInfo);
+						Found = true;
+					}
+				}
+				catch (Element&) {
+				}
+				break;
+			}
+			ReleaseElementFunction(EmptyElement, BoolElement);
+			return Found;
+		}
+
+		// 记录序列化写入单文件。
+		static bool CoreKRSWriteRecordsToFile(Element& FileAddress, Element& Records)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element FS;
+			NewFstreamFunction(EmptyElement, FS);
+			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
+			Element FP;
+			NewOrderedPairFunction(EmptyElement, FP);
+			GetEleOrder(FP, 0) |= FileAddress;
+			GetEleOrder(FP, 1) |= UIntElement;
+			OpenFstreamByParaFunction(FP, FS);
+			ReleaseElementFunction(EmptyElement, FP);
+			if (!GetFstreamElement(FS).is_open()) {
+				ReleaseFstreamFunction(EmptyElement, FS);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+			for (unsigned int i = 0; i < GetEleOrderSize(Records); i++) {
+				Element& Rec = GetEleOrder(Records, i);
+				FstreamWriteIntentionalityObjectSuperIndexFunction(Rec, FS);
+			}
+			CloseFstreamFunction(EmptyElement, FS);
+			ReleaseFstreamFunction(EmptyElement, FS);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
+		// 释放记录序。
+		static void CoreKRSReleaseMergedRecords(Element& Records)
+		{
+			for (unsigned int i = 0; i < GetEleOrderSize(Records); i++) {
+				Element& Rec = GetEleOrder(Records, i);
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Rec, 0));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Rec, 1));
+				ReleaseElementFunction(EmptyElement, Rec);
+			}
+			ReleaseElementFunction(EmptyElement, Records);
+		}
+
+		// 挂载合并库：申请语境后逐记录 {SI,Obj} 登录+放值（无文件读）。
+		static void CoreKRSMountKRSMerged(Element& Domain, Element& Records, Element& ContextSI)
+		{
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+			ApplySubEESSuperIndexFunction(GetEleOrder(Domain, Environment::EES), ContextSI);
+			Element SubEESParameter;
+			NewSuperIndexSubEESDefaultParameterFunction(EmptyElement, SubEESParameter);
+			Element SubEESElement;
+			NewSuperIndexSubEESFunction(SubEESParameter, SubEESElement);
+			GetEleOrder(ParaOrder, 0) |= ContextSI;
+			GetEleOrder(ParaOrder, 1) &= SubEESElement;
+			LoginSuperIndexSubEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			LoginSubEESEESFunction(ParaOrder, GetEleOrder(Domain, Environment::EES));
+
+			for (unsigned int i = 0; i < GetEleOrderSize(Records); i++) {
+				Element& Rec = GetEleOrder(Records, i);
+				try {
+					GetEleOrder(ParaOrder, 0) |= ContextSI;
+					GetEleOrder(ParaOrder, 1) |= GetEleOrder(Rec, 0);
+					LoginElementEnvironmentSearcherFunction(ParaOrder,
+						GetEleOrder(Domain, Environment::EES));
+					GetEleOrder(ParaOrder, 2) &= GetEleOrder(Rec, 1);
+					PutElementEnvironmentSearcherFunction(ParaOrder,
+						GetEleOrder(Domain, Environment::EES));
+				}
+				catch (...) {
+				}
+			}
+			SortElementEnvironmentSearcherFunction(EmptyElement,
+				GetEleOrder(Domain, Environment::EES));
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+		}
+
+		// 合并库全量重写：按 ISID 逐 SI 读语境对象 → {SI,Obj} 记录写入单文件。
+		static bool CoreKRSWriteMergedKRSObjects(Element& Domain, Element& ContextSI,
+			Element& ISID, Element& FileAddress)
+		{
+			using namespace IntentionalitySuperIndexDictionaries_Struct;
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaOrder;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+			Element& Order = GetEleOrder(ISID, ISID_Order);
+			unsigned int Sz = GetEleOrderSize(Order);
+			if (Sz < 2) {
+				ReleaseElementFunction(EmptyElement, ParaOrder);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+			unsigned int BaseI = Sz == 2 ? 0 : 1;
+			unsigned int Length = Sz == 2 ? 1 : GetUIntElement(GetEleOrder(Order, 0));
+
+			Element Records;
+			GetUIntElement(UIntElement) = 0;
+			UIntNewElementOrderFunction(UIntElement, Records);
+			for (unsigned int midI = 0; midI < Length; midI++) {
+				Element First;
+				CopyElementFunction(GetEleOrder(Order, BaseI + (midI << 1)), First);
+				Element& End = GetEleOrder(Order, BaseI + (midI << 1) + 1);
+				Element Next, Pair, Obj;
+				Element BoolE;
+				NewBoolElementFunction(EmptyElement, BoolE);
+				while (true) {
+					GetEleOrder(ParaOrder, 0) |= First;
+					GetEleOrder(ParaOrder, 1) |= End;
+					ElementEqualFunction(ParaOrder, BoolE);
+					if (GetBoolElement(BoolE)) break;
+					GetEleOrder(ParaOrder, 0) |= ContextSI;
+					GetEleOrder(ParaOrder, 1) |= First;
+					GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+					try {
+						ReadElementEnvironmentSearcherFunction(ParaOrder, Obj);
+						if (Obj.KeySpace != nullptr) {
+							NewOrderedPairFunction(EmptyElement, Pair);
+							CopyElementFunction(First, GetEleOrder(Pair, 0));
+							CopyElementFunction(Obj, GetEleOrder(Pair, 1));
+							PushElementOrderFunction(Pair, Records);
+						}
+						ZeroElementFunction(EmptyElement, Obj);
+					}
+					catch (...) {
+					}
+					SuperIndexSuccessFunction(First, Next);
+					ReleaseElementFunction(EmptyElement, First);
+					First &= Next;
+				}
+				ReleaseElementFunction(EmptyElement, First);
+				ReleaseElementFunction(EmptyElement, BoolE);
+			}
+
+			bool Ok = false;
+			try {
+				Ok = CoreKRSWriteRecordsToFile(FileAddress, Records);
+			}
+			catch (...) {
+				Ok = false;
+			}
+			CoreKRSReleaseMergedRecords(Records);
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return Ok;
+		}
+
+		// 语境命中合并映射 → 全量重写合并文件；未命中返回 false（走旧逐文件路径）。
+		static bool CoreKRSPersistMergedIfNeeded(Element& Domain, Element& ContextSI, Element& ISID)
+		{
+			Element MInfo;
+			if (!ReadKRSMergedFileDictionariesFunction(ContextSI, MInfo)) return false;
+			bool Ok = false;
+			try {
+				Ok = CoreKRSWriteMergedKRSObjects(Domain, ContextSI, ISID,
+					GetEleOrder(MInfo, 0));
+			}
+			catch (...) {
+				Ok = false;
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 1));
+			ReleaseElementFunction(EmptyElement, MInfo);
+			return Ok;
+		}
+
+		// 启动信息含字典超索引槽（质性65602）→ 合并存储：相对地址指合并文件，
+		// 字典SI实例 CannedData 给字典对象SI。后三个可选出参回填合并产物（挂载复用）。
 		static bool CoreKRSResolveKRSFile(Element& Domain, Element& EntrySuperIndex,
-			Element& ISID, Element& FolderAddress)
+			Element& ISID, Element& FolderAddress, Element* MergedFileAddress = nullptr,
+			Element* MergedRecords = nullptr, Element* MergedDictSI = nullptr)
 		{
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1990,6 +2298,10 @@ namespace Q_A {
 			Element FileAddress;
 			Element DictObject;
 			Element DictInformation;
+			Element DictSIElem;
+			Element MRecs;
+			ZeroElementFunction(EmptyElement, DictSIElem);
+			ZeroElementFunction(EmptyElement, MRecs);
 
 			bool Resolved = false;
 			try {
@@ -2025,13 +2337,50 @@ namespace Q_A {
 						CoreKRSReadSlotInstance(QualityElement, InstanceObject, RelativeAddress);
 						ZeroElementFunction(EmptyElement, InstanceObject);
 					}
+
+					// 启动信息 →字典超索引实例（质性65602）→ CannedData → 字典对象SI。
+					ReleaseElementFunction(EmptyElement, QualityElement);
+					GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + CoreKRSDictionariesSuperIndexType;
+					UIntToSuperIndexFunction(UIntElement, QualityElement);
+					if (CoreKRSReadSlotInstance(QualityElement, StartInfo, InstanceSuperIndex)) {
+						CoreKRSReadObject(Domain, InstanceSuperIndex, InstanceObject);
+						ReleaseElementFunction(EmptyElement, InstanceSuperIndex);
+						ReleaseElementFunction(EmptyElement, QualityElement);
+						GetUIntElement(UIntElement) = IntentionalitySuperIndex::ISIOffset + IntentionalitySuperIndex::CannedData;
+						UIntToSuperIndexFunction(UIntElement, QualityElement);
+						CoreKRSReadSlotInstance(QualityElement, InstanceObject, DictSIElem);
+						ZeroElementFunction(EmptyElement, InstanceObject);
+					}
 					ZeroElementFunction(EmptyElement, StartInfo);
 				}
 			}
 			catch (Element&) {
 			}
 
-			if (!NullElementSetTest(FolderAddress, NullElementSet) &&
+			if (!NullElementSetTest(DictSIElem, NullElementSet) &&
+				!NullElementSetTest(FolderAddress, NullElementSet) &&
+				!NullElementSetTest(RelativeAddress, NullElementSet)) {
+				// 合并格式：相对地址指合并文件 → 全记录读入 → 按字典SI取 ISID。
+				CoreKRSJoinFileAddress(FolderAddress, RelativeAddress, FileAddress);
+				bool MfOk = CoreKRSReadMergedFile(FileAddress, MRecs);
+				if (MfOk &&
+					CoreKRSMergedDictISID(MRecs, DictSIElem, ISID)) {
+					Resolved = true;
+					if (MergedFileAddress != nullptr) {
+						*MergedFileAddress &= FileAddress;
+					}
+					if (MergedRecords != nullptr) {
+						*MergedRecords &= MRecs;
+					}
+					if (MergedDictSI != nullptr) {
+						*MergedDictSI &= DictSIElem;
+					}
+				}
+				if (!NullElementSetTest(FileAddress, NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, FileAddress);
+				}
+			}
+			else if (!NullElementSetTest(FolderAddress, NullElementSet) &&
 				!NullElementSetTest(RelativeAddress, NullElementSet)) {
 				CoreKRSJoinFileAddress(FolderAddress, RelativeAddress, FileAddress);
 				if (CoreKRSReadFileObject(FileAddress, DictObject)) {
@@ -2052,6 +2401,10 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, QualityElement);
 			ReleaseElementFunction(EmptyElement, InstanceSuperIndex);
 			ReleaseElementFunction(EmptyElement, RelativeAddress);
+			ReleaseElementFunction(EmptyElement, DictSIElem);
+			if (!NullElementSetTest(MRecs, NullElementSet)) {
+				CoreKRSReleaseMergedRecords(MRecs);
+			}
 			if (!NullElementSetTest(DictObject, NullElementSet)) {
 				ReleaseIntentionalityObjectFunction(EmptyElement, DictObject);
 			}
@@ -2508,10 +2861,26 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			using namespace IntentionalitySuperIndexDictionaries_Struct;
 
 			Element FolderAddress;
-			if (!CoreKRSResolveKRSFile(Domain, EntrySuperIndex, ISID, FolderAddress) ||
+			Element MergedFileAddress;
+			Element MergedRecords;
+			Element MergedDictSI;
+			ZeroElementFunction(EmptyElement, MergedFileAddress);
+			ZeroElementFunction(EmptyElement, MergedRecords);
+			ZeroElementFunction(EmptyElement, MergedDictSI);
+			if (!CoreKRSResolveKRSFile(Domain, EntrySuperIndex, ISID, FolderAddress,
+				&MergedFileAddress, &MergedRecords, &MergedDictSI) ||
 				GetEleOrderSize(GetEleOrder(ISID, ISID_Order)) < 2) {
 				if (!NullElementSetTest(FolderAddress, NullElementSet)) {
 					ReleaseElementFunction(EmptyElement, FolderAddress);
+				}
+				if (!NullElementSetTest(MergedFileAddress, NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, MergedFileAddress);
+				}
+				if (!NullElementSetTest(MergedDictSI, NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, MergedDictSI);
+				}
+				if (!NullElementSetTest(MergedRecords, NullElementSet)) {
+					CoreKRSReleaseMergedRecords(MergedRecords);
 				}
 				return false;
 			}
@@ -2546,7 +2915,23 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 			if (NullElementSetTest(ContextSI, NullElementSet)) {
 				Element NewContext;
-				CoreKRSMountKRS(Domain, ISID, NewContext);
+				if (!NullElementSetTest(MergedFileAddress, NullElementSet)) {
+					// 合并库：记录序直接注入语境 + 合并映射登记。
+					CoreKRSMountKRSMerged(Domain, MergedRecords, NewContext);
+					Element MReg, MU;
+					NewUIntElementFunction(EmptyElement, MU);
+					GetUIntElement(MU) = 3;
+					UIntNewElementOrderFunction(MU, MReg);
+					ReleaseElementFunction(EmptyElement, MU);
+					GetEleOrder(MReg, 0) |= NewContext;
+					GetEleOrder(MReg, 1) |= MergedFileAddress;
+					GetEleOrder(MReg, 2) |= MergedDictSI;
+					LoginKRSMergedFileDictionariesFunction(MReg, EmptyElement);
+					ReleaseElementFunction(EmptyElement, MReg);
+				}
+				else {
+					CoreKRSMountKRS(Domain, ISID, NewContext);
+				}
 				GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
 				CopyElementFunction(NewContext, GetEleOrder(ParaPair, 1));
 				PutCoreKRSDictionariesContextFunction(ParaPair, Dictionaries);
@@ -2568,6 +2953,16 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				CopyElementFunction(ContextSI, ContextCopy);
 				ZeroElementFunction(EmptyElement, ContextSI);
 				ContextSI &= ContextCopy;
+			}
+
+			if (!NullElementSetTest(MergedFileAddress, NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, MergedFileAddress);
+			}
+			if (!NullElementSetTest(MergedDictSI, NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, MergedDictSI);
+			}
+			if (!NullElementSetTest(MergedRecords, NullElementSet)) {
+				CoreKRSReleaseMergedRecords(MergedRecords);
 			}
 
 			// 通用映射桥接：管理器 Dll 槽装载、UMap 槽构建映射检索器并登录全局 UMSO。
@@ -3701,6 +4096,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				if (!NullElementSetTest(SubEES, NullElementSet)) {
 					ReleaseSuperIndexSubEESFunction(EmptyElement, SubEES);
 				}
+				LogoutKRSMergedFileDictionariesFunction(ContextSI, EmptyElement);
 				ZeroElementFunction(EmptyElement, ContextSI);
 
 				// 移出并释放语境槽内容（槽复位空位）。
@@ -5641,7 +6037,16 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 					GetEleOrder(ParaPair, 0) |= Index;
 					GetEleOrder(ParaPair, 1) &= NewMat;
 					PutIntentionalityObjectFunction(ParaPair, Object);
-					Ok = CoreKRSWriteObjectToFolder(LibFolder, ObjUInt, Object);
+					Element MInfoE;
+					if (ReadKRSMergedFileDictionariesFunction(ContextSuperIndex, MInfoE)) {
+						Ok = true;
+						ZeroElementFunction(EmptyElement, GetEleOrder(MInfoE, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(MInfoE, 1));
+						ReleaseElementFunction(EmptyElement, MInfoE);
+					}
+					else {
+						Ok = CoreKRSWriteObjectToFolder(LibFolder, ObjUInt, Object);
+					}
 				}
 				ReleaseElementFunction(EmptyElement, NewEndSI);
 			}
@@ -6295,6 +6700,375 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		return true;
 	}
 
+
+	// 登记项是否合并存储：启动信息含字典超索引槽（质性65602）→ Range[1]=Bool。
+	bool CoreKRSIsMergedEntryServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		unsigned int EntryU = GetEleOrderSize(Range) > 0 ?
+			GetUIntElement(GetEleOrder(Range, 0)) : 0;
+		Element EntrySI;
+		GetUIntElement(UIntElement) = EntryU;
+		UIntToSuperIndexFunction(UIntElement, EntrySI);
+		bool Merged = false;
+		Element Entry, Q, StartSI, StartObj;
+		CoreKRSReadObject(Domain, EntrySI, Entry);
+		GetUIntElement(UIntElement) = ISIOffset + CoreKRSDExecuteInformation;
+		UIntToSuperIndexFunction(UIntElement, Q);
+		if (CoreKRSReadSlotInstance(Q, Entry, StartSI)) {
+			CoreKRSReadObject(Domain, StartSI, StartObj);
+			ReleaseElementFunction(EmptyElement, StartSI);
+			ReleaseElementFunction(EmptyElement, Q);
+			GetUIntElement(UIntElement) = ISIOffset + CoreKRSDictionariesSuperIndexType;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			Element InstSI;
+			Merged = CoreKRSReadSlotInstance(Q, StartObj, InstSI);
+			ReleaseElementFunction(EmptyElement, InstSI);
+			ZeroElementFunction(EmptyElement, StartObj);
+		}
+		ReleaseElementFunction(EmptyElement, Q);
+		ZeroElementFunction(EmptyElement, Entry);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		if (GetEleOrderSize(Range) > 1 && GetEleOrder(Range, 1).KeySpace != nullptr) {
+			GetBoolElement(GetEleOrder(Range, 1)) = Merged;
+		}
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
+	// 多文件库 → 合并单文件转换：Range = {登记项SI UInt, 回填Bool}。
+	bool CoreKRSMergeKRSStorageFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		using namespace IntentionalitySuperIndexDictionaries_Struct;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		unsigned int EntryU = GetEleOrderSize(Range) > 0 ?
+			GetUIntElement(GetEleOrder(Range, 0)) : 0;
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element EntrySI;
+		GetUIntElement(UIntElement) = EntryU;
+		UIntToSuperIndexFunction(UIntElement, EntrySI);
+		bool Done = false;
+		if (GetEleOrderSize(Range) > 1 && GetEleOrder(Range, 1).KeySpace != nullptr) {
+			GetBoolElement(GetEleOrder(Range, 1)) = false;
+		}
+		{
+			Element MQ, MU2;
+			NewUIntElementFunction(EmptyElement, MU2);
+			GetUIntElement(MU2) = 2;
+			UIntNewElementOrderFunction(MU2, MQ);
+			ReleaseElementFunction(EmptyElement, MU2);
+			NewUIntElementFunction(EmptyElement, GetEleOrder(MQ, 0));
+			GetUIntElement(GetEleOrder(MQ, 0)) = EntryU;
+			NewBoolElementFunction(EmptyElement, GetEleOrder(MQ, 1));
+			GetBoolElement(GetEleOrder(MQ, 1)) = false;
+			try {
+				CoreKRSIsMergedEntryServiceFunction(Domain, MQ);
+			}
+			catch (Element&) {
+			}
+			Done = GetEleOrder(MQ, 1).KeySpace != nullptr &&
+				GetBoolElement(GetEleOrder(MQ, 1));
+			ReleaseElementFunction(EmptyElement, MQ);
+		}
+
+		Element ISID;
+		Element FolderAddress;
+		ZeroElementFunction(EmptyElement, ISID);
+		ZeroElementFunction(EmptyElement, FolderAddress);
+		Element Records;
+		ZeroElementFunction(EmptyElement, Records);
+		Element ContextSI;
+		ZeroElementFunction(EmptyElement, ContextSI);
+		Element KernelFolder;
+		ZeroElementFunction(EmptyElement, KernelFolder);
+
+		if (!Done && EntryU != 0) {
+			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+			if (!CoreKRSResolveKRSFile(Domain, EntrySI, ISID, FolderAddress)) {
+				ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+				ZeroElementFunction(EmptyElement, ISID);
+			}
+		}
+
+		if (!NullElementSetTest(ISID, NullElementSet)) {
+			Element Entry, StartObj, Q, StartSIEl, FolderInstSI, RelInstSI;
+			Element FolderCanned, RelCanned;
+			CoreKRSReadObject(Domain, EntrySI, Entry);
+			GetUIntElement(UIntElement) = ISIOffset + CoreKRSDExecuteInformation;
+			UIntToSuperIndexFunction(UIntElement, Q);
+			if (CoreKRSReadSlotInstance(Q, Entry, StartSIEl)) {
+				CoreKRSReadObject(Domain, StartSIEl, StartObj);
+				ReleaseElementFunction(EmptyElement, Q);
+				GetUIntElement(UIntElement) = ISIOffset + CoreKRSFolderAddressType;
+				UIntToSuperIndexFunction(UIntElement, Q);
+				Element InstObj;
+				if (CoreKRSReadSlotInstance(Q, StartObj, FolderInstSI)) {
+					CoreKRSReadObject(Domain, FolderInstSI, InstObj);
+					ReleaseElementFunction(EmptyElement, Q);
+					GetUIntElement(UIntElement) = ISIOffset + CannedData;
+					UIntToSuperIndexFunction(UIntElement, Q);
+					CoreKRSReadSlotInstance(Q, InstObj, FolderCanned);
+					ZeroElementFunction(EmptyElement, InstObj);
+				}
+				ReleaseElementFunction(EmptyElement, Q);
+				GetUIntElement(UIntElement) = ISIOffset + CoreKRSRelativeAddressType;
+				UIntToSuperIndexFunction(UIntElement, Q);
+				if (CoreKRSReadSlotInstance(Q, StartObj, RelInstSI)) {
+					CoreKRSReadObject(Domain, RelInstSI, InstObj);
+					ReleaseElementFunction(EmptyElement, Q);
+					GetUIntElement(UIntElement) = ISIOffset + CannedData;
+					UIntToSuperIndexFunction(UIntElement, Q);
+					CoreKRSReadSlotInstance(Q, InstObj, RelCanned);
+					ZeroElementFunction(EmptyElement, InstObj);
+				}
+			}
+			ReleaseElementFunction(EmptyElement, Q);
+
+			if (!NullElementSetTest(RelCanned, NullElementSet) &&
+				!NullElementSetTest(FolderAddress, NullElementSet)) {
+				unsigned int DictU = 0;
+				{
+					std::string RelStr(RelCanned.KeySpace,
+						RelCanned.Size > 0 ? RelCanned.Size - 1 : 0);
+					size_t Slash = RelStr.find_last_of("\\/");
+					if (Slash != std::string::npos) RelStr = RelStr.substr(Slash + 1);
+					if (RelStr.size() > 4 &&
+						RelStr.compare(RelStr.size() - 4, 4, ".txt") == 0) {
+						RelStr.resize(RelStr.size() - 4);
+						DictU = (unsigned int)strtoul(RelStr.c_str(), nullptr, 10);
+					}
+					if (DictU == 0 &&
+						GetEleOrderSize(GetEleOrder(ISID, ISID_Order)) >= 3) {
+						Element U2;
+						NewUIntElementFunction(EmptyElement, U2);
+						SuperIndexToUIntFunction(
+							GetEleOrder(GetEleOrder(ISID, ISID_Order), 1), U2);
+						DictU = GetUIntElement(U2) + SIIDI;
+						ReleaseElementFunction(EmptyElement, U2);
+					}
+				}
+
+				bool Mounted = CoreKRSEntryContextSI(Domain, EntrySI, ContextSI);
+				GetUIntElement(UIntElement) = 0;
+				UIntNewElementOrderFunction(UIntElement, Records);
+				{
+					Element& Order = GetEleOrder(ISID, ISID_Order);
+					unsigned int Sz = GetEleOrderSize(Order);
+					unsigned int BaseI = Sz == 2 ? 0 : 1;
+					unsigned int Length = Sz == 2 ? 1 :
+						GetUIntElement(GetEleOrder(Order, 0));
+					for (unsigned int midI = 0; midI < Length; midI++) {
+						Element First;
+						CopyElementFunction(GetEleOrder(Order, BaseI + (midI << 1)), First);
+						Element& End = GetEleOrder(Order, BaseI + (midI << 1) + 1);
+						Element Next, Pair, Obj;
+						Element BoolE;
+						NewBoolElementFunction(EmptyElement, BoolE);
+						Element ParaO;
+						GetUIntElement(UIntElement) = 3;
+						UIntNewElementOrderFunction(UIntElement, ParaO);
+						while (true) {
+							GetEleOrder(ParaO, 0) |= First;
+							GetEleOrder(ParaO, 1) |= End;
+							ElementEqualFunction(ParaO, BoolE);
+							if (GetBoolElement(BoolE)) break;
+							ZeroElementFunction(EmptyElement, Obj);
+							bool Got = false;
+							if (Mounted) {
+								CoreKRSContextReadObject(Domain, ContextSI, First, Obj);
+								if (Obj.KeySpace != nullptr &&
+									!NullElementSetTest(Obj, NullElementSet)) {
+									Element OC;
+									CopyElementFunction(Obj, OC);
+									Obj &= OC;
+									Got = true;
+								}
+								else {
+									ZeroElementFunction(EmptyElement, Obj);
+								}
+							}
+							else {
+								SuperIndexToUIntFunction(First, UIntElement);
+								Element R2;
+								{
+									Element Str;
+									NewStringFunction(EmptyElement, Str);
+									GetStringElement(Str) =
+										std::to_string(GetUIntElement(UIntElement)) + ".txt";
+									StringToStreamFunction(Str, R2);
+									ReleaseStringFunction(EmptyElement, Str);
+								}
+								Element FA2;
+								CoreKRSJoinFileAddress(FolderAddress, R2, FA2);
+								ReleaseElementFunction(EmptyElement, R2);
+								Got = CoreKRSReadFileObject(FA2, Obj) &&
+									Obj.KeySpace != nullptr;
+								ReleaseElementFunction(EmptyElement, FA2);
+							}
+							if (Got && Obj.KeySpace != nullptr) {
+								NewOrderedPairFunction(EmptyElement, Pair);
+								CopyElementFunction(First, GetEleOrder(Pair, 0));
+								GetEleOrder(Pair, 1) &= Obj;
+								PushElementOrderFunction(Pair, Records);
+							}
+							else {
+								ReleaseElementFunction(EmptyElement, Obj);
+							}
+							SuperIndexSuccessFunction(First, Next);
+							ReleaseElementFunction(EmptyElement, First);
+							First &= Next;
+						}
+						ReleaseElementFunction(EmptyElement, ParaO);
+						ReleaseElementFunction(EmptyElement, First);
+						ReleaseElementFunction(EmptyElement, BoolE);
+					}
+				}
+
+				Element MergedRel;
+				{
+					Element Str;
+					NewStringFunction(EmptyElement, Str);
+					GetStringElement(Str) = "merged.txt";
+					StringToStreamFunction(Str, MergedRel);
+					ReleaseStringFunction(EmptyElement, Str);
+				}
+				Element MergedFile;
+				CoreKRSJoinFileAddress(FolderAddress, MergedRel, MergedFile);
+				ReleaseElementFunction(EmptyElement, MergedRel);
+
+				bool WOk = CoreKRSWriteRecordsToFile(MergedFile, Records);
+
+				if (WOk) {
+					{
+						Element Str;
+						NewStringFunction(EmptyElement, Str);
+						GetStringElement(Str) = "..\\..\\KRS\\KRS_Base\\";
+						StringToStreamFunction(Str, KernelFolder);
+						ReleaseStringFunction(EmptyElement, Str);
+					}
+
+					unsigned int TopU = 0;
+					bool TGot = CoreKRSBaseTopSI(Domain, ISIOffset + SIIDI, TopU);
+					if (TGot) {
+						unsigned int InstU = TopU + 1;
+						Element InstObj, Q2;
+						NewIntentionalityObjectFunction(EmptyElement, InstObj);
+						GetUIntElement(UIntElement) = ISIOffset + CannedData;
+						UIntToSuperIndexFunction(UIntElement, Q2);
+						CoreKRSPutSlotSI(Q2, DictU, InstObj);
+						ReleaseElementFunction(EmptyElement, Q2);
+						GetUIntElement(UIntElement) = ISIOffset + ShowStream;
+						UIntToSuperIndexFunction(UIntElement, Q2);
+						CoreKRSPutSlotStream(Q2, InstObj,
+							"字典意向性对象超索引");
+						ReleaseElementFunction(EmptyElement, Q2);
+						CoreKRSWriteObjectToFolder(KernelFolder, InstU, InstObj);
+						Element InstSIE;
+						GetUIntElement(UIntElement) = InstU;
+						UIntToSuperIndexFunction(UIntElement, InstSIE);
+						CoreKRSContextPutObject(Domain, InstSIE, InstObj);
+						ReleaseElementFunction(EmptyElement, InstSIE);
+						CoreKRSExtendBaseObjectEnd(Domain, KernelFolder, ISIOffset + SIIDI, InstU);
+						CoreKRSExtendBaseObjectEnd(Domain, KernelFolder, ISIOffset + One_SuperIndex, InstU);
+
+						unsigned int StartU = 0;
+						SuperIndexToUIntFunction(StartSIEl, UIntElement);
+						StartU = GetUIntElement(UIntElement);
+						GetUIntElement(UIntElement) = ISIOffset + CoreKRSDictionariesSuperIndexType;
+						UIntToSuperIndexFunction(UIntElement, Q2);
+						CoreKRSPutSlotSI(Q2, InstU, StartObj);
+						ReleaseElementFunction(EmptyElement, Q2);
+						CoreKRSWriteObjectToFolder(KernelFolder, StartU, StartObj);
+
+						unsigned int RelU = 0;
+						SuperIndexToUIntFunction(RelInstSI, UIntElement);
+						RelU = GetUIntElement(UIntElement);
+						Element RelObj;
+						CoreKRSReadObject(Domain, RelInstSI, RelObj);
+						GetUIntElement(UIntElement) = ISIOffset + CannedData;
+						UIntToSuperIndexFunction(UIntElement, Q2);
+						CoreKRSPutSlotStream(Q2, RelObj, "merged.txt");
+						ReleaseElementFunction(EmptyElement, Q2);
+						CoreKRSWriteObjectToFolder(KernelFolder, RelU, RelObj);
+						ZeroElementFunction(EmptyElement, RelObj);
+
+						{
+							std::string DirS(FolderAddress.KeySpace,
+								FolderAddress.Size > 0 ? FolderAddress.Size - 1 : 0);
+							while (!DirS.empty() &&
+								(DirS.back() == '\\' || DirS.back() == '/')) DirS.pop_back();
+							WIN32_FIND_DATAA FD;
+							HANDLE HF = FindFirstFileA((DirS + "\\*.txt").c_str(), &FD);
+							if (HF != INVALID_HANDLE_VALUE) {
+								do {
+									std::string N2 = FD.cFileName;
+									if (N2.size() > 4 &&
+										N2.compare(N2.size() - 4, 4, ".txt") == 0) {
+										bool Digits = true;
+										for (size_t ci = 0; ci + 4 < N2.size(); ci++)
+											if (!isdigit((unsigned char)N2[ci])) { Digits = false; break; }
+										if (Digits) DeleteFileA((DirS + "\\" + N2).c_str());
+									}
+								} while (FindNextFileA(HF, &FD));
+								FindClose(HF);
+							}
+						}
+
+						if (Mounted) {
+							Element MReg, MU3, DSIE;
+							NewUIntElementFunction(EmptyElement, MU3);
+							GetUIntElement(MU3) = 3;
+							UIntNewElementOrderFunction(MU3, MReg);
+							ReleaseElementFunction(EmptyElement, MU3);
+							GetUIntElement(UIntElement) = DictU;
+							UIntToSuperIndexFunction(UIntElement, DSIE);
+							GetEleOrder(MReg, 0) |= ContextSI;
+							GetEleOrder(MReg, 1) |= MergedFile;
+							GetEleOrder(MReg, 2) |= DSIE;
+							LoginKRSMergedFileDictionariesFunction(MReg, EmptyElement);
+							ReleaseElementFunction(EmptyElement, MReg);
+							ReleaseElementFunction(EmptyElement, DSIE);
+						}
+						Done = true;
+					}
+				}
+				ReleaseElementFunction(EmptyElement, MergedFile);
+			}
+			ReleaseElementFunction(EmptyElement, FolderCanned);
+			ReleaseElementFunction(EmptyElement, RelCanned);
+			ReleaseElementFunction(EmptyElement, StartSIEl);
+			ReleaseElementFunction(EmptyElement, FolderInstSI);
+			ReleaseElementFunction(EmptyElement, RelInstSI);
+			ZeroElementFunction(EmptyElement, StartObj);
+			ZeroElementFunction(EmptyElement, Entry);
+		}
+
+		if (GetEleOrderSize(Range) > 1 && GetEleOrder(Range, 1).KeySpace != nullptr) {
+			GetBoolElement(GetEleOrder(Range, 1)) = Done;
+		}
+		if (!NullElementSetTest(Records, NullElementSet)) {
+			CoreKRSReleaseMergedRecords(Records);
+		}
+		if (!NullElementSetTest(ISID, NullElementSet)) {
+			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+		}
+		if (!NullElementSetTest(FolderAddress, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, FolderAddress);
+		}
+		if (!NullElementSetTest(KernelFolder, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, KernelFolder);
+		}
+		ZeroElementFunction(EmptyElement, ContextSI);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
 	bool CoreKRSObjectOpServiceFunction(Element& Domain, Element& Range)
 	{
 		using namespace IntentionalitySuperIndex;
@@ -6319,6 +7093,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		Element FolderAddress;
 		ZeroElementFunction(EmptyElement, ISID);
 		ZeroElementFunction(EmptyElement, FolderAddress);
+		bool Merged = false;
 
 		if (Mounted) {
 			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
@@ -6346,6 +7121,16 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				SuperIndexToUIntFunction(GetEleOrder(Order0, 1), U0);
 				KRSIntentionalityISIOffset = GetUIntElement(U0);
 				ReleaseElementFunction(EmptyElement, U0);
+			}
+		}
+
+		{
+			Element MInfoOp;
+			if (Ok && ReadKRSMergedFileDictionariesFunction(ContextSI, MInfoOp)) {
+				Merged = true;
+				ZeroElementFunction(EmptyElement, GetEleOrder(MInfoOp, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MInfoOp, 1));
+				ReleaseElementFunction(EmptyElement, MInfoOp);
 			}
 		}
 
@@ -6398,7 +7183,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				Element NewSIEle;
 				GetUIntElement(UIntElement) = NewU;
 				UIntToSuperIndexFunction(UIntElement, NewSIEle);
-				CoreKRSWriteObjectToFolder(FolderAddress, NewU, Obj);
+				if (!Merged) CoreKRSWriteObjectToFolder(FolderAddress, NewU, Obj);
 				CoreKRSContextPutElement(Domain, ContextSI, NewSIEle, Obj);
 
 				// ISID 结构末区间 + 语境 ISID 对象末元素 + 文件，统一扩到 NewU。
@@ -6419,7 +7204,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			CoreKRSContextLogoutObject(Domain, ContextSI, ObjSIEle);
 			// 同步移除知识库对象文件——ISID 区间不可打洞但缺文件挂载跳过，
 			// 对象自此不可达（真正从知识库字典摘除，而非仅语境登出）。
-			if (FolderAddress.KeySpace != nullptr) {
+			if (!Merged && FolderAddress.KeySpace != nullptr) {
 				std::string ObjPath(FolderAddress.KeySpace,
 					FolderAddress.Size > 0 ? FolderAddress.Size - 1 : 0);
 				while (!ObjPath.empty() && ObjPath.back() == '\\') ObjPath.pop_back();
@@ -6439,7 +7224,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 						Element& Last2 = GetEleOrder(IsidOrder, IsidSz - 1);
 						ReleaseElementFunction(EmptyElement, Last2);
 						Last2 &= NewEnd2;
-						CoreKRSWriteDictionariesObject(Domain, FolderAddress);
+						if (!Merged) CoreKRSWriteDictionariesObject(Domain, FolderAddress);
 					}
 					ReleaseElementFunction(EmptyElement, TopU2);
 				}
@@ -6503,7 +7288,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				PutIntentionalityObjectFunction(ParaPair, Object);
 				ReleaseElementFunction(EmptyElement, ParaPair);
 				ReleaseElementFunction(EmptyElement, Index);
-				CoreKRSWriteObjectToFolder(FolderAddress, ObjU, Object);
+				if (!Merged) CoreKRSWriteObjectToFolder(FolderAddress, ObjU, Object);
 				Ok = true;
 			}
 			ZeroElementFunction(EmptyElement, Object);
@@ -6520,7 +7305,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				SelectIntentionalityObjectFunction(ParaPair, Index);
 				if (GetUIntElement(Index) != UINT_MAX) {
 					RemoveIntentionalityObjectFunction(Index, Object);
-					CoreKRSWriteObjectToFolder(FolderAddress, ObjU, Object);
+					if (!Merged) CoreKRSWriteObjectToFolder(FolderAddress, ObjU, Object);
 					Ok = true;
 				}
 				ReleaseElementFunction(EmptyElement, Index);
@@ -6529,6 +7314,9 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			ZeroElementFunction(EmptyElement, Object);
 		}
 
+		if (Merged && Ok) {
+			CoreKRSPersistMergedIfNeeded(Domain, ContextSI, ISID);
+		}
 		ReleaseElementFunction(EmptyElement, QualitySIEle);
 		ReleaseElementFunction(EmptyElement, ObjSIEle);
 		if (!NullElementSetTest(ISID, NullElementSet)) {
