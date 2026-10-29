@@ -182,7 +182,7 @@ namespace {
 	// 引擎元素、重跑 Prepare（重部署 ServiceInspireLoop+服务项）。
 	static Element* G_KbEnvP = nullptr;
 
-	void SvcEngineRedeploy(Element& Environment)
+	bool SvcEngineRedeploy(Element& Environment)
 	{
 		fprintf(stderr, "[ENG] dead state, redeploying loop\n");
 		fflush(stderr);
@@ -201,6 +201,7 @@ namespace {
 		catch (...) {
 			PrepCode = 0;
 		}
+		bool Ok = false;
 		if (PrepCode != 0 && GetEleOrderSize(PrepDomain) > 1 &&
 			GetEleOrder(PrepDomain, 1).KeySpace != nullptr) {
 			Element NewEngine;
@@ -209,6 +210,7 @@ namespace {
 			gSvcEngine &= NewEngine;
 			gSvcEngineP = &gSvcEngine;
 			gEngineDriven = true;
+			Ok = true;
 			fprintf(stderr, "[ENG] loop redeployed\n");
 			fflush(stderr);
 		}
@@ -216,12 +218,14 @@ namespace {
 		ZeroElementFunction(EmptyElement, GetEleOrder(PrepDomain, 0));
 		ZeroElementFunction(EmptyElement, GetEleOrder(PrepDomain, 1));
 		ReleaseElementFunction(EmptyElement, PrepDomain);
+		return Ok;
 	}
 
 	void RunSvcEngineGuarded()
 	{
 		unsigned int CrashStreak = 0;
 		unsigned int IdleStreak = 0;
+		unsigned long long LastRedeployTick = 0;
 		while (gEngineDriven && gSvcEngineP != nullptr) {
 			__try {
 				SvcEngineRaw();
@@ -237,8 +241,18 @@ namespace {
 			CrashStreak = 0;
 			// 空闲返回（PDZ_End）不等于退役：让出时间片后重驱动。
 			// 但主函数仅在终态返回——连续空转即引擎已死，触发重部署。
-			if (++IdleStreak >= 64 && G_KbEnvP != nullptr) {
-				SvcEngineRedeploy(*G_KbEnvP);
+			if (++IdleStreak >= 512 && G_KbEnvP != nullptr) {
+				unsigned long long Now = GetTickCount64();
+				bool RedeployOk = false;
+				if (Now - LastRedeployTick >= 60000) {
+					LastRedeployTick = Now;
+					RedeployOk = SvcEngineRedeploy(*G_KbEnvP);
+				}
+				if (!RedeployOk) {
+					fprintf(stderr, "[ENG] redeploy failed/cooldown, engine retired\n");
+					fflush(stderr);
+					break;
+				}
 				IdleStreak = 0;
 				Sleep(200);
 				continue;

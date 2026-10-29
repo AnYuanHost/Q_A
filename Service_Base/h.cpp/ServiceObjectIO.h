@@ -86,6 +86,49 @@ namespace Q_A {
 			return true;
 		}
 
+		// 合并库记录读取：扫 merged.txt 的 SI 前置记录，字节比对定位对象。
+		inline bool ReadMergedObjectRecord(const std::string& Path, unsigned int SI, Element& Object)
+		{
+			Element Address;
+			Address.Size = (unsigned int)Path.size() + 1;
+			Address.KeySpace = (char*)Path.c_str();
+			Element Fstream;
+			NewFstreamFunction(EmptyElement, Fstream);
+			if (!OpenFstreamFunction(Address, Fstream)) {
+				ZeroElementFunction(EmptyElement, Address);
+				ReleaseFstreamFunction(EmptyElement, Fstream);
+				return false;
+			}
+			ZeroElementFunction(EmptyElement, Address);
+			Element SIT;
+			MakeSI(SI, SIT);
+			bool Found = false;
+			while (true) {
+				Element Rec;
+				try {
+					FstreamReadIntentionalityObjectSuperIndexFunction(Fstream, Rec);
+				}
+				catch (Element&) {
+					break;
+				}
+				if (GetEleOrderSize(Rec) >= 2 &&
+					GetEleOrder(Rec, 0).KeySpace != nullptr &&
+					GetEleOrder(Rec, 0).Size == SIT.Size &&
+					memcmp(GetEleOrder(Rec, 0).KeySpace, SIT.KeySpace, SIT.Size) == 0) {
+					Object &= GetEleOrder(Rec, 1);
+					ZeroElementFunction(EmptyElement, GetEleOrder(Rec, 0));
+					Found = true;
+					ReleaseElementFunction(EmptyElement, Rec);
+					break;
+				}
+				ReleaseElementFunction(EmptyElement, Rec);
+			}
+			ReleaseElementFunction(EmptyElement, SIT);
+			CloseFstreamFunction(EmptyElement, Fstream);
+			ReleaseFstreamFunction(EmptyElement, Fstream);
+			return Found;
+		}
+
 		inline bool ReadObjectFile(const std::string& Path, Element& Object)
 		{
 			Element Address;

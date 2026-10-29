@@ -326,6 +326,60 @@ namespace Q_A {
 			ReleaseFstreamFunction(EmptyElement, Fstream);
 			return Ok;
 		}
+
+		// 合并库记录直读：扫 merged.txt 的 SI 前置记录（E{SI}+{对}+序偶），
+		// 字节比对定位对象——多文件归档对象并入 merged.txt 后档案链仍可读。
+		bool ReadMergedRecord(const std::string& Path, unsigned int SI, Element& Object)
+		{
+			Element Address;
+			Element NU;
+			NewUIntElementFunction(EmptyElement, NU);
+			GetUIntElement(NU) = (unsigned int)Path.size() + 1;
+			ResizeElementFunction(NU, Address);
+			memcpy_s(Address.KeySpace, Address.Size, Path.c_str(), Address.Size);
+			ReleaseElementFunction(EmptyElement, NU);
+
+			Element Fstream;
+			NewFstreamFunction(EmptyElement, Fstream);
+			if (!OpenFstreamFunction(Address, Fstream)) {
+				ReleaseElementFunction(EmptyElement, Address);
+				ReleaseFstreamFunction(EmptyElement, Fstream);
+				return false;
+			}
+			ReleaseElementFunction(EmptyElement, Address);
+
+			Element U, SIT;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = SI;
+			UIntToSuperIndexFunction(U, SIT);
+			ReleaseElementFunction(EmptyElement, U);
+
+			bool Found = false;
+			while (true) {
+				Element Rec;
+				try {
+					FstreamReadIntentionalityObjectSuperIndexFunction(Fstream, Rec);
+				}
+				catch (...) {
+					break;
+				}
+				if (GetEleOrderSize(Rec) >= 2 &&
+					GetEleOrder(Rec, 0).KeySpace != nullptr &&
+					GetEleOrder(Rec, 0).Size == SIT.Size &&
+					memcmp(GetEleOrder(Rec, 0).KeySpace, SIT.KeySpace, SIT.Size) == 0) {
+					Object &= GetEleOrder(Rec, 1);
+					ZeroElementFunction(EmptyElement, GetEleOrder(Rec, 0));
+					Found = true;
+					ReleaseElementFunction(EmptyElement, Rec);
+					break;
+				}
+				ReleaseElementFunction(EmptyElement, Rec);
+			}
+			ReleaseElementFunction(EmptyElement, SIT);
+			CloseFstreamFunction(EmptyElement, Fstream);
+			ReleaseFstreamFunction(EmptyElement, Fstream);
+			return Found;
+		}
 	}
 
 	bool SolutionArchiveSerializeSLMFunction(Element& Domain, Element& Range)
@@ -689,7 +743,8 @@ namespace Q_A {
 		if (!Dir.empty() && Dir.back() != '\\' && Dir.back() != '/') Dir += '\\';
 
 		auto ReadObj = [&](unsigned int SIUInt, Element& Object) -> bool {
-			return ReadObjectFile(Dir + std::to_string(SIUInt) + ".txt", Object);
+			return ReadObjectFile(Dir + std::to_string(SIUInt) + ".txt", Object) ||
+				ReadMergedRecord(Dir + "merged.txt", SIUInt, Object);
 		};
 		auto SlotSI = [&](Element& Object, unsigned int QualityUInt, unsigned int& TargetSI) -> bool {
 			Element Mat;

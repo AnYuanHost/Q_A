@@ -2055,7 +2055,11 @@ namespace Q_A {
 	{
 		Element Obj;
 		if (!SvcObjIO::ReadObjectFile("..\\..\\KRS\\Service_KRS\\524335.txt",
-			Obj)) {
+			Obj) &&
+			!SvcObjIO::ReadMergedObjectRecord("..\\..\\KRS\\Service_KRS\\merged.txt",
+				ServiceIntentionalitySuperIndex::ISIOffset +
+					47,
+				Obj)) {
 			return false;
 		}
 		Element Mat;

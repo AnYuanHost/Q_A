@@ -7012,7 +7012,27 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 										bool Digits = true;
 										for (size_t ci = 0; ci + 4 < N2.size(); ci++)
 											if (!isdigit((unsigned char)N2[ci])) { Digits = false; break; }
-										if (Digits) DeleteFileA((DirS + "\\" + N2).c_str());
+										if (Digits) {
+											// 仅删 ISID 覆盖对象：路由档案等不在 ISID 的
+											// 边车数字文件（如 524335.txt）须保留。
+											unsigned int FSU = (unsigned int)strtoul(N2.c_str(), nullptr, 10);
+											bool InIsid = false;
+											Element& IO = GetEleOrder(ISID, ISID_Order);
+											if (ElementOrderSetTest(IO, ElementOrderSet) &&
+												GetEleOrderSize(IO) >= 1) {
+												unsigned int IC = GetUIntElement(GetEleOrder(IO, 0));
+												for (unsigned int RI = 0; RI < IC; RI++) {
+													unsigned int BI = (RI << 1) | 0x1, EI = (RI + 1) << 1;
+													if (EI >= GetEleOrderSize(IO)) break;
+													SuperIndexToUIntFunction(GetEleOrder(IO, BI), UIntElement);
+													unsigned int RB = GetUIntElement(UIntElement);
+													SuperIndexToUIntFunction(GetEleOrder(IO, EI), UIntElement);
+													unsigned int RE = GetUIntElement(UIntElement);
+													if (FSU >= RB && FSU <= RE) { InIsid = true; break; }
+												}
+											}
+											if (InIsid) DeleteFileA((DirS + "\\" + N2).c_str());
+										}
 									}
 								} while (FindNextFileA(HF, &FD));
 								FindClose(HF);
