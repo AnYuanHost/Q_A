@@ -878,6 +878,25 @@ namespace Q_A {
 		}
 
 		// GBK → UTF-8（KRS ShowStream 落盘为 GBK 流，前端按 UTF-8 显示）
+		static bool LooksLikeUtf8(const char* Data, unsigned int Size)
+		{
+			for (unsigned int I = 0; I < Size; I++) {
+				unsigned char C = (unsigned char)Data[I];
+				if (C < 0x80) continue;
+				unsigned int Need = 0;
+				if ((C & 0xE0) == 0xC0) Need = 1;
+				else if ((C & 0xF0) == 0xE0) Need = 2;
+				else if ((C & 0xF8) == 0xF0) Need = 3;
+				else return false;
+				if (I + Need >= Size) return false;
+				for (unsigned int J = 1; J <= Need; J++) {
+					if (((unsigned char)Data[I + J] & 0xC0) != 0x80) return false;
+				}
+				I += Need;
+			}
+			return true;
+		}
+
 		std::string GbkToUtf8(const char* Data, unsigned int Size)
 		{
 			if (Data == nullptr || Size == 0) {
@@ -901,6 +920,16 @@ namespace Q_A {
 			WideCharToMultiByte(CP_UTF8, 0, W.c_str(), WLen,
 				&Out[0], ULen, nullptr, nullptr);
 			return Out;
+		}
+
+		// è´¨æå­èå¯è½æ¯ utf-8ï¼åç«¯åå¥ï¼æ gbkï¼è½çæ§æ°æ®ï¼ï¼ææ utf-8 ç´éï¼å¦å gbk è½¬ç ã
+		std::string TextToUtf8(const char* Data, unsigned int Size)
+		{
+			if (Data == nullptr || Size == 0) return std::string();
+			while (Size > 0 && Data[Size - 1] == 0) Size--;
+			if (Size == 0) return std::string();
+			if (LooksLikeUtf8(Data, Size)) return std::string(Data, Data + Size);
+			return GbkToUtf8(Data, Size);
 		}
 	}
 
@@ -1028,6 +1057,7 @@ namespace Q_A {
 			}
 		}
 
+
 		Element List;
 		GetUIntElement(UIntE) = Count + 1;
 		UIntNewElementOrderFunction(UIntE, List);
@@ -1098,7 +1128,7 @@ namespace Q_A {
 					GetEleOrder(ParaPair, 0) |= Idx;
 					ReadIntentionalityObjectFunction(ParaPair, Mat);
 					if (Mat.KeySpace != nullptr && Mat.Size > 0) {
-						Name = GbkToUtf8(Mat.KeySpace, Mat.Size);
+						Name = TextToUtf8(Mat.KeySpace, Mat.Size);
 					}
 					ZeroElementFunction(EmptyElement, Mat);
 				}
@@ -1298,7 +1328,7 @@ namespace Q_A {
 								GetEleOrder(ParaOrder, 0) |= Idx;
 								ReadIntentionalityObjectFunction(ParaOrder, Mat);
 								if (Mat.KeySpace != nullptr && Mat.Size > 0) {
-									Name = GbkToUtf8(Mat.KeySpace, Mat.Size);
+									Name = TextToUtf8(Mat.KeySpace, Mat.Size);
 								}
 								ZeroElementFunction(EmptyElement, Mat);
 							}
@@ -1416,7 +1446,7 @@ namespace Q_A {
 
 				if (Q == (ObjUInt & 0xFFFF0000u) + IntentionalitySuperIndex::ShowStream &&
 					Mat.KeySpace != nullptr && Mat.Size > 0) {
-					Name = GbkToUtf8(Mat.KeySpace, Mat.Size);
+					Name = TextToUtf8(Mat.KeySpace, Mat.Size);
 				}
 
 				Element QP, MP, It;
