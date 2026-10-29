@@ -177,9 +177,51 @@ namespace {
 		KRSPollingDrivenZeroRecursionMainFunction(Empty, *gSvcEngineP);
 	}
 
+	// 引擎终态复活：KRSPDZ 主函数仅当 RecursionState==PDZ_End 或 Exit 置真
+	// 才返回——返回即终态，重驱动空转无效。连续空转计数到阈值后释放旧
+	// 引擎元素、重跑 Prepare（重部署 ServiceInspireLoop+服务项）。
+	static Element* G_KbEnvP = nullptr;
+
+	void SvcEngineRedeploy(Element& Environment)
+	{
+		fprintf(stderr, "[ENG] dead state, redeploying loop\n");
+		fflush(stderr);
+		Element PrepDomain, PrepResult, PrepU;
+		NewUIntElementFunction(EmptyElement, PrepU);
+		GetUIntElement(PrepU) = 2;
+		UIntNewElementOrderFunction(PrepU, PrepDomain);
+		ReleaseElementFunction(EmptyElement, PrepU);
+		GetEleOrder(PrepDomain, 0) |= Environment;
+		NewUIntElementFunction(EmptyElement, PrepResult);
+		unsigned int PrepCode = 0;
+		try {
+			ServiceEnginePrepareFunction(PrepDomain, PrepResult);
+			PrepCode = GetUIntElement(PrepResult);
+		}
+		catch (...) {
+			PrepCode = 0;
+		}
+		if (PrepCode != 0 && GetEleOrderSize(PrepDomain) > 1 &&
+			GetEleOrder(PrepDomain, 1).KeySpace != nullptr) {
+			Element NewEngine;
+			NewEngine &= GetEleOrder(PrepDomain, 1);
+			ReleaseElementFunction(EmptyElement, gSvcEngine);
+			gSvcEngine &= NewEngine;
+			gSvcEngineP = &gSvcEngine;
+			gEngineDriven = true;
+			fprintf(stderr, "[ENG] loop redeployed\n");
+			fflush(stderr);
+		}
+		ReleaseElementFunction(EmptyElement, PrepResult);
+		ZeroElementFunction(EmptyElement, GetEleOrder(PrepDomain, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(PrepDomain, 1));
+		ReleaseElementFunction(EmptyElement, PrepDomain);
+	}
+
 	void RunSvcEngineGuarded()
 	{
 		unsigned int CrashStreak = 0;
+		unsigned int IdleStreak = 0;
 		while (gEngineDriven && gSvcEngineP != nullptr) {
 			__try {
 				SvcEngineRaw();
@@ -194,6 +236,13 @@ namespace {
 			}
 			CrashStreak = 0;
 			// 空闲返回（PDZ_End）不等于退役：让出时间片后重驱动。
+			// 但主函数仅在终态返回——连续空转即引擎已死，触发重部署。
+			if (++IdleStreak >= 64 && G_KbEnvP != nullptr) {
+				SvcEngineRedeploy(*G_KbEnvP);
+				IdleStreak = 0;
+				Sleep(200);
+				continue;
+			}
 			Sleep(1);
 		}
 		gSvcEngineP = nullptr;
@@ -1129,7 +1178,7 @@ namespace {
 	// ==== AssistKBOp：辅助知识库方案调用的内核知识库操作入口 ====
 	// .lan 方案以 (Op名, params元素) 调用，按 op 分发到 Fast_CMD 服务函数；
 	// Range 回填 {okBool,payload,errStr} 供 ServiceRespond 直接下发。
-	static Element* G_KbEnvP = nullptr;
+
 
 
 	// ==== 质料类型知识库：懒初始化确保 ====
