@@ -2937,10 +2937,6 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				PutCoreKRSDictionariesContextFunction(ParaPair, Dictionaries);
 				ContextSI &= NewContext;
 
-				// 符号转译：文件中跨库槽位是符号占位 SI，按 DependOrder
-				// 序位置的实际依赖库换回目标 SI（无符号表则空转）。
-				CoreKRSTranslateKRSSymbols(Domain, EntrySuperIndex, ContextSI,
-					ISID, Dictionaries);
 
 				// 基础信息装填：遍历本库 ISID 找 E_Belong_S→CoreKRSBaseInformation
 				// 实例，其超索引写入登记项 BaseInformation 槽（运行期查询入口）。
@@ -5395,10 +5391,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				// 落盘前符号化：外部库（依赖库）引用槽位换成本库符号占位 SI，
 				// 写完恢复运行时值——文件层以符号表解跨库 SI 歧义。
 				// ChangeOrder 由 Restore 内部逐元素释放（异常路径同）。
-				Element ChangeOrder;
 				try {
-					CoreKRSSymbolizeKRSObjects(Domain, EntrySuperIndex, ContextSI,
-						ISID, Dictionaries, KRSOffset, ChangeOrder);
 					// 符号化可能经本库分配器新建符号/表对象——先把 ISM
 					// 写回 ISIMI 与页空序对象（等价内核菜单 Update Manager
 					// Information），否则空序陈旧导致下次装载重复分配已占用
@@ -5406,12 +5399,8 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 					IntentionalityCMDUpdateMainFunction(Domain, EmptyElement);
 					UpdateIntentionalitySuperIndexDictionariesFunction(Domain,
 						EmptyElement);
-					CoreKRSRestoreSymbolized(Domain, ContextSI, ChangeOrder);
 				}
 				catch (Element&) {
-					if (!NullElementSetTest(ChangeOrder, NullElementSet)) {
-						CoreKRSRestoreSymbolized(Domain, ContextSI, ChangeOrder);
-					}
 				}
 			}
 		}
@@ -6339,167 +6328,14 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		UIntToSuperIndexFunction(UIntElement, TargetSI);
 
 		// 质性符号表实例：读不到则初始化（本库分配 + 挂启动信息 0x8100 槽）。
-		Element TableSI;
-		if (!CoreKRSReadSymbolTableInstance(Domain, EntrySuperIndex,
-			CoreKRSQualitySymbolTable, TableSI)) {
-			unsigned int TableU = AllocLibSI();
-			if (TableU == 0) {
-				ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID); ReleaseElementFunction(EmptyElement, FolderAddress);
-				ReleaseElementFunction(EmptyElement, ParaPair);
-				ZeroElementFunction(EmptyElement, TargetEntrySI); ZeroElementFunction(EmptyElement, ContextSI);
-				ReleaseElementFunction(EmptyElement, TargetSI); ReleaseElementFunction(EmptyElement, UIntElement);
-				return false;
-			}
-			Element TObj;
-			NewIntentionalityObjectFunction(EmptyElement, TObj);
-			GetUIntElement(UIntElement) = TableU; UIntToSuperIndexFunction(UIntElement, TableSI);
-			{
-				Element Q, Idx;
-				GetUIntElement(UIntElement) = KRSIntentionalityISIOffset + ShowStream;
-				UIntToSuperIndexFunction(UIntElement, Q);
-				CoreKRSEnsureSlot(Q, TObj, Idx);
-				Element NM;
-				const char* TN = "KRS Quality Symbol Table";
-				GetUIntElement(UIntElement) = 25; ResizeElementFunction(UIntElement, NM);
-				memcpy_s(NM.KeySpace, 25, TN, 25);
-				Element PP; NewOrderedPairFunction(EmptyElement, PP);
-				GetEleOrder(PP, 0) |= Idx; GetEleOrder(PP, 1) &= NM;
-				PutIntentionalityObjectFunction(PP, TObj);
-				ReleaseElementFunction(EmptyElement, PP);
-				ReleaseElementFunction(EmptyElement, Idx); ReleaseElementFunction(EmptyElement, Q);
-			}
-			CoreKRSWriteObjectToFolder(FolderAddress, TableU, TObj);
-			CoreKRSContextPutElement(Domain, ContextSI, TableSI, TObj);
-			// 挂接启动信息 0x8100 槽。
-			Element EntryObj, QE, StartSI, StartObj;
-			CoreKRSReadObject(Domain, EntrySuperIndex, EntryObj);
-			GetUIntElement(UIntElement) = ISIOffset + CoreKRSDExecuteInformation;
-			UIntToSuperIndexFunction(UIntElement, QE);
-			if (CoreKRSReadSlotInstance(QE, EntryObj, StartSI)) {
-				CoreKRSReadObject(Domain, StartSI, StartObj);
-				ReleaseElementFunction(EmptyElement, QE);
-				GetUIntElement(UIntElement) = ISIOffset + CoreKRSQualitySymbolTable;
-				UIntToSuperIndexFunction(UIntElement, QE);
-				CoreKRSPutSlotInstance(Domain, QE, TableSI, StartObj);
-				Element FA2;
-				IntentionalitySuperIndexToTxtAddressFunction(StartSI, FA2);
-				Element Fs, FsP;
-				NewFstreamFunction(EmptyElement, Fs);
-				GetUIntElement(UIntElement) = 3; UIntNewElementOrderFunction(UIntElement, FsP);
-				GetEleOrder(FsP, 0) |= FA2;
-				GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
-				GetEleOrder(FsP, 1) |= UIntElement;
-				OpenFstreamByParaFunction(FsP, Fs);
-				FstreamWriteIntentionalityObjectFunction(StartObj, Fs);
-				CloseFstreamFunction(EmptyElement, Fs);
-				ReleaseFstreamFunction(EmptyElement, Fs);
-				ReleaseElementFunction(EmptyElement, FsP);
-				ReleaseElementFunction(EmptyElement, FA2);
-				ZeroElementFunction(EmptyElement, StartObj);
-			}
-			ReleaseElementFunction(EmptyElement, QE);
-			ReleaseElementFunction(EmptyElement, StartSI);
-			ZeroElementFunction(EmptyElement, EntryObj);
-			ZeroElementFunction(EmptyElement, TObj);
-		}
-
-		// 符号查找/注册。
-		Element TableObject;
-		CoreKRSReadSymbolTableObject(Domain, ContextSI, TableSI, TableObject);
-		Element SymbolSI;
-		ZeroElementFunction(EmptyElement, SymbolSI);
-		if (!NullElementSetTest(TableObject, NullElementSet)) {
-			Element FoundSI;
-			if (CoreKRSFindSymbol(TableObject, DepIdx, TargetSI, FoundSI)) {
-				CopyElementFunction(FoundSI, SymbolSI);
-				ZeroElementFunction(EmptyElement, FoundSI);
-			}
-		}
-		if (NullElementSetTest(SymbolSI, NullElementSet)) {
-			// 未注册：本库分配符号占位 SI + ShowStream 符号名 + CannedData={dep,target}。
-			Element SymObj;
-			NewIntentionalityObjectFunction(EmptyElement, SymObj);
-			unsigned int SymU = AllocLibSI();
-			GetUIntElement(UIntElement) = SymU;
-			UIntToSuperIndexFunction(UIntElement, SymbolSI);
-			{
-				char NBuf[64];
-				sprintf_s(NBuf, "KRSQ%u_%u", DepIdx, TargetObjU);
-				Element Q, Idx;
-				GetUIntElement(UIntElement) = KRSIntentionalityISIOffset + ShowStream;
-				UIntToSuperIndexFunction(UIntElement, Q);
-				CoreKRSEnsureSlot(Q, SymObj, Idx);
-				Element NM;
-				GetUIntElement(UIntElement) = (unsigned int)strlen(NBuf) + 1;
-				ResizeElementFunction(UIntElement, NM);
-				memcpy_s(NM.KeySpace, NM.Size, NBuf, NM.Size);
-				Element PP; NewOrderedPairFunction(EmptyElement, PP);
-				GetEleOrder(PP, 0) |= Idx; GetEleOrder(PP, 1) &= NM;
-				PutIntentionalityObjectFunction(PP, SymObj);
-				ReleaseElementFunction(EmptyElement, PP);
-				ReleaseElementFunction(EmptyElement, Idx);
-				ReleaseElementFunction(EmptyElement, Q);
-			}
-			{
-				Element Q, Idx;
-				GetUIntElement(UIntElement) = KRSIntentionalityISIOffset + CannedData;
-				UIntToSuperIndexFunction(UIntElement, Q);
-				CoreKRSEnsureSlot(Q, SymObj, Idx);
-				Element CD;
-				GetUIntElement(UIntElement) = sizeof(unsigned int) + TargetSI.Size;
-				ResizeElementFunction(UIntElement, CD);
-				*(unsigned int*)CD.KeySpace = DepIdx;
-				memcpy_s(CD.KeySpace + sizeof(unsigned int), TargetSI.Size, TargetSI.KeySpace, TargetSI.Size);
-				Element PP; NewOrderedPairFunction(EmptyElement, PP);
-				GetEleOrder(PP, 0) |= Idx; GetEleOrder(PP, 1) &= CD;
-				PutIntentionalityObjectFunction(PP, SymObj);
-				ReleaseElementFunction(EmptyElement, PP);
-				ReleaseElementFunction(EmptyElement, Idx);
-				ReleaseElementFunction(EmptyElement, Q);
-			}
-			CoreKRSWriteObjectToFolder(FolderAddress, SymU, SymObj);
-			// 语境注入（&= 转走 SymObj）须在全部槽写完后。
-			{
-				Element SymSIE;
-				CopyElementFunction(SymbolSI, SymSIE);
-				CoreKRSContextPutElement(Domain, ContextSI, SymSIE, SymObj);
-				ReleaseElementFunction(EmptyElement, SymSIE);
-			}
-			// 表内登记序偶 {符号SI → 字节流[u32依赖索引|目标SI]}。
-			if (!NullElementSetTest(TableObject, NullElementSet)) {
-				Element Idx;
-				NewUIntElementFunction(EmptyElement, Idx);
-				AddIntentionalityObjectFunction(SymbolSI, TableObject);
-				Element PP; NewOrderedPairFunction(EmptyElement, PP);
-				GetEleOrder(PP, 0) |= SymbolSI; GetEleOrder(PP, 1) |= TableObject;
-				SelectIntentionalityObjectFunction(PP, Idx);
-				Element EB;
-				GetUIntElement(UIntElement) = sizeof(unsigned int) + TargetSI.Size;
-				ResizeElementFunction(UIntElement, EB);
-				*(unsigned int*)EB.KeySpace = DepIdx;
-				memcpy_s(EB.KeySpace + sizeof(unsigned int), TargetSI.Size, TargetSI.KeySpace, TargetSI.Size);
-				GetEleOrder(PP, 0) |= Idx; GetEleOrder(PP, 1) &= EB;
-				PutIntentionalityObjectFunction(PP, TableObject);
-				ReleaseElementFunction(EmptyElement, PP);
-				ReleaseElementFunction(EmptyElement, Idx);
-				SuperIndexToUIntFunction(TableSI, UIntElement);
-				CoreKRSWriteObjectToFolder(FolderAddress, GetUIntElement(UIntElement), TableObject);
-			}
-			ReleaseElementFunction(EmptyElement, SymObj);
-		}
-
-		// 输出符号 SI。
+		// 跨库质性直接以目标对象真实 SI 作答，不经符号占位。
 		{
 			Element SU;
 			NewUIntElementFunction(EmptyElement, SU);
-			SuperIndexToUIntFunction(SymbolSI, SU);
+			SuperIndexToUIntFunction(TargetSI, SU);
 			if (GetEleOrderSize(Range) > 3) GetEleOrder(Range, 3) &= SU;
 			ReleaseElementFunction(EmptyElement, SU);
 		}
-
-		ReleaseElementFunction(EmptyElement, SymbolSI);
-		ZeroElementFunction(EmptyElement, TableObject);
-		ReleaseElementFunction(EmptyElement, TableSI);
 		ReleaseElementFunction(EmptyElement, TargetSI);
 		ZeroElementFunction(EmptyElement, TargetEntrySI);
 		ReleaseElementFunction(EmptyElement, Tok1SI);
