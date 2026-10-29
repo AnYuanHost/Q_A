@@ -42,6 +42,9 @@ namespace Q_A{
 	// KRS 写互斥定义（声明见 SubEES_SuperIndex.h）
 	std::recursive_mutex KRSWriteMutex;
 
+	// 合并库存档写互斥定义（声明见 SubEES_SuperIndex.h）
+	std::mutex KRSMergedFileMutex;
+
 	bool SelectSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_SI_Parameter), SEES_SI_PageSize));
@@ -375,8 +378,15 @@ namespace Q_A{
 	{
 		unsigned int midAddress = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
-		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, SEES_SI_Order), midAddress / PageSize), (midAddress % PageSize) * 3 + 2)) =
+		if (PageSize == 0) return true;
+		Element& PageOrder = GetEleOrder(Range, SEES_SI_Order);
+		unsigned int PageIndex = midAddress / PageSize;
+		unsigned int SlotIndex = (midAddress % PageSize) * 3 + 2;
+		if (PageIndex >= GetEleOrderSize(PageOrder)) return true;
+		Element& Page = GetEleOrder(PageOrder, PageIndex);
+		if (SlotIndex >= GetEleOrderSize(Page) ||
+			GetEleOrder(Page, SlotIndex).KeySpace == nullptr) return true;
+		GetBoolElement(GetEleOrder(Page, SlotIndex)) =
 			GetBoolElement(GetEleOrder(Domain, 1));
 		return true;
 	}

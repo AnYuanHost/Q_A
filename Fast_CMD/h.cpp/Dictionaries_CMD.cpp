@@ -2187,9 +2187,10 @@ namespace {
 			ReleaseElementFunction(EmptyElement, UIntElement);
 		}
 
-		// 合并库全量重写：按 ISID 逐 SI 读语境对象 → {SI,Obj} 记录写入单文件。
-		static bool CoreKRSWriteMergedKRSObjects(Element& Domain, Element& ContextSI,
-			Element& ISID, Element& FileAddress)
+		// 合并库快照构造：按 ISID 逐 SI 读语境对象 → {SI,Obj} 记录序（深拷贝）。
+		// 须在 KRSWriteMutex 内调用——枚举与对象拷贝依赖写互斥防并发变异。
+		static bool CoreKRSBuildMergedRecords(Element& Domain, Element& ContextSI,
+			Element& ISID, Element& Records)
 		{
 			using namespace IntentionalitySuperIndexDictionaries_Struct;
 			Element UIntElement;
@@ -2197,6 +2198,9 @@ namespace {
 			Element ParaOrder;
 			GetUIntElement(UIntElement) = 3;
 			UIntNewElementOrderFunction(UIntElement, ParaOrder);
+
+			GetUIntElement(UIntElement) = 0;
+			UIntNewElementOrderFunction(UIntElement, Records);
 
 			Element& Order = GetEleOrder(ISID, ISID_Order);
 			unsigned int Sz = GetEleOrderSize(Order);
@@ -2208,9 +2212,6 @@ namespace {
 			unsigned int BaseI = Sz == 2 ? 0 : 1;
 			unsigned int Length = Sz == 2 ? 1 : GetUIntElement(GetEleOrder(Order, 0));
 
-			Element Records;
-			GetUIntElement(UIntElement) = 0;
-			UIntNewElementOrderFunction(UIntElement, Records);
 			for (unsigned int midI = 0; midI < Length; midI++) {
 				Element First;
 				CopyElementFunction(GetEleOrder(Order, BaseI + (midI << 1)), First);
@@ -2247,36 +2248,44 @@ namespace {
 				ReleaseElementFunction(EmptyElement, BoolE);
 			}
 
-			bool Ok = false;
-			try {
-				Ok = CoreKRSWriteRecordsToFile(FileAddress, Records);
-			}
-			catch (...) {
-				Ok = false;
-			}
-			CoreKRSReleaseMergedRecords(Records);
 			ReleaseElementFunction(EmptyElement, ParaOrder);
 			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
+		// 合并库全量重写（Update 路径用）：调用方已持 KRSWriteMutex（递归可达），
+		// IO 锁定序保证与 op 路径的落盘顺序=快照顺序。
+		static bool CoreKRSWriteMergedKRSObjects(Element& Domain, Element& ContextSI,
+			Element& ISID, Element& FileAddress)
+		{
+			std::lock_guard<std::mutex> IOLock(KRSMergedFileMutex);
+			Element Records;
+			bool Ok = CoreKRSBuildMergedRecords(Domain, ContextSI, ISID, Records);
+			if (Ok) {
+				try {
+					Ok = CoreKRSWriteRecordsToFile(FileAddress, Records);
+				}
+				catch (...) {
+					Ok = false;
+				}
+			}
+			CoreKRSReleaseMergedRecords(Records);
 			return Ok;
 		}
 
-		// 语境命中合并映射 → 全量重写合并文件；未命中返回 false（走旧逐文件路径）。
-		static bool CoreKRSPersistMergedIfNeeded(Element& Domain, Element& ContextSI, Element& ISID)
+		// 语境命中合并映射 → 锁内快照：文件地址与记录序出参移交调用方，
+		// 由调用方在 KRSWriteMutex 外、KRSMergedFileMutex 内写盘。
+		// 未命中返回 false（走旧逐文件路径）。
+		static bool CoreKRSSnapshotMergedIfNeeded(Element& Domain, Element& ContextSI,
+			Element& ISID, Element& FileAddress, Element& Records)
 		{
 			Element MInfo;
 			if (!ReadKRSMergedFileDictionariesFunction(ContextSI, MInfo)) return false;
-			bool Ok = false;
-			try {
-				Ok = CoreKRSWriteMergedKRSObjects(Domain, ContextSI, ISID,
-					GetEleOrder(MInfo, 0));
-			}
-			catch (...) {
-				Ok = false;
-			}
+			CopyElementFunction(GetEleOrder(MInfo, 0), FileAddress);
 			ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 0));
 			ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 1));
 			ReleaseElementFunction(EmptyElement, MInfo);
-			return Ok;
+			return CoreKRSBuildMergedRecords(Domain, ContextSI, ISID, Records);
 		}
 
 		// 启动信息含字典超索引槽（质性65602）→ 合并存储：相对地址指合并文件，
@@ -5707,6 +5716,8 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		using namespace IntentionalitySuperIndex;
 		using namespace IntentionalitySuperIndexDictionaries_Struct;
 		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		// IO 定序（W→IO，同 op 持久化路径）：与快照式重写统一落盘顺序。
+		std::lock_guard<std::mutex> IOLock(KRSMergedFileMutex);
 
 		unsigned int EntryU = GetEleOrderSize(Range) > 0 ?
 			GetUIntElement(GetEleOrder(Range, 0)) : 0;
@@ -6057,7 +6068,18 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 	{
 		using namespace IntentionalitySuperIndex;
 		using namespace IntentionalitySuperIndexDictionaries_Struct;
-		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		// IO 写互斥（defer）：快照在写锁内取锁定序（W→IO）保证落盘序=快照序；
+		// 文件重写在写锁释放后、本锁内完成——慢 I/O 不再阻塞后续内存变更。
+		std::unique_lock<std::mutex> IOLock(KRSMergedFileMutex, std::defer_lock);
+		Element PendingFile;
+		Element PendingRecords;
+		ZeroElementFunction(EmptyElement, PendingFile);
+		ZeroElementFunction(EmptyElement, PendingRecords);
+		bool Persist = false;
+		bool Ok = false;
+		{
+			std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 
 		unsigned int Op = GetEleOrderSize(Range) > 0 ?
 			GetUIntElement(GetEleOrder(Range, 0)) : 0;
@@ -6072,7 +6094,6 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 		Element ContextSI;
 		bool Mounted = CoreKRSEntryContextSI(Domain, EntrySuperIndex, ContextSI);
-		bool Ok = false;
 		Element ISID;
 		Element FolderAddress;
 		ZeroElementFunction(EmptyElement, ISID);
@@ -6284,6 +6305,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				Element ParaPair;
 				NewOrderedPairFunction(EmptyElement, ParaPair);
 				Element Index;
+				NewUIntElementFunction(EmptyElement, Index);
 				GetEleOrder(ParaPair, 0) |= QualitySIEle;
 				GetEleOrder(ParaPair, 1) |= Object;
 				SelectIntentionalityObjectFunction(ParaPair, Index);
@@ -6299,7 +6321,10 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		}
 
 		if (Merged && Ok) {
-			CoreKRSPersistMergedIfNeeded(Domain, ContextSI, ISID);
+			// 写锁内取 IO 定序 → 快照记录序+文件地址；写盘移到写锁外。
+			IOLock.lock();
+			Persist = CoreKRSSnapshotMergedIfNeeded(Domain, ContextSI, ISID,
+				PendingFile, PendingRecords);
 		}
 		ReleaseElementFunction(EmptyElement, QualitySIEle);
 		ReleaseElementFunction(EmptyElement, ObjSIEle);
@@ -6314,6 +6339,24 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		}
 		ReleaseElementFunction(EmptyElement, EntrySuperIndex);
 		ReleaseElementFunction(EmptyElement, UIntElement);
+		}
+
+		if (Persist) {
+			try {
+				CoreKRSWriteRecordsToFile(PendingFile, PendingRecords);
+			}
+			catch (...) {
+			}
+		}
+		if (!NullElementSetTest(PendingRecords, NullElementSet)) {
+			CoreKRSReleaseMergedRecords(PendingRecords);
+		}
+		else {
+			ReleaseElementFunction(EmptyElement, PendingRecords);
+		}
+		if (!NullElementSetTest(PendingFile, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, PendingFile);
+		}
 		return Ok;
 	}
 

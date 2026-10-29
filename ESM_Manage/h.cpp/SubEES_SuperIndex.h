@@ -8,6 +8,11 @@ namespace Q_A {
 	// kbase.objects 页表枚举）共用，防止写线程与枚举线程并发遍历页表。
 	extern std::recursive_mutex KRSWriteMutex;
 
+	// 合并库存档写互斥：merged.txt 快照+落盘的串行排序点——快照在
+	// KRSWriteMutex 内完成、文件重写在 KRSWriteMutex 外本互斥内执行，
+	// 保证落盘顺序=快照顺序且慢速 I/O 不阻塞后续内存变更。
+	extern std::mutex KRSMergedFileMutex;
+
 	namespace SuperIndexSubEES_Struct {
 		constexpr unsigned int		SEES_SI_SuperIndex		= 0;
 		constexpr unsigned int		SEES_SI_Order			= 1;
