@@ -177,6 +177,31 @@ namespace {
 		KRSPollingDrivenZeroRecursionMainFunction(Empty, *gSvcEngineP);
 	}
 
+	// 引擎终态轻量复活：终态根因多为循环收尾残留——KRSPDZ_Exit 置真
+	// 后主循环置 PDZ_End 退出，而重投问题（SvcLoopPost）滞留未执行。
+	// 原地复位 Exit=false + RecursionState=PDZ_Recursion，重驱动后滞留
+	// 问题执行完成自举重投，引擎接续运行；不重建引擎不动共享环境。
+	bool SvcEngineRevive()
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+
+		if (gSvcEngineP == nullptr ||
+			GetEleOrderSize(*gSvcEngineP) <= KRSPDZ_RecursionOrder) {
+			return false;
+		}
+		Element& ROrder = GetEleOrder(*gSvcEngineP, KRSPDZ_RecursionOrder);
+		if (GetEleOrderSize(ROrder) <= KRSPDZ_RecursionState) {
+			return false;
+		}
+		// PDZ_Recursion=0（运行态；PollingDriven_Zero_Base.h 未入本编译单元）
+		GetUIntElement(GetEleOrder(ROrder, KRSPDZ_RecursionState)) = 0;
+		if (GetEleOrderSize(*gSvcEngineP) > KRSPDZ_Exit) {
+			Element& ExE = GetEleOrder(*gSvcEngineP, KRSPDZ_Exit);
+			if (ExE.KeySpace != nullptr && ExE.Size > 0) ExE.KeySpace[0] = 0;
+		}
+		return true;
+	}
+
 	// 引擎终态复活：KRSPDZ 主函数仅当 RecursionState==PDZ_End 或 Exit 置真
 	// 才返回——返回即终态，重驱动空转无效。连续空转计数到阈值后释放旧
 	// 引擎元素、重跑 Prepare（重部署 ServiceInspireLoop+服务项）。
@@ -225,8 +250,10 @@ namespace {
 	{
 		unsigned int CrashStreak = 0;
 		unsigned int IdleStreak = 0;
+		unsigned int ReviveTries = 0;
 		unsigned long long LastRedeployTick = 0;
 		while (gEngineDriven && gSvcEngineP != nullptr) {
+			unsigned long long DriveT0 = GetTickCount64();
 			__try {
 				SvcEngineRaw();
 			}
@@ -239,9 +266,29 @@ namespace {
 				continue;
 			}
 			CrashStreak = 0;
+			// 实功判定：驱动耗时>5ms 视为跑过实际工作（复活后接续的循环
+			// 会常驻主循环不返回），复位连击计数。
+			if (GetTickCount64() - DriveT0 > 5) {
+				IdleStreak = 0;
+				ReviveTries = 0;
+				continue;
+			}
 			// 空闲返回（PDZ_End）不等于退役：让出时间片后重驱动。
-			// 但主函数仅在终态返回——连续空转即引擎已死，触发重部署。
-			if (++IdleStreak >= 512 && G_KbEnvP != nullptr) {
+			// 两级恢复——先轻量复活（Exit/State 复位，滞留重投问题执行），
+			// 复活无效累计到上限才升级全量重部署（非幂等，保留冷却）。
+			if (++IdleStreak >= 64 && G_KbEnvP != nullptr) {
+				if (ReviveTries < 3) {
+					if (SvcEngineRevive()) {
+						ReviveTries++;
+						IdleStreak = 0;
+						fprintf(stderr, "[ENG] terminal, revived in place (try %u)\n",
+							ReviveTries);
+						fflush(stderr);
+						Sleep(10);
+						continue;
+					}
+					ReviveTries = 3;
+				}
 				unsigned long long Now = GetTickCount64();
 				bool RedeployOk = false;
 				if (Now - LastRedeployTick >= 60000) {
@@ -254,6 +301,7 @@ namespace {
 					break;
 				}
 				IdleStreak = 0;
+				ReviveTries = 0;
 				Sleep(200);
 				continue;
 			}
