@@ -1,4 +1,4 @@
-# Q_A Service package builder
+﻿# Q_A Service package builder
 # Usage: powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 [-OutDir dist]
 param([string]$OutDir = "dist", [string]$PkgName = "Q_A_Service",
       [switch]$Major, [switch]$Confirm)
@@ -28,7 +28,7 @@ foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Co
     $f = Join-Path $Root "x64\Debug\$dll"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Debug\"; Write-Host "  + $dll" } }
 Write-Host "== KRS data =="
 foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS','Context_KRS','Workshop_KRS','Assist_KRS','MaterialType_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
-foreach ($d in 'KRS_Solution','KRS_Base','KRS_Base_Adam','KRS_Base_Eve','Obsidian') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
+foreach ($d in 'KRS_Solution') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
 Write-Host "  + KRS\Service_Exchange (empty)"
 Write-Host "== Frontend (locate dir containing app\server\server.js) =="
