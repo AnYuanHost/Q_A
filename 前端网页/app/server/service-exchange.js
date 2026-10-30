@@ -217,6 +217,15 @@ function createClient(opts = {}) {
     return listDaemons().filter((d) => d.path.toLowerCase() === want).map((d) => d.pid);
   }
   const daemonRunning = () => daemonPids().length > 0;
+  // 存活判定缓存：listDaemons 每次要起 powershell（~300ms），等待中的
+  // 并发请求共享 1s 内的同一结果，防 N 个等待请求各起一次进程枚举。
+  let liveCache = { at: 0, alive: true };
+  function daemonAlive() {
+    if (Date.now() - liveCache.at < 1000) return liveCache.alive;
+    liveCache = { at: Date.now(), alive: daemonRunning() };
+    return liveCache.alive;
+  }
+  let lastOkAt = 0;   // 最近一次应答时刻：看门狗只在静默期主动探测
 
   /* daemon 自拉起：请求超时且本布局 daemon 不在运行 → spawn 并等待内核初始化（~20s）。
    * 在跑的 daemon 绝不重复拉起（双 daemon 会竞争认领同一交换目录）。 */
@@ -266,9 +275,34 @@ function createClient(opts = {}) {
    * 宽限约束防崩溃循环），让询问落到已就绪的 daemon 上。 */
   function startWatchdog(intervalMs = 15000) {
     if (watchdog) return;
-    watchdog = setInterval(() => {
+    watchdog = setInterval(async () => {
       try {
-        if (!daemonRunning() && Date.now() - spawnedAt > 60000) ensureDaemon();
+        if (!daemonRunning()) {
+          if (Date.now() - spawnedAt > 60000) ensureDaemon();
+          return;
+        }
+        // 静默期主动探活：进程在跑≠在服务——挂死 daemon 先于用户请求被回收。
+        // 条件：过了启动宽限 + 无重 op 在飞 + 无回收进行中 + 近期无成功应答
+        if (Date.now() - spawnedAt <= 60000 || heavyInFlight > 0 || recycling) return;
+        if (Date.now() - lastOkAt < intervalMs * 2) return;
+        // 交换目录活动指纹：文件被认领/应答即变化——区分「忙」与「挂死」，
+        // 防批量 op（epi.py 写库等分钟级串行流）期间 ping 排队超时致误杀
+        const act = () => {
+          let s = '';
+          for (const sub of ['requests', 'responses']) {
+            const d = path.join(exchangeDir, sub);
+            try { for (const n of fs.readdirSync(d)) {
+              try { s += n + ':' + fs.statSync(path.join(d, n)).mtimeMs + ';'; } catch { }
+            } } catch { }
+          }
+          return s;
+        };
+        const before = act();
+        try { await requestOnce('service.ping', {}, 3000); hungStrikes = 0; return; }
+        catch { }
+        if (act() !== before || Date.now() - lastOkAt < 4000) { hungStrikes = 0; return; }
+        hungStrikes++;
+        if (hungStrikes >= 2) await recycleDaemon();
       } catch { }
     }, intervalMs);
     if (watchdog.unref) watchdog.unref();
@@ -317,7 +351,15 @@ function createClient(opts = {}) {
       if (fs.existsSync(rspPath)) {
         const buf = fs.readFileSync(rspPath);
         try { fs.unlinkSync(rspPath); } catch { }
+        lastOkAt = Date.now();
         return decodeResponse(buf);
+      }
+      // 进程已死 → 立即失败而非陪跑完整超时（死亡检测 5s+ → ~1s）
+      if (!daemonAlive()) {
+        try { fs.unlinkSync(reqPath); } catch { }
+        const e = new Error(`daemon exited during ${op} (seq=${seq})`);
+        e.code = 502;
+        throw e;
       }
       await new Promise(r => setTimeout(r, 50));
     }
@@ -338,6 +380,10 @@ function createClient(opts = {}) {
       hungStrikes = 0;
       return r;
     } catch (e) {
+      // 回收进行中 → 等回收完成后直接重试原请求，不各自陪跑超时
+      if (recycling && await recycling) {
+        return await requestOnce(op, params, timeout);
+      }
       if (daemonRunning()) {
         // daemon 在跑但不应答：累计僵死计数，达阈回收后原请求重试一次；
         // 拉起后 60s 为内核初始化宽限期——此时不认领属正常，不计僵死防误杀
