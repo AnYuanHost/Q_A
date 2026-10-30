@@ -573,3 +573,10 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
 - 新建插件库（New 流程）的页空序/ISIMI 元数据落盘不完整——文件里缺「已分配
   区间」尾部记录，重载重建的 ISM 分配起点与已用 SI 冲突（手工修数据可救；
   根治需 New 流程补写管理器元数据）。
+
+> **内核对象写限制（实测）**：`kb.obj.*` 服务路径只覆盖已登记项语境；内核对象键在
+> `CoreKRSSuperIndex` 域而非语境 `{Ctx,SI}`，`entry=2` 为伪登记项——经该路径
+> 伪造语境写会静默空转，直走内核域写回序列（CoreKRSReadObject→EnsureSlot→
+> Put→WriteObjectToFolder）会触发宿主硬 SEH。`ws.version` 亦标注"内核语境
+> 拒绝写"。内核结构对象补名等写入需专用内核写路径或离线 Element 手术，
+> 勿经 kb.obj.put entry=2 重试。
