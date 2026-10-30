@@ -17,7 +17,14 @@ const fs = require('fs');
 const path = require('path');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
-const DEFAULT_DIR = path.join(REPO_ROOT, 'KRS', 'Service_Exchange');
+// 交换目录解析：仓库布局（app/server→repo）与交付包布局（webapp/app/server→包根）
+// 逐级向上找第一个含 KRS/Service_Exchange 的目录，避免 dist 包内误建 webapp/KRS。
+const _dirCandidates = [
+  path.join(REPO_ROOT, 'KRS', 'Service_Exchange'),                                    // 仓库：Q_A/KRS/...
+  path.resolve(__dirname, '..', '..', '..', '..', 'KRS', 'Service_Exchange'),         // 包：dist/PKG/KRS/...
+  path.resolve(__dirname, '..', '..', 'KRS', 'Service_Exchange'),                     // 兜底：app/KRS/...
+];
+const DEFAULT_DIR = _dirCandidates.find((d) => fs.existsSync(d)) || _dirCandidates[0];
 
 const MAGIC_REQ = 0x51535251; // "QSRQ"
 const MAGIC_RSP = 0x51535250; // "QSRP"
@@ -240,6 +247,40 @@ function createClient(opts = {}) {
     return pids;
   }
 
+  /* 僵死守护进程回收：daemon 因解法槽竞态等内部原因挂死时进程仍在，
+   * ensureDaemon 只会按"未运行"判定从而永不重启——此时连续超时即应回收。
+   * 规则：
+   *   - 仅统计快 op（timeoutMs≤10s）超时；慢 op（ws.commit 90s 等）占用期间不计
+   *   - 重 op 在飞时 daemon 合法繁忙，不累计、不回收（防杀到 commit 中途）
+   *   - 连续 3 次快 op 超时 → stopDaemon + ensureDaemon + 等内核就绪（≤45s）
+   *   - recycling 串行化：并发超时的调用共享同一次回收，防重复拉起双 daemon */
+  let hungStrikes = 0;
+  let heavyInFlight = 0;
+  let recycling = null;
+
+  async function recycleDaemon() {
+    if (recycling) return recycling;
+    recycling = (async () => {
+      try {
+        stopDaemon();
+        if (!ensureDaemon()) return false;
+        const bootDeadline = Date.now() + 45000;
+        while (Date.now() < bootDeadline) {
+          try { await requestOnce('service.ping', {}, 3000); return true; }
+          catch (_) {
+            if (!daemonRunning()) break;
+            await new Promise(r => setTimeout(r, 400));
+          }
+        }
+        return false;
+      } finally {
+        hungStrikes = 0;
+        recycling = null;
+      }
+    })();
+    return recycling;
+  }
+
   async function requestOnce(op, params, timeout) {
     const reqDir = path.join(exchangeDir, 'requests');
     const rspDir = path.join(exchangeDir, 'responses');
@@ -274,10 +315,22 @@ function createClient(opts = {}) {
 
   async function call(op, params = {}, callOpts = {}) {
     const timeout = callOpts.timeoutMs || timeoutMs;
+    const heavy = timeout > 30000;
+    if (heavy) heavyInFlight++;
     try {
-      return await requestOnce(op, params, timeout);
+      const r = await requestOnce(op, params, timeout);
+      hungStrikes = 0;
+      return r;
     } catch (e) {
-      // daemon 未运行 → 拉起并等待内核初始化；在跑则按原超时抛错
+      if (daemonRunning()) {
+        // daemon 在跑但不应答：累计僵死计数，达阈回收后原请求重试一次
+        if (!heavy && heavyInFlight === 0) hungStrikes++;
+        if (hungStrikes >= 3 && !callOpts.noSpawn && await recycleDaemon()) {
+          return await requestOnce(op, params, timeout);
+        }
+        throw e;
+      }
+      // daemon 未运行 → 拉起并等待内核初始化
       if (callOpts.noSpawn || !ensureDaemon()) throw e;
       const bootDeadline = Date.now() + (callOpts.bootTimeoutMs || 45000);
       let last = e;
@@ -291,6 +344,8 @@ function createClient(opts = {}) {
         await new Promise(r => setTimeout(r, 400));
       }
       throw last;
+    } finally {
+      if (heavy) heavyInFlight--;
     }
   }
 

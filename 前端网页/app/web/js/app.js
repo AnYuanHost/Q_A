@@ -288,17 +288,29 @@ const KB = {
   depRows: null,      // kbase.list 行缓存（依赖图数据源）
 };
 
-/** 服务 op 桥（与 workspace-browse 同协议）：POST /api/v1/svc */
+/** 服务 op 桥（与 workspace-browse 同协议）：POST /api/v1/svc
+ *  粘性熔断：daemon 僵死时每个请求都要干等 5s 网关超时——
+ *  连续 3 次失败即开闸 60s，期间所有调用瞬时失败（UI 不再被串行超时拖死）；
+ *  到点自动半开重试，daemon 恢复即复位。 */
+const KB_SVC = { fails: 0, downUntil: 0 };
 async function kbSvcCall(op, params) {
-  const r = await fetch('/api/v1/svc', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ op, params: params || {} }),
-  });
-  const j = await r.json().catch(() => ({ ok: false, error: 'bad json' }));
-  if (!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status);
-  if (j.data && j.data.ok === false) throw new Error(j.data.err || op + ' failed');
-  return j.data || {};
+  if (Date.now() < KB_SVC.downUntil) throw new Error('svc circuit open');
+  try {
+    const r = await fetch('/api/v1/svc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op, params: params || {} }),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: 'bad json' }));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    if (j.data && j.data.ok === false) throw new Error(j.data.err || op + ' failed');
+    KB_SVC.fails = 0;
+    return j.data || {};
+  } catch (e) {
+    KB_SVC.fails += 1;
+    if (KB_SVC.fails >= 3) KB_SVC.downUntil = Date.now() + 60000;
+    throw e;
+  }
 }
 
 /** 跨库 SI 名称解析：段(高16位)→语境缓存 + 逐库 kbase.object 兜底。
@@ -310,6 +322,8 @@ let KB_CTXS = null;                   // 已挂载语境清单（懒取）
 async function kbResolveSiName(si) {
   si = Number(si);
   if (KB_SI_NAME_CACHE.has(si)) return KB_SI_NAME_CACHE.get(si);
+  // 熔断开闸期间直接落 SI 兜底（不缓存 ''，恢复后仍可补名）
+  if (Date.now() < KB_SVC.downUntil) return '';
   if (!KB_CTXS) {
     try {
       const r = await kbSvcCall('kbase.list', {});
@@ -343,7 +357,9 @@ async function kbResolveSiName(si) {
     const n = await tryCtx(ctx).catch(() => { netFail = true; return null; });
     if (n) return n;
   }
-  KB_SI_NAME_CACHE.set(si, '');
+  // 扫描被 svc 故障打断时不缓存 ''——恢复后重绘仍可补名；
+  // 仅完整扫描确认无名才缓存，避免对真无名对象每帧重扫。
+  if (!netFail) KB_SI_NAME_CACHE.set(si, '');
   return '';
 }
 
