@@ -319,20 +319,28 @@ async function kbResolveSiName(si) {
     } catch (_) { KB_CTXS = []; }
   }
   const seg = si & 0xFFFF0000;
+  let svcErrs = 0;
   const tryCtx = async (ctx) => {
     try {
       const r = await kbSvcCall('kbase.object', { context: ctx, si });
       const nm = r.payload && r.payload.name;
       if (nm) { KB_SEG_CTX.set(seg, ctx); KB_SI_NAME_CACHE.set(si, nm); return nm; }
-    } catch (_) { }
+    } catch (_) {
+      svcErrs += 1;
+      if (svcErrs >= 3) throw _;   // 连续 3 次 svc 失败视为 daemon 不可达
+    }
     return null;
   };
   if (KB_SEG_CTX.has(seg)) {
     const n = await tryCtx(KB_SEG_CTX.get(seg));
     if (n) return n;
   }
+  // daemon 不可达时 svc 逐库试错会把 N 次网关超时串成分钟级等待——
+  // 首次调用即抛错者直接熔断，避免拖垮整个详情/图谱渲染。
+  let netFail = false;
   for (const ctx of KB_CTXS) {
-    const n = await tryCtx(ctx);
+    if (netFail) break;
+    const n = await tryCtx(ctx).catch(() => { netFail = true; return null; });
     if (n) return n;
   }
   KB_SI_NAME_CACHE.set(si, '');
@@ -611,18 +619,10 @@ function buildKbGraph(entries) {
 }
 
 /** 图谱模式：力导向知识图谱（FlowDraw.forceGraph）
- *  跨库 ghost 节点先经 svc 桥解析 ShowStream 名再绘制（数小，批量并发）。 */
-async function paintKbGraph() {
-  const canvas = $('#kb-canvas');
-  const note = $('#kb-graph-note');
+ *  跨库 ghost 节点名异步补——先按 SI 立即绘制，解析完成再重绘带名；
+ *  svc 失败/超时绝不能让整张图谱画不出来（504 曾一度致全空）。 */
+function drawKbGraph(canvas, note) {
   const ctx = canvas.getContext('2d');
-  // ghost SI 预解析：本库 names 覆盖不到的外部引用，逐个问 daemon
-  const ghosts = new Set();
-  const ids = new Set(KB.entries.map((e) => String(e.id)));
-  for (const e of KB.entries)
-    for (const r of e.refs || [])
-      if (!ids.has(String(r)) && /^\d+$/.test(String(r))) ghosts.add(Number(r));
-  await Promise.all([...ghosts].map((si) => kbResolveSiName(si)));
   const { nodes, edges } = buildKbGraph(KB.entries);
   if (!nodes.length) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -635,6 +635,21 @@ async function paintKbGraph() {
   FlowDraw.forceGraph(canvas, { nodes, edges }, {
     onSelect: (n) => showKbDetail(n.entry || { id: n.id, label: n.label }),
   });
+}
+
+function paintKbGraph() {
+  const canvas = $('#kb-canvas');
+  const note = $('#kb-graph-note');
+  drawKbGraph(canvas, note);                       // 先画（SI 兜底标签）
+  const ghosts = new Set();
+  const ids = new Set(KB.entries.map((e) => String(e.id)));
+  for (const e of KB.entries)
+    for (const r of e.refs || [])
+      if (!ids.has(String(r)) && /^\d+$/.test(String(r))) ghosts.add(Number(r));
+  if (!ghosts.size) return;
+  Promise.allSettled([...ghosts].map((si) => kbResolveSiName(si)))
+    .then(() => { if (!canvas.closest('body')) return; drawKbGraph(canvas, note); })
+    .catch(() => { });
 }
 
 /** 单元表模式：名称/说明/大小/路径，搜索过滤 */
