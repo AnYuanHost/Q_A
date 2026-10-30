@@ -1,0 +1,776 @@
+{
+ "lib": {
+  "name": "认识论证成知识库",
+  "folder": "..\\..\\KRS\\Epi_Justification_KRS",
+  "offset": 1572864
+ },
+ "objects": [
+  {
+   "id": "epi:sense:foundationalism",
+   "name": "epi:sense:foundationalism"
+  },
+  {
+   "id": "epi:sense:coherentism",
+   "name": "epi:sense:coherentism"
+  },
+  {
+   "id": "epi:sense:infinitism",
+   "name": "epi:sense:infinitism"
+  },
+  {
+   "id": "epi:sense:evidentialism",
+   "name": "epi:sense:evidentialism"
+  },
+  {
+   "id": "epi:sense:reliabilism",
+   "name": "epi:sense:reliabilism"
+  },
+  {
+   "id": "epi:sense:internalism",
+   "name": "epi:sense:internalism"
+  },
+  {
+   "id": "epi:sense:externalism",
+   "name": "epi:sense:externalism"
+  },
+  {
+   "id": "epi:sense:virtue",
+   "name": "epi:sense:virtue"
+  },
+  {
+   "id": "epi:pos:foundationalism",
+   "name": "epi:pos:foundationalism"
+  },
+  {
+   "id": "epi:pos:coherentism",
+   "name": "epi:pos:coherentism"
+  },
+  {
+   "id": "epi:pos:infinitism",
+   "name": "epi:pos:infinitism"
+  },
+  {
+   "id": "epi:pos:evidentialism",
+   "name": "epi:pos:evidentialism"
+  },
+  {
+   "id": "epi:pos:reliabilism",
+   "name": "epi:pos:reliabilism"
+  },
+  {
+   "id": "epi:pos:internalism",
+   "name": "epi:pos:internalism"
+  },
+  {
+   "id": "epi:pos:externalism",
+   "name": "epi:pos:externalism"
+  },
+  {
+   "id": "epi:pos:virtue",
+   "name": "epi:pos:virtue"
+  },
+  {
+   "id": "epi:prop:regress-p",
+   "name": "epi:prop:regress-p"
+  },
+  {
+   "id": "epi:prop:regress-c",
+   "name": "epi:prop:regress-c"
+  },
+  {
+   "id": "epi:arg:regress",
+   "name": "epi:arg:regress"
+  },
+  {
+   "id": "epi:cap:justification",
+   "name": "epi:cap:justification"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:sense:foundationalism",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:foundationalism",
+   "q": 786463,
+   "data": "epi:sense:foundationalism"
+  },
+  {
+   "obj": "epi:sense:foundationalism",
+   "q": 786464,
+   "data": "基础主义"
+  },
+  {
+   "obj": "epi:sense:foundationalism",
+   "q": 786465,
+   "data": "foundationalism"
+  },
+  {
+   "obj": "epi:sense:foundationalism",
+   "q": 786466,
+   "data": "证成结构有非推论性基础信念。"
+  },
+  {
+   "obj": "epi:sense:foundationalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:foundationalism",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:sense:coherentism",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:coherentism",
+   "q": 786463,
+   "data": "epi:sense:coherentism"
+  },
+  {
+   "obj": "epi:sense:coherentism",
+   "q": 786464,
+   "data": "融贯论"
+  },
+  {
+   "obj": "epi:sense:coherentism",
+   "q": 786465,
+   "data": "coherentism"
+  },
+  {
+   "obj": "epi:sense:coherentism",
+   "q": 786466,
+   "data": "证成来自信念系统内部融贯。"
+  },
+  {
+   "obj": "epi:sense:coherentism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:coherentism",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:sense:infinitism",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:infinitism",
+   "q": 786463,
+   "data": "epi:sense:infinitism"
+  },
+  {
+   "obj": "epi:sense:infinitism",
+   "q": 786464,
+   "data": "无穷主义"
+  },
+  {
+   "obj": "epi:sense:infinitism",
+   "q": 786465,
+   "data": "infinitism"
+  },
+  {
+   "obj": "epi:sense:infinitism",
+   "q": 786466,
+   "data": "证成链条原则上不终止。"
+  },
+  {
+   "obj": "epi:sense:infinitism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:infinitism",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:sense:evidentialism",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:evidentialism",
+   "q": 786463,
+   "data": "epi:sense:evidentialism"
+  },
+  {
+   "obj": "epi:sense:evidentialism",
+   "q": 786464,
+   "data": "证据主义"
+  },
+  {
+   "obj": "epi:sense:evidentialism",
+   "q": 786465,
+   "data": "evidentialism"
+  },
+  {
+   "obj": "epi:sense:evidentialism",
+   "q": 786466,
+   "data": "证成取决于主体拥有的证据。"
+  },
+  {
+   "obj": "epi:sense:evidentialism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:evidentialism",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:sense:reliabilism",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:reliabilism",
+   "q": 786463,
+   "data": "epi:sense:reliabilism"
+  },
+  {
+   "obj": "epi:sense:reliabilism",
+   "q": 786464,
+   "data": "可靠论"
+  },
+  {
+   "obj": "epi:sense:reliabilism",
+   "q": 786465,
+   "data": "reliabilism"
+  },
+  {
+   "obj": "epi:sense:reliabilism",
+   "q": 786466,
+   "data": "证成取决于信念形成过程的可靠性。"
+  },
+  {
+   "obj": "epi:sense:reliabilism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:reliabilism",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:sense:internalism",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:internalism",
+   "q": 786463,
+   "data": "epi:sense:internalism"
+  },
+  {
+   "obj": "epi:sense:internalism",
+   "q": 786464,
+   "data": "内在论"
+  },
+  {
+   "obj": "epi:sense:internalism",
+   "q": 786465,
+   "data": "internalism"
+  },
+  {
+   "obj": "epi:sense:internalism",
+   "q": 786466,
+   "data": "证成要素须为主体可内在通达。"
+  },
+  {
+   "obj": "epi:sense:internalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:internalism",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:sense:externalism",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:externalism",
+   "q": 786463,
+   "data": "epi:sense:externalism"
+  },
+  {
+   "obj": "epi:sense:externalism",
+   "q": 786464,
+   "data": "外在论"
+  },
+  {
+   "obj": "epi:sense:externalism",
+   "q": 786465,
+   "data": "externalism"
+  },
+  {
+   "obj": "epi:sense:externalism",
+   "q": 786466,
+   "data": "证成要素可含主体不可通达的外在条件。"
+  },
+  {
+   "obj": "epi:sense:externalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:externalism",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:sense:virtue",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:virtue",
+   "q": 786463,
+   "data": "epi:sense:virtue"
+  },
+  {
+   "obj": "epi:sense:virtue",
+   "q": 786464,
+   "data": "德性认识论"
+  },
+  {
+   "obj": "epi:sense:virtue",
+   "q": 786465,
+   "data": "virtue epistemology"
+  },
+  {
+   "obj": "epi:sense:virtue",
+   "q": 786466,
+   "data": "以理智德性为中心解释证成与知识。"
+  },
+  {
+   "obj": "epi:sense:virtue",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:virtue",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:pos:foundationalism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:foundationalism",
+   "q": 786463,
+   "data": "epi:pos:foundationalism"
+  },
+  {
+   "obj": "epi:pos:foundationalism",
+   "q": 786464,
+   "data": "基础主义"
+  },
+  {
+   "obj": "epi:pos:foundationalism",
+   "q": 786465,
+   "data": "foundationalism"
+  },
+  {
+   "obj": "epi:pos:foundationalism",
+   "q": 786466,
+   "data": "基础信念无需进一步证成。"
+  },
+  {
+   "obj": "epi:pos:foundationalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:foundationalism",
+   "q": 786474,
+   "dataSI": "epi:pos:coherentism"
+  },
+  {
+   "obj": "epi:pos:coherentism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:coherentism",
+   "q": 786463,
+   "data": "epi:pos:coherentism"
+  },
+  {
+   "obj": "epi:pos:coherentism",
+   "q": 786464,
+   "data": "融贯论"
+  },
+  {
+   "obj": "epi:pos:coherentism",
+   "q": 786465,
+   "data": "coherentism"
+  },
+  {
+   "obj": "epi:pos:coherentism",
+   "q": 786466,
+   "data": "无特权基础；相互支撑成网。"
+  },
+  {
+   "obj": "epi:pos:coherentism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:coherentism",
+   "q": 786474,
+   "dataSI": "epi:pos:foundationalism"
+  },
+  {
+   "obj": "epi:pos:infinitism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:infinitism",
+   "q": 786463,
+   "data": "epi:pos:infinitism"
+  },
+  {
+   "obj": "epi:pos:infinitism",
+   "q": 786464,
+   "data": "无穷主义"
+  },
+  {
+   "obj": "epi:pos:infinitism",
+   "q": 786465,
+   "data": "infinitism"
+  },
+  {
+   "obj": "epi:pos:infinitism",
+   "q": 786466,
+   "data": "理由链条不终止亦非循环。"
+  },
+  {
+   "obj": "epi:pos:infinitism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:evidentialism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:evidentialism",
+   "q": 786463,
+   "data": "epi:pos:evidentialism"
+  },
+  {
+   "obj": "epi:pos:evidentialism",
+   "q": 786464,
+   "data": "证据主义"
+  },
+  {
+   "obj": "epi:pos:evidentialism",
+   "q": 786465,
+   "data": "evidentialism"
+  },
+  {
+   "obj": "epi:pos:evidentialism",
+   "q": 786466,
+   "data": "相信程度应与证据相符。"
+  },
+  {
+   "obj": "epi:pos:evidentialism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:reliabilism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:reliabilism",
+   "q": 786463,
+   "data": "epi:pos:reliabilism"
+  },
+  {
+   "obj": "epi:pos:reliabilism",
+   "q": 786464,
+   "data": "可靠论"
+  },
+  {
+   "obj": "epi:pos:reliabilism",
+   "q": 786465,
+   "data": "reliabilism"
+  },
+  {
+   "obj": "epi:pos:reliabilism",
+   "q": 786466,
+   "data": "可靠过程产出证成；外在论代表。"
+  },
+  {
+   "obj": "epi:pos:reliabilism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:internalism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:internalism",
+   "q": 786463,
+   "data": "epi:pos:internalism"
+  },
+  {
+   "obj": "epi:pos:internalism",
+   "q": 786464,
+   "data": "内在论"
+  },
+  {
+   "obj": "epi:pos:internalism",
+   "q": 786465,
+   "data": "internalism"
+  },
+  {
+   "obj": "epi:pos:internalism",
+   "q": 786466,
+   "data": "证成要素须在认知可达范围内。"
+  },
+  {
+   "obj": "epi:pos:internalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:internalism",
+   "q": 786474,
+   "dataSI": "epi:pos:reliabilism"
+  },
+  {
+   "obj": "epi:pos:externalism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:externalism",
+   "q": 786463,
+   "data": "epi:pos:externalism"
+  },
+  {
+   "obj": "epi:pos:externalism",
+   "q": 786464,
+   "data": "外在论"
+  },
+  {
+   "obj": "epi:pos:externalism",
+   "q": 786465,
+   "data": "externalism"
+  },
+  {
+   "obj": "epi:pos:externalism",
+   "q": 786466,
+   "data": "可靠环境条件即可证成。"
+  },
+  {
+   "obj": "epi:pos:externalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:externalism",
+   "q": 786474,
+   "dataSI": "epi:pos:internalism"
+  },
+  {
+   "obj": "epi:pos:virtue",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:virtue",
+   "q": 786463,
+   "data": "epi:pos:virtue"
+  },
+  {
+   "obj": "epi:pos:virtue",
+   "q": 786464,
+   "data": "德性认识论"
+  },
+  {
+   "obj": "epi:pos:virtue",
+   "q": 786465,
+   "data": "virtue epistemology"
+  },
+  {
+   "obj": "epi:pos:virtue",
+   "q": 786466,
+   "data": "知识为理智德性之成果。"
+  },
+  {
+   "obj": "epi:pos:virtue",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:regress-p",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:regress-p",
+   "q": 786463,
+   "data": "epi:prop:regress-p"
+  },
+  {
+   "obj": "epi:prop:regress-p",
+   "q": 786464,
+   "data": "每一理由都需进一步理由"
+  },
+  {
+   "obj": "epi:prop:regress-p",
+   "q": 786465,
+   "data": "every reason demands a further reason"
+  },
+  {
+   "obj": "epi:prop:regress-p",
+   "q": 786466,
+   "data": "倒退的触发条件。"
+  },
+  {
+   "obj": "epi:prop:regress-p",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:regress-c",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:regress-c",
+   "q": 786463,
+   "data": "epi:prop:regress-c"
+  },
+  {
+   "obj": "epi:prop:regress-c",
+   "q": 786464,
+   "data": "只能在基础/循环/无穷间选择"
+  },
+  {
+   "obj": "epi:prop:regress-c",
+   "q": 786465,
+   "data": "foundations, circle, or regress"
+  },
+  {
+   "obj": "epi:prop:regress-c",
+   "q": 786466,
+   "data": "阿格里帕三难结构。"
+  },
+  {
+   "obj": "epi:prop:regress-c",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786463,
+   "data": "epi:arg:regress"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786464,
+   "data": "证成倒退论证"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786465,
+   "data": "epistemic regress argument"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786466,
+   "data": "理由之理由的追问只能终止于基础、循环或无穷。"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786481,
+   "dataSI": "epi:prop:regress-p"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786482,
+   "dataSI": "epi:prop:regress-c"
+  },
+  {
+   "obj": "epi:arg:regress",
+   "q": 786498,
+   "dataXref": "65807 983051"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786463,
+   "data": "epi:cap:justification"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786464,
+   "data": "证成评估能力"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786465,
+   "data": "capability: justification assessment"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786466,
+   "data": "声明可回应证成结构类问题。"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786493,
+   "dataXref": "65819 1048586"
+  },
+  {
+   "obj": "epi:cap:justification",
+   "q": 786493,
+   "dataXref": "65819 1048588"
+  }
+ ]
+}

@@ -1,0 +1,654 @@
+{
+ "lib": {
+  "name": "认识论知识分析知识库",
+  "folder": "..\\..\\KRS\\Epi_Knowledge_KRS",
+  "offset": 1507328
+ },
+ "objects": [
+  {
+   "id": "epi:sense:jtb",
+   "name": "epi:sense:jtb"
+  },
+  {
+   "id": "epi:sense:gettier-problem",
+   "name": "epi:sense:gettier-problem"
+  },
+  {
+   "id": "epi:sense:safety",
+   "name": "epi:sense:safety"
+  },
+  {
+   "id": "epi:sense:sensitivity",
+   "name": "epi:sense:sensitivity"
+  },
+  {
+   "id": "epi:sense:know-how",
+   "name": "epi:sense:know-how"
+  },
+  {
+   "id": "epi:sense:understanding-d",
+   "name": "epi:sense:understanding-d"
+  },
+  {
+   "id": "epi:pos:jtb",
+   "name": "epi:pos:jtb"
+  },
+  {
+   "id": "epi:pos:gettier",
+   "name": "epi:pos:gettier"
+  },
+  {
+   "id": "epi:pos:no-false-lemma",
+   "name": "epi:pos:no-false-lemma"
+  },
+  {
+   "id": "epi:pos:safety",
+   "name": "epi:pos:safety"
+  },
+  {
+   "id": "epi:pos:sensitivity",
+   "name": "epi:pos:sensitivity"
+  },
+  {
+   "id": "epi:pos:knowledge-first",
+   "name": "epi:pos:knowledge-first"
+  },
+  {
+   "id": "epi:pos:intellectualism",
+   "name": "epi:pos:intellectualism"
+  },
+  {
+   "id": "epi:prop:gettier-p",
+   "name": "epi:prop:gettier-p"
+  },
+  {
+   "id": "epi:prop:gettier-c",
+   "name": "epi:prop:gettier-c"
+  },
+  {
+   "id": "epi:arg:gettier",
+   "name": "epi:arg:gettier"
+  },
+  {
+   "id": "epi:cap:knowledge-analysis",
+   "name": "epi:cap:knowledge-analysis"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:sense:jtb",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:jtb",
+   "q": 786463,
+   "data": "epi:sense:jtb"
+  },
+  {
+   "obj": "epi:sense:jtb",
+   "q": 786464,
+   "data": "JTB 分析"
+  },
+  {
+   "obj": "epi:sense:jtb",
+   "q": 786465,
+   "data": "justified true belief analysis"
+  },
+  {
+   "obj": "epi:sense:jtb",
+   "q": 786466,
+   "data": "知识=有证成的真信念之三元分析。"
+  },
+  {
+   "obj": "epi:sense:jtb",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:jtb",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:gettier-problem",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:gettier-problem",
+   "q": 786463,
+   "data": "epi:sense:gettier-problem"
+  },
+  {
+   "obj": "epi:sense:gettier-problem",
+   "q": 786464,
+   "data": "盖梯尔问题"
+  },
+  {
+   "obj": "epi:sense:gettier-problem",
+   "q": 786465,
+   "data": "Gettier problem"
+  },
+  {
+   "obj": "epi:sense:gettier-problem",
+   "q": 786466,
+   "data": "JTB 反例：满足三条件却因认知运气而非知识。"
+  },
+  {
+   "obj": "epi:sense:gettier-problem",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:gettier-problem",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:safety",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:safety",
+   "q": 786463,
+   "data": "epi:sense:safety"
+  },
+  {
+   "obj": "epi:sense:safety",
+   "q": 786464,
+   "data": "安全性条件"
+  },
+  {
+   "obj": "epi:sense:safety",
+   "q": 786465,
+   "data": "safety condition"
+  },
+  {
+   "obj": "epi:sense:safety",
+   "q": 786466,
+   "data": "反运气条件：信念不易为假。"
+  },
+  {
+   "obj": "epi:sense:safety",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:safety",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:sensitivity",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:sensitivity",
+   "q": 786463,
+   "data": "epi:sense:sensitivity"
+  },
+  {
+   "obj": "epi:sense:sensitivity",
+   "q": 786464,
+   "data": "敏感性条件"
+  },
+  {
+   "obj": "epi:sense:sensitivity",
+   "q": 786465,
+   "data": "sensitivity condition"
+  },
+  {
+   "obj": "epi:sense:sensitivity",
+   "q": 786466,
+   "data": "若 p 为假则不会相信 p。"
+  },
+  {
+   "obj": "epi:sense:sensitivity",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:sensitivity",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:know-how",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:know-how",
+   "q": 786463,
+   "data": "epi:sense:know-how"
+  },
+  {
+   "obj": "epi:sense:know-how",
+   "q": 786464,
+   "data": "知道如何"
+  },
+  {
+   "obj": "epi:sense:know-how",
+   "q": 786465,
+   "data": "knowing how"
+  },
+  {
+   "obj": "epi:sense:know-how",
+   "q": 786466,
+   "data": "能力性知识与命题知识的区分问题。"
+  },
+  {
+   "obj": "epi:sense:know-how",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:know-how",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:understanding-d",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:understanding-d",
+   "q": 786463,
+   "data": "epi:sense:understanding-d"
+  },
+  {
+   "obj": "epi:sense:understanding-d",
+   "q": 786464,
+   "data": "理解"
+  },
+  {
+   "obj": "epi:sense:understanding-d",
+   "q": 786465,
+   "data": "understanding"
+  },
+  {
+   "obj": "epi:sense:understanding-d",
+   "q": 786466,
+   "data": "把握对象间依赖关系的状态；是否可还原为知识有争议。"
+  },
+  {
+   "obj": "epi:sense:understanding-d",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:understanding-d",
+   "q": 786469,
+   "dataXref": "65913 917520"
+  },
+  {
+   "obj": "epi:pos:jtb",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:jtb",
+   "q": 786463,
+   "data": "epi:pos:jtb"
+  },
+  {
+   "obj": "epi:pos:jtb",
+   "q": 786464,
+   "data": "JTB 三元分析"
+  },
+  {
+   "obj": "epi:pos:jtb",
+   "q": 786465,
+   "data": "knowledge as JTB"
+  },
+  {
+   "obj": "epi:pos:jtb",
+   "q": 786466,
+   "data": "S 知道 p 当且仅当 p 真、S 信 p 且此信有证成。"
+  },
+  {
+   "obj": "epi:pos:jtb",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:gettier",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:gettier",
+   "q": 786463,
+   "data": "epi:pos:gettier"
+  },
+  {
+   "obj": "epi:pos:gettier",
+   "q": 786464,
+   "data": "JTB 不充分"
+  },
+  {
+   "obj": "epi:pos:gettier",
+   "q": 786465,
+   "data": "JTB insufficient (Gettier)"
+  },
+  {
+   "obj": "epi:pos:gettier",
+   "q": 786466,
+   "data": "三条件非充分：可构造满足全部条件的非知识情形。"
+  },
+  {
+   "obj": "epi:pos:gettier",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:gettier",
+   "q": 786474,
+   "dataSI": "epi:pos:jtb"
+  },
+  {
+   "obj": "epi:pos:no-false-lemma",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:no-false-lemma",
+   "q": 786463,
+   "data": "epi:pos:no-false-lemma"
+  },
+  {
+   "obj": "epi:pos:no-false-lemma",
+   "q": 786464,
+   "data": "无假引理条件"
+  },
+  {
+   "obj": "epi:pos:no-false-lemma",
+   "q": 786465,
+   "data": "no false lemma"
+  },
+  {
+   "obj": "epi:pos:no-false-lemma",
+   "q": 786466,
+   "data": "第四条件路线：证成不得经过假命题。"
+  },
+  {
+   "obj": "epi:pos:no-false-lemma",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:no-false-lemma",
+   "q": 786476,
+   "dataSI": "epi:pos:gettier"
+  },
+  {
+   "obj": "epi:pos:safety",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:safety",
+   "q": 786463,
+   "data": "epi:pos:safety"
+  },
+  {
+   "obj": "epi:pos:safety",
+   "q": 786464,
+   "data": "安全性理论"
+  },
+  {
+   "obj": "epi:pos:safety",
+   "q": 786465,
+   "data": "safety theory"
+  },
+  {
+   "obj": "epi:pos:safety",
+   "q": 786466,
+   "data": "邻近可能世界中信念不易为假。"
+  },
+  {
+   "obj": "epi:pos:safety",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:sensitivity",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:sensitivity",
+   "q": 786463,
+   "data": "epi:pos:sensitivity"
+  },
+  {
+   "obj": "epi:pos:sensitivity",
+   "q": 786464,
+   "data": "敏感性理论"
+  },
+  {
+   "obj": "epi:pos:sensitivity",
+   "q": 786465,
+   "data": "sensitivity theory"
+  },
+  {
+   "obj": "epi:pos:sensitivity",
+   "q": 786466,
+   "data": "若 p 假则 S 不信 p。"
+  },
+  {
+   "obj": "epi:pos:sensitivity",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:knowledge-first",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:knowledge-first",
+   "q": 786463,
+   "data": "epi:pos:knowledge-first"
+  },
+  {
+   "obj": "epi:pos:knowledge-first",
+   "q": 786464,
+   "data": "知识优先"
+  },
+  {
+   "obj": "epi:pos:knowledge-first",
+   "q": 786465,
+   "data": "knowledge first"
+  },
+  {
+   "obj": "epi:pos:knowledge-first",
+   "q": 786466,
+   "data": "威廉姆森：知识不可分析且为证成/断定的规范起点。"
+  },
+  {
+   "obj": "epi:pos:knowledge-first",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:intellectualism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:intellectualism",
+   "q": 786463,
+   "data": "epi:pos:intellectualism"
+  },
+  {
+   "obj": "epi:pos:intellectualism",
+   "q": 786464,
+   "data": "理智主义"
+  },
+  {
+   "obj": "epi:pos:intellectualism",
+   "q": 786465,
+   "data": "intellectualism about know-how"
+  },
+  {
+   "obj": "epi:pos:intellectualism",
+   "q": 786466,
+   "data": "赖尔反对：知道如何不可还原为知道命题。"
+  },
+  {
+   "obj": "epi:pos:intellectualism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:gettier-p",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:gettier-p",
+   "q": 786463,
+   "data": "epi:prop:gettier-p"
+  },
+  {
+   "obj": "epi:prop:gettier-p",
+   "q": 786464,
+   "data": "存在满足 JTB 三条件的情形"
+  },
+  {
+   "obj": "epi:prop:gettier-p",
+   "q": 786465,
+   "data": "cases satisfy all JTB conditions"
+  },
+  {
+   "obj": "epi:prop:gettier-p",
+   "q": 786466,
+   "data": "以合取/析取构造。"
+  },
+  {
+   "obj": "epi:prop:gettier-p",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:gettier-c",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:gettier-c",
+   "q": 786463,
+   "data": "epi:prop:gettier-c"
+  },
+  {
+   "obj": "epi:prop:gettier-c",
+   "q": 786464,
+   "data": "该情形直觉上不是知识"
+  },
+  {
+   "obj": "epi:prop:gettier-c",
+   "q": 786465,
+   "data": "yet intuitively not knowledge"
+  },
+  {
+   "obj": "epi:prop:gettier-c",
+   "q": 786466,
+   "data": "认知运气排除知识归属。"
+  },
+  {
+   "obj": "epi:prop:gettier-c",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786463,
+   "data": "epi:arg:gettier"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786464,
+   "data": "盖梯尔反例模式"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786465,
+   "data": "Gettier counterexample schema"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786466,
+   "data": "构造有证成的真信念但凭运气为真的情形。"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786481,
+   "dataSI": "epi:prop:gettier-p"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786482,
+   "dataSI": "epi:prop:gettier-c"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786498,
+   "dataXref": "65807 983050"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786463,
+   "data": "epi:cap:knowledge-analysis"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786464,
+   "data": "知识分析能力"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786465,
+   "data": "capability: knowledge analysis"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786466,
+   "data": "声明本库可回应知识分析类问题。"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786493,
+   "dataXref": "65819 1048583"
+  },
+  {
+   "obj": "epi:cap:knowledge-analysis",
+   "q": 786493,
+   "dataXref": "65819 1048586"
+  }
+ ]
+}

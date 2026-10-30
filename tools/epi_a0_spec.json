@@ -1,0 +1,333 @@
+{
+ "lib": {
+  "name": "认识论探索知识库",
+  "folder": "..\\..\\KRS\\Epi_Explorer_KRS",
+  "offset": 1900544
+ },
+ "objects": [
+  {
+   "id": "epi:route:resolve-concept",
+   "name": "epi:route:resolve-concept"
+  },
+  {
+   "id": "epi:route:find-position",
+   "name": "epi:route:find-position"
+  },
+  {
+   "id": "epi:route:trace-argument",
+   "name": "epi:route:trace-argument"
+  },
+  {
+   "id": "epi:route:compare-positions",
+   "name": "epi:route:compare-positions"
+  },
+  {
+   "id": "epi:route:assess-evidence",
+   "name": "epi:route:assess-evidence"
+  },
+  {
+   "id": "epi:route:find-counter",
+   "name": "epi:route:find-counter"
+  },
+  {
+   "id": "epi:cap:explorer",
+   "name": "epi:cap:explorer"
+  },
+  {
+   "id": "epi:fallback:unresolved",
+   "name": "epi:fallback:unresolved"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:route:resolve-concept",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:route:resolve-concept",
+   "q": 786463,
+   "data": "epi:route:resolve-concept"
+  },
+  {
+   "obj": "epi:route:resolve-concept",
+   "q": 786464,
+   "data": "概念解析路由"
+  },
+  {
+   "obj": "epi:route:resolve-concept",
+   "q": 786465,
+   "data": "resolve concept"
+  },
+  {
+   "obj": "epi:route:resolve-concept",
+   "q": 786466,
+   "data": "将术语解析请求路由到 B2 及义项提供者。"
+  },
+  {
+   "obj": "epi:route:resolve-concept",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:route:resolve-concept",
+   "q": 786493,
+   "dataXref": "65819 1048582"
+  },
+  {
+   "obj": "epi:route:find-position",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:route:find-position",
+   "q": 786463,
+   "data": "epi:route:find-position"
+  },
+  {
+   "obj": "epi:route:find-position",
+   "q": 786464,
+   "data": "立场查找路由"
+  },
+  {
+   "obj": "epi:route:find-position",
+   "q": 786465,
+   "data": "find position"
+  },
+  {
+   "obj": "epi:route:find-position",
+   "q": 786466,
+   "data": "向已装 T/D 库请求某议题的立场记录。"
+  },
+  {
+   "obj": "epi:route:find-position",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:route:find-position",
+   "q": 786493,
+   "dataXref": "65819 1048583"
+  },
+  {
+   "obj": "epi:route:trace-argument",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:route:trace-argument",
+   "q": 786463,
+   "data": "epi:route:trace-argument"
+  },
+  {
+   "obj": "epi:route:trace-argument",
+   "q": 786464,
+   "data": "论证追踪路由"
+  },
+  {
+   "obj": "epi:route:trace-argument",
+   "q": 786465,
+   "data": "trace argument"
+  },
+  {
+   "obj": "epi:route:trace-argument",
+   "q": 786466,
+   "data": "沿 premise/conclusion 链展开论证结构。"
+  },
+  {
+   "obj": "epi:route:trace-argument",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:route:trace-argument",
+   "q": 786493,
+   "dataXref": "65819 1048584"
+  },
+  {
+   "obj": "epi:route:compare-positions",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:route:compare-positions",
+   "q": 786463,
+   "data": "epi:route:compare-positions"
+  },
+  {
+   "obj": "epi:route:compare-positions",
+   "q": 786464,
+   "data": "立场比较路由"
+  },
+  {
+   "obj": "epi:route:compare-positions",
+   "q": 786465,
+   "data": "compare positions"
+  },
+  {
+   "obj": "epi:route:compare-positions",
+   "q": 786466,
+   "data": "委托 X 桥接库做多方立场对照。"
+  },
+  {
+   "obj": "epi:route:compare-positions",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:route:compare-positions",
+   "q": 786493,
+   "dataXref": "65819 1048585"
+  },
+  {
+   "obj": "epi:route:assess-evidence",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:route:assess-evidence",
+   "q": 786463,
+   "data": "epi:route:assess-evidence"
+  },
+  {
+   "obj": "epi:route:assess-evidence",
+   "q": 786464,
+   "data": "证据评估路由"
+  },
+  {
+   "obj": "epi:route:assess-evidence",
+   "q": 786465,
+   "data": "assess evidence"
+  },
+  {
+   "obj": "epi:route:assess-evidence",
+   "q": 786466,
+   "data": "向 D 库请求证成/来源评估。"
+  },
+  {
+   "obj": "epi:route:assess-evidence",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:route:assess-evidence",
+   "q": 786493,
+   "dataXref": "65819 1048586"
+  },
+  {
+   "obj": "epi:route:find-counter",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:route:find-counter",
+   "q": 786463,
+   "data": "epi:route:find-counter"
+  },
+  {
+   "obj": "epi:route:find-counter",
+   "q": 786464,
+   "data": "反例查找路由"
+  },
+  {
+   "obj": "epi:route:find-counter",
+   "q": 786465,
+   "data": "find counterargument"
+  },
+  {
+   "obj": "epi:route:find-counter",
+   "q": 786466,
+   "data": "查找与给定立场相反对的论证。"
+  },
+  {
+   "obj": "epi:route:find-counter",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:route:find-counter",
+   "q": 786493,
+   "dataXref": "65819 1048588"
+  },
+  {
+   "obj": "epi:cap:explorer",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:cap:explorer",
+   "q": 786463,
+   "data": "epi:cap:explorer"
+  },
+  {
+   "obj": "epi:cap:explorer",
+   "q": 786464,
+   "data": "探索器主能力"
+  },
+  {
+   "obj": "epi:cap:explorer",
+   "q": 786465,
+   "data": "capability: query decomposition and routing"
+  },
+  {
+   "obj": "epi:cap:explorer",
+   "q": 786466,
+   "data": "把用户问题分解为 Q0 公开键并向可用提供者分发；缺提供者时走未解决收尾。"
+  },
+  {
+   "obj": "epi:cap:explorer",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cap:explorer",
+   "q": 786493,
+   "dataXref": "65819 1048582"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786462,
+   "dataXref": "65791 786455"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786463,
+   "data": "epi:fallback:unresolved"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786464,
+   "data": "未解决汇报模板"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786465,
+   "data": "unresolved-report template"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786466,
+   "data": "无解法提供库时把问题未解决信息反馈内核知识库；按技能规则此解法须为最低匹配优先级。"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786494,
+   "dataXref": "65819 1048589"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786500,
+   "dataXref": "65819 1048592"
+  },
+  {
+   "obj": "epi:fallback:unresolved",
+   "q": 786495,
+   "data": "no provider library mounted for the emitted heuristic task"
+  }
+ ]
+}

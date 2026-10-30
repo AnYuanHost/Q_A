@@ -1,0 +1,227 @@
+{
+ "lib": {
+  "name": "认识论证成比较知识库",
+  "folder": "..\\..\\KRS\\Epi_CompareJustification_KRS",
+  "offset": 1769472
+ },
+ "objects": [
+  {
+   "id": "epi:cmp:knowledge-analysis",
+   "name": "epi:cmp:knowledge-analysis"
+  },
+  {
+   "id": "epi:cmp:foundations",
+   "name": "epi:cmp:foundations"
+  },
+  {
+   "id": "epi:cmp:innate-vs-tabula",
+   "name": "epi:cmp:innate-vs-tabula"
+  },
+  {
+   "id": "epi:cmp:skepticism-limits",
+   "name": "epi:cmp:skepticism-limits"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786463,
+   "data": "epi:cmp:knowledge-analysis"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786464,
+   "data": "知识观比较：JTB/直观/印象/先验"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786465,
+   "data": "comparing knowledge accounts"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786466,
+   "data": "就“何为知识”比较分析传统与三大近代路线。"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786499,
+   "data": "知识的标准与来源"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786483,
+   "dataXref": "65955 1507340"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786485,
+   "dataXref": "65919 1114130"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786485,
+   "dataXref": "65925 1179670"
+  },
+  {
+   "obj": "epi:cmp:knowledge-analysis",
+   "q": 786485,
+   "dataXref": "65931 1245201"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786463,
+   "data": "epi:cmp:foundations"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786464,
+   "data": "证成结构比较：基础/融贯/我思"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786465,
+   "data": "comparing justification structures"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786466,
+   "data": "近代基础寻求与现代证成结构立场之对应与差异。"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786499,
+   "data": "证成是否有基础"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786483,
+   "dataXref": "65961 1572878"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786485,
+   "dataXref": "65961 1572879"
+  },
+  {
+   "obj": "epi:cmp:foundations",
+   "q": 786485,
+   "dataXref": "65919 1114130"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786463,
+   "data": "epi:cmp:innate-vs-tabula"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786464,
+   "data": "天赋观念 vs 白板"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786465,
+   "data": "innateness vs experience"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786466,
+   "data": "理性主义天赋论与经验主义白板说的经典对立。"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786499,
+   "data": "观念与原则的来源"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786483,
+   "dataXref": "65919 1114131"
+  },
+  {
+   "obj": "epi:cmp:innate-vs-tabula",
+   "q": 786485,
+   "dataXref": "65925 1179666"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786463,
+   "data": "epi:cmp:skepticism-limits"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786464,
+   "data": "认识界限：休谟归纳/康德界限/盖梯尔"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786465,
+   "data": "comparing epistemic limits"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786466,
+   "data": "三种“知识受挑战”形态：方法怀疑、来源怀疑与分析反例。"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786499,
+   "data": "挑战类型"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786483,
+   "dataXref": "65925 1179671"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786485,
+   "dataXref": "65931 1245202"
+  },
+  {
+   "obj": "epi:cmp:skepticism-limits",
+   "q": 786485,
+   "dataXref": "65955 1507341"
+  }
+ ]
+}

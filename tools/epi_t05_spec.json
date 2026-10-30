@@ -1,0 +1,659 @@
+{
+ "lib": {
+  "name": "认识论理性主义知识库",
+  "folder": "..\\..\\KRS\\Epi_Rationalism_KRS",
+  "offset": 1114112
+ },
+ "objects": [
+  {
+   "id": "epi:trad:rationalism",
+   "name": "epi:trad:rationalism"
+  },
+  {
+   "id": "epi:person:descartes",
+   "name": "epi:person:descartes"
+  },
+  {
+   "id": "epi:person:spinoza",
+   "name": "epi:person:spinoza"
+  },
+  {
+   "id": "epi:person:leibniz",
+   "name": "epi:person:leibniz"
+  },
+  {
+   "id": "epi:work:meditations",
+   "name": "epi:work:meditations"
+  },
+  {
+   "id": "epi:work:ethics",
+   "name": "epi:work:ethics"
+  },
+  {
+   "id": "epi:sense:innate-idea",
+   "name": "epi:sense:innate-idea"
+  },
+  {
+   "id": "epi:sense:intuition",
+   "name": "epi:sense:intuition"
+  },
+  {
+   "id": "epi:sense:deduction",
+   "name": "epi:sense:deduction"
+  },
+  {
+   "id": "epi:sense:necessary-truth",
+   "name": "epi:sense:necessary-truth"
+  },
+  {
+   "id": "epi:prop:cogito-p",
+   "name": "epi:prop:cogito-p"
+  },
+  {
+   "id": "epi:prop:cogito-c",
+   "name": "epi:prop:cogito-c"
+  },
+  {
+   "id": "epi:pos:cogito",
+   "name": "epi:pos:cogito"
+  },
+  {
+   "id": "epi:pos:innate",
+   "name": "epi:pos:innate"
+  },
+  {
+   "id": "epi:pos:three-knowledge",
+   "name": "epi:pos:three-knowledge"
+  },
+  {
+   "id": "epi:pos:necessary-vs-factual",
+   "name": "epi:pos:necessary-vs-factual"
+  },
+  {
+   "id": "epi:arg:cogito",
+   "name": "epi:arg:cogito"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:trad:rationalism",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:rationalism",
+   "q": 786463,
+   "data": "epi:trad:rationalism"
+  },
+  {
+   "obj": "epi:trad:rationalism",
+   "q": 786464,
+   "data": "理性主义"
+  },
+  {
+   "obj": "epi:trad:rationalism",
+   "q": 786465,
+   "data": "Rationalism"
+  },
+  {
+   "obj": "epi:trad:rationalism",
+   "q": 786466,
+   "data": "近代欧洲强调理性、先天要素与演绎为知识核心的路线；“理性主义”作为史学归类有争议，各作者理论差异分别记录。"
+  },
+  {
+   "obj": "epi:trad:rationalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786463,
+   "data": "epi:person:descartes"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786464,
+   "data": "笛卡尔"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786465,
+   "data": "René Descartes"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786466,
+   "data": "近代哲学奠基者之一；方法论怀疑与直观演绎。"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786498,
+   "dataXref": "65796 851976"
+  },
+  {
+   "obj": "epi:person:spinoza",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:spinoza",
+   "q": 786463,
+   "data": "epi:person:spinoza"
+  },
+  {
+   "obj": "epi:person:spinoza",
+   "q": 786464,
+   "data": "斯宾诺莎"
+  },
+  {
+   "obj": "epi:person:spinoza",
+   "q": 786465,
+   "data": "Baruch Spinoza"
+  },
+  {
+   "obj": "epi:person:spinoza",
+   "q": 786466,
+   "data": "实体一元论；知识三种等级。"
+  },
+  {
+   "obj": "epi:person:spinoza",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:leibniz",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:leibniz",
+   "q": 786463,
+   "data": "epi:person:leibniz"
+  },
+  {
+   "obj": "epi:person:leibniz",
+   "q": 786464,
+   "data": "莱布尼茨"
+  },
+  {
+   "obj": "epi:person:leibniz",
+   "q": 786465,
+   "data": "G.W. Leibniz"
+  },
+  {
+   "obj": "epi:person:leibniz",
+   "q": 786466,
+   "data": "单子论；必然真理与事实真理区分。"
+  },
+  {
+   "obj": "epi:person:leibniz",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786463,
+   "data": "epi:work:meditations"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786464,
+   "data": "第一哲学沉思集"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786465,
+   "data": "Meditations on First Philosophy"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786496,
+   "dataXref": "65796 851976"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786498,
+   "dataXref": "65796 851982"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786468,
+   "dataXref": "65791 786512"
+  },
+  {
+   "obj": "epi:work:ethics",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:ethics",
+   "q": 786463,
+   "data": "epi:work:ethics"
+  },
+  {
+   "obj": "epi:work:ethics",
+   "q": 786464,
+   "data": "伦理学"
+  },
+  {
+   "obj": "epi:work:ethics",
+   "q": 786465,
+   "data": "Ethica ordine geometrico demonstrata"
+  },
+  {
+   "obj": "epi:work:ethics",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:ethics",
+   "q": 786468,
+   "dataXref": "65791 786512"
+  },
+  {
+   "obj": "epi:sense:innate-idea",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:innate-idea",
+   "q": 786463,
+   "data": "epi:sense:innate-idea"
+  },
+  {
+   "obj": "epi:sense:innate-idea",
+   "q": 786464,
+   "data": "天赋观念"
+  },
+  {
+   "obj": "epi:sense:innate-idea",
+   "q": 786465,
+   "data": "innate idea"
+  },
+  {
+   "obj": "epi:sense:innate-idea",
+   "q": 786466,
+   "data": "不依赖经验而存在于理智中的观念来源主张。"
+  },
+  {
+   "obj": "epi:sense:innate-idea",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:intuition",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:intuition",
+   "q": 786463,
+   "data": "epi:sense:intuition"
+  },
+  {
+   "obj": "epi:sense:intuition",
+   "q": 786464,
+   "data": "理性直观"
+  },
+  {
+   "obj": "epi:sense:intuition",
+   "q": 786465,
+   "data": "rational intuition"
+  },
+  {
+   "obj": "epi:sense:intuition",
+   "q": 786466,
+   "data": "对自明真理的直接理智把握。"
+  },
+  {
+   "obj": "epi:sense:intuition",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:intuition",
+   "q": 786469,
+   "dataXref": "65913 917524"
+  },
+  {
+   "obj": "epi:sense:deduction",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:deduction",
+   "q": 786463,
+   "data": "epi:sense:deduction"
+  },
+  {
+   "obj": "epi:sense:deduction",
+   "q": 786464,
+   "data": "演绎"
+  },
+  {
+   "obj": "epi:sense:deduction",
+   "q": 786465,
+   "data": "deduction"
+  },
+  {
+   "obj": "epi:sense:deduction",
+   "q": 786466,
+   "data": "从自明前提必然推出结论的推理。"
+  },
+  {
+   "obj": "epi:sense:deduction",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:deduction",
+   "q": 786469,
+   "dataXref": "65913 917518"
+  },
+  {
+   "obj": "epi:sense:necessary-truth",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:necessary-truth",
+   "q": 786463,
+   "data": "epi:sense:necessary-truth"
+  },
+  {
+   "obj": "epi:sense:necessary-truth",
+   "q": 786464,
+   "data": "必然真理"
+  },
+  {
+   "obj": "epi:sense:necessary-truth",
+   "q": 786465,
+   "data": "necessary truth"
+  },
+  {
+   "obj": "epi:sense:necessary-truth",
+   "q": 786466,
+   "data": "莱布尼茨：其否定蕴含矛盾的真理，依矛盾律可知。"
+  },
+  {
+   "obj": "epi:sense:necessary-truth",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:necessary-truth",
+   "q": 786469,
+   "dataXref": "65913 917516"
+  },
+  {
+   "obj": "epi:prop:cogito-p",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:cogito-p",
+   "q": 786463,
+   "data": "epi:prop:cogito-p"
+  },
+  {
+   "obj": "epi:prop:cogito-p",
+   "q": 786464,
+   "data": "我在怀疑这一活动不可怀疑"
+  },
+  {
+   "obj": "epi:prop:cogito-p",
+   "q": 786465,
+   "data": "the act of doubting cannot itself be doubted"
+  },
+  {
+   "obj": "epi:prop:cogito-p",
+   "q": 786466,
+   "data": "笛卡尔第一沉思的结论前提。"
+  },
+  {
+   "obj": "epi:prop:cogito-p",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:cogito-c",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:cogito-c",
+   "q": 786463,
+   "data": "epi:prop:cogito-c"
+  },
+  {
+   "obj": "epi:prop:cogito-c",
+   "q": 786464,
+   "data": "我思故我在"
+  },
+  {
+   "obj": "epi:prop:cogito-c",
+   "q": 786465,
+   "data": "cogito ergo sum"
+  },
+  {
+   "obj": "epi:prop:cogito-c",
+   "q": 786466,
+   "data": "作为思考主体存在不可怀疑。"
+  },
+  {
+   "obj": "epi:prop:cogito-c",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:cogito",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:cogito",
+   "q": 786463,
+   "data": "epi:pos:cogito"
+  },
+  {
+   "obj": "epi:pos:cogito",
+   "q": 786464,
+   "data": "我思作为第一确定点"
+  },
+  {
+   "obj": "epi:pos:cogito",
+   "q": 786465,
+   "data": "cogito as first certainty"
+  },
+  {
+   "obj": "epi:pos:cogito",
+   "q": 786466,
+   "data": "普遍怀疑后剩余的自明起点；直观而非推论。"
+  },
+  {
+   "obj": "epi:pos:cogito",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:cogito",
+   "q": 786472,
+   "dataXref": "65796 851976"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786463,
+   "data": "epi:pos:innate"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786464,
+   "data": "天赋观念论"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786465,
+   "data": "innate ideas doctrine"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786466,
+   "data": "部分观念与原则为理智固有，非全部来自感觉经验。"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786472,
+   "dataXref": "65796 851976"
+  },
+  {
+   "obj": "epi:pos:innate",
+   "q": 786472,
+   "dataSI": "epi:person:leibniz"
+  },
+  {
+   "obj": "epi:pos:three-knowledge",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:three-knowledge",
+   "q": 786463,
+   "data": "epi:pos:three-knowledge"
+  },
+  {
+   "obj": "epi:pos:three-knowledge",
+   "q": 786464,
+   "data": "知识三等级"
+  },
+  {
+   "obj": "epi:pos:three-knowledge",
+   "q": 786465,
+   "data": "three kinds of knowledge"
+  },
+  {
+   "obj": "epi:pos:three-knowledge",
+   "q": 786466,
+   "data": "斯宾诺莎：想象/意见、理性、直观知识逐级提高确定性。"
+  },
+  {
+   "obj": "epi:pos:three-knowledge",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:three-knowledge",
+   "q": 786472,
+   "dataSI": "epi:person:spinoza"
+  },
+  {
+   "obj": "epi:pos:necessary-vs-factual",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:necessary-vs-factual",
+   "q": 786463,
+   "data": "epi:pos:necessary-vs-factual"
+  },
+  {
+   "obj": "epi:pos:necessary-vs-factual",
+   "q": 786464,
+   "data": "必然真理与事实真理二分"
+  },
+  {
+   "obj": "epi:pos:necessary-vs-factual",
+   "q": 786465,
+   "data": "necessary vs factual truths"
+  },
+  {
+   "obj": "epi:pos:necessary-vs-factual",
+   "q": 786466,
+   "data": "莱布尼茨：推理真理依矛盾律、事实真理依充足理由律。"
+  },
+  {
+   "obj": "epi:pos:necessary-vs-factual",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:necessary-vs-factual",
+   "q": 786472,
+   "dataSI": "epi:person:leibniz"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786463,
+   "data": "epi:arg:cogito"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786464,
+   "data": "我思论证"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786465,
+   "data": "cogito argument"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786466,
+   "data": "由怀疑活动的不可怀疑性推出主体存在。"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786481,
+   "dataSI": "epi:prop:cogito-p"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786482,
+   "dataSI": "epi:prop:cogito-c"
+  },
+  {
+   "obj": "epi:arg:cogito",
+   "q": 786498,
+   "dataXref": "65807 983052"
+  }
+ ]
+}

@@ -1,0 +1,222 @@
+{
+ "lib": {
+  "name": "认识论来源比较知识库",
+  "folder": "..\\..\\KRS\\Epi_CompareSources_KRS",
+  "offset": 1835008
+ },
+ "objects": [
+  {
+   "id": "epi:cmp:pramana-vs-sources",
+   "name": "epi:cmp:pramana-vs-sources"
+  },
+  {
+   "id": "epi:cmp:buddhist-vs-nyaya",
+   "name": "epi:cmp:buddhist-vs-nyaya"
+  },
+  {
+   "id": "epi:cmp:sanbiao-vs-sources",
+   "name": "epi:cmp:sanbiao-vs-sources"
+  },
+  {
+   "id": "epi:cmp:naturalized-vs-classical",
+   "name": "epi:cmp:naturalized-vs-classical"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786463,
+   "data": "epi:cmp:pramana-vs-sources"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786464,
+   "data": "量与西方认识来源"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786465,
+   "data": "pramāṇa vs western sources"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786466,
+   "data": "正理四量与当代知觉/推理/证言来源论的对应与错位。"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786499,
+   "data": "认识来源的分类"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786486,
+   "data": "upamāna 在西方来源清单中无直接对应；翻译限度须保留。"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786483,
+   "dataXref": "65943 1376275"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786485,
+   "dataXref": "65967 1638411"
+  },
+  {
+   "obj": "epi:cmp:pramana-vs-sources",
+   "q": 786485,
+   "dataXref": "65967 1638415"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786463,
+   "data": "epi:cmp:buddhist-vs-nyaya"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786464,
+   "data": "佛教二量 vs 正理四量"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786465,
+   "data": "Buddhist vs Nyāya pramāṇa lists"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786466,
+   "data": "量的数量与喻量/声量地位之争。"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786499,
+   "data": "量的数目与独立性"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786483,
+   "dataXref": "65949 1441811"
+  },
+  {
+   "obj": "epi:cmp:buddhist-vs-nyaya",
+   "q": 786485,
+   "dataXref": "65943 1376275"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786463,
+   "data": "epi:cmp:sanbiao-vs-sources"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786464,
+   "data": "墨家三表与认识来源"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786465,
+   "data": "Mohist three tests vs sources"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786466,
+   "data": "历史/经验/效用三重标准与来源论、证言论的对读。"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786499,
+   "data": "检验标准构成"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786486,
+   "data": "三表兼含效用判准，非纯来源分类；注意结构差异。"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786483,
+   "dataXref": "65937 1310742"
+  },
+  {
+   "obj": "epi:cmp:sanbiao-vs-sources",
+   "q": 786485,
+   "dataXref": "65967 1638415"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786463,
+   "data": "epi:cmp:naturalized-vs-classical"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786464,
+   "data": "自然化 vs 经典来源论"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786465,
+   "data": "naturalized vs classical sources"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786466,
+   "data": "奎因纲领与规范来源论（直接实在论等）的关系。"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786499,
+   "data": "规范问题的存留"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786483,
+   "dataXref": "65973 1703948"
+  },
+  {
+   "obj": "epi:cmp:naturalized-vs-classical",
+   "q": 786485,
+   "dataXref": "65967 1638411"
+  }
+ ]
+}

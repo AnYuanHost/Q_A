@@ -1,0 +1,38 @@
+{
+ "entry": 65931,
+ "context": 17,
+ "offset": 1245184,
+ "si": {
+  "entry": 65931,
+  "context": 17,
+  "offset": 1245184,
+  "si": {
+   "epi:trad:kant": 1245190,
+   "epi:person:kant": 1245191,
+   "epi:work:cpr": 1245192,
+   "epi:sense:sensibility": 1245193,
+   "epi:sense:understanding": 1245194,
+   "epi:sense:category": 1245195,
+   "epi:sense:transcendental": 1245196,
+   "epi:sense:synthetic-apriori": 1245197,
+   "epi:sense:phenomena": 1245198,
+   "epi:sense:noumena": 1245199,
+   "epi:pos:copernican": 1245200,
+   "epi:pos:synthetic-apriori": 1245201,
+   "epi:pos:knowledge-bounds": 1245202
+  },
+  "epi:trad:kant": 1245190,
+  "epi:person:kant": 1245191,
+  "epi:work:cpr": 1245192,
+  "epi:sense:sensibility": 1245193,
+  "epi:sense:understanding": 1245194,
+  "epi:sense:category": 1245195,
+  "epi:sense:transcendental": 1245196,
+  "epi:sense:synthetic-apriori": 1245197,
+  "epi:sense:phenomena": 1245198,
+  "epi:sense:noumena": 1245199,
+  "epi:pos:copernican": 1245200,
+  "epi:pos:synthetic-apriori": 1245201,
+  "epi:pos:knowledge-bounds": 1245202
+ }
+}

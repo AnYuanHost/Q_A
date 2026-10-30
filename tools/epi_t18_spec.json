@@ -1,0 +1,737 @@
+{
+ "lib": {
+  "name": "认识论先秦知识库",
+  "folder": "..\\..\\KRS\\Epi_ChineseClassical_KRS",
+  "offset": 1310720
+ },
+ "objects": [
+  {
+   "id": "epi:trad:confucian",
+   "name": "epi:trad:confucian"
+  },
+  {
+   "id": "epi:trad:mohist",
+   "name": "epi:trad:mohist"
+  },
+  {
+   "id": "epi:trad:names",
+   "name": "epi:trad:names"
+  },
+  {
+   "id": "epi:trad:daoist",
+   "name": "epi:trad:daoist"
+  },
+  {
+   "id": "epi:person:confucius",
+   "name": "epi:person:confucius"
+  },
+  {
+   "id": "epi:person:mencius",
+   "name": "epi:person:mencius"
+  },
+  {
+   "id": "epi:person:xunzi",
+   "name": "epi:person:xunzi"
+  },
+  {
+   "id": "epi:person:mozi",
+   "name": "epi:person:mozi"
+  },
+  {
+   "id": "epi:person:gongsunlong",
+   "name": "epi:person:gongsunlong"
+  },
+  {
+   "id": "epi:person:zhuangzi",
+   "name": "epi:person:zhuangzi"
+  },
+  {
+   "id": "epi:sense:zhi-xing",
+   "name": "epi:sense:zhi-xing"
+  },
+  {
+   "id": "epi:sense:ming-shi",
+   "name": "epi:sense:ming-shi"
+  },
+  {
+   "id": "epi:sense:bian",
+   "name": "epi:sense:bian"
+  },
+  {
+   "id": "epi:sense:chengxin",
+   "name": "epi:sense:chengxin"
+  },
+  {
+   "id": "epi:sense:sanbiao",
+   "name": "epi:sense:sanbiao"
+  },
+  {
+   "id": "epi:pos:zheng-ming",
+   "name": "epi:pos:zheng-ming"
+  },
+  {
+   "id": "epi:pos:sanbiao",
+   "name": "epi:pos:sanbiao"
+  },
+  {
+   "id": "epi:pos:chengxin-relativism",
+   "name": "epi:pos:chengxin-relativism"
+  },
+  {
+   "id": "epi:pos:baima",
+   "name": "epi:pos:baima"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:trad:confucian",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:confucian",
+   "q": 786463,
+   "data": "epi:trad:confucian"
+  },
+  {
+   "obj": "epi:trad:confucian",
+   "q": 786464,
+   "data": "先秦儒家"
+  },
+  {
+   "obj": "epi:trad:confucian",
+   "q": 786465,
+   "data": "Classical Confucianism"
+  },
+  {
+   "obj": "epi:trad:confucian",
+   "q": 786466,
+   "data": "孔子、孟子、荀子一系；知行与正名问题。"
+  },
+  {
+   "obj": "epi:trad:confucian",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:trad:mohist",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:mohist",
+   "q": 786463,
+   "data": "epi:trad:mohist"
+  },
+  {
+   "obj": "epi:trad:mohist",
+   "q": 786464,
+   "data": "墨家与后期墨家"
+  },
+  {
+   "obj": "epi:trad:mohist",
+   "q": 786465,
+   "data": "Mohism and Later Mohists"
+  },
+  {
+   "obj": "epi:trad:mohist",
+   "q": 786466,
+   "data": "三表法、《墨经》知/名/辩理论。"
+  },
+  {
+   "obj": "epi:trad:mohist",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:trad:names",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:names",
+   "q": 786463,
+   "data": "epi:trad:names"
+  },
+  {
+   "obj": "epi:trad:names",
+   "q": 786464,
+   "data": "名家"
+  },
+  {
+   "obj": "epi:trad:names",
+   "q": 786465,
+   "data": "School of Names"
+  },
+  {
+   "obj": "epi:trad:names",
+   "q": 786466,
+   "data": "惠施、公孙龙；名实与指称论题。"
+  },
+  {
+   "obj": "epi:trad:names",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:trad:daoist",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:daoist",
+   "q": 786463,
+   "data": "epi:trad:daoist"
+  },
+  {
+   "obj": "epi:trad:daoist",
+   "q": 786464,
+   "data": "道家"
+  },
+  {
+   "obj": "epi:trad:daoist",
+   "q": 786465,
+   "data": "Daoism"
+  },
+  {
+   "obj": "epi:trad:daoist",
+   "q": 786466,
+   "data": "老庄；对知与言的限度、成心与齐物的反思。"
+  },
+  {
+   "obj": "epi:trad:daoist",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:confucius",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:confucius",
+   "q": 786463,
+   "data": "epi:person:confucius"
+  },
+  {
+   "obj": "epi:person:confucius",
+   "q": 786464,
+   "data": "孔子"
+  },
+  {
+   "obj": "epi:person:confucius",
+   "q": 786465,
+   "data": "Confucius"
+  },
+  {
+   "obj": "epi:person:confucius",
+   "q": 786466,
+   "data": "知之为知之；学思关系。"
+  },
+  {
+   "obj": "epi:person:confucius",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:mencius",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:mencius",
+   "q": 786463,
+   "data": "epi:person:mencius"
+  },
+  {
+   "obj": "epi:person:mencius",
+   "q": 786464,
+   "data": "孟子"
+  },
+  {
+   "obj": "epi:person:mencius",
+   "q": 786465,
+   "data": "Mencius"
+  },
+  {
+   "obj": "epi:person:mencius",
+   "q": 786466,
+   "data": "良知良能；心之官则思。"
+  },
+  {
+   "obj": "epi:person:mencius",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:xunzi",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:xunzi",
+   "q": 786463,
+   "data": "epi:person:xunzi"
+  },
+  {
+   "obj": "epi:person:xunzi",
+   "q": 786464,
+   "data": "荀子"
+  },
+  {
+   "obj": "epi:person:xunzi",
+   "q": 786465,
+   "data": "Xunzi"
+  },
+  {
+   "obj": "epi:person:xunzi",
+   "q": 786466,
+   "data": "解蔽；心知道然后可道。"
+  },
+  {
+   "obj": "epi:person:xunzi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:mozi",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:mozi",
+   "q": 786463,
+   "data": "epi:person:mozi"
+  },
+  {
+   "obj": "epi:person:mozi",
+   "q": 786464,
+   "data": "墨子"
+  },
+  {
+   "obj": "epi:person:mozi",
+   "q": 786465,
+   "data": "Mozi"
+  },
+  {
+   "obj": "epi:person:mozi",
+   "q": 786466,
+   "data": "三表法；言必立仪。"
+  },
+  {
+   "obj": "epi:person:mozi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:gongsunlong",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:gongsunlong",
+   "q": 786463,
+   "data": "epi:person:gongsunlong"
+  },
+  {
+   "obj": "epi:person:gongsunlong",
+   "q": 786464,
+   "data": "公孙龙"
+  },
+  {
+   "obj": "epi:person:gongsunlong",
+   "q": 786465,
+   "data": "Gongsun Long"
+  },
+  {
+   "obj": "epi:person:gongsunlong",
+   "q": 786466,
+   "data": "白马非马；指物论。"
+  },
+  {
+   "obj": "epi:person:gongsunlong",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:zhuangzi",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:zhuangzi",
+   "q": 786463,
+   "data": "epi:person:zhuangzi"
+  },
+  {
+   "obj": "epi:person:zhuangzi",
+   "q": 786464,
+   "data": "庄子"
+  },
+  {
+   "obj": "epi:person:zhuangzi",
+   "q": 786465,
+   "data": "Zhuangzi"
+  },
+  {
+   "obj": "epi:person:zhuangzi",
+   "q": 786466,
+   "data": "成心、齐物与知无涯。"
+  },
+  {
+   "obj": "epi:person:zhuangzi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786463,
+   "data": "epi:sense:zhi-xing"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786464,
+   "data": "知与行"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786465,
+   "data": "knowing and acting"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786466,
+   "data": "知识来源及其与行为关系的先秦问题。"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786469,
+   "dataXref": "65913 917528"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786467,
+   "data": "知 行"
+  },
+  {
+   "obj": "epi:sense:zhi-xing",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786463,
+   "data": "epi:sense:ming-shi"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786464,
+   "data": "名实"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786465,
+   "data": "names and actualities"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786466,
+   "data": "名称与其所指对象之关系问题。"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786469,
+   "dataXref": "65913 917535"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786467,
+   "data": "名 實"
+  },
+  {
+   "obj": "epi:sense:ming-shi",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786463,
+   "data": "epi:sense:bian"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786464,
+   "data": "辩"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786465,
+   "data": "disputation (bian)"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786466,
+   "data": "《墨经》：辩者争彼，明是非之分。"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786467,
+   "data": "辯"
+  },
+  {
+   "obj": "epi:sense:bian",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786463,
+   "data": "epi:sense:chengxin"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786464,
+   "data": "成心"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786465,
+   "data": "formed mind (chengxin)"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786466,
+   "data": "庄子：先固之见使是非随立场而生。"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786467,
+   "data": "成心"
+  },
+  {
+   "obj": "epi:sense:chengxin",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786463,
+   "data": "epi:sense:sanbiao"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786464,
+   "data": "三表"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786465,
+   "data": "three tests (san biao)"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786466,
+   "data": "墨子：立言三标准——本（先王之事）、原（耳目之实）、用（国家百姓之利）。"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786467,
+   "data": "三表"
+  },
+  {
+   "obj": "epi:sense:sanbiao",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:pos:zheng-ming",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:zheng-ming",
+   "q": 786463,
+   "data": "epi:pos:zheng-ming"
+  },
+  {
+   "obj": "epi:pos:zheng-ming",
+   "q": 786464,
+   "data": "正名"
+  },
+  {
+   "obj": "epi:pos:zheng-ming",
+   "q": 786465,
+   "data": "rectification of names"
+  },
+  {
+   "obj": "epi:pos:zheng-ming",
+   "q": 786466,
+   "data": "名不符实则言行不顺；孔子政教纲领。"
+  },
+  {
+   "obj": "epi:pos:zheng-ming",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:zheng-ming",
+   "q": 786472,
+   "dataSI": "epi:person:confucius"
+  },
+  {
+   "obj": "epi:pos:sanbiao",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:sanbiao",
+   "q": 786463,
+   "data": "epi:pos:sanbiao"
+  },
+  {
+   "obj": "epi:pos:sanbiao",
+   "q": 786464,
+   "data": "言立三表"
+  },
+  {
+   "obj": "epi:pos:sanbiao",
+   "q": 786465,
+   "data": "speech requires three tests"
+  },
+  {
+   "obj": "epi:pos:sanbiao",
+   "q": 786466,
+   "data": "判断言说真伪以历史、经验与效用三重依据为准。"
+  },
+  {
+   "obj": "epi:pos:sanbiao",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:sanbiao",
+   "q": 786472,
+   "dataSI": "epi:person:mozi"
+  },
+  {
+   "obj": "epi:pos:chengxin-relativism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:chengxin-relativism",
+   "q": 786463,
+   "data": "epi:pos:chengxin-relativism"
+  },
+  {
+   "obj": "epi:pos:chengxin-relativism",
+   "q": 786464,
+   "data": "是非随成心"
+  },
+  {
+   "obj": "epi:pos:chengxin-relativism",
+   "q": 786465,
+   "data": "right/wrong depend on formed mind"
+  },
+  {
+   "obj": "epi:pos:chengxin-relativism",
+   "q": 786466,
+   "data": "庄子：无先无成心则无以判是非，齐物视角消解独断。"
+  },
+  {
+   "obj": "epi:pos:chengxin-relativism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:chengxin-relativism",
+   "q": 786472,
+   "dataSI": "epi:person:zhuangzi"
+  },
+  {
+   "obj": "epi:pos:baima",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:baima",
+   "q": 786463,
+   "data": "epi:pos:baima"
+  },
+  {
+   "obj": "epi:pos:baima",
+   "q": 786464,
+   "data": "白马非马"
+  },
+  {
+   "obj": "epi:pos:baima",
+   "q": 786465,
+   "data": "a white horse is not a horse"
+  },
+  {
+   "obj": "epi:pos:baima",
+   "q": 786466,
+   "data": "公孙龙：名之指谓依限定成分而别，揭示名实的构成性差异。"
+  },
+  {
+   "obj": "epi:pos:baima",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:baima",
+   "q": 786472,
+   "dataSI": "epi:person:gongsunlong"
+  }
+ ]
+}

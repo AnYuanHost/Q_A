@@ -1,0 +1,553 @@
+{
+ "lib": {
+  "name": "认识论康德知识库",
+  "folder": "..\\..\\KRS\\Epi_Kant_KRS",
+  "offset": 1245184
+ },
+ "objects": [
+  {
+   "id": "epi:trad:kant",
+   "name": "epi:trad:kant"
+  },
+  {
+   "id": "epi:person:kant",
+   "name": "epi:person:kant"
+  },
+  {
+   "id": "epi:work:cpr",
+   "name": "epi:work:cpr"
+  },
+  {
+   "id": "epi:sense:sensibility",
+   "name": "epi:sense:sensibility"
+  },
+  {
+   "id": "epi:sense:understanding",
+   "name": "epi:sense:understanding"
+  },
+  {
+   "id": "epi:sense:category",
+   "name": "epi:sense:category"
+  },
+  {
+   "id": "epi:sense:transcendental",
+   "name": "epi:sense:transcendental"
+  },
+  {
+   "id": "epi:sense:synthetic-apriori",
+   "name": "epi:sense:synthetic-apriori"
+  },
+  {
+   "id": "epi:sense:phenomena",
+   "name": "epi:sense:phenomena"
+  },
+  {
+   "id": "epi:sense:noumena",
+   "name": "epi:sense:noumena"
+  },
+  {
+   "id": "epi:pos:copernican",
+   "name": "epi:pos:copernican"
+  },
+  {
+   "id": "epi:pos:synthetic-apriori",
+   "name": "epi:pos:synthetic-apriori"
+  },
+  {
+   "id": "epi:pos:knowledge-bounds",
+   "name": "epi:pos:knowledge-bounds"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:trad:kant",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:kant",
+   "q": 786463,
+   "data": "epi:trad:kant"
+  },
+  {
+   "obj": "epi:trad:kant",
+   "q": 786464,
+   "data": "康德批判哲学"
+  },
+  {
+   "obj": "epi:trad:kant",
+   "q": 786465,
+   "data": "Kantian critical philosophy"
+  },
+  {
+   "obj": "epi:trad:kant",
+   "q": 786466,
+   "data": "批判哲学：考察认识能力之条件与界限；区分先验/超验、现象/物自身与不同解释路线。"
+  },
+  {
+   "obj": "epi:trad:kant",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786463,
+   "data": "epi:person:kant"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786464,
+   "data": "康德"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786465,
+   "data": "Immanuel Kant"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786466,
+   "data": "三大批判作者；哥白尼式革命。"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786498,
+   "dataXref": "65796 851975"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786463,
+   "data": "epi:work:cpr"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786464,
+   "data": "纯粹理性批判"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786465,
+   "data": "Kritik der reinen Vernunft"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786496,
+   "dataXref": "65796 851975"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786498,
+   "dataXref": "65796 851981"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786463,
+   "data": "epi:sense:sensibility"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786464,
+   "data": "感性"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786465,
+   "data": "sensibility (Sinnlichkeit)"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786466,
+   "data": "接受对象给予的认识能力；其形式为时空。"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786467,
+   "data": "Sinnlichkeit"
+  },
+  {
+   "obj": "epi:sense:sensibility",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786463,
+   "data": "epi:sense:understanding"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786464,
+   "data": "知性"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786465,
+   "data": "understanding (Verstand)"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786466,
+   "data": "以概念与范畴思维对象的能力。"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786467,
+   "data": "Verstand"
+  },
+  {
+   "obj": "epi:sense:understanding",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786463,
+   "data": "epi:sense:category"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786464,
+   "data": "范畴"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786465,
+   "data": "category (Kategorie)"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786466,
+   "data": "知性的纯粹概念，对象思维的形式条件。"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786467,
+   "data": "Kategorie"
+  },
+  {
+   "obj": "epi:sense:category",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786463,
+   "data": "epi:sense:transcendental"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786464,
+   "data": "先验"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786465,
+   "data": "transcendental"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786466,
+   "data": "关乎经验可能条件的；不可混同超验。"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786467,
+   "data": "transzendental"
+  },
+  {
+   "obj": "epi:sense:transcendental",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786463,
+   "data": "epi:sense:synthetic-apriori"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786464,
+   "data": "先天综合判断"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786465,
+   "data": "synthetic a priori judgment"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786466,
+   "data": "谓词超出主词概念却又不依赖经验而必然有效的判断。"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786467,
+   "data": "synthetisches Urteil a priori"
+  },
+  {
+   "obj": "epi:sense:synthetic-apriori",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786463,
+   "data": "epi:sense:phenomena"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786464,
+   "data": "现象"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786465,
+   "data": "phenomena"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786466,
+   "data": "对象如其所显现于感性形式之下者。"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786467,
+   "data": "Erscheinung"
+  },
+  {
+   "obj": "epi:sense:phenomena",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786463,
+   "data": "epi:sense:noumena"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786464,
+   "data": "物自身"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786465,
+   "data": "thing in itself (Ding an sich)"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786466,
+   "data": "对象独立于我们接受形式之自身；不可知但可思。"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786467,
+   "data": "Ding an sich"
+  },
+  {
+   "obj": "epi:sense:noumena",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:pos:copernican",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:copernican",
+   "q": 786463,
+   "data": "epi:pos:copernican"
+  },
+  {
+   "obj": "epi:pos:copernican",
+   "q": 786464,
+   "data": "哥白尼式革命"
+  },
+  {
+   "obj": "epi:pos:copernican",
+   "q": 786465,
+   "data": "Copernican revolution in epistemology"
+  },
+  {
+   "obj": "epi:pos:copernican",
+   "q": 786466,
+   "data": "对象须符合我们的认识形式，而非认识一味符合对象。"
+  },
+  {
+   "obj": "epi:pos:copernican",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:copernican",
+   "q": 786472,
+   "dataXref": "65796 851975"
+  },
+  {
+   "obj": "epi:pos:synthetic-apriori",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:synthetic-apriori",
+   "q": 786463,
+   "data": "epi:pos:synthetic-apriori"
+  },
+  {
+   "obj": "epi:pos:synthetic-apriori",
+   "q": 786464,
+   "data": "先天综合判断可能"
+  },
+  {
+   "obj": "epi:pos:synthetic-apriori",
+   "q": 786465,
+   "data": "synthetic a priori is possible"
+  },
+  {
+   "obj": "epi:pos:synthetic-apriori",
+   "q": 786466,
+   "data": "数学与纯粹自然科学的判断扩大知识且具必然性。"
+  },
+  {
+   "obj": "epi:pos:synthetic-apriori",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:synthetic-apriori",
+   "q": 786472,
+   "dataXref": "65796 851975"
+  },
+  {
+   "obj": "epi:pos:knowledge-bounds",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:knowledge-bounds",
+   "q": 786463,
+   "data": "epi:pos:knowledge-bounds"
+  },
+  {
+   "obj": "epi:pos:knowledge-bounds",
+   "q": 786464,
+   "data": "知识限于现象"
+  },
+  {
+   "obj": "epi:pos:knowledge-bounds",
+   "q": 786465,
+   "data": "knowledge bounded to phenomena"
+  },
+  {
+   "obj": "epi:pos:knowledge-bounds",
+   "q": 786466,
+   "data": "知识要求直观与概念结合；物自身不可知。"
+  },
+  {
+   "obj": "epi:pos:knowledge-bounds",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:knowledge-bounds",
+   "q": 786472,
+   "dataXref": "65796 851975"
+  }
+ ]
+}

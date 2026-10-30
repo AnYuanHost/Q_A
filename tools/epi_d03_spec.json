@@ -1,0 +1,430 @@
+{
+ "lib": {
+  "name": "认识论认识来源知识库",
+  "folder": "..\\..\\KRS\\Epi_SourcesOfKnowing_KRS",
+  "offset": 1638400
+ },
+ "objects": [
+  {
+   "id": "epi:sense:perception-d",
+   "name": "epi:sense:perception-d"
+  },
+  {
+   "id": "epi:sense:memory-d",
+   "name": "epi:sense:memory-d"
+  },
+  {
+   "id": "epi:sense:introspection-d",
+   "name": "epi:sense:introspection-d"
+  },
+  {
+   "id": "epi:sense:testimony-d",
+   "name": "epi:sense:testimony-d"
+  },
+  {
+   "id": "epi:sense:apriori",
+   "name": "epi:sense:apriori"
+  },
+  {
+   "id": "epi:pos:direct-realism",
+   "name": "epi:pos:direct-realism"
+  },
+  {
+   "id": "epi:pos:representationalism",
+   "name": "epi:pos:representationalism"
+  },
+  {
+   "id": "epi:pos:disjunctivism",
+   "name": "epi:pos:disjunctivism"
+  },
+  {
+   "id": "epi:pos:testimony-reduction",
+   "name": "epi:pos:testimony-reduction"
+  },
+  {
+   "id": "epi:pos:testimony-antireduction",
+   "name": "epi:pos:testimony-antireduction"
+  },
+  {
+   "id": "epi:cap:sources",
+   "name": "epi:cap:sources"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:sense:perception-d",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:perception-d",
+   "q": 786463,
+   "data": "epi:sense:perception-d"
+  },
+  {
+   "obj": "epi:sense:perception-d",
+   "q": 786464,
+   "data": "知觉"
+  },
+  {
+   "obj": "epi:sense:perception-d",
+   "q": 786465,
+   "data": "perception"
+  },
+  {
+   "obj": "epi:sense:perception-d",
+   "q": 786466,
+   "data": "通过感觉通道获取关于环境的认识。"
+  },
+  {
+   "obj": "epi:sense:perception-d",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:perception-d",
+   "q": 786469,
+   "dataXref": "65913 917517"
+  },
+  {
+   "obj": "epi:sense:memory-d",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:memory-d",
+   "q": 786463,
+   "data": "epi:sense:memory-d"
+  },
+  {
+   "obj": "epi:sense:memory-d",
+   "q": 786464,
+   "data": "记忆"
+  },
+  {
+   "obj": "epi:sense:memory-d",
+   "q": 786465,
+   "data": "memory"
+  },
+  {
+   "obj": "epi:sense:memory-d",
+   "q": 786466,
+   "data": "保存既有认识与经验的来源。"
+  },
+  {
+   "obj": "epi:sense:memory-d",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:memory-d",
+   "q": 786469,
+   "dataXref": "65913 917523"
+  },
+  {
+   "obj": "epi:sense:introspection-d",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:introspection-d",
+   "q": 786463,
+   "data": "epi:sense:introspection-d"
+  },
+  {
+   "obj": "epi:sense:introspection-d",
+   "q": 786464,
+   "data": "内省"
+  },
+  {
+   "obj": "epi:sense:introspection-d",
+   "q": 786465,
+   "data": "introspection"
+  },
+  {
+   "obj": "epi:sense:introspection-d",
+   "q": 786466,
+   "data": "对自身心灵状态的直接觉察。"
+  },
+  {
+   "obj": "epi:sense:introspection-d",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:introspection-d",
+   "q": 786469,
+   "dataXref": "65913 917522"
+  },
+  {
+   "obj": "epi:sense:testimony-d",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:testimony-d",
+   "q": 786463,
+   "data": "epi:sense:testimony-d"
+  },
+  {
+   "obj": "epi:sense:testimony-d",
+   "q": 786464,
+   "data": "证言"
+  },
+  {
+   "obj": "epi:sense:testimony-d",
+   "q": 786465,
+   "data": "testimony"
+  },
+  {
+   "obj": "epi:sense:testimony-d",
+   "q": 786466,
+   "data": "经他人言语传递的认识来源。"
+  },
+  {
+   "obj": "epi:sense:testimony-d",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:testimony-d",
+   "q": 786469,
+   "dataXref": "65913 917519"
+  },
+  {
+   "obj": "epi:sense:apriori",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:apriori",
+   "q": 786463,
+   "data": "epi:sense:apriori"
+  },
+  {
+   "obj": "epi:sense:apriori",
+   "q": 786464,
+   "data": "先验"
+  },
+  {
+   "obj": "epi:sense:apriori",
+   "q": 786465,
+   "data": "a priori knowledge"
+  },
+  {
+   "obj": "epi:sense:apriori",
+   "q": 786466,
+   "data": "独立于具体经验的知识与证成方式。"
+  },
+  {
+   "obj": "epi:sense:apriori",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:apriori",
+   "q": 786469,
+   "dataXref": "65913 917524"
+  },
+  {
+   "obj": "epi:pos:direct-realism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:direct-realism",
+   "q": 786463,
+   "data": "epi:pos:direct-realism"
+  },
+  {
+   "obj": "epi:pos:direct-realism",
+   "q": 786464,
+   "data": "直接实在论"
+  },
+  {
+   "obj": "epi:pos:direct-realism",
+   "q": 786465,
+   "data": "direct realism"
+  },
+  {
+   "obj": "epi:pos:direct-realism",
+   "q": 786466,
+   "data": "知觉直接呈现外部对象，无需中介观念。"
+  },
+  {
+   "obj": "epi:pos:direct-realism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:representationalism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:representationalism",
+   "q": 786463,
+   "data": "epi:pos:representationalism"
+  },
+  {
+   "obj": "epi:pos:representationalism",
+   "q": 786464,
+   "data": "间接实在论"
+  },
+  {
+   "obj": "epi:pos:representationalism",
+   "q": 786465,
+   "data": "indirect/representative realism"
+  },
+  {
+   "obj": "epi:pos:representationalism",
+   "q": 786466,
+   "data": "知觉经观念表征中介对象。"
+  },
+  {
+   "obj": "epi:pos:representationalism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:representationalism",
+   "q": 786474,
+   "dataSI": "epi:pos:direct-realism"
+  },
+  {
+   "obj": "epi:pos:disjunctivism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:disjunctivism",
+   "q": 786463,
+   "data": "epi:pos:disjunctivism"
+  },
+  {
+   "obj": "epi:pos:disjunctivism",
+   "q": 786464,
+   "data": "析取论"
+  },
+  {
+   "obj": "epi:pos:disjunctivism",
+   "q": 786465,
+   "data": "disjunctivism"
+  },
+  {
+   "obj": "epi:pos:disjunctivism",
+   "q": 786466,
+   "data": "真知觉与幻觉无共同心灵要素。"
+  },
+  {
+   "obj": "epi:pos:disjunctivism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:testimony-reduction",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:testimony-reduction",
+   "q": 786463,
+   "data": "epi:pos:testimony-reduction"
+  },
+  {
+   "obj": "epi:pos:testimony-reduction",
+   "q": 786464,
+   "data": "证言还原论"
+  },
+  {
+   "obj": "epi:pos:testimony-reduction",
+   "q": 786465,
+   "data": "testimonial reductionism"
+  },
+  {
+   "obj": "epi:pos:testimony-reduction",
+   "q": 786466,
+   "data": "证言证成须还原为知觉/记忆/推理等来源。"
+  },
+  {
+   "obj": "epi:pos:testimony-reduction",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:testimony-antireduction",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:testimony-antireduction",
+   "q": 786463,
+   "data": "epi:pos:testimony-antireduction"
+  },
+  {
+   "obj": "epi:pos:testimony-antireduction",
+   "q": 786464,
+   "data": "证言非还原论"
+  },
+  {
+   "obj": "epi:pos:testimony-antireduction",
+   "q": 786465,
+   "data": "testimonial anti-reductionism"
+  },
+  {
+   "obj": "epi:pos:testimony-antireduction",
+   "q": 786466,
+   "data": "证言可为独立证成来源。"
+  },
+  {
+   "obj": "epi:pos:testimony-antireduction",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:testimony-antireduction",
+   "q": 786474,
+   "dataSI": "epi:pos:testimony-reduction"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786463,
+   "data": "epi:cap:sources"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786464,
+   "data": "来源评估能力"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786465,
+   "data": "capability: source assessment"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786466,
+   "data": "声明可回应认识来源类问题。"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786493,
+   "dataXref": "65819 1048586"
+  },
+  {
+   "obj": "epi:cap:sources",
+   "q": 786493,
+   "dataXref": "65819 1048582"
+  }
+ ]
+}

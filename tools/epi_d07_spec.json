@@ -1,0 +1,420 @@
+{
+ "lib": {
+  "name": "认识论自然化知识库",
+  "folder": "..\\..\\KRS\\Epi_Naturalized_KRS",
+  "offset": 1703936
+ },
+ "objects": [
+  {
+   "id": "epi:person:quine",
+   "name": "epi:person:quine"
+  },
+  {
+   "id": "epi:sense:naturalized",
+   "name": "epi:sense:naturalized"
+  },
+  {
+   "id": "epi:sense:evolutionary",
+   "name": "epi:sense:evolutionary"
+  },
+  {
+   "id": "epi:sense:embodied",
+   "name": "epi:sense:embodied"
+  },
+  {
+   "id": "epi:sense:enactive",
+   "name": "epi:sense:enactive"
+  },
+  {
+   "id": "epi:sense:xphi",
+   "name": "epi:sense:xphi"
+  },
+  {
+   "id": "epi:pos:naturalized",
+   "name": "epi:pos:naturalized"
+  },
+  {
+   "id": "epi:pos:evolutionary",
+   "name": "epi:pos:evolutionary"
+  },
+  {
+   "id": "epi:pos:embodied",
+   "name": "epi:pos:embodied"
+  },
+  {
+   "id": "epi:pos:xphi",
+   "name": "epi:pos:xphi"
+  },
+  {
+   "id": "epi:cap:naturalized",
+   "name": "epi:cap:naturalized"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:person:quine",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:quine",
+   "q": 786463,
+   "data": "epi:person:quine"
+  },
+  {
+   "obj": "epi:person:quine",
+   "q": 786464,
+   "data": "奎因"
+  },
+  {
+   "obj": "epi:person:quine",
+   "q": 786465,
+   "data": "W.V.O. Quine"
+  },
+  {
+   "obj": "epi:person:quine",
+   "q": 786466,
+   "data": "自然化认识论纲领提出者。"
+  },
+  {
+   "obj": "epi:person:quine",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:naturalized",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:naturalized",
+   "q": 786463,
+   "data": "epi:sense:naturalized"
+  },
+  {
+   "obj": "epi:sense:naturalized",
+   "q": 786464,
+   "data": "自然化认识论"
+  },
+  {
+   "obj": "epi:sense:naturalized",
+   "q": 786465,
+   "data": "naturalized epistemology"
+  },
+  {
+   "obj": "epi:sense:naturalized",
+   "q": 786466,
+   "data": "把认识论作为经验科学的分支来研究。"
+  },
+  {
+   "obj": "epi:sense:naturalized",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:naturalized",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:evolutionary",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:evolutionary",
+   "q": 786463,
+   "data": "epi:sense:evolutionary"
+  },
+  {
+   "obj": "epi:sense:evolutionary",
+   "q": 786464,
+   "data": "演化认识论"
+  },
+  {
+   "obj": "epi:sense:evolutionary",
+   "q": 786465,
+   "data": "evolutionary epistemology"
+  },
+  {
+   "obj": "epi:sense:evolutionary",
+   "q": 786466,
+   "data": "以选择机制解释认知能力与知识增长。"
+  },
+  {
+   "obj": "epi:sense:evolutionary",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:evolutionary",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:embodied",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:embodied",
+   "q": 786463,
+   "data": "epi:sense:embodied"
+  },
+  {
+   "obj": "epi:sense:embodied",
+   "q": 786464,
+   "data": "具身认知"
+  },
+  {
+   "obj": "epi:sense:embodied",
+   "q": 786465,
+   "data": "embodied cognition"
+  },
+  {
+   "obj": "epi:sense:embodied",
+   "q": 786466,
+   "data": "认知依赖身体与环境耦合，不限于颅内表征。"
+  },
+  {
+   "obj": "epi:sense:embodied",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:embodied",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:enactive",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:enactive",
+   "q": 786463,
+   "data": "epi:sense:enactive"
+  },
+  {
+   "obj": "epi:sense:enactive",
+   "q": 786464,
+   "data": "生成进路"
+  },
+  {
+   "obj": "epi:sense:enactive",
+   "q": 786465,
+   "data": "enactive approach"
+  },
+  {
+   "obj": "epi:sense:enactive",
+   "q": 786466,
+   "data": "认知在感知—行动循环中生成。"
+  },
+  {
+   "obj": "epi:sense:enactive",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:enactive",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:sense:xphi",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:xphi",
+   "q": 786463,
+   "data": "epi:sense:xphi"
+  },
+  {
+   "obj": "epi:sense:xphi",
+   "q": 786464,
+   "data": "实验哲学"
+  },
+  {
+   "obj": "epi:sense:xphi",
+   "q": 786465,
+   "data": "experimental philosophy"
+  },
+  {
+   "obj": "epi:sense:xphi",
+   "q": 786466,
+   "data": "以经验调查检验哲学直觉。"
+  },
+  {
+   "obj": "epi:sense:xphi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:xphi",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:pos:naturalized",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:naturalized",
+   "q": 786463,
+   "data": "epi:pos:naturalized"
+  },
+  {
+   "obj": "epi:pos:naturalized",
+   "q": 786464,
+   "data": "认识论自然化"
+  },
+  {
+   "obj": "epi:pos:naturalized",
+   "q": 786465,
+   "data": "epistemology naturalized"
+  },
+  {
+   "obj": "epi:pos:naturalized",
+   "q": 786466,
+   "data": "奎因：规范认识论转为对输入—输出关系的经验研究。"
+  },
+  {
+   "obj": "epi:pos:naturalized",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:naturalized",
+   "q": 786472,
+   "dataSI": "epi:person:quine"
+  },
+  {
+   "obj": "epi:pos:evolutionary",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:evolutionary",
+   "q": 786463,
+   "data": "epi:pos:evolutionary"
+  },
+  {
+   "obj": "epi:pos:evolutionary",
+   "q": 786464,
+   "data": "演化认识论"
+  },
+  {
+   "obj": "epi:pos:evolutionary",
+   "q": 786465,
+   "data": "evolutionary epistemology"
+  },
+  {
+   "obj": "epi:pos:evolutionary",
+   "q": 786466,
+   "data": "认知机制为自然选择产物；其可靠性有演化解释。"
+  },
+  {
+   "obj": "epi:pos:evolutionary",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:embodied",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:embodied",
+   "q": 786463,
+   "data": "epi:pos:embodied"
+  },
+  {
+   "obj": "epi:pos:embodied",
+   "q": 786464,
+   "data": "具身/生成认知"
+  },
+  {
+   "obj": "epi:pos:embodied",
+   "q": 786465,
+   "data": "embodied/enactive cognition"
+  },
+  {
+   "obj": "epi:pos:embodied",
+   "q": 786466,
+   "data": "知觉与知识在与环境的行动耦合中构成。"
+  },
+  {
+   "obj": "epi:pos:embodied",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:xphi",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:xphi",
+   "q": 786463,
+   "data": "epi:pos:xphi"
+  },
+  {
+   "obj": "epi:pos:xphi",
+   "q": 786464,
+   "data": "实验哲学方法"
+  },
+  {
+   "obj": "epi:pos:xphi",
+   "q": 786465,
+   "data": "experimental philosophy"
+  },
+  {
+   "obj": "epi:pos:xphi",
+   "q": 786466,
+   "data": "直觉证据的地位应由经验研究检验。"
+  },
+  {
+   "obj": "epi:pos:xphi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cap:naturalized",
+   "q": 786462,
+   "dataXref": "65791 786451"
+  },
+  {
+   "obj": "epi:cap:naturalized",
+   "q": 786463,
+   "data": "epi:cap:naturalized"
+  },
+  {
+   "obj": "epi:cap:naturalized",
+   "q": 786464,
+   "data": "认知证据关联能力"
+  },
+  {
+   "obj": "epi:cap:naturalized",
+   "q": 786465,
+   "data": "capability: cognition-evidence"
+  },
+  {
+   "obj": "epi:cap:naturalized",
+   "q": 786466,
+   "data": "声明可回应认知科学证据与认识论关联问题。"
+  },
+  {
+   "obj": "epi:cap:naturalized",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cap:naturalized",
+   "q": 786493,
+   "dataXref": "65819 1048586"
+  }
+ ]
+}

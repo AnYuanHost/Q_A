@@ -1,0 +1,792 @@
+{
+ "lib": {
+  "name": "认识论正理知识库",
+  "folder": "..\\..\\KRS\\Epi_Nyaya_KRS",
+  "offset": 1376256
+ },
+ "objects": [
+  {
+   "id": "epi:trad:nyaya",
+   "name": "epi:trad:nyaya"
+  },
+  {
+   "id": "epi:trad:navya-nyaya",
+   "name": "epi:trad:navya-nyaya"
+  },
+  {
+   "id": "epi:person:gautama",
+   "name": "epi:person:gautama"
+  },
+  {
+   "id": "epi:person:vatsyayana",
+   "name": "epi:person:vatsyayana"
+  },
+  {
+   "id": "epi:person:gangesa",
+   "name": "epi:person:gangesa"
+  },
+  {
+   "id": "epi:work:nyayasutra",
+   "name": "epi:work:nyayasutra"
+  },
+  {
+   "id": "epi:sense:pramana",
+   "name": "epi:sense:pramana"
+  },
+  {
+   "id": "epi:sense:pratyaksa",
+   "name": "epi:sense:pratyaksa"
+  },
+  {
+   "id": "epi:sense:anumana",
+   "name": "epi:sense:anumana"
+  },
+  {
+   "id": "epi:sense:upamana",
+   "name": "epi:sense:upamana"
+  },
+  {
+   "id": "epi:sense:sabda",
+   "name": "epi:sense:sabda"
+  },
+  {
+   "id": "epi:sense:prameya",
+   "name": "epi:sense:prameya"
+  },
+  {
+   "id": "epi:sense:anyathakhyati",
+   "name": "epi:sense:anyathakhyati"
+  },
+  {
+   "id": "epi:pos:four-pramanas",
+   "name": "epi:pos:four-pramanas"
+  },
+  {
+   "id": "epi:pos:realism",
+   "name": "epi:pos:realism"
+  },
+  {
+   "id": "epi:pos:navya-analysis",
+   "name": "epi:pos:navya-analysis"
+  },
+  {
+   "id": "epi:prop:smoke-p",
+   "name": "epi:prop:smoke-p"
+  },
+  {
+   "id": "epi:prop:fire-c",
+   "name": "epi:prop:fire-c"
+  },
+  {
+   "id": "epi:arg:smoke-fire",
+   "name": "epi:arg:smoke-fire"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:trad:nyaya",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:nyaya",
+   "q": 786463,
+   "data": "epi:trad:nyaya"
+  },
+  {
+   "obj": "epi:trad:nyaya",
+   "q": 786464,
+   "data": "正理派"
+  },
+  {
+   "obj": "epi:trad:nyaya",
+   "q": 786465,
+   "data": "Nyāya"
+  },
+  {
+   "obj": "epi:trad:nyaya",
+   "q": 786466,
+   "data": "印度正理传统：以量论为组织核心的实在论认识论；不预设与现代逻辑等价。"
+  },
+  {
+   "obj": "epi:trad:nyaya",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:trad:navya-nyaya",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:navya-nyaya",
+   "q": 786463,
+   "data": "epi:trad:navya-nyaya"
+  },
+  {
+   "obj": "epi:trad:navya-nyaya",
+   "q": 786464,
+   "data": "新正理"
+  },
+  {
+   "obj": "epi:trad:navya-nyaya",
+   "q": 786465,
+   "data": "Navya-Nyāya"
+  },
+  {
+   "obj": "epi:trad:navya-nyaya",
+   "q": 786466,
+   "data": "甘格霞以后形式化发展的正理支脉。"
+  },
+  {
+   "obj": "epi:trad:navya-nyaya",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786463,
+   "data": "epi:person:gautama"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786464,
+   "data": "乔答摩"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786465,
+   "data": "Gautama Akṣapāda"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786466,
+   "data": "《正理经》归名作者。"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786498,
+   "dataXref": "65796 851977"
+  },
+  {
+   "obj": "epi:person:vatsyayana",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:vatsyayana",
+   "q": 786463,
+   "data": "epi:person:vatsyayana"
+  },
+  {
+   "obj": "epi:person:vatsyayana",
+   "q": 786464,
+   "data": "伐兹耶雅那"
+  },
+  {
+   "obj": "epi:person:vatsyayana",
+   "q": 786465,
+   "data": "Vātsyāyana"
+  },
+  {
+   "obj": "epi:person:vatsyayana",
+   "q": 786466,
+   "data": "《正理经疏》作者。"
+  },
+  {
+   "obj": "epi:person:vatsyayana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:gangesa",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:gangesa",
+   "q": 786463,
+   "data": "epi:person:gangesa"
+  },
+  {
+   "obj": "epi:person:gangesa",
+   "q": 786464,
+   "data": "甘格霞"
+  },
+  {
+   "obj": "epi:person:gangesa",
+   "q": 786465,
+   "data": "Gaṅgeśa"
+  },
+  {
+   "obj": "epi:person:gangesa",
+   "q": 786466,
+   "data": "新正理奠基者，《真理宝鬘》作者。"
+  },
+  {
+   "obj": "epi:person:gangesa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786463,
+   "data": "epi:work:nyayasutra"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786464,
+   "data": "正理经"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786465,
+   "data": "Nyāya-sūtra"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786496,
+   "dataXref": "65796 851977"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786498,
+   "dataXref": "65796 851983"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786463,
+   "data": "epi:sense:pramana"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786464,
+   "data": "量"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786465,
+   "data": "pramāṇa"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786466,
+   "data": "有效认识之工具/来源，正理量论总纲。"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786469,
+   "dataXref": "65913 917531"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786467,
+   "data": "pramāṇa"
+  },
+  {
+   "obj": "epi:sense:pramana",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786463,
+   "data": "epi:sense:pratyaksa"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786464,
+   "data": "现量"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786465,
+   "data": "pratyakṣa"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786466,
+   "data": "知觉之量：根境相合而生的不错乱、不可言表的直接认识。"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786469,
+   "dataXref": "65913 917532"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786467,
+   "data": "pratyakṣa"
+  },
+  {
+   "obj": "epi:sense:pratyaksa",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786463,
+   "data": "epi:sense:anumana"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786464,
+   "data": "比量"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786465,
+   "data": "anumāna"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786466,
+   "data": "推理之量：由中项与谓词的遍充关系（vyāpti）推知。"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786469,
+   "dataXref": "65913 917533"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786467,
+   "data": "anumāna"
+  },
+  {
+   "obj": "epi:sense:anumana",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786463,
+   "data": "epi:sense:upamana"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786464,
+   "data": "喻量"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786465,
+   "data": "upamāna"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786466,
+   "data": "类比之量：依相似性识得前所未知者。"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786467,
+   "data": "upamāna"
+  },
+  {
+   "obj": "epi:sense:upamana",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786463,
+   "data": "epi:sense:sabda"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786464,
+   "data": "声量"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786465,
+   "data": "śabda"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786466,
+   "data": "证言/语词之量：可信者语词所生之认识。"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786469,
+   "dataXref": "65913 917534"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786467,
+   "data": "śabda"
+  },
+  {
+   "obj": "epi:sense:sabda",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786463,
+   "data": "epi:sense:prameya"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786464,
+   "data": "所量"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786465,
+   "data": "prameya"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786466,
+   "data": "量所成立之认识对象全体。"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786467,
+   "data": "prameya"
+  },
+  {
+   "obj": "epi:sense:prameya",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786463,
+   "data": "epi:sense:anyathakhyati"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786464,
+   "data": "非彼误现"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786465,
+   "data": "anyathākhyāti"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786466,
+   "data": "正理错觉论：错误是把别处的真实性质误置于此。"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786467,
+   "data": "anyathākhyāti"
+  },
+  {
+   "obj": "epi:sense:anyathakhyati",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:pos:four-pramanas",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:four-pramanas",
+   "q": 786463,
+   "data": "epi:pos:four-pramanas"
+  },
+  {
+   "obj": "epi:pos:four-pramanas",
+   "q": 786464,
+   "data": "四量说"
+  },
+  {
+   "obj": "epi:pos:four-pramanas",
+   "q": 786465,
+   "data": "four pramāṇas"
+  },
+  {
+   "obj": "epi:pos:four-pramanas",
+   "q": 786466,
+   "data": "正理：现量、比量、喻量、声量为四种独立量。"
+  },
+  {
+   "obj": "epi:pos:four-pramanas",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:four-pramanas",
+   "q": 786472,
+   "dataXref": "65796 851977"
+  },
+  {
+   "obj": "epi:pos:realism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:realism",
+   "q": 786463,
+   "data": "epi:pos:realism"
+  },
+  {
+   "obj": "epi:pos:realism",
+   "q": 786464,
+   "data": "正理实在论"
+  },
+  {
+   "obj": "epi:pos:realism",
+   "q": 786465,
+   "data": "Nyāya realism"
+  },
+  {
+   "obj": "epi:pos:realism",
+   "q": 786466,
+   "data": "认识对象为心外实有之范畴（所量）；错觉属误置而非对象虚无。"
+  },
+  {
+   "obj": "epi:pos:realism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:realism",
+   "q": 786472,
+   "dataSI": "epi:person:vatsyayana"
+  },
+  {
+   "obj": "epi:pos:navya-analysis",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:navya-analysis",
+   "q": 786463,
+   "data": "epi:pos:navya-analysis"
+  },
+  {
+   "obj": "epi:pos:navya-analysis",
+   "q": 786464,
+   "data": "新正理形式分析"
+  },
+  {
+   "obj": "epi:pos:navya-analysis",
+   "q": 786465,
+   "data": "Navya-Nyāya formal analysis"
+  },
+  {
+   "obj": "epi:pos:navya-analysis",
+   "q": 786466,
+   "data": "以限定词（限素/所限定）精细分析认识结构，发展严格术语体系。"
+  },
+  {
+   "obj": "epi:pos:navya-analysis",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:navya-analysis",
+   "q": 786472,
+   "dataSI": "epi:person:gangesa"
+  },
+  {
+   "obj": "epi:prop:smoke-p",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:smoke-p",
+   "q": 786463,
+   "data": "epi:prop:smoke-p"
+  },
+  {
+   "obj": "epi:prop:smoke-p",
+   "q": 786464,
+   "data": "山有烟"
+  },
+  {
+   "obj": "epi:prop:smoke-p",
+   "q": 786465,
+   "data": "the hill has smoke"
+  },
+  {
+   "obj": "epi:prop:smoke-p",
+   "q": 786466,
+   "data": "中项在宗之有法上出现。"
+  },
+  {
+   "obj": "epi:prop:smoke-p",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:fire-c",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:fire-c",
+   "q": 786463,
+   "data": "epi:prop:fire-c"
+  },
+  {
+   "obj": "epi:prop:fire-c",
+   "q": 786464,
+   "data": "山有火"
+  },
+  {
+   "obj": "epi:prop:fire-c",
+   "q": 786465,
+   "data": "the hill has fire"
+  },
+  {
+   "obj": "epi:prop:fire-c",
+   "q": 786466,
+   "data": "由遍充关系推出。"
+  },
+  {
+   "obj": "epi:prop:fire-c",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786463,
+   "data": "epi:arg:smoke-fire"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786464,
+   "data": "烟山火论证"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786465,
+   "data": "smoke-fire inference"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786466,
+   "data": "由烟（中项）遍充于火推出山有火；比量标准式。"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786481,
+   "dataSI": "epi:prop:smoke-p"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786482,
+   "dataSI": "epi:prop:fire-c"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786498,
+   "dataXref": "65807 983053"
+  }
+ ]
+}

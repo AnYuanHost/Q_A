@@ -1,0 +1,786 @@
+{
+ "lib": {
+  "name": "认识论经验主义知识库",
+  "folder": "..\\..\\KRS\\Epi_Empiricism_KRS",
+  "offset": 1179648
+ },
+ "objects": [
+  {
+   "id": "epi:trad:empiricism",
+   "name": "epi:trad:empiricism"
+  },
+  {
+   "id": "epi:person:locke",
+   "name": "epi:person:locke"
+  },
+  {
+   "id": "epi:person:berkeley",
+   "name": "epi:person:berkeley"
+  },
+  {
+   "id": "epi:person:hume",
+   "name": "epi:person:hume"
+  },
+  {
+   "id": "epi:work:essay",
+   "name": "epi:work:essay"
+  },
+  {
+   "id": "epi:work:treatise",
+   "name": "epi:work:treatise"
+  },
+  {
+   "id": "epi:work:enquiry",
+   "name": "epi:work:enquiry"
+  },
+  {
+   "id": "epi:sense:impression",
+   "name": "epi:sense:impression"
+  },
+  {
+   "id": "epi:sense:idea",
+   "name": "epi:sense:idea"
+  },
+  {
+   "id": "epi:sense:tabula-rasa",
+   "name": "epi:sense:tabula-rasa"
+  },
+  {
+   "id": "epi:sense:causal-inference",
+   "name": "epi:sense:causal-inference"
+  },
+  {
+   "id": "epi:sense:induction",
+   "name": "epi:sense:induction"
+  },
+  {
+   "id": "epi:pos:tabula-rasa",
+   "name": "epi:pos:tabula-rasa"
+  },
+  {
+   "id": "epi:prop:esse-p",
+   "name": "epi:prop:esse-p"
+  },
+  {
+   "id": "epi:prop:esse-c",
+   "name": "epi:prop:esse-c"
+  },
+  {
+   "id": "epi:pos:esse-percipi",
+   "name": "epi:pos:esse-percipi"
+  },
+  {
+   "id": "epi:pos:impression-origin",
+   "name": "epi:pos:impression-origin"
+  },
+  {
+   "id": "epi:pos:induction-skepticism",
+   "name": "epi:pos:induction-skepticism"
+  },
+  {
+   "id": "epi:pos:innate-opp",
+   "name": "epi:pos:innate-opp"
+  },
+  {
+   "id": "epi:arg:esse",
+   "name": "epi:arg:esse"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:trad:empiricism",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:empiricism",
+   "q": 786463,
+   "data": "epi:trad:empiricism"
+  },
+  {
+   "obj": "epi:trad:empiricism",
+   "q": 786464,
+   "data": "经验主义"
+  },
+  {
+   "obj": "epi:trad:empiricism",
+   "q": 786465,
+   "data": "Empiricism"
+  },
+  {
+   "obj": "epi:trad:empiricism",
+   "q": 786466,
+   "data": "主张知识主要来源于经验；不简化为“只信感觉”：洛克/贝克莱/休谟在观念来源、抽象、因果上立场各异。"
+  },
+  {
+   "obj": "epi:trad:empiricism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:locke",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:locke",
+   "q": 786463,
+   "data": "epi:person:locke"
+  },
+  {
+   "obj": "epi:person:locke",
+   "q": 786464,
+   "data": "洛克"
+  },
+  {
+   "obj": "epi:person:locke",
+   "q": 786465,
+   "data": "John Locke"
+  },
+  {
+   "obj": "epi:person:locke",
+   "q": 786466,
+   "data": "白板说与观念二来源（感觉/反省）。"
+  },
+  {
+   "obj": "epi:person:locke",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:berkeley",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:berkeley",
+   "q": 786463,
+   "data": "epi:person:berkeley"
+  },
+  {
+   "obj": "epi:person:berkeley",
+   "q": 786464,
+   "data": "贝克莱"
+  },
+  {
+   "obj": "epi:person:berkeley",
+   "q": 786465,
+   "data": "George Berkeley"
+  },
+  {
+   "obj": "epi:person:berkeley",
+   "q": 786466,
+   "data": "存在即被感知；非物质论。"
+  },
+  {
+   "obj": "epi:person:berkeley",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786463,
+   "data": "epi:person:hume"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786464,
+   "data": "休谟"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786465,
+   "data": "David Hume"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786466,
+   "data": "印象/观念区分；因果与归纳怀疑。"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786498,
+   "dataXref": "65796 851974"
+  },
+  {
+   "obj": "epi:work:essay",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:essay",
+   "q": 786463,
+   "data": "epi:work:essay"
+  },
+  {
+   "obj": "epi:work:essay",
+   "q": 786464,
+   "data": "人类理解论"
+  },
+  {
+   "obj": "epi:work:essay",
+   "q": 786465,
+   "data": "An Essay Concerning Human Understanding"
+  },
+  {
+   "obj": "epi:work:essay",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:essay",
+   "q": 786468,
+   "dataXref": "65791 786507"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786463,
+   "data": "epi:work:treatise"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786464,
+   "data": "人性论"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786465,
+   "data": "A Treatise of Human Nature"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786496,
+   "dataXref": "65796 851974"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786498,
+   "dataXref": "65796 851979"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786468,
+   "dataXref": "65791 786507"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786463,
+   "data": "epi:work:enquiry"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786464,
+   "data": "人类理解研究"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786465,
+   "data": "An Enquiry Concerning Human Understanding"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786496,
+   "dataXref": "65796 851974"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786498,
+   "dataXref": "65796 851980"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786468,
+   "dataXref": "65791 786507"
+  },
+  {
+   "obj": "epi:sense:impression",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:impression",
+   "q": 786463,
+   "data": "epi:sense:impression"
+  },
+  {
+   "obj": "epi:sense:impression",
+   "q": 786464,
+   "data": "印象"
+  },
+  {
+   "obj": "epi:sense:impression",
+   "q": 786465,
+   "data": "impression"
+  },
+  {
+   "obj": "epi:sense:impression",
+   "q": 786466,
+   "data": "休谟：强烈生动的直接知觉材料，观念的来源。"
+  },
+  {
+   "obj": "epi:sense:impression",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:impression",
+   "q": 786469,
+   "dataXref": "65913 917517"
+  },
+  {
+   "obj": "epi:sense:idea",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:idea",
+   "q": 786463,
+   "data": "epi:sense:idea"
+  },
+  {
+   "obj": "epi:sense:idea",
+   "q": 786464,
+   "data": "观念"
+  },
+  {
+   "obj": "epi:sense:idea",
+   "q": 786465,
+   "data": "idea"
+  },
+  {
+   "obj": "epi:sense:idea",
+   "q": 786466,
+   "data": "印象在思维中的较弱摹本；亦指洛克意义上一切意识对象。"
+  },
+  {
+   "obj": "epi:sense:idea",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:idea",
+   "q": 786469,
+   "dataXref": "65913 917514"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786463,
+   "data": "epi:sense:tabula-rasa"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786464,
+   "data": "白板"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786465,
+   "data": "tabula rasa"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786466,
+   "data": "洛克：心灵初始无内容，经验提供全部材料。"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786467,
+   "data": "tabula rasa"
+  },
+  {
+   "obj": "epi:sense:tabula-rasa",
+   "q": 786468,
+   "dataXref": "65791 786512"
+  },
+  {
+   "obj": "epi:sense:causal-inference",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:causal-inference",
+   "q": 786463,
+   "data": "epi:sense:causal-inference"
+  },
+  {
+   "obj": "epi:sense:causal-inference",
+   "q": 786464,
+   "data": "因果推断"
+  },
+  {
+   "obj": "epi:sense:causal-inference",
+   "q": 786465,
+   "data": "causal inference"
+  },
+  {
+   "obj": "epi:sense:causal-inference",
+   "q": 786466,
+   "data": "由经验恒常联结形成的超出当下知觉的推断。"
+  },
+  {
+   "obj": "epi:sense:causal-inference",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:causal-inference",
+   "q": 786469,
+   "dataXref": "65913 917518"
+  },
+  {
+   "obj": "epi:sense:induction",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:induction",
+   "q": 786463,
+   "data": "epi:sense:induction"
+  },
+  {
+   "obj": "epi:sense:induction",
+   "q": 786464,
+   "data": "归纳"
+  },
+  {
+   "obj": "epi:sense:induction",
+   "q": 786465,
+   "data": "induction"
+  },
+  {
+   "obj": "epi:sense:induction",
+   "q": 786466,
+   "data": "从已观察事例推向未观察事例的推理形式。"
+  },
+  {
+   "obj": "epi:sense:induction",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:induction",
+   "q": 786469,
+   "dataXref": "65913 917518"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786463,
+   "data": "epi:pos:tabula-rasa"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786464,
+   "data": "白板论"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786465,
+   "data": "mind as blank slate"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786466,
+   "data": "一切观念源于经验；反对天赋观念。"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786472,
+   "dataSI": "epi:person:locke"
+  },
+  {
+   "obj": "epi:pos:tabula-rasa",
+   "q": 786474,
+   "dataSI": "epi:pos:innate-opp"
+  },
+  {
+   "obj": "epi:prop:esse-p",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:esse-p",
+   "q": 786463,
+   "data": "epi:prop:esse-p"
+  },
+  {
+   "obj": "epi:prop:esse-p",
+   "q": 786464,
+   "data": "被感知是感性事物存在的全部含义"
+  },
+  {
+   "obj": "epi:prop:esse-p",
+   "q": 786465,
+   "data": "esse est percipi"
+  },
+  {
+   "obj": "epi:prop:esse-p",
+   "q": 786466,
+   "data": "贝克莱核心命题。"
+  },
+  {
+   "obj": "epi:prop:esse-p",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:esse-c",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:esse-c",
+   "q": 786463,
+   "data": "epi:prop:esse-c"
+  },
+  {
+   "obj": "epi:prop:esse-c",
+   "q": 786464,
+   "data": "无物质实体承担感性性质"
+  },
+  {
+   "obj": "epi:prop:esse-c",
+   "q": 786465,
+   "data": "no material substratum needed"
+  },
+  {
+   "obj": "epi:prop:esse-c",
+   "q": 786466,
+   "data": "贝克莱对物质实体的拒斥。"
+  },
+  {
+   "obj": "epi:prop:esse-c",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:esse-percipi",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:esse-percipi",
+   "q": 786463,
+   "data": "epi:pos:esse-percipi"
+  },
+  {
+   "obj": "epi:pos:esse-percipi",
+   "q": 786464,
+   "data": "存在即被感知"
+  },
+  {
+   "obj": "epi:pos:esse-percipi",
+   "q": 786465,
+   "data": "esse est percipi"
+  },
+  {
+   "obj": "epi:pos:esse-percipi",
+   "q": 786466,
+   "data": "感性事物的存在即其被感知；否认物质实体。"
+  },
+  {
+   "obj": "epi:pos:esse-percipi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:esse-percipi",
+   "q": 786472,
+   "dataSI": "epi:person:berkeley"
+  },
+  {
+   "obj": "epi:pos:impression-origin",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:impression-origin",
+   "q": 786463,
+   "data": "epi:pos:impression-origin"
+  },
+  {
+   "obj": "epi:pos:impression-origin",
+   "q": 786464,
+   "data": "观念源于印象"
+  },
+  {
+   "obj": "epi:pos:impression-origin",
+   "q": 786465,
+   "data": "ideas copy impressions"
+  },
+  {
+   "obj": "epi:pos:impression-origin",
+   "q": 786466,
+   "data": "休谟：一切观念皆可追溯到在先的印象。"
+  },
+  {
+   "obj": "epi:pos:impression-origin",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:impression-origin",
+   "q": 786472,
+   "dataXref": "65796 851974"
+  },
+  {
+   "obj": "epi:pos:induction-skepticism",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:induction-skepticism",
+   "q": 786463,
+   "data": "epi:pos:induction-skepticism"
+  },
+  {
+   "obj": "epi:pos:induction-skepticism",
+   "q": 786464,
+   "data": "归纳问题"
+  },
+  {
+   "obj": "epi:pos:induction-skepticism",
+   "q": 786465,
+   "data": "problem of induction"
+  },
+  {
+   "obj": "epi:pos:induction-skepticism",
+   "q": 786466,
+   "data": "归纳推理无法由理性或经验非循环地证成；因果推断基于习惯而非洞见必然性。"
+  },
+  {
+   "obj": "epi:pos:induction-skepticism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:induction-skepticism",
+   "q": 786472,
+   "dataXref": "65796 851974"
+  },
+  {
+   "obj": "epi:pos:innate-opp",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:innate-opp",
+   "q": 786463,
+   "data": "epi:pos:innate-opp"
+  },
+  {
+   "obj": "epi:pos:innate-opp",
+   "q": 786464,
+   "data": "对天赋观念论的经验主义拒斥"
+  },
+  {
+   "obj": "epi:pos:innate-opp",
+   "q": 786465,
+   "data": "empiricist denial of innate ideas"
+  },
+  {
+   "obj": "epi:pos:innate-opp",
+   "q": 786466,
+   "data": "经验主义各派以不同方式否认天赋观念。"
+  },
+  {
+   "obj": "epi:pos:innate-opp",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:innate-opp",
+   "q": 786472,
+   "dataSI": "epi:person:locke"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786463,
+   "data": "epi:arg:esse"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786464,
+   "data": "存在即被感知论证"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786465,
+   "data": "esse est percipi argument"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786466,
+   "data": "由感性性质不可离知存在推出无需物质基底。"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786481,
+   "dataSI": "epi:prop:esse-p"
+  },
+  {
+   "obj": "epi:arg:esse",
+   "q": 786482,
+   "dataSI": "epi:prop:esse-c"
+  }
+ ]
+}

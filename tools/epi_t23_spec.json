@@ -1,0 +1,645 @@
+{
+ "lib": {
+  "name": "认识论佛教知识库",
+  "folder": "..\\..\\KRS\\Epi_Buddhist_KRS",
+  "offset": 1441792
+ },
+ "objects": [
+  {
+   "id": "epi:trad:madhyamaka",
+   "name": "epi:trad:madhyamaka"
+  },
+  {
+   "id": "epi:trad:yogacara",
+   "name": "epi:trad:yogacara"
+  },
+  {
+   "id": "epi:trad:pramanavada",
+   "name": "epi:trad:pramanavada"
+  },
+  {
+   "id": "epi:trad:tibetan",
+   "name": "epi:trad:tibetan"
+  },
+  {
+   "id": "epi:person:nagarjuna",
+   "name": "epi:person:nagarjuna"
+  },
+  {
+   "id": "epi:person:vasubandhu",
+   "name": "epi:person:vasubandhu"
+  },
+  {
+   "id": "epi:person:dignaga",
+   "name": "epi:person:dignaga"
+  },
+  {
+   "id": "epi:person:dharmakirti",
+   "name": "epi:person:dharmakirti"
+  },
+  {
+   "id": "epi:sense:pramana-b",
+   "name": "epi:sense:pramana-b"
+  },
+  {
+   "id": "epi:sense:pratyaksa-b",
+   "name": "epi:sense:pratyaksa-b"
+  },
+  {
+   "id": "epi:sense:svasamvitti",
+   "name": "epi:sense:svasamvitti"
+  },
+  {
+   "id": "epi:sense:apoha",
+   "name": "epi:sense:apoha"
+  },
+  {
+   "id": "epi:sense:two-truths",
+   "name": "epi:sense:two-truths"
+  },
+  {
+   "id": "epi:pos:two-pramanas",
+   "name": "epi:pos:two-pramanas"
+  },
+  {
+   "id": "epi:pos:svasamvitti",
+   "name": "epi:pos:svasamvitti"
+  },
+  {
+   "id": "epi:pos:two-truths",
+   "name": "epi:pos:two-truths"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:trad:madhyamaka",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:madhyamaka",
+   "q": 786463,
+   "data": "epi:trad:madhyamaka"
+  },
+  {
+   "obj": "epi:trad:madhyamaka",
+   "q": 786464,
+   "data": "中观"
+  },
+  {
+   "obj": "epi:trad:madhyamaka",
+   "q": 786465,
+   "data": "Madhyamaka"
+  },
+  {
+   "obj": "epi:trad:madhyamaka",
+   "q": 786466,
+   "data": "龙树一系；二谛与缘起视角下的认识问题。"
+  },
+  {
+   "obj": "epi:trad:madhyamaka",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:trad:yogacara",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:yogacara",
+   "q": 786463,
+   "data": "epi:trad:yogacara"
+  },
+  {
+   "obj": "epi:trad:yogacara",
+   "q": 786464,
+   "data": "瑜伽行"
+  },
+  {
+   "obj": "epi:trad:yogacara",
+   "q": 786465,
+   "data": "Yogācāra"
+  },
+  {
+   "obj": "epi:trad:yogacara",
+   "q": 786466,
+   "data": "世亲一系；识、自证与所认识对象的构造。"
+  },
+  {
+   "obj": "epi:trad:yogacara",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:trad:pramanavada",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:pramanavada",
+   "q": 786463,
+   "data": "epi:trad:pramanavada"
+  },
+  {
+   "obj": "epi:trad:pramanavada",
+   "q": 786464,
+   "data": "量论学派"
+  },
+  {
+   "obj": "epi:trad:pramanavada",
+   "q": 786465,
+   "data": "Pramāṇavāda"
+  },
+  {
+   "obj": "epi:trad:pramanavada",
+   "q": 786466,
+   "data": "陈那—法称一系；现量/比量、自证与遮诠。"
+  },
+  {
+   "obj": "epi:trad:pramanavada",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:trad:tibetan",
+   "q": 786462,
+   "dataXref": "65791 786444"
+  },
+  {
+   "obj": "epi:trad:tibetan",
+   "q": 786463,
+   "data": "epi:trad:tibetan"
+  },
+  {
+   "obj": "epi:trad:tibetan",
+   "q": 786464,
+   "data": "藏传量学"
+  },
+  {
+   "obj": "epi:trad:tibetan",
+   "q": 786465,
+   "data": "Tibetan pramāṇa tradition"
+  },
+  {
+   "obj": "epi:trad:tibetan",
+   "q": 786466,
+   "data": "藏地对法称量论的诠释与争论。"
+  },
+  {
+   "obj": "epi:trad:tibetan",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:nagarjuna",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:nagarjuna",
+   "q": 786463,
+   "data": "epi:person:nagarjuna"
+  },
+  {
+   "obj": "epi:person:nagarjuna",
+   "q": 786464,
+   "data": "龙树"
+  },
+  {
+   "obj": "epi:person:nagarjuna",
+   "q": 786465,
+   "data": "Nāgārjuna"
+  },
+  {
+   "obj": "epi:person:nagarjuna",
+   "q": 786466,
+   "data": "中观开宗；缘起性空。"
+  },
+  {
+   "obj": "epi:person:nagarjuna",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:vasubandhu",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:vasubandhu",
+   "q": 786463,
+   "data": "epi:person:vasubandhu"
+  },
+  {
+   "obj": "epi:person:vasubandhu",
+   "q": 786464,
+   "data": "世亲"
+  },
+  {
+   "obj": "epi:person:vasubandhu",
+   "q": 786465,
+   "data": "Vasubandhu"
+  },
+  {
+   "obj": "epi:person:vasubandhu",
+   "q": 786466,
+   "data": "瑜伽行派要师。"
+  },
+  {
+   "obj": "epi:person:vasubandhu",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:dignaga",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:dignaga",
+   "q": 786463,
+   "data": "epi:person:dignaga"
+  },
+  {
+   "obj": "epi:person:dignaga",
+   "q": 786464,
+   "data": "陈那"
+  },
+  {
+   "obj": "epi:person:dignaga",
+   "q": 786465,
+   "data": "Dignāga"
+  },
+  {
+   "obj": "epi:person:dignaga",
+   "q": 786466,
+   "data": "量论奠基；集量论。"
+  },
+  {
+   "obj": "epi:person:dignaga",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:dharmakirti",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:dharmakirti",
+   "q": 786463,
+   "data": "epi:person:dharmakirti"
+  },
+  {
+   "obj": "epi:person:dharmakirti",
+   "q": 786464,
+   "data": "法称"
+  },
+  {
+   "obj": "epi:person:dharmakirti",
+   "q": 786465,
+   "data": "Dharmakīrti"
+  },
+  {
+   "obj": "epi:person:dharmakirti",
+   "q": 786466,
+   "data": "量评释论诸品；佛教认识论体系化。"
+  },
+  {
+   "obj": "epi:person:dharmakirti",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786463,
+   "data": "epi:sense:pramana-b"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786464,
+   "data": "量"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786465,
+   "data": "pramāṇa"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786466,
+   "data": "佛教量论：量者不欺诳之识，指向未曾认识之对象。"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786469,
+   "dataXref": "65913 917531"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786467,
+   "data": "pramāṇa"
+  },
+  {
+   "obj": "epi:sense:pramana-b",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786463,
+   "data": "epi:sense:pratyaksa-b"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786464,
+   "data": "现量"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786465,
+   "data": "pratyakṣa"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786466,
+   "data": "离分别、无错乱之直接认识（法称定义）。"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786469,
+   "dataXref": "65913 917532"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786467,
+   "data": "pratyakṣa"
+  },
+  {
+   "obj": "epi:sense:pratyaksa-b",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786463,
+   "data": "epi:sense:svasamvitti"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786464,
+   "data": "自证"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786465,
+   "data": "svasamvitti"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786466,
+   "data": "识自体同时自明：认识与自知不二。"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786467,
+   "data": "svasamvitti"
+  },
+  {
+   "obj": "epi:sense:svasamvitti",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786463,
+   "data": "epi:sense:apoha"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786464,
+   "data": "遮诠"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786465,
+   "data": "apoha"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786466,
+   "data": "概念依排除他者而得义，不直指实在个体。"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786467,
+   "data": "anyāpoha"
+  },
+  {
+   "obj": "epi:sense:apoha",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786463,
+   "data": "epi:sense:two-truths"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786464,
+   "data": "二谛"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786465,
+   "data": "two truths"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786466,
+   "data": "世俗谛与胜义谛的区分；不同传统释义不同。"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786469,
+   "dataXref": "65913 917516"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786467,
+   "data": "satya-dvaya"
+  },
+  {
+   "obj": "epi:sense:two-truths",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786463,
+   "data": "epi:pos:two-pramanas"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786464,
+   "data": "二量说"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786465,
+   "data": "only two pramāṇas"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786466,
+   "data": "陈那—法称：唯现量与比量为量，喻量并入比量、声量同。（与正理四量说对立）"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786472,
+   "dataSI": "epi:person:dignaga"
+  },
+  {
+   "obj": "epi:pos:two-pramanas",
+   "q": 786472,
+   "dataSI": "epi:person:dharmakirti"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786463,
+   "data": "epi:pos:svasamvitti"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786464,
+   "data": "自证说"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786465,
+   "data": "self-awareness (svasamvitti)"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786466,
+   "data": "每识必带自知之相，不然认识不能成立记忆与作用。"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786472,
+   "dataSI": "epi:person:dignaga"
+  },
+  {
+   "obj": "epi:pos:svasamvitti",
+   "q": 786472,
+   "dataSI": "epi:person:dharmakirti"
+  },
+  {
+   "obj": "epi:pos:two-truths",
+   "q": 786462,
+   "dataXref": "65791 786447"
+  },
+  {
+   "obj": "epi:pos:two-truths",
+   "q": 786463,
+   "data": "epi:pos:two-truths"
+  },
+  {
+   "obj": "epi:pos:two-truths",
+   "q": 786464,
+   "data": "依二谛说法"
+  },
+  {
+   "obj": "epi:pos:two-truths",
+   "q": 786465,
+   "data": "teaching relies on two truths"
+  },
+  {
+   "obj": "epi:pos:two-truths",
+   "q": 786466,
+   "data": "龙树：不依世俗谛不得说胜义；对“一切法空”作层次化理解。"
+  },
+  {
+   "obj": "epi:pos:two-truths",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:pos:two-truths",
+   "q": 786472,
+   "dataSI": "epi:person:nagarjuna"
+  }
+ ]
+}
