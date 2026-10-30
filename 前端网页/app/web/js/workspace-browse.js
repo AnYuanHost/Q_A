@@ -22,6 +22,10 @@
   let objDetail = null;   // 当前选中对象的 {si,name,pairs:[{q,m:{t,v}}]}
   let mtCache = new Map(); // 质性SI→质料类型码（MaterialType_KRS 标注查询缓存）
   let editIdx = -1;       // 正在编辑的属性行（-1 无 / 索引 / 'new'）
+  let depView = false;    // 依赖关系视图开关（视图按钮切换，右侧区域绘制）
+  let siNames = new Map();   // SI→中文名（当前详情批次解析结果）
+  let siNameCache = new Map(); // SI→名称（跨详情缓存；''=未解析）
+  let segCtxCache = new Map(); // 段(高16位)→语境SI（定位跨库SI所属库）
 
   async function svcCall(op, params) {
     const r = await fetch('/api/v1/svc', {
@@ -54,7 +58,8 @@
       '  <div class="intent-col">' +
       '    <div class="intent-toolbar"><span class="ide-hint" id="br-stat">知识库</span>' +
       '      <button class="ws-btn ws-btn-small" id="br-new">新建</button>' +
-      '      <button class="ws-btn ws-btn-small" id="br-refresh">刷新</button></div>' +
+      '      <button class="ws-btn ws-btn-small" id="br-refresh">刷新</button>' +
+      '      <button class="ws-btn ws-btn-small" id="br-depview" title="知识库依赖关系图">视图</button></div>' +
       '    <div class="ide-list" id="br-bases" style="max-height:none"></div>' +
       '  </div>' +
       '  <div class="intent-col">' +
@@ -69,6 +74,7 @@
       '  </div>' +
       '</div>';
     root.querySelector('#br-refresh').addEventListener('click', load);
+    root.querySelector('#br-depview').addEventListener('click', () => { depView = !depView; renderDetail(); });
     root.querySelector('#br-new').addEventListener('click', kbCreate);
     root.querySelector('#br-obj-new').addEventListener('click', objCreate);
     root.querySelector('#br-obj-q').addEventListener('input', renderObjects);
@@ -213,9 +219,124 @@
     return slotText(m);
   }
 
+  /* ── 依赖关系视图（右侧区域，视图按钮开合） ── */
+
+  function depGraphSVG() {
+    const reg = bases.filter((b) => b.registered && b.entry != null);
+    if (!reg.length) return '<div class="ide-item ide-empty">无已登记知识库</div>';
+    const byId = new Map(reg.map((b) => [Number(b.entry), b]));
+    // 拓扑深度分层：depends 指向被依赖库；层 0=无依赖（底座），向右递增
+    const memo = new Map();
+    const depth = (b) => {
+      const id = Number(b.entry);
+      if (memo.has(id)) return memo.get(id);
+      memo.set(id, 0);
+      const deps = (b.depends || []).map(Number).filter((x) => byId.has(x));
+      const d = deps.length ? 1 + Math.max(...deps.map((x) => depth(byId.get(x)))) : 0;
+      memo.set(id, d);
+      return d;
+    };
+    reg.forEach(depth);
+    const layers = new Map();
+    reg.forEach((b) => {
+      const d = memo.get(Number(b.entry));
+      if (!layers.has(d)) layers.set(d, []);
+      layers.get(d).push(b);
+    });
+    const W = 150, H = 30, GX = 46, GY = 14;
+    const maxDepth = Math.max(...layers.keys());
+    const maxRows = Math.max(...[...layers.values()].map((l) => l.length));
+    const pos = new Map();
+    [...layers.entries()].forEach(([d, arr]) => {
+      arr.sort((a, b2) => String(a.name || '').localeCompare(String(b2.name || ''), 'zh'));
+      arr.forEach((b, i) => pos.set(Number(b.entry), {
+        x: d * (W + GX), y: i * (H + GY) + (maxRows - arr.length) * (H + GY) / 2 }));
+    });
+    const svgW = (maxDepth + 1) * (W + GX) + 10;
+    const svgH = maxRows * (H + GY) + 10;
+    let out = `<svg width="${svgW}" height="${svgH}" style="display:block">` +
+      '<defs><marker id="br-arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+      '<path d="M0,0 L10,5 L0,10 z" fill="#8a97a8"/></marker></defs>';
+    reg.forEach((b) => {
+      const p = pos.get(Number(b.entry));
+      (b.depends || []).map(Number).forEach((dep) => {
+        const t = pos.get(dep);
+        if (!t) return;
+        out += `<line x1="${p.x}" y1="${p.y + H / 2}" x2="${t.x + W}" y2="${t.y + H / 2}"` +
+          ` stroke="#8a97a8" stroke-width="1.2" marker-end="url(#br-arw)"/>`;
+      });
+    });
+    reg.forEach((b) => {
+      const p = pos.get(Number(b.entry));
+      const dim = b.mounted ? '' : ' opacity="0.45"';
+      const nm = String(b.name || b.dir || b.entry);
+      out += `<g${dim}><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="5"` +
+        ` fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567"/>` +
+        `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#dfe7ee" font-size="11"` +
+        ` text-anchor="middle">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}<title>${esc(nm)} (entry ${b.entry})</title></text></g>`;
+    });
+    return out + '</svg>';
+  }
+
+  function renderDepView(box) {
+    box.innerHTML =
+      '<div class="ide-stat">知识库依赖视图 · 箭头指向被依赖库 · 半透=未挂载</div>' +
+      `<div style="flex:1;min-height:0;overflow:auto;padding:8px">${depGraphSVG()}</div>`;
+  }
+
+  /* ── 跨库 SI 名称解析：段→语境缓存 + 全库扫描兜底 ── */
+
+  async function resolveSiName(si) {
+    si = Number(si);
+    if (siNameCache.has(si)) return siNameCache.get(si);
+    const hit = curEntries.find((e) => Number(e.id) === si);
+    if (hit && hit.name) { siNameCache.set(si, hit.name); return hit.name; }
+    const seg = si & 0xFFFF0000;
+    const tryCtx = async (ctx) => {
+      try {
+        const r = await svcCall('kbase.object', { context: ctx, si });
+        const nm = r.payload && r.payload.name;
+        if (nm) { segCtxCache.set(seg, ctx); siNameCache.set(si, nm); return nm; }
+      } catch (_) { }
+      return null;
+    };
+    if (segCtxCache.has(seg)) {
+      const n = await tryCtx(segCtxCache.get(seg));
+      if (n) return n;
+    }
+    for (const b of bases) {
+      if (!b.mounted || b.context == null) continue;
+      const n = await tryCtx(b.context);
+      if (n) return n;
+    }
+    siNameCache.set(si, '');
+    return '';
+  }
+
+  async function resolvePairNames() {
+    siNames = new Map();
+    const sis = new Set();
+    ((objDetail && objDetail.pairs) || []).forEach((p) => {
+      if (Number(p.q) > 0) sis.add(Number(p.q));
+      if (p.m && p.m.t === 'si' && Number(p.m.v) > 0) sis.add(Number(p.m.v));
+    });
+    await Promise.all([...sis].map(async (si) => siNames.set(si, await resolveSiName(si))));
+  }
+
+  function siDisp(v) {
+    const nm = siNames.get(Number(v));
+    return nm ? `${nm} (SI ${v})` : `SI ${v}`;
+  }
+
+  function qDisp(q) {
+    const nm = siNames.get(Number(q));
+    return nm ? `q ${q}·${nm}` : `q ${q}`;
+  }
+
   function renderDetail() {
     const box = $('#br-detail');
     if (!box) return;
+    if (depView) { renderDepView(box); return; }
     if (!selBase) { box.innerHTML = '<div class="ide-hint">选择左侧知识库</div>'; return; }
     if (selEntry) {
       const canEdit = !!(selBase.registered && selBase.mounted);
@@ -229,7 +350,7 @@
             `<u class="kb-op" id="br-pe-save">保存</u><u class="kb-op" id="br-pe-cancel">取消</u></span></div>`;
         }
         return `<div class="ide-item${canEdit ? ' br-prop' : ''}"${canEdit ? ` data-pi="${i}"` : ''}>` +
-          `<b>q ${esc(p.q)}</b><span>${esc(slotTextT(p.q, p.m))}` +
+          `<b>${esc(qDisp(p.q))}</b><span>${esc(p.m && p.m.t === 'si' ? siDisp(p.m.v) : slotTextT(p.q, p.m))}` +
           (canEdit ? ` <u class="kb-op" data-del-prop data-q="${esc(p.q)}">移除</u>` : '') + `</span></div>`;
       };
       const rows = pairs.map((p, i) => propRow(i, p)).join('') +
@@ -291,6 +412,7 @@
           mtCache.set(q, tq && tq.payload ? Number(tq.payload.type) || 0 : 0);
         } catch (_) { mtCache.set(q, 0); }
       }));
+      await resolvePairNames();
     }
     renderDetail();
   }
@@ -429,6 +551,7 @@
       bases = dirs.map((d) => {
         const hit = reg.find((x) => Number(x.id) === Number(d.entry));
         return { ...d, context: hit ? hit.context : null, objects: hit ? hit.objects : 0,
+          depends: hit && hit.depends ? hit.depends : [],
           mounted: hit ? !!hit.mounted : d.mounted,
           system: hit ? !!hit.system : ['Bootstrap_KRS','Constant_KRS','Service_KRS','Context_KRS','Workshop_KRS','Assist_KRS','MaterialType_KRS','KRS_Base'].includes(d.dir) };
       });
