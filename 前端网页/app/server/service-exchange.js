@@ -231,6 +231,9 @@ function createClient(opts = {}) {
    * 在跑的 daemon 绝不重复拉起（双 daemon 会竞争认领同一交换目录）。 */
   function ensureDaemon() {
     const exe = exePath();
+    // 拉起锁：spawn 后进程对 Get-CimInstance 有数秒可见性滞后，
+    // 并发 ensureDaemon 可能双双看到 0 实例而重复拉起——10s 内已拉起即跳过。
+    if (Date.now() - spawnedAt < 10000) return false;
     const pids = daemonPids();
     if (pids.length > 1) {
       // 已有多个 daemon 竞争同一交换目录：只留最早启动的，其余结束
