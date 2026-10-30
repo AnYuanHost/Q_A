@@ -234,6 +234,7 @@ function createClient(opts = {}) {
       const { spawn } = require('child_process');
       const p = spawn(exe, spawnArgs, { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
       p.unref();
+      spawnedAt = Date.now();
       return true;
     } catch { return false; }
   }
@@ -257,6 +258,21 @@ function createClient(opts = {}) {
   let hungStrikes = 0;
   let heavyInFlight = 0;
   let recycling = null;
+  let spawnedAt = 0;   // 最近一次拉起时刻：内核初始化 ~15-40s，宽限期内不计僵死
+  let watchdog = null;
+
+  /* 看门狗：daemon 崩溃若在"用户下一次请求"时才被发现，该请求要陪跑整个
+   * 内核初始化（15-40s）。周期性探测进程存在性、缺失即预拉起（受 60s 启动
+   * 宽限约束防崩溃循环），让询问落到已就绪的 daemon 上。 */
+  function startWatchdog(intervalMs = 15000) {
+    if (watchdog) return;
+    watchdog = setInterval(() => {
+      try {
+        if (!daemonRunning() && Date.now() - spawnedAt > 60000) ensureDaemon();
+      } catch { }
+    }, intervalMs);
+    if (watchdog.unref) watchdog.unref();
+  }
 
   async function recycleDaemon() {
     if (recycling) return recycling;
@@ -323,8 +339,9 @@ function createClient(opts = {}) {
       return r;
     } catch (e) {
       if (daemonRunning()) {
-        // daemon 在跑但不应答：累计僵死计数，达阈回收后原请求重试一次
-        if (!heavy && heavyInFlight === 0) hungStrikes++;
+        // daemon 在跑但不应答：累计僵死计数，达阈回收后原请求重试一次；
+        // 拉起后 60s 为内核初始化宽限期——此时不认领属正常，不计僵死防误杀
+        if (!heavy && heavyInFlight === 0 && Date.now() - spawnedAt > 60000) hungStrikes++;
         if (hungStrikes >= 3 && !callOpts.noSpawn && await recycleDaemon()) {
           return await requestOnce(op, params, timeout);
         }
@@ -355,7 +372,7 @@ function createClient(opts = {}) {
   }
 
   return {
-    call, requestOnce, configure, ensureDaemon, stopDaemon, daemonRunning, daemonPids,
+    call, requestOnce, configure, ensureDaemon, stopDaemon, daemonRunning, daemonPids, startWatchdog,
     get exchangeDir() { return exchangeDir; },
     get exePath() { return exePath(); },
   };
@@ -366,6 +383,8 @@ const main = createClient({
   dir: process.env.SERVICE_EXCHANGE_DIR || DEFAULT_DIR,
   timeoutMs: Number(process.env.SERVICE_TIMEOUT_MS || 5000),
 });
+// 主 daemon 默认开启看门狗（SERVICE_WATCHDOG=off 关闭；沙盒客户端不随主看门狗）
+if (process.env.SERVICE_WATCHDOG !== 'off') main.startWatchdog();
 
 module.exports = {
   call: main.call,

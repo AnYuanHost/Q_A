@@ -581,6 +581,9 @@ async function selectKb(id) {
     if (KB.current !== id) return; // 快速连点时丢弃过期响应
     KB.detail = d;
     KB.entries = d.entries || [];
+    // 本库名表并入全局缓存：访问过的库其对象名对跨库 ghost 解析直接可用
+    if (d.names) for (const [si, nm] of Object.entries(d.names))
+      if (nm && !KB_SI_NAME_CACHE.has(Number(si))) KB_SI_NAME_CACHE.set(Number(si), nm);
     const edgeNote = d.stats && d.stats.edges ? ` · ${d.stats.edges} 条引用` : '';
     $('#kb-title').textContent = `${d.name} — ${KB.entries.length} 项${edgeNote}`;
   } catch (e) {

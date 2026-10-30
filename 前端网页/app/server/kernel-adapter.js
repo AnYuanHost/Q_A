@@ -53,6 +53,11 @@ const startedAt = Date.now();
  * 关闭：环境变量 QA_NO_CACHE=1；调 TTL：QA_CACHE_TTL_MS。
  */
 const _cache = new Map();
+
+/* 内核知识库实回应答缓存：daemon 僵死/重启/抖动的瞬时窗口内，
+ * svc 失败的请求回落到最后一次成功数据（stale 标记），
+ * 而不是落到静态扫描给出误导性的「知识库不存在」404。 */
+const KB_LIVE = { list: null, listAt: 0, details: new Map() };
 const sandboxClients = new Map();   // sandboxId -> service-exchange 客户端
 const CACHE_TTL_MS = Number(process.env.QA_CACHE_TTL_MS || 3000);
 const CACHE_OFF = process.env.QA_NO_CACHE === '1';
@@ -632,9 +637,9 @@ const adapter = {
     //    {id:登记SI, name:ShowStream, kind, mounted, context:语境SI, depends:[SI]}
     try {
       const svc = require('./service-exchange');
-      const r = await svc.call('kbase.list', {}, { timeoutMs: 1500 });
+      const r = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
       if (r && r.ok && Array.isArray(r.payload) && r.payload.length) {
-        return r.payload.map((b) => ({
+        const rows = r.payload.map((b) => ({
           source: 'kernel',
           // 内核语境无目录路径——计数/体积来自 SubEES 页遍历统计（objects/totalSize）
           path: b.mounted ? `context:${b.context}` : '',
@@ -642,8 +647,13 @@ const adapter = {
           totalSize: b.totalSize || 0,
           ...b,
         }));
+        KB_LIVE.list = rows; KB_LIVE.listAt = Date.now();
+        return rows;
       }
-    } catch { /* 服务未运行 → 静态扫描兜底 */ }
+    } catch { /* 服务未运行 → 陈旧缓存 → 静态扫描兜底 */ }
+    // 陈旧缓存兜底：内核库 id 在静态扫描中不存在，直接回落必 404——
+    // 最近一次成功应答可让前端在 daemon 抖动/重启期间照常显示。
+    if (KB_LIVE.list) return KB_LIVE.list.map((b) => ({ ...b, stale: true }));
     return ttlCache('kbases', () =>
       buildKnowledgeBases().filter((b) => b.kind === 'units')
         .map(({ dirRel, ...b }) => ({ source: 'mock', ...b })));
@@ -661,12 +671,12 @@ const adapter = {
     // ① 内核服务：id 为登记SI数字 → kbase.list 定位语境 → kbase.objects 枚举语境对象
     try {
       const svc = require('./service-exchange');
-      const lr = await svc.call('kbase.list', {}, { timeoutMs: 2000 });
+      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
       const hit = (lr && lr.ok ? lr.payload : []).find((b) => String(b.id) === String(id));
       if (hit) {
         let objects = [];
         if (hit.mounted && hit.context != null) {
-          const or_ = await svc.call('kbase.objects', { context: hit.context }, { timeoutMs: 5000 });
+          const or_ = await svc.call('kbase.objects', { context: hit.context }, { timeoutMs: 12000 });
           if (or_ && or_.ok && Array.isArray(or_.payload)) objects = or_.payload;
         }
         const entries = objects.map((o) => ({
@@ -680,7 +690,7 @@ const adapter = {
           size: o.size || 0,
           refs: o.refs || [],
         }));
-        return {
+        const data = {
           id: String(hit.id),
           name: hit.name,
           kind: hit.kind,
@@ -693,8 +703,17 @@ const adapter = {
           context: hit.context,
           depends: hit.depends || [],
         };
+        KB_LIVE.details.set(String(id), { at: Date.now(), data });
+        return data;
       }
-    } catch { /* 服务未运行 → 静态扫描兜底 */ }
+    } catch { /* 服务未运行 → 陈旧缓存 → 静态扫描兜底 */ }
+    // 陈旧详情兜底：daemon 抖动/重启期间照常渲染（数据可能滞后）
+    const stale = KB_LIVE.details.get(String(id));
+    if (stale) return { ...stale.data, stale: true };
+    // 该 id 属于已知内核库但无缓存详情 → 明确报"暂不可用"而非误导性"不存在"
+    if (KB_LIVE.list && KB_LIVE.list.some((b) => String(b.id) === String(id))) {
+      const e = new Error(`内核服务暂不可用，知识库 ${id} 请稍后重试`); e.code = 503; throw e;
+    }
     return ttlCache('kbase:' + id, () => {
       const b = buildKnowledgeBases().find((x) => x.id === id && x.kind === 'units');
       if (!b) { const e = new Error(`知识库 ${id} 不存在`); e.code = 404; throw e; }
