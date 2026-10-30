@@ -595,7 +595,7 @@ function buildKbGraph(entries) {
       const t = String(r);
       if (t === String(e.id)) continue;
       if (!byId.has(t)) {
-        const gname = names[t] || null;
+        const gname = names[t] || KB_SI_NAME_CACHE.get(Number(t)) || null;
         const ghost = {
           id: t, label: gname || t, kind: 'ghost',
           // 数字引用仍可点出详情（跨库超索引）
@@ -610,11 +610,19 @@ function buildKbGraph(entries) {
   return { nodes, edges };
 }
 
-/** 图谱模式：力导向知识图谱（FlowDraw.forceGraph） */
-function paintKbGraph() {
+/** 图谱模式：力导向知识图谱（FlowDraw.forceGraph）
+ *  跨库 ghost 节点先经 svc 桥解析 ShowStream 名再绘制（数小，批量并发）。 */
+async function paintKbGraph() {
   const canvas = $('#kb-canvas');
   const note = $('#kb-graph-note');
   const ctx = canvas.getContext('2d');
+  // ghost SI 预解析：本库 names 覆盖不到的外部引用，逐个问 daemon
+  const ghosts = new Set();
+  const ids = new Set(KB.entries.map((e) => String(e.id)));
+  for (const e of KB.entries)
+    for (const r of e.refs || [])
+      if (!ids.has(String(r)) && /^\d+$/.test(String(r))) ghosts.add(Number(r));
+  await Promise.all([...ghosts].map((si) => kbResolveSiName(si)));
   const { nodes, edges } = buildKbGraph(KB.entries);
   if (!nodes.length) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
