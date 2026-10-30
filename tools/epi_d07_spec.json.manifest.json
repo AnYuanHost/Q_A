@@ -1,12 +1,28 @@
 {
  "entry": 65973,
- "context": 24,
+ "context": 23,
  "offset": 1703936,
  "si": {
   "entry": 65973,
   "context": 24,
   "offset": 1703936,
   "si": {
+   "entry": 65973,
+   "context": 24,
+   "offset": 1703936,
+   "si": {
+    "epi:person:quine": 1703942,
+    "epi:sense:naturalized": 1703943,
+    "epi:sense:evolutionary": 1703944,
+    "epi:sense:embodied": 1703945,
+    "epi:sense:enactive": 1703946,
+    "epi:sense:xphi": 1703947,
+    "epi:pos:naturalized": 1703948,
+    "epi:pos:evolutionary": 1703949,
+    "epi:pos:embodied": 1703950,
+    "epi:pos:xphi": 1703951,
+    "epi:cap:naturalized": 1703952
+   },
    "epi:person:quine": 1703942,
    "epi:sense:naturalized": 1703943,
    "epi:sense:evolutionary": 1703944,

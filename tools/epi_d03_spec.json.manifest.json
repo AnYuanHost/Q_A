@@ -1,12 +1,28 @@
 {
  "entry": 65967,
- "context": 23,
+ "context": 22,
  "offset": 1638400,
  "si": {
   "entry": 65967,
   "context": 23,
   "offset": 1638400,
   "si": {
+   "entry": 65967,
+   "context": 23,
+   "offset": 1638400,
+   "si": {
+    "epi:sense:perception-d": 1638406,
+    "epi:sense:memory-d": 1638407,
+    "epi:sense:introspection-d": 1638408,
+    "epi:sense:testimony-d": 1638409,
+    "epi:sense:apriori": 1638410,
+    "epi:pos:direct-realism": 1638411,
+    "epi:pos:representationalism": 1638412,
+    "epi:pos:disjunctivism": 1638413,
+    "epi:pos:testimony-reduction": 1638414,
+    "epi:pos:testimony-antireduction": 1638415,
+    "epi:cap:sources": 1638416
+   },
    "epi:sense:perception-d": 1638406,
    "epi:sense:memory-d": 1638407,
    "epi:sense:introspection-d": 1638408,

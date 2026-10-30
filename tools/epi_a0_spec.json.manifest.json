@@ -1,8 +1,21 @@
 {
  "entry": 65991,
- "context": 27,
+ "context": 26,
  "offset": 1900544,
  "si": {
+  "entry": 65991,
+  "context": 27,
+  "offset": 1900544,
+  "si": {
+   "epi:route:resolve-concept": 1900550,
+   "epi:route:find-position": 1900551,
+   "epi:route:trace-argument": 1900552,
+   "epi:route:compare-positions": 1900553,
+   "epi:route:assess-evidence": 1900554,
+   "epi:route:find-counter": 1900555,
+   "epi:cap:explorer": 1900556,
+   "epi:fallback:unresolved": 1900557
+  },
   "epi:route:resolve-concept": 1900550,
   "epi:route:find-position": 1900551,
   "epi:route:trace-argument": 1900552,

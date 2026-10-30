@@ -10,7 +10,7 @@ import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-B0, B1, B2, B3, Q0 = 65791, 65796, 65913, 65807, 65819
+B0, B1, B2, B3, Q0 = 65791, 65796, 65913, 65807, 65997
 
 # B0 quality SIs
 QT = dict(oftype=786462, sid=786463, dzh=786464, den=786465, doc=786466,
@@ -46,9 +46,9 @@ A3 = dict(jtb=983046, gettier=983050, agrippa=983051, dream=983052,
           smoke=983053)
 # Q0 contracts / result codes
 QQ = dict(resolve=1048582, findpos=1048583, trace=1048584, cmp=1048585,
-          assess=1048586, counter=1048588, unresolved=1048589,
-          RESOLVED=1048590, PARTIAL=1048591, NO_PROVIDER=1048592,
-          NO_MATCH=1048593, SOURCE_MISSING=1048594, AMBIGUOUS=1048595)
+          assess=1048586, counter=1048587, unresolved=1048588,
+          RESOLVED=1048589, PARTIAL=1048590, NO_PROVIDER=1048591,
+          NO_MATCH=1048592, SOURCE_MISSING=1048593, AMBIGUOUS=1048594)
 
 
 def xref(e, si):

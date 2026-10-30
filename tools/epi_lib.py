@@ -36,12 +36,23 @@ def ensure_lib(spec):
     return row['id'], row['context']
 
 
-def list_objects(context):
+def list_objects(context, by_sid=False):
     _, rows, _ = epi.call('kbase.objects', {'context': context}, verbose=False)
     out = {}
     for r in rows or []:
         if isinstance(r, dict) and r.get('name'):
             out[r['name']] = r['si']
+    if by_sid:
+        for r in rows or []:
+            if not isinstance(r, dict) or not r.get('si'):
+                continue
+            _, obj, _ = epi.call('kbase.object',
+                                 {'context': context, 'si': r['si']},
+                                 verbose=False)
+            for pr in (obj or {}).get('pairs', []):
+                m = pr.get('m') or {}
+                if pr.get('q') == 786463 and m.get('t') == 'bytes':
+                    out.setdefault(m.get('v'), r['si'])
     return out
 
 
@@ -77,7 +88,7 @@ def run(spec_path):
     entry, context = ensure_lib(spec)
     print('lib=%s entry=%s context=%s' % (spec['lib']['name'], entry, context))
 
-    existing = list_objects(context)
+    existing = list_objects(context, by_sid=True)
     manifest_path = spec_path + '.manifest.json'
     manifest = {}
     if os.path.exists(manifest_path):
@@ -111,6 +122,34 @@ def run(spec_path):
               ensure_ascii=False, indent=1)
     print('objects=%d (+%d) puts=%d manifest=%s'
           % (len(si_of), created, nput, manifest_path))
+    nloc = localize(context, entry)
+    print('localized=%d' % nloc)
+
+
+def localize(context, entry):
+    '''ShowStream 中文化：display-zh(786464) 有值者把名称槽(段基址+4)改为中文；
+    对象缺名称槽时 put 即补建。返回改写数。'''
+    _, rows, _ = epi.call('kbase.objects', {'context': context}, verbose=False)
+    n = 0
+    for r in rows or []:
+        if not isinstance(r, dict) or not r.get('si'):
+            continue
+        si = r['si']
+        _, obj, _ = epi.call('kbase.object',
+                             {'context': context, 'si': si}, verbose=False)
+        zh = None
+        for pr in (obj or {}).get('pairs', []):
+            m = pr.get('m') or {}
+            if pr.get('q') == 786464 and m.get('t') == 'bytes' and m.get('v'):
+                zh = m['v']
+        if not zh or zh == r.get('name'):
+            continue
+        ok, _, err = epi.call('kb.obj.put', {
+            'entry': entry, 'si': si,
+            'quality': (si & 0xFFFF0000) + 4, 'data': zh}, verbose=False)
+        assert ok, 'localize si=%s failed: %s' % (si, err)
+        n += 1
+    return n
 
 
 if __name__ == '__main__':
