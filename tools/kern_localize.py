@@ -61,7 +61,7 @@ def main():
             and r.get('name') in KERNEL_NAMES and r.get('context') is not None]
     done = {}
     if os.path.exists('tools/_kern_localize_done.json'):
-        done = set(json.load(open('tools/_kern_localize_done.json')))
+        done = set(int(x) for x in open('tools/_kern_localize_done.json') if x.strip())
     log = open('tools/_kern_localize_done.json', 'a')
     for r in libs:
         ctx, entry = r['context'], r['id']
