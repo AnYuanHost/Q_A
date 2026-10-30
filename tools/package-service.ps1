@@ -27,7 +27,9 @@ foreach ($exe in 'Service_Base.exe','Bootstrap_Base.exe','Constant_Base.exe','Co
 foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Context_Base.dll','Workshop_Base.dll') {
     $f = Join-Path $Root "x64\Debug\$dll"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Debug\"; Write-Host "  + $dll" } }
 Write-Host "== KRS data =="
-foreach ($d in 'KRS_Base','Service_KRS','Constant_KRS','Bootstrap_KRS','Context_KRS','Workshop_KRS','Assist_KRS','MaterialType_KRS') { Copy-Tree "KRS\$d" "KRS\$d" }
+Get-ChildItem (Join-Path $Root 'KRS') -Directory |
+  Where-Object { $_.Name -notin @('Data','Service_Exchange','Service_Exchange_Test','_snapshots','Test_KRS') } |
+  ForEach-Object { Copy-Tree "KRS\$($_.Name)" "KRS\$($_.Name)" }
 foreach ($d in 'KRS_Solution') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
 Write-Host "  + KRS\Service_Exchange (empty)"
