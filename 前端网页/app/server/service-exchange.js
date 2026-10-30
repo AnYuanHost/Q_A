@@ -273,7 +273,7 @@ function createClient(opts = {}) {
   /* 看门狗：daemon 崩溃若在"用户下一次请求"时才被发现，该请求要陪跑整个
    * 内核初始化（15-40s）。周期性探测进程存在性、缺失即预拉起（受 60s 启动
    * 宽限约束防崩溃循环），让询问落到已就绪的 daemon 上。 */
-  function startWatchdog(intervalMs = 15000) {
+  function startWatchdog(intervalMs = 8000) {
     if (watchdog) return;
     watchdog = setInterval(async () => {
       try {
@@ -285,27 +285,33 @@ function createClient(opts = {}) {
         // 条件：过了启动宽限 + 无重 op 在飞 + 无回收进行中 + 近期无成功应答
         if (Date.now() - spawnedAt <= 60000 || heavyInFlight > 0 || recycling) return;
         if (Date.now() - lastOkAt < intervalMs * 2) return;
-        // 交换目录活动指纹：文件被认领/应答即变化——区分「忙」与「挂死」，
-        // 防批量 op（epi.py 写库等分钟级串行流）期间 ping 排队超时致误杀
-        const act = () => {
-          let s = '';
-          for (const sub of ['requests', 'responses']) {
-            const d = path.join(exchangeDir, sub);
-            try { for (const n of fs.readdirSync(d)) {
-              try { s += n + ':' + fs.statSync(path.join(d, n)).mtimeMs + ';'; } catch { }
-            } } catch { }
-          }
-          return s;
-        };
-        const before = act();
-        try { await requestOnce('service.ping', {}, 3000); hungStrikes = 0; return; }
-        catch { }
-        if (act() !== before || Date.now() - lastOkAt < 4000) { hungStrikes = 0; return; }
-        hungStrikes++;
-        if (hungStrikes >= 2) await recycleDaemon();
+        // 单 tick 内定罪：ping 超时且活动指纹静止 → 再探一次；
+        // 连续两次静止（≈6-9s daemon 零活动）即回收，检测 ≤8s+~7s。
+        // 指纹变化或任一 pong 即判「忙」退出——批量 op 排队不误杀。
+        let frozen = 0;
+        for (let i = 0; i < 2; i++) {
+          const before = activitySig();
+          try { await requestOnce('service.ping', {}, 3000); return; }   // pong → 健康
+          catch { }
+          if (activitySig() !== before || Date.now() - lastOkAt < 4000) return;
+          frozen++;
+        }
+        if (frozen >= 2) await recycleDaemon();
       } catch { }
     }, intervalMs);
     if (watchdog.unref) watchdog.unref();
+  }
+
+  /** 交换目录活动指纹：文件被认领/应答即变化——区分「忙」与「挂死」 */
+  function activitySig() {
+    let s = '';
+    for (const sub of ['requests', 'responses']) {
+      const d = path.join(exchangeDir, sub);
+      try { for (const n of fs.readdirSync(d)) {
+        try { s += n + ':' + fs.statSync(path.join(d, n)).mtimeMs + ';'; } catch { }
+      } } catch { }
+    }
+    return s;
   }
 
   async function recycleDaemon() {
@@ -316,10 +322,11 @@ function createClient(opts = {}) {
         if (!ensureDaemon()) return false;
         const bootDeadline = Date.now() + 45000;
         while (Date.now() < bootDeadline) {
-          try { await requestOnce('service.ping', {}, 3000); return true; }
+          // 就绪轮询 1.5s 粒度：实测就绪 ~1.5-8s，细粒度早拿到首个 pong
+          try { await requestOnce('service.ping', {}, 1500); return true; }
           catch (_) {
             if (!daemonRunning()) break;
-            await new Promise(r => setTimeout(r, 400));
+            await new Promise(r => setTimeout(r, 300));
           }
         }
         return false;
@@ -417,8 +424,18 @@ function createClient(opts = {}) {
     if (o.timeoutMs) timeoutMs = o.timeoutMs;
   }
 
+  /** 降级状态诊断：/api/v1/status 透出回收进度供前端区分「慢」与「恢复中」 */
+  function degraded() {
+    return {
+      alive: daemonRunning(),
+      hungStrikes,
+      recycling: !!recycling,
+      spawnedAt, lastOkAt,
+    };
+  }
+
   return {
-    call, requestOnce, configure, ensureDaemon, stopDaemon, daemonRunning, daemonPids, startWatchdog,
+    call, requestOnce, configure, ensureDaemon, stopDaemon, daemonRunning, daemonPids, startWatchdog, degraded,
     get exchangeDir() { return exchangeDir; },
     get exePath() { return exePath(); },
   };

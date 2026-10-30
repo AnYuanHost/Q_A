@@ -551,6 +551,7 @@ const adapter = {
         system: '庞杂系统 Q_A 内核',
         snapshot: krsSnapshotLabel(),
         kernelAlive, kernelReply,
+        daemonDegraded: serviceExchange.main.degraded(),
         uptimeSec: Math.round((Date.now() - startedAt) / 1000),
         superIndexCount: units.length,
         solutionEntrypoint: 65576,
