@@ -143,6 +143,15 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
 - **DllElementManager 结构**：`DEM_OrderSize` 2→3，新增 `DEM_ElementCategory`（类型码槽，由 `DictionariesConstructDllElementManager` 从 IMM 拷贝、随 ToData 落盘、Release 释放）；`DllElementManagerToData`/`DataToDllElementManager`（DataTo 值域须为已 New 的空 DEM，Element 槽留空待解析）。
 - 已端到端验证（内核+2 插件库）：装填命中→桥接读得表实例 SI→Load 重建 DEM（End=1, WinDll 句柄非 0）→Save 写回（文件字节与原始一致）。
 
+### 意向性网络语义规则（知识库构建的顶层约束）
+
+- **目的**：知识库的目的 = 建立足够庞大复杂的**意向性网络**——网络由"意向性"的递归发起构成，而非对象的简单堆积。
+- **对象即质性**：意向性对象不仅被读取，更要**作为质性（quality super-index）去发起新的意向性**——一个对象的 SI 出现在其他对象的序偶左侧（质性位）即完成一次"发起"；对象↔质性角色互换正是网络链接的生成机制。评估数据建模时优先问：这个对象能否/应否作为质性被进一步引用？能链接则链接，不孤立存数据。
+- **信息归质料**：知识库存储的一切信息（文本流、数值、SI 引用、序列化数据）统一落到序偶右侧**质料**位；质性位承担语义角色/关系类型。建模惯例：质性 = "这是什么关系/属性"，质料 = "值是什么"。
+- **解析靠意向性操作族**：从库中取信息不靠旁路格式约定，而靠 `Select/Read/Get/Put/Add/RemoveIntentionalityObject` 这套意向性操作沿槽对逐层解析——"想要的信息和方法"都表达为可遍历的槽对结构（含方法本体作为对象/符号表条目被检索）。
+- **智能体取数规则**：智能体（Agent/前端/MCP 客户端）获取知识**必须沿意向性网络结构取数**——经 MCP/服务接口（svc op → `kb.obj.*`/`kbase.*` → 语境对象读 → 槽对解析）沿质性与质料逐层遍历，不绕开网络直接私读文件/私解格式；新增取数通道时同样按"沿网络逐层解析"设计，不抄数据旁路。
+
+
 ## 4. 增删改同步流程（登录/注销/编辑/写回）
 
 - **登录新知识** `IntentionalityCMDRecursionLogin`（`Intentionality_CMD.cpp:111`）：管理器加权选位 → 按 LoginFeature 切分空闲端点或页间合并（必要时递归 `RecursionLogout` 挤出项）→ `UpdateParameter` → CoreKRS SubEES 下 `Login` 超索引并 `Put` 空对象 → 新编号即 UInt。

@@ -1,0 +1,853 @@
+{
+ "lib": {
+  "name": "认识论概念知识库",
+  "folder": "..\\..\\KRS\\Epi_Concepts_KRS",
+  "offset": 917504
+ },
+ "objects": [
+  {
+   "id": "knowledge",
+   "name": "epi:concept:knowledge"
+  },
+  {
+   "id": "belief",
+   "name": "epi:concept:belief"
+  },
+  {
+   "id": "justification",
+   "name": "epi:concept:justification"
+  },
+  {
+   "id": "truth",
+   "name": "epi:concept:truth"
+  },
+  {
+   "id": "perception",
+   "name": "epi:concept:perception"
+  },
+  {
+   "id": "inference",
+   "name": "epi:concept:inference"
+  },
+  {
+   "id": "testimony",
+   "name": "epi:concept:testimony"
+  },
+  {
+   "id": "understanding",
+   "name": "epi:concept:understanding"
+  },
+  {
+   "id": "skepticism",
+   "name": "epi:concept:skepticism"
+  },
+  {
+   "id": "introspection",
+   "name": "epi:concept:introspection"
+  },
+  {
+   "id": "memory",
+   "name": "epi:concept:memory"
+  },
+  {
+   "id": "reason",
+   "name": "epi:concept:reason"
+  },
+  {
+   "id": "evidence",
+   "name": "epi:concept:evidence"
+  },
+  {
+   "id": "certainty",
+   "name": "epi:concept:certainty"
+  },
+  {
+   "id": "wisdom",
+   "name": "epi:concept:wisdom"
+  },
+  {
+   "id": "zhi",
+   "name": "epi:concept:zhi"
+  },
+  {
+   "id": "gewu-zhizhi",
+   "name": "epi:concept:gewu-zhizhi"
+  },
+  {
+   "id": "liangzhi",
+   "name": "epi:concept:liangzhi"
+  },
+  {
+   "id": "pramana",
+   "name": "epi:concept:pramana"
+  },
+  {
+   "id": "pratyaksa",
+   "name": "epi:concept:pratyaksa"
+  },
+  {
+   "id": "anumana",
+   "name": "epi:concept:anumana"
+  },
+  {
+   "id": "sabda",
+   "name": "epi:concept:sabda"
+  },
+  {
+   "id": "ming-shi",
+   "name": "epi:concept:ming-shi"
+  },
+  {
+   "id": "episteme",
+   "name": "epi:concept:episteme"
+  },
+  {
+   "id": "doxa",
+   "name": "epi:concept:doxa"
+  },
+  {
+   "id": "knowledge-jtb",
+   "name": "epi:sense:knowledge-jtb"
+  },
+  {
+   "id": "knowledge-pramana",
+   "name": "epi:sense:knowledge-pramana"
+  },
+  {
+   "id": "belief-doxa",
+   "name": "epi:sense:belief-doxa"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:concept:knowledge",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:knowledge",
+   "q": 786464,
+   "data": "知识"
+  },
+  {
+   "obj": "epi:concept:knowledge",
+   "q": 786467,
+   "data": "knowledge"
+  },
+  {
+   "obj": "epi:concept:knowledge",
+   "q": 786463,
+   "data": "epi:concept:knowledge"
+  },
+  {
+   "obj": "epi:concept:knowledge",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:belief",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:belief",
+   "q": 786464,
+   "data": "信念"
+  },
+  {
+   "obj": "epi:concept:belief",
+   "q": 786467,
+   "data": "belief"
+  },
+  {
+   "obj": "epi:concept:belief",
+   "q": 786463,
+   "data": "epi:concept:belief"
+  },
+  {
+   "obj": "epi:concept:belief",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:justification",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:justification",
+   "q": 786464,
+   "data": "证成"
+  },
+  {
+   "obj": "epi:concept:justification",
+   "q": 786467,
+   "data": "justification"
+  },
+  {
+   "obj": "epi:concept:justification",
+   "q": 786463,
+   "data": "epi:concept:justification"
+  },
+  {
+   "obj": "epi:concept:justification",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:truth",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:truth",
+   "q": 786464,
+   "data": "真理"
+  },
+  {
+   "obj": "epi:concept:truth",
+   "q": 786467,
+   "data": "truth"
+  },
+  {
+   "obj": "epi:concept:truth",
+   "q": 786463,
+   "data": "epi:concept:truth"
+  },
+  {
+   "obj": "epi:concept:truth",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:perception",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:perception",
+   "q": 786464,
+   "data": "知觉"
+  },
+  {
+   "obj": "epi:concept:perception",
+   "q": 786467,
+   "data": "perception"
+  },
+  {
+   "obj": "epi:concept:perception",
+   "q": 786463,
+   "data": "epi:concept:perception"
+  },
+  {
+   "obj": "epi:concept:perception",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:inference",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:inference",
+   "q": 786464,
+   "data": "推理"
+  },
+  {
+   "obj": "epi:concept:inference",
+   "q": 786467,
+   "data": "inference"
+  },
+  {
+   "obj": "epi:concept:inference",
+   "q": 786463,
+   "data": "epi:concept:inference"
+  },
+  {
+   "obj": "epi:concept:inference",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:testimony",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:testimony",
+   "q": 786464,
+   "data": "证言"
+  },
+  {
+   "obj": "epi:concept:testimony",
+   "q": 786467,
+   "data": "testimony"
+  },
+  {
+   "obj": "epi:concept:testimony",
+   "q": 786463,
+   "data": "epi:concept:testimony"
+  },
+  {
+   "obj": "epi:concept:testimony",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:understanding",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:understanding",
+   "q": 786464,
+   "data": "理解"
+  },
+  {
+   "obj": "epi:concept:understanding",
+   "q": 786467,
+   "data": "understanding"
+  },
+  {
+   "obj": "epi:concept:understanding",
+   "q": 786463,
+   "data": "epi:concept:understanding"
+  },
+  {
+   "obj": "epi:concept:understanding",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:skepticism",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:skepticism",
+   "q": 786464,
+   "data": "怀疑"
+  },
+  {
+   "obj": "epi:concept:skepticism",
+   "q": 786467,
+   "data": "skepticism"
+  },
+  {
+   "obj": "epi:concept:skepticism",
+   "q": 786463,
+   "data": "epi:concept:skepticism"
+  },
+  {
+   "obj": "epi:concept:skepticism",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:introspection",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:introspection",
+   "q": 786464,
+   "data": "内省"
+  },
+  {
+   "obj": "epi:concept:introspection",
+   "q": 786467,
+   "data": "introspection"
+  },
+  {
+   "obj": "epi:concept:introspection",
+   "q": 786463,
+   "data": "epi:concept:introspection"
+  },
+  {
+   "obj": "epi:concept:introspection",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:memory",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:memory",
+   "q": 786464,
+   "data": "记忆"
+  },
+  {
+   "obj": "epi:concept:memory",
+   "q": 786467,
+   "data": "memory"
+  },
+  {
+   "obj": "epi:concept:memory",
+   "q": 786463,
+   "data": "epi:concept:memory"
+  },
+  {
+   "obj": "epi:concept:memory",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:reason",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:reason",
+   "q": 786464,
+   "data": "理性"
+  },
+  {
+   "obj": "epi:concept:reason",
+   "q": 786467,
+   "data": "reason"
+  },
+  {
+   "obj": "epi:concept:reason",
+   "q": 786463,
+   "data": "epi:concept:reason"
+  },
+  {
+   "obj": "epi:concept:reason",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:evidence",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:evidence",
+   "q": 786464,
+   "data": "证据"
+  },
+  {
+   "obj": "epi:concept:evidence",
+   "q": 786467,
+   "data": "evidence"
+  },
+  {
+   "obj": "epi:concept:evidence",
+   "q": 786463,
+   "data": "epi:concept:evidence"
+  },
+  {
+   "obj": "epi:concept:evidence",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:certainty",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:certainty",
+   "q": 786464,
+   "data": "确定性"
+  },
+  {
+   "obj": "epi:concept:certainty",
+   "q": 786467,
+   "data": "certainty"
+  },
+  {
+   "obj": "epi:concept:certainty",
+   "q": 786463,
+   "data": "epi:concept:certainty"
+  },
+  {
+   "obj": "epi:concept:certainty",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:wisdom",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:wisdom",
+   "q": 786464,
+   "data": "智慧"
+  },
+  {
+   "obj": "epi:concept:wisdom",
+   "q": 786467,
+   "data": "wisdom"
+  },
+  {
+   "obj": "epi:concept:wisdom",
+   "q": 786463,
+   "data": "epi:concept:wisdom"
+  },
+  {
+   "obj": "epi:concept:wisdom",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:zhi",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:zhi",
+   "q": 786464,
+   "data": "知"
+  },
+  {
+   "obj": "epi:concept:zhi",
+   "q": 786467,
+   "data": "zhī"
+  },
+  {
+   "obj": "epi:concept:zhi",
+   "q": 786463,
+   "data": "epi:concept:zhi"
+  },
+  {
+   "obj": "epi:concept:zhi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:gewu-zhizhi",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:gewu-zhizhi",
+   "q": 786464,
+   "data": "格物致知"
+  },
+  {
+   "obj": "epi:concept:gewu-zhizhi",
+   "q": 786467,
+   "data": "géwù zhìzhī"
+  },
+  {
+   "obj": "epi:concept:gewu-zhizhi",
+   "q": 786463,
+   "data": "epi:concept:gewu-zhizhi"
+  },
+  {
+   "obj": "epi:concept:gewu-zhizhi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:liangzhi",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:liangzhi",
+   "q": 786464,
+   "data": "良知"
+  },
+  {
+   "obj": "epi:concept:liangzhi",
+   "q": 786467,
+   "data": "liángzhī"
+  },
+  {
+   "obj": "epi:concept:liangzhi",
+   "q": 786463,
+   "data": "epi:concept:liangzhi"
+  },
+  {
+   "obj": "epi:concept:liangzhi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:pramana",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:pramana",
+   "q": 786464,
+   "data": "量"
+  },
+  {
+   "obj": "epi:concept:pramana",
+   "q": 786467,
+   "data": "pramāṇa"
+  },
+  {
+   "obj": "epi:concept:pramana",
+   "q": 786463,
+   "data": "epi:concept:pramana"
+  },
+  {
+   "obj": "epi:concept:pramana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:pratyaksa",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:pratyaksa",
+   "q": 786464,
+   "data": "现量"
+  },
+  {
+   "obj": "epi:concept:pratyaksa",
+   "q": 786467,
+   "data": "pratyakṣa"
+  },
+  {
+   "obj": "epi:concept:pratyaksa",
+   "q": 786463,
+   "data": "epi:concept:pratyaksa"
+  },
+  {
+   "obj": "epi:concept:pratyaksa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:anumana",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:anumana",
+   "q": 786464,
+   "data": "比量"
+  },
+  {
+   "obj": "epi:concept:anumana",
+   "q": 786467,
+   "data": "anumāna"
+  },
+  {
+   "obj": "epi:concept:anumana",
+   "q": 786463,
+   "data": "epi:concept:anumana"
+  },
+  {
+   "obj": "epi:concept:anumana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:sabda",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:sabda",
+   "q": 786464,
+   "data": "声量"
+  },
+  {
+   "obj": "epi:concept:sabda",
+   "q": 786467,
+   "data": "śabda"
+  },
+  {
+   "obj": "epi:concept:sabda",
+   "q": 786463,
+   "data": "epi:concept:sabda"
+  },
+  {
+   "obj": "epi:concept:sabda",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:ming-shi",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:ming-shi",
+   "q": 786464,
+   "data": "名实"
+  },
+  {
+   "obj": "epi:concept:ming-shi",
+   "q": 786467,
+   "data": "míng shí"
+  },
+  {
+   "obj": "epi:concept:ming-shi",
+   "q": 786463,
+   "data": "epi:concept:ming-shi"
+  },
+  {
+   "obj": "epi:concept:ming-shi",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:episteme",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:episteme",
+   "q": 786464,
+   "data": "知识（希腊）"
+  },
+  {
+   "obj": "epi:concept:episteme",
+   "q": 786467,
+   "data": "epistēmē"
+  },
+  {
+   "obj": "epi:concept:episteme",
+   "q": 786463,
+   "data": "epi:concept:episteme"
+  },
+  {
+   "obj": "epi:concept:episteme",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:concept:doxa",
+   "q": 786462,
+   "dataXref": "65791 786442"
+  },
+  {
+   "obj": "epi:concept:doxa",
+   "q": 786464,
+   "data": "意见（希腊）"
+  },
+  {
+   "obj": "epi:concept:doxa",
+   "q": 786467,
+   "data": "doxa"
+  },
+  {
+   "obj": "epi:concept:doxa",
+   "q": 786463,
+   "data": "epi:concept:doxa"
+  },
+  {
+   "obj": "epi:concept:doxa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:knowledge-jtb",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:knowledge-jtb",
+   "q": 786464,
+   "data": "知识作为有证成的真信念（JTB 分析）"
+  },
+  {
+   "obj": "epi:sense:knowledge-jtb",
+   "q": 786467,
+   "data": "Knowledge as justified true belief (JTB analysis)"
+  },
+  {
+   "obj": "epi:sense:knowledge-jtb",
+   "q": 786463,
+   "data": "epi:sense:knowledge-jtb"
+  },
+  {
+   "obj": "epi:sense:knowledge-jtb",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:knowledge-jtb",
+   "q": 786469,
+   "dataSI": "epi:concept:knowledge"
+  },
+  {
+   "obj": "epi:sense:knowledge-jtb",
+   "q": 786470,
+   "data": "知识作为有证成的真信念（JTB 分析）"
+  },
+  {
+   "obj": "epi:sense:knowledge-pramana",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:knowledge-pramana",
+   "q": 786464,
+   "data": "由正量所生的知识（印度量论语境）"
+  },
+  {
+   "obj": "epi:sense:knowledge-pramana",
+   "q": 786467,
+   "data": "Knowledge produced by a pramāṇa (Indian pramāṇa context)"
+  },
+  {
+   "obj": "epi:sense:knowledge-pramana",
+   "q": 786463,
+   "data": "epi:sense:knowledge-pramana"
+  },
+  {
+   "obj": "epi:sense:knowledge-pramana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:knowledge-pramana",
+   "q": 786469,
+   "dataSI": "epi:concept:knowledge"
+  },
+  {
+   "obj": "epi:sense:knowledge-pramana",
+   "q": 786470,
+   "data": "由正量所生的知识（印度量论语境）"
+  },
+  {
+   "obj": "epi:sense:belief-doxa",
+   "q": 786462,
+   "dataXref": "65791 786443"
+  },
+  {
+   "obj": "epi:sense:belief-doxa",
+   "q": 786464,
+   "data": "作为命题态度的信念（希腊 doxa 语境）"
+  },
+  {
+   "obj": "epi:sense:belief-doxa",
+   "q": 786467,
+   "data": "Belief as propositional attitude (Greek doxa context)"
+  },
+  {
+   "obj": "epi:sense:belief-doxa",
+   "q": 786463,
+   "data": "epi:sense:belief-doxa"
+  },
+  {
+   "obj": "epi:sense:belief-doxa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:sense:belief-doxa",
+   "q": 786469,
+   "dataSI": "epi:concept:belief"
+  },
+  {
+   "obj": "epi:sense:belief-doxa",
+   "q": 786470,
+   "data": "作为命题态度的信念（希腊 doxa 语境）"
+  }
+ ]
+}

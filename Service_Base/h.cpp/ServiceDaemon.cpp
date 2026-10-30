@@ -3783,6 +3783,44 @@ namespace Q_A {
 				unsigned int QU = SvcWsUIntParam(ParamsOut, "quality", 0);
 				std::string Data = SvcWsStrParam(ParamsOut,
 					OpCode == 1u ? "name" : "data");
+				// 类型化质料（与 AssistKBOp 路径一致）：dataSI/dataXref->SI，
+				// dataUInt->UInt，dataBool->Bool；data->字节流（默认）。
+				unsigned int MatMode = 0, MatVal = 0;
+				if (OpCode == 3u) {
+					unsigned int Dsi = SvcWsUIntParam(ParamsOut, "dataSI", 0);
+					std::string Dxr = SvcWsStrParam(ParamsOut, "dataXref");
+					if (Dxr.find(' ') != std::string::npos) {
+						unsigned int T1 = (unsigned int)strtoul(Dxr.c_str(), nullptr, 10);
+						unsigned int T2 = (unsigned int)strtoul(
+							Dxr.c_str() + Dxr.find(' ') + 1, nullptr, 10);
+						Element XR3, XU3;
+						MakeUIntE(4, XU3);
+						UIntNewElementOrderFunction(XU3, XR3);
+						ReleaseElementFunction(EmptyElement, XU3);
+						MakeUIntE(EntryU, GetEleOrder(XR3, 0));
+						MakeUIntE(T1, GetEleOrder(XR3, 1));
+						MakeUIntE(T2, GetEleOrder(XR3, 2));
+						MakeUIntE(0, GetEleOrder(XR3, 3));
+						try {
+							CoreKRSQualityXrefServiceFunction(Environment, XR3);
+						}
+						catch (...) {
+						}
+						MatVal = GetEleOrder(XR3, 3).KeySpace != nullptr ?
+							GetUIntElement(GetEleOrder(XR3, 3)) : 0;
+						ReleaseElementFunction(EmptyElement, XR3);
+						if (MatVal) MatMode = 2;
+					}
+					else if (Dsi) {
+						MatMode = 2; MatVal = Dsi;
+					}
+					else if (SvcWsParam(ParamsOut, "dataUInt") != nullptr) {
+						MatMode = 1; MatVal = SvcWsUIntParam(ParamsOut, "dataUInt", 0);
+					}
+					else if (SvcWsParam(ParamsOut, "dataBool") != nullptr) {
+						MatMode = 3; MatVal = SvcWsUIntParam(ParamsOut, "dataBool", 0);
+					}
+				}
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 
 				if (KbDomainP == nullptr || EntryU == 0 ||
@@ -3795,7 +3833,7 @@ namespace Q_A {
 				}
 				else {
 					Element Prms, U6;
-					MakeUIntE(6, U6);
+					MakeUIntE(8, U6);
 					UIntNewElementOrderFunction(U6, Prms);
 					ReleaseElementFunction(EmptyElement, U6);
 					MakeUIntE(OpCode, GetEleOrder(Prms, 0));
@@ -3805,6 +3843,8 @@ namespace Q_A {
 					MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1,
 						GetEleOrder(Prms, 4));
 					MakeUIntE(0, GetEleOrder(Prms, 5));
+					MakeUIntE(MatMode, GetEleOrder(Prms, 6));
+					MakeUIntE(MatVal, GetEleOrder(Prms, 7));
 
 					bool R2 = false;
 					try {

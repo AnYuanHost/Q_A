@@ -1,0 +1,22 @@
+{
+ "entry": 65819,
+ "context": 65286,
+ "offset": 1048576,
+ "si": {
+  "resolve-concept": 1048582,
+  "find-position": 1048583,
+  "trace-argument": 1048584,
+  "compare-positions": 1048585,
+  "assess-evidence": 1048586,
+  "find-counterargument": 1048588,
+  "report-unresolved": 1048589,
+  "RESOLVED": 1048590,
+  "PARTIAL": 1048591,
+  "NO_PROVIDER": 1048592,
+  "NO_MATCH": 1048593,
+  "SOURCE_MISSING": 1048594,
+  "AMBIGUOUS": 1048595,
+  "LIMIT": 1048596,
+  "ERROR": 1048597
+ }
+}

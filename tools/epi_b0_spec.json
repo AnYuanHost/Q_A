@@ -1,0 +1,1955 @@
+{
+ "lib": {
+  "name": "认识论模式知识库",
+  "folder": "..\\..\\KRS\\Epi_Schema_KRS",
+  "offset": 786432
+ },
+ "objects": [
+  {
+   "id": "schema-type",
+   "name": "epi:type:schema-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "epi:type:quality-type"
+  },
+  {
+   "id": "enum",
+   "name": "epi:type:enum"
+  },
+  {
+   "id": "concept-entry",
+   "name": "epi:type:concept-entry"
+  },
+  {
+   "id": "concept-sense",
+   "name": "epi:type:concept-sense"
+  },
+  {
+   "id": "tradition",
+   "name": "epi:type:tradition"
+  },
+  {
+   "id": "person",
+   "name": "epi:type:person"
+  },
+  {
+   "id": "work",
+   "name": "epi:type:work"
+  },
+  {
+   "id": "position",
+   "name": "epi:type:position"
+  },
+  {
+   "id": "argument",
+   "name": "epi:type:argument"
+  },
+  {
+   "id": "proposition",
+   "name": "epi:type:proposition"
+  },
+  {
+   "id": "question",
+   "name": "epi:type:question"
+  },
+  {
+   "id": "method",
+   "name": "epi:type:method"
+  },
+  {
+   "id": "source-loc",
+   "name": "epi:type:source-loc"
+  },
+  {
+   "id": "citation",
+   "name": "epi:type:citation"
+  },
+  {
+   "id": "comparison",
+   "name": "epi:type:comparison"
+  },
+  {
+   "id": "run-result",
+   "name": "epi:type:run-result"
+  },
+  {
+   "id": "relation-instance",
+   "name": "epi:type:relation-instance"
+  },
+  {
+   "id": "language",
+   "name": "epi:type:language"
+  },
+  {
+   "id": "status",
+   "name": "epi:type:status"
+  },
+  {
+   "id": "period",
+   "name": "epi:type:period"
+  },
+  {
+   "id": "region",
+   "name": "epi:type:region"
+  },
+  {
+   "id": "of-type",
+   "name": "epi:q:of-type"
+  },
+  {
+   "id": "stable-id",
+   "name": "epi:q:stable-id"
+  },
+  {
+   "id": "display-zh",
+   "name": "epi:q:display-zh"
+  },
+  {
+   "id": "display-en",
+   "name": "epi:q:display-en"
+  },
+  {
+   "id": "doc",
+   "name": "epi:q:doc"
+  },
+  {
+   "id": "original-term",
+   "name": "epi:q:original-term"
+  },
+  {
+   "id": "in-lang",
+   "name": "epi:q:in-lang"
+  },
+  {
+   "id": "sense-of",
+   "name": "epi:q:sense-of"
+  },
+  {
+   "id": "defined-as",
+   "name": "epi:q:defined-as"
+  },
+  {
+   "id": "applies-to",
+   "name": "epi:q:applies-to"
+  },
+  {
+   "id": "held-by",
+   "name": "epi:q:held-by"
+  },
+  {
+   "id": "supports",
+   "name": "epi:q:supports"
+  },
+  {
+   "id": "opposes",
+   "name": "epi:q:opposes"
+  },
+  {
+   "id": "responds-to",
+   "name": "epi:q:responds-to"
+  },
+  {
+   "id": "assumes",
+   "name": "epi:q:assumes"
+  },
+  {
+   "id": "cites",
+   "name": "epi:q:cites"
+  },
+  {
+   "id": "original-text",
+   "name": "epi:q:original-text"
+  },
+  {
+   "id": "translated-text",
+   "name": "epi:q:translated-text"
+  },
+  {
+   "id": "premise",
+   "name": "epi:q:premise"
+  },
+  {
+   "id": "conclusion",
+   "name": "epi:q:conclusion"
+  },
+  {
+   "id": "rel-subj",
+   "name": "epi:q:rel-subj"
+  },
+  {
+   "id": "rel-pred",
+   "name": "epi:q:rel-pred"
+  },
+  {
+   "id": "rel-obj",
+   "name": "epi:q:rel-obj"
+  },
+  {
+   "id": "rel-note",
+   "name": "epi:q:rel-note"
+  },
+  {
+   "id": "has-status",
+   "name": "epi:q:has-status"
+  },
+  {
+   "id": "maintained-by",
+   "name": "epi:q:maintained-by"
+  },
+  {
+   "id": "has-alias",
+   "name": "epi:q:has-alias"
+  },
+  {
+   "id": "period",
+   "name": "epi:q:period"
+  },
+  {
+   "id": "region",
+   "name": "epi:q:region"
+  },
+  {
+   "id": "version",
+   "name": "epi:q:version"
+  },
+  {
+   "id": "solves",
+   "name": "epi:q:solves"
+  },
+  {
+   "id": "fallback-of",
+   "name": "epi:q:fallback-of"
+  },
+  {
+   "id": "unresolved-cause",
+   "name": "epi:q:unresolved-cause"
+  },
+  {
+   "id": "author-of",
+   "name": "epi:q:author-of"
+  },
+  {
+   "id": "influenced-by",
+   "name": "epi:q:influenced-by"
+  },
+  {
+   "id": "corresponds-to",
+   "name": "epi:q:corresponds-to"
+  },
+  {
+   "id": "compare-dim",
+   "name": "epi:q:compare-dim"
+  },
+  {
+   "id": "result-code",
+   "name": "epi:q:result-code"
+  },
+  {
+   "id": "draft",
+   "name": "epi:status:draft"
+  },
+  {
+   "id": "verified",
+   "name": "epi:status:verified"
+  },
+  {
+   "id": "published",
+   "name": "epi:status:published"
+  },
+  {
+   "id": "deprecated",
+   "name": "epi:status:deprecated"
+  },
+  {
+   "id": "zh",
+   "name": "epi:lang:zh"
+  },
+  {
+   "id": "en",
+   "name": "epi:lang:en"
+  },
+  {
+   "id": "sa",
+   "name": "epi:lang:sa"
+  },
+  {
+   "id": "pi",
+   "name": "epi:lang:pi"
+  },
+  {
+   "id": "bo",
+   "name": "epi:lang:bo"
+  },
+  {
+   "id": "grc",
+   "name": "epi:lang:grc"
+  },
+  {
+   "id": "la",
+   "name": "epi:lang:la"
+  },
+  {
+   "id": "ar",
+   "name": "epi:lang:ar"
+  },
+  {
+   "id": "he",
+   "name": "epi:lang:he"
+  },
+  {
+   "id": "fa",
+   "name": "epi:lang:fa"
+  },
+  {
+   "id": "de",
+   "name": "epi:lang:de"
+  },
+  {
+   "id": "fr",
+   "name": "epi:lang:fr"
+  },
+  {
+   "id": "ja",
+   "name": "epi:lang:ja"
+  },
+  {
+   "id": "ko",
+   "name": "epi:lang:ko"
+  },
+  {
+   "id": "ru",
+   "name": "epi:lang:ru"
+  },
+  {
+   "id": "es",
+   "name": "epi:lang:es"
+  },
+  {
+   "id": "pt",
+   "name": "epi:lang:pt"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:type:schema-type",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:schema-type",
+   "q": "epi:q:display-zh",
+   "data": "模式类型"
+  },
+  {
+   "obj": "epi:type:schema-type",
+   "q": "epi:q:doc",
+   "data": "Meta-type of all schema type objects"
+  },
+  {
+   "obj": "epi:type:schema-type",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:quality-type",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:quality-type",
+   "q": "epi:q:display-zh",
+   "data": "质性类型"
+  },
+  {
+   "obj": "epi:type:quality-type",
+   "q": "epi:q:doc",
+   "data": "Type of relation/quality objects"
+  },
+  {
+   "obj": "epi:type:quality-type",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:type:enum",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:enum",
+   "q": "epi:q:display-zh",
+   "data": "枚举标记"
+  },
+  {
+   "obj": "epi:type:enum",
+   "q": "epi:q:doc",
+   "data": "Enumeration marker object"
+  },
+  {
+   "obj": "epi:type:enum",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:enum"
+  },
+  {
+   "obj": "epi:type:concept-entry",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:concept-entry",
+   "q": "epi:q:display-zh",
+   "data": "概念入口"
+  },
+  {
+   "obj": "epi:type:concept-entry",
+   "q": "epi:q:doc",
+   "data": "Concept entry (index across senses)"
+  },
+  {
+   "obj": "epi:type:concept-entry",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:concept-entry"
+  },
+  {
+   "obj": "epi:type:concept-sense",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:concept-sense",
+   "q": "epi:q:display-zh",
+   "data": "概念义项"
+  },
+  {
+   "obj": "epi:type:concept-sense",
+   "q": "epi:q:doc",
+   "data": "One sourced sense of a concept"
+  },
+  {
+   "obj": "epi:type:concept-sense",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:concept-sense"
+  },
+  {
+   "obj": "epi:type:tradition",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:tradition",
+   "q": "epi:q:display-zh",
+   "data": "传统学派"
+  },
+  {
+   "obj": "epi:type:tradition",
+   "q": "epi:q:doc",
+   "data": "Tradition / school node"
+  },
+  {
+   "obj": "epi:type:tradition",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:tradition"
+  },
+  {
+   "obj": "epi:type:person",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:person",
+   "q": "epi:q:display-zh",
+   "data": "人物作者"
+  },
+  {
+   "obj": "epi:type:person",
+   "q": "epi:q:doc",
+   "data": "Person / author / collective"
+  },
+  {
+   "obj": "epi:type:person",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:person"
+  },
+  {
+   "obj": "epi:type:work",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:work",
+   "q": "epi:q:display-zh",
+   "data": "作品文献"
+  },
+  {
+   "obj": "epi:type:work",
+   "q": "epi:q:doc",
+   "data": "Work / text / edition"
+  },
+  {
+   "obj": "epi:type:work",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:work"
+  },
+  {
+   "obj": "epi:type:position",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:position",
+   "q": "epi:q:display-zh",
+   "data": "主张"
+  },
+  {
+   "obj": "epi:type:position",
+   "q": "epi:q:doc",
+   "data": "Attributed claim/position"
+  },
+  {
+   "obj": "epi:type:position",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:position"
+  },
+  {
+   "obj": "epi:type:argument",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:argument",
+   "q": "epi:q:display-zh",
+   "data": "论证"
+  },
+  {
+   "obj": "epi:type:argument",
+   "q": "epi:q:doc",
+   "data": "Argument with premises/conclusion"
+  },
+  {
+   "obj": "epi:type:argument",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:argument"
+  },
+  {
+   "obj": "epi:type:proposition",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:proposition",
+   "q": "epi:q:display-zh",
+   "data": "命题"
+  },
+  {
+   "obj": "epi:type:proposition",
+   "q": "epi:q:doc",
+   "data": "Content proposition used inside arguments"
+  },
+  {
+   "obj": "epi:type:proposition",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:proposition"
+  },
+  {
+   "obj": "epi:type:question",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:question",
+   "q": "epi:q:display-zh",
+   "data": "问题"
+  },
+  {
+   "obj": "epi:type:question",
+   "q": "epi:q:doc",
+   "data": "Question / parent-task contract"
+  },
+  {
+   "obj": "epi:type:question",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:question"
+  },
+  {
+   "obj": "epi:type:method",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:method",
+   "q": "epi:q:display-zh",
+   "data": "方法解法契约"
+  },
+  {
+   "obj": "epi:type:method",
+   "q": "epi:q:doc",
+   "data": "Solution contract for a question key"
+  },
+  {
+   "obj": "epi:type:method",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:method"
+  },
+  {
+   "obj": "epi:type:source-loc",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:source-loc",
+   "q": "epi:q:display-zh",
+   "data": "来源定位"
+  },
+  {
+   "obj": "epi:type:source-loc",
+   "q": "epi:q:doc",
+   "data": "Source locator (edition/chapter/page)"
+  },
+  {
+   "obj": "epi:type:source-loc",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:source-loc"
+  },
+  {
+   "obj": "epi:type:citation",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:citation",
+   "q": "epi:q:display-zh",
+   "data": "引文"
+  },
+  {
+   "obj": "epi:type:citation",
+   "q": "epi:q:doc",
+   "data": "Citation record"
+  },
+  {
+   "obj": "epi:type:citation",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:citation"
+  },
+  {
+   "obj": "epi:type:comparison",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:comparison",
+   "q": "epi:q:display-zh",
+   "data": "比较"
+  },
+  {
+   "obj": "epi:type:comparison",
+   "q": "epi:q:doc",
+   "data": "Comparison record"
+  },
+  {
+   "obj": "epi:type:comparison",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:comparison"
+  },
+  {
+   "obj": "epi:type:run-result",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:run-result",
+   "q": "epi:q:display-zh",
+   "data": "执行结果"
+  },
+  {
+   "obj": "epi:type:run-result",
+   "q": "epi:q:doc",
+   "data": "Execution/result record"
+  },
+  {
+   "obj": "epi:type:run-result",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:run-result"
+  },
+  {
+   "obj": "epi:type:relation-instance",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:relation-instance",
+   "q": "epi:q:display-zh",
+   "data": "关系实例"
+  },
+  {
+   "obj": "epi:type:relation-instance",
+   "q": "epi:q:doc",
+   "data": "N-ary relation instance"
+  },
+  {
+   "obj": "epi:type:relation-instance",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:relation-instance"
+  },
+  {
+   "obj": "epi:type:language",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:language",
+   "q": "epi:q:display-zh",
+   "data": "语言代码"
+  },
+  {
+   "obj": "epi:type:language",
+   "q": "epi:q:doc",
+   "data": "Language code object"
+  },
+  {
+   "obj": "epi:type:language",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:language"
+  },
+  {
+   "obj": "epi:type:status",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:status",
+   "q": "epi:q:display-zh",
+   "data": "状态标记"
+  },
+  {
+   "obj": "epi:type:status",
+   "q": "epi:q:doc",
+   "data": "Editorial status marker"
+  },
+  {
+   "obj": "epi:type:status",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:status"
+  },
+  {
+   "obj": "epi:type:period",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:period",
+   "q": "epi:q:display-zh",
+   "data": "时期"
+  },
+  {
+   "obj": "epi:type:period",
+   "q": "epi:q:doc",
+   "data": "Period marker"
+  },
+  {
+   "obj": "epi:type:period",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:period"
+  },
+  {
+   "obj": "epi:type:region",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:schema-type"
+  },
+  {
+   "obj": "epi:type:region",
+   "q": "epi:q:display-zh",
+   "data": "地域"
+  },
+  {
+   "obj": "epi:type:region",
+   "q": "epi:q:doc",
+   "data": "Region marker"
+  },
+  {
+   "obj": "epi:type:region",
+   "q": "epi:q:stable-id",
+   "data": "epi:type:region"
+  },
+  {
+   "obj": "epi:q:of-type",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:of-type",
+   "q": "epi:q:display-zh",
+   "data": "类型归属"
+  },
+  {
+   "obj": "epi:q:of-type",
+   "q": "epi:q:doc",
+   "data": "instance -> type object (SI)"
+  },
+  {
+   "obj": "epi:q:of-type",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:of-type"
+  },
+  {
+   "obj": "epi:q:stable-id",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:stable-id",
+   "q": "epi:q:display-zh",
+   "data": "稳定标识"
+  },
+  {
+   "obj": "epi:q:stable-id",
+   "q": "epi:q:doc",
+   "data": "logical id (stream)"
+  },
+  {
+   "obj": "epi:q:stable-id",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:stable-id"
+  },
+  {
+   "obj": "epi:q:display-zh",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:display-zh",
+   "q": "epi:q:display-zh",
+   "data": "中文显示名"
+  },
+  {
+   "obj": "epi:q:display-zh",
+   "q": "epi:q:doc",
+   "data": "Chinese display name (stream)"
+  },
+  {
+   "obj": "epi:q:display-zh",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:display-zh"
+  },
+  {
+   "obj": "epi:q:display-en",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:display-en",
+   "q": "epi:q:display-zh",
+   "data": "英文显示名"
+  },
+  {
+   "obj": "epi:q:display-en",
+   "q": "epi:q:doc",
+   "data": "English display name (stream)"
+  },
+  {
+   "obj": "epi:q:display-en",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:display-en"
+  },
+  {
+   "obj": "epi:q:doc",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:doc",
+   "q": "epi:q:display-zh",
+   "data": "说明"
+  },
+  {
+   "obj": "epi:q:doc",
+   "q": "epi:q:doc",
+   "data": "Documentation text (stream)"
+  },
+  {
+   "obj": "epi:q:doc",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:doc"
+  },
+  {
+   "obj": "epi:q:original-term",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:original-term",
+   "q": "epi:q:display-zh",
+   "data": "原文术语"
+  },
+  {
+   "obj": "epi:q:original-term",
+   "q": "epi:q:doc",
+   "data": "Term in original language (stream)"
+  },
+  {
+   "obj": "epi:q:original-term",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:original-term"
+  },
+  {
+   "obj": "epi:q:in-lang",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:in-lang",
+   "q": "epi:q:display-zh",
+   "data": "语言"
+  },
+  {
+   "obj": "epi:q:in-lang",
+   "q": "epi:q:doc",
+   "data": "language of material/term (SI -> language obj)"
+  },
+  {
+   "obj": "epi:q:in-lang",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:in-lang"
+  },
+  {
+   "obj": "epi:q:sense-of",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:sense-of",
+   "q": "epi:q:display-zh",
+   "data": "义项归属"
+  },
+  {
+   "obj": "epi:q:sense-of",
+   "q": "epi:q:doc",
+   "data": "sense -> concept entry (SI)"
+  },
+  {
+   "obj": "epi:q:sense-of",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:sense-of"
+  },
+  {
+   "obj": "epi:q:defined-as",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:defined-as",
+   "q": "epi:q:display-zh",
+   "data": "定义为"
+  },
+  {
+   "obj": "epi:q:defined-as",
+   "q": "epi:q:doc",
+   "data": "Definition text (stream)"
+  },
+  {
+   "obj": "epi:q:defined-as",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:defined-as"
+  },
+  {
+   "obj": "epi:q:applies-to",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:applies-to",
+   "q": "epi:q:display-zh",
+   "data": "适用语境"
+  },
+  {
+   "obj": "epi:q:applies-to",
+   "q": "epi:q:doc",
+   "data": "Applicable context/tradition (SI)"
+  },
+  {
+   "obj": "epi:q:applies-to",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:applies-to"
+  },
+  {
+   "obj": "epi:q:held-by",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:held-by",
+   "q": "epi:q:display-zh",
+   "data": "主张者"
+  },
+  {
+   "obj": "epi:q:held-by",
+   "q": "epi:q:doc",
+   "data": "position -> holder (SI)"
+  },
+  {
+   "obj": "epi:q:held-by",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:held-by"
+  },
+  {
+   "obj": "epi:q:supports",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:supports",
+   "q": "epi:q:display-zh",
+   "data": "支持"
+  },
+  {
+   "obj": "epi:q:supports",
+   "q": "epi:q:doc",
+   "data": "argument -> supported claim (SI)"
+  },
+  {
+   "obj": "epi:q:supports",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:supports"
+  },
+  {
+   "obj": "epi:q:opposes",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:opposes",
+   "q": "epi:q:display-zh",
+   "data": "反驳"
+  },
+  {
+   "obj": "epi:q:opposes",
+   "q": "epi:q:doc",
+   "data": "argument -> opposed claim (SI)"
+  },
+  {
+   "obj": "epi:q:opposes",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:opposes"
+  },
+  {
+   "obj": "epi:q:responds-to",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:responds-to",
+   "q": "epi:q:display-zh",
+   "data": "回应"
+  },
+  {
+   "obj": "epi:q:responds-to",
+   "q": "epi:q:doc",
+   "data": "response -> target (SI)"
+  },
+  {
+   "obj": "epi:q:responds-to",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:responds-to"
+  },
+  {
+   "obj": "epi:q:assumes",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:assumes",
+   "q": "epi:q:display-zh",
+   "data": "依赖假设"
+  },
+  {
+   "obj": "epi:q:assumes",
+   "q": "epi:q:doc",
+   "data": "-> assumed proposition (SI)"
+  },
+  {
+   "obj": "epi:q:assumes",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:assumes"
+  },
+  {
+   "obj": "epi:q:cites",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:cites",
+   "q": "epi:q:display-zh",
+   "data": "引自"
+  },
+  {
+   "obj": "epi:q:cites",
+   "q": "epi:q:doc",
+   "data": "-> source locator (SI)"
+  },
+  {
+   "obj": "epi:q:cites",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:cites"
+  },
+  {
+   "obj": "epi:q:original-text",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:original-text",
+   "q": "epi:q:display-zh",
+   "data": "原文"
+  },
+  {
+   "obj": "epi:q:original-text",
+   "q": "epi:q:doc",
+   "data": "Original passage (stream)"
+  },
+  {
+   "obj": "epi:q:original-text",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:original-text"
+  },
+  {
+   "obj": "epi:q:translated-text",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:translated-text",
+   "q": "epi:q:display-zh",
+   "data": "译文"
+  },
+  {
+   "obj": "epi:q:translated-text",
+   "q": "epi:q:doc",
+   "data": "Translation (stream)"
+  },
+  {
+   "obj": "epi:q:translated-text",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:translated-text"
+  },
+  {
+   "obj": "epi:q:premise",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:premise",
+   "q": "epi:q:display-zh",
+   "data": "前提"
+  },
+  {
+   "obj": "epi:q:premise",
+   "q": "epi:q:doc",
+   "data": "argument -> premise proposition (SI, multi via rel-instance)"
+  },
+  {
+   "obj": "epi:q:premise",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:premise"
+  },
+  {
+   "obj": "epi:q:conclusion",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:conclusion",
+   "q": "epi:q:display-zh",
+   "data": "结论"
+  },
+  {
+   "obj": "epi:q:conclusion",
+   "q": "epi:q:doc",
+   "data": "argument -> conclusion (SI)"
+  },
+  {
+   "obj": "epi:q:conclusion",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:conclusion"
+  },
+  {
+   "obj": "epi:q:rel-subj",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:rel-subj",
+   "q": "epi:q:display-zh",
+   "data": "关系主体"
+  },
+  {
+   "obj": "epi:q:rel-subj",
+   "q": "epi:q:doc",
+   "data": "relation-instance subject (SI)"
+  },
+  {
+   "obj": "epi:q:rel-subj",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:rel-subj"
+  },
+  {
+   "obj": "epi:q:rel-pred",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:rel-pred",
+   "q": "epi:q:display-zh",
+   "data": "关系谓词"
+  },
+  {
+   "obj": "epi:q:rel-pred",
+   "q": "epi:q:doc",
+   "data": "relation-instance predicate/rel-type (SI)"
+  },
+  {
+   "obj": "epi:q:rel-pred",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:rel-pred"
+  },
+  {
+   "obj": "epi:q:rel-obj",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:rel-obj",
+   "q": "epi:q:display-zh",
+   "data": "关系客体"
+  },
+  {
+   "obj": "epi:q:rel-obj",
+   "q": "epi:q:doc",
+   "data": "relation-instance object (SI)"
+  },
+  {
+   "obj": "epi:q:rel-obj",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:rel-obj"
+  },
+  {
+   "obj": "epi:q:rel-note",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:rel-note",
+   "q": "epi:q:display-zh",
+   "data": "关系注释"
+  },
+  {
+   "obj": "epi:q:rel-note",
+   "q": "epi:q:doc",
+   "data": "relation-instance note (stream)"
+  },
+  {
+   "obj": "epi:q:rel-note",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:rel-note"
+  },
+  {
+   "obj": "epi:q:has-status",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:has-status",
+   "q": "epi:q:display-zh",
+   "data": "编辑状态"
+  },
+  {
+   "obj": "epi:q:has-status",
+   "q": "epi:q:doc",
+   "data": "-> status enum (SI)"
+  },
+  {
+   "obj": "epi:q:has-status",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:has-status"
+  },
+  {
+   "obj": "epi:q:maintained-by",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:maintained-by",
+   "q": "epi:q:display-zh",
+   "data": "维护库"
+  },
+  {
+   "obj": "epi:q:maintained-by",
+   "q": "epi:q:doc",
+   "data": "-> owning KB registry entry or lib id (SI/stream)"
+  },
+  {
+   "obj": "epi:q:maintained-by",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:maintained-by"
+  },
+  {
+   "obj": "epi:q:has-alias",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:has-alias",
+   "q": "epi:q:display-zh",
+   "data": "别名"
+  },
+  {
+   "obj": "epi:q:has-alias",
+   "q": "epi:q:doc",
+   "data": "alias (stream, multi via rel-instance)"
+  },
+  {
+   "obj": "epi:q:has-alias",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:has-alias"
+  },
+  {
+   "obj": "epi:q:period",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:period",
+   "q": "epi:q:display-zh",
+   "data": "时期"
+  },
+  {
+   "obj": "epi:q:period",
+   "q": "epi:q:doc",
+   "data": "-> period marker (SI)"
+  },
+  {
+   "obj": "epi:q:period",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:period"
+  },
+  {
+   "obj": "epi:q:region",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:region",
+   "q": "epi:q:display-zh",
+   "data": "地域"
+  },
+  {
+   "obj": "epi:q:region",
+   "q": "epi:q:doc",
+   "data": "-> region marker (SI)"
+  },
+  {
+   "obj": "epi:q:region",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:region"
+  },
+  {
+   "obj": "epi:q:version",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:version",
+   "q": "epi:q:display-zh",
+   "data": "版本"
+  },
+  {
+   "obj": "epi:q:version",
+   "q": "epi:q:doc",
+   "data": "version tag (stream)"
+  },
+  {
+   "obj": "epi:q:version",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:version"
+  },
+  {
+   "obj": "epi:q:solves",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:solves",
+   "q": "epi:q:display-zh",
+   "data": "可解问题"
+  },
+  {
+   "obj": "epi:q:solves",
+   "q": "epi:q:doc",
+   "data": "method -> question contract (SI)"
+  },
+  {
+   "obj": "epi:q:solves",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:solves"
+  },
+  {
+   "obj": "epi:q:fallback-of",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:fallback-of",
+   "q": "epi:q:display-zh",
+   "data": "兜底方案"
+  },
+  {
+   "obj": "epi:q:fallback-of",
+   "q": "epi:q:doc",
+   "data": "fallback solution for question (SI)"
+  },
+  {
+   "obj": "epi:q:fallback-of",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:fallback-of"
+  },
+  {
+   "obj": "epi:q:unresolved-cause",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:unresolved-cause",
+   "q": "epi:q:display-zh",
+   "data": "未解原因"
+  },
+  {
+   "obj": "epi:q:unresolved-cause",
+   "q": "epi:q:doc",
+   "data": "unresolved reason code (stream)"
+  },
+  {
+   "obj": "epi:q:unresolved-cause",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:unresolved-cause"
+  },
+  {
+   "obj": "epi:q:author-of",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:author-of",
+   "q": "epi:q:display-zh",
+   "data": "作者"
+  },
+  {
+   "obj": "epi:q:author-of",
+   "q": "epi:q:doc",
+   "data": "work -> person (SI)"
+  },
+  {
+   "obj": "epi:q:author-of",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:author-of"
+  },
+  {
+   "obj": "epi:q:influenced-by",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:influenced-by",
+   "q": "epi:q:display-zh",
+   "data": "受影响于"
+  },
+  {
+   "obj": "epi:q:influenced-by",
+   "q": "epi:q:doc",
+   "data": "intellectual influence (SI, via rel-instance)"
+  },
+  {
+   "obj": "epi:q:influenced-by",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:influenced-by"
+  },
+  {
+   "obj": "epi:q:corresponds-to",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:corresponds-to",
+   "q": "epi:q:display-zh",
+   "data": "对应于"
+  },
+  {
+   "obj": "epi:q:corresponds-to",
+   "q": "epi:q:doc",
+   "data": "cross-tradition correspondence (SI, via rel-instance)"
+  },
+  {
+   "obj": "epi:q:corresponds-to",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:corresponds-to"
+  },
+  {
+   "obj": "epi:q:compare-dim",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:compare-dim",
+   "q": "epi:q:display-zh",
+   "data": "比较维度"
+  },
+  {
+   "obj": "epi:q:compare-dim",
+   "q": "epi:q:doc",
+   "data": "comparison dimension (stream)"
+  },
+  {
+   "obj": "epi:q:compare-dim",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:compare-dim"
+  },
+  {
+   "obj": "epi:q:result-code",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:quality-type"
+  },
+  {
+   "obj": "epi:q:result-code",
+   "q": "epi:q:display-zh",
+   "data": "结果码"
+  },
+  {
+   "obj": "epi:q:result-code",
+   "q": "epi:q:doc",
+   "data": "execution result code (stream)"
+  },
+  {
+   "obj": "epi:q:result-code",
+   "q": "epi:q:stable-id",
+   "data": "epi:q:result-code"
+  },
+  {
+   "obj": "epi:status:draft",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:status:draft",
+   "q": "epi:q:display-zh",
+   "data": "草稿"
+  },
+  {
+   "obj": "epi:status:draft",
+   "q": "epi:q:doc",
+   "data": "AI/draft, unverified"
+  },
+  {
+   "obj": "epi:status:draft",
+   "q": "epi:q:stable-id",
+   "data": "epi:status:draft"
+  },
+  {
+   "obj": "epi:status:verified",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:status:verified",
+   "q": "epi:q:display-zh",
+   "data": "已核对"
+  },
+  {
+   "obj": "epi:status:verified",
+   "q": "epi:q:doc",
+   "data": "Human/editor verified"
+  },
+  {
+   "obj": "epi:status:verified",
+   "q": "epi:q:stable-id",
+   "data": "epi:status:verified"
+  },
+  {
+   "obj": "epi:status:published",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:status:published",
+   "q": "epi:q:display-zh",
+   "data": "已发布"
+  },
+  {
+   "obj": "epi:status:published",
+   "q": "epi:q:doc",
+   "data": "Published content"
+  },
+  {
+   "obj": "epi:status:published",
+   "q": "epi:q:stable-id",
+   "data": "epi:status:published"
+  },
+  {
+   "obj": "epi:status:deprecated",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:status:deprecated",
+   "q": "epi:q:display-zh",
+   "data": "已弃用"
+  },
+  {
+   "obj": "epi:status:deprecated",
+   "q": "epi:q:doc",
+   "data": "Deprecated, kept for history"
+  },
+  {
+   "obj": "epi:status:deprecated",
+   "q": "epi:q:stable-id",
+   "data": "epi:status:deprecated"
+  },
+  {
+   "obj": "epi:lang:zh",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:zh",
+   "q": "epi:q:display-zh",
+   "data": "中文"
+  },
+  {
+   "obj": "epi:lang:zh",
+   "q": "epi:q:doc",
+   "data": "Chinese"
+  },
+  {
+   "obj": "epi:lang:zh",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:zh"
+  },
+  {
+   "obj": "epi:lang:en",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:en",
+   "q": "epi:q:display-zh",
+   "data": "英文"
+  },
+  {
+   "obj": "epi:lang:en",
+   "q": "epi:q:doc",
+   "data": "English"
+  },
+  {
+   "obj": "epi:lang:en",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:en"
+  },
+  {
+   "obj": "epi:lang:sa",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:sa",
+   "q": "epi:q:display-zh",
+   "data": "梵文"
+  },
+  {
+   "obj": "epi:lang:sa",
+   "q": "epi:q:doc",
+   "data": "Sanskrit"
+  },
+  {
+   "obj": "epi:lang:sa",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:sa"
+  },
+  {
+   "obj": "epi:lang:pi",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:pi",
+   "q": "epi:q:display-zh",
+   "data": "巴利文"
+  },
+  {
+   "obj": "epi:lang:pi",
+   "q": "epi:q:doc",
+   "data": "Pali"
+  },
+  {
+   "obj": "epi:lang:pi",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:pi"
+  },
+  {
+   "obj": "epi:lang:bo",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:bo",
+   "q": "epi:q:display-zh",
+   "data": "藏文"
+  },
+  {
+   "obj": "epi:lang:bo",
+   "q": "epi:q:doc",
+   "data": "Tibetan"
+  },
+  {
+   "obj": "epi:lang:bo",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:bo"
+  },
+  {
+   "obj": "epi:lang:grc",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:grc",
+   "q": "epi:q:display-zh",
+   "data": "古希腊文"
+  },
+  {
+   "obj": "epi:lang:grc",
+   "q": "epi:q:doc",
+   "data": "Ancient Greek"
+  },
+  {
+   "obj": "epi:lang:grc",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:grc"
+  },
+  {
+   "obj": "epi:lang:la",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:la",
+   "q": "epi:q:display-zh",
+   "data": "拉丁文"
+  },
+  {
+   "obj": "epi:lang:la",
+   "q": "epi:q:doc",
+   "data": "Latin"
+  },
+  {
+   "obj": "epi:lang:la",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:la"
+  },
+  {
+   "obj": "epi:lang:ar",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:ar",
+   "q": "epi:q:display-zh",
+   "data": "阿拉伯文"
+  },
+  {
+   "obj": "epi:lang:ar",
+   "q": "epi:q:doc",
+   "data": "Arabic"
+  },
+  {
+   "obj": "epi:lang:ar",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:ar"
+  },
+  {
+   "obj": "epi:lang:he",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:he",
+   "q": "epi:q:display-zh",
+   "data": "希伯来文"
+  },
+  {
+   "obj": "epi:lang:he",
+   "q": "epi:q:doc",
+   "data": "Hebrew"
+  },
+  {
+   "obj": "epi:lang:he",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:he"
+  },
+  {
+   "obj": "epi:lang:fa",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:fa",
+   "q": "epi:q:display-zh",
+   "data": "波斯文"
+  },
+  {
+   "obj": "epi:lang:fa",
+   "q": "epi:q:doc",
+   "data": "Persian"
+  },
+  {
+   "obj": "epi:lang:fa",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:fa"
+  },
+  {
+   "obj": "epi:lang:de",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:de",
+   "q": "epi:q:display-zh",
+   "data": "德文"
+  },
+  {
+   "obj": "epi:lang:de",
+   "q": "epi:q:doc",
+   "data": "German"
+  },
+  {
+   "obj": "epi:lang:de",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:de"
+  },
+  {
+   "obj": "epi:lang:fr",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:fr",
+   "q": "epi:q:display-zh",
+   "data": "法文"
+  },
+  {
+   "obj": "epi:lang:fr",
+   "q": "epi:q:doc",
+   "data": "French"
+  },
+  {
+   "obj": "epi:lang:fr",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:fr"
+  },
+  {
+   "obj": "epi:lang:ja",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:ja",
+   "q": "epi:q:display-zh",
+   "data": "日文"
+  },
+  {
+   "obj": "epi:lang:ja",
+   "q": "epi:q:doc",
+   "data": "Japanese"
+  },
+  {
+   "obj": "epi:lang:ja",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:ja"
+  },
+  {
+   "obj": "epi:lang:ko",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:ko",
+   "q": "epi:q:display-zh",
+   "data": "朝鲜文"
+  },
+  {
+   "obj": "epi:lang:ko",
+   "q": "epi:q:doc",
+   "data": "Korean"
+  },
+  {
+   "obj": "epi:lang:ko",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:ko"
+  },
+  {
+   "obj": "epi:lang:ru",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:ru",
+   "q": "epi:q:display-zh",
+   "data": "俄文"
+  },
+  {
+   "obj": "epi:lang:ru",
+   "q": "epi:q:doc",
+   "data": "Russian"
+  },
+  {
+   "obj": "epi:lang:ru",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:ru"
+  },
+  {
+   "obj": "epi:lang:es",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:es",
+   "q": "epi:q:display-zh",
+   "data": "西班牙文"
+  },
+  {
+   "obj": "epi:lang:es",
+   "q": "epi:q:doc",
+   "data": "Spanish"
+  },
+  {
+   "obj": "epi:lang:es",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:es"
+  },
+  {
+   "obj": "epi:lang:pt",
+   "q": "epi:q:of-type",
+   "dataSI": "epi:type:enum"
+  },
+  {
+   "obj": "epi:lang:pt",
+   "q": "epi:q:display-zh",
+   "data": "葡萄牙文"
+  },
+  {
+   "obj": "epi:lang:pt",
+   "q": "epi:q:doc",
+   "data": "Portuguese"
+  },
+  {
+   "obj": "epi:lang:pt",
+   "q": "epi:q:stable-id",
+   "data": "epi:lang:pt"
+  }
+ ]
+}

@@ -1,0 +1,263 @@
+{
+ "lib": {
+  "name": "认识论论证知识库",
+  "folder": "..\\..\\KRS\\Epi_Arguments_KRS",
+  "offset": 983040
+ },
+ "objects": [
+  {
+   "id": "jtb",
+   "name": "epi:prop:jtb"
+  },
+  {
+   "id": "exp-source",
+   "name": "epi:prop:exp-source"
+  },
+  {
+   "id": "perception-pramana",
+   "name": "epi:prop:perception-pramana"
+  },
+  {
+   "id": "regress-stop",
+   "name": "epi:prop:regress-stop"
+  },
+  {
+   "id": "gettier",
+   "name": "epi:arg:gettier"
+  },
+  {
+   "id": "agrippa",
+   "name": "epi:arg:agrippa"
+  },
+  {
+   "id": "dream",
+   "name": "epi:arg:dream"
+  },
+  {
+   "id": "smoke-fire",
+   "name": "epi:arg:smoke-fire"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:prop:jtb",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:jtb",
+   "q": 786464,
+   "data": "知识=有证成的真信念"
+  },
+  {
+   "obj": "epi:prop:jtb",
+   "q": 786467,
+   "data": "Knowledge is justified true belief"
+  },
+  {
+   "obj": "epi:prop:jtb",
+   "q": 786463,
+   "data": "epi:prop:jtb"
+  },
+  {
+   "obj": "epi:prop:jtb",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:exp-source",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:exp-source",
+   "q": 786464,
+   "data": "经验是一切知识的来源"
+  },
+  {
+   "obj": "epi:prop:exp-source",
+   "q": 786467,
+   "data": "Experience is the source of all knowledge"
+  },
+  {
+   "obj": "epi:prop:exp-source",
+   "q": 786463,
+   "data": "epi:prop:exp-source"
+  },
+  {
+   "obj": "epi:prop:exp-source",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:perception-pramana",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:perception-pramana",
+   "q": 786464,
+   "data": "知觉是一种量（认识来源）"
+  },
+  {
+   "obj": "epi:prop:perception-pramana",
+   "q": 786467,
+   "data": "Perception is a pramāṇa (source of knowledge)"
+  },
+  {
+   "obj": "epi:prop:perception-pramana",
+   "q": 786463,
+   "data": "epi:prop:perception-pramana"
+  },
+  {
+   "obj": "epi:prop:perception-pramana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:prop:regress-stop",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:prop:regress-stop",
+   "q": 786464,
+   "data": "证成链条必须在某处终止"
+  },
+  {
+   "obj": "epi:prop:regress-stop",
+   "q": 786467,
+   "data": "The justificatory regress must terminate somewhere"
+  },
+  {
+   "obj": "epi:prop:regress-stop",
+   "q": 786463,
+   "data": "epi:prop:regress-stop"
+  },
+  {
+   "obj": "epi:prop:regress-stop",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786464,
+   "data": "盖梯尔反例"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786467,
+   "data": "Gettier counterexamples: JTB can be true by luck"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786463,
+   "data": "epi:arg:gettier"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:agrippa",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:agrippa",
+   "q": 786464,
+   "data": "阿格里帕三难"
+  },
+  {
+   "obj": "epi:arg:agrippa",
+   "q": 786467,
+   "data": "Agrippa trilemma: regress, circularity, or dogma"
+  },
+  {
+   "obj": "epi:arg:agrippa",
+   "q": 786463,
+   "data": "epi:arg:agrippa"
+  },
+  {
+   "obj": "epi:arg:agrippa",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:dream",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:dream",
+   "q": 786464,
+   "data": "梦境论证"
+  },
+  {
+   "obj": "epi:arg:dream",
+   "q": 786467,
+   "data": "Dream argument: perceptual experience is indistinguishable from dreaming"
+  },
+  {
+   "obj": "epi:arg:dream",
+   "q": 786463,
+   "data": "epi:arg:dream"
+  },
+  {
+   "obj": "epi:arg:dream",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786462,
+   "dataXref": "65791 786448"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786464,
+   "data": "烟山火推理"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786467,
+   "data": "Smoke-fire inference: wherever smoke, there fire (Nyāya stock example)"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786463,
+   "data": "epi:arg:smoke-fire"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786474,
+   "dataSI": "epi:prop:jtb"
+  },
+  {
+   "obj": "epi:arg:agrippa",
+   "q": 786482,
+   "dataSI": "epi:prop:regress-stop"
+  },
+  {
+   "obj": "epi:arg:dream",
+   "q": 786474,
+   "dataSI": "epi:prop:exp-source"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786473,
+   "dataSI": "epi:prop:perception-pramana"
+  }
+ ]
+}

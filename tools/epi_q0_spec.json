@@ -1,0 +1,366 @@
+{
+ "lib": {
+  "name": "认识论问题知识库",
+  "folder": "..\\..\\KRS\\Epi_Questions_KRS",
+  "offset": 1048576
+ },
+ "objects": [
+  {
+   "id": "resolve-concept",
+   "name": "epi:q:resolve-concept"
+  },
+  {
+   "id": "find-position",
+   "name": "epi:q:find-position"
+  },
+  {
+   "id": "trace-argument",
+   "name": "epi:q:trace-argument"
+  },
+  {
+   "id": "compare-positions",
+   "name": "epi:q:compare-positions"
+  },
+  {
+   "id": "assess-evidence",
+   "name": "epi:q:assess-evidence"
+  },
+  {
+   "id": "find-counterargument",
+   "name": "epi:q:find-counterargument"
+  },
+  {
+   "id": "report-unresolved",
+   "name": "epi:q:report-unresolved"
+  },
+  {
+   "id": "RESOLVED",
+   "name": "epi:rc:resolved"
+  },
+  {
+   "id": "PARTIAL",
+   "name": "epi:rc:partial"
+  },
+  {
+   "id": "NO_PROVIDER",
+   "name": "epi:rc:no-provider"
+  },
+  {
+   "id": "NO_MATCH",
+   "name": "epi:rc:no-match"
+  },
+  {
+   "id": "SOURCE_MISSING",
+   "name": "epi:rc:source-missing"
+  },
+  {
+   "id": "AMBIGUOUS",
+   "name": "epi:rc:ambiguous"
+  },
+  {
+   "id": "LIMIT",
+   "name": "epi:rc:limit"
+  },
+  {
+   "id": "ERROR",
+   "name": "epi:rc:error"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:q:resolve-concept",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:q:resolve-concept",
+   "q": 786464,
+   "data": "概念解析"
+  },
+  {
+   "obj": "epi:q:resolve-concept",
+   "q": 786467,
+   "data": "Epi.ResolveConcept {term, lang?, tradition?} -> senses+disambiguation"
+  },
+  {
+   "obj": "epi:q:resolve-concept",
+   "q": 786463,
+   "data": "epi:q:resolve-concept"
+  },
+  {
+   "obj": "epi:q:resolve-concept",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:q:find-position",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:q:find-position",
+   "q": 786464,
+   "data": "立场检索"
+  },
+  {
+   "obj": "epi:q:find-position",
+   "q": 786467,
+   "data": "Epi.FindPosition {question, holder?, context?} -> attributed positions"
+  },
+  {
+   "obj": "epi:q:find-position",
+   "q": 786463,
+   "data": "epi:q:find-position"
+  },
+  {
+   "obj": "epi:q:find-position",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:q:trace-argument",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:q:trace-argument",
+   "q": 786464,
+   "data": "论证追踪"
+  },
+  {
+   "obj": "epi:q:trace-argument",
+   "q": 786467,
+   "data": "Epi.TraceArgument {claim, depth?} -> premises/conclusion/objections"
+  },
+  {
+   "obj": "epi:q:trace-argument",
+   "q": 786463,
+   "data": "epi:q:trace-argument"
+  },
+  {
+   "obj": "epi:q:trace-argument",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:q:compare-positions",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:q:compare-positions",
+   "q": 786464,
+   "data": "立场比较"
+  },
+  {
+   "obj": "epi:q:compare-positions",
+   "q": 786467,
+   "data": "Epi.ComparePositions {positions, dims} -> agreements/differences"
+  },
+  {
+   "obj": "epi:q:compare-positions",
+   "q": 786463,
+   "data": "epi:q:compare-positions"
+  },
+  {
+   "obj": "epi:q:compare-positions",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:q:assess-evidence",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:q:assess-evidence",
+   "q": 786464,
+   "data": "证据评价"
+  },
+  {
+   "obj": "epi:q:assess-evidence",
+   "q": 786467,
+   "data": "Epi.AssessEvidence {claim, evidence, perspective} -> evaluation"
+  },
+  {
+   "obj": "epi:q:assess-evidence",
+   "q": 786463,
+   "data": "epi:q:assess-evidence"
+  },
+  {
+   "obj": "epi:q:assess-evidence",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:q:find-counterargument",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:q:find-counterargument",
+   "q": 786464,
+   "data": "反论证检索"
+  },
+  {
+   "obj": "epi:q:find-counterargument",
+   "q": 786467,
+   "data": "Epi.FindCounterargument {argument, scope?} -> counterexamples"
+  },
+  {
+   "obj": "epi:q:find-counterargument",
+   "q": 786463,
+   "data": "epi:q:find-counterargument"
+  },
+  {
+   "obj": "epi:q:find-counterargument",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:q:report-unresolved",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:q:report-unresolved",
+   "q": 786464,
+   "data": "未解上报"
+  },
+  {
+   "obj": "epi:q:report-unresolved",
+   "q": 786467,
+   "data": "Epi.ReportUnresolved {task, cause, context} -> kernel unresolved record"
+  },
+  {
+   "obj": "epi:q:report-unresolved",
+   "q": 786463,
+   "data": "epi:q:report-unresolved"
+  },
+  {
+   "obj": "epi:q:report-unresolved",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:rc:resolved",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:resolved",
+   "q": 786464,
+   "data": "已解决"
+  },
+  {
+   "obj": "epi:rc:resolved",
+   "q": 786463,
+   "data": "RESOLVED"
+  },
+  {
+   "obj": "epi:rc:partial",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:partial",
+   "q": 786464,
+   "data": "部分解决"
+  },
+  {
+   "obj": "epi:rc:partial",
+   "q": 786463,
+   "data": "PARTIAL"
+  },
+  {
+   "obj": "epi:rc:no-provider",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:no-provider",
+   "q": 786464,
+   "data": "无解法提供库"
+  },
+  {
+   "obj": "epi:rc:no-provider",
+   "q": 786463,
+   "data": "NO_PROVIDER"
+  },
+  {
+   "obj": "epi:rc:no-match",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:no-match",
+   "q": 786464,
+   "data": "无匹配解法"
+  },
+  {
+   "obj": "epi:rc:no-match",
+   "q": 786463,
+   "data": "NO_MATCH"
+  },
+  {
+   "obj": "epi:rc:source-missing",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:source-missing",
+   "q": 786464,
+   "data": "来源缺失"
+  },
+  {
+   "obj": "epi:rc:source-missing",
+   "q": 786463,
+   "data": "SOURCE_MISSING"
+  },
+  {
+   "obj": "epi:rc:ambiguous",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:ambiguous",
+   "q": 786464,
+   "data": "歧义未消"
+  },
+  {
+   "obj": "epi:rc:ambiguous",
+   "q": 786463,
+   "data": "AMBIGUOUS"
+  },
+  {
+   "obj": "epi:rc:limit",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:limit",
+   "q": 786464,
+   "data": "预算耗尽"
+  },
+  {
+   "obj": "epi:rc:limit",
+   "q": 786463,
+   "data": "LIMIT"
+  },
+  {
+   "obj": "epi:rc:error",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:rc:error",
+   "q": 786464,
+   "data": "执行错误"
+  },
+  {
+   "obj": "epi:rc:error",
+   "q": 786463,
+   "data": "ERROR"
+  }
+ ]
+}

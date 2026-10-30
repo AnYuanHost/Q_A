@@ -1,0 +1,547 @@
+{
+ "lib": {
+  "name": "认识论来源知识库",
+  "folder": "..\\..\\KRS\\Epi_Sources_KRS",
+  "offset": 851968
+ },
+ "objects": [
+  {
+   "id": "hume",
+   "name": "epi:person:hume"
+  },
+  {
+   "id": "kant",
+   "name": "epi:person:kant"
+  },
+  {
+   "id": "descartes",
+   "name": "epi:person:descartes"
+  },
+  {
+   "id": "gautama",
+   "name": "epi:person:gautama"
+  },
+  {
+   "id": "plato",
+   "name": "epi:person:plato"
+  },
+  {
+   "id": "treatise",
+   "name": "epi:work:treatise"
+  },
+  {
+   "id": "enquiry",
+   "name": "epi:work:enquiry"
+  },
+  {
+   "id": "cpr",
+   "name": "epi:work:cpr"
+  },
+  {
+   "id": "meditations",
+   "name": "epi:work:meditations"
+  },
+  {
+   "id": "nyayasutra",
+   "name": "epi:work:nyayasutra"
+  },
+  {
+   "id": "theaetetus",
+   "name": "epi:work:theaetetus"
+  },
+  {
+   "id": "treatise-selbybigge",
+   "name": "epi:loc:treatise-selbybigge"
+  },
+  {
+   "id": "cpr-kemp-smith",
+   "name": "epi:loc:cpr-kemp-smith"
+  },
+  {
+   "id": "nyayasutra-vatsyayana",
+   "name": "epi:loc:nyayasutra-vatsyayana"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:person:hume",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786464,
+   "data": "大卫·休谟"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786467,
+   "data": "David Hume"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786463,
+   "data": "epi:person:hume"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:hume",
+   "q": 786466,
+   "data": "1711-1776 | British empiricist"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786464,
+   "data": "伊曼努尔·康德"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786467,
+   "data": "Immanuel Kant"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786463,
+   "data": "epi:person:kant"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:kant",
+   "q": 786466,
+   "data": "1724-1804 | German philosopher"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786464,
+   "data": "勒内·笛卡尔"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786467,
+   "data": "René Descartes"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786463,
+   "data": "epi:person:descartes"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:descartes",
+   "q": 786466,
+   "data": "1596-1650 | French rationalist"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786464,
+   "data": "乔答摩（足目）"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786467,
+   "data": "Akṣapāda Gautama"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786463,
+   "data": "epi:person:gautama"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:gautama",
+   "q": 786466,
+   "data": "c. 2nd c. CE | Nyāya-sūtra author (traditional attribution)"
+  },
+  {
+   "obj": "epi:person:plato",
+   "q": 786462,
+   "dataXref": "65791 786445"
+  },
+  {
+   "obj": "epi:person:plato",
+   "q": 786464,
+   "data": "柏拉图"
+  },
+  {
+   "obj": "epi:person:plato",
+   "q": 786467,
+   "data": "Plato"
+  },
+  {
+   "obj": "epi:person:plato",
+   "q": 786463,
+   "data": "epi:person:plato"
+  },
+  {
+   "obj": "epi:person:plato",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:person:plato",
+   "q": 786466,
+   "data": "c. 428-348 BCE | Ancient Greek philosopher"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786464,
+   "data": "人性论"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786467,
+   "data": "A Treatise of Human Nature"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786463,
+   "data": "epi:work:treatise"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786496,
+   "dataSI": "epi:person:hume"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786468,
+   "dataXref": "65791 786507"
+  },
+  {
+   "obj": "epi:work:treatise",
+   "q": 786466,
+   "data": "1739-40"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786464,
+   "data": "人类理解研究"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786467,
+   "data": "An Enquiry concerning Human Understanding"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786463,
+   "data": "epi:work:enquiry"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786496,
+   "dataSI": "epi:person:hume"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786468,
+   "dataXref": "65791 786507"
+  },
+  {
+   "obj": "epi:work:enquiry",
+   "q": 786466,
+   "data": "1748"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786464,
+   "data": "纯粹理性批判"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786467,
+   "data": "Kritik der reinen Vernunft"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786463,
+   "data": "epi:work:cpr"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786496,
+   "dataSI": "epi:person:kant"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786468,
+   "dataXref": "65791 786517"
+  },
+  {
+   "obj": "epi:work:cpr",
+   "q": 786466,
+   "data": "1781/1787"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786464,
+   "data": "第一哲学沉思集"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786467,
+   "data": "Meditationes de Prima Philosophia"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786463,
+   "data": "epi:work:meditations"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786496,
+   "dataSI": "epi:person:descartes"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786468,
+   "dataXref": "65791 786512"
+  },
+  {
+   "obj": "epi:work:meditations",
+   "q": 786466,
+   "data": "1641"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786464,
+   "data": "正理经"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786467,
+   "data": "Nyāyasūtra"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786463,
+   "data": "epi:work:nyayasutra"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786496,
+   "dataSI": "epi:person:gautama"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786468,
+   "dataXref": "65791 786508"
+  },
+  {
+   "obj": "epi:work:nyayasutra",
+   "q": 786466,
+   "data": "c. 2nd c. CE"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786462,
+   "dataXref": "65791 786446"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786464,
+   "data": "泰阿泰德篇"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786467,
+   "data": "Theaetetus"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786463,
+   "data": "epi:work:theaetetus"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786496,
+   "dataSI": "epi:person:plato"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786468,
+   "dataXref": "65791 786507"
+  },
+  {
+   "obj": "epi:work:theaetetus",
+   "q": 786466,
+   "data": "c. 369 BCE"
+  },
+  {
+   "obj": "epi:loc:treatise-selbybigge",
+   "q": 786462,
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "epi:loc:treatise-selbybigge",
+   "q": 786464,
+   "data": "Selby-Bigge/Nidditch edition, Oxford"
+  },
+  {
+   "obj": "epi:loc:treatise-selbybigge",
+   "q": 786463,
+   "data": "epi:loc:treatise-selbybigge"
+  },
+  {
+   "obj": "epi:loc:treatise-selbybigge",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:loc:treatise-selbybigge",
+   "q": 786466,
+   "data": "standard scholarly edition"
+  },
+  {
+   "obj": "epi:loc:treatise-selbybigge",
+   "q": 786471,
+   "dataSI": "epi:work:treatise"
+  },
+  {
+   "obj": "epi:loc:cpr-kemp-smith",
+   "q": 786462,
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "epi:loc:cpr-kemp-smith",
+   "q": 786464,
+   "data": "Kemp Smith translation, Macmillan 1929"
+  },
+  {
+   "obj": "epi:loc:cpr-kemp-smith",
+   "q": 786463,
+   "data": "epi:loc:cpr-kemp-smith"
+  },
+  {
+   "obj": "epi:loc:cpr-kemp-smith",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:loc:cpr-kemp-smith",
+   "q": 786466,
+   "data": "standard English translation"
+  },
+  {
+   "obj": "epi:loc:cpr-kemp-smith",
+   "q": 786471,
+   "dataSI": "epi:work:cpr"
+  },
+  {
+   "obj": "epi:loc:nyayasutra-vatsyayana",
+   "q": 786462,
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "epi:loc:nyayasutra-vatsyayana",
+   "q": 786464,
+   "data": "with Vātsyāyana bhāṣya"
+  },
+  {
+   "obj": "epi:loc:nyayasutra-vatsyayana",
+   "q": 786463,
+   "data": "epi:loc:nyayasutra-vatsyayana"
+  },
+  {
+   "obj": "epi:loc:nyayasutra-vatsyayana",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:loc:nyayasutra-vatsyayana",
+   "q": 786466,
+   "data": "standard commentary edition"
+  },
+  {
+   "obj": "epi:loc:nyayasutra-vatsyayana",
+   "q": 786471,
+   "dataSI": "epi:work:nyayasutra"
+  }
+ ]
+}
