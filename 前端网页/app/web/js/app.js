@@ -301,7 +301,8 @@ async function kbSvcCall(op, params) {
   return j.data || {};
 }
 
-/** 依赖视图：SVG 分层图（按 depends 拓扑深度；箭头指向被依赖库） */
+/** 依赖视图：SVG 分层图（拓扑深度；贝塞尔曲线边；箭头指向被依赖库；
+ *  悬停高亮依赖与被依赖邻居；拖拽平移 / 滚轮缩放 / 双击复位） */
 function kbDepGraphSVG(rows) {
   if (!rows.length) return '<p class="flow-note" style="padding:14px">无已登记知识库</p>';
   const byId = new Map(rows.map((b) => [Number(b.id), b]));
@@ -322,40 +323,107 @@ function kbDepGraphSVG(rows) {
     if (!layers.has(d)) layers.set(d, []);
     layers.get(d).push(b);
   });
-  const W = 150, H = 30, GX = 46, GY = 14;
+  const W = 150, H = 30, GX = 46, GY = 14, PAD = 20;
   const maxDepth = Math.max(...layers.keys());
   const maxRows = Math.max(...[...layers.values()].map((l) => l.length));
   const pos = new Map();
   [...layers.entries()].forEach(([d, arr]) => {
     arr.sort((a, b2) => String(a.name || '').localeCompare(String(b2.name || ''), 'zh'));
     arr.forEach((b, i) => pos.set(Number(b.id), {
-      x: d * (W + GX), y: i * (H + GY) + (maxRows - arr.length) * (H + GY) / 2 }));
+      x: PAD + d * (W + GX), y: PAD + i * (H + GY) + (maxRows - arr.length) * (H + GY) / 2 }));
   });
-  const svgW = (maxDepth + 1) * (W + GX) + 10;
-  const svgH = maxRows * (H + GY) + 10;
-  let out = `<svg width="${svgW}" height="${svgH}" style="display:block">` +
+  const svgW = PAD * 2 + (maxDepth + 1) * (W + GX);
+  const svgH = PAD * 2 + maxRows * (H + GY);
+  let out = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}"` +
+    ' style="display:block;cursor:grab;touch-action:none">' +
     '<defs><marker id="kb-arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
-    '<path d="M0,0 L10,5 L0,10 z" fill="#8a97a8"/></marker></defs>';
+    '<path d="M0,0 L10,5 L0,10 z" fill="#8a97a8"/></marker></defs>' +
+    '<g id="kb-dv-vp">';
+  // 边：水平三次贝塞尔（出/入控制点同 X 偏移，弧度随纵向落差自然变化）
   rows.forEach((b) => {
     const p = pos.get(Number(b.id));
     (b.depends || []).map(Number).forEach((dep) => {
       const t = pos.get(dep);
       if (!t) return;
-      out += `<line x1="${p.x}" y1="${p.y + H / 2}" x2="${t.x + W}" y2="${t.y + H / 2}"` +
-        ' stroke="#8a97a8" stroke-width="1.2" marker-end="url(#kb-arw)"/>';
+      const x1 = p.x, y1 = p.y + H / 2, x2 = t.x + W, y2 = t.y + H / 2;
+      const c = Math.max(30, Math.abs(x2 - x1) * 0.45);
+      out += `<path class="kb-de" data-f="${b.id}" data-t="${dep}"` +
+        ` d="M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}"` +
+        ' fill="none" stroke="#8a97a8" stroke-width="1.2" marker-end="url(#kb-arw)"/>';
     });
   });
   rows.forEach((b) => {
     const p = pos.get(Number(b.id));
-    const dim = b.mounted ? '' : ' opacity="0.45"';
+    const op = b.mounted ? '1' : '0.45';
     const nm = String(b.name || b.id);
-    out += `<g${dim}><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="5"` +
+    out += `<g class="kb-dn" data-n="${b.id}" data-mounted="${b.mounted ? 1 : 0}" opacity="${op}" style="cursor:pointer">` +
+      `<rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"` +
       ` fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567"/>` +
       `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#dfe7ee" font-size="11"` +
-      ` text-anchor="middle">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}` +
+      ` text-anchor="middle" pointer-events="none">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}` +
       `<title>${esc(nm)} (entry ${b.id}${b.mounted ? '' : '，未挂载'})</title></text></g>`;
   });
-  return out + '</svg>';
+  return out + '</g></svg>';
+}
+
+/** 依赖图交互绑定：拖拽平移 / 滚轮缩放 / 双击复位 / 悬停高亮上下游 */
+function bindKbDepView(body) {
+  const svg = body.querySelector('svg');
+  const vp = body.querySelector('#kb-dv-vp');
+  if (!svg || !vp) return;
+  let scale = 1, tx = 0, ty = 0, drag = null;
+  const apply = () => vp.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`);
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const k = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const ns = Math.min(4, Math.max(0.2, scale * k));
+    tx = pt.x - (pt.x - tx) * (ns / scale);
+    ty = pt.y - (pt.y - ty) * (ns / scale);
+    scale = ns;
+    apply();
+  }, { passive: false });
+  svg.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, tx, ty };
+    svg.setPointerCapture(e.pointerId);
+    svg.style.cursor = 'grabbing';
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    tx = drag.tx + (e.clientX - drag.x);
+    ty = drag.ty + (e.clientY - drag.y);
+    apply();
+  });
+  const endDrag = () => { drag = null; svg.style.cursor = 'grab'; };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('dblclick', () => { scale = 1; tx = 0; ty = 0; apply(); });
+
+  // 悬停高亮：该库的依赖（出边目标）与被依赖（入边来源）双向邻居
+  const edges = [...svg.querySelectorAll('path.kb-de')];
+  const nodes = [...svg.querySelectorAll('g.kb-dn')];
+  const setHl = (nid, on) => {
+    const nb = new Set([nid]);
+    edges.forEach((p) => {
+      const hit = p.dataset.f === nid || p.dataset.t === nid;
+      if (hit) { nb.add(p.dataset.f); nb.add(p.dataset.t); }
+      p.setAttribute('stroke', on ? (hit ? '#f2a93b' : '#3a4552') : '#8a97a8');
+      p.setAttribute('stroke-width', on && hit ? '2' : '1.2');
+      p.setAttribute('opacity', on ? (hit ? '1' : '0.22') : '1');
+    });
+    nodes.forEach((g) => {
+      const hit = nb.has(g.dataset.n);
+      g.setAttribute('opacity', on ? (hit ? '1' : '0.22') : (g.dataset.mounted === '1' ? '1' : '0.45'));
+      const r = g.querySelector('rect');
+      if (r) r.setAttribute('stroke', on && hit ? '#f2a93b' : '#567');
+    });
+  };
+  nodes.forEach((g) => {
+    g.addEventListener('pointerenter', () => setHl(g.dataset.n, true));
+    g.addEventListener('pointerleave', () => setHl(g.dataset.n, false));
+  });
 }
 
 async function paintKbDepView() {
@@ -372,6 +440,7 @@ async function paintKbDepView() {
     }
   }
   body.innerHTML = kbDepGraphSVG(KB.depRows);
+  bindKbDepView(body);
 }
 
 /** 加载知识库详情（按 id 缓存，切换不重复请求） */
