@@ -64,6 +64,70 @@ const KB_LIVE = { list: null, listAt: 0, details: new Map() };
  * 之前前端逐 ghost 再逐语境 probing，单次点击可打数百个 svc 请求把
  * daemon 队列压死（"点击多个知识库后内核失去响应"的根因）。 */
 const KB_NAMES = { map: null, at: 0, inflight: null };
+
+/* 全量知识库快照：bases[] + entries[] + names{}——
+ * 前端所有知识库查询（清单/详情/图谱/跨库补名）落到同一份快照，
+ * 60s TTL + 写操作主动失效 + 构建失败回陈旧快照。
+ * 一次构建 ~4s（kbase.list + 逐语境 kbase.objects），其后所有查询零 svc 请求。 */
+const KB_SNAP = { snap: null, at: 0, inflight: null };
+
+function invalidateKbSnap() { KB_SNAP.at = 0; }
+
+async function kbSnapshot() {
+  if (KB_SNAP.snap && Date.now() - KB_SNAP.at < 60000) return KB_SNAP.snap;
+  if (KB_SNAP.inflight) return KB_SNAP.inflight;
+  KB_SNAP.inflight = (async () => {
+    try {
+      const svc = require('./service-exchange');
+      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+      const rows = (lr && lr.ok ? lr.payload : []);
+      if (!rows.length) throw new Error('empty kbase.list');
+      const names = {};
+      const bases = new Array(rows.length);
+      // 分批并发：daemon 串行处理总量不变，并发只省客户端排队等待
+      for (let i = 0; i < rows.length; i += 6) {
+        await Promise.all(rows.slice(i, i + 6).map(async (b, j) => {
+          const idx = i + j;
+          const entries = [];
+          if (b.mounted && b.context != null) {
+            try {
+              const r = await svc.call('kbase.objects', { context: Number(b.context) }, { timeoutMs: 12000 });
+              if (r && r.ok && Array.isArray(r.payload)) {
+                for (const o of r.payload) {
+                  if (!o || o.si == null) continue;
+                  entries.push({
+                    id: String(o.si), label: o.name || String(o.si),
+                    name: o.name || null, si: o.si, kind: 'unit', sub: '意向性对象',
+                    path: `context:${b.context}`, size: o.size || 0, refs: o.refs || [],
+                  });
+                  if (o.name) names[String(o.si)] = o.name;
+                }
+              }
+            } catch { /* 单库失败保留空 entries，不阻断快照 */ }
+          }
+          bases[idx] = { row: b, entries };
+        }));
+      }
+      const snap = { bases, names, at: Date.now() };
+      KB_SNAP.snap = snap; KB_SNAP.at = snap.at;
+      return snap;
+    } finally { KB_SNAP.inflight = null; }
+  })();
+  return KB_SNAP.inflight;
+}
+
+/** 快照行的统一出口形态（与 listKnowledgeBases 旧行格式一致） */
+function snapRow(b, stale) {
+  const row = {
+    source: 'kernel',
+    path: b.mounted ? `context:${b.context}` : '',
+    unitCount: b.objects || 0,
+    totalSize: b.totalSize || 0,
+    ...b,
+  };
+  if (stale) row.stale = true;
+  return row;
+}
 const sandboxClients = new Map();   // sandboxId -> service-exchange 客户端
 const CACHE_TTL_MS = Number(process.env.QA_CACHE_TTL_MS || 3000);
 const CACHE_OFF = process.env.QA_NO_CACHE === '1';
@@ -534,7 +598,10 @@ const adapter = {
       const e = new Error('service 模式未启用：set KERNEL_MODE=service 或 SERVICE_EXCHANGE_DIR');
       e.code = 503; throw e;
     }
-    return serviceExchange.call(op, params || {});
+    const r = await serviceExchange.call(op, params || {});
+    // 写操作成功后使快照失效：下次查询重建拿新数据
+    if (r && r.ok && /^(kb\.obj|assist\.|kbase\.merge|kbase\.unreg)/.test(op)) invalidateKbSnap();
+    return r;
   },
 
   async getStatus() {
@@ -643,23 +710,12 @@ const adapter = {
     // ① 真实内核服务：kbase.list op 返回内核已装载知识库登记项
     //    {id:登记SI, name:ShowStream, kind, mounted, context:语境SI, depends:[SI]}
     try {
-      const svc = require('./service-exchange');
-      const r = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
-      if (r && r.ok && Array.isArray(r.payload) && r.payload.length) {
-        const rows = r.payload.map((b) => ({
-          source: 'kernel',
-          // 内核语境无目录路径——计数/体积来自 SubEES 页遍历统计（objects/totalSize）
-          path: b.mounted ? `context:${b.context}` : '',
-          unitCount: b.objects || 0,
-          totalSize: b.totalSize || 0,
-          ...b,
-        }));
-        KB_LIVE.list = rows; KB_LIVE.listAt = Date.now();
-        return rows;
-      }
-    } catch { /* 服务未运行 → 陈旧缓存 → 静态扫描兜底 */ }
-    // 陈旧缓存兜底：内核库 id 在静态扫描中不存在，直接回落必 404——
-    // 最近一次成功应答可让前端在 daemon 抖动/重启期间照常显示。
+      const s = await kbSnapshot();
+      const rows = s.bases.map(({ row }) => snapRow(row, false));
+      KB_LIVE.list = rows; KB_LIVE.listAt = Date.now();
+      return rows;
+    } catch { /* 快照构建失败 → 陈旧快照 → 陈旧缓存 → 静态扫描兜底 */ }
+    if (KB_SNAP.snap) return KB_SNAP.snap.bases.map(({ row }) => snapRow(row, true));
     if (KB_LIVE.list) return KB_LIVE.list.map((b) => ({ ...b, stale: true }));
     return ttlCache('kbases', () =>
       buildKnowledgeBases().filter((b) => b.kind === 'units')
@@ -675,49 +731,46 @@ const adapter = {
    */
   async getKnowledgeBase(id) {
     if (adapter.mode === 'kernel') return kernelCall(`/api/v1/kbases/${encodeURIComponent(id)}`);
-    // ① 内核服务：id 为登记SI数字 → kbase.list 定位语境 → kbase.objects 枚举语境对象
+    // ① 内核服务：全量快照取详情——entries/名表全部快照内解决，零额外请求
     try {
-      const svc = require('./service-exchange');
-      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
-      const hit = (lr && lr.ok ? lr.payload : []).find((b) => String(b.id) === String(id));
-      if (hit) {
-        let objects = [];
-        if (hit.mounted && hit.context != null) {
-          const or_ = await svc.call('kbase.objects', { context: hit.context }, { timeoutMs: 12000 });
-          if (or_ && or_.ok && Array.isArray(or_.payload)) objects = or_.payload;
-        }
-        const entries = objects.map((o) => ({
-          id: String(o.si),
-          label: o.name || String(o.si),
-          name: o.name || null,
-          si: o.si,
-          kind: 'unit',
-          sub: '意向性对象',
-          path: `context:${hit.context}`,
-          size: o.size || 0,
-          refs: o.refs || [],
-        }));
+      const s = await kbSnapshot();
+      const base = s.bases.find(({ row }) => String(row.id) === String(id));
+      if (base) {
+        const { row, entries } = base;
         const data = {
-          id: String(hit.id),
-          name: hit.name,
-          kind: hit.kind,
-          path: `context:${hit.context}`,
-          stats: { entries: entries.length, edges: entries.reduce((s, x) => s + (x.refs || []).length, 0) },
-          names: Object.fromEntries(entries.filter((e) => e.name).map((e) => [e.id, e.name])),
+          id: String(row.id),
+          name: row.name,
+          kind: row.kind,
+          path: `context:${row.context}`,
+          stats: { entries: entries.length, edges: entries.reduce((s2, x) => s2 + (x.refs || []).length, 0) },
+          // 全库名表作 detail.names：跨库 ghost/序偶补名前端一次全拿，零请求
+          names: s.names,
           entries,
           source: 'kernel',
-          mounted: hit.mounted,
-          context: hit.context,
-          depends: hit.depends || [],
+          mounted: row.mounted,
+          context: row.context,
+          depends: row.depends || [],
         };
         KB_LIVE.details.set(String(id), { at: Date.now(), data });
         return data;
       }
-    } catch { /* 服务未运行 → 陈旧缓存 → 静态扫描兜底 */ }
-    // 陈旧详情兜底：daemon 抖动/重启期间照常渲染（数据可能滞后）
+    } catch { /* 快照构建失败 → 陈旧快照 → 陈旧缓存 → 静态扫描兜底 */ }
+    if (KB_SNAP.snap) {
+      const base = KB_SNAP.snap.bases.find(({ row }) => String(row.id) === String(id));
+      if (base) {
+        const { row, entries } = base;
+        return {
+          id: String(row.id), name: row.name, kind: row.kind,
+          path: `context:${row.context}`,
+          stats: { entries: entries.length, edges: entries.reduce((s2, x) => s2 + (x.refs || []).length, 0) },
+          names: KB_SNAP.snap.names, entries,
+          source: 'kernel', mounted: row.mounted, context: row.context,
+          depends: row.depends || [], stale: true,
+        };
+      }
+    }
     const stale = KB_LIVE.details.get(String(id));
     if (stale) return { ...stale.data, stale: true };
-    // 该 id 属于已知内核库但无缓存详情 → 明确报"暂不可用"而非误导性"不存在"
     if (KB_LIVE.list && KB_LIVE.list.some((b) => String(b.id) === String(id))) {
       const e = new Error(`内核服务暂不可用，知识库 ${id} 请稍后重试`); e.code = 503; throw e;
     }
@@ -735,39 +788,16 @@ const adapter = {
     });
   },
 
-  /** 全库名表：{names:{si:name}, count, at} —— 前端跨库解析一次取全 */
+  /** 全库名表：{names:{si:name}, count, at} —— 快照内取，前端跨库解析一次取全 */
   async getGlobalNames() {
     if (adapter.mode === 'kernel') return { names: {}, count: 0 };
-    if (KB_NAMES.map && Date.now() - KB_NAMES.at < 60000) {
-      return { names: KB_NAMES.map, count: Object.keys(KB_NAMES.map).length, at: KB_NAMES.at };
+    try {
+      const s = await kbSnapshot();
+      return { names: s.names, count: Object.keys(s.names).length, at: s.at };
+    } catch {
+      const map = KB_SNAP.snap ? KB_SNAP.snap.names : {};
+      return { names: map, count: Object.keys(map).length, at: KB_SNAP.at, stale: true };
     }
-    if (!KB_NAMES.inflight) {
-      KB_NAMES.inflight = (async () => {
-        try {
-          const svc = require('./service-exchange');
-          const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
-          const ctxs = (lr && lr.ok ? lr.payload : [])
-            .filter((b) => b.mounted && b.context != null)
-            .map((b) => Number(b.context));
-          const map = {};
-          // 分批并发：daemon 串行处理总量不变，并发只省客户端排队等待
-          for (let i = 0; i < ctxs.length; i += 6) {
-            await Promise.all(ctxs.slice(i, i + 6).map(async (ctx) => {
-              try {
-                const r = await svc.call('kbase.objects', { context: ctx }, { timeoutMs: 12000 });
-                if (r && r.ok && Array.isArray(r.payload)) {
-                  for (const o of r.payload) if (o && o.si != null && o.name) map[String(o.si)] = o.name;
-                }
-              } catch { /* 单库失败不阻断全局名表 */ }
-            }));
-          }
-          KB_NAMES.map = map; KB_NAMES.at = Date.now();
-          return KB_NAMES.map;
-        } finally { KB_NAMES.inflight = null; }
-      })();
-    }
-    const map = await KB_NAMES.inflight.catch(() => KB_NAMES.map || {});
-    return { names: map, count: Object.keys(map).length, at: KB_NAMES.at };
   },
 
   /* ---- 内核插件桥（独立于 mock/kernel 模式，只要配置了 KERNEL_ENDPOINT 即可） ---- */
@@ -1039,3 +1069,11 @@ const adapter = {
 };
 
 module.exports = adapter;
+
+// 快照预热：服务模式下后台预构建，首个知识库点击不再陪跑 ~4s 汇总。
+// daemon 未起时 svc.call 会顺带拉起（watchdog 同源），失败静默下轮再试。
+if (adapter.mode === 'service') {
+  const warm = () => kbSnapshot().catch(() => { });
+  setTimeout(warm, 3000);
+  setInterval(warm, 60000).unref();   // 60s 保活刷新，快照常热
+}
