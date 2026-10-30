@@ -1,6 +1,11 @@
 {
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
 }
 {
+
 	ServicePack
 	( TagStreamV PongStr )
 	PayPkg

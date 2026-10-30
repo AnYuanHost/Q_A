@@ -17,6 +17,9 @@ SvcPackage String SvcPackage Unlimited Common
 RouteKey String RouteKey Unlimited Common
 P1 String P1S Unlimited Common
 P2 String P2S Unlimited Common
+SemKey String LoopSem Unlimited Common
+SemRel String SemRel Unlimited Common
+SemOk String SemOk Unlimited Common
 BCR String BCR Unlimited Common
 BKDom String BKDom Unlimited Common
 Produced String Produced Unlimited Common

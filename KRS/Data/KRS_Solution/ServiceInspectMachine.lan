@@ -1,6 +1,11 @@
 {
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
 }
 {
+
 	ServiceInspectMachine
 	( Engine ServedE One )
 	PayPkg

@@ -1,6 +1,11 @@
 {
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
 }
 {
+
 	ContextInherit
 	( CurPackage CurCtxDict )
 	InhCount

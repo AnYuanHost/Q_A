@@ -1,10 +1,15 @@
 {
 }
 {
+	BootstrapSemRelease
+	( Engine SemKey )
+	SemRel
+	Tractable
+
 	ServiceRouteFilter
 	( SvcRoutes WriteBusy )
 	SvcOpFilter
-	Tractable
+	TraUntractable
 
 	ServiceRequestNext
 	( SvcDir SvcTimeout SvcOpFilter )
@@ -22,7 +27,7 @@
 	TraUntractable
 
 
-	ServiceOrderItem
+	ServiceOrderItemKeep
 	( SvcNext One )
 	SvcPackage
 	TraUntractable
@@ -37,8 +42,13 @@
 	P1
 	TraUntractable
 
+	BootstrapSemTryAcquire
+	( Engine SemKey One )
+	SemOk
+	TraUntractable
+
 	BootstrapPostIf
-	( Engine TrueVal SvcLoopKey )
+	( Engine SemOk SvcLoopKey )
 	P2
 	TraUntractable
 

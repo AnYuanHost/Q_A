@@ -1,6 +1,11 @@
 {
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
 }
 {
+
 	CopyElement
 	SvcPackage
 	PkgCopy
@@ -9,7 +14,7 @@
 	NewOrderedPair
 	EmptyElement
 	PStr
-	Tractable
+	TraUntractable
 
 	NewOrderedPair
 	EmptyElement
