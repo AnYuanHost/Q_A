@@ -319,11 +319,40 @@ const KB_SI_NAME_CACHE = new Map();   // si → 名称（''=未解析）
 const KB_SEG_CTX = new Map();         // 段 → 语境 SI
 let KB_CTXS = null;                   // 已挂载语境清单（懒取）
 
+/** 全库名表：一次 HTTP 请求取回全部已挂载库的 SI→名 映射（server 侧缓存 60s）。
+ *  共享在飞 Promise——并行 ghost 解析只触发一次服务端汇总，
+ *  替代原先逐 ghost 逐语境 probing（单次点击曾产生数百个 svc 请求压死队列）。 */
+let KB_NAMES_REQ = null;
+async function kbFetchNameMap() {
+  if (!KB_NAMES_REQ) {
+    KB_NAMES_REQ = fetch('/api/v1/names')
+      .then((r) => r.json())
+      .then((j) => {
+        const m = (j && j.data && j.data.names) || {};
+        for (const [si, nm] of Object.entries(m))
+          if (nm && !KB_SI_NAME_CACHE.has(Number(si))) KB_SI_NAME_CACHE.set(Number(si), nm);
+        return m;
+      })
+      .catch(() => null)
+      .finally(() => { KB_NAMES_REQ = null; });
+  }
+  return KB_NAMES_REQ;
+}
+
 async function kbResolveSiName(si) {
   si = Number(si);
   if (KB_SI_NAME_CACHE.has(si)) return KB_SI_NAME_CACHE.get(si);
   // 熔断开闸期间直接落 SI 兜底（不缓存 ''，恢复后仍可补名）
   if (Date.now() < KB_SVC.downUntil) return '';
+  // 先查全库名表（一个 HTTP 请求覆盖所有已挂载库）；
+  // 空表视为不可用（daemon 挂起时服务端返回空），走下方兜底而非缓存空名。
+  const map = await kbFetchNameMap();
+  if (map && Object.keys(map).length) {
+    const nm = map[String(si)] || '';
+    KB_SI_NAME_CACHE.set(si, nm);   // 名表在则结果确定——含"无此名"
+    return nm;
+  }
+  // 名表端点不可用（旧服务端等）→ 逐语境扫描兜底
   if (!KB_CTXS) {
     try {
       const r = await kbSvcCall('kbase.list', {});
@@ -349,8 +378,6 @@ async function kbResolveSiName(si) {
     const n = await tryCtx(KB_SEG_CTX.get(seg));
     if (n) return n;
   }
-  // daemon 不可达时 svc 逐库试错会把 N 次网关超时串成分钟级等待——
-  // 首次调用即抛错者直接熔断，避免拖垮整个详情/图谱渲染。
   let netFail = false;
   for (const ctx of KB_CTXS) {
     if (netFail) break;

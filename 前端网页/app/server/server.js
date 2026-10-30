@@ -83,6 +83,7 @@ const routes = {
     }
     if (rest[0] === 'kbases' && rest.length === 1) return adapter.listKnowledgeBases();
     if (rest[0] === 'kbases' && rest.length === 2) return adapter.getKnowledgeBase(decodeURIComponent(rest[1]));
+    if (rest[0] === 'names') return adapter.getGlobalNames();
     if (rest[0] === 'ws' && rest[1] === 'version') {
       const q = new URLSearchParams(search);
       return adapter.getWsVersion(q.get('context'));

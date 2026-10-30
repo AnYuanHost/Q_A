@@ -58,6 +58,12 @@ const _cache = new Map();
  * svc 失败的请求回落到最后一次成功数据（stale 标记），
  * 而不是落到静态扫描给出误导性的「知识库不存在」404。 */
 const KB_LIVE = { list: null, listAt: 0, details: new Map() };
+
+/* 全库 SI→显示名 名表：跨库 ghost/序偶补名的服务端缓存。
+ * 一次性逐语境 kbase.objects 汇总（daemon 串行 ~150ms/ctx），60s TTL——
+ * 之前前端逐 ghost 再逐语境 probing，单次点击可打数百个 svc 请求把
+ * daemon 队列压死（"点击多个知识库后内核失去响应"的根因）。 */
+const KB_NAMES = { map: null, at: 0, inflight: null };
 const sandboxClients = new Map();   // sandboxId -> service-exchange 客户端
 const CACHE_TTL_MS = Number(process.env.QA_CACHE_TTL_MS || 3000);
 const CACHE_OFF = process.env.QA_NO_CACHE === '1';
@@ -727,6 +733,41 @@ const adapter = {
         entries,
       };
     });
+  },
+
+  /** 全库名表：{names:{si:name}, count, at} —— 前端跨库解析一次取全 */
+  async getGlobalNames() {
+    if (adapter.mode === 'kernel') return { names: {}, count: 0 };
+    if (KB_NAMES.map && Date.now() - KB_NAMES.at < 60000) {
+      return { names: KB_NAMES.map, count: Object.keys(KB_NAMES.map).length, at: KB_NAMES.at };
+    }
+    if (!KB_NAMES.inflight) {
+      KB_NAMES.inflight = (async () => {
+        try {
+          const svc = require('./service-exchange');
+          const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+          const ctxs = (lr && lr.ok ? lr.payload : [])
+            .filter((b) => b.mounted && b.context != null)
+            .map((b) => Number(b.context));
+          const map = {};
+          // 分批并发：daemon 串行处理总量不变，并发只省客户端排队等待
+          for (let i = 0; i < ctxs.length; i += 6) {
+            await Promise.all(ctxs.slice(i, i + 6).map(async (ctx) => {
+              try {
+                const r = await svc.call('kbase.objects', { context: ctx }, { timeoutMs: 12000 });
+                if (r && r.ok && Array.isArray(r.payload)) {
+                  for (const o of r.payload) if (o && o.si != null && o.name) map[String(o.si)] = o.name;
+                }
+              } catch { /* 单库失败不阻断全局名表 */ }
+            }));
+          }
+          KB_NAMES.map = map; KB_NAMES.at = Date.now();
+          return KB_NAMES.map;
+        } finally { KB_NAMES.inflight = null; }
+      })();
+    }
+    const map = await KB_NAMES.inflight.catch(() => KB_NAMES.map || {});
+    return { names: map, count: Object.keys(map).length, at: KB_NAMES.at };
   },
 
   /* ---- 内核插件桥（独立于 mock/kernel 模式，只要配置了 KERNEL_ENDPOINT 即可） ---- */
