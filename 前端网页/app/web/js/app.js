@@ -284,7 +284,95 @@ const KB = {
   entries: [],        // 当前条目
   mode: 'graph',      // 'graph' 图谱 | 'table' 单元表
   cache: new Map(),   // id -> Promise<detail>
+  depView: false,     // 依赖视图开关（侧栏标题栏「视图」按钮开合）
+  depRows: null,      // kbase.list 行缓存（依赖图数据源）
 };
+
+/** 服务 op 桥（与 workspace-browse 同协议）：POST /api/v1/svc */
+async function kbSvcCall(op, params) {
+  const r = await fetch('/api/v1/svc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ op, params: params || {} }),
+  });
+  const j = await r.json().catch(() => ({ ok: false, error: 'bad json' }));
+  if (!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  if (j.data && j.data.ok === false) throw new Error(j.data.err || op + ' failed');
+  return j.data || {};
+}
+
+/** 依赖视图：SVG 分层图（按 depends 拓扑深度；箭头指向被依赖库） */
+function kbDepGraphSVG(rows) {
+  if (!rows.length) return '<p class="flow-note" style="padding:14px">无已登记知识库</p>';
+  const byId = new Map(rows.map((b) => [Number(b.id), b]));
+  const memo = new Map();
+  const depth = (b) => {
+    const id = Number(b.id);
+    if (memo.has(id)) return memo.get(id);
+    memo.set(id, 0);
+    const deps = (b.depends || []).map(Number).filter((x) => byId.has(x));
+    const d = deps.length ? 1 + Math.max(...deps.map((x) => depth(byId.get(x)))) : 0;
+    memo.set(id, d);
+    return d;
+  };
+  rows.forEach(depth);
+  const layers = new Map();
+  rows.forEach((b) => {
+    const d = memo.get(Number(b.id));
+    if (!layers.has(d)) layers.set(d, []);
+    layers.get(d).push(b);
+  });
+  const W = 150, H = 30, GX = 46, GY = 14;
+  const maxDepth = Math.max(...layers.keys());
+  const maxRows = Math.max(...[...layers.values()].map((l) => l.length));
+  const pos = new Map();
+  [...layers.entries()].forEach(([d, arr]) => {
+    arr.sort((a, b2) => String(a.name || '').localeCompare(String(b2.name || ''), 'zh'));
+    arr.forEach((b, i) => pos.set(Number(b.id), {
+      x: d * (W + GX), y: i * (H + GY) + (maxRows - arr.length) * (H + GY) / 2 }));
+  });
+  const svgW = (maxDepth + 1) * (W + GX) + 10;
+  const svgH = maxRows * (H + GY) + 10;
+  let out = `<svg width="${svgW}" height="${svgH}" style="display:block">` +
+    '<defs><marker id="kb-arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+    '<path d="M0,0 L10,5 L0,10 z" fill="#8a97a8"/></marker></defs>';
+  rows.forEach((b) => {
+    const p = pos.get(Number(b.id));
+    (b.depends || []).map(Number).forEach((dep) => {
+      const t = pos.get(dep);
+      if (!t) return;
+      out += `<line x1="${p.x}" y1="${p.y + H / 2}" x2="${t.x + W}" y2="${t.y + H / 2}"` +
+        ' stroke="#8a97a8" stroke-width="1.2" marker-end="url(#kb-arw)"/>';
+    });
+  });
+  rows.forEach((b) => {
+    const p = pos.get(Number(b.id));
+    const dim = b.mounted ? '' : ' opacity="0.45"';
+    const nm = String(b.name || b.id);
+    out += `<g${dim}><rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="5"` +
+      ` fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567"/>` +
+      `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#dfe7ee" font-size="11"` +
+      ` text-anchor="middle">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}` +
+      `<title>${esc(nm)} (entry ${b.id}${b.mounted ? '' : '，未挂载'})</title></text></g>`;
+  });
+  return out + '</svg>';
+}
+
+async function paintKbDepView() {
+  const body = $('#kb-depview-body');
+  if (!body) return;
+  if (!KB.depRows) {
+    body.innerHTML = '<p class="flow-note" style="padding:14px">依赖数据加载中……</p>';
+    try {
+      const r = await kbSvcCall('kbase.list', {});
+      KB.depRows = (r.payload || []).filter((x) => typeof x === 'object' && x.id != null);
+    } catch (e) {
+      body.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">依赖数据加载失败：${esc(e.message)}</p>`;
+      return;
+    }
+  }
+  body.innerHTML = kbDepGraphSVG(KB.depRows);
+}
 
 /** 加载知识库详情（按 id 缓存，切换不重复请求） */
 function loadKbDetail(id) {
@@ -314,6 +402,15 @@ async function renderKBase() {
     paintKbMain();
   }));
   $('#kb-search').addEventListener('input', paintKbTable);
+
+  // 侧栏标题栏「视图」按钮：开/收依赖视图（右侧区域显示）
+  // onclick 赋值而非 addEventListener——renderKBase 重入不累积监听器
+  $('#kb-depview').onclick = () => {
+    KB.depView = !KB.depView;
+    KB.depRows = null;                    // 每次打开重取依赖数据
+    $('#kb-depview').classList.toggle('is-active', KB.depView);
+    paintKbMain();
+  };
 
   // 默认选中第一个知识库（units 按数量排序在前，通常即主基库）
   selectKb(KB.bases[0].id);
@@ -351,10 +448,13 @@ async function selectKb(id) {
 }
 
 function paintKbMain() {
-  const isGraph = KB.mode === 'graph';
+  const dep = !!KB.depView;
+  $('#kb-depview-pane').hidden = !dep;
+  const isGraph = !dep && KB.mode === 'graph';
   $('#kb-graph-pane').hidden = !isGraph;
-  $('#kb-table-pane').hidden = isGraph;
+  $('#kb-table-pane').hidden = dep || isGraph;
   $('#kb-detail').hidden = true;
+  if (dep) { paintKbDepView(); return; }
   if (isGraph) paintKbGraph(); else paintKbTable();
 }
 

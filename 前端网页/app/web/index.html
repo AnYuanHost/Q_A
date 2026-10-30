@@ -81,7 +81,7 @@
       <section class="view" id="view-kbase">
         <div class="kb-layout">
           <aside class="kb-side">
-            <div class="kb-side-head">已加载知识库</div>
+            <div class="kb-side-head">已加载知识库<button class="ws-btn ws-btn-small" id="kb-depview" type="button" style="float:right" title="知识库依赖关系图">视图</button></div>
             <div class="kb-side-list" id="kb-list"><p class="flow-note" style="padding:14px">加载中……</p></div>
           </aside>
 
@@ -92,6 +92,11 @@
                 <button class="kb-mode is-active" data-kmode="graph">图谱</button>
                 <button class="kb-mode" data-kmode="table">单元表</button>
               </div>
+            </div>
+
+            <div class="kb-pane" id="kb-depview-pane" hidden>
+              <p class="flow-note">依赖视图 · 箭头指向被依赖库 · 半透=未挂载 · 深色=系统库</p>
+              <div id="kb-depview-body" style="flex:1;min-height:0;overflow:auto;padding:8px"></div>
             </div>
 
             <div class="kb-pane" id="kb-graph-pane">
