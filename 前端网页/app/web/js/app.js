@@ -301,6 +301,57 @@ async function kbSvcCall(op, params) {
   return j.data || {};
 }
 
+/** 跨库 SI 名称解析：段(高16位)→语境缓存 + 逐库 kbase.object 兜底。
+ *  后端 unitNameMap 仅覆盖本库对象，跨库引用由前端经 svc 桥补名。 */
+const KB_SI_NAME_CACHE = new Map();   // si → 名称（''=未解析）
+const KB_SEG_CTX = new Map();         // 段 → 语境 SI
+let KB_CTXS = null;                   // 已挂载语境清单（懒取）
+
+async function kbResolveSiName(si) {
+  si = Number(si);
+  if (KB_SI_NAME_CACHE.has(si)) return KB_SI_NAME_CACHE.get(si);
+  if (!KB_CTXS) {
+    try {
+      const r = await kbSvcCall('kbase.list', {});
+      KB_CTXS = (r.payload || [])
+        .filter((x) => x && x.mounted && x.context != null)
+        .map((x) => Number(x.context));
+    } catch (_) { KB_CTXS = []; }
+  }
+  const seg = si & 0xFFFF0000;
+  const tryCtx = async (ctx) => {
+    try {
+      const r = await kbSvcCall('kbase.object', { context: ctx, si });
+      const nm = r.payload && r.payload.name;
+      if (nm) { KB_SEG_CTX.set(seg, ctx); KB_SI_NAME_CACHE.set(si, nm); return nm; }
+    } catch (_) { }
+    return null;
+  };
+  if (KB_SEG_CTX.has(seg)) {
+    const n = await tryCtx(KB_SEG_CTX.get(seg));
+    if (n) return n;
+  }
+  for (const ctx of KB_CTXS) {
+    const n = await tryCtx(ctx);
+    if (n) return n;
+  }
+  KB_SI_NAME_CACHE.set(si, '');
+  return '';
+}
+
+/** 序偶跨库补名：qName/m.name 缺名者按 SI 解析 ShowStream */
+async function kbEnrichPairs(pairs) {
+  if (!pairs || !pairs.length) return;
+  const jobs = [];
+  for (const p of pairs) {
+    if (p.qSI != null && !p.qName)
+      jobs.push(kbResolveSiName(p.qSI).then((n) => { if (n) p.qName = n; }));
+    if (p.m && p.m.type === 'si' && !p.m.name)
+      jobs.push(kbResolveSiName(p.m.si).then((n) => { if (n) p.m.name = n; }));
+  }
+  await Promise.all(jobs);
+}
+
 /** 依赖视图：SVG 分层图（拓扑深度；贝塞尔曲线边；箭头指向被依赖库；
  *  悬停高亮依赖与被依赖邻居；拖拽平移 / 滚轮缩放 / 双击复位） */
 function kbDepGraphSVG(rows) {
@@ -645,6 +696,7 @@ async function showKbDetail(e) {
       meta = `路径 <b>${esc(d.path)}</b> ｜ 大小 ${fmtSize(d.size)}`;
     } catch { /* 落到现有信息展示 */ }
   }
+  await kbEnrichPairs(pairs);          // 跨库引用补 ShowStream 名
   const siTxt = e.si != null ? `SI ${e.si}` : esc(e.id);
   box.innerHTML =
     `<h3>${siTxt}${name ? ` · ${esc(name)}` : ''}</h3>` +
