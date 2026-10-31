@@ -1,0 +1,737 @@
+{
+ "lib": {
+  "name": "意向性证据判断知识库",
+  "folder": "..\\..\\KRS\\Epi_EvidenceJudgment_KRS",
+  "offset": 2097152
+ },
+ "objects": [
+  {
+   "id": "epi:case:clock:e1",
+   "name": "epi:case:clock:e1"
+  },
+  {
+   "id": "epi:case:clock:e2",
+   "name": "epi:case:clock:e2"
+  },
+  {
+   "id": "epi:case:clock:crit-reliability",
+   "name": "epi:case:clock:crit-reliability"
+  },
+  {
+   "id": "epi:case:clock:crit-jtb",
+   "name": "epi:case:clock:crit-jtb"
+  },
+  {
+   "id": "epi:case:clock:j1",
+   "name": "epi:case:clock:j1"
+  },
+  {
+   "id": "epi:set:epi:case:clock:j1:1966115",
+   "name": "epi:set:epi:case:clock:j1:1966115"
+  },
+  {
+   "id": "epi:set:epi:case:clock:j1:1966115#0",
+   "name": "epi:set:epi:case:clock:j1:1966115#0"
+  },
+  {
+   "id": "epi:case:clock:asm-knowledge",
+   "name": "epi:case:clock:asm-knowledge"
+  },
+  {
+   "id": "epi:set:epi:case:clock:asm-knowledge:1966125",
+   "name": "epi:set:epi:case:clock:asm-knowledge:1966125"
+  },
+  {
+   "id": "epi:set:epi:case:clock:asm-knowledge:1966125#0",
+   "name": "epi:set:epi:case:clock:asm-knowledge:1966125#0"
+  },
+  {
+   "id": "epi:case:clock:asm-justification",
+   "name": "epi:case:clock:asm-justification"
+  },
+  {
+   "id": "epi:set:epi:case:clock:asm-justification:1966125",
+   "name": "epi:set:epi:case:clock:asm-justification:1966125"
+  },
+  {
+   "id": "epi:set:epi:case:clock:asm-justification:1966125#0",
+   "name": "epi:set:epi:case:clock:asm-justification:1966125#0"
+  },
+  {
+   "id": "epi:case:clock:rel-weaken",
+   "name": "epi:case:clock:rel-weaken"
+  },
+  {
+   "id": "epi:case:clock:j2",
+   "name": "epi:case:clock:j2"
+  },
+  {
+   "id": "epi:set:epi:case:clock:j2:1966115",
+   "name": "epi:set:epi:case:clock:j2:1966115"
+  },
+  {
+   "id": "epi:set:epi:case:clock:j2:1966115#0",
+   "name": "epi:set:epi:case:clock:j2:1966115#0"
+  },
+  {
+   "id": "epi:set:epi:case:clock:j2:1966115#1",
+   "name": "epi:set:epi:case:clock:j2:1966115#1"
+  },
+  {
+   "id": "epi:case:clock:rev1",
+   "name": "epi:case:clock:rev1"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 786462,
+   "dataXref": "66003 1966091"
+  },
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 786463,
+   "data": "epi:case:clock:e1"
+  },
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 786464,
+   "data": "证据E1·钟面读数"
+  },
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 786466,
+   "data": "证据项：T0 时刻钟面显示十点。"
+  },
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 1966117,
+   "data": "T0 时刻钟面读数为十点"
+  },
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 1966118,
+   "dataXref": "66009 2031626"
+  },
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 1966120,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:case:clock:e1",
+   "q": 1966119,
+   "data": "仅证明观察时刻的钟面读数，不证明当前真实时间"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 786462,
+   "dataXref": "66003 1966091"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 786463,
+   "data": "epi:case:clock:e2"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 786464,
+   "data": "证据E2·钟表停止"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 786466,
+   "data": "证据项：T1 复查发现秒针不动。"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 1966117,
+   "data": "T1 复查多次观察秒针位置不变"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 1966118,
+   "dataXref": "66009 2031629"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 1966120,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:case:clock:e2",
+   "q": 1966119,
+   "data": "证明该钟已停止走动；不提供真实当前时间"
+  },
+  {
+   "obj": "epi:case:clock:crit-reliability",
+   "q": 786462,
+   "dataXref": "66003 1966095"
+  },
+  {
+   "obj": "epi:case:clock:crit-reliability",
+   "q": 786463,
+   "data": "epi:case:clock:crit-reliability"
+  },
+  {
+   "obj": "epi:case:clock:crit-reliability",
+   "q": 786464,
+   "data": "来源可靠性标准"
+  },
+  {
+   "obj": "epi:case:clock:crit-reliability",
+   "q": 786466,
+   "data": "标准：来源在相关条件下产生正确读数的可靠性。"
+  },
+  {
+   "obj": "epi:case:clock:crit-jtb",
+   "q": 786462,
+   "dataXref": "66003 1966095"
+  },
+  {
+   "obj": "epi:case:clock:crit-jtb",
+   "q": 786463,
+   "data": "epi:case:clock:crit-jtb"
+  },
+  {
+   "obj": "epi:case:clock:crit-jtb",
+   "q": 786464,
+   "data": "JTB知识判准"
+  },
+  {
+   "obj": "epi:case:clock:crit-jtb",
+   "q": 786466,
+   "data": "标准：知识≈真的、被相信的、有证成的信念（教学简化版，不声称覆盖全部知识分析理论）。"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 786462,
+   "dataXref": "66003 1966090"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 786463,
+   "data": "epi:case:clock:j1"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 786464,
+   "data": "判断J1·接受「现在十点」"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 786466,
+   "data": "判断实例：S 于 T0 接受命题「现在是十点」。知识/证成概念对象按 I0 规则作质性挂维度评估。"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 1966112,
+   "dataXref": "66009 2031623"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 1966113,
+   "dataXref": "66009 2031627"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 1966114,
+   "dataXref": "66003 1966137"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 1966116,
+   "dataSI": "epi:case:clock:crit-reliability"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 1966107,
+   "data": "T0（合成时刻）"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 917512,
+   "dataSI": "epi:case:clock:asm-knowledge"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 917515,
+   "dataSI": "epi:case:clock:asm-justification"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:j1:1966115"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115",
+   "q": 786464,
+   "data": "J1依据集合"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115",
+   "q": 786466,
+   "data": "多值集合：epi:case:clock:j1 的质性 1966115"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115#0",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:j1:1966115#0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115#0",
+   "q": 786464,
+   "data": "J1依据集合·成员0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:j1:1966115 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115#0",
+   "q": 786529,
+   "dataSI": "epi:case:clock:e1"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j1:1966115",
+   "q": 786528,
+   "dataSI": "epi:set:epi:case:clock:j1:1966115#0"
+  },
+  {
+   "obj": "epi:case:clock:j1",
+   "q": 1966115,
+   "dataSI": "epi:set:epi:case:clock:j1:1966115"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 786462,
+   "dataXref": "66003 1966093"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 786463,
+   "data": "epi:case:clock:asm-knowledge"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 786464,
+   "data": "评估·知识维度"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 786466,
+   "data": "按 I0 rule:concept-knowledge 挂于 J1「知识」质性下的评估。"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 1966123,
+   "dataSI": "epi:case:clock:j1"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 786469,
+   "dataXref": "65913 917512"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 1966124,
+   "dataSI": "epi:case:clock:crit-jtb"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 1966126,
+   "data": "J1 不满足知识判准：证成失效且命题实为假（钟已于 T0 前停止）"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 1966127,
+   "data": "评估者视角：主体在 T0 时无 E2，不能据此责怪该判断的形成"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:asm-knowledge:1966125"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125",
+   "q": 786464,
+   "data": "知识评估证据集合"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125",
+   "q": 786466,
+   "data": "多值集合：epi:case:clock:asm-knowledge 的质性 1966125"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125#0",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:asm-knowledge:1966125#0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125#0",
+   "q": 786464,
+   "data": "知识评估证据集合·成员0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:asm-knowledge:1966125 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125#0",
+   "q": 786529,
+   "dataSI": "epi:case:clock:e2"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-knowledge:1966125",
+   "q": 786528,
+   "dataSI": "epi:set:epi:case:clock:asm-knowledge:1966125#0"
+  },
+  {
+   "obj": "epi:case:clock:asm-knowledge",
+   "q": 1966125,
+   "dataSI": "epi:set:epi:case:clock:asm-knowledge:1966125"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 786462,
+   "dataXref": "66003 1966093"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 786463,
+   "data": "epi:case:clock:asm-justification"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 786464,
+   "data": "评估·证成维度"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 786466,
+   "data": "按 I0 rule:concept-justification 挂于 J1「证成」质性下的评估。"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 1966123,
+   "dataSI": "epi:case:clock:j1"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 786469,
+   "dataXref": "65913 917515"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 1966124,
+   "dataSI": "epi:case:clock:crit-reliability"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 1966126,
+   "data": "E2 削弱 E1 作为当前时间依据的可靠性，J1 的证成失效"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 1966127,
+   "data": "仅评估 E1 作为当前时间依据的可靠性，不评价感知本身"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:asm-justification:1966125"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125",
+   "q": 786464,
+   "data": "证成评估证据集合"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125",
+   "q": 786466,
+   "data": "多值集合：epi:case:clock:asm-justification 的质性 1966125"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125#0",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:asm-justification:1966125#0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125#0",
+   "q": 786464,
+   "data": "证成评估证据集合·成员0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:asm-justification:1966125 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125#0",
+   "q": 786529,
+   "dataSI": "epi:case:clock:e2"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:asm-justification:1966125",
+   "q": 786528,
+   "dataSI": "epi:set:epi:case:clock:asm-justification:1966125#0"
+  },
+  {
+   "obj": "epi:case:clock:asm-justification",
+   "q": 1966125,
+   "dataSI": "epi:set:epi:case:clock:asm-justification:1966125"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786462,
+   "dataXref": "66003 1966092"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786463,
+   "data": "epi:case:clock:rel-weaken"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786464,
+   "data": "削弱关系·E2⊣E1"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786466,
+   "data": "证据关系实例：E2 削弱 E1 作为当前时间依据的可靠性。"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786483,
+   "dataSI": "epi:case:clock:e2"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786484,
+   "dataXref": "66003 1966144"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786485,
+   "dataSI": "epi:case:clock:e1"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 786486,
+   "data": "E2 表明 E1 的读数不反映当前真实时间"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 1966121,
+   "dataSI": "epi:case:clock:crit-reliability"
+  },
+  {
+   "obj": "epi:case:clock:rel-weaken",
+   "q": 1966122,
+   "dataXref": "66009 2031624"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 786462,
+   "dataXref": "66003 1966090"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 786463,
+   "data": "epi:case:clock:j2"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 786464,
+   "data": "判断J2·悬置「现在十点」"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 786466,
+   "data": "判断实例：S 于 T2 对同一命题转悬置——命题身份不变，判断版本更新。"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 1966112,
+   "dataXref": "66009 2031623"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 1966113,
+   "dataXref": "66009 2031627"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 1966114,
+   "dataXref": "66003 1966139"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 1966116,
+   "dataSI": "epi:case:clock:crit-reliability"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 1966107,
+   "data": "T2（合成时刻，晚于 T1）"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:j2:1966115"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115",
+   "q": 786464,
+   "data": "J2依据集合"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115",
+   "q": 786466,
+   "data": "多值集合：epi:case:clock:j2 的质性 1966115"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#0",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:j2:1966115#0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#0",
+   "q": 786464,
+   "data": "J2依据集合·成员0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:j2:1966115 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#0",
+   "q": 786529,
+   "dataSI": "epi:case:clock:e1"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115",
+   "q": 786528,
+   "dataSI": "epi:set:epi:case:clock:j2:1966115#0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#1",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:j2:1966115#1"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#1",
+   "q": 786464,
+   "data": "J2依据集合·成员1"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:j2:1966115 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#1",
+   "q": 786529,
+   "dataSI": "epi:case:clock:e2"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:j2:1966115#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:j2:1966115#1"
+  },
+  {
+   "obj": "epi:case:clock:j2",
+   "q": 1966115,
+   "dataSI": "epi:set:epi:case:clock:j2:1966115"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 786462,
+   "dataXref": "66003 1966094"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 786463,
+   "data": "epi:case:clock:rev1"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 786464,
+   "data": "修正事件·J1→J2"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 786466,
+   "data": "修正事件：J1 接受 → J2 悬置。"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 1966128,
+   "dataSI": "epi:case:clock:j1"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 1966129,
+   "dataSI": "epi:case:clock:j2"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 1966130,
+   "dataSI": "epi:case:clock:e2"
+  },
+  {
+   "obj": "epi:case:clock:rev1",
+   "q": 1966131,
+   "data": "新证据表明钟已停止，E1 作为当前时间依据的可靠性失效"
+  }
+ ]
+}

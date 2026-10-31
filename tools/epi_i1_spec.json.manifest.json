@@ -1,0 +1,27 @@
+{
+ "entry": 66009,
+ "context": 65282,
+ "offset": 2031616,
+ "si": {
+  "epi:case:clock:root": 2031622,
+  "epi:case:clock:subject": 2031623,
+  "epi:case:clock:situation": 2031624,
+  "epi:case:clock:the-clock": 2031625,
+  "epi:case:clock:pres-clockface": 2031626,
+  "epi:case:clock:prop-time10": 2031627,
+  "epi:case:clock:act-look": 2031628,
+  "epi:case:clock:pres-stopped": 2031629,
+  "epi:case:clock:prop-stopped": 2031630,
+  "epi:case:clock:act-check": 2031631,
+  "epi:set:epi:case:clock:root:1966101": 2031632,
+  "epi:set:epi:case:clock:root:1966101#0": 2031633,
+  "epi:set:epi:case:clock:root:1966101#1": 2031634,
+  "epi:set:epi:case:clock:root:1966101#2": 2031635,
+  "epi:set:epi:case:clock:root:1966101#3": 2031636,
+  "epi:set:epi:case:clock:root:1966101#4": 2031637,
+  "epi:set:epi:case:clock:root:1966101#5": 2031638,
+  "epi:set:epi:case:clock:root:1966101#6": 2031639,
+  "epi:set:epi:case:clock:root:1966101#7": 2031640,
+  "epi:set:epi:case:clock:root:1966101#8": 2031641
+ }
+}

@@ -1,0 +1,716 @@
+{
+ "lib": {
+  "name": "意向性认识活动知识库",
+  "folder": "..\\..\\KRS\\Epi_CognitiveActs_KRS",
+  "offset": 2031616
+ },
+ "objects": [
+  {
+   "id": "epi:case:clock:root",
+   "name": "epi:case:clock:root"
+  },
+  {
+   "id": "epi:case:clock:subject",
+   "name": "epi:case:clock:subject"
+  },
+  {
+   "id": "epi:case:clock:situation",
+   "name": "epi:case:clock:situation"
+  },
+  {
+   "id": "epi:case:clock:the-clock",
+   "name": "epi:case:clock:the-clock"
+  },
+  {
+   "id": "epi:case:clock:pres-clockface",
+   "name": "epi:case:clock:pres-clockface"
+  },
+  {
+   "id": "epi:case:clock:prop-time10",
+   "name": "epi:case:clock:prop-time10"
+  },
+  {
+   "id": "epi:case:clock:act-look",
+   "name": "epi:case:clock:act-look"
+  },
+  {
+   "id": "epi:case:clock:pres-stopped",
+   "name": "epi:case:clock:pres-stopped"
+  },
+  {
+   "id": "epi:case:clock:prop-stopped",
+   "name": "epi:case:clock:prop-stopped"
+  },
+  {
+   "id": "epi:case:clock:act-check",
+   "name": "epi:case:clock:act-check"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101",
+   "name": "epi:set:epi:case:clock:root:1966101"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#0",
+   "name": "epi:set:epi:case:clock:root:1966101#0"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#1",
+   "name": "epi:set:epi:case:clock:root:1966101#1"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#2",
+   "name": "epi:set:epi:case:clock:root:1966101#2"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#3",
+   "name": "epi:set:epi:case:clock:root:1966101#3"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#4",
+   "name": "epi:set:epi:case:clock:root:1966101#4"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#5",
+   "name": "epi:set:epi:case:clock:root:1966101#5"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#6",
+   "name": "epi:set:epi:case:clock:root:1966101#6"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#7",
+   "name": "epi:set:epi:case:clock:root:1966101#7"
+  },
+  {
+   "id": "epi:set:epi:case:clock:root:1966101#8",
+   "name": "epi:set:epi:case:clock:root:1966101#8"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:case:clock:root",
+   "q": 786462,
+   "dataXref": "66003 1966099"
+  },
+  {
+   "obj": "epi:case:clock:root",
+   "q": 786463,
+   "data": "epi:case:clock:root"
+  },
+  {
+   "obj": "epi:case:clock:root",
+   "q": 786464,
+   "data": "钟表案例（合成）"
+  },
+  {
+   "obj": "epi:case:clock:root",
+   "q": 786466,
+   "data": "合成教学案例：观察者见钟面显示十点形成信念，后发现钟已停。不冒充哲学原例；全部对象标记合成属性。"
+  },
+  {
+   "obj": "epi:case:clock:root",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:case:clock:subject",
+   "q": 786462,
+   "dataXref": "66003 1966086"
+  },
+  {
+   "obj": "epi:case:clock:subject",
+   "q": 786463,
+   "data": "epi:case:clock:subject"
+  },
+  {
+   "obj": "epi:case:clock:subject",
+   "q": 786464,
+   "data": "观察者S"
+  },
+  {
+   "obj": "epi:case:clock:subject",
+   "q": 786466,
+   "data": "合成案例角色，独立 stable-id，非历史人物。"
+  },
+  {
+   "obj": "epi:case:clock:situation",
+   "q": 786462,
+   "dataXref": "66003 1966089"
+  },
+  {
+   "obj": "epi:case:clock:situation",
+   "q": 786463,
+   "data": "epi:case:clock:situation"
+  },
+  {
+   "obj": "epi:case:clock:situation",
+   "q": 786464,
+   "data": "看钟情境"
+  },
+  {
+   "obj": "epi:case:clock:situation",
+   "q": 786466,
+   "data": "白天光线良好，观察者距钟约一米，无其他时间来源。"
+  },
+  {
+   "obj": "epi:case:clock:the-clock",
+   "q": 786462,
+   "dataXref": "66003 1966100"
+  },
+  {
+   "obj": "epi:case:clock:the-clock",
+   "q": 786463,
+   "data": "epi:case:clock:the-clock"
+  },
+  {
+   "obj": "epi:case:clock:the-clock",
+   "q": 786464,
+   "data": "那座钟"
+  },
+  {
+   "obj": "epi:case:clock:the-clock",
+   "q": 786466,
+   "data": "案例中的物理钟；于 T0 之前已停止走动（主体不知情）。"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 786462,
+   "dataXref": "66003 1966088"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 786463,
+   "data": "epi:case:clock:pres-clockface"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 786464,
+   "data": "呈现·钟面十点"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 786466,
+   "data": "观看活动中的钟面呈现实例。"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 1966108,
+   "data": "钟面两针指向十点位置"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 1966109,
+   "dataXref": "65913 917517"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 1966110,
+   "dataXref": "66003 1966140"
+  },
+  {
+   "obj": "epi:case:clock:pres-clockface",
+   "q": 1966111,
+   "dataSI": "epi:case:clock:the-clock"
+  },
+  {
+   "obj": "epi:case:clock:prop-time10",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:case:clock:prop-time10",
+   "q": 786463,
+   "data": "epi:case:clock:prop-time10"
+  },
+  {
+   "obj": "epi:case:clock:prop-time10",
+   "q": 786464,
+   "data": "命题「现在是十点」"
+  },
+  {
+   "obj": "epi:case:clock:prop-time10",
+   "q": 786466,
+   "data": "命题对象：文本非断言；同一命题可被多个判断版本引用。"
+  },
+  {
+   "obj": "epi:case:clock:prop-time10",
+   "q": 786479,
+   "data": "现在时间是十点整"
+  },
+  {
+   "obj": "epi:case:clock:prop-time10",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:case:clock:prop-time10",
+   "q": 1966110,
+   "dataXref": "66003 1966142"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 786462,
+   "dataXref": "66003 1966087"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 786463,
+   "data": "epi:case:clock:act-look"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 786464,
+   "data": "活动·观看钟面"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 786466,
+   "data": "认识活动：S 于 T0 观看钟面。"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 1966102,
+   "dataSI": "epi:case:clock:subject"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 1966103,
+   "dataXref": "65913 917517"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 1966104,
+   "dataSI": "epi:case:clock:prop-time10"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 1966105,
+   "dataSI": "epi:case:clock:pres-clockface"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 1966106,
+   "dataSI": "epi:case:clock:situation"
+  },
+  {
+   "obj": "epi:case:clock:act-look",
+   "q": 1966107,
+   "data": "T0（合成时刻）"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 786462,
+   "dataXref": "66003 1966088"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 786463,
+   "data": "epi:case:clock:pres-stopped"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 786464,
+   "data": "呈现·秒针不动"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 786466,
+   "data": "复查活动中的钟面呈现实例：秒针位置多次观察不变。"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 1966108,
+   "data": "多次观察秒针位置不变，判定钟已停走"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 1966109,
+   "dataXref": "65913 917517"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 1966110,
+   "dataXref": "66003 1966140"
+  },
+  {
+   "obj": "epi:case:clock:pres-stopped",
+   "q": 1966111,
+   "dataSI": "epi:case:clock:the-clock"
+  },
+  {
+   "obj": "epi:case:clock:prop-stopped",
+   "q": 786462,
+   "dataXref": "65791 786449"
+  },
+  {
+   "obj": "epi:case:clock:prop-stopped",
+   "q": 786463,
+   "data": "epi:case:clock:prop-stopped"
+  },
+  {
+   "obj": "epi:case:clock:prop-stopped",
+   "q": 786464,
+   "data": "命题「钟表已停止」"
+  },
+  {
+   "obj": "epi:case:clock:prop-stopped",
+   "q": 786466,
+   "data": "复查所得命题。"
+  },
+  {
+   "obj": "epi:case:clock:prop-stopped",
+   "q": 786479,
+   "data": "该钟表已停止走动"
+  },
+  {
+   "obj": "epi:case:clock:prop-stopped",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 786462,
+   "dataXref": "66003 1966087"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 786463,
+   "data": "epi:case:clock:act-check"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 786464,
+   "data": "活动·复查钟"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 786466,
+   "data": "认识活动：S 于 T1 复查钟面发现停走。"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 1966102,
+   "dataSI": "epi:case:clock:subject"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 1966103,
+   "dataXref": "65913 917517"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 1966104,
+   "dataSI": "epi:case:clock:prop-stopped"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 1966105,
+   "dataSI": "epi:case:clock:pres-stopped"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 1966106,
+   "dataSI": "epi:case:clock:situation"
+  },
+  {
+   "obj": "epi:case:clock:act-check",
+   "q": 1966107,
+   "data": "T1（合成时刻，晚于 T0）"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101",
+   "q": 786464,
+   "data": "案例成员"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101",
+   "q": 786466,
+   "data": "多值集合：epi:case:clock:root 的质性 1966101"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#0",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#0",
+   "q": 786464,
+   "data": "案例成员·成员0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#0",
+   "q": 786529,
+   "dataSI": "epi:case:clock:subject"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101",
+   "q": 786528,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#0"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#1",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#1"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#1",
+   "q": 786464,
+   "data": "案例成员·成员1"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#1",
+   "q": 786529,
+   "dataSI": "epi:case:clock:situation"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#1"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#2",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#2",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#2"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#2",
+   "q": 786464,
+   "data": "案例成员·成员2"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#2",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#2",
+   "q": 786529,
+   "dataSI": "epi:case:clock:the-clock"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#1",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#2"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#3",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#3",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#3"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#3",
+   "q": 786464,
+   "data": "案例成员·成员3"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#3",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#3",
+   "q": 786529,
+   "dataSI": "epi:case:clock:act-look"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#2",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#3"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#4",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#4",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#4"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#4",
+   "q": 786464,
+   "data": "案例成员·成员4"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#4",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#4",
+   "q": 786529,
+   "dataSI": "epi:case:clock:act-check"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#3",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#4"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#5",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#5",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#5"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#5",
+   "q": 786464,
+   "data": "案例成员·成员5"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#5",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#5",
+   "q": 786529,
+   "dataSI": "epi:case:clock:pres-clockface"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#4",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#5"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#6",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#6",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#6"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#6",
+   "q": 786464,
+   "data": "案例成员·成员6"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#6",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#6",
+   "q": 786529,
+   "dataSI": "epi:case:clock:pres-stopped"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#5",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#6"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#7",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#7",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#7"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#7",
+   "q": 786464,
+   "data": "案例成员·成员7"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#7",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#7",
+   "q": 786529,
+   "dataSI": "epi:case:clock:prop-time10"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#6",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#7"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#8",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#8",
+   "q": 786463,
+   "data": "epi:set:epi:case:clock:root:1966101#8"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#8",
+   "q": 786464,
+   "data": "案例成员·成员8"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#8",
+   "q": 786466,
+   "data": "集合 epi:set:epi:case:clock:root:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#8",
+   "q": 786529,
+   "dataSI": "epi:case:clock:prop-stopped"
+  },
+  {
+   "obj": "epi:set:epi:case:clock:root:1966101#7",
+   "q": 786530,
+   "dataSI": "epi:set:epi:case:clock:root:1966101#8"
+  },
+  {
+   "obj": "epi:case:clock:root",
+   "q": 1966101,
+   "dataSI": "epi:set:epi:case:clock:root:1966101"
+  }
+ ]
+}
