@@ -84,6 +84,21 @@ const routes = {
     if (rest[0] === 'kbases' && rest.length === 1) return adapter.listKnowledgeBases();
     if (rest[0] === 'kbases' && rest.length === 2) return adapter.getKnowledgeBase(decodeURIComponent(rest[1]));
     if (rest[0] === 'names') return adapter.getGlobalNames();
+    // E2 完整语义快照：详情/反查/遍历全部在快照内完成，零追加 svc 请求
+    if (rest[0] === 'sem') {
+      const q = new URLSearchParams(search);
+      if (rest.length === 1) return adapter.getSemMeta();
+      if (rest[1] === 'object') return adapter.getSemObject(q.get('key') || q.get('si') || '');
+      if (rest[1] === 'incoming') return adapter.getSemIncoming(q.get('si'));
+      if (rest[1] === 'uses') return adapter.getSemQualityUses(q.get('q'));
+      if (rest[1] === 'walk') {
+        return adapter.semWalk({
+          key: q.get('key'), si: q.get('si') != null ? Number(q.get('si')) : null,
+          stableId: q.get('stableId'),
+          depth: q.get('depth'), budget: q.get('budget'),
+        });
+      }
+    }
     if (rest[0] === 'ws' && rest[1] === 'version') {
       const q = new URLSearchParams(search);
       return adapter.getWsVersion(q.get('context'));

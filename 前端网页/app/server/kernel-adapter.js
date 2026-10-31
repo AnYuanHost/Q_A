@@ -600,7 +600,10 @@ const adapter = {
     }
     const r = await serviceExchange.call(op, params || {});
     // 写操作成功后使快照失效：下次查询重建拿新数据
-    if (r && r.ok && /^(kb\.obj|assist\.|kbase\.merge|kbase\.unreg)/.test(op)) invalidateKbSnap();
+    if (r && r.ok && /^(kb\.obj|assist\.|kbase\.merge|kbase\.unreg)/.test(op)) {
+      invalidateKbSnap();
+      require('./semantic-snapshot').markDirty();   // 语义快照同周期重建
+    }
     return r;
   },
 
@@ -1021,13 +1024,34 @@ const adapter = {
 
   /* ---- W3 工作区提交链（ws.* 服务 op，service 模式专属） ---- */
 
-  /** 单对象详情 {si,name,size,pairs:[{q,t,v}]} */
+  /** 单对象详情 {si,name,size,pairs:[{q,t,v}]}——优先命中语义快照（零 svc） */
   async getKBaseObject(context, si) {
+    try {
+      const sem = require('./semantic-snapshot');
+      if (sem.snap()) {
+        const s = sem.snap();
+        const key = (s.ctxEntry[context] || '') + ':' + si;
+        const o = s.objects[key];
+        if (o) {
+          return {
+            source: 'sem-snapshot', snapshotId: s.snapshotId,
+            si: o.si, name: o.name, size: o.size, pairs: o.pairs,
+          };
+        }
+      }
+    } catch { /* 快照未就绪走直读 */ }
     const svc = require('./service-exchange');
     const r = await svc.call('kbase.object', { context: Number(context), si: Number(si) }, { timeoutMs: 10000 });
     if (!r || !r.ok) { const e = new Error((r && r.err) || 'object_read_failed'); e.code = 502; throw e; }
     return { source: 'kernel', ...r.payload };
   },
+
+  /* ---- E2 完整语义快照算子（semantic-snapshot.js，设计§7.5） ---- */
+  async getSemMeta() { return require('./semantic-snapshot').meta(); },
+  async getSemObject(key) { return require('./semantic-snapshot').objectDetail(key); },
+  async getSemIncoming(si) { return require('./semantic-snapshot').incoming(si); },
+  async getSemQualityUses(q) { return require('./semantic-snapshot').qualityUses(q); },
+  async semWalk(params) { return require('./semantic-snapshot').walk(params || {}); },
 
   /** 工作区版本/可写状态 {context,offset,writable,version,folder} */
   async getWsVersion(context) {
@@ -1072,8 +1096,11 @@ module.exports = adapter;
 
 // 快照预热：服务模式下后台预构建，首个知识库点击不再陪跑 ~4s 汇总。
 // daemon 未起时 svc.call 会顺带拉起（watchdog 同源），失败静默下轮再试。
+// 摘要快照就绪后接力构建语义快照（~2000 对象逐读，分钟级后台任务）。
 if (adapter.mode === 'service') {
-  const warm = () => kbSnapshot().catch(() => { });
+  const warm = () => kbSnapshot()
+    .then(() => require('./semantic-snapshot').ensureBuild())
+    .catch(() => { });
   setTimeout(warm, 3000);
   setInterval(warm, 60000).unref();   // 60s 保活刷新，快照常热
 }
