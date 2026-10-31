@@ -84,6 +84,10 @@
   {
    "id": "epi:cap:justification",
    "name": "epi:cap:justification"
+  },
+  {
+   "id": "epi:set:epi:cap:justification:786493",
+   "name": "epi:set:epi:cap:justification:786493"
   }
  ],
  "puts": [
@@ -765,12 +769,7 @@
   {
    "obj": "epi:cap:justification",
    "q": 786493,
-   "dataXref": "65997 1048586"
-  },
-  {
-   "obj": "epi:cap:justification",
-   "q": 786493,
-   "dataXref": "65997 1048587"
+   "dataSI": "epi:set:epi:cap:justification:786493"
   }
  ]
 }

@@ -72,6 +72,10 @@
   {
    "id": "epi:cap:knowledge-analysis",
    "name": "epi:cap:knowledge-analysis"
+  },
+  {
+   "id": "epi:set:epi:cap:knowledge-analysis:786493",
+   "name": "epi:set:epi:cap:knowledge-analysis:786493"
   }
  ],
  "puts": [
@@ -643,12 +647,7 @@
   {
    "obj": "epi:cap:knowledge-analysis",
    "q": 786493,
-   "dataXref": "65997 1048583"
-  },
-  {
-   "obj": "epi:cap:knowledge-analysis",
-   "q": 786493,
-   "dataXref": "65997 1048586"
+   "dataSI": "epi:set:epi:cap:knowledge-analysis:786493"
   }
  ]
 }

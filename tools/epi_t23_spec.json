@@ -68,6 +68,14 @@
   {
    "id": "epi:pos:two-truths",
    "name": "epi:pos:two-truths"
+  },
+  {
+   "id": "epi:set:epi:pos:two-pramanas:786472",
+   "name": "epi:set:epi:pos:two-pramanas:786472"
+  },
+  {
+   "id": "epi:set:epi:pos:svasamvitti:786472",
+   "name": "epi:set:epi:pos:svasamvitti:786472"
   }
  ],
  "puts": [
@@ -559,12 +567,7 @@
   {
    "obj": "epi:pos:two-pramanas",
    "q": 786472,
-   "dataSI": "epi:person:dignaga"
-  },
-  {
-   "obj": "epi:pos:two-pramanas",
-   "q": 786472,
-   "dataSI": "epi:person:dharmakirti"
+   "dataSI": "epi:set:epi:pos:two-pramanas:786472"
   },
   {
    "obj": "epi:pos:svasamvitti",
@@ -599,12 +602,7 @@
   {
    "obj": "epi:pos:svasamvitti",
    "q": 786472,
-   "dataSI": "epi:person:dignaga"
-  },
-  {
-   "obj": "epi:pos:svasamvitti",
-   "q": 786472,
-   "dataSI": "epi:person:dharmakirti"
+   "dataSI": "epi:set:epi:pos:svasamvitti:786472"
   },
   {
    "obj": "epi:pos:two-truths",

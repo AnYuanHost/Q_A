@@ -48,6 +48,10 @@
   {
    "id": "epi:cap:sources",
    "name": "epi:cap:sources"
+  },
+  {
+   "id": "epi:set:epi:cap:sources:786493",
+   "name": "epi:set:epi:cap:sources:786493"
   }
  ],
  "puts": [
@@ -419,12 +423,7 @@
   {
    "obj": "epi:cap:sources",
    "q": 786493,
-   "dataXref": "65997 1048586"
-  },
-  {
-   "obj": "epi:cap:sources",
-   "q": 786493,
-   "dataXref": "65997 1048582"
+   "dataSI": "epi:set:epi:cap:sources:786493"
   }
  ]
 }

@@ -72,6 +72,10 @@
   {
    "id": "epi:arg:cogito",
    "name": "epi:arg:cogito"
+  },
+  {
+   "id": "epi:set:epi:pos:innate:786472",
+   "name": "epi:set:epi:pos:innate:786472"
   }
  ],
  "puts": [
@@ -533,12 +537,7 @@
   {
    "obj": "epi:pos:innate",
    "q": 786472,
-   "dataXref": "65796 851976"
-  },
-  {
-   "obj": "epi:pos:innate",
-   "q": 786472,
-   "dataSI": "epi:person:leibniz"
+   "dataSI": "epi:set:epi:pos:innate:786472"
   },
   {
    "obj": "epi:pos:three-knowledge",

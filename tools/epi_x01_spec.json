@@ -20,6 +20,18 @@
   {
    "id": "epi:cmp:skepticism-limits",
    "name": "epi:cmp:skepticism-limits"
+  },
+  {
+   "id": "epi:set:epi:cmp:knowledge-analysis:786485",
+   "name": "epi:set:epi:cmp:knowledge-analysis:786485"
+  },
+  {
+   "id": "epi:set:epi:cmp:foundations:786485",
+   "name": "epi:set:epi:cmp:foundations:786485"
+  },
+  {
+   "id": "epi:set:epi:cmp:skepticism-limits:786485",
+   "name": "epi:set:epi:cmp:skepticism-limits:786485"
   }
  ],
  "puts": [
@@ -66,17 +78,7 @@
   {
    "obj": "epi:cmp:knowledge-analysis",
    "q": 786485,
-   "dataXref": "65919 1114130"
-  },
-  {
-   "obj": "epi:cmp:knowledge-analysis",
-   "q": 786485,
-   "dataXref": "65925 1179670"
-  },
-  {
-   "obj": "epi:cmp:knowledge-analysis",
-   "q": 786485,
-   "dataXref": "65931 1245201"
+   "dataSI": "epi:set:epi:cmp:knowledge-analysis:786485"
   },
   {
    "obj": "epi:cmp:foundations",
@@ -121,12 +123,7 @@
   {
    "obj": "epi:cmp:foundations",
    "q": 786485,
-   "dataXref": "65961 1572879"
-  },
-  {
-   "obj": "epi:cmp:foundations",
-   "q": 786485,
-   "dataXref": "65919 1114130"
+   "dataSI": "epi:set:epi:cmp:foundations:786485"
   },
   {
    "obj": "epi:cmp:innate-vs-tabula",
@@ -216,12 +213,7 @@
   {
    "obj": "epi:cmp:skepticism-limits",
    "q": 786485,
-   "dataXref": "65931 1245202"
-  },
-  {
-   "obj": "epi:cmp:skepticism-limits",
-   "q": 786485,
-   "dataXref": "65955 1507341"
+   "dataSI": "epi:set:epi:cmp:skepticism-limits:786485"
   }
  ]
 }

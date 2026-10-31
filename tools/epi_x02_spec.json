@@ -20,6 +20,10 @@
   {
    "id": "epi:cmp:naturalized-vs-classical",
    "name": "epi:cmp:naturalized-vs-classical"
+  },
+  {
+   "id": "epi:set:epi:cmp:pramana-vs-sources:786485",
+   "name": "epi:set:epi:cmp:pramana-vs-sources:786485"
   }
  ],
  "puts": [
@@ -71,12 +75,7 @@
   {
    "obj": "epi:cmp:pramana-vs-sources",
    "q": 786485,
-   "dataXref": "65967 1638411"
-  },
-  {
-   "obj": "epi:cmp:pramana-vs-sources",
-   "q": 786485,
-   "dataXref": "65967 1638415"
+   "dataSI": "epi:set:epi:cmp:pramana-vs-sources:786485"
   },
   {
    "obj": "epi:cmp:buddhist-vs-nyaya",

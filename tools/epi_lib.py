@@ -101,6 +101,12 @@ def run(spec_path):
         manifest[ob.get('id', ob['name'])] = si
         created += new
 
+    # E0 契约：同一 (obj,q) 只允许一个质料；多值关系必须用集合对象
+    seen = set()
+    for p in spec.get('puts', []):
+        k = (p['obj'], str(p['q']))
+        assert k not in seen,             'duplicate put (obj,q)=%s —— 改用 epi:set:* 集合对象' % (k,)
+        seen.add(k)
     nput = 0
     for p in spec.get('puts', []):
         src = si_of.get(p['obj'])
