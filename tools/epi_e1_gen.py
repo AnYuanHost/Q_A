@@ -119,6 +119,10 @@ def gen_i0():
         ("contract",       "问题契约",    "发布的输入/输出/兜底契约；契约名非可调用映射"),
         ("method-instance","方法实例",    "探究方法：条件/契约/实现位置/可执行状态"),
         ("inquiry-plan",   "探究计划",    "计划目标+步骤集合+适用条件"),
+        ("case-package",   "案例包",      "I5 完整案例包：成员/问题入口/语境/验收/审核"),
+        ("review",         "审核记录",    "人工或自动审核结论记录，非无限运行日志"),
+        ("acceptance",     "验收样例",    "查询验收样例：预期与实测路径"),
+        ("case-kind",      "案例性质",    "合成/实证枚举类型"),
     ]
     for k, zh, doc in TYPES:
         meta(sp, "epi:intent:type:" + k, zh, doc, oftype=(B0, T_SCHEMA))
@@ -168,6 +172,14 @@ def gen_i0():
         ("m-impl",           "实现位置",     "方法 -> 实现载体（REST/归档引用等）"),
         ("plan-goal",        "计划目标",     "探究计划 -> 目标说明"),
         ("plan-step",        "计划步骤",     "探究计划 -> 步骤集合"),
+        ("case-question",    "问题入口",     "案例包 -> 可回答的问题对象集合"),
+        ("accept-expect",    "预期结果",     "验收样例 -> 预期路径/结论"),
+        ("accept-evidence",  "验收证据",     "验收样例 -> 实测观察路径记录"),
+        ("review-scope",     "审核范围",     "审核记录 -> 被审核对象"),
+        ("review-conclusion","审核结论",     "审核记录 -> 结论枚举/说明"),
+        ("reviewer",         "审核者",       "审核记录 -> 审核主体（人或流程）"),
+        ("use-context",      "应用语境",     "案例包 -> 适用语境集合"),
+        ("case-kind",        "案例性质",     "案例包 -> 合成/实证标记"),
         ("rule-host-type",   "适用宿主类型", "规则 -> 宿主类型对象"),
         ("rule-quality",     "质性对象",     "规则 -> 可作质性的对象"),
         ("rule-material-type","质料类型",    "规则 -> 质料类型对象"),
@@ -206,6 +218,11 @@ def gen_i0():
         meta(sp, "epi:intent:exe:" + k, zh,
              "执行状态枚举：%s（未归档不得标可执行）" % zh,
              oftype=(B0, 786441))
+
+    CK = [("synthetic", "合成案例"), ("real", "实证案例")]
+    for k, zh in CK:
+        meta(sp, "epi:intent:ck:" + k, zh,
+             "案例性质枚举：%s" % zh, oftype="epi:intent:type:case-kind")
 
     # predicate usable as rel-pred material
     meta(sp, "epi:intent:pred:weakens", "削弱",
@@ -677,6 +694,98 @@ def gen_i4(i0m, i1m, i2m, i3m, q0m):
     return sp
 
 
+# ============================== I5 ==============================
+def gen_i5(i0m, i1m, i2m, i3m, i4m):
+    """I5 案例库：钟表案例包（成员跨I1/I3/I4）+ 问题入口 + 验收样例 + 审核记录。
+    deps: I0 + I1 + I3 + I4 + B0。"""
+    I0E, I0S = i0m["entry"], i0m["si"]
+    I1E, I1S = i1m["entry"], i1m["si"]
+    I3E, I3S = i3m["entry"], i3m["si"]
+    I4E, I4S = i4m["entry"], i4m["si"]
+    q = lambda k: I0S["epi:intent:q:" + k]
+    t = lambda k: (I0E, I0S["epi:intent:type:" + k])
+    ck = lambda k: (I0E, I0S["epi:intent:ck:" + k])
+
+    sp = spec("意向性探究案例知识库",
+              "..\\..\\KRS\\Epi_InquiryCases_KRS", 2293760)
+    PK = "epi:pkg:clock"
+
+    # 三个验收问题（对应设计 §5.1 验收查询）
+    QS = [
+        ("q1", "主体当时相信什么、依据什么？",
+         "返回 J1（接受「现在十点」）及其依据集合→E1 的遍历路径"),
+        ("q2", "后来哪些依据失效？",
+         "返回削弱关系实例 rel-weaken（E2⊣E1）及适用范围说明"),
+        ("q3", "修正后是否仍是同一个命题？",
+         "区分命题身份（同一 SI）与判断版本（J1→J2 经修正事件）"),
+    ]
+    for k, text, expect in QS:
+        qi = "%s:%s" % (PK, k)
+        meta(sp, qi, "问题·" + text[:12],
+             "案例包问题入口：" + text, oftype=(B0, 786450))
+        sp["puts"] += [
+            P(qi, ORIG_TXT, data=text),
+            P(qi, IN_LANG, dataXref=xref(B0, LANG_ZH)),
+            P(qi, 786471, dataSI=PK),                          # applies-to
+        ]
+        ai = "epi:acc:clock:" + k
+        meta(sp, ai, "验收·" + text[:10],
+             "查询验收样例：epi_e1_verify.py 实测路径记录。", oftype=t("acceptance"))
+        sp["puts"] += [
+            P(ai, q("accept-expect"), data=expect),
+            P(ai, 786476, dataSI=qi),                        # responds-to
+            P(ai, HAS_STATUS, dataXref=xref(B0, ST_VERIFIED)),
+        ]
+
+    # 实测观察路径（验收证据，来自 epi_e1_verify.py 输出）
+    EVID = {
+        "q1": "walk(J1)→jdg-basis→集合成员→E1；jdg-proposition→SI 2031627",
+        "q2": "rel-weaken: rel-subj→E2, rel-pred→削弱, rel-obj→E1, rel-note 完整",
+        "q3": "J1/J2 的 jdg-proposition 同为 SI 2031627；rev1/r1 链接 before/after",
+    }
+    for k, _, _ in QS:
+        sp["puts"].append(P("epi:acc:clock:" + k, q("accept-evidence"),
+                            data=EVID[k]))
+
+    # 案例包
+    meta(sp, PK, "钟表案例包（合成）",
+         "完整案例包：合成教学案例，显式标记非实证。"
+         "成员跨 I1 活动层、I3 修正谱系、I4 探究计划；运行日志不入库。",
+         oftype=t("case-package"))
+    sp["puts"] += [
+        P(PK, q("case-kind"), dataXref=xref(*ck("synthetic"))),
+        P(PK, HAS_STATUS, dataXref=xref(B0, ST_VERIFIED)),
+    ]
+    new_set(sp, PK, q("case-member"),
+            [{"dataXref": xref(I1E, I1S["epi:case:clock:root"])},
+             {"dataXref": xref(I3E, I3S["epi:rev:clock:lineage"])},
+             {"dataXref": xref(I4E, I4S["epi:plan:clock-next"])}],
+            "案例包成员")
+    new_set(sp, PK, q("case-question"),
+            [{"dataSI": PK + ":q1"}, {"dataSI": PK + ":q2"},
+             {"dataSI": PK + ":q3"}],
+            "问题入口集合")
+    new_set(sp, PK, q("use-context"),
+            [{"data": "教学演示：感知-信念-证据修正闭环"},
+             {"data": "意向性网络机制验收（对象作质性/集合链/版本谱系）"}],
+            "应用语境集合")
+
+    # 审核记录（自动遍历审核，非人工；如实标注）
+    meta(sp, "epi:revw:clock", "审核记录·钟表案例包",
+         "自动遍历审核（epi_e1_verify.py + /sem/walk 实测），非人工审核。",
+         oftype=t("review"))
+    sp["puts"] += [
+        P("epi:revw:clock", q("reviewer"),
+          data="自动遍历验收脚本 epi_e1_verify.py / 语义快照 walk"),
+        P("epi:revw:clock", q("review-scope"), dataSI=PK),
+        P("epi:revw:clock", q("review-conclusion"),
+          dataXref=xref(B0, ST_VERIFIED)),
+        P("epi:revw:clock", q("at-time"), data="E1 提交周期（构建验收）"),
+    ]
+
+    return sp
+
+
 def load_manifest(name):
     return json.load(open(os.path.join(HERE, name), encoding="utf-8"))
 
@@ -700,8 +809,14 @@ if __name__ == "__main__":
                     load_manifest("epi_i2_spec.json.manifest.json"),
                     load_manifest("epi_i3_spec.json.manifest.json"),
                     load_manifest("epi_q0_spec.json.manifest.json"))
+    elif which == "i5":
+        sp = gen_i5(load_manifest("epi_i0_spec.json.manifest.json"),
+                    load_manifest("epi_i1_spec.json.manifest.json"),
+                    load_manifest("epi_i2_spec.json.manifest.json"),
+                    load_manifest("epi_i3_spec.json.manifest.json"),
+                    load_manifest("epi_i4_spec.json.manifest.json"))
     else:
-        sys.exit("usage: epi_e1_gen.py i0|i1|i2|i3|i4")
+        sys.exit("usage: epi_e1_gen.py i0|i1|i2|i3|i4|i5")
     out = os.path.join(HERE, "epi_%s_spec.json" % which)
     json.dump(sp, open(out, "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)

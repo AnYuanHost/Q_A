@@ -94,6 +94,22 @@
    "name": "epi:intent:type:inquiry-plan"
   },
   {
+   "id": "epi:intent:type:case-package",
+   "name": "epi:intent:type:case-package"
+  },
+  {
+   "id": "epi:intent:type:review",
+   "name": "epi:intent:type:review"
+  },
+  {
+   "id": "epi:intent:type:acceptance",
+   "name": "epi:intent:type:acceptance"
+  },
+  {
+   "id": "epi:intent:type:case-kind",
+   "name": "epi:intent:type:case-kind"
+  },
+  {
    "id": "epi:intent:q:case-member",
    "name": "epi:intent:q:case-member"
   },
@@ -270,6 +286,38 @@
    "name": "epi:intent:q:plan-step"
   },
   {
+   "id": "epi:intent:q:case-question",
+   "name": "epi:intent:q:case-question"
+  },
+  {
+   "id": "epi:intent:q:accept-expect",
+   "name": "epi:intent:q:accept-expect"
+  },
+  {
+   "id": "epi:intent:q:accept-evidence",
+   "name": "epi:intent:q:accept-evidence"
+  },
+  {
+   "id": "epi:intent:q:review-scope",
+   "name": "epi:intent:q:review-scope"
+  },
+  {
+   "id": "epi:intent:q:review-conclusion",
+   "name": "epi:intent:q:review-conclusion"
+  },
+  {
+   "id": "epi:intent:q:reviewer",
+   "name": "epi:intent:q:reviewer"
+  },
+  {
+   "id": "epi:intent:q:use-context",
+   "name": "epi:intent:q:use-context"
+  },
+  {
+   "id": "epi:intent:q:case-kind",
+   "name": "epi:intent:q:case-kind"
+  },
+  {
    "id": "epi:intent:q:rule-host-type",
    "name": "epi:intent:q:rule-host-type"
   },
@@ -356,6 +404,14 @@
   {
    "id": "epi:intent:exe:archived",
    "name": "epi:intent:exe:archived"
+  },
+  {
+   "id": "epi:intent:ck:synthetic",
+   "name": "epi:intent:ck:synthetic"
+  },
+  {
+   "id": "epi:intent:ck:real",
+   "name": "epi:intent:ck:real"
   },
   {
    "id": "epi:intent:pred:weakens",
@@ -814,6 +870,86 @@
    "obj": "epi:intent:type:inquiry-plan",
    "q": 786466,
    "data": "计划目标+步骤集合+适用条件"
+  },
+  {
+   "obj": "epi:intent:type:case-package",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:case-package",
+   "q": 786463,
+   "data": "epi:intent:type:case-package"
+  },
+  {
+   "obj": "epi:intent:type:case-package",
+   "q": 786464,
+   "data": "案例包"
+  },
+  {
+   "obj": "epi:intent:type:case-package",
+   "q": 786466,
+   "data": "I5 完整案例包：成员/问题入口/语境/验收/审核"
+  },
+  {
+   "obj": "epi:intent:type:review",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:review",
+   "q": 786463,
+   "data": "epi:intent:type:review"
+  },
+  {
+   "obj": "epi:intent:type:review",
+   "q": 786464,
+   "data": "审核记录"
+  },
+  {
+   "obj": "epi:intent:type:review",
+   "q": 786466,
+   "data": "人工或自动审核结论记录，非无限运行日志"
+  },
+  {
+   "obj": "epi:intent:type:acceptance",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:acceptance",
+   "q": 786463,
+   "data": "epi:intent:type:acceptance"
+  },
+  {
+   "obj": "epi:intent:type:acceptance",
+   "q": 786464,
+   "data": "验收样例"
+  },
+  {
+   "obj": "epi:intent:type:acceptance",
+   "q": 786466,
+   "data": "查询验收样例：预期与实测路径"
+  },
+  {
+   "obj": "epi:intent:type:case-kind",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:case-kind",
+   "q": 786463,
+   "data": "epi:intent:type:case-kind"
+  },
+  {
+   "obj": "epi:intent:type:case-kind",
+   "q": 786464,
+   "data": "案例性质"
+  },
+  {
+   "obj": "epi:intent:type:case-kind",
+   "q": 786466,
+   "data": "合成/实证枚举类型"
   },
   {
    "obj": "epi:intent:q:case-member",
@@ -1696,6 +1832,166 @@
    "data": "探究计划 -> 步骤集合"
   },
   {
+   "obj": "epi:intent:q:case-question",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:case-question",
+   "q": 786463,
+   "data": "epi:intent:q:case-question"
+  },
+  {
+   "obj": "epi:intent:q:case-question",
+   "q": 786464,
+   "data": "问题入口"
+  },
+  {
+   "obj": "epi:intent:q:case-question",
+   "q": 786466,
+   "data": "案例包 -> 可回答的问题对象集合"
+  },
+  {
+   "obj": "epi:intent:q:accept-expect",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:accept-expect",
+   "q": 786463,
+   "data": "epi:intent:q:accept-expect"
+  },
+  {
+   "obj": "epi:intent:q:accept-expect",
+   "q": 786464,
+   "data": "预期结果"
+  },
+  {
+   "obj": "epi:intent:q:accept-expect",
+   "q": 786466,
+   "data": "验收样例 -> 预期路径/结论"
+  },
+  {
+   "obj": "epi:intent:q:accept-evidence",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:accept-evidence",
+   "q": 786463,
+   "data": "epi:intent:q:accept-evidence"
+  },
+  {
+   "obj": "epi:intent:q:accept-evidence",
+   "q": 786464,
+   "data": "验收证据"
+  },
+  {
+   "obj": "epi:intent:q:accept-evidence",
+   "q": 786466,
+   "data": "验收样例 -> 实测观察路径记录"
+  },
+  {
+   "obj": "epi:intent:q:review-scope",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:review-scope",
+   "q": 786463,
+   "data": "epi:intent:q:review-scope"
+  },
+  {
+   "obj": "epi:intent:q:review-scope",
+   "q": 786464,
+   "data": "审核范围"
+  },
+  {
+   "obj": "epi:intent:q:review-scope",
+   "q": 786466,
+   "data": "审核记录 -> 被审核对象"
+  },
+  {
+   "obj": "epi:intent:q:review-conclusion",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:review-conclusion",
+   "q": 786463,
+   "data": "epi:intent:q:review-conclusion"
+  },
+  {
+   "obj": "epi:intent:q:review-conclusion",
+   "q": 786464,
+   "data": "审核结论"
+  },
+  {
+   "obj": "epi:intent:q:review-conclusion",
+   "q": 786466,
+   "data": "审核记录 -> 结论枚举/说明"
+  },
+  {
+   "obj": "epi:intent:q:reviewer",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:reviewer",
+   "q": 786463,
+   "data": "epi:intent:q:reviewer"
+  },
+  {
+   "obj": "epi:intent:q:reviewer",
+   "q": 786464,
+   "data": "审核者"
+  },
+  {
+   "obj": "epi:intent:q:reviewer",
+   "q": 786466,
+   "data": "审核记录 -> 审核主体（人或流程）"
+  },
+  {
+   "obj": "epi:intent:q:use-context",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:use-context",
+   "q": 786463,
+   "data": "epi:intent:q:use-context"
+  },
+  {
+   "obj": "epi:intent:q:use-context",
+   "q": 786464,
+   "data": "应用语境"
+  },
+  {
+   "obj": "epi:intent:q:use-context",
+   "q": 786466,
+   "data": "案例包 -> 适用语境集合"
+  },
+  {
+   "obj": "epi:intent:q:case-kind",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:case-kind",
+   "q": 786463,
+   "data": "epi:intent:q:case-kind"
+  },
+  {
+   "obj": "epi:intent:q:case-kind",
+   "q": 786464,
+   "data": "案例性质"
+  },
+  {
+   "obj": "epi:intent:q:case-kind",
+   "q": 786466,
+   "data": "案例包 -> 合成/实证标记"
+  },
+  {
    "obj": "epi:intent:q:rule-host-type",
    "q": 786462,
    "dataXref": "65791 786440"
@@ -2134,6 +2430,46 @@
    "obj": "epi:intent:exe:archived",
    "q": 786466,
    "data": "执行状态枚举：已归档可执行（未归档不得标可执行）"
+  },
+  {
+   "obj": "epi:intent:ck:synthetic",
+   "q": 786462,
+   "dataSI": "epi:intent:type:case-kind"
+  },
+  {
+   "obj": "epi:intent:ck:synthetic",
+   "q": 786463,
+   "data": "epi:intent:ck:synthetic"
+  },
+  {
+   "obj": "epi:intent:ck:synthetic",
+   "q": 786464,
+   "data": "合成案例"
+  },
+  {
+   "obj": "epi:intent:ck:synthetic",
+   "q": 786466,
+   "data": "案例性质枚举：合成案例"
+  },
+  {
+   "obj": "epi:intent:ck:real",
+   "q": 786462,
+   "dataSI": "epi:intent:type:case-kind"
+  },
+  {
+   "obj": "epi:intent:ck:real",
+   "q": 786463,
+   "data": "epi:intent:ck:real"
+  },
+  {
+   "obj": "epi:intent:ck:real",
+   "q": 786464,
+   "data": "实证案例"
+  },
+  {
+   "obj": "epi:intent:ck:real",
+   "q": 786466,
+   "data": "案例性质枚举：实证案例"
   },
   {
    "obj": "epi:intent:pred:weakens",

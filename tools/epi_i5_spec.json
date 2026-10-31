@@ -1,0 +1,697 @@
+{
+ "lib": {
+  "name": "意向性探究案例知识库",
+  "folder": "..\\..\\KRS\\Epi_InquiryCases_KRS",
+  "offset": 2293760
+ },
+ "objects": [
+  {
+   "id": "epi:pkg:clock:q1",
+   "name": "epi:pkg:clock:q1"
+  },
+  {
+   "id": "epi:acc:clock:q1",
+   "name": "epi:acc:clock:q1"
+  },
+  {
+   "id": "epi:pkg:clock:q2",
+   "name": "epi:pkg:clock:q2"
+  },
+  {
+   "id": "epi:acc:clock:q2",
+   "name": "epi:acc:clock:q2"
+  },
+  {
+   "id": "epi:pkg:clock:q3",
+   "name": "epi:pkg:clock:q3"
+  },
+  {
+   "id": "epi:acc:clock:q3",
+   "name": "epi:acc:clock:q3"
+  },
+  {
+   "id": "epi:pkg:clock",
+   "name": "epi:pkg:clock"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966101",
+   "name": "epi:set:epi:pkg:clock:1966101"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966101#0",
+   "name": "epi:set:epi:pkg:clock:1966101#0"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966101#1",
+   "name": "epi:set:epi:pkg:clock:1966101#1"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966101#2",
+   "name": "epi:set:epi:pkg:clock:1966101#2"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966182",
+   "name": "epi:set:epi:pkg:clock:1966182"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966182#0",
+   "name": "epi:set:epi:pkg:clock:1966182#0"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966182#1",
+   "name": "epi:set:epi:pkg:clock:1966182#1"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966182#2",
+   "name": "epi:set:epi:pkg:clock:1966182#2"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966188",
+   "name": "epi:set:epi:pkg:clock:1966188"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966188#0",
+   "name": "epi:set:epi:pkg:clock:1966188#0"
+  },
+  {
+   "id": "epi:set:epi:pkg:clock:1966188#1",
+   "name": "epi:set:epi:pkg:clock:1966188#1"
+  },
+  {
+   "id": "epi:revw:clock",
+   "name": "epi:revw:clock"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:pkg:clock:q1",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:pkg:clock:q1",
+   "q": 786463,
+   "data": "epi:pkg:clock:q1"
+  },
+  {
+   "obj": "epi:pkg:clock:q1",
+   "q": 786464,
+   "data": "问题·主体当时相信什么、依据什"
+  },
+  {
+   "obj": "epi:pkg:clock:q1",
+   "q": 786466,
+   "data": "案例包问题入口：主体当时相信什么、依据什么？"
+  },
+  {
+   "obj": "epi:pkg:clock:q1",
+   "q": 786479,
+   "data": "主体当时相信什么、依据什么？"
+  },
+  {
+   "obj": "epi:pkg:clock:q1",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:pkg:clock:q1",
+   "q": 786471,
+   "dataSI": "epi:pkg:clock"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 786462,
+   "dataXref": "66003 1966180"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 786463,
+   "data": "epi:acc:clock:q1"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 786464,
+   "data": "验收·主体当时相信什么、依"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 786466,
+   "data": "查询验收样例：epi_e1_verify.py 实测路径记录。"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 1966183,
+   "data": "返回 J1（接受「现在十点」）及其依据集合→E1 的遍历路径"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 786476,
+   "dataSI": "epi:pkg:clock:q1"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 786487,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:pkg:clock:q2",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:pkg:clock:q2",
+   "q": 786463,
+   "data": "epi:pkg:clock:q2"
+  },
+  {
+   "obj": "epi:pkg:clock:q2",
+   "q": 786464,
+   "data": "问题·后来哪些依据失效？"
+  },
+  {
+   "obj": "epi:pkg:clock:q2",
+   "q": 786466,
+   "data": "案例包问题入口：后来哪些依据失效？"
+  },
+  {
+   "obj": "epi:pkg:clock:q2",
+   "q": 786479,
+   "data": "后来哪些依据失效？"
+  },
+  {
+   "obj": "epi:pkg:clock:q2",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:pkg:clock:q2",
+   "q": 786471,
+   "dataSI": "epi:pkg:clock"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 786462,
+   "dataXref": "66003 1966180"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 786463,
+   "data": "epi:acc:clock:q2"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 786464,
+   "data": "验收·后来哪些依据失效？"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 786466,
+   "data": "查询验收样例：epi_e1_verify.py 实测路径记录。"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 1966183,
+   "data": "返回削弱关系实例 rel-weaken（E2⊣E1）及适用范围说明"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 786476,
+   "dataSI": "epi:pkg:clock:q2"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 786487,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:pkg:clock:q3",
+   "q": 786462,
+   "dataXref": "65791 786450"
+  },
+  {
+   "obj": "epi:pkg:clock:q3",
+   "q": 786463,
+   "data": "epi:pkg:clock:q3"
+  },
+  {
+   "obj": "epi:pkg:clock:q3",
+   "q": 786464,
+   "data": "问题·修正后是否仍是同一个命题"
+  },
+  {
+   "obj": "epi:pkg:clock:q3",
+   "q": 786466,
+   "data": "案例包问题入口：修正后是否仍是同一个命题？"
+  },
+  {
+   "obj": "epi:pkg:clock:q3",
+   "q": 786479,
+   "data": "修正后是否仍是同一个命题？"
+  },
+  {
+   "obj": "epi:pkg:clock:q3",
+   "q": 786468,
+   "dataXref": "65791 786506"
+  },
+  {
+   "obj": "epi:pkg:clock:q3",
+   "q": 786471,
+   "dataSI": "epi:pkg:clock"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 786462,
+   "dataXref": "66003 1966180"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 786463,
+   "data": "epi:acc:clock:q3"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 786464,
+   "data": "验收·修正后是否仍是同一个"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 786466,
+   "data": "查询验收样例：epi_e1_verify.py 实测路径记录。"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 1966183,
+   "data": "区分命题身份（同一 SI）与判断版本（J1→J2 经修正事件）"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 786476,
+   "dataSI": "epi:pkg:clock:q3"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 786487,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:acc:clock:q1",
+   "q": 1966184,
+   "data": "walk(J1)→jdg-basis→集合成员→E1；jdg-proposition→SI 2031627"
+  },
+  {
+   "obj": "epi:acc:clock:q2",
+   "q": 1966184,
+   "data": "rel-weaken: rel-subj→E2, rel-pred→削弱, rel-obj→E1, rel-note 完整"
+  },
+  {
+   "obj": "epi:acc:clock:q3",
+   "q": 1966184,
+   "data": "J1/J2 的 jdg-proposition 同为 SI 2031627；rev1/r1 链接 before/after"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 786462,
+   "dataXref": "66003 1966178"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 786463,
+   "data": "epi:pkg:clock"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 786464,
+   "data": "钟表案例包（合成）"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 786466,
+   "data": "完整案例包：合成教学案例，显式标记非实证。成员跨 I1 活动层、I3 修正谱系、I4 探究计划；运行日志不入库。"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 1966189,
+   "dataXref": "66003 1966190"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 786487,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966101"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101",
+   "q": 786464,
+   "data": "案例包成员"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101",
+   "q": 786466,
+   "data": "多值集合：epi:pkg:clock 的质性 1966101"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#0",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966101#0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#0",
+   "q": 786464,
+   "data": "案例包成员·成员0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#0",
+   "q": 786529,
+   "dataXref": "66009 2031622"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101",
+   "q": 786528,
+   "dataSI": "epi:set:epi:pkg:clock:1966101#0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#1",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966101#1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#1",
+   "q": 786464,
+   "data": "案例包成员·成员1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#1",
+   "q": 786529,
+   "dataXref": "66021 2162696"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:pkg:clock:1966101#1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#2",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#2",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966101#2"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#2",
+   "q": 786464,
+   "data": "案例包成员·成员2"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#2",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966101 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#2",
+   "q": 786529,
+   "dataXref": "66027 2228270"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966101#1",
+   "q": 786530,
+   "dataSI": "epi:set:epi:pkg:clock:1966101#2"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 1966101,
+   "dataSI": "epi:set:epi:pkg:clock:1966101"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966182"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182",
+   "q": 786464,
+   "data": "问题入口集合"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182",
+   "q": 786466,
+   "data": "多值集合：epi:pkg:clock 的质性 1966182"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#0",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966182#0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#0",
+   "q": 786464,
+   "data": "问题入口集合·成员0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966182 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#0",
+   "q": 786529,
+   "dataSI": "epi:pkg:clock:q1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182",
+   "q": 786528,
+   "dataSI": "epi:set:epi:pkg:clock:1966182#0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#1",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966182#1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#1",
+   "q": 786464,
+   "data": "问题入口集合·成员1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966182 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#1",
+   "q": 786529,
+   "dataSI": "epi:pkg:clock:q2"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:pkg:clock:1966182#1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#2",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#2",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966182#2"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#2",
+   "q": 786464,
+   "data": "问题入口集合·成员2"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#2",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966182 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#2",
+   "q": 786529,
+   "dataSI": "epi:pkg:clock:q3"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966182#1",
+   "q": 786530,
+   "dataSI": "epi:set:epi:pkg:clock:1966182#2"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 1966182,
+   "dataSI": "epi:set:epi:pkg:clock:1966182"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966188"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188",
+   "q": 786464,
+   "data": "应用语境集合"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188",
+   "q": 786466,
+   "data": "多值集合：epi:pkg:clock 的质性 1966188"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#0",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966188#0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#0",
+   "q": 786464,
+   "data": "应用语境集合·成员0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966188 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#0",
+   "q": 786529,
+   "data": "教学演示：感知-信念-证据修正闭环"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188",
+   "q": 786528,
+   "dataSI": "epi:set:epi:pkg:clock:1966188#0"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#1",
+   "q": 786463,
+   "data": "epi:set:epi:pkg:clock:1966188#1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#1",
+   "q": 786464,
+   "data": "应用语境集合·成员1"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:pkg:clock:1966188 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#1",
+   "q": 786529,
+   "data": "意向性网络机制验收（对象作质性/集合链/版本谱系）"
+  },
+  {
+   "obj": "epi:set:epi:pkg:clock:1966188#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:pkg:clock:1966188#1"
+  },
+  {
+   "obj": "epi:pkg:clock",
+   "q": 1966188,
+   "dataSI": "epi:set:epi:pkg:clock:1966188"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 786462,
+   "dataXref": "66003 1966179"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 786463,
+   "data": "epi:revw:clock"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 786464,
+   "data": "审核记录·钟表案例包"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 786466,
+   "data": "自动遍历审核（epi_e1_verify.py + /sem/walk 实测），非人工审核。"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 1966187,
+   "data": "自动遍历验收脚本 epi_e1_verify.py / 语义快照 walk"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 1966185,
+   "dataSI": "epi:pkg:clock"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 1966186,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:revw:clock",
+   "q": 1966107,
+   "data": "E1 提交周期（构建验收）"
+  }
+ ]
+}
