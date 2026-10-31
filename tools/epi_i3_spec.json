@@ -1,0 +1,299 @@
+{
+ "lib": {
+  "name": "意向性信念修正知识库",
+  "folder": "..\\..\\KRS\\Epi_BeliefRevision_KRS",
+  "offset": 2162688
+ },
+ "objects": [
+  {
+   "id": "epi:rev:clock:con1",
+   "name": "epi:rev:clock:con1"
+  },
+  {
+   "id": "epi:rev:clock:r1",
+   "name": "epi:rev:clock:r1"
+  },
+  {
+   "id": "epi:rev:clock:lineage",
+   "name": "epi:rev:clock:lineage"
+  },
+  {
+   "id": "epi:set:epi:rev:clock:lineage:1966155",
+   "name": "epi:set:epi:rev:clock:lineage:1966155"
+  },
+  {
+   "id": "epi:set:epi:rev:clock:lineage:1966155#0",
+   "name": "epi:set:epi:rev:clock:lineage:1966155#0"
+  },
+  {
+   "id": "epi:set:epi:rev:clock:lineage:1966155#1",
+   "name": "epi:set:epi:rev:clock:lineage:1966155#1"
+  },
+  {
+   "id": "epi:set:epi:rev:clock:lineage:1966155#2",
+   "name": "epi:set:epi:rev:clock:lineage:1966155#2"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786462,
+   "dataXref": "66003 1966148"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786463,
+   "data": "epi:rev:clock:con1"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786464,
+   "data": "冲突·J1与E2"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786466,
+   "data": "冲突实例：J1 接受「现在十点」，E2 表明钟已停——若钟停则钟面读数不指向当前时间。冲突双方均保留，不覆盖旧立场。"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786483,
+   "dataXref": "66015 2097162"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786485,
+   "dataXref": "66015 2097159"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786484,
+   "dataXref": "65791 786474"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 786486,
+   "data": "E2 不直接否定「十点」，而是否定「钟面读数=当前时间」的桥接假设"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 1966121,
+   "dataXref": "66015 2097160"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 1966122,
+   "dataXref": "66009 2031624"
+  },
+  {
+   "obj": "epi:rev:clock:con1",
+   "q": 1966107,
+   "data": "T1（合成时刻，检出冲突）"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 786462,
+   "dataXref": "66003 1966094"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 786463,
+   "data": "epi:rev:clock:r1"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 786464,
+   "data": "修正记录·J1撤回为悬置"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 786466,
+   "data": "信念修正规范记录：新证据触发，撤回对命题的接受，转为悬置。不采用单一概率或信念修正理论；保留旧立场与理由。"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966128,
+   "dataXref": "66015 2097162"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966129,
+   "dataXref": "66015 2097172"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966130,
+   "dataXref": "66015 2097159"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966154,
+   "dataXref": "66003 1966161"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966152,
+   "dataXref": "66003 1966160"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966153,
+   "dataXref": "66009 2031623"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966131,
+   "data": "E2 削弱 E1 作为当前时间依据的可靠性，撤回接受转悬置"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 1966107,
+   "data": "T2（合成时刻）"
+  },
+  {
+   "obj": "epi:rev:clock:r1",
+   "q": 786498,
+   "dataXref": "66015 2097176"
+  },
+  {
+   "obj": "epi:rev:clock:lineage",
+   "q": 786462,
+   "dataXref": "66003 1966151"
+  },
+  {
+   "obj": "epi:rev:clock:lineage",
+   "q": 786463,
+   "data": "epi:rev:clock:lineage"
+  },
+  {
+   "obj": "epi:rev:clock:lineage",
+   "q": 786464,
+   "data": "钟表信念谱系"
+  },
+  {
+   "obj": "epi:rev:clock:lineage",
+   "q": 786466,
+   "data": "版本谱系：命题「现在是十点」的判断版本链 J1→J2 及修正记录。命题身份不变，判断版本沿修正事件推进。"
+  },
+  {
+   "obj": "epi:rev:clock:lineage",
+   "q": 1966156,
+   "dataXref": "66015 2097172"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155",
+   "q": 786463,
+   "data": "epi:set:epi:rev:clock:lineage:1966155"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155",
+   "q": 786464,
+   "data": "谱系成员"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155",
+   "q": 786466,
+   "data": "多值集合：epi:rev:clock:lineage 的质性 1966155"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#0",
+   "q": 786463,
+   "data": "epi:set:epi:rev:clock:lineage:1966155#0"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#0",
+   "q": 786464,
+   "data": "谱系成员·成员0"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:rev:clock:lineage:1966155 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#0",
+   "q": 786529,
+   "dataXref": "66015 2097162"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155",
+   "q": 786528,
+   "dataSI": "epi:set:epi:rev:clock:lineage:1966155#0"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#1",
+   "q": 786463,
+   "data": "epi:set:epi:rev:clock:lineage:1966155#1"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#1",
+   "q": 786464,
+   "data": "谱系成员·成员1"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:rev:clock:lineage:1966155 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#1",
+   "q": 786529,
+   "dataXref": "66015 2097172"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:rev:clock:lineage:1966155#1"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#2",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#2",
+   "q": 786463,
+   "data": "epi:set:epi:rev:clock:lineage:1966155#2"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#2",
+   "q": 786464,
+   "data": "谱系成员·成员2"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#2",
+   "q": 786466,
+   "data": "集合 epi:set:epi:rev:clock:lineage:1966155 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#2",
+   "q": 786529,
+   "dataSI": "epi:rev:clock:r1"
+  },
+  {
+   "obj": "epi:set:epi:rev:clock:lineage:1966155#1",
+   "q": 786530,
+   "dataSI": "epi:set:epi:rev:clock:lineage:1966155#2"
+  },
+  {
+   "obj": "epi:rev:clock:lineage",
+   "q": 1966155,
+   "dataSI": "epi:set:epi:rev:clock:lineage:1966155"
+  }
+ ]
+}

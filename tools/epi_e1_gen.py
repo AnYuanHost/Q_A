@@ -112,6 +112,10 @@ def gen_i0():
         ("refstatus",      "指称状态",   "已识别/待定/假设/虚构枚举类型"),
         ("case",           "案例",       "完整案例包根对象"),
         ("referent-object","所指对象",    "呈现所指的对象物"),
+        ("conflict",       "冲突实例",    "判断与证据/命题间显式记录的冲突，不覆盖任一方"),
+        ("revision-kind",  "修正方式",    "维持/修正/撤回/悬置枚举类型"),
+        ("trigger-role",   "触发角色",    "触发修正的证据角色：新证据/反例/冲突证据"),
+        ("lineage",        "版本谱系",    "同一信念的判断版本+修正事件谱系根对象"),
     ]
     for k, zh, doc in TYPES:
         meta(sp, "epi:intent:type:" + k, zh, doc, oftype=(B0, T_SCHEMA))
@@ -148,6 +152,11 @@ def gen_i0():
         ("rev-after",        "修正后",       "修正事件 -> 修正后判断/悬置"),
         ("rev-trigger",      "触发证据",     "修正事件 -> 触发证据"),
         ("rev-reason",       "修正理由",     "修正事件 -> 理由说明"),
+        ("rev-kind",         "修正方式",     "修正事件 -> 维持/修正/撤回/悬置"),
+        ("rev-executor",     "修正执行者",   "修正事件 -> 执行修正的主体"),
+        ("trigger-role",     "触发角色",     "修正事件/证据 -> 新证据/反例/冲突证据角色"),
+        ("version-member",   "谱系成员",     "版本谱系 -> 判断版本/修正事件集合"),
+        ("version-current",  "当前版本",     "版本谱系 -> 当前有效判断"),
         ("rule-host-type",   "适用宿主类型", "规则 -> 宿主类型对象"),
         ("rule-quality",     "质性对象",     "规则 -> 可作质性的对象"),
         ("rule-material-type","质料类型",    "规则 -> 质料类型对象"),
@@ -167,6 +176,18 @@ def gen_i0():
     for k, zh in REF:
         meta(sp, "epi:intent:ref:" + k, zh,
              "指称状态枚举：%s" % zh, oftype="epi:intent:type:refstatus")
+
+    RVK = [("maintain", "维持"), ("revise", "修正"),
+           ("withdraw", "撤回"), ("suspend", "悬置")]
+    for k, zh in RVK:
+        meta(sp, "epi:intent:rvk:" + k, zh,
+             "修正方式枚举：%s" % zh, oftype="epi:intent:type:revision-kind")
+
+    TRG = [("new-evidence", "新证据"), ("counterexample", "反例"),
+           ("conflict-detected", "冲突证据")]
+    for k, zh in TRG:
+        meta(sp, "epi:intent:trg:" + k, zh,
+             "触发角色枚举：%s" % zh, oftype="epi:intent:type:trigger-role")
 
     # predicate usable as rel-pred material
     meta(sp, "epi:intent:pred:weakens", "削弱",
@@ -448,6 +469,76 @@ def gen_i2(i0m, i1m):
     return sp
 
 
+# ============================== I3 ==============================
+def gen_i3(i0m, i1m, i2m):
+    """I3 信念修正库：冲突实例、规范修正记录、版本谱系。
+    deps: I0(枚举/质性) + I1(主体/情境) + I2(判断/证据/前版修正) + B0。"""
+    I0E, I0S = i0m["entry"], i0m["si"]
+    I1E, I1S = i1m["entry"], i1m["si"]
+    I2E, I2S = i2m["entry"], i2m["si"]
+    q = lambda k: I0S["epi:intent:q:" + k]
+    t = lambda k: (I0E, I0S["epi:intent:type:" + k])
+    i0o = lambda k: (I0E, I0S[k])
+    c1 = lambda k: (I1E, I1S["epi:case:clock:" + k])
+    c2 = lambda k: (I2E, I2S["epi:case:clock:" + k])
+
+    sp = spec("意向性信念修正知识库",
+              "..\\..\\KRS\\Epi_BeliefRevision_KRS", 2162688)
+    R = "epi:rev:clock:"
+
+    # 冲突实例：J1 接受的命题 vs E2 隐含的停钟事实——显式记录而非覆盖
+    meta(sp, R + "con1", "冲突·J1与E2",
+         "冲突实例：J1 接受「现在十点」，E2 表明钟已停——"
+         "若钟停则钟面读数不指向当前时间。冲突双方均保留，不覆盖旧立场。",
+         oftype=t("conflict"))
+    sp["puts"] += [
+        P(R + "con1", REL_SUBJ, dataXref=xref(*c2("j1"))),
+        P(R + "con1", REL_OBJ, dataXref=xref(*c2("e2"))),
+        P(R + "con1", REL_PRED, dataXref=xref(B0, 786474)),   # opposes
+        P(R + "con1", REL_NOTE,
+          data="E2 不直接否定「十点」，而是否定「钟面读数=当前时间」的桥接假设"),
+        P(R + "con1", q("rel-criterion"), dataXref=xref(*c2("crit-reliability"))),
+        P(R + "con1", q("rel-situation"), dataXref=xref(*c1("situation"))),
+        P(R + "con1", q("at-time"), data="T1（合成时刻，检出冲突）"),
+    ]
+
+    # 规范修正记录（I3 为修正事件的属主库；I2 rev1 为案例内摘要指针）
+    meta(sp, R + "r1", "修正记录·J1撤回为悬置",
+         "信念修正规范记录：新证据触发，撤回对命题的接受，转为悬置。"
+         "不采用单一概率或信念修正理论；保留旧立场与理由。",
+         oftype=t("revision"))
+    sp["puts"] += [
+        P(R + "r1", q("rev-before"), dataXref=xref(*c2("j1"))),
+        P(R + "r1", q("rev-after"), dataXref=xref(*c2("j2"))),
+        P(R + "r1", q("rev-trigger"), dataXref=xref(*c2("e2"))),
+        P(R + "r1", q("trigger-role"),
+          dataXref=xref(*i0o("epi:intent:trg:new-evidence"))),
+        P(R + "r1", q("rev-kind"),
+          dataXref=xref(*i0o("epi:intent:rvk:suspend"))),
+        P(R + "r1", q("rev-executor"), dataXref=xref(*c1("subject"))),
+        P(R + "r1", q("rev-reason"),
+          data="E2 削弱 E1 作为当前时间依据的可靠性，撤回接受转悬置"),
+        P(R + "r1", q("at-time"), data="T2（合成时刻）"),
+        P(R + "r1", 786498, dataXref=xref(*c2("rev1"))),      # corresponds-to
+    ]
+
+    # 版本谱系：同一信念（同一命题）的判断版本与修正事件
+    meta(sp, R + "lineage", "钟表信念谱系",
+         "版本谱系：命题「现在是十点」的判断版本链 J1→J2 及修正记录。"
+         "命题身份不变，判断版本沿修正事件推进。",
+         oftype=t("lineage"))
+    sp["puts"] += [
+        P(R + "lineage", q("version-current"), dataXref=xref(*c2("j2"))),
+    ]
+    new_set(sp, R + "lineage", q("version-member"),
+            [{"dataXref": xref(*c2("j1"))},
+             {"dataXref": xref(*c2("j2"))},
+             {"dataSI": R + "r1"}],
+            "谱系成员")
+
+    return sp
+
+
 def load_manifest(name):
     return json.load(open(os.path.join(HERE, name), encoding="utf-8"))
 
@@ -461,8 +552,12 @@ if __name__ == "__main__":
     elif which == "i2":
         sp = gen_i2(load_manifest("epi_i0_spec.json.manifest.json"),
                     load_manifest("epi_i1_spec.json.manifest.json"))
+    elif which == "i3":
+        sp = gen_i3(load_manifest("epi_i0_spec.json.manifest.json"),
+                    load_manifest("epi_i1_spec.json.manifest.json"),
+                    load_manifest("epi_i2_spec.json.manifest.json"))
     else:
-        sys.exit("usage: epi_e1_gen.py i0|i1|i2")
+        sys.exit("usage: epi_e1_gen.py i0|i1|i2|i3")
     out = os.path.join(HERE, "epi_%s_spec.json" % which)
     json.dump(sp, open(out, "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)

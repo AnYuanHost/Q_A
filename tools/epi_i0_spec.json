@@ -66,6 +66,22 @@
    "name": "epi:intent:type:referent-object"
   },
   {
+   "id": "epi:intent:type:conflict",
+   "name": "epi:intent:type:conflict"
+  },
+  {
+   "id": "epi:intent:type:revision-kind",
+   "name": "epi:intent:type:revision-kind"
+  },
+  {
+   "id": "epi:intent:type:trigger-role",
+   "name": "epi:intent:type:trigger-role"
+  },
+  {
+   "id": "epi:intent:type:lineage",
+   "name": "epi:intent:type:lineage"
+  },
+  {
    "id": "epi:intent:q:case-member",
    "name": "epi:intent:q:case-member"
   },
@@ -190,6 +206,26 @@
    "name": "epi:intent:q:rev-reason"
   },
   {
+   "id": "epi:intent:q:rev-kind",
+   "name": "epi:intent:q:rev-kind"
+  },
+  {
+   "id": "epi:intent:q:rev-executor",
+   "name": "epi:intent:q:rev-executor"
+  },
+  {
+   "id": "epi:intent:q:trigger-role",
+   "name": "epi:intent:q:trigger-role"
+  },
+  {
+   "id": "epi:intent:q:version-member",
+   "name": "epi:intent:q:version-member"
+  },
+  {
+   "id": "epi:intent:q:version-current",
+   "name": "epi:intent:q:version-current"
+  },
+  {
    "id": "epi:intent:q:rule-host-type",
    "name": "epi:intent:q:rule-host-type"
   },
@@ -236,6 +272,34 @@
   {
    "id": "epi:intent:ref:fictional",
    "name": "epi:intent:ref:fictional"
+  },
+  {
+   "id": "epi:intent:rvk:maintain",
+   "name": "epi:intent:rvk:maintain"
+  },
+  {
+   "id": "epi:intent:rvk:revise",
+   "name": "epi:intent:rvk:revise"
+  },
+  {
+   "id": "epi:intent:rvk:withdraw",
+   "name": "epi:intent:rvk:withdraw"
+  },
+  {
+   "id": "epi:intent:rvk:suspend",
+   "name": "epi:intent:rvk:suspend"
+  },
+  {
+   "id": "epi:intent:trg:new-evidence",
+   "name": "epi:intent:trg:new-evidence"
+  },
+  {
+   "id": "epi:intent:trg:counterexample",
+   "name": "epi:intent:trg:counterexample"
+  },
+  {
+   "id": "epi:intent:trg:conflict-detected",
+   "name": "epi:intent:trg:conflict-detected"
   },
   {
    "id": "epi:intent:pred:weakens",
@@ -554,6 +618,86 @@
    "obj": "epi:intent:type:referent-object",
    "q": 786466,
    "data": "呈现所指的对象物"
+  },
+  {
+   "obj": "epi:intent:type:conflict",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:conflict",
+   "q": 786463,
+   "data": "epi:intent:type:conflict"
+  },
+  {
+   "obj": "epi:intent:type:conflict",
+   "q": 786464,
+   "data": "冲突实例"
+  },
+  {
+   "obj": "epi:intent:type:conflict",
+   "q": 786466,
+   "data": "判断与证据/命题间显式记录的冲突，不覆盖任一方"
+  },
+  {
+   "obj": "epi:intent:type:revision-kind",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:revision-kind",
+   "q": 786463,
+   "data": "epi:intent:type:revision-kind"
+  },
+  {
+   "obj": "epi:intent:type:revision-kind",
+   "q": 786464,
+   "data": "修正方式"
+  },
+  {
+   "obj": "epi:intent:type:revision-kind",
+   "q": 786466,
+   "data": "维持/修正/撤回/悬置枚举类型"
+  },
+  {
+   "obj": "epi:intent:type:trigger-role",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:trigger-role",
+   "q": 786463,
+   "data": "epi:intent:type:trigger-role"
+  },
+  {
+   "obj": "epi:intent:type:trigger-role",
+   "q": 786464,
+   "data": "触发角色"
+  },
+  {
+   "obj": "epi:intent:type:trigger-role",
+   "q": 786466,
+   "data": "触发修正的证据角色：新证据/反例/冲突证据"
+  },
+  {
+   "obj": "epi:intent:type:lineage",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:lineage",
+   "q": 786463,
+   "data": "epi:intent:type:lineage"
+  },
+  {
+   "obj": "epi:intent:type:lineage",
+   "q": 786464,
+   "data": "版本谱系"
+  },
+  {
+   "obj": "epi:intent:type:lineage",
+   "q": 786466,
+   "data": "同一信念的判断版本+修正事件谱系根对象"
   },
   {
    "obj": "epi:intent:q:case-member",
@@ -1176,6 +1320,106 @@
    "data": "修正事件 -> 理由说明"
   },
   {
+   "obj": "epi:intent:q:rev-kind",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:rev-kind",
+   "q": 786463,
+   "data": "epi:intent:q:rev-kind"
+  },
+  {
+   "obj": "epi:intent:q:rev-kind",
+   "q": 786464,
+   "data": "修正方式"
+  },
+  {
+   "obj": "epi:intent:q:rev-kind",
+   "q": 786466,
+   "data": "修正事件 -> 维持/修正/撤回/悬置"
+  },
+  {
+   "obj": "epi:intent:q:rev-executor",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:rev-executor",
+   "q": 786463,
+   "data": "epi:intent:q:rev-executor"
+  },
+  {
+   "obj": "epi:intent:q:rev-executor",
+   "q": 786464,
+   "data": "修正执行者"
+  },
+  {
+   "obj": "epi:intent:q:rev-executor",
+   "q": 786466,
+   "data": "修正事件 -> 执行修正的主体"
+  },
+  {
+   "obj": "epi:intent:q:trigger-role",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:trigger-role",
+   "q": 786463,
+   "data": "epi:intent:q:trigger-role"
+  },
+  {
+   "obj": "epi:intent:q:trigger-role",
+   "q": 786464,
+   "data": "触发角色"
+  },
+  {
+   "obj": "epi:intent:q:trigger-role",
+   "q": 786466,
+   "data": "修正事件/证据 -> 新证据/反例/冲突证据角色"
+  },
+  {
+   "obj": "epi:intent:q:version-member",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:version-member",
+   "q": 786463,
+   "data": "epi:intent:q:version-member"
+  },
+  {
+   "obj": "epi:intent:q:version-member",
+   "q": 786464,
+   "data": "谱系成员"
+  },
+  {
+   "obj": "epi:intent:q:version-member",
+   "q": 786466,
+   "data": "版本谱系 -> 判断版本/修正事件集合"
+  },
+  {
+   "obj": "epi:intent:q:version-current",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:version-current",
+   "q": 786463,
+   "data": "epi:intent:q:version-current"
+  },
+  {
+   "obj": "epi:intent:q:version-current",
+   "q": 786464,
+   "data": "当前版本"
+  },
+  {
+   "obj": "epi:intent:q:version-current",
+   "q": 786466,
+   "data": "版本谱系 -> 当前有效判断"
+  },
+  {
    "obj": "epi:intent:q:rule-host-type",
    "q": 786462,
    "dataXref": "65791 786440"
@@ -1414,6 +1658,146 @@
    "obj": "epi:intent:ref:fictional",
    "q": 786466,
    "data": "指称状态枚举：虚构"
+  },
+  {
+   "obj": "epi:intent:rvk:maintain",
+   "q": 786462,
+   "dataSI": "epi:intent:type:revision-kind"
+  },
+  {
+   "obj": "epi:intent:rvk:maintain",
+   "q": 786463,
+   "data": "epi:intent:rvk:maintain"
+  },
+  {
+   "obj": "epi:intent:rvk:maintain",
+   "q": 786464,
+   "data": "维持"
+  },
+  {
+   "obj": "epi:intent:rvk:maintain",
+   "q": 786466,
+   "data": "修正方式枚举：维持"
+  },
+  {
+   "obj": "epi:intent:rvk:revise",
+   "q": 786462,
+   "dataSI": "epi:intent:type:revision-kind"
+  },
+  {
+   "obj": "epi:intent:rvk:revise",
+   "q": 786463,
+   "data": "epi:intent:rvk:revise"
+  },
+  {
+   "obj": "epi:intent:rvk:revise",
+   "q": 786464,
+   "data": "修正"
+  },
+  {
+   "obj": "epi:intent:rvk:revise",
+   "q": 786466,
+   "data": "修正方式枚举：修正"
+  },
+  {
+   "obj": "epi:intent:rvk:withdraw",
+   "q": 786462,
+   "dataSI": "epi:intent:type:revision-kind"
+  },
+  {
+   "obj": "epi:intent:rvk:withdraw",
+   "q": 786463,
+   "data": "epi:intent:rvk:withdraw"
+  },
+  {
+   "obj": "epi:intent:rvk:withdraw",
+   "q": 786464,
+   "data": "撤回"
+  },
+  {
+   "obj": "epi:intent:rvk:withdraw",
+   "q": 786466,
+   "data": "修正方式枚举：撤回"
+  },
+  {
+   "obj": "epi:intent:rvk:suspend",
+   "q": 786462,
+   "dataSI": "epi:intent:type:revision-kind"
+  },
+  {
+   "obj": "epi:intent:rvk:suspend",
+   "q": 786463,
+   "data": "epi:intent:rvk:suspend"
+  },
+  {
+   "obj": "epi:intent:rvk:suspend",
+   "q": 786464,
+   "data": "悬置"
+  },
+  {
+   "obj": "epi:intent:rvk:suspend",
+   "q": 786466,
+   "data": "修正方式枚举：悬置"
+  },
+  {
+   "obj": "epi:intent:trg:new-evidence",
+   "q": 786462,
+   "dataSI": "epi:intent:type:trigger-role"
+  },
+  {
+   "obj": "epi:intent:trg:new-evidence",
+   "q": 786463,
+   "data": "epi:intent:trg:new-evidence"
+  },
+  {
+   "obj": "epi:intent:trg:new-evidence",
+   "q": 786464,
+   "data": "新证据"
+  },
+  {
+   "obj": "epi:intent:trg:new-evidence",
+   "q": 786466,
+   "data": "触发角色枚举：新证据"
+  },
+  {
+   "obj": "epi:intent:trg:counterexample",
+   "q": 786462,
+   "dataSI": "epi:intent:type:trigger-role"
+  },
+  {
+   "obj": "epi:intent:trg:counterexample",
+   "q": 786463,
+   "data": "epi:intent:trg:counterexample"
+  },
+  {
+   "obj": "epi:intent:trg:counterexample",
+   "q": 786464,
+   "data": "反例"
+  },
+  {
+   "obj": "epi:intent:trg:counterexample",
+   "q": 786466,
+   "data": "触发角色枚举：反例"
+  },
+  {
+   "obj": "epi:intent:trg:conflict-detected",
+   "q": 786462,
+   "dataSI": "epi:intent:type:trigger-role"
+  },
+  {
+   "obj": "epi:intent:trg:conflict-detected",
+   "q": 786463,
+   "data": "epi:intent:trg:conflict-detected"
+  },
+  {
+   "obj": "epi:intent:trg:conflict-detected",
+   "q": 786464,
+   "data": "冲突证据"
+  },
+  {
+   "obj": "epi:intent:trg:conflict-detected",
+   "q": 786466,
+   "data": "触发角色枚举：冲突证据"
   },
   {
    "obj": "epi:intent:pred:weakens",
