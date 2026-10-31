@@ -180,6 +180,7 @@ def gen_i0():
         ("reviewer",         "审核者",       "审核记录 -> 审核主体（人或流程）"),
         ("use-context",      "应用语境",     "案例包 -> 适用语境集合"),
         ("case-kind",        "案例性质",     "案例包 -> 合成/实证标记"),
+        ("pending-ref",      "待解析引用",   "对象 -> 未安装库的 stable-id 文本，非已解析SI"),
         ("rule-host-type",   "适用宿主类型", "规则 -> 宿主类型对象"),
         ("rule-quality",     "质性对象",     "规则 -> 可作质性的对象"),
         ("rule-material-type","质料类型",    "规则 -> 质料类型对象"),
@@ -786,6 +787,100 @@ def gen_i5(i0m, i1m, i2m, i3m, i4m):
     return sp
 
 
+# ============================== X05 ==============================
+D07 = 65973             # 认识论自然化知识库
+D07_POS_NAT = 1703948   # epi:pos:naturalized
+D07_SENSE_NAT = 1703943 # epi:sense:naturalized
+
+
+def gen_x05(i0m):
+    """X05 工程/哲学意向性比较库。deps: I0 + D07 + B0。
+    T11(现象学)未建——哲学侧引用按规则4存 stable-id 待解析质料，不伪装SI。"""
+    I0E, I0S = i0m["entry"], i0m["si"]
+    q = lambda k: I0S["epi:intent:q:" + k]
+    t = lambda k: (I0E, I0S["epi:intent:type:" + k])
+
+    sp = spec("意向性模型比较知识库",
+              "..\\..\\KRS\\Epi_CompareIntentionality_KRS", 2359296)
+    C = "epi:cmp:x05:"
+
+    def cmp_obj(i, zh, doc):
+        meta(sp, i, zh, doc, oftype=(B0, 786454))   # B0 comparison
+        sp["puts"].append(P(i, HAS_STATUS, dataXref=xref(B0, ST_DRAFT)))
+
+    # ① 意向结构：工程活动 ↔ 现象学意向（T11 未装，待解析）
+    cmp_obj(C + "intentional-structure", "对照·意向结构",
+            "工程侧：意向性=对象以质性发起指向、质料承载内容；"
+            "哲学侧：胡塞尔 noesis-noema 结构。不直接等同两套结构。")
+    sp["puts"] += [
+        P(C + "intentional-structure", REL_SUBJ,
+          dataXref=xref(I0E, I0S["epi:intent:type:activity"])),
+        P(C + "intentional-structure", q("pending-ref"),
+          data="epi:t11:husserl:intentional-act（待解析：T11现象学库未安装）"),
+        P(C + "intentional-structure", 786499,
+          data="活动结构：质性-质料序偶槽 vs noesis(指向行为)/noema(被意指内容)"),
+        P(C + "intentional-structure", REL_NOTE,
+          data="粗对应：质性≈noesis 的指向功能，质料≈noema 的内容极；"
+               "但系统槽位无现象学意义上的构成作用，仅作结构类比"),
+    ]
+
+    # ② 证据观：证据项 ↔ 明证 + 自然化认知（D07 真实引用）
+    cmp_obj(C + "evidence-vs-evidenz", "对照·证据与明证",
+            "工程证据项带来源链/核验状态；胡塞尔明证(Evidenz)是被给予性的"
+            "直接充实；D07 自然化认知把认知过程当经验对象。")
+    sp["puts"] += [
+        P(C + "evidence-vs-evidenz", REL_SUBJ,
+          dataXref=xref(I0E, I0S["epi:intent:type:evidence-item"])),
+        P(C + "evidence-vs-evidenz", REL_OBJ,
+          dataXref=xref(D07, D07_SENSE_NAT)),
+        P(C + "evidence-vs-evidenz", q("pending-ref"),
+          data="epi:t11:husserl:evidenz（待解析）"),
+        P(C + "evidence-vs-evidenz", 786499,
+          data="证据地位：来源链+核验状态的记录 vs 明证性体验 vs 经验研究对象"),
+        P(C + "evidence-vs-evidenz", REL_NOTE,
+          data="系统核验状态近似自然化立场，不等同明证概念；verified≠命题为真"),
+    ]
+
+    # ③ 自然化映射：D07 立场 ↔ 工程机制
+    cmp_obj(C + "naturalized-mapping", "对照·自然化认识论",
+            "Quine 自然化认识论把认知当自然现象研究；系统工程以遍历/快照/"
+            "预算实现可操作化的近似。")
+    sp["puts"] += [
+        P(C + "naturalized-mapping", REL_SUBJ,
+          dataXref=xref(D07, D07_POS_NAT)),
+        P(C + "naturalized-mapping", REL_OBJ,
+          dataXref=xref(I0E, I0S["epi:intent:type:activity"])),
+        P(C + "naturalized-mapping", 786499,
+          data="可操作化：经验研究纲领 vs 确定性遍历算子+查询预算"),
+        P(C + "naturalized-mapping", 786498,
+          dataXref=xref(I0E, I0S["epi:intent:type:assessment"])),  # corresponds-to
+        P(C + "naturalized-mapping", REL_NOTE,
+          data="对应项：评估实例≈经验评估；不对应：系统无感知-神经层面的自然化说明"),
+    ]
+
+    # ④⑤ 不对应项（显式记录，不强行映射）
+    cmp_obj(C + "nc:noema-pole", "不对应·意义极区分",
+            "不对应项：系统质性-质料槽不区分 noema 的对象极/意义极；"
+            "呈现内容(pres-content)仅近似承载，非现象学意义结构。")
+    sp["puts"] += [
+        P(C + "nc:noema-pole", 786499, data="不对应项记录"),
+        P(C + "nc:noema-pole", q("pending-ref"),
+          data="epi:t11:husserl:noema（待解析）"),
+    ]
+    cmp_obj(C + "nc:epoche", "不对应·悬搁机制",
+            "不对应项：系统无悬搁(epoché)方法论；判断悬置(suspend)是"
+            "证据驱动的态度状态，非先验还原程序。")
+    sp["puts"] += [
+        P(C + "nc:epoche", 786499, data="不对应项记录"),
+        P(C + "nc:epoche", REL_OBJ,
+          dataXref=xref(I0E, I0S["epi:intent:att:suspend"])),
+        P(C + "nc:epoche", q("pending-ref"),
+          data="epi:t11:husserl:epoche（待解析）"),
+    ]
+
+    return sp
+
+
 def load_manifest(name):
     return json.load(open(os.path.join(HERE, name), encoding="utf-8"))
 
@@ -815,8 +910,10 @@ if __name__ == "__main__":
                     load_manifest("epi_i2_spec.json.manifest.json"),
                     load_manifest("epi_i3_spec.json.manifest.json"),
                     load_manifest("epi_i4_spec.json.manifest.json"))
+    elif which == "x05":
+        sp = gen_x05(load_manifest("epi_i0_spec.json.manifest.json"))
     else:
-        sys.exit("usage: epi_e1_gen.py i0|i1|i2|i3|i4|i5")
+        sys.exit("usage: epi_e1_gen.py i0|i1|i2|i3|i4|i5|x05")
     out = os.path.join(HERE, "epi_%s_spec.json" % which)
     json.dump(sp, open(out, "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)

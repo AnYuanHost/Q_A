@@ -318,6 +318,10 @@
    "name": "epi:intent:q:case-kind"
   },
   {
+   "id": "epi:intent:q:pending-ref",
+   "name": "epi:intent:q:pending-ref"
+  },
+  {
    "id": "epi:intent:q:rule-host-type",
    "name": "epi:intent:q:rule-host-type"
   },
@@ -1990,6 +1994,26 @@
    "obj": "epi:intent:q:case-kind",
    "q": 786466,
    "data": "案例包 -> 合成/实证标记"
+  },
+  {
+   "obj": "epi:intent:q:pending-ref",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:pending-ref",
+   "q": 786463,
+   "data": "epi:intent:q:pending-ref"
+  },
+  {
+   "obj": "epi:intent:q:pending-ref",
+   "q": 786464,
+   "data": "待解析引用"
+  },
+  {
+   "obj": "epi:intent:q:pending-ref",
+   "q": 786466,
+   "data": "对象 -> 未安装库的 stable-id 文本，非已解析SI"
   },
   {
    "obj": "epi:intent:q:rule-host-type",

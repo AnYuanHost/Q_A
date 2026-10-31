@@ -1,0 +1,251 @@
+{
+ "lib": {
+  "name": "意向性模型比较知识库",
+  "folder": "..\\..\\KRS\\Epi_CompareIntentionality_KRS",
+  "offset": 2359296
+ },
+ "objects": [
+  {
+   "id": "epi:cmp:x05:intentional-structure",
+   "name": "epi:cmp:x05:intentional-structure"
+  },
+  {
+   "id": "epi:cmp:x05:evidence-vs-evidenz",
+   "name": "epi:cmp:x05:evidence-vs-evidenz"
+  },
+  {
+   "id": "epi:cmp:x05:naturalized-mapping",
+   "name": "epi:cmp:x05:naturalized-mapping"
+  },
+  {
+   "id": "epi:cmp:x05:nc:noema-pole",
+   "name": "epi:cmp:x05:nc:noema-pole"
+  },
+  {
+   "id": "epi:cmp:x05:nc:epoche",
+   "name": "epi:cmp:x05:nc:epoche"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786463,
+   "data": "epi:cmp:x05:intentional-structure"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786464,
+   "data": "对照·意向结构"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786466,
+   "data": "工程侧：意向性=对象以质性发起指向、质料承载内容；哲学侧：胡塞尔 noesis-noema 结构。不直接等同两套结构。"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786483,
+   "dataXref": "66003 1966087"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 1966192,
+   "data": "epi:t11:husserl:intentional-act（待解析：T11现象学库未安装）"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786499,
+   "data": "活动结构：质性-质料序偶槽 vs noesis(指向行为)/noema(被意指内容)"
+  },
+  {
+   "obj": "epi:cmp:x05:intentional-structure",
+   "q": 786486,
+   "data": "粗对应：质性≈noesis 的指向功能，质料≈noema 的内容极；但系统槽位无现象学意义上的构成作用，仅作结构类比"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786463,
+   "data": "epi:cmp:x05:evidence-vs-evidenz"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786464,
+   "data": "对照·证据与明证"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786466,
+   "data": "工程证据项带来源链/核验状态；胡塞尔明证(Evidenz)是被给予性的直接充实；D07 自然化认知把认知过程当经验对象。"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786483,
+   "dataXref": "66003 1966091"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786485,
+   "dataXref": "65973 1703943"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 1966192,
+   "data": "epi:t11:husserl:evidenz（待解析）"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786499,
+   "data": "证据地位：来源链+核验状态的记录 vs 明证性体验 vs 经验研究对象"
+  },
+  {
+   "obj": "epi:cmp:x05:evidence-vs-evidenz",
+   "q": 786486,
+   "data": "系统核验状态近似自然化立场，不等同明证概念；verified≠命题为真"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786463,
+   "data": "epi:cmp:x05:naturalized-mapping"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786464,
+   "data": "对照·自然化认识论"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786466,
+   "data": "Quine 自然化认识论把认知当自然现象研究；系统工程以遍历/快照/预算实现可操作化的近似。"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786483,
+   "dataXref": "65973 1703948"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786485,
+   "dataXref": "66003 1966087"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786499,
+   "data": "可操作化：经验研究纲领 vs 确定性遍历算子+查询预算"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786498,
+   "dataXref": "66003 1966093"
+  },
+  {
+   "obj": "epi:cmp:x05:naturalized-mapping",
+   "q": 786486,
+   "data": "对应项：评估实例≈经验评估；不对应：系统无感知-神经层面的自然化说明"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:noema-pole",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:noema-pole",
+   "q": 786463,
+   "data": "epi:cmp:x05:nc:noema-pole"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:noema-pole",
+   "q": 786464,
+   "data": "不对应·意义极区分"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:noema-pole",
+   "q": 786466,
+   "data": "不对应项：系统质性-质料槽不区分 noema 的对象极/意义极；呈现内容(pres-content)仅近似承载，非现象学意义结构。"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:noema-pole",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:noema-pole",
+   "q": 786499,
+   "data": "不对应项记录"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:noema-pole",
+   "q": 1966192,
+   "data": "epi:t11:husserl:noema（待解析）"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 786462,
+   "dataXref": "65791 786454"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 786463,
+   "data": "epi:cmp:x05:nc:epoche"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 786464,
+   "data": "不对应·悬搁机制"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 786466,
+   "data": "不对应项：系统无悬搁(epoché)方法论；判断悬置(suspend)是证据驱动的态度状态，非先验还原程序。"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 786487,
+   "dataXref": "65791 786501"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 786499,
+   "data": "不对应项记录"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 786485,
+   "dataXref": "66003 1966139"
+  },
+  {
+   "obj": "epi:cmp:x05:nc:epoche",
+   "q": 1966192,
+   "data": "epi:t11:husserl:epoche（待解析）"
+  }
+ ]
+}
