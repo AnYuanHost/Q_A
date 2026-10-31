@@ -1,0 +1,195 @@
+[
+ {
+  "spec": "tools\\epi_d01_spec.json",
+  "obj": "epi:cap:knowledge-analysis",
+  "q": 786493,
+  "si": 1507350,
+  "ctx": 21,
+  "intended": [
+   {
+    "dataXref": "65997 1048583"
+   },
+   {
+    "dataXref": "65997 1048586"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1048586
+  }
+ },
+ {
+  "spec": "tools\\epi_d02_spec.json",
+  "obj": "epi:cap:justification",
+  "q": 786493,
+  "si": 1572889,
+  "ctx": 22,
+  "intended": [
+   {
+    "dataXref": "65997 1048586"
+   },
+   {
+    "dataXref": "65997 1048587"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1048587
+  }
+ },
+ {
+  "spec": "tools\\epi_d03_spec.json",
+  "obj": "epi:cap:sources",
+  "q": 786493,
+  "si": 1638416,
+  "ctx": 23,
+  "intended": [
+   {
+    "dataXref": "65997 1048586"
+   },
+   {
+    "dataXref": "65997 1048582"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1048582
+  }
+ },
+ {
+  "spec": "tools\\epi_t05_spec.json",
+  "obj": "epi:pos:innate",
+  "q": 786472,
+  "si": 1114131,
+  "ctx": 14,
+  "intended": [
+   {
+    "dataXref": "65796 851976"
+   },
+   {
+    "dataSI": "epi:person:leibniz"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1114121
+  }
+ },
+ {
+  "spec": "tools\\epi_t23_spec.json",
+  "obj": "epi:pos:two-pramanas",
+  "q": 786472,
+  "si": 1441811,
+  "ctx": 19,
+  "intended": [
+   {
+    "dataSI": "epi:person:dignaga"
+   },
+   {
+    "dataSI": "epi:person:dharmakirti"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1441805
+  }
+ },
+ {
+  "spec": "tools\\epi_t23_spec.json",
+  "obj": "epi:pos:svasamvitti",
+  "q": 786472,
+  "si": 1441812,
+  "ctx": 19,
+  "intended": [
+   {
+    "dataSI": "epi:person:dignaga"
+   },
+   {
+    "dataSI": "epi:person:dharmakirti"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1441805
+  }
+ },
+ {
+  "spec": "tools\\epi_x01_spec.json",
+  "obj": "epi:cmp:knowledge-analysis",
+  "q": 786485,
+  "si": 1769478,
+  "ctx": 25,
+  "intended": [
+   {
+    "dataXref": "65919 1114130"
+   },
+   {
+    "dataXref": "65925 1179670"
+   },
+   {
+    "dataXref": "65931 1245201"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1245201
+  }
+ },
+ {
+  "spec": "tools\\epi_x01_spec.json",
+  "obj": "epi:cmp:foundations",
+  "q": 786485,
+  "si": 1769479,
+  "ctx": 25,
+  "intended": [
+   {
+    "dataXref": "65961 1572879"
+   },
+   {
+    "dataXref": "65919 1114130"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1114130
+  }
+ },
+ {
+  "spec": "tools\\epi_x01_spec.json",
+  "obj": "epi:cmp:skepticism-limits",
+  "q": 786485,
+  "si": 1769481,
+  "ctx": 25,
+  "intended": [
+   {
+    "dataXref": "65931 1245202"
+   },
+   {
+    "dataXref": "65955 1507341"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1507341
+  }
+ },
+ {
+  "spec": "tools\\epi_x02_spec.json",
+  "obj": "epi:cmp:pramana-vs-sources",
+  "q": 786485,
+  "si": 1835014,
+  "ctx": 26,
+  "intended": [
+   {
+    "dataXref": "65967 1638411"
+   },
+   {
+    "dataXref": "65967 1638415"
+   }
+  ],
+  "stored": {
+   "t": "si",
+   "v": 1638415
+  }
+ }
+]
