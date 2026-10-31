@@ -116,6 +116,9 @@ def gen_i0():
         ("revision-kind",  "修正方式",    "维持/修正/撤回/悬置枚举类型"),
         ("trigger-role",   "触发角色",    "触发修正的证据角色：新证据/反例/冲突证据"),
         ("lineage",        "版本谱系",    "同一信念的判断版本+修正事件谱系根对象"),
+        ("contract",       "问题契约",    "发布的输入/输出/兜底契约；契约名非可调用映射"),
+        ("method-instance","方法实例",    "探究方法：条件/契约/实现位置/可执行状态"),
+        ("inquiry-plan",   "探究计划",    "计划目标+步骤集合+适用条件"),
     ]
     for k, zh, doc in TYPES:
         meta(sp, "epi:intent:type:" + k, zh, doc, oftype=(B0, T_SCHEMA))
@@ -157,6 +160,14 @@ def gen_i0():
         ("trigger-role",     "触发角色",     "修正事件/证据 -> 新证据/反例/冲突证据角色"),
         ("version-member",   "谱系成员",     "版本谱系 -> 判断版本/修正事件集合"),
         ("version-current",  "当前版本",     "版本谱系 -> 当前有效判断"),
+        ("contract-input",   "契约输入",     "问题契约 -> 输入参数集合"),
+        ("contract-output",  "契约输出",     "问题契约 -> 输出结构集合"),
+        ("exe-status",       "执行状态",     "方法/契约 -> 仅描述/有实现/已归档"),
+        ("m-contract",       "关联契约",     "方法/计划 -> 实现的问题契约"),
+        ("m-condition",      "适用条件",     "方法/计划 -> 适用条件说明"),
+        ("m-impl",           "实现位置",     "方法 -> 实现载体（REST/归档引用等）"),
+        ("plan-goal",        "计划目标",     "探究计划 -> 目标说明"),
+        ("plan-step",        "计划步骤",     "探究计划 -> 步骤集合"),
         ("rule-host-type",   "适用宿主类型", "规则 -> 宿主类型对象"),
         ("rule-quality",     "质性对象",     "规则 -> 可作质性的对象"),
         ("rule-material-type","质料类型",    "规则 -> 质料类型对象"),
@@ -188,6 +199,13 @@ def gen_i0():
     for k, zh in TRG:
         meta(sp, "epi:intent:trg:" + k, zh,
              "触发角色枚举：%s" % zh, oftype="epi:intent:type:trigger-role")
+
+    EXE = [("described", "仅描述"), ("implemented", "有实现未归档"),
+           ("archived", "已归档可执行")]
+    for k, zh in EXE:
+        meta(sp, "epi:intent:exe:" + k, zh,
+             "执行状态枚举：%s（未归档不得标可执行）" % zh,
+             oftype=(B0, 786441))
 
     # predicate usable as rel-pred material
     meta(sp, "epi:intent:pred:weakens", "削弱",
@@ -539,6 +557,126 @@ def gen_i3(i0m, i1m, i2m):
     return sp
 
 
+# ============================== I4 ==============================
+Q0 = 65997              # 认识论问题知识库（fallback-of -> report-unresolved）
+Q0_UNRESOLVED = 1048588
+
+
+def gen_i4(i0m, i1m, i2m, i3m, q0m):
+    """I4 探究方法库：6 个细粒度问题契约 + 3 方法实例 + 1 探究计划。
+    deps: I0(schema) + I3(修正谱系样例) + Q0(兜底契约) + B0。"""
+    I0E, I0S = i0m["entry"], i0m["si"]
+    I3E, I3S = i3m["entry"], i3m["si"]
+    q = lambda k: I0S["epi:intent:q:" + k]
+    t = lambda k: (I0E, I0S["epi:intent:type:" + k])
+    exe = lambda k: (I0E, I0S["epi:intent:exe:" + k])
+    r3 = lambda k: (I3E, I3S["epi:rev:clock:" + k])
+    Q0E, Q0S = q0m["entry"], q0m["si"]
+
+    sp = spec("意向性探究方法知识库",
+              "..\\..\\KRS\\Epi_InquiryMethods_KRS", 2228224)
+
+    # ---- 6 个细粒度问题契约（设计 §8.1：契约名非可调用映射） ----
+    CONTRACTS = [
+        ("trace-intentional-act", "契约·意向活动追溯", "Epi.TraceIntentionalAct",
+         ["活动根（对象引用）", "快照版本"],
+         ["主体—呈现—内容—情境遍历路径"]),
+        ("check-quality-use", "契约·质性使用核查", "Epi.CheckQualityUse",
+         ["宿主对象", "质性对象", "质料"],
+         ["类型/基数/作用域/语义合法性报告"]),
+        ("trace-evidence", "契约·证据追溯", "Epi.TraceEvidence",
+         ["判断或命题", "评价标准"],
+         ["支持/反驳/削弱关系及来源链"]),
+        ("explain-revision", "契约·修正说明", "Epi.ExplainRevision",
+         ["前后判断或修正事件"],
+         ["变化、触发依据、保留项与限制"]),
+        ("plan-inquiry", "契约·探究规划", "Epi.PlanInquiry",
+         ["问题", "已有证据", "预算"],
+         ["下一步核验任务及缺失能力"]),
+        ("compare-intentional-models", "契约·意向模型比较", "Epi.CompareIntentionalModels",
+         ["模型/理论集合", "比较维度"],
+         ["对应、差异、不对应项及来源"]),
+    ]
+    for k, zh, key, ins, outs in CONTRACTS:
+        i = "epi:contract:" + k
+        meta(sp, i, zh,
+             "问题契约 %s：仅发布输入/输出/兜底语义，"
+             "不是当前可调用映射或 MCP 工具。" % key, oftype=t("contract"))
+        sp["puts"] += [
+            P(i, q("exe-status"), dataXref=xref(*exe("described"))),
+            P(i, 786494, dataXref=xref(Q0E, Q0_UNRESOLVED)),  # fallback-of
+        ]
+        new_set(sp, i, q("contract-input"),
+                [{"data": v} for v in ins], zh + "·输入")
+        new_set(sp, i, q("contract-output"),
+                [{"data": v} for v in outs], zh + "·输出")
+
+    # ---- 3 方法实例（方法描述与可执行归档分开） ----
+    meta(sp, "epi:method:snapshot-walk", "方法·快照遍历",
+         "以语义快照为输入的确定性遍历；对应契约 Epi.TraceIntentionalAct。"
+         "实现为服务端 REST 算子，未归档 .lan 解法。",
+         oftype=t("method-instance"))
+    sp["puts"] += [
+        P("epi:method:snapshot-walk", q("m-contract"),
+          dataSI="epi:contract:trace-intentional-act"),
+        P("epi:method:snapshot-walk", q("m-condition"),
+          data="语义快照已就绪（/api/v1/sem completeness=complete）"),
+        P("epi:method:snapshot-walk", q("m-impl"),
+          data="REST 算子 /api/v1/sem/walk（服务端 semantic-snapshot.js）"),
+        P("epi:method:snapshot-walk", q("exe-status"),
+          dataXref=xref(*exe("implemented"))),
+        P("epi:method:snapshot-walk", 786471,
+          dataXref=xref(I0E, I0S["epi:intent:type:activity"])),  # applies-to
+    ]
+    meta(sp, "epi:method:evidence-trace", "方法·证据追溯",
+         "沿证据关系实例回溯支持/反驳/削弱及来源链；尚无独立实现。",
+         oftype=t("method-instance"))
+    sp["puts"] += [
+        P("epi:method:evidence-trace", q("m-contract"),
+          dataSI="epi:contract:trace-evidence"),
+        P("epi:method:evidence-trace", q("m-condition"),
+          data="宿主存在证据关系实例与来源链覆盖"),
+        P("epi:method:evidence-trace", q("exe-status"),
+          dataXref=xref(*exe("described"))),
+    ]
+    meta(sp, "epi:method:revision-explain", "方法·修正说明",
+         "读取修正事件与版本谱系，给出变化/触发依据/保留项；样例见钟表谱系。",
+         oftype=t("method-instance"))
+    sp["puts"] += [
+        P("epi:method:revision-explain", q("m-contract"),
+          dataSI="epi:contract:explain-revision"),
+        P("epi:method:revision-explain", q("m-condition"),
+          data="修正事件携带 before/after/trigger 完整槽位"),
+        P("epi:method:revision-explain", q("exe-status"),
+          dataXref=xref(*exe("described"))),
+        P("epi:method:revision-explain", 786471,
+          dataXref=xref(I0E, I0S["epi:intent:type:revision"])),
+        P("epi:method:revision-explain", 786478,
+          dataXref=xref(*r3("lineage"))),   # cites: 钟表谱系样例 → 登记 I3 依赖
+    ]
+
+    # ---- 探究计划示例：钟表案例下一步（不伪造正确时间来源） ----
+    meta(sp, "epi:plan:clock-next", "探究计划·钟表案例后续",
+         "J2 悬置后的探究计划：目标确定真实当前时间或为原命题取得新证成。"
+         "停摆钟不可再作来源；无额外来源则维持悬置，不伪造正确时间。",
+         oftype=t("inquiry-plan"))
+    sp["puts"] += [
+        P("epi:plan:clock-next", q("plan-goal"),
+          data="确定真实当前时间，或为命题「现在是十点」取得新证成"),
+        P("epi:plan:clock-next", q("m-contract"),
+          dataSI="epi:contract:plan-inquiry"),
+        P("epi:plan:clock-next", q("m-condition"),
+          data="需要独立于停摆钟的可用时间来源"),
+    ]
+    new_set(sp, "epi:plan:clock-next", q("plan-step"),
+            [{"data": "获取独立时间来源证据（停摆钟不可用作来源）"},
+             {"dataXref": xref(*r3("lineage"))},
+             {"data": "新证据按可靠性标准评估后形成 J3 或维持悬置"}],
+            "计划步骤")
+
+    return sp
+
+
 def load_manifest(name):
     return json.load(open(os.path.join(HERE, name), encoding="utf-8"))
 
@@ -556,8 +694,14 @@ if __name__ == "__main__":
         sp = gen_i3(load_manifest("epi_i0_spec.json.manifest.json"),
                     load_manifest("epi_i1_spec.json.manifest.json"),
                     load_manifest("epi_i2_spec.json.manifest.json"))
+    elif which == "i4":
+        sp = gen_i4(load_manifest("epi_i0_spec.json.manifest.json"),
+                    load_manifest("epi_i1_spec.json.manifest.json"),
+                    load_manifest("epi_i2_spec.json.manifest.json"),
+                    load_manifest("epi_i3_spec.json.manifest.json"),
+                    load_manifest("epi_q0_spec.json.manifest.json"))
     else:
-        sys.exit("usage: epi_e1_gen.py i0|i1|i2|i3")
+        sys.exit("usage: epi_e1_gen.py i0|i1|i2|i3|i4")
     out = os.path.join(HERE, "epi_%s_spec.json" % which)
     json.dump(sp, open(out, "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)

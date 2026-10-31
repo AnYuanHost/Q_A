@@ -1,0 +1,1516 @@
+{
+ "lib": {
+  "name": "意向性探究方法知识库",
+  "folder": "..\\..\\KRS\\Epi_InquiryMethods_KRS",
+  "offset": 2228224
+ },
+ "objects": [
+  {
+   "id": "epi:contract:trace-intentional-act",
+   "name": "epi:contract:trace-intentional-act"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-intentional-act:1966167",
+   "name": "epi:set:epi:contract:trace-intentional-act:1966167"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-intentional-act:1966167#0",
+   "name": "epi:set:epi:contract:trace-intentional-act:1966167#0"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-intentional-act:1966167#1",
+   "name": "epi:set:epi:contract:trace-intentional-act:1966167#1"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-intentional-act:1966168",
+   "name": "epi:set:epi:contract:trace-intentional-act:1966168"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-intentional-act:1966168#0",
+   "name": "epi:set:epi:contract:trace-intentional-act:1966168#0"
+  },
+  {
+   "id": "epi:contract:check-quality-use",
+   "name": "epi:contract:check-quality-use"
+  },
+  {
+   "id": "epi:set:epi:contract:check-quality-use:1966167",
+   "name": "epi:set:epi:contract:check-quality-use:1966167"
+  },
+  {
+   "id": "epi:set:epi:contract:check-quality-use:1966167#0",
+   "name": "epi:set:epi:contract:check-quality-use:1966167#0"
+  },
+  {
+   "id": "epi:set:epi:contract:check-quality-use:1966167#1",
+   "name": "epi:set:epi:contract:check-quality-use:1966167#1"
+  },
+  {
+   "id": "epi:set:epi:contract:check-quality-use:1966167#2",
+   "name": "epi:set:epi:contract:check-quality-use:1966167#2"
+  },
+  {
+   "id": "epi:set:epi:contract:check-quality-use:1966168",
+   "name": "epi:set:epi:contract:check-quality-use:1966168"
+  },
+  {
+   "id": "epi:set:epi:contract:check-quality-use:1966168#0",
+   "name": "epi:set:epi:contract:check-quality-use:1966168#0"
+  },
+  {
+   "id": "epi:contract:trace-evidence",
+   "name": "epi:contract:trace-evidence"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-evidence:1966167",
+   "name": "epi:set:epi:contract:trace-evidence:1966167"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-evidence:1966167#0",
+   "name": "epi:set:epi:contract:trace-evidence:1966167#0"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-evidence:1966167#1",
+   "name": "epi:set:epi:contract:trace-evidence:1966167#1"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-evidence:1966168",
+   "name": "epi:set:epi:contract:trace-evidence:1966168"
+  },
+  {
+   "id": "epi:set:epi:contract:trace-evidence:1966168#0",
+   "name": "epi:set:epi:contract:trace-evidence:1966168#0"
+  },
+  {
+   "id": "epi:contract:explain-revision",
+   "name": "epi:contract:explain-revision"
+  },
+  {
+   "id": "epi:set:epi:contract:explain-revision:1966167",
+   "name": "epi:set:epi:contract:explain-revision:1966167"
+  },
+  {
+   "id": "epi:set:epi:contract:explain-revision:1966167#0",
+   "name": "epi:set:epi:contract:explain-revision:1966167#0"
+  },
+  {
+   "id": "epi:set:epi:contract:explain-revision:1966168",
+   "name": "epi:set:epi:contract:explain-revision:1966168"
+  },
+  {
+   "id": "epi:set:epi:contract:explain-revision:1966168#0",
+   "name": "epi:set:epi:contract:explain-revision:1966168#0"
+  },
+  {
+   "id": "epi:contract:plan-inquiry",
+   "name": "epi:contract:plan-inquiry"
+  },
+  {
+   "id": "epi:set:epi:contract:plan-inquiry:1966167",
+   "name": "epi:set:epi:contract:plan-inquiry:1966167"
+  },
+  {
+   "id": "epi:set:epi:contract:plan-inquiry:1966167#0",
+   "name": "epi:set:epi:contract:plan-inquiry:1966167#0"
+  },
+  {
+   "id": "epi:set:epi:contract:plan-inquiry:1966167#1",
+   "name": "epi:set:epi:contract:plan-inquiry:1966167#1"
+  },
+  {
+   "id": "epi:set:epi:contract:plan-inquiry:1966167#2",
+   "name": "epi:set:epi:contract:plan-inquiry:1966167#2"
+  },
+  {
+   "id": "epi:set:epi:contract:plan-inquiry:1966168",
+   "name": "epi:set:epi:contract:plan-inquiry:1966168"
+  },
+  {
+   "id": "epi:set:epi:contract:plan-inquiry:1966168#0",
+   "name": "epi:set:epi:contract:plan-inquiry:1966168#0"
+  },
+  {
+   "id": "epi:contract:compare-intentional-models",
+   "name": "epi:contract:compare-intentional-models"
+  },
+  {
+   "id": "epi:set:epi:contract:compare-intentional-models:1966167",
+   "name": "epi:set:epi:contract:compare-intentional-models:1966167"
+  },
+  {
+   "id": "epi:set:epi:contract:compare-intentional-models:1966167#0",
+   "name": "epi:set:epi:contract:compare-intentional-models:1966167#0"
+  },
+  {
+   "id": "epi:set:epi:contract:compare-intentional-models:1966167#1",
+   "name": "epi:set:epi:contract:compare-intentional-models:1966167#1"
+  },
+  {
+   "id": "epi:set:epi:contract:compare-intentional-models:1966168",
+   "name": "epi:set:epi:contract:compare-intentional-models:1966168"
+  },
+  {
+   "id": "epi:set:epi:contract:compare-intentional-models:1966168#0",
+   "name": "epi:set:epi:contract:compare-intentional-models:1966168#0"
+  },
+  {
+   "id": "epi:method:snapshot-walk",
+   "name": "epi:method:snapshot-walk"
+  },
+  {
+   "id": "epi:method:evidence-trace",
+   "name": "epi:method:evidence-trace"
+  },
+  {
+   "id": "epi:method:revision-explain",
+   "name": "epi:method:revision-explain"
+  },
+  {
+   "id": "epi:plan:clock-next",
+   "name": "epi:plan:clock-next"
+  },
+  {
+   "id": "epi:set:epi:plan:clock-next:1966174",
+   "name": "epi:set:epi:plan:clock-next:1966174"
+  },
+  {
+   "id": "epi:set:epi:plan:clock-next:1966174#0",
+   "name": "epi:set:epi:plan:clock-next:1966174#0"
+  },
+  {
+   "id": "epi:set:epi:plan:clock-next:1966174#1",
+   "name": "epi:set:epi:plan:clock-next:1966174#1"
+  },
+  {
+   "id": "epi:set:epi:plan:clock-next:1966174#2",
+   "name": "epi:set:epi:plan:clock-next:1966174#2"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 786462,
+   "dataXref": "66003 1966164"
+  },
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 786463,
+   "data": "epi:contract:trace-intentional-act"
+  },
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 786464,
+   "data": "契约·意向活动追溯"
+  },
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 786466,
+   "data": "问题契约 Epi.TraceIntentionalAct：仅发布输入/输出/兜底语义，不是当前可调用映射或 MCP 工具。"
+  },
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 786494,
+   "dataXref": "65997 1048588"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-intentional-act:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167",
+   "q": 786464,
+   "data": "契约·意向活动追溯·输入"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167",
+   "q": 786466,
+   "data": "多值集合：epi:contract:trace-intentional-act 的质性 1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-intentional-act:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#0",
+   "q": 786464,
+   "data": "契约·意向活动追溯·输入·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:trace-intentional-act:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#0",
+   "q": 786529,
+   "data": "活动根（对象引用）"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:trace-intentional-act:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#1",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-intentional-act:1966167#1"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#1",
+   "q": 786464,
+   "data": "契约·意向活动追溯·输入·成员1"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:trace-intentional-act:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#1",
+   "q": 786529,
+   "data": "快照版本"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966167#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:contract:trace-intentional-act:1966167#1"
+  },
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 1966167,
+   "dataSI": "epi:set:epi:contract:trace-intentional-act:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-intentional-act:1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168",
+   "q": 786464,
+   "data": "契约·意向活动追溯·输出"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168",
+   "q": 786466,
+   "data": "多值集合：epi:contract:trace-intentional-act 的质性 1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-intentional-act:1966168#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168#0",
+   "q": 786464,
+   "data": "契约·意向活动追溯·输出·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:trace-intentional-act:1966168 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168#0",
+   "q": 786529,
+   "data": "主体—呈现—内容—情境遍历路径"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-intentional-act:1966168",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:trace-intentional-act:1966168#0"
+  },
+  {
+   "obj": "epi:contract:trace-intentional-act",
+   "q": 1966168,
+   "dataSI": "epi:set:epi:contract:trace-intentional-act:1966168"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 786462,
+   "dataXref": "66003 1966164"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 786463,
+   "data": "epi:contract:check-quality-use"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 786464,
+   "data": "契约·质性使用核查"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 786466,
+   "data": "问题契约 Epi.CheckQualityUse：仅发布输入/输出/兜底语义，不是当前可调用映射或 MCP 工具。"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 786494,
+   "dataXref": "65997 1048588"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167",
+   "q": 786463,
+   "data": "epi:set:epi:contract:check-quality-use:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167",
+   "q": 786464,
+   "data": "契约·质性使用核查·输入"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167",
+   "q": 786466,
+   "data": "多值集合：epi:contract:check-quality-use 的质性 1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:check-quality-use:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#0",
+   "q": 786464,
+   "data": "契约·质性使用核查·输入·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:check-quality-use:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#0",
+   "q": 786529,
+   "data": "宿主对象"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:check-quality-use:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#1",
+   "q": 786463,
+   "data": "epi:set:epi:contract:check-quality-use:1966167#1"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#1",
+   "q": 786464,
+   "data": "契约·质性使用核查·输入·成员1"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:check-quality-use:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#1",
+   "q": 786529,
+   "data": "质性对象"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:contract:check-quality-use:1966167#1"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#2",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#2",
+   "q": 786463,
+   "data": "epi:set:epi:contract:check-quality-use:1966167#2"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#2",
+   "q": 786464,
+   "data": "契约·质性使用核查·输入·成员2"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#2",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:check-quality-use:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#2",
+   "q": 786529,
+   "data": "质料"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966167#1",
+   "q": 786530,
+   "dataSI": "epi:set:epi:contract:check-quality-use:1966167#2"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 1966167,
+   "dataSI": "epi:set:epi:contract:check-quality-use:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168",
+   "q": 786463,
+   "data": "epi:set:epi:contract:check-quality-use:1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168",
+   "q": 786464,
+   "data": "契约·质性使用核查·输出"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168",
+   "q": 786466,
+   "data": "多值集合：epi:contract:check-quality-use 的质性 1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:check-quality-use:1966168#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168#0",
+   "q": 786464,
+   "data": "契约·质性使用核查·输出·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:check-quality-use:1966168 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168#0",
+   "q": 786529,
+   "data": "类型/基数/作用域/语义合法性报告"
+  },
+  {
+   "obj": "epi:set:epi:contract:check-quality-use:1966168",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:check-quality-use:1966168#0"
+  },
+  {
+   "obj": "epi:contract:check-quality-use",
+   "q": 1966168,
+   "dataSI": "epi:set:epi:contract:check-quality-use:1966168"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 786462,
+   "dataXref": "66003 1966164"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 786463,
+   "data": "epi:contract:trace-evidence"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 786464,
+   "data": "契约·证据追溯"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 786466,
+   "data": "问题契约 Epi.TraceEvidence：仅发布输入/输出/兜底语义，不是当前可调用映射或 MCP 工具。"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 786494,
+   "dataXref": "65997 1048588"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-evidence:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167",
+   "q": 786464,
+   "data": "契约·证据追溯·输入"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167",
+   "q": 786466,
+   "data": "多值集合：epi:contract:trace-evidence 的质性 1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-evidence:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#0",
+   "q": 786464,
+   "data": "契约·证据追溯·输入·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:trace-evidence:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#0",
+   "q": 786529,
+   "data": "判断或命题"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:trace-evidence:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#1",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-evidence:1966167#1"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#1",
+   "q": 786464,
+   "data": "契约·证据追溯·输入·成员1"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:trace-evidence:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#1",
+   "q": 786529,
+   "data": "评价标准"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966167#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:contract:trace-evidence:1966167#1"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 1966167,
+   "dataSI": "epi:set:epi:contract:trace-evidence:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-evidence:1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168",
+   "q": 786464,
+   "data": "契约·证据追溯·输出"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168",
+   "q": 786466,
+   "data": "多值集合：epi:contract:trace-evidence 的质性 1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:trace-evidence:1966168#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168#0",
+   "q": 786464,
+   "data": "契约·证据追溯·输出·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:trace-evidence:1966168 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168#0",
+   "q": 786529,
+   "data": "支持/反驳/削弱关系及来源链"
+  },
+  {
+   "obj": "epi:set:epi:contract:trace-evidence:1966168",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:trace-evidence:1966168#0"
+  },
+  {
+   "obj": "epi:contract:trace-evidence",
+   "q": 1966168,
+   "dataSI": "epi:set:epi:contract:trace-evidence:1966168"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 786462,
+   "dataXref": "66003 1966164"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 786463,
+   "data": "epi:contract:explain-revision"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 786464,
+   "data": "契约·修正说明"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 786466,
+   "data": "问题契约 Epi.ExplainRevision：仅发布输入/输出/兜底语义，不是当前可调用映射或 MCP 工具。"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 786494,
+   "dataXref": "65997 1048588"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167",
+   "q": 786463,
+   "data": "epi:set:epi:contract:explain-revision:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167",
+   "q": 786464,
+   "data": "契约·修正说明·输入"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167",
+   "q": 786466,
+   "data": "多值集合：epi:contract:explain-revision 的质性 1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:explain-revision:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167#0",
+   "q": 786464,
+   "data": "契约·修正说明·输入·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:explain-revision:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167#0",
+   "q": 786529,
+   "data": "前后判断或修正事件"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966167",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:explain-revision:1966167#0"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 1966167,
+   "dataSI": "epi:set:epi:contract:explain-revision:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168",
+   "q": 786463,
+   "data": "epi:set:epi:contract:explain-revision:1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168",
+   "q": 786464,
+   "data": "契约·修正说明·输出"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168",
+   "q": 786466,
+   "data": "多值集合：epi:contract:explain-revision 的质性 1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:explain-revision:1966168#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168#0",
+   "q": 786464,
+   "data": "契约·修正说明·输出·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:explain-revision:1966168 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168#0",
+   "q": 786529,
+   "data": "变化、触发依据、保留项与限制"
+  },
+  {
+   "obj": "epi:set:epi:contract:explain-revision:1966168",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:explain-revision:1966168#0"
+  },
+  {
+   "obj": "epi:contract:explain-revision",
+   "q": 1966168,
+   "dataSI": "epi:set:epi:contract:explain-revision:1966168"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 786462,
+   "dataXref": "66003 1966164"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 786463,
+   "data": "epi:contract:plan-inquiry"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 786464,
+   "data": "契约·探究规划"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 786466,
+   "data": "问题契约 Epi.PlanInquiry：仅发布输入/输出/兜底语义，不是当前可调用映射或 MCP 工具。"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 786494,
+   "dataXref": "65997 1048588"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167",
+   "q": 786463,
+   "data": "epi:set:epi:contract:plan-inquiry:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167",
+   "q": 786464,
+   "data": "契约·探究规划·输入"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167",
+   "q": 786466,
+   "data": "多值集合：epi:contract:plan-inquiry 的质性 1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:plan-inquiry:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#0",
+   "q": 786464,
+   "data": "契约·探究规划·输入·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:plan-inquiry:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#0",
+   "q": 786529,
+   "data": "问题"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:plan-inquiry:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#1",
+   "q": 786463,
+   "data": "epi:set:epi:contract:plan-inquiry:1966167#1"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#1",
+   "q": 786464,
+   "data": "契约·探究规划·输入·成员1"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:plan-inquiry:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#1",
+   "q": 786529,
+   "data": "已有证据"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:contract:plan-inquiry:1966167#1"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#2",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#2",
+   "q": 786463,
+   "data": "epi:set:epi:contract:plan-inquiry:1966167#2"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#2",
+   "q": 786464,
+   "data": "契约·探究规划·输入·成员2"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#2",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:plan-inquiry:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#2",
+   "q": 786529,
+   "data": "预算"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966167#1",
+   "q": 786530,
+   "dataSI": "epi:set:epi:contract:plan-inquiry:1966167#2"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 1966167,
+   "dataSI": "epi:set:epi:contract:plan-inquiry:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168",
+   "q": 786463,
+   "data": "epi:set:epi:contract:plan-inquiry:1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168",
+   "q": 786464,
+   "data": "契约·探究规划·输出"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168",
+   "q": 786466,
+   "data": "多值集合：epi:contract:plan-inquiry 的质性 1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:plan-inquiry:1966168#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168#0",
+   "q": 786464,
+   "data": "契约·探究规划·输出·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:plan-inquiry:1966168 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168#0",
+   "q": 786529,
+   "data": "下一步核验任务及缺失能力"
+  },
+  {
+   "obj": "epi:set:epi:contract:plan-inquiry:1966168",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:plan-inquiry:1966168#0"
+  },
+  {
+   "obj": "epi:contract:plan-inquiry",
+   "q": 1966168,
+   "dataSI": "epi:set:epi:contract:plan-inquiry:1966168"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 786462,
+   "dataXref": "66003 1966164"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 786463,
+   "data": "epi:contract:compare-intentional-models"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 786464,
+   "data": "契约·意向模型比较"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 786466,
+   "data": "问题契约 Epi.CompareIntentionalModels：仅发布输入/输出/兜底语义，不是当前可调用映射或 MCP 工具。"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 786494,
+   "dataXref": "65997 1048588"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167",
+   "q": 786463,
+   "data": "epi:set:epi:contract:compare-intentional-models:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167",
+   "q": 786464,
+   "data": "契约·意向模型比较·输入"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167",
+   "q": 786466,
+   "data": "多值集合：epi:contract:compare-intentional-models 的质性 1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:compare-intentional-models:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#0",
+   "q": 786464,
+   "data": "契约·意向模型比较·输入·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:compare-intentional-models:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#0",
+   "q": 786529,
+   "data": "模型/理论集合"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:compare-intentional-models:1966167#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#1",
+   "q": 786463,
+   "data": "epi:set:epi:contract:compare-intentional-models:1966167#1"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#1",
+   "q": 786464,
+   "data": "契约·意向模型比较·输入·成员1"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:compare-intentional-models:1966167 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#1",
+   "q": 786529,
+   "data": "比较维度"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966167#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:contract:compare-intentional-models:1966167#1"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 1966167,
+   "dataSI": "epi:set:epi:contract:compare-intentional-models:1966167"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168",
+   "q": 786463,
+   "data": "epi:set:epi:contract:compare-intentional-models:1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168",
+   "q": 786464,
+   "data": "契约·意向模型比较·输出"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168",
+   "q": 786466,
+   "data": "多值集合：epi:contract:compare-intentional-models 的质性 1966168"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168#0",
+   "q": 786463,
+   "data": "epi:set:epi:contract:compare-intentional-models:1966168#0"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168#0",
+   "q": 786464,
+   "data": "契约·意向模型比较·输出·成员0"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:contract:compare-intentional-models:1966168 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168#0",
+   "q": 786529,
+   "data": "对应、差异、不对应项及来源"
+  },
+  {
+   "obj": "epi:set:epi:contract:compare-intentional-models:1966168",
+   "q": 786528,
+   "dataSI": "epi:set:epi:contract:compare-intentional-models:1966168#0"
+  },
+  {
+   "obj": "epi:contract:compare-intentional-models",
+   "q": 1966168,
+   "dataSI": "epi:set:epi:contract:compare-intentional-models:1966168"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 786462,
+   "dataXref": "66003 1966165"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 786463,
+   "data": "epi:method:snapshot-walk"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 786464,
+   "data": "方法·快照遍历"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 786466,
+   "data": "以语义快照为输入的确定性遍历；对应契约 Epi.TraceIntentionalAct。实现为服务端 REST 算子，未归档 .lan 解法。"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 1966170,
+   "dataSI": "epi:contract:trace-intentional-act"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 1966171,
+   "data": "语义快照已就绪（/api/v1/sem completeness=complete）"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 1966172,
+   "data": "REST 算子 /api/v1/sem/walk（服务端 semantic-snapshot.js）"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 1966169,
+   "dataXref": "66003 1966176"
+  },
+  {
+   "obj": "epi:method:snapshot-walk",
+   "q": 786471,
+   "dataXref": "66003 1966087"
+  },
+  {
+   "obj": "epi:method:evidence-trace",
+   "q": 786462,
+   "dataXref": "66003 1966165"
+  },
+  {
+   "obj": "epi:method:evidence-trace",
+   "q": 786463,
+   "data": "epi:method:evidence-trace"
+  },
+  {
+   "obj": "epi:method:evidence-trace",
+   "q": 786464,
+   "data": "方法·证据追溯"
+  },
+  {
+   "obj": "epi:method:evidence-trace",
+   "q": 786466,
+   "data": "沿证据关系实例回溯支持/反驳/削弱及来源链；尚无独立实现。"
+  },
+  {
+   "obj": "epi:method:evidence-trace",
+   "q": 1966170,
+   "dataSI": "epi:contract:trace-evidence"
+  },
+  {
+   "obj": "epi:method:evidence-trace",
+   "q": 1966171,
+   "data": "宿主存在证据关系实例与来源链覆盖"
+  },
+  {
+   "obj": "epi:method:evidence-trace",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 786462,
+   "dataXref": "66003 1966165"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 786463,
+   "data": "epi:method:revision-explain"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 786464,
+   "data": "方法·修正说明"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 786466,
+   "data": "读取修正事件与版本谱系，给出变化/触发依据/保留项；样例见钟表谱系。"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 1966170,
+   "dataSI": "epi:contract:explain-revision"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 1966171,
+   "data": "修正事件携带 before/after/trigger 完整槽位"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 1966169,
+   "dataXref": "66003 1966175"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 786471,
+   "dataXref": "66003 1966094"
+  },
+  {
+   "obj": "epi:method:revision-explain",
+   "q": 786478,
+   "dataXref": "66021 2162696"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 786462,
+   "dataXref": "66003 1966166"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 786463,
+   "data": "epi:plan:clock-next"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 786464,
+   "data": "探究计划·钟表案例后续"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 786466,
+   "data": "J2 悬置后的探究计划：目标确定真实当前时间或为原命题取得新证成。停摆钟不可再作来源；无额外来源则维持悬置，不伪造正确时间。"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 1966173,
+   "data": "确定真实当前时间，或为命题「现在是十点」取得新证成"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 1966170,
+   "dataSI": "epi:contract:plan-inquiry"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 1966171,
+   "data": "需要独立于停摆钟的可用时间来源"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174",
+   "q": 786462,
+   "dataXref": "65791 786526"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174",
+   "q": 786463,
+   "data": "epi:set:epi:plan:clock-next:1966174"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174",
+   "q": 786464,
+   "data": "计划步骤"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174",
+   "q": 786466,
+   "data": "多值集合：epi:plan:clock-next 的质性 1966174"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#0",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#0",
+   "q": 786463,
+   "data": "epi:set:epi:plan:clock-next:1966174#0"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#0",
+   "q": 786464,
+   "data": "计划步骤·成员0"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#0",
+   "q": 786466,
+   "data": "集合 epi:set:epi:plan:clock-next:1966174 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#0",
+   "q": 786529,
+   "data": "获取独立时间来源证据（停摆钟不可用作来源）"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174",
+   "q": 786528,
+   "dataSI": "epi:set:epi:plan:clock-next:1966174#0"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#1",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#1",
+   "q": 786463,
+   "data": "epi:set:epi:plan:clock-next:1966174#1"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#1",
+   "q": 786464,
+   "data": "计划步骤·成员1"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#1",
+   "q": 786466,
+   "data": "集合 epi:set:epi:plan:clock-next:1966174 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#1",
+   "q": 786529,
+   "dataXref": "66021 2162696"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#0",
+   "q": 786530,
+   "dataSI": "epi:set:epi:plan:clock-next:1966174#1"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#2",
+   "q": 786462,
+   "dataXref": "65791 786527"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#2",
+   "q": 786463,
+   "data": "epi:set:epi:plan:clock-next:1966174#2"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#2",
+   "q": 786464,
+   "data": "计划步骤·成员2"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#2",
+   "q": 786466,
+   "data": "集合 epi:set:epi:plan:clock-next:1966174 的成员项"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#2",
+   "q": 786529,
+   "data": "新证据按可靠性标准评估后形成 J3 或维持悬置"
+  },
+  {
+   "obj": "epi:set:epi:plan:clock-next:1966174#1",
+   "q": 786530,
+   "dataSI": "epi:set:epi:plan:clock-next:1966174#2"
+  },
+  {
+   "obj": "epi:plan:clock-next",
+   "q": 1966174,
+   "dataSI": "epi:set:epi:plan:clock-next:1966174"
+  }
+ ]
+}

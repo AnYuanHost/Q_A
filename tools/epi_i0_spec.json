@@ -82,6 +82,18 @@
    "name": "epi:intent:type:lineage"
   },
   {
+   "id": "epi:intent:type:contract",
+   "name": "epi:intent:type:contract"
+  },
+  {
+   "id": "epi:intent:type:method-instance",
+   "name": "epi:intent:type:method-instance"
+  },
+  {
+   "id": "epi:intent:type:inquiry-plan",
+   "name": "epi:intent:type:inquiry-plan"
+  },
+  {
    "id": "epi:intent:q:case-member",
    "name": "epi:intent:q:case-member"
   },
@@ -226,6 +238,38 @@
    "name": "epi:intent:q:version-current"
   },
   {
+   "id": "epi:intent:q:contract-input",
+   "name": "epi:intent:q:contract-input"
+  },
+  {
+   "id": "epi:intent:q:contract-output",
+   "name": "epi:intent:q:contract-output"
+  },
+  {
+   "id": "epi:intent:q:exe-status",
+   "name": "epi:intent:q:exe-status"
+  },
+  {
+   "id": "epi:intent:q:m-contract",
+   "name": "epi:intent:q:m-contract"
+  },
+  {
+   "id": "epi:intent:q:m-condition",
+   "name": "epi:intent:q:m-condition"
+  },
+  {
+   "id": "epi:intent:q:m-impl",
+   "name": "epi:intent:q:m-impl"
+  },
+  {
+   "id": "epi:intent:q:plan-goal",
+   "name": "epi:intent:q:plan-goal"
+  },
+  {
+   "id": "epi:intent:q:plan-step",
+   "name": "epi:intent:q:plan-step"
+  },
+  {
    "id": "epi:intent:q:rule-host-type",
    "name": "epi:intent:q:rule-host-type"
   },
@@ -300,6 +344,18 @@
   {
    "id": "epi:intent:trg:conflict-detected",
    "name": "epi:intent:trg:conflict-detected"
+  },
+  {
+   "id": "epi:intent:exe:described",
+   "name": "epi:intent:exe:described"
+  },
+  {
+   "id": "epi:intent:exe:implemented",
+   "name": "epi:intent:exe:implemented"
+  },
+  {
+   "id": "epi:intent:exe:archived",
+   "name": "epi:intent:exe:archived"
   },
   {
    "id": "epi:intent:pred:weakens",
@@ -698,6 +754,66 @@
    "obj": "epi:intent:type:lineage",
    "q": 786466,
    "data": "同一信念的判断版本+修正事件谱系根对象"
+  },
+  {
+   "obj": "epi:intent:type:contract",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:contract",
+   "q": 786463,
+   "data": "epi:intent:type:contract"
+  },
+  {
+   "obj": "epi:intent:type:contract",
+   "q": 786464,
+   "data": "问题契约"
+  },
+  {
+   "obj": "epi:intent:type:contract",
+   "q": 786466,
+   "data": "发布的输入/输出/兜底契约；契约名非可调用映射"
+  },
+  {
+   "obj": "epi:intent:type:method-instance",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:method-instance",
+   "q": 786463,
+   "data": "epi:intent:type:method-instance"
+  },
+  {
+   "obj": "epi:intent:type:method-instance",
+   "q": 786464,
+   "data": "方法实例"
+  },
+  {
+   "obj": "epi:intent:type:method-instance",
+   "q": 786466,
+   "data": "探究方法：条件/契约/实现位置/可执行状态"
+  },
+  {
+   "obj": "epi:intent:type:inquiry-plan",
+   "q": 786462,
+   "dataXref": "65791 786439"
+  },
+  {
+   "obj": "epi:intent:type:inquiry-plan",
+   "q": 786463,
+   "data": "epi:intent:type:inquiry-plan"
+  },
+  {
+   "obj": "epi:intent:type:inquiry-plan",
+   "q": 786464,
+   "data": "探究计划"
+  },
+  {
+   "obj": "epi:intent:type:inquiry-plan",
+   "q": 786466,
+   "data": "计划目标+步骤集合+适用条件"
   },
   {
    "obj": "epi:intent:q:case-member",
@@ -1420,6 +1536,166 @@
    "data": "版本谱系 -> 当前有效判断"
   },
   {
+   "obj": "epi:intent:q:contract-input",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:contract-input",
+   "q": 786463,
+   "data": "epi:intent:q:contract-input"
+  },
+  {
+   "obj": "epi:intent:q:contract-input",
+   "q": 786464,
+   "data": "契约输入"
+  },
+  {
+   "obj": "epi:intent:q:contract-input",
+   "q": 786466,
+   "data": "问题契约 -> 输入参数集合"
+  },
+  {
+   "obj": "epi:intent:q:contract-output",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:contract-output",
+   "q": 786463,
+   "data": "epi:intent:q:contract-output"
+  },
+  {
+   "obj": "epi:intent:q:contract-output",
+   "q": 786464,
+   "data": "契约输出"
+  },
+  {
+   "obj": "epi:intent:q:contract-output",
+   "q": 786466,
+   "data": "问题契约 -> 输出结构集合"
+  },
+  {
+   "obj": "epi:intent:q:exe-status",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:exe-status",
+   "q": 786463,
+   "data": "epi:intent:q:exe-status"
+  },
+  {
+   "obj": "epi:intent:q:exe-status",
+   "q": 786464,
+   "data": "执行状态"
+  },
+  {
+   "obj": "epi:intent:q:exe-status",
+   "q": 786466,
+   "data": "方法/契约 -> 仅描述/有实现/已归档"
+  },
+  {
+   "obj": "epi:intent:q:m-contract",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:m-contract",
+   "q": 786463,
+   "data": "epi:intent:q:m-contract"
+  },
+  {
+   "obj": "epi:intent:q:m-contract",
+   "q": 786464,
+   "data": "关联契约"
+  },
+  {
+   "obj": "epi:intent:q:m-contract",
+   "q": 786466,
+   "data": "方法/计划 -> 实现的问题契约"
+  },
+  {
+   "obj": "epi:intent:q:m-condition",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:m-condition",
+   "q": 786463,
+   "data": "epi:intent:q:m-condition"
+  },
+  {
+   "obj": "epi:intent:q:m-condition",
+   "q": 786464,
+   "data": "适用条件"
+  },
+  {
+   "obj": "epi:intent:q:m-condition",
+   "q": 786466,
+   "data": "方法/计划 -> 适用条件说明"
+  },
+  {
+   "obj": "epi:intent:q:m-impl",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:m-impl",
+   "q": 786463,
+   "data": "epi:intent:q:m-impl"
+  },
+  {
+   "obj": "epi:intent:q:m-impl",
+   "q": 786464,
+   "data": "实现位置"
+  },
+  {
+   "obj": "epi:intent:q:m-impl",
+   "q": 786466,
+   "data": "方法 -> 实现载体（REST/归档引用等）"
+  },
+  {
+   "obj": "epi:intent:q:plan-goal",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:plan-goal",
+   "q": 786463,
+   "data": "epi:intent:q:plan-goal"
+  },
+  {
+   "obj": "epi:intent:q:plan-goal",
+   "q": 786464,
+   "data": "计划目标"
+  },
+  {
+   "obj": "epi:intent:q:plan-goal",
+   "q": 786466,
+   "data": "探究计划 -> 目标说明"
+  },
+  {
+   "obj": "epi:intent:q:plan-step",
+   "q": 786462,
+   "dataXref": "65791 786440"
+  },
+  {
+   "obj": "epi:intent:q:plan-step",
+   "q": 786463,
+   "data": "epi:intent:q:plan-step"
+  },
+  {
+   "obj": "epi:intent:q:plan-step",
+   "q": 786464,
+   "data": "计划步骤"
+  },
+  {
+   "obj": "epi:intent:q:plan-step",
+   "q": 786466,
+   "data": "探究计划 -> 步骤集合"
+  },
+  {
    "obj": "epi:intent:q:rule-host-type",
    "q": 786462,
    "dataXref": "65791 786440"
@@ -1798,6 +2074,66 @@
    "obj": "epi:intent:trg:conflict-detected",
    "q": 786466,
    "data": "触发角色枚举：冲突证据"
+  },
+  {
+   "obj": "epi:intent:exe:described",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:intent:exe:described",
+   "q": 786463,
+   "data": "epi:intent:exe:described"
+  },
+  {
+   "obj": "epi:intent:exe:described",
+   "q": 786464,
+   "data": "仅描述"
+  },
+  {
+   "obj": "epi:intent:exe:described",
+   "q": 786466,
+   "data": "执行状态枚举：仅描述（未归档不得标可执行）"
+  },
+  {
+   "obj": "epi:intent:exe:implemented",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:intent:exe:implemented",
+   "q": 786463,
+   "data": "epi:intent:exe:implemented"
+  },
+  {
+   "obj": "epi:intent:exe:implemented",
+   "q": 786464,
+   "data": "有实现未归档"
+  },
+  {
+   "obj": "epi:intent:exe:implemented",
+   "q": 786466,
+   "data": "执行状态枚举：有实现未归档（未归档不得标可执行）"
+  },
+  {
+   "obj": "epi:intent:exe:archived",
+   "q": 786462,
+   "dataXref": "65791 786441"
+  },
+  {
+   "obj": "epi:intent:exe:archived",
+   "q": 786463,
+   "data": "epi:intent:exe:archived"
+  },
+  {
+   "obj": "epi:intent:exe:archived",
+   "q": 786464,
+   "data": "已归档可执行"
+  },
+  {
+   "obj": "epi:intent:exe:archived",
+   "q": 786466,
+   "data": "执行状态枚举：已归档可执行（未归档不得标可执行）"
   },
   {
    "obj": "epi:intent:pred:weakens",
