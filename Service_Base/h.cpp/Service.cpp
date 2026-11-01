@@ -2048,6 +2048,31 @@ namespace Q_A {
 		case 0xA0000: return "..\\..\\KRS\\Workshop_KRS\\";
 		case 0xB0000: return "..\\..\\KRS\\Assist_KRS\\";
 		}
+		// static-table miss: user-lib segment -> folder via the mount-time
+		// folder dictionaries ([offset,+0xFFFF] -> folder, same source as SvcWsLibInfo).
+		static thread_local std::string DynFolder;
+		DynFolder.clear();
+		{
+			Element UIntE, SIEle, FolderView;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = ArchiveSI & 0xFFFF0000u;
+			UIntToSuperIndexFunction(UIntE, SIEle);
+			ZeroElementFunction(EmptyElement, FolderView);
+			try { ReadKRSFolderDictionariesFunction(SIEle, FolderView); }
+			catch (...) { ZeroElementFunction(EmptyElement, FolderView); }
+			if (FolderView.KeySpace != nullptr && FolderView.Size != 0) {
+				DynFolder.assign(FolderView.KeySpace, FolderView.Size);
+				while (!DynFolder.empty() && (DynFolder.back() == 0 ||
+					DynFolder.back() == '/' || DynFolder.back() == (char)0x5C)) {
+					DynFolder.pop_back();
+				}
+				DynFolder += "\\";
+			}
+			ZeroElementFunction(EmptyElement, FolderView);
+			ReleaseElementFunction(EmptyElement, SIEle);
+			ReleaseElementFunction(EmptyElement, UIntE);
+		}
+		if (!DynFolder.empty()) return DynFolder.c_str();
 		return "..\\..\\KRS\\Service_KRS\\";
 	}
 

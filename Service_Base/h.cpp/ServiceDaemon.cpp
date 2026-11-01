@@ -1118,7 +1118,26 @@ namespace {
 		return Out;
 	}
 
-
+	// hex 解码（"01000000..."→原始字节）——kb.obj.put dataHex 二进制质料通道，
+	// 服务层参数解码；内核写路径仍走原 Range[4] 字节流槽（Size 语义无 NUL 依赖）。
+	bool SvcWsHexDecode(const std::string& Hex, std::string& Out)
+	{
+		if (Hex.size() % 2 != 0) return false;
+		Out.clear();
+		Out.reserve(Hex.size() / 2);
+		for (size_t I = 0; I + 1 < Hex.size(); I += 2) {
+			auto Nib = [](char C) -> int {
+				if (C >= '0' && C <= '9') return C - '0';
+				if (C >= 'a' && C <= 'f') return C - 'a' + 10;
+				if (C >= 'A' && C <= 'F') return C - 'A' + 10;
+				return -1;
+			};
+			int H = Nib(Hex[I]), L = Nib(Hex[I + 1]);
+			if (H < 0 || L < 0) return false;
+			Out.push_back((char)((H << 4) | L));
+		}
+		return true;
+	}
 	// 读对象指定 SI 槽的 SI 值（失败返回 0）。
 	unsigned int SvcWsObjSlotSI(Element& Object, unsigned int QualityUInt)
 	{
@@ -1674,8 +1693,11 @@ namespace {
 				MakeUIntE(EntryU, GetEleOrder(Params, 1));
 				MakeUIntE(ObjU, GetEleOrder(Params, 2));
 				MakeUIntE(QU, GetEleOrder(Params, 3));
+				std::string HexA = SvcWsStrParam(Prms, "dataHex"), BinA;
+				bool HasBinA = OC == 3 && !HexA.empty() && SvcWsHexDecode(HexA, BinA);
 				const std::string& Dv = OC == 1 ? Nm : Dt;
-				MakeBytesE(Dv.c_str(), (unsigned int)Dv.size() + 1, GetEleOrder(Params, 4));
+				if (HasBinA) MakeBytesE(BinA.data(), (unsigned int)BinA.size(), GetEleOrder(Params, 4));
+				else MakeBytesE(Dv.c_str(), (unsigned int)Dv.size() + 1, GetEleOrder(Params, 4));
 				MakeUIntE(0, GetEleOrder(Params, 5));
 				MakeUIntE(MatMode, GetEleOrder(Params, 6));
 				MakeUIntE(MatVal, GetEleOrder(Params, 7));
@@ -3782,7 +3804,9 @@ namespace Q_A {
 				unsigned int SIU = SvcWsUIntParam(ParamsOut, "si", 0);
 				unsigned int QU = SvcWsUIntParam(ParamsOut, "quality", 0);
 				std::string Data = SvcWsStrParam(ParamsOut,
-					OpCode == 1u ? "name" : "data");
+					OpCode == 1u ? "name" : "data");
+				std::string HexB = SvcWsStrParam(ParamsOut, "dataHex"), BinB;
+				bool HasBinB = OpCode == 3u && !HexB.empty() && SvcWsHexDecode(HexB, BinB);
 				// 类型化质料（与 AssistKBOp 路径一致）：dataSI/dataXref->SI，
 				// dataUInt->UInt，dataBool->Bool；data->字节流（默认）。
 				unsigned int MatMode = 0, MatVal = 0;
@@ -3840,7 +3864,9 @@ namespace Q_A {
 					MakeUIntE(EntryU, GetEleOrder(Prms, 1));
 					MakeUIntE(SIU, GetEleOrder(Prms, 2));
 					MakeUIntE(QU, GetEleOrder(Prms, 3));
-					MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1,
+					if (HasBinB) MakeBytesE(BinB.data(), (unsigned int)BinB.size(),
+						GetEleOrder(Prms, 4));
+					else MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1,
 						GetEleOrder(Prms, 4));
 					MakeUIntE(0, GetEleOrder(Prms, 5));
 					MakeUIntE(MatMode, GetEleOrder(Prms, 6));
