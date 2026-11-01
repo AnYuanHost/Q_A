@@ -376,6 +376,7 @@ namespace Q_A {
             GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SF_ContextDictionaries);
             SolutionFactoryConstructRealityInformationFunction(ParaOrder, AimNode);
 
+
             ZeroElementFunction(EmptyElement, OneNode);
             ZeroElementFunction(EmptyElement, AimNode);
         }
@@ -434,6 +435,7 @@ namespace Q_A {
         using namespace QuestionNode_Struct;
 
         GetUIntElement(GetEleOrder(Range, MapActiveState)) = GetUIntElement(GetEleOrder(Domain, MapActiveState));
+
 
         return true;
     }

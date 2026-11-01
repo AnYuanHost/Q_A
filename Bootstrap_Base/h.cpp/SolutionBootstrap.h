@@ -445,6 +445,11 @@ namespace Q_A {
 
 	extern Map BootstrapPostInspireQuestion;
 
+	// BootstrapInspireTask：启发性父任务海报节点（InspireTaskPost 方案
+	// 唯一节点）的名义映射——节点 Pending|Inspire 入图后被替换消费，
+	// 此映射不执行动作。
+	extern Map BootstrapInspireTask;
+
 	// ── 流水线脚本原语（MD/09-自举构建流水线-脚本化设计）─────────────────────
 
 	// BootstrapBuildKeyedSolution：按"节点键→解法SLM"对表部署流水线基础设施
@@ -539,6 +544,8 @@ namespace Q_A {
 	bool BootstrapClearBoolFunction(Element& Domain, Element& Range);
 
 	extern Map BootstrapClearBool;
+extern Map BootstrapSemTryAcquire;
+extern Map BootstrapSemRelease;
 
 	// BootstrapReleaseByType：按类型释放元素——收尾解法以此释放
 	// 语境内积累的工作元素。已知复合类型走对应 Release*

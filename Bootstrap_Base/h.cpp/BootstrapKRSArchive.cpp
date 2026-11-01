@@ -332,6 +332,93 @@ namespace Q_A {
 			ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 		}
 
+		// ===== 启发性父任务海报方案归档 =====
+		// 每固定父任务键一份专属海报（前置图空、后置图单 Pending 节点），
+		// 头槽 ISIOffset+0x100 起、伴随对象续接 CursorSI；通用兜底海报
+		// InspireTaskPost 一并归档（动态键与注册表未命中时使用）。
+		const char* PosterNames[10] = {
+			"LoopPost", "HeuristicAPost", "HeuristicBPost",
+			"ContextConstructPost", "ConstructPost",
+			"CleanupAPost", "LogoutAPost", "CleanupBPost", "LogoutBPost",
+			"InspireTaskPost" };
+		for (unsigned int midP = 0; midP < 10 && PlanOk; midP++) {
+			Element SLM;
+			std::string LanPath = PlanFolder + PosterNames[midP] + ".lan";
+			std::string PiPath = PlanFolder + PosterNames[midP] + ".pi";
+			bool Compiled = CompilePlanSLM(LanPath.c_str(), PiPath.c_str(), SLM);
+			if (!Compiled) {
+				std::cout << "  [archive] poster compile failed: " << PosterNames[midP] << std::endl;
+				PlanOk = false;
+				break;
+			}
+
+			Element DomainO, UU, ISIOff, ArcSI, CurSI, NameStream, FolderEl, BoolOut;
+			NewUIntElementFunction(EmptyElement, UU);
+			GetUIntElement(UU) = 6;
+			UIntNewElementOrderFunction(UU, DomainO);
+			ReleaseElementFunction(EmptyElement, UU);
+
+			NewUIntElementFunction(EmptyElement, ISIOff);
+			NewUIntElementFunction(EmptyElement, ArcSI);
+			NewUIntElementFunction(EmptyElement, CurSI);
+			GetUIntElement(ISIOff) = ISIOffset;
+			GetUIntElement(ArcSI) = ISIOffset + 0x100 + midP;
+			GetUIntElement(CurSI) = CursorSI;
+
+			GetEleOrder(DomainO, 0) |= ISIOff;
+			GetEleOrder(DomainO, 1) |= ArcSI;
+			GetEleOrder(DomainO, 2) |= CurSI;
+			GetEleOrder(DomainO, 3) |= SLM;
+
+			{
+				Element NU;
+				NewUIntElementFunction(EmptyElement, NU);
+				unsigned int NameLen = (unsigned int)strlen(PosterNames[midP]) + 1;
+				GetUIntElement(NU) = NameLen;
+				ResizeElementFunction(NU, NameStream);
+				memcpy_s(NameStream.KeySpace, NameLen, PosterNames[midP], NameLen);
+				ReleaseElementFunction(EmptyElement, NU);
+			}
+			GetEleOrder(DomainO, 4) |= NameStream;
+
+			{
+				Element NU;
+				NewUIntElementFunction(EmptyElement, NU);
+				unsigned int FolderLen = (unsigned int)LibFolder.size() + 1;
+				GetUIntElement(NU) = FolderLen;
+				ResizeElementFunction(NU, FolderEl);
+				memcpy_s(FolderEl.KeySpace, FolderLen, LibFolder.c_str(), FolderLen);
+				ReleaseElementFunction(EmptyElement, NU);
+			}
+			GetEleOrder(DomainO, 5) |= FolderEl;
+
+			NewBoolElementFunction(EmptyElement, BoolOut);
+			SolutionArchiveWriteObjectsFunction(DomainO, BoolOut);
+			PlanOk = GetBoolElement(BoolOut);
+			if (!PlanOk) {
+				std::cout << "  [archive] poster write failed: " << PosterNames[midP]
+					<< " cursor=" << CursorSI << std::endl;
+			}
+			CursorSI = GetUIntElement(CurSI);
+			if (PlanOk) LibEndSI = CursorSI - 1;
+
+			ReleaseElementFunction(EmptyElement, BoolOut);
+			ZeroElementFunction(EmptyElement, GetEleOrder(DomainO, 3));
+			ZeroElementFunction(EmptyElement, GetEleOrder(DomainO, 4));
+			ZeroElementFunction(EmptyElement, GetEleOrder(DomainO, 5));
+			ReleaseElementFunction(EmptyElement, DomainO);
+			ReleaseElementFunction(EmptyElement, ISIOff);
+			ReleaseElementFunction(EmptyElement, ArcSI);
+			ReleaseElementFunction(EmptyElement, CurSI);
+			ReleaseElementFunction(EmptyElement, NameStream);
+			ReleaseElementFunction(EmptyElement, FolderEl);
+
+			ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+		}
+		if (PlanOk && ISIOffset + 0x10A - 1 > LibEndSI) {
+			LibEndSI = ISIOffset + 0x10A - 1;
+		}
+
 		if (!PlanOk) {
 			std::cout << "Bootstrap solution archive generation failed." << std::endl;
 			GetBoolElement(Range) = false;

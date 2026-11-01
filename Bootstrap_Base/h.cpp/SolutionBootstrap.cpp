@@ -18,6 +18,7 @@
 #include"Language_IO/h.cpp/All_Language_IO.h"
 
 #include<cstdio>
+#include<map>
 #include<crtdbg.h>
 #include<mutex>
 #include<thread>
@@ -3146,10 +3147,11 @@ namespace Q_A {
 	// → 物化解释管理器 → 工厂装配（不做二次加工参数）→
 	// Solution{RemoveNode={节点地址}(仅匹配路径), AddNode=特殊图新节点}
 	// → LoginKRSSolutionManager(引擎槽)。
+	static void DeepCopyElement(Element& Src, Element& Dst);
 	static bool BootstrapBuildInspireSolution(Element& NodeAddress, Element& SolutionSI,
 		Element& MatchPackage, Element& Engine, Element& QuestionFlowMap,
 		Element& SolutionManager, Element& AddressCreater, Element& EES,
-		bool ConstructAP)
+		bool ConstructAP, Element* SolutionOut = nullptr)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace SolutionFactory_Struct;
@@ -3296,7 +3298,7 @@ namespace Q_A {
 					Element& Pairs = GetEleOrder(SolutionElement, Slots[si]);
 					for (PI = 0; PI < GetEleOrderSize(Pairs); PI++) {
 						Element Copy;
-						CopyElementFunction(GetEleOrder(Pairs, PI), Copy);
+						DeepCopyElement(GetEleOrder(Pairs, PI), Copy);
 						ZeroElementFunction(EmptyElement, GetEleOrder(Pairs, PI));
 						GetEleOrder(Pairs, PI) &= Copy;
 					}
@@ -3313,6 +3315,9 @@ namespace Q_A {
 			}
 
 			// 登录系统解决方案管理（移交所有权）。
+			if (SolutionOut != nullptr) {
+				*SolutionOut |= SolutionElement;
+			}
 			LoginKRSSolutionManagerFunction(SolutionElement, SolutionManager);
 
 			ReleaseSolutionFactoryFunction(EmptyElement, Factory);
@@ -3370,7 +3375,7 @@ namespace Q_A {
 			}
 
 			Element MatchOrder;
-			MatchOrder |= GetEleOrder(BCRItem, BCR_MatchOrder);
+			CopyElementFunction(GetEleOrder(BCRItem, BCR_MatchOrder), MatchOrder);
 			unsigned int BMIRCount = GetEleOrderSize(MatchOrder);
 			for (unsigned int midJ = 0; midJ < BMIRCount; midJ++) {
 				Element BMIR;
@@ -3394,6 +3399,7 @@ namespace Q_A {
 				}
 
 				ZeroElementFunction(EmptyElement, BMIR);
+				fprintf(stderr,"[Build] built=%d\n",(int)Built);
 				if (Built) {
 					GetUIntElement(Range)++;
 					break;
@@ -3421,6 +3427,27 @@ namespace Q_A {
 	// Domain = {BCR, 键A, SLM_A, 键B, SLM_B, 引擎, ACM}（SLM 槽经叶子 {语境,SI}
 	// 已被 PD 解析为语境项元素）；
 	// Range = UInt 成功部署数。
+	// true deep copy: orders recurse, scalar/stream elements byte-copy.
+	// (CopyElementFunction is a shallow KeySpace memcpy -- shared
+	// children let ConstructAPNodeOrder mutate the route-table SLM
+	// on the first build, producing torn solutions afterwards.)
+	static void DeepCopyElement(Element& Src, Element& Dst)
+	{
+		if (ElementOrderSetTest(Src, ElementOrderSet)) {
+			Element UIntE;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = GetEleOrderSize(Src);
+			UIntNewElementOrderFunction(UIntE, Dst);
+			ReleaseElementFunction(EmptyElement, UIntE);
+			for (unsigned int midI = 0; midI < GetEleOrderSize(Src); midI++) {
+				DeepCopyElement(GetEleOrder(Src, midI), GetEleOrder(Dst, midI));
+			}
+		}
+		else {
+			CopyElementFunction(Src, Dst);
+		}
+	}
+
 	bool BootstrapBuildKeyedSolutionFunction(Element& Domain, Element& Range)
 	{
 		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
@@ -3495,7 +3522,7 @@ namespace Q_A {
 			}
 
 			Element Node;
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Item, BCR_NodeAddress);
+			CopyElementFunction( GetEleOrder(Item, BCR_NodeAddress), GetEleOrder(ParaPair, 0));
 			GetEleOrder(ParaPair, 1) |= QuestionFlowMap;
 			try {
 				ReadQuestionFlowMapFunction(ParaPair, Node);
@@ -3527,7 +3554,7 @@ namespace Q_A {
 				if (CleanupFinal && midK == 0) {
 					continue;
 				}
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(Item, BCR_MapInformation);
+				CopyElementFunction( GetEleOrder(Item, BCR_MapInformation), GetEleOrder(ParaPair, 0));
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1 + midK * 2);
 				ElementEqualFunction(ParaPair, BoolElement);
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
@@ -3537,8 +3564,10 @@ namespace Q_A {
 					continue;
 				}
 
+				
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。
 				Element& SLM = GetEleOrder(Domain, 2 + midK * 2);
+
 				if (SolutionLanguageExplainManagerSetTest(SLM, SolutionLanguageExplainManager)) {
 					// 先认领（节点迁出 Pending 链）再构建——认领失败说明
 					// 已被其他轮次认领，跳过以免重复替换同一节点。
@@ -3561,14 +3590,17 @@ namespace Q_A {
 						ReleaseElementFunction(EmptyElement, SettleDomain);
 					}
 					if (!Claimed) {
-						break;
+						// already-claimed stale item: skip it, do NOT break --
+						// break dropped this request's own key further down
+						// the catch list and starved every later call.
+						continue;
 					}
 					// ConstructAPNodeOrder 就地改写 SLM 的 A/P 序——若直传
 					// 路由表 SLM（Domain 引用），首次构建后即被改造，第二次
 					// 重复构建会产残缺解法（SolutionState 等槽越界 SEH）。
 					// 深拷贝传入，路由表 SLM 保持原样可复用。
 					Element SLMCopy;
-					CopyElementFunction(SLM, SLMCopy);
+					CopyElementOrderFunction(SLM, SLMCopy);
 					bool Built = false;
 					try {
 						Built = BootstrapBuildInspireSolution(
@@ -3579,7 +3611,14 @@ namespace Q_A {
 					catch (Element&) {
 						Built = false;
 					}
-					ReleaseElementFunction(EmptyElement, SLMCopy);
+					// 构建成功：解法经 SLMView 共享 SLMCopy 子树——所有权移交，
+					// 只摘视图引用；失败才整体释放。
+					if (Built) {
+						ZeroElementFunction(EmptyElement, SLMCopy);
+					}
+					else {
+						ReleaseElementFunction(EmptyElement, SLMCopy);
+					}
 					if (Built) {
 						GetUIntElement(Range)++;
 						if (midK == 1 && FlagCount >= 3 &&
@@ -3938,8 +3977,55 @@ namespace Q_A {
 
 	Map BootstrapPostIf(&ElementOrderSet, &UIntSet, BootstrapPostIfFunction);
 
-	// 向特殊问答流图登录一个挂起的启发性父问题节点：无执行映射，仅
-	// MapInformation（查询键）+ Pending 状态的可匹配占位。追加到 Pending 链尾。
+	// 编译方案脚本为 SLM（.lan 图 + .pi 参数 + 登录/登出字典）。
+	static bool BootstrapCompilePlanSLM(const char* LanPath, const char* PiPath, Element& SLM)
+	{
+		Element Address, FstreamElement, StringElement;
+		NewFstreamFunction(EmptyElement, FstreamElement);
+		NewStringFunction(EmptyElement, StringElement);
+
+		bool Ok = false;
+		try {
+			GetStringElement(StringElement) = LanPath;
+			StringToStreamFunction(StringElement, Address);
+			OpenFstreamFunction(Address, FstreamElement);
+			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+			FstreamConstructSolutionLanguageExplainManagerMapFunction(FstreamElement, SLM);
+			CloseFstreamFunction(EmptyElement, FstreamElement);
+			ReleaseElementFunction(EmptyElement, Address);
+
+			GetStringElement(StringElement) = PiPath;
+			StringToStreamFunction(StringElement, Address);
+			OpenFstreamFunction(Address, FstreamElement);
+			FstreamConstructSolutionParameterInformationFunction(FstreamElement, SLM);
+			CloseFstreamFunction(EmptyElement, FstreamElement);
+			ReleaseElementFunction(EmptyElement, Address);
+			Ok = true;
+		}
+		catch (...) {
+			Ok = false;
+		}
+		ReleaseStringFunction(EmptyElement, StringElement);
+		ReleaseFstreamFunction(EmptyElement, FstreamElement);
+		if (Ok) {
+			SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
+				EmptyElement, SLM);
+		}
+		return Ok;
+	}
+
+	// 启发性父任务占位映射：InspireTaskPost 海报方案单节点的名义映射——
+	// 节点以 Pending|Inspire 入图后被捕获-替换消费，此映射不执行动作。
+	bool BootstrapInspireTaskFunction(Element& Domain, Element& Range)
+	{
+		return true;
+	}
+	Map BootstrapInspireTask(&NullElementSet, &NullElementSet, BootstrapInspireTaskFunction);
+
+	// 向特殊问答流图登录一个启发性父任务节点：规范链路为"解释海报
+	// 方案（InspireTaskPost，前置图空、后置图单 Pending 节点=父任务本体）
+	// → 实例化入内核（SolutionManager）→ 调 Replace 拼入图"——节点经
+	// AddNode+OrderAdd 以 Pending|Inspire 态入 Pending 链，等捕获-替换。
 	// Domain = {KRSPDZ, MapInformation}；Range 为预建 UInt——新节点地址。
 	bool BootstrapPostInspireQuestionFunction(Element& Domain, Element& Range)
 	{
@@ -4011,58 +4097,261 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, PairScan);
 		}
 
-		// 申请地址并展开节点。
-		Element AddressElement;
-		NewUIntElementFunction(EmptyElement, AddressElement);
-		ExpandQuestionFlowMapFunction(QFMap, AddressElement);
-		unsigned int NewAddress = GetUIntElement(AddressElement);
+		// ===== 键→专属海报方案注册表 =====
+		// 每固定父任务键对应所属知识库中归档的一份专属海报方案
+		// （前置图空、后置图单 Pending 节点=父任务本体）；命中经
+		// SolutionArchiveReadFromFolder 物化并缓存，档案缺失回落
+		// 同名 .lan 懒编译，注册表未命中走通用 InspireTaskPost。
+		static const struct { unsigned int KeySI; const char* KeyText;
+			const char* LibFolder; unsigned int LibOffset; unsigned int PosterSI;
+			const char* PlanName; }
+			PosterTable[] = {
+			{ 164099, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20100u, "LoopPost" },
+			{ 164100, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20101u, "HeuristicAPost" },
+			{ 164101, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20102u, "HeuristicBPost" },
+			{ 164102, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20103u, "ContextConstructPost" },
+			{ 164103, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20104u, "ConstructPost" },
+			{ 164125, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20105u, "CleanupAPost" },
+			{ 164126, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20106u, "LogoutAPost" },
+			{ 164127, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20107u, "CleanupBPost" },
+			{ 164128, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20108u, "LogoutBPost" },
+			{ 164104, nullptr, "..\\..\\KRS\\Context_KRS\\",   0x90000u, 0x90029u, "BuildPost" },
+			{ 164140, nullptr, "..\\..\\KRS\\Service_KRS\\",   0x80000u, 0x80100u, "SvcLoopPost" },
+			{ 0,      "assist.task", "..\\..\\KRS\\Assist_KRS\\", 0xB0000u, 0xB002Du, "AssistTaskPost" },
+		};
+		static std::map<unsigned int, Element> PosterSLMCache;
+		static std::mutex PosterSLMMutex;
+		Element* ChosenSLM = nullptr;
+		{
+			Element BoolHit;
+			NewBoolElementFunction(EmptyElement, BoolHit);
+			for (unsigned int midR = 0; midR < sizeof(PosterTable) / sizeof(PosterTable[0])
+				&& !ChosenSLM; midR++) {
+				bool Matched = false;
+				if (PosterTable[midR].KeySI != 0) {
+					GetUIntElement(UIntElement) = PosterTable[midR].KeySI;
+					Element KeyEle;
+					UIntToSuperIndexFunction(UIntElement, KeyEle);
+					GetEleOrder(ParaPair, 0) |= KeyEle;
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+					ElementEqualFunction(ParaPair, BoolHit);
+					Matched = GetBoolElement(BoolHit);
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					ReleaseElementFunction(EmptyElement, KeyEle);
+				}
+				else {
+					Element StrEle, StreamEle;
+					NewStringFunction(EmptyElement, StrEle);
+					GetStringElement(StrEle) = PosterTable[midR].KeyText;
+					StringToStreamFunction(StrEle, StreamEle);
+					ReleaseStringFunction(EmptyElement, StrEle);
+					GetEleOrder(ParaPair, 0) |= StreamEle;
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+					ElementEqualFunction(ParaPair, BoolHit);
+					Matched = GetBoolElement(BoolHit);
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					ReleaseElementFunction(EmptyElement, StreamEle);
+				}
+				if (!Matched) {
+					continue;
+				}
+
+				std::lock_guard<std::mutex> CacheLock(PosterSLMMutex);
+				std::map<unsigned int, Element>::iterator CacheIt =
+					PosterSLMCache.find(PosterTable[midR].PosterSI);
+				if (CacheIt != PosterSLMCache.end()) {
+					ChosenSLM = &CacheIt->second;
+					continue;
+				}
+
+				Element TrySLM;
+				NewSolutionLanguageExplainManagerFunction(EmptyElement, TrySLM);
+				bool Loaded = false;
+				try {
+					Loaded = SolutionArchiveReadFromFolder(
+						PosterTable[midR].LibFolder, PosterTable[midR].LibOffset,
+						PosterTable[midR].PosterSI, TrySLM);
+				}
+				catch (...) {
+					Loaded = false;
+				}
+				if (!Loaded) {
+					ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, TrySLM);
+					const char* Roots[2] = {
+						"..\\..\\KRS\\Data\\KRS_Solution\\",
+						"KRS\\Data\\KRS_Solution\\" };
+					for (unsigned int midP = 0; midP < 2 && !Loaded; midP++) {
+						std::string LanPath = std::string(Roots[midP]) +
+							PosterTable[midR].PlanName + ".lan";
+						std::string PiPath = std::string(Roots[midP]) +
+							PosterTable[midR].PlanName + ".pi";
+						Element TmpSLM;
+						if (BootstrapCompilePlanSLM(LanPath.c_str(), PiPath.c_str(), TmpSLM)) {
+							TrySLM &= TmpSLM;
+							Loaded = true;
+						}
+						else {
+							ReleaseElementFunction(EmptyElement, TmpSLM);
+						}
+					}
+				}
+				if (Loaded) {
+					ChosenSLM = &PosterSLMCache[PosterTable[midR].PosterSI];
+					*ChosenSLM &= TrySLM;
+				}
+				else {
+					ReleaseElementFunction(EmptyElement, TrySLM);
+				}
+			}
+			ReleaseElementFunction(EmptyElement, BoolHit);
+		}
+
+		// ===== 规范抛出链：海报方案实例化 + 同步 Replace =====
+		// 1) 懒编译海报方案 SLM（进程级缓存，寿命同静态检索集）。
+		static Element PostSLM;
+		static std::mutex PostSLMPrepareMutex;
+		static bool PostSLMTried = false;
+		static bool PostSLMReady = false;
+		if (ChosenSLM == nullptr && !PostSLMReady) {
+			std::lock_guard<std::mutex> PrepareLock(PostSLMPrepareMutex);
+			if (!PostSLMTried) {
+				PostSLMTried = true;
+				const char* PlanPaths[2] = {
+					"..\\..\\KRS\\Data\\KRS_Solution\\InspireTaskPost",
+					"KRS\\Data\\KRS_Solution\\InspireTaskPost" };
+				for (unsigned int midP = 0; midP < 2 && !PostSLMReady; midP++) {
+					std::string LanPath = std::string(PlanPaths[midP]) + ".lan";
+					std::string PiPath = std::string(PlanPaths[midP]) + ".pi";
+					Element TrySLM;
+					if (BootstrapCompilePlanSLM(LanPath.c_str(), PiPath.c_str(), TrySLM)) {
+						PostSLM &= TrySLM;
+						PostSLMReady = true;
+					}
+					else {
+						ReleaseElementFunction(EmptyElement, TrySLM);
+					}
+				}
+			}
+		}
+		if (ChosenSLM == nullptr && PostSLMReady) {
+			ChosenSLM = &PostSLM;
+		}
+		if (ChosenSLM == nullptr) {
+			fprintf(stderr, "[PostInspire] InspireTaskPost SLM compile failed\n");
+			fflush(stderr);
+			if (NullElementSetTest(Range, NullElementSet)) {
+				NewUIntElementFunction(EmptyElement, Range);
+			}
+			GetUIntElement(Range) = UINT_MAX;
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
+		// 2) 深拷贝模板并补丁后图唯一节点：MI=任务键、
+		//    状态=Pending|Inspire（启发占位：跳过展开、待 Replace 消费）。
+		Element SLMCopy;
+		DeepCopyElement(*ChosenSLM, SLMCopy);
+		{
+			Element NodeIndex;
+			NewUIntElementFunction(EmptyElement, NodeIndex);
+			Element SLMNode;
+			GetEleOrder(ParaOrder, 0) |= NodeIndex;
+			GetEleOrder(ParaOrder, 1) |= GetEleOrder(SLMCopy,
+				SolutionLanguageExplainManager_Struct::SL_SecoundMap);
+			ReadSolutionLanguageNodeOrderFunction(ParaOrder, SLMNode);
+			if (!NullElementSetTest(SLMNode, NullElementSet)) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(SLMNode, MapInformation));
+				CopyElementFunction(GetEleOrder(Domain, 1),
+					GetEleOrder(SLMNode, MapInformation));
+				GetUIntElement(GetEleOrder(SLMNode, MapActiveState)) =
+					QN_Pending | QN_Inspire;
+			}
+			ZeroElementFunction(EmptyElement, SLMNode);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ReleaseElementFunction(EmptyElement, NodeIndex);
+		}
+
+		// 3) 经引擎 EES 取 0xFF00 语境 ACM（专属地址生成器）。
+		Element ACM;
+		{
+			Element CtxSI, ACMSI, EESPara;
+			GetUIntElement(UIntElement) = BootstrapInspireContext::ContextSI;
+			UIntToSuperIndexFunction(UIntElement, CtxSI);
+			GetUIntElement(UIntElement) = BootstrapInspireContext::AddressCreaterSI;
+			UIntToSuperIndexFunction(UIntElement, ACMSI);
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, EESPara);
+			GetEleOrder(EESPara, 0) |= CtxSI;
+			GetEleOrder(EESPara, 1) |= ACMSI;
+			GetEleOrder(EESPara, 2) |= GetEleOrder(Engine, KRSPDZ_EES);
+			try {
+				ReadElementEnvironmentSearcherFunction(EESPara, ACM);
+			}
+			catch (...) {
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 2));
+			ReleaseElementFunction(EmptyElement, EESPara);
+			ReleaseElementFunction(EmptyElement, CtxSI);
+			ReleaseElementFunction(EmptyElement, ACMSI);
+		}
+
+		// 4) 实例化海报方案入内核（RemoveNode 空——根级挂载）。
+		Element EmptyNodeAddress, EmptySI, SolView;
+		bool Built = false;
+		if (!NullElementSetTest(ACM, NullElementSet)) {
+			try {
+				Built = BootstrapBuildInspireSolution(EmptyNodeAddress, EmptySI,
+					SLMCopy, Engine, QFMap,
+					GetEleOrder(Engine, KRSPDZ_SolutionManager), ACM,
+					GetEleOrder(Engine, KRSPDZ_EES), false, &SolView);
+			}
+			catch (...) {
+				Built = false;
+			}
+		}
+		ReleaseElementFunction(EmptyElement, SLMCopy);
+		// ACM 是 EES Read 借出的视图（语境持有本体）——只脱离不释放，
+		// 否则语境 ACM 本体被释放，后续构建全部拿到悬空映射。
+		ZeroElementFunction(EmptyElement, ACM);
+
 		if (NullElementSetTest(Range, NullElementSet)) {
 			NewUIntElementFunction(EmptyElement, Range);
 		}
-		GetUIntElement(Range) = NewAddress;
+		GetUIntElement(Range) = UINT_MAX;
 
-		// 移出节点（Get 移交所有权）→ 填 MapInformation + Pending → 写回。
-		Element Node;
-		GetEleOrder(ParaOrder, 0) |= AddressElement;
-		GetEleOrder(ParaOrder, 1) |= QFMap;
-		GetQuestionFlowMapFunction(ParaOrder, Node);
-
-		CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(Node, MapInformation));
-
-		// 追加到 Pending 链尾。
-		unsigned int PendingEnd = GetUIntElement(GetEleOrder(GetEleOrder(QFMap, QFM_FEAddress), QFM_PendingE));
-		GetUIntElement(GetEleOrder(Node, LastAddress)) = PendingEnd;
-		GetUIntElement(GetEleOrder(Node, NextAddress)) = UINT_MAX;
-
-		GetUIntElement(UIntElement) = QN_Pending;
-		SetQuestionNodeStateFunction(UIntElement, Node);
-
-		GetEleOrder(ParaOrder, 0) |= AddressElement;
-		GetEleOrder(ParaOrder, 1) &= Node;
-		PutQuestionFlowMapFunction(ParaOrder, QFMap);
-
-		if (PendingEnd != UINT_MAX) {
-			// 原链尾 NextAddress → 新节点。
-			Element LastNode;
-			GetUIntElement(UIntElement) = PendingEnd;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= QFMap;
-			GetQuestionFlowMapFunction(ParaOrder, LastNode);
-			GetUIntElement(GetEleOrder(LastNode, NextAddress)) = NewAddress;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) &= LastNode;
-			PutQuestionFlowMapFunction(ParaOrder, QFMap);
+		if (Built && !NullElementSetTest(SolView, NullElementSet)) {
+			// 5) 调 Replace：仅对本实例做窄化拼入（LoginOut 空 +
+			//    状态置位 + OrderAdd 入 Pending 链）——不在节点线程内
+			//    跑全量管理器 pass（重入会扰动 Active 迭代）。
+			try {
+				SolutionReplaceKRSPollingDrivenFunction(SolView, Engine);
+			}
+			catch (...) {
+			}
+			if (!NullElementSetTest(GetEleOrder(SolView, Solution_Struct::Solution_AddNode),
+					NullElementSet) &&
+				GetEleOrderSize(GetEleOrder(SolView, Solution_Struct::Solution_AddNode)) > 0) {
+				GetUIntElement(Range) = GetUIntElement(GetEleOrder(
+					GetEleOrder(SolView, Solution_Struct::Solution_AddNode), 0));
+			}
 		}
-		else {
-			GetUIntElement(GetEleOrder(GetEleOrder(QFMap, QFM_FEAddress), QFM_PendingF)) = NewAddress;
-		}
-		GetUIntElement(GetEleOrder(GetEleOrder(QFMap, QFM_FEAddress), QFM_PendingE)) = NewAddress;
+		ZeroElementFunction(EmptyElement, SolView);
+		ReleaseElementFunction(EmptyElement, EmptyNodeAddress);
+		ReleaseElementFunction(EmptyElement, EmptySI);
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
 		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
 		ReleaseElementFunction(EmptyElement, ParaPair);
 		ReleaseElementFunction(EmptyElement, ParaOrder);
-		ReleaseElementFunction(EmptyElement, AddressElement);
 		ReleaseElementFunction(EmptyElement, UIntElement);
 
 		return true;
@@ -4572,6 +4861,45 @@ namespace Q_A {
 		return true;
 	}
 
+
+	// 信号量：按名静态计数，初值 0。TryAcquire 时计数 < 阈值
+	// 则 +1 并返回真；否则返回假。Release 时计数 -1（下限 0）。
+	// 用于 ServiceInspireLoop 自抛节流：抛出 +1，子任务组首节点 -1。
+	static std::map<std::string, int> BsSemTable;
+	static std::recursive_mutex BsSemMutex;
+
+	bool BootstrapSemTryAcquireFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+		if (NullElementSetTest(Range, NullElementSet)) {
+			NewBoolElementFunction(EmptyElement, Range);
+		}
+		GetBoolElement(Range) = false;
+		if (GetEleOrderSize(Domain) < 3 ||
+			GetEleOrder(Domain, 1).KeySpace == nullptr ||
+			GetEleOrder(Domain, 2).KeySpace == nullptr) return true;
+		Element& Nm = GetEleOrder(Domain, 1);
+		std::string Key(Nm.KeySpace, Nm.Size > 0 && Nm.KeySpace[Nm.Size-1] == 0 ? Nm.Size-1 : Nm.Size);
+		unsigned int Th = GetUIntElement(GetEleOrder(Domain, 2));
+		if (BsSemTable[Key] < (int)Th) { BsSemTable[Key]++; GetBoolElement(Range) = true; }
+		return true;
+	}
+
+	Map BootstrapSemTryAcquire(&ElementOrderSet, &BoolSet, BootstrapSemTryAcquireFunction);
+
+	bool BootstrapSemReleaseFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+		if (GetEleOrderSize(Domain) >= 2 &&
+			GetEleOrder(Domain, 1).KeySpace != nullptr) {
+			Element& Nm = GetEleOrder(Domain, 1);
+			std::string Key(Nm.KeySpace, Nm.Size > 0 && Nm.KeySpace[Nm.Size-1] == 0 ? Nm.Size-1 : Nm.Size);
+			if (BsSemTable[Key] > 0) BsSemTable[Key]--;
+		}
+		return true;
+	}
+
+	Map BootstrapSemRelease(&ElementOrderSet, &NullElementSet, BootstrapSemReleaseFunction);
 	Map BootstrapClearBool(&NullElementSet, &NullElementSet, BootstrapClearBoolFunction);
 
 	// 按类型释放参数元素：收尾解法以此释放语境内积累的工作元素。
@@ -4696,65 +5024,14 @@ namespace Q_A {
 			return true;
 		}
 
-		unsigned int LastAddr = GetUIntElement(GetEleOrder(Node, LastAddress));
-		unsigned int NextAddr = GetUIntElement(GetEleOrder(Node, NextAddress));
-
-		// 从 Pending 链摘除。
-		if (LastAddr != UINT_MAX) {
-			Element LastNode;
-			GetUIntElement(UIntElement) = LastAddr;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= QFMap;
-			GetQuestionFlowMapFunction(ParaOrder, LastNode);
-			GetUIntElement(GetEleOrder(LastNode, NextAddress)) = NextAddr;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) &= LastNode;
-			PutQuestionFlowMapFunction(ParaOrder, QFMap);
-		}
-		else {
-			GetUIntElement(GetEleOrder(FEAddress, QFM_PendingF)) = NextAddr;
-		}
-		if (NextAddr != UINT_MAX) {
-			Element NextNode;
-			GetUIntElement(UIntElement) = NextAddr;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= QFMap;
-			GetQuestionFlowMapFunction(ParaOrder, NextNode);
-			GetUIntElement(GetEleOrder(NextNode, LastAddress)) = LastAddr;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) &= NextNode;
-			PutQuestionFlowMapFunction(ParaOrder, QFMap);
-		}
-		else {
-			GetUIntElement(GetEleOrder(FEAddress, QFM_PendingE)) = LastAddr;
-		}
-
-		// 挂到 Untractable 链尾并置态。
-		unsigned int UEnd = GetUIntElement(GetEleOrder(FEAddress, QFM_UntractableE));
-		GetUIntElement(GetEleOrder(Node, LastAddress)) = UEnd;
-		GetUIntElement(GetEleOrder(Node, NextAddress)) = UINT_MAX;
-		GetUIntElement(UIntElement) = QN_Untractable;
-		SetQuestionNodeStateFunction(UIntElement, Node);
-
+		// heuristic parent invariant: settle does NOT modify the node at
+		// all -- no unlink, no migration, no state change. The node stays
+		// Pending on the pending chain until SolutionReplace removes it
+		// via the solution RemoveNode field (consumption completes there).
 		GetEleOrder(ParaOrder, 0) |= NodeAddrEle;
 		GetEleOrder(ParaOrder, 1) &= Node;
 		PutQuestionFlowMapFunction(ParaOrder, QFMap);
 
-		if (UEnd != UINT_MAX) {
-			Element ULastNode;
-			GetUIntElement(UIntElement) = UEnd;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= QFMap;
-			GetQuestionFlowMapFunction(ParaOrder, ULastNode);
-			GetUIntElement(GetEleOrder(ULastNode, NextAddress)) = NodeAddress;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) &= ULastNode;
-			PutQuestionFlowMapFunction(ParaOrder, QFMap);
-		}
-		else {
-			GetUIntElement(GetEleOrder(FEAddress, QFM_UntractableF)) = NodeAddress;
-		}
-		GetUIntElement(GetEleOrder(FEAddress, QFM_UntractableE)) = NodeAddress;
 		GetBoolElement(Range) = true;
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
@@ -4921,6 +5198,7 @@ namespace Q_A {
 		{ "BootstrapMatchInspire", &BootstrapMatchInspire },
 		{ "BootstrapConstructSolution", &BootstrapConstructSolution },
 		{ "BootstrapPostInspireQuestion", &BootstrapPostInspireQuestion },
+		{ "BootstrapInspireTask", &BootstrapInspireTask },
 		{ "BootstrapInspireRearm", &BootstrapInspireRearm },
 		{ "BootstrapConstructInspireSolution", &BootstrapConstructInspireSolution },
 		{ "BootstrapConstructInspireSLMSolution", &BootstrapConstructInspireSLMSolution },

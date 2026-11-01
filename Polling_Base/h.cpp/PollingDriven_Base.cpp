@@ -1,4 +1,5 @@
 ﻿#include "PollingDriven_Base.h"
+#include <string>
 
 #include<cstdio>
 #include"E_S_M/h.cpp/All_E_S_M.h"

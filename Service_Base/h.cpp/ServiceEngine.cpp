@@ -150,7 +150,14 @@ namespace Q_A {
 		{ "ServiceRouteDomain", &ServiceRouteDomain },
 		{ "ServiceGateBusy", &ServiceGateBusy },
 		{ "ServiceGateMark", &ServiceGateMark },
+		{ "BootstrapPostInspireQuestion", &BootstrapPostInspireQuestion },
+		{ "BootstrapInspireTask", &BootstrapInspireTask },
 		{ "BootstrapPostIf", &BootstrapPostIf },
+		{ "BootstrapWaitInspireDrain", &BootstrapWaitInspireDrain },
+		{ "BootstrapSetBool", &BootstrapSetBool },
+		{ "BootstrapClearBool", &BootstrapClearBool },
+		{ "BootstrapSemTryAcquire", &BootstrapSemTryAcquire },
+		{ "BootstrapSemRelease", &BootstrapSemRelease },
 		{ "BootstrapCatchInspire", &BootstrapCatchInspire },
 		{ "BootstrapBuildKeyedSolution", &BootstrapBuildKeyedSolution },
 		{ "BootstrapSetEngineExit", &BootstrapSetEngineExit },
@@ -469,8 +476,13 @@ namespace Q_A {
 			if (!Exists) {
 				GetEleOrder(ParaPair, 0) |= ItemSI;
 				GetEleOrder(ParaPair, 1) |= KeyStream;
-				LoginElementEnvironmentSearcherFunction(ParaPair, EES);
-				SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+				try {
+					LoginElementEnvironmentSearcherFunction(ParaPair, EES);
+					SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+				}
+				catch (...) {
+					// duplicate login is benign: the slot already exists
+				}
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
 			}
@@ -480,6 +492,7 @@ namespace Q_A {
 		};
 
 		const char* SvcSlotKeys[] = {
+			"LoopSem", "SemRel", "SemOk",
 			"SvcNext", "SvcFound", "SvcPackage",
 			"IsPing", "IsEcho", "IsShutdown", "OrA", "OrB", "OrC", "Known", "Unknown",
 			"NeedDefault", "P1S", "P2S", "P3S", "P4S", "P5S",
@@ -490,6 +503,60 @@ namespace Q_A {
 		for (unsigned int midK = 0; midK < sizeof(SvcSlotKeys) / sizeof(const char*); midK++) {
 			LoginSvcStringKey(SvcSlotKeys[midK]);
 		}
+
+		// assist.post 二级任务键：responder 的 TaskConst 叶子按名查
+		// {语境, "assist.task"}——须有名键项，否则 Occupy miss 抛异常。
+		LoginSvcStringKey("assist.task");
+		{
+			Element TKStr, TKVal;
+			NewStringFunction(EmptyElement, TKStr);
+			GetStringElement(TKStr) = "assist.task";
+			StringToStreamFunction(TKStr, TKVal);
+			PutSvcKeyedItem("assist.task", TKVal);
+			ReleaseElementFunction(EmptyElement, TKStr);
+		}
+
+		// 信号量键 LoopSem：Common 入参惯例=键名即值——空槽会让
+		// SemTryAcquire 读不到 KeySpace 而提前返回 false，循环自重投
+		// 中断（PostIf SemOk 恒假）。
+		{
+			Element LKStr, LKVal;
+			NewStringFunction(EmptyElement, LKStr);
+			GetStringElement(LKStr) = "LoopSem";
+			StringToStreamFunction(LKStr, LKVal);
+			PutSvcKeyedItem("LoopSem", LKVal);
+			ReleaseElementFunction(EmptyElement, LKStr);
+		}
+
+		// AssistPost 旧档案以 ServiceField 提取请求字段——字段名常量
+		// 键按"值=键名"装填（task/TaskName/TaskKey 一族）。
+		{
+			const char* FieldKeys[] = { "task", "TaskName", "TaskKey" };
+			for (unsigned int midK = 0; midK < 3; midK++) {
+				LoginSvcStringKey(FieldKeys[midK]);
+				Element FKStr, FKVal;
+				NewStringFunction(EmptyElement, FKStr);
+				GetStringElement(FKStr) = FieldKeys[midK];
+				StringToStreamFunction(FKStr, FKVal);
+				PutSvcKeyedItem(FieldKeys[midK], FKVal);
+				ReleaseElementFunction(EmptyElement, FKStr);
+			}
+		}
+
+
+		// Assist 系脚本（AssistPost/AssistEcho/AssistRegister/Unregister）
+		// 的 String 参数键槽：Unlimited 语境下叶子按名 Occupy——先于部署
+		// 物化，未登录即抛。与 SvcSlotKeys 重复者由 Login 容错吸收。
+		{
+			const char* AssistSlotKeys[] = {
+				"PkgCopy", "PostedS", "CtxKey", "SiKey", "DatKey",
+				"CtxEl", "SiEl", "DatEl", "CtxSI", "SiSI",
+				"context", "si", "data" };
+			for (unsigned int midK = 0; midK < sizeof(AssistSlotKeys) / sizeof(const char*); midK++) {
+				LoginSvcStringKey(AssistSlotKeys[midK]);
+			}
+		}
+
 
 		// 路由表装填：ServiceRouteLoad 生成 {名,SLM,标志} 序写入 SvcRoutes
 		// 槽（含合成 ServiceLoop/ServiceDefault 固定键项）；WriteBusy 置初值
@@ -847,6 +914,7 @@ namespace Q_A {
 		case 0x80000: return "Service_KRS";
 		case 0x90000: return "Context_KRS";
 		case 0xA0000: return "Workshop_KRS";
+		case 0xB0000: return "Assist_KRS";
 		}
 		return nullptr;
 	}

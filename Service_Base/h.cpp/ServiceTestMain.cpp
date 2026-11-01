@@ -99,6 +99,10 @@ int main(int argc, char** argv)
 	std::cout << "ServiceGenerateKRSData: " << (GenResult ? "PASS" : "FAIL") << "\n";
 	Ok = Ok && GenResult;
 
+	bool AssistGenResult = Q_A::AssistGenerateKRSDataFunction(Q_A::EmptyElement, Q_A::EmptyElement);
+	std::cout << "AssistGenerateKRSData: " << (AssistGenResult ? "PASS" : "FAIL") << "\n";
+	Ok = Ok && AssistGenResult;
+
 	// ===== 请求-响应文件回环测试 =====
 	const std::string ExchangeDir = "..\\..\\KRS\\Service_Exchange_Test";
 	CreateDirectoryA(ExchangeDir.c_str(), nullptr);

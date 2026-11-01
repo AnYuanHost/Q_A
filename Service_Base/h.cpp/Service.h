@@ -153,6 +153,14 @@ namespace Q_A {
 	// 与内核 ISID(65539)/首页(65537) 覆盖区间到 65627。幂等。
 	bool ServiceGenerateKRSDataFunction(Element& Domain, Element& Range);
 	extern Map ServiceGenerateKRSData;
+
+	// ===== 辅助知识库（Assist_KRS, 0xB0000）数据对象生成 =====
+	// 重归档 4 个 Assist 方案（档案槽 +40/+41/+42/+44）、修本库 ISID/首页区间，
+	// 并向内核 KRS_Base 写登记链对象 65638-65641 + 字典 65558 追加登记项 +
+	// 内核 ISID/首页末区间扩展——使内核装载知识库字典时 Assist 与其余库
+	// 一并挂载。纯脚本库无 DLL 信息槽。幂等。
+	bool AssistGenerateKRSDataFunction(Element& Domain, Element& Range);
+	extern Map AssistGenerateKRSData;
 }
 extern "C" {
 	// Map 对象本体须以未修饰名导出，内核桥接按符号名 GetProcAddress 取得
