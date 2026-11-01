@@ -36,6 +36,18 @@
   {
    "id": "smoke-fire",
    "name": "epi:arg:smoke-fire"
+  },
+  {
+   "id": "epi:loc:gettier-1963",
+   "name": "epi:loc:gettier-1963"
+  },
+  {
+   "id": "epi:loc:ph-agrippa",
+   "name": "epi:loc:ph-agrippa"
+  },
+  {
+   "id": "epi:loc:meditations-1",
+   "name": "epi:loc:meditations-1"
   }
  ],
  "puts": [
@@ -258,6 +270,106 @@
    "obj": "epi:arg:smoke-fire",
    "q": 786473,
    "dataSI": "epi:prop:perception-pramana"
+  },
+  {
+   "obj": "epi:loc:gettier-1963",
+   "q": 786462,
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "epi:loc:gettier-1963",
+   "q": 786463,
+   "data": "epi:loc:gettier-1963"
+  },
+  {
+   "obj": "epi:loc:gettier-1963",
+   "q": 786464,
+   "data": "Gettier 1963, Analysis 23(6):121-123"
+  },
+  {
+   "obj": "epi:loc:gettier-1963",
+   "q": 786466,
+   "data": "Edmund Gettier, \"Is Justified True Belief Knowledge?\", Analysis 23(6):121-123"
+  },
+  {
+   "obj": "epi:loc:gettier-1963",
+   "q": 786487,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:loc:ph-agrippa",
+   "q": 786462,
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "epi:loc:ph-agrippa",
+   "q": 786463,
+   "data": "epi:loc:ph-agrippa"
+  },
+  {
+   "obj": "epi:loc:ph-agrippa",
+   "q": 786464,
+   "data": "塞克斯都《皮浪主义纲要》I.164-177（阿格里帕五式）"
+  },
+  {
+   "obj": "epi:loc:ph-agrippa",
+   "q": 786466,
+   "data": "Sextus Empiricus, Outlines of Pyrrhonism (PH) I.164-177, the Five Modes of Agrippa"
+  },
+  {
+   "obj": "epi:loc:ph-agrippa",
+   "q": 786487,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:loc:meditations-1",
+   "q": 786462,
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "epi:loc:meditations-1",
+   "q": 786463,
+   "data": "epi:loc:meditations-1"
+  },
+  {
+   "obj": "epi:loc:meditations-1",
+   "q": 786464,
+   "data": "笛卡尔《第一哲学沉思集》第一沉思"
+  },
+  {
+   "obj": "epi:loc:meditations-1",
+   "q": 786466,
+   "data": "Descartes, Meditations on First Philosophy, Meditation I (sensory doubt/dream)"
+  },
+  {
+   "obj": "epi:loc:meditations-1",
+   "q": 786487,
+   "dataXref": "65791 786503"
+  },
+  {
+   "obj": "epi:loc:meditations-1",
+   "q": 786471,
+   "dataXref": "65796 851982"
+  },
+  {
+   "obj": "epi:arg:gettier",
+   "q": 786478,
+   "dataSI": "epi:loc:gettier-1963"
+  },
+  {
+   "obj": "epi:arg:agrippa",
+   "q": 786478,
+   "dataSI": "epi:loc:ph-agrippa"
+  },
+  {
+   "obj": "epi:arg:dream",
+   "q": 786478,
+   "dataSI": "epi:loc:meditations-1"
+  },
+  {
+   "obj": "epi:arg:smoke-fire",
+   "q": 786478,
+   "dataXref": "65796 851987"
   }
  ]
 }

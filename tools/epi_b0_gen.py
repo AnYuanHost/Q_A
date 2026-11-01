@@ -26,8 +26,8 @@ TYPES = [
     ('relation-instance', 'epi:type:relation-instance', '关系实例', 'N-ary relation instance'),
     ('language', 'epi:type:language', '语言代码', 'Language code object'),
     ('status', 'epi:type:status', '状态标记', 'Editorial status marker'),
-    ('period', 'epi:type:period', '时期', 'Period marker'),
-    ('region', 'epi:type:region', '地域', 'Region marker'),
+    ('type-period', 'epi:type:period', '时期', 'Period marker'),
+    ('type-region', 'epi:type:region', '地域', 'Region marker'),
 ]
 
 # (id, ShowStream名, 中文, 说明) — relation objects (usable as qualities)
@@ -59,8 +59,8 @@ QUALITIES = [
     ('has-status', 'epi:q:has-status', '编辑状态', '-> status enum (SI)'),
     ('maintained-by', 'epi:q:maintained-by', '维护库', '-> owning KB registry entry or lib id (SI/stream)'),
     ('has-alias', 'epi:q:has-alias', '别名', 'alias (stream, multi via rel-instance)'),
-    ('period', 'epi:q:period', '时期', '-> period marker (SI)'),
-    ('region', 'epi:q:region', '地域', '-> region marker (SI)'),
+    ('q-period', 'epi:q:period', '时期', '-> period marker (SI)'),
+    ('q-region', 'epi:q:region', '地域', '-> region marker (SI)'),
     ('version', 'epi:q:version', '版本', 'version tag (stream)'),
     ('solves', 'epi:q:solves', '可解问题', 'method -> question contract (SI)'),
     ('fallback-of', 'epi:q:fallback-of', '兜底方案', 'fallback solution for question (SI)'),

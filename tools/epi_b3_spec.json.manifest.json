@@ -1,8 +1,21 @@
 {
  "entry": 65807,
- "context": 65284,
+ "context": 12,
  "offset": 983040,
  "si": {
+  "entry": 65807,
+  "context": 65284,
+  "offset": 983040,
+  "si": {
+   "jtb": 983046,
+   "exp-source": 983047,
+   "perception-pramana": 983048,
+   "regress-stop": 983049,
+   "gettier": 983050,
+   "agrippa": 983051,
+   "dream": 983052,
+   "smoke-fire": 983053
+  },
   "jtb": 983046,
   "exp-source": 983047,
   "perception-pramana": 983048,
@@ -10,6 +23,9 @@
   "gettier": 983050,
   "agrippa": 983051,
   "dream": 983052,
-  "smoke-fire": 983053
+  "smoke-fire": 983053,
+  "epi:loc:gettier-1963": 983054,
+  "epi:loc:ph-agrippa": 983055,
+  "epi:loc:meditations-1": 983056
  }
 }

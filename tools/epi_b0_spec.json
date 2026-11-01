@@ -86,11 +86,11 @@
    "name": "epi:type:status"
   },
   {
-   "id": "period",
+   "id": "type-period",
    "name": "epi:type:period"
   },
   {
-   "id": "region",
+   "id": "type-region",
    "name": "epi:type:region"
   },
   {
@@ -202,11 +202,11 @@
    "name": "epi:q:has-alias"
   },
   {
-   "id": "period",
+   "id": "q-period",
    "name": "epi:q:period"
   },
   {
-   "id": "region",
+   "id": "q-region",
    "name": "epi:q:region"
   },
   {
