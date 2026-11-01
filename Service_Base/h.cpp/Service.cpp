@@ -2191,10 +2191,14 @@ namespace Q_A {
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			if (SvcRouteLoadSLM(E.ArchiveSI, SLM)) {
 				SvcRouteAppend(Range, E.Op.c_str(), SLM, E.Flags);
+				fprintf(stderr, "[SvcRoute] %s si=%u loaded\n", E.Op.c_str(), E.ArchiveSI);
 			}
 			else {
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+				fprintf(stderr, "[SvcRoute] %s si=%u LOAD-FAILED folder=%s\n",
+					E.Op.c_str(), E.ArchiveSI, SvcRouteLibFolder(E.ArchiveSI));
 			}
+			fflush(stderr);
 		}
 		// 末项固定 ServiceDefault（未知 op 兜底）。
 		{

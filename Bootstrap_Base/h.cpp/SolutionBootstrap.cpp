@@ -3540,7 +3540,12 @@ namespace Q_A {
 			if (NullElementSetTest(Node, NullElementSet)) {
 				continue;
 			}
+			fprintf(stderr, "[BK] item=%u addr=%u pairs=%u\n",
+				midI,
+				GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
+				PairNumber);
 			fflush(stderr);
+			bool MatchedAny = false;
 
 			for (unsigned int midK = 0; midK < PairNumber; midK++) {
 				if ((midK == 0) != (Pass == 1)) {
@@ -3563,10 +3568,16 @@ namespace Q_A {
 				if (!GetBoolElement(BoolElement)) {
 					continue;
 				}
+				MatchedAny = true;
 
 				
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。
 				Element& SLM = GetEleOrder(Domain, 2 + midK * 2);
+
+				fprintf(stderr, "[BK] item=%u key=%u slmTest=%d\n",
+					midI, midK,
+					(int)SolutionLanguageExplainManagerSetTest(SLM, SolutionLanguageExplainManager));
+				fflush(stderr);
 
 				if (SolutionLanguageExplainManagerSetTest(SLM, SolutionLanguageExplainManager)) {
 					// 先认领（节点迁出 Pending 链）再构建——认领失败说明
@@ -3589,6 +3600,8 @@ namespace Q_A {
 						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 2));
 						ReleaseElementFunction(EmptyElement, SettleDomain);
 					}
+					fprintf(stderr, "[BK] item=%u claimed=%d\n", midI, (int)Claimed);
+					fflush(stderr);
 					if (!Claimed) {
 						// already-claimed stale item: skip it, do NOT break --
 						// break dropped this request's own key further down
@@ -3613,6 +3626,8 @@ namespace Q_A {
 					}
 					// 构建成功：解法经 SLMView 共享 SLMCopy 子树——所有权移交，
 					// 只摘视图引用；失败才整体释放。
+					fprintf(stderr, "[BK] item=%u built=%d\n", midI, (int)Built);
+					fflush(stderr);
 					if (Built) {
 						ZeroElementFunction(EmptyElement, SLMCopy);
 					}
@@ -3632,6 +3647,10 @@ namespace Q_A {
 					}
 				}
 				break;
+			}
+			if (!MatchedAny) {
+				fprintf(stderr, "[BK] item=%u no-key-match\n", midI);
+				fflush(stderr);
 			}
 
 			// Read 返回视图——清零而非释放。

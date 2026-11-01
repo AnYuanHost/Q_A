@@ -22,7 +22,7 @@
 	TraUntractable
 
 	ServiceRespond
-	( SvcDir PkgCopy RespOrder )
+	( SvcDir SvcPackage RespOrder )
 	Done
 	TraUntractable
 }

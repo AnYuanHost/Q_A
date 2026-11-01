@@ -2378,8 +2378,14 @@ namespace Q_A {
 			// 避开哪些，单源防双轨漂移。路由表读不到时回退硬编码。
 			std::string DenyStr = "!";
 			{
+				// 与引擎认领单源：SvcRoutes 实载条目名（prepare 时装填，
+				// 避免此处再次读路由文件产生启动期瞬态失败→宿主偷单）。
+				extern std::string gSvcRouteOps;
 				std::vector<ServiceRouteEntry> Rt;
-				if (ServiceRouteEntriesRead(Rt)) {
+				if (!gSvcRouteOps.empty()) {
+					DenyStr += gSvcRouteOps;
+				}
+				else if (ServiceRouteEntriesRead(Rt)) {
 					bool First = true;
 					for (auto& RE : Rt) {
 						if (!First) DenyStr += ',';
@@ -2391,6 +2397,8 @@ namespace Q_A {
 					DenyStr += "service.ping,service.echo,service.shutdown,"
 						"service.inspect.qflow,service.inspect.machine";
 				}
+				fprintf(stderr, "[deny] %s\n", DenyStr.c_str());
+				fflush(stderr);
 			}
 			MakeBytesE(DenyStr.c_str(), (unsigned int)DenyStr.size() + 1, FilterC);
 		}

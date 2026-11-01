@@ -291,6 +291,11 @@ namespace Q_A {
 	// dedicated engine question-flow map. Request claiming is controlled by the
 	// op filter of ServiceRequestNext in the script, so ops not covered by the
 	// script are left to the host dispatcher.
+	// 引擎可认领 op 名单（ServiceRouteLoad 实际装入 SvcRoutes 的条目名，
+	// 含 Infra 合成键——对外只见请求 op）。宿主 deny 名单同源取用，
+	// 单源防双轨漂移；RouteLoad 热更新时同步刷新。
+	std::string gSvcRouteOps;
+
 	bool ServiceEnginePrepareFunction(Element& Domain, Element& Range)
 	{
 		using namespace EES_Base_Struct;
@@ -309,6 +314,7 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
+		fprintf(stderr, "[PREP] s1-bootstrap-dict\n"); fflush(stderr);
 		// 1) Bootstrap context system (idempotent ensure).
 		{
 			Element LoadDomain;
@@ -374,6 +380,7 @@ namespace Q_A {
 			return true;
 		}
 
+		fprintf(stderr, "[PREP] s2-svc-items\n"); fflush(stderr);
 		// 2.5) Register the service items into the 0xFF00 inspire context:
 		//      key elements (pending-node MapInformation) at 164140-164144 and
 		//      the per-op solution SLMs at 164150-164154. .pi leaves
@@ -544,6 +551,7 @@ namespace Q_A {
 		}
 
 
+		fprintf(stderr, "[PREP] s3-assist-keys\n"); fflush(stderr);
 		// Assist 系脚本（AssistPost/AssistEcho/AssistRegister/Unregister）
 		// 的 String 参数键槽：Unlimited 语境下叶子按名 Occupy——先于部署
 		// 物化，未登录即抛。与 SvcSlotKeys 重复者由 Login 容错吸收。
@@ -576,6 +584,19 @@ namespace Q_A {
 				GetEleOrderSize(Routes) > 0) {
 				fprintf(stderr, "service routes loaded: %u entries\n",
 					(unsigned int)GetEleOrderSize(Routes));
+				gSvcRouteOps.clear();
+				for (unsigned int midR = 0; midR < GetEleOrderSize(Routes); midR++) {
+					Element& RtE = GetEleOrder(Routes, midR);
+					if (!ElementOrderSetTest(RtE, ElementOrderSet) ||
+						GetEleOrderSize(RtE) < 1) continue;
+					Element& RtN = GetEleOrder(RtE, 0);
+					if (RtN.KeySpace == nullptr || RtN.Size == 0) continue;
+					std::string RtOp(RtN.KeySpace, RtN.Size);
+					while (!RtOp.empty() && RtOp.back() == '\0') RtOp.pop_back();
+					if (RtOp.empty()) continue;
+					if (!gSvcRouteOps.empty()) gSvcRouteOps += ',';
+					gSvcRouteOps += RtOp;
+				}
 				PutSvcKeyedItem("SvcRoutes", Routes);
 			}
 			else {
@@ -588,6 +609,7 @@ namespace Q_A {
 			PutSvcKeyedItem("WriteBusy", WBusy);
 		}
 
+		fprintf(stderr, "[PREP] s4-route-done-plans\n"); fflush(stderr);
 		// 方案 SLM 加载：优先从知识库超索引字典的 Solution Archive 读取
 		// （ServiceKRSData 生成的 7 个方案对象组，档案 SI = ISIOffset+40+i），
 		// 读不到时回落 .lan/.pi 文件编译。
@@ -752,6 +774,7 @@ namespace Q_A {
 		}
 
 
+		fprintf(stderr, "[PREP] s5-loop-compile\n"); fflush(stderr);
 		// 3) Compile the service loop solution and deploy it onto the engine.
 		Element LoopSLM;
 		bool Compiled = LoadPlanSLM("ServiceInspireLoop", 0, LoopSLM);
@@ -831,6 +854,7 @@ namespace Q_A {
 			Registered ? "registered" : "register-failed");
 		InstallSvcPMapSet(Engine);
 
+		fprintf(stderr, "[PREP] s6-deployed\n"); fflush(stderr);
 		// 4) Hand the dedicated engine back to the host (Domain[1], optional).
 		//    Borrow-view only: the engine body lives in the 0xFF00 context;
 		//    a deep copy would detach it from the deployed QuestionMap.

@@ -971,27 +971,54 @@ namespace Q_A {
 		}
 	}
 
+	// 主循环前置判定 SEH 边界：RecursionState/Exit/QFM.End/SLM.End
+	// 裸读收敛为 guard 指纹——返回 1 退出、0 继续、-1 本轮访问冲突。
+	// 语义与原内联判定一致（含 Exit 置 PDZ_End 的副作用）。
+	__declspec(noinline) static int PDZGuardSafe(Element& Eng)
+	{
+		using namespace PDZRecursionStateCode;
+		using namespace QuestionFlowMap_Struct;
+		using namespace KRSSolutionManager_Struct;
+		__try {
+			if (GetUIntElement(GetEleOrder(GetEleOrder(Eng, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
+				return 1;
+			}
+			if (!NullElementSetTest(GetEleOrder(Eng, KRSPDZ_Exit), NullElementSet) &&
+				GetBoolElement(GetEleOrder(Eng, KRSPDZ_Exit))) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Eng, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZ_End;
+				return 1;
+			}
+			if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Eng, KRSPDZ_QuestionMap), QFM_Parameter), QFM_End)) == 0 &&
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Eng, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderEnd)) == 0) {
+				//break;
+			}
+			return 0;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			PDZCrashLog("guard", GetExceptionCode());
+			return -1;
+		}
+	}
+
 	bool KRSPollingDrivenZeroRecursionMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace PDZRecursionStateCode;
 		using namespace QuestionFlowMap_Struct;
 		using namespace KRSSolutionManager_Struct;
 
+		unsigned int GuardFaults = 0;
 		while (1) {
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
+			// 前置判定经 PDZGuardSafe：连续 8 次访问冲突视为引擎元素
+			// 失效（同 PDZ_End 语义退出主循环，交外层层级处置）。
+			int Guard = PDZGuardSafe(Range);
+			if (Guard == 1) {
 				break;
 			}
-			// 显式退出标志：初值为假，退出流程（收尾解决方案）置真后，
-			// 主循环不再执行新一轮替换/分配/回写/回收，逐层退出。
-			if (!NullElementSetTest(GetEleOrder(Range, KRSPDZ_Exit), NullElementSet) &&
-				GetBoolElement(GetEleOrder(Range, KRSPDZ_Exit))) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZ_End;
-				break;
+			if (Guard < 0) {
+				if (++GuardFaults >= 8) { break; }
+				continue;
 			}
-			if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_QuestionMap), QFM_Parameter), QFM_End)) == 0 &&
-				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderEnd)) == 0) {
-				//break;
-			}
+			GuardFaults = 0;
 
 			// 分相有界隔离：SEH 经 PDZPhaseSafe 收敛、C++ 异常经
 			// catch 收敛——单相故障不终结主循环，指纹落盘可定位。
@@ -1071,6 +1098,11 @@ static unsigned int SLMSlotBorn[8192];
 			// read+check+replace in one SEH guard; stale slot -> logout
 			// so later rounds can login a fresh clean slot.
 			int SlotResult = ProcessSlotSafe(ParaPair, Solution, Range);
+			if (SlotResult == 0 || SlotResult == 1) {
+				fprintf(stderr, "[RPL] slot=%u res=%d round=%u\n",
+					midI, SlotResult, SLMReplaceRound);
+				fflush(stderr);
+			}
 			if (SlotResult == 1) {
 				SLMSlotBorn[midI & 8191] = SLMReplaceRound;
 			}
