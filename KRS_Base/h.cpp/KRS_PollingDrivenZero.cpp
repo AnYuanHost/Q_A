@@ -1182,7 +1182,10 @@ static unsigned int SLMSlotBorn[8192];
 
 		unsigned int EmptySize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_PDManager), PDOrderParameter), PDOrderEmptySize));
 
-		if (End - EmptySize != 0) {
+		// 期二：PD 管理器碎片整理在飞门控——defrag 搬移槽内
+		// PD 元素，detached 线程的 PD_Thread/PD_MapElement 视图即刻
+		// 悬垂；仅在全局无在飞执行时整理，其余留待下轮。
+		if (End - EmptySize != 0 && QuestionFlowExecInFlight(EmptyElement) == 0) {
 			if (End / (End - EmptySize) >= 10) {
 				DefragmentPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDManager));
 			}

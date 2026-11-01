@@ -1125,7 +1125,11 @@ namespace Q_A {
 		if (End == LazyNumber) {
 			return true;
 		}
-		if (End / (End - LazyNumber) > 10) {
+		// 期二：QFM 碎片整理在飞门控——defrag 重排节点地址，
+		// PD 元素持有的节点视图（PD_QuestionNode 共享 KeySpace）
+		// 即刻悬垂；仅在全局无在飞执行时整理。
+		if (End / (End - LazyNumber) > 10 &&
+			QuestionFlowExecInFlight(EmptyElement) == 0) {
 			DefragmentQuestionFlowMapFunction(EmptyElement, *PDZQFMMap);
 		}
 
