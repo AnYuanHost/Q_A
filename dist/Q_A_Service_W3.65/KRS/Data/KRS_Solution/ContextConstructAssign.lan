@@ -1,0 +1,23 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+
+	ContextInherit
+	( CurPackage CurCtxDict )
+	InhCount
+	Tractable
+
+	ContextAssignUnset
+	( CurCtxDict DefCtxSI )
+	AsnCount
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine BuildKey )
+	CCPosted
+	TraUntractable
+}

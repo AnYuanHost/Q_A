@@ -240,13 +240,13 @@ namespace Q_A {
 		// 档案段 ISIOffset+40..+47（与内核启动方案 +40 同约定；仅 1 方案，
 		// 其余槽位保留），伴随对象自 ISIOffset+48 起（+10..+39 预留
 		// 描述单元扩展区）。
-		const char* PlanNames[1] = { "ContextConstructAssign" };
+		const char* PlanNames[2] = { "ContextConstructAssign", "BuildPost" };
 		unsigned int ArchiveBase = ISIOffset + 40;
 		unsigned int CursorSI = ISIOffset + 48;
 		unsigned int LibEndSI = ISIOffset + ObjectEnd;
 		bool PlanOk = true;
 
-		for (unsigned int midP = 0; midP < 1 && PlanOk; midP++) {
+		for (unsigned int midP = 0; midP < 2 && PlanOk; midP++) {
 			Element SLM;
 			std::string LanPath = PlanFolder + PlanNames[midP] + ".lan";
 			std::string PiPath = PlanFolder + PlanNames[midP] + ".pi";

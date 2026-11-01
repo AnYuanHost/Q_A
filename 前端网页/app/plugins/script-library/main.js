@@ -44,7 +44,7 @@ module.exports = {
         async routes() { return callWs('ws.route.list', {}); },
         async call({ op, params } = {}) {
           if (!op) { const e = new Error('op 不能为空'); e.code = 400; throw e; }
-          const r = await svc.call(op, params || {});
+          const r = await svc.call(op, params || {}, { timeoutMs: 60000 });
           return r.payload;
         },
         async tail({ since } = {}) {

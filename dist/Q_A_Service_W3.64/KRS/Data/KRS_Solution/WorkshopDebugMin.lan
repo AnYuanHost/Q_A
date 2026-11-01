@@ -1,0 +1,33 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+
+	WorkshopDebugOutput
+	EmptyElement
+	DbgResult
+	Tractable
+
+	ServiceField
+	( SvcPackage ParamsName )
+	SvcParams
+	TraUntractable
+
+	ServicePack
+	( TagOrderV SvcParams )
+	PayPkg
+	TraUntractable
+
+	ServiceResponseMake
+	( OkTrue PayPkg EmptyElement )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	Done
+	TraUntractable
+}

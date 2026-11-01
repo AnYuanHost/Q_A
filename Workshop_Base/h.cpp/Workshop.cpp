@@ -1269,6 +1269,7 @@ bool WorkshopSolutionCompileFunction(Element& Domain, Element& Range)
 
 	Element SLM;
 	bool Ok = false;
+		const char* WsStage = "stage_lan";
 	try {
 		Element Address, FstreamElement;
 		NewFstreamFunction(EmptyElement, FstreamElement);
@@ -1280,6 +1281,7 @@ bool WorkshopSolutionCompileFunction(Element& Domain, Element& Range)
 		NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 		FstreamConstructSolutionLanguageExplainManagerMapFunction(FstreamElement, SLM);
 		CloseFstreamFunction(EmptyElement, FstreamElement);
+		WsStage = "stage_pi";
 		ReleaseElementFunction(EmptyElement, Address);
 
 		GetStringElement(StringElement) = PiPath;
@@ -1291,6 +1293,7 @@ bool WorkshopSolutionCompileFunction(Element& Domain, Element& Range)
 
 		ReleaseStringFunction(EmptyElement, StringElement);
 		ReleaseFstreamFunction(EmptyElement, FstreamElement);
+		WsStage = "stage_loginout";
 		SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(
 			EmptyElement, SLM);
 		Ok = true;
@@ -1315,7 +1318,7 @@ bool WorkshopSolutionCompileFunction(Element& Domain, Element& Range)
 	};
 
 	if (!Ok) {
-		Ws5Detail::MakeStream("compile_exception", GetEleOrder(Range, 3));
+	Ws5Detail::MakeStream(WsStage, GetEleOrder(Range, 3));
 		ReleaseElementFunction(EmptyElement, SLM);
 		return true;
 	}
@@ -1384,6 +1387,7 @@ bool WorkshopSolutionArchiveFunction(Element& Domain, Element& Range)
 	}
 	NewBoolElementFunction(EmptyElement, BOut);
 	bool Ok = false;
+		const char* WsStage = "stage_lan";
 	try {
 		SolutionArchiveWriteObjectsFunction(ADom, BOut);
 		Ok = BOut.KeySpace != nullptr && BOut.Size == 1 && GetBoolElement(BOut);

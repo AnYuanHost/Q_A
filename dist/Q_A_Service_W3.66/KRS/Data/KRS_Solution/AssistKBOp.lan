@@ -1,0 +1,17 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+	AssistKBOpCall
+	( SvcPackage )
+	RespOrder
+	Tractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	Done
+	TraUntractable
+}

@@ -1,0 +1,28 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+
+	ServiceOrderItem
+	( Engine One )
+	EESEle
+	Tractable
+
+	ServiceInspectContexts
+	( EESEle CoreSI )
+	PayPkg
+	TraUntractable
+
+	ServiceResponseMake
+	( OkTrue PayPkg EmptyElement )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	Done
+	TraUntractable
+}

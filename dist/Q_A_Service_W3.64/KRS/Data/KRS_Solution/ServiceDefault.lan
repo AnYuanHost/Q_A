@@ -1,0 +1,28 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+
+	ServiceField
+	( SvcPackage OpName )
+	SvcOp
+	Tractable
+
+	ServicePack
+	( TagStreamV SvcOp )
+	PayPkg
+	TraUntractable
+
+	ServiceResponseMake
+	( OkFalse PayPkg ErrStr )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	Done
+	TraUntractable
+}

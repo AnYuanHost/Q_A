@@ -1,0 +1,10 @@
+# LoginSolutionLanguageContextDictionaries
+
+***
+
+映射LoginSolutionLanguageContextDictionaries接受流集合（StreamSet）为定义域，解决方案语言语境字典集合（SolutionLanguageContextDictionaries）为值域，定义为：
+
+    Map LoginSolutionLanguageContextDictionaries(&StreamSet, &SolutionLanguageContextDictionaries, LoginSolutionLanguageContextDictionariesFunction);
+
+解决方案语言语境字典注册映射（LoginSolutionLanguageContextDictionaries）将定义域流元素待注册信息注册到值域解决方案语言语境字典信息。
+

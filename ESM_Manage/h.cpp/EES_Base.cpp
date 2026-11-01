@@ -476,12 +476,13 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 1) |= LoginSuperIndex;
 		unsigned int LEESF_1 = __LINE__ + 1;
 		try {
-			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESLogin)).MapActive(
+			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), 			SubEESMap), SubEESLogin)).MapActive(
 				ParaPair,
 				GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle)
 			);
 		}
 		catch (Element& ExceptionElement) {
+
 			try {
 				Element ElementPair;
 				NewOrderedPairFunction(EmptyElement, ElementPair);
@@ -496,7 +497,7 @@ namespace Q_A {
 		}
 
 
-		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEReleaseAddress)).MapActive(
+		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), 		EEMap), EEReleaseAddress)).MapActive(
 			EmptyElement,
 			EENIndex
 		);

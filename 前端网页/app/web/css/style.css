@@ -1,4 +1,4 @@
-﻿/* ============================================================
+﻿﻿/* ============================================================
    庞杂系统 · 内核控制台 — 设计系统
    方向：工业终端风（琥珀磷光）
    主色 amber #f2a93b / 背景 #0b0e11 / 网格 + 噪点氛围
@@ -835,6 +835,7 @@ code {
 .ide {
   display: grid;
   grid-template-columns: 52px 1fr;
+  grid-template-rows: minmax(0, 1fr);
   height: calc(100vh - 52px);
   min-height: 0;
   border: 1px solid var(--line);
@@ -947,7 +948,7 @@ code {
 .ide-editor[data-tab="browse"] { height: 100%; }
 .ide-editor[data-tab="browse"] .flow-root { height: 100%; }
 .ide-editor[data-tab="script"]:not([hidden]) { display: flex; flex-direction: column; }
-@media (max-width: 1100px) { .browse-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .browse-grid { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); } }
 .dbg-grid { display: grid; grid-template-columns: 1fr 320px; gap: 12px; }
 .dbg-out-head { display: flex; gap: 8px; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; font-size: 12px; color: var(--ink-dim); }
 #dbg-out { min-height: 120px; }
@@ -994,7 +995,7 @@ code {
 }
 
 /* 工作区重组：tabs 上移——ide-body 承载 tabs+columns，side/main 平行 */
-.ide-body { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.ide-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .ide-columns { flex: 1; display: flex; min-height: 0; }
 .ide-columns .ide-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .ide-columns .ide-side { width: 280px; flex-shrink: 0; transition: width 0.2s; }

@@ -1,0 +1,1239 @@
+/**
+ * 庞杂系统 · 内核控制台 — 应用逻辑
+ *
+ * ── 文件结构 ──────────────────────────────────────────────
+ *   1. 常量与视图表
+ *   2. DOM / 格式化工具
+ *   3. 启动引导动画（boot sequence）
+ *   4. 视图切换
+ *   5. 各视图渲染器（每个视图一个独立 render 函数，惰性加载 + 只加载一次）
+ *   6. 初始化
+ *
+ * ── 视图（4 个，全部只读）─────────────────────────────────
+ *   dashboard  仪表盘    —— 内核状态 / 轮询机拓扑 / 流图状态摘要
+ *   kbase      知识库    —— 已加载知识域 + 超索引知识单元（搜索/筛选/排序/详情）
+ *   solutions  解决方案  —— 后端知识库中的 .lan/.pi 脚本（只读查看）
+ *   cases      内核快照  —— 语境注册表 / 问答流图 / 轮询机（支持持续刷新）
+ *
+ * ── 数据流 ────────────────────────────────────────────────
+ *   所有数据访问走 DataSource（data-source.js）：
+ *     live 模式    → /api/v1/*（后端实时扫描 / 未来内核插件）
+ *     offline 模式 → offline-data.js 内嵌快照（file:// 直开可用）
+ *   本文件不直接 fetch，不感知模式差异。
+ *
+ * ── 新增视图的步骤 ────────────────────────────────────────
+ *   ① index.html 加 <section class="view" id="view-XXX"> 与导航按钮
+ *   ② 本文件加 renderXXX() 惰性渲染函数
+ *   ③ VIEW_TITLES 登记标题；导航按钮 data-view="XXX" 对应即可
+ */
+'use strict';
+
+/* ══════════════════════ 1. 常量与视图表 ══════════════════════ */
+
+const API_NOTE = '/api/v1';
+
+/** 流图节点状态中文名（服务端 stateText 缺失时兜底） */
+const STATE_CN = {
+  zero: '零态', processed: '已处理', tractable: '可执行', pending: '挂起',
+  untractable: '不可执行', wait: '等待中', success: '成功', 'tra-untractable': '待前驱',
+};
+
+/** 轮询机状态中文名（引擎态 + PDManager 在册轮询机四态） */
+const MACHINE_STATE_CN = {
+  running: '运行中', idle: '空闲', exited: '已退出',
+  free: '空闲', wait: '等待', active: '执行中', processed: '已完成',
+};
+
+/** 视图 id → 中文标题（导航、面包屑共用） */
+const VIEW_TITLES = {
+  dashboard: '仪表盘',
+  kbase: '知识库',
+  solutions: '解决方案',
+  cases: '内核快照',
+  workspace: '工作区',
+};
+
+/** 已完成首次加载的视图（避免重复请求） */
+const loadedViews = new Set();
+
+/* ══════════════════════ 2. DOM / 格式化工具 ══════════════════════ */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+/** HTML 转义（插入外部文本前必过） */
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** 字节数 → 人类可读 */
+function fmtSize(n) {
+  if (n == null) return '—';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** ISO 时间 → 本地化时间串 */
+function fmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', { hour12: false });
+}
+
+/** 构建 <dl> 键值对 */
+function renderKV(container, rows) {
+  container.innerHTML = '';
+  for (const [k, v] of rows) {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.innerHTML = v;
+    container.append(dt, dd);
+  }
+}
+
+/* ══════════════════════ 3. 启动引导动画 ══════════════════════ */
+
+const BOOT_LINES = [
+  ['> 初始化问答流图 QuestionFlowMap ......... ', 'ok', 'OK'],
+  ['> 挂载知识表示系统 KRS ................... ', 'ok', 'OK'],
+  ['> 扫描超索引 SuperIndex 空间 ............. ', 'ok', 'OK'],
+  ['> 探测接口适配层 kernel-adapter ......... ', 'amber', '···'],
+  ['> 零轮询机 KRSPollingDrivenZero ......... ', 'ok', 'READY'],
+];
+
+function runBoot() {
+  const log = $('#boot-log');
+  const bar = $('#boot-bar-fill');
+  let i = 0;
+  const step = () => {
+    if (i >= BOOT_LINES.length) {
+      setTimeout(() => {
+        $('#boot').classList.add('is-done');
+        $('#shell').classList.add('is-on');
+      }, 360);
+      return;
+    }
+    const [text, cls, tag] = BOOT_LINES[i];
+    log.insertAdjacentHTML('beforeend', `${text}<span class="${cls}">[${tag}]</span>\n`);
+    bar.style.width = `${((i + 1) / BOOT_LINES.length) * 100}%`;
+    i += 1;
+    setTimeout(step, 240 + Math.random() * 160);
+  };
+  step();
+}
+
+/* ══════════════════════ 4. 视图切换 ══════════════════════ */
+
+const VIEW_RENDERERS = {
+  dashboard: renderDashboard,
+  kbase: renderKBase,
+  solutions: renderSolutions,
+  cases: renderKernelCases,
+  workspace: renderWorkspace,
+};
+
+/* ══════════════════════ 5.5 工作区（IDE 骨架） ══════════════════════ */
+
+let workspaceReady = false;
+
+/** 工作区视图初始化：装配 Workbench 骨架、插件宿主、面板与命令（只跑一次） */
+function renderWorkspace() {
+  if (workspaceReady) { if (window.WorkspaceBrowse) WorkspaceBrowse.load(); return; }
+  workspaceReady = true;
+
+  // 骨架：面板注册 → 工作台初始化（标签页/底部面板）
+  if (window.IDEPanels) IDEPanels.registerAll();
+  if (window.Workbench) Workbench.init();
+
+  // 知识库只读浏览（W1-3：库/对象/脚本）
+  if (window.WorkspaceBrowse) WorkspaceBrowse.init();
+
+  // 脚本页工具栏 → WorkspaceActions
+  const wire = (id, fn) => { const b = $(id); if (b && window.WorkspaceActions) b.addEventListener('click', fn); };
+  wire('#ws-btn-validate', () => WorkspaceActions.validate());
+  wire('#ws-btn-complete', () => WorkspaceActions.completeScript().catch(() => { }));
+  wire('#ws-btn-draft-save', () => WorkspaceActions.saveDraft());
+  wire('#ws-btn-draft-load', () => WorkspaceActions.restoreDraft());
+
+  // .lan 实时语法高亮：透明 textarea + LanToolkit.highlight 背板
+  (function initLanHl() {
+    const ta = document.getElementById('ws-lan');
+    if (!ta || ta.dataset.hl) return; ta.dataset.hl = '1';
+    const back = document.createElement('pre');
+    back.className = 'hl-back';
+    ta.parentElement.insertBefore(back, ta);
+    ta.parentElement.classList.add('hl-wrap');
+    const sync = () => {
+      back.innerHTML = (window.LanToolkit ? LanToolkit.highlight(ta.value) : ta.value) + '\n';
+      back.scrollTop = ta.scrollTop; back.scrollLeft = ta.scrollLeft;
+    };
+    ta.addEventListener('input', sync);
+    ta.addEventListener('scroll', sync);
+    sync();
+  })();
+
+  // 脚本视图切换：编辑器内嵌 编辑/流图/调试 三态（qa-tab-open 复用懒渲染）
+  function wsView(mode) {
+    // 覆盖层切换：debug/插件视图（流图界面已移除）
+    const ov = document.getElementById('ws-overlay');
+    const dbg = document.getElementById('ws-debug');
+    if (ov) ov.hidden = mode === 'edit';
+    if (dbg) dbg.hidden = mode !== 'debug';
+    if (mode !== 'edit') {
+      window.dispatchEvent(new CustomEvent('qa-tab-open', { detail: mode }));
+    }
+  }
+  let wsMode = 'edit';
+  const _vd = document.getElementById('ws-view-debug');
+  if (_vd) _vd.addEventListener('click', () => { wsMode = 'debug'; wsView(wsMode); });
+  const _pb = document.getElementById('ws-plugin-back');
+  if (_pb) _pb.addEventListener('click', () => {
+    const ov = document.getElementById('ws-overlay'); if (ov) ov.hidden = true;
+    const wp = document.getElementById('ws-plugin'); if (wp) wp.hidden = true;
+  });
+  const _db = document.getElementById('ws-debug-back');
+  if (_db) _db.addEventListener('click', () => { wsMode = 'edit'; wsView(wsMode); });
+
+  // 插件宿主（live 后端时拉取插件清单；离线/内核直连时跳过）
+  if (window.QAPluginHost && window.DataSource && DataSource.mode === 'live') {
+    QAPluginHost.load().catch(() => { });
+  }
+
+  // 状态提示 → 状态栏
+  window.addEventListener('qa-status', (e) => {
+    if (window.Workbench) Workbench.setStatus(e.detail);
+  });
+
+  // 命令面板登记（跨插件动作）
+  if (window.CommandPalette && window.WorkspaceActions) {
+    CommandPalette.register({ id: 'ws.validate', title: '脚本：校验', hint: '校验当前 .lan/.pi', run: () => WorkspaceActions.validate() });
+    CommandPalette.register({ id: 'ws.complete', title: '脚本：一键整理', hint: '展开常数+补参数+格式化', run: () => WorkspaceActions.completeScript() });
+    CommandPalette.register({ id: 'ws.draft.save', title: '草稿：保存', run: () => WorkspaceActions.saveDraft() });
+    CommandPalette.register({ id: 'ws.draft.load', title: '草稿：恢复', run: () => WorkspaceActions.restoreDraft() });
+    CommandPalette.register({ id: 'ws.browse.reload', title: '知识库：重新加载', run: () => { if (window.WorkspaceBrowse) WorkspaceBrowse.load(); } });
+  }
+}
+
+function switchView(name) {
+  if (!VIEW_TITLES[name]) name = 'dashboard';
+  $$('.nav-item').forEach((b) => b.classList.toggle('is-active', b.dataset.view === name));
+  $$('.view').forEach((v) => v.classList.toggle('is-active', v.id === `view-${name}`));
+  $('#crumb').textContent = VIEW_TITLES[name] || name;
+  // URL 深链：把当前视图写进 hash（replaceState 不污染历史）
+  if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
+
+  // 离开内核快照视图 → 停掉持续刷新定时器，避免后台空转请求
+  if (name !== 'cases' && typeof IC !== 'undefined' && IC.timer) stopIcAuto();
+
+  if (!loadedViews.has(name)) {
+    VIEW_RENDERERS[name]();
+    loadedViews.add(name);
+  }
+}
+
+/* ══════════════════════ 5. 各视图渲染器 ══════════════════════ */
+
+/** 数据源徽标：live=绿 / offline=琥珀虚线 */
+function paintSourceBadge(mode) {
+  const box = $('#link-state');
+  box.classList.remove('is-live', 'is-mock', 'is-down');
+  box.classList.add(mode === 'live' ? 'is-live' : 'is-mock');
+  $('#link-mode').textContent = mode === 'live' ? 'LIVE API' : 'OFFLINE SNAPSHOT';
+  $('#link-endpoint').textContent = mode === 'live' ? API_NOTE : 'offline-data.js';
+  $('#mode-pill').textContent = mode === 'live' ? 'MODE: LIVE' : 'MODE: OFFLINE';
+}
+
+/** ── 01 仪表盘 ── */
+async function renderDashboard() {
+  try {
+    const st = await DataSource.get('/status');
+    paintSourceBadge(DataSource.mode);
+
+    $('#hero-sub').textContent = DataSource.mode === 'live'
+      ? '已连接后端接口，数据实时反映内核知识库与轮询机状态；内核插件接口就绪后一键切换，页面零改动。'
+      : '当前为离线快照模式（数据来自真实 KRS 目录的自动生成快照）；启动 node server/server.js 即可切回实时模式。';
+
+    $('#stat-mode').textContent = DataSource.mode.toUpperCase();
+    $('#status-tag').textContent = DataSource.mode === 'live' ? 'LIVE' : 'SNAPSHOT';
+
+    renderKV($('#status-kv'), [
+      ['系统', st.system],
+      ['数据快照', st.snapshot],
+      ['内核连通', st.kernelAlive == null ? '—'
+        : (st.kernelAlive ? `<b style="color:var(--ok)">在线${st.kernelReply ? '（' + esc(st.kernelReply) + '）' : ''}</b>`
+          : `<b style="color:var(--danger)">无响应${st.kernelReply ? '：' + esc(String(st.kernelReply)) : ''}</b>`)],
+      ['超索引单元', `<b>${st.superIndexCount}</b>`],
+      ['运行时数据', st.runtimeData && st.runtimeData.present
+        ? `${st.runtimeData.fileCount} 文件 · 最后写入 ${fmtTime(st.runtimeData.lastWrite)}` : '未发现'],
+      ['接口端点', st.kernelLink || `${API_NOTE}（${DataSource.mode}）`],
+      ['备注', (st.notes || []).join('；')],
+    ]);
+  } catch (e) {
+    // 真实断连（已降级 offline）才标红；业务错误（如某次服务超时）
+    // 保持按实际模式重绘，避免"快照可用但徽标常红"的假象。
+    paintSourceBadge(DataSource.mode);
+    if (DataSource.mode !== 'live') $('#link-state').classList.add('is-down');
+    $('#hero-sub').textContent = `⚠ 数据加载失败：${e.message}`;
+  }
+}
+
+/** ── 02 知识库（左侧已加载知识库侧栏 + 右侧图谱/单元表） ── */
+
+const KB = {
+  bases: [],          // /kbases 清单
+  current: null,      // 当前选中的知识库 id
+  detail: null,       // 当前知识库详情 {entries,...}
+  entries: [],        // 当前条目
+  mode: 'graph',      // 'graph' 图谱 | 'table' 单元表
+  cache: new Map(),   // id -> Promise<detail>
+  depView: false,     // 依赖视图开关（侧栏标题栏「视图」按钮开合）
+  depRows: null,      // kbase.list 行缓存（依赖图数据源）
+};
+
+/** 服务 op 桥（与 workspace-browse 同协议）：POST /api/v1/svc
+ *  粘性熔断：daemon 僵死时每个请求都要干等 5s 网关超时——
+ *  连续 3 次失败即开闸 60s，期间所有调用瞬时失败（UI 不再被串行超时拖死）；
+ *  到点自动半开重试，daemon 恢复即复位。 */
+const KB_SVC = { fails: 0, downUntil: 0 };
+async function kbSvcCall(op, params) {
+  if (Date.now() < KB_SVC.downUntil) throw new Error('svc circuit open');
+  try {
+    const r = await fetch('/api/v1/svc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ op, params: params || {} }),
+    });
+    const j = await r.json().catch(() => ({ ok: false, error: 'bad json' }));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    if (j.data && j.data.ok === false) throw new Error(j.data.err || op + ' failed');
+    KB_SVC.fails = 0;
+    return j.data || {};
+  } catch (e) {
+    KB_SVC.fails += 1;
+    if (KB_SVC.fails >= 3) KB_SVC.downUntil = Date.now() + 60000;
+    throw e;
+  }
+}
+
+/** 跨库 SI 名称解析：段(高16位)→语境缓存 + 逐库 kbase.object 兜底。
+ *  后端 unitNameMap 仅覆盖本库对象，跨库引用由前端经 svc 桥补名。 */
+const KB_SI_NAME_CACHE = new Map();   // si → 名称（''=未解析）
+const KB_SEG_CTX = new Map();         // 段 → 语境 SI
+let KB_CTXS = null;                   // 已挂载语境清单（懒取）
+
+/** 全库名表：一次 HTTP 请求取回全部已挂载库的 SI→名 映射（server 侧缓存 60s）。
+ *  共享在飞 Promise——并行 ghost 解析只触发一次服务端汇总，
+ *  替代原先逐 ghost 逐语境 probing（单次点击曾产生数百个 svc 请求压死队列）。 */
+let KB_NAMES_REQ = null;
+async function kbFetchNameMap() {
+  if (!KB_NAMES_REQ) {
+    KB_NAMES_REQ = fetch('/api/v1/names')
+      .then((r) => r.json())
+      .then((j) => {
+        const m = (j && j.data && j.data.names) || {};
+        for (const [si, nm] of Object.entries(m))
+          if (nm && !KB_SI_NAME_CACHE.has(Number(si))) KB_SI_NAME_CACHE.set(Number(si), nm);
+        return m;
+      })
+      .catch(() => null)
+      .finally(() => { KB_NAMES_REQ = null; });
+  }
+  return KB_NAMES_REQ;
+}
+
+async function kbResolveSiName(si) {
+  si = Number(si);
+  if (KB_SI_NAME_CACHE.has(si)) return KB_SI_NAME_CACHE.get(si);
+  // 熔断开闸期间直接落 SI 兜底（不缓存 ''，恢复后仍可补名）
+  if (Date.now() < KB_SVC.downUntil) return '';
+  // 先查全库名表（一个 HTTP 请求覆盖所有已挂载库）；
+  // 空表视为不可用（daemon 挂起时服务端返回空），走下方兜底而非缓存空名。
+  const map = await kbFetchNameMap();
+  if (map && Object.keys(map).length) {
+    const nm = map[String(si)] || '';
+    KB_SI_NAME_CACHE.set(si, nm);   // 名表在则结果确定——含"无此名"
+    return nm;
+  }
+  // 名表端点不可用（旧服务端等）→ 逐语境扫描兜底
+  if (!KB_CTXS) {
+    try {
+      const r = await kbSvcCall('kbase.list', {});
+      KB_CTXS = (r.payload || [])
+        .filter((x) => x && x.mounted && x.context != null)
+        .map((x) => Number(x.context));
+    } catch (_) { KB_CTXS = []; }
+  }
+  const seg = si & 0xFFFF0000;
+  let svcErrs = 0;
+  const tryCtx = async (ctx) => {
+    try {
+      const r = await kbSvcCall('kbase.object', { context: ctx, si });
+      const nm = r.payload && r.payload.name;
+      if (nm) { KB_SEG_CTX.set(seg, ctx); KB_SI_NAME_CACHE.set(si, nm); return nm; }
+    } catch (_) {
+      svcErrs += 1;
+      if (svcErrs >= 3) throw _;   // 连续 3 次 svc 失败视为 daemon 不可达
+    }
+    return null;
+  };
+  if (KB_SEG_CTX.has(seg)) {
+    const n = await tryCtx(KB_SEG_CTX.get(seg));
+    if (n) return n;
+  }
+  let netFail = false;
+  for (const ctx of KB_CTXS) {
+    if (netFail) break;
+    const n = await tryCtx(ctx).catch(() => { netFail = true; return null; });
+    if (n) return n;
+  }
+  // 扫描被 svc 故障打断时不缓存 ''——恢复后重绘仍可补名；
+  // 仅完整扫描确认无名才缓存，避免对真无名对象每帧重扫。
+  if (!netFail) KB_SI_NAME_CACHE.set(si, '');
+  return '';
+}
+
+/** 序偶跨库补名：qName/m.name 缺名者按 SI 解析 ShowStream */
+async function kbEnrichPairs(pairs) {
+  if (!pairs || !pairs.length) return;
+  const jobs = [];
+  for (const p of pairs) {
+    if (p.qSI != null && !p.qName)
+      jobs.push(kbResolveSiName(p.qSI).then((n) => { if (n) p.qName = n; }));
+    if (p.m && p.m.type === 'si' && !p.m.name)
+      jobs.push(kbResolveSiName(p.m.si).then((n) => { if (n) p.m.name = n; }));
+  }
+  await Promise.all(jobs);
+}
+
+/** 依赖视图：SVG 分层图（拓扑深度；贝塞尔曲线边；箭头指向被依赖库；
+ *  悬停高亮依赖与被依赖邻居；拖拽平移 / 滚轮缩放 / 双击复位） */
+function kbDepGraphSVG(rows) {
+  if (!rows.length) return '<p class="flow-note" style="padding:14px">无已登记知识库</p>';
+  const byId = new Map(rows.map((b) => [Number(b.id), b]));
+  const memo = new Map();
+  const depth = (b) => {
+    const id = Number(b.id);
+    if (memo.has(id)) return memo.get(id);
+    memo.set(id, 0);
+    const deps = (b.depends || []).map(Number).filter((x) => byId.has(x));
+    const d = deps.length ? 1 + Math.max(...deps.map((x) => depth(byId.get(x)))) : 0;
+    memo.set(id, d);
+    return d;
+  };
+  rows.forEach(depth);
+  const layers = new Map();
+  rows.forEach((b) => {
+    const d = memo.get(Number(b.id));
+    if (!layers.has(d)) layers.set(d, []);
+    layers.get(d).push(b);
+  });
+  const W = 150, H = 30, GX = 46, GY = 14, PAD = 20;
+  const maxDepth = Math.max(...layers.keys());
+  const maxRows = Math.max(...[...layers.values()].map((l) => l.length));
+  const pos = new Map();
+  [...layers.entries()].forEach(([d, arr]) => {
+    arr.sort((a, b2) => String(a.name || '').localeCompare(String(b2.name || ''), 'zh'));
+    arr.forEach((b, i) => pos.set(Number(b.id), {
+      x: PAD + d * (W + GX), y: PAD + i * (H + GY) + (maxRows - arr.length) * (H + GY) / 2 }));
+  });
+  const svgW = PAD * 2 + (maxDepth + 1) * (W + GX);
+  const svgH = PAD * 2 + maxRows * (H + GY);
+  let out = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}"` +
+    ' style="display:block;cursor:grab;touch-action:none">' +
+    '<defs><marker id="kb-arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+    '<path d="M0,0 L10,5 L0,10 z" fill="#8a97a8"/></marker></defs>' +
+    '<g id="kb-dv-vp">';
+  // 边：水平三次贝塞尔（出/入控制点同 X 偏移，弧度随纵向落差自然变化）
+  rows.forEach((b) => {
+    const p = pos.get(Number(b.id));
+    (b.depends || []).map(Number).forEach((dep) => {
+      const t = pos.get(dep);
+      if (!t) return;
+      const x1 = p.x, y1 = p.y + H / 2, x2 = t.x + W, y2 = t.y + H / 2;
+      const c = Math.max(30, Math.abs(x2 - x1) * 0.45);
+      out += `<path class="kb-de" data-f="${b.id}" data-t="${dep}"` +
+        ` d="M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}"` +
+        ' fill="none" stroke="#8a97a8" stroke-width="1.2" marker-end="url(#kb-arw)"/>';
+    });
+  });
+  rows.forEach((b) => {
+    const p = pos.get(Number(b.id));
+    const op = b.mounted ? '1' : '0.45';
+    const nm = String(b.name || b.id);
+    out += `<g class="kb-dn" data-n="${b.id}" data-mounted="${b.mounted ? 1 : 0}" opacity="${op}" style="cursor:pointer">` +
+      `<rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"` +
+      ` fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567"/>` +
+      `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#dfe7ee" font-size="11"` +
+      ` text-anchor="middle" pointer-events="none">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}` +
+      `<title>${esc(nm)} (entry ${b.id}${b.mounted ? '' : '，未挂载'})</title></text></g>`;
+  });
+  return out + '</g></svg>';
+}
+
+/** 依赖图交互绑定：拖拽平移 / 滚轮缩放 / 双击复位 / 悬停高亮上下游 */
+function bindKbDepView(body) {
+  const svg = body.querySelector('svg');
+  const vp = body.querySelector('#kb-dv-vp');
+  if (!svg || !vp) return;
+  let scale = 1, tx = 0, ty = 0, drag = null;
+  const apply = () => vp.setAttribute('transform', `translate(${tx} ${ty}) scale(${scale})`);
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const k = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const ns = Math.min(4, Math.max(0.2, scale * k));
+    tx = pt.x - (pt.x - tx) * (ns / scale);
+    ty = pt.y - (pt.y - ty) * (ns / scale);
+    scale = ns;
+    apply();
+  }, { passive: false });
+  svg.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, tx, ty };
+    svg.setPointerCapture(e.pointerId);
+    svg.style.cursor = 'grabbing';
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    tx = drag.tx + (e.clientX - drag.x);
+    ty = drag.ty + (e.clientY - drag.y);
+    apply();
+  });
+  const endDrag = () => { drag = null; svg.style.cursor = 'grab'; };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('dblclick', () => { scale = 1; tx = 0; ty = 0; apply(); });
+
+  // 悬停高亮：该库的依赖（出边目标）与被依赖（入边来源）双向邻居
+  const edges = [...svg.querySelectorAll('path.kb-de')];
+  const nodes = [...svg.querySelectorAll('g.kb-dn')];
+  const setHl = (nid, on) => {
+    const nb = new Set([nid]);
+    edges.forEach((p) => {
+      const hit = p.dataset.f === nid || p.dataset.t === nid;
+      if (hit) { nb.add(p.dataset.f); nb.add(p.dataset.t); }
+      p.setAttribute('stroke', on ? (hit ? '#f2a93b' : '#3a4552') : '#8a97a8');
+      p.setAttribute('stroke-width', on && hit ? '2' : '1.2');
+      p.setAttribute('opacity', on ? (hit ? '1' : '0.22') : '1');
+    });
+    nodes.forEach((g) => {
+      const hit = nb.has(g.dataset.n);
+      g.setAttribute('opacity', on ? (hit ? '1' : '0.22') : (g.dataset.mounted === '1' ? '1' : '0.45'));
+      const r = g.querySelector('rect');
+      if (r) r.setAttribute('stroke', on && hit ? '#f2a93b' : '#567');
+    });
+  };
+  nodes.forEach((g) => {
+    g.addEventListener('pointerenter', () => setHl(g.dataset.n, true));
+    g.addEventListener('pointerleave', () => setHl(g.dataset.n, false));
+  });
+}
+
+async function paintKbDepView() {
+  const body = $('#kb-depview-body');
+  if (!body) return;
+  if (!KB.depRows) {
+    body.innerHTML = '<p class="flow-note" style="padding:14px">依赖数据加载中……</p>';
+    try {
+      const r = await kbSvcCall('kbase.list', {});
+      KB.depRows = (r.payload || []).filter((x) => typeof x === 'object' && x.id != null);
+    } catch (e) {
+      body.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">依赖数据加载失败：${esc(e.message)}</p>`;
+      return;
+    }
+  }
+  body.innerHTML = kbDepGraphSVG(KB.depRows);
+  bindKbDepView(body);
+}
+
+/** 加载知识库详情（按 id 缓存，切换不重复请求） */
+function loadKbDetail(id) {
+  if (!KB.cache.has(id)) {
+    KB.cache.set(id, DataSource.get('/kbases/' + encodeURIComponent(id)));
+  }
+  return KB.cache.get(id);
+}
+
+async function renderKBase() {
+  const list = $('#kb-list');
+  try {
+    KB.bases = await DataSource.get('/kbases');
+  } catch (e) {
+    list.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">${esc(e.message)}</p>`;
+    return;
+  }
+  if (!KB.bases.length) {
+    list.innerHTML = '<p class="flow-note" style="padding:14px">未发现知识库</p>';
+    return;
+  }
+
+  // 显示模式切换（图谱 / 单元表）
+  $$('#kb-modes .kb-mode').forEach((b) => b.addEventListener('click', () => {
+    KB.mode = b.dataset.kmode;
+    $$('#kb-modes .kb-mode').forEach((x) => x.classList.toggle('is-active', x === b));
+    paintKbMain();
+  }));
+  $('#kb-search').addEventListener('input', paintKbTable);
+
+  // 侧栏标题栏「视图」按钮：开/收依赖视图（右侧区域显示）
+  // onclick 赋值而非 addEventListener——renderKBase 重入不累积监听器
+  $('#kb-depview').onclick = () => {
+    KB.depView = !KB.depView;
+    KB.depRows = null;                    // 每次打开重取依赖数据
+    $('#kb-depview').classList.toggle('is-active', KB.depView);
+    paintKbMain();
+  };
+
+  // 默认选中第一个知识库（units 按数量排序在前，通常即主基库）
+  selectKb(KB.bases[0].id);
+}
+
+/** 侧栏知识库清单 */
+function paintKbList() {
+  const KIND_LABEL = { units: '单元库', solution: '方案库', obsidian: '知识域', files: '文件' };
+  $('#kb-list').innerHTML = KB.bases.map((b) =>
+    `<div class="kb-item${b.id === KB.current ? ' is-active' : ''}" data-id="${esc(b.id)}">` +
+    `<b>${esc(b.name)}</b><span>${b.unitCount} 项 · ${fmtSize(b.totalSize)}</span>` +
+    `<i>${KIND_LABEL[b.kind] || esc(b.kind)}</i></div>`).join('');
+  $$('#kb-list [data-id]').forEach((d) =>
+    d.addEventListener('click', () => selectKb(d.dataset.id)));
+}
+
+/** 选中知识库 → 拉详情 → 按当前模式渲染右侧 */
+async function selectKb(id) {
+  KB.current = id;
+  paintKbList();
+  $('#kb-title').textContent = '加载中……';
+  try {
+    const d = await loadKbDetail(id);
+    if (KB.current !== id) return; // 快速连点时丢弃过期响应
+    KB.detail = d;
+    KB.entries = d.entries || [];
+    // 本库名表并入全局缓存：访问过的库其对象名对跨库 ghost 解析直接可用
+    if (d.names) for (const [si, nm] of Object.entries(d.names))
+      if (nm && !KB_SI_NAME_CACHE.has(Number(si))) KB_SI_NAME_CACHE.set(Number(si), nm);
+    // 陈旧数据兜底显示 → 15s 后自动重取，daemon 恢复即无感切回实数据
+    if (d.stale) setTimeout(() => { if (KB.current === id) selectKb(id); }, 15000);
+    const edgeNote = d.stats && d.stats.edges ? ` · ${d.stats.edges} 条引用` : '';
+    $('#kb-title').textContent = `${d.name} — ${KB.entries.length} 项${edgeNote}`;
+  } catch (e) {
+    KB.detail = null;
+    KB.entries = [];
+    $('#kb-title').textContent = '加载失败：' + e.message;
+  }
+  paintKbMain();
+}
+
+function paintKbMain() {
+  const dep = !!KB.depView;
+  $('#kb-depview-pane').hidden = !dep;
+  const isGraph = !dep && KB.mode === 'graph';
+  $('#kb-graph-pane').hidden = !isGraph;
+  $('#kb-table-pane').hidden = dep || isGraph;
+  $('#kb-detail').hidden = true;
+  if (dep) { paintKbDepView(); return; }
+  if (isGraph) paintKbGraph(); else paintKbTable();
+}
+
+/** 条目 + refs → 图谱节点/边；指向库外（或不存在的）引用落成 ghost 节点（跨库引用）。
+ *  节点标签规则：ShowStream 意向性质料（显示名）优先；无该质性或质料为空 → 超索引。 */
+function buildKbGraph(entries) {
+  const names = (KB.detail && KB.detail.names) || {};
+  const nodes = entries.map((e) => ({
+    id: String(e.id),
+    label: e.name || (e.si != null ? String(e.si) : String(e.label || e.id)),
+    kind: e.kind || 'unit',
+    entry: e,
+  }));
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const edges = [];
+  for (const e of entries) {
+    for (const r of e.refs || []) {
+      const t = String(r);
+      if (t === String(e.id)) continue;
+      if (!byId.has(t)) {
+        const gname = names[t] || KB_SI_NAME_CACHE.get(Number(t)) || null;
+        const ghost = {
+          id: t, label: gname || t, kind: 'ghost',
+          // 数字引用仍可点出详情（跨库超索引）
+          entry: { id: t, label: gname || t, name: gname, si: /^\d+$/.test(t) ? Number(t) : null, sub: '跨库引用' },
+        };
+        byId.set(t, ghost);
+        nodes.push(ghost);
+      }
+      edges.push({ from: String(e.id), to: t });
+    }
+  }
+  return { nodes, edges };
+}
+
+/** 图谱模式：力导向知识图谱（FlowDraw.forceGraph）
+ *  跨库 ghost 节点名异步补——先按 SI 立即绘制，解析完成再重绘带名；
+ *  svc 失败/超时绝不能让整张图谱画不出来（504 曾一度致全空）。 */
+function drawKbGraph(canvas, note) {
+  const ctx = canvas.getContext('2d');
+  const { nodes, edges } = buildKbGraph(KB.entries);
+  if (!nodes.length) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    note.textContent = '该知识库暂无条目。';
+    return;
+  }
+  note.textContent =
+    `${nodes.length} 节点 · ${edges.length} 引用边 —— 边方向：本库单元 → 被引用单元；` +
+    '虚线灰点＝指向其他知识库的目标（只显示出向引用）。拖动节点邻居跟随，拖拽平移 / 滚轮缩放，双击空白复位。';
+  FlowDraw.forceGraph(canvas, { nodes, edges }, {
+    onSelect: (n) => showKbDetail(n.entry || { id: n.id, label: n.label }),
+  });
+}
+
+function paintKbGraph() {
+  const canvas = $('#kb-canvas');
+  const note = $('#kb-graph-note');
+  drawKbGraph(canvas, note);                       // 先画（SI 兜底标签）
+  const ghosts = new Set();
+  const ids = new Set(KB.entries.map((e) => String(e.id)));
+  for (const e of KB.entries)
+    for (const r of e.refs || [])
+      if (!ids.has(String(r)) && /^\d+$/.test(String(r))) ghosts.add(Number(r));
+  if (!ghosts.size) return;
+  Promise.allSettled([...ghosts].map((si) => kbResolveSiName(si)))
+    .then(() => { if (!canvas.closest('body')) return; drawKbGraph(canvas, note); })
+    .catch(() => { });
+}
+
+/** 单元表模式：名称/说明/大小/路径，搜索过滤 */
+function paintKbTable() {
+  const q = ($('#kb-search').value || '').trim().toLowerCase();
+  const rows = KB.entries.filter((e) => !q
+    || String(e.label).toLowerCase().includes(q)
+    || String(e.id).toLowerCase().includes(q)
+    || String(e.sub || '').toLowerCase().includes(q)
+    || String(e.path || '').toLowerCase().includes(q));
+
+  const tbody = $('#kb-table tbody');
+  tbody.innerHTML = '';
+  for (const e of rows) {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      `<td>${esc(e.label)}</td>` +
+      `<td class="${e.kind === 'known' ? 'tag-known' : ''}">${esc(e.sub || '—')}</td>` +
+      `<td>${fmtSize(e.size)}</td>` +
+      `<td>${esc(e.path || '—')}</td>`;
+    tr.addEventListener('click', () => showKbDetail(e));
+    tbody.appendChild(tr);
+  }
+  if (!rows.length) tbody.innerHTML = '<tr><td colspan="4">无匹配条目</td></tr>';
+  $('#kb-count').textContent = `显示 ${rows.length} / 共 ${KB.entries.length}`;
+}
+
+/** 质料值 → 展示文本：SI 引用解名 / GBK 文本 / 空元素 / 原始字节十六进制 */
+function materialText(m) {
+  if (!m) return '—';
+  if (m.type === 'empty') return '∅ 空元素';
+  if (m.type === 'si') return `→ SI ${m.si}${m.name ? ` · ${m.name}` : ''}`;
+  if (m.type === 'text') return m.text;
+  if (m.type === 'raw') return `[${m.size}B] ${m.hex}`;
+  return m.hex || '—';
+}
+
+/** 意向性序偶表格：质性（SI/名称）→ 质料 */
+function pairsTable(pairs) {
+  if (!pairs || !pairs.length) return '<p class="hexline" style="margin-top:8px;color:var(--ink-faint)">未解析到意向性序偶</p>';
+  return '<table class="kb-pairs"><tbody>' + pairs.map((p) => {
+    const q = p.qSI != null
+      ? `<b>${esc(p.qName || '')}</b><i>${p.qSI}</i>`
+      : `<b class="hexline">${esc(p.qHex)}</b><i>原始</i>`;
+    const mt = materialText(p.m);
+    const isText = p.m && p.m.type === 'text';
+    return `<tr><td class="kp-q">${q}</td><td class="kp-m${isText ? '' : ' hexline'}">${esc(mt)}</td></tr>`;
+  }).join('') + '</tbody></table>';
+}
+
+/** 详情面板：显示由该节点发起的所有意向性（质性→质料序偶），不再是文件基本信息 */
+async function showKbDetail(e) {
+  const box = $('#kb-detail');
+  box.hidden = false;
+  if (!e) { box.innerHTML = '<h3>无条目信息</h3>'; return; }
+
+  // 超索引单元：优先用条目内嵌 pairs；没有则拉 /superindex/:id（live 会现场解析）
+  let pairs = e.pairs;
+  let name = e.name;
+  let meta = e.path ? `路径 <b>${esc(e.path)}</b>` : '跨库引用';
+  if (e.si != null && (!pairs || pairs.length === 0)) {
+    box.innerHTML = '<h3>读取中……</h3>';
+    try {
+      const d = await DataSource.get(`/superindex/${e.si}`);
+      pairs = d.pairs;
+      name = name || d.name;
+      meta = `路径 <b>${esc(d.path)}</b> ｜ 大小 ${fmtSize(d.size)}`;
+    } catch { /* 落到现有信息展示 */ }
+  }
+  await kbEnrichPairs(pairs);          // 跨库引用补 ShowStream 名
+  const siTxt = e.si != null ? `SI ${e.si}` : esc(e.id);
+  box.innerHTML =
+    `<h3>${siTxt}${name ? ` · ${esc(name)}` : ''}</h3>` +
+    `<p class="hexline">${meta} ｜ 意向性序偶 ${(pairs || []).length} 对</p>` +
+    pairsTable(pairs);
+}
+
+/** ── 03 解决方案（侧栏方案库 + 右侧 .lan 源码 / 底部浮动 .pi 参数表） ── */
+
+const SOL = {
+  libs: [],           // [{id,name,open,stems:[]}]
+  current: null,      // {libId, stem}
+  curPi: null,        // 当前方案的参数表 {file, rows[][]}
+  piOpen: false,      // 底部浮动参数表展开状态
+};
+
+/** /solutions 平铺清单 → 按"归属知识库"分组（后端按库字典加载的档案对象/描述单元登记判定），同名 .lan+.pi 归并为一份方案 */
+async function renderSolutions() {
+  const list = $('#sol-list');
+  try {
+    const sols = await DataSource.get('/solutions');
+    // ① 同名 .lan+.pi 归并为一份方案
+    const stems = new Map();
+    for (const s of sols) {
+      const m = /^(.*)\.(lan|pi)$/i.exec(s.file);
+      const stem = m ? m[1] : s.file;
+      const ext = m ? m[2].toLowerCase() : '';
+      if (!stems.has(stem)) stems.set(stem, { stem, lan: null, pi: null, modified: s.modified });
+      const g = stems.get(stem);
+      if (ext === 'lan') g.lan = s;
+      else if (ext === 'pi') g.pi = s;
+      if (s.modified) g.modified = s.modified;
+    }
+    // ② 按归属知识库分组（库字典档案对象优先，描述单元登记兜底）
+    const libs = new Map();
+    for (const g of stems.values()) {
+      const base = (g.pi && g.pi.base) || (g.lan && g.lan.base) || null;
+      const id = base ? base.baseId : '_none';
+      if (!libs.has(id)) libs.set(id, { id, name: base ? base.baseName : '未登记归属', open: true, stems: [] });
+      libs.get(id).stems.push(g);
+    }
+    // 已登记归属的库按知识库口径在前，未登记兜底在最后
+    SOL.libs = [...libs.values()]
+      .sort((a, b) => (a.id === '_none') - (b.id === '_none') || a.name.localeCompare(b.name, 'zh'));
+    if (!SOL.libs.length) {
+      list.innerHTML = '<p class="flow-note" style="padding:14px">未发现解决方案脚本</p>';
+      return;
+    }
+    paintSolList();
+    // 默认展开首个库并选中第一份方案
+    selectSolution(SOL.libs[0].id, SOL.libs[0].stems[0].stem);
+  } catch (e) {
+    list.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">${esc(e.message)}</p>`;
+  }
+}
+
+/** 侧栏：归属知识库（展开小按钮）→ 展开后列出库内方案 */
+function paintSolList() {
+  const html = SOL.libs.map((lib) => {
+    const items = lib.open ? lib.stems.map((g) => {
+      const tags = [g.lan ? '.lan' : null, g.pi ? '.pi' : null].filter(Boolean).join('+') || '文件';
+      const on = SOL.current && SOL.current.libId === lib.id && SOL.current.stem === g.stem;
+      return `<div class="sol-item${on ? ' is-active' : ''}" data-lib="${esc(lib.id)}" data-stem="${esc(g.stem)}">` +
+        `<b>${esc(g.stem)}</b><span>${tags}</span></div>`;
+    }).join('') : '';
+    return `<div class="sol-lib">` +
+      `<div class="sol-lib-head" data-lib="${esc(lib.id)}">` +
+      `<button class="sol-exp${lib.open ? ' is-open' : ''}" type="button" aria-label="展开/收缩">▸</button>` +
+      `<b>${esc(lib.name)}</b><span>${lib.stems.length} 方案</span></div>` +
+      `<div class="sol-lib-items"${lib.open ? '' : ' hidden'}>${items}</div></div>`;
+  }).join('');
+  $('#sol-list').innerHTML = html;
+
+  $$('#sol-list .sol-lib-head').forEach((h) =>
+    h.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const lib = SOL.libs.find((l) => l.id === h.dataset.lib);
+      if (lib) { lib.open = !lib.open; paintSolList(); }
+    }));
+  $$('#sol-list .sol-item').forEach((d) =>
+    d.addEventListener('click', () => selectSolution(d.dataset.lib, d.dataset.stem)));
+}
+
+/** 参数表源码 → 行数组（.pi 格式：名 类型 值 语境 登录态） */
+function parsePiRows(src) {
+  return src.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+    .map((l) => l.split(/\s+/));
+}
+
+/** 选中方案：右侧显示 .lan 源码（引擎高亮），.pi 收进底部浮动参数表 */
+function selectSolution(libId, stem) {
+  const lib = SOL.libs.find((l) => l.id === libId);
+  const g = lib && lib.stems.find((x) => x.stem === stem);
+  if (!g) return;
+  SOL.current = { libId, stem };
+  paintSolList();
+
+  const tags = [g.lan ? `.lan ${fmtSize(g.lan.size)}` : null, g.pi ? `.pi ${fmtSize(g.pi.size)}` : null]
+    .filter(Boolean).join(' · ');
+  $('#sol-title').textContent = `${g.stem} — ${tags} · ${fmtTime(g.modified)}`;
+
+  const pane = $('#sol-pane');
+  pane.innerHTML = g.lan && g.lan.source != null
+    ? `<div class="sol-source hl">${LanToolkit.highlight(g.lan.source)}</div>`
+    : '<p class="flow-note" style="padding:14px">该方案无 .lan 脚本源码。</p>';
+
+  // 底部浮动参数表：默认收起，展开小按钮控制
+  const f = $('#sol-pi-float');
+  if (g.pi && g.pi.source != null) {
+    f.hidden = false;
+    SOL.curPi = { file: g.pi.file, rows: parsePiRows(g.pi.source) };
+    SOL.piOpen = false;
+    paintPiFloat();
+    $('#sol-pi-toggle').onclick = () => { SOL.piOpen = !SOL.piOpen; paintPiFloat(); };
+  } else {
+    SOL.curPi = null;
+    f.hidden = true;
+  }
+
+  // 流图按钮：选中带 .lan 的方案后显示，点击展开/收起右侧流图抽屉
+  const fb = $('#sol-flow-btn');
+  if (fb) {
+    fb.hidden = !(g.lan && g.lan.source != null);
+    fb.onclick = () => toggleSolFlow(g.stem, g.lan && g.lan.source);
+  }
+
+  const fc = $('#sol-flow-close');
+  if (fc) fc.onclick = () => { $('#sol-flow-side').hidden = true; };
+}
+
+/** 问答流图抽屉：选中 .lan 方案后可展开/收起，右侧侧栏渲染流图 */
+async function toggleSolFlow(stem, lan) {
+  const side = $('#sol-flow-side');
+  if (!side) return;
+  const opening = side.hidden;
+  side.hidden = !side.hidden;
+  if (!opening || !lan) return;
+  $('#sol-flow-title').textContent = stem + ' 问答流图';
+  const stat = $('#sol-flow-stat');
+  stat.textContent = '解析中…';
+  try {
+    const g = await QAPluginHost.call('flow-preview', 'graph', { lan });
+    const canvas = $('#sol-flow-canvas');
+    const layers = g.graphs.reduce((s, x) => s + x.layers.length, 0);
+    canvas.height = Math.max(300, 60 + layers * 58);
+    FlowDraw.draw(canvas, g);
+    stat.textContent = `${g.graphs.length}图·${g.nodeCount}节点·${g.edgeCount}边`;
+  } catch (e) { stat.textContent = '解析失败：' + e.message; }
+}
+
+/** 浮动参数表：展开时渲染为参数表（名/类型/值/语境/登录态），非原始文本 */
+function paintPiFloat() {
+  const pi = SOL.curPi;
+  if (!pi) return;
+  $('#sol-pi-toggle').innerHTML =
+    `<i class="sol-exp${SOL.piOpen ? ' is-open' : ''}">▸</i> 参数表 ${esc(pi.file)} · ${pi.rows.length} 参数`;
+  const body = $('#sol-pi-body');
+  body.hidden = !SOL.piOpen;
+  if (SOL.piOpen) {
+    body.innerHTML = '<table class="pi-table"><thead><tr>' +
+      '<th>名称</th><th>类型</th><th>值</th><th>语境</th><th>登录态</th>' +
+      '</tr></thead><tbody>' +
+      pi.rows.map((c) => '<tr>' + [0, 1, 2, 3, 4].map((i) => `<td>${esc(c[i] || '')}</td>`).join('') + '</tr>').join('') +
+      '</tbody></table>';
+  }
+}
+
+/** ── 04 内核快照（概览小窗口 → 点击展开详情 + 返回；手动/持续刷新） ── */
+
+const IC = { data: null, open: null, timer: null, inflight: false, auto: false };
+
+const IC_REFRESH_MS = 200;    // 持续刷新频率：每 0.2s 提交一次 inspect.snapshot 请求
+
+const IC_CARDS = [
+  { id: 'contexts', title: '语境注册表', sub: 'EES · 登记语境与参数' },
+  { id: 'flow', title: '问答流图 · 轮询机', sub: '从左向右单向流 · 节点标注已分配轮询机' },
+];
+
+/** 单次拉取内核快照并重绘（inflight 守卫防止请求重叠） */
+async function refreshIc() {
+  if (IC.inflight) return;
+  IC.inflight = true;
+  try {
+    IC.data = await DataSource.get('/inspect').catch(() => null);
+    paintIcOverview();
+    $$('#ic-overview .ic-card').forEach((c) =>
+      c.addEventListener('click', () => openIc(c.dataset.ic)));
+    if (IC.open) {
+      const body = $('#ic-body');
+      body.innerHTML = '';
+      paintIcDetail(IC.open, body);
+    }
+    const tick = $('#ic-tick');
+    if (tick) {
+      tick.textContent = `已刷新 ${new Date().toLocaleTimeString()} · 每 ${IC_REFRESH_MS}ms 拉取一次`;
+    }
+  } finally {
+    IC.inflight = false;
+  }
+}
+
+function startIcAuto() {
+  IC.auto = true;
+  const btn = $('#ic-auto');
+  if (btn) { btn.classList.add('is-on'); btn.setAttribute('aria-pressed', 'true'); btn.textContent = '持续刷新 · 开启'; }
+  if (IC.timer) clearInterval(IC.timer);
+  IC.timer = setInterval(refreshIc, IC_REFRESH_MS);
+  refreshIc();
+}
+
+function stopIcAuto() {
+  IC.auto = false;
+  if (IC.timer) { clearInterval(IC.timer); IC.timer = null; }
+  const btn = $('#ic-auto');
+  if (btn) { btn.classList.remove('is-on'); btn.setAttribute('aria-pressed', 'false'); btn.textContent = '持续刷新'; }
+  const tick = $('#ic-tick');
+  if (tick) tick.textContent = `每 ${IC_REFRESH_MS}ms 拉取一次内核快照`;
+}
+
+async function renderKernelCases() {
+  const ov = $('#ic-overview');
+  try {
+    await refreshIc();
+    $('#ic-back').onclick = () => {
+      IC.open = null;
+      $('#ic-detail').hidden = true;
+      ov.hidden = false;
+    };
+    const rBtn = $('#ic-refresh');
+    if (rBtn) rBtn.onclick = () => refreshIc();
+    const aBtn = $('#ic-auto');
+    if (aBtn) aBtn.onclick = () => (IC.auto ? stopIcAuto() : startIcAuto());
+  } catch (e) {
+    ov.innerHTML = `<p class="flow-note" style="color:var(--danger)">${esc(e.message)}</p>`;
+  }
+}
+
+/** 概览小窗口：每类数据一张卡，显示关键计数 */
+function paintIcOverview() {
+  const d = IC.data || {};
+  const stats = {
+    contexts: d.contexts
+      ? `${d.contexts.length} 语境 · ${d.contexts.reduce((s, x) => s + (x.objects || x.count || 0), 0)} 对象` : '无数据',
+    flow: d.flow && d.flow.nodes
+      ? `${d.flow.nodes.length} 节点 · ${d.flow.edges.length} 边` +
+        (d.machines && d.machines[0] && d.machines[0].units
+          ? ` · ${d.machines[0].units.length} 台轮询机` : '')
+      : '无数据',
+  };
+  $('#ic-overview').innerHTML = IC_CARDS.map((c) =>
+    `<div class="ic-card" data-ic="${c.id}">` +
+    `<b>${c.title}</b><i>${c.sub}</i>` +
+    `<span>${stats[c.id]}</span></div>`).join('') +
+    (d.source ? `<p class="flow-note ic-source">数据源：${d.source === 'kernel' ? '内核服务（inspect.snapshot）' : 'KRS 静态快照'}${d.note ? ' —— ' + esc(d.note) : ''}</p>` : '');
+}
+
+/** 详情分派（openIc 与持续刷新重绘共用） */
+function paintIcDetail(kind, body) {
+  if (kind === 'contexts') paintIcContexts(body);
+  else paintIcFlow(body);
+}
+
+/** 展开详情窗格 */
+function openIc(kind) {
+  IC.open = kind;
+  $('#ic-overview').hidden = true;
+  const det = $('#ic-detail');
+  det.hidden = false;
+  const meta = IC_CARDS.find((c) => c.id === kind);
+  $('#ic-title').textContent = meta.title;
+  $('#ic-sub').textContent = meta.sub;
+  const body = $('#ic-body');
+  body.innerHTML = '';
+  paintIcDetail(kind, body);
+}
+
+/** 语境注册表：每个语境一卡——参数计数、类型分布、注册参数表
+ *  inspect.contexts 真实数据形状：{si,name,type,count,objects,totalSize,system,params[]} */
+function paintIcContexts(body) {
+  const ctxs = (IC.data && IC.data.contexts) || [];
+  if (!ctxs.length) { body.innerHTML = '<p class="flow-note">无语境数据</p>'; return; }
+  body.innerHTML = ctxs.map((c) => {
+    const typePills = Object.entries(c.types || (c.params || []).reduce((m, p) => {
+      m[p.type] = (m[p.type] || 0) + 1; return m;
+    }, {}))
+      .map(([t, n]) => `<span class="pill">${esc(t)} ×${n}</span>`).join('');
+    const rows = (c.params || []).map((p) =>
+      `<tr><td>${esc(p.name)}</td><td>${esc(p.type)}</td><td>${esc(p.value)}</td>` +
+      `<td>${esc(p.context)}</td><td>${esc(p.from)}</td></tr>`).join('');
+    const meta = [c.desc,
+      c.objects != null ? `${c.objects} 对象` : null,
+      c.totalSize != null ? `${c.totalSize} B` : null,
+      c.si != null ? `SI ${c.si}` : null,
+    ].filter(Boolean).join(' · ');
+    return `<div class="ic-ctx">` +
+      `<div class="ic-ctx-head"><b>${esc(c.name)}</b>` +
+      (c.system ? '<span class="pill pill-accent">系统</span>' : '') +
+      `<span>${c.count != null ? c.count : (c.params || []).length} 参数</span>${typePills}</div>` +
+      (meta ? `<div class="ic-ctx-desc">${esc(meta)}</div>` : '') +
+      `<table class="pi-table ic-ctx-table"><thead><tr>` +
+      `<th>参数名</th><th>类型</th><th>值</th><th>语境</th><th>登记方案</th>` +
+      `</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }).join('');
+}
+
+/** 问答流图：从左向右单向流（FlowDraw.draw dir:'lr'） */
+function paintIcFlow(body) {
+  const flow = IC.data && IC.data.flow;
+  const m0 = ((IC.data && IC.data.machines) || [])[0];
+  const driven = !!(m0 && m0.driven);
+  if (!flow || !flow.nodes || !flow.nodes.length) {
+    body.innerHTML = '<p class="flow-note">问答流图为空' +
+      (driven ? '（引擎已驱动但当前无挂起节点）'
+        : ' —— 零轮询机尚未被驱动：服务请求目前由 ServiceDaemon 宿主循环处理' +
+          '（与 ServiceInspireLoop.lan 同构的 C++ 实现），因此问答流图没有常驻节点') +
+      '</p>';
+    return;
+  }
+  const adapted = adaptFlowGraph({ nodes: flow.nodes, edges: flow.edges });
+  // 轮询机合并：PDManager 在册轮询机按绑定节点地址挂到流图节点上
+  const units = (m0 && m0.units) || [];
+  const unitByNode = new Map();
+  for (const u of units) {
+    if (u.node != null && u.node !== 0xFFFFFFFF) unitByNode.set(u.node, u);
+  }
+  for (const n of adapted.nodes) {
+    const u = unitByNode.get(n.addr);
+    if (u) n.machine = u;
+  }
+  const layers = adapted.graphs[0].layers;
+  const maxCol = Math.max(...layers.map((l) => l.length));
+  // 视口模式：canvas 固定占满容器宽，高度按最大列节点数自适应（320~680），
+  // 内容超出视口时由 FlowDraw 初始 fit 缩放显示全图，支持拖动/滚轮缩放/双击复位。
+  // 行距 84 = 节点卡高（带轮询机行 56）+ 间距。
+  const vh = Math.max(320, Math.min(680, 60 + maxCol * 84));
+  // canvas 复用：刷新重绘保留同一元素——事件监听与进行中的拖拽不被打断
+  const canvas = body.querySelector('canvas.qa-flow') || document.createElement('canvas');
+  canvas.className = 'plug-canvas qa-flow';
+  canvas.style.width = '100%';
+  canvas.style.height = vh + 'px';
+  const poolText = m0 && m0.poolEnd != null
+    ? ` · 轮询机池 ${m0.poolLive ?? '—'}/${m0.poolEnd} 在册（空位 ${m0.poolEmpty ?? '—'}）` +
+      ` · 引擎 ${MACHINE_STATE_CN[m0.state] || m0.state} · 在飞 ${m0.inFlight ?? '—'}`
+    : '';
+  body.innerHTML =
+    `<p class="flow-note">来源：<b>${esc(flow.source || '内核 inspect.qflow')}</b> —— ${flow.nodes.length} 映射节点 · ${flow.edges.length} 数据流边` +
+    esc(poolText) +
+    ` · <span class="flow-hint">拖动平移 · 滚轮缩放 · 双击复位</span></p>`;
+  body.appendChild(canvas);
+  // 视图持久化：canvas 每轮重建时恢复拖动/缩放状态（IC.flowView）
+  FlowDraw.draw(canvas, adapted, { dir: 'lr', height: vh + 'px', view: IC.flowView });
+  IC.flowView = canvas.__flowView;
+}
+
+/** ── 05 流图适配（内核快照 · 当前问答流图详情用） ── */
+
+/**
+ * 把后端上报的流图数据适配为 FlowDraw 需要的分层图结构：
+ *   ① 内核直接上报 pol.flowGraph = {graphs:[{layers:[[id]]}], nodes, edges} → 原样使用
+ *   ② 上报扁平 pol.nodes/pol.edges → 按 node.layer/depth 或 BFS 深度分层
+ *   ③ 只有状态计数（当前 mock / 离线快照）→ 返回 null，界面显示占位说明
+ */
+function adaptFlowGraph(pol) {
+  if (pol.flowGraph && pol.flowGraph.graphs) return pol.flowGraph;
+  if (!Array.isArray(pol.nodes) || !pol.nodes.length) return null;
+
+  const raw = pol.nodes;
+  const nodes = raw.map((n, i) => ({
+    id: n.id != null ? n.id : `n${i}`,
+    label: String(n.label || n.name || n.id || `节点${i}`),
+    state: n.state || '',
+    stateText: n.stateText,
+    addr: n.addr,   // QFM 节点地址——轮询机按此键绑定回节点
+  }));
+  const edges = (pol.edges || []).map((e) => ({ from: e.from, to: e.to }));
+
+  // 分层：优先 node.layer/depth，否则从入度 0 节点 BFS 求深度
+  const depth = new Map();
+  const idset = new Set(nodes.map((n) => n.id));
+  raw.forEach((n, i) => {
+    const L = n.layer != null ? n.layer : n.depth;
+    if (L != null) depth.set(nodes[i].id, Number(L));
+  });
+  if (depth.size !== nodes.length) {
+    const indeg = new Map(nodes.map((n) => [n.id, 0]));
+    const adj = new Map(nodes.map((n) => [n.id, []]));
+    edges.forEach((e) => {
+      if (indeg.has(e.to)) indeg.set(e.to, indeg.get(e.to) + 1);
+      if (adj.has(e.from) && idset.has(e.to)) adj.get(e.from).push(e.to);
+    });
+    const queue = nodes.filter((n) => indeg.get(n.id) === 0).map((n) => n.id);
+    queue.forEach((id) => { if (!depth.has(id)) depth.set(id, 0); });
+    for (let h = 0; h < queue.length; h++) {
+      for (const v of adj.get(queue[h])) {
+        const d = depth.get(queue[h]) + 1;
+        if (!depth.has(v) || depth.get(v) < d) { depth.set(v, d); queue.push(v); }
+      }
+    }
+    nodes.forEach((n) => { if (!depth.has(n.id)) depth.set(n.id, 0); });
+  }
+
+  const layers = [];
+  nodes.forEach((n) => { const d = depth.get(n.id); (layers[d] = layers[d] || []).push(n.id); });
+  return {
+    graphs: [{ layers: layers.filter(Boolean) }],
+    nodes,
+    edges,
+    nodeCount: nodes.length,
+    edgeCount: edges.length,
+  };
+}
+
+/* ══════════════════════ 6. 初始化 ══════════════════════ */
+
+document.addEventListener('DOMContentLoaded', async () => {
+  runBoot();
+
+  // 数据源探测（live/offline），完成后进入首个视图（支持 #hash 深链）
+  await DataSource.init();
+  paintSourceBadge(DataSource.mode);
+
+  // 断连降级 / 自动回升：重绘连接徽标并以新数据源重渲当前视图
+  // （DataSource 后台探活只在内部翻转 mode，UI 须订阅后才同步）。
+  DataSource.onModeChange(() => {
+    paintSourceBadge(DataSource.mode);
+    // 回升 live 且工作区已初始化 → 重载插件清单（离线期未拉到的 Node 插件）
+    if (DataSource.mode === 'live' && workspaceReady && window.QAPluginHost) {
+      QAPluginHost.load().catch(() => { });
+    }
+    // 模式切换后所有已渲染视图的数据都已过期：清空渲染记录，
+    // 再次切入时按新数据源重渲；当前视图立即重渲。
+    loadedViews.clear();
+    const cur = document.querySelector('.view.is-active');
+    const name = cur && cur.id.replace(/^view-/, '');
+    if (name && VIEW_RENDERERS[name]) {
+      loadedViews.add(name);
+      VIEW_RENDERERS[name]();
+    }
+  });
+
+  const initial = (location.hash || '').replace(/^#/, '');
+  switchView(VIEW_TITLES[initial] ? initial : 'dashboard');
+
+  // 定时刷新：仪表盘 30s 反映数据变化
+  setInterval(() => { if ($('#view-dashboard').classList.contains('is-active')) renderDashboard(); }, 30000);
+
+  // 导航
+  $$('.nav-item').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+  // 浏览器前进/后退切换视图
+  window.addEventListener('hashchange', () => {
+    const n = (location.hash || '').replace(/^#/, '');
+    if (VIEW_TITLES[n]) switchView(n);
+  });
+
+  // 数字快捷键 1..N 切视图（输入框内不触发）
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+    const k = Number(e.key);
+    const ids = Object.keys(VIEW_TITLES);
+    if (k >= 1 && k <= ids.length) switchView(ids[k - 1]);
+  });
+
+  // 顶栏时钟
+  const clock = () => { $('#clock').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }); };
+  clock();
+  setInterval(clock, 1000);
+});
