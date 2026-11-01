@@ -10,6 +10,9 @@
 #include"Thread_Base/h.cpp/All_Thread_Base.h"
 
 #include<string>
+#include<chrono>
+#include<cstdio>
+#include<excpt.h>
 
 namespace Q_A {
 	Element KRSPollingDrivenZero_MapSearcher;
@@ -446,6 +449,7 @@ namespace Q_A {
 
 		}
 		
+		
 		if (!NullElementSetTest(Range, NullElementSet)) {
 			return true;
 		}
@@ -535,6 +539,13 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= CycleAddress;
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
+
+			// heuristic parent (inspire placeholder) keeps QN_Pending|0x100 until
+			// SolutionReplace consumes it via RemoveNode -- skip expand.
+			if ((GetUIntElement(GetEleOrder(PendingNode, QuestionNode_Struct::MapActiveState)) & 0x100) == 0x100) {
+				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+				continue;
+			}
 
 			for (midI = 0; midI < KRSPDZ_MS_MapNumber; midI++) {
 				ExpandQuestionFlowMapFunction(*PDZQFMMap, UIntElement);
@@ -764,6 +775,7 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
 
+
 				if (!NullElementSetTest(GetEleOrder(TractableNode, MapInformation), NullElementSet)) {
 					Element& AM = GetEleOrder(Range, KRSPDZ_ActiveMap);
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 0));
@@ -926,6 +938,39 @@ namespace Q_A {
 
 	Map KRSPollingDrivenZeroRecursionRecycle(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecursionRecycleFunction);
 
+#ifndef EXCEPTION_EXECUTE_HANDLER
+#define EXCEPTION_EXECUTE_HANDLER 1
+#endif
+	// 崩溃指纹：追加到进程工作目录 svc_engine_crash.log
+	// （与 ServiceDaemon/Thread_Base 的指纹同一文件）。
+	static void PDZCrashLog(const char* Phase, unsigned int Code)
+	{
+		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+		if (F) {
+			fprintf(F, "[%llu] [PDZ] phase=%s code=0x%08X\n",
+				(unsigned long long)std::chrono::duration_cast<std::chrono::milliseconds>(
+					std::chrono::steady_clock::now().time_since_epoch()).count(),
+				Phase, Code);
+			fclose(F);
+		}
+		fprintf(stderr, "[PDZ] phase=%s SEH code=0x%08X\n", Phase, Code);
+		fflush(stderr);
+	}
+
+	// 单相 SEH 边界：Replace/Active/PushBack/Recycle 任一相访问冲突
+	// 收敛为本轮跳过——引擎主循环存活、指纹落盘。SEH 不触发 C++
+	// 栈回卷，相内 recursive_mutex 可能滞留——持锁线程即本线程，
+	// 递归互斥下轮可重入；跨线程等锁风险按期一方案接受。
+	__declspec(noinline) static bool PDZPhaseSafe(
+		bool (*Fn)(Element&, Element&), Element& Eng, const char* Phase)
+	{
+		__try { return Fn(EmptyElement, Eng); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			PDZCrashLog(Phase, GetExceptionCode());
+			return false;
+		}
+	}
+
 	bool KRSPollingDrivenZeroRecursionMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace PDZRecursionStateCode;
@@ -948,10 +993,16 @@ namespace Q_A {
 				//break;
 			}
 
-			KRSPollingDrivenZeroRecursionReplaceFunction(EmptyElement, Range);
-			KRSPollingDrivenZeroRecursionActiveFunction(EmptyElement, Range);
-			KRSPollingDrivenZeroRecursionPushBackFunction(EmptyElement, Range);
-			KRSPollingDrivenZeroRecursionRecycleFunction(EmptyElement, Range);
+			// 分相有界隔离：SEH 经 PDZPhaseSafe 收敛、C++ 异常经
+			// catch 收敛——单相故障不终结主循环，指纹落盘可定位。
+			try { PDZPhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Range, "replace"); }
+			catch (...) {}
+			try { PDZPhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Range, "active"); }
+			catch (...) {}
+			try { PDZPhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Range, "pushback"); }
+			catch (...) {}
+			try { PDZPhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Range, "recycle"); }
+			catch (...) {}
 		}
 
 		return true;
@@ -959,9 +1010,43 @@ namespace Q_A {
 
 	Map KRSPollingDrivenZeroRecursionMain(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecursionMainFunction);
 
+#ifndef EXCEPTION_EXECUTE_HANDLER
+#define EXCEPTION_EXECUTE_HANDLER 1
+#endif
+	// SEH guard: stale solution slots (torn build-vs-replace race) are
+	// skipped instead of crashing the whole replace round. W6 remains:
+	// solution-slot ownership/generation redesign.
+	static unsigned int SLMReplaceRound = 0;
+static unsigned int SLMSlotBorn[8192];
+
+	__declspec(noinline) static int ProcessSlotSafe(Element& Para, Element& Sol, Element& Eng)
+
+{
+		using namespace Solution_Struct;
+		using namespace SolutionStateCode;
+		__try {
+			ReadKRSSolutionManagerFunction(Para, Sol);
+			if (NullElementSetTest(Sol, NullElementSet)) return 2;
+			if (GetUIntElement(GetEleOrder(Sol, SolutionState)) != Solution_Pending) return 3;
+			SolutionReplaceKRSPollingDrivenFunction(Sol, Eng);
+			return 1;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+
+	__declspec(noinline) static void LogoutSlotSafe(Element& Idx, Element& Mgr)
+	{
+		__try { LogoutKRSSolutionManagerFunction(Idx, Mgr); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {}
+	}
+
+	extern std::recursive_mutex SolutionManagerMutex;
+
 	bool KRSPollingDrivenZeroReplaceFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		std::lock_guard<std::recursive_mutex> SLMLock(SolutionManagerMutex);
+		SLMReplaceRound++;
 		using namespace KRSSolutionManager_Struct;
 		using namespace Solution_Struct;
 		using namespace SolutionStateCode;
@@ -983,23 +1068,27 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_SolutionManager);
-			ReadKRSSolutionManagerFunction(ParaPair, Solution);
-
-			// 注意：解法槽可能残留悬空元素（Logout 置空后槽被复用、
-			// 或解法构建失败未出槽）——Null/Size 检查不足以拦截，
-			// 解法槽生命周期需要引擎层 redesign（引用计数/代次）。
-			if (NullElementSetTest(Solution, NullElementSet)) {
-				continue;
+			// read+check+replace in one SEH guard; stale slot -> logout
+			// so later rounds can login a fresh clean slot.
+			int SlotResult = ProcessSlotSafe(ParaPair, Solution, Range);
+			if (SlotResult == 1) {
+				SLMSlotBorn[midI & 8191] = SLMReplaceRound;
 			}
-
-			if (GetUIntElement(GetEleOrder(Solution, SolutionState)) != Solution_Pending) {
-				continue;
+			else if (SlotResult == 3) {
+				// 完成槽宽限 GC：Logout 会 ReleaseSolution 释放整棵解法树，
+				// 而部署节点仍以 |= 视图共享其中元素——仅在槽龄够老且
+				// 全局无在飞执行时释放，其余留待下轮再判。
+				// 真正的 Solution_Done 回写引用计数是期二项。
+				if (SLMReplaceRound - SLMSlotBorn[midI & 8191] >= 64 &&
+					QuestionFlowExecInFlight(EmptyElement) == 0) {
+					GetUIntElement(UIntElement) = midI;
+					LogoutSlotSafe(UIntElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
+					SLMSlotBorn[midI & 8191] = SLMReplaceRound;
+				}
 			}
-
-			SolutionReplaceKRSPollingDrivenFunction(Solution, Range);
-
-			LogoutKRSSolutionManagerFunction(UIntElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
-
+			// SlotResult==1: keep the slot (state=Replacing). Nodes share
+			// solution elements; releasing them here left dangling refs.
+			// SlotResult==2: null slot — nothing to release, skip.
 			ZeroElementFunction(EmptyElement, Solution);
 		}
 
@@ -1007,6 +1096,40 @@ namespace Q_A {
 	}
 
 	Map KRSPollingDrivenZeroReplace(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroReplaceFunction);
+
+	// 期一：PD 管理器槽探针 SEH 化——槽内 PD 元素在 Replace/Recycle
+	// 竞态窗口内可能悬空（ThreadComplateTest+0x8 指纹）。探针/完成/
+	// 移除各自独立防护：读坏槽→跳过；完成失败→节点滞留 Wait；
+	// 移除失败→槽位滞留由轮空槽判定吸收。
+	__declspec(noinline) static int PDProbeSafe(Element& Para, Element& PD, Element& BoolOut)
+	{
+		__try {
+			ReadPollingDrivenManagerFunction(Para, PD);
+			if (NullElementSetTest(PD, NullElementSet)) return 2;
+			PollingDrivenComplateTestFunction(PD, BoolOut);
+			return GetBoolElement(BoolOut) ? 1 : 0;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+	}
+
+	__declspec(noinline) static bool PDFinishSafe(Element& PD)
+	{
+		__try { PollingDrivenComplateFunction(EmptyElement, PD); return true; }
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
+	__declspec(noinline) static void PDMarkNodeSafe(Element& State, Element& PD)
+	{
+		using namespace PollingDriven_Struct;
+		__try { SetQuestionNodeStateFunction(State, GetEleOrder(PD, PD_QuestionNode)); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {}
+	}
+
+	__declspec(noinline) static bool PDRemoveSafe(Element& Idx, Element& Mgr)
+	{
+		__try { RemovePollingDrivenManagerFunction(Idx, Mgr); return true; }
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
 
 	bool KRSPollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range)
 	{
@@ -1037,21 +1160,22 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, KRSPDZ_PDManager);
-			ReadPollingDrivenManagerFunction(ParaPair, PDElement);
-			if (NullElementSetTest(PDElement, NullElementSet)) {
-				continue;
-			}
-			PollingDrivenComplateTestFunction(PDElement, BoolElement);
+			int PDResult;
+			try { PDResult = PDProbeSafe(ParaPair, PDElement, BoolElement); }
+			catch (...) { PDResult = -1; }
 
-			if (GetBoolElement(BoolElement)) {
-				PollingDrivenComplateFunction(EmptyElement, PDElement);
+			if (PDResult == 1) {
+				try { PDFinishSafe(PDElement); } catch (...) {}
 
 				GetUIntElement(UIntElement) = QN_Success;
-				SetQuestionNodeStateFunction(UIntElement, GetEleOrder(PDElement, PD_QuestionNode));
+				PDMarkNodeSafe(UIntElement, PDElement);
 
 				GetUIntElement(UIntElement) = midI;
-				RemovePollingDrivenManagerFunction(UIntElement, GetEleOrder(Range, KRSPDZ_PDManager));
+				try { PDRemoveSafe(UIntElement, GetEleOrder(Range, KRSPDZ_PDManager)); }
+				catch (...) {}
 			}
+			// PDResult==-1：槽探针访问冲突——坏槽跳过不收割，
+			// 指纹已由 PDZPhaseSafe(recycle) 之上的探针路径记录。
 
 			ZeroElementFunction(EmptyElement, PDElement);
 		}

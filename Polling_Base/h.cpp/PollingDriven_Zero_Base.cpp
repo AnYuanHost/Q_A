@@ -864,6 +864,11 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= CycleAddress;
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
+			if ((GetUIntElement(GetEleOrder(PendingNode, MapActiveState)) & 0x100) == 0x100) {
+				ZeroElementFunction(EmptyElement, PendingNode);
+				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+				continue;
+			}
 
 			NodeLastAddress = GetUIntElement(GetEleOrder(PendingNode, LastAddress));
 			NodeNextAddress = GetUIntElement(GetEleOrder(PendingNode, NextAddress));

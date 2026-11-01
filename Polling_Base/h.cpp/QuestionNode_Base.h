@@ -43,6 +43,7 @@ namespace Q_A {
 		constexpr unsigned int QN_TraUntractable	= 7;
 
 		constexpr unsigned int QN_Parallel			= 0x8;
+		constexpr unsigned int QN_Inspire			= 0x100;
 	}
 
 	bool SetQuestionNodeStateFunction(Element& Domain, Element& Range);

@@ -141,10 +141,14 @@ namespace {
 
 	unsigned long gEngineCrashCode = 0;
 	void* gEngineCrashAddr = nullptr;
+	// 引擎代次：Prepare/Redeploy 各 +1——崩溃指纹按代次归因，
+	// 区分"部署瞬间崩"与"驱动中后期崩"。
+	unsigned int gEngineGeneration = 0;
 
 	int SvcEngineFilter(unsigned int Code, void* Info)
 	{
 		gEngineCrashCode = Code;
+		char SymLine[300] = "";
 		if (Info) {
 			EXCEPTION_POINTERS* EP = (EXCEPTION_POINTERS*)Info;
 			gEngineCrashAddr = (void*)EP->ExceptionRecord->ExceptionAddress;
@@ -162,11 +166,21 @@ namespace {
 				DWORD64 Disp = 0;
 				if (SymFromAddr(HP, (DWORD64)gEngineCrashAddr, &Disp, Sym)) {
 					fprintf(stderr, "[ENG] crash at %s+0x%llx\n", Sym->Name, Disp);
+					snprintf(SymLine, sizeof(SymLine), "%s+0x%llx",
+						Sym->Name, (unsigned long long)Disp);
 				}
 				CONTEXT* Ctx = EP->ContextRecord;
 				fprintf(stderr, "[ENG] rsp=%p rbx=%p rdi=%p\n",
 					(void*)Ctx->Rsp, (void*)Ctx->Rbx, (void*)Ctx->Rdi);
 			}
+		}
+		// 期一指纹落盘：{tick, gen, code, addr, sym} → svc_engine_crash.log
+		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+		if (F) {
+			fprintf(F, "[%llu] [ENG] gen=%u code=0x%08X addr=%p %s\n",
+				(unsigned long long)GetTickCount64(), gEngineGeneration,
+				Code, gEngineCrashAddr, SymLine);
+			fclose(F);
 		}
 		return EXCEPTION_EXECUTE_HANDLER;
 	}
@@ -235,6 +249,7 @@ namespace {
 			gSvcEngine &= NewEngine;
 			gSvcEngineP = &gSvcEngine;
 			gEngineDriven = true;
+			gEngineGeneration++;
 			Ok = true;
 			fprintf(stderr, "[ENG] loop redeployed\n");
 			fflush(stderr);
@@ -2298,6 +2313,7 @@ namespace Q_A {
 					gSvcEngine |= GetEleOrder(PrepDomain, 1);
 					gSvcEngineP = &gSvcEngine;
 					gEngineDriven = true;
+					gEngineGeneration++;
 					std::thread EngineThread([]() {
 						RunSvcEngineGuarded();
 					});

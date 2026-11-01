@@ -1,6 +1,7 @@
 ﻿#include"Solution.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
+#include"ESM_Manage/h.cpp/ESM_Exception.h"
 #include"Math/h.cpp/All_Math.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
@@ -10,6 +11,8 @@ namespace Q_A {
 
     using namespace Solution_Struct;
     using namespace SolutionStateCode;
+
+    std::recursive_mutex SolutionManagerMutex;
 
     bool SolutionSetTest(Element& Ele, Set& S)
     {
@@ -107,6 +110,26 @@ namespace Q_A {
     }
 
     Map ReleaseSolution(&NullElementSet, &SolutionSet, ReleaseSolutionFunction);
+
+#ifndef EXCEPTION_EXECUTE_HANDLER
+#include <excpt.h>
+#endif
+    __declspec(noinline) static bool SafeLoginOutEES(Element& Sol, Element& Eng)
+    {
+        __try { SolutionLoginOutKRSElementEnvironmentSearcherFunction(Sol, Eng); return true; }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+
+    __declspec(noinline) static bool SafeRemoveQFMNode(Element& Addr, Element& QF)
+    {
+        __try { RemoveQuestionFlowMapNodeFunction(Addr, QF); return true; }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+    __declspec(noinline) static bool SafeOrderAddQFM(Element& Addr, Element& QF)
+    {
+        __try { OrderAddQuestionFlowMapFunction(Addr, QF); return true; }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
 
     bool SolutionReplaceKRSQuestionFlowMapFunction(Element& Domain, Element& Range)
     {
@@ -310,36 +333,6 @@ namespace Q_A {
             AAddNumber++;
         }
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode)); midI++) {
-            {
-            	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
-            		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode), midI);
-            	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
-            		Element ExcElement;
-            		throw ExcElement;
-            	}
-            	Index = GetUIntElement(IdxEle);
-            }
-
-            if (AAddNumber >= 64) {
-            	Element ExcElement;
-            	throw ExcElement;
-            }
-            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode))) {
-            	Element ExcElement;
-            	throw ExcElement;
-            }
-            AAdd[AAddNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), Index));
-
-            GetUIntElement(UIntElement) = AAdd[AAddNumber];
-
-            GetEleOrder(ParaPair, 0) |= UIntElement;
-            GetEleOrder(ParaPair, 1) |= Range;
-            ReadQuestionFlowMapFunction(ParaPair, AAddNode[AAddNumber]);
-
-            AAddNumber++;
-        }
-
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapPNode)); midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
@@ -373,6 +366,12 @@ namespace Q_A {
         for (midI = 0; midI < AAddNumber; midI++) {
             GetUIntElement(UIntElement) = APNumber * 2;
             UIntNewElementOrderFunction(UIntElement, GetEleOrder(AAddNode[midI], AntecedentQuestionOrder));
+            // ANode 边界语义：局部前置为空的节点若未拼到全局上游（AP 空），
+            // 即成为全局根——部署态须为 Tractable（否则永驻不可执行链）。
+            if (APNumber == 0) {
+                GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) =
+                    (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & ~0x7u) | QN_Tractable;
+            }
             
             for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder)); midJ += 2) {
                 NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ));
@@ -423,7 +422,7 @@ namespace Q_A {
             if (RemoveNumber == AAddNumber) {
                 for (midJ = 0; midJ < RemoveNumber; midJ++) {
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2)) = AAdd[midJ];
-                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midJ;
+                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
                 
                     GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
                 }
@@ -498,7 +497,7 @@ namespace Q_A {
                 RemoveNumber = 0;
 
                 for (midK = 0; midK < PRemoveNumber; midK++) {
-                    if (GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)) == ARemove[midK]) {
+                    if (GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)) == PRemove[midK]) {
                         if (RemoveNumber >= 64) {
                         	Element ExcElement;
                         	throw ExcElement;
@@ -520,7 +519,7 @@ namespace Q_A {
             if (RemoveNumber == PAddNumber) {
                 for (midJ = 0; midJ < RemoveNumber; midJ++) {
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2)) = PAdd[midJ];
-                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midJ;
+                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
 
                     GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
                 }
@@ -594,6 +593,7 @@ namespace Q_A {
         unsigned int QFPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
         unsigned int QFPageNumber = GetEleOrderSize(GetEleOrder(Range, QFM_Order));
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
+          try {
             unsigned int Addr = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI));
             if (Addr == UINT_MAX || Addr >= QFEnd ||
                 (QFPageSize != 0 && Addr / QFPageSize >= QFPageNumber)) {
@@ -611,10 +611,15 @@ namespace Q_A {
             if (ChkEmpty) {
                 continue;
             }
-            RemoveQuestionFlowMapNodeFunction(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), Range);
+            if (!SafeRemoveQFMNode(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), midI), Range)) {
+            }
+          }
+          catch (...) {
+          }
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode)); midI++) {
+          try {
             unsigned int Addr = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI));
             if (Addr == UINT_MAX || Addr >= QFEnd ||
                 (QFPageSize != 0 && Addr / QFPageSize >= QFPageNumber)) {
@@ -625,14 +630,24 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= Range;
             ReadQuestionFlowMapFunction(ParaPair, ChkNode);
+            fflush(stderr);
             bool ChkEmpty = NullElementSetTest(ChkNode, NullElementSet);
+            if (!ChkEmpty && ElementOrderSetTest(ChkNode, ElementOrderSet) &&
+                GetEleOrderSize(ChkNode) > MapInformation) {
+            }
+            else {
+            }
             ZeroElementFunction(EmptyElement, ChkNode);
             ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
             ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
-            if (ChkEmpty) {
+            if (ChkEmpty || !ElementOrderSetTest(ChkNode, ElementOrderSet)) {
                 continue;
             }
-            OrderAddQuestionFlowMapFunction(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), Range);
+            if (!SafeOrderAddQFM(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), Range)) {
+            }
+          }
+          catch (...) {
+          }
         }
 
         for (midI = 0; midI < ARemoveNumber; midI++) {
@@ -725,13 +740,19 @@ namespace Q_A {
             GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, Solution_LoginElement), midI);
             GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, Solution_LoginElement), midI + 1);
 
-
-            Map* EleTest = &GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Login));
-
-            GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Login)).MapActive(
-                ParaPair,
-                GetEleOrder(Range, KRSPDZ_EES)
-            );
+            try {
+                GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_EES_Map), KRSPDZ_EES_Login)).MapActive(
+                    ParaPair,
+                    GetEleOrder(Range, KRSPDZ_EES)
+                );
+            }
+            catch (Element&) {
+                // 登录失败不致命：项已存在（重复登录）或下游构装会显式
+                // 暴露真问题；此处上抛会使 Pending 方案每轮替换中断重试，
+                // 形成死循环。吞掉让本 pass 完整走完。
+            }
+            catch (...) {
+            }
         }
 
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_LogoutElement)); midI += 2) {

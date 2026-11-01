@@ -4,6 +4,7 @@
 #include"Math/h.cpp/All_Math.h"
 #include"Solution/h.cpp/Solution.h"
 #include<unordered_map>
+#include<atomic>
 #include<cstdio>
 #include<cstring>
 
@@ -15,8 +16,15 @@ namespace Q_A {
 
 	static std::unordered_map<char*, unsigned int> QuestionFlowExecCountMap;
 
+	// 期一修复：Enter 侧以节点 RangeTree 缓冲为键（每 PD 唯一），
+	// InFlight 查询侧以引擎元素为键——键不匹配致引擎级在飞计数
+	// 恒为 0，排空门/静默收尾形同虚设。改为进程级原子计数（跨
+	// 引擎保守合并）；引擎级分桶待期二所有权协议落地后恢复。
+	static std::atomic<unsigned int> QuestionFlowGlobalInFlight(0);
+
 	void QuestionFlowExecEnter(Element& Engine)
 	{
+		QuestionFlowGlobalInFlight++;
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (Engine.KeySpace != nullptr) {
 			QuestionFlowExecCountMap[Engine.KeySpace]++;
@@ -25,6 +33,9 @@ namespace Q_A {
 
 	void QuestionFlowExecLeave(Element& Engine)
 	{
+		if (QuestionFlowGlobalInFlight > 0) {
+			QuestionFlowGlobalInFlight--;
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (Engine.KeySpace != nullptr &&
 			QuestionFlowExecCountMap[Engine.KeySpace] > 0) {
@@ -34,11 +45,7 @@ namespace Q_A {
 
 	unsigned int QuestionFlowExecInFlight(Element& Engine)
 	{
-		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		if (Engine.KeySpace == nullptr) {
-			return 0;
-		}
-		return QuestionFlowExecCountMap[Engine.KeySpace];
+		return QuestionFlowGlobalInFlight;
 	}
 
 	static std::unordered_map<char*, bool> QuestionFlowQuiesceMap;
@@ -1091,7 +1098,7 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE));
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
-				ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
 
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
@@ -1120,7 +1127,7 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE));
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
-				ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
 
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
@@ -1150,7 +1157,7 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE));
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
-				ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
 
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
