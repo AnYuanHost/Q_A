@@ -2719,6 +2719,327 @@ namespace Q_A {
 
 	Map BootstrapAttachInspireDictionaries(&ElementOrderSet, &NullElementSet, BootstrapAttachInspireDictionariesFunction);
 
+	// ===== 筛选辅助库一站式 Inspire BSDM 提交：BootstrapAttachInspireSolutions =====
+	// Domain = {CoreKRSD, EntrySI, DictObjSI(SI), EES}
+	static const char* FilterSegFolder(unsigned int Seg)
+	{
+		switch (Seg & 0xFFFF0000u) {
+		case 0x10000: return "KRS_Base";
+		case 0x20000: return "Bootstrap_KRS";
+		case 0x70000: return "Constant_KRS";
+		case 0x80000: return "Service_KRS";
+		case 0x90000: return "Context_KRS";
+		case 0xA0000: return "Workshop_KRS";
+		case 0xB0000: return "Assist_KRS";
+		case 0x250000: return "Filter_KRS";
+		}
+		return nullptr;
+	}
+
+	bool BootstrapAttachInspireSolutionsFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		using namespace SolutionMatchInformationManagerDictionaries_Struct;
+		using namespace SolutionMatchInformationManager_Struct;
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLanguageNodeOrder_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+
+		if (NullElementSetTest(Range, NullElementSet)) {
+			NewUIntElementFunction(EmptyElement, Range);
+		}
+		GetUIntElement(Range) = 0;
+
+		using namespace KRSPollingDrivenZero_Struct;
+		Element& Engine = GetEleOrder(Domain, 0);
+		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
+		Element Ctx0, CoreKRSD, EntrySI, DictObjSI;
+		GetUIntElement(UIntElement) = 0;
+		UIntToSuperIndexFunction(UIntElement, Ctx0);
+		Element _8b;
+		New8BitElementFunction(EmptyElement, _8b);
+		Get8BitElement(_8b) = SubEES_8Bit_Code::Quote_CoreKRSDictionaries;
+		{
+			Element P3;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, P3);
+			GetEleOrder(P3, 0) |= Ctx0;
+			GetEleOrder(P3, 1) |= _8b;
+			GetEleOrder(P3, 2) |= EES;
+			ZeroElementFunction(EmptyElement, CoreKRSD);
+			try {
+				ReadElementEnvironmentSearcherFunction(P3, CoreKRSD);
+			}
+			catch (...) { ZeroElementFunction(EmptyElement, CoreKRSD); }
+			ReleaseElementFunction(EmptyElement, P3);
+		}
+		ReleaseElementFunction(EmptyElement, _8b);
+		ReleaseElementFunction(EmptyElement, Ctx0);
+		GetUIntElement(UIntElement) = 66050;
+		UIntToSuperIndexFunction(UIntElement, EntrySI);
+		GetUIntElement(UIntElement) = 0x258100;
+		UIntToSuperIndexFunction(UIntElement, DictObjSI);
+
+		unsigned int LibOffset;
+		SuperIndexToUIntFunction(DictObjSI, UIntElement);
+		LibOffset = GetUIntElement(UIntElement) & 0xFFFF0000u;
+		const char* SegFolder = FilterSegFolder(LibOffset);
+		if (SegFolder == nullptr) {
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+		std::string Folder = std::string("..\\..\\KRS\\") + SegFolder + "\\";
+
+		// 登记项 -> 语境/基础信息。
+		Element CtxSI, BaseInfoSI;
+		ZeroElementFunction(EmptyElement, CtxSI);
+		ZeroElementFunction(EmptyElement, BaseInfoSI);
+		GetEleOrder(ParaPair, 0) |= EntrySI;
+		GetEleOrder(ParaPair, 1) |= CoreKRSD;
+		ReadCoreKRSDictionariesContextFunction(ParaPair, CtxSI);
+		ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI);
+		if (NullElementSetTest(CtxSI, NullElementSet) ||
+			NullElementSetTest(BaseInfoSI, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, BaseInfoSI);
+			ReleaseElementFunction(EmptyElement, CtxSI);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
+		// SMIMD 组装：档案槽 offset+40..47 逐一探测。
+		Element SMIMD;
+		NewSolutionMatchInformationManagerDictionariesFunction(EmptyElement, SMIMD);
+		std::vector<Element> KeepSLM;
+		unsigned int Attached = 0;
+
+		for (unsigned int Slot = 40; Slot <= 47; Slot++) {
+			unsigned int ArchSI = LibOffset + Slot;
+			Element SLM;
+			ZeroElementFunction(EmptyElement, SLM);
+			bool Loaded = false;
+			try {
+				Loaded = SolutionArchiveReadFromFolder(Folder, LibOffset, ArchSI, SLM);
+			}
+			catch (...) { Loaded = false; }
+			if (!Loaded) { continue; }
+
+			Element& FirstMap = GetEleOrder(SLM, SL_FirstMap);
+			if (GetUIntElement(GetEleOrder(GetEleOrder(
+				FirstMap, SLNO_Parameter), SLNO_End)) != 1) {
+				ReleaseElementFunction(EmptyElement, SLM);
+				continue;
+			}
+
+			Element SMIM, SMIO, SMIOCopy, Lvl;
+			NewSolutionMatchInformationManagerFunction(EmptyElement, SMIM);
+			SetSMIMSolutionManagerFunction(SLM, SMIM);
+			SolutionNodeOrderCalculateMatchInformationOrderFunction(FirstMap, SMIO);
+			CopyElementFunction(SMIO, SMIOCopy);
+			GetUIntElement(UIntElement) = 1;
+			UIntNewElementOrderFunction(UIntElement, Lvl);
+			GetEleOrder(Lvl, 0) &= SMIOCopy;
+			SetSMIMLevelInformationFunction(Lvl, SMIM);
+			ReleaseElementFunction(EmptyElement, Lvl);
+			SetSMIMFirstLevelInformationFunction(SMIO, SMIM);
+
+			Element ArchSIEle;
+			GetUIntElement(UIntElement) = ArchSI;
+			UIntToSuperIndexFunction(UIntElement, ArchSIEle);
+			bool PutOk = false;
+			try {
+				LoginSolutionMatchInformationManagerDictionariesFunction(ArchSIEle, SMIMD);
+				Element AddrE;
+				GetEleOrder(ParaPair, 0) |= ArchSIEle;
+				GetEleOrder(ParaPair, 1) |= SMIMD;
+				SelectSolutionMatchInformationManagerDictionariesFunction(ParaPair, AddrE);
+				Element PutDom;
+				GetUIntElement(UIntElement) = 2;
+				UIntNewElementOrderFunction(UIntElement, PutDom);
+				GetEleOrder(PutDom, 0) &= AddrE;
+				GetEleOrder(PutDom, 1) &= SMIM;
+				PutSolutionMatchInformationManagerDictionariesFunction(PutDom, SMIMD);
+				ReleaseElementFunction(EmptyElement, PutDom);
+				PutOk = true;
+			}
+			catch (...) {
+				ReleaseSolutionMatchInformationManagerFunction(EmptyElement, SMIM);
+			}
+			ReleaseElementFunction(EmptyElement, ArchSIEle);
+			if (PutOk) {
+				KeepSLM.push_back(SLM);
+				Attached++;
+			}
+			else {
+				ReleaseElementFunction(EmptyElement, SLM);
+			}
+		}
+
+		// 提交：写字典对象+基础信息序偶。
+		if (Attached != 0) {
+			Element AttachDom, NullR;
+			GetUIntElement(UIntElement) = 5;
+			UIntNewElementOrderFunction(UIntElement, AttachDom);
+			GetEleOrder(AttachDom, 0) |= CtxSI;
+			GetEleOrder(AttachDom, 1) |= BaseInfoSI;
+			GetEleOrder(AttachDom, 2) |= DictObjSI;
+			GetEleOrder(AttachDom, 3) |= SMIMD;
+			GetEleOrder(AttachDom, 4) |= EES;
+			ZeroElementFunction(EmptyElement, NullR);
+			try {
+				BootstrapAttachInspireDictionariesFunction(AttachDom, NullR);
+			}
+			catch (...) {}
+			ReleaseElementFunction(EmptyElement, AttachDom);
+
+			// 依赖补登：本库 -> 自举构建知识库（入口 65595）。
+			Element BootSI;
+			GetUIntElement(UIntElement) = 65595;
+			UIntToSuperIndexFunction(UIntElement, BootSI);
+			try {
+				GetEleOrder(ParaPair, 0) |= EntrySI;
+				GetEleOrder(ParaPair, 1) |= BootSI;
+				LoginCoreKRSDependFunction(ParaPair, CoreKRSD);
+			}
+			catch (...) {}
+			ReleaseElementFunction(EmptyElement, BootSI);
+
+			// FilterSelect 键项：{SI(0xFF00), SI(DictObjSI+1), 流"FilterSelect"}。
+			{
+				Element CtxFF, KeySI, KeyStr, KeyStream, PostDom;
+				GetUIntElement(UIntElement) = 0xFF00;
+				UIntToSuperIndexFunction(UIntElement, CtxFF);
+				CopyElementFunction(DictObjSI, KeyStr);
+				Element KeyUInt;
+				SuperIndexToUIntFunction(KeyStr, KeyUInt);
+				GetUIntElement(KeyUInt) += 1;
+				UIntToSuperIndexFunction(KeyUInt, KeySI);
+				ReleaseElementFunction(EmptyElement, KeyUInt);
+				ReleaseElementFunction(EmptyElement, KeyStr);
+				{
+					Element Str;
+					NewStringFunction(EmptyElement, Str);
+					GetStringElement(Str) = "FilterSelect";
+					StringToStreamFunction(Str, KeyStream);
+					ReleaseStringFunction(EmptyElement, Str);
+				}
+				GetUIntElement(UIntElement) = 3;
+				UIntNewElementOrderFunction(UIntElement, PostDom);
+				GetEleOrder(PostDom, 0) |= CtxFF;
+				GetEleOrder(PostDom, 1) |= KeySI;
+				GetEleOrder(PostDom, 2) |= KeyStream;
+				try {
+					PutElementEnvironmentSearcherFunction(PostDom, EES);
+				}
+				catch (...) {}
+				ZeroElementFunction(EmptyElement, GetEleOrder(PostDom, 2));
+				ReleaseElementFunction(EmptyElement, PostDom);
+				ReleaseElementFunction(EmptyElement, KeySI);
+				ReleaseElementFunction(EmptyElement, CtxFF);
+			}
+		}
+
+		GetUIntElement(Range) = Attached;
+
+		for (auto& S : KeepSLM) {
+			ReleaseElementFunction(EmptyElement, S);
+		}
+		ReleaseSolutionMatchInformationManagerDictionariesFunction(EmptyElement, SMIMD);
+		ReleaseElementFunction(EmptyElement, BaseInfoSI);
+		ReleaseElementFunction(EmptyElement, CtxSI);
+		ReleaseElementFunction(EmptyElement, DictObjSI);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		ReleaseElementFunction(EmptyElement, CoreKRSD);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
+
+	// ===== 筛选调控原语：FilterApplyAllowLoad =====
+	// Domain = {BSDM, DictObjSI(SI 页键), Mode(UInt)}
+	//   定位 BSDM_Order 中键==DictObjSI 的页，取其活 BEPD 字典逐条目写 AllowLoad：
+	//   Mode 0=仅首条放行，1=全部放行，2=全部关闭。Range = UInt 处理条目数。
+	//   字典条目初始应 AllowLoad=false（分支候选零命中起步），本原语放行所选。
+	bool FilterApplyAllowLoadFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		using namespace BootstrapSolutionDictionariesManager_Struct;
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolE;
+		NewBoolElementFunction(EmptyElement, BoolE);
+
+		if (NullElementSetTest(Range, NullElementSet)) {
+			NewUIntElementFunction(EmptyElement, Range);
+		}
+		GetUIntElement(Range) = 0;
+
+		Element& BSDM = GetEleOrder(Domain, 0);
+		Element& DictSI = GetEleOrder(Domain, 1);
+		unsigned int Mode = GetUIntElement(GetEleOrder(Domain, 2));
+
+		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(
+			BSDM, BSDM_Parameter), BSDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(
+			BSDM, BSDM_Parameter), BSDM_PageSize));
+
+		unsigned int Touched = 0;
+		for (unsigned int P = 0; P < PageEnd; P++) {
+			Element& Page = GetEleOrder(GetEleOrder(
+				BSDM, BSDM_Order), P / PageSize);
+			Element& PgDict = GetEleOrder(Page,
+				(P % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
+			Element& PgKey = GetEleOrder(Page,
+				(P % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+			if (NullElementSetTest(PgKey, NullElementSet)) continue;
+			GetEleOrder(ParaPair, 0) |= PgKey;
+			GetEleOrder(ParaPair, 1) |= DictSI;
+			ElementEqualFunction(ParaPair, BoolE);
+			if (!GetBoolElement(BoolE)) continue;
+			if (!BootstrapEmptyParentDictionariesTest(PgDict,
+				BootstrapEmptyParentDictionaries)) {
+				break;
+			}
+			// BEPD_Order 平铺：End 条目 × {SI, AllowLoad, Info}。
+			unsigned int EEnd = GetUIntElement(GetEleOrder(GetEleOrder(
+				PgDict, BEPD_Parameter), BEPD_End));
+			unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
+				PgDict, BEPD_Parameter), BEPD_PageSize));
+			for (unsigned int I = 0; I < EEnd; I++) {
+				Element& EPage = GetEleOrder(GetEleOrder(
+					PgDict, BEPD_Order), I / EPg);
+				Element& Flag = GetEleOrder(EPage,
+					(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+				if (NullElementSetTest(Flag, NullElementSet) ||
+					Flag.Size == 0) {
+					continue;
+				}
+				bool On = (Mode == 1) || (Mode == 0 && Touched == 0);
+				GetBoolElement(Flag) = On;
+				Touched++;
+			}
+			break;
+		}
+
+		GetUIntElement(Range) = Touched;
+		ReleaseElementFunction(EmptyElement, BoolE);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
+	Map FilterApplyAllowLoad(&ElementOrderSet, &UIntSet, FilterApplyAllowLoadFunction);	Map BootstrapAttachInspireSolutions(&ElementOrderSet, &UIntSet, BootstrapAttachInspireSolutionsFunction);
+
 	// 探测目标超索引挂载于哪个 EES 语境（遍历 SubEES 序，跳过系统 8Bit
 	// 子检索器——SI=0 为映射布局非对象检索）。命中输出该语境超索引元素。
 	static bool BootstrapProbeContextForSI(Element& TargetSuperIndex, Element& EES,
@@ -5232,6 +5553,8 @@ namespace Q_A {
 		{ "SetBootstrapEmptyParentAllowLoad", &SetBootstrapEmptyParentAllowLoad },
 		{ "GetBEPDDictionariesMap", &GetBEPDDictionariesMap },
 		{ "GetSMIMDDictionariesMap", &GetSMIMDDictionariesMap },
+	{ "BootstrapAttachInspireSolutions", &BootstrapAttachInspireSolutions },
+	{ "FilterApplyAllowLoad", &FilterApplyAllowLoad },
 		{ "BootstrapInspireWindDown", &BootstrapInspireWindDown },
 		{ "BootstrapWaitInspireDrain", &BootstrapWaitInspireDrain },
 		{ "BootstrapSetEngineExit", &BootstrapSetEngineExit },

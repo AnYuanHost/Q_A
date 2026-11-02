@@ -2047,6 +2047,7 @@ namespace Q_A {
 		case 0x90000: return "..\\..\\KRS\\Context_KRS\\";
 		case 0xA0000: return "..\\..\\KRS\\Workshop_KRS\\";
 		case 0xB0000: return "..\\..\\KRS\\Assist_KRS\\";
+		case 0x250000: return "..\\..\\KRS\\Filter_KRS\\";
 		}
 		// static-table miss: user-lib segment -> folder via the mount-time
 		// folder dictionaries ([offset,+0xFFFF] -> folder, same source as SvcWsLibInfo).

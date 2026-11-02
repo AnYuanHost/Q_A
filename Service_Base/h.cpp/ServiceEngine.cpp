@@ -939,6 +939,7 @@ namespace Q_A {
 		case 0x90000: return "Context_KRS";
 		case 0xA0000: return "Workshop_KRS";
 		case 0xB0000: return "Assist_KRS";
+		case 0x250000: return "Filter_KRS";
 		}
 		return nullptr;
 	}
