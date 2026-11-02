@@ -2947,6 +2947,18 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
+		// Empty/short node-order guard (damaged archive first-map): bail out
+		// before dereferencing Range[SLNO_Parameter][SLNO_End].
+		bool StructOk = ElementOrderSetTest(Range, ElementOrderSet) &&
+			GetEleOrderSize(Range) > SLNO_Parameter &&
+			ElementOrderSetTest(GetEleOrder(Range, SLNO_Parameter), ElementOrderSet) &&
+			GetEleOrderSize(GetEleOrder(Range, SLNO_Parameter)) > SLNO_End;
+		if (!StructOk) {
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_End));
 
 		unsigned int midI, midJ;
@@ -3037,11 +3049,28 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
+		// Empty/short node-order guard: bail before Range[Parameter][End] deref.
+		bool StructOk = ElementOrderSetTest(Range, ElementOrderSet) &&
+			GetEleOrderSize(Range) > SLNO_Parameter &&
+			ElementOrderSetTest(GetEleOrder(Range, SLNO_Parameter), ElementOrderSet) &&
+			GetEleOrderSize(GetEleOrder(Range, SLNO_Parameter)) > SLNO_End;
+		if (!StructOk) {
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_End));
 
 		unsigned int midI;
 
 		Element Node;
+
+		// State stream may be absent/short on damaged archives - clamp to
+		// available uint count and skip unreadable nodes (null KeySpace guard).
+		unsigned int Avail = (Domain.KeySpace != nullptr) ?
+			Domain.Size / sizeof(unsigned int) : 0;
+		if (End > Avail) End = Avail;
 
 		for (midI = 0; midI < End; midI++) {
 			GetUIntElement(UIntElement) = midI;
@@ -3049,7 +3078,9 @@ namespace Q_A {
 			GetEleOrder(ParaOrder, 1) |= Range;
 			ReadSolutionLanguageNodeOrderFunction(ParaOrder, Node);
 
-			GetUIntElement(GetEleOrder(Node, MapActiveState)) = ((unsigned int*)Domain.KeySpace)[midI];
+			if (Node.KeySpace != nullptr) {
+				GetUIntElement(GetEleOrder(Node, MapActiveState)) = ((unsigned int*)Domain.KeySpace)[midI];
+			}
 
 			ZeroElementFunction(EmptyElement, Node);
 		}

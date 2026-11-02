@@ -8,6 +8,9 @@
 #include<string>
 #include<cstring>
 #include<fstream>
+#include<share.h>
+#include<io.h>
+#include<fcntl.h>
 
 namespace {
 	using namespace Q_A;
@@ -88,7 +91,7 @@ int main(int argc, char** argv)
 		if (strcmp(argv[I], "--sandbox") == 0) SandboxMode = true;
 	}
 	for (int I = 1; I < argc; I++) {
-		if (strcmp(argv[I], "--daemon") == 0) return Q_A::ServiceDaemonMain(SandboxMode);
+		if (strcmp(argv[I], "--daemon") == 0) { FILE* _DF = _fsopen("daemon_err.log", "a", _SH_DENYNO); if (_DF) { _dup2(_fileno(_DF), _fileno(stderr)); } return Q_A::ServiceDaemonMain(SandboxMode); }
 	}
 
 	std::cout << std::unitbuf;

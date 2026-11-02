@@ -321,6 +321,8 @@ namespace Q_A {
 	bool BootstrapAttachInspireDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map BootstrapAttachInspireDictionaries;
+	extern Map BootstrapAttachInspireSolutions;
+	extern Map FilterApplyAllowLoad;
 
 	namespace BootstrapSDMLoginoutDictionaries_Struct {
 		constexpr unsigned int BSDMLD_Order			= 0;

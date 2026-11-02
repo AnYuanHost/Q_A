@@ -1,4 +1,8 @@
 {
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
 }
 {
 	BootstrapAttachInspireSolutions

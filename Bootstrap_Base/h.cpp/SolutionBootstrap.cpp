@@ -1,4 +1,5 @@
-﻿#include"SolutionBootstrap.h"
+﻿#include<excpt.h>
+#include"SolutionBootstrap.h"
 #include"SolutionMatch.h"
 #include"SolutionMatchTest.h"
 #include"BootstrapIntentionalitySuperIndex.h"
@@ -2348,6 +2349,19 @@ namespace Q_A {
 
 	static bool BootstrapEnsureInspireContext(Element& EES, Element& InspireDictionaries);
 
+	// SEH wrapper: isolate per-entry access violations so one damaged
+	// library dictionary cannot abort the whole load pass. The wrapper
+	// function itself owns no unwinding C++ objects so __try is legal.
+	static bool BootstrapReadInspireDictionariesSEH(Element& Domain, Element& Range)
+	{
+		__try {
+			return BootstrapReadInspireDictionariesFunction(Domain, Range);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
 	bool BootstrapLoadInspireDictionariesFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -2375,8 +2389,11 @@ namespace Q_A {
 
 		// 确保字典管理语境存在并取回 Inspire BSDM 本体视图（幂等）。
 		Element InspireDictionaries;
+		fprintf(stderr, "[PREP-L] s1a ensure-ctx\n"); fflush(stderr);
 		BootstrapEnsureInspireContext(GetEleOrder(Domain, BLID_EES),
 			InspireDictionaries);
+		fprintf(stderr, "[PREP-L] s1b ctx-done null=%d\n",
+			NullElementSetTest(InspireDictionaries, NullElementSet)?1:0); fflush(stderr);
 
 		Element ReadDomain;
 		GetUIntElement(UIntElement) = BRID_OrderSize;
@@ -2399,8 +2416,15 @@ namespace Q_A {
 			GetEleOrder(ReadDomain, BRID_ContextSuperIndex) |= ContextSI;
 			GetEleOrder(ReadDomain, BRID_BaseInformationSI) |= BaseInfoSI;
 
+			fprintf(stderr, "[PREP-L] entry=%u ctx-null=%d base-null=%d\n", midI,
+				NullElementSetTest(ContextSI, NullElementSet)?1:0,
+				NullElementSetTest(BaseInfoSI, NullElementSet)?1:0); fflush(stderr);
 			try {
-				BootstrapReadInspireDictionariesFunction(ReadDomain, LoadCount);
+				if (!BootstrapReadInspireDictionariesSEH(ReadDomain, LoadCount)) {
+					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_ContextSuperIndex));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_BaseInformationSI));
+					continue;
+				}
 			}
 			catch (Element&) {
 				ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_ContextSuperIndex));
@@ -2719,6 +2743,19 @@ namespace Q_A {
 
 	Map BootstrapAttachInspireDictionaries(&ElementOrderSet, &NullElementSet, BootstrapAttachInspireDictionariesFunction);
 
+	// SEH wrappers for archive-decode downstream calls: a damaged archive
+	// entry must not take the attach pass down with it.
+	static bool CalcMIOrderSEH(Element& Domain, Element& Range)
+	{
+		__try {
+			SolutionNodeOrderCalculateMatchInformationOrderFunction(Domain, Range);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
 	// ===== 筛选辅助库一站式 Inspire BSDM 提交：BootstrapAttachInspireSolutions =====
 	// Domain = {CoreKRSD, EntrySI, DictObjSI(SI), EES}
 	static const char* FilterSegFolder(unsigned int Seg)
@@ -2743,6 +2780,10 @@ namespace Q_A {
 		using namespace SolutionMatchInformationManager_Struct;
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageNodeOrder_Struct;
+		using namespace SolutionMatchInformationOrder_Struct;
+		using namespace SolutionLevelMatchInformationOrder_Struct;
+		using namespace QuestionNode_Struct;
+		fprintf(stderr, "[FAT] s1 enter\n"); fflush(stderr);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2756,7 +2797,20 @@ namespace Q_A {
 
 		using namespace KRSPollingDrivenZero_Struct;
 		Element& Engine = GetEleOrder(Domain, 0);
+		if (NullElementSetTest(Engine, NullElementSet)) {
+			fprintf(stderr, "[FAT] s1b Engine null, abort\n"); fflush(stderr);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
 		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
+		if (NullElementSetTest(EES, NullElementSet)) {
+			fprintf(stderr, "[FAT] s1c EES null, abort\n"); fflush(stderr);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
+		fprintf(stderr, "[FAT] s2 engine ok\n"); fflush(stderr);
 		Element Ctx0, CoreKRSD, EntrySI, DictObjSI;
 		GetUIntElement(UIntElement) = 0;
 		UIntToSuperIndexFunction(UIntElement, Ctx0);
@@ -2779,6 +2833,11 @@ namespace Q_A {
 		}
 		ReleaseElementFunction(EmptyElement, _8b);
 		ReleaseElementFunction(EmptyElement, Ctx0);
+		if (NullElementSetTest(CoreKRSD, NullElementSet)) {
+			fprintf(stderr, "[FAT] s3 CoreKRSD null\n"); fflush(stderr);
+		} else {
+			fprintf(stderr, "[FAT] s3 CoreKRSD ok\n"); fflush(stderr);
+		}
 		GetUIntElement(UIntElement) = 66050;
 		UIntToSuperIndexFunction(UIntElement, EntrySI);
 		GetUIntElement(UIntElement) = 0x258100;
@@ -2803,6 +2862,9 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 1) |= CoreKRSD;
 		ReadCoreKRSDictionariesContextFunction(ParaPair, CtxSI);
 		ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI);
+		fprintf(stderr, "[FAT] s4 ctx=%d base=%d\n",
+			NullElementSetTest(CtxSI, NullElementSet)?0:1,
+			NullElementSetTest(BaseInfoSI, NullElementSet)?0:1); fflush(stderr);
 		if (NullElementSetTest(CtxSI, NullElementSet) ||
 			NullElementSetTest(BaseInfoSI, NullElementSet)) {
 			ReleaseElementFunction(EmptyElement, BaseInfoSI);
@@ -2821,43 +2883,104 @@ namespace Q_A {
 		for (unsigned int Slot = 40; Slot <= 47; Slot++) {
 			unsigned int ArchSI = LibOffset + Slot;
 			Element SLM;
-			ZeroElementFunction(EmptyElement, SLM);
+			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			bool Loaded = false;
+			fprintf(stderr, "[FAT] s5 slot=%u arch=%u begin\n", Slot, ArchSI); fflush(stderr);
 			try {
 				Loaded = SolutionArchiveReadFromFolder(Folder, LibOffset, ArchSI, SLM);
 			}
 			catch (...) { Loaded = false; }
-			if (!Loaded) { continue; }
+			fprintf(stderr, "[FAT] s5 slot=%u loaded=%d\n", Slot, Loaded?1:0); fflush(stderr);
+			if (!Loaded) {
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+				continue;
+			}
 
 			Element& FirstMap = GetEleOrder(SLM, SL_FirstMap);
 			if (GetUIntElement(GetEleOrder(GetEleOrder(
 				FirstMap, SLNO_Parameter), SLNO_End)) != 1) {
-				ReleaseElementFunction(EmptyElement, SLM);
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 				continue;
 			}
 
 			Element SMIM, SMIO, SMIOCopy, Lvl;
+			fprintf(stderr, "[FAT] s5m new-smim slot=%u\n", Slot); fflush(stderr);
 			NewSolutionMatchInformationManagerFunction(EmptyElement, SMIM);
 			SetSMIMSolutionManagerFunction(SLM, SMIM);
-			SolutionNodeOrderCalculateMatchInformationOrderFunction(FirstMap, SMIO);
+			fprintf(stderr, "[FAT] s5n smim set slot=%u\n", Slot); fflush(stderr);
+			// single-node first-map fast path: SMIO = {Order[1]{MIcopy, 1, {0}}, End=1}
+			{
+				Element ParaN, Node0;
+				GetUIntElement(UIntElement) = 2;
+				UIntNewElementOrderFunction(UIntElement, ParaN);
+				GetUIntElement(UIntElement) = 0;
+				GetEleOrder(ParaN, 0) |= UIntElement;
+				GetEleOrder(ParaN, 1) |= FirstMap;
+				ReadSolutionLanguageNodeOrderFunction(ParaN, Node0);
+				ReleaseElementFunction(EmptyElement, ParaN);
+				if (Node0.KeySpace == nullptr ||
+					!ElementOrderSetTest(Node0, ElementOrderSet) ||
+					GetEleOrderSize(Node0) <= MapInformation) {
+					fprintf(stderr, "[FAT] s5b node0 bad slot=%u\n", Slot); fflush(stderr);
+					ZeroElementFunction(EmptyElement, Node0);
+					ReleaseSolutionMatchInformationManagerFunction(EmptyElement, SMIM);
+					ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+					continue;
+				}
+				Element G, AO;
+				GetUIntElement(UIntElement) = 3;
+				UIntNewElementOrderFunction(UIntElement, G);
+				CopyElementFunction(GetEleOrder(Node0, MapInformation), GetEleOrder(G, SMIO_MapInformation));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(G, SMIO_Number));
+				GetUIntElement(GetEleOrder(G, SMIO_Number)) = 1;
+				GetUIntElement(UIntElement) = 1;
+				UIntNewElementOrderFunction(UIntElement, AO);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(AO, 0));
+				GetUIntElement(GetEleOrder(AO, 0)) = 0;
+				GetEleOrder(G, SMIO_AddressOrder) &= AO;
+				ReleaseElementFunction(EmptyElement, AO);
+				ZeroElementFunction(EmptyElement, Node0);
+				GetUIntElement(UIntElement) = 2;
+				UIntNewElementOrderFunction(UIntElement, SMIO);
+				GetEleOrder(SMIO, SMIO_Order) &= G;
+				ReleaseElementFunction(EmptyElement, G);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(SMIO, SMIO_End));
+				GetUIntElement(GetEleOrder(SMIO, SMIO_End)) = 1;
+			}
+			fprintf(stderr, "[FAT] s5o smio built slot=%u\n", Slot); fflush(stderr);
 			CopyElementFunction(SMIO, SMIOCopy);
-			GetUIntElement(UIntElement) = 1;
-			UIntNewElementOrderFunction(UIntElement, Lvl);
-			GetEleOrder(Lvl, 0) &= SMIOCopy;
-			SetSMIMLevelInformationFunction(Lvl, SMIM);
-			ReleaseElementFunction(EmptyElement, Lvl);
+			fprintf(stderr, "[FAT] s5p copy done slot=%u\n", Slot); fflush(stderr);
+			{
+				Element LvlOrd;
+				NewSolutionLevelMatchInformationOrderFunction(EmptyElement, Lvl);
+				GetUIntElement(UIntElement) = 1;
+				UIntNewElementOrderFunction(UIntElement, LvlOrd);
+				GetEleOrder(LvlOrd, 0) &= SMIOCopy;
+				GetEleOrder(Lvl, SLMIO_Order) &= LvlOrd;
+				ReleaseElementFunction(EmptyElement, LvlOrd);
+				GetUIntElement(GetEleOrder(Lvl, SLMIO_End)) = 1;
+				GetEleOrder(SMIM, SMIM_LevelInformation) &= Lvl;
+				ReleaseElementFunction(EmptyElement, Lvl);
+			}
+			fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			SetSMIMFirstLevelInformationFunction(SMIO, SMIM);
+			fprintf(stderr, "[FAT] s5q smim lvl slot=%u\n", Slot); fflush(stderr);
 
 			Element ArchSIEle;
 			GetUIntElement(UIntElement) = ArchSI;
 			UIntToSuperIndexFunction(UIntElement, ArchSIEle);
 			bool PutOk = false;
 			try {
+				fprintf(stderr, "[FAT] s5c login slot=%u\n", Slot); fflush(stderr);
 				LoginSolutionMatchInformationManagerDictionariesFunction(ArchSIEle, SMIMD);
+				GetUIntElement(GetEleOrder(GetEleOrder(SMIMD, SMIMD_Parameter), SMIMD_End)) += 1;
+				fprintf(stderr, "[FAT] s5d select slot=%u\n", Slot); fflush(stderr);
 				Element AddrE;
+				NewUIntElementFunction(EmptyElement, AddrE);
 				GetEleOrder(ParaPair, 0) |= ArchSIEle;
 				GetEleOrder(ParaPair, 1) |= SMIMD;
 				SelectSolutionMatchInformationManagerDictionariesFunction(ParaPair, AddrE);
+				fprintf(stderr, "[FAT] s5e addr=%u slot=%u\n", GetUIntElement(AddrE), Slot); fflush(stderr);
 				Element PutDom;
 				GetUIntElement(UIntElement) = 2;
 				UIntNewElementOrderFunction(UIntElement, PutDom);
@@ -2865,6 +2988,7 @@ namespace Q_A {
 				GetEleOrder(PutDom, 1) &= SMIM;
 				PutSolutionMatchInformationManagerDictionariesFunction(PutDom, SMIMD);
 				ReleaseElementFunction(EmptyElement, PutDom);
+				fprintf(stderr, "[FAT] s5f put done slot=%u\n", Slot); fflush(stderr);
 				PutOk = true;
 			}
 			catch (...) {
@@ -2876,7 +3000,7 @@ namespace Q_A {
 				Attached++;
 			}
 			else {
-				ReleaseElementFunction(EmptyElement, SLM);
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			}
 		}
 
@@ -2891,12 +3015,15 @@ namespace Q_A {
 			GetEleOrder(AttachDom, 3) |= SMIMD;
 			GetEleOrder(AttachDom, 4) |= EES;
 			ZeroElementFunction(EmptyElement, NullR);
+			fprintf(stderr, "[FAT] s6 attach begin attached=%u\n", Attached); fflush(stderr);
 			try {
 				BootstrapAttachInspireDictionariesFunction(AttachDom, NullR);
 			}
 			catch (...) {}
+			fprintf(stderr, "[FAT] s6 attach end\n"); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, AttachDom);
 
+			fprintf(stderr, "[FAT] s7 depend+key\n"); fflush(stderr);
 			// 依赖补登：本库 -> 自举构建知识库（入口 65595）。
 			Element BootSI;
 			GetUIntElement(UIntElement) = 65595;
@@ -2907,6 +3034,7 @@ namespace Q_A {
 				LoginCoreKRSDependFunction(ParaPair, CoreKRSD);
 			}
 			catch (...) {}
+			fprintf(stderr, "[FAT] s7a depend done\n"); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, BootSI);
 
 			// FilterSelect 键项：{SI(0xFF00), SI(DictObjSI+1), 流"FilterSelect"}。
@@ -2916,6 +3044,7 @@ namespace Q_A {
 				UIntToSuperIndexFunction(UIntElement, CtxFF);
 				CopyElementFunction(DictObjSI, KeyStr);
 				Element KeyUInt;
+				NewUIntElementFunction(EmptyElement, KeyUInt);
 				SuperIndexToUIntFunction(KeyStr, KeyUInt);
 				GetUIntElement(KeyUInt) += 1;
 				UIntToSuperIndexFunction(KeyUInt, KeySI);
@@ -2933,21 +3062,24 @@ namespace Q_A {
 				GetEleOrder(PostDom, 0) |= CtxFF;
 				GetEleOrder(PostDom, 1) |= KeySI;
 				GetEleOrder(PostDom, 2) |= KeyStream;
+				fprintf(stderr, "[FAT] s7b key built\n"); fflush(stderr);
 				try {
 					PutElementEnvironmentSearcherFunction(PostDom, EES);
 				}
 				catch (...) {}
+				fprintf(stderr, "[FAT] s7c put-ees done\n"); fflush(stderr);
 				ZeroElementFunction(EmptyElement, GetEleOrder(PostDom, 2));
 				ReleaseElementFunction(EmptyElement, PostDom);
 				ReleaseElementFunction(EmptyElement, KeySI);
 				ReleaseElementFunction(EmptyElement, CtxFF);
 			}
 		}
+		fprintf(stderr, "[FAT] s8 done\n"); fflush(stderr);
 
 		GetUIntElement(Range) = Attached;
 
 		for (auto& S : KeepSLM) {
-			ReleaseElementFunction(EmptyElement, S);
+			ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, S);
 		}
 		ReleaseSolutionMatchInformationManagerDictionariesFunction(EmptyElement, SMIMD);
 		ReleaseElementFunction(EmptyElement, BaseInfoSI);

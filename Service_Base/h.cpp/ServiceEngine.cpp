@@ -161,6 +161,8 @@ namespace Q_A {
 		{ "BootstrapCatchInspire", &BootstrapCatchInspire },
 		{ "BootstrapBuildKeyedSolution", &BootstrapBuildKeyedSolution },
 		{ "BootstrapSetEngineExit", &BootstrapSetEngineExit },
+		{ "BootstrapAttachInspireSolutions", &BootstrapAttachInspireSolutions },
+		{ "FilterApplyAllowLoad", &FilterApplyAllowLoad },
 	};
 
 	// Flat name->Map lookup over SvcPMapTable (engine-slot independent).
