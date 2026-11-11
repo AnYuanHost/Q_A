@@ -85,6 +85,15 @@ namespace Q_A {
 
 	bool ZeroElementFunction(Element& Domain, Element& Range);
 
+	// RAII guard for borrowed views (Read* results alias registry buffers):
+	// zeroes the element on scope exit so an exception unwind can never
+	// delete[] a buffer owned by an EES record.
+	struct ElementViewGuard {
+		Element& E;
+		explicit ElementViewGuard(Element& e) : E(e) {}
+		~ElementViewGuard() { ZeroElementFunction(EmptyElement, E); }
+	};
+
 	extern Map ZeroElement;
 
 	bool CopyElementFunction(Element& Domain, Element& Range);

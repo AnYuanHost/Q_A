@@ -1,0 +1,37 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+	BootstrapPostInspireQuestion
+	( Engine FilterSelectKey )
+	PostedS
+	Tractable
+
+	BootstrapCatchInspire
+	( Engine BSDM FilterSelectKey )
+	BCR
+	TraUntractable
+
+	BootstrapConstructSolution
+	( BCR Engine ACM FilterDictSI )
+	Built
+	TraUntractable
+
+	ServicePack
+	( TagUIntV Built )
+	PayPkg
+	TraUntractable
+
+	ServiceResponseMake
+	( OkTrue PayPkg EmptyElement )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	EmptyElement
+	TraUntractable
+}

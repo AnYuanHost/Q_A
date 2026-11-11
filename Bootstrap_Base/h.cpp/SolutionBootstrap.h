@@ -1,5 +1,8 @@
 ﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
+#include <string>
+#include <vector>
+#include <memory>
 
 namespace Q_A {
 
@@ -131,8 +134,12 @@ namespace Q_A {
 	extern Map ReleaseBootstrapSolutionDictionariesManager;
 
 	// Empty-parent-task dictionaries (BEPD): paged solution dictionary for
-	// empty parent tasks. Entry = <SolutionSuperIndex, AllowLoad(Bool), SolutionInformation>.
+	// empty parent tasks. Entry = <SolutionSuperIndex, AllowLoad(Bool),
+	// SolutionInformation, KeyInformation>.
 	// Match semantics: an entry is a candidate iff AllowLoad == true.
+	// KeyInformation null=无条件兜底(引擎自驱动页); 非空=仅命中
+	// MapInformation 相等(为序则任一元素命中)的节点——发布任务键的库
+	// 挂接时声明, 自举匹配按节点信息量门控, 消灭跨库无条件命中.
 	namespace BootstrapEmptyParentDictionaries_Struct {
 		constexpr unsigned int BEPD_Order			= 0;
 		constexpr unsigned int BEPD_Parameter		= 1;
@@ -142,10 +149,11 @@ namespace Q_A {
 			constexpr unsigned int BEPD_RetainSize			= 3;
 			constexpr unsigned int BEPD_EmptyNumber			= 4;
 
-		constexpr unsigned int BEPD_OrderSize		= 3;
+		constexpr unsigned int BEPD_OrderSize		= 4;
 			constexpr unsigned int BEPD_SuperIndex				= 0;
 			constexpr unsigned int BEPD_AllowLoad				= 1;
 			constexpr unsigned int BEPD_SolutionInformation		= 2;
+			constexpr unsigned int BEPD_KeyInformation			= 3;
 	}
 
 	bool BootstrapEmptyParentDictionariesTest(Element& Ele, Set& S);
@@ -179,6 +187,10 @@ namespace Q_A {
 	bool SetBootstrapEmptyParentAllowLoadFunction(Element& Domain, Element& Range);
 
 	extern Map SetBootstrapEmptyParentAllowLoad;
+
+	bool SetBootstrapEmptyParentKeyInformationFunction(Element& Domain, Element& Range);
+
+	extern Map SetBootstrapEmptyParentKeyInformation;
 
 	bool ReleaseBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
 
@@ -238,7 +250,9 @@ namespace Q_A {
 		constexpr unsigned int BMIR_SolutionSuperIndex		= 1;
 		constexpr unsigned int BMIR_MatchPackage			= 2;
 
-		constexpr unsigned int BMIR_OrderSize				= 3;
+		constexpr unsigned int BMIR_KeyScoped				= 3;
+
+		constexpr unsigned int BMIR_OrderSize				= 4;
 	}
 
 	// Generic match-and-emit: dispatches on dictionary class.
@@ -299,6 +313,9 @@ namespace Q_A {
 	}
 
 	bool BootstrapLoadInspireDictionariesFunction(Element& Domain, Element& Range);
+	bool BootstrapEngWatchPoll(const char* Tag);
+	void BootstrapEngWatchArm(char* P);
+	bool BootstrapInspireEngineShapeTest(Element& E);
 
 	extern Map BootstrapLoadInspireDictionaries;
 
@@ -528,6 +545,10 @@ namespace Q_A {
 
 	extern Map BootstrapWaitInspireDrain;
 
+	// 沙盒宿主注册 QFM 让位原语（SvcSandboxWaitYield），
+	// 供等待型节点轮询间隙释放内层锁；未注册时退化为普通睡眠。
+	void BootstrapWaitYieldHookSet(bool (*Fn)(void));
+
 	// BootstrapSetEngineExit：置引擎 KRSPDZ_Exit 标志（Bool，
 	// 初始为假）——标志为真时零轮询机主循环逐层退出。
 	// Domain = KRSPDZ 引擎元素。
@@ -548,6 +569,55 @@ namespace Q_A {
 	extern Map BootstrapClearBool;
 extern Map BootstrapSemTryAcquire;
 extern Map BootstrapSemRelease;
+
+	// 在飞信号量（按键串行化活跃链，仅沙盒 inspire.start 门控启用）：
+	// 启发筛选节点命中后 Busy 检测；自举构建认领前原子 Acquire；
+	// 解法链尾 BootstrapSemRelease 复位；超时未释放按看门狗清零。
+	void BootstrapInspireSemGateSet(bool On);
+	bool BootstrapInspireSemGateOn();
+	void BootstrapInspireSemResetAll();
+	bool BootstrapInspireSemBusyEl(Element& KeyEl);
+	bool BootstrapInspireSemAcquireEl(Element& KeyEl);
+	void BootstrapInspireSemReleaseEl(Element& KeyEl);
+	// ===== 调试作用域（系统调试只关注投递任务链及其启发出的新链）=====
+	// 任务键集合 + 每次构建的节点区间与参数名；sandbox.step 据此过滤
+	// qflow（问答流图）与 vars（参数快照），只看本次投递任务的链。
+	struct BootstrapDbgScopeNodeSnap {
+		unsigned int Addr;
+		std::string MI;
+		std::vector<unsigned int> Ante;
+		// 构建时 MapActiveState 全值（含 QN_Inspire 0x100 启发位）——
+		// 前端据此把启发占位/替换点专门渲染。
+		unsigned int Flags = 0;
+	};
+	struct BootstrapDbgScopeVarRow {
+		std::string Name;
+		std::shared_ptr<Element> Key;
+	};
+	struct BootstrapDbgScopeBuildRec {
+		std::string Key;
+		unsigned int Start;
+		unsigned int End;
+		std::vector<std::string> Params;
+		std::vector<BootstrapDbgScopeNodeSnap> Nodes;
+		std::vector<BootstrapDbgScopeVarRow> Vars;
+	};
+	// 投递记录：每次 PostInspireQuestion 成功挂入的 Pending 父节点
+	// （键 + 节点地址）——链渲染据此把"投递→被替换"过程画进任务链。
+	struct BootstrapDbgScopePostRec {
+		std::string Key;
+		unsigned int Addr;
+		unsigned int Tick;
+	};
+	void BootstrapDbgScopeReset();
+	void BootstrapDbgScopeAddKeyEl(Element& KeyEl);
+	void BootstrapDbgScopeNoteBuild(Element& KeyEl, unsigned int Start,
+		unsigned int End, Element& SLM, Element& QFM,
+		const std::vector<unsigned int>& Addrs);
+	void BootstrapDbgScopeSnapshot(std::vector<std::string>& Keys,
+		std::vector<BootstrapDbgScopeBuildRec>& Builds,
+		std::vector<BootstrapDbgScopePostRec>& Posts);
+
 
 	// BootstrapReleaseByType：按类型释放元素——收尾解法以此释放
 	// 语境内积累的工作元素。已知复合类型走对应 Release*

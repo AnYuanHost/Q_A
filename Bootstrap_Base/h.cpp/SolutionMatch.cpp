@@ -1,4 +1,5 @@
 ﻿#include"SolutionMatch.h"
+#include<cstdarg>
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -6,6 +7,21 @@
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"Language/h.cpp/All_Language.h"
 
+
+	// QA_DIAG-gated diagnostic printer (same convention as
+	// SolutionBootstrap.cpp): routine probes stay silent unless
+	// the env var is set; crash/AV fingerprints keep fprintf.
+	static void SvcDiagF(const char* Fmt, ...)
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			if (E) free(E);
+		}
+		if (!Dbg) return;
+		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A);
+	}
 namespace Q_A{
 
 	bool SolutionMapInformationOrderTest(Element& Ele, Set& S)
@@ -2703,7 +2719,10 @@ namespace Q_A{
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SMIM_LevelInformation), SMIO_End));
+		// AddressOrder 槽 0 恒为首层、槽 k>=1 为 LevelInformation[k-1]，
+		// 尺寸须为 更深层数+1——原实现按更深层数定尺寸，单层解法
+		// (End=0) 建 0 长序后槽 0 越界写、递归匹配越界读。
+		GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SMIM_LevelInformation), SMIO_End)) + 1;
 		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, SMRP_AddressOrder));
 
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SMRP_AddressOrder)); midI++) {
@@ -2889,9 +2908,20 @@ namespace Q_A{
 				Index = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 					Domain, FLTF_FirstLevel), SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), midJ * SMMAO_OffsetOrderSize + SMMAO_Offset));
 
-				AimNode |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, FLTF_SolutionManager), SL_FirstMap),
-					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, FLTF_FirstLevelInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), Index)));
+				{
+					unsigned int AIdx = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, FLTF_FirstLevelInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), Index));
+					Element& FMap = GetEleOrder(GetEleOrder(Domain, FLTF_SolutionManager), SL_FirstMap);
+					SvcDiagF("[FLT] midI=%u midJ=%u idx=%u aidx=%u fmsz=%u\n",
+						midI, midJ, Index, AIdx, GetEleOrderSize(FMap)); fflush(stderr);
+				}
+				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, FLTF_FirstLevelInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), Index));
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, FLTF_SolutionManager), SL_FirstMap);
+				ReadSolutionLanguageNodeOrderFunction(ParaPair, AimNode);
 
+				SvcDiagF("[FLT] aimnull=%d aimsz=%u nodtsz=%u aimdtsz=%u\n",
+					(int)NullElementSetTest(AimNode, NullElementSet), AimNode.Size,
+					GetEleOrder(Node, DomainTree).Size, GetEleOrder(AimNode, DomainTree).Size); fflush(stderr);
 				GetEleOrder(ParameterTestDomain, RPTF_TestOrder) |= GetEleOrder(Node, DomainTree);
 				GetEleOrder(ParameterTestDomain, RPTF_AimOrder) |= GetEleOrder(AimNode, DomainTree);
 				GetEleOrder(ParameterTestDomain, RPTF_ParameterPackage) |= GetEleOrder(Domain, FLTF_ParameterPackage);
@@ -3234,6 +3264,24 @@ namespace Q_A{
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, LT_QuoteMap);
 				ReadQuestionFlowMapFunction(ParaPair, TestNode);
 
+				// AimNode 须先取再比序尺寸——原序先比后取，首迭代对空
+				// AimNode 直接 GetEleOrder 解引用 nullptr 即 AV。
+OffsetIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, LT_LastAddress), SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), midJ * SMMAO_OffsetOrderSize + SMMAO_Offset));
+
+				SolutionIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain, LT_LastInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), OffsetIndex));
+
+				GetUIntElement(UIntElement) = SolutionIndex;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, LT_SolutionManager), SL_FirstMap);
+				SvcDiagF("[LT] pre-aim sidx=%u\n", SolutionIndex); fflush(stderr);
+				try { ReadSolutionLanguageNodeOrderFunction(ParaPair, AimNode); }
+				catch (Element&) { SvcDiagF("[LT] aim-exc\n"); fflush(stderr); GetBoolElement(Range) = false; return true; }
+				SvcDiagF("[LT] aim anull=%d asz=%u\n", (int)NullElementSetTest(AimNode, NullElementSet), AimNode.Size); fflush(stderr);
+
+				
+
 				if (GetEleOrderSize(GetEleOrder(TestNode, PostQuestionOrder))
 					< GetEleOrderSize(GetEleOrder(AimNode, PostQuestionOrder))) {
 					GetBoolElement(Range) = false;
@@ -3242,15 +3290,9 @@ namespace Q_A{
 					return true;
 				}
 
-				OffsetIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Domain, LT_LastAddress), SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), midJ * SMMAO_OffsetOrderSize + SMMAO_Offset));
-
-				SolutionIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Domain, LT_LastInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), OffsetIndex));
-
-				AimNode |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, LT_SolutionManager), SL_FirstMap), SolutionIndex);
-
+				SvcDiagF("[LT] pqo-sz=%u\n", GetEleOrderSize(GetEleOrder(AimNode, PostQuestionOrder))); fflush(stderr);
 				for (midK = 0; midK < GetEleOrderSize(GetEleOrder(AimNode, PostQuestionOrder)); midK += 2) {
+					SvcDiagF("[LT] k=%u\n", midK); fflush(stderr);
 
 					SolutionIndex = GetUIntElement(GetEleOrder(GetEleOrder(AimNode, PostQuestionOrder), midK));
 					MapIndex = GetUIntElement(GetEleOrder(GetEleOrder(TestNode, PostQuestionOrder), midK));
@@ -3288,10 +3330,13 @@ namespace Q_A{
 					}
 				}
 
+				// 先存 AimNode 后继序尺寸再清零——原序清零后
+				// 再对空 AimNode 读 PostQuestionOrder 即 AV。
+				unsigned int AimPQOSize = GetEleOrderSize(GetEleOrder(AimNode, PostQuestionOrder));
 				ZeroElementFunction(EmptyElement, TestNode);
 				ZeroElementFunction(EmptyElement, AimNode);
 
-				if (midK != GetEleOrderSize(GetEleOrder(AimNode, PostQuestionOrder))) {
+				if (midK != AimPQOSize) {
 					return true;
 				}
 			}
@@ -3326,22 +3371,33 @@ namespace Q_A{
 		if (GetEleOrder(Domain, RPTF_TestOrder).Size == 0) {
 
 			if (GetEleOrder(Domain, RPTF_AimOrder).Size != 0) {
+				SvcDiagF("[RPT] shape leaf-vs-order\n"); fflush(stderr);
 				Element ExcElement;
 				throw ExcElement;
 			}
+
+			SvcDiagF("[RPT] leaf-in tsz=%u asz=%u tks=%p aks=%p\n",
+				GetEleOrder(Domain, RPTF_TestOrder).Size, GetEleOrder(Domain, RPTF_AimOrder).Size,
+				(void*)GetEleOrder(Domain, RPTF_TestOrder).KeySpace,
+				(void*)GetEleOrder(Domain, RPTF_AimOrder).KeySpace); fflush(stderr);
 
 			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, RPTF_AimParameter), SLPD_Parameter), SLPD_PageSize));
 
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, RPTF_TestOrder), 1);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, RPTF_AimParameter);
+			SvcDiagF("[RPT] pre-sel\n"); fflush(stderr);
 			SelectSolutionLanguageParameterDictionariesFunction(ParaPair, Address);
+			SvcDiagF("[RPT] sel=%u\n", GetUIntElement(Address)); fflush(stderr);
 
 			if (GetUIntElement(Address) == UINT_MAX) {
+				Element& Nm = GetEleOrder(GetEleOrder(Domain, RPTF_TestOrder), 1);
+				SvcDiagF("[RPT] sel-miss lsz=%u\n", Nm.Size); fflush(stderr);
 				Element ExcElement;
 				throw ExcElement;
 			}
 
 			GetUIntElement(GetEleOrder(Domain, RPTF_TestNumber))++;
+			SvcDiagF("[RPT] tn-inc\n"); fflush(stderr);
 
 
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
@@ -3365,6 +3421,7 @@ namespace Q_A{
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, RPTF_ParameterPackage), SMPP_ParameterNumber), GetUIntElement(Address)))++;
 				}
 				else {
+					SvcDiagF("[RPT] bind-ne addr=%u\n", GetUIntElement(Address)); fflush(stderr);
 					GetBoolElement(Range) = false;
 					return true;
 				}
@@ -3375,6 +3432,9 @@ namespace Q_A{
 		}
 		else {
 			if (GetEleOrderSize(GetEleOrder(Domain, RPTF_AimOrder)) != GetEleOrderSize(GetEleOrder(Domain, RPTF_TestOrder))) {
+				SvcDiagF("[RPT] size-mismatch test=%u aim=%u\n",
+					GetEleOrderSize(GetEleOrder(Domain, RPTF_TestOrder)),
+					GetEleOrderSize(GetEleOrder(Domain, RPTF_AimOrder))); fflush(stderr);
 				Element ExcElement;
 				throw ExcElement;
 			}
@@ -3530,10 +3590,19 @@ namespace Q_A{
 					Domain, PTF_MatchAddress), SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), midJ * SMMAO_OffsetOrderSize + SMMAO_Address);
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, PTF_MapQuote);
 				ReadQuestionFlowMapFunction(ParaPair, Node);
+				if (NullElementSetTest(Node, NullElementSet)) {
+					SvcDiagF("[PTF] null-node\n"); fflush(stderr);
+					GetBoolElement(Range) = false;
+					ZeroElementFunction(EmptyElement, AimNode);
+					return true;
+				}
 
 				SolutionIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_MatchInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), midJ));
 
-				AimNode |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap), SolutionIndex);
+				GetUIntElement(UIntElement) = SolutionIndex;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap);
+				ReadSolutionLanguageNodeOrderFunction(ParaPair, AimNode);
 
 				GetEleOrder(RecursionDomain, RPTF_TestOrder) |= GetEleOrder(Node, DomainTree);
 				GetEleOrder(RecursionDomain, RPTF_AimOrder) |= GetEleOrder(AimNode, DomainTree);
@@ -3601,10 +3670,19 @@ namespace Q_A{
 						Domain, PTF_MatchAddress), SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), midJ * SMMAO_OffsetOrderSize + SMMAO_Address);
 					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, PTF_MapQuote);
 					ReadQuestionFlowMapFunction(ParaPair, Node);
+				if (NullElementSetTest(Node, NullElementSet)) {
+					SvcDiagF("[PTF] null-node\n"); fflush(stderr);
+					GetBoolElement(Range) = false;
+					ZeroElementFunction(EmptyElement, AimNode);
+					return true;
+				}
 
 					SolutionIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_MatchInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), midJ));
 
-					AimNode |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap), SolutionIndex);
+					GetUIntElement(UIntElement) = SolutionIndex;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap);
+				ReadSolutionLanguageNodeOrderFunction(ParaPair, AimNode);
 
 					GetEleOrder(RecursionDomain, RR_TestOrder) |= GetEleOrder(Node, DomainTree);
 					GetEleOrder(RecursionDomain, RR_AimOrder) |= GetEleOrder(AimNode, DomainTree);
@@ -3631,10 +3709,19 @@ namespace Q_A{
 					Domain, PTF_MatchAddress), SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), midJ * SMMAO_OffsetOrderSize + SMMAO_Address);
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, PTF_MapQuote);
 				ReadQuestionFlowMapFunction(ParaPair, Node);
+				if (NullElementSetTest(Node, NullElementSet)) {
+					SvcDiagF("[PTF] null-node\n"); fflush(stderr);
+					GetBoolElement(Range) = false;
+					ZeroElementFunction(EmptyElement, AimNode);
+					return true;
+				}
 
 				SolutionIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_MatchInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), midJ));
 
-				AimNode |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap), SolutionIndex);
+				GetUIntElement(UIntElement) = SolutionIndex;
+				GetEleOrder(ParaPair, 0) |= UIntElement;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap);
+				ReadSolutionLanguageNodeOrderFunction(ParaPair, AimNode);
 
 				GetEleOrder(RecursionDomain, RR_TestOrder) |= GetEleOrder(Node, DomainTree);
 				GetEleOrder(RecursionDomain, RR_AimOrder) |= GetEleOrder(AimNode, DomainTree);
@@ -3658,10 +3745,19 @@ namespace Q_A{
 				Domain, PTF_MatchAddress), SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), midJ * SMMAO_OffsetOrderSize + SMMAO_Address);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, PTF_MapQuote);
 			ReadQuestionFlowMapFunction(ParaPair, Node);
+				if (NullElementSetTest(Node, NullElementSet)) {
+					SvcDiagF("[PTF] null-node\n"); fflush(stderr);
+					GetBoolElement(Range) = false;
+					ZeroElementFunction(EmptyElement, AimNode);
+					return true;
+				}
 
 			SolutionIndex = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_MatchInformation), SMIO_Order), midI * SMIO_OrderSize + SMIO_AddressOrder), midJ));
 
-			AimNode |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap), SolutionIndex);
+			GetUIntElement(UIntElement) = SolutionIndex;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(Domain, PTF_SolutionManager), SL_FirstMap);
+			ReadSolutionLanguageNodeOrderFunction(ParaPair, AimNode);
 
 			GetEleOrder(RecursionDomain, RR_TestOrder) |= GetEleOrder(Node, DomainTree);
 			GetEleOrder(RecursionDomain, RR_AimOrder) |= GetEleOrder(AimNode, DomainTree);
@@ -3728,7 +3824,12 @@ namespace Q_A{
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, SMFRMF_MatchInformation);
 		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SMFRMF_Floor);
-		SMFRMFirstLevelAddressFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(Domain, SMFRMF_Result), SMRP_AddressOrder), GetUIntElement(GetEleOrder(Domain, SMFRMF_Floor))));
+		SvcDiagF("[RM] fla-pre\n"); fflush(stderr);
+		try {
+			SMFRMFirstLevelAddressFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(Domain, SMFRMF_Result), SMRP_AddressOrder), GetUIntElement(GetEleOrder(Domain, SMFRMF_Floor))));
+		}
+		catch (Element&) { SvcDiagF("[RM] fla-exc\n"); fflush(stderr); }
+		SvcDiagF("[RM] fla-done\n"); fflush(stderr);
 
 		Element LastInformation;
 
@@ -3746,11 +3847,35 @@ namespace Q_A{
 			LastInformation |= GetEleOrder(AddressCalculateDomain, LACF_LastInformation);
 		}
 
+		// 无更深层级（LevelInformation 空/End 为 0 或 Floor 越界）：
+		// 首层命中即整体命中——原实现无条件读 SLMIO_Order[Floor]，
+		// 单层解法越界取垃圾元素后链式 AV。
+		{
+			Element& LI = GetEleOrder(GetEleOrder(Domain, SMFRMF_MatchInformation), SMIM_LevelInformation);
+			bool NoDeeper = NullElementSetTest(LI, NullElementSet);
+			if (!NoDeeper &&
+				GetUIntElement(GetEleOrder(Domain, SMFRMF_Floor)) >=
+				GetUIntElement(GetEleOrder(LI, SLMIO_End))) {
+				NoDeeper = true;
+			}
+			if (NoDeeper) {
+				GetBoolElement(Range) = true;
+				ZeroElementFunction(EmptyElement, LastInformation);
+				ZeroElementFunction(EmptyElement, Node);
+				return true;
+			}
+		}
+
 		GetEleOrder(AddressCalculateDomain, LACF_AimInformation) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 			Domain, SMFRMF_MatchInformation), SMIM_LevelInformation), SLMIO_Order), GetUIntElement(GetEleOrder(Domain, SMFRMF_Floor)));
 
-		SMFRMFLevelAddressCalculateFunction(AddressCalculateDomain, GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, SMFRMF_Result), SMRP_AddressOrder), GetUIntElement(GetEleOrder(Domain, SMFRMF_Floor))));
+		SvcDiagF("[RM] lac-pre\n"); fflush(stderr);
+		try {
+			SMFRMFLevelAddressCalculateFunction(AddressCalculateDomain, GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain, SMFRMF_Result), SMRP_AddressOrder), GetUIntElement(GetEleOrder(Domain, SMFRMF_Floor))));
+		}
+		catch (Element&) { SvcDiagF("[RM] lac-exc\n"); fflush(stderr); }
+		SvcDiagF("[RM] lac-done\n"); fflush(stderr);
 
 		Element LevelAddress;
 
@@ -3772,7 +3897,10 @@ namespace Q_A{
 			GetEleOrder(LinkTestDomain, LT_LastInformation) |= LastInformation;
 			GetEleOrder(LinkTestDomain, LT_SolutionManager) |= GetEleOrder(GetEleOrder(Domain, SMFRMF_MatchInformation), SMIM_SolutionManager);
 
-			SMFRMFLinkTestFunction(LinkTestDomain, BoolElement);
+			SvcDiagF("[RM] lt-pre\n"); fflush(stderr);
+			try { SMFRMFLinkTestFunction(LinkTestDomain, BoolElement); }
+			catch (Element&) { GetBoolElement(BoolElement) = false; SvcDiagF("[RM] lt-exc\n"); fflush(stderr); }
+			SvcDiagF("[RM] lt-done\n"); fflush(stderr);
 
 			bool TestPass = GetBoolElement(BoolElement);
 
@@ -3784,7 +3912,10 @@ namespace Q_A{
 				GetEleOrder(ParameterTestDomain, PTF_ParameterPackage) |= GetEleOrder(Domain, SMFRMF_ParameterPackage);
 				GetEleOrder(ParameterTestDomain, PTF_SolutionManager) |= GetEleOrder(GetEleOrder(Domain, SMFRMF_MatchInformation), SMIM_SolutionManager);
 
-				SMFRMFParameterTestFunction(ParameterTestDomain, BoolElement);
+				SvcDiagF("[RM] pt-pre\n"); fflush(stderr);
+				try { SMFRMFParameterTestFunction(ParameterTestDomain, BoolElement); }
+				catch (Element&) { GetBoolElement(BoolElement) = false; SvcDiagF("[RM] pt-exc\n"); fflush(stderr); }
+				SvcDiagF("[RM] pt-done\n"); fflush(stderr);
 
 				TestPass = GetBoolElement(BoolElement);
 			}
@@ -3851,6 +3982,7 @@ namespace Q_A{
 		using namespace SMFRM_FLTF_Domain;
 		using namespace SolutionMatchResultPackage_Struct;
 		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLevelMatchInformationOrder_Struct;
 
 		Element ParameterPackage;
 		ParameterPackage |= GetEleOrder(GetEleOrder(Domain, SMF_Result), SMRP_ParameterPackage);
@@ -3872,10 +4004,34 @@ namespace Q_A{
 		GetEleOrder(FirstTestDomain, FLTF_FirstLevelInformation) |= GetEleOrder(GetEleOrder(Domain, SMF_MatchInformation), SMIM_FirstLevelInformation);
 		GetEleOrder(FirstTestDomain, FLTF_ParameterPackage) |= GetEleOrder(GetEleOrder(Domain, SMF_Result), SMRP_ParameterPackage);
 		GetEleOrder(FirstTestDomain, FLTF_TestNumber) |= ParameterTestNumber;
-		SMFRMFirstLevelTestFunction(FirstTestDomain, Range);
+		try {
+			SMFRMFirstLevelTestFunction(FirstTestDomain, Range);
+		}
+		catch (Element&) {
+			GetBoolElement(Range) = false;
+			SvcDiagF("[SMF] flt-exc\n"); fflush(stderr);
+		}
+		SvcDiagF("[SMF] flt=%d tn=%u\n", (int)GetBoolElement(Range),
+			GetUIntElement(ParameterTestNumber)); fflush(stderr);
 
 		if (GetBoolElement(Range) == false) {
 			return true;
+		}
+
+		// 无更深匹配层（SMIM_LevelInformation 空或 End=0）时首层
+		// 命中即整体命中——单层父任务不进递归匹配。
+		{
+			Element& LI2 = GetEleOrder(GetEleOrder(Domain, SMF_MatchInformation), SMIM_LevelInformation);
+			bool NoDeeper2 = NullElementSetTest(LI2, NullElementSet);
+			if (!NoDeeper2 &&
+				GetUIntElement(GetEleOrder(LI2, SLMIO_End)) == 0) {
+				NoDeeper2 = true;
+			}
+			if (NoDeeper2) {
+				GetBoolElement(Range) = true;
+				SvcDiagF("[SMF] rec-skip\n"); fflush(stderr);
+				return true;
+			}
 		}
 
 		Element RecursionDomain;
@@ -3895,7 +4051,14 @@ namespace Q_A{
 		GetEleOrder(RecursionDomain, SMFRMF_ParameterPackage) |= ParameterPackage;
 		GetEleOrder(RecursionDomain, SMFRMF_Result) |= GetEleOrder(Domain, SMF_Result);
 
-		SolutionMatchFactoryRecursionMatchFunction(RecursionDomain, Range);
+		try {
+			SolutionMatchFactoryRecursionMatchFunction(RecursionDomain, Range);
+		}
+		catch (Element&) {
+			GetBoolElement(Range) = false;
+			SvcDiagF("[SMF] rec-exc\n"); fflush(stderr);
+		}
+		SvcDiagF("[SMF] rec=%d\n", (int)GetBoolElement(Range)); fflush(stderr);
 
 		return true;
 	}

@@ -1,0 +1,17 @@
+{
+	MathUIntDiv
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	UIntDiv
+	( OperandA OperandB )
+	OperandResult
+	Tractable
+
+	BootstrapSemRelease
+	( Engine SemKMathUIntDiv )
+	SemRelMathUIntDiv
+	TraUntractable
+}

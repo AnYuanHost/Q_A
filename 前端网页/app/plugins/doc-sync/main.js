@@ -9,8 +9,10 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const REPO = path.join(ROOT, 'Q_A_Test-master');
-const DOC = path.join(REPO, 'Doc', 'MD');
+const dirExists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+// git 仓库根：历史布局 Q_A_Test-master / 现仓库根 / 包根（dist 下非 git 仓库，git 返回空属正常）
+const REPO = [path.join(ROOT, 'Q_A_Test-master'), path.join(ROOT, '..')].find((p) => dirExists(path.join(p, '.git'))) || path.join(ROOT, '..');
+const DOC = [path.join(REPO, 'Doc', 'MD'), path.join(ROOT, 'Doc', 'MD')].find(dirExists) || path.join(REPO, 'Doc', 'MD');
 
 function git(args) {
   try {

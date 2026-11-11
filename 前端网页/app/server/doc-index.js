@@ -13,12 +13,21 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const DOC = path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD');
+// 文档目录多候选回退：历史 Q_A_Test-master 布局 / 现仓库根 Doc/MD / 包内 Doc/MD
+const DOC_CANDIDATES = [
+  path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD'),
+  path.join(ROOT, '..', 'Doc', 'MD'),
+  path.join(ROOT, 'Doc', 'MD'),
+];
+const DOC = DOC_CANDIDATES.find((p) => {
+  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+}) || DOC_CANDIDATES[0];
 
-/** 集合 → 参数元数（定义域/值域需要几个参数） */
+/** 集合 → 参数元数（定义域/值域需要几个参数；compose 生成模板用的规范形） */
 const ARITY = {
   NullElementSet: 0,
   OrderedPairSet: 2,
+  ElementOrderIndexPairSet: 2,
   UniversalSet: 1,
   UIntSet: 1,
   ElementOrderSet: 1,
@@ -29,6 +38,24 @@ const ARITY = {
   NullSet: 1,
 };
 
+/**
+ * 定义域/值域段的参数个数是否被该集合接受。
+ * .lan 中 `( A B … )` 是集合字面量、裸名是已成形集合元素、EmptyElement 是空元素：
+ *   EmptyElement（0 参） → 恒合法：定义域=绑定空元素，值域=丢弃输出
+ *   NullElementSet 定义域 → 只能 EmptyElement；值域 → 恰 1 个接收名（或 EmptyElement）
+ *   *PairSet   → 1（序偶元素）或 2（内联序偶分量）
+ *   *OrderSet  → ≥1（元素序列为变长；裸名=已成形序列元素）
+ *   其余标量/容器集合 → 恰 1（或 ARITY 表值）
+ */
+function arityOk(setName, count, isRange) {
+  if (setName == null) return true;
+  if (count === 0) return true;
+  if (setName === 'NullElementSet') return !!isRange && count === 1;
+  if (/PairSet$/.test(setName)) return count === 1 || count === 2;
+  if (/OrderSet$/.test(setName)) return count >= 1;
+  return count === (ARITY[setName] != null ? ARITY[setName] : 1);
+}
+
 /** 集合 → .pi 类型提示 */
 const PI_TYPE = {
   UIntSet: 'UInt',
@@ -38,6 +65,13 @@ const PI_TYPE = {
 };
 
 let _cache = null;
+
+/** 静态库映射登记（tools 生成：ESM_Manage 表 + SvcPMapTable + BootstrapMapName）。
+ *  与文档索引按名合并：文档条目带签名（定义域/值域/元数），静态条目仅证存在。 */
+const STATIC_MAPS = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'static-maps.json'), 'utf8')); }
+  catch { return { maps: {}, sets: {} }; }
+})();
 
 const sanitize = (s) => String(s || 'P').replace(/[^\w\u4e00-\u9fa5]/g, '_').replace(/^_+|_+$/g, '') || 'P';
 
@@ -116,6 +150,23 @@ function collect() {
     if (!prev) { byName.set(e.name, e); continue; }
     const better = path.basename(e.file, '.md') === e.name && path.basename(prev.file, '.md') !== e.name;
     if (better) byName.set(e.name, e);
+  }
+
+  // 静态库映射登记：ESM_Manage 表 + 服务映射表全量收录——
+  // 文档缺失的静态映射也视为"已登记"（lint 不再误报未找到），
+  // 只是定义域/值域签名未知（inArity/outArity=null → 跳过元数核对）。
+  for (const [name, info] of Object.entries(STATIC_MAPS.maps)) {
+    const prev = byName.get(name);
+    if (prev) { prev.staticLib = info.lib; continue; }
+    byName.set(name, {
+      type: 'map', name,
+      title: `${name}（静态库·${info.lib}）`,
+      project: info.lib, module: 'static-lib', file: null,
+      domain: null, range: null,
+      inArity: null, outArity: null,
+      piDomain: null, piRange: null,
+      cases: [], staticLib: info.lib, text: '',
+    });
   }
   const maps = [...byName.values()];
   const docs = entries.filter((x) => x.type === 'doc');
@@ -200,6 +251,10 @@ function suggest(need, limit) {
 function compose(name) {
   const m = find(name);
   if (!m) { const e = new Error('映射不存在：' + name); e.code = 404; throw e; }
+  if (m.inArity == null) {
+    const e = new Error(`映射 ${name} 已登记（静态库·${m.staticLib}）但无文档签名，参数元数未知——请手工编写节点`);
+    e.code = 422; throw e;
+  }
   const base = sanitize(m.name);
   const ins = Array.from({ length: m.inArity }, (_, i) => `${base}_In${i + 1}`);
   const outs = Array.from({ length: m.outArity }, (_, i) => `${base}_Out${i + 1}`);
@@ -220,4 +275,4 @@ function compose(name) {
   };
 }
 
-module.exports = { index, find, suggest, compose, DOC };
+module.exports = { index, find, suggest, compose, arityOk, DOC };

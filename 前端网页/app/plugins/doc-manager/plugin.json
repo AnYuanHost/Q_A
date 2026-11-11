@@ -1,0 +1,25 @@
+{
+  "id": "doc-manager",
+  "name": "文档管理",
+  "version": "0.1.0",
+  "description": "文档管理知识库的前端管理器：把文档文件登记为 KRS 追踪记录，同步扫描/变更检查/注销/基线重置，与 tools/doc_mgr.py 同一语义。",
+  "author": "生态侧",
+  "main": "main.js",
+  "ui": "ui.js",
+  "contributes": {
+    "commands": [
+      { "id": "sync", "title": "同步扫描" },
+      { "id": "check", "title": "变更检查" },
+      { "id": "register", "title": "登记文档" },
+      { "id": "rebaseline", "title": "基线重置" },
+      { "id": "deregister", "title": "注销文档" },
+      { "id": "prune", "title": "缺失清理" },
+      { "id": "list", "title": "文档列表" },
+      { "id": "search", "title": "文档检索" },
+      { "id": "stats", "title": "追踪统计" },
+      { "id": "locate", "title": "路径定位" },
+      { "id": "doc", "title": "记录详情" }
+    ],
+    "panels": [ { "id": "doc-manager.panel", "title": "文档管理", "location": "sidebar" } ]
+  }
+}

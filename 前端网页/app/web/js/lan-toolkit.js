@@ -98,6 +98,7 @@
     let graph = null;          // 当前 { } 块
     let parallel = null;       // 当前 [] 块
     let nodeLines = [];        // 当前节点累积的非空行 { line, text }
+    const orphans = [];        // 图块外的游离语句行 { line, text }（不会进入任何节点）
     let stackDepth = 0;        // { 深度（只允许 0/1）
 
     const flushNode = () => {
@@ -164,14 +165,13 @@
             for (const ch of compact) { if (ch === '[') openParallel(lineNo); else closeParallel(lineNo); }
             break;
           }
+          if (!parallel && !graph) { orphans.push({ line: lineNo, text: String(text).trim() }); break; }
           nodeLines.push({ line: lineNo, text });
-          // 节点固定四段：满 4 段即封口（skill §3）
-          if (nodeLines.length === 4) flushNode();
-          else if (nodeLines.length > 4) {
-            problems.push({ line: lineNo, message: `节点超过四段（第 ${nodeLines.length} 段 "${text}"），四段后应开始下一个节点` });
-            flushNode();
-            nodeLines = [{ line: lineNo, text }];
-          }
+          // 节点以**状态行**封口而非计数封口（skill §3 第四段必为状态关键字）。
+          // 计数封口会在映射缺失/多余/不可识别时依次顺延——域名、状态乃至
+          // 其他作用的语句都被错判为映射名；状态定界把错误限制在节点内部，
+          // 节点可能多段/少段，但下一个节点的解析不受影响。
+          if (NODE_STATE_RE.test(String(text).trim())) flushNode();
           break;
         }
         case LineKind.EMPTY:
@@ -185,6 +185,7 @@
     flushNode();
     if (stackDepth > 0) problems.push({ line: lines.length, message: '{ 未闭合' });
     if (parallel) problems.push({ line: lines.length, message: '[ 未闭合' });
+    for (const o of orphans) problems.push({ line: o.line, message: `语句 "${o.text}" 在 { } 图块外——节点四段必须全部位于图块内` });
 
     return { lines, graphs, consts, problems };
   }
@@ -211,15 +212,21 @@
     const usedParams = new Set();
     for (const g of graphs) {
       const checkNode = (node) => {
+        const last = node.segments[node.segments.length - 1];
         if (node.segments.length !== 4) {
+          // 状态行定界：>4 段多半是上节点缺状态行吞并了后续语句；
+          // <4 段则本节点缺段。错误仅此节点，不影响后续节点判定。
+          const hint = node.segments.length > 4
+            ? `（疑似缺少状态行，导致后续语句被吞并；第 5 段 "${node.segments[4]}" 起可能是新节点）`
+            : (NODE_STATES.includes(last) ? '（缺少映射名/定义域/值域段）' : '（缺少状态行）');
           issues.push({
             line: node.startLine, level: 'error',
-            message: `节点必须恰好四段（映射名/定义域/值域/状态），当前 ${node.segments.length} 段：${node.segments.join(' ⏎ ')}`,
+            message: `节点必须恰好四段（映射名/定义域/值域/状态），当前 ${node.segments.length} 段${hint}：${node.segments.join(' ⏎ ')}`,
           });
           return;
         }
-        if (!NODE_STATES.includes(node.segments[3])) {
-          issues.push({ line: node.startLine + 3, level: 'error', message: `非法节点状态 "${node.segments[3]}"，合法值：${NODE_STATES.join(' / ')}` });
+        if (!NODE_STATES.includes(last)) {
+          issues.push({ line: node.startLine + 3, level: 'error', message: `非法节点状态 "${last}"，合法值：${NODE_STATES.join(' / ')}` });
         }
         // 收集参数名：定义域与值域段去掉 () 后按空白拆
         for (const seg of [node.segments[1], node.segments[2]]) {
@@ -304,8 +311,16 @@
       // 语义：首节点统一用 TraUntractable；若该常数在图入口被直接使用，使用者可手动改为 Tractable
       expanded.push({ name: c.name, value: c.value, nodes: nodes.length / 4 });
       piExtra.push(`${c.name} UInt ${c.value} Unlimited Login`);
-      lan += `\n    // ---- 常数 ${c.name} = ${c.value} 的等价节点序列（1 个 NewUIntElement + ${c.value} 个 UIntSuccessor）----\n`;
-      lan += nodes.map((t) => `    ${t}`).join('\n') + '\n';
+      const block = `    // ---- 常数 ${c.name} = ${c.value} 的等价节点序列（1 个 NewUIntElement + ${c.value} 个 UIntSuccessor）----\n`
+        + nodes.map((t) => `    ${t}`).join('\n');
+      // 节点必须位于图块内：插入最后一个 } 之前（即后图末尾），而不是追加到文件尾
+      const lines = lan.split('\n');
+      let at = -1;
+      for (let i = lines.length - 1; i >= 0; i--) {
+        if (classifyLine(lines[i]).kind === LineKind.BLOCK_CLOSE) { at = i; break; }
+      }
+      if (at < 0) lan += '\n' + block + '\n';
+      else { lines.splice(at, 0, block); lan = lines.join('\n'); }
     }
 
     return { lan, piExtra, expanded, warnings };

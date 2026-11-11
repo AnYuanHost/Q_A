@@ -4,7 +4,9 @@
 #include"Math/h.cpp/All_Math.h"
 #include"Solution/h.cpp/Solution.h"
 #include<unordered_map>
+#include<unordered_set>
 #include<atomic>
+#include<Windows.h>
 #include<cstdio>
 #include<cstring>
 
@@ -14,6 +16,216 @@ namespace Q_A {
 
 	std::recursive_mutex QuestionFlowMapMutex;
 
+	// 例行指纹开关：QA_DIAG=1 时才输出 [RMVF] 等热路径探针；
+	// 节点移除是高频操作，无门控 fprintf 会把 daemon_err 冲到 GB 级。
+	static bool QN_DiagOn()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_DIAG");
+			On = (E != nullptr) ? 1 : 0;
+			free(E);
+		}
+		return On != 0;
+	}
+
+	// ===== 期二：SEH 安全元素读（野 KeySpace 下"查描述符"自身会 AV）=====
+	// noinline + 无对象展开——此类函数体内方可 __try（C2712）。
+#ifndef EXCEPTION_EXECUTE_HANDLER
+#include <excpt.h>
+#endif
+	__declspec(noinline) static Element* SafeEleOrderAt(Element& E, unsigned int I)
+	{
+		__try {
+			if (E.KeySpace == nullptr || I >= GetEleOrderSize(E)) {
+				return nullptr;
+			}
+			return &GetEleOrder(E, I);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
+	}
+
+	__declspec(noinline) bool SafeQuestionNodeField(Element& Nd, unsigned int Field, Element*& Out)
+	{
+		__try {
+			Out = nullptr;
+			if (Nd.KeySpace == nullptr || Field >= GetEleOrderSize(Nd)) {
+				return false;
+			}
+			Out = &GetEleOrder(Nd, Field);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { Out = nullptr; return false; }
+	}
+
+	__declspec(noinline) bool SafeReadQuestionNodeState(Element& Nd, unsigned int& State)
+	{
+		__try {
+			if (Nd.KeySpace == nullptr || Nd.Size != 9 * sizeof(Element) ||
+				!ElementOrderSetTest(Nd, ElementOrderSet)) {
+				return false;
+			}
+			State = GetUIntElement(GetEleOrder(Nd, MapActiveState)) & 0x7;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
+	// 安全释放：遗留坏槽（描述符完好但 KeySpace 野）的节点被摘除时，
+	// 对野 KeySpace 的 delete[] 会 AV/堆损坏——SEH 截获后置空描述符，
+	// 摘除路径不再致命。[REL] av 为遗留坏槽现形指纹，常态应保持静默。
+	// 堆块起点校验：KeySpace 仅当为 GetProcessHeap 块起点时才可
+	// delete[]——数据字节伪描述符（Size%16==0 歧义）/借址/野指针
+	// 一律拒绝，delete[] 在非法指针上是堆 fastfail，SEH 不可截获。
+	__declspec(noinline) static bool SafeIsHeapBlockStart(const void* P)
+	{
+		__try {
+			return P != nullptr &&
+				HeapValidate(GetProcessHeap(), 0, (LPCVOID)P) != 0;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
+	__declspec(noinline) static bool SafeReleaseEle(Element& E)
+	{
+		__try {
+			if (E.KeySpace != nullptr && !SafeIsHeapBlockStart(E.KeySpace)) {
+				fprintf(stderr, "[REL] nonheap ks=%p sz=%u\n", E.KeySpace, E.Size);
+				fflush(stderr);
+				E.Size = 0;
+				E.KeySpace = nullptr;
+				return false;
+			}
+			ReleaseElementFunction(EmptyElement, E);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[REL] av ks=%p sz=%u\n", E.KeySpace, E.Size);
+			fflush(stderr);
+			E.Size = 0;
+			E.KeySpace = nullptr;
+			return false;
+		}
+	}
+
+	// "序"子描述符合法性预扫：ElementOrderSetTest 仅判 Size%16==0，
+	// 16/32 字节扁平数据会被误分类为序——递归前要求每个子槽
+	// KeySpace 为空或为堆块起点、Size 有界；任一不满足即判定父级
+	// 实为扁平数据，禁止按描述符递归（否则把数据字节 delete[]）。
+	__declspec(noinline) static bool SafeOrderChildrenPlausible(Element& Ord)
+	{
+		__try {
+			for (unsigned int i = 0; i < GetEleOrderSize(Ord); i++) {
+				Element* C = SafeEleOrderAt(Ord, i);
+				if (C == nullptr) {
+					return false;
+				}
+				if (C->Size > 0x4000000) {
+					return false;
+				}
+				if (C->KeySpace != nullptr && !SafeIsHeapBlockStart(C->KeySpace)) {
+					return false;
+				}
+			}
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
+	bool ReleaseQuestionParameterNodeFunction(Element& Domain, Element& Range);
+
+	// 参数树子节点递归释放：子描述符可能位于野序缓冲（坏槽），
+	// 解引用须在 __try 内。
+	__declspec(noinline) static void SafeReleaseParamChild(Element* C)
+	{
+		__try {
+			if (C != nullptr) {
+				ReleaseQuestionParameterNodeFunction(EmptyElement, *C);
+			}
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[REL] paramchild-av\n");
+			fflush(stderr);
+		}
+	}
+
+	// 参数树指针叶点内体所有权表：PointerSetTest 仅判 Size==8，
+	// 借址指针与 8 字节扁平数据不可分——仅拷贝路径 new Element 的
+	// 点内体登记为自有，释放时核销；未登记指针一律不触碰点内体
+	// （借址属他物、扁平数据即野指针，解引用即坏槽）。
+	static std::unordered_set<Element*> OwnedParamPointees;
+
+	// 指针参数叶整体释放：被指针体本身可能悬空（坏槽），解引用求参
+	// 须在 __try 内进行。
+	__declspec(noinline) static bool SafeReleaseParamPointee(Element& PtrEle)
+	{
+		__try {
+			// 先取指针再放自身 8B 缓冲——缓冲释放必须在点内体处理
+			// 之前完成，避免点内体 AV 时连指针叶缓冲一并漏。
+			Element* P = nullptr;
+			if (GetPointerElement(PtrEle) != nullptr) {
+				P = (Element*)GetPointerElement(PtrEle);
+			}
+			ReleaseElementFunction(EmptyElement, PtrEle);
+			if (P != nullptr && OwnedParamPointees.erase(P) != 0) {
+				// 登记的自有点内体：递归释放覆盖 pair 叶/序/扁平，
+				// 并释放拷贝路径 new Element 的对象本体。
+				SafeReleaseParamChild(P);
+				delete P;
+			}
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[REL] pointee-av ks=%p\n", PtrEle.KeySpace);
+			fflush(stderr);
+			PtrEle.Size = 0;
+			PtrEle.KeySpace = nullptr;
+			return false;
+		}
+	}
+
+	// 参数树叶子释放：叶子为 NewOrderedPair 缓冲 + Size=0 终端标记
+	// （SolutionFactory 部署约定）。Null 检查不命中、序分支按
+	// GetEleOrderSize==0 不遍历、ReleaseElementFunction 因 Size==0
+	// 跳过 delete——两槽子元素与 pair 缓冲须经此整体回收。
+	__declspec(noinline) static void SafeReleaseLeafPair(Element& Leaf)
+	{
+		__try {
+			Element* Slots = (Element*)Leaf.KeySpace;
+			SafeReleaseParamChild(&Slots[0]);
+			SafeReleaseParamChild(&Slots[1]);
+			if (SafeIsHeapBlockStart(Leaf.KeySpace)) {
+				delete[] Leaf.KeySpace;
+			}
+			Leaf.Size = 0;
+			Leaf.KeySpace = nullptr;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[REL] leafpair-av ks=%p\n", Leaf.KeySpace);
+			fflush(stderr);
+			Leaf.Size = 0;
+			Leaf.KeySpace = nullptr;
+		}
+	}
+
+	// 参数树叶子 pair 子槽读取：Size==0 使 SafeEleOrderAt 边界检查
+	// 恒判空，叶子槽位须按缓冲直读并把描述符拷出（读与拷均在
+	// __try 内，坏槽野 KeySpace 不致越界解引用逃出）。
+	__declspec(noinline) static bool SafeLeafPairSlot(Element& Leaf, unsigned int I, Element& Out)
+	{
+		__try {
+			if (Leaf.KeySpace == nullptr || I >= 2) {
+				return false;
+			}
+			Element* S = &((Element*)Leaf.KeySpace)[I];
+			Out.Size = S->Size;
+			Out.KeySpace = S->KeySpace;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
 	static std::unordered_map<char*, unsigned int> QuestionFlowExecCountMap;
 
 	// 期一修复：Enter 侧以节点 RangeTree 缓冲为键（每 PD 唯一），
@@ -21,6 +233,15 @@ namespace Q_A {
 	// 恒为 0，排空门/静默收尾形同虚设。改为进程级原子计数（跨
 	// 引擎保守合并）；引擎级分桶待期二所有权协议落地后恢复。
 	static std::atomic<unsigned int> QuestionFlowGlobalInFlight(0);
+
+	// defrag 阶段指纹——搬迁中 AV 时由调用侧 SEH 读值定位崩溃阶段。
+	volatile unsigned int PDZDefragStage = 0;
+	volatile unsigned int PDZDefragMid = 0;
+	// expand 阶段指纹：1=参数读完 2=lazy扫描 3=lazy回写 4=扩页 5=尾槽写入。
+	volatile unsigned int PDZExpandStage = 0;
+	// Expand 调用点指纹：1=KRS递归替换 2=QFM包应用 3-5=内层PDZ展开
+	// 6=递归图构建——[EXP] 指纹随打，定位哪条路径摸到野图。
+	volatile unsigned int PDZExpandCallerId = 0;
 
 	void QuestionFlowExecEnter(Element& Engine)
 	{
@@ -114,6 +335,11 @@ namespace Q_A {
 			return true;
 		}
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
+			if (!SafeOrderChildrenPlausible(Ele)) {
+				// Size%16==0 歧义：扁平数据（如 16/32 字节流）按叶接受，
+				// 不把数据字节当描述符递归校验。
+				return true;
+			}
 			unsigned int midI, OrderSize;
 			OrderSize = GetEleOrderSize(Ele);
 			for (midI = 0; midI < OrderSize; midI++) {
@@ -121,6 +347,10 @@ namespace Q_A {
 					return false;
 				}
 			}
+			// 序全部子元素通过即参数节点——原实现落到 return false，
+			// 集合仅剩 Size==8 元素，脚本路径 Range 校验恒失败，
+			// ReleaseQuestionParameterNode 被静默跳过致整树泄漏。
+			return true;
 		}
 		return false;
 	}
@@ -133,17 +363,34 @@ namespace Q_A {
 		if (NullElementSetTest(Range, NullElementSet)) {
 			return true;
 		}
+		// 叶优先：Null 之后 Size==0 且 KeySpace 非空即 pair 叶
+		// （Size 作终端标记）——须显式走叶子回收，序分支按
+		// GetEleOrderSize==0 永远到不了它的两个子槽。
+		if (Range.Size == 0) {
+			SafeReleaseLeafPair(Range);
+			return true;
+		}
 		if (PointerSetTest(Range, NullElementSet)) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(*(Element*)GetPointerElement(Range), 0));
-			ReleaseElementFunction(EmptyElement, GetEleOrder(*(Element*)GetPointerElement(Range), 1));
-			ReleaseElementFunction(EmptyElement, *(Element*)GetPointerElement(Range));
+			SafeReleaseParamPointee(Range);
+			return true;
 		}
 		if (ElementOrderSetTest(Range, ElementOrderSet)) {
-			for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
-				ReleaseQuestionParameterNodeFunction(EmptyElement, GetEleOrder(Range, midI));
+			// Size 损坏（非 Element 整数倍/越上限）→ 序本体整体释放，
+			// 不做逐子遍历；正常路径逐子 SEH 隔离递归。
+			if (GetEleOrderSize(Range) > 0x100000 ||
+				!SafeOrderChildrenPlausible(Range)) {
+				SafeReleaseEle(Range);
+				return true;
 			}
-			ReleaseElementFunction(EmptyElement, Range);
+			for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
+				SafeReleaseParamChild(&GetEleOrder(Range, midI));
+			}
+			SafeReleaseEle(Range);
+			return true;
 		}
+		// 非标扁平叶（流/标量缓冲）：pair 子槽内非常规尺寸元素
+		// 此前三分支全不中，缓冲静默泄漏——兜底释放。
+		SafeReleaseEle(Range);
 		return true;
 	}
 
@@ -321,45 +568,176 @@ namespace Q_A {
 
 	Map SetQuestionNodeRange(&QuestionParameterNode, &QuestionNodeSet, SetQuestionNodeRangeFunction);
 
+	// 链序字段整体安全释放：序本体 Size 损坏（坏槽）时不再逐子遍历，
+	// 仅释放序缓冲；子元素统一经 SafeEleOrderAt/SafeReleaseEle 隔离。
+	__declspec(noinline) static void SafeReleaseLinkOrder(Element* OrdF)
+	{
+		if (OrdF == nullptr) {
+			return;
+		}
+		__try {
+			if (OrdF->Size == 0 || OrdF->KeySpace == nullptr) {
+				ZeroElementFunction(EmptyElement, *OrdF);
+				return;
+			}
+			if (OrdF->Size % sizeof(Element) != 0 ||
+				GetEleOrderSize(*OrdF) > 0x100000) {
+				SafeReleaseEle(*OrdF);
+				return;
+			}
+			for (unsigned int midI = 0; midI < GetEleOrderSize(*OrdF); midI++) {
+				Element* C = SafeEleOrderAt(*OrdF, midI);
+				if (C != nullptr) {
+					SafeReleaseEle(*C);
+				}
+			}
+			SafeReleaseEle(*OrdF);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[REL] linkorder-av ks=%p sz=%u\n", OrdF->KeySpace, OrdF->Size);
+			fflush(stderr);
+		}
+	}
+
 	bool ReleaseQuestionNodeFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		unsigned int midI;
-		
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, AntecedentQuestionOrder)); midI++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, AntecedentQuestionOrder), midI));
+
+		SafeReleaseLinkOrder(SafeEleOrderAt(Range, AntecedentQuestionOrder));
+		SafeReleaseLinkOrder(SafeEleOrderAt(Range, PostQuestionOrder));
+
+		Element* F;
+		F = SafeEleOrderAt(Range, DomainTree);
+		if (F != nullptr) {
+			ReleaseQuestionParameterNodeFunction(EmptyElement, *F);
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, AntecedentQuestionOrder));
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, PostQuestionOrder)); midI++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PostQuestionOrder), midI));
+		F = SafeEleOrderAt(Range, RangeTree);
+		if (F != nullptr) {
+			ReleaseQuestionParameterNodeFunction(EmptyElement, *F);
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PostQuestionOrder));
 
-		ReleaseQuestionParameterNodeFunction(EmptyElement, GetEleOrder(Range, DomainTree));
-		ReleaseQuestionParameterNodeFunction(EmptyElement, GetEleOrder(Range, RangeTree));
+		F = SafeEleOrderAt(Range, MapInformation);
+		if (F != nullptr) {
+			SafeReleaseEle(*F);
+		}
+		F = SafeEleOrderAt(Range, MapActiveState);
+		if (F != nullptr) {
+			SafeReleaseEle(*F);
+		}
+		F = SafeEleOrderAt(Range, LastAddress);
+		if (F != nullptr) {
+			SafeReleaseEle(*F);
+		}
+		F = SafeEleOrderAt(Range, NextAddress);
+		if (F != nullptr) {
+			SafeReleaseEle(*F);
+		}
+		F = SafeEleOrderAt(Range, SuperIndex);
+		if (F != nullptr) {
+			SafeReleaseEle(*F);
+		}
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapInformation));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, MapActiveState));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, LastAddress));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, NextAddress));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, SuperIndex));
-
-		ReleaseElementFunction(EmptyElement, Range);
+		SafeReleaseEle(Range);
 		return true;
 	}
 
 	Map ReleaseQuestionNode(&NullElementSet, &QuestionNodeSet, ReleaseQuestionNodeFunction);
 
+	// 通用递归深拷贝：产出独立持有全部嵌套存储的元素。
+	// 部署边界专用——CopyElementFunction 仅拷贝顶层缓冲，ElementOrder 的
+	// 子描述符 KeySpace 仍与源共享，源释放后即"描述符完好但 KeySpace 野"。
+	// 注意：PointerSetTest 仅判 Size==sizeof(void*)——8 字节扁平元素
+	// （流/UInt64）会被误判为指针，故本函数不做指针识别，Size==8 元素
+	// 一律按扁平字节拷贝（与修复前语义一致）；真指针叶仅在参数树约定
+	// 域由 RecursionCopyQuestionNodeTreeFunction 单独处理。
+	bool DeepCopyElementFunction(Element& Src, Element& Dst)
+	{
+		if (NullElementSetTest(Src, NullElementSet)) {
+			ZeroElementFunction(EmptyElement, Dst);
+			return true;
+		}
+		if (Src.KeySpace != nullptr && Src.Size == 0) {
+			// 叶描述符：Size==0 终端标记，KeySpace 携 {绑定,名} 对偶——
+			// 序分支按 GetEleOrderSize==0 跳过、扁平拷贝丢对偶为 null。
+			Dst.Size = 0;
+			Dst.KeySpace = new char[2 * sizeof(Element)];
+			Element* DP = (Element*)Dst.KeySpace;
+			DP[0].Size = 0; DP[0].KeySpace = nullptr;
+			DP[1].Size = 0; DP[1].KeySpace = nullptr;
+			DeepCopyElementFunction(((Element*)Src.KeySpace)[0], DP[0]);
+			DeepCopyElementFunction(((Element*)Src.KeySpace)[1], DP[1]);
+			return true;
+		}
+		if (ElementOrderSetTest(Src, ElementOrderSet) && GetEleOrderSize(Src) > 0 &&
+			SafeOrderChildrenPlausible(Src)) {
+			Element UIntE;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = GetEleOrderSize(Src);
+			UIntNewElementOrderFunction(UIntE, Dst);
+			ReleaseElementFunction(EmptyElement, UIntE);
+			for (unsigned int midI = 0; midI < GetEleOrderSize(Src); midI++) {
+				DeepCopyElementFunction(GetEleOrder(Src, midI), GetEleOrder(Dst, midI));
+			}
+			return true;
+		}
+		return CopyElementFunction(Src, Dst);
+	}
+
+	// 参数树指针叶安全读取：被指针体可能悬空（坏槽/流数据误判），
+	// 触碰验证须在 __try 内。
+	__declspec(noinline) static bool SafePointee(Element& PtrEle, Element*& Out)
+	{
+		__try {
+			Out = nullptr;
+			if (GetPointerElement(PtrEle) == nullptr) {
+				return false;
+			}
+			Out = (Element*)GetPointerElement(PtrEle);
+			volatile unsigned int S = Out->Size;
+			(void)S;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { Out = nullptr; return false; }
+	}
+
 	bool RecursionCopyQuestionNodeTreeFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (PointerSetTest(GetEleOrder(Domain, 0), PointerSet)) {
-			NewPointerElementFunction(EmptyElement, Range);
-			
-			CopyElementFunction(*(Element*)GetPointerElement(GetEleOrder(Domain, 0)),
-				*(Element*)GetPointerElement(Range));
+			// 参数树约定域：Size==8 即指针叶。原实现未分配被指针体即
+			// 解引用 nullptr（潜伏 AV）——分配后递归深拷贝；被指针体
+			// 不可读（坏源）则退化为 8 字节扁平拷贝。
+			Element* SrcP = nullptr;
+			if (SafePointee(GetEleOrder(Domain, 0), SrcP)) {
+				NewPointerElementFunction(EmptyElement, Range);
+				GetPointerElement(Range) = new Element;
+				// 登记自有——释放侧据此区分借址/8B 扁平误分类。
+				OwnedParamPointees.insert((Element*)GetPointerElement(Range));
+				DeepCopyElementFunction(*SrcP, *(Element*)GetPointerElement(Range));
+			}
+			else {
+				CopyElementFunction(GetEleOrder(Domain, 0), Range);
+			}
 		}
-		else {
+		else if (GetEleOrder(Domain, 0).Size == 0) {
+			// 参数树叶子：2 槽 pair 缓冲 + Size=0 终端标记——原实现
+			// 走序分支按 GetEleOrderSize==0 产空序，叶子 pair 内容
+			// （语境项/参数信息）拷贝时整体丢失。显式按 2 槽重建。
+			if (GetEleOrder(Domain, 0).KeySpace != nullptr) {
+				Element SrcSlot;
+				NewOrderedPairFunction(EmptyElement, Range);
+				if (SafeLeafPairSlot(GetEleOrder(Domain, 0), 0, SrcSlot)) {
+					DeepCopyElementFunction(SrcSlot, GetEleOrder(Range, 0));
+				}
+				ZeroElementFunction(EmptyElement, SrcSlot);
+				if (SafeLeafPairSlot(GetEleOrder(Domain, 0), 1, SrcSlot)) {
+					DeepCopyElementFunction(SrcSlot, GetEleOrder(Range, 1));
+				}
+				Range.Size = 0;
+			}
+		}
+		else if (ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
+			SafeOrderChildrenPlausible(GetEleOrder(Domain, 0))) {
 			Element ParaOrder;
 
 			GetUIntElement(GetEleOrder(Domain, 1)) = 2;
@@ -374,6 +752,11 @@ namespace Q_A {
 				GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
 				RecursionCopyQuestionNodeTreeFunction(ParaOrder, GetEleOrder(Range, midI));
 			}
+		}
+		else {
+			// 非标扁平源：此前按序误切（GetEleOrderSize 截整），
+			// 按字节保真拷贝。
+			CopyElementFunction(GetEleOrder(Domain, 0), Range);
 		}
 
 		return true;
@@ -429,6 +812,8 @@ namespace Q_A {
 		CopyElementFunction(GetEleOrder(Domain, LastAddress), GetEleOrder(Range, LastAddress));
 
 		CopyElementFunction(GetEleOrder(Domain, NextAddress), GetEleOrder(Range, NextAddress));
+
+		CopyElementFunction(GetEleOrder(Domain, SuperIndex), GetEleOrder(Range, SuperIndex));
 
 		return true;
 	}
@@ -593,32 +978,284 @@ namespace Q_A {
 
 	Map NewQuestionFlowMap(&NullElementSet, &NullElementSet, NewQuestionFlowMapFunction);
 
+	static void ExpandQFMImpl(Element& Domain, Element& Range);
+
+	// Expand SEH 内层：defrag 截断 QFM_Order 后若槽/页元数据与
+	// QFM_End 不一致，分配路径 AV 时打印三元组定位坏态。
+	// 野指针前置判定：domks 指向未提交/不可读区（引擎元素被释放后
+	// 滞留的描述符副本）时直接走 UINT_MAX 哨兵——免 AV，指纹照常
+	// 落 svc_engine_crash.log，caller 归因链不丢。
+	__declspec(noinline) static bool ExpandQFMDomainReadable(Element& Domain)
+	{
+		if (Domain.KeySpace == nullptr) {
+			return false;
+		}
+		SIZE_T Need = Domain.Size < sizeof(Element) * 4 ? Domain.Size : sizeof(Element) * 4;
+		char* Addr = (char*)Domain.KeySpace;
+		while (Need > 0) {
+			MEMORY_BASIC_INFORMATION MBI;
+			if (VirtualQuery(Addr, &MBI, sizeof(MBI)) == 0 ||
+				MBI.State != MEM_COMMIT ||
+				(MBI.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY |
+					PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) == 0) {
+				return false;
+			}
+			SIZE_T Avail = (SIZE_T)MBI.RegionSize - (Addr - (char*)MBI.BaseAddress);
+			Addr = (char*)MBI.BaseAddress + MBI.RegionSize;
+			Need = Avail >= Need ? 0 : Need - Avail;
+		}
+		return true;
+	}
+
+	__declspec(noinline) static void ExpandQFMBody(Element& Domain, Element& Range)
+	{
+		unsigned int DbgEnd = 0, DbgPageSize = 0, DbgOrderSize = 0;
+		if (!ExpandQFMDomainReadable(Domain)) {
+			fprintf(stderr, "[EXP] wild-dom domks=%p domsz=%u stage=%u caller=%u\n",
+				Domain.KeySpace, Domain.Size, PDZExpandStage, PDZExpandCallerId);
+			fflush(stderr);
+			FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+			if (F) {
+				fprintf(F, "[%llu] [EXP] wild-dom domks=%p domsz=%u stage=%u caller=%u\n",
+					(unsigned long long)GetTickCount64(),
+					Domain.KeySpace, Domain.Size, PDZExpandStage, PDZExpandCallerId);
+				fclose(F);
+			}
+			__try {
+				if (Range.KeySpace != nullptr && Range.Size >= sizeof(unsigned int)) {
+					GetUIntElement(Range) = UINT_MAX;
+				}
+			}
+			__except (EXCEPTION_EXECUTE_HANDLER) {}
+			return;
+		}
+		__try {
+			DbgEnd = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
+			DbgPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize));
+			DbgOrderSize = GetEleOrderSize(GetEleOrder(Domain, QFM_Order));
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {}
+		__try {
+			ExpandQFMImpl(Domain, Range);
+			return;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			unsigned int DbgCode = GetExceptionCode();
+			fprintf(stderr, "[EXP] av code=0x%08X end=%u page=%u ord=%u domks=%p stage=%u caller=%u domsz=%u\n",
+				DbgCode, DbgEnd, DbgPageSize, DbgOrderSize, Domain.KeySpace, PDZExpandStage, PDZExpandCallerId, Domain.Size);
+			fflush(stderr);
+			FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+			if (F) {
+				fprintf(F, "[%llu] [EXP] av code=0x%08X end=%u page=%u ord=%u domks=%p stage=%u caller=%u domsz=%u\n",
+					(unsigned long long)GetTickCount64(), DbgCode,
+					DbgEnd, DbgPageSize, DbgOrderSize, Domain.KeySpace, PDZExpandStage, PDZExpandCallerId, Domain.Size);
+				fclose(F);
+			}
+			// 不再向外抛：SEH 穿透持锁作用域不做 C++ 展开，lock_guard
+			// 不析构会把 QFMLock 泄漏成跨线程死锁。回 UINT_MAX 哨兵，
+			// 各调用方按哨兵跳过分派（坏槽不分配强过野写）。
+			__try {
+				if (Range.KeySpace != nullptr && Range.Size >= sizeof(unsigned int)) {
+					GetUIntElement(Range) = UINT_MAX;
+				}
+			}
+			__except (EXCEPTION_EXECUTE_HANDLER) {}
+		}
+	}
+
 	bool ExpandQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (Domain.KeySpace == nullptr || Domain.Size < 3) {
 			throw Element(ExceptionCode::MemoryOut, nullptr);
 		}
+		ExpandQFMBody(Domain, Range);
+		return true;
+	}
+
+	// 坏节点触碰体检（与 ServiceInspectQFlow 同款）：描述符完好但
+	// 内层 KeySpace 野的节点在此 AV→false。薄 __try 壳（无对象展开）。
+	__declspec(noinline) static int BadSubIndex(Element& Node)
+{
+	unsigned int FCount = GetEleOrderSize(Node);
+	if (FCount > 16) { FCount = 16; }
+	for (unsigned int F = 0; F < FCount; F++) {
+		__try {
+			Element& Sub = GetEleOrder(Node, F);
+			if (Sub.KeySpace == nullptr || Sub.Size == 0) { continue; }
+			volatile char T0 = Sub.KeySpace[0];
+			volatile char T1 = Sub.KeySpace[Sub.Size - 1];
+			(void)T0; (void)T1;
+			if ((F == AntecedentQuestionOrder || F == PostQuestionOrder ||
+				F == DomainTree || F == RangeTree) &&
+				Sub.Size >= sizeof(Element) && Sub.Size % sizeof(Element) == 0) {
+				unsigned int SCount = GetEleOrderSize(Sub);
+				if (SCount > 64) { SCount = 64; }
+				for (unsigned int S = 0; S < SCount; S++) {
+					Element& SSub = GetEleOrder(Sub, S);
+					if (SSub.KeySpace == nullptr || SSub.Size == 0) { continue; }
+					volatile char U0 = SSub.KeySpace[0];
+					volatile char U1 = SSub.KeySpace[SSub.Size - 1];
+					(void)U0; (void)U1;
+				}
+			}
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return (int)F; }
+	}
+	return -1;
+}
+
+__declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
+	{
+		__try {
+			unsigned int FCount = GetEleOrderSize(Node);
+			if (FCount > 16) { FCount = 16; }
+			for (unsigned int F = 0; F < FCount; F++) {
+				Element& Sub = GetEleOrder(Node, F);
+				if (Sub.KeySpace == nullptr || Sub.Size == 0) { continue; }
+				volatile char T0 = Sub.KeySpace[0];
+				volatile char T1 = Sub.KeySpace[Sub.Size - 1];
+				(void)T0; (void)T1;
+				if ((F == AntecedentQuestionOrder || F == PostQuestionOrder ||
+				F == DomainTree || F == RangeTree) &&
+				Sub.Size >= sizeof(Element) && Sub.Size % sizeof(Element) == 0) {
+					unsigned int SCount = GetEleOrderSize(Sub);
+					if (SCount > 64) { SCount = 64; }
+					for (unsigned int S = 0; S < SCount; S++) {
+						Element& SSub = GetEleOrder(Sub, S);
+						if (SSub.KeySpace == nullptr || SSub.Size == 0) { continue; }
+						volatile char U0 = SSub.KeySpace[0];
+						volatile char U1 = SSub.KeySpace[SSub.Size - 1];
+						(void)U0; (void)U1;
+					}
+				}
+			}
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
+	// 启动体检清扫：引擎就绪后对主 QFM 全槽触碰——历史遗留坏节点
+	// （旧构建竞态残留）按摘除语义清除：坏节点已不可读，直接清槽+
+	// 空槽登记，链引用由后续链扫描的空判跳过。
+	unsigned int SweepQuestionFlowMapFunction(Element& QFM)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(QFM, QFM_Parameter), QFM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(QFM, QFM_Parameter), QFM_PageSize));
+		unsigned int PageCount = GetEleOrderSize(GetEleOrder(QFM, QFM_Order));
+		unsigned int Swept = 0;
+		for (unsigned int A = 0; A < End && PageSize > 0 && A / PageSize < PageCount; A++) {
+			Element& Page = GetEleOrder(GetEleOrder(QFM, QFM_Order), A / PageSize);
+			if (Page.KeySpace == nullptr || GetEleOrderSize(Page) <= A % PageSize) { continue; }
+			Element& Node = GetEleOrder(Page, A % PageSize);
+			if (NullElementSetTest(Node, NullElementSet)) { continue; }
+			if (SafeQuestionNodeTouch(Node)) { continue; }
+			// 坏节点：清描述符 + 空槽登记（LazyNumber 供 Expand 复用）。
+			ZeroElementFunction(EmptyElement, Node);
+			GetUIntElement(GetEleOrder(GetEleOrder(QFM, QFM_Parameter), QFM_LazyNumber))++;
+			Swept++;
+			fprintf(stderr, "[SWEEP] bad node at %u cleared\n", A);
+			fflush(stderr);
+		}
+		if (Swept) {
+			FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+			if (F) { fprintf(F, "[%llu] [SWEEP] swept=%u end=%u\n",
+				(unsigned long long)GetTickCount64(), Swept, End); fclose(F); }
+		}
+		return Swept;
+	}
+
+	static void ExpandQFMImpl(Element& Domain, Element& Range)
+	{
+		PDZExpandStage = 1;
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize));
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End));
 		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, QFM_Order));
 
-		if (End == PageSize * OrderSize) {
+		// 空槽复用回收：LazyNumber>0 说明存在懒摘除空槽——先复用再扩尾，
+		// End 仅在无洞时增长；节点地址永不搬迁，图外持有的地址引用
+		// （Solution_AddNode/RemoveNode 序、PD 元素视图等）零失效面。
+		// "描述符完好但 KeySpace 野"的坏槽读作空元素——复用即覆写修复。
+		unsigned int LazyNumber = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_LazyNumber));
+		if (LazyNumber > 0 && End > 0 && PageSize > 0) {
+			PDZExpandStage = 2;
+			Element ProbePair;
+			NewOrderedPairFunction(EmptyElement, ProbePair);
+			GetEleOrder(ProbePair, 1) |= Domain;
+			Element Probe, HoleUInt;
+			NewUIntElementFunction(EmptyElement, HoleUInt);
+			Element PageU;
+			NewUIntElementFunction(EmptyElement, PageU);
+			GetUIntElement(PageU) = PageSize;
+			for (unsigned int HoleAddr = 0;
+				HoleAddr < End && HoleAddr / PageSize < OrderSize;
+				HoleAddr++) {
+				GetUIntElement(HoleUInt) = HoleAddr;
+				GetEleOrder(ProbePair, 0) |= HoleUInt;
+				ReadQuestionFlowMapFunction(ProbePair, Probe);
+				if (!NullElementSetTest(Probe, NullElementSet)) {
+					ZeroElementFunction(EmptyElement, Probe);
+					continue;
+				}
+				ZeroElementFunction(EmptyElement, Probe);
+				PDZExpandStage = 3;
+				// 坏页自愈：空页整页重建；短页迁移保留可读槽。
+				Element& HolePage = GetEleOrder(
+					GetEleOrder(Domain, QFM_Order), HoleAddr / PageSize);
+				if (HolePage.KeySpace == nullptr) {
+					UIntNewElementOrderFunction(PageU, HolePage);
+				}
+				else if (GetEleOrderSize(HolePage) < PageSize) {
+					Element NewPage;
+					UIntNewElementOrderFunction(PageU, NewPage);
+					for (unsigned int Pi = 0; Pi < GetEleOrderSize(HolePage); Pi++) {
+						GetEleOrder(NewPage, Pi) &= GetEleOrder(HolePage, Pi);
+					}
+					ReleaseElementFunction(EmptyElement, HolePage);
+					HolePage &= NewPage;
+				}
+				NewQuestionNodeFunction(EmptyElement,
+					GetEleOrder(HolePage, HoleAddr % PageSize));
+				GetUIntElement(Range) = HoleAddr;
+				GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_LazyNumber))--;
+				ReleaseElementFunction(EmptyElement, PageU);
+				ReleaseElementFunction(EmptyElement, ProbePair);
+				ReleaseElementFunction(EmptyElement, HoleUInt);
+				return;
+			}
+			ReleaseElementFunction(EmptyElement, PageU);
+			ReleaseElementFunction(EmptyElement, ProbePair);
+			ReleaseElementFunction(EmptyElement, HoleUInt);
+		}
+
+		// End>=capacity 自愈扩页：原 == 判定漏掉 End 漂移越过容量
+		// 的坏态——End/PageSize 越界即野读。按缺口扩足页数。
+		if (PageSize == 0 || End >= PageSize * OrderSize) {
+			PDZExpandStage = 4;
+			if (PageSize == 0) {
+				GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_PageSize)) = 16;
+				PageSize = 16;
+			}
 			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_ExpandSize));
+			if (ExpandSize == 0) { ExpandSize = 1; }
+			unsigned int NeedOrder = End / PageSize + 1 + ExpandSize;
+			unsigned int AimOrder = (OrderSize + ExpandSize > NeedOrder) ?
+				OrderSize + ExpandSize : NeedOrder;
 			unsigned int midI;
 
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
 
 			Element EleOrder;
-			GetUIntElement(UIntElement) = OrderSize + ExpandSize;
+			GetUIntElement(UIntElement) = AimOrder;
 			UIntNewElementOrderFunction(UIntElement, EleOrder);
-			
+
 			GetUIntElement(UIntElement) = PageSize;
 			for (midI = 0; midI < OrderSize; midI++) {
 				GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Domain, QFM_Order), midI);
 			}
-			for (midI; midI < OrderSize + ExpandSize; midI++) {
+			for (midI; midI < AimOrder; midI++) {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(EleOrder, midI));
 			}
 
@@ -626,13 +1263,36 @@ namespace Q_A {
 			GetEleOrder(Domain, QFM_Order) &= EleOrder;
 		}
 
-		NewQuestionNodeFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, QFM_Order), End / PageSize), End % PageSize));
+		PDZExpandStage = 5;
+		// 尾页自愈：扩页后仍校验——空页整页重建，短页迁移保留可读槽。
+		{
+			Element& TailPage = GetEleOrder(
+				GetEleOrder(Domain, QFM_Order), End / PageSize);
+			if (TailPage.KeySpace == nullptr ||
+				End % PageSize >= GetEleOrderSize(TailPage)) {
+				Element PageU2;
+				NewUIntElementFunction(EmptyElement, PageU2);
+				GetUIntElement(PageU2) = PageSize;
+				if (TailPage.KeySpace == nullptr) {
+					UIntNewElementOrderFunction(PageU2, TailPage);
+				}
+				else {
+					Element NewPage;
+					UIntNewElementOrderFunction(PageU2, NewPage);
+					for (unsigned int Pi = 0; Pi < GetEleOrderSize(TailPage); Pi++) {
+						GetEleOrder(NewPage, Pi) &= GetEleOrder(TailPage, Pi);
+					}
+					ReleaseElementFunction(EmptyElement, TailPage);
+					TailPage &= NewPage;
+				}
+				ReleaseElementFunction(EmptyElement, PageU2);
+			}
+			NewQuestionNodeFunction(EmptyElement,
+				GetEleOrder(TailPage, End % PageSize));
+		}
 
 		GetUIntElement(Range) = End;
 		GetUIntElement(GetEleOrder(GetEleOrder(Domain, QFM_Parameter), QFM_End))++;
-
-		return true;
 	}
 
 	Map ExpandQuestionFlowMap(&QuestionFlowMap, &UIntSet, ExpandQuestionFlowMapFunction);
@@ -642,9 +1302,11 @@ namespace Q_A {
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 
+		PDZDefragStage = 1;
 		unsigned int FEAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty));
 
 		if (FEAddress == UINT_MAX) {
+			PDZDefragStage = 0;
 			return true;
 		}
 
@@ -671,14 +1333,31 @@ namespace Q_A {
 		unsigned int FirstNodeAddress, EndNodeAddress;
 
 		for (midI = End - 1; midI >= LeastAddress; midI--) {
+			PDZDefragMid = midI;
+			PDZDefragStage = 2;
 			GetUIntElement(UIntElement) = midI;
 			GetEleOrder(ParaPair, 0) |= UIntElement;
 			GetEleOrder(ParaPair, 1) |= Range;
+
+			// 期二在飞免疫：Read 探状态——QN_Wait（执行中）节点不搬迁；
+			// 压实下界抬到该槽之上，QFM_End 截断越过它会使活节点孤儿化。
+			ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+			unsigned int PeekState;
+			if (!NullElementSetTest(ZeroElement, NullElementSet) &&
+				SafeReadQuestionNodeState(ZeroElement, PeekState) && PeekState == QN_Wait) {
+				ZeroElementFunction(EmptyElement, ZeroElement);
+				LeastAddress = midI + 1;
+				break;
+			}
+			ZeroElementFunction(EmptyElement, ZeroElement);
+
+			PDZDefragStage = 3;
 			GetQuestionFlowMapFunction(ParaPair, SwapElement);
 
 			if (NullElementSetTest(SwapElement, NullElementSet)) {
 				continue;
 			}
+			PDZDefragStage = 4;
 
 			switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7) {
 			case QN_TraUntractable:
@@ -708,8 +1387,12 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(SwapElement, AntecedentQuestionOrder), midJ);
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), BackIndex << 1))
-					= GetUIntElement(EmptyAddress);
+				if (!NullElementSetTest(ZeroElement, NullElementSet) &&
+					ElementOrderSetTest(GetEleOrder(ZeroElement, PostQuestionOrder), ElementOrderSet) &&
+					(BackIndex << 1) < GetEleOrderSize(GetEleOrder(ZeroElement, PostQuestionOrder))) {
+					GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), BackIndex << 1))
+						= GetUIntElement(EmptyAddress);
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(SwapElement, PostQuestionOrder)); midJ += 2) {
@@ -720,8 +1403,12 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(SwapElement, PostQuestionOrder), midJ);
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), BackIndex << 1))
-					= GetUIntElement(EmptyAddress);
+				if (!NullElementSetTest(ZeroElement, NullElementSet) &&
+					ElementOrderSetTest(GetEleOrder(ZeroElement, AntecedentQuestionOrder), ElementOrderSet) &&
+					(BackIndex << 1) < GetEleOrderSize(GetEleOrder(ZeroElement, AntecedentQuestionOrder))) {
+					GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), BackIndex << 1))
+						= GetUIntElement(EmptyAddress);
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 
@@ -732,7 +1419,10 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = GetUIntElement(EmptyAddress);
+				if (!NullElementSetTest(ZeroElement, NullElementSet) &&
+					GetEleOrderSize(ZeroElement) > NextAddress) {
+					GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = GetUIntElement(EmptyAddress);
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 			else {
@@ -743,16 +1433,21 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = GetUIntElement(EmptyAddress);
+				if (!NullElementSetTest(ZeroElement, NullElementSet) &&
+					GetEleOrderSize(ZeroElement) > LastAddress) {
+					GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = GetUIntElement(EmptyAddress);
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 			else {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), EndNodeAddress)) = GetUIntElement(EmptyElement);
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), EndNodeAddress)) = GetUIntElement(EmptyAddress);
 			}
 
-			GetEleOrder(ParaPair, 0) |= EmptyElement;
+			PDZDefragStage = 6;
+			GetEleOrder(ParaPair, 0) |= EmptyAddress;
 			GetEleOrder(ParaPair, 1) &= SwapElement;
 			PutQuestionFlowMapFunction(ParaPair, Range);
+			PDZDefragStage = 7;
 
 			for (midJ = GetUIntElement(EmptyAddress) + 1; midJ < LeastAddress; midJ++) {
 				GetUIntElement(UIntElement) = midJ;
@@ -773,6 +1468,7 @@ namespace Q_A {
 
 		ZeroElementFunction(EmptyElement, ZeroElement);
 
+		PDZDefragStage = 8;
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
 		unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_RetainSize));
 		unsigned int AimOrderSize = (LeastAddress + RetainSize * PageSize - 1) + 1;
@@ -794,6 +1490,7 @@ namespace Q_A {
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_LazyNumber)) = 0;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty)) = UINT_MAX;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End)) = LeastAddress;
+		PDZDefragStage = 0;
 
 		return true;
 	}
@@ -828,6 +1525,29 @@ namespace Q_A {
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
 
+		// 越界防线：陈旧/哨兵地址静默丢弃——裸 GetEleOrder 越界写
+		// 会踩相邻堆元数据（Get/Read 已防御，Put 此前裸写）。
+		if (Address == UINT_MAX || PageSize == 0 ||
+			Address / PageSize >= GetEleOrderSize(GetEleOrder(Range, QFM_Order))) {
+			return true;
+		}
+		// 入图结构断言：坏节点（内层 KeySpace 野）拒绝入图——问题
+		// 前移到写入点，杜绝"入图即坏"的下游 AV 面。
+		{
+			Element& NodeIn = GetEleOrder(Domain, 1);
+			if (!NullElementSetTest(NodeIn, NullElementSet) &&
+				!SafeQuestionNodeTouch(NodeIn)) {
+				{ Element& _MI = GetEleOrder(NodeIn, 2);
+				unsigned int _N = _MI.Size < 48 ? _MI.Size : 48;
+				fprintf(stderr, "[PUT-BAD] reject addr=%u mi=%.*s badsub=%d\n",
+					Address, (int)_N, _MI.KeySpace ? _MI.KeySpace : "?",
+					BadSubIndex(NodeIn));
+			}
+				fflush(stderr);
+				return true;
+			}
+		}
+
 		GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), Address / PageSize), Address % PageSize) &= GetEleOrder(Domain, 1);
 
 		return true;
@@ -835,12 +1555,25 @@ namespace Q_A {
 
 	Map PutQuestionFlowMap(&OrderedPairSet, &QuestionFlowMap, PutQuestionFlowMapFunction);
 
-	bool ReadQuestionFlowMapFunction(Element& Domain, Element& Range)
+	__declspec(noinline) static bool ReadQFMInner(Element& Domain, Element& Range)
 	{
-		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		__try {
+		if (Domain.KeySpace == nullptr || GetEleOrderSize(Domain) < 2 ||
+			GetEleOrder(Domain, 1).KeySpace == nullptr ||
+			GetEleOrderSize(GetEleOrder(Domain, 1)) <= QFM_Parameter) {
+			ZeroElementFunction(EmptyElement, Range);
+			return true;
+		}
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_End));
+		Element& ParamRef = GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter);
+		Element& FERef = GetEleOrder(GetEleOrder(Domain, 1), QFM_FEAddress);
+		if (ParamRef.KeySpace == nullptr || ParamRef.Size != 6 * sizeof(Element) ||
+			FERef.KeySpace == nullptr || FERef.Size != 8 * sizeof(Element)) {
+			ZeroElementFunction(EmptyElement, Range);
+			return true;
+		}
+		unsigned int PageSize = GetUIntElement(GetEleOrder(ParamRef, QFM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(ParamRef, QFM_End));
 		unsigned int PageNumber = GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order));
 
 		// 防御：无效/过期地址（并发摘除或构建异常）返回空元素而非越界解引用。
@@ -849,10 +1582,30 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, Range);
 			return true;
 		}
+		Element& PageRef = GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize);
+		if (PageRef.KeySpace == nullptr ||
+			Address % PageSize >= GetEleOrderSize(PageRef) ||
+			GetEleOrder(PageRef, Address % PageSize).KeySpace == nullptr) {
+			ZeroElementFunction(EmptyElement, Range);
+			return true;
+		}
 
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Order), Address / PageSize), Address % PageSize);
 
 		return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[CYC] read-av\n");
+			fflush(stderr);
+			ZeroElementFunction(EmptyElement, Range);
+			return true;
+		}
+	}
+
+	bool ReadQuestionFlowMapFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		return ReadQFMInner(Domain, Range);
 	}
 
 	Map ReadQuestionFlowMap(&OrderedPairSet, &NullElementSet, ReadQuestionFlowMapFunction);
@@ -865,20 +1618,20 @@ namespace Q_A {
 		using namespace QuestionFlowMap_Struct;
 
 		unsigned int Address = GetUIntElement(Domain);
+		extern void PDZRetryForget(unsigned int, const void*);
+		PDZRetryForget(Address, Range.KeySpace);
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
 
+		if (QN_DiagOn()) { fprintf(stderr, "[RMVF] a=%u end=%u\n", Address, End); fflush(stderr); }
 
 		if (Address >= End) {
+			if (QN_DiagOn()) { fprintf(stderr, "[RMVF] a=%u skip=range\n", Address); fflush(stderr); }
 			Element ExcElement;
 			throw ExcElement;
 		}
 
 		unsigned int FE = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
-
-		if (Address < FE) {
-			GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty)) = Address;
-		}
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -889,6 +1642,28 @@ namespace Q_A {
 		GetEleOrder(ParaPair, 0) |= Domain;
 		GetEleOrder(ParaPair, 1) |= Range;
 		ReadQuestionFlowMapFunction(ParaPair, Node);
+
+		// 期二在飞免疫：空槽/坏槽无可移除；QN_Wait（执行中）节点拒绝
+		// 摘链释放——执行体与回写路径仍按地址引用该节点，摘除即悬空。
+		// 留待 QN_Success->Processed 后由正常回收路径摘除。
+		unsigned int NdState;
+		if (NullElementSetTest(Node, NullElementSet) ||
+			!SafeReadQuestionNodeState(Node, NdState)) {
+			if (QN_DiagOn()) { fprintf(stderr, "[RMVF] a=%u skip=null\n", Address); fflush(stderr); }
+			ZeroElementFunction(EmptyElement, Node);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			return true;
+		}
+		if (NdState == QN_Wait) {
+			if (QN_DiagOn()) { fprintf(stderr, "[RMVF] a=%u skip=wait\n", Address); fflush(stderr); }
+			ZeroElementFunction(EmptyElement, Node);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			return true;
+		}
+
+		if (Address < FE) {
+			GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty)) = Address;
+		}
 
 
 		switch (GetUIntElement(GetEleOrder(Node, MapActiveState)) & 0x7) {
@@ -930,8 +1705,9 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(Node, LastAddress);
 			GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
-
-			GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			if (!NullElementSetTest(LinkNode, NullElementSet)) {
+				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			}
 
 			ZeroElementFunction(EmptyElement, LinkNode);
 		}
@@ -940,8 +1716,9 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(Node, NextAddress);
 			GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
-
-			GetUIntElement(GetEleOrder(LinkNode, LastAddress)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			if (!NullElementSetTest(LinkNode, NullElementSet)) {
+				GetUIntElement(GetEleOrder(LinkNode, LastAddress)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			}
 
 			ZeroElementFunction(EmptyElement, LinkNode);
 		}
@@ -952,6 +1729,7 @@ namespace Q_A {
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_LazyNumber))++;
 
+		if (QN_DiagOn()) { fprintf(stderr, "[RMVF] a=%u del st=%u\n", Address, NdState); fflush(stderr); }
 		return true;
 	}
 
@@ -1070,6 +1848,16 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
+				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
+				if (NullElementSetTest(LinkNode, NullElementSet)) {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+				}
+				else {
+
 
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
@@ -1080,6 +1868,7 @@ namespace Q_A {
 
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(Domain);
 
+				}
 			}
 
 			break;
@@ -1099,6 +1888,16 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
+				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
+				if (NullElementSetTest(LinkNode, NullElementSet)) {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+				}
+				else {
+
 
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
@@ -1109,6 +1908,7 @@ namespace Q_A {
 
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = GetUIntElement(Domain);
 
+				}
 			}
 
 			break;
@@ -1128,6 +1928,16 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
+				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
+				if (NullElementSetTest(LinkNode, NullElementSet)) {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+				}
+				else {
+
 
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
@@ -1138,6 +1948,7 @@ namespace Q_A {
 
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) = GetUIntElement(Domain);
 
+				}
 			}
 
 			break;
@@ -1158,6 +1969,16 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
+				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
+				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
+				if (NullElementSetTest(LinkNode, NullElementSet)) {
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+				}
+				else {
+
 
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
@@ -1167,6 +1988,7 @@ namespace Q_A {
 				ZeroElementFunction(EmptyElement, LinkNode);
 
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = GetUIntElement(Domain);
+				}
 			}
 
 			break;
@@ -1219,22 +2041,83 @@ namespace Q_A {
 
 	Map FirstUntractableQuestionFlowMap(&QuestionFlowMap, &UIntSet, FirstUntractableQuestionFlowMapFunction);
 
+	__declspec(noinline) static bool NextQFMInner(Element& Domain, Element& Range)
+	{
+		__try {
+		// 入口参数防御：Domain[1]（QFM）或其参数槽失效时按链尾返回，
+		// 避免对悬空/失效元素解引用（坏链/旧引擎 Range 经此进入）。
+		if (Domain.KeySpace == nullptr || GetEleOrderSize(Domain) < 2) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+		Element& QFMRef = GetEleOrder(Domain, 1);
+		if (QFMRef.KeySpace == nullptr || GetEleOrderSize(QFMRef) <= QFM_Parameter ||
+			GetEleOrderSize(QFMRef) <= QFM_Order) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+		// QFM 结构校验：引擎 redeploy/释放后旧 QFM 槽可能被回收覆写，
+		// 垃圾描述符可通过非空检查——用参数/FE 槽的精确结构尺寸识别。
+		Element& ParamRef = GetEleOrder(QFMRef, QFM_Parameter);
+		Element& FERef = GetEleOrder(QFMRef, QFM_FEAddress);
+		if (ParamRef.KeySpace == nullptr || ParamRef.Size != 6 * sizeof(Element) ||
+			FERef.KeySpace == nullptr || FERef.Size != 8 * sizeof(Element) ||
+			GetEleOrderSize(ParamRef) <= QFM_PageSize) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+		unsigned int PageSize = GetUIntElement(GetEleOrder(ParamRef, QFM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+
+		// 坏链防御：地址越界/页表缺失/槽位已释放 → 视为链尾，
+		// 使所有链遍历跳过坏项而非对空 KeySpace 解引用。
+		Element& OrderRef = GetEleOrder(GetEleOrder(Domain, 1), QFM_Order);
+		if (Address == UINT_MAX || PageSize == 0 ||
+			OrderRef.KeySpace == nullptr ||
+			Address / PageSize >= GetEleOrderSize(OrderRef)) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+		Element& PageRef = GetEleOrder(OrderRef, Address / PageSize);
+		if (PageRef.KeySpace == nullptr ||
+			Address % PageSize >= GetEleOrderSize(PageRef)) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+		Element& NodeRef = GetEleOrder(PageRef, Address % PageSize);
+		if (NodeRef.KeySpace == nullptr ||
+			NextAddress >= GetEleOrderSize(NodeRef)) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+
+		unsigned int NextA = GetUIntElement(GetEleOrder(NodeRef, NextAddress));
+		// 期二 1-环熔断：节点自指必为链写损坏——按链端返回，
+		// 阻断所有遍历 while(1) 在同一节点上空转。
+		if (NextA == Address) {
+			fprintf(stderr, "[CYC] next-self addr=%u\n", Address);
+			fflush(stderr);
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+		GetUIntElement(Range) = NextA;
+
+		return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+	}
+
 	bool NextQuestionFlowMapAddressFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), QFM_Parameter), QFM_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
-
-		Element* EleTest = &GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), QFM_Order), Address / PageSize), Address % PageSize);
-
-		GetUIntElement(Range) = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), QFM_Order), Address / PageSize), Address % PageSize), NextAddress));
-
-		return true;
+		return NextQFMInner(Domain, Range);
 	}
 
 	Map NextQuestionFlowMapAddress(&OrderedPairSet, &UIntSet, NextQuestionFlowMapAddressFunction);
+
 
 	bool BackPushQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
@@ -1245,7 +2128,46 @@ namespace Q_A {
 		unsigned int midI, midJ;
 		unsigned int PostQuestionOrderSize;
 
+		// Range(QFM) 结构校验：失效/垃圾 QFM 元素直接按空链返回，
+		// 避免引擎 redeploy 后节点遗留 Range 进入时裸解引用。
+		if (Range.KeySpace == nullptr || Range.Size != 3 * sizeof(Element)) {
+			return true;
+		}
+		{
+			Element& ParamChk = GetEleOrder(Range, QFM_Parameter);
+			Element& FEChk = GetEleOrder(Range, QFM_FEAddress);
+			if (ParamChk.KeySpace == nullptr || ParamChk.Size != 6 * sizeof(Element) ||
+				FEChk.KeySpace == nullptr || FEChk.Size != 8 * sizeof(Element)) {
+				return true;
+			}
+		}
+
+		// 参数槽字段 sanity：槽内元素可能为残留垃圾描述符，
+		// PageSize/End 取合理域外值即视为坏 QFM 直接返回。
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
+		unsigned int QFMEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
+		if (PageSize == 0 || PageSize > 65536 || QFMEnd > 0x10000000) {
+			return true;
+		}
+		Element& QFMOrderRef = GetEleOrder(Range, QFM_Order);
+		// 坏链地址消毒：越界/页表缺失/页槽缺失/节点已释放均视为坏地址，
+		// 使链写路径走 UINT_MAX 分支而非裸解引用。
+		auto BadAddr = [&](unsigned int A)->bool {
+			if (A == UINT_MAX || PageSize == 0 || A >= QFMEnd) {
+				return true;
+			}
+			Element* Pg = SafeEleOrderAt(QFMOrderRef, A / PageSize);
+			if (Pg == nullptr) {
+				return true;
+			}
+			Element* Nd = SafeEleOrderAt(*Pg, A % PageSize);
+			if (Nd == nullptr) {
+				return true;
+			}
+			unsigned int St;
+			return Nd->KeySpace == nullptr || Nd->Size != 9 * sizeof(Element) ||
+				!SafeReadQuestionNodeState(*Nd, St);
+		};
 
 		unsigned int NodeAddress;
 		unsigned int NodeLastAddress, NodeNextAddress;
@@ -1270,11 +2192,23 @@ namespace Q_A {
 
 		Element* EleTest;
 
+		// 期二环判：链长不可能超过 QFM_End——超限即成环，跳出并留指纹。
+		unsigned int ChainCap = QFMEnd + 64;
+		unsigned int ChainIter = 0;
+
 		while (1) {
 			if (NodeAddress == UINT_MAX) {
 				break;
 			}
+			if (++ChainIter > ChainCap) {
+				fprintf(stderr, "[CYC] backpush addr=%u cap=%u\n", NodeAddress, ChainCap);
+				fflush(stderr);
+				break;
+			}
 
+			if (BadAddr(NodeAddress)) {
+				break;
+			}
 			TractableNode |= GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), NodeAddress / PageSize), NodeAddress % PageSize);
 			
 			CycleNextAddress = GetUIntElement(GetEleOrder(TractableNode, NextAddress));
@@ -1286,7 +2220,7 @@ namespace Q_A {
 				NodeLastAddress = GetUIntElement(GetEleOrder(TractableNode, LastAddress));
 				NodeNextAddress = GetUIntElement(GetEleOrder(TractableNode, NextAddress));
 
-				if (NodeLastAddress != UINT_MAX) {
+				if (NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress)) =
 						NodeNextAddress;
@@ -1295,7 +2229,7 @@ namespace Q_A {
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = NodeNextAddress;
 				}
 
-				if (NodeNextAddress != UINT_MAX) {
+				if (NodeNextAddress != UINT_MAX && !BadAddr(NodeNextAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress)) =
 						NodeLastAddress;
@@ -1306,7 +2240,7 @@ namespace Q_A {
 
 				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE));
 
-				if (NodeLastAddress == UINT_MAX) {
+				if (NodeLastAddress == UINT_MAX || BadAddr(NodeLastAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE))
 						= GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF))
 						= NodeAddress;
@@ -1322,7 +2256,8 @@ namespace Q_A {
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) = NodeAddress;
 				}
 
-				PostQuestionOrderSize = GetEleOrderSize(GetEleOrder(TractableNode, PostQuestionOrder));
+				PostQuestionOrderSize = ElementOrderSetTest(GetEleOrder(TractableNode, PostQuestionOrder), ElementOrderSet)
+					? GetEleOrderSize(GetEleOrder(TractableNode, PostQuestionOrder)) : 0;
 
 				for (midI = 0; midI < PostQuestionOrderSize; midI+=2) {
 
@@ -1335,8 +2270,14 @@ namespace Q_A {
 					}
 
 					if (midJ == PostNumber) {
-						PostAddressArray[PostNumber] = PostAddress;
-						PostNumber++;
+						if (PostNumber >= (sizeof(PostAddressArray) / sizeof(PostAddressArray[0]))) {
+							fprintf(stderr, "[PB] post-overflow addr=%u\n", PostAddress);
+							fflush(stderr);
+						}
+						else {
+							PostAddressArray[PostNumber] = PostAddress;
+							PostNumber++;
+						}
 					}
 				}
 
@@ -1354,10 +2295,40 @@ namespace Q_A {
 		unsigned int UntractableAddress;
 		unsigned int TractableAddress;
 
+		// 兜底提升：前驱被 SolutionReplace/Recycle 先行摘除时，后继不
+		// 在本轮 PostAddressArray——把整条不可执行链追加进评估集，
+		// 死前驱（空/越界/QN_Zero）已满足的节点可被兜底晋升。
+		{
+			unsigned int UAddr = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
+			unsigned int UIter = 0;
+			while (UAddr != UINT_MAX && UIter++ < ChainCap &&
+				PostNumber < (sizeof(PostAddressArray) / sizeof(PostAddressArray[0]))) {
+				if (BadAddr(UAddr)) {
+					break;
+				}
+				Element& UNode = GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order),
+					UAddr / PageSize), UAddr % PageSize);
+				unsigned int UNxt = GetUIntElement(GetEleOrder(UNode, NextAddress));
+				for (midI = 0; midI < PostNumber; midI++) {
+					if (PostAddressArray[midI] == UAddr) {
+						break;
+					}
+				}
+				if (midI == PostNumber) {
+					PostAddressArray[PostNumber] = UAddr;
+					PostNumber++;
+				}
+				UAddr = UNxt;
+			}
+		}
+
 		for (midI = 0; midI < PostNumber; midI++) {
 
 			UntractableAddress = PostAddressArray[midI];
 
+			if (BadAddr(UntractableAddress)) {
+				continue;
+			}
 			UntractableEle = &GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), UntractableAddress / PageSize), UntractableAddress % PageSize);
 
 			// 仅处理处于 Untractable/TraUntractable 链的后继：Tractable/
@@ -1376,14 +2347,33 @@ namespace Q_A {
 
 			PendingState = true;
 
-			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ+=2) {
+			for (midJ = 0; ElementOrderSetTest(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), ElementOrderSet) &&
+				midJ < GetEleOrderSize(GetEleOrder(*UntractableEle, AntecedentQuestionOrder)); midJ+=2) {
 				if (NullElementSetTest(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ), NullElementSet)) {
 					continue;
 				}
 
 				TractableAddress = GetUIntElement(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ));
-				if (QN_Processed != (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range, QFM_Order), TractableAddress / PageSize), TractableAddress % PageSize), MapActiveState)) & 0x7)) {
+				// 死前驱视为已满足：父挂起节点被 SolutionReplace 消费后
+				// 其槽为空/越界——等同已处理；继续等待会把整条子图冻死。
+				if (BadAddr(TractableAddress)) {
+					continue;
+				}
+				Element& AntNode = GetEleOrder(GetEleOrder(GetEleOrder(
+					Range, QFM_Order), TractableAddress / PageSize),
+					TractableAddress % PageSize);
+				if (NullElementSetTest(AntNode, NullElementSet)) {
+					continue;
+				}
+				unsigned int AntState =
+					GetUIntElement(GetEleOrder(AntNode, MapActiveState)) & 0x7;
+				// QN_Zero 前驱=已摘除槽位残留（RemoveNode 释放节点后
+				// 槽位仍存但状态归零）——与死前驱同义，视为已满足，
+				// 否则其存活过的整条后继链被永久冻结。
+				if (AntState == QN_Zero) {
+					continue;
+				}
+				if (AntState != QN_Processed && AntState != QN_Success) {
 					PendingState = false;
 					break;
 				}
@@ -1392,28 +2382,28 @@ namespace Q_A {
 			if (PendingState) {
 				NodeNextAddress = GetUIntElement(GetEleOrder(*UntractableEle, NextAddress));
 				NodeLastAddress = GetUIntElement(GetEleOrder(*UntractableEle, LastAddress));
-				if (NodeLastAddress != UINT_MAX) {
+				if (NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
 						= NodeNextAddress;
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = NodeLastAddress;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = NodeNextAddress;
 				}
-				if (NodeNextAddress != UINT_MAX) {
+				if (NodeNextAddress != UINT_MAX && !BadAddr(NodeNextAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress))
 						= NodeLastAddress;
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeNextAddress;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeLastAddress;
 				}
 
-				switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) & 0x7) {
+			switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) & 0x7) {
 				case QN_TraUntractable:
 				{
 					NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE));
-					if (NodeLastAddress != UINT_MAX) {
+					if (NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
 						GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 							Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
 							= UntractableAddress;
@@ -1431,14 +2421,15 @@ namespace Q_A {
 							= UINT_MAX;
 					}
 
-					GetUIntElement(UIntElement) = QN_Tractable;
+					GetUIntElement(UIntElement) = QN_Tractable |
+						(GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) & ~0x7u);
 					SetQuestionNodeStateFunction(UIntElement, *UntractableEle);
 				}
 					break;
 				case QN_Untractable:
 				{
 					NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE));
-					if (NodeLastAddress != UINT_MAX) {
+					if (NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
 						GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 							Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
 							= UntractableAddress;
@@ -1456,7 +2447,8 @@ namespace Q_A {
 							= UINT_MAX;
 					}
 
-					GetUIntElement(UIntElement) = QN_Pending;
+					GetUIntElement(UIntElement) = QN_Pending |
+						(GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) & ~0x7u);
 					SetQuestionNodeStateFunction(UIntElement, *UntractableEle);
 				}
 					break;
@@ -1507,6 +2499,16 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
 
+			// 期二在飞免疫：空槽/坏槽或 QN_Wait（执行中）节点不移除——
+			// 下方摘链先于 Remove 执行，执行窗口内摘除使执行体引用悬空。
+			unsigned int QNState;
+			if (NullElementSetTest(QFMNode, NullElementSet) ||
+				!SafeReadQuestionNodeState(QFMNode, QNState) || QNState == QN_Wait) {
+				ZeroElementFunction(EmptyElement, QFMNode);
+				ReleaseElementFunction(EmptyElement, GetEleOrder(*OrderOrder, midI));
+				continue;
+			}
+
 			unsigned int UIntTest = GetUIntElement(GetEleOrder(QFMNode, MapActiveState));
 			switch (GetUIntElement(GetEleOrder(QFMNode, MapActiveState)) & 0x7) {
 			case QN_Untractable:
@@ -1535,7 +2537,9 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = NodeNextAddress;
+				if (!NullElementSetTest(ZeroElement, NullElementSet)) {
+					GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = NodeNextAddress;
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 			else {
@@ -1546,7 +2550,9 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = NodeLastAddress;
+				if (!NullElementSetTest(ZeroElement, NullElementSet)) {
+					GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = NodeLastAddress;
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 			else {
@@ -1587,7 +2593,15 @@ namespace Q_A {
 				continue;
 			}
 
+			PDZExpandCallerId = 2;
 			ExpandQuestionFlowMapFunction(Range, ExpandAddress);
+
+			// Expand 失败哨兵：分不到地址即弃置该节点——
+			// UINT_MAX 落链/落槽都会制造二次损坏。
+			if (GetUIntElement(ExpandAddress) == UINT_MAX) {
+				ReleaseElementFunction(EmptyElement, QFMNode);
+				continue;
+			}
 
 			NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), NodeEndAddress));
 			if (NodeLastAddress == UINT_MAX) {
@@ -1622,6 +2636,11 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(*OrderOrder, midI);
 			GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
+			if (NullElementSetTest(QFMNode, NullElementSet)) {
+				ZeroElementFunction(EmptyElement, QFMNode);
+				ReleaseElementFunction(EmptyElement, GetEleOrder(*OrderOrder, midI));
+				continue;
+			}
 
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(QFMNode, PostQuestionOrder)); midJ++) {
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(QFMNode, PostQuestionOrder), midJ));
@@ -1639,6 +2658,11 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(*OrderOrder, midI);
 			GetEleOrder(ParaPair, 1) |= Range;
 			ReadQuestionFlowMapFunction(ParaPair, QFMNode);
+			if (NullElementSetTest(QFMNode, NullElementSet)) {
+				ZeroElementFunction(EmptyElement, QFMNode);
+				ReleaseElementFunction(EmptyElement, GetEleOrder(*OrderOrder, midI));
+				continue;
+			}
 
 			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(QFMNode, AntecedentQuestionOrder)); midJ++) {
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(QFMNode, AntecedentQuestionOrder), midJ));

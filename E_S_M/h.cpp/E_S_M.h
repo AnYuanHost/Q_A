@@ -38,4 +38,9 @@ namespace Q_A {
 		Map(Set* domain, Set* range, MapFunction mapActive);
 		~Map();
 	};
+
+	// Debug probe: engine buffer free-watch address, armed by
+	// BootstrapEngWatchArm and checked by the operator delete overrides
+	// in Service_Base/h.cpp/ServiceTestMain.cpp.
+	extern void* gESMWatchedBuf;
 }

@@ -25,6 +25,8 @@
   let siNames = new Map();   // SI→中文名（当前详情批次解析结果）
   let siNameCache = new Map(); // SI→名称（跨详情缓存；''=未解析）
   let segCtxCache = new Map(); // 段(高16位)→语境SI（定位跨库SI所属库）
+  let remoteStack = [];      // 跨库对象详情栈 [{si,ctx,detail,entry}]——引用对象逐级查看/返回
+  let descMap = new Map();   // SI→描述（当前库《意向性对象手册.md》解析结果）
 
   async function svcCall(op, params) {
     const r = await fetch('/api/v1/svc', {
@@ -152,20 +154,55 @@
     box.querySelectorAll('.ide-item[data-i]').forEach((d) => d.addEventListener('click', () => openBase(bases[Number(d.dataset.i)])));
   }
 
+  /* ── 手册（意向性对象描述） ──
+     数据源：KRS/<dir>/意向性对象手册.md，经 /api/v1/files/read?scope=krs 读取。
+     行格式 `| SI | 名称 | 描述 |`；描述前 `*` 为人工锁定标记（解析时剥除）。 */
+
+  const MANUAL_NAME = '意向性对象手册.md';
+
+  function parseManual(text) {
+    const m = new Map();
+    if (!text) return m;
+    for (const line of String(text).split('\n')) {
+      const r = /^\|\s*(\d+)\s*\|([^|]*)\|([^|]*)\|\s*$/.exec(line.trim());
+      if (r) m.set(Number(r[1]), String(r[3]).trim().replace(/^\*\s*/, ''));
+    }
+    return m;
+  }
+
+  async function loadManual(b) {
+    descMap = new Map();
+    const dir = b.dir || (b.name === '系统内核知识库' ? 'KRS_Base' : null);
+    if (!dir) return;
+    try {
+      const d = await apiGet('/files/read?scope=krs&path=' +
+        encodeURIComponent(dir + '/' + MANUAL_NAME));
+      descMap = parseManual(d && d.text);
+    } catch (_) { /* 无手册：描述列留空，不视为错误 */ }
+  }
+
+  function objDesc(si) {
+    return descMap.get(Number(si)) || '';
+  }
+
   /* ── 对象清单 ── */
 
-  function renderObjects() {
-    const box = $('#br-objects');
-    if (!box) return;
-    const q = ($('#br-obj-q') ? $('#br-obj-q').value : '').trim().toLowerCase();
-    const list = q ? curEntries.filter((e) => String(e.id).includes(q) || String(e.name || '').toLowerCase().includes(q)) : curEntries;
-    const stat = $('#br-obj-stat');
-    if (stat) stat.textContent = `对象 ${list.length}/${curEntries.length}`;
-    box.innerHTML = list.length
-      ? list.map((e) =>
-        `<div class="ide-item${selEntry && String(selEntry.id) === String(e.id) ? ' is-active' : ''}" data-id="${esc(e.id)}">` +
-        `<b>${esc(e.name || e.label || e.id)}</b><span>SI ${esc(e.id)} · ${fmtKB(e.size)}</span></div>`).join('')
-      : '<div class="ide-item ide-empty">无对象</div>';
+  /* 大对象集渲染：超过 DESC_LIMIT 时启用虚拟滚动——只渲染视窗内节点
+     （上下留 overscan），不显示中文描述；集合降到阈值以下才恢复全量
+     渲染并显示描述行。解决大型库（如内核文档管理知识库 800+ 对象）
+     全量 DOM 渲染造成的卡顿。 */
+  const DESC_LIMIT = 100;
+  const ROW_H = 34, OVERSCAN = 8;
+  let virtList = null, virtRowH = ROW_H;
+
+  function objItemHtml(e, showDesc) {
+    const dsc = showDesc ? objDesc(e.id) : '';
+    return `<div class="ide-item${selEntry && String(selEntry.id) === String(e.id) ? ' is-active' : ''}" data-id="${esc(e.id)}"${dsc ? ` title="${esc(dsc)}"` : ''}>` +
+      `<b>${esc(e.name || e.label || e.id)}</b><span>SI ${esc(e.id)} · ${fmtKB(e.size)}` +
+      (dsc ? `<br/>${esc(dsc)}` : '') + `</span></div>`;
+  }
+
+  function bindObjItems(box) {
     box.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => {
       selEntry = curEntries.find((x) => String(x.id) === d.dataset.id) || null;
       objDetail = null; editIdx = -1;
@@ -173,26 +210,85 @@
     }));
   }
 
+  function renderObjects() {
+    const box = $('#br-objects');
+    if (!box) return;
+    const q = ($('#br-obj-q') ? $('#br-obj-q').value : '').trim().toLowerCase();
+    const list = q ? curEntries.filter((e) => String(e.id).includes(q) ||
+      String(e.name || '').toLowerCase().includes(q) ||
+      objDesc(e.id).toLowerCase().includes(q)) : curEntries;
+    const stat = $('#br-obj-stat');
+    if (stat) stat.textContent = `对象 ${list.length}/${curEntries.length}`;
+
+    if (list.length <= DESC_LIMIT) {
+      virtList = null;
+      box.style.maxHeight = 'none';
+      box.style.overflow = 'visible';
+      box.onscroll = null;
+      box.innerHTML = list.length
+        ? list.map((e) => objItemHtml(e, true)).join('')
+        : '<div class="ide-item ide-empty">无对象</div>';
+      bindObjItems(box);
+      return;
+    }
+
+    // 虚拟滚动模式：只渲染视窗附近的节点，无描述行（行高固定）。
+    if (virtList !== list) box.scrollTop = 0;
+    virtList = list;
+    box.style.maxHeight = '420px';
+    box.style.overflow = 'auto';
+    const renderSlice = () => {
+      if (!virtList) return;
+      const top = box.scrollTop, h = box.clientHeight || 420;
+      const start = Math.max(0, Math.floor(top / virtRowH) - OVERSCAN);
+      const end = Math.min(virtList.length, Math.ceil((top + h) / virtRowH) + OVERSCAN);
+      box.innerHTML = `<div style="height:${Math.round(start * virtRowH)}px"></div>` +
+        virtList.slice(start, end).map((e) => objItemHtml(e, false)).join('') +
+        `<div style="height:${Math.round((virtList.length - end) * virtRowH)}px"></div>`;
+      bindObjItems(box);
+      // 首帧后用实际行高校正（名称换行时微调）。
+      const it = box.querySelector('.ide-item');
+      if (it && virtRowH === ROW_H) {
+        const rh = it.offsetHeight + 4;
+        if (rh > 20 && Math.abs(rh - ROW_H) > 1) virtRowH = rh;
+      }
+    };
+    let raf = 0;
+    box.onscroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; renderSlice(); });
+    };
+    renderSlice();
+  }
+
   /* ── 详情（对象槽表 + 编辑） ── */
 
   const gbkDec = typeof TextDecoder !== 'undefined' ? new TextDecoder('gbk') : null;
+  const utf8Dec = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8', { fatal: true }) : null;
   function slotText(m) {
     if (!m) return '—';
     if (m.t === 'si') return `SI ${m.v}`;
     const v = m.v || '';
     try {
       const bytes = atob(v);
-      // 可显示判据：纯可打印 ASCII，或 GBK 解码后全部为可显示文本
+      // 可显示判据：纯可打印 ASCII，或 UTF-8/GBK 解码后全部为可显示文本
       // （ASCII 可打印 / CJK 统一表意 / 中文标点 / 全角）且含中文字符。
       // 其余（二进制、符号混杂、解码残片）一律不显示。
       if (/^[ -~]+$/.test(bytes)) return bytes;
+      const u8 = Uint8Array.from(bytes, (c) => c.charCodeAt(0));
+      // UTF-8 优先（前端经 kb.obj.put 写入即 UTF-8），GBK 兜底（内核落盘旧数据）。
+      // 旧版只走 GBK，UTF-8 中文被误读成 GBK 码点即「乱码」。
+      const ok = (t) => t && !t.includes('�') && /[一-鿿]/.test(t) &&
+        /^[ -~一-鿿　-〿＀-￯‘’“”…·—–]+$/.test(t);
+      if (utf8Dec) {
+        try {
+          const t = utf8Dec.decode(u8).replace(/\0+$/, '');
+          if (ok(t)) return t;
+        } catch (_) { /* 非 UTF-8 → GBK 兜底 */ }
+      }
       if (gbkDec) {
-        const u8 = Uint8Array.from(bytes, (c) => c.charCodeAt(0));
         const t = gbkDec.decode(u8).replace(/\0+$/, '');
-        if (t && !t.includes('�') && /[一-鿿]/.test(t) &&
-            /^[ -~一-鿿　-〿＀-￯‘’“”…·]+$/.test(t)) {
-          return t;
-        }
+        if (ok(t)) return t;
       }
       return '质料信息非标准格式';
     } catch { return '质料信息非标准格式'; }
@@ -218,41 +314,86 @@
 
   /* ── 跨库 SI 名称解析：段→语境缓存 + 全库扫描兜底 ── */
 
+  // 定位任意 SI 所属语境并取回完整对象包（名称+全部序偶），
+  // 供跨库引用对象的详情查看——与 resolveSiName 同一定位策略。
+  async function resolveSiObject(si) {
+    si = Number(si);
+    const seg = si & 0xFFFF0000;
+    const tryCtx = async (ctx) => {
+      try {
+        const r = await svcCall('kbase.object', { context: ctx, si });
+        const p = r.payload;
+        if (p && (p.name || (p.pairs || []).length || Number(p.size) > 0)) {
+          segCtxCache.set(seg, ctx);
+          return { ctx, payload: p };
+        }
+      } catch (_) { }
+      return null;
+    };
+    if (segCtxCache.has(seg)) {
+      const h = await tryCtx(segCtxCache.get(seg));
+      if (h) return h;
+    }
+    for (const b of bases) {
+      if (!b.mounted || b.context == null) continue;
+      const h = await tryCtx(b.context);
+      if (h) return h;
+    }
+    return null;
+  }
+
   async function resolveSiName(si) {
     si = Number(si);
     if (siNameCache.has(si)) return siNameCache.get(si);
     const hit = curEntries.find((e) => Number(e.id) === si);
     if (hit && hit.name) { siNameCache.set(si, hit.name); return hit.name; }
-    const seg = si & 0xFFFF0000;
-    const tryCtx = async (ctx) => {
-      try {
-        const r = await svcCall('kbase.object', { context: ctx, si });
-        const nm = r.payload && r.payload.name;
-        if (nm) { segCtxCache.set(seg, ctx); siNameCache.set(si, nm); return nm; }
-      } catch (_) { }
-      return null;
-    };
-    if (segCtxCache.has(seg)) {
-      const n = await tryCtx(segCtxCache.get(seg));
-      if (n) return n;
-    }
-    for (const b of bases) {
-      if (!b.mounted || b.context == null) continue;
-      const n = await tryCtx(b.context);
-      if (n) return n;
-    }
-    siNameCache.set(si, '');
-    return '';
+    const r = await resolveSiObject(si);
+    const nm = r && r.payload ? r.payload.name : '';
+    siNameCache.set(si, nm || '');
+    return nm || '';
   }
 
-  async function resolvePairNames() {
+  function currentDetailPairs() {
+    const f = remoteStack[remoteStack.length - 1];
+    return f ? (f.detail.pairs || []) : ((objDetail && objDetail.pairs) || []);
+  }
+
+  async function resolvePairNames(pairs) {
     siNames = new Map();
     const sis = new Set();
-    ((objDetail && objDetail.pairs) || []).forEach((p) => {
+    (pairs || currentDetailPairs()).forEach((p) => {
       if (Number(p.q) > 0) sis.add(Number(p.q));
       if (p.m && p.m.t === 'si' && Number(p.m.v) > 0) sis.add(Number(p.m.v));
     });
     await Promise.all([...sis].map(async (si) => siNames.set(si, await resolveSiName(si))));
+  }
+
+  // 点击 SI 引用（质性/质料）→ 定位所属语境取回完整序偶，压栈查看。
+  async function openRemoteDetail(si) {
+    si = Number(si);
+    if (!si) return;
+    const hit = await resolveSiObject(si);
+    if (!hit) { status('目标对象在当前挂载语境中不可检索：SI ' + si); return; }
+    const owner = bases.find((b) => b.context === hit.ctx);
+    remoteStack.push({ si, ctx: hit.ctx, detail: hit.payload, entry: owner ? owner.entry : 0 });
+    const framePairs = hit.payload.pairs || [];
+    await resolvePairNames(framePairs);
+    // 远端对象的质性类型标注（MaterialType_KRS）按所属库登记项查询
+    if (remoteStack.length && owner && owner.entry) {
+      const qs = [...new Set(framePairs.map((p) => Number(p.q)).filter((n) => n > 0))];
+      await Promise.all(qs.map(async (q) => {
+        try {
+          const tq = await svcCall('kb.obj.materialtype', { entry: Number(owner.entry), si: q });
+          mtCache.set(q, tq && tq.payload ? Number(tq.payload.type) || 0 : 0);
+        } catch (_) { mtCache.set(q, 0); }
+      }));
+    }
+    renderDetail();
+  }
+
+  function backRemote() {
+    remoteStack.pop();
+    resolvePairNames().then(() => renderDetail());
   }
 
   function siDisp(v) {
@@ -271,25 +412,48 @@
     if (!selBase) { box.innerHTML = '<div class="ide-hint">选择左侧知识库</div>'; return; }
     if (selEntry) {
       const canEdit = !!(selBase.registered && selBase.mounted);
-      const pairs = (objDetail && objDetail.pairs) || [];
-      const propRow = (i, p) => {
-        if (canEdit && editIdx === i) {
+      const frame = remoteStack.length ? remoteStack[remoteStack.length - 1] : null;
+      const pairs = frame ? (frame.detail.pairs || []) : ((objDetail && objDetail.pairs) || []);
+      const propRow = (i, p, editable) => {
+        if (editable === undefined) editable = canEdit;
+        if (editable && editIdx === i) {
           const matTxt = p && p.m ? (slotTextT(p.q, p.m) === '质料信息非标准格式' ? '' : slotTextT(p.q, p.m)) : '';
           return `<div class="ide-item br-prop-edit">` +
             `<b><input class="plug-input plug-input-sm" id="br-pe-q" value="${esc(p ? p.q : '')}" placeholder="质性超索引"/></b>` +
             `<span><input class="plug-input plug-input-sm" id="br-pe-m" value="${esc(matTxt)}" placeholder="质料（按字符串处理）"/>` +
             `<u class="kb-op" id="br-pe-save">保存</u><u class="kb-op" id="br-pe-cancel">取消</u></span></div>`;
         }
-        return `<div class="ide-item${canEdit ? ' br-prop' : ''}"${canEdit ? ` data-pi="${i}"` : ''}>` +
-          `<b>${esc(qDisp(p.q))}</b><span>${esc(p.m && p.m.t === 'si' ? siDisp(p.m.v) : slotTextT(p.q, p.m))}` +
-          (canEdit ? ` <u class="kb-op" data-del-prop data-q="${esc(p.q)}">移除</u>` : '') + `</span></div>`;
+        // 质性与 SI 质料均为可点击引用——进入其所属语境查看完整序偶
+        // （本库对象可编辑者保留双击编辑/移除入口）。
+        const matCell = p.m && p.m.t === 'si'
+          ? `<u class="kb-op br-ref" data-si="${esc(p.m.v)}" title="查看对象 SI ${esc(p.m.v)}">${esc(siDisp(p.m.v))}</u>`
+          : esc(slotTextT(p.q, p.m));
+        return `<div class="ide-item${editable ? ' br-prop' : ''}"${editable ? ` data-pi="${i}"` : ''}>` +
+          `<b><u class="kb-op br-ref" data-si="${esc(p.q)}" title="查看质性对象 SI ${esc(p.q)}">${esc(qDisp(p.q))}</u></b><span>${matCell}` +
+          (editable ? ` <u class="kb-op" data-del-prop data-q="${esc(p.q)}">移除</u>` : '') + `</span></div>`;
       };
+      // 远端对象帧：只读展示 + 返回上级。
+      if (frame) {
+        const rows = pairs.length
+          ? pairs.map((p, i) => propRow(i, p, false)).join('')
+          : '<div class="ide-item"><b>—</b><span>（无属性）</span></div>';
+        box.innerHTML =
+          `<div class="ide-stat"><u class="kb-op" id="br-remote-back">← 返回上级</u> ` +
+          `跨库对象 ${esc(frame.si)} · ${esc(frame.detail.name || '—')} · 语境 ${esc(frame.ctx)}</div>` +
+          `<div class="ide-list" style="flex:1;min-height:0;overflow:auto">${rows}</div>`;
+        $('#br-remote-back').addEventListener('click', backRemote);
+        box.querySelectorAll('.br-ref').forEach((d) =>
+          d.addEventListener('click', (ev) => { ev.stopPropagation(); openRemoteDetail(Number(d.dataset.si)); }));
+        return;
+      }
       const rows = pairs.map((p, i) => propRow(i, p)).join('') +
         (canEdit && editIdx === 'new' ? propRow('new', null) : '');
+      const dsc = objDesc(selEntry.id);
       box.innerHTML =
         `<div class="ide-stat">对象 ${esc(selEntry.id)} · ${esc((objDetail && objDetail.name) || selEntry.name || '—')}` +
         (canEdit ? ` <u class="kb-op" id="br-prop-add">新增属性</u> <u class="kb-op" id="br-obj-del">删对象</u>` : '') +
         `</div>` +
+        (dsc ? `<div class="ide-item"><b>描述</b><span>${esc(dsc)}</span></div>` : '') +
         `<div class="ide-list" style="flex:1;min-height:0;overflow:auto">` +
         (rows || '<div class="ide-item"><b>—</b><span>（无属性）</span></div>') +
         `</div>`;
@@ -307,6 +471,8 @@
         const cancel = $('#br-pe-cancel');
         if (cancel) cancel.addEventListener('click', () => { editIdx = -1; renderDetail(); });
       }
+      box.querySelectorAll('.br-ref').forEach((d) =>
+        d.addEventListener('click', (ev) => { ev.stopPropagation(); openRemoteDetail(Number(d.dataset.si)); }));
       return;
     }
     const delable = !!(selBase.registered && !selBase.system);
@@ -329,6 +495,7 @@
   }
 
   async function openDetail() {
+    remoteStack = [];
     if (selEntry && selBase && selBase.context != null) {
       try {
         const r = await svcCall('kbase.object', { context: selBase.context, si: Number(selEntry.id) });
@@ -458,7 +625,7 @@
 
   async function openBase(b) {
     try {
-      selBase = b; selEntry = null; objDetail = null; editIdx = -1;
+      selBase = b; selEntry = null; objDetail = null; editIdx = -1; remoteStack = [];
       // 已挂载库取语境对象清单；未登记库直接扫文件不可行则空表
       if (b.mounted && b.context != null) {
         const r = await svcCall('kbase.objects', { context: b.context });
@@ -467,6 +634,7 @@
         const d = b.id != null ? await apiGet('/kbases/' + encodeURIComponent(b.id)).catch(() => null) : null;
         curEntries = (d && d.entries) || [];
       }
+      await loadManual(b);
       renderBases(); renderObjects(); renderDetail();
       status(`已载入 ${b.name || b.dir}：${curEntries.length} 个对象`);
     } catch (e) { status('载入失败：' + e.message); }

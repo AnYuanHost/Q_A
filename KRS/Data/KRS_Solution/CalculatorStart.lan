@@ -1,0 +1,165 @@
+{
+	CalculatorStart
+	( Engine )
+	CalcDone
+	Pending
+}
+{
+	ServicePack
+	( TagStrC TitleExpr )
+	TitlePkg
+	Tractable
+
+	ServicePack
+	( TagStrC ExprNameS )
+	NamePkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC ExprLabelS )
+	LabelPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	FPair
+	TraUntractable
+
+	CopyElement
+	NamePkg
+	NC
+	TraUntractable
+
+	PutPairFirstElement
+	NC
+	FPair
+	TraUntractable
+
+	CopyElement
+	LabelPkg
+	LC
+	TraUntractable
+
+	PutPairSecoundElement
+	LC
+	FPair
+	TraUntractable
+
+	ServicePack
+	( TagOrdC FPair )
+	FieldPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	BodyP
+	TraUntractable
+
+	CopyElement
+	TitlePkg
+	TC
+	TraUntractable
+
+	PutPairFirstElement
+	TC
+	BodyP
+	TraUntractable
+
+	CopyElement
+	FieldPkg
+	FC
+	TraUntractable
+
+	PutPairSecoundElement
+	FC
+	BodyP
+	TraUntractable
+
+	ServicePack
+	( TagOrdC BodyP )
+	FormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir FormPkg )
+	SeqF
+	TraUntractable
+
+	ServiceFormReceipt
+	( SvcDir WaitMs SeqF )
+	RcptOut
+	TraUntractable
+
+	ServiceOrderItem
+	( RcptOut One )
+	RcptPkg
+	TraUntractable
+
+	ServiceOrderItem
+	( RcptPkg One )
+	RBody
+	TraUntractable
+
+	ServiceOrderItem
+	( RBody One )
+	ValPkg
+	TraUntractable
+
+	ServiceOrderItem
+	( ValPkg One )
+	ExprStr
+	TraUntractable
+
+	CalcParseExpr
+	( ExprStr )
+	Parsed
+	TraUntractable
+
+	ServiceOrderItem
+	( Parsed Zero )
+	AStr
+	TraUntractable
+
+	ServiceOrderItem
+	( Parsed One )
+	OpKeyS
+	TraUntractable
+
+	ServiceOrderItem
+	( Parsed Two )
+	BStr
+	TraUntractable
+
+	CopyElement
+	AStr
+	AOutS
+	TraUntractable
+
+	CopyElement
+	BStr
+	BOutS
+	TraUntractable
+
+	CopyElement
+	OpKeyS
+	OpOutS
+	TraUntractable
+
+	CalcCompute
+	( AOutS BOutS OpOutS )
+	PostOk
+	Untractable
+
+
+	BootstrapSemRelease
+	( Engine SemKCalculatorStart )
+	SemRelCalculatorStart
+	TraUntractable
+
+
+
+	CopyElement
+	DoneS
+	CalcDone
+	TraUntractable
+}

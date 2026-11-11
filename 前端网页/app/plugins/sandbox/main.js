@@ -93,6 +93,8 @@ function spawnDaemon(dir) {
   });
   p.unref();
   fs.closeSync(out);
+  if (svcExchange.invalidateDaemonList) svcExchange.invalidateDaemonList();
+  if (svcExchange.noteDaemonPid) svcExchange.noteDaemonPid(exe, p.pid);
   return p.pid;
 }
 
@@ -132,7 +134,7 @@ module.exports = {
         let up = false;
         while (Date.now() < deadline) {
           try { await client.call('service.ping', {}, { timeoutMs: 3000, noSpawn: true }); up = true; break; }
-          catch { if (!client.daemonRunning()) break; await new Promise(r => setTimeout(r, 500)); }
+          catch { if (!client.daemonRunning()) break; await new Promise(r => setTimeout(r, 200)); }
         }
         if (!up) throw new Error('沙盒 daemon 启动超时——见 ' + logPath(dir));
       }
@@ -143,6 +145,14 @@ module.exports = {
       writeMeta(dir, meta);
       ctx.emit('sandbox-state', { id, status: 'running' });
       return { ok: true, id, pids: client.daemonPids() };
+    }
+
+    /** 惰性取沙盒客户端：daemon 可能在本 server 启动前已存活（注册表为空），
+     *  每次调用无条件重建 client 并登记，避免 adapter.svc 404。 */
+    function svcFor(id) {
+      const client = mkClient(sandDir(appDir, String(id)));
+      adapter.registerSandboxClient(String(id), client);
+      return client;
     }
 
     async function stopSandbox(id) {
@@ -161,6 +171,35 @@ module.exports = {
       ctx.emit('sandbox-state', { id, status: 'stopped' });
       return { ok: true, id, killed };
     }
+
+    // dbg 沙盒预热+保活：服务起来后后台建布局 + 拉起 daemon——内核
+    // 字典加载（~8-20s）在用户首次点「调试」前完成，省掉冷启动
+    // 等待；之后每 10s 探活，daemon 无论因何消失都在后台重拉，
+    // 避免下次点调试重付冷启动。失败静默：首次 ensure 仍走正常
+    // 创建/启动路径兜底。重拉在 daemon.log 落 [warm] 痕迹供计数。
+    const warmDbg = () => {
+      try {
+        const dir = sandDir(appDir, 'dbg');
+        const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
+        if (!fs.existsSync(exe)) {
+          try { copyLayout(repoRoot(appDir), dir); } catch { }
+        }
+        if (!fs.existsSync(metaPath(dir))) {
+          writeMeta(dir, { id: 'dbg', createdAt: new Date().toISOString(), status: 'created' });
+        }
+        if (!fs.existsSync(exe)) return;
+        const client = mkClient(dir);
+        if (!client.daemonRunning()) {
+          const pid = spawnDaemon(dir);
+          try {
+            fs.appendFileSync(logPath(dir),
+              `[warm] respawn dbg daemon pid=${pid} ${new Date().toISOString()}\n`);
+          } catch { }
+        }
+      } catch { }
+    };
+    setTimeout(warmDbg, 3000);
+    setInterval(warmDbg, 10000).unref();
 
     return {
       commands: {
@@ -210,17 +249,17 @@ module.exports = {
 
         /** 试提交：把工作区草稿以 ws.commit 递交沙盒 → 重启 → 启动验证 */
         async applyDraft({ id, context, ops, baseVersion } = {}) {
-          const client = adapter.svc(String(id));
+          const client = svcFor(id);
           const r = await client.call('ws.commit', { context, ops, baseVersion }, { timeoutMs: 30000 });
           await stopSandbox(id);
           await startSandbox(id);
-          const verify = await adapter.svc(String(id)).call('kbase.list', {}, { timeoutMs: 10000 });
+          const verify = await svcFor(id).call('kbase.list', {}, { timeoutMs: 10000 });
           return { ok: true, commit: r.payload, verify: verify.payload };
         },
 
-        /** 模拟运行：sandbox.run {archive|name, rounds, timeoutMs} → 逐轮快照轨迹 */
+        /** 模拟运行：sandbox.run {archive|name, rounds, timeoutMs} → 逐轮快照轨迹 + 变量转储 */
         async run({ id, archive, name, rounds, timeoutMs } = {}) {
-          const client = adapter.svc(String(id));
+          const client = svcFor(id);
           const params = {};
           if (archive) params.archive = Number(archive);
           if (name) params.name = String(name);
@@ -231,9 +270,85 @@ module.exports = {
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
+        /** 调试载入：编辑区草稿 .lan/.pi 写入沙盒 KRS_Solution → sandbox.load
+         *  部署但**不驱动**——变量绑定即"注册"，引擎留堆待 step。 */
+        async load({ id, lan, pi, name, archive } = {}) {
+          const dir = sandDir(appDir, String(id));
+          const solName = name ? String(name) : '_debug_draft';
+          if (lan != null || pi != null) {
+            const solDir = path.join(dir, 'KRS', 'Data', 'KRS_Solution');
+            fs.mkdirSync(solDir, { recursive: true });
+            fs.writeFileSync(path.join(solDir, solName + '.lan'), String(lan || ''), 'utf8');
+            fs.writeFileSync(path.join(solDir, solName + '.pi'), String(pi || ''), 'utf8');
+          }
+          const client = svcFor(id);
+          const params = {};
+          if (archive) params.archive = Number(archive);
+          else params.name = solName;
+          const r = await client.call('sandbox.load', params, { timeoutMs: 30000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 步进：sandbox.step → 驻留引擎泵一轮四相位 + 变量活值转储 */
+        async step({ id } = {}) {
+          const client = svcFor(id);
+          // 表单回执等待是泵内长轮询（引擎常量 164195 = 60s）：
+          // step 超时必须大于该等待，否则等待表单时会被误报为超时失败。
+          const r = await client.call('sandbox.step', {}, { timeoutMs: 75000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 系统调试：启动专用启发循环（DbgInspireLoop + DbgRoutes） */
+        async inspireStart({ id } = {}) {
+          const client = svcFor(id);
+          const r = await client.call('sandbox.inspire.start', {}, { timeoutMs: 30000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 系统调试：注册任务键 → 解法 SLM（archive SI 或脚本 stem 二选一） */
+        async taskRegister({ id, name, archive, stem } = {}) {
+          const client = svcFor(id);
+          const params = { name: String(name || '') };
+          if (archive != null && archive !== '') params.archive = Number(archive);
+          if (stem != null && stem !== '') params.stem = String(stem);
+          const r = await client.call('sandbox.task.register', params, { timeoutMs: 30000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 系统调试：枚举解法字典中可投递的任务键（统一调度，无需注册） */
+        async taskList({ id } = {}) {
+          const client = svcFor(id);
+          const r = await client.call('sandbox.task.list', {}, { timeoutMs: 30000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 系统调试：向启发循环投递 Pending 父任务 */
+        async taskPost({ id, name, count, dup } = {}) {
+          const client = svcFor(id);
+          const params = { name: String(name || '') };
+          if (count != null && count !== '') params.count = Number(count);
+          if (dup != null && dup !== '') params.dup = Number(dup);
+          const r = await client.call('sandbox.task.post', params, { timeoutMs: 30000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 退出调试：sandbox.exit → 拆解引擎 + 注销全部注册语境项 */
+        async exit({ id } = {}) {
+          const client = svcFor(id);
+          const r = await client.call('sandbox.exit', {}, { timeoutMs: 15000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 变量转储：sandbox.vars → 最近一次 run 捕获的语境项 KeySpace 数据 */
+        async vars({ id } = {}) {
+          const client = svcFor(id);
+          const r = await client.call('sandbox.vars', {}, { timeoutMs: 10000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
         /** 沙盒内 inspect：status + flow + machine */
         async inspect({ id } = {}) {
-          const client = adapter.svc(String(id));
+          const client = svcFor(id);
           const out = { running: client.daemonRunning() };
           try { out.status = (await client.call('sandbox.status', {}, { timeoutMs: 5000 })).payload; } catch (e) { out.status = { error: e.message }; }
           try { out.flow = (await client.call('inspect.flow', {}, { timeoutMs: 8000 })).payload; } catch { }

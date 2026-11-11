@@ -1,0 +1,17 @@
+{
+	MathIntPow
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	IntPow
+	( OperandA OperandB )
+	OperandResult
+	Tractable
+
+	BootstrapSemRelease
+	( Engine SemKMathIntPow )
+	SemRelMathIntPow
+	TraUntractable
+}

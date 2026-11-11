@@ -112,6 +112,7 @@ namespace Q_A {
 	// Range = {登记项超索引(UInt), 回填Bool}。完成：运行时语境卸载 →
 	// 入口链递归注销 → 字典/管理器摘除 → 字典落盘。库文件夹保留不删。
 	bool CoreKRSUnregisterServiceFunction(Element& Domain, Element& Range);
+	bool CoreKRSEnsureContextServiceFunction(Element& Domain, Element& Range);
 
 	// 非交互式内核知识库挂载：Range = {登记项超索引(UInt), 回填Bool}。
 	// 登记未挂载项执行依赖优先挂载 + 语境记录刷新 + 字典落盘。
@@ -122,6 +123,7 @@ namespace Q_A {
 	//   Op1 新建对象(ISID顶+1分配,Data非空写ShowStream,Out回填新SI)
 	//   Op2 删除对象   Op3 置槽材料   Op4 删槽
 	bool CoreKRSObjectOpServiceFunction(Element& Domain, Element& Range);
+	bool CoreKRSUnmountSingleServiceFunction(Element& Domain, Element& Range);
 
 	// 跨库质性引用：Range={当前库登记项SI, 目标库指示SI, 目标对象SI}
 	// → Range[3] 回填本库符号 SI（表单初始化/依赖补登/符号注册一体）。

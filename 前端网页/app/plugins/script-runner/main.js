@@ -56,6 +56,7 @@ function run(lan, maxSteps) {
     steps: step,
     graphs: g.graphs.length,
     nodes: g.nodes.length,
+    graph: g,
     problems: g.problems,
     ok: blocked.length === 0,
   };

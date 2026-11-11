@@ -726,6 +726,7 @@ namespace Q_A {
 					break;
 				}
 
+				PDZExpandCallerId = 3;
 				ExpandQuestionFlowMapFunction(*PDZQFMMap, ExpandAddress);
 
 				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_PendingE));
@@ -896,6 +897,7 @@ namespace Q_A {
 			}
 			
 			NewQuestionNodeFunction(EmptyElement, ExpandNode);
+			PDZExpandCallerId = 4;
 			ExpandQuestionFlowMapFunction(*PDZQFMMap, ExpandAddress);
 
 			GetEleOrder(ExpandNode, AntecedentQuestionOrder) &= GetEleOrder(PendingNode, AntecedentQuestionOrder);
@@ -943,6 +945,7 @@ namespace Q_A {
 
 			for (midI = 1; midI < PDZ_MS_MapNumber; midI++) {
 				NewQuestionNodeFunction(EmptyElement, ExpandNode);
+				PDZExpandCallerId = 5;
 				ExpandQuestionFlowMapFunction(*PDZQFMMap, ExpandAddress);
 
 				GetEleOrder(ParaPair, 0) |= LastExpandAddress;
@@ -1466,6 +1469,22 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = midI;
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+
+				// 期二在飞免疫 + 空槽过滤：空槽不可 GetEleOrder；
+				// QN_Wait（执行中）节点不搬迁，压实下界抬到该槽之上。
+				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
+				if (NullElementSetTest(ZeroElement, NullElementSet)) {
+					ZeroElementFunction(EmptyElement, ZeroElement);
+					continue;
+				}
+				unsigned int PeekState;
+				if (SafeReadQuestionNodeState(ZeroElement, PeekState) && PeekState == QN_Wait) {
+					ZeroElementFunction(EmptyElement, ZeroElement);
+					LeastAddress = midI + 1;
+					break;
+				}
+				ZeroElementFunction(EmptyElement, ZeroElement);
+
 				GetQuestionFlowMapFunction(ParaPair, SwapElement);
 
 				switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7) {
@@ -1494,22 +1513,26 @@ namespace Q_A {
 					GetEleOrder(ParaPair, 0) |= UIntElement;
 					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-					GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = EmptyAddress;
+					// 后继回指新址：写后继的 LastAddress（原误写其 NextAddress）。
+					GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = EmptyAddress;
 					ZeroElementFunction(ParaPair, ZeroElement);
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), FirstNodeAddress)) = EmptyAddress;
+					// 节点为链尾：修 FE 尾槽（原误写 QFM_Parameter/FirstNodeAddress）。
+					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), EndNodeAddress)) = EmptyAddress;
 				}
 				if (NodeLastAddress != UINT_MAX) {
 					GetUIntElement(UIntElement) = NodeLastAddress;
 					GetEleOrder(ParaPair, 0) |= UIntElement;
 					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-					GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = EmptyAddress;
+					// 前驱顺指新址：写前驱的 NextAddress（原误写其 LastAddress）。
+					GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = EmptyAddress;
 					ZeroElementFunction(ParaPair, ZeroElement);
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), EndNodeAddress)) = EmptyAddress;
+					// 节点为链头：修 FE 头槽（原误写 QFM_Parameter/EndNodeAddress）。
+					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), FirstNodeAddress)) = EmptyAddress;
 				}
 
 				for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(SwapElement, AntecedentQuestionOrder)); midJ += 2) {

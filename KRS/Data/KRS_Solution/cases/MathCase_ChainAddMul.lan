@@ -1,0 +1,68 @@
+{
+}
+{
+	UIntAdd
+	( OperandA OperandB )
+	MidSum
+	Tractable
+
+	UIntMul
+	( MidSum OperandC )
+	OperandResult
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairLbl
+	TraUntractable
+
+	CopyElement
+	TypeStr
+	TypeStrC1
+	TraUntractable
+
+	PutPairFirstElement
+	TypeStrC1
+	PairLbl
+	TraUntractable
+
+	CopyElement
+	LblText
+	LblTextC
+	TraUntractable
+
+	PutPairSecoundElement
+	LblTextC
+	PairLbl
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairRes
+	TraUntractable
+
+	CopyElement
+	TypeUInt
+	TypeUIntC
+	TraUntractable
+
+	PutPairFirstElement
+	TypeUIntC
+	PairRes
+	TraUntractable
+
+	CopyElement
+	OperandResult
+	ResultC
+	TraUntractable
+
+	PutPairSecoundElement
+	ResultC
+	PairRes
+	TraUntractable
+
+	WorkshopDebugOutput
+	( PairLbl PairRes )
+	DbgOut
+	TraUntractable
+}

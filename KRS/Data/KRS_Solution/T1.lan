@@ -1,0 +1,22 @@
+{
+	T1
+	( A )
+	R
+	Pending
+}
+{
+	UIntFromStream
+	( A )
+	B
+	Tractable
+
+	MathUIntInit
+	( B )
+	C
+	Untractable
+
+	CopyElement
+	( C )
+	R
+	TraUntractable
+}

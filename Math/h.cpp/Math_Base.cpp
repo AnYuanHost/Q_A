@@ -1,4 +1,4 @@
-#include"Math_Base.h"
+﻿#include"Math_Base.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 
@@ -68,8 +68,17 @@ namespace Q_A {
 
 	Map TwoIntDiv(&TwoIntPairSet, &IntSet, TwoIntDivFunction);
 
+	static void MathMakeUIntRange(Element& Range)
+	{
+		if (Range.KeySpace == nullptr || Range.Size != sizeof(unsigned int)) {
+			ZeroElementFunction(EmptyElement, Range);
+			NewUIntElementFunction(EmptyElement, Range);
+		}
+	}
+
 	bool UIntAddFunction(Element& Domain, Element& Range)
 	{
+		MathMakeUIntRange(Range);
 		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) + GetUIntElement(GetEleOrder(Domain, 1));
 	}
 
@@ -99,6 +108,127 @@ namespace Q_A {
 	}
 
 	Map UIntDiv(&OrderedPairSet, &UIntSet, UIntDivFunction);
+
+	// ===== 基础数学库扩展 =====
+	bool UIntModFunction(Element& Domain, Element& Range)
+	{
+		if (GetUIntElement(GetEleOrder(Domain, 1)) == 0) {
+			throw Element(ExceptionCode::ZeroDivision, nullptr);
+		}
+		return GetUIntElement(Range) =
+			GetUIntElement(GetEleOrder(Domain, 0)) % GetUIntElement(GetEleOrder(Domain, 1));
+	}
+
+	Map UIntMod(&OrderedPairSet, &UIntSet, UIntModFunction);
+
+	bool IntModFunction(Element& Domain, Element& Range)
+	{
+		if (GetIntElement(GetEleOrder(Domain, 1)) == 0) {
+			throw Element(ExceptionCode::ZeroDivision, nullptr);
+		}
+		return GetIntElement(Range) =
+			GetIntElement(GetEleOrder(Domain, 0)) % GetIntElement(GetEleOrder(Domain, 1));
+	}
+
+	Map IntMod(&TwoIntPairSet, &IntSet, IntModFunction);
+
+	// 幂：快速幂（指数为 0 得 1；无符号自然溢出语义）。
+	bool UIntPowFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Base = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int Exp = GetUIntElement(GetEleOrder(Domain, 1));
+		unsigned int Acc = 1;
+		while (Exp) {
+			if (Exp & 1u) { Acc *= Base; }
+			Base *= Base;
+			Exp >>= 1;
+		}
+		GetUIntElement(Range) = Acc;
+		return true;
+	}
+
+	Map UIntPow(&OrderedPairSet, &UIntSet, UIntPowFunction);
+
+	bool IntPowFunction(Element& Domain, Element& Range)
+	{
+		int Base = GetIntElement(GetEleOrder(Domain, 0));
+		int Exp = GetIntElement(GetEleOrder(Domain, 1));
+		if (Exp < 0) {
+			throw Element(ExceptionCode::MemoryOut, nullptr);
+		}
+		int Acc = 1;
+		while (Exp) {
+			if (Exp & 1) { Acc *= Base; }
+			Base *= Base;
+			Exp >>= 1;
+		}
+		GetIntElement(Range) = Acc;
+		return true;
+	}
+
+	Map IntPow(&TwoIntPairSet, &IntSet, IntPowFunction);
+
+	bool DoubleAddFunction(Element& Domain, Element& Range)
+	{
+		GetDoubleElement(Range) =
+			GetDoubleElement(GetEleOrder(Domain, 0)) + GetDoubleElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map DoubleAdd(&DoublePairSet, &DoubleSet, DoubleAddFunction);
+
+	bool DoubleSubFunction(Element& Domain, Element& Range)
+	{
+		GetDoubleElement(Range) =
+			GetDoubleElement(GetEleOrder(Domain, 0)) - GetDoubleElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map DoubleSub(&DoublePairSet, &DoubleSet, DoubleSubFunction);
+
+	bool DoubleMulFunction(Element& Domain, Element& Range)
+	{
+		GetDoubleElement(Range) =
+			GetDoubleElement(GetEleOrder(Domain, 0)) * GetDoubleElement(GetEleOrder(Domain, 1));
+		return true;
+	}
+
+	Map DoubleMul(&DoublePairSet, &DoubleSet, DoubleMulFunction);
+
+	bool DoubleDivFunction(Element& Domain, Element& Range)
+	{
+		double D = GetDoubleElement(GetEleOrder(Domain, 1));
+		if (D == 0.0) {
+			throw Element(ExceptionCode::ZeroDivision, nullptr);
+		}
+		GetDoubleElement(Range) = GetDoubleElement(GetEleOrder(Domain, 0)) / D;
+		return true;
+	}
+
+	Map DoubleDiv(&DoublePairSet, &DoubleSet, DoubleDivFunction);
+
+	bool DoublePowFunction(Element& Domain, Element& Range)
+	{
+		GetDoubleElement(Range) = pow(
+			GetDoubleElement(GetEleOrder(Domain, 0)),
+			GetDoubleElement(GetEleOrder(Domain, 1)));
+		return true;
+	}
+
+	Map DoublePow(&DoublePairSet, &DoubleSet, DoublePowFunction);
+
+	bool DoubleModFunction(Element& Domain, Element& Range)
+	{
+		double D = GetDoubleElement(GetEleOrder(Domain, 1));
+		if (D == 0.0) {
+			throw Element(ExceptionCode::ZeroDivision, nullptr);
+		}
+		GetDoubleElement(Range) = fmod(
+			GetDoubleElement(GetEleOrder(Domain, 0)), D);
+		return true;
+	}
+
+	Map DoubleMod(&DoublePairSet, &DoubleSet, DoubleModFunction);
 
 	bool IntSuccessorFunction(Element& Domain, Element& Range)
 	{

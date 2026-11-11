@@ -1,0 +1,17 @@
+{
+	MathIntMul
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	TwoIntMul
+	( OperandA OperandB )
+	OperandResult
+	Tractable
+
+	BootstrapSemRelease
+	( Engine SemKMathIntMul )
+	SemRelMathIntMul
+	TraUntractable
+}

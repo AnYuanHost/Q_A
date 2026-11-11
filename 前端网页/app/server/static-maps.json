@@ -1,0 +1,5541 @@
+{
+ "generatedFrom": "ESM_Manage.txt + C++ Map decls + SvcPMapTable + SvcUMSCall + MakeBytesE + BootstrapMapName + Math*Key + live kbase.objects(UMS)",
+ "maps": {
+  "ActiveMapExecute": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "AddIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "AddPollingDrivenManager": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "AddSolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "AddSolutionSingleDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "AddSolutionSingleInformationCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "AddSolutionSingleMapInformationCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "AddTestScorePair": {
+   "kind": "Map",
+   "lib": "Test_Base"
+  },
+  "AddressCreaterTransform": {
+   "kind": "Map",
+   "lib": "AddressCreater"
+  },
+  "ApplySubEESSuperIndex": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "AssistEcho": {
+   "kind": "Map",
+   "lib": "辅助知识库"
+  },
+  "AssistGenerateKRSData": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "AssistKBOp": {
+   "kind": "Map",
+   "lib": "辅助知识库"
+  },
+  "AssistKBOpCall": {
+   "kind": "Map",
+   "lib": "UMS字典"
+  },
+  "AssistPost": {
+   "kind": "Map",
+   "lib": "辅助知识库"
+  },
+  "AssistRegister": {
+   "kind": "Map",
+   "lib": "工作坊知识库"
+  },
+  "AssistTaskPost": {
+   "kind": "Map",
+   "lib": "辅助知识库"
+  },
+  "AssistUnregister": {
+   "kind": "Map",
+   "lib": "辅助知识库"
+  },
+  "BEPDDMNewAddress": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BEPDDMNextAddress": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BEPDDMOutTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BEPDDMRead": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BEPDDMRelease": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BEPDDMReleaseAddress": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BackPushQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "Bool": {
+   "kind": "Map",
+   "lib": "MaterialType"
+  },
+  "BoolAddTestScorePair": {
+   "kind": "Map",
+   "lib": "Test_Base"
+  },
+  "BoolAnd": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "BoolNot": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "BoolOr": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "BoolXOR": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "BootstrapAdoptSolutionKeys": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapAttachInspireDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapAttachInspireSolutions": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapBranchControlDefragmentTest": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapBranchControlLoginTest": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapBranchControlLogoutTest": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapBranchControlNormalTest": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapBranchControlReleaseTest": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapBuildKeyedSolution": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapCaptureOutTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapCatchInspire": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapClearBool": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapConstructInspireSLMSolution": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapConstructInspireSolution": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapConstructSolution": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapDriveInspireEngine": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapFillInspireContext": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapGenerateSolutionArchive": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapInspireBuild": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireCleanupA": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireCleanupB": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireDispatch": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireInitialize": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireLogoutA": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireLogoutB": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireLoop": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "BootstrapInspireRearm": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapInspireTask": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapInspireWindDown": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapInstallScriptMapSet": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapLoadInspireDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapMatchInspire": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapParentTaskNodeNumber": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapPostIf": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapPostInspireQuestion": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapPrepareConstructItem": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapReadInspireDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapReleaseByType": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSDMLoginOutDictionariesLogin": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapSDMLoginoutDictionariesLogin": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSDMLoginoutDictionariesLogout": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "BootstrapSFLoadParameters": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapScriptMapSelect": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSelectCatchItem": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSemRelease": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSemTryAcquire": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSetBool": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSetEngineExit": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSettleCatchItem": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapSolutionParentClassify": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BootstrapWaitInspireDrain": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "BuildPost": {
+   "kind": "Map",
+   "lib": "语境知识库"
+  },
+  "CMDGetLine": {
+   "kind": "Map",
+   "lib": "CMD_Base"
+  },
+  "CMDGetStringLine": {
+   "kind": "Map",
+   "lib": "CMD_Base"
+  },
+  "CMDPutHelloWorld": {
+   "kind": "Map",
+   "lib": "CMD_Base"
+  },
+  "CMDPutLine": {
+   "kind": "Map",
+   "lib": "CMD_Base"
+  },
+  "CMDPutStringLine": {
+   "kind": "Map",
+   "lib": "CMD_Base"
+  },
+  "CMDcommand": {
+   "kind": "Map",
+   "lib": "CMD_Base"
+  },
+  "CalculateSolutionMapMatchOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "CareElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CarePointer": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CharNext": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CharZero": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CleanupBPost": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "ClearFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "CloseCoreKRSObjectDll": {
+   "kind": "Map",
+   "lib": "WinCoreKRS_Manager"
+  },
+  "CloseFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "CodeBaseInterpreter": {
+   "kind": "Map",
+   "lib": "Code_Base"
+  },
+  "CompoundQuestionMapAddress": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "ConstExpressionAssigning": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ConstExpressionDomainAssigning": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ConstantGenerateKRSData": {
+   "kind": "Map",
+   "lib": "Constant_Base"
+  },
+  "ConstantLoginBool": {
+   "kind": "Map",
+   "lib": "Constant_Base"
+  },
+  "ConstantLoginEmpty": {
+   "kind": "Map",
+   "lib": "Constant_Base"
+  },
+  "ConstantLoginString": {
+   "kind": "Map",
+   "lib": "Constant_Base"
+  },
+  "ConstantLoginSuperIndex": {
+   "kind": "Map",
+   "lib": "Constant_Base"
+  },
+  "ConstantLoginUInt": {
+   "kind": "Map",
+   "lib": "Constant_Base"
+  },
+  "ConstructEnvironmentMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "ConstructKRSPollingDirvenZeroThreadMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "ConstructKRSPollingDrivenZeroEESMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "ConstructKRSPollingDrivenZeroThreadMap": {
+   "kind": "Map",
+   "lib": "KRS_Base"
+  },
+  "ConstructSMRPAddressOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ConstructSMRPParameterDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ConstructSolutionFactoryInsideLink": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ConstructSolutionFactoryMapInformation": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ConstructSolutionFactoryNodeState": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ConstructSolutionMapMatchAddressOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ConstructSolutionMapMatchOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ConstructSolutionMatchFactoryResult": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ContextApply": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextAssign": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextAssignUnset": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextConstructAssign": {
+   "kind": "Map",
+   "lib": "语境知识库"
+  },
+  "ContextEnsure": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextGenerateKRSData": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextGenerateSolutionArchive": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextInherit": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextLogout": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextNew": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "ContextSelect": {
+   "kind": "Map",
+   "lib": "Context_Base"
+  },
+  "CopyElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CopyElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CopyLoginOutInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "CopyOrderedPair": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CopyQuestionNode": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "CopySetElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "CopySolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "CoreKRSDictionariesSingleCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSDictionariesSingleCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSDictionariesToData": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "CoreKRSInitializeManagement": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSIntentionalityCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSLoadElementTable": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "CoreKRSManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSManagerCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSQualitySelectCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSReadBaseInformationElementTable": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "CoreKRSReadBaseInformationMapTable": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "CoreKRSReadStartupSolution": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CoreKRSSaveElementTable": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "CoreKRSUnloadDictionaries": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "CreateCannedDataIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "CreateFirstEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "CreateFirstEmptyOrderIntentionality": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "CreateIntentionality_SBCNII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBCNIII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBCNILI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBCNISEESI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBCNISI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBCNMI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBCNSI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBIAOI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBICNII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBICNIII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBICNILI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBICNISEESI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBICNISI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBICNMI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBICNSI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBIIAOI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBIILI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBIILII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBIILSEESI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBIILSI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBILI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBILII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBILSEESI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBILSI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRIII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRISEESI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRISI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRLI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRLIII": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRLISEESI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateIntentionality_SBRLISI": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateMapThread": {
+   "kind": "Map",
+   "lib": "WinThread"
+  },
+  "CreateSolutionBootstrapKnowledge": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "CreateSuperIndexManagerIntentionality": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "CutStreamByRange": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "CutStreamByRanges": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "DataToCoreKRSDictionaries": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "DataToDllElementManager": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "DataToSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "DataToSolutionLanguageAPNode": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DebugTestCode": {
+   "kind": "Map",
+   "lib": "DebugTool"
+  },
+  "DecimalCharToInt": {
+   "kind": "Map",
+   "lib": "C_ANSI_Char"
+  },
+  "DefragmentCoreKRSDictionaries": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "DefragmentCoreKRSManager": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "DefragmentEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "DefragmentElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "DefragmentKRSSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "DefragmentLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "DefragmentPollingDrivenManager": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "DefragmentQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "DefragmentSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "DefragmentSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "DeleteMapThread": {
+   "kind": "Map",
+   "lib": "WinThread"
+  },
+  "DestructSolutionMapMatchOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "DictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "DictionariesCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "DictionariesConstructCoreKRSManager": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "DictionariesConstructDllElementManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_WinMapManager"
+  },
+  "DllElementManagerToData": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "DllInfo": {
+   "kind": "Map",
+   "lib": "系统内核知识库"
+  },
+  "DoubleAdd": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "DoubleDiv": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "DoubleMod": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "DoubleMul": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "DoublePow": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "DoubleSub": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "EESTotalTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "EES_SISAddressNext": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "EES_SISFEAddress": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "EES_SISGetLeastSuperIndex": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "EES_SISRetain": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "ESMbaseNew1Test": {
+   "kind": "Map",
+   "lib": "E_S_M"
+  },
+  "ESMbaseNew2Test": {
+   "kind": "Map",
+   "lib": "E_S_M"
+  },
+  "ESMbaseTotalTest": {
+   "kind": "Map",
+   "lib": "E_S_M"
+  },
+  "EleEnvTotalTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "EleEnvTotalTestReadException": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "ElementEnvironmentExpand": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEnvironmentExpandTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "ElementEnvironmentGetElement": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEnvironmentGetSuperIndex": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEnvironmentLoginMap": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEnvironmentPutElement": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEnvironmentPutGetElementTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "ElementEnvironmentReadElement": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEnvironmentRetain": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEnvironmentRetainTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "ElementEnvironmentSetGetSuperIndexTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "ElementEnvironmentSetSuperIndex": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ElementEqual": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "ElementNameToSuperIndexRQ": {
+   "kind": "Map",
+   "lib": "Q_A_Base"
+  },
+  "ElementOrderInterpreter": {
+   "kind": "Map",
+   "lib": "Code_Base"
+  },
+  "ElementOrderMerge": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "ElementOrderation": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "Empty": {
+   "kind": "Map",
+   "lib": "系统内核知识库"
+  },
+  "EmptyMap": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "ExceptionSuccessTest": {
+   "kind": "Map",
+   "lib": "Exception"
+  },
+  "ExpandQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ExpandQuestionNodeOrder": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "ExpressionDomainQuote": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ExpressionParameterization": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ExpressionStreamNodeToSuperIndexNode": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ExpressionSuperIndexNodeToExpression": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "FilterApplyAllowLoad": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "First8BitSearcherAddress": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "FirstContextConstructCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "FirstEmpty8BitSearcherAddress": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "FirstEmptyLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "FirstEmptySuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "FirstPendingQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "FirstProcessedQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "FirstTractableQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "FirstUntractableQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "FolderInfo": {
+   "kind": "Map",
+   "lib": "系统内核知识库"
+  },
+  "FreeNewLibESMOrder": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "FstreamConstructSolutionInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamConstructSolutionMap": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamConstructSolutionNodeState": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamConstructSolutionParallel": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamConstructSolutionSerial": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamReadInformationStructInformation": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "FstreamReadInformationSubEESInformation": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "FstreamReadIntentionalityEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "FstreamReadIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "FstreamSolutionLanguageEOFTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageInformationTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageJumpSpace": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageMapEndTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageMapTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageNodeStateTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageParallelEndTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageParallelTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageSerialTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamStructCoreKRSLibMapManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "FstreamWriteIntentionalityEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "FstreamWriteIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "Get8BitIn8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "GetADomainEleMapActiveOrder": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "GetARangeEleMapActiveOrder": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "GetArraySection": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "GetBEPDDictionariesMap": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "GetCharFromFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "GetCoreKRSDictionariesBaseInformation": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "GetCoreKRSDictionariesContext": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "GetCoreKRSManagerDll": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "GetCoreKRSManagerUMap": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "GetDeteminingStateEdgeExpression": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "GetDllElementManagerDll": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "GetEESEnvironment": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "GetEESPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "GetElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "GetElementFromESMLib": {
+   "kind": "Map",
+   "lib": "ESM_Manage_Lib"
+  },
+  "GetElementFromFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "GetElementFromWinDll": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_WinMapManager"
+  },
+  "GetElementPointer": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "GetExpressionRange": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "GetExpressionValue": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "GetFstreamTellG": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "GetFstreamTellP": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "GetInformationLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "GetInformationSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "GetIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "GetMapThreadTime": {
+   "kind": "Map",
+   "lib": "WinThread"
+  },
+  "GetOccupy8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "GetOccupyElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "GetOccupyLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "GetOccupySuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "GetPairFirstElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "GetPairSecoundElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "GetPointerS": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "GetQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "GetQuestionNodeAntecedent": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "GetQuestionNodeDomain": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "GetQuestionNodeOrder": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "GetQuestionNodePollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "GetQuestionNodePost": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "GetQuestionNodeRange": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "GetRandomZeroUIntInBoolMatrix": {
+   "kind": "Map",
+   "lib": "Linear_Algebra"
+  },
+  "GetSMIMDDictionariesMap": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "GetSMIMFirstLevelInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "GetSMIMLevelInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "GetSetParameter": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "GetSingleMatchResult": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "GetSolutionFactoryMatchMap": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "GetSolutionInformationManagerSuperIndex": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "GetSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "GetSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "GetSolutionMatchFactoryResult": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "GetSolutionSolutionFactory": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "GetStatePollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "GetStreamFromFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "GetStreamNameFromESMLib": {
+   "kind": "Map",
+   "lib": "ESM_Manage_Lib"
+  },
+  "GetSubExpression": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "GetSuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "GetSuperIndexEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "GetSuperIndexIn8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "GetSuperIndexLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "GetSuperIndexSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "GetUIntEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "GetUIntFromESMLib": {
+   "kind": "Map",
+   "lib": "ESM_Manage_Lib"
+  },
+  "HeadPopElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "InTestKRSPollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "InTestPollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "InformationToIntentionalityEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "InformationToSolutionMapInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "InitializeBootstrapInspireMapInformation": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "InitializeCodeBase": {
+   "kind": "Map",
+   "lib": "Code_Base"
+  },
+  "InitializeESMLibNameOrder": {
+   "kind": "Map",
+   "lib": "ESM_Manage_Lib"
+  },
+  "InitializeESMLibOrder": {
+   "kind": "Map",
+   "lib": "ESM_Manage_Lib"
+  },
+  "InitializeEmptyElementName": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "InitializeIntentionalityManage": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "InitializeNewCoreKRSIntentionalityCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "InitializePollingDrivenRecursionMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "InitializePollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "InitializeRecursionSuperIndex": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "InitializeSandBoxPollingDrivenZero": {
+   "kind": "Map",
+   "lib": "SandBox"
+  },
+  "InitializeStaticEnvironmentElement": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "InitiatorProcedureMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "InspireTaskPost": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "IntMod": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "IntPow": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "IntSuccessor": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "IntZero": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "IntentionalityAscenderOrderToStream": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalityCMDLoginMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDLoginMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDLogoutMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDLogoutPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDRecursionLogin": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDRecursionLogout": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDSelect": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDSelectFailPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDSelectMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDSelectPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityCMDUpdateMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityEmptyOrderLogoutMerge": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalityEmptyOrderMergeOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalityEmptyOrderSubsection": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalityEmptyOrderToInformation": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalityEmptyOrderWeightedScreen": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalityManageLoad": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityManageMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalityManageMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalitySingleManageCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalitySingleManageCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalitySingleManageCMDReconstruct": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalitySingleManageCMDShow": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "IntentionalitySuperIndexManagerMergePage": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexManagerSelect": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexToTxtAddress": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "JumpDeteminingState": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "KRSPollingDrivenZeroAllotPD": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroConstructMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroConstructMapDomain": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroDestructMapDomain": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroPushBack": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroRecursionActive": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroRecursionMain": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroRecursionPushBack": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroRecursionRecycle": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroRecursionReplace": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroRecycle": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroRecyclePD": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroReplace": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroTotalTest": {
+   "kind": "Map",
+   "lib": "KRS_Base"
+  },
+  "KRSPollingDrivenZeroZeroRecursionFlowMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "K_MeansEvaluation": {
+   "kind": "Map",
+   "lib": "Data"
+  },
+  "K_MeansGetNewMeansGeneral": {
+   "kind": "Map",
+   "lib": "Data"
+  },
+  "K_MeansGetNewMeansPoint": {
+   "kind": "Map",
+   "lib": "Data"
+  },
+  "K_MeansRandomMeans": {
+   "kind": "Map",
+   "lib": "Data"
+  },
+  "LazyExpandQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "LexOrderEESOutTest": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "LexOrderEESSelect": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "LexOrderEESSort": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "LexOrderEESTotalTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "LoadCoreKRSDictionariesCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoadCoreKRSManagement": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoadSolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoadSolutionExecuteCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoadSolutionSingleCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoadSolutionSingleDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoadWinDll": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_WinMapManager"
+  },
+  "Login8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "LoginBootstrapCaptureDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "LoginBootstrapEmptyParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "LoginBootstrapSDMLoginoutDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "LoginCoreKRSDepend": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "LoginCoreKRSDictionaries": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "LoginCoreKRSDictionariesCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoginCoreKRSManager": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "LoginEESMap": {
+   "kind": "Map",
+   "lib": "ZeroPollingDriven"
+  },
+  "LoginEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "LoginElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "LoginIntentionalityEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "LoginKRSFolderDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "LoginKRSMergedFileDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "LoginKRSSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "LoginLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "LoginLexOrderEESMapSet": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "LoginLexOrderEESTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "LoginMap8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "LoginOutInformationDictionariesToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "LoginPageIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "LoginSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "LoginSolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoginSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "LoginSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "LoginSolutionLanguageNodeOrder": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "LoginSolutionMapInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "LoginSolutionSingleDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LoginSubEESEES": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "LoginSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "LoginSuperIndexSubEESMapSet": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "LoginThreadMap": {
+   "kind": "Map",
+   "lib": "Thread_Base"
+  },
+  "LoginUniversalMapSearcherOrder": {
+   "kind": "Map",
+   "lib": "UniversalMapSearcher"
+  },
+  "Logout8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "LogoutAPost": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "LogoutBPost": {
+   "kind": "Map",
+   "lib": "自举构建知识库"
+  },
+  "LogoutBootstrapCaptureDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "LogoutBootstrapEmptyParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "LogoutCoreKRSDepend": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "LogoutCoreKRSDictionaries": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "LogoutCoreKRSDictionariesCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LogoutCoreKRSManager": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "LogoutEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "LogoutElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "LogoutIntentionalityEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "LogoutKRSMergedFileDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "LogoutKRSSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "LogoutLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "LogoutSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "LogoutSolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LogoutSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "LogoutSolutionMapInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "LogoutSolutionSingleDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "LogoutSubEESEES": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "LogoutSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "LogoutUniversalMapSearcherOrder": {
+   "kind": "Map",
+   "lib": "UniversalMapSearcher"
+  },
+  "MainCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "MainCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "MainCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "MainCMDTest": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "MainInitialize": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "MainRecycle": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "MapActiveOrderActive": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "MapActiveOrderActiveTestParameter": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "MapActiveOrderIfJump": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "MapActiveOrderJump": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "MaterialType": {
+   "kind": "Map",
+   "lib": "UMS字典"
+  },
+  "MathAttachInspire": {
+   "kind": "Map",
+   "lib": "数学知识库"
+  },
+  "MathDoubleAdd": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathDoubleDiv": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathDoubleMod": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathDoubleMul": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathDoublePow": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathDoubleSub": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathIntAdd": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathIntDiv": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathIntMod": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathIntMul": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathIntPow": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathIntSub": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathUIntAdd": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathUIntDiv": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathUIntMod": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathUIntMul": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathUIntPow": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathUIntSub": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MathXxx": {
+   "kind": "Map",
+   "lib": "Math_KRS"
+  },
+  "MinkowskiDistanceEvaluation": {
+   "kind": "Map",
+   "lib": "Data"
+  },
+  "MtTest": {
+   "kind": "Map",
+   "lib": "系统内核知识库"
+  },
+  "New8BitElement": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "New8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "NewActiveMap": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "NewAddressCreaterManager": {
+   "kind": "Map",
+   "lib": "AddressCreater"
+  },
+  "NewAndActiveThread": {
+   "kind": "Map",
+   "lib": "Thread_Base"
+  },
+  "NewBaseFileAddressElement": {
+   "kind": "Map",
+   "lib": "WinFile"
+  },
+  "NewBoolElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "NewBoolMatrix": {
+   "kind": "Map",
+   "lib": "Linear_Algebra"
+  },
+  "NewBootstrapCaptureDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "NewBootstrapEmptyParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "NewBootstrapSDMLoginoutDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "NewBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "NewBootstrapSolutionParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "NewCharElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "NewContextActiveDictionaries": {
+   "kind": "Map",
+   "lib": "InformationCreater"
+  },
+  "NewContextDictionaries": {
+   "kind": "Map",
+   "lib": "InformationCreater"
+  },
+  "NewCoreKRSDictionaries": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "NewCoreKRSLibMapManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "NewCoreKRSManager": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "NewCoreKRSObject": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "NewDeteminingStateEdge": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "NewDeteminingStateHead": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "NewDllElementManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "NewDoubleMatrix": {
+   "kind": "Map",
+   "lib": "Linear_Algebra"
+  },
+  "NewEES_SISMap": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "NewEES_SISOrder": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "NewEES_SISParameter": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "NewElementEnvironment": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "NewElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "NewElementEnvironmentTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "NewExcSuperIndex_ESMDefault": {
+   "kind": "Map",
+   "lib": "ESM_Exception"
+  },
+  "NewException_ESMDefault": {
+   "kind": "Map",
+   "lib": "ESM_Exception"
+  },
+  "NewExpression": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "NewExpressionSuperIndexNode": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "NewFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "NewIntentionalityAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalityEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "NewIntentionalityPathAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalitySuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewKRSPollingDrivenZero": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "NewKRSSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "NewLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "NewLexOrderEESDefaultParameter": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "NewLoginOutInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "NewOrderedPair": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "NewOrderedPairTest": {
+   "kind": "Map",
+   "lib": "E_S_M"
+  },
+  "NewPDZ_KRS_Pipe": {
+   "kind": "Map",
+   "lib": "PDZ_KRS_Pipe"
+  },
+  "NewPointerElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "NewPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "NewPollingDrivenManager": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "NewPollingDrivenZero": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "NewQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "NewQuestionMap": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "NewQuestionNode": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "NewQuestionNodeOrder": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "NewQuoteQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "NewSandBoxPollingDrivenZero": {
+   "kind": "Map",
+   "lib": "SandBox"
+  },
+  "NewSingleMatch": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "NewSolution": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "NewSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "NewSolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "NewSolutionFactory": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "NewSolutionFactorySolution": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "NewSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "NewSolutionInformationManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "NewSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "NewSolutionLanguageExplainManager": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "NewSolutionLanguageNodeOrder": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "NewSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "NewSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMapInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMapInformationManagerHashPage": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMapInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMapMatchAddressOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMapMatchOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMatchFactory": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMatchInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMatchParameterDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMatchParameterPackage": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMatchResultPackage": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewStandedTernaryFormInter": {
+   "kind": "Map",
+   "lib": "Old_StandedTernaryForm"
+  },
+  "NewString": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "NewSubEESLexOrderTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "NewSuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "NewSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "NewSuperIndexSubEESDefaultParameter": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "NewTestScorePair": {
+   "kind": "Map",
+   "lib": "Test_Base"
+  },
+  "NewUIntElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "NewUniversalMapSearcherOrder": {
+   "kind": "Map",
+   "lib": "UniversalMapSearcher"
+  },
+  "NewWinDll": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_WinMapManager"
+  },
+  "NewZeroPollingDrivenZero": {
+   "kind": "Map",
+   "lib": "ZeroPollingDriven"
+  },
+  "Next8BitSearcherAddress": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "NextAddressCreaterManager": {
+   "kind": "Map",
+   "lib": "AddressCreater"
+  },
+  "NextAddressLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "NextAddressSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "NextCodeBase": {
+   "kind": "Map",
+   "lib": "Code_Base"
+  },
+  "NextEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "NextIntentionalityAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NextQuestionFlowMapAddress": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "NextSolutionMapMatchAddressOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "OccupyElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "OpenCoreKRSObjectDll": {
+   "kind": "Map",
+   "lib": "WinCoreKRS_Manager"
+  },
+  "OpenFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "OpenFstreamByPara": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "OpenIntentionalitySuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "OrderAddQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "OrderLoginSolutionMapInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "OrderLogoutSolutionMapInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "OutTestIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "PDZConstructMapDomain": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PDZConstructSandBoxPDZ": {
+   "kind": "Map",
+   "lib": "SandBox"
+  },
+  "PDZDestructMapDomain": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PDZDestructSanBoxPDZQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "SandBox"
+  },
+  "PDZRecursionSuperIndexTest": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PDZSelectMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PairInSetPairTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "PollingDrivenComplate": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "PollingDrivenComplateTest": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "PollingDrivenMain": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "PollingDrivenNodeOccupy": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "PollingDrivenNodeOccupyTest": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "PollingDrivenNodeRelieveOccupy": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "PollingDrivenZeroActive": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroAllotPD": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroAskReplace": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroLogInOut": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroMain": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroPush": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroRecursionPush": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroRecursionRecycle": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroRecursionReplace": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroRecycleMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroRecyclePD": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroReplace": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroReplacePending": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroReplaceTractable": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PollingDrivenZeroZeroMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "PressureTestIntentionalityManage": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "PushElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "Put8BitTo8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "PutADomainEleMapActiveOrder": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "PutARangeEleMapActiveOrder": {
+   "kind": "Map",
+   "lib": "Interpreter_Base"
+  },
+  "PutArraySection": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "PutCharToFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "PutCoreKRSDictionariesBaseInformation": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "PutCoreKRSDictionariesContext": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "PutCoreKRSManagerDll": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "PutCoreKRSManagerUMap": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "PutEESEnvironment": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "PutElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "PutElementToFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "PutExpressionRange": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "PutInformationLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "PutInformationSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "PutIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "PutOccupyElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "PutPairFirstElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "PutPairSecoundElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "PutPointerS": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "PutQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "PutQuestionNodeOrder": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "PutSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "PutSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "PutStreamToFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "PutSubExpression": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "PutSuperIndexEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "PutSuperIndexLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "PutSuperIndexSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "PutSuperIndexTo8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "PutUIntEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "QuestionNodeConstructMapMapPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "QuestionNodeConstructMapPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "QuestionNodeDestructMapPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "QuestionNodeOrderEmptyTest": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "QuoteElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "QuoteExpressionAssigning": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "RandomPopElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "RandomUniformRealInRange": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "Read8BitIn8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "ReadBootstrapEmptyParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "ReadCoreKRSDependObject": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "ReadCoreKRSDictionariesBaseInformation": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "ReadCoreKRSDictionariesContext": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "ReadCoreKRSDictionariesDepend": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "ReadCoreKRSManagerDll": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "ReadCoreKRSManagerUMap": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "ReadCoreKRSObjectSubEES": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "ReadDictionariesCoreKRSObject": {
+   "kind": "Map",
+   "lib": "WinCoreKRS_Manager"
+  },
+  "ReadDllElementManagerElement": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "ReadDllElementManagerSuperIndex": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "ReadElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "ReadInformationLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "ReadInformationSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "ReadIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "ReadIntentionalityPathAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReadKRSFolderDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "ReadKRSMergedFileDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "ReadKRSSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "ReadLoginSuperIndexCoreKRSObject": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "ReadLogoutSuperIndexCoreKRSObject": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "ReadObjectStateCoreKRSManager": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "ReadPollingDrivenManager": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "ReadQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ReadQuestionNodeOrder": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "ReadSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReadSolutionLanguageNodeOrder": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReadSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReadSuperIndexIn8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "ReadSuperIndexLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "ReadSuperIndexSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "ReadUIntEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "ReconstructCoreKRSDictionariesCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "ReconstructSolutionSingleCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "RecursionCopyQuestionNodeTree": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "RecursionFstreamGetInformationStruct": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "RecursionPollingDrivenMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "RecursionPollingDrivenNodeOccupy": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "RecursionPollingDrivenNodeOccupyTest": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "RecursionPollingDrivenNodeRelieveOccupy": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "RecursionPutInformationStructStream": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "RecycleStaticEnvironmentElement": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "RelInfo": {
+   "kind": "Map",
+   "lib": "系统内核知识库"
+  },
+  "Release8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "ReleaseAddressCreater": {
+   "kind": "Map",
+   "lib": "AddressCreater"
+  },
+  "ReleaseAddressCreaterManager": {
+   "kind": "Map",
+   "lib": "AddressCreater"
+  },
+  "ReleaseAddressOrder": {
+   "kind": "Map",
+   "lib": "AddressCreater"
+  },
+  "ReleaseBootstrapCaptureDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "ReleaseBootstrapEmptyParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "ReleaseBootstrapInspireMapInformation": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ReleaseBootstrapSDMLoginoutDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ReleaseCodeBaseMapOrder": {
+   "kind": "Map",
+   "lib": "Code_Base"
+  },
+  "ReleaseContextActiveDictionaries": {
+   "kind": "Map",
+   "lib": "InformationCreater"
+  },
+  "ReleaseContextDictionaries": {
+   "kind": "Map",
+   "lib": "InformationCreater"
+  },
+  "ReleaseCoreKRSDictionaries": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "ReleaseCoreKRSLibMapManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "ReleaseCoreKRSManager": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "ReleaseCoreKRSObject": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "ReleaseDeteminingStateHead": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "ReleaseDictionariesCoreKRSObjectSubEES": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "ReleaseDllElementManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "ReleaseEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "ReleaseESMLibNameOrder": {
+   "kind": "Map",
+   "lib": "ESM_Manage_Lib"
+  },
+  "ReleaseESMLibOrder": {
+   "kind": "Map",
+   "lib": "ESM_Manage_Lib"
+  },
+  "ReleaseElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "ReleaseElementEnvironment": {
+   "kind": "Map",
+   "lib": "ElementEnvironment"
+  },
+  "ReleaseElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "ReleaseElementEnvironmentTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "ReleaseExpression": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ReleaseExpressionDomain": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ReleaseExpressionRange": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ReleaseFstream": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "ReleaseIntentionalityAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalityAscenderOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalityEmptyOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "ReleaseIntentionalityPathAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseKRSPollingDrivenZero": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "ReleaseKRSPollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "ReleaseKRSSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "ReleaseK_MeansOrder": {
+   "kind": "Map",
+   "lib": "Data"
+  },
+  "ReleaseLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "ReleaseLoginOutInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReleasePDZ_KRS_Pipe": {
+   "kind": "Map",
+   "lib": "PDZ_KRS_Pipe"
+  },
+  "ReleasePollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "ReleasePollingDrivenManager": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "ReleasePollingDrivenRecursionMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "ReleasePollingDrivenZero": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "ReleasePollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "ReleaseQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ReleaseQuestionMap": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "ReleaseQuestionNode": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ReleaseQuestionNodeLinkOrder": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ReleaseQuestionNodeOrder": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "ReleaseQuestionParameterNode": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ReleaseQuoteQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ReleaseRecursionSuperIndex": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "ReleaseSandBoxPollingDrivenZero": {
+   "kind": "Map",
+   "lib": "SandBox"
+  },
+  "ReleaseSingleMatch": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "ReleaseSolution": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "ReleaseSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ReleaseSolutionFactory": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "ReleaseSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ReleaseSolutionInformationManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ReleaseSolutionLanguageExplainManager": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReleaseSolutionLanguageNodeOrder": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReleaseSolutionMapInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMapInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMapMatchAddressOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMapMatchOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMatchFactory": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMatchInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMatchParameterPackage": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMatchResultPackage": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseString": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "ReleaseSuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "ReleaseSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "ReleaseTestScorePair": {
+   "kind": "Map",
+   "lib": "Test_Base"
+  },
+  "ReleaseUniversalMapSearcher": {
+   "kind": "Map",
+   "lib": "UniversalMapSearcher"
+  },
+  "ReleaseUniversalMapSearcherOrder": {
+   "kind": "Map",
+   "lib": "UniversalMapSearcher"
+  },
+  "ReleaseWinDll": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_WinMapManager"
+  },
+  "RelieveOccupyElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "RemoveIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "RemovePollingDrivenManager": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "RemoveQuestionFlowMapNode": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ReplaceQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "ResizeElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "ResloveQuestionMapAddress": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "ResumeMapThread": {
+   "kind": "Map",
+   "lib": "WinThread"
+  },
+  "Retain8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "RetainElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "RetainLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "RetainSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "RetainSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "RetainSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "SMFRMFLevelAddressCalculate": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMFLevelAddressFirstTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMFLinkTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMFParameterTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMFRecursionParameterTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMFirstLevelAddress": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMFirstLevelTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMNextLevelAddress": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMFRMRecursionReturn": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SMIMDDMNewAddress": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SMIMDDMNextAddress": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SMIMDDMOutTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SMIMDDMRead": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SMIMDDMRelease": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SMIMDDMReleaseAddress": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "Select8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "SelectAllBootstrapCaptureDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SelectBootstrapCaptureDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SelectBootstrapEmptyParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SelectCoreKRSDictionariesCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SelectCoreKRSManager": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "SelectCoreKRSQualityContext": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "SelectDllElementManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "SelectEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "SelectIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "SelectKRSPollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SelectLexOrderEESTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "SelectPollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "SelectSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SelectSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SelectSolutionMapInformationManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SelectSolutionMapMatchOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SelectSolutionMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SelectSolutionMatchParameterDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SelectSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "SelectUniversalMapSearcher": {
+   "kind": "Map",
+   "lib": "UniversalMapSearcher"
+  },
+  "SelectUniversalMapSearcherOrder": {
+   "kind": "Map",
+   "lib": "UniversalMapSearcher"
+  },
+  "ServiceAnd": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceDecode": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceDefault": {
+   "kind": "Map",
+   "lib": "服务知识库"
+  },
+  "ServiceEcho": {
+   "kind": "Map",
+   "lib": "服务知识库"
+  },
+  "ServiceEncode": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceField": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceFieldEq": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceGateBusy": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceGateMark": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceGenerateKRSData": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceInspectContexts": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceInspectMachine": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceInspectQFlow": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceInspireLoop": {
+   "kind": "Map",
+   "lib": "服务知识库"
+  },
+  "ServiceKBaseList": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceKBaseObjects": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceNot": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceOr": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceOrderItem": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceOrderItemKeep": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServicePack": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServicePing": {
+   "kind": "Map",
+   "lib": "服务知识库"
+  },
+  "ServiceRequestNext": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceRespond": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceResponseMake": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceRouteDomain": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceRouteFilter": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceRouteLoad": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceRouteMatch": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "ServiceShutdown": {
+   "kind": "Map",
+   "lib": "服务知识库"
+  },
+  "SetAddressCreaterManagerMap": {
+   "kind": "Map",
+   "lib": "AddressCreater"
+  },
+  "SetBelongElement": {
+   "kind": "Map",
+   "lib": "Set_Base"
+  },
+  "SetBootstrapEmptyParentAllowLoad": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SetBootstrapEmptyParentKeyInformation": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SetCoreKRSObjectSubEES": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "SetCoreKRSObjectSuperIndex": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "SetDeteminingStateEdgeExpression": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDeteminingStateEdgeOperationMap": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDeteminingStateEdgeTransmitElement": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDeteminingStateHeadFirstNode": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDeteminingStateHeadNodeOrder": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDeteminingStateHeadStream": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDeteminingStateNextState": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDeteminingStateNoteByEdge": {
+   "kind": "Map",
+   "lib": "Lex_Base"
+  },
+  "SetDllElementManagerDll": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "SetDllElementManagerSuperIndex": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "SetEESPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "SetExpressionMap": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "SetFstreamSeekG": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "SetFstreamSeekP": {
+   "kind": "Map",
+   "lib": "File_Base"
+  },
+  "SetInBoolMatrix": {
+   "kind": "Map",
+   "lib": "Linear_Algebra"
+  },
+  "SetIntentionalityAscenderEES": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetIntentionalityAscenderOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetIntentionalityPathAscenderEES": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetIntentionalityPathAscenderFirst": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetIntentionalityPathAscenderNextOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetIntentionalityPathAscenderSubEES": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetKRSPollingDrivenZeroEES": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SetKRSPollingDrivenZeroEESMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SetKRSPollingDrivenZeroQuestionMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SetKRSPollingDrivenZeroRecursionMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SetKRSPollingDrivenZeroThreadMap": {
+   "kind": "Map",
+   "lib": "KRS_Base"
+  },
+  "SetKRSPollingDrivneZeroThreadMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SetLoginSuperIndexCoreKRSObject": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "SetLogoutSuperIndexCoreKRSObject": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "SetObjectStateCoreKRSManager": {
+   "kind": "Map",
+   "lib": "CoreKRS_Manager"
+  },
+  "SetOccupy8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "SetOccupyLexOrderEES": {
+   "kind": "Map",
+   "lib": "SubEES_LexOrder"
+  },
+  "SetOccupySuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "SetOneInBoolMatrix": {
+   "kind": "Map",
+   "lib": "Linear_Algebra"
+  },
+  "SetPollingDrivenZeroEES": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "SetPollingDrivenZeroPDZ_KRS_Pipe": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "SetPollingDrivenZeroPrivateMapSearcher": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "SetPollingDrivenZeroQuestionMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "SetPollingDrivenZeroRecursionQuestionMap": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "SetPollingDrivenZeroUniversalMapSearcher": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "SetQuestionNodeAntecedent": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SetQuestionNodeDomain": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SetQuestionNodeMapInformation": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SetQuestionNodePollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "SetQuestionNodePost": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SetQuestionNodeRange": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SetQuestionNodeState": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SetQuestionNodeSuperIndex": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SetSMIMFirstLevelInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SetSMIMLevelInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SetSMIMSolutionManager": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SetSetParameter": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "SetSingleMatchNodeAddress": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SetSingleMatchParameterPackage": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SetSingleMatchQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SetSingleMatchSolutionManager": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SetSolutionFactoryAddressCreater": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "SetSolutionFactoryAddressManager": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SetSolutionFactoryMatchMap": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SetSolutionFactoryQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SetSolutionFactorySolutionInformation": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SetSolutionInformationManagerSuperIndex": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SetSolutionMatchFactoryFirstLevel": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SetSolutionMatchFactoryMatchInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SetSolutionMatchFactoryQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SetStandedTernaryFormEENode": {
+   "kind": "Map",
+   "lib": "Old_StandedTernaryForm"
+  },
+  "SetStandedTernaryFormEESOrder": {
+   "kind": "Map",
+   "lib": "Old_StandedTernaryForm"
+  },
+  "SetStandedTernaryFormSubEES": {
+   "kind": "Map",
+   "lib": "Old_StandedTernaryForm"
+  },
+  "SetStatePollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "SetSuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "SetZeroInBoolMatrix": {
+   "kind": "Map",
+   "lib": "Linear_Algebra"
+  },
+  "ShallowGetSubExpression": {
+   "kind": "Map",
+   "lib": "Expression_Base"
+  },
+  "ShowCoreKRSDictionariesCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "ShowSolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "ShowSolutionSingleDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SingleMatchBaseTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SingleMatchMain": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SingleMatchParameterTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SingleMatchSelectCandidate": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionArchiveDeserializeSLM": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "SolutionArchiveLoadSLM": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "SolutionArchiveSerializeSLM": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "SolutionArchiveWriteObjects": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "SolutionBootstrapBaseTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesManagerCMDExist": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesManagerCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesManagerCMDNotExist": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesManagerExist": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesManagerNotExist": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionDictionariesManagerToData": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SolutionExecuteCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionExecuteCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionExecuteExecuteCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionFactoryAskAddress": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactoryConstructLoginOut": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactoryConstructSecoundNodeOrder": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactoryCopyParameterInformation": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactoryGetSolution": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactoryNewSolution": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactorySecoundNodeStateConstruct": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactorySetSolutionInformation": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionInformationDictionariesToData": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SolutionLanguageAPNodeToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageCMDLoadContextMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDLoadMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDLoadParameterMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDLoadParameterPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDLoadPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDLoadSolutionMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDReLoadPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDTestFalsePrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDTestMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDTestMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDTestTruePrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDUpdateManager": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageCMDUpdateSolutionMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionLanguageNodeOrderStateToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionMapInformationOrderToInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMapMatchAddressOrderStartTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMapMatchOrderOutTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMatchBaseTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchEntryExist": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchEntryExistTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchExist": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchFactoryMain": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMatchFactoryRecursionMatch": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMatchPreorder": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchRPTFLeafBindTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchSMIOGroupTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchSMMAOConstructTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchSMMAONextEnumTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchSatisfyReification": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionMatchSatisfyTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionParentClassifyBaseTest": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SolutionReplaceKRSPollingDriven": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "SolutionReplaceKRSQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "SolutionSingleCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleCompileCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleDictionariesCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleMapCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleMapCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleMapShowCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleSelectMapCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleShowCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "SolutionSingleTestCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "Sort8BitSearcher": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "SortBootstrapEmptyParentDictionaries": {
+   "kind": "Map",
+   "lib": "Bootstrap_Base"
+  },
+  "SortBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "SortCoreKRSDictionaries": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "SortCoreKRSLibMapManager": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_MapManager"
+  },
+  "SortCoreKRSManager": {
+   "kind": "Map",
+   "lib": "KRS_Lib"
+  },
+  "SortEES_SIS": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "SortElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "SortIntentionalityObject": {
+   "kind": "Map",
+   "lib": "Intentionality"
+  },
+  "SortQuestionNodeLinkOrder": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "SortSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SortSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SortSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SortSuperIndexSubEES": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "StandedTernaryFormExecute": {
+   "kind": "Map",
+   "lib": "Old_StandedTernaryForm"
+  },
+  "StreamGetElement": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "StreamLexicographicalOrderBefore": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "StreamOrderToStream": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "StreamPutElement": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "StreamReadElement": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "StreamToIntentionalityAscenderOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "StreamToString": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "StringPairOrderSelectElement": {
+   "kind": "Map",
+   "lib": "ESM_Parameter"
+  },
+  "StringPairOrderSelectSubEES": {
+   "kind": "Map",
+   "lib": "ESM_Parameter"
+  },
+  "StringToStream": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "SuperIndex": {
+   "kind": "Map",
+   "lib": "MaterialType"
+  },
+  "SuperIndexGE": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "SuperIndexGreater": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "SuperIndexLE": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "SuperIndexLess": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "SuperIndexPrecursor": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "SuperIndexSearcherTest": {
+   "kind": "Map",
+   "lib": "EES_Base"
+  },
+  "SuperIndexSubEESMainTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "SuperIndexSubEESOutTest": {
+   "kind": "Map",
+   "lib": "SubEES_SuperIndex"
+  },
+  "SuperIndexSuccess": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "SuperIndexToElementRQ": {
+   "kind": "Map",
+   "lib": "Q_A_Base"
+  },
+  "SuperIndexToUInt": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "SuspendMapThread": {
+   "kind": "Map",
+   "lib": "WinThread"
+  },
+  "SwapElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "TailPopElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "TestCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "TestCMDMainPrintf": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "TextStream": {
+   "kind": "Map",
+   "lib": "MaterialType"
+  },
+  "ThreadComplate": {
+   "kind": "Map",
+   "lib": "Thread_Base"
+  },
+  "ThreadComplateTest": {
+   "kind": "Map",
+   "lib": "Thread_Base"
+  },
+  "ThreadFunction": {
+   "kind": "Map",
+   "lib": "Thread_Base"
+  },
+  "ThrowException": {
+   "kind": "Map",
+   "lib": "Exception"
+  },
+  "ThrowSuccess": {
+   "kind": "Map",
+   "lib": "Exception"
+  },
+  "TransformSolutionParameterInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "TranslateBoolToUInt": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "TurnOrderToActiveQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "QuestionNode_Base"
+  },
+  "TwoCharEqual": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "TwoIntAdd": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "TwoIntDiv": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "TwoIntMul": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "TwoIntSub": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "TwoUIntSymmetry": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UInt": {
+   "kind": "Map",
+   "lib": "MaterialType"
+  },
+  "UIntAdd": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntDiv": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntGE": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntGetElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "UIntGetQuoteElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "UIntGreater": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntLE": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntLess": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntMod": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "UIntMul": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntNewElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "UIntPow": {
+   "kind": "Map",
+   "lib": "Math"
+  },
+  "UIntPutElementOrder": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "UIntSub": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntSuccessor": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "UIntToStream": {
+   "kind": "Map",
+   "lib": "Stream_Base"
+  },
+  "UIntToSuperIndex": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UIntZero": {
+   "kind": "Map",
+   "lib": "Math_Base"
+  },
+  "UnloadWinDll": {
+   "kind": "Map",
+   "lib": "CoreKRSLib_WinMapManager"
+  },
+  "UpdateCoreKRSDictionariesCMD": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "UpdateCoreKRSManagement": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "UpdateIntentionalityPathAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "UpdateSolutionDictionariesManagerCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "UpdateSolutionSingleDictionariesCMDMain": {
+   "kind": "Map",
+   "lib": "Fast_CMD"
+  },
+  "WinFileGetAllString": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WinFileGetExpressionStream": {
+   "kind": "Map",
+   "lib": "Expression_WinFile"
+  },
+  "WinFileGetExpressionSuperIndex": {
+   "kind": "Map",
+   "lib": "Expression_WinFile"
+  },
+  "WinFileGetSTFOrder": {
+   "kind": "Map",
+   "lib": "STF_WinFile"
+  },
+  "WinFileGetStandedTernaryForm": {
+   "kind": "Map",
+   "lib": "STF_WinFile"
+  },
+  "WinFileGetString": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WinFileGetUInt": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WinFilePutAllString": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WinFilePutExpressionStream": {
+   "kind": "Map",
+   "lib": "Expression_WinFile"
+  },
+  "WinFilePutExpressionSuperIndex": {
+   "kind": "Map",
+   "lib": "Expression_WinFile"
+  },
+  "WinFilePutLine": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WinFilePutSTFOrder": {
+   "kind": "Map",
+   "lib": "STF_WinFile"
+  },
+  "WinFilePutSpace": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WinFilePutStandedTernaryForm": {
+   "kind": "Map",
+   "lib": "STF_WinFile"
+  },
+  "WinFilePutString": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WinFilePutUInt": {
+   "kind": "Map",
+   "lib": "Stream_WinFile"
+  },
+  "WorkshopDebugDemo": {
+   "kind": "Map",
+   "lib": "工作坊知识库"
+  },
+  "WorkshopDebugOutput": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopDebugSolo": {
+   "kind": "Map",
+   "lib": "工作坊知识库"
+  },
+  "WorkshopDebugTail": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopEcho": {
+   "kind": "Map",
+   "lib": "工作坊知识库"
+  },
+  "WorkshopGenerateKRSData": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopGuard": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopISMDrop": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopKRSCreate": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopObjectLogin": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopObjectLogout": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopObjectPut": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopPersist": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopPost": {
+   "kind": "Map",
+   "lib": "工作坊知识库"
+  },
+  "WorkshopRouteRegister": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopSolutionArchive": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopSolutionCompile": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "WorkshopVersion": {
+   "kind": "Map",
+   "lib": "Workshop_Base"
+  },
+  "XrefTest": {
+   "kind": "Map",
+   "lib": "系统内核知识库"
+  },
+  "ZeroBootstrapSDMLoginoutDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ZeroElement": {
+   "kind": "Map",
+   "lib": "ESM_Base"
+  },
+  "ZeroIntentionalityAscender": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ZeroPollingDrivenZeroTotalTest": {
+   "kind": "Map",
+   "lib": "Polling_Base"
+  },
+  "ZeroSolutionMapMatchAddressOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ZeroSolutionMapMatchOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ZeroTestScorePair": {
+   "kind": "Map",
+   "lib": "Test_Base"
+  },
+  "_8BitSearcherOutTest": {
+   "kind": "Map",
+   "lib": "SubEES_8Bit"
+  },
+  "_8BitSearcherTotalTest": {
+   "kind": "Map",
+   "lib": "ESM_Manage"
+  },
+  "FilterSelect": {
+   "kind": "Map",
+   "lib": "Filter_KRS"
+  },
+  "SetIntentionalityAscenderSubEESSuperIndex": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalityEmptyOrderSubsectionFeature": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "FstreamReadIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "InformationToIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexManagerToInformation": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexManagerUpdateParameter": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexManagerMergeOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "FstreamWriteIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "FirstSuperIndexIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NextSuperIndexIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalitySuperIndexManagerLoginFeature": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalitySuperIndexManagerLoginFeature": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalitySuperIndex_1_2_MergeFeature": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalitySuperIndex_1_2_MergeFeature": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalitySuperIndexManagerLogoutFeature": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetIntentionalitySuperIndexDictionariesSuperIndex": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SetIntentionalitySuperIndexDictionariesOrder": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SystemLoginIntentionalitySuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "SystemLogoutIntentionalitySuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalitySuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "InformationToIntentionalitySuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexManagerToDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "ReleaseIntentionalitySuperIndexDictionariesManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "InitializeKRSPollingDrivenZero_MapSearcher": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SetKRSPollingDrivenZeroUniversalMapSearcher": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SetKRSPollingDrivenZeroPrivateMapSearcher": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "QuestionNodeConstructMapDomainPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "RecursionQuestionNodeConstructMapDomainPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "QuestionNodeDestructMapDomainPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "RecursionQuestionNodeDestructMapDomainPollingDriven": {
+   "kind": "Map",
+   "lib": "PollingDriven_Base"
+  },
+  "InitializePollingDrivenZeroZeroMapSuperIndex": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "ReleasePollingDrivenZeroZeroMapSuperIndex": {
+   "kind": "Map",
+   "lib": "PollingDriven_Zero_Base"
+  },
+  "FstreamSolutionLanguageSerialParallelTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamSolutionLanguageRecursionInformationTest": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SelectSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "GetStateSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "PutStateSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReadContextSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "PutContextSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReadSolutionLanguageParameterDictionariesInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "GetSolutionLanguageParameterDictionariesInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "PutSolutionLanguageParameterDictionariesInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SortSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "CopySolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamConstructSolutionRecursionInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "RecursionTransformSolutionParameterInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "RecursionSolutionLanguageManagerToNodeDomainInformationData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "IntentionalityObjectConstructSolutionLanguageExplainManager": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReleaseSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SetSolutionFactoryInformationCreaterSuperIndex": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "IntentionalitySuperIndexManagerWeightedScreen": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "LogoutPageIntentionalitySuperIndexManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "PageIntentionalitySuperIndexManagerSubsection": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalitySuperIndexManagerLogoutFeature": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "FstreamPutIntentionalitySuperIndexDictionaries": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexDictionariesInTest": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "IntentionalitySuperIndexDictionariesToInformation": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "NewIntentionalitySuperIndexDictionariesManager": {
+   "kind": "Map",
+   "lib": "Intentionality_Manager"
+  },
+  "KRSPollingDrivenZeroConstructQuestionFlowMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "KRSPollingDrivenZeroConstructRecursionFlowMap": {
+   "kind": "Map",
+   "lib": "KRS_PollingDrivenZero"
+  },
+  "SolutionLoginOutKRSElementEnvironmentSearcher": {
+   "kind": "Map",
+   "lib": "Solution"
+  },
+  "SelectBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "LoginBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "LogoutBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ReadBootstrapSolutionDictionariesManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "SetBootstrapSolutionDictionariesManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "GetBootstrapSolutionDictionariesManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ReadBootstrapSolutionDictionariesManagerDictionariesMap": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "SetBootstrapSolutionDictionariesManagerDictionariesMap": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "GetBootstrapSolutionDictionariesManagerDictionariesMap": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "DefragmentBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "RetainBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "ReleaseBootstrapSolutionDictionariesManager": {
+   "kind": "Map",
+   "lib": "SolutionBootstrap"
+  },
+  "SolutionFactoryConstructRealityMapInformation": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "RecursionSolutionFactoryConstructRealityInformation": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactoryConstructRealityInformation": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionFactorySecoundNodeOrderInlinkConstruct": {
+   "kind": "Map",
+   "lib": "SolutionFactory"
+  },
+  "SolutionNodeOrderCalculateMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMatchInformationOrderToInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "InformationToSolutionMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ConstructFirstSolutionMapMatchAddressOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "CalculateSolutionMapMatchAddressOrderAddress": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMapMatchAddressOrderMatchFirstTest": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ConstructSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "RecursionCalculateSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "CalculateSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionLevelMatchInformationOrder": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionManagerConstructSolutionMatchParameterDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMatchParameterDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "NewSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "LoginSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "LogoutSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SortSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SelectSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "DefragmentSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReadSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "GetSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "PutSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "SolutionMatchInformationManagerDictionariesToInformation": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "InformationToSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ReleaseSolutionMatchInformationManagerDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "ConstructSolutionMatchParameterPackageDictionaries": {
+   "kind": "Map",
+   "lib": "SolutionMatch"
+  },
+  "LoginSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReadBITypeSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "PutBITypeSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReadBaseInformationSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "GetBaseInformationSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "PutBaseInformationSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "GetContextSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "RecursionSolutionLanguageParameterDictionariesCalculateFirstAddress": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageParameterDictionariesCalculateFirstAddress": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageParameterDictionariesNormalInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "ReleaseSolutionLanguageParameterDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamConstructSolutionLanguageExplainManagerMap": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "FstreamConstructSolutionParameterInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageNodeOrderMapInformationToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructSolutionLanguageNodeOrderMapInformation": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageNodeOrderInsideLinkToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructSolutionLanguageNodeOrderInsideLink": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructSolutionLanguageNodeOrderState": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "RecursionSolutionLanguageNodeOrderParameterDataLengthCalculate": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "RecursionDataConstructSolutionLangaugeNodeOrderParameter": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageNodeOrderDomainParameterToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructSolutionLanguageNodeOrderDomainParameter": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageParameterDictionariesToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageExplainManagerConstructContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageExplainManagerConstructAPNodeOrder": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageContextDictionariesToData": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SolutionLanguageExplainManagerConstructLoginOutDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "SelectSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "LoginUnlimitedSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructSolutionLanguageContextDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructLoginOutInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Language"
+  },
+  "DataConstructSolutionInformationDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "NewSolutionLanguageExplainManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ConstructSolutionLanguageExplainManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "SelectSolutionLanguageExplainManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ReadSolutionLanguageExplainManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "GetSolutionLanguageExplainManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "PutSolutionLanguageExplainManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "DestructSolutionSolutionLanguageManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ReleaseSolutionLanguageExplainManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ReadSolutionDictionariesManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "GetSolutionDictionariesManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "PutSolutionDictionariesManagerDictionaries": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "ReadSolutionDictionariesManagerSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "GetSolutionDictionariesManagerSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  },
+  "PutSolutionDictionariesManagerSolutionManager": {
+   "kind": "Map",
+   "lib": "Solution_Manager"
+  }
+ },
+ "sets": {
+  "ActiveMapSet": "ESM_Base",
+  "AddressCreater": "AddressCreater",
+  "AddressCreaterManager": "AddressCreater",
+  "ArrayIndexPairSet": "ESM_Base",
+  "ArraySet": "ESM_Base",
+  "BelongToCharOrderSet": "C_ANSI_Char",
+  "BoolMatrixSet": "Linear_Algebra",
+  "BoolSet": "ESM_Base",
+  "BoolUIntPairSet": "Interpreter_Base",
+  "BootstrapSDMLoginoutDictionaries": "SolutionBootstrap",
+  "BootstrapSolutionDictionariesManager": "SolutionBootstrap",
+  "CBlankCharacterANSISet": "C_ANSI_Char",
+  "CBoundaryCharacterANSISet": "C_ANSI_Char",
+  "COperationANSISet": "C_ANSI_Char",
+  "CapitalAlphabetANSISet": "C_ANSI_Char",
+  "CharSet": "ESM_Base",
+  "CodeBaseInterpreterParameter": "Code_Base",
+  "ContextActiveDictionaries": "InformationCreater",
+  "ContextDictionaries": "InformationCreater",
+  "CoreKRSLibMapManager": "CoreKRSLib_MapManager",
+  "CoreKRSManager": "CoreKRS_Manager",
+  "CoreKRSObject": "CoreKRS_Manager",
+  "CutStreamByRangeOrder": "Stream_Base",
+  "CutStreamByRangesOrder": "Stream_Base",
+  "DecimalCharANSISet": "C_ANSI_Char",
+  "DeteminingStateEdgeSet": "Lex_Base",
+  "DeteminingStateHead": "Lex_Base",
+  "DeteminingStateNoteSet": "Lex_Base",
+  "DllElementManager": "CoreKRSLib_MapManager",
+  "DoubleMatrixSet": "Linear_Algebra",
+  "DoublePairSet": "Math_Base",
+  "DoubleSet": "Math_Base",
+  "DoubleVectorSet": "Linear_Algebra",
+  "ESMManageOrder": "ESM_Manage",
+  "ElementEnvironmentSearcher": "EES_Base",
+  "ElementEnvironmentSet": "ElementEnvironment",
+  "ElementOrderIndexPairSet": "ESM_Base",
+  "ElementOrderSet": "ESM_Base",
+  "ElementSetPair": "Set_Base",
+  "ExpressionIndexPair": "Expression_Base",
+  "ExpressionSet": "Expression_Base",
+  "ExpressionStreamNode": "Expression_Base",
+  "ExpressionSuperIndexNode": "Expression_Base",
+  "FILETIMEFourOrderSet": "WinThread",
+  "FILETIMESet": "WinThread",
+  "FourOperationANSISet": "C_ANSI_Char",
+  "FstreamSet": "File_Base",
+  "IntSet": "Math_Base",
+  "IntentionalityAscender": "Intentionality_Manager",
+  "IntentionalityEmptyOrder": "Intentionality_Manager",
+  "IntentionalityObjectSet": "Intentionality",
+  "IntentionalityPathAscender": "Intentionality_Manager",
+  "IntentionalitySuperIndexDictionaries": "Intentionality_Manager",
+  "IntentionalitySuperIndexManager": "Intentionality_Manager",
+  "IntentionalitySuperIndexOrder": "Intentionality_Manager",
+  "KRSPollingDrivenZero": "KRS_PollingDrivenZero",
+  "KRSSolutionManager": "Solution",
+  "K_MeansEvaluationParameterOrder": "Data",
+  "LexOrderEES": "SubEES_LexOrder",
+  "LoginOutInformationDictionaries": "Solution_Language",
+  "LowercaseAlphabetANSISet": "C_ANSI_Char",
+  "MapActiveOrderIndexPairSet": "Interpreter_Base",
+  "MapActiveOrderSet": "Interpreter_Base",
+  "MapSet": "ESM_Base",
+  "MinkowskiDistanceParameterOrder": "Data",
+  "NullElementSet": "ESM_Base",
+  "NullSet": "ESM_Base",
+  "OpenFstreamParameterPair": "File_Base",
+  "OrderedPairSet": "ESM_Base",
+  "PDZ_KRS_Pipe": "PDZ_KRS_Pipe",
+  "PairInSetPairParameter": "ESM_Manage",
+  "PermutationDeviceParameterSet": "Code_Base",
+  "PointerSSet": "ESM_Base",
+  "PointerSUIntPairSet": "ESM_Base",
+  "PointerSet": "ESM_Base",
+  "PollingDrivenManager": "PollingDriven_Base",
+  "PollingDrivenSet": "PollingDriven_Base",
+  "PollingDrivenZero": "PollingDriven_Zero_Base",
+  "QuestionFlowMap": "QuestionNode_Base",
+  "QuestionFlowMapReplacePackage": "QuestionNode_Base",
+  "QuestionNodeSet": "QuestionNode_Base",
+  "QuestionParameterNode": "QuestionNode_Base",
+  "QuoteQuestionFlowMap": "QuestionNode_Base",
+  "SameInitialSubStream": "Stream_Base",
+  "SetInBoolMatrixParameter": "Linear_Algebra",
+  "SetPair": "ESM_Manage",
+  "SetSet": "ESM_Base",
+  "SolutionDictionariesManager": "Solution_Manager",
+  "SolutionFactory": "SolutionFactory",
+  "SolutionInformationDictionaries": "Solution_Manager",
+  "SolutionInformationManager": "Solution_Manager",
+  "SolutionLanguageContextDictionaries": "Solution_Language",
+  "SolutionLanguageExplainManager": "Solution_Language",
+  "SolutionLanguageNodeOrder": "Solution_Language",
+  "SolutionLanguageParameterDictionaries": "Solution_Language",
+  "SolutionLevelMatchInformationOrder": "SolutionMatch",
+  "SolutionMapInformationManager": "SolutionMatch",
+  "SolutionMapInformationOrder": "SolutionMatch",
+  "SolutionMapMatchAddressOrder": "SolutionMatch",
+  "SolutionMapMatchOrder": "SolutionMatch",
+  "SolutionMatchFactory": "SolutionMatch",
+  "SolutionMatchInformationManager": "SolutionMatch",
+  "SolutionMatchInformationOrder": "SolutionMatch",
+  "SolutionMatchParameterDictionaries": "SolutionMatch",
+  "SolutionMatchParameterPackage": "SolutionMatch",
+  "SolutionMatchResultPackage": "SolutionMatch",
+  "SolutionSet": "Solution",
+  "StandedTernaryForm": "Old_StandedTernaryForm",
+  "StandedTernaryFormInter": "Old_StandedTernaryForm",
+  "StringPairOrderSet": "ESM_Parameter",
+  "StringSet": "Stream_Base",
+  "SuperIndexDictionaries": "EES_Base",
+  "SuperIndexSubEES": "SubEES_SuperIndex",
+  "TestScorePair": "Test_Base",
+  "ThreadSet": "Thread_Base",
+  "TwoBoolPair": "Math_Base",
+  "TwoCharPairSet": "ESM_Base",
+  "TwoIntPairSet": "Math_Base",
+  "TwoUIntPairSet": "Math_Base",
+  "UIntOrderOrderSet": "Math_Base",
+  "UIntSet": "ESM_Base",
+  "UniversalIndexPair": "ESM_Base",
+  "UniversalMapSearcher": "UniversalMapSearcher",
+  "UniversalMapSearcherOrder": "UniversalMapSearcher",
+  "UniversalSet": "ESM_Base",
+  "UnsignedIntOrderSet": "Math_Base",
+  "WinDllSet": "CoreKRSLib_WinMapManager",
+  "WindowsAddress": "WinFile",
+  "_8BitSearcher": "SubEES_8Bit",
+  "_8BitSet": "SubEES_8Bit"
+ }
+}

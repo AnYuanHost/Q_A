@@ -1,0 +1,12 @@
+{
+	T9
+	( A )
+	R
+	Pending
+}
+{
+	CalcPostKeyedTask
+	( A )
+	R
+	Tractable
+}

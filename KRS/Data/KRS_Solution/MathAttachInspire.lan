@@ -1,0 +1,27 @@
+{
+	CopyElement
+	SvcPackage
+	PkgCopy
+	Pending
+}
+{
+	BootstrapAttachInspireSolutions
+	( Engine MathEntry MathOffset )
+	Attached
+	Tractable
+
+	ServicePack
+	( TagUIntV Attached )
+	PayPkg
+	TraUntractable
+
+	ServiceResponseMake
+	( OkTrue PayPkg EmptyElement )
+	RespOrder
+	TraUntractable
+
+	ServiceRespond
+	( SvcDir SvcPackage RespOrder )
+	EmptyElement
+	TraUntractable
+}

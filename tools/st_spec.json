@@ -1,0 +1,2455 @@
+{
+ "lib": {
+  "name": "基础集合论知识库",
+  "folder": "..\\..\\KRS\\SetTheory_KRS",
+  "offset": 2490368
+ },
+ "objects": [
+  {
+   "id": "schema-type",
+   "name": "st:type:schema-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "st:type:quality-type"
+  },
+  {
+   "id": "concept",
+   "name": "st:type:concept"
+  },
+  {
+   "id": "operation",
+   "name": "st:type:operation"
+  },
+  {
+   "id": "relation",
+   "name": "st:type:relation"
+  },
+  {
+   "id": "structure",
+   "name": "st:type:structure"
+  },
+  {
+   "id": "axiom",
+   "name": "st:type:axiom"
+  },
+  {
+   "id": "theorem",
+   "name": "st:type:theorem"
+  },
+  {
+   "id": "method",
+   "name": "st:type:method"
+  },
+  {
+   "id": "paradox",
+   "name": "st:type:paradox"
+  },
+  {
+   "id": "symbol",
+   "name": "st:q:symbol"
+  },
+  {
+   "id": "formula",
+   "name": "st:q:formula"
+  },
+  {
+   "id": "example",
+   "name": "st:q:example"
+  },
+  {
+   "id": "member-of",
+   "name": "st:q:member-of"
+  },
+  {
+   "id": "subset-of",
+   "name": "st:q:subset-of"
+  },
+  {
+   "id": "operation-of",
+   "name": "st:q:operation-of"
+  },
+  {
+   "id": "property-of",
+   "name": "st:q:property-of"
+  },
+  {
+   "id": "domain-of",
+   "name": "st:q:domain-of"
+  },
+  {
+   "id": "range-of",
+   "name": "st:q:range-of"
+  },
+  {
+   "id": "compose-of",
+   "name": "st:q:compose-of"
+  },
+  {
+   "id": "inverse-of",
+   "name": "st:q:inverse-of"
+  },
+  {
+   "id": "dual-of",
+   "name": "st:q:dual-of"
+  },
+  {
+   "id": "part-of",
+   "name": "st:q:part-of"
+  },
+  {
+   "id": "prerequisite",
+   "name": "st:q:prerequisite"
+  },
+  {
+   "id": "proves",
+   "name": "st:q:proves"
+  },
+  {
+   "id": "motivates",
+   "name": "st:q:motivates"
+  },
+  {
+   "id": "adapted-into",
+   "name": "st:q:adapted-into"
+  },
+  {
+   "id": "set",
+   "name": "st:c:set"
+  },
+  {
+   "id": "element",
+   "name": "st:c:element"
+  },
+  {
+   "id": "membership",
+   "name": "st:c:membership"
+  },
+  {
+   "id": "empty-set",
+   "name": "st:c:empty-set"
+  },
+  {
+   "id": "universal-set",
+   "name": "st:c:universal-set"
+  },
+  {
+   "id": "singleton",
+   "name": "st:c:singleton"
+  },
+  {
+   "id": "finite-set",
+   "name": "st:c:finite-set"
+  },
+  {
+   "id": "infinite-set",
+   "name": "st:c:infinite-set"
+  },
+  {
+   "id": "set-equality",
+   "name": "st:c:set-equality"
+  },
+  {
+   "id": "set-builder",
+   "name": "st:c:set-builder"
+  },
+  {
+   "id": "roster",
+   "name": "st:c:roster"
+  },
+  {
+   "id": "subset",
+   "name": "st:c:subset"
+  },
+  {
+   "id": "proper-subset",
+   "name": "st:c:proper-subset"
+  },
+  {
+   "id": "power-set",
+   "name": "st:c:power-set"
+  },
+  {
+   "id": "family",
+   "name": "st:c:family"
+  },
+  {
+   "id": "union",
+   "name": "st:c:union"
+  },
+  {
+   "id": "intersection",
+   "name": "st:c:intersection"
+  },
+  {
+   "id": "difference",
+   "name": "st:c:difference"
+  },
+  {
+   "id": "complement",
+   "name": "st:c:complement"
+  },
+  {
+   "id": "symmetric-difference",
+   "name": "st:c:symmetric-difference"
+  },
+  {
+   "id": "cartesian-product",
+   "name": "st:c:cartesian-product"
+  },
+  {
+   "id": "ordered-pair",
+   "name": "st:c:ordered-pair"
+  },
+  {
+   "id": "n-tuple",
+   "name": "st:c:n-tuple"
+  },
+  {
+   "id": "binary-relation",
+   "name": "st:c:binary-relation"
+  },
+  {
+   "id": "equivalence-relation",
+   "name": "st:c:equivalence-relation"
+  },
+  {
+   "id": "equivalence-class",
+   "name": "st:c:equivalence-class"
+  },
+  {
+   "id": "partition",
+   "name": "st:c:partition"
+  },
+  {
+   "id": "partial-order",
+   "name": "st:c:partial-order"
+  },
+  {
+   "id": "total-order",
+   "name": "st:c:total-order"
+  },
+  {
+   "id": "hasse-diagram",
+   "name": "st:c:hasse-diagram"
+  },
+  {
+   "id": "function",
+   "name": "st:c:function"
+  },
+  {
+   "id": "injection",
+   "name": "st:c:injection"
+  },
+  {
+   "id": "surjection",
+   "name": "st:c:surjection"
+  },
+  {
+   "id": "bijection",
+   "name": "st:c:bijection"
+  },
+  {
+   "id": "composition",
+   "name": "st:c:composition"
+  },
+  {
+   "id": "inverse-map",
+   "name": "st:c:inverse-map"
+  },
+  {
+   "id": "characteristic-function",
+   "name": "st:c:characteristic-function"
+  },
+  {
+   "id": "sequence",
+   "name": "st:c:sequence"
+  },
+  {
+   "id": "cardinality",
+   "name": "st:c:cardinality"
+  },
+  {
+   "id": "equipotent",
+   "name": "st:c:equipotent"
+  },
+  {
+   "id": "countable-set",
+   "name": "st:c:countable-set"
+  },
+  {
+   "id": "uncountable-set",
+   "name": "st:c:uncountable-set"
+  },
+  {
+   "id": "extensionality",
+   "name": "st:c:extensionality"
+  },
+  {
+   "id": "idempotent-law",
+   "name": "st:c:idempotent-law"
+  },
+  {
+   "id": "commutative-law",
+   "name": "st:c:commutative-law"
+  },
+  {
+   "id": "associative-law",
+   "name": "st:c:associative-law"
+  },
+  {
+   "id": "distributive-law",
+   "name": "st:c:distributive-law"
+  },
+  {
+   "id": "identity-law",
+   "name": "st:c:identity-law"
+  },
+  {
+   "id": "domination-law",
+   "name": "st:c:domination-law"
+  },
+  {
+   "id": "complement-law",
+   "name": "st:c:complement-law"
+  },
+  {
+   "id": "involution-law",
+   "name": "st:c:involution-law"
+  },
+  {
+   "id": "de-morgan-law",
+   "name": "st:c:de-morgan-law"
+  },
+  {
+   "id": "absorption-law",
+   "name": "st:c:absorption-law"
+  },
+  {
+   "id": "inclusion-exclusion",
+   "name": "st:c:inclusion-exclusion"
+  },
+  {
+   "id": "venn-diagram",
+   "name": "st:c:venn-diagram"
+  },
+  {
+   "id": "induction",
+   "name": "st:c:induction"
+  },
+  {
+   "id": "recursive-definition",
+   "name": "st:c:recursive-definition"
+  },
+  {
+   "id": "axiomatic-method",
+   "name": "st:c:axiomatic-method"
+  },
+  {
+   "id": "russell-paradox",
+   "name": "st:c:russell-paradox"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "st:type:schema-type",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:schema-type",
+   "q": 786464,
+   "data": "模式类型"
+  },
+  {
+   "obj": "st:type:schema-type",
+   "q": 786466,
+   "data": "全部类型对象的元类型"
+  },
+  {
+   "obj": "st:type:schema-type",
+   "q": 786463,
+   "data": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:quality-type",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "st:type:quality-type",
+   "q": 786466,
+   "data": "关系/质性对象的类型"
+  },
+  {
+   "obj": "st:type:quality-type",
+   "q": 786463,
+   "data": "st:type:quality-type"
+  },
+  {
+   "obj": "st:type:concept",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:concept",
+   "q": 786464,
+   "data": "基本概念"
+  },
+  {
+   "obj": "st:type:concept",
+   "q": 786466,
+   "data": "集合论基本概念条目"
+  },
+  {
+   "obj": "st:type:concept",
+   "q": 786463,
+   "data": "st:type:concept"
+  },
+  {
+   "obj": "st:type:operation",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:operation",
+   "q": 786464,
+   "data": "运算"
+  },
+  {
+   "obj": "st:type:operation",
+   "q": 786466,
+   "data": "集合并/交/差/补/积等运算"
+  },
+  {
+   "obj": "st:type:operation",
+   "q": 786463,
+   "data": "st:type:operation"
+  },
+  {
+   "obj": "st:type:relation",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:relation",
+   "q": 786464,
+   "data": "关系"
+  },
+  {
+   "obj": "st:type:relation",
+   "q": 786466,
+   "data": "属于/子集/等价/序等关系概念"
+  },
+  {
+   "obj": "st:type:relation",
+   "q": 786463,
+   "data": "st:type:relation"
+  },
+  {
+   "obj": "st:type:structure",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:structure",
+   "q": 786464,
+   "data": "结构"
+  },
+  {
+   "obj": "st:type:structure",
+   "q": 786466,
+   "data": "序偶/关系/映射/基数等复合构造"
+  },
+  {
+   "obj": "st:type:structure",
+   "q": 786463,
+   "data": "st:type:structure"
+  },
+  {
+   "obj": "st:type:axiom",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:axiom",
+   "q": 786464,
+   "data": "公理"
+  },
+  {
+   "obj": "st:type:axiom",
+   "q": 786466,
+   "data": "集合论公理与基本假定"
+  },
+  {
+   "obj": "st:type:axiom",
+   "q": 786463,
+   "data": "st:type:axiom"
+  },
+  {
+   "obj": "st:type:theorem",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:theorem",
+   "q": 786464,
+   "data": "定理"
+  },
+  {
+   "obj": "st:type:theorem",
+   "q": 786466,
+   "data": "集合恒等式、定理与原理"
+  },
+  {
+   "obj": "st:type:theorem",
+   "q": 786463,
+   "data": "st:type:theorem"
+  },
+  {
+   "obj": "st:type:method",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:method",
+   "q": 786464,
+   "data": "方法"
+  },
+  {
+   "obj": "st:type:method",
+   "q": 786466,
+   "data": "集合论表示、推理与证明方法"
+  },
+  {
+   "obj": "st:type:method",
+   "q": 786463,
+   "data": "st:type:method"
+  },
+  {
+   "obj": "st:type:paradox",
+   "q": 786462,
+   "dataSI": "st:type:schema-type"
+  },
+  {
+   "obj": "st:type:paradox",
+   "q": 786464,
+   "data": "悖论"
+  },
+  {
+   "obj": "st:type:paradox",
+   "q": 786466,
+   "data": "朴素集合论引发的悖论"
+  },
+  {
+   "obj": "st:type:paradox",
+   "q": 786463,
+   "data": "st:type:paradox"
+  },
+  {
+   "obj": "st:q:symbol",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:symbol",
+   "q": 786464,
+   "data": "符号"
+  },
+  {
+   "obj": "st:q:symbol",
+   "q": 786466,
+   "data": "概念的数学记号"
+  },
+  {
+   "obj": "st:q:symbol",
+   "q": 786463,
+   "data": "st:q:symbol"
+  },
+  {
+   "obj": "st:q:formula",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:formula",
+   "q": 786464,
+   "data": "公式"
+  },
+  {
+   "obj": "st:q:formula",
+   "q": 786466,
+   "data": "形式化定义或恒等式"
+  },
+  {
+   "obj": "st:q:formula",
+   "q": 786463,
+   "data": "st:q:formula"
+  },
+  {
+   "obj": "st:q:example",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "st:q:example",
+   "q": 786466,
+   "data": "典型实例"
+  },
+  {
+   "obj": "st:q:example",
+   "q": 786463,
+   "data": "st:q:example"
+  },
+  {
+   "obj": "st:q:member-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:member-of",
+   "q": 786464,
+   "data": "属于"
+  },
+  {
+   "obj": "st:q:member-of",
+   "q": 786466,
+   "data": "元素-集合成员关系"
+  },
+  {
+   "obj": "st:q:member-of",
+   "q": 786463,
+   "data": "st:q:member-of"
+  },
+  {
+   "obj": "st:q:subset-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:subset-of",
+   "q": 786464,
+   "data": "子集于"
+  },
+  {
+   "obj": "st:q:subset-of",
+   "q": 786466,
+   "data": "A⊆B 包含关系"
+  },
+  {
+   "obj": "st:q:subset-of",
+   "q": 786463,
+   "data": "st:q:subset-of"
+  },
+  {
+   "obj": "st:q:operation-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:operation-of",
+   "q": 786464,
+   "data": "运算于"
+  },
+  {
+   "obj": "st:q:operation-of",
+   "q": 786466,
+   "data": "运算的作用对象"
+  },
+  {
+   "obj": "st:q:operation-of",
+   "q": 786463,
+   "data": "st:q:operation-of"
+  },
+  {
+   "obj": "st:q:property-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:property-of",
+   "q": 786464,
+   "data": "性质于"
+  },
+  {
+   "obj": "st:q:property-of",
+   "q": 786466,
+   "data": "关系满足的性质类型"
+  },
+  {
+   "obj": "st:q:property-of",
+   "q": 786463,
+   "data": "st:q:property-of"
+  },
+  {
+   "obj": "st:q:domain-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:domain-of",
+   "q": 786464,
+   "data": "定义域于"
+  },
+  {
+   "obj": "st:q:domain-of",
+   "q": 786466,
+   "data": "映射/关系的定义域"
+  },
+  {
+   "obj": "st:q:domain-of",
+   "q": 786463,
+   "data": "st:q:domain-of"
+  },
+  {
+   "obj": "st:q:range-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:range-of",
+   "q": 786464,
+   "data": "值域于"
+  },
+  {
+   "obj": "st:q:range-of",
+   "q": 786466,
+   "data": "映射/关系的值域"
+  },
+  {
+   "obj": "st:q:range-of",
+   "q": 786463,
+   "data": "st:q:range-of"
+  },
+  {
+   "obj": "st:q:compose-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:compose-of",
+   "q": 786464,
+   "data": "复合于"
+  },
+  {
+   "obj": "st:q:compose-of",
+   "q": 786466,
+   "data": "映射复合关系"
+  },
+  {
+   "obj": "st:q:compose-of",
+   "q": 786463,
+   "data": "st:q:compose-of"
+  },
+  {
+   "obj": "st:q:inverse-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:inverse-of",
+   "q": 786464,
+   "data": "逆于"
+  },
+  {
+   "obj": "st:q:inverse-of",
+   "q": 786466,
+   "data": "互逆运算/映射"
+  },
+  {
+   "obj": "st:q:inverse-of",
+   "q": 786463,
+   "data": "st:q:inverse-of"
+  },
+  {
+   "obj": "st:q:dual-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:dual-of",
+   "q": 786464,
+   "data": "对偶于"
+  },
+  {
+   "obj": "st:q:dual-of",
+   "q": 786466,
+   "data": "对偶定律配对"
+  },
+  {
+   "obj": "st:q:dual-of",
+   "q": 786463,
+   "data": "st:q:dual-of"
+  },
+  {
+   "obj": "st:q:part-of",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:part-of",
+   "q": 786464,
+   "data": "部分于"
+  },
+  {
+   "obj": "st:q:part-of",
+   "q": 786466,
+   "data": "所属概念域"
+  },
+  {
+   "obj": "st:q:part-of",
+   "q": 786463,
+   "data": "st:q:part-of"
+  },
+  {
+   "obj": "st:q:prerequisite",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:prerequisite",
+   "q": 786464,
+   "data": "前置于"
+  },
+  {
+   "obj": "st:q:prerequisite",
+   "q": 786466,
+   "data": "概念依赖的前置概念"
+  },
+  {
+   "obj": "st:q:prerequisite",
+   "q": 786463,
+   "data": "st:q:prerequisite"
+  },
+  {
+   "obj": "st:q:proves",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:proves",
+   "q": 786464,
+   "data": "证明"
+  },
+  {
+   "obj": "st:q:proves",
+   "q": 786466,
+   "data": "由公理/方法推出"
+  },
+  {
+   "obj": "st:q:proves",
+   "q": 786463,
+   "data": "st:q:proves"
+  },
+  {
+   "obj": "st:q:motivates",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:motivates",
+   "q": 786464,
+   "data": "促成"
+  },
+  {
+   "obj": "st:q:motivates",
+   "q": 786466,
+   "data": "悖论/问题推动的方法或公理化"
+  },
+  {
+   "obj": "st:q:motivates",
+   "q": 786463,
+   "data": "st:q:motivates"
+  },
+  {
+   "obj": "st:q:adapted-into",
+   "q": 786462,
+   "dataSI": "st:type:quality-type"
+  },
+  {
+   "obj": "st:q:adapted-into",
+   "q": 786464,
+   "data": "被调整为"
+  },
+  {
+   "obj": "st:q:adapted-into",
+   "q": 786466,
+   "data": "基础概念在庞杂系统集合论中的对应物"
+  },
+  {
+   "obj": "st:q:adapted-into",
+   "q": 786463,
+   "data": "st:q:adapted-into"
+  },
+  {
+   "obj": "st:c:set",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:set",
+   "q": 786464,
+   "data": "集合"
+  },
+  {
+   "obj": "st:c:set",
+   "q": 786466,
+   "data": "具有确定性质的对象的总体；集合论最基本的未定义概念，由外延性公理刻画：两集合相等当且仅当元素完全相同。"
+  },
+  {
+   "obj": "st:c:set",
+   "q": 786463,
+   "data": "st:c:set"
+  },
+  {
+   "obj": "st:c:set",
+   "q": "st:q:symbol",
+   "data": "A, B, C…"
+  },
+  {
+   "obj": "st:c:set",
+   "q": "st:q:example",
+   "data": "{1,2,3}、自然数集 ℕ"
+  },
+  {
+   "obj": "st:c:element",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:element",
+   "q": 786464,
+   "data": "元素"
+  },
+  {
+   "obj": "st:c:element",
+   "q": 786466,
+   "data": "构成集合的个体对象。元素自身也可以是集合（集合的集合）。"
+  },
+  {
+   "obj": "st:c:element",
+   "q": 786463,
+   "data": "st:c:element"
+  },
+  {
+   "obj": "st:c:element",
+   "q": "st:q:symbol",
+   "data": "a, b, x…"
+  },
+  {
+   "obj": "st:c:element",
+   "q": "st:q:member-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:membership",
+   "q": 786462,
+   "dataSI": "st:type:relation"
+  },
+  {
+   "obj": "st:c:membership",
+   "q": 786464,
+   "data": "属于关系"
+  },
+  {
+   "obj": "st:c:membership",
+   "q": 786466,
+   "data": "元素与集合之间的基本关系 a∈A：a 是 A 的元素。其否定为 a∉A。"
+  },
+  {
+   "obj": "st:c:membership",
+   "q": 786463,
+   "data": "st:c:membership"
+  },
+  {
+   "obj": "st:c:membership",
+   "q": "st:q:symbol",
+   "data": "∈"
+  },
+  {
+   "obj": "st:c:membership",
+   "q": "st:q:part-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:empty-set",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:empty-set",
+   "q": 786464,
+   "data": "空集"
+  },
+  {
+   "obj": "st:c:empty-set",
+   "q": 786466,
+   "data": "不含任何元素的集合，记 ∅。空集是任何集合的子集，且唯一（外延性）。"
+  },
+  {
+   "obj": "st:c:empty-set",
+   "q": 786463,
+   "data": "st:c:empty-set"
+  },
+  {
+   "obj": "st:c:empty-set",
+   "q": "st:q:symbol",
+   "data": "∅"
+  },
+  {
+   "obj": "st:c:empty-set",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:empty-set",
+   "q": "st:q:example",
+   "data": "{x | x≠x}"
+  },
+  {
+   "obj": "st:c:universal-set",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:universal-set",
+   "q": 786464,
+   "data": "全集"
+  },
+  {
+   "obj": "st:c:universal-set",
+   "q": 786466,
+   "data": "当前讨论域内全部元素构成的集合，记 U 或 E；补运算相对全集定义。"
+  },
+  {
+   "obj": "st:c:universal-set",
+   "q": 786463,
+   "data": "st:c:universal-set"
+  },
+  {
+   "obj": "st:c:universal-set",
+   "q": "st:q:symbol",
+   "data": "U"
+  },
+  {
+   "obj": "st:c:singleton",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:singleton",
+   "q": 786464,
+   "data": "单元素集"
+  },
+  {
+   "obj": "st:c:singleton",
+   "q": 786466,
+   "data": "恰含一个元素的集合 {a}。注意 a 与 {a} 层次不同。"
+  },
+  {
+   "obj": "st:c:singleton",
+   "q": 786463,
+   "data": "st:c:singleton"
+  },
+  {
+   "obj": "st:c:singleton",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:finite-set",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:finite-set",
+   "q": 786464,
+   "data": "有限集"
+  },
+  {
+   "obj": "st:c:finite-set",
+   "q": 786466,
+   "data": "元素个数为有限自然数的集合；|A|∈ℕ。"
+  },
+  {
+   "obj": "st:c:finite-set",
+   "q": 786463,
+   "data": "st:c:finite-set"
+  },
+  {
+   "obj": "st:c:finite-set",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:finite-set",
+   "q": "st:q:inverse-of",
+   "dataSI": "st:c:infinite-set"
+  },
+  {
+   "obj": "st:c:infinite-set",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:infinite-set",
+   "q": 786464,
+   "data": "无限集"
+  },
+  {
+   "obj": "st:c:infinite-set",
+   "q": 786466,
+   "data": "非有限的集合；可与自身真子集等势（Dedekind 无穷）。"
+  },
+  {
+   "obj": "st:c:infinite-set",
+   "q": 786463,
+   "data": "st:c:infinite-set"
+  },
+  {
+   "obj": "st:c:infinite-set",
+   "q": "st:q:inverse-of",
+   "dataSI": "st:c:finite-set"
+  },
+  {
+   "obj": "st:c:set-equality",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:set-equality",
+   "q": 786464,
+   "data": "集合相等"
+  },
+  {
+   "obj": "st:c:set-equality",
+   "q": 786466,
+   "data": "A=B 当且仅当 A⊆B 且 B⊆A——外延性的直接推论，集合证明的基本范式。"
+  },
+  {
+   "obj": "st:c:set-equality",
+   "q": 786463,
+   "data": "st:c:set-equality"
+  },
+  {
+   "obj": "st:c:set-equality",
+   "q": "st:q:formula",
+   "data": "A=B ⟺ A⊆B ∧ B⊆A"
+  },
+  {
+   "obj": "st:c:set-builder",
+   "q": 786462,
+   "dataSI": "st:type:method"
+  },
+  {
+   "obj": "st:c:set-builder",
+   "q": 786464,
+   "data": "描述法"
+  },
+  {
+   "obj": "st:c:set-builder",
+   "q": 786466,
+   "data": "以性质刻画集合 {x | P(x)}；与列举法互补。朴素描述法不加限制会引发罗素悖论。"
+  },
+  {
+   "obj": "st:c:set-builder",
+   "q": 786463,
+   "data": "st:c:set-builder"
+  },
+  {
+   "obj": "st:c:set-builder",
+   "q": "st:q:motivates",
+   "dataSI": "st:c:axiomatic-method"
+  },
+  {
+   "obj": "st:c:roster",
+   "q": 786462,
+   "dataSI": "st:type:method"
+  },
+  {
+   "obj": "st:c:roster",
+   "q": 786464,
+   "data": "列举法"
+  },
+  {
+   "obj": "st:c:roster",
+   "q": 786466,
+   "data": "把集合元素逐一列出 {a₁,a₂,…}；仅适用于有限集或规律明显的可数集。"
+  },
+  {
+   "obj": "st:c:roster",
+   "q": 786463,
+   "data": "st:c:roster"
+  },
+  {
+   "obj": "st:c:subset",
+   "q": 786462,
+   "dataSI": "st:type:relation"
+  },
+  {
+   "obj": "st:c:subset",
+   "q": 786464,
+   "data": "子集"
+  },
+  {
+   "obj": "st:c:subset",
+   "q": 786466,
+   "data": "A⊆B：A 的每个元素都是 B 的元素。子集关系是自反、反对称、传递的偏序。"
+  },
+  {
+   "obj": "st:c:subset",
+   "q": 786463,
+   "data": "st:c:subset"
+  },
+  {
+   "obj": "st:c:subset",
+   "q": "st:q:symbol",
+   "data": "⊆"
+  },
+  {
+   "obj": "st:c:subset",
+   "q": "st:q:property-of",
+   "dataSI": "st:c:partial-order"
+  },
+  {
+   "obj": "st:c:proper-subset",
+   "q": 786462,
+   "dataSI": "st:type:relation"
+  },
+  {
+   "obj": "st:c:proper-subset",
+   "q": 786464,
+   "data": "真子集"
+  },
+  {
+   "obj": "st:c:proper-subset",
+   "q": 786466,
+   "data": "A⊂B：A⊆B 且 A≠B。"
+  },
+  {
+   "obj": "st:c:proper-subset",
+   "q": 786463,
+   "data": "st:c:proper-subset"
+  },
+  {
+   "obj": "st:c:proper-subset",
+   "q": "st:q:symbol",
+   "data": "⊂"
+  },
+  {
+   "obj": "st:c:proper-subset",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:subset"
+  },
+  {
+   "obj": "st:c:power-set",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:power-set",
+   "q": 786464,
+   "data": "幂集"
+  },
+  {
+   "obj": "st:c:power-set",
+   "q": 786466,
+   "data": "A 的全体子集构成的集合 P(A)={S|S⊆A}；|P(A)|=2^|A|。"
+  },
+  {
+   "obj": "st:c:power-set",
+   "q": 786463,
+   "data": "st:c:power-set"
+  },
+  {
+   "obj": "st:c:power-set",
+   "q": "st:q:symbol",
+   "data": "P(A), 2^A"
+  },
+  {
+   "obj": "st:c:power-set",
+   "q": "st:q:formula",
+   "data": "|P(A)| = 2^|A|"
+  },
+  {
+   "obj": "st:c:power-set",
+   "q": "st:q:part-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:family",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:family",
+   "q": 786464,
+   "data": "集族"
+  },
+  {
+   "obj": "st:c:family",
+   "q": 786466,
+   "data": "元素本身为集合的集合；常用指标集标记 {A_i | i∈I}。"
+  },
+  {
+   "obj": "st:c:family",
+   "q": 786463,
+   "data": "st:c:family"
+  },
+  {
+   "obj": "st:c:family",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:union",
+   "q": 786462,
+   "dataSI": "st:type:operation"
+  },
+  {
+   "obj": "st:c:union",
+   "q": 786464,
+   "data": "并集"
+  },
+  {
+   "obj": "st:c:union",
+   "q": 786466,
+   "data": "A∪B={x|x∈A∨x∈B}。"
+  },
+  {
+   "obj": "st:c:union",
+   "q": 786463,
+   "data": "st:c:union"
+  },
+  {
+   "obj": "st:c:union",
+   "q": "st:q:symbol",
+   "data": "∪"
+  },
+  {
+   "obj": "st:c:union",
+   "q": "st:q:dual-of",
+   "dataSI": "st:c:intersection"
+  },
+  {
+   "obj": "st:c:intersection",
+   "q": 786462,
+   "dataSI": "st:type:operation"
+  },
+  {
+   "obj": "st:c:intersection",
+   "q": 786464,
+   "data": "交集"
+  },
+  {
+   "obj": "st:c:intersection",
+   "q": 786466,
+   "data": "A∩B={x|x∈A∧x∈B}。"
+  },
+  {
+   "obj": "st:c:intersection",
+   "q": 786463,
+   "data": "st:c:intersection"
+  },
+  {
+   "obj": "st:c:intersection",
+   "q": "st:q:symbol",
+   "data": "∩"
+  },
+  {
+   "obj": "st:c:intersection",
+   "q": "st:q:dual-of",
+   "dataSI": "st:c:union"
+  },
+  {
+   "obj": "st:c:difference",
+   "q": 786462,
+   "dataSI": "st:type:operation"
+  },
+  {
+   "obj": "st:c:difference",
+   "q": 786464,
+   "data": "差集"
+  },
+  {
+   "obj": "st:c:difference",
+   "q": 786466,
+   "data": "A\\B={x|x∈A∧x∉B}，亦记 A−B。"
+  },
+  {
+   "obj": "st:c:difference",
+   "q": 786463,
+   "data": "st:c:difference"
+  },
+  {
+   "obj": "st:c:difference",
+   "q": "st:q:symbol",
+   "data": "\\, −"
+  },
+  {
+   "obj": "st:c:complement",
+   "q": 786462,
+   "dataSI": "st:type:operation"
+  },
+  {
+   "obj": "st:c:complement",
+   "q": 786464,
+   "data": "补集"
+  },
+  {
+   "obj": "st:c:complement",
+   "q": 786466,
+   "data": "Ā=U\\A={x|x∉A}，相对全集取补。"
+  },
+  {
+   "obj": "st:c:complement",
+   "q": 786463,
+   "data": "st:c:complement"
+  },
+  {
+   "obj": "st:c:complement",
+   "q": "st:q:symbol",
+   "data": "∁, ¯"
+  },
+  {
+   "obj": "st:c:complement",
+   "q": "st:q:operation-of",
+   "dataSI": "st:c:universal-set"
+  },
+  {
+   "obj": "st:c:symmetric-difference",
+   "q": 786462,
+   "dataSI": "st:type:operation"
+  },
+  {
+   "obj": "st:c:symmetric-difference",
+   "q": 786464,
+   "data": "对称差"
+  },
+  {
+   "obj": "st:c:symmetric-difference",
+   "q": 786466,
+   "data": "A⊕B=(A\\B)∪(B\\A)={x|x∈A⊕x∈B}。"
+  },
+  {
+   "obj": "st:c:symmetric-difference",
+   "q": 786463,
+   "data": "st:c:symmetric-difference"
+  },
+  {
+   "obj": "st:c:symmetric-difference",
+   "q": "st:q:symbol",
+   "data": "⊕, △"
+  },
+  {
+   "obj": "st:c:symmetric-difference",
+   "q": "st:q:formula",
+   "data": "A⊕B=(A∪B)\\(A∩B)"
+  },
+  {
+   "obj": "st:c:cartesian-product",
+   "q": 786462,
+   "dataSI": "st:type:operation"
+  },
+  {
+   "obj": "st:c:cartesian-product",
+   "q": 786464,
+   "data": "笛卡尔积"
+  },
+  {
+   "obj": "st:c:cartesian-product",
+   "q": 786466,
+   "data": "A×B={⟨a,b⟩|a∈A∧b∈B}，全体序偶的集合；关系与映射的载体。"
+  },
+  {
+   "obj": "st:c:cartesian-product",
+   "q": 786463,
+   "data": "st:c:cartesian-product"
+  },
+  {
+   "obj": "st:c:cartesian-product",
+   "q": "st:q:symbol",
+   "data": "×"
+  },
+  {
+   "obj": "st:c:cartesian-product",
+   "q": "st:q:operation-of",
+   "dataSI": "st:c:ordered-pair"
+  },
+  {
+   "obj": "st:c:ordered-pair",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:ordered-pair",
+   "q": 786464,
+   "data": "序偶"
+  },
+  {
+   "obj": "st:c:ordered-pair",
+   "q": 786466,
+   "data": "⟨a,b⟩：有顺序的二元组，⟨a,b⟩=⟨c,d⟩ ⟺ a=c∧b=d。Kuratowski 定义 {{a},{a,b}} 将其归约为集合。"
+  },
+  {
+   "obj": "st:c:ordered-pair",
+   "q": 786463,
+   "data": "st:c:ordered-pair"
+  },
+  {
+   "obj": "st:c:ordered-pair",
+   "q": "st:q:formula",
+   "data": "⟨a,b⟩ ≜ {{a},{a,b}}"
+  },
+  {
+   "obj": "st:c:ordered-pair",
+   "q": "st:q:part-of",
+   "dataSI": "st:c:cartesian-product"
+  },
+  {
+   "obj": "st:c:n-tuple",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:n-tuple",
+   "q": 786464,
+   "data": "n元组"
+  },
+  {
+   "obj": "st:c:n-tuple",
+   "q": 786466,
+   "data": "序偶的递归推广 ⟨a₁,…,aₙ⟩；A₁×…×Aₙ 的元素。"
+  },
+  {
+   "obj": "st:c:n-tuple",
+   "q": 786463,
+   "data": "st:c:n-tuple"
+  },
+  {
+   "obj": "st:c:n-tuple",
+   "q": "st:q:prerequisite",
+   "dataSI": "st:c:ordered-pair"
+  },
+  {
+   "obj": "st:c:binary-relation",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:binary-relation",
+   "q": 786464,
+   "data": "二元关系"
+  },
+  {
+   "obj": "st:c:binary-relation",
+   "q": 786466,
+   "data": "R⊆A×B：序偶的集合；⟨a,b⟩∈R 记 aRb。含定义域 dom(R) 与值域 ran(R)。"
+  },
+  {
+   "obj": "st:c:binary-relation",
+   "q": 786463,
+   "data": "st:c:binary-relation"
+  },
+  {
+   "obj": "st:c:binary-relation",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:cartesian-product"
+  },
+  {
+   "obj": "st:c:equivalence-relation",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:equivalence-relation",
+   "q": 786464,
+   "data": "等价关系"
+  },
+  {
+   "obj": "st:c:equivalence-relation",
+   "q": 786466,
+   "data": "满足自反、对称、传递的关系；把集合分割成互不相交的等价类。"
+  },
+  {
+   "obj": "st:c:equivalence-relation",
+   "q": 786463,
+   "data": "st:c:equivalence-relation"
+  },
+  {
+   "obj": "st:c:equivalence-relation",
+   "q": "st:q:property-of",
+   "dataSI": "st:c:binary-relation"
+  },
+  {
+   "obj": "st:c:equivalence-relation",
+   "q": "st:q:proves",
+   "dataSI": "st:c:partition"
+  },
+  {
+   "obj": "st:c:equivalence-class",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:equivalence-class",
+   "q": 786464,
+   "data": "等价类"
+  },
+  {
+   "obj": "st:c:equivalence-class",
+   "q": 786466,
+   "data": "[a]={x|xRa}：与 a 等价的所有元素；两等价类或等或交空。"
+  },
+  {
+   "obj": "st:c:equivalence-class",
+   "q": 786463,
+   "data": "st:c:equivalence-class"
+  },
+  {
+   "obj": "st:c:equivalence-class",
+   "q": "st:q:part-of",
+   "dataSI": "st:c:equivalence-relation"
+  },
+  {
+   "obj": "st:c:partition",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:partition",
+   "q": 786464,
+   "data": "划分"
+  },
+  {
+   "obj": "st:c:partition",
+   "q": 786466,
+   "data": "把集合分成非空、两两不交、并为全集的子集族；与等价关系一一对应（基本定理）。"
+  },
+  {
+   "obj": "st:c:partition",
+   "q": 786463,
+   "data": "st:c:partition"
+  },
+  {
+   "obj": "st:c:partition",
+   "q": "st:q:proves",
+   "dataSI": "st:c:equivalence-relation"
+  },
+  {
+   "obj": "st:c:partial-order",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:partial-order",
+   "q": 786464,
+   "data": "偏序关系"
+  },
+  {
+   "obj": "st:c:partial-order",
+   "q": 786466,
+   "data": "自反、反对称、传递的关系（≤, ⊆）；偏序集中可有不可比元素。"
+  },
+  {
+   "obj": "st:c:partial-order",
+   "q": 786463,
+   "data": "st:c:partial-order"
+  },
+  {
+   "obj": "st:c:partial-order",
+   "q": "st:q:property-of",
+   "dataSI": "st:c:binary-relation"
+  },
+  {
+   "obj": "st:c:total-order",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:total-order",
+   "q": 786464,
+   "data": "全序关系"
+  },
+  {
+   "obj": "st:c:total-order",
+   "q": 786466,
+   "data": "任意两元可比的偏序；良序是其任意非空子集有最小元的特例。"
+  },
+  {
+   "obj": "st:c:total-order",
+   "q": 786463,
+   "data": "st:c:total-order"
+  },
+  {
+   "obj": "st:c:total-order",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:partial-order"
+  },
+  {
+   "obj": "st:c:hasse-diagram",
+   "q": 786462,
+   "dataSI": "st:type:method"
+  },
+  {
+   "obj": "st:c:hasse-diagram",
+   "q": 786464,
+   "data": "哈斯图"
+  },
+  {
+   "obj": "st:c:hasse-diagram",
+   "q": 786466,
+   "data": "偏序关系的无环简图：省自反边与传递边，仅画覆盖关系。"
+  },
+  {
+   "obj": "st:c:hasse-diagram",
+   "q": 786463,
+   "data": "st:c:hasse-diagram"
+  },
+  {
+   "obj": "st:c:hasse-diagram",
+   "q": "st:q:part-of",
+   "dataSI": "st:c:partial-order"
+  },
+  {
+   "obj": "st:c:function",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:function",
+   "q": 786464,
+   "data": "映射（函数）"
+  },
+  {
+   "obj": "st:c:function",
+   "q": 786466,
+   "data": "f:A→B 是单值关系：每个定义域元素恰映一个值域元素。含定义域、陪域、像 f(A)、原像 f⁻¹(B)。"
+  },
+  {
+   "obj": "st:c:function",
+   "q": 786463,
+   "data": "st:c:function"
+  },
+  {
+   "obj": "st:c:function",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:binary-relation"
+  },
+  {
+   "obj": "st:c:function",
+   "q": "st:q:domain-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:function",
+   "q": "st:q:range-of",
+   "dataSI": "st:c:set"
+  },
+  {
+   "obj": "st:c:injection",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:injection",
+   "q": 786464,
+   "data": "单射"
+  },
+  {
+   "obj": "st:c:injection",
+   "q": 786466,
+   "data": "x₁≠x₂ ⟹ f(x₁)≠f(x₂)；定义域元素与像一一对应。"
+  },
+  {
+   "obj": "st:c:injection",
+   "q": 786463,
+   "data": "st:c:injection"
+  },
+  {
+   "obj": "st:c:injection",
+   "q": "st:q:property-of",
+   "dataSI": "st:c:function"
+  },
+  {
+   "obj": "st:c:surjection",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:surjection",
+   "q": 786464,
+   "data": "满射"
+  },
+  {
+   "obj": "st:c:surjection",
+   "q": 786466,
+   "data": "f(A)=B：陪域每个元素都有原像。"
+  },
+  {
+   "obj": "st:c:surjection",
+   "q": 786463,
+   "data": "st:c:surjection"
+  },
+  {
+   "obj": "st:c:surjection",
+   "q": "st:q:property-of",
+   "dataSI": "st:c:function"
+  },
+  {
+   "obj": "st:c:bijection",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:bijection",
+   "q": 786464,
+   "data": "双射"
+  },
+  {
+   "obj": "st:c:bijection",
+   "q": 786466,
+   "data": "既单且满的映射；存在逆映射 ⟺ 双射，建立两集合等势。"
+  },
+  {
+   "obj": "st:c:bijection",
+   "q": 786463,
+   "data": "st:c:bijection"
+  },
+  {
+   "obj": "st:c:bijection",
+   "q": "st:q:property-of",
+   "dataSI": "st:c:function"
+  },
+  {
+   "obj": "st:c:bijection",
+   "q": "st:q:proves",
+   "dataSI": "st:c:equipotent"
+  },
+  {
+   "obj": "st:c:composition",
+   "q": 786462,
+   "dataSI": "st:type:operation"
+  },
+  {
+   "obj": "st:c:composition",
+   "q": 786464,
+   "data": "映射复合"
+  },
+  {
+   "obj": "st:c:composition",
+   "q": 786466,
+   "data": "(g∘f)(x)=g(f(x))：先 f 后 g；复合保持单射/满射/双射性。"
+  },
+  {
+   "obj": "st:c:composition",
+   "q": 786463,
+   "data": "st:c:composition"
+  },
+  {
+   "obj": "st:c:composition",
+   "q": "st:q:symbol",
+   "data": "∘"
+  },
+  {
+   "obj": "st:c:composition",
+   "q": "st:q:operation-of",
+   "dataSI": "st:c:function"
+  },
+  {
+   "obj": "st:c:inverse-map",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:inverse-map",
+   "q": 786464,
+   "data": "逆映射"
+  },
+  {
+   "obj": "st:c:inverse-map",
+   "q": 786466,
+   "data": "f⁻¹:B→A 满足 f⁻¹∘f=id；存在当且仅当 f 双射。"
+  },
+  {
+   "obj": "st:c:inverse-map",
+   "q": 786463,
+   "data": "st:c:inverse-map"
+  },
+  {
+   "obj": "st:c:inverse-map",
+   "q": "st:q:inverse-of",
+   "dataSI": "st:c:function"
+  },
+  {
+   "obj": "st:c:characteristic-function",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:characteristic-function",
+   "q": 786464,
+   "data": "特征函数"
+  },
+  {
+   "obj": "st:c:characteristic-function",
+   "q": 786466,
+   "data": "χ_A(x)=1 当 x∈A 否则 0；子集与 {0,1} 值映射一一对应，把集合运算代数化。"
+  },
+  {
+   "obj": "st:c:characteristic-function",
+   "q": 786463,
+   "data": "st:c:characteristic-function"
+  },
+  {
+   "obj": "st:c:characteristic-function",
+   "q": "st:q:domain-of",
+   "dataSI": "st:c:universal-set"
+  },
+  {
+   "obj": "st:c:sequence",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:sequence",
+   "q": 786464,
+   "data": "序列"
+  },
+  {
+   "obj": "st:c:sequence",
+   "q": 786466,
+   "data": "定义域为 ℕ（或其前段）的映射 a:ℕ→A；有限长序列即 n 元组的推广。"
+  },
+  {
+   "obj": "st:c:sequence",
+   "q": 786463,
+   "data": "st:c:sequence"
+  },
+  {
+   "obj": "st:c:sequence",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:function"
+  },
+  {
+   "obj": "st:c:sequence",
+   "q": "st:q:prerequisite",
+   "dataSI": "st:c:n-tuple"
+  },
+  {
+   "obj": "st:c:cardinality",
+   "q": 786462,
+   "dataSI": "st:type:structure"
+  },
+  {
+   "obj": "st:c:cardinality",
+   "q": 786464,
+   "data": "基数（势）"
+  },
+  {
+   "obj": "st:c:cardinality",
+   "q": 786466,
+   "data": "|A|：集合元素个数的抽象；经双射比较大小而非计数。"
+  },
+  {
+   "obj": "st:c:cardinality",
+   "q": 786463,
+   "data": "st:c:cardinality"
+  },
+  {
+   "obj": "st:c:cardinality",
+   "q": "st:q:symbol",
+   "data": "|A|, card A"
+  },
+  {
+   "obj": "st:c:equipotent",
+   "q": 786462,
+   "dataSI": "st:type:relation"
+  },
+  {
+   "obj": "st:c:equipotent",
+   "q": 786464,
+   "data": "等势"
+  },
+  {
+   "obj": "st:c:equipotent",
+   "q": 786466,
+   "data": "|A|=|B| ⟺ 存在双射 A↔B；无限集可与真子集等势。"
+  },
+  {
+   "obj": "st:c:equipotent",
+   "q": 786463,
+   "data": "st:c:equipotent"
+  },
+  {
+   "obj": "st:c:equipotent",
+   "q": "st:q:property-of",
+   "dataSI": "st:c:bijection"
+  },
+  {
+   "obj": "st:c:countable-set",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:countable-set",
+   "q": 786464,
+   "data": "可数集"
+  },
+  {
+   "obj": "st:c:countable-set",
+   "q": 786466,
+   "data": "与 ℕ 的某子集等势的集合；可数无限=ℵ₀，ℕ×ℕ、ℚ 均可数。"
+  },
+  {
+   "obj": "st:c:countable-set",
+   "q": 786463,
+   "data": "st:c:countable-set"
+  },
+  {
+   "obj": "st:c:countable-set",
+   "q": "st:q:subset-of",
+   "dataSI": "st:c:infinite-set"
+  },
+  {
+   "obj": "st:c:countable-set",
+   "q": "st:q:symbol",
+   "data": "ℵ₀"
+  },
+  {
+   "obj": "st:c:uncountable-set",
+   "q": 786462,
+   "dataSI": "st:type:concept"
+  },
+  {
+   "obj": "st:c:uncountable-set",
+   "q": 786464,
+   "data": "不可数集"
+  },
+  {
+   "obj": "st:c:uncountable-set",
+   "q": 786466,
+   "data": "基数大于 ℵ₀ 的集合；ℝ 不可数（Cantor 对角线法），|ℝ|=2^ℵ₀。"
+  },
+  {
+   "obj": "st:c:uncountable-set",
+   "q": 786463,
+   "data": "st:c:uncountable-set"
+  },
+  {
+   "obj": "st:c:uncountable-set",
+   "q": "st:q:proves",
+   "dataSI": "st:c:power-set"
+  },
+  {
+   "obj": "st:c:extensionality",
+   "q": 786462,
+   "dataSI": "st:type:axiom"
+  },
+  {
+   "obj": "st:c:extensionality",
+   "q": 786464,
+   "data": "外延性公理"
+  },
+  {
+   "obj": "st:c:extensionality",
+   "q": 786466,
+   "data": "∀x(x∈A⟺x∈B) ⟹ A=B：集合完全由元素决定，无关构造方式。"
+  },
+  {
+   "obj": "st:c:extensionality",
+   "q": 786463,
+   "data": "st:c:extensionality"
+  },
+  {
+   "obj": "st:c:extensionality",
+   "q": "st:q:proves",
+   "dataSI": "st:c:set-equality"
+  },
+  {
+   "obj": "st:c:idempotent-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:idempotent-law",
+   "q": 786464,
+   "data": "幂等律"
+  },
+  {
+   "obj": "st:c:idempotent-law",
+   "q": 786466,
+   "data": "A∪A=A，A∩A=A。"
+  },
+  {
+   "obj": "st:c:idempotent-law",
+   "q": 786463,
+   "data": "st:c:idempotent-law"
+  },
+  {
+   "obj": "st:c:idempotent-law",
+   "q": "st:q:formula",
+   "data": "A∪A=A；A∩A=A"
+  },
+  {
+   "obj": "st:c:commutative-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:commutative-law",
+   "q": 786464,
+   "data": "交换律"
+  },
+  {
+   "obj": "st:c:commutative-law",
+   "q": 786466,
+   "data": "A∪B=B∪A，A∩B=B∩A，A⊕B=B⊕A。"
+  },
+  {
+   "obj": "st:c:commutative-law",
+   "q": 786463,
+   "data": "st:c:commutative-law"
+  },
+  {
+   "obj": "st:c:associative-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:associative-law",
+   "q": 786464,
+   "data": "结合律"
+  },
+  {
+   "obj": "st:c:associative-law",
+   "q": 786466,
+   "data": "(A∪B)∪C=A∪(B∪C)，交与对称差同理——可无括号连写。"
+  },
+  {
+   "obj": "st:c:associative-law",
+   "q": 786463,
+   "data": "st:c:associative-law"
+  },
+  {
+   "obj": "st:c:distributive-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:distributive-law",
+   "q": 786464,
+   "data": "分配律"
+  },
+  {
+   "obj": "st:c:distributive-law",
+   "q": 786466,
+   "data": "A∪(B∩C)=(A∪B)∩(A∪C)，A∩(B∪C)=(A∩B)∪(A∩C)。"
+  },
+  {
+   "obj": "st:c:distributive-law",
+   "q": 786463,
+   "data": "st:c:distributive-law"
+  },
+  {
+   "obj": "st:c:distributive-law",
+   "q": "st:q:dual-of",
+   "dataSI": "st:c:distributive-law"
+  },
+  {
+   "obj": "st:c:identity-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:identity-law",
+   "q": 786464,
+   "data": "同一律"
+  },
+  {
+   "obj": "st:c:identity-law",
+   "q": 786466,
+   "data": "A∪∅=A，A∩U=A：∅ 是并的单位元，U 是交的单位元。"
+  },
+  {
+   "obj": "st:c:identity-law",
+   "q": 786463,
+   "data": "st:c:identity-law"
+  },
+  {
+   "obj": "st:c:domination-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:domination-law",
+   "q": 786464,
+   "data": "零律"
+  },
+  {
+   "obj": "st:c:domination-law",
+   "q": 786466,
+   "data": "A∪U=U，A∩∅=∅。"
+  },
+  {
+   "obj": "st:c:domination-law",
+   "q": 786463,
+   "data": "st:c:domination-law"
+  },
+  {
+   "obj": "st:c:complement-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:complement-law",
+   "q": 786464,
+   "data": "补律"
+  },
+  {
+   "obj": "st:c:complement-law",
+   "q": 786466,
+   "data": "A∪Ā=U，A∩Ā=∅；Ā 的唯一性由外延性保证。"
+  },
+  {
+   "obj": "st:c:complement-law",
+   "q": 786463,
+   "data": "st:c:complement-law"
+  },
+  {
+   "obj": "st:c:complement-law",
+   "q": "st:q:operation-of",
+   "dataSI": "st:c:complement"
+  },
+  {
+   "obj": "st:c:involution-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:involution-law",
+   "q": 786464,
+   "data": "对合律"
+  },
+  {
+   "obj": "st:c:involution-law",
+   "q": 786466,
+   "data": "Ā=A：补的补还原（双重否定）。"
+  },
+  {
+   "obj": "st:c:involution-law",
+   "q": 786463,
+   "data": "st:c:involution-law"
+  },
+  {
+   "obj": "st:c:involution-law",
+   "q": "st:q:operation-of",
+   "dataSI": "st:c:complement"
+  },
+  {
+   "obj": "st:c:de-morgan-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:de-morgan-law",
+   "q": 786464,
+   "data": "德摩根律"
+  },
+  {
+   "obj": "st:c:de-morgan-law",
+   "q": 786466,
+   "data": "(A∪B)̄=Ā∩B̄，(A∩B)̄=Ā∪B̄；并对偶为交。"
+  },
+  {
+   "obj": "st:c:de-morgan-law",
+   "q": 786463,
+   "data": "st:c:de-morgan-law"
+  },
+  {
+   "obj": "st:c:de-morgan-law",
+   "q": "st:q:dual-of",
+   "dataSI": "st:c:de-morgan-law"
+  },
+  {
+   "obj": "st:c:de-morgan-law",
+   "q": "st:q:operation-of",
+   "dataSI": "st:c:complement"
+  },
+  {
+   "obj": "st:c:absorption-law",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:absorption-law",
+   "q": 786464,
+   "data": "吸收律"
+  },
+  {
+   "obj": "st:c:absorption-law",
+   "q": 786466,
+   "data": "A∪(A∩B)=A，A∩(A∪B)=A。"
+  },
+  {
+   "obj": "st:c:absorption-law",
+   "q": 786463,
+   "data": "st:c:absorption-law"
+  },
+  {
+   "obj": "st:c:inclusion-exclusion",
+   "q": 786462,
+   "dataSI": "st:type:theorem"
+  },
+  {
+   "obj": "st:c:inclusion-exclusion",
+   "q": 786464,
+   "data": "容斥原理"
+  },
+  {
+   "obj": "st:c:inclusion-exclusion",
+   "q": 786466,
+   "data": "|A∪B|=|A|+|B|−|A∩B|；有限集计数的基本工具，可推广至 n 集。"
+  },
+  {
+   "obj": "st:c:inclusion-exclusion",
+   "q": 786463,
+   "data": "st:c:inclusion-exclusion"
+  },
+  {
+   "obj": "st:c:inclusion-exclusion",
+   "q": "st:q:formula",
+   "data": "|A∪B|=|A|+|B|−|A∩B|"
+  },
+  {
+   "obj": "st:c:inclusion-exclusion",
+   "q": "st:q:part-of",
+   "dataSI": "st:c:cardinality"
+  },
+  {
+   "obj": "st:c:venn-diagram",
+   "q": 786462,
+   "dataSI": "st:type:method"
+  },
+  {
+   "obj": "st:c:venn-diagram",
+   "q": 786464,
+   "data": "文氏图"
+  },
+  {
+   "obj": "st:c:venn-diagram",
+   "q": 786466,
+   "data": "以闭合曲线图示集合及运算关系；验证恒等式的直观工具（≤3 集实用）。"
+  },
+  {
+   "obj": "st:c:venn-diagram",
+   "q": 786463,
+   "data": "st:c:venn-diagram"
+  },
+  {
+   "obj": "st:c:induction",
+   "q": 786462,
+   "dataSI": "st:type:method"
+  },
+  {
+   "obj": "st:c:induction",
+   "q": 786464,
+   "data": "数学归纳法"
+  },
+  {
+   "obj": "st:c:induction",
+   "q": 786466,
+   "data": "P(0)∧(P(k)⟹P(k+1)) ⟹ ∀n P(n)；自然数上证明的基本模式。"
+  },
+  {
+   "obj": "st:c:induction",
+   "q": 786463,
+   "data": "st:c:induction"
+  },
+  {
+   "obj": "st:c:recursive-definition",
+   "q": 786462,
+   "dataSI": "st:type:method"
+  },
+  {
+   "obj": "st:c:recursive-definition",
+   "q": 786464,
+   "data": "递归定义"
+  },
+  {
+   "obj": "st:c:recursive-definition",
+   "q": 786466,
+   "data": "基例+递归步定义集合/序列；结构归纳法的对偶。"
+  },
+  {
+   "obj": "st:c:recursive-definition",
+   "q": 786463,
+   "data": "st:c:recursive-definition"
+  },
+  {
+   "obj": "st:c:recursive-definition",
+   "q": "st:q:prerequisite",
+   "dataSI": "st:c:induction"
+  },
+  {
+   "obj": "st:c:axiomatic-method",
+   "q": 786462,
+   "dataSI": "st:type:method"
+  },
+  {
+   "obj": "st:c:axiomatic-method",
+   "q": 786464,
+   "data": "公理化方法"
+  },
+  {
+   "obj": "st:c:axiomatic-method",
+   "q": 786466,
+   "data": "ZFC 等公理系统限定\"集合\"的合法构造，规避朴素概括的悖论。"
+  },
+  {
+   "obj": "st:c:axiomatic-method",
+   "q": 786463,
+   "data": "st:c:axiomatic-method"
+  },
+  {
+   "obj": "st:c:axiomatic-method",
+   "q": "st:q:motivates",
+   "dataSI": "st:c:russell-paradox"
+  },
+  {
+   "obj": "st:c:russell-paradox",
+   "q": 786462,
+   "dataSI": "st:type:paradox"
+  },
+  {
+   "obj": "st:c:russell-paradox",
+   "q": 786464,
+   "data": "罗素悖论"
+  },
+  {
+   "obj": "st:c:russell-paradox",
+   "q": 786466,
+   "data": "R={x|x∉x}：R∈R⟺R∉R，暴露朴素描述法的自相矛盾，直接促成公理化集合论。"
+  },
+  {
+   "obj": "st:c:russell-paradox",
+   "q": 786463,
+   "data": "st:c:russell-paradox"
+  },
+  {
+   "obj": "st:c:russell-paradox",
+   "q": "st:q:motivates",
+   "dataSI": "st:c:axiomatic-method"
+  }
+ ]
+}

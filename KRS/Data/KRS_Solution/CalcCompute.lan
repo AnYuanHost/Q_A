@@ -1,0 +1,50 @@
+{
+	CalcCompute
+	( AInS BInS OpInS )
+	ComputeDone
+	Pending
+}
+{
+	CopyElement
+	( InitKeyS )
+	InitResult
+	Tractable
+
+	CopyElement
+	( InitKeySB )
+	InitResultB
+	TraUntractable
+
+	CopyElement
+	( ResultKeyS )
+	OperandResult
+	TraUntractable
+
+	CopyElement
+	AInS
+	InitSource
+	TraUntractable
+
+	CopyElement
+	BInS
+	InitSourceB
+	TraUntractable
+
+	MathUIntInit
+	( InitSource )
+	PostI1
+	Untractable
+
+
+	BootstrapSemRelease
+	( Engine SemKCalcCompute )
+	SemRelCalcCompute
+	TraUntractable
+
+
+
+	CopyElement
+	DoneS
+	ComputeDone
+	TraUntractable
+}

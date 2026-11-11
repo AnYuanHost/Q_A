@@ -485,7 +485,8 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, SLMNode);
 		ReleaseElementFunction(EmptyElement, NodeIndex);
 
-		// 登录 BEPD 字典：条目 {SolutionSI=0x28102, AllowLoad=true, SLM}。
+		// 登录 BEPD 字典：条目 {SolutionSI=0x28102, AllowLoad(显式放行), SLM}。
+		// 登录默认 AllowLoad=false——恒通条目须显式放行。
 		Element DictSI;
 		GetUIntElement(UIntElement) =
 			BootstrapIntentionalitySuperIndex::ISIOffset + 0x8102;
@@ -501,6 +502,17 @@ namespace Q_A {
 		LoginBootstrapEmptyParentDictionariesFunction(BEPDLoginDomain, BEPD);
 		ZeroElementFunction(EmptyElement, GetEleOrder(BEPDLoginDomain, 0));
 		ReleaseElementFunction(EmptyElement, BEPDLoginDomain);
+
+		{
+			Element EnableDom;
+			NewOrderedPairFunction(EmptyElement, EnableDom);
+			NewUIntElementFunction(EmptyElement, GetEleOrder(EnableDom, 0));
+			GetUIntElement(GetEleOrder(EnableDom, 0)) = 0;
+			NewBoolElementFunction(EmptyElement, GetEleOrder(EnableDom, 1));
+			GetBoolElement(GetEleOrder(EnableDom, 1)) = true;
+			SetBootstrapEmptyParentAllowLoadFunction(EnableDom, BEPD);
+			ReleaseElementFunction(EmptyElement, EnableDom);
+		}
 
 		// BSDM 登录页 + 挂 BEPD 字典 + 6 槽操作表。
 		LoginBootstrapSolutionDictionariesManagerFunction(DictSI, BSDM);

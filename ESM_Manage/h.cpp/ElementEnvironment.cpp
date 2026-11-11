@@ -3,10 +3,24 @@
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
 #include"EES_Base.h"
+#include<stdio.h>
+#include<stdlib.h>
 
 namespace Q_A {
 
     using namespace ElementEnvironment;
+
+    static bool EnvDiagOn()
+    {
+        static int On = -1;
+        if (On < 0) {
+            char* E = nullptr; size_t L = 0;
+            _dupenv_s(&E, &L, "QA_DIAG");
+            On = (E != nullptr) ? 1 : 0;
+            free(E);
+        }
+        return On != 0;
+    }
 
     bool ElementEnvironmentSetTest(Element& Ele, Set& S)
     {
@@ -128,6 +142,8 @@ namespace Q_A {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
         Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvOrder), Address / PageSize), Address % PageSize);
+        if (EnvDiagOn()) { fprintf(stderr, "[EER] addr=%u env=%p order=%p outsz=%u oks=%p%c", Address, (void*)(&Domain + 1),
+            (void*)GetEleOrder(GetEleOrder(Domain, 1), EleEnvOrder).KeySpace, Range.Size, (void*)Range.KeySpace, 10); fflush(stderr); }
         return true;
     }
 
@@ -156,6 +172,10 @@ namespace Q_A {
         if (Address >= End) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
+        if (EnvDiagOn()) { fprintf(stderr, "[EEP] addr=%u env=%p order=%p oldsz=%u newsz=%u nks=%p%c", Address, (void*)&Range,
+            (void*)GetEleOrder(Range, EleEnvOrder).KeySpace,
+            GetEleOrder(GetEleOrder(GetEleOrder(Range, EleEnvOrder), Address / PageSize), Address % PageSize).Size,
+            GetEleOrder(Domain, 1).Size, (void*)GetEleOrder(Domain, 1).KeySpace, 10); fflush(stderr); }
         GetEleOrder(GetEleOrder(GetEleOrder(Range, EleEnvOrder), Address / PageSize), Address % PageSize) &= GetEleOrder(Domain, 1);
         return true;
     }

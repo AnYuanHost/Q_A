@@ -1657,6 +1657,26 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 1027).KeySpace = (char*)&_8BitSearcherOutTest;
 			GetEleOrder(ESM_Lib_Manage, 1028).Size =	/*       */SetSize;
 			GetEleOrder(ESM_Lib_Manage, 1028).KeySpace = (char*)&_8BitSet;
+			GetEleOrder(ESM_Lib_Manage, 1029).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1029).KeySpace = (char*)&UIntMod;
+			GetEleOrder(ESM_Lib_Manage, 1030).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1030).KeySpace = (char*)&IntMod;
+			GetEleOrder(ESM_Lib_Manage, 1031).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1031).KeySpace = (char*)&UIntPow;
+			GetEleOrder(ESM_Lib_Manage, 1032).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1032).KeySpace = (char*)&IntPow;
+			GetEleOrder(ESM_Lib_Manage, 1033).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1033).KeySpace = (char*)&DoubleAdd;
+			GetEleOrder(ESM_Lib_Manage, 1034).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1034).KeySpace = (char*)&DoubleSub;
+			GetEleOrder(ESM_Lib_Manage, 1035).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1035).KeySpace = (char*)&DoubleMul;
+			GetEleOrder(ESM_Lib_Manage, 1036).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1036).KeySpace = (char*)&DoubleDiv;
+			GetEleOrder(ESM_Lib_Manage, 1037).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1037).KeySpace = (char*)&DoublePow;
+			GetEleOrder(ESM_Lib_Manage, 1038).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1038).KeySpace = (char*)&DoubleMod;
 
 		}
 
@@ -4747,6 +4767,36 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 9;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1028));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1028).KeySpace, 9, (char*)"_8BitSet", 9);
+			GetUIntElement(UIntElement) = 8;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1029));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1029).KeySpace, 8, (char*)"UIntMod", 8);
+			GetUIntElement(UIntElement) = 7;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1030));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1030).KeySpace, 7, (char*)"IntMod", 7);
+			GetUIntElement(UIntElement) = 8;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1031));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1031).KeySpace, 8, (char*)"UIntPow", 8);
+			GetUIntElement(UIntElement) = 7;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1032));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1032).KeySpace, 7, (char*)"IntPow", 7);
+			GetUIntElement(UIntElement) = 10;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1033));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1033).KeySpace, 10, (char*)"DoubleAdd", 10);
+			GetUIntElement(UIntElement) = 10;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1034));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1034).KeySpace, 10, (char*)"DoubleSub", 10);
+			GetUIntElement(UIntElement) = 10;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1035));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1035).KeySpace, 10, (char*)"DoubleMul", 10);
+			GetUIntElement(UIntElement) = 10;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1036));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1036).KeySpace, 10, (char*)"DoubleDiv", 10);
+			GetUIntElement(UIntElement) = 10;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1037));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1037).KeySpace, 10, (char*)"DoublePow", 10);
+			GetUIntElement(UIntElement) = 10;
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1038));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1038).KeySpace, 10, (char*)"DoubleMod", 10);
 		}
 
 		return true;

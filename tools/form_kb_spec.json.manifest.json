@@ -1,0 +1,23 @@
+{
+ "entry": 66135,
+ "context": 46,
+ "offset": 720640,
+ "si": {
+  "form:concept": 786531,
+  "form:channel": 786532,
+  "form:kind": 786533,
+  "form:kind:input": 786534,
+  "form:kind:result": 786535,
+  "form:kind:confirm": 786536,
+  "form:field": 786537,
+  "form:receipt": 786538,
+  "form:receipt:submit": 786539,
+  "form:receipt:cancel": 786540,
+  "form:receipt:dismiss": 786541,
+  "form:seq": 786548,
+  "form:modal": 786544,
+  "form:api": 786545,
+  "form:primitive:submit": 786546,
+  "form:primitive:receipt": 786547
+ }
+}

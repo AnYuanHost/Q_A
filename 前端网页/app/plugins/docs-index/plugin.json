@@ -1,15 +1,20 @@
 {
   "id": "docs-index",
   "name": "文档检索",
-  "version": "0.1.0",
-  "description": "索引内核文档标题与正文，提供全文搜索（定位到具体 md 文件），供工作区侧边栏查阅。",
+  "version": "0.2.0",
+  "description": "聚合全仓库 Markdown 文档（内核文档/知识库手册/Obsidian 笔记/生态侧与项目文档/知识条目），提供集合浏览、全文检索与在线阅读。",
   "author": "生态侧",
   "main": "main.js",
+  "ui": "ui.js",
   "contributes": {
     "commands": [
+      { "id": "collections", "title": "文档集合清单" },
+      { "id": "list", "title": "按集合列文档" },
       { "id": "search", "title": "搜索文档" },
-      { "id": "stats", "title": "文档统计" }
+      { "id": "read", "title": "读取文档" },
+      { "id": "stats", "title": "文档统计" },
+      { "id": "refresh", "title": "重建索引" }
     ],
-    "panels": [ { "id": "docs-index.panel", "title": "文档", "location": "sidebar" } ]
+    "panels": [ { "id": "docs-index.panel", "title": "文档浏览", "location": "sidebar" } ]
   }
 }

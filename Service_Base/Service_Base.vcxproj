@@ -199,6 +199,8 @@
     <ProjectReference Include="..\Math\Math.vcxproj">
       <Project>{f5e98064-1dec-4c8e-af7f-efa8cf6589e4}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Workshop_Base\Workshop_Base.vcxproj">
+    </ProjectReference>
     <ProjectReference Include="..\Polling_Base\Polling_Base.vcxproj">
       <Project>{c6a5051f-88d8-41ed-9eb2-38cab34baf06}</Project>
     </ProjectReference>

@@ -125,6 +125,8 @@ namespace Q_A {
 	// 建 0xFF00 引导语境体系 + 编译部署 ServiceInspireLoop 方案到专用引擎。
 	// Range = UInt：0 失败 / 1 已部署（宿主应起线程跑 RecursionMain）。
 	bool ServiceEnginePrepareFunction(Element& Domain, Element& Range);
+	// 数学知识库挂接（先确保挂载 + SEH 壳）：宿主 op math.attach 触发。
+	unsigned int MathAttachSafe(Element& Engine, Element& Env);
 
 	// ServiceKBaseList：Domain = {CoreKRSManager 元素, CoreKRSDictionaries 元素,
 	// 内核语境超索引元素, EES 元素}；Range = TagOrder 类型包——
@@ -144,8 +146,41 @@ namespace Q_A {
 	// Domain = {Env, ArchiveSI(UInt,0=不用), 名(流,空=不用),
 	//           Rounds(UInt,0=默认40), TimeoutMs(UInt,0=默认15000)}
 	// Range  = Order{ code(UInt 0失败/1完成/2超时/3来源缺失), ticks(UInt),
-	//                 timeout(Bool), trace(Order[{tick(UInt), snap包}] ) }
+	//                 timeout(Bool), trace(Order[{tick(UInt), snap包}] ),
+	//                 vars(Order[{name流,ctxU,siU,sizeU,addrHi,addrLo,data流}]) }
 	bool ServiceSandboxRunFunction(Element& Domain, Element& Range);
+
+	// sandbox.vars：按最近一次 sandbox.run 捕获的 {参数名,语境SI,项键}
+	// 绑定重转语境项 KeySpace 现值。Domain = {Env}；Range = vars 序。
+	bool ServiceSandboxVarsFunction(Element& Domain, Element& Range);
+
+	// ServiceSandboxLoad：Domain = {Environment, ArchiveSI, Name}；部署不驱动，引擎留堆待 step。
+	bool ServiceSandboxLoadFunction(Element& Domain, Element& Range);
+
+	// ServiceSandboxStep：Domain = {Environment}；泵一轮四相位并回转变量活值。
+	bool ServiceSandboxStepFunction(Element& Domain, Element& Range);
+
+	// sandbox.exit：退出调试——拆解驻留引擎 + 注销全部注册语境项 + 清绑定。
+	bool ServiceSandboxExitFunction(Element& Domain, Element& Range);
+
+	// sandbox.inspire.start：0xFF00 启发机体部署 DbgInspireLoop 并停驻为
+	// 步进引擎。Domain = {Environment}；Range = {code,...}
+	bool ServiceSandboxInspireStartFunction(Element& Domain, Element& Range);
+
+	// sandbox.task.post：投 Pending 父任务（MI=任务名）进步进引擎 QFM。
+	// Domain = {Environment, name流, count}；Range = {code, addr,...}
+	bool ServiceSandboxTaskPostFunction(Element& Domain, Element& Range);
+
+	// sandbox.task.register：任务名→方案SLM 追加进 DbgRoutes 槽。
+	// Domain = {Environment, name流, archiveSI, stem流}；Range = {code, n,...}
+	bool ServiceSandboxTaskRegisterFunction(Element& Domain, Element& Range);
+
+	// sandbox.task.list：枚举 BSDM 各解法字典的可投递任务键。
+	// Domain = {Environment}；Range = {code, 条目序{名,solSI,dictSI},...}
+	bool ServiceSandboxTaskListFunction(Element& Domain, Element& Range);
+
+	// 最近成功 sandbox.run 的方案名/档案标识（无绑定时为空串）。
+	std::string ServiceSandboxVarTagFunction();
 
 	// ===== 服务知识库数据对象生成（测试/生成器用）=====
 	// 在 KRS\Service_KRS\ 写 524288-524293 六个意向性对象文件，

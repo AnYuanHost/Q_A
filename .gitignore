@@ -358,3 +358,46 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# ===== Q_A 项目：非代码/运行时产物 =====
+# 崩溃转储与诊断产物
+*.dmp
+*.mdmp
+_dumpall_out.txt
+
+# 发布打包产物（由 tools/package-service.ps1 重新生成）
+dist/
+
+# 测试暂存目录（KRS 拷贝副本）
+_semtest*/
+
+# tools 下划线前缀的暂存/一次性/备份文件（_backup KRS 快照、临时补丁脚本等）
+tools/_*
+
+# 构建二进制产物（x64/ 已被上方 VS 规则覆盖，此处兜底散落的演示/工具产物）
+*.exe
+*.dll
+*.lib
+*.vsix
+*.zip
+*.bak*
+
+# 运行时残留（交换协议、服务端口/pid、插件状态、沙盒运行目录）
+nul
+*.req
+*.done
+*.rcpt
+*.rcpt.*
+server-port.txt
+server-pid.txt
+**/data/sandbox/
+**/data/plugin-state/
+/log
+KRS/Service_Exchange/requests/
+KRS/Service_Exchange/responses/
+
+# 调试散落输出文件
+s_out.txt
+step_*.txt
+dm_tmp.json
+*_out.txt

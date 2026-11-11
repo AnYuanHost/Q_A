@@ -1,0 +1,12 @@
+{
+	T10
+	( A )
+	R
+	Pending
+}
+{
+	UIntFromStream
+	( A )
+	R
+	Tractable
+}

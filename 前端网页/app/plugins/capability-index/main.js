@@ -15,9 +15,11 @@ const path = require('path');
 
 const APP = path.join(__dirname, '..', '..');
 const ROOT = path.join(APP, '..');
+const REPO = path.join(ROOT, '..'); // dev: 仓库根；dist: 包根
 const PLUGINS = path.join(APP, 'plugins');
-const SKILLS = path.join(ROOT, '.opencode', 'skill');
-const DOC = path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD');
+const dirExists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+const SKILLS = [path.join(REPO, '.devin', 'skills'), path.join(REPO, '.opencode', 'skill'), path.join(ROOT, '.opencode', 'skill')].find(dirExists) || path.join(REPO, '.devin', 'skills');
+const DOC = [path.join(REPO, 'Doc', 'MD'), path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD'), path.join(ROOT, 'Doc', 'MD')].find(dirExists) || path.join(REPO, 'Doc', 'MD');
 
 let _cache = null;
 
@@ -47,7 +49,7 @@ function readSkills() {
       const text = fs.readFileSync(path.join(SKILLS, d, 'SKILL.md'), 'utf8');
       const name = (/^name:\s*(.+)$/m.exec(text) || [])[1] || d;
       const desc = (/^description:\s*(.+)$/m.exec(text) || [])[1] || '';
-      out.push({ type: '技能', id: name.trim(), title: name.trim(), desc: desc.trim(), where: '.opencode/skill/' + d });
+      out.push({ type: '技能', id: name.trim(), title: name.trim(), desc: desc.trim(), where: path.relative(REPO, path.join(SKILLS, d)).replace(/\\/g, '/') });
     } catch { /* ignore */ }
   }
   return out;

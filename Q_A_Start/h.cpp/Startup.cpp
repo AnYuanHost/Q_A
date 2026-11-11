@@ -25,6 +25,8 @@
 #include<cstdlib>
 #include<crtdbg.h>
 
+namespace Q_A { extern std::recursive_mutex SolutionManagerMutex; }
+
 namespace Q_A_Start {
 
 	using namespace Q_A;
@@ -308,8 +310,13 @@ namespace Q_A_Start {
 
 		SolutionFactoryGetSolutionFunction(SolutionFactory, SolutionElement);
 
+			{
+				// 定义在 Q_A::SolutionManagerMutex（Solution.cpp）——
+				// 本文件位于 Q_A_Start，须限定名引用。
+				std::lock_guard<std::recursive_mutex> SLMLock(Q_A::SolutionManagerMutex);
 		LoginKRSSolutionManagerFunction(SolutionElement,
 			GetEleOrder(GetEleOrder(Domain, Environment::KRSPDZ), KRSPDZ_SolutionManager));
+			}
 
 		KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, GetEleOrder(Domain, Environment::KRSPDZ));
 
@@ -833,6 +840,22 @@ namespace Q_A_Start {
 							Entry, LoopDictionaries);
 						ZeroElementFunction(EmptyElement, GetEleOrder(Entry, 0));
 						ReleaseElementFunction(EmptyElement, Entry);
+
+						// 引擎自驱动兜底页属恒通条目（非分支候选）：
+						// 登录默认 AllowLoad=false，此处显式放行地址 0。
+						{
+							Element EnableDom;
+							NewOrderedPairFunction(EmptyElement, EnableDom);
+							NewUIntElementFunction(EmptyElement,
+								GetEleOrder(EnableDom, 0));
+							GetUIntElement(GetEleOrder(EnableDom, 0)) = 0;
+							NewBoolElementFunction(EmptyElement,
+								GetEleOrder(EnableDom, 1));
+							GetBoolElement(GetEleOrder(EnableDom, 1)) = true;
+							SetBootstrapEmptyParentAllowLoadFunction(
+								EnableDom, LoopDictionaries);
+							ReleaseElementFunction(EmptyElement, EnableDom);
+						}
 
 						// BSDM 页键 = 0x28110。
 						GetUIntElement(UIntElement2) = 164112;

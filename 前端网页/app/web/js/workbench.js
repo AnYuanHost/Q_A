@@ -81,7 +81,7 @@
       // 已激活再点——缩回/展开侧边栏
       side.classList.toggle('collapsed');
       if (!side.classList.contains('collapsed')) render();
-      else { 11746('.ide-act').forEach((b) => b.classList.toggle('is-active', b.dataset.act === id)); }
+      else { $$('.ide-act').forEach((b) => b.classList.toggle('is-active', b.dataset.act === id)); }
       return;
     }
     activeId = id;
@@ -130,6 +130,13 @@
   /* ---------- 底部面板 ---------- */
 
   function showBottom(panel) {
+    // 有内容写入时自动展开收起的面板，避免新输出不可见
+    const b = $('.ide-bottom');
+    if (b && b.classList.contains('is-collapsed')) {
+      b.classList.remove('is-collapsed');
+      const close = $('#ide-bottom-close');
+      if (close) close.textContent = '—';
+    }
     $$('.ide-bottom-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.panel === panel));
     $$('#ide-bottom-body .ide-output').forEach((x) => {
       x.hidden = x.id !== (panel === 'problems' ? 'ide-problems' : 'ide-output');

@@ -1,0 +1,120 @@
+{
+}
+{
+	[
+		TwoIntDiv
+		( OperandA OperandB )
+		QuotR
+		Tractable
+	][
+		IntMod
+		( OperandA OperandB )
+		RemR
+		Tractable
+	]
+
+	NewOrderedPair
+	EmptyElement
+	PairLblQ
+	TraUntractable
+
+	CopyElement
+	TypeStr
+	TypeStrC1
+	TraUntractable
+
+	PutPairFirstElement
+	TypeStrC1
+	PairLblQ
+	TraUntractable
+
+	CopyElement
+	LblQuot
+	LblQuotC
+	TraUntractable
+
+	PutPairSecoundElement
+	LblQuotC
+	PairLblQ
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairQuot
+	TraUntractable
+
+	CopyElement
+	TypeUInt
+	TypeUIntC1
+	TraUntractable
+
+	PutPairFirstElement
+	TypeUIntC1
+	PairQuot
+	TraUntractable
+
+	CopyElement
+	QuotR
+	QuotRC
+	TraUntractable
+
+	PutPairSecoundElement
+	QuotRC
+	PairQuot
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairLblR
+	TraUntractable
+
+	CopyElement
+	TypeStr
+	TypeStrC2
+	TraUntractable
+
+	PutPairFirstElement
+	TypeStrC2
+	PairLblR
+	TraUntractable
+
+	CopyElement
+	LblRem
+	LblRemC
+	TraUntractable
+
+	PutPairSecoundElement
+	LblRemC
+	PairLblR
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairRem
+	TraUntractable
+
+	CopyElement
+	TypeUInt
+	TypeUIntC2
+	TraUntractable
+
+	PutPairFirstElement
+	TypeUIntC2
+	PairRem
+	TraUntractable
+
+	CopyElement
+	RemR
+	RemRC
+	TraUntractable
+
+	PutPairSecoundElement
+	RemRC
+	PairRem
+	TraUntractable
+
+	WorkshopDebugOutput
+	( PairLblQ PairQuot PairLblR PairRem )
+	DbgOut
+	TraUntractable
+}

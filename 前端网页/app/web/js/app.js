@@ -159,8 +159,13 @@ function renderWorkspace() {
     if (!ta || ta.dataset.hl) return; ta.dataset.hl = '1';
     const back = document.createElement('pre');
     back.className = 'hl-back';
-    ta.parentElement.insertBefore(back, ta);
-    ta.parentElement.classList.add('hl-wrap');
+    // 背板只覆盖编辑区本身：单独包一层相对容器，避免 inset:0
+    // 罩住整个 .ws-pane 导致高亮文本压到「脚本 .lan」标题上。
+    const wrap = document.createElement('div');
+    wrap.className = 'hl-wrap';
+    ta.parentElement.insertBefore(wrap, ta);
+    wrap.appendChild(back);
+    wrap.appendChild(ta);
     const sync = () => {
       back.innerHTML = (window.LanToolkit ? LanToolkit.highlight(ta.value) : ta.value) + '\n';
       back.scrollTop = ta.scrollTop; back.scrollLeft = ta.scrollLeft;
@@ -170,13 +175,117 @@ function renderWorkspace() {
     sync();
   })();
 
+  // .lan/.pi 编辑区缩进支持：
+  //  .lan 结构感知——按 {} / [] 嵌套深度计算应有制表符数：Tab 把触及的
+  //    每一行前导规范化到结构深度（}、]、][ 行自动少一层；空行=插入计算
+  //    出的 N 个 tab；跨行选区=整段结构化重排）；Enter 新行自动带入深度
+  //    缩进（{ [ 后 +1，} ] 后回退）；Shift+Tab 手动减一层。
+  //  .pi 无嵌套 → 纯 Tab 插入/减缩进。execCommand 保撤销栈。
+  (function wireEditorTabs() {
+    // pos 之前文本的结构深度：{ [ 各加一层，} ] 各减一层（][ 净零）。
+    const depthAt = (v, pos) => {
+      let d = 0;
+      for (const ch of v.slice(0, pos)) {
+        if (ch === '{' || ch === '[') d++;
+        else if (ch === '}' || ch === ']') d = Math.max(0, d - 1);
+      }
+      return d;
+    };
+    // 某行应有 tab 数：行首闭合符（} ] ][）比同处内容行少一层。
+    const lineIndent = (v, ls, content) => {
+      const d = depthAt(v, ls);
+      return /^[\}\]]/.test(content) ? Math.max(0, d - 1) : d;
+    };
+    const fire = (ta) => ta.dispatchEvent(new Event('input', { bubbles: true }));
+    const insert = (ta, t) => {
+      if (!document.execCommand || !document.execCommand('insertText', false, t))
+        ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end');
+    };
+    const wire = (ta, structural) => {
+      if (!ta || ta.dataset.tab) return;
+      ta.dataset.tab = '1';
+      ta.addEventListener('keydown', (e) => {
+        const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
+        const ls = s === 0 ? 0 : v.lastIndexOf('\n', s - 1) + 1;  // 选区首行行首
+        const le = v.indexOf('\n', en);                           // 选区末行行尾
+        const end = le < 0 ? v.length : le;
+        if (structural && e.key === 'Enter') {
+          e.preventDefault();
+          insert(ta, '\n' + '\t'.repeat(depthAt(v, s)));
+          fire(ta);
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        e.preventDefault();
+        if (!e.shiftKey && structural) {
+          // 结构规范化：触及每行重算缩进——串行同级统一，{} / [] 各加一层。
+          // 空行保持为空（分隔行不留尾随空白）；唯光标在空行上按 Tab
+          // 时视为"需要插入的制表符"——按计算深度插入。
+          const single = s === en;
+          const lines = v.slice(ls, end).split('\n');
+          let base = ls;
+          const out = lines.map((l, i) => {
+            const content = l.replace(/^[ \t]+/, '');
+            const n = lineIndent(v, base, content);
+            base += l.length + 1;
+            if (content === '') return single ? '\t'.repeat(n) : '';
+            return '\t'.repeat(n) + content;
+          });
+          const joined = out.join('\n');
+          ta.setRangeText(joined, ls, end, 'start');
+          if (s === en) {
+            const ind = (out[0].match(/^\t*/) || [''])[0].length;
+            ta.setSelectionRange(ls + ind, ls + ind);
+          }
+          else ta.setSelectionRange(ls, ls + joined.length);
+          fire(ta);
+          return;
+        }
+        if (!e.shiftKey) {
+          if (s === en) insert(ta, '\t');
+          else {
+            // 选区跨行：触及的每一行行首加 \t
+            const lines = v.slice(ls, end).split('\n');
+            ta.setRangeText(lines.map((l) => '\t' + l).join('\n'), ls, end, 'start');
+            ta.setSelectionRange(s + 1, en + lines.length);
+          }
+        }
+        else {
+          // Shift+Tab：触及的每一行去一层前导缩进（\t 或 ≤4 空格）
+          const lines = v.slice(ls, end).split('\n');
+          let removed = 0, firstCut = 0;
+          const seg = lines.map((l, i) => {
+            const m = l.match(/^\t|^( {1,4})/);
+            const cut = m ? m[0].length : 0;
+            if (i === 0) firstCut = cut;
+            removed += cut;
+            return l.slice(cut);
+          }).join('\n');
+          ta.setRangeText(seg, ls, end, 'start');
+          ta.setSelectionRange(Math.max(ls, s - firstCut), Math.max(ls, en - removed));
+        }
+        fire(ta);
+      });
+    };
+    wire(document.getElementById('ws-lan'), true);
+    wire(document.getElementById('ws-pi'), false);
+  })();
+
   // 脚本视图切换：编辑器内嵌 编辑/流图/调试 三态（qa-tab-open 复用懒渲染）
   function wsView(mode) {
     // 覆盖层切换：debug/插件视图（流图界面已移除）
     const ov = document.getElementById('ws-overlay');
     const dbg = document.getElementById('ws-debug');
+    // 离开调试视图 → 退出调试（内核注销全部注册语境项，下次进入重新注册）
+    if (mode !== 'debug' && dbg && !dbg.hidden) {
+      window.dispatchEvent(new CustomEvent('qa-debug-exit'));
+    }
     if (ov) ov.hidden = mode === 'edit';
     if (dbg) dbg.hidden = mode !== 'debug';
+    // 覆盖层同一时刻只显示一个子视图：切换时收起残留的插件/文档层，
+    // 否则它们会以 flex:1 继续占位（挤掉调试三栏高度，露出其工具栏按钮）。
+    const wp = document.getElementById('ws-plugin'); if (wp) wp.hidden = true;
+    const wd = document.getElementById('ws-doc'); if (wd) wd.hidden = true;
     if (mode !== 'edit') {
       window.dispatchEvent(new CustomEvent('qa-tab-open', { detail: mode }));
     }
@@ -189,8 +298,7 @@ function renderWorkspace() {
     const ov = document.getElementById('ws-overlay'); if (ov) ov.hidden = true;
     const wp = document.getElementById('ws-plugin'); if (wp) wp.hidden = true;
   });
-  const _db = document.getElementById('ws-debug-back');
-  if (_db) _db.addEventListener('click', () => { wsMode = 'edit'; wsView(wsMode); });
+  // 调试视图无返回按钮——点编辑器标签（脚本/知识库/系统调试）即隐藏覆盖层退出
 
   // 插件宿主（live 后端时拉取插件清单；离线/内核直连时跳过）
   if (window.QAPluginHost && window.DataSource && DataSource.mode === 'live') {
@@ -634,13 +742,24 @@ function paintKbMain() {
   if (isGraph) paintKbGraph(); else paintKbTable();
 }
 
+/** 手册描述 → 图谱短标签：剥 `*` 锁标记，取首个分句，≤14 字 */
+function kbDescShort(d) {
+  if (!d) return '';
+  let s = String(d).replace(/^\*\s*/, '').trim();
+  const cut = s.search(/[：:，,。；;]/);
+  if (cut > 0) s = s.slice(0, cut);
+  return s.length > 14 ? s.slice(0, 13) + '…' : s;
+}
+
 /** 条目 + refs → 图谱节点/边；指向库外（或不存在的）引用落成 ghost 节点（跨库引用）。
- *  节点标签规则：ShowStream 意向性质料（显示名）优先；无该质性或质料为空 → 超索引。 */
+ *  节点标签规则：ShowStream 意向性质料（显示名）优先；无名 → 手册描述短签；再兜底超索引。 */
 function buildKbGraph(entries) {
   const names = (KB.detail && KB.detail.names) || {};
+  const gdescs = (KB.detail && KB.detail.descs) || {};
   const nodes = entries.map((e) => ({
     id: String(e.id),
-    label: e.name || (e.si != null ? String(e.si) : String(e.label || e.id)),
+    label: e.name || kbDescShort(e.desc) ||
+      (e.si != null ? String(e.si) : String(e.label || e.id)),
     kind: e.kind || 'unit',
     entry: e,
   }));
@@ -652,10 +771,11 @@ function buildKbGraph(entries) {
       if (t === String(e.id)) continue;
       if (!byId.has(t)) {
         const gname = names[t] || KB_SI_NAME_CACHE.get(Number(t)) || null;
+        const gdesc = gdescs[t] || null;
         const ghost = {
-          id: t, label: gname || t, kind: 'ghost',
+          id: t, label: gname || kbDescShort(gdesc) || t, kind: 'ghost',
           // 数字引用仍可点出详情（跨库超索引）
-          entry: { id: t, label: gname || t, name: gname, si: /^\d+$/.test(t) ? Number(t) : null, sub: '跨库引用' },
+          entry: { id: t, label: gname || t, name: gname, desc: gdesc, si: /^\d+$/.test(t) ? Number(t) : null, sub: '跨库引用' },
         };
         byId.set(t, ghost);
         nodes.push(ghost);
@@ -706,6 +826,8 @@ function paintKbTable() {
   const rows = KB.entries.filter((e) => !q
     || String(e.label).toLowerCase().includes(q)
     || String(e.id).toLowerCase().includes(q)
+    || String(e.name || '').toLowerCase().includes(q)
+    || String(e.desc || '').toLowerCase().includes(q)
     || String(e.sub || '').toLowerCase().includes(q)
     || String(e.path || '').toLowerCase().includes(q));
 
@@ -713,9 +835,10 @@ function paintKbTable() {
   tbody.innerHTML = '';
   for (const e of rows) {
     const tr = document.createElement('tr');
+    const nm = e.name || kbDescShort(e.desc) || e.label;
     tr.innerHTML =
-      `<td>${esc(e.label)}</td>` +
-      `<td class="${e.kind === 'known' ? 'tag-known' : ''}">${esc(e.sub || '—')}</td>` +
+      `<td${nm !== e.label ? ` title="${esc(e.label)}"` : ''}>${esc(nm)}</td>` +
+      `<td class="${e.kind === 'known' ? 'tag-known' : ''}"${e.desc ? ` title="${esc(e.desc)}"` : ''}>${esc(e.desc || e.sub || '—')}</td>` +
       `<td>${fmtSize(e.size)}</td>` +
       `<td>${esc(e.path || '—')}</td>`;
     tr.addEventListener('click', () => showKbDetail(e));
@@ -748,30 +871,74 @@ function pairsTable(pairs) {
   }).join('') + '</tbody></table>';
 }
 
+/** kbase.object 线协议 pairs → 展示序偶：bytes 质料 v 为 base64（还原字节后 UTF-8/GBK 自判） */
+const kbUtf8s = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8', { fatal: true }) : null;
+const kbGbk = typeof TextDecoder !== 'undefined' ? new TextDecoder('gbk') : null;
+function kbDecodeBytes(b64) {
+  const u8 = Uint8Array.from(atob(b64 || ''), (c) => c.charCodeAt(0));
+  if (!u8.length) return { type: 'empty' };
+  const printable = [...u8].every((x) => x === 0 || x >= 0x20);
+  if (printable) {
+    let t = '';
+    try { t = kbUtf8s.decode(u8); } catch { t = kbGbk ? kbGbk.decode(u8) : ''; }
+    t = t.replace(/\0+$/, '');
+    if (t.trim()) return { type: 'text', text: t };
+  }
+  return {
+    type: 'raw', size: u8.length,
+    hex: [...u8.subarray(0, 48)].map((x) => x.toString(16).padStart(2, '0')).join('') + (u8.length > 48 ? '…' : ''),
+  };
+}
+function kbAdaptPairs(pairs) {
+  return (pairs || []).map((p) => {
+    const m = p.m || {};
+    return {
+      qSI: p.q != null ? Number(p.q) : null, qName: null,
+      m: m.t === 'si' ? { type: 'si', si: Number(m.v) }
+        : m.t === 'bytes' ? kbDecodeBytes(m.v)
+        : m.v ? { type: 'text', text: String(m.v) } : { type: 'empty' },
+    };
+  });
+}
+
 /** 详情面板：显示由该节点发起的所有意向性（质性→质料序偶），不再是文件基本信息 */
 async function showKbDetail(e) {
   const box = $('#kb-detail');
   box.hidden = false;
   if (!e) { box.innerHTML = '<h3>无条目信息</h3>'; return; }
 
-  // 超索引单元：优先用条目内嵌 pairs；没有则拉 /superindex/:id（live 会现场解析）
+  // 超索引单元：优先用条目内嵌 pairs；service 模式走 kbase.object 实时读
+  // （bytes 质料零损失还原）；兜底 /superindex/:id 静态文件解析。
   let pairs = e.pairs;
   let name = e.name;
+  const desc = e.desc || ((KB.detail && KB.detail.descs) || {})[String(e.si != null ? e.si : e.id)] || null;
   let meta = e.path ? `路径 <b>${esc(e.path)}</b>` : '跨库引用';
+  const ctx = KB.detail && KB.detail.context != null ? Number(KB.detail.context) : null;
   if (e.si != null && (!pairs || pairs.length === 0)) {
     box.innerHTML = '<h3>读取中……</h3>';
-    try {
-      const d = await DataSource.get(`/superindex/${e.si}`);
-      pairs = d.pairs;
-      name = name || d.name;
-      meta = `路径 <b>${esc(d.path)}</b> ｜ 大小 ${fmtSize(d.size)}`;
-    } catch { /* 落到现有信息展示 */ }
+    if (ctx != null) {
+      try {
+        const d = await DataSource.get(`/kbases/object?context=${ctx}&si=${e.si}`);
+        pairs = kbAdaptPairs(d.pairs);
+        name = name || d.name;
+        meta = `路径 <b>context:${ctx}</b> ｜ 大小 ${fmtSize(d.size)}`;
+      } catch { /* svc 失败 → 文件解析兜底 */ }
+    }
+    if (!pairs) {
+      try {
+        const d = await DataSource.get(`/superindex/${e.si}`);
+        pairs = d.pairs;
+        name = name || d.name;
+        meta = `路径 <b>${esc(d.path)}</b> ｜ 大小 ${fmtSize(d.size)}`;
+      } catch { /* 落到现有信息展示 */ }
+    }
   }
   await kbEnrichPairs(pairs);          // 跨库引用补 ShowStream 名
   const siTxt = e.si != null ? `SI ${e.si}` : esc(e.id);
   box.innerHTML =
     `<h3>${siTxt}${name ? ` · ${esc(name)}` : ''}</h3>` +
     `<p class="hexline">${meta} ｜ 意向性序偶 ${(pairs || []).length} 对</p>` +
+    (desc ? `<p class="kb-desc">${esc(desc)}</p>` : '') +
     pairsTable(pairs);
 }
 
@@ -782,6 +949,7 @@ const SOL = {
   current: null,      // {libId, stem}
   curPi: null,        // 当前方案的参数表 {file, rows[][]}
   piOpen: false,      // 底部浮动参数表展开状态
+  open: new Map(),    // libId -> 展开态（跨 renderSolutions 刷新记忆）
 };
 
 /** /solutions 平铺清单 → 按"归属知识库"分组（后端按库字典加载的档案对象/描述单元登记判定），同名 .lan+.pi 归并为一份方案 */
@@ -806,7 +974,12 @@ async function renderSolutions() {
     for (const g of stems.values()) {
       const base = (g.pi && g.pi.base) || (g.lan && g.lan.base) || null;
       const id = base ? base.baseId : '_none';
-      if (!libs.has(id)) libs.set(id, { id, name: base ? base.baseName : '未登记归属', open: true, stems: [] });
+      if (!libs.has(id)) {
+        libs.set(id, {
+          id, name: base ? base.baseName : '未登记归属',
+          open: SOL.open.has(id) ? SOL.open.get(id) : true, stems: [],
+        });
+      }
       libs.get(id).stems.push(g);
     }
     // 已登记归属的库按知识库口径在前，未登记兜底在最后
@@ -817,24 +990,33 @@ async function renderSolutions() {
       return;
     }
     paintSolList();
-    // 默认展开首个库并选中第一份方案
-    selectSolution(SOL.libs[0].id, SOL.libs[0].stems[0].stem);
+    // 默认展开首个库并选中第一份方案（保留上次选中项优先）
+    let pick = [0, 0];
+    if (SOL.current) {
+      const li = SOL.libs.findIndex((l) => l.id === SOL.current.libId);
+      const si = li >= 0 ? SOL.libs[li].stems.findIndex((x) => x.stem === SOL.current.stem) : -1;
+      if (si >= 0) pick = [li, si];
+    }
+    selectSolution(pick[0], pick[1]);
   } catch (e) {
     list.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">${esc(e.message)}</p>`;
   }
 }
 
-/** 侧栏：归属知识库（展开小按钮）→ 展开后列出库内方案 */
+/** 侧栏：归属知识库（展开小按钮）→ 展开后列出库内方案。
+ *  条目用 data-li/data-si 索引引用（不经字符串查找）：stem 含 &"' 等
+ *  需转义字符时 esc() 后 dataset 读回的值与 lib.id/g.stem 不相等，
+ *  字符串匹配会静默失效导致点击无响应。 */
 function paintSolList() {
-  const html = SOL.libs.map((lib) => {
-    const items = lib.open ? lib.stems.map((g) => {
+  const html = SOL.libs.map((lib, li) => {
+    const items = lib.open ? lib.stems.map((g, si) => {
       const tags = [g.lan ? '.lan' : null, g.pi ? '.pi' : null].filter(Boolean).join('+') || '文件';
       const on = SOL.current && SOL.current.libId === lib.id && SOL.current.stem === g.stem;
-      return `<div class="sol-item${on ? ' is-active' : ''}" data-lib="${esc(lib.id)}" data-stem="${esc(g.stem)}">` +
+      return `<div class="sol-item${on ? ' is-active' : ''}" data-li="${li}" data-si="${si}">` +
         `<b>${esc(g.stem)}</b><span>${tags}</span></div>`;
     }).join('') : '';
     return `<div class="sol-lib">` +
-      `<div class="sol-lib-head" data-lib="${esc(lib.id)}">` +
+      `<div class="sol-lib-head" data-li="${li}">` +
       `<button class="sol-exp${lib.open ? ' is-open' : ''}" type="button" aria-label="展开/收缩">▸</button>` +
       `<b>${esc(lib.name)}</b><span>${lib.stems.length} 方案</span></div>` +
       `<div class="sol-lib-items"${lib.open ? '' : ' hidden'}>${items}</div></div>`;
@@ -844,11 +1026,11 @@ function paintSolList() {
   $$('#sol-list .sol-lib-head').forEach((h) =>
     h.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      const lib = SOL.libs.find((l) => l.id === h.dataset.lib);
-      if (lib) { lib.open = !lib.open; paintSolList(); }
+      const lib = SOL.libs[+h.dataset.li];
+      if (lib) { lib.open = !lib.open; SOL.open.set(lib.id, lib.open); paintSolList(); }
     }));
   $$('#sol-list .sol-item').forEach((d) =>
-    d.addEventListener('click', () => selectSolution(d.dataset.lib, d.dataset.stem)));
+    d.addEventListener('click', () => selectSolution(+d.dataset.li, +d.dataset.si)));
 }
 
 /** 参数表源码 → 行数组（.pi 格式：名 类型 值 语境 登录态） */
@@ -858,11 +1040,11 @@ function parsePiRows(src) {
 }
 
 /** 选中方案：右侧显示 .lan 源码（引擎高亮），.pi 收进底部浮动参数表 */
-function selectSolution(libId, stem) {
-  const lib = SOL.libs.find((l) => l.id === libId);
-  const g = lib && lib.stems.find((x) => x.stem === stem);
+function selectSolution(li, si) {
+  const lib = SOL.libs[li];
+  const g = lib && lib.stems[si];
   if (!g) return;
-  SOL.current = { libId, stem };
+  SOL.current = { libId: lib.id, stem: g.stem };
   paintSolList();
 
   const tags = [g.lan ? `.lan ${fmtSize(g.lan.size)}` : null, g.pi ? `.pi ${fmtSize(g.pi.size)}` : null]
@@ -896,6 +1078,46 @@ function selectSolution(libId, stem) {
 
   const fc = $('#sol-flow-close');
   if (fc) fc.onclick = () => { $('#sol-flow-side').hidden = true; };
+}
+
+/** 全部解决方案视图演示：拉取 /solutions/graphs，覆盖层平铺全部流图+替换关系 */
+async function openSolOverview() {
+  const ov = $('#sol-ov');
+  const stat = $('#sol-ov-stat');
+  ov.hidden = false;
+  if (ov._inst) { ov._inst.dispose(); ov._inst = null; }
+  stat.textContent = '构建中…';
+  try {
+    const d = await DataSource.get('/solutions/graphs');
+    const inst = window.SolutionOverview.mount($('#sol-ov-canvas'), d, {
+      onPick(stem) {
+        // 点击方案框 → 返回并在侧栏选中该方案
+        ov.hidden = true;
+        for (let li = 0; li < SOL.libs.length; li++) {
+          const si = SOL.libs[li].stems.findIndex((x) => x.stem === stem);
+          if (si >= 0) { selectSolution(li, si); return; }
+        }
+      },
+    });
+    const nItems = (d.items || []).length;
+    const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false).length;
+    stat.textContent = `${nItems} 方案 · ${(d.edges || []).length} 条启发边`
+      + (nBad ? ` · ${nBad} 处结构不符` : '');
+    ov._inst = inst;
+  } catch (e) {
+    stat.textContent = '加载失败：' + e.message;
+  }
+}
+
+function bindSolOverview() {
+  const btn = $('#sol-allview-btn');
+  if (btn) btn.onclick = openSolOverview;
+  const close = $('#sol-ov-close');
+  if (close) close.onclick = () => {
+    const ov = $('#sol-ov');
+    ov.hidden = true;
+    if (ov._inst) { ov._inst.dispose(); ov._inst = null; }
+  };
 }
 
 /** 问答流图抽屉：选中 .lan 方案后可展开/收起，右侧侧栏渲染流图 */
@@ -1216,6 +1438,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 导航
   $$('.nav-item').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+  bindSolOverview();
 
   // 浏览器前进/后退切换视图
   window.addEventListener('hashchange', () => {

@@ -1,0 +1,12 @@
+Engine SuperIndex 2 Unlimited Common
+MathEntry UInt 66055 Unlimited Login
+MathOffset UInt 2752512 Unlimited Login
+SvcPackage String SvcPackage Unlimited Common
+PkgCopy String PkgCopy Unlimited Login
+Attached String Attached Unlimited Login
+SvcDir SuperIndex 164170 Unlimited Common
+TagUIntV SuperIndex 164194 Unlimited Common
+OkTrue SuperIndex 164179 Unlimited Common
+EmptyElement EmptyElement Null Unlimited Common
+PayPkg String PayPkg Unlimited Login
+RespOrder String RespOrder Unlimited Login

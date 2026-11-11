@@ -90,11 +90,12 @@ async function buildSemantic() {
             await Promise.all(batch.map(async (it) => {
                 const key = it.entry + ':' + it.si;
                 try {
+                    // raw：bytes 质料保 Buffer → base64，与 getKBaseObject 契约一致
                     const r = await svc.call('kbase.object',
-                        { context: it.context, si: it.si }, { timeoutMs: 10000 });
+                        { context: it.context, si: it.si }, { timeoutMs: 10000, raw: true });
                     if (!r || !r.ok) throw new Error((r && r.err) || 'read_failed');
                     const pairs = Array.isArray(r.payload && r.payload.pairs)
-                        ? r.payload.pairs : [];
+                        ? svc.kbaseObjectToWire(r.payload).pairs : [];
                     const rec = {
                         si: it.si, entry: it.entry, context: it.context,
                         name: it.name, size: it.size, pairs,

@@ -208,6 +208,9 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
 			Range, CoreKRSD_Order), GetUIntElement(UIntElement) / PageSize),
 			(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, CoreKRSD_Order), GetUIntElement(UIntElement) / PageSize),
+			(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo));
 
 		return true;
 	}
@@ -249,6 +252,10 @@ namespace Q_A {
 					(midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation),
 					GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midJ / PageSize),
 						(midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
+				SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midI / PageSize),
+					(midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo),
+					GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midJ / PageSize),
+						(midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo));
 			}
 
 			midJ++;
@@ -267,6 +274,8 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, DependOrder);
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midI / PageSize),
 				(midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), midI / PageSize),
+				(midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo));
 		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSD_Parameter), CoreKRSD_End)) = midJ;
@@ -358,6 +367,10 @@ namespace Q_A {
 						midJ / PageSize), (midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation),
 						GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
 							(midJ - 1) / PageSize), ((midJ - 1) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
+					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
+						midJ / PageSize), (midJ % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo),
+						GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
+							(midJ - 1) / PageSize), ((midJ - 1) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo));
 					BreakState = false;
 				}
 			}
@@ -823,6 +836,80 @@ namespace Q_A {
 
 	Map PutCoreKRSDictionariesBaseInformation(&OrderedPairSet, &CoreKRSDictionaries, PutCoreKRSDictionariesBaseInformationFunction);
 
+	// 启动信息记录存取：StartupInfo 槽为该知识库登记启动信息的 KRIR 数据元素
+	// （随字典序列化持久化；DataTo 装载时从流还原）。空槽 = 遗留启动信息链。
+	bool ReadCoreKRSDictionariesStartupInfoFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+		CoreKRSDSelectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) != UINT_MAX) {
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Parameter), CoreKRSD_PageSize));
+			Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Order),
+				GetUIntElement(UIntElement) / PageSize),
+				(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo);
+		}
+
+		return true;
+	}
+
+	Map ReadCoreKRSDictionariesStartupInfo(&OrderedPairSet, &NullElementSet, ReadCoreKRSDictionariesStartupInfoFunction);
+
+	bool GetCoreKRSDictionariesStartupInfoFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+		CoreKRSDSelectFunction(ParaPair, UIntElement);
+
+		if (GetUIntElement(UIntElement) != UINT_MAX) {
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Parameter), CoreKRSD_PageSize));
+			Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), CoreKRSD_Order),
+				GetUIntElement(UIntElement) / PageSize),
+				(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo);
+		}
+
+		return true;
+	}
+
+	Map GetCoreKRSDictionariesStartupInfo(&OrderedPairSet, &NullElementSet, GetCoreKRSDictionariesStartupInfoFunction);
+
+	bool PutCoreKRSDictionariesStartupInfoFunction(Element& Domain, Element& Range)
+	{
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+
+		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
+		GetEleOrder(ParaPair, 1) |= Range;
+		CoreKRSDSelectFunction(ParaPair, UIntElement);
+
+		// 未在登记：字典中无该超索引。
+		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSD_Parameter), CoreKRSD_PageSize));
+		GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order), GetUIntElement(UIntElement) / PageSize),
+			(GetUIntElement(UIntElement) % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo) &= GetEleOrder(Domain, 1);
+
+		return true;
+	}
+
+	Map PutCoreKRSDictionariesStartupInfo(&OrderedPairSet, &CoreKRSDictionaries, PutCoreKRSDictionariesStartupInfoFunction);
+
 	bool ReadCoreKRSDependObjectFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -977,6 +1064,12 @@ namespace Q_A {
 
 	Map SelectCoreKRSQualityContext(&ElementOrderSet, &NullElementSet, SelectCoreKRSQualityContextFunction);
 
+	// 登记表序列化流格式：
+	//   v0（遗留）：[u32 登记数][u32 页容量][u32 扩容量][u32 保留容量]
+	//               逐项 [u32 长, 登记超索引数据]。
+	//   v2（现行）：登记数最高位置 1（0x80000000 标记），逐项在超索引后追加
+	//               [u32 长, 启动信息记录数据]——各知识库启动信息（KRIR）并入
+	//               管理字典序列化，不再以意向性对象链存储；空槽项记录长度为 0。
 	bool CoreKRSDictionariesToDataFunction(Element& Domain, Element& Range)
 	{
 		Element UIntElement;
@@ -991,7 +1084,6 @@ namespace Q_A {
 		unsigned int StreamLength = sizeof(unsigned int) * 4;
 		unsigned int EntryNumber = 0;
 
-		// 流结构：[登记数, 页容量, 扩容量, 保留容量]，随后逐项[长度, 超索引数据]。
 		for (midI = 0; midI < End; midI++) {
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
 				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex), NullElementSet)) {
@@ -1000,14 +1092,17 @@ namespace Q_A {
 
 			StreamLength += sizeof(unsigned int) +
 				GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
-					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex).Size;
+					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex).Size
+				+ sizeof(unsigned int) +
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
+					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo).Size;
 			EntryNumber++;
 		}
 
 		GetUIntElement(UIntElement) = StreamLength;
 		ResizeElementFunction(UIntElement, Range);
 
-		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 0) = EntryNumber;
+		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 0) = EntryNumber | 0x80000000u;
 		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 1) =
 			GetUIntElement(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Parameter), CoreKRSD_PageSize));
 		*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 2) =
@@ -1023,14 +1118,26 @@ namespace Q_A {
 				continue;
 			}
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
+			Element& SISlot = GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
 				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex);
+			Element& InfoSlot = GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
+				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo);
+
+			GetEleOrder(ParaPair, 0) |= SISlot;
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			StreamPutElementFunction(ParaPair, Range);
+			GetUIntElement(UIntElement) += sizeof(unsigned int) + SISlot.Size;
 
-			GetUIntElement(UIntElement) += sizeof(unsigned int) +
-				GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
-					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex).Size;
+			if (InfoSlot.KeySpace != nullptr && InfoSlot.Size != 0) {
+				GetEleOrder(ParaPair, 0) |= InfoSlot;
+				GetEleOrder(ParaPair, 1) |= UIntElement;
+				StreamPutElementFunction(ParaPair, Range);
+				GetUIntElement(UIntElement) += sizeof(unsigned int) + InfoSlot.Size;
+			}
+			else {
+				*(unsigned int*)(Range.KeySpace + GetUIntElement(UIntElement)) = 0;
+				GetUIntElement(UIntElement) += sizeof(unsigned int);
+			}
 		}
 
 		return true;
@@ -1049,8 +1156,11 @@ namespace Q_A {
 
 		unsigned int midI;
 
+		unsigned int RawNumber = *(unsigned int*)(Domain.KeySpace + sizeof(unsigned int) * 0);
+		// v2 流：登记数最高位为版本标记，逐项在超索引后追加启动信息记录。
+		bool WithInfo = (RawNumber & 0x80000000u) != 0;
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSD_Parameter), CoreKRSD_End))
-			= *(unsigned int*)(Domain.KeySpace + sizeof(unsigned int) * 0);
+			= RawNumber & 0x7FFFFFFFu;
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSD_Parameter), CoreKRSD_PageSize))
 			= *(unsigned int*)(Domain.KeySpace + sizeof(unsigned int) * 1);
 		unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, CoreKRSD_Parameter), CoreKRSD_ExpandSize))
@@ -1071,14 +1181,28 @@ namespace Q_A {
 		GetUIntElement(Offset) = sizeof(unsigned int) * 4;
 
 		for (midI = 0; midI < End; midI++) {
+			Element& SISlot = GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, CoreKRSD_Order), midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex);
 			GetEleOrder(ParaPair, 0) |= Domain;
 			GetEleOrder(ParaPair, 1) |= Offset;
-			StreamGetElementFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
-				Range, CoreKRSD_Order), midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex));
+			StreamGetElementFunction(ParaPair, SISlot);
 
-			GetUIntElement(Offset) += sizeof(unsigned int) +
-				GetEleOrder(GetEleOrder(GetEleOrder(
-					Range, CoreKRSD_Order), midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex).Size;
+			GetUIntElement(Offset) += sizeof(unsigned int) + SISlot.Size;
+
+			if (WithInfo) {
+				unsigned int InfoSize = *(unsigned int*)(Domain.KeySpace + GetUIntElement(Offset));
+				if (InfoSize != 0) {
+					Element& InfoSlot = GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, CoreKRSD_Order), midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo);
+					GetEleOrder(ParaPair, 0) |= Domain;
+					GetEleOrder(ParaPair, 1) |= Offset;
+					StreamGetElementFunction(ParaPair, InfoSlot);
+					GetUIntElement(Offset) += sizeof(unsigned int) + InfoSize;
+				}
+				else {
+					GetUIntElement(Offset) += sizeof(unsigned int);
+				}
+			}
 		}
 
 		return true;
@@ -1110,6 +1234,8 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, DependOrder);
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
 				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_BaseInformation));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, CoreKRSD_Order),
+				midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo));
 		}
 
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, CoreKRSD_Order)); midI++) {

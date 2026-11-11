@@ -1,0 +1,145 @@
+{
+	CalcResultForm
+	( Engine )
+	ResultDone
+	Pending
+}
+{
+	CalcWaitItem
+	( Engine OpWatchSI WaitMs )
+	WaitOk
+	Tractable
+
+	CalcUIntStr
+	( OperandResult )
+	ResStr
+	TraUntractable
+
+	ServicePack
+	( TagStrC ResStr )
+	RValPkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC ResTitleS )
+	RTitlePkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC ResNameS )
+	RNamePkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC ResLabelS )
+	RLabelPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	RMeta
+	TraUntractable
+
+	CopyElement
+	RLabelPkg
+	RLC
+	TraUntractable
+
+	PutPairFirstElement
+	RLC
+	RMeta
+	TraUntractable
+
+	CopyElement
+	RValPkg
+	RVC
+	TraUntractable
+
+	PutPairSecoundElement
+	RVC
+	RMeta
+	TraUntractable
+
+	ServicePack
+	( TagOrdC RMeta )
+	RMetaPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	RField
+	TraUntractable
+
+	CopyElement
+	RNamePkg
+	RNC
+	TraUntractable
+
+	PutPairFirstElement
+	RNC
+	RField
+	TraUntractable
+
+	CopyElement
+	RMetaPkg
+	RMC
+	TraUntractable
+
+	PutPairSecoundElement
+	RMC
+	RField
+	TraUntractable
+
+	ServicePack
+	( TagOrdC RField )
+	RFieldPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	RBodyP
+	TraUntractable
+
+	CopyElement
+	RTitlePkg
+	RTC
+	TraUntractable
+
+	PutPairFirstElement
+	RTC
+	RBodyP
+	TraUntractable
+
+	CopyElement
+	RFieldPkg
+	RFC
+	TraUntractable
+
+	PutPairSecoundElement
+	RFC
+	RBodyP
+	TraUntractable
+
+	ServicePack
+	( TagOrdC RBodyP )
+	RFormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir RFormPkg )
+	SeqR
+	TraUntractable
+
+
+	BootstrapSemRelease
+	( Engine SemKCalcResultForm )
+	SemRelCalcResultForm
+	TraUntractable
+
+
+
+	CopyElement
+	DoneS
+	ResultDone
+	TraUntractable
+}

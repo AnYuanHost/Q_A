@@ -131,6 +131,50 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
 - **查询语义**：定位某库公开能力 = 先找到该库基础信息实例（`E_Belong_S → CoreKRSBaseInformation` 反向定位）→ `Read(ElementTable/MapTable)` 得符号表实例 → 遍历符号条目取 `CannedData`。
 - 与 `CoreKRSDDllAddress=55`（单个 DLL 地址槽标签）、符号化符号表 `0x8100/0x8101`（内部跨库引用占位，见 §7）**区分**：75/76 是"整张公开符号表"的质性，属库对外接口层。
 
+### 登记项信息：启动信息数据化（KRIR 记录，现行标准）
+
+- **KRIR（现行）**：各知识库启动信息（名/文件夹/相对/字典SI/Dll/依赖/
+  附属实例链）不再经意向性对象展开，统一为 KRIR 数据记录存入登记字典
+  登记项 `CoreKRSD_StartupInfo` 槽（槽 4，`CoreKRSD_OrderSize` 4→5），
+  随 `CoreKRSDictionariesToData` 序列化进字典对象（65558）CannedData
+  持久化——**登记/注销/挂载/依赖持久化/合并只改管理字典的持久化数据，
+  不调整内核意向性网络**；其他知识库在内核库中不再产生意向性对象
+  （ISID/页末扩展仅做 SI 分配预留）。内核自身意向性结构不变。
+- **字典流格式**：`[u32 登记数|0x80000000][u32 页容量][u32 扩容量]
+  [u32 保留容量]` 逐项 `[u32 长, 超索引][u32 长, KRIR记录]`（空槽长 0）；
+  最高位为 v2 标记，DataTo 兼容 v0 纯 SI 列表。
+  KRIR 布局（小端）：`'K''R''I''R'` + `u8 ver=1` + `u8 flags` + `u16 字段数`
+  + 逐字段 `u8 tag | u32 len | payload`：
+  `0x01 名(GBK ) 0x02 文件夹 0x03 相对地址 0x04 字典对象SI
+   0x05 Dll 0x06 依赖流(同旧依赖实例 CannedData 布局)
+   0x07 附属实例链 [u32 n]{u32 质性SI,u32 len,SI字节}*`（符号表等，
+   其对象文件保留、记录存链接）。
+- **唯一解析入口 `CoreKRSReadEntryInfo`**（`Dictionaries_CMD.cpp` 匿名
+  命名空间）：依次探测 ①字典 StartupInfo 槽 KRIR ②入口对象 CannedData
+  KRIR（旧迁移数据）③遗留启动信息链 → `CoreKRSEntryInfo`
+  {Folder,Relative,DictSI,Depend,Dll,Aux,Compact}。
+  全部消费点（RecordDictionariesContext / ResolveKRSFile / ResolveKRSDllAddress /
+  IsMergedEntry / EntryInfo / Mount 孤儿检测 / Merge 转换 /
+  ServiceKBaseList 名读取）都走记录/链解析——**新增登记信息读取必须
+  走该函数或字典槽，不得再自行解链**。
+- **写侧**：`CoreKRSRegisterServiceFunction` 零对象登记（分配 SI +
+  记录入槽 + 序列化）；依赖持久化（`CoreKRSPersistDependOrder/Svc`）与
+  合并转换就地重写记录并经 `CoreKRSWriteEntryInfo`→
+  `CoreKRSWriteDictionariesObject`（ToData→65558→文件）落盘；
+  存取三件套 `Read/Get/PutCoreKRSDictionariesStartupInfo`；
+  Sort/Logout/Defragment/Release 均已处理槽 4。
+- **遗留启动信息链（兼容保留）**：入口→65557→启动信息→{65577 Dll,
+  65589 文件夹, 65590 相对, 65600 依赖, 65602 字典SI}→实例 CannedData。
+  读侧三格式兼容；交互式 Login CMD 仍产生旧链（登记后建议用迁移工具
+  转入记录）。`CoreKRSReadSymbolTableInstance` 对数据化项查 Aux 域、
+  遗留项照旧查启动信息实例槽。
+- **迁移工具 `tools/kb_reg_to_dict.py`**（daemon 停止时运行）：
+  链+入口对象→记录嵌入字典流、删链对象文件、附属实例保留；
+  备份在 `tools/_backup/KRS_Base_pre_dict/`（474 对象链式现场）。
+- **落盘铁律**：对象文件序偶必须**按质性 SI 升序**——
+  `SelectIntentionalityObject` 是二分查找，乱序对会让 ShowStream 等槽
+  静默查不到。
+
 ### 基础信息实现（登记项槽 + 桥接 + DEM 持久化）
 
 - **登记项新增 `CoreKRSD_BaseInformation = 3` 槽**（`CoreKRSD_OrderSize` 3→4，`KRS_Lib/CoreKRS_Manager.h`）：存该库基础信息实例超索引，仅驻留内存、不随字典序列化（与 Context/DependOrder 一致）。访问器 `Read/Get/PutCoreKRSDictionariesBaseInformation`（照 Context 三件套模式；Release 增加槽释放）。
@@ -176,11 +220,11 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
 **块内节点自动按书写顺序建立前置链**：解析器（`FstreamConstructSolutionMapFunction`）维护 `ParallelLink`/`ParallelNextLink`——每个节点解析后成为后续节点的前置；后节点的 `AntecedentQuestionOrder` = 前面所有节点的地址，前节点的 `PostQuestionOrder` 追加回链（`FstreamConstructSolutionSerialFunction`，`Solution_Language.cpp:1735-1770`）。
 
 **状态词约定（必须遵守）**：
-- **无前置任务（块内首个）节点 → `Tractable`**——立即进入可执行链；
-- **有前置任务的节点 → `Untractable`/`TraUntractable`**——挂在 Untractable 链，前置全部 Processed 后经 `BackPushQuestionFlowMap` 转 Tractable 再执行（串行顺序保障）；
-- **`Pending`** 仅用于挂起占位节点（空父任务，等捕获替换/循环再入）。
-- 若把有前置的节点误标 `Tractable`：Active 阶段全部节点一次性同时执行（无视前置），产生顺序错乱、Allot 阶段把所有节点同时挂 PD 执行、递归崩溃等大量怪象（已实测）。内核样例 `SolutionBootstrap.lan`：首节点 `Tractable`、其余全部 `TraUntractable`。
-- 状态词→状态码（`FstreamConstructSolutionNodeState`）：`Tractable=2/Pending=3/Untractable=4/TraUntractable=7`。
+- **无前置任务（块内首个）节点按角色二选一**——普通工作节点 → `Tractable`（立即进入可执行链）；占位/模板节点（前置图头节点、poster 方案单节点——语义上"本节点即挂起任务"）→ `Pending`；
+- **有前置任务的节点 → `Untractable`/`TraUntractable`**——挂在 Untractable 链，前置全部 Processed 后经 `BackPushQuestionFlowMap` 迁移：`Untractable`→Pending 链、`TraUntractable`→Tractable 链（目标链由状态词决定，串行顺序保障）；
+- **`Pending` 双语义分层（新标准）**：`QN_Pending|QN_Inspire(0x100)` = 运行期投递占位符（`BootstrapPostInspireQuestion` 系产生），是捕获-替换链唯一消费对象；普通 `QN_Pending`（部署产物、BackPush 迁移产物）不被捕获——引擎全部挂起消费点已按 0x100 过滤，`.lan` 写 `Pending` 合法（前置图头/poster 占位即此用法），不再引发"部署→再捕获"自旋。**`.lan` 写不出 0x100**——链中抛挂起任务一律用投递映射（`CalcPostKeyedTask`/`BootstrapPost*`）或 poster 方案，"链中 `Untractable` 节点迁 Pending 后被捕获"的旧路径已失效（迁入的是普通 Pending）。
+- 若把有前置的节点误标 `Tractable`：Active 阶段全部节点一次性同时执行（无视前置），产生顺序错乱、Allot 阶段把所有节点同时挂 PD 执行、递归崩溃等大量怪象（已实测）。内核样例 `SolutionBootstrap.lan`：前置图空，后置图分支首节点 `Tractable`、其余全部 `TraUntractable`。
+- 状态词→状态码（`FstreamConstructSolutionNodeState`）：`Tractable=2/Pending=3/Untractable=4/TraUntractable=7`（`QN_Inspire=0x100` 为投递标志位，与状态正交，`state&0x7` 判链归属）。
 
 **主循环轮询驱动链**（`KRSPDZ`）：RecursionMap 初始 Pending 递归节点被 `KRSPollingDrivenZeroRecursionReplace` 展开为 5 个内建编排节点（Replace/RecyclePD/AllotPD/PushBack/Recycle）——[0] 为 `Tractable`、[1..4] 为 `TraUntractable`（前置=前一个内建节点）串行；链尾 Recycle 的 Post 回指初始 Pending 节点（其状态被置 `QN_Untractable` 挂 Untractable 链，BackPush 前置满足后转 Pending 再触发 Replace）——即**轮询循环是内建机制**（`first-pending=0` 反复出现属正常）。**主循环结束条件**：`KRSPollingDrivenZeroRecycle`（主 QFM 清理）判定 `LazyNumber==End || (Processed/Pending/Untractable/Tractable 四链全空)` → 置 `PDZ_End`。**四链必须全数**：`BootstrapSettleCatchItem` 把认领节点迁到 Untractable 链等替换，漏数该链会在「认领后/解法激活前」窗口误判排空（已实测第三轮即退）。
 
@@ -242,17 +286,17 @@ KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZElement);   // 启
 - **QFM 全局递归锁**（`QuestionFlowMapMutex`）：`QuestionNode_Base` 全部流图原语 + `SolutionReplaceKRSQuestionFlowMap` + `KRSPollingDrivenZero*` 机件统一持锁；视图（`Read`/`Get` 返回）只在锁内消费。
 - **易错点**：`ReadQuestionFlowMap`/`Get` 越界返回空元素（已加固）——调用方取下标前须 `NullElementSetTest`；`KRSPollingDrivenZero(Recursion)Recycle` 的 Post 序对前驱可能已被移除，两处循环均已加空值守卫；SI 项须持独立缓冲（`CopyElementFunction` 深拷贝 `&=` 移交），否则 `ReleaseElement` 会 delete 共享底层缓冲致静态析构二次释放。
 
-## 7. 脚本分支与循环表达：空父任务节点 → Pending 捕获 → 子任务替换
+## 7. 脚本分支与循环表达：空父任务占位符（Pending|Inspire）→ 捕获 → 子任务替换
 
 脚本语言（Solution Language）**没有直接的分支/循环语句**——控制流通过「挂起父任务节点 + 自举匹配替换」实现（`Bootstrap_Base`，详见 `Bootstrap_Base/MD/`）：
 
-**开发规则**：需要在脚本中实现分支或循环时，不要在节点图里静态展开分支路径，而是**在进入分支/循环的位置放置一个空的父任务节点**（不含可执行映射，仅携带 MapInformation + 参数树的可匹配占位节点）。该节点进入问答流图后处于 `Pending` 挂起态，随后由捕获-匹配-替换链处理：
+**开发规则**：需要在脚本中实现分支或循环时，不要在节点图里静态展开分支路径，而是**在进入分支/循环的位置抛出一个空的父任务节点**（不含可执行映射，仅携带 MapInformation + 参数树的可匹配占位节点）——经投递映射（`BootstrapPostInspireQuestion`/`PostIf`/`CalcPostKeyedTask` 等）或 poster 方案产生，以 `QN_Pending|QN_Inspire(0x100)` 入 Pending 链，随后由捕获-匹配-替换链处理（0x100 是捕获唯一入口标志，静态 `.lan` 节点拿不到它）：
 
 ```
-脚本节点图（含空父任务节点）
-   │  节点入图 → 无可执行 Map → 进入 Pending 等待队列
+脚本节点图（投递映射抛出空父任务占位符）
+   │  占位符入图 → QN_Pending|QN_Inspire → 进入 Pending 等待队列
    ▼
-BootstrapCatchInspire（捕获）：遍历 QFMap 全部 Pending 节点 × BSDM 全部页
+BootstrapCatchInspire（捕获）：遍历 QFMap Pending 链中 0x100 占位符 × BSDM 全部页
    → 页字典经 Set Test 分派后逐页调 BootstrapMatchInspire
    │  Range = BCR 序 <NodeAddress, BMIR结果序>（仅含命中节点）
    ▼
@@ -356,10 +400,10 @@ BootstrapConstructSolution：由 <节点, 解法信息> 构造 SolutionFactory
 从脚本语言中注销参数的表达法——**不要直接调注销原语**，按「挂起任务 → 匹配替换 → 解决方案注销字段」的既定机制走：
 
 ```
-任务完成处放一个空映射任务节点（无映射可执行，仅作挂起占位）
+任务完成处投递一个空映射任务占位符（无映射可执行，仅作挂起占位——经投递映射/poster 产 Pending|Inspire 节点）
   ├─ 节点参数 = 需要注销的全部参数            // 参数全带上，供匹配/登记
   ▼
-节点入 Pending → BootstrapCatchInspire 捕获 → BSDM 字典查询 → 匹配通过
+节点以 Pending|Inspire 入 Pending 链 → BootstrapCatchInspire 捕获 → BSDM 字典查询 → 匹配通过
   ▼
 BootstrapConstructSolution 生成解决方案：
   ├─ 子任务同样是一个空映射任务，但不带任何参数      // 注销动作本身无参数
@@ -376,7 +420,7 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
 
 ## 9. 设计理念与启发性父问题（脚本语言开发元规则）
 
-**关键理念：任务拆碎、分散实现**——前面各节的分支/循环（§7）、参数注册/常量/注销（§8）体现同一模式：脚本语言本身**不硬编码控制结构与内建动作**，而是把任务拆成挂起父任务节点，分散交予已有机制（Pending 捕获 → BSDM 字典查询 → 匹配判断 → 解决方案替换 → KRSPDZ 执行）逐个兑现。**评估和设计任何一个脚本语言要完成的任务时，都按此理念发问**：该任务能否表达为「挂起节点 + 字典登记的解法 + 匹配替换」的组合？能，则不应做成语言级特性。
+**关键理念：任务拆碎、分散实现**——前面各节的分支/循环（§7）、参数注册/常量/注销（§8）体现同一模式：脚本语言本身**不硬编码控制结构与内建动作**，而是把任务拆成挂起父任务占位符（`QN_Pending|QN_Inspire`），分散交予已有机制（Pending 捕获 → BSDM 字典查询 → 匹配判断 → 解决方案替换 → KRSPDZ 执行）逐个兑现。**评估和设计任何一个脚本语言要完成的任务时，都按此理念发问**：该任务能否表达为「挂起节点 + 字典登记的解法 + 匹配替换」的组合？能，则不应做成语言级特性。
 
 **启发性父问题（元决策的任务化）**：在匹配问答流图和加工解决方案的过程中，决策本身也表达为启发性的父任务节点——典型决策点包括：
 
@@ -498,9 +542,14 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
 - Manager 退出顺序：先 `CoreKRSUnmountAllDictionaries`（依赖持久化+语境清理）
   再 `UpdateCoreKRSDictionariesCMD`（全量落盘含新依赖实例/ISID 推进）。
 
-### 跨库质性/质料符号表（写回符号化 + 装载转译）
+### 跨库质性/质料符号表（遗留格式说明——写路径已退役）
 
-- 目标：插件库 A 的意向性对象若引用了依赖库 B 的质性/质料 SI，落盘时把该
+- **现行**：跨库质性/质料引用一律以目标对象**真实全局超索引**直接落盘
+  （`CoreKRSQualityXrefServiceFunction` 直接返回真实 SI，不再分配本库符号
+  占位对象）——同一远端对象在任何知识库中只有唯一引用形态，天然去重。
+  符号表读函数（`CoreKRSReadSymbolTableInstance/Object`）仅为解释遗留
+  符号数据保留（materialtype 类型标注解码用），新写入绝不产生符号 SI。
+- 旧设计（已退役，仅存于旧对象文件）：插件库 A 的意向性对象若引用了依赖库 B 的质性/质料 SI，落盘时把该
   SI 换成 A 库自己的「符号占位对象 SI」，装载时按 A 的 DependOrder 序位置
   把符号还原为 B 的实际 SI——防止多个依赖库下相同裸 SI 值互相干扰。
 - 挂接：A 库启动信息实例上 `ISIOffset+CoreKRSQualitySymbolTable`(0x8100)

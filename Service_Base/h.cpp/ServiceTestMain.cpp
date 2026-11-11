@@ -11,6 +11,7 @@
 #include<share.h>
 #include<io.h>
 #include<fcntl.h>
+#include<cstdlib>
 
 namespace {
 	using namespace Q_A;
@@ -70,6 +71,29 @@ namespace {
 		ReleaseElementFunction(EmptyElement, Domain);
 	}
 }
+
+// ===== Engine buffer free-watch (debug probe) =====
+// Global deallocation overrides: any release path (ReleaseElementFunction,
+// ~Element, direct delete[]) freeing the watched engine buffer logs a
+// stack fingerprint for offline symbolization via Service_Base.map.
+static void SvcWatchFree(void* P)
+{
+	if (P != nullptr && P == Q_A::gESMWatchedBuf) {
+		void* Frames[24];
+		USHORT N = CaptureStackBackTrace(1, 24, Frames, nullptr);
+		fprintf(stderr, "[ENGREL] free ks=%p base=%p n=%u", P,
+			(void*)GetModuleHandleA(nullptr), (unsigned int)N);
+		for (USHORT I = 0; I < N; I++) fprintf(stderr, " %p", Frames[I]);
+		fprintf(stderr, "%c", 10);
+		fflush(stderr);
+		Q_A::gESMWatchedBuf = nullptr;
+	}
+}
+
+void operator delete(void* P) noexcept { SvcWatchFree(P); free(P); }
+void operator delete(void* P, std::size_t) noexcept { SvcWatchFree(P); free(P); }
+void operator delete[](void* P) noexcept { SvcWatchFree(P); free(P); }
+void operator delete[](void* P, std::size_t) noexcept { SvcWatchFree(P); free(P); }
 
 int main(int argc, char** argv)
 {

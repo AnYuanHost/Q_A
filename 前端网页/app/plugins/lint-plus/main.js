@@ -32,17 +32,19 @@ module.exports = {
             const name = n.segments[0];
             const m = docIndex.find(name);
             if (!m) {
-              issues.push({ level: 'warn', line: n.startLine, message: `映射 ${name} 未在文档索引中找到（拼写错误或文档缺失）` });
+              issues.push({ level: 'warn', line: n.startLine, message: `映射 ${name} 未登记（文档索引与静态库表均无——拼写错误或自定义映射）` });
               continue;
             }
+            // 静态库映射已登记但无文档签名：仅确认存在，跳过元数核对
+            if (m.inArity == null) { checked++; continue; }
             checked++;
             const ins = params(n.segments[1]);
             const outs = params(n.segments[2]);
-            if (ins.length !== m.inArity) {
-              issues.push({ level: 'error', line: n.startLine + 1, message: `${name} 定义域应为 ${m.inArity} 个参数（${m.domain}），当前 ${ins.length} 个` });
+            if (!docIndex.arityOk(m.domain, ins.length, false)) {
+              issues.push({ level: 'error', line: n.startLine + 1, message: `${name} 定义域 ${m.domain} 不接受 ${ins.length} 个参数` });
             }
-            if (outs.length !== m.outArity) {
-              issues.push({ level: 'warn', line: n.startLine + 2, message: `${name} 值域通常为 ${m.outArity} 个参数（${m.range}），当前 ${outs.length} 个` });
+            if (!docIndex.arityOk(m.range, outs.length, true)) {
+              issues.push({ level: 'warn', line: n.startLine + 2, message: `${name} 值域 ${m.range} 不接受 ${outs.length} 个参数` });
             }
             if (m.piDomain && dup(ins)) {
               issues.push({ level: 'warn', line: n.startLine + 1, message: `${name} 定义域存在重复参数，可能导致映射自覆盖` });

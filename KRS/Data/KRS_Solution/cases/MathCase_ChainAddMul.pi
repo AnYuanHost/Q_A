@@ -1,0 +1,16 @@
+OperandA UInt 6 Unlimited Common
+OperandB UInt 7 Unlimited Common
+OperandC UInt 5 Unlimited Common
+EmptyElement EmptyElement Null Unlimited Common
+TypeStr String str Unlimited Common
+TypeUInt String uint Unlimited Common
+LblText String (6+7)*5= Unlimited Common
+MidSum UInt 0 Unlimited Login
+OperandResult UInt 1 Unlimited Login
+PairLbl String PairLbl Unlimited Login
+TypeStrC1 String TypeStrC1 Unlimited Login
+LblTextC String LblTextC Unlimited Login
+PairRes String PairRes Unlimited Login
+TypeUIntC String TypeUIntC Unlimited Login
+ResultC String ResultC Unlimited Login
+DbgOut String DbgOut Unlimited Login

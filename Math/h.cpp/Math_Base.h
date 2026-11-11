@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
 #include<math.h>
 #include<random>
@@ -57,6 +57,37 @@ namespace Q_A {
 	bool UIntDivFunction(Element& Domain, Element& Range);
 
 	extern Map UIntDiv;
+
+	// ===== 基础数学库扩展：求余 / 幂 / 浮点四则 =====
+	bool UIntModFunction(Element& Domain, Element& Range);
+	extern Map UIntMod;
+
+	bool IntModFunction(Element& Domain, Element& Range);
+	extern Map IntMod;
+
+	bool UIntPowFunction(Element& Domain, Element& Range);
+	extern Map UIntPow;
+
+	bool IntPowFunction(Element& Domain, Element& Range);
+	extern Map IntPow;
+
+	bool DoubleAddFunction(Element& Domain, Element& Range);
+	extern Map DoubleAdd;
+
+	bool DoubleSubFunction(Element& Domain, Element& Range);
+	extern Map DoubleSub;
+
+	bool DoubleMulFunction(Element& Domain, Element& Range);
+	extern Map DoubleMul;
+
+	bool DoubleDivFunction(Element& Domain, Element& Range);
+	extern Map DoubleDiv;
+
+	bool DoublePowFunction(Element& Domain, Element& Range);
+	extern Map DoublePow;
+
+	bool DoubleModFunction(Element& Domain, Element& Range);
+	extern Map DoubleMod;
 
 	bool IntSuccessorFunction(Element& Domain, Element& Range);
 

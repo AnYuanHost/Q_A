@@ -1,0 +1,5167 @@
+{
+"doc:krs:KRS/SetTheory_KRS/意向性对象手册.md": {
+"si": 2621504,
+"hash": "670d7c53156169b0fdf59f7a68219ab39a1bfec5",
+"status": "ok"
+},
+"doc:krs:KRS/KRS_Base/意向性对象手册.md": {
+"si": 2621505,
+"hash": "3dc8ac52d96d3bc5fe2e65873d8f900d646d4175",
+"status": "ok"
+},
+"doc:krs:KRS/Bootstrap_KRS/意向性对象手册.md": {
+"si": 2621506,
+"hash": "a4f715d863ee5d8e670669942ab561033f008068",
+"status": "ok"
+},
+"doc:krs:KRS/Constant_KRS/意向性对象手册.md": {
+"si": 2621507,
+"hash": "e97fb07d14e77919718e7ff00ac211b09f240a2f",
+"status": "ok"
+},
+"doc:krs:KRS/Service_KRS/意向性对象手册.md": {
+"si": 2621508,
+"hash": "c041dff65eab9f141fac9289f4ef8b4e461ff83f",
+"status": "ok"
+},
+"doc:krs:KRS/Context_KRS/意向性对象手册.md": {
+"si": 2621509,
+"hash": "d2a218bea61e706620686f4fbe93be4adcac8a34",
+"status": "ok"
+},
+"doc:krs:KRS/Workshop_KRS/意向性对象手册.md": {
+"si": 2621510,
+"hash": "f696082c4ce7d03b8eab2ee0f9c1e7ddf1a43bd8",
+"status": "ok"
+},
+"doc:krs:KRS/Assist_KRS/意向性对象手册.md": {
+"si": 2621511,
+"hash": "b66ffcae56935ce8d62ff13adbf0319a5b1e1d5d",
+"status": "ok"
+},
+"doc:krs:KRS/MaterialType_KRS/意向性对象手册.md": {
+"si": 2621512,
+"hash": "b8d90106782615ccf45bd0a8b1ea4345b0f47162",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Schema_KRS/意向性对象手册.md": {
+"si": 2621513,
+"hash": "d7799074ea1e0898e91786955d4637d2e869cb27",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Sources_KRS/意向性对象手册.md": {
+"si": 2621514,
+"hash": "f29f13cb14277e1c4d7eef8f13cefc9a7f769047",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Arguments_KRS/意向性对象手册.md": {
+"si": 2621515,
+"hash": "e47097bc8d752c9ab1079f81c0ae98e72919eb07",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Concepts_KRS/意向性对象手册.md": {
+"si": 2621516,
+"hash": "5eb393c7d161f590580e0a8458d0320734f7ba54",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Rationalism_KRS/意向性对象手册.md": {
+"si": 2621517,
+"hash": "e76276b6c6c7cf8bffe4e1a7d5553b312b1fdee6",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Empiricism_KRS/意向性对象手册.md": {
+"si": 2621518,
+"hash": "2437a24d285d7db88457a5357e4fb177b7d1d430",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Kant_KRS/意向性对象手册.md": {
+"si": 2621519,
+"hash": "0d72042d3984250e6d3191e685cc0eb65cbb96b0",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_ChineseClassical_KRS/意向性对象手册.md": {
+"si": 2621520,
+"hash": "e1893f698efc1fce050a9520c643a46a01d0c32c",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Nyaya_KRS/意向性对象手册.md": {
+"si": 2621521,
+"hash": "1e3ca3291bb6a70855404b46f7ee24b7f63e3eb7",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Buddhist_KRS/意向性对象手册.md": {
+"si": 2621522,
+"hash": "e50bbe44f158cfcd5a47894b6f63ed46142eb356",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Knowledge_KRS/意向性对象手册.md": {
+"si": 2621523,
+"hash": "19629fd25ae16c665be09cea59aa093983c97fb2",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Justification_KRS/意向性对象手册.md": {
+"si": 2621524,
+"hash": "a702d0bbb9fbc5396e5908ba8c6400f2957a99f5",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_SourcesOfKnowing_KRS/意向性对象手册.md": {
+"si": 2621525,
+"hash": "cd09b04068a35cb6f14dcad1c0c8b6a1f6a955c6",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Naturalized_KRS/意向性对象手册.md": {
+"si": 2621526,
+"hash": "aad53830cecb3dc7cc00a39f9dfd5318377a50ea",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_CompareJustification_KRS/意向性对象手册.md": {
+"si": 2621527,
+"hash": "91618930d808abf112668926d6408a1a2d5a69a7",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_CompareSources_KRS/意向性对象手册.md": {
+"si": 2621528,
+"hash": "6b760b743fc0e83ca8aa278e28dad5659d0bde79",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Explorer_KRS/意向性对象手册.md": {
+"si": 2621529,
+"hash": "bce799c52cba16e9a0a8df28217db8d0407568ce",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_Questions_KRS/意向性对象手册.md": {
+"si": 2621530,
+"hash": "347c74a214659e974c52a824a6eba99becfc002f",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_IntentionalSchema_KRS/意向性对象手册.md": {
+"si": 2621531,
+"hash": "63e0531c313f5f146a45dcff909d35b031349058",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_CognitiveActs_KRS/意向性对象手册.md": {
+"si": 2621532,
+"hash": "73952adedc1f0c6c2fc453365b86e3d6d1cd58da",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_EvidenceJudgment_KRS/意向性对象手册.md": {
+"si": 2621533,
+"hash": "eabf6f5f0eb2c673bd16cd429c595b23913d1bcd",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_BeliefRevision_KRS/意向性对象手册.md": {
+"si": 2621534,
+"hash": "78bf92ab6b3b6ecc17a756d23c0e90c3a56f0b4c",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_InquiryMethods_KRS/意向性对象手册.md": {
+"si": 2621535,
+"hash": "2b3cb0187e51396cf099977acd0ec5aa88310608",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_InquiryCases_KRS/意向性对象手册.md": {
+"si": 2621536,
+"hash": "10bf90c53dbaf0fc667051776ecc4c8d0817faa6",
+"status": "ok"
+},
+"doc:krs:KRS/Epi_CompareIntentionality_KRS/意向性对象手册.md": {
+"si": 2621537,
+"hash": "91c51fbbf8dfff69c760c0d460187e2b8f0983a0",
+"status": "ok"
+},
+"doc:krs:KRS/Filter_KRS/意向性对象手册.md": {
+"si": 2621538,
+"hash": "a7bb454daf6354cd4fd81da76bdca5139a9a6314",
+"status": "ok"
+},
+"doc:krs:KRS/Math_KRS/意向性对象手册.md": {
+"si": 2621539,
+"hash": "e0e55881acb1fe3711695c63abfd96fa64de9095",
+"status": "ok"
+},
+"doc:krs:KRS/MiscSetTheory_KRS/意向性对象手册.md": {
+"si": 2621540,
+"hash": "a777e5d1b78797d01e415b6c661bc6b4d039b5b8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/MainMarkDown.md": {
+"si": 2621541,
+"hash": "07c37995f0fb070d4ebe41122c895ec552e440c8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Review_Report.md": {
+"si": 2621542,
+"hash": "6ed2263fac788928898353589f58a6e0c4dfca88",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Q_A_Lib_Introduce.md": {
+"si": 2621543,
+"hash": "f9b7c195a3281a10e962121feff8d591c3bd1aa7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math-Project.md": {
+"si": 2621544,
+"hash": "038e38b1a52ed104bcab187bcb2f08b63659a972",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math.md": {
+"si": 2621545,
+"hash": "5cf2b002394d25f364cd66a4d2f8a2b328be20ce",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/Math_Base.md": {
+"si": 2621546,
+"hash": "fc44ee703ebda6b379a8d99676ae715ab456a4ec",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntAdd.md": {
+"si": 2621547,
+"hash": "4f6e7f193a4971cf0b5bffa00d862c3439c87d2c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntSub.md": {
+"si": 2621548,
+"hash": "f77add4159a8d6d9b6bfd8d81483c8f566703833",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntMul.md": {
+"si": 2621549,
+"hash": "2f090729d9cffd5f1164537c9c96fd71308004b0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntDiv.md": {
+"si": 2621550,
+"hash": "4f4035689968af7aab551f3a9e4ec2c264f786b2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntZero.md": {
+"si": 2621551,
+"hash": "30de6f883cb33e5ccd9868ab18e97c7f73f869f2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntLess.md": {
+"si": 2621552,
+"hash": "38b2ecc46c19b801742a1bd7ce6b98c8cc06a601",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntLE.md": {
+"si": 2621553,
+"hash": "0ff249eeef9f4e7783a6105e5c59274c7533e5a6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntGreater.md": {
+"si": 2621554,
+"hash": "9631791dac9e3d1fd1ddbca392c405d137adebad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntGE.md": {
+"si": 2621555,
+"hash": "6d90e303156787e8352311672ef912ddbdfb7930",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexSet.md": {
+"si": 2621556,
+"hash": "ba6fb199adb94284299f776a29d57fe0cf43b74b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexLess.md": {
+"si": 2621557,
+"hash": "3c7a2de9a716352f6cf5aaee5aca074a02f2c952",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexLE.md": {
+"si": 2621558,
+"hash": "77ede6c63428c657a4ed31c34828d99a8dbf0ef2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexGreater.md": {
+"si": 2621559,
+"hash": "aef6b7046e480a7ae180c235974f1dca548d9316",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexGE.md": {
+"si": 2621560,
+"hash": "d57b2a3169fbd90a8cc83c56a0337276185afa8b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexToUInt.md": {
+"si": 2621561,
+"hash": "dca0d8ad7fa514071ae30889564cfe326d0e7ef0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/UIntToSuperIndex.md": {
+"si": 2621562,
+"hash": "01fba65eb3b0a2bf0ee727d456fd3f1d96f910ca",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexSuccess.md": {
+"si": 2621563,
+"hash": "624da4c43dd5d906969894b6bec20bbda80f24ad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Math-Project/Math_Base/SuperIndexPrecursor.md": {
+"si": 2621564,
+"hash": "72e21e6f8654432667abf0665ee3947c77ed1e3a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Language-Project.md": {
+"si": 2621565,
+"hash": "3eacf4ac7ec5c14c30a7d1cce12266314807f748",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Language.md": {
+"si": 2621566,
+"hash": "87ebf5ebf53d7b67c813674673130d807a53f342",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/Stream_Base.md": {
+"si": 2621567,
+"hash": "338bf403a77432aef460d44ec2c028e0faf73be8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StreamSet.md": {
+"si": 2621568,
+"hash": "4b8162739c3f00877b98976ba4b9273d13ab1161",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/GetStringElement.md": {
+"si": 2621569,
+"hash": "b330931cb04af6726618f5e552bf487827ecec24",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StringSet.md": {
+"si": 2621570,
+"hash": "b707ad3a5e885a648798adf195269375d958ff4e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/NewString.md": {
+"si": 2621571,
+"hash": "04afdd7df00b65dd5efe070073f0ef310e3a8c9c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/ReleaseString.md": {
+"si": 2621572,
+"hash": "3638bee0699892b29cdf19763532b32d5f8d490f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StreamToString.md": {
+"si": 2621573,
+"hash": "c9e5617b6e694f798c621c23c83a6a8dd5f23d15",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StringToStream.md": {
+"si": 2621574,
+"hash": "9a3b378678ff0692a085635af1c41450e806f4cd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StreamLexicograpgicalOrderBefore.md": {
+"si": 2621575,
+"hash": "6535fefe88e9e75290d6998b2b5ad6b9823f789c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StreamReadElement.md": {
+"si": 2621576,
+"hash": "2d369e9ed55b00b775953508f0103912174ad4c8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StreamGetElement.md": {
+"si": 2621577,
+"hash": "7e5fb6bd5e14b31c8a9087ebc7a3ebf0a04f2dda",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language-Project/Stream_Base/StreamPutElement.md": {
+"si": 2621578,
+"hash": "407a12e49ed028e9d62e4042b480bea030060d4f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/I_O-Project.md": {
+"si": 2621579,
+"hash": "c559e64007bc3da70737411b8c211b0d5662ad97",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/I_O.md": {
+"si": 2621580,
+"hash": "5ffd61e709c6b47de209955c027aa89a2f3c2a4a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/File_Base.md": {
+"si": 2621581,
+"hash": "fdd0e7a1f7251a50af01b48e37aa73f0ddf44c8f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/GetFstreamElement.md": {
+"si": 2621582,
+"hash": "c1759b57b74a79a2662b2d9b2fe79ac6d6edfdee",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/FstreamSet.md": {
+"si": 2621583,
+"hash": "26b0f895e35499f943cf3f836a5e02bc2c58c63a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/NewFstream.md": {
+"si": 2621584,
+"hash": "54cfab2ec7ab7fc341954b09cf8d290a4db1785d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/OpenFstream.md": {
+"si": 2621585,
+"hash": "0aa92220b0bdef02520a39e916f562bb8865b418",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/OpenFstreamByPara.md": {
+"si": 2621586,
+"hash": "eee8716e61f26e32abce47000c7ca5b50ee16831",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/CloseFstream.md": {
+"si": 2621587,
+"hash": "240abb872f7238ee3e7fcad22bac5d138b0867ec",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/GetStreamFromFstream.md": {
+"si": 2621588,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/SetFstreamSeekP.md": {
+"si": 2621589,
+"hash": "6be24bb99a65fa5acda67e97dd2ad677e4d368d0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/GetFstreamTellP.md": {
+"si": 2621590,
+"hash": "195cd52cd85e6080c38804a9b78005fdd64be049",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/SetFstreamSeekG.md": {
+"si": 2621591,
+"hash": "b2156ec907fe9ed96b746af33c16d51efc94752b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/GetFstreamTellG.md": {
+"si": 2621592,
+"hash": "4f1f14a7bd6a7e649f53124d26e485debe01ddd9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/GetElementFromFstream.md": {
+"si": 2621593,
+"hash": "6e55496bbd5ac78db13667c9640d53f9d5ba8a0a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/PutElementToFstream.md": {
+"si": 2621594,
+"hash": "6d5c821046fc13cc9291af7a89f8f7f579223f91",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/ClearFstream.md": {
+"si": 2621595,
+"hash": "f66896c7978523083587f5501fbbef998906f014",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/I_O-Project/File_Base/ReleaseFstream.md": {
+"si": 2621596,
+"hash": "08c125b21abf8a0d6b6cb614404371ec770dd12a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ESM_Manage-Project.md": {
+"si": 2621597,
+"hash": "f103e64f9c6f362882d7ee58a4762d6e19373bb8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ESM_Manage.md": {
+"si": 2621598,
+"hash": "c9006562ed23af51f2c274a93e27db2059c5ff37",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/EES_Base.md": {
+"si": 2621599,
+"hash": "0cefabdadc22c96d0d0bbdab1bda655004a094ab",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/EES_Base_Struct.md": {
+"si": 2621600,
+"hash": "93c48d90d8787f8565bfd97ae67d09079bacccf2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/ElementEnvironmentSearcher.md": {
+"si": 2621601,
+"hash": "b40e8a2cca4adb69a838661a1676619a843e5af7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/SuperIndexSearcher.md": {
+"si": 2621602,
+"hash": "e12418f621a2399b4b8edad2723af53aa978ddc5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/NewElementEnvironmentSearcher.md": {
+"si": 2621603,
+"hash": "f5b50de7c5dbbfb3bf62ec792b864b3cc295793e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/NewEES_SISParameter.md": {
+"si": 2621604,
+"hash": "0e7f75990f5efbe23724c59be76eba63108be886",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/NewEES_SISOrder.md": {
+"si": 2621605,
+"hash": "77d2b54ca66c1483c21b0ffe09b346e01ecf67cc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/NewEES_SISMap.md": {
+"si": 2621606,
+"hash": "dea5476bb73fc721ab62eb3eba9d1d64168dd3c8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/PutEESEnvironment.md": {
+"si": 2621607,
+"hash": "423170f5955ec3e9a0acc72b89c1f539a1fae038",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/GetEESEnvironment.md": {
+"si": 2621608,
+"hash": "8331c4102c02e5afb8f120d79b9a6dcf11960b71",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/LoginSubEESEES.md": {
+"si": 2621609,
+"hash": "f4a50c538c515481cdc241701f5a732742807116",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/LogoutSubEESEES.md": {
+"si": 2621610,
+"hash": "24d9f3931a6986ce82c3286c380bbd520298831b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/LoginElementEnvironmentSearcher.md": {
+"si": 2621611,
+"hash": "a92677b861fbb095f32601aac934c79e300a55ed",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/LogoutElementEnvironmentSearcher.md": {
+"si": 2621612,
+"hash": "36d0e338a10930de8a19d213fa770913d6ad78f1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/ReadElementEnvironmentSearcher.md": {
+"si": 2621613,
+"hash": "a1e79fd525f783ce6086f71f7c6d3247c432b924",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/GetElementEnvironmentSearcher.md": {
+"si": 2621614,
+"hash": "c5e31cb5af8c72983362ee328756168577f4c744",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/PutElementEnvironmentSearcher.md": {
+"si": 2621615,
+"hash": "6d152c7711f7ba9b865e4f8368fe58f501bab8d7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/OccupyElementEnvironmentSearcher.md": {
+"si": 2621616,
+"hash": "b9a39f7dd0d35744b461410f9b5e77601b956bd3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/RelieveOccupyElementEnvironmentSearcher.md": {
+"si": 2621617,
+"hash": "b210c06f6f0fc85fa58c82a093c2ee917fe4b6f1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/SortElementEnvironmentSearcher.md": {
+"si": 2621618,
+"hash": "2980206ff59780b5cff59efe252840f1ed2a2635",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/DefragmentElementEnvironmnent.md": {
+"si": 2621619,
+"hash": "01295197c0425d7f61e86296114e95c21e18f3c1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/RetainElementEnvironmentSearcher.md": {
+"si": 2621620,
+"hash": "f65f01358746af25570d4635240a984e3db5c078",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/ReleaseElementEnvironmentSearcher.md": {
+"si": 2621621,
+"hash": "112d8039c6fcbfcd01580e5bd7ad3570f6d09e0c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/NextEES_SIS.md": {
+"si": 2621622,
+"hash": "df6c3588f34667f604ce4408ce0af4f2ce6e7b44",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/LoginEES_SIS.md": {
+"si": 2621623,
+"hash": "ba9d0b35dbea79c7df2c0d0150ed52e8b0d8281c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/SelectEES_SIS.md": {
+"si": 2621624,
+"hash": "a639016f3e6e7b5504e6d6c204305418956f3ca6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/LogoutEES_SIS.md": {
+"si": 2621625,
+"hash": "c896f9fbdf506254bd0da599b386e6d74ed474f0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/SortEES_SIS.md": {
+"si": 2621626,
+"hash": "1bff78a821f43a233835af7b3bde8f578ae41bda",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/DefragmentEES_SIS.md": {
+"si": 2621627,
+"hash": "45d8525871c76aa0981b2028a1d19e563982293d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/GetSuperIndexEES_SIS.md": {
+"si": 2621628,
+"hash": "aefb450b388434b80ab8d9f753ef8b87ad3ad4d6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/PutSuperIndexEES_SIS.md": {
+"si": 2621629,
+"hash": "5232533407f3acfe6b39318eaa555f74f5923fbf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/PutUIntEES_SIS.md": {
+"si": 2621630,
+"hash": "42e866bab6c85cfec7cf28ac506d0c85e381a2fb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/EES_SISGetLeastSuperIndex.md": {
+"si": 2621631,
+"hash": "9c552b47033d4bfaf90fcac6fe6da15066f9ecf1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/EES_SISRetain.md": {
+"si": 2621632,
+"hash": "80a90f968a413496b07d8cf43d7e79aca88c6294",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/EES_SISAddressNext.md": {
+"si": 2621633,
+"hash": "c699a8b1cd93482316b82403032068f86230b18a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/EES_SISFEAddress.md": {
+"si": 2621634,
+"hash": "1637f272bd9cc4f59ff8dcb974743c9546e2ecf4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/ReleaseEES_SIS.md": {
+"si": 2621635,
+"hash": "7c62aecf8fbcb6bdf979542d0a38ae819293ef50",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/GetUIntEES_SIS.md": {
+"si": 2621636,
+"hash": "d2b0e59a7c3024e4e385ed3dcbd2dea7de79768f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/EES_Base_Case.md": {
+"si": 2621637,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/ElementOccupy_Code.md": {
+"si": 2621638,
+"hash": "9561cd999456d7f82a60a27e102dd057e3c4a255",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Base/ReadUIntEES_SIS.md": {
+"si": 2621639,
+"hash": "9e6a25a03a987a2c2a51722bc42ad5868eb6870b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironment.md": {
+"si": 2621640,
+"hash": "e39bb28d156f257b4edfee6e1d02ce01ec76094b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentNamespace.md": {
+"si": 2621641,
+"hash": "cebb7581a978461109ab89d34054c151418b0ebb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentSet.md": {
+"si": 2621642,
+"hash": "1cca1b6d9aa0cf47176ffc92aaae8a7fe3d46eca",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/NewElementEnvironment.md": {
+"si": 2621643,
+"hash": "ea2b1c5a33305a623e1cf50aa62826af99730f5c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentSetSuperIndex.md": {
+"si": 2621644,
+"hash": "d3724b92a14d57ce830b3a07577ed243c4e19e55",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentGetSuperIndex.md": {
+"si": 2621645,
+"hash": "81daf956a404a0cd4e702c86f4bd205633005f95",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentExpand.md": {
+"si": 2621646,
+"hash": "a4689b4a79f4896e607b6a092e034cf5d3a705b8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentReadElement.md": {
+"si": 2621647,
+"hash": "ff4faa0861871276647b8b1abfd568cc21a67035",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentGetElement.md": {
+"si": 2621648,
+"hash": "7566b8b49ce434eff8607177e87f51cbcd05cdd9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentPutElement.md": {
+"si": 2621649,
+"hash": "61455cf7cbdb0c6037934f791274e7e46de5424c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentRetain.md": {
+"si": 2621650,
+"hash": "2c00060668aaba11be5ebb3c7d1ba1581b07d5db",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentNextAddress.md": {
+"si": 2621651,
+"hash": "dd04203d82581c55f030075f908768b46bc4fce4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ReleaseElementEnvironment.md": {
+"si": 2621652,
+"hash": "53e4042ed4961f520ab8a0ca669868d5afa54104",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/ElementEnvironment/ElementEnvironmentLoginMap.md": {
+"si": 2621653,
+"hash": "3d82669a8ec4ca802792fb4ebf74d51419c83776",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/SubEES_8Bit.md": {
+"si": 2621654,
+"hash": "eb153981b68f45359bb1c36215ced045ad75d663",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Get8BitElement.md": {
+"si": 2621655,
+"hash": "e05ae0f84422ce115cec34b98380666833ea54e5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/SubEES_8Bit_Namespace.md": {
+"si": 2621656,
+"hash": "f573192a9712d2380bd89e0d59a8440e52ab6a54",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/SubEES_8Bit_Code.md": {
+"si": 2621657,
+"hash": "87a5f86201f3e99af072c31c5916fda57407f823",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/_8BitSet.md": {
+"si": 2621658,
+"hash": "e60c1bc597821b9ae3d50799fa4e349bac8afac4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/New8BitElement.md": {
+"si": 2621659,
+"hash": "f02b14280af0456ecbe95809a81bb30d63742a11",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Select8BitSearcher.md": {
+"si": 2621660,
+"hash": "25d4963c4cc3294148ce858ce42b5fd9d265f80e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/_8BitSearcher.md": {
+"si": 2621661,
+"hash": "56519940b45c92c5001e71284e4312d02aa782d3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/New8BitSearcher.md": {
+"si": 2621662,
+"hash": "0be73cd5f17a57fb8815ee8dd35b1254079e33b2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Sort8BitSearcher.md": {
+"si": 2621663,
+"hash": "b054dfb9c079323f9c8cc9119ee3bc6eb82519b2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Login8BitSearcher.md": {
+"si": 2621664,
+"hash": "35aebfa767113eac25745b3cd60fb2eabcf00fdc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Logout8BitSearcher.md": {
+"si": 2621665,
+"hash": "5035226c37d3ff0aaf0724af1e224c3dad855069",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Get8BitIn8BitSearcher.md": {
+"si": 2621666,
+"hash": "e1e900bbc23120bd3e08023e05fd59cf548affe7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/GetSuperIndexIn8BitSearcher.md": {
+"si": 2621667,
+"hash": "29a5867e38add05f959a0322f9cddcc29b9e599e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Put8BitTo8BitSearcher.md": {
+"si": 2621668,
+"hash": "f8c359b0e942cdbaecaec6e97fcb5b29d50a1577",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/PutSuperIndexTo8BitSearcher.md": {
+"si": 2621669,
+"hash": "dd8b8c54796ed63b57d559616985c83942417e37",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Read8BitIn8BitSearcher.md": {
+"si": 2621670,
+"hash": "e4e2b38a3882fb7a1b548fa38bb52f249b929fb4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/ReadSuperIndexIn8BitSearcher.md": {
+"si": 2621671,
+"hash": "f16f6345a3f9b8b2a2dd91a41f737304cb4674ad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/SetOccupe8BitSearcher.md": {
+"si": 2621672,
+"hash": "327618d5ba7fca90da030c48e5cb8a620a4c4131",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/GetOccupy8BitSearcher.md": {
+"si": 2621673,
+"hash": "ef4ce45c8464a7ef369d8987e477d008946e84c7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/First8BitSearcherAddress.md": {
+"si": 2621674,
+"hash": "fd417c6deb81e37d5f52dafc7f1321a10df7ebf4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/FirstEmpty8BitSearcherAddress.md": {
+"si": 2621675,
+"hash": "cd4a16a0da67859db55090025b0798fbd0ab4bbe",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Next8BitSearcherAddress.md": {
+"si": 2621676,
+"hash": "7223900addbab56bffc3a847f37e0eddb1deac66",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Retain8BItSearcher.md": {
+"si": 2621677,
+"hash": "5eff6ad0f3e131312eb6671bb59ae4381065ed79",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/_8BitSearcherOutTest.md": {
+"si": 2621678,
+"hash": "f443aedb30303af99411b3d96882e61b67e10f02",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/Release8BitSearcher.md": {
+"si": 2621679,
+"hash": "078b988e91e30c54eae95efc36a7f3d211c09fe7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_8Bit/LoginMap8BitSearcher.md": {
+"si": 2621680,
+"hash": "0aa0611fd0627fc3327ceff0ff251f4262cb7777",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/SubEES_LexOrder.md": {
+"si": 2621681,
+"hash": "b88b0fbdcba033c1d0a069f5885282fef72e189a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/SubEES_LexOrder_Namespace.md": {
+"si": 2621682,
+"hash": "845251f9ea871676f4db68534329aacb8bcf478d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/LexOrderEES.md": {
+"si": 2621683,
+"hash": "6697bf64fa7a3589aba09c470510309172c8b2ac",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/LexOrderEESSelect.md": {
+"si": 2621684,
+"hash": "e1815ca9f2c7281556413aed4455a38bde030bb7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/LexOrderEESSort.md": {
+"si": 2621685,
+"hash": "f8668a89f5b17a9c13437af1567fc7d755de8104",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/NewLexOrderEESDefaultParameter.md": {
+"si": 2621686,
+"hash": "7c4c8b876575a51d5a65b42bd63084d72ba0b2c7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/NewLexOrderEES.md": {
+"si": 2621687,
+"hash": "fa2d780e702b0eeb36aa57ef25ec64482ec55ae0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/GetInformationLexOrderEES.md": {
+"si": 2621688,
+"hash": "38ebc37656e6c7809e118535a301f9d8fa481d95",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/GetSuperIndexLexOrderEES.md": {
+"si": 2621689,
+"hash": "ad06884bd1b5ed866a3757032f2472c399e086ee",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/PutInformationLexOrderEES.md": {
+"si": 2621690,
+"hash": "717f31d69ea7a91da5cbb2bf9c0e612b6da35aad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/PutSuperIndexLexOrderEES.md": {
+"si": 2621691,
+"hash": "96cafacb1a6b2e37b5a84ed6f6b0488f69f9bcdc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/ReadInformationLexOrderEES.md": {
+"si": 2621692,
+"hash": "eb764639137921764789428e8f49fa915a5acdc1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/ReadSuperIndexLexOrderEES.md": {
+"si": 2621693,
+"hash": "60bf89f6ea12ba7592d50e1bbaf243f22644a13d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/GetOccupyLexOrderEES.md": {
+"si": 2621694,
+"hash": "4c4b218606e0446bf4634b4f1ce37b9b8fa203f3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/SetOccupyLexOrderEES.md": {
+"si": 2621695,
+"hash": "91e7fb7600081c3b7d00dae38d9237c629858601",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/LoginLexOrderEES.md": {
+"si": 2621696,
+"hash": "dc2c4e9b4ca5ed63f9048ebd522491e8b9618514",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/LogoutLexOrderEES.md": {
+"si": 2621697,
+"hash": "9e9bbdddd65f51ee3ca1f1f1f46223a30ab2c118",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/DefragmentLexOrderEES.md": {
+"si": 2621698,
+"hash": "dafdbf8af69493ae4d2e55d3a075d037526adfd3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/RetainLexOrderEES.md": {
+"si": 2621699,
+"hash": "181dc537e99b6f12c47df645503e09447748e624",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/FirstEmptyLexOrderEES.md": {
+"si": 2621700,
+"hash": "9ceae28b9e9a7a158f1c11aecddbeb9dcce9549c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/NextAddressLexOrderEES.md": {
+"si": 2621701,
+"hash": "780f051da87805b49f6cc72c8399b13e45e62513",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/ReleaseLexOrderEES.md": {
+"si": 2621702,
+"hash": "2e942a400dc26603f7d53f9e59c600c092fc3094",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/LexOrderEESOutTest.md": {
+"si": 2621703,
+"hash": "3cc5248cf4540792b613ed3219c9fd407d214ad9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_LexOrder/LoginLexOrderEESMapSet.md": {
+"si": 2621704,
+"hash": "bcc68848172efc227b6da225ba65edd35c0f0ef7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/SubEES_SuperIndex.md": {
+"si": 2621705,
+"hash": "1c8df2686f235d99271803dfb17302503c205c2a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/SuperIndexSubEES_Struct.md": {
+"si": 2621706,
+"hash": "fd0f875db90db1fb4977cbb0a93a73fa08a2111c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/SuperIndexSubEES.md": {
+"si": 2621707,
+"hash": "2311708e5cd15bb6c0348ba75308b0c05831e3e6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/SelectSuperIndexSubEES.md": {
+"si": 2621708,
+"hash": "119e501f2f5aef71b6d367f2b6bebe7ca448a5a3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/SortSuperIndexSubEES.md": {
+"si": 2621709,
+"hash": "a4fda0e073f5a6e19fee71a4df3dceac61ed6527",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/NewSuperIndexSubEESDefaultParameter.md": {
+"si": 2621710,
+"hash": "d4155a8432ced7217c8c62aef92cd82d1f6a538e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/NewSuperIndexSubEES.md": {
+"si": 2621711,
+"hash": "3440b548c9d887a2e5300d0f27feadd07f218038",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/GetInformationSuperIndexSubEES.md": {
+"si": 2621712,
+"hash": "c88100270c578e3acc4d915928cb06cab3a7bf2c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/GetSuperIndexSuperIndexSubEES.md": {
+"si": 2621713,
+"hash": "751de5854e8aeda69d4bf8e687180a0a554b453a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/PutInformationSuperIndexSubEES.md": {
+"si": 2621714,
+"hash": "018a746fed5142bc5c0abb767717c15348bdb495",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/PutSuperIndexSuperIndexSubEES.md": {
+"si": 2621715,
+"hash": "1fe94268319f6e7efee739b8db44156e16c79deb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/ReadInformationSuperIndexSubEES.md": {
+"si": 2621716,
+"hash": "96d0e77bd559478930ea37834e91651aac4cd457",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/ReadSuperIndexSuperIndexSubEES.md": {
+"si": 2621717,
+"hash": "64d6b92ed27e8c0d82c78fc39adaefd4719140ca",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/GetOccupySuperIndexSubEES.md": {
+"si": 2621718,
+"hash": "b335940d59150cc9072e5ba027a90b1cdd7e2e41",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/SetOccupySuperIndexSubEES.md": {
+"si": 2621719,
+"hash": "e5d38ecf305f219aa9132a6bea112c3f1452aca9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/DefragmentSuperIndexSubEES.md": {
+"si": 2621720,
+"hash": "1799b68d49378732d58930e49e42887f0a1a1130",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/LoginSuperIndexSubEES.md": {
+"si": 2621721,
+"hash": "f147e2d476fc8742a879498ea1827b9d850026ca",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/LogoutSuperIndexSubEES.md": {
+"si": 2621722,
+"hash": "32382828002e2091c3eb77137c7e7fed0b4c0544",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/RetainSuperIndexSubEES.md": {
+"si": 2621723,
+"hash": "7f038e04236769f2514e021fc62cd92867a4c35f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/FirstEmptySuperIndexSubEES.md": {
+"si": 2621724,
+"hash": "0bd4aabd3cec8e5d2d0a75e2e595512da799f609",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/NextAddressSuperIndexSubEES.md": {
+"si": 2621725,
+"hash": "ba97d70c30f3f31a5ad1efb76a4843c287577466",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/ReleaseSuperIndexSubEES.md": {
+"si": 2621726,
+"hash": "12e890de4f5981342b13fc1f131526ce996799c9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/SuperIndexSubEESOutTest.md": {
+"si": 2621727,
+"hash": "94571dc2dd316c25f7401c5828693347d9b849b0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/SubEES_SuperIndex/LoginSuperIndexSubEESMapSet.md": {
+"si": 2621728,
+"hash": "231f919d18f12e7e4c933ebd6fb4a18d6b6f56eb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/Environment_Interface/Environment_Interface.md": {
+"si": 2621729,
+"hash": "f849008b3b332317bf9464efeedb5e642f803716",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/Sub_EES_Interface/Sub_EES_Interface.md": {
+"si": 2621730,
+"hash": "af61c4bef8e72277e91b78ea905b18ead5597863",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Manage_Case/EES_Base_Case.md": {
+"si": 2621731,
+"hash": "d99b5f03ffeebd7669f5a7d047e9d85010182ef1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Manage_Case/SuperIndex_Searcher_Case.md": {
+"si": 2621732,
+"hash": "cfa739ef25a2622e5e89b71b81823dc82ccdae14",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Manage_Case/Sub_EES_Test_Case.md": {
+"si": 2621733,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Manage_Case/8Bit_Sub_EES_Test_Case.md": {
+"si": 2621734,
+"hash": "610f9bab740a6bcf35c0e2f61388c887f7120797",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Manage_Case/SuperIndex_Sub_EES_Test_Case.md": {
+"si": 2621735,
+"hash": "6d6f1405e94031e29f7b4b0483b3fa243b5d35b3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Manage_Case/Element_Environemnt_Case.md": {
+"si": 2621736,
+"hash": "d67b2181a261abd9ff6247694ae758daca2ab8f1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/ESM_Manage-Project/EES_Manage_Case/LexOrder_Sub_EES_Test_Case.md": {
+"si": 2621737,
+"hash": "f630f1b4349d4a1950707b22d357eb27fd6bff28",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality-Project.md": {
+"si": 2621738,
+"hash": "0d6f4d333c24e1708c6508e9fcf8be743fc230ba",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality.md": {
+"si": 2621739,
+"hash": "aabaebefd6b4a1a98f993fd1e579a970cd5b97da",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/Intentionality.md": {
+"si": 2621740,
+"hash": "6410fe72667144dd24776fe5d909782caf9fdf03",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/IntentionalityObjectSet.md": {
+"si": 2621741,
+"hash": "1672cee17a1d44b0e0cb2e8d28f9bdd281cc7f52",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/NewIntentionalityObject.md": {
+"si": 2621742,
+"hash": "4fe37d463c99581db506474fc5e267cabcbb2598",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/ReleaseIntentionalityObject.md": {
+"si": 2621743,
+"hash": "4a9a50703327d42628a18359dd1e4f4a8f302742",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/SelectIntentionalityObject.md": {
+"si": 2621744,
+"hash": "7bfe1f3ccd8118e5e923abd994c497af04ab804a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/AddIntentionalityObject.md": {
+"si": 2621745,
+"hash": "3f5e45bd0cb70aaebc7428f31d0369647b38fe71",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/RemoveIntentionalityObject.md": {
+"si": 2621746,
+"hash": "11bdf6009288ca24db35b1eb6cbebe011455a875",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/GetIntentionalityObject.md": {
+"si": 2621747,
+"hash": "af994abc7beb93f206c9a37adb034a171d1e8cee",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/ReadIntentionalityObject.md": {
+"si": 2621748,
+"hash": "816c556587b3c79ccecef0fdef5b29e6d6459e28",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/PutIntentionalityObject.md": {
+"si": 2621749,
+"hash": "6b89351af5218d0c1e868996306df5578e1e7437",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/SortIntentionalityObject.md": {
+"si": 2621750,
+"hash": "98a1f753993cd21fcacae2ac1ccd219b1ca36113",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality/IntentionalityObject_Case.md": {
+"si": 2621751,
+"hash": "2a5297d5daa033cc4a4ceccd5fc85872e8425bb4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_SuperIndex/IntentionalitySuperIndex.md": {
+"si": 2621752,
+"hash": "aa311dabb53f81aa679b5668345f085efd220c64",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_SuperIndex/Intentionality_SuperIndex_Old.md": {
+"si": 2621753,
+"hash": "eb18e37d1ea576ec43594b7e5b8240456194b9d6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_SuperIndex/Intentionality_SuperIndex.md": {
+"si": 2621754,
+"hash": "13b8772d01640532965803da97d77b7a4838952c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FstreamWriteIntentionalityObject.md": {
+"si": 2621755,
+"hash": "c07f8d8b8674e99fb5b99858f81c879a1ee58582",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexToTxtAddress.md": {
+"si": 2621756,
+"hash": "3f7cfa303af7f6c2137d5c51b70338f03ed2a7fe",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FstreamReadIntentionalityObject.md": {
+"si": 2621757,
+"hash": "33a6e11a88a5d14e54ac863e24e444cc8d74e464",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityAscender_Struct.md": {
+"si": 2621758,
+"hash": "0fbf608616c713b63b841e2f419d7d2279cf5467",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityAscender.md": {
+"si": 2621759,
+"hash": "932abda300ba13b59a1ddca6454c892fa685f36d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalityAscender.md": {
+"si": 2621760,
+"hash": "e98e6a70281f727d287b9f36c87f86e28865d257",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalityAscenderEES.md": {
+"si": 2621761,
+"hash": "5ba7256c067e860cb66b70ad1650752f6a03f949",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalityAscenderOrder.md": {
+"si": 2621762,
+"hash": "62570799815389c9bf517fb7e131f456ca745ae4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalityAscenderSubEESSuperIndex.md": {
+"si": 2621763,
+"hash": "a417a7f932e7d587b6d0b061418eed260238dcb6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NextIntentionalityAscender.md": {
+"si": 2621764,
+"hash": "816c779cb3b74a0f07426e7606fb010234ae79c7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ZeroIntentionalityAscender.md": {
+"si": 2621765,
+"hash": "b7e2caa3739c8bc6a3d6626633a9e4ac58f4bb75",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalityAscender.md": {
+"si": 2621766,
+"hash": "6a80ccc4213fb27c8c786b151e39487181d194ad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/StreamToIntentionalityAscenderOrder.md": {
+"si": 2621767,
+"hash": "1ec78581aef9510cb2f87fdb3a76e559124849dd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityAscenderOrderToStream.md": {
+"si": 2621768,
+"hash": "02857dcbc9b4262aa7bb15ecd1babb4269664147",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalityAscenderOrder.md": {
+"si": 2621769,
+"hash": "2f7bab844705d706547136f7cec483f05c9835b3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityEmptyOrder.md": {
+"si": 2621770,
+"hash": "4c360e84da71ff8f25b6e5cb9ecd6e6771d1eae4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalityEmptyOrder.md": {
+"si": 2621771,
+"hash": "ea6369916ae5843bf9ead13d54840d337e799cf9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FstreamReadIntentionalityEmptyOrder.md": {
+"si": 2621772,
+"hash": "fde87a7594ce5087bd6c253a036002a844f94bbf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FstreamWriteIntentionalityEmptyOrder.md": {
+"si": 2621773,
+"hash": "b7acd66c004912dd53b0423407fde08c25d5d790",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/InformationToIntentionalityEmptyOrder.md": {
+"si": 2621774,
+"hash": "6c6066e67f40be8179b2961ea12d75c1f0d8feee",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityEmptyOrderToInformation.md": {
+"si": 2621775,
+"hash": "35816c367fb51481c62dca0b26d6c4e27f8b96f5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/LoginIntentionalityEmptyOrder.md": {
+"si": 2621776,
+"hash": "264b45c109f2d62ff2b1a655af0e614b8a0089b9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/LogoutIntentionalityEmptyOrder.md": {
+"si": 2621777,
+"hash": "6b627b024db40cbed605920528f3f85a59d9ad7f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalityEmptyOrder.md": {
+"si": 2621778,
+"hash": "d3c0ba792becc4414b4275a5feaed71ab699db38",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityEmptyOrderWeightedScreen.md": {
+"si": 2621779,
+"hash": "f7881045e5b101ffb6d0f8c273e921db4766d73c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityEmptyOrderMergeOrder.md": {
+"si": 2621780,
+"hash": "da9a7e9172b8cbdf43bda1e9d000158a1cd0c5ba",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityEmptyOrderLogoutMerge.md": {
+"si": 2621781,
+"hash": "1c3bc7e9c658d6800f98f6b29986a469a7581392",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityEmptyOrderSubsection.md": {
+"si": 2621782,
+"hash": "0be321425c55e454eafafa079482c33f9a0da4ef",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalityEmptyOrderSubsectionFeature.md": {
+"si": 2621783,
+"hash": "2bf3642a2d1a9aa772628c670ba5f3d47d24ad89",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityAscender_Case.md": {
+"si": 2621784,
+"hash": "30892a1b167e228bbab45a89c141135ca84c4406",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityEmptyOrder_Case.md": {
+"si": 2621785,
+"hash": "0f6ff33169f2b91ab3d87fe6c5abc2db72da07a2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/CreateSuperIndexManagerInitializeInformation.md": {
+"si": 2621786,
+"hash": "401a07926f8d283fd04dafa789b92a23cfb3dd77",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/CreateSuperIndexManagerIntentionality.md": {
+"si": 2621787,
+"hash": "b8645eeb34f3ad28a4fdc3ab3d81f2390afed273",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/CreateFirstEmptyOrder.md": {
+"si": 2621788,
+"hash": "7da1a5d07ab6e31f928a9ab2f219ad54609cb55b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/CreateFirstEmptyOrderIntentionality.md": {
+"si": 2621789,
+"hash": "676f26fe89b8bdb3fee716f894130f60ed3ae77e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/CreateCannedDataIntentioanlityObject.md": {
+"si": 2621790,
+"hash": "b48f1cd389fd20b6345768c3ca4bbf5bf60ffee6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/CreateSuperIndexIntentionalityDictionaries.md": {
+"si": 2621791,
+"hash": "4e3754f1fc78806d02ad4a66248f2a2b72adb3b5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexDictionaries_Struct.md": {
+"si": 2621792,
+"hash": "a1fcfa30681792281f3008bdf404233da86872f6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexDictionaries.md": {
+"si": 2621793,
+"hash": "8bb38903d696888d450b0f4a11949976ccd05d8f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalitySuperIndexDictionaries.md": {
+"si": 2621794,
+"hash": "c5161699a13fb7b96e3363adf099b1d5971b5a4f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalitySuperIndexDictionariesSuperIndex.md": {
+"si": 2621795,
+"hash": "dd07de60cad9de394130b1817801a1513cfbdf12",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalitySuperIndexDictionariesOrder.md": {
+"si": 2621796,
+"hash": "add8aea56aafb7d24569d5b76fbfa1d76099cd76",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SystemLoginIntentionalitySuperIndexDictionaries.md": {
+"si": 2621797,
+"hash": "a1c83947705a2e35bf622c69ce554d05eb012a49",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexDictionariesInTest.md": {
+"si": 2621798,
+"hash": "ebf3d24362e1fd43c1e9333210a9313a8bb35e64",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexDictionariesToInformation.md": {
+"si": 2621799,
+"hash": "e4b1b5adae354a6e5f47e6d198946081b2cd9887",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/InformationToIntentionalitySuperIndexDictionaries.md": {
+"si": 2621800,
+"hash": "91e9464443550b5ed44e049a47274f5808778628",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FstreamPutIntentionalitySuperIndexDictionaries.md": {
+"si": 2621801,
+"hash": "9cd99720cb91467e080f2457f351811c02af4a65",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalitySuperIndexDictionaries.md": {
+"si": 2621802,
+"hash": "09876cd6ab1ff42dc64140e3d56bb3f682ed6af9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SystemLogoutIntentionalitySuperIndexDictionaries.md": {
+"si": 2621803,
+"hash": "dc508cc4f0c494b78b71e06f17893a62136e97a1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManager_Struct.md": {
+"si": 2621804,
+"hash": "6f4cc696981bd9b1bad2f191951951945827f5d6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManager.md": {
+"si": 2621805,
+"hash": "8b10b8294bd5da13a13e7003fe80a02477f0d79d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalitySuperIndexManager.md": {
+"si": 2621806,
+"hash": "d08ac501a0548a298cfd5e74912f75a8751fbb54",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FstreamReadIntentionalitySuperIndexManager.md": {
+"si": 2621807,
+"hash": "d6fe62231fb713aca9fde551d2a84f0a537c3231",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerToDictionaries.md": {
+"si": 2621808,
+"hash": "d26fd707f3656c0de6fec12b152602b8b26299a1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexDictionariesManager_Struct.md": {
+"si": 2621809,
+"hash": "d286d0e945e4e74855a94da1e9f066be3680b866",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexDictionariesManager.md": {
+"si": 2621810,
+"hash": "82c118a65f29216c2994ce84e53bbf1ad7a509c9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalitySuperIndexDictionariesManager.md": {
+"si": 2621811,
+"hash": "555e37a6e7fecff884e1ec73fba4f9ad90101622",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalitySuperIndexDictionariesManager.md": {
+"si": 2621812,
+"hash": "199a8b80483ba0ea4d638e11a2a7af2ffc5df5ed",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/InformationToIntentionalitySuperIndexManager.md": {
+"si": 2621813,
+"hash": "53c3f81e49f62829f3eebc7d9d9f4986ec46913b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerToInformation.md": {
+"si": 2621814,
+"hash": "ea094711b376e64c91b71aea6fb4d46eea23ee26",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerUpdateParameter.md": {
+"si": 2621815,
+"hash": "7345f8ee9bb0c90cb04d54723bc26d804b40ac79",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerSelect.md": {
+"si": 2621816,
+"hash": "e48f3ccfd142a1c03dc236cc0b713e1fcce1eb9a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityPathAscender_Struct.md": {
+"si": 2621817,
+"hash": "46996eb61f55c1fc8c6e0ca3a06efa7c6c980d7b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityPathAscender.md": {
+"si": 2621818,
+"hash": "43893856ac82bfc1e778b3b2af613c6867b3ae5c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalityPathAscender.md": {
+"si": 2621819,
+"hash": "3a412ea5f7eedf4e7ae839028fd0cf52ac7b208b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalityPathAscenderEES.md": {
+"si": 2621820,
+"hash": "02b9a40c3584d70ebd8824a7d1a2ad181120a700",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalityPathAscenderSubEES.md": {
+"si": 2621821,
+"hash": "6ac9f97e9615fdbbdead12b0ed5084cf03927f99",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerMergePage.md": {
+"si": 2621822,
+"hash": "ca5274dd08f2dab70ef78cfff78e46052c8448b1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerWeightedScreen.md": {
+"si": 2621823,
+"hash": "1c0d71f2169d0ddc4165ecc39abaf187f594f22d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerMergeOrder.md": {
+"si": 2621824,
+"hash": "1fee5b8a20bb9e8482a78d74c3fcb6b257973c77",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/LoginPageIntentionalitySuperIndexManager.md": {
+"si": 2621825,
+"hash": "9fafd5a4b1d5c915abe5a2e4584a052a56b16023",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/LogoutPageIntentionalitySuperIndexManager.md": {
+"si": 2621826,
+"hash": "e791273b195a0b0401a7e051f1f11d3f1ba4925b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/PageIntentionalitySuperIndexManagerSubsection.md": {
+"si": 2621827,
+"hash": "697edd68b548fc3b3a0f83d06b01d482e2b943cf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FstreamWriteIntentionalitySuperIndexManager.md": {
+"si": 2621828,
+"hash": "5136866d06d99603f79884e6bdcba6aab542ddf0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/FirstSuperIndexIntentionalitySuperIndexManager.md": {
+"si": 2621829,
+"hash": "c4b71eef89f7f3be72a14db9241060502a0c0724",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalityPathAscenderNextOrder.md": {
+"si": 2621830,
+"hash": "85ab75b2f985fd32a6557ea38f54a5c3ca61310b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/SetIntentionalityPathAscenderFirst.md": {
+"si": 2621831,
+"hash": "42bd284b13cf02f497588a18e7f2cf3c47056dae",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/UpdateIntentionalityPathAscender.md": {
+"si": 2621832,
+"hash": "655de581227e248e4424baae3603a7e156ae7f82",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReadIntentionalityPathAscender.md": {
+"si": 2621833,
+"hash": "0db05430053b1321cbb74c1fca61f6005e9d785c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalityPathAscender.md": {
+"si": 2621834,
+"hash": "b71034a4856600f88e16e58817a2c7f966a1658a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NextSuperIndexIntentionalitySuperIndexManager.md": {
+"si": 2621835,
+"hash": "d02e430028794679f5fb9ba8be3846e83d64fe51",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/OutTestIntentionalitySuperIndexManager.md": {
+"si": 2621836,
+"hash": "b44faf800b4062fa0e94d5126843fd78379fff72",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalitySuperIndexManager.md": {
+"si": 2621837,
+"hash": "9092cb9137ca1d24774f3ed17a388965d6a2c805",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerLoginFeature.md": {
+"si": 2621838,
+"hash": "0cb5b5ffee2b7698645689ef2b506b3857df7a99",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalitySuperIndexManagerLoginFeature.md": {
+"si": 2621839,
+"hash": "498387585dbf378358cba887a6a27dbe219f0720",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalitySuperIndexManagerLoginFeature.md": {
+"si": 2621840,
+"hash": "eb0826379efa0827ddf56ada9554f7d06805e290",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndex_1_2_MergeFeature.md": {
+"si": 2621841,
+"hash": "e70d26a9b75edb6a131b58ddf088843c06475174",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalitySuperIndex_1_2_MergeFeature.md": {
+"si": 2621842,
+"hash": "52028c88587b495cfd24699e9b5e3c01b442a55b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalitySuperIndex_1_2_MergeFeature.md": {
+"si": 2621843,
+"hash": "8e06e8ad4ea07fd51fbd6daa60f68eb85b45659d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexDictionaries_Case.md": {
+"si": 2621844,
+"hash": "8fcffc630b84bdfdedd22dd041ce17c735e7580f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityPathAscender_Case.md": {
+"si": 2621845,
+"hash": "379e404cd739d27f3694728a99fdc32f929afbcf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManagerLogoutFeature.md": {
+"si": 2621846,
+"hash": "30056a687aa6e2cd5c270ac7d50646bf9628190d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReleaseIntentionalitySuperIndexManagerLogoutFeature.md": {
+"si": 2621847,
+"hash": "2d3dd8f3cfd360001069fcfcdcfcb0da5f934cf3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/NewIntentionalitySuperIndexManagerLogoutFeature.md": {
+"si": 2621848,
+"hash": "2287a4fcc81c2a99a598871874020440e37725ad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexOrder.md": {
+"si": 2621849,
+"hash": "5ac9c024eecf276844f8ad758a1b8607241b069e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalitySuperIndexManager_Case.md": {
+"si": 2621850,
+"hash": "e6e22aed003397940d65cf633bb145f10c33fad0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/Intentionality_Manager.md": {
+"si": 2621851,
+"hash": "398226bf8d9e4892b307f19ae4ab1078698bb9c9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/IntentionalityCreater.md": {
+"si": 2621852,
+"hash": "4d1529b5b81ed2158e0e1ed696224d32b57ef6b9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/LoginKRSFolderDictionaries.md": {
+"si": 2621853,
+"hash": "ccfd647832df37d485979b96c1401c5d3b24044c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Intentionality-Project/Intentionality_Manager/ReadKRSFolderDictionaries.md": {
+"si": 2621854,
+"hash": "869956003958bdc50b03019e3dde21eb6551b995",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_Base-Project.md": {
+"si": 2621855,
+"hash": "2e560fde72b5872c7ce556f28d0f742f6ec92aec",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_Base.md": {
+"si": 2621856,
+"hash": "429b77605a8d884f2fb0087a641d7f5e52707122",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZero_MapSearcher.md": {
+"si": 2621857,
+"hash": "ff10c583798ef2d705c22d8452b55029f4eb6f00",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPDZ_MS_Parameter.md": {
+"si": 2621858,
+"hash": "5951c4329fb3e9d00154ca26336cdb4687bd9054",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/InitializeKRSPollingDrivenZero_MapSearcher.md": {
+"si": 2621859,
+"hash": "8e4699febca559d601e6c9c9938c62e4087ca589",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SelectKRSPollingDrivenZero_MapSearcher.md": {
+"si": 2621860,
+"hash": "8495be2968f5f8773d04b7835840273e1c9d3896",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/InTestKRSPollingDrivenZero_MapSearcher.md": {
+"si": 2621861,
+"hash": "8d226d91a40ab193367b9c35c93b42ffed76728c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/ReleaseKRSPollingDrivenZero_MapSearcher.md": {
+"si": 2621862,
+"hash": "7ddaf54047eae9307400f6cc056c24f6c98bbac2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZero_Struct.md": {
+"si": 2621863,
+"hash": "27f166daa792c06fbe719bb74e4ca672668cafd2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZero.md": {
+"si": 2621864,
+"hash": "c98ed2762d6f5e5ef7f052dde034b3e5291c71a4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/NewKRSPollingDrivenZero.md": {
+"si": 2621865,
+"hash": "a9371c0077b01b8a0922e11c03b52edb3febfdb8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivenZeroEES.md": {
+"si": 2621866,
+"hash": "f8c3d1a8da21849ce3b02626d42c33e80e43c71a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivenZeroQuestionMap.md": {
+"si": 2621867,
+"hash": "371a915e109bc9f36881b153fbe435f7e6b1f3ed",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivenZeroUniversalMapSearcher.md": {
+"si": 2621868,
+"hash": "eaef5ecad2524eba40853e51bc19ed836d546083",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivenPrivateMapSearcher.md": {
+"si": 2621869,
+"hash": "71ee1d87a115f3c77f2452bfae7da38cfe2c4f33",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivenZeroRecursionMap.md": {
+"si": 2621870,
+"hash": "7fd4016fe6024cf1b74c95d7b293e44b98071de1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/ReleaseKRSPollingDrivenZero.md": {
+"si": 2621871,
+"hash": "4f135e5fe1357739e9b25e2128c4e6e74ca40814",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroConstructMapDomain.md": {
+"si": 2621872,
+"hash": "46b5eb1329465c6377a3ae6d3ba4e0d994a5bd9e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroDestrcutMapDomain.md": {
+"si": 2621873,
+"hash": "ef4d92c4e8089cec3483579b410eea2da5b85cb9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroConstructMap.md": {
+"si": 2621874,
+"hash": "0550b5d05468dac9fd1a7572c1f063e613607ab3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroRecursionReplace.md": {
+"si": 2621875,
+"hash": "9a641ae6abc0994e3c66469b08ff0a9eb3b6e437",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroRecursionActive.md": {
+"si": 2621876,
+"hash": "31cb3d7c3fc77872e96c0a48e3ef577be8ebb289",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroRecursionPushBack.md": {
+"si": 2621877,
+"hash": "68c672b7d9311709e246b81c2c3322cbf87e0139",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroRecrsionRecycle.md": {
+"si": 2621878,
+"hash": "c8174044c8f394d361bdc2f8c8da320747b90e60",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrievnZeroRecursionMain.md": {
+"si": 2621879,
+"hash": "cb0f3f3502c7dc1b103c9b44bef6d5a1fe9e571e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroReplace.md": {
+"si": 2621880,
+"hash": "f5f2e7ceb348d583c6c1d5b8e2f0f064c1febfe1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroRecyclePD.md": {
+"si": 2621881,
+"hash": "37cb482f25e74ea3457c03e4af3dd3a1c7298a73",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroAllotPD.md": {
+"si": 2621882,
+"hash": "5061fb5475f5170ac10af00f6aa9f650f292ebcd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroPushBack.md": {
+"si": 2621883,
+"hash": "f330d8da5c36a748625e12f20f58d79087119ad7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroRecycle.md": {
+"si": 2621884,
+"hash": "7c5aa61a10523bdc4d503b8bd43a60f0327f26fe",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroConstructQuestionFlowMap.md": {
+"si": 2621885,
+"hash": "a7e0f3067e81d64c5fb3ec7d44fbd6ca37677537",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroConstructRecursionFlowMap.md": {
+"si": 2621886,
+"hash": "f66c9c906b1913d11782e1f75e5b565a37f2a2c0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRSPollingDrivenZeroZeroRecursionFlowMap.md": {
+"si": 2621887,
+"hash": "fcca3958603f9e6c9c41ff2f76303b482ad77411",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/KRS_PollingDrivenZero.md": {
+"si": 2621888,
+"hash": "fa874711e0956c1c47020cc3b60998a7b95de4dd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivenZeroEESMap.md": {
+"si": 2621889,
+"hash": "2d4cc1fca74854493c457a86ff5dbbbf3b1d58ae",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivenZeroPrivateMapSearcher.md": {
+"si": 2621890,
+"hash": "0989794bb382ec181206ff6bd8d057575f7fce51",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/SetKRSPollingDrivneZeroThreadMap.md": {
+"si": 2621891,
+"hash": "4f7fdce9499c01af78e2449c99103772109918ef",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/ConstructKRSPollingDirvenZeroThreadMap.md": {
+"si": 2621892,
+"hash": "07d9076baaf6acc047bd0aeb27a45967ae7a01f4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Base-Project/KRS_PollingDrivenZero/ConstructKRSPollingDrivenZeroEESMap.md": {
+"si": 2621893,
+"hash": "372d1adbcb5e13b5a864914daab5bf0bcc754c2d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/MapSearcher-Project/MapSearcher-Project.md": {
+"si": 2621894,
+"hash": "55b359975da7208b38cd1e9b0252c0887911f5d6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/MapSearcher-Project/MapSearcher.md": {
+"si": 2621895,
+"hash": "9e6deff136510400a51804444bc2318e3330e046",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/MapSearcher-Project/UniversalMapSearcher/UniversalMapSearcher.md": {
+"si": 2621896,
+"hash": "6a302fc68f32f90e13f449956fee4c1e464ece3f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/Polling_Base-Project.md": {
+"si": 2621897,
+"hash": "357aa4cd33b47d4c4c15b2e56f3bb0c95cbcbfc2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/Polling_Base.md": {
+"si": 2621898,
+"hash": "b10573df79573316bf2efe3fc3a902703bd45299",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PDZ_KRS_Pipe/PDZ_KRS_Pipe.md": {
+"si": 2621899,
+"hash": "515b0f13f968fcb1c487b04804747cfc7f2913d4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDriven_Base.md": {
+"si": 2621900,
+"hash": "5503971efb29f2643ca5472930316173344e1cb6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDriven_Struct.md": {
+"si": 2621901,
+"hash": "c53b6f8e6fa93e26cef335e16fd563cccdfe90a9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDriven_StateCode.md": {
+"si": 2621902,
+"hash": "98cf30bfbca92c22f79dbe18723c4ce2d4d8a012",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDrivenSet.md": {
+"si": 2621903,
+"hash": "f21afc12d55d8ada3499ec0ff0cf3a2b6ec3755c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/NewPollingDriven.md": {
+"si": 2621904,
+"hash": "9b738fdd25271793fbfecb27db7a2dd458ba30fc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/SetPollingDrivenNodeAddress.md": {
+"si": 2621905,
+"hash": "5717705dea734818e8bbe6ae41ce840510a0113d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/SetEESPollingDriven.md": {
+"si": 2621906,
+"hash": "63ee7f857c05dc889cf88dcf4edb3ca66a2c7526",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/GetEESPollingDriven.md": {
+"si": 2621907,
+"hash": "381e36aab0311f4f1c3b6c162af969cadcdce96f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/SetStatePollingDriven.md": {
+"si": 2621908,
+"hash": "da1fd49e1c5307888b79a3bd26fe36e9f62ca63e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/GetStatePollingDriven.md": {
+"si": 2621909,
+"hash": "fafd5fbdb01abfaf017acec22be4a8aa4f9af622",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/SetQuestionNodePollingDriven.md": {
+"si": 2621910,
+"hash": "1bcef5d72723b0013cca2c42c0b882adbef9f63b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/GetQuestionNodePollingDriven.md": {
+"si": 2621911,
+"hash": "2c6f8f8b600055112ea59cfb204a5c83b3922c6a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/QuestionNodeConstructMapPollingDriven.md": {
+"si": 2621912,
+"hash": "509e44a278cbfe3ea0aa591306877096c5ec8a8e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/QuestionNodeDestructMapPollingDriven.md": {
+"si": 2621913,
+"hash": "97a121cb1377cb0cf2f9c1138a65a1e7c8f6a8cd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/QuestionNodeConstructMapMapPollingDriven.md": {
+"si": 2621914,
+"hash": "4bc5de7b3934c96897e95ade5e7593c8a7a2a387",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/RQNCMDPD_Domain.md": {
+"si": 2621915,
+"hash": "a20db24381ebb05a4b5e3c7b5df88688b04300ca",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/QuestionNodeConstructMapDomainPollingDriven.md": {
+"si": 2621916,
+"hash": "7cda1b82531f52a396319d5d694ee0a6f28bc856",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/RecursionQuestionNodeConstructMapDomainPollingDriven.md": {
+"si": 2621917,
+"hash": "dd41e5b997fd8e49ea3a10bf062ad2c27970b5e0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/RQNDMDPD_Domain.md": {
+"si": 2621918,
+"hash": "08ac3b743d71c252a11ea04b44360fd2970d4476",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/QuestionNodeDestructMapDomainPollingDriven.md": {
+"si": 2621919,
+"hash": "91e4899c8d82b321c1aa65d92d31e2b04ce83e3a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/RecursionQuestionNodeDestructMapDomainPollingDriven.md": {
+"si": 2621920,
+"hash": "57aa22ef29d20675146cf6a3f3ea818087121a7d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDrivenMain.md": {
+"si": 2621921,
+"hash": "81c38e14f5ca36d1d0e89d8af3e6ed0dd6b88589",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDrivenComplate.md": {
+"si": 2621922,
+"hash": "4f84ccf1b9e9ba2efc3974e12dbd30106105ecf6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDrivenComplateTest.md": {
+"si": 2621923,
+"hash": "f10c805e1bca98e48649b5fc297aae802b1c8743",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/ReleasePollingDriven.md": {
+"si": 2621924,
+"hash": "948cfff6b7b84f818c36dc706891ed0bba81b5c0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDrivenManager_Struct.md": {
+"si": 2621925,
+"hash": "7eb53efe6838fade92860f2e136116bd83cd8c08",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/PollingDrivenManager.md": {
+"si": 2621926,
+"hash": "d993cd5d887e7804e86582a4803718f2145f8b3e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/NewPollingDrivenManager.md": {
+"si": 2621927,
+"hash": "eee8b2fbe41bc4da697424054922009e4cc5cb36",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/ReadPollingDrivenManager.md": {
+"si": 2621928,
+"hash": "a472a5a3a5eab36b9fa1497ca664b248a09b80e3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/AddPollingDrivenManager.md": {
+"si": 2621929,
+"hash": "a37dc33435bc7fe521bc7a6f564e733a8380f5ac",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/RemovePollingDrivenManager.md": {
+"si": 2621930,
+"hash": "147d92c5a059317940f1219a1c590d2da027b695",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/DefragmentPollingDrivenManager.md": {
+"si": 2621931,
+"hash": "913023d2454389411ab34ac4960154678ecc50cf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Base/ReleasePollingDrivenManager.md": {
+"si": 2621932,
+"hash": "ae844f3c7dbc31c290f1fc844d404d8e5bccb027",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/PollingDriven_Zero_Base/PollingDriven_Zero_Base.md": {
+"si": 2621933,
+"hash": "bad3aa424c522d2ba2a4c3f8133206cf725e10ea",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionNode_Base.md": {
+"si": 2621934,
+"hash": "6d486de316a14456437f9a7f77c799f46f932101",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionNode_Struct.md": {
+"si": 2621935,
+"hash": "ca3b89be037d7abba094a6e733c437e72335ade8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionNode_StateCode.md": {
+"si": 2621936,
+"hash": "c0d815175fe468a2c25c241ffaf5a45066cd8427",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionParameterNode.md": {
+"si": 2621937,
+"hash": "8b56be1cca4cb5eb4a7647b2376fd44be8317dd4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/ReleaseQuestionParameterNode.md": {
+"si": 2621938,
+"hash": "7542d1c088f3c3d53db2d14ef604f1da09bbcb8b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionNodeSet.md": {
+"si": 2621939,
+"hash": "5a458035e73546a9e323b44587e36b6ccfc53e9c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/NewQuestionNode.md": {
+"si": 2621940,
+"hash": "077fcae84e05a99696d68228b025e630bf7d980b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/SetQuestionNodeAntecedent.md": {
+"si": 2621941,
+"hash": "4524d4c3b2990f5c167d29346e841a8315337167",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/GetQuestionNodeAntecedent.md": {
+"si": 2621942,
+"hash": "eef9ca8574cb3d93735f01a6e5764998828365e3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/SetQuestionNodePost.md": {
+"si": 2621943,
+"hash": "73e1f2013ba60bddb8bfdd85bff381047b22f404",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/GetQuestionNodePost.md": {
+"si": 2621944,
+"hash": "52d58cd03e7306d65d3512285916677f26743ee5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/GetQuestionNodeDomain.md": {
+"si": 2621945,
+"hash": "d8e47e86ec60b5e0966fd5721152add950b3a62e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/SetQuestionNodeDomain.md": {
+"si": 2621946,
+"hash": "eaf672943f6551118ffdf4cf69537f8033482346",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/GetQuestionNodeRange.md": {
+"si": 2621947,
+"hash": "2acc62690120acddb369fbdb4ad76494f4332c16",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/SetQuestionNodeRange.md": {
+"si": 2621948,
+"hash": "473ca359682fe78434de5c87b8a47f1affd574a7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/ReleaseQuestionNode.md": {
+"si": 2621949,
+"hash": "731b9e33e5bf1e9a4be3824ae14c69cc412bdefb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/RecursionCopyQuestionNodeTree.md": {
+"si": 2621950,
+"hash": "5a0b44a5474ba21ccbdb23d4d5d18a4e4569a3fc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/CopyQuestionNode.md": {
+"si": 2621951,
+"hash": "89282a324c9a6862b1e187368945d9cf4f611100",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionFlowMap_Struct.md": {
+"si": 2621952,
+"hash": "5b573922d93526df5c533d2c9514e5d34e4e0980",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/NewQuestionFlowMap.md": {
+"si": 2621953,
+"hash": "ff6f9daa5f7a8dd7c7ad16afc1b700ab543ded7a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/ExpandQuestionFlowMap.md": {
+"si": 2621954,
+"hash": "14c6382a35e6a9750437f22d5845b80cb42b9706",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/DefrafmentQuestionFlowMap.md": {
+"si": 2621955,
+"hash": "cfd4e0cb2618f5bd4df9926174fe780e951da0ce",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/GetQuestionFlowMap.md": {
+"si": 2621956,
+"hash": "e80665a52f9d51a66f2b714cd56e7d0b089cd1e4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/ReadQuestionFlowMap.md": {
+"si": 2621957,
+"hash": "4045bc5762d8154ec6155aa887205956b26eebba",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/PutQuestionFlowMap.md": {
+"si": 2621958,
+"hash": "47435751e1b3ef91291b24885ebd5374fdb77413",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/BreakQuestionFlowMap.md": {
+"si": 2621959,
+"hash": "97c119358e4192d0704048c1f691f58fecd38743",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/TurnOrderToActiveQuestionFlowMap.md": {
+"si": 2621960,
+"hash": "8866d79927d12cf45dec1ca72a5040f1d950f8d1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/FirstTractableQuestionFlowMap.md": {
+"si": 2621961,
+"hash": "3a84ca80b788146669e94e373d85b25e6f0205fc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/FirstPendingQuestionFlowMap.md": {
+"si": 2621962,
+"hash": "6f46ecb856d5cd5f7a6f4cdfeb05499906d81329",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/FirstProcessedQuestionFlowMap.md": {
+"si": 2621963,
+"hash": "5367f9b8fc7f4013c505db728192f03c647e8742",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/NextQuestionFlowMapAddress.md": {
+"si": 2621964,
+"hash": "f0e715fefd183c331aad04bd5f75901e4783bd62",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/BackPushQuestionFlowMap.md": {
+"si": 2621965,
+"hash": "a2ca43a6895137a7d9d4bb45812ac3c080644946",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/LazyExpandQuestionFlowMap.md": {
+"si": 2621966,
+"hash": "eeba9258bc3cfce6152498123ae74a91c9af7da4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/ReplaceQuestionFlowMap.md": {
+"si": 2621967,
+"hash": "f98c6a47656cc3bdfda68023fcf35b06a444b4fc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionFlowMap_ReplacePackage.md": {
+"si": 2621968,
+"hash": "a308b987f1ffda700fa1409bb6c50786dfa2dacb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuestionFlowMapReplacePackage.md": {
+"si": 2621969,
+"hash": "5645b160c588689da5a7d51f02136e1e1cc4b549",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/ReleaseQuestionFlowMap.md": {
+"si": 2621970,
+"hash": "a7c977e9fee6f9e1bbe3363c8c27e5394d971e0e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/QuoteQuestionFlowMap.md": {
+"si": 2621971,
+"hash": "153cc9a96feb5356e3a7ab1aaa8e748dadf4f474",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/NewQuoteQuestionFlowMap.md": {
+"si": 2621972,
+"hash": "6593d7ba5fa75977b96c1684ed366a47e8144ca3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/ReleaseQuoteQuestionFlowMap.md": {
+"si": 2621973,
+"hash": "bdbff9604dfa0a4c9a2e57e4b26e77c36242db91",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/QuestionNode_Base/SetQuestionNodeSuperIndex.md": {
+"si": 2621974,
+"hash": "9d68e88765abcb97dc69b458631312f609d48283",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/ZeroPollingDriven/NewZeroPollingDrivenZero.md": {
+"si": 2621975,
+"hash": "a3d883163e944fd4e4714225d554b0af75b314e0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/ZeroPollingDriven/LoginEESMap.md": {
+"si": 2621976,
+"hash": "bad7101119e1c97ae8fed0b8c693eb4830067111",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Polling_Base-Project/ZeroPollingDriven/ZeroPollingDriven.md": {
+"si": 2621977,
+"hash": "58a09dace65a4fa28ac4bc0b9b2a34f653ee8cf0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Question_Answer-Project/Question_Answer-Project.md": {
+"si": 2621978,
+"hash": "085cdd08af9ffab431c60f15ad340ee744eb5fc1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Question_Answer-Project/Question_Answer.md": {
+"si": 2621979,
+"hash": "4758ea123cee18f2a5b60a9c8a11c1edf5c7ce30",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Question_Answer-Project/Q_A_Base/Q_A_Base.md": {
+"si": 2621980,
+"hash": "aa2f43edf0e130472cd8b0b41ef12251f6970c0f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Question_Answer-Project/Q_A_Base/RQSet.md": {
+"si": 2621981,
+"hash": "459fc9dfae31d3a310753e8c7d4ad2066490ef39",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Question_Answer-Project/Q_A_Base/SuperIndexToElementRQ.md": {
+"si": 2621982,
+"hash": "02f726bf1dbd272ffcdd3d7c4b57e3da055f6f46",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Question_Answer-Project/Q_A_Base/ElementNameToSuperIndexRQ.md": {
+"si": 2621983,
+"hash": "e86315a2c9d092396cf0400a9af9aee6a7279313",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/SandBox-Project/SandBox-Project.md": {
+"si": 2621984,
+"hash": "1e063ddd191452444c920c1bfbca44a4ac9162be",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution-Project.md": {
+"si": 2621985,
+"hash": "488369df1d43e3e75c8eec0646a9ee13d04b4fba",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution.md": {
+"si": 2621986,
+"hash": "39133d163ea525b04d1504ac7dc911682cc90752",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/AddressCreater_hcpp.md": {
+"si": 2621987,
+"hash": "86b773e97674c635bec6350fe001ad6b0ccb9513",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/AddressCreater.md": {
+"si": 2621988,
+"hash": "515d73bee5b4e11cdfe90ffe738515f18204fce3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/AddressCreaterManager_Struct.md": {
+"si": 2621989,
+"hash": "cb2b21692b64ded3f062ab01b247d35b69899c93",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/AddressCreaterManager.md": {
+"si": 2621990,
+"hash": "285792fa4407b499a55c540c0c957739852e754e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/NewAddressCreaterManager.md": {
+"si": 2621991,
+"hash": "7d23ed01dbcab4feb8143e11da729f9d32505e33",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/SetAddressCreaterManagerBaseAddress.md": {
+"si": 2621992,
+"hash": "5fe7a93db74a87591f48e2c3c8b467514db3e421",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/ReleaseAddressCreaterManager.md": {
+"si": 2621993,
+"hash": "925c84d9a338810de9c2ac73c36ab9fda0e7e7d6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/AddressCreater/NextAddressCreaterManager.md": {
+"si": 2621994,
+"hash": "4390a4559efb1d914f6d43ebc46ebf17078c936b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/InformationCreater/InformationCreater.md": {
+"si": 2621995,
+"hash": "bb0f88a43e3f6fd7ba7ee40eb3e963f2aaaf6576",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/Solution.md": {
+"si": 2621996,
+"hash": "86bd9e7acf2a416fb9db57884ee24482dc319465",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/Solution_Struct.md": {
+"si": 2621997,
+"hash": "5155a50fa8623c61afdd92e01691234bbc4cba34",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/SolutionStateCode.md": {
+"si": 2621998,
+"hash": "4b0637c06d2383d67cde4e1f58a5bdf6a545e9aa",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/SolutionSet.md": {
+"si": 2621999,
+"hash": "a7ff7552640f4a5d96b11135d05e4de8bca823a6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/NewSolution.md": {
+"si": 2622000,
+"hash": "70394fb886e5f863ebb3b9dba5b8baae8a8e4278",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/ReleaseSolution.md": {
+"si": 2622001,
+"hash": "a4524138fa668afb96a7e1874d9284d54a8542c5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/SolutionReplaceKRSQuestionFlowMap.md": {
+"si": 2622002,
+"hash": "0c0d2295db1dcbcc84be3fd04ef8cd1327ac2aa5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/KRSSolutionManager_Struct.md": {
+"si": 2622003,
+"hash": "6020b48ce020337738f5c6889fe4ffc033d10c57",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/KRSSolutionManager.md": {
+"si": 2622004,
+"hash": "5de10c42ab29c2df44ed75e38de828749081b294",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/NewKRSSolutionManager.md": {
+"si": 2622005,
+"hash": "a66e410dd02c2f92401760254b857606c445f77c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/ReadKRSSolutionManager.md": {
+"si": 2622006,
+"hash": "08bd0c78f4a859a34f46d3b4b530c0249c929892",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/LoginKRSSolutionManager.md": {
+"si": 2622007,
+"hash": "ddc7b33b185a6519a9734f668244cddfd639cf5c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/LogoutKRSSolutionManager.md": {
+"si": 2622008,
+"hash": "d325de0d3d3ca4a380e0638dd0d540bb869acd04",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/DefragmentKRSSolutionManager.md": {
+"si": 2622009,
+"hash": "c1f6c0e2279d66339ffa6b8b0e8475482fae064c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution/ReleaseKRSSolutionManager.md": {
+"si": 2622010,
+"hash": "d71fc72a3624ce8a82cce610c307e064e17298fa",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/Solution_Language.md": {
+"si": 2622011,
+"hash": "1ef68c2335d3ebc74f8e6e168262d315a45715a0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageTest.md": {
+"si": 2622012,
+"hash": "38d9c65c712549faea19a2fe6a86141128748ebd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageJumpSpace.md": {
+"si": 2622013,
+"hash": "7c699a4de227d754d6154dcab684a3d319e03f24",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageEOFTest.md": {
+"si": 2622014,
+"hash": "36291a6272d274f408bd24b7d2de2c4243c6da22",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageMapTest.md": {
+"si": 2622015,
+"hash": "9842247dc17b4c7cdf5cfcbb5d9c2afe3a34405c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageMapEndTest.md": {
+"si": 2622016,
+"hash": "d5e5513d268132b5ad32fcbcfe0793ee1b37efcf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/Serial_Parallel_State.md": {
+"si": 2622017,
+"hash": "74a3e40b404541a4c292758cea185d19bcec3b2e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageSerialParallelTest.md": {
+"si": 2622018,
+"hash": "5012993593dffe4b4c7e8993f63d934fc4a1c477",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageRecursionInformationTest.md": {
+"si": 2622019,
+"hash": "4689d0f8939852de4d9e2636de325c15735ad4fa",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/Node_State_Stream.md": {
+"si": 2622020,
+"hash": "5b240af375bc43a9c9e010703043e164d50fffc3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLangaugeNodeStateTest.md": {
+"si": 2622021,
+"hash": "76e45cb26cd3dd293d23dda72462ec794435690c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageSerialTest.md": {
+"si": 2622022,
+"hash": "000eb82185ada4ec3542db3a6a7941d5f29fb178",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageParallelTest.md": {
+"si": 2622023,
+"hash": "2bf623f59b17733489d80f23c090e4ce38a9300f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamSolutionLanguageParallelEndTest.md": {
+"si": 2622024,
+"hash": "d65c9c7a8e6ba9ad7178600b8e0435e26d7a1b03",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageNodeOrder_Struct.md": {
+"si": 2622025,
+"hash": "2d37b8b9be5cd66238f88680dafbf7e6ac6ac6d0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLangaugeNodeOrder.md": {
+"si": 2622026,
+"hash": "eb842d38b57b640675f9bff94fd0cdac8258ea3e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/NewSolutionLanguageNodeOrder.md": {
+"si": 2622027,
+"hash": "1a6771ebfc71cb991749022e7e9dd0cf741c1696",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/LoginSolutionLanguageNodeOrder.md": {
+"si": 2622028,
+"hash": "723ec160eca2b5b6fb89403e550bbbe466e5a488",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReadSolutionLanguageNodeOrder.md": {
+"si": 2622029,
+"hash": "3171fc0fd0ba0ecdbb14a21995d2d4be7f171060",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReleaseSolutionLanguageNodeOrder.md": {
+"si": 2622030,
+"hash": "4ae334496de65103ed39482eae3a0349de4c388c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageParameterDictionaries_Struct.md": {
+"si": 2622031,
+"hash": "7c2fc2d9abb3241cc1a6ab192872e61d6ddcf4fd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageParameterDictionaries.md": {
+"si": 2622032,
+"hash": "98e9e5fb24f1c82b81a2c143a97975f8397961a0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/NewSolutionLanguageParameterDictionaries.md": {
+"si": 2622033,
+"hash": "85fea2471af79e8597c9c89f79d42a898779de50",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/LoginSolutionLanguageParameterDictionaries.md": {
+"si": 2622034,
+"hash": "b28e420b87cffdbf550e5ae85786cef70a851fe6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SelectSolutionLanguageParameterDictionaries.md": {
+"si": 2622035,
+"hash": "82a4ae2c661015b4ba847ff04f1d0d83b8da2257",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/GetStateSolutionLanguageParameterDictionaries.md": {
+"si": 2622036,
+"hash": "d549c13f5b552484195829efa86d8c71cd8c2a41",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/PutStateSolutionLanguageParameterDictionaries.md": {
+"si": 2622037,
+"hash": "1265dcf1bd771d5c2b7a8a06b604e043cdd172b4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReadContextSolutionLanguageParameterDictionaries.md": {
+"si": 2622038,
+"hash": "983f4a6490710b71db753f757aac97cb001b8fd3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/GetContextSolutionLanguageParameterDictionaries.md": {
+"si": 2622039,
+"hash": "c748abbe542ed08c82aea1df8197e580f3513981",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/PutContextSolutionLanguageParameterDictionaries.md": {
+"si": 2622040,
+"hash": "c642518a85aca7af895aae73117deaef3a9dbbc2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReadSolutionLanguageParameterDictionariesInformation.md": {
+"si": 2622041,
+"hash": "c1294a266b84012c55c2526a3cf6b1b029e16d8b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/GetSolutionLangaugeParameterDictionariesInformation.md": {
+"si": 2622042,
+"hash": "61dfa7a997ab8e3d1c544567cf51e0a0943e2b25",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/PutSolutionLanguageParameterDictionariesInformation.md": {
+"si": 2622043,
+"hash": "94765645239a5946a9514e24c0a24b52a2df80a0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SortSolutionLanguageParameterDictionaries.md": {
+"si": 2622044,
+"hash": "facad982208c5080e17d206653d036c98e84edd5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/InformationConstructSolutionLanguageParameterDictionaries.md": {
+"si": 2622045,
+"hash": "0cd9152981cdc07489522588d60648b7f8bec922",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/CopySolutionLanguageParameterDictionaries.md": {
+"si": 2622046,
+"hash": "0842369da3bfa1b231b8e5854bed60274d585a71",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReleaseSolutionLanguageParameterDictionaries.md": {
+"si": 2622047,
+"hash": "eee0324525eef35d1ad8523715d70a60243d753e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageExplainManager_Struct.md": {
+"si": 2622048,
+"hash": "5c237b4c3ba96c5ce57014a3b0a915e7cdb27cff",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageExplainManagerSet.md": {
+"si": 2622049,
+"hash": "c9622493d2e90bc11c5e2549b4f5762b819365c9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/NewSolutionLanguageExplainManager.md": {
+"si": 2622050,
+"hash": "ce896dc0112094bff15373528eac84a09f842ddd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamConstructSolutionMap.md": {
+"si": 2622051,
+"hash": "3c44477630885d86a36969dfcf65fdfafde73e45",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamConstructSolutionRecursionInformation.md": {
+"si": 2622052,
+"hash": "0925a978cda5f87217ebbc1cbaa01e9b5518cc5a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamConstructSolutionNodeState.md": {
+"si": 2622053,
+"hash": "f6b65799f9dbd2d645accdec7ecf70fc992687c8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamConstructSolutionSerial.md": {
+"si": 2622054,
+"hash": "ab287b52660d92f83ae2dc3083fadf5acb778c88",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamConstructSolutionParallel.md": {
+"si": 2622055,
+"hash": "d6093b34e18dd1c069e4d85b7b60e96e35eb08fc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamConstructSolutionLanguagerExplainManagerMap.md": {
+"si": 2622056,
+"hash": "d1a17a7e0577fdc2ad629d9acde720fb10f12a97",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReleaseSolutionLanguageExplainManager.md": {
+"si": 2622057,
+"hash": "a16328df906a380a57d3cf0c7366f10c53bdebe5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DomainInformationTypeName.md": {
+"si": 2622058,
+"hash": "c0897f5d1f49c418fc0e46c7097df95b0a7fb2d4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DomainInformationLoginoutTypeName.md": {
+"si": 2622059,
+"hash": "07a97a6b49bdaa03c2a804d1975b0c0d15588b63",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamConstructSolutionInformation.md": {
+"si": 2622060,
+"hash": "259e33e3ae364d0d0af4b829ca71c5f98824eb59",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/RecursionTransformSolutionParameterInformation.md": {
+"si": 2622061,
+"hash": "dc52df8822a03bf23db5e1333221350bfcd91114",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/TransformSolutionParameterInformation.md": {
+"si": 2622062,
+"hash": "aadf7d09bd25a75e4dcdc4f73733a25dd1e801c5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReadBaseInformationSolutionLanguageParameterDictionaries.md": {
+"si": 2622063,
+"hash": "28a03ee3e0f6712bd3a2e95f450ae85ad31260fc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/GetBaseInformationSolutionLanguageParameterDictionaries.md": {
+"si": 2622064,
+"hash": "0ecad50d8d1213d3d88f85ca6471989b14b20056",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/PutBaseInformationSolutionLanguageParameterDictionaries.md": {
+"si": 2622065,
+"hash": "d47329714cf37b99b354175c9c6b83c7d35d411a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageNodeOrderMapInformationToData.md": {
+"si": 2622066,
+"hash": "cf700c9ad4dea0b41fd5f144d5047712dbbf34da",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DataConstructSolutionNodeOrderMapInformation.md": {
+"si": 2622067,
+"hash": "0818d8365a79c60f4c24defe2ae456e17039f773",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageNodeOrderInsideLinkToData.md": {
+"si": 2622068,
+"hash": "4a4995603a6a224a78d9a61ff60da6c333947118",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DataConstructSolutionLanguageNodeOrderInsideLink.md": {
+"si": 2622069,
+"hash": "da10279e6887049b4fea2369004eb4ac3a65888b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageNodeOrderStateToData.md": {
+"si": 2622070,
+"hash": "f0b2c082ae9e7c52020581a6f7ffff409a399d14",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/RecursionSolutionLanguageNodeOrderParameterDataLengthCalculate.md": {
+"si": 2622071,
+"hash": "cb66186ce50e6bee71b3cccbaf8bb1db3b3ac6a9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DataConstructSolutionLanguageNodeOrderState.md": {
+"si": 2622072,
+"hash": "939f5df25324a1eaea0d3a1ce3df83fb1d32845d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/RecursionSolutionLanguageNodeOrderParameterToData.md": {
+"si": 2622073,
+"hash": "0d455efc3814bc177e2ef4064e26f852593cd37d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/RecursionDataConstructSolutionLanguageNodeOrderParameter.md": {
+"si": 2622074,
+"hash": "76069eb8f4bfdf93c4cd9fd6cc3ce8c4960a694f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageNodeOrderDomainParameterToData.md": {
+"si": 2622075,
+"hash": "fd2745d1b41ebebf8d713ac0e22b4aa1e862d792",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DataConstructSolutionLanguageNodeOrderDomainParameter.md": {
+"si": 2622076,
+"hash": "fcd7c8bee4bbd216294aaf9a79ea57eee0217580",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageParameterDictionariesToData.md": {
+"si": 2622077,
+"hash": "35ca9dcd39ff8d6ff1ae2968cb54d1908d8458d3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageExplainManagerConstructContextDictionaries.md": {
+"si": 2622078,
+"hash": "c65220abc806de1130ed556138013a82f9566901",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageContextDictionariesToData.md": {
+"si": 2622079,
+"hash": "6a78d3c5d6d1766a33ee33e9a2fece187c2e3a65",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageExplainManagerConstructLoginOutDictionaries.md": {
+"si": 2622080,
+"hash": "7e1451bb9d3eb670798d89766dcee0529648d205",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/LoginOutInformationDictionariesToData.md": {
+"si": 2622081,
+"hash": "9980e90db2b0ba7f02171fe1b16585924fcb194d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/IntentionalityObjectConstructSolutionLanguageExplainManager.md": {
+"si": 2622082,
+"hash": "ca6d9963b3e931575c4e63f6a9e88c8843c0eebc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ContextInformationTypeName.md": {
+"si": 2622083,
+"hash": "4208fd5da2826ecdb018d924144c7c5b9b0d8fe4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageContextDictionaries_Struct.md": {
+"si": 2622084,
+"hash": "b246a69c202e9ae7bf7a5b918d61004e2d400f2b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SolutionLanguageContextDictionaries.md": {
+"si": 2622085,
+"hash": "d74a515db7eedba277bf9b93548d365d036df387",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/NewSolutionLanguageContextDictionaries.md": {
+"si": 2622086,
+"hash": "c65310c135718026cb000eb2b441421965db44f3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SelectSolutionLanguageContextDictionaries.md": {
+"si": 2622087,
+"hash": "742671fff87456bf6b1cd95f768af8fcb8beca5c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/LoginSolutionLanguageContextDictionaries.md": {
+"si": 2622088,
+"hash": "fd0e3313fee13b3c168c27c15f16201d2b592de5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/LogoutSolutionLanguageContextDictionaries.md": {
+"si": 2622089,
+"hash": "8bc6cc32997473ff7456664c3fbd80f20d4c59a6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/SortSolutionLanguageContextDictionaries.md": {
+"si": 2622090,
+"hash": "5aae613bad9a2ea4134a8f24f71fc84a35b02fde",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/FstreamReadSolutionLanguageContextDictionaries.md": {
+"si": 2622091,
+"hash": "2c7a087a236f01a9ab18190f7700b91fb5f9b0ab",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DataConstructSolutionLanguageContextDictionaries.md": {
+"si": 2622092,
+"hash": "c0fb49045a4193dbb4ba022360060ff4b74467ad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/CopySolutionLanguageContextDictionaries.md": {
+"si": 2622093,
+"hash": "4968a9dabc1128c20c6787a83fb99b83803d9916",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReleaseSolutionLanguageContextDictionaries.md": {
+"si": 2622094,
+"hash": "89bc392b5d1e72b5cf014b4aff384c56e9991d03",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/LoginOutInformationDictionaries_Struct.md": {
+"si": 2622095,
+"hash": "da1da4ed254d0e90301a251f9f46313f096bf5a2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/LoginOutInformationDictionaries.md": {
+"si": 2622096,
+"hash": "b36cf744a00bd433a775b1c13e72120ec039a342",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/NewLoginOutInformationDictionaries.md": {
+"si": 2622097,
+"hash": "e39c1ffbaef41fc0f55bb0941924b02db26ffc77",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/ReleaseLoginOutInformationDictionaries.md": {
+"si": 2622098,
+"hash": "e80dd8385fc59021954fe89eeea658eac2d53963",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/DataConstructLoginOutInformationDictionaries.md": {
+"si": 2622099,
+"hash": "a1a0fa59567044bef3140b1d8203efc90f4be6b7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language/CopyLoginOutInformationDictionaries.md": {
+"si": 2622100,
+"hash": "06277b7681c140ea593b890293d07998e96f54af",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/Solution_Manager.md": {
+"si": 2622101,
+"hash": "c929b6a6d3d934886a6a573bfd15f549e825bd5c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionInformationManager_Struct.md": {
+"si": 2622102,
+"hash": "20d870d21f32ee8a04526d31b9e05a9fbd64e90a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionInformationManager.md": {
+"si": 2622103,
+"hash": "8edb679b6367003aea21f1f063fb53d7aa831007",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/NewSolutionInformationManager.md": {
+"si": 2622104,
+"hash": "8f310308a57e4ce21923a7fe421e0b2533401675",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SetSolutionInformationManagerSuperIndex.md": {
+"si": 2622105,
+"hash": "ae8d0eae941ee93b2cea2eefc6db6d7c796a42c6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/GetSolutionInformationManagerSuperIndex.md": {
+"si": 2622106,
+"hash": "27747409e19a9e533b9e3826098be6b573289edc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/UpdateSolutionInformationManager.md": {
+"si": 2622107,
+"hash": "97a505a8b15de65467e6f2db53f13ca4bb97afa3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/ReleaseSolutionInformationManger.md": {
+"si": 2622108,
+"hash": "10fa753f205ad4e5473abe333ba19fd220081d9b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionInformationDictionaries_Struct.md": {
+"si": 2622109,
+"hash": "5520c4f91a580bbdf11156a246b0ae00691d4fbe",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionInformationDictionaries.md": {
+"si": 2622110,
+"hash": "b10d178298214b984d9b8d4bf7cd9d963f084260",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/NewSolutionInformationDictionaries.md": {
+"si": 2622111,
+"hash": "b62d7c17643fa62c6457ddb4a4685fe8aff4aa4f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SelectSolutionInformationDictionaries.md": {
+"si": 2622112,
+"hash": "1554135be6c52ca6c015441dd66fcb5fc73bd398",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/LoginSolutionInformationDictionaries.md": {
+"si": 2622113,
+"hash": "45fd1dc365ff42c34500adeb108d4dab6ab6f351",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/LogoutSolutionInformationDictionaries.md": {
+"si": 2622114,
+"hash": "1a24ffbad2fc79008aa22a8debe36c827447c31b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SortSolutionInformationDictionaries.md": {
+"si": 2622115,
+"hash": "c452abb7ac8971cd521a81deb33fc1368a03636e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionInformationDictionariesToData.md": {
+"si": 2622116,
+"hash": "b2de605975c0088515cb754ff830aed2ee91fd5d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/DataConstrcutSolutionInformationDictionaries.md": {
+"si": 2622117,
+"hash": "fd483f3a2dd9b15e0b3a278b3395367cf1f878a7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/ReleaseSolutionInformationDictionaries.md": {
+"si": 2622118,
+"hash": "f0bfa0383487b979258597b1a89a0e1d2f363f81",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionLanguageExplainManagerDictionaries_Struct.md": {
+"si": 2622119,
+"hash": "f844168649494c745ba7b16333d462fe694f00f4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionLanguageExpalinManagerDictionaries.md": {
+"si": 2622120,
+"hash": "e2a17e2233ff0728bb918c3df4912b973002b57f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/NewSolutionLanguageExplainManagerDictionaries.md": {
+"si": 2622121,
+"hash": "92f352dc5a128d6c9916956a7bcab877846c13cf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionInfomrationDictionariesConstructSolutionLanguageExplainManagerDictionaries.md": {
+"si": 2622122,
+"hash": "c6ce635faf54b0a3469014733ac30bd28dee9de9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SelectSolutionLanguageExplainManagerDictionaries.md": {
+"si": 2622123,
+"hash": "4fd35c10d09be04e98b450d49afa2fb2a2c80bbf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/ReadSolutionLanguageExplainManagerDictionaries.md": {
+"si": 2622124,
+"hash": "4e6a3e8b72dc099635c26ef71e5c682e0cca4774",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/GetSolutionLanguageExplainManagerDictionaries.md": {
+"si": 2622125,
+"hash": "c3d616485308a6bf3d12549a40fb65b3cf6427c9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/PutSolutionLanguageExplainManagerDictionaries.md": {
+"si": 2622126,
+"hash": "08457ef68cacaa541583c889b8a3964986b8424c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/ReleaseSolutionLanguageExplainManagerDictionaries.md": {
+"si": 2622127,
+"hash": "e06d8230becf6dab680292d91c22131728073d4b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionDictionariesManager_Struct.md": {
+"si": 2622128,
+"hash": "65965460c786a9b08dc76316772395243f3a2c48",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SolutionDictionariesManager.md": {
+"si": 2622129,
+"hash": "c8b6687d7455d3313defb070e22c98441447f911",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/NewSolutionDictionariesManager.md": {
+"si": 2622130,
+"hash": "d5ad7b02028c7660c48735108ca5bd2191ec8c97",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SelectSolutionDictionariesManager.md": {
+"si": 2622131,
+"hash": "bde2fa074860bee73d4be6b8884a512045f72165",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/ReadSolutionDictionariesManagerDictionaries.md": {
+"si": 2622132,
+"hash": "e6eaa1053434d764279fc717d5e5344b89c9b574",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/GetSolutionDictionariesManagerDictionaries.md": {
+"si": 2622133,
+"hash": "4bd3dfc2f0934fe1e7f43b9629ff90c6d21e78ec",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/PutSolutionDictionariesManagerDictionaries.md": {
+"si": 2622134,
+"hash": "327966333eda8969be0af1505868a8dd2a218c6e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/ReadSolutionDictionariesManagerSolutionManager.md": {
+"si": 2622135,
+"hash": "5b3e812ef38ac786378d252e76cd098bc48a3d92",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/GetSolutionDictionariesManagerSolutionManager.md": {
+"si": 2622136,
+"hash": "11ed7c4f594be59bcbb7f1a4fb00a91f27972977",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/PutSolutionDictionariesManagerSolutionManager.md": {
+"si": 2622137,
+"hash": "13c814b312511b69610db02489a5721604a9dbbd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/LoginSolutionDictionariesManager.md": {
+"si": 2622138,
+"hash": "c9c6c9368ed262a0874be7af59e939de34484028",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/LogoutSolutionDictionariesManager.md": {
+"si": 2622139,
+"hash": "8b430ede6a62145fba414366950c938ea6b6c7a2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/SortSolutionDictionariesManager.md": {
+"si": 2622140,
+"hash": "39935e8eaaf6ac3ee110b150bc0ef780ce9f90fe",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/DefragmentSolutionDictionariesManager.md": {
+"si": 2622141,
+"hash": "e8d4bcdba60b2f62889f0862ee291d8ff8efb482",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/RetainSolutionDictionariesManager.md": {
+"si": 2622142,
+"hash": "a1e2bd655606087110cb3499adc6e7cf361daa73",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Manager/ReleaseSolutionDictionariesManager.md": {
+"si": 2622143,
+"hash": "86b057d8bf96805e9ccf4395557976532ec5a892",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/SolutionFactory_MD.md": {
+"si": 2622144,
+"hash": "4570c3621fe35f29779f77c1e6780b1462ecd506",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/SolutionFactory_Struct.md": {
+"si": 2622145,
+"hash": "07e4d00ca434aff3119dadae8c2eba860ff1c87c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/SolutionFactory.md": {
+"si": 2622146,
+"hash": "e1dccafb3c675b3191dc993b3fd8241b9d8d2483",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/NewSolutionFactory.md": {
+"si": 2622147,
+"hash": "7cf809f1eb93c9b36dfdee7984fa170f348fc73d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/SetSolutionFactorySolutionInformation.md": {
+"si": 2622148,
+"hash": "8ace65df77f9edfcdeff143ba3f597678d4944f1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/SetSolutionFactoryMatchMap.md": {
+"si": 2622149,
+"hash": "555b741057f0c3581b6da44a5751cb7b3f749252",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/GetSolutionFactoryMatchMap.md": {
+"si": 2622150,
+"hash": "92138b95455209a07f951c7cae56038563a57806",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/SetSolutionFactoryInformationCreaterSuperIndex.md": {
+"si": 2622151,
+"hash": "4b60df69f069a3cd2707f38119839bc91d755ef1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/SolutionFatcory/ReleaseSolutionFactory.md": {
+"si": 2622152,
+"hash": "d0d70348a2e4c0268dae33fcf778a0ee81e287ad",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language_Syntax/Solution_Language_Syntax.md": {
+"si": 2622153,
+"hash": "eae84f05159a0aef022dabcd45ad25e142b36513",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language_Syntax/Language_Syntax.md": {
+"si": 2622154,
+"hash": "3e71fa9e6aa4ec6d4c3c3f74f36b349eb98549b4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Solution-Project/Solution_Language_Syntax/Parameter_Syntax.md": {
+"si": 2622155,
+"hash": "af8d0cbd61439ad1c52282ca697984b827495177",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base-Project.md": {
+"si": 2622156,
+"hash": "83180731785ca93c89d67b1e20eb83831f0ef862",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base.md": {
+"si": 2622157,
+"hash": "f9ad6dd1ca6f95fdec4cf132f7b9d59c98373644",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/Thread_Base.md": {
+"si": 2622158,
+"hash": "9fe40d4a70d436eebb6aa294a51b7902ffc90b5d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/ThreadSet.md": {
+"si": 2622159,
+"hash": "56ec560ee0acea880e39f50bf56dd072a6e6144b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/ThreadFunction.md": {
+"si": 2622160,
+"hash": "56082a3ef54225f7e29cce165d195027eae74224",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/NewAndActiveThread.md": {
+"si": 2622161,
+"hash": "f3742881fe72116b3a2c9a470f13506aaeaf58f1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/ThreadComplateTest.md": {
+"si": 2622162,
+"hash": "00edb01e96247cb191ebeb2e7011d226d500bf86",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/ThreadComplate.md": {
+"si": 2622163,
+"hash": "8f4e534c517af0e7a587e8fcc25bce673f364aa4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/LoginThreadMap.md": {
+"si": 2622164,
+"hash": "ab2221f1f57de3a0a0b647f1ef130cdabe4417ea",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Thread_Base-Project/Thread_Base/Thread_Base_Case.md": {
+"si": 2622165,
+"hash": "e2a33a8e628ec7c114e79c47fb293b6f46f951cf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/E_S_M-Project.md": {
+"si": 2622166,
+"hash": "f3850b7d0609d5a3f74862e306d2d9edfa48a48b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/E_S_M.md": {
+"si": 2622167,
+"hash": "d02bc2403d3d481ca4428844b048ca4e47da1613",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/E_S_M/E_S_M.md": {
+"si": 2622168,
+"hash": "4abe7c6c8b5c929c49675d556d248fd097dd343f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/E_S_M/Element.md": {
+"si": 2622169,
+"hash": "df0580d1c0e976e0ef130d9c5a409864a2ff0019",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/E_S_M/Set.md": {
+"si": 2622170,
+"hash": "7f0fb4111c9e045c7cd0a45b1103b86e2c052759",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/E_S_M/Map.md": {
+"si": 2622171,
+"hash": "4f1f8ce730a7c312a87cd38ab990820b2b5bfa50",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/E_S_M/E_S_M_Construct_And_Use.md": {
+"si": 2622172,
+"hash": "df185cc56ca49fe24c99d883351fa4df45a1b145",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ESM_Base.md": {
+"si": 2622173,
+"hash": "e29cb320ff3a1c9199b8d989e2c9d8ab4a18531e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UINT_MAX.md": {
+"si": 2622174,
+"hash": "2d7e5db9528ff5c54ec3493ef2acb46d826593be",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetEleOrder.md": {
+"si": 2622175,
+"hash": "5bdad1cd3e6c70b8d97d6a8f3db94687439703d1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/EmptyElement.md": {
+"si": 2622176,
+"hash": "48c1a4ef5cb2f9fa34efa266bc330fcd4c2f814c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetSetElement.md": {
+"si": 2622177,
+"hash": "dd00ab6ca76f1ed7a6e0abb34613d435fbb29aa9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/SetSet.md": {
+"si": 2622178,
+"hash": "6844b2a54a25ec2c82819d7eae7148099b78ae64",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetMapElement.md": {
+"si": 2622179,
+"hash": "9c6182da6c8eb1ea0b410f649c0705c713687efd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/MapSet.md": {
+"si": 2622180,
+"hash": "c6d9382b0f45fcca463c2fc7d56a12d0ec9db48d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UniversalSet.md": {
+"si": 2622181,
+"hash": "6ad81bdef192a11815de0e1b20eead2e9231582b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/NullSet.md": {
+"si": 2622182,
+"hash": "83a05b4bba29451f726dfbe552969c89598b19a1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/NullElementSet.md": {
+"si": 2622183,
+"hash": "c7c64b3ee5f9a447a654623c92d24d8247184afc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/OrderedPairSet.md": {
+"si": 2622184,
+"hash": "564671bc2e8f1ecc2206427d9a7beabf7370212b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/NewOrderedPair.md": {
+"si": 2622185,
+"hash": "a46d36ad5f4f0f3b4470008e23d49e791e099ced",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/CopyOrderedPair.md": {
+"si": 2622186,
+"hash": "d25b6e8f7fa7b384eb01865c8c9cf1e23c9881de",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/PutPairFirstElement.md": {
+"si": 2622187,
+"hash": "cb523fad4a5babc3d2e323fbc538fa2f4f81eed9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/PutPairSecoundElement.md": {
+"si": 2622188,
+"hash": "453952357f2cf2b862459e530cd3320704c37ac4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetPairFirstElement.md": {
+"si": 2622189,
+"hash": "973111f98b50b7e10183c110d362d88980152058",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetPairSecoundElement.md": {
+"si": 2622190,
+"hash": "cfb0d48a03b79ec68d9dfe339959d212d819cc17",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UIntSet.md": {
+"si": 2622191,
+"hash": "e58f5cbe36cd6dedfd4350859c2c980833170b98",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/NewUIntElement.md": {
+"si": 2622192,
+"hash": "d80137ff84068725aa06674313b7f47da1b530dc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetUIntElement.md": {
+"si": 2622193,
+"hash": "95b434b0e498f3b7a816c0809a8ccc7473148ca5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UIntSuccess.md": {
+"si": 2622194,
+"hash": "30d2655b72e5383100806a7e9328ee8f73481ca5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ResizeElement.md": {
+"si": 2622195,
+"hash": "79bf0090b20b5929ced6f32072d7ef9074a4cdcf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ReleaseElement.md": {
+"si": 2622196,
+"hash": "cd9c6d2d570b94a70262a3d867ba2fe3e2a8ae41",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ZeroElement.md": {
+"si": 2622197,
+"hash": "d13ad30fe8a00f34d665f0076efc5570f7de0fc3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/CopyElement.md": {
+"si": 2622198,
+"hash": "623d99c30998aafe41fae4dc5e08334497c8b569",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/SwapElement.md": {
+"si": 2622199,
+"hash": "7d521c9f9da8ae551c7f2f568e1d6ddd103fa864",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/CareElement.md": {
+"si": 2622200,
+"hash": "9e186f43468a5ec77f62c2e5268c7934f150a017",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ActiveMapSet.md": {
+"si": 2622201,
+"hash": "c0e89afbd742948599954ef5cd4fd8633c7dc6a2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ActiveMapExecute.md": {
+"si": 2622202,
+"hash": "bc3f7ac7774685fc71a81d1437836d816d4770d4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/NewActiveMap.md": {
+"si": 2622203,
+"hash": "fee4befe105e46dc0c52ec520f8bba0637f8a009",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetCharElement.md": {
+"si": 2622204,
+"hash": "f329d982965c7f3b7cf3246952a610c9abddad4f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/CharSet.md": {
+"si": 2622205,
+"hash": "648daeb47f190e91d0a8b94a4d94984daaa755ae",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/NewCharElement.md": {
+"si": 2622206,
+"hash": "54533ffa8e963fe6c49bb86ad700c9f0ec213eb9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/CharZero.md": {
+"si": 2622207,
+"hash": "d8da15670dcf7cb7d56198ef53a34a2a109abeeb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/CharNext.md": {
+"si": 2622208,
+"hash": "9c410ac77782dfc164aa83c2b425b3080d0a95c6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ElementOrderSet.md": {
+"si": 2622209,
+"hash": "2590183da591f513f4ab46d9e8358498aef5044d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ElementOrderation.md": {
+"si": 2622210,
+"hash": "a886d3c64e6d2bd8dfca7a57bfa99abd338a8839",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ElementOrderMerge.md": {
+"si": 2622211,
+"hash": "e0a1854508566906b5cd2c1f19eb5b2c71194769",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UIntGetElementOrder.md": {
+"si": 2622212,
+"hash": "4c5723e8c1118696d956e173bc4d39a12b295ca0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UIntNewElementOrder.md": {
+"si": 2622213,
+"hash": "74fce4681867373f80aaae24eadc518cdf035aec",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UIntGetQuoteElementOrder.md": {
+"si": 2622214,
+"hash": "cca5ac6ab73caba60ce1e9b874808b13a9427f6c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/UIntPutElementOrder.md": {
+"si": 2622215,
+"hash": "90dbb03929d20fb4762b2ec5912bc34a0891bb4a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetBoolElement.md": {
+"si": 2622216,
+"hash": "c19440e1a2d24ddcecff518d82b83f65e1849da3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/BoolSet.md": {
+"si": 2622217,
+"hash": "0f730f00a885478288040ef976d0f11541cb4e86",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/NewBoolElement.md": {
+"si": 2622218,
+"hash": "5341b0ea3796cd05379966ba7b65c54b912a9aa3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ElementEqual.md": {
+"si": 2622219,
+"hash": "fee34a6ee7b35b3a7e9d7b687a85cde2caac5981",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/EmptyMap.md": {
+"si": 2622220,
+"hash": "0bff1ab0013861264a94d3cde4b91a5ee53e3672",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/GetEleOrderSize.md": {
+"si": 2622221,
+"hash": "7f2a6b8ebe3a8857ead90bf55c3d47ea60d5d441",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/ElementOrder_Case.md": {
+"si": 2622222,
+"hash": "18da94914fc6cf8abd0db33a28e682d0f35a322a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/Element_Advance_Case.md": {
+"si": 2622223,
+"hash": "c64aa4aa8087f160a1554725ed6d30909e23ba76",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/QuoteElement.md": {
+"si": 2622224,
+"hash": "13c247acf9d9ace69685e10e6eb2de6b8aa3798d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/ESM_Base/Active_Map_Use_Case.md": {
+"si": 2622225,
+"hash": "e7708742392fbe3c0ac7472ed45a4eb30d333378",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/Exception.md": {
+"si": 2622226,
+"hash": "a1e0680c2b095bf69405e72c65a7a7267e127755",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionSet.md": {
+"si": 2622227,
+"hash": "99a14fb1e3c9a0513d68604258b01d8c2ff11286",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ThrowException.md": {
+"si": 2622228,
+"hash": "b91d9c07f3ff9ea2cdf4f68a026ca6d138016e54",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ThrowSuccess.md": {
+"si": 2622229,
+"hash": "def83dd98643e57cda302222b3bfc50ea9d36f5a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionSuccessTest.md": {
+"si": 2622230,
+"hash": "a4073fac36c06b0dd6154566d0e48a360dd49c0a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/ExceptionCode.md": {
+"si": 2622231,
+"hash": "2d2353554985a61bd3a71fbdcf7578afce3a4b28",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/Success.md": {
+"si": 2622232,
+"hash": "283cb844c62680796bd2b0b421184d7ab4007958",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/MemoryOut.md": {
+"si": 2622233,
+"hash": "856474512591f02b80cefb112496d33f17bef699",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/MapError.md": {
+"si": 2622234,
+"hash": "a483e51f6173f8c6f2500828bbac33adf876c7f4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/OrderEmpty.md": {
+"si": 2622235,
+"hash": "731efea8d997744e6bb17ebf5ddbcccf7938c3bb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/RezeroElement.md": {
+"si": 2622236,
+"hash": "ef72499d2830693519cc50d79497a2973f92977d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/OrderOut.md": {
+"si": 2622237,
+"hash": "e519d2033bb9542f12d54986422cf2acdc38bd93",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/ExceptionException.md": {
+"si": 2622238,
+"hash": "c0f5f65eb3521f71d0cbac806581102e63852e6c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/ExcProException.md": {
+"si": 2622239,
+"hash": "805d194b38446d605cff4a4460c886958137a824",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/TestException.md": {
+"si": 2622240,
+"hash": "31ef540e9bae39cc2a60abb496f6d7bf1ad90da4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/InitException.md": {
+"si": 2622241,
+"hash": "2d1dac824db2c557c12a666f8bbcef04bb174b66",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/CallException.md": {
+"si": 2622242,
+"hash": "f4e1bec443a2681c4bccc6029efe182b0f9055b6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/SelectFailException.md": {
+"si": 2622243,
+"hash": "dc4f0b1267c898b4a9f0933a3b3226b14257482f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/E_S_M-Project/Exception/ExceptionCode/ZeroDivision.md": {
+"si": 2622244,
+"hash": "aabf2ada9c446bb9dc523c01931eee146e4f5c67",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/KRS_Lib.md": {
+"si": 2622245,
+"hash": "ab58a51415b78fa88aab9699e0d161d4cc7926ac",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/KRS_Lib-Project.md": {
+"si": 2622246,
+"hash": "327f0dda6b79d9d06ec42dff9ad313a745af5d76",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRS_Manager.md": {
+"si": 2622247,
+"hash": "44c755e186eb2e331d855402234fc320c9f0c969",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSManager.md": {
+"si": 2622248,
+"hash": "8be0f3c0662774a2efce125e7277268161eae91f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSObject.md": {
+"si": 2622249,
+"hash": "db4bff4a74f15d23d3dc4498f8b78081c8cec338",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/NewCoreKRSManager.md": {
+"si": 2622250,
+"hash": "ac2b005840bb36e066f1fa9de8ad67921bc7dc5c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/NewCoreKRSObject.md": {
+"si": 2622251,
+"hash": "35fff8ffe5c5a922e79bea1e95483bac1006939d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReleaseCoreKRSObject.md": {
+"si": 2622252,
+"hash": "a4619ce2031f88138ef6593f6e8121268b7a5e9b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReleaseCoreKRSManager.md": {
+"si": 2622253,
+"hash": "e4e28299ebe9d7a7efafd287aed904b3bd6322d3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetCoreKRSObjectSuperIndex.md": {
+"si": 2622254,
+"hash": "0cca66305012c77b56bc872bdf77b202b8f2c0ee",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetCoreKRSObjectSubEES.md": {
+"si": 2622255,
+"hash": "ee91483bd4e73ef54dd9109a16262ac1974e10c4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSObjectSubEES.md": {
+"si": 2622256,
+"hash": "3af0825fc59fe80ccd72f810e118b776d74a2d7e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetLoginSuperIndexCoreKRSObject.md": {
+"si": 2622257,
+"hash": "b0926801e719badbc1594cb9f4f34012cf846320",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadLoginSuperIndexCoreKRSObject.md": {
+"si": 2622258,
+"hash": "aeae355a977fcde82eaf8bac58400fef089bd5be",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetLogoutSuperIndexCoreKRSObject.md": {
+"si": 2622259,
+"hash": "10cd17d3e40ed19a1293e44aabbbcd1a1ee320d5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadLogoutSuperIndexCoreKRSObject.md": {
+"si": 2622260,
+"hash": "08ac1940538399b059cc0342c93c1d3bc9448579",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LoginCoreKRSManager.md": {
+"si": 2622261,
+"hash": "0ffe071732ea989af6674cc905e617b6092ea5e1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LogoutCoreKRSManager.md": {
+"si": 2622262,
+"hash": "a88fef904914f97b12a5ef09e46344964a028a17",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SelectCoreKRSManager.md": {
+"si": 2622263,
+"hash": "eeee194b866905d54841293e10c6f811e4686fa4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSDictionaries_Struct.md": {
+"si": 2622264,
+"hash": "d46237ceb028354cae456e08da1cf1b50ad25c7b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSDictionaries.md": {
+"si": 2622265,
+"hash": "d60dc75c275685bfa60e38794be04ccefa1c616d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/NewCoreKRSDictionaries.md": {
+"si": 2622266,
+"hash": "5eec6162ab55ed610308a44ce344a822f5c6c604",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LoginCoreKRSDictionaries.md": {
+"si": 2622267,
+"hash": "66f9e4c8ce251bbd2f29b44557d2e56df44524a2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LogoutCoreKRSDictionaries.md": {
+"si": 2622268,
+"hash": "c162c5404f9a1d8fe082c8c3299ee057b14f7251",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSObject_Struct.md": {
+"si": 2622269,
+"hash": "6c0044535f693becc3044d7de1daa47f7abcf709",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/DefragmentCoreKRSDictionaries.md": {
+"si": 2622270,
+"hash": "ff7cf0be5e9f7d443b36680289ad8edb86f9f4d5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SortCoreKRSDictionaries.md": {
+"si": 2622271,
+"hash": "6e9656bf1e73a9b4e1668fac96eb46458490866f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSDictionariesToData.md": {
+"si": 2622272,
+"hash": "e6677c1fab94f580aadf03f61f6050e791e4fd82",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/DataToCoreKRSDictionaries.md": {
+"si": 2622273,
+"hash": "9ab4ea1b67571675855aa544511eca6bde6b88eb",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReleaseCoreDictionaries.md": {
+"si": 2622274,
+"hash": "570959967db0e0bf08d0ded03db4262a2f2178d6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetCoreKRSObjectDll.md": {
+"si": 2622275,
+"hash": "83845901865aa14556428ac84bbb867909c50abc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/GetCoreKRSObjectDll.md": {
+"si": 2622276,
+"hash": "2f7921d29fc1158d400ec513ea139b478d9e935d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSObjectDictionaries.md": {
+"si": 2622277,
+"hash": "69852d691a1bb23393434199a4ffda9638d0cf73",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetCoreKRSObjectDictionaries.md": {
+"si": 2622278,
+"hash": "7a5cd722dbf684da0d1d26ebb01c4e85323bef3c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSSymbolTable_Struct.md": {
+"si": 2622279,
+"hash": "1c5980cbca174899645ca44b77e94085ffe6d8d5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSSymbolTable.md": {
+"si": 2622280,
+"hash": "7798c12b571693c0238cb388665d570d83423e09",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSSymbolTable_Case.md": {
+"si": 2622281,
+"hash": "c5556300c053dc894c58ac74ee0173d0f096cc97",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/NewCoreKRSSymbolTable.md": {
+"si": 2622282,
+"hash": "bee0f7b8a9b5018a453ae679cdd208904da11f4a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/GetCoreKRSSymbolTableDll.md": {
+"si": 2622283,
+"hash": "2b153d730950d501b8afdf0e40fdd5c125d9b732",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetCoreKRSSymbolTableDll.md": {
+"si": 2622284,
+"hash": "e5775f144617da9430982c3d0b7dd9b9d50e346e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LoginCoreKRSSymbolTable.md": {
+"si": 2622285,
+"hash": "1fdf3264a64772795c9f84c0db92214392fa501f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSManager_Struct.md": {
+"si": 2622286,
+"hash": "ce9af2ce254b82483a614035e084ef0b45c35531",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LogoutCoreKRSSymbolTable.md": {
+"si": 2622287,
+"hash": "b80bba460bd36f0d21e74f09b954d496d9504868",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SelectCoreKRSSymbolTable.md": {
+"si": 2622288,
+"hash": "a595fc77c64bd23d0eaacff6cbdf723d4186c27a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSSymbolTableElement.md": {
+"si": 2622289,
+"hash": "d84892d0e5019889eda1cba212822aefc4bb6e8b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSSymbolTableCategory.md": {
+"si": 2622290,
+"hash": "a161213722778d0f24c2569aec25f24b063f0e0f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSSymbolTableState.md": {
+"si": 2622291,
+"hash": "c9c55975bac9ddc58893302e83bec00c5b01c97c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SortCoreKRSManager.md": {
+"si": 2622292,
+"hash": "af0cdaffaeff0bd9405a5d02ab35922b7af39432",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/DefragmentCoreKRSManager.md": {
+"si": 2622293,
+"hash": "8cc82d76eb8fd660b9723dc363ad7ed40c47f299",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SetCoreKRSSymbolTableState.md": {
+"si": 2622294,
+"hash": "4fcb4f8bdb4737b786bb934e067d00d746b18d2e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SortCoreKRSSymbolTable.md": {
+"si": 2622295,
+"hash": "7f7e97cd67475bb9f9368df32877a063a23d0130",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ResolveCoreKRSSymbolTable.md": {
+"si": 2622296,
+"hash": "2a88a72dd1e62aff16cd246f5f5657b823a5771b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/DefragmentCoreKRSSymbolTable.md": {
+"si": 2622297,
+"hash": "31b1deed151af5268abadfcbce6d6b2f77fa0979",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ConstructCoreKRSSymbolTable.md": {
+"si": 2622298,
+"hash": "57916665d9bc3c3d7930ae95434dd189efe2d2d3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSSymbolTableToData.md": {
+"si": 2622299,
+"hash": "e0c8dcdbf82a441b43ba284f5cd04a41f18b2047",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReleaseCoreKRSSymbolTable.md": {
+"si": 2622300,
+"hash": "f54a8a6a533c838a9efd8fd1841a07561cf8a47c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/DataToCoreKRSSymbolTable.md": {
+"si": 2622301,
+"hash": "a7c0c8ff8ef5979aa5dbc2be22ef1df3e7d0b205",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/DictionariesConstructCoreKRSManager.md": {
+"si": 2622302,
+"hash": "63d329ef10f2b8fdcff29db00dac02f81bce7ae1",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSManagerDll.md": {
+"si": 2622303,
+"hash": "0be5502f1afe90952ea0730b0b5cf9bea75f01aa",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/GetCoreKRSManagerDll.md": {
+"si": 2622304,
+"hash": "b5003f74e95812e1e88c06dd357c1ce87989021e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/PutCoreKRSManagerDll.md": {
+"si": 2622305,
+"hash": "bdb8ee950833ef821d92738625c4581f866f549a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSManagerUMap.md": {
+"si": 2622306,
+"hash": "da75d924c4725ed91d39cbe8aad6afb5c86720d6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/GetCoreKRSManagerUMap.md": {
+"si": 2622307,
+"hash": "1e0fb8d869f9632ddc6b7a9eef863b44f0940954",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/PutCoreKRSManagerUMap.md": {
+"si": 2622308,
+"hash": "76767f44e8736a12070ddc4e166c51de3bdf85c9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSDictionariesContext.md": {
+"si": 2622309,
+"hash": "ac071a88ac4e8e389c638d58245b80520e9376a2",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/GetCoreKRSDictionariesContext.md": {
+"si": 2622310,
+"hash": "6daa6b088582fa73e94b28a8f66f35eb83f22c4a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/PutCoreKRSDictionariesContext.md": {
+"si": 2622311,
+"hash": "bb65e911d829d2b92116002d42d3cf300a046aaf",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSDictionariesDepend.md": {
+"si": 2622312,
+"hash": "6f051cc5ee42d8cc23cd6543022712fa42e08bb7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LoginCoreKRSDepend.md": {
+"si": 2622313,
+"hash": "2b2de4e9bd61895efba1bc2f13113196a8b74a93",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/LogoutCoreKRSDepend.md": {
+"si": 2622314,
+"hash": "9a823d94f611b7e71710fa433a0a674503e4a584",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSDependObject.md": {
+"si": 2622315,
+"hash": "5c894d82d4dcdf09b7879e4679fbcb78f0227a72",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/SelectCoreKRSQualityContext.md": {
+"si": 2622316,
+"hash": "d34b92672ffa11944020ac93520eea7cb38dc676",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/ReadCoreKRSDictionariesBaseInformation.md": {
+"si": 2622317,
+"hash": "1ce83474f7e08a3f8f1582b20d27dc1b30390e7a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/GetCoreKRSDictionariesBaseInformation.md": {
+"si": 2622318,
+"hash": "8345e8dc87b4fd3c626fd813fed454c68f2241d3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/PutCoreKRSDictionariesBaseInformation.md": {
+"si": 2622319,
+"hash": "34be9128bb719e76b85d802e5f486200999f2d89",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSReadBaseInformationElementTable.md": {
+"si": 2622320,
+"hash": "09011ead0b150d570183a8f3833c4f8907f9922d",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSLoadElementTable.md": {
+"si": 2622321,
+"hash": "389b1620195bcd839bb4cf6f97262d112fa0ac63",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRS_Manager/CoreKRSSaveElementTable.md": {
+"si": 2622322,
+"hash": "96a4f4b3604b66caf500d17738b50edf50dcd576",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/WinCoreKRS_Manager/WinCoreKRS_Manager.md": {
+"si": 2622323,
+"hash": "6b562c2b8ca36a9c4c3b57d3b7321556af5973d8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/WinCoreKRS_Manager/OpenCoreKRSObjectDll.md": {
+"si": 2622324,
+"hash": "a7c05d1c0b51599302dd762737a471324c359e57",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/WinCoreKRS_Manager/CloseCoreKRSObjectDll.md": {
+"si": 2622325,
+"hash": "f1b1e2b1654c72ad95b1a775b8c49d28aad2673c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/WinCoreKRS_Manager/ReadDictionariesCoreKRSObject.md": {
+"si": 2622326,
+"hash": "139ff7e438544d7a042fad6a12c89eab6f1a8801",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/CoreKRSLibMapManager.md": {
+"si": 2622327,
+"hash": "2e8d625ff02b4c1e251059e841655e048cb2d74e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/CoreKRSLibMapManager_TypeName.md": {
+"si": 2622328,
+"hash": "6a268b84ffbe1937036fb546c6637ba3f717b505",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/CoreKRSLibMapManager_Struct.md": {
+"si": 2622329,
+"hash": "45992936170becb7b0844024638f41537739d4b0",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/NewCoreKRSLibMapManager.md": {
+"si": 2622330,
+"hash": "8cd056d3a8095eef7b566b16dc3784c420242d51",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/SortCoreKRSLibMapManager.md": {
+"si": 2622331,
+"hash": "dc54c4cc64ac98d30d3418cd33908e47ce519e4c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/FstreamStructCoreKRSLibMapManager.md": {
+"si": 2622332,
+"hash": "5c2de0e49507098ee9631057ed99c6ca5f0151de",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/ReleaseCoreKRSLibMapManager.md": {
+"si": 2622333,
+"hash": "9cc1dfa8fdac3d2ed8bdca54fba13ce38de70a16",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/DllElementManager_Struct.md": {
+"si": 2622334,
+"hash": "747d0ceed21a35a2933e24431ea84bf3b06aa836",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/DllElementManager.md": {
+"si": 2622335,
+"hash": "4d0a54e55ad52594884838c09bd7cd06742dd232",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/NewDllElementManager.md": {
+"si": 2622336,
+"hash": "29871b9ace8c3e25c5280db00a1328eb5dc75782",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/SetDllElementManagerSuperIndex.md": {
+"si": 2622337,
+"hash": "b886fe130baa90b6b1e95117ddf711a05ea676f9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/ReadDllElementManagerSuperIndex.md": {
+"si": 2622338,
+"hash": "d5e30883942f5b31b9eb9f40c04ffa2c74954bbd",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/SetDllElementManagerDll.md": {
+"si": 2622339,
+"hash": "5b8b3e98d74de324fe46db241d22bf3725ae0aa4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/GetDllElementManagerDll.md": {
+"si": 2622340,
+"hash": "124d85bb8ec12be6eb984cae5e5d6300f3326f52",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/SelectDllElementManager.md": {
+"si": 2622341,
+"hash": "cd73806770fa62ff4d7d00d36933d603d8c77c38",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/ReadDllElementManagerElement.md": {
+"si": 2622342,
+"hash": "d5bea655961282d8318d3c0ace5cdaaee365eeb7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/ReleaseDllElementManager.md": {
+"si": 2622343,
+"hash": "5354ea14c9792abe5bd06e499429210d47a287a4",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/CoreKRSLib_MapManager_Case.md": {
+"si": 2622344,
+"hash": "cdb9aaaf5fdbf4a66c7b4f108f6a3ca6075d52cc",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/CoreKRSLib_MapManager.md": {
+"si": 2622345,
+"hash": "b4d2346e7eeba7d23123e550195f9938b316a594",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/DllElementManagerToData.md": {
+"si": 2622346,
+"hash": "a01aa59ef9428b6733d45c925bc6e25633f82c82",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/KRS_Lib-Project/CoreKRSLib_MapManager/DataToDllElementManager.md": {
+"si": 2622347,
+"hash": "00016faec8a5c0217159855cb5ca1dec36ae72ca",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Language_IO.md": {
+"si": 2622348,
+"hash": "86e20dacdb6ebc1edeb5628b3939c82f0f1c239a",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Language_IO-Project.md": {
+"si": 2622349,
+"hash": "c1e19ecd9925a2fc2e0d2a51f97a0334bab0d9c7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFileGetUInt.md": {
+"si": 2622350,
+"hash": "23ee1e48db98596f50027cc38185fd6732273fac",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFilePutUInt.md": {
+"si": 2622351,
+"hash": "25da1abcf33c097dd765cabf57f658f77ab2ebd9",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFileGetString.md": {
+"si": 2622352,
+"hash": "ecf57fead6b3bf5e42ca71d5feba053713113d71",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFilePutString.md": {
+"si": 2622353,
+"hash": "78ff2a962dab6e617cc7f188293894713e5c6255",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFilePutLine.md": {
+"si": 2622354,
+"hash": "64b2d0269cd25a36f326fc341ed28c6cd4ae8ac7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFilePutSpace.md": {
+"si": 2622355,
+"hash": "e89b119c1dda7acf778cc9616eb698cc64942055",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFilePutAllString.md": {
+"si": 2622356,
+"hash": "2342f86f69c4b1687bd5a233ca9e82904664ab9e",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/WinFileGetAllString.md": {
+"si": 2622357,
+"hash": "4f3ce497886a896439c27c44f8b8deee0a567646",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/Lib_Introduce/Language_IO-Project/Stream_WinFile/Stream_WinFile.md": {
+"si": 2622358,
+"hash": "7521166079a2ccb2e77a904e5db5bdf0e40d32aa",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/Catalogue.md": {
+"si": 2622359,
+"hash": "27b8bbe604a4fa5216cf21e34eaa6396a113bff3",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/Catalogue.md": {
+"si": 2622360,
+"hash": "a0b8a32dc05a6e8b35221516ae79dfb69e26f292",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/Catalogue.md": {
+"si": 2622361,
+"hash": "538568e139555f830abc24a11b466e45055ee951",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/NonAxion/Catalogue.md": {
+"si": 2622362,
+"hash": "164a4e3392e6a80b5e020080369d3f347dc628e5",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/NonAxion/Various_Aspects_Of_Non-Axiomatic.md": {
+"si": 2622363,
+"hash": "572b9c9381e6f5927603935fbe0f571f9f17eec8",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/IntentionalityNetwork/Catalogue.md": {
+"si": 2622364,
+"hash": "85705e3959fd5c4ea899f87f8a55520f41aac564",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/IntentionalityNetwork/Intentionality_Basic_Mode.md": {
+"si": 2622365,
+"hash": "0271f9d9c3f181f6511deaa40ad3e2359a34253b",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/IntentionalityNetwork/Intentionality_Network.md": {
+"si": 2622366,
+"hash": "5d7723ec3a3b96351c516dffcd418857c099ceac",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/IntentionalityNetwork/Intentionality_Tool.md": {
+"si": 2622367,
+"hash": "a430bffe3ff57f09011af37528368a978184d401",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/SetTheory_And_Process/Catalogue.md": {
+"si": 2622368,
+"hash": "6a13c7be96320784a41e0f9105732b364587583c",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/SetTheory_And_Process/Definition_And_Application_Of_Variant_Set.md": {
+"si": 2622369,
+"hash": "50dda62d88723da36c2c565106412b2c3816a565",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/SetTheory_And_Process/Introduce_Process.md": {
+"si": 2622370,
+"hash": "5cfccf393fe25227c2ddb0e370a859e2c86a62c7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/Question_And_Answer/Catalogue.md": {
+"si": 2622371,
+"hash": "e187f2facc68878a4be6fac49c228194f6a57cc6",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/Question_And_Answer/Universality_Of_Questions_And_Answers.md": {
+"si": 2622372,
+"hash": "3890deb12f7390f53eef8fe6b2d2384b7a72a965",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/Question_And_Answer/Ideal_And_Reality_Question.md": {
+"si": 2622373,
+"hash": "8b76db5d03b6d33ac2040b85cfc74ee196c6ebf7",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/PhilosophyIdea/Question_And_Answer/Solution.md": {
+"si": 2622374,
+"hash": "42855a71525d2ae005edffe1a646b5fefcb5f601",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/Intelligent_Agent_Model/Catalogue.md": {
+"si": 2622375,
+"hash": "2cfc44fe162f1696909df08f43269326ee8d8977",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/Intelligent_Agent_Model/Single_Intelligent_Agent/Catalogue.md": {
+"si": 2622376,
+"hash": "69257d1c3a931aa2488c97a739343e3a2bd91096",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/Intelligent_Agent_Model/Single_Intelligent_Agent/Context_And_EES.md": {
+"si": 2622377,
+"hash": "871462f250692caf376824a50cf3172ac0c1ec0f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/Intelligent_Agent_Model/Single_Intelligent_Agent/Polling_Driven_And_ZPD.md": {
+"si": 2622378,
+"hash": "69258b048227bbabb773c2faae984abc2fd9024f",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/BasicTheory/Intelligent_Agent_Model/Agent_Group/Catalogue.md": {
+"si": 2622379,
+"hash": "41bbd302735f228fb919cf159b2015bc06cf5a67",
+"status": "ok"
+},
+"doc:kernel:Doc/MD/TextualMaterial/FrameworkTheory/Catalogue.md": {
+"si": 2622380,
+"hash": "91af43a9714820de7215b7dd116cef346d87f077",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/域包含.md": {
+"si": 2622381,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/存储信息.md": {
+"si": 2622382,
+"hash": "f9465044af3cad98d9d255e156aeb643e91f5d8d",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/关于值域.md": {
+"si": 2622383,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/导向结构.md": {
+"si": 2622384,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/导向解释.md": {
+"si": 2622385,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案域.md": {
+"si": 2622386,
+"hash": "54ddcadf87039be61d7a5e2ebbd873dbc94dc3a2",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案表达方案.md": {
+"si": 2622387,
+"hash": "e2dc44dde22d459a639e61a3fd363d7ffd96984f",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/解决方案工厂域.md": {
+"si": 2622388,
+"hash": "3fe6e03229b505558960fe4b71a25b7c7f7eec91",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/导向参数信息结构.md": {
+"si": 2622389,
+"hash": "3b506cafb6a2e687f606058678df70569f32a139",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/导向参数信息信息.md": {
+"si": 2622390,
+"hash": "3b506cafb6a2e687f606058678df70569f32a139",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/导向参数信息语境.md": {
+"si": 2622391,
+"hash": "3d1bc404c7acc64921c25bf190c4c51c10c5710e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/导向参数信息简单划分方案.md": {
+"si": 2622392,
+"hash": "f1c22d3b590aed581ec5e3b5a84a1e33745dad5f",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/子图匹配映射域/子图匹配映射域.md": {
+"si": 2622393,
+"hash": "3d1bc404c7acc64921c25bf190c4c51c10c5710e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/替换节点构造映射域/替换节点构造映射域.md": {
+"si": 2622394,
+"hash": "3d1bc404c7acc64921c25bf190c4c51c10c5710e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/映射赋值映射域/映射赋值映射域.md": {
+"si": 2622395,
+"hash": "3d1bc404c7acc64921c25bf190c4c51c10c5710e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/地址分配映射域/地址分配映射域.md": {
+"si": 2622396,
+"hash": "3d1bc404c7acc64921c25bf190c4c51c10c5710e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案工厂域/信息分配映射域/信息分配映射域.md": {
+"si": 2622397,
+"hash": "3d1bc404c7acc64921c25bf190c4c51c10c5710e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案接口域/解决方案接口域.md": {
+"si": 2622398,
+"hash": "a09eca0776fa58ad56827a83ad026765ca6fc864",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案接口域/解决方案装载映射.md": {
+"si": 2622399,
+"hash": "6bd446ac372f8ae41c9885f71eb59646a979bb26",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建域.md": {
+"si": 2622400,
+"hash": "3257e8f975e6f3e93d10cf6e43646751175db2bb",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化域.md": {
+"si": 2622401,
+"hash": "faad9b4b39a9760a75c3e8a5e5b6a4047a65902c",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化溯源器序列信息.md": {
+"si": 2622402,
+"hash": "9a8e4b7bb56bb3f776d05533e59cb7f8220a8492",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建构造节点映射信息.md": {
+"si": 2622403,
+"hash": "f8f8518b1d5a40d98acc5aaffeaff3c7ddbaa31f",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建构造节点信息信息.md": {
+"si": 2622404,
+"hash": "11d952ad8ac047867396a15a59132e06273790ba",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建构造节点状态信息.md": {
+"si": 2622405,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建构造节点内连接信息.md": {
+"si": 2622406,
+"hash": "9a8e4b7bb56bb3f776d05533e59cb7f8220a8492",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建信息注册信息.md": {
+"si": 2622407,
+"hash": "92256d2b272fff0a062e4abb39bdf3b4c6b2a0ac",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建溯源器序列信息.md": {
+"si": 2622408,
+"hash": "9a8e4b7bb56bb3f776d05533e59cb7f8220a8492",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建构造节点信息结构信息.md": {
+"si": 2622409,
+"hash": "9a8e4b7bb56bb3f776d05533e59cb7f8220a8492",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建构造节点信息语境信息.md": {
+"si": 2622410,
+"hash": "b921dfd38a6bcf6e7c10e1072e0a1066c1ce99d9",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建构造节点信息信息信息.md": {
+"si": 2622411,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建信息注册语境信息.md": {
+"si": 2622412,
+"hash": "f8f8518b1d5a40d98acc5aaffeaff3c7ddbaa31f",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建信息注册信息信息.md": {
+"si": 2622413,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建信息注册结构信息.md": {
+"si": 2622414,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化构造节点映射信息.md": {
+"si": 2622415,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化构造节点状态信息.md": {
+"si": 2622416,
+"hash": "9a8e4b7bb56bb3f776d05533e59cb7f8220a8492",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化构造节点信息信息.md": {
+"si": 2622417,
+"hash": "5b8e01fac9be34bfeda892d6c6f5d375feaeabf6",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化构造节点内连接信息.md": {
+"si": 2622418,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化构造节点信息结构信息.md": {
+"si": 2622419,
+"hash": "96a0969a50fdc4742728468f66d191edb796d601",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化构造节点信息语境信息.md": {
+"si": 2622420,
+"hash": "23541872cc14d9938aebd052a1b35f523b559347",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化构造节点信息信息信息.md": {
+"si": 2622421,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化信息注册信息.md": {
+"si": 2622422,
+"hash": "65390e500477d663a036e559b63804e08d389a95",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化信息注册语境信息.md": {
+"si": 2622423,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化信息注册结构信息.md": {
+"si": 2622424,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建初始化域/解决方案自举构建初始化信息注册信息信息.md": {
+"si": 2622425,
+"hash": "9b0df4512567fb3e67d4a7bcce5fe09525d5bd60",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放信息.md": {
+"si": 2622426,
+"hash": "1b4c7211af4372259b043bd8d2a12c470142e6ac",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放信息结构信息.md": {
+"si": 2622427,
+"hash": "9e24a8da1114b5f8af0e77d65a685041dc2ec555",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放信息语境信息.md": {
+"si": 2622428,
+"hash": "9e24a8da1114b5f8af0e77d65a685041dc2ec555",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放域.md": {
+"si": 2622429,
+"hash": "3beb9dcc1d7ade392675d1dc504c2bcdb03ea029",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放信息信息信息.md": {
+"si": 2622430,
+"hash": "9e24a8da1114b5f8af0e77d65a685041dc2ec555",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放注销信息.md": {
+"si": 2622431,
+"hash": "8583ecf1c80b6106d266f4cee30445c825267d7c",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放注销信息语境信息.md": {
+"si": 2622432,
+"hash": "9e24a8da1114b5f8af0e77d65a685041dc2ec555",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放注销信息结构信息.md": {
+"si": 2622433,
+"hash": "9e24a8da1114b5f8af0e77d65a685041dc2ec555",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案自举构建域/解决方案自举构建释放域/解决方案自举构建释放注销信息信息信息.md": {
+"si": 2622434,
+"hash": "9e24a8da1114b5f8af0e77d65a685041dc2ec555",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案管理域/解决方案管理域.md": {
+"si": 2622435,
+"hash": "a09eca0776fa58ad56827a83ad026765ca6fc864",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/解决方案域/解决方案管理域/解决方案管理构造溯源器信息序列.md": {
+"si": 2622436,
+"hash": "e18ff30dbc7ceaefa92cbde6e4a052c5751f8419",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔域/胡塞尔域.md": {
+"si": 2622437,
+"hash": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/胡塞尔知识图谱域.md": {
+"si": 2622438,
+"hash": "54ddcadf87039be61d7a5e2ebbd873dbc94dc3a2",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/意向性对象结构域.md": {
+"si": 2622439,
+"hash": "60ffa2dffdfe4a25a739e874047ff82960ac171d",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/意向性对象.md": {
+"si": 2622440,
+"hash": "b76c615709a8bf6faea6ff283adb7fbf2fdd1b0b",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/意向性.md": {
+"si": 2622441,
+"hash": "9422967bbc4f9f26484856bce70a46581dde94d2",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/质性.md": {
+"si": 2622442,
+"hash": "ddb6388a742622795972224b30b69a30589fa216",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/质料.md": {
+"si": 2622443,
+"hash": "8a1dd4fbc70fa435bd51767e6ee539f3191e94f5",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/意向性对象集合.md": {
+"si": 2622444,
+"hash": "f9a28e0a24774e4c412e88768819444e38ff3139",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/意向性元素序列条件.md": {
+"si": 2622445,
+"hash": "ccb84652a227bc1aad7f78e105688b6ee49329e0",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/指向意向性对象.md": {
+"si": 2622446,
+"hash": "c52da50cf02aa56182eb575780c34f2ac4276669",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/意向性序偶.md": {
+"si": 2622447,
+"hash": "c4b13d1f856bca966cd89c2c2d102abdecb82dac",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象结构域/意向性与意向性序列间条件.md": {
+"si": 2622448,
+"hash": "144b3c8ffd298673ac27474285b398809f0b38b9",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/意向性对象构造域.md": {
+"si": 2622449,
+"hash": "60ffa2dffdfe4a25a739e874047ff82960ac171d",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/意向性对象构造映射.md": {
+"si": 2622450,
+"hash": "0d2bea22c750514746ca5f90d91a1278db24e5a5",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/意向性对象释放映射.md": {
+"si": 2622451,
+"hash": "f8d5991dd226d1f5d0d56ede92ba18b8880457ae",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/检索意向性对象映射.md": {
+"si": 2622452,
+"hash": "4819e9c2274c70cfc3fb4b6a12689e3fec893a36",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/添加意向性对象映射.md": {
+"si": 2622453,
+"hash": "200fb9b6cf9e53db1e57910ed52bbb78c0ccd66e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/移除意向性对象映射.md": {
+"si": 2622454,
+"hash": "82d0d87bd197f932b916d8f7f7d789fac1873f50",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/读取意向性对象映射.md": {
+"si": 2622455,
+"hash": "30d599f546abedde2760520771793a51d7a580c0",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/获取意向性对象映射.md": {
+"si": 2622456,
+"hash": "ef51124c742690e88bfb2872893526370f85c0b2",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性对象构造域/存放意向性对象映射.md": {
+"si": 2622457,
+"hash": "e6cb54cd4520f2e372ab4430cdd224cf22e7efbb",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/意向性追溯域.md": {
+"si": 2622458,
+"hash": "29726f13b792399d610e36016b1ea8a1975efcf1",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/意向性追溯器集合.md": {
+"si": 2622459,
+"hash": "99292f3c40988e9939ef5ecbd709d6829ec33248",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/新建意向性追溯器.md": {
+"si": 2622460,
+"hash": "ecef3683881d8245c3d2320dba9c2d84bebf250e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/设置意向性追溯器总环境.md": {
+"si": 2622461,
+"hash": "8ebbac80aa6a2ca8ff2c45bde0f802c95c74a393",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/设置意向性追溯器子检索器超索引.md": {
+"si": 2622462,
+"hash": "c2e166425d67510de33266a4a3f391d9899675dd",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/设置意向性追溯器信息序列.md": {
+"si": 2622463,
+"hash": "aa70b6e71b3cff9126646d82b60131463a49488e",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/意向性追溯器追溯.md": {
+"si": 2622464,
+"hash": "670f543b4bf92e77562e115fc5caa4b11295df14",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性追溯域/释放意向性追溯器.md": {
+"si": 2622465,
+"hash": "199469c81fe440c4f4918edafd9eceb9a4c030d0",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/意向性管理域.md": {
+"si": 2622466,
+"hash": "60ffa2dffdfe4a25a739e874047ff82960ac171d",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/新建意向性超索引管理映射.md": {
+"si": 2622467,
+"hash": "73cc9361f4ce15554b9f15b42000cfa8d8a8f86f",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/文件读意向性超索引管理映射.md": {
+"si": 2622468,
+"hash": "fdb8cc952009c467047ef7fc8d01507a710b64d4",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/意向性超索引管理集合.md": {
+"si": 2622469,
+"hash": "0e3661e68ea3d47abe7f419076b59d5739dc2051",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/文件写意向性超索引管理映射.md": {
+"si": 2622470,
+"hash": "e23894fbda47beb689d38258402144fbb6b7f8f7",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/注册意向性超索引管理映射.md": {
+"si": 2622471,
+"hash": "3f66fd6d5d093d75267a945d8f23191132205884",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/注销意向性超索引管理映射.md": {
+"si": 2622472,
+"hash": "1d32791c126e28f0cce6ff2d2c9b3c6ed83a1ff7",
+"status": "ok"
+},
+"doc:obsidian:KRS/Data/Obsidian/Q_A/胡塞尔知识图谱域/意向性管理域/释放意向性超索引映射.md": {
+"si": 2622473,
+"hash": "89af2afc473541acaac7887ccc58eff5aa5e9434",
+"status": "ok"
+},
+"doc:app:CONTRIBUTING.md": {
+"si": 2622474,
+"hash": "d8b38c235ce67109d0b586f800c18e05f83bb07c",
+"status": "ok"
+},
+"doc:app:README.md": {
+"si": 2622475,
+"hash": "6f64a964e780e3a55a1a4509d540859b2f769ddd",
+"status": "ok"
+},
+"doc:app:项目手册.md": {
+"si": 2622476,
+"hash": "9f331dba4810db1b8d9bf709c73d007c3fb2aeed",
+"status": "ok"
+},
+"doc:app:app/README.md": {
+"si": 2622477,
+"hash": "87275fb65de86aeb6e594df3e6f0bf3a84a1def3",
+"status": "ok"
+},
+"doc:app:app/cpp/README.md": {
+"si": 2622478,
+"hash": "ff4299bfdf9e6ae9202db47d0254d498b766d18b",
+"status": "ok"
+},
+"doc:app:app/cpp/cli/README.md": {
+"si": 2622479,
+"hash": "ebe3c9df6a01a6e5d0243fbca86411263ef025e2",
+"status": "ok"
+},
+"doc:app:app/cpp/plugin/README.md": {
+"si": 2622480,
+"hash": "83d73302d7c4e09ec3e3207b0cff9705d4d3d473",
+"status": "ok"
+},
+"doc:app:app/docs/常数扩展提案.md": {
+"si": 2622481,
+"hash": "f1db9032442fc052449b5b77418994dd1ae2262a",
+"status": "ok"
+},
+"doc:app:app/docs/文档索引.md": {
+"si": 2622482,
+"hash": "fc8829a91410f8629a54017ecf48de60c1fe911f",
+"status": "ok"
+},
+"doc:app:app/docs/术语表.md": {
+"si": 2622483,
+"hash": "83c001f52e3b512fe1f57d2add7e9a1018925887",
+"status": "ok"
+},
+"doc:app:app/docs/能力目录.md": {
+"si": 2622484,
+"hash": "de6df239c451125392fbb59ee7e4521439a731c7",
+"status": "ok"
+},
+"doc:app:app/docs/脚本语言手册.md": {
+"si": 2622485,
+"hash": "4386780c10e2bd7c92613e13ab759a9dc8b236f7",
+"status": "ok"
+},
+"doc:app:app/docs/插件/capability-index.md": {
+"si": 2622486,
+"hash": "2261c48f5ce9950b8d799199c7cf094a9d153d21",
+"status": "ok"
+},
+"doc:app:app/docs/插件/dep-graph.md": {
+"si": 2622487,
+"hash": "927e1e40e6305f0d24e8d3bb5fb8ad6f00cebe84",
+"status": "ok"
+},
+"doc:app:app/docs/插件/doc-sync.md": {
+"si": 2622488,
+"hash": "8e682d9e38a85397aa8f8cdd5334725077f0304e",
+"status": "ok"
+},
+"doc:app:app/docs/插件/docs-index.md": {
+"si": 2622489,
+"hash": "673f028f2892824e67c471b2fe2178d8947d15bf",
+"status": "ok"
+},
+"doc:app:app/docs/插件/flow-preview.md": {
+"si": 2622490,
+"hash": "4363a99afc0473eeeb14f48f48fe760922da4d9e",
+"status": "ok"
+},
+"doc:app:app/docs/插件/intentionality.md": {
+"si": 2622491,
+"hash": "ef459e211caeb89f1abdf7cf9bd5001056827451",
+"status": "ok"
+},
+"doc:app:app/docs/插件/kbase-manager.md": {
+"si": 2622492,
+"hash": "15d922415657a32c53ae71a1f186a4b711b75c48",
+"status": "ok"
+},
+"doc:app:app/docs/插件/kbase-write.md": {
+"si": 2622493,
+"hash": "bf09fc158fa223ff56d19b8c292ffdfa30043e97",
+"status": "ok"
+},
+"doc:app:app/docs/插件/lint-plus.md": {
+"si": 2622494,
+"hash": "78bee018bb62410083dfa8130748f0dc0eb41e00",
+"status": "ok"
+},
+"doc:app:app/docs/插件/maplib.md": {
+"si": 2622495,
+"hash": "994324a03e66c41492178e05c97e906f6d2496c4",
+"status": "ok"
+},
+"doc:app:app/docs/插件/outline.md": {
+"si": 2622496,
+"hash": "a519b9b94d14a0bf5019521b9ee880fe8a156e1e",
+"status": "ok"
+},
+"doc:app:app/docs/插件/pi-helper.md": {
+"si": 2622497,
+"hash": "7c1e6151eca0350ab2949786dcd33bf41118db00",
+"status": "ok"
+},
+"doc:app:app/docs/插件/plugin-dev.md": {
+"si": 2622498,
+"hash": "4b4ec53efa6cf20cb9d76f54667c361453950904",
+"status": "ok"
+},
+"doc:app:app/docs/插件/README.md": {
+"si": 2622499,
+"hash": "49de3b135379e9d2ed094f2600e6325b0f66dee4",
+"status": "ok"
+},
+"doc:app:app/docs/插件/script-composer.md": {
+"si": 2622500,
+"hash": "0bf58065ad82bbe85e77b72d5cae81bf3ff90d2f",
+"status": "ok"
+},
+"doc:app:app/docs/插件/script-diff.md": {
+"si": 2622501,
+"hash": "3380bbc1aa5550cf8af2edef6d452486bcb23b93",
+"status": "ok"
+},
+"doc:app:app/docs/插件/script-docgen.md": {
+"si": 2622502,
+"hash": "f63d5ae9f4708eed8800c413d2bc48e533c3b373",
+"status": "ok"
+},
+"doc:app:app/docs/插件/script-runner.md": {
+"si": 2622503,
+"hash": "e9c5108b0219b15962e1a29d7adcd9e2b69f59e3",
+"status": "ok"
+},
+"doc:app:app/docs/插件/snippets.md": {
+"si": 2622504,
+"hash": "960e2b569ebcff4d99e97d1da6c260924ddf7200",
+"status": "ok"
+},
+"doc:app:app/docs/插件/test-runner.md": {
+"si": 2622505,
+"hash": "6428f13a17f42330a5dda8aee9c2e0661a67b4e5",
+"status": "ok"
+},
+"doc:app:app/docs/插件/案例_常数插件.md": {
+"si": 2622506,
+"hash": "757eb18631e341c4d16fc2eb68c6df08f16a2ffc",
+"status": "ok"
+},
+"doc:app:app/docs/插件/通信协议.md": {
+"si": 2622507,
+"hash": "b93988951c0e65568fd6d8efb16a54f8c36a4bd7",
+"status": "ok"
+},
+"doc:app:app/tools/tests/README.md": {
+"si": 2622508,
+"hash": "f69a5f5200820115459d5b44c2bcab48caf578e1",
+"status": "ok"
+},
+"doc:app:vscode-q_a-lan/README.md": {
+"si": 2622509,
+"hash": "92a59590bd1fb65b86b7159f12d5dd5f3be587bb",
+"status": "ok"
+},
+"doc:app:交付/对接说明.md": {
+"si": 2622510,
+"hash": "d8cd1b797514b4eabe211d8cd9293faa65a5b855",
+"status": "ok"
+},
+"doc:app:交付/本次交付说明.md": {
+"si": 2622511,
+"hash": "e69f4f6e91200de5e8c65aefb1c1694b0ff35065",
+"status": "ok"
+},
+"doc:app:交付/项目简介.md": {
+"si": 2622512,
+"hash": "86aa34fe464d7740b8b4e12ac61b1cbb3fba5199",
+"status": "ok"
+},
+"doc:app:交付/项目计划书.md": {
+"si": 2622513,
+"hash": "2b8d2210905b97a2ec475d48b8066b9952a55d79",
+"status": "ok"
+},
+"doc:app:交付/项目计划书模板.md": {
+"si": 2622514,
+"hash": "4db02fa80744c49d98207442ae232ab8534011db",
+"status": "ok"
+},
+"doc:app:交付/落地计划.md": {
+"si": 2622515,
+"hash": "d90eaa2069349d94f0f5bad89675a9d9fbf40271",
+"status": "ok"
+},
+"doc:project:README.md": {
+"si": 2622516,
+"hash": "6dfe33dbe650ab5d9d318f0e12830d996ba5e1cd",
+"status": "ok"
+},
+"doc:project:AGENTS.md": {
+"si": 2622517,
+"hash": "5cfdcc4ef720d2eccd1ca9301dd2855d235a1520",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/README.md": {
+"si": 2622518,
+"hash": "8a73426f7ebcff8ce8534ac7870a037e53db2701",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/00-项目概述.md": {
+"si": 2622519,
+"hash": "143e626d785016cde6f009f7c62d2ce5e580c4b2",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/01-数据结构参考.md": {
+"si": 2622520,
+"hash": "95d115362793f085399088f96dcf6da61132577b",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/02-SolutionMatch-复杂父任务匹配.md": {
+"si": 2622521,
+"hash": "396bbd8ea1d2833b5a8528d432faec9d833fe1c6",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/03-SingleMatch-单节点匹配.md": {
+"si": 2622522,
+"hash": "9c2a7f7367dee8a4e1ed978043223e106c4a6249",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/04-SolutionBootstrap-字典与捕获.md": {
+"si": 2622523,
+"hash": "79241fa0e584cdbca5159f29bc7f228388416191",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/05-IntentionalityCreater-自举知识库.md": {
+"si": 2622524,
+"hash": "7c010770bb788297361d71a7d5ada91468c14936",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/06-InformationCreater-上下文词典.md": {
+"si": 2622525,
+"hash": "8afb9da62a7d5e47337c9da54a58afe21950d6b0",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/07-测试指南.md": {
+"si": 2622526,
+"hash": "cb2cdc4bf67efeec3850b1572cecc1a71489e0f6",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/08-已知问题与风险.md": {
+"si": 2622527,
+"hash": "d6fab73c57b97efd7aaf04fec76e4e6880244974",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/09-自举构建流水线-脚本化设计.md": {
+"si": 2622528,
+"hash": "d588a5bbd204cd6ba10eaed282a3ea1930a61df9",
+"status": "ok"
+},
+"doc:project:Bootstrap_Base/MD/09-KRSPDZ引擎稳定性修复方案.md": {
+"si": 2622529,
+"hash": "ce34d236bc6ca33fe75514294087ab76afb59ee2",
+"status": "ok"
+},
+"doc:project:.devin/skills/kernel-runtime-logic/SKILL.md": {
+"si": 2622530,
+"hash": "e581528b463f0a9a070dbf771a23f20acf1751a1",
+"status": "ok"
+},
+"doc:project:.devin/skills/plugin-development/SKILL.md": {
+"si": 2622531,
+"hash": "86a77935c5322a16ee6e279893bb3a2f97cce062",
+"status": "ok"
+},
+"doc:project:.devin/skills/solution-script-writing/SKILL.md": {
+"si": 2622532,
+"hash": "7b166fbba2072a3c543dc2b8da34869fb8acd79d",
+"status": "ok"
+},
+"doc:project:.devin/skills/kernel-service-protocol/SKILL.md": {
+"si": 2622533,
+"hash": "fd03e6536d02785703410e5bc425de9c1c786fa0",
+"status": "ok"
+},
+"doc:project:.devin/rules/packaging.md": {
+"si": 2622534,
+"hash": "65093861d40447c4406734e2a0bf1b15e2c50abd",
+"status": "ok"
+},
+"doc:project:MCP/README.md": {
+"si": 2622535,
+"hash": "5d4851a3d79ea8346c208017bbe9cac61f7a7acf",
+"status": "ok"
+},
+"doc:project:q_a_mcp/README.md": {
+"si": 2622536,
+"hash": "52657514395aa71c93891cc5b000e097c46d0d5f",
+"status": "ok"
+}
+}

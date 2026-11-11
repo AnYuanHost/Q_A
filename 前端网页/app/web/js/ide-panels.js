@@ -218,19 +218,80 @@
     title: '文档',
     render(el) {
       el.innerHTML =
-        '<div class="plug-row"><input class="plug-input" id="ide-doc-q" placeholder="搜索内核文档（标题/正文）" /><button class="ws-btn ws-btn-small" id="ide-doc-go">搜</button></div>' +
+        '<div class="plug-row"><select class="filter-select" id="ide-doc-col"><option value="">全部集合</option></select></div>' +
+        '<div class="plug-row"><input class="plug-input" id="ide-doc-q" placeholder="搜索文档（标题/正文）" /><button class="ws-btn ws-btn-small" id="ide-doc-go">搜</button></div>' +
+        '<div class="ide-stat" id="ide-doc-stat"></div>' +
         '<div class="ide-list" id="ide-doc-list"></div>';
       const list = el.querySelector('#ide-doc-list');
+      const open = (id) => {
+        if (!window.DocView) return;
+        DocView.openById(id).catch((e) => QAPluginHost.status('打开失败：' + e.message));
+      };
+      safe(() => QAPluginHost.call('docs-index', 'collections', {}), null).then((r) => {
+        if (!r) return;
+        el.querySelector('#ide-doc-col').innerHTML = '<option value="">全部集合</option>' +
+          r.collections.map((c) => `<option value="${c.id}">${esc(c.title)}（${c.count}）</option>`).join('');
+        el.querySelector('#ide-doc-stat').textContent = `共 ${r.collections.reduce((a, c) => a + c.count, 0)} 篇 · 点击查看全文`;
+      });
       const run = async () => {
         const q = el.querySelector('#ide-doc-q').value.trim();
-        const r = await safe(() => QAPluginHost.call('docs-index', 'search', { q, limit: 40 }), null);
-        if (!r) { list.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
-        list.innerHTML = r.results.length
-          ? r.results.map((x) => `<div class="ide-item"><b>${x.title}</b><span>${x.file}</span></div>`).join('')
-          : '<div class="ide-item ide-empty">无匹配</div>';
+        const col = el.querySelector('#ide-doc-col').value;
+        if (!q) {
+          const r = await safe(() => QAPluginHost.call('docs-index', 'list', { collection: col || undefined, limit: 200 }), null);
+          if (!r) { list.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
+          el.querySelector('#ide-doc-stat').textContent = `${r.total} 篇 · 点击查看全文`;
+          list.innerHTML = r.items.length
+            ? r.items.map((x) => `<div class="ide-item" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc(x.file)}</span></div>`).join('')
+            : '<div class="ide-item ide-empty">该集合暂无文档</div>';
+        } else {
+          const r = await safe(() => QAPluginHost.call('docs-index', 'search', { q, collection: col || undefined, limit: 40 }), null);
+          if (!r) { list.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
+          el.querySelector('#ide-doc-stat').textContent = `命中 ${r.total} · 点击查看全文`;
+          list.innerHTML = r.results.length
+            ? r.results.map((x) => `<div class="ide-item" data-id="${esc(x.id)}"><b><i class="doc-tag">${esc(x.collectionTitle)}</i>${esc(x.title)}</b><span>${esc(x.snippet || x.file)}</span></div>`).join('')
+            : '<div class="ide-item ide-empty">无匹配</div>';
+        }
+        list.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => open(d.dataset.id)));
       };
       el.querySelector('#ide-doc-go').addEventListener('click', run);
       el.querySelector('#ide-doc-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+      el.querySelector('#ide-doc-col').addEventListener('change', run);
+      run();
+    },
+  };
+
+  /* ---------- 面板 6.5：文档管理（DocManage_KRS 追踪） ---------- */
+  const docMgrPanel = {
+    title: '文档管理',
+    render(el) {
+      el.innerHTML =
+        '<div class="ide-stat" id="ide-dm-stat"></div>' +
+        '<div class="plug-row"><button class="ws-btn ws-btn-small" id="ide-dm-open">打开管理面板</button>' +
+        '<button class="ws-btn ws-btn-small" id="ide-dm-check">变更检查</button></div>' +
+        '<div class="ide-list" id="ide-dm-list" style="max-height:160px"></div>';
+      const list = el.querySelector('#ide-dm-list');
+      const refresh = async () => {
+        const s = await safe(() => QAPluginHost.call('doc-manager', 'stats', {}), null);
+        if (!s) { el.querySelector('#ide-dm-stat').textContent = '插件不可用（需实时后端）'; return; }
+        el.querySelector('#ide-dm-stat').textContent = `在册 ${s.total}` +
+          Object.entries(s.byStatus || {}).map(([k, v]) => ` · ${{ ok: '一致', changed: '已变更', missing: '缺失', tracked: '在册' }[k] || k} ${v}`).join('');
+        const r = await safe(() => QAPluginHost.call('doc-manager', 'list', { status: 'changed', limit: 20 }), null);
+        const items = (r && r.items) || [];
+        list.innerHTML = items.length
+          ? items.map((x) => `<div class="ide-item" data-id="${esc(x.docIndexId)}"><b><i class="doc-tag" style="color:#f2a93b;border-color:#f2a93b">已变更</i>${esc(x.file.split('/').pop())}</b><span>${esc(x.file)}</span></div>`).join('')
+          : '<div class="ide-item ide-empty">无变更文档</div>';
+        list.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => {
+          if (window.DocView) DocView.openById(d.dataset.id).catch((e) => QAPluginHost.status('预览失败：' + e.message));
+        }));
+      };
+      el.querySelector('#ide-dm-open').addEventListener('click', () => { if (window.IDEOpenPlugin) IDEOpenPlugin('doc-manager', '文档管理'); });
+      el.querySelector('#ide-dm-check').addEventListener('click', async () => {
+        el.querySelector('#ide-dm-stat').textContent = '变更检查中…（大集合需数十秒）';
+        const r = await safe(() => QAPluginHost.call('doc-manager', 'check', {}), null);
+        if (r) QAPluginHost.status(`检查完成：ok ${r.ok} · 变更 ${r.changed} · 缺失 ${r.missing} · 未登记 ${r.untracked}`);
+        refresh();
+      });
+      refresh();
     },
   };
 
@@ -377,12 +438,62 @@
     }
   }
 
+  /* ---------- 面板：案例脚本 ---------- */
+  // 列出 KRS/Data/KRS_Solution/cases 下的 .lan/.pi 成对脚本，
+  // 点击把同名 .lan/.pi 一并载入右侧编辑区（script 语境活动栏可见）。
+  const casesPanel = {
+    title: '案例',
+    render(el) {
+      el.innerHTML =
+        '<div class="ide-hint">点击载入到右侧 .lan/.pi 编辑区</div>' +
+        '<div class="ide-list" id="ide-cases"></div>';
+      const box = el.querySelector('#ide-cases');
+      const q = (p) => `/files/read?scope=krs&path=${encodeURIComponent(p)}`;
+      const loadCase = async (c) => {
+        try {
+          const lan = await apiGet(q(c.lan));
+          if (window.WorkspaceActions) WorkspaceActions.setLan(lan.text);
+          try {
+            const pi = await apiGet(q(c.pi));
+            if (window.WorkspaceActions) WorkspaceActions.setPi(pi.text);
+          } catch (_) { /* 无同名 .pi 则保留当前参数表 */ }
+          if (window.Workbench) Workbench.selectTab('script');
+          if (window.WorkspaceActions) { WorkspaceActions.validate(); WorkspaceActions.refreshFlow(); }
+          QAPluginHost.status('已载入案例：' + c.name);
+        } catch (e) { QAPluginHost.status('载入案例失败：' + e.message); }
+      };
+      const load = async () => {
+        box.innerHTML = '<div class="ide-item ide-empty">加载中…</div>';
+        try {
+          const d = await apiGet('/files/tree?scope=krs&path=' + encodeURIComponent('Data/KRS_Solution/cases') + '&depth=4');
+          const files = [];
+          (function walk(nodes, rel) {
+            for (const n of (nodes || [])) {
+              if (n.type === 'dir') { if (n.children) walk(n.children, rel + n.name + '/'); }
+              else if (n.ext === '.lan') files.push({ lan: n.path, pi: n.path.replace(/\.lan$/, '.pi'), name: (rel + n.name).replace(/\.lan$/, '') });
+            }
+          })(d.children, '');
+          box.innerHTML = '';
+          if (!files.length) { box.innerHTML = '<div class="ide-item ide-empty">（暂无案例）</div>'; return; }
+          for (const c of files) {
+            const row = document.createElement('div');
+            row.className = 'ide-item';
+            row.innerHTML = `<b>${esc(c.name)}</b><span>.lan/.pi</span>`;
+            row.addEventListener('click', () => loadCase(c));
+            box.appendChild(row);
+          }
+        } catch (e) { box.innerHTML = `<div class="ide-item ide-empty">${esc(e.message)}</div>`; }
+      };
+      load();
+    },
+  };
+
   const filesPanel = {
     title: '资源管理器',
     scope: 'repo',
     render(el) {
       el.innerHTML =
-        '<div class="plug-row"><select class="filter-select" id="ide-fs-scope"><option value="repo">内核仓库</option><option value="app">生态侧 app</option></select>' +
+        '<div class="plug-row"><select class="filter-select" id="ide-fs-scope"><option value="repo">内核仓库</option><option value="app">生态侧 app</option><option value="krs">知识库 KRS</option></select>' +
         '<button class="ws-btn ws-btn-small" id="ide-fs-refresh">刷新</button></div>' +
         '<div class="ide-list" id="ide-fs-tree" style="max-height:420px"></div>';
       const box = el.querySelector('#ide-fs-tree');
@@ -572,45 +683,446 @@
   }
 
   /* ---------- 工作区标签页：调试 ---------- */
-  const dbg = { trace: [], blocked: [], i: -1, timer: null, ready: false, outSeq: 0, outTimer: null };
+  const dbg = { trace: [], blocked: [], i: -1, ready: false, outSeq: 0, outTimer: null, vars: [], varTypes: {}, sandboxId: 'dbg', solution: '', step: 0, finished: false, loaded: false, lastLan: null, lastPi: null, stepping: false, playing: false, loading: false, _varKeys: '', graph: null, _flowRefit: false, _flowStepKey: -2, qflow: null, execSet: new Set(), waveSet: new Set(), doneAddr: new Set() };
+
+  /* 变量 KeySpace 原始字节 → 按解析类型显示（base64 → 类型化值） */
+  const DBG_VAR_TYPES = [
+    ['auto', '自动'], ['uint', 'uint'], ['int', 'int'], ['bool', 'bool'],
+    ['float', 'float'], ['double', 'double'], ['si', 'si'],
+    ['gbk', 'str(GBK)'], ['utf8', 'str(UTF-8)'], ['hex', 'hex'],
+  ];
+
+  function dbgB64ToBytes(b64) {
+    try {
+      const s = atob(b64 || '');
+      const u = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      return u;
+    } catch { return new Uint8Array(0); }
+  }
+
+  function dbgVarParse(v, type) {
+    const u = dbgB64ToBytes(v.data);
+    if (u.length === 0) return '（空）';   // 已释放/空项——区别于未转储的占位
+    const dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+    const asStr = (enc) => {
+      try {
+        let t = new TextDecoder(enc).decode(u);
+        const nul = t.indexOf('\0');
+        return nul >= 0 ? t.slice(0, nul) : t;
+      } catch { return '(解码失败)'; }
+    };
+    const hex = () => {
+      const b = [];
+      for (let i = 0; i < Math.min(u.length, 64); i++) b.push(u[i].toString(16).padStart(2, '0'));
+      return b.join(' ') + (u.length > 64 ? ' …' : '');
+    };
+    let t = type;
+    if (t === 'auto') {
+      const s = asStr('utf-8');
+      if (u.length === 1) t = 'bool';
+      else if (u.length === 4) t = 'uint';
+      else if (u.length > 0 && /^[\x20-\x7e　-鿿\-—]*$/.test(s) && !/\ufffd/.test(s)) t = 'utf8';
+      else t = 'hex';
+    }
+    switch (t) {
+      case 'uint': case 'si':
+        return u.length >= 4 ? String(dv.getUint32(0, true)) : '(不足4字节)';
+      case 'int':
+        return u.length >= 4 ? String(dv.getInt32(0, true)) : '(不足4字节)';
+      case 'bool':
+        return u.length >= 1 ? String(u[0] !== 0) : '(空)';
+      case 'float':
+        return u.length >= 4 ? String(dv.getFloat32(0, true)) : '(不足4字节)';
+      case 'double':
+        return u.length >= 8 ? String(dv.getFloat64(0, true)) : '(不足8字节)';
+      case 'gbk': return asStr('gbk');
+      case 'utf8': return asStr('utf-8');
+      default: return hex();
+    }
+  }
+
+  function renderDbgVars() {
+    const root = document.querySelector('#debug-root');
+    if (!root) return;
+    const box = root.querySelector('#dbg-vars-list');
+    const stat = root.querySelector('#dbg-vars-stat');
+    if (!box) return;
+    if (stat) stat.textContent = dbg.vars.length
+      ? `${dbg.vars.length} 变量${dbg.solution ? ' · ' + dbg.solution : ''}` : '未转储';
+    if (!dbg.vars.length) {
+      dbg._varKeys = '';
+      box.innerHTML = '<div class="ide-hint" style="padding:10px">沙盒运行后此处显示变量的 KeySpace 数据</div>';
+      return;
+    }
+    // 变量集未变 → 原地更新数值/元信息，保留 DOM：步进刷新不闪、
+    // 不清空、保滚动位置与类型选择状态。
+    const keys = dbg.vars.map((v) => v.name).join('|');
+    const cards = box.querySelectorAll('.dbg-var');
+    if (keys === dbg._varKeys && cards.length === dbg.vars.length) {
+      dbg.vars.forEach((v, i) => {
+        const card = cards[i];
+        const t = dbg.varTypes[v.name] || 'auto';
+        const meta = card.querySelector('.dv-meta');
+        if (meta) meta.textContent = `${v.size} B · ${v.addr}`;
+        const name = card.querySelector('.dv-name');
+        if (name) name.title = `si=${v.si} · ctx=${v.context}`;
+        const sel = card.querySelector('.dv-type');
+        if (sel && sel.value !== t) sel.value = t;
+        const dataEl = card.querySelector('.dv-data');
+        if (dataEl) {
+          const out = dbgVarParse(v, t);
+          if (dataEl.textContent !== out) dataEl.textContent = out;
+          dataEl.title = out;
+        }
+      });
+      return;
+    }
+    dbg._varKeys = keys;
+    box.innerHTML = dbg.vars.map((v, i) => {
+      const t = dbg.varTypes[v.name] || 'auto';
+      const opts = DBG_VAR_TYPES.map(([k, l]) =>
+        `<option value="${k}"${k === t ? ' selected' : ''}>${l}</option>`).join('');
+      return `<div class="dbg-var" data-i="${i}">` +
+        `<div class="dv-name" title="si=${v.si} · ctx=${v.context}">${esc(v.name)}</div>` +
+        `<div class="dv-meta">${v.size} B · ${esc(v.addr)}</div>` +
+        `<div class="dv-body"><select class="dv-type">${opts}</select>` +
+        `<span class="dv-data" title="${esc(dbgVarParse(v, t))}">${esc(dbgVarParse(v, t))}</span></div>` +
+        `</div>`;
+    }).join('');
+    box.querySelectorAll('.dbg-var .dv-type').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const card = sel.closest('.dbg-var');
+        const v = dbg.vars[Number(card.dataset.i)];
+        dbg.varTypes[v.name] = sel.value;
+        const out = dbgVarParse(v, sel.value);
+        const dataEl = card.querySelector('.dv-data');
+        dataEl.textContent = out;
+        dataEl.title = out;
+      });
+    });
+  }
+
+  /** 确保沙盒可用：不存在则创建，未运行则启动。
+   *  只列一次——list 的进程枚举（PowerShell ~300ms+/沙盒）是进入调试的
+   *  主要开销；已在跑直接返回，缺失/停止统一交给 start 兜底自检。 */
+  async function dbgEnsureSandbox() {
+    const id = dbg.sandboxId;
+    const l = await safe(() => QAPluginHost.call('sandbox', 'list', {}), null);
+    const sb = l && (l.sandboxes || []).find((x) => x.id === id);
+    if (sb && sb.running) return true;
+    if (!sb) {
+      QAPluginHost.status('创建沙盒 dbg…');
+      const c = await safe(() => QAPluginHost.call('sandbox', 'create', { id }), null);
+      if (!c) return false;
+    }
+    QAPluginHost.status('启动沙盒 daemon…');
+    const st = await safe(() => QAPluginHost.call('sandbox', 'start', { id }), null);
+    return !!st;
+  }
+
+  /** 下一步：沙盒驱动引擎执行一轮 + 重新采样变量快照；同步推进静态步骤游标。
+   *  步进在飞时忽略连点（防交叠执行）；变量显示等新捕获到达再原地更新。 */
+  /** 波次推进：sandbox.step 回报的 allotted[{addr,label,seq}] =
+   *  本波被轮询机派单的全部问答流图节点（并行组同波次返回）。
+   *  addr = QFM 槽位 = 部署序 = lan-flow nodes 下标（label 校验，
+   *  失配回退标签匹配）。execSet=全部已执行，waveSet=本波。 */
+  /** qflow 快照更替：上一快照中处于活动态（派单中/可执行/挂起/已成功）
+   *  而本次从 QFM 摘除的节点 = 已处理移除（NewUIntElement 等首批节点
+   *  常在 load 初始化轮派单、首个 step 前即完成摘除——allotted/qflow
+   *  都捕不到，缺此追踪会回退显示 .lan 声明的 Tractable 初态）。
+   *  摘除槽位记入 doneAddr（key=QFM 槽位=静态节点下标）。 */
+  const DBG_QFLOW_ACTIVE = new Set(['wait', 'tractable', 'pending', 'untractable', 'success', 'processed']);
+  function dbgApplyQflow(qf) {
+    if (!qf || !Array.isArray(qf.nodes)) return;
+    const prev = dbg.qflow && Array.isArray(dbg.qflow.nodes) ? dbg.qflow.nodes : [];
+    const next = new Set(qf.nodes.map((n) => Number(n.addr)));
+    for (const n of prev) {
+      const a = Number(n.addr);
+      if (DBG_QFLOW_ACTIVE.has(n.state) && !next.has(a)) dbg.doneAddr.add(a);
+    }
+    dbg.qflow = qf;
+  }
+  function dbgNodeIdByAddr(addr, label) {
+    const g = dbg.graph;
+    if (!g || !Array.isArray(g.nodes)) return null;
+    const n = g.nodes[addr];
+    if (n && (!label || n.label === label)) return n.id;
+    const hit = g.nodes.find((x) => x.label === label && !dbg.execSet.has(x.id));
+    return hit ? hit.id : null;
+  }
+  function dbgApplyWave(allotted) {
+    dbg.waveSet = new Set();
+    if (!Array.isArray(allotted)) {
+      // 旧 daemon 无 allotted：退化为逐节点步
+      if (dbg.i < dbg.trace.length - 1) {
+        dbg.i++;
+        const t = dbg.trace[dbg.i];
+        if (t) { dbg.execSet.add(t.nodeId); dbg.waveSet.add(t.nodeId); }
+      }
+      return;
+    }
+    const ids = [];
+    for (const a of allotted) {
+      const id = dbgNodeIdByAddr(Number(a.addr), a.label);
+      if (id && !dbg.execSet.has(id)) { dbg.execSet.add(id); ids.push(id); }
+      else if (id) ids.push(id);
+    }
+    ids.forEach((id) => dbg.waveSet.add(id));
+    let last = -1;
+    dbg.trace.forEach((t, i) => { if (dbg.waveSet.has(t.nodeId) && i > last) last = i; });
+    if (last >= 0) dbg.i = last;
+    else if (dbg.i < dbg.trace.length - 1 && allotted.length === 0 && dbg.finished) {
+      // 收尾波无派单：游标不动，等 finished 标志呈现
+    }
+  }
+
+  async function dbgDoStep() {
+    if (!dbg.loaded) { QAPluginHost.status('尚未载入方案（进入调试视图自动加载）'); return false; }
+    if (dbg.stepping) return true;
+    dbg.stepping = true;
+    QAPluginHost.status(`第 ${dbg.step + 1} 轮执行中…`);
+    try {
+      const r = await safe(() => QAPluginHost.call('sandbox', 'step', { id: dbg.sandboxId }), null);
+      if (!r || r.ok === false) { QAPluginHost.status('sandbox.step 失败：' + ((r && r.err) || '无响应')); return false; }
+      const p = r.payload || {};
+      dbg.vars = Array.isArray(p.vars) ? p.vars : dbg.vars;
+      dbg.solution = p.solution || dbg.solution || '';
+      dbg.step = Number(p.step) || 0;
+      dbg.finished = !!p.finished;
+      dbgApplyQflow(p.qflow);
+      dbgApplyWave(p.allotted);
+      renderDbgVars();
+      applyStep();
+      QAPluginHost.status(`第 ${dbg.step} 轮${dbg.finished ? ' · 引擎已完成' : ' · 引擎运行中'} · 变量 ${dbg.vars.length}`);
+      return true;
+    } finally { dbg.stepping = false; }
+  }
+
+  /** 重置：不重写草稿，按已载入的 _debug_draft 重新部署，
+   *  变量回到 .pi 初始值；完成后重新采样并显示。 */
+  async function dbgDoReset() {
+    if (!dbg.loaded && !dbg.solution) { QAPluginHost.status('尚未载入方案'); return; }
+    dbg.playing = false;
+    QAPluginHost.status('重置中：重新部署方案…（变量显示保留至新捕获到达）');
+    const r = await safe(() => QAPluginHost.call('sandbox', 'load', { id: dbg.sandboxId }), null);
+    if (!r || r.ok === false) { QAPluginHost.status('重置失败：' + ((r && r.err) || '无响应')); return; }
+    const p = r.payload || {};
+    if (Array.isArray(p.vars)) dbg.vars = p.vars;
+    dbg.solution = p.solution || dbg.solution || '';
+    dbg.step = 0;
+    dbg.finished = !!p.finished;
+    dbg.loaded = p.code === 1;
+    dbg.i = -1; dbg._flowStepKey = -2;
+    dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+    dbgApplyQflow(p.qflow);
+    renderDbgVars();
+    applyStep();
+    QAPluginHost.status(p.code === 1
+      ? `已重置 · 恢复初始值 · 变量 ${dbg.vars.length}`
+      : `重置失败 code=${p.code}`);
+  }
+
+  /** 退出调试：通知内核注销全部注册语境项并拆解引擎，
+   *  清空本地会话状态——下次进入调试视图重新部署注册。 */
+  async function dbgDoExit() {
+    if (!dbg.loaded && !dbg.solution && !dbg.vars.length) return;
+    dbg.playing = false;
+    const r = await safe(() => QAPluginHost.call('sandbox', 'exit', { id: dbg.sandboxId }), null);
+    dbg.vars = []; dbg.trace = []; dbg.blocked = []; dbg.i = -1;
+    dbg.solution = ''; dbg.step = 0; dbg.finished = false; dbg.loaded = false;
+    dbg._varKeys = ''; dbg.graph = null; dbg._flowStepKey = -2;
+    dbg.qflow = null; dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+    renderDbgVars();
+    renderDebug();
+    if (r && r.ok !== false) QAPluginHost.status('已退出调试 · 已注销注册语境项');
+  }
 
   function renderDebug() {
     const root = document.querySelector('#debug-root');
     if (!root) return;
     const cur = dbg.trace[dbg.i] || null;
     root.querySelector('#dbg-stat').textContent = dbg.trace.length
-      ? `第 ${dbg.i + 1}/${dbg.trace.length} 步 · 阻塞 ${dbg.blocked.length}`
+      ? `第 ${dbg.i + 1}/${dbg.trace.length} 步 · 已执行 ${dbg.step} 轮${dbg.finished ? ' · 引擎已完成' : ''} · 阻塞 ${dbg.blocked.length}`
       : '未载入';
     root.querySelector('#dbg-cur').textContent = cur
       ? `#${cur.step} 图${cur.graph} L${cur.layer} ${cur.node} · ${cur.action}\n定义域 ${cur.domain || '—'} → 值域 ${cur.range || '—'}` +
         (dbg.blocked.length ? `\n\n阻塞：\n` + dbg.blocked.map((x) => `- ${x.label}：${x.reason}`).join('\n') : '')
-      : '（点「载入」开始）';
-    root.querySelector('#dbg-list').innerHTML = dbg.trace.map((t, i) =>
-      `<div class="ide-item${i === dbg.i ? ' is-active' : ''}" data-i="${i}"><b>#${t.step}</b><span>${esc(t.node)} · ${esc(t.action)}</span></div>`
-    ).join('');
+      : '（进入调试视图自动载入方案）';
+    // 同 (graph,layer) 多节点 = 并行组：加徽标标识；已执行/本波
+    // 分别着 is-done/is-active（本波可多个同时点亮）。
+    const layerCnt = {};
+    dbg.trace.forEach((t) => { const k = t.graph + '-' + t.layer; layerCnt[k] = (layerCnt[k] || 0) + 1; });
+    root.querySelector('#dbg-list').innerHTML = dbg.trace.map((t, i) => {
+      const par = layerCnt[t.graph + '-' + t.layer] > 1;
+      const cls = (!dbg.finished && dbg.waveSet.has(t.nodeId)) ? ' is-active'
+        : (dbg.execSet.has(t.nodeId) ? ' is-done' : '');
+      return `<div class="ide-item${cls}" data-i="${i}"><b>#${t.step}</b>` +
+        `<span>${esc(t.node)} · ${esc(t.action)}${par ? ' <i class="dbg-par">并行</i>' : ''}</span></div>`;
+    }).join('');
     root.querySelectorAll('#dbg-list [data-i]').forEach((d) => d.addEventListener('click', () => { dbg.i = Number(d.dataset.i); applyStep(); }));
-    if (window.WorkspaceStore) WorkspaceStore.set('selectedNode', cur ? cur.nodeId : null);
+    if (window.WorkspaceStore) WorkspaceStore.set('selectedNode', (cur && !dbg.finished) ? cur.nodeId : null);
+    renderDbgFlow();
+  }
+
+  /* 中栏问答流图：script-runner 带回的 {nodes,edges,graphs} 经 FlowDraw
+   * 视口绘制（拖拽平移/滚轮缩放/双击复位）。执行进度着色——trace
+   * 下标 ≤ dbg.i 的节点置 success（绿），当前步节点叠加琥珀高亮；
+   * 当前节点滚出视口时自动回中（跟随执行）。 */
+  function renderDbgFlow() {
+    const canvas = document.querySelector('#dbg-flow-canvas');
+    if (!canvas) return;
+    const tip = document.querySelector('#dbg-flow-tip');
+    const g = dbg.graph;
+    if (!g || !g.nodes || !g.nodes.length || !window.FlowDraw) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.clientWidth || 300, h = canvas.clientHeight || 200;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#5c6670';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('（载入方案后显示问答流图）', w / 2, h / 2);
+      if (tip) tip.style.display = 'none';
+      return;
+    }
+    if (tip) tip.style.display = '';
+    const cur = dbg.i >= 0 && dbg.i < dbg.trace.length ? dbg.trace[dbg.i] : null;
+    // 真实引擎快照（qflow）：addr=QFM槽位=部署序=nodes 下标——
+    // 同名节点天然按序对齐，label 做校验回退。
+    const snapByAddr = new Map();
+    if (dbg.qflow && Array.isArray(dbg.qflow.nodes)) {
+      dbg.qflow.nodes.forEach((n) => snapByAddr.set(Number(n.addr), n));
+    }
+    const dg = {
+      nodes: g.nodes.map((n, i) => {
+        const sn = snapByAddr.get(i);
+        if (sn && (!sn.label || sn.label === n.label)) {
+          return Object.assign({}, n, { state: sn.state, stateText: sn.stateText });
+        }
+        if (dbg.execSet.has(n.id) || dbg.doneAddr.has(i)) {
+          return Object.assign({}, n, { state: 'success', stateText: '已完成' });
+        }
+        return n;
+      }),
+      edges: g.edges || [],
+      graphs: g.graphs || [],
+    };
+    // 跟随执行：本波（并行组）包围盒中心出视口则平移回中
+    const view = canvas.__flowView;
+    // 引擎完成后本波集合视为空——末节点只呈"已完成"绿态，不再琥珀高亮
+    const waveIds = dbg.finished ? [] : [...dbg.waveSet];
+    if (waveIds.length && view && view.pos && dbg._flowStepKey !== dbg.i) {
+      let cx = 0, cy = 0, cn = 0;
+      waveIds.forEach((id) => {
+        const p = view.pos.get(id);
+        if (p) { cx += p.x; cy += p.y; cn++; }
+      });
+      if (cn) {
+        cx /= cn; cy /= cn;
+        const vw = canvas.clientWidth || 300, vh = canvas.clientHeight || 200;
+        const sx = cx * view.scale + view.tx, sy = cy * view.scale + view.ty;
+        if (sx < 50 || sx > vw - 50 || sy < 36 || sy > vh - 36) {
+          view.tx = vw / 2 - cx * view.scale;
+          view.ty = vh / 2 - cy * view.scale;
+        }
+      }
+    }
+    dbg._flowStepKey = dbg.i;
+    const refit = dbg._flowRefit;
+    dbg._flowRefit = false;
+    window.FlowDraw.draw(canvas, dg, {
+      highlightIds: waveIds.length ? waveIds : (dbg.finished ? null : (cur ? [cur.nodeId] : null)),
+      height: '100%', refit,
+    });
   }
 
   function applyStep() { renderDebug(); }
 
-  async function loadDebug() {
-    const r = await safe(() => QAPluginHost.call('script-runner', 'run', { lan: scriptEl() ? scriptEl().value : '' }), null);
-    if (!r) return;
-    dbg.trace = r.trace; dbg.blocked = r.blocked; dbg.i = -1;
-    renderDebug();
-    QAPluginHost.status(`已载入：${r.trace.length} 步 / 阻塞 ${r.blocked.length}`);
+  /** 载入：编辑区 .lan/.pi → 沙盒部署（变量注册、引擎留堆待步进）
+   *  + script-runner 静态推演生成步骤列表。单一解决方案装载，无常量初始化。
+   *  变量显示策略：脚本变更→立即清空（旧变量已失效）；脚本未变→保留
+   *  当前显示，等新捕获到达再原地刷新（重置/重部署同语义）。
+   *  auto=true 为视图打开自动调用：已载入且脚本未变则跳过（保调试会话）。 */
+  async function loadDebug(auto) {
+    const lan = scriptEl() ? scriptEl().value : '';
+    const pi = piEl() ? piEl().value : '';
+    if (!lan.trim()) {
+      if (!auto) QAPluginHost.status('脚本编辑区为空——先编辑或载入一个 .lan');
+      return;
+    }
+    if (dbg.loading) return;   // 载入在飞——本次进入不重入
+    const changed = dbg.lastLan !== lan || dbg.lastPi !== pi;
+    if (auto && dbg.loaded && !changed) {
+      // 会话在且脚本未变：不重部署——只重采样变量刷新显示
+      // （sandbox.vars 只读不泵）；采样空而之前有变量 → daemon
+      // 重启丢引擎 → 落到下方全量重部署。
+      const rv = await safe(() => QAPluginHost.call('sandbox', 'vars',
+        { id: dbg.sandboxId }), null);
+      const pv = rv && rv.payload && rv.payload.vars;
+      if (Array.isArray(pv) && (pv.length > 0 || dbg.vars.length === 0)) {
+        if (pv.length) dbg.vars = pv;
+        renderDbgVars();
+        renderDebug();
+        return;
+      }
+    }
+    dbg.loading = true;
+    try {
+      dbg.playing = false;
+      // 新调试会话：立即清上一轮节点解析数据（步骤列表/当前节点/游标）——
+      // script-runner 失败时也不会残留旧方案的节点信息。
+      dbg.trace = []; dbg.blocked = []; dbg.i = -1;
+      dbg.step = 0; dbg.finished = false; dbg.loaded = false;
+      dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.qflow = null; dbg.doneAddr = new Set();
+      renderDebug();
+      // script-runner 静态推演与沙盒确保无依赖——并行发起，省一次串行往返
+      const trP = safe(() => QAPluginHost.call('script-runner', 'run', { lan }), null);
+      if (changed) {
+        dbg.vars = []; dbg.solution = ''; dbg.varTypes = {}; dbg._varKeys = '';
+        renderDbgVars();
+      }
+      const [tr, ensured] = await Promise.all([trP, dbgEnsureSandbox()]);
+      if (tr) {
+        dbg.trace = tr.trace; dbg.blocked = tr.blocked; dbg.i = -1;
+        if (tr.graph) { dbg.graph = tr.graph; dbg._flowRefit = true; dbg._flowStepKey = -2; }
+        renderDebug();
+      }
+      if (!ensured) { QAPluginHost.status('沙盒不可用'); renderDebug(); return; }
+      QAPluginHost.status('沙盒载入部署中…');
+      const r = await safe(() => QAPluginHost.call('sandbox', 'load',
+        { id: dbg.sandboxId, lan, pi }), null);
+      if (!r || r.ok === false) {
+        QAPluginHost.status('sandbox.load 失败：' + ((r && r.err) || '无响应'));
+        renderDebug(); return;
+      }
+      const p = r.payload || {};
+      if (Array.isArray(p.vars)) dbg.vars = p.vars;
+      dbg.solution = p.solution || '';
+      dbg.step = Number(p.step) || 0;
+      dbg.finished = !!p.finished;
+      dbg.loaded = p.code === 1;
+      dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+      dbgApplyQflow(p.qflow);
+      if (dbg.loaded) { dbg.lastLan = lan; dbg.lastPi = pi; }
+      renderDbgVars();
+      renderDebug();
+      const hint = p.code === 3 ? ' · 物化失败（检查 .lan/.pi 语法）'
+        : (p.code === 0 ? ' · 部署失败' : '');
+      QAPluginHost.status(p.code === 1
+        ? `载入完成 · 变量 ${dbg.vars.length} 已注册（初始值）`
+        : `载入失败 code=${p.code}${hint}`);
+    } finally { dbg.loading = false; }
   }
 
   async function pullDebugOut() {
-    const root = document.querySelector('#debug-root');
-    if (!root) return;
     const r = await safe(() => QAPluginHost.call('debug-console', 'tail', { since: dbg.outSeq }), null);
     if (!r) return;
     dbg.outSeq = r.lastSeq || 0;
-    const o = root.querySelector('#dbg-out');
+    const o = document.getElementById('dbg-out');
     if (o && r.lines) { o.textContent += r.lines; o.scrollTop = o.scrollHeight; }
-    const st = root.querySelector('#dbg-out-stat');
+    const st = document.getElementById('dbg-out-stat');
     if (st) st.textContent = 'seq=' + dbg.outSeq;
   }
 
@@ -623,73 +1135,98 @@
   function ensureDebug() {
     const root = document.querySelector('#debug-root');
     if (!root) return;
+    // 覆盖层兄弟视图（插件/文档/流图）每次进入调试都必须收起——不能只在首次初始化做：
+    // 调试视图已初始化过、之后再打开文档/插件视图时，兄弟视图会以 flex:1 占位，
+    // 把三栏挤到半高并在底部透出自己的「← 返回」工具栏按钮。
+    for (const id of ['ws-plugin', 'ws-doc', 'ws-flow']) {
+      const sib = document.getElementById(id);
+      if (sib) sib.hidden = true;
+    }
     if (!dbg.ready) {
       dbg.ready = true;
       root.innerHTML =
         '<div class="plug-row">' +
-        '  <button class="ws-btn ws-btn-small" id="dbg-load">载入</button>' +
-        '  <button class="ws-btn ws-btn-small" id="dbg-prev">上一步</button>' +
+        '  <span class="dbg-sep"></span>' +
+        '  <button class="ws-btn ws-btn-small" id="dbg-back">← 返回</button>' +
         '  <button class="ws-btn ws-btn-small ws-btn-accent" id="dbg-next">下一步</button>' +
         '  <button class="ws-btn ws-btn-small" id="dbg-play">播放</button>' +
         '  <button class="ws-btn ws-btn-small" id="dbg-reset">重置</button>' +
         '  <span class="ide-hint" id="dbg-stat">未载入</span>' +
         '</div>' +
-        '<div class="dbg-grid">' +
-        '  <pre class="plug-out" id="dbg-cur"></pre>' +
-        '  <div class="ide-list" id="dbg-list"></div>' +
-        '</div>' +
-        '<div class="dbg-out-head">输出' +
-        '  <button class="ws-btn ws-btn-small" id="dbg-out-pull">拉取</button>' +
-        '  <button class="ws-btn ws-btn-small" id="dbg-out-auto">自动</button>' +
-        '  <button class="ws-btn ws-btn-small" id="dbg-out-clear">清空</button>' +
-        '  <select class="ide-input" id="dbg-out-t" style="width:80px">' +
-        '    <option value="str">str</option><option value="uint">uint</option>' +
-        '    <option value="bool">bool</option><option value="si">si</option></select>' +
-        '  <input class="ide-input" id="dbg-out-v" placeholder="值（如 42 / true / 文本）" style="width:200px">' +
-        '  <button class="ws-btn ws-btn-small ws-btn-accent" id="dbg-out-send">发送</button>' +
-        '  <button class="ws-btn ws-btn-small" id="dbg-out-demo">示例</button>' +
-        '  <span class="ide-hint" id="dbg-out-stat"></span>' +
-        '</div>' +
-        '<pre class="plug-out" id="dbg-out"></pre>';
-      root.querySelector('#dbg-load').addEventListener('click', loadDebug);
-      root.querySelector('#dbg-prev').addEventListener('click', () => { if (dbg.i > 0) { dbg.i--; applyStep(); } });
-      root.querySelector('#dbg-next').addEventListener('click', () => { if (dbg.i < dbg.trace.length - 1) { dbg.i++; applyStep(); } });
-      root.querySelector('#dbg-reset').addEventListener('click', () => { dbg.i = -1; applyStep(); });
-      root.querySelector('#dbg-play').addEventListener('click', () => {
-        if (dbg.timer) { clearInterval(dbg.timer); dbg.timer = null; return; }
-        dbg.timer = setInterval(() => {
-          if (dbg.i < dbg.trace.length - 1) { dbg.i++; applyStep(); }
-          else { clearInterval(dbg.timer); dbg.timer = null; }
-        }, 700);
+        '<div class="dbg-main">' +
+        '  <div class="dbg-side">' +
+        '    <pre class="plug-out" id="dbg-cur"></pre>' +
+        '    <div class="ide-list" id="dbg-list"></div>' +
+        '  </div>' +
+        '  <div class="dbg-flow">' +
+        '    <canvas id="dbg-flow-canvas"></canvas>' +
+        '    <div class="dbg-flow-tip" id="dbg-flow-tip">拖拽平移 · 滚轮缩放 · 双击复位</div>' +
+        '  </div>' +
+        '  <div class="dbg-vars">' +
+        '    <div class="dbg-vars-head">变量 <span class="ide-hint" id="dbg-vars-stat">未转储</span></div>' +
+        '    <div class="dbg-vars-list" id="dbg-vars-list"></div>' +
+        '  </div>' +
+        '</div>';
+      root.querySelector('#dbg-back').addEventListener('click', () => {
+        // 与点「脚本」标签同路径：隐藏覆盖层回到编辑器（不拆沙盒会话）
+        const t = document.querySelector('#ide-tabs [data-tab="script"]');
+        if (t) { t.click(); return; }
+        const ov = document.getElementById('ws-overlay');
+        const d = document.getElementById('ws-debug');
+        if (ov) ov.hidden = true; if (d) d.hidden = true;
       });
-      root.querySelector('#dbg-out-pull').addEventListener('click', pullDebugOut);
-      root.querySelector('#dbg-out-clear').addEventListener('click', () => {
-        const o = root.querySelector('#dbg-out'); if (o) o.textContent = '';
+      root.querySelector('#dbg-next').addEventListener('click', dbgDoStep);
+      root.querySelector('#dbg-reset').addEventListener('click', dbgDoReset);
+      root.querySelector('#dbg-play').addEventListener('click', (ev) => {
+        if (dbg.playing) { dbg.playing = false; ev.target.textContent = '播放'; return; }
+        if (!dbg.loaded) { QAPluginHost.status('尚未载入方案（进入调试视图自动加载）'); return; }
+        dbg.playing = true;
+        ev.target.textContent = '停止';
+        // 顺序步进循环：每轮等上一次 sandbox.step 返回（含变量重采样）
+        // 再紧接着下一轮——无固定间隔空转；每轮间让出 ~40ms 供 UI 重绘。
+        (async () => {
+          let n = 0;
+          while (dbg.playing && dbg.loaded && !dbg.finished && ++n <= 500) {
+            if (await dbgDoStep() === false) break;
+            await new Promise((r) => setTimeout(r, 40));
+          }
+          dbg.playing = false;
+          const b = document.querySelector('#dbg-play');
+          if (b) b.textContent = '播放';
+        })();
       });
-      root.querySelector('#dbg-out-auto').addEventListener('click', (ev) => {
+      // 输出区已移出覆盖层，挂在 #ide-debug-out 底部面板（静态 DOM）
+      document.getElementById('dbg-out-pull').addEventListener('click', pullDebugOut);
+      document.getElementById('dbg-out-clear').addEventListener('click', () => {
+        const o = document.getElementById('dbg-out'); if (o) o.textContent = '';
+      });
+      document.getElementById('dbg-out-auto').addEventListener('click', (ev) => {
         if (dbg.outTimer) { clearInterval(dbg.outTimer); dbg.outTimer = null; ev.target.textContent = '自动'; return; }
         dbg.outTimer = setInterval(pullDebugOut, 1500); ev.target.textContent = '停止'; pullDebugOut();
       });
-      root.querySelector('#dbg-out-send').addEventListener('click', async () => {
-        const t = root.querySelector('#dbg-out-t').value;
-        const raw = root.querySelector('#dbg-out-v').value;
+      document.getElementById('dbg-out-send').addEventListener('click', async () => {
+        const t = document.getElementById('dbg-out-t').value;
+        const raw = document.getElementById('dbg-out-v').value;
         let v = raw;
         if (t === 'uint' || t === 'si') v = Number(raw) || 0;
         if (t === 'bool') v = /^(1|true|是|y)$/i.test(raw.trim());
         await sendDebugOut([{ t, v }]);
       });
-      root.querySelector('#dbg-out-demo').addEventListener('click', () => sendDebugOut([
+      document.getElementById('dbg-out-demo').addEventListener('click', () => sendDebugOut([
         { t: 'str', v: 'demo' }, { t: 'uint', v: 42 }, { t: 'bool', v: true }, { t: 'si', v: 655400 },
       ]));
+      renderDbgVars();
+      renderDbgFlow();
       pullDebugOut();
     }
-    loadDebug();
+    loadDebug(true);
   }
 
   window.addEventListener('qa-tab-open', (e) => {
     if (e.detail === 'flow') ensureFlow();
     if (e.detail === 'debug') ensureDebug();
   });
+  window.addEventListener('qa-debug-exit', () => { dbgDoExit(); });
 
   /* ---------- 状态栏联动 ---------- */
   function updateStatus() {
@@ -704,9 +1241,27 @@
   function registerAll() {
     if (!window.Workbench || !window.QAPluginHost) return;
     Workbench.register({ id: 'files', label: '文件', icon: '🗂', panels: [filesPanel] });
-    Workbench.register({ id: 'edit', label: '编辑', icon: '✎', scope: 'script', panels: [outlinePanel, piPanel, snippetsPanel, versionPanel, runnerPanel, quickLint, quickDocgen] });
+    Workbench.register({ id: 'edit', label: '编辑', icon: '✎', scope: 'script', panels: [casesPanel, outlinePanel, piPanel, snippetsPanel, versionPanel, runnerPanel, quickLint, quickDocgen] });
     Workbench.register({ id: 'lib', label: '库', icon: '▤', panels: [maplibPanel, kbasePanel, demandPanel, kernelPanel, quickDep] });
-    Workbench.register({ id: 'doc', label: '文档', icon: '❏', panels: [docsPanel, kwPanel, capPanel, quickSync, quickTest] });
+    Workbench.register({ id: 'doc', label: '文档', icon: '❏', panels: [docsPanel, docMgrPanel, kwPanel, capPanel, quickSync, quickTest] });
+
+    /** 把插件 UI 挂载到工作区覆盖层（#ws-plugin），覆盖知识库/脚本编辑区 */
+    function openPluginOverlay(id, name) {
+      const pan = (QAPluginHost.panels || []).find((p) => p.pluginId === id);
+      const ov = document.getElementById('ws-overlay');
+      const holder = document.getElementById('ws-plugin-body');
+      if (!pan || !ov || !holder) return;
+      const ti = document.getElementById('ws-plugin-title');
+      if (ti) ti.textContent = name || pan.title || id;
+      holder.innerHTML = '';
+      if (pan.element) holder.appendChild(pan.element);
+      document.getElementById('ws-plugin').hidden = false;
+      const f = document.getElementById('ws-flow'); if (f) f.hidden = true;
+      const d = document.getElementById('ws-debug'); if (d) d.hidden = true;
+      const dc = document.getElementById('ws-doc'); if (dc) dc.hidden = true;
+      ov.hidden = false;
+    }
+    window.IDEOpenPlugin = openPluginOverlay;
 
     // 插件面板组：直接挂插件元素到内容区（不再嵌套外层窗口），
     // 不显示每个插件的标题详情；整区滚动，顶部仅一个刷新按钮。
@@ -725,20 +1280,6 @@
           const pan = (window.QAPluginHost && QAPluginHost.panels) || [];
           return man.filter((m) => pan.some((p) => p.pluginId === m.id));
         };
-        function openPlugin(id, name) {
-          const pan = (QAPluginHost.panels || []).find((p) => p.pluginId === id);
-          const ov = document.getElementById('ws-overlay');
-          const holder = document.getElementById('ws-plugin-body');
-          if (!pan || !ov || !holder) return;
-          const ti = document.getElementById('ws-plugin-title');
-          if (ti) ti.textContent = name || pan.title || id;
-          holder.innerHTML = '';
-          if (pan.element) holder.appendChild(pan.element);
-          document.getElementById('ws-plugin').hidden = false;
-          const f = document.getElementById('ws-flow'); if (f) f.hidden = true;
-          const d = document.getElementById('ws-debug'); if (d) d.hidden = true;
-          ov.hidden = false;
-        }
         function renderList() {
           const q = ((wrap.querySelector('#pb-q') || {}).value || '').trim().toLowerCase();
           const lb = wrap.querySelector('#pb-list');
@@ -749,7 +1290,7 @@
             const it = document.createElement('div');
             it.className = 'ide-item';
             it.innerHTML = '<b>' + (m.name || m.id) + '</b>';
-            it.addEventListener('click', () => openPlugin(m.id, m.name));
+            it.addEventListener('click', () => openPluginOverlay(m.id, m.name));
             lb.appendChild(it);
           });
         }

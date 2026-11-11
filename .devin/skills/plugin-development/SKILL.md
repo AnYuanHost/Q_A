@@ -95,7 +95,7 @@ IntentionalitySuperIndexToTxtAddressFunction(超索引, 地址);            // .
 FstreamPut/FstreamWriteIntentionalityObjectFunction(IO, Fstream);     // 落盘
 ```
 
-持久化约定：`IntentionalitySuperIndexToTxtAddressFunction`（`Intentionality_Manager.cpp:13`）把超索引映射为 `..\..\KRS\KRS_Base\<UInt>.txt`——工作目录须锚定到 exe 所在目录（`x64\Release` 下两级即为 `KRS\`）。
+持久化约定：`IntentionalitySuperIndexToTxtAddressFunction`（`Intentionality_Manager.cpp:13`）把超索引映射为 `..\..\KRS\KRS_Base\<UInt>.txt`——工作目录须锚定到 exe 所在目录（`x64\Release` 下两级即为 `KRS\`）。**注意**：此为多文件散存路径，仅内核库等沿用；业务知识库持久化第一优先级为 `merged.txt` 单文件合并模式，见 §3.20。
 
 ### 3.2 生成插件意向性字典对象
 
@@ -327,6 +327,76 @@ Bootstrap 知识库已按"文件夹地址 + 相对地址"模式落盘（私有�
 **设计推论**：插件库抛出任何启发性父问题前，先回答"没有解法库时谁
 消费它"——答案必须落在上述两条必配上，而不是指望调用方环境恰好
 装了对应解决库。
+
+### 3.19 意向性对象手册（强制约定）
+
+**规则：知识库建立的每一个意向性对象都必须在本库手册中有对应条目，
+明确其描述信息；后续对对象的任何调整（注册/注销/改名/质性槽改动）
+必须同批维护手册，保持手册与对象一一对应。**
+
+- **手册位置与形态**：`KRS/<库目录>/意向性对象手册.md`，UTF-8，
+  表格式 `| SI | 名称 | 描述 |`，按 SI 升序全量收录本库对象
+  （含未命名的基础设施/归档伴随对象，名称列写 `—`）。
+- **同步义务**：新建对象入库（生成器落盘、`assist.kb.create`、
+  `SolutionArchiveWriteObjects` 归档、CMD 菜单注册）的同一改动里
+  必须更新手册；漏更视为缺陷，与"增删改不同步写回字典"同级。
+- **再生成工具**：`python tools/krs_manual_gen.py [--lib <dir>]`
+  经 daemon `kbase.list`/`kbase.objects` 全量枚举重排手册；`--offline`
+  读 `tools/_krs_objects.json` 缓存。人工修订描述时**在描述前加 `*`**
+  （锁定标记）——未加 `*` 的行视为自动行，重生成时被规则刷新；
+  消失对象移入"已注销"附注区不静默删除。
+- **描述要求**：描述须说明对象**角色**（管理器/存储页/ISID 字典/
+  基础信息/符号表/归档对象/归档伴随/参数登录记录/领域对象等）与
+  **用途**，不能只复读名称；领域对象至少标注其类型引用
+  （refs[0] 解析名）。
+- **前端联动**：前端知识库浏览页（`app/web/js/workspace-browse.js`）
+  经 `/api/v1/files/read?scope=krs` 读本手册，在对象列表与详情栏
+  显示描述——手册即前端"描述信息"数据源，改手册即改前端展示；
+  未登记/无手册的库前端描述列为空属正常，不视为错误。
+
+### 3.20 知识库持久化：merged.txt 单文件合并模式（第一优先级）
+
+**规则：知识库的持久化第一优先级选择 `merged.txt` 单文件合并存储模式。
+新建知识库在建库/首批对象落盘后应尽早执行合并；存量多文件库迁移时
+走 `kbase.merge` 转换。`<SI>.txt` 多文件散存只用于内核库等特殊场景，
+不再是业务知识库的默认形态。**（附带收益：散文件在小簇无效的
+exFAT-128KB 分配单元盘上每对象浪费一个簇——单文件化同时消除
+包目录的簇占用膨胀，见 `.devin/rules/packaging.md` 簇浪费分析。）
+
+- **合并操作**：daemon op `kbase.merge {entry}` →
+  `CoreKRSMergeKRSStorageFunction`（`Dictionaries_CMD.cpp`）：
+  ① 按 ISID 区间收集库内全部对象（已挂载取语境活值、未挂载读文件）；
+  ② `CoreKRSWriteRecordsToFile` 写 `merged.txt`（记录 = `E{对象SI}` +
+  对象体，与 `<SI>.txt` 同格式）；③ 登记项相对地址改写为
+  `merged.txt`、回填字典SI（数据化 KRIR 项就地更新）；④ 删除 ISID
+  覆盖的全部 `<SI>.txt`——**ISID 外的边车数字文件（如路由表
+  `524335.txt`）与非数字文件（`_version.txt`、手册）保留**。
+  `kbase.merged {entry}` 只查询不修改；`kbase.dirs` 列表带
+  `merged` 字段。
+- **写路径分叉**：合并库的对象增删改（`kb.obj.*` 通道）
+  `if (!Merged)` 跳过 `CoreKRSWriteObjectToFolder`（**不再写
+  `<SI>.txt`**），改由 `CoreKRSSnapshotMergedIfNeeded` 快照全库记录、
+  `CoreKRSWriteRecordsToFile` 整体重写 `merged.txt`——串行点 =
+  `KRSWriteMutex` 内快照 + `KRSMergedFileMutex` 内落盘，保证落盘
+  顺序=快照顺序。**例外**：`ws.sol.archive`/seed 等直写侧仍落
+  `<SI>.txt`（最新数据），合并库中残留/重现的散文件属正常中间态，
+  由定期再合并（`kbase.merge` 或 `tools/krs_fold_si.py`）回收。
+- **读路径双存储兼容**：一切读取按"`<SI>.txt` 优先、merged 记录兜底"
+  （`SvcWsLibReadObject`/`ReadMergedObjectRecord`/
+  `SolutionArchive.cpp::ReadMergedRecord`）；枚举按 `*.txt` 扫描 +
+  `SvcWsMergedSISet` 并集。由此导出两条纪律：**① 散文件可能新于
+  merged（直写侧产物）——删除前必须逐条核对 merged 记录与散文件
+  一致/更新，有差异先再合并；② 核对一致的散文件是遮蔽物，应删。**
+  `kbase.merge` 自动完成"收集活值→写 merged→删 ISID 覆盖散文件"，
+  优先走它；手工/离线合并必须自行核对覆盖后删除。
+- **迁移核对清单**（离线/手工合并适用）：merged 记录 SI 集 ==
+  `<SI>.txt` 文件名集、且记录体逐字节一致后，方可删除散文件；
+  备份先行（`tools/_backup/`）；冷重启 daemon 验证 `kbase.dirs`
+  `mounted=1 merged=1` 且 `kbase.list` 对象数与记录数一致。
+- **参照**：Calc_KRS（entry 66139，429 对象）、MathInit_KRS
+  （entry 66136，370 对象）、Math_KRS（entry 66055，340 对象）
+  已于期十五转为单文件模式，散文件备份在
+  `tools/_backup/pre_merge_20261109/`。
 
 ## 4. 常见坑
 

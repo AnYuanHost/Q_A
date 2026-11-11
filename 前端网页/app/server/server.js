@@ -18,6 +18,13 @@ const path = require('path');
 const adapter = require('./kernel-adapter');
 const host = require('./plugin-host');
 const files = require('./files');
+const { createForms } = require('./forms');
+
+// 表单通道（核心服务端托管，不经插件）：内核写 forms/*.form，
+// 前端弹窗提交后本服务直接写 receipts/*.rcpt。
+const formsSvc = createForms(path.resolve(__dirname, '..'),
+  { log: (m) => console.warn('[forms]', m) });
+formsSvc.start();
 
 const PORT = Number(process.env.PORT || 3789);
 const WEB_ROOT = path.join(__dirname, '..', 'web');
@@ -75,6 +82,7 @@ const routes = {
     if (rest[0] === 'superindex' && rest.length === 2) {
       return adapter.getSuperIndex(Number(rest[1]));
     }
+    if (rest[0] === 'solutions' && rest[1] === 'graphs') return adapter.listSolutionGraphs();
     if (rest[0] === 'solutions') return adapter.listSolutions();
     if (rest[0] === 'domains') return adapter.listDomains();
     if (rest[0] === 'kbases' && rest[1] === 'object') {
@@ -112,6 +120,7 @@ const routes = {
     if (rest[0] === 'cases') return adapter.getKernelCases();
     if (rest[0] === 'issues') return adapter.getIssues();
     if (rest[0] === 'plugins' && rest.length === 1) return host.list();
+    if (rest[0] === 'forms' && rest.length === 1) return formsSvc.list();
     if (rest[0] === 'files' && rest[1] === 'tree') {
       const q = new URLSearchParams(search);
       return files.tree(q.get('scope') || 'repo', q.get('path') || '', q.get('depth') || 3);
@@ -140,6 +149,21 @@ const routes = {
       const op = payload && payload.op;
       if (typeof op !== 'string' || !op) { const e = new Error('bad params: op'); e.code = 400; throw e; }
       return adapter.serviceCall(op, payload.params || {});
+    }
+    // 表单通道：弹窗直接提交/取消/关闭（不经插件）
+    if (rest[0] === 'forms' && rest.length === 2) {
+      const act = rest[1];
+      if (act === 'submit') {
+        const r = formsSvc.submit(payload || {});
+        if (!r.ok) { const e = new Error(r.error || 'submit failed'); e.code = 400; throw e; }
+        return r;
+      }
+      if (act === 'cancel') {
+        const r = formsSvc.cancel(payload || {});
+        if (!r.ok) { const e = new Error(r.error || 'cancel failed'); e.code = 400; throw e; }
+        return r;
+      }
+      if (act === 'dismiss') return formsSvc.dismiss(payload || {});
     }
     // 插件命令 / 激活：POST /api/v1/plugins/:id/:action
     if (rest[0] === 'plugins' && rest.length === 3) {
@@ -177,6 +201,20 @@ function servePluginEvents(req, res) {
   req.on('close', () => { host.bus.off('event', onEvent); clearInterval(ping); });
 }
 
+/** 表单 → 前端 的事件流（SSE）：新表单到达即推 form-incoming */
+function serveFormEvents(req, res) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache', 'Connection': 'keep-alive',
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.write(': connected\n\n');
+  const onForm = (f) => { try { res.write(`data: ${JSON.stringify(f)}\n\n`); } catch { /* ignore */ } };
+  formsSvc.on(onForm);
+  const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch { /* ignore */ } }, 20000);
+  req.on('close', () => { formsSvc.off(onForm); clearInterval(ping); });
+}
+
 const LOG = process.env.QA_LOG === '1';
 
 const server = http.createServer(async (req, res) => {
@@ -188,6 +226,7 @@ const server = http.createServer(async (req, res) => {
 
   // ---- 插件事件流（SSE）与资源 ----
   if (pathname === '/api/v1/plugins/events') { servePluginEvents(req, res); return; }
+  if (pathname === '/api/v1/forms/events') { serveFormEvents(req, res); return; }
   let pm = /^\/api\/v1\/plugins\/assets\/([^/]+)\/(.+)$/.exec(pathname);
   if (pm) { servePluginFile(res, decodeURIComponent(pm[1]), pm[2]); return; }
 
@@ -236,6 +275,7 @@ const server = http.createServer(async (req, res) => {
 // 动态端口：显式 PORT 严格绑定；未设时从 3789 起顺延探测空闲端口（最多 +20）。
 // 实际端口写入 data/server-port.txt 供启动脚本/外部工具读取。
 const PORT_FILE = path.join(__dirname, '..', 'data', 'server-port.txt');
+const PID_FILE = path.join(__dirname, '..', 'data', 'server-pid.txt');
 const STRICT_PORT = !!process.env.PORT;
 let attempt = 0;
 server.once('listening', () => {
@@ -243,6 +283,10 @@ server.once('listening', () => {
   console.log(`[Q_A Console] server listening on http://localhost:${bound}`);
   console.log(`[Q_A Console] kernel mode: ${adapter.mode}${LOG ? ' · request log on' : ''}`);
   try { fs.mkdirSync(path.dirname(PORT_FILE), { recursive: true }); fs.writeFileSync(PORT_FILE, String(bound)); } catch { }
+  try { fs.writeFileSync(PID_FILE, String(process.pid)); } catch { }
+  // 沙盒插件惰性激活——此处主动激活，使其内部的 dbg daemon
+  // 预热/保活定时器在服务启动时即开始跑，而非等用户首次调用。
+  try { host.activate('sandbox'); } catch (e) { console.log('[Q_A Console] sandbox prewarm unavailable:', e.message); }
 });
 function listen() {
   const p = PORT + attempt;

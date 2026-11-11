@@ -1,0 +1,9 @@
+{
+  "title": "数学知识库案例",
+  "cases": [
+    { "name": "MathCase_UIntAdd",        "desc": "最小 UInt 加法解法——单计算节点 + WorkshopDebugOutput 调试输出，可直接载入问答流图执行" },
+    { "name": "MathCase_ChainAddMul",    "desc": "链式复合 (a+b)xc——串行节点、中间结果槽与调试输出" },
+    { "name": "MathCase_ParallelDivMod", "desc": "Int 商/余并行——[ ] 并行构造 + 多项调试输出" },
+    { "name": "MathCase_ServiceCalc",    "desc": "服务型结果打包/回包序构造——ServicePack→ServiceResponseMake→ServiceOrderItem 往返 + 调试输出" }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "lib": {
+    "name": "Form_KRS",
+    "folder": "..\\..\\KRS\\Form_KRS",
+    "offset": 720640
+  },
+  "objects": [
+    { "id": "form:concept", "name": "form:concept" },
+    { "id": "form:channel", "name": "form:channel" },
+    { "id": "form:kind", "name": "form:kind" },
+    { "id": "form:kind:input", "name": "form:kind:input" },
+    { "id": "form:kind:result", "name": "form:kind:result" },
+    { "id": "form:kind:confirm", "name": "form:kind:confirm" },
+    { "id": "form:field", "name": "form:field" },
+    { "id": "form:receipt", "name": "form:receipt" },
+    { "id": "form:receipt:submit", "name": "form:receipt:submit" },
+    { "id": "form:receipt:cancel", "name": "form:receipt:cancel" },
+    { "id": "form:receipt:dismiss", "name": "form:receipt:dismiss" },
+    { "id": "form:seq", "name": "表单序号" },
+    { "id": "form:modal", "name": "form:modal" },
+    { "id": "form:api", "name": "form:api" },
+    { "id": "form:primitive:submit", "name": "form:primitive:submit" },
+    { "id": "form:primitive:receipt", "name": "内核原语：表单回执" }
+  ],
+  "puts": [
+    { "obj": "form:concept", "q": 786462, "dataSI": "form:concept" },
+    { "obj": "form:concept", "q": 786463, "data": "form:concept" },
+    { "obj": "form:concept", "q": 786464, "data": "表单概念" },
+    { "obj": "form:concept", "q": 786466, "data": "表单通道知识库的概念根类型；全部表单通道对象以本类型为 of-type 目标" },
+
+    { "obj": "form:channel", "q": 786462, "dataSI": "form:concept" },
+    { "obj": "form:channel", "q": 786463, "data": "form:channel" },
+    { "obj": "form:channel", "q": 786464, "data": "表单通道" },
+    { "obj": "form:channel", "q": 786466, "data": "内核与前端之间的表单交换通道：内核 ServiceFormSubmit 写 forms/<seq>.form（QFRM 帧），前端提交后写 receipts/<seq>.rcpt（QCRP 帧），内核 ServiceFormReceipt 取走回执继续执行。通道目录 = Service_Exchange，主交换目录与各沙盒交换目录同构。" },
+
+    { "obj": "form:kind", "q": 786462, "dataSI": "form:concept" },
+    { "obj": "form:kind", "q": 786463, "data": "form:kind" },
+    { "obj": "form:kind", "q": 786464, "data": "表单种类" },
+    { "obj": "form:kind", "q": 786466, "data": "表单形态分类：input 输入、result 结果、confirm 确认。显式第三子元素优先；缺省按字段推断——字段带值即 result，有字段为 input，无字段为 confirm。" },
+
+    { "obj": "form:kind:input", "q": 786462, "dataSI": "form:kind" },
+    { "obj": "form:kind:input", "q": 786463, "data": "form:kind:input" },
+    { "obj": "form:kind:input", "q": 786464, "data": "输入表单" },
+    { "obj": "form:kind:input", "q": 786466, "data": "可填写表单：前端弹窗渲染输入框，提交写回执；取消写空值回执立即解除内核等待（不再挂等超时）。" },
+
+    { "obj": "form:kind:result", "q": 786462, "dataSI": "form:kind" },
+    { "obj": "form:kind:result", "q": 786463, "data": "form:kind:result" },
+    { "obj": "form:kind:result", "q": 786464, "data": "结果表单" },
+    { "obj": "form:kind:result", "q": 786466, "data": "只读表单：字段带静态值，前端弹窗只展示并提供「关闭」；关闭不写回执，内核不等待结果表单。" },
+
+    { "obj": "form:kind:confirm", "q": 786462, "dataSI": "form:kind" },
+    { "obj": "form:kind:confirm", "q": 786463, "data": "form:kind:confirm" },
+    { "obj": "form:kind:confirm", "q": 786464, "data": "确认表单" },
+    { "obj": "form:kind:confirm", "q": 786466, "data": "无字段表单：前端弹窗只给「确定」，确定后写空值回执放行内核。" },
+
+    { "obj": "form:field", "q": 786462, "dataSI": "form:concept" },
+    { "obj": "form:field", "q": 786463, "data": "form:field" },
+    { "obj": "form:field", "q": 786464, "data": "表单字段" },
+    { "obj": "form:field", "q": 786466, "data": "表单包内的字段序偶 {name{3}, label{3}}（输入）或 {name{3},{4,{label{3},val{3}}}}（结果）。name 为参数名，label 为显示名，val 为只读值。" },
+
+    { "obj": "form:receipt", "q": 786462, "dataSI": "form:concept" },
+    { "obj": "form:receipt", "q": 786463, "data": "form:receipt" },
+    { "obj": "form:receipt", "q": 786464, "data": "回执语义" },
+    { "obj": "form:receipt", "q": 786466, "data": "前端对表单的三种响应：submit 提交（携带用户值）、cancel 取消（空值回执，立即放行）、dismiss 关闭（不写回执，仅结果表单）。回执帧 = QCRP | version | Order[2]{seq{2}, val{3}}。" },
+
+    { "obj": "form:receipt:submit", "q": 786462, "dataSI": "form:receipt" },
+    { "obj": "form:receipt:submit", "q": 786463, "data": "form:receipt:submit" },
+    { "obj": "form:receipt:submit", "q": 786464, "data": "提交" },
+    { "obj": "form:receipt:submit", "q": 786466, "data": "写入 receipts/<seq>.rcpt，val = 用户填写文本；内核按 seq 精确匹配后取走。" },
+
+    { "obj": "form:receipt:cancel", "q": 786462, "dataSI": "form:receipt" },
+    { "obj": "form:receipt:cancel", "q": 786463, "data": "form:receipt:cancel" },
+    { "obj": "form:receipt:cancel", "q": 786464, "data": "取消" },
+    { "obj": "form:receipt:cancel", "q": 786466, "data": "写入空值回执（val 为空流），内核立即结束等待并按空值继续；用于用户主动放弃，避免挂等至超时。" },
+
+    { "obj": "form:receipt:dismiss", "q": 786462, "dataSI": "form:receipt" },
+    { "obj": "form:receipt:dismiss", "q": 786463, "data": "form:receipt:dismiss" },
+    { "obj": "form:receipt:dismiss", "q": 786464, "data": "关闭" },
+    { "obj": "form:receipt:dismiss", "q": 786466, "data": "不写回执，只把表单移出前端待填队列；仅用于结果表单（内核不等待其结果）。" },
+
+    { "obj": "form:seq", "q": 786462, "dataSI": "form:concept" },
+    { "obj": "form:seq", "q": 786463, "data": "form:seq" },
+    { "obj": "form:seq", "q": 786464, "data": "表单序号" },
+    { "obj": "form:seq", "q": 786466, "data": "表单序号 = forms/ 与 receipts/ 现有数字名最大值 + 1；回执按 seq 精确匹配（ServiceFormReceipt 可选第三参数），不同表单的回执互不吞并。" },
+
+    { "obj": "form:modal", "q": 786462, "dataSI": "form:channel" },
+    { "obj": "form:modal", "q": 786463, "data": "form:modal" },
+    { "obj": "form:modal", "q": 786464, "data": "前端弹窗通道" },
+    { "obj": "form:modal", "q": 786466, "data": "核心前端 app/web/js/form-modal.js：订阅 SSE /api/v1/forms/events 并轮询兜底，新表单直接弹窗（不再经插件面板），提交/取消/关闭走核心服务端接口。" },
+
+    { "obj": "form:api", "q": 786462, "dataSI": "form:channel" },
+    { "obj": "form:api", "q": 786463, "data": "form:api" },
+    { "obj": "form:api", "q": 786464, "data": "表单服务接口" },
+    { "obj": "form:api", "q": 786466, "data": "核心服务端 app/server/forms.js：GET /api/v1/forms 列表、POST /api/v1/forms/submit|cancel|dismiss、GET /api/v1/forms/events（SSE）。扫描主交换目录与全部沙盒交换目录，表单带 dirKey 标识来源。" },
+
+    { "obj": "form:primitive:submit", "q": 786462, "dataSI": "form:channel" },
+    { "obj": "form:primitive:submit", "q": 786463, "data": "form:primitive:submit" },
+    { "obj": "form:primitive:submit", "q": 786464, "data": "内核原语：表单提交" },
+    { "obj": "form:primitive:submit", "q": 786466, "data": "ServiceFormSubmit {dir, formPkg} → seq：分配序号并原子写 forms/<seq>.form（QFRM 帧）。formPkg = Order{title, field, kind?}。" },
+
+    { "obj": "form:primitive:receipt", "q": 786462, "dataSI": "form:channel" },
+    { "obj": "form:primitive:receipt", "q": 786463, "data": "form:primitive:receipt" },
+    { "obj": "form:primitive:receipt", "q": 786464, "data": "内核原语：表单回执" },
+    { "obj": "form:primitive:receipt", "q": 786466, "data": "ServiceFormReceipt {dir, timeoutMs, seq?} → {got, pkg, path}：轮询 receipts/，带 seq 时只消费同 seq 回执（其它表单的回执原样保留），取走后删除文件。" }
+  ]
+}

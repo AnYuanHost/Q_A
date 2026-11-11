@@ -1,4 +1,5 @@
 ﻿#include"Service.h"
+#include <set>
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -16,6 +17,7 @@
 #include<algorithm>
 #include<atomic>
 #include<map>
+#include<unordered_set>
 
 namespace Q_A {
 	namespace {
@@ -396,12 +398,16 @@ namespace Q_A {
 				if (Op == List.substr(Start, End - Start)) Match = true;
 				Start = End + 1;
 			}
+			fprintf(stderr, "[CLM] op=%s match=%d deny=%d file=%s\n",
+				Op.c_str(), (int)Match, (int)Deny, Path.c_str());
+			fflush(stderr);
 			if (Match == Deny) {
 				ZeroElementFunction(EmptyElement, Package);	// 解码结果丢弃，文件保留
 				return false;
 			}
 		}
 		DeleteFileA(Path.c_str());
+		fprintf(stderr, "[RL] s%d\n", 5); fflush(stderr);
 		return true;
 	}
 
@@ -511,7 +517,9 @@ namespace Q_A {
 			if (TimeoutMs == 0 || GetTickCount64() >= Deadline) {
 				return true;
 			}
-			Sleep(50);
+			// 10ms 粒度轮询：调试步进等交互 op 对认领延迟敏感，
+			// 目录扫描开销在 10ms 周期下仍可忽略。
+			Sleep(10);
 		}
 	}
 
@@ -955,6 +963,59 @@ namespace Q_A {
 		return nullptr;
 	}
 
+	// 收集 EES 中全部已挂载对象超索引（遍历各 SuperIndexSubEES 语境页表
+	// {SI,引用,标记} 槽）。质料的"超索引"判定以此集合为准——双射解码对任意
+	// 1–4 字节均产出数值，短文本/UInt 字段会被误当成引用，只有目标对象
+	// 真实挂载时才算有效引用。
+	void SvcCollectMountedSIs(Element& EES, Element& UIntE,
+		std::unordered_set<unsigned int>& Out)
+	{
+		Element& SubTable = GetEleOrder(EES, EES_Base_Struct::EESSubEES);
+		if (SubTable.KeySpace == nullptr) {
+			return;
+		}
+		for (unsigned int midI = 0; midI < GetEleOrderSize(SubTable); midI++) {
+			Element& It = GetEleOrder(SubTable, midI);
+			if (!ElementOrderSetTest(It, ElementOrderSet) ||
+				GetEleOrderSize(It) <= EES_Base_Struct::SubEESEle) {
+				continue;
+			}
+			Element& SubEle = GetEleOrder(It, EES_Base_Struct::SubEESEle);
+			if (!ElementOrderSetTest(SubEle, ElementOrderSet) ||
+				GetEleOrderSize(SubEle) <= SuperIndexSubEES_Struct::SEES_SI_Parameter) {
+				continue;
+			}
+			Element& SISP = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Parameter);
+			if (!ElementOrderSetTest(SISP, ElementOrderSet) ||
+				GetEleOrderSize(SISP) <= SuperIndexSubEES_Struct::SEES_SI_End ||
+				!UIntSetTest(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_PageSize), UIntSet) ||
+				!UIntSetTest(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_End), UIntSet)) {
+				continue;
+			}
+			unsigned int PageSize = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_PageSize));
+			unsigned int Total = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_End));
+			Element& Pages = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Order);
+			unsigned int PageCount = GetEleOrderSize(Pages);
+			if (PageSize == 0 || !ElementOrderSetTest(Pages, ElementOrderSet)) {
+				continue;
+			}
+			for (unsigned int ObjI = 0; ObjI < Total; ObjI++) {
+				unsigned int PageIdx = ObjI / PageSize;
+				if (PageIdx >= PageCount) break;
+				Element& Page = GetEleOrder(Pages, PageIdx);
+				unsigned int SlotSI = (ObjI % PageSize) * 3;
+				if (SlotSI >= GetEleOrderSize(Page)) break;
+				Element& ObjSI = GetEleOrder(Page, SlotSI);
+				if (ObjSI.KeySpace == nullptr || ObjSI.Size == 0 || ObjSI.Size > 4) {
+					continue;
+				}
+				if (SuperIndexToUIntFunction(ObjSI, UIntE) && GetUIntElement(UIntE) != 0) {
+					Out.insert(GetUIntElement(UIntE));
+				}
+			}
+		}
+	}
+
 	// 统计语境 SubEES 中已占用对象项数（页内每对象3槽，槽0=SI）。
 	void SvcStatSubEESObjects(unsigned int CtxUInt, Element& EES, Element& UIntE,
 		unsigned int& Count, unsigned int& Bytes)
@@ -1138,6 +1199,38 @@ namespace Q_A {
 			catch (Element&) {
 			}
 
+						// 数据化登记项无入口对象：名从登记字典 StartupInfo 记录取
+			// （KRIR 0x01 名域，GBK\0）。
+			if (Name.empty()) {
+				try {
+					Element RecView;
+					GetEleOrder(ParaPair, 0) |= KeySI;
+					GetEleOrder(ParaPair, 1) |= Dictionaries;
+					ReadCoreKRSDictionariesStartupInfoFunction(ParaPair, RecView);
+					if (!NullElementSetTest(RecView, NullElementSet) &&
+						RecView.KeySpace != nullptr && RecView.Size > 8 &&
+						memcmp(RecView.KeySpace, "KRIR", 4) == 0) {
+						unsigned int Fields = *(unsigned short*)(RecView.KeySpace + 6);
+						unsigned int Off = 8;
+						for (unsigned int midF = 0; midF < Fields &&
+							Off + 5 <= RecView.Size; midF++) {
+							unsigned char Tag = (unsigned char)RecView.KeySpace[Off];
+							unsigned int Len = *(unsigned int*)(RecView.KeySpace + Off + 1);
+							Off += 5;
+							if (Off + Len > RecView.Size) break;
+							if (Tag == 0x01 && Len != 0) {
+								Name = TextToUtf8(RecView.KeySpace + Off, Len);
+								break;
+							}
+							Off += Len;
+						}
+					}
+					ZeroElementFunction(EmptyElement, RecView);
+				}
+				catch (Element&) {
+				}
+			}
+
 			bool Mounted = false;
 			unsigned int CtxUInt = 0;
 			Element CtxSlot;
@@ -1249,6 +1342,8 @@ namespace Q_A {
 		UIntToSuperIndexFunction(UIntE, CtxSIEle);
 
 		std::vector<Element> Store;
+		std::unordered_set<unsigned int> MountedSI;
+		SvcCollectMountedSIs(EES, UIntE, MountedSI);
 		if (Sub != nullptr) {
 			// SuperIndexSubEES 元素布局（3 槽）：{SI, PageOrder, Parameter}
 			// Parameter = {Occupied, Asc, PageSize, ExpandPage, RetainPage, End, LazySize}
@@ -1307,9 +1402,11 @@ namespace Q_A {
 									Element& Pr = GetEleOrder(PairTable, P);
 									if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
 									Element& MatRef = GetEleOrder(Pr, 1);
-									if (SuperIndexSetTest(MatRef, SuperIndexSet) && MatRef.Size > 0) {
-										SuperIndexToUIntFunction(MatRef, UIntE);
-										if (GetUIntElement(UIntE) != 0) Refs.push_back(GetUIntElement(UIntE));
+									if (MatRef.Size > 0 && MatRef.Size <= 4 &&
+										SuperIndexToUIntFunction(MatRef, UIntE) &&
+										GetUIntElement(UIntE) != 0 &&
+										MountedSI.find(GetUIntElement(UIntE)) != MountedSI.end()) {
+										Refs.push_back(GetUIntElement(UIntE));
 									}
 								}
 							}
@@ -1424,6 +1521,8 @@ namespace Q_A {
 		std::string Name;
 		unsigned int ObjSize = ObjEle.Size;
 		std::vector<Element> PairStore;
+		std::unordered_set<unsigned int> MountedSI;
+		SvcCollectMountedSIs(EES, UIntElement, MountedSI);
 		if (ObjEle.KeySpace != nullptr &&
 			ElementOrderSetTest(ObjEle, ElementOrderSet) &&
 			GetEleOrderSize(ObjEle) >= 1 &&
@@ -1437,7 +1536,10 @@ namespace Q_A {
 					continue;
 				}
 				Element& QS = GetEleOrder(Pr, 0);
-				if (QS.KeySpace == nullptr || QS.Size != 3) {	// SuperIndex 恒 3 字节（SetTest 恒真不可用）
+				// 超索引为双射 base-256 编码，长度 1–4 字节：内核段（如 65540）
+				// 仅 2 字节，高段 3 字节——原恒 3 字节过滤会丢弃全部内核段
+				// 质性序偶及指向内核对象的引用。
+				if (QS.KeySpace == nullptr || QS.Size == 0 || QS.Size > 4) {
 					continue;
 				}
 				SuperIndexToUIntFunction(QS, UIntElement);
@@ -1453,8 +1555,13 @@ namespace Q_A {
 				SvcUIntPkg(Q, QP);
 				Element TU;
 				NewUIntElementFunction(EmptyElement, TU);
-				bool MatIsSI = Mat.KeySpace != nullptr && Mat.Size == 3 &&
-					SuperIndexToUIntFunction(Mat, TU);
+				// SI 质料判定：解码值必须指向已挂载的真实对象——纯编码启发
+				// （原"3 字节即 SI"规则）会把 .md/短文本/UInt 字段误标为引用。
+				bool MatIsSI = Mat.KeySpace != nullptr &&
+					(Mat.Size == 3 || Mat.Size == 2) &&
+					SuperIndexToUIntFunction(Mat, TU) &&
+					(Mat.Size == 3 || GetUIntElement(TU) >= 0x10000) &&
+					MountedSI.find(GetUIntElement(TU)) != MountedSI.end();
 				if (MatIsSI) {
 					Element TP, VP;
 					SvcStrPkgN("si", TP);
@@ -1633,6 +1740,39 @@ namespace Q_A {
 
 	// Domain = {KRSPDZ 元素}：扫描引擎的问答流图，输出
 	// {nodes:[{id,label,state}], edges:[{from,to}], counts:[{state,count}]}。
+	// 坏节点触碰体检：逐字段读内层元素 KeySpace 首/尾字节——
+	// 浅拷贝/释放竞态留下的"描述符完好但 KeySpace 野"坏节点在
+	// 此 AV 并返回 false，外层跳过而非崩溃。薄 __try 壳（无对象
+	// 展开，避 C2712）。
+	__declspec(noinline) static bool InspectQFlowNodeTouch(Element& Node)
+	{
+		__try {
+			unsigned int FCount = GetEleOrderSize(Node);
+			if (FCount > 16) { FCount = 16; }
+			for (unsigned int F = 0; F < FCount; F++) {
+				Element& Sub = GetEleOrder(Node, F);
+				if (Sub.KeySpace == nullptr || Sub.Size == 0) { continue; }
+				volatile char T0 = Sub.KeySpace[0];
+				volatile char T1 = Sub.KeySpace[Sub.Size - 1];
+				(void)T0; (void)T1;
+				if (Sub.Size >= sizeof(Element) &&
+					Sub.Size % sizeof(Element) == 0) {
+					unsigned int SCount = GetEleOrderSize(Sub);
+					if (SCount > 64) { SCount = 64; }
+					for (unsigned int S = 0; S < SCount; S++) {
+						Element& SSub = GetEleOrder(Sub, S);
+						if (SSub.KeySpace == nullptr || SSub.Size == 0) { continue; }
+						volatile char U0 = SSub.KeySpace[0];
+						volatile char U1 = SSub.KeySpace[SSub.Size - 1];
+						(void)U0; (void)U1;
+					}
+				}
+			}
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
 	bool ServiceInspectQFlowFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_Struct;
@@ -1640,6 +1780,25 @@ namespace Q_A {
 		using namespace KRSPollingDrivenZero_Struct;
 
 		Element& Engine = GetEleOrder(Domain, 0);
+		// 可选作用域过滤：Domain[1] = UInt 地址序（系统调试只看本次任务链）。
+		// 缺省（无该槽/空序）时输出全图，inspect 等旧调用行为不变。
+		std::set<unsigned int> ScopeAddrs;
+		bool ScopeOn = false;
+		if (GetEleOrderSize(Domain) > 1 && ElementOrderSetTest(GetEleOrder(Domain, 1), ElementOrderSet)) {
+			Element& SO = GetEleOrder(Domain, 1);
+			// Domain[1] ���ڼ�������ģʽ������ = �ռ����޸��ٶ���ʱ����ʾ�κνڵ㣩��
+			// ��ȱʡ���޸òۣ�ʱ����ȫͼ��inspect �Ⱦɵ�����Ϊ���䡣
+			ScopeOn = true;
+			for (unsigned int si = 0; si < GetEleOrderSize(SO); si++) {
+				Element& SE = GetEleOrder(SO, si);
+				if (SE.KeySpace != nullptr && SE.Size == sizeof(unsigned int)) {
+					ScopeAddrs.insert(GetUIntElement(SE));
+				}
+			}
+		}
+		auto InScope = [&](unsigned int Addr) -> bool {
+			return !ScopeOn || ScopeAddrs.count(Addr) != 0;
+		};
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		if (GetEleOrderSize(Engine) <= KRSPDZ_QuestionMap) {
 			SvcEmptyPkg(Range);
@@ -1689,6 +1848,11 @@ namespace Q_A {
 				GetEleOrderSize(Node) <= SuperIndex) {
 				continue;
 			}
+			// 坏节点体检：内层 KeySpace 野的节点整点跳过。
+			if (!InspectQFlowNodeTouch(Node)) {
+				continue;
+			}
+			if (!InScope(A)) continue;
 			unsigned int State = 0;
 			Element& StateEle = GetEleOrder(Node, MapActiveState);
 			if (StateEle.KeySpace != nullptr && StateEle.Size == sizeof(unsigned int)) {
@@ -1718,20 +1882,41 @@ namespace Q_A {
 				Label = "node #" + std::to_string(A);
 			}
 			std::string Id = "n" + std::to_string(A);
-			Element IdP, LbP, StP, StxP, AdP, N;
+			Element IdP, LbP, StP, StxP, AdP, N, AnteArr;
 			SvcStrPkgN(Id, IdP);
 			SvcStrPkgN(GbkToUtf8(Label.data(), (unsigned int)Label.size()), LbP);
 			SvcStrPkg(StateName[State], (unsigned int)strlen(StateName[State]), StP);
 			SvcStrPkgN(StateText[State], StxP);
 			SvcUIntPkg(A, AdP);
+			{
+				std::vector<Element> AnteVec;
+				std::vector<Element*> AV;
+				Element& AnteOrd = GetEleOrder(Node, AntecedentQuestionOrder);
+				if (ElementOrderSetTest(AnteOrd, ElementOrderSet)) {
+					unsigned int ASize = GetEleOrderSize(AnteOrd);
+					for (unsigned int midA = 0; midA + 1 < ASize; midA += 2) {
+						Element& Tgt = GetEleOrder(AnteOrd, midA);
+						if (Tgt.KeySpace == nullptr || Tgt.Size != sizeof(unsigned int)) {
+							continue;
+						}
+						if (!InScope(GetUIntElement(Tgt))) continue;
+						Element AUInt;
+						SvcUIntPkg(GetUIntElement(Tgt), AUInt);
+						AnteVec.push_back(AUInt);
+					}
+				}
+				for (auto& E2 : AnteVec) AV.push_back(&E2);
+				SvcArrPkg(AV, AnteArr);
+			}
 			SvcObjPkg({ {"id",&IdP},{"label",&LbP},{"state",&StP},
-				{"stateText",&StxP},{"addr",&AdP} }, N);
+				{"stateText",&StxP},{"addr",&AdP},{"ante",&AnteArr} }, N);
 			NStore.push_back(N);
 			ReleaseElementFunction(EmptyElement, IdP);
 			ReleaseElementFunction(EmptyElement, LbP);
 			ReleaseElementFunction(EmptyElement, StP);
 			ReleaseElementFunction(EmptyElement, StxP);
 			ReleaseElementFunction(EmptyElement, AdP);
+			ReleaseElementFunction(EmptyElement, AnteArr);
 
 			// 图拓扑边：PostQuestionOrder 序偶 {后继地址, 端口索引} —— 正规
 			// 问答流图边（NextAddress 是状态链表指针，非图边——此前误作
@@ -1748,6 +1933,7 @@ namespace Q_A {
 					if (TgtAddr == UINT_MAX || TgtAddr >= End) {
 						continue;
 					}
+					if (!InScope(TgtAddr)) continue;
 					Element FP, TP, E;
 					SvcStrPkgN(Id, FP);
 					SvcStrPkgN("n" + std::to_string(TgtAddr), TP);
@@ -1801,6 +1987,633 @@ namespace Q_A {
 		return true;
 	}
 
+	// ===== 系统调试链式流图：按"任务链"出图而非整图过滤 =====
+	// Domain = {Engine视图(order{QFM}), KeysOrd, BuildsOrd}
+	//   KeysOrd   = order{键名流}（已登记的投递任务键）
+	//   BuildsOrd = order{ 行{键名流, Start UInt, End UInt} }（BK 构建记录）
+	// 语义（对齐脚本调试）：每条被捕获构建的任务链独立成图；
+	//   未捕获的挂起占位节点单节点成链（state="pending"）；
+	//   无存活节点的链（已执行完回收）从渲染中剔除；
+	//   槽位复用时地址归属最后覆盖它的构建。
+	// Range = {source, chains:[{key,state,nodes,edges}], nodes, edges, counts}
+	bool ServiceSandboxChainFlowFunction(Element& Domain, Element& Range)
+	{
+		using namespace QuestionNode_Struct;
+		using namespace QuestionFlowMap_Struct;
+		using namespace KRSPollingDrivenZero_Struct;
+
+		struct SnapN {
+			unsigned int Addr = 0;
+			std::string MI;
+			std::vector<unsigned int> Ante;
+			unsigned int Flags = 0;
+		};
+		struct ChainBuild {
+			std::string Key; unsigned int Start = 0, End = 0;
+			std::set<unsigned int> Live;
+			std::vector<SnapN> Snaps;
+			unsigned int PostAddr = 0;
+		};
+		struct PostR {
+			std::string Key; unsigned int Addr = 0;
+			unsigned int Tick = 0; bool Used = false;
+		};
+		std::set<std::string> TrackKeys;
+		std::vector<ChainBuild> Builds;
+		std::vector<PostR> Posts;
+		try {
+			if (GetEleOrderSize(Domain) > 1 &&
+				ElementOrderSetTest(GetEleOrder(Domain, 1), ElementOrderSet)) {
+				Element& KO = GetEleOrder(Domain, 1);
+				for (unsigned int si = 0; si < GetEleOrderSize(KO); si++) {
+					Element& K = GetEleOrder(KO, si);
+					if (K.KeySpace == nullptr || K.Size == 0) continue;
+					std::string Ks(K.KeySpace, K.Size);
+					while (!Ks.empty() && Ks.back() == '\0') Ks.pop_back();
+					if (!Ks.empty()) TrackKeys.insert(Ks);
+				}
+			}
+			if (GetEleOrderSize(Domain) > 2 &&
+				ElementOrderSetTest(GetEleOrder(Domain, 2), ElementOrderSet)) {
+				Element& BO = GetEleOrder(Domain, 2);
+				for (unsigned int bi = 0; bi < GetEleOrderSize(BO); bi++) {
+					Element& Row = GetEleOrder(BO, bi);
+					if (!ElementOrderSetTest(Row, ElementOrderSet) ||
+						GetEleOrderSize(Row) < 3) continue;
+					ChainBuild B;
+					Element& K = GetEleOrder(Row, 0);
+					if (K.KeySpace != nullptr && K.Size > 0) {
+						B.Key.assign(K.KeySpace, K.Size);
+						while (!B.Key.empty() && B.Key.back() == '\0') B.Key.pop_back();
+					}
+					if (GetEleOrder(Row, 1).KeySpace != nullptr) B.Start = GetUIntElement(GetEleOrder(Row, 1));
+					if (GetEleOrder(Row, 2).KeySpace != nullptr) B.End = GetUIntElement(GetEleOrder(Row, 2));
+					// row[3] = build-time graph skeleton {addr,mi,anteOrd}xK
+					if (GetEleOrderSize(Row) > 3 &&
+						ElementOrderSetTest(GetEleOrder(Row, 3), ElementOrderSet)) {
+						Element& NO = GetEleOrder(Row, 3);
+						for (unsigned int ni = 0; ni < GetEleOrderSize(NO); ni++) {
+							Element& NR = GetEleOrder(NO, ni);
+							if (!ElementOrderSetTest(NR, ElementOrderSet) ||
+								GetEleOrderSize(NR) < 3) continue;
+							SnapN S;
+							if (GetEleOrder(NR, 0).KeySpace != nullptr)
+								S.Addr = GetUIntElement(GetEleOrder(NR, 0));
+							Element& M = GetEleOrder(NR, 1);
+							if (M.KeySpace != nullptr && M.Size > 0) {
+								S.MI.assign(M.KeySpace, M.Size);
+								while (!S.MI.empty() && S.MI.back() == '\0') S.MI.pop_back();
+							}
+							Element& AO = GetEleOrder(NR, 2);
+							if (ElementOrderSetTest(AO, ElementOrderSet)) {
+								for (unsigned int ai = 0; ai < GetEleOrderSize(AO); ai++) {
+									Element& T = GetEleOrder(AO, ai);
+									if (T.KeySpace == nullptr ||
+										T.Size != sizeof(unsigned int)) continue;
+									S.Ante.push_back(GetUIntElement(T));
+								}
+							}
+							if (GetEleOrderSize(NR) > 3 &&
+								GetEleOrder(NR, 3).KeySpace != nullptr) {
+								S.Flags = GetUIntElement(GetEleOrder(NR, 3));
+							}
+							B.Snaps.push_back(S);
+						}
+					}
+					if (B.Key.empty() || (B.End <= B.Start && B.Snaps.empty())) continue;
+					TrackKeys.insert(B.Key);
+					Builds.push_back(B);
+				}
+			}
+			// Domain[3] = posted pending parents {key bytes, node addr}xN
+			if (GetEleOrderSize(Domain) > 3 &&
+				ElementOrderSetTest(GetEleOrder(Domain, 3), ElementOrderSet)) {
+				Element& PO = GetEleOrder(Domain, 3);
+				for (unsigned int pi = 0; pi < GetEleOrderSize(PO); pi++) {
+					Element& Row = GetEleOrder(PO, pi);
+					if (!ElementOrderSetTest(Row, ElementOrderSet) ||
+						GetEleOrderSize(Row) < 2) continue;
+					PostR P;
+					Element& K = GetEleOrder(Row, 0);
+					if (K.KeySpace != nullptr && K.Size > 0) {
+						P.Key.assign(K.KeySpace, K.Size);
+						while (!P.Key.empty() && P.Key.back() == 0) P.Key.pop_back();
+					}
+					if (GetEleOrder(Row, 1).KeySpace != nullptr)
+						P.Addr = GetUIntElement(GetEleOrder(Row, 1));
+					if (GetEleOrderSize(Row) > 2 &&
+						GetEleOrder(Row, 2).KeySpace != nullptr)
+						P.Tick = GetUIntElement(GetEleOrder(Row, 2));
+					if (P.Key.empty() || P.Addr == 0 || P.Addr == UINT_MAX) continue;
+					TrackKeys.insert(P.Key);
+					Posts.push_back(P);
+				}
+			}
+		}
+		catch (...) {}
+
+		static int ChfDiag = -1;
+		if (ChfDiag < 0) { char* DE = nullptr; size_t DL = 0; _dupenv_s(&DE, &DL, "QA_DIAG"); ChfDiag = (DE != nullptr) ? 1 : 0; free(DE); }
+		if (ChfDiag) { fprintf(stderr, "[CHF] keys=%u builds=%u\n", (unsigned int)TrackKeys.size(), (unsigned int)Builds.size()); fflush(stderr); }
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		Element& Engine = GetEleOrder(Domain, 0);
+		if (GetEleOrderSize(Engine) <= KRSPDZ_QuestionMap) { SvcEmptyPkg(Range); return true; }
+		Element& QFM = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+		if (!ElementOrderSetTest(QFM, ElementOrderSet) ||
+			GetEleOrderSize(QFM) <= QFM_Parameter) { SvcEmptyPkg(Range); return true; }
+		Element& Prm = GetEleOrder(QFM, QFM_Parameter);
+		if (!ElementOrderSetTest(Prm, ElementOrderSet) ||
+			GetEleOrderSize(Prm) <= QFM_End) { SvcEmptyPkg(Range); return true; }
+		unsigned int PageSize = GetUIntElement(GetEleOrder(Prm, QFM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(Prm, QFM_End));
+		Element& Order = GetEleOrder(QFM, QFM_Order);
+		unsigned int PageCount = GetEleOrderSize(Order);
+		if (PageSize == 0 || !ElementOrderSetTest(Order, ElementOrderSet)) {
+			SvcEmptyPkg(Range); return true;
+		}
+
+		static const char* StateName[9] = {
+			"zero", "processed", "tractable", "pending",
+			"untractable", "wait", "success", "tra-untractable", "done" };
+		static const char* StateText[9] = {
+			"\xe9\x9b\xb6\xe6\x80\x81", "\xe5\xb7\xb2\xe5\xa4\x84\xe7\x90\x86", "\xe5\x8f\xaf\xe6\x89\xa7\xe8\xa1\x8c", "\xe6\x8c\x82\xe8\xb5\xb7",
+			"\xe4\xb8\x8d\xe5\x8f\xaf\xe6\x89\xa7\xe8\xa1\x8c", "\xe7\xad\x89\xe5\xbe\x85\xe4\xb8\xad", "\xe6\x88\x90\xe5\x8a\x9f", "\xe5\xbe\x85\xe5\x89\x8d\xe9\xa9\xb1", "\xe5\xb7\xb2\xe5\xae\x8c\xe6\x88\x90" };
+		unsigned int StateCnt[9] = { 0 };
+		std::vector<Element> MergedN, MergedE, ChainObjs;
+		std::set<unsigned int> Claimed;
+
+		auto InfraMI = [](const std::string& MI) -> bool {
+			return MI.compare(0, 19, "KRSPollingDrivenZero") == 0 ||
+				MI == "DbgCatchKeyedPending" || MI == "ServiceRouteDomain" ||
+				MI == "BootstrapBuildKeyedSolution" || MI == "BootstrapInspireRearm" ||
+				MI == "BootstrapPostInspireQuestion" || MI == "BootstrapInspireWindDown" ||
+				MI == "BootstrapWaitInspireDrain" || MI == "BootstrapCatchInspire" ||
+				MI == "DbgInspireLoop";
+		};
+		auto NodeAt = [&](unsigned int A) -> Element* {
+			unsigned int PI = A / PageSize, Slot = A % PageSize;
+			if (PI >= PageCount) return nullptr;
+			Element& Page = GetEleOrder(Order, PI);
+			if (!ElementOrderSetTest(Page, ElementOrderSet) ||
+				Slot >= GetEleOrderSize(Page)) return nullptr;
+			Element& Node = GetEleOrder(Page, Slot);
+			if (NullElementSetTest(Node, NullElementSet) ||
+				!ElementOrderSetTest(Node, ElementOrderSet) ||
+				GetEleOrderSize(Node) <= SuperIndex) return nullptr;
+			if (!InspectQFlowNodeTouch(Node)) return nullptr;
+			return &Node;
+		};
+		auto NodeMI = [&](Element& Node) -> std::string {
+			std::string MI;
+			Element& M = GetEleOrder(Node, MapInformation);
+			if (M.KeySpace != nullptr && M.Size > 0) {
+				MI.assign(M.KeySpace, M.Size);
+				while (!MI.empty() && MI.back() == '\0') MI.pop_back();
+			}
+			return MI;
+		};
+		// 槽位复用归属：地址属于最后一个覆盖它的构建
+		auto OwnerOf = [&](unsigned int A) -> int {
+			for (int i = (int)Builds.size() - 1; i >= 0; i--) {
+				for (auto& S : Builds[i].Snaps) {
+					if (S.Addr == A) return i;
+				}
+				if (A >= Builds[i].Start && A < Builds[i].End) return i;
+			}
+			return -1;
+		};
+
+		// 投递->构建配对：同键先到先得（重复投递依序对应各次构建）。
+		for (unsigned int bi = 0; bi < Builds.size(); bi++) {
+			for (auto& P : Posts) {
+				if (!P.Used && P.Key == Builds[bi].Key) {
+					Builds[bi].PostAddr = P.Addr;
+					P.Used = true;
+					break;
+				}
+			}
+		}
+
+
+		Element UIntE;
+		NewUIntElementFunction(EmptyElement, UIntE);
+
+		// 节点 → {id,label,state,stateText,addr,ante}；ante 仅保留 InSet 内前驱
+		auto PackNode = [&](unsigned int A, Element& Node,
+			const std::set<unsigned int>& InSet, const std::string& Pfx,
+			Element& Out) -> unsigned int {
+			unsigned int State = 0, Raw = 0;
+			Element& SE = GetEleOrder(Node, MapActiveState);
+			if (SE.KeySpace != nullptr && SE.Size == sizeof(unsigned int)) {
+				Raw = GetUIntElement(SE);
+				State = Raw & 0x7;
+			}
+			StateCnt[State]++;
+			std::string Label = NodeMI(Node);
+			Element& SiE = GetEleOrder(Node, SuperIndex);
+			if (Label.empty() && SuperIndexSetTest(SiE, SuperIndexSet)) {
+				SuperIndexToUIntFunction(SiE, UIntE);
+				Label = "SI " + std::to_string(GetUIntElement(UIntE));
+			}
+			if (Label.empty()) Label = "node #" + std::to_string(A);
+			std::string Id = Pfx + "n" + std::to_string(A);
+			Element IdP, LbP, StP, StxP, AdP, N, AnteArr, InP;
+			SvcStrPkgN(Id, IdP);
+			SvcStrPkgN(GbkToUtf8(Label.data(), (unsigned int)Label.size()), LbP);
+			SvcStrPkg(StateName[State], (unsigned int)strlen(StateName[State]), StP);
+			SvcStrPkgN(StateText[State], StxP);
+			SvcUIntPkg(A, AdP);
+			{
+				std::vector<Element> AStore;
+				std::vector<Element*> AV;
+				Element& AnteOrd = GetEleOrder(Node, AntecedentQuestionOrder);
+				if (ElementOrderSetTest(AnteOrd, ElementOrderSet)) {
+					unsigned int ASize = GetEleOrderSize(AnteOrd);
+					for (unsigned int mA = 0; mA + 1 < ASize; mA += 2) {
+						Element& T = GetEleOrder(AnteOrd, mA);
+						if (T.KeySpace == nullptr || T.Size != sizeof(unsigned int)) continue;
+						if (!InSet.count(GetUIntElement(T))) continue;
+						Element AU;
+						SvcUIntPkg(GetUIntElement(T), AU);
+						AStore.push_back(AU);
+					}
+				}
+				for (auto& E2 : AStore) AV.push_back(&E2);
+				SvcArrPkg(AV, AnteArr);
+			}
+			SvcUIntPkg((Raw & 0x100) ? 1u : 0u, InP);
+			SvcObjPkg({ {"id",&IdP},{"label",&LbP},{"state",&StP},
+				{"stateText",&StxP},{"addr",&AdP},{"ante",&AnteArr},
+				{"inspire",&InP} }, N);
+			Out &= N;
+			ReleaseElementFunction(EmptyElement, IdP);
+			ReleaseElementFunction(EmptyElement, LbP);
+			ReleaseElementFunction(EmptyElement, StP);
+			ReleaseElementFunction(EmptyElement, StxP);
+			ReleaseElementFunction(EmptyElement, AdP);
+			ReleaseElementFunction(EmptyElement, AnteArr);
+			ReleaseElementFunction(EmptyElement, InP);
+			return Raw;
+		};
+
+		// Done skeleton node: recycled snapshot node. Flags carries the
+		// build-time MapActiveState (inspire bit 0x100) so expanded
+		// inspire placeholders keep their dedicated rendering.
+		auto PackDone = [&](unsigned int A, const std::string& Label,
+			const std::vector<unsigned int>& AnteIn, unsigned int Flags,
+			const std::string& Pfx, Element& Out) -> unsigned int {
+			StateCnt[8]++;
+			std::string Lb = Label.empty() ? ("node #" + std::to_string(A)) : Label;
+			Element IdP, LbP, StP, StxP, AdP, N, AnteArr, InP;
+			SvcStrPkgN(Pfx + "n" + std::to_string(A), IdP);
+			SvcStrPkgN(GbkToUtf8(Lb.data(), (unsigned int)Lb.size()), LbP);
+			SvcStrPkg("done", 4, StP);
+			SvcStrPkgN(StateText[8], StxP);
+			SvcUIntPkg(A, AdP);
+			{
+				std::vector<Element> AStore;
+				std::vector<Element*> AV;
+				for (auto a2 : AnteIn) {
+					Element AU;
+					SvcUIntPkg(a2, AU);
+					AStore.push_back(AU);
+				}
+				for (auto& E2 : AStore) AV.push_back(&E2);
+				SvcArrPkg(AV, AnteArr);
+			}
+			SvcUIntPkg((Flags & 0x100) ? 1u : 0u, InP);
+			SvcObjPkg({ {"id",&IdP},{"label",&LbP},{"state",&StP},
+				{"stateText",&StxP},{"addr",&AdP},{"ante",&AnteArr},
+				{"inspire",&InP} }, N);
+			Out &= N;
+			ReleaseElementFunction(EmptyElement, IdP);
+			ReleaseElementFunction(EmptyElement, LbP);
+			ReleaseElementFunction(EmptyElement, StP);
+			ReleaseElementFunction(EmptyElement, StxP);
+			ReleaseElementFunction(EmptyElement, AdP);
+			ReleaseElementFunction(EmptyElement, AnteArr);
+			ReleaseElementFunction(EmptyElement, InP);
+			return Flags;
+		};
+
+		
+// 每链：构建时骨架出全图（存活=实时态，回收=done），无快照回退区间扫描；
+		// 链无存活节点即剔除。
+		for (unsigned int bi = 0; bi < Builds.size(); bi++) {
+			ChainBuild& B = Builds[bi];
+			std::string Pfx = "c" + std::to_string(bi) + "_";
+			std::vector<Element> Ns, Es;
+			unsigned int LiveCnt = 0;
+			bool HasInspire = false;
+			if (!B.Snaps.empty()) {
+				std::set<unsigned int> SnapSet;
+				for (auto& S : B.Snaps) SnapSet.insert(S.Addr);
+				// 投递的 Pending 父节点作链头：仍存活=实时 pending，
+				// 已被捕获替换（物理移除/槽位复用）=done——直观呈现
+				// "投递 -> 被解决方案图替换"的过程。
+				if (B.PostAddr != 0) {
+					Claimed.insert(B.PostAddr);
+					Element* PP = NodeAt(B.PostAddr);
+					bool PLive = PP != nullptr && NodeMI(*PP) == B.Key;
+					Element PPk;
+					if (PLive) {
+						LiveCnt++;
+						if (PackNode(B.PostAddr, *PP, SnapSet, Pfx, PPk) & 0x100) {
+							HasInspire = true;
+						}
+					}
+					else {
+						if (PackDone(B.PostAddr, B.Key,
+							std::vector<unsigned int>(), 0x103u, Pfx, PPk) & 0x100) {
+							HasInspire = true;
+						}
+					}
+					Ns.push_back(PPk);
+				}
+				for (auto& S : B.Snaps) {
+					Element* NP = NodeAt(S.Addr);
+					bool Live = NP != nullptr && OwnerOf(S.Addr) == (int)bi &&
+						NodeMI(*NP) == S.MI;
+					std::vector<unsigned int> An;
+					for (auto a2 : S.Ante) {
+						if (SnapSet.count(a2)) An.push_back(a2);
+					}
+					Element NPk;
+					if (Live) {
+						LiveCnt++;
+						Claimed.insert(S.Addr);
+						if (PackNode(S.Addr, *NP, SnapSet, Pfx, NPk) & 0x100) {
+							HasInspire = true;
+						}
+					}
+					else {
+						if (PackDone(S.Addr, S.MI, An, S.Flags, Pfx, NPk) & 0x100) {
+							HasInspire = true;
+						}
+					}
+					Ns.push_back(NPk);
+					for (auto a2 : An) {
+						Element FP, TP, E;
+						SvcStrPkgN(Pfx + "n" + std::to_string(a2), FP);
+						SvcStrPkgN(Pfx + "n" + std::to_string(S.Addr), TP);
+						SvcObjPkg({ {"from",&FP},{"to",&TP} }, E);
+						Es.push_back(E);
+						ReleaseElementFunction(EmptyElement, FP);
+						ReleaseElementFunction(EmptyElement, TP);
+					}
+					// 图入口（骨架内无前驱的节点）从投递父节点接入，
+					// 表示"该父任务被此问答流图替换"。
+					if (B.PostAddr != 0 && An.empty()) {
+						Element FP, TP, E;
+						SvcStrPkgN(Pfx + "n" + std::to_string(B.PostAddr), FP);
+						SvcStrPkgN(Pfx + "n" + std::to_string(S.Addr), TP);
+						SvcObjPkg({ {"from",&FP},{"to",&TP} }, E);
+						Es.push_back(E);
+						ReleaseElementFunction(EmptyElement, FP);
+						ReleaseElementFunction(EmptyElement, TP);
+					}
+				}
+			}
+			else {
+				for (unsigned int A = B.Start; A < B.End; A++) {
+					if (OwnerOf(A) != (int)bi) continue;
+					Element* NP = NodeAt(A);
+					if (NP == nullptr) continue;
+					if (InfraMI(NodeMI(*NP))) continue;
+					B.Live.insert(A);
+					Claimed.insert(A);
+				}
+				LiveCnt = (unsigned int)B.Live.size();
+				for (auto A : B.Live) {
+					Element* NP = NodeAt(A);
+					if (NP == nullptr) continue;
+					Element NPk;
+					if (PackNode(A, *NP, B.Live, Pfx, NPk) & 0x100) {
+						HasInspire = true;
+					}
+					Ns.push_back(NPk);
+					Element& PostOrd = GetEleOrder(*NP, PostQuestionOrder);
+					if (ElementOrderSetTest(PostOrd, ElementOrderSet)) {
+						unsigned int OSize = GetEleOrderSize(PostOrd);
+						for (unsigned int mO = 0; mO + 1 < OSize; mO += 2) {
+							Element& T = GetEleOrder(PostOrd, mO);
+							if (T.KeySpace == nullptr || T.Size != sizeof(unsigned int)) continue;
+							unsigned int TA = GetUIntElement(T);
+							if (!B.Live.count(TA)) continue;
+							Element FP, TP, E;
+							SvcStrPkgN(Pfx + "n" + std::to_string(A), FP);
+							SvcStrPkgN(Pfx + "n" + std::to_string(TA), TP);
+							SvcObjPkg({ {"from",&FP},{"to",&TP} }, E);
+							Es.push_back(E);
+							ReleaseElementFunction(EmptyElement, FP);
+							ReleaseElementFunction(EmptyElement, TP);
+						}
+					}
+				}
+			}
+			// Finished / fully-replaced chains stay rendered (state=done):
+			// a completed solution keeps its skeleton band instead of
+			// disappearing from the render area.
+			if (Ns.empty()) {
+				Element NPk;
+				PackDone(0xFF000000u + bi, B.Key,
+					std::vector<unsigned int>(), 0, Pfx, NPk);
+				Ns.push_back(NPk);
+			}
+			const char* CState = LiveCnt ?
+				(HasInspire ? "waiting" : "running") : "done";
+			Element KP, SP, NArr, EArr, CO;
+			SvcStrPkgN(GbkToUtf8(B.Key.data(), (unsigned int)B.Key.size()), KP);
+			SvcStrPkg(CState, (unsigned int)strlen(CState), SP);
+			{
+				std::vector<Element*> NV;
+				for (auto& E : Ns) NV.push_back(&E);
+				SvcArrPkg(NV, NArr);
+				std::vector<Element*> EV;
+				for (auto& E : Es) EV.push_back(&E);
+				SvcArrPkg(EV, EArr);
+			}
+			SvcObjPkg({ {"key",&KP},{"state",&SP},{"nodes",&NArr},{"edges",&EArr} }, CO);
+			ChainObjs.push_back(CO);
+			for (auto& E : Ns) MergedN.push_back(E);
+			for (auto& E : Es) MergedE.push_back(E);
+			ReleaseElementFunction(EmptyElement, KP);
+			ReleaseElementFunction(EmptyElement, SP);
+			ReleaseElementFunction(EmptyElement, NArr);
+			ReleaseElementFunction(EmptyElement, EArr);
+		}
+
+		// 已投递未捕获的 Pending 父节点：按投递记录出单节点 pending 链
+		for (unsigned int pi2 = 0; pi2 < Posts.size(); pi2++) {
+			PostR& P = Posts[pi2];
+			std::string Pfx = "p" + std::to_string(pi2) + "_";
+			if (P.Used || Claimed.count(P.Addr)) continue;
+			if (InfraMI(P.Key)) continue;
+			Element* PP = NodeAt(P.Addr);
+			bool Alive = PP != nullptr && NodeMI(*PP) == P.Key;
+			// Replaced-but-unbuilt posts keep a done placeholder
+			// instead of expiring - the chain stays visible.
+			std::set<unsigned int> Solo;
+			Solo.insert(P.Addr);
+			Element NPk;
+			if (Alive) PackNode(P.Addr, *PP, Solo, Pfx, NPk);
+			else PackDone(P.Addr, P.Key,
+				std::vector<unsigned int>(), 0x103u, Pfx, NPk);
+			Element KP, SP, NArr, EArr, CO;
+			SvcStrPkgN(GbkToUtf8(P.Key.data(), (unsigned int)P.Key.size()), KP);
+			SvcStrPkg("pending", 7, SP);
+			{
+				std::vector<Element*> NV;
+				NV.push_back(&NPk);
+				SvcArrPkg(NV, NArr);
+				std::vector<Element*> EV;
+				SvcArrPkg(EV, EArr);
+			}
+			SvcObjPkg({ {"key",&KP},{"state",&SP},{"nodes",&NArr},{"edges",&EArr} }, CO);
+			ChainObjs.push_back(CO);
+			MergedN.push_back(NPk);
+			Claimed.insert(P.Addr);
+			ReleaseElementFunction(EmptyElement, KP);
+			ReleaseElementFunction(EmptyElement, SP);
+			ReleaseElementFunction(EmptyElement, NArr);
+			ReleaseElementFunction(EmptyElement, EArr);
+		}
+
+		// 未捕获的投递/启发挂起占位：单节点 pending 链
+		for (unsigned int A = 0; A < End; A++) {
+			if (Claimed.count(A) || OwnerOf(A) >= 0) continue;
+			Element* NP = NodeAt(A);
+			if (NP == nullptr) continue;
+			Element& SE = GetEleOrder(*NP, MapActiveState);
+			unsigned int St = (SE.KeySpace != nullptr && SE.Size == sizeof(unsigned int)) ?
+				(GetUIntElement(SE) & 0x7) : 0;
+			if (St != 3) continue;
+			std::string MI = NodeMI(*NP);
+			if (MI.empty() || !TrackKeys.count(MI)) continue;
+			std::set<unsigned int> Solo;
+			Solo.insert(A);
+			Element NPk;
+			std::string Pfx = "u_";
+			PackNode(A, *NP, Solo, Pfx, NPk);
+			Element KP, SP, NArr, EArr, CO;
+			SvcStrPkgN(GbkToUtf8(MI.data(), (unsigned int)MI.size()), KP);
+			SvcStrPkg("pending", 7, SP);
+			{
+				std::vector<Element*> NV;
+				NV.push_back(&NPk);
+				SvcArrPkg(NV, NArr);
+				std::vector<Element*> EV;
+				SvcArrPkg(EV, EArr);
+			}
+			SvcObjPkg({ {"key",&KP},{"state",&SP},{"nodes",&NArr},{"edges",&EArr} }, CO);
+			ChainObjs.push_back(CO);
+			MergedN.push_back(NPk);
+			Claimed.insert(A);
+			ReleaseElementFunction(EmptyElement, KP);
+			ReleaseElementFunction(EmptyElement, SP);
+			ReleaseElementFunction(EmptyElement, NArr);
+			ReleaseElementFunction(EmptyElement, EArr);
+		}
+
+		if (ChfDiag) { fprintf(stderr, "[CHF] chains=%u mergedN=%u\n", (unsigned int)ChainObjs.size(), (unsigned int)MergedN.size()); fflush(stderr); }
+				// Cross-chain replace links: an inspire placeholder inside a parent
+		// skeleton (Flags&0x100, MI=child key) is expanded in place into the
+		// child solution - draw a dashed link parent-node -> child entry so
+		// the substitution point stays visible after both graphs finish.
+		std::vector<Element> LinkEs;
+		for (unsigned int cj = 0; cj < Builds.size(); cj++) {
+			ChainBuild& C = Builds[cj];
+			unsigned int To = C.PostAddr;
+			bool ToFound = (To != 0);
+			if (!ToFound) {
+				std::set<unsigned int> CS;
+				for (auto& S : C.Snaps) CS.insert(S.Addr);
+				for (auto& S : C.Snaps) {
+					bool HasIn = false;
+					for (auto a3 : S.Ante) {
+						if (CS.count(a3)) { HasIn = true; break; }
+					}
+					if (!HasIn) { To = S.Addr; ToFound = true; break; }
+				}
+			}
+			if (!ToFound) continue;
+			std::string CPfx = "c" + std::to_string(cj) + "_";
+			for (unsigned int pj = 0; pj < cj; pj++) {
+				bool Hit2 = false;
+				std::string PPfx = "c" + std::to_string(pj) + "_";
+				for (auto& S : Builds[pj].Snaps) {
+					if (!(S.Flags & 0x100) || S.MI != C.Key) continue;
+					Element FP, TP, KP2, E;
+					SvcStrPkgN(PPfx + "n" + std::to_string(S.Addr), FP);
+					SvcStrPkgN(CPfx + "n" + std::to_string(To), TP);
+					SvcStrPkg("replace", 7, KP2);
+					SvcObjPkg({ {"from",&FP},{"to",&TP},{"kind",&KP2} }, E);
+					LinkEs.push_back(E);
+					MergedE.push_back(E);
+					ReleaseElementFunction(EmptyElement, FP);
+					ReleaseElementFunction(EmptyElement, TP);
+					ReleaseElementFunction(EmptyElement, KP2);
+					Hit2 = true;
+					break;
+				}
+				if (Hit2) break;
+			}
+		}
+		Element LnkArr;
+		{
+			std::vector<Element*> LV;
+			for (auto& E : LinkEs) LV.push_back(&E);
+			SvcArrPkg(LV, LnkArr);
+		}
+
+Element ChArr, NArr, EArr, CntArr;
+		{
+			std::vector<Element*> CV;
+			for (auto& E : ChainObjs) CV.push_back(&E);
+			SvcArrPkg(CV, ChArr);
+		}
+		{
+			std::vector<Element*> NV;
+			for (auto& E : MergedN) NV.push_back(&E);
+			SvcArrPkg(NV, NArr);
+			std::vector<Element*> EV;
+			for (auto& E : MergedE) EV.push_back(&E);
+			SvcArrPkg(EV, EArr);
+		}
+		{
+			std::vector<Element> CStore(9);
+			std::vector<Element*> CV;
+			for (int I = 0; I < 9; I++) {
+				Element SP, SXP, CP;
+				SvcStrPkg(StateName[I], (unsigned int)strlen(StateName[I]), SP);
+				SvcStrPkgN(StateText[I], SXP);
+				SvcUIntPkg(StateCnt[I], CP);
+				SvcObjPkg({ {"state",&SP},{"stateText",&SXP},{"count",&CP} }, CStore[I]);
+				ReleaseElementFunction(EmptyElement, SP);
+				ReleaseElementFunction(EmptyElement, SXP);
+				ReleaseElementFunction(EmptyElement, CP);
+				CV.push_back(&CStore[I]);
+			}
+			SvcArrPkg(CV, CntArr);
+			for (auto& E : CStore) ReleaseElementFunction(EmptyElement, E);
+		}
+		Element SrcP;
+		SvcStrPkgN("Service KRSPDZ engine", SrcP);
+		SvcObjPkg({ {"source",&SrcP},{"chains",&ChArr},{"nodes",&NArr},
+			{"edges",&EArr},{"links",&LnkArr},{"counts",&CntArr} }, Range);
+		ReleaseElementFunction(EmptyElement, SrcP);
+		ReleaseElementFunction(EmptyElement, ChArr);
+		ReleaseElementFunction(EmptyElement, LnkArr);
+		ReleaseElementFunction(EmptyElement, NArr);
+		ReleaseElementFunction(EmptyElement, EArr);
+		ReleaseElementFunction(EmptyElement, CntArr);
+		for (auto& E : ChainObjs) ReleaseElementFunction(EmptyElement, E);
+		for (auto& E : MergedN) ReleaseElementFunction(EmptyElement, E);
+		for (auto& E : MergedE) ReleaseElementFunction(EmptyElement, E);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return true;
+	}
+
 	// Domain = {KRSPDZ 元素, served UInt 元素}：读引擎状态 → 轮询机卡片。
 	bool ServiceInspectMachineFunction(Element& Domain, Element& Range)
 	{
@@ -1828,6 +2641,8 @@ namespace Q_A {
 		// 节点——轮询机数据一律取自零轮询机的轮询机管理，不从节点状态推导。
 		unsigned int Allocated = 0;
 		unsigned int PoolPage = 0, PoolEnd = 0, PoolEmpty = 0;
+		unsigned int ChainFE[8] = { 0xFFFFFFFF,0xFFFFFFFF,0xFFFFFFFF,0xFFFFFFFF,
+			0xFFFFFFFF,0xFFFFFFFF,0xFFFFFFFF,0xFFFFFFFF };
 		std::vector<Element> UStore;
 		{
 			std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -1847,6 +2662,21 @@ namespace Q_A {
 						unsigned int QPage =
 							GetUIntElement(GetEleOrder(Prm, QFM_PageSize));
 						Allocated = GetUIntElement(GetEleOrder(Prm, QFM_End));
+						// 四条状态链头尾指针直读——链头指向死槽即孤儿链
+						// （tractable 节点存在但 AllotPD 空链）的直接证据。
+						{
+							Element& FE = GetEleOrder(QFM, QFM_FEAddress);
+							if (ElementOrderSetTest(FE, ElementOrderSet)) {
+								for (unsigned int midC = 0; midC < 8 &&
+									midC < GetEleOrderSize(FE); midC++) {
+									Element& CE = GetEleOrder(FE, midC);
+									if (CE.KeySpace != nullptr &&
+										CE.Size == sizeof(unsigned int)) {
+										ChainFE[midC] = GetUIntElement(CE);
+									}
+								}
+							}
+						}
 						Element& Order = GetEleOrder(QFM, QFM_Order);
 						if (QPage != 0 &&
 							ElementOrderSetTest(Order, ElementOrderSet)) {
@@ -1983,10 +2813,24 @@ namespace Q_A {
 			for (auto& E : UStore) UV.push_back(&E);
 			SvcArrPkg(UV, UnP);
 		}
+		Element ChnArr;
+		{
+			std::vector<Element> ChStore;
+			for (unsigned int midC = 0; midC < 8; midC++) {
+				Element CP;
+				SvcUIntPkg(ChainFE[midC], CP);
+				ChStore.push_back(CP);
+			}
+			std::vector<Element*> CV;
+			for (auto& E : ChStore) CV.push_back(&E);
+			SvcArrPkg(CV, ChnArr);
+			for (auto& E : ChStore) ReleaseElementFunction(EmptyElement, E);
+		}
 		SvcObjPkg({ {"name",&NmP},{"role",&RlP},{"state",&StP},
 			{"round",&RdP},{"exit",&ExP},{"inFlight",&IfP},{"driven",&DvP},
 			{"poolEnd",&PEP},{"poolEmpty",&PMP},{"poolPage",&PGP},
-			{"poolLive",&PLP},{"units",&UnP} }, M);
+			{"poolLive",&PLP},{"chains",&ChnArr},{"units",&UnP} }, M);
+		ReleaseElementFunction(EmptyElement, ChnArr);
 
 		std::vector<Element*> MV = { &M };
 		SvcArrPkg(MV, Range);
@@ -2047,7 +2891,9 @@ namespace Q_A {
 		case 0x90000: return "..\\..\\KRS\\Context_KRS\\";
 		case 0xA0000: return "..\\..\\KRS\\Workshop_KRS\\";
 		case 0xB0000: return "..\\..\\KRS\\Assist_KRS\\";
+		case 0x220000: return "..\\..\\KRS\\Epi_InquiryMethods_KRS\\";
 		case 0x250000: return "..\\..\\KRS\\Filter_KRS\\";
+		case 0x2A0000: return "..\\..\\KRS\\Math_KRS\\";
 		}
 		// static-table miss: user-lib segment -> folder via the mount-time
 		// folder dictionaries ([offset,+0xFFFF] -> folder, same source as SvcWsLibInfo).
@@ -2176,7 +3022,8 @@ namespace Q_A {
 
 		// 首项固定 ServiceLoop（pair0，BuildKeyed 最后构建）。
 		{
-			Element SLM;
+			fprintf(stderr, "[RL] s%d\n", 1); fflush(stderr);
+		Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			if (SvcRouteLoadSLM(0x80000 + 40, SLM)) {
 				SvcRouteAppend(Range, "ServiceLoop", SLM, SvcRouteFlagInfra);
@@ -2185,8 +3032,10 @@ namespace Q_A {
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			}
 		}
+		fprintf(stderr, "[RL] s%d\n", 2); fflush(stderr);
 		std::vector<ServiceRouteEntry> Entries;
 		ServiceRouteEntriesRead(Entries);
+		fprintf(stderr, "[RL] s%d\n", 3); fflush(stderr);
 		for (auto& E : Entries) {
 			Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
@@ -2299,22 +3148,54 @@ namespace Q_A {
 		Element& Routes = GetEleOrder(Domain, 1);
 		unsigned int N = ElementOrderSetTest(Routes, ElementOrderSet) ?
 			GetEleOrderSize(Routes) : 0;
+		// Compact valid {key,SLM} pairs: sparse route slots would leave
+		// empty elements in BKDom, and PDExecProbe stage-7 treats any
+		// empty domain element as an unbound leaf and skips the map.
+		unsigned int Valid = 0;
+		for (unsigned int midI = 0; midI < N; midI++) {
+			Element& E = GetEleOrder(Routes, midI);
+			if (!ElementOrderSetTest(E, ElementOrderSet) ||
+				GetEleOrderSize(E) < 2) continue;
+			if (NullElementSetTest(GetEleOrder(E, 0), NullElementSet) ||
+				GetEleOrder(E, 0).KeySpace == nullptr ||
+				NullElementSetTest(GetEleOrder(E, 1), NullElementSet) ||
+				GetEleOrder(E, 1).KeySpace == nullptr) continue;
+			Valid++;
+		}
 		Element U;
-		MakeUInt(1 + N * 2 + 2, U);
+		MakeUInt(1 + Valid * 2 + 2, U);
 		UIntNewElementOrderFunction(U, Range);
 		ReleaseElementFunction(EmptyElement, U);
+		{
+			Element& BC = GetEleOrder(Domain, 0);
+			fprintf(stderr, "[RTD] bcr-in sz=%u isord=%d\n",
+				ElementOrderSetTest(BC, ElementOrderSet) ? GetEleOrderSize(BC) : 0,
+				(int)ElementOrderSetTest(BC, ElementOrderSet));
+			fflush(stderr);
+		}
 		GetEleOrder(Range, 0) |= GetEleOrder(Domain, 0);
+		fprintf(stderr, "[RTD] out r0ks=%p r0sz=%u bcks=%p\n",
+			(void*)GetEleOrder(Range, 0).KeySpace,
+			GetEleOrder(Range, 0).Size,
+			(void*)GetEleOrder(Domain, 0).KeySpace);
+		fflush(stderr);
+		unsigned int W = 1;
 		for (unsigned int midI = 0; midI < N; midI++) {
 			Element& E = GetEleOrder(Routes, midI);
 			if (!ElementOrderSetTest(E, ElementOrderSet) ||
 				GetEleOrderSize(E) < 2) {
 				continue;
 			}
-			GetEleOrder(Range, 1 + midI * 2) |= GetEleOrder(E, 0);
-			GetEleOrder(Range, 2 + midI * 2) |= GetEleOrder(E, 1);
+			if (NullElementSetTest(GetEleOrder(E, 0), NullElementSet) ||
+				GetEleOrder(E, 0).KeySpace == nullptr ||
+				NullElementSetTest(GetEleOrder(E, 1), NullElementSet) ||
+				GetEleOrder(E, 1).KeySpace == nullptr) continue;
+			GetEleOrder(Range, W) |= GetEleOrder(E, 0);
+			GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1);
+			W += 2;
 		}
-		GetEleOrder(Range, 1 + N * 2) |= GetEleOrder(Domain, 2);
-		GetEleOrder(Range, 2 + N * 2) |= GetEleOrder(Domain, 3);
+		GetEleOrder(Range, W) |= GetEleOrder(Domain, 2);
+		GetEleOrder(Range, W + 1) |= GetEleOrder(Domain, 3);
 		return true;
 	}
 
@@ -2370,6 +3251,296 @@ __declspec(dllexport) Q_A::Map ServiceInspectContexts(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceGateBusyFunction);
 	__declspec(dllexport) Q_A::Map ServiceGateMark(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ServiceGateMarkFunction);
+}
+
+
+
+namespace Q_A {
+// ===== form service channel (Form_KRS carrier, on Service_Exchange+TLV) =====
+	constexpr unsigned int FileMagicForm = 0x5146524D;
+	constexpr unsigned int FileMagicReceipt = 0x51435250;
+
+	std::vector<std::string> ListFormDirPaths(const std::string& Dir,
+		const char* Ext)
+	{
+		std::vector<std::pair<unsigned int, std::string>> Found;
+		WIN32_FIND_DATAA FD;
+		HANDLE H = FindFirstFileA((Dir + "\\*" + Ext).c_str(), &FD);
+		if (H == INVALID_HANDLE_VALUE) return {};
+		do {
+			if (FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+			unsigned int Seq = 0;
+			const char* P = FD.cFileName;
+			if (*P < '0' || *P > '9') continue;
+			while (*P >= '0' && *P <= '9') { Seq = Seq * 10 + (unsigned int)(*P - '0'); P++; }
+			Found.push_back({ Seq, FD.cFileName });
+		} while (FindNextFileA(H, &FD));
+		FindClose(H);
+		std::sort(Found.begin(), Found.end(),
+			[](const std::pair<unsigned int, std::string>& A,
+				const std::pair<unsigned int, std::string>& B) { return A.first < B.first; });
+		std::vector<std::string> Out;
+		for (auto& F : Found) Out.push_back(Dir + "\\" + F.second);
+		return Out;
+	}
+
+	bool ServiceFormSubmitFunction(Element& Domain, Element& Range)
+	{
+		fprintf(stderr, "[MAP] FormSubmit enter\n"); fflush(stderr);
+		std::string Dir = StreamToString(GetEleOrder(Domain, 0));
+		if (Dir.empty()) Dir = "..\\..\\KRS\\Service_Exchange";
+		CreateDirectoryA(Dir.c_str(), nullptr);
+		std::string FDir = Dir + "\\forms";
+		CreateDirectoryA(FDir.c_str(), nullptr);
+		CreateDirectoryA((Dir + "\\receipts").c_str(), nullptr);
+
+		unsigned int Seq = 1;
+		std::vector<unsigned int> FormSeqs, RcptSeqs;
+		for (int T = 0; T < 2; T++) {
+			std::string SD = T == 0 ? FDir : (Dir + "\\receipts");
+			for (const std::string& P : ListFormDirPaths(SD,
+				T == 0 ? ".form" : ".rcpt")) {
+				unsigned int V = 0;
+				const char* B = P.c_str() + P.find_last_of("\\/") + 1;
+				while (*B >= '0' && *B <= '9') { V = V * 10 + (unsigned int)(*B - '0'); B++; }
+				(T == 0 ? FormSeqs : RcptSeqs).push_back(V);
+				if (V >= Seq) Seq = V + 1;
+			}
+		}
+		// 同名未回执表单复用：调试循环可能把同一任务键捕获多次，
+		// 每次都会走到这里——同一标题的表单若还没有回执，直接复用其 seq，
+		// 避免前端堆出多个同样的输入框（各链仍各自等回执，非阻塞重试）。
+		{
+			std::string Title;
+			try {
+				if (PackageType(GetEleOrder(Domain, 1)) == TagOrder &&
+					PackageOrderSize(GetEleOrder(Domain, 1)) >= 1) {
+					Element& T0 = GetEleOrder(PackageContent(GetEleOrder(Domain, 1)), 0);
+					if (PackageType(T0) == TagStream && PackageContent(T0).Size > 0) {
+						Title.assign(PackageContent(T0).KeySpace,
+							PackageContent(T0).Size);
+						while (!Title.empty() && Title.back() == 0) Title.pop_back();
+					}
+				}
+			}
+			catch (...) { Title.clear(); }
+			if (!Title.empty()) {
+				for (unsigned int FS : FormSeqs) {
+					bool Answered = false;
+					for (unsigned int RS : RcptSeqs) if (RS == FS) { Answered = true; break; }
+					if (!Answered) {
+						std::string DP = Dir + "\\receipts\\" +
+							std::to_string(FS) + ".rcpt.done";
+						if (GetFileAttributesA(DP.c_str()) != INVALID_FILE_ATTRIBUTES)
+							Answered = true;
+					}
+					std::string FP = FDir + "\\" + std::to_string(FS) + ".form";
+					std::string Data;
+					if (!ReadWholeFile(FP, Data) || Data.size() < 8) continue;
+					// 已答且刚答完（3s 内）：同一次投递被重复捕获出的链，
+					// 复用该 seq 重放已答值，避免回执一答完就新建下一个输入表单。
+					if (Answered) {
+						std::string DP = Dir + "\\receipts\\" +
+							std::to_string(FS) + ".rcpt.done";
+						WIN32_FILE_ATTRIBUTE_DATA FA;
+						if (GetFileAttributesExA(DP.c_str(), GetFileExInfoStandard, &FA)) {
+							FILETIME Now;
+							GetSystemTimeAsFileTime(&Now);
+							ULARGE_INTEGER A, N;
+							A.LowPart = FA.ftLastWriteTime.dwLowDateTime;
+							A.HighPart = FA.ftLastWriteTime.dwHighDateTime;
+							N.LowPart = Now.dwLowDateTime;
+							N.HighPart = Now.dwHighDateTime;
+							unsigned long long Delta100ns = N.QuadPart - A.QuadPart;
+							if (Delta100ns < 30000000ull) {  // 3 秒
+								if (Data.find(Title) == std::string::npos) continue;
+								if (NullElementSetTest(Range, NullElementSet)) {
+									NewUIntElementFunction(EmptyElement, Range);
+								}
+								GetUIntElement(Range) = FS;
+								fprintf(stderr, "[MAP] FormSubmit replay seq=%u\n", FS);
+								fflush(stderr);
+								return true;
+							}
+						}
+						continue;
+					}
+					if (Data.size() < 12) continue;
+					// 标题字节在帧内出现即视为同表单（标题为短 ASCII/UTF-8 串）
+					if (Data.find(Title) == std::string::npos) continue;
+					if (NullElementSetTest(Range, NullElementSet)) {
+						NewUIntElementFunction(EmptyElement, Range);
+					}
+					GetUIntElement(Range) = FS;
+					fprintf(stderr, "[MAP] FormSubmit reuse seq=%u\n", FS);
+					fflush(stderr);
+					return true;
+				}
+			}
+		}
+		if (NullElementSetTest(Range, NullElementSet)) {
+			NewUIntElementFunction(EmptyElement, Range);
+		}
+		GetUIntElement(Range) = Seq;
+
+		Element Out;
+		CopyElementFunction(GetEleOrder(Domain, 1), Out);
+		{
+			unsigned int PT = PackageType(Out);
+			fprintf(stderr, "[MAP] FormPkg type=%u sz=%u\n", PT, Out.Size);
+			if (PT == TagOrder) {
+				Element& C = PackageContent(Out);
+				unsigned int N = C.KeySpace ? GetEleOrderSize(C) : 0;
+				fprintf(stderr, "[MAP] FormPkg n=%u\n", N);
+				for (unsigned int I = 0; I < N && I < 6; I++) {
+					Element& CH = GetEleOrder(C, I);
+					fprintf(stderr, "[MAP] FormPkg[%u] sz=%u ks=%d tag=%u\n",						I, CH.Size, CH.KeySpace != nullptr, PackageType(CH));
+					if (CH.KeySpace != nullptr && CH.Size >= 2 * sizeof(Element)) {
+						Element& C0 = GetEleOrder(CH, 0);
+						Element& C1 = GetEleOrder(CH, 1);
+						fprintf(stderr, "[MAP]   ch0 sz=%u ch1 sz=%u\n", C0.Size, C1.Size);
+						if (C0.KeySpace != nullptr && C0.Size > 0 && C0.Size < 64) {
+							fprintf(stderr, "[MAP]   ch0bytes=");
+							for (unsigned int B = 0; B < C0.Size; B++)
+								fprintf(stderr, "%02X", (unsigned char)C0.KeySpace[B]);
+							fprintf(stderr, "\n");
+						}
+					}
+				}
+			}
+			fflush(stderr);
+		}
+
+		if (PackageType(Out) == TagOrder && PackageOrderSize(Out) >= 1) {
+			Element& S0 = GetEleOrder(PackageContent(Out), 0);
+			if (PackageType(S0) == TagUInt &&
+				PackageContent(S0).Size == sizeof(unsigned int)) {
+				GetUIntElement(PackageContent(S0)) = Seq;
+			}
+		}
+
+		std::string Bytes;
+		unsigned int V = FileMagicForm;
+		Bytes.append((char*)&V, (char*)&V + 4);
+		V = FileVersion;
+		Bytes.append((char*)&V, (char*)&V + 4);
+		EncodeInto(Out, Bytes);
+		ReleaseElementFunction(EmptyElement, Out);
+		std::string Target = FDir + "\\" + std::to_string(Seq) + ".form";
+		std::string Tmp = Target + ".tmp";
+		if (!WriteWholeFile(Tmp, Bytes)) return true;
+		MoveFileExA(Tmp.c_str(), Target.c_str(), MOVEFILE_REPLACE_EXISTING);
+		return true;
+	}
+
+	extern bool SvcSandboxWaitYield();
+	bool ServiceFormReceiptFunction(Element& Domain, Element& Range)
+	{
+		fprintf(stderr, "[MAP] FormReceipt enter\n"); fflush(stderr);
+		std::string Dir = StreamToString(GetEleOrder(Domain, 0));
+		if (Dir.empty()) Dir = "..\\..\\KRS\\Service_Exchange";
+		unsigned int TimeoutMs = GetEleOrder(Domain, 1).Size == sizeof(unsigned int) ?
+			GetUIntElement(GetEleOrder(Domain, 1)) : 0;
+		// 可选 Domain[2] = 表单 seq：只消费同 seq 的回执，其它表单的回执
+		// 原样留在 receipts/ 目录（多表单/乱序提交时不会互相吞）。
+		unsigned int WantSeq = UINT_MAX;
+		if (GetEleOrderSize(Domain) > 2 &&
+			GetEleOrder(Domain, 2).Size == sizeof(unsigned int)) {
+			WantSeq = GetUIntElement(GetEleOrder(Domain, 2));
+		}
+		CreateDirectoryA(Dir.c_str(), nullptr);
+		std::string RDir = Dir + "\\receipts";
+		CreateDirectoryA(RDir.c_str(), nullptr);
+		CreateDirectoryA((Dir + "\\forms").c_str(), nullptr);
+
+		Element U;
+		MakeUInt(3, U);
+		UIntNewElementOrderFunction(U, Range);
+		ReleaseElementFunction(EmptyElement, U);
+		MakeBool(false, GetEleOrder(Range, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Range, 2));
+
+		unsigned long long Deadline = GetTickCount64() + TimeoutMs;
+		for (;;) {
+			for (const std::string& Path : ListFormDirPaths(RDir, ".rcpt")) {
+				std::string Data;
+				if (!ReadWholeFile(Path, Data)) continue;
+				Element Package;
+				ZeroElementFunction(EmptyElement, Package);
+				DecodeCursor C{ Data.data(), Data.data() + Data.size() };
+				unsigned int VV = 0;
+				bool Ok = ReadU32(C, VV) && VV == FileMagicReceipt &&
+					ReadU32(C, VV) && VV == FileVersion &&
+					DecodeInto(C, Package);
+				if (!Ok) {
+					MoveFileExA(Path.c_str(), (Path + ".bad").c_str(),
+						MOVEFILE_REPLACE_EXISTING);
+					continue;
+				}
+				if (WantSeq != UINT_MAX) {
+					unsigned int GotSeq = UINT_MAX;
+					try {
+						if (ElementOrderSetTest(Package, ElementOrderSet) &&
+							GetEleOrderSize(Package) > 0 &&
+							GetEleOrder(Package, 0).Size == sizeof(unsigned int)) {
+							GotSeq = GetUIntElement(GetEleOrder(Package, 0));
+						}
+					}
+					catch (...) { GotSeq = UINT_MAX; }
+					if (GotSeq != WantSeq) {
+						ZeroElementFunction(EmptyElement, Package);
+						continue;
+					}
+				}
+				// 消费即改名 .rcpt.done：同 seq 的重复链可重放同一回执
+				// （重复捕获出的多链因此得到一致结果，而不是各自空算）。
+				MoveFileExA(Path.c_str(), (Path + ".done").c_str(),
+					MOVEFILE_REPLACE_EXISTING);
+				GetBoolElement(GetEleOrder(Range, 0)) = true;
+				GetEleOrder(Range, 1) &= Package;
+				std::string PathCopy = Path;
+				MakeBytes(PathCopy.c_str(), (unsigned int)PathCopy.size() + 1,
+					GetEleOrder(Range, 2));
+				return true;
+			}
+			// 该表单已被别的链消费：重放 <seq>.rcpt.done 的内容，
+			// 让重复捕获出的同 seq 链得到一致结果（幂等），不再空等或空算。
+			if (WantSeq != UINT_MAX) {
+				std::string DonePath = RDir + "\\" +
+					std::to_string(WantSeq) + ".rcpt.done";
+				std::string DData;
+				if (ReadWholeFile(DonePath, DData) && DData.size() > 8) {
+					Element DPkg;
+					ZeroElementFunction(EmptyElement, DPkg);
+					DecodeCursor DC{ DData.data(), DData.data() + DData.size() };
+					unsigned int DV = 0;
+					bool DOk = ReadU32(DC, DV) && DV == FileMagicReceipt &&
+						ReadU32(DC, DV) && DV == FileVersion &&
+						DecodeInto(DC, DPkg);
+					if (DOk) {
+						GetBoolElement(GetEleOrder(Range, 0)) = true;
+						GetEleOrder(Range, 1) &= DPkg;
+						MakeBytes(DonePath.c_str(),
+							(unsigned int)DonePath.size() + 1,
+							GetEleOrder(Range, 2));
+						return true;
+					}
+					ZeroElementFunction(EmptyElement, DPkg);
+				}
+			}
+			if (TimeoutMs == 0 || GetTickCount64() >= Deadline) return true;
+			// 沙盒步进让位：等待间隙释放 QFM 锁让其它 op/相位进入；
+			// 引擎拆解/退出请求时提前返回（不再烧满超时）。非沙盒线程为纯 Sleep。
+			if (SvcSandboxWaitYield()) return true;
+		}
+	}
+
+	Map ServiceFormSubmit(&ElementOrderSet, &ElementOrderSet,
+		ServiceFormSubmitFunction);
+	Map ServiceFormReceipt(&ElementOrderSet, &ElementOrderSet,
+		ServiceFormReceiptFunction);
+
 }
 
 

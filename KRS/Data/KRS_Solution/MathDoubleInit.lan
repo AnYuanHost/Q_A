@@ -1,0 +1,35 @@
+{
+	MathDoubleInit
+	( InitSource )
+	InitResult
+	Pending
+}
+{
+	ServiceOrderItem
+	( Engine One )
+	EESEle
+	Tractable
+
+	DoubleFromStream
+	( InitSource )
+	NumVal
+	TraUntractable
+
+	ConstantLoginUInt
+	( DefCtxSI InitKeyS NumVal EESEle )
+	RegOk
+	TraUntractable
+
+
+	BootstrapSemRelease
+	( Engine SemKMathDoubleInit )
+	SemRelMathDoubleInit
+	TraUntractable
+
+
+
+	CopyElement
+	( NumVal )
+	InitResult
+	TraUntractable
+}

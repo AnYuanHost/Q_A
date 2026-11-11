@@ -230,6 +230,19 @@ Order[3]{ok,payload,err}（seq 由 `ServiceRespond` 从请求包 [0] 自取并�
   同路径快照 → `code`（1=完成收敛、3=物化失败）。
   **`SandboxDeploy`/`SandboxAwait` 脚本链版（`SandboxRun.lan`）属
   W5 归档链范畴，未实现**——当前为低层 C++ 直连。
+- **变量转储（sandbox 调试侧栏数据源）**：`sandbox.run` 响应新增
+  `vars` 字段；另立 op **`sandbox.vars` → `{vars:[...]}`**（同 gating，
+  按最近一次 run 捕获的绑定重转语境项现值）。
+  变量项 = `{name, context, si, size, addr, data}`：
+  `addr` 为 "0x%08X%08X" hex 串（KeySpace 指针 hi/lo uint），
+  `data` 为 **base64** 原始字节；`si` 仅在项键为 SI 元素时非 0
+  （Unlimited 参数键多为名流/字面元素）。
+  实现链：DeployLoopSolution 部署期经 `CaptureVarBindings` 把
+  `SL_LoginInformation` 参数名序 与 `Solution_LoginElement`
+  {语境SI,项键} 对按序对齐深拷贝 → `gSandboxVarBind`（进程级，互斥保护）；
+  `DumpSandboxVars` 按绑定 `ReadElementEnvironmentSearcher{ctx,键,EES}`
+  读回元素借视图取 Size/KeySpace/字节（视图不释放、只 Zero）。
+  **语境项存宿主 EES——引擎释放后仍可重转。**
 - **SLM 反序列化前置约束（已修、复现即 SEH）**：
   `SolutionArchiveReadFromFolder` 要求输出 SLM **已被
   `NewSolutionLanguageExplainManagerFunction` 初始化**——裸 `Element`
@@ -383,3 +396,62 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
 `archiveSI` → `SA_SIM(39)`→InfoSI → `{SA_SBRQAFM(9)→FMapSI, SA_SARQAFM(10)→SMapSI, SA_SRPI/SLIPI/SLOPI/SRCI(11/13/25/15)→PrmSI[4]}` → `{SA_QAFMSMI/SNSI/SILI/SDI(5/6/7/8)→FMI[4]+SMI[4]}`——共 16 对象。
 
 **前端插件 `script-library`**（`plugins/script-library/`）：侧栏面板——语境 SI 输入→刷新列方案→查看 lan/pi→单包/全包下载 zip。
+
+## 7.6 运行期陷阱补充（2026-11-05 实测定案）
+
+- **stderr 被 _dup2 到 daemon_err.log**：ServiceTestMain.cpp 的 --daemon 分支把 fd2
+  重定向到 cwd 下 daemon_err.log——shell 的 2>&1 只捕到 stdout（SvcDiagF 探针
+  走 stdout）。诊断 stderr 输出（[SVC]/[deny]/[UMS]/[EXP]/[REARM]/served）全在
+  x64/Release/daemon_err.log。只看 daemon_diagN.log 缺行而误判主线程卡死是
+  已踩过的坑——查 daemon 日志先开 daemon_err.log。
+- **引擎循环会死，宿主派发是正确默认**：Q_A_SVC_ENGINE=1 时引擎经
+  ServiceInspireLoop 认领路由 op（自再入 BootstrapPostIf(Engine,SemOk,SvcLoopKey)）。
+  实测死法有二：(a) 第二轮后 repost 不部署新 pass（pending 问题滞留不扩张）；
+  (b) [EXP] wild-dom 爆发杀死循环——domks 野指针（RecursionOrder 缓冲被释放
+  重用）在 caller=1（KRS_PollingDrivenZero.cpp:588 递归 pending 链 Expand）
+  反复分配失败。VirtualQuery 前置判定已把 AV 降为干净哨兵+归因指纹。
+  宿主兜底链：SvcEngineRearmLoopFunction（60s 无派单+无在飞→重投，30s 节流）
+  → HostStall>=12+请求积压→gEngineDriven=false 全量回落宿主。
+- **ServiceRequestNext 过滤语义**：Domain[2] 可选——! 前缀=拒绝名单（宿主用），
+  无前缀=允许名单（引擎用）；不匹配的 .req 文件保留不吃。
+- **sandbox.run name 参数**：自动补 .lan/.pi 扩展名——须传无扩展名相对名
+  （如 cases/MathCase_UIntAdd），传 xxx.lan 会变 xxx.lan.lan 返回 code=3。
+
+- **T_STREAM 一律按 utf8 还原会毁掉二进制质料（已修）**：`toJs` 把 TagStream 全部
+  `toString('utf8')`——`kbase.object` 的 `t:'bytes'` 质料到前端已成有损字符串，
+  `slotText` 的 `atob` 必失败 → 全量显示「质料信息非标准格式」/乱码。
+  修复契约：`svc.call(op, params, {raw:true})` 保留 Buffer；
+  `kbaseObjectToWire(payload)` 把 name/t 转 utf8、`t:'bytes'` 的 v 转 **base64**。
+  前端消费约定：`m.v` 是 base64 → `atob` → 原始字节 → UTF-8（严格）→ GBK 兜底解码。
+  kernel-adapter.serviceCall/getKBaseObject 与 semantic-snapshot 已按此契约统一。
+- **图谱/详情对手册描述兜底**：无 ShowStream 的对象（KRS 前言槽、归档伴随等，
+  全库约 500 个）`name` 恒空——`kbSnapshot` 经 `kbase.dirs` 的 entry→dir 读
+  `KRS/<dir>/意向性对象手册.md`，把 `desc` 并入 entries（全库 descs 地图供跨库
+  ghost 节点）；前端标签链 = `name || 手册描述短签 || SI`。
+
+### sandbox.load / sandbox.step（单解决方案步进调试，W3.80+）
+
+- `sandbox.load` params={archive|name, }：物化+装配+部署单方案，变量绑定捕获即「注册」；
+  引擎留堆**不驱动**，但会先泵一轮主循环四相位做初始化轮——.pi Login 初值要首轮
+  相位才物化进语境项（部署只挂绑定槽）。响应 {code,step,finished,inflight,vars,
+  solution,flow}；code 1=已部署 0=部署失败 3=物化失败。
+- `sandbox.step` params={}：驱动驻留引擎执行**一轮**真实主循环体
+  （RecursionReplace→RecursionActive→RecursionPushBack→RecursionRecycle，
+  与 KRSPollingDrivenZeroRecursionMainFunction 单次迭代等价），再重采样变量快照；
+  finished = Exit 或递归图排空（LazyNumber==End 或四链头全空，递归回收相位自身
+  不置 PDZ_End，由 step 判定并补写）。未载入时 code=0。
+- 重置=再次 load：Login 不覆盖非空语境项（上轮结果残留），load 先把上次捕获的
+  初始值快照经 PutElementEnvironmentSearcher 回写，再泵初始化轮。
+- 前端调试页**无载入按钮**：进入调试视图自动把编辑区 .lan/.pi 写为沙盒
+  _debug_draft 后调用本 op（脚本变更才重部署；未变且有会话则经 sandbox.vars
+  只读重采样刷新，采样空=引擎丢失回退重部署）。「下一步」泵一轮+取快照；
+  「重置」再调 load（不带 lan/pi 用已存草稿）恢复初值。
+  注意：必须用 Recursion* 相位（操作 RecursionOrder.RecursionMap），非递归相位
+  操作 QuestionMap，泵了节点也不晋升。
+- 前端变量显示策略（W3.81+）：重置/步进/播放**不清空**变量面板——等新捕获
+  到达再原地刷新（同变量集只更新数值不重建 DOM）；仅脚本变更后重新载入才清空。
+  调试视图打开自动载入有脚本变更检测：已载入且 .lan/.pi 未变则跳过重部署保会话。
+- 延迟链路（W3.81+）：step 往返 ~90-120ms 已贴文件交换地板（req/rsp 文件 I/O
+  + 两侧扫描）。daemon 请求泵 Sleep(10)、客户端 rsp 轮询 10ms、daemonAlive
+  PowerShell 探测推迟到调用 2.5s 后（快 op 不吃 ~300ms 尖刺）；播放为顺序
+  await 循环（无固定间隔），每轮间让 ~40ms 供 UI 重绘。

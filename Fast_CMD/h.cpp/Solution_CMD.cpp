@@ -8128,7 +8128,11 @@ namespace Q_A {
 		SolutionFactoryGetSolutionFunction(SolutionFactory, SolutionElement);
 
 
+		{
+			extern std::recursive_mutex SolutionManagerMutex;
+			std::lock_guard<std::recursive_mutex> SLMLock(SolutionManagerMutex);
 		LoginKRSSolutionManagerFunction(SolutionElement, GetEleOrder(GetEleOrder(Domain, Environment::KRSPDZ), KRSPDZ_SolutionManager));
+		}
 
 
 		KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, GetEleOrder(Domain, Environment::KRSPDZ));

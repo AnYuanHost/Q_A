@@ -1,0 +1,40 @@
+ServiceDaemon listening: ..\..\KRS\Service_Exchange
+[init] static...
+[init] main...
+[init] initiator...
+[init] construct-env...
+[init] load-dict...
+[init] dict done
+kernel dictionaries loaded
+service engine prepare: 1
+served op=kbase.list (total 1)
+served op=kbase.dirs (total 2)
+served op=kbase.objects (total 3)
+served op=kbase.objects (total 4)
+served op=kbase.objects (total 5)
+served op=kbase.objects (total 6)
+served op=kbase.objects (total 7)
+served op=kbase.objects (total 8)
+served op=kbase.objects (total 9)
+served op=kbase.objects (total 10)
+served op=kbase.objects (total 11)
+served op=kbase.objects (total 12)
+served op=kbase.objects (total 13)
+served op=kbase.objects (total 14)
+served op=kbase.objects (total 15)
+served op=kbase.objects (total 16)
+served op=kbase.objects (total 17)
+served op=kbase.objects (total 18)
+served op=kbase.objects (total 19)
+served op=kbase.objects (total 20)
+served op=kbase.objects (total 21)
+served op=kbase.objects (total 22)
+served op=kbase.objects (total 23)
+served op=kbase.objects (total 24)
+served op=kbase.objects (total 25)
+served op=kbase.objects (total 26)
+served op=kbase.objects (total 27)
+served op=kbase.objects (total 28)
+served op=kbase.objects (total 29)
+served op=kbase.objects (total 30)
+served op=kbase.objects (total 31)

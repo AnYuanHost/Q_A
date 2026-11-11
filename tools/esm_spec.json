@@ -1,0 +1,2937 @@
+{
+ "lib": {
+  "name": "庞杂系统集合论知识库",
+  "folder": "..\\..\\KRS\\MiscSetTheory_KRS",
+  "offset": 2555904
+ },
+ "objects": [
+  {
+   "id": "schema-type",
+   "name": "esm:type:schema-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "esm:type:quality-type"
+  },
+  {
+   "id": "primitive",
+   "name": "esm:type:primitive"
+  },
+  {
+   "id": "collection",
+   "name": "esm:type:collection"
+  },
+  {
+   "id": "composite",
+   "name": "esm:type:composite"
+  },
+  {
+   "id": "map-entity",
+   "name": "esm:type:map-entity"
+  },
+  {
+   "id": "intentionality",
+   "name": "esm:type:intentionality"
+  },
+  {
+   "id": "environment",
+   "name": "esm:type:environment"
+  },
+  {
+   "id": "knowledge",
+   "name": "esm:type:knowledge"
+  },
+  {
+   "id": "solution",
+   "name": "esm:type:solution"
+  },
+  {
+   "id": "runtime",
+   "name": "esm:type:runtime"
+  },
+  {
+   "id": "adaptation",
+   "name": "esm:type:adaptation"
+  },
+  {
+   "id": "adapted-from",
+   "name": "esm:q:adapted-from"
+  },
+  {
+   "id": "adjustment",
+   "name": "esm:q:adjustment"
+  },
+  {
+   "id": "kernel-symbol",
+   "name": "esm:q:kernel-symbol"
+  },
+  {
+   "id": "esm-role",
+   "name": "esm:q:esm-role"
+  },
+  {
+   "id": "binds-set",
+   "name": "esm:q:binds-set"
+  },
+  {
+   "id": "executes",
+   "name": "esm:q:executes"
+  },
+  {
+   "id": "persists-as",
+   "name": "esm:q:persists-as"
+  },
+  {
+   "id": "segment-of",
+   "name": "esm:q:segment-of"
+  },
+  {
+   "id": "element",
+   "name": "esm:c:element"
+  },
+  {
+   "id": "set",
+   "name": "esm:c:set"
+  },
+  {
+   "id": "map",
+   "name": "esm:c:map"
+  },
+  {
+   "id": "empty-element",
+   "name": "esm:c:empty-element"
+  },
+  {
+   "id": "empty-map",
+   "name": "esm:c:empty-map"
+  },
+  {
+   "id": "universal-set",
+   "name": "esm:c:universal-set"
+  },
+  {
+   "id": "null-set",
+   "name": "esm:c:null-set"
+  },
+  {
+   "id": "null-element-set",
+   "name": "esm:c:null-element-set"
+  },
+  {
+   "id": "uint-set",
+   "name": "esm:c:uint-set"
+  },
+  {
+   "id": "bool-set",
+   "name": "esm:c:bool-set"
+  },
+  {
+   "id": "char-set",
+   "name": "esm:c:char-set"
+  },
+  {
+   "id": "fstream-set",
+   "name": "esm:c:fstream-set"
+  },
+  {
+   "id": "set-set",
+   "name": "esm:c:set-set"
+  },
+  {
+   "id": "map-set",
+   "name": "esm:c:map-set"
+  },
+  {
+   "id": "active-map-set",
+   "name": "esm:c:active-map-set"
+  },
+  {
+   "id": "ordered-pair-set",
+   "name": "esm:c:ordered-pair-set"
+  },
+  {
+   "id": "element-order-set",
+   "name": "esm:c:element-order-set"
+  },
+  {
+   "id": "eoindex-pair-set",
+   "name": "esm:c:eoindex-pair-set"
+  },
+  {
+   "id": "ordered-pair",
+   "name": "esm:c:ordered-pair"
+  },
+  {
+   "id": "element-order",
+   "name": "esm:c:element-order"
+  },
+  {
+   "id": "eoindex-pair",
+   "name": "esm:c:eoindex-pair"
+  },
+  {
+   "id": "super-index",
+   "name": "esm:c:super-index"
+  },
+  {
+   "id": "quality-matter-pair",
+   "name": "esm:c:quality-matter-pair"
+  },
+  {
+   "id": "isid-record",
+   "name": "esm:c:isid-record"
+  },
+  {
+   "id": "quality",
+   "name": "esm:c:quality"
+  },
+  {
+   "id": "matter",
+   "name": "esm:c:matter"
+  },
+  {
+   "id": "intentionality-object",
+   "name": "esm:c:intentionality-object"
+  },
+  {
+   "id": "intentionality",
+   "name": "esm:c:intentionality"
+  },
+  {
+   "id": "intentionality-network",
+   "name": "esm:c:intentionality-network"
+  },
+  {
+   "id": "canned-data",
+   "name": "esm:c:canned-data"
+  },
+  {
+   "id": "show-stream",
+   "name": "esm:c:show-stream"
+  },
+  {
+   "id": "context",
+   "name": "esm:c:context"
+  },
+  {
+   "id": "ees",
+   "name": "esm:c:ees"
+  },
+  {
+   "id": "sub-ees",
+   "name": "esm:c:sub-ees"
+  },
+  {
+   "id": "environment-order",
+   "name": "esm:c:environment-order"
+  },
+  {
+   "id": "krs",
+   "name": "esm:c:krs"
+  },
+  {
+   "id": "krs-entry",
+   "name": "esm:c:krs-entry"
+  },
+  {
+   "id": "krs-mount",
+   "name": "esm:c:krs-mount"
+  },
+  {
+   "id": "depend-order",
+   "name": "esm:c:depend-order"
+  },
+  {
+   "id": "base-information",
+   "name": "esm:c:base-information"
+  },
+  {
+   "id": "map-table",
+   "name": "esm:c:map-table"
+  },
+  {
+   "id": "manual",
+   "name": "esm:c:manual"
+  },
+  {
+   "id": "solution-node",
+   "name": "esm:c:solution-node"
+  },
+  {
+   "id": "node-domain",
+   "name": "esm:c:node-domain"
+  },
+  {
+   "id": "node-range",
+   "name": "esm:c:node-range"
+  },
+  {
+   "id": "node-state",
+   "name": "esm:c:node-state"
+  },
+  {
+   "id": "graph-pair",
+   "name": "esm:c:graph-pair"
+  },
+  {
+   "id": "parallel-block",
+   "name": "esm:c:parallel-block"
+  },
+  {
+   "id": "pi-param",
+   "name": "esm:c:pi-param"
+  },
+  {
+   "id": "question-flow",
+   "name": "esm:c:question-flow"
+  },
+  {
+   "id": "solution-archive",
+   "name": "esm:c:solution-archive"
+  },
+  {
+   "id": "polling-driven-zero",
+   "name": "esm:c:polling-driven-zero"
+  },
+  {
+   "id": "service-daemon",
+   "name": "esm:c:service-daemon"
+  },
+  {
+   "id": "service-exchange",
+   "name": "esm:c:service-exchange"
+  },
+  {
+   "id": "bootstrap",
+   "name": "esm:c:bootstrap"
+  },
+  {
+   "id": "workshop",
+   "name": "esm:c:workshop"
+  },
+  {
+   "id": "ums",
+   "name": "esm:c:ums"
+  },
+  {
+   "id": "rule-element",
+   "name": "esm:rule:rule-element"
+  },
+  {
+   "id": "rule-set",
+   "name": "esm:rule:rule-set"
+  },
+  {
+   "id": "rule-map",
+   "name": "esm:rule:rule-map"
+  },
+  {
+   "id": "rule-pair",
+   "name": "esm:rule:rule-pair"
+  },
+  {
+   "id": "rule-order",
+   "name": "esm:rule:rule-order"
+  },
+  {
+   "id": "rule-empty",
+   "name": "esm:rule:rule-empty"
+  },
+  {
+   "id": "rule-product",
+   "name": "esm:rule:rule-product"
+  },
+  {
+   "id": "rule-family",
+   "name": "esm:rule:rule-family"
+  },
+  {
+   "id": "rule-context",
+   "name": "esm:rule:rule-context"
+  },
+  {
+   "id": "rule-partition",
+   "name": "esm:rule:rule-partition"
+  },
+  {
+   "id": "rule-intentionality",
+   "name": "esm:rule:rule-intentionality"
+  },
+  {
+   "id": "rule-exec",
+   "name": "esm:rule:rule-exec"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "esm:type:schema-type",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:schema-type",
+   "q": 786464,
+   "data": "模式类型"
+  },
+  {
+   "obj": "esm:type:schema-type",
+   "q": 786466,
+   "data": "全部类型对象的元类型"
+  },
+  {
+   "obj": "esm:type:schema-type",
+   "q": 786463,
+   "data": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:quality-type",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "esm:type:quality-type",
+   "q": 786466,
+   "data": "关系/质性对象的类型"
+  },
+  {
+   "obj": "esm:type:quality-type",
+   "q": 786463,
+   "data": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:type:primitive",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:primitive",
+   "q": 786464,
+   "data": "ESM原语"
+  },
+  {
+   "obj": "esm:type:primitive",
+   "q": 786466,
+   "data": "Element/Set/Map 三基元及其特化"
+  },
+  {
+   "obj": "esm:type:primitive",
+   "q": 786463,
+   "data": "esm:type:primitive"
+  },
+  {
+   "obj": "esm:type:collection",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:collection",
+   "q": 786464,
+   "data": "集合类"
+  },
+  {
+   "obj": "esm:type:collection",
+   "q": 786466,
+   "data": "内核集合类型（UniversalSet/UIntSet/…）"
+  },
+  {
+   "obj": "esm:type:collection",
+   "q": 786463,
+   "data": "esm:type:collection"
+  },
+  {
+   "obj": "esm:type:composite",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:composite",
+   "q": 786464,
+   "data": "复合构造"
+  },
+  {
+   "obj": "esm:type:composite",
+   "q": 786466,
+   "data": "序偶/序列/序偶表等组合结构"
+  },
+  {
+   "obj": "esm:type:composite",
+   "q": 786463,
+   "data": "esm:type:composite"
+  },
+  {
+   "obj": "esm:type:map-entity",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:map-entity",
+   "q": 786464,
+   "data": "映射实体"
+  },
+  {
+   "obj": "esm:type:map-entity",
+   "q": 786466,
+   "data": "内核映射与可执行映射"
+  },
+  {
+   "obj": "esm:type:map-entity",
+   "q": 786463,
+   "data": "esm:type:map-entity"
+  },
+  {
+   "obj": "esm:type:intentionality",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:intentionality",
+   "q": 786464,
+   "data": "意向性结构"
+  },
+  {
+   "obj": "esm:type:intentionality",
+   "q": 786466,
+   "data": "质性/质料/意向性对象/网络"
+  },
+  {
+   "obj": "esm:type:intentionality",
+   "q": 786463,
+   "data": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:type:environment",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:environment",
+   "q": 786464,
+   "data": "环境"
+  },
+  {
+   "obj": "esm:type:environment",
+   "q": 786466,
+   "data": "语境/检索器/超索引环境设施"
+  },
+  {
+   "obj": "esm:type:environment",
+   "q": 786463,
+   "data": "esm:type:environment"
+  },
+  {
+   "obj": "esm:type:knowledge",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:knowledge",
+   "q": 786464,
+   "data": "知识组织"
+  },
+  {
+   "obj": "esm:type:knowledge",
+   "q": 786466,
+   "data": "知识库登记/挂载/符号表"
+  },
+  {
+   "obj": "esm:type:knowledge",
+   "q": 786463,
+   "data": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:type:solution",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:solution",
+   "q": 786464,
+   "data": "解决方案"
+  },
+  {
+   "obj": "esm:type:solution",
+   "q": 786466,
+   "data": "脚本节点/流图/参数/档案"
+  },
+  {
+   "obj": "esm:type:solution",
+   "q": 786463,
+   "data": "esm:type:solution"
+  },
+  {
+   "obj": "esm:type:runtime",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:runtime",
+   "q": 786464,
+   "data": "运行时"
+  },
+  {
+   "obj": "esm:type:runtime",
+   "q": 786466,
+   "data": "零轮询机/守护/交换/自举"
+  },
+  {
+   "obj": "esm:type:runtime",
+   "q": 786463,
+   "data": "esm:type:runtime"
+  },
+  {
+   "obj": "esm:type:adaptation",
+   "q": 786462,
+   "dataSI": "esm:type:schema-type"
+  },
+  {
+   "obj": "esm:type:adaptation",
+   "q": 786464,
+   "data": "调整规则"
+  },
+  {
+   "obj": "esm:type:adaptation",
+   "q": 786466,
+   "data": "基础集合论→ESM 的概念调整条目"
+  },
+  {
+   "obj": "esm:type:adaptation",
+   "q": 786463,
+   "data": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:q:adapted-from",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:adapted-from",
+   "q": 786464,
+   "data": "调整自"
+  },
+  {
+   "obj": "esm:q:adapted-from",
+   "q": 786466,
+   "data": "本概念调整自基础集合论知识库中的哪个概念（跨库引用）"
+  },
+  {
+   "obj": "esm:q:adapted-from",
+   "q": 786463,
+   "data": "esm:q:adapted-from"
+  },
+  {
+   "obj": "esm:q:adjustment",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:adjustment",
+   "q": 786464,
+   "data": "调整说明"
+  },
+  {
+   "obj": "esm:q:adjustment",
+   "q": 786466,
+   "data": "相对基础概念的具体改动：维度/载体/语义侧重"
+  },
+  {
+   "obj": "esm:q:adjustment",
+   "q": 786463,
+   "data": "esm:q:adjustment"
+  },
+  {
+   "obj": "esm:q:kernel-symbol",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:kernel-symbol",
+   "q": 786464,
+   "data": "内核符号"
+  },
+  {
+   "obj": "esm:q:kernel-symbol",
+   "q": 786466,
+   "data": "内核 C++ 实体/服务 op 名"
+  },
+  {
+   "obj": "esm:q:kernel-symbol",
+   "q": 786463,
+   "data": "esm:q:kernel-symbol"
+  },
+  {
+   "obj": "esm:q:esm-role",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:esm-role",
+   "q": 786464,
+   "data": "ESM角色"
+  },
+  {
+   "obj": "esm:q:esm-role",
+   "q": 786466,
+   "data": "在 ESM 架构中的角色（原语/容器/质性/质料/执行体…）"
+  },
+  {
+   "obj": "esm:q:esm-role",
+   "q": 786463,
+   "data": "esm:q:esm-role"
+  },
+  {
+   "obj": "esm:q:binds-set",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:binds-set",
+   "q": 786464,
+   "data": "绑定集合"
+  },
+  {
+   "obj": "esm:q:binds-set",
+   "q": 786466,
+   "data": "该映射的定义域/值域绑定的内核集合"
+  },
+  {
+   "obj": "esm:q:binds-set",
+   "q": 786463,
+   "data": "esm:q:binds-set"
+  },
+  {
+   "obj": "esm:q:executes",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:executes",
+   "q": 786464,
+   "data": "执行"
+  },
+  {
+   "obj": "esm:q:executes",
+   "q": 786466,
+   "data": "该运行实体执行的脚本/服务操作"
+  },
+  {
+   "obj": "esm:q:executes",
+   "q": 786463,
+   "data": "esm:q:executes"
+  },
+  {
+   "obj": "esm:q:persists-as",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:persists-as",
+   "q": 786464,
+   "data": "持久化为"
+  },
+  {
+   "obj": "esm:q:persists-as",
+   "q": 786466,
+   "data": "对象落盘形态（<SI>.txt / merged.txt / CannedData 流）"
+  },
+  {
+   "obj": "esm:q:persists-as",
+   "q": 786463,
+   "data": "esm:q:persists-as"
+  },
+  {
+   "obj": "esm:q:segment-of",
+   "q": 786462,
+   "dataSI": "esm:type:quality-type"
+  },
+  {
+   "obj": "esm:q:segment-of",
+   "q": 786464,
+   "data": "段属"
+  },
+  {
+   "obj": "esm:q:segment-of",
+   "q": 786466,
+   "data": "所属语境段/超索引区间"
+  },
+  {
+   "obj": "esm:q:segment-of",
+   "q": 786463,
+   "data": "esm:q:segment-of"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": 786462,
+   "dataSI": "esm:type:primitive"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": 786464,
+   "data": "元素 Element"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": 786466,
+   "data": "ESM 第一基元：带类型封装的通用数据载体（UInt/Char/Bool/Bytes/序偶/集合/映射均可封入），所有信息与结构的最终落脚点。"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": 786463,
+   "data": "esm:c:element"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490402"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": "esm:q:adjustment",
+   "data": "从\"集合的成员\"调整为\"自成一体的通用数据单元\"：元素先于集合存在，集合只是元素的类型谓词归属。"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": "esm:q:kernel-symbol",
+   "data": "Q_A::Element"
+  },
+  {
+   "obj": "esm:c:element",
+   "q": "esm:q:esm-role",
+   "data": "原语·载体"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": 786462,
+   "dataSI": "esm:type:primitive"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": 786464,
+   "data": "集合 Set"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": 786466,
+   "data": "ESM 第二基元：以类型谓词圈定元素的归属范围，本质=元素封装信息的类型判定，而非外延列举。"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": 786463,
+   "data": "esm:c:set"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490401"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": "esm:q:adjustment",
+   "data": "从\"元素的外延总体\"调整为\"类型谓词\"：成员资格由元素封装类型决定（ElementSetTest），非逐一列举。"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": "esm:q:kernel-symbol",
+   "data": "Q_A::Set / ElementSetTest"
+  },
+  {
+   "obj": "esm:c:set",
+   "q": "esm:q:esm-role",
+   "data": "原语·类型谓词"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": 786462,
+   "dataSI": "esm:type:primitive"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": 786464,
+   "data": "映射 Map"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": 786466,
+   "data": "ESM 第三基元：Map(&DomainSet,&RangeSet,Fn) 三件套——定义域集合、值域集合、函数体；一切可执行操作的抽象。"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": 786463,
+   "data": "esm:c:map"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": "esm:q:adjustment",
+   "data": "从\"单值关系\"调整为\"绑定双集合+函数体的可执行实体\"：定义域/值域不是任意集合而是内核集合类型，执行即元素级变换。"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": "esm:q:kernel-symbol",
+   "data": "Q_A::Map"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": "esm:q:esm-role",
+   "data": "原语·执行体"
+  },
+  {
+   "obj": "esm:c:map",
+   "q": "esm:q:binds-set",
+   "dataSI": "esm:c:map-set"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": 786462,
+   "dataSI": "esm:type:primitive"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": 786464,
+   "data": "空元素 EmptyElement"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": 786466,
+   "data": "成员清零的静态空元素：映射槽位的标准填充物，\"无输入/无输出\"的统一表达。"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": 786463,
+   "data": "esm:c:empty-element"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490404"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": "esm:q:adjustment",
+   "data": "从\"没有元素的集合\"调整为\"元素层的零值常元\"：空元素是元素不是集合，与空集 NullSet 分属两层。"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": "esm:q:kernel-symbol",
+   "data": "EmptyElement"
+  },
+  {
+   "obj": "esm:c:empty-element",
+   "q": "esm:q:esm-role",
+   "data": "常元·占位"
+  },
+  {
+   "obj": "esm:c:empty-map",
+   "q": 786462,
+   "dataSI": "esm:type:primitive"
+  },
+  {
+   "obj": "esm:c:empty-map",
+   "q": 786464,
+   "data": "空映射 EmptyMap"
+  },
+  {
+   "obj": "esm:c:empty-map",
+   "q": 786466,
+   "data": "不执行任何操作的占位映射，用于填充映射槽。"
+  },
+  {
+   "obj": "esm:c:empty-map",
+   "q": 786463,
+   "data": "esm:c:empty-map"
+  },
+  {
+   "obj": "esm:c:empty-map",
+   "q": "esm:q:adjustment",
+   "data": "ESM 新增：基础集合论无对应，相当于映射层的空元素。"
+  },
+  {
+   "obj": "esm:c:empty-map",
+   "q": "esm:q:kernel-symbol",
+   "data": "EmptyMap"
+  },
+  {
+   "obj": "esm:c:universal-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:universal-set",
+   "q": 786464,
+   "data": "全集集合 UniversalSet"
+  },
+  {
+   "obj": "esm:c:universal-set",
+   "q": 786466,
+   "data": "被所有元素属于的集合：任何元素均为其成员，是\"任意元素\"的类型签名。"
+  },
+  {
+   "obj": "esm:c:universal-set",
+   "q": 786463,
+   "data": "esm:c:universal-set"
+  },
+  {
+   "obj": "esm:c:universal-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490405"
+  },
+  {
+   "obj": "esm:c:universal-set",
+   "q": "esm:q:adjustment",
+   "data": "沿用全集语义，但成员资格=无类型限制（一切元素属于它）。"
+  },
+  {
+   "obj": "esm:c:universal-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "UniversalSet"
+  },
+  {
+   "obj": "esm:c:null-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:null-set",
+   "q": 786464,
+   "data": "空集 NullSet"
+  },
+  {
+   "obj": "esm:c:null-set",
+   "q": 786466,
+   "data": "不被任何元素属于的集合：映射槽中表达\"无可接收类型\"。"
+  },
+  {
+   "obj": "esm:c:null-set",
+   "q": 786463,
+   "data": "esm:c:null-set"
+  },
+  {
+   "obj": "esm:c:null-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490404"
+  },
+  {
+   "obj": "esm:c:null-set",
+   "q": "esm:q:adjustment",
+   "data": "沿用空集语义，用作类型谓词而非容器。"
+  },
+  {
+   "obj": "esm:c:null-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "NullSet"
+  },
+  {
+   "obj": "esm:c:null-element-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:null-element-set",
+   "q": 786464,
+   "data": "空元素集合 NullElementSet"
+  },
+  {
+   "obj": "esm:c:null-element-set",
+   "q": 786466,
+   "data": "仅被空元素 EmptyElement 属于的集合：定义域写 EmptyElement 的映射即绑定它。"
+  },
+  {
+   "obj": "esm:c:null-element-set",
+   "q": 786463,
+   "data": "esm:c:null-element-set"
+  },
+  {
+   "obj": "esm:c:null-element-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490406"
+  },
+  {
+   "obj": "esm:c:null-element-set",
+   "q": "esm:q:adjustment",
+   "data": "从\"恰含一元的集合\"特化为\"恰含空元素一元的集合\"。"
+  },
+  {
+   "obj": "esm:c:null-element-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "NullElementSet"
+  },
+  {
+   "obj": "esm:c:uint-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:uint-set",
+   "q": 786464,
+   "data": "无符号整型集合 UIntSet"
+  },
+  {
+   "obj": "esm:c:uint-set",
+   "q": 786466,
+   "data": "全体封装 unsigned int 的元素；Math 运算的定义域/值域签名。"
+  },
+  {
+   "obj": "esm:c:uint-set",
+   "q": 786463,
+   "data": "esm:c:uint-set"
+  },
+  {
+   "obj": "esm:c:uint-set",
+   "q": "esm:q:adjustment",
+   "data": "对应离散数学的自然数/整数集，限定为机器无符号整型。"
+  },
+  {
+   "obj": "esm:c:uint-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "UIntSet"
+  },
+  {
+   "obj": "esm:c:bool-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:bool-set",
+   "q": 786464,
+   "data": "布尔类型集合 BoolSet"
+  },
+  {
+   "obj": "esm:c:bool-set",
+   "q": 786466,
+   "data": "全体封装布尔值的元素。"
+  },
+  {
+   "obj": "esm:c:bool-set",
+   "q": 786463,
+   "data": "esm:c:bool-set"
+  },
+  {
+   "obj": "esm:c:bool-set",
+   "q": "esm:q:adjustment",
+   "data": "对应 {0,1} 值集/真值集。"
+  },
+  {
+   "obj": "esm:c:bool-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "BoolSet"
+  },
+  {
+   "obj": "esm:c:char-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:char-set",
+   "q": 786464,
+   "data": "字符类型集合 CharSet"
+  },
+  {
+   "obj": "esm:c:char-set",
+   "q": 786466,
+   "data": "全体封装字符值的元素。"
+  },
+  {
+   "obj": "esm:c:char-set",
+   "q": 786463,
+   "data": "esm:c:char-set"
+  },
+  {
+   "obj": "esm:c:char-set",
+   "q": "esm:q:adjustment",
+   "data": "对应字符集/字母表。"
+  },
+  {
+   "obj": "esm:c:char-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "CharSet"
+  },
+  {
+   "obj": "esm:c:fstream-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:fstream-set",
+   "q": 786464,
+   "data": "文件流集合 FstreamSet"
+  },
+  {
+   "obj": "esm:c:fstream-set",
+   "q": 786466,
+   "data": "全体封装文件流的元素；持久化读写的类型签名。"
+  },
+  {
+   "obj": "esm:c:fstream-set",
+   "q": 786463,
+   "data": "esm:c:fstream-set"
+  },
+  {
+   "obj": "esm:c:fstream-set",
+   "q": "esm:q:adjustment",
+   "data": "ESM 新增：把 IO 资源提升为集合类型参与映射签名。"
+  },
+  {
+   "obj": "esm:c:fstream-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "FstreamSet"
+  },
+  {
+   "obj": "esm:c:set-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:set-set",
+   "q": 786464,
+   "data": "集合集合 SetSet"
+  },
+  {
+   "obj": "esm:c:set-set",
+   "q": 786466,
+   "data": "全体封装集合信息的元素；\"集合本身作为元素\"的入口，使集合可再入集合。"
+  },
+  {
+   "obj": "esm:c:set-set",
+   "q": 786463,
+   "data": "esm:c:set-set"
+  },
+  {
+   "obj": "esm:c:set-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490415"
+  },
+  {
+   "obj": "esm:c:set-set",
+   "q": "esm:q:adjustment",
+   "data": "从\"集族\"调整为\"集合型元素的总类\"：集合被封装为元素后再被归类。"
+  },
+  {
+   "obj": "esm:c:set-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "SetSet"
+  },
+  {
+   "obj": "esm:c:map-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:map-set",
+   "q": 786464,
+   "data": "映射集合 MapSet"
+  },
+  {
+   "obj": "esm:c:map-set",
+   "q": 786466,
+   "data": "全体封装映射信息的元素；映射因此可被集合收纳、被映射操作（映射的映射可行）。"
+  },
+  {
+   "obj": "esm:c:map-set",
+   "q": 786463,
+   "data": "esm:c:map-set"
+  },
+  {
+   "obj": "esm:c:map-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:map-set",
+   "q": "esm:q:adjustment",
+   "data": "函数集概念的类型化：映射被封装为元素后可作为定义域/值域成员。"
+  },
+  {
+   "obj": "esm:c:map-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "MapSet"
+  },
+  {
+   "obj": "esm:c:active-map-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:active-map-set",
+   "q": 786464,
+   "data": "可执行映射集合 ActiveMapSet"
+  },
+  {
+   "obj": "esm:c:active-map-set",
+   "q": 786466,
+   "data": "全体可执行映射元素：待执行映射的三元序列封装，交由 ActiveMapExecute 展开执行。"
+  },
+  {
+   "obj": "esm:c:active-map-set",
+   "q": 786463,
+   "data": "esm:c:active-map-set"
+  },
+  {
+   "obj": "esm:c:active-map-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:active-map-set",
+   "q": "esm:q:adjustment",
+   "data": "从映射集再细化：不仅可枚举，且带执行语义（映射+参数+上下文）。"
+  },
+  {
+   "obj": "esm:c:active-map-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "ActiveMapSet"
+  },
+  {
+   "obj": "esm:c:ordered-pair-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:ordered-pair-set",
+   "q": 786464,
+   "data": "序偶集合 OrderedPairSet"
+  },
+  {
+   "obj": "esm:c:ordered-pair-set",
+   "q": 786466,
+   "data": "全体序偶元素；二元关系/双参数映射定义域的类型签名。"
+  },
+  {
+   "obj": "esm:c:ordered-pair-set",
+   "q": 786463,
+   "data": "esm:c:ordered-pair-set"
+  },
+  {
+   "obj": "esm:c:ordered-pair-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490421"
+  },
+  {
+   "obj": "esm:c:ordered-pair-set",
+   "q": "esm:q:adjustment",
+   "data": "从\"全体序偶的笛卡尔积\"调整为\"序偶元素的类型类\"：不关心来自哪个 A×B，只看是不是序偶。"
+  },
+  {
+   "obj": "esm:c:ordered-pair-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "OrderedPairSet"
+  },
+  {
+   "obj": "esm:c:element-order-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:element-order-set",
+   "q": 786464,
+   "data": "元素序列集合 ElementOrderSet"
+  },
+  {
+   "obj": "esm:c:element-order-set",
+   "q": 786466,
+   "data": "全体元素序列元素；变长参数表/记录的类型签名。"
+  },
+  {
+   "obj": "esm:c:element-order-set",
+   "q": 786463,
+   "data": "esm:c:element-order-set"
+  },
+  {
+   "obj": "esm:c:element-order-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490438"
+  },
+  {
+   "obj": "esm:c:element-order-set",
+   "q": "esm:q:adjustment",
+   "data": "从\"ℕ 上的映射\"调整为\"定长元素数组\"：序列即元素槽位组，下标访问。"
+  },
+  {
+   "obj": "esm:c:element-order-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "ElementOrderSet"
+  },
+  {
+   "obj": "esm:c:eoindex-pair-set",
+   "q": 786462,
+   "dataSI": "esm:type:collection"
+  },
+  {
+   "obj": "esm:c:eoindex-pair-set",
+   "q": 786464,
+   "data": "元素序列索引序偶集合 ElementOrderIndexPairSet"
+  },
+  {
+   "obj": "esm:c:eoindex-pair-set",
+   "q": 786466,
+   "data": "全体 <元素序列, UInt> 序偶；按下标取/存元素的操作签名。"
+  },
+  {
+   "obj": "esm:c:eoindex-pair-set",
+   "q": 786463,
+   "data": "esm:c:eoindex-pair-set"
+  },
+  {
+   "obj": "esm:c:eoindex-pair-set",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490422"
+  },
+  {
+   "obj": "esm:c:eoindex-pair-set",
+   "q": "esm:q:adjustment",
+   "data": "序偶特化：左位固定为元素序列、右位固定为无符号整型地址。"
+  },
+  {
+   "obj": "esm:c:eoindex-pair-set",
+   "q": "esm:q:kernel-symbol",
+   "data": "ElementOrderIndexPairSet"
+  },
+  {
+   "obj": "esm:c:ordered-pair",
+   "q": 786462,
+   "dataSI": "esm:type:composite"
+  },
+  {
+   "obj": "esm:c:ordered-pair",
+   "q": 786464,
+   "data": "序偶 OrderedPair"
+  },
+  {
+   "obj": "esm:c:ordered-pair",
+   "q": 786466,
+   "data": "第一/第二元素两槽位的元素；序偶的读取/写入经 Get/PutPairElement 映射。"
+  },
+  {
+   "obj": "esm:c:ordered-pair",
+   "q": 786463,
+   "data": "esm:c:ordered-pair"
+  },
+  {
+   "obj": "esm:c:ordered-pair",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490422"
+  },
+  {
+   "obj": "esm:c:ordered-pair",
+   "q": "esm:q:adjustment",
+   "data": "沿用序偶语义，但实现为元素内的双槽位而非 Kuratowski 集合归约。"
+  },
+  {
+   "obj": "esm:c:ordered-pair",
+   "q": "esm:q:kernel-symbol",
+   "data": "OrderedPair"
+  },
+  {
+   "obj": "esm:c:element-order",
+   "q": 786462,
+   "dataSI": "esm:type:composite"
+  },
+  {
+   "obj": "esm:c:element-order",
+   "q": 786464,
+   "data": "元素序列 ElementOrder"
+  },
+  {
+   "obj": "esm:c:element-order",
+   "q": 786466,
+   "data": "定长元素槽位组；承载参数表、序偶表、对象槽序列，是内核最通用的复合结构。"
+  },
+  {
+   "obj": "esm:c:element-order",
+   "q": 786463,
+   "data": "esm:c:element-order"
+  },
+  {
+   "obj": "esm:c:element-order",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490423"
+  },
+  {
+   "obj": "esm:c:element-order",
+   "q": "esm:q:adjustment",
+   "data": "从 n元组推广为\"地址可寻的元素槽数组\"，长度即槽数，靠 ElementOrderIndexPair 访问。"
+  },
+  {
+   "obj": "esm:c:element-order",
+   "q": "esm:q:kernel-symbol",
+   "data": "ElementOrder"
+  },
+  {
+   "obj": "esm:c:eoindex-pair",
+   "q": 786462,
+   "dataSI": "esm:type:composite"
+  },
+  {
+   "obj": "esm:c:eoindex-pair",
+   "q": 786464,
+   "data": "元素序列索引序偶 ElementOrderIndexPair"
+  },
+  {
+   "obj": "esm:c:eoindex-pair",
+   "q": 786466,
+   "data": "<序列, 地址> 序偶：序列元素随机访问的请求结构。"
+  },
+  {
+   "obj": "esm:c:eoindex-pair",
+   "q": 786463,
+   "data": "esm:c:eoindex-pair"
+  },
+  {
+   "obj": "esm:c:eoindex-pair",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490422"
+  },
+  {
+   "obj": "esm:c:eoindex-pair",
+   "q": "esm:q:adjustment",
+   "data": "序偶的领域特化实例。"
+  },
+  {
+   "obj": "esm:c:eoindex-pair",
+   "q": "esm:q:kernel-symbol",
+   "data": "ElementOrderIndexPair"
+  },
+  {
+   "obj": "esm:c:super-index",
+   "q": 786462,
+   "dataSI": "esm:type:composite"
+  },
+  {
+   "obj": "esm:c:super-index",
+   "q": 786464,
+   "data": "超索引 SuperIndex"
+  },
+  {
+   "obj": "esm:c:super-index",
+   "q": 786466,
+   "data": "对象/槽位的全局地址：段基<<16|槽号，知识库内对象与槽的唯一标识。"
+  },
+  {
+   "obj": "esm:c:super-index",
+   "q": 786463,
+   "data": "esm:c:super-index"
+  },
+  {
+   "obj": "esm:c:super-index",
+   "q": "esm:q:adjustment",
+   "data": "对应\"索引函数/键\"，但编码为 UInt 地址参与一切持久化与跨语境引用。"
+  },
+  {
+   "obj": "esm:c:super-index",
+   "q": "esm:q:kernel-symbol",
+   "data": "SuperIndex"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": 786462,
+   "dataSI": "esm:type:composite"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": 786464,
+   "data": "质性质料序偶"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": 786466,
+   "data": "<质性, 质料> 对：意向性对象信息的基本单元——左位语义角色（这是什么关系），右位值（值是什么）。"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": 786463,
+   "data": "esm:c:quality-matter-pair"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490422"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": "esm:q:adjustment",
+   "data": "序偶的语义化分工：左位固定为质性（关系类型）、右位固定为质料（值）。"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": "esm:q:kernel-symbol",
+   "data": "Q/M pair"
+  },
+  {
+   "obj": "esm:c:quality-matter-pair",
+   "q": "esm:q:esm-role",
+   "data": "质性|质料"
+  },
+  {
+   "obj": "esm:c:isid-record",
+   "q": 786462,
+   "dataSI": "esm:type:composite"
+  },
+  {
+   "obj": "esm:c:isid-record",
+   "q": 786464,
+   "data": "ISID 区间记录"
+  },
+  {
+   "obj": "esm:c:isid-record",
+   "q": 786466,
+   "data": "占用区间表 [区间数,{起,末}×n]：库内已注册超索引的位图化清单。"
+  },
+  {
+   "obj": "esm:c:isid-record",
+   "q": 786463,
+   "data": "esm:c:isid-record"
+  },
+  {
+   "obj": "esm:c:isid-record",
+   "q": "esm:q:adjustment",
+   "data": "集合的区间表示：用区间族压缩表达已占用 SI 集合。"
+  },
+  {
+   "obj": "esm:c:isid-record",
+   "q": "esm:q:kernel-symbol",
+   "data": "ISID"
+  },
+  {
+   "obj": "esm:c:quality",
+   "q": 786462,
+   "dataSI": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:c:quality",
+   "q": 786464,
+   "data": "质性 Quality"
+  },
+  {
+   "obj": "esm:c:quality",
+   "q": 786466,
+   "data": "序偶左位的语义角色对象：\"这是什么关系/属性\"；任意对象 SI 都可充任质性——对象即质性是网络生成的机制。"
+  },
+  {
+   "obj": "esm:c:quality",
+   "q": 786463,
+   "data": "esm:c:quality"
+  },
+  {
+   "obj": "esm:c:quality",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490424"
+  },
+  {
+   "obj": "esm:c:quality",
+   "q": "esm:q:adjustment",
+   "data": "从\"关系\"降维为\"关系类型的标记位\"：质性自身也是意向性对象，可再发起意向性。"
+  },
+  {
+   "obj": "esm:c:quality",
+   "q": "esm:q:kernel-symbol",
+   "data": "quality super-index"
+  },
+  {
+   "obj": "esm:c:matter",
+   "q": 786462,
+   "dataSI": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:c:matter",
+   "q": 786464,
+   "data": "质料 Matter"
+  },
+  {
+   "obj": "esm:c:matter",
+   "q": 786466,
+   "data": "序偶右位的值位：文本流/数值/SI 引用/序列化数据等一切信息的统一落点。"
+  },
+  {
+   "obj": "esm:c:matter",
+   "q": 786463,
+   "data": "esm:c:matter"
+  },
+  {
+   "obj": "esm:c:matter",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:matter",
+   "q": "esm:q:adjustment",
+   "data": "从\"值域\"调整为\"值的具体载体\"：信息永远落质料位，不落质性位。"
+  },
+  {
+   "obj": "esm:c:matter",
+   "q": "esm:q:kernel-symbol",
+   "data": "matter / CannedData"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": 786462,
+   "dataSI": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": 786464,
+   "data": "意向性对象 IntentionalityObject"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": 786466,
+   "data": "<意向性类型超索引, 信息元素> 序偶表：知识库持久化的基本单元，全部知识以此形态存取。"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": 786463,
+   "data": "esm:c:intentionality-object"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490424"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": "esm:q:adjustment",
+   "data": "从\"序偶集合\"调整为\"质性质料序偶表\"：对象即其全部槽对的聚合。"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": "esm:q:kernel-symbol",
+   "data": "IntentionalityObject"
+  },
+  {
+   "obj": "esm:c:intentionality-object",
+   "q": "esm:q:persists-as",
+   "data": "KRS/<Lib>_KRS/<SI>.txt"
+  },
+  {
+   "obj": "esm:c:intentionality",
+   "q": 786462,
+   "dataSI": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:c:intentionality",
+   "q": 786464,
+   "data": "意向性 Intentionality"
+  },
+  {
+   "obj": "esm:c:intentionality",
+   "q": 786466,
+   "data": "对象经质性发起指向的递归关系：知识的本质是\"关于某物的某断言\"的链式指向。"
+  },
+  {
+   "obj": "esm:c:intentionality",
+   "q": 786463,
+   "data": "esm:c:intentionality"
+  },
+  {
+   "obj": "esm:c:intentionality",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490424"
+  },
+  {
+   "obj": "esm:c:intentionality",
+   "q": "esm:q:adjustment",
+   "data": "从静态关系提升为\"递归发起的指向动作\"——网络由发起构成而非堆积。"
+  },
+  {
+   "obj": "esm:c:intentionality",
+   "q": "esm:q:kernel-symbol",
+   "data": "Intentionality"
+  },
+  {
+   "obj": "esm:c:intentionality-network",
+   "q": 786462,
+   "dataSI": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:c:intentionality-network",
+   "q": 786464,
+   "data": "意向性网络"
+  },
+  {
+   "obj": "esm:c:intentionality-network",
+   "q": 786466,
+   "data": "全体意向性对象经质性质料链相互指向形成的有向图；知识库的目的=足够庞大复杂的意向性网络。"
+  },
+  {
+   "obj": "esm:c:intentionality-network",
+   "q": 786463,
+   "data": "esm:c:intentionality-network"
+  },
+  {
+   "obj": "esm:c:intentionality-network",
+   "q": "esm:q:adjustment",
+   "data": "对应有向图：顶点=对象，边=质性，边端值=质料。"
+  },
+  {
+   "obj": "esm:c:intentionality-network",
+   "q": "esm:q:kernel-symbol",
+   "data": "intentionality network"
+  },
+  {
+   "obj": "esm:c:canned-data",
+   "q": 786462,
+   "dataSI": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:c:canned-data",
+   "q": 786464,
+   "data": "数据质料 CannedData"
+  },
+  {
+   "obj": "esm:c:canned-data",
+   "q": 786466,
+   "data": "通用数据载荷质性（槽位 2）：序列化字节流的标准落点，符号表/档案都经它承载。"
+  },
+  {
+   "obj": "esm:c:canned-data",
+   "q": 786463,
+   "data": "esm:c:canned-data"
+  },
+  {
+   "obj": "esm:c:canned-data",
+   "q": "esm:q:kernel-symbol",
+   "data": "CannedData=2"
+  },
+  {
+   "obj": "esm:c:show-stream",
+   "q": 786462,
+   "dataSI": "esm:type:intentionality"
+  },
+  {
+   "obj": "esm:c:show-stream",
+   "q": 786464,
+   "data": "显示名 ShowStream"
+  },
+  {
+   "obj": "esm:c:show-stream",
+   "q": 786466,
+   "data": "显示名质性（槽位 4）：对象名称的标准落点，中文化改写即作用此槽。"
+  },
+  {
+   "obj": "esm:c:show-stream",
+   "q": 786463,
+   "data": "esm:c:show-stream"
+  },
+  {
+   "obj": "esm:c:show-stream",
+   "q": "esm:q:kernel-symbol",
+   "data": "ShowStream=4"
+  },
+  {
+   "obj": "esm:c:context",
+   "q": 786462,
+   "dataSI": "esm:type:environment"
+  },
+  {
+   "obj": "esm:c:context",
+   "q": 786464,
+   "data": "语境 Context"
+  },
+  {
+   "obj": "esm:c:context",
+   "q": 786466,
+   "data": "一套元素环境与挂载关系的运行域：每知识库挂载为一个语境段，对象是语境内元素。"
+  },
+  {
+   "obj": "esm:c:context",
+   "q": 786463,
+   "data": "esm:c:context"
+  },
+  {
+   "obj": "esm:c:context",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490405"
+  },
+  {
+   "obj": "esm:c:context",
+   "q": "esm:q:adjustment",
+   "data": "从\"全集/论域\"调整为\"运行期论域\"：语境圈定讨论范围，跨语境引用须显式 xref。"
+  },
+  {
+   "obj": "esm:c:context",
+   "q": "esm:q:kernel-symbol",
+   "data": "Context"
+  },
+  {
+   "obj": "esm:c:ees",
+   "q": 786462,
+   "dataSI": "esm:type:environment"
+  },
+  {
+   "obj": "esm:c:ees",
+   "q": 786464,
+   "data": "元素环境检索器 EES"
+  },
+  {
+   "obj": "esm:c:ees",
+   "q": 786466,
+   "data": "ElementEnvironmentSearcher：语境内元素的检索结构，Login/Put/Get/Remove 的对象级存取接口。"
+  },
+  {
+   "obj": "esm:c:ees",
+   "q": 786463,
+   "data": "esm:c:ees"
+  },
+  {
+   "obj": "esm:c:ees",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:ees",
+   "q": "esm:q:adjustment",
+   "data": "从\"索引函数\"调整为\"活的检索环境\"：随增删改维护，非静态查表。"
+  },
+  {
+   "obj": "esm:c:ees",
+   "q": "esm:q:kernel-symbol",
+   "data": "ElementEnvironmentSearcher"
+  },
+  {
+   "obj": "esm:c:sub-ees",
+   "q": 786462,
+   "dataSI": "esm:type:environment"
+  },
+  {
+   "obj": "esm:c:sub-ees",
+   "q": 786464,
+   "data": "子检索器 SubEES"
+  },
+  {
+   "obj": "esm:c:sub-ees",
+   "q": 786466,
+   "data": "知识库语境下的存储检索分支：库对象实际落在 SubEES 超索引空间。"
+  },
+  {
+   "obj": "esm:c:sub-ees",
+   "q": 786463,
+   "data": "esm:c:sub-ees"
+  },
+  {
+   "obj": "esm:c:sub-ees",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490412"
+  },
+  {
+   "obj": "esm:c:sub-ees",
+   "q": "esm:q:adjustment",
+   "data": "检索器的子结构对应子集。"
+  },
+  {
+   "obj": "esm:c:sub-ees",
+   "q": "esm:q:kernel-symbol",
+   "data": "SubEES"
+  },
+  {
+   "obj": "esm:c:environment-order",
+   "q": 786462,
+   "dataSI": "esm:type:environment"
+  },
+  {
+   "obj": "esm:c:environment-order",
+   "q": 786464,
+   "data": "环境序 Environment Order"
+  },
+  {
+   "obj": "esm:c:environment-order",
+   "q": 786466,
+   "data": "语境内核心设施的固定槽位序列（CoreKRSDictionaries/CoreKRSManager 等命名位）。"
+  },
+  {
+   "obj": "esm:c:environment-order",
+   "q": 786463,
+   "data": "esm:c:environment-order"
+  },
+  {
+   "obj": "esm:c:environment-order",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490423"
+  },
+  {
+   "obj": "esm:c:environment-order",
+   "q": "esm:q:adjustment",
+   "data": "元素序列的固定语义化：槽位号=设施角色。"
+  },
+  {
+   "obj": "esm:c:environment-order",
+   "q": "esm:q:kernel-symbol",
+   "data": "Environment::Order"
+  },
+  {
+   "obj": "esm:c:krs",
+   "q": 786462,
+   "dataSI": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:c:krs",
+   "q": 786464,
+   "data": "知识库 KRS"
+  },
+  {
+   "obj": "esm:c:krs",
+   "q": 786466,
+   "data": "经登记挂载的意向性对象集合：每库一目录、一段超索引空间、一张字典登记项，自身即插件。"
+  },
+  {
+   "obj": "esm:c:krs",
+   "q": 786463,
+   "data": "esm:c:krs"
+  },
+  {
+   "obj": "esm:c:krs",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490415"
+  },
+  {
+   "obj": "esm:c:krs",
+   "q": "esm:q:adjustment",
+   "data": "从\"集族\"调整为\"带登记/挂载语义的持久化对象域\"：库=有生命周期的知识容器。"
+  },
+  {
+   "obj": "esm:c:krs",
+   "q": "esm:q:kernel-symbol",
+   "data": "KRS"
+  },
+  {
+   "obj": "esm:c:krs-entry",
+   "q": 786462,
+   "dataSI": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:c:krs-entry",
+   "q": 786464,
+   "data": "知识库登记项"
+  },
+  {
+   "obj": "esm:c:krs-entry",
+   "q": 786466,
+   "data": "CoreKRSDictionaries 中的一行：名称/目录/偏移/语境/依赖序/基础信息槽，库的系统级档案。"
+  },
+  {
+   "obj": "esm:c:krs-entry",
+   "q": 786463,
+   "data": "esm:c:krs-entry"
+  },
+  {
+   "obj": "esm:c:krs-entry",
+   "q": "esm:q:adjustment",
+   "data": "库的\"登记表单元\"，类似映射表条目。"
+  },
+  {
+   "obj": "esm:c:krs-entry",
+   "q": "esm:q:kernel-symbol",
+   "data": "CoreKRSDictionaries entry"
+  },
+  {
+   "obj": "esm:c:krs-mount",
+   "q": 786462,
+   "dataSI": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:c:krs-mount",
+   "q": 786464,
+   "data": "知识库挂载"
+  },
+  {
+   "obj": "esm:c:krs-mount",
+   "q": 786466,
+   "data": "登记项→语境段的装入动作：构建语境分支、扫基础信息、绑定符号表，使库对象可被检索。"
+  },
+  {
+   "obj": "esm:c:krs-mount",
+   "q": 786463,
+   "data": "esm:c:krs-mount"
+  },
+  {
+   "obj": "esm:c:krs-mount",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:krs-mount",
+   "q": "esm:q:adjustment",
+   "data": "对应\"装载/实例化映射\"：登记是声明，挂载是生效。"
+  },
+  {
+   "obj": "esm:c:krs-mount",
+   "q": "esm:q:kernel-symbol",
+   "data": "CoreKRSMountServiceFunction"
+  },
+  {
+   "obj": "esm:c:depend-order",
+   "q": 786462,
+   "dataSI": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:c:depend-order",
+   "q": 786464,
+   "data": "依赖序 DependOrder"
+  },
+  {
+   "obj": "esm:c:depend-order",
+   "q": 786466,
+   "data": "登记项声明的挂载前置序：保证依赖库先挂（自举先于使用者），偏序的拓扑执行。"
+  },
+  {
+   "obj": "esm:c:depend-order",
+   "q": 786463,
+   "data": "esm:c:depend-order"
+  },
+  {
+   "obj": "esm:c:depend-order",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490428"
+  },
+  {
+   "obj": "esm:c:depend-order",
+   "q": "esm:q:adjustment",
+   "data": "偏序的工程化：依赖偏序决定挂载拓扑序。"
+  },
+  {
+   "obj": "esm:c:depend-order",
+   "q": "esm:q:kernel-symbol",
+   "data": "CoreKRSD_DependOrder"
+  },
+  {
+   "obj": "esm:c:base-information",
+   "q": 786462,
+   "dataSI": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:c:base-information",
+   "q": 786464,
+   "data": "知识库基础信息实例"
+  },
+  {
+   "obj": "esm:c:base-information",
+   "q": 786466,
+   "data": "库内标记 E_Belong_S→CoreKRSBaseInformation 的对象：挂载时被扫描装填进登记项，库对外能力的锚点。"
+  },
+  {
+   "obj": "esm:c:base-information",
+   "q": 786463,
+   "data": "esm:c:base-information"
+  },
+  {
+   "obj": "esm:c:base-information",
+   "q": "esm:q:adjustment",
+   "data": "库的\"能力声明对象\"。"
+  },
+  {
+   "obj": "esm:c:base-information",
+   "q": "esm:q:kernel-symbol",
+   "data": "CoreKRSBaseInformation=77"
+  },
+  {
+   "obj": "esm:c:map-table",
+   "q": 786462,
+   "dataSI": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:c:map-table",
+   "q": 786464,
+   "data": "通用映射检索符号表"
+  },
+  {
+   "obj": "esm:c:map-table",
+   "q": 786466,
+   "data": "基础信息实例挂接的符号表（质性 76）：映射键→CannedData 条目，库对外映射能力的检索面。"
+  },
+  {
+   "obj": "esm:c:map-table",
+   "q": 786463,
+   "data": "esm:c:map-table"
+  },
+  {
+   "obj": "esm:c:map-table",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:map-table",
+   "q": "esm:q:adjustment",
+   "data": "对应\"键→映射\"的函数表。"
+  },
+  {
+   "obj": "esm:c:map-table",
+   "q": "esm:q:kernel-symbol",
+   "data": "CoreKRSMapTable=76"
+  },
+  {
+   "obj": "esm:c:manual",
+   "q": 786462,
+   "dataSI": "esm:type:knowledge"
+  },
+  {
+   "obj": "esm:c:manual",
+   "q": 786464,
+   "data": "意向性对象手册"
+  },
+  {
+   "obj": "esm:c:manual",
+   "q": 786466,
+   "data": "库目录下的手册文件：|SI|名称|描述| 全量表与库内对象一一对应，人工修订以 * 锁定。"
+  },
+  {
+   "obj": "esm:c:manual",
+   "q": 786463,
+   "data": "esm:c:manual"
+  },
+  {
+   "obj": "esm:c:manual",
+   "q": "esm:q:adjustment",
+   "data": "库的可读镜像文档。"
+  },
+  {
+   "obj": "esm:c:manual",
+   "q": "esm:q:kernel-symbol",
+   "data": "krs_manual_gen.py"
+  },
+  {
+   "obj": "esm:c:solution-node",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:solution-node",
+   "q": 786464,
+   "data": "解决方案节点"
+  },
+  {
+   "obj": "esm:c:solution-node",
+   "q": 786466,
+   "data": ".lan 四段式语句（映射/定义域/值域/状态）：对映射的一次调用描述。"
+  },
+  {
+   "obj": "esm:c:solution-node",
+   "q": 786463,
+   "data": "esm:c:solution-node"
+  },
+  {
+   "obj": "esm:c:solution-node",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:solution-node",
+   "q": "esm:q:adjustment",
+   "data": "从\"函数调用\"调整为\"声明式节点\"：不直接执行，由引擎按状态推进兑现。"
+  },
+  {
+   "obj": "esm:c:solution-node",
+   "q": "esm:q:kernel-symbol",
+   "data": ".lan node"
+  },
+  {
+   "obj": "esm:c:node-domain",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:node-domain",
+   "q": 786464,
+   "data": "节点定义域段"
+  },
+  {
+   "obj": "esm:c:node-domain",
+   "q": 786466,
+   "data": "节点第二段：EmptyElement / 单名 / ( A B … ) 集合字面量，按定义域集合形状绑定输入。"
+  },
+  {
+   "obj": "esm:c:node-domain",
+   "q": 786463,
+   "data": "esm:c:node-domain"
+  },
+  {
+   "obj": "esm:c:node-domain",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:node-domain",
+   "q": "esm:q:adjustment",
+   "data": "定义域段=定义域集合元素的构造描述：PairSet 可 1/2、OrderSet 变长。"
+  },
+  {
+   "obj": "esm:c:node-domain",
+   "q": "esm:q:kernel-symbol",
+   "data": "domain segment"
+  },
+  {
+   "obj": "esm:c:node-range",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:node-range",
+   "q": 786464,
+   "data": "节点值域段"
+  },
+  {
+   "obj": "esm:c:node-range",
+   "q": 786466,
+   "data": "节点第三段：接收输出的元素名（NullElementSet 值域恰一名）或 EmptyElement 丢弃。"
+  },
+  {
+   "obj": "esm:c:node-range",
+   "q": 786463,
+   "data": "esm:c:node-range"
+  },
+  {
+   "obj": "esm:c:node-range",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:node-range",
+   "q": "esm:q:adjustment",
+   "data": "值域段=值域集合元素的接收名绑定。"
+  },
+  {
+   "obj": "esm:c:node-range",
+   "q": "esm:q:kernel-symbol",
+   "data": "range segment"
+  },
+  {
+   "obj": "esm:c:node-state",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:node-state",
+   "q": 786464,
+   "data": "节点状态"
+  },
+  {
+   "obj": "esm:c:node-state",
+   "q": 786466,
+   "data": "第四段状态词：Tractable/Pending/Untractable/TraUntractable——可解/待定/不可解/已处理不可解，驱动执行序。"
+  },
+  {
+   "obj": "esm:c:node-state",
+   "q": 786463,
+   "data": "esm:c:node-state"
+  },
+  {
+   "obj": "esm:c:node-state",
+   "q": "esm:q:adjustment",
+   "data": "对应命题真值的四值扩充：可解性+处理态。"
+  },
+  {
+   "obj": "esm:c:node-state",
+   "q": "esm:q:kernel-symbol",
+   "data": "Tractable/Pending/Untractable/TraUntractable"
+  },
+  {
+   "obj": "esm:c:graph-pair",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:graph-pair",
+   "q": 786464,
+   "data": "前后图对"
+  },
+  {
+   "obj": "esm:c:graph-pair",
+   "q": 786466,
+   "data": ".lan 顶层 { 前图 } { 后图 } 结构：声明区与执行区的配对。"
+  },
+  {
+   "obj": "esm:c:graph-pair",
+   "q": 786463,
+   "data": "esm:c:graph-pair"
+  },
+  {
+   "obj": "esm:c:graph-pair",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490422"
+  },
+  {
+   "obj": "esm:c:graph-pair",
+   "q": "esm:q:adjustment",
+   "data": "两图即序偶：前图声明、后图执行。"
+  },
+  {
+   "obj": "esm:c:graph-pair",
+   "q": "esm:q:kernel-symbol",
+   "data": "{ } { }"
+  },
+  {
+   "obj": "esm:c:parallel-block",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:parallel-block",
+   "q": 786464,
+   "data": "并行块"
+  },
+  {
+   "obj": "esm:c:parallel-block",
+   "q": 786466,
+   "data": "[ ] 内的兄弟节点组：同波次可并行兑现的节点集合，连续 [] 段合并同层。"
+  },
+  {
+   "obj": "esm:c:parallel-block",
+   "q": 786463,
+   "data": "esm:c:parallel-block"
+  },
+  {
+   "obj": "esm:c:parallel-block",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490412"
+  },
+  {
+   "obj": "esm:c:parallel-block",
+   "q": "esm:q:adjustment",
+   "data": "并行块=无先后的子集（集合的无序性即并行性）。"
+  },
+  {
+   "obj": "esm:c:parallel-block",
+   "q": "esm:q:kernel-symbol",
+   "data": "[ ]"
+  },
+  {
+   "obj": "esm:c:pi-param",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:pi-param",
+   "q": 786464,
+   "data": "参数表 .pi"
+  },
+  {
+   "obj": "esm:c:pi-param",
+   "q": 786466,
+   "data": "五字段参数登记（名/类型/基础信息/语境/状态）；Login 参数只生成注册名不初始化值。"
+  },
+  {
+   "obj": "esm:c:pi-param",
+   "q": 786463,
+   "data": "esm:c:pi-param"
+  },
+  {
+   "obj": "esm:c:pi-param",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490437"
+  },
+  {
+   "obj": "esm:c:pi-param",
+   "q": "esm:q:adjustment",
+   "data": "参数表=节点引用的全部元素的登记函数：名字→类型属性。"
+  },
+  {
+   "obj": "esm:c:pi-param",
+   "q": "esm:q:kernel-symbol",
+   "data": ".pi"
+  },
+  {
+   "obj": "esm:c:question-flow",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:question-flow",
+   "q": 786464,
+   "data": "问答流图"
+  },
+  {
+   "obj": "esm:c:question-flow",
+   "q": 786466,
+   "data": "节点经前置链/状态推进形成的有向执行图：QAFMSMI/NSI/ILI/DI 四件套持久化。"
+  },
+  {
+   "obj": "esm:c:question-flow",
+   "q": 786463,
+   "data": "esm:c:question-flow"
+  },
+  {
+   "obj": "esm:c:question-flow",
+   "q": "esm:q:adjustment",
+   "data": "对应有向图+偏序推进：状态词刻画节点序。"
+  },
+  {
+   "obj": "esm:c:question-flow",
+   "q": "esm:q:kernel-symbol",
+   "data": "QuestionFlow"
+  },
+  {
+   "obj": "esm:c:solution-archive",
+   "q": 786462,
+   "dataSI": "esm:type:solution"
+  },
+  {
+   "obj": "esm:c:solution-archive",
+   "q": 786464,
+   "data": "解决方案档案"
+  },
+  {
+   "obj": "esm:c:solution-archive",
+   "q": 786466,
+   "data": "编译后的解决方案经 SolutionArchive 序列化入库存档，可跨语境读回执行。"
+  },
+  {
+   "obj": "esm:c:solution-archive",
+   "q": 786463,
+   "data": "esm:c:solution-archive"
+  },
+  {
+   "obj": "esm:c:solution-archive",
+   "q": "esm:q:adjustment",
+   "data": "对应序列化函数：图结构→字节流→图结构。"
+  },
+  {
+   "obj": "esm:c:solution-archive",
+   "q": "esm:q:kernel-symbol",
+   "data": "SolutionArchiveReadFromFolder"
+  },
+  {
+   "obj": "esm:c:polling-driven-zero",
+   "q": 786462,
+   "dataSI": "esm:type:runtime"
+  },
+  {
+   "obj": "esm:c:polling-driven-zero",
+   "q": 786464,
+   "data": "零轮询机 KRSPollingDrivenZero"
+  },
+  {
+   "obj": "esm:c:polling-driven-zero",
+   "q": 786466,
+   "data": "主循环按波次推进问答流图的执行引擎：每轮扫描可解节点派单执行，空轮收敛。"
+  },
+  {
+   "obj": "esm:c:polling-driven-zero",
+   "q": 786463,
+   "data": "esm:c:polling-driven-zero"
+  },
+  {
+   "obj": "esm:c:polling-driven-zero",
+   "q": "esm:q:adjustment",
+   "data": "对应有限状态转移系统：状态=节点状态集，转移=映射兑现。"
+  },
+  {
+   "obj": "esm:c:polling-driven-zero",
+   "q": "esm:q:kernel-symbol",
+   "data": "KRSPollingDrivenZero"
+  },
+  {
+   "obj": "esm:c:polling-driven-zero",
+   "q": "esm:q:executes",
+   "data": "波次推进 step"
+  },
+  {
+   "obj": "esm:c:service-daemon",
+   "q": 786462,
+   "dataSI": "esm:type:runtime"
+  },
+  {
+   "obj": "esm:c:service-daemon",
+   "q": 786464,
+   "data": "服务守护 ServiceDaemon"
+  },
+  {
+   "obj": "esm:c:service-daemon",
+   "q": 786466,
+   "data": "--daemon 常驻进程：初始化内核环境、挂载知识库、认领服务交换请求。"
+  },
+  {
+   "obj": "esm:c:service-daemon",
+   "q": 786463,
+   "data": "esm:c:service-daemon"
+  },
+  {
+   "obj": "esm:c:service-daemon",
+   "q": "esm:q:adjustment",
+   "data": "环境的常驻化：把内核语境变成可寻址服务。"
+  },
+  {
+   "obj": "esm:c:service-daemon",
+   "q": "esm:q:kernel-symbol",
+   "data": "Service_Base.exe --daemon"
+  },
+  {
+   "obj": "esm:c:service-exchange",
+   "q": 786462,
+   "dataSI": "esm:type:runtime"
+  },
+  {
+   "obj": "esm:c:service-exchange",
+   "q": 786464,
+   "data": "服务交换 Service_Exchange"
+  },
+  {
+   "obj": "esm:c:service-exchange",
+   "q": 786466,
+   "data": "requests/<seq>.req ↔ responses/<seq>.rsp 文件对：宿主与内核的异步消息通道。"
+  },
+  {
+   "obj": "esm:c:service-exchange",
+   "q": 786463,
+   "data": "esm:c:service-exchange"
+  },
+  {
+   "obj": "esm:c:service-exchange",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490422"
+  },
+  {
+   "obj": "esm:c:service-exchange",
+   "q": "esm:q:adjustment",
+   "data": "请求-响应即序偶：一一配对的消息结构。"
+  },
+  {
+   "obj": "esm:c:service-exchange",
+   "q": "esm:q:kernel-symbol",
+   "data": "KRS/Service_Exchange"
+  },
+  {
+   "obj": "esm:c:bootstrap",
+   "q": 786462,
+   "dataSI": "esm:type:runtime"
+  },
+  {
+   "obj": "esm:c:bootstrap",
+   "q": 786464,
+   "data": "自举构建 Bootstrap"
+  },
+  {
+   "obj": "esm:c:bootstrap",
+   "q": 786466,
+   "data": "以已有映射构造新能力的引导过程：启发性父任务挂起→字典捕获→解法替换→再入。"
+  },
+  {
+   "obj": "esm:c:bootstrap",
+   "q": 786463,
+   "data": "esm:c:bootstrap"
+  },
+  {
+   "obj": "esm:c:bootstrap",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490457"
+  },
+  {
+   "obj": "esm:c:bootstrap",
+   "q": "esm:q:adjustment",
+   "data": "从递归定义提升为\"运行时自我构造\"：基例=内核原语，递归步=解法替换。"
+  },
+  {
+   "obj": "esm:c:bootstrap",
+   "q": "esm:q:kernel-symbol",
+   "data": "Bootstrap_Base"
+  },
+  {
+   "obj": "esm:c:workshop",
+   "q": 786462,
+   "dataSI": "esm:type:runtime"
+  },
+  {
+   "obj": "esm:c:workshop",
+   "q": 786464,
+   "data": "工作坊 Workshop"
+  },
+  {
+   "obj": "esm:c:workshop",
+   "q": 786466,
+   "data": "解决方案的构建/调试环境：沙盒语境、步进调试、变量侧栏的宿主。"
+  },
+  {
+   "obj": "esm:c:workshop",
+   "q": 786463,
+   "data": "esm:c:workshop"
+  },
+  {
+   "obj": "esm:c:workshop",
+   "q": "esm:q:adjustment",
+   "data": "对应\"构造环境\"：解决方案在此被装配而非仅执行。"
+  },
+  {
+   "obj": "esm:c:workshop",
+   "q": "esm:q:kernel-symbol",
+   "data": "Workshop_KRS"
+  },
+  {
+   "obj": "esm:c:ums",
+   "q": 786462,
+   "dataSI": "esm:type:runtime"
+  },
+  {
+   "obj": "esm:c:ums",
+   "q": 786464,
+   "data": "统一映射检索 UMS"
+  },
+  {
+   "obj": "esm:c:ums",
+   "q": 786466,
+   "data": "SvcUMSCall/UMS 注册面：按名解析已登记映射（SvcPMapTable + 各库字典挂接）。"
+  },
+  {
+   "obj": "esm:c:ums",
+   "q": 786463,
+   "data": "esm:c:ums"
+  },
+  {
+   "obj": "esm:c:ums",
+   "q": "esm:q:adapted-from",
+   "dataXref": "66080 2490431"
+  },
+  {
+   "obj": "esm:c:ums",
+   "q": "esm:q:adjustment",
+   "data": "映射名→映射体的检索函数。"
+  },
+  {
+   "obj": "esm:c:ums",
+   "q": "esm:q:kernel-symbol",
+   "data": "SvcUMSCall"
+  },
+  {
+   "obj": "esm:rule:rule-element",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-element",
+   "q": 786464,
+   "data": "元素→元素 Element"
+  },
+  {
+   "obj": "esm:rule:rule-element",
+   "q": 786466,
+   "data": "元素从集合成员升格为独立数据单元：先元素后集合。"
+  },
+  {
+   "obj": "esm:rule:rule-element",
+   "q": 786463,
+   "data": "esm:rule:rule-element"
+  },
+  {
+   "obj": "esm:rule:rule-set",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-set",
+   "q": 786464,
+   "data": "集合→集合 Set"
+  },
+  {
+   "obj": "esm:rule:rule-set",
+   "q": 786466,
+   "data": "集合从外延总体变为类型谓词：成员资格=封装类型判定。"
+  },
+  {
+   "obj": "esm:rule:rule-set",
+   "q": 786463,
+   "data": "esm:rule:rule-set"
+  },
+  {
+   "obj": "esm:rule:rule-map",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-map",
+   "q": 786464,
+   "data": "映射→映射 Map"
+  },
+  {
+   "obj": "esm:rule:rule-map",
+   "q": 786466,
+   "data": "映射三件套实体化：DomainSet+RangeSet+Function 绑定后才是可执行体。"
+  },
+  {
+   "obj": "esm:rule:rule-map",
+   "q": 786463,
+   "data": "esm:rule:rule-map"
+  },
+  {
+   "obj": "esm:rule:rule-pair",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-pair",
+   "q": 786464,
+   "data": "序偶→序偶 OrderedPair"
+  },
+  {
+   "obj": "esm:rule:rule-pair",
+   "q": 786466,
+   "data": "序偶从 Kuratowski 集合归约变为元素双槽位实现。"
+  },
+  {
+   "obj": "esm:rule:rule-pair",
+   "q": 786463,
+   "data": "esm:rule:rule-pair"
+  },
+  {
+   "obj": "esm:rule:rule-order",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-order",
+   "q": 786464,
+   "data": "n元组→元素序列 ElementOrder"
+  },
+  {
+   "obj": "esm:rule:rule-order",
+   "q": 786466,
+   "data": "序列从 ℕ 上映射变为定长槽位数组，索引序偶寻址。"
+  },
+  {
+   "obj": "esm:rule:rule-order",
+   "q": 786463,
+   "data": "esm:rule:rule-order"
+  },
+  {
+   "obj": "esm:rule:rule-empty",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-empty",
+   "q": 786464,
+   "data": "空集→空元素/空集/空元素集三层"
+  },
+  {
+   "obj": "esm:rule:rule-empty",
+   "q": 786466,
+   "data": "空的概念分裂为三层：元素层 EmptyElement、集合层 NullSet、单例层 NullElementSet。"
+  },
+  {
+   "obj": "esm:rule:rule-empty",
+   "q": 786463,
+   "data": "esm:rule:rule-empty"
+  },
+  {
+   "obj": "esm:rule:rule-product",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-product",
+   "q": 786464,
+   "data": "笛卡尔积→序偶集合 OrderedPairSet"
+  },
+  {
+   "obj": "esm:rule:rule-product",
+   "q": 786466,
+   "data": "积集失去因子信息：OrderedPairSet 是所有序偶的类型类，不再区分 A×B。"
+  },
+  {
+   "obj": "esm:rule:rule-product",
+   "q": 786463,
+   "data": "esm:rule:rule-product"
+  },
+  {
+   "obj": "esm:rule:rule-family",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-family",
+   "q": 786464,
+   "data": "集族/函数集→SetSet/MapSet"
+  },
+  {
+   "obj": "esm:rule:rule-family",
+   "q": 786466,
+   "data": "集合与映射被封装为元素后重新入集：一切皆可元素化再归类。"
+  },
+  {
+   "obj": "esm:rule:rule-family",
+   "q": 786463,
+   "data": "esm:rule:rule-family"
+  },
+  {
+   "obj": "esm:rule:rule-context",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-context",
+   "q": 786464,
+   "data": "全集→语境 Context"
+  },
+  {
+   "obj": "esm:rule:rule-context",
+   "q": 786466,
+   "data": "全集从静态论域变为可挂载的运行语境：多语境并存，跨语境走 xref。"
+  },
+  {
+   "obj": "esm:rule:rule-context",
+   "q": 786463,
+   "data": "esm:rule:rule-context"
+  },
+  {
+   "obj": "esm:rule:rule-partition",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-partition",
+   "q": 786464,
+   "data": "划分→语境段/超索引区间"
+  },
+  {
+   "obj": "esm:rule:rule-partition",
+   "q": 786466,
+   "data": "SI 空间按 64K 段划分，每库占一段；占用区间以 ISID 区间族表示。"
+  },
+  {
+   "obj": "esm:rule:rule-partition",
+   "q": 786463,
+   "data": "esm:rule:rule-partition"
+  },
+  {
+   "obj": "esm:rule:rule-intentionality",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-intentionality",
+   "q": 786464,
+   "data": "关系→意向性（质性质料）"
+  },
+  {
+   "obj": "esm:rule:rule-intentionality",
+   "q": 786466,
+   "data": "二元关系语义化为 <质性,质料>：左位角色右位值，对象=序偶表、对象即质性。"
+  },
+  {
+   "obj": "esm:rule:rule-intentionality",
+   "q": 786463,
+   "data": "esm:rule:rule-intentionality"
+  },
+  {
+   "obj": "esm:rule:rule-exec",
+   "q": 786462,
+   "dataSI": "esm:type:adaptation"
+  },
+  {
+   "obj": "esm:rule:rule-exec",
+   "q": 786464,
+   "data": "函数调用→节点+状态机"
+  },
+  {
+   "obj": "esm:rule:rule-exec",
+   "q": 786466,
+   "data": "调用不再即时：四段节点声明+状态词，由零轮询机按波次兑现。"
+  },
+  {
+   "obj": "esm:rule:rule-exec",
+   "q": 786463,
+   "data": "esm:rule:rule-exec"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+}
+{
+	[
+		NewUIntElement
+		EmptyElement
+		Result1
+		Tractable
+	][
+		NewUIntElement
+		EmptyElement
+		Result2
+		Tractable
+	]
+
+	UIntAdd
+	( OperandA OperandB )
+	Result1
+	TraUntractable
+
+	UIntSub
+	( OperandA OperandB )
+	Result2
+	TraUntractable
+
+	[
+		ReleaseElement
+		EmptyElement
+		Result1
+		TraUntractable
+	][
+		ReleaseElement
+		EmptyElement
+		Result2
+		TraUntractable
+	]
+}

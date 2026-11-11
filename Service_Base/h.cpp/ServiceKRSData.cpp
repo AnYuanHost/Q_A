@@ -189,9 +189,15 @@ namespace Q_A {
 				{ "assist.post",              0xB0000 + 44, 1 },
 				{ "service.post",             ISIOffset + 119, 1 },
 				{ "workshop.post",            0xA0000 + 63, 1 },
-				{ "assist.task",              0xB0000 + 41, 1 },
+				{ "assist.task",              0xB0000 + 45, 1 },
 				{ "service.task",             ISIOffset + 41, 1 },
 				{ "workshop.task",            0xA0000 + 40, 1 },
+				{ "filter.attach",            0x250000 + 45, 1 },
+				// +46（2424878）为废弃槽：旧 UIntToSuperIndex 间接绑定坏档，
+				// 勿再指回；修正档在 +48（2424880）。
+				{ "filter.select",            0x250000 + 48, 1 },
+				{ "epi.contract.fallback",    0x220000 + 42, 1 },
+				{ "math.attach",              0x2A0000 + 318, 1 },
 			};
 			constexpr unsigned int RouteN =
 				sizeof(Routes) / sizeof(Routes[0]);

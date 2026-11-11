@@ -1,7 +1,12 @@
 # -*- coding: utf-8 -*-
 import os, sys, struct, time
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 
-EX = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'KRS', 'Service_Exchange')
+import os as _o
+EX = _o.environ.get('SVC_EXCHANGE_DIR') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'KRS', 'Service_Exchange')
 REQD = os.path.join(EX, 'requests'); RSPD = os.path.join(EX, 'responses')
 MAGIC_REQ = 0x51535251; MAGIC_RSP = 0x51535250; VER = 1
 
@@ -59,7 +64,7 @@ def show(p, ind='  '):
     if tag == 4: return '[' + ', '.join(show(x) for x in c) + ']'
     return repr(c)
 
-def call(op, params=None, timeout=60):
+def call(op, params=None, timeout=60, quiet=False):
     seq = int(time.time() * 1000) % 100000000 + 1
     rp = os.path.join(REQD, '%d.req' % seq)
     sp = os.path.join(RSPD, '%d.rsp' % seq)
@@ -77,10 +82,12 @@ def call(op, params=None, timeout=60):
             except OSError: pass
             s, ok, pay, err = decode_rsp(buf)
             emsg = err[1].rstrip(b'\0').decode('utf-8', 'replace') if err[1] else ''
-            print('%s -> ok=%s pay=%s err=%s (%.0fms)' % (op, ok, show(pay)[:800], emsg, (time.time()-t0)*1000))
+            if not quiet:
+                print('%s -> ok=%s pay=%s err=%s (%.0fms)' % (op, ok, show(pay)[:800], emsg, (time.time()-t0)*1000))
             return ok, pay
         time.sleep(0.1)
-    print('%s -> TIMEOUT' % op)
+    if not quiet:
+        print('%s -> TIMEOUT' % op)
     return False, None
 
 if __name__ == '__main__':

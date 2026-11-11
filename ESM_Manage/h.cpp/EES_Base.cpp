@@ -616,6 +616,31 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 	Map LogoutElementEnvironmentSearcher(&OrderedPairSet, &ElementEnvironmentSearcher, LogoutElementEnvironmentSearcherFunction);;
 
+	static bool DiagPutOn()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_DIAG");
+			On = (E != nullptr) ? 1 : 0;
+			free(E);
+		}
+		return On != 0;
+	}
+
+	static void DbgFmtKey(const Element& K, char* Out, size_t OutSz)
+	{
+		size_t n = 0;
+		unsigned int len = K.KeySpace != nullptr ? K.Size : 0;
+		if (len > 20) len = 20;
+		for (unsigned int i = 0; i < len && n + 5 < OutSz; i++) {
+			unsigned char c = (unsigned char)K.KeySpace[i];
+			if (c >= 0x20 && c < 0x7F) Out[n++] = (char)c;
+			else { Out[n++] = '\\'; Out[n++] = 'x'; Out[n++] = "0123456789ABCDEF"[c >> 4]; Out[n++] = "0123456789ABCDEF"[c & 0xF]; }
+		}
+		Out[n] = 0;
+	}
+
 	bool ReadElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{
 		Element ParameterPair;
@@ -704,6 +729,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			ParameterPair,
 			Range
 		);
+		if (DiagPutOn()) { char KB[96]; DbgFmtKey(GetEleOrder(Domain, 1), KB, sizeof(KB)); fprintf(stderr, "[EES] read ssi=%u k=%s outsz=%u ks=%p%c", SubEESIndex, KB, Range.Size, (void*)Range.KeySpace, 10); fflush(stderr); }
 
 		ZeroElementFunction(EmptyElement, ZeroElement);
 		ZeroElementFunction(EmptyElement, Information);
@@ -745,6 +771,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		}
 
 		if (midI == SubEESNumber) {
+			if (DiagPutOn()) { char KB[96]; DbgFmtKey(GetEleOrder(Domain, 1), KB, sizeof(KB)); fprintf(stderr, "[EES] get MISS ssi=- k=%s%c", KB, 10); fflush(stderr); }
 			throw Element(ExceptionCode::OrderOut, nullptr);
 		}
 
@@ -810,6 +837,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			ParameterPair,
 			Range
 		);
+		if (DiagPutOn()) { char KB[96]; DbgFmtKey(GetEleOrder(Domain, 1), KB, sizeof(KB)); fprintf(stderr, "[EES] get ssi=%u k=%s outsz=%u ks=%p%c", SubEESIndex, KB, Range.Size, (void*)Range.KeySpace, 10); fflush(stderr); }
 
 		ZeroElementFunction(EmptyElement, ZeroElement);
 		ZeroElementFunction(EmptyElement, Information);
@@ -821,6 +849,24 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 	bool PutElementEnvironmentSearcherFunction(Element& Domain, Element& Range)
 	{
+		// [PUT] bootstrap-context write fingerprint: only when Domain[0] is the
+
+		// 0xFF00 context SuperIndex {0xFE,0x01} - dump item key + value shape
+		// to catch whoever overwrites the KRSPDZ item.
+		if (GetEleOrderSize(Domain) >= 3 && Domain.Size >= 3 * sizeof(Element)) {
+			Element& Ctx = GetEleOrder(Domain, 0);
+			if (Ctx.KeySpace != nullptr && Ctx.Size == 2 &&
+				(unsigned char)Ctx.KeySpace[0] == 0xFE &&
+				(unsigned char)Ctx.KeySpace[1] == 0x01) {
+				Element& KeyE = GetEleOrder(Domain, 1);
+				Element& ValE = GetEleOrder(Domain, 2);
+				unsigned char K0 = KeyE.KeySpace != nullptr && KeyE.Size > 0
+					? (unsigned char)KeyE.KeySpace[0] : 0;
+				if (DiagPutOn()) fprintf(stderr, "[PUT] ctx=FF00 ksz=%u k0=%02x vsz=%u vks=%p%c",
+					KeyE.Size, K0, ValE.Size, (void*)ValE.KeySpace, 10);
+				fflush(stderr);
+			}
+		}
 		Element ParameterPair;
 		NewOrderedPairFunction(EmptyElement, ParameterPair);
 		Element BoolElement;
@@ -850,6 +896,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			}
 		}
 
+				if (DiagPutOn()) { char KB[96]; DbgFmtKey(GetEleOrder(Domain, 1), KB, sizeof(KB)); fprintf(stderr, "[EES] put ssi=%u k=%s vsz=%u vks=%p%c", SubEESIndex, KB, GetEleOrder(Domain, 2).Size, (void*)GetEleOrder(Domain, 2).KeySpace, 10); fflush(stderr); }
 		if (midI == SubEESNumber) {
 			throw Element(ExceptionCode::OrderOut, nullptr);
 		}

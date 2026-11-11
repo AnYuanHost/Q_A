@@ -1,4 +1,5 @@
-﻿#include "KRS_PollingDrivenZero.h"
+﻿#include <cstdarg>
+#include "KRS_PollingDrivenZero.h"
 
 #include"E_S_M\h.cpp\All_E_S_M.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
@@ -11,11 +12,29 @@
 
 #include<string>
 #include<chrono>
+#include<thread>
+#include<atomic>
+#include<unordered_map>
 #include<cstdio>
 #include<excpt.h>
+#include<Windows.h>
 
 namespace Q_A {
 	Element KRSPollingDrivenZero_MapSearcher;
+
+	// 例行诊断开关：QA_DIAG=1 时输出 [BK]/[CT]/[PIQ]/[WD]/[RPL]/[CHN] 等
+	// 周期探针；崩溃/AV 指纹（fprintf 直写）不受控。
+	static void SvcDiagF(const char* Fmt, ...)
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			if (E) free(E);
+		}
+		if (!Dbg) return;
+		va_list A; va_start(A, Fmt); vfprintf(stdout, Fmt, A); va_end(A); fflush(stdout);
+	}
 
 	using namespace KRSPDZ_MS_Parameter;
 
@@ -527,8 +546,19 @@ namespace Q_A {
 		Element LastExpandAddress;
 		NewUIntElementFunction(EmptyElement, LastExpandAddress);
 
+		// 期二环判：链长不可能超过 QFM_End——超限即成环，跳出并留指纹。
+		unsigned int PDZChainCap = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End)) + 64;
+		if (PDZChainCap > 0x400000u) { PDZChainCap = 0x400000u; }
+		unsigned int PDZChainIter = 0;
+
 		while (1) {
 			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+			if (++PDZChainIter > PDZChainCap) {
+				SvcDiagF("[CYC] recursion-replace addr=%u cap=%u\n",
+					GetUIntElement(CycleAddress), PDZChainCap);
+				fflush(stderr);
 				break;
 			}
 
@@ -540,6 +570,13 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
 
+			// 空节点防线：Pending 链地址被摘除后 Read 返回空——
+			// 裸取 MapActiveState 即 AV（持锁崩→锁泄漏→全图超时）。
+			if (NullElementSetTest(PendingNode, NullElementSet)) {
+				ZeroElementFunction(EmptyElement, PendingNode);
+				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+				continue;
+			}
 			// heuristic parent (inspire placeholder) keeps QN_Pending|0x100 until
 			// SolutionReplace consumes it via RemoveNode -- skip expand.
 			if ((GetUIntElement(GetEleOrder(PendingNode, QuestionNode_Struct::MapActiveState)) & 0x100) == 0x100) {
@@ -547,14 +584,26 @@ namespace Q_A {
 				continue;
 			}
 
+			bool ExpandFailed = false;
 			for (midI = 0; midI < KRSPDZ_MS_MapNumber; midI++) {
+				PDZExpandCallerId = 1;
 				ExpandQuestionFlowMapFunction(*PDZQFMMap, UIntElement);
 
 				ExpandNodeAddress[midI] = GetUIntElement(UIntElement);
+				// Expand 失败哨兵：链构不出即跳过本轮——
+				// 滞留挂起节点下轮重试，优于半成品链。
+				if (ExpandNodeAddress[midI] == UINT_MAX) {
+					ExpandFailed = true;
+					break;
+				}
 
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				ReadQuestionFlowMapFunction(ParaPair, ExpandNodeOrder[midI]);
+			}
+			if (ExpandFailed) {
+				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+				continue;
 			}
 
 			NodeLastAddress = GetUIntElement(GetEleOrder(PendingNode, LastAddress));
@@ -564,7 +613,9 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = NodeNextAddress;
+				if (!NullElementSetTest(ZeroElement, NullElementSet)) {
+					GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = NodeNextAddress;
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 			else {
@@ -575,13 +626,19 @@ namespace Q_A {
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-				GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = NodeLastAddress;
+				if (!NullElementSetTest(ZeroElement, NullElementSet)) {
+					GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = NodeLastAddress;
+				}
 				ZeroElementFunction(EmptyElement, ZeroElement);
 			}
 			else {
 				GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_FEAddress), QFM_PendingE)) = NodeLastAddress;
 			}
 
+			if (NullElementSetTest(ExpandNodeOrder[0], NullElementSet)) {
+				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+				continue;
+			}
 			ExpandNode |= ExpandNodeOrder[0];
 
 			GetUIntElement(ExpandAddress) = ExpandNodeAddress[0];
@@ -733,6 +790,131 @@ namespace Q_A {
 
 	Map KRSPollingDrivenZeroRecursionReplace(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecursionReplaceFunction);
 
+	static volatile unsigned int PDZLastActiveNode = UINT_MAX;
+	static volatile unsigned int PDZLastExecNode = UINT_MAX;
+	static volatile unsigned int PDZLastActiveStage = 0;
+	static volatile unsigned long long PDZLastActiveMIKeySpace = 0;
+	static volatile unsigned int PDZLastActiveMISize = 0;
+	static volatile unsigned long long PDZLastActiveMIPtr = 0;
+	static volatile unsigned long long PDZLastActiveMapPtr = 0;
+	static volatile unsigned long long PDZLastActiveMapFn = 0;
+	static char PDZLastActiveMIText[80] = { 0 };
+
+	// 问题图派单心跳：AllotPD 每成功派单一个 QN_Tractable 节点即刷新。
+	// 轮主循环据此做空转退避；宿主侧据其诊断死循环并触发自愈重投。
+	static inline unsigned long long PDZNowMs()
+	{
+		// 与宿主侧 GetTickCount64 同一时间基准（心跳跨 TU 比较）。
+		return (unsigned long long)GetTickCount64();
+	}
+	volatile unsigned long long PDZLastQuestionWorkTick = 0;
+
+	// diag accessors for cross-TU probes (unbound-leaf attribution).
+	unsigned int PDZDiagLastAllotNode() { return PDZLastActiveNode; }
+	const char* PDZDiagLastAllotMI() { return PDZLastActiveMIText; }
+	// 单调派单序号：AllotPD 每派单一个问答流图节点 +1——沙盒
+	// 步进据此判定"节点开始被轮询机分配"（比毫秒心跳可靠：
+	// 同毫秒内多次派单不会撞车）。
+	volatile unsigned long long PDZAllotSeq = 0;
+	// 沙盒步进泵线程标记（TLS）：置位时 RecursionActive 跳过机件图
+	// KRSPollingDrivenZeroAllotPD 节点的内联执行——业务派单由 SandboxAllotAsync
+	// 工作线程承担，机件节点重复内联会把等待型 PD（ServiceFormReceipt≤60s/
+	// CalcWaitItem≤30s）跑在 step 请求线程上阻塞整个 daemon。非沙盒线程恒 false。
+	thread_local bool PDZInSandboxStepPump = false;
+	// 派单日志环：每派发一个问答流图节点记录 {seq,addr(QFM槽),label} —
+	// 沙盒语义步进据此上报"本波派单了哪些节点"，前端按波次成组点亮
+	// 并行节点。读取方以 seq 区间切片，环满覆最旧——64 条远超单波。
+	struct PDZAllotLogEntry {
+		unsigned long long Seq;
+		unsigned int Addr;
+		char Label[64];
+	};
+	static PDZAllotLogEntry PDZAllotLog[64];
+	static volatile unsigned int PDZAllotLogHead = 0;
+	static void PDZAllotLogPush(unsigned int Addr, Element& MI)
+	{
+		PDZAllotLogEntry& E = PDZAllotLog[PDZAllotLogHead % 64];
+		PDZAllotLogHead++;
+		E.Seq = PDZAllotSeq;
+		E.Addr = Addr;
+		E.Label[0] = 0;
+		__try {
+			unsigned int N = MI.Size < sizeof(E.Label) - 1 ? MI.Size : (unsigned int)sizeof(E.Label) - 1;
+			if (MI.KeySpace != nullptr && N != 0) {
+				memcpy(E.Label, MI.KeySpace, N);
+				E.Label[N] = 0;
+			}
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { E.Label[0] = 0; }
+	}
+	// 跨 TU 读取：seq > AfterSeq 的条目按序拷贝到 Addrs/Labels（label 以
+	// ' ' 结尾，越界截断），返回条数。volatile 读竞态只可能丢最新一
+	// 条——调用方（沙盒 step）读取时派单已停于本轮，无实际竞态。
+	unsigned int PDZAllotLogRead(unsigned long long AfterSeq,
+		unsigned int* Addrs, unsigned long long* Seqs,
+		char* Labels, unsigned int Max, unsigned int LabelCap)
+	{
+		unsigned int N = 0;
+		for (unsigned int I = 0; I < 64 && N < Max; I++) {
+			PDZAllotLogEntry& E = PDZAllotLog[I];
+			if (E.Seq <= AfterSeq) continue;
+			Addrs[N] = E.Addr;
+			Seqs[N] = E.Seq;
+			if (Labels != nullptr && LabelCap != 0) {
+				unsigned int C = 0;
+				for (; C + 1 < LabelCap && E.Label[C] != 0; C++)
+					Labels[N * LabelCap + C] = E.Label[C];
+				Labels[N * LabelCap + C] = 0;
+			}
+			N++;
+		}
+		// 环迭代序≠派单序：按 Seq 排序返回（条数少，插排即可）。
+		for (unsigned int I = 1; I < N; I++) {
+			unsigned int A = Addrs[I]; unsigned long long S = Seqs[I];
+			char L[64]; memcpy(L, Labels + I * LabelCap, LabelCap);
+			int J = (int)I - 1;
+			while (J >= 0 && Seqs[J] > S) {
+				Addrs[J + 1] = Addrs[J]; Seqs[J + 1] = Seqs[J];
+				memcpy(Labels + (J + 1) * LabelCap, Labels + J * LabelCap, LabelCap);
+				J--;
+			}
+			Addrs[J + 1] = A; Seqs[J + 1] = S;
+			memcpy(Labels + (J + 1) * LabelCap, L, LabelCap);
+		}
+		return N;
+	}
+	static volatile unsigned int PDZIdleStreak = 0;
+	// AllotPD 执行中标记：派单函数运行期间置 1——宿主侧重投/探针
+	// 据此区分"长时间派单中"与"循环死链无派单"两种心跳静止。
+	volatile unsigned int PDZAllotActive = 0;
+
+	__declspec(noinline) static void PDZCaptureActiveMI(Element& MI)
+	{
+		PDZLastActiveMISize = MI.Size;
+		PDZLastActiveMIPtr = (unsigned long long)(uintptr_t)MI.KeySpace;
+		PDZLastActiveMIText[0] = 0;
+		__try {
+			unsigned int N = MI.Size < sizeof(PDZLastActiveMIText) - 1 ? MI.Size : sizeof(PDZLastActiveMIText) - 1;
+			if (MI.KeySpace != nullptr && N != 0) {
+				memcpy(PDZLastActiveMIText, MI.KeySpace, N);
+				PDZLastActiveMIText[N] = 0;
+			}
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			memcpy(PDZLastActiveMIText, "<bad-mi>", 9);
+		}
+	}
+
+	__declspec(noinline) static MapFunction PDZActiveMapFnSafe(Element& MapEle)
+	{
+		__try { return GetMapElement(MapEle).MapActive; }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+		return nullptr;
+	}
+	}
+
 	bool KRSPollingDrivenZeroRecursionActiveFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -757,8 +939,15 @@ namespace Q_A {
 
 		FirstTractableQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
 
+		unsigned int PDZIterGuard = 0;
 		while (1) {
 			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+			if (++PDZIterGuard > 4096u) {
+			SvcDiagF("[ACT] iter-overflow addr=%u mitxt=%s\n",
+					GetUIntElement(CycleAddress), PDZLastActiveMIText);
+				fflush(stderr);
 				break;
 			}
 
@@ -768,20 +957,28 @@ namespace Q_A {
 
 			GetEleOrder(ParaPair, 0) |= CycleAddress;
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			PDZLastActiveNode = GetUIntElement(CycleAddress);
+			PDZLastActiveStage = 1;
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
+			PDZLastActiveStage = 2;
 
-			if ((GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7) == QN_Tractable) {
+			unsigned int TNState = 0;
+			if (SafeReadQuestionNodeState(TractableNode, TNState) && TNState == QN_Tractable) {
 
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
+				PDZLastActiveMIKeySpace = 0;
 
 
 				if (!NullElementSetTest(GetEleOrder(TractableNode, MapInformation), NullElementSet)) {
+					PDZCaptureActiveMI(GetEleOrder(TractableNode, MapInformation));
+					PDZLastActiveMIKeySpace = (unsigned long long)(uintptr_t)GetEleOrder(TractableNode, MapInformation).KeySpace;
 					Element& AM = GetEleOrder(Range, KRSPDZ_ActiveMap);
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 0));
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 1));
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 2));
 
+						PDZLastActiveStage = 3;
 					if (!NullElementSetTest(GetEleOrder(TractableNode, DomainTree), NullElementSet) &&
 						GetEleOrder(TractableNode, DomainTree).Size != 0) {
 						GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, DomainTree);
@@ -793,6 +990,7 @@ namespace Q_A {
 
 					GetEleOrder(AM, 1) |= Range;
 
+						PDZLastActiveStage = 4;
 					GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, MapInformation);
 					GetEleOrder(ParaPair, 1) |= Range;
 					KRSPollingDrivenZeroConstructMapFunction(ParaPair, GetEleOrder(AM, 2));
@@ -801,7 +999,30 @@ namespace Q_A {
 
 					if (!NullElementSetTest(GetEleOrder(AM, 2), NullElementSet)) {
 						try {
-							ActiveMapExecuteFunction(EmptyElement, AM);
+							PDZLastActiveNode = GetUIntElement(CycleAddress);
+							PDZLastActiveMapPtr = (unsigned long long)(uintptr_t)GetEleOrder(AM, 2).KeySpace;
+							MapFunction ActiveFn = PDZActiveMapFnSafe(GetEleOrder(AM, 2));
+							PDZLastActiveMapFn = (unsigned long long)(uintptr_t)ActiveFn;
+							PDZLastActiveStage = 5;
+							// 沙盒步进泵线程：业务派单已由 SandboxAllotAsync 工作线程
+							// 承担，跳过机件图 AllotPD 节点的重复内联执行——否则等待型
+							// PD 在 step 线程同步烧满超时（60s），期间所有 op 超时。
+							// 节点仍按 Wait→Success 走完机件生命周期；非沙盒线程不受影响。
+							if (ActiveFn != nullptr && MapSetTest(GetEleOrder(AM, 2), MapSet) &&
+								!(PDZInSandboxStepPump &&
+									ActiveFn == (MapFunction)KRSPollingDrivenZeroAllotPDFunction)) {
+								PDZLastExecNode = GetUIntElement(CycleAddress);
+								ActiveMapExecuteFunction(EmptyElement, AM);
+								PDZLastExecNode = UINT_MAX;
+							}
+							else {
+								SvcDiagF("[AMN] node=%u misz=%u map=%p fn=%p mitxt=%s\n",
+									GetUIntElement(CycleAddress), PDZLastActiveMISize,
+									(void*)(uintptr_t)PDZLastActiveMapPtr,
+									(void*)(uintptr_t)PDZLastActiveMapFn, PDZLastActiveMIText);
+								fflush(stderr);
+							}
+							PDZLastActiveStage = 6;
 						}
 						catch (Element&) {
 						}
@@ -814,8 +1035,21 @@ namespace Q_A {
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 2));
 				}
 
-				GetUIntElement(UIntElement) = QN_Success;
-				SetQuestionNodeStateFunction(UIntElement, TractableNode);
+				// 执行中节点可能被 Replace/Remove/Defragment 移除或搬迁，
+				// 改为按 CycleAddress 重读 + QN_Wait/MI 指针身份校验后回写。
+				ZeroElementFunction(EmptyElement, TractableNode);
+				GetEleOrder(ParaPair, 0) |= CycleAddress;
+				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+				ReadQuestionFlowMapFunction(ParaPair, TractableNode);
+				unsigned int WBState; Element* WBMI = nullptr;
+				if (!NullElementSetTest(TractableNode, NullElementSet) &&
+					SafeReadQuestionNodeState(TractableNode, WBState) && WBState == QN_Wait &&
+					SafeQuestionNodeField(TractableNode, MapInformation, WBMI) &&
+					(PDZLastActiveMIKeySpace == 0 ||
+						WBMI->KeySpace == (void*)(uintptr_t)PDZLastActiveMIKeySpace)) {
+					GetUIntElement(UIntElement) = QN_Success;
+					SetQuestionNodeStateFunction(UIntElement, TractableNode);
+				}
 			}
 
 			ZeroElementFunction(EmptyElement, TractableNode);
@@ -830,6 +1064,12 @@ namespace Q_A {
 
 	bool KRSPollingDrivenZeroRecursionPushBackFunction(Element& Domain, Element& Range)
 	{
+		// RecursionMap(QFM) 槽结构校验：引擎槽损坏时按空链返回。
+		if (Range.KeySpace == nullptr || GetEleOrderSize(Range) <= KRSPDZ_RecursionOrder) { return true; }
+		Element& RORef = GetEleOrder(Range, KRSPDZ_RecursionOrder);
+		if (RORef.KeySpace == nullptr || GetEleOrderSize(RORef) <= KRSPDZ_RecursionMap) { return true; }
+		Element& RMRef = GetEleOrder(RORef, KRSPDZ_RecursionMap);
+		if (RMRef.KeySpace == nullptr || RMRef.Size != 3 * sizeof(Element)) { return true; }
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap));
 
@@ -837,6 +1077,23 @@ namespace Q_A {
 	}
 
 	Map KRSPollingDrivenZeroRecursionPushBack(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecursionPushBackFunction);
+
+	// defrag 调用 SEH 边界：坏槽（描述符完好但 KeySpace 野）在搬迁
+	// 中触发 AV 时按阶段指纹收敛，不终结整轮 recycle。
+	__declspec(noinline) static int DefragQFMSafe(Element& M)
+	{
+		__try {
+			DefragmentQuestionFlowMapFunction(EmptyElement, M);
+			return 1;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			fprintf(stderr, "[DFG] av stage=%u mid=%u\n",
+				PDZDefragStage, PDZDefragMid);
+			fflush(stderr);
+			return 0;
+		}
+	}
 
 	bool KRSPollingDrivenZeroRecursionRecycleFunction(Element& Domain, Element& Range)
 	{
@@ -869,8 +1126,19 @@ namespace Q_A {
 
 		FirstProcessedQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
 
+		// 期二环判：链长不可能超过 QFM_End——超限即成环，跳出并留指纹。
+		unsigned int PDZChainCap = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End)) + 64;
+		if (PDZChainCap > 0x400000u) { PDZChainCap = 0x400000u; }
+		unsigned int PDZChainIter = 0;
+
 		while (1) {
 			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+			if (++PDZChainIter > PDZChainCap) {
+				SvcDiagF("[CYC] recursion-recycle addr=%u cap=%u\n",
+					GetUIntElement(CycleAddress), PDZChainCap);
+				fflush(stderr);
 				break;
 			}
 
@@ -927,8 +1195,9 @@ namespace Q_A {
 		if (End == LazyNumber) {
 			return true;
 		}
-		// defrag 判定：End/(End-Lazy)>10 时整理碎片。碎片整理会重排节点
-		// 地址，可能破坏内建 Post 链/PD 引用（启动验证阶段先禁用）。
+		// 缩容回收改经 Expand 空槽复用实现（QuestionNode_Base.cpp）：
+		// 搬迁式 defrag 会使图外持有的节点地址（Solution_AddNode/
+		// RemoveNode 序、PD 元素视图等）整体失效——保持禁用。
 		if (false && End / (End - LazyNumber) > 10) {
 			DefragmentQuestionFlowMapFunction(EmptyElement, *PDZQFMMap);
 		}
@@ -947,14 +1216,57 @@ namespace Q_A {
 	{
 		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
 		if (F) {
-			fprintf(F, "[%llu] [PDZ] phase=%s code=0x%08X\n",
+			fprintf(F, "[%llu] [PDZ] phase=%s code=0x%08X node=%u stage=%u misz=%u mi=%p map=%p fn=%p mitxt=%s\n",
 				(unsigned long long)std::chrono::duration_cast<std::chrono::milliseconds>(
 					std::chrono::steady_clock::now().time_since_epoch()).count(),
-				Phase, Code);
+				Phase, Code, PDZLastActiveNode, PDZLastActiveStage, PDZLastActiveMISize,
+				(void*)(uintptr_t)PDZLastActiveMIPtr, (void*)(uintptr_t)PDZLastActiveMapPtr,
+				(void*)(uintptr_t)PDZLastActiveMapFn, PDZLastActiveMIText);
 			fclose(F);
 		}
-		fprintf(stderr, "[PDZ] phase=%s SEH code=0x%08X\n", Phase, Code);
+		fprintf(stderr, "[PDZ] phase=%s SEH code=0x%08X node=%u stage=%u misz=%u mi=%p map=%p fn=%p mitxt=%s\n",
+			Phase, Code, PDZLastActiveNode, PDZLastActiveStage, PDZLastActiveMISize,
+			(void*)(uintptr_t)PDZLastActiveMIPtr, (void*)(uintptr_t)PDZLastActiveMapPtr,
+			(void*)(uintptr_t)PDZLastActiveMapFn, PDZLastActiveMIText);
 		fflush(stderr);
+	}
+
+	// [UMJ] 崩溃节点解堵：phase 崩溃时把执行中节点直写 QN_Success——
+	// 滞留 QN_Wait 会冻结 TraUntractable 后继及整轮派单。
+	// C2712：__try 函数内不得有需展开对象——Element 由外层建好引用传入。
+	__declspec(noinline) static bool PDZMarkNodeDoneInner(Element& Eng, unsigned int NodeAddr,
+		Element& Addr, Element& Pair, Element& Node, Element& State)
+	{
+		__try {
+			Element& QFM = GetEleOrder(GetEleOrder(Eng, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap);
+			if (QFM.KeySpace == nullptr) { return false; }
+			GetUIntElement(Addr) = NodeAddr;
+			GetUIntElement(State) = QuestionNode_StateCode::QN_Success;
+			GetEleOrder(Pair, 0) |= Addr;
+			GetEleOrder(Pair, 1) |= QFM;
+			ReadQuestionFlowMapFunction(Pair, Node);
+			if (NullElementSetTest(Node, NullElementSet)) { return false; }
+			SetQuestionNodeStateFunction(State, Node);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+		return false;
+	}
+	}
+
+	static bool PDZMarkCrashedNodeDone(Element& Eng, unsigned int NodeAddr)
+	{
+		Element Addr, Pair, Node, State;
+		NewUIntElementFunction(EmptyElement, Addr);
+		NewOrderedPairFunction(EmptyElement, Pair);
+		NewUIntElementFunction(EmptyElement, State);
+		if (!PDZMarkNodeDoneInner(Eng, NodeAddr, Addr, Pair, Node, State)) {
+			return false;
+		}
+		SvcDiagF("[UMJ] node=%u marked success\n", NodeAddr);
+		fflush(stderr);
+		return true;
 	}
 
 	// 单相 SEH 边界：Replace/Active/PushBack/Recycle 任一相访问冲突
@@ -966,7 +1278,12 @@ namespace Q_A {
 	{
 		__try { return Fn(EmptyElement, Eng); }
 		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
 			PDZCrashLog(Phase, GetExceptionCode());
+			if (PDZLastExecNode != UINT_MAX) {
+				PDZMarkCrashedNodeDone(Eng, PDZLastExecNode);
+				PDZLastExecNode = UINT_MAX;
+			}
 			return false;
 		}
 	}
@@ -974,27 +1291,65 @@ namespace Q_A {
 	// 主循环前置判定 SEH 边界：RecursionState/Exit/QFM.End/SLM.End
 	// 裸读收敛为 guard 指纹——返回 1 退出、0 继续、-1 本轮访问冲突。
 	// 语义与原内联判定一致（含 Exit 置 PDZ_End 的副作用）。
+	static unsigned int PDZGuardStage = 0;
+
+	// 引擎主循环在飞计数：RecursionMain 进入加一、退出减一——看门狗
+	// 据此只在引擎存活期间打点，退出后不再刷陈旧指纹。
+	static std::atomic<unsigned int> PDZEngineLoopActive(0);
+
+	// 看门狗：每 3s 打引擎阶段全局量——定位静默空转/卡死相位。
+	static void PDZWatchdogBody()
+	{
+		unsigned int LastN = 0, LastS = 0, Same = 0;
+		for (;;) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+			if (PDZEngineLoopActive.load() == 0) { continue; }
+			if (PDZLastActiveNode == LastN && PDZLastActiveStage == LastS) { Same++; }
+			else { Same = 0; }
+			LastN = PDZLastActiveNode; LastS = PDZLastActiveStage;
+			SvcDiagF( "[WD] node=%u stage=%u gstage=%u same=%u mitxt=%s\n",
+				PDZLastActiveNode, PDZLastActiveStage, PDZGuardStage, Same, PDZLastActiveMIText);
+			fflush(stderr);
+		}
+	}
+	static void PDZWatchdogKick()
+	{
+		static bool Started = false;
+		if (!Started) {
+			Started = true;
+			try { std::thread(PDZWatchdogBody).detach(); } catch (...) {}
+		}
+	}
 	__declspec(noinline) static int PDZGuardSafe(Element& Eng)
 	{
 		using namespace PDZRecursionStateCode;
 		using namespace QuestionFlowMap_Struct;
 		using namespace KRSSolutionManager_Struct;
+		PDZWatchdogKick();
 		__try {
+			PDZGuardStage = 1;
 			if (GetUIntElement(GetEleOrder(GetEleOrder(Eng, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) == PDZ_End) {
 				return 1;
 			}
+			PDZGuardStage = 2;
 			if (!NullElementSetTest(GetEleOrder(Eng, KRSPDZ_Exit), NullElementSet) &&
 				GetBoolElement(GetEleOrder(Eng, KRSPDZ_Exit))) {
 				GetUIntElement(GetEleOrder(GetEleOrder(Eng, KRSPDZ_RecursionOrder), KRSPDZ_RecursionState)) = PDZ_End;
 				return 1;
 			}
+			PDZGuardStage = 3;
 			if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Eng, KRSPDZ_QuestionMap), QFM_Parameter), QFM_End)) == 0 &&
 				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Eng, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderEnd)) == 0) {
 				//break;
 			}
+			PDZGuardStage = 0;
 			return 0;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			fprintf(stderr, "[EGD] gstage=%u eng ks=%p sz=%u\n",
+				PDZGuardStage, (void*)Eng.KeySpace, (unsigned)Eng.Size);
+			fflush(stderr);
 			PDZCrashLog("guard", GetExceptionCode());
 			return -1;
 		}
@@ -1007,7 +1362,9 @@ namespace Q_A {
 		using namespace KRSSolutionManager_Struct;
 
 		unsigned int GuardFaults = 0;
+		PDZEngineLoopActive++;
 		while (1) {
+			unsigned long long PDZRoundTick = PDZLastQuestionWorkTick;
 			// 前置判定经 PDZGuardSafe：连续 8 次访问冲突视为引擎元素
 			// 失效（同 PDZ_End 语义退出主循环，交外层层级处置）。
 			int Guard = PDZGuardSafe(Range);
@@ -1030,8 +1387,21 @@ namespace Q_A {
 			catch (...) {}
 			try { PDZPhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Range, "recycle"); }
 			catch (...) {}
+
+			// 空转节流：本轮无问题图派单（心跳未动）按阶梯退避——释放
+			// QFM 互斥锁窗口给宿主 inspect/摄取，并压低无效轮询 CPU。
+			if (PDZLastQuestionWorkTick == PDZRoundTick) {
+				if (++PDZIdleStreak > 20) {
+					std::this_thread::sleep_for(std::chrono::milliseconds(200));
+				}
+				else if (PDZIdleStreak > 5) {
+					std::this_thread::sleep_for(std::chrono::milliseconds(50));
+				}
+			}
+			else { PDZIdleStreak = 0; }
 		}
 
+		PDZEngineLoopActive--;
 		return true;
 	}
 
@@ -1045,6 +1415,10 @@ namespace Q_A {
 	// solution-slot ownership/generation redesign.
 	static unsigned int SLMReplaceRound = 0;
 static unsigned int SLMSlotBorn[8192];
+	// 期二 A 段观测计数：born(重部署)/done(非Pending态)/null(空槽)/released(GC 释放)
+	// /seh(槽读崩)——每 64 轮打 [SLMREF] 守恒线，先观测不改释放行为。
+	static unsigned long long SLMStatBorn = 0, SLMStatDone = 0, SLMStatNull = 0,
+		SLMStatReleased = 0, SLMStatSeh = 0;
 
 	__declspec(noinline) static int ProcessSlotSafe(Element& Para, Element& Sol, Element& Eng)
 
@@ -1058,7 +1432,10 @@ static unsigned int SLMSlotBorn[8192];
 			SolutionReplaceKRSPollingDrivenFunction(Sol, Eng);
 			return 1;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+		return 0;
+	}
 }
 
 	__declspec(noinline) static void LogoutSlotSafe(Element& Idx, Element& Mgr)
@@ -1074,6 +1451,12 @@ static unsigned int SLMSlotBorn[8192];
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		std::lock_guard<std::recursive_mutex> SLMLock(SolutionManagerMutex);
 		SLMReplaceRound++;
+		if ((SLMReplaceRound & 63u) == 0u) {
+			SvcDiagF( "[SLMREF] round=%u born=%llu done=%llu null=%llu released=%llu seh=%llu\n" ,
+				SLMReplaceRound, SLMStatBorn, SLMStatDone, SLMStatNull,
+				SLMStatReleased, SLMStatSeh);
+			fflush(stderr);
+		}
 		using namespace KRSSolutionManager_Struct;
 		using namespace Solution_Struct;
 		using namespace SolutionStateCode;
@@ -1088,6 +1471,23 @@ static unsigned int SLMSlotBorn[8192];
 
 		unsigned int midI;
 
+		// 入口结构守卫：持双锁裸读，管理器/参数树坏即 AV→锁泄漏→全图死锁。
+		{
+			bool Ok = GetEleOrderSize(Range) > KRSPDZ_SolutionManager;
+			if (Ok) {
+				Element& Mgr = GetEleOrder(Range, KRSPDZ_SolutionManager);
+				Ok = ElementOrderSetTest(Mgr, ElementOrderSet) &&
+					GetEleOrderSize(Mgr) > KRSSolutionParameter;
+				if (Ok) {
+					Element& Prm = GetEleOrder(Mgr, KRSSolutionParameter);
+					Ok = ElementOrderSetTest(Prm, ElementOrderSet) &&
+						GetEleOrderSize(Prm) > KRSSolutionOrderEnd;
+				}
+			}
+			if (!Ok) {
+				return true;
+			}
+		}
 		unsigned int SolutionPageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderPageSize));
 		unsigned int SolutionEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, KRSPDZ_SolutionManager), KRSSolutionParameter), KRSSolutionOrderEnd));
 
@@ -1099,14 +1499,18 @@ static unsigned int SLMSlotBorn[8192];
 			// so later rounds can login a fresh clean slot.
 			int SlotResult = ProcessSlotSafe(ParaPair, Solution, Range);
 			if (SlotResult == 0 || SlotResult == 1) {
-				fprintf(stderr, "[RPL] slot=%u res=%d round=%u\n",
+				SvcDiagF( "[RPL] slot=%u res=%d round=%u\n",
 					midI, SlotResult, SLMReplaceRound);
 				fflush(stderr);
 			}
 			if (SlotResult == 1) {
+				SLMStatBorn++;
 				SLMSlotBorn[midI & 8191] = SLMReplaceRound;
 			}
+			else if (SlotResult == 2) { SLMStatNull++; }
+			else if (SlotResult == 0) { SLMStatSeh++; }
 			else if (SlotResult == 3) {
+				SLMStatDone++;
 				// 完成槽宽限 GC：Logout 会 ReleaseSolution 释放整棵解法树，
 				// 而部署节点仍以 |= 视图共享其中元素——仅在槽龄够老且
 				// 全局无在飞执行时释放，其余留待下轮再判。
@@ -1115,6 +1519,7 @@ static unsigned int SLMSlotBorn[8192];
 					QuestionFlowExecInFlight(EmptyElement) == 0) {
 					GetUIntElement(UIntElement) = midI;
 					LogoutSlotSafe(UIntElement, GetEleOrder(Range, KRSPDZ_SolutionManager));
+					SLMStatReleased++;
 					SLMSlotBorn[midI & 8191] = SLMReplaceRound;
 				}
 			}
@@ -1141,13 +1546,19 @@ static unsigned int SLMSlotBorn[8192];
 			PollingDrivenComplateTestFunction(PD, BoolOut);
 			return GetBoolElement(BoolOut) ? 1 : 0;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+		return -1;
+	}
 	}
 
 	__declspec(noinline) static bool PDFinishSafe(Element& PD)
 	{
 		__try { PollingDrivenComplateFunction(EmptyElement, PD); return true; }
-		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+		return false;
+	}
 	}
 
 	__declspec(noinline) static void PDMarkNodeSafe(Element& State, Element& PD)
@@ -1160,7 +1571,10 @@ static unsigned int SLMSlotBorn[8192];
 	__declspec(noinline) static bool PDRemoveSafe(Element& Idx, Element& Mgr)
 	{
 		__try { RemovePollingDrivenManagerFunction(Idx, Mgr); return true; }
-		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+		return false;
+	}
 	}
 
 	bool KRSPollingDrivenZeroRecyclePDFunction(Element& Domain, Element& Range)
@@ -1217,8 +1631,11 @@ static unsigned int SLMSlotBorn[8192];
 		// 期二：PD 管理器碎片整理在飞门控——defrag 搬移槽内
 		// PD 元素，detached 线程的 PD_Thread/PD_MapElement 视图即刻
 		// 悬垂；仅在全局无在飞执行时整理，其余留待下轮。
-		if (End - EmptySize != 0 && QuestionFlowExecInFlight(EmptyElement) == 0) {
-			if (End / (End - EmptySize) >= 10) {
+		// 全空池（End==EmptySize）原本被 End-EmptySize!=0 前置挡在
+		// 缩容外、poolEnd 只增不减——单独放行复位路径。
+		if (QuestionFlowExecInFlight(EmptyElement) == 0 &&
+			End != 0 && EmptySize != 0) {
+			if (End == EmptySize || End / (End - EmptySize) >= 10) {
 				DefragmentPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_PDManager));
 			}
 		}
@@ -1228,9 +1645,52 @@ static unsigned int SLMSlotBorn[8192];
 
 	Map KRSPollingDrivenZeroRecyclePD(&NullElementSet, &KRSPollingDrivenZero, KRSPollingDrivenZeroRecyclePDFunction);
 
+	// retry bookkeeping for param-not-ready reverts, keyed by
+	// (map,node-address) pair; >8 failed attempts is treated as
+	// permanent mismatch - node stays Wait (same terminal state as
+	// the old crash path) so the engine can still drain instead of
+	// retrying forever. Keyed by map buffer because node addresses
+	// collide across the engine's two QFMs: the RecursionMap machinery
+	// recycles addresses 0..N every round, and a bare-address erase
+	// there used to wipe the QuestionMap retry counters, letting
+	// permanently-failing nodes retry infinitely instead of parking.
+	static unsigned long long PDRetryKey(const void* M, unsigned int A)
+	{
+		return (((unsigned long long)(uintptr_t)M) >> 4) ^ A;
+	}
+	struct PDRetryEnt { unsigned int Count; unsigned long long FirstMs; };
+	static std::unordered_map<unsigned long long, PDRetryEnt> PDRetryMap;
+	// erase retry count when a node address is recycled/removed.
+	void PDZRetryForget(unsigned int Addr, const void* MapKey)
+	{
+		PDRetryMap.erase(PDRetryKey(MapKey, Addr));
+	}
+
+	__declspec(noinline) static void PDDestructGuarded(Element& PDElement)
+	{
+		__try {
+			QuestionNodeDestructMapPollingDrivenFunction(EmptyElement, PDElement);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {}
+	}
+
+	__declspec(noinline) static int PDMainGuarded(Element& PDElement)
+	{
+		__try {
+			PollingDrivenMainFunction(EmptyElement, PDElement);
+			return 1;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+		return 0;
+	}
+	}
+
 	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		PDZAllotActive = 1;
+		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 		using namespace PollingDriven_Struct;
@@ -1249,29 +1709,56 @@ static unsigned int SLMSlotBorn[8192];
 		Element CycleNextAddress;
 		NewUIntElementFunction(EmptyElement, CycleNextAddress);
 
+
 		Element* PDZQFMMap = &GetEleOrder(Range, KRSPDZ_QuestionMap);
 
 		Element PDElement;
 		Element TractableNode;
 
+		PDZLastActiveStage = 7;
 		FirstTractableQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
+		SvcDiagF("[ALOT] eng=%p qfm=%p head=%u\n",
+			(void*)Range.KeySpace, (void*)PDZQFMMap->KeySpace,
+			GetUIntElement(CycleAddress));
+		fflush(stdout);
 
 		unsigned int UIntTest = GetUIntElement(CycleAddress);
 
+		// 期二环判：链长不可能超过 QFM_End——超限即成环，跳出并留指纹。
+		unsigned int PDZChainCap = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End)) + 64;
+		if (PDZChainCap > 0x400000u) { PDZChainCap = 0x400000u; }
+		unsigned int PDZChainIter = 0;
+
+		unsigned int PDZAllotted = 0;
+
 		while (1) {
 			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+
+			}
+			if (++PDZChainIter > PDZChainCap) {
+				SvcDiagF("[CYC] allot chain addr=%u cap=%u\n",
+					GetUIntElement(CycleAddress), PDZChainCap);
+				fflush(stderr);
 				break;
 			}
 
 			GetEleOrder(ParaPair, 0) |= CycleAddress;
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			PDZLastActiveNode = GetUIntElement(CycleAddress);
+			PDZLastActiveStage = 8;
 			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
 
 			GetEleOrder(ParaPair, 0) |= CycleAddress;
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			PDZLastActiveStage = 9;
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
-			if ((GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7) == QN_Tractable) {
+			unsigned int ANState = 0;
+			if (SafeReadQuestionNodeState(TractableNode, ANState) && ANState == QN_Tractable) {
+				PDZLastActiveStage = 10;
+				PDZLastActiveNode = GetUIntElement(CycleAddress);
+				PDZCaptureActiveMI(GetEleOrder(TractableNode, MapInformation));
 				// 静默栅：收尾阶段阻断业务节点派发——白名单内
 				// 基础设施/收尾图节点仍放行。节点保持 QN_Tractable
 				// 滞留，由收尾判定忽略、引擎退出时随进程回收。
@@ -1283,11 +1770,16 @@ static unsigned int SLMSlotBorn[8192];
 				}
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
-
+				PDZLastQuestionWorkTick = PDZNowMs();
+				PDZAllotSeq++;
+				PDZAllotLogPush(GetUIntElement(CycleAddress), GetEleOrder(TractableNode, MapInformation));
+				PDZAllotted++;
+				PDZLastActiveStage = 11;
 				NewPollingDrivenFunction(EmptyElement, PDElement);
 
 				Element* EleTest = &GetEleOrder(Range, KRSPDZ_EES);
 
+				PDZLastActiveStage = 12;
 				SetQuestionNodePollingDrivenFunction(TractableNode, PDElement);
 
 				GetEleOrder(PDElement, PD_EES) |= GetEleOrder(Range, KRSPDZ_EES);
@@ -1297,15 +1789,121 @@ static unsigned int SLMSlotBorn[8192];
 				GetEleOrder(GetEleOrder(PDElement, PD_Map), PD_Thread_Map) |= GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_Thread_Map);
 				GetEleOrder(GetEleOrder(PDElement, PD_Map), PD_PMapSet_Map) |= GetEleOrder(GetEleOrder(Range, KRSPDZ_Map), KRSPDZ_PMapSet_Map);
 
-				PollingDrivenMainFunction(EmptyElement, PDElement);
+				PDZLastActiveStage = 13;
+				int PDMOk = 0;
+				try {
+					PDMOk = PDMainGuarded(PDElement);
+				}
+				catch (...) { PDMOk = 0; }
 
-				AddPollingDrivenManagerFunction(PDElement, GetEleOrder(Range, KRSPDZ_PDManager));
+				if (PDMOk) {
+					PDRetryMap.erase(PDRetryKey(PDZQFMMap->KeySpace, GetUIntElement(CycleAddress)));
+					PDZLastActiveStage = 14;
+					AddPollingDrivenManagerFunction(PDElement, GetEleOrder(Range, KRSPDZ_PDManager));
+					PDZLastActiveStage = 15;
+				}
+				else {
+					// param not ready / construct failed (context item
+					// checked out by concurrent PD): put back partial holds,
+					// revert node to Tractable for next-round retry; PD not
+					// added to manager, drop local views to avoid dangling.
+					PDDestructGuarded(PDElement);
+					unsigned int RetryAddr = GetUIntElement(CycleAddress);
+					// 占用竞争窗口可长达一个等待型 PD 的整段超时
+					// （ServiceFormReceipt 60s / CalcWaitItem 30s）：8 次计数
+					// 上限在竞争期内必耗尽，节点僵死成永久 Wait、链断。
+					// 改为时间窗内重试（90s 覆盖最长持项），512 次保险丝
+					// 防止确定性失败空转；超时仍驻 Wait 由收尾/看门狗回收。
+					{
+						PDRetryEnt& REnt = PDRetryMap[PDRetryKey(PDZQFMMap->KeySpace, RetryAddr)];
+						unsigned long long RNow = PDZNowMs();
+						if (REnt.Count == 0) REnt.FirstMs = RNow;
+						REnt.Count++;
+						if ((RNow - REnt.FirstMs) < 90000ull && REnt.Count <= 512) {
+							GetUIntElement(UIntElement) = QN_Tractable;
+							PDMarkNodeSafe(UIntElement, PDElement);
+						}
+					}
+					ZeroElementFunction(EmptyElement, PDElement);
+				}
 			}
 
 			ZeroElementFunction(EmptyElement, TractableNode);
 			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
 		}
 
+		// 链修复：本趟零派单但全图扫描发现 state==QN_Tractable 节点
+		// = 链中死链/孤儿（死节点卡在链上、活节点够不着）——按地址序
+		// 重建整条 Tractable 链，死态槽自动脱链留待回收。
+		if (PDZAllotted == 0) {
+			Element& FEOrd = GetEleOrder(*PDZQFMMap, QFM_FEAddress);
+			Element& QOrd = GetEleOrder(*PDZQFMMap, QFM_Order);
+			Element& QP = GetEleOrder(*PDZQFMMap, QFM_Parameter);
+			unsigned int QEnd = GetUIntElement(GetEleOrder(QP, QFM_End));
+			unsigned int QPSize = GetUIntElement(GetEleOrder(QP, QFM_PageSize));
+			if (QPSize == 0) QPSize = 1;
+			if (QEnd > 0x1000000u) QEnd = 0x1000000u;
+			unsigned int PrevAddr = UINT_MAX;
+			unsigned int FirstAddr = UINT_MAX;
+			unsigned int FoundCnt = 0;
+			for (unsigned int ScanI = 0; ScanI < QEnd; ScanI++) {
+				unsigned int SPg = ScanI / QPSize;
+				if (SPg >= GetEleOrderSize(QOrd)) break;
+				Element& SPage = GetEleOrder(QOrd, SPg);
+				if (!ElementOrderSetTest(SPage, ElementOrderSet) ||
+					ScanI % QPSize >= GetEleOrderSize(SPage)) break;
+				Element& SNode = GetEleOrder(SPage, ScanI % QPSize);
+				unsigned int SState = 0;
+				SvcDiagF("[SCN] i=%u null=%d ord=%d sz=%u st=%u\n", ScanI,
+					(int)NullElementSetTest(SNode, NullElementSet),
+					(int)ElementOrderSetTest(SNode, ElementOrderSet),
+					SNode.Size,
+					(ElementOrderSetTest(SNode, ElementOrderSet) && GetEleOrderSize(SNode) > MapActiveState ? (GetUIntElement(GetEleOrder(SNode, MapActiveState)) & 0x7) : 0xEE));
+				// 链成员全态保留：Tractable 链合法承载
+				// Tractable/Wait/Success（RemoveNode default 分支即按
+				// 此判定脱链）。只回挂 QN_Tractable 会把在飞 Wait 与
+				// 待晋升 Success 节点逐出链——Success 到不了 Processed
+				// 前驱释放永不发生，TraUntractable 后继永久停滞。
+				if (!SafeReadQuestionNodeState(SNode, SState) ||
+					(SState != QN_Tractable && SState != QN_Wait &&
+						SState != QN_Success)) {
+					continue;
+				}
+				Element& SLast = GetEleOrder(SNode, LastAddress);
+				Element& SNext = GetEleOrder(SNode, NextAddress);
+				if (SLast.KeySpace == nullptr || SNext.KeySpace == nullptr ||
+					SLast.Size != sizeof(unsigned int) ||
+					SNext.Size != sizeof(unsigned int)) {
+					continue;
+				}
+				GetUIntElement(SLast) = PrevAddr;
+				GetUIntElement(SNext) = UINT_MAX;
+				if (PrevAddr != UINT_MAX) {
+					unsigned int PPg = PrevAddr / QPSize;
+					Element& PNode = GetEleOrder(GetEleOrder(QOrd, PPg),
+						PrevAddr % QPSize);
+					GetUIntElement(GetEleOrder(PNode, NextAddress)) = ScanI;
+				}
+				if (FirstAddr == UINT_MAX) FirstAddr = ScanI;
+				PrevAddr = ScanI;
+				FoundCnt++;
+			}
+			if (FoundCnt != 0) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) = FirstAddr;
+				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableE)) = PrevAddr;
+				SvcDiagF( "[CHN] tractable rebuild n=%u first=%u last=%u\n",
+					FoundCnt, FirstAddr, PrevAddr);
+				fflush(stdout);
+			}
+			else {
+				SvcDiagF("[CHN] scan eng=%p qfm=%p end=%u pgs=%u found=0\n",
+					(void*)Range.KeySpace, (void*)PDZQFMMap->KeySpace, QEnd,
+					GetEleOrderSize(QOrd));
+				fflush(stdout);
+			}
+		}
+
+		PDZAllotActive = 0;
 		return true;
 	}
 
@@ -1313,6 +1911,10 @@ static unsigned int SLMSlotBorn[8192];
 
 	bool KRSPollingDrivenZeroPushBackFunction(Element& Domain, Element& Range)
 	{
+		// QFM 槽结构校验：引擎/QuestionMap 槽损坏时按空链返回。
+		if (Range.KeySpace == nullptr || GetEleOrderSize(Range) <= KRSPDZ_QuestionMap) { return true; }
+		Element& QFMRefBP = GetEleOrder(Range, KRSPDZ_QuestionMap);
+		if (QFMRefBP.KeySpace == nullptr || QFMRefBP.Size != 3 * sizeof(Element)) { return true; }
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, KRSPDZ_QuestionMap));
 
@@ -1351,8 +1953,19 @@ static unsigned int SLMSlotBorn[8192];
 
 		FirstProcessedQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
 
+		// 期二环判：链长不可能超过 QFM_End——超限即成环，跳出并留指纹。
+		unsigned int PDZChainCap = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End)) + 64;
+		if (PDZChainCap > 0x400000u) { PDZChainCap = 0x400000u; }
+		unsigned int PDZChainIter = 0;
+
 		while (1) {
 			if (GetUIntElement(CycleAddress) == UINT_MAX) {
+				break;
+			}
+			if (++PDZChainIter > PDZChainCap) {
+				SvcDiagF("[CYC] recycle addr=%u cap=%u\n",
+					GetUIntElement(CycleAddress), PDZChainCap);
+				fflush(stderr);
 				break;
 			}
 
@@ -1428,159 +2041,12 @@ static unsigned int SLMSlotBorn[8192];
 			return true;
 		}
 
-		unsigned int LeastAddress = End - LazyNumber;
-
-		unsigned int EmptyAddress = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_FirstEmpty));
-		unsigned int FirstNodeAddress = 0, EndNodeAddress = 0;
-		unsigned int NodeLastAddress, NodeNextAddress;
-
-		unsigned int EmptyNumber, NodeNumber;
-
-		Element SwapElement;
-
 		if (End == LazyNumber) {
 			return true;
 		}
-		if (End / (End - LazyNumber) > 10) {
-
-			return 0;
-
-			EmptyNumber = NodeNumber = 0;
-
-			for (midI = 0; midI < End; midI++) {
-				GetUIntElement(UIntElement) = midI;
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
-				ReadQuestionFlowMapFunction(ParaPair, SwapElement);
-
-				if (NullElementSetTest(SwapElement, NullElementSet)) {
-					EmptyNumber++;
-				}
-				else {
-					NodeNumber++;
-				}
-			}
-
-			for (midI = End - 1; midI >= LeastAddress; midI--) {
-				GetUIntElement(UIntElement) = midI;
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
-				GetQuestionFlowMapFunction(ParaPair, SwapElement);
-
-				switch (GetUIntElement(GetEleOrder(SwapElement, MapActiveState)) & 0x7) {
-				case QN_TraUntractable:
-				case QN_Untractable:
-					FirstNodeAddress = QFM_UntractableF;
-					EndNodeAddress = QFM_UntractableE;
-					break;
-				case QN_Pending:
-					FirstNodeAddress = QFM_PendingF;
-					EndNodeAddress = QFM_PendingE;
-					break;
-				case QN_Processed:
-					FirstNodeAddress = QFM_ProcessedF;
-					EndNodeAddress = QFM_ProcessedE;
-					break;
-				default:
-					FirstNodeAddress = QFM_TractableF;
-					EndNodeAddress = QFM_TractableE;
-					break;
-				}
-
-				NodeLastAddress = GetUIntElement(GetEleOrder(SwapElement, LastAddress));
-				NodeNextAddress = GetUIntElement(GetEleOrder(SwapElement, NextAddress));
-				if (NodeNextAddress != UINT_MAX) {
-					GetUIntElement(UIntElement) = NodeNextAddress;
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
-					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-					GetUIntElement(GetEleOrder(ZeroElement, NextAddress)) = EmptyAddress;
-					ZeroElementFunction(ParaPair, ZeroElement);
-				}
-				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), FirstNodeAddress)) = EmptyAddress;
-				}
-				if (NodeLastAddress != UINT_MAX) {
-					GetUIntElement(UIntElement) = NodeLastAddress;
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
-					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-					GetUIntElement(GetEleOrder(ZeroElement, LastAddress)) = EmptyAddress;
-					ZeroElementFunction(ParaPair, ZeroElement);
-				}
-				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), EndNodeAddress)) = EmptyAddress;
-				}
-
-				for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(SwapElement, AntecedentQuestionOrder)); midJ += 2) {
-					if (NullElementSetTest(GetEleOrder(GetEleOrder(SwapElement, AntecedentQuestionOrder), midJ), NullElementSet)) {
-						continue;
-					}
-
-					PostIndex = GetUIntElement(GetEleOrder(GetEleOrder(SwapElement, AntecedentQuestionOrder), midJ | 0x1)) << 1;
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(SwapElement, AntecedentQuestionOrder), midJ);
-					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
-					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-					GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, PostQuestionOrder), PostIndex)) = EmptyAddress;
-					ZeroElementFunction(EmptyElement, ZeroElement);
-				}
-				for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(SwapElement, PostQuestionOrder)); midJ += 2) {
-					if (NullElementSetTest(GetEleOrder(GetEleOrder(SwapElement, PostQuestionOrder), midJ), NullElementSet)) {
-						continue;
-					}
-
-					PostIndex = GetUIntElement(GetEleOrder(GetEleOrder(SwapElement, PostQuestionOrder), midJ | 0x1)) << 1;
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(SwapElement, PostQuestionOrder), midJ);
-					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
-					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-					GetUIntElement(GetEleOrder(GetEleOrder(ZeroElement, AntecedentQuestionOrder), PostIndex)) = EmptyAddress;
-					ZeroElementFunction(EmptyElement, ZeroElement);
-				}
-
-				GetUIntElement(UIntElement) = EmptyAddress;
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) &= SwapElement;
-				PutQuestionFlowMapFunction(ParaPair, *PDZQFMMap);
-
-				for (midJ = EmptyAddress + 1; midJ < LeastAddress; midJ++) {
-					GetUIntElement(UIntElement) = midJ;
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
-					ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
-					if (NullElementSetTest(ZeroElement, NullElementSet)) {
-						EmptyAddress = midJ;
-						break;
-					}
-					ZeroElementFunction(EmptyElement, ZeroElement);
-				}
-				if (midJ == LeastAddress) {
-					break;
-				}
-			}
-
-			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_PageSize));
-			unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_RetainSize));
-			unsigned int AimOrderSize = (LeastAddress + RetainSize * PageSize - 1) + 1;
-
-			if (AimOrderSize < GetEleOrderSize(GetEleOrder(*PDZQFMMap, QFM_Order))) {
-				GetUIntElement(UIntElement) = AimOrderSize;
-				Element EleOrder;
-				UIntNewElementOrderFunction(UIntElement, EleOrder);
-				for (midI = 0; midI < AimOrderSize; midI++) {
-					GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Order), midI);
-				}
-				for (midI; midI < GetEleOrderSize(GetEleOrder(*PDZQFMMap, QFM_Order)); midI++) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Order), midI));
-				}
-				ReleaseElementFunction(EmptyElement, GetEleOrder(*PDZQFMMap, QFM_Order));
-				GetEleOrder(*PDZQFMMap, QFM_Order) &= EleOrder;
-			}
-
-			GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_LazyNumber)) = 0;
-			GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_FirstEmpty)) = UINT_MAX;
-			GetUIntElement(GetEleOrder(GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End)) = LeastAddress;
-		}
-
+		// 缩容回收由 KRSPollingDrivenZeroRecursionRecycle 代办：本函数
+		// 作为图节点在 PD 在飞上下文执行（自身计入 in-flight），
+		// in-flight==0 门控在此永不可达——就地 defrag 不安全。
 		return true;
 	}
 
@@ -1623,6 +2089,7 @@ static unsigned int SLMSlotBorn[8192];
 		CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(RecursionNode, MapInformation));
 		GetUIntElement(GetEleOrder(RecursionNode, MapActiveState)) = QN_Pending;
 
+		PDZExpandCallerId = 6;
 		ExpandQuestionFlowMapFunction(RQFMElement, UIntElement);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;

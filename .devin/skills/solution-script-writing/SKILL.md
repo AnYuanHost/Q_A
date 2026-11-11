@@ -16,11 +16,11 @@ allowed-tools:
 
 ## 1. 文件形态
 
-- `.lan`：`{}` 块内按行四元组 `Map名 / Domain / Range / 状态词`。块内自动串行——首个节点 `Tractable`，其余 `TraUntractable`。**状态词与前置链的硬性约束（语法检测强制规则，写/审任何 .lan 必须逐项核验）**：**不存在任何前置节点的节点，状态词必须是 `Tractable` 或 `Pending`**；**存在前置节点的节点，状态词必须是 `Untractable` 或 `TraUntractable`**——带前置节点写 `Tractable`/`Pending` 均非法（有前置节点会被一次性全激活、无视串行序；`Pending` 依赖无前驱语义）。前置链由解析器自动建立：块内裸节点顺序串行（后继取前驱输出链为前置）；`[ ]` 为并行构造，`][` 分隔并行分支——**每个分支首节点共享该构造的输入链**，分支内裸节点串行，全部分支尾节点合并为构造输出链。判定"有无前置"只看输入链是否为空：块首项（首个裸节点，或块首 `[]` 构造的**每个分支首节点**）输入链为空 → 必须 `Tractable`/`Pending`；其余一律 `Untractable`/`TraUntractable`。典型违规：后置图（第二 `{}` 块）首节点误写 `TraUntractable`——挂起父任务被替换移除后该节点即无前驱的起始子任务，`TraUntractable` 使其永不上链；以及链中节点误写 `Tractable` 导致全链并发失序。另：`Untractable` 仅表示前置未毕（等前置解除），**绝不与 `Pending`/`Wait` 互迁**——语义方向不可逆，消费挂起节点一律走 `SolutionReplace` 的 `RemoveNode` 物理移除，不做状态改写。
-- **A/P 节点（子图交界坐标）**：解法局部子图里 `AntecedentQuestionOrder` 为空的节点 = **ANode**（前缘边界），`PostQuestionOrder` 为空的节点 = **PNode**（后缘边界）——它们标记局部子图与全局问答流图的交界面，`SolutionReplace` 拼接时专门协调边界链接。`SL_FirstMapANode/PNode`/`SL_SecoundMapANode/PNode` 四索引即四边界表。**`Solution_RemoveNode` = 全局流图中待移除节点**（如 posted 父任务），`Solution_AddNode` = 局部新增节点——移除/添加的对象是全图节点，与 A/P 节点（纯边界标记）是两类语义，严禁混淆。`.lan` 第一 `{}` 块=前置图（父任务挂起占位，Pending 态 ANode），第二 `{}` 块=后置图（子任务链）。
+- `.lan`：`{}` 块内按行四元组 `Map名 / Domain / Range / 状态词`。块内自动串行——首工作节点 `Tractable`，其余按目标链写 `Untractable`/`TraUntractable`。**状态词与前置链的硬性约束（语法检测强制规则，写/审任何 .lan 必须逐项核验）**：**不存在任何前置节点的节点按角色二选一——普通工作节点写 `Tractable`；占位/模板节点（前置图头节点、poster 方案单节点——语义上"本节点即挂起任务"）写 `Pending`**；**存在前置节点的节点，状态词必须是 `Untractable` 或 `TraUntractable`**——带前置节点写 `Tractable`/`Pending` 均非法（有前置节点会被一次性全激活、无视串行序）。前置链由解析器自动建立：块内裸节点顺序串行（后继取前驱输出链为前置）；`[ ]` 为并行构造，`][` 分隔并行分支——**每个分支首节点共享该构造的输入链**，分支内裸节点串行，全部分支尾节点合并为构造输出链。判定"有无前置"只看输入链是否为空：块首项（首个裸节点，或块首 `[]` 构造的**每个分支首节点**）输入链为空；其余一律有前置。**状态词=前置毕时的目标链**：`Untractable` 前置毕经 `BackPushQuestionFlowMap` 迁入 **Pending 链**、`TraUntractable` 迁入 **Tractable 链**；迁移方向单向、不可回退。典型违规：后置图（第二 `{}` 块）首工作节点误写 `TraUntractable`——挂起父任务被替换移除后该节点即无前驱的起始子任务，`TraUntractable` 使其永不上链；以及链中工作节点误写 `Tractable` 导致全链并发失序。**挂起链消费契约（新标准，0x100 过滤）**：捕获/去重/heal/rearm 只消费 `QN_Pending|QN_Inspire(0x100)` 投递占位符——该标志仅由运行期 `BootstrapPostInspireQuestion` 系（Post 映射、poster 方案实例化补丁、sandbox.task.post）产生；普通 `QN_Pending`（部署产物、BackPush 迁移产物）不被捕获——前置图头节点写 `Pending` 不再引发"部署→再捕获"自旋（0x100 过滤已在引擎全部挂起消费点落实）。**推论——`.lan` 写不出 0x100**：运行期抛挂起父任务一律经投递映射（`BootstrapPostInspireQuestion`/`BootstrapPostIf`/`CalcPostKeyedTask` 等）或 poster 注册表方案产生（实例化时 MI 补丁为任务键、状态补丁 `Pending|Inspire`）；链中静态 `Untractable` 节点前置毕迁入的是普通 Pending、不再被捕获——需要"前置毕才抛挂起任务"的表达一律改为 `TraUntractable` 投递映射节点。消费挂起占位符一律走 `SolutionReplace` 的 `RemoveNode` 物理移除，不做状态改写。
+- **A/P 节点（子图交界坐标）**：解法局部子图里 `AntecedentQuestionOrder` 为空的节点 = **ANode**（前缘边界），`PostQuestionOrder` 为空的节点 = **PNode**（后缘边界）——它们标记局部子图与全局问答流图的交界面，`SolutionReplace` 拼接时专门协调边界链接。`SL_FirstMapANode/PNode`/`SL_SecoundMapANode/PNode` 四索引即四边界表。**`Solution_RemoveNode` = 全局流图中待移除节点**（如 posted 父任务），`Solution_AddNode` = 局部新增节点——移除/添加的对象是全图节点，与 A/P 节点（纯边界标记）是两类语义，严禁混淆。`.lan` 第一 `{}` 块=前置图（父任务挂起占位的**匹配/移除模板**——工厂只实例化 `SL_SecoundMap`，前置图节点不进运行图；头节点按新标准写 `Pending` 声明"本节点即挂起占位"的语义），第二 `{}` 块=后置图（子任务链）。
 - `.pi`：五列 `名 类型 值 语境 登录态`。语境 `Unlimited` = 参数名自身为键；登录态 `Common`（常量输入）、`Login`（Map 会 Occupy 写入的输出槽——不登录即 SubEESSelect miss 越界崩）、`Logout`（**解法部署瞬间**注销语境项——不是解法结束时）。
 - Domain 三种形态：裸名（语境项）、`SI 键`（如 `SuperIndex 164103` 叶子→SI 项元素）、`( 名1 名2 …)` 序组。
-- **文件编码硬性要求**：`.lan`/`.pi` 必须为**无 BOM、LF 换行**——UTF-8 BOM 或 CRLF 会令 `FstreamConstructSolutionLanguageExplainManagerMapFunction` 静默编译失败（WorkshopEcho 首版即踩此坑）。
+- **文件编码硬性要求**：`.lan`/`.pi` 必须为**无 BOM、LF 换行**——UTF-8 BOM 或 CRLF 会令 `FstreamConstructSolutionLanguageExplainManagerMapFunction` 静默编译失败（WorkshopEcho 首版即踩此坑）。`.lan` 以 **Tab（`\t`）**缩进，层级=`{`/`[` 嵌套深度（`][`/`]`/`}` 行少一层）；前端 `#ws-lan` 已接结构感知缩进（`wireEditorTabs`，app.js）：Tab 按深度规范化触及行（跨行选区=整段重排）、Enter 新行自动带入深度、Shift+Tab 手动减层；`#ws-pi` 为纯插入模式。
 - **归档管理（严厉要求）**：脚本方案写完不是终点——任何库的脚本语言解决方案**必须**以归档意向性对象组写入所属库的 KRS 并接受其 ISID 字典管理（档案槽 `ISIOffset+40..47`，伴随对象 `+48` 起，共 16 对象组），运行时档案优先加载、`.lan/.pi` 仅作开发回落。散文件形态不得作为长期形态。结构与生成器写法见 `plugin-development` §9。
 
 ## 2. 自举流水线编排（已验证模式）
@@ -32,8 +32,8 @@ allowed-tools:
 - **SkipOrder / infra 过滤**：Catch/SelectCatchItem/WindDown 都接受 `SkipOrder`——跳过基础设施键（LoopKey/CleanupAKey/…）与 infra map 名（`BootstrapIsInfraMapName`：catch/select/prepare/post/settle/winddown/buildkeyed/rearm/clearbool/setbool/waitdrain/postquestion/setengineexit + 5 机件名），否则控制面节点被当业务工作。
 - **Busy 信号量**：BuildKeyed 认领 dispatch/build 前 CAS 置 `DispatchBusy`/`BuildBusy`（锁内），解法尾节点 `BootstrapClearBool` 复位——防两份并发 dispatch/build 互踩单槽 SF/CurSLM/CurPackage。新键解法模板照抄：尾节点 Clear 自己声明的 Busy。
 - **私有捕获槽**：dispatch 自带 `BootstrapCatchInspire→BCRD`（私有项），不与 loop 的共享 BCR 互踩。**凡"解法内再捕获"一律用私有 BCRx 项**，init.pi 里 `Login` 占位。
-- **父任务海报方案（per-key poster，W3.36+）**：`BootstrapPostInspireQuestion` 先查内置键→海报注册表（`PosterTable`），命中走 `SolutionArchiveReadFromFolder` 物化所属库归档海报 SLM（缓存），未命中回落通用 `InspireTaskPost`（动态键 RouteKey/TaskName 用）。新增固定父任务键 = 新增 `<Name>Post.lan`（`{}`+`BootstrapInspireTask Pending` 单节点）+ 所属库归档槽 + 注册表行。槽位：Bootstrap `+0x100..`、Assist `+45`、Context `+41`、Service `+0x100`。
-- **post 去重**：`BootstrapPostInspireQuestion` 对同 MI 的挂起节点 ≤1；重复 post 不叠加。
+- **父任务海报方案（per-key poster，W3.36+）**：`BootstrapPostInspireQuestion` 先查内置键→海报注册表（`PosterTable`），命中走 `SolutionArchiveReadFromFolder` 物化所属库归档海报 SLM（缓存），未命中回落通用 `InspireTaskPost`（动态键 RouteKey/TaskName 用）。新增固定父任务键 = 新增 `<Name>Post.lan`（`{}`+`BootstrapInspireTask Pending` 单节点——实例化时 MI 补丁为任务键、状态补丁 `Pending|Inspire`）+ 所属库归档槽 + 注册表行。槽位：Bootstrap `+0x100..`、Assist `+45`、Context `+41`、Service `+0x100`。
+- **post 去重**：`BootstrapPostInspireQuestion` 对同 MI 的 0x100 投递占位符 ≤1（仅投递占位间比对——同名部署节点不吞新投递）；重复 post 不叠加。
 - **WindDown 状态机**：`( Engine LoopKey CleanupAKey CleanupBKey WindSelfKey APosted ADone BPosted BDone SkipOrder )→Rearmed`——有工作再投 LoopKey；无工作 postidx 2→CleanupAKey、3→CleanupBKey；`!BPosted` 才附投循环。新收尾键 = 新键项 + BuildKeyed pair + SkipOrder 项 + WindDown Domain。
 - **收尾图模板**：链首 `BootstrapWaitInspireDrain(Engine)→RSTD`（自旋到在飞计数稳定低水位）→ 释放/注销节点 → 尾部 `BootstrapPostInspireQuestion(Engine,下一阶段键)` → `BootstrapSetBool`。CleanupB 尾部可用 5 元素最小 Domain `{BCR2, LogoutBKey, LogoutBSLM, Engine, ACM}` 的 BuildKeyed 自驱动认领最终解法（不引用将被释放的元素）。
 - **引擎退出**：最终解法 `BootstrapSetEngineExit` 置 `KRSPDZ_Exit` → RecursionMain 返回；logoutB.pi 运行必需项一律 `Common`（EES/SLM/键等部署期仍被引用），进程退出由 OS 回收。
@@ -44,10 +44,14 @@ allowed-tools:
 - **运行期仍被引用的项绝不 `Logout`**：`.pi Logout` 在部署时执行；LogoutA 释放的 BCR/Produced/Rearmed 等须移到 LogoutB（循环迭代在释放后仍绑定它们→悬空）。
 - 视图只在锁/立即消费内有效；`ReadQuestionFlowMap`/`Get` 越界返回空元素——C++ 侧取下标前 `NullElementSetTest`。
 - 跨 DLL 全局表不可依赖：`KRSPollingDrivenZero_MapSearcher` 在 dll/exe 各一份——名称比对用字面值表，不读全局元素。
+- **`.pi` Login 参数按字面量值去重共享存储**（已验证）：同一方案里两个相同值的参数登录后指向**同一存储元素**——两个 `UInt 0` 结果槽（如 `MidSum`/`OperandResult`）会双双显示最后一次写入值（65/65 而非 13/65）；`QuotR`/`RemR` 同 `UInt 0` → 双显 2 而非 3/2。接收计算结果的槽位**必须给互不相同的初值字面量**（`UInt 0`/`UInt 1`…）。
+- **`String` 占位槽接收数值结果会被就地覆写**：`MidSum String`（7B "MidSum\0"）收 4B UInt 结果 → `0d000000`+"um\0" 混合乱码；纯数值结果槽声明 `UInt <独特初值>` 而非 `String <名>`。
+- **部分节点变异输入槽（游标语义）**：`ServiceOrderItem(RespOrder, IdxOne)` 会把索引参数 1→2 推进、`ServiceResponseMake` 的 ok 槽运行后含包内容——`sandbox.vars` 显示的是**运行后活值**而非声明初值，属正常。
+- `SuperIndex <SI>` 声明的参数是**既有 KRS 对象引用**（3B 键段编码 `28 ff xx`），不是 `NewUIntElement` 数值元素——变量转储显示 3B 属绑定语义，要 UInt 数值须用 `UInt <值>` 声明。
 
 ## 4. 新解法核对清单
 
-1. .lan：**逐节点核验状态词强制规则（§1）**——无任何前置节点的节点（块首节点、块首 `[]` 构造的各分支首节点、挂起占位/键节点/循环再入）必须 `Tractable` 或 `Pending`；有前置节点的节点必须 `Untractable` 或 `TraUntractable`（含 `[]` 构造非首项时的各分支首节点）。尾部如抛下一阶段用 `BootstrapPostInspireQuestion` + `SetBool/ClearBool`。
+1. .lan：**逐节点核验状态词强制规则（§1）**——无前置节点按角色：普通工作节点 `Tractable`、占位/模板节点（前置图头、poster 单节点）`Pending`；有前置节点必须 `Untractable` 或 `TraUntractable`（含 `[]` 构造非首项时的各分支首节点）。尾部如抛下一阶段用 `BootstrapPostInspireQuestion` 系投递映射（产 `Pending|Inspire` 占位符）+ `SetBool/ClearBool`——链中不写静态挂起占位节点。
 2. .pi：输入 `Common`；被 Map 写的槽 `Login`；init.pi 里同项必须 `Login` 占位；部署期仍用项绝不 `Logout`。
 3. 键注册：Startup 注册键项 SI（深拷贝）+ Busy/Posted Bool 槽 + `.pi` 项 `SuperIndex <SI>` 引用。
 4. BuildKeyed：键+SLM 进某份含 BuildKeyed 的解法 Domain；Domain 尺寸自适应（5/17/19/21 元素布局，flags 在尾部按 FlagCount 定位）。
@@ -169,7 +173,7 @@ Context::ContextSI）。偶发节点线程 AV（约 1/40s，时序竞争）待�
 
 **执行事实**：复杂任务极少一次替换到位——挂起父任务经
 Catch→Match→Replace 展开的子图**自身仍可携带新的启发性父任务节点**
-（`Pending` 占位），下一轮捕获继续替换，如此递归直至落到可执行子图。
+（经投递映射/Post 节点抛出的 `Pending|Inspire` 占位符），下一轮捕获继续替换，如此递归直至落到可执行子图。
 即「旧启发性父任务不断抛出新启发性父任务」是机制常态而非异常；
 能走多深取决于**参与匹配的知识库数量与各自 BSDM/Inspire 字典的
 解法供给**——库越多、字典越全，替换链可收敛的任务越复杂。
@@ -192,3 +196,79 @@ Catch→Match→Replace 展开的子图**自身仍可携带新的启发性父任
    的特例；跨库细分任务仍走同一 Catch/Match 通道，区别只在字典
    登记来源——新库按 kernel-runtime-logic §7 Inspire BSDM 提交协议
    挂字典即接入网络，无需改引擎。
+
+## 表单交互（前端弹窗通道，期十七）
+
+前端表单已改为**核心弹窗**（`app/web/js/form-modal.js` + 服务端 `app/server/forms.js`），
+不再经 `form-bridge` 插件面板。解法侧写法不变，但契约要点：
+
+- **写表单**：`ServiceFormSubmit ( SvcDir FormPkg ) SeqF`
+  - `FormPkg = ServicePack(TagOrdC, Order{title{3}, field{4,...}, kind{3}?})`
+  - 输入表单字段 = `{4,{name{3}, label{3}}}`；结果表单字段 = `{4,{name{3},{4,{label{3},val{3}}}}}`
+  - `kind` 可选；缺省时前端按「带值=result / 有字段=input / 无字段=confirm」推断
+- **等回执**：`ServiceFormReceipt ( SvcDir WaitMs SeqF ) RcptOut`
+  - **必须传 `SeqF`**（第三参数）：只消费同 seq 回执；不传则退化为「取目录第一条」，
+    多表单/乱序提交时会吞掉别的表单回执
+  - `RcptOut = {got{1}, pkg{4,Order{seq{2}, val{3}}}, path{3}}`，
+    逐跳解包：`ServiceOrderItem(RcptOut One)` → `ServiceOrderItem(..., One)` → …
+  - 用户点「取消」写**空值回执**，内核立即返回 `got=true` 且 `val` 为空流——
+    解法应能容忍空值（如解析为空则结果 0），不要依赖挂等超时
+- **结果表单**：前端只读 + 「关闭」，不写回执，解法不要为其等待回执
+- **通道目录**：`SvcDir` 用 `SuperIndex 164170`（引擎常量 `..\..\KRS\Service_Exchange`）；
+  沙盒/主目录由运行环境决定，解法无需区分
+- **归档改动**：改 `.lan` 后必须重归档（见 AGENTS.md 期十七「原位重归档要点」：
+  merged-only 库先 `krs_merged_edit.py drop` 再 archive 再 `fold`），否则字典仍指旧档案
+
+## 在飞信号量：链尾释放节点写法（期十九，已验证闭环）
+
+同一任务键的启发链在飞期间不得重复抛出。机制：捕获筛选检测信号量 → 抛链置忙 →
+**链尾解法节点置闲**。写法约定（25 个任务解法已落地）：
+
+```lan
+	BootstrapSemRelease
+	( Engine SemK<任务名> )
+	SemRel<任务名>
+	TraUntractable
+
+	CopyElement          # 收尾节点必须在释放节点之后
+	DoneS
+	<Done 槽>
+	TraUntractable
+```
+
+```pi
+SemK<任务名> String <任务名> Unlimited Common
+SemRel<任务名> String SemRel<任务名> Unlimited Login
+```
+
+**三条硬约束（踩过，违反即整链静默不跑）**
+
+1. `SemK<任务名>` 必须 **Common**，且值 = 任务键。Common 参数的叶子按键值在
+   `0xFF00` 取项——引擎在捕获命中时幂等播种该项（`SeedInspireSemKeyItem`），
+   项缺失会让释放节点构造抛异常 → 僵尸 Wait（map 体永不执行、无日志）。
+2. `SemK` **不能声明为 Login**：Login 按初始值建项，值=任务键会与既有同名项冲突，
+   部署 loginout 中断 → 后续 Login 项（`TitlePkg` 等）全不建 → 链首构造失败。
+3. `SemRel<任务名>` 用**每解法唯一名 + Login**（不要共用 `SemRel`：共享输出槽
+   并发占用会互踩）。释放节点放**倒数第二位**（在收尾 `CopyElement` 之前）。
+
+**归档顺序（关键）**：`ws.sol.archive` 根写 `archiveSI`、数据从 `maxSI+1` 连续写
+~22 个 SI；同组相邻 root（Calc 917544/545/546、MathInit 852008-011）必须
+**降序**归档（`tools/_sem_rearchive_all.py`），升序会让先写解法的数据覆盖
+后一个解法的根对象（loginout 字典被冲掉 → 链首 PD 构造失败）。
+
+**判闭环**：`[SEM] acquire key=K` 与 `[SEM] release key=K` 成对出现；
+`[SEM] release-node dom=2 k1=... sz=<键长>` 在 map 体入口打印。
+日志镜像在 `svc_engine_crash.log`（web 派生 daemon 丢 stderr），跨运行累积，
+排查前先停 daemon 删日志。
+
+
+## 修订（期三十一）：图2 `Untractable` = 声明式启发占位符（前驱门控）
+
+- 早前约定"链中静态 `Untractable` 前置毕迁普通 Pending、不被捕获、`.lan` 写不出 0x100"已修订：
+  图2 `Untractable` 节点部署即 `QN_Untractable|QN_Inspire`（`SolutionFactorySecoundNodeStateConstruct`），
+  先入不可行链；`BackPushQuestionFlowMap` 在全部图内前驱 `Processed/Success/Zero` 后晋升
+  `QN_Pending|QN_Inspire`（晋升保 0x100，两处 `SetQuestionNodeState` 已改 `| (old & ~0x7)`）→ 被捕获-构建-替换为子任务链。
+- 时序保证：启发节点**只有前驱全部落定才进挂起链**——子链读到的共享语境项
+  已被前驱 `CopyElement` 写入（修掉"早捕获读到 Login 初值键叶"竞态，9+6=3838501022→15）。
+- 写法不变：`<子任务键>( 入参名… ) 出参名 Untractable` 置于图2 相应序位；末链不声明即终止。
+- 防御：`DbgCatchScanCore`/`BuildKeyed` heal-scan 亦做同款 ante 落定检查；投递占位符无前驱不受影响。

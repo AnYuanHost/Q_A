@@ -1,4 +1,5 @@
-﻿#include"Intentionality_Manager.h"
+﻿#include <cstdarg>
+#include"Intentionality_Manager.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"I_O/h.cpp/All_I_O.h"
@@ -11,6 +12,20 @@
 #include<excpt.h>
 
 namespace Q_A {
+
+	// 例行诊断开关：QA_DIAG=1 时输出 [SysLogin] 探测噪声
+	// （ISID 空洞跳读本属常态）；崩溃/异常路径不受影响。
+	static void IMDiagF(const char* Fmt, ...)
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			if (E) free(E);
+		}
+		if (!Dbg) return;
+		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A);
+	}
 	// 活跃知识库意向性超索引基址：CMD 层计算对象槽质性/固定对象 SI
 	// （CannedData/ShowStream/ISIMI/SIIDI 等）时以此为基址。
 	// 内核知识库恒为 IntentionalitySuperIndex::ISIOffset(0x10000)；
@@ -2588,7 +2603,7 @@ namespace Q_A {
 		unsigned int Length;
 		if (GetEleOrderSize(LoginOrder) == 2) Length = 1, BaseI = 0;
 		else Length = GetUIntElement(GetEleOrder(LoginOrder, 0));
-		fprintf(stderr, "[SysLogin] ordsz=%u len=%u base=%u\n", GetEleOrderSize(LoginOrder), Length, BaseI);
+		IMDiagF( "[SysLogin] ordsz=%u len=%u base=%u\n", GetEleOrderSize(LoginOrder), Length, BaseI);
 		for (midI = 0; midI < Length; midI++) {
 			CopyElementFunction(GetEleOrder(LoginOrder, BaseI + (midI << 1)), FirstSuperIndex);
 
@@ -2607,22 +2622,22 @@ namespace Q_A {
 				// 注册键并写入——缺失/损坏的对象直接跳过，不产生任何键记录。
 				bool Logged = false;
 				try {
-					fprintf(stderr, "[SysLogin] iter begin\n");
-					if (!SafeSI2Txt(FirstSuperIndex, FstreamAddress)) { fprintf(stderr,"[SysLogin] fail addr\n"); Element ExcX; throw ExcX; }
+					IMDiagF( "[SysLogin] iter begin\n");
+					if (!SafeSI2Txt(FirstSuperIndex, FstreamAddress)) { IMDiagF("[SysLogin] fail addr\n"); Element ExcX; throw ExcX; }
 
-					if (!SafeOpenFS(FstreamAddress, Fstream)) { fprintf(stderr,"[SysLogin] fail open\n"); Element ExcX; throw ExcX; }
-					if (!GetFstreamElement(Fstream).is_open()) { fprintf(stderr,"[SysLogin] fail isopen\n");
+					if (!SafeOpenFS(FstreamAddress, Fstream)) { IMDiagF("[SysLogin] fail open\n"); Element ExcX; throw ExcX; }
+					if (!GetFstreamElement(Fstream).is_open()) { IMDiagF("[SysLogin] fail isopen\n");
 						Element ExcElement;
 						throw ExcElement;
 					}
 
 					GetFstreamElement(Fstream).seekg(0, std::ios::cur);
 
-					if (!SafeReadObj(Fstream, IntentionalityObject)) { fprintf(stderr,"[SysLogin] fail read\n"); Element ExcX; throw ExcX; }
+					if (!SafeReadObj(Fstream, IntentionalityObject)) { IMDiagF("[SysLogin] fail read\n"); Element ExcX; throw ExcX; }
 
 					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
-					if (!SafeLoginEES(ParaOrder, Range)) { fprintf(stderr,"[SysLogin] fail login\n"); Element ExcX; throw ExcX; }
+					if (!SafeLoginEES(ParaOrder, Range)) { IMDiagF("[SysLogin] fail login\n"); Element ExcX; throw ExcX; }
 					Logged = true;
 
 					SortElementEnvironmentSearcherFunction(EmptyElement, Range);
@@ -2630,8 +2645,8 @@ namespace Q_A {
 					GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
 					GetEleOrder(ParaOrder, 1) |= FirstSuperIndex;
 					GetEleOrder(ParaOrder, 2) &= IntentionalityObject;
-					if (!SafePutEES(ParaOrder, Range)) { fprintf(stderr,"[SysLogin] fail put\n"); Element ExcX; throw ExcX; }
-					fprintf(stderr, "[SysLogin] put done\n");
+					if (!SafePutEES(ParaOrder, Range)) { IMDiagF("[SysLogin] fail put\n"); Element ExcX; throw ExcX; }
+					IMDiagF( "[SysLogin] put done\n");
 				}
 				catch (...) {
 					if (Logged) {
@@ -2660,10 +2675,10 @@ namespace Q_A {
 			}
 			
 			ReleaseElementFunction(EmptyElement, FirstSuperIndex);
-			fprintf(stderr, "[SysLogin] midI done\n");
+			IMDiagF( "[SysLogin] midI done\n");
 		}
 
-		fprintf(stderr, "[SysLogin] all done\n");
+		IMDiagF( "[SysLogin] all done\n");
 		ReleaseFstreamFunction(EmptyElement, Fstream);
 
 		return true;

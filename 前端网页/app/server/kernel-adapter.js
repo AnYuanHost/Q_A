@@ -17,13 +17,24 @@ const fs = require('fs');
 const path = require('path');
 
 const ledger = require('./ledger');
+const lanFlow = require('./lan-flow.js');
 
 const MODE = (process.env.KERNEL_MODE || 'mock').toLowerCase();
 const KERNEL_ENDPOINT = process.env.KERNEL_ENDPOINT || '';
 // service 模式：经 ServiceExchange 文件协议直连内核 Service_Base 插件
 // 协议见 .devin/skills/kernel-service-protocol/SKILL.md
-const serviceExchange = (MODE === 'service' || process.env.SERVICE_EXCHANGE_DIR)
-  ? require('./service-exchange') : null;
+// 启用规则：KERNEL_MODE=service / SERVICE_EXCHANGE_DIR 显式开启；
+// 未显式指定 kernel/mock 时，交换目录存在即自动启用（打包内直跑
+// node server\server.js 不再静默落到 mock）。KERNEL_MODE=mock 仍可
+// 强制关闭。
+const _explicitMode = process.env.KERNEL_MODE
+  ? MODE : null;
+const _svc = (_explicitMode === 'kernel' || _explicitMode === 'mock')
+  ? null : require('./service-exchange');
+const serviceExchange = (_svc && (MODE === 'service' ||
+  process.env.SERVICE_EXCHANGE_DIR ||
+  (_explicitMode === null && fs.existsSync(_svc.exchangeDir()))))
+  ? _svc : null;
 
 // 项目根 = app/ 的上一级
 const ROOT = path.join(__dirname, '..', '..');
@@ -73,6 +84,21 @@ const KB_SNAP = { snap: null, at: 0, inflight: null };
 
 function invalidateKbSnap() { KB_SNAP.at = 0; }
 
+/** 手册《意向性对象手册.md》→ {si: desc}：`| SI | 名称 | 描述 |` 行；
+ *  描述前 `*` 为人工锁定标记（解析时剥除）。缺手册返回空 Map 不视为错误。 */
+function readManualDescs(dir) {
+  const m = new Map();
+  if (!dir) return m;
+  try {
+    const text = fs.readFileSync(path.join(KRS_DIR, dir, '意向性对象手册.md'), 'utf8');
+    for (const line of text.split('\n')) {
+      const r = /^\|\s*(\d+)\s*\|([^|]*)\|([^|]*)\|\s*$/.exec(line.trim());
+      if (r) m.set(Number(r[1]), String(r[3]).trim().replace(/^\*\s*/, ''));
+    }
+  } catch { /* 无手册 */ }
+  return m;
+}
+
 async function kbSnapshot() {
   if (KB_SNAP.snap && Date.now() - KB_SNAP.at < 60000) return KB_SNAP.snap;
   if (KB_SNAP.inflight) return KB_SNAP.inflight;
@@ -82,13 +108,27 @@ async function kbSnapshot() {
       const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
       const rows = (lr && lr.ok ? lr.payload : []);
       if (!rows.length) throw new Error('empty kbase.list');
+      // kbase.dirs：登记 SI → 库目录名（读手册用）；失败不阻断快照
+      const dirByEntry = new Map();
+      try {
+        const dr = await svc.call('kbase.dirs', {}, { timeoutMs: 8000 });
+        for (const d of (dr && dr.ok && dr.payload) || [])
+          if (d && d.entry != null && d.dir) dirByEntry.set(Number(d.entry), d.dir);
+      } catch { }
       const names = {};
+      const descs = {};   // 全库 SI → 手册描述（跨库 ghost 节点兜底显示）
       const bases = new Array(rows.length);
       // 分批并发：daemon 串行处理总量不变，并发只省客户端排队等待
       for (let i = 0; i < rows.length; i += 6) {
         await Promise.all(rows.slice(i, i + 6).map(async (b, j) => {
           const idx = i + j;
           const entries = [];
+          const dir = dirByEntry.get(Number(b.id)) ||
+            (Number(b.id) === 2 ? 'KRS_Base' : null);
+          if (dir && b.dir == null) b.dir = dir;
+          // 手册描述：无 ShowStream 的对象经手册描述兜底显示
+          const libDescs = readManualDescs(dir);
+          for (const [si, d] of libDescs) if (d && !descs[si]) descs[si] = d;
           if (b.mounted && b.context != null) {
             try {
               const r = await svc.call('kbase.objects', { context: Number(b.context) }, { timeoutMs: 12000 });
@@ -98,6 +138,7 @@ async function kbSnapshot() {
                   entries.push({
                     id: String(o.si), label: o.name || String(o.si),
                     name: o.name || null, si: o.si, kind: 'unit', sub: '意向性对象',
+                    desc: libDescs.get(Number(o.si)) || null,
                     path: `context:${b.context}`, size: o.size || 0, refs: o.refs || [],
                   });
                   if (o.name) names[String(o.si)] = o.name;
@@ -108,7 +149,7 @@ async function kbSnapshot() {
           bases[idx] = { row: b, entries };
         }));
       }
-      const snap = { bases, names, at: Date.now() };
+      const snap = { bases, names, descs, at: Date.now() };
       KB_SNAP.snap = snap; KB_SNAP.at = snap.at;
       return snap;
     } finally { KB_SNAP.inflight = null; }
@@ -241,9 +282,11 @@ function buildKnowledgeBases() {
   const KIND_ORDER = { units: 0, solution: 1, obsidian: 2, files: 3 };
   const bases = [];
   for (const [dirRel, fs_] of groups) {
+    // units 判定看"是否存在对象单元"（数值 SI 名单元或 merged.txt 合并存储），
+    // 不能用 every(.txt)——库目录的附属文件（意向性对象手册.md 等）会把整个库误判为 files
     const kind = /obsidian/i.test(dirRel) ? 'obsidian'
       : /krs_solution/i.test(dirRel) ? 'solution'
-      : fs_.every((x) => x.name.toLowerCase().endsWith('.txt')) ? 'units' : 'files';
+      : fs_.some((x) => /^\d+\.txt$/i.test(x.name) || x.name === 'merged.txt') ? 'units' : 'files';
     bases.push({
       id: (dirRel || 'krs-root').toLowerCase().replace(/[^a-z0-9一-龥]+/g, '-').replace(/^-+|-+$/g, '') || 'krs',
       name: dirRel ? dirRel.split('/').pop() : 'KRS（根目录）',
@@ -283,6 +326,16 @@ function inferUnitRefsFromBuf(buf, selfId, idset) {
  * （00ff→0x20000 自举空间，01ff→0x30000……）。ShowStream 质性 = 各空间的 +4 槽（低字恒为 4）。 */
 
 const gbk = new TextDecoder('gbk');
+const utf8s = new TextDecoder('utf-8', { fatal: true });
+const utf8l = new TextDecoder('utf-8');
+
+/** 质料/ShowStream 字节 → 文本：UTF-8 严格解码优先（前端经 kb.obj.put 写入的
+ *  就是 UTF-8），失败回落 GBK（内核落盘旧数据）。原先一律 GBK 解码导致 UTF-8
+ *  中文在详情/图谱里显示为「乱码」。 */
+function decodeText(b) {
+  if (!b || !b.length) return '';
+  try { return utf8s.decode(b); } catch { return gbk.decode(b); }
+}
 
 /** 紧凑超索引字节 → SI 数值；无法识别返回 null */
 function decodeSIBytes(b) {
@@ -291,8 +344,8 @@ function decodeSIBytes(b) {
   return null;
 }
 
-/** 元素流 → [{q: Buffer, m: Buffer}]，截断容忍 */
-function parseUnitPairs(buf) {
+/** 元素流 → 元素数组（[u32 长度][内容] 序列，截断容忍） */
+function splitElems(buf) {
   const elems = [];
   let off = 0;
   while (off + 4 <= buf.length) {
@@ -302,6 +355,12 @@ function parseUnitPairs(buf) {
     elems.push(buf.subarray(off, off + sz));
     off += sz;
   }
+  return elems;
+}
+
+/** 元素流 → [{q: Buffer, m: Buffer}]，截断容忍 */
+function parseUnitPairs(buf) {
+  const elems = splitElems(buf);
   if (elems.length < 3) return [];
   const count = elems[0].length === 4 ? elems[0].readUInt32LE(0) : 0;
   const pairs = [];
@@ -316,7 +375,7 @@ function unitShowName(buf) {
   for (const p of parseUnitPairs(buf)) {
     const qsi = decodeSIBytes(p.q);
     if (qsi !== null && (qsi & 0xffff) === 4) {
-      const t = gbk.decode(p.m).replace(/\0+$/, '').trim();
+      const t = decodeText(p.m).replace(/\0+$/, '').trim();
       return t || null;
     }
   }
@@ -343,7 +402,7 @@ function decodeMaterial(b, nameOf) {
   const si = decodeSIBytes(b);
   if (si !== null) return { type: 'si', si, name: nameOf(si) || null };
   if ([...b].every((x) => x === 0 || x >= 0x20)) {
-    const t = gbk.decode(b).replace(/\0+$/, '');
+    const t = decodeText(b).replace(/\0+$/, '');
     if (t.trim()) return { type: 'text', text: t };
   }
   return {
@@ -365,24 +424,54 @@ function parseUnitDetail(buf, nameOf) {
   });
 }
 
-/** 方案文件 → 归属知识库映射。
+/** 知识库目录直属的意向性对象 → 逐对象产出 {si, pairs}。
+ *  落盘两形态（与 tools/krs_ref_audit.py iter_objects 同构）：
+ *    <SI>.txt   —— 单对象元素流 [u32对数][{质性,质料}×n]
+ *    merged.txt —— 平铺元素流，对象块 = [对象SI 元素][u32对数][{质性,质料}×n]
+ *  此前只按单对象解析，merged 库中的档案/描述单元完全扫不到。 */
+function unitObjects(dirRel) {
+  const out = [];
+  for (const f of kbaseFiles(dirRel).filter((x) => x.name.endsWith('.txt'))) {
+    let buf;
+    try { buf = fs.readFileSync(path.join(KRS_DIR, f.rel)); } catch { continue; }
+    if (f.name === 'merged.txt') {
+      const elems = splitElems(buf);
+      let i = 0;
+      while (i + 1 < elems.length) {
+        const siElem = elems[i], cntElem = elems[i + 1];
+        if (cntElem.length !== 4 || siElem.length < 1 || siElem.length > 4) { i++; continue; }
+        const n = cntElem.readUInt32LE(0);
+        if (!n || n > 100000 || i + 2 + n * 2 > elems.length) { i++; continue; }
+        const pairs = [];
+        for (let k = 0; k < n * 2; k += 2) pairs.push({ q: elems[i + 2 + k], m: elems[i + 3 + k] });
+        out.push({ si: decodeSIBytes(siElem), pairs });
+        i += 2 + n * 2;
+      }
+    } else {
+      const si = Number(path.basename(f.name, '.txt'));
+      if (!Number.isFinite(si)) continue;
+      out.push({ si, pairs: parseUnitPairs(buf) });
+    }
+  }
+  return out;
+}
+
+/** 方案 stem（去扩展名小写）→ 归属知识库映射。
  *  归属由知识库单元自行声明：描述单元（"…脚本文件/参数表文件"）中
  *  质性低字 0xC（解决方案替换后参数信息，各空间同槽）的质料 = 方案文件路径。 */
 function solutionOwnerMap() {
   return ttlCache('solOwners', () => {
-    const map = new Map(); // 文件名 -> {baseId, baseName, si, desc}
+    const map = new Map(); // stem小写 -> {baseId, baseName, si, via}
     for (const b of buildKnowledgeBases().filter((x) => x.kind === 'units')) {
-      for (const f of kbaseFiles(b.dirRel).filter((x) => x.name.endsWith('.txt'))) {
-        let buf;
-        try { buf = fs.readFileSync(path.join(KRS_DIR, f.rel)); } catch { continue; }
-        for (const p of parseUnitPairs(buf)) {
+      for (const o of unitObjects(b.dirRel)) {
+        for (const p of o.pairs) {
           const qsi = decodeSIBytes(p.q);
           if (qsi === null || (qsi & 0xffff) !== 0x0c) continue;
-          const txt = gbk.decode(p.m).replace(/\0+$/, '').trim();
+          const txt = decodeText(p.m).replace(/\0+$/, '').trim();
           if (!/\.(lan|pi|con)$/i.test(txt)) continue;
-          const fname = path.basename(txt.replace(/\\/g, '/'));
-          if (!map.has(fname)) {
-            map.set(fname, { baseId: b.id, baseName: b.name, si: Number(path.basename(f.name, '.txt')) });
+          const stem = path.basename(txt.replace(/\\/g, '/')).replace(/\.(lan|pi|con)$/i, '').toLowerCase();
+          if (stem && !map.has(stem)) {
+            map.set(stem, { baseId: b.id, baseName: b.name, si: o.si, via: 'descriptor' });
           }
         }
       }
@@ -393,29 +482,25 @@ function solutionOwnerMap() {
 
 /** 方案档案对象 → 归属知识库映射（权威：库字典（ISID）中实际加载的档案）。
  *  档案对象识别：含 SolutionInformationManager 质性槽（各库偏移+39，低字=0x27）；
- *  其 ShowStream（低字=4）质料为方案名 → <名>.lan/.pi 归属该库。 */
+ *  其 ShowStream（低字=4）质料为方案名 → 同名 stem 的方案归属该库。
+ *  键为 stem 小写：同名 .lan/.pi 共享一条归属，两文件不会分裂到不同库。 */
 function archiveOwnerMap() {
   return ttlCache('solArchives', () => {
-    const map = new Map(); // 文件名 -> {baseId, baseName, si, desc}
+    const map = new Map(); // stem小写 -> {baseId, baseName, si, via}
     for (const b of buildKnowledgeBases().filter((x) => x.kind === 'units')) {
-      for (const f of kbaseFiles(b.dirRel).filter((x) => x.name.endsWith('.txt'))) {
-        let buf;
-        try { buf = fs.readFileSync(path.join(KRS_DIR, f.rel)); } catch { continue; }
+      for (const o of unitObjects(b.dirRel)) {
         let isArchive = false, name = null;
-        for (const p of parseUnitPairs(buf)) {
+        for (const p of o.pairs) {
           const qsi = decodeSIBytes(p.q);
           if (qsi === null) continue;
           const low = qsi & 0xffff;
           if (low === 0x27) isArchive = true;                     // SolutionInformationManager
-          else if (low === 4) name = gbk.decode(p.m).replace(/\0+$/, '').trim() || name; // ShowStream
+          else if (low === 4) name = decodeText(p.m).replace(/\0+$/, '').trim() || name; // ShowStream
         }
         if (!isArchive || !name) continue;
-        const si = Number(path.basename(f.name, '.txt'));
-        for (const ext of ['.lan', '.pi']) {
-          const fn = name + ext;
-          if (!map.has(fn)) {
-            map.set(fn, { baseId: b.id, baseName: b.name, si, desc: 'solution-archive' });
-          }
+        const key = name.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, { baseId: b.id, baseName: b.name, si: o.si, via: 'archive' });
         }
       }
     }
@@ -598,7 +683,12 @@ const adapter = {
       const e = new Error('service 模式未启用：set KERNEL_MODE=service 或 SERVICE_EXCHANGE_DIR');
       e.code = 503; throw e;
     }
-    const r = await serviceExchange.call(op, params || {});
+    // kbase.object 的 bytes 质料须零损失：raw 模式取回 Buffer 再转 base64
+    const r = await serviceExchange.call(op, params || {},
+      op === 'kbase.object' ? { raw: true } : {});
+    if (r && op === 'kbase.object' && r.payload) {
+      r.payload = require('./service-exchange').kbaseObjectToWire(r.payload);
+    }
     // 写操作成功后使快照失效：下次查询重建拿新数据
     if (r && r.ok && /^(kb\.obj|assist\.|kbase\.merge|kbase\.unreg)/.test(op)) {
       invalidateKbSnap();
@@ -613,13 +703,19 @@ const adapter = {
       // ping 有 5~15s 间歇延迟：超时只降级为 kernelAlive=false，
       // 不让整个 /status 失败（否则仪表盘报加载失败+误标断连，
       // 而 inspect 等其他 op 明明在工作）。
+      // 内核初始化（~15-40s）期间 daemon 进程已活但不认领请求，
+      // 此时 ping 必然打满超时——压到 4s 并借进程存活区分
+      // 「初始化中/忙」与「真离线」，首屏不再干等 12s。
       let kernelAlive = false, kernelReply = null;
       try {
-        const r = await serviceExchange.call('service.ping', {}, { timeoutMs: 12000 });
+        const r = await serviceExchange.call('service.ping', {}, { timeoutMs: 4000 });
         kernelAlive = !!r.ok;
         kernelReply = r.payload;
       } catch (e) {
         kernelReply = String((e && e.message) || e);
+        if (!kernelAlive && serviceExchange.main.daemonRunning()) {
+          kernelReply = 'daemon 存活但未应答（内核初始化中或忙）：' + kernelReply;
+        }
       }
       const units = listTxtUnits();
       return {
@@ -694,11 +790,197 @@ const adapter = {
         // 归属：库字典中加载的档案对象（ISID 收录的 Solution Archive）优先；
         // 次为描述单元登记（+0xC 脚本源地址对象）。未载入任何库字典的方案
         // （如孤儿脚本）base=null → 归入"未登记归属"，不再按 .pi 空间猜测。
-        item.base = archives.get(f.name) || owners.get(f.name) || null;
+        // 按 stem（去扩展名小写）查找：同名 .lan/.pi 共享同一归属。
+        const stemKey = f.name.replace(/\.(lan|pi)$/i, '').toLowerCase();
+        item.base = archives.get(stemKey) || owners.get(stemKey) || null;
         out.push(item);
       }
       return out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));
     });
+  },
+
+  /**
+   * 全部解决方案视图演示数据：每方案一份问答流图 + 启发性父节点替换关系。
+   *  - parentSigs：图1（graphs[0]）节点的签名集；空数组 = 图1为空（顶层方案）。
+   *  - 签名 = 映射名|域结构|值域结构——跳过参数名，只比对参数树结构：
+   *    裸参数名→'*'；'(a b c)'→'(N)'按顶层元素计数；
+   *    'EmptyElement'与'SuperIndex <n>'为字面量/引用键，保留原值。
+   *  - edges：父方案实现图中 **Pending/Untractable 挂起占位节点**（启发性
+   *    父任务槽）结构签名命中子方案图1签名 → from→to 一条有向边；
+   *    同一 (from,to) 只出一条，nodes 记录全部命中节点名。
+   *    （占位状态域限 Pending/Untractable 是防塌缩误连：裸名归一后
+   *    CopyElement|*|* 之类 TraUntractable 工作节点不会误入匹配。）
+   *  - 每条边附 check：被指向方案前置图与发起方案后置图匹配部分的
+   *    诱导子图同构校验（映射名+参数数量结构一致、两侧状态均在
+   *    Pending/Untractable 范围）→ {ok, problems, matched}。
+   */
+  async listSolutionGraphs() {
+    if (adapter.mode === 'kernel') return kernelCall('/api/v1/solutions/graphs');
+    const sols = await adapter.listSolutions();
+    // 参数树结构签名：名→'*'，序组→'(N)'（顶层元素计数），字面量保留
+    const sigStruct = (s) => {
+      const t = String(s || '').trim();
+      if (t === 'EmptyElement') return 'EmptyElement';
+      const si = /^SuperIndex\s+(\d+)/.exec(t);
+      if (si) return 'SI' + si[1];
+      if (t.startsWith('(') && t.endsWith(')')) {
+        const inner = t.slice(1, -1).trim();
+        let cnt = 0, depth = 0;
+        for (const w of inner.split(/\s+/)) {
+          if (!w) continue;
+          if (depth === 0) cnt++;
+          depth += (w.match(/\(/g) || []).length - (w.match(/\)/g) || []).length;
+        }
+        return '(' + cnt + ')';
+      }
+      return t ? '*' : '';
+    };
+    const sig = (n) => `${n.label}|${sigStruct(n.domain)}|${sigStruct(n.range)}`;
+
+    // ① 同名 .lan+.pi 归并（与前端 stems 归并同口径）
+    const stems = new Map();
+    for (const s of sols) {
+      const m = /^(.*)\.(lan|pi)$/i.exec(s.file);
+      const stem = m ? m[1] : s.file;
+      const ext = m ? m[2].toLowerCase() : '';
+      if (!stems.has(stem)) stems.set(stem, { stem, dir: s.dir, base: null, lan: false, pi: false, g: null });
+      const it = stems.get(stem);
+      if (ext === 'lan') { it.lan = true; it.lanSrc = s.source; }
+      else if (ext === 'pi') it.pi = true;
+      if (!it.base && s.base) it.base = s.base;
+    }
+
+    // ② 逐方案解析问答流图，提取图1签名与实现图签名集
+    // 自指签名走 token 级精确比对（映射名+参数名全同）——实现图节点与图1
+    // 占位节点逐字相同才算"自问自答"（如首节点抢拷贝惯例 CopyElement
+    // SvcPackage→PkgCopy 与图1 Pending 占位全同）。结构签名会把参数名归一，
+    // 必须留在 Pending 限定的跨方案边里，否则全部服务方案互指塌缩。
+    const tok = (s) => (String(s || '').match(/[^\s()]+/g) || []).join(',');
+    const sigTok = (n) => `${n.label}|${tok(n.domain)}|${tok(n.range)}`;
+    const items = [];
+    for (const it of stems.values()) {
+      it.parentSigs = [];
+      it.ownSigs = new Set();
+      it.selfRef = false;
+      if (it.lan && it.lanSrc != null) {
+        try {
+          const g = lanFlow.build(it.lanSrc);
+          it.g = { nodes: g.nodes, edges: g.edges, graphs: g.graphs };
+          const byId = new Map(g.nodes.map((n) => [n.id, n]));
+          const nodeIdsOf = (gr) => gr.layers.reduce((a, l) => a.concat(l), []);
+          const g0 = g.graphs[0];
+          const pToks = new Set();
+          if (g0) for (const id of nodeIdsOf(g0)) {
+            const n = byId.get(id);
+            if (n) { it.parentSigs.push(sig(n)); pToks.add(sigTok(n)); }
+          }
+          for (const gr of g.graphs.slice(1)) for (const id of nodeIdsOf(gr)) {
+            const n = byId.get(id);
+            if (!n) continue;
+            // 自问自答：实现图中命中自身图1问题的节点 = 自指（在框上画自指
+            // 曲线，不算向其他方案提出的问题）——不计入承载集，杜绝兄弟
+            // 互指成环。与状态无关：占位节点的实现侧复写常为 Tractable。
+            if (pToks.has(sigTok(n))) { it.selfRef = true; continue; }
+            // 挂起占位槽状态域为 Pending/Untractable——T 系列静态占位用
+            // Untractable 声明，仅限 Pending 会漏掉全部真实指向边。
+            if (n.state === 'Pending' || n.state === 'Untractable') it.ownSigs.add(sig(n));
+          }
+        } catch { /* 解析失败按无图处理 */ }
+      }
+      items.push(it);
+    }
+
+    // ③ 替换关系匹配：子的图1签名 ∈ 父的实现图签名集（排除自身）
+    const edgeMap = new Map(); // "from|to" -> {from,to,nodes:Set}
+    for (const c of items) {
+      if (!c.parentSigs.length) continue;
+      const cs = new Set(c.parentSigs);
+      for (const p of items) {
+        if (p === c || !p.ownSigs.size) continue;
+        const hits = [...cs].filter((s) => p.ownSigs.has(s));
+        if (!hits.length) continue;
+        const key = p.stem + '|' + c.stem;
+        if (!edgeMap.has(key)) edgeMap.set(key, { from: p.stem, to: c.stem, nodes: new Set() });
+        for (const h of hits) edgeMap.get(key).nodes.add(h.split('|')[0]);
+      }
+    }
+    const edges = [...edgeMap.values()].map((e) => ({ from: e.from, to: e.to, nodes: [...e.nodes] }));
+
+    // ④ 指向一致性校验：被指向方案（to）的前置图（graphs[0]）必须与
+    //    发起方案（from）后置图（graphs[1:]）中的匹配部分诱导同构——
+    //    逐节点映射名相同、参数结构一致（只看参数数量不看名），且两侧
+    //    节点状态都在 Pending/Untractable 范围内（状态本身不要求相等）。
+    //    失配边照样返回，由前端标红提示，便于发现声明级不一致。
+    const MATCH_STATES = new Set(['Pending', 'Untractable']);
+    const idsOf = (gr) => gr.layers.reduce((a, l) => a.concat(l), []);
+    const checkMatch = (p, c) => {
+      if (!p.g || !c.g) return { ok: false, problems: ['缺少流图数据'] };
+      const cById = new Map(c.g.nodes.map((n) => [n.id, n]));
+      const g0 = c.g.graphs[0];
+      const cIds = g0 ? idsOf(g0) : [];
+      if (!cIds.length) return { ok: true, problems: [] };
+      const cNodes = cIds.map((id) => cById.get(id)).filter(Boolean);
+      const pPostIds = new Set();
+      for (const gr of p.g.graphs.slice(1)) for (const id of idsOf(gr)) pPostIds.add(id);
+      const pNodes = p.g.nodes.filter((n) => pPostIds.has(n.id));
+      // 候选：映射名 + 参数结构一致（sig 已编码二者）
+      const cands = cNodes.map((cn) => pNodes.filter((pn) => sig(cn) === sig(pn)));
+      const missing = cNodes.filter((cn, i) => !cands[i].length);
+      if (missing.length) {
+        return {
+          ok: false,
+          problems: missing.map((n) => `${n.label}：后置图无映射名/参数数一致的对应节点`),
+        };
+      }
+      const cIn = new Set(cNodes.map((n) => n.id));
+      const cEdge = new Set();
+      for (const e of c.g.edges) if (cIn.has(e.from) && cIn.has(e.to)) cEdge.add(e.from + '>' + e.to);
+      const pEdge = new Set(p.g.edges.map((e) => e.from + '>' + e.to));
+      const assign = new Array(cNodes.length).fill(null);
+      const used = new Set();
+      // 回溯求诱导子图同构；strict=true 时两侧状态都须在 Pending/Untractable 内。
+      // 状态违规对先收集进 viols，成功路径上的违例即诊断。
+      const bt = (i, strict, viols) => {
+        if (i === cNodes.length) return true;
+        const cn = cNodes[i];
+        for (const pn of cands[i]) {
+          if (used.has(pn.id)) continue;
+          const stBad = !MATCH_STATES.has(cn.state) || !MATCH_STATES.has(pn.state);
+          if (strict && stBad) continue;
+          let fit = cEdge.has(cn.id + '>' + cn.id) === pEdge.has(pn.id + '>' + pn.id);
+          for (let j = 0; fit && j < i; j++) {
+            const pj = assign[j];
+            if (cEdge.has(cn.id + '>' + cNodes[j].id) !== pEdge.has(pn.id + '>' + pj.id) ||
+                cEdge.has(cNodes[j].id + '>' + cn.id) !== pEdge.has(pj.id + '>' + pn.id)) fit = false;
+          }
+          if (!fit) continue;
+          assign[i] = pn; used.add(pn.id);
+          if (stBad) viols.push(`${cn.label}(${cn.state || '—'}↔${pn.state || '—'})`);
+          if (bt(i + 1, strict, viols)) return true;
+          if (stBad) viols.pop();
+          used.delete(pn.id); assign[i] = null;
+        }
+        return false;
+      };
+      const matched = () => assign.map((pn) => pn && pn.label);
+      if (bt(0, true, [])) return { ok: true, problems: [], matched: matched() };
+      const viols = [];
+      if (bt(0, false, viols)) {
+        return {
+          ok: false, matched: matched(),
+          problems: viols.length
+            ? viols.map((v) => `状态越界（须 Pending/Untractable）：${v}`)
+            : ['状态越界（须 Pending/Untractable）'],
+        };
+      }
+      return { ok: false, problems: ['图结构不一致：对应节点齐但边结构不对应'] };
+    };
+    const byStem = new Map(items.map((it) => [it.stem, it]));
+    for (const e of edges) e.check = checkMatch(byStem.get(e.from), byStem.get(e.to));
+    for (const it of items) if (it.selfRef) it.selfRefCheck = checkMatch(it, it);
+
+    for (const it of items) { delete it.lanSrc; delete it.ownSigs; }
+    return { items, edges };
   },
 
   /* ---- 知识库（按目录分组 + 引用图） ---- */
@@ -748,6 +1030,7 @@ const adapter = {
           stats: { entries: entries.length, edges: entries.reduce((s2, x) => s2 + (x.refs || []).length, 0) },
           // 全库名表作 detail.names：跨库 ghost/序偶补名前端一次全拿，零请求
           names: s.names,
+          descs: s.descs,
           entries,
           source: 'kernel',
           mounted: row.mounted,
@@ -766,7 +1049,7 @@ const adapter = {
           id: String(row.id), name: row.name, kind: row.kind,
           path: `context:${row.context}`,
           stats: { entries: entries.length, edges: entries.reduce((s2, x) => s2 + (x.refs || []).length, 0) },
-          names: KB_SNAP.snap.names, entries,
+          names: KB_SNAP.snap.names, descs: KB_SNAP.snap.descs, entries,
           source: 'kernel', mounted: row.mounted, context: row.context,
           depends: row.depends || [], stale: true,
         };
@@ -1041,9 +1324,23 @@ const adapter = {
       }
     } catch { /* 快照未就绪走直读 */ }
     const svc = require('./service-exchange');
-    const r = await svc.call('kbase.object', { context: Number(context), si: Number(si) }, { timeoutMs: 10000 });
+    let ctx = Number(context);
+    // 跨库 ghost 详情：调用方常给本库 context，而 SI 目标在别的知识库——
+    // 先从快照按 si 定位真实所属语境再直读，定位失败保留原 context。
+    try {
+      const s = await kbSnapshot();
+      outer:
+      for (const b of s.bases) {
+        if (!b.row || b.row.context == null) continue;
+        for (const e of b.entries) {
+          if (e.si === Number(si)) { ctx = Number(b.row.context); break outer; }
+        }
+      }
+    } catch { /* 快照不可用 → 用原 context */ }
+    const r = await svc.call('kbase.object', { context: ctx, si: Number(si) },
+      { timeoutMs: 10000, raw: true });
     if (!r || !r.ok) { const e = new Error((r && r.err) || 'object_read_failed'); e.code = 502; throw e; }
-    return { source: 'kernel', ...r.payload };
+    return { source: 'kernel', ...svc.kbaseObjectToWire(r.payload) };
   },
 
   /* ---- E2 完整语义快照算子（semantic-snapshot.js，设计§7.5） ---- */

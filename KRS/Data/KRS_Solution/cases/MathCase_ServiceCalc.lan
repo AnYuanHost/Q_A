@@ -1,0 +1,108 @@
+{
+}
+{
+	UIntAdd
+	( OperandA OperandB )
+	OperandResult
+	Tractable
+
+	ServicePack
+	( TagUInt OperandResult )
+	PayPkg
+	TraUntractable
+
+	ServiceResponseMake
+	( OkTrue PayPkg EmptyElement )
+	RespOrder
+	TraUntractable
+
+	ServiceOrderItem
+	( RespOrder IdxOne )
+	PayPkg2
+	TraUntractable
+
+	ServiceOrderItem
+	( PayPkg2 IdxOne )
+	RoundVal
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairLbl
+	TraUntractable
+
+	CopyElement
+	TypeStr
+	TypeStrC1
+	TraUntractable
+
+	PutPairFirstElement
+	TypeStrC1
+	PairLbl
+	TraUntractable
+
+	CopyElement
+	LblText
+	LblTextC
+	TraUntractable
+
+	PutPairSecoundElement
+	LblTextC
+	PairLbl
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairRes
+	TraUntractable
+
+	CopyElement
+	TypeUInt
+	TypeUIntC
+	TraUntractable
+
+	PutPairFirstElement
+	TypeUIntC
+	PairRes
+	TraUntractable
+
+	CopyElement
+	RoundVal
+	RoundValC
+	TraUntractable
+
+	PutPairSecoundElement
+	RoundValC
+	PairRes
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	PairOrd
+	TraUntractable
+
+	CopyElement
+	TypeOrder
+	TypeOrderC
+	TraUntractable
+
+	PutPairFirstElement
+	TypeOrderC
+	PairOrd
+	TraUntractable
+
+	CopyElement
+	RespOrder
+	RespOrderC
+	TraUntractable
+
+	PutPairSecoundElement
+	RespOrderC
+	PairOrd
+	TraUntractable
+
+	WorkshopDebugOutput
+	( PairLbl PairRes PairOrd )
+	DbgOut
+	TraUntractable
+}

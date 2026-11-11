@@ -133,12 +133,15 @@
     <ClInclude Include="h.cpp\Expression_Base.h" />
     <ClInclude Include="h.cpp\Linear_Algebra.h" />
     <ClInclude Include="h.cpp\Math_Base.h" />
+    <ClInclude Include="h.cpp\MathKRSData.h" />
+    <ClInclude Include="h.cpp\MathIntentionalitySuperIndex.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Expression_Base.cpp" />
     <ClCompile Include="h.cpp\Linear_Algebra.cpp" />
     <ClCompile Include="h.cpp\Math_Base.cpp" />
     <ClCompile Include="h.cpp\Set_Base.cpp" />
+    <ClCompile Include="h.cpp\MathKRSData.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

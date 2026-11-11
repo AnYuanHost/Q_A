@@ -66,19 +66,28 @@
     _mapSet = new Set(arr.map((x) => x.name));
     return _mapSet;
   }
-  // .lan PLAIN 行首词 = 映射名候选（跳过状态行/括号行/注释）
-  const NODE_STATES = ['Stable','TraStable','Untractable','TraUntractable'];
+  // 映射名候选 = 解析树中各节点的首段。域名/值域/状态行不是映射，
+  // 逐行扫描会把它们顺延错判为映射名，必须走解析器定位（与 lint-plus 同口径）
   function mapCalls(src) {
     const out = [];
+    if (window.LanToolkit && LanToolkit.parse) {
+      const push = (n) => {
+        const name = String(n.segments[0] || '').trim();
+        if (name) out.push({ name, line: n.startLine });
+      };
+      for (const g of LanToolkit.parse(src).graphs) {
+        g.nodes.forEach(push);
+        for (const par of g.parallels) par.nodes.forEach(push);
+      }
+      return out;
+    }
+    // 兜底：解析器未加载时的朴素行扫描（状态行按 skill §4 合法关键字排除）
+    const NODE_STATES = ['Tractable', 'Pending', 'Untractable', 'TraUntractable'];
     String(src).split(/\r?\n/).forEach((raw, i) => {
       const t = raw.trim();
       if (!t || t.startsWith('//') || t.startsWith('#')) return;
       if (/^[\[\]{}()]+$/.test(t.replace(/\s+/g, ''))) return;
       if (NODE_STATES.includes(t)) return;
-      if (window.LanToolkit && LanToolkit.classifyLine) {
-        const k = LanToolkit.classifyLine(raw).kind;
-        if (k !== 'plain' && k !== 0 && k !== undefined && k !== null && String(k).toLowerCase() !== 'plain') return;
-      }
       out.push({ name: t.split(/\s+/)[0], line: i + 1 });
     });
     return out;

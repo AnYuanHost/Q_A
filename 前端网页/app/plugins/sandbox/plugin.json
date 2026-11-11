@@ -15,6 +15,13 @@
       { "id": "destroy", "title": "销毁沙盒" },
       { "id": "applyDraft", "title": "试提交" },
       { "id": "run", "title": "模拟运行" },
+      { "id": "load", "title": "调试载入" },
+      { "id": "step", "title": "调试步进" },
+      { "id": "vars", "title": "变量转储" },
+      { "id": "exit", "title": "退出调试" },
+      { "id": "inspireStart", "title": "启动启发循环" },
+      { "id": "taskRegister", "title": "注册任务解法" },
+      { "id": "taskPost", "title": "投递启发任务" },
       { "id": "inspect", "title": "沙盒状态" },
       { "id": "log", "title": "沙盒日志" }
     ],

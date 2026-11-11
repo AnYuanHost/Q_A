@@ -433,8 +433,18 @@ namespace Q_A {
     bool SolutionFactorySecoundNodeStateConstructFunction(Element& Domain, Element& Range)
     {
         using namespace QuestionNode_Struct;
+        using namespace QuestionNode_StateCode;
 
-        GetUIntElement(GetEleOrder(Range, MapActiveState)) = GetUIntElement(GetEleOrder(Domain, MapActiveState));
+        unsigned int State = GetUIntElement(GetEleOrder(Domain, MapActiveState));
+        // .lan 图2 启发性节点（Untractable）：实例化为
+        // QN_Untractable|QN_Inspire——先入不可行链，BackPushQuestionFlowMap
+        // 在全部图内前驱落定后晋升为 QN_Pending|QN_Inspire（保 0x100），
+        // 再由捕获-构建-替换原地展开为子任务链。保证子链读到的共享
+        // 语境项已被前驱 CopyElement 写入（防引用叶传播竞态）。
+        if ((State & 0x7) == QN_Untractable) {
+            State = QN_Untractable | QN_Inspire;
+        }
+        GetUIntElement(GetEleOrder(Range, MapActiveState)) = State;
 
 
         return true;

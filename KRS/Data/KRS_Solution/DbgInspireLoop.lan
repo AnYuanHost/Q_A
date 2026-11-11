@@ -1,0 +1,18 @@
+{
+}
+{
+	DbgCatchKeyedPending
+	( Engine DbgRoutes )
+	BCR
+	Tractable
+
+	ServiceRouteDomain
+	( BCR DbgRoutes Engine ACM )
+	BKDom
+	TraUntractable
+
+	BootstrapBuildKeyedSolution
+	BKDom
+	Produced
+	TraUntractable
+}

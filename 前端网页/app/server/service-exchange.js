@@ -117,7 +117,7 @@ function decodePkg(buf, pos) {
   }
 }
 
-function decodeResponse(buf) {
+function decodeResponse(buf, raw) {
   if (buf.length < 8) throw new Error('response too short');
   if (buf.readUInt32LE(0) !== MAGIC_RSP) throw new Error('bad response magic');
   if (buf.readUInt32LE(4) !== VERSION) throw new Error('bad response version');
@@ -128,7 +128,8 @@ function decodeResponse(buf) {
   return {
     seq: seqP.content,
     ok: okP.tag === T_BOOL ? okP.content : true,
-    payload: toJs(payP),
+    // raw=true：T_STREAM 保留 Buffer（二进制质料零损失），由调用方自行还原
+    payload: raw ? toJsRaw(payP) : toJs(payP),
     err: strip(errP.content) || '',
   };
 }
@@ -136,6 +137,48 @@ function decodeResponse(buf) {
 /** 序偶判定：Order[2]{名流, 值包} */
 function isPair(pkg) {
   return pkg.tag === T_ORDER && pkg.content.length === 2 && pkg.content[0].tag === T_STREAM;
+}
+
+/** toJs 的 raw 变体：T_STREAM 保留 Buffer 原值（kbase.object 等含二进制质料的 op 用）。
+ *  序偶键仍为 utf8 字符串。 */
+function toJsRaw(pkg) {
+  switch (pkg.tag) {
+    case T_EMPTY: return null;
+    case T_BOOL: return pkg.content;
+    case T_UINT: return pkg.content;
+    case T_STREAM: return pkg.content;
+    case T_ORDER: {
+      const ch = pkg.content;
+      if (ch.length > 0 && ch.every(isPair)) {
+        const o = {};
+        for (const p of ch) o[p.content[0].content.toString('utf8').replace(/\0+$/, '')] = toJsRaw(p.content[1]);
+        return o;
+      }
+      return ch.map(toJsRaw);
+    }
+    default: return null;
+  }
+}
+
+/** kbase.object raw 载荷 → 线上 JSON 契约：{si,name,size,pairs:[{q,m:{t,v}}]}
+ *  name/t 为 utf8 文本；bytes 质料 v 转 base64（前端 slotText 走 atob 还原原始字节，
+ *  再按 UTF-8/GBK 自判显示——旧路径 toJs 把二进制直接 utf8-mangle，前端全量显示
+ *  「质料信息非标准格式」/乱码的根因）。 */
+function kbaseObjectToWire(p) {
+  if (!p || typeof p !== 'object') return p;
+  const s = (x) => Buffer.isBuffer(x) ? x.toString('utf8').replace(/\0+$/, '') : x;
+  p.name = s(p.name);
+  const pairs = Array.isArray(p.pairs) ? p.pairs : [];
+  for (const pr of pairs) {
+    if (!pr || typeof pr !== 'object' || !pr.m || typeof pr.m !== 'object') continue;
+    pr.m.t = s(pr.m.t);
+    if (Buffer.isBuffer(pr.m.v)) {
+      pr.m.v = pr.m.t === 'bytes'
+        ? pr.m.v.toString('base64')
+        : pr.m.v.toString('utf8').replace(/\0+$/, '');
+    }
+  }
+  return p;
 }
 
 /** 类型包 → JS 值：全部子项为序偶的序还原为对象（协议的对象编码约定），其余序还原为数组 */
@@ -164,22 +207,66 @@ function toJs(pkg) {
  *   沙盒    —— 进程级副本（app/data/sandbox/<id>/ 同构布局），由 sandbox 插件 createClient 创建
  * daemon 按 exe 绝对路径区分，多实例可并存、互不认领对方交换目录。 */
 
-/** 列出在跑的 Service_Base.exe：[{pid, path}] */
+/** 列出在跑的 Service_Base.exe：[{pid, path}]。
+ *  每次调用要同步起 powershell 进程枚举（实测 ~300-800ms）——模块级短缓存
+ *  供全部 client 共享；spawn/stop 后 invalidateDaemonList() 主动失效。 */
+let _daemonListCache = { at: 0, list: [] };
+const DAEMON_LIST_TTL_MS = 800;
+function invalidateDaemonList() { _daemonListCache.at = 0; }
+
+/** 本进程拉起的 daemon：exePath.toLowerCase() -> Set<pid>。
+ *  已知 pid 用 kill(pid,0) 探活（微秒级），免每次 PowerShell 进程枚举；
+ *  仅当无存活已知 pid 时才回退到 listDaemons 全量枚举（外来 daemon 兜底）。 */
+const _knownDaemonPids = new Map();
+/* 每 exePath 的全量枚举节流：已知 pid 存活时 30s 内不重复起 powershell。
+ * 模块级（非 client 闭包）——svcFor 每次新建 client 也共享节流。 */
+const _lastEnumAt = new Map();
+const ENUM_INTERVAL_MS = 30000;
+/* exePath.toLowerCase() -> 外部 daemon 最早启动时刻（unix ms）。
+ * spawnedAt 只覆盖本进程拉起的实例；外部 daemon 的启动宽限靠它补。 */
+const _exeStartMs = new Map();
+function noteDaemonPid(exePath, pid) {
+  const k = String(exePath).toLowerCase();
+  if (!_knownDaemonPids.has(k)) _knownDaemonPids.set(k, new Set());
+  _knownDaemonPids.get(k).add(pid);
+}
+function _liveKnownPids(exePath) {
+  const set = _knownDaemonPids.get(String(exePath).toLowerCase());
+  if (!set) return [];
+  const out = [];
+  for (const p of set) {
+    try { process.kill(p, 0); out.push(p); }
+    catch (e) { if (e && e.code === 'EPERM') out.push(p); else set.delete(p); }
+  }
+  return out;
+}
+
 function listDaemons() {
+  if (Date.now() - _daemonListCache.at < DAEMON_LIST_TTL_MS) return _daemonListCache.list;
   try {
     // execFileSync 直接调 powershell（不经 cmd.exe，避免 $()/引号被 cmd 改写）。
     // OutputEncoding 切 UTF-8：进程路径含非 ASCII（前端网页）时按系统 GBK 输出
     // 会让 node utf8 解码乱码，路径比较失配 → daemonPids 漏报、stopDaemon 失效。
+    // 第三列带进程启动时间（.NET ticks）：外部拉起的 daemon（start-kernel.cmd
+    // 窗口）也纳入 60s 启动宽限——否则内核初始化期请求超时，hungStrikes
+    // 会误杀正在装载字典的健康 daemon 并重置初始化时钟。
     const out = require('child_process').execFileSync('powershell', ['-NoProfile', '-Command',
       "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
-      "Get-CimInstance Win32_Process -Filter \"Name='Service_Base.exe'\" | " +
-      "ForEach-Object { '{0}|{1}' -f $_.ProcessId, $_.ExecutablePath }"],
+      "Get-Process -Name Service_Base -ErrorAction SilentlyContinue | " +
+      "ForEach-Object { '{0}|{1}|{2}' -f $_.Id, $_.Path, $_.StartTime.Ticks }"],
     { encoding: 'utf8', windowsHide: true });
-    return out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
-      const i = l.indexOf('|');
-      return { pid: Number(l.slice(0, i)), path: l.slice(i + 1) };
+    const list = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+      const parts = l.split('|');
+      // ticks(ms since 0001) → unix ms
+      const ticks = Number(parts[2] || 0);
+      return {
+        pid: Number(parts[0]), path: parts[1] || '',
+        startMs: ticks ? Math.round((ticks - 621355968000000000) / 10000) : 0,
+      };
     });
-  } catch { return []; }
+    _daemonListCache = { at: Date.now(), list };
+    return list;
+  } catch { return _daemonListCache.list; }
 }
 
 function createClient(opts = {}) {
@@ -212,9 +299,24 @@ function createClient(opts = {}) {
   /** 交换目录两级上溯 = 布局根 → x64\Release\Service_Base.exe */
   const exePath = () => fixedExe || path.resolve(exchangeDir, '..', '..', 'x64', 'Release', 'Service_Base.exe');
 
+  /* 枚举发现的 pid 同样回填 _knownDaemonPids：否则外部拉起的 daemon
+   * （start-kernel.cmd 窗口）永远不在已知集里，daemonRunning 每次都
+   * 同步起 powershell 枚举（300-800ms 阻塞事件循环）——看门狗 8s、
+   * warmDbg 10s、/status、daemonAlive 层层叠加是页面卡顿主因。
+   * 已知 pid 存活时用 kill(0) 探活（µs）；兜底每 30s 枚举一次，
+   * 保留外来 daemon/双 daemon 竞争的发现能力。 */
   function daemonPids() {
-    const want = exePath().toLowerCase();
-    return listDaemons().filter((d) => d.path.toLowerCase() === want).map((d) => d.pid);
+    const want = exePath();
+    const known = _liveKnownPids(want);
+    const ek = want.toLowerCase();
+    if (known.length && Date.now() - (_lastEnumAt.get(ek) || 0) < ENUM_INTERVAL_MS) return known;
+    const foundD = listDaemons().filter((d) => d.path.toLowerCase() === ek);
+    _lastEnumAt.set(ek, Date.now());
+    const starts = foundD.map((d) => d.startMs).filter(Boolean);
+    if (starts.length) _exeStartMs.set(ek, Math.min(...starts));
+    const found = foundD.map((d) => d.pid);
+    for (const p of found) noteDaemonPid(want, p);
+    return found.length ? found : known;
   }
   const daemonRunning = () => daemonPids().length > 0;
   // 存活判定缓存：listDaemons 每次要起 powershell（~300ms），等待中的
@@ -247,6 +349,8 @@ function createClient(opts = {}) {
       const p = spawn(exe, spawnArgs, { cwd: path.dirname(exe), detached: true, stdio: 'ignore' });
       p.unref();
       spawnedAt = Date.now();
+      noteDaemonPid(exe, p.pid);
+      invalidateDaemonList();
       return true;
     } catch { return false; }
   }
@@ -257,6 +361,7 @@ function createClient(opts = {}) {
     for (const pid of pids) {
       try { process.kill(pid); } catch { /* 已退出 */ }
     }
+    invalidateDaemonList();
     return pids;
   }
 
@@ -271,6 +376,8 @@ function createClient(opts = {}) {
   let heavyInFlight = 0;
   let recycling = null;
   let spawnedAt = 0;   // 最近一次拉起时刻：内核初始化 ~15-40s，宽限期内不计僵死
+  /** daemon 最近启动时刻（本进程拉起 + 外部拉起取大者）——60s 启动宽限的统一口径 */
+  const bootedAt = () => Math.max(spawnedAt, _exeStartMs.get(exePath().toLowerCase()) || 0);
   let watchdog = null;
 
   /* 看门狗：daemon 崩溃若在"用户下一次请求"时才被发现，该请求要陪跑整个
@@ -281,12 +388,12 @@ function createClient(opts = {}) {
     watchdog = setInterval(async () => {
       try {
         if (!daemonRunning()) {
-          if (Date.now() - spawnedAt > 60000) ensureDaemon();
+          if (Date.now() - bootedAt() > 60000) ensureDaemon();
           return;
         }
         // 静默期主动探活：进程在跑≠在服务——挂死 daemon 先于用户请求被回收。
         // 条件：过了启动宽限 + 无重 op 在飞 + 无回收进行中 + 近期无成功应答
-        if (Date.now() - spawnedAt <= 60000 || heavyInFlight > 0 || recycling) return;
+        if (Date.now() - bootedAt() <= 60000 || heavyInFlight > 0 || recycling) return;
         if (Date.now() - lastOkAt < intervalMs * 2) return;
         // 单 tick 内定罪：ping 超时且活动指纹静止 → 再探一次；
         // 连续两次静止（≈6-9s daemon 零活动）即回收，检测 ≤8s+~7s。
@@ -341,7 +448,7 @@ function createClient(opts = {}) {
     return recycling;
   }
 
-  async function requestOnce(op, params, timeout) {
+  async function requestOnce(op, params, timeout, raw) {
     const reqDir = path.join(exchangeDir, 'requests');
     const rspDir = path.join(exchangeDir, 'responses');
     fs.mkdirSync(reqDir, { recursive: true });
@@ -357,21 +464,24 @@ function createClient(opts = {}) {
     fs.renameSync(reqPath + '.tmp', reqPath);
 
     const deadline = Date.now() + timeout;
+    const startAt = Date.now();
     while (Date.now() < deadline) {
       if (fs.existsSync(rspPath)) {
         const buf = fs.readFileSync(rspPath);
         try { fs.unlinkSync(rspPath); } catch { }
         lastOkAt = Date.now();
-        return decodeResponse(buf);
+        return decodeResponse(buf, raw);
       }
-      // 进程已死 → 立即失败而非陪跑完整超时（死亡检测 5s+ → ~1s）
-      if (!daemonAlive()) {
+      // 进程已死 → 立即失败而非陪跑完整超时。首次探测推迟 ~2.5s：
+      // daemonAlive 要同步起 powershell（~300ms），快 op 不应为存活
+      // 探测付出一个往返级的尖刺延迟；慢 op 2.5s 后才需要死检测。
+      if (Date.now() - startAt > 2500 && !daemonAlive()) {
         try { fs.unlinkSync(reqPath); } catch { }
         const e = new Error(`daemon exited during ${op} (seq=${seq})`);
         e.code = 502;
         throw e;
       }
-      await new Promise(r => setTimeout(r, 50));
+      await new Promise(r => setTimeout(r, 10));
     }
     // 超时：尝试撤回尚未被认领的请求。若 daemon 已读入（ClaimRequestFile 先读再删），
     // 删除失败无副作用——daemon 完成后的孤儿 .rsp 由 gcStale 回收。
@@ -384,22 +494,23 @@ function createClient(opts = {}) {
   async function call(op, params = {}, callOpts = {}) {
     const timeout = callOpts.timeoutMs || timeoutMs;
     const heavy = timeout > 30000;
+    const raw = !!callOpts.raw;
     if (heavy) heavyInFlight++;
     try {
-      const r = await requestOnce(op, params, timeout);
+      const r = await requestOnce(op, params, timeout, raw);
       hungStrikes = 0;
       return r;
     } catch (e) {
       // 回收进行中 → 等回收完成后直接重试原请求，不各自陪跑超时
       if (recycling && await recycling) {
-        return await requestOnce(op, params, timeout);
+        return await requestOnce(op, params, timeout, raw);
       }
       if (daemonRunning()) {
         // daemon 在跑但不应答：累计僵死计数，达阈回收后原请求重试一次；
         // 拉起后 60s 为内核初始化宽限期——此时不认领属正常，不计僵死防误杀
-        if (!heavy && heavyInFlight === 0 && Date.now() - spawnedAt > 60000) hungStrikes++;
+        if (!heavy && heavyInFlight === 0 && Date.now() - bootedAt() > 60000) hungStrikes++;
         if (hungStrikes >= 3 && !callOpts.noSpawn && await recycleDaemon()) {
-          return await requestOnce(op, params, timeout);
+          return await requestOnce(op, params, timeout, raw);
         }
         throw e;
       }
@@ -409,7 +520,7 @@ function createClient(opts = {}) {
       let last = e;
       while (Date.now() < bootDeadline) {
         try {
-          return await requestOnce(op, params, Math.min(timeout, 3000));
+          return await requestOnce(op, params, Math.min(timeout, 3000), raw);
         } catch (e2) {
           last = e2;
           if (!daemonRunning()) break;   // 拉起的进程已退出 → 不再等
@@ -433,7 +544,7 @@ function createClient(opts = {}) {
       alive: daemonRunning(),
       hungStrikes,
       recycling: !!recycling,
-      spawnedAt, lastOkAt,
+      spawnedAt: bootedAt(), lastOkAt,
     };
   }
 
@@ -456,6 +567,6 @@ module.exports = {
   call: main.call,
   configure: main.configure,
   exchangeDir: () => main.exchangeDir,
-  main, createClient, listDaemons,
-  encodeRequest, decodeResponse, MAGIC_REQ, MAGIC_RSP,
+  main, createClient, listDaemons, invalidateDaemonList, noteDaemonPid,
+  encodeRequest, decodeResponse, kbaseObjectToWire, MAGIC_REQ, MAGIC_RSP,
 };

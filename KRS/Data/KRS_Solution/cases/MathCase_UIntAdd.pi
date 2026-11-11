@@ -1,0 +1,5 @@
+OperandA UInt 6 Unlimited Common
+OperandB UInt 7 Unlimited Common
+EmptyElement EmptyElement Null Unlimited Common
+Result1 String Result1 Unlimited Login
+Result2 String Result2 Unlimited Login

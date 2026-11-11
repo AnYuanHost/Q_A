@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
 #include<mutex>
+#include<Windows.h>
+#include<tlhelp32.h>
 
 namespace Q_A {
 	// 问答流图（QFM_Order/QFM_Parameter 及各链）的全局互斥：
@@ -8,12 +10,113 @@ namespace Q_A {
 	// ReadQuestionFlowMap 等返回的是页内视图，并发增删会使其悬空。
 	extern std::recursive_mutex QuestionFlowMapMutex;
 
+	// SEH（__except EXCEPTION_EXECUTE_HANDLER）会跳过 C++ 展开——
+	// AV 时 lock_guard 析构不运行，本线程对该递归锁的持锁深度
+	// 永久 +N：存活线程持锁不放 = 其它线程永远阻塞（沙盒冻结
+	// 实证指纹：daemon 零 CPU、请求堆积、进程只剩请求线程）。
+	// 在一切可能吞掉持锁期 AV 的 __except/线程退出路径调用：
+	// 排干本线程残余深度。native_handle() -> _Mtx_internal_imp_t*，
+	// _Thread_id/_Count 即持有者与递归深度（MSVC 14.x 布局）。
+	// 锁孤儿救援：持锁线程死亡（AV/异常退出）且未经过任何排水路径时，
+	// recursive_mutex 的 SRW 永占、所有等待者永久阻塞于 WaitOnAddress
+	// （wedge 实证×2：id=-1/count=1 半程持锁 + id=死线程/count=-2 死持锁，
+	// daemon 零 CPU、请求堆积、进程只剩请求线程）。
+	// 三种孤儿形态：
+	//   1) id=-1 && count!=0        —— 加锁半程死（count 写完 tid 未写）
+	//   2) id=死线程 && count!=0    —— 持锁期死亡未排水
+	//   3) srw!=0 && id=-1 && count==0 —— 最早半程死（SRW 已拿、簿记未写）
+	// 救援必须两次观测间隔复验（正常加锁瞬态同形但仅持续纳秒级），
+	// 然后 CAS 认领所有权、计数归一、走正常 unlock 释放 SRW。
+	inline bool RecursiveMutexOwnerAlive(long Tid)
+	{
+		HANDLE Snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+		if (Snap == INVALID_HANDLE_VALUE) return true;  // 判不出按活处理
+		THREADENTRY32 E; E.dwSize = sizeof(E);
+		DWORD Self = GetCurrentProcessId();
+		bool Alive = false;
+		if (Thread32First(Snap, &E)) {
+			do {
+				if (E.th32OwnerProcessID == Self &&
+					(long)E.th32ThreadID == Tid) { Alive = true; break; }
+			} while (Thread32Next(Snap, &E));
+		}
+		CloseHandle(Snap);
+		return Alive;
+	}
+
+	inline bool RecursiveMutexOrphanSuspect(_Mtx_internal_imp_t* M, long& Id)
+	{
+		Id = M->_Thread_id;
+		int Cnt = M->_Count;
+		void* Srw = M->_Critical_section._M_srw_lock;
+		// SRW 未持有则不存在阻塞，且绝不能对未持锁调
+		// unlock（对未持 SRWLOCK 释放是 UB，会写坏计数）。
+		if (Srw == nullptr) return false;
+		if (Id == -1) return Cnt != 0;
+		return Cnt != 0 && !RecursiveMutexOwnerAlive(Id);
+	}
+
+	inline bool RecursiveMutexRescueOrphan(std::recursive_mutex& Mtx)
+	{
+		try {
+			_Mtx_internal_imp_t* M = reinterpret_cast<_Mtx_internal_imp_t*>(&Mtx);
+			if (M == nullptr) return false;
+			long Id;
+			if (!RecursiveMutexOrphanSuspect(M, Id)) return false;
+			Sleep(40);
+			if (!RecursiveMutexOrphanSuspect(M, Id)) return false;
+			const long Tid = (long)GetCurrentThreadId();
+			if (Id == Tid) return false;
+			if (_InterlockedCompareExchange(&M->_Thread_id, Tid, Id) != Id)
+				return false;
+			// 认领成功：计数归一后按正常 unlock 路径释放 SRW。
+			M->_Count = 1;
+			Mtx.unlock();
+			return true;
+		}
+		catch (...) { return false; }
+	}
+	inline void RecursiveMutexDrainSelf(std::recursive_mutex& Mtx)
+	{
+		try {
+			_Mtx_internal_imp_t* M = reinterpret_cast<_Mtx_internal_imp_t*>(&Mtx);
+			if (M == nullptr) return;
+			const long Tid = (long)GetCurrentThreadId();
+			for (int i = 0; i < 512 && M->_Thread_id == Tid && M->_Count > 0; i++)
+				Mtx.unlock();
+			// 本线程若死于加锁半程，_id 未写入即为 -1：认领后排空，
+			// 避免 SRW 孤儿化永久堵死所有等待者。
+			RecursiveMutexRescueOrphan(Mtx);
+		}
+		catch (...) {}
+	}
+	inline void QuestionFlowMapDrainSelf() { RecursiveMutexDrainSelf(QuestionFlowMapMutex); }
+
+	inline bool QuestionFlowMapRescueOrphan() { return RecursiveMutexRescueOrphan(QuestionFlowMapMutex); }
+	// 本线程对锁的递归深度（让位路径用）：嵌套派单（CalcWaitItem
+	// 内联泵）下深度可 >1——单层 unlock 等于没放，等待窗内锁仍被占，
+	// 外部相位/请求饿死（零 CPU 冻结实证）。读 _Count 供"全释再重锁"。
+	inline unsigned int RecursiveMutexHoldDepth(std::recursive_mutex& Mtx)
+	{
+		try {
+			_Mtx_internal_imp_t* M = reinterpret_cast<_Mtx_internal_imp_t*>(&Mtx);
+			if (M == nullptr) return 0;
+			return (M->_Thread_id == (long)GetCurrentThreadId()) ?
+				(unsigned int)M->_Count : 0;
+		}
+		catch (...) { return 0; }
+	}
+	inline unsigned int QuestionFlowMapHoldDepth() { return RecursiveMutexHoldDepth(QuestionFlowMapMutex); }
+
 	// 在飞节点映射执行计数（按引擎元素缓冲地址分桶）：
 	// PD 线程派发的节点执行期间不在任何链上，链扫描无法感知——
 	// 收尾判定以 InFlight==1（仅自身）作为"无在飞工作"依据。
 	void QuestionFlowExecEnter(Element& Engine);
 	void QuestionFlowExecLeave(Element& Engine);
 	unsigned int QuestionFlowExecInFlight(Element& Engine);
+	extern volatile unsigned int PDZDefragStage;
+	extern volatile unsigned int PDZDefragMid;
+	extern volatile unsigned int PDZExpandCallerId;
 
 	// 静默栅：收尾开始后阻断业务节点的 PD 派发（白名单内的
 	// 基础设施/收尾图 map 仍放行）。与在飞计数共用引擎键空间。
@@ -110,6 +213,8 @@ namespace Q_A {
 
 	extern Map ReleaseQuestionNode;
 
+	bool DeepCopyElementFunction(Element& Src, Element& Dst);
+
 	bool RecursionCopyQuestionNodeTreeFunction(Element& Domain, Element& Range);
 
 	extern Map RecursionCopyQuestionNodeTree;
@@ -168,6 +273,8 @@ namespace Q_A {
 	extern Map NewQuestionFlowMap;
 
 	bool ExpandQuestionFlowMapFunction(Element& Domain, Element& Range);
+	// 启动体检清扫：清除历史遗留坏节点，返回清扫数。
+	unsigned int SweepQuestionFlowMapFunction(Element& QFM);
 
 	extern Map ExpandQuestionFlowMap;
 
@@ -186,6 +293,11 @@ namespace Q_A {
 	bool ReadQuestionFlowMapFunction(Element& Domain, Element& Range);
 
 	extern Map ReadQuestionFlowMap;
+
+	// 期二：SEH 安全节点读——描述符完好但 KeySpace 已野的槽位
+	// 连 ElementOrderSetTest/GetEleOrderSize 都会 AV，经此收敛。
+	bool SafeReadQuestionNodeState(Element& Nd, unsigned int& State);
+	bool SafeQuestionNodeField(Element& Nd, unsigned int Field, Element*& Out);
 
 	bool RemoveQuestionFlowMapNodeFunction(Element& Domain, Element& Range);
 

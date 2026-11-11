@@ -1,4 +1,5 @@
-﻿#include<excpt.h>
+﻿#include <cstdarg>
+#include<excpt.h>
 #include"SolutionBootstrap.h"
 #include"SolutionMatch.h"
 #include"SolutionMatchTest.h"
@@ -19,14 +20,225 @@
 #include"Language_IO/h.cpp/All_Language_IO.h"
 
 #include<cstdio>
+#include<cstdarg>
 #include<map>
+#include<vector>
+#include<deque>
 #include<crtdbg.h>
 #include<mutex>
 #include<thread>
 #include<chrono>
+#include<set>
+#include<Windows.h>
 
 namespace Q_A {
 
+
+	// 例行诊断开关：QA_DIAG=1 时输出 [BK]/[CT]/[PIQ]/[WD]/[RPL]/[CHN] 等
+	// 周期探针；崩溃/AV 指纹（fprintf 直写）不受控。
+	static void SvcDiagF(const char* Fmt, ...)
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			if (E) free(E);
+		}
+		if (!Dbg) return;
+		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A);
+	}
+
+	// BSDM 字典 SLM 查找由宿主注入
+	// （Bootstrap_Base.exe 是独立可执行，无 BSDM 实现；
+	// 直接 extern 会 LNK2001）。
+	typedef bool (*BSDMFindSLMFn)(Element&, Element&, Element&);
+	static BSDMFindSLMFn gBSDMFindSLM = nullptr;
+	void BootstrapSetBSDMFindSLM(BSDMFindSLMFn Fn) { gBSDMFindSLM = Fn; }
+	static bool SvcBSDMFindSLM(Element& A, Element& B, Element& C)
+	{
+		return gBSDMFindSLM != nullptr && gBSDMFindSLM(A, B, C);
+	}
+
+	static std::set<unsigned int>& HealDoneSet()
+	{
+		static std::set<unsigned int> S;
+		return S;
+	}
+	void BootstrapResetHealDone() { HealDoneSet().clear(); }
+
+	// 挂起构建短期去重：主通道/自愈通道已构建的挂起地址 → MI 指纹。
+	// 挂起在 SolutionReplace 的 RemoveNode 消费前仍留在 Pending 链上，
+	// 若不去重，每轮泵都会再次认领构建，产出多份同源解法实例并发写
+	// 同一共享 EES 槽（Answer 变垃圾值 / 重复表单）。
+	// 用 MI 指纹而非纯地址：挂起被消费后地址可被新挂起复用，MI 变了即放行；
+	// 地址不再出现在挂起链时由 BootstrapHealBuiltPrune 清理。
+	static std::mutex& HealBuiltMutex()
+	{
+		static std::mutex M;
+		return M;
+	}
+	static std::map<unsigned int, unsigned long long>& HealBuiltFp()
+	{
+		static std::map<unsigned int, unsigned long long> M;
+		return M;
+	}
+	static std::map<unsigned int, unsigned int>& HealSkipCnt()
+	{
+		static std::map<unsigned int, unsigned int> M;
+		return M;
+	}
+	static unsigned long long BootstrapMIFingerprint(Element& MI)
+	{
+		if (MI.KeySpace == nullptr) return 0;
+		unsigned long long H = 1469598103934665603ull ^ (unsigned long long)(unsigned int)MI.Size;
+		for (unsigned int i = 0; i < MI.Size && i < 32; i++) {
+			H ^= (unsigned long long)(unsigned char)MI.KeySpace[i];
+			H *= 1099511628211ull;
+		}
+		return H;
+	}
+	// 节点实例指纹：挂起被消费后 QFMap 地址会被新挂起复用，仅靠 MI 指纹
+	// 无法区分"旧挂起的记录"与"复用了同地址、同 MI 的新挂起"（会把新
+	// 挂起误判成已构建而永久跳过，链路卡死）。叠加节点自身存储指针与
+	// 前驱序尺寸，实例变了指纹即变。
+	static unsigned long long BootstrapNodeFingerprint(Element& Node)
+	{
+		using namespace QuestionNode_Struct;
+		unsigned long long H = BootstrapMIFingerprint(GetEleOrder(Node, MapInformation));
+		H ^= (unsigned long long)(size_t)Node.KeySpace;
+		H *= 1099511628211ull;
+		H ^= (unsigned long long)(unsigned int)Node.Size;
+		H *= 1099511628211ull;
+		try {
+			Element& Ante = GetEleOrder(Node, AntecedentQuestionOrder);
+			H ^= (unsigned long long)(size_t)Ante.KeySpace;
+			H *= 1099511628211ull;
+			H ^= (unsigned long long)(unsigned int)Ante.Size;
+		}
+		catch (...) {}
+		return H;
+	}
+	static void BootstrapHealBuiltNote(unsigned int A, Element& Node)
+	{
+		std::lock_guard<std::mutex> G(HealBuiltMutex());
+		HealBuiltFp()[A] = BootstrapNodeFingerprint(Node);
+		HealSkipCnt().erase(A);
+		fflush(stderr);
+	}
+	// 遗忘：新 Pending 节点落到某地址时，清掉该槽位的陈旧 heal 记录。
+	// 否则槽位复用 + 同模板指纹会让新挂起被误判"已构建"heal-skip，
+	// 任务被移除却从不构建（衍生任务链静默消失）。
+	static void BootstrapHealBuiltForget(unsigned int A)
+	{
+		std::lock_guard<std::mutex> G(HealBuiltMutex());
+		HealBuiltFp().erase(A);
+		HealSkipCnt().erase(A);
+		fflush(stderr);
+	}
+	// 跳过次数上限：挂起若因替换/消费失败长期滞留 Pending 链（解法已 GC
+	// 而 RemoveNode 未生效），无限跳过会把链路锁死。超限后强制重建一次，
+	// 让替换路径重新认领该挂起（正常消费场景远达不到上限）。
+	// 该挂起是否仍被一个未完成的解法持有（RemoveNode 含此地址、状态非 Done）。
+	// 指针/地址指纹在分配器复用下会误判，改用解法管理器里的真实引用判定：
+	// 只有"仍活着"的解法才允许跳过重建。
+	static bool BootstrapHasLiveSolutionFor(Element& Engine, unsigned int Addr)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace KRSSolutionManager_Struct;
+		using namespace Solution_Struct;
+		using namespace SolutionStateCode;
+		bool Found = false;
+		try {
+			if (GetEleOrderSize(Engine) <= KRSPDZ_SolutionManager) return false;
+			Element& Mgr = GetEleOrder(Engine, KRSPDZ_SolutionManager);
+			if (!ElementOrderSetTest(Mgr, ElementOrderSet) ||
+				GetEleOrderSize(Mgr) <= KRSSolutionParameter) return false;
+			Element& Prm = GetEleOrder(Mgr, KRSSolutionParameter);
+			if (!ElementOrderSetTest(Prm, ElementOrderSet) ||
+				GetEleOrderSize(Prm) <= KRSSolutionOrderEnd) return false;
+			unsigned int End = GetUIntElement(GetEleOrder(Prm, KRSSolutionOrderEnd));
+			Element U, Pair, Sol;
+			NewUIntElementFunction(EmptyElement, U);
+			NewOrderedPairFunction(EmptyElement, Pair);
+			for (unsigned int i = 0; i < End && !Found; i++) {
+				GetUIntElement(U) = i;
+				GetEleOrder(Pair, 0) |= U;
+				GetEleOrder(Pair, 1) |= Mgr;
+				try { ReadKRSSolutionManagerFunction(Pair, Sol); }
+				catch (...) { ZeroElementFunction(EmptyElement, Sol); }
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+				if (NullElementSetTest(Sol, NullElementSet)) {
+					ZeroElementFunction(EmptyElement, Sol);
+					continue;
+				}
+				unsigned int St = GetUIntElement(GetEleOrder(Sol, SolutionState));
+				if (St != Solution_Complate) {
+					Element& RN = GetEleOrder(Sol, Solution_RemoveNode);
+					if (ElementOrderSetTest(RN, ElementOrderSet)) {
+						for (unsigned int k = 0; k < GetEleOrderSize(RN); k++) {
+							Element& E = GetEleOrder(RN, k);
+							if (E.KeySpace != nullptr && E.Size == sizeof(unsigned int) &&
+								GetUIntElement(E) == Addr) { Found = true; break; }
+						}
+					}
+				}
+				ZeroElementFunction(EmptyElement, Sol);
+			}
+			ReleaseElementFunction(EmptyElement, Pair);
+			ReleaseElementFunction(EmptyElement, U);
+		}
+		catch (...) {}
+		return Found;
+	}
+	static bool BootstrapHealBuiltHit(Element& Engine, unsigned int A, Element& Node, bool CountSkip = false)
+	{
+		unsigned long long Fp = 0;
+		{
+			std::lock_guard<std::mutex> G(HealBuiltMutex());
+			std::map<unsigned int, unsigned long long>::iterator It = HealBuiltFp().find(A);
+			if (It == HealBuiltFp().end()) return false;
+			Fp = It->second;
+		}
+		if (Fp != BootstrapNodeFingerprint(Node)) {
+			std::lock_guard<std::mutex> G(HealBuiltMutex());
+			HealSkipCnt().erase(A);
+			return false;
+		}
+		// 指纹相符还要确认那条构建真的"还活着"：地址被新挂起复用时，
+		// 旧记录会让新挂起被永久跳过（链路卡死）。
+		if (!BootstrapHasLiveSolutionFor(Engine, A)) {
+			std::lock_guard<std::mutex> G(HealBuiltMutex());
+			HealSkipCnt().erase(A);
+			HealBuiltFp().erase(A);
+			return false;
+		}
+		if (CountSkip) {
+			std::lock_guard<std::mutex> G(HealBuiltMutex());
+			unsigned int& C = HealSkipCnt()[A];
+			C++;
+			if (C >= 12) {
+				fprintf(stderr, "[BK] heal-force a=%u n=%u\n", A, C);
+				fflush(stderr);
+				HealSkipCnt().erase(A);
+				HealBuiltFp().erase(A);
+				return false;
+			}
+		}
+		return true;
+	}
+	static void BootstrapHealBuiltPrune(const std::set<unsigned int>& Alive)
+	{
+		std::lock_guard<std::mutex> G(HealBuiltMutex());
+		for (std::map<unsigned int, unsigned long long>::iterator It = HealBuiltFp().begin();
+			It != HealBuiltFp().end(); ) {
+			if (Alive.count(It->first) == 0) {
+				HealSkipCnt().erase(It->first);
+				It = HealBuiltFp().erase(It);
+			}
+			else ++It;
+		}
+	}
 
 	/*
 
@@ -1021,7 +1233,10 @@ namespace Q_A {
 
 	Map SortBootstrapEmptyParentDictionaries(&NullElementSet, &BootstrapEmptyParentDictionaries, SortBootstrapEmptyParentDictionariesFunction);
 
-	// Domain = <SolutionSuperIndex, SolutionInformation>; AllowLoad defaults to true.
+	// Domain = <SolutionSuperIndex, SolutionInformation>; AllowLoad defaults to false —
+	// 条目登录即休眠（分支候选零命中起步）。恒通条目（引擎自驱动循环页）由
+	// 挂接方经 SetBootstrapEmptyParentAllowLoad 显式放行；分支候选由
+	// 筛选调控原语 FilterApplyAllowLoad 放行所选。
 	bool LoginBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
@@ -1070,7 +1285,7 @@ namespace Q_A {
 		NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
 			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_AllowLoad));
 		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_AllowLoad)) = true;
+			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_AllowLoad)) = false;
 
 		GetEleOrder(GetEleOrder(GetEleOrder(
 			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_SolutionInformation)
@@ -1158,6 +1373,26 @@ namespace Q_A {
 	}
 
 	Map SetBootstrapEmptyParentAllowLoad(&OrderedPairSet, &BootstrapEmptyParentDictionaries, SetBootstrapEmptyParentAllowLoadFunction);
+
+	// Domain = <Address, KeyInformation>; Range = BEPD。
+	// 键域声明：非空 KeyInformation 使条目仅命中 MapInformation 相等
+	// （为序则任一元素命中）的节点；空键域维持无条件兜底。
+	bool SetBootstrapEmptyParentKeyInformationFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+
+		Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(
+			Range, BEPD_Order), Address / PageSize), (Address % PageSize) * BEPD_OrderSize + BEPD_KeyInformation);
+		ReleaseElementFunction(EmptyElement, Slot);
+		CopyElementFunction(GetEleOrder(Domain, 1), Slot);
+
+		return true;
+	}
+
+	Map SetBootstrapEmptyParentKeyInformation(&OrderedPairSet, &BootstrapEmptyParentDictionaries, SetBootstrapEmptyParentKeyInformationFunction);
 
 	bool ReleaseBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range)
 	{
@@ -1513,6 +1748,97 @@ namespace Q_A {
 		return AimGroup != UINT_MAX;
 	}
 
+
+	// SEH 保护：深匹配/释放内部 0xC0000005 不能杀死节点线程——
+	// 捕获后跳过该字典条目（C++ Element 异常同样以 SEH 码穿过 __except）。
+	__declspec(noinline) static bool BMIReadNodeGuarded(Element& ParaPair, Element& Node)
+	{
+		__try {
+			ReadQuestionFlowMapFunction(ParaPair, Node);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool BMIPageInfoGuarded(Element& Dictionaries,
+		unsigned int& PageSize, unsigned int& End)
+	{
+		using namespace SolutionMatchInformationManagerDictionaries_Struct;
+		__try {
+			PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SMIMD_Parameter), SMIMD_PageSize));
+			End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SMIMD_Parameter), SMIMD_End));
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool BMIEntryValidGuarded(Element& SMIMD, unsigned int Address)
+	{
+		__try {
+			return SMIMDEntryValidTest(SMIMD, Address);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool BMIFetchSMIMGuarded(Element& Dictionaries,
+		unsigned int midI, unsigned int PageSize, Element& SMIM)
+	{
+		using namespace SolutionMatchInformationManagerDictionaries_Struct;
+		__try {
+			SMIM |= GetEleOrder(GetEleOrder(GetEleOrder(
+				Dictionaries, SMIMD_Order), midI / PageSize), (midI % PageSize) * SMIMD_OrderSize + SMIMD_Manager);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool BMITestSMIMGuarded(Element& SMIM)
+	{
+		__try {
+			return SolutionMatchInformationManagerTest(SMIM, SolutionMatchInformationManager);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool BMIPFLGuarded(Element& NodeMI, Element& FirstSMIO,
+		unsigned int NodeAddress, Element& SMMAO)
+	{
+		__try {
+			return BootstrapConstructParentFirstLevel(NodeMI, FirstSMIO, NodeAddress, SMMAO);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool BMICallGuarded(
+		bool (*Fn)(Element&, Element&), Element& D, Element& R)
+	{
+		__try {
+			return Fn(D, R);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			return false;
+		}
+	}
+
 	// Append one element to an ElementOrder collector (grow by one slot).
 	static void BootstrapResultOrderPushBack(Element& NewEle, Element& Collector)
 	{
@@ -1561,6 +1887,26 @@ namespace Q_A {
 			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, BEPD_Parameter), BEPD_PageSize));
 			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, BEPD_Parameter), BEPD_End));
 
+			// 键域门控：读节点 MapInformation 一次——非空键域条目仅命中
+			// 与之相等（键域为序则任一元素命中）的节点；空键域无条件兜底。
+			Element NodeMI;
+			{
+				Element ParaPairMI, NodeMIHolder;
+				NewOrderedPairFunction(EmptyElement, ParaPairMI);
+				GetEleOrder(ParaPairMI, 0) |= GetEleOrder(Domain, BMID_NodeAddress);
+				GetEleOrder(ParaPairMI, 1) |= GetEleOrder(Domain, BMID_QuestionFlowMap);
+				try { ReadQuestionFlowMapFunction(ParaPairMI, NodeMIHolder); }
+				catch (...) { ZeroElementFunction(EmptyElement, NodeMIHolder); }
+				if (!NullElementSetTest(NodeMIHolder, NullElementSet)) {
+					CopyElementFunction(GetEleOrder(NodeMIHolder, MapInformation), NodeMI);
+				}
+				ZeroElementFunction(EmptyElement, NodeMIHolder);
+				ReleaseElementFunction(EmptyElement, ParaPairMI);
+			}
+			Element BoolMI, PairMI;
+			NewBoolElementFunction(EmptyElement, BoolMI);
+			NewOrderedPairFunction(EmptyElement, PairMI);
+
 			for (unsigned int midI = 0; midI < End; midI++) {
 				if (!BEPDEntryValidTest(Dictionaries, midI)) {
 					continue;
@@ -1568,6 +1914,34 @@ namespace Q_A {
 				if (!GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(
 					Dictionaries, BEPD_Order), midI / PageSize), (midI % PageSize) * BEPD_OrderSize + BEPD_AllowLoad))) {
 					continue;
+				}
+
+				Element& KeyInfo = GetEleOrder(GetEleOrder(GetEleOrder(
+					Dictionaries, BEPD_Order), midI / PageSize), (midI % PageSize) * BEPD_OrderSize + BEPD_KeyInformation);
+				bool Scoped = false;
+				if (!NullElementSetTest(KeyInfo, NullElementSet)) {
+					if (NullElementSetTest(NodeMI, NullElementSet)) {
+						continue;
+					}
+					bool Hit = false;
+					if (ElementOrderSetTest(KeyInfo, ElementOrderSet)) {
+						for (unsigned int midK = 0; midK < GetEleOrderSize(KeyInfo) && !Hit; midK++) {
+							GetEleOrder(PairMI, 0) |= NodeMI;
+							GetEleOrder(PairMI, 1) |= GetEleOrder(KeyInfo, midK);
+							ElementEqualFunction(PairMI, BoolMI);
+							Hit = GetBoolElement(BoolMI);
+						}
+					}
+					else {
+						GetEleOrder(PairMI, 0) |= NodeMI;
+						GetEleOrder(PairMI, 1) |= KeyInfo;
+						ElementEqualFunction(PairMI, BoolMI);
+						Hit = GetBoolElement(BoolMI);
+					}
+					if (!Hit) {
+						continue;
+					}
+					Scoped = true;
 				}
 
 				Element Result;
@@ -1584,9 +1958,14 @@ namespace Q_A {
 				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
 					Dictionaries, BEPD_Order), midI / PageSize), (midI % PageSize) * BEPD_OrderSize + BEPD_SolutionInformation),
 					GetEleOrder(Result, BMIR_MatchPackage));
+				NewBoolElementFunction(EmptyElement, GetEleOrder(Result, BMIR_KeyScoped));
+				GetBoolElement(GetEleOrder(Result, BMIR_KeyScoped)) = Scoped;
 
 				BootstrapResultOrderPushBack(Result, ResultOrder);
 			}
+			ReleaseElementFunction(EmptyElement, NodeMI);
+			ReleaseElementFunction(EmptyElement, BoolMI);
+			ReleaseElementFunction(EmptyElement, PairMI);
 		}
 		else if (SolutionMatchInformationManagerDictionariesTest(Dictionaries, SolutionMatchInformationManagerDictionaries)) {
 			Element ParaPair;
@@ -1597,36 +1976,37 @@ namespace Q_A {
 			Element Node;
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, BMID_NodeAddress);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, BMID_QuestionFlowMap);
-			ReadQuestionFlowMapFunction(ParaPair, Node);
+			bool NodeOk = BMIReadNodeGuarded(ParaPair, Node);
+			SvcDiagF("[BMI] node-read ok=%d\n", (int)NodeOk); fflush(stderr);
 
-			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SMIMD_Parameter), SMIMD_PageSize));
-			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SMIMD_Parameter), SMIMD_End));
-
+			unsigned int PageSize = 0, End = 0;
+			if (NodeOk && BMIPageInfoGuarded(Dictionaries, PageSize, End) && PageSize != 0) {
 			for (unsigned int midI = 0; midI < End; midI++) {
-				if (!SMIMDEntryValidTest(Dictionaries, midI)) {
+				if (!BMIEntryValidGuarded(Dictionaries, midI)) {
+					continue;
+				}
+				SvcDiagF("[BMI] e=%u\n", midI); fflush(stderr);
+
+				Element SMIM;
+				if (!BMIFetchSMIMGuarded(Dictionaries, midI, PageSize, SMIM)) {
+					SvcDiagF("[BMI] fetch-av e=%u\n", midI); fflush(stderr);
 					continue;
 				}
 
-				Element SMIM;
-				SMIM |= GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries, SMIMD_Order), midI / PageSize), (midI % PageSize) * SMIMD_OrderSize + SMIMD_Manager);
-
-				if (!SolutionMatchInformationManagerTest(SMIM, SolutionMatchInformationManager)) {
+				if (!BMITestSMIMGuarded(SMIM)) {
 					ZeroElementFunction(EmptyElement, SMIM);
 					continue;
 				}
 
 				Element FirstSMMAO;
-				bool Constructed = false;
-				try {
-					Constructed = BootstrapConstructParentFirstLevel(
-						GetEleOrder(Node, MapInformation),
-						GetEleOrder(SMIM, SMIM_FirstLevelInformation),
-						GetUIntElement(GetEleOrder(Domain, BMID_NodeAddress)),
-						FirstSMMAO);
-				}
-				catch (Element&) {
-					Constructed = false;
+				SvcDiagF("[BMI] pfl-pre e=%u\n", midI); fflush(stderr);
+				bool Constructed = BMIPFLGuarded(
+					GetEleOrder(Node, MapInformation),
+					GetEleOrder(SMIM, SMIM_FirstLevelInformation),
+					GetUIntElement(GetEleOrder(Domain, BMID_NodeAddress)),
+					FirstSMMAO);
+				SvcDiagF("[BMI] pfl-post e=%u c=%d\n", midI, (int)Constructed); fflush(stderr);
+				if (!Constructed) {
 					ZeroElementFunction(EmptyElement, FirstSMMAO);
 				}
 
@@ -1639,16 +2019,18 @@ namespace Q_A {
 					SetSolutionMatchFactoryFirstLevelFunction(FirstSMMAO, SMF);
 
 					bool MatchState = false;
-					try {
-						ConstructSolutionMatchFactoryResultFunction(EmptyElement, SMF);
-
+					SvcDiagF("[BMI] smfc-pre e=%u\n", midI); fflush(stderr);
+					if (BMICallGuarded(ConstructSolutionMatchFactoryResultFunction, EmptyElement, SMF)) {
+						SvcDiagF("[BMI] smfc-ok e=%u\n", midI); fflush(stderr);
 						Element BoolElement;
 						NewBoolElementFunction(EmptyElement, BoolElement);
-						SolutionMatchFactoryMainFunction(SMF, BoolElement);
-						MatchState = GetBoolElement(BoolElement);
+						if (BMICallGuarded(SolutionMatchFactoryMainFunction, SMF, BoolElement)) {
+							MatchState = GetBoolElement(BoolElement);
+						}
+						SvcDiagF("[BMI] smfm-post e=%u m=%d\n", midI, (int)MatchState); fflush(stderr);
 					}
-					catch (Element&) {
-						MatchState = false;
+					else {
+						SvcDiagF("[BMI] smfc-av e=%u\n", midI); fflush(stderr);
 					}
 
 					if (MatchState) {
@@ -1663,12 +2045,17 @@ namespace Q_A {
 						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
 							Dictionaries, SMIMD_Order), midI / PageSize), (midI % PageSize) * SMIMD_OrderSize + SMIMD_SuperIndex),
 							GetEleOrder(Result, BMIR_SolutionSuperIndex));
-						GetEleOrder(Result, BMIR_MatchPackage) &= GetEleOrder(SMF, SMF_Result);
+						// 直挂路径：SMIM 内嵌 SLM 直接作匹配包——SMRP 需经
+						// EES 读库装解法，沙盒对象读不可用；SLM 视图随字典存活。
+						GetEleOrder(Result, BMIR_MatchPackage) |= GetEleOrder(
+							GetEleOrder(SMF, SMF_MatchInformation), SMIM_SolutionManager);
+						BMICallGuarded(ReleaseSolutionMatchResultPackageFunction,
+							EmptyElement, GetEleOrder(SMF, SMF_Result));
 
 						BootstrapResultOrderPushBack(Result, ResultOrder);
 					}
 					else if (!NullElementSetTest(GetEleOrder(SMF, SMF_Result), NullElementSet)) {
-						ReleaseSolutionMatchResultPackageFunction(EmptyElement, GetEleOrder(SMF, SMF_Result));
+						BMICallGuarded(ReleaseSolutionMatchResultPackageFunction, EmptyElement, GetEleOrder(SMF, SMF_Result));
 					}
 
 					ZeroElementFunction(EmptyElement, GetEleOrder(SMF, SMF_QuestionFlowMap));
@@ -1677,9 +2064,10 @@ namespace Q_A {
 					ReleaseElementFunction(EmptyElement, SMF);
 				}
 
-				ReleaseSolutionMapMatchAddressOrderFunction(EmptyElement, FirstSMMAO);
+				BMICallGuarded(ReleaseSolutionMapMatchAddressOrderFunction, EmptyElement, FirstSMMAO);
 
 				ZeroElementFunction(EmptyElement, SMIM);
+			}
 			}
 
 			ZeroElementFunction(EmptyElement, Node);
@@ -2033,6 +2421,7 @@ namespace Q_A {
 	// （脚本侧只能经 EES 检索信息拿到引擎——内部取其 KRSPDZ_QuestionMap 槽）。
 	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range)
 	{
+		SvcDiagF( "[CT] enter dom=%zu\n", GetEleOrderSize(Domain)); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> ChainLock(QuestionFlowMapMutex);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
@@ -2079,10 +2468,71 @@ namespace Q_A {
 		// 从 Pending 链头扫描——挂起节点才是待替换的启发性任务。
 		FirstPendingQuestionFlowMapFunction(*QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
+			bool TargetNode = false;
+			SvcDiagF( "[CT] pending=%u\n", GetUIntElement(NodeAddress)); fflush(stderr);
 			GetEleOrder(ParaPair, 0) |= NodeAddress;
 			GetEleOrder(ParaPair, 1) |= *QFMap;
 			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
 
+			// Only posted placeholders (QN_Inspire|0x100) are
+			// catchable. Plain-Pending nodes are deployed solution
+			// entries awaiting pending-phase expand - catching them
+			// rebuilds the same task key endlessly.
+			{
+				Element PendN;
+				bool IsInspire = false;
+				GetEleOrder(ParaPair, 0) |= NodeAddress;
+				GetEleOrder(ParaPair, 1) |= *QFMap;
+				try { ReadQuestionFlowMapFunction(ParaPair, PendN); }
+				catch (...) { ZeroElementFunction(EmptyElement, PendN); }
+				if (!NullElementSetTest(PendN, NullElementSet)) {
+					try {
+						IsInspire = (GetUIntElement(GetEleOrder(PendN, MapActiveState)) & 0x107) == 0x103;
+					}
+					catch (...) { IsInspire = false; }
+				}
+				ZeroElementFunction(EmptyElement, PendN);
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				if (!IsInspire) {
+					GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
+					continue;
+				}
+			}
+
+			// Optional Domain[2]: capture only pending nodes whose
+			// MapInformation equals the requested key. This prevents
+			// probe solutions from matching/consuming infrastructure
+			// nodes such as the ServiceLoop self-repost.
+			if (GetEleOrderSize(Domain) > 2 &&
+				!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
+				Element PendingNode;
+				try {
+					ReadQuestionFlowMapFunction(ParaPair, PendingNode);
+				}
+				catch (Element&) {
+					ZeroElementFunction(EmptyElement, PendingNode);
+				}
+				bool UseNode = false;
+				Element BoolTarget;
+				NewBoolElementFunction(EmptyElement, BoolTarget);
+				if (!NullElementSetTest(PendingNode, NullElementSet)) {
+					GetEleOrder(ParaPair, 0) |= GetEleOrder(PendingNode, MapInformation);
+					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 2);
+					ElementEqualFunction(ParaPair, BoolTarget);
+					UseNode = GetBoolElement(BoolTarget);
+				}
+				ZeroElementFunction(EmptyElement, PendingNode);
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ReleaseElementFunction(EmptyElement, BoolTarget);
+				if (!UseNode) {
+					GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
+					continue;
+				}
+				TargetNode = true;
+				SvcDiagF( "[CT] target=%u\n", GetUIntElement(NodeAddress)); fflush(stderr);
+			}
 			GetEleOrder(MatchDomain, BMID_NodeAddress) |= NodeAddress;
 
 			Element MatchOrder;
@@ -2108,8 +2558,10 @@ namespace Q_A {
 					Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 
 				Element SubOrder;
+				SvcDiagF("[BCI] pre-match mi=%u%c", midI, 10); fflush(stderr);
 				try {
 					BootstrapMatchInspireFunction(MatchDomain, SubOrder);
+					SvcDiagF("[BCI] post-match%c", 10); fflush(stderr);
 				}
 				catch (Element&) {
 					ZeroElementFunction(EmptyElement, SubOrder);
@@ -2163,6 +2615,9 @@ namespace Q_A {
 
 			ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_NodeAddress));
 
+			if (TargetNode) {
+				break;
+			}
 			GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
 		}
 
@@ -2212,6 +2667,7 @@ namespace Q_A {
 		// 空槽防御：无语境/无基础信息实例即视为未挂接。
 		if (NullElementSetTest(GetEleOrder(Domain, BRID_ContextSuperIndex), NullElementSet) ||
 			NullElementSetTest(GetEleOrder(Domain, BRID_BaseInformationSI), NullElementSet)) {
+			SvcDiagF("[BRID] bail L21%c", 10); fflush(stderr);
 			return true;
 		}
 
@@ -2224,9 +2680,11 @@ namespace Q_A {
 			ReadElementEnvironmentSearcherFunction(ParaOrder, BaseInfoObject);
 		}
 		catch (Element&) {
+			SvcDiagF("[BRID] bail L33%c", 10); fflush(stderr);
 			return true;
 		}
 		if (NullElementSetTest(BaseInfoObject, NullElementSet)) {
+			SvcDiagF("[BRID] bail L36%c", 10); fflush(stderr);
 			return true;
 		}
 
@@ -2241,6 +2699,7 @@ namespace Q_A {
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 			ReleaseElementFunction(EmptyElement, QualitySuperIndex);
 			ZeroElementFunction(EmptyElement, BaseInfoObject);
+			SvcDiagF("[BRID] bail L50%c", 10); fflush(stderr);
 			return true;
 		}
 
@@ -2261,6 +2720,7 @@ namespace Q_A {
 		if (GetUIntElement(Address) != UINT_MAX) {
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
+			SvcDiagF("[BRID] bail L70%c", 10); fflush(stderr);
 			return true;
 		}
 
@@ -2273,11 +2733,13 @@ namespace Q_A {
 		catch (Element&) {
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
+			SvcDiagF("[BRID] bail L82%c", 10); fflush(stderr);
 			return true;
 		}
 		if (NullElementSetTest(DictionariesObject, NullElementSet)) {
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
+			SvcDiagF("[BRID] bail L87%c", 10); fflush(stderr);
 			return true;
 		}
 
@@ -2295,6 +2757,7 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, DictionariesObject);
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
+			SvcDiagF("[BRID] bail L104%c", 10); fflush(stderr);
 			return true;
 		}
 
@@ -2323,6 +2786,7 @@ namespace Q_A {
 		if (GetUIntElement(Address) == UINT_MAX) {
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
+			SvcDiagF("[BRID] bail L132%c", 10); fflush(stderr);
 			return false;
 		}
 
@@ -2342,6 +2806,7 @@ namespace Q_A {
 
 		GetUIntElement(Range) = 1;
 
+		SvcDiagF("[BRID] bail L151%c", 10); fflush(stderr);
 		return true;
 	}
 
@@ -2358,8 +2823,57 @@ namespace Q_A {
 			return BootstrapReadInspireDictionariesFunction(Domain, Range);
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
 			return false;
 		}
+	}
+
+	static char* gEngBufWatch = nullptr;
+	static unsigned int gEngBufW0 = 0;
+
+	// A registered item is only accepted as the dedicated engine when it
+	// has the real KRSPDZ shape: a 10-element order whose mandatory slots
+	// are order elements plus a non-empty Exit slot. A stale or reused
+	// buffer that merely reads as an order must not pass the probe - the
+	// ensure then rebuilds and re-registers a fresh engine instead.
+	bool BootstrapInspireEngineShapeTest(Element& E)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		if (!ElementOrderSetTest(E, ElementOrderSet) ||
+			GetEleOrderSize(E) != KRSPDZ_OrderNumber) return false;
+		const unsigned int Slots[8] = {
+			KRSPDZ_QuestionMap, KRSPDZ_EES, KRSPDZ_PDManager, KRSPDZ_ActiveMap,
+			KRSPDZ_UMapSet, KRSPDZ_RecursionOrder, KRSPDZ_SolutionManager,
+			KRSPDZ_Map };
+		for (unsigned int S = 0; S < 8; S++) {
+			if (!ElementOrderSetTest(GetEleOrder(E, Slots[S]), ElementOrderSet)) {
+				fprintf(stderr, "[ENGSHAPE] fail slot=%u sz=%u ks=%p%c", Slots[S],
+					GetEleOrder(E, Slots[S]).Size, (void*)GetEleOrder(E, Slots[S]).KeySpace, 10);
+				fflush(stderr);
+				return false;
+			}
+		}
+		Element& X = GetEleOrder(E, KRSPDZ_Exit);
+		return X.KeySpace != nullptr && X.Size > 0;
+	}
+
+	bool BootstrapEngWatchPoll(const char* Tag)
+	{
+		if (gEngBufWatch == nullptr) return 1;
+		if (*(unsigned int*)gEngBufWatch == gEngBufW0) return 1;
+		fprintf(stderr, "[ENGCORRUPT] %s w0=%08x%c", Tag,
+			*(unsigned int*)gEngBufWatch, 10);
+		fflush(stderr);
+		gEngBufWatch = nullptr;
+		gESMWatchedBuf = nullptr;
+		return 0;
+	}
+
+	void BootstrapEngWatchArm(char* P)
+	{
+		gEngBufWatch = P;
+		gEngBufW0 = (P != nullptr) ? *(unsigned int*)P : 0;
+		gESMWatchedBuf = P;
 	}
 
 	bool BootstrapLoadInspireDictionariesFunction(Element& Domain, Element& Range)
@@ -2389,10 +2903,11 @@ namespace Q_A {
 
 		// 确保字典管理语境存在并取回 Inspire BSDM 本体视图（幂等）。
 		Element InspireDictionaries;
-		fprintf(stderr, "[PREP-L] s1a ensure-ctx\n"); fflush(stderr);
+		ElementViewGuard GInspDict(InspireDictionaries);
+		SvcDiagF("[PREP-L] s1a ensure-ctx\n"); fflush(stderr);
 		BootstrapEnsureInspireContext(GetEleOrder(Domain, BLID_EES),
 			InspireDictionaries);
-		fprintf(stderr, "[PREP-L] s1b ctx-done null=%d\n",
+		SvcDiagF("[PREP-L] s1b ctx-done null=%d\n",
 			NullElementSetTest(InspireDictionaries, NullElementSet)?1:0); fflush(stderr);
 
 		Element ReadDomain;
@@ -2416,7 +2931,7 @@ namespace Q_A {
 			GetEleOrder(ReadDomain, BRID_ContextSuperIndex) |= ContextSI;
 			GetEleOrder(ReadDomain, BRID_BaseInformationSI) |= BaseInfoSI;
 
-			fprintf(stderr, "[PREP-L] entry=%u ctx-null=%d base-null=%d\n", midI,
+			SvcDiagF("[PREP-L] entry=%u ctx-null=%d base-null=%d\n", midI,
 				NullElementSetTest(ContextSI, NullElementSet)?1:0,
 				NullElementSetTest(BaseInfoSI, NullElementSet)?1:0); fflush(stderr);
 			try {
@@ -2424,6 +2939,12 @@ namespace Q_A {
 					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_ContextSuperIndex));
 					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_BaseInformationSI));
 					continue;
+				}
+				if (gEngBufWatch != nullptr && *(unsigned int*)gEngBufWatch != gEngBufW0) {
+					fprintf(stderr, "[ENGCORRUPT] after entry=%u w0=%08x%c", midI,
+						*(unsigned int*)gEngBufWatch, 10);
+					fflush(stderr);
+					gEngBufWatch = nullptr;
 				}
 			}
 			catch (Element&) {
@@ -2559,12 +3080,23 @@ namespace Q_A {
 		bool EngineRegistered = false;
 		{
 			Element Probe;
+			ElementViewGuard GProbe(Probe);
 			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= KRSPDZItemSI;
 			GetEleOrder(ParaOrder, 2) |= EES;
 			try {
 				ReadElementEnvironmentSearcherFunction(ParaOrder, Probe);
-				EngineRegistered = !NullElementSetTest(Probe, NullElementSet);
+				EngineRegistered = !NullElementSetTest(Probe, NullElementSet)
+					&& BootstrapInspireEngineShapeTest(Probe);
+				{
+					unsigned int PSz = Probe.KeySpace != nullptr ? Probe.Size : 0;
+					unsigned int P0 = Probe.KeySpace != nullptr && Probe.Size >= 4
+						? *(unsigned int*)Probe.KeySpace : 0;
+					fprintf(stderr, "[ENG-PROBE] reg=%d sz=%u w0=%08x%c",
+						EngineRegistered ? 1 : 0, PSz, P0, 10);
+					BootstrapEngWatchArm(Probe.KeySpace);
+					fflush(stderr);
+				}
 			}
 			catch (Element&) {
 			}
@@ -2600,8 +3132,14 @@ namespace Q_A {
 			// 登录引擎本体。
 			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
 			GetEleOrder(ParaPair, 1) |= KRSPDZItemSI;
-			LoginElementEnvironmentSearcherFunction(ParaPair, EES);
-			SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+			try {
+				LoginElementEnvironmentSearcherFunction(ParaPair, EES);
+				SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+			}
+			catch (...) {
+				// The item slot may already exist with damaged content
+				// (failed the shape probe): the Put below overwrites it.
+			}
 
 			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= KRSPDZItemSI;
@@ -2609,6 +3147,21 @@ namespace Q_A {
 			CopyElementFunction(Engine, EnginePut);
 			GetEleOrder(ParaOrder, 2) &= EnginePut;
 			PutElementEnvironmentSearcherFunction(ParaOrder, EES);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+
+			// Arm the free-watch on the actually stored buffer: read the
+			// item back so the watch tracks the record's KeySpace exactly.
+			GetEleOrder(ParaOrder, 2) |= EES;
+			{
+				Element EngRB;
+				ElementViewGuard GEngRB(EngRB);
+				ReadElementEnvironmentSearcherFunction(ParaOrder, EngRB);
+				BootstrapEngWatchArm(EngRB.KeySpace);
+				fprintf(stderr, "[ENGWATCH] arm buf=%p%c",
+					(void*)EngRB.KeySpace, 10);
+				fflush(stderr);
+				ZeroElementFunction(EmptyElement, EngRB);
+			}
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
 
 			// 地址生成器绑定特殊图（专属工厂 AskAddress 向特殊图展开新节点）。
@@ -2623,8 +3176,13 @@ namespace Q_A {
 
 			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
 			GetEleOrder(ParaPair, 1) |= ACMItemSI;
-			LoginElementEnvironmentSearcherFunction(ParaPair, EES);
-			SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+			try {
+				LoginElementEnvironmentSearcherFunction(ParaPair, EES);
+				SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+			}
+			catch (...) {
+				// existing slot kept: the Put below overwrites it
+			}
 
 			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
 			GetEleOrder(ParaOrder, 1) |= ACMItemSI;
@@ -2752,6 +3310,7 @@ namespace Q_A {
 			return true;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
 			return false;
 		}
 	}
@@ -2769,8 +3328,24 @@ namespace Q_A {
 		case 0xA0000: return "Workshop_KRS";
 		case 0xB0000: return "Assist_KRS";
 		case 0x250000: return "Filter_KRS";
+		case 0x2A0000: return "Math_KRS";
+	case 0xC0000: return "Form_KRS";
+	case 0xD0000: return "MathInit_KRS";
+	case 0xE0000: return "Calc_KRS";
 		}
 		return nullptr;
+	}
+
+	static void AttachTrace(const char* Fmt, ...)
+	{
+		FILE* F = nullptr;
+		fopen_s(&F, "svc_attach_trace.log", "a");
+		if (F == nullptr) return;
+		va_list Args;
+		va_start(Args, Fmt);
+		vfprintf(F, Fmt, Args);
+		va_end(Args);
+		fclose(F);
 	}
 
 	bool BootstrapAttachInspireSolutionsFunction(Element& Domain, Element& Range)
@@ -2783,7 +3358,7 @@ namespace Q_A {
 		using namespace SolutionMatchInformationOrder_Struct;
 		using namespace SolutionLevelMatchInformationOrder_Struct;
 		using namespace QuestionNode_Struct;
-		fprintf(stderr, "[FAT] s1 enter\n"); fflush(stderr);
+		AttachTrace("[FAT] s1 enter\n"); fflush(stderr);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2798,19 +3373,19 @@ namespace Q_A {
 		using namespace KRSPollingDrivenZero_Struct;
 		Element& Engine = GetEleOrder(Domain, 0);
 		if (NullElementSetTest(Engine, NullElementSet)) {
-			fprintf(stderr, "[FAT] s1b Engine null, abort\n"); fflush(stderr);
+			AttachTrace("[FAT] s1b Engine null, abort\n"); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, ParaPair);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
 		}
 		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
 		if (NullElementSetTest(EES, NullElementSet)) {
-			fprintf(stderr, "[FAT] s1c EES null, abort\n"); fflush(stderr);
+			AttachTrace("[FAT] s1c EES null, abort\n"); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, ParaPair);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
 		}
-		fprintf(stderr, "[FAT] s2 engine ok\n"); fflush(stderr);
+		AttachTrace("[FAT] s2 engine ok\n"); fflush(stderr);
 		Element Ctx0, CoreKRSD, EntrySI, DictObjSI;
 		GetUIntElement(UIntElement) = 0;
 		UIntToSuperIndexFunction(UIntElement, Ctx0);
@@ -2834,20 +3409,41 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, _8b);
 		ReleaseElementFunction(EmptyElement, Ctx0);
 		if (NullElementSetTest(CoreKRSD, NullElementSet)) {
-			fprintf(stderr, "[FAT] s3 CoreKRSD null\n"); fflush(stderr);
+			AttachTrace("[FAT] s3 CoreKRSD null\n"); fflush(stderr);
 		} else {
-			fprintf(stderr, "[FAT] s3 CoreKRSD ok\n"); fflush(stderr);
+			AttachTrace("[FAT] s3 CoreKRSD ok\n"); fflush(stderr);
 		}
-		GetUIntElement(UIntElement) = 66050;
+		// 参数化：Domain[1] = 登记项 SI（UInt），Domain[2] = 库段基址（UInt）。
+		// 缺省回落 Filter_KRS（66050 / 0x250000），保持既有行为。
+		unsigned int EntryU = 66050;
+		unsigned int OffU = 0x250000;
+		if (GetEleOrderSize(Domain) > 1 &&
+			GetEleOrder(Domain, 1).KeySpace != nullptr) {
+			EntryU = GetUIntElement(GetEleOrder(Domain, 1));
+		}
+		if (GetEleOrderSize(Domain) > 2 &&
+			GetEleOrder(Domain, 2).KeySpace != nullptr) {
+			OffU = GetUIntElement(GetEleOrder(Domain, 2));
+		}
+		AttachTrace("[FAT] s3d dom=%u e1=%d e2=%d entry=%u off=0x%X\n",
+			GetEleOrderSize(Domain),
+			GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr ? 1 : 0,
+			GetEleOrderSize(Domain) > 2 && GetEleOrder(Domain, 2).KeySpace != nullptr ? 1 : 0,
+			EntryU, OffU);
+		GetUIntElement(UIntElement) = EntryU;
 		UIntToSuperIndexFunction(UIntElement, EntrySI);
-		GetUIntElement(UIntElement) = 0x258100;
+		GetUIntElement(UIntElement) = OffU + 0x8100;
 		UIntToSuperIndexFunction(UIntElement, DictObjSI);
 
 		unsigned int LibOffset;
 		SuperIndexToUIntFunction(DictObjSI, UIntElement);
 		LibOffset = GetUIntElement(UIntElement) & 0xFFFF0000u;
+		const bool DirectArchiveAttach = (OffU == 0x2A0000u);
 		const char* SegFolder = FilterSegFolder(LibOffset);
 		if (SegFolder == nullptr) {
+			ZeroElementFunction(EmptyElement, CoreKRSD);
+			ReleaseElementFunction(EmptyElement, DictObjSI);
+			ReleaseElementFunction(EmptyElement, EntrySI);
 			ReleaseElementFunction(EmptyElement, ParaPair);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
@@ -2860,42 +3456,197 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, BaseInfoSI);
 		GetEleOrder(ParaPair, 0) |= EntrySI;
 		GetEleOrder(ParaPair, 1) |= CoreKRSD;
-		ReadCoreKRSDictionariesContextFunction(ParaPair, CtxSI);
-		ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI);
-		fprintf(stderr, "[FAT] s4 ctx=%d base=%d\n",
+		AttachTrace("[FAT] s3e dict end=%u psz=%u ordsz=%u\n",
+			GetUIntElement(GetEleOrder(GetEleOrder(CoreKRSD, CoreKRSDictionaries_Struct::CoreKRSD_Parameter), CoreKRSDictionaries_Struct::CoreKRSD_End)),
+			GetUIntElement(GetEleOrder(GetEleOrder(CoreKRSD, CoreKRSDictionaries_Struct::CoreKRSD_Parameter), CoreKRSDictionaries_Struct::CoreKRSD_PageSize)),
+			GetEleOrderSize(GetEleOrder(CoreKRSD, CoreKRSDictionaries_Struct::CoreKRSD_Order))); fflush(stderr);
+		try { ReadCoreKRSDictionariesContextFunction(ParaPair, CtxSI); }
+		catch (...) { AttachTrace("[FAT] s3e ctx-exc\n"); }
+		AttachTrace("[FAT] s3f ctx done null=%d\n",
+			NullElementSetTest(CtxSI, NullElementSet) ? 1 : 0); fflush(stderr);
+		try { ReadCoreKRSDictionariesBaseInformationFunction(ParaPair, BaseInfoSI); }
+		catch (...) { AttachTrace("[FAT] s3g base-exc\n"); }
+		AttachTrace("[FAT] s3h base done null=%d\n",
+			NullElementSetTest(BaseInfoSI, NullElementSet) ? 1 : 0); fflush(stderr);
+		AttachTrace("[FAT] s4 ctx=%d base=%d\n",
 			NullElementSetTest(CtxSI, NullElementSet)?0:1,
 			NullElementSetTest(BaseInfoSI, NullElementSet)?0:1); fflush(stderr);
-		if (NullElementSetTest(CtxSI, NullElementSet) ||
-			NullElementSetTest(BaseInfoSI, NullElementSet)) {
-			ReleaseElementFunction(EmptyElement, BaseInfoSI);
-			ReleaseElementFunction(EmptyElement, CtxSI);
+		const bool HaveBSDM = GetEleOrderSize(Domain) > 3 &&
+			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet);
+		if (!DirectArchiveAttach && !HaveBSDM &&
+			(NullElementSetTest(CtxSI, NullElementSet) ||
+			NullElementSetTest(BaseInfoSI, NullElementSet))) {
+			AttachTrace("[FAT] s4d early-return\n"); fflush(stderr);
+			ZeroElementFunction(EmptyElement, BaseInfoSI);
+			ZeroElementFunction(EmptyElement, CtxSI);
+			ZeroElementFunction(EmptyElement, CoreKRSD);
+			ReleaseElementFunction(EmptyElement, DictObjSI);
+			ReleaseElementFunction(EmptyElement, EntrySI);
 			ReleaseElementFunction(EmptyElement, ParaPair);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
 		}
 
+		AttachTrace("[FAT] s4e after-if\n"); fflush(stderr);
 		// SMIMD 组装：档案槽 offset+40..47 逐一探测。
+		AttachTrace("[FAT] s4b pre-smimd folder=%s\n", Folder.c_str()); fflush(stderr);
 		Element SMIMD;
 		NewSolutionMatchInformationManagerDictionariesFunction(EmptyElement, SMIMD);
+		AttachTrace("[FAT] s4c smimd ok\n"); fflush(stderr);
 		std::vector<Element> KeepSLM;
+		std::vector<unsigned int> KeepArch;
 		unsigned int Attached = 0;
 
-		for (unsigned int Slot = 40; Slot <= 47; Slot++) {
+		// Math_KRS 档案根为动态分配（非固定 +41..+44）；其余库保留旧槽位。
+		// 预检档案根：候选对象必须含 SA_SolutionInformationManager 槽，
+		// 避免把伴生对象误送进档案反序列化。
+		// merged.txt 兜底：单文件库记录 = E{对象SI}+E{u32对数}+逐序偶
+		// E{质性SI}E{质料}，记录体与 <si>.txt 逐字节同构——merged-only
+		// 库（Calc/MathInit/Math）的档案根同样须可探测。
+		std::vector<char> MergedBuf;
+		std::map<std::string, std::pair<size_t, size_t> > MergedRec;
+		bool MergedParsed = false;
+		auto ParseMergedIndex = [&]() {
+			if (MergedParsed) return;
+			MergedParsed = true;
+			std::string MP = Folder + "merged.txt";
+			FILE* MF = nullptr;
+			fopen_s(&MF, MP.c_str(), "rb");
+			if (MF == nullptr) return;
+			fseek(MF, 0, SEEK_END);
+			long MSz = ftell(MF);
+			fseek(MF, 0, SEEK_SET);
+			if (MSz > 0) {
+				MergedBuf.resize((size_t)MSz);
+				fread(MergedBuf.data(), 1, (size_t)MSz, MF);
+			}
+			fclose(MF);
+			const char* B = MergedBuf.data();
+			const size_t N = MergedBuf.size();
+			size_t P = 0;
+			while (P + 8 <= N) {
+				unsigned int SiSize = 0;
+				memcpy(&SiSize, B + P, 4);
+				if (SiSize == 0 || P + 4 + SiSize + 4 > N) break;
+				std::string SiKey(B + P + 4, SiSize);
+				P += 4 + SiSize;
+				const size_t BodyStart = P;
+				unsigned int CntSize = 0;
+				memcpy(&CntSize, B + P, 4);
+				if (CntSize != 4 || P + 8 > N) break;
+				unsigned int PairN = 0;
+				memcpy(&PairN, B + P + 4, 4);
+				P += 4 + CntSize;
+				bool Bad = false;
+				for (unsigned int I = 0; I < PairN; I++) {
+					unsigned int S1 = 0, S2 = 0;
+					if (P + 4 > N) { Bad = true; break; }
+					memcpy(&S1, B + P, 4);
+					if (P + 4 + S1 > N) { Bad = true; break; }
+					P += 4 + S1;
+					if (P + 4 > N) { Bad = true; break; }
+					memcpy(&S2, B + P, 4);
+					if (P + 4 + S2 > N) { Bad = true; break; }
+					P += 4 + S2;
+				}
+				if (Bad) break;
+				MergedRec[SiKey] = std::make_pair(BodyStart, P);
+			}
+		};
+		auto ScanSIMQuality = [&](const char* B, size_t N) -> bool {
+			Element U, Q;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = LibOffset + SolutionArchive_Struct::SA_SolutionInformationManager;
+			UIntToSuperIndexFunction(U, Q);
+			ReleaseElementFunction(EmptyElement, U);
+			bool Hit = Q.KeySpace != nullptr && Q.Size <= N;
+			for (size_t i = 0; Hit && i + Q.Size <= N; i++) {
+				if (memcmp(B + i, Q.KeySpace, Q.Size) == 0) { Hit = true; break; }
+				if (i + Q.Size == N) Hit = false;
+			}
+			ReleaseElementFunction(EmptyElement, Q);
+			return Hit;
+		};
+		auto HasArchiveRoot = [&](unsigned int ArchSI) -> bool {
+			std::vector<char> Buf;
+			{
+				std::string Path = Folder + std::to_string(ArchSI) + ".txt";
+				FILE* F = nullptr;
+				fopen_s(&F, Path.c_str(), "rb");
+				if (F != nullptr) {
+					fseek(F, 0, SEEK_END);
+					long Size = ftell(F);
+					fseek(F, 0, SEEK_SET);
+					if (Size > 0) {
+						Buf.resize((size_t)Size);
+						fread(Buf.data(), 1, (size_t)Size, F);
+					}
+					fclose(F);
+				}
+			}
+			if (!Buf.empty()) {
+				return ScanSIMQuality(Buf.data(), Buf.size());
+			}
+			ParseMergedIndex();
+			Element U, SIT;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = ArchSI;
+			UIntToSuperIndexFunction(U, SIT);
+			ReleaseElementFunction(EmptyElement, U);
+			bool Hit = false;
+			if (SIT.KeySpace != nullptr) {
+				std::map<std::string, std::pair<size_t, size_t> >::const_iterator It =
+					MergedRec.find(std::string(SIT.KeySpace, SIT.Size));
+				if (It != MergedRec.end()) {
+					Hit = ScanSIMQuality(MergedBuf.data() + It->second.first,
+						It->second.second - It->second.first);
+				}
+			}
+			ReleaseElementFunction(EmptyElement, SIT);
+			return Hit;
+		};
+		auto MathKeyForMI = [&](Element& MI, Element& Out) -> bool {
+			if (MI.KeySpace == nullptr) return false;
+			static const char* Names[] = {
+				"MathUIntAdd", "MathUIntSub", "MathUIntMul", "MathUIntDiv", "MathUIntMod", "MathUIntPow",
+				"MathIntAdd", "MathIntSub", "MathIntMul", "MathIntDiv", "MathIntMod", "MathIntPow",
+				"MathDoubleAdd", "MathDoubleSub", "MathDoubleMul", "MathDoubleDiv", "MathDoubleMod", "MathDoublePow"
+			};
+			for (unsigned int KI = 0; KI < 18; KI++) {
+				size_t L = strlen(Names[KI]);
+				if (MI.Size >= L && memcmp(MI.KeySpace, Names[KI], L) == 0 &&
+					(MI.Size == L || MI.KeySpace[L] == 0)) {
+					GetUIntElement(UIntElement) = LibOffset + 16 + KI;
+					UIntToSuperIndexFunction(UIntElement, Out);
+					return true;
+				}
+			}
+			return false;
+		};
+		const bool WideSlotScan = (OffU == 0x2A0000u || OffU == 0xC0000u ||
+			OffU == 0xD0000u || OffU == 0xE0000u);
+		const unsigned int SlotBegin = WideSlotScan ? 40u : 41u;
+		const unsigned int SlotEnd = WideSlotScan ? 1023u : 44u;
+		for (unsigned int Slot = SlotBegin; Slot <= SlotEnd; Slot++) {
 			unsigned int ArchSI = LibOffset + Slot;
+			if (!HasArchiveRoot(ArchSI)) continue;
 			Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			bool Loaded = false;
-			fprintf(stderr, "[FAT] s5 slot=%u arch=%u begin\n", Slot, ArchSI); fflush(stderr);
+			AttachTrace("[FAT] s5 slot=%u arch=%u begin\n", Slot, ArchSI); fflush(stderr);
 			try {
 				Loaded = SolutionArchiveReadFromFolder(Folder, LibOffset, ArchSI, SLM);
 			}
 			catch (...) { Loaded = false; }
-			fprintf(stderr, "[FAT] s5 slot=%u loaded=%d\n", Slot, Loaded?1:0); fflush(stderr);
+			AttachTrace("[FAT] s5 slot=%u loaded=%d\n", Slot, Loaded?1:0); fflush(stderr);
 			if (!Loaded) {
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 				continue;
 			}
 
+			fprintf(stderr, "[FAT] s5slm slot=%u fend=%u send=%u\n", Slot,
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(SLM, SL_FirstMap), SLNO_Parameter), SLNO_End)),
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(SLM, SL_SecoundMap), SLNO_Parameter), SLNO_End))); fflush(stderr);
 			Element& FirstMap = GetEleOrder(SLM, SL_FirstMap);
 			if (GetUIntElement(GetEleOrder(GetEleOrder(
 				FirstMap, SLNO_Parameter), SLNO_End)) != 1) {
@@ -2904,10 +3655,10 @@ namespace Q_A {
 			}
 
 			Element SMIM, SMIO, SMIOCopy, Lvl;
-			fprintf(stderr, "[FAT] s5m new-smim slot=%u\n", Slot); fflush(stderr);
+			AttachTrace("[FAT] s5m new-smim slot=%u\n", Slot); fflush(stderr);
 			NewSolutionMatchInformationManagerFunction(EmptyElement, SMIM);
 			SetSMIMSolutionManagerFunction(SLM, SMIM);
-			fprintf(stderr, "[FAT] s5n smim set slot=%u\n", Slot); fflush(stderr);
+			AttachTrace("[FAT] s5n smim set slot=%u\n", Slot); fflush(stderr);
 			// single-node first-map fast path: SMIO = {Order[1]{MIcopy, 1, {0}}, End=1}
 			{
 				Element ParaN, Node0;
@@ -2930,6 +3681,18 @@ namespace Q_A {
 				Element G, AO;
 				GetUIntElement(UIntElement) = 3;
 				UIntNewElementOrderFunction(UIntElement, G);
+				// 直挂只收 Math* 叶子解法；服务型包装（首节点 CopyElement）留给路由脚本。
+				if (DirectArchiveAttach) {
+					Element LeafKey;
+					bool IsMathLeaf = MathKeyForMI(GetEleOrder(Node0, MapInformation), LeafKey);
+					ReleaseElementFunction(EmptyElement, LeafKey);
+					if (!IsMathLeaf) {
+						ZeroElementFunction(EmptyElement, Node0);
+						ReleaseSolutionMatchInformationManagerFunction(EmptyElement, SMIM);
+						ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+						continue;
+					}
+				}
 				CopyElementFunction(GetEleOrder(Node0, MapInformation), GetEleOrder(G, SMIO_MapInformation));
 				NewUIntElementFunction(EmptyElement, GetEleOrder(G, SMIO_Number));
 				GetUIntElement(GetEleOrder(G, SMIO_Number)) = 1;
@@ -2948,21 +3711,14 @@ namespace Q_A {
 				GetUIntElement(GetEleOrder(SMIO, SMIO_End)) = 1;
 			}
 			fprintf(stderr, "[FAT] s5o smio built slot=%u\n", Slot); fflush(stderr);
-			CopyElementFunction(SMIO, SMIOCopy);
-			fprintf(stderr, "[FAT] s5p copy done slot=%u\n", Slot); fflush(stderr);
-			{
-				Element LvlOrd;
+						{
+				// 直挂父任务为单层图（首层 1 节点无更深匹配层）：
+				// LevelInformation 保持 End=0 空层序——递归匹配按
+				// Floor>=End 早退命中，不消费伪造的首层副本。
 				NewSolutionLevelMatchInformationOrderFunction(EmptyElement, Lvl);
-				GetUIntElement(UIntElement) = 1;
-				UIntNewElementOrderFunction(UIntElement, LvlOrd);
-				GetEleOrder(LvlOrd, 0) &= SMIOCopy;
-				GetEleOrder(Lvl, SLMIO_Order) &= LvlOrd;
-				ReleaseElementFunction(EmptyElement, LvlOrd);
-				GetUIntElement(GetEleOrder(Lvl, SLMIO_End)) = 1;
 				GetEleOrder(SMIM, SMIM_LevelInformation) &= Lvl;
-				ReleaseElementFunction(EmptyElement, Lvl);
 			}
-			fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
+fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			SetSMIMFirstLevelInformationFunction(SMIO, SMIM);
 			fprintf(stderr, "[FAT] s5q smim lvl slot=%u\n", Slot); fflush(stderr);
 
@@ -2996,7 +3752,21 @@ namespace Q_A {
 			}
 			ReleaseElementFunction(EmptyElement, ArchSIEle);
 			if (PutOk) {
-				KeepSLM.push_back(SLM);
+				// SMIM[0] 是 SLM 的 |= 视图——必须把 SLM 本体
+				// 所有权移交到存活容器（push_back 拷贝的是字节副本，
+				// 原 buffer 随局部 SLM 析构释放会让字典内视图悬空）。
+				if (GetEleOrderSize(Domain) > 3 &&
+					!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet)) {
+					// BSDM 活字典路径：静态 deque 进程寿命+引用稳定
+					// （vector 重定位同样会让 SMIM 视图悬空）。
+					static std::deque<Element> LiveSLMStore;
+					LiveSLMStore.push_back(Element());
+					LiveSLMStore.back() &= SLM;
+				}
+				else {
+					KeepSLM.push_back(Element());
+					KeepSLM.back() &= SLM;
+				}
 				Attached++;
 			}
 			else {
@@ -3005,7 +3775,9 @@ namespace Q_A {
 		}
 
 		// 提交：写字典对象+基础信息序偶。
-		if (Attached != 0) {
+		if (Attached != 0 &&
+			!NullElementSetTest(CtxSI, NullElementSet) &&
+			!NullElementSetTest(BaseInfoSI, NullElementSet)) {
 			Element AttachDom, NullR;
 			GetUIntElement(UIntElement) = 5;
 			UIntNewElementOrderFunction(UIntElement, AttachDom);
@@ -3023,6 +3795,7 @@ namespace Q_A {
 			fprintf(stderr, "[FAT] s6 attach end\n"); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, AttachDom);
 
+			if (!DirectArchiveAttach) {
 			fprintf(stderr, "[FAT] s7 depend+key\n"); fflush(stderr);
 			// 依赖补登：本库 -> 自举构建知识库（入口 65595）。
 			Element BootSI;
@@ -3073,20 +3846,131 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, KeySI);
 				ReleaseElementFunction(EmptyElement, CtxFF);
 			}
+			}
 		}
+				// Linear page-key scan: BSDM page order can violate the
+		// byte-lex invariant Select binary search relies on
+		// (mixed insert paths), so locate pages by ElementEqual.
+		auto FindBSDMPage = [&](Element& KeySI, Element& B) -> unsigned int {
+			using namespace BootstrapSolutionDictionariesManager_Struct;
+			unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(
+				B, BSDM_Parameter), BSDM_PageSize));
+			unsigned int E = GetUIntElement(GetEleOrder(GetEleOrder(
+				B, BSDM_Parameter), BSDM_End));
+			Element BP, BB;
+			NewOrderedPairFunction(EmptyElement, BP);
+			NewBoolElementFunction(EmptyElement, BB);
+			unsigned int Hit = UINT_MAX;
+			for (unsigned int D = 0; D < E; D++) {
+				Element& K = GetEleOrder(GetEleOrder(GetEleOrder(
+					B, BSDM_Order), D / Pg),
+					(D % Pg) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+				if (NullElementSetTest(K, NullElementSet)) continue;
+				GetEleOrder(BP, 0) |= KeySI;
+				GetEleOrder(BP, 1) |= K;
+				try { ElementEqualFunction(BP, BB); }
+				catch (...) { GetBoolElement(BB) = false; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(BP, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(BP, 1));
+				if (GetBoolElement(BB)) { Hit = D; break; }
+			}
+			ReleaseElementFunction(EmptyElement, BP);
+			ReleaseElementFunction(EmptyElement, BB);
+			return Hit;
+		};
+// BSDM direct-login: optional Domain[3] takes the live
+		// assembled SMIMD as one page (key = DictObjSI) so catch/
+		// construct read it in memory - no base-info reload chain.
+		if (Attached != 0 && GetEleOrderSize(Domain) > 3 &&
+			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet)) {
+			using namespace BootstrapSolutionDictionariesManager_Struct;
+			Element& LBSDM = GetEleOrder(Domain, 3);
+			Element Addr2, SICopy;
+			NewUIntElementFunction(EmptyElement, Addr2);
+			CopyElementFunction(DictObjSI, SICopy);
+			bool Have2 = false;
+			try {
+				GetUIntElement(Addr2) = FindBSDMPage(SICopy, LBSDM);
+				Have2 = GetUIntElement(Addr2) != UINT_MAX;
+			}
+			catch (...) { Have2 = false; }
+			SvcDiagF("[BDL] have=%d%c", Have2?1:0, 10); fflush(stderr);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			if (!Have2) {
+				bool Ok2 = false;
+				try {
+					LoginBootstrapSolutionDictionariesManagerFunction(
+						SICopy, LBSDM);
+					Ok2 = true;
+				}
+				catch (...) {
+					try { Ok2 = FindBSDMPage(SICopy, LBSDM) != UINT_MAX; }
+					catch (...) { Ok2 = false; }
+				}
+				SvcDiagF("[BDL] ok=%d%c", Ok2?1:0, 10); fflush(stderr);
+				if (Ok2) {
+					try {
+						GetUIntElement(Addr2) = FindBSDMPage(SICopy, LBSDM);
+					}
+					catch (...) { GetUIntElement(Addr2) = UINT_MAX; }
+					ZeroElementFunction(EmptyElement,
+						GetEleOrder(ParaPair, 0));
+					ZeroElementFunction(EmptyElement,
+						GetEleOrder(ParaPair, 1));
+					SvcDiagF("[BDL] addr2=%u%c",
+						GetUIntElement(Addr2), 10); fflush(stderr);
+					if (GetUIntElement(Addr2) != UINT_MAX) {
+						GetEleOrder(ParaPair, 0) |= Addr2;
+						GetEleOrder(ParaPair, 1) &= SMIMD;
+						// moved-from SMIMD: re-init so the tail release stays safe
+						NewSolutionMatchInformationManagerDictionariesFunction(
+							EmptyElement, SMIMD);
+						try {
+							SetBootstrapSolutionDictionariesManagerDictionariesFunction(
+								ParaPair, LBSDM);
+						}
+						catch (...) {}
+						ZeroElementFunction(EmptyElement,
+							GetEleOrder(ParaPair, 0));
+						Element DMap;
+						GetSMIMDDictionariesMapFunction(EmptyElement, DMap);
+						GetEleOrder(ParaPair, 0) |= Addr2;
+						GetEleOrder(ParaPair, 1) &= DMap;
+						try {
+							SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(
+								ParaPair, LBSDM);
+						}
+						catch (...) {}
+						ZeroElementFunction(EmptyElement,
+							GetEleOrder(ParaPair, 0));
+					}
+				}
+			}
+			ReleaseElementFunction(EmptyElement, Addr2);
+			ReleaseElementFunction(EmptyElement, SICopy);
+		}
+
 		fprintf(stderr, "[FAT] s8 done\n"); fflush(stderr);
 
 		GetUIntElement(Range) = Attached;
 
-		for (auto& S : KeepSLM) {
-			ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, S);
+		// Live-bound dict path (Domain[3]=BSDM): SMIMs hold SLM views
+		// (|=bind) that must outlive the dict - skip the release.
+		if (!(GetEleOrderSize(Domain) > 3 &&
+			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet))) {
+			for (auto& S : KeepSLM) {
+				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, S);
+			}
 		}
 		ReleaseSolutionMatchInformationManagerDictionariesFunction(EmptyElement, SMIMD);
-		ReleaseElementFunction(EmptyElement, BaseInfoSI);
-		ReleaseElementFunction(EmptyElement, CtxSI);
+		// CtxSI/BaseInfoSI/CoreKRSD 是 EES 内对象的读取视图，不持有所有权；
+		// 释放会摘掉全局结构的材料，二次挂接即访问违例。
+		ZeroElementFunction(EmptyElement, BaseInfoSI);
+		ZeroElementFunction(EmptyElement, CtxSI);
+		ZeroElementFunction(EmptyElement, CoreKRSD);
 		ReleaseElementFunction(EmptyElement, DictObjSI);
 		ReleaseElementFunction(EmptyElement, EntrySI);
-		ReleaseElementFunction(EmptyElement, CoreKRSD);
 		ReleaseElementFunction(EmptyElement, ParaPair);
 		ReleaseElementFunction(EmptyElement, UIntElement);
 		return true;
@@ -3626,11 +4510,14 @@ namespace Q_A {
 
 		if (!UseSMRP && SolutionLanguageExplainManagerSetTest(MatchPackage, SolutionLanguageExplainManager)) {
 			SLMView |= MatchPackage;
+			SvcDiagF("[BBI] slm-direct\n"); fflush(stderr);
 		}
 		else {
 			Element ContextSI;
+			SvcDiagF("[BBI] slm-load path smrp=%d\n", (int)UseSMRP); fflush(stderr);
 			if (!BootstrapProbeContextForSI(SolutionSI, EES, ContextSI) ||
 				!BootstrapLoadInspireSolutionSLM(ContextSI, SolutionSI, EES, ExplainManager)) {
+				SvcDiagF("[BBI] load-fail\n"); fflush(stderr);
 				ReleaseElementFunction(EmptyElement, ContextSI);
 				ReleaseElementFunction(EmptyElement, ExplainManager);
 				ReleaseElementFunction(EmptyElement, UIntElement);
@@ -3643,6 +4530,18 @@ namespace Q_A {
 
 		// 匹配路径：构造 A/P 边界序（替换时摘除父节点并重连外部链接）。
 		if (ConstructAP) {
+			// AP orders are the only SLM slots ConstructAP rewrites;
+			// deep-copy that subtree alone so caller views of the
+			// stored SLM keep their original boundary tables.
+			{
+				Element& APView = GetEleOrder(SLMView,
+					SolutionLanguageExplainManager_Struct::SL_APNode);
+				if (!NullElementSetTest(APView, NullElementSet)) {
+					Element APOwned;
+					DeepCopyElement(APView, APOwned);
+					APView &= APOwned;
+				}
+			}
 			SolutionLanguageExplainManagerConstructAPNodeOrderFunction(EmptyElement, SLMView);
 		}
 
@@ -3671,8 +4570,10 @@ namespace Q_A {
 					EmptyElement, GetEleOrder(Factory, SF_ParameterDictionaries));
 			}
 
+			SvcDiagF("[BBI] params-ok\n"); fflush(stderr);
 			// 上下文：SL_MPContext 拷贝 + 按参数名填语境。
-			CopySolutionLanguageContextDictionariesFunction(
+						SvcDiagF("[BBI] ctx-copy-pre\n"); fflush(stderr);
+CopySolutionLanguageContextDictionariesFunction(
 				GetEleOrder(SLMView, SL_MPContext),
 				GetEleOrder(Factory, SF_ContextDictionaries));
 			if (UseSMRP) {
@@ -3726,14 +4627,20 @@ namespace Q_A {
 					ReleaseElementFunction(EmptyElement, AddrPair);
 				}
 			}
-			BootstrapFillInspireContextDictionaries(
+						SvcDiagF("[BBI] fill-ctx-pre\n"); fflush(stderr);
+BootstrapFillInspireContextDictionaries(
 				GetEleOrder(Factory, SF_ParameterDictionaries),
 				GetEleOrder(Factory, SF_ContextDictionaries));
 
-			SolutionFactoryNewSolutionFunction(EmptyElement, Factory);
-			SetSolutionFactoryAddressManagerFunction(AddressCreater, Factory);
-			SolutionFactoryAskAddressFunction(EmptyElement, Factory);
+						SvcDiagF("[BBI] newsol-pre\n"); fflush(stderr);
+SolutionFactoryNewSolutionFunction(EmptyElement, Factory);
+						SvcDiagF("[BBI] set-acm-pre\n"); fflush(stderr);
+SetSolutionFactoryAddressManagerFunction(AddressCreater, Factory);
+						SvcDiagF("[BBI] askaddr-pre\n"); fflush(stderr);
+SolutionFactoryAskAddressFunction(EmptyElement, Factory);
+			SvcDiagF("[BBI] askaddr-ok\n"); fflush(stderr);
 			SolutionFactoryConstructSecoundNodeOrderFunction(EmptyElement, Factory);
+			SvcDiagF("[BBI] sec-ok\n"); fflush(stderr);
 			SolutionFactorySetSolutionInformationFunction(EmptyElement, Factory);
 			SolutionFactoryConstructLoginOutFunction(EmptyElement, Factory);
 
@@ -3778,6 +4685,7 @@ namespace Q_A {
 		}
 		catch (Element&) {
 			Built = false;
+			SvcDiagF("[BBI] inner-exc\n"); fflush(stderr);
 		}
 
 		ReleaseElementFunction(EmptyElement, UIntElement);
@@ -3886,6 +4794,20 @@ namespace Q_A {
 	// on the first build, producing torn solutions afterwards.)
 	static void DeepCopyElement(Element& Src, Element& Dst)
 	{
+		if (Src.KeySpace != nullptr && Src.Size == 0) {
+			// leaf descriptor: Size==0 marks the leaf while KeySpace
+			// carries the {ctx, key} slot pair. Order-copying it as an
+			// empty order drops the pair -> deployed nodes get
+			// {null,null} leaves and can never bind parameters.
+			Dst.Size = 0;
+			Dst.KeySpace = new char[2 * sizeof(Element)];
+			Element* DP = (Element*)Dst.KeySpace;
+			DP[0].Size = 0; DP[0].KeySpace = nullptr;
+			DP[1].Size = 0; DP[1].KeySpace = nullptr;
+			DeepCopyElement(((Element*)Src.KeySpace)[0], DP[0]);
+			DeepCopyElement(((Element*)Src.KeySpace)[1], DP[1]);
+			return;
+		}
 		if (ElementOrderSetTest(Src, ElementOrderSet)) {
 			Element UIntE;
 			NewUIntElementFunction(EmptyElement, UIntE);
@@ -3901,6 +4823,28 @@ namespace Q_A {
 		}
 	}
 
+	static void BsSemLog(const char* Fmt, ...);
+	static unsigned int BsDbgQfmEnd(Element& QFM);
+	void BootstrapDbgScopeNoteBuild(Element& KeyEl, unsigned int Start, unsigned int End, Element& SLM, Element& QFM,
+		const std::vector<unsigned int>& Addrs);
+	// SolView.Solution_AddNode -> 实际新增节点地址表（视图只读）。
+	static void BsDbgCollectAddedAddrs(Element& SolV,
+		std::vector<unsigned int>& Out)
+	{
+		Out.clear();
+		if (NullElementSetTest(SolV, NullElementSet)) return;
+		try {
+			Element& AN = GetEleOrder(SolV, Solution_Struct::Solution_AddNode);
+			if (!ElementOrderSetTest(AN, ElementOrderSet)) return;
+			for (unsigned int i = 0; i < GetEleOrderSize(AN); i++) {
+				Element& A = GetEleOrder(AN, i);
+				if (A.KeySpace != nullptr && A.Size == sizeof(unsigned int))
+					Out.push_back(GetUIntElement(A));
+			}
+		}
+		catch (...) {}
+	}
+	bool BootstrapInspireSemSeedKeyItem(Element& Eng, Element& KeyEl);
 	bool BootstrapBuildKeyedSolutionFunction(Element& Domain, Element& Range)
 	{
 		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
@@ -3964,10 +4908,17 @@ namespace Q_A {
 		// 两趟：先构建其余键控解法，最后构建下一轮循环（键对 0）——
 		// 下一轮循环一经登记即可能并发运行并重写 BCR。
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
+		fprintf(stderr, "[BK] enter domsz=%u flags=%u pairs=%u bcr=%u crks=%p crsz=%u\n",
+			DomainSize, FlagCount, PairNumber, BCRCount,
+			(void*)CatchResult.KeySpace, CatchResult.Size);
+		fprintf(stderr, "[BK] dmn ks=%p sz=%u\n", (void*)Domain.KeySpace, Domain.Size);
+		fflush(stderr);
+		fflush(stderr);
 		for (unsigned int Pass = 0; Pass < 2; Pass++)
 		for (unsigned int midI = 0; midI < BCRCount; midI++) {
 			Element& Item = GetEleOrder(CatchResult, midI);
 			if (NullElementSetTest(Item, NullElementSet)) {
+				fprintf(stderr, "[BK] it=%u null-item\n", midI); fflush(stderr);
 				continue;
 			}
 			{
@@ -3981,6 +4932,7 @@ namespace Q_A {
 				ReadQuestionFlowMapFunction(ParaPair, Node);
 			}
 			catch (Element&) {
+				fprintf(stderr, "[BK] it=%u read-throw\n", midI); fflush(stderr);
 				ZeroElementFunction(EmptyElement, Node);
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
@@ -3991,9 +4943,18 @@ namespace Q_A {
 
 			// 捕获与执行之间节点可能已被引擎并发移除——失配条目跳过。
 			if (NullElementSetTest(Node, NullElementSet)) {
+				fprintf(stderr, "[BK] it=%u null-node a=%u\n", midI, GetUIntElement(GetEleOrder(Item, BCR_NodeAddress))); fflush(stderr);
 				continue;
 			}
-			fprintf(stderr, "[BK] item=%u addr=%u pairs=%u\n",
+			// BCR 项里的 MI 是捕获时写入的浅绑定视图，捕获链并发轮次下会被
+			// 后续挂起覆写（滞后一拍），直接按它匹配会构建出上一个挂起的
+			// 解法（例如 MathUIntInit 挂起被建成 CalcCompute 实例）。与实时
+			// 节点 MI 比对，不一致即放弃本项，交给下面的实时挂起链自愈段。
+			// BCR 项的 MI 是捕获时写入的浅绑定视图，捕获链并发轮次下会被
+			// 后续挂起覆写（滞后一拍）。下面匹配/字典查找一律改用实时节点
+			// 的 MI，避免按陈旧 MI 构建出上一个挂起的解法（MathUIntInit
+			// 挂起被建成 CalcCompute 实例）。
+			SvcDiagF("[BK] item=%u addr=%u pairs=%u\n",
 				midI,
 				GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
 				PairNumber);
@@ -4012,7 +4973,7 @@ namespace Q_A {
 				if (CleanupFinal && midK == 0) {
 					continue;
 				}
-				CopyElementFunction( GetEleOrder(Item, BCR_MapInformation), GetEleOrder(ParaPair, 0));
+				CopyElementFunction( GetEleOrder(Node, MapInformation), GetEleOrder(ParaPair, 0));
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1 + midK * 2);
 				ElementEqualFunction(ParaPair, BoolElement);
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
@@ -4027,12 +4988,22 @@ namespace Q_A {
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。
 				Element& SLM = GetEleOrder(Domain, 2 + midK * 2);
 
-				fprintf(stderr, "[BK] item=%u key=%u slmTest=%d\n",
+				SvcDiagF("[BK] item=%u key=%u slmTest=%d\n",
 					midI, midK,
 					(int)SolutionLanguageExplainManagerSetTest(SLM, SolutionLanguageExplainManager));
 				fflush(stderr);
 
 				if (SolutionLanguageExplainManagerSetTest(SLM, SolutionLanguageExplainManager)) {
+					// 在飞门控：同任务键已有活跃链则本轮跳过——不结算不
+					// 摘除，挂起节点待链尾 BootstrapSemRelease 置闲后由
+					// 后轮捕获再抛出。原子试取即"抛链置忙"决定点。
+					if (BootstrapInspireSemGateOn() &&
+						!BootstrapInspireSemAcquireEl(
+							GetEleOrder(Node, MapInformation))) {
+						BsSemLog( "[SEM] bk-skip busy it=%u\n", midI);
+						fflush(stderr);
+						break;
+					}
 					// 先认领（节点迁出 Pending 链）再构建——认领失败说明
 					// 已被其他轮次认领，跳过以免重复替换同一节点。
 					bool Claimed = false;
@@ -4053,41 +5024,77 @@ namespace Q_A {
 						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 2));
 						ReleaseElementFunction(EmptyElement, SettleDomain);
 					}
-					fprintf(stderr, "[BK] item=%u claimed=%d\n", midI, (int)Claimed);
+					SvcDiagF("[BK] item=%u claimed=%d\n", midI, (int)Claimed);
 					fflush(stderr);
 					if (!Claimed) {
 						// already-claimed stale item: skip it, do NOT break --
 						// break dropped this request's own key further down
 						// the catch list and starved every later call.
+						BootstrapInspireSemReleaseEl(
+							GetEleOrder(Node, MapInformation));
 						continue;
+					}
+					if (BootstrapHealBuiltHit(Engine,
+						GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)), Node)) {
+						BootstrapInspireSemReleaseEl(
+							GetEleOrder(Node, MapInformation));
+						SvcDiagF("[BK] item=%u already-built a=%u\n", midI,
+							GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+						fflush(stderr);
+						break;
 					}
 					// ConstructAPNodeOrder 就地改写 SLM 的 A/P 序——若直传
 					// 路由表 SLM（Domain 引用），首次构建后即被改造，第二次
 					// 重复构建会产残缺解法（SolutionState 等槽越界 SEH）。
 					// 深拷贝传入，路由表 SLM 保持原样可复用。
+					// Shallow top copy only: ConstructAPNodeOrder rewrites
+					// just the SL_APNode sub-order, which BBI swaps for an
+					// owned deep copy. Full DeepCopy walks heterogeneous
+					// slots (KRS refs/leaf pairs) and AVs on route SLMs.
 					Element SLMCopy;
-					CopyElementOrderFunction(SLM, SLMCopy);
+					CopyElementFunction(SLM, SLMCopy);
 					bool Built = false;
+					unsigned int ScopeE0 = BsDbgQfmEnd(QuestionFlowMap);
+					Element SolV1;
 					try {
 						Built = BootstrapBuildInspireSolution(
 							GetEleOrder(Item, BCR_NodeAddress), SLMCopy, SLMCopy,
 							Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
-							true);
+							true, &SolV1);
 					}
 					catch (Element&) {
 						Built = false;
 					}
+					std::vector<unsigned int> Added1;
+					if (Built) BsDbgCollectAddedAddrs(SolV1, Added1);
+					ZeroElementFunction(EmptyElement, SolV1);
+					if (Built) {
+						BootstrapDbgScopeNoteBuild(
+							GetEleOrder(Node, MapInformation), ScopeE0,
+							BsDbgQfmEnd(QuestionFlowMap), SLM, QuestionFlowMap, Added1);
+					}
 					// 构建成功：解法经 SLMView 共享 SLMCopy 子树——所有权移交，
 					// 只摘视图引用；失败才整体释放。
-					fprintf(stderr, "[BK] item=%u built=%d\n", midI, (int)Built);
+					SvcDiagF("[BK] item=%u built=%d\n", midI, (int)Built);
 					fflush(stderr);
 					if (Built) {
 						ZeroElementFunction(EmptyElement, SLMCopy);
 					}
 					else {
 						ReleaseElementFunction(EmptyElement, SLMCopy);
+						// 构建未成即未抛链——信号量退回。
+						BootstrapInspireSemReleaseEl(
+							GetEleOrder(Node, MapInformation));
 					}
 					if (Built) {
+						BootstrapHealBuiltNote(
+							GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
+							Node);
+						try {
+							Element& MS8 = GetEleOrder(Node, MapActiveState);
+							GetUIntElement(MS8) = (GetUIntElement(MS8) & ~0x7u) | 1u;
+						}
+						catch (...) {}
 						GetUIntElement(Range)++;
 						if (midK == 1 && FlagCount >= 3 &&
 							!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount + 2), NullElementSet)) {
@@ -4101,13 +5108,289 @@ namespace Q_A {
 				}
 				break;
 			}
-			if (!MatchedAny) {
-				fprintf(stderr, "[BK] item=%u no-key-match\n", midI);
+			if (!MatchedAny && Pass == 0) {
+				SvcDiagF("[BK] item=%u no-key-match\n", midI);
 				fflush(stderr);
+				// Unified-dispatch fallback: a pending keyed by a BSDM
+				// dictionary key resolves its SLM from the SMIM -
+				// no route-table entry needed.
+				Element DSLM;
+				bool DHit = false;
+				try {
+					DHit = SvcBSDMFindSLM(Engine,
+						GetEleOrder(Node, MapInformation), DSLM);
+				}
+				catch (...) { DHit = false; }
+				SvcDiagF("[BK] item=%u dictslm=%d\n", midI, (int)DHit);
+				fflush(stderr);
+				if (DHit) {
+					// 在飞门控（字典键路径）：busy 即跳过且不认领——
+					// 挂起节点保留，待链尾释放后再捕获。
+					bool SemHeld = !BootstrapInspireSemGateOn() ||
+						BootstrapInspireSemAcquireEl(
+							GetEleOrder(Node, MapInformation));
+					if (!SemHeld) {
+						BsSemLog( "[SEM] bk-dict-skip busy it=%u\n", midI);
+						fflush(stderr);
+					}
+					bool Claimed = false;
+					if (SemHeld) {
+					{
+						Element SettleDomain;
+						GetUIntElement(UIntElement) = 3;
+						UIntNewElementOrderFunction(UIntElement, SettleDomain);
+						GetBoolElement(BoolElement) = false;
+						GetEleOrder(SettleDomain, 0) |= Engine;
+						GetEleOrder(SettleDomain, 1) |= BoolElement;
+						GetEleOrder(SettleDomain, 2) |= GetEleOrder(Item, BCR_NodeAddress);
+						Element SettleRange;
+						try {
+							BootstrapSettleCatchItemFunction(SettleDomain, SettleRange);
+							Claimed = GetBoolElement(SettleRange);
+						}
+						catch (...) {}
+						ReleaseElementFunction(EmptyElement, SettleRange);
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 2));
+						ReleaseElementFunction(EmptyElement, SettleDomain);
+						SvcDiagF("[BK] item=%u dclaimed=%d\n", midI, (int)Claimed);
+						fflush(stderr);
+					}
+					if (Claimed && BootstrapHealBuiltHit(Engine,
+						GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)), Node)) {
+						BootstrapInspireSemReleaseEl(
+							GetEleOrder(Node, MapInformation));
+						SvcDiagF("[BK] item=%u already-built a=%u\n", midI,
+							GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+						fflush(stderr);
+					}
+					else if (Claimed) {
+						Element SLMCopy;
+						CopyElementFunction(DSLM, SLMCopy);
+						bool Built = false;
+						unsigned int ScopeE1 = BsDbgQfmEnd(QuestionFlowMap);
+						Element SolV2;
+						try {
+							Built = BootstrapBuildInspireSolution(
+								GetEleOrder(Item, BCR_NodeAddress), SLMCopy, SLMCopy,
+								Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
+								true, &SolV2);
+						}
+						catch (Element&) { Built = false; }
+						SvcDiagF("[BK] item=%u dbuilt=%d\n", midI, (int)Built);
+						fflush(stderr);
+						std::vector<unsigned int> Added2;
+						if (Built) BsDbgCollectAddedAddrs(SolV2, Added2);
+						ZeroElementFunction(EmptyElement, SolV2);
+						if (Built) {
+							BootstrapDbgScopeNoteBuild(
+								GetEleOrder(Node, MapInformation), ScopeE1,
+								BsDbgQfmEnd(QuestionFlowMap), DSLM, QuestionFlowMap, Added2);
+						}
+						if (Built) {
+							BootstrapHealBuiltNote(
+								GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
+								Node);
+							try {
+								Element& MS10 = GetEleOrder(Node, MapActiveState);
+								GetUIntElement(MS10) = (GetUIntElement(MS10) & ~0x7u) | 1u;
+							}
+							catch (...) {}
+							ZeroElementFunction(EmptyElement, SLMCopy);
+							GetUIntElement(Range)++;
+						}
+						else {
+							ReleaseElementFunction(EmptyElement, SLMCopy);
+							BootstrapInspireSemReleaseEl(
+								GetEleOrder(Node, MapInformation));
+						}
+					}
+					else if (SemHeld) {
+						// 认领失败未抛链——退回试探取得的信号量。
+						BootstrapInspireSemReleaseEl(
+							GetEleOrder(Node, MapInformation));
+					}
+				}
+				}
+				ZeroElementFunction(EmptyElement, DSLM);
 			}
 
 			// Read 返回视图——清零而非释放。
 			ZeroElementFunction(EmptyElement, Node);
+		}
+
+		// Stale-CatchResult self-heal: when no item built (context-item
+		// snapshot froze BCR mid-flight), rescan the live pending chain
+		// and dict-build each keyed pending directly.
+		// 无条件跑：BCR 项可能是陈旧快照（构建读到的 MI 滞后一拍），
+		// 靠实时挂起链 + Settle 认领（幂等）保证正确项被构建。
+		{
+			Element SAddr, SNext, SNode, SPair, SSLM;
+			std::set<unsigned int> Alive;
+					ZeroElementFunction(EmptyElement, SAddr);
+			NewUIntElementFunction(EmptyElement, SAddr);
+			NewUIntElementFunction(EmptyElement, SNext);
+			NewOrderedPairFunction(EmptyElement, SPair);
+			Element SCurU;
+			NewUIntElementFunction(EmptyElement, SCurU);
+			try {
+				FirstPendingQuestionFlowMapFunction(QuestionFlowMap, SAddr);
+				while (GetUIntElement(SAddr) != UINT_MAX) {
+					// SPair[0] |= SAddr 是移动（掏空 SAddr）——地址必须先取出，
+					// 否则后续去重/构建全用 0（heal-skip a=0 会把新挂起误判已构建）。
+					unsigned int CurAddr = GetUIntElement(SAddr);
+					Alive.insert(CurAddr);
+					GetEleOrder(SPair, 0) |= SAddr;
+					GetEleOrder(SPair, 1) |= QuestionFlowMap;
+					NextQuestionFlowMapAddressFunction(SPair, SNext);
+					ZeroElementFunction(EmptyElement, SNode);
+					try { ReadQuestionFlowMapFunction(SPair, SNode); }
+					catch (...) { ZeroElementFunction(EmptyElement, SNode); }
+					ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 1));
+					if (!NullElementSetTest(SNode, NullElementSet)) {
+						bool DH2 = false;
+						bool IsInspire = false;
+						try {
+							IsInspire = (GetUIntElement(GetEleOrder(SNode, MapActiveState)) & 0x107) == 0x103;
+						}
+						catch (...) { IsInspire = false; }
+						if (IsInspire) try {
+							DH2 = SvcBSDMFindSLM(Engine,
+								GetEleOrder(SNode, MapInformation), SSLM);
+						}
+						catch (...) { DH2 = false; }
+						// 图内启发节点前驱门控（与 DbgCatchScanCore 同义）：
+						// 前驱未落定的启发节点不构建——防提前抛链
+						// 读到共享项的 Login 初值键叶。投递占位符无前驱直接放行。
+						if (DH2 && ElementOrderSetTest(
+							GetEleOrder(SNode, AntecedentQuestionOrder), ElementOrderSet)) {
+							Element& HAnte = GetEleOrder(SNode, AntecedentQuestionOrder);
+							for (unsigned int HA = 0; HA + 1 < GetEleOrderSize(HAnte); HA += 2) {
+								Element& HAE = GetEleOrder(HAnte, HA);
+								if (NullElementSetTest(HAE, NullElementSet)) {
+									continue;
+								}
+								Element HNode;
+								ZeroElementFunction(EmptyElement, HNode);
+								GetEleOrder(SPair, 0) |= HAE;
+								GetEleOrder(SPair, 1) |= QuestionFlowMap;
+								try { ReadQuestionFlowMapFunction(SPair, HNode); }
+								catch (...) { ZeroElementFunction(EmptyElement, HNode); }
+								ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 0));
+								ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 1));
+								if (NullElementSetTest(HNode, NullElementSet)) {
+									continue;
+								}
+								unsigned int HSt = 0;
+								try {
+									HSt = GetUIntElement(GetEleOrder(HNode, MapActiveState)) & 0x7;
+								}
+								catch (...) { HSt = 0; }
+								ZeroElementFunction(EmptyElement, HNode);
+								if (HSt != 1 && HSt != 6 && HSt != 0) {
+									DH2 = false;
+									break;
+								}
+							}
+						}
+						if (DH2 && BootstrapHealBuiltHit(Engine, CurAddr,
+							SNode, true)) {
+							fprintf(stderr, "[BK] heal-skip a=%u\n", CurAddr);
+							fflush(stderr);
+							DH2 = false;
+						}
+						if (DH2) {
+							// 在飞门控（自愈直扫路径）同上。
+							bool SemHeld2 = !BootstrapInspireSemGateOn() ||
+								BootstrapInspireSemAcquireEl(
+									GetEleOrder(SNode, MapInformation));
+							fprintf(stderr, "[BK] heal-scan a=%u sem=%d\n",
+								CurAddr, (int)SemHeld2);
+							fflush(stderr);
+							bool Cl2 = false;
+							bool Built2 = false;
+							if (SemHeld2) {
+							Element SettleDomain2;
+							GetUIntElement(UIntElement) = 3;
+							UIntNewElementOrderFunction(UIntElement, SettleDomain2);
+							GetBoolElement(BoolElement) = false;
+							GetEleOrder(SettleDomain2, 0) |= Engine;
+							GetEleOrder(SettleDomain2, 1) |= BoolElement;
+							GetUIntElement(SCurU) = CurAddr;
+							GetEleOrder(SettleDomain2, 2) |= SCurU;
+							Element SettleRange2;
+							try {
+								BootstrapSettleCatchItemFunction(SettleDomain2, SettleRange2);
+								Cl2 = GetBoolElement(SettleRange2);
+							}
+							catch (...) {}
+							ReleaseElementFunction(EmptyElement, SettleRange2);
+							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2, 0));
+							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2, 1));
+							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2, 2));
+							ReleaseElementFunction(EmptyElement, SettleDomain2);
+							if (Cl2) {
+								ZeroElementFunction(EmptyElement, SCurU);
+								NewUIntElementFunction(EmptyElement, SCurU);
+								GetUIntElement(SCurU) = CurAddr;
+								Element SLMCopy2;
+								CopyElementFunction(SSLM, SLMCopy2);
+								unsigned int ScopeE2 = BsDbgQfmEnd(QuestionFlowMap);
+								Element SolV3;
+								try {
+									Built2 = BootstrapBuildInspireSolution(
+										SCurU, SLMCopy2, SLMCopy2,
+										Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
+										true, &SolV3);
+								}
+								catch (Element&) { Built2 = false; }
+								std::vector<unsigned int> Added3;
+								if (Built2) BsDbgCollectAddedAddrs(SolV3, Added3);
+								ZeroElementFunction(EmptyElement, SolV3);
+								if (Built2) {
+									BootstrapDbgScopeNoteBuild(
+										GetEleOrder(SNode, MapInformation), ScopeE2,
+										BsDbgQfmEnd(QuestionFlowMap), SSLM, QuestionFlowMap, Added3);
+								}
+								fprintf(stderr, "[BK] heal-built a=%u ok=%d\n",
+									CurAddr, (int)Built2);
+								fflush(stderr);
+								if (Built2) {
+									BootstrapHealBuiltNote(CurAddr,
+										SNode);
+									try {
+										Element& MS9 = GetEleOrder(SNode, MapActiveState);
+										GetUIntElement(MS9) = (GetUIntElement(MS9) & ~0x7u) | 1u;
+									}
+									catch (...) {}
+									ZeroElementFunction(EmptyElement, SLMCopy2);
+									GetUIntElement(Range)++;
+								}
+								else {
+									ReleaseElementFunction(EmptyElement, SLMCopy2);
+								}
+							}
+							}
+							if (SemHeld2 && !Built2)
+								BootstrapInspireSemReleaseEl(
+									GetEleOrder(SNode, MapInformation));
+						}
+						ZeroElementFunction(EmptyElement, SSLM);
+					}
+					ZeroElementFunction(EmptyElement, SNode);
+					NewUIntElementFunction(EmptyElement, SAddr);
+					GetUIntElement(SAddr) = GetUIntElement(SNext);
+				}
+			}
+			catch (...) {}
+			BootstrapHealBuiltPrune(Alive);
+			ZeroElementFunction(EmptyElement, SNode);
+			ReleaseElementFunction(EmptyElement, SAddr);
+			ReleaseElementFunction(EmptyElement, SNext);
+			ReleaseElementFunction(EmptyElement, SPair);
+			ReleaseElementFunction(EmptyElement, SCurU);
 		}
 
 		ReleaseElementFunction(EmptyElement, BoolElement);
@@ -4430,6 +5713,14 @@ namespace Q_A {
 		}
 		GetUIntElement(Range) = UINT_MAX;
 
+		SvcDiagF("[PIF] dom=%zu b0=%d b1null=%d b1=%u ksz=%u\n",
+			GetEleOrderSize(Domain),
+			(int)!NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet),
+			(int)NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet),
+			GetEleOrderSize(Domain) > 1 && !NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet)
+				? (unsigned int)GetBoolElement(GetEleOrder(Domain, 1)) : 999u,
+			GetEleOrderSize(Domain) > 2 ? GetEleOrder(Domain, 2).Size : 0u);
+		fflush(stderr);
 		if (GetEleOrderSize(Domain) < 3 ||
 			NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet) ||
 			NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet) ||
@@ -4499,6 +5790,30 @@ namespace Q_A {
 	// → 实例化入内核（SolutionManager）→ 调 Replace 拼入图"——节点经
 	// AddNode+OrderAdd 以 Pending|Inspire 态入 Pending 链，等捕获-替换。
 	// Domain = {KRSPDZ, MapInformation}；Range 为预建 UInt——新节点地址。
+	// 递归注册参数树叶名：叶子 = Size==0 且 KeySpace 非空的序偶
+	// {绑定值, 名流}——名流逐个 Login 进参数字典（重复名幂等）。
+	static void BootstrapRegSpecParamNames(Element& Tree, Element& Dict)
+	{
+		if (NullElementSetTest(Tree, NullElementSet) ||
+			Tree.KeySpace == nullptr) return;
+		if (Tree.Size == 0) {
+			Element& Nm = GetEleOrder(Tree, 1);
+			if (Nm.KeySpace != nullptr && Nm.Size > 0) {
+				Element Cp;
+				CopyElementFunction(Nm, Cp);
+				try {
+					LoginSolutionLanguageParameterDictionariesFunction(Cp, Dict);
+				}
+				catch (...) {}
+				ReleaseElementFunction(EmptyElement, Cp);
+			}
+			return;
+		}
+		for (unsigned int RI = 0; RI < GetEleOrderSize(Tree); RI++)
+			BootstrapRegSpecParamNames(GetEleOrder(Tree, RI), Dict);
+	}
+
+	static void BsDbgScopeNotePost(Element& KeyEl, unsigned int Addr);
 	bool BootstrapPostInspireQuestionFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> ChainLock(QuestionFlowMapMutex);
@@ -4522,7 +5837,12 @@ namespace Q_A {
 		// 同 MapInformation 的挂起节点去重：扫 Pending 链，已有同键
 		// 节点则直接返回其地址——防止多轮重复 post 导致同键解法
 		// 并发部署互踩共享工作槽。
-		{
+		// Optional Domain[2]=UInt!=0: skip the same-key dedupe so debug
+		// sandboxes can post duplicate pending parents intentionally.
+		bool AllowDup = GetEleOrderSize(Domain) > 2 &&
+			GetEleOrder(Domain, 2).Size == sizeof(unsigned int) &&
+			GetUIntElement(GetEleOrder(Domain, 2)) != 0;
+		if (!AllowDup) {
 			std::lock_guard<std::recursive_mutex> DupLock(QuestionFlowMapMutex);
 			Element AddrScan;
 			NewUIntElementFunction(EmptyElement, AddrScan);
@@ -4540,6 +5860,21 @@ namespace Q_A {
 				Element NodeScan;
 				ReadQuestionFlowMapFunction(PairScan, NodeScan);
 				if (!NullElementSetTest(NodeScan, NullElementSet)) {
+					// Dedup only against posted placeholders: a deployed
+					// solution node in plain Pending state must not
+					// swallow a fresh post of the same key.
+					bool IsInspire = false;
+					try {
+						IsInspire = (GetUIntElement(GetEleOrder(NodeScan, MapActiveState)) & 0x107) == 0x103;
+					}
+					catch (...) { IsInspire = false; }
+					if (!IsInspire) {
+						ZeroElementFunction(EmptyElement, NodeScan);
+						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 1));
+						GetUIntElement(AddrScan) = GetUIntElement(NextScan);
+						continue;
+					}
 					GetEleOrder(PairScan, 0) |= GetEleOrder(NodeScan, MapInformation);
 					GetEleOrder(PairScan, 1) |= GetEleOrder(Domain, 1);
 					ElementEqualFunction(PairScan, BoolScan);
@@ -4549,6 +5884,7 @@ namespace Q_A {
 							NewUIntElementFunction(EmptyElement, Range);
 						}
 						GetUIntElement(Range) = GetUIntElement(AddrScan);
+						BsDbgScopeNotePost(GetEleOrder(Domain, 1), GetUIntElement(Range));
 						ZeroElementFunction(EmptyElement, NodeScan);
 						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 1));
 						ReleaseElementFunction(EmptyElement, AddrScan);
@@ -4779,6 +6115,8 @@ namespace Q_A {
 		// 4) 实例化海报方案入内核（RemoveNode 空——根级挂载）。
 		Element EmptyNodeAddress, EmptySI, SolView;
 		bool Built = false;
+		SvcDiagF("[PQ] acm=%d\n", (int)!NullElementSetTest(ACM, NullElementSet));
+		fflush(stderr);
 		if (!NullElementSetTest(ACM, NullElementSet)) {
 			try {
 				Built = BootstrapBuildInspireSolution(EmptyNodeAddress, EmptySI,
@@ -4788,8 +6126,11 @@ namespace Q_A {
 			}
 			catch (...) {
 				Built = false;
+				SvcDiagF("[PQ] build-exc\n"); fflush(stderr);
 			}
 		}
+		SvcDiagF("[PQ] built=%d solview=%d\n", (int)Built,
+			(int)!NullElementSetTest(SolView, NullElementSet)); fflush(stderr);
 		ReleaseElementFunction(EmptyElement, SLMCopy);
 		// ACM 是 EES Read 借出的视图（语境持有本体）——只脱离不释放，
 		// 否则语境 ACM 本体被释放，后续构建全部拿到悬空映射。
@@ -4814,6 +6155,44 @@ namespace Q_A {
 				GetEleOrderSize(GetEleOrder(SolView, Solution_Struct::Solution_AddNode)) > 0) {
 				GetUIntElement(Range) = GetUIntElement(GetEleOrder(
 					GetEleOrder(SolView, Solution_Struct::Solution_AddNode), 0));
+				BootstrapHealBuiltForget(GetUIntElement(Range));
+				BsDbgScopeNotePost(GetEleOrder(Domain, 1), GetUIntElement(Range));
+			}
+			// spec 参数树写回：工厂将叶转成部署形态 {语境SI,信息}，
+			// 而 SMF 深匹配要求挂起节点保持 spec 形态 {绑定,名}——
+			// 部署后就地改回 Domain[3] 模板，深匹配方可按名命中。
+			if (GetUIntElement(Range) != UINT_MAX &&
+				GetEleOrderSize(Domain) > 3 &&
+				ElementOrderSetTest(GetEleOrder(Domain, 3), ElementOrderSet) &&
+				GetEleOrderSize(GetEleOrder(Domain, 3)) >= 2) {
+				Element& TSpec = GetEleOrder(Domain, 3);
+				Element WNode;
+				GetEleOrder(ParaPair, 0) |= Range;
+				GetEleOrder(ParaPair, 1) |= QFMap;
+				SvcDiagF("[PQ] wb-pre addr=%u\n", GetUIntElement(Range)); fflush(stderr);
+				try {
+					GetQuestionFlowMapFunction(ParaPair, WNode);
+					if (!NullElementSetTest(WNode, NullElementSet)) {
+						ReleaseElementFunction(EmptyElement,
+							GetEleOrder(WNode, DomainTree));
+						DeepCopyElement(GetEleOrder(TSpec, 0),
+							GetEleOrder(WNode, DomainTree));
+						ReleaseElementFunction(EmptyElement,
+							GetEleOrder(WNode, RangeTree));
+						DeepCopyElement(GetEleOrder(TSpec, 1),
+							GetEleOrder(WNode, RangeTree));
+						GetEleOrder(ParaPair, 0) |= Range;
+						GetEleOrder(ParaPair, 1) &= WNode;
+						PutQuestionFlowMapFunction(ParaPair, QFMap);
+						SvcDiagF("[PQ] wb-done\n"); fflush(stderr);
+					}
+				}
+				catch (...) {
+					SvcDiagF("[PQ] wb-exc\n"); fflush(stderr);
+				}
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, WNode);
 			}
 		}
 		ZeroElementFunction(EmptyElement, SolView);
@@ -4873,6 +6252,24 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 0) |= NodeAddress;
 			GetEleOrder(ParaPair, 1) |= QFMap;
 			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
+
+			// Only posted placeholders (QN_Inspire|0x100) count as
+			// heuristic work. Plain-Pending deployed nodes are
+			// handled by the pending-phase expand, not rearm.
+			if (!NullElementSetTest(PendingNode, NullElementSet)) {
+				bool IsInspire = false;
+				try {
+					IsInspire = (GetUIntElement(GetEleOrder(PendingNode, MapActiveState)) & 0x107) == 0x103;
+				}
+				catch (...) { IsInspire = false; }
+				if (!IsInspire) {
+					ZeroElementFunction(EmptyElement, PendingNode);
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
+					continue;
+				}
+			}
 
 			// 与主循环键不同 → 是待处理的启发性父问题。
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(PendingNode, MapInformation);
@@ -5087,10 +6484,21 @@ namespace Q_A {
 			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
 
 			bool IsLoop = false;
+			bool Settled = false;
 			if (!NullElementSetTest(PendingNode, NullElementSet)) {
 				IsLoop = BootstrapIsInfraMapName(
 					GetEleOrder(PendingNode, MapInformation),
 					Domain, ParaPair, BoolElement);
+				// Consumed placeholders keep their chain slot until
+				// SolutionReplace physically removes them -- a settled
+				// node (Processed/Success) is not outstanding work.
+				try {
+					unsigned int StW = GetUIntElement(
+						GetEleOrder(PendingNode, MapActiveState)) & 0x7;
+					Settled = (StW == QuestionNode_StateCode::QN_Processed ||
+						StW == QuestionNode_StateCode::QN_Success);
+				}
+				catch (...) { Settled = false; }
 			}
 			{
 				Element& PDMI = GetEleOrder(PendingNode, MapInformation);
@@ -5100,7 +6508,7 @@ namespace Q_A {
 			}
 			ZeroElementFunction(EmptyElement, PendingNode);
 
-			if (!IsLoop && !QuiescePhase) {
+			if (!IsLoop && !Settled && !QuiescePhase) {
 				Element MIEle;
 				GetEleOrder(ParaPair, 0) |= NodeAddress;
 				GetEleOrder(ParaPair, 1) |= QFMap;
@@ -5271,11 +6679,21 @@ namespace Q_A {
 	// 排空门：自旋等待本引擎在飞执行数降至阈值（自身+机件瞬时余量），
 	// 供收尾解法在释放共享项前排空所有并发迭代。
 	// Domain = {KRSPDZ}；Range 未用。
+	// Hosts (ServiceEngine sandbox) register a QFM-yield primitive so
+	// the drain wait releases the innermost map lock between polls;
+	// null falls back to a plain sleep (non-sandbox callers). A bare
+	// 1ms sleep here held QFM up to 60s per dispatch and wedged the
+	// whole daemon (step pump + request loop both park on QFM).
+	static bool (*gBootstrapWaitYieldFn)(void) = nullptr;
+	void BootstrapWaitYieldHookSet(bool (*Fn)(void))
+	{
+		gBootstrapWaitYieldFn = Fn;
+	}
 	bool BootstrapWaitInspireDrainFunction(Element& Domain, Element& Range)
 	{
 		Element& Engine = GetEleOrder(Domain, 0);
 		unsigned int Stable = 0;
-		for (unsigned int midI = 0; midI < 60000; midI++) {
+		for (unsigned int midI = 0; midI < 6000; midI++) {
 			unsigned int InFlight = QuestionFlowExecInFlight(Engine);
 			if (InFlight <= 3) {
 				if (++Stable >= 5) {
@@ -5285,7 +6703,12 @@ namespace Q_A {
 			else {
 				Stable = 0;
 			}
-			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			if (gBootstrapWaitYieldFn != nullptr) {
+				if (gBootstrapWaitYieldFn()) break;
+			}
+			else {
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			}
 		}
 		return true;
 	}
@@ -5334,11 +6757,486 @@ namespace Q_A {
 	}
 
 
+
+	// ===== 调试作用域：任务键集合 + 构建记录（节点区间/参数名）=====
+	static std::set<std::string> BsDbgScopeKeys;
+	static std::vector<BootstrapDbgScopeBuildRec> BsDbgScopeBuilds;
+	static std::vector<BootstrapDbgScopePostRec> BsDbgScopePosts;
+	static std::recursive_mutex BsDbgScopeMutex;
+
+	static std::string BsDbgScopeKeyOf(Element& KeyEl)
+	{
+		if (NullElementSetTest(KeyEl, NullElementSet) ||
+			KeyEl.KeySpace == nullptr || KeyEl.Size == 0) return std::string();
+		std::string Key(KeyEl.KeySpace, KeyEl.Size);
+		while (!Key.empty() && Key.back() == '\0') Key.pop_back();
+		return Key;
+	}
+
+	void BootstrapDbgScopeReset()
+	{
+		std::lock_guard<std::recursive_mutex> Lock(BsDbgScopeMutex);
+		BsDbgScopeKeys.clear();
+		BsDbgScopeBuilds.clear();
+		BsDbgScopePosts.clear();
+	}
+
+	// 投递登记：PostInspireQuestion 每成功挂入一个 Pending 父节点记一行。
+	// 同 {键,地址} 去重（dedupe 早退路径会重复命中既有节点）。
+	static void BsDbgScopeNotePost(Element& KeyEl, unsigned int Addr)
+	{
+		std::string Key = BsDbgScopeKeyOf(KeyEl);
+		if (Key.empty() || Addr == UINT_MAX) return;
+		std::lock_guard<std::recursive_mutex> Lock(BsDbgScopeMutex);
+		for (auto& P : BsDbgScopePosts) {
+			if (P.Key == Key && P.Addr == Addr) return;
+		}
+		if (BsDbgScopePosts.size() > 256) {
+			BsDbgScopePosts.erase(BsDbgScopePosts.begin(),
+				BsDbgScopePosts.begin() + (BsDbgScopePosts.size() - 256));
+		}
+		BsDbgScopePosts.push_back({ Key, Addr, GetTickCount() });
+		fflush(stderr);
+	}
+
+	void BootstrapDbgScopeAddKeyEl(Element& KeyEl)
+	{
+		std::string Key = BsDbgScopeKeyOf(KeyEl);
+		if (Key.empty()) return;
+		std::lock_guard<std::recursive_mutex> Lock(BsDbgScopeMutex);
+		BsDbgScopeKeys.insert(Key);
+	}
+
+	// SLM 参数名表（用于 vars 过滤）：遍历 SL_MapParameter 的行。
+	static void BsDbgScopeCollectParams(Element& SLM, std::vector<std::string>& Out)
+	{
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		try {
+			Element& MP = GetEleOrder(SLM, SL_MapParameter);
+			Element& PD = GetEleOrder(MP, SLPD_Parameter);
+			if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order), ElementOrderSet)) return;
+			unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
+			unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+			if (Page == 0 || End == 0) return;
+			for (unsigned int I = 0; I < End; I++) {
+				Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
+				unsigned int O = (I % Page) * SLPD_OrderSize;
+				Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
+				if (NameE.KeySpace == nullptr || NameE.Size == 0) continue;
+				std::string Nm(NameE.KeySpace, NameE.Size);
+				while (!Nm.empty() && Nm.back() == '\0') Nm.pop_back();
+				if (!Nm.empty()) Out.push_back(Nm);
+			}
+		}
+		catch (...) {}
+	}
+
+
+	// SLM 参数绑定行（用于 vars 显示）：{参数名, 项键深拷贝}。
+	// 项键 = SLPD_BaseInformation——沙盒编译 SLM 的 Information 槽恒空，
+	// 绑定键在 BaseInformation（与 InitSandboxCommonVars 项键同族）。
+	__declspec(noinline) static bool BsDbgScopeVarKeyGuarded(
+		Element& KeyE, Element& Dst)
+	{
+		__try {
+			if (KeyE.KeySpace == nullptr || KeyE.Size == 0 ||
+				NullElementSetTest(KeyE, NullElementSet)) return false;
+			DeepCopyElement(KeyE, Dst);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
+	static void BsDbgScopeCollectVarRows(Element& SLM,
+		std::vector<BootstrapDbgScopeVarRow>& Out)
+	{
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		try {
+			Element& MP = GetEleOrder(SLM, SL_MapParameter);
+			Element& PD = GetEleOrder(MP, SLPD_Parameter);
+			if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order), ElementOrderSet)) return;
+			unsigned int PEnd = GetUIntElement(GetEleOrder(PD, SLPD_End));
+			unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+			if (Page == 0 || PEnd == 0) return;
+			for (unsigned int I = 0; I < PEnd; I++) {
+				Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
+				unsigned int O = (I % Page) * SLPD_OrderSize;
+				Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
+				if (NameE.KeySpace == nullptr || NameE.Size == 0) continue;
+				BootstrapDbgScopeVarRow R;
+				R.Name.assign(NameE.KeySpace, NameE.Size);
+				while (!R.Name.empty() && R.Name.back() == '\0') R.Name.pop_back();
+				if (R.Name.empty()) continue;
+				Element& KeyE = GetEleOrder(E, O + SLPD_BaseInformation);
+				Element* KeyP = new Element();
+				if (BsDbgScopeVarKeyGuarded(KeyE, *KeyP)) {
+					R.Key = std::shared_ptr<Element>(KeyP,
+						[](Element* Pe) { if (Pe != nullptr) {
+							ReleaseElementFunction(EmptyElement, *Pe); delete Pe; } });
+				}
+				else {
+					delete KeyP;
+				}
+				Out.push_back(R);
+			}
+		}
+		catch (...) {}
+	}
+
+	// 构建时全图骨架快照：把 [Start,End) 区间的节点（MI/前驱）记入
+	// 构建记录——渲染以快照为骨架，实时状态另查，回收节点标 done，
+	// 链不再随节点回收"缺块"。机件节点不快照（与渲染侧 InfraMI 同表）。
+	static bool BsDbgScopeInfraMI(const std::string& MI)
+	{
+		return MI.compare(0, 19, "KRSPollingDrivenZero") == 0 ||
+			MI == "DbgCatchKeyedPending" || MI == "ServiceRouteDomain" ||
+			MI == "BootstrapBuildKeyedSolution" || MI == "BootstrapInspireRearm" ||
+			MI == "BootstrapPostInspireQuestion" || MI == "BootstrapInspireWindDown" ||
+			MI == "BootstrapWaitInspireDrain" || MI == "BootstrapCatchInspire" ||
+			MI == "DbgInspireLoop";
+	}
+
+	static void BsDbgScopeSnapOne(Element& Order, unsigned int PageSize,
+		unsigned int PageCount, unsigned int A,
+		std::vector<BootstrapDbgScopeNodeSnap>& Out)
+	{
+		using namespace QuestionNode_Struct;
+		unsigned int PI = A / PageSize, Slot = A % PageSize;
+		if (PI >= PageCount) return;
+		Element& Page = GetEleOrder(Order, PI);
+		if (!ElementOrderSetTest(Page, ElementOrderSet) ||
+			Slot >= GetEleOrderSize(Page)) return;
+		Element& Node = GetEleOrder(Page, Slot);
+		if (NullElementSetTest(Node, NullElementSet) ||
+			!ElementOrderSetTest(Node, ElementOrderSet) ||
+			GetEleOrderSize(Node) <= SuperIndex) return;
+		BootstrapDbgScopeNodeSnap S;
+		S.Addr = A;
+		Element& M = GetEleOrder(Node, MapInformation);
+		if (M.KeySpace != nullptr && M.Size > 0) {
+			S.MI.assign(M.KeySpace, M.Size);
+			while (!S.MI.empty() && S.MI.back() == 0) S.MI.pop_back();
+		}
+		if (!S.MI.empty() && BsDbgScopeInfraMI(S.MI)) return;
+		Element& SE2 = GetEleOrder(Node, MapActiveState);
+		if (SE2.KeySpace != nullptr && SE2.Size == sizeof(unsigned int)) {
+			S.Flags = GetUIntElement(SE2);
+		}
+		Element& AnteOrd = GetEleOrder(Node, AntecedentQuestionOrder);
+		if (ElementOrderSetTest(AnteOrd, ElementOrderSet)) {
+			unsigned int ASize = GetEleOrderSize(AnteOrd);
+			for (unsigned int k = 0; k + 1 < ASize; k += 2) {
+				Element& T = GetEleOrder(AnteOrd, k);
+				if (T.KeySpace == nullptr ||
+					T.Size != sizeof(unsigned int)) continue;
+				S.Ante.push_back(GetUIntElement(T));
+			}
+		}
+		Out.push_back(S);
+	}
+	// Addrs 非空：按真实新增节点表拍快照（解法复用槽位时 QFM 高水位不涨，
+	// [Start,End) 区间扫描会漏掉全部复用节点）。
+	static void BsDbgScopeSnapNodes(Element& QFM, unsigned int Start,
+		unsigned int End, const std::vector<unsigned int>* Addrs,
+		std::vector<BootstrapDbgScopeNodeSnap>& Out)
+	{
+		using namespace QuestionFlowMap_Struct;
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		try {
+			Element& Prm = GetEleOrder(QFM, QFM_Parameter);
+			if (!ElementOrderSetTest(Prm, ElementOrderSet) ||
+				GetEleOrderSize(Prm) <= QFM_End) return;
+			unsigned int PageSize = GetUIntElement(GetEleOrder(Prm, QFM_PageSize));
+			unsigned int QEnd = GetUIntElement(GetEleOrder(Prm, QFM_End));
+			Element& Order = GetEleOrder(QFM, QFM_Order);
+			unsigned int PageCount = GetEleOrderSize(Order);
+			if (PageSize == 0 || PageCount == 0) return;
+			if (Addrs != nullptr) {
+				for (auto A : *Addrs) {
+					BsDbgScopeSnapOne(Order, PageSize, PageCount, A, Out);
+				}
+				return;
+			}
+			if (End > QEnd) End = QEnd;
+			for (unsigned int A = Start; A < End; A++) {
+				BsDbgScopeSnapOne(Order, PageSize, PageCount, A, Out);
+			}
+		}
+		catch (...) {}
+	}
+	// SEH守卫包装：采集器 AV 时记诊断并排空遗留 QFM 锁深度，
+	// 不外溢击穿 BK 调用方（__try 不能落在带析构对象的函数内）。
+	__declspec(noinline) static void BsDbgScopeCollectVarRowsGuarded(
+		Element& SLM, std::vector<BootstrapDbgScopeVarRow>& Out)
+	{
+		__try { BsDbgScopeCollectVarRows(SLM, Out); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			BsSemLog("[SCOPE] varrows AV\n");
+		}
+	}
+
+	__declspec(noinline) static void BsDbgScopeSnapNodesGuarded(
+		Element& QFM, unsigned int Start, unsigned int End,
+		const std::vector<unsigned int>* Addrs,
+		std::vector<BootstrapDbgScopeNodeSnap>& Out)
+	{
+		__try { BsDbgScopeSnapNodes(QFM, Start, End, Addrs, Out); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			QuestionFlowMapDrainSelf();
+			BsSemLog("[SCOPE] snapnodes AV\n");
+		}
+	}
+
+	void BootstrapDbgScopeNoteBuild(Element& KeyEl, unsigned int Start,
+		unsigned int End, Element& SLM, Element& QFM,
+		const std::vector<unsigned int>& Addrs)
+	{
+		std::string Key = BsDbgScopeKeyOf(KeyEl);
+		if (Key.empty() || (End <= Start && Addrs.empty())) return;
+		BootstrapDbgScopeBuildRec Rec;
+		Rec.Key = Key;
+		Rec.Start = Start;
+		Rec.End = End;
+		BsDbgScopeCollectParams(SLM, Rec.Params);
+		BsDbgScopeCollectVarRowsGuarded(SLM, Rec.Vars);
+		BsDbgScopeSnapNodesGuarded(QFM, Start, End,
+			Addrs.empty() ? nullptr : &Addrs, Rec.Nodes);
+		std::lock_guard<std::recursive_mutex> Lock(BsDbgScopeMutex);
+		// ��¼�ⶥ���ڵ��λ�Ḵ�ã��¾�������������޹ؽڵ㡪��ֻ�������������
+		if (BsDbgScopeBuilds.size() > 128) {
+			BsDbgScopeBuilds.erase(BsDbgScopeBuilds.begin(),
+				BsDbgScopeBuilds.begin() + (BsDbgScopeBuilds.size() - 128));
+		}
+		BsDbgScopeBuilds.push_back(Rec);
+		BsSemLog("[SCOPE] build key=%s nodes=[%u,%u) params=%u snap=%u vars=%u\n",
+			Key.c_str(), Start, End, (unsigned int)Rec.Params.size(),
+			(unsigned int)Rec.Nodes.size(), (unsigned int)Rec.Vars.size());
+	}
+
+	void BootstrapDbgScopeSnapshot(std::vector<std::string>& Keys,
+		std::vector<BootstrapDbgScopeBuildRec>& Builds,
+		std::vector<BootstrapDbgScopePostRec>& Posts)
+	{
+		std::lock_guard<std::recursive_mutex> Lock(BsDbgScopeMutex);
+		Keys.assign(BsDbgScopeKeys.begin(), BsDbgScopeKeys.end());
+		Builds = BsDbgScopeBuilds;
+		Posts = BsDbgScopePosts;
+	}
+
+	// QFMap 当前节点数（构建前后取值 → 新增节点区间）。
+	static unsigned int BsDbgQfmEnd(Element& QFM)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionFlowMap_Struct;
+		try {
+			return GetUIntElement(GetEleOrder(
+				GetEleOrder(QFM, QFM_Parameter), QFM_End));
+		}
+		catch (...) { return 0; }
+	}
+
 	// 信号量：按名静态计数，初值 0。TryAcquire 时计数 < 阈值
 	// 则 +1 并返回真；否则返回假。Release 时计数 -1（下限 0）。
 	// 用于 ServiceInspireLoop 自抛节流：抛出 +1，子任务组首节点 -1。
-	static std::map<std::string, int> BsSemTable;
+	// 在飞抑制扩展：同一任务键只允许一条活跃链——启发筛选节点
+	// 命中后 Busy 检测跳过；自举构建认领前原子 Acquire（抛链置忙）；
+	// 解法链尾 BootstrapSemRelease 复位（执行毕置闲，允许下一条）。
+	// 键 = 挂起节点 MapInformation 任务键名（尾部 \0 归一化）。
+	// Tick 看门狗：超过 BsSemWatchdogMs 未释放视为陈旧自动清零
+	// （链夭折不锁死，回执长等待 60s 内有充分余量）。
+	struct BsSemEnt { int Count; unsigned long long Tick; };
+	static std::map<std::string, BsSemEnt> BsSemTable;
 	static std::recursive_mutex BsSemMutex;
+	static const unsigned long long BsSemWatchdogMs = 180000;
+	static bool gInspireSemGate = false;
+
+	void BootstrapInspireSemGateSet(bool On) { gInspireSemGate = On; }
+	bool BootstrapInspireSemGateOn() { return gInspireSemGate; }
+
+	// [SEM] diag mirror: stderr + svc_engine_crash.log append - web-spawned
+	// daemon drops stderr (stdio:'ignore'); file mirror keeps it visible.
+	static void BsSemLog(const char* Fmt, ...)
+	{
+		va_list A;
+		va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A);
+		fflush(stderr);
+		FILE* F = nullptr;
+		if (fopen_s(&F, "svc_engine_crash.log", "a") == 0 && F != nullptr) {
+			va_start(A, Fmt); vfprintf(F, Fmt, A); va_end(A);
+			fclose(F);
+		}
+	}
+
+	void BootstrapInspireSemResetAll()
+	{
+		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+		BsSemTable.clear();
+	}
+
+	// 键归一化：剥离尾部 \0——脚本键名流与挂起节点 MapInformation
+	// 的 NUL 填充差异不致错键。
+	static std::string BsSemKeyOf(const char* P, unsigned int N)
+	{
+		if (P == nullptr) return std::string();
+		while (N > 0 && P[N - 1] == 0) N--;
+		return std::string(P, N);
+	}
+
+	// 看门狗复位（持锁调用）：busy 超龄即清零，返回是否发生复位。
+	static bool BsSemStaleReset(BsSemEnt& E)
+	{
+		if (E.Count > 0 &&
+			(unsigned long long)(GetTickCount64() - E.Tick) > BsSemWatchdogMs) {
+			E.Count = 0;
+			return true;
+		}
+		return false;
+	}
+
+	bool BootstrapInspireSemBusyEl(Element& KeyEl)
+	{
+		if (NullElementSetTest(KeyEl, NullElementSet) ||
+			KeyEl.KeySpace == nullptr) return false;
+		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+		std::string Key = BsSemKeyOf(KeyEl.KeySpace, KeyEl.Size);
+		auto It = BsSemTable.find(Key);
+		if (It == BsSemTable.end()) return false;
+		if (BsSemStaleReset(It->second)) {
+			BsSemLog( "[SEM] stale-reset key=%s\n", Key.c_str());
+			fflush(stderr);
+			return false;
+		}
+		return It->second.Count > 0;
+	}
+
+	// 原子试取：busy 返回假（挂起节点保留待后轮），否则置忙。
+	bool BootstrapInspireSemAcquireEl(Element& KeyEl)
+	{
+		if (NullElementSetTest(KeyEl, NullElementSet) ||
+			KeyEl.KeySpace == nullptr) return false;
+		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+		std::string Key = BsSemKeyOf(KeyEl.KeySpace, KeyEl.Size);
+		BsSemEnt& E = BsSemTable[Key];
+		if (BsSemStaleReset(E))
+			BsSemLog( "[SEM] stale-reset key=%s\n", Key.c_str());
+		if (E.Count > 0) return false;
+		E.Count = 1;
+		E.Tick = GetTickCount64();
+		BsSemLog( "[SEM] acquire key=%s\n", Key.c_str());
+		fflush(stderr);
+		return true;
+	}
+
+	// 信号量键项播种：SemK 为 Common 参数，PD 构造时按【键值】（=任务键字节）
+	// 在 0xFF00 语境取项；项不存在则构造抛异常 -> 重试耗尽 -> 僵尸 Wait，
+	// 释放节点永不执行。此处幂等确保该项存在（键=值=任务键字节，常量语义）。
+	bool BootstrapInspireSemSeedKeyItem(Element& Eng, Element& KeyEl)
+	{
+		if (NullElementSetTest(KeyEl, NullElementSet) ||
+			KeyEl.KeySpace == nullptr) return false;
+		using namespace KRSPollingDrivenZero_Struct;
+		Element& EES = GetEleOrder(Eng, KRSPDZ_EES);
+		if (NullElementSetTest(EES, NullElementSet)) return false;
+		Element CU, CtxSI;
+		NewUIntElementFunction(EmptyElement, CU);
+		GetUIntElement(CU) = BootstrapInspireContext::ContextSI;
+		UIntToSuperIndexFunction(CU, CtxSI);
+		ReleaseElementFunction(EmptyElement, CU);
+		Element KeyC;
+		DeepCopyElement(KeyEl, KeyC);
+		// 已存在（Read 探测）则直接返回。
+		bool Have = false;
+		try {
+			Element PD0, PU0, PV;
+			NewUIntElementFunction(EmptyElement, PU0);
+			GetUIntElement(PU0) = 3;
+			UIntNewElementOrderFunction(PU0, PD0);
+			ReleaseElementFunction(EmptyElement, PU0);
+			GetEleOrder(PD0, 0) |= CtxSI;
+			GetEleOrder(PD0, 1) |= KeyC;
+			GetEleOrder(PD0, 2) |= EES;
+			try { Have = ReadElementEnvironmentSearcherFunction(PD0, PV) && PV.KeySpace != nullptr; }
+			catch (...) { Have = false; }
+			ZeroElementFunction(EmptyElement, PV);
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 2));
+			ReleaseElementFunction(EmptyElement, PD0);
+		}
+		catch (...) { Have = false; }
+		if (!Have) {
+			try {
+				Element Pair3;
+				NewOrderedPairFunction(EmptyElement, Pair3);
+				DeepCopyElement(KeyEl, KeyC);
+				GetEleOrder(Pair3, 0) |= CtxSI;
+				GetEleOrder(Pair3, 1) |= KeyC;
+				bool Logged = LoginElementEnvironmentSearcherFunction(Pair3, EES);
+				if (!Logged) {
+					using namespace EES_Base_Struct;
+					Element UIntEl, SubPrm, SubEle, LoginOrd;
+					NewUIntElementFunction(EmptyElement, UIntEl);
+					NewSuperIndexSubEESDefaultParameterFunction(EmptyElement, SubPrm);
+					NewSuperIndexSubEESFunction(SubPrm, SubEle);
+					GetUIntElement(UIntEl) = 3;
+					UIntNewElementOrderFunction(UIntEl, LoginOrd);
+					GetEleOrder(LoginOrd, SubEESSuperIndex) |= CtxSI;
+					GetEleOrder(LoginOrd, SubEESEle) &= SubEle;
+					LoginSuperIndexSubEESMapSetFunction(EmptyElement,
+						GetEleOrder(LoginOrd, SubEESMap));
+					LoginSubEESEESFunction(LoginOrd, EES);
+					ZeroElementFunction(EmptyElement,
+						GetEleOrder(LoginOrd, SubEESSuperIndex));
+					ReleaseElementFunction(EmptyElement, LoginOrd);
+					ReleaseElementFunction(EmptyElement, UIntEl);
+					Logged = LoginElementEnvironmentSearcherFunction(Pair3, EES);
+				}
+				if (Logged) {
+					Element PutDom, PU2, ValC;
+					NewUIntElementFunction(EmptyElement, PU2);
+					GetUIntElement(PU2) = 3;
+					UIntNewElementOrderFunction(PU2, PutDom);
+					ReleaseElementFunction(EmptyElement, PU2);
+					DeepCopyElement(KeyEl, KeyC);
+					GetEleOrder(PutDom, 0) |= CtxSI;
+					GetEleOrder(PutDom, 1) |= KeyC;
+					DeepCopyElement(KeyEl, ValC);
+					GetEleOrder(PutDom, 2) &= ValC;
+					PutElementEnvironmentSearcherFunction(PutDom, EES);
+					Have = true;
+					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 1));
+					ReleaseElementFunction(EmptyElement, PutDom);
+				}
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 1));
+				ReleaseElementFunction(EmptyElement, Pair3);
+			}
+			catch (...) { Have = false; }
+		}
+		ReleaseElementFunction(EmptyElement, CtxSI);
+		if (!Have) {
+			BsSemLog("[SEM] seed-miss key=%u" "\n", KeyC.Size);
+		}
+		ZeroElementFunction(EmptyElement, KeyC);
+		return Have;
+	}
+
+	void BootstrapInspireSemReleaseEl(Element& KeyEl)
+	{
+		if (NullElementSetTest(KeyEl, NullElementSet) ||
+			KeyEl.KeySpace == nullptr) return;
+		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+		std::string Key = BsSemKeyOf(KeyEl.KeySpace, KeyEl.Size);
+		auto It = BsSemTable.find(Key);
+		if (It == BsSemTable.end() || It->second.Count <= 0) return;
+		It->second.Count--;
+		It->second.Tick = GetTickCount64();
+		BsSemLog( "[SEM] release key=%s\n", Key.c_str());
+		fflush(stderr);
+	}
 
 	bool BootstrapSemTryAcquireFunction(Element& Domain, Element& Range)
 	{
@@ -5351,9 +7249,16 @@ namespace Q_A {
 			GetEleOrder(Domain, 1).KeySpace == nullptr ||
 			GetEleOrder(Domain, 2).KeySpace == nullptr) return true;
 		Element& Nm = GetEleOrder(Domain, 1);
-		std::string Key(Nm.KeySpace, Nm.Size > 0 && Nm.KeySpace[Nm.Size-1] == 0 ? Nm.Size-1 : Nm.Size);
+		std::string Key = BsSemKeyOf(Nm.KeySpace, Nm.Size);
 		unsigned int Th = GetUIntElement(GetEleOrder(Domain, 2));
-		if (BsSemTable[Key] < (int)Th) { BsSemTable[Key]++; GetBoolElement(Range) = true; }
+		BsSemEnt& E = BsSemTable[Key];
+		if (BsSemStaleReset(E))
+			BsSemLog( "[SEM] stale-reset key=%s\n", Key.c_str());
+		if (E.Count < (int)Th) {
+			E.Count++;
+			E.Tick = GetTickCount64();
+			GetBoolElement(Range) = true;
+		}
 		return true;
 	}
 
@@ -5361,12 +7266,16 @@ namespace Q_A {
 
 	bool BootstrapSemReleaseFunction(Element& Domain, Element& Range)
 	{
-		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+		{
+			unsigned int DSz = GetEleOrderSize(Domain);
+			void* K1 = DSz >= 2 ? (void*)GetEleOrder(Domain, 1).KeySpace : (void*)0;
+			unsigned int S1 = DSz >= 2 ? GetEleOrder(Domain, 1).Size : 0u;
+			BsSemLog( "[SEM] release-node dom=%u k1=%p sz=%u\n", DSz, K1, S1);
+		}
+		fflush(stderr);
 		if (GetEleOrderSize(Domain) >= 2 &&
 			GetEleOrder(Domain, 1).KeySpace != nullptr) {
-			Element& Nm = GetEleOrder(Domain, 1);
-			std::string Key(Nm.KeySpace, Nm.Size > 0 && Nm.KeySpace[Nm.Size-1] == 0 ? Nm.Size-1 : Nm.Size);
-			if (BsSemTable[Key] > 0) BsSemTable[Key]--;
+			BootstrapInspireSemReleaseEl(GetEleOrder(Domain, 1));
 		}
 		return true;
 	}

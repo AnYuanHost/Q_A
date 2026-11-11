@@ -5,22 +5,26 @@
 (function () {
   'use strict';
 
-  /** 节点状态 -> 颜色（8 态全覆盖；未知态回落灰） */
+  /** 节点状态 -> 颜色（8 态全覆盖；未知态回落灰）。
+   *  Pending=深蓝、Untractable=浅蓝：挂起/占位家族统一蓝色系。 */
   const COLORS = {
     zero: '#5c6670',
     processed: '#4a90d9',
     tractable: '#57c98b',
-    pending: '#6ea8ff',
-    untractable: '#e05d4b',
+    pending: '#2b63d9',
+    untractable: '#9fd4ff',
     wait: '#f2c94c',
     success: '#27ae60',
     'tra-untractable': '#f2a93b',
+    done: '#3d6e57',
+    inspire: '#b47aff',
   };
 
   /** 节点状态 -> 中文（优先服务端 stateText） */
   const STATE_TEXT = {
     zero: '零态', processed: '已处理', tractable: '可执行', pending: '挂起',
     untractable: '不可执行', wait: '等待中', success: '成功', 'tra-untractable': '待前驱',
+    done: '已完成',
   };
 
   /** 每 canvas 的视图状态（缩放/平移/布局缓存） */
@@ -45,9 +49,16 @@
     return { w, h: node.machine ? 56 : 40 };
   }
 
+  /** 状态名归一：.lan 声明态为大写（Pending/Untractable/TraUntractable），
+   *  运行时快照为小写（pending/untractable/tra-untractable）——统一成小写键。 */
+  function stateKey(s) {
+    const t = String(s || '').toLowerCase();
+    return t === 'trauntractable' ? 'tra-untractable' : t;
+  }
+
   /** 状态中文（服务端 stateText 优先） */
   function stateTextOf(node) {
-    return node.stateText || STATE_TEXT[node.state] || node.state || '';
+    return node.stateText || STATE_TEXT[stateKey(node.state)] || node.state || '';
   }
 
   /** 世界坐标布局：lr=从左到右按层成列；否则上到下 */
@@ -58,24 +69,46 @@
     (g.nodes || []).forEach((n) => { nodeById.set(n.id, n); maxW = Math.max(maxW, nodeSize(n).w); });
     if (lr) {
       const padX = maxW / 2 + 20, gapX = maxW + 46, gapY = 84;
+      // 派生缩进：graphs[i].parent 为启发它的父链下标，每深一层右移
+      // 半列——子链起始节点恒在父链起始节点右侧，且子链首节点左缘
+      // 保持在父首节点中轴之右，让派生折线的水平段恒向右。
+      const indent = maxW / 2 + 24;
+      const depthOf = g.graphs.map((gr, i) => {
+        let d = 0, p = gr.parent;
+        const seen = new Set([i]);
+        while (p != null && p >= 0 && p < g.graphs.length && !seen.has(p)) {
+          d++; seen.add(p); p = g.graphs[p].parent;
+        }
+        return d;
+      });
       let cursorY = 40;
-      g.graphs.forEach((gr) => {
+      g.graphs.forEach((gr, gi) => {
         let maxCol = 0;
+        const x0 = padX + depthOf[gi] * indent;
         gr.layers.forEach((ids, li) => {
           maxCol = Math.max(maxCol, ids.length);
-          const x = padX + li * gapX;
+          const x = x0 + li * gapX;
           ids.forEach((id, i) => pos.set(id, { x, y: cursorY + i * gapY }));
         });
         cursorY += maxCol * gapY + 30;
       });
     } else {
-      const padY = 30, gapY = 58;
+      const padY = 30, gapY = 58, gapX = 40;
       let cursorY = padY;
       g.graphs.forEach((gr) => {
         gr.layers.forEach((ids, li) => {
           const y = cursorY + li * gapY;
           const n = ids.length;
-          ids.forEach((id, i) => pos.set(id, { x: (i - (n - 1) / 2) * 150, y }));
+          // 并行层横排：按各节点卡实际宽度居中铺开（原固定 150px
+          // 中心距在长标签下重叠），相邻卡间留 gapX 缝隙。
+          const ws = ids.map((id) => nodeSize(nodeById.get(id)).w);
+          const total = ws.reduce((s, w) => s + w, 0) + gapX * (n - 1);
+          let x = -total / 2;
+          ids.forEach((id, i) => {
+            x += ws[i] / 2;
+            pos.set(id, { x, y });
+            x += ws[i] / 2 + gapX;
+          });
         });
         cursorY += gr.layers.length * gapY + 18;
       });
@@ -124,25 +157,56 @@
     const g = view.g, pos = view.pos, nodeById = view.nodeById;
     const lr = view.lr;
     const highlightId = view.highlightId;
+    const highlightIds = view.highlightIds;
 
-    // 边
-    ctx.strokeStyle = 'rgba(242,169,59,0.35)';
+    // 边：kind==='replace' 为跨链派生边（父链首节点→子链入口），
+    // 画「垂直下落→水平向右」紫色虚折线，直观呈现启发派生关系；
+    // 普通图内边维持琥珀色贝塞尔。
     ctx.lineWidth = 1;
     for (const e of g.edges) {
       const a = pos.get(e.from), b = pos.get(e.to);
       if (!a || !b) continue;
+      const rep = e.kind === 'replace';
       const na = nodeById.get(e.from), nb = nodeById.get(e.to);
       const aw2 = na ? nodeSize(na).w / 2 : 55;
       const bw2 = nb ? nodeSize(nb).w / 2 : 55;
+      const ah2 = na ? nodeSize(na).h / 2 : 20;
+      const bh2 = nb ? nodeSize(nb).h / 2 : 20;
+      if (rep && lr) {
+        // 父链首节点底缘中点 → 垂直下至子链入口水平线 → 水平向右入其左缘。
+        // 右缩进布局保证水平段恒向右；箭头指向子链起始节点。
+        const ex = b.x - bw2, ey = b.y;
+        ctx.strokeStyle = 'rgba(180,122,255,0.6)';
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y + ah2);
+        ctx.lineTo(a.x, ey);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(ex + 1, ey);
+        ctx.lineTo(ex - 7, ey - 3.6);
+        ctx.lineTo(ex - 7, ey + 3.6);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(180,122,255,0.7)';
+        ctx.fill();
+        continue;
+      }
+      ctx.strokeStyle = rep ? 'rgba(180,122,255,0.6)' : 'rgba(242,169,59,0.35)';
+      ctx.setLineDash(rep ? [6, 4] : []);
       ctx.beginPath();
       if (lr) {
         ctx.moveTo(a.x + aw2, a.y);
         ctx.bezierCurveTo(a.x + aw2 + 40, a.y, b.x - bw2 - 40, b.y, b.x - bw2, b.y);
       } else {
-        ctx.moveTo(a.x, a.y + 20);
-        ctx.bezierCurveTo(a.x, a.y + 40, b.x, b.y - 40, b.x, b.y - 20);
+        // 俯视：源卡底缘 → 目标卡顶缘，S 形贝塞尔——并行兄弟边
+        // 天然扇出/扇入（控制点分别锚在两端中垂线上）。
+        ctx.moveTo(a.x, a.y + ah2);
+        ctx.bezierCurveTo(a.x, a.y + ah2 + 26, b.x, b.y - bh2 - 26, b.x, b.y - bh2);
       }
       ctx.stroke();
+      ctx.setLineDash([]);
       if (lr) {
         const ux = 1, uy = (b.y - a.y) / 40;
         const n = Math.sqrt(ux * ux + uy * uy) || 1;
@@ -152,7 +216,18 @@
         ctx.lineTo(b.x - bw2 - tx * 7 - ty * 3.4, b.y - ty * 7 + tx * 3.4);
         ctx.lineTo(b.x - bw2 - tx * 7 + ty * 3.4, b.y - ty * 7 - tx * 3.4);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(242,169,59,0.5)';
+        ctx.fillStyle = rep ? 'rgba(180,122,255,0.7)' : 'rgba(242,169,59,0.5)';
+        ctx.fill();
+      } else {
+        // 俯视箭头：边末端切线恒为竖直向下（控制点在目标正上方），
+        // 画向下小三角即可。
+        const tx = b.x, ty = b.y - bh2;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + 1);
+        ctx.lineTo(tx - 3.6, ty - 7);
+        ctx.lineTo(tx + 3.6, ty - 7);
+        ctx.closePath();
+        ctx.fillStyle = rep ? 'rgba(180,122,255,0.7)' : 'rgba(242,169,59,0.5)';
         ctx.fill();
       }
     }
@@ -164,26 +239,43 @@
       const p = pos.get(node.id);
       if (!p) continue;
       const { w, h } = nodeSize(node);
-      const color = COLORS[node.state] || '#5c6670';
-      const on = highlightId && node.id === highlightId;
+      const sk = stateKey(node.state);
+      // 主色=状态色（untractable 浅蓝 / pending 深蓝等）；启发占位
+      // （inspire）以紫色顶条+虚线边框标记替换发生点，不再覆盖状态色。
+      const color = COLORS[sk] || '#5c6670';
+      const dashed = !!node.inspire || sk === 'pending' || sk === 'untractable';
+      const on = (highlightId && node.id === highlightId) ||
+        (highlightIds && highlightIds.has(node.id));
       ctx.fillStyle = on ? 'rgba(242,169,59,0.18)' : 'rgba(16,20,26,0.95)';
       ctx.strokeStyle = on ? '#ffc76b' : color;
-      ctx.lineWidth = on ? 2.5 : 1.5;
+      ctx.lineWidth = on ? 2.5 : (dashed ? 2 : 1.5);
+      ctx.setLineDash(dashed && !on ? [5, 3] : []);
       if (on) { ctx.shadowColor = 'rgba(242,169,59,0.8)'; ctx.shadowBlur = 10; }
       else { ctx.shadowBlur = 0; }
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(p.x - w / 2, p.y - h / 2, w, h, 7);
       else ctx.rect(p.x - w / 2, p.y - h / 2, w, h);
       ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
       ctx.shadowBlur = 0;
+      // 启发占位标记：卡顶紫色条（复用轮询机顶条模式），标识子图替换发生点
+      if (node.inspire) {
+        ctx.fillStyle = COLORS.inspire;
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(p.x - w / 2, p.y - h / 2, w, 3);
+        ctx.globalAlpha = 1;
+      }
       const mRow = !!node.machine;
       ctx.font = '12px Consolas, monospace';
       ctx.fillStyle = color;
       ctx.fillText(node.label, p.x, p.y - (mRow ? 16 : 7));
       ctx.font = '10px Consolas, monospace';
       ctx.fillStyle = 'rgba(180,190,200,0.8)';
-      const addr = node.addr != null ? ` #${node.addr}` : '';
-      ctx.fillText(stateTextOf(node) + addr, p.x, p.y + (mRow ? -1 : 9));
+      const addr = (node.addr != null && node.addr < 0xFF000000)
+        ? ` #${node.addr}` : '';
+      const ins = node.inspire
+        ? (sk === 'done' ? ' ·已展开' : ' ·启发') : '';
+      ctx.fillText(stateTextOf(node) + ins + addr, p.x, p.y + (mRow ? -1 : 9));
       // 轮询机行：PDManager 分配的轮询机（机顶色条 + 机号/机态）
       if (mRow) {
         const mc = PD_COLORS[node.machine.state] || '#9aa3ad';
@@ -203,7 +295,8 @@
     g.graphs.forEach((gr, i) => {
       const firstId = gr.layers[0] && gr.layers[0][0];
       const first = firstId ? pos.get(firstId) : null;
-      if (first) ctx.fillText(`图 ${i + 1}`, first.x - 60, first.y - 34);
+      // 链式调试图带 key（任务键名）时优先显示；否则按序号
+      if (first) ctx.fillText(gr.label || `图 ${i + 1}`, first.x - 60, first.y - 34);
     });
   }
 
@@ -281,6 +374,10 @@
     view.nodeById = lay.nodeById;
     view.bbox = lay.bbox;
     view.highlightId = opts && opts.highlightId;
+    // 集合高亮（并行波次）：opts.highlightIds 数组/Set，与单值
+    // highlightId 并存——任一命中即高亮。
+    view.highlightIds = (opts && opts.highlightIds)
+      ? new Set(opts.highlightIds) : null;
     if (!canvas.style.width) canvas.style.width = '100%';
     if (!canvas.style.height) canvas.style.height = (opts && opts.height) || '480px';
     bind(canvas, view);

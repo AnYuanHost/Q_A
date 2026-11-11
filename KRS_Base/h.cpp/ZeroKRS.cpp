@@ -48,6 +48,7 @@ namespace Q_A{
 			CopyElementFunction(RecursionMapSuperIndex, GetEleOrder(RecursionNode, MapInformation));
 			GetUIntElement(GetEleOrder(RecursionNode, MapActiveState)) = QN_Pending;
 
+			PDZExpandCallerId = 7;
 			ExpandQuestionFlowMapFunction(RecursionMap, UIntElement);
 
 			GetEleOrder(ParaOrder, 0) |= UIntElement;

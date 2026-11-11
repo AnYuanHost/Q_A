@@ -2539,7 +2539,10 @@ namespace Q_A {
 					ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, Information);
 
 					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, midI), 1));
-					CopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
+					// 物化边界深拷贝：Information 是字典条目的 |= 视图，
+					// CopyElementFunction 仅拷顶层缓冲使叶 slot1 子元素与
+					// 参数字典共享 KeySpace——树/字典各自释放即双重释放。
+					DeepCopyElementFunction(Information, GetEleOrder(GetEleOrder(Range, midI), 1));
 
 					ZeroElementFunction(EmptyElement, Information);
 				}

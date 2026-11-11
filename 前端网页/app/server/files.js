@@ -12,13 +12,17 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
+const dirExists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 const SCOPES = {
-  repo: path.join(ROOT, 'Q_A_Test-master'),
+  // 内核仓库：历史布局 前端网页/Q_A_Test-master；现仓库根=前端网页/..；dist=webapp/..（包根）
+  repo: [path.join(ROOT, 'Q_A_Test-master'), path.join(ROOT, '..')].find(dirExists) || path.join(ROOT, '..'),
   app: path.join(ROOT, 'app'),
+  // 内核知识库数据：开发布局 前端网页/../KRS，服务包布局 webapp/../KRS
+  krs: path.join(ROOT, '..', 'KRS'),
 };
 
 const TEXT_EXT = new Set(['.md', '.txt', '.lan', '.pi', '.json', '.js', '.mjs', '.cjs', '.ts', '.h', '.hpp', '.cpp', '.cc', '.c', '.ps1', '.css', '.html', '.yml', '.yaml', '.ini', '.gitignore']);
-const SKIP = new Set(['.git', 'node_modules', '.vs', 'x64', 'x86', 'Debug', 'Release', '.vscode', 'plugin-state', 'knowledge']);
+const SKIP = new Set(['.git', 'node_modules', '.vs', 'x64', 'x86', 'Debug', 'Release', '.vscode', 'plugin-state', 'knowledge', 'dist', '_dumps', 'log', 'Service_Exchange', 'Service_Exchange_Test', '_snapshots']);
 const MAX_READ = 512 * 1024;
 
 function resolve(scope, rel) {

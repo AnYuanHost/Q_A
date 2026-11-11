@@ -1,4 +1,4 @@
-# Q_A Service package builder
+﻿# Q_A Service package builder
 # Usage: powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 [-OutDir dist]
 param([string]$OutDir = "dist", [string]$PkgName = "Q_A_Service",
       [switch]$Major, [switch]$Confirm)
@@ -33,56 +33,136 @@ Get-ChildItem (Join-Path $Root 'KRS') -Directory |
 foreach ($d in 'KRS_Solution') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
 Write-Host "  + KRS\Service_Exchange (empty)"
-Write-Host "== Frontend (locate dir containing app\server\server.js) =="
-$AppSrc = Get-ChildItem $Root -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'app\server\server.js') } | Select-Object -First 1 -ExpandProperty FullName
+Write-Host "== Frontend (prefer 前端网页; fallback: first dir with app\server\server.js) =="
+$AppSrc = $null
+$Preferred = Join-Path $Root '前端网页'
+if (Test-Path (Join-Path $Preferred 'app\server\server.js')) { $AppSrc = $Preferred }
+if (-not $AppSrc) {
+    $AppSrc = Get-ChildItem $Root -Directory |
+        Where-Object { $_.Name -notlike 'dist' -and (Test-Path (Join-Path $_.FullName 'app\server\server.js')) } |
+        Select-Object -First 1 -ExpandProperty FullName
+}
 if (-not $AppSrc) { throw 'frontend app dir not found under repo root' }
+Write-Host "  source: $AppSrc"
 $AppSrc = Join-Path $AppSrc 'app'
 foreach ($d in 'server','web','plugins','data') {
     $dst = Join-Path $Pkg "webapp\app\$d"; New-Item -ItemType Directory -Force -Path $dst | Out-Null
-    robocopy (Join-Path $AppSrc $d) $dst /E /NFL /NDL /NJH /NJS /XD sandbox node_modules .git /XF *.log server-port.txt tools_t_*.js | Out-Null; Write-Host "  + webapppp\$d"
+    robocopy (Join-Path $AppSrc $d) $dst /E /NFL /NDL /NJH /NJS /XD "$AppSrc\data\sandbox" node_modules .git /XF *.log server-port.txt server-pid.txt tools_t_*.js | Out-Null; Write-Host "  + webapp\app\$d"
 }
 Copy-Item (Join-Path $AppSrc 'README.md') "$Pkg\webapp\app\" -Force
 Write-Host "== Launch scripts =="
 $ScriptDir = "$Pkg\scripts"; New-Item -ItemType Directory -Force -Path $ScriptDir | Out-Null
+@'
+# stop-all: kill EVERY Q_A instance, not just the one this package started.
+# A stray web server left on 3789 makes the next server auto-scan to a wrong
+# port and the browser keeps showing the old page - so we kill by pid file,
+# by node.exe server.js command line, and by port listener (3789-3809).
+$wpid = 0
+$webMsg = 'Web server: no pid file (already stopped or never started via scripts)'
+try {
+    $pf = [System.IO.Path]::GetFullPath("$PSScriptRoot\..\webapp\app\data\server-pid.txt")
+    if ([System.IO.File]::Exists($pf)) {
+        $wpid = [int]([System.IO.File]::ReadAllText($pf).Trim())
+        $p = Get-Process -Id $wpid -ErrorAction SilentlyContinue
+        if ($p -and $p.ProcessName -eq 'node') {
+            Stop-Process -Id $wpid -Force
+            $webMsg = "Web server stopped (pid $wpid)."
+        } else { $webMsg = "Web server pid $wpid not alive (stale pid file)." }
+        [System.IO.File]::Delete($pf)
+    }
+} catch { $webMsg = "Web server stop error: $_" }
+# Stray Q_A web servers (dev tree, older dist packages, manual node runs).
+try {
+    Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'server[\\/]server\.js' } |
+        ForEach-Object {
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+            Write-Output "[stop-all] killed stray web server node pid $($_.ProcessId)."
+        }
+} catch { }
+# Kill whatever still LISTENs on the Q_A port range - frees the port for sure
+# even if the process is not node or was started detached.
+foreach ($port in 3789..3809) {
+    try {
+        Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.OwningProcess } | Sort-Object -Unique |
+            ForEach-Object {
+                Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue
+                Write-Output "[stop-all] freed port $port (killed pid $_)."
+            }
+    } catch { }
+}
+Get-Process -Name Service_Base -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Milliseconds 800
+if (Get-Process -Name Service_Base -ErrorAction SilentlyContinue) {
+    Write-Output '[stop-all] WARNING: Service_Base.exe still running - check task manager.'
+} else { Write-Output 'Kernel service stopped.' }
+$busy = @()
+foreach ($port in 3789..3809) {
+    if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { $busy += $port }
+}
+if ($busy) {
+    Write-Output "[stop-all] WARNING: ports still listening: $($busy -join ', ') - web server will fail to bind."
+} elseif ($wpid -and (Get-Process -Id $wpid -ErrorAction SilentlyContinue)) {
+    Write-Output "[stop-all] WARNING: web server pid $wpid still running."
+} else { Write-Output $webMsg }
+'@ | Out-File "$ScriptDir\stop-all.ps1" -Encoding ascii
+
 @'
 @echo off
 rem Start Q_A kernel service (request claim/response loop)
 cd /d "%~dp0..\x64\Release"
 Service_Base.exe --daemon
 '@ | Out-File "$ScriptDir\start-kernel.cmd" -Encoding ascii
+
 @'
 @echo off
 rem Start frontend web server (service mode via Service_Exchange file protocol)
+rem PORT pinned: bind strictly, fail loudly if held - never shift to wrong port.
 set "PKGROOT=%~dp0.."
 set "SERVICE_EXCHANGE_DIR=%PKGROOT%\KRS\Service_Exchange"
 set KERNEL_MODE=service
+if not defined PORT set PORT=3789
 cd /d "%PKGROOT%\webapp\app"
 node server\server.js
 '@ | Out-File "$ScriptDir\start-web.cmd" -Encoding ascii
+
 @'
 @echo off
-rem One-click: kernel + web (two windows) + open browser
-call "%~dp0stop-kernel.cmd"
+rem One-click: kill every prior Q_A instance, then kernel + web on the fixed
+rem port (default 3789, override by setting PORT first), then open browser.
+call "%~dp0stop-all.cmd"
+if not defined PORT set PORT=3789
 start "Q_A Kernel Service" /min cmd /k "%~dp0start-kernel.cmd"
 del /q "%~dp0..\webapp\app\data\server-port.txt" 2>nul
-timeout /t 2 /nobreak >nul
+del /q "%~dp0..\webapp\app\data\server-pid.txt" 2>nul
+ping -n 3 127.0.0.1 >nul
 start "Q_A Web Server" /min cmd /k "%~dp0start-web.cmd"
 set "PF=%~dp0..\webapp\app\data\server-port.txt"
-set PORT=
+set BOUND=
 for /l %%i in (1,1,30) do (
-  if exist "%PF%" set /p PORT=<"%PF%"
-  if defined PORT goto :open
-  timeout /t 1 /nobreak >nul
+  if exist "%PF%" set /p BOUND=<"%PF%"
+  if defined BOUND goto :open
+  ping -n 2 127.0.0.1 >nul
 )
+echo [start-all] ERROR: web server wrote no port file within 60s - not opening browser.
+echo [start-all] Check the "Q_A Web Server" window; EADDRINUSE means port %PORT% is still held.
+goto :eof
 :open
-if not defined PORT set PORT=3789
-start http://localhost:%PORT%
+start http://localhost:%BOUND%
 '@ | Out-File "$ScriptDir\start-all.cmd" -Encoding ascii
+
 @'
 @echo off
-taskkill /F /IM Service_Base.exe 2>nul
-echo Kernel service stopped.
+rem Stop all Q_A kernel daemons (PowerShell impl - immune to GNU tasklist/find shadowing)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process -Name Service_Base -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Milliseconds 800; if (Get-Process -Name Service_Base -ErrorAction SilentlyContinue) { Write-Output '[stop-kernel] WARNING: still running - if web server is up its keepalive respawns daemons; use scripts\stop-all.cmd' } else { Write-Output 'Kernel service stopped.' }"
 '@ | Out-File "$ScriptDir\stop-kernel.cmd" -Encoding ascii
+
+@'
+@echo off
+rem Stop EVERY Q_A web server + all kernel daemons. Thin wrapper -> stop-all.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0stop-all.ps1"
+'@ | Out-File "$ScriptDir\stop-all.cmd" -Encoding ascii
 @'
 # Q_A Service Package - Install & Run
 
@@ -95,7 +175,8 @@ echo Kernel service stopped.
 Double-click `scripts\start-all.cmd`:
 - starts the kernel service window (Service_Base.exe --daemon)
 - starts the web server window (node server\server.js, KERNEL_MODE=service)
-- opens the browser at the actual bound port (auto-scans 3789..3809 if busy)
+- first kills EVERY prior Q_A instance (web + kernel), then binds the fixed port 3789
+- opens the browser only after the server confirms its bound port
 
 Manual: `scripts\start-kernel.cmd` then `scripts\start-web.cmd`.
 
@@ -103,7 +184,8 @@ Verify: Inspect page footer shows kernel data source (inspect.snapshot),
 or `curl http://localhost:<port>/api/v1/status` -> "kernelAlive": true.
 
 ## 3. Stop
-`scripts\stop-kernel.cmd` for the kernel; close the node window for the web.
+- `scripts\stop-all.cmd` stops **every** Q_A web server (pid file, any node server.js, anything listening on 3789..3809) **and** all kernel daemons - use this for a full shutdown.
+`scripts\stop-kernel.cmd` stops kernel daemons only; NOTE: while the web server is running, its sandbox keepalive may respawn a daemon within seconds - use stop-all for a real shutdown.
 
 ## 4. Layout
   x64\Release\Service_Base.exe   kernel service (--daemon; no args = self-test)
@@ -121,9 +203,57 @@ Ops: service.ping / service.echo / service.shutdown / inspect.snapshot
 ## 6. Troubleshooting
 - Page OFFLINE/static snapshot: kernel not running; start-kernel window
   must print "ServiceDaemon listening".
-- Port busy: set PORT=3790 before start-web.cmd, browse localhost:3790.
-- Port busy: server auto-scans 3789..3809; PORT env forces a specific port.
+- Port busy (EADDRINUSE in the web window): another process still holds 3789 - run scripts\stop-all.cmd first, or `set PORT=3790` before start-all.cmd to pick another port.
+- PORT is pinned (default 3789): the server fails loudly instead of silently moving to a wrong port and serving stale content.
 '@ | Out-File "$Pkg\INSTALL.md" -Encoding utf8
+Write-Host "== Verify package content vs source =="
+$VerifyFail = @()
+function Get-MD5([string]$f) { if (Test-Path $f) { (Get-FileHash -Algorithm MD5 -Path $f).Hash } else { '' } }
+# 1) 前端关键脚本必须与源一致（历史事故：dist 目录已同步但 zip 陈旧）
+foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\index.html') {
+    $srcF = Join-Path $AppSrc $rel
+    $pkgF = Join-Path $Pkg "webapp\app\$rel"
+    if ((Get-MD5 $srcF) -ne (Get-MD5 $pkgF)) { $VerifyFail += "frontend mismatch: $rel" }
+    else { Write-Host "  = $rel" }
+}
+# 2) 内核 exe 必须与仓库 x64\Release 一致
+foreach ($exe in 'Service_Base.exe', 'Bootstrap_Base.exe') {
+    $srcF = Join-Path $Root "x64\Release\$exe"
+    $pkgF = Join-Path $Pkg "x64\Release\$exe"
+    if ((Test-Path $srcF) -and ((Get-MD5 $srcF) -ne (Get-MD5 $pkgF))) { $VerifyFail += "binary mismatch: $exe" }
+    else { Write-Host "  = $exe" }
+}
+# 3) 案例参数表与源一致（Common/Login 判定依赖它）
+Get-ChildItem (Join-Path $Root 'KRS\Data\KRS_Solution\cases') -Filter *.pi | ForEach-Object {
+    $pkgF = Join-Path $Pkg "KRS\Data\KRS_Solution\cases\$($_.Name)"
+    if ((Get-MD5 $_.FullName) -ne (Get-MD5 $pkgF)) { $VerifyFail += "case pi mismatch: $($_.Name)" }
+}
+if ($VerifyFail.Count -gt 0) {
+    $VerifyFail | ForEach-Object { Write-Host "  ! $_" }
+    throw 'package verification failed: package content does not match source'
+}
+Write-Host "  verify OK"
+
+Write-Host "== Purge runtime residue (keep zip deterministic) =="
+# 若打包后有服务从包内运行，会混入运行期产物：交换请求/回执、沙盒保活播种的 dbg 布局、端口/pid 文件、日志。zip 前一律清除——
+# 目录内允许残留属运行期行为，zip 必须是干净的构建产物。
+foreach ($p in "$Pkg\KRS\Service_Exchange\requests\*",
+             "$Pkg\KRS\Service_Exchange\responses\*") {
+    if (Test-Path $p) { Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue } }
+foreach ($p in "$Pkg\webapp\app\data\sandbox",
+             "$Pkg\webapp\app\data\server-port.txt",
+             "$Pkg\webapp\app\data\server-pid.txt") {
+    if (Test-Path $p) { Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue; Write-Host "  - purged $p" } }
+Get-ChildItem $Pkg -Recurse -File -Filter *.log -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }
+
+# 小文件统计：磁盘占用 ≈ 文件数 × 卷分配单元（exFAT 移动盘常见 128KB 簇），
+# <4K 小文件过多时“占用空间”会是“大小”的数倍——属文件系统效应非内容膨胀。
+$AllFiles = Get-ChildItem $Pkg -Recurse -File
+$SmallN = ($AllFiles | Where-Object { $_.Length -lt 4096 }).Count
+$AppMB = [math]::Round(($AllFiles | Measure-Object Length -Sum).Sum / 1MB, 1)
+Write-Host "  package: $($AllFiles.Count) files / $AppMB MB apparent, $SmallN files <4K"
+
 Write-Host "== Zip =="
 Compress-Archive -Path $Pkg -DestinationPath $Zip -Force
 $MB = [math]::Round((Get-Item $Zip).Length / 1MB, 1)

@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "q_a": {
-      "command": "x64\\Release\\Q_A_MCP.exe",
-      "args": []
-    }
-  }
-}

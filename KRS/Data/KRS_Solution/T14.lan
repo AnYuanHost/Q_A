@@ -1,0 +1,173 @@
+{
+	CalculatorStart
+	( Engine )
+	CalcDone
+	Pending
+}
+{
+	ServicePack
+	( TagStrC TitleExpr )
+	TitlePkg
+	Tractable
+
+	ServicePack
+	( TagStrC ExprNameS )
+	NamePkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC ExprLabelS )
+	LabelPkg
+	TraUntractable
+
+	NewOrderedPair
+	( EmptyEl )
+	FPair
+	TraUntractable
+
+	CopyElement
+	( NamePkg )
+	NC
+	TraUntractable
+
+	PutPairFirstElement
+	( NC )
+	FPair
+	TraUntractable
+
+	CopyElement
+	( LabelPkg )
+	LC
+	TraUntractable
+
+	PutPairSecoundElement
+	( LC )
+	FPair
+	TraUntractable
+
+	NewOrderedPair
+	( EmptyEl )
+	BodyP
+	TraUntractable
+
+	CopyElement
+	( TitlePkg )
+	TC
+	TraUntractable
+
+	PutPairFirstElement
+	( TC )
+	BodyP
+	TraUntractable
+
+	CopyElement
+	( FPair )
+	FC
+	TraUntractable
+
+	PutPairSecoundElement
+	( FC )
+	BodyP
+	TraUntractable
+
+	ServicePack
+	( TagOrdC BodyP )
+	FormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir FormPkg )
+	SeqF
+	TraUntractable
+
+	ServiceFormReceipt
+	( SvcDir WaitMs )
+	RcptOut
+	TraUntractable
+
+	ServiceOrderItem
+	( RcptOut One )
+	RcptPkg
+	TraUntractable
+
+	ServiceOrderItem
+	( RcptPkg One )
+	RBody
+	TraUntractable
+
+	ServiceOrderItem
+	( RBody One )
+	FVal
+	TraUntractable
+
+	ServiceOrderItem
+	( FVal One )
+	ValP
+	TraUntractable
+
+	ServiceOrderItem
+	( ValP One )
+	ExprStr
+	TraUntractable
+
+	CalcParseExpr
+	( ExprStr )
+	Parsed
+	TraUntractable
+
+	ServiceOrderItem
+	( Parsed Zero )
+	AStr
+	TraUntractable
+
+	ServiceOrderItem
+	( Parsed One )
+	OpKeyS
+	TraUntractable
+
+	ServiceOrderItem
+	( Parsed Two )
+	BStr
+	TraUntractable
+
+	CopyElement
+	( AStr )
+	InitSource
+	TraUntractable
+
+	MathUIntInit
+	( InitSource )
+	InitResult
+	Untractable
+
+	CopyElement
+	( InitResult )
+	OperandA
+	TraUntractable
+
+	CopyElement
+	( BStr )
+	InitSource
+	TraUntractable
+
+	MathUIntInit
+	( InitSourceB )
+	InitResultB
+	Untractable
+
+	CopyElement
+	( InitResultB )
+	OperandB
+	TraUntractable
+
+
+	CopyElement
+	( EmptyEl )
+	OperandResult
+	TraUntractable
+
+	CopyElement
+	( OpKeyS )
+	OpKeyC
+	TraUntractable
+}

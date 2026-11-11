@@ -1,8 +1,11 @@
 ﻿#include"All_Service_Base.h"
+namespace Q_A { void BootstrapDbgScopeAddKeyEl(Element& KeyEl); }
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 #include<mutex>
 #include<set>
+#include<functional>
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"Math/h.cpp/All_Math.h"
@@ -23,12 +26,15 @@
 #include<deque>
 #include<fstream>
 #include<sstream>
+#include<exception>
+#include<cstdlib>
+#include<malloc.h>
 #include"Service_Base/h.cpp/ServiceObjectIO.h"
 #include"MapSearcher/h.cpp/UniversalMapSearcher.h"
 
-// 服务常驻进程：持续认领交换目录请求并按 op 路由响应。
-// 与 KRS/Data/KRS_Solution/ServiceInspireLoop.lan 脚本同构的宿主实现；
-// 引擎侧解法装载接通后由脚本承担本循环。
+// 服务常驻进程：持�?认�?�交换目录�?�求并按 op �?由响应�??
+// �? KRS/Data/KRS_Solution/ServiceInspireLoop.lan 脚本同构的�?�主实现�?
+// 引擎侧解法�?�载接�?�后由脚�?承担�?�?�?�?
 
 namespace {
 	using namespace Q_A;
@@ -76,7 +82,7 @@ namespace {
 		Pack(4, Children, Pkg);
 	}
 
-	// {名包,值包} 序偶类型包（params 表项同构）。
+	// {名包,值包} 序偶类型包（params 表项同构）�??
 	void PackPair(const char* Name, Element& ValPkg, Element& PairPkg)
 	{
 		Element NameC, NamePkg, PairOrder;
@@ -93,7 +99,7 @@ namespace {
 		ReleaseElementFunction(EmptyElement, PairOrder);
 	}
 
-	// ---- 便捷构造：字段值包 ----
+	// ---- 便捷构�?�：字�?��?�包 ----
 	void StrPkg(const char* S, Element& Pkg)
 	{
 		Element C;
@@ -118,7 +124,7 @@ namespace {
 		ReleaseElementFunction(EmptyElement, C);
 	}
 
-	// 数组 = Order[N]{类型包}（子包按引用装入）。
+	// 数组 = Order[N]{类型包}（子包按引用装入）�??
 	void ArrPkg(const std::vector<Element*>& Items, Element& Pkg)
 	{
 		Element Order, U;
@@ -132,8 +138,8 @@ namespace {
 		ReleaseElementFunction(EmptyElement, Order);
 	}
 
-	// 引擎驱动标志：ServiceDaemon 是否已把 KRSPDZ 投入 RecursionMain 轮转
-	// （false 时问答流图为空属正常——服务请求由宿主 dispatch 循环处理）
+	// 引擎驱动标志：ServiceDaemon �?否已�? KRSPDZ 投入 RecursionMain �?�?
+	// （false 时问答流图为空属正常—�?�服务�?�求由�?�主 dispatch �?�?处理�?
 	Element gSvcEngine;
 	Element* gSvcEngineP = nullptr;
 	bool gEngineDriven = false;
@@ -141,8 +147,8 @@ namespace {
 
 	unsigned long gEngineCrashCode = 0;
 	void* gEngineCrashAddr = nullptr;
-	// 引擎代次：Prepare/Redeploy 各 +1——崩溃指纹按代次归因，
-	// 区分"部署瞬间崩"与"驱动中后期崩"。
+	// 引擎代�?�：Prepare/Redeploy �? +1—�?�崩溃指纹按代�?�归因，
+	// 区分"部署�?间崩"�?"驱动�?后期�?"�?
 	unsigned int gEngineGeneration = 0;
 
 	int SvcEngineFilter(unsigned int Code, void* Info)
@@ -174,7 +180,7 @@ namespace {
 					(void*)Ctx->Rsp, (void*)Ctx->Rbx, (void*)Ctx->Rdi);
 			}
 		}
-		// 期一指纹落盘：{tick, gen, code, addr, sym} → svc_engine_crash.log
+		// 期一指纹落盘：{tick, gen, code, addr, sym} �? svc_engine_crash.log
 		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
 		if (F) {
 			fprintf(F, "[%llu] [ENG] gen=%u code=0x%08X addr=%p %s\n",
@@ -191,10 +197,10 @@ namespace {
 		KRSPollingDrivenZeroRecursionMainFunction(Empty, *gSvcEngineP);
 	}
 
-	// 引擎终态轻量复活：终态根因多为循环收尾残留——KRSPDZ_Exit 置真
-	// 后主循环置 PDZ_End 退出，而重投问题（SvcLoopPost）滞留未执行。
-	// 原地复位 Exit=false + RecursionState=PDZ_Recursion，重驱动后滞留
-	// 问题执行完成自举重投，引擎接续运行；不重建引擎不动共享环境。
+	// 引擎终�?�轻量�?�活：终态根因�?�为�?�?收尾残留—�?�KRSPDZ_Exit �?�?
+	// 后主�?�?�? PDZ_End �?出，而重投问题（SvcLoopPost）滞留未执�?��??
+	// 原地复位 Exit=false + RecursionState=PDZ_Recursion，重驱动后滞�?
+	// �?题执行完成自举重投，引擎接续运�?�；不重建引擎不动共�?�?境�??
 	bool SvcEngineRevive()
 	{
 		using namespace KRSPollingDrivenZero_Struct;
@@ -207,7 +213,7 @@ namespace {
 		if (GetEleOrderSize(ROrder) <= KRSPDZ_RecursionState) {
 			return false;
 		}
-		// PDZ_Recursion=0（运行态；PollingDriven_Zero_Base.h 未入本编译单元）
+		// PDZ_Recursion=0（运行�?�；PollingDriven_Zero_Base.h �?入本编译单元�?
 		GetUIntElement(GetEleOrder(ROrder, KRSPDZ_RecursionState)) = 0;
 		if (GetEleOrderSize(*gSvcEngineP) > KRSPDZ_Exit) {
 			Element& ExE = GetEleOrder(*gSvcEngineP, KRSPDZ_Exit);
@@ -216,9 +222,9 @@ namespace {
 		return true;
 	}
 
-	// 引擎终态复活：KRSPDZ 主函数仅当 RecursionState==PDZ_End 或 Exit 置真
-	// 才返回——返回即终态，重驱动空转无效。连续空转计数到阈值后释放旧
-	// 引擎元素、重跑 Prepare（重部署 ServiceInspireLoop+服务项）。
+	// 引擎终�?��?�活：KRSPDZ 主函数仅�? RecursionState==PDZ_End �? Exit �?�?
+	// 才返回�?��?�返回即终�?�，重驱动空�?无效。连�?空转计数到阈值后释放�?
+	// 引擎元素、重�? Prepare（重部署 ServiceInspireLoop+服务项）�?
 	static Element* G_KbEnvP = nullptr;
 
 	bool SvcEngineRedeploy(Element& Environment)
@@ -243,10 +249,11 @@ namespace {
 		bool Ok = false;
 		if (PrepCode != 0 && GetEleOrderSize(PrepDomain) > 1 &&
 			GetEleOrder(PrepDomain, 1).KeySpace != nullptr) {
-			Element NewEngine;
-			NewEngine &= GetEleOrder(PrepDomain, 1);
-			ReleaseElementFunction(EmptyElement, gSvcEngine);
-			gSvcEngine &= NewEngine;
+			// 引擎�?体驻�? 0xFF00 �?境，宿主�?持�?�用视图—�?�不�?
+			// Release/&= 移交：释放�??境存储会使�?�图与�??境槽同时�?�?
+			// （redeploy �? gstage=1 连环 AV 即由此）。与首�?�同�?义�??
+			ZeroElementFunction(EmptyElement, gSvcEngine);
+			gSvcEngine |= GetEleOrder(PrepDomain, 1);
 			gSvcEngineP = &gSvcEngine;
 			gEngineDriven = true;
 			gEngineGeneration++;
@@ -273,6 +280,7 @@ namespace {
 				SvcEngineRaw();
 			}
 			__except (SvcEngineFilter(GetExceptionCode(), GetExceptionInformation())) {
+				QuestionFlowMapDrainSelf();
 				fprintf(stderr, "[ENG] SEH crash code=0x%08X addr=%p%s",
 					gEngineCrashCode, gEngineCrashAddr, "\n");
 				fflush(stderr);
@@ -281,16 +289,16 @@ namespace {
 				continue;
 			}
 			CrashStreak = 0;
-			// 实功判定：驱动耗时>5ms 视为跑过实际工作（复活后接续的循环
-			// 会常驻主循环不返回），复位连击计数。
+			// 实功判定：驱动�?�时>5ms 视为跑过实际工作（�?�活后接�?的循�?
+			// 会常驻主�?�?不返回），�?�位连击计数�?
 			if (GetTickCount64() - DriveT0 > 5) {
 				IdleStreak = 0;
 				ReviveTries = 0;
 				continue;
 			}
-			// 空闲返回（PDZ_End）不等于退役：让出时间片后重驱动。
-			// 两级恢复——先轻量复活（Exit/State 复位，滞留重投问题执行），
-			// 复活无效累计到上限才升级全量重部署（非幂等，保留冷却）。
+			// 空闲返回（PDZ_End）不等于�?役：让出时间片后重驱动�??
+			// 两级恢�?��?��?�先轻量复活（Exit/State 复位，滞留重投问题执行）�?
+			// 复活无效�?计到上限才升级全量重部署（非幂等，保留冷却）�?
 			if (++IdleStreak >= 64 && G_KbEnvP != nullptr) {
 				if (ReviveTries < 3) {
 					if (SvcEngineRevive()) {
@@ -326,10 +334,10 @@ namespace {
 		gEngineDriven = false;
 	}
 
-	// 服务专用引擎（0xFF00 引导语境体系内的 KRSPDZ 本体）：
-	// 引擎线程驱动它跑 ServiceInspireLoop 脚本；inspect.flow/machine 优先读它。
+	// 服务专用引擎�?0xFF00 引�?��??境体系内�? KRSPDZ �?体）�?
+	// 引擎线程驱动它跑 ServiceInspireLoop 脚本；inspect.flow/machine 优先读它�?
 
-	// 对象 = Order[N]{序偶包{name包,值包}}（params 表同构）。
+	// 对象 = Order[N]{序偶包{name�?,值包}}（params 表同构）�?
 	void EmptyOrderPkg(Element& Pkg)
 	{
 		std::vector<Element*> E;
@@ -353,7 +361,7 @@ namespace {
 		}
 	}
 
-	// 目录下 *.txt 计数
+	// �?录下 *.txt 计数
 	unsigned int CountTxt(const std::string& Pattern)
 	{
 		unsigned int N = 0;
@@ -367,7 +375,25 @@ namespace {
 		return N;
 	}
 
-	// 枚举目录下子目录名（KRS 挂载点列表）
+	// �?动清�?：交换目录下滞留�? *.req/*.rsp/*.tmp/*.bad—�?�旧实例
+	// 崩溃/超时遗留的�?�求会在新实例启动时�?�?消费，把引擎拖入坏图�?
+	unsigned int PurgeExchangeDir(const std::string& Dir, const char* Ext)
+	{
+		unsigned int N = 0;
+		WIN32_FIND_DATAA Fd;
+		HANDLE H = FindFirstFileA((Dir + "\\*" + Ext).c_str(), &Fd);
+		if (H != INVALID_HANDLE_VALUE) {
+			do {
+				if (!(Fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+					if (DeleteFileA((Dir + "\\" + Fd.cFileName).c_str())) N++;
+				}
+			} while (FindNextFileA(H, &Fd));
+			FindClose(H);
+		}
+		return N;
+	}
+
+	// 枚举�?录下子目录名（KRS 挂载点列�?�?
 	std::vector<std::string> ListDirs(const std::string& Pattern)
 	{
 		std::vector<std::string> Out;
@@ -385,7 +411,7 @@ namespace {
 		return Out;
 	}
 
-	// ===== 类型包拆包（只读视图，不取得所有权）=====
+	// ===== 类型包拆包（�?读�?�图，不取得�?有权�?=====
 	unsigned int TPType(Element& P)
 	{
 		if (P.KeySpace == nullptr || P.Size != 2 * sizeof(Element)) {
@@ -403,7 +429,7 @@ namespace {
 		return GetEleOrder(P, 1);
 	}
 
-	// 序偶表对象按字段名取字段类型包（无则 nullptr）
+	// 序偶表�?�象按字段名取字段类型包（无�? nullptr�?
 	Element* ObjField(Element& ItemPkg, const char* Key)
 	{
 		if (TPType(ItemPkg) != 4) {
@@ -433,7 +459,7 @@ namespace {
 		return nullptr;
 	}
 
-	// {CoreKRSManager, CoreKRSDictionaries, 内核语境SI, EES} —— ServiceKBaseList 域
+	// {CoreKRSManager, CoreKRSDictionaries, 内核�?境SI, EES} —�?? ServiceKBaseList �?
 	void MakeKbDomain(Element& Env, Element& KbDomain)
 	{
 		Element U;
@@ -495,18 +521,41 @@ namespace {
 }
 
 namespace {
+	// SEH 边界：CoreKRS* 服务的裸指针�?径在坏�?�下�? AV—�?�C++ catch
+	// 捕不�? SEH，未处理 AV 直接终�?�进程（静默死亡通道）�?�薄壳内
+	// 捕获并留 [OPAV] 指纹，op 回失败�?�非�?进程�?
+	__declspec(noinline) static bool SvcSehGuardCall(const char* Name,
+		bool (*Fn)(Element&, Element&), Element& A, Element& B)
+	{
+		__try {
+			return Fn(A, B);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+		QuestionFlowMapDrainSelf();
+			fprintf(stderr, "[OPAV] %s code=0x%08X\n", Name, GetExceptionCode());
+			fflush(stderr);
+			FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+			if (F) {
+				fprintf(F, "[%llu] [OPAV] %s code=0x%08X\n",
+					(unsigned long long)GetTickCount64(), Name, GetExceptionCode());
+				fclose(F);
+			}
+			return false;
+		}
+	}
+
 	using namespace Q_A;
 
 
-	// ===== W3 工作区写链（ws.* 宿主 op）=====
+	// ===== W3 工作区写链（ws.* 宿主 op�?=====
 	struct WsLibInfo {
 		unsigned int Offset = 0;
 		std::string Folder;
 		bool Mounted = false;
 	};
 
-	// 语境 → 库定位：SubEES 页内最小对象 SI 取段偏移；文件夹经 exe 侧
-	// 文件夹字典（挂载时已登记 [offset,+0xFFFF] 段映射）。
+	// �?�? �? 库定位：SubEES 页内�?小�?�象 SI 取�?�偏移；文件夹经 exe �?
+	// 文件夹字典（挂载时已登�?? [offset,+0xFFFF] 段映射）�?
 	bool SvcWsLibInfo(Element& EES, unsigned int CtxUInt, WsLibInfo& Info)
 	{
 		Element UIntE;
@@ -577,8 +626,8 @@ namespace {
 		return Info.Mounted && Info.Offset != 0 && !Info.Folder.empty();
 	}
 
-	// 宿主侧深拷贝能力：插件经此在宿主 CRT 堆内复制元素，
-	// 使转移进宿主对象（PutIntentionalityObject &=）的材质归宿主所有。
+	// 宿主侧深拷贝能力：插件经此在宿主 CRT 堆内复制元素�?
+	// 使转移进宿主对象（PutIntentionalityObject &=）的材质归�?�主�?有�??
 	bool SvcWsCopyFunction(Element& Domain, Element& Range)
 	{
 		CopyElementFunction(Domain, Range);
@@ -586,10 +635,10 @@ namespace {
 	}
 	Map SvcWsCopy(&NullElementSet, &NullElementSet, SvcWsCopyFunction);
 
-	// 宿主能力表：域末传给插件写原语的 Map 元素序（WSOP_* 索引与
-	// Workshop_Base WsDetail 约定一致）。元素 KeySpace 直持宿主 Map 地址——
-	// 插件侧经 GetMapElement 调回宿主函数，使元素分配/释放全部发生在宿主
-	// CRT 堆内（直接调 EES/对象函数会因跨模块堆混用在写路径上腐化）。
+	// 宿主能力�?：域�?传给插件写原�?�? Map 元素序（WSOP_* 索引�?
+	// Workshop_Base WsDetail 约定�?致）。元�? KeySpace 直持宿主 Map 地址—�??
+	// 插件侧经 GetMapElement 调回宿主函数，使元素分配/释放全部发生在�?�主
+	// CRT 堆内（直接调 EES/对象函数会因跨模块堆混用在写�?径上腐化）�??
 	Element& SvcWsOps()
 	{
 		static Element Ops;
@@ -621,8 +670,8 @@ namespace {
 		return Ops;
 	}
 
-	// 全局 UMSO 上按符号名调插件 Map（dll 经符号表桥接已注册）。
-	// Out 为 Range 深拷贝；返回 false = 映射未注册或调用失败。
+	// 全局 UMSO 上按符号名调插件 Map（dll 经�?�号表桥接已注册）�??
+	// Out �? Range 深拷贝；返回 false = 映射�?注册或调用失败�??
 	bool SvcUMSCall(const char* Name, Element& Dom, Element& Out)
 	{
 		Element NameC;
@@ -638,23 +687,21 @@ namespace {
 		bool Ok = false;
 		try {
 			SelectUniversalMapSearcherOrderFunction(Pair, Sel);
-			fprintf(stderr, "[UMS] %s sel=%p\r\n", Name, (void*)Sel.KeySpace);
 			if (Sel.KeySpace != nullptr) {
 				Map& M = *(Map*)Sel.KeySpace;
 				Ok = M.MapActive != nullptr && M.MapActive(Dom, Out);
-				fprintf(stderr, "[UMS] %s active=%d\r\n", Name, (int)Ok);
 			}
 		}
 		catch (...) {
 			Ok = false;
 		}
-		ZeroElementFunction(EmptyElement, Sel);	// 序偶值视图
+		ZeroElementFunction(EmptyElement, Sel);	// 序偶值�?�图
 		ReleaseElementFunction(EmptyElement, Pair);
 		ReleaseElementFunction(EmptyElement, NameC);
 		return Ok;
 	}
 
-	// 版本文件 <folder>\_version.txt 存 u32 十进制。
+	// 版本文件 <folder>\_version.txt �? u32 十进制�??
 	unsigned int SvcWsVersionRead(const std::string& Folder)
 	{
 		std::ifstream F(Folder + "\\_version.txt", std::ios::binary);
@@ -670,7 +717,7 @@ namespace {
 		F << V;
 	}
 
-	// 快照根 <repo>\KRS\_snapshots\lib_<hexOffset>\（cwd = x64\Release）。
+	// �?照根 <repo>\KRS\_snapshots\lib_<hexOffset>\（cwd = x64\Release）�??
 	std::string SvcWsSnapRoot(unsigned int Offset)
 	{
 		char B[32];
@@ -707,8 +754,8 @@ namespace {
 		}
 	}
 
-	// 事务 journal：<snap root>\_journal.txt 内存放快照目录名；
-	// 提交开始前若发现残留则以该快照回滚库文件夹（崩溃恢复）。
+	// 事务 journal�?<snap root>\_journal.txt 内存放快照目录名�?
+	// 提交�?始前若发现残留则以�?�快照回滚库文件夹（崩溃恢�?�）�?
 	std::string SvcWsJournalPath(unsigned int Offset)
 	{
 		return SvcWsSnapRoot(Offset) + "\\_journal.txt";
@@ -734,16 +781,22 @@ namespace {
 		DeleteFileA(SvcWsJournalPath(Offset).c_str());
 	}
 
-	// 幂等缓存：最近 64 条 requestId → {version, applied}。
+	// 幂等缓存：最�? 64 �? requestId �? {version, applied}�?
 	struct WsIdemItem { std::string ReqId; unsigned int Version; unsigned int Applied; };
 	std::deque<WsIdemItem> gWsIdem;
 
-	// <folder>\<Offset+3>.txt → CannedData 质料 → ISID 元素（拥有）。
+	// merged.txt aware object helpers (defined after SvcWsFileExists)
+	bool SvcWsLibReadObject(const std::string& Folder, unsigned int SI, Element& Obj);
+	bool SvcWsLibHasObject(const std::string& Folder, unsigned int SI,
+		const std::set<unsigned int>* MergedSet = nullptr);
+	bool SvcWsMergedSISet(const std::string& Folder, std::set<unsigned int>& Out);
+	std::string SvcWsMergedRecordRaw(const std::string& Folder, unsigned int SI);
+
+	// <folder>\<Offset+3>.txt �? CannedData 质料 �? ISID 元素（拥有）�?
 	bool SvcWsIsidFromFile(const std::string& Folder, unsigned int Offset, Element& IsidOut)
 	{
 		Element ObjEle;
-		if (!SvcObjIO::ReadObjectFile(
-			Folder + "\\" + std::to_string(Offset + 3) + ".txt", ObjEle)) {
+		if (!SvcWsLibReadObject(Folder, Offset + 3, ObjEle)) {
 			return false;
 		}
 		Element Mat;
@@ -761,12 +814,12 @@ namespace {
 		return Ok;
 	}
 
-	// 语境重挂：按活语境 SIID 对象重建 ISID 登出 → 从（已还原的）
-	// 文件重建 ISID 重新登录。仅 ws.commit 回滚 / snapshot.restore 使用。
+	// �?境重挂：按活�?�? SIID 对象重建 ISID 登出 �? 从（已还原的�?
+	// 文件重建 ISID 重新登录。仅 ws.commit 回滚 / snapshot.restore 使用�?
 	void SvcWsReloadContext(Element& CtxSIEle, Element& EES,
 		const std::string& Folder, unsigned int Offset)
 	{
-		// 1) 活 ISID：读语境内 SIID 对象（offset+3）的 CannedData（offset+2）
+		// 1) �? ISID：�?��??境内 SIID 对象（offset+3）的 CannedData（offset+2�?
 		Element LiveIsid;
 		NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, LiveIsid);
 		bool HaveLive = false;
@@ -804,7 +857,7 @@ namespace {
 			ReleaseElementFunction(EmptyElement, SIEle);
 			ReleaseElementFunction(EmptyElement, UIntE);
 		}
-		// 2) 活 ISID → SI 集合（用于差集登出）
+		// 2) �? ISID �? SI 集合（用于差集登出）
 	std::set<unsigned int> LiveSIs;
 	if (HaveLive) {
 		Element UIntE;
@@ -826,8 +879,8 @@ namespace {
 	}
 	ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, LiveIsid);
 
-	// 3) 逐对象重载（不走 SystemLogin 的页扩容路径）：读文件 →
-	//    已登录键 Put 覆盖；未登录 OrderOut 时 Login+Put。
+	// 3) 逐�?�象重载（不�? SystemLogin 的页扩�?�路径）：�?�文�? �?
+	//    已登录键 Put 覆盖；未登录 OrderOut �? Login+Put�?
 	std::set<unsigned int> NewSIs;
 	Element NewIsid;
 	if (SvcWsIsidFromFile(Folder, Offset, NewIsid)) {
@@ -847,9 +900,9 @@ namespace {
 			for (unsigned int U2 = B; U2 <= E && U2 - B < 0x10000u; U2++) {
 				NewSIs.insert(U2);
 				if (U2 == Offset + 5) {
-					// 符号表=能力声明而非用户数据：restore 不得回退。
-					// 语境内仍持运行版对象——直接写回文件，防下次重启
-					// UMS 桥接丢失写原语。
+					// 符号�?=能力声明而非用户数据：restore 不得回�??�?
+					// �?境内仍持运�?�版对象—�?�直接写回文件，防下次重�?
+					// UMS 桥接丢失写原�?�?
 					Element TabObj, P3T, U3T, SIT;
 					MakeUIntE(3, U3T);
 					UIntNewElementOrderFunction(U3T, P3T);
@@ -877,15 +930,14 @@ namespace {
 					continue;
 				}
 				Element ObjEle;
-				if (!SvcObjIO::ReadObjectFile(
-					Folder + "\\" + std::to_string(U2) + ".txt", ObjEle)) {
-					continue;	// 区间空洞/缺文件跳过
+				if (!SvcWsLibReadObject(Folder, U2, ObjEle)) {
+					continue;	// 区间空洞/缺文件跳�?
 				}
 				Element SIEle;
 				GetUIntElement(UIntE) = U2;
 				UIntToSuperIndexFunction(UIntE, SIEle);
 				bool PutOk = false;
-				// 先试覆盖（已登录键）
+				// 先试覆盖（已登录�?�?
 				{
 					Element P3, U3, ObjCopy;
 					MakeUIntE(3, U3);
@@ -905,7 +957,7 @@ namespace {
 					}
 					ReleaseElementFunction(EmptyElement, P3);
 				}
-				// 未登录键：Login + Put
+				// �?登录�?：Login + Put
 				if (!PutOk) {
 					Element P2, U3;
 					MakeUIntE(2, U3);
@@ -950,7 +1002,7 @@ namespace {
 		ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, NewIsid);
 	}
 
-	// 4) 差集登出：活 ISID 有、新 ISID 没有的 SI → Logout 摘键
+	// 4) �?集登出：�? ISID 有�?�新 ISID 没有�? SI �? Logout 摘键
 	for (unsigned int U2 : LiveSIs) {
 		if (NewSIs.count(U2)) continue;
 		Element SIEle, UIntE, P2, U3;
@@ -975,7 +1027,7 @@ namespace {
 	}
 }
 
-	// 库文件夹内已落盘对象的最大 SI（_version.txt 等非数字名解析为 0 自动忽略）。
+	// 库文件夹内已落盘对象的最�? SI（_version.txt 等非数字名解析为 0 �?动忽略）�?
 	unsigned int SvcWsMaxSI(const std::string& Folder)
 	{
 		unsigned int M = 0;
@@ -989,6 +1041,50 @@ namespace {
 			} while (FindNextFileA(H, &FD));
 			FindClose(H);
 		}
+		// merged.txt 记录同样�? SI 空间—�?�只�?�?立文件会让合并存储库
+		// 的伴随�?�象游标�? 1 起�?�跨段错写�?��?�录�? = E{对象SI}�?
+		{
+			std::string MP = Folder + "\merged.txt";
+			std::ifstream MF(MP.c_str(), std::ios::binary);
+			if (MF.is_open()) {
+				MF.seekg(0, std::ios::end);
+				std::streamoff MSz = MF.tellg();
+				MF.seekg(0, std::ios::beg);
+				std::string MB((size_t)MSz, 0);
+				MF.read(&MB[0], MSz);
+				size_t Cur = 0;
+				while (Cur < MB.size()) {
+					if (Cur + 8 > MB.size()) break;
+					unsigned int Sz = *(unsigned int*)&MB[Cur];
+					if (Cur + 4 + Sz > MB.size() || Sz > 4) break;
+					unsigned int SIVal = 0, Base = 1;
+					for (unsigned int i = 0; i < Sz; i++) {
+						SIVal += ((unsigned int)(unsigned char)MB[Cur + 4 + i] << ((Sz - 1 - i) << 3)) + Base - 1;
+						Base <<= 8;
+					}
+					Cur += 4 + Sz;
+					if (Cur + 8 > MB.size()) break;
+					unsigned int Cz = *(unsigned int*)&MB[Cur];
+					if (Cur + 4 + Cz > MB.size() || Cz != 4) break;
+					unsigned int N = *(unsigned int*)&MB[Cur + 4];
+					Cur += 4 + Cz;
+					if (N > 100000) break;
+					if (SIVal > M) M = SIVal;
+					bool Bad = false;
+					for (unsigned int i = 0; i < N; i++) {
+						if (Cur + 4 > MB.size()) { Bad = true; break; }
+						unsigned int QS = *(unsigned int*)&MB[Cur];
+						if (Cur + 4 + QS > MB.size()) { Bad = true; break; }
+						Cur += 4 + QS;
+						if (Cur + 4 > MB.size()) { Bad = true; break; }
+						unsigned int MSz2 = *(unsigned int*)&MB[Cur];
+						if (Cur + 4 + MSz2 > MB.size() || MSz2 > 0x4000000) { Bad = true; break; }
+						Cur += 4 + MSz2;
+					}
+					if (Bad) break;
+				}
+			}
+		}
 		return M;
 	}
 
@@ -998,7 +1094,102 @@ namespace {
 		return A != INVALID_FILE_ATTRIBUTES && !(A & FILE_ATTRIBUTE_DIRECTORY);
 	}
 
-	// 读文本文件（失败返回空串）。
+	// merged.txt flat element-stream scan; record = E{SI} + body([u32 n][pairs]).
+	// Cb(si, bodyOff, bodyLen) returns false to stop early.
+	bool SvcWsMergedScan(const std::string& Folder,
+		const std::function<bool(unsigned int, size_t, size_t)>& Cb)
+	{
+		std::string MP = Folder;
+		if (!MP.empty() && MP.back() != '\\' && MP.back() != '/') MP += '\\';
+		MP += "merged.txt";
+		std::ifstream MF(MP.c_str(), std::ios::binary);
+		if (!MF.is_open()) return false;
+		MF.seekg(0, std::ios::end);
+		std::streamoff MSz = MF.tellg();
+		MF.seekg(0, std::ios::beg);
+		std::string MB((size_t)MSz, 0);
+		MF.read(&MB[0], MSz);
+		size_t Cur = 0;
+		while (Cur + 8 <= MB.size()) {
+			unsigned int Sz = *(unsigned int*)&MB[Cur];
+			if (Cur + 4 + Sz > MB.size() || Sz == 0 || Sz > 4) break;
+			unsigned int SIVal = 0, Base = 1;
+			for (unsigned int i = 0; i < Sz; i++) {
+				SIVal += ((unsigned int)(unsigned char)MB[Cur + 4 + i]
+					<< ((Sz - 1 - i) << 3)) + Base - 1;
+				Base <<= 8;
+			}
+			Cur += 4 + Sz;
+			if (Cur + 8 > MB.size()) break;
+			unsigned int Cz = *(unsigned int*)&MB[Cur];
+			if (Cur + 4 + Cz > MB.size() || Cz != 4) break;
+			unsigned int N = *(unsigned int*)&MB[Cur + 4];
+			Cur += 4 + Cz;
+			if (N > 100000) break;
+			size_t Body = Cur;
+			bool Bad = false;
+			for (unsigned int i = 0; i < N * 2; i++) {
+				if (Cur + 4 > MB.size()) { Bad = true; break; }
+				unsigned int ESz = *(unsigned int*)&MB[Cur];
+				if (Cur + 4 + ESz > MB.size() || ESz > 0x4000000) { Bad = true; break; }
+				Cur += 4 + ESz;
+			}
+			if (Bad) break;
+			if (!Cb(SIVal, Body, Cur - Body)) return true;
+		}
+		return true;
+	}
+
+	bool SvcWsMergedSISet(const std::string& Folder, std::set<unsigned int>& Out)
+	{
+		return SvcWsMergedScan(Folder,
+			[&](unsigned int SI, size_t, size_t) { Out.insert(SI); return true; });
+	}
+
+	// <SI>.txt / merged.txt dual-store object existence.
+	bool SvcWsLibHasObject(const std::string& Folder, unsigned int SI,
+		const std::set<unsigned int>* MergedSet)
+	{
+		std::string P = Folder;
+		if (!P.empty() && P.back() != '\\' && P.back() != '/') P += '\\';
+		if (SvcWsFileExists(P + std::to_string(SI) + ".txt")) return true;
+		if (MergedSet != nullptr) return MergedSet->count(SI) != 0;
+		std::set<unsigned int> S;
+		SvcWsMergedSISet(P, S);
+		return S.count(SI) != 0;
+	}
+
+	// dual-store object read: <SI>.txt first, merged.txt fallback.
+	bool SvcWsLibReadObject(const std::string& Folder, unsigned int SI, Element& Obj)
+	{
+		std::string P = Folder;
+		if (!P.empty() && P.back() != '\\' && P.back() != '/') P += '\\';
+		if (SvcObjIO::ReadObjectFile(P + std::to_string(SI) + ".txt", Obj)) return true;
+		return SvcObjIO::ReadMergedObjectRecord(P + "merged.txt", SI, Obj);
+	}
+
+	// merged record body bytes (identical to <SI>.txt format) - for pack export.
+	std::string SvcWsMergedRecordRaw(const std::string& Folder, unsigned int SI)
+	{
+		std::string MP = Folder;
+		if (!MP.empty() && MP.back() != '\\' && MP.back() != '/') MP += '\\';
+		std::ifstream MF((MP + "merged.txt").c_str(), std::ios::binary);
+		if (!MF.is_open()) return std::string();
+		MF.seekg(0, std::ios::end);
+		std::streamoff MSz = MF.tellg();
+		MF.seekg(0, std::ios::beg);
+		std::string MB((size_t)MSz, 0);
+		MF.read(&MB[0], MSz);
+		MF.close();
+		std::string Out;
+		SvcWsMergedScan(MP, [&](unsigned int S2, size_t Off, size_t Len) {
+			if (S2 == SI) { Out.assign(MB.data() + Off, Len); return false; }
+			return true;
+		});
+		return Out;
+	}
+
+	// 读文�?文件（失败返回空串）�?
 	std::string SvcWsReadText(const std::string& Path)
 	{
 		std::ifstream F(Path, std::ios::binary);
@@ -1008,7 +1199,7 @@ namespace {
 		return SS.str();
 	}
 
-	// 读档案对象的方案名（ShowStream=ISIOffset+4 名流）；失败空串。
+	// 读档案�?�象的方案名（ShowStream=ISIOffset+4 名流）；失败空串�?
 	std::string SvcGbkToUtf8(const std::string& S);
 
 	std::string SvcWsArchiveName(const std::string& Folder,
@@ -1019,7 +1210,7 @@ namespace {
 		std::string Path = Folder;
 		if (!Path.empty() && Path.back() != '\\' && Path.back() != '/')
 			Path += '\\';
-		if (SvcObjIO::ReadObjectFile(Path + std::to_string(ArchiveSI) + ".txt", Obj) &&
+		if (SvcWsLibReadObject(Path, ArchiveSI, Obj) &&
 			SvcObjIO::ObjectReadSlot(Obj, Offset +
 				IntentionalitySuperIndex::ShowStream, Mat) &&
 			Mat.KeySpace != nullptr && Mat.Size != 0) {
@@ -1031,7 +1222,7 @@ namespace {
 		return SvcGbkToUtf8(Out);
 	}
 
-	// CRC32（IEEE 802.3）——zip 打包用。
+	// CRC32（IEEE 802.3）�?��?�zip 打包用�??
 	unsigned int SvcWsCrc32(const char* Data, unsigned int Size)
 	{
 		static unsigned int Tbl[256];
@@ -1051,7 +1242,7 @@ namespace {
 		return Crc ^ 0xFFFFFFFFu;
 	}
 
-	// stored（无压缩）zip 打包。
+	// stored（无压缩）zip 打包�?
 	void SvcWsZipPut32(std::string& S, unsigned int V)
 	{
 		S.push_back((char)(V & 0xFF)); S.push_back((char)((V >> 8) & 0xFF));
@@ -1104,7 +1295,7 @@ namespace {
 		return Out;
 	}
 
-	// base64 编码。
+	// base64 编码�?
 	std::string SvcWsB64(const std::string& Data)
 	{
 		static const char* T = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -1133,8 +1324,162 @@ namespace {
 		return Out;
 	}
 
-	// hex 解码（"01000000..."→原始字节）——kb.obj.put dataHex 二进制质料通道，
-	// 服务层参数解码；内核写路径仍走原 Range[4] 字节流槽（Size 语义无 NUL 依赖）。
+	// hex 解码�?"01000000..."→原始字节）—�?�kb.obj.put dataHex 二进制质料�?�道�?
+	// 服务层参数解码；内核写路径仍走原 Range[4] 字节流槽（Size �?义无 NUL 依赖）�??
+	// sandbox 变量记录�? �? [{name,context,si,size,addr,data}] 数组包�??
+	// 记录 = {name�?,ctxU,siU,sizeU,addrHi,addrLo,data流}（ServiceEngine 侧产物）�?
+	void SvcVarsArr(Element& Vars, Element& ArrPkgOut)
+	{
+		std::vector<Element> Store;
+		std::vector<Element*> Items;
+		unsigned int N = ElementOrderSetTest(Vars, ElementOrderSet) ?
+			GetEleOrderSize(Vars) : 0;
+		for (unsigned int I = 0; I < N; I++) {
+			Element& R = GetEleOrder(Vars, I);
+			if (!ElementOrderSetTest(R, ElementOrderSet) ||
+				GetEleOrderSize(R) < 7) continue;
+			std::string Nm;
+			if (GetEleOrder(R, 0).KeySpace != nullptr && GetEleOrder(R, 0).Size > 0)
+				Nm.assign(GetEleOrder(R, 0).KeySpace, GetEleOrder(R, 0).Size -
+					(GetEleOrder(R, 0).Size > 0 &&
+						GetEleOrder(R, 0).KeySpace[GetEleOrder(R, 0).Size - 1] == 0 ? 1 : 0));
+			char Hex[24];
+			snprintf(Hex, sizeof(Hex), "0x%08X%08X",
+				GetEleOrder(R, 4).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 4)) : 0u,
+				GetEleOrder(R, 5).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 5)) : 0u);
+			std::string Data;
+			if (GetEleOrder(R, 6).KeySpace != nullptr && GetEleOrder(R, 6).Size > 0)
+				Data.assign(GetEleOrder(R, 6).KeySpace, GetEleOrder(R, 6).Size);
+			Element NP, CP, SP, ZP, AP, DP, One;
+			StrPkgN(SvcGbkToUtf8(Nm), NP);
+			UIntPkg(GetEleOrder(R, 1).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 1)) : 0, CP);
+			UIntPkg(GetEleOrder(R, 2).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 2)) : 0, SP);
+			UIntPkg(GetEleOrder(R, 3).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 3)) : 0, ZP);
+			StrPkgN(Hex, AP);
+			StrPkgN(SvcWsB64(Data), DP);
+			ObjPkg({ {"name",&NP},{"context",&CP},{"si",&SP},
+				{"size",&ZP},{"addr",&AP},{"data",&DP} }, One);
+			Store.push_back(One);
+			ReleaseElementFunction(EmptyElement, NP);
+			ReleaseElementFunction(EmptyElement, CP);
+			ReleaseElementFunction(EmptyElement, SP);
+			ReleaseElementFunction(EmptyElement, ZP);
+			ReleaseElementFunction(EmptyElement, AP);
+			ReleaseElementFunction(EmptyElement, DP);
+		}
+		for (auto& E2 : Store) Items.push_back(&E2);
+		ArrPkg(Items, ArrPkgOut);
+		for (auto& E2 : Store) ReleaseElementFunction(EmptyElement, E2);
+	}
+
+	// {vars:[...]} 载荷包�?�（sandbox.vars 响应体）�?
+	void SvcVarsPack(Element& Vars, Element& PayPkg, const std::string& Tag)
+	{
+		Element Arr, Pair, SolP, SolPair;
+		SvcVarsArr(Vars, Arr);
+		PackPair("vars", Arr, Pair);
+		StrPkgN(Tag, SolP);
+		PackPair("solution", SolP, SolPair);
+		std::vector<Element*> PV;
+		PV.push_back(&Pair);
+		PV.push_back(&SolPair);
+		ArrPkg(PV, PayPkg);
+		ReleaseElementFunction(EmptyElement, Arr);
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, SolP);
+		ReleaseElementFunction(EmptyElement, SolPair);
+	}
+
+	// {code,step,finished,inflight,vars,solution} 载荷包�??
+	// （sandbox.load/sandbox.step 响应体，Range 5 槽直读）�?
+	void SvcPackStepRange(Element& ROut, Element& PayPkg)
+	{
+		unsigned int N = GetEleOrderSize(ROut);
+		Element CodeP, StpP, FinP, InfP, VarsP, SolP;
+		UIntPkg(N > 0 && GetEleOrder(ROut, 0).KeySpace != nullptr
+			? GetUIntElement(GetEleOrder(ROut, 0)) : 0, CodeP);
+		UIntPkg(N > 1 && GetEleOrder(ROut, 1).KeySpace != nullptr
+			? GetUIntElement(GetEleOrder(ROut, 1)) : 0, StpP);
+		bool Fin = N > 2 && GetEleOrder(ROut, 2).KeySpace != nullptr &&
+			GetEleOrder(ROut, 2).Size > 0 && GetBoolElement(GetEleOrder(ROut, 2));
+		Element FinE;
+		MakeBoolE(Fin, FinE);
+		Pack(1, FinE, FinP);
+		ReleaseElementFunction(EmptyElement, FinE);
+		UIntPkg(N > 3 && GetEleOrder(ROut, 3).KeySpace != nullptr
+			? GetUIntElement(GetEleOrder(ROut, 3)) : 0, InfP);
+		Element EmptyVars;
+		Element& VarsSrc = N > 4 ? GetEleOrder(ROut, 4) : EmptyVars;
+		SvcVarsArr(VarsSrc, VarsP);
+		StrPkgN(ServiceSandboxVarTagFunction(), SolP);
+		// inspect �?照已�? pkg 树�?��?�直接绑定为字�?��?�（Pack(4) 会把
+		// 对象序偶当裸数组再打包，�?名丢失成 [null,null]，曾�?
+		// flow 字�?�线上不�?�?）；&= 移走材料后原槽清零防二�?�释放�??
+		Element FlowP;
+		if (N > 5 && !NullElementSetTest(GetEleOrder(ROut, 5), NullElementSet) &&
+			ElementOrderSetTest(GetEleOrder(ROut, 5), ElementOrderSet)) {
+			FlowP &= GetEleOrder(ROut, 5);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ROut, 5));
+		}
+		else {
+			EmptyOrderPkg(FlowP);
+		}
+		Element QFlowP;
+		if (N > 6 && !NullElementSetTest(GetEleOrder(ROut, 6), NullElementSet) &&
+			ElementOrderSetTest(GetEleOrder(ROut, 6), ElementOrderSet)) {
+			QFlowP &= GetEleOrder(ROut, 6);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ROut, 6));
+		}
+		else {
+			EmptyOrderPkg(QFlowP);
+		}
+		// �?波派单：ROut[7] = Order{addr,seq,label}xK（原始元素）
+		// �? [{addr,seq,label}] 对象数组�?
+		Element AllotP;
+		{
+			std::vector<Element> AStore;
+			std::vector<Element*> AItems;
+			if (N > 7 && ElementOrderSetTest(GetEleOrder(ROut, 7), ElementOrderSet)) {
+				unsigned int Cnt = GetEleOrderSize(GetEleOrder(ROut, 7));
+				AStore.resize(Cnt);
+				for (unsigned int AI = 0; AI < Cnt; AI++) {
+					Element& E = GetEleOrder(GetEleOrder(ROut, 7), AI);
+					if (!ElementOrderSetTest(E, ElementOrderSet) ||
+						GetEleOrderSize(E) < 3) continue;
+					std::string Lb;
+					Element& Lv = GetEleOrder(E, 2);
+					if (Lv.KeySpace != nullptr && Lv.Size > 0)
+						Lb.assign(Lv.KeySpace, Lv.Size);
+					Element AP, SP2, LP;
+					UIntPkg(GetEleOrder(E, 0).KeySpace != nullptr
+						? GetUIntElement(GetEleOrder(E, 0)) : 0, AP);
+					UIntPkg(GetEleOrder(E, 1).KeySpace != nullptr
+						? GetUIntElement(GetEleOrder(E, 1)) : 0, SP2);
+					StrPkgN(SvcGbkToUtf8(Lb), LP);
+					ObjPkg({ {"addr",&AP},{"seq",&SP2},{"label",&LP} }, AStore[AI]);
+					ReleaseElementFunction(EmptyElement, AP);
+					ReleaseElementFunction(EmptyElement, SP2);
+					ReleaseElementFunction(EmptyElement, LP);
+					AItems.push_back(&AStore[AI]);
+				}
+			}
+			ArrPkg(AItems, AllotP);
+			for (auto& E3 : AStore) ReleaseElementFunction(EmptyElement, E3);
+		}
+		ObjPkg({ {"code",&CodeP},{"step",&StpP},{"finished",&FinP},
+			{"inflight",&InfP},{"vars",&VarsP},{"solution",&SolP},
+			{"flow",&FlowP},{"qflow",&QFlowP},{"allotted",&AllotP} }, PayPkg);
+		ReleaseElementFunction(EmptyElement, CodeP);
+		ReleaseElementFunction(EmptyElement, StpP);
+		ReleaseElementFunction(EmptyElement, FinP);
+		ReleaseElementFunction(EmptyElement, InfP);
+		ReleaseElementFunction(EmptyElement, VarsP);
+		ReleaseElementFunction(EmptyElement, SolP);
+		ReleaseElementFunction(EmptyElement, FlowP);
+		ReleaseElementFunction(EmptyElement, QFlowP);
+		ReleaseElementFunction(EmptyElement, AllotP);
+	}
+
 	bool SvcWsHexDecode(const std::string& Hex, std::string& Out)
 	{
 		if (Hex.size() % 2 != 0) return false;
@@ -1153,7 +1498,7 @@ namespace {
 		}
 		return true;
 	}
-	// 读对象指定 SI 槽的 SI 值（失败返回 0）。
+	// 读�?�象指定 SI 槽的 SI 值（失败返回 0）�??
 	unsigned int SvcWsObjSlotSI(Element& Object, unsigned int QualityUInt)
 	{
 		Element Mat;
@@ -1175,13 +1520,13 @@ namespace {
 		return Out;
 	}
 
-	// 收集档案方案对象组 SI 集（archive→info→fmap/smap→fmi/smi+prm）。
-	// 与 SolutionArchiveReadFromFolder 同槽链；返回去重后的 SI 序。
+	// 收集档�?�方案�?�象�? SI 集（archive→info→fmap/smap→fmi/smi+prm）�??
+	// �? SolutionArchiveReadFromFolder 同槽链；返回去重后的 SI 序�??
 	std::vector<unsigned int> SvcWsArchiveObjects(const std::string& Folder,
 		unsigned int Offset, unsigned int ArchiveSI)
 	{
 		using namespace IntentionalitySuperIndex;
-		// SA_* 槽位值（SolutionArchive_Struct 同值，直写防头依赖）
+		// SA_* 槽位值（SolutionArchive_Struct 同�?�，直写防头依赖�?
 		const unsigned int SA_SIM = 39, SA_FM = 9, SA_SM = 10;
 		const unsigned int SA_P[4] = { 11, 13, 25, 15 };
 		const unsigned int SA_SUB[4] = { 5, 6, 7, 8 };
@@ -1196,7 +1541,7 @@ namespace {
 		auto SlotSI = [&](unsigned int SI, unsigned int Qual) -> unsigned int {
 			Element Obj;
 			unsigned int Out = 0;
-			if (SvcObjIO::ReadObjectFile(Dir + std::to_string(SI) + ".txt", Obj)) {
+			if (SvcWsLibReadObject(Dir, SI, Obj)) {
 				Out = SvcWsObjSlotSI(Obj, Qual);
 				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
 			}
@@ -1221,7 +1566,7 @@ namespace {
 		return Set;
 	}
 
-	// op/方案名安全字符（与 Workshop Ws5Detail::SafeName 同规则）。
+	// op/方�?�名安全字�?�（�? Workshop Ws5Detail::SafeName 同�?�则）�??
 	bool SvcWsSafeName(const std::string& N)
 	{
 		if (N.empty() || N.size() > 64) return false;
@@ -1234,7 +1579,7 @@ namespace {
 		return true;
 	}
 
-	// params 序表（Order[N]{名值序偶包}）按键取字段值包（借用）。
+	// params 序表（Order[N]{名�?�序偶包}）按�?取字段�?�包（�?�用）�??
 	Element* SvcWsParam(Element& ParamsOut, const char* Key)
 	{
 		if (ParamsOut.KeySpace == nullptr) return nullptr;
@@ -1271,16 +1616,16 @@ namespace {
 	}
 
 
-	// ==== AssistKBOp：辅助知识库方案调用的内核知识库操作入口 ====
-	// .lan 方案以 (Op名, params元素) 调用，按 op 分发到 Fast_CMD 服务函数；
-	// Range 回填 {okBool,payload,errStr} 供 ServiceRespond 直接下发。
+	// ==== AssistKBOp：辅助知识库方�?�调用的内核知识库操作入�? ====
+	// .lan 方�?�以 (Op�?, params元素) 调用，按 op 分发�? Fast_CMD 服务函数�?
+	// Range 回填 {okBool,payload,errStr} �? ServiceRespond 直接下发�?
 
 
 
-	// ==== 质料类型知识库：懒初始化确保 ====
-	// 提供 5 个意向性对象：MaterialType(质料类型) / UInt(无符号整型) /
-	//   SuperIndex(超索引) / Bool(布尔类型) / TextStream(文本流类型)。
-	// Out[6] = {entry, matType, uint, si, bool, text}（全为 SI UInt）。
+	// ==== 质料类型知识库：懒初始化�?�? ====
+	// 提供 5 �?意向性�?�象：MaterialType(质料类型) / UInt(无�?�号整型) /
+	//   SuperIndex(超索�?) / Bool(布尔类型) / TextStream(文本流类�?)�?
+	// Out[6] = {entry, matType, uint, si, bool, text}（全�? SI UInt）�??
 	static bool EnsureMaterialTypeKRS(unsigned int Out[6], const char*& Stage)
 	{
 		Stage = "env";
@@ -1290,7 +1635,7 @@ namespace {
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		unsigned int EntryU = 0;
 
-		// 1) 已登记项按目录 basename 匹配
+		// 1) 已登记项按目�? basename 匹配
 		{
 			using namespace CoreKRSManager_Struct;
 			Element& Mgr = GetEleOrder(*G_KbEnvP, Environment::CoreKRSManager);
@@ -1325,18 +1670,18 @@ namespace {
 				GetFileAttributesA(F.c_str()) != INVALID_FILE_ATTRIBUTES &&
 				(GetFileAttributesA(F.c_str()) & FILE_ATTRIBUTE_DIRECTORY)) EntryU = EU;
 				else if (Bn == "MaterialType_KRS") {
-					// 登记项残留但库目录已失：注销后走新建路径
+					// 登�?�项残留但库�?录已失：注销后走新建�?�?
 					Element UU, UP;
 					MakeUIntE(2, UU); UIntNewElementOrderFunction(UU, UP);
 					ReleaseElementFunction(EmptyElement, UU);
 					MakeUIntE(EU, GetEleOrder(UP, 0));
-					try { CoreKRSUnregisterServiceFunction(*G_KbEnvP, UP); } catch (...) {}
+					try { SvcSehGuardCall("unregister", CoreKRSUnregisterServiceFunction, *G_KbEnvP, UP); } catch (...) {}
 					ReleaseElementFunction(EmptyElement, UP);
 				}
 			}
 		}
 
-		// 2) 未登记 → 创建目录骨架 + 登记 + 挂载
+		// 2) �?登�?? �? 创建�?录�?�架 + 登�?? + 挂载
 		if (!EntryU) {
 			unsigned int Off = 0;
 			bool UsedSeg[256] = { false };
@@ -1348,6 +1693,12 @@ namespace {
 					if (V) UsedSeg[(V >> 16) & 0xff] = true;
 				} while (FindNextFileA(HD, &D2));
 				FindClose(HD);
+			}
+			for (const std::string& KD : ListDirs("..\\..\\KRS\\*")) {
+				std::set<unsigned int> MSIs;
+				SvcWsMergedSISet("..\\..\\KRS\\" + KD, MSIs);
+				for (unsigned int V2 : MSIs)
+					if (V2 >= 0x10000u) UsedSeg[(V2 >> 16) & 0xff] = true;
 			}
 			for (unsigned int C = 3; C < 256 && !Off; C++)
 			if (!UsedSeg[C]) Off = C << 16;
@@ -1379,7 +1730,7 @@ namespace {
 			if (!Reg || !EntryU) { Stage = Reg ? "reg_entry" : "reg"; ReleaseElementFunction(EmptyElement, UIntElement); return false; }
 		}
 
-		// 3) 确保挂载
+		// 3) �?保挂�?
 		{
 			Element U, P2;
 			MakeUIntE(2, U); UIntNewElementOrderFunction(U, P2);
@@ -1390,7 +1741,7 @@ namespace {
 		}
 
 		Stage = "ctx";
-		// 4) 语境 SI → 枚举对象按 ShowStream 名匹配，缺失则创建
+		// 4) �?�? SI �? 枚举对象�? ShowStream 名匹配，缺失则创�?
 		unsigned int CtxU = 0;
 		{
 			using namespace CoreKRSManager_Struct;
@@ -1453,7 +1804,7 @@ namespace {
 			GetEleOrder(Params, 4));
 			MakeUIntE(0, GetEleOrder(Params, 5));
 			bool Ok2 = false;
-			try { Ok2 = CoreKRSObjectOpServiceFunction(*G_KbEnvP, Params); } catch (...) {}
+			try { Ok2 = SvcSehGuardCall("kbobj", CoreKRSObjectOpServiceFunction, *G_KbEnvP, Params); } catch (...) {}
 			Found[k] = GetEleOrder(Params, 5).KeySpace != nullptr ?
 			GetUIntElement(GetEleOrder(Params, 5)) : 0;
 			ReleaseElementFunction(EmptyElement, Params);
@@ -1489,7 +1840,7 @@ namespace {
 			unsigned int EntryU = SvcWsUIntParam(Prms, "entry", 0);
 			unsigned int ObjU = SvcWsUIntParam(Prms, "si", 0);
 			unsigned int QU = SvcWsUIntParam(Prms, "quality", 0);
-			// 跨库质性引用：quality 为"目标库SI 目标对象SI"双值串 → 经本库符号表解析为本库符号SI
+			// 跨库质�?�引�?：quality �?"�?标库SI �?标�?�象SI"双�?�串 �? 解析为目标�?�象真实超索�?
 			{
 				std::string QS = SvcWsStrParam(Prms, "quality");
 				size_t Sp = QS.find(' ');
@@ -1520,7 +1871,7 @@ namespace {
 			if (Op == "assist.kb.create") {
 				if (Nm.empty() || Fd.empty()) { Err = "bad_params"; goto done; }
 				if (Off == 0) {
-					// 扫描 KRS 各库目录首文件 SI 标记已占用段，取首个空闲段
+					// �?�? KRS 各库�?录�?�文�? SI 标�?�已占用段，取�?�个空闲�?
 					bool UsedSeg[256] = { false };
 					WIN32_FIND_DATAA D2;
 					HANDLE HD = FindFirstFileA("..\\..\\KRS\\*\*.txt", &D2);
@@ -1530,6 +1881,12 @@ namespace {
 							if (V) UsedSeg[(V >> 16) & 0xff] = true;
 						} while (FindNextFileA(HD, &D2));
 						FindClose(HD);
+					}
+					for (const std::string& KD : ListDirs("..\\..\\KRS\\*")) {
+						std::set<unsigned int> MSIs;
+						SvcWsMergedSISet("..\\..\\KRS\\" + KD, MSIs);
+						for (unsigned int V2 : MSIs)
+							if (V2 >= 0x10000u) UsedSeg[(V2 >> 16) & 0xff] = true;
 					}
 					for (unsigned int C = 3; C < 256 && !Off; C++)
 						if (!UsedSeg[C]) Off = C << 16;
@@ -1560,7 +1917,7 @@ namespace {
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Reg) { Err = "kb_register_failed"; goto done; }
 					{
-						// 新建库默认合并格式：登记后立即转换为单文件存储。
+						// 新建库默认合并格式：登�?�后立即�?�?为单文件存储�?
 						Element MP, MU5;
 						MakeUIntE(2, MU5); UIntNewElementOrderFunction(MU5, MP);
 						ReleaseElementFunction(EmptyElement, MU5);
@@ -1597,7 +1954,7 @@ namespace {
 					if (!Mn) { Err = "kb_mount_failed"; goto done; }
 				}
 				else if (!Fd.empty()) {
-					// 目录已登记 → 直接挂载该登记项（避免同库双登记致管理器错乱）
+					// �?录已登�?? �? 直接挂载该登记项（避免同库双登�?�致管理器错乱）
 					{
 						std::string Bn0 = Fd;
 									while (!Bn0.empty() && (Bn0.back() == '\\' || Bn0.back() == '/')) Bn0.pop_back();
@@ -1648,6 +2005,12 @@ namespace {
 							if (V && (!MinSI || V < MinSI)) MinSI = V;
 						} while (FindNextFileA(H, &Fd2));
 						FindClose(H);
+					}
+					{
+						std::set<unsigned int> MSIs;
+						SvcWsMergedSISet(Pat, MSIs);
+						for (unsigned int V2 : MSIs)
+							if (V2 >= 0x10000u && (!MinSI || V2 < MinSI)) MinSI = V2;
 					}
 					unsigned int FOff = MinSI & 0xffff0000;
 					if (!FOff) { Err = "bad_folder"; goto done; }
@@ -1717,7 +2080,7 @@ namespace {
 				MakeUIntE(MatMode, GetEleOrder(Params, 6));
 				MakeUIntE(MatVal, GetEleOrder(Params, 7));
 				bool R = false;
-				try { R = CoreKRSObjectOpServiceFunction(*G_KbEnvP, Params); }
+				try { R = SvcSehGuardCall("kbobj", CoreKRSObjectOpServiceFunction, *G_KbEnvP, Params); }
 				catch (...) { }
 				unsigned int Out = GetEleOrder(Params, 5).KeySpace != nullptr ?
 					GetUIntElement(GetEleOrder(Params, 5)) : 0;
@@ -1742,7 +2105,7 @@ namespace {
 				ReleaseElementFunction(EmptyElement, BP); ReleaseElementFunction(EmptyElement, TP2);
 			}
 			else {
-				// {entry, si} → 查质性的质料类型标注；si 支持 "A B" 跨库串
+				// {entry, si} �? 查质性的质料类型标注；si �?�? "A B" 跨库�?
 				unsigned int Q2 = ObjU;
 				{
 					std::string SS = SvcWsStrParam(Prms, "si");
@@ -1845,7 +2208,7 @@ namespace {
 						bool Mnt = GetEleOrder(P4, 3).KeySpace != nullptr &&
 							GetBoolElement(GetEleOrder(P4, 3));
 						ReleaseElementFunction(EmptyElement, P4);
-						// 覆盖同名目录行（去重）：登记项的目录 basename 与扫描行 dir 一致即替换
+						// 覆盖同名�?录�?�（去重）：登�?�项的目�? basename 与扫描�?? dir �?致即替换
 						std::string Bn = F;
 						while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
 						size_t K = Bn.find_last_of("\\/");
@@ -1939,7 +2302,7 @@ namespace {
 	}
 	static Map AssistKBOpMap(&ElementOrderSet, &NullElementSet, AssistKBOpFunction);
 
-	// 对象包字段（TagOrder 序偶表内）取字符串 / UInt。
+	// 对象包字段（TagOrder 序偶表内）取字�?�串 / UInt�?
 
 	std::string SvcGbkToUtf8(const std::string& S)
 	{
@@ -1972,7 +2335,7 @@ namespace {
 		return Def;
 	}
 
-	// 质料包 {t:"si"|"str"|"bytes"|"uint"|"bool", v} → 元素（拥有）。
+	// 质料�? {t:"si"|"str"|"bytes"|"uint"|"bool", v} �? 元素（拥有）�?
 	bool SvcWsMaterial(Element& MPkg, Element& Out)
 	{
 		std::string T = SvcWsObjStr(MPkg, "t");
@@ -2001,7 +2364,7 @@ namespace {
 		return false;
 	}
 
-	// pairs 值包（TagOrder 数组 {q,t,v}）→ 元素序 [{SI, 质料}]（拥有）。
+	// pairs 值包（TagOrder 数组 {q,t,v}）→ 元素�? [{SI, 质料}]（拥有）�?
 	void SvcWsPairs(Element& PairsPkg, Element& OutOrder)
 	{
 		std::vector<Element> Store;
@@ -2028,7 +2391,7 @@ namespace {
 						SvcWsMaterial(*MV, GetEleOrder(Pair, 1));
 					}
 					else if (ObjField(It, "t") != nullptr) {
-						// 兼容 {q,t,v} 平铺形态——把 It 直接当质料包解
+						// 兼�?? {q,t,v} 平铺形�?��?��?�把 It 直接当质料包�?
 						SvcWsMaterial(It, GetEleOrder(Pair, 1));
 					}
 				}
@@ -2044,7 +2407,7 @@ namespace {
 		}
 	}
 
-	// ctx 语境卡：{name,desc,count,types:{},params:[{name,type,value,context,from}]}
+	// ctx �?境卡：{name,desc,count,types:{},params:[{name,type,value,context,from}]}
 	void BuildCtx(const char* Name, const char* Desc,
 		std::vector<std::pair<std::string, Element*>>& Params,
 		std::vector<std::pair<std::string, unsigned int>>& Types,
@@ -2072,7 +2435,7 @@ namespace {
 		ReleaseElementFunction(EmptyElement, ParamsP);
 	}
 
-	// 单个语境参数行 {name,type,value,context,from}
+	// 单个�?境参数�?? {name,type,value,context,from}
 	void CtxParam(const char* N, const char* T, const char* V, Element& Out)
 	{
 		Element NP, TP, VP, CP, FP;
@@ -2086,15 +2449,15 @@ namespace {
 		ReleaseElementFunction(EmptyElement, FP);
 	}
 
-	// inspect.snapshot 载荷：真实内核服务运行数据（前端页字段同名）
-	// KbDomainP 非空时经 ServiceKBaseList 读内核已装载知识库登记表。
+	// inspect.snapshot 载荷：真实内核服务运行数�?（前�?页字段同名）
+	// KbDomainP 非空时经 ServiceKBaseList 读内核已装载知识库登记表�?
 	void BuildInspectPayload(const std::string& ExchangeDir, unsigned int Served,
 		unsigned long long T0, Element* KbDomainP, Element* EnvP, Element& PayPkg)
 	{
 		unsigned int Pending = CountTxt(ExchangeDir + "\\requests\\*.req");
 		unsigned int Responded = CountTxt(ExchangeDir + "\\responses\\*.rsp");
 
-		// 已装载知识库登记表（内核语境读取；内核未装载时目录扫描兜底）
+		// 已�?�载知识库登记表（内核�??境�?�取；内核未装载时目录扫描兜底）
 		Element KbList;
 		bool HaveKbList = false;
 		unsigned int KrsRegistered = 0;
@@ -2124,7 +2487,7 @@ namespace {
 			CountTxt("..\\..\\KRS\\KRS_Base\\*.txt");
 		unsigned int UpSec = (unsigned int)((GetTickCount64() - T0) / 1000);
 
-		// ---- contexts：真实语境注册表（EES[EESSubEES] 遍历） ----
+		// ---- contexts：真实�??境注册表（EES[EESSubEES] 遍历�? ----
 	Element CtxsArr;
 	EmptyOrderPkg(CtxsArr);
 	if (EnvP != nullptr) {
@@ -2145,7 +2508,7 @@ namespace {
 		}
 	}
 
-	// ---- machines：真实 KRSPDZ 引擎状态 ----
+	// ---- machines：真�? KRSPDZ 引擎状�?? ----
 	Element MachArr;
 	EmptyOrderPkg(MachArr);
 	if (EnvP != nullptr) {
@@ -2171,7 +2534,7 @@ namespace {
 		}
 	}
 
-	// ---- questionFlow + flow：真实问答流图扫描 ----
+	// ---- questionFlow + flow：真实问答流图扫�? ----
 	Element QfArr, FlowObj;
 	EmptyOrderPkg(QfArr);
 	EmptyOrderPkg(FlowObj);
@@ -2198,7 +2561,7 @@ namespace {
 	}
 
 
-		// ---- 顶层序偶表 ----
+		// ---- 顶层序偶�? ----
 		Element UpP, SvP, PdP, KoP, KmP, RtP, NtP, EdP;
 		UIntPkg(UpSec, UpP); UIntPkg(Served, SvP); UIntPkg(Pending, PdP);
 		UIntPkg(KrsObjects, KoP); UIntPkg(KrsMounted, KmP); StrPkg("service-daemon", RtP);
@@ -2217,7 +2580,7 @@ namespace {
 		}
 	}
 
-	// kbase.list 载荷：内核侧挂载点枚举 [{id,name,kind,path,objects}]
+	// kbase.list 载荷：内核侧挂载点枚�? [{id,name,kind,path,objects}]
 	void BuildKbaseList(Element& PayPkg)
 	{
 		std::vector<Element> Store;
@@ -2243,25 +2606,176 @@ namespace {
 
 namespace Q_A {
 
-	// 服务守护入口：返回进程退出码。inspect.snapshot 返回运行时快照序偶表。
+	// 引擎驱动实况导出：ServiceEngine.cpp 的 inspire.start 残链清理用它判定
+	// 服务循环是活的（引擎线程驱动中）还是僵尸（未驱动/已退役）。
+	bool SvcEngineDrivenFlag()
+	{
+		return gEngineDriven && gSvcEngineP != nullptr;
+	}
+
+
+	// 引擎派单心跳（KRS_PollingDrivenZero.cpp 定义）与�?愈重投入�?
+	//（ServiceEngine.cpp 定义）�?��?��?�循�?/耗尽时重�? ServiceLoop�?
+	extern volatile unsigned long long PDZLastQuestionWorkTick;
+	extern volatile unsigned int PDZAllotActive;
+	unsigned int QuestionFlowExecInFlight(Element& Engine);
+	bool SvcEngineRearmLoopFunction(Element& Domain, Element& Range);
+	static unsigned long long gSvcLastRearmMs = 0;
+
+
+	// 服务守护入口：返回进程�??出码。inspect.snapshot 返回运�?�时�?照序偶表�?
+	// 进程级未处理异常指纹：任何未�? __except/catch 吸收的致命异�?
+	//（栈溢出、CRT abort、未覆盖线程 AV）先落盘再交给系统终止�?��??
+	// 进程静默死亡时从 svc_engine_crash.log �? code/addr/tid 归因�?
+	static LONG WINAPI SvcUnhandledLog(EXCEPTION_POINTERS* EP)
+	{
+		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+		if (F) {
+			fprintf(F, "[%llu] [FATAL] code=0x%08lX addr=%p tid=%lu\n",
+				(unsigned long long)GetTickCount64(),
+				EP->ExceptionRecord->ExceptionCode,
+				EP->ExceptionRecord->ExceptionAddress,
+				(unsigned long)GetCurrentThreadId());
+			fclose(F);
+		}
+		fprintf(stderr, "[FATAL] code=0x%08lX addr=%p tid=%lu\n",
+			EP->ExceptionRecord->ExceptionCode,
+			EP->ExceptionRecord->ExceptionAddress,
+			(unsigned long)GetCurrentThreadId());
+		fflush(stderr);
+		return EXCEPTION_CONTINUE_SEARCH;
+	}
+
+
+	// CRT 静默死亡指纹：terminate/abort/purecall/invalid_parameter 不经
+	// UEF—�?��?��?�理器先�? svc_engine_crash.log 再终�?，归因静默�??出�??
+	static void SvcFatalLog(const char* Tag)
+	{
+		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+		if (F) {
+			fprintf(F, "[%llu] [FATAL] %s tid=%lu\n",
+				(unsigned long long)GetTickCount64(), Tag,
+				(unsigned long)GetCurrentThreadId());
+			fclose(F);
+		}
+		fprintf(stderr, "[FATAL] %s tid=%lu\n", Tag,
+			(unsigned long)GetCurrentThreadId());
+		fflush(stderr);
+		_set_abort_behavior(0, ~0u);
+		abort();
+	}
+	// 堆完整�?�探针：0xC0000374 静默崩溃（ntdll 延迟�?出�?�无指纹）定位�?��??
+	// �? op 服务后与空闲期定�? HeapValidate，损坏即把近�? op 轨迹
+	// �? svc_engine_crash.log 指�?�肇事区段�??
+	static char SvcRecentOps[16][64];
+	static unsigned int SvcRecentN = 0;
+	static bool SvcHeapBad = false;
+	static void SvcNoteOp(const std::string& Op)
+	{
+		strncpy_s(SvcRecentOps[SvcRecentN % 16], 64, Op.c_str(), _TRUNCATE);
+		SvcRecentN++;
+	}
+	static void SvcHeapProbe(const char* Where)
+	{
+		if (SvcHeapBad) return;
+		if (HeapValidate((HANDLE)_get_heap_handle(), 0, NULL) &&
+			HeapValidate(GetProcessHeap(), 0, NULL)) return;
+		SvcHeapBad = true;
+		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+		if (F) {
+			fprintf(F, "[%llu] [HEAP] corrupt at %s, recent ops:\n",
+				(unsigned long long)GetTickCount64(), Where);
+			unsigned int N = SvcRecentN < 16 ? SvcRecentN : 16;
+			for (unsigned int I = 0; I < N; I++) {
+				fprintf(F, "  #%u %s\n", SvcRecentN - N + I,
+					SvcRecentOps[(SvcRecentN - N + I) % 16]);
+			}
+			fclose(F);
+		}
+		fprintf(stderr, "[HEAP] corrupt at %s (trace: svc_engine_crash.log)\n", Where);
+		fflush(stderr);
+	}
+
+	static void SvcTerminateThunk() { SvcFatalLog("std::terminate"); }
+	static void SvcPurecallThunk() { SvcFatalLog("purecall"); }
+	static void __cdecl SvcInvParamThunk(const wchar_t*, const wchar_t*,
+		const wchar_t*, unsigned int, uintptr_t)
+	{
+		SvcFatalLog("invalid_parameter");
+	}
+extern std::recursive_mutex SolutionManagerMutex;
+extern unsigned long SvcSandboxAllotWorkerTid();
+extern bool SvcSandboxAllotBusyFlag();
+extern void SvcSandboxAllotBusyClear();
+
 	int ServiceDaemonMain(bool Sandbox)
 	{
-		// SEH→C++ 异常翻译：插件/对象读路径的访问冲突收敛到既有 catch(...)，
-		// 不再穿透杀进程。引擎线程自有 SEH 钩子不受影响（线程局部优先）。
+		_set_abort_behavior(0, ~0u);
+		std::set_terminate(SvcTerminateThunk);
+		_set_purecall_handler(SvcPurecallThunk);
+		_set_invalid_parameter_handler(SvcInvParamThunk);
+		SetUnhandledExceptionFilter(SvcUnhandledLog);
+		// SEH→C++ 异常翻译：插�?/对象读路径的访问冲突收敛到既�? catch(...)�?
+		// 不再穿�?�杀进程。引擎线程自�? SEH 钩子不受影响（线程局部优先）�?
 		_set_se_translator([](unsigned int, EXCEPTION_POINTERS*) {
 			throw std::runtime_error("SEH in service op");
 		});
+		// 锁孤儿看护：死线程把 QFM/KRSWrite/SLM 任一递归锁带走时，
+		// 所有等待者永久阻塞而 daemon 假死。看护线程永不取
+		// 这些锁，500ms 巡视一次做 CAS 认领排空。
+		std::thread([] {
+			int gAllotZeroTidCycles = 0;
+			for (;;) {
+				Sleep(500);
+				try {
+					QuestionFlowMapRescueOrphan();
+					RecursiveMutexRescueOrphan(KRSWriteMutex);
+					RecursiveMutexRescueOrphan(SolutionManagerMutex);
+					// 派单 busy 孤儿：工作线程死于 busy=1 期间
+					// （或未写 tid 即死）则复位，否则 AllotPD 永停
+					// （实证：busy 卡 1 → 链建好不执行）。
+					unsigned long At = SvcSandboxAllotWorkerTid();
+					if (SvcSandboxAllotBusyFlag()) {
+						if (At != 0) {
+							if (!RecursiveMutexOwnerAlive((long)At))
+								SvcSandboxAllotBusyClear();
+						}
+						else if (++gAllotZeroTidCycles >= 20)
+							SvcSandboxAllotBusyClear();
+					}
+					else gAllotZeroTidCycles = 0;
+				}
+				catch (...) {}
+			}
+		}).detach();
 		const std::string ExchangeDir = "..\\..\\KRS\\Service_Exchange";
 		CreateDirectoryA(ExchangeDir.c_str(), nullptr);
 		CreateDirectoryA((ExchangeDir + "\\requests").c_str(), nullptr);
 		CreateDirectoryA((ExchangeDir + "\\responses").c_str(), nullptr);
+		{
+			unsigned int Purged =
+				PurgeExchangeDir(ExchangeDir + "\\requests", ".req") +
+				PurgeExchangeDir(ExchangeDir + "\\requests", ".bad") +
+				PurgeExchangeDir(ExchangeDir + "\\requests", ".tmp") +
+				PurgeExchangeDir(ExchangeDir + "\\responses", ".rsp") +
+				PurgeExchangeDir(ExchangeDir + "\\responses", ".bad") +
+				PurgeExchangeDir(ExchangeDir + "\\responses", ".tmp") +
+				PurgeExchangeDir(ExchangeDir + "\\forms", ".form") +
+				PurgeExchangeDir(ExchangeDir + "\\receipts", ".rcpt") +
+				PurgeExchangeDir(ExchangeDir + "\\receipts", ".done") +
+				PurgeExchangeDir(ExchangeDir + "\\receipts", ".bad");
+			if (Purged != 0) {
+				fprintf(stderr, "[SVC] purged %u stale exchange files\n", Purged);
+				fflush(stderr);
+			}
+		}
 		const unsigned long long T0 = GetTickCount64();
 		unsigned int Served = 0;
 		std::cout << std::unitbuf;
 		std::cout << "ServiceDaemon listening: " << ExchangeDir << "\n";
 
-		// ===== 内核初始化 + 知识库装载（与 Q_A_Start 标准启动同序）=====
-		// 装载后 KRS 登记项语境槽非空；失败时降级为静态/目录扫描数据。
+		// ===== 内核初�?�化 + 知识库�?�载（与 Q_A_Start 标准�?动同序）=====
+		// 装载�? KRS 登�?�项�?境槽非空；失败时降级为静�?/�?录扫描数�?�?
 		Element Environment, KbDomain;
 		Element* KbDomainP = nullptr;
 		try {
@@ -2294,9 +2808,9 @@ namespace Q_A {
 			G_KbEnvP = &Environment;
 			std::cout << "kernel dictionaries loaded\n";
 
-			// ===== 服务专用引擎装配：0xFF00 引导体系 + 部署 ServiceInspireLoop =====
-			// 成功则起引擎线程跑 RecursionMain（脚本自轮询请求、按 op 过滤认领）；
-			// 失败保持宿主 dispatch 单轨。
+			// ===== 服务专用引擎装配�?0xFF00 引�?�体�? + 部署 ServiceInspireLoop =====
+			// 成功则起引擎线程�? RecursionMain（脚�?�?�?询�?�求、按 op 过滤认�?�）�?
+			// 失败保持宿主 dispatch 单轨�?
 			try {
 				Element PrepDomain, PrepResult, PrepU;
 				NewUIntElementFunction(EmptyElement, PrepU);
@@ -2312,16 +2826,13 @@ namespace Q_A {
 					GetEleOrder(PrepDomain, 1).KeySpace != nullptr) {
 					gSvcEngine |= GetEleOrder(PrepDomain, 1);
 					gSvcEngineP = &gSvcEngine;
-					gEngineDriven = true;
+					// 默�?��?�主派发：ServiceLoop 脚本�?�?尚未稳定领取请求�?
+					// 显式设置 Q_A_SVC_ENGINE=1 才启用引擎驱动�??
+					gEngineDriven = GetEnvironmentVariableA("Q_A_SVC_ENGINE", nullptr, 0) != 0;
 					gEngineGeneration++;
-					std::thread EngineThread([]() {
-						RunSvcEngineGuarded();
-					});
-					EngineThread.detach();
-					std::cout << "service engine thread started\n";
-					// 登记 AssistKBOp 到 UMS（.lan 方案经引擎 MapSearcher→UMS 按名调用）。
-					// 仿 CoreKRSConstructMapUMS 形状：三槽 {SI, Order{名,Map}, Parameter{N}}，
-					// 经 LoginUniversalMapSearcherOrderFunction 追加进全局 UMSO。
+					// 登�?? AssistKBOp �? UMS�?.lan 方�?�经引擎 MapSearcher→UMS 按名调用）�??
+					// �? CoreKRSConstructMapUMS 形状：三�? {SI, Order{�?,Map}, Parameter{N}}�?
+					// �? LoginUniversalMapSearcherOrderFunction 追加进全�? UMSO�?
 					try {
 						using namespace UniversalMapSearcher_Struct;
 						using namespace UniversalMapSearcherOrder_Struct;
@@ -2346,10 +2857,15 @@ namespace Q_A {
 						ReleaseElementFunction(EmptyElement, UU);
 						LoginUniversalMapSearcherOrderFunction(UMS,
 							UniversalMapSearcherElement);
-						fprintf(stderr, "[UMS] AssistKBOpCall registered\n");
 					}
 					catch (...) {
-						fprintf(stderr, "[UMS] AssistKBOpCall register failed\n");
+					}
+					// 引擎线程�?动后会并发遍�? UMSO，登录必须先完成�?
+					if (gEngineDriven) {
+					std::thread EngineThread([]() {
+						RunSvcEngineGuarded();
+					});
+					EngineThread.detach();
 					}
 
 					}
@@ -2374,12 +2890,12 @@ namespace Q_A {
 		{
 			// Host dispatch denies the ops served by the dedicated engine
 			// (engine filter allows them): ping/echo/shutdown + inspect.qflow.
-			// deny 名单由路由表条目生成——引擎认领哪些 op，宿主就
-			// 避开哪些，单源防双轨漂移。路由表读不到时回退硬编码。
+			// deny 名单由路由表条目生成—�?�引擎�?��?�哪�? op，�?�主�?
+			// 避开�?些，单源防双轨漂移�?�路由表读不到时回�??�?编码�?
 			std::string DenyStr = "!";
 			{
-				// 与引擎认领单源：SvcRoutes 实载条目名（prepare 时装填，
-				// 避免此处再次读路由文件产生启动期瞬态失败→宿主偷单）。
+				// 与引擎�?��?�单源：SvcRoutes 实载条目名（prepare 时�?�填�?
+				// 避免此�?�再次�?�路由文件产生启动期�?态失败→宿主偷单）�??
 				extern std::string gSvcRouteOps;
 				std::vector<ServiceRouteEntry> Rt;
 				if (!gSvcRouteOps.empty()) {
@@ -2404,7 +2920,10 @@ namespace Q_A {
 		}
 
 		bool Exit = false;
+		unsigned int HostStall = 0;
+		unsigned int SvcScanTick = 0;
 		while (!Exit) {
+			if ((++SvcScanTick % 200) == 0) SvcHeapProbe("scan");
 			Element TimeoutC, NxDomain, NxRange;
 			MakeUIntE(500, TimeoutC);
 			{
@@ -2418,21 +2937,65 @@ namespace Q_A {
 					GetEleOrder(NxDomain, 2) |= FilterC;
 				}
 			}
+			// 死线程半程持锁（_Thread_id=-1 且 _Count>0）会让所有 QFM
+			// 等待者永久阻塞——请求循环是仍自由的线程，轮次间顺手救援。
+			QuestionFlowMapRescueOrphan();
+			RecursiveMutexRescueOrphan(KRSWriteMutex);
 			ServiceRequestNextFunction(NxDomain, NxRange);
 			ReleaseElementFunction(EmptyElement, TimeoutC);
 			ReleaseElementFunction(EmptyElement, NxDomain);
 
+			// �?愈重投：专用引擎�?题图长时无派单（服务�?�?死链/耗尽�?
+			// �? 重投�?�? ServiceLoop 实例�?30s 节流防反复雪崩�??
+			if (gEngineDriven && gSvcEngineP != nullptr) {
+				unsigned long long NowMs = GetTickCount64();
+				unsigned long long WTick = PDZLastQuestionWorkTick;
+				// 真�??=长时无派�? �? 派单器不在执行中 �? 无在飞执行�?��??
+				// 长链派单（AllotPD 单趟数十秒）不再�?判为死链�?
+				bool Stale = ((WTick == 0 && NowMs - T0 > 60000) ||
+					(WTick != 0 && NowMs - WTick > 60000)) &&
+					PDZAllotActive == 0 &&
+					QuestionFlowExecInFlight(EmptyElement) == 0;
+				if (Stale && NowMs - gSvcLastRearmMs > 30000) {
+					gSvcLastRearmMs = NowMs;
+					Element RDom, RRng, RU;
+					MakeUIntE(2, RU);
+					UIntNewElementOrderFunction(RU, RDom);
+					ReleaseElementFunction(EmptyElement, RU);
+					GetEleOrder(RDom, 0) |= Environment;
+					GetEleOrder(RDom, 1) |= *gSvcEngineP;
+					ZeroElementFunction(EmptyElement, RRng);
+					SvcEngineRearmLoopFunction(RDom, RRng);
+					ReleaseElementFunction(EmptyElement, RDom);
+					ReleaseElementFunction(EmptyElement, RRng);
+				}
+			}
+
 			Element& FoundE = GetEleOrder(NxRange, 0);
 			bool Found = FoundE.Size != 0 && FoundE.KeySpace != nullptr && GetBoolElement(FoundE);
 			if (!Found) {
+			// 引擎�?�?失效�?愈：请求�?压且宿主连续�?领取 �? 回落宿主全�?��??
+			if (gEngineDriven && ++HostStall >= 12) {
+				HostStall = 0;
+				WIN32_FIND_DATAA FDa;
+				HANDLE Ha = FindFirstFileA((ExchangeDir + "\requests\*.req").c_str(), &FDa);
+				bool Pending = Ha != INVALID_HANDLE_VALUE;
+				if (Pending) FindClose(Ha);
+				if (Pending) {
+					gEngineDriven = false;
+					fprintf(stderr, "[SVC] engine unresponsive, host dispatch fallback\n");
+					fflush(stderr);
+				}
+			}
 				ReleaseElementFunction(EmptyElement, NxRange);
 				continue;
 			}
+			HostStall = 0;
 			Served++;
 			Element& Req = GetEleOrder(NxRange, 1);
 
-			// KbDomain 借用视图按请求重绑：运行期字典/管理器被重建时
-			// （LoadCoreKRSManagement 替换 env 槽内容）旧借用视图指向过期数据。
+			// KbDomain 借用视图按�?�求重绑：运行期字典/管理器�??重建�?
+			// （LoadCoreKRSManagement 替换 env 槽内容）旧�?�用视图指向过期数据�?
 			if (KbDomainP != nullptr) {
 				GetEleOrder(KbDomain, 0) |= GetEleOrder(Environment, Environment::CoreKRSManager);
 				GetEleOrder(KbDomain, 1) |= GetEleOrder(Environment, Environment::CoreKRSDictionaries);
@@ -2443,6 +3006,7 @@ namespace Q_A {
 			Element OpOut;
 			SvcField(Req, "op", OpOut);
 			std::string Op = OpOut.KeySpace ? std::string(OpOut.KeySpace, OpOut.Size - 1) : "";
+			SvcNoteOp(Op);
 
 			bool Ok = true;
 			Element PayPkg;
@@ -2463,7 +3027,7 @@ namespace Q_A {
 				BuildInspectPayload(ExchangeDir, Served, T0, KbDomainP, KbDomainP != nullptr ? &Environment : nullptr, PayPkg);
 			}
 			else if (Op == "inspect.contexts") {
-				// Domain = {EES, 内核语境SI} → 语境注册表
+				// Domain = {EES, 内核�?境SI} �? �?境注册表
 				if (KbDomainP != nullptr) {
 					try {
 						Element Dom, U;
@@ -2486,7 +3050,7 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "inspect.flow") {
-				// Domain = {KRSPDZ} → 问答流图 {nodes,edges,counts}
+				// Domain = {KRSPDZ} �? �?答流�? {nodes,edges,counts}
 				if (KbDomainP != nullptr) {
 					try {
 						Element Dom, U;
@@ -2509,7 +3073,7 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "inspect.machine") {
-				// Domain = {KRSPDZ, served} → 轮询机状态
+				// Domain = {KRSPDZ, served} �? �?询机状�??
 				if (KbDomainP != nullptr) {
 					try {
 						Element Dom, U, SvU, DvU;
@@ -2548,11 +3112,11 @@ namespace Q_A {
 					}
 				}
 				if (!Done) {
-					BuildKbaseList(PayPkg);	// 内核未装载时目录扫描兜底
+					BuildKbaseList(PayPkg);	// 内核�?装载时目录扫描兜�?
 				}
 			}
 			else if (Op == "kbase.objects") {
-				// params {context:UInt} → 遍历语境 SubEES 的 SISOrder → [{si,name}]
+				// params {context:UInt} �? 遍历�?�? SubEES �? SISOrder �? [{si,name}]
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxSI = 0;
@@ -2610,7 +3174,7 @@ namespace Q_A {
 			}
 
 			else if (Op == "kbase.object") {
-				// {context, si} → {si,name,size,pairs:[{q,t,v}]} 单对象全表读
+				// {context, si} �? {si,name,size,pairs:[{q,t,v}]} 单�?�象全表�?
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxU = SvcWsUIntParam(ParamsOut, "context", 0);
@@ -2644,7 +3208,7 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 			}
 			else if (Op == "ws.version") {
-				// {context} → {context,offset,writable,version,folder}
+				// {context} �? {context,offset,writable,version,folder}
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxU = SvcWsUIntParam(ParamsOut, "context", 0);
@@ -2657,7 +3221,7 @@ namespace Q_A {
 					UIntPkg(LI.Offset, OP);
 					{
 						Element B;
-						MakeBoolE(CtxU != 2, B);	// 内核语境拒绝写
+						MakeBoolE(CtxU != 2, B);	// 内核�?境拒绝写
 						Pack(1, B, WP);
 						ReleaseElementFunction(EmptyElement, B);
 					}
@@ -2681,7 +3245,7 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 			}
 			else if (Op == "ws.snapshots") {
-				// {context} → [{id}]
+				// {context} �? [{id}]
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxU = SvcWsUIntParam(ParamsOut, "context", 0);
@@ -2715,8 +3279,8 @@ namespace Q_A {
 			}
 			else if (Op == "ws.commit") {
 				// {context, baseVersion, requestId, ops:[{kind,si?,pairs?}]}
-				// 事务：journal残留恢复 → guard → 版本核对 → journal+快照
-				//       → 逐op → persist → version++ → 清 journal；失败全量回滚。
+				// 事务：journal残留恢�?? �? guard �? 版本核�?? �? journal+�?�?
+				//       �? 逐op �? persist �? version++ �? �? journal；失败全量回滚�??
 				std::lock_guard<std::recursive_mutex> KLock(KRSWriteMutex);
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
@@ -2760,13 +3324,13 @@ namespace Q_A {
 					PayPkg &= EmptyP;
 				}
 				else if (!Replayed) {
-					// journal 残留 → 先回滚到上一个已提交快照
+					// journal 残留 �? 先回滚到上一�?已提交快�?
 					{
 						std::string Pending;
 						if (SvcWsJournalRead(LI.Offset, Pending)) {
 							SvcWsCopyTree(Pending, LI.Folder);
 							SvcWsJournalClear(LI.Offset);
-							// 活语境与文件已不一致——作废 ISM 并重挂
+							// 活�??境与文件已不�?致�?��?�作�? ISM 并重�?
 							Element UIntE0, CtxSI0;
 							NewUIntElementFunction(EmptyElement, UIntE0);
 							GetUIntElement(UIntE0) = CtxU;
@@ -2793,7 +3357,7 @@ namespace Q_A {
 					GetUIntElement(UIntE) = CtxU;
 					UIntToSuperIndexFunction(UIntE, CtxSI);
 
-					// 写守卫：WorkshopGuard Map 优先；桥接缺失回退"非内核语境"
+					// 写守�?：WorkshopGuard Map 优先；桥接缺失回�?"非内核�??�?"
 					bool Writable = false;
 					{
 						Element GDom, GRng, U;
@@ -2848,7 +3412,7 @@ namespace Q_A {
 						ReleaseElementFunction(EmptyElement, VP);
 					}
 					else {
-						// journal + 快照（先复制再写 journal）
+						// journal + �?照（先�?�制再写 journal�?
 						std::string SnapDir = SvcWsSnapRoot(LI.Offset) +
 							"\\v" + std::to_string(CurV) + "-" +
 							std::to_string((unsigned long long)GetTickCount64());
@@ -3084,7 +3648,7 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 			}
 			else if (Op == "ws.snapshot.restore") {
-				// {context, snapshot} → 快照覆盖库文件夹 + ISM 作废 + 语境重挂 + version++
+				// {context, snapshot} �? �?照�?�盖库文件夹 + ISM 作废 + �?境重�? + version++
 				std::lock_guard<std::recursive_mutex> KLock(KRSWriteMutex);
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
@@ -3138,7 +3702,7 @@ namespace Q_A {
 			}
 
 			else if (Op == "ws.sol.compile" || Op == "ws.sol.archive") {
-				// {context,lan,pi[,name,archiveSI]} → 编译校验 / 编译+归档+区间扩展
+				// {context,lan,pi[,name,archiveSI]} �? 编译校验 / 编译+归档+区间扩展
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxU = SvcWsUIntParam(ParamsOut, "context", 0);
@@ -3151,15 +3715,16 @@ namespace Q_A {
 				WsLibInfo LI;
 				bool Mounted = KbDomainP != nullptr && CtxU != 0 &&
 					SvcWsLibInfo(GetEleOrder(*KbDomainP, 3), CtxU, LI);
-				if (!Mounted) {
-					// direct folder/offset path: archive into a data-type KB
-					// that has no mounted context (e.g. Assist_KRS).
+				{
+					// direct folder/offset path: 无挂载�??境（�? Assist_KRS）或
+					// �?�? SubEES 解析失败（Offset=0，�?�新插件库）时显式�?�盖�?
 					Element RePrm;
 					SvcField(Req, "params", RePrm);
 					std::string DF = SvcWsStrParam(RePrm, "kbFolder");
 					unsigned int DO = SvcWsUIntParam(RePrm, "kbOffset", 0);
 					ReleaseElementFunction(EmptyElement, RePrm);
-					if (!DF.empty() && DO != 0 && (DO & 0xFFFFu) == 0) {
+					if (!DF.empty() && DO != 0 && (DO & 0xFFFFu) == 0 &&
+						(!Mounted || LI.Offset == 0)) {
 						LI.Offset = DO; LI.Folder = DF; LI.Mounted = true; Mounted = true;
 					}
 				}
@@ -3180,9 +3745,29 @@ namespace Q_A {
 					MakeUIntE(3, U);
 					UIntNewElementOrderFunction(U, Dom);
 					ReleaseElementFunction(EmptyElement, U);
-					MakeBytesE(Lan.c_str(), (unsigned int)Lan.size(), GetEleOrder(Dom, 0));
-					MakeBytesE(Pi.c_str(), (unsigned int)Pi.size(), GetEleOrder(Dom, 1));
-					// 仅归档路径需要保留 SLM（移交归档 Map 消费），校验路径在 DLL 内释放
+					// ws.sol.compile/archive 接收脚本内�?�流；路径需在�?��?�入�?
+					std::string LanData, PiData;
+					{
+						FILE* F = nullptr;
+						if (fopen_s(&F, Lan.c_str(), "rb") == 0 && F != nullptr) {
+							fseek(F, 0, SEEK_END); long Sz = ftell(F); fseek(F, 0, SEEK_SET);
+							LanData.resize(Sz > 0 ? (size_t)Sz : 0);
+							if (Sz > 0) fread(&LanData[0], 1, (size_t)Sz, F);
+							fclose(F);
+						}
+					}
+					{
+						FILE* F = nullptr;
+						if (fopen_s(&F, Pi.c_str(), "rb") == 0 && F != nullptr) {
+							fseek(F, 0, SEEK_END); long Sz = ftell(F); fseek(F, 0, SEEK_SET);
+							PiData.resize(Sz > 0 ? (size_t)Sz : 0);
+							if (Sz > 0) fread(&PiData[0], 1, (size_t)Sz, F);
+							fclose(F);
+						}
+					}
+					MakeBytesE(LanData.data(), (unsigned int)LanData.size(), GetEleOrder(Dom, 0));
+					MakeBytesE(PiData.data(), (unsigned int)PiData.size(), GetEleOrder(Dom, 1));
+					// 仅归档路径需要保�? SLM（移交归�? Map 消费），校验�?径在 DLL 内释�?
 					Element KB;
 					MakeBoolE(Op == "ws.sol.archive", KB);
 					GetEleOrder(Dom, 2) |= KB;
@@ -3223,24 +3808,26 @@ namespace Q_A {
 						ReleaseElementFunction(EmptyElement, SP);
 					}
 					else {
-						// 归档：档案槽自动/指定（offset+40..47），伴随对象自最大 SI+1 起
+						// 归档：档案槽�?�?/指定（offset+40..47），伴随对象�?�?�? SI+1 �?
 						unsigned int Arch = ArchReq;
+						std::set<unsigned int> MSet;
+						SvcWsMergedSISet(LI.Folder, MSet);
 						if (Arch == 0) {
-							for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 127; S++) {
-								if (!SvcWsFileExists(LI.Folder + "/" +
-									std::to_string(S) + ".txt")) { Arch = S; break; }
+							for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 1023; S++) {
+								if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) { Arch = S; break; }
 							}
 						}
 						unsigned int Cursor = SvcWsMaxSI(LI.Folder) + 1;
-						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 127 ||
-							SvcWsFileExists(LI.Folder + "/" +
-							std::to_string(Arch) + ".txt");
+						// 根�?�象写在 Arch�?15 �?数据对象�? Cursor 起；同址会互相�?�盖�?
+						if (Arch != 0 && Cursor <= Arch) Cursor = Arch + 1;
+						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 1023 ||
+							SvcWsLibHasObject(LI.Folder, Arch, &MSet);
 						if (Arch == 0 || BadSI) {
 							Ok = false; Err = "archive_si_unavailable";
 							Element EmptyP;
 							EmptyOrderPkg(EmptyP);
 							PayPkg &= EmptyP;
-							// SLM 未消费——置空防宿主跨堆释放
+							// SLM �?消费—�?�置空防宿主跨堆释放
 							ZeroElementFunction(EmptyElement, GetEleOrder(Rng, 4));
 						}
 						else if (!SvcWsSafeName(Nm)) {
@@ -3291,7 +3878,7 @@ namespace Q_A {
 								EmptyOrderPkg(EmptyP);
 								PayPkg &= EmptyP;
 							}
-							// SLM 已由归档 Map 在 DLL 内消费；保险置空再释放壳
+							// SLM 已由归档 Map �? DLL 内消费；保险�?空再释放�?
 							ZeroElementFunction(EmptyElement, GetEleOrder(ADom, 3));
 							ZeroElementFunction(EmptyElement, ARng);
 							ReleaseElementFunction(EmptyElement, ADom);
@@ -3302,7 +3889,7 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "ws.route.register") {
-				// {op,archiveSI,flags=1} → {registered}：改写 Service 路由表对象
+				// {op,archiveSI,flags=1} �? {registered}：改�? Service �?由表对象
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				std::string ROp = SvcWsStrParam(ParamsOut, "op");
@@ -3343,7 +3930,7 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "ws.kb.create") {
-				// {folder,offset,name} → {created}：新建数据型知识库（4 管理对象+基础信息+空符号表）
+				// {folder,offset,name} �? {created}：新建数�?型知识库�?4 管理对象+基�??信息+空�?�号�?�?
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				std::string Fd = SvcWsStrParam(ParamsOut, "folder");
@@ -3384,9 +3971,9 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "assist.kb.create") {
-				// {name,folder,offset,relative?,dll?} → {created,entry}：
+				// {name,folder,offset,relative?,dll?} �? {created,entry}�?
 				// 指定地址新建数据型知识库（WorkshopKRSCreate 骨架）→
-				// 非交互内核登记（入口对象+启动信息链）→ 依赖优先挂载 → 字典落盘。
+				// 非交互内核登记（入口对象+�?动信�?链）�? 依赖优先挂载 �? 字典落盘�?
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				std::string Fd = SvcWsStrParam(ParamsOut, "folder");
@@ -3396,7 +3983,7 @@ namespace Q_A {
 				unsigned int Off = SvcWsUIntParam(ParamsOut, "offset", 0);
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 
-				// offset 省略(0) → 扫全部库目录已用段，取首个空闲 0x10000 段。
+				// offset 省略(0) �? �?全部库目录已用�?�，取�?�个空闲 0x10000 段�??
 				if (Off == 0) {
 					std::set<unsigned int> UsedSegs;
 					for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
@@ -3410,6 +3997,12 @@ namespace Q_A {
 							} while (FindNextFileA(H, &Fd2));
 							FindClose(H);
 						}
+						{
+							std::set<unsigned int> MSIs;
+							SvcWsMergedSISet(Dir, MSIs);
+							for (unsigned int V2 : MSIs)
+								if (V2 >= 0x10000u) UsedSegs.insert(V2 & 0xFFFF0000u);
+						}
 					}
 					for (unsigned int Seg = 0x20000u; Seg < 0xFF0000u; Seg += 0x10000u) {
 						if (!UsedSegs.count(Seg)) { Off = Seg; break; }
@@ -3419,7 +4012,7 @@ namespace Q_A {
 
 				bool Collide = false;
 				if (!Fd.empty() && Off != 0 && (Off & 0xFFFFu) == 0 && Off > 0x10000u) {
-					// 段冲突检查：任一已存在库目录含 <Off>.txt/<Off+3>.txt 即冲突。
+					// 段冲突�??查：任一已存在库�?录含 <Off>.txt/<Off+3>.txt 即冲突�??
 					for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
 						std::string Dir = "..\\..\\KRS\\" + D + "\\";
 						if (GetFileAttributesA((Dir + std::to_string(Off) + ".txt").c_str()) != INVALID_FILE_ATTRIBUTES ||
@@ -3440,7 +4033,7 @@ namespace Q_A {
 					PayPkg &= EmptyP;
 				}
 				else {
-					// a) 骨架：WorkshopKRSCreate {文件夹流, 偏移, 名流} → Bool。
+					// a) 骨架：WorkshopKRSCreate {文件夹流, 偏移, 名流} �? Bool�?
 					Element Dom, Rng, U;
 					MakeUIntE(3, U);
 					UIntNewElementOrderFunction(U, Dom);
@@ -3461,14 +4054,14 @@ namespace Q_A {
 						PayPkg &= EmptyP;
 					}
 					else {
-						// b) 内核登记：Range = {名流(GBK), 文件夹流, 相对地址流,
-						//    Dll地址流, 回填UInt}。
+						// b) 内核登�?�：Range = {名流(GBK), 文件夹流, 相�?�地�?�?,
+						//    Dll地址�?, 回填UInt}�?
 						Element Prms, U5;
 						MakeUIntE(5, U5);
 						UIntNewElementOrderFunction(U5, Prms);
 						ReleaseElementFunction(EmptyElement, U5);
 
-						// UTF-8 名 → UTF-16 → GBK 名流。
+						// UTF-8 �? �? UTF-16 �? GBK 名流�?
 						std::wstring WNm;
 						{
 							int WLen = MultiByteToWideChar(CP_UTF8, 0,
@@ -3509,7 +4102,7 @@ namespace Q_A {
 							PayPkg &= EmptyP;
 						}
 						else {
-							// 新建库默认合并格式。
+							// 新建库默认合并格式�??
 							Element MP3, MU7;
 							MakeUIntE(2, MU7); UIntNewElementOrderFunction(MU7, MP3);
 							ReleaseElementFunction(EmptyElement, MU7);
@@ -3528,8 +4121,8 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "assist.kb.unregister") {
-				// {entry} → {unregistered}：运行时语境卸载 → 入口链递归注销 →
-				// 字典/管理器摘除 → 字典落盘；库文件夹保留。
+				// {entry} �? {unregistered}：运行时�?境卸�? �? 入口链�?�归注销 �?
+				// 字典/管理器摘�? �? 字典落盘；库文件夹保留�??
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
@@ -3576,8 +4169,8 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "assist.kb.load") {
-				// {entry}→已登记项挂载；{folder[,name,offset]}→已有库目录登记+挂载。
-				// 返回 {loaded,entry,mounted}。
+				// {entry}→已登�?�项挂载；{folder[,name,offset]}→已有库�?录登�?+挂载�?
+				// 返回 {loaded,entry,mounted}�?
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
@@ -3594,7 +4187,7 @@ namespace Q_A {
 				}
 				else {
 					if (EntryU == 0) {
-						// 目录登记：由 *.txt 文件名推导段基址（最小 SI & ~0xFFFF）。
+						// �?录登记：�? *.txt 文件名推导�?�基�?（最�? SI & ~0xFFFF）�??
 						if (Off == 0) {
 							std::string Dir = Fd;
 							if (!Dir.empty() && Dir.back() != '\\' && Dir.back() != '/') Dir += '\\';
@@ -3607,6 +4200,12 @@ namespace Q_A {
 									if (V >= 0x10000u && (MinSI == 0 || V < MinSI)) MinSI = V;
 								} while (FindNextFileA(H, &Fd2));
 								FindClose(H);
+							}
+							{
+								std::set<unsigned int> MSIs;
+								SvcWsMergedSISet(Dir, MSIs);
+								for (unsigned int V2 : MSIs)
+									if (V2 >= 0x10000u && (MinSI == 0 || V2 < MinSI)) MinSI = V2;
 							}
 							Off = MinSI & 0xFFFF0000u;
 						}
@@ -3634,7 +4233,7 @@ namespace Q_A {
 							MakeUIntE(0, GetEleOrder(Prms, 4));
 							bool R2 = false;
 							try {
-								R2 = CoreKRSRegisterServiceFunction(Environment, Prms);
+								R2 = SvcSehGuardCall("register", CoreKRSRegisterServiceFunction, Environment, Prms);
 							}
 							catch (Element&) {
 							}
@@ -3654,7 +4253,7 @@ namespace Q_A {
 						MakeUIntE(EntryU, GetEleOrder(Prms, 0));
 						MakeBoolE(false, GetEleOrder(Prms, 1));
 						try {
-							CoreKRSMountServiceFunction(Environment, Prms);
+							SvcSehGuardCall("mount", CoreKRSMountServiceFunction, Environment, Prms);
 						}
 						catch (Element&) {
 						}
@@ -3677,12 +4276,100 @@ namespace Q_A {
 					}
 				}
 			}
+			else if (Op == "math.ctx") {
+				// 数�?�库�?境确保：{entry} �? �?/取�??境并回写字典条目�?境槽�?
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (G_KbEnvP == nullptr || EntryU == 0) {
+					Ok = false; Err = G_KbEnvP == nullptr ? "kernel_not_loaded" : "bad_params";
+					Element EmptyP; EmptyOrderPkg(EmptyP); PayPkg &= EmptyP;
+				}
+				else {
+					Element Prms, U1;
+					MakeUIntE(2, U1);
+					UIntNewElementOrderFunction(U1, Prms);
+					ReleaseElementFunction(EmptyElement, U1);
+					MakeUIntE(EntryU, GetEleOrder(Prms, 0));
+					NewBoolElementFunction(EmptyElement, GetEleOrder(Prms, 1));
+					SvcSehGuardCall("ensure-ctx",
+						CoreKRSMountServiceFunction, *G_KbEnvP, Prms);
+					bool Ens = GetEleOrderSize(Prms) > 1 &&
+						GetEleOrder(Prms, 1).KeySpace != nullptr &&
+						GetBoolElement(GetEleOrder(Prms, 1));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(Prms, 0));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(Prms, 1));
+					ReleaseElementFunction(EmptyElement, Prms);
+					Element EP; UIntPkg(Ens ? 1u : 0u, EP);
+					ObjPkg({ {"ensured",&EP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, EP);
+				}
+			}
+			else if (Op == "math.attach") {
+				// 数�?�知识库挂接：确保挂�? + 18 解法进入�?引擎�?发�?�字典�??
+				{ FILE* MF=nullptr; fopen_s(&MF,"svc_attach_trace.log","a");
+					if(MF){fprintf(MF,"[HOST] math.attach enter\n");fclose(MF);} }
+				if (gSvcEngineP == nullptr || G_KbEnvP == nullptr) {
+					Ok = false; Err = "engine_not_ready";
+					Element EmptyP; EmptyOrderPkg(EmptyP); PayPkg &= EmptyP;
+				}
+				else {
+					unsigned int Att = MathAttachSafe(*gSvcEngineP, *G_KbEnvP);
+					Element AP; UIntPkg(Att, AP);
+					ObjPkg({ {"attached",&AP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, AP);
+				}
+			}
+			else if (Op == "assist.kb.unmount" || Op == "assist.kb.unload") {
+				// {entry} �? 单库卸载：ISID 系统登出 + 子�??索器释放 +
+				// merged 登出 + �?境槽复位。返�? {unmounted, entry}�?
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (KbDomainP == nullptr || EntryU == 0) {
+					Ok = false; Err = KbDomainP == nullptr ? "kernel_not_loaded" : "bad_params";
+					Element EmptyP;
+					EmptyOrderPkg(EmptyP);
+					PayPkg &= EmptyP;
+				}
+				else {
+					Element Prms, U1;
+					MakeUIntE(2, U1);
+					UIntNewElementOrderFunction(U1, Prms);
+					ReleaseElementFunction(EmptyElement, U1);
+					MakeUIntE(EntryU, GetEleOrder(Prms, 0));
+					// �?释放（ISID/merged 缓存登出）与引擎在�?�节点竞争�?��??
+					// 实测 BootstrapSemTryAcquire AV。缓存释放延后至进程
+					// �?�?/GC，本 op 统一走软卸载（运行�?�摘除）�?
+					MakeBoolE(false, GetEleOrder(Prms, 1));
+					bool Unmounted = SvcSehGuardCall(
+						Op == "assist.kb.unload" ? "unload" : "unmount",
+						CoreKRSUnmountSingleServiceFunction, Environment, Prms);
+					ReleaseElementFunction(EmptyElement, GetEleOrder(Prms, 0));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(Prms, 1));
+					ReleaseElementFunction(EmptyElement, Prms);
+					if (!Unmounted) {
+						Ok = false; Err = "kb_unmount_failed";
+						Element EmptyP;
+						EmptyOrderPkg(EmptyP);
+						PayPkg &= EmptyP;
+					}
+					else {
+						Element EP;
+						UIntPkg(EntryU, EP);
+						ObjPkg({ {"unmounted",&EP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, EP);
+					}
+				}
+			}
 			else if (Op == "kbase.dirs") {
-				// 枚举 KRS\ 下库目录 + 内核登记状态合并：
-				// → [{dir,folder,offset,registered,mounted,entry,name}]
+				// 枚举 KRS\ 下库�?�? + 内核登�?�状态合并：
+				// �? [{dir,folder,offset,registered,mounted,entry,name}]
 				std::vector<Element> Rows;
 				std::vector<std::string> RowDirs;
-				// a) 已登记项：manager 页遍历 → EntryInfo 解析文件夹。
+				// a) 已登记项：manager 页遍�? �? EntryInfo 解析文件夹�??
 				{
 					using namespace CoreKRSManager_Struct;
 					Element& Manager = GetEleOrder(*G_KbEnvP,
@@ -3768,7 +4455,7 @@ namespace Q_A {
 					}
 					ReleaseElementFunction(EmptyElement, UIntE);
 				}
-				// b) 未登记库目录：不在 RegDirs 的 *_KRS 目录。
+				// b) �?登�?�库�?录：不在 RegDirs �? *_KRS �?录�??
 				for (const std::string& D : ListDirs("..\\..\\KRS\\*")) {
 					if (D.size() < 4 || D.compare(D.size() - 4, 4, "_KRS") != 0) continue;
 					bool Dup = false;
@@ -3785,6 +4472,12 @@ namespace Q_A {
 							if (V >= 0x10000u && (MinSI == 0 || V < MinSI)) MinSI = V;
 						} while (FindNextFileA(H, &Fd2));
 						FindClose(H);
+					}
+					{
+						std::set<unsigned int> MSIs;
+						SvcWsMergedSISet(Dir, MSIs);
+						for (unsigned int V2 : MSIs)
+							if (V2 >= 0x10000u && (MinSI == 0 || V2 < MinSI)) MinSI = V2;
 					}
 					if (MinSI == 0) continue;
 					Element DP, FP, OP, RP, MP, EP2, NP;
@@ -3816,9 +4509,9 @@ namespace Q_A {
 			}
 			else if (Op == "kb.obj.create" || Op == "kb.obj.remove" ||
 				Op == "kb.obj.put" || Op == "kb.obj.slot.remove") {
-				// 库语境意向性对象增删改：kb.obj.create {entry,name?} → {si}
+				// 库�??境意向�?��?�象增删改：kb.obj.create {entry,name?} �? {si}
 				//   kb.obj.remove {entry,si}  kb.obj.put {entry,si,quality,data}
-				//   kb.obj.slot.remove {entry,si,quality}   → {done}
+				//   kb.obj.slot.remove {entry,si,quality}   �? {done}
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int OpCode = Op == "kb.obj.create" ? 1u :
@@ -3828,11 +4521,12 @@ namespace Q_A {
 				unsigned int SIU = SvcWsUIntParam(ParamsOut, "si", 0);
 				unsigned int QU = SvcWsUIntParam(ParamsOut, "quality", 0);
 				std::string Data = SvcWsStrParam(ParamsOut,
-					OpCode == 1u ? "name" : "data");
+					OpCode == 1u ? "name" : "data");
+
 				std::string HexB = SvcWsStrParam(ParamsOut, "dataHex"), BinB;
 				bool HasBinB = OpCode == 3u && !HexB.empty() && SvcWsHexDecode(HexB, BinB);
-				// 类型化质料（与 AssistKBOp 路径一致）：dataSI/dataXref->SI，
-				// dataUInt->UInt，dataBool->Bool；data->字节流（默认）。
+				// 类型化质料（�? AssistKBOp �?径一致）：dataSI/dataXref->SI�?
+				// dataUInt->UInt，dataBool->Bool；data->字节流（默�?�）�?
 				unsigned int MatMode = 0, MatVal = 0;
 				if (OpCode == 3u) {
 					unsigned int Dsi = SvcWsUIntParam(ParamsOut, "dataSI", 0);
@@ -3898,7 +4592,7 @@ namespace Q_A {
 
 					bool R2 = false;
 					try {
-						R2 = CoreKRSObjectOpServiceFunction(Environment, Prms);
+						R2 = SvcSehGuardCall("kbobj", CoreKRSObjectOpServiceFunction, Environment, Prms);
 					}
 					catch (Element&) {
 					}
@@ -3921,7 +4615,7 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "ws.debug.output") {
-				// {items:[{t,v}...]} -> {seq,line}：工作坊调试区输出行
+				// {items:[{t,v}...]} -> {seq,line}：工作坊调试区输出�??
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				Element* ItemsP = SvcWsParam(ParamsOut, "items");
@@ -3991,7 +4685,7 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, Dom);
 			}
 			else if (Op == "ws.debug.tail") {
-				// {since?} -> {lastSeq,lines}：增量拉取调试输出行
+				// {since?} -> {lastSeq,lines}：�?�量拉取调试输出�?
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int Since = SvcWsUIntParam(ParamsOut, "since", 0);
@@ -4026,8 +4720,8 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, Dom);
 			}
 			else if (Op == "ws.sol.list") {
-				// {context} → {solutions:[{archiveSI,name,hasLan,hasPi}]}
-				// 扫库档案槽 offset+40..47，读档案对象 ShowStream 方案名。
+				// {context} �? {solutions:[{archiveSI,name,hasLan,hasPi}]}
+				// �?库档案槽 offset+40..47，�?�档案�?�象 ShowStream 方�?�名�?
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxU = SvcWsUIntParam(ParamsOut, "context", 0);
@@ -4039,9 +4733,10 @@ namespace Q_A {
 					const std::string SrcDir = "../../KRS/Data/KRS_Solution/";
 					std::vector<Element*> Items;
 					std::vector<Element> Store;
-					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 127; S++) {
-						if (!SvcWsFileExists(LI.Folder + "/" +
-							std::to_string(S) + ".txt")) continue;
+					std::set<unsigned int> MSet;
+					SvcWsMergedSISet(LI.Folder, MSet);
+					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 1023; S++) {
+						if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) continue;
 						std::string Nm = SvcWsArchiveName(LI.Folder, LI.Offset, S);
 						Element AI, NP, LP, PP;
 						UIntPkg(S, AI);
@@ -4080,7 +4775,7 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "ws.route.list") {
-				// {} → {routes:[{op,archiveSI,flags}]}——读 524335.txt 路由表
+				// {} �? {routes:[{op,archiveSI,flags}]}—�?��?? 524335.txt �?由表
 				std::vector<ServiceRouteEntry> Rt;
 				bool Done = false;
 				if (ServiceRouteEntriesRead(Rt)) {
@@ -4118,8 +4813,8 @@ namespace Q_A {
 				}
 			}
 			else if (Op == "ws.sol.pack") {
-				// {context[,archiveSI]} → {name,zip_b64,files:[...]}
-				// 打包指定（或全部）档案方案的 .lan/.pi 源为 stored zip。
+				// {context[,archiveSI]} �? {name,zip_b64,files:[...]}
+				// 打包指定（或全部）档案方案的 .lan/.pi 源为 stored zip�?
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxU = SvcWsUIntParam(ParamsOut, "context", 0);
@@ -4134,24 +4829,26 @@ namespace Q_A {
 					std::vector<Element*> FItems;
 					std::vector<Element> FStore;
 					std::string PackName = "solutions";
-					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 127; S++) {
+					std::set<unsigned int> MSet;
+					SvcWsMergedSISet(LI.Folder, MSet);
+					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 1023; S++) {
 						if (ArchReq != 0 && S != ArchReq) continue;
-						if (!SvcWsFileExists(LI.Folder + "/" +
-							std::to_string(S) + ".txt")) continue;
+						if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) continue;
 						std::string Nm = SvcWsArchiveName(LI.Folder, LI.Offset, S);
 						if (Nm.empty()) continue;
 						if (ArchReq != 0) PackName = Nm;
-						// 同名方案按 archiveSI 分目录（多归档共存时 zip 条目唯一）
+						// 同名方�?�按 archiveSI 分目录（多归档共存时 zip 条目�?�?�?
 						std::string Base = std::to_string(S) + "/" + Nm;
 						std::string Lan = SvcWsReadText(SrcDir + Nm + ".lan");
 						std::string Pi = SvcWsReadText(SrcDir + Nm + ".pi");
 						if (!Lan.empty()) Entries.push_back({ Base + ".lan", Lan });
 						if (!Pi.empty()) Entries.push_back({ Base + ".pi", Pi });
-						// 档案对象组（archive→info→fmap/smap→fmi/smi+prm）原文件入包
+						// 档�?��?�象组（archive→info→fmap/smap→fmi/smi+prm）原文件入包
 						for (unsigned int O2 : SvcWsArchiveObjects(LI.Folder, LI.Offset, S)) {
-							std::string ObjPath = LI.Folder + "/" +
-								std::to_string(O2) + ".txt";
-							std::string ObjData = SvcWsReadText(ObjPath);
+							std::string ObjData = SvcWsReadText(LI.Folder + "/" +
+								std::to_string(O2) + ".txt");
+							if (ObjData.empty())
+								ObjData = SvcWsMergedRecordRaw(LI.Folder, O2);
 							if (!ObjData.empty()) Entries.push_back(
 								{ Base + "/objects/" + std::to_string(O2) + ".txt", ObjData });
 						}
@@ -4258,7 +4955,7 @@ namespace Q_A {
 						UIntPkg(GetUIntElement(GetEleOrder(ROut, 0)), CodeP);
 						UIntPkg(GetUIntElement(GetEleOrder(ROut, 1)), TkP);
 						Pack(1, GetEleOrder(ROut, 2), ToP);
-						// trace: Order[{tick, snap}] → 对象数组 {tick,snapshot}
+						// trace: Order[{tick, snap}] �? 对象数组 {tick,snapshot}
 						Element& Tr = GetEleOrder(ROut, 3);
 						unsigned int TN = ElementOrderSetTest(Tr, ElementOrderSet)
 							? GetEleOrderSize(Tr) : 0;
@@ -4292,12 +4989,328 @@ namespace Q_A {
 						Element TrP;
 						ArrPkg(TVec, TrP);
 						for (auto& E : TStore) ReleaseElementFunction(EmptyElement, E);
+						Element EmptyVars, VarsP;
+						Element& VarsSrc = GetEleOrderSize(ROut) > 4 ?
+							GetEleOrder(ROut, 4) : EmptyVars;
+						SvcVarsArr(VarsSrc, VarsP);
+						Element SolP;
+						StrPkgN(ServiceSandboxVarTagFunction(), SolP);
 						ObjPkg({ {"code",&CodeP},{"ticks",&TkP},
-							{"timeout",&ToP},{"trace",&TrP} }, PayPkg);
+							{"timeout",&ToP},{"trace",&TrP},
+							{"vars",&VarsP},{"solution",&SolP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, SolP);
+						ReleaseElementFunction(EmptyElement, VarsP);
 						ReleaseElementFunction(EmptyElement, CodeP);
 						ReleaseElementFunction(EmptyElement, TkP);
 						ReleaseElementFunction(EmptyElement, ToP);
 						ReleaseElementFunction(EmptyElement, TrP);
+						ReleaseElementFunction(EmptyElement, ROut);
+					}
+				}
+			}
+			else if (Op == "sandbox.vars") {
+				if (!Sandbox) {
+					Ok = false; Err = "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else if (KbDomainP == nullptr) {
+					Ok = false; Err = "kernel_not_ready";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element VDom, VU;
+					MakeUIntE(1, VU);
+					UIntNewElementOrderFunction(VU, VDom);
+					ReleaseElementFunction(EmptyElement, VU);
+					GetEleOrder(VDom, 0) |= Environment;
+					Element VOut;
+					try { ServiceSandboxVarsFunction(VDom, VOut); }
+					catch (...) {}
+					ZeroElementFunction(EmptyElement, GetEleOrder(VDom, 0));
+					ReleaseElementFunction(EmptyElement, VDom);
+					if (ElementOrderSetTest(VOut, ElementOrderSet)) {
+						SvcVarsPack(VOut, PayPkg, ServiceSandboxVarTagFunction());
+					}
+					else {
+						Element EmptyP;
+						EmptyOrderPkg(EmptyP);
+						SvcVarsPack(EmptyP, PayPkg, ServiceSandboxVarTagFunction());
+						ReleaseElementFunction(EmptyElement, EmptyP);
+					}
+					ReleaseElementFunction(EmptyElement, VOut);
+				}
+			}
+			else if (Op == "sandbox.inspire.start") {
+				if (!Sandbox || KbDomainP == nullptr) {
+					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element RDom, ROut, RU;
+					MakeUIntE(1, RU);
+					UIntNewElementOrderFunction(RU, RDom);
+					ReleaseElementFunction(EmptyElement, RU);
+					GetEleOrder(RDom, 0) |= Environment;
+					NewUIntElementFunction(EmptyElement, ROut);
+					bool Fn = false;
+					try { Fn = ServiceSandboxInspireStartFunction(RDom, ROut); }
+					catch (...) { Fn = false; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(RDom, 0));
+					ReleaseElementFunction(EmptyElement, RDom);
+					if (!Fn) { Ok = false; Err = "inspire_start_failed"; Pack(3, OpOut, PayPkg); }
+					else {
+						Element CP;
+						UIntPkg(GetUIntElement(GetEleOrder(ROut, 0)), CP);
+						ObjPkg({ {"code",&CP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CP);
+					}
+					ReleaseElementFunction(EmptyElement, ROut);
+				}
+			}
+			else if (Op == "sandbox.task.list") {
+				if (!Sandbox || KbDomainP == nullptr) {
+					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element RDom, ROut, RU;
+					MakeUIntE(1, RU);
+					UIntNewElementOrderFunction(RU, RDom);
+					ReleaseElementFunction(EmptyElement, RU);
+					GetEleOrder(RDom, 0) |= Environment;
+					NewUIntElementFunction(EmptyElement, ROut);
+					bool Fn = false;
+					try { Fn = ServiceSandboxTaskListFunction(RDom, ROut); }
+					catch (...) { Fn = false; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(RDom, 0));
+					ReleaseElementFunction(EmptyElement, RDom);
+					if (!Fn) { Ok = false; Err = "task_list_failed"; Pack(3, OpOut, PayPkg); }
+					else {
+						Element CP, Arr;
+						UIntPkg(GetUIntElement(GetEleOrder(ROut, 0)), CP);
+						std::vector<Element*> Entries;
+						Element& Items = GetEleOrder(ROut, 1);
+						unsigned int N = ElementOrderSetTest(Items, ElementOrderSet)
+							? GetEleOrderSize(Items) : 0;
+						std::vector<Element> Store(N * 4);
+						std::vector<Element> Objs(N);
+						for (unsigned int I = 0; I < N; I++) {
+							Element& It = GetEleOrder(Items, I);
+							std::string Nm;
+							unsigned int SV = 0, DV = 0;
+							if (ElementOrderSetTest(It, ElementOrderSet) &&
+								GetEleOrderSize(It) >= 3) {
+								Element& NE = GetEleOrder(It, 0);
+								if (NE.KeySpace != nullptr && NE.Size > 0)
+									Nm.assign(NE.KeySpace, NE.Size - 1);
+								if (GetEleOrder(It, 1).KeySpace != nullptr)
+									SV = GetUIntElement(GetEleOrder(It, 1));
+								if (GetEleOrder(It, 2).KeySpace != nullptr)
+									DV = GetUIntElement(GetEleOrder(It, 2));
+							}
+							StrPkgN(Nm, Store[I * 4]);
+							UIntPkg(SV, Store[I * 4 + 1]);
+							UIntPkg(DV, Store[I * 4 + 2]);
+							ObjPkg({ {"name", &Store[I * 4]},
+								{"si", &Store[I * 4 + 1]},
+								{"dict", &Store[I * 4 + 2]} }, Objs[I]);
+							Entries.push_back(&Objs[I]);
+						}
+						ArrPkg(Entries, Arr);
+						ObjPkg({ {"code",&CP},{"items",&Arr} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CP);
+						ReleaseElementFunction(EmptyElement, Arr);
+						for (auto& E2 : Store) ReleaseElementFunction(EmptyElement, E2);
+						for (auto& E2 : Objs) ReleaseElementFunction(EmptyElement, E2);
+					}
+					ReleaseElementFunction(EmptyElement, ROut);
+				}
+			}
+			else if (Op == "sandbox.task.post" || Op == "sandbox.task.register") {
+				if (!Sandbox || KbDomainP == nullptr) {
+					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element ParamsOut;
+					SvcField(Req, "params", ParamsOut);
+					std::string Nm = SvcWsStrParam(ParamsOut, "name");
+					unsigned int ArchU = SvcWsUIntParam(ParamsOut, "archive", 0);
+					unsigned int Cnt = SvcWsUIntParam(ParamsOut, "count", 1);
+					unsigned int DupU = SvcWsUIntParam(ParamsOut, "dup", 0);
+					std::string Stem = SvcWsStrParam(ParamsOut, "stem");
+					// args: 操作数 UInt 序——按解法首图 DomainTree
+					// 叶序注入沙盒语境项（MathUIntAdd: [a,b]）。
+					std::vector<unsigned int> ArgVec;
+					if (Element* AV = SvcWsParam(ParamsOut, "args")) {
+						if (TPType(*AV) == 4 && TPContent(*AV).KeySpace != nullptr) {
+							Element& AO = TPContent(*AV);
+							for (unsigned int AI_ = 0; AI_ < GetEleOrderSize(AO); AI_++) {
+								Element& AE = GetEleOrder(AO, AI_);
+								if (TPType(AE) == 2 && TPContent(AE).KeySpace != nullptr)
+									ArgVec.push_back(GetUIntElement(TPContent(AE)));
+							}
+						}
+					}
+					ReleaseElementFunction(EmptyElement, ParamsOut);
+					Element RDom, ROut, RU;
+					MakeUIntE(5, RU);
+					UIntNewElementOrderFunction(RU, RDom);
+					ReleaseElementFunction(EmptyElement, RU);
+					GetEleOrder(RDom, 0) |= Environment;
+					Element NC; MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NC);
+					GetEleOrder(RDom, 1) &= NC;
+					Element AU; MakeUIntE(Op == "sandbox.task.post" ? Cnt : ArchU, AU);
+					GetEleOrder(RDom, 2) &= AU;
+					if (Op == "sandbox.task.post") {
+						// 系统调试作用域：投递键登记（step 只显示该链及其启发链）
+						try {
+							Element KeyE;
+							MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, KeyE);
+							BootstrapDbgScopeAddKeyEl(KeyE);
+							ReleaseElementFunction(EmptyElement, KeyE);
+						}
+						catch (...) {}
+						Element DU; MakeUIntE(DupU, DU);
+						GetEleOrder(RDom, 3) &= DU;
+						Element AO2, AU2;
+						MakeUIntE((unsigned int)ArgVec.size(), AU2);
+						UIntNewElementOrderFunction(AU2, AO2);
+						for (unsigned int AI_ = 0; AI_ < ArgVec.size(); AI_++)
+							MakeUIntE(ArgVec[AI_], GetEleOrder(AO2, AI_));
+						GetEleOrder(RDom, 4) &= AO2;
+						ReleaseElementFunction(EmptyElement, AU2);
+					}
+					else {
+						Element SC; MakeBytesE(Stem.c_str(), (unsigned int)Stem.size() + 1, SC);
+						GetEleOrder(RDom, 3) &= SC;
+					}
+					NewUIntElementFunction(EmptyElement, ROut);
+					bool Fn = false;
+					try {
+						Fn = Op == "sandbox.task.post"
+							? ServiceSandboxTaskPostFunction(RDom, ROut)
+							: ServiceSandboxTaskRegisterFunction(RDom, ROut);
+					}
+					catch (...) { Fn = false; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(RDom, 0));
+					ReleaseElementFunction(EmptyElement, RDom);
+					if (!Fn) { Ok = false; Err = "sandbox_task_failed"; Pack(3, OpOut, PayPkg); }
+					else {
+						Element CP, VP;
+						UIntPkg(GetUIntElement(GetEleOrder(ROut, 0)), CP);
+						UIntPkg(GetUIntElement(GetEleOrder(ROut, 1)), VP);
+						ObjPkg({ {"code",&CP},{"value",&VP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CP);
+						ReleaseElementFunction(EmptyElement, VP);
+					}
+					ReleaseElementFunction(EmptyElement, ROut);
+				}
+			}
+			else if (Op == "sandbox.load") {
+				if (!Sandbox) {
+					Ok = false; Err = "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else if (KbDomainP == nullptr) {
+					Ok = false; Err = "kernel_not_ready";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element ParamsOut;
+					SvcField(Req, "params", ParamsOut);
+					unsigned int ArchU = SvcWsUIntParam(ParamsOut, "archive", 0);
+					std::string Nm = SvcWsStrParam(ParamsOut, "name");
+					ReleaseElementFunction(EmptyElement, ParamsOut);
+
+					Element RDom, ROut, RU;
+					MakeUIntE(3, RU);
+					UIntNewElementOrderFunction(RU, RDom);
+					ReleaseElementFunction(EmptyElement, RU);
+					GetEleOrder(RDom, 0) |= Environment;
+					Element AU; MakeUIntE(ArchU, AU);
+					GetEleOrder(RDom, 1) &= AU;
+					Element NC; MakeBytesE(Nm.c_str(),
+						(unsigned int)Nm.size() + 1, NC);
+					GetEleOrder(RDom, 2) &= NC;
+					NewUIntElementFunction(EmptyElement, ROut);
+					bool Fn = false;
+					try { Fn = ServiceSandboxLoadFunction(RDom, ROut); }
+					catch (...) { Fn = false; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(RDom, 0));
+					ReleaseElementFunction(EmptyElement, RDom);
+					if (!Fn) {
+						Ok = false; Err = "sandbox_load_failed";
+						Pack(3, OpOut, PayPkg);
+						ReleaseElementFunction(EmptyElement, ROut);
+					}
+					else {
+						SvcPackStepRange(ROut, PayPkg);
+						ReleaseElementFunction(EmptyElement, ROut);
+					}
+				}
+			}
+			else if (Op == "sandbox.step") {
+				if (!Sandbox) {
+					Ok = false; Err = "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else if (KbDomainP == nullptr) {
+					Ok = false; Err = "kernel_not_ready";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element RDom, ROut, RU;
+					MakeUIntE(1, RU);
+					UIntNewElementOrderFunction(RU, RDom);
+					ReleaseElementFunction(EmptyElement, RU);
+					GetEleOrder(RDom, 0) |= Environment;
+					NewUIntElementFunction(EmptyElement, ROut);
+					bool Fn = false;
+					try { Fn = ServiceSandboxStepFunction(RDom, ROut); }
+					catch (...) { Fn = false; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(RDom, 0));
+					ReleaseElementFunction(EmptyElement, RDom);
+					if (!Fn) {
+						Ok = false; Err = "sandbox_step_failed";
+						Pack(3, OpOut, PayPkg);
+						ReleaseElementFunction(EmptyElement, ROut);
+					}
+					else {
+						SvcPackStepRange(ROut, PayPkg);
+						ReleaseElementFunction(EmptyElement, ROut);
+					}
+				}
+			}
+			else if (Op == "sandbox.exit") {
+				if (!Sandbox) {
+					Ok = false; Err = "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element RDom, ROut, RU;
+					MakeUIntE(1, RU);
+					UIntNewElementOrderFunction(RU, RDom);
+					ReleaseElementFunction(EmptyElement, RU);
+					GetEleOrder(RDom, 0) |= Environment;
+					NewUIntElementFunction(EmptyElement, ROut);
+					bool Fn = false;
+					try { Fn = ServiceSandboxExitFunction(RDom, ROut); }
+					catch (...) { Fn = false; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(RDom, 0));
+					ReleaseElementFunction(EmptyElement, RDom);
+					if (!Fn) {
+						Ok = false; Err = "sandbox_exit_failed";
+						Pack(3, OpOut, PayPkg);
+						ReleaseElementFunction(EmptyElement, ROut);
+					}
+					else {
+						Element CodeP;
+						UIntPkg(GetEleOrderSize(ROut) > 0 &&
+							GetEleOrder(ROut, 0).KeySpace != nullptr
+							? GetUIntElement(GetEleOrder(ROut, 0)) : 0, CodeP);
+						ObjPkg({ {"code", &CodeP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CodeP);
 						ReleaseElementFunction(EmptyElement, ROut);
 					}
 				}
@@ -4409,7 +5422,7 @@ namespace Q_A {
 			else {
 				Ok = false;
 				Err = "unknown_op";
-				Pack(3, OpOut, PayPkg);	// 回显 op 名
+				Pack(3, OpOut, PayPkg);	// 回显 op �?
 			}
 
 		SvcRespond(DirC, Req, Ok, PayPkg, Err);
@@ -4417,6 +5430,7 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, PayPkg);
 			ReleaseElementFunction(EmptyElement, OpOut);
 			ReleaseElementFunction(EmptyElement, NxRange);
+			SvcHeapProbe(Op.c_str());
 		}
 		ReleaseElementFunction(EmptyElement, FilterC);
 		ReleaseElementFunction(EmptyElement, DirC);

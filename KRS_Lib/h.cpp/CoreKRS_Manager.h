@@ -11,12 +11,14 @@ namespace Q_A {
 			constexpr unsigned int CoreKRSD_ExpandSize		= 2;
 			constexpr unsigned int CoreKRSD_RetainSize		= 3;
 
-		constexpr unsigned int CoreKRSD_OrderSize		= 4;
+		constexpr unsigned int CoreKRSD_OrderSize		= 5;
 			constexpr unsigned int CoreKRSD_SuperIndex		= 0;
 			constexpr unsigned int CoreKRSD_Context			= 1;
 			constexpr unsigned int CoreKRSD_DependOrder		= 2;
 			// 该知识库内"知识库基础信息"意向性对象的超索引（运行期装填）。
 			constexpr unsigned int CoreKRSD_BaseInformation	= 3;
+			// 该知识库启动信息记录（KRIR 数据元素，随字典序列化流持久化）。
+			constexpr unsigned int CoreKRSD_StartupInfo		= 4;
 	}
 
 	bool CoreKRSDictionariesTest(Element& Ele, Set& S);
@@ -93,6 +95,26 @@ namespace Q_A {
 	bool PutCoreKRSDictionariesBaseInformationFunction(Element& Domain, Element& Range);
 
 	extern Map PutCoreKRSDictionariesBaseInformation;
+
+	// 启动信息记录存取：StartupInfo 槽记录该知识库登记启动信息的数据元素
+	// （KRIR 记录字节：名/文件夹/相对地址/字典SI/Dll/依赖流/附属实例链），
+	// 随 CoreKRSDictionariesToData 序列化持久化进字典对象 CannedData——
+	// 登记管理信息统一为"构建管理字典的信息"，不再经意向性对象链展开。
+	// 空槽表示遗留启动信息链格式。
+	// Read：Domain={登记超索引, 字典}，Range |= 记录元素共享视图。
+	bool ReadCoreKRSDictionariesStartupInfoFunction(Element& Domain, Element& Range);
+
+	extern Map ReadCoreKRSDictionariesStartupInfo;
+
+	// Get：Domain={登记超索引, 字典}，Range &= 移出记录元素（槽复位空位）。
+	bool GetCoreKRSDictionariesStartupInfoFunction(Element& Domain, Element& Range);
+
+	extern Map GetCoreKRSDictionariesStartupInfo;
+
+	// Put：Domain={登记超索引, 记录元素}，Range=字典；转交进该登记项的启动信息槽。
+	bool PutCoreKRSDictionariesStartupInfoFunction(Element& Domain, Element& Range);
+
+	extern Map PutCoreKRSDictionariesStartupInfo;
 
 	bool ReadCoreKRSDependObjectFunction(Element& Domain, Element& Range);
 
