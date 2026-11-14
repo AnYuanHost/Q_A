@@ -1,0 +1,1239 @@
+{
+ "lib": {
+  "name": "演绎推理知识库",
+  "folder": "..\\..\\KRS\\Logic_Deduction_KRS",
+  "offset": 3342336,
+  "depends": [
+   65791,
+   65807,
+   65961
+  ]
+ },
+ "objects": [
+  {
+   "id": "logic-type",
+   "name": "ld:type:logic-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "ld:type:quality-type"
+  },
+  {
+   "id": "deduction-type",
+   "name": "ld:type:deduction-type"
+  },
+  {
+   "id": "proof-type",
+   "name": "ld:type:proof-type"
+  },
+  {
+   "id": "step-type",
+   "name": "ld:type:step-type"
+  },
+  {
+   "id": "chain-type",
+   "name": "ld:type:chain-type"
+  },
+  {
+   "id": "bridge-type",
+   "name": "ld:type:bridge-type"
+  },
+  {
+   "id": "has-step",
+   "name": "ld:q:has-step"
+  },
+  {
+   "id": "step-justification",
+   "name": "ld:q:step-justification"
+  },
+  {
+   "id": "step-from",
+   "name": "ld:q:step-from"
+  },
+  {
+   "id": "step-to",
+   "name": "ld:q:step-to"
+  },
+  {
+   "id": "proof-method",
+   "name": "ld:q:proof-method"
+  },
+  {
+   "id": "refutes",
+   "name": "ld:q:refutes"
+  },
+  {
+   "id": "bridges-to",
+   "name": "ld:q:bridges-to"
+  },
+  {
+   "id": "depends-on",
+   "name": "ld:q:depends-on"
+  },
+  {
+   "id": "example",
+   "name": "ld:q:example"
+  },
+  {
+   "id": "greek-term",
+   "name": "ld:q:greek-term"
+  },
+  {
+   "id": "note",
+   "name": "ld:q:note"
+  },
+  {
+   "id": "deduction",
+   "name": "ld:c:deduction"
+  },
+  {
+   "id": "validity",
+   "name": "ld:c:validity"
+  },
+  {
+   "id": "soundness",
+   "name": "ld:c:soundness"
+  },
+  {
+   "id": "completeness",
+   "name": "ld:c:completeness"
+  },
+  {
+   "id": "proof",
+   "name": "ld:c:proof"
+  },
+  {
+   "id": "proof-direct",
+   "name": "ld:c:proof-direct"
+  },
+  {
+   "id": "proof-per-impossibile",
+   "name": "ld:c:proof-per-impossibile"
+  },
+  {
+   "id": "counterexample",
+   "name": "ld:c:counterexample"
+  },
+  {
+   "id": "counterexample-terms",
+   "name": "ld:c:counterexample-terms"
+  },
+  {
+   "id": "proof-step",
+   "name": "ld:c:proof-step"
+  },
+  {
+   "id": "proof-chain",
+   "name": "ld:c:proof-chain"
+  },
+  {
+   "id": "polysyllogism",
+   "name": "ld:c:polysyllogism"
+  },
+  {
+   "id": "sorites",
+   "name": "ld:c:sorites"
+  },
+  {
+   "id": "enthymeme",
+   "name": "ld:c:enthymeme"
+  },
+  {
+   "id": "induction",
+   "name": "ld:c:induction"
+  },
+  {
+   "id": "justification-chain",
+   "name": "ld:c:justification-chain"
+  },
+  {
+   "id": "jtb-knowledge",
+   "name": "ld:c:jtb-knowledge"
+  },
+  {
+   "id": "first-principles",
+   "name": "ld:c:first-principles"
+  },
+  {
+   "id": "rule-check-procedure",
+   "name": "ld:c:rule-check-procedure"
+  },
+  {
+   "id": "code-scheme",
+   "name": "ld:c:code-scheme"
+  },
+  {
+   "id": "ex-camestres-proof",
+   "name": "ld:c:ex-camestres-proof"
+  },
+  {
+   "id": "ex-baroco-proof",
+   "name": "ld:c:ex-baroco-proof"
+  },
+  {
+   "id": "source-prior-analytics",
+   "name": "ld:c:source-prior-analytics"
+  },
+  {
+   "id": "source-posterior-analytics",
+   "name": "ld:c:source-posterior-analytics"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "ld:type:logic-type",
+   "q": 786462,
+   "dataSI": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:logic-type",
+   "q": 786464,
+   "data": "逻辑类型"
+  },
+  {
+   "obj": "ld:type:logic-type",
+   "q": 786466,
+   "data": "本库类型元类型：一切本库类型对象的归属类型。"
+  },
+  {
+   "obj": "ld:type:logic-type",
+   "q": 786463,
+   "data": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:quality-type",
+   "q": 786462,
+   "dataSI": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "ld:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "ld:type:quality-type",
+   "q": 786463,
+   "data": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:type:deduction-type",
+   "q": 786462,
+   "dataSI": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:deduction-type",
+   "q": 786464,
+   "data": "演绎类型"
+  },
+  {
+   "obj": "ld:type:deduction-type",
+   "q": 786466,
+   "data": "演绎、有效性、可靠性等元逻辑概念的类型。"
+  },
+  {
+   "obj": "ld:type:deduction-type",
+   "q": 786463,
+   "data": "ld:type:deduction-type"
+  },
+  {
+   "obj": "ld:type:proof-type",
+   "q": 786462,
+   "dataSI": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:proof-type",
+   "q": 786464,
+   "data": "证明类型"
+  },
+  {
+   "obj": "ld:type:proof-type",
+   "q": 786466,
+   "data": "证明、证明方法、反例的类型。"
+  },
+  {
+   "obj": "ld:type:proof-type",
+   "q": 786463,
+   "data": "ld:type:proof-type"
+  },
+  {
+   "obj": "ld:type:step-type",
+   "q": 786462,
+   "dataSI": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:step-type",
+   "q": 786464,
+   "data": "推理步骤类型"
+  },
+  {
+   "obj": "ld:type:step-type",
+   "q": 786466,
+   "data": "单个推理步骤及其理由的类型。"
+  },
+  {
+   "obj": "ld:type:step-type",
+   "q": 786463,
+   "data": "ld:type:step-type"
+  },
+  {
+   "obj": "ld:type:chain-type",
+   "q": 786462,
+   "dataSI": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:chain-type",
+   "q": 786464,
+   "data": "证明链类型"
+  },
+  {
+   "obj": "ld:type:chain-type",
+   "q": 786466,
+   "data": "多步推理链（多段论、连锁推理）的类型。"
+  },
+  {
+   "obj": "ld:type:chain-type",
+   "q": 786463,
+   "data": "ld:type:chain-type"
+  },
+  {
+   "obj": "ld:type:bridge-type",
+   "q": 786462,
+   "dataSI": "ld:type:logic-type"
+  },
+  {
+   "obj": "ld:type:bridge-type",
+   "q": 786464,
+   "data": "桥接类型"
+  },
+  {
+   "obj": "ld:type:bridge-type",
+   "q": 786466,
+   "data": "与认识论证成链/知识分析桥接对象的类型。"
+  },
+  {
+   "obj": "ld:type:bridge-type",
+   "q": 786463,
+   "data": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:q:has-step",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:has-step",
+   "q": 786464,
+   "data": "含步骤"
+  },
+  {
+   "obj": "ld:q:has-step",
+   "q": 786466,
+   "data": "证明链包含的步骤。"
+  },
+  {
+   "obj": "ld:q:has-step",
+   "q": 786463,
+   "data": "ld:q:has-step"
+  },
+  {
+   "obj": "ld:q:step-justification",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:step-justification",
+   "q": 786464,
+   "data": "步骤理由为"
+  },
+  {
+   "obj": "ld:q:step-justification",
+   "q": 786466,
+   "data": "该步骤的推理依据（换位/图1式/前提引用）。"
+  },
+  {
+   "obj": "ld:q:step-justification",
+   "q": 786463,
+   "data": "ld:q:step-justification"
+  },
+  {
+   "obj": "ld:q:step-from",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:step-from",
+   "q": 786464,
+   "data": "步骤由"
+  },
+  {
+   "obj": "ld:q:step-from",
+   "q": 786466,
+   "data": "步骤的输入命题。"
+  },
+  {
+   "obj": "ld:q:step-from",
+   "q": 786463,
+   "data": "ld:q:step-from"
+  },
+  {
+   "obj": "ld:q:step-to",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:step-to",
+   "q": 786464,
+   "data": "步骤得"
+  },
+  {
+   "obj": "ld:q:step-to",
+   "q": 786466,
+   "data": "步骤的输出命题。"
+  },
+  {
+   "obj": "ld:q:step-to",
+   "q": 786463,
+   "data": "ld:q:step-to"
+  },
+  {
+   "obj": "ld:q:proof-method",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:proof-method",
+   "q": 786464,
+   "data": "证明方法为"
+  },
+  {
+   "obj": "ld:q:proof-method",
+   "q": 786466,
+   "data": "直接证明或归谬证明。"
+  },
+  {
+   "obj": "ld:q:proof-method",
+   "q": 786463,
+   "data": "ld:q:proof-method"
+  },
+  {
+   "obj": "ld:q:refutes",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:refutes",
+   "q": 786464,
+   "data": "反驳"
+  },
+  {
+   "obj": "ld:q:refutes",
+   "q": 786466,
+   "data": "反例反驳的结论形式。"
+  },
+  {
+   "obj": "ld:q:refutes",
+   "q": 786463,
+   "data": "ld:q:refutes"
+  },
+  {
+   "obj": "ld:q:bridges-to",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:bridges-to",
+   "q": 786464,
+   "data": "桥接于"
+  },
+  {
+   "obj": "ld:q:bridges-to",
+   "q": 786466,
+   "data": "与认识论库的桥接引用（跨库）。"
+  },
+  {
+   "obj": "ld:q:bridges-to",
+   "q": 786463,
+   "data": "ld:q:bridges-to"
+  },
+  {
+   "obj": "ld:q:depends-on",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:depends-on",
+   "q": 786464,
+   "data": "依赖于"
+  },
+  {
+   "obj": "ld:q:depends-on",
+   "q": 786466,
+   "data": "内容硬依赖的库对象。"
+  },
+  {
+   "obj": "ld:q:depends-on",
+   "q": 786463,
+   "data": "ld:q:depends-on"
+  },
+  {
+   "obj": "ld:q:example",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "ld:q:example",
+   "q": 786466,
+   "data": "实例。"
+  },
+  {
+   "obj": "ld:q:example",
+   "q": 786463,
+   "data": "ld:q:example"
+  },
+  {
+   "obj": "ld:q:greek-term",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:greek-term",
+   "q": 786464,
+   "data": "希腊术语"
+  },
+  {
+   "obj": "ld:q:greek-term",
+   "q": 786466,
+   "data": "亚里士多德原文术语。"
+  },
+  {
+   "obj": "ld:q:greek-term",
+   "q": 786463,
+   "data": "ld:q:greek-term"
+  },
+  {
+   "obj": "ld:q:note",
+   "q": 786462,
+   "dataSI": "ld:type:quality-type"
+  },
+  {
+   "obj": "ld:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "ld:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "ld:q:note",
+   "q": 786463,
+   "data": "ld:q:note"
+  },
+  {
+   "obj": "ld:c:deduction",
+   "q": 786462,
+   "dataSI": "ld:type:deduction-type"
+  },
+  {
+   "obj": "ld:c:deduction",
+   "q": 786464,
+   "data": "演绎"
+  },
+  {
+   "obj": "ld:c:deduction",
+   "q": 786466,
+   "data": "在某些东西被设定后，由它们必然得出与设定不同的东西的论说（《前分析篇》I.2, 24b18–20）。"
+  },
+  {
+   "obj": "ld:c:deduction",
+   "q": 786463,
+   "data": "ld:c:deduction"
+  },
+  {
+   "obj": "ld:c:deduction",
+   "q": 786465,
+   "data": "Deduction"
+  },
+  {
+   "obj": "ld:c:deduction",
+   "q": 786467,
+   "data": "sullogismos"
+  },
+  {
+   "obj": "ld:c:validity",
+   "q": 786462,
+   "dataSI": "ld:type:deduction-type"
+  },
+  {
+   "obj": "ld:c:validity",
+   "q": 786464,
+   "data": "演绎有效性"
+  },
+  {
+   "obj": "ld:c:validity",
+   "q": 786466,
+   "data": "前提真时结论不可能假；亚里士多德以\"必然得出\"表述。"
+  },
+  {
+   "obj": "ld:c:validity",
+   "q": 786463,
+   "data": "ld:c:validity"
+  },
+  {
+   "obj": "ld:c:validity",
+   "q": 786465,
+   "data": "Validity"
+  },
+  {
+   "obj": "ld:c:soundness",
+   "q": 786462,
+   "dataSI": "ld:type:deduction-type"
+  },
+  {
+   "obj": "ld:c:soundness",
+   "q": 786464,
+   "data": "可靠性"
+  },
+  {
+   "obj": "ld:c:soundness",
+   "q": 786466,
+   "data": "有效且前提皆真的论证；本库只登记概念，不声称已完成可靠性证明。"
+  },
+  {
+   "obj": "ld:c:soundness",
+   "q": 786463,
+   "data": "ld:c:soundness"
+  },
+  {
+   "obj": "ld:c:soundness",
+   "q": 786465,
+   "data": "Soundness"
+  },
+  {
+   "obj": "ld:c:completeness",
+   "q": 786462,
+   "dataSI": "ld:type:deduction-type"
+  },
+  {
+   "obj": "ld:c:completeness",
+   "q": 786464,
+   "data": "完全性"
+  },
+  {
+   "obj": "ld:c:completeness",
+   "q": 786466,
+   "data": "所有有效式都能由初始式经归约得到——亚里士多德以\"全部三段论可归约为第一格两式\"表述（I.45）。"
+  },
+  {
+   "obj": "ld:c:completeness",
+   "q": 786463,
+   "data": "ld:c:completeness"
+  },
+  {
+   "obj": "ld:c:completeness",
+   "q": 786465,
+   "data": "Completeness"
+  },
+  {
+   "obj": "ld:c:proof",
+   "q": 786462,
+   "dataSI": "ld:type:proof-type"
+  },
+  {
+   "obj": "ld:c:proof",
+   "q": 786464,
+   "data": "证明"
+  },
+  {
+   "obj": "ld:c:proof",
+   "q": 786466,
+   "data": "从前提经合法步骤到达结论的序列（本库指三段论式证明，区别于《后分析篇》的科学证明）。"
+  },
+  {
+   "obj": "ld:c:proof",
+   "q": 786463,
+   "data": "ld:c:proof"
+  },
+  {
+   "obj": "ld:c:proof",
+   "q": 786465,
+   "data": "Proof"
+  },
+  {
+   "obj": "ld:c:proof",
+   "q": 786467,
+   "data": "deixis"
+  },
+  {
+   "obj": "ld:c:proof-direct",
+   "q": 786462,
+   "dataSI": "ld:type:proof-type"
+  },
+  {
+   "obj": "ld:c:proof-direct",
+   "q": 786464,
+   "data": "直接证明"
+  },
+  {
+   "obj": "ld:c:proof-direct",
+   "q": 786466,
+   "data": "经换位把待证式归约为第一格完全三段论（deiktikos）。"
+  },
+  {
+   "obj": "ld:c:proof-direct",
+   "q": 786463,
+   "data": "ld:c:proof-direct"
+  },
+  {
+   "obj": "ld:c:proof-direct",
+   "q": 786465,
+   "data": "Direct proof"
+  },
+  {
+   "obj": "ld:c:proof-direct",
+   "q": 786467,
+   "data": "deiktikos"
+  },
+  {
+   "obj": "ld:c:proof-direct",
+   "q": "ld:q:depends-on",
+   "dataSI": "ld:c:proof"
+  },
+  {
+   "obj": "ld:c:proof-per-impossibile",
+   "q": 786462,
+   "dataSI": "ld:type:proof-type"
+  },
+  {
+   "obj": "ld:c:proof-per-impossibile",
+   "q": 786464,
+   "data": "归谬证明"
+  },
+  {
+   "obj": "ld:c:proof-per-impossibile",
+   "q": 786466,
+   "data": "假设结论的矛盾命题，导出不可能，从而证明原结论（dia to adunaton）。"
+  },
+  {
+   "obj": "ld:c:proof-per-impossibile",
+   "q": 786463,
+   "data": "ld:c:proof-per-impossibile"
+  },
+  {
+   "obj": "ld:c:proof-per-impossibile",
+   "q": 786465,
+   "data": "Proof per impossibile"
+  },
+  {
+   "obj": "ld:c:proof-per-impossibile",
+   "q": 786467,
+   "data": "dia to adunaton"
+  },
+  {
+   "obj": "ld:c:proof-per-impossibile",
+   "q": "ld:q:depends-on",
+   "dataSI": "ld:c:proof"
+  },
+  {
+   "obj": "ld:c:counterexample",
+   "q": 786462,
+   "dataSI": "ld:type:proof-type"
+  },
+  {
+   "obj": "ld:c:counterexample",
+   "q": 786464,
+   "data": "反例"
+  },
+  {
+   "obj": "ld:c:counterexample",
+   "q": 786466,
+   "data": "以真前提假结论的实例证明某式无效；亚里士多德用两组词项三元组系统给出（I.4–6）。"
+  },
+  {
+   "obj": "ld:c:counterexample",
+   "q": 786463,
+   "data": "ld:c:counterexample"
+  },
+  {
+   "obj": "ld:c:counterexample",
+   "q": 786465,
+   "data": "Counterexample"
+  },
+  {
+   "obj": "ld:c:counterexample",
+   "q": "ld:q:refutes",
+   "data": "无效式：存在真前提假结论的实例"
+  },
+  {
+   "obj": "ld:c:counterexample-terms",
+   "q": 786462,
+   "dataSI": "ld:type:proof-type"
+  },
+  {
+   "obj": "ld:c:counterexample-terms",
+   "q": 786464,
+   "data": "反例词项三元组"
+  },
+  {
+   "obj": "ld:c:counterexample-terms",
+   "q": 786466,
+   "data": "使前提为真而结论为假的具体词项代入（如 动物/人/马）。"
+  },
+  {
+   "obj": "ld:c:counterexample-terms",
+   "q": 786463,
+   "data": "ld:c:counterexample-terms"
+  },
+  {
+   "obj": "ld:c:counterexample-terms",
+   "q": 786465,
+   "data": "Counterexample terms"
+  },
+  {
+   "obj": "ld:c:proof-step",
+   "q": 786462,
+   "dataSI": "ld:type:step-type"
+  },
+  {
+   "obj": "ld:c:proof-step",
+   "q": 786464,
+   "data": "推理步骤"
+  },
+  {
+   "obj": "ld:c:proof-step",
+   "q": 786466,
+   "data": "证明链中的单步：前提引用、换位、或由图1 式得出的中间结论。"
+  },
+  {
+   "obj": "ld:c:proof-step",
+   "q": 786463,
+   "data": "ld:c:proof-step"
+  },
+  {
+   "obj": "ld:c:proof-step",
+   "q": 786465,
+   "data": "Proof step"
+  },
+  {
+   "obj": "ld:c:proof-chain",
+   "q": 786462,
+   "dataSI": "ld:type:chain-type"
+  },
+  {
+   "obj": "ld:c:proof-chain",
+   "q": 786464,
+   "data": "证明链"
+  },
+  {
+   "obj": "ld:c:proof-chain",
+   "q": 786466,
+   "data": "多步推理的有序集合，每步标注理由；脚本以共享槽逐级传递命题编码。"
+  },
+  {
+   "obj": "ld:c:proof-chain",
+   "q": 786463,
+   "data": "ld:c:proof-chain"
+  },
+  {
+   "obj": "ld:c:proof-chain",
+   "q": 786465,
+   "data": "Proof chain"
+  },
+  {
+   "obj": "ld:c:proof-chain",
+   "q": "ld:q:has-step",
+   "dataSI": "ld:c:proof-step"
+  },
+  {
+   "obj": "ld:c:polysyllogism",
+   "q": 786462,
+   "dataSI": "ld:type:chain-type"
+  },
+  {
+   "obj": "ld:c:polysyllogism",
+   "q": 786464,
+   "data": "多段论"
+  },
+  {
+   "obj": "ld:c:polysyllogism",
+   "q": 786466,
+   "data": "前一三段论的结论作为后一三段论的前提构成的链。"
+  },
+  {
+   "obj": "ld:c:polysyllogism",
+   "q": 786463,
+   "data": "ld:c:polysyllogism"
+  },
+  {
+   "obj": "ld:c:polysyllogism",
+   "q": 786465,
+   "data": "Polysyllogism"
+  },
+  {
+   "obj": "ld:c:polysyllogism",
+   "q": "ld:q:depends-on",
+   "dataSI": "ld:c:proof-chain"
+  },
+  {
+   "obj": "ld:c:sorites",
+   "q": 786462,
+   "dataSI": "ld:type:chain-type"
+  },
+  {
+   "obj": "ld:c:sorites",
+   "q": 786464,
+   "data": "连锁推理"
+  },
+  {
+   "obj": "ld:c:sorites",
+   "q": 786466,
+   "data": "多段论的特例：一串前提逐个结合，最终得出结论。"
+  },
+  {
+   "obj": "ld:c:sorites",
+   "q": 786463,
+   "data": "ld:c:sorites"
+  },
+  {
+   "obj": "ld:c:sorites",
+   "q": 786465,
+   "data": "Sorites"
+  },
+  {
+   "obj": "ld:c:sorites",
+   "q": "ld:q:depends-on",
+   "dataSI": "ld:c:polysyllogism"
+  },
+  {
+   "obj": "ld:c:enthymeme",
+   "q": 786462,
+   "dataSI": "ld:type:chain-type"
+  },
+  {
+   "obj": "ld:c:enthymeme",
+   "q": 786464,
+   "data": "省略式"
+  },
+  {
+   "obj": "ld:c:enthymeme",
+   "q": 786466,
+   "data": "省略某个前提或结论的修辞三段论（《修辞学》I.2）。"
+  },
+  {
+   "obj": "ld:c:enthymeme",
+   "q": 786463,
+   "data": "ld:c:enthymeme"
+  },
+  {
+   "obj": "ld:c:enthymeme",
+   "q": 786465,
+   "data": "Enthymeme"
+  },
+  {
+   "obj": "ld:c:enthymeme",
+   "q": 786467,
+   "data": "enthymema"
+  },
+  {
+   "obj": "ld:c:induction",
+   "q": 786462,
+   "dataSI": "ld:type:deduction-type"
+  },
+  {
+   "obj": "ld:c:induction",
+   "q": 786464,
+   "data": "归纳（对照）"
+  },
+  {
+   "obj": "ld:c:induction",
+   "q": 786466,
+   "data": "从个别到普遍的论证，与演绎并列为亚里士多德承认的两种论证（《论题篇》I.12）。"
+  },
+  {
+   "obj": "ld:c:induction",
+   "q": 786463,
+   "data": "ld:c:induction"
+  },
+  {
+   "obj": "ld:c:induction",
+   "q": 786465,
+   "data": "Induction"
+  },
+  {
+   "obj": "ld:c:induction",
+   "q": 786467,
+   "data": "epagoge"
+  },
+  {
+   "obj": "ld:c:justification-chain",
+   "q": 786462,
+   "dataSI": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:c:justification-chain",
+   "q": 786464,
+   "data": "证成链"
+  },
+  {
+   "obj": "ld:c:justification-chain",
+   "q": 786466,
+   "data": "认识论中为信念提供理由的链条；演绎结论可作为其中一环（跨库桥接）。"
+  },
+  {
+   "obj": "ld:c:justification-chain",
+   "q": 786463,
+   "data": "ld:c:justification-chain"
+  },
+  {
+   "obj": "ld:c:justification-chain",
+   "q": 786465,
+   "data": "Justification chain"
+  },
+  {
+   "obj": "ld:c:justification-chain",
+   "q": "ld:q:bridges-to",
+   "dataXref": "65961 1572870"
+  },
+  {
+   "obj": "ld:c:jtb-knowledge",
+   "q": 786462,
+   "dataSI": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:c:jtb-knowledge",
+   "q": 786464,
+   "data": "知识=有证成的真信念"
+  },
+  {
+   "obj": "ld:c:jtb-knowledge",
+   "q": 786466,
+   "data": "认识论的知识分析对象；演绎证明是证成的一种形式（跨库桥接）。"
+  },
+  {
+   "obj": "ld:c:jtb-knowledge",
+   "q": 786463,
+   "data": "ld:c:jtb-knowledge"
+  },
+  {
+   "obj": "ld:c:jtb-knowledge",
+   "q": 786465,
+   "data": "Knowledge as justified true belief"
+  },
+  {
+   "obj": "ld:c:jtb-knowledge",
+   "q": "ld:q:bridges-to",
+   "dataXref": "65807 983046"
+  },
+  {
+   "obj": "ld:c:first-principles",
+   "q": 786462,
+   "dataSI": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:c:first-principles",
+   "q": 786464,
+   "data": "第一原理与自明前提"
+  },
+  {
+   "obj": "ld:c:first-principles",
+   "q": 786466,
+   "data": "证明的起点不可再证，由理智直观把握（《后分析篇》I.1–3；对应证成回溯的终止）。"
+  },
+  {
+   "obj": "ld:c:first-principles",
+   "q": 786463,
+   "data": "ld:c:first-principles"
+  },
+  {
+   "obj": "ld:c:first-principles",
+   "q": 786465,
+   "data": "First principles"
+  },
+  {
+   "obj": "ld:c:first-principles",
+   "q": 786467,
+   "data": "archai"
+  },
+  {
+   "obj": "ld:c:first-principles",
+   "q": "ld:q:bridges-to",
+   "dataXref": "65807 983049"
+  },
+  {
+   "obj": "ld:c:rule-check-procedure",
+   "q": 786462,
+   "dataSI": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:c:rule-check-procedure",
+   "q": 786464,
+   "data": "规则法判定流程"
+  },
+  {
+   "obj": "ld:c:rule-check-procedure",
+   "q": 786466,
+   "data": "以 6 条规则判定 256 个候选式的算法流程；脚本任务键 LogicSyllogismCheck 的契约对象。"
+  },
+  {
+   "obj": "ld:c:rule-check-procedure",
+   "q": 786463,
+   "data": "ld:c:rule-check-procedure"
+  },
+  {
+   "obj": "ld:c:rule-check-procedure",
+   "q": 786465,
+   "data": "Rule-check procedure"
+  },
+  {
+   "obj": "ld:c:rule-check-procedure",
+   "q": "ld:q:note",
+   "data": "期望值由 tools/logic_ref.py 穷举 256 候选得出：恰 24 个有效式。"
+  },
+  {
+   "obj": "ld:c:code-scheme",
+   "q": 786462,
+   "dataSI": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:c:code-scheme",
+   "q": 786464,
+   "data": "编码约定"
+  },
+  {
+   "obj": "ld:c:code-scheme",
+   "q": 786466,
+   "data": "命题码=2×量+质；式码=c1×16+c2×4+c3；违规掩码 R1..R6=1/2/4/8/16/32。"
+  },
+  {
+   "obj": "ld:c:code-scheme",
+   "q": 786463,
+   "data": "ld:c:code-scheme"
+  },
+  {
+   "obj": "ld:c:code-scheme",
+   "q": 786465,
+   "data": "Code scheme"
+  },
+  {
+   "obj": "ld:c:ex-camestres-proof",
+   "q": 786462,
+   "dataSI": "ld:type:chain-type"
+  },
+  {
+   "obj": "ld:c:ex-camestres-proof",
+   "q": 786464,
+   "data": "例：Camestres 的证明链"
+  },
+  {
+   "obj": "ld:c:ex-camestres-proof",
+   "q": 786466,
+   "data": "MaN, MeX ⊢ NeX：MeX→XeM（换位）→ XeN（Celarent）→ NeX（换位），共 7 步（I.5, 27a9–12）。"
+  },
+  {
+   "obj": "ld:c:ex-camestres-proof",
+   "q": 786463,
+   "data": "ld:c:ex-camestres-proof"
+  },
+  {
+   "obj": "ld:c:ex-camestres-proof",
+   "q": 786465,
+   "data": "Example: proof of Camestres"
+  },
+  {
+   "obj": "ld:c:ex-camestres-proof",
+   "q": "ld:q:proof-method",
+   "dataSI": "ld:c:proof-direct"
+  },
+  {
+   "obj": "ld:c:ex-camestres-proof",
+   "q": "ld:q:example",
+   "data": "MaN, MeX ⊢ NeX"
+  },
+  {
+   "obj": "ld:c:ex-baroco-proof",
+   "q": 786462,
+   "dataSI": "ld:type:chain-type"
+  },
+  {
+   "obj": "ld:c:ex-baroco-proof",
+   "q": 786464,
+   "data": "例：Baroco 的归谬证明"
+  },
+  {
+   "obj": "ld:c:ex-baroco-proof",
+   "q": 786466,
+   "data": "MaN, MoX ⊢ NoX：假设 NaX，与 MaN 经 Barbara 得 MaX，与 MoX 冲突（27a36–b1）。"
+  },
+  {
+   "obj": "ld:c:ex-baroco-proof",
+   "q": 786463,
+   "data": "ld:c:ex-baroco-proof"
+  },
+  {
+   "obj": "ld:c:ex-baroco-proof",
+   "q": 786465,
+   "data": "Example: proof of Baroco"
+  },
+  {
+   "obj": "ld:c:ex-baroco-proof",
+   "q": "ld:q:proof-method",
+   "dataSI": "ld:c:proof-per-impossibile"
+  },
+  {
+   "obj": "ld:c:ex-baroco-proof",
+   "q": "ld:q:example",
+   "data": "MaN, MoX ⊢ NoX"
+  },
+  {
+   "obj": "ld:c:source-prior-analytics",
+   "q": 786462,
+   "dataSI": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:c:source-prior-analytics",
+   "q": 786464,
+   "data": "来源：《前分析篇》I.1–7、I.45"
+  },
+  {
+   "obj": "ld:c:source-prior-analytics",
+   "q": 786466,
+   "data": "演绎定义、图与式、归约与完全性的文本依据。"
+  },
+  {
+   "obj": "ld:c:source-prior-analytics",
+   "q": 786463,
+   "data": "ld:c:source-prior-analytics"
+  },
+  {
+   "obj": "ld:c:source-posterior-analytics",
+   "q": 786462,
+   "dataSI": "ld:type:bridge-type"
+  },
+  {
+   "obj": "ld:c:source-posterior-analytics",
+   "q": 786464,
+   "data": "来源：《后分析篇》I.1–3"
+  },
+  {
+   "obj": "ld:c:source-posterior-analytics",
+   "q": 786466,
+   "data": "证明与第一原理、证成回溯终止的文本依据。"
+  },
+  {
+   "obj": "ld:c:source-posterior-analytics",
+   "q": 786463,
+   "data": "ld:c:source-posterior-analytics"
+  }
+ ]
+}

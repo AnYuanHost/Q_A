@@ -1,0 +1,1692 @@
+{
+ "lib": {
+  "name": "直言命题逻辑知识库",
+  "folder": "..\\..\\KRS\\Logic_Categorical_KRS",
+  "offset": 3211264,
+  "depends": [
+   65791,
+   65913
+  ]
+ },
+ "objects": [
+  {
+   "id": "logic-type",
+   "name": "lc:type:logic-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "lc:type:quality-type"
+  },
+  {
+   "id": "proposition-type",
+   "name": "lc:type:proposition-type"
+  },
+  {
+   "id": "quantity-type",
+   "name": "lc:type:quantity-type"
+  },
+  {
+   "id": "quality-type-own",
+   "name": "lc:type:quality-type-own"
+  },
+  {
+   "id": "opposition-type",
+   "name": "lc:type:opposition-type"
+  },
+  {
+   "id": "immediate-inference-type",
+   "name": "lc:type:immediate-inference-type"
+  },
+  {
+   "id": "has-quantity",
+   "name": "lc:q:has-quantity"
+  },
+  {
+   "id": "has-quality",
+   "name": "lc:q:has-quality"
+  },
+  {
+   "id": "has-code",
+   "name": "lc:q:has-code"
+  },
+  {
+   "id": "subject-of",
+   "name": "lc:q:subject-of"
+  },
+  {
+   "id": "predicate-of",
+   "name": "lc:q:predicate-of"
+  },
+  {
+   "id": "opposed-to",
+   "name": "lc:q:opposed-to"
+  },
+  {
+   "id": "opposition-kind",
+   "name": "lc:q:opposition-kind"
+  },
+  {
+   "id": "converts-to",
+   "name": "lc:q:converts-to"
+  },
+  {
+   "id": "obverts-to",
+   "name": "lc:q:obverts-to"
+  },
+  {
+   "id": "contraposes-to",
+   "name": "lc:q:contraposes-to"
+  },
+  {
+   "id": "requires-assumption",
+   "name": "lc:q:requires-assumption"
+  },
+  {
+   "id": "depends-on",
+   "name": "lc:q:depends-on"
+  },
+  {
+   "id": "depends-on-set",
+   "name": "lc:q:depends-on-set"
+  },
+  {
+   "id": "member-0",
+   "name": "lc:q:member-0"
+  },
+  {
+   "id": "member-1",
+   "name": "lc:q:member-1"
+  },
+  {
+   "id": "example",
+   "name": "lc:q:example"
+  },
+  {
+   "id": "greek-term",
+   "name": "lc:q:greek-term"
+  },
+  {
+   "id": "note",
+   "name": "lc:q:note"
+  },
+  {
+   "id": "categorical-proposition",
+   "name": "lc:c:categorical-proposition"
+  },
+  {
+   "id": "copula",
+   "name": "lc:c:copula"
+  },
+  {
+   "id": "subject-term",
+   "name": "lc:c:subject-term"
+  },
+  {
+   "id": "predicate-term",
+   "name": "lc:c:predicate-term"
+  },
+  {
+   "id": "prop-A",
+   "name": "lc:c:prop-A"
+  },
+  {
+   "id": "prop-E",
+   "name": "lc:c:prop-E"
+  },
+  {
+   "id": "prop-I",
+   "name": "lc:c:prop-I"
+  },
+  {
+   "id": "prop-O",
+   "name": "lc:c:prop-O"
+  },
+  {
+   "id": "quantity-universal",
+   "name": "lc:c:quantity-universal"
+  },
+  {
+   "id": "quantity-particular",
+   "name": "lc:c:quantity-particular"
+  },
+  {
+   "id": "quantity-indefinite",
+   "name": "lc:c:quantity-indefinite"
+  },
+  {
+   "id": "quality-affirmative",
+   "name": "lc:c:quality-affirmative"
+  },
+  {
+   "id": "quality-negative",
+   "name": "lc:c:quality-negative"
+  },
+  {
+   "id": "square-of-opposition",
+   "name": "lc:c:square-of-opposition"
+  },
+  {
+   "id": "contradictory",
+   "name": "lc:c:contradictory"
+  },
+  {
+   "id": "contrary",
+   "name": "lc:c:contrary"
+  },
+  {
+   "id": "subcontrary",
+   "name": "lc:c:subcontrary"
+  },
+  {
+   "id": "subalternation",
+   "name": "lc:c:subalternation"
+  },
+  {
+   "id": "conversion",
+   "name": "lc:c:conversion"
+  },
+  {
+   "id": "simple-conversion",
+   "name": "lc:c:simple-conversion"
+  },
+  {
+   "id": "conversion-per-accidens",
+   "name": "lc:c:conversion-per-accidens"
+  },
+  {
+   "id": "obversion",
+   "name": "lc:c:obversion"
+  },
+  {
+   "id": "contraposition",
+   "name": "lc:c:contraposition"
+  },
+  {
+   "id": "existential-import",
+   "name": "lc:c:existential-import"
+  },
+  {
+   "id": "nonempty-term-assumption",
+   "name": "lc:c:nonempty-term-assumption"
+  },
+  {
+   "id": "proposition-code",
+   "name": "lc:c:proposition-code"
+  },
+  {
+   "id": "ex-every-s-p",
+   "name": "lc:c:ex-every-s-p"
+  },
+  {
+   "id": "ex-no-s-p",
+   "name": "lc:c:ex-no-s-p"
+  },
+  {
+   "id": "ex-some-s-p",
+   "name": "lc:c:ex-some-s-p"
+  },
+  {
+   "id": "ex-some-s-not-p",
+   "name": "lc:c:ex-some-s-not-p"
+  },
+  {
+   "id": "source-de-interpretation",
+   "name": "lc:c:source-de-interpretation"
+  },
+  {
+   "id": "set-contraposition-deps",
+   "name": "lc:c:set-contraposition-deps"
+  },
+  {
+   "id": "source-prior-analytics-i2",
+   "name": "lc:c:source-prior-analytics-i2"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "lc:type:logic-type",
+   "q": 786462,
+   "dataSI": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:logic-type",
+   "q": 786464,
+   "data": "逻辑类型"
+  },
+  {
+   "obj": "lc:type:logic-type",
+   "q": 786466,
+   "data": "本库类型元类型：一切本库类型对象的归属类型。"
+  },
+  {
+   "obj": "lc:type:logic-type",
+   "q": 786463,
+   "data": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:quality-type",
+   "q": 786462,
+   "dataSI": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "lc:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "lc:type:quality-type",
+   "q": 786463,
+   "data": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:type:proposition-type",
+   "q": 786462,
+   "dataSI": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:proposition-type",
+   "q": 786464,
+   "data": "命题类型"
+  },
+  {
+   "obj": "lc:type:proposition-type",
+   "q": 786466,
+   "data": "直言命题及其构成部分的类型。"
+  },
+  {
+   "obj": "lc:type:proposition-type",
+   "q": 786463,
+   "data": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:type:quantity-type",
+   "q": 786462,
+   "dataSI": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:quantity-type",
+   "q": 786464,
+   "data": "量类型"
+  },
+  {
+   "obj": "lc:type:quantity-type",
+   "q": 786466,
+   "data": "全称/特称/不定三种述说方式的类型。"
+  },
+  {
+   "obj": "lc:type:quantity-type",
+   "q": 786463,
+   "data": "lc:type:quantity-type"
+  },
+  {
+   "obj": "lc:type:quality-type-own",
+   "q": 786462,
+   "dataSI": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:quality-type-own",
+   "q": 786464,
+   "data": "质类型"
+  },
+  {
+   "obj": "lc:type:quality-type-own",
+   "q": 786466,
+   "data": "肯定/否定两种质的类型（本库自有，区别于 Epi 的质性框架类型）。"
+  },
+  {
+   "obj": "lc:type:quality-type-own",
+   "q": 786463,
+   "data": "lc:type:quality-type-own"
+  },
+  {
+   "obj": "lc:type:opposition-type",
+   "q": 786462,
+   "dataSI": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:opposition-type",
+   "q": 786464,
+   "data": "对当关系类型"
+  },
+  {
+   "obj": "lc:type:opposition-type",
+   "q": 786466,
+   "data": "矛盾/反对/下反对/差等四种对当关系的类型。"
+  },
+  {
+   "obj": "lc:type:opposition-type",
+   "q": 786463,
+   "data": "lc:type:opposition-type"
+  },
+  {
+   "obj": "lc:type:immediate-inference-type",
+   "q": 786462,
+   "dataSI": "lc:type:logic-type"
+  },
+  {
+   "obj": "lc:type:immediate-inference-type",
+   "q": 786464,
+   "data": "直接推理类型"
+  },
+  {
+   "obj": "lc:type:immediate-inference-type",
+   "q": 786466,
+   "data": "换位、换质、换质位等单前提推理的类型。"
+  },
+  {
+   "obj": "lc:type:immediate-inference-type",
+   "q": 786463,
+   "data": "lc:type:immediate-inference-type"
+  },
+  {
+   "obj": "lc:q:has-quantity",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:has-quantity",
+   "q": 786464,
+   "data": "量为"
+  },
+  {
+   "obj": "lc:q:has-quantity",
+   "q": 786466,
+   "data": "命题的量化方式。"
+  },
+  {
+   "obj": "lc:q:has-quantity",
+   "q": 786463,
+   "data": "lc:q:has-quantity"
+  },
+  {
+   "obj": "lc:q:has-quality",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:has-quality",
+   "q": 786464,
+   "data": "质为"
+  },
+  {
+   "obj": "lc:q:has-quality",
+   "q": 786466,
+   "data": "命题的肯定/否定。"
+  },
+  {
+   "obj": "lc:q:has-quality",
+   "q": 786463,
+   "data": "lc:q:has-quality"
+  },
+  {
+   "obj": "lc:q:has-code",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:has-code",
+   "q": 786464,
+   "data": "编码为"
+  },
+  {
+   "obj": "lc:q:has-code",
+   "q": 786466,
+   "data": "命题的 UInt 编码（2×量+质：A=3 E=2 I=1 O=0）。"
+  },
+  {
+   "obj": "lc:q:has-code",
+   "q": 786463,
+   "data": "lc:q:has-code"
+  },
+  {
+   "obj": "lc:q:subject-of",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:subject-of",
+   "q": 786464,
+   "data": "主词为"
+  },
+  {
+   "obj": "lc:q:subject-of",
+   "q": 786466,
+   "data": "命题的主词项。"
+  },
+  {
+   "obj": "lc:q:subject-of",
+   "q": 786463,
+   "data": "lc:q:subject-of"
+  },
+  {
+   "obj": "lc:q:predicate-of",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:predicate-of",
+   "q": 786464,
+   "data": "谓词为"
+  },
+  {
+   "obj": "lc:q:predicate-of",
+   "q": 786466,
+   "data": "命题的谓词项。"
+  },
+  {
+   "obj": "lc:q:predicate-of",
+   "q": 786463,
+   "data": "lc:q:predicate-of"
+  },
+  {
+   "obj": "lc:q:opposed-to",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:opposed-to",
+   "q": 786464,
+   "data": "对当于"
+  },
+  {
+   "obj": "lc:q:opposed-to",
+   "q": 786466,
+   "data": "对当方阵上的对应命题。"
+  },
+  {
+   "obj": "lc:q:opposed-to",
+   "q": 786463,
+   "data": "lc:q:opposed-to"
+  },
+  {
+   "obj": "lc:q:opposition-kind",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:opposition-kind",
+   "q": 786464,
+   "data": "对当类型为"
+  },
+  {
+   "obj": "lc:q:opposition-kind",
+   "q": 786466,
+   "data": "对当关系的种类。"
+  },
+  {
+   "obj": "lc:q:opposition-kind",
+   "q": 786463,
+   "data": "lc:q:opposition-kind"
+  },
+  {
+   "obj": "lc:q:converts-to",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:converts-to",
+   "q": 786464,
+   "data": "换位为"
+  },
+  {
+   "obj": "lc:q:converts-to",
+   "q": 786466,
+   "data": "换位推理的结果命题。"
+  },
+  {
+   "obj": "lc:q:converts-to",
+   "q": 786463,
+   "data": "lc:q:converts-to"
+  },
+  {
+   "obj": "lc:q:obverts-to",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:obverts-to",
+   "q": 786464,
+   "data": "换质为"
+  },
+  {
+   "obj": "lc:q:obverts-to",
+   "q": 786466,
+   "data": "换质推理的结果命题。"
+  },
+  {
+   "obj": "lc:q:obverts-to",
+   "q": 786463,
+   "data": "lc:q:obverts-to"
+  },
+  {
+   "obj": "lc:q:contraposes-to",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:contraposes-to",
+   "q": 786464,
+   "data": "换质位为"
+  },
+  {
+   "obj": "lc:q:contraposes-to",
+   "q": 786466,
+   "data": "换质位推理的结果命题。"
+  },
+  {
+   "obj": "lc:q:contraposes-to",
+   "q": 786463,
+   "data": "lc:q:contraposes-to"
+  },
+  {
+   "obj": "lc:q:requires-assumption",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:requires-assumption",
+   "q": 786464,
+   "data": "需要假定"
+  },
+  {
+   "obj": "lc:q:requires-assumption",
+   "q": 786466,
+   "data": "该推理成立所依赖的预设（如存在预设）。"
+  },
+  {
+   "obj": "lc:q:requires-assumption",
+   "q": 786463,
+   "data": "lc:q:requires-assumption"
+  },
+  {
+   "obj": "lc:q:depends-on",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:depends-on",
+   "q": 786464,
+   "data": "依赖于"
+  },
+  {
+   "obj": "lc:q:depends-on",
+   "q": 786466,
+   "data": "内容硬依赖的库对象。"
+  },
+  {
+   "obj": "lc:q:depends-on",
+   "q": 786463,
+   "data": "lc:q:depends-on"
+  },
+  {
+   "obj": "lc:q:depends-on-set",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:depends-on-set",
+   "q": 786464,
+   "data": "依赖集合为"
+  },
+  {
+   "obj": "lc:q:depends-on-set",
+   "q": 786466,
+   "data": "多值依赖关系所指向的集合对象。"
+  },
+  {
+   "obj": "lc:q:depends-on-set",
+   "q": 786463,
+   "data": "lc:q:depends-on-set"
+  },
+  {
+   "obj": "lc:q:member-0",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:member-0",
+   "q": 786464,
+   "data": "成员 0"
+  },
+  {
+   "obj": "lc:q:member-0",
+   "q": 786466,
+   "data": "集合对象的有序成员槽 0（多值关系用有序编号槽区分）。"
+  },
+  {
+   "obj": "lc:q:member-0",
+   "q": 786463,
+   "data": "lc:q:member-0"
+  },
+  {
+   "obj": "lc:q:member-1",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:member-1",
+   "q": 786464,
+   "data": "成员 1"
+  },
+  {
+   "obj": "lc:q:member-1",
+   "q": 786466,
+   "data": "集合对象的有序成员槽 1。"
+  },
+  {
+   "obj": "lc:q:member-1",
+   "q": 786463,
+   "data": "lc:q:member-1"
+  },
+  {
+   "obj": "lc:q:example",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "lc:q:example",
+   "q": 786466,
+   "data": "典型实例。"
+  },
+  {
+   "obj": "lc:q:example",
+   "q": 786463,
+   "data": "lc:q:example"
+  },
+  {
+   "obj": "lc:q:greek-term",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:greek-term",
+   "q": 786464,
+   "data": "希腊术语"
+  },
+  {
+   "obj": "lc:q:greek-term",
+   "q": 786466,
+   "data": "亚里士多德原文术语。"
+  },
+  {
+   "obj": "lc:q:greek-term",
+   "q": 786463,
+   "data": "lc:q:greek-term"
+  },
+  {
+   "obj": "lc:q:note",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type"
+  },
+  {
+   "obj": "lc:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "lc:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "lc:q:note",
+   "q": 786463,
+   "data": "lc:q:note"
+  },
+  {
+   "obj": "lc:c:categorical-proposition",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:categorical-proposition",
+   "q": 786464,
+   "data": "直言命题"
+  },
+  {
+   "obj": "lc:c:categorical-proposition",
+   "q": 786466,
+   "data": "断言某词项属于/不属于某词项的命题；由量与质两个维度确定形式（《解释篇》6–7）。"
+  },
+  {
+   "obj": "lc:c:categorical-proposition",
+   "q": 786463,
+   "data": "lc:c:categorical-proposition"
+  },
+  {
+   "obj": "lc:c:categorical-proposition",
+   "q": 786465,
+   "data": "Categorical proposition"
+  },
+  {
+   "obj": "lc:c:categorical-proposition",
+   "q": 786467,
+   "data": "protasis"
+  },
+  {
+   "obj": "lc:c:copula",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:copula",
+   "q": 786464,
+   "data": "联词"
+  },
+  {
+   "obj": "lc:c:copula",
+   "q": 786466,
+   "data": "连接主词与谓词的\"是/不是\"；决定命题的质。"
+  },
+  {
+   "obj": "lc:c:copula",
+   "q": 786463,
+   "data": "lc:c:copula"
+  },
+  {
+   "obj": "lc:c:copula",
+   "q": 786465,
+   "data": "Copula"
+  },
+  {
+   "obj": "lc:c:subject-term",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:subject-term",
+   "q": 786464,
+   "data": "主词项"
+  },
+  {
+   "obj": "lc:c:subject-term",
+   "q": 786466,
+   "data": "命题中被述说的词项（S）。"
+  },
+  {
+   "obj": "lc:c:subject-term",
+   "q": 786463,
+   "data": "lc:c:subject-term"
+  },
+  {
+   "obj": "lc:c:subject-term",
+   "q": 786465,
+   "data": "Subject term"
+  },
+  {
+   "obj": "lc:c:predicate-term",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:predicate-term",
+   "q": 786464,
+   "data": "谓词项"
+  },
+  {
+   "obj": "lc:c:predicate-term",
+   "q": 786466,
+   "data": "命题中述说主词的词项（P）。"
+  },
+  {
+   "obj": "lc:c:predicate-term",
+   "q": 786463,
+   "data": "lc:c:predicate-term"
+  },
+  {
+   "obj": "lc:c:predicate-term",
+   "q": 786465,
+   "data": "Predicate term"
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": 786464,
+   "data": "A 命题（全称肯定）"
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": 786466,
+   "data": "Every S is P。全称且肯定；主词周延、谓词不周延。编码 3。"
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": 786463,
+   "data": "lc:c:prop-A"
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": 786465,
+   "data": "Universal affirmative (A)"
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": "lc:q:has-code",
+   "dataUInt": 3
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": "lc:q:has-quantity",
+   "dataSI": "lc:c:quantity-universal"
+  },
+  {
+   "obj": "lc:c:prop-A",
+   "q": "lc:q:has-quality",
+   "dataSI": "lc:c:quality-affirmative"
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": 786464,
+   "data": "E 命题（全称否定）"
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": 786466,
+   "data": "No S is P。全称且否定；主词与谓词皆周延。编码 2。"
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": 786463,
+   "data": "lc:c:prop-E"
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": 786465,
+   "data": "Universal negative (E)"
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": "lc:q:has-code",
+   "dataUInt": 2
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": "lc:q:has-quantity",
+   "dataSI": "lc:c:quantity-universal"
+  },
+  {
+   "obj": "lc:c:prop-E",
+   "q": "lc:q:has-quality",
+   "dataSI": "lc:c:quality-negative"
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": 786464,
+   "data": "I 命题（特称肯定）"
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": 786466,
+   "data": "Some S is P。特称且肯定；两项皆不周延。编码 1。"
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": 786463,
+   "data": "lc:c:prop-I"
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": 786465,
+   "data": "Particular affirmative (I)"
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": "lc:q:has-code",
+   "dataUInt": 1
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": "lc:q:has-quantity",
+   "dataSI": "lc:c:quantity-particular"
+  },
+  {
+   "obj": "lc:c:prop-I",
+   "q": "lc:q:has-quality",
+   "dataSI": "lc:c:quality-affirmative"
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": 786464,
+   "data": "O 命题（特称否定）"
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": 786466,
+   "data": "Some S is not P。特称且否定；主词不周延、谓词周延。编码 0。"
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": 786463,
+   "data": "lc:c:prop-O"
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": 786465,
+   "data": "Particular negative (O)"
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": "lc:q:has-code",
+   "dataUInt": 0
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": "lc:q:has-quantity",
+   "dataSI": "lc:c:quantity-particular"
+  },
+  {
+   "obj": "lc:c:prop-O",
+   "q": "lc:q:has-quality",
+   "dataSI": "lc:c:quality-negative"
+  },
+  {
+   "obj": "lc:c:quantity-universal",
+   "q": 786462,
+   "dataSI": "lc:type:quantity-type"
+  },
+  {
+   "obj": "lc:c:quantity-universal",
+   "q": 786464,
+   "data": "全称"
+  },
+  {
+   "obj": "lc:c:quantity-universal",
+   "q": 786466,
+   "data": "谓词被断言属于主词的全部外延（kata pantos）。"
+  },
+  {
+   "obj": "lc:c:quantity-universal",
+   "q": 786463,
+   "data": "lc:c:quantity-universal"
+  },
+  {
+   "obj": "lc:c:quantity-universal",
+   "q": 786465,
+   "data": "Universal"
+  },
+  {
+   "obj": "lc:c:quantity-universal",
+   "q": 786467,
+   "data": "katholou"
+  },
+  {
+   "obj": "lc:c:quantity-particular",
+   "q": 786462,
+   "dataSI": "lc:type:quantity-type"
+  },
+  {
+   "obj": "lc:c:quantity-particular",
+   "q": 786464,
+   "data": "特称"
+  },
+  {
+   "obj": "lc:c:quantity-particular",
+   "q": 786466,
+   "data": "谓词被断言属于主词的部分外延（kata meros）。"
+  },
+  {
+   "obj": "lc:c:quantity-particular",
+   "q": 786463,
+   "data": "lc:c:quantity-particular"
+  },
+  {
+   "obj": "lc:c:quantity-particular",
+   "q": 786465,
+   "data": "Particular"
+  },
+  {
+   "obj": "lc:c:quantity-particular",
+   "q": 786467,
+   "data": "kata meros"
+  },
+  {
+   "obj": "lc:c:quantity-indefinite",
+   "q": 786462,
+   "dataSI": "lc:type:quantity-type"
+  },
+  {
+   "obj": "lc:c:quantity-indefinite",
+   "q": 786464,
+   "data": "不定"
+  },
+  {
+   "obj": "lc:c:quantity-indefinite",
+   "q": 786466,
+   "data": "未标明全称或特称的述说（adihoristos）；本组不单独编码，仅标注。"
+  },
+  {
+   "obj": "lc:c:quantity-indefinite",
+   "q": 786463,
+   "data": "lc:c:quantity-indefinite"
+  },
+  {
+   "obj": "lc:c:quantity-indefinite",
+   "q": 786465,
+   "data": "Indefinite"
+  },
+  {
+   "obj": "lc:c:quantity-indefinite",
+   "q": 786467,
+   "data": "adihoristos"
+  },
+  {
+   "obj": "lc:c:quality-affirmative",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type-own"
+  },
+  {
+   "obj": "lc:c:quality-affirmative",
+   "q": 786464,
+   "data": "肯定"
+  },
+  {
+   "obj": "lc:c:quality-affirmative",
+   "q": 786466,
+   "data": "把谓词归属于主词。"
+  },
+  {
+   "obj": "lc:c:quality-affirmative",
+   "q": 786463,
+   "data": "lc:c:quality-affirmative"
+  },
+  {
+   "obj": "lc:c:quality-affirmative",
+   "q": 786465,
+   "data": "Affirmative"
+  },
+  {
+   "obj": "lc:c:quality-affirmative",
+   "q": 786467,
+   "data": "kataphasis"
+  },
+  {
+   "obj": "lc:c:quality-negative",
+   "q": 786462,
+   "dataSI": "lc:type:quality-type-own"
+  },
+  {
+   "obj": "lc:c:quality-negative",
+   "q": 786464,
+   "data": "否定"
+  },
+  {
+   "obj": "lc:c:quality-negative",
+   "q": 786466,
+   "data": "把谓词从主词排除。"
+  },
+  {
+   "obj": "lc:c:quality-negative",
+   "q": 786463,
+   "data": "lc:c:quality-negative"
+  },
+  {
+   "obj": "lc:c:quality-negative",
+   "q": 786465,
+   "data": "Negative"
+  },
+  {
+   "obj": "lc:c:quality-negative",
+   "q": 786467,
+   "data": "apophasis"
+  },
+  {
+   "obj": "lc:c:square-of-opposition",
+   "q": 786462,
+   "dataSI": "lc:type:opposition-type"
+  },
+  {
+   "obj": "lc:c:square-of-opposition",
+   "q": 786464,
+   "data": "对当方阵"
+  },
+  {
+   "obj": "lc:c:square-of-opposition",
+   "q": 786466,
+   "data": "A/E/I/O 四形式之间的对当关系图式（《解释篇》6–7；后世整理为方阵）。"
+  },
+  {
+   "obj": "lc:c:square-of-opposition",
+   "q": 786463,
+   "data": "lc:c:square-of-opposition"
+  },
+  {
+   "obj": "lc:c:square-of-opposition",
+   "q": 786465,
+   "data": "Square of opposition"
+  },
+  {
+   "obj": "lc:c:square-of-opposition",
+   "q": "lc:q:note",
+   "data": "A–O 与 E–I 矛盾；A–E 反对；I–O 下反对；A→I、E→O 差等。"
+  },
+  {
+   "obj": "lc:c:contradictory",
+   "q": 786462,
+   "dataSI": "lc:type:opposition-type"
+  },
+  {
+   "obj": "lc:c:contradictory",
+   "q": 786464,
+   "data": "矛盾关系"
+  },
+  {
+   "obj": "lc:c:contradictory",
+   "q": 786466,
+   "data": "A–O、E–I：不能同真亦不能同假，恰有一真。"
+  },
+  {
+   "obj": "lc:c:contradictory",
+   "q": 786463,
+   "data": "lc:c:contradictory"
+  },
+  {
+   "obj": "lc:c:contradictory",
+   "q": 786465,
+   "data": "Contradictory"
+  },
+  {
+   "obj": "lc:c:contradictory",
+   "q": 786467,
+   "data": "antiphasis"
+  },
+  {
+   "obj": "lc:c:contrary",
+   "q": 786462,
+   "dataSI": "lc:type:opposition-type"
+  },
+  {
+   "obj": "lc:c:contrary",
+   "q": 786464,
+   "data": "反对关系"
+  },
+  {
+   "obj": "lc:c:contrary",
+   "q": 786466,
+   "data": "A–E：不能同真，可以同假。"
+  },
+  {
+   "obj": "lc:c:contrary",
+   "q": 786463,
+   "data": "lc:c:contrary"
+  },
+  {
+   "obj": "lc:c:contrary",
+   "q": 786465,
+   "data": "Contrary"
+  },
+  {
+   "obj": "lc:c:contrary",
+   "q": 786467,
+   "data": "enantia"
+  },
+  {
+   "obj": "lc:c:subcontrary",
+   "q": 786462,
+   "dataSI": "lc:type:opposition-type"
+  },
+  {
+   "obj": "lc:c:subcontrary",
+   "q": 786464,
+   "data": "下反对关系"
+  },
+  {
+   "obj": "lc:c:subcontrary",
+   "q": 786466,
+   "data": "I–O：不能同假，可以同真（依赖存在预设）。"
+  },
+  {
+   "obj": "lc:c:subcontrary",
+   "q": 786463,
+   "data": "lc:c:subcontrary"
+  },
+  {
+   "obj": "lc:c:subcontrary",
+   "q": 786465,
+   "data": "Subcontrary"
+  },
+  {
+   "obj": "lc:c:subcontrary",
+   "q": "lc:q:requires-assumption",
+   "dataSI": "lc:c:existential-import"
+  },
+  {
+   "obj": "lc:c:subalternation",
+   "q": 786462,
+   "dataSI": "lc:type:opposition-type"
+  },
+  {
+   "obj": "lc:c:subalternation",
+   "q": 786464,
+   "data": "差等关系"
+  },
+  {
+   "obj": "lc:c:subalternation",
+   "q": 786466,
+   "data": "A→I、E→O：全称真则特称真（依赖存在预设）。"
+  },
+  {
+   "obj": "lc:c:subalternation",
+   "q": 786463,
+   "data": "lc:c:subalternation"
+  },
+  {
+   "obj": "lc:c:subalternation",
+   "q": 786465,
+   "data": "Subalternation"
+  },
+  {
+   "obj": "lc:c:subalternation",
+   "q": "lc:q:requires-assumption",
+   "dataSI": "lc:c:existential-import"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": 786462,
+   "dataSI": "lc:type:immediate-inference-type"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": 786464,
+   "data": "换位"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": 786466,
+   "data": "交换主词与谓词位置的直接推理（《前分析篇》I.2）。"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": 786463,
+   "data": "lc:c:conversion"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": 786465,
+   "data": "Conversion"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": 786467,
+   "data": "antistrophe"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": "lc:q:depends-on",
+   "dataSI": "lc:c:prop-E"
+  },
+  {
+   "obj": "lc:c:conversion",
+   "q": "lc:q:note",
+   "data": "E、I 可简单换位；A 限量换位为 I；O 不可换位。"
+  },
+  {
+   "obj": "lc:c:simple-conversion",
+   "q": 786462,
+   "dataSI": "lc:type:immediate-inference-type"
+  },
+  {
+   "obj": "lc:c:simple-conversion",
+   "q": 786464,
+   "data": "简单换位"
+  },
+  {
+   "obj": "lc:c:simple-conversion",
+   "q": 786466,
+   "data": "E→E、I→I：形式不变地交换主谓，两方向皆有效。"
+  },
+  {
+   "obj": "lc:c:simple-conversion",
+   "q": 786463,
+   "data": "lc:c:simple-conversion"
+  },
+  {
+   "obj": "lc:c:simple-conversion",
+   "q": 786465,
+   "data": "Simple conversion"
+  },
+  {
+   "obj": "lc:c:simple-conversion",
+   "q": "lc:q:depends-on",
+   "dataSI": "lc:c:conversion"
+  },
+  {
+   "obj": "lc:c:conversion-per-accidens",
+   "q": 786462,
+   "dataSI": "lc:type:immediate-inference-type"
+  },
+  {
+   "obj": "lc:c:conversion-per-accidens",
+   "q": 786464,
+   "data": "限量换位"
+  },
+  {
+   "obj": "lc:c:conversion-per-accidens",
+   "q": 786466,
+   "data": "A→I：全称肯定换位后降为特称肯定（依赖非空词项假定）。"
+  },
+  {
+   "obj": "lc:c:conversion-per-accidens",
+   "q": 786463,
+   "data": "lc:c:conversion-per-accidens"
+  },
+  {
+   "obj": "lc:c:conversion-per-accidens",
+   "q": 786465,
+   "data": "Conversion per accidens"
+  },
+  {
+   "obj": "lc:c:conversion-per-accidens",
+   "q": "lc:q:depends-on",
+   "dataSI": "lc:c:nonempty-term-assumption"
+  },
+  {
+   "obj": "lc:c:obversion",
+   "q": 786462,
+   "dataSI": "lc:type:immediate-inference-type"
+  },
+  {
+   "obj": "lc:c:obversion",
+   "q": 786464,
+   "data": "换质"
+  },
+  {
+   "obj": "lc:c:obversion",
+   "q": 786466,
+   "data": "改变命题的质并把谓词换成其矛盾概念，形式 A↔E、I↔O。"
+  },
+  {
+   "obj": "lc:c:obversion",
+   "q": 786463,
+   "data": "lc:c:obversion"
+  },
+  {
+   "obj": "lc:c:obversion",
+   "q": 786465,
+   "data": "Obversion"
+  },
+  {
+   "obj": "lc:c:obversion",
+   "q": "lc:q:depends-on",
+   "dataSI": "lc:c:prop-E"
+  },
+  {
+   "obj": "lc:c:contraposition",
+   "q": 786462,
+   "dataSI": "lc:type:immediate-inference-type"
+  },
+  {
+   "obj": "lc:c:contraposition",
+   "q": 786464,
+   "data": "换质位"
+  },
+  {
+   "obj": "lc:c:contraposition",
+   "q": 786466,
+   "data": "先换质再换位（或反之）的复合直接推理；A 命题换质位得 A。"
+  },
+  {
+   "obj": "lc:c:contraposition",
+   "q": 786463,
+   "data": "lc:c:contraposition"
+  },
+  {
+   "obj": "lc:c:contraposition",
+   "q": 786465,
+   "data": "Contraposition"
+  },
+  {
+   "obj": "lc:c:contraposition",
+   "q": "lc:q:depends-on-set",
+   "dataSI": "lc:c:set-contraposition-deps"
+  },
+  {
+   "obj": "lc:c:existential-import",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:existential-import",
+   "q": 786464,
+   "data": "存在预设"
+  },
+  {
+   "obj": "lc:c:existential-import",
+   "q": 786466,
+   "data": "全称命题是否蕴含相应特称命题的主词存在；亚里士多德默认词项非空，故 A→I、E→O 的弱化成立。"
+  },
+  {
+   "obj": "lc:c:existential-import",
+   "q": 786463,
+   "data": "lc:c:existential-import"
+  },
+  {
+   "obj": "lc:c:existential-import",
+   "q": 786465,
+   "data": "Existential import"
+  },
+  {
+   "obj": "lc:c:nonempty-term-assumption",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:nonempty-term-assumption",
+   "q": 786464,
+   "data": "非空词项假定"
+  },
+  {
+   "obj": "lc:c:nonempty-term-assumption",
+   "q": 786466,
+   "data": "三段论系统中所有词项外延非空的假定——弱式（Barbari 等）与限量换位的前提。"
+  },
+  {
+   "obj": "lc:c:nonempty-term-assumption",
+   "q": 786463,
+   "data": "lc:c:nonempty-term-assumption"
+  },
+  {
+   "obj": "lc:c:nonempty-term-assumption",
+   "q": 786465,
+   "data": "Non-empty term assumption"
+  },
+  {
+   "obj": "lc:c:proposition-code",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:proposition-code",
+   "q": 786464,
+   "data": "命题编码约定"
+  },
+  {
+   "obj": "lc:c:proposition-code",
+   "q": 786466,
+   "data": "code = 2×量 + 质（全称=1 特称=0，肯定=1 否定=0）→ A=3 E=2 I=1 O=0；脚本解法 LogicPropAnalyze/LogicSyllogismCheck 使用该编码。"
+  },
+  {
+   "obj": "lc:c:proposition-code",
+   "q": 786463,
+   "data": "lc:c:proposition-code"
+  },
+  {
+   "obj": "lc:c:ex-every-s-p",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:ex-every-s-p",
+   "q": 786464,
+   "data": "例：Every S is P"
+  },
+  {
+   "obj": "lc:c:ex-every-s-p",
+   "q": 786466,
+   "data": "A 命题的自然语言实例。"
+  },
+  {
+   "obj": "lc:c:ex-every-s-p",
+   "q": 786463,
+   "data": "lc:c:ex-every-s-p"
+  },
+  {
+   "obj": "lc:c:ex-no-s-p",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:ex-no-s-p",
+   "q": 786464,
+   "data": "例：No S is P"
+  },
+  {
+   "obj": "lc:c:ex-no-s-p",
+   "q": 786466,
+   "data": "E 命题的自然语言实例。"
+  },
+  {
+   "obj": "lc:c:ex-no-s-p",
+   "q": 786463,
+   "data": "lc:c:ex-no-s-p"
+  },
+  {
+   "obj": "lc:c:ex-some-s-p",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:ex-some-s-p",
+   "q": 786464,
+   "data": "例：Some S is P"
+  },
+  {
+   "obj": "lc:c:ex-some-s-p",
+   "q": 786466,
+   "data": "I 命题的自然语言实例。"
+  },
+  {
+   "obj": "lc:c:ex-some-s-p",
+   "q": 786463,
+   "data": "lc:c:ex-some-s-p"
+  },
+  {
+   "obj": "lc:c:ex-some-s-not-p",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:ex-some-s-not-p",
+   "q": 786464,
+   "data": "例：Some S is not P"
+  },
+  {
+   "obj": "lc:c:ex-some-s-not-p",
+   "q": 786466,
+   "data": "O 命题的自然语言实例。"
+  },
+  {
+   "obj": "lc:c:ex-some-s-not-p",
+   "q": 786463,
+   "data": "lc:c:ex-some-s-not-p"
+  },
+  {
+   "obj": "lc:c:source-de-interpretation",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:source-de-interpretation",
+   "q": 786464,
+   "data": "来源：《解释篇》6–7、17a–18a"
+  },
+  {
+   "obj": "lc:c:source-de-interpretation",
+   "q": 786466,
+   "data": "四形式与矛盾关系的文本依据。"
+  },
+  {
+   "obj": "lc:c:source-de-interpretation",
+   "q": 786463,
+   "data": "lc:c:source-de-interpretation"
+  },
+  {
+   "obj": "lc:c:set-contraposition-deps",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:set-contraposition-deps",
+   "q": 786464,
+   "data": "换质位所依赖的推理集合"
+  },
+  {
+   "obj": "lc:c:set-contraposition-deps",
+   "q": 786466,
+   "data": "换质位（contraposition）的依赖集合：换质与换位两步（多值关系用集合对象）。"
+  },
+  {
+   "obj": "lc:c:set-contraposition-deps",
+   "q": 786463,
+   "data": "lc:c:set-contraposition-deps"
+  },
+  {
+   "obj": "lc:c:set-contraposition-deps",
+   "q": "lc:q:member-0",
+   "dataSI": "lc:c:obversion"
+  },
+  {
+   "obj": "lc:c:set-contraposition-deps",
+   "q": "lc:q:member-1",
+   "dataSI": "lc:c:conversion"
+  },
+  {
+   "obj": "lc:c:source-prior-analytics-i2",
+   "q": 786462,
+   "dataSI": "lc:type:proposition-type"
+  },
+  {
+   "obj": "lc:c:source-prior-analytics-i2",
+   "q": 786464,
+   "data": "来源：《前分析篇》I.2"
+  },
+  {
+   "obj": "lc:c:source-prior-analytics-i2",
+   "q": 786466,
+   "data": "换位三式的文本依据（Eab→Eba、Iab→Iba、Aab→Iba）。"
+  },
+  {
+   "obj": "lc:c:source-prior-analytics-i2",
+   "q": 786463,
+   "data": "lc:c:source-prior-analytics-i2"
+  }
+ ]
+}

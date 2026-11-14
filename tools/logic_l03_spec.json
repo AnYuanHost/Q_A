@@ -1,0 +1,3306 @@
+{
+ "lib": {
+  "name": "三段论逻辑知识库",
+  "folder": "..\\..\\KRS\\Logic_Syllogism_KRS",
+  "offset": 3276800,
+  "depends": [
+   65791,
+   65807,
+   65913
+  ]
+ },
+ "objects": [
+  {
+   "id": "logic-type",
+   "name": "ls:type:logic-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "ls:type:quality-type"
+  },
+  {
+   "id": "syllogism-type",
+   "name": "ls:type:syllogism-type"
+  },
+  {
+   "id": "figure-type",
+   "name": "ls:type:figure-type"
+  },
+  {
+   "id": "mood-type",
+   "name": "ls:type:mood-type"
+  },
+  {
+   "id": "rule-type",
+   "name": "ls:type:rule-type"
+  },
+  {
+   "id": "fallacy-type",
+   "name": "ls:type:fallacy-type"
+  },
+  {
+   "id": "validity-type",
+   "name": "ls:type:validity-type"
+  },
+  {
+   "id": "reduction-type",
+   "name": "ls:type:reduction-type"
+  },
+  {
+   "id": "in-figure",
+   "name": "ls:q:in-figure"
+  },
+  {
+   "id": "has-mood",
+   "name": "ls:q:has-mood"
+  },
+  {
+   "id": "mood-letters",
+   "name": "ls:q:mood-letters"
+  },
+  {
+   "id": "mood-code",
+   "name": "ls:q:mood-code"
+  },
+  {
+   "id": "validity",
+   "name": "ls:q:validity"
+  },
+  {
+   "id": "violates-rule",
+   "name": "ls:q:violates-rule"
+  },
+  {
+   "id": "rule-code",
+   "name": "ls:q:rule-code"
+  },
+  {
+   "id": "middle-term-position",
+   "name": "ls:q:middle-term-position"
+  },
+  {
+   "id": "mnemonic",
+   "name": "ls:q:mnemonic"
+  },
+  {
+   "id": "native-or-extension",
+   "name": "ls:q:native-or-extension"
+  },
+  {
+   "id": "reduces-to",
+   "name": "ls:q:reduces-to"
+  },
+  {
+   "id": "proved-by",
+   "name": "ls:q:proved-by"
+  },
+  {
+   "id": "source-locator",
+   "name": "ls:q:source-locator"
+  },
+  {
+   "id": "example",
+   "name": "ls:q:example"
+  },
+  {
+   "id": "greek-term",
+   "name": "ls:q:greek-term"
+  },
+  {
+   "id": "note",
+   "name": "ls:q:note"
+  },
+  {
+   "id": "syllogism",
+   "name": "ls:c:syllogism"
+  },
+  {
+   "id": "major-term",
+   "name": "ls:c:major-term"
+  },
+  {
+   "id": "minor-term",
+   "name": "ls:c:minor-term"
+  },
+  {
+   "id": "middle-term",
+   "name": "ls:c:middle-term"
+  },
+  {
+   "id": "major-premise",
+   "name": "ls:c:major-premise"
+  },
+  {
+   "id": "minor-premise",
+   "name": "ls:c:minor-premise"
+  },
+  {
+   "id": "conclusion",
+   "name": "ls:c:conclusion"
+  },
+  {
+   "id": "figure-1",
+   "name": "ls:c:figure-1"
+  },
+  {
+   "id": "figure-2",
+   "name": "ls:c:figure-2"
+  },
+  {
+   "id": "figure-3",
+   "name": "ls:c:figure-3"
+  },
+  {
+   "id": "figure-4",
+   "name": "ls:c:figure-4"
+  },
+  {
+   "id": "mood",
+   "name": "ls:c:mood"
+  },
+  {
+   "id": "mood-code",
+   "name": "ls:c:mood-code"
+  },
+  {
+   "id": "mood-barbara",
+   "name": "ls:c:mood-barbara"
+  },
+  {
+   "id": "mood-celarent",
+   "name": "ls:c:mood-celarent"
+  },
+  {
+   "id": "mood-darii",
+   "name": "ls:c:mood-darii"
+  },
+  {
+   "id": "mood-ferio",
+   "name": "ls:c:mood-ferio"
+  },
+  {
+   "id": "mood-cesare",
+   "name": "ls:c:mood-cesare"
+  },
+  {
+   "id": "mood-camestres",
+   "name": "ls:c:mood-camestres"
+  },
+  {
+   "id": "mood-festino",
+   "name": "ls:c:mood-festino"
+  },
+  {
+   "id": "mood-baroco",
+   "name": "ls:c:mood-baroco"
+  },
+  {
+   "id": "mood-darapti",
+   "name": "ls:c:mood-darapti"
+  },
+  {
+   "id": "mood-felapton",
+   "name": "ls:c:mood-felapton"
+  },
+  {
+   "id": "mood-disamis",
+   "name": "ls:c:mood-disamis"
+  },
+  {
+   "id": "mood-datisi",
+   "name": "ls:c:mood-datisi"
+  },
+  {
+   "id": "mood-bocardo",
+   "name": "ls:c:mood-bocardo"
+  },
+  {
+   "id": "mood-ferison",
+   "name": "ls:c:mood-ferison"
+  },
+  {
+   "id": "mood-barbari",
+   "name": "ls:c:mood-barbari"
+  },
+  {
+   "id": "mood-celaront",
+   "name": "ls:c:mood-celaront"
+  },
+  {
+   "id": "mood-cesaro",
+   "name": "ls:c:mood-cesaro"
+  },
+  {
+   "id": "mood-camestros",
+   "name": "ls:c:mood-camestros"
+  },
+  {
+   "id": "mood-bramantip",
+   "name": "ls:c:mood-bramantip"
+  },
+  {
+   "id": "mood-camenes",
+   "name": "ls:c:mood-camenes"
+  },
+  {
+   "id": "mood-dimaris",
+   "name": "ls:c:mood-dimaris"
+  },
+  {
+   "id": "mood-fesapo",
+   "name": "ls:c:mood-fesapo"
+  },
+  {
+   "id": "mood-fresison",
+   "name": "ls:c:mood-fresison"
+  },
+  {
+   "id": "mood-aeo-4",
+   "name": "ls:c:mood-aeo-4"
+  },
+  {
+   "id": "rule-r1",
+   "name": "ls:c:rule-r1"
+  },
+  {
+   "id": "rule-r2",
+   "name": "ls:c:rule-r2"
+  },
+  {
+   "id": "rule-r3",
+   "name": "ls:c:rule-r3"
+  },
+  {
+   "id": "rule-r4",
+   "name": "ls:c:rule-r4"
+  },
+  {
+   "id": "rule-r5",
+   "name": "ls:c:rule-r5"
+  },
+  {
+   "id": "rule-r6",
+   "name": "ls:c:rule-r6"
+  },
+  {
+   "id": "fallacy-undistributed-middle",
+   "name": "ls:c:fallacy-undistributed-middle"
+  },
+  {
+   "id": "fallacy-illicit-major",
+   "name": "ls:c:fallacy-illicit-major"
+  },
+  {
+   "id": "fallacy-illicit-minor",
+   "name": "ls:c:fallacy-illicit-minor"
+  },
+  {
+   "id": "fallacy-two-negative",
+   "name": "ls:c:fallacy-two-negative"
+  },
+  {
+   "id": "fallacy-two-particular",
+   "name": "ls:c:fallacy-two-particular"
+  },
+  {
+   "id": "fallacy-negative-conclusion",
+   "name": "ls:c:fallacy-negative-conclusion"
+  },
+  {
+   "id": "reduction-direct",
+   "name": "ls:c:reduction-direct"
+  },
+  {
+   "id": "reduction-per-impossibile",
+   "name": "ls:c:reduction-per-impossibile"
+  },
+  {
+   "id": "conversion-step",
+   "name": "ls:c:conversion-step"
+  },
+  {
+   "id": "metatheorem-1",
+   "name": "ls:c:metatheorem-1"
+  },
+  {
+   "id": "metatheorem-2",
+   "name": "ls:c:metatheorem-2"
+  },
+  {
+   "id": "metatheorem-3",
+   "name": "ls:c:metatheorem-3"
+  },
+  {
+   "id": "metatheorem-4",
+   "name": "ls:c:metatheorem-4"
+  },
+  {
+   "id": "metatheorem-5",
+   "name": "ls:c:metatheorem-5"
+  },
+  {
+   "id": "source-prior-analytics",
+   "name": "ls:c:source-prior-analytics"
+  },
+  {
+   "id": "source-sep",
+   "name": "ls:c:source-sep"
+  },
+  {
+   "id": "source-smith",
+   "name": "ls:c:source-smith"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "ls:type:logic-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:logic-type",
+   "q": 786464,
+   "data": "逻辑类型"
+  },
+  {
+   "obj": "ls:type:logic-type",
+   "q": 786466,
+   "data": "本库类型元类型：一切本库类型对象的归属类型。"
+  },
+  {
+   "obj": "ls:type:logic-type",
+   "q": 786463,
+   "data": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:quality-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "ls:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "ls:type:quality-type",
+   "q": 786463,
+   "data": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:type:syllogism-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:syllogism-type",
+   "q": 786464,
+   "data": "三段论类型"
+  },
+  {
+   "obj": "ls:type:syllogism-type",
+   "q": 786466,
+   "data": "三段论及其构成项（大/小/中项、前提、结论）的类型。"
+  },
+  {
+   "obj": "ls:type:syllogism-type",
+   "q": 786463,
+   "data": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:type:figure-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:figure-type",
+   "q": 786464,
+   "data": "格类型"
+  },
+  {
+   "obj": "ls:type:figure-type",
+   "q": 786466,
+   "data": "三个（及后世第四）格的类型。"
+  },
+  {
+   "obj": "ls:type:figure-type",
+   "q": 786463,
+   "data": "ls:type:figure-type"
+  },
+  {
+   "obj": "ls:type:mood-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:mood-type",
+   "q": 786464,
+   "data": "式类型"
+  },
+  {
+   "obj": "ls:type:mood-type",
+   "q": 786466,
+   "data": "式与式编码对象的类型。"
+  },
+  {
+   "obj": "ls:type:mood-type",
+   "q": 786463,
+   "data": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:type:rule-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:rule-type",
+   "q": 786464,
+   "data": "判定规则类型"
+  },
+  {
+   "obj": "ls:type:rule-type",
+   "q": 786466,
+   "data": "有效性判定规则对象的类型。"
+  },
+  {
+   "obj": "ls:type:rule-type",
+   "q": 786463,
+   "data": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:type:fallacy-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:fallacy-type",
+   "q": 786464,
+   "data": "谬误类型"
+  },
+  {
+   "obj": "ls:type:fallacy-type",
+   "q": 786466,
+   "data": "无效推理的典型谬误类型。"
+  },
+  {
+   "obj": "ls:type:fallacy-type",
+   "q": 786463,
+   "data": "ls:type:fallacy-type"
+  },
+  {
+   "obj": "ls:type:validity-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:validity-type",
+   "q": 786464,
+   "data": "有效性类型"
+  },
+  {
+   "obj": "ls:type:validity-type",
+   "q": 786466,
+   "data": "有效性/无效性判定的类型。"
+  },
+  {
+   "obj": "ls:type:validity-type",
+   "q": 786463,
+   "data": "ls:type:validity-type"
+  },
+  {
+   "obj": "ls:type:reduction-type",
+   "q": 786462,
+   "dataSI": "ls:type:logic-type"
+  },
+  {
+   "obj": "ls:type:reduction-type",
+   "q": 786464,
+   "data": "归约类型"
+  },
+  {
+   "obj": "ls:type:reduction-type",
+   "q": 786466,
+   "data": "直接证明与归谬证明的归约类型。"
+  },
+  {
+   "obj": "ls:type:reduction-type",
+   "q": 786463,
+   "data": "ls:type:reduction-type"
+  },
+  {
+   "obj": "ls:q:in-figure",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:in-figure",
+   "q": 786464,
+   "data": "属于格"
+  },
+  {
+   "obj": "ls:q:in-figure",
+   "q": 786466,
+   "data": "三段论所属的格。"
+  },
+  {
+   "obj": "ls:q:in-figure",
+   "q": 786463,
+   "data": "ls:q:in-figure"
+  },
+  {
+   "obj": "ls:q:has-mood",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:has-mood",
+   "q": 786464,
+   "data": "式为"
+  },
+  {
+   "obj": "ls:q:has-mood",
+   "q": 786466,
+   "data": "三段论的式（三字母）。"
+  },
+  {
+   "obj": "ls:q:has-mood",
+   "q": 786463,
+   "data": "ls:q:has-mood"
+  },
+  {
+   "obj": "ls:q:mood-letters",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:mood-letters",
+   "q": 786464,
+   "data": "式字母为"
+  },
+  {
+   "obj": "ls:q:mood-letters",
+   "q": 786466,
+   "data": "式字母串（如 AAA）。"
+  },
+  {
+   "obj": "ls:q:mood-letters",
+   "q": 786463,
+   "data": "ls:q:mood-letters"
+  },
+  {
+   "obj": "ls:q:mood-code",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:mood-code",
+   "q": 786464,
+   "data": "式编码为"
+  },
+  {
+   "obj": "ls:q:mood-code",
+   "q": 786466,
+   "data": "式编码 c1×16+c2×4+c3。"
+  },
+  {
+   "obj": "ls:q:mood-code",
+   "q": 786463,
+   "data": "ls:q:mood-code"
+  },
+  {
+   "obj": "ls:q:validity",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:validity",
+   "q": 786464,
+   "data": "有效值为"
+  },
+  {
+   "obj": "ls:q:validity",
+   "q": 786466,
+   "data": "1=有效 0=无效（规则法判定结果）。"
+  },
+  {
+   "obj": "ls:q:validity",
+   "q": 786463,
+   "data": "ls:q:validity"
+  },
+  {
+   "obj": "ls:q:violates-rule",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:violates-rule",
+   "q": 786464,
+   "data": "违反规则"
+  },
+  {
+   "obj": "ls:q:violates-rule",
+   "q": 786466,
+   "data": "无效推理违反的规则。"
+  },
+  {
+   "obj": "ls:q:violates-rule",
+   "q": 786463,
+   "data": "ls:q:violates-rule"
+  },
+  {
+   "obj": "ls:q:rule-code",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:rule-code",
+   "q": 786464,
+   "data": "规则位为"
+  },
+  {
+   "obj": "ls:q:rule-code",
+   "q": 786466,
+   "data": "规则的违规位掩码（R1=1 … R6=32）。"
+  },
+  {
+   "obj": "ls:q:rule-code",
+   "q": 786463,
+   "data": "ls:q:rule-code"
+  },
+  {
+   "obj": "ls:q:middle-term-position",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:middle-term-position",
+   "q": 786464,
+   "data": "中项位置为"
+  },
+  {
+   "obj": "ls:q:middle-term-position",
+   "q": 786466,
+   "data": "中项在该前提中的位置（0=主词 1=谓词）。"
+  },
+  {
+   "obj": "ls:q:middle-term-position",
+   "q": 786463,
+   "data": "ls:q:middle-term-position"
+  },
+  {
+   "obj": "ls:q:mnemonic",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:mnemonic",
+   "q": 786464,
+   "data": "记忆名为"
+  },
+  {
+   "obj": "ls:q:mnemonic",
+   "q": 786466,
+   "data": "中世纪记忆名（Barbara 等）。"
+  },
+  {
+   "obj": "ls:q:mnemonic",
+   "q": 786463,
+   "data": "ls:q:mnemonic"
+  },
+  {
+   "obj": "ls:q:native-or-extension",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:native-or-extension",
+   "q": 786464,
+   "data": "类别为"
+  },
+  {
+   "obj": "ls:q:native-or-extension",
+   "q": 786466,
+   "data": "native=亚里士多德原生；weak=弱式；fourth=第四格。"
+  },
+  {
+   "obj": "ls:q:native-or-extension",
+   "q": 786463,
+   "data": "ls:q:native-or-extension"
+  },
+  {
+   "obj": "ls:q:reduces-to",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:reduces-to",
+   "q": 786464,
+   "data": "归约到"
+  },
+  {
+   "obj": "ls:q:reduces-to",
+   "q": 786466,
+   "data": "归约目标式。"
+  },
+  {
+   "obj": "ls:q:reduces-to",
+   "q": 786463,
+   "data": "ls:q:reduces-to"
+  },
+  {
+   "obj": "ls:q:proved-by",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:proved-by",
+   "q": 786464,
+   "data": "证明方法为"
+  },
+  {
+   "obj": "ls:q:proved-by",
+   "q": 786466,
+   "data": "该式的证明方法。"
+  },
+  {
+   "obj": "ls:q:proved-by",
+   "q": 786463,
+   "data": "ls:q:proved-by"
+  },
+  {
+   "obj": "ls:q:source-locator",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:source-locator",
+   "q": 786464,
+   "data": "来源定位为"
+  },
+  {
+   "obj": "ls:q:source-locator",
+   "q": 786466,
+   "data": "文本依据（跨库引用 Epi_Schema 的来源定位类型）。"
+  },
+  {
+   "obj": "ls:q:source-locator",
+   "q": 786463,
+   "data": "ls:q:source-locator"
+  },
+  {
+   "obj": "ls:q:example",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "ls:q:example",
+   "q": 786466,
+   "data": "实例。"
+  },
+  {
+   "obj": "ls:q:example",
+   "q": 786463,
+   "data": "ls:q:example"
+  },
+  {
+   "obj": "ls:q:greek-term",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:greek-term",
+   "q": 786464,
+   "data": "希腊术语"
+  },
+  {
+   "obj": "ls:q:greek-term",
+   "q": 786466,
+   "data": "亚里士多德原文术语。"
+  },
+  {
+   "obj": "ls:q:greek-term",
+   "q": 786463,
+   "data": "ls:q:greek-term"
+  },
+  {
+   "obj": "ls:q:note",
+   "q": 786462,
+   "dataSI": "ls:type:quality-type"
+  },
+  {
+   "obj": "ls:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "ls:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "ls:q:note",
+   "q": 786463,
+   "data": "ls:q:note"
+  },
+  {
+   "obj": "ls:c:syllogism",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:syllogism",
+   "q": 786464,
+   "data": "三段论"
+  },
+  {
+   "obj": "ls:c:syllogism",
+   "q": 786466,
+   "data": "由两个前提必然推出结论的演绎（《前分析篇》I.1–2）。"
+  },
+  {
+   "obj": "ls:c:syllogism",
+   "q": 786463,
+   "data": "ls:c:syllogism"
+  },
+  {
+   "obj": "ls:c:syllogism",
+   "q": 786465,
+   "data": "Syllogism"
+  },
+  {
+   "obj": "ls:c:syllogism",
+   "q": 786467,
+   "data": "sullogismos"
+  },
+  {
+   "obj": "ls:c:major-term",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:major-term",
+   "q": 786464,
+   "data": "大项"
+  },
+  {
+   "obj": "ls:c:major-term",
+   "q": 786466,
+   "data": "结论的谓词（P）。"
+  },
+  {
+   "obj": "ls:c:major-term",
+   "q": 786463,
+   "data": "ls:c:major-term"
+  },
+  {
+   "obj": "ls:c:major-term",
+   "q": 786465,
+   "data": "Major term"
+  },
+  {
+   "obj": "ls:c:minor-term",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:minor-term",
+   "q": 786464,
+   "data": "小项"
+  },
+  {
+   "obj": "ls:c:minor-term",
+   "q": 786466,
+   "data": "结论的主词（S）。"
+  },
+  {
+   "obj": "ls:c:minor-term",
+   "q": 786463,
+   "data": "ls:c:minor-term"
+  },
+  {
+   "obj": "ls:c:minor-term",
+   "q": 786465,
+   "data": "Minor term"
+  },
+  {
+   "obj": "ls:c:middle-term",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:middle-term",
+   "q": 786464,
+   "data": "中项"
+  },
+  {
+   "obj": "ls:c:middle-term",
+   "q": 786466,
+   "data": "两前提共有而结论不出现的项（M）。"
+  },
+  {
+   "obj": "ls:c:middle-term",
+   "q": 786463,
+   "data": "ls:c:middle-term"
+  },
+  {
+   "obj": "ls:c:middle-term",
+   "q": 786465,
+   "data": "Middle term"
+  },
+  {
+   "obj": "ls:c:major-premise",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:major-premise",
+   "q": 786464,
+   "data": "大前提"
+  },
+  {
+   "obj": "ls:c:major-premise",
+   "q": 786466,
+   "data": "含大项的前提。"
+  },
+  {
+   "obj": "ls:c:major-premise",
+   "q": 786463,
+   "data": "ls:c:major-premise"
+  },
+  {
+   "obj": "ls:c:major-premise",
+   "q": 786465,
+   "data": "Major premise"
+  },
+  {
+   "obj": "ls:c:minor-premise",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:minor-premise",
+   "q": 786464,
+   "data": "小前提"
+  },
+  {
+   "obj": "ls:c:minor-premise",
+   "q": 786466,
+   "data": "含小项的前提。"
+  },
+  {
+   "obj": "ls:c:minor-premise",
+   "q": 786463,
+   "data": "ls:c:minor-premise"
+  },
+  {
+   "obj": "ls:c:minor-premise",
+   "q": 786465,
+   "data": "Minor premise"
+  },
+  {
+   "obj": "ls:c:conclusion",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:conclusion",
+   "q": 786464,
+   "data": "结论"
+  },
+  {
+   "obj": "ls:c:conclusion",
+   "q": 786466,
+   "data": "由前提必然推出的命题。"
+  },
+  {
+   "obj": "ls:c:conclusion",
+   "q": 786463,
+   "data": "ls:c:conclusion"
+  },
+  {
+   "obj": "ls:c:conclusion",
+   "q": 786465,
+   "data": "Conclusion"
+  },
+  {
+   "obj": "ls:c:conclusion",
+   "q": 786467,
+   "data": "sumperasma"
+  },
+  {
+   "obj": "ls:c:figure-1",
+   "q": 786462,
+   "dataSI": "ls:type:figure-type"
+  },
+  {
+   "obj": "ls:c:figure-1",
+   "q": 786464,
+   "data": "第一格"
+  },
+  {
+   "obj": "ls:c:figure-1",
+   "q": 786466,
+   "data": "M–P / S–M ⊢ S–P；中项大前提主词、小前提谓词。完全三段论的所在格。"
+  },
+  {
+   "obj": "ls:c:figure-1",
+   "q": 786463,
+   "data": "ls:c:figure-1"
+  },
+  {
+   "obj": "ls:c:figure-1",
+   "q": "ls:q:middle-term-position",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:figure-1",
+   "q": "ls:q:note",
+   "data": "中项位置：大前提 0 / 小前提 1（0=主词 1=谓词）"
+  },
+  {
+   "obj": "ls:c:figure-2",
+   "q": 786462,
+   "dataSI": "ls:type:figure-type"
+  },
+  {
+   "obj": "ls:c:figure-2",
+   "q": 786464,
+   "data": "第二格"
+  },
+  {
+   "obj": "ls:c:figure-2",
+   "q": 786466,
+   "data": "P–M / S–M ⊢ S–P；中项在两前提皆为谓词。结论恒否定。"
+  },
+  {
+   "obj": "ls:c:figure-2",
+   "q": 786463,
+   "data": "ls:c:figure-2"
+  },
+  {
+   "obj": "ls:c:figure-2",
+   "q": "ls:q:middle-term-position",
+   "dataUInt": 11
+  },
+  {
+   "obj": "ls:c:figure-2",
+   "q": "ls:q:note",
+   "data": "中项位置：大前提 1 / 小前提 1（0=主词 1=谓词）"
+  },
+  {
+   "obj": "ls:c:figure-3",
+   "q": 786462,
+   "dataSI": "ls:type:figure-type"
+  },
+  {
+   "obj": "ls:c:figure-3",
+   "q": 786464,
+   "data": "第三格"
+  },
+  {
+   "obj": "ls:c:figure-3",
+   "q": 786466,
+   "data": "M–P / M–S ⊢ S–P；中项在两前提皆为主词。结论恒特称。"
+  },
+  {
+   "obj": "ls:c:figure-3",
+   "q": 786463,
+   "data": "ls:c:figure-3"
+  },
+  {
+   "obj": "ls:c:figure-3",
+   "q": "ls:q:middle-term-position",
+   "dataUInt": 0
+  },
+  {
+   "obj": "ls:c:figure-3",
+   "q": "ls:q:note",
+   "data": "中项位置：大前提 0 / 小前提 0（0=主词 1=谓词）"
+  },
+  {
+   "obj": "ls:c:figure-4",
+   "q": 786462,
+   "dataSI": "ls:type:figure-type"
+  },
+  {
+   "obj": "ls:c:figure-4",
+   "q": 786464,
+   "data": "第四格"
+  },
+  {
+   "obj": "ls:c:figure-4",
+   "q": 786466,
+   "data": "P–M / M–S ⊢ S–P；中项大前提谓词、小前提主词（后世补充）。"
+  },
+  {
+   "obj": "ls:c:figure-4",
+   "q": 786463,
+   "data": "ls:c:figure-4"
+  },
+  {
+   "obj": "ls:c:figure-4",
+   "q": "ls:q:middle-term-position",
+   "dataUInt": 10
+  },
+  {
+   "obj": "ls:c:figure-4",
+   "q": "ls:q:note",
+   "data": "中项位置：大前提 1 / 小前提 0（0=主词 1=谓词）"
+  },
+  {
+   "obj": "ls:c:mood",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood",
+   "q": 786464,
+   "data": "式"
+  },
+  {
+   "obj": "ls:c:mood",
+   "q": 786466,
+   "data": "三段论三命题形式的字母序列（大前提-小前提-结论）；4³=64 式，与 4 格组合成 256 候选。"
+  },
+  {
+   "obj": "ls:c:mood",
+   "q": 786463,
+   "data": "ls:c:mood"
+  },
+  {
+   "obj": "ls:c:mood",
+   "q": 786465,
+   "data": "Mood"
+  },
+  {
+   "obj": "ls:c:mood",
+   "q": 786467,
+   "data": "tropos"
+  },
+  {
+   "obj": "ls:c:mood",
+   "q": "ls:q:note",
+   "data": "记忆名的元音即式：Barbara=AAA。"
+  },
+  {
+   "obj": "ls:c:mood-code",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-code",
+   "q": 786464,
+   "data": "式编码约定"
+  },
+  {
+   "obj": "ls:c:mood-code",
+   "q": 786466,
+   "data": "moodcode = c1×16 + c2×4 + c3（A=3 E=2 I=1 O=0）；脚本 LogicMood/LogicSyllogismCheck 使用。"
+  },
+  {
+   "obj": "ls:c:mood-code",
+   "q": 786463,
+   "data": "ls:c:mood-code"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": 786464,
+   "data": "Barbara（AAA-1）"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": 786466,
+   "data": "M–P, S–M ⊢ S–P；完全三段论，公理式。"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": 786463,
+   "data": "ls:c:mood-barbara"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:has-mood",
+   "data": "AAA"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:mood-letters",
+   "data": "AAA"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:mood-code",
+   "dataUInt": 63
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:in-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:proved-by",
+   "data": "perfect"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:mnemonic",
+   "data": "Barbara"
+  },
+  {
+   "obj": "ls:c:mood-barbara",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": 786464,
+   "data": "Celarent（EAE-1）"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": 786466,
+   "data": "M–P(否), S–M ⊢ S–P(否)；完全三段论。"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": 786463,
+   "data": "ls:c:mood-celarent"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:has-mood",
+   "data": "EAE"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:mood-letters",
+   "data": "EAE"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:mood-code",
+   "dataUInt": 46
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:in-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:proved-by",
+   "data": "perfect"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:mnemonic",
+   "data": "Celarent"
+  },
+  {
+   "obj": "ls:c:mood-celarent",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": 786464,
+   "data": "Darii（AII-1）"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": 786466,
+   "data": "M–P, S–M(特称) ⊢ S–P(特称)；完全三段论。"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": 786463,
+   "data": "ls:c:mood-darii"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:has-mood",
+   "data": "AII"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:mood-letters",
+   "data": "AII"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:mood-code",
+   "dataUInt": 53
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:in-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:proved-by",
+   "data": "perfect"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:mnemonic",
+   "data": "Darii"
+  },
+  {
+   "obj": "ls:c:mood-darii",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": 786464,
+   "data": "Ferio（EIO-1）"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": 786466,
+   "data": "M–P(否), S–M(特称) ⊢ S–P(特称否)；完全三段论。"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": 786463,
+   "data": "ls:c:mood-ferio"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:has-mood",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:mood-letters",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:mood-code",
+   "dataUInt": 36
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:in-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:proved-by",
+   "data": "perfect"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:mnemonic",
+   "data": "Ferio"
+  },
+  {
+   "obj": "ls:c:mood-ferio",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": 786464,
+   "data": "Cesare（EAE-2）"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": 786466,
+   "data": "P–M(否), S–M ⊢ S–P(否)；E 换位归约。"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": 786463,
+   "data": "ls:c:mood-cesare"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:has-mood",
+   "data": "EAE"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:mood-letters",
+   "data": "EAE"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:mood-code",
+   "dataUInt": 46
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:in-figure",
+   "dataUInt": 2
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:proved-by",
+   "data": "conversion+Celarent"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:mnemonic",
+   "data": "Cesare"
+  },
+  {
+   "obj": "ls:c:mood-cesare",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": 786464,
+   "data": "Camestres（AEE-2）"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": 786466,
+   "data": "P–M, S–M(否) ⊢ S–P(否)；两次 E 换位。"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": 786463,
+   "data": "ls:c:mood-camestres"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:has-mood",
+   "data": "AEE"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:mood-letters",
+   "data": "AEE"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:mood-code",
+   "dataUInt": 58
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:in-figure",
+   "dataUInt": 2
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:proved-by",
+   "data": "conversion+Celarent+conversion"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:mnemonic",
+   "data": "Camestres"
+  },
+  {
+   "obj": "ls:c:mood-camestres",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": 786464,
+   "data": "Festino（EIO-2）"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": 786466,
+   "data": "P–M(否), S–M(特称) ⊢ S–P(特称否)；E 换位归约。"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": 786463,
+   "data": "ls:c:mood-festino"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:has-mood",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:mood-letters",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:mood-code",
+   "dataUInt": 36
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:in-figure",
+   "dataUInt": 2
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:proved-by",
+   "data": "conversion+Ferio"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:mnemonic",
+   "data": "Festino"
+  },
+  {
+   "obj": "ls:c:mood-festino",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": 786464,
+   "data": "Baroco（AOO-2）"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": 786466,
+   "data": "P–M, S–M(特称否) ⊢ S–P(特称否)；归谬证明（27a36–b1）。"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": 786463,
+   "data": "ls:c:mood-baroco"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:has-mood",
+   "data": "AOO"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:mood-letters",
+   "data": "AOO"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:mood-code",
+   "dataUInt": 48
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:in-figure",
+   "dataUInt": 2
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:proved-by",
+   "data": "per-impossibile"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:mnemonic",
+   "data": "Baroco"
+  },
+  {
+   "obj": "ls:c:mood-baroco",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": 786464,
+   "data": "Darapti（AAI-3）"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": 786466,
+   "data": "M–P, M–S ⊢ S–P(特称)；依赖非空词项。"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": 786463,
+   "data": "ls:c:mood-darapti"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:has-mood",
+   "data": "AAI"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:mood-letters",
+   "data": "AAI"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:mood-code",
+   "dataUInt": 61
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:in-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:proved-by",
+   "data": "conversion-per-accidens+Darii"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:mnemonic",
+   "data": "Darapti"
+  },
+  {
+   "obj": "ls:c:mood-darapti",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": 786464,
+   "data": "Felapton（EAO-3）"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": 786466,
+   "data": "M–P(否), M–S ⊢ S–P(特称否)。"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": 786463,
+   "data": "ls:c:mood-felapton"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:has-mood",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:mood-letters",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:mood-code",
+   "dataUInt": 44
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:in-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:proved-by",
+   "data": "conversion-per-accidens+Ferio"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:mnemonic",
+   "data": "Felapton"
+  },
+  {
+   "obj": "ls:c:mood-felapton",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": 786464,
+   "data": "Disamis（IAI-3）"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": 786466,
+   "data": "M–P(特称), M–S ⊢ S–P(特称)。"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": 786463,
+   "data": "ls:c:mood-disamis"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:has-mood",
+   "data": "IAI"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:mood-letters",
+   "data": "IAI"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:mood-code",
+   "dataUInt": 29
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:in-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:proved-by",
+   "data": "conversion+Darii"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:mnemonic",
+   "data": "Disamis"
+  },
+  {
+   "obj": "ls:c:mood-disamis",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": 786464,
+   "data": "Datisi（AII-3）"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": 786466,
+   "data": "M–P, M–S(特称) ⊢ S–P(特称)。"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": 786463,
+   "data": "ls:c:mood-datisi"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:has-mood",
+   "data": "AII"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:mood-letters",
+   "data": "AII"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:mood-code",
+   "dataUInt": 53
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:in-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:proved-by",
+   "data": "conversion-per-accidens+Darii"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:mnemonic",
+   "data": "Datisi"
+  },
+  {
+   "obj": "ls:c:mood-datisi",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": 786464,
+   "data": "Bocardo（OAO-3）"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": 786466,
+   "data": "M–P(特称否), M–S ⊢ S–P(特称否)；归谬证明。"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": 786463,
+   "data": "ls:c:mood-bocardo"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:has-mood",
+   "data": "OAO"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:mood-letters",
+   "data": "OAO"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:mood-code",
+   "dataUInt": 12
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:in-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:proved-by",
+   "data": "per-impossibile"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:mnemonic",
+   "data": "Bocardo"
+  },
+  {
+   "obj": "ls:c:mood-bocardo",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": 786464,
+   "data": "Ferison（EIO-3）"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": 786466,
+   "data": "M–P(否), M–S(特称) ⊢ S–P(特称否)。"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": 786463,
+   "data": "ls:c:mood-ferison"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:has-mood",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:mood-letters",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:mood-code",
+   "dataUInt": 36
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:in-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:native-or-extension",
+   "data": "native"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:proved-by",
+   "data": "conversion-per-accidens+Ferio"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:mnemonic",
+   "data": "Ferison"
+  },
+  {
+   "obj": "ls:c:mood-ferison",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": 786464,
+   "data": "Barbari（AAI-1）"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": 786466,
+   "data": "Barbara 的结论弱化为特称（依赖非空词项）。"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": 786463,
+   "data": "ls:c:mood-barbari"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:has-mood",
+   "data": "AAI"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:mood-letters",
+   "data": "AAI"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:mood-code",
+   "dataUInt": 61
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:in-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:native-or-extension",
+   "data": "weak"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:proved-by",
+   "data": "subalternation"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:mnemonic",
+   "data": "Barbari"
+  },
+  {
+   "obj": "ls:c:mood-barbari",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": 786464,
+   "data": "Celaront（EAO-1）"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": 786466,
+   "data": "Celarent 的结论弱化为特称。"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": 786463,
+   "data": "ls:c:mood-celaront"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:has-mood",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:mood-letters",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:mood-code",
+   "dataUInt": 44
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:in-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:native-or-extension",
+   "data": "weak"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:proved-by",
+   "data": "subalternation"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:mnemonic",
+   "data": "Celaront"
+  },
+  {
+   "obj": "ls:c:mood-celaront",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": 786464,
+   "data": "Cesaro（EAO-2）"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": 786466,
+   "data": "Cesare 的结论弱化为特称。"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": 786463,
+   "data": "ls:c:mood-cesaro"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:has-mood",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:mood-letters",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:mood-code",
+   "dataUInt": 44
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:in-figure",
+   "dataUInt": 2
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:native-or-extension",
+   "data": "weak"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:proved-by",
+   "data": "subalternation"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:mnemonic",
+   "data": "Cesaro"
+  },
+  {
+   "obj": "ls:c:mood-cesaro",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": 786464,
+   "data": "Camestros（AEO-2）"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": 786466,
+   "data": "Camestres 的结论弱化为特称。"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": 786463,
+   "data": "ls:c:mood-camestros"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:has-mood",
+   "data": "AEO"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:mood-letters",
+   "data": "AEO"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:mood-code",
+   "dataUInt": 56
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:in-figure",
+   "dataUInt": 2
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:native-or-extension",
+   "data": "weak"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:proved-by",
+   "data": "subalternation"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:mnemonic",
+   "data": "Camestros"
+  },
+  {
+   "obj": "ls:c:mood-camestros",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": 786464,
+   "data": "Bramantip（AAI-4）"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": 786466,
+   "data": "第四格 Barbara 形态的弱化结论。"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": 786463,
+   "data": "ls:c:mood-bramantip"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:has-mood",
+   "data": "AAI"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:mood-letters",
+   "data": "AAI"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:mood-code",
+   "dataUInt": 61
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:in-figure",
+   "dataUInt": 4
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:native-or-extension",
+   "data": "weak"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:proved-by",
+   "data": "subalternation"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:mnemonic",
+   "data": "Bramantip"
+  },
+  {
+   "obj": "ls:c:mood-bramantip",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": 786464,
+   "data": "Camenes（AEE-4）"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": 786466,
+   "data": "P–M, M–S(否) ⊢ S–P(否)；第四格（后世补充）。"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": 786463,
+   "data": "ls:c:mood-camenes"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:has-mood",
+   "data": "AEE"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:mood-letters",
+   "data": "AEE"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:mood-code",
+   "dataUInt": 58
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:in-figure",
+   "dataUInt": 4
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:native-or-extension",
+   "data": "fourth"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:proved-by",
+   "data": "conversion+Celarent"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:mnemonic",
+   "data": "Camenes"
+  },
+  {
+   "obj": "ls:c:mood-camenes",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": 786464,
+   "data": "Dimaris（IAI-4）"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": 786466,
+   "data": "P–M(特称), M–S ⊢ S–P(特称)。"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": 786463,
+   "data": "ls:c:mood-dimaris"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:has-mood",
+   "data": "IAI"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:mood-letters",
+   "data": "IAI"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:mood-code",
+   "dataUInt": 29
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:in-figure",
+   "dataUInt": 4
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:native-or-extension",
+   "data": "fourth"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:proved-by",
+   "data": "conversion+Darii"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:mnemonic",
+   "data": "Dimaris"
+  },
+  {
+   "obj": "ls:c:mood-dimaris",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": 786464,
+   "data": "Fesapo（EAO-4）"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": 786466,
+   "data": "P–M(否), M–S ⊢ S–P(特称否)。"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": 786463,
+   "data": "ls:c:mood-fesapo"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:has-mood",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:mood-letters",
+   "data": "EAO"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:mood-code",
+   "dataUInt": 44
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:in-figure",
+   "dataUInt": 4
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:native-or-extension",
+   "data": "fourth"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:proved-by",
+   "data": "conversion-per-accidens+Ferio"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:mnemonic",
+   "data": "Fesapo"
+  },
+  {
+   "obj": "ls:c:mood-fesapo",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": 786464,
+   "data": "Fresison（EIO-4）"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": 786466,
+   "data": "P–M(否), M–S(特称) ⊢ S–P(特称否)。"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": 786463,
+   "data": "ls:c:mood-fresison"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:has-mood",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:mood-letters",
+   "data": "EIO"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:mood-code",
+   "dataUInt": 36
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:in-figure",
+   "dataUInt": 4
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:native-or-extension",
+   "data": "fourth"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:proved-by",
+   "data": "conversion+Ferio"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:mnemonic",
+   "data": "Fresison"
+  },
+  {
+   "obj": "ls:c:mood-fresison",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": 786462,
+   "dataSI": "ls:type:mood-type"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": 786464,
+   "data": "AEO-4"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": 786466,
+   "data": "第四格 AEO：Camenes 的弱化形态，规则法判有效。"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": 786463,
+   "data": "ls:c:mood-aeo-4"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:has-mood",
+   "data": "AEO"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:mood-letters",
+   "data": "AEO"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:mood-code",
+   "dataUInt": 56
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:in-figure",
+   "dataUInt": 4
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:validity",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:native-or-extension",
+   "data": "fourth"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:proved-by",
+   "data": "subalternation"
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:mnemonic",
+   "data": ""
+  },
+  {
+   "obj": "ls:c:mood-aeo-4",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:rule-r1",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:rule-r1",
+   "q": 786464,
+   "data": "规则 1：中项至少周延一次"
+  },
+  {
+   "obj": "ls:c:rule-r1",
+   "q": 786466,
+   "data": "中项必须至少在一个前提中周延，否则无法建立大项与小项的联系（中项不周延谬误）。"
+  },
+  {
+   "obj": "ls:c:rule-r1",
+   "q": 786463,
+   "data": "ls:c:rule-r1"
+  },
+  {
+   "obj": "ls:c:rule-r1",
+   "q": "ls:q:rule-code",
+   "dataUInt": 1
+  },
+  {
+   "obj": "ls:c:rule-r2",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:rule-r2",
+   "q": 786464,
+   "data": "规则 2：前提不周延项不得在结论周延"
+  },
+  {
+   "obj": "ls:c:rule-r2",
+   "q": 786466,
+   "data": "结论中周延的项必须已在前提中周延，否则超出前提断定的范围（大项/小项不当周延）。"
+  },
+  {
+   "obj": "ls:c:rule-r2",
+   "q": 786463,
+   "data": "ls:c:rule-r2"
+  },
+  {
+   "obj": "ls:c:rule-r2",
+   "q": "ls:q:rule-code",
+   "dataUInt": 2
+  },
+  {
+   "obj": "ls:c:rule-r3",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:rule-r3",
+   "q": 786464,
+   "data": "规则 3：两否定前提不能得结论"
+  },
+  {
+   "obj": "ls:c:rule-r3",
+   "q": 786466,
+   "data": "两个否定前提切断了中项与大小项的肯定联系，无法推出结论。"
+  },
+  {
+   "obj": "ls:c:rule-r3",
+   "q": 786463,
+   "data": "ls:c:rule-r3"
+  },
+  {
+   "obj": "ls:c:rule-r3",
+   "q": "ls:q:rule-code",
+   "dataUInt": 4
+  },
+  {
+   "obj": "ls:c:rule-r4",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:rule-r4",
+   "q": 786464,
+   "data": "规则 4：否定前提与否定结论必须对应"
+  },
+  {
+   "obj": "ls:c:rule-r4",
+   "q": 786466,
+   "data": "前提之一否定则结论必须否定；结论否定则前提必有一否定。"
+  },
+  {
+   "obj": "ls:c:rule-r4",
+   "q": 786463,
+   "data": "ls:c:rule-r4"
+  },
+  {
+   "obj": "ls:c:rule-r4",
+   "q": "ls:q:rule-code",
+   "dataUInt": 8
+  },
+  {
+   "obj": "ls:c:rule-r5",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:rule-r5",
+   "q": 786464,
+   "data": "规则 5：两特称前提不能得结论"
+  },
+  {
+   "obj": "ls:c:rule-r5",
+   "q": 786466,
+   "data": "两个特称前提无法覆盖中项的全部外延，不能推出结论。"
+  },
+  {
+   "obj": "ls:c:rule-r5",
+   "q": 786463,
+   "data": "ls:c:rule-r5"
+  },
+  {
+   "obj": "ls:c:rule-r5",
+   "q": "ls:q:rule-code",
+   "dataUInt": 16
+  },
+  {
+   "obj": "ls:c:rule-r6",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:rule-r6",
+   "q": 786464,
+   "data": "规则 6：前提特称则结论特称"
+  },
+  {
+   "obj": "ls:c:rule-r6",
+   "q": 786466,
+   "data": "结论不能超出前提的量化范围；前提有特称则结论必须特称。"
+  },
+  {
+   "obj": "ls:c:rule-r6",
+   "q": 786463,
+   "data": "ls:c:rule-r6"
+  },
+  {
+   "obj": "ls:c:rule-r6",
+   "q": "ls:q:rule-code",
+   "dataUInt": 32
+  },
+  {
+   "obj": "ls:c:fallacy-undistributed-middle",
+   "q": 786462,
+   "dataSI": "ls:type:fallacy-type"
+  },
+  {
+   "obj": "ls:c:fallacy-undistributed-middle",
+   "q": 786464,
+   "data": "中项不周延"
+  },
+  {
+   "obj": "ls:c:fallacy-undistributed-middle",
+   "q": 786466,
+   "data": "中项在两个前提中皆不周延（违反规则 1），如 AAA-2。"
+  },
+  {
+   "obj": "ls:c:fallacy-undistributed-middle",
+   "q": 786463,
+   "data": "ls:c:fallacy-undistributed-middle"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-major",
+   "q": 786462,
+   "dataSI": "ls:type:fallacy-type"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-major",
+   "q": 786464,
+   "data": "大项不当周延"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-major",
+   "q": 786466,
+   "data": "大项在前提不周延而在结论周延（违反规则 2）。"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-major",
+   "q": 786463,
+   "data": "ls:c:fallacy-illicit-major"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-minor",
+   "q": 786462,
+   "dataSI": "ls:type:fallacy-type"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-minor",
+   "q": 786464,
+   "data": "小项不当周延"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-minor",
+   "q": 786466,
+   "data": "小项在前提不周延而在结论周延（违反规则 2）。"
+  },
+  {
+   "obj": "ls:c:fallacy-illicit-minor",
+   "q": 786463,
+   "data": "ls:c:fallacy-illicit-minor"
+  },
+  {
+   "obj": "ls:c:fallacy-two-negative",
+   "q": 786462,
+   "dataSI": "ls:type:fallacy-type"
+  },
+  {
+   "obj": "ls:c:fallacy-two-negative",
+   "q": 786464,
+   "data": "两否定前提"
+  },
+  {
+   "obj": "ls:c:fallacy-two-negative",
+   "q": 786466,
+   "data": "两前提皆否定（违反规则 3）。"
+  },
+  {
+   "obj": "ls:c:fallacy-two-negative",
+   "q": 786463,
+   "data": "ls:c:fallacy-two-negative"
+  },
+  {
+   "obj": "ls:c:fallacy-two-particular",
+   "q": 786462,
+   "dataSI": "ls:type:fallacy-type"
+  },
+  {
+   "obj": "ls:c:fallacy-two-particular",
+   "q": 786464,
+   "data": "两特称前提"
+  },
+  {
+   "obj": "ls:c:fallacy-two-particular",
+   "q": 786466,
+   "data": "两前提皆特称（违反规则 5）。"
+  },
+  {
+   "obj": "ls:c:fallacy-two-particular",
+   "q": 786463,
+   "data": "ls:c:fallacy-two-particular"
+  },
+  {
+   "obj": "ls:c:fallacy-negative-conclusion",
+   "q": 786462,
+   "dataSI": "ls:type:fallacy-type"
+  },
+  {
+   "obj": "ls:c:fallacy-negative-conclusion",
+   "q": 786464,
+   "data": "否定结论而无否定前提"
+  },
+  {
+   "obj": "ls:c:fallacy-negative-conclusion",
+   "q": 786466,
+   "data": "结论否定但两前提皆肯定（违反规则 4）。"
+  },
+  {
+   "obj": "ls:c:fallacy-negative-conclusion",
+   "q": 786463,
+   "data": "ls:c:fallacy-negative-conclusion"
+  },
+  {
+   "obj": "ls:c:reduction-direct",
+   "q": 786462,
+   "dataSI": "ls:type:reduction-type"
+  },
+  {
+   "obj": "ls:c:reduction-direct",
+   "q": 786464,
+   "data": "直接证明"
+  },
+  {
+   "obj": "ls:c:reduction-direct",
+   "q": 786466,
+   "data": "经换位把待证式归约为第一格完全三段论（deiktikos）。"
+  },
+  {
+   "obj": "ls:c:reduction-direct",
+   "q": 786463,
+   "data": "ls:c:reduction-direct"
+  },
+  {
+   "obj": "ls:c:reduction-per-impossibile",
+   "q": 786462,
+   "dataSI": "ls:type:reduction-type"
+  },
+  {
+   "obj": "ls:c:reduction-per-impossibile",
+   "q": 786464,
+   "data": "归谬证明"
+  },
+  {
+   "obj": "ls:c:reduction-per-impossibile",
+   "q": 786466,
+   "data": "把结论的矛盾命题作第三前提，导出与前提冲突的不可能（dia to adunaton）。"
+  },
+  {
+   "obj": "ls:c:reduction-per-impossibile",
+   "q": 786463,
+   "data": "ls:c:reduction-per-impossibile"
+  },
+  {
+   "obj": "ls:c:conversion-step",
+   "q": 786462,
+   "dataSI": "ls:type:reduction-type"
+  },
+  {
+   "obj": "ls:c:conversion-step",
+   "q": 786464,
+   "data": "换位步骤"
+  },
+  {
+   "obj": "ls:c:conversion-step",
+   "q": 786466,
+   "data": "直接证明中的换位环节：E→E、I→I、A→I。"
+  },
+  {
+   "obj": "ls:c:conversion-step",
+   "q": 786463,
+   "data": "ls:c:conversion-step"
+  },
+  {
+   "obj": "ls:c:metatheorem-1",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:metatheorem-1",
+   "q": 786464,
+   "data": "元定理 1：无两否定前提的演绎"
+  },
+  {
+   "obj": "ls:c:metatheorem-1",
+   "q": 786466,
+   "data": "任何有效三段论不可能有两个否定前提。"
+  },
+  {
+   "obj": "ls:c:metatheorem-1",
+   "q": 786463,
+   "data": "ls:c:metatheorem-1"
+  },
+  {
+   "obj": "ls:c:metatheorem-1",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:metatheorem-2",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:metatheorem-2",
+   "q": 786464,
+   "data": "元定理 2：无两特称前提的演绎"
+  },
+  {
+   "obj": "ls:c:metatheorem-2",
+   "q": 786466,
+   "data": "任何有效三段论不可能有两个特称前提。"
+  },
+  {
+   "obj": "ls:c:metatheorem-2",
+   "q": 786463,
+   "data": "ls:c:metatheorem-2"
+  },
+  {
+   "obj": "ls:c:metatheorem-2",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:metatheorem-3",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:metatheorem-3",
+   "q": 786464,
+   "data": "元定理 3：肯定结论需两肯定前提"
+  },
+  {
+   "obj": "ls:c:metatheorem-3",
+   "q": 786466,
+   "data": "结论肯定则两前提皆肯定。"
+  },
+  {
+   "obj": "ls:c:metatheorem-3",
+   "q": 786463,
+   "data": "ls:c:metatheorem-3"
+  },
+  {
+   "obj": "ls:c:metatheorem-3",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:metatheorem-4",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:metatheorem-4",
+   "q": 786464,
+   "data": "元定理 4：否定结论需一否定前提"
+  },
+  {
+   "obj": "ls:c:metatheorem-4",
+   "q": 786466,
+   "data": "结论否定则前提之一否定。"
+  },
+  {
+   "obj": "ls:c:metatheorem-4",
+   "q": 786463,
+   "data": "ls:c:metatheorem-4"
+  },
+  {
+   "obj": "ls:c:metatheorem-4",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:metatheorem-5",
+   "q": 786462,
+   "dataSI": "ls:type:rule-type"
+  },
+  {
+   "obj": "ls:c:metatheorem-5",
+   "q": 786464,
+   "data": "元定理 5：全称结论需两全称前提"
+  },
+  {
+   "obj": "ls:c:metatheorem-5",
+   "q": 786466,
+   "data": "结论全称则两前提皆全称。"
+  },
+  {
+   "obj": "ls:c:metatheorem-5",
+   "q": 786463,
+   "data": "ls:c:metatheorem-5"
+  },
+  {
+   "obj": "ls:c:metatheorem-5",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:source-prior-analytics",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:source-prior-analytics",
+   "q": 786464,
+   "data": "来源：《前分析篇》I.4–6"
+  },
+  {
+   "obj": "ls:c:source-prior-analytics",
+   "q": 786466,
+   "data": "图与式、14 个原生有效式、归约证明的文本依据。"
+  },
+  {
+   "obj": "ls:c:source-prior-analytics",
+   "q": 786463,
+   "data": "ls:c:source-prior-analytics"
+  },
+  {
+   "obj": "ls:c:source-prior-analytics",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:source-sep",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:source-sep",
+   "q": 786464,
+   "data": "来源：SEP《Aristotle's Logic》§5"
+  },
+  {
+   "obj": "ls:c:source-sep",
+   "q": 786466,
+   "data": "图/式表、换位、归谬与 5 条元定理的现代整理。"
+  },
+  {
+   "obj": "ls:c:source-sep",
+   "q": 786463,
+   "data": "ls:c:source-sep"
+  },
+  {
+   "obj": "ls:c:source-sep",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  },
+  {
+   "obj": "ls:c:source-smith",
+   "q": 786462,
+   "dataSI": "ls:type:syllogism-type"
+  },
+  {
+   "obj": "ls:c:source-smith",
+   "q": 786464,
+   "data": "来源：Smith《Aristotle's Syllogistic》§3–5"
+  },
+  {
+   "obj": "ls:c:source-smith",
+   "q": 786466,
+   "data": "P/S/M 记法、256 候选、24 有效式清单。"
+  },
+  {
+   "obj": "ls:c:source-smith",
+   "q": 786463,
+   "data": "ls:c:source-smith"
+  },
+  {
+   "obj": "ls:c:source-smith",
+   "q": "ls:q:source-locator",
+   "dataXref": "65791 786452"
+  }
+ ]
+}

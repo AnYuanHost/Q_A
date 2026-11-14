@@ -25,11 +25,14 @@ def ensure_lib(spec):
     row = find_entry(lib['name'])
     if row:
         return row['id'], row['context']
-    ok, pay, err = epi.call('assist.kb.create', {
+    params = {
         'name': lib['name'],
         'folder': lib['folder'],
         'offset': lib['offset'],
-    }, verbose=False)
+    }
+    if lib.get('depends'):
+        params['depends'] = list(lib['depends'])
+    ok, pay, err = epi.call('assist.kb.create', params, verbose=False)
     assert ok, 'kb.create failed: %s' % err
     row = find_entry(lib['name'])
     assert row, 'lib not in kbase.list after create'

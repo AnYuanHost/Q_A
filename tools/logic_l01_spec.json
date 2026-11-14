@@ -1,0 +1,1704 @@
+{
+ "lib": {
+  "name": "词项逻辑知识库",
+  "folder": "..\\..\\KRS\\Logic_Term_KRS",
+  "offset": 3145728,
+  "depends": [
+   65791,
+   65913
+  ]
+ },
+ "objects": [
+  {
+   "id": "logic-type",
+   "name": "lt:type:logic-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "lt:type:quality-type"
+  },
+  {
+   "id": "term-type",
+   "name": "lt:type:term-type"
+  },
+  {
+   "id": "category-type",
+   "name": "lt:type:category-type"
+  },
+  {
+   "id": "predicable-type",
+   "name": "lt:type:predicable-type"
+  },
+  {
+   "id": "definition-type",
+   "name": "lt:type:definition-type"
+  },
+  {
+   "id": "is-a",
+   "name": "lt:q:is-a"
+  },
+  {
+   "id": "has-extension",
+   "name": "lt:q:has-extension"
+  },
+  {
+   "id": "has-intension",
+   "name": "lt:q:has-intension"
+  },
+  {
+   "id": "is-distributed-in",
+   "name": "lt:q:is-distributed-in"
+  },
+  {
+   "id": "genus-of",
+   "name": "lt:q:genus-of"
+  },
+  {
+   "id": "differentia-of",
+   "name": "lt:q:differentia-of"
+  },
+  {
+   "id": "defined-by",
+   "name": "lt:q:defined-by"
+  },
+  {
+   "id": "divided-into",
+   "name": "lt:q:divided-into"
+  },
+  {
+   "id": "predicated-as",
+   "name": "lt:q:predicated-as"
+  },
+  {
+   "id": "part-of-category",
+   "name": "lt:q:part-of-category"
+  },
+  {
+   "id": "associated-with",
+   "name": "lt:q:associated-with"
+  },
+  {
+   "id": "example",
+   "name": "lt:q:example"
+  },
+  {
+   "id": "greek-term",
+   "name": "lt:q:greek-term"
+  },
+  {
+   "id": "note",
+   "name": "lt:q:note"
+  },
+  {
+   "id": "term",
+   "name": "lt:c:term"
+  },
+  {
+   "id": "universal-term",
+   "name": "lt:c:universal-term"
+  },
+  {
+   "id": "individual-term",
+   "name": "lt:c:individual-term"
+  },
+  {
+   "id": "category",
+   "name": "lt:c:category"
+  },
+  {
+   "id": "cat-substance",
+   "name": "lt:c:cat-substance"
+  },
+  {
+   "id": "cat-quantity",
+   "name": "lt:c:cat-quantity"
+  },
+  {
+   "id": "cat-quality",
+   "name": "lt:c:cat-quality"
+  },
+  {
+   "id": "cat-relation",
+   "name": "lt:c:cat-relation"
+  },
+  {
+   "id": "cat-place",
+   "name": "lt:c:cat-place"
+  },
+  {
+   "id": "cat-time",
+   "name": "lt:c:cat-time"
+  },
+  {
+   "id": "cat-posture",
+   "name": "lt:c:cat-posture"
+  },
+  {
+   "id": "cat-having",
+   "name": "lt:c:cat-having"
+  },
+  {
+   "id": "cat-action",
+   "name": "lt:c:cat-action"
+  },
+  {
+   "id": "cat-affection",
+   "name": "lt:c:cat-affection"
+  },
+  {
+   "id": "predicable",
+   "name": "lt:c:predicable"
+  },
+  {
+   "id": "definition-predicable",
+   "name": "lt:c:definition-predicable"
+  },
+  {
+   "id": "genus",
+   "name": "lt:c:genus"
+  },
+  {
+   "id": "differentia",
+   "name": "lt:c:differentia"
+  },
+  {
+   "id": "property",
+   "name": "lt:c:property"
+  },
+  {
+   "id": "accident",
+   "name": "lt:c:accident"
+  },
+  {
+   "id": "extension",
+   "name": "lt:c:extension"
+  },
+  {
+   "id": "intension",
+   "name": "lt:c:intension"
+  },
+  {
+   "id": "distribution",
+   "name": "lt:c:distribution"
+  },
+  {
+   "id": "dist-rule-universal-subject",
+   "name": "lt:c:dist-rule-universal-subject"
+  },
+  {
+   "id": "dist-rule-negative-predicate",
+   "name": "lt:c:dist-rule-negative-predicate"
+  },
+  {
+   "id": "definition",
+   "name": "lt:c:definition"
+  },
+  {
+   "id": "definition-by-genus-differentia",
+   "name": "lt:c:definition-by-genus-differentia"
+  },
+  {
+   "id": "division",
+   "name": "lt:c:division"
+  },
+  {
+   "id": "dichotomy",
+   "name": "lt:c:dichotomy"
+  },
+  {
+   "id": "said-of",
+   "name": "lt:c:said-of"
+  },
+  {
+   "id": "in-subject",
+   "name": "lt:c:in-subject"
+  },
+  {
+   "id": "ex-socrates-human",
+   "name": "lt:c:ex-socrates-human"
+  },
+  {
+   "id": "ex-human-animal",
+   "name": "lt:c:ex-human-animal"
+  },
+  {
+   "id": "source-categories",
+   "name": "lt:c:source-categories"
+  },
+  {
+   "id": "source-topics",
+   "name": "lt:c:source-topics"
+  },
+  {
+   "id": "source-de-interpretation",
+   "name": "lt:c:source-de-interpretation"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "lt:type:logic-type",
+   "q": 786462,
+   "dataSI": "lt:type:logic-type"
+  },
+  {
+   "obj": "lt:type:logic-type",
+   "q": 786464,
+   "data": "逻辑类型"
+  },
+  {
+   "obj": "lt:type:logic-type",
+   "q": 786466,
+   "data": "逻辑知识库群的类型元类型：一切逻辑类型对象的归属类型。"
+  },
+  {
+   "obj": "lt:type:logic-type",
+   "q": 786463,
+   "data": "lt:type:logic-type"
+  },
+  {
+   "obj": "lt:type:quality-type",
+   "q": 786462,
+   "dataSI": "lt:type:logic-type"
+  },
+  {
+   "obj": "lt:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "lt:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "lt:type:quality-type",
+   "q": 786463,
+   "data": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:type:term-type",
+   "q": 786462,
+   "dataSI": "lt:type:logic-type"
+  },
+  {
+   "obj": "lt:type:term-type",
+   "q": 786464,
+   "data": "词项类型"
+  },
+  {
+   "obj": "lt:type:term-type",
+   "q": 786466,
+   "data": "词项相关对象的类型（词项、普遍词项、个体词项）。"
+  },
+  {
+   "obj": "lt:type:term-type",
+   "q": 786463,
+   "data": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:type:category-type",
+   "q": 786462,
+   "dataSI": "lt:type:logic-type"
+  },
+  {
+   "obj": "lt:type:category-type",
+   "q": 786464,
+   "data": "范畴类型"
+  },
+  {
+   "obj": "lt:type:category-type",
+   "q": 786466,
+   "data": "范畴与十范畴对象的类型（《范畴篇》第 4 章）。"
+  },
+  {
+   "obj": "lt:type:category-type",
+   "q": 786463,
+   "data": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:type:predicable-type",
+   "q": 786462,
+   "dataSI": "lt:type:logic-type"
+  },
+  {
+   "obj": "lt:type:predicable-type",
+   "q": 786464,
+   "data": "谓词类型"
+  },
+  {
+   "obj": "lt:type:predicable-type",
+   "q": 786466,
+   "data": "四谓词对象的类型：定义、属、种差、固有属性、偶性。"
+  },
+  {
+   "obj": "lt:type:predicable-type",
+   "q": 786463,
+   "data": "lt:type:predicable-type"
+  },
+  {
+   "obj": "lt:type:definition-type",
+   "q": 786462,
+   "dataSI": "lt:type:logic-type"
+  },
+  {
+   "obj": "lt:type:definition-type",
+   "q": 786464,
+   "data": "定义与划分类型"
+  },
+  {
+   "obj": "lt:type:definition-type",
+   "q": 786466,
+   "data": "定义、划分、二分法等构造方法的类型。"
+  },
+  {
+   "obj": "lt:type:definition-type",
+   "q": 786463,
+   "data": "lt:type:definition-type"
+  },
+  {
+   "obj": "lt:q:is-a",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:is-a",
+   "q": 786464,
+   "data": "属于"
+  },
+  {
+   "obj": "lt:q:is-a",
+   "q": 786466,
+   "data": "词项与范畴/属种之间的归类关系。"
+  },
+  {
+   "obj": "lt:q:is-a",
+   "q": 786463,
+   "data": "lt:q:is-a"
+  },
+  {
+   "obj": "lt:q:has-extension",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:has-extension",
+   "q": 786464,
+   "data": "外延为"
+  },
+  {
+   "obj": "lt:q:has-extension",
+   "q": 786466,
+   "data": "词项所适用的对象总体。"
+  },
+  {
+   "obj": "lt:q:has-extension",
+   "q": 786463,
+   "data": "lt:q:has-extension"
+  },
+  {
+   "obj": "lt:q:has-intension",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:has-intension",
+   "q": 786464,
+   "data": "内涵为"
+  },
+  {
+   "obj": "lt:q:has-intension",
+   "q": 786466,
+   "data": "词项所表达的性质或定义内容。"
+  },
+  {
+   "obj": "lt:q:has-intension",
+   "q": 786463,
+   "data": "lt:q:has-intension"
+  },
+  {
+   "obj": "lt:q:is-distributed-in",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:is-distributed-in",
+   "q": 786464,
+   "data": "在该命题中周延"
+  },
+  {
+   "obj": "lt:q:is-distributed-in",
+   "q": 786466,
+   "data": "词项在给定直言命题与位置上的周延性。"
+  },
+  {
+   "obj": "lt:q:is-distributed-in",
+   "q": 786463,
+   "data": "lt:q:is-distributed-in"
+  },
+  {
+   "obj": "lt:q:genus-of",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:genus-of",
+   "q": 786464,
+   "data": "为属"
+  },
+  {
+   "obj": "lt:q:genus-of",
+   "q": 786466,
+   "data": "上位词项关系。"
+  },
+  {
+   "obj": "lt:q:genus-of",
+   "q": 786463,
+   "data": "lt:q:genus-of"
+  },
+  {
+   "obj": "lt:q:differentia-of",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:differentia-of",
+   "q": 786464,
+   "data": "为种差"
+  },
+  {
+   "obj": "lt:q:differentia-of",
+   "q": 786466,
+   "data": "限定属以构成种的性质。"
+  },
+  {
+   "obj": "lt:q:differentia-of",
+   "q": 786463,
+   "data": "lt:q:differentia-of"
+  },
+  {
+   "obj": "lt:q:defined-by",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:defined-by",
+   "q": 786464,
+   "data": "被定义为"
+  },
+  {
+   "obj": "lt:q:defined-by",
+   "q": 786466,
+   "data": "定义项与被定义项的关系。"
+  },
+  {
+   "obj": "lt:q:defined-by",
+   "q": 786463,
+   "data": "lt:q:defined-by"
+  },
+  {
+   "obj": "lt:q:divided-into",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:divided-into",
+   "q": 786464,
+   "data": "划分为"
+  },
+  {
+   "obj": "lt:q:divided-into",
+   "q": 786466,
+   "data": "划分方法所分的子类。"
+  },
+  {
+   "obj": "lt:q:divided-into",
+   "q": 786463,
+   "data": "lt:q:divided-into"
+  },
+  {
+   "obj": "lt:q:predicated-as",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:predicated-as",
+   "q": 786464,
+   "data": "谓述方式"
+  },
+  {
+   "obj": "lt:q:predicated-as",
+   "q": 786466,
+   "data": "按四谓词划分的谓述方式。"
+  },
+  {
+   "obj": "lt:q:predicated-as",
+   "q": 786463,
+   "data": "lt:q:predicated-as"
+  },
+  {
+   "obj": "lt:q:part-of-category",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:part-of-category",
+   "q": 786464,
+   "data": "属于范畴"
+  },
+  {
+   "obj": "lt:q:part-of-category",
+   "q": 786466,
+   "data": "词项所属的范畴。"
+  },
+  {
+   "obj": "lt:q:part-of-category",
+   "q": 786463,
+   "data": "lt:q:part-of-category"
+  },
+  {
+   "obj": "lt:q:associated-with",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:associated-with",
+   "q": 786464,
+   "data": "关联于"
+  },
+  {
+   "obj": "lt:q:associated-with",
+   "q": 786466,
+   "data": "思想史/术语关联，不构成硬依赖。"
+  },
+  {
+   "obj": "lt:q:associated-with",
+   "q": 786463,
+   "data": "lt:q:associated-with"
+  },
+  {
+   "obj": "lt:q:example",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "lt:q:example",
+   "q": 786466,
+   "data": "典型实例。"
+  },
+  {
+   "obj": "lt:q:example",
+   "q": 786463,
+   "data": "lt:q:example"
+  },
+  {
+   "obj": "lt:q:greek-term",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:greek-term",
+   "q": 786464,
+   "data": "希腊术语"
+  },
+  {
+   "obj": "lt:q:greek-term",
+   "q": 786466,
+   "data": "亚里士多德原文术语。"
+  },
+  {
+   "obj": "lt:q:greek-term",
+   "q": 786463,
+   "data": "lt:q:greek-term"
+  },
+  {
+   "obj": "lt:q:note",
+   "q": 786462,
+   "dataSI": "lt:type:quality-type"
+  },
+  {
+   "obj": "lt:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "lt:q:note",
+   "q": 786466,
+   "data": "补充说明与解释学提示。"
+  },
+  {
+   "obj": "lt:q:note",
+   "q": 786463,
+   "data": "lt:q:note"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": 786464,
+   "data": "词项"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": 786466,
+   "data": "断言的主词或谓词（horos）。词项可以是个体（苏格拉底）或普遍（人、动物），但谓词只能是普遍词项——《前分析篇》I.1。"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": 786463,
+   "data": "lt:c:term"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": 786465,
+   "data": "Term"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": 786467,
+   "data": "horos"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": "lt:q:greek-term",
+   "data": "horos"
+  },
+  {
+   "obj": "lt:c:term",
+   "q": "lt:q:note",
+   "data": "谓词只能是普遍词项；个体词项不能作真正谓词。"
+  },
+  {
+   "obj": "lt:c:universal-term",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:universal-term",
+   "q": 786464,
+   "data": "普遍词项"
+  },
+  {
+   "obj": "lt:c:universal-term",
+   "q": 786466,
+   "data": "能充当谓词的词项，指示普遍物（katholou，\"就整体而言\"）。"
+  },
+  {
+   "obj": "lt:c:universal-term",
+   "q": 786463,
+   "data": "lt:c:universal-term"
+  },
+  {
+   "obj": "lt:c:universal-term",
+   "q": 786465,
+   "data": "Universal term"
+  },
+  {
+   "obj": "lt:c:universal-term",
+   "q": 786467,
+   "data": "katholou"
+  },
+  {
+   "obj": "lt:c:individual-term",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:individual-term",
+   "q": 786464,
+   "data": "个体词项"
+  },
+  {
+   "obj": "lt:c:individual-term",
+   "q": 786466,
+   "data": "指示个体物的词项（如\"苏格拉底\"），不能充当真正的谓词。"
+  },
+  {
+   "obj": "lt:c:individual-term",
+   "q": 786463,
+   "data": "lt:c:individual-term"
+  },
+  {
+   "obj": "lt:c:individual-term",
+   "q": 786465,
+   "data": "Individual term"
+  },
+  {
+   "obj": "lt:c:individual-term",
+   "q": 786467,
+   "data": "kath' hekaston"
+  },
+  {
+   "obj": "lt:c:category",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:category",
+   "q": 786464,
+   "data": "范畴"
+  },
+  {
+   "obj": "lt:c:category",
+   "q": 786466,
+   "data": "存在的最一般分类，共十类（《范畴篇》第 4 章）；范畴约束了什么能被述说。"
+  },
+  {
+   "obj": "lt:c:category",
+   "q": 786463,
+   "data": "lt:c:category"
+  },
+  {
+   "obj": "lt:c:category",
+   "q": 786465,
+   "data": "Category"
+  },
+  {
+   "obj": "lt:c:category",
+   "q": 786467,
+   "data": "kategoria"
+  },
+  {
+   "obj": "lt:c:cat-substance",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-substance",
+   "q": 786464,
+   "data": "实体"
+  },
+  {
+   "obj": "lt:c:cat-substance",
+   "q": 786466,
+   "data": "十范畴之一：这是什么（人、马）。其他范畴皆依存于实体。"
+  },
+  {
+   "obj": "lt:c:cat-substance",
+   "q": 786463,
+   "data": "lt:c:cat-substance"
+  },
+  {
+   "obj": "lt:c:cat-substance",
+   "q": 786465,
+   "data": "Substance"
+  },
+  {
+   "obj": "lt:c:cat-substance",
+   "q": 786467,
+   "data": "ousia"
+  },
+  {
+   "obj": "lt:c:cat-quantity",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-quantity",
+   "q": 786464,
+   "data": "数量"
+  },
+  {
+   "obj": "lt:c:cat-quantity",
+   "q": 786466,
+   "data": "十范畴之一：多大、多少（两尺长、三个）。"
+  },
+  {
+   "obj": "lt:c:cat-quantity",
+   "q": 786463,
+   "data": "lt:c:cat-quantity"
+  },
+  {
+   "obj": "lt:c:cat-quantity",
+   "q": 786465,
+   "data": "Quantity"
+  },
+  {
+   "obj": "lt:c:cat-quantity",
+   "q": 786467,
+   "data": "poson"
+  },
+  {
+   "obj": "lt:c:cat-quality",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-quality",
+   "q": 786464,
+   "data": "性质"
+  },
+  {
+   "obj": "lt:c:cat-quality",
+   "q": 786466,
+   "data": "十范畴之一：何种（白的、通文法的）。"
+  },
+  {
+   "obj": "lt:c:cat-quality",
+   "q": 786463,
+   "data": "lt:c:cat-quality"
+  },
+  {
+   "obj": "lt:c:cat-quality",
+   "q": 786465,
+   "data": "Quality"
+  },
+  {
+   "obj": "lt:c:cat-quality",
+   "q": 786467,
+   "data": "poion"
+  },
+  {
+   "obj": "lt:c:cat-relation",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-relation",
+   "q": 786464,
+   "data": "关系"
+  },
+  {
+   "obj": "lt:c:cat-relation",
+   "q": 786466,
+   "data": "十范畴之一：相对于什么（一倍、较大）。"
+  },
+  {
+   "obj": "lt:c:cat-relation",
+   "q": 786463,
+   "data": "lt:c:cat-relation"
+  },
+  {
+   "obj": "lt:c:cat-relation",
+   "q": 786465,
+   "data": "Relation"
+  },
+  {
+   "obj": "lt:c:cat-relation",
+   "q": 786467,
+   "data": "pros ti"
+  },
+  {
+   "obj": "lt:c:cat-place",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-place",
+   "q": 786464,
+   "data": "地点"
+  },
+  {
+   "obj": "lt:c:cat-place",
+   "q": 786466,
+   "data": "十范畴之一：在哪里（在市场上）。"
+  },
+  {
+   "obj": "lt:c:cat-place",
+   "q": 786463,
+   "data": "lt:c:cat-place"
+  },
+  {
+   "obj": "lt:c:cat-place",
+   "q": 786465,
+   "data": "Place"
+  },
+  {
+   "obj": "lt:c:cat-place",
+   "q": 786467,
+   "data": "pou"
+  },
+  {
+   "obj": "lt:c:cat-time",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-time",
+   "q": 786464,
+   "data": "时间"
+  },
+  {
+   "obj": "lt:c:cat-time",
+   "q": 786466,
+   "data": "十范畴之一：何时（昨天、去年）。"
+  },
+  {
+   "obj": "lt:c:cat-time",
+   "q": 786463,
+   "data": "lt:c:cat-time"
+  },
+  {
+   "obj": "lt:c:cat-time",
+   "q": 786465,
+   "data": "Time"
+  },
+  {
+   "obj": "lt:c:cat-time",
+   "q": 786467,
+   "data": "pote"
+  },
+  {
+   "obj": "lt:c:cat-posture",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-posture",
+   "q": 786464,
+   "data": "姿态"
+  },
+  {
+   "obj": "lt:c:cat-posture",
+   "q": 786466,
+   "data": "十范畴之一：处于何种姿势（躺着、坐着）。"
+  },
+  {
+   "obj": "lt:c:cat-posture",
+   "q": 786463,
+   "data": "lt:c:cat-posture"
+  },
+  {
+   "obj": "lt:c:cat-posture",
+   "q": 786465,
+   "data": "Posture"
+  },
+  {
+   "obj": "lt:c:cat-posture",
+   "q": 786467,
+   "data": "keisthai"
+  },
+  {
+   "obj": "lt:c:cat-having",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-having",
+   "q": 786464,
+   "data": "所有"
+  },
+  {
+   "obj": "lt:c:cat-having",
+   "q": 786466,
+   "data": "十范畴之一：拥有什么（穿鞋、持剑）。"
+  },
+  {
+   "obj": "lt:c:cat-having",
+   "q": 786463,
+   "data": "lt:c:cat-having"
+  },
+  {
+   "obj": "lt:c:cat-having",
+   "q": 786465,
+   "data": "Having"
+  },
+  {
+   "obj": "lt:c:cat-having",
+   "q": 786467,
+   "data": "echein"
+  },
+  {
+   "obj": "lt:c:cat-action",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-action",
+   "q": 786464,
+   "data": "动作"
+  },
+  {
+   "obj": "lt:c:cat-action",
+   "q": 786466,
+   "data": "十范畴之一：做什么（切、烧）。"
+  },
+  {
+   "obj": "lt:c:cat-action",
+   "q": 786463,
+   "data": "lt:c:cat-action"
+  },
+  {
+   "obj": "lt:c:cat-action",
+   "q": 786465,
+   "data": "Action"
+  },
+  {
+   "obj": "lt:c:cat-action",
+   "q": 786467,
+   "data": "poiein"
+  },
+  {
+   "obj": "lt:c:cat-affection",
+   "q": 786462,
+   "dataSI": "lt:type:category-type"
+  },
+  {
+   "obj": "lt:c:cat-affection",
+   "q": 786464,
+   "data": "承受"
+  },
+  {
+   "obj": "lt:c:cat-affection",
+   "q": 786466,
+   "data": "十范畴之一：遭受什么（被切、被烧）。"
+  },
+  {
+   "obj": "lt:c:cat-affection",
+   "q": 786463,
+   "data": "lt:c:cat-affection"
+  },
+  {
+   "obj": "lt:c:cat-affection",
+   "q": 786465,
+   "data": "Affection"
+  },
+  {
+   "obj": "lt:c:cat-affection",
+   "q": 786467,
+   "data": "paschein"
+  },
+  {
+   "obj": "lt:c:predicable",
+   "q": 786462,
+   "dataSI": "lt:type:predicable-type"
+  },
+  {
+   "obj": "lt:c:predicable",
+   "q": 786464,
+   "data": "四谓词"
+  },
+  {
+   "obj": "lt:c:predicable",
+   "q": 786466,
+   "data": "谓述一个主词的四种方式：定义、属、种差、固有属性、偶性（《论题篇》I.4–5、I.8）。"
+  },
+  {
+   "obj": "lt:c:predicable",
+   "q": 786463,
+   "data": "lt:c:predicable"
+  },
+  {
+   "obj": "lt:c:predicable",
+   "q": 786465,
+   "data": "Predicable"
+  },
+  {
+   "obj": "lt:c:predicable",
+   "q": 786467,
+   "data": "predicabilia"
+  },
+  {
+   "obj": "lt:c:definition-predicable",
+   "q": 786462,
+   "dataSI": "lt:type:predicable-type"
+  },
+  {
+   "obj": "lt:c:definition-predicable",
+   "q": 786464,
+   "data": "定义（谓述）"
+  },
+  {
+   "obj": "lt:c:definition-predicable",
+   "q": 786466,
+   "data": "四谓词之一：说出事物本质的短语，等价于属加种差。"
+  },
+  {
+   "obj": "lt:c:definition-predicable",
+   "q": 786463,
+   "data": "lt:c:definition-predicable"
+  },
+  {
+   "obj": "lt:c:definition-predicable",
+   "q": 786465,
+   "data": "Definition (predicable)"
+  },
+  {
+   "obj": "lt:c:definition-predicable",
+   "q": 786467,
+   "data": "horismos"
+  },
+  {
+   "obj": "lt:c:definition-predicable",
+   "q": "lt:q:is-a",
+   "dataSI": "lt:c:predicable"
+  },
+  {
+   "obj": "lt:c:genus",
+   "q": 786462,
+   "dataSI": "lt:type:predicable-type"
+  },
+  {
+   "obj": "lt:c:genus",
+   "q": 786464,
+   "data": "属"
+  },
+  {
+   "obj": "lt:c:genus",
+   "q": 786466,
+   "data": "四谓词之一：在\"是什么\"上述说多个不同种的普遍者（动物之于人、马）。"
+  },
+  {
+   "obj": "lt:c:genus",
+   "q": 786463,
+   "data": "lt:c:genus"
+  },
+  {
+   "obj": "lt:c:genus",
+   "q": 786465,
+   "data": "Genus"
+  },
+  {
+   "obj": "lt:c:genus",
+   "q": 786467,
+   "data": "genos"
+  },
+  {
+   "obj": "lt:c:genus",
+   "q": "lt:q:is-a",
+   "dataSI": "lt:c:predicable"
+  },
+  {
+   "obj": "lt:c:differentia",
+   "q": 786462,
+   "dataSI": "lt:type:predicable-type"
+  },
+  {
+   "obj": "lt:c:differentia",
+   "q": 786464,
+   "data": "种差"
+  },
+  {
+   "obj": "lt:c:differentia",
+   "q": 786466,
+   "data": "四谓词之一：在\"何种\"上把种从同属其他种区分开的性质（理性之于人）。"
+  },
+  {
+   "obj": "lt:c:differentia",
+   "q": 786463,
+   "data": "lt:c:differentia"
+  },
+  {
+   "obj": "lt:c:differentia",
+   "q": 786465,
+   "data": "Differentia"
+  },
+  {
+   "obj": "lt:c:differentia",
+   "q": 786467,
+   "data": "diaphora"
+  },
+  {
+   "obj": "lt:c:differentia",
+   "q": "lt:q:is-a",
+   "dataSI": "lt:c:predicable"
+  },
+  {
+   "obj": "lt:c:property",
+   "q": 786462,
+   "dataSI": "lt:type:predicable-type"
+  },
+  {
+   "obj": "lt:c:property",
+   "q": 786464,
+   "data": "固有属性"
+  },
+  {
+   "obj": "lt:c:property",
+   "q": 786466,
+   "data": "四谓词之一：不属于本质但为该种独有并可换位谓述的性质（能学习文法之于人）。"
+  },
+  {
+   "obj": "lt:c:property",
+   "q": 786463,
+   "data": "lt:c:property"
+  },
+  {
+   "obj": "lt:c:property",
+   "q": 786465,
+   "data": "Property"
+  },
+  {
+   "obj": "lt:c:property",
+   "q": 786467,
+   "data": "idion"
+  },
+  {
+   "obj": "lt:c:property",
+   "q": "lt:q:is-a",
+   "dataSI": "lt:c:predicable"
+  },
+  {
+   "obj": "lt:c:accident",
+   "q": 786462,
+   "dataSI": "lt:type:predicable-type"
+  },
+  {
+   "obj": "lt:c:accident",
+   "q": 786464,
+   "data": "偶性"
+  },
+  {
+   "obj": "lt:c:accident",
+   "q": 786466,
+   "data": "四谓词之一：既可属于也可不属于同一主体的性质（坐着之于人）。"
+  },
+  {
+   "obj": "lt:c:accident",
+   "q": 786463,
+   "data": "lt:c:accident"
+  },
+  {
+   "obj": "lt:c:accident",
+   "q": 786465,
+   "data": "Accident"
+  },
+  {
+   "obj": "lt:c:accident",
+   "q": 786467,
+   "data": "sumbebekos"
+  },
+  {
+   "obj": "lt:c:accident",
+   "q": "lt:q:is-a",
+   "dataSI": "lt:c:predicable"
+  },
+  {
+   "obj": "lt:c:extension",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:extension",
+   "q": 786464,
+   "data": "外延"
+  },
+  {
+   "obj": "lt:c:extension",
+   "q": 786466,
+   "data": "词项所适用的对象总体；外延决定全称/特称命题的真值条件。"
+  },
+  {
+   "obj": "lt:c:extension",
+   "q": 786463,
+   "data": "lt:c:extension"
+  },
+  {
+   "obj": "lt:c:extension",
+   "q": 786465,
+   "data": "Extension"
+  },
+  {
+   "obj": "lt:c:intension",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:intension",
+   "q": 786464,
+   "data": "内涵"
+  },
+  {
+   "obj": "lt:c:intension",
+   "q": 786466,
+   "data": "词项表达的性质内容；属加种差定义即以外延与内涵的对应构造。"
+  },
+  {
+   "obj": "lt:c:intension",
+   "q": 786463,
+   "data": "lt:c:intension"
+  },
+  {
+   "obj": "lt:c:intension",
+   "q": 786465,
+   "data": "Intension"
+  },
+  {
+   "obj": "lt:c:distribution",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:distribution",
+   "q": 786464,
+   "data": "周延"
+  },
+  {
+   "obj": "lt:c:distribution",
+   "q": 786466,
+   "data": "词项在命题中是否指称其全部外延。全称命题主词周延、否定命题谓词周延；周延性是三段论有效性判定的核心量。"
+  },
+  {
+   "obj": "lt:c:distribution",
+   "q": 786463,
+   "data": "lt:c:distribution"
+  },
+  {
+   "obj": "lt:c:distribution",
+   "q": 786465,
+   "data": "Distribution"
+  },
+  {
+   "obj": "lt:c:distribution",
+   "q": "lt:q:note",
+   "data": "A 主词周延；E 主谓皆周延；I 皆不周延；O 谓词周延。"
+  },
+  {
+   "obj": "lt:c:dist-rule-universal-subject",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:dist-rule-universal-subject",
+   "q": 786464,
+   "data": "周延规则：全称主词"
+  },
+  {
+   "obj": "lt:c:dist-rule-universal-subject",
+   "q": 786466,
+   "data": "全称命题（A/E）的主词周延——该命题对整个外延作出断言。"
+  },
+  {
+   "obj": "lt:c:dist-rule-universal-subject",
+   "q": 786463,
+   "data": "lt:c:dist-rule-universal-subject"
+  },
+  {
+   "obj": "lt:c:dist-rule-universal-subject",
+   "q": 786465,
+   "data": "Distribution rule: universal subject"
+  },
+  {
+   "obj": "lt:c:dist-rule-negative-predicate",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:dist-rule-negative-predicate",
+   "q": 786464,
+   "data": "周延规则：否定谓词"
+  },
+  {
+   "obj": "lt:c:dist-rule-negative-predicate",
+   "q": 786466,
+   "data": "否定命题（E/O）的谓词周延——否定把整个谓词外延排除在外。"
+  },
+  {
+   "obj": "lt:c:dist-rule-negative-predicate",
+   "q": 786463,
+   "data": "lt:c:dist-rule-negative-predicate"
+  },
+  {
+   "obj": "lt:c:dist-rule-negative-predicate",
+   "q": 786465,
+   "data": "Distribution rule: negative predicate"
+  },
+  {
+   "obj": "lt:c:definition",
+   "q": 786462,
+   "dataSI": "lt:type:definition-type"
+  },
+  {
+   "obj": "lt:c:definition",
+   "q": 786464,
+   "data": "定义"
+  },
+  {
+   "obj": "lt:c:definition",
+   "q": 786466,
+   "data": "以属加种差说出事物本质的陈述；既是四谓词之一，也是一种知识构造方法。"
+  },
+  {
+   "obj": "lt:c:definition",
+   "q": 786463,
+   "data": "lt:c:definition"
+  },
+  {
+   "obj": "lt:c:definition",
+   "q": 786465,
+   "data": "Definition"
+  },
+  {
+   "obj": "lt:c:definition",
+   "q": 786467,
+   "data": "horismos"
+  },
+  {
+   "obj": "lt:c:definition-by-genus-differentia",
+   "q": 786462,
+   "dataSI": "lt:type:definition-type"
+  },
+  {
+   "obj": "lt:c:definition-by-genus-differentia",
+   "q": 786464,
+   "data": "属加种差定义法"
+  },
+  {
+   "obj": "lt:c:definition-by-genus-differentia",
+   "q": 786466,
+   "data": "把被定义项放入属、再以种差限定，得到等价于本质的短语。"
+  },
+  {
+   "obj": "lt:c:definition-by-genus-differentia",
+   "q": 786463,
+   "data": "lt:c:definition-by-genus-differentia"
+  },
+  {
+   "obj": "lt:c:definition-by-genus-differentia",
+   "q": 786465,
+   "data": "Definition by genus and differentia"
+  },
+  {
+   "obj": "lt:c:definition-by-genus-differentia",
+   "q": "lt:q:defined-by",
+   "dataSI": "lt:c:genus"
+  },
+  {
+   "obj": "lt:c:definition-by-genus-differentia",
+   "q": "lt:q:associated-with",
+   "dataSI": "lt:c:differentia"
+  },
+  {
+   "obj": "lt:c:division",
+   "q": 786462,
+   "dataSI": "lt:type:definition-type"
+  },
+  {
+   "obj": "lt:c:division",
+   "q": 786464,
+   "data": "划分"
+  },
+  {
+   "obj": "lt:c:division",
+   "q": 786466,
+   "data": "按单一标准把属分为若干种；划分与定义互为补充（《后分析篇》II.13）。"
+  },
+  {
+   "obj": "lt:c:division",
+   "q": 786463,
+   "data": "lt:c:division"
+  },
+  {
+   "obj": "lt:c:division",
+   "q": 786465,
+   "data": "Division"
+  },
+  {
+   "obj": "lt:c:division",
+   "q": 786467,
+   "data": "diairesis"
+  },
+  {
+   "obj": "lt:c:dichotomy",
+   "q": 786462,
+   "dataSI": "lt:type:definition-type"
+  },
+  {
+   "obj": "lt:c:dichotomy",
+   "q": 786464,
+   "data": "二分法"
+  },
+  {
+   "obj": "lt:c:dichotomy",
+   "q": 786466,
+   "data": "划分的特例：按有无某性质把属分为两支，逐层下分直至不可分。"
+  },
+  {
+   "obj": "lt:c:dichotomy",
+   "q": 786463,
+   "data": "lt:c:dichotomy"
+  },
+  {
+   "obj": "lt:c:dichotomy",
+   "q": 786465,
+   "data": "Dichotomous division"
+  },
+  {
+   "obj": "lt:c:said-of",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:said-of",
+   "q": 786464,
+   "data": "述说主体"
+  },
+  {
+   "obj": "lt:c:said-of",
+   "q": 786466,
+   "data": "《范畴篇》第 2 章的述说关系：普遍者述说主体（人述说苏格拉底）。"
+  },
+  {
+   "obj": "lt:c:said-of",
+   "q": 786463,
+   "data": "lt:c:said-of"
+  },
+  {
+   "obj": "lt:c:said-of",
+   "q": 786465,
+   "data": "Said of a subject"
+  },
+  {
+   "obj": "lt:c:said-of",
+   "q": 786467,
+   "data": "kath' hypokeimenou"
+  },
+  {
+   "obj": "lt:c:in-subject",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:in-subject",
+   "q": 786464,
+   "data": "在主体中"
+  },
+  {
+   "obj": "lt:c:in-subject",
+   "q": 786466,
+   "data": "《范畴篇》第 2 章：不存在于主体中而不可分离者（知识在灵魂中）。"
+  },
+  {
+   "obj": "lt:c:in-subject",
+   "q": 786463,
+   "data": "lt:c:in-subject"
+  },
+  {
+   "obj": "lt:c:in-subject",
+   "q": 786465,
+   "data": "In a subject"
+  },
+  {
+   "obj": "lt:c:in-subject",
+   "q": 786467,
+   "data": "en hypokeimenoi"
+  },
+  {
+   "obj": "lt:c:ex-socrates-human",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:ex-socrates-human",
+   "q": 786464,
+   "data": "例：苏格拉底是人"
+  },
+  {
+   "obj": "lt:c:ex-socrates-human",
+   "q": 786466,
+   "data": "个体词项作主词、普遍词项作谓词的典型单称断言。"
+  },
+  {
+   "obj": "lt:c:ex-socrates-human",
+   "q": 786463,
+   "data": "lt:c:ex-socrates-human"
+  },
+  {
+   "obj": "lt:c:ex-socrates-human",
+   "q": "lt:q:example",
+   "data": "苏格拉底是人（个体 + 普遍谓词）"
+  },
+  {
+   "obj": "lt:c:ex-human-animal",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:ex-human-animal",
+   "q": 786464,
+   "data": "例：人是动物"
+  },
+  {
+   "obj": "lt:c:ex-human-animal",
+   "q": 786466,
+   "data": "属（动物）述说种（人）的典型全称断言，构成属加种差定义的属项。"
+  },
+  {
+   "obj": "lt:c:ex-human-animal",
+   "q": 786463,
+   "data": "lt:c:ex-human-animal"
+  },
+  {
+   "obj": "lt:c:ex-human-animal",
+   "q": "lt:q:example",
+   "data": "人是动物（种 + 属）"
+  },
+  {
+   "obj": "lt:c:source-categories",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:source-categories",
+   "q": 786464,
+   "data": "来源：《范畴篇》1–4"
+  },
+  {
+   "obj": "lt:c:source-categories",
+   "q": 786466,
+   "data": "十范畴与述说/在主体中关系的文本依据。"
+  },
+  {
+   "obj": "lt:c:source-categories",
+   "q": 786463,
+   "data": "lt:c:source-categories"
+  },
+  {
+   "obj": "lt:c:source-categories",
+   "q": "lt:q:is-a",
+   "dataSI": "lt:c:category"
+  },
+  {
+   "obj": "lt:c:source-topics",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:source-topics",
+   "q": 786464,
+   "data": "来源：《论题篇》I.4–5、I.8"
+  },
+  {
+   "obj": "lt:c:source-topics",
+   "q": 786466,
+   "data": "四谓词体系及其与范畴交叉的文本依据。"
+  },
+  {
+   "obj": "lt:c:source-topics",
+   "q": 786463,
+   "data": "lt:c:source-topics"
+  },
+  {
+   "obj": "lt:c:source-topics",
+   "q": "lt:q:is-a",
+   "dataSI": "lt:c:predicable"
+  },
+  {
+   "obj": "lt:c:source-de-interpretation",
+   "q": 786462,
+   "dataSI": "lt:type:term-type"
+  },
+  {
+   "obj": "lt:c:source-de-interpretation",
+   "q": 786464,
+   "data": "来源：《解释篇》6–7"
+  },
+  {
+   "obj": "lt:c:source-de-interpretation",
+   "q": 786466,
+   "data": "肯定/否定与矛盾关系的文本依据。"
+  },
+  {
+   "obj": "lt:c:source-de-interpretation",
+   "q": 786463,
+   "data": "lt:c:source-de-interpretation"
+  }
+ ]
+}

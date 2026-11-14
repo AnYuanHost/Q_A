@@ -1,12 +1,13 @@
 ﻿# Q_A Service package builder
-# Usage: powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 [-OutDir dist]
-param([string]$OutDir = "dist", [string]$PkgName = "Q_A_Service",
+# Usage: powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 -Ver W4.39 [-OutDir dist]
+param([string]$OutDir = "dist", [Parameter(Mandatory=$true)][string]$Ver,
       [switch]$Major, [switch]$Confirm)
 # 版本规则（.devin/rules/packaging.md）：
 #   小版本 = 日常迭代打包，dist/ 内仅保留最新 3 个；
 #   大版本 = 仅显式要求并核验后，-Major -Confirm，输出到 dist/history/，不自动清理。
 if ($Major -and -not $Confirm) { throw 'Major package requires -Confirm after user verification' }
 if ($Major) { $OutDir = "$OutDir\history" }
+$PkgName = "Q_A_Service_$Ver"
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Pkg  = Join-Path $Root "$OutDir\$PkgName"
@@ -54,10 +55,47 @@ Write-Host "== Launch scripts =="
 $ScriptDir = "$Pkg\scripts"; New-Item -ItemType Directory -Force -Path $ScriptDir | Out-Null
 @'
 # stop-all: kill EVERY Q_A instance, not just the one this package started.
-# A stray web server left on 3789 makes the next server auto-scan to a wrong
-# port and the browser keeps showing the old page - so we kill by pid file,
-# by node.exe server.js command line, and by port listener (3789-3809).
+# Notes from the field:
+#  - Stop-Process can fail SILENTLY on detached/foreign-session processes;
+#    every kill goes through Stop-QAProcess: verify death, taskkill fallback.
+#  - Messages MUST use Write-Host: callers suppress the function's output
+#    stream (| Out-Null) to discard the bool return, which would also eat
+#    Write-Output messages - the old script looked "successful but silent".
+#  - The web server's sandbox keepalive respawns Service_Base daemons every
+#    ~10s; if any server survives, daemons come back after this script exits.
+#    So: kill servers FIRST, then daemons; post-sweep runs ONLY when a server
+#    was actually seen (a dead keepalive cannot respawn anything).
+#  - netstat -ano is used for listener scans: Get-NetTCPConnection snapshots
+#    the whole system table and takes seconds per call on busy machines.
+function Stop-QAProcess([int]$procId, [string]$why) {
+    if (-not $procId) { return $true }
+    if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { return $true }
+    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 300
+    if (Get-Process -Id $procId -ErrorAction SilentlyContinue) {
+        & taskkill /F /T /PID $procId 2>&1 | Out-Null
+        Start-Sleep -Milliseconds 300
+    }
+    if (Get-Process -Id $procId -ErrorAction SilentlyContinue) {
+        Write-Host "[stop-all] WARNING: could not kill pid $procId ($why) - try an elevated shell."
+        return $false
+    }
+    Write-Host "[stop-all] killed $why pid $procId."
+    return $true
+}
+# Fast listener scan: netstat parses the Q_A port range (3789-3809) in <1s.
+function Get-QAListeners() {
+    netstat -ano 2>$null | ForEach-Object {
+        if ($_ -match '\s+TCP\s+\S+:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$') {
+            $pt = [int]$Matches[1]
+            if ($pt -ge 3789 -and $pt -le 3809) {
+                [pscustomobject]@{ Port = $pt; Pid = [int]$Matches[2] }
+            }
+        }
+    }
+}
 $wpid = 0
+$serverSeen = $false
 $webMsg = 'Web server: no pid file (already stopped or never started via scripts)'
 try {
     $pf = [System.IO.Path]::GetFullPath("$PSScriptRoot\..\webapp\app\data\server-pid.txt")
@@ -65,7 +103,8 @@ try {
         $wpid = [int]([System.IO.File]::ReadAllText($pf).Trim())
         $p = Get-Process -Id $wpid -ErrorAction SilentlyContinue
         if ($p -and $p.ProcessName -eq 'node') {
-            Stop-Process -Id $wpid -Force
+            $serverSeen = $true
+            Stop-QAProcess $wpid 'web server' | Out-Null
             $webMsg = "Web server stopped (pid $wpid)."
         } else { $webMsg = "Web server pid $wpid not alive (stale pid file)." }
         [System.IO.File]::Delete($pf)
@@ -74,33 +113,55 @@ try {
 # Stray Q_A web servers (dev tree, older dist packages, manual node runs).
 try {
     Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'server[\\/]server\.js' } |
+        Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'server[\/]server\.js' } |
         ForEach-Object {
-            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
-            Write-Output "[stop-all] killed stray web server node pid $($_.ProcessId)."
+            $serverSeen = $true
+            Stop-QAProcess ([int]$_.ProcessId) 'stray web server' | Out-Null
         }
 } catch { }
-# Kill whatever still LISTENs on the Q_A port range - frees the port for sure
-# even if the process is not node or was started detached.
-foreach ($port in 3789..3809) {
-    try {
-        Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.OwningProcess } | Sort-Object -Unique |
-            ForEach-Object {
-                Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue
-                Write-Output "[stop-all] freed port $port (killed pid $_)."
-            }
-    } catch { }
+# Leftover "cmd /k start-*.cmd" windows: stop-all kills the daemons but the
+# cmd /k host windows stay open, locking x64\Release / webapp\app dirs.
+try {
+    Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match 'start-kernel\.cmd|start-web\.cmd' } |
+        ForEach-Object { Stop-QAProcess ([int]$_.ProcessId) 'start window' | Out-Null }
+} catch { }
+# Kill whatever still LISTENs on the Q_A port range - universal catch for
+# servers started in ways the cmdline match above cannot see (npm, pm2, ...).
+try {
+    Get-QAListeners | ForEach-Object { $_.Pid } | Sort-Object -Unique | ForEach-Object {
+        $serverSeen = $true
+        Stop-QAProcess ([int]$_) 'listener on Q_A port' | Out-Null
+    }
+} catch { }
+# Kernel daemons: retry loop + taskkill fallback when Stop-Process fails.
+$svcGone = $false
+for ($i = 0; $i -lt 5 -and -not $svcGone; $i++) {
+    Get-Process -Name Service_Base -ErrorAction SilentlyContinue |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 800
+    if (Get-Process -Name Service_Base -ErrorAction SilentlyContinue) {
+        & taskkill /F /T /IM Service_Base.exe 2>&1 | Out-Null
+        Start-Sleep -Milliseconds 500
+    }
+    $svcGone = -not (Get-Process -Name Service_Base -ErrorAction SilentlyContinue)
 }
-Get-Process -Name Service_Base -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Milliseconds 800
-if (Get-Process -Name Service_Base -ErrorAction SilentlyContinue) {
+# Post-sweep: a respawn can only come from a keepalive tick that was already
+# in flight when its server died - it lands within ~1s of the spawn call.
+# Sweep once after 4s, but ONLY when a server existed (no server = no
+# keepalive = nothing to wait for; this keeps clean-run stops fast).
+if ($svcGone -and $serverSeen) {
+    Start-Sleep -Seconds 4
+    Get-Process -Name Service_Base -ErrorAction SilentlyContinue | ForEach-Object {
+        Stop-QAProcess ([int]$_.Id) 'respawned kernel daemon' | Out-Null
+    }
+    $svcGone = -not (Get-Process -Name Service_Base -ErrorAction SilentlyContinue)
+}
+if (-not $svcGone) {
     Write-Output '[stop-all] WARNING: Service_Base.exe still running - check task manager.'
 } else { Write-Output 'Kernel service stopped.' }
 $busy = @()
-foreach ($port in 3789..3809) {
-    if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { $busy += $port }
-}
+try { $busy = @(Get-QAListeners | ForEach-Object { $_.Port } | Sort-Object -Unique) } catch { }
 if ($busy) {
     Write-Output "[stop-all] WARNING: ports still listening: $($busy -join ', ') - web server will fail to bind."
 } elseif ($wpid -and (Get-Process -Id $wpid -ErrorAction SilentlyContinue)) {
