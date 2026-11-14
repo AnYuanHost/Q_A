@@ -75,9 +75,13 @@ def main():
             print('  step%d ok=%s err=%s' % (i + 1, ok, err))
             break
         q = p.get('qflow') or {}
-        nodes = q.get('nodes') or []
-        edges = q.get('edges') or []
         chains = q.get('chains') or []
+        # 链式流图把存活节点放在 chains[] 内，顶层 nodes/edges 为空序
+        nodes = list(q.get('nodes') or [])
+        edges = list(q.get('edges') or [])
+        for ch in chains:
+            nodes += (ch.get('nodes') or [])
+            edges += (ch.get('edges') or [])
         vs = p.get('vars') or []
         nulls = sum(1 for n in nodes if not isinstance(n, dict))
         sig = '%d/%d/%d' % (len(chains), len(nodes), len(edges))

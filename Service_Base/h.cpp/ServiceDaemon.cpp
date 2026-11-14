@@ -3934,9 +3934,19 @@ extern void SvcSandboxAllotBusyClear();
 							// 归档后补扩 ISID 末端：归档对象按 <SI>.txt 落盘，但库 ISID
 							// 末端仍停在归档前，重启/换实例后不可达。用 kb.obj Op=5
 							// 复用已成熟的 CoreKRSIsidExtendEnd + merged 快照落盘。
+							// EntryForArchive：优先用显式 entry 参数（按文件夹 basename
+							// 反查在新建库上常失败得到 0，见 [ISE] entry=0）。
 							unsigned int EntryForArchive = 0;
 							if (AOk && EndSI != 0) {
-								EntryForArchive = SvcWsFolderToEntry(LI.Folder);
+								{
+									Element RePrmE;
+									SvcField(Req, "params", RePrmE);
+									EntryForArchive = SvcWsUIntParam(RePrmE, "entry", 0);
+									ReleaseElementFunction(EmptyElement, RePrmE);
+								}
+								if (!EntryForArchive) {
+									EntryForArchive = SvcWsFolderToEntry(LI.Folder);
+								}
 								fprintf(stderr, "[ISE] entry=%u end=%u folder=%s\n",
 									EntryForArchive, EndSI, LI.Folder.c_str());
 								fflush(stderr);
