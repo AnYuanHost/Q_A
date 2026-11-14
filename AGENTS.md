@@ -9309,3 +9309,45 @@ elevated shell.` + `ports still listening: 3789 - web server will fail to bind.`
 + HTTP 200）→ `stop-all`（全清）→ **再 `start-all` 端口能重新绑定（HTTP 200）**；
 空跑 2s、连停幂等、15s 无重生。W4.66 已打包，W4.64/W4.65 的 `scripts/stop-all.ps1`
 已同步为修复版。
+
+## 期四十八：知识库分离审计（依赖服务知识库）——阶段一
+
+### 判定前提
+`.lan` 里的 `ServicePack/ServiceFormSubmit/ServiceOrderItem/ServiceRespond/
+ServiceRouteDomain/ServiceGateMark/ServiceInspectQFlow` 等是**引擎内建映射**
+（`SvcPMapTable`，`ServiceEngine.cpp`），**不构成依赖服务知识库**。
+只有名称命中**服务知识库(65623)已归档方案**（`ServicePing/ServiceEcho/
+ServiceShutdown/ServiceDefault/ServicePost/ServiceInspireLoop/SvcLoopPost`）才算。
+
+### 标准（`Doc/项目资料/知识库分离标准与规程.md`）
+- **通用**：三层 L1基础/L2交互/L3执行；触发判据 C1职责混杂、C2变更频率、
+  C3依赖方向、C4复用边界；禁止拆分 N1纯L1、N2单一服务库、N3 poster、N4小库；
+  7 步规程（盘层→定界→建库→迁脚本→连依赖→补契约→验证）。
+- **服务分离特殊**：S1 服务执行归位；S2 三层归位表（L1留原库、L2/L3迁服务库）；
+  S3 依赖单向（主库→服务库）；**S4 投递—捕获契约**（主库 `Untractable` 投递
+  任务键 → 服务库注册同名键捕获 → 自举构建配 SLM；须固定**任务键名/输入槽名/
+  输出槽名**三项）；S5 缺失即失败（服务库未安装时主库必须卡在投递点）。
+
+### 审计结果（51 库）
+仅 `Calc_KRS` 有 L3：`CalculatorStart` + `CalcResultForm`（`CalcCompute` 是 L1）；
+`认识论概念知识库` 存有同方案错位副本；其余全 L1；**全库 L2 为 0**（大型任务
+尚未采用投递—捕获）。
+
+### 已完成的分离（阶段一）
+- 建 **`Calc_Service_KRS` 计算器前后端服务知识库**：entry **66175**，ctx **53**，
+  offset `0x340000`，`depends=[66139, 65623]`；L3 归档 32 文件。
+- **dbg 沙盒挂接**：`SvcArchiveAttachBlock` 的 `NewLibs[][2]` 加入
+  `{66175, 0x340000}` 并排首位；**改内核后必须同步沙盒 exe 副本**
+  （`前端网页/app/data/sandbox/{dbg,script}/x64/Release/Service_Base.exe`）。
+  验证 `[NLB] attach 66175 -> 1`。
+- `ws.sol.archive` 增显式 `entry` 参数（新建库上按文件夹反查恒为 0 → `[ISE] entry=0`）。
+- **系统调试区投递 `CalculatorStart` 端到端通过**：31 节点 / 30 边 / 48 变量。
+
+### 未完成（下轮）
+从 `Calc_KRS` 摘除 L3。**本轮曾误删**：三个归档根是**连续档案槽**
+`917544/917545/917546`（base+40/+41/+42），我误按「每根占 16 槽」删
+`range(root,root+16)`，把夹在中间的 `CalcCompute` 一起删掉；已用
+`_krs_bak/Calc_merged_before_sep.txt` 完整回滚（`LOST=0`，三方案全在）。
+**红线**：删归档前必须 ① `ws.sol.list` 取真实 archiveSI 列表 ② 备份 merged.txt
+③ 记 `git cat-file -s HEAD:<path>` 基线 ④ 删后立刻核对保留方案仍在。
+**不要假定归档根间隔为 16**。

@@ -905,3 +905,50 @@ MathInit / Calc / 新建库上随机报 `kb_obj_failed`，`[OPAV] kbobj code=0xE
   - 幂等：空跑 `stop-all` 2s 返回；连停两次不报错；15s 后无重生。
 - **教训**：看到「could not kill … try an elevated shell」不要照单全收——先确认
   pid 身份与 cmdline，再看是**匹配漏了**还是**终止手段不够**，两者都修才不复发。
+
+## 案例：知识库分离审计——「依赖服务知识库」的判定与服务库分离（期四十八）
+
+- **最易踩的坑：两类 `Service*` 必须分清**
+  `.lan` 里出现的 `ServicePack / ServiceFormSubmit / ServiceFormReceipt /
+  ServiceOrderItem / ServiceRespond / ServiceResponseMake / ServiceRouteDomain /
+  ServiceGateMark / ServiceInspectQFlow ...` **不是服务知识库提供的映射**，而是
+  引擎内建（`SvcPMapTable`，`Service_Base/h.cpp/ServiceEngine.cpp`），任何脚本都能用，
+  等同 `CopyElement`。只有「名称命中服务知识库(entry 65623)已归档方案」才算
+  **依赖服务知识库**（`ServicePing/ServiceEcho/ServiceShutdown/ServiceDefault/
+  ServicePost/ServiceInspireLoop/SvcLoopPost`）。
+  不先分清这一点，会把「用了表单提交」误判成「依赖服务库」，结论全错。
+- **分层判定手法**（`tools/sep_audit.py`）：解析 `.lan` **第二块（后置图）**，
+  取节点映射名与状态词：
+  - 含 `ServiceFormSubmit`+`ServiceFormReceipt` 或 `ServiceRoute*` → **L3 执行**
+  - 含 `Untractable` 但无上述链 → **L2 交互**（等待外部）
+  - 其余 → **L1 基础**
+- **实测结论**：51 库中只有 `Calc_KRS` 的 2 个方案是 L3
+  （`CalculatorStart`/`CalcResultForm`），`CalcCompute` 是 L1；
+  `认识论概念知识库` 存有同方案的**错位副本**（引用 917520 等 Calc 段 SI）；
+  **全库 L2 为 0**——说明现有大型任务尚未采用「投递—捕获」模式。
+- **分离执行的两个硬点**：
+  1. **dbg 沙盒的档案挂接是硬编码列表**（`SvcArchiveAttachBlock` 里
+     `NewLibs[][2]`）。新服务库不加进这个列表，其方案在 dbg 沙盒里**永远不被挂接**，
+     投递的任务键就仍指向旧库副本。加完要**同步沙盒的 exe 副本**
+     （`前端网页/app/data/sandbox/{dbg,script}/x64/Release/Service_Base.exe`，
+     否则跑的还是旧二进制）。验证看 `[NLB] attach <entry> -> 1`。
+  2. **同名方案并存时后挂接者覆盖先挂接者**：把服务库排到列表首位**不够**
+     （实测 `task.list` 仍返回旧 SI 917544）。必须真正从原库摘除。
+- **致命教训：归档对象不是等距 16 槽**。
+  我按「每个归档根占 16 槽」的假设删 `range(root, root+16)`，
+  实际 `Calc_KRS` 的三个归档根是**连续档案槽** `917544 / 917545 / 917546`
+  （base+40/+41/+42），于是把夹在中间的 `CalcCompute` 一起删了。
+  **正确做法**：先用 `ws.sol.list {context}` 拿到**每个方案的真实 archiveSI 列表**，
+  再只删「该方案自己的那一组」（每组 = 根 + 其伴随对象，跨度**从相邻根的差值推断**，
+  不要假定 16）。删除前必须：
+  - `cp merged.txt _krs_bak/<lib>_merged_before_sep.txt`
+  - 记下 `git cat-file -s HEAD:<path>` 作为基线
+  - 删后立即 `ws.sol.list` 核对**保留下来的方案仍在**
+- **恢复配方**：`cp _krs_bak/..._before_sep.txt KRS/<lib>/merged.txt` → 重启 daemon
+  → `ws.sol.list` 核对三个方案全部回归 → 比对字节数与 HEAD 一致。
+  本轮靠此完整回滚（`LOST=0`，`CalculatorStart/CalcCompute/CalcResultForm` 全在）。
+- **`ws.sol.archive` 的 entry 参数**：按文件夹 basename 反查登记项在**新建库**上
+  恒返回 0（`[ISE] entry=0`），导致 `isidExtend` 不生效、归档返回
+  `archive_unreachable`。已给该 op 加显式 `entry` 参数（优先用参数，回退反查）。
+  另：`archive_unreachable` **不代表归档不可用**——`SolutionArchiveReadFromFolder`
+  直接读 `<SI>.txt` 文件，不经语境，重启后 `ws.sol.list` 仍能看到归档。
