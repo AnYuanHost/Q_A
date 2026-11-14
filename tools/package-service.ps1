@@ -77,7 +77,27 @@ function Stop-QAProcess([int]$procId, [string]$why) {
         Start-Sleep -Milliseconds 300
     }
     if (Get-Process -Id $procId -ErrorAction SilentlyContinue) {
-        Write-Host "[stop-all] WARNING: could not kill pid $procId ($why) - try an elevated shell."
+        # 最后手段：用 Win32_TerminateProcess 直杀（对 Stop-Process 因权限/
+        # 句柄受限失败的进程常常有效），并等待一次完整 GC 周期。
+        try {
+            $w = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
+            if ($w) { Invoke-CimMethod -InputObject $w -MethodName Terminate -Arguments @{ Reason = 0 } -ErrorAction SilentlyContinue | Out-Null }
+        } catch { }
+        Start-Sleep -Milliseconds 500
+    }
+    if (Get-Process -Id $procId -ErrorAction SilentlyContinue) {
+        # 失败时打印可诊断信息：进程名/会话/父进程/命令行，而不是只让人去开管理员 shell
+        $d = ''
+        try {
+            $c = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
+            if ($c) {
+                $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+                $owner = ''
+                try { $owner = (Invoke-CimMethod -InputObject $c -MethodName GetOwner -ErrorAction SilentlyContinue).User } catch { }
+                $d = " name=$($c.Name) ppid=$($c.ParentProcessId) owner=$owner me=$me"
+            }
+        } catch { }
+        Write-Host "[stop-all] WARNING: could not kill pid $procId ($why)$d"
         return $false
     }
     Write-Host "[stop-all] killed $why pid $procId."
@@ -111,9 +131,22 @@ try {
     }
 } catch { $webMsg = "Web server stop error: $_" }
 # Stray Q_A web servers (dev tree, older dist packages, manual node runs).
+# 匹配「路径形态」的 server\server.js 与「裸调用」的 node server.js——
+# start-web.cmd 里是 `node server\server.js`，手工/脚本起常是 `node server.js`。
+# 注意 .NET 正则的 [\/] 只等于 `/`（`\/` 就是转义的 `/`），必须写 [\\/]
+# 才能同时覆盖 Windows 反斜杠——旧写法把两类真实进程全漏掉。
+$listenerPids = @()
+try { $listenerPids = @(Get-QAListeners | ForEach-Object { $_.Pid } | Sort-Object -Unique) } catch { }
 try {
     Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
-        Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'server[\/]server\.js' } |
+        Where-Object {
+            if ($_.ProcessId -eq $PID) { return $false }
+            $cl = [string]$_.CommandLine
+            if ($cl -match 'server[\\/]server\.js') { return $true }
+            # 裸 server.js：只在「确实监听 Q_A 端口」时才认，避免误杀别的项目
+            if ($cl -match '(^|[\s"])server\.js(\s|"|$)') { return ($listenerPids -contains [int]$_.ProcessId) }
+            return $false
+        } |
         ForEach-Object {
             $serverSeen = $true
             Stop-QAProcess ([int]$_.ProcessId) 'stray web server' | Out-Null

@@ -9278,3 +9278,34 @@ Logic_Syllogism），**不能用 `kb.obj.remove` 删**（会触发快照收缩�
 `archive_unreachable`/`SvcWsFolderToEntry`/`isidExtend` 等改动；已用
 `/tmp/patch_*.py` 按序重放恢复并重新构建（新 exe 内 `[ARC]`/`[ISE]`/`[KGC]` 指纹齐全）。
 **教训**：大文件改动优先用精确 `edit`（带唯一 old_string），不要用「按索引切片删除」。
+
+## 期四十七：stop-all 杀不掉 web server（端口无法重新绑定）
+
+**报告现象**：`stop-all` 打印 `could not kill pid <N> (listener on Q_A port) - try an
+elevated shell.` + `ports still listening: 3789 - web server will fail to bind.`，
+之后 `start-all` 绑不上端口。
+
+**真凶**：`node server.js`（裸起的 web server，父进程 bash）——不是 Q_A 的
+`start-web.cmd` 拉的（那个是 `node server\server.js`）。
+
+**两个叠加缺陷**（均在 `tools/package-service.ps1`）：
+
+1. **正则写错**：`'server[\/]server\.js'` —— .NET 正则字符类里 `\/` 就是 `/`，
+   所以 **`[\/]` 只等于 `/`**，Windows 反斜杠路径与裸 `server.js` 全部漏掉。
+   必须写 `server[\/]server\.js`。验证：`'node server\server.js' -match
+   'server[\/]server\.js'` → True。
+2. **兜底不兜**：listener 扫描抓到 pid 后，`Stop-QAProcess` 只试
+   `Stop-Process` + `taskkill` 就放弃；实测这两步偶发同时失败（当前 shell 是
+   elevated，**不是权限问题**，别被提示语带偏）。
+
+**修复**：
+- 匹配加 `[\/]`；另加**裸 `server.js` 分支**，但仅在「该 pid 确实监听
+  3789-3809」时才认，避免误杀其他 node 项目；
+- `Stop-QAProcess` 增加最后手段 `Invoke-CimMethod -MethodName Terminate`；
+- 失败时打印 `name/ppid/owner/me` 供诊断，而非只提示开管理员 shell。
+
+**验证（双环境）**：造裸 `node server.js` 占用 3789 → `stop-all` 成功杀
+（`killed stray web server pid N`，`3789=0 node=0`）；`start-all`（监听 + 3 daemon
++ HTTP 200）→ `stop-all`（全清）→ **再 `start-all` 端口能重新绑定（HTTP 200）**；
+空跑 2s、连停幂等、15s 无重生。W4.66 已打包，W4.64/W4.65 的 `scripts/stop-all.ps1`
+已同步为修复版。

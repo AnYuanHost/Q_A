@@ -865,3 +865,43 @@ MathInit / Calc / 新建库上随机报 `kb_obj_failed`，`[OPAV] kbobj code=0xE
 - **工具**：`tools/kb_depend_audit.py`（判定 + `--apply` 写连接信息）、
   `tools/kb_depend_verify.py`（判定↔读回一致性校验）、
   `tools/kernel_depend_types.py`（建两个类型对象）。
+
+## 案例：stop-all 杀不掉 web server（`could not kill pid ... listener on Q_A port`）
+
+- **症状**：`stop-all` 打印
+  `WARNING: could not kill pid <N> (listener on Q_A port) - try an elevated shell.`，
+  随后 `ports still listening: 3789 - web server will fail to bind.`，
+  导致再次 `start-all` 时 web server 绑不上端口。
+- **第一件事：先查那个 pid 是谁**（不要直接按提示去开管理员 shell）：
+  ```powershell
+  Get-CimInstance Win32_Process -Filter 'ProcessId=<N>' | Select ProcessId,ParentProcessId,Name,CommandLine
+  ```
+  本轮真凶是 **`node server.js`**（手工/脚本裸起的 web server，父进程是 bash）。
+  这类进程有两个特征让旧脚本完全失明：
+  1. **cmdline 是裸 `server.js`**，不含 `server\server.js`；
+  2. 启动脚本/手工方式常带**反斜杠路径**。
+- **根因（两个叠加）**：
+  1. **正则写错**：`'server[\/]server\.js'` —— .NET 正则里字符类的 `\/` 就是转义的
+     `/`，**`[\/]` 只等于 `/`**，所以 `server\server.js`（Windows 反斜杠）和
+     `node server.js`（裸）**全都不匹配**。必须写 `[\/]`。
+     验证配方：`'node server\server.js' -match 'server[\/]server\.js'` → True；
+     用旧写法 → False。
+  2. **兜底没兜住**：listener 扫描虽然抓到了 pid，但 `Stop-QAProcess` 只试
+     `Stop-Process` + `taskkill` 两步就放弃；某些时刻这两步都会静默失败
+     （本次实测同一条命令在另一时刻又能成功——属偶发，不是权限问题，
+     当前 shell 是 elevated，拷问权限会走错方向）。
+- **修复**（`tools/package-service.ps1`，唯一真相源，改完重新打包分发）：
+  1. 匹配改 `server[\/]server\.js`；
+     另加**裸 `server.js` 分支**——但只在「该 pid 确实监听 Q_A 端口(3789-3809)」
+     时才认（`$listenerPids -contains $pid`），避免误杀别的 node 项目。
+  2. `Stop-QAProcess` 增加**最后手段** `Invoke-CimMethod -MethodName Terminate`
+     （Win32_TerminateProcess，对 Stop-Process 失败的进程常有效）。
+  3. 失败时打印可诊断信息 `name/ppid/owner/me`，而不是只让人去开管理员 shell。
+- **验证（双环境）**：
+  - 造场景：`cd 前端网页/app/server && node server.js`（裸形态）→ 确认 3789 被它占用；
+  - `stop-all` → `[stop-all] killed stray web server pid <N>.`，`3789=0 node=0`；
+  - 完整循环：`start-all`（3789 监听 + 3 daemon + HTTP 200）→ `stop-all`
+    （全清，无残留）→ **再 `start-all`（端口能重新绑定，HTTP 200）**；
+  - 幂等：空跑 `stop-all` 2s 返回；连停两次不报错；15s 后无重生。
+- **教训**：看到「could not kill … try an elevated shell」不要照单全收——先确认
+  pid 身份与 cmdline，再看是**匹配漏了**还是**终止手段不够**，两者都修才不复发。
