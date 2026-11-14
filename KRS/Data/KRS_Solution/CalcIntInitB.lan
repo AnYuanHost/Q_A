@@ -1,0 +1,37 @@
+{
+	CalcIntInitB
+	( InitSource )
+	InitResult
+	Pending
+}
+{
+	ServiceOrderItem
+	( Engine One )
+	EESEle
+	Tractable
+
+	IntFromStream
+	( InitSource )
+	NumVal
+	TraUntractable
+
+	ConstantLoginUInt
+	( DefCtxSI InitKeyS NumVal EESEle )
+	RegOk
+	TraUntractable
+
+	CopyElement
+	NumVal
+	OperandB
+	TraUntractable
+
+	CopyElement
+	NumVal
+	InitResult
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKCalcIntInitB )
+	SemRelCalcIntInitB
+	TraUntractable
+}

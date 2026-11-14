@@ -1,0 +1,17 @@
+{
+	CalcIntEmpty
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	CalcResultError
+	( Engine )
+	PostRE
+	Untractable
+
+	BootstrapSemRelease
+	( Engine SemKCalcIntEmpty )
+	SemRelCalcIntEmpty
+	TraUntractable
+}

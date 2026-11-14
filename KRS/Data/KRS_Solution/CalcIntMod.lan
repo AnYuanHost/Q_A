@@ -1,0 +1,32 @@
+{
+	CalcIntMod
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	IntIsZero
+	( OperandB )
+	BIsZero
+	Tractable
+
+	ServiceNot
+	( BIsZero )
+	BNotZero
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine BNotZero BodyKeyS )
+	PostB
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine BIsZero EmptyKeyS )
+	PostE
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKCalcIntMod )
+	SemRelCalcIntMod
+	TraUntractable
+}

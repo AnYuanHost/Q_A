@@ -1,0 +1,22 @@
+{
+	CalcIntDivBody
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	TwoIntDiv
+	( OperandA OperandB )
+	OperandResult
+	Tractable
+
+	CalcResultForm
+	( Engine )
+	PostR
+	Untractable
+
+	BootstrapSemRelease
+	( Engine SemKCalcIntDivBody )
+	SemRelCalcIntDivBody
+	TraUntractable
+}

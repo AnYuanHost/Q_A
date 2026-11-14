@@ -1,0 +1,22 @@
+{
+	CalcIntModBody
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	IntMod
+	( OperandA OperandB )
+	OperandResult
+	Tractable
+
+	CalcResultForm
+	( Engine )
+	PostR
+	Untractable
+
+	BootstrapSemRelease
+	( Engine SemKCalcIntModBody )
+	SemRelCalcIntModBody
+	TraUntractable
+}

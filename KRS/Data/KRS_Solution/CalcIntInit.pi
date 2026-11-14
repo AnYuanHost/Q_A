@@ -1,0 +1,13 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+One SuperIndex 164174 Unlimited Common
+DefCtxSI SuperIndex 65280 Unlimited Common
+InitKeyS String CalcInitIntA Unlimited Common
+InitSource SuperIndex 917520 Unlimited Common
+InitResult String InitResultA Unlimited Login
+NumVal String NumValA Unlimited Login
+RegOk String RegOkA Unlimited Login
+EESEle String EESEleA Unlimited Login
+OperandA String OperandA Unlimited Login
+SemKCalcIntInit String CalcIntInit Unlimited Common
+SemRelCalcIntInit String SemRelCalcIntInit Unlimited Login
