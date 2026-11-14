@@ -5,43 +5,15 @@
 	Pending
 }
 {
-	CopyElement
-	( InitKeyS )
-	InitResult
+	CalcPostKeyedTask
+	( Engine OpInS )
+	PostOk
 	Tractable
-
-	CopyElement
-	( InitKeySB )
-	InitResultB
-	TraUntractable
-
-	CopyElement
-	( ResultKeyS )
-	OperandResult
-	TraUntractable
-
-	CopyElement
-	AInS
-	InitSource
-	TraUntractable
-
-	CopyElement
-	BInS
-	InitSourceB
-	TraUntractable
-
-	MathUIntInit
-	( InitSource )
-	PostI1
-	Untractable
-
 
 	BootstrapSemRelease
 	( Engine SemKCalcCompute )
 	SemRelCalcCompute
 	TraUntractable
-
-
 
 	CopyElement
 	DoneS

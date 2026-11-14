@@ -36,10 +36,4 @@
 	SemRelMathUIntInitB
 	TraUntractable
 
-
-
-	MathUIntAdd
-	( OperandA OperandB )
-	PostNextB
-	Untractable
 }

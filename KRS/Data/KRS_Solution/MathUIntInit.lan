@@ -36,10 +36,4 @@
 	SemRelMathUIntInit
 	TraUntractable
 
-
-
-	MathUIntInitB
-	( InitSourceB )
-	PostNextA
-	Untractable
 }

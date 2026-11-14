@@ -10,7 +10,7 @@
 	WaitOk
 	Tractable
 
-	CalcUIntStr
+	CalcIntStr
 	( OperandResult )
 	ResStr
 	TraUntractable

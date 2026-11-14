@@ -16,10 +16,4 @@
 	SemRelMathUIntAdd
 	TraUntractable
 
-
-
-	CalcResultForm
-	( Engine )
-	PostR
-	Untractable
 }

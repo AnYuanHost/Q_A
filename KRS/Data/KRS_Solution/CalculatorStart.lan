@@ -117,33 +117,28 @@
 
 	ServiceOrderItem
 	( Parsed Zero )
-	AStr
+	AOutS
 	TraUntractable
 
 	ServiceOrderItem
 	( Parsed One )
-	OpKeyS
+	OpOutS
 	TraUntractable
 
 	ServiceOrderItem
 	( Parsed Two )
-	BStr
-	TraUntractable
-
-	CopyElement
-	AStr
-	AOutS
-	TraUntractable
-
-	CopyElement
-	BStr
 	BOutS
 	TraUntractable
 
-	CopyElement
-	OpKeyS
-	OpOutS
-	TraUntractable
+	CalcIntInit
+	( AOutS )
+	PostI1
+	Untractable
+
+	CalcIntInitB
+	( BOutS )
+	PostI2
+	Untractable
 
 	CalcCompute
 	( AOutS BOutS OpOutS )

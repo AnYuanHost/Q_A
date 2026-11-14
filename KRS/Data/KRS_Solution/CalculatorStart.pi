@@ -40,3 +40,9 @@ PostOk String PostOk Unlimited Login
 CalcDone String CalcDone Unlimited Login
 SemKCalculatorStart String CalculatorStart Unlimited Common
 SemRelCalculatorStart String SemRelCalculatorStart Unlimited Login
+OperandA String OperandA Unlimited Login
+OperandB String OperandB Unlimited Login
+PostI1 String PostI1 Unlimited Login
+PostI2 String PostI2 Unlimited Login
+PostAdd String PostAdd Unlimited Login
+PostR String PostR Unlimited Login
