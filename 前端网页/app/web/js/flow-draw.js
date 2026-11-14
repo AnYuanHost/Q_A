@@ -27,6 +27,14 @@
     done: '已完成',
   };
 
+  /** #rrggbb -> rgba 字符串（挂起家族卡片做蓝色系底色填充） */
+  function hexA(hex, a) {
+    const m = /^#([0-9a-fA-F]{6})$/.exec(hex || '');
+    if (!m) return 'rgba(90,110,140,' + a + ')';
+    const v = parseInt(m[1], 16);
+    return 'rgba(' + (v >> 16 & 255) + ',' + (v >> 8 & 255) + ',' + (v & 255) + ',' + a + ')';
+  }
+
   /** 每 canvas 的视图状态（缩放/平移/布局缓存） */
   const VIEWS = new WeakMap();
 
@@ -61,8 +69,10 @@
     return node.stateText || STATE_TEXT[stateKey(node.state)] || node.state || '';
   }
 
-  /** 世界坐标布局：lr=从左到右按层成列；否则上到下 */
-  function layout(g, lr) {
+  /** 世界坐标布局：dir='lr' 从左到右按层成列；'tb' 链模式纵向主轴
+   * （链向下展开、派生链向右展开）；否则通用上到下 */
+  function layout(g, dir) {
+    const lr = dir === 'lr', tb = dir === 'tb';
     const pos = new Map();
     const nodeById = new Map();
     let maxW = 110;
@@ -81,16 +91,80 @@
         }
         return d;
       });
+      // 锚点列定位：gr.anchor 为启发它的父链占位节点 id——
+      // 子带从该占位所在列正下方展开（派生=在占位处向下展开），
+      // 无锚信息时回退按派生深度右缩进。
+      const anchorCol = (gr) => {
+        if (gr.anchor == null || gr.parent == null) return -1;
+        const pg = g.graphs[gr.parent];
+        if (!pg || !pg.layers) return -1;
+        for (let li = 0; li < pg.layers.length; li++) {
+          if (pg.layers[li].indexOf(gr.anchor) >= 0) return li;
+        }
+        return -1;
+      };
+      const x0Of = new Array(g.graphs.length).fill(null);
       let cursorY = 40;
       g.graphs.forEach((gr, gi) => {
         let maxCol = 0;
-        const x0 = padX + depthOf[gi] * indent;
+        const col = anchorCol(gr);
+        const x0 = (col >= 0 && x0Of[gr.parent] != null)
+          ? x0Of[gr.parent] + col * gapX
+          : padX + depthOf[gi] * indent;
+        x0Of[gi] = x0;
         gr.layers.forEach((ids, li) => {
           maxCol = Math.max(maxCol, ids.length);
           const x = x0 + li * gapX;
           ids.forEach((id, i) => pos.set(id, { x, y: cursorY + i * gapY }));
         });
         cursorY += maxCol * gapY + 30;
+      });
+    } else if (tb) {
+      // 链模式·纵向主轴：层=行（链向下展开），层内节点横排；
+      // 各链带按追加顺序向右排（派生=向右衍生新链带）。
+      const padY = 40, gapY = 84, gapX = 46;
+      const indent = 48; // 无锚信息时按派生深度的纵向错位
+      const depthOf = g.graphs.map((gr, i) => {
+        let d = 0, p = gr.parent;
+        const seen = new Set([i]);
+        while (p != null && p >= 0 && p < g.graphs.length && !seen.has(p)) {
+          d++; seen.add(p); p = g.graphs[p].parent;
+        }
+        return d;
+      });
+      // 锚点行定位：gr.anchor 为启发它的父链占位节点 id——
+      // 子带从该占位所在行向右展开（子链头与占位同行）。
+      const anchorRow = (gr) => {
+        if (gr.anchor == null || gr.parent == null) return -1;
+        const pg = g.graphs[gr.parent];
+        if (!pg || !pg.layers) return -1;
+        for (let li = 0; li < pg.layers.length; li++) {
+          if (pg.layers[li].indexOf(gr.anchor) >= 0) return li;
+        }
+        return -1;
+      };
+      const y0Of = new Array(g.graphs.length).fill(null);
+      let cursorX = 40;
+      g.graphs.forEach((gr, gi) => {
+        const row = anchorRow(gr);
+        const y0 = (row >= 0 && y0Of[gr.parent] != null)
+          ? y0Of[gr.parent] + row * gapY
+          : padY + depthOf[gi] * indent;
+        y0Of[gi] = y0;
+        let bandW = 0;
+        gr.layers.forEach((ids, li) => {
+          const y = y0 + li * gapY;
+          // 并行层横排：左对齐，卡宽自适应累计、相邻卡留 gapX 缝。
+          let x = cursorX;
+          ids.forEach((id) => {
+            const w = nodeSize(nodeById.get(id)).w;
+            x += w / 2;
+            pos.set(id, { x, y });
+            x += w / 2 + gapX;
+          });
+          bandW = Math.max(bandW, x - gapX - cursorX);
+        });
+        cursorX += Math.max(bandW, 110) + 40;
       });
     } else {
       const padY = 30, gapY = 58, gapX = 40;
@@ -155,7 +229,7 @@
     ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.tx, dpr * view.ty);
 
     const g = view.g, pos = view.pos, nodeById = view.nodeById;
-    const lr = view.lr;
+    const lr = view.lr, tb = view.tb;
     const highlightId = view.highlightId;
     const highlightIds = view.highlightIds;
 
@@ -173,23 +247,110 @@
       const ah2 = na ? nodeSize(na).h / 2 : 20;
       const bh2 = nb ? nodeSize(nb).h / 2 : 20;
       if (rep && lr) {
-        // 父链首节点底缘中点 → 垂直下至子链入口水平线 → 水平向右入其左缘。
-        // 右缩进布局保证水平段恒向右；箭头指向子链起始节点。
+        // 父链启发占位底缘中点 → 垂直下落至子链头节点。
+        // 锚点布局使子带起于占位所在列：水平段近似为零，箭头指入
+        // 子链头顶缘/左缘，直观呈现「在占位处向下展开」。
         const ex = b.x - bw2, ey = b.y;
         ctx.strokeStyle = 'rgba(180,122,255,0.6)';
         ctx.setLineDash([6, 4]);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y + ah2);
+        if (Math.abs(b.x - a.x) < 4) {
+          // 同列：直落子链头顶缘中点
+          ctx.lineTo(b.x, b.y - bh2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y - bh2 + 1);
+          ctx.lineTo(b.x - 3.6, b.y - bh2 - 7);
+          ctx.lineTo(b.x + 3.6, b.y - bh2 - 7);
+          ctx.closePath();
+        } else {
+          ctx.lineTo(a.x, ey);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.moveTo(ex + 1, ey);
+          ctx.lineTo(ex - 7, ey - 3.6);
+          ctx.lineTo(ex - 7, ey + 3.6);
+          ctx.closePath();
+        }
+        ctx.fillStyle = 'rgba(180,122,255,0.7)';
+        ctx.fill();
+        continue;
+      }
+      if (rep && tb) {
+        // 派生向右：父链启发占位右缘 → 水平向右进入子链头左缘。
+        // 锚点行布局使子链头与占位同行：水平直线；行偏差时肘折。
+        const ex = b.x - bw2;
+        ctx.strokeStyle = 'rgba(180,122,255,0.6)';
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.x + aw2, a.y);
+        if (Math.abs(b.y - a.y) < 4) {
+          ctx.lineTo(ex, b.y);
+        } else {
+          ctx.lineTo(ex, a.y);
+          ctx.lineTo(ex, b.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(ex + 1, b.y);
+        ctx.lineTo(ex - 7, b.y - 3.6);
+        ctx.lineTo(ex - 7, b.y + 3.6);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(180,122,255,0.7)';
+        ctx.fill();
+        continue;
+      }
+      if (e.kind === 'join' && lr) {
+        // 汇聚回流：子图叶链末端顶缘 → 垂直上返至父链后继所在行 →
+        // 水平进入其左/右侧缘（青色虚线，区别于紫色派生边）——
+        // 呈现「子图全部解决后，原图后续节点才继续」的串行等待。
+        const ey = b.y;
+        const dir = a.x >= b.x ? -1 : 1;
+        const ex = b.x - dir * bw2;
+        ctx.strokeStyle = 'rgba(94,196,190,0.55)';
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y - ah2);
         ctx.lineTo(a.x, ey);
         ctx.lineTo(ex, ey);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.beginPath();
-        ctx.moveTo(ex + 1, ey);
-        ctx.lineTo(ex - 7, ey - 3.6);
-        ctx.lineTo(ex - 7, ey + 3.6);
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - dir * 7, ey - 3.6);
+        ctx.lineTo(ex - dir * 7, ey + 3.6);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(180,122,255,0.7)';
+        ctx.fillStyle = 'rgba(94,196,190,0.75)';
+        ctx.fill();
+        continue;
+      }
+      if (e.kind === 'join' && tb) {
+        // 汇聚回流：子图叶链末端左缘 → 水平左返至父链后继所在列 →
+        // 垂直进入其顶/底缘（青色虚线）——「子图全部解决后，原图
+        // 后续节点才继续」的串行等待（纵向主轴的转置表达）。
+        const dir = a.x >= b.x ? -1 : 1;   // 水平出口：朝父链一侧
+        const vdir = a.y >= b.y ? 1 : -1;  // 垂直入边：a 在 b 下方→入底缘
+        const sx = a.x + dir * aw2;
+        const ey = b.y + vdir * bh2;
+        ctx.strokeStyle = 'rgba(94,196,190,0.55)';
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx, a.y);
+        ctx.lineTo(b.x, a.y);
+        ctx.lineTo(b.x, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(b.x, ey - vdir);
+        ctx.lineTo(b.x - 3.6, ey + vdir * 7);
+        ctx.lineTo(b.x + 3.6, ey + vdir * 7);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(94,196,190,0.75)';
         ctx.fill();
         continue;
       }
@@ -246,7 +407,12 @@
       const dashed = !!node.inspire || sk === 'pending' || sk === 'untractable';
       const on = (highlightId && node.id === highlightId) ||
         (highlightIds && highlightIds.has(node.id));
-      ctx.fillStyle = on ? 'rgba(242,169,59,0.18)' : 'rgba(16,20,26,0.95)';
+      // 挂起家族（pending 深蓝 / untractable 浅蓝）整卡铺状态色底——
+      // 仅描边在密集图里看不出「蓝色挂起卡」，底色把状态提到一眼可辨。
+      const pendFamily = sk === 'pending' || sk === 'untractable';
+      ctx.fillStyle = on ? 'rgba(242,169,59,0.18)'
+        : pendFamily ? hexA(color, 0.30)
+        : 'rgba(16,20,26,0.95)';
       ctx.strokeStyle = on ? '#ffc76b' : color;
       ctx.lineWidth = on ? 2.5 : (dashed ? 2 : 1.5);
       ctx.setLineDash(dashed && !on ? [5, 3] : []);
@@ -267,7 +433,8 @@
       }
       const mRow = !!node.machine;
       ctx.font = '12px Consolas, monospace';
-      ctx.fillStyle = color;
+      // 挂起卡底色已带状态色，文字提亮保证对比
+      ctx.fillStyle = pendFamily ? '#e6f1ff' : color;
       ctx.fillText(node.label, p.x, p.y - (mRow ? 16 : 7));
       ctx.font = '10px Consolas, monospace';
       ctx.fillStyle = 'rgba(180,190,200,0.8)';
@@ -357,7 +524,8 @@
    */
   function draw(canvas, g, opts) {
     const lr = opts && opts.dir === 'lr';
-    const lay = layout(g, lr);
+    const tb = opts && opts.dir === 'tb';
+    const lay = layout(g, tb ? 'tb' : lr ? 'lr' : '');
     let view = VIEWS.get(canvas);
     if (!view) {
       // 外部可传 opts.view 恢复视图（canvas 每次重建时保持拖动/缩放状态）。
@@ -370,6 +538,7 @@
     }
     view.g = g;
     view.lr = lr;
+    view.tb = tb;
     view.pos = lay.pos;
     view.nodeById = lay.nodeById;
     view.bbox = lay.bbox;

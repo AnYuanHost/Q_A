@@ -42,12 +42,13 @@ const MIME = {
 
 function sendJSON(res, code, obj) {
   const body = JSON.stringify(obj, null, 2);
-  res.writeHead(code, {
+  if (res.writableEnded) return;
+  try { res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': '*',
-  });
-  res.end(body);
+  }); } catch { return; }
+  try { res.end(body); } catch { }
 }
 
 // 请求体上限：工作区提交批量对象/整份脚本，需大于原 64 KB
@@ -217,6 +218,19 @@ function serveFormEvents(req, res) {
 
 const LOG = process.env.QA_LOG === '1';
 
+// 进程级兜底：Node 15+ 对未捕获的 Promise 拒绝默认直接退出——本地工具
+// 服务被一个插件/SSE/请求路径的异步异常静默杀死后，前端转离线，调试
+// 面板「无法推进、取不到变量」，且无任何日志线索。这里改为记录+存活。
+const ERR_LOG = path.join(__dirname, '..', 'data', 'server-error.log');
+function logFatal(kind, err) {
+  const line = `[${new Date().toISOString()}] ${kind}: ${err && err.stack ? err.stack : err}
+`;
+  try { fs.appendFileSync(ERR_LOG, line); } catch { }
+  console.error(line.trim());
+}
+process.on('unhandledRejection', (reason) => logFatal('unhandledRejection', reason));
+process.on('uncaughtException', (err) => logFatal('uncaughtException', err));
+
 const server = http.createServer(async (req, res) => {
   const startedAt = Date.now();
   if (LOG) res.on('finish', () => console.log(`[Q_A] ${req.method} ${req.url} → ${res.statusCode} (${Date.now() - startedAt}ms)`));
@@ -267,7 +281,12 @@ const server = http.createServer(async (req, res) => {
       });
       return;
     }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+    // 本地工具禁止浏览器启发式缓存：升级包后必须立即拿到新 JS/CSS
+    // （旧缓存 ide-panels.js 会让修复看似无效）。
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+    });
     res.end(buf);
   });
 });

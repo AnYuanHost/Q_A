@@ -82,7 +82,8 @@
   /* 链式流图（对齐脚本调试工序）：step 返回的 qflow.chains 为
    * 任务链表——每条被捕获构建的链一张图（key=任务键，state=
    * running|pending），无存活节点的链已由后端剔除。
-   * 每条链独立分层成一带（FlowDraw 按 graphs 顺序纵向排带）；
+   * 每条链独立分层成一带（FlowDraw tb 模式按 graphs 顺序向右排带、
+   * 链内向下展开、派生链从锚点行向右衍生）；
    * 旧格式（无 chains 字段）回退为单一合并图。 */
   function layersOf(nodes, edges) {
     const ids = new Set(nodes.map((n) => n.id));
@@ -110,30 +111,85 @@
       ? q.chains
       : [{ key: '', nodes: (q && q.nodes) || [], edges: (q && q.edges) || [] }];
     const gIdxOf = new Map(); // node.id -> 所属链(graph)下标，供 links 解析父子
+    const chainNs = [], chainEs = [];
     chains.forEach((ch, ci) => {
       const ns = (ch.nodes || []).map((n) => ({
         id: n.id, label: n.label, state: n.state, stateText: n.stateText,
         addr: n.addr, inspire: !!n.inspire,
       }));
-      const es = ch.edges || [];
+      chainNs.push(ns);
+      chainEs.push((ch.edges || []).slice());
       ns.forEach((n) => gIdxOf.set(n.id, ci));
-      nodes.push(...ns); edges.push(...es);
       // 完成的解决方案不撤带：标签加后缀，新链永远追加在既有带之下。
       const tag = ch.state === 'done' ? ' [完成]'
         : ch.state === 'waiting' ? ' [等待启发]'
         : ch.state === 'pending' ? ' [挂起]' : '';
-      graphs.push({ label: (ch.key || '') + tag, layers: layersOf(ns, es), parent: null });
+      graphs.push({ label: (ch.key || '') + tag, layers: null, parent: null, anchor: null });
     });
-    // 跨链派生边：父链首节点 -> 子链入口。graphs[子].parent 记父链
-    // 下标驱动右缩进；渲染侧画「垂直下落→水平向右」虚折线，
-    // 启发占位节点本身的紫色虚线框继续标明替换发生点。
+    // 跨链派生：links[] = {from=父链启发占位, to=子链入口}。
+    // 启发占位本身就是子链的「投递 Pending」链头——克隆进子带
+    // （镜像实时 state/inspire：挂起期即呈蓝色 Pending 卡），
+    // 使每条衍生链都显示自己的挂起头节点。
+    const kidsOf = new Map(); // 父链下标 -> [子链下标]
     (q.links || []).forEach((l) => {
       if (!(l && l.from && l.to)) return;
       const pi = gIdxOf.get(l.from), ci = gIdxOf.get(l.to);
       if (pi == null || ci == null || pi === ci) return;
       if (graphs[ci].parent == null) graphs[ci].parent = pi;
-      const first = graphs[pi].layers[0] && graphs[pi].layers[0][0];
-      edges.push({ from: first || l.from, to: l.to, kind: 'replace' });
+      if (!kidsOf.has(pi)) kidsOf.set(pi, []);
+      if (!kidsOf.get(pi).includes(ci)) kidsOf.get(pi).push(ci);
+      graphs[ci].anchor = l.from; // 布局锚：子带从占位所在行向右展开
+      const P = chainNs[pi].find((n) => n.id === l.from);
+      let headId = null;
+      if (P) {
+        headId = 'c' + ci + '_h' + (P.addr != null ? P.addr : l.from);
+        if (!chainNs[ci].some((n) => n.id === headId)) {
+          chainNs[ci].unshift(Object.assign({}, P, { id: headId, head: true }));
+          chainEs[ci].push({ from: headId, to: l.to });
+        }
+      }
+      // replace 边：真实占位 -> 子链头节点（水平向右展开），
+      // 不再从父链首节点出发（那是视觉近似，替换点其实在占位处）。
+      edges.push({ from: l.from, to: headId || l.to, kind: 'replace' });
+    });
+    chains.forEach((ch, ci) => {
+      graphs[ci].layers = layersOf(chainNs[ci], chainEs[ci]);
+      nodes.push(...chainNs[ci]);
+      edges.push(...chainEs[ci]);
+    });
+    // join 汇聚边：子图叶子链的末端节点 -> 占位在父链内的直接后继。
+    // 子图替换后原图后续节点要等「子图内全部解决」才继续——
+    // 汇聚源取子孙子树中的叶链（无下游派生的链）末端，逐条落回。
+    const leafOf = (gi, seen) => {
+      if (seen.has(gi)) return [];
+      seen.add(gi);
+      const kids = kidsOf.get(gi);
+      if (!kids || !kids.length) return [gi];
+      let out = [];
+      kids.forEach((k) => { out = out.concat(leafOf(k, seen)); });
+      return out;
+    };
+    const joinSeen = new Set();
+    (q.links || []).forEach((l) => {
+      if (!(l && l.from && l.to)) return;
+      const pi = gIdxOf.get(l.from), ci = gIdxOf.get(l.to);
+      if (pi == null || ci == null || pi === ci) return;
+      // 占位在父链内的直接后继（它们是被子图结果闸住的节点）
+      const succ = chainEs[pi].filter((e) => e.from === l.from).map((e) => e.to);
+      if (!succ.length) return;
+      leafOf(ci, new Set()).forEach((leaf) => {
+        const les = chainEs[leaf] || [];
+        const out = new Set(les.map((e) => e.from));
+        (chainNs[leaf] || []).forEach((n) => {
+          if (out.has(n.id)) return;
+          succ.forEach((s) => {
+            const k = n.id + '>' + s;
+            if (joinSeen.has(k)) return;
+            joinSeen.add(k);
+            edges.push({ from: n.id, to: s, kind: 'join' });
+          });
+        });
+      });
     });
     return { nodes, edges, graphs };
   }
@@ -155,11 +211,11 @@
     // 结构增长重适配：链纵向追加、派生链向右缩进，视野只在首次
     // 绘制时按当时小图定标——不随图增长重适配的话，新链、派生
     // 折线和底部链的节点会落到视口外（看似新渲染未生效）。
-    const repN = g.edges.reduce((n, e) => n + (e.kind === 'replace' ? 1 : 0), 0);
+    const repN = g.edges.reduce((n, e) => n + (e.kind === 'replace' || e.kind === 'join' ? 1 : 0), 0);
     const sig = g.graphs.length + ':' + g.nodes.length + ':' + repN;
     const refit = !!st._refit || sig !== st._flowSig;
     st._flowSig = sig;
-    window.FlowDraw.draw(cv, g, { dir: 'lr', height: '100%', refit });
+    window.FlowDraw.draw(cv, g, { dir: 'tb', height: '100%', refit });
     st._refit = false;
   }
 
@@ -327,4 +383,27 @@
     bindOnce();
     autoStart();
   });
+
+  /* 前端启动即连接 dbg 沙盒——不再等进入系统调试页签：live 模式就绪后
+   * 幂等执行 autoStart（ensureSandbox → inspect 对账 → inspireStart →
+   * refreshTasks 与页签内同一条连接序列）。插件宿主未就绪/离线模式/
+   * daemon 仍在冷启动时按保活同节奏重试，成功一次即停（daemon 换代
+   * 由页签内 pid 对账在下次 autoStart 时兜底）。 */
+  (function armBoot() {
+    let tries = 0;
+    const tick = () => {
+      if (st.started || ++tries > 60) return;
+      if (!window.QAPluginHost ||
+          (window.DataSource && DataSource.mode && DataSource.mode !== 'live')) {
+        setTimeout(tick, 3000);
+        return;
+      }
+      bindOnce();
+      autoStart();
+      setTimeout(tick, 5000);
+    };
+    const kick = () => setTimeout(tick, 1200);
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', kick);
+    else kick();
+  })();
 })();

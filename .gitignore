@@ -407,3 +407,4 @@ _krs_bak/
 _sbx_arch/
 _sbx_calc/
 daemon.err
+daemon.out

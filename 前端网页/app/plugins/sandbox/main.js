@@ -172,20 +172,24 @@ module.exports = {
       return { ok: true, id, killed };
     }
 
-    // dbg 沙盒预热+保活：服务起来后后台建布局 + 拉起 daemon——内核
-    // 字典加载（~8-20s）在用户首次点「调试」前完成，省掉冷启动
-    // 等待；之后每 10s 探活，daemon 无论因何消失都在后台重拉，
-    // 避免下次点调试重付冷启动。失败静默：首次 ensure 仍走正常
-    // 创建/启动路径兜底。重拉在 daemon.log 落 [warm] 痕迹供计数。
-    const warmDbg = () => {
+    // 沙盒预热+保活：服务起来后后台建布局 + 拉起 daemon + 预部署启发
+    // 循环——内核字典加载（~8-20s）与 DbgInspireLoop 首次冷部署在用户
+    // 首次点「调试」前完成，省掉冷启动等待；之后每 10s 探活，daemon
+    // 无论因何消失都在后台重拉。dbg（系统调试）与 script（单脚本调试）
+    // 两个沙盒同样预热——脚本工作区的 loadTask 直接用 script 沙盒，
+    // 不预热会让用户每次冷启动全额付费。失败静默：首次 ensure 仍走
+    // 正常创建/启动路径兜底。重拉在 daemon.log 落 [warm] 痕迹供计数。
+    const warmTargets = ['dbg', 'script'];
+    const warmState = {};
+    const warmSandbox = (id) => {
       try {
-        const dir = sandDir(appDir, 'dbg');
+        const dir = sandDir(appDir, id);
         const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
         if (!fs.existsSync(exe)) {
           try { copyLayout(repoRoot(appDir), dir); } catch { }
         }
         if (!fs.existsSync(metaPath(dir))) {
-          writeMeta(dir, { id: 'dbg', createdAt: new Date().toISOString(), status: 'created' });
+          writeMeta(dir, { id, createdAt: new Date().toISOString(), status: 'created' });
         }
         if (!fs.existsSync(exe)) return;
         const client = mkClient(dir);
@@ -193,13 +197,31 @@ module.exports = {
           const pid = spawnDaemon(dir);
           try {
             fs.appendFileSync(logPath(dir),
-              `[warm] respawn dbg daemon pid=${pid} ${new Date().toISOString()}\n`);
+              `[warm] respawn ${id} daemon pid=${pid} ${new Date().toISOString()}\n`);
           } catch { }
+          return;
+        }
+        // 预部署启发循环：loadTask/inspireStart 每次调用都会重臂（teardown
+        // + 再部署），此处把首次冷部署的字典/SLM 物化开销前置到服务启动，
+        // 用户侧只见重臂成本。失败后下轮重试。
+        const st = warmState[id] || (warmState[id] = { inspired: false });
+        if (!st.inspired) {
+          st.inspired = true;
+          // script 沙盒走 attach=0（脚本调试不需要档案解法挂接，省 ~2.8s）；
+          // dbg（系统调试）保留完整挂接。
+          client.call('sandbox.inspire.start', { attach: id === 'script' ? 0 : 1 },
+            { timeoutMs: 60000, noSpawn: true })
+            .then((r) => {
+              const code = r && r.payload ? Number(r.payload.code) : 0;
+              if (!r.ok || code !== 1) st.inspired = false;
+            })
+            .catch(() => { st.inspired = false; });
         }
       } catch { }
     };
-    setTimeout(warmDbg, 3000);
-    setInterval(warmDbg, 10000).unref();
+    const warmAll = () => { for (const id of warmTargets) warmSandbox(id); };
+    setTimeout(warmAll, 3000);
+    setInterval(warmAll, 10000).unref();
 
     return {
       commands: {
@@ -287,6 +309,65 @@ module.exports = {
           else params.name = solName;
           const r = await client.call('sandbox.load', params, { timeoutMs: 30000 });
           return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 调试载入（启发流水线）：草稿 .lan/.pi 写入沙盒 KRS_Solution →
+         *  inspire.start（重臂 DbgInspireLoop 引擎、清路由表与调试作用域）
+         *  → task.register（stem 物化 SLM 入 DbgRoutes）→ task.post 投递
+         *  Pending 父任务 → 首帧 step 快照。与系统调试同一条捕获-构建-
+         *  执行流水线，取代 sandbox.load 的专用步进引擎（该路径引擎形态
+         *  与启发循环不兼容，衍生启发链无法接续）。
+         *  重复调用幂等：inspire.start 每次完整重臂，等同重置。 */
+        async loadTask({ id, lan, pi, name, attach } = {}) {
+          const dir = sandDir(appDir, String(id));
+          const solName = name ? String(name) : '_debug_draft';
+          if (lan != null || pi != null) {
+            const solDir = path.join(dir, 'KRS', 'Data', 'KRS_Solution');
+            fs.mkdirSync(solDir, { recursive: true });
+            fs.writeFileSync(path.join(solDir, solName + '.lan'), String(lan || ''), 'utf8');
+            fs.writeFileSync(path.join(solDir, solName + '.pi'), String(pi || ''), 'utf8');
+          }
+          const client = svcFor(id);
+          // attach=0：跳过解法档案字典挂接（每次重臂 ~2.8s → ~0.05s）。
+          // 脚本调试的 SLM 由 stem 物化、运算走 Math 运算字典，不依赖档案
+          // 解法；若脚本引用档案解法，调用方传 attach:1 走完整挂接。
+          const AttachU = (attach === undefined || attach === null) ? 0 : Number(attach);
+          // 新内核单 op 合并（inspire.start+register+post+step 一次交换，
+          // ~290ms → ~160ms）。旧内核回 unknown_op → 回退下方四步序列。
+          const merged = await client.call('sandbox.loadTask',
+            { name: solName, stem: solName, attach: AttachU, count: 1 }, { timeoutMs: 150000 });
+          if (merged && merged.ok && merged.payload && Number(merged.payload.code) === 1) {
+            return { ok: true, payload: Object.assign({ name: solName }, merged.payload) };
+          }
+          const mergedUnknown = !merged ||
+            (!merged.ok && /unknown_op/i.test(String((merged && merged.err) || '')));
+          if (!mergedUnknown) {
+            return { ok: false, payload: merged && merged.payload,
+              err: (merged && merged.err) || 'load_task_failed' };
+          }
+          const insp = await client.call('sandbox.inspire.start', { attach: AttachU }, { timeoutMs: 30000 });
+          const icode = insp && insp.payload ? Number(insp.payload.code) : 0;
+          if (!insp.ok || icode !== 1) {
+            return { ok: false, payload: insp && insp.payload, err: (insp && insp.err) || ('inspire_start_failed code=' + icode) };
+          }
+          const reg = await client.call('sandbox.task.register',
+            { name: solName, stem: solName }, { timeoutMs: 30000 });
+          const rcode = reg && reg.payload ? Number(reg.payload.code) : 0;
+          if (!reg.ok || rcode !== 1) {
+            return { ok: false, payload: reg && reg.payload, err: (reg && reg.err) || ('task_register_failed code=' + rcode) };
+          }
+          const post = await client.call('sandbox.task.post',
+            { name: solName, count: 1 }, { timeoutMs: 30000 });
+          const pcode = post && post.payload ? Number(post.payload.code) : 0;
+          if (!post.ok || pcode !== 1) {
+            return { ok: false, payload: post && post.payload, err: (post && post.err) || ('task_post_failed code=' + pcode) };
+          }
+          // 首帧快照：Pending 链头已挂出（挂起态）；vars/qflow 随捕获-
+          // 构建在后续 step 填充。step 失败同样回报——调用方按冻结处理。
+          const snap = await client.call('sandbox.step', {}, { timeoutMs: 75000 });
+          const payload = Object.assign({ code: 1, name: solName },
+            snap && snap.payload ? snap.payload : {});
+          return { ok: !!(snap && snap.ok), payload, err: snap && snap.err };
         },
 
         /** 步进：sandbox.step → 驻留引擎泵一轮四相位 + 变量活值转储 */
