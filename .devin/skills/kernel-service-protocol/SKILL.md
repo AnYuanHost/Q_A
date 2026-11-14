@@ -263,14 +263,33 @@ Order[3]{ok,payload,err}（seq 由 `ServiceRespond` 从请求包 [0] 自取并�
 | op | params | payload | 底层 Map |
 |---|---|---|---|
 | `ws.sol.compile` | `{context, lan, pi}` | `{firstNodes, secondNodes}` | `WorkshopSolutionCompile`（keep=false，SLM 校验后 DLL 内释放） |
-| `ws.sol.archive` | `{context, lan, pi, name[, archiveSI]}` | `{archiveSI, cursorSI, endSI, firstNodes, secondNodes}` | 先 Compile 再 `WorkshopSolutionArchive`——档案槽自动取 offset+40..47 首个空位（或显式 archiveSI），伴随对象自库内最大 SI+1 起连续 15 个，**SIID(offset+3)/页对象(offset+1) 区间尾同步扩到 endSI**（不扩则重启后归档对象不可挂载），SLM 由归档 Map 消费释放 |
+| `ws.sol.archive` | `{context, lan, pi, name[, archiveSI][, isidExtend]}` | `{archiveSI, cursorSI, endSI, firstNodes, secondNodes}` | 先 Compile 再 `WorkshopSolutionArchive`——档案槽自动取 offset+40..47 首个空位（或显式 archiveSI），伴随对象自库内最大 SI+1 起连续 15 个，**逐文件库会把 SIID(offset+3)/页对象(offset+1) 区间尾同步扩到 endSI**；**merged 库这一步是静默 no-op**（见下），SLM 由归档 Map 消费释放 |
 | `ws.route.register` | `{op, archiveSI[, flags=1]}` | `true` | `WorkshopRouteRegister`——改写 `Service_KRS/524335.txt` 路由表对象，同名幂等覆盖；**运行中引擎的路由内存表不热更**，须重启 daemon（或沙盒 restart）生效 |
 | `ws.kb.create` | `{folder, offset, name}` | `true` | `WorkshopKRSCreate`——新建数据型知识库（4 管理对象+基础信息+空符号表+`_version.txt`）；offset 必须 64K 对齐非零，folder 已存在即拒绝 |
 
 错误：`context_not_mounted`、`bad_source`（lan/pi 空）、`compile_failed`
 （payload.error 含原因）、`archive_si_unavailable`（槽位满/已占用）、
 `bad_name`（非 `[A-Za-z0-9_.-]`）、`archive_failed`、`route_register_failed`、
-`bad_params`、`kb_create_failed`。
+`bad_params`、`kb_create_failed`、**`archive_unreachable`**。
+
+### `archive_unreachable`（期四十三新增，务必区分）
+
+归档对象已按 `<SI>.txt` 写盘，但**本实例的库 ISID 区间末端没覆盖 archiveSI**，
+于是对象存在却读不出来。指纹：`[ARC] unreachable ctx=.. arch=.. endSI=.. pairs=0
+(isid not extended in this instance)`。
+
+- **改动前该场景静默返回 `ok=True`**，要等重启/换实例才发现归档不可达——这是
+  最容易误判为"归档成功"的坑。
+- **merged 库必现**：`CoreKRSExtendContextObjectEnd` 的 merged 分支只改内存 ISID
+  槽、不写盘（`KRS/<lib>/` 下没有 `<Off+1>.txt`/`<Off+3>.txt`，`ExtendObjectRanges`
+  读不到就静默 false）。
+- **对策**：在同一实例内**重新执行一次 `ws.sol.archive`**（本进程 ISID 会扩展）；
+  或把归档源 `.lan/.pi` 随包分发，由部署脚本在每个目标实例各归档一次。
+- **不要**为了消除它去改 merged 库的 ISID 落盘路径——曾触发
+  `[OPAV] kbobj code=0xC0000005`，详见 `problem-solving` 同名案例。
+
+`ws.sol.archive` 的 `isidExtend=1` 会尝试用 `kb.obj` `Op=5` 推进 ISID 末端
+（内存有效、落盘仍受上述限制），**默认 0 关闭**。
 
 **端到端验证链**（2026-10-25）：`ws.sol.compile`(WorkshopEcho 源)
 → `ws.sol.archive`(name=WsTestEcho2，自动槽 655401+伴随 655423..655437)
@@ -366,7 +385,9 @@ Order[3]{ok,payload,err}（seq 由 `ServiceRespond` 从请求包 [0] 自取并�
 对比期望码点（"等待中" = 7b49,5f85,4e2d）。
 
 **dist 部署目录是独立副本，改完内核/KRS 必须重新打包（已踩坑）**：
-`dist\Q_A_Service\` 自含 `x64\Release\Service_Base.exe`、`x64\Debug\*.dll`、
+`dist\Q_A_Service_W<x.yy>\`（期九起 -Ver 必选，如 `-Ver W4.40`，产物
+`Q_A_Service_W4.40\` + 同名时间戳 zip；**不再产出裸 `Q_A_Service`**；
+dist/ 自动清理只保留最新 3 代）自含 `x64\Release\Service_Base.exe`、`x64\Debug\*.dll`、
 `KRS\*`、`webapp\`——与仓库 `x64\`/`KRS\`/`前端网页\` 互不共享。症状：
 仓库 daemon 实测 118 对象正常，但用户跑 `dist\scripts\start-all.cmd` 看到的是
 旧二进制 + 旧 KRS（Service_KRS 仅 6 对象）→ 前端读不到脚本意向性对象。
@@ -455,3 +476,81 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
   + 两侧扫描）。daemon 请求泵 Sleep(10)、客户端 rsp 轮询 10ms、daemonAlive
   PowerShell 探测推迟到调用 2.5s 后（快 op 不吃 ~300ms 尖刺）；播放为顺序
   await 循环（无固定间隔），每轮间让 ~40ms 供 UI 重绘。
+
+### gSandboxStepEngine 共享槽位（期三十二）
+
+- `gSandboxStepEngine` 是**单槽位引擎安装点**：`sandbox.load` 装专用草稿引擎
+  （Owned=true）、`sandbox.inspire.start` 装 0xFF00 共享语境引擎（Owned=false）。
+  `sandbox.step`/`task.post`/`sandbox.vars`/`sandbox.exit` 一律作用于「当前安装者」
+  ——同一 daemon 上两套机制可先后使用但会互相顶掉（exit/teardown 只拆当前者）。
+- 单脚本调试 UI（W4.50+）不再调 `sandbox.load`，走插件 `loadTask`=
+  草稿写文件 + `inspire.start` + `task.register` + `task.post` + 首帧 `step`——
+  与系统调试同一捕获-构建-执行流水线；`task.register` 与 `sandbox.load` 共用
+  `MaterializeSandboxSLM`（`KRS/Data/KRS_Solution/<stem>.lan|.pi`），草稿落盘即
+  可被注册物化。重复 `loadTask` 幂等：inspire.start 每次完整重臂（有界 teardown
+  + `SandboxResetQuestionMap` 清业务图 + 清 DbgRoutes 表）。
+- 任务模式 step 响应差异：`qflow` 以 `chains`（key=投递任务名）组织业务链，
+  `allotted` 只含机件节点（DbgCatch*——前端做波次着色别拿它当业务节点）；
+  `payload.solution`='DbgInspireLoop'（机件名而非草稿名）；链节点 addr 是
+  启发引擎 QFM 槽位（与脚本静态图下标无对齐关系，须 label 匹配）。
+
+### 调试输出环按 daemon 进程独立（期九-续2）
+
+- `ws.debug.output`/`ws.debug.tail` 在 `ServiceDaemon.cpp` 分发器实现
+  （`SvcUMSCall("WorkshopDebugOutput/Tail")`）——输出环是**进程内**数据结构，
+  主 daemon 与各沙盒 daemon 各持一份互不可见。解法在沙盒引擎执行
+  `WorkshopDebugOutput` 只写沙盒环；客户端必须对**运行该解法的同一
+  daemon**发 tail 才能读回（前端经 `adapter.svc(sandboxId)` 或
+  `createClient({dir:<sandbox>/KRS/Service_Exchange})` 路由）。
+- **分发器冻结识别签名**：`requests/<seq>.req` 文件存在（未被认领，
+  认领即删文件）+ `daemon_out.log` 的 `served op=` 计数停更 ⇒ 单线程
+  分发循环卡在上一个 op 的处理器内部（如引擎 teardown 等在飞线程），
+  不是认领阶段问题；所有 op（含 service.shutdown）都会排队超时，
+  唯一恢复是进程级 kill+respawn。
+
+### task.register 的 Login 槽重播种副作用（期三十三）
+
+- `sandbox.task.register` 现在除 `InitSandboxCommonVarsGuarded`（Common
+  常量物化）外还会跑 `SeedSandboxLoginVarsGuarded`：对 SLM `.pi` 全部
+  `Login` 态参数——项缺失补建、值空回填 `.pi` 字面量占位、占用标志复位。
+  **非空项不改写**。
+- `sandbox.inspire.start` 对 DbgInspireLoop 机件 SLM 同样执行。
+- 语义：每次 register≈一次"安全臂"——上一轮释放节点（`ReleaseElement`）
+  清空的共享语境项被还原为字面量占位，下一代 PD 构造不再 empty-get。
+  调用方**不需要**也不应在 register 前手工清理语境项。
+- 边界：`Unlimited` 语境字面量键才重播种，`SuperIndex` 键 Login 槽跳过。
+
+---
+
+## 期四十一：`sandbox.inspire.start` 增加 `attach` 参数（2026-11-14）
+
+- 请求：`sandbox.inspire.start {"attach": 0}`（省略 = 1，旧调用行为不变）。
+- 语义：`attach=1` 完整重臂（含解法档案字典挂接，2.6-3.9s）；
+  `attach=0` 跳过档案挂接，只做 teardown + 字典加载 + DbgInspireLoop 部署（~50-160ms）。
+- 适用：脚本语言工作区单脚本调试（SLM 由 `task.register {stem}` 物化）用 0；
+  系统调试（archive 路由、依赖 SMIMD 档案解法）必须用 1。
+- 实现：`ServiceDaemon.cpp` 的 inspire.start 分支读 `params.attach` 写入
+  `Domain[1]`（UInt），`ServiceSandboxInspireStartFunction` 里 `DoAttach` 判定。
+- 实测（svc.py，同一 daemon）：`{}`=3877ms、`{"attach":1}`=3877ms、
+  `{"attach":0}`=157ms；`task.register/post/step` 后续 op 不受影响。
+
+---
+
+## 期四十二：`sandbox.loadTask` 合并 op（2026-11-14）
+
+- 请求：`sandbox.loadTask {"name":"_debug_draft","stem":"_debug_draft","attach":0,"count":1}`
+- 语义：一次交换内完成 **inspire.start(attach) → task.register(stem) →
+  task.post(count) → 首帧 step**，payload = step 快照 + `name`。
+- 返回：`code=1` 成功；失败 `ok=false`，`err ∈ {inspire_start_failed,
+  task_register_failed, task_post_failed, sandbox_step_failed}`（对应内部
+  FailCode 1..4）。
+- 实现要点：
+  - 复用手写 Domain：inspire.start `[Env, attach]`、register `[Env, name, 0, stem]`、
+    post `[Env, name, count, dup, ArgOrder]`、step `[Env]`。
+  - **必须**在 post 前做 `BootstrapDbgScopeAddKeyEl(name)`——缺这一步 step 的
+    变量快照会被作用域名称过滤成空（实测 vars 全空）。
+  - `SvcPackStepRange` 增加第三参数 `ExtraName`（默认 nullptr），把 name 并进
+    payload 对象。
+  - **不要**在合并请求内补跑请求循环的 rescue 序列（会破坏在飞状态）。
+- 实测：159-163ms（四步序列 ~290ms）；连跑 5 次稳定；插件侧遇旧内核
+  `unknown_op` 自动回退四步序列。

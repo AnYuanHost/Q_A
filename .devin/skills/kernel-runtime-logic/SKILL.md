@@ -1,4 +1,4 @@
----
+﻿---
 name: kernel-runtime-logic
 description: Q_A 系统内核基础运行逻辑——内核启动与环境构造、EES 资源挂载、知识库（KRS）意向性对象存取与增删改同步、脚本语言编译/加载、零轮询机（KRSPollingDrivenZero）启动与解决方案解释执行
 triggers:
@@ -629,3 +629,1919 @@ KRSPDZ 加载该解决方案 → SolutionLoginOutKRSElementEnvironmentSearcher
 > Put→WriteObjectToFolder）会触发宿主硬 SEH。`ws.version` 亦标注"内核语境
 > 拒绝写"。内核结构对象补名等写入需专用内核写路径或离线 Element 手术，
 > 勿经 kb.obj.put entry=2 重试。
+### SolutionReplace 子图串行语义与边界收集 AV（期八，2026-11-11 修）
+
+**症状**：keyed 解法进 `SolutionReplaceKRSQuestionFlowMapFunction` 后 0xC0000005
+（`[RPLX] seh-stage=4`），父图启发占位摘除后其后继节点 ante 仍挂死前驱地址，
+父图尾部节点不等子图完成即推进；前端衍生链看不到 Pending 占位。
+
+**定位手法**：
+- `SvcDiagF` 各翻译单元输出目标不同——KRS_PollingDrivenZero.cpp 打 stdout，
+  daemon 只重定向 stderr 到 daemon_err.log，`[RPL]`/`[SLMREF]` 缺席是假象；
+  相位实际在跑（活进程 ReadProcessMemory 读 `SLMReplaceRound` 静态变量实证）。
+- `__except` 过滤器捕获 `ExceptionAddress`，减模块基址对照 `x64/Release/*.map`
+  符号表定位肇事函数（`rel=0xE99xx` → `SolutionReplaceKRSQuestionFlowMapFunction`）。
+- 函数内 `[RPLS] s=N` 阶段标记逐段二分：s=12 进 ante 循环后 AV；
+  防护打印确认 `ante[0].KeySpace==nullptr`（序存在、槽未绑定）时
+  `GetUIntElement` 宏裸解引用 `*(u32*)KeySpace` → 读地址 0 崩溃。
+- 注意 MRFQ 回执魔数是 `0x51435250`（非 0x54504352）——写错被内核判 `.rcpt.bad`。
+
+**根因（三层）**：
+1. 部署期启发节点的 `AntecedentQuestionOrder`/`PostQuestionOrder` 存在
+   已分配未绑定的空槽（`KeySpace=null`），边界收集循环直接 `GetUIntElement` AV。
+2. PA/AP 重接循环里 `RemoveNumber=0` 写在 midJ 循环体内，
+   每个 ante/post 条目重置计数——只保留最后一个匹配位且每轮都重查，
+   后继含非摘除前驱时 `midK==PRemoveNumber → throw` 中止整个 Replace。
+3. 前端 qflow `PackDone`（done 链）显示的是构建期快照 ante，
+   非实时值——`a=40 ante=[39]` 是快照假象，live 判定须看活链 PackNode 帧。
+
+**修复**（Solution/h.cpp/Solution.cpp，全部经 `[RPLS]` 阶段标记验证）：
+- 4 处序槽读取前加 `KeySpace==nullptr || Size<4` 防护（`_AE1.._AE4`），
+  坏槽打印 `ante-bad/post-bad/pa-ante-bad/ap-post-bad` 并 `continue`。
+- `RemoveNumber=0` 提升出 midJ 循环，累计全部匹配位（原行为对多前驱节点错误）。
+- 非匹配 ante/post 条目由 `throw` 改为 `continue`——界外前驱/后继保持有效。
+- `svc.call` 包装须容忍 rsp 文件 exists/read 竞态与 .tmp 阶段。
+
+**验证（活帧实证串行语义）**：投递 CalculatorStart，抓 `sandbox.step` qflow：
+- 启发占位 `pending|0x100` 被捕获摘除（`[RMV] a=N ok=1`，6 个全摘）。
+- 父链后继 `a=40 ante` 由 `[39]` 实时重接为 `[21]`（子图 P 边界叶）；
+  保持 `tra-untractable` ~100 步直到子图叶节点 done 的同帧晋升 `tractable`。
+  嵌套（CalcCompute 内 MathUInt*）同理逐级等待——父图尾部节点确实等
+  全部衍生子图解决后才执行。
+
+**期八-续（rmv=9999 部署型解法与边界索引容错，2026-11-12 修）**：
+
+- **`rmv=9999` 语义**：`Solution_RemoveNode` 为 null 序的纯注入部署型解法
+  （部署 SLM 节点，无摘除）。原 StructOk 把缺 `SL_APNode` 边界序当结构损坏
+  throw——修法：`Domain`/`Solution_Information` 硬校验保留；`SL_APNode`
+  缺失/非序降级为 `HasAPBoundary=false`，`BoundarySize(Slot)` lambda 对
+  缺失子槽返回 0，四个边界收集循环全部改用安全尺寸。
+- **边界索引越界**：部署解法 `SL_SecoundMapANode` 等边界序里可含不指向
+  RemoveNode/AddNode 有效位的索引（实证 `idx=4` vs `n=3`）。四个收集循环
+  的坏 IdxEle/越界/容量满三处 `throw` 统一改 `SvcDiagF` 诊断+`continue`/
+  `break`——边界声明与节点表不一致按跳过处理，不再中止整个 Replace。
+- **响应打包空槽 AV（task.register code=0/3 早退路径）**：
+  `InitSandboxStepRange` 用 `UIntNewElementOrderFunction(0)` 填 ROut 槽，
+  0 长序物理上是 `KeySpace=null` 元素；派发侧
+  `GetUIntElement(GetEleOrder(ROut,1))` 裸解引用 → `mov ecx,[rcx]` rcx=0
+  AV，宿主线程无 SEH 壳 → 进程死。修法：打包前校验槽为序且元素是有效
+  UInt，空槽给安全默认值；宿主 op 派发补 `SvcSehGuardCall`。
+- **`MaterializeSandboxSLM` 前置探测**：`.lan`/`.pi` 任一缺失直接返回
+  失败（`[MAT] lan-ok/pi-ok/loaded`），不交给编译器 AV；路径必须双反斜杠
+  `..\..\KRS\Data\KRS_Solution\`（C4129 坑）。
+- **日志门控收尾**：Solution.cpp 全部 `[RPLS]`/`[RPLX] st=`/`[BK]` 转
+  `SvcDiagF`（QA_DIAG 门控，stderr）；`[RPLX] seh-stage=`/`[RMV]`/`[FATAL]`/
+  `[OPAV]` 等崩溃与状态指纹保留直写。注意 SvcDiagF 的 `
+` 在脚本批量
+  改码时会被写成真实换行（C2001），须文件字节级核验。
+- **`Solution_Replacing` 先于 QFM 调用写入**：Replace 失败后槽位下轮
+  res=3 进宽限 GC——SEH 失败不自重试，无需失败计数。
+- **验证**：单 daemon + `sandbox.inspire.start`/`task.register` +
+  CalculatorStart 单投——18×`res=1` 0×`res=0`，`bidx-oob i=0/1 idx=4 n=3`
+  正常跳过，0 次 seh-stage，Answer=7，~190 步完成。
+
+**残留**：
+- MathUIntAdd 偶发捕获停摆（catch 链耗尽/工作线程 AV）——引擎层既有遗留。
+- 极早期 StructOk 段（Domain.KeySpace 悬空）仍可能单次 AV（+0x2FA），
+  状态已置 Replacing → 下轮 GC 自愈。
+
+**期八-续3（BsSplicePosterPlaceholder 两级 null-KeySpace 写 AV，2026-11-12 修）**：
+
+- **症状**：包内 CalculatorStart 派生投递后 `[SPL] seh p=N pend=0 code=0xC0000005`，
+  链收干（`[FIN] starved=1`）无结果表单；SEH 壳只报 code 不报地址。
+- **定位手法**：`__except` 筛选器里取 `GetExceptionInformation()->ExceptionRecord->
+  ExceptionAddress` 打进 `[SPL] seh ... ea=%p`（`GetExceptionInformation` 只能在
+  筛选器表达式里调用，函数体内是 C2707）；`ea - 装载基址 = RVA`；map 里
+  `0001:xxxxxx` 是**节内偏移**不是 RVA（.text 基址 0x1000，比较前 RVA-0x1000）；
+  dumpbin /DISASM 对 faulting 指令。
+- **根因（两处写穿空元素）**：
+  1. `Element SuccEle;` 默认构造 `KeySpace=null`，直接 `GetUIntElement(SuccEle)=v`
+     → `mov [r14],eax` r14=0 写地址 0。修法：复用已 `NewUIntElementFunction` 的
+     `UIntElement`。
+  2. **`UIntNewElementOrderFunction(N, Order)` 只建 N 个空槽**（子元素全部
+     `ZeroElementFunction`，`KeySpace=null`）——写子元素前必须逐个
+     `NewUIntElementFunction(EmptyElement, GetEleOrder(Order,i))`。
+     splice 回填 `Pend.PostQuestionOrder` 槽值时裸写 → `mov [rcx],eax` rcx=0。
+- **附带防护**：`GetEleOrder(E,i)` 是无界宏 `((Element*)E.KeySpace)[i]`——
+  splice 入口补 `GetEleOrderSize(Pend/Poster) > MapActiveState`（节点 9 槽
+  0..8，PostQuestionOrder=1/Ante=0/MapActiveState=5）；SuccNode 补
+  `GetEleOrderSize > AntecedentQuestionOrder`；分配后复核 `PendPost` 有效再写，
+  失败打 `[SPL] pendpost-bad`；入口拒绝打 `[SPL] skip`（QA_DIAG）。
+- **验证（包内沙盒干净单投）**：`MathUIntInit/InitB/Add/CalcResultForm`
+  四路 splice 全 `[SPL] poster=N pend=0 n=1` 成功、0 次 seh、0 [AMD]；
+  SEM 释放序 `InitB→Add→ResultForm→Compute→Start`（子先父后串行正确）；
+  `2.form CalcResult Answer='11'`（5+6）；`[FIN] starved=0`。
+- **残留风险**：`GetQuestionFlowMapFunction` 对 addr=0 复用槽返回的节点视图
+  若 `Size<6*16` 会被 skip 而非修复——当前实现下未触发，若再现查
+  `[SPL] skip` 的 `dsz` 字段。
+
+**期八-续4（DbgRoutes 不入库 + BKDom 悬空 + Common 变量误播种，2026-11-12 修）**：
+
+- **症状**：`sandbox.inspire.start` 后 `DbgCatchKeyedPending` 每轮
+  `[PDD] construct-throw-element`（语境项 `DbgRoutes` 缺失）→ 捕获链无限重试
+  → DEPL 风暴（`[RPLX] rmv=9999 add=3` 数百次）；step 超时、daemon 假死。
+- **定位手法**：
+  1. EES put 是否生效必须看 **`[EES] put` + `[EEP]` 成对**——put 后无 EEP
+     = 提交前抛异常。`DbgCtxPutItem` 的 `catch(...)` 静默吞掉，加
+     `[CTXPUT] throw` 指纹才显形（抛 `Element` sz=5，非 SEH）。
+  2. put 内部阶段探针（put-s1/s2/s2b/s3/s4…）：定位抛在 `SubEESOutTest`
+     ——`addr=UINT_MAX` + `out=1` → **put 只允许写已 Login 键**。
+  3. `DbgRoutes` 因出现在 SL_FirstMap 叶子里被 `InitSandboxCommonVars`
+     的 `InFM` 排除，只能走 `DbgCtxPutItem` 显式管理，而新版丢了旧版的
+     Login 步骤（git 历史可查）。
+- **根因与修复**：`DbgCtxPutItem` 补回 `Read 探测→Login+Sort→Put` 序列。
+  验证：`addr=92`→`out=0`→全阶段过→`[EEP] newsz=1024`。
+- **`ServiceRouteDomain` 浅别名悬空（构建期 0xC0000005）**：`|=` 把
+  `DbgRoutes` 签出值的 route name/SLM 及 `Range[0]` BCR 别名进长期存活的
+  `BKDom`；签出归还后底层释放 → `BootstrapBuildKeyedSolutionFunction` 内
+  `ElementEqualFunction` 读悬空键 AV（`[BK] cmp k=2` 后崩）。修：
+  三处全改 `DeepCopyElementFunction`（**仓库真名，无 `DeepCopyElement`**）。
+  `|=`=浅绑定、`&=`=移动语义——跨生命周期数据一律深拷贝。
+- **`InitSandboxCommonVars` SuperIndex 误播种**：`SuperIndex` 型
+  BaseInformation 的 Common 参数（`One`/`SvcDir`/`TagStrC` 等）被播种成
+  **原始 SI 字节**（`\x01\x80P` 3B）遮蔽 BSDM 字典解析 → `ServiceOrderItem`
+  要求下标 `Size==4` → `Idx=UINT_MAX` 静默写空 → `Parsed` 三项全空 →
+  `CalcPostKeyedTask key= hit=0` 卡 Wait。修：播种跳过 SuperIndex 型
+  （`Two`/`Zero` 等已解析 UInt 项被 Read 探测跳过故幸存，是掩盖变量）。
+- **`sandbox.task.register` 未物化 Common 变量**：注册路径只建 SLM+追加
+  `DbgRoutes`，`CalcInitIntA` 类 String-Common 常量从未物化 → PD 叶
+  `{FE01,'CalcInitIntA'}` Get 抛异常 → 节点无限 Tractable 重试
+  （`[PDM] enter mi=ConstantLoginUInt`×5 + `construct-throw-element` 指纹）。
+  修：注册路径物化成功后调 `InitSandboxCommonVars`（须放
+  `DbgRoutesItemAppend` **之前**——append 内 AV 时其后代码不可达）。
+- **工具坑**：脚本字节补丁把 `\n` 写成真实换行断 C 字符串（C2001/C1057）——
+  用显式字节 `[92,110]` 或构建后字节核验；`/EHsc` 下 `catch(...)` 拦不到
+  SEH，含 C++ 对象函数内不能 `__try`（C2712/C2713）→ 纯 C++ 内层 + 独立
+  `noinline` SEH 外壳双层包装。
+- **残留（当前阻塞）**：CalcIntInit 子链（b1,6节点）全 done 后，
+  b0 的下一占位 a=37 `CalcIntInitB` 停在 `f=0x104`（inspire+untractable）
+  不解锁；daemon 随后冻结（日志停增、19 请求积压、内存静止 5.99GB=
+  死锁非自旋）——疑为子图完成屏障释放路径阻塞，待查。
+**期八-续5（0x104 占位不解锁的完整根因链，2026-11-12）**：
+
+- **关键澄清 1：`[CHF] snap f=` 是构建期快照，非实时态**。用它判断
+  "节点卡住"会误判；实时态必须看 `[ALOT]/[PDM] enter` 归因。
+- **关键澄清 2：状态码真值**（`QuestionNode_Base.h`）：
+  `QN_Zero=0 Processed=1 Tractable=2 Pending=3 Untractable=4 Wait=5
+  Success=6 TraUntractable=7`。故 `f=0x7`=**TraUntractable**（等前驱），
+  `f=0x2`=Tractable（可派发），`f=0x104`=inspire+Untractable，
+  `f=0x103`=inspire+Pending（可捕获）。
+- **根因 A：`InitSandboxCommonVars` 用 `SuperIndexSetTest(BaseE)` 判
+  "SI 型"是错的**——该测试对所有 BaseInformation 元素都返回真
+  （`[CVM] p ... si=1` 对 13B 字符串 "CalcInitIntA" 也为 1），导致
+  `addn=0` 全参数被排除、Common 常量一个都不物化。正确判据是
+  `SLPD_BIType` 的 UInt 类型码：`GetUIntElement(BITypeE) ==
+  SuperIndex_Type(=2)`（`Solution_Language.h`：String=0 UInt=1
+  SuperIndex=2 Bool=3 Empty=4）。修后 `[CVM] enter ... addn=4`。
+- **根因 B：rearm 谓词缺 sem-busy 门控**。`DbgPendingRouteHit` /
+  `DbgPendingDictHit` 只判"挂起项命中路由/字典"，不看同键链是否
+  在飞；捕获扫描侧有 `BootstrapInspireSemBusyEl` 门控（打
+  `[SEM] catch-skip busy`），rearm 侧没有 → 每轮排空即重部署捕获链
+  （`[RPLX] rmv=9999 add=3` 无限），业务节点被机件链抢占饿死。
+  修：两处 Hit 判定后补 `BootstrapInspireSemGateOn() &&
+  BootstrapInspireSemBusyEl(MI) → Hit=false; continue;`。
+- **定位手法（看门狗 `[WD]`，已落码 ServiceDaemon.cpp）**：每 5s 打印
+  `[WD] qfm=%d/%d srw=%p krs=%d/%d slm=%d/%d allot=%d tid=%d`。
+  判读：三把锁 `-1/0` = 空闲（真死锁时必为 `owner!=-1 / count>0`）；
+  `srw` 指针高频抖动（如 A3CB↔A3CD）= 有线程反复取放锁（活锁/自旋，
+  不是死锁）；`allot=1 tid=N` 且 N 存活 = 派单工作线程在节点函数内。
+  **注意** `_Mtx_internal_imp_t` 无 `Ptr` 成员（C2039）——SRW 要用
+  偏移读：`*(void**)((char*)QM + 0x10)`。
+- **验证（已达成）**：`7+2` 全链跑到结果表单，`2.form` 内容
+  `MRFQ CalcResult/result/Answer = "9"`，五条链 b0 CalculatorStart(30)
+  b1 CalcIntInit(6) b2 CalcIntInitB(6) b3 CalcCompute(3)
+  b4 CalcResultForm(27) 全部建成。
+- **残留（未解）**：①b0 仍有 inspire 占位停在 `0x104`（同一占位被
+  反复命中→重建子链，`[RPLX] rmv=9999 add=3` 周期性复现），说明
+  SolutionReplace 的 `RemoveNode` 未摘除已消费占位；②子链节点
+  多停在 `TraUntractable(0x7)`，泵线程只推进机件
+  `KRSPollingDrivenZeroAllotPD`（`[AMN] node=3 ... mitxt=` 反复），
+  业务派单工作线程 `allot=0 tid=0` 未被持续触发 → 业务节点饿死；
+  ③`2.rcpt` 已由驱动回执但未变 `.rcpt.done`（结果链 ServiceFormReceipt
+  未消费）。下一步应查 `SandboxAllotAsync` 的触发条件与
+  `RemoveNode` 占位摘除路径。
+- **根因 C（2026-11-12 修）：静默栅一次性误置且不可撤销 → 业务链永久饿死**。
+  `BootstrapInspireWindDown` 判定 `HasWork=false` 时调
+  `QuestionFlowQuiesceSet(Engine)`，此后 `KRSPollingDrivenZeroAllotPDFunction`
+  对非白名单（`QuestionFlowQuiesceBypass` 的 AllowNames）节点一律
+  `continue` 不派发。而 `QuiescePhase = APosted` 一旦置位，WindDown 内
+  所有工作判定（Pending/Tractable/TraUntractable/SolutionManager）都被
+  `!QuiescePhase` 短路 → `HasWork` 恒 false → 栅永不复位。
+  **症状**：子链节点停在 `Tractable(0x2)`/`TraUntractable(0x7)` 不动，
+  `[AMN] node=3 ... mitxt=KRSPollingDrivenZeroAllotPD` 反复，
+  `allot=0 tid=0`（工作线程瞬间退出）、三锁空闲、`srw` 抖动——易误判死锁。
+  **修复**：新增 `QuestionFlowQuiesceClear(Element&)`（`QuestionNode_Base.h/.cpp`，
+  `QuestionFlowQuiesceMap.erase(KeySpace)`），并在
+  `KRS_PollingDrivenZero.cpp`（AllotPD）与 `PollingDriven_Zero_Base.cpp`
+  两处静默栅分支改为「见到真实业务节点即撤栅放行」——删除原来的
+  `continue`，改为 `QuestionFlowQuiesceClear(Range)` 后正常派发。
+  **验证**：修后 `[PDM] enter mi=TwoIntAdd` 首次出现（业务原语真正被派发），
+  b3 CalcCompute 链建成并推进到 `CalcPostKeyedTask`。
+  **残留**：`TwoIntAdd` 进入后不返回、`[WD] qfm=<tid>/1` 显示 QFM 锁被
+  另一线程持有（AllotPD 全程 `lock_guard QFMLock`），疑似等待型 PD 未
+  让位 → 泵线程取不到锁无法 RecyclePD 收割。下一步应在 AllotPD 派发
+  等待型 PD 时释放 QFM 锁（或在 PD 执行体内挂 `BootstrapWaitYieldHookSet`
+  同款让位），并核对 `QuestionFlowExecInFlight` 计数是否把该 PD 计入。
+- **根因 D（2026-11-12 落码）：AllotPD 持 QFM 锁同步执行 PDMain**。
+  `KRSPollingDrivenZeroAllotPDFunction` 开头 `lock_guard QFMLock`，随后在
+  同一作用域内 `PDMainGuarded(PDElement)` 同步执行节点函数——等待型节点
+  （ServiceFormReceipt 60s / CalcWaitItem 30s / 数学等待原语）执行期间
+  QFM 锁被长期占用，泵线程的 `RecyclePD`/`BackPush` 与请求线程全部取不到锁。
+  **修复**：PDMain 前后做「按深度全释 → 执行 → 按原深度重锁」：
+  `HoldDepth = QuestionFlowMapHoldDepth(); if (HoldDepth>0)
+  QuestionFlowMapDrainSelf(); try { PDMOk = PDMainGuarded(PDElement); }
+  catch(...) {} for (L<HoldDepth) QuestionFlowMapMutex.lock();`
+  （外层 `lock_guard` 析构仍配平；与 `SvcSandboxWaitYield` 同语义）。
+- **残留（未解，2026-11-12 实测）**：让位落码后 `[WD] qfm=<tid>/1` 仍出现
+  且 `tid != allot tid`——说明还有**第三条路径**持 QFM 锁长时间停留。
+  已知候选：泵循环的 `KRSPollingDrivenZeroRecursionReplaceFunction` /
+  `ReplaceFunction` 相位（持锁做构建/替换，内部可能再进
+  `BootstrapBuildInspireSolution` / `BootstrapSettleCatchItem`）；以及
+  `[PDM] enter mi=TwoIntAdd` 打印后 `ees-subn` 未打印即停住——这两行只是
+  纯内存访问，卡住说明线程整体被挂起而非函数内阻塞。下一步：在 `[WD]`
+  增打主线程/泵线程 tid 区分持有者身份，并给 Replace 相位加入口/出口指纹。
+- **分析方案（可复用，零日志开销相位指纹）**：在统一相位入口
+  `SandboxPhaseSafe` 埋 `gSvcPumpPhaseFn/gSvcPumpTid` 两个 volatile（相位切换
+  只做内存写，不打日志），配 `SvcPumpPhaseText()/SvcPumpPhaseTid()` 导出；
+  看门狗 `[WD]` 每次输出追加 `phase=%s ptid=%lu stage=%u node=%u mi=%s`。
+  `stage/node/mi` 取 `PDZLastActiveStage/PDZDiagLastAllotNode/PDZDiagLastAllotMI`。
+  **一次冻结即可判定**：锁持有者 tid == ptid → 泵相位自身持锁；≠ → 别处。
+  注意 `namespace Q_A` 作用域：`ServiceDaemon.cpp` 里声明/调用必须写成
+  `Q_A::SvcPumpPhaseText()`（在函数体内不能写 `namespace Q_A {}`）。
+- **根因 E（2026-11-12 定位）：RecursionActive 内联执行机件节点后不回写
+  Success → 同一节点每轮重复执行且持 QFM 锁**。`[WD]` 实证
+  `qfm=<pump tid>/1 + allot=1 parked + phase=AllotPD + stage=6 +
+  mi=KRSPollingDrivenZeroRecycle`：泵线程在 `RecursionActive` 遍历到
+  Tractable 机件节点、内联执行其函数、随后回写条件
+  `WBState == QN_Wait && MI 指针相等` 不满足 → 节点仍 Tractable → 下轮
+  再次内联执行，全程持 QFM 锁，异步派单工作线程在 AllotPD 入口饿死。
+  **修复**：回写条件放宽为 `(WBState == QN_Wait || WBState == QN_Tractable)`
+  且保留 MI 指针校验。**验证**：`sandbox.step` 从 48 步推进到 471 步（10×），
+  卡点从 `mi=KRSPollingDrivenZeroRecycle` 前移到 `mi=KRSPollingDrivenZeroReplace`。
+  **反例记录**：曾尝试把 Recycle/Replace/PushBack 等一并加入「泵线程跳过
+  内联执行」集合（与 AllotPD 同款），结果**引入新活锁**——跳过执行后节点
+  不置 Wait，回写门永远不满足，节点永留链上。已回滚。教训：`RecursionActive`
+  的内联执行必须保留，只能修回写门。
+- **残留（未解）**：卡点前移到 `Replace`（node=1），签名相同（机件节点每轮
+  重复 + 持锁），且历史日志显示该相位反复打 `[RPLX] st=0 rmv=9999 add=3`
+  ——即每轮对同一解法做「整图删除 + 重建」，替换永不完成。下一步应查
+  `KRSPollingDrivenZeroReplaceFunction` → `SolutionReplace` 的完成判定，
+  特别是 `rmv=9999`（删除全部哨兵）在何种条件下会被反复触发。
+- **更正：`[RPLX] rmv=9999` 不是「删除全部」**——它是
+  `Solution_RemoveNode` 为 **NullElementSet 的哨兵值**（打印代码里
+  `NullElementSetTest(...) ? 9999u : size`）。真实形态
+  `st=0 rmv=9999 add=3` = Pending + RemoveNode 空 + AddNode 3。
+- **根因 F（2026-11-12 修）：`SolutionReplace` 的状态回写落在视图上，
+  管理器槽位仍是 Pending → 每轮重复整图替换**。
+  `ReadKRSSolutionManagerFunction` 用 `Range |= 槽内元素` 返回视图；
+  `SolutionReplaceKRSPollingDrivenFunction` 里
+  `GetUIntElement(GetEleOrder(Domain, SolutionState)) = Solution_Replacing`
+  写的是视图，下一轮 `ProcessSlotSafe` 仍读到 `Solution_Pending(0)`，
+  于是 `[RPLX] st=0 ...` 每轮重现、泵线程持 QFM 锁反复整图替换。
+  **修复**：在 `KRSPollingDrivenZeroReplaceFunction` 的 `SlotResult==1`
+  分支里直接定位管理器槽并写回：
+  `GetEleOrder(GetEleOrder(GetEleOrder(Mgr, KRSSolutionOrder),
+  idx/PageSize), idx%PageSize)` → `SolutionState = Solution_Replacing`
+  （带 `NullElementSetTest` + `GetEleOrderSize > SolutionState` 守卫）。
+  **验证**：卡点从 `mi=KRSPollingDrivenZeroReplace` 消失。
+- **根因 G（部分修）：RecursionActive 的 Success 回写用 MI 指针身份校验**，
+  replace/defrag 后 MI 缓冲重分配导致指针不等 → 节点永远 Tractable →
+  每轮重复内联执行。修：回写门放宽为
+  `(WBState == QN_Wait || QN_Tractable)` + MI 指针或**内容**身份兜底
+  （`PDZLastActiveMIText` 与 `WBMI` 字节比较，要求 `Size` 一致）。
+  注意内容兜底过严会失效（MI 是否含 NUL 结尾决定 `TxtN == Size-1`），
+  必要时改 `memcmp(..., min(TxtN, Size))`。
+- **验证进度**：`sandbox.step` 48 → 101 → 471 步（卡点在不同机件节点间轮换：
+  Recycle → Replace → Recycle）。**尚未跑到 finished**。
+- **残留（未解）**：`Recycle` 机件节点仍每轮被 `RecursionActive` 选中并
+  内联执行（`[WD] stage=6 node=5 mi=KRSPollingDrivenZeroRecycle` 稳定复现），
+  说明 Success 回写仍未命中该节点，或节点被 Replace/Defrag 重新挂回
+  Tractable 链。下一步：在 `RecursionActive` 回写分支加指纹打印
+  `WBState/MiSame/MISize` 三个实际值，确认是「条件不满足」还是「写入被覆盖」。
+- **根因 G 的验证结论（2026-11-12，`[WB]` 指纹实测）**：
+  `[WB] node=5 st=5 ok=1 misame=1 misz=28 amisz=28 post=6`
+  → 执行前 `QN_Wait(5)`、回写门满足、MI 指针/大小匹配、**回写后
+  `QN_Success(6)` 成功**。**回写不是瓶颈**，此前的假设被证伪。
+  既然回写成功，`RecursionActive` 每轮仍见到同一 `node=5`
+  `mi=KRSPollingDrivenZeroRecycle`，说明驱动力在别处：
+  ①该机件节点被 Replace/Defrag 重建或重新挂回 Tractable 链（槽位复用
+  成同类型新节点，初始态又是 Wait/Tractable）；②或泵线程并非在循环，
+  而是**卡在 stage=6 之后**的某一行（`[WD]` 连续采样均为 stage=6，
+  概率上排除"随机采样落在 6"）。
+- **反例（第二次，已回滚）**：回写门放宽后再试「泵线程跳过 Recycle/
+  Replace/PushBack 内联执行」，仍然卡在同一签名（step 57/58、
+  `stage=6 node=5 mi=Recycle`）——证明跳过执行**不是**解决路径，
+  回写门放宽也不是循环的驱动力。两次尝试均失败，勿再走这条路。
+- **待验证的下一步（明确）**：在 `RecursionActive` 的 while 顶部与
+  `stage=6` 之后各加一个 tick 计数指纹（`[RA] iter=%u addr=%u next=%u`），
+  区分「while 在推进（循环）」与「卡在 6 之后某行（挂起）」。若是后者，
+  对 `ZeroElementFunction(AM 0/1/2)`、`ReadQuestionFlowMapFunction`、
+  `SetQuestionNodeStateFunction` 三者逐一加 tick 定位。
+- **当前总进度**：`sandbox.step` 48 → 101 → 471（卡点在机件节点间轮换），
+  已确认「回写成功」，尚未跑到 `finished`。累计修复根因 A–F 均有效
+  （业务原语 `TwoIntAdd` 可被派发、Replace 不再每轮整图重做），
+  剩余为机件节点重复执行/挂起问题。
+
+---
+
+## 期八-续6（2026-11-12）：QFM 递归锁计数中毒 / 字节-元素混淆 / SEH 捕获盲区
+
+本轮把「daemon 冻结」的真相彻底钉死：**不是死锁、不是回写失败、不是机件图
+重复执行，而是 QFM 递归锁 `_Count` 簿记中毒**，外加两处
+`GetEleOrderSize` 字节/元素混淆。修完后 `sandbox.step` 从「第 4 步就超时」
+变成「稳定推进 400 步无失败」，14 个任务键全部注册成功。
+
+### 症状
+
+- `sandbox.step` 在第 4/50/51 步超时失败（`pay=None`），daemon 仍活着。
+- `[WD] qfm=<tid>/528046628 srw=... allot=1`、`[WD] qfm=<tid>/1519819438`、
+  `[WD] qfm=<tid>/-1 srw=0000...1`——**`_Count` 是天文数字 / 负数**。
+- 工作线程停在 `AllotPD` 入口，`phase=AllotPD ptid=<与 allot 同 tid>`。
+- `[OPAV] sandbox.task.register code=0xC0000005`：部分键注册失败
+  （CalculatorStart / CalcIntInit / CalcCompute / CalcResultError）。
+
+### 定位手法（可复用）
+
+1. **`[WD]` 第二字段就是 `_Count`**：`qfm=<owner tid>/<_Count>`。
+   正常持锁深度只有个位数；出现 5 亿 / 15 亿 / -1 即为簿记中毒，
+   不必再怀疑"节点重复执行"或"回写失败"。
+2. **`ptid == allot tid` 是正常的**：`SandboxAllotAsync` 的 detach 线程
+   自己调 `SandboxPhaseSafe`，所以 `SvcPumpPhaseTid()` 与
+   `SvcSandboxAllotWorkerTid()` 必然相同。**不要**据此推断"泵线程=派单线程"。
+3. **stage 编号语义**（`PDZLastActiveStage`，volatile 全局，最后写入值）：
+   `1` 取 Next / `2` 读完节点 / `3` 建域 / `4` 建 map / `5` 执行前 /
+   `6` 执行后 / `17-18` 清 AM / `19-20` 回读节点 / `21` 回写 /
+   `22` 循环尾推进 / `7-16` AllotPD 各段（7 起首扫描、10 命中、
+   11 建 PD、12 绑 EES、13 准备 PDMain、16 执行中、14/15 收尾）。
+   `phase=AllotPD` + `stage=22` 说明泵线程在 RecursionActive 循环，
+   AllotPD 尚未进入函数体（卡在 `lock_guard`）。
+4. **`[WB]` 门控放开到所有机件**（`PDZLastActiveMapFn != 0`）：
+   一次运行即可看到 5 个机件节点各自 `st/ok/post`。
+   `[WB] node=1..5 st=5 ok=1 post=6` 各 2560 次 / 24 步
+   = **机件图每步空转 ~107 轮**，但每次回写都成功。
+5. **`[PDM] enter` 计数是派单真伪的唯一判据**：零次 = AllotPD 从未
+   派发任何业务节点，`allot=1` 只是 busy 卡住，不是"正在跑长 PD"。
+
+### 根因（因果链）
+
+**A. `_Count` 正反馈爆炸**
+`KRSPollingDrivenZeroAllotPDFunction` 让位段写作：
+
+```cpp
+unsigned int HoldDepth = QuestionFlowMapHoldDepth();  // 读 _Count
+if (HoldDepth > 0) QuestionFlowMapDrainSelf();
+PDMainGuarded(...);
+for (unsigned int Lk = 0; Lk < HoldDepth; Lk++) QuestionFlowMapMutex.lock();
+```
+
+一旦 `_Count` 被 SEH 路径污染成 `-1`，`(unsigned int)(-1)` = 4294967295
+→ `for` 循环 lock 42 亿次 → `_Count` 变成 5 亿/15 亿 → `unlock` 永远
+无法归零 → SRW 永占 → 所有线程永久阻塞（daemon 假死、零 CPU）。
+
+**B. SEH 壳过度排水（污染源）**
+`SandboxPhaseSafe` / `PDZPhaseSafe` 的 `__except` 里原本调
+`QuestionFlowMapDrainSelf()` **全层排干**。若调用者自己持锁（嵌套相位、
+`CalcWaitItem` 内联泵），调用者的 `lock_guard` 随后析构会再 `unlock`
+一次未持有的锁 → `_Count` 变负。
+
+**C. `GetEleOrderSize` 返回字节数，与元素索引直接比较**
+两处：
+- `DbgRoutesItemAppend`：`GetEleOrderSize(IV) > Slot`（`isz=64` vs `slot=10`）
+  → `GetEleOrder(IV, 10)` 越界 → `[OPAV]` AV。
+- `ServiceSandboxTaskRegisterFunction`：`N = GetEleOrderSize(*gDbgRoutesEl)`
+  当槽数用 → 边界检查形同虚设。
+
+**D. `UIntNewElementOrderFunction(N, Order)` 的 N 是字节数**
+inspire.start 建 `DbgRoutes` 表写 `GetUIntElement(U) = 64` → 只得到
+**4 个槽**（64/16）。第 5 个 `task.register` 起 `SetSandboxCode(Range, 4)`
+（容量满），后续键全部失败。必须写 `64 * sizeof(Element)`。
+
+**E. `InitSandboxCommonVars` 的 AV 逃出 `catch(...)`**
+Common 参数播种做语境项 Login/Put，坏槽触发 0xC0000005——**SEH 不是
+C++ 异常**，`try { } catch (...) {}` 捕不到，整个 `task.register` 以
+`[OPAV]` 失败。
+
+**F. `PumpOwnedPhase` 跳过集合过大**
+step 泵序列只有 `RecReplace/Replace/AllotPD/RecActive/RecPushBack/
+RecRecRecycle/RecyclePD`，**没有 `KRSPollingDrivenZeroRecycleFunction`**。
+把 Recycle 机件节点也加入跳过集合 = 业务节点永不回收 + 机件图空转
+（`stage=22` 无限循环、`[AMN] node=3 AllotPD` 2869 次）。
+只能跳过 `AllotPD`（业务派单已有异步线程 + 泵序列承担）。
+
+### 修复（均已落码）
+
+1. `RecursiveMutexHoldDepth`：`_Count <= 0` 返回 0，`> 64` clamp 到 64
+   ——切断 `(unsigned)(-1)` → 42 亿次 lock 的正反馈。
+2. 新增 `RecursiveMutexDrainSelfCount`（返回实际解锁层数）+
+   `QuestionFlowMapDrainSelfCount()`；AllotPD 重锁按**实际解锁层数**
+   配平，不再按读出的 `_Count`。
+3. 新增 `RecursiveMutexRescuePoisoned`：`_Count > 100000` 或 `< 0` 或
+   `(_Count == 0 && SRW != nullptr && owner != -1)` → CAS 认领 →
+   `_Count = 1` → `unlock` 释放 SRW。看门狗 500ms 巡视三把锁
+   （QFM/KRSWrite/SolutionManager）。
+4. `SandboxPhaseSafe` / `PDZPhaseSafe` 的 SEH 分支改为
+   「入口记 `EntryDepth`，SEH 后只 `unlock` 到 `EntryDepth`」——
+   保留调用者锁层。
+5. `DbgRoutesItemAppend` / register 容量检查全部改为
+   `GetEleOrderSize(...) / sizeof(Element)`。
+6. inspire.start 的 `Routes` 容量改 `64 * sizeof(Element)`。
+7. 新增 `InitSandboxCommonVarsGuarded`（`__try/__except` 壳），
+   register / inspire.start 三处调用全部改走它。
+8. `PumpOwnedPhase` 收窄为只跳过 `KRSPollingDrivenZeroAllotPDFunction`。
+
+### 验证配方
+
+```bash
+# 1) 停进程 + 构建（必须先停，否则 LNK1201）
+taskkill //F //IM Service_Base.exe
+"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe" \
+  Service_Base/Service_Base.vcxproj -p:Configuration=Release -p:Platform=x64 -v:m -nologo
+
+# 2) 部署到沙盒运行时目录（不是仓库根 x64/Release）
+cp Service_Base/x64/Release/Service_Base.exe \
+   前端网页/app/data/sandbox/dbg/x64/Release/
+
+# 3) 重启（沙盒模式 + 诊断）
+cd 前端网页/app/data/sandbox/dbg/x64/Release
+QA_DIAG=1 ./Service_Base.exe --daemon --sandbox > daemon_out.log 2> daemon_err.log
+
+# 4) 驱动（14 键注册 + 投递 + 泵步 + 自动回执）
+python tools/_calc_drive3.py 7+2 250
+
+# 5) 判读
+grep -a "\[WD\]" daemon_err.log | tail -3      # _Count 必须个位数
+grep -ac "\[PDM\] enter" daemon_err.log        # 派单真伪
+grep -ac "\[OPAV\]" daemon_err.log             # 注册 AV
+```
+
+**本轮达成**：14 键全部 `ok=True`；`_Count` 稳定 1-2；`sandbox.step`
+400 步无失败；`AOutS='7'`、`BOutS='2'`、`BodyP` 32B 包已产出；
+输入表单（`Calculator`/`expr`/`Expression`）已生成并回执。
+
+### 残留（明确、可继续）
+
+1. **`[PDM] enter` 仍为零**：AllotPD 不派发业务节点 → 业务 QFM 里没有
+   可执行业务节点（`sandbox.step` 的 `flow.nodes` 为空）。需查捕获替换后
+   子链节点落到了哪个 QFM（inspire 专用引擎 vs 主引擎）以及
+   `SolutionReplace` 的 AddNode 是否真的写进了被泵的那张 QFM。
+2. **机件图空转**：`[WB]` 5 节点各 2560 次 / 24 步（~107 轮/步）。
+   已尝试按 MI 文本含 `"RecursionMap"` 做 3ms 退避，**未命中**
+   ——说明机件图根节点的 MI 文本不是这个串，需先打印
+   `RecursionReplace` 里 `PendingNode` 的 MI 实际文本再定判据。
+3. `CalcWaitItem` 30s 等待 + 每轮 7 相位使单步 ~1s，`sandbox.step`
+   客户端超时 30s 时会在 ~50 步处失败（不是死锁，是节奏）。
+4. `svc_engine_crash.log` 里 `[AMD] av` 曾在
+   `BootstrapBuildKeyedSolutionFunction+0x0` 出现；加细探针
+   （`[BK] cmp k=%u copied/eq/eqdone/zdone`）后**不再复现**
+   ——典型内存布局敏感 bug，需保留细探针以便复发时定位。
+
+### 教训（避免重走）
+
+- **不要**用 `ptid == allot tid` 推断线程身份，它天然相同。
+- **不要**把 `_Count` 巨值解读为"锁被长期持有"，那是簿记损坏。
+- **不要**在 SEH 壳里无条件全层 `DrainSelf`——会解掉调用者的锁层。
+- **不要**跳过 `KRSPollingDrivenZeroRecycleFunction` 机件节点，泵序列
+  里没有等价相位。
+- `GetEleOrderSize` / `UIntNewElementOrderFunction` 都是**字节**语义，
+  与元素索引混用是本仓库的高频坑（已踩三次）。
+
+
+---
+
+
+
+## 期八-续7（2026-11-12）：`DbgPendingRouteHit` 的 `continue` 死循环（沙盒 step 永久卡死的真根因）
+
+
+
+### 症状
+
+
+
+- `sandbox.step` 从某个固定步号（本次第 51 步）起**永不返回**，客户端超时；
+
+  此后 `service.ping` 也超时 —— daemon 整体假死。
+
+- 进程仍存活、线程数降到 3、**单核 ~37% CPU 自旋**、工作集稳定在 ~2GB。
+
+- 业务侧已产出输入表单 + 回执已被消费（`1.rcpt.done`），但链不前进。
+
+- `[WD] qfm=<泵线程 tid>/1 srw=<固定指针> allot=1 tid=<工作线程> phase=AllotPD
+
+  ptid=<工作线程> stage=22 node=5 mi=KRSPollingDrivenZeroRecycle`
+
+  —— **QFM 锁被泵线程持有**，派单工作线程在 AllotPD 入口等锁。
+
+- `[QN] step=N bend=41 bpgs=3` —— 节点地址空间只有 41，**排除节点爆炸**。
+
+- 卡死前最后几条业务指纹固定为：
+
+  `[RTD] bcr-in` → `[BSL] hit` → `[SEM] acquire key=CalcIntAdd` → `[RL] s5`。
+
+
+
+### 定位手法（可复用）
+
+
+
+1. **零开销相位标记不够用**：`SandboxPhaseSafe` 已埋 `gSvcPumpPhaseFn`，
+
+   但它被两个线程共享，工作线程一进 AllotPD 就把相位覆盖成 `AllotPD`，
+
+   泵线程的真实位置丢失。
+
+2. 因此加**面包屑计数器** `gSvcPumpCrumb` / `gSvcAllotCrumb`（volatile 全局，
+
+   只在泵循环各检查点写一个整数，不打日志），看门狗每 5s 连同锁状态
+
+   打 `[CRB] pump=<crumb> allot=<crumb>`。一次冻结即可定位到具体检查点。
+
+   - 泵检查点：5 循环顶 / 11–17 七个相位 / 18 补链 / 19 排空计算 /
+
+     23 排空求值 / 24 进 if-body / 25 重部署前 / 26 重部署后 / 27 活性判定 /
+
+     31–34 快照各段 / 35 返回。
+
+   - 关键读法：`pump=drained-true`（24）说明泵停在重部署条件求值里，
+
+     而不是在相位内。
+
+3. 再用 `[SLW]`（单相位 >300ms 才打印，附 `qend/pgs`）排除"相位本身慢"。
+
+   本次 `[SLW]` 只有 2 条 400–900ms，与 30s+ 的卡死不符 → 卡点在相位之外。
+
+4. 对照 `[QN] bend` 判断是否地址空间膨胀（本次 41，排除）。
+
+
+
+### 根因
+
+
+
+`ServiceEngine.cpp` 的 `DbgPendingRouteHit`（rearm 谓词之一，**持 QFMLock**）
+
+在 in-flight 门控里写成了：
+
+
+
+```cpp
+
+if (Hit && BootstrapInspireSemGateOn() && BootstrapInspireSemBusyEl(MI)) {
+
+    Hit = false;
+
+    continue;          // ← 致命
+
+}
+
+...
+
+GetUIntElement(Addr) = GetUIntElement(Next);   // 链推进被 continue 跳过
+
+```
+
+
+
+`continue` 跳回 `while (!Hit && Addr != UINT_MAX)`，`Addr` 没有前进，
+
+同一个挂起节点被无限重试：信号量一直忙 → 一直 `Hit=false` → 一直 `continue`。
+
+**死循环 + 全程持有 QFM 递归锁**，于是：
+
+
+
+- 泵线程（=请求线程）永不返回 → `sandbox.step` 超时、`service.ping` 超时；
+
+- 派单工作线程在 `AllotPD` 的 `lock_guard` 上永久等待 → `allot=1` 恒定；
+
+- 自旋消耗一个核（~37% 全机 CPU）。
+
+
+
+同文件 `DbgPendingDictHit` 的同一门控**只写 `Hit = false;`**（正确），
+
+所以只有 route-hit 路径会死循环 —— 这正是"只有注册了路由键的任务会卡"的原因。
+
+
+
+### 修复
+
+
+
+1. `DbgPendingRouteHit`：删掉 `continue`，只保留 `Hit = false;`，
+
+   让循环继续走到链尾推进。
+
+2. 给 `DbgPendingRouteHit` / `DbgPendingDictHit` 都补**环保护**：
+
+   `HitCap = QFM_End + 64`（上限 0x400000），超限打 `[CYC] routehit|dicthit chain`
+
+   并 break —— 与仓库既有 `[CYC]` 约定一致。
+
+3. 保留 `[CRB]` 面包屑与 `[SLW]` 慢相位探针（低频，长期诊断价值高）。
+
+
+
+### 验证
+
+
+
+```bash
+
+taskkill //F //IM Service_Base.exe
+
+"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe" \
+
+  Service_Base/Service_Base.vcxproj -p:Configuration=Release -p:Platform=x64
+
+cp Service_Base/x64/Release/Service_Base.exe 前端网页/app/data/sandbox/dbg/x64/Release/
+
+cd 前端网页/app/data/sandbox/dbg/x64/Release && ./Service_Base.exe --sandbox --daemon
+
+# 另开：每轮重启 daemon 跑一组表达式
+
+python tools/_calc_drive3.py 3+4 200
+
+```
+
+
+
+结果（修复前 `3+4` 必卡第 51 步）：
+
+
+
+| 表达式 | 结果 | 步号 |
+
+| --- | --- | --- |
+
+| `3+4` | `CalcResult/result/Answer=7` | 76 |
+
+| `7+8` | `Answer=15` | 75 |
+
+| `9+1` | `Answer=10` | 75 |
+
+| `5+5` | `Answer=10` | 76 |
+
+
+
+卡死点消失，`[WD]` 不再出现恒定 `allot=1`。
+
+
+
+### 残留（重要）
+
+
+
+1. **两位数操作数不闭环**：`12+30` 只出输入表单（`AOutS="12"`、`BOutS="30"`
+
+   解析正确），结果表单永不出。形态指纹：
+
+   - `[ALOT] head=7` 恒定重复数百次，**`[PDM] enter` 零次** → 链头节点驻
+
+     `QN_Wait`，AllotPD 走到它时状态不是 Tractable 故不派单；
+
+   - 后继全 `TraUntractable`，链彻底静止；
+
+   - `[MAP] WaitItem enter` 仅 1 次（`CalcResultForm` 的 `CalcWaitItem`
+
+     在等 `OpWatchSI`），等满超时后放弃。
+
+   → 需要一个 **Wait 孤儿回收器**：节点驻 `QN_Wait` 且
+
+     `PDZAllotSeq` 本步零推进、派单线程不忙（`SvcSandboxAllotBusyFlag()==0`）时，
+
+     复位 `QN_Tractable` 重派。**不能**在 AllotPD 内用
+
+     `PDManager(End>Empty)` 判定 —— 等待型 PD 在 PDMain 执行期间**尚未**
+
+     入管理器，会误判成孤儿导致重复派单。
+
+2. **同一 daemon 内重复 `sandbox.inspire.start` 不稳**：第二轮起
+
+   `step_failed@5`，之后 daemon 静默退出（无 `[FATAL]`、无 crash 记录）。
+
+   每轮重启 daemon 则全部正常。建议把 `inspire.start` 做成幂等
+
+   （已启动且空闲则直接返回 code=1），或在二次调用前强制等待在飞 PD 排空。
+
+3. `CalcWaitItem` 30s 等待 + 每轮 7 相位，单步耗时随等待增长；
+
+   客户端 30s 超时可能先到（节奏问题，非死锁）。
+
+
+
+### 教训（避免重走）
+
+
+
+- **循环里的 `continue` 必须先确认它没有跳过链推进/游标更新**。
+
+  本仓库多处链遍历都是「读当前 → 取 Next → 用 Next 推进」，
+
+  在中间 `continue` 等于原地死循环。
+
+- 两个线程共享一个"当前相位"全局时，相位标记会被覆盖，
+
+  必须用**每线程独立的面包屑**（`gSvcPumpCrumb` / `gSvcAllotCrumb`）。
+
+- `[WD] qfm=<tid>/1` 的 tid 是**持锁者**，要和工作线程 tid 对比，
+
+  不要默认持锁者就是派单线程。
+
+- 工作集 2GB 且恒定**不代表**节点爆炸，本次业务图只有 41 个节点；
+
+  先看 `[QN] bend/pgs` 再怀疑内存。
+
+
+
+### 续7 补记（同日）：递归派单闸 / 停滞复位 / 多位数用例
+
+
+
+修完 `continue` 死循环后仍有两条独立残留，已各自处理：
+
+
+
+**A. `AllotPD → PDMain → CalcWaitItem → AllotPD` 无界递归**
+
+
+
+`CalcWaitItemFn` 的嵌套泵（7 个相位）里含 `KRSPollingDrivenZeroAllotPDFunction`。
+
+等待项迟迟不出现时，嵌套 AllotPD 又派一个新节点 → PDMain → 再进 `CalcWaitItem`
+
+→ 再嵌套派单 …… 递归无界，派单线程永不返回。
+
+
+
+症状：`allot=1` 恒定、`[CRB] allot=allot-enter` 恒定、**`qfm=-1/0`（锁空闲）**、
+
+`phase=idle`（相位标记被另一线程清空，不可信）、`[MAP] WaitItem enter` 仅 1 次。
+
+
+
+修复：`KRSPollingDrivenZeroAllotPDFunction` 入口加**同线程重入闸**
+
+（`thread_local` 计数，重入直接 `return true`）。外层派单在 PDMain 返回后
+
+继续走链，不丢工作。修后两位数用例从"永久卡死"变为"约 254 步收敛"。
+
+
+
+**B. 派单停滞超时复位（看门狗）**
+
+
+
+`ServiceDaemon.cpp` 看护线程新增：`busy=1` 且 `PDZDiagAllotSeq()` 连续
+
+240 个周期（120s）不推进 → 打 `[WDR] allot stall ... -> busy clear` 并复位
+
+busy（旧工作线程泄漏但不占锁，下一轮 step 重开派单）。
+
+配套 `PDZDiagAllotSeq()` 访问器（KRS_Base），声明须放在 `PDZAllotSeq`
+
+变量定义**之后**，否则 `C2065 未声明的标识符`。
+
+
+
+**C. Wait 孤儿回收器（已落码，条件较严）**
+
+
+
+`SandboxWaitOrphanRecover(Eng)`（ServiceEngine.cpp）：扫 QFM 页表找
+
+`QN_Wait` 节点，四条件同时满足才复位 `QN_Tractable`——
+
+①本步零派单 ②派单线程不忙 ③PDManager 无在册槽 ④连续 Wait > 2s。
+
+日志 `[WTR] reset=N`。**注意**：等待型 PD 在 PDMain 执行期间不入 PDManager，
+
+所以"PDManager 空"**不能**单独作为孤儿判据（会重复派单）；
+
+必须叠加"派单线程不忙"。本次 12+30 用例中派单线程一直忙，故 `[WTR]` 未触发，
+
+真正解卡的是 A。
+
+
+
+**D. 验证矩阵（每轮重启 daemon，`--sandbox --daemon`）**
+
+
+
+| 表达式 | 结果 | 步号 |
+
+| --- | --- | --- |
+
+| `3+4` | 7 | 76 |
+
+| `7+8` | 15 | 75 |
+
+| `9+1` | 10 | 75 |
+
+| `5+5` | 10 | 76 |
+
+| `20+5` | 25 | 76 |
+
+| `12+30` | 42 | 254（两位数路径更慢） |
+
+
+
+**E. 残留**
+
+
+
+1. `finished=true` 仍未达成：`tools/_calc_finish.py`（新增，跑到闩停为止）
+
+   实测两表单都产出后，300 步内 `finished` 恒 false。闩停条件是
+
+   `GuardEnd() && !(dictHit || routeHit || BusinessLive)`，
+
+   疑似残留挂起占位符（`0x103`）或 `BusinessLive` 恒真，需下一步单独排查。
+
+2. 同一 daemon 内重复 `sandbox.inspire.start` 仍不稳（第二轮 `step_failed@5`，
+
+   之后进程静默退出）。建议做成幂等。
+
+3. `12+30` 这类两位数用例步数翻倍（~254），节奏上仍偏慢。
+
+
+---
+
+## 期八-续8：`finished` 不收敛的三层根因（Login 型 Range 槽 / 僵尸占位符 / 捕获代冗余）
+
+**日期**：2026-11-12　**场景**：`tools/_calc_finish.py 3+4 200`，
+两表单均产出（step 18 输入、step 76 结果），但 `finished` 恒 false，
+`[FIN]` 零次。
+
+### 一、先加"终态判定指纹"，一次看清卡在哪一项（可复用）
+
+闩停条件链是
+`GuardEnd() && (ExitRequested() || !(dictHit || routeHit || BusinessLive))`，
+任一项为真都不闩停。之前全靠猜，改为**每步一条聚合指纹**：
+
+`SandboxFinChkLog(Eng, Domain, Step)`（ServiceEngine.cpp，`SvcDiagOn()` 门控，
+泵循环 `R == 0` 调用一次）：
+
+```
+[FIN] chk step=87 rstate=0 rproc=-1 rpend=0 runtr=-1 rtrac=-1
+       pdend=2 pdempty=0 bend=41 bproc=-1 bpend=0 buntr=38 btrac=8
+       wait=2 dicthit=0 routehit=0 live=1 gen=0 starved=1 inflight=0
+```
+
+字段语义（**关键**）：
+
+| 字段 | 含义 | 判读 |
+| --- | --- | --- |
+| `rstate` | 机件图 RecursionState | `0` = 未 End → `GuardEnd()` 恒假 |
+| `rproc/rpend/runtr/rtrac` | 机件图四链头 | `-1` = `UINT_MAX` = 空链 |
+| `pdend/pdempty` | PDManager 已用槽 / 空槽数 | `pdend > pdempty` → `SandboxEngineDrained()` 恒假，回收分支永不进入 |
+| `bproc/bpend/buntr/btrac` | **业务图**四链头（地址，非计数） | `bpend=0` 表示 Pending 链头是地址 0 |
+| `wait` | 业务图 `QN_Wait` 节点数 | 孤儿候选 |
+| `live` | `SandboxBusinessLive` | 为 1 就永不闩停 |
+
+配套 `SandboxBizDump(Eng, Step)`：全链空而 Untractable 非空时一次性 dump
+每个可读节点的 `raw=0x%X st ante=[..] mi=`（**打原始状态字**，不要只打 `&0x7`，
+否则看不到 `0x100` 启发位）。
+
+### 二、根因 J（已修，验证 203→0）：链尾 `BootstrapSemRelease` 的 Range 槽是 Login 型
+
+`[PDM] construct-throw-element` 在单次任务里出现 **203 次**，
+`[PDM] enter mi=BootstrapSemRelease` **206 次** —— 节点每轮构造失败、
+回退 Tractable、再重试。
+
+`[PDD] tree-sz=0 ... leaf l0=FE01 l1=SemRelCalcIntAdd(17B)` + `leaf get` 失败。
+`CalcIntAdd.pi` 声明：
+
+```
+SemRelCalcIntAdd String SemRelCalcIntAdd Unlimited Login
+```
+
+`CalcIntAdd.lan` 图2 链尾 `BootstrapSemRelease ( Engine SemKCalcIntAdd ) SemRelCalcIntAdd`。
+
+**因果链**：`Login` 型参数在沙盒里没有"登录阶段"物化 → 语境项不存在；
+而 **PD 构造对 Domain *和 Range* 叶子一律 Get-first**（空项直接抛异常）
+→ 节点永远构造失败 → 业务图永不排空 → `SandboxBusinessLive` 恒真 →
+`finished` 永不闩停。
+
+**修复**：`SeedInspireSemRelItem(Env, KeyEl)`（ServiceEngine.cpp）——
+按「名字=值」幂等播种 `"SemRel" + 任务键` 占位项，复用既有
+`SeedInspireSemKeyItem`（`SemK<Key>` 播种器）。两处调用：
+①`DbgCatchScanCore` 命中分支（与 `SemK` 并排）；
+②`ServiceSandboxTaskRegisterFunction`（`InitSandboxCommonVarsGuarded` 之后）。
+
+**验证**：`construct-throw-element` **203 → 0**，`enter mi=BootstrapSemRelease` **206 → 4**。
+
+> 教训：`.pi` 里凡是 `X String X Unlimited Login` 形式的**输出槽**，
+> 在沙盒（无登录阶段）都必须显式播种占位项，否则 PD 构造必抛。
+> 这是"Range 槽也 Get-first"这条隐藏约定的第二次踩坑（第一次是
+> `SemRel`/`SvcNext`/`BCR` 固定键列表）。
+
+### 三、根因 K（已修，守卫）：`BootstrapBuildKeyedSolution` 的 heal-scan 链遍历无环判
+
+自愈段（"Stale-CatchResult self-heal"）无条件扫**实时挂起链**逐项构建。
+原实现 `while (GetUIntElement(SAddr) != UINT_MAX)` 只靠
+`SAddr = SNext` 推进——`SNext` 自指或成环即**无限循环且全程持 QFM 锁**。
+指纹：`[BK] heal-scan a=0 sem=0` 之后无任何输出，
+`[WD] allot=1 phase=AllotPD stage=16 mi=BootstrapBuildKeyedSolution`。
+
+**修复**：加 `SCap = QFM_End + 64` 迭代上限（`[CYC] heal-scan`）+
+`SNext == CurAddr` 自指断闸（`[CYC] heal-self`）。
+
+### 四、根因 L（已落码，尚未在停滞点生效）：僵尸占位符 0x103 无人认领
+
+`[BIZ] a=0 raw=0x103 st=3 ante=[] mi=CalcIntAdd`
+`[BIZ] a=10 raw=0x7 st=7 ante=[0] mi=BootstrapSemRelease`
+`[BIZ] a=11 raw=0x7 st=7 ante=[10] mi=CopyElement`
+
+`0x103 = QN_Pending | QN_Inspire(0x100)` = 投递占位符，**只有被捕获链消费才有意义**
+（消费时 `BootstrapBuildKeyedSolution` 成功路径把状态写成 `0x101 = Processed|0x100` 墓碑）。
+当没有任何实例会来认领它时，它永久驻 Pending 链，
+**自己注入的子链后继全部 TraUntractable** → 业务图永不排空；
+而且链尾 `BootstrapSemRelease` 永不执行 → 同键信号量长期占用
+（`[SEM] catch-skip busy a=0` / `[SEM] bk-skip busy`），后续抛链全被挡住。
+
+**修复**：`SandboxZombiePlaceholderReap(Eng)`——按「已消费」语义打墓碑
+（`QN_Processed | (St & ~0x7)`）。四道门控：
+①PDManager 无在册槽 ②`QuestionFlowExecInFlight == 0` ③`!DbgCatchGenLive`
+④`!DbgPendingRouteHit && !DbgPendingDictHit`，
+外加每地址 2s 宽限 + 「`PDZAllotSeq` 连续 3s 无推进」的空闲判据
+（**不要用 `gSandboxAllotBusy`**：该标志自身会漏掉卡住，用它当门控等于永久挡住回收器）。
+日志 `[ZPB] reap a=%u raw=0x%X` / `[ZPB] reset=%u`。
+
+**未生效原因（实测）**：卡点在 `AllotPD` 工作线程**持 QFM 锁自旋**
+（`[WD] qfm=<tid>/3 phase=RecRecycle stage=22 node=1 mi=KRSPollingDrivenZeroReplace`），
+泵线程 `try_lock` 取不到锁 → 回收器直接返回 0。
+
+### 五、验证与残留
+
+已验证改善（同一 daemon、单轮 `3+4`）：
+
+| 指标 | 修前 | 修后 |
+| --- | --- | --- |
+| `[PDM] construct-throw-element` | 203 | **0** |
+| `[PDM] enter mi=BootstrapSemRelease` | 206 | **4** |
+| 表单产出 | 输入 18 / 结果 76 | 输入 18 / 结果 76（不变） |
+| `pdend`（PD 泄漏） | 长期 1 | 常回 **0** |
+| `wait`（Wait 孤儿） | 长期 1 | 常回 **0** |
+
+**残留（下一步）**：step 88 卡在
+`[WD] phase=AllotPD stage=16 mi=BootstrapBuildKeyedSolution`，
+业务图仍有 `buntr`/`btrac` 活动 → 僵尸回收器拿不到锁。
+即 **AllotPD 工作线程在第三/四代捕获构建里自旋并长期持 QFM 锁**。
+建议下一步：
+①在 `AllotPD` 链循环里也加 `[CYC]` 上限与"本趟零派单即 break"的早退；
+②把 `BootstrapBuildKeyedSolution` 的重活段（`BootstrapBuildInspireSolution` /
+`SolutionFactory*`）移出 QFM 锁（目前靠 `lock_guard` 全程持锁）；
+③或让僵尸回收器走"预约式"路径：泵线程置一个 `gZombieReapPending` 标志，
+由持锁的工作线程在锁内顺带执行一次。
+
+### 六、诊断设施清单（本轮新增，长期保留）
+
+- `[FIN] chk ...`（每步一条，QA_DIAG）——终态判定全字段
+- `[BIZ] step= a= raw= st= ante=[..] mi=`（停滞时每 20 步一次）——业务图节点原始状态
+- `[ZPB] reap/reset`——僵尸占位符回收
+- `[CYC] heal-scan / heal-self`——自愈段链遍历环判
+- 既有：`[WD]`（锁/线程/阶段）、`[CRB]`（泵/派单独立面包屑）、`[QN]`、`[WTR]`、`[SEM]`、`[RPLX]`
+
+> **坑**：`stdout` 与 `stderr` 在 `daemon_err.log` / 控制台重定向里**分开缓冲**，
+> 混排阅读会误判时序。`[CHN]`/`[PDD]`/`[PDM]` 走 stdout，`[FIN]`/`[BIZ]`/`[WD]`/`[SEM]` 走 stderr。
+
+---
+
+## 期八-续9：`finished` 不收敛的真根因——构建期 AV 被线程级 SEH 静默吞掉（2026-11-12）
+
+### 症状（与之前所有猜测都不同）
+
+- Calculator 链路：输入表单 step≈18、结果表单 step≈76 都能产出，但 `finished` 恒 false；
+- `sandbox.step` 在 step≈88 开始超时（客户端 30s），daemon 随后**静默消失**：
+  `svc_engine_crash.log` 里 **0 条 `[FATAL]`**、`daemon_out.log` 没有 `ServiceDaemon exit`；
+- 冻结瞬间 `[WDA]` 显示 `pump=loop-top allot=allot-ret qfm=-1/0 busy=0`（全空闲），
+  但 `service.ping` 也超时 —— 说明不是锁问题；
+- `[AMD] av=0xC0000005 ... fn=Q_A::BootstrapBuildKeyedSolutionFunction+0x0` 反复出现，
+  同一相位 `[SLW] ms=485..687 ok=1`。
+
+### 定位手法（关键：先分清"卡住"还是"死了"）
+
+1. **加无条件心跳 `[WDA]`**（不是只在锁被占时打 `[WD]`）：
+   ```cpp
+   // ServiceDaemon.cpp 看护线程，每 5s
+   if (SvcDiagEnabled()) {
+       fprintf(stderr, "[WDA] pump=%s allot=%s qfm=%d/%d srw=%p krs=%d/%d slm=%d/%d busy=%d tid=%d stage=%u node=%u mi=%s
+", ...);
+   }
+   ```
+   配合 `SvcPumpCrumbSet(50..55)`（main-loop / main-read / op-pre / op-post /
+   op-responded / op-probed）就能一眼区分：
+   - `pump=main-loop` 且所有锁空闲 → **泵没在工作**，不是锁死；
+   - `pump=step-ret` 且进程已不在 → 上一次 step 返回后进程死了。
+2. **捕获退出码**：`Start-Process -PassThru` 的 `ExitCode` 在本机常为 null，
+   改用 `cmd /v:on /c "... & echo exit=!ERRORLEVEL!"`，或直接上调试器（见下）。
+3. **自带调试监视器**（`tools/dbg_attach.ps1`，C# `DebugActiveProcess` + `WaitForDebugEvent`）：
+   打印每条首次异常 `code/addr/tid` 与 `EXIT_PROCESS_DEBUG_EVENT` 的退出码。
+   **注意**：attach 调试器后进程不再走 `SetUnhandledExceptionFilter`，
+   原本被过滤器吞掉的 AV 会变成真崩溃 —— 这本身就是"有 AV 被吞"的证据。
+4. **把"符号 + 偏移"打出来**（`DumpAMDescriptors` 扩展）：
+   ```cpp
+   snprintf(B, sizeof(B), "[AMD] av=0x%08X addr=%p off=%lld stk=%llu am sz=%u ks=%p", ...);
+   ```
+   再用 `.map`（`Rva+Base` 列）反查：
+   ```
+   python -c "..."  # 见 tools/thread_rip.ps1 同款二分；本次 off=0x59b03 → DeepCopyElementFunction+0x23
+   ```
+   `stk=` 一并打出来可**一次排除栈溢出**（本次 stk≈1041152，满栈 1MB，故非栈问题）。
+
+### 根因
+
+`BootstrapBuildInspireSolution` 里这段：
+
+```cpp
+// Solution 必须独立持有登录/登出键：ConstructLoginOut 的键是 SF 字典的视图
+for (si in {Login, Logout}) {
+    Element& Pairs = GetEleOrder(SolutionElement, Slots[si]);
+    for (PI ...) {
+        Element Copy;
+        DeepCopyElement(GetEleOrder(Pairs, PI), Copy);   // ← AV 在这里（+0x23）
+        ...
+    }
+}
+```
+
+登录/登出键是 **SolutionFactory 语境字典槽的视图**。当该槽已被释放（并发代/前一轮
+recycle 之后），`Element` 的描述符仍在（Size/KeySpace 看着正常），但 `KeySpace`
+指向已释放内存 → `DeepCopyElement` 在 `+0x23` 处 AV。
+
+AV 发生在 **节点线程**里，被 `ThreadExecBody` 的 SEH 边界吞掉：
+
+```cpp
+__try { ActiveMapExecuteFunction(EmptyElement, Domain); }
+__except (DumpAMDescriptors(Domain, GetExceptionCode(), ...), EXCEPTION_EXECUTE_HANDLER) { }
+```
+
+后果链：构建静默失败 → 占位符已被 `BootstrapSettleCatchItem` 认领但解法没装上 →
+挂起链永久留下 `0x103` 僵尸 → `SandboxBusinessLive` 恒真 → `GuardEnd()/finished`
+永不闩停；且每轮重试都再 AV 一次（每次 ~600ms），把 step 拖过 30s。
+
+> 之前几轮把它误判成"锁竞争/自旋/僵尸回收器进不去"，根因就是**没有 `[FATAL]` 的 AV**。
+
+### 修复（三件套，缺一不可）
+
+1. **可读性预检**（`BsReadable`，逐段 `VirtualQuery`）：
+   非空但不可读 = 悬空视图，直接判定构建失败。
+   **注意**：`KeySpace == nullptr` 是合法空元素（`DeepCopyElement` 会 Zero 目标），
+   不能当悬空处理——否则会把正常构建打断（本轮踩过，`[BBD] wild sz=0 ks=0`）。
+2. **SEH 壳**（`BsDeepCopyGuarded`，独立 `noinline` 函数，内含 `__try/__except`）：
+   深拷贝自身的 AV 也收敛成 `false`（函数里有 C++ 对象不能内联 `__try`）。
+3. **失败必须整趟放弃并归还信号量**：
+   发现 `CopyBad` 就 `throw Element();`，由外层 `catch (Element&)` 置 `Built=false`，
+   调用方随即 `BootstrapInspireSemReleaseEl` —— 下一轮才能重新捕获重试。
+   **绝不能"半拷贝继续 LoginKRSSolutionManager"**（会安装悬垂解法）。
+
+### 验证配方
+
+```bash
+# 1) 部署（两个运行目录都要复制）
+cp -f Service_Base/x64/Release/Service_Base.exe x64/Release/
+cp -f Service_Base/x64/Release/Service_Base.exe 前端网页/app/data/sandbox/dbg/x64/Release/
+
+# 2) 重启沙盒 daemon（脱离 shell 生命周期 + 记录退出码）
+powershell -ExecutionPolicy Bypass -File tools/dbg_watch.ps1 -NoDiag
+
+# 3) 矩阵验证（每个表达式独立重启，自动回执，取 ResStr 作为答案）
+bash tools/_calc_matrix.sh 3+4 7+8 9+1 5+5 20+5
+```
+
+| 表达式 | 答案 | 步号 | finished |
+| --- | --- | --- | --- |
+| 3+4 | 7 | 85 | ✅ |
+| 7+8 | 15 | 84 | ✅ |
+| 9+1 | 10 | 84 | ✅ |
+| 5+5 | 10 | 84 | ✅ |
+| 20+5 | 25 | 86 | ✅ |
+| 12+30 | 42 | 261 | ✅ |
+
+**答案怎么取**：结果不在表单文件里（`2.form` 只有字段名 `Answer`），
+而在 `sandbox.step` 响应 `vars` 的 **`ResStr`**（base64 文本，解码后 `'7'`）。
+`vars` 里 `ResStr` 若等于字符串 `"ResStr"`，说明该轮 `CalcResultForm` 的 Login
+根本没跑（只是 `InitSandboxCommonVars` 按"名字=值"播的种）——可据此判定"结果表单没执行"。
+
+### 新增工具（长期保留）
+
+- `tools/dbg_watch.ps1`：脱离式重启 daemon + 记录 `exit_code.txt`（`-NoDiag` 关 QA_DIAG）
+- `tools/dbg_attach.ps1`：轻量调试监视器（异常码/地址/退出码，参数名用 `-TargetPid`，
+  不能用 `-Pid`——与 PowerShell 内置 `$PID` 冲突）
+- `tools/thread_rip.ps1`：无调试器时枚举线程 RIP 并用 `.map` 反查符号
+- `tools/_calc_verify2.py`：端到端验证（表单自动回执 + `ResStr` 取值 + finished 判定）
+- `tools/_calc_matrix.sh`：多表达式矩阵（每轮独立重启 daemon）
+
+### 残留 / 风险
+
+1. **同一 daemon 内重复 `sandbox.inspire.start` 仍不稳**：第二轮起 step 3~4 步就
+   `finished=true`（无任何表单）。0xFF00 共享语境项跨轮砖化是既有已知问题。
+   多轮验证请每轮重启 daemon（`tools/_calc_matrix.sh` 已内置）。
+2. 两位数用例步数是单位数的 3 倍（`12+30` 261 步 vs `3+4` 85 步），客户端单步超时
+   需 ≥60s。
+3. `[BBD] wild`/`[BBD] av` 若再次出现，说明还有别的"视图悬空"路径在构建期被深拷贝。
+
+## 期八-续10（2026-11-12）：除零错误链打通 —— A 节点边界规则把启发节点强设 Tractable
+
+### 症状
+
+`8/0` 只产出输入表单（step 18），之后**无错误结果表单**、`finished` 不收敛；
+`vars` 里 `SemKCalcResultError` 缺失（说明 `CalcResultError` 的 `.pi` 从未安装）。
+
+换 QA_DIAG 后关键指纹：
+
+```
+[ALOT] head=10
+[ALOTH] a=10 null=0 raw=0x2 mi=CalcResultError     ← 链头是普通 Tractable 的启发节点
+[FIN] chk ... btrac=10 buntr=12 live=1 gen=0 dicthit=0 routehit=0
+```
+
+`head` 恒定、每轮派单但节点回退 Tractable，`finished` 永不闩停。
+
+### 定位手法
+
+1. **先给 AllotPD 加链头指纹**（`[ALOTH] a= null= raw= mi=`）。只加这一条就分清了
+   三种完全不同的"head 不动"：空槽（`null=1`）／状态不符（`raw` 不是 0x2）／
+   派单后回退（`raw` 一直是 0x2）。缺这条时前面几轮全在猜。
+2. 拿到 `mi=CalcResultError` 后查 `CalcIntEmpty.lan` 图2 首节点正是
+   `CalcResultError (Engine) PostRE Untractable` —— 它的 MI 是**另一个键控解法名**，
+   属于"启发节点"，本应走 `Untractable|Inspire(0x104)` → BackPush → `Pending|Inspire(0x103)`
+   → 捕获链构建。实际却成了纯 `Tractable(0x2)`。
+3. 在 `Solution/h.cpp` 搜 `QN_Tractable` 写入点，命中 `SolutionReplaceKRSPollingDriven`
+   的 A 节点边界规则。
+
+### 根因 Q
+
+`Solution/h.cpp` 的 A 节点边界语义：
+
+```cpp
+// ANode 边界语义：局部前置为空的节点若未拼到全局上游（AP 空），
+// 即成为全局根——部署态须为 Tractable（否则永驻不可执行链）。
+if (APNumber == 0) {
+    state = (state & ~0x7u) | QN_Tractable;
+}
+```
+
+`CalcIntEmpty` 的图1 父节点被 `RemoveNode` 摘掉后 `APNumber == 0`，于是图2 首节点
+（MI=`CalcResultError`，本身是注册过的键控解法）被强设为 `Tractable`。后果链：
+
+强设 Tractable → 丢失"启发节点"语义 → 捕获链不再认领（它只认 0x103）→
+AllotPD 把它当普通可执行节点派单 → 该节点没有已安装的解法 → PD 构造失败 →
+回退 Tractable → **无限重试**，且 `btrac != UINT_MAX` 让 `SandboxBusinessLive` 恒真、
+`finished` 永不闩停。
+
+### 修复
+
+1. **`Solution/h.cpp`**：A 节点边界规则加启发位排除——
+
+   ```cpp
+   if (APNumber == 0 &&
+       (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & QN_Inspire) == 0) {
+       ... | QN_Tractable;
+   }
+   ```
+
+   普通解法节点仍按原语义成为全局根（向后兼容），启发节点保持 `Untractable|Inspire`
+   交给 BackPush / 捕获链。
+2. **`KRS_PollingDrivenZero.cpp` AllotPD 回退路径**：原本
+   `GetUIntElement(UIntElement) = QN_Tractable;` 是整字覆写，会把 0x100 洗掉。
+   改为 `QN_Tractable | (nodeState & ~0x7u)`，回退只改 3 位状态码。
+
+### 验证
+
+```
+8/0   → form1 step18, form2 step80, FINISHED step84（错误表单内容：CalcError/error/Error/DivisorZero）
+7/0   → form2 step79, FINISHED step83
+9/3   → 3,    FINISHED step86
+3+4   → 7,    FINISHED step84
+12+30 → 42,   FINISHED step261（步数预算需 ≥300，矩阵默认 200 会误报未完成）
+```
+
+错误表单解码：`2.form` 里依次是 `CalcError` / `error` / `Error` / `DivisorZero`，
+即 `ResTitleS` / `ResNameS` / `ResLabelS` / `ErrTextS`，来自 `CalcResultError.pi`。
+
+新增 `tools/_calc_err_verify.py`：dump 全部 `vars`（含 base64 解码）+ 表单文件清单，
+专门验证错误链（`_calc_verify2.py` 只看 `ResStr`，错误链没有 `ResStr`）。
+
+### 教训
+
+- **"节点在 Tractable 链上却不派单"必须先看链头节点的原始状态字和 MI**，
+  而不是看链头地址。地址对不上状态时，唯一能区分"空槽/状态不符/回退"的就是它。
+- 图2 节点 MI 是**另一个键控解法名**时，它是启发节点，任何"强制设成可执行态"的
+  通用规则都必须排除 `QN_Inspire`，否则它永远构建不出来。
+- 状态回退一律写成 `新状态 | (旧状态 & ~0x7)`，不要整字覆写。
+
+---
+
+## 期八-续11（2026-11-12）：同一 daemon 第二轮 `inspire.start` —— 残留链节点 + 未初始化栈元素
+
+### 症状
+
+同一 daemon 内第二次 `sandbox.inspire.start` 后投递任务：**step 3~5 就 `finished=true`，
+零表单**。第一轮完全正常。
+
+### 定位手法
+
+按轮次切日志（以 `[IST] s9 pre-publish` 为轮次分界），只看第二轮：
+
+```
+[SCN] pend=4 mi=ServiceRouteDomain          ← 上一轮捕获链自己的节点残留在 Pending 链
+[SCN] pend=5 mi=BootstrapBuildKeyedSolution
+[SCN] i=6 null=0 ord=1 sz=144 st=3          ← 本轮投递占位符在，但不在 Pending 链上
+[BCR] item i=0 ks=0 sz=0
+[BCR] item i=1 ks=0 sz=0                    ← 扫描产出两个空项
+[BCR] catch-range itemsz=2 scanok=1
+[BK] enter ... bcr=2
+[BK] it=0 null-item
+```
+
+`[BCR] item` 逐项描述符探针是关键：它把"扫描产出即坏"和"上下文传递坏"分开。
+本例是**扫描侧就产出空项**。
+
+### 根因 R / S
+
+1. **根因 R（已修）**：`DbgCatchScanCore` 里
+   `GetEleOrder(Item, BCR_NodeAddress) &= Addr;` 是浅绑定，循环尾
+   `NewUIntElementFunction(EmptyElement, Addr);` 会释放该 keyspace →
+   推入 BCR 的项变悬空描述符。改为 `CopyElementFunction(Addr, ...)` 深拷贝承接。
+2. **根因 S（已修）**：局部 `Element Item` 从未初始化就交给
+   `UIntNewElementOrderFunction(ItemN, Item)`。第一轮栈恰好干净，第二轮栈残留垃圾
+   → 产出空描述符。改为先 `ZeroElementFunction(EmptyElement, Item)`。
+3. **根因 T（已修，缓解）**：`0xFF00` 共享语境里的引擎构件跨轮复用，
+   `TeardownSandboxStepEngine()` 并不会重建业务 QFM，上一轮的捕获链节点
+   （`ServiceRouteDomain` / `BootstrapBuildKeyedSolution`）留在 Pending 链上，
+   新投递的占位符反而脱链 → 零捕获 → 立即闩停。
+
+### 修复（根因 T）
+
+在 `ServiceSandboxInspireStartFunction` 里、引擎形状校验通过后、部署前调用新增的
+`SandboxResetQuestionMap(Engine)`：把业务 QFM 的每个页槽 `ZeroElementFunction`、
+`QFM_FEAddress` 八个链头全部置 `UINT_MAX`、`QFM_End` 置 0。
+语义依据：`inspire.start` 就是"开始一次全新调试会话"。
+
+### 验证
+
+| 轮次 | 修复前 | 修复后 |
+| --- | --- | --- |
+| R1 | 表单2个 + finished | 表单2个 + finished（无回归） |
+| R2 | 0 表单，step3 finished | **输入表单 step18 正常产出**，但 199 步内未到结果表单 |
+| R3 | 0 表单，step3 finished | 输入表单 step18 正常产出，同上 |
+
+### 残留（未解）
+
+- 第二轮起链路**卡在输入表单之后**。日志：第二轮 `[SEM] acquire key=CalculatorStart`
+  两次但 0 次 release，`[SEM] bk-skip busy it=0` 出现 63 次 ——
+  同键信号量在跨会话时未归零，后续捕获全被在飞门控挡住。
+  下一步方向：`inspire.start` 时把 `SemK<Key>` / `SemRel<Key>` 语境项一并复位
+  （`BootstrapInspireSemResetAll()` 只清内存表，不清 EES 项）。
+- 结论仍然是：**多轮端到端验证请每轮独立重启 daemon**（`tools/_calc_matrix.sh` 已内置）。
+
+### 新增工具
+
+- `tools/_calc_two_rounds.py`：同一 daemon 内连续多轮（`inspire.start` + 注册 + 投递 +
+  自动回执 + `ResStr` 取值），专测跨轮状态残留。
+- `tools/_calc_err_verify.py`：错误链验证（全 vars dump + 表单内容）。
+
+### 教训
+
+- **栈上 `Element` 一律先 `ZeroElementFunction` 再用**。本仓库 `Element` 是裸描述符，
+  未初始化就传给 `*New*Function` 会按垃圾描述符去释放/分配，症状随堆栈历史漂移，
+  极难复现（第一轮好、第二轮坏）。
+- **`&=` 是浅绑定**。凡"存进长寿命结构"的槽，一律用 `CopyElementFunction` 深拷贝；
+  浅绑定 + 之后原地 `New*` 释放 = 悬空描述符。
+- 跨轮问题先按轮次切日志（`[IST] s9 pre-publish` 分界），否则两轮混排永远看不出差异。
+
+---
+
+## 期八-续12：前端"卡在节点11"——悬空链头三重破坏（RemoveNode 按状态选链漏摘真头）
+
+### 症状
+
+- 前端调试图视觉停在节点 11（ServicePack），但真实 qflow 显示该节点 done；
+  真实阻塞点在更后的启发占位符（CalcIntInitB / CalculatorStart）长期 Pending。
+- `sandbox.step` 一直返回 `finished=false`；`[BCR] push a=6` 每轮重复认领同一占位符；
+  `[SEM] bk-skip busy`；daemon 偶发静默退出。
+- 合并图节点从未执行：`[PDM] enter` 里没有任何 ServiceFormSubmit/Receipt/CalcParseExpr；
+  `AStr/BStr` 恒为种子字面量（表单从未被回执喂值）。
+
+### 定位手法
+
+- `[BIZ]` 全量业务图 dump（raw 状态字 + ante）：step 200 时全图只剩 a=15 一个可读
+  Processed 节点 —— 合并图节点（16-44）已物理消失，但 FE 头 `bpend=6`/`buntr=1` 仍
+  指向它们所在槽 → **悬空链头**实锤。
+- `[BK] it=0 null-node a=6`：PendingF=6 但槽 6 已释放 → 头悬空。
+- `[CHL] orphan-heal n=6` 每轮恒定：ChainHeal 的 Reach 走查断在死头，把整条活链误判
+  孤儿并每轮重复 OrderAdd —— 补链机制本身在放大腐化。
+- `[PROM] blk a=.. ante=.. ast=0x.. mi=..`（新增，晋升受阻指纹）：区分"正常等前驱"
+  与"前驱永远不可满足"。
+
+### 根因（三层）
+
+1. **源头**：`RemoveQuestionFlowMapNodeFunction` 按"节点当前状态字"switch 选链脱链。
+   消费/墓碑路径先改状态（0x103 占位符被写成 0x101/Success）再摘除 →
+   走 Processed/default 分支 → 漏摘真正的 PendingF 头 → FE 头指向已释放槽。
+2. **放大**：FE 头悬空后 —— (a) `SandboxBusinessLive` 读头≠-1 → live=1 永真 →
+   finished 不闩停（用户可见的卡死）；(b) `SandboxChainHeal` Reach 走查断在死头 →
+   活链全员误判孤儿 → 每轮重复 OrderAdd；(c) BackPush 兜底提升走查 UntractableF
+   遇 BadAddr 即 break → 链上全部 TraUntractable 节点永不晋升 → 合并图冻结后被收割清空。
+3. 前端"节点11"只是静态 trace/快照游标假象，真状态要以 `qflow.chains` 为准。
+
+### 修复（均已落码并验证）
+
+- `QuestionNode_Base.cpp RemoveQuestionFlowMapNodeFunction`：删除按状态选链的 switch，
+  改为**四链 F/E 八指针全查**：哪个头/尾等于本节点就用本节点 Last/Next 修复。
+  幂等（节点最多居一链），覆盖一切"状态先行被改写"的脱链漏摘。
+- `ServiceEngine.cpp SandboxChainHeal` 前置 **head-heal**：四链头逐一校验
+  （死槽或状态不属于该链家族 {2,5,6}/{3}/{4,7}/{1}）→ 按图扫描家族态节点、
+  地址序原地重链该链，`[CHL] head-heal fam= old= n= first=` 指纹。
+
+### 验证（每轮独立 dbg_watch 重启 + 自动回执）
+
+| 用例 | 结果 |
+| --- | --- |
+| 3+4 / 7+8 / 9/3 / 6-9 | 7 / 15 / 3 / -3，全部 finished（step 83-89） |
+| 8/0 | 错误表单 step 83，finished step 87 |
+| 12+30 | 42，finished step 264（两位数用例步数约 3 倍） |
+| 同 daemon 两轮 inspire.start | R1 3+4=7@83，R2 6+7=13@96，均 finished —— 此前第二轮必卡 |
+
+修复前同场景：step 20 卡死 / daemon 静默退出 / 199 步 finished=false 三连。
+
+### 残留
+
+- 两位数字用例 ~264 步（节奏问题，客户端单步超时需 ≥60s）。
+- 长跑内存 ~4GB 偏高待观察（疑似 BCR/快照累积，未见崩）。
+- `[PROM] blk` 探针保留（前 128 条全打 + 每 4096 条 1 条，低频）。
+
+### 教训
+
+- **脱链按链头实际指向，不按节点状态字**。任何"先改状态再摘除"的路径都会让
+  按状态选链的逻辑漏摘真链头；状态字与链籍不一致在墓碑/消费路径上是常态。
+- **修复机制自身要先能容忍它要修的腐化**：ChainHeal 的走查遇死头即断，
+  把活链误判孤儿后重复 OrderAdd，等于给腐化加杠杆。所有"扫描-修复"例程
+  先校验头部健康再决定补什么。
+- 同一片日志里 stdout/stderr 分开缓冲，时序会错位；归因必须按标记
+  （`[IST] s9`/`[FIN] chk step=`）切分，不要按相邻行猜因果。
+
+
+## 期八-续13：CalcIntInit 卡在 ConstantLoginUInt——Common 字面量未播种 + 构建 AV 泄漏信号量（双因叠加）
+
+### 症状
+
+- 前端"CalcIntInit 解决方案卡在 ConstantLoginUInt"：该节点在 trace 中永停
+  Tractable/TraUntractable，下游全部 TraUntractable，`finished=false`。
+- 直接 `sandbox.load` 同一解法却完全正常（`[CLU] s5 done`，6 节点全完成）——
+  **只有前端字典/路由键投递路径卡死**。
+- 修复播种后进一步退化为：`CalculatorStart` 占位符 a=6 常驻 `0x103`，
+  `[SEM] acquire key=CalculatorStart` 后**永无 release**，随后
+  `catch-skip busy`/`bk-skip busy` 刷屏、300 步不收敛。
+
+### 定位手法
+
+- **路径三分法**：同一 SLM 分别验证 ①`sandbox.load` 直接部署 ②`task.register`
+  +`inspire.start`+`task.post` 路由路径 ③字典键投递——③必卡①②先后都卡，
+  说明问题在"键控构建路径"而非节点函数本身。
+- `[CLU] s5 done` 证明 ConstantLoginUInt 函数体执行成功——卡点在**它之后的
+  构建/推进**，不是它本身。前端 trace 的"当前节点"是假象。
+- `[BBI]` 阶段指纹（params-ok → ctx-copy → newsol → askaddr → sec-ok）精确定位
+  AV 落点：`sec-ok` 之后 `BootstrapBuildKeyedSolutionFunction` 调用树内
+  `0xC0000005`（`.map` 反查 = `TailPopElementOrderFunction+0x1cd`）。
+- `[SEM] acquire` 无对应 `release` + `bk-skip busy` 刷屏 → 信号量泄漏实锤。
+
+### 根因（双因叠加）
+
+1. **SLM 内部 Common 字面量未播种**：字典/路由路径的
+   `DbgSeedSandboxTaskVars`/`SpecPair` 播种只覆盖**投递 spec 叶子**；
+   SLM 参数表中 `LoginOutState==Common` 的字面量（如 `InitKeyS="CalcInitIntA"`
+   对应语境键）不会在 `0xFF00` 语境登记。`ConstantLoginUInt` 构造 PD
+   `Get{ctxSI,"CalcInitIntA"}` 时项缺失/读探针撞悬空序页 → 构建期 AV。
+2. **AV 泄漏信号量**：`BootstrapBuildKeyedSolutionFunction` 已持
+   `SemK<key>` 后调用 `BootstrapBuildInspireSolution`；构建树内硬件 AV
+   （0xC0000005）被节点线程外层 `__except` 吞掉，`catch (Element&)` 捕不到
+   → `Built=false` 归还路径被跳过 → `SemK` 永久 busy → 同键挂起节点被
+   `catch-skip busy` 永久门控（`BsSemStaleReset` 180s 看门狗只能兜底复位，
+   但重试再撞同一 AV，治标不本）。
+
+### 修复（SolutionBootstrap.cpp，均已落码）
+
+- **`BootstrapSeedCommonLiteralItems`**：BBI 拿到 `SLMView` 后、Factory 创建前，
+  遍历 `SL_MapParameter`/`SLPD_Parameter`，筛 `LoginOutState==Common`、
+  参数名非空、不在 `SL_FirstMap` 规格树（`BsTreeHasElement` 递归叶子键比较）、
+  非保留上下文键、非 `SuperIndex_Type` 的参数，经既有
+  `BootstrapInspireSemSeedKeyItem` 幂等播种到 0xFF00（名=值语义同
+  `InitSandboxCommonVarsInner`）。
+- **`BsSemSeedKeyGuarded`**（noinline `__try` 壳）：单参数播种 AV 收敛为
+  "该项未播种"，不击穿构建；`BsSeedCommonLitGuarded` 全量兜底。
+- **`BsBuildInspireGuarded`**（noinline `__try` 壳）：包住全部三处
+  `BootstrapBuildInspireSolution` 调用（route 路径、dict 路径、heal-scan），
+  AV 归一化为 `Built=false` → 走既有 `BootstrapInspireSemReleaseEl` 归还。
+  注意：**函数体内有 C++ 对象时 `__try` 不能内联**，必须独立 noinline 壳。
+- **`BsBuildFailTable` 失败预算**：同键连续 ≥3 次 Built=false →
+  `BsTombstonePendingGuarded` 把 `0x103` 挂起占位符打墓碑 `0x101`
+  （`raw & ~0x7 | 1`），确定性失败键不再无限重试、业务图可排空收敛；
+  `[BFB] tombstone key= a= n=` 指纹。`BsBuildFailReset` 构建成功即清零。
+
+### 验证（每轮 dbg_watch 重启 + 自动回执）
+
+| 用例 | 结果 |
+| --- | --- |
+| 3+4 / 7+8 / 9/3 | 7 / 15 / 3，finished @87-92 |
+| 8/0 | 错误表单 @91，finished @95 |
+| 12+30 | 42，finished @280 |
+| 同 daemon 两轮 inspire.start | R1 3+4=7@101，R2 6+7=13@101 |
+
+本轮日志 **0 条 AV/`[BFB]`**：Common 播种后原 AV 路径不再触发；
+`CalculatorStart` 信号量 acquire/release 完整配对。
+
+### 残留
+
+- `TailPopElementOrderFunction+0x1cd` 的 AV 本体未定位修复——播种消除触发
+  条件后被掩盖；SEH 壳+失败预算保证泄漏不扩散，但根子（疑似异构 Element
+  子树浅拷贝悬空视图）仍在，遇到新触发条件会退化为墓碑而非成功。
+- daemon 长跑内存 ~4GB 偏高待观察。
+
+### 教训
+
+- **catch(Element&) 捕不到硬件 AV**。凡已持资源（信号量/锁/占用位）后调用
+  深层构建树的点，都必须有 `__try/__except` 壳兜底归还——这是把
+  "偶发崩溃"防成"确定泄漏"的唯一手段。
+- **播种范围判据**：投递项（spec 叶子）与 SLM 内部 Common 字面量是两套
+  播种集；键控构建路径缺后者时症状表现成"某个读语境项的节点卡住"，极具
+  误导性——要按 `LoginOutState` 字段而非经验名单枚举。
+- Python 脚本往 C++ 源插入 `"\n"` 会被解释成真换行——插桩字符串统一用
+  `chr(92)+'n'` 或文件级 review，否则批量产出 C2001。
+
+## 期八-续14：归档 SLM 参数状态全腐化——DataConstruct SLPD 把字典序号当流偏移
+
+### 症状
+
+- 前端纯字典路径（`task.list`→`task.post`，无 `task.register`）投递
+  `CalculatorStart`：输入表单正常提交后链永久停滞，`finished=false`。
+- `CalcIntInit` 业务图中 `ConstantLoginUInt` 节点（a=11）被 AllotPD 反复派发
+  （`[ALOV] a=11 ok=1 st=0x2`）但函数体从未执行（`[CLU]` 指纹 0 次）——
+  PD 构造在参数绑定阶段抛异常回退 Tractable，无限重试。
+- **编译 SLM 无此问题**：`sandbox.load` 直接部署、`task.register` 路径均正常。
+
+### 定位手法
+
+- **路径三分法锁定差异面**：同 SLM 三路径（直接部署 / 路由键 / 字典键）只有
+  字典路径卡 → 差异在"归档 SLM"而非节点函数。
+- `[SCL]` 逐参数 dump（自加指纹：遍历 SLPD 打印 i/name/st/ty/bsz）：
+  归档 SLM 的 `SLPD_LoginOutState` 全是垃圾值（13/150994944/9...），
+  而编译 SLM 干净（st=2）。对照解码：
+  - `i=0 st=13` = 流偏移 0 的 u32 = **参数总数 End**；
+  - `i=1 st=0x09000000` = 偏移 1 跨 End 尾部与首名字长；
+  - `i=4 st=9` = 偏移 4 = `"DefCtxSI\0"` 名字长度。
+  模式一眼可辨：**读值 = 流基址 + 参数字典序号**。
+- 对照读写两侧：写侧 state 存于 `KeySpace+Offset`（每参数
+  `[name][base][ctx][u32 state]`），读侧误用 `KeySpace+Address`。
+
+### 根因
+
+`Solution_Language.cpp DataConstructSolutionLanguageParameterDictionariesFunction`：
+反序列化每个参数的状态 u32 时写
+`*(u32*)(Domain.KeySpace + GetUIntElement(UIntElement))`——`UIntElement` 此刻是
+`SelectSolutionLanguageParameterDictionaries` 返回的**参数字典序地址**，
+不是流偏移。**所有经归档装载的 SLM，其 SLPD_LoginOutState 全为流内随机字节**。
+
+后果链：归档 CalcIntInit 的 `InitKeyS`（.pi 声明 `String CalcInitIntA Common`）
+状态被腐化为 9 ≠ Common_Type(2) → ①`BootstrapSeedCommonLiteralItems`/
+`InitSandboxCommonVarsInner` 全部判定为非 Common → `CalcInitIntA` 语境项
+从未播种；②就算播种了，PD 构造按腐化状态走错误绑定分支 → 构造抛异常 →
+节点回退 Tractable 无限重试。两者叠加 = "卡在 ConstantLoginUInt"。
+
+### 修复
+
+- `DataConstructSolutionLanguageParameterDictionariesFunction` 读状态改
+  `*(u32*)(Domain.KeySpace + GetUIntElement(Offset))`——一字节级修正，
+  读写两侧布局严格对称（写侧也是 `KeySpace + Offset`）。
+- 修好后既有 `BootstrapSeedCommonLiteralItems`（续13 落码）即刻生效：
+  `st=2` 识别 Common → `[EES] put k=CalcInitIntA` → PD `read` 命中 →
+  `[CLU]` 函数体执行。
+
+### 验证（纯前端路径：不 task.register，直接字典键投递）
+
+| 用例 | 结果 |
+| --- | --- |
+| dict 键 CalculatorStart 3+4 | 输入表单@18，结果表单@76，finished@84 |
+| 7+8 / 9/3 / 8/0 | 15@87 / 3@88 / 错误表单@81 finished@85 |
+| 12+30 | 42@273 |
+| 同 daemon 两轮 | R1 3+4=7@98，R2 6+7=13@98 |
+
+修复前同路径：输入表单@18 后 300 步 finished=false，`[CLU]` 0 次。
+
+### 残留
+
+- 该 loader bug 影响**全部**归档 SLM 的 Common/Login 判定——之前一切"归档
+  解法行为怪异"都应复测（Math 归档键、Service_KRS 路由解法）。
+- `[SCL]` 逐参数指纹保留（每构建一次 dump，与 `[CVM] p` 同级噪声）。
+
+### 教训
+
+- **归档/装载路径与编译路径是两个独立实现**，同一份 SLPD 布局常量两边
+  语义一致但字节来源不同——验证必须覆盖"归档装载"分支，编译路径正常
+  不代表归档正常。
+- 流式反序列化先对拍：写一个 dump 工具把装载后的字段全量打印，
+  垃圾值模式（把序号当偏移 → 读出 End/名字长度）一眼可定位。
+
+### 期八-续15（2026-11-12）：分发器冻结——看门狗覆盖缺口（BsSem/DbgScope/Heal/PosterSLM/VarBind）
+
+- **症状**：系统调试后脚本调试 `sandbox.load` 请求长期滞留 `requests/`、
+  `responses/` 无产出、`daemon_out.log` 的 `served op=` 停更——daemon 全 op 瘫痪。
+- **定位手法**：请求文件未被认领（认领即删）⇒ 单线程分发器卡在**上一个
+  op 的处理器内部**而非认领阶段；`TeardownSandboxStepEngine` 第一步即
+  `BootstrapInspireSemResetAll`/`BootstrapDbgScopeReset` —— 两把锁都是
+  `recursive_mutex` 且节点线程可达，又**不在期七看门狗巡视名单**
+  （只覆盖 QFM/KRSWrite/SolutionManagerMutex）。
+- **根因链**：节点线程死于持锁（`[RPLX] seh-stage 0xC0000005` 等
+  Replace/构建路径 AV 实证复发）→ MSVC recursive_mutex 的 SRW 永占 →
+  `BootstrapInspireSemResetAll` 的 `lock_guard(BsSemMutex)` 无限阻塞 →
+  teardown 永不返回 → 分发器死 → 全部后续请求排队。plain `std::mutex`
+  同类风险但不可被 recursive_mutex 救援函数处理。
+- **修复**（看门狗覆盖扩展，期七同型机制）：
+  - `HealBuiltMutex`/`PosterSLMMutex`/`PostSLMPrepareMutex`/
+    `gSandboxVarBindMtx` 全部 `std::mutex`→`std::recursive_mutex`
+    （后两者原函数内 static 提升到文件级供救援触达）；
+  - 新增 `BootstrapWatchdogRescue()`（SolutionBootstrap.h 导出）：
+    五锁 Poisoned+Orphan 双救援，命中发 `[WDR] bssem/bsdscope/
+    healbuilt/posterslm/postprepare` 指纹；
+  - `SvcSandboxVarBindRescue()`（ServiceEngine）：VarBind 锁救援；
+  - `ServiceDaemon.cpp` 看门狗 500ms 巡视线 + 请求循环行内救援点
+    各挂一行调用。
+- **验证**：共享 dbg daemon 上 8 轮混合压测
+  （task.post→step×3→load→step→exit→inspire.start）全过、
+  load 全 ok、ping 恒通；干净 daemon `3+4=7`@87、`8/0` 错误链@98、
+  `7+8=15`@98 回归不劣化；`script` 沙盒 load/step 同新二进制正常。
+- **诊断要点**：「req 文件还在」与「req 已删无响应」区分挂死阶段——
+  前者=分发器卡在上个 op 处理器内（含 handler 内锁等待），
+  后者=处理器内挂但已认领。
+- **残留**：`SolutionReplaceKRSQuestionFlowMapFunction+0x1304` 的 AV
+  本体未除（引擎层，链级停滞由 BFB 墓碑预算兜底而非收敛）；
+  `gSandboxStepMtx` 未覆盖（分发器独占，理论无外部竞争者）；
+  `script` daemon 曾一次静默退出无 FATAL（死因未定，前端重启兜底）。
+
+## 期八-续16（2026-11-12）：daemon「静默死亡」与「假死空转」同根——挂载路径堆破坏 + 目录元素悬空
+
+**症状（两种表现，同一根因族）**
+- 表现 A（假死空转）：`requests/*.req` 持续堆积、`served op=` 停更，
+  但进程还在、分发器线程在 `Sleep(10)` 轮询循环里烧少量 CPU（dump 栈
+  命中 `ServiceRequestNextFunction+0x39b` = `call Sleep` 的返回址）。
+- 表现 B（静默死亡）：`assist.kb.load` 之后进程直接消失——无 `[FATAL]`、
+  无 `WER` dump、`svc_engine_crash.log` 无 `[HEAP]` 行；后续 `.req` 无人认领。
+- 共同前置动作：`assist.kb.load`（触发 `CoreKRSMountServiceFunction`
+  的 r1→r8 挂载链）。
+
+**定位手法（按性价比排序）**
+1. **先拿退出码**，不要猜：写 ctypes 父看门狗 `OpenProcess(SYNCHRONIZE)`
+   + `GetExitCodeProcess` 轮询 → `0xC0000374` = `STATUS_HEAP_CORRUPTION`。
+   该值一出现即可判定「堆破坏导致 `NtTerminateProcess`」，排除锁/死循环。
+2. **WER 抓不到 0xC0000374**：该路径走 `RtlReportFatalFailure` 直杀，
+   即使配了 `HKCU\...\LocalDumps\<exe>`（DumpType=2/DumpCount=20）也不落盘；
+   别在 WER 上耗时间。注意 `LocalDumps` 默认 `DumpCount=10`，满了就静默停写。
+3. **`HeapValidate`/`_heapchk` 是盲的**：块头完好、载荷被写的破坏两者都返回 OK。
+   `SvcHeapProbe` 每 op 后跑 `HeapValidate` 仍全绿——不要据此排除堆问题。
+4. **魔数头分配器**（决定性手段）：在 exe 内覆写全局 `operator new/new[]/delete/delete[]`，
+   分配时前置 16 字节头 `{Magic,Size}`，释放时校验魔数→不符即 `[MF] bad-free`
+   + `CaptureStackBackTrace` 栈指纹；首次释放清魔数（二次释放被拦截，进程存活）。
+   位置：`Service_Base/h.cpp/ServiceTestMain.cpp`（该文件已有 delete 覆写，
+   必须合并，否则 LNK2005 多重定义）。
+5. **地址复用假阳性**：用「已释放指针环形表」判双重释放会误报成千上万次
+   （`[DF]` 刷 6 万条）——分配器复用同址即误判。必须用魔数头方案。
+
+**根因（因果链）**
+- `assist.kb.load` 的挂载链（`CoreKRSEnsureKRSContextDependFirst` →
+  `CoreKRSEnsureKRSContext` → `CoreKRSRecordDictionariesContext` →
+  `CoreKRSWriteDictionariesObjectSafe`）里存在**把浅视图/借用缓冲移交给
+  字典槽**的路径：`GetEleOrder(ParaPair,1) &= Context` 后
+  `Put...ContextFunction` 按 `&=` 接管所有权。若该缓冲随后被原持有者释放，
+  槽即悬垂——后续对槽的**写入落在已释放块的载荷区**，破坏 malloc 空闲链表指针，
+  下一次同 size 的分配/释放即触发 `0xC0000374`。
+- 该写入**不破坏块头**，故 `HeapValidate`/`_heapchk` 全绿；也**不立即崩**，
+  故表现为「下一个 op 才死」。
+- 表现 A 是同一破坏的良性变体：破坏落在 `ServiceDaemon` 的 `DirC`/`FilterC`
+  （一次性 `MakeBytesE` 元素，KeySpace 与业务对象同处 EES 堆）上，
+  目录串变垃圾 → `FindFirstFileA` 恒空 → 泵空转不认领（永不退出、永不报错）。
+
+**修复**
+- `ServiceDaemon.cpp` 主循环：`DirC`/`FilterC` 改为**每轮从栈上
+  `std::string ExchangeDir`/`DenyStr` 重新 `MakeBytesE`**（`DirCL`/`FilterCL`），
+  用完即 `ReleaseElementFunction`；`SvcRespond` 改用 `DirCL`。
+  一次性元素绑定进循环是「堆一坏就永久假死」的结构性缺陷。
+- 新增 `[RNQ] idle miss=%u dir=%s reqfiles=%u`：每 600 次空转（约 5min）
+  打印实际扫描目录 + 直接 `FindFirstFileA` 数到的 `.req` 数。
+  **判读**：`reqfiles>0` 而 op 不推进 ⇒ 认领链内部问题；`dir` 异常 ⇒ 目录元素损坏。
+- `ServiceTestMain.cpp`：魔数头分配器作为**永久加固**——坏释放被拦截并报
+  `[MF] bad-free`，进程存活（原本静默死亡）。已确认全仓 `free()` 只用于
+  `_dupenv_s` 缓冲，无与 `new[]` 混用，故安全。
+
+**验证**
+- 混合压测（6 轮 `ping→inspire.start→assist.kb.load→ping×3`）：
+  36/36 全 ok、daemon 全程存活（修复前同一序列 2~3 轮内必 `0xC0000374`）。
+- Calculator 回归不劣化（`3+4`/`8/0`/`7+8` 与基线同步数）。
+- 复现脚本模板：`/tmp/watch_exit3.py` 模式——父进程 `CreateProcess`
+  + `GetExitCodeProcess` 轮询 + `svc.py` 打 op，可稳定拿到退出码。
+
+**残留与风险**
+- 悬垂槽的**写入点未精确定位**（被魔数头布局掩盖：载荷后移 16 字节后
+  破坏不再命中 freelist 指针）。后续若再出现 `[MF] bad-free` 或语义错乱，
+  按「`&=` 移交槽所有权」模式审计全部 `Put*Function` 调用点的实参所有权
+  （已知正确样例：`CoreKRSScanBaseInformation` 里 `CopyElementFunction` 深拷贝注释）。
+- 魔数头分配器使每分配多 16 字节、释放多一次魔数校验——对调试 daemon 可接受，
+  生产部署若在意内存需评估（当前 daemon 长跑已 ~4GB）。
+
+## 期八-续17（2026-11-12）：`assist.kb.load` 堆破坏真根因——字典对象槽序腐化 + Select 按 -1 索引
+
+**症状**
+- 续16 的 `0xC0000374` 静默死亡：`assist.kb.load` 之后 1~2 个 op 必死；
+  关掉魔数头分配器（`QA_MEMPROBE=0`）即 100% 复现，开启则存活（布局掩盖）。
+
+**定位手法（本轮新增的两件利器）**
+1. **守卫页（穷人版 page heap）**：诊断窗口内每次分配用
+   `VirtualAlloc(Data+Page)`，把块放在数据页**末尾**、尾页 `PAGE_NOACCESS`；
+   越界写/读立刻 AV，且地址就是肇事点。仅对 `N<=256` 且窗口内（`MemGuardArm(1)`）
+   生效，避免 4KB/分配的爆炸。env `QA_MEMGUARD=1` 开启。
+2. **VEH 捕获肇事栈**：`AddVectoredExceptionHandler(1, ...)` 里
+   `CaptureStackBackTrace` + 打印 `[GV] av=addr=... write=...`。
+   注意栈帧 #0 是 **VEH 自己**，真正的调用链从 #1 起。
+   符号化：`rva = addr - GetModuleHandle(NULL)`（运行时基址），
+   再按 `0x140000000 + rva` 到 `Service_Base.map` 里二分——
+   **不能**直接用运行时地址查 map（ASLR 基址不同）。
+3. 对照实验是决定性的：同一二进制分别以 `QA_MEMPROBE=0/1` 跑同一序列，
+   崩溃只在纯 malloc 下出现 ⇒ 确认「堆布局掩盖」而非「已修好」。
+
+**根因**
+- `[GV]` 栈（符号化后）：
+  `SelectIntentionalityObjectFunction+0xb6 ← CoreKRSWriteDictionariesObject+0x400
+   ← CoreKRSWriteDictionariesObjectSafe ← CoreKRSMountServiceFunction+0x133a`。
+- `[MNT] r7b-prewrite → write-av code=0xC0000005 → r8-written` 实证：
+  字典对象落盘时 `Select` 以腐化槽序做二分，算出 `-1` 索引 → 读
+  `0xFFFFFFFFFFFFFFFF` → AV（被既有 SEH 壳吞掉）→ 部分状态残留 → 后续
+  分配/释放撞坏块 → `0xC0000374`。
+- 也就是说：**不是**「释放后写入」（续16 的假设），而是**对象形态腐化
+  （炸序/空序）后仍被当作意向性对象按槽序解析**。
+
+**修复（`Fast_CMD/h.cpp/Dictionaries_CMD.cpp`）**
+- `CoreKRSEnsureSlot`：`Select` 前校验 `Object.KeySpace != nullptr &&
+  Size >= sizeof(Element) && Size % sizeof(Element) == 0`，不合法直接
+  置 `Index = UINT_MAX` 返回（走「槽缺失」路径）。
+- `CoreKRSWriteDictionariesObject`：`CoreKRSReadObject` 后校验形态 +
+  `IntentionalityObjectSetTest`，不合法即 `return false`（干净的
+  `kb_load_failed`），不再进入序列化。
+- 诊断设施全部 env 门控（`QA_MEMPROBE`/`QA_MEMQUAR`/`QA_MEMGUARD`），
+  生产默认：魔数头分配器开（便宜、能抓坏释放），隔离区与守卫页关。
+
+**验证**
+- **`QA_MEMPROBE=0`（纯 malloc，此前必崩）**：`ping → inspire.start →
+  assist.kb.load → ping×5` 全程存活、全部 ok。
+- 6 轮混合压测 36/36 全过，daemon 存活。
+- Calculator 回归：`3+4=7@85`、`7+8=15@97`、`8/0` 错误链@100（与基线一致）。
+- `script` 沙盒 `sandbox.load code=1` → `finished=True`。
+
+**残留与风险**
+- 槽序腐化的**上游产生点**未追（为什么字典对象的槽序会腐化）——
+  本轮只把「腐化后崩溃」变成「腐化后干净失败」。若 `kb_load_failed`
+  在正常环境频繁出现，需按 `CoreKRSRecordDictionariesContext` 的
+  `PutCoreKRSDictionariesContextFunction` 所有权移交逐点审计。
+- 守卫页窗口只覆盖 `assist.kb.load`；其他 op 的越界仍无覆盖（可复用
+  `MemGuardArm` 机制按需扩展）。
+
+## 期八-续18（2026-11-13）：槽序腐化的上游——`CoreKRSRebuildDictionaries` 三处视图误用（take/写-Ensure/Release 视图）
+
+### 症状
+- 续17 把「腐化后崩溃」收敛为干净 `kb_load_failed`，但**第二次 mount 起
+  `rebuild` 就 `[MNT] rebuild-av 0xC0000005` / `[MF] bad-free`**：第一次
+  mount 正常 `rebuild end=46`，第二次同路径必 AV——腐化是**前一次 mount
+  自己制造的**，且被写盘持久化。
+- `{"folder":X}` 对已登记库返回 `kb_load_failed`，`{"entry":SI}` 正常。
+
+### 定位手法
+1. `QA_MEMGUARD=1`（守卫页）+ VEH 复现：`[GV] av=addr=FFFFFFFFFFFFFFFF`
+   → 栈 `SelectIntentionalityObject+0xb6 ← CoreKRSEnsureSlot+0xd4 ←
+   CoreKRSRebuildDictionariesBody+0x225 ← CoreKRSMountServiceFunction`。
+2. 同链又抓到 `[MF] bad-free magic=79`（外来指针 delete[]）：
+   `CoreKRSRebuildDictionariesBody+0x689`——**同一函数两个证据点**。
+3. 符号化照旧 `rva=addr-GetModuleHandleA(0)` → `0x140000000+rva` → map。
+4. 写路径对照法：`CoreKRSWriteDictionariesObject` 结尾用
+   `ZeroElementFunction(Object)`（**作者知道是视图**），rebuild 却用
+   `ReleaseElementFunction(Object)`——范式对照直接暴露误用。
+
+### 根因（三处误用，全部在 `CoreKRSRebuildDictionariesBody`）
+`CoreKRSReadObject` 经 `ReadElementEnvironmentSearcherFunction`/`EEReadElement`
+返回 **EES 视图**（非拷贝）。rebuild 对只读用途却：
+1. `CoreKRSEnsureSlot(Q, Obj, Idx)`——Ensure 缺槽会 `AddIntentionalityObject`
+   **往 EES 视图里写**；
+2. `GetIntentionalityObjectFunction(Pp, StreamElem)`——`Range &= slot[1]`
+   是 **take 语义**：把槽材料偷走、EES 中槽[1] 原地置空 → 65558 的
+   CannedData 槽被偷空（且随写盘持久化）；
+3. `ReleaseElementFunction(StreamElem/Obj)`——`delete[]` 偷来的/EES 视图
+   内存 = bad-free → 还进堆池被复用覆写 → **槽序炸序**。
+三者叠加：第一次 rebuild 偷槽+非法释放把 65558 内存态/持久化态腐化，
+第二次 rebuild 读出炸序对象 → `Select` 按错乱 Size 二分越界 → AV。
+这正是续17 观察到「第二次必 AV」以及更早 0xC0000374 的**上游**。
+
+### 修复（`Fast_CMD/h.cpp/Dictionaries_CMD.cpp` rebuild 改只读视图语义）
+- 形态检查：`Obj` 顶层与 `Obj[0]`（槽序）均须 `KeySpace!=null &&
+  Size%sizeof(Element)==0`。**不用 `IntentionalityObjectSetTest(Obj)`**——
+  它要求每个元素是序偶，对标准 `Order[1]` 对象只在槽数=2 时碰巧 true
+  （写路径 `CoreKRSWriteDictionariesObject` 的该用法对 65558 靠运气通过，
+  是既有错误范式，勿抄）。
+- `CoreKRSEnsureSlot` → `SelectIntentionalityObjectFunction`（只读，不补槽）；
+  `UINT_MAX` 即早退。
+- 流材料用 `Element& StreamElem = GetEleOrder(GetEleOrder(SlotPair),1)` **视图
+  引用**，不 take、不释放。
+- `ReleaseElementFunction(Obj)` → `ZeroElementFunction(Obj)`。
+
+### 修复（`Service_Base/h.cpp/ServiceDaemon.cpp` engine 路由）
+- `assist.kb.load` engine 路径补「目录已登记」探测（与 host dispatch 对称）：
+  folder basename 遍历 Manager 序匹配命中直接 mount，**不再重复登记**
+  （原先对已登记库 register 出孤儿 EntryU → mount `reg=0` → kb_load_failed）。
+
+### 验证
+- `{"folder":"../../KRS/Workshop_KRS"}` → `ok=True entry=65633`（复用不重复登记）；
+  `{"entry":65633}` ok；`{"folder":"../../KRS/Math_KRS"}` → `entry=66055`。
+- 重复 mount ×5 全 ok，`rebuild end=46` 恢复（72 次），无 `[MF]/[GV]/rbd/rebuild-av`。
+- `math.ctx ensured=1`、`math.attach attached=18`、kbase.list 正常。
+- Calculator 回归（dbg 沙盒 `--sandbox` 正确启动）：`3+4=7@79`、`7+8=15@82`、
+  `8/0` DivisorZero 错误表单@87+回执（`calc_e2e_run.py` 只认 `CalcResult`，
+  错误链产出 `CalcError` 故脚本跑满——工具局限非 daemon 回归）。
+
+### 残留与风险
+- `OldDict &= NewDict` 换绑**丢弃旧顶层 KeySpace 不释放**——每次 mount
+  泄漏一副字典页头/顶层数组（量小，几十 KB/次）；递归释放会误杀被
+  `|=` 继承的视图源，**未动**。
+- `CoreKRSWriteDictionariesObject` 的 `IntentionalityObjectSetTest(Object)`
+  误用（槽数=2 才碰巧过）——对一般对象会误杀，留待统一整改。
+- `assist.kb.load` 对**未登记新库**仍走 register——孤儿登记自愈路径
+  （`orphan=1` 分支）未经本轮实测。
+- dbg daemon 累积内存 ~4.5GB（多轮 Calculator 既有泄漏，与 rebuild 无关）。
+- **坑**：`tools/svc.py` 的 `SVC_EXCHANGE_DIR`、daemon cwd 推导 `..\..\KRS`
+  ——沙盒必须从 `sandbox/<id>/x64/Release` 以 `--sandbox --daemon` 启动
+  （`tools/dbg_start.ps1`），从 `sandbox/<id>` 根启动会监听错目录+kernel init failed。
+
+## 期三十三：Login 槽「合法空」砖化下一代——释放节点跨代驻留
+
+### 症状
+- `MathCase_UIntAdd`（含链尾 `ReleaseElement`×2）在 script/dbg 沙盒
+  task.register 链路下：**首代全节点 done 收敛，第二代起业务节点永久
+  `tractable`/`wait`**，变量面板 Result 槽恒空，「无法捕获变量」表象。
+
+### 定位手法
+- `[PDD] leaf get` + ctx-subEES 转储（`--daemon` 起时 stdout 必须显式重定向，
+  stderr 被 `_dup2` 进 `daemon_err.log`）：失败 PD 死在 `{FE01,"Result1"}` 叶。
+- `[EES] read`/`[EES] get` 指纹对拍（`DiagPutOn()`=QA_DIAG 门控）：
+  `read ssi=49 k=Result1\x00 outsz=0` 全通而 `get` **零记录**——发现沙盒 PD
+  的 `EESGetMap` 槽装的根本不是 `GetElementEnvironmentSearcher`：
+  `KRSPDZ_EES_Map` 序=[Get0,**Read1**,Put2,Occupy3,Relieve4]，而
+  `PD_EES_Get=1` 索引→**Read**（视图读 `|=`，非 take 读 `&=`）。
+- 键即值自指项判读：`[EES] read k=\x06\x00\x00\x00`——`OperandA UInt 6`
+  的项键是 UInt 6 字面量本身；`Unlimited` 语境参数以**字面量元素为键**，
+  值=键副本（`InitSandboxCommonVarsInner` 的「键即存储」物化同 SolutionLoginOut）。
+
+### 根因
+`ReleaseElement` 节点的 ForceZero 析构把空元素写回共享语境项（该写回是
+期六为修「悬空指针」特意保留的）。下一代 PD 构造叶 `ReadElementEnvironmentSearcher`
+返回空视图 → `NullElementSetTest` 命中 → `empty-get` 抛 `ExcElement` →
+`PDMainGuarded` 失败回 tractable → **无限重试**。语境项在 0xFF00 共享
+SubEES 里跨代持久，.pi Login 槽的字面量占位只在**首代部署**时物化——
+第二代没有重置机制。占位的 `EmptyElement` 叶键为空元素，走未绑定叶分支
+天然豁免——所以只炸有真实键的 Login 结果槽。
+
+### 修复（`ServiceEngine.cpp` 新增 `SeedSandboxLoginVarsInner`）
+- `sandbox.task.register`（业务 SLM）与 `sandbox.inspire.start`
+  （DbgInspireLoop 机件 SLM）路径在 `InitSandboxCommonVarsGuarded` 后追加
+  `SeedSandboxLoginVarsGuarded`：对 `.pi` Login 态参数逐项——
+  ① 项缺失→`LoginElementEnvironmentSearcher` 补建（带 SubEES 兜底）；
+  ② 项值为空→Put 回填 `.pi` 字面量占位（键即值自指）；
+  ③ `RelieveOccupyElementEnvironmentSearcher` 复位占用标志
+  （上一代签出未还的第二种驻留形态）。
+- **非空项不动**：存活值/上代结果原样保留，不做全量重置。
+- SEH 壳同 `InitSandboxCommonVarsGuarded`（坏槽 0xC0000005 非 C++ 异常）。
+
+### 验证
+- 干净 daemon 连续 6 轮完整 MathCase_UIntAdd：5 轮 pending→waiting→done→
+  finished；中段快照 `Result1=DQAAAA==`(13)、`Result2=/////w==`(6-7 下溢)、
+  终态释放后空（正常脚本语义）；run4 步4可见字面量占位重播种回填
+  `UmVzdWx0MQA=`。
+- 1 轮 run2 出现 `success` 态驻留（NewUIntElement success 后下游
+  tra-untractable 不解锁）——期七已记录的暖机执行节奏残留，多泵步可推，
+  非本次修复回归。
+- dbg 沙盒 Calculator 回归：`3+4=7@40`、`7+8=15@82`、`9+9=18@82` 连续正常。
+- 前端配套：`ide-panels.js` `dbgCaptureVars/dbgVarDisplay` 按名保留最后
+  非空值，终态空槽显示「已释放·最后有效值」而非空。
+
+### 残留与风险
+- Login 重播种只覆盖 `Unlimited` 语境字面量键；`SuperIndex` 键 Login 槽
+  跳过（BIType 判定）——SI 键槽释放后同样会砖化，未覆盖。
+- `success`→`done` 推进迟缓的暖机残留仍在（引擎层）。
+- `RelieveOccupy` 对仍被在飞 PD 持有的项会误清标志——register 时机在
+  任务投递前、无业务 PD 在飞，安全；派生链在飞时重复 register 未实测。
+
+## 期三十七：qflow 合并数组 JSON null——SvcArrPkg 搬空陷阱
+
+### 症状
+前端脚本调试「下一步/播放」点击无反应、变量面板恒空；页面上无任何错误提示。
+API 层一切正常（loadTask code=1、step 返回 vars）。
+
+### 定位手法（关键突破）
+- 页面异常只存在于浏览器侧：用 Playwright headless（npx 缓存里的
+  `playwright-core` + `ms-playwright/chromium_headless_shell-*` 的
+  `executablePath` 绕版本不匹配）驱动真实 UI，监听 `pageerror` 拿堆栈。
+- 同时拦截 `/api/v1/plugins/sandbox/command` 响应，统计
+  `qflow.nodes`/`chains[].nodes`/`allotted`/`vars` 里的 JSON null 个数。
+- 实测：`[RESP loadTask] qf.nodes=1 nulls=1` + 堆栈
+  `dbgApplyQflow (ide-panels.js:874) ← loadDebug:1210`
+  → `Cannot read properties of null (reading 'addr')`。
+
+### 根因
+`ServiceSandboxChainFlowFunction`（Service.cpp）里链节点打包
+`SvcArrPkg(NV, NArr)` 的 `&=` 是 **take 语义**——打包后源 `Ns` 元素被
+搬空（KeySpace=nullptr）。随后 `for (auto& E : Ns) MergedN.push_back(E)`
+复制到的是**空副本**，最终合并 `nodes`/`edges` 数组序列化成 `[null]`。
+前端 `Number(n.addr)` 抛 TypeError → `loadDebug` 异步函数中断 →
+`dbg.loaded` 永不置位 → 步进/播放被「尚未载入」拦下、变量永不渲染。
+
+### 修复
+- C++：合并数组打包前过滤 `if (E.KeySpace != nullptr)`（N 与 E 两处）。
+- 前端（向后兼容旧 daemon）：新增 `dbgQflowNodes()` 统一清洗
+  （合并 nodes+chains、滤掉非对象）；`dbgMainChainNodes`/`dbgApplyWave`/
+  `dbgCaptureVars` 全部过滤空元素；`dbgDoStep`/`loadDebug`/`dbgDoReset`
+  的 qflow 应用与渲染包 try/catch，且 **`dbg.loaded` 先落位再渲染**——
+  渲染异常不得打断状态机。
+
+### 验证
+Playwright headless 真实 UI 双环境（仓库树 + W4.54 打包）：
+下一步逐轮推进（已执行 1→7 轮、静态游标 0/6→6/6）、变量序列
+`Result1: 占位→0→13`、`Result2: 0→4294967295`、播放收敛至
+「引擎已完成」并停止、终态显示「已释放·最后有效值」。
+
+---
+
+## 期四十一：`sandbox.inspire.start` 阶段构成与 `attach` 开关（2026-11-14）
+
+### 阶段时间轴（script 沙盒，daemon_err.log 采样）
+| 阶段 | 指纹 | 耗时 |
+| --- | --- | --- |
+| teardown + 作用域/变量绑定复位 | `[TDN] stage=1..3`（出现两次，teardown 内 + 函数体） | 0-35ms |
+| 引擎取用 + 问答流图复位 | `[ENG-PROBE] reg=1 sz=160` / `[IST] qmap-reset pages=3` | ~35ms |
+| 解法档案字典挂接 | `[FAT] s5slot..s5f` 逐槽刷屏（36 个档案槽） | **2.6-3.0s（大头）** |
+| 新库直挂 + 字典 reload | `[NLB] attach 66136/66139` / `[DDE] reload=` | 含在上段内 |
+| DbgInspireLoop 物化部署 | `[IST] s4..s8` | ~100ms |
+
+注意：`--daemon` 的 **stderr → `<exe目录>/daemon_err.log`**（`_dup2` 在
+`ServiceTestMain.cpp`），stdout → 调用方重定向的 `daemon.log`。阶段指纹只在
+daemon_err.log 里，查 daemon.log 会误以为「没有指纹」。
+
+### 挂接块做了什么
+`BootstrapAttachInspireSolutionsFunction`（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`）
+对库段 `OffU` 的 slot 区间（Math_KRS 0x2A0000 等宽扫 40..1023）逐槽：
+`HasArchiveRoot` → `SolutionArchiveReadFromFolder` → 建 SMIM →
+`Login`/`Select`/`Put` 进 SMIMD。每槽 ~40-80ms，Math 段 36 槽；
+随后 MathInit_KRS(66136/0xD0000)、Calc_KRS(66139/0xE0000) 各自再扫一遍。
+
+**「幂等」并不成立**：SMIMD 每轮被重建，`[FAT] s5e addr=` 每轮都从 0 重新递增，
+所以每次 inspire.start 都是全量重挂。
+
+### `attach` 参数语义（向后兼容）
+- 协议：`sandbox.inspire.start {attach: 0|1}`，默认 **1**；handler 把值塞进
+  `Domain[1]`，函数内 `DoAttach` 为 0 时**整块跳过**档案挂接 + 字典 reload。
+- `attach=1`：3277-3877ms（系统调试必须，archive 路由靠 SMIMD）。
+- `attach=0`：**157-160ms**（脚本调试：SLM 由 stem 物化，执行走 Math 运算字典，
+  不依赖档案解法）。
+- 跳过挂接不影响：`task.register/post/step` 全链路、变量快照、跨代重播种
+  （`SeedSandboxLoginVarsGuarded`）——MathCase 8 步收敛，变量
+  `6/7 → 0 → 13 → 4294967295` 与 attach=1 逐帧一致。
+
+### merged 库的 ISID 与归档对象（期四十三）
+
+**两套存储形态的差别决定了归档能不能活过重启**：
+
+| 形态 | 库目录内容 | ISID 末端持久化载体 |
+|---|---|---|
+| 逐文件库 | 每个对象一个 `<SI>.txt`，含 `<Off+1>.txt`（页）与 `<Off+3>.txt`（SIID） | 直接改这两个文件的 CannedData 区间序 |
+| **merged 库** | 只有 `merged.txt` + `_version.txt` + 归档 `<SI>.txt` | **无 `<Off+1>/<Off+3>.txt`**，`ExtendObjectRanges` 直接 `ReadObjectFile` 失败返回 false（**静默 no-op**） |
+
+- `WorkshopSolutionArchiveFunction`（`Workshop_Base/h.cpp/Workshop.cpp`）成功分支
+  对 `<Off+1>.txt`/`<Off+3>.txt` 调 `Ws5Detail::ExtendObjectRanges` 扩区间——
+  **对 merged 库恒为 no-op**，且无任何日志。
+- `CoreKRSExtendContextObjectEnd`（`Fast_CMD/h.cpp/Dictionaries_CMD.cpp`）在
+  `ReadKRSMergedFileDictionariesFunction(ContextSuperIndex, MInfoE)` 命中时
+  **只 `PutIntentionalityObjectFunction` 改内存 ISID 槽 + `Ok = true`，不写盘**。
+  所以：同进程 `ws.sol.list` 立刻 `hasLan=1`，重启回落 → `hasLan=0`。
+  **不要被同进程的"成功"骗了，必须重启验证。**
+- `CoreKRSBuildMergedRecords` 按 ISID 区间枚举**已登录语境**的对象生成
+  `merged.txt` 快照；归档对象只写 `<SI>.txt` 文件、**不登录语境**，
+  因此即便重写快照也不含归档对象。这是「归档对象 ≠ KRS 常规对象」的语义鸿沟。
+- `SolutionArchiveReadFromFolder` **读文件**（`ReadObjectFile(Dir+<SI>+".txt")`），
+  不经语境——所以归档对象不需要语境登录即可被读，缺的只是 **ISID 覆盖**。
+- **`kb.obj` 新增 `Op=5`（只推进 ISID 末端，Range={5,EntryU,EndSI}）**：
+  复用 `CoreKRSIsidExtendEnd` + `CoreKRSExtendContextObjectEnd`，单调前进不打洞。
+  内存扩区确实生效（指纹 `[ISE] top=<旧> end=<新> ok`），但落盘受上述断点限制。
+  **默认关闭，需 `isidExtend=1` 显式开启**——曾因修 merged 落盘分支触发
+  `[OPAV] kbobj code=0xC0000005`（该作用域内只有 ISID 的**视图** `Object`，
+  与 `CoreKRSBuildMergedRecords` 的元素所有权冲突），已回退。
+- **`ws.sol.archive` 现在自带可达性校验**：归档写入后用
+  `ServiceKBaseObjectFunction` 读归档根 SI，不可达返回 `err=archive_unreachable`
+  + 指纹 `[ARC] unreachable ctx=.. arch=.. endSI=.. pairs=0`。
+  改动前该场景**静默返回 ok=True**。
+- **诊断动作**：`kbase.objects {context}` 取 `max(si)` 看是否 `>= archiveSI`；
+  `ls KRS/<lib>/ | grep -E '^(<Off+1>|<Off+3>)\.txt$'` 判是否 merged 库。

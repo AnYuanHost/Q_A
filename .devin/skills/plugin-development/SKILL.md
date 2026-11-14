@@ -644,3 +644,270 @@ ping→pong / echo / inspect.machine / inspect.qflow / unknown_op 全通过。
   属既有引擎行为非本库引入）。引擎启动 SEH 竞争已修：
   `SolutionReplaceKRSQuestionFlowMapFunction` 三层防御（入口结构
   校验/Index 槽空校验/固定数组上界守卫），8/8 启动无异常。
+
+### 期九（2026-11-12）：问答流图 Pending/Untractable 「未染蓝」排查与修正
+
+- **症状**：系统调试流图中挂起/占位节点看不出蓝色。
+- **定位手法**：先验证数据侧再怀疑渲染——`sandbox.step` 回报
+  `qflow.chains[].nodes[]{state,stateText,addr,ante,anteAll,inspire}`，
+  投递占位 `MapActiveState=QN_Pending|0x100=0x103`（或 `Untractable|0x100=
+  0x104`）→ `Raw&0x7` 查 `StateName[]` 得 `pending`/`untractable`。
+  **持久 pending 取证法**：`task.post` 一个不注册的键（NoRouteTask），
+  占位永不捕获 → 快照恒呈 `state=pending,inspire=1`。
+  前端 `flowGraph` 透传 state，`stateKey` 小写归一 + `trauntractable`
+  特例，`COLORS.pending=#2b63d9 / untractable=#9fd4ff`。
+- **根因**：数据与色表均正确；卡片底色恒 `rgba(16,20,26,0.95)`，
+  状态色只画 2px 虚线边框+标签文字——密集图里蓝色边框不可辨，
+  与「整卡蓝色」的预期不符。
+- **修复**（`web/js/flow-draw.js`）：新增 `hexA()`，pendFamily
+  （pending/untractable）卡片以 `hexA(color,0.30)` 做半透明状态色
+  填充，文字提亮 `#e6f1ff` 保对比；虚线边框+inspire 紫条保留。
+- **验证**：打包后 `sys-debug.js`/`flow-draw.js` 与源 md5 一致；
+  沙盒实跑：`NoRouteTask`→pending、CalcCompute→untractable+inspire
+  均发射正确状态名。
+- **残留/注意**：`PackDone` 骨架节点恒 `state='done'`（被摘除的占位）
+  ——addr 复用（派生投递全落 addr 0）下 `NodeAt/OwnerOf/NodeMI`
+  三件套会把非当前占有者的历史槽判为 done，属正确语义；
+  若再有「该蓝不蓝」先抓一帧 qflow 核对 state 字段再改渲染。
+
+### 期九-续（2026-11-12）：系统调试流图主轴切换 tb 模式
+
+- **需求**：系统调试问答流图由「链横向展开+派生向下」改为
+  「链向下展开+派生向右」。仅改前端渲染，后端 qflow 契约不动。
+- **做法**：`flow-draw.js` 新增 `dir:'tb'` 链模式（`layout` 增 tb 分支、
+  `render` 增 `rep&&tb`/`join&&tb` 边分支；普通边/箭头复用既有俯视
+  竖直贝塞尔与向下箭头），`sys-debug.js` 切 `dir:'tb'`。
+  `app.js` 问答流图页保留 `dir:'lr'` 不变（向后兼容，横向单链视图）。
+- **tb 布局要点**：层=行（`y=y0+li*84`），层内节点左对齐横排按卡宽累计；
+  链带按 graphs 顺序 `cursorX` 向右排；派生链 `y0=y0Of[parent]+anchorRow*84`
+  （子链头与父占位**同行**），无锚回退 `padY+depth*48`。
+- **边转置**：replace=占位右缘→水平向右入子链头左缘（同行直线/跨行肘折）；
+  join=叶链末端左缘→水平左返至父后继列→垂直入其顶/底缘（vdir 上下选择）。
+- **无 DOM 验证法**：node 里 stub `window={addEventListener}`+Proxy ctx +
+  canvas 桩，`eval(flow-draw.js)` 后调 `FlowDraw.draw` 读 `__flowView.pos`
+  断言坐标关系（同列/同行/右偏），不必起浏览器。
+
+### 期九-续2（2026-11-12）：脚本调试区适配沙盒模式——独立沙盒 + 冻结自恢复 + 输出环路由
+
+- **症状**：系统调试工作区落地后，脚本调试区不能正常工作。
+- **定位手法**：`ide-panels.js` 的 `dbg.sandboxId='dbg'` 与 `sys-debug.js`
+  `st.sandboxId='dbg'` 指向同一沙盒 daemon；`svc.py` 直连沙盒交换目录复现——
+  `sandbox.load` 请求文件长期留在 `requests/`、`responses/` 无产出、
+  `daemon_out.log` 的 `served op=` 停更 ⇒ 单线程分发器卡死在某个 op 处理器
+  内部（请求未被认领文件才在；已认领未响应文件已删），任何后续 op 都排队。
+- **根因（三处脱节）**：
+  1. 两调试区共享 `dbg` daemon——系统调试的启发循环/捕获链/业务图残留
+     与脚本调试的草稿引擎争抢同一分发器；`sandbox.load` 的
+     `TeardownSandboxStepEngine` 若在节点线程/锁孤儿状态下挂死，
+     分发器随之冻结，全 op 瘫痪。
+  2. `debug-console` 插件直连 `service-exchange` 主 daemon——草稿在
+     **沙盒进程**内跑 `WorkshopDebugOutput`，写的是沙盒进程内输出环；
+     读主 daemon 环永远为空（`ws.debug.*` 各 daemon 进程独立一份）。
+  3. 前端对沙盒调用无超时恢复——daemon 冻结只能靠等。
+- **修复**：
+  - `ide-panels.js`：`dbg.sandboxId` 改 `'script'`——脚本调试独占
+    一个沙盒 daemon（与系统调试 `dbg` 并存互不拆引擎）；`sandbox.list/
+    create/start` 原生支持任意 id，create 会 copyLayout 全副本。
+  - 新增 `dbgRestartSandbox()`：op 调用**返回 null**（传输超时，区别于
+    `ok:false` 内核已应答的确定性错误）→ `stop`（service.shutdown×2+
+    stopDaemon 按 pid 强杀）→ `start` → 调用方重试一次；step 场景重启后
+    `dbg.loaded=false` 提示重新载入（引擎随进程销毁）。
+  - `debug-console/main.js`：`output/tail` 接 `{id}`——经
+    `adapter.svc(id)`（sandbox 插件 `svcFor` 注册的客户端）路由到沙盒
+    daemon；未注册按 `data/sandbox/<id>/` 目录约定 `createClient` 自建；
+    `noSpawn:true`（输出环是内存态，daemon 不在读了也空）+ tail 失败静默
+    返回空（1.5s 轮询场景）；无 id 仍走主 daemon（向后兼容）。
+- **验证**：Node 直接 `require` 插件跑真链路——
+  `create({id:'script'})→start→load(MathCase_UIntAdd)→step×6 finished`；
+  `debug-console tail({id:'script'})` 命中沙盒 daemon（`served total=9`）；
+  `ws.debug.output→tail` 同沙盒环回读一致（seq=1）。
+- **残留/注意**：
+  - daemon 分发器冻结的引擎层根因未除（疑 `TeardownSandboxStepEngine`
+    等在飞节点线程/锁孤儿）——前端重启是唯一恢复手段，已自动化；
+    `service-exchange` 客户端侧另有「连续 3 次快 op 超时→回收重拉」看门狗。
+  - `warmDbg` 只保活 `dbg`——`script` 沙盒首次进入付冷启动
+    （copyLayout+内核初始化 ~20-40s），之后常驻；有意不加第二常驻 daemon
+    （单 daemon 长跑 ~4GB）。
+  - `script` 沙盒曾出现一次 daemon 静默退出（served total=9 后消失，
+    无 [FATAL]、无 exit 行）——死因未定位，靠 ensure+重启路径兜底。
+
+### 期九-续3（2026-11-13）：单脚本调试弃用 sandbox.load，全量切启发流水线（loadTask）
+
+- **症状**：脚本语言工作区单脚本调试「无法连接到沙盒」——续2 的独立
+  script 沙盒+重启兜底虽在，但 `sandbox.load` 专用步进引擎路径本身
+  仍是冻结/静默死亡高发区（TeardownSandboxStepEngine 在飞挂死=
+  分发器冻结根因，属续2 残留项）；且与现行沙盒机制（启发循环+
+  任务投递）不同源，衍生启发链无法接续。
+- **定位手法**：API 层逐 op 复现（`sandbox.load/step/vars` 实测正常）
+  ⇒ 非协议断裂；对照系统调试的 inspire.start→register→post→step
+  序列在同一 script 沙盒验证可达（Result1=13）⇒ 机制错位而非连接问题。
+- **根因**：`gSandboxStepEngine` 是共享槽位——`sandbox.load` 装专用
+  草稿引擎、`inspire.start` 装启发循环引擎，`sandbox.step` 泵「当前
+  安装者」。load 路径的引擎形态无捕获-构建-投递能力（启发节点断链），
+  其 teardown/部署段是历史冻结源；前端仍调它即「连不上可用沙盒」。
+- **修复**：
+  1. `plugins/sandbox/main.js` 新增 `loadTask`：草稿写入 →
+     `sandbox.inspire.start`（幂等重臂：teardown+qmap reset+清路由）→
+     `task.register {name,stem}` → `task.post {count:1}` → 首帧 step 快照；
+     每级 code!==1 即 `ok:false`+具体 err。`load` 命令保留未动（兼容）。
+  2. `ide-panels.js`：`loadDebug`/`dbgDoReset` 切 loadTask；
+     `dbg.solution` 固定草稿名 `_debug_draft`（payload.solution 是
+     'DbgInspireLoop' 机件名，本地名优先）。
+  3. 任务模式响应差异适配：`allotted` 只含机件节点（DbgCatch*）→
+     波次/完成态改由 `qflow.chains` 主链（key=草稿名）状态推导
+     （wait/tractable=在飞，success/processed/done=完成，pending 不动）；
+     链节点 addr=启发引擎 QFM 槽位≠静态下标 → `renderDbgFlow` 映射
+     统一走 `dbgNodeIdByAddr`（槽位+label 校验→标签回退），doneAddr
+     双路记（原槽位+静态 id）；占位节点（label=任务名/inspire=1）
+     无静态对应自然跳过。
+  4. 超时恢复补全：loadTask/step/reset 的**内部 op 超时**
+     （`ok:false`+err 含 timeout）与调用层超时（!r）统一走
+     `dbgRestartSandbox`——此前只覆盖 !r 一路，内部超时只报错不重试。
+  5. qflow 缺省时清空旧帧（对齐 sys-debug 恒赋值）。
+- **验证**：干净 daemon 两轮连续 loadTask 收敛（pending→waiting→done→
+  finished，vars=4 含 Result1=13）；无路由 post 孤儿 pending 场景
+  下一代 inspire.start 自愈；exit→loadTask 重载正常；debug-console
+  `{id:'script'}` 输出环路由正确；dbg/script 双沙盒并存互不影响。
+- **诊断提示**：`--daemon` stderr 经 `_dup2` 落 `<cwd>/daemon_err.log`
+  （[TDN]/[IST]/[REG]/[PQ] 在这），stdout 才进 spawn 重定向文件
+  （[PDD]/[PDM] 在那）；沙盒 daemon 开诊断要 QA_DIAG=1 起进程
+  （spawnDaemon 不透传 env，须手动起）。
+- **残留**：`sandbox.load` daemon op 仍在但 UI 已不用（archive 场景
+  仍可经 API 调）；派生启发链不在单脚本调试图着色（主链之外属
+  系统调试视图）；`sandbox.load` 旧调用方（文档/测试）未迁移。
+
+### 续4：script 沙盒未纳入预热——单脚本调试冷启动 ~20s（期三十四）
+
+- **症状**：打包实例中「脚本语言调试」loadTask 长时间不返回；dbg 沙盒秒开。
+- **根因**：`warmDbg` 只预热 `dbg` 沙盒（系统调试用）；单脚本调试走
+  `script` 沙盒，daemon 仍是懒拉起——内核字典加载 8-20s 全额落在用户
+  第一次点调试上。server `listening` 时 `host.activate('sandbox')` 已
+  主动激活插件（预热定时器从服务启动就跑），缺的只是预热目标。
+- **实测各阶段**（daemon 已热）：ping 0.2s / `sandbox.inspire.start` 3.2s
+  （重臂=teardown+部署，loadTask 每次必付）/ register 0.2s / post 0.2s /
+  step ~0.2s——**冷启动的唯一大头就是 daemon 内核初始化**。
+- **修复**：`warmDbg` 泛化为 `warmSandbox(id)`，`warmTargets=['dbg','script']`；
+  daemon 已活时再发一次 `sandbox.inspire.start`（noSpawn，失败下轮重试）
+  预部署 DbgInspireLoop——把首次冷部署的字典/SLM 物化前置到启动期，
+  用户侧只剩重臂成本。注意 flag 先置位再异步调、失败复位。
+- **验证**：W4.51 实例实测 loadTask 3.6s、step×9 收敛（pending→占位
+  重播种→0→13→0xFFFFFFFF→done）。`script/daemon.log` 的
+  `served op=sandbox.inspire.start` 计数可确认预热命中。
+- **注意**：`client.call` 须带 `noSpawn:true`——warm 路径语义是
+  「已在跑才预热」，不能替用户路径承担 spawn 职责。
+
+### 续5：调试面板「下一步/播放无反应」的浏览器侧复现法（期三十七）
+
+- **铁律**：前端状态机问题不要只看 API——`pageerror` 只在浏览器里。
+  用 Playwright headless 驱动真实 UI（导航→脚本页签→填 #ws-lan/#ws-pi
+  →点 #ws-view-debug→点 #dbg-next/#dbg-play），监听 pageerror 堆栈 +
+  拦截命令响应统计 null。
+- **典型链**：payload 里混入 null 元素 → 渲染函数抛 TypeError →
+  外层 async（loadDebug/dbgDoStep）中断 → `loaded/stepping` 状态卡死 →
+  后续所有按钮「没反应」。修法两层：数据清洗（滤 null）+ 状态先落位
+  （`dbg.loaded` 在渲染前赋值）+ 渲染包 try/catch。
+- **Playwright 版本坑**：npx 缓存 `playwright-core` 与
+  `ms-playwright` 浏览器版本不匹配时，直接给 `executablePath` 指向
+  已装的 `chromium_headless_shell-<ver>/chrome-headless-shell-win64/*.exe`。
+- **页面结构速查**：`.nav-item[data-view="workspace"]` → `#ide-tabs
+  [data-tab="script"]` → `#ws-lan`/`#ws-pi` → `#ws-view-debug` →
+  `#dbg-next`/`#dbg-play`/`#dbg-stat`/`#dbg-vars-list .dbg-var`。
+
+### 续6：升级包后调试仍失效——缓存旧 JS + server 静默死亡（期三十八）
+
+- **症状**：新版包内 JS/二进制都正确，但用户浏览器里调试仍「不能推进、
+  取不到变量」。
+- **两个根因**：
+  1. **静态文件无 Cache-Control**：`server.js` 静态分支只写 Content-Type，
+     浏览器按启发式缓存长期复用旧 `ide-panels.js`（旧版含 null 崩溃 bug）
+     ——升级包形同无效。修复：静态响应加
+     `Cache-Control: no-store, no-cache, must-revalidate`。
+  2. **web server 静默死亡**：Node 15+ 对 unhandledRejection 默认退出，
+     而 `server.js` 无任何进程级兜底——插件/SSE/请求路径任一异步异常即
+     杀进程；沙盒 daemon 是 detached 会存活成孤儿，前端转 offline →
+     调试面板无法推进、变量恒空，且无崩溃转储/事件日志可查。修复：
+     `process.on('unhandledRejection'|'uncaughtException')` 记录到
+     `webapp/app/data/server-error.log` 并保持存活；`sendJSON` 加
+     `res.writableEnded` 与 try/catch（响应已结束二次 writeHead 会抛）。
+- **判读**：`netstat :3789` 无监听 + 沙盒 daemon 仍存活 = server 已死
+  （孤儿 daemon 是强指纹）；查 `data/server-error.log` 定位异常来源。
+- **验证**：W4.55 打包实例 Playwright 压力（6 轮 重置→下一步×4→播放、
+  3 次页面刷新）全收敛、server 存活、error log 为空。
+- **用户侧操作**：旧缓存可能仍在浏览器里——升级后首次务必 Ctrl+F5
+  硬刷新（no-store 只保证此后不再缓存）。
+
+### 续7：重置按钮需即时重绘流图（期三十九）
+
+- **症状**：点「重置」后流图仍保留上一次执行的完成态着色（绿/琥珀），
+  直到 loadTask（~3-4s）返回才刷新。
+- **修复**（`dbgDoReset` 开头同步执行）：清 `execSet/waveSet/doneAddr`、
+  `qflow=null`、`i=-1`、`step=0`、`finished=false`、`_flowRefit=true`，
+  立刻 `applyStep()` 重绘——节点回到 .lan 声明的初态；loadTask 返回的
+  快照随后覆盖。变量面板仍按「保留至新捕获到达」策略不动。
+- **验证配方**：Playwright 采样 `#dbg-flow-canvas` 绿色像素数 +
+  `#dbg-stat`——重置前 308 绿/已执行 8-12 轮，点击后 250ms 内降到 86
+  绿（图例底色）/已执行 0 轮，双环境（仓库树 + 打包）一致。
+
+### 续8：轮次与问答流图绑定 + 播放卡顿优化（期四十）
+
+- **症状**：①一次点「下一步」已执行轮次跳好几轮但图不推进；②播放/重置后
+  播放有卡顿感。
+- **根因**：`sandbox.step` 每调一次 = 引擎内部一轮泵（含捕获/构建空转），
+  而 UI 直接把 `p.step`（引擎泵计数）当「轮次」显示；业务图状态只在特定
+  泵才变化 → 轮次跑在图前面，中间多次泵既不可见又要各自渲染（DOM 重建 +
+  画布重绘），表现为「点了没动/卡顿」。
+- **修复**：
+  1. **轮次=图推进**：`dbgChainSig()` = 主链节点状态集+finished；仅当签名
+     变化才 `dbg.step++`（UI 轮次）；引擎泵计数另存 `dbg.engineStep` 仅作参考。
+  2. **点击/播放绑定一步**：拆 `dbgPumpOnce()`（单泵、**不渲染**）与
+     `dbgDoStep()`（泵到一次可见推进或完成，上限 24 泵，最后统一渲染一次）
+     ——一次点击=图上前进一步，播放每轮=一次可见推进。
+  3. **渲染降载**：`renderDebug` 按 `_listSig`（游标/finished/waveSet/execSet）
+     跳过 `#dbg-list` 整段 innerHTML 重建；`renderDbgFlow` 按 `_drawSig`
+     （节点状态+高亮）跳过画布重绘；载入/退出时清空两签名。
+- **实测**（双环境）：载入后 已执行=0 轮；一次点击=1 轮且游标 0/6→2/6；
+  播放 4-6 次泵收敛（每泵 47-143ms），已执行=6=6/6 步；6 轮压力
+  （重置+步进+播放+刷新）全收敛无卡顿。
+
+---
+
+## 续9（期四十一）：脚本调试冷启动 3.6s → 0.35s——`loadTask` 默认 `attach=0`
+
+### 改动
+- `plugins/sandbox/main.js`
+  - `loadTask({id, lan, pi, name, attach})`：`attach` 缺省 **0**，下发给
+    `sandbox.inspire.start {attach}`；调用方传 1 可走完整挂接。
+  - `warmSandbox(id)` 预部署按沙盒区分：`script` → `attach:0`，
+    `dbg` → `attach:1`（系统调试要档案解法）。
+- `web/js/ide-panels.js`
+  - `dbg.attach`（默认 0）贯穿 `loadDebug` / `dbgDoReset`；
+    载入成功重置 `dbg._attachTried=false`。
+  - `dbgDoStep` 一次性回退：24 泵无推进 + `!finished` + `step===0` + `attach===0`
+    + 未试过 → 置 `attach=1` 调 `loadDebug(false)` 重载后重试一次
+    （`dbg.stepping` 需先置 false 以免递归被拦）。
+
+### 效果（Playwright 真实点击 + op 计时）
+| 场景 | 改前 | 改后 |
+| --- | --- | --- |
+| 首次进入调试 | 3625ms | **1051ms** |
+| 重置（loadTask） | 2703-3040ms | **256-290ms** |
+| 重置（端到端） | 3.4-3.7s | **~0.35-0.4s** |
+
+### 诊断脚本（可复用）
+- `dbg_lag_probe.js`：`addInitScript` 里包 `QAPluginHost.call` 计时 + rAF 长帧探测，
+  输出每次进入调试/重置的 op 耗时表。判「卡顿=等待」还是「卡顿=主线程阻塞」
+  （后者看 >120ms 长帧）。
+- `probe_stage.py`：线程每 10ms 采样 `sandbox/<id>/x64/Release/daemon_err.log`
+  新增 `[` 行，与 op 起止对齐 → 阶段时间轴。
+
+---
+
+## 续10（期四十二）：`loadTask` 切单 op + 附件兼容
+
+- `plugins/sandbox/main.js` 的 `loadTask` 现在先调 `sandbox.loadTask`
+  （`{name, stem, attach, count:1}`，timeout 150s）；`payload.code===1` 直接返回。
+- **向后兼容**：返回 `unknown_op`（旧内核）时自动回退到原来的四步序列
+  （inspire.start → register → post → step），前端无感。
+- 前端 `dbg.attach` / `dbg._attachTried` / 一次性回退逻辑保持不变。
+- 实测（双环境）：loadTask 86-244ms，UI 请求数 4→1；6 轮「重置→下一步×4→播放」
+  全收敛，变量 `6/7 → 13 → 4294967295 → 释放` 正常。

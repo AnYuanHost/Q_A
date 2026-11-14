@@ -401,3 +401,9 @@ s_out.txt
 step_*.txt
 dm_tmp.json
 *_out.txt
+
+# 备份/临时工作目录（不进版本库）
+_krs_bak/
+_sbx_arch/
+_sbx_calc/
+daemon.err

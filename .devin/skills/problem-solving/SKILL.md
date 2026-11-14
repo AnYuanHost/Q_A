@@ -316,3 +316,552 @@ allowed-tools:
   - `TeardownSandboxStepEngine` 等 busy 归零防 UAF。
 - **验证**：`9+6=15` 连续两轮通过 + 三代投递全部执行（残留：暖机代完成延迟>400 步窗口，答案延迟落到下一代窗口——非死锁，是执行节奏）。
 - **要点**：① 递归锁"持有者死"是 WaitOnAddress 型死锁，WCT/minidump 只能看到 Blocked——直接 `ReadProcessMemory` 读 `_Mtx_internal_imp_t` 字段是定案手段（map 文件得用**构建目录那份**，x64/Release 下会陈旧）；② `Element&` 视图在字典遍历的 SEH 壳（DbgDictEachCore/SvcBSDMFindSLM）与 detached 线程 try/catch 是既有收敛层，崩死后残留的是锁簿记而非进程；③ `fprintf %u`→`%zu`（size_t）；④ 保活脚本会自重启 daemon——排进程时先数实例别误认测试副本。
+
+## 案例 016：前端缩进/蓝色启发渲染消失——`qflow.links` 为空的三层断点
+
+- **症状**：源前端与包内 `sys-debug.js`/`flow-draw.js` MD5 一致，但系统调试只平铺链路，缺父子缩进、replace 虚折线、蓝色启发节点；`sandbox.step` 返回 `qflow.links=0`。
+- **定位链**：
+  1. `[CHF]` 证明构建链都在，但 `posts=1`：只有用户 `task.post CalculatorStart`，动态子任务没有投递记录。
+  2. `[MAP] PostKeyed` 证明 `CalcPostKeyedTaskFn` 已按正确键调用 `BootstrapPostInspireQuestionFunction`，返回 `ret=1 addr=0 poster=<节点>`。`[SCN] pend=0`/`[BCR] pending=0` 进一步证明 **QFM 地址 0 是合法 Pending 占位地址**，不是无效值。
+  3. `PostR` 读端却把 `P.Addr==0` 过滤掉；修掉后 `posts=6`，但 `poster=0`——`Domain[3]` 仍按 3 槽 `{key,addr,tick}` 序列化，未传第 4 槽 `Poster`。
+  4. Poster 传入后又暴露槽位复用：动态占位反复落 `addr=0`，投递登记只按 `Addr` 去重会把后续键全部合并/写错；`OwnerOf(addr)` 也会把投递者错归到最新覆盖该槽的构建。
+- **修复**：
+  - `BootstrapDbgScopePostRec` 增 `Poster`；`BsDbgScopeNoteKeyedPost(Key,Addr,Poster)` 按 `{Key,Addr}` 去重；`CalcPostKeyedTaskFn` 成功投递后登记 `PDZDiagLastAllotNode()`。
+  - `DbgScopeFillIDom` 的 PostR 行宽 3→4；`Service.cpp` 兼容旧 3 槽，同时允许 `Addr=0`，用 `ChainBuild.HasPost` 区分“无投递记录”与“合法地址 0”。
+  - 链接归属先按 `{child.Key,child.PostAddr}` 取 Poster，再在**早于该子链的构建快照**中找同地址 `CalcPostKeyedTask`；失败时退而取最近前置 `CalcPostKeyedTask`，最后才用 `OwnerOf` 兜底。`PDZDiagLastAllotNode` 偶发误报（如 MathUIntInit poster=1）由这层兜底修正。
+- **验证**：`Service_Base.exe --sandbox --daemon` + `sandbox.inspire.start` + `tools/calc_e2e_run.py 9+6` 得 `Answer='15'`；`sandbox.step` 返回 `chains=6`、`links=5`：`CalculatorStart→CalcCompute→MathUIntInit→MathUIntInitB→MathUIntAdd→CalcResultForm`。
+- **要点**：QFM 地址 0 可以是合法节点；凡是“地址判有效”的过滤必须用独立 presence flag。槽位复用下任何 `{addr}` 单键登记/归属都不可靠，至少要 `{key,addr}`，父链归属还要限制在子链之前的构建快照内。
+
+### 案例 016：暖机代"慢一拍"= 链态节点孤儿化致链尾信号量泄漏（2026-11-11）
+
+**症状**：第一代 116-204 步完成正常；第二代起每代必卡——同键任务被 `catch-skip busy`
+挡在捕获门外 180s（sem 看门狗），step 烧满 512 轮预算、客户端 20s 超时。
+
+**根因链**（自底向上）：
+1. 解法链尾 `BootstrapSemRelease`/`CopyElement` 节点实例化后状态对（TraUntractable）
+   但**不在任何 FE 链上**——`BusinessLive` 报 `finished`（TractableF/UntractableF
+   头皆空）实证。孤儿成因：`SolutionReplace` 的 `SafeOrderAddQFM` 静默吞异常 +
+   `Addr >= QFM_End` 跳过 + 摘除竞态断链。
+2. 释放节点永不派发 → `acquire key` 无配对 `release` → 同键信号量永久置忙。
+3. 下一代同键任务全被 `catch-skip`/`bk-dict-skip` 拦 → 等到 180s 看门狗复位 = "慢一拍"。
+
+**修法**：`SandboxChainHeal`（ServiceEngine.cpp）——全页扫描 QFM，找"状态为
+Tractable/Pending/Untractable/TraUntractable 但不可达于对应 FE 链"的孤儿，经
+`OrderAddQuestionFlowMapFunction` 按当前状态补回链尾。泵循环每 16 轮一次 +
+finished 闩停重开判定前一次。**Wait 态不占四链（在 PDManager），补链会双重派单，
+必须排除**；锁用 `try_lock` 抢不到即跳过，补链绝不成为新阻塞点。
+
+**验证**：`[SEM] acquire/release key=` 全键配对（含此前必泄漏的 CalculatorStart/
+CalcCompute）；连续两代 116/130 步、答案全对，二代不再等看门狗。
+
+**排障手法**：
+- `qflow.chains[].nodes[].ante/anteAll` 直读节点前驱与状态（anteAll 为本次加的
+  不过滤诊断字段，保留可用）；
+- `finished=true + inflight=0` 而快照仍有 tractable/tra-untractable 节点 = FE 链
+  头空、节点孤儿化的铁证；
+- `SvcDiagF` 门控日志要在脚本内写成 `"%u" "
+"` 或 chr(92)+n 形式，否则 exec
+  通道会把 `
+` 转成字面换行打坏字符串字面量（C2001）。
+
+### 案例 017：daemon CPU=0 冻结（解锁半程死）+ 跨代答案串味（陈旧占位）（2026-11-11）
+
+**症状 A**：第三代起 `sandbox.step` 全挂、daemon CPU 恒 0、仅剩 2 线程
+（主线程 Wait/Unknown + 看护 Sleep）。
+
+**定位手法**：PowerShell + ReadProcessMemory 直读活进程锁字段——`.map`
+拿全局量符号地址 + 模块基址（`Get-Process.Modules[0].BaseAddress`）换算
+运行时地址。MSVC `std::recursive_mutex` **内嵌** `_Mtx_internal_imp_t`：
+`type@+0、SRW@+0x10、_Thread_id@+0x48、_Count@+0x4C`（无 impl 指针间跳）。
+现场：QFM `SRW=0x31FFD5A43F（挂等待链）、owner=-1、Cnt=0`，StepMtx
+被活着的主线程持有——主线程等 QFM 孤儿 SRW 永久阻塞。
+
+**根因 A**：节点线程死于 `recursive_mutex::unlock` 尾部——`_Count` 已
+减到 0、`_Thread_id` 已置 -1、`ReleaseSRWLockExclusive` 未及执行，
+SRW 永久持锁。`RecursiveMutexOrphanSuspect` 旧判据 `Id==-1 → Cnt!=0`
+漏判此型（只覆盖"加锁半程死"）。看护线程在跑但判据永远不匹配。
+
+**修法 A**：`Id==-1` 即判孤儿（SRW!=0 前置已有），不管 Cnt——合法
+中途态只存于纳秒窗口，`Sleep(40)` 双探针滤除。认领路径不变
+（CAS 抢 `_Thread_id` → `_Count=1` → 正常 unlock 释放 SRW 唤醒等待者）。
+顺手把 `[FATAL]` 日志加 `mod=<模块>+0x<偏移>`（GetModuleHandleEx
+FROM_ADDRESS 反查），定位 0xC0000005 肇事模块。
+
+**症状 B**：第三代答案 `11+22→'30'`（恰为上一代 21+9 的结果），
+`AStr/BStr` 语境槽残留上一代值。
+
+**根因 B**：`BootstrapPostInspireQuestionFunction` 同键去重命中旧
+Pending 占位时**直接返回旧地址**——占位绑定语境属上一代投递（父链
+Login 槽值在占位生成时已绑定），陈旧占位被捕获后按旧参数建链。
+每代遗留 ~5 个未消费占位（双投递/忙门控漏摘），去重扫描按 Pending
+链序返回首个匹配 = 最旧 = 最陈旧。
+
+**修法 B**：去重命中不再复用——`RemoveQuestionFlowMapNodeFunction`
+摘除陈旧占位（QN_Wait 免疫内建），落到新建路径产出本代绑定占位；
+摘除失败回落旧行为（返回既有地址），语义不破。`[PQ] dedup-stale rmv=`
+诊断观察命中。
+
+**验证**：6 连代全对（10/12/10/12/11/20）；手动双投 CalculatorStart
+触发 `dedup-stale rmv=1`（摘除 a=5 复用同槽重投）；日志尾部无残留
+pend= 扫描。
+
+**注意**：`tools/svc.py` 默认走根 `KRS/Service_Exchange`——沙盒
+daemon 必须 `SVC_EXCHANGE_DIR=<dbg>/KRS/Service_Exchange` 才通；
+`sandbox.step` 返回是 Element tuple `[tag,val]`（tag 3=stream/4=order），
+递归解码再按"首元素为 str 的序偶表→dict"还原。
+
+## 案例：stop-all 报「killed listener」但端口仍占用——Stop-Process 静默失败
+
+### 症状
+- `stop-all.cmd` 输出 `killed listener pid <pid> on a Q_A port`，随后
+  `WARNING: Service_Base.exe still running` + `ports still listening: 3789`，
+  `start-all.cmd` 的 web server 因 3789 被占无法绑定（严格端口模式）。
+
+### 定位手法
+- `netstat -ano | grep :3789` 拿 OwningProcess，`Get-CimInstance Win32_Process`
+  确认进程仍活——脚本声称已杀的 pid 实际存活，说明 `Stop-Process -Force
+  -ErrorAction SilentlyContinue` **吞掉了失败**，而 Write-Output 无条件打印
+  「killed」。
+- 残留源排查：`Get-CimInstance` 列全部 node.exe/Service_Base.exe 的
+  ExecutablePath+CommandLine——确认是**调试会话从仓库开发树手动 spawn 的
+  分离进程**（repo `前端网页/app` server + repo 沙盒 daemon），不在 dist 包
+  pid 文件管辖内，且分离进程偶发让 Stop-Process 失败。
+
+### 根因
+- 脚本 kill 路径全用 `Stop-Process -ErrorAction SilentlyContinue`，失败无回退、
+  无校验，输出误导性成功消息；
+- 模板与 dist 漂移：`tools/package-service.ps1` 内嵌 here-string 模板即唯一
+  真相源，改 dist 副本不改模板则下次打包回退（反之亦然）。
+
+### 修复
+- `tools/package-service.ps1` 的 stop-all 模板改加固版：新增
+  `Stop-QAProcess(pid,why)`——`Get-Process` 验活 → `Stop-Process` → 300ms
+  后仍活则 `taskkill /F /T /PID` 兜底 → 再验，仍活才打 WARNING；
+  pid 文件/stray server/cmd 窗口/端口监听四处 kill 点全部走该函数；
+  内核重试环内追加 `taskkill /F /T /IM Service_Base.exe` 兜底。
+- 同步到 `dist/Q_A_Service_W4.50|W4.51/scripts/stop-all.ps1`（同一字节内容）。
+
+### 验证配方
+- 提取模板 here-string 写临时 ps1，
+  `[System.Management.Automation.Language.Parser]::ParseFile` 语法校验；
+- 对运行中的 W4.51 实例跑 `scripts\stop-all.cmd` → 全进程清零、3789 无
+  LISTEN（TIME_WAIT 不阻塞绑定）→ `start-all.cmd` → kernel ping pong、
+  web 200、dbg/script 沙盒 daemon 被 web 端 warmDbg 自动拉起。
+
+### 残留与风险
+- `taskkill /T` 杀进程树——若监听者是被无关进程附着的 PID 会连带杀子进程
+  （Q_A 场景无此形态）；
+- 手动从开发树 spawn 的 daemon/server 仍是 stop-all 的清扫对象——调试收尾
+  应主动清理，否则用户跑 start-all 会踩同一坑。
+
+#### 二轮复发（期三十五）：「可重复 stop」还需修两处
+
+- **输出被吞**：`Stop-QAProcess` 的 `Write-Output` 与 bool 返回值同走
+  success 流，调用方 `| Out-Null` 弃返回值时把「killed/WARNING」一并吞掉
+  ——脚本实际杀了但零痕迹，用户误判失败。**函数内消息一律 `Write-Host`**
+  （不受输出流抑制影响），返回值仍走管道。
+- **保活重生**：web server 的沙盒 keepalive（~10s 定时）会在 daemon 被
+  杀后重拉——若 server 漏杀（pid 文件缺失+cmdline 不匹配+监听块静默
+  异常），stop-all 离场后 daemon 又回来。脚本顺序因此必须是
+  **先杀 server 再杀 daemon**，并在 daemon 重试环后追加
+  `Start-Sleep 11s` 的 post-sweep（跨过 keepalive 一个 tick）清掉重生者。
+- **验证配方**：start-all → stop-all → 等 15s 查 `svc=0/listeners=0`
+  → 立刻再跑一次 stop-all（幂等）→ 完整 start/stop 循环确认
+  cmd /k 窗口也被关（`start window` kill 行）。实测两次连续 stop +
+  start-all→stop-all 全循环均清零无重生。
+
+#### 三轮优化（期三十六）：stop-all 提速 + dbg 启动即连接
+
+- **卡顿根因**：post-sweep 的 `Start-Sleep 11s` **无条件执行**——干净机器
+  也白等 11s；`Get-NetTCPConnection` 全系统快照两次各数秒。
+- **修复**：①post-sweep 改条件执行——仅当本轮真的见过 web server
+  （`$serverSeen`：pid 文件存活/stray 匹配/监听命中任一）才等，且 11s→4s
+  （重生只能来自杀 server 瞬间已在飞的 keepalive tick，spawn 落点 <1s，
+  4s 足够）；②监听扫描改 `netstat -ano` 正则解析（<1s）。
+  实测：全杀 6.5s（原 ~15-18s）、空跑 1.2s。
+- **dbg 连接前移**：`sys-debug.js` 新增 `armBoot`——DOMContentLoaded 后
+  待 `QAPluginHost`+`DataSource.mode==='live'` 就绪即跑 `autoStart`
+  （ensureSandbox→inspect→inspireStart→refreshTasks 同页签内序列），
+  未连上每 5s 重试（≤60 次）。`#sysdbg-root` 常驻 DOM，`bindOnce` 提前
+  绑定无副作用；`st.connecting` 防重入。
+- **验证（双环境，新规则首次执行）**：node mock 驱动 setTimeout 队列，
+  仓库版与 W4.53 打包版 sys-debug.js 均触发 `list→inspect→inspireStart`；
+  W4.53 实测 start-all 拉起 3 daemon+web，stop-all 6.5s 全杀无重生。
+- **规则**：AGENTS.md 新增「双环境验证（强制）」——任何改动须同时在
+  开发环境（仓库）与打包结果（dist）实测通过。
+
+---
+
+## 案例 018（期四十一 / 2026-11-14）：脚本调试「开始调试 / 重置」每次卡 3~4 秒——`sandbox.inspire.start` 全量解法档案挂接
+
+### 症状
+脚本语言工作区点「开始调试」或「重置」后，状态栏停在「载入部署中…」约 3.5s；
+前端无长帧（无 >120ms 的 rAF 间隔），即**不是主线程卡顿，而是纯等待**。
+每点一次重置都重复付这笔钱，体感「卡」。
+
+### 定位手法（关键：拆 op + 拆阶段）
+1. **拆 op**：在页面里包 `QAPluginHost.call` 计时（Playwright `addInitScript`），
+   打点全部插件调用。实测：
+   - 进入调试 / 重置 ≈ 3.4-3.7s，其中 `sandbox.loadTask` 独占 2.7-3.0s；
+   - `script-runner.run` 18-42ms、`sandbox.list` 31-54ms、`debug-console.tail` 48-95ms；
+   - 单次 `sandbox.step` 76-116ms。→ 瓶颈唯一：`loadTask`。
+2. **拆 loadTask**：用 `tools/svc.py` 对沙盒交换目录逐 op 计时
+   （`SVC_EXCHANGE_DIR=<sandbox>/KRS/Service_Exchange`）：
+   `ping 153ms`(含 100ms 轮询粒度) / `inspire.start 2570-2969ms` /
+   `task.register 153ms` / `task.post 153ms` / `step 154ms`。
+   → 96% 时间在 `inspire.start`。
+3. **拆 inspire.start 阶段**：`--daemon` 的 stderr 落在
+   `<sandbox>/x64/Release/daemon_err.log`（**不是** `daemon.log`，那是 stdout）。
+   写一个采样线程每 10ms 读该文件新增的 `[` 开头行，与 op 起始对齐，
+   得到阶段时间轴：
+   - `[TDN] stage=1..3`（teardown/作用域/变量绑定复位）→ 0-35ms；
+   - `[IST] qmap-reset` → 35ms；
+   - `[FAT] s5slm/s5o/s5r/s5q/s5c/s5d/s5e/s5f` 逐 slot 刷屏 → 226ms 起到 3068ms 结束，
+     36 个档案槽 × ~40-80ms = **2.8s 全在解法档案字典挂接**；
+   - `[NLB] attach` + `[ENG-PROBE]` 收尾。
+   → 结论：`BootstrapAttachInspireSolutionsFunction`（Math_KRS 66055/0x2A0000
+   宽扫 slot 40..1023 + MathInit_KRS/Calc_KRS 两库）每次重臂都**全量重建**。
+
+### 根因
+`ServiceSandboxInspireStartFunction` 每次调用都无条件执行「解法档案挂接块」：
+逐槽 `SolutionArchiveReadFromFolder` → 建 SMIM → `Login`/`Select`/`Put` 进 SMIMD。
+注释写的「幂等：已持久化字典的库仅走 Login 探测」并未生效——SMIMD 每轮重建
+（`[FAT] s5e addr=` 从 0 重新递增可证），所以 36 个库全部重读重挂。
+
+而**脚本调试根本不需要这些档案解法**：`sandbox.task.register {name, stem}`
+用 `.lan/.pi` 脚本 stem 现场物化 SLM 注入 DbgRoutes，执行走 Math **运算字典**
+（`math.attach` 直挂的 18 个 UIntAdd/UIntSub…），与档案解法 SMIMD 无关。
+系统调试（dbg 沙盒的 archive 路由）才需要它。
+
+### 修复
+1. **内核**（`ServiceDaemon.cpp` + `ServiceEngine.cpp`）：`sandbox.inspire.start`
+   新增 `params.attach`（默认 1，**向后兼容**），经 `Domain[1]` 传入；
+   `ServiceSandboxInspireStartFunction` 读 `DoAttach`，为 0 时整块跳过
+   （Math_KRS/MathInit_KRS/Calc_KRS 挂接 + 字典 reload）。
+2. **插件**（`plugins/sandbox/main.js`）：`loadTask` 默认 `attach:0`（可用参数
+   覆盖）；`warmSandbox` 按沙盒区分——`script` 传 0、`dbg` 传 1。
+3. **前端**（`web/js/ide-panels.js`）：`dbg.attach` 会话内保持；`loadDebug`/
+   `dbgDoReset` 均带 `attach` 下发；新增**一次性回退**——首次点「下一步」
+   24 泵无推进且 `step===0 && attach===0` 时自动切 `attach=1` 重载一次
+   （`dbg._attachTried` 防循环），覆盖「脚本引用档案复合解法」的场景。
+
+### 验证配方（双环境）
+- 内核层（svc.py 直测）：`attach=1` 3277ms / `attach=0` **160ms**；
+  两种模式各跑 2 轮 `inspire.start→register→post→step×8` 全收敛，
+  变量序列 `6/7 → 0 → 13 → 4294967295 → 释放` 完全一致。
+- 兼容性：dbg 沙盒 `inspire.start {}` / `{"attach":1}` 均 3877ms（完整挂接），
+  `{"attach":0}` 157ms —— 默认值未变。
+- UI 层（Playwright 真实点击 + op 计时）：
+  首次进入调试 3625ms → **1051ms**（loadTask 285ms）；
+  重置 3654/3380/3747ms → **~1000ms 含探针 600ms 固定 sleep，实际 ~350-400ms**
+  （loadTask 256-290ms）；无 >120ms 长帧。
+- 压力：开发树 + W4.57 + W4.58 三处各 6 轮「重置→下一步×4→播放」全收敛，
+  终态变量 `13（已释放·最后有效值）`/`4294967295（已释放·最后有效值）`。
+
+### 残留与风险
+- `attach=0` 下脚本若引用**档案里的复合解法**（非运算字典）会匹配不上，
+  由前端一次性回退兜底；回退后本次会话固定 `attach=1`。
+- 系统调试（dbg 沙盒）首次连接仍需 3.9s 完整挂接（后台 boot-connect 完成，
+  不阻塞 UI）；若后续也要提速，需按「本次路由涉及库」限定挂接范围。
+- 剩余 ~300ms 由 4 次文件交换往返（inspire.start/register/post/step）构成，
+  可合并成单个内核 op 再省 ~150ms（未做）。
+
+#### 续（期四十二）：合并 op 落地 + 懒挂接兜底 + 三个踩坑
+
+- **合并 op**：内核新增 `sandbox.loadTask {name, stem, attach, count}`，一次请求内
+  依次跑 inspire.start → task.register → task.post → 首帧 step，
+  `SvcPackStepRange(ROut, PayPkg, ExtraName)` 把 step 快照 + 任务名一并下发。
+  实测 loadTask 159-163ms（四步序列 ~290ms），UI 侧请求数 4→1，
+  W4.59 打包实例重置时 86-131ms。
+- **坑 1（必须记住）：合并请求里没有主循环的锁孤儿救援**。请求循环每轮会跑
+  `QuestionFlowMapRescueOrphan / RecursiveMutexRescueOrphan(KRSWriteMutex) /
+  BootstrapWatchdogRescue / SvcSandboxVarBindRescue`；四步序列每次 op 之间都有
+  这个空档，合并成一请求后没有——某步留下孤儿锁就整请求卡死（实测 120s 超时，
+  日志停在 `[IST] qmap-reset` 之后，daemon 仍能 ping，CPU 4% 空转）。
+- **坑 2：不要在请求内手动补跑这套 rescue**。试过在每步前调
+  `SvcSandboxVarBindRescue()` 等，结果**第一次能成功、第二次必卡**——
+  它会把正在使用的派工标志/线程号复位，破坏在飞状态。正确做法是**保持四步的
+  语义边界**：要么不合并，要么合并后**不做** rescue（实测不 rescue 时连续 5 次
+  loadTask 全部 153-162ms 正常）。
+- **坑 3：诊断脚本传空参数会打到主内核**。`svc.call` 的交换目录取
+  `os.environ['SVC_EXCHANGE_DIR'] or 默认`——传 `""` 是 falsy，会回落到仓库主内核
+  目录，请求变成 unknown_op 并挂到超时，极易误判成「合并 op 卡死」。定位这类
+  问题先 `ls <sandbox>/KRS/Service_Exchange/requests` 与 daemon_err.log 的
+  `[LTM]` 阶段指纹（s1 inspire / s2 register / s2b scope-key / s3 post / s4 step）。
+- **懒挂接（匹配不上兜底）**：`SvcArchiveAttachBlock(Env)` 把原 inspire.start 的
+  档案挂接块抽成独立函数；attach=0 时置 `gSandboxAttachSkipped`，
+  step 内「有挂起（dict/route hit）却整轮无派单、无在飞、无业务活」连续 2 次
+  才置 `gSandboxLazyAttachPending`，由 handler 在 step 返回后（锁已释放）调
+  `SvcSandboxLazyAttachIfPending(Environment)` 补挂接一次并置 done。
+  **只置标志不在 step 内直接挂接**——step 持 `gSandboxStepMtx`，挂接要取
+  QFMLock，就地调用有锁序风险。
+- **验证**：MathCase 3 轮全收敛（loadTask 159-163ms，变量
+  `6/7 → 0 → 13 → 4294967295 → 释放`）；开发树 / W4.58 / W4.59 各 6 轮 UI 压力
+  全绿；`[LZA]` 计数 0（不误触发）。**残留**：懒挂接的触发条件偏窄
+  （Math_KRS 的档案解法与运算字典重叠，构造不出「只在档案里」的用例），
+  脚本引用档案复合解法时仍主要靠前端一次性回退（重载 attach=1）。
+  彻底方案是让 SMIMD 跨 inspire.start 复用（注释所称「幂等」目前不成立，
+  每轮 `[FAT] s5e addr=` 都从 0 重新递增），风险较高未做。
+
+---
+
+## 案例：kb.obj.create 长期失败 + 登记/依赖持久化丢失（期四十三，2026-11-14）
+
+**背景**：为亚里士多德三段论建四个新逻辑知识库，`kb.obj.create` 在 Math /
+MathInit / Calc / 新建库上随机报 `kb_obj_failed`，`[OPAV] kbobj code=0xE06D7363`；
+新库 `kbase.list` 显示 `context=65281`（未挂载哨兵）；重启后新登记项消失。
+
+**四项独立根因（必须一起修，缺一仍失败）**
+
+### 1. Login 非幂等 → 同库第二次 create 必失败
+
+- **症状**：同一库第一次 create 成功、第二次起必 `kb_obj_failed`；`[KBO] s2`
+  打印后无 `s3 put-ok`，即失败在 `CoreKRSContextPutElement`。
+- **定位手法**：在 create 分支插入阶段指纹 `[KBO] s1/s2/s2a/s2b/s2c/s2d/s3/s4/s5`，
+  把 `LoginElementEnvironmentSearcherFunction` 单独包 SEH 薄壳打印 `[KBO] s2a-av
+  code=...`。结果：`s2a login-in` → `s2a-av code=0xE06D7363`（C++ 异常，非 AV）
+  → `s2b login=0` → `s2c put-in` → `s2d put-done` → `s3 put-ok`。**Login 抛异常
+  但 Put 成功，create 就成功**——说明之前是 Login 抛异常直接冒泡到 SEH 外层被
+  判失败。根因是「对象已存在时 Login 抛重复登录异常」。
+- **修复**：`CoreKRSLoginProbe()`（`__declspec(noinline)`，`__try/__except` 包
+  Login），异常视为"已登录"继续 Put。**MSVC 陷阱：`__try` 不能与需要析构的对象
+  共存于同一函数（C2712）——必须抽独立薄壳函数**。
+- **验证**：Math / Calc / MathInit / Epi_Schema / Epi_Sources 各连续 3 次 create
+  全部 True。
+
+### 2. 合并库写盘有损 → 对象大批丢失（最危险，会损坏既有库）
+
+- **症状**：`kb.obj.create` 成功后 `merged.txt` 被 trunc 重写，对象数骤降
+  （Math 595→442、DocManual 16674→43 字节、Epi_Arguments/Filter 几乎清空）。
+- **定位手法**：`git status --short KRS` + 逐文件对比 `git cat-file -s HEAD:<path>`
+  与当前大小，`LOST` 标记即受灾文件。**任何 KRS 探测前先确认 git 干净，可一键
+  `git checkout HEAD -- <path>` 恢复**。
+- **根因**：合并库持久化走 `CoreKRSSnapshotMergedIfNeeded` → 快照取自语境
+  "已登录对象"全量重建（`CoreKRSBuildMergedRecords` 按 ISID 区间枚举）。库未完整
+  挂载 / ISID 区间有洞 / 对象在语境外时，快照为空或残缺，`CoreKRSWriteRecordsToFile`
+  是 `ios::trunc` 写 → 直接清空整库。
+- **修复**：写盘前比对文件既有记录数与新快照记录数，`Op != 2（删除）` 且
+  `NewN < OldN` 时**拒绝写盘**并打印 `[MPS] skip-shrink old=.. new=..`。
+- **验证**：Math 保持 87635 字节不被截断，`[MPS] skip-shrink` 正常触发 3 次；
+  正常增长（新增对象）不受影响。
+
+### 3. 依赖（DependOrder）不持久化 → 重启后 `depends=[]`
+
+- **症状**：`assist.kb.create` 建库后内存里 `depends=[65791,65913]` 正确，重启全变
+  `[]`；L04 更严重（旧登记项残留导致 offset 冲突、put 失败）。
+- **定位手法**：`kbase.list` 对比重启前后 `depends`；`[REG] top=.. entry=..`
+  确认登记项分配。
+- **根因**（三层）：
+  1. `assist.kb.create` / `ws.kb.create` **都不支持依赖参数**，`CoreKRSRegisterServiceFunction`
+     只读 Range[0..3]（名/文件夹/相对地址/Dll），从不读依赖；
+  2. 参数解析用错 API——`SvcField()` 期望**类型包**，而 op 层拿到的是**已解包序**，
+     必须用 `SvcWsParam()`（`TPType`/`TPContent` 取）+ `TPType==4`（TagOrder）遍历；
+  3. 依赖有**两条独立通道**：内存态 `LoginCoreKRSDependFunction`（写
+     `CoreKRSD_DependOrder` 槽，`kbase.list` 读这里）与持久化 `KRIR 0x06 字段`
+     （`CoreKRSDependOrderToInformation` 编码进登记记录）。**只写内存态重启即丢**。
+- **修复**：`assist.kb.create` 增加 `depends`（`SvcWsParam` 解析 UInt 数组）→
+  Range[5] → 登记函数两侧都写：`LoginCoreKRSDependFunction`（内存）+ `EInfo.Depend`
+  经 `CoreKRSDependOrderToInformation`（KRIR 持久化）。
+- **坑**：`CoreKRSDependOrderToInformation` 直接写 `Information.KeySpace`，调用前必须
+  `ZeroElementFunction`；且构造超索引用的临时 UInt 元素**不能在循环里提前 Release**
+  （use-after-free → `[GV] av=addr=0 write=1` + `[FATAL] code=0xC0000005`）。
+- **验证**：新建探测库 → 重启 → `depends=[65791, 65913]` 完整保留；四逻辑库重启后
+  `depends` 全部正确。
+
+### 4. 建库/清库顺序陷阱
+
+- 残留登记项（无目录）会占住 offset 段 → `assist.kb.create` 报 `offset_collide`；
+  且 `epi_lib.ensure_lib` 若按名字找到残留项会**直接复用**（不重建），表现为
+  "对象数翻倍"或 "put 失败在固定 SI"。
+- **正确清库顺序**：`assist.kb.unregister {entry}` → 确认 `kbase.list` 无该名 →
+  `rm -rf KRS/<dir>` → 删 manifest → 再建。备份目录**必须移出 `KRS/`**（`offset_collide`
+  扫描 `KRS/*` 下所有 `*.txt`，`KRS/_bak_*` 会误判冲突）。
+- **状态口径**：`kbase.list` 的 `objects` 是累计口径（含历史空洞），
+  `kbase.objects {context}` 的条数才是当前真实对象数。
+
+**沉淀的可复用诊断顺序**：① `[KBO] s1/s2` 有 `s3` 才算 Put 成功 → ② 无 s3 查 Login
+（SEH 薄壳） → ③ `[MPS] skip-shrink` 查写盘防丢 → ④ `git status KRS` + `git cat-file -s`
+查数据损失 → ⑤ 重启对照 `depends`/`context` 查持久化 → ⑥ `[REG] top/entry` 查 offset 冲突。
+
+### 5. 「同一实例连续 create/remove 会把字典读坏」——既有缺陷，先撇清责任再排查
+
+- **症状**：`kb.obj.create` 开始报 `kb_obj_failed`，随后 `kbase.list` **字段退化**为
+  `{id,name,kind,objects,path}`（**无 `context`/`mounted`/`depends`/`totalSize`**）——
+  这是走了 `BuildKbaseList` **目录扫描兜底**的指纹，说明 `ServiceKBaseListFunction`
+  读内核字典失败。日志对应 `[OPAV] kbobj code=0xC0000005` / `0xE06D7363`。
+- **触发**：同一 daemon 实例内**连续**做 create / remove（尤其叠加 archive）后出现；
+  **重启即恢复**，干净启动后的首次操作各库都成功。
+- **关键排查手法（本轮用来撇清"是不是我改坏的"）**：
+  ```
+  git stash push -- <改动的 cpp>            # 暂存本轮全部改动
+  MSBuild Service_Base.vcxproj -p:Configuration=Release -p:Platform=x64
+  cp <构建产物> x64/Release/ && 重启 daemon && 跑同一批 create/remove
+  git stash pop                             # 恢复
+  ```
+  HEAD 版 exe 复现出**完全相同**的失败 → 与本次改动无关，是数据/既有状态问题。
+  **不这么做就无法区分"我引入的回归"和"既有的脏状态"，容易白改一通。**
+- **配套纪律**：每次实验后 `git status --short KRS` + 逐 merged.txt 比对
+  `git cat-file -s HEAD:<path>` 判 LOST；发现 LOST 立即
+  `git checkout HEAD -- KRS/<lib>/merged.txt`（本轮两次靠此恢复 Math/DocManual 等）。
+  另：`kbase.list` 掉兜底时**不要**把它当作"库没了"，先重启再判。
+
+## 案例：ws.sol.archive 归档后 ISID 未持久化 → 重启/换实例即不可达（期四十三）
+
+- **症状**：`ws.sol.archive` 返回成功（含 `archiveSI/cursorSI/endSI`），同进程内
+  `ws.sol.list` 显示 `hasLan=1 hasPi=1`；但**另一实例或重启后**同一 archiveSI 查不到
+  （`hasLan=0`）、`kbase.object {context,si}` 返回 `pairs=0`。
+- **定位手法**：① 两边比对归档产物文件（`KRS/<lib>/*.txt` 48 个文件 md5 全一致）→
+  排除文件同步问题；② `kbase.objects {context}` 取 `max(si)`，看是否覆盖 archiveSI——
+  未覆盖即 ISID 区间末端未扩展；③ 比对 `KRS/KRS_Base/65558.txt` 两边 hash 一致 → 排除登记表。
+- **根因（三处串联，2026-11-14 深挖后修正）**：早先记录的「op 分支没写回登记项」
+  不准确——`WorkshopSolutionArchiveFunction`（`Workshop_Base/h.cpp/Workshop.cpp`
+  成功分支）**本来就写了扩区代码**，真正的断点在三处：
+  1. **扩区对 merged 库是静默 no-op**：它调
+     `Ws5Detail::ExtendObjectRanges(Folder+"\\"+(Off+1)+".txt", CQ, 1, BeginSI, EndSI)`
+     与 `+(Off+3)+".txt"`，而 `ExtendObjectRanges` 第一行 `ReadObjectFile(Path, Obj)`
+     读不到就 `return false`（无日志）。merged 库目录里只有 `merged.txt` +
+     `_version.txt` + 归档 `<SI>.txt`，**根本没有 `<Off+1>.txt`/`<Off+3>.txt`**。
+     判断手法：`ls KRS/<lib>/ | grep -E '^(<Off+1>|<Off+3>)\.txt$'`。
+  2. **`CoreKRSExtendContextObjectEnd` 的 merged 分支空转**（`Fast_CMD/h.cpp/
+     Dictionaries_CMD.cpp`，`ReadKRSMergedFileDictionariesFunction(ContextSuperIndex,
+     MInfoE)` 命中后）：只 `Ok = true;` 放了 MInfoE 两个槽，**从不写盘**。
+     它上一行 `PutIntentionalityObjectFunction` 改的只是**内存 ISID 槽**——所以
+     同进程内 `ws.sol.list` 立刻能读到（`hasLan=1`），重启即回落。
+  3. **即便重写 merged 快照也装不进归档对象**：`CoreKRSBuildMergedRecords` 按 ISID
+     区间枚举「**已登录语境**」的对象，而归档只把 `<SI>.txt` 写进文件夹、**不登录语境**，
+     快照里没有它们。这是「归档对象 ≠ KRS 常规对象」的语义鸿沟，也是彻底修复的真正门槛。
+  另一处易误判：`SolutionArchiveReadFromFolder` **读的是文件**（`ReadObjectFile(Dir+
+  <SI>+".txt")`）不经语境——所以归档对象不需要登录语境就能被读，缺的只是 ISID 覆盖。
+- **临时对策（当前采用）**：在**每个目标实例内各自 archive 一次**（dist 实例内归档得
+  archiveSI 3276939 并在本进程可用）；把方案源文件 `.lan/.pi` 随包分发，
+  首次运行或部署脚本里执行一次归档。
+- **已落地的零风险防线（务必保留）**：`ws.sol.archive` 归档写入后立刻用
+  `ServiceKBaseObjectFunction` 读归档根 SI 校验可达性，不可达即
+  `err=archive_unreachable` + `[ARC] unreachable ctx=.. arch=.. endSI=.. pairs=0`。
+  **改动前该场景静默返回 `ok=True`**，只有重启后才发现不可达——这是最值得先做的一步。
+- **后续尝试与失败教训（`kb.obj` `Op=5`）**：新增“只推进 ISID 末端”的 Op（复用
+  `CoreKRSIsidExtendEnd`+`CoreKRSExtendContextObjectEnd`，单调前进不打洞），由 op 侧
+  `SvcWsFolderToEntry(LI.Folder)` 反查 entry 后调用。
+  - 内存扩区**成功**（`[ISE] top=3276890 end=3277034`），但重启回落 → 印证根因 2。
+  - 修根因 2（merged 分支改为 `CoreKRSBuildMergedRecords`+`CoreKRSWriteRecordsToFile`
+    写盘）立刻触发 **`[OPAV] kbobj code=0xC0000005`**：该函数作用域内只有 ISID 的
+    **视图** `Object`，与 `CoreKRSBuildMergedRecords` 的元素所有权/释放语义冲突。
+    **已回退该改动**，并把 `Op=5` 改为默认关闭、需显式 `isidExtend=1` 才启用
+    （保留能力、不默认冒险）。
+  - 结论：**不要在 op 侧给 merged 库拼 ISID 落盘**；正确方向是让归档对象也走
+    「登录语境 + 常规对象持久化」（即把归档序列化拆成 KRS 对象），或让
+    `CoreKRSBuildMergedRecords` 能覆盖归档 SI 区段。两者都是存储语义级改动。
+- **未做（记录）**：上述语义级修复。若要做，验证矩阵至少包含：归档→重启→
+  `ws.sol.list`/`kbase.object` 双查→重复归档幂等→删除方案→非 merged 老库归档→
+  启动自举链（`BootstrapKRSArchive` 也走同一 archive 函数）→ 开发树+dist 双环境。
+- **判读要点**：`ws.sol.list` 的 `hasLan/hasPi` 反映的是**该实例内存 ISID 内可达的**
+  归档内容，不是文件是否存在——排查时务必先确认 `max(si) >= archiveSI`。
+- **操作纪律（血泪）**：动这块时**每轮实验后立刻 `git status --short KRS` +
+  逐 `merged.txt` 比对 `git cat-file -s HEAD:<path>`**。本轮两次触发大库截断
+  （Math 595→437、merged 87635→64747；DocManual/Epi_Arguments/Filter 同类），
+  均靠 `git checkout HEAD -- KRS/<lib>/merged.txt` 恢复（最终 `LOST count 0`）。
+  现有 `[MPS] skip-shrink` 护栏**未覆盖全部写盘路径**——实测截断发生时日志里
+  既无 `[MPS]` 也无 `[ISE]`，说明另有写路径绕过它，不可假定护栏够用。
+
+## 案例：清理"测试方案/重复归档"时用 kb.obj.remove 删除归档根 → 截断 merged 库（期四十四）
+
+- **症状**：用 `kb.obj.remove {entry, si}` 逐个删除归档根及其 15 个伴随对象（清理重复归档），
+  操作全部返回 `ok=True`，但随后 `git status KRS` 比对发现
+  **Assist 14140→12171、Filter 14465→509（几乎清空）、Math 87635→59430** 三个库被截断。
+  且**日志里没有 `[MPS] skip-shrink`**——护栏完全没介入。
+- **根因**：`kb.obj.remove`（Op=2）走 `CoreKRSContextLogoutObject` 摘对象，随后 merged 库
+  走快照重写；快照按"已登录语境"枚举，删完对象后语境变小，`trunc` 重写即缩水。
+  之前加的 `[MPS] skip-shrink` 只覆盖 `CoreKRSObjectOpServiceFunction` 里
+  `PersistOp != 2` 的分支——**删除路径（Op==2）被显式豁免**，因此护栏失效。
+- **致命点**：**平台自带的四个库（Workshop_KRS/Assist_KRS/Filter_KRS/Math_KRS）
+  全部是 merged 存储**（目录里只有 `merged.txt`，没有任何独立 `<SI>.txt`），
+  一旦截断没有逐文件副本可回退，只能靠 git。
+- **恢复**：`git checkout HEAD -- KRS/<lib>/merged.txt` 立即还原（本轮三库全恢复）。
+- **正确结论：不要用 `kb.obj.remove` 清理归档对象。** 原因有二：
+  ① 删除路径绕过写盘护栏，会截断 merged 库；
+  ② 归档对象本来就"不登录语境"（只写 `<SI>.txt`），删除却去摘语境，语义不匹配。
+  对**新建库**（如 Logic_*，有 git 兜底且对象数少）若确要清理，可行做法是
+  **只删 `<SI>.txt` 文件**（`ws.sol.list` 按文件扫描），不动语境。
+- **判定"某个库是不是 merged"**（决定能否安全动它）：
+  `ls KRS/<lib>/*.txt` —— 只有 `merged.txt`/`_version.txt` 即 merged；
+  有大量 `<SI>.txt` 才是逐文件形态。
+- **审查项目的正确顺序**（本轮验证有效）：
+  ① 用 `ws.sol.list {context}` 全库扫描会列出**该段所有有名对象**（本轮 1643 个，
+  绝大多数是普通知识库对象）——**不能直接当方案清单**；
+  ② 真方案以散文件为准：`KRS/Data/KRS_Solution/*.lan|*.pi`（+ `cases/` 子目录）；
+  ③ 与归档对账时按"名字在散文件集合内"过滤，才能得出真实的归档/未归档/重复。
+- **报告工具**（已入库，可复用）：`tools/sol_inventory.py`（散文件↔归档对账）、
+  `tools/sol_dups.py`（重复归档根统计）、`tools/sol_doc_audit.py`（文档↔文件↔手册三方核对）。
+
+## 案例：ShowStream 汉化审查 + 内核库测试登记残留清理（期四十五）
+
+- **审查口径（关键，别用错判据）**：`ShowStream` = 库段基址 +4 槽，即前端显示名；
+  中文源 = 质性 **786464**。`kbase.objects {context}` 返回的 `name` 字段**就是
+  ShowStream 值**——一次调用拿全库（0.16s），不必逐对象查 `kbase.object`（那样 5008
+  个对象要跑几分钟）。`--deep` 才逐对象比对 786464。
+- **必须排除的"按名匹配键"（汉化率统计要剔除，否则严重低估）**：
+  - `doc:*` 文档路径键（858 个，如 `doc:kernel:Doc/MD/xxx.md`）
+  - `epi:set:*` 集合对象键（31 个，`epi_lib` 按名匹配）
+  - 方案档案名 / Map 名（92 个，如 `MathAttachInspire`、`BootstrapInspireLoop`）
+  - 无显示名的结构对象（1380 个，本来无 ShowStream）
+  这些**按项目约定保留原文**（见 `tools/showstream_fill.py` 文件头）。
+- **实测结论（2026-11-14，清理后 4908 对象）**：
+  无显示名 1380 / 含中文 2470 / 纯 ASCII 1058 → **有显示名者汉化率 70.0%**。
+  **`--deep` 只查出 10 个"有中文源但未写入"的，全是 `epi:set:*` 集合键——
+  属于约定保留，不是缺陷。即：该汉化的都已汉化。**
+- **顺带挖出的真问题——内核库测试登记残留**：`ctx2`（KRS_Base）里 **93 个对象集中在
+  连续 SI 区间 65644..65742**，全是历次建库测试留下的库登记记录
+  （`TestKb_KRS`/`FeKb_KRS`/`AutoKb_KRS`/`WsKb_KRS`/`FixKb_KRS`/`LanKb_KRS`/`DbgKb_KRS`/
+  `RmKb_KRS`/`CnKb_KRS`/`XrefKb_KRS`，各带"启动信息/文件夹地址/相对地址"子对象）。
+  - **判据**：`min/max SI` 看是否连续成段，再确认段内**没有非测试对象**、且
+    `65558.txt` 中 `struct.pack('<I',si)` 不存在（未被登记表引用）→ 整段可删。
+  - **KRS_Base 是逐文件形态**（221 个 `<SI>.txt`），**只删文件是安全的**，
+    不必调 `kb.obj.remove`（那会触发 merged 快照重写）。
+  - 结果：内核库对象 217→**116**，重启后 51 库全在、`kbase.list` 有 `context` 字段
+    （非兜底）、四逻辑库与 Math/Filter 对象数不变、三方案编译通过、`LOST count = 0`。
+- **反例教训**：探测残留（`_kbo_p_*`/`_v_*`/`_c_*`/`_t`，共 13 个）位于
+  **merged 存储**库（Assist/Epi_*/SetTheory/Form/MathInit/Calc/Logic_*），
+  **不能删**——`kb.obj.remove` 会截断 merged 库（见上一条案例）。宁可留着。
+- **工具**：`tools/showstream_audit.py`（普查 / `--deep` / `--lib` / `--fix`）、
+  `tools/showstream_fill.py`（官方补名工具，只补 unnamed、不动已有名）。
+
+## 案例：依赖判定需区分两类 + 连接信息对象落布尔类型（期四十六）
+
+- **需求口径**：依赖 = 「意向性依赖」OR「脚本语言依赖」。
+  - 意向性依赖：本库意向性对象引用了其他库的对象。
+  - 脚本语言依赖：本库解决方案（.lan）使用了其他库提供的映射。
+  - 落位：每库一个「连接信息」对象（`ConnInfo`/`连接信息`），满足哪类就写
+    `q=66170`/`q=66171` + 布尔质料 true；**不满足则不写槽**，读取时未见即 false。
+- **判定实现要点**：
+  1. `kbase.objects {context}` 返回的 `refs` 字段**已含跨库引用**（如 `0xf0006`
+     指向 Epi_Justification 段），不必逐对象调 `kbase.object`——后者 5008 对象要跑几分钟。
+  2. **不能用「SI 段基址」判归属**：实测 `Form_KRS` 与 `Epi_Schema` **段重叠**
+     （同为 `0xC0000`，共占 29 个 SI），按段判定会把 Epi_Schema 的引用误记成 Form_KRS。
+     必须用「精确 SI → 库」映射，共占时取该 SI「size>0」的一方，仍并列则判歧义不计依赖。
+  3. 脚本依赖：`方案节点映射名 ∈ 其他库已归档方案名`，并剔除平台原生映射黑名单
+     （`CopyElement`/`ServicePack`/`Bootstrap*` 等），否则会误报。
+- **内核库无法用 `kb.obj.*` 写**：内核库（entry=2）不在 `kbase.dirs`，没有登记项，
+  `CoreKRSObjectOpServiceFunction` 的 `EntryFromEntryU` 解析失败 → `kb_obj_failed`。
+  **修法**：给 `kb.obj.create/put` 加可选 `context` 参数，走新增的
+  `Op=6`（内核库建对象：`CoreKRSBaseTopSI` → `CoreKRSExtendBaseObjectEnd`×2 →
+  `CoreKRSWriteObjectToFolder` → `CoreKRSContextPutObject`）与
+  `Op=7`（内核库写槽，含类型化质料 Bool/UInt/SI 与字节流）。
+  注意 `ServiceDaemon.cpp` 里有**两处** `kb.obj.*` 分支（旧的无用、`ParamsOut` 版生效），
+  改错那处会「改了没生效」。
+- **布尔质料的坑**：`svc.py` 的 Python `True` 被编成 **bool 标签**，而服务端原用
+  `SvcWsUIntParam` 读取（只认 UInt 标签）→ 取到默认 0，**写 true 实为 false**。
+  必须加 `SvcWsBoolParam`（兼容 bool/UInt 两种标签）。
+- **读回类型**：`kbase.object` 只有 `si`/`bytes` 两分类，布尔质料存为 1 字节 0/1
+  （`\x01`=true）。判真应按「1 字节且首字节非 0」，不要死等 `t=="bool"`。
+- **`[MPS]` 护栏判据必须逐 SI**：原「新快照记录数 < 文件记录数就拒写」过粗——
+  语境暂缺对象时（Math 快照 438 / 文件 595）会把「新增一个对象」的正常写盘也永久拒绝，
+  表现为「create 成功但重启即丢」。改为**逐 SI 比对：允许新增，文件已有的 SI 不得消失**
+  （`lost>0` 才拒写，并打印 `[MPS] skip-shrink old=.. new=.. lost=..`）。
+- **残留（未解决）**：`服务/工作坊/意向性探究方法/筛选辅助/数学` 5 个库的 merged 快照
+  只覆盖部分语境对象（Math 438/595，SI 有 4 段空洞共 327），新增 ConnInfo 无法安全落盘
+  （`lost=157` 被护栏正确拦住）。这些库的 ConnInfo 只在内存、重启即失。
+  根因是**归档/建对象后 ISID 区间与语境对象集不一致**，属既有存储问题，
+  修它需要动 merged 快照枚举逻辑，风险高，未做。其余 **46 个库已正确落盘**。
+- **工具**：`tools/kb_depend_audit.py`（判定 + `--apply` 写连接信息）、
+  `tools/kb_depend_verify.py`（判定↔读回一致性校验）、
+  `tools/kernel_depend_types.py`（建两个类型对象）。

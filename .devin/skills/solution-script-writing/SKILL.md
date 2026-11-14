@@ -59,6 +59,16 @@ allowed-tools:
 6. 收尾白名单：解法若须在 quiesce 期执行，其 map 名须在 `QuestionFlowQuiesceBypass`/`BootstrapIsInfraMapName` 名单。
 7. 验证：`Q_A_Start.exe` 全跑通：heuristic→dispatch→build→settle→cleanup→Logout→exit=0；连续多跑查竞态。
 8. **归档入库（必做）**：按 §1"归档管理"要求把方案编译为 SLM 后经 `SolutionArchiveWriteObjects` 写入所属库 KRS（档案槽 `+40..47`，SIID/首页 End 用动态 LibEndSI 扩界）；服务型 op 同步在 Service 路由表 524335 加条目指向档案 SI，daemon 重启后 `routes loaded` 计数+1 且 op 端到端回包即零轮询机问答流图注册完成的实证。
+   - **归档后必须当场验可达，不能只看返回 ok**（期四十三）：
+     `ws.sol.archive` 返回 `ok=True` 也可能是**不可达归档**——对 **merged 库**
+     （`KRS/<lib>/` 只有 `merged.txt`+`_version.txt`+归档 `<SI>.txt`，没有
+     `<Off+1>.txt`/`<Off+3>.txt`）ISID 区间末端扩展是静默 no-op，
+     重启/换实例后 `ws.sol.list` 的 `hasLan/hasPi` 变 0。
+     验法：`kbase.objects {context}` 取 `max(si) >= archiveSI`；
+     现在 `ws.sol.archive` 也会返回 **`err=archive_unreachable`**
+     （指纹 `[ARC] unreachable ...`），见到它就在**本实例内重新归档一次**。
+   - **交付口径**：把 `.lan/.pi` 源文件随包分发，由部署脚本在**每个目标实例**
+     各执行一次归档——归档结果**不跨实例、不跨重启**（merged 库尤其）。
 
 ## 5. 调试约定
 
@@ -272,3 +282,74 @@ SemRel<任务名> String SemRel<任务名> Unlimited Login
   已被前驱 `CopyElement` 写入（修掉"早捕获读到 Login 初值键叶"竞态，9+6=3838501022→15）。
 - 写法不变：`<子任务键>( 入参名… ) 出参名 Untractable` 置于图2 相应序位；末链不声明即终止。
 - 防御：`DbgCatchScanCore`/`BuildKeyed` heal-scan 亦做同款 ante 落定检查；投递占位符无前驱不受影响。
+
+## 修订（期三十二）：主链集中派生——串行子链全部启发占位排在主链图2
+
+- **症状/动机**：daisy 链式派生（CalcCompute 尾部抛 MathUIntInit、MathUIntInit 尾部
+  抛 MathUIntInitB……）使捕获深度随链数膨胀；整个流程本为串行，主链应统一抛出
+  全部子链。
+- **写法**：主链 `.lan` 图2 尾部按执行顺序排全部子任务占位节点
+  `<键>(入参…) 出参 Untractable`（均为「有前驱→Untractable」，前驱落定后自动晋升
+  `Pending|0x100` 进捕获链）；各子链尾部**删除**其抛下家的 Untractable 节点。
+  qflow `links` 从=主链各占位、to=各子链头（实证 5 link 全 from c0_*）。
+- **共享参数免桥接**：子链 `.pi` 的入参槽改 `SuperIndex <主链输出SI> Common`
+  （如 `InitSource=917520` 对应 `AOutS`/`InitSourceB=917521` 对应 `BOutS`）后，
+  主链占位入参可直接写 `AOutS`/`BOutS`——按槽键匹配，省掉 `CopyElement` 桥接节点。
+- **图2 节点数硬上限 = 32**（实证二分：33 节点 `stage_lan` 空 error 编译失败，
+  32 通过；旧 `T4`=34 节点也编不过，属陈旧不可编译数据）。CalculatorStart
+  31+4=35 → 删 3 个 `CopyElement` 桥接（输出直接写 SI 槽名）压到 32。
+- **坑**：文本工具改 `.lan` 易引入 **UTF-8 BOM**（原文件无 BOM）——`stage_lan`
+  空 error 批量失败。先 `open(f,'rb').read(3)==b'\xef\xbb\xbf'` 检查；行尾必须 LF。
+  症状：`ws.sol.archive` 全部报 `stage_lan` 而 diff 内容看似正常时，先查 BOM/CRLF。
+- **归档路径**：`lan`/`pi` 传**源文件路径**（daemon 自己读文件）；路径相对 daemon
+  的 cwd（`x64/Release`）→ 用 `..\..\KRS\Data\KRS_Solution\xxx.lan`；
+  `archiveSI` 槽被占报 `archive_si_unavailable`——先 `krs_merged_edit.py drop` 清槽。
+- **验证配方**（dev 沙盒）：同步源 → 各库 `ws.sol.list` 确认槽位 → drop 旧档 →
+  原位 archive → inspire.start → task.register/post CalculatorStart → step 泵；
+  qflow 期望：主链含 5 个 `inspire=1` 占位全 done，links 5 条全 from c0_*，
+  结果表单 `CalcResult/Answer` 值正确（3+4→7），0 seh/av 指纹。
+
+## 修订（期三十三）：`ReleaseElement` 收尾与调试变量显示
+
+- **`ReleaseElement` 是「写空值回共享项」**：它把语境项值槽清成空元素。
+  在 task.register/启发流水线下，被释放的 Login 结果槽在**第二代**会让
+  构造 PD `empty-get` 抛出 → 节点永久 tractable（期三十三已修：register
+  时 Login 槽重播种字面量占位）。脚本**仍应保留 ReleaseElement 收尾**
+  （不释放才是泄漏），引擎侧已兜住跨代。
+- **调试视图**：终态变量快照里被释放槽显示空——前端变量面板现按名
+  保留「最后有效值」并标注「已释放」。要看真实终态读 `sandbox.vars`，
+  面板展示的是调试视图不是裸 EES 状态。
+- **键即值自指项的判读**：`Unlimited` 语境参数的语境项键=`.pi` 第 3 列
+  字面量元素本身（`OperandA UInt 6` 的项键是 `06 00 00 00`），值=键副本。
+  诊断日志里 `k=\x06\x00\x00\x00` 不是腐化，是常量物化形态。
+- **输出槽类型匹配**：`Result` 槽声明 `String` 但收 `UIntAdd/UIntSub` 的
+  UInt 写入会留下混合字节值——数值结果槽优先 `UInt` 且各槽初值字面量
+  互不相同（.pi Login 字面量按值去重共享存储，同值槽别名）。
+
+---
+
+## 7. 硬限制：`.lan` 单块最多 32 节点、只支持两个块（期四十三实证）
+
+**必记**：`FstreamConstructSolutionLanguageExplainManagerMapFunction` 解析 `.lan` 时，
+**每个 `{}` 块最多 32 个节点**；且**只认两个块**（第一块前置图、第二块后置图），
+第三个 `{}` 块不会被当作后置图（实测 `1 33` 布局时 `secondNodes` 仍为 1，第三块被忽略）。
+
+- **超限症状**：`ws.sol.compile` 返回 `compile_failed` + `{'error':'','firstNodes':0,'secondNodes':0}`，
+  daemon 日志停在 `[LAN] parse2 enter` 无 `done`，异常被 `catch(...)` 吞掉——**没有任何错误说明**，
+  极易误判成 `.pi` 或映射名问题。
+- **边界实测**：31 节点 OK、**32 节点 OK**、33 节点失败（串行与并行构造都一样）。
+- **定位手法**：写生成器批量产 n 节点同构 `.lan`（全部 `UIntAdd(P0,P1)→Rn`），
+  逐 n 试编译，一次定位边界；不要逐个手改方案试。
+- **正确对策——拆分为多解法链**，而不是想办法压缩：
+  - 把计算按「解码/求周延性」→「规则判定」→「汇总收尾」切段，每段一个 `.lan`；
+  - 跨段传递用 `.pi` 参数（上一段输出槽 = 下一段输入槽，`Login`）；
+  - 段间用 `BootstrapPostIf(Engine 键) → 投递下一段键` 衔接（见 §2 收尾图模板）；
+  - **优先做代数化简**再拆：本例用 `DistM1 + DistPPrem == Q1 + CoNeg1`（对 Mid*Pos∈{0,1} 恒等）
+    等恒等式去掉了 4 个冗余节点，把 Stage2 从 34 压到恰好 32。
+- **实证拆分**：三段论规则法判定 = `SyllogismStage1`（27 节点：解码 A/E/I/O 字母 + 周延性）
+  + `SyllogismStage2`（32 节点：R1–R6 六规则 + 汇总），两段串起来 24 个经典有效式全对。
+- **配套验证器**（可复用）：`tools/logic_lan_eval.py` 直接解析 `.lan` 并用
+  `UIntAdd/Sub/Mul/Div/Mod/Less/Greater/ElementEqual/BoolAnd/Or/Not/CopyElement` 语义求值，
+  与 `tools/logic_ref.py` 的参考实现交叉比对——**先验证脚本语义正确再提交编译**，
+  避免在 32 限制与语义错误之间反复试错。注意 `UIntSub` 无符号：
+  求值器要把负中间值记为违例（脚本会下溢），本例实测 0 处。
