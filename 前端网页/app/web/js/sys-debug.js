@@ -194,10 +194,26 @@
     return { nodes, edges, graphs };
   }
 
+  /* 节点/边总量：后端新格式把存活节点放在 chains[] 内，顶层 nodes/edges
+   * 为空（链式流图）。只判顶层会误判成"无图"——早期版本因此投递成功却
+   * 一直显示占位文字。统一走这个汇总口径。 */
+  function qflowCounts(q) {
+    if (!q) return { nodes: 0, edges: 0, chains: 0 };
+    const chains = Array.isArray(q.chains) ? q.chains : [];
+    let n = (q.nodes || []).length;
+    let e = (q.edges || []).length;
+    chains.forEach((ch) => {
+      n += (ch && ch.nodes || []).length;
+      e += (ch && ch.edges || []).length;
+    });
+    return { nodes: n, edges: e, chains: chains.length };
+  }
+
   function draw() {
     const cv = $('#sysdbg-canvas');
     if (!cv || !window.FlowDraw) return;
-    if (!st.qflow || !(st.qflow.nodes || []).length) {
+    const cnt = qflowCounts(st.qflow);
+    if (!cnt.nodes) {
       const ctx = cv.getContext('2d');
       const w = cv.clientWidth || 600, h = cv.clientHeight || 360;
       if (cv.width !== w) cv.width = w;
@@ -219,24 +235,61 @@
     st._refit = false;
   }
 
+  /* 变量快照：服务端以 base64 编码 KeySpace 原始字节（SvcWsB64），
+   * 直接显示是一串编码文本。按长度/内容猜类型解出可读值——与脚本调试
+   * （ide-panels.js 的 dbgVarParse）同一口径，避免两个工作区显示不一致。 */
+  function b64Bytes(b64) {
+    try {
+      const s = atob(b64 || '');
+      const u = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      return u;
+    } catch { return new Uint8Array(0); }
+  }
+
+  function varText(v) {
+    const u = b64Bytes(v && v.data);
+    if (!u.length) return { t: '（空）', k: '' };
+    const dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+    const str = (enc) => {
+      try {
+        let s = new TextDecoder(enc).decode(u);
+        const z = s.indexOf('\0');
+        return z >= 0 ? s.slice(0, z) : s;
+      } catch { return '(解码失败)'; }
+    };
+    const hex = () => {
+      const b = [];
+      for (let i = 0; i < Math.min(u.length, 64); i++) b.push(u[i].toString(16).padStart(2, '0'));
+      return b.join(' ') + (u.length > 64 ? ' …' : '');
+    };
+    if (u.length === 1) return { t: String(u[0] !== 0), k: 'bool' };
+    if (u.length === 4) return { t: String(dv.getUint32(0, true)), k: 'uint' };
+    const s = str('utf-8');
+    if (!/\ufffd/.test(s) && /^[\x20-\x7e\u4e00-\u9fff\-—]*$/.test(s)) {
+      return { t: s, k: 'str' };
+    }
+    return { t: hex(), k: 'hex' };
+  }
+
   function renderVars() {
     const box = $('#sysdbg-vars');
     if (!box) return;
-    box.innerHTML = st.vars.length ? st.vars.map((v) =>
-      `<div class="dbg-var"><div class="dv-name">${esc(v.name)}</div>` +
-      `<div class="dv-meta">ctx=${v.context} · si=${v.si} · ${v.size}B</div>` +
-      `<div class="dv-data">${esc(v.data || '')}</div></div>`).join('')
+    box.innerHTML = st.vars.length ? st.vars.filter((v) => v && typeof v === 'object').map((v) => {
+      const d = varText(v);
+      return `<div class="dbg-var"><div class="dv-name">${esc(v.name)}</div>` +
+        `<div class="dv-meta">ctx=${v.context} · si=${v.si} · ${v.size}B${d.k ? ' · ' + d.k : ''}</div>` +
+        `<div class="dv-data">${esc(d.t)}</div></div>`;
+    }).join('')
       : '<div class="ide-item ide-empty">暂无变量快照</div>';
   }
 
   function renderStat() {
     const el = $('#sysdbg-stat');
     if (!el) return;
-    const n = (st.qflow && st.qflow.nodes || []).length;
-    const e = (st.qflow && st.qflow.edges || []).length;
-    const cn = (st.qflow && Array.isArray(st.qflow.chains)) ? st.qflow.chains.length : 0;
+    const c = qflowCounts(st.qflow);
     el.textContent = `sandbox=${st.sandboxId} · ${st.started ? '循环已启动' : '循环未启动'} · 第 ${st.step} 轮` +
-      `${st.finished ? ' · 本轮已收敛' : ''} · ${cn} 链 · 节点 ${n} · 边 ${e}`;
+      `${st.finished ? ' · 本轮已收敛' : ''} · ${c.chains} 链 · 节点 ${c.nodes} · 边 ${c.edges}`;
     const pb = $('#sysdbg-play');
     if (pb) pb.textContent = st.playing ? '停止' : '自动步进';
   }
@@ -268,8 +321,12 @@
       st.solution = p.solution || st.solution;
       // 恒赋值：qflow/vars 缺省或为空序（[]）时清空旧值——
       // 引擎拆除/daemon 冻结时旧帧必须消失，不能残留显示。
+      // 注意不能用 Array.isArray(qflow.nodes) 判"有图"：链式流图把存活节点
+      // 放在 chains[] 内，顶层 nodes 为空序时后端会整个省略该键——
+      // 早期版本因此每帧都判失败、把 qflow 换成空结构，表现为"投递成功
+      // 但图始终空白、轮次也不涨"。
       st.vars = Array.isArray(p.vars) ? p.vars : [];
-      st.qflow = (p.qflow && Array.isArray(p.qflow.nodes)) ? p.qflow
+      st.qflow = (p.qflow && typeof p.qflow === 'object') ? p.qflow
         : { source: '', chains: [], nodes: [], edges: [] };
       renderAll();
       status(`系统调试：第 ${st.step} 轮${st.finished ? ' · 已收敛' : ''}`);
