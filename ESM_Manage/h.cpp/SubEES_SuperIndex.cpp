@@ -61,6 +61,21 @@ namespace Q_A{
 
 		unsigned int LazyEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SEES_SI_Parameter), SEES_SI_End));
 
+		{
+			char* _e = nullptr; size_t _el = 0;
+			if (_dupenv_s(&_e, &_el, "QA_DIAG") == 0 && _e != nullptr) {
+				Element& _K = GetEleOrder(Domain, 0);
+				char _kb[48]; unsigned int _kp = 0;
+				if (_K.KeySpace) for (unsigned int _b = 0; _b < _K.Size && _b < 16 && _kp < 44; _b++)
+					_kp += (unsigned int)sprintf_s(_kb + _kp, sizeof(_kb) - _kp, "%02X", (unsigned char)_K.KeySpace[_b]);
+				_kb[_kp] = 0;
+				unsigned int _pc = GetEleOrderSize(PageOrder);
+				fprintf(stderr, "[SEL] k=%s ksz=%u lazy=%u pgsz=%u pages=%u\n", _kb, _K.Size, LazyEnd, PageSize, _pc);
+				fflush(stderr);
+				free(_e);
+			}
+		}
+
 		Start = 0;
 		End = LazyEnd;
 

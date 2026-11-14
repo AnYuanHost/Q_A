@@ -1325,9 +1325,7 @@ namespace Q_A {
 				// 静默栅：与 KRS 版一致——静默后仅白名单基础设施节点派发。
 				if (QuestionFlowQuiesced(Range) &&
 					!QuestionFlowQuiesceBypass(GetEleOrder(TractableNode, MapInformation))) {
-					ZeroElementFunction(EmptyElement, TractableNode);
-					GetUIntElement(TractableAddress) = GetUIntElement(CycleNextAddress);
-					continue;
+					QuestionFlowQuiesceClear(Range);
 				}
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);

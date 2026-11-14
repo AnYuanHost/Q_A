@@ -279,6 +279,14 @@ namespace Q_A {
 		}
 	}
 
+	void QuestionFlowQuiesceClear(Element& Engine)
+	{
+		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		if (Engine.KeySpace != nullptr) {
+			QuestionFlowQuiesceMap.erase(Engine.KeySpace);
+		}
+	}
+
 	bool QuestionFlowQuiesced(Element& Engine)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -1666,39 +1674,40 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		}
 
 
-		switch (GetUIntElement(GetEleOrder(Node, MapActiveState)) & 0x7) {
-		case QN_Untractable:
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+		// 脱链按链头实际指向而不按节点当前状态字：消费/墓碑路径
+		// 会先改写状态再摘除（0x103 占位符被写成 0x101 后 RemoveNode
+		// 走 Processed 分支），按状态选链会漏摘真链头——FE 头指向
+		// 已释放槽，BusinessLive 永真、Reach 走查断在死头、补链
+		// 重复 OrderAdd 放大腐化。节点最多居一链，四链头尾全查幂等。
+		{
+			Element& FEOrd = GetEleOrder(Range, QFM_FEAddress);
+			unsigned int RmA = GetUIntElement(Domain);
+			unsigned int RmL = GetUIntElement(GetEleOrder(Node, LastAddress));
+			unsigned int RmN = GetUIntElement(GetEleOrder(Node, NextAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_UntractableF)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_UntractableF)) = RmN;
 			}
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_UntractableE)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_UntractableE)) = RmL;
 			}
-			break;
-		case QN_Pending:
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_PendingF)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_PendingF)) = RmN;
 			}
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_PendingE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_PendingE)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_PendingE)) = RmL;
 			}
-			break;
-		case QN_Processed:
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedF)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedF)) = RmN;
 			}
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedE)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedE)) = RmL;
 			}
-			break;
-		default:
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = GetUIntElement(GetEleOrder(Node, NextAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) = RmN;
 			}
-			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) == GetUIntElement(Domain)) {
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = GetUIntElement(GetEleOrder(Node, LastAddress));
+			if (GetUIntElement(GetEleOrder(FEOrd, QFM_TractableE)) == RmA) {
+				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableE)) = RmL;
 			}
-			break;
 		}
 
 		if (GetUIntElement(GetEleOrder(Node, LastAddress)) != UINT_MAX) {
@@ -2375,6 +2384,26 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				}
 				if (AntState != QN_Processed && AntState != QN_Success) {
 					PendingState = false;
+					// [PROM] blk: ante not satisfied -> node cannot promote.
+					// rate-limited; shows which ante addr blocks and its raw state.
+					{
+						static unsigned int s_PromBlk = 0;
+						s_PromBlk++;
+						if (s_PromBlk <= 128 || (s_PromBlk % 4096) == 0) {
+							char BMI[48] = { 0 };
+							try {
+								Element& BM = GetEleOrder(*UntractableEle, MapInformation);
+								if (BM.KeySpace != nullptr && BM.Size > 0) {
+									unsigned int BL = BM.Size - 1 < 47 ? BM.Size - 1 : 47;
+									memcpy(BMI, BM.KeySpace, BL);
+								}
+							}
+							catch (...) {}
+							fprintf(stderr, "[PROM] blk a=%u ante=%u ast=0x%X mi=%s\n",
+								UntractableAddress, TractableAddress, AntState, BMI);
+							fflush(stderr);
+						}
+					}
 					break;
 				}
 			}

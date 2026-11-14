@@ -230,7 +230,24 @@ namespace Q_A {
 
 	// 期一崩溃转储：map 执行 AV 时把 ActiveMap/域描述符逐槽落盘——
 	// 定位悬垂缓冲层级（BuildKeyed+0x28f / TwoIntAdd+0xc 型）。
-	__declspec(noinline) static void DumpAMDescriptors(Element& AM, unsigned int Code)
+	__declspec(noinline) static unsigned long long ThreadStackRemain()
+	{
+		char Probe = 0;
+		ULONG_PTR P = (ULONG_PTR)&Probe;
+		MEMORY_BASIC_INFORMATION MBI;
+		if (VirtualQuery((LPCVOID)P, &MBI, sizeof(MBI)) == 0) return 0;
+		ULONG_PTR Alloc = (ULONG_PTR)MBI.AllocationBase;
+		ULONG_PTR Low = (ULONG_PTR)MBI.BaseAddress;
+		for (int I = 0; I < 4096; I++) {
+			if (Low == 0) break;
+			if (VirtualQuery((LPCVOID)(Low - 1), &MBI, sizeof(MBI)) == 0) break;
+			if ((ULONG_PTR)MBI.AllocationBase != Alloc) break;
+			Low = (ULONG_PTR)MBI.BaseAddress;
+		}
+		return (unsigned long long)(P - Low);
+	}
+	__declspec(noinline) static void DumpAMDescriptors(Element& AM, unsigned int Code,
+		void* FaultAddr, unsigned long long StackRem)
 	{
 		char B[256];
 		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
@@ -238,8 +255,10 @@ namespace Q_A {
 			fputs(S, stderr); fflush(stderr);
 			if (F) { fputs(S, F); fputc('\n', F); }
 		};
-		snprintf(B, sizeof(B), "[AMD] av=0x%08X am sz=%u ks=%p",
-			Code, AM.Size, (void*)AM.KeySpace);
+		snprintf(B, sizeof(B), "[AMD] av=0x%08X addr=%p off=%lld stk=%llu am sz=%u ks=%p",
+			Code, FaultAddr,
+			(long long)((char*)FaultAddr - (char*)GetModuleHandleA(NULL)),
+			StackRem, AM.Size, (void*)AM.KeySpace);
 		Out(B);
 		__try {
 			unsigned int N = AM.Size / sizeof(Element);
@@ -311,7 +330,9 @@ namespace Q_A {
 		__try {
 			ActiveMapExecuteFunction(EmptyElement, Domain);
 		}
-		__except (DumpAMDescriptors(Domain, GetExceptionCode()),
+		__except (DumpAMDescriptors(Domain, GetExceptionCode(),
+			GetExceptionInformation()->ExceptionRecord->ExceptionAddress,
+			ThreadStackRemain()),
 			EXCEPTION_EXECUTE_HANDLER) {
 		}
 	}

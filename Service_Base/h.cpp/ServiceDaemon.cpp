@@ -556,6 +556,66 @@ namespace {
 
 	// �?�? �? 库定位：SubEES 页内�?小�?�象 SI 取�?�偏移；文件夹经 exe �?
 	// 文件夹字典（挂载时已登�?? [offset,+0xFFFF] 段映射）�?
+	// 库文件夹 basename（去尾分隔符后取最后一段）。
+	static std::string SvcWsDirBase(const std::string& F)
+	{
+		std::string B = F;
+		while (!B.empty() && (B.back() == '\\' || B.back() == '/')) B.pop_back();
+		size_t K = B.find_last_of("\\/");
+		if (K != std::string::npos) B = B.substr(K + 1);
+		return B;
+	}
+
+	// 按库文件夹 basename 反查已登记项 SI；未找到返回 0。
+	unsigned int SvcWsFolderToEntry(const std::string& Folder)
+	{
+		if (Folder.empty() || G_KbEnvP == nullptr) return 0;
+		std::string Base = SvcWsDirBase(Folder);
+		if (Base.empty()) return 0;
+		using namespace CoreKRSManager_Struct;
+		unsigned int Found = 0;
+		try {
+			Element& Manager = GetEleOrder(*G_KbEnvP, Environment::CoreKRSManager);
+			Element UIntE;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(
+				Manager, CoreKRSM_Parameter), CoreKRSM_End));
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(
+				Manager, CoreKRSM_Parameter), CoreKRSM_PageSize));
+			for (unsigned int I = 0; PageSize != 0 && I < End && Found == 0; I++) {
+				if (I / PageSize >= GetEleOrderSize(GetEleOrder(Manager, CoreKRSM_Order))) break;
+				Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(
+					Manager, CoreKRSM_Order), I / PageSize),
+					(I % PageSize) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
+				if (NullElementSetTest(Slot, NullElementSet)) continue;
+				SuperIndexToUIntFunction(Slot, UIntE);
+				unsigned int EU = GetUIntElement(UIntE);
+
+				Element Prms, U4;
+				MakeUIntE(4, U4);
+				UIntNewElementOrderFunction(U4, Prms);
+				ReleaseElementFunction(EmptyElement, U4);
+				MakeUIntE(EU, GetEleOrder(Prms, 0));
+				try {
+					CoreKRSEntryInfoServiceFunction(*G_KbEnvP, Prms);
+					Element& FE = GetEleOrder(Prms, 1);
+					if (FE.KeySpace != nullptr) {
+						std::string F(FE.KeySpace, FE.Size > 0 ? FE.Size - 1 : 0);
+						if (SvcWsDirBase(F) == Base) Found = EU;
+					}
+				}
+				catch (...) {
+				}
+				ReleaseElementFunction(EmptyElement, Prms);
+			}
+			ReleaseElementFunction(EmptyElement, UIntE);
+		}
+		catch (...) {
+			return 0;
+		}
+		return Found;
+	}
+
 	bool SvcWsLibInfo(Element& EES, unsigned int CtxUInt, WsLibInfo& Info)
 	{
 		Element UIntE;
@@ -1602,6 +1662,21 @@ namespace {
 		Element* V = SvcWsParam(ParamsOut, Key);
 		if (V != nullptr && TPType(*V) == 2 && TPContent(*V).KeySpace != nullptr) {
 			return GetUIntElement(TPContent(*V));
+		}
+		return Def;
+	}
+
+	// 布尔参数字段：兼容 bool 标签与 UInt 标签（svc.py 的 True 编成 bool 标签，
+	// 若只用 SvcWsUIntParam 读取会拿到默认值 0，导致"写 true 实为 false"）。
+	bool SvcWsBoolParam(Element& ParamsOut, const char* Key, bool Def)
+	{
+		Element* V = SvcWsParam(ParamsOut, Key);
+		if (V == nullptr) return Def;
+		if (TPType(*V) == 1 && TPContent(*V).KeySpace != nullptr) {
+			return TPContent(*V).KeySpace[0] != 0;
+		}
+		if (TPType(*V) == 2 && TPContent(*V).KeySpace != nullptr) {
+			return GetUIntElement(TPContent(*V)) != 0;
 		}
 		return Def;
 	}
@@ -3856,7 +3931,105 @@ extern void SvcSandboxAllotBusyClear();
 							unsigned int EndSI = GetEleOrderSize(ARng) >= 2 &&
 								GetEleOrder(ARng, 1).KeySpace != nullptr ?
 								GetUIntElement(GetEleOrder(ARng, 1)) : 0;
-							if (AOk) {
+							// 归档后补扩 ISID 末端：归档对象按 <SI>.txt 落盘，但库 ISID
+							// 末端仍停在归档前，重启/换实例后不可达。用 kb.obj Op=5
+							// 复用已成熟的 CoreKRSIsidExtendEnd + merged 快照落盘。
+							unsigned int EntryForArchive = 0;
+							if (AOk && EndSI != 0) {
+								EntryForArchive = SvcWsFolderToEntry(LI.Folder);
+								fprintf(stderr, "[ISE] entry=%u end=%u folder=%s\n",
+									EntryForArchive, EndSI, LI.Folder.c_str());
+								fflush(stderr);
+							}
+							// 默认不断言扩区（Op=5 会触发 merged 快照写盘，而该路径
+							// 仍有未覆盖的截断风险）；需显式参数 isidExtend=1 才启用。
+							unsigned int WantExtend = 0;
+							{
+								Element RePrm2;
+								SvcField(Req, "params", RePrm2);
+								WantExtend = SvcWsUIntParam(RePrm2, "isidExtend", 0);
+								ReleaseElementFunction(EmptyElement, RePrm2);
+							}
+							if (AOk && EndSI != 0 && EntryForArchive != 0 && WantExtend != 0) {
+								try {
+									Element EDom, EU6;
+									MakeUIntE(3, EU6);
+									UIntNewElementOrderFunction(EU6, EDom);
+									ReleaseElementFunction(EmptyElement, EU6);
+									MakeUIntE(5, GetEleOrder(EDom, 0));
+									MakeUIntE(EntryForArchive, GetEleOrder(EDom, 1));
+									MakeUIntE(EndSI, GetEleOrder(EDom, 2));
+									SvcSehGuardCall("isid-extend", CoreKRSObjectOpServiceFunction,
+										*KbDomainP, EDom);
+									ReleaseElementFunction(EmptyElement, GetEleOrder(EDom, 0));
+									ReleaseElementFunction(EmptyElement, GetEleOrder(EDom, 1));
+									ReleaseElementFunction(EmptyElement, GetEleOrder(EDom, 2));
+									ReleaseElementFunction(EmptyElement, EDom);
+								}
+								catch (...) {
+								}
+							}
+
+							// 归档可达性校验：归档对象已按 <SI>.txt 落盘，但若本实例
+							// 的库 ISID 区间末端未覆盖 endSI（如 merged 库、跨实例），
+							// 对象存在却不可达——必须显式报错，不能静默返回成功。
+							bool Reachable = false;
+							unsigned int ArchivePairs = 0;
+							if (AOk && Arch != 0) {
+								try {
+									Element VDom, VU, VPay;
+									MakeUIntE(3, VU);
+									UIntNewElementOrderFunction(VU, VDom);
+									ReleaseElementFunction(EmptyElement, VU);
+									MakeUIntE(CtxU, GetEleOrder(VDom, 0));
+									MakeUIntE(Arch, GetEleOrder(VDom, 1));
+									GetEleOrder(VDom, 2) |= GetEleOrder(*KbDomainP, 3);
+									EmptyOrderPkg(VPay);
+									ServiceKBaseObjectFunction(VDom, VPay);
+									if (TPType(VPay) == 4) {
+										// 回包为序偶表：查 name/size/pairs 字段
+										Element& Body = TPContent(VPay);
+										for (unsigned int VI = 0; VI < GetEleOrderSize(Body); VI++) {
+											Element& Item = GetEleOrder(Body, VI);
+											if (TPType(Item) != 4) continue;
+											Element& KV = TPContent(Item);
+											if (GetEleOrderSize(KV) < 2) continue;
+											Element& KEl = GetEleOrder(KV, 0);
+											if (TPType(KEl) != 3 || TPContent(KEl).KeySpace == nullptr) continue;
+											std::string KeyName(TPContent(KEl).KeySpace);
+											if (KeyName != "pairs") continue;
+											Element& VEl = GetEleOrder(KV, 1);
+											if (TPType(VEl) == 4) {
+												ArchivePairs = GetEleOrderSize(TPContent(VEl));
+											}
+											break;
+										}
+									}
+									ZeroElementFunction(EmptyElement, VPay);
+									ReleaseElementFunction(EmptyElement, GetEleOrder(VDom, 0));
+									ReleaseElementFunction(EmptyElement, GetEleOrder(VDom, 1));
+									ZeroElementFunction(EmptyElement, GetEleOrder(VDom, 2));
+									ReleaseElementFunction(EmptyElement, VDom);
+								}
+								catch (...) {
+									ArchivePairs = 0;
+								}
+								Reachable = ArchivePairs > 0;
+							}
+
+							if (AOk && !Reachable) {
+								Ok = false;
+								Err = "archive_unreachable";
+								Element EmptyP;
+								EmptyOrderPkg(EmptyP);
+								PayPkg &= EmptyP;
+								fprintf(stderr,
+									"[ARC] unreachable ctx=%u arch=%u endSI=%u pairs=%u"
+									" (isid not extended in this instance)\\n",
+									CtxU, Arch, EndSI, ArchivePairs);
+								fflush(stderr);
+							}
+							else if (AOk) {
 								Element AP, CP, EP2, FP, SP;
 								UIntPkg(Arch, AP);
 								UIntPkg(Cursor, CP);
@@ -4520,6 +4693,8 @@ extern void SvcSandboxAllotBusyClear();
 				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
 				unsigned int SIU = SvcWsUIntParam(ParamsOut, "si", 0);
 				unsigned int QU = SvcWsUIntParam(ParamsOut, "quality", 0);
+				// 内核库（无登记项，如 ctx2）新建对象用的显式语境。
+				unsigned int CtxDirect = SvcWsUIntParam(ParamsOut, "context", 0);
 				std::string Data = SvcWsStrParam(ParamsOut,
 					OpCode == 1u ? "name" : "data");
 
@@ -4560,12 +4735,107 @@ extern void SvcSandboxAllotBusyClear();
 						MatMode = 1; MatVal = SvcWsUIntParam(ParamsOut, "dataUInt", 0);
 					}
 					else if (SvcWsParam(ParamsOut, "dataBool") != nullptr) {
-						MatMode = 3; MatVal = SvcWsUIntParam(ParamsOut, "dataBool", 0);
+						MatMode = 3;
+						MatVal = SvcWsBoolParam(ParamsOut, "dataBool", false) ? 1u : 0u;
 					}
 				}
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 
-				if (KbDomainP == nullptr || EntryU == 0 ||
+				bool CtxDirectDone = false;
+				// 内核库（无登记项，如 ctx2）新建对象：entry 缺失但给了 context，
+				// 走 CoreKRSObjectOpServiceFunction 的 Op=6 内核库直写路径
+				// （CoreKRSExtendBaseObjectEnd 扩 ISID/首页区间后落盘）。
+				if (KbDomainP != nullptr && EntryU == 0 && OpCode == 1u &&
+					CtxDirect != 0 && !Data.empty()) {
+					Element DP2, DU2;
+					MakeUIntE(5, DU2);
+					UIntNewElementOrderFunction(DU2, DP2);
+					ReleaseElementFunction(EmptyElement, DU2);
+					MakeUIntE(6, GetEleOrder(DP2, 0));
+					MakeUIntE(0, GetEleOrder(DP2, 1));
+					MakeUIntE(0, GetEleOrder(DP2, 2));
+					MakeUIntE(0, GetEleOrder(DP2, 3));
+					MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1,
+						GetEleOrder(DP2, 4));
+					bool RD = false;
+					try {
+						RD = SvcSehGuardCall("kbobj6", CoreKRSObjectOpServiceFunction,
+							*G_KbEnvP, DP2);
+					}
+					catch (...) {
+					}
+					unsigned int OutD = GetEleOrder(DP2, 2).KeySpace != nullptr ?
+						GetUIntElement(GetEleOrder(DP2, 2)) : 0;
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP2, 0));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP2, 4));
+					ReleaseElementFunction(EmptyElement, DP2);
+					if (RD && OutD) {
+						Element SP2;
+						UIntPkg(OutD, SP2);
+						ObjPkg({ {"si",&SP2} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, SP2);
+						Ok = true;
+					}
+					else {
+						Ok = false;
+						Err = "kb_obj_failed";
+						Element EmptyP2;
+						EmptyOrderPkg(EmptyP2);
+						PayPkg &= EmptyP2;
+					}
+					CtxDirectDone = true;
+				}
+
+				if (CtxDirectDone) {
+					/* 已由内核库直写路径处理 */
+				}
+				else if (KbDomainP != nullptr && EntryU == 0 && OpCode == 3u &&
+					CtxDirect != 0 && SIU != 0 && QU != 0) {
+					// 内核库（无登记项）写槽：走 Op=7，按显式语境定位对象后写槽并落盘。
+					Element DP3, DU3;
+					MakeUIntE(7, DU3);
+					UIntNewElementOrderFunction(DU3, DP3);
+					ReleaseElementFunction(EmptyElement, DU3);
+					MakeUIntE(7, GetEleOrder(DP3, 0));
+					MakeUIntE(CtxDirect, GetEleOrder(DP3, 1));
+					MakeUIntE(SIU, GetEleOrder(DP3, 2));
+					MakeUIntE(QU, GetEleOrder(DP3, 3));
+					if (HasBinB) {
+						MakeBytesE(BinB.data(), (unsigned int)BinB.size(), GetEleOrder(DP3, 4));
+					}
+					else {
+						MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1,
+							GetEleOrder(DP3, 4));
+					}
+					MakeUIntE(MatMode, GetEleOrder(DP3, 5));
+					MakeUIntE(MatVal, GetEleOrder(DP3, 6));
+					bool RW = false;
+					try {
+						RW = SvcSehGuardCall("kbobj7", CoreKRSObjectOpServiceFunction,
+							*G_KbEnvP, DP3);
+					}
+					catch (...) {
+					}
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP3, 0));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP3, 4));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP3, 5));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP3, 6));
+					ReleaseElementFunction(EmptyElement, DP3);
+					if (RW) {
+						Element BT;
+						MakeBoolE(true, BT);
+						PayPkg &= BT;
+						Ok = true;
+					}
+					else {
+						Ok = false;
+						Err = "kb_obj_failed";
+						Element EmptyP3;
+						EmptyOrderPkg(EmptyP3);
+						PayPkg &= EmptyP3;
+					}
+				}
+				else if (KbDomainP == nullptr || EntryU == 0 ||
 					(OpCode != 1u && SIU == 0)) {
 					Ok = false;
 					Err = KbDomainP == nullptr ? "kernel_not_loaded" : "bad_params";

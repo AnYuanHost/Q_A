@@ -551,6 +551,14 @@ namespace Q_A {
 
 		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 1);
 		GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle);
+		{
+			Element& _K = GetEleOrder(Domain, 1);
+			char _kb[64]; unsigned int _kp=0;
+			if (_K.KeySpace) for (unsigned int _bi=0; _bi<_K.Size && _bi<24 && _kp<60; _bi++)
+				_kp += (unsigned int)sprintf_s(_kb+_kp, sizeof(_kb)-_kp, "%02X", (unsigned char)_K.KeySpace[_bi]);
+			_kb[_kp]=0;
+			fprintf(stderr, "[LOGOUT] key=%s sz=%u\n", _kb, _K.Size); fflush(stderr);
+		}
 unsigned int LEESF_0 = __LINE__ + 1;
 		try {
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SubEESEle), SubEESIndex), SubEESMap), SubEESLogout)).MapActive(
@@ -901,28 +909,35 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			throw Element(ExceptionCode::OrderOut, nullptr);
 		}
 
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s1\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), NewSubEESAddress)).MapActive(
 			EmptyElement,
 			SubEESAddress
 		);
 		GetEleOrder(ParameterPair, 0) |= GetEleOrder(Domain, 1);
 		GetEleOrder(ParameterPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESEle);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s2\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESSelect)).MapActive(
 			ParameterPair,
 			SubEESAddress
 		);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s2b\n"); fflush(stderr); }
 		GetEleOrder(ParameterPair, 0) |= SubEESAddress;
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s3 addr=%u\n", GetUIntElement(SubEESAddress)); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESOutTest)).MapActive(
 			ParameterPair,
 			BoolElement
 		);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s3b out=%d\n", (int)GetBoolElement(BoolElement)); fflush(stderr); }
 		if (GetBoolElement(BoolElement)) {
 			throw Element(ExceptionCode::OrderOut, nullptr);
 		}
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s4\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), SubEESReadSuperIndex)).MapActive(
 			ParameterPair,
 			Information
 		);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s5\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESSubEES), SubEESIndex), SubEESMap), ReleaseSubEESAddress)).MapActive(
 			EmptyElement,
 			SubEESAddress
@@ -934,10 +949,12 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		);
 		GetEleOrder(ParameterPair, 0) |= Information;
 		GetEleOrder(ParameterPair, 1) |= Range;
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s7\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISSelect)).MapActive(
 			ParameterPair,
 			SISAddress
 		);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s8\n"); fflush(stderr); }
 		GetEleOrder(ParameterPair, 0) |= SISAddress;
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISGetUInt)).MapActive(
 			ParameterPair,
@@ -946,10 +963,12 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		Information |= ZeroElement;
 		GetEleOrder(ParameterPair, 0) |= SISAddress;
 		GetEleOrder(ParameterPair, 1) &= ZeroElement;
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s9\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISPutUInt)).MapActive(
 			ParameterPair,
 			Range
 		);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s10\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), SISMap), SISReleaseAddress)).MapActive(
 			EmptyElement,
 			SISAddress
@@ -957,10 +976,12 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 		GetEleOrder(ParameterPair, 0) |= Information;
 		GetEleOrder(ParameterPair, 1) &= GetEleOrder(Domain, 2);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s11\n"); fflush(stderr); }
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESGetMap), EEMap), EEPutElement)).MapActive(
 			ParameterPair,
 			GetEleOrder(Range, EESEnvironment)
 		);
+		if (DiagPutOn()) { fprintf(stderr, "[EES] put-s12\n"); fflush(stderr); }
 
 		ZeroElementFunction(EmptyElement, ZeroElement);
 		ZeroElementFunction(EmptyElement, Information);

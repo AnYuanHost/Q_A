@@ -33,7 +33,7 @@ namespace Q_A {
 			if (E) free(E);
 		}
 		if (!Dbg) return;
-		va_list A; va_start(A, Fmt); vfprintf(stdout, Fmt, A); va_end(A); fflush(stdout);
+		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A); fflush(stderr);
 	}
 
 	using namespace KRSPDZ_MS_Parameter;
@@ -584,6 +584,34 @@ namespace Q_A {
 				continue;
 			}
 
+			// 机件图自重建退避：机件图根节点（MI 含 "RecursionMap"）在每轮
+			// 机件跑完后被 BackPush 提升为 Tractable，再次展开成 5 个机件
+			// 节点。无真实业务工作时这个循环纯空转——[WB] 实证 24 步内 5 个
+			// 机件节点各回写 2560 次，QFM 锁占用 >90%，AllotPD 异步派单
+			// 线程在入口饿死，业务链永不推进（CalcWaitItem 30s 等待空转）。
+			// 同一地址连续展开间隔 <3ms 即跳过本轮到下一轮。
+			{
+				Element& MIE = GetEleOrder(PendingNode, MapInformation);
+				if (MIE.KeySpace != nullptr && MIE.Size > 8) {
+					unsigned int TN = MIE.Size < 32 ? MIE.Size : 32;
+					char T[40];
+					memcpy(T, MIE.KeySpace, TN);
+					T[TN] = 0;
+					if (strstr(T, "RecursionMap") != nullptr) {
+						static thread_local unsigned int LastExpAddr = UINT_MAX;
+						static thread_local unsigned long long LastExpMs = 0;
+						unsigned int CurA = GetUIntElement(CycleAddress);
+						unsigned long long NowMs = GetTickCount64();
+						if (CurA == LastExpAddr && (NowMs - LastExpMs) < 3) {
+							GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+							continue;
+						}
+						LastExpAddr = CurA;
+						LastExpMs = NowMs;
+					}
+				}
+			}
+
 			bool ExpandFailed = false;
 			for (midI = 0; midI < KRSPDZ_MS_MapNumber; midI++) {
 				PDZExpandCallerId = 1;
@@ -811,11 +839,14 @@ namespace Q_A {
 
 	// diag accessors for cross-TU probes (unbound-leaf attribution).
 	unsigned int PDZDiagLastAllotNode() { return PDZLastActiveNode; }
+	unsigned int PDZDiagLastStage() { return PDZLastActiveStage; }
 	const char* PDZDiagLastAllotMI() { return PDZLastActiveMIText; }
 	// 单调派单序号：AllotPD 每派单一个问答流图节点 +1——沙盒
 	// 步进据此判定"节点开始被轮询机分配"（比毫秒心跳可靠：
 	// 同毫秒内多次派单不会撞车）。
 	volatile unsigned long long PDZAllotSeq = 0;
+	// 派单进度读取（看门狗用）：busy 长期为 1 但序号不推进 = 派单线程卡死。
+	unsigned long long PDZDiagAllotSeq() { return PDZAllotSeq; }
 	// 沙盒步进泵线程标记（TLS）：置位时 RecursionActive 跳过机件图
 	// KRSPollingDrivenZeroAllotPD 节点的内联执行——业务派单由 SandboxAllotAsync
 	// 工作线程承担，机件节点重复内联会把等待型 PD（ServiceFormReceipt≤60s/
@@ -979,6 +1010,7 @@ namespace Q_A {
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 2));
 
 						PDZLastActiveStage = 3;
+					try {
 					if (!NullElementSetTest(GetEleOrder(TractableNode, DomainTree), NullElementSet) &&
 						GetEleOrder(TractableNode, DomainTree).Size != 0) {
 						GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, DomainTree);
@@ -987,15 +1019,26 @@ namespace Q_A {
 						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
 						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
 					}
+					}
+					catch (...) {
+						SvcDiagF("[ALOT] dom-exc node=%u\n", GetUIntElement(CycleAddress));
+						fflush(stderr);
+					}
 
 					GetEleOrder(AM, 1) |= Range;
 
 						PDZLastActiveStage = 4;
+					try {
 					GetEleOrder(ParaPair, 0) |= GetEleOrder(TractableNode, MapInformation);
 					GetEleOrder(ParaPair, 1) |= Range;
 					KRSPollingDrivenZeroConstructMapFunction(ParaPair, GetEleOrder(AM, 2));
 					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
 					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					}
+					catch (...) {
+						SvcDiagF("[ALOT] map-exc node=%u\n", GetUIntElement(CycleAddress));
+						fflush(stderr);
+					}
 
 					if (!NullElementSetTest(GetEleOrder(AM, 2), NullElementSet)) {
 						try {
@@ -1008,9 +1051,25 @@ namespace Q_A {
 							// 承担，跳过机件图 AllotPD 节点的重复内联执行——否则等待型
 							// PD 在 step 线程同步烧满超时（60s），期间所有 op 超时。
 							// 节点仍按 Wait→Success 走完机件生命周期；非沙盒线程不受影响。
+							// The step pump already runs each heavy machinery phase as a
+							// dedicated call (RecReplace/Replace/RecActive/RecPushBack/
+							// RecRecycle/RecyclePD). Inline-executing the same node here
+							// repeated the O(n) chain walk every iteration WHILE HOLDING
+							// the QFM lock -> the async allot worker starved at the
+							// AllotPD entry ([WD] qfm=<pump tid>/1 + allot=1 parked,
+							// step crawling at ~48/2min). Safe to skip now: the write-back
+							// gate below accepts QN_Tractable too, so a skipped node still
+							// settles to Success instead of looping on the chain.
+							// 只跳过 AllotPD：业务派单已由 SandboxAllotAsync 工作
+							// 线程 + step 泵序列承担，内联再跑会同步执行等待型 PD
+							// （60s）把 step 拖死。其余机件节点（Replace/RecyclePD/
+							// PushBack/Recycle）必须内联执行——step 泵序列里没有
+							// KRSPollingDrivenZeroRecycle 相位，跳过它等于业务节点
+							// 永不回收，机件图空转（stage=22 无限循环实证）。
+							bool PumpOwnedPhase = PDZInSandboxStepPump &&
+								ActiveFn == (MapFunction)KRSPollingDrivenZeroAllotPDFunction;
 							if (ActiveFn != nullptr && MapSetTest(GetEleOrder(AM, 2), MapSet) &&
-								!(PDZInSandboxStepPump &&
-									ActiveFn == (MapFunction)KRSPollingDrivenZeroAllotPDFunction)) {
+								!PumpOwnedPhase) {
 								PDZLastExecNode = GetUIntElement(CycleAddress);
 								ActiveMapExecuteFunction(EmptyElement, AM);
 								PDZLastExecNode = UINT_MAX;
@@ -1029,31 +1088,74 @@ namespace Q_A {
 						catch (...) {
 						}
 					}
+					else {
+						SvcDiagF("[ALOT] amnull node=%u misz=%u\n",
+							GetUIntElement(CycleAddress), PDZLastActiveMISize);
+						fflush(stderr);
+					}
 
+					PDZLastActiveStage = 17;
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 0));
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 1));
 					ZeroElementFunction(EmptyElement, GetEleOrder(AM, 2));
+					PDZLastActiveStage = 18;
 				}
 
 				// 执行中节点可能被 Replace/Remove/Defragment 移除或搬迁，
 				// 改为按 CycleAddress 重读 + QN_Wait/MI 指针身份校验后回写。
+				PDZLastActiveStage = 19;
 				ZeroElementFunction(EmptyElement, TractableNode);
 				GetEleOrder(ParaPair, 0) |= CycleAddress;
 				GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 				ReadQuestionFlowMapFunction(ParaPair, TractableNode);
+				PDZLastActiveStage = 20;
 				unsigned int WBState; Element* WBMI = nullptr;
-				if (!NullElementSetTest(TractableNode, NullElementSet) &&
-					SafeReadQuestionNodeState(TractableNode, WBState) && WBState == QN_Wait &&
-					SafeQuestionNodeField(TractableNode, MapInformation, WBMI) &&
-					(PDZLastActiveMIKeySpace == 0 ||
-						WBMI->KeySpace == (void*)(uintptr_t)PDZLastActiveMIKeySpace)) {
+				// Write-back gate widened: a node executed inline here may
+				// still read back as Tractable when the machinery function
+				// itself never moved it to Wait (Recycle/Replace/PushBack
+				// work on the chain, not on this node). Leaving it Tractable
+				// re-dispatched the same node every pump round while HOLDING
+				// the QFM lock -> async allot worker starved at AllotPD entry
+				// ([WD] qfm=<pump tid>/1 + allot=1 parked, stage=6
+				// mi=KRSPollingDrivenZeroRecycle).
+				bool MiSame = (PDZLastActiveMIKeySpace == 0) ||
+					!SafeQuestionNodeField(TractableNode, MapInformation, WBMI) ||
+					WBMI->KeySpace == (void*)(uintptr_t)PDZLastActiveMIKeySpace;
+				// Pointer identity is not stable across replace/defrag (MI buffers
+				// get reallocated), which left the executed machinery node
+				// Tractable forever -> re-executed every pump round while holding
+				// the QFM lock. Fall back to content identity.
+				if (!MiSame && WBMI != nullptr && WBMI->KeySpace != nullptr &&
+					WBMI->Size != 0 && PDZLastActiveMISize != 0 &&
+					WBMI->Size == PDZLastActiveMISize) {
+					unsigned int TxtN = (unsigned int)strlen(PDZLastActiveMIText);
+					if (TxtN != 0 && TxtN == WBMI->Size - 1 &&
+						memcmp(WBMI->KeySpace, PDZLastActiveMIText, TxtN) == 0)
+						MiSame = true;
+				}
+				bool WbOk = !NullElementSetTest(TractableNode, NullElementSet) &&
+					SafeReadQuestionNodeState(TractableNode, WBState) &&
+					(WBState == QN_Wait || WBState == QN_Tractable) && MiSame;
+				if (WbOk) {
 					GetUIntElement(UIntElement) = QN_Success;
 					SetQuestionNodeStateFunction(UIntElement, TractableNode);
+				}
+				PDZLastActiveStage = 21;
+				// [WB] write-back attribution: distinguishes "gate unmet" from
+				// "write overwritten" for the repeat-execution livelock.
+				if (PDZLastActiveMapFn != 0) {
+					unsigned int WbSt = 0;
+					SafeReadQuestionNodeState(TractableNode, WbSt);
+					SvcDiagF("[WB] node=%u st=%u ok=%d misame=%d misz=%u amisz=%u post=%u\n",
+						GetUIntElement(CycleAddress), WBState, (int)WbOk, (int)MiSame,
+						(WBMI != nullptr) ? WBMI->Size : 0u, PDZLastActiveMISize, WbSt);
+					fflush(stderr);
 				}
 			}
 
 			ZeroElementFunction(EmptyElement, TractableNode);
 
+			PDZLastActiveStage = 22;
 			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
 		}
 
@@ -1276,10 +1378,19 @@ namespace Q_A {
 	__declspec(noinline) static bool PDZPhaseSafe(
 		bool (*Fn)(Element&, Element&), Element& Eng, const char* Phase)
 	{
+		// 同 SandboxPhaseSafe：SEH 跳过 C++ 展开，相位内的 lock_guard
+		// 不会析构，必须补解——但只解到"进入时深度"。全解会把调用者
+		// 自己的层一起解掉，其 lock_guard 随后析构再 unlock 一次，
+		// _Count 变负、SRW 永占（[WD] qfm=<tid>/-1 实证）。
+		unsigned int EntryDepth = QuestionFlowMapHoldDepth();
 		__try { return Fn(EmptyElement, Eng); }
 		__except (EXCEPTION_EXECUTE_HANDLER) {
-		QuestionFlowMapDrainSelf();
 			PDZCrashLog(Phase, GetExceptionCode());
+			unsigned int Now = QuestionFlowMapHoldDepth();
+			while (Now > EntryDepth) {
+				QuestionFlowMapMutex.unlock();
+				Now--;
+			}
 			if (PDZLastExecNode != UINT_MAX) {
 				PDZMarkCrashedNodeDone(Eng, PDZLastExecNode);
 				PDZLastExecNode = UINT_MAX;
@@ -1425,15 +1536,28 @@ static unsigned int SLMSlotBorn[8192];
 {
 		using namespace Solution_Struct;
 		using namespace SolutionStateCode;
+		static volatile unsigned int RPLStage = 0;
+		static EXCEPTION_POINTERS* _RPL_EP = nullptr;
 		__try {
+			RPLStage = 1;
 			ReadKRSSolutionManagerFunction(Para, Sol);
-			if (NullElementSetTest(Sol, NullElementSet)) return 2;
-			if (GetUIntElement(GetEleOrder(Sol, SolutionState)) != Solution_Pending) return 3;
+			if (NullElementSetTest(Sol, NullElementSet)) { RPLStage = 0; return 2; }
+			RPLStage = 2;
+			if (GetUIntElement(GetEleOrder(Sol, SolutionState)) != Solution_Pending) { RPLStage = 0; return 3; }
+			RPLStage = 3;
+			SvcDiagF( "[RPLX] st=%u rmv=%u add=%u\n",
+				GetUIntElement(GetEleOrder(Sol, SolutionState)),
+				NullElementSetTest(GetEleOrder(Sol, Solution_RemoveNode), NullElementSet) ? 9999u : GetEleOrderSize(GetEleOrder(Sol, Solution_RemoveNode)),
+				NullElementSetTest(GetEleOrder(Sol, Solution_AddNode), NullElementSet) ? 9999u : GetEleOrderSize(GetEleOrder(Sol, Solution_AddNode)));
+			fflush(stderr);
+			RPLStage = 4;
 			SolutionReplaceKRSPollingDrivenFunction(Sol, Eng);
+			RPLStage = 0;
 			return 1;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) {
+		__except (_RPL_EP = GetExceptionInformation(), fprintf(stderr, "[RPLX] seh-stage=%u code=0x%08X addr=%p rel=%p\n", RPLStage, (unsigned int)GetExceptionCode(), _RPL_EP ? _RPL_EP->ExceptionRecord->ExceptionAddress : 0, _RPL_EP ? (void*)((char*)_RPL_EP->ExceptionRecord->ExceptionAddress - (char*)GetModuleHandleA(NULL)) : 0), fflush(stderr), EXCEPTION_EXECUTE_HANDLER) {
 		QuestionFlowMapDrainSelf();
+		RPLStage = 0;
 		return 0;
 	}
 }
@@ -1441,6 +1565,28 @@ static unsigned int SLMSlotBorn[8192];
 	__declspec(noinline) static void LogoutSlotSafe(Element& Idx, Element& Mgr)
 	{
 		__try { LogoutKRSSolutionManagerFunction(Idx, Mgr); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {}
+	}
+
+	// SEH 槽墓碑：槽内 SLM 子树腐化导致替换 SEH 时，直写槽状态为
+	// Replacing（!=Pending）——视图写不落槽（同 SlotResult==1 注释），
+	// 必须经管理器页寻址直写。之后该槽走完成路径，宽限 GC 安全注销；
+	// 否则 Pending 态腐化槽每轮替换必 AV、永不收敛（0xEE954 同址
+	// 4 连发实证）。槽页本身损坏时写也 AV——__try 内失败无副作用。
+	__declspec(noinline) static void MarkSlotStateSafe(Element& Mgr,
+		unsigned int Idx, unsigned int PageSize, unsigned int State)
+	{
+		using namespace Solution_Struct;
+		using namespace KRSSolutionManager_Struct;
+		__try {
+			if (PageSize == 0) return;
+			Element& PgW = GetEleOrder(GetEleOrder(Mgr, KRSSolutionOrder), Idx / PageSize);
+			Element& SlotW = GetEleOrder(PgW, Idx % PageSize);
+			if (!NullElementSetTest(SlotW, NullElementSet) &&
+				GetEleOrderSize(SlotW) > SolutionState) {
+				GetUIntElement(GetEleOrder(SlotW, SolutionState)) = State;
+			}
+		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {}
 	}
 
@@ -1506,9 +1652,39 @@ static unsigned int SLMSlotBorn[8192];
 			if (SlotResult == 1) {
 				SLMStatBorn++;
 				SLMSlotBorn[midI & 8191] = SLMReplaceRound;
+				// Slot-state write-back: ReadKRSSolutionManager returns a VIEW of
+				// the slot; SolutionReplaceKRSPollingDrivenFunction writes
+				// Solution_Replacing on that view and it does not always land in
+				// the manager slot. Next round then still reads Pending(0) and
+				// re-runs the whole replace every pump round while holding the
+				// QFM lock ([RPLX] st=0 rmv=9999 add=3 looping; the async allot
+				// worker starves at the AllotPD entry). Write the slot directly.
+				try {
+					Element& MgrW = GetEleOrder(Range, KRSPDZ_SolutionManager);
+					if (SolutionPageSize != 0) {
+						Element& PgW = GetEleOrder(GetEleOrder(MgrW, KRSSolutionOrder),
+							midI / SolutionPageSize);
+						Element& SlotW = GetEleOrder(PgW, midI % SolutionPageSize);
+						if (!NullElementSetTest(SlotW, NullElementSet) &&
+							GetEleOrderSize(SlotW) > SolutionState) {
+							GetUIntElement(GetEleOrder(SlotW, SolutionState)) = Solution_Replacing;
+						}
+					}
+				}
+				catch (...) {}
 			}
 			else if (SlotResult == 2) { SLMStatNull++; }
-			else if (SlotResult == 0) { SLMStatSeh++; }
+			else if (SlotResult == 0) {
+				SLMStatSeh++;
+				// SEH 槽墓碑：标记为非 Pending 阻断下轮重试，
+				// 转入完成路径由宽限 GC 注销；刷新生成轮次
+				// 保证足额宽限期。
+				MarkSlotStateSafe(GetEleOrder(Range, KRSPDZ_SolutionManager),
+					midI, SolutionPageSize, SolutionStateCode::Solution_Replacing);
+				SLMSlotBorn[midI & 8191] = SLMReplaceRound;
+				fprintf(stderr, "[RPLX] seh-tomb slot=%u round=%u\n",
+					midI, SLMReplaceRound); fflush(stderr);
+			}
 			else if (SlotResult == 3) {
 				SLMStatDone++;
 				// 完成槽宽限 GC：Logout 会 ReleaseSolution 释放整棵解法树，
@@ -1688,8 +1864,27 @@ static unsigned int SLMSlotBorn[8192];
 
 	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
 	{
+		// 同线程重入闸：等待型节点（CalcWaitItem / ServiceFormReceipt）
+		// 内部会再跑一轮沙盒相位，其中包含本 AllotPD。于是形成
+		//   AllotPD → PDMain → CalcWaitItem → AllotPD → PDMain → …
+		// 的无界递归：等待项迟迟不出现时派单线程永不返回
+		// （allot=1 恒定、QFM 锁空闲、[CRB] allot=allot-enter 实证）。
+		// 外层派单在 PDMain 返回后会继续走链，跳过嵌套派单不丢工作。
+		static thread_local unsigned int PDZAllotReentry = 0;
+		if (PDZAllotReentry != 0) return true;
+		struct PDZAllotReentryGuard {
+			PDZAllotReentryGuard() { ++PDZAllotReentry; }
+			~PDZAllotReentryGuard() { --PDZAllotReentry; }
+		} AllotReentryGuard;
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		PDZAllotActive = 1;
+		// 栈余量：递归派单把 1MB 线程栈吃完会 fastfail（进程静默消失、
+		// 无 [FATAL]、无退出码），本趟必须放弃嵌套派单而不是继续下探。
+		const unsigned long long AllotStackRem = RecursiveStackRemain();
+		if (AllotStackRem < 1572864ull) {
+			SvcDiagF("[STK] allot rem=%llu\n", AllotStackRem);
+			fflush(stderr);
+		}
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
@@ -1721,6 +1916,38 @@ static unsigned int SLMSlotBorn[8192];
 			(void*)Range.KeySpace, (void*)PDZQFMMap->KeySpace,
 			GetUIntElement(CycleAddress));
 		fflush(stdout);
+		// 链头指纹：head 恒定且零派单时，唯一能区分"链头空槽/状态不符/
+		// 派发后回退"的信息就是链头节点的原始状态字与 MI。
+		static int ALotHeadDiag = -1;
+		if (ALotHeadDiag < 0) { char* DE = nullptr; size_t DL = 0; ALotHeadDiag = (_dupenv_s(&DE, &DL, "QA_DIAG") == 0 && DE != nullptr) ? 1 : 0; free(DE); }
+		if (ALotHeadDiag && GetUIntElement(CycleAddress) != UINT_MAX) {
+			Element HNode;
+			GetEleOrder(ParaPair, 0) |= CycleAddress;
+			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
+			try { ReadQuestionFlowMapFunction(ParaPair, HNode); }
+			catch (...) { ZeroElementFunction(EmptyElement, HNode); }
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			unsigned int HRaw = 0;
+			char HMI[64] = {0};
+			bool HNull = NullElementSetTest(HNode, NullElementSet);
+			if (!HNull) {
+				try { HRaw = GetUIntElement(GetEleOrder(HNode, MapActiveState)); }
+				catch (...) { HRaw = 0xEEEE; }
+				try {
+					Element& M = GetEleOrder(HNode, MapInformation);
+					if (M.KeySpace != nullptr && M.Size > 0) {
+						unsigned int ML = M.Size - 1 < 63 ? M.Size - 1 : 63;
+						memcpy(HMI, M.KeySpace, ML);
+					}
+				}
+				catch (...) {}
+			}
+			fprintf(stderr, "[ALOTH] a=%u null=%d raw=0x%X mi=%s\n",
+				GetUIntElement(CycleAddress), (int)HNull, HRaw, HMI);
+			fflush(stderr);
+			ZeroElementFunction(EmptyElement, HNode);
+		}
 
 		unsigned int UIntTest = GetUIntElement(CycleAddress);
 
@@ -1755,7 +1982,33 @@ static unsigned int SLMSlotBorn[8192];
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
 			unsigned int ANState = 0;
-			if (SafeReadQuestionNodeState(TractableNode, ANState) && ANState == QN_Tractable) {
+			bool ANStateOk = SafeReadQuestionNodeState(TractableNode, ANState);
+			// [ALOV] chain-walk fingerprint: nodes actually visited this allot pass.
+			// A Tractable business node that "exists but never dispatches" can only
+			// be told apart (not-in-chain / broken link / unreadable state) by this.
+			if (ALotHeadDiag) {
+				char VMI[48] = { 0 };
+				try {
+					Element& VM = GetEleOrder(TractableNode, MapInformation);
+					if (VM.KeySpace != nullptr && VM.Size > 0) {
+						unsigned int VL = VM.Size - 1 < 47 ? VM.Size - 1 : 47;
+						memcpy(VMI, VM.KeySpace, VL);
+					}
+				}
+				catch (...) {}
+				fprintf(stderr, "[ALOV] a=%u ok=%d st=0x%X nx=%u mi=%s\n",
+					GetUIntElement(CycleAddress), (int)ANStateOk, ANState,
+					GetUIntElement(CycleNextAddress), VMI);
+				fflush(stderr);
+			}
+			if (ANStateOk && ANState == QN_Tractable) {
+				if (AllotStackRem < 262144ull) {
+					SvcDiagF("[STK] skip-dispatch rem=%llu a=%u\n", AllotStackRem,
+						GetUIntElement(CycleAddress));
+					fflush(stderr);
+					ZeroElementFunction(EmptyElement, TractableNode);
+					break;
+				}
 				PDZLastActiveStage = 10;
 				PDZLastActiveNode = GetUIntElement(CycleAddress);
 				PDZCaptureActiveMI(GetEleOrder(TractableNode, MapInformation));
@@ -1764,9 +2017,7 @@ static unsigned int SLMSlotBorn[8192];
 				// 滞留，由收尾判定忽略、引擎退出时随进程回收。
 				if (QuestionFlowQuiesced(Range) &&
 					!QuestionFlowQuiesceBypass(GetEleOrder(TractableNode, MapInformation))) {
-					ZeroElementFunction(EmptyElement, TractableNode);
-					GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
-					continue;
+					QuestionFlowQuiesceClear(Range);
 				}
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
@@ -1791,10 +2042,25 @@ static unsigned int SLMSlotBorn[8192];
 
 				PDZLastActiveStage = 13;
 				int PDMOk = 0;
+				// Yield: PDMain may block for a long time (wait-type nodes:
+				// ServiceFormReceipt 60s / CalcWaitItem 30s / math waiters).
+				// Running it under QFM lock starves the pump thread (RecyclePD)
+				// and the request thread -> [WD] qfm=<tid>/1 stuck + allot=1
+				// parked inside TwoIntAdd. Drain this thread recursion, run,
+				// then re-lock to the original depth (outer lock_guard stays
+				// balanced; same semantics as SvcSandboxWaitYield).
+				PDZLastActiveStage = 16;
+				unsigned int HoldDepth = QuestionFlowMapHoldDepth();
+				// 重锁层数必须取"实际解锁层数"而不是读出的 _Count：
+				// 簿记一旦被 SEH 路径污染成天文数字，按 _Count 重锁
+				// 会把中毒放大成永久饥饿（[WD] qfm=<tid>/528046628 实证）。
+				if (HoldDepth > 0) HoldDepth = QuestionFlowMapDrainSelfCount();
 				try {
 					PDMOk = PDMainGuarded(PDElement);
 				}
 				catch (...) { PDMOk = 0; }
+				for (unsigned int Lk = 0; Lk < HoldDepth; Lk++)
+					QuestionFlowMapMutex.lock();
 
 				if (PDMOk) {
 					PDRetryMap.erase(PDRetryKey(PDZQFMMap->KeySpace, GetUIntElement(CycleAddress)));
@@ -1820,7 +2086,13 @@ static unsigned int SLMSlotBorn[8192];
 						if (REnt.Count == 0) REnt.FirstMs = RNow;
 						REnt.Count++;
 						if ((RNow - REnt.FirstMs) < 90000ull && REnt.Count <= 512) {
-							GetUIntElement(UIntElement) = QN_Tractable;
+							// 回退只改 3 位状态码，保留启发位 0x100：
+							// 整字覆写会把启发节点洗成普通可执行节点，
+							// 捕获链永远无法认领它。
+							unsigned int RetryState = QN_Tractable;
+							try { RetryState |= GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & ~0x7u; }
+							catch (...) {}
+							GetUIntElement(UIntElement) = RetryState;
 							PDMarkNodeSafe(UIntElement, PDElement);
 						}
 					}

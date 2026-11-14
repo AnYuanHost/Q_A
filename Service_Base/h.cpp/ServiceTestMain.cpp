@@ -4,6 +4,7 @@
 #include"Math/h.cpp/All_Math.h"
 
 #include<Windows.h>
+#include<intrin.h>
 #include<iostream>
 #include<string>
 #include<cstring>
@@ -90,13 +91,216 @@ static void SvcWatchFree(void* P)
 	}
 }
 
-void operator delete(void* P) noexcept { SvcWatchFree(P); free(P); }
-void operator delete(void* P, std::size_t) noexcept { SvcWatchFree(P); free(P); }
-void operator delete[](void* P) noexcept { SvcWatchFree(P); free(P); }
-void operator delete[](void* P, std::size_t) noexcept { SvcWatchFree(P); free(P); }
+static const unsigned long long MemProbeMagic = 0x51414D454D50524FULL;
+static const unsigned long long MemProbeFreed = 0x51414D4546524545ULL;
+struct MemProbeHeader { unsigned long long Magic; unsigned long long Size; void* Ret; unsigned long long Epoch; };
+static unsigned int MemProbeReports = 0;
+static unsigned int MemProbeWriteReports = 0;
+// 隔离区：释放后不归还堆，毒化负载供写入检测
+static const unsigned int MemProbeQuarCap = 1048576;
+static unsigned long long MemProbeEpoch = 1;
+static MemProbeHeader* MemProbeQuar[MemProbeQuarCap];
+static unsigned int MemProbeQuarN = 0;
+static const unsigned char MemProbePoison = 0xDD;
+void MemProbeScanQuarantine(const char* Where)
+{
+	MemProbeEpoch++;
+	{
+		static int SelfTest = -1;
+		static bool SelfDone = false;
+		if (SelfTest < 0) { char* E = nullptr; size_t L = 0; _dupenv_s(&E, &L, "QA_WF_SELFTEST"); SelfTest = (E != nullptr) ? 1 : 0; free(E); }
+		if (SelfTest == 1 && !SelfDone && MemProbeQuarN > 0) {
+			SelfDone = true;
+			MemProbeHeader* Q = MemProbeQuar[MemProbeQuarN - 1];
+			if (Q != nullptr && Q->Magic == MemProbeFreed && Q->Size > 0) {
+				((unsigned char*)(Q + 1))[0] = 0x00;
+				fprintf(stderr, "[QS] selftest armed on ptr=%p size=%llu\n", (void*)(Q + 1), Q->Size);
+				fflush(stderr);
+			}
+		}
+	}
+	unsigned int N = MemProbeQuarN < MemProbeQuarCap ? MemProbeQuarN : MemProbeQuarCap;
+	for (unsigned int I = 0; I < N; I++) {
+		MemProbeHeader* H = MemProbeQuar[I];
+		if (H == nullptr) continue;
+		if (H->Magic != MemProbeFreed) {
+			if (H->Magic != 0 && MemProbeWriteReports < 32) {
+				MemProbeWriteReports++;
+				fprintf(stderr, "[WH] header-corrupt where=%s hdr=%p magic=%llx size=%llu alloc-ret=%p\n",
+					Where, (void*)H, H->Magic, H->Size, H->Ret);
+				fflush(stderr);
+			}
+			H->Magic = 0;
+			continue;
+		}
+		unsigned char* Pay = (unsigned char*)(H + 1);
+		unsigned int Chk = (unsigned int)(H->Size < 32 ? H->Size : 32);
+		if (H->Size <= 512) Chk = (unsigned int)H->Size;
+		bool Hit = false;
+		unsigned long long HitOff = 0;
+		for (unsigned int K = 0; K < Chk; K++) {
+			if (Pay[K] != MemProbePoison) { Hit = true; HitOff = K; break; }
+		}
+		if (!Hit && H->Size > Chk) {
+			for (unsigned long long K = (H->Size > 16 ? H->Size - 16 : 0); K < H->Size; K++) {
+				if (Pay[K] != MemProbePoison) { Hit = true; HitOff = K; break; }
+			}
+		}
+		if (Hit) {
+			{
+				if (MemProbeWriteReports < 32) {
+					MemProbeWriteReports++;
+					fprintf(stderr, "[WF] write-after-free where=%s ptr=%p size=%llu alloc-ret=%p off=%u\n",
+						Where, (void*)Pay, H->Size, H->Ret, (unsigned int)HitOff);
+					fprintf(stderr, "[WF]   bytes:");
+					for (unsigned int K2 = 0; K2 < Chk && K2 < 16; K2++)
+						fprintf(stderr, " %02X", Pay[K2]);
+					fprintf(stderr, "\n");
+					fflush(stderr);
+				}
+				H->Magic = 0;
+				break;
+			}
+		}
+	}
+}
+static bool MemProbeOn()
+{
+	static int On = -1;
+	if (On < 0) {
+		char* E = nullptr; size_t L = 0;
+		_dupenv_s(&E, &L, "QA_MEMPROBE");
+		On = (E != nullptr && E[0] == '0') ? 0 : 1;
+		free(E);
+	}
+	return On != 0;
+}
+static bool MemGuardOn()
+{
+	static int On = -1;
+	if (On < 0) { char* E = nullptr; size_t L = 0; _dupenv_s(&E, &L, "QA_MEMGUARD"); On = (E != nullptr) ? 1 : 0; free(E); }
+	return On != 0;
+}
+static unsigned long long MemGuardAllocs = 0;
+static volatile int MemGuardArmed = 0;
+void MemGuardArm(int On)
+{
+	static int Allow = -1;
+	if (Allow < 0) { char* E = nullptr; size_t L = 0; _dupenv_s(&E, &L, "QA_MEMGUARD"); Allow = (E != nullptr) ? 1 : 0; free(E); }
+	MemGuardArmed = (On && Allow) ? 1 : 0;
+}
+static LONG CALLBACK MemGuardVeh(EXCEPTION_POINTERS* EP)
+{
+	if (EP->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
+	static unsigned int Reports = 0;
+	if (Reports < 16) {
+		Reports++;
+		void* Frames[32];
+		unsigned short N = CaptureStackBackTrace(0, 32, Frames, nullptr);
+		fprintf(stderr, "[GV] av=addr=%p write=%llu n=%u\n",
+			(void*)EP->ExceptionRecord->ExceptionInformation[1],
+			(unsigned long long)EP->ExceptionRecord->ExceptionInformation[0], (unsigned int)N);
+		for (unsigned short I = 0; I < N; I++)
+			fprintf(stderr, "[GV]   #%u %p\n", (unsigned int)I, Frames[I]);
+		fflush(stderr);
+	}
+	return EXCEPTION_CONTINUE_SEARCH;
+}
+static void* MemProbeAlloc(size_t N)
+{
+	if (!MemProbeOn()) return malloc(N);
+	if (MemGuardArmed && N <= 256 && MemGuardAllocs < 400000) {
+		unsigned long long Need = (unsigned long long)sizeof(MemProbeHeader) + N;
+		unsigned long long Page = 4096;
+		unsigned long long Data = ((Need + Page - 1) / Page) * Page;
+		unsigned char* Base = (unsigned char*)VirtualAlloc(nullptr, Data + Page,
+			MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+		if (Base != nullptr) {
+			DWORD Old = 0;
+			VirtualProtect(Base + Data, Page, PAGE_NOACCESS, &Old);
+			MemGuardAllocs++;
+			MemProbeHeader* H = (MemProbeHeader*)(Base + Data - Need);
+			H->Magic = MemProbeMagic | 0x8000000000000000ULL;
+			H->Size = N;
+			H->Ret = _ReturnAddress();
+			H->Epoch = 0;
+			return (char*)H + sizeof(MemProbeHeader);
+		}
+	}
+	void* Raw = malloc(sizeof(MemProbeHeader) + N);
+	if (Raw == nullptr) throw std::bad_alloc();
+	MemProbeHeader* H = (MemProbeHeader*)Raw;
+	H->Magic = MemProbeMagic;
+	H->Size = N;
+	H->Ret = _ReturnAddress();
+	H->Epoch = 0;
+	return (char*)Raw + sizeof(MemProbeHeader);
+}
+static bool MemQuarOn()
+{
+	static int On = -1;
+	if (On < 0) { char* E = nullptr; size_t L = 0; _dupenv_s(&E, &L, "QA_MEMQUAR"); On = (E != nullptr) ? 1 : 0; free(E); }
+	return On != 0;
+}
+
+static void MemProbeFree(void* P)
+{
+	if (P == nullptr) return;
+	if (!MemProbeOn()) { free(P); return; }
+	MemProbeHeader* H = (MemProbeHeader*)((char*)P - sizeof(MemProbeHeader));
+	if (H->Magic == (MemProbeMagic | 0x8000000000000000ULL)) {
+		unsigned long long Need = (unsigned long long)sizeof(MemProbeHeader) + H->Size;
+		unsigned long long Page = 4096;
+		unsigned long long Data = ((Need + Page - 1) / Page) * Page;
+		unsigned char* Base = (unsigned char*)H - (Data - Need);
+		H->Magic = 0;
+		SvcWatchFree(P);
+		VirtualFree(Base, 0, MEM_RELEASE);
+		return;
+	}
+	if (H->Magic != MemProbeMagic) {
+		if (MemProbeReports < 64) {
+			MemProbeReports++;
+			void* Frames[24];
+			unsigned short N = CaptureStackBackTrace(0, 24, Frames, nullptr);
+			fprintf(stderr, "[MF] bad-free ptr=%p magic=%llx n=%u base=%p\n",
+				P, H->Magic, (unsigned int)N, (void*)GetModuleHandleA(nullptr));
+			for (unsigned short I = 0; I < N; I++)
+				fprintf(stderr, "[MF]   #%u %p\n", (unsigned int)I, Frames[I]);
+			fflush(stderr);
+		}
+		return;
+	}
+	SvcWatchFree(P);
+	if (!MemQuarOn()) { H->Magic = 0; free(H); return; }
+	H->Magic = MemProbeFreed;
+	H->Epoch = MemProbeEpoch;
+	{
+		unsigned char* Pay = (unsigned char*)(H + 1);
+		for (unsigned long long K = 0; K < H->Size; K++) Pay[K] = MemProbePoison;
+	}
+	if (MemProbeQuarN < MemProbeQuarCap) {
+		MemProbeQuar[MemProbeQuarN++] = H;
+	}
+	else {
+		MemProbeHeader* Old = MemProbeQuar[MemProbeQuarN % MemProbeQuarCap];
+		MemProbeQuar[MemProbeQuarN % MemProbeQuarCap] = H;
+		MemProbeQuarN++;
+		if (Old != nullptr && Old->Magic == MemProbeFreed) { Old->Magic = 0; free(Old); }
+	}
+}
+void* operator new(size_t N) { return MemProbeAlloc(N); }
+void* operator new[](size_t N) { return MemProbeAlloc(N); }
+void* operator new(size_t N, const std::nothrow_t&) noexcept { try { return MemProbeAlloc(N); } catch (...) { return nullptr; } }
+void* operator new[](size_t N, const std::nothrow_t&) noexcept { try { return MemProbeAlloc(N); } catch (...) { return nullptr; } }
+void operator delete(void* P) noexcept { MemProbeFree(P); }
+void operator delete(void* P, std::size_t) noexcept { MemProbeFree(P); }
+void operator delete[](void* P) noexcept { MemProbeFree(P); }
+void operator delete[](void* P, std::size_t) noexcept { MemProbeFree(P); }
 
 int main(int argc, char** argv)
 {
+	AddVectoredExceptionHandler(1, MemGuardVeh);
 	// cwd 自锚定到 exe 目录（两级深 → ..\.. 即仓库根）。
 	{
 		char ExePath[MAX_PATH];

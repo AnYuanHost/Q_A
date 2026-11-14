@@ -2012,11 +2012,12 @@ namespace Q_A {
 			std::string Key; unsigned int Start = 0, End = 0;
 			std::set<unsigned int> Live;
 			std::vector<SnapN> Snaps;
-			unsigned int PostAddr = 0;
+			unsigned int PostAddr = 0; bool HasPost = false;
 		};
 		struct PostR {
 			std::string Key; unsigned int Addr = 0;
 			unsigned int Tick = 0; bool Used = false;
+			unsigned int Poster = 0;
 		};
 		std::set<std::string> TrackKeys;
 		std::vector<ChainBuild> Builds;
@@ -2104,7 +2105,10 @@ namespace Q_A {
 					if (GetEleOrderSize(Row) > 2 &&
 						GetEleOrder(Row, 2).KeySpace != nullptr)
 						P.Tick = GetUIntElement(GetEleOrder(Row, 2));
-					if (P.Key.empty() || P.Addr == 0 || P.Addr == UINT_MAX) continue;
+					if (GetEleOrderSize(Row) > 3 &&
+						GetEleOrder(Row, 3).KeySpace != nullptr)
+						P.Poster = GetUIntElement(GetEleOrder(Row, 3));
+					if (P.Key.empty() || P.Addr == UINT_MAX) continue;
 					TrackKeys.insert(P.Key);
 					Posts.push_back(P);
 				}
@@ -2114,7 +2118,13 @@ namespace Q_A {
 
 		static int ChfDiag = -1;
 		if (ChfDiag < 0) { char* DE = nullptr; size_t DL = 0; _dupenv_s(&DE, &DL, "QA_DIAG"); ChfDiag = (DE != nullptr) ? 1 : 0; free(DE); }
-		if (ChfDiag) { fprintf(stderr, "[CHF] keys=%u builds=%u\n", (unsigned int)TrackKeys.size(), (unsigned int)Builds.size()); fflush(stderr); }
+		if (ChfDiag) {
+			fprintf(stderr, "[CHF] keys=%u builds=%u posts=%u\n",
+				(unsigned int)TrackKeys.size(), (unsigned int)Builds.size(), (unsigned int)Posts.size());
+			for (auto& P2 : Posts)
+				fprintf(stderr, "[CHF] post key=%s a=%u poster=%u\n", P2.Key.c_str(), P2.Addr, P2.Poster);
+			fflush(stderr);
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element& Engine = GetEleOrder(Domain, 0);
 		if (GetEleOrderSize(Engine) <= KRSPDZ_QuestionMap) { SvcEmptyPkg(Range); return true; }
@@ -2187,7 +2197,7 @@ namespace Q_A {
 		for (unsigned int bi = 0; bi < Builds.size(); bi++) {
 			for (auto& P : Posts) {
 				if (!P.Used && P.Key == Builds[bi].Key) {
-					Builds[bi].PostAddr = P.Addr;
+					Builds[bi].PostAddr = P.Addr; Builds[bi].HasPost = true;
 					P.Used = true;
 					break;
 				}
@@ -2217,7 +2227,9 @@ namespace Q_A {
 			}
 			if (Label.empty()) Label = "node #" + std::to_string(A);
 			std::string Id = Pfx + "n" + std::to_string(A);
-			Element IdP, LbP, StP, StxP, AdP, N, AnteArr, InP;
+			Element IdP, LbP, StP, StxP, AdP, N, AnteArr, InP, AnteRaw;
+			std::vector<Element> ARaw;
+			std::vector<Element*> ARV;
 			SvcStrPkgN(Id, IdP);
 			SvcStrPkgN(GbkToUtf8(Label.data(), (unsigned int)Label.size()), LbP);
 			SvcStrPkg(StateName[State], (unsigned int)strlen(StateName[State]), StP);
@@ -2232,6 +2244,11 @@ namespace Q_A {
 					for (unsigned int mA = 0; mA + 1 < ASize; mA += 2) {
 						Element& T = GetEleOrder(AnteOrd, mA);
 						if (T.KeySpace == nullptr || T.Size != sizeof(unsigned int)) continue;
+						{
+							Element AR;
+							SvcUIntPkg(GetUIntElement(T), AR);
+							ARaw.push_back(AR);
+						}
 						if (!InSet.count(GetUIntElement(T))) continue;
 						Element AU;
 						SvcUIntPkg(GetUIntElement(T), AU);
@@ -2240,10 +2257,13 @@ namespace Q_A {
 				}
 				for (auto& E2 : AStore) AV.push_back(&E2);
 				SvcArrPkg(AV, AnteArr);
+				for (auto& E3 : ARaw) ARV.push_back(&E3);
+				SvcArrPkg(ARV, AnteRaw);
 			}
 			SvcUIntPkg((Raw & 0x100) ? 1u : 0u, InP);
 			SvcObjPkg({ {"id",&IdP},{"label",&LbP},{"state",&StP},
 				{"stateText",&StxP},{"addr",&AdP},{"ante",&AnteArr},
+				{"anteAll",&AnteRaw},
 				{"inspire",&InP} }, N);
 			Out &= N;
 			ReleaseElementFunction(EmptyElement, IdP);
@@ -2252,6 +2272,8 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, StxP);
 			ReleaseElementFunction(EmptyElement, AdP);
 			ReleaseElementFunction(EmptyElement, AnteArr);
+			ReleaseElementFunction(EmptyElement, AnteRaw);
+			for (auto& E3 : ARaw) ReleaseElementFunction(EmptyElement, E3);
 			ReleaseElementFunction(EmptyElement, InP);
 			return Raw;
 		};
@@ -2311,7 +2333,7 @@ namespace Q_A {
 				// 投递的 Pending 父节点作链头：仍存活=实时 pending，
 				// 已被捕获替换（物理移除/槽位复用）=done——直观呈现
 				// "投递 -> 被解决方案图替换"的过程。
-				if (B.PostAddr != 0) {
+				if (B.HasPost) {
 					Claimed.insert(B.PostAddr);
 					Element* PP = NodeAt(B.PostAddr);
 					bool PLive = PP != nullptr && NodeMI(*PP) == B.Key;
@@ -2521,10 +2543,24 @@ namespace Q_A {
 		// child solution - draw a dashed link parent-node -> child entry so
 		// the substitution point stays visible after both graphs finish.
 		std::vector<Element> LinkEs;
+		if (ChfDiag) {
+			for (unsigned int dj = 0; dj < Builds.size(); dj++) {
+				unsigned int InC = 0;
+				for (auto& S2 : Builds[dj].Snaps) {
+					if (S2.Flags & 0x100) InC++;
+					fprintf(stderr, "[CHF] b%u snap a=%u f=0x%x mi=%s\n",
+						dj, S2.Addr, S2.Flags, S2.MI.c_str());
+				}
+				fprintf(stderr, "[CHF] b%u key=%s post=%u snaps=%u insp=%u\n",
+					dj, Builds[dj].Key.c_str(), Builds[dj].PostAddr,
+					(unsigned int)Builds[dj].Snaps.size(), InC);
+			}
+			fflush(stderr);
+		}
 		for (unsigned int cj = 0; cj < Builds.size(); cj++) {
 			ChainBuild& C = Builds[cj];
 			unsigned int To = C.PostAddr;
-			bool ToFound = (To != 0);
+			bool ToFound = C.HasPost;
 			if (!ToFound) {
 				std::set<unsigned int> CS;
 				for (auto& S : C.Snaps) CS.insert(S.Addr);
@@ -2538,6 +2574,44 @@ namespace Q_A {
 			}
 			if (!ToFound) continue;
 			std::string CPfx = "c" + std::to_string(cj) + "_";
+			// Poster attribution (current model): the posting work node
+			// (CalcPostKeyedTask) stamps its own addr into the post record
+			// at execute time; OwnerOf resolves it to the parent chain.
+			unsigned int PosterA = 0;
+			for (auto& P : Posts) { if (C.HasPost && P.Key == C.Key && P.Addr == C.PostAddr) { PosterA = P.Poster; break; } }
+			if (PosterA != 0) {
+				int Pj2 = -1;
+				unsigned int FromA = PosterA;
+				for (int pi3 = (int)cj - 1; pi3 >= 0 && Pj2 < 0; pi3--) {
+					for (auto& S3 : Builds[pi3].Snaps) {
+						if (S3.Addr == PosterA && S3.MI == "CalcPostKeyedTask") {
+							Pj2 = pi3; break;
+						}
+					}
+				}
+				for (int pi3 = (int)cj - 1; pi3 >= 0 && Pj2 < 0; pi3--) {
+					for (auto& S3 : Builds[pi3].Snaps) {
+						if (S3.MI == "CalcPostKeyedTask") {
+							Pj2 = pi3; FromA = S3.Addr; break;
+						}
+					}
+				}
+				if (Pj2 < 0) Pj2 = OwnerOf(PosterA);
+				if (Pj2 >= 0 && Pj2 < (int)cj) {
+					Element FP, TP, KP2, E;
+					std::string PPfx2 = "c" + std::to_string(Pj2) + "_";
+					SvcStrPkgN(PPfx2 + "n" + std::to_string(FromA), FP);
+					SvcStrPkgN(CPfx + "n" + std::to_string(To), TP);
+					SvcStrPkg("replace", 7, KP2);
+					SvcObjPkg({ {"from",&FP},{"to",&TP},{"kind",&KP2} }, E);
+					LinkEs.push_back(E);
+					MergedE.push_back(E);
+					ReleaseElementFunction(EmptyElement, FP);
+					ReleaseElementFunction(EmptyElement, TP);
+					ReleaseElementFunction(EmptyElement, KP2);
+					continue;
+				}
+			}
 			for (unsigned int pj = 0; pj < cj; pj++) {
 				bool Hit2 = false;
 				std::string PPfx = "c" + std::to_string(pj) + "_";
@@ -2574,10 +2648,10 @@ Element ChArr, NArr, EArr, CntArr;
 		}
 		{
 			std::vector<Element*> NV;
-			for (auto& E : MergedN) NV.push_back(&E);
+			for (auto& E : MergedN) if (E.KeySpace != nullptr) NV.push_back(&E);
 			SvcArrPkg(NV, NArr);
 			std::vector<Element*> EV;
-			for (auto& E : MergedE) EV.push_back(&E);
+			for (auto& E : MergedE) if (E.KeySpace != nullptr) EV.push_back(&E);
 			SvcArrPkg(EV, EArr);
 		}
 		{
@@ -3173,7 +3247,8 @@ Element ChArr, NArr, EArr, CntArr;
 				(int)ElementOrderSetTest(BC, ElementOrderSet));
 			fflush(stderr);
 		}
-		GetEleOrder(Range, 0) |= GetEleOrder(Domain, 0);
+		try { DeepCopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0)); }
+		catch (...) { GetEleOrder(Range, 0) |= GetEleOrder(Domain, 0); }
 		fprintf(stderr, "[RTD] out r0ks=%p r0sz=%u bcks=%p\n",
 			(void*)GetEleOrder(Range, 0).KeySpace,
 			GetEleOrder(Range, 0).Size,
@@ -3190,8 +3265,14 @@ Element ChArr, NArr, EArr, CntArr;
 				GetEleOrder(E, 0).KeySpace == nullptr ||
 				NullElementSetTest(GetEleOrder(E, 1), NullElementSet) ||
 				GetEleOrder(E, 1).KeySpace == nullptr) continue;
-			GetEleOrder(Range, W) |= GetEleOrder(E, 0);
-			GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1);
+			// Deep-copy into BKDom: '|=' only aliases the DbgRoutes checkout
+			// buffers - they are freed when the leaf checkout is relieved, so
+			// BKDom would hold dangling name/SLM pointers and the build node
+			// AVs on ElementEqual (BootstrapBuildKeyedSolution +compare).
+			try { DeepCopyElementFunction(GetEleOrder(E, 0), GetEleOrder(Range, W)); }
+			catch (...) { fprintf(stderr, "[RTD] dcopy-name-fail w=%u'+nl+b'", W); fflush(stderr); GetEleOrder(Range, W) |= GetEleOrder(E, 0); }
+			try { DeepCopyElementFunction(GetEleOrder(E, 1), GetEleOrder(Range, W + 1)); }
+			catch (...) { fprintf(stderr, "[RTD] dcopy-slm-fail w=%u'+nl+b'", W); fflush(stderr); GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1); }
 			W += 2;
 		}
 		GetEleOrder(Range, W) |= GetEleOrder(Domain, 2);

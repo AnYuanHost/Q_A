@@ -63,10 +63,27 @@ namespace Q_A {
 
 	bool TwoIntDivFunction(Element& Domain, Element& Range)
 	{
+		if (GetIntElement(GetEleOrder(Domain, 1)) == 0) {
+			throw Element(ExceptionCode::ZeroDivision, nullptr);
+		}
+
 		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) / GetIntElement(GetEleOrder(Domain, 1));
 	}
 
 	Map TwoIntDiv(&TwoIntPairSet, &IntSet, TwoIntDivFunction);
+
+	bool IntIsZeroFunction(Element& Domain, Element& Range)
+	{
+		if (NullElementSetTest(Range, NullElementSet)) {
+			NewBoolElementFunction(EmptyElement, Range);
+		}
+		GetBoolElement(Range) =
+			!NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet) &&
+			GetIntElement(GetEleOrder(Domain, 0)) == 0;
+		return true;
+	}
+
+	Map IntIsZero(&ElementOrderSet, &BoolSet, IntIsZeroFunction);
 
 	static void MathMakeUIntRange(Element& Range)
 	{

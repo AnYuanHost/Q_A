@@ -52,7 +52,8 @@ namespace Q_A {
 		// SRW 未持有则不存在阻塞，且绝不能对未持锁调
 		// unlock（对未持 SRWLOCK 释放是 UB，会写坏计数）。
 		if (Srw == nullptr) return false;
-		if (Id == -1) return Cnt != 0;
+		if (Id == -1) return true;  // died-in-unlock-tail orphan: SRW held, owner -1, Cnt==0
+		// (40ms re-probe filters the ns-scale transient mid-lock/mid-unlock window)
 		return Cnt != 0 && !RecursiveMutexOwnerAlive(Id);
 	}
 
@@ -76,21 +77,62 @@ namespace Q_A {
 		}
 		catch (...) { return false; }
 	}
-	inline void RecursiveMutexDrainSelf(std::recursive_mutex& Mtx)
+	// 计数中毒救援：SEH 跳过 C++ 展开 + drain/relock 不配对会把
+	// _Count 推到天文数字（实证 [WD] qfm=<tid>/528046628、1519819438），
+	// 此后 unlock 永远无法归零 -> SRW 永占、全体线程饿死。
+	// 正常持锁深度只有个位数，超过 PoisonLimit 只可能是簿记损坏：
+	// CAS 认领所有权 -> 计数归一 -> 走正常 unlock 释放 SRW。
+	inline bool RecursiveMutexRescuePoisoned(std::recursive_mutex& Mtx,
+		long PoisonLimit = 100000)
 	{
 		try {
 			_Mtx_internal_imp_t* M = reinterpret_cast<_Mtx_internal_imp_t*>(&Mtx);
-			if (M == nullptr) return;
+			if (M == nullptr) return false;
+			long Cnt = M->_Count;
+			long Id = M->_Thread_id;
+			void* Srw = M->_Critical_section._M_srw_lock;
+			// 三种簿记损坏形态（[WD] 实证）：
+			//   ① Cnt 天文数字（drain/relock 正反馈，528046628）
+			//   ② Cnt < 0（unlock 多于 lock，-1）
+			//   ③ Cnt == 0 但 SRW 仍被占（持锁与簿记脱钩）
+			// 任一种都会让 unlock 永远无法归零 -> SRW 永占 -> 全体饿死。
+			bool Poison = (Cnt > PoisonLimit) || (Cnt < 0) ||
+				(Cnt == 0 && Srw != nullptr && Id != -1);
+			if (!Poison) return false;
+			if (Id == -1) return false;
 			const long Tid = (long)GetCurrentThreadId();
-			for (int i = 0; i < 512 && M->_Thread_id == Tid && M->_Count > 0; i++)
+			if (Id == Tid) return false;
+			if (_InterlockedCompareExchange(&M->_Thread_id, Tid, Id) != Id)
+				return false;
+			M->_Count = 1;
+			Mtx.unlock();
+			return true;
+		}
+		catch (...) { return false; }
+	}
+	// 排干本线程残余深度，返回实际解锁层数（供"全释再重锁"精确配平）。
+	inline unsigned int RecursiveMutexDrainSelfCount(std::recursive_mutex& Mtx)
+	{
+		unsigned int N = 0;
+		try {
+			_Mtx_internal_imp_t* M = reinterpret_cast<_Mtx_internal_imp_t*>(&Mtx);
+			if (M == nullptr) return 0;
+			const long Tid = (long)GetCurrentThreadId();
+			for (int i = 0; i < 512 && M->_Thread_id == Tid && M->_Count > 0; i++) {
 				Mtx.unlock();
+				N++;
+			}
 			// 本线程若死于加锁半程，_id 未写入即为 -1：认领后排空，
 			// 避免 SRW 孤儿化永久堵死所有等待者。
 			RecursiveMutexRescueOrphan(Mtx);
 		}
 		catch (...) {}
+		return N;
 	}
+	inline void RecursiveMutexDrainSelf(std::recursive_mutex& Mtx) { RecursiveMutexDrainSelfCount(Mtx); }
 	inline void QuestionFlowMapDrainSelf() { RecursiveMutexDrainSelf(QuestionFlowMapMutex); }
+	inline unsigned int QuestionFlowMapDrainSelfCount() { return RecursiveMutexDrainSelfCount(QuestionFlowMapMutex); }
+	inline bool QuestionFlowMapRescuePoisoned() { return RecursiveMutexRescuePoisoned(QuestionFlowMapMutex); }
 
 	inline bool QuestionFlowMapRescueOrphan() { return RecursiveMutexRescueOrphan(QuestionFlowMapMutex); }
 	// 本线程对锁的递归深度（让位路径用）：嵌套派单（CalcWaitItem
@@ -101,12 +143,35 @@ namespace Q_A {
 		try {
 			_Mtx_internal_imp_t* M = reinterpret_cast<_Mtx_internal_imp_t*>(&Mtx);
 			if (M == nullptr) return 0;
-			return (M->_Thread_id == (long)GetCurrentThreadId()) ?
-				(unsigned int)M->_Count : 0;
+			if (M->_Thread_id != (long)GetCurrentThreadId()) return 0;
+			long C = M->_Count;
+			if (C <= 0) return 0;
+			// 中毒计数必须 clamp：调用方按返回值逐层重锁，直接拿
+			// 5 亿会让 for 循环 lock 5 亿次，把簿记损坏放大成永久饥饿。
+			if (C > 64) return 64;
+			return (unsigned int)C;
 		}
 		catch (...) { return 0; }
 	}
 	inline unsigned int QuestionFlowMapHoldDepth() { return RecursiveMutexHoldDepth(QuestionFlowMapMutex); }
+	// 栈余量探针：递归派单（AllotPD -> PDMain -> 节点函数 -> 嵌套泵）会把 1MB 线程栈用完，
+	// 栈溢出是 fastfail（无 [FATAL]、进程直接消失）。返回当前 SP 到栈最低预留区的字节数。
+	inline unsigned long long RecursiveStackRemain()
+	{
+		char Probe = 0;
+		ULONG_PTR P = (ULONG_PTR)&Probe;
+		MEMORY_BASIC_INFORMATION MBI;
+		if (VirtualQuery((LPCVOID)P, &MBI, sizeof(MBI)) == 0) return 0;
+		ULONG_PTR Alloc = (ULONG_PTR)MBI.AllocationBase;
+		ULONG_PTR Low = (ULONG_PTR)MBI.BaseAddress;
+		for (int I = 0; I < 4096; I++) {
+			if (Low == 0) break;
+			if (VirtualQuery((LPCVOID)(Low - 1), &MBI, sizeof(MBI)) == 0) break;
+			if ((ULONG_PTR)MBI.AllocationBase != Alloc) break;
+			Low = (ULONG_PTR)MBI.BaseAddress;
+		}
+		return (unsigned long long)(P - Low);
+	}
 
 	// 在飞节点映射执行计数（按引擎元素缓冲地址分桶）：
 	// PD 线程派发的节点执行期间不在任何链上，链扫描无法感知——
@@ -122,6 +187,7 @@ namespace Q_A {
 	// 基础设施/收尾图 map 仍放行）。与在飞计数共用引擎键空间。
 	void QuestionFlowQuiesceSet(Element& Engine);
 	bool QuestionFlowQuiesced(Element& Engine);
+	void QuestionFlowQuiesceClear(Element& Engine);
 	bool QuestionFlowQuiesceBypass(Element& NodeMI);
 	namespace QuestionNode_Struct {
 		constexpr unsigned int AntecedentQuestionOrder		= 0;

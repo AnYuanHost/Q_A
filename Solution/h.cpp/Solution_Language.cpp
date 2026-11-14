@@ -1284,7 +1284,7 @@ namespace Q_A {
 
 			GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
 				Range, SLPD_Order), Address / PageSize), (Address % PageSize) * SLPD_OrderSize + SLPD_LoginOutState)) =
-				*(unsigned int*)(Domain.KeySpace + GetUIntElement(UIntElement));
+				*(unsigned int*)(Domain.KeySpace + GetUIntElement(Offset));
 
 			GetUIntElement(Offset) += sizeof(unsigned int);
 

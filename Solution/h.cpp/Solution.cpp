@@ -192,8 +192,11 @@ namespace Q_A {
 
 
         // 启动竞争防御：引擎线程可能在 SLM 未就绪时进入——
-        // Domain[Solution_Information]/SL_APNode/SL_FirstMapANode
-        // 任一为空即拒绝，避免解空链 AV（间歇 SEH 根因）。
+        // Domain[Solution_Information] 结构损坏即拒绝，避免解空链
+        // AV（间歇 SEH 根因）。SL_APNode 缺失不拒绝：纯注入型部署
+        // 解法（RemoveNode 为 null、无 A-P 边界）合法存在，缺边界
+        // 仅意味无需重接，RemoveNode/AddNode 照常执行。
+        bool HasAPBoundary;
         {
             bool StructOk = Domain.KeySpace != nullptr &&
                 ElementOrderSetTest(Domain, ElementOrderSet) &&
@@ -201,50 +204,79 @@ namespace Q_A {
             if (StructOk) {
                 Element& Info = GetEleOrder(Domain, Solution_Information);
                 StructOk = Info.KeySpace != nullptr &&
-                    ElementOrderSetTest(Info, ElementOrderSet) &&
-                    GetEleOrderSize(Info) > SL_APNode;
-                if (StructOk) {
-                    Element& APN = GetEleOrder(Info, SL_APNode);
-                    StructOk = APN.KeySpace != nullptr &&
-                        ElementOrderSetTest(APN, ElementOrderSet) &&
-                        GetEleOrderSize(APN) > SL_SecoundMapPNode;
-                }
+                    ElementOrderSetTest(Info, ElementOrderSet);
             }
             if (!StructOk) {
                 Element ExcElement;
                 throw ExcElement;
             }
+            Element& Info = GetEleOrder(Domain, Solution_Information);
+            HasAPBoundary = GetEleOrderSize(Info) > SL_APNode;
+            if (HasAPBoundary) {
+                Element& APN = GetEleOrder(Info, SL_APNode);
+                HasAPBoundary = APN.KeySpace != nullptr &&
+                    ElementOrderSetTest(APN, ElementOrderSet);
+            }
         }
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapANode)); midI++) {
+        // 边界子序尺寸安全读取：SL_APNode 或其子槽缺失/非序时按
+        // 0 处理（对应边界为空），健全解法的收集语义不变。
+        auto BoundarySize = [&](unsigned int Slot) -> unsigned int {
+            if (!HasAPBoundary) return 0;
+            Element& APN = GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode);
+            if (GetEleOrderSize(APN) <= Slot) return 0;
+            Element& Sub = GetEleOrder(APN, Slot);
+            if (Sub.KeySpace == nullptr || !ElementOrderSetTest(Sub, ElementOrderSet)) return 0;
+            return GetEleOrderSize(Sub);
+        };
+
+		SvcDiagF("[RPLS] s=1 fan=%u fpn=%u san=%u spn=%u apb=%d\n",
+			BoundarySize(SL_FirstMapANode), BoundarySize(SL_FirstMapPNode),
+			BoundarySize(SL_SecoundMapANode), BoundarySize(SL_SecoundMapPNode),
+			(int)HasAPBoundary); fflush(stderr);
+
+for (midI = 0; midI < BoundarySize(SL_FirstMapANode); midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapANode), midI);
             	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
-            		Element ExcElement;
-            		throw ExcElement;
+            		SvcDiagF("[RPLS] bidx-bad i=%u\n", midI);
+            		continue;
             	}
             	Index = GetUIntElement(IdxEle);
             }
 
             if (ARemoveNumber >= 64) {
-            	Element ExcElement;
-            	throw ExcElement;
+            	SvcDiagF("[RPLS] bcap-full aremove\n");
+            	break;
             }
-            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode))) {
-            	Element ExcElement;
-            	throw ExcElement;
+            {
+            	unsigned int NodeN = GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode));
+            	if (Index >= NodeN) {
+            		SvcDiagF("[RPLS] bidx-oob i=%u idx=%u n=%u\n", midI, Index, NodeN);
+            		continue;
+            	}
             }
-            ARemove[ARemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), Index));
+            		SvcDiagF("[RPLS] s=%d\n", 10); fflush(stderr);
+ARemove[ARemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), Index));
             
             GetUIntElement(UIntElement) = ARemove[ARemoveNumber];
 
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= Range;
             ReadQuestionFlowMapFunction(ParaPair, ARemoveNode[ARemoveNumber]);
+		SvcDiagF("[RPLS] s=%d\n", 11); fflush(stderr);
+
 
             if (!NullElementSetTest(ARemoveNode[ARemoveNumber], NullElementSet))
             for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(ARemoveNode[ARemoveNumber], AntecedentQuestionOrder)); midJ += 2) {
+				SvcDiagF("[RPLS] s=%d\n", 12); fflush(stderr);
+                Element& _AE1 = GetEleOrder(GetEleOrder(ARemoveNode[ARemoveNumber], AntecedentQuestionOrder), midJ);
+                if (_AE1.KeySpace == nullptr || _AE1.Size < sizeof(unsigned int)) {
+                    SvcDiagF("[RPLS] ante-bad i=%u j=%u sz=%zu\n", midI, midJ, GetEleOrderSize(GetEleOrder(ARemoveNode[ARemoveNumber], AntecedentQuestionOrder))); fflush(stderr);
+                    continue;
+                }
+
                 for (midK = 0; midK < APNumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(ARemoveNode[ARemoveNumber], AntecedentQuestionOrder), midJ)) == AP[midK]) {
                         break;
@@ -263,6 +295,8 @@ namespace Q_A {
                     GetEleOrder(ParaPair, 0) |= UIntElement;
                     GetEleOrder(ParaPair, 1) |= Range;
                     ReadQuestionFlowMapFunction(ParaPair, APNode[APNumber]);
+						SvcDiagF("[RPLS] s=%d\n", 13); fflush(stderr);
+
 
                     APNumber++;
                 }
@@ -271,24 +305,28 @@ namespace Q_A {
             ARemoveNumber++;
         }
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapPNode)); midI++) {
+        		SvcDiagF("[RPLS] s=%d\n", 2); fflush(stderr);
+for (midI = 0; midI < BoundarySize(SL_FirstMapPNode); midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapPNode), midI);
             	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
-            		Element ExcElement;
-            		throw ExcElement;
+            		SvcDiagF("[RPLS] bidx-bad i=%u\n", midI);
+            		continue;
             	}
             	Index = GetUIntElement(IdxEle);
             }
 
             if (PRemoveNumber >= 64) {
-            	Element ExcElement;
-            	throw ExcElement;
+            	SvcDiagF("[RPLS] bcap-full premove\n");
+            	break;
             }
-            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode))) {
-            	Element ExcElement;
-            	throw ExcElement;
+            {
+            	unsigned int NodeN = GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode));
+            	if (Index >= NodeN) {
+            		SvcDiagF("[RPLS] bidx-oob i=%u idx=%u n=%u\n", midI, Index, NodeN);
+            		continue;
+            	}
             }
             PRemove[PRemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_RemoveNode), Index));
 
@@ -300,6 +338,11 @@ namespace Q_A {
 
             if (!NullElementSetTest(PRemoveNode[PRemoveNumber], NullElementSet))
             for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(PRemoveNode[PRemoveNumber], PostQuestionOrder)); midJ += 2) {
+                Element& _AE2 = GetEleOrder(GetEleOrder(PRemoveNode[PRemoveNumber], PostQuestionOrder), midJ);
+                if (_AE2.KeySpace == nullptr || _AE2.Size < sizeof(unsigned int)) {
+                    SvcDiagF("[RPLS] post-bad j=%u sz=%u\n", midJ, GetEleOrderSize(GetEleOrder(PRemoveNode[PRemoveNumber], PostQuestionOrder))); fflush(stderr);
+                    continue;
+                }
                 for (midK = 0; midK < PANumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(PRemoveNode[PRemoveNumber], PostQuestionOrder), midJ)) == PA[midK]) {
                         break;
@@ -326,24 +369,28 @@ namespace Q_A {
             PRemoveNumber++;
         }
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode)); midI++) {
+        		SvcDiagF("[RPLS] s=%d\n", 3); fflush(stderr);
+for (midI = 0; midI < BoundarySize(SL_SecoundMapANode); midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode), midI);
             	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
-            		Element ExcElement;
-            		throw ExcElement;
+            		SvcDiagF("[RPLS] bidx-bad i=%u\n", midI);
+            		continue;
             	}
             	Index = GetUIntElement(IdxEle);
             }
 
             if (AAddNumber >= 64) {
-            	Element ExcElement;
-            	throw ExcElement;
+            	SvcDiagF("[RPLS] bcap-full aadd\n");
+            	break;
             }
-            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode))) {
-            	Element ExcElement;
-            	throw ExcElement;
+            {
+            	unsigned int NodeN = GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode));
+            	if (Index >= NodeN) {
+            		SvcDiagF("[RPLS] bidx-oob i=%u idx=%u n=%u\n", midI, Index, NodeN);
+            		continue;
+            	}
             }
             AAdd[AAddNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), Index));
 
@@ -356,24 +403,28 @@ namespace Q_A {
             AAddNumber++;
         }
 
-        for (midI = 0; midI < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapPNode)); midI++) {
+        		SvcDiagF("[RPLS] s=%d ap=%u pa=%u aadd=%u padd=%u\n", 4, APNumber, PANumber, AAddNumber, PAddNumber); fflush(stderr);
+for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapPNode), midI);
             	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
-            		Element ExcElement;
-            		throw ExcElement;
+            		SvcDiagF("[RPLS] bidx-bad i=%u\n", midI);
+            		continue;
             	}
             	Index = GetUIntElement(IdxEle);
             }
 
             if (PAddNumber >= 64) {
-            	Element ExcElement;
-            	throw ExcElement;
+            	SvcDiagF("[RPLS] bcap-full padd\n");
+            	break;
             }
-            if (Index >= GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode))) {
-            	Element ExcElement;
-            	throw ExcElement;
+            {
+            	unsigned int NodeN = GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode));
+            	if (Index >= NodeN) {
+            		SvcDiagF("[RPLS] bidx-oob i=%u idx=%u n=%u\n", midI, Index, NodeN);
+            		continue;
+            	}
             }
             PAdd[PAddNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), Index));
 
@@ -392,7 +443,12 @@ namespace Q_A {
             UIntNewElementOrderFunction(UIntElement, GetEleOrder(AAddNode[midI], AntecedentQuestionOrder));
             // ANode 边界语义：局部前置为空的节点若未拼到全局上游（AP 空），
             // 即成为全局根——部署态须为 Tractable（否则永驻不可执行链）。
-            if (APNumber == 0) {
+            // 启发节点（MI 是另一个键控解法）不能强设 Tractable：
+            // 它必须保持 Untractable|Inspire，由 BackPush 推进 Pending 链再由捕获链构建。
+            // 否则该节点被 AllotPD 当可执行节点派单，解法未安装 → PD 构造失败
+            // → 回退 Tractable → 无限重试（[ALOTH] a=10 raw=0x2 mi=CalcResultError 实证）。
+            if (APNumber == 0 &&
+                (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & QN_Inspire) == 0) {
                 GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) =
                     (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & ~0x7u) | QN_Tractable;
             }
@@ -418,12 +474,18 @@ namespace Q_A {
             }
         }
 
-        for (midI = 0; midI < APNumber; midI++) {
+        		SvcDiagF("[RPLS] s=%d\n", 5); fflush(stderr);
+for (midI = 0; midI < APNumber; midI++) {
 
             if (NullElementSetTest(APNode[midI], NullElementSet)) { continue; }
+            RemoveNumber = 0;
             for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)); midJ += 2) {
 
-                RemoveNumber = 0;
+                Element& _AE4 = GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ);
+                if (_AE4.KeySpace == nullptr || _AE4.Size < sizeof(unsigned int)) {
+                    SvcDiagF("[RPLS] ap-post-bad i=%u j=%u sz=%u\n", midI, midJ, GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder))); fflush(stderr);
+                    continue;
+                }
 
                 for (midK = 0; midK < ARemoveNumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ)) == ARemove[midK]) {
@@ -440,8 +502,8 @@ namespace Q_A {
                 }
 
                 if (midK == ARemoveNumber) {
-                    Element ExcElement;
-                    throw ExcElement;
+                    SvcDiagF("[RPLS] ap-post-miss i=%u j=%u val=%u arn=%u\n", midI, midJ, GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ)), ARemoveNumber); fflush(stderr);
+                    continue;
                 }
             }
 
@@ -450,7 +512,9 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2)) = AAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
                 
-                    GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    if (!NullElementSetTest(AAddNode[midJ], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    }
                 }
             }
             else if (RemoveNumber > AAddNumber) {
@@ -461,11 +525,13 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2)) = AAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
                     
-                    GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    if (!NullElementSetTest(AAddNode[midJ], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    }
                 }
 
                 for (midJ = RemoveAddress[AAddNumber - 1] + 1, midK = RemoveAddress[AAddNumber - 1] + 1, midL = AAddNumber; midJ < GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) / 2; midJ++) {
-                    if (midJ == RemoveAddress[midL]) {
+                    if (midL < RemoveNumber && midJ == RemoveAddress[midL]) {
                         midL++;
                         continue;
                     }
@@ -494,7 +560,9 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2)) = AAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
 
-                    GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    if (!NullElementSetTest(AAddNode[midJ], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    }
                 }
 
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)); midJ++) {
@@ -508,7 +576,9 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2)) = AAdd[midK];
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) = midI;
 
-                    GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midK], AntecedentQuestionOrder), midI * 2 + 1)) = midJ;
+                    if (!NullElementSetTest(AAddNode[midK], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midK], AntecedentQuestionOrder), midI * 2 + 1)) = midJ;
+                    }
                 }
 
                 ReleaseElementFunction(EmptyElement, GetEleOrder(APNode[midI], PostQuestionOrder));
@@ -516,12 +586,18 @@ namespace Q_A {
             }
         }
 
-        for (midI = 0; midI < PANumber; midI++) {
+        		SvcDiagF("[RPLS] s=%d\n", 6); fflush(stderr);
+for (midI = 0; midI < PANumber; midI++) {
 
             if (NullElementSetTest(PANode[midI], NullElementSet)) { continue; }
+            RemoveNumber = 0;
             for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)); midJ += 2) {
 
-                RemoveNumber = 0;
+                Element& _AE3 = GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ);
+                if (_AE3.KeySpace == nullptr || _AE3.Size < sizeof(unsigned int)) {
+                    SvcDiagF("[RPLS] pa-ante-bad i=%u j=%u sz=%u\n", midI, midJ, GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder))); fflush(stderr);
+                    continue;
+                }
 
                 for (midK = 0; midK < PRemoveNumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)) == PRemove[midK]) {
@@ -538,8 +614,8 @@ namespace Q_A {
                 }
 
                 if (midK == PRemoveNumber) {
-                    Element ExcElement;
-                    throw ExcElement;
+                    SvcDiagF("[RPLS] pa-ante-miss i=%u j=%u val=%u prn=%u\n", midI, midJ, GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)), PRemoveNumber); fflush(stderr);
+                    continue;
                 }
             }
 
@@ -548,7 +624,9 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2)) = PAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
 
-                    GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    if (!NullElementSetTest(PAddNode[midJ], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    }
                 }
             }
             else if (RemoveNumber > PAddNumber) {
@@ -559,11 +637,13 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2)) = PAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
 
-                    GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    if (!NullElementSetTest(PAddNode[midJ], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    }
                 }
 
                 for (midJ = RemoveAddress[PAddNumber - 1] + 1, midK = RemoveAddress[PAddNumber - 1] + 1, midL = PAddNumber; midJ < GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)) / 2; midJ++) {
-                    if (midJ == RemoveAddress[midL]) {
+                    if (midL < RemoveNumber && midJ == RemoveAddress[midL]) {
                         midL++;
                         continue;
                     }
@@ -592,7 +672,9 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2)) = PAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveAddress[midJ] * 2 + 1)) = midI;
 
-                    GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    if (!NullElementSetTest(PAddNode[midJ], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveAddress[midJ];
+                    }
                 }
 
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)); midJ++) {
@@ -606,7 +688,9 @@ namespace Q_A {
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2)) = PAdd[midK];
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) = midI;
 
-                    GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midK], PostQuestionOrder), midI * 2 + 1)) = midJ;
+                    if (!NullElementSetTest(PAddNode[midK], NullElementSet)) {
+                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midK], PostQuestionOrder), midI * 2 + 1)) = midJ;
+                    }
                 }
 
                 ReleaseElementFunction(EmptyElement, GetEleOrder(PANode[midI], AntecedentQuestionOrder));
@@ -619,7 +703,8 @@ namespace Q_A {
         unsigned int QFEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
         unsigned int QFPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
         unsigned int QFPageNumber = GetEleOrderSize(GetEleOrder(Range, QFM_Order));
-        fprintf(stderr, "[RMV] n=%u end=%u\n",
+        		SvcDiagF("[RPLS] s=%d\n", 7); fflush(stderr);
+fprintf(stderr, "[RMV] n=%zu end=%u\n",
             GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)), QFEnd); fflush(stderr);
         for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode)); midI++) {
           try {

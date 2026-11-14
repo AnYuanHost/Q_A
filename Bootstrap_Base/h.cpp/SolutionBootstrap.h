@@ -576,6 +576,9 @@ extern Map BootstrapSemRelease;
 	void BootstrapInspireSemGateSet(bool On);
 	bool BootstrapInspireSemGateOn();
 	void BootstrapInspireSemResetAll();
+	// 看门狗聚合救援：BsSem/DbgScope/HealBuilt/PosterSLM/PostSLMPrepare 五锁
+	// 的孤儿（持锁线程死）与计数中毒（SEH 跳展开）复位——防分发器冻结。
+	void BootstrapWatchdogRescue();
 	bool BootstrapInspireSemBusyEl(Element& KeyEl);
 	bool BootstrapInspireSemAcquireEl(Element& KeyEl);
 	void BootstrapInspireSemReleaseEl(Element& KeyEl);
@@ -608,6 +611,7 @@ extern Map BootstrapSemRelease;
 		std::string Key;
 		unsigned int Addr;
 		unsigned int Tick;
+		unsigned int Poster = 0;
 	};
 	void BootstrapDbgScopeReset();
 	void BootstrapDbgScopeAddKeyEl(Element& KeyEl);
@@ -617,6 +621,18 @@ extern Map BootstrapSemRelease;
 	void BootstrapDbgScopeSnapshot(std::vector<std::string>& Keys,
 		std::vector<BootstrapDbgScopeBuildRec>& Builds,
 		std::vector<BootstrapDbgScopePostRec>& Posts);
+	void BsDbgScopePostSetPoster(unsigned int Addr, unsigned int Poster);
+	void BsDbgScopeNoteKeyedPost(const std::string& Key,
+		unsigned int Addr, unsigned int Poster);
+
+	// 串行门控：投递占位接入"投递者→后继"之间——poster.PostQuestionOrder
+	// 移交占位节点、各后继 ante 槽 {poster} 改写为 {占位}。SolutionReplace
+	// 摘除占位时按既有 PA 重接把后继 ante 指向子图 P 边界，父图后继从而
+	// 等待子图全解（期八前：占位孤立挂载，后继在投递完成后立即推进）。
+	void BsSplicePosterPlaceholder(Element& Engine,
+		unsigned int PosterAddr, unsigned int PendAddr);
+	bool BsSplicePosterPlaceholderGuarded(Element& Engine,
+		unsigned int PosterAddr, unsigned int PendAddr);
 
 
 	// BootstrapReleaseByType：按类型释放元素——收尾解法以此释放

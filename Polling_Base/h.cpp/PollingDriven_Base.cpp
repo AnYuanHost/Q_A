@@ -514,7 +514,7 @@ namespace Q_A {
 								unsigned int PS = GetUIntElement(GetEleOrder(GetEleOrder(Store, 2), 2));
 								unsigned int End2 = GetUIntElement(GetEleOrder(GetEleOrder(Store, 2), 5));
 								printf("[PDD] ctx-subEES entries=%u\n", End2);
-								for (unsigned int e = 0; e < End2 && e < 64; e++) {
+								for (unsigned int e = 0; e < End2 && e < 160; e++) {
 									Element& K = GetEleOrder(GetEleOrder(GetEleOrder(Store, 1), e / PS), (e % PS) * 3);
 									unsigned int HK = 0;
 									if (K.KeySpace != nullptr && K.Size != 0)
