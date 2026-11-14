@@ -1,0 +1,167 @@
+{
+	SyllogismStage2
+	( DistMSum Mid1Pos Mid2Pos Q1 Q2 Q3 CoNeg1 CoNeg2 CoNeg3 )
+	RuleValid
+	Pending
+}
+{
+	UIntLess
+	( DistMSum One )
+	R1Bad
+	Tractable
+
+	UIntMul
+	( Mid2Pos Q2 )
+	SSubjPart
+	TraUntractable
+
+	UIntSub
+	( One Mid2Pos )
+	Mid2SubPos
+	TraUntractable
+
+	UIntMul
+	( Mid2SubPos CoNeg2 )
+	SPredPart
+	TraUntractable
+
+	UIntAdd
+	( SSubjPart SPredPart )
+	DistSPrem
+	TraUntractable
+
+	UIntMul
+	( Mid1Pos Q1 )
+	PSubjPart
+	TraUntractable
+
+	UIntSub
+	( One Mid1Pos )
+	Mid1SubPos
+	TraUntractable
+
+	UIntMul
+	( Mid1SubPos CoNeg1 )
+	PPredPart
+	TraUntractable
+
+	UIntAdd
+	( PSubjPart PPredPart )
+	DistPPrem
+	TraUntractable
+
+	UIntGreater
+	( Q3 DistSPrem )
+	SConclOver
+	TraUntractable
+
+	UIntGreater
+	( CoNeg3 DistPPrem )
+	PConclOver
+	TraUntractable
+
+	BoolOr
+	( SConclOver PConclOver )
+	R2Bad
+	TraUntractable
+
+	UIntAdd
+	( CoNeg1 CoNeg2 )
+	NegPremSum
+	TraUntractable
+
+	UIntLess
+	( NegPremSum Two )
+	NegPremFew
+	TraUntractable
+
+	BoolNot
+	( NegPremFew )
+	R3Bad
+	TraUntractable
+
+	UIntGreater
+	( CoNeg3 Zero )
+	ConclNeg
+	TraUntractable
+
+	UIntGreater
+	( NegPremSum Zero )
+	HasNegPrem
+	TraUntractable
+
+	ElementEqual
+	( HasNegPrem ConclNeg )
+	R4Same
+	TraUntractable
+
+	BoolNot
+	( R4Same )
+	R4Bad
+	TraUntractable
+
+	UIntAdd
+	( Q1 Q2 )
+	QPremSum
+	TraUntractable
+
+	UIntLess
+	( QPremSum One )
+	R5Bad
+	TraUntractable
+
+	UIntGreater
+	( QPremSum One )
+	R6GT
+	TraUntractable
+
+	BoolOr
+	( R5Bad R6GT )
+	R6NotOne
+	TraUntractable
+
+	BoolNot
+	( R6NotOne )
+	R6One
+	TraUntractable
+
+	UIntGreater
+	( Q3 One )
+	R6Univ
+	TraUntractable
+
+	BoolAnd
+	( R6One R6Univ )
+	R6Bad
+	TraUntractable
+
+	BoolOr
+	( R1Bad R2Bad )
+	BadA
+	TraUntractable
+
+	BoolOr
+	( BadA R3Bad )
+	BadB
+	TraUntractable
+
+	BoolOr
+	( BadB R4Bad )
+	BadC
+	TraUntractable
+
+	BoolOr
+	( BadC R5Bad )
+	BadD
+	TraUntractable
+
+	BoolOr
+	( BadD R6Bad )
+	AnyBad
+	TraUntractable
+
+	BoolNot
+	( AnyBad )
+	RuleValid
+	TraUntractable
+}

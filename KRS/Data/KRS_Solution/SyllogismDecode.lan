@@ -1,0 +1,82 @@
+{
+	SyllogismDecode
+	( MoodCode FigureCode )
+	DecC1
+	Pending
+}
+{
+	UIntMod
+	( MoodCode Code4 )
+	DecC3
+	Tractable
+
+	UIntDiv
+	( MoodCode Code16 )
+	DecC1
+	TraUntractable
+
+	UIntDiv
+	( MoodCode Code4 )
+	MoodQ4
+	TraUntractable
+
+	UIntMod
+	( MoodQ4 Code4 )
+	DecC2
+	TraUntractable
+
+	UIntMod
+	( FigureCode Code2 )
+	FigOdd
+	TraUntractable
+
+	UIntSub
+	( One FigOdd )
+	Mid1Pos
+	TraUntractable
+
+	UIntSub
+	( FigureCode One )
+	FigM1
+	TraUntractable
+
+	UIntDiv
+	( FigM1 Code2 )
+	FigHalf
+	TraUntractable
+
+	UIntSub
+	( One FigHalf )
+	Mid2Pos
+	TraUntractable
+
+	UIntDiv
+	( DecC1 Code2 )
+	PremMajorQ
+	TraUntractable
+
+	UIntMod
+	( DecC1 Code2 )
+	PremMajorN
+	TraUntractable
+
+	UIntDiv
+	( DecC2 Code2 )
+	PremMinorQ
+	TraUntractable
+
+	UIntMod
+	( DecC2 Code2 )
+	PremMinorN
+	TraUntractable
+
+	UIntDiv
+	( DecC3 Code2 )
+	ConclQ
+	TraUntractable
+
+	UIntMod
+	( DecC3 Code2 )
+	ConclN
+	TraUntractable
+}
