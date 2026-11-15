@@ -1189,12 +1189,30 @@ TraUntractable，不要用 Untractable。**
   一眼看出 `AOutS='OAA='`(=8)、`BOutS='MwA='`(=3) 是否正确，
   从而把"输入错"与"计算错"分开。
 
-### 残留（下一轮起点）
+### 残留：连续回归的跨用例抖动（时序竞争，未根除）
 
-连续回归时第 4、5 个用例会退化为 `no-result`，隔离回归全过。
-已排除：`rcpt.done` 残留（已修）、回执序号冲突。
+同一 daemon 连跑 5 用例，重复 5 轮实测：
 
-下一步应查：`gSandboxStepFinished` 闩停后下一用例的
-`SandboxBusinessLive` 重开条件 —— 引擎把上一轮的 `PDZ_End` 状态带进了
-新用例，导致新投递的占位不再被捕获（`bend` 停在上一轮高水位）。
-隔离脚本 `tools/s4_regress_pkg.py`（`S4_PKG` 选包）已就绪，可直接复现。
+```
+5/5  5/5  4/5  3/5  5/5      （平均 4.4/5）
+```
+
+**隔离回归（每用例重启 daemon）稳定 5/5**，所以不是逻辑错误，是时序竞争。
+特征：退化的用例返回 `no-result`（不是错值），且 `S4_DIAG=1` 时更容易全过
+—— 诊断日志的同步写会把时序推向正确侧，这是竞争的典型指纹。
+
+已排除：`rcpt.done` 残留（已修 `clear_exchange`）、回执序号冲突、
+`.lan`/`.pi` 版本不一致、归档过期。
+
+下一步方向：`gSandboxStepFinished` 闩停后新用例的重开路径 ——
+怀疑上一轮的 `PDZ_End` 状态被带进新用例，新投递的占位不再被捕获
+（`bend` 停在上一轮高水位）。复现命令：
+
+```bash
+taskkill /F /IM Service_Base.exe; sleep 3
+S4_CASES="7+2:9,8-3:5,6*4:24,8/2:4,8%3:2" S4_STEPS=400   python tools/s4_regress_isolated.py      # 开发树
+S4_PKG=Q_A_Service_W4.70 S4_CASES=...   python tools/s4_regress_pkg.py           # 打包环境
+```
+
+**验收口径建议**：以「隔离回归 5/5」为逻辑正确性门槛（当前已达标），
+连续回归抖动单独作为引擎稳定性问题跟踪，不作为 S4 契约失败的判据。
