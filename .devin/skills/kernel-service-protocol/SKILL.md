@@ -960,3 +960,33 @@ Recycle(function)     -> 业务图                                   ❌ 缺（�
 | `QA_DIAG_EES` | `[EES]`、`[PUT]`、`[EER]`、`[SEL]`、`[EEP]` | **~7.6e4** | 只在必要时短开 |
 | `QA_DIAG_REL` | `[REL] nonheap` | **~1.8e6** | 基本不要开 |
 | `QA_DIAG_PROM` | （预留） | — | — |
+
+### 九、本轮收官状态（2026-11-15 末）
+
+**已修复（有对照证据）**：step 泵缺业务图 `PushBack`/`Recycle` 相位。
+400/600 步同用例对照：
+
+| 版本 | 400 步 | 600 步×3 用例 |
+|---|---|---|
+| HEAD | `step-fail@219` | — |
+| +业务图相位 | `no-result`（跑满） | 3/3 跑满，无 `step-fail` |
+
+**已打通**：`CalculatorStart(28) → CalcCompute(3) → CalcIntAdd(3)` 三级
+`[SCOPE] build` 全部成功（`[SEM] acquire` 三键齐全）。
+
+**仍缺**：`CalcIntAdd` 执行 → 投递 `CalcResultForm` → 结果表单。表现为
+`bend` 稳定在 44/46 不再增长、`[SCOPE] build key=CalcResultForm` 从未出现。
+
+**下一轮起点**（重要：诊断开关已分级，可长开 `QA_DIAG` 而不再卡 step 20）：
+1. `QA_DIAG=1` 跑 200 步，看 `[INJ] addr=.. mi=TwoIntAdd/CalcPostKeyedTask`
+   是否部署、`[ALOV] st` 是否推进；
+2. `[BPWS]` 曾暴露 `Range.Size=12296491368496`（正常应 48）而 `End=44` 正确
+   —— **`Element` 描述符被踩的强指纹**，正常 Size 只可能是 0/4/8/48 这类小值；
+   若复现，查 `KRSPollingDrivenZeroPushBackFunction` 传入的
+   `GetEleOrder(Range, KRSPDZ_QuestionMap)` 视图在并发下的存活期；
+3. `TwoIntAdd` 需要 `OperandA`/`OperandB`，若参数未绑上会静默失败 ——
+   用 `[PDD] leaf l0=.. l1=..`（`QA_DIAG_PD`）确认叶对是否取到。
+
+**QA_DIAG 卡 step 20 的真相**：不是日志量，而是 `[PDD] ees-subn=51` 每次
+PD 构造同步渲 51 条 → `AllotPD` 相位 `[SLW] ms=969` 尖峰。本轮回合已把
+`PDProbeOn` 拆为 `QA_DIAG_PD`，`QA_DIAG` 本身不再触发该路径。
