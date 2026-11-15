@@ -2,7 +2,7 @@ EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
 SvcDir SuperIndex 164170 Unlimited Common
 OpWatchSI String OperandResult Unlimited Login
-OperandResult String OperandResult Unlimited Common
+OperandResult String OperandResult Unlimited Login
 WaitMs SuperIndex 164195 Unlimited Common
 TagStrC SuperIndex 164180 Unlimited Common
 TagOrdC SuperIndex 164181 Unlimited Common
