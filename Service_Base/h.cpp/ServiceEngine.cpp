@@ -5672,8 +5672,9 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 			}
 		}
 		catch (...) {}
-		if (BTrac == 0xFFFFFFFFu && PDEnd == PDEmpty &&
-			(BPend != 0xFFFFFFFFu || BUntr != 0xFFFFFFFFu)) {
+		if ((BTrac == 0xFFFFFFFFu && PDEnd == PDEmpty &&
+			(BPend != 0xFFFFFFFFu || BUntr != 0xFFFFFFFFu)) ||
+			(SvcDiagOn() && Step % 40 == 20)) {
 			static unsigned int LastBizDump = 0xFFFFFFFFu;
 			if (LastBizDump == 0xFFFFFFFFu || Step - LastBizDump >= 20) {
 				LastBizDump = Step;

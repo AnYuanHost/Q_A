@@ -115,7 +115,10 @@ def restart_daemon():
             except OSError:
                 pass
     clear_exchange()
-    env = dict(os.environ, QA_DIAG='1')
+    env = dict(os.environ)
+    env.pop('QA_DIAG', None)
+    if _os.environ.get('S4_DIAG'):
+        env['QA_DIAG'] = '1'
     CREATE_NEW = 0x00000008 | 0x00000200
     with open(os.path.join(EXE_DIR, 'daemon_out.log'), 'wb') as o, \
             open(os.path.join(EXE_DIR, 'daemon_err.log'), 'wb') as e:

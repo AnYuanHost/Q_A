@@ -91,8 +91,19 @@ namespace Q_A {
 	{
 		__try {
 			if (E.KeySpace != nullptr && !SafeIsHeapBlockStart(E.KeySpace)) {
-				fprintf(stderr, "[REL] nonheap ks=%p sz=%u\n", E.KeySpace, E.Size);
-				fflush(stderr);
+				// 热路径（每个非堆视图元素一次）：只在显式开启时打印，
+				// 否则 QA_DIAG 下单轮就能刷出百万行把 step 拖死。
+				static int RelDiag = -1;
+				if (RelDiag < 0) {
+					char* E2 = nullptr; size_t L2 = 0;
+					_dupenv_s(&E2, &L2, "QA_DIAG_REL");
+					RelDiag = (E2 != nullptr) ? 1 : 0;
+					free(E2);
+				}
+				if (RelDiag) {
+					fprintf(stderr, "[REL] nonheap ks=%p sz=%u\n", E.KeySpace, E.Size);
+					fflush(stderr);
+				}
 				E.Size = 0;
 				E.KeySpace = nullptr;
 				return false;
