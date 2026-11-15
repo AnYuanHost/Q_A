@@ -1216,3 +1216,69 @@ S4_PKG=Q_A_Service_W4.70 S4_CASES=...   python tools/s4_regress_pkg.py          
 
 **验收口径建议**：以「隔离回归 5/5」为逻辑正确性门槛（当前已达标），
 连续回归抖动单独作为引擎稳定性问题跟踪，不作为 S4 契约失败的判据。
+
+## 期五十七：交换目录启动清场的正确做法（2026-11-15）
+
+### 症状
+每次跑完用例，`KRS/Service_Exchange/{forms,receipts}` 都留着上一轮的文件
+（实测 `1.form`/`2.form`/`1.rcpt.done`/`2.rcpt`）。下一轮的
+`ServiceFormReceipt` 会绑到上一轮的 seq，表现为结果表单串号/不产出。
+
+### 根因：按扩展名枚举清理必然漏
+原实现：
+
+```cpp
+PurgeExchangeDir(ExchangeDir + "\requests", ".req")
+PurgeExchangeDir(ExchangeDir + "\requests", ".bad")
+... 共 10 个后缀 ...
+```
+
+`PurgeExchangeDir` 里是 `FindFirstFileA(Dir + "\*" + Ext)`，只匹配
+白名单后缀。任何没列进去的后缀都会被留下 —— **实测漏了
+`receipts/*.rcpt.tmp`**（还有 `.form.tmp`/`.part`/编辑器临时文件）。
+
+另外原代码只 `CreateDirectoryA` 了 `requests`/`responses`，**没建
+`forms`/`receipts`**；这两个目录不存在时清理是静默 no-op。
+
+### 修复：启动时全量清空
+换目录比对时不看后缀：
+
+```cpp
+PurgeExchangeDir(ExchangeDir + "\requests", "")     // Ext="" -> 匹配 "*"
+PurgeExchangeDir(ExchangeDir + "\responses", "")
+PurgeExchangeDir(ExchangeDir + "\forms", "")
+PurgeExchangeDir(ExchangeDir + "\receipts", "")
+```
+
+并补建 `forms`/`receipts` 目录。**启动是唯一安全点** —— daemon 是这个
+目录的唯一消费者，运行期清理会和在飞请求抢文件。
+
+`.`/`..` 不需要额外跳过：它们带 `FILE_ATTRIBUTE_DIRECTORY`，已被
+`!(Fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)` 过滤。
+
+### 验证配方（可复制）
+
+```bash
+# 预置 4 目录 x 8 种后缀 = 32 个残留
+E=前端网页/app/data/sandbox/dbg/KRS/Service_Exchange
+for d in forms receipts requests responses; do
+  mkdir -p "$E/$d"
+  for x in 9.form 9.rcpt 9.rcpt.done 9.rcpt.tmp 9.form.tmp 9.part leftover.txt; do
+    touch "$E/$d/$x"
+  done
+done
+# 启动 daemon，期望 "purged 32"，随后 find 计数为 0
+cd 前端网页/app/data/sandbox/dbg/x64/Release && ./Service_Base.exe --sandbox --daemon
+```
+
+实测：开发树 `purged 32 -> 剩余 0`；非沙盒根 `KRS/Service_Exchange`
+`purged 6 -> 剩余 0`；打包环境 `purged 28 -> 剩余 0`。
+
+回归（隔离 5 用例 x 3 轮）5/5、4/5、4/5，与改动前 4.4/5 持平，
+未引入回退。
+
+### 注意：测试脚本侧也要清
+`tools/s4_regress_isolated.py` 的 `clear_exchange()` 曾是
+`receipts/*.rcpt`，漏 `*.rcpt.done`，已补。**daemon 启动清场与脚本
+清场是两道独立防线**，脚本清的是"本轮开跑前"，daemon 清的是"进程
+启动前"，缺一道都会在反复测试里累积残留。
