@@ -254,6 +254,14 @@ namespace Q_A {
 	// 6=递归图构建——[EXP] 指纹随打，定位哪条路径摸到野图。
 	volatile unsigned int PDZExpandCallerId = 0;
 
+	// Set by the host (see QuestionNode_Base.h): true = this slot is still
+	// held by a live post placeholder, so the hole-reuse scan must skip it.
+	static bool (*gQuestionFlowSlotReserve)(unsigned int) = nullptr;
+	void QuestionFlowSlotReserveHookSet(bool (*Fn)(unsigned int))
+	{
+		gQuestionFlowSlotReserve = Fn;
+	}
+
 	void QuestionFlowExecEnter(Element& Engine)
 	{
 		QuestionFlowGlobalInFlight++;
@@ -1213,6 +1221,17 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				GetUIntElement(HoleUInt) = HoleAddr;
 				GetEleOrder(ProbePair, 0) |= HoleUInt;
 				ReadQuestionFlowMapFunction(ProbePair, Probe);
+				// Reserved-slot veto: a hole that still anchors a live
+				// Pending|Inspire post placeholder must not be recycled. Handing
+				// it out again makes the new node overwrite that placeholder
+				// before its capture chain runs, so the posted task is silently
+				// lost ([POSTK] ret=1 with no matching [SCOPE] build, and every
+				// post in a round reporting the same address).
+				if (gQuestionFlowSlotReserve != nullptr &&
+					gQuestionFlowSlotReserve(HoleAddr)) {
+					ZeroElementFunction(EmptyElement, Probe);
+					continue;
+				}
 				if (!NullElementSetTest(Probe, NullElementSet)) {
 					ZeroElementFunction(EmptyElement, Probe);
 					continue;

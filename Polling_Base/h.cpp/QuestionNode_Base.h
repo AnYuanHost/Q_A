@@ -183,6 +183,13 @@ namespace Q_A {
 	extern volatile unsigned int PDZDefragMid;
 	extern volatile unsigned int PDZExpandCallerId;
 
+	// Hole-reuse veto hook. ExpandQuestionFlowMapFunction recycles freed slots;
+	// a slot still held by a live Pending|Inspire post placeholder must not be
+	// handed out again, or the next allocation overwrites that placeholder
+	// before its capture chain runs and the task is lost. The host registers
+	// a predicate here (return true = slot is reserved, skip it).
+	void QuestionFlowSlotReserveHookSet(bool (*Fn)(unsigned int));
+
 	// 静默栅：收尾开始后阻断业务节点的 PD 派发（白名单内的
 	// 基础设施/收尾图 map 仍放行）。与在飞计数共用引擎键空间。
 	void QuestionFlowQuiesceSet(Element& Engine);

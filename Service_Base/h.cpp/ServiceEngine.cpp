@@ -6818,6 +6818,10 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 
 	// sandbox.inspire.start��Domain={Env} �� Range={code,step,finished,...}
 	// code: 1=���� 0=����δ���� 3=DbgInspireLoop ����ʧ�� 4=����ʧ��
+	// Forward decls for the hole-reuse veto (defined with the CalcPostKeyed helpers further down). The owner table maps a business-QFM slot to the task key whose live Pending|Inspire placeholder still holds it.
+	static std::map<unsigned int, std::string> SvcPostSlotOwner;
+	static bool SvcPostSlotReserve(unsigned int Addr);
+
 	bool ServiceSandboxInspireStartFunction(Element& Domain, Element& Range)
 	{
 		// BSDM 字典 SLM 查找注入给自举层
@@ -6827,6 +6831,11 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			extern void BootstrapSetBSDMFindSLM(bool (*)(Element&, Element&, Element&));
 			BootstrapSetBSDMFindSLM(&SvcBSDMFindSLM);
 			extern void BootstrapWaitYieldHookSet(bool (*Fn)(void));
+			// Reserve slots still held by live post placeholders so the
+			// allocator stops recycling them (see SvcPostSlotReserve).
+			extern void QuestionFlowSlotReserveHookSet(bool (*Fn)(unsigned int));
+			QuestionFlowSlotReserveHookSet(&SvcPostSlotReserve);
+			SvcPostSlotOwner.clear();
 			BootstrapWaitYieldHookSet(&SvcSandboxWaitYield);
 			extern void BootstrapResetHealDone();
 			BootstrapResetHealDone();
@@ -8031,7 +8040,61 @@ static bool CalcRouteFindKey(const std::string& Name, Element& KeyOut)
 // walkable at that instant), so ownership is tracked here instead: a slot
 // still claimed by a DIFFERENT live key refuses the new post, and the
 // posting node retries next round instead of silently losing the task.
-static std::map<unsigned int, std::string> SvcPostSlotOwner;
+
+// Hole-reuse veto for the allocator (see QuestionFlowSlotReserveHookSet).
+// Returns true when Addr must NOT be recycled because it still anchors a
+// live Pending|Inspire placeholder on the business QuestionMap. A stale
+// registry entry is self-healing: if the key is no longer pending the entry
+// is dropped and the slot is released, so a slot can never stay reserved
+// forever and starve the allocator.
+static bool SvcPostSlotReserve(unsigned int Addr)
+{
+	auto It = SvcPostSlotOwner.find(Addr);
+	if (It == SvcPostSlotOwner.end()) return false;
+	const std::string Key = It->second;
+	if (gSandboxStepEngine == nullptr) { SvcPostSlotOwner.erase(It); return false; }
+	bool Alive = false;
+	try {
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+		Element& QFM = GetEleOrder(*gSandboxStepEngine, KRSPDZ_QuestionMap);
+		if (!NullElementSetTest(QFM, NullElementSet)) {
+			Element A, N, P, ND;
+			NewUIntElementFunction(EmptyElement, A);
+			NewUIntElementFunction(EmptyElement, N);
+			NewOrderedPairFunction(EmptyElement, P);
+			FirstPendingQuestionFlowMapFunction(QFM, A);
+			unsigned int Cap = 8192, It2 = 0;
+			while (GetUIntElement(A) != UINT_MAX && It2++ < Cap && !Alive) {
+				GetEleOrder(P, 0) |= A;
+				GetEleOrder(P, 1) |= QFM;
+				NextQuestionFlowMapAddressFunction(P, N);
+				ZeroElementFunction(EmptyElement, ND);
+				try { ReadQuestionFlowMapFunction(P, ND); } catch (...) { ZeroElementFunction(EmptyElement, ND); }
+				if (!NullElementSetTest(ND, NullElementSet)) {
+					unsigned int St = 0;
+					try { St = GetUIntElement(GetEleOrder(ND, MapActiveState)); } catch (...) { St = 0; }
+					if ((St & 0x107) == 0x103) {
+						try {
+							if (CalcStreamStr(GetEleOrder(ND, MapInformation)) == Key) Alive = true;
+						} catch (...) {}
+					}
+				}
+				ZeroElementFunction(EmptyElement, ND);
+				ZeroElementFunction(EmptyElement, GetEleOrder(P, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(P, 1));
+				GetUIntElement(A) = GetUIntElement(N);
+			}
+			ReleaseElementFunction(EmptyElement, A);
+			ReleaseElementFunction(EmptyElement, N);
+			ReleaseElementFunction(EmptyElement, P);
+		}
+	}
+	catch (...) { Alive = false; }
+	if (!Alive) SvcPostSlotOwner.erase(It);
+	return Alive;
+}
 
 static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 {
