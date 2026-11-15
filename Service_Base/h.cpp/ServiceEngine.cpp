@@ -3498,7 +3498,13 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				GetEleOrderSize(GetEleOrder(*gSandboxVarBind, 0)) >= 2 &&
 				SuperIndexSetTest(GetEleOrder(
 					GetEleOrder(*gSandboxVarBind, 0), 1), SuperIndexSet)) {
-				DeepCopyElement(GetEleOrder(
+				// SuperIndex is NOT an Element tree: DeepCopyElement treats
+				// Size==0 with non-null KeySpace as a leaf descriptor and reads
+				// ((Element*)KeySpace)[0..1] -> AV at 0xFFFFFFFFFFFFFFFF
+				// ([GV] InitSandboxCommonVarsInner+0x476 <-
+				// ServiceSandboxTaskRegisterFunction, once per task.register).
+				// A shallow top-buffer copy is the correct semantics here.
+				CopyElementFunction(GetEleOrder(
 					GetEleOrder(*gSandboxVarBind, 0), 1), CtxSI);
 				HaveCtx = true;
 			}
@@ -3603,8 +3609,12 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// 规范�?/初�?? = SLPD_BaseInformation：沙�? CompileSolutionSLM
 			// 不做 NormalInformation，SLPD_Information 槽恒空�?��?�初�?
 			// 字面量在 BaseInformation（SI 形�?�，�? Login 项键同族）�??
+			// BaseInformation is an SI-shaped leaf, not an Element tree --
+			// DeepCopyElement would read ((Element*)KeySpace)[0..1] and take
+			// an AV at 0xFFFFFFFFFFFFFFFF (same class as the CtxSI fix
+			// above; [GV] InitSandboxCommonVarsInner+0x4d6).
 			Element InfoC;
-			DeepCopyElement(GetEleOrder(E, O + SLPD_BaseInformation), InfoC);
+			CopyElementFunction(GetEleOrder(E, O + SLPD_BaseInformation), InfoC);
 			Element& InfoE = InfoC;
 			std::string Nm;
 			if (NameE.KeySpace != nullptr && NameE.Size > 0) {
@@ -3686,7 +3696,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ReleaseElementFunction(EmptyElement, PU);
 				GetEleOrder(PutDom, 0) |= CtxSI;
 				GetEleOrder(PutDom, 1) |= InfoE;
-				DeepCopyElement(InfoE, GetEleOrder(PutDom, 2));
+				CopyElementFunction(InfoE, GetEleOrder(PutDom, 2));
 				PutElementEnvironmentSearcherFunction(PutDom, EES);
 				{
 					Element PB;
@@ -3738,9 +3748,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			GetUIntElement(RU) = 3;
 			UIntNewElementOrderFunction(RU, Rec3);
 			ReleaseElementFunction(EmptyElement, RU);
-			DeepCopyElement(NameE, GetEleOrder(Rec3, 0));
-			DeepCopyElement(CtxSI, GetEleOrder(Rec3, 1));
-			DeepCopyElement(InfoE, GetEleOrder(Rec3, 2));
+			CopyElementFunction(NameE, GetEleOrder(Rec3, 0));
+			CopyElementFunction(CtxSI, GetEleOrder(Rec3, 1));
+			CopyElementFunction(InfoE, GetEleOrder(Rec3, 2));
 			GetEleOrder(Added, AddN) &= Rec3;
 			ReleaseElementFunction(EmptyElement, Rec3);
 			ReleaseElementFunction(EmptyElement, InfoC);
@@ -3807,7 +3817,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				GetEleOrderSize(GetEleOrder(*gSandboxVarBind, 0)) >= 2 &&
 				SuperIndexSetTest(GetEleOrder(
 					GetEleOrder(*gSandboxVarBind, 0), 1), SuperIndexSet)) {
-				DeepCopyElement(GetEleOrder(
+				CopyElementFunction(GetEleOrder(
 					GetEleOrder(*gSandboxVarBind, 0), 1), CtxSI);
 				HaveCtx = true;
 			}
@@ -3855,8 +3865,8 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			GetUIntElement(RK) = 2;
 			UIntNewElementOrderFunction(RK, RecK);
 			ReleaseElementFunction(EmptyElement, RK);
-			DeepCopyElement(CtxSI, GetEleOrder(RecK, 0));
-			DeepCopyElement(KeyE, GetEleOrder(RecK, 1));
+			CopyElementFunction(CtxSI, GetEleOrder(RecK, 0));
+			CopyElementFunction(KeyE, GetEleOrder(RecK, 1));
 			GetEleOrder(Keys, AddN) &= RecK;
 			AddN++;
 		}
@@ -3942,7 +3952,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				GetEleOrderSize(GetEleOrder(*gSandboxVarBind, 0)) >= 2 &&
 				SuperIndexSetTest(GetEleOrder(
 					GetEleOrder(*gSandboxVarBind, 0), 1), SuperIndexSet)) {
-				DeepCopyElement(GetEleOrder(
+				CopyElementFunction(GetEleOrder(
 					GetEleOrder(*gSandboxVarBind, 0), 1), CtxSI);
 				HaveCtx = true;
 			}
@@ -4040,7 +4050,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ReleaseElementFunction(EmptyElement, PU2);
 				GetEleOrder(PutD, 0) |= CtxSI;
 				GetEleOrder(PutD, 1) |= KeyE;
-				DeepCopyElement(KeyE, GetEleOrder(PutD, 2));
+				CopyElementFunction(KeyE, GetEleOrder(PutD, 2));
 				PutElementEnvironmentSearcherFunction(PutD, EES);
 				ZeroElementFunction(EmptyElement, GetEleOrder(PutD, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(PutD, 1));
