@@ -167,6 +167,29 @@ def run_case(expr, steps=int(_os.environ.get('S4_STEPS','420'))):
     return ('no-result', None)
 
 
+def _archive_logs(tag):
+    """把失败用例的 daemon 日志/交换目录快照拷到 logs/pkg-fail-<tag>/。"""
+    try:
+        # daemon 持有日志句柄，必须先停进程再拷。
+        subprocess.run(['taskkill', '/F', '/IM', 'Service_Base.exe'],
+                       capture_output=True)
+        time.sleep(1)
+        safe = ''.join(c if c.isalnum() or c in '+-*%' else '_' for c in tag)
+        dst = os.path.join(ROOT, 'logs', 'pkg-fail-' + safe)
+        os.makedirs(dst, exist_ok=True)
+        for f in ('daemon_err.log', 'daemon_out.log', 'svc_engine_crash.log'):
+            src = os.path.join(EXE_DIR, f)
+            if os.path.exists(src):
+                shutil.copy2(src, os.path.join(dst, f))
+        for sub in ('forms', 'receipts'):
+            src = os.path.join(EXCH, sub)
+            if os.path.isdir(src):
+                shutil.copytree(src, os.path.join(dst, sub), dirs_exist_ok=True)
+        print('  [log] archived -> %s' % dst, flush=True)
+    except Exception as e:
+        print('  [log] archive failed: %r' % (e,), flush=True)
+
+
 def main():
     fails = 0
     for expr, want in CASES:
@@ -185,6 +208,7 @@ def main():
         status = 'PASS' if (kind == 'RT' and val == want) else 'FAIL(want %s)' % want
         if status != 'PASS':
             fails += 1
+            _archive_logs(expr)
         print('%-6s -> %-10s %-12s %s' % (expr, kind, str(val), status), flush=True)
     print('== %d/%d pass ==' % (len(CASES) - fails, len(CASES)))
     return 0 if fails == 0 else 1
