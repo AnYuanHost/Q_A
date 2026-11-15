@@ -6865,9 +6865,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	// sandbox.inspire.start��Domain={Env} �� Range={code,step,finished,...}
 	// code: 1=���� 0=����δ���� 3=DbgInspireLoop ����ʧ�� 4=����ʧ��
 	// Forward decls for the hole-reuse veto (defined with the CalcPostKeyed helpers further down). The owner table maps a business-QFM slot to the task key whose live Pending|Inspire placeholder still holds it.
-	// value = { key, registered-tick }. The tick gives the entry a grace window: the pending chain can transiently look empty right after a post (the capture scan may be mid-pass, or the node sits in a state the walk skips), and erasing on that single observation is what let the next sibling overwrite the slot and lose the task.
-struct SvcPostSlotEnt { std::string Key; unsigned long long Tick; };
-static std::map<unsigned int, SvcPostSlotEnt> SvcPostSlotOwner;
+	static std::map<unsigned int, std::string> SvcPostSlotOwner;
 	static bool SvcPostSlotReserve(unsigned int Addr);
 
 	bool ServiceSandboxInspireStartFunction(Element& Domain, Element& Range)
@@ -8099,7 +8097,7 @@ static bool SvcPostSlotReserve(unsigned int Addr)
 {
 	auto It = SvcPostSlotOwner.find(Addr);
 	if (It == SvcPostSlotOwner.end()) return false;
-	const std::string Key = It->second.Key;
+	const std::string Key = It->second;
 	if (gSandboxStepEngine == nullptr) { SvcPostSlotOwner.erase(It); return false; }
 	bool Alive = false;
 	try {
@@ -8140,19 +8138,7 @@ static bool SvcPostSlotReserve(unsigned int Addr)
 		}
 	}
 	catch (...) { Alive = false; }
-	if (!Alive) {
-		// Same grace window as the clash guard: a hole scan that cannot see
-		// the placeholder yet must not release the slot immediately.
-		static const unsigned long long ResGraceMs = []() {
-			char* E = nullptr; size_t L = 0;
-			_dupenv_s(&E, &L, "QA_SLOT_GRACE_MS");
-			unsigned long long V = (E != nullptr) ? _strtoui64(E, nullptr, 10) : 0;
-			if (E) free(E);
-			return (V > 0) ? V : 1500ull;
-		}();
-		if (GetTickCount64() - It->second.Tick > ResGraceMs) SvcPostSlotOwner.erase(It);
-		else Alive = true;
-	}
+	if (!Alive) SvcPostSlotOwner.erase(It);
 	return Alive;
 }
 
@@ -8326,7 +8312,7 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 				// key. Once the sibling was captured (or its slot was cleared)
 				// the entry must go, otherwise a legitimately reused slot would
 				// be refused forever and the chain would deadlock.
-				if (PreIt != SvcPostSlotOwner.end() && PreIt->second.Key != Nm) {
+				if (PreIt != SvcPostSlotOwner.end() && PreIt->second != Nm) {
 					bool OwnerAlive = false;
 					try {
 						using namespace QuestionFlowMap_Struct;
@@ -8345,7 +8331,7 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 							if ((OS & 0x107) == 0x103) {
 								try {
 									OwnerAlive = CalcStreamStr(
-										GetEleOrder(ONode, MapInformation)) == PreIt->second.Key;
+										GetEleOrder(ONode, MapInformation)) == PreIt->second;
 								}
 								catch (...) { OwnerAlive = false; }
 							}
@@ -8357,30 +8343,14 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 						ZeroElementFunction(EmptyElement, ONode);
 					}
 					catch (...) { OwnerAlive = false; }
-					// Grace window: only drop the entry once it is older than QA_SLOT_GRACE_MS (default 1500ms). Inside the window a negative walk result is treated as "not yet visible" rather than "gone", which keeps the slot reserved long enough for the sibling capture scan to actually run.
-					if (!OwnerAlive) {
-						static const unsigned long long GraceMs = []() {
-							char* E = nullptr; size_t L = 0;
-							_dupenv_s(&E, &L, "QA_SLOT_GRACE_MS");
-							unsigned long long V = (E != nullptr) ? _strtoui64(E, nullptr, 10) : 0;
-							if (E) free(E);
-							return (V > 0) ? V : 1500ull;
-						}();
-						if (GetTickCount64() - PreIt->second.Tick > GraceMs) {
-							SvcPostSlotOwner.erase(PostA);
-							PreIt = SvcPostSlotOwner.end();
-						}
-						else {
-							OwnerAlive = true;  // still inside grace: keep reserved
-						}
-					}
+					if (!OwnerAlive) { SvcPostSlotOwner.erase(PostA); PreIt = SvcPostSlotOwner.end(); }
 				}
 				bool Clash = (PreIt != SvcPostSlotOwner.end() &&
-					PreIt->second.Key != Nm);
-				if (!Clash) SvcPostSlotOwner[PostA] = SvcPostSlotEnt{Nm, GetTickCount64()};
+					PreIt->second != Nm);
+				if (!Clash) SvcPostSlotOwner[PostA] = Nm;
 				if (Clash) {
 					fprintf(stderr, "[POSTK] key=%s CLASH addr=%u heldby=%s",
-						Nm.c_str(), PostA, PreIt->second.Key.c_str());
+						Nm.c_str(), PostA, PreIt->second.c_str());
 					fputc(10, stderr); fflush(stderr);
 					GetBoolElement(Range) = false;
 				}
