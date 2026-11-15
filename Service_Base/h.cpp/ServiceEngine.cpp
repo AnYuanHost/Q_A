@@ -4256,7 +4256,14 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			}
 			SandboxPhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Eng);
 			SandboxPhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Eng);
+			// Business-graph PushBack: Recursion* variants act on
+			// KRSPDZ_RecursionMap (machinery, End~6) only. Without the
+			// QuestionMap variant here the deployed business chain stays
+			// QN_TraUntractable forever (28 nodes at 0x7, incl. the
+			// CalcPostKeyedTask node) -> no task key is ever posted.
+			SandboxPhaseSafe(KRSPollingDrivenZeroPushBackFunction, Eng);
 			SandboxPhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Eng);
+			SandboxPhaseSafe(KRSPollingDrivenZeroRecycleFunction, Eng);
 			PDZInSandboxStepPump = false;
 			using namespace KRSPollingDrivenZero_Struct;
 			try {

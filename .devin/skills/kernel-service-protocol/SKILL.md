@@ -901,3 +901,62 @@ a=3 ante=2 ast=0x2 mi=...AllotPD  ami=...RecyclePD
 却没推进后续，说明**链首执行后没有把后继从 `0x7` 提升**：
 查 `BackPushQuestionFlowMapFunction` 的 `PostQuestionOrder` 遍历，
 以及链首的 `PostQuestionOrder` 是否为空（空则后继永不被评估）。
+
+### 七、找到并修复了一处真实缺陷：step 泵缺业务图相位（期五十四续二）
+
+**症状**：`sandbox.step` 跑 400 步时，HEAD 版本会 `step-fail@219`（step 请求
+超时）；业务图部署的 28 个节点（`CalculatorStart`）长期停在 `QN_TraUntractable`，
+`[QN] step` 的 `bend` 从 step 7 起稳定在 46 不再增长。
+
+**定位手法**：给 `BackPushQuestionFlowMapFunction` 末尾加 `[BPW] qend/…`
+汇总指纹（`QA_DIAG_BPW` 独立开关），发现它在整个回归里**只打印 `qend=6/7`**
+——那是机件图（`rend=6`）的 End；业务图（`bend=44/46`）**从未出现**。
+
+顺 `ServiceEngine.cpp` 的 `SandboxPhaseSafe(...)` 调用序列一查就清楚了：三处
+泵（`sandbox.step` 主泵、`sandbox.load` 初泵、`CalcWaitItem` 嵌套泵）**只调用
+`KRSPollingDrivenZeroRecursion*` 变体**：
+
+```
+RecursionReplace      -> 作用于 KRSPDZ_RecursionMap（机件图）
+Replace(function)     -> 作用于 KRSPDZ_QuestionMap（业务图）  ✅ 有
+AllotPD               -> 两个图都扫                                ✅ 有
+RecursionActive       -> 机件图                                   ✅ 有
+RecursionPushBack     -> 机件图                                   ✅ 有
+PushBack(function)    -> 业务图                                   ❌ 缺（本轮补）
+RecursionRecycle      -> 机件图                                   ✅ 有
+Recycle(function)     -> 业务图                                   ❌ 缺（本轮补）
+```
+
+`BackPushQuestionFlowMapFunction` 是**业务图 `Untractable → Tractable` 的唯一
+晋升入口**（`QuestionNode_Base.cpp` 里那个 `PostAddressArray` 评估段）。缺了它，
+业务图任何节点都不会被提升成可执行 —— 包括 `CalcPostKeyedTask` 节点，
+所以投递永远不会发生。
+
+**修复**：`sandbox.step` 主泵补上
+`SandboxPhaseSafe(KRSPollingDrivenZeroPushBackFunction, Eng)` 与
+`SandboxPhaseSafe(KRSPollingDrivenZeroRecycleFunction, Eng)`。
+
+**验证（同一用例 400 步）**：
+
+| 版本 | 结果 |
+|---|---|
+| HEAD | `step-fail@219`（泵卡死） |
+| +业务图相位 | `no-result`（跑满 400 步，三方案 `[SCOPE] build` 全成功） |
+
+即补丁**消除了卡死**，但仍未产出结果表单 —— `CalcIntAdd` 之后到
+`CalcResultForm` 那一段还有问题（`[BPWS]` 显示业务图 PushBack 的 `Range.Size`
+在部分调用里是垃圾值 `12296491368496`，而 `End=44` 是对的，说明描述符被踩）。
+
+**排查副作用提示**：`[BPWS] rsz=12622908882992` 这类"巨大 Size"是**判断
+`Element` 描述符被踩的强指纹**；正常 `Size` 只可能是 0/4/8/48 这类小值。
+
+### 八、诊断开关全景（本轮定稿，后续复用这张表）
+
+| env | 覆盖 | 量级/轮 | 用途 |
+|---|---|---|---|
+| （不设） | `[CHF]`、`[SCOPE] build`、`[SEM]`、`[MAP] PostKeyed`、`[SPL]`、`[RPLX]`、`[RMVF] del`、`[QN] step` | ~1e2 | **首选**，不影响时序 |
+| `QA_DIAG` | `[BK]`、`[SCN]`、`[INJ]`、`[PROM]`、`[ALOV]`、`[WB]`、`[AMN]`、`[EXP]` | ~1e3 | 结构定位 |
+| `QA_DIAG_BPW` | `[BPW]`、`[BPWB]` | ~1e2 | BackPush 是否作用于该图 |
+| `QA_DIAG_EES` | `[EES]`、`[PUT]`、`[EER]`、`[SEL]`、`[EEP]` | **~7.6e4** | 只在必要时短开 |
+| `QA_DIAG_REL` | `[REL] nonheap` | **~1.8e6** | 基本不要开 |
+| `QA_DIAG_PROM` | （预留） | — | — |
