@@ -629,7 +629,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		static int On = -1;
 		if (On < 0) {
 			char* E = nullptr; size_t L = 0;
-			_dupenv_s(&E, &L, "QA_DIAG");
+			_dupenv_s(&E, &L, "QA_DIAG_EES");
 			On = (E != nullptr) ? 1 : 0;
 			free(E);
 		}

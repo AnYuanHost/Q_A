@@ -135,7 +135,7 @@ def restart_daemon():
     return False
 
 
-def run_case(expr, steps=420):
+def run_case(expr, steps=int(_os.environ.get('S4_STEPS','420'))):
     clear_exchange()
     ok, pay = call('sandbox.task.post', {'name': 'CalculatorStart', 'count': 1})
     if not ok:

@@ -630,8 +630,11 @@ namespace Q_A {
 					}
 					catch (...) {}
 					if (QE < 8) {
-						SvcDiagF("[EXP] i=%u addr=%u qend=%u\n",
-							midI, ExpandNodeAddress[midI], QE);
+						static unsigned int s_ExpN = 0;
+						if (++s_ExpN <= 40) {
+							SvcDiagF("[EXP] i=%u addr=%u qend=%u\n",
+								midI, ExpandNodeAddress[midI], QE);
+						}
 					}
 				}
 				// Expand 失败哨兵：链构不出即跳过本轮——

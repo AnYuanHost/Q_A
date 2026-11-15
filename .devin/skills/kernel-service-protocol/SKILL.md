@@ -851,3 +851,53 @@ a=3 ante=2 ast=0x2 mi=...AllotPD  ami=...RecyclePD
    （`Solution.cpp:460 AP[midJ/2]` 或 `516/529/564/580` 的 `RemoveAddress` 回填）；
 3. **不要再用`[REL] nonheap`/`[SCN] cmp` 这类 O(nodes×turns) 探针**——
    先按第二节算量级。
+
+### 五、本轮新否证的假设 + 新确认的事实（期五十四续）
+
+**否证：机件图展开地址跳号。** 加 `[EXP] i=%u addr=%u qend=%u` 实测
+`i=0..4 → addr=1..5 qend=6`，**连续无跳号**；且 `[WB] node=1..5 ok=1`
+显示机件 5 节点均回写为 Success。机件图本身运转正常，
+`[PROM] a=3 ante=2` 是**正确的顺序依赖**（`addr=2` = `RecyclePD`）。
+根因不在机件图。
+
+**确认：`CalculatorStart` 部署的 28 个节点全部停在 `0x7`。**
+`[CHF] b0 snap` 逐节点快照（`BootstrapHealBuiltHit` 路径，**不受 QA_DIAG 门控**）：
+
+```
+[CHF] b0 snap a=13 f=0x2 mi=ServicePack        ← 链首
+[CHF] b0 snap a=14..38 f=0x7 mi=ServicePack/ServiceOrderItem/CopyElement/...
+[CHF] b0 snap a=39 f=0x7 mi=CalcPostKeyedTask  ← 投递节点也卡住
+[CHF] b0 snap a=40 f=0x7 mi=BootstrapSemRelease
+[CHF] b0 key=CalculatorStart post=6 snaps=28 insp=0
+```
+
+即：28 个节点部署后**没有一个推进到可执行链**，`CalcPostKeyedTask` 从未
+执行 —— 这才是"投递不发生"的真正位置（不是投递失败，是根本没走到投递）。
+
+**关键方法论：QA_DIAG 本身会改变时序。** 同一用例
+`S4_STEPS=1500`：关 DIAG 跑满 1500 步（三方案全 `[SCOPE] build` 成功：
+`CalculatorStart snap=28`、`CalcCompute snap=3`、`CalcIntAdd snap=3`）；
+开 DIAG 则在 step 20 超时。因为 `[EES] read/get`（每节点每轮 O(1)）
+单轮就 7.6 万行。**结论：诊断必须分级开关，`QA_DIAG` 只给低频指纹，
+热路径（EES 读写 / 元素释放 / 路由比较）各自独立开关。**
+
+本轮已分割的开关：
+
+| env | 覆盖 | 量级 |
+|---|---|---|
+| `QA_DIAG` | `[BK]/[SCOPE]/[RPL]/[SCN]/[RMVF]/[PROM]/[INJ]` 等低频 | ~1e3/轮 |
+| `QA_DIAG_EES` | `[EES] read/get/put`、`[PUT]`、`[EER]`、`[SEL]`、`[EEP]` | **~7.6e4/轮** |
+| `QA_DIAG_REL` | `[REL] nonheap` | **~1.8e6/轮** |
+
+**非门控的"免费"指纹**（`fprintf` 直写或 `BsSemLog`，不适合关）：
+`[CHF]`（链快照）、`[SCOPE] build`、`[SEM] acquire`、`[MAP] PostKeyed`、
+`[SPL]`、`[RPLX]`、`[RMVF] del`、`[QN] step`。**排查优先用这一批。**
+
+### 六、下一轮的确切起点
+`[CHF]` 的 28 节点 `f=0x7` 是入口。要回答的是：
+`SolutionReplace` 部署 `CalculatorStart` 时，把这 28 个节点的
+`AntecedentQuestionOrder` 写成了什么？若写成链内正确前驱，
+`BackPush` 应从链首顺序推进；实测链首 `a=13` 是 `0x2`（Tractable）
+却没推进后续，说明**链首执行后没有把后继从 `0x7` 提升**：
+查 `BackPushQuestionFlowMapFunction` 的 `PostQuestionOrder` 遍历，
+以及链首的 `PostQuestionOrder` 是否为空（空则后继永不被评估）。
