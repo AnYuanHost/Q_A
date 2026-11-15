@@ -5775,6 +5775,10 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		return M;
 	}
 
+	// Forward decl: defined further down; used by the per-node catchability
+	// re-check in the zombie reaper.
+	static bool CalcRouteFindKey(const std::string& Name, Element& KeyOut);
+
 	static unsigned int SandboxZombiePlaceholderReap(Element& Eng)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
@@ -5846,6 +5850,43 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 				auto It = Seen.find(I);
 				if (It == Seen.end()) { Seen[I] = Now; continue; }
 				if (Now - It->second < 2000ull) continue;
+				// Per-node catchability re-check. The chain-level guards above
+				// (DbgPendingRouteHit / DbgPendingDictHit) are sampled once per
+				// pass; under sibling contention the chain can look drained at
+				// that instant and the reap then buries a placeholder whose key
+				// IS still serviceable. It gets flipped to Processed without ever
+				// being captured or built -- the "posted ret=1, never built"
+				// jitter. Re-ask per node and leave live keys alone.
+				{
+					bool StillCatchable = false;
+					try {
+						std::string ZK = CalcStreamStr(
+							GetEleOrder(Node, QuestionNode_Struct::MapInformation));
+						if (!ZK.empty()) {
+							Element ZPostKey;
+							try { StillCatchable = CalcRouteFindKey(ZK, ZPostKey); }
+							catch (...) { StillCatchable = false; }
+							if (!StillCatchable) {
+								Element ZEnv, ZSpec;
+								Element& ZEES = GetEleOrder(Eng, KRSPDZ_EES);
+								Element ZU;
+								NewUIntElementFunction(EmptyElement, ZU);
+								GetUIntElement(ZU) = 8;
+								UIntNewElementOrderFunction(ZU, ZEnv);
+								GetEleOrder(ZEnv, 0) |= ZEES;
+								try { StillCatchable = DbgDictFindKey(ZEnv, ZK, ZPostKey, &ZSpec); }
+								catch (...) { StillCatchable = false; }
+								ZeroElementFunction(EmptyElement, GetEleOrder(ZEnv, 0));
+								ReleaseElementFunction(EmptyElement, ZEnv);
+								ReleaseElementFunction(EmptyElement, ZU);
+								ReleaseElementFunction(EmptyElement, ZPostKey);
+								ReleaseElementFunction(EmptyElement, ZSpec);
+							}
+						}
+					}
+					catch (...) { StillCatchable = false; }
+					if (StillCatchable) { Seen[I] = Now; continue; }
+				}
 				GetUIntElement(U) = QN_Processed | (St & ~0x7u);
 				SetQuestionNodeStateFunction(U, Node);
 				Seen.erase(It);
@@ -7983,6 +8024,15 @@ static bool CalcRouteFindKey(const std::string& Name, Element& KeyOut)
 
 
 // CalcPostKeyedTask {Engine, KeyStr} -> Bool
+// Post-slot ownership registry. Expansion reuses freed slots, so two sibling
+// posts can be handed the SAME address; the later one overwrites the earlier
+// placeholder and that task is never built even though it reported ret=1.
+// The pre-post chain walk cannot detect this (the chain is often not
+// walkable at that instant), so ownership is tracked here instead: a slot
+// still claimed by a DIFFERENT live key refuses the new post, and the
+// posting node retries next round instead of silently losing the task.
+static std::map<unsigned int, std::string> SvcPostSlotOwner;
+
 static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 {
 	SvcDiagF("[MAP] PostKeyed enter\n"); fflush(stderr);
@@ -7995,6 +8045,13 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 	if (NullElementSetTest(Eng, NullElementSet)) return true;
 	std::string Nm = CalcStreamStr(GetEleOrder(Domain, 1));
 	extern unsigned int PDZDiagLastAllotNode();
+	// Snapshot the poster ONCE. PDZLastActiveNode is a single global that
+	// every AllotPD dispatch overwrites; re-reading it after the
+	// BootstrapPostInspireQuestion round-trip can return a DIFFERENT node
+	// when sibling dispatches interleave. That mismatch wired the
+	// placeholder to the wrong predecessor, so the sibling task never had
+	// its ante satisfied and was never captured -- the multi-case jitter.
+	const unsigned int PosterAddr = PDZDiagLastAllotNode();
 	SvcDiagF("[MAP] PostKeyed dom=%u key=%s act=%u\n",
 		(unsigned int)GetEleOrderSize(Domain), Nm.c_str(), PDZDiagLastAllotNode());
 	if (Nm.empty()) return true;
@@ -8048,22 +8105,258 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 		GetEleOrder(PostDom, 2) &= Dup;
 		GetEleOrder(PostDom, 3) |= SpecPair;
 		NewUIntElementFunction(EmptyElement, Addr);
+		// Snapshot which key already owns each pending placeholder BEFORE the
+		// post. Expansion reuses freed slots, and SolutionReplace can hand back
+		// a stale Solution_AddNode[0], so a new post may land on a slot that is
+		// still owned by a sibling key. Post-hoc self-checks cannot see that
+		// (the clobber already happened), so capture the pre-state here.
+		std::map<unsigned int, std::string> PreOcc;
 		try {
+			using namespace QuestionFlowMap_Struct;
+			using namespace QuestionNode_Struct;
+			Element& PQM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			Element PAddr, PNext, PPair, PNode, PU;
+			NewUIntElementFunction(EmptyElement, PAddr);
+			NewUIntElementFunction(EmptyElement, PNext);
+			NewOrderedPairFunction(EmptyElement, PPair);
+			NewUIntElementFunction(EmptyElement, PU);
+			FirstPendingQuestionFlowMapFunction(PQM, PAddr);
+			unsigned int PreCap = 0x40000u, PreIter = 0;
+			while (GetUIntElement(PAddr) != UINT_MAX && PreIter++ < PreCap) {
+				unsigned int PA = GetUIntElement(PAddr);
+				GetEleOrder(PPair, 0) |= PAddr;
+				GetEleOrder(PPair, 1) |= PQM;
+				NextQuestionFlowMapAddressFunction(PPair, PNext);
+				ZeroElementFunction(EmptyElement, PNode);
+				try { ReadQuestionFlowMapFunction(PPair, PNode); } catch (...) {}
+				if (!NullElementSetTest(PNode, NullElementSet)) {
+					unsigned int PSt = 0;
+					try { PSt = GetUIntElement(GetEleOrder(PNode, MapActiveState)); }
+					catch (...) { PSt = 0; }
+					if ((PSt & 0x107) == 0x103) {
+						try {
+							PreOcc[PA] = CalcStreamStr(GetEleOrder(PNode, MapInformation));
+						}
+						catch (...) {}
+					}
+				}
+				ZeroElementFunction(EmptyElement, PNode);
+				ZeroElementFunction(EmptyElement, GetEleOrder(PPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(PPair, 1));
+				GetUIntElement(PAddr) = GetUIntElement(PNext);
+			}
+			ReleaseElementFunction(EmptyElement, PAddr);
+			ReleaseElementFunction(EmptyElement, PNext);
+			ReleaseElementFunction(EmptyElement, PPair);
+			ReleaseElementFunction(EmptyElement, PU);
+		}
+		catch (...) {}
+		// Always-on low-volume: show what already owns the pending chain
+		// before this post. If a sibling key posted moments ago is absent
+		// here, its placeholder was dropped before any capture scan ran,
+		// which is the "posted ret=1 but never built" fingerprint.
+		static int PostPendDiag = -1;
+		if (PostPendDiag < 0) {
+			char* PE = nullptr; size_t PL = 0;
+			_dupenv_s(&PE, &PL, "QA_DIAG_POST");
+			PostPendDiag = (PE != nullptr) ? 1 : 0;
+			if (PE) free(PE);
+		}
+		if (PostPendDiag) {
+			std::string PO;
+			for (auto& KV : PreOcc) {
+				PO += std::to_string(KV.first);
+				PO += ":";
+				PO += KV.second;
+				PO += " ";
+			}
+			fprintf(stderr, "[PEND] before=%s posting=%s", PO.c_str(), Nm.c_str());
+			fputc(10, stderr); fflush(stderr);
+		}
+		try {
+			// Serialize post + splice as one critical section. Three sibling
+			// CalcPostKeyedTask nodes are TraUntractable, so the allocator can
+			// dispatch them concurrently: without this, thread B expands a freed
+			// slot and overwrites A's placeholder in the window between A's
+			// BootstrapPostInspireQuestion return and A's splice -- A then
+			// reports ret=1 yet is never captured or built, which is exactly the
+			// "one of three siblings gets swallowed" multi-case jitter.
+			// QuestionFlowMapMutex is recursive and already held inside
+			// BootstrapPostInspireQuestionFunction, so nesting is safe.
+			std::lock_guard<std::recursive_mutex> PostLock(QuestionFlowMapMutex);
 			GetBoolElement(Range) =
 				BootstrapPostInspireQuestionFunction(PostDom, Addr);
 			unsigned int PostA = Addr.Size == sizeof(unsigned int) ?
 				GetUIntElement(Addr) : UINT_MAX;
+			// Slot-collision guard: SolutionReplace reports Solution_AddNode[0]
+			// as the placeholder address, but expansion reuses freed slots, so
+			// two sibling posts can be handed the SAME address. The earlier
+			// placeholder is then overwritten before its capture chain runs and
+			// that task is never built -- while still reporting ret=1. Compare
+			// against the pre-post ownership snapshot and refuse the post when
+			// the slot already belongs to a different key, so the posting node
+			// retries on the next round instead of silently losing the task.
+			if (GetBoolElement(Range) && PostA != UINT_MAX) {
+				auto PreIt = SvcPostSlotOwner.find(PostA);
+				// Stale-entry pruning: a registry entry only means something
+				// while that slot still holds a live placeholder of the recorded
+				// key. Once the sibling was captured (or its slot was cleared)
+				// the entry must go, otherwise a legitimately reused slot would
+				// be refused forever and the chain would deadlock.
+				if (PreIt != SvcPostSlotOwner.end() && PreIt->second != Nm) {
+					bool OwnerAlive = false;
+					try {
+						using namespace QuestionFlowMap_Struct;
+						using namespace QuestionNode_Struct;
+						Element OPair, ONode, OU;
+						NewOrderedPairFunction(EmptyElement, OPair);
+						NewUIntElementFunction(EmptyElement, OU);
+						GetUIntElement(OU) = PostA;
+						GetEleOrder(OPair, 0) |= OU;
+						GetEleOrder(OPair, 1) |= GetEleOrder(Eng, KRSPDZ_QuestionMap);
+						ReadQuestionFlowMapFunction(OPair, ONode);
+						if (!NullElementSetTest(ONode, NullElementSet)) {
+							unsigned int OS = 0;
+							try { OS = GetUIntElement(GetEleOrder(ONode, MapActiveState)); }
+							catch (...) { OS = 0; }
+							if ((OS & 0x107) == 0x103) {
+								try {
+									OwnerAlive = CalcStreamStr(
+										GetEleOrder(ONode, MapInformation)) == PreIt->second;
+								}
+								catch (...) { OwnerAlive = false; }
+							}
+						}
+						ZeroElementFunction(EmptyElement, GetEleOrder(OPair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(OPair, 1));
+						ReleaseElementFunction(EmptyElement, OPair);
+						ReleaseElementFunction(EmptyElement, OU);
+						ZeroElementFunction(EmptyElement, ONode);
+					}
+					catch (...) { OwnerAlive = false; }
+					if (!OwnerAlive) { SvcPostSlotOwner.erase(PostA); PreIt = SvcPostSlotOwner.end(); }
+				}
+				bool Clash = (PreIt != SvcPostSlotOwner.end() &&
+					PreIt->second != Nm);
+				if (!Clash) SvcPostSlotOwner[PostA] = Nm;
+				if (Clash) {
+					fprintf(stderr, "[POSTK] key=%s CLASH addr=%u heldby=%s",
+						Nm.c_str(), PostA, PreIt->second.c_str());
+					fputc(10, stderr); fflush(stderr);
+					GetBoolElement(Range) = false;
+				}
+			}
+			fprintf(stderr, "[POSTK] key=%s ret=%d addr=%u poster=%u",
+				Nm.c_str(), (int)GetBoolElement(Range), PostA, PosterAddr);
+			fputc(10, stderr); fflush(stderr);
+			// Post-state of the pending chain: tells whether THIS key's
+			// placeholder actually landed on it. A missing entry here while
+			// ret=1 is the decisive "delivered but unreachable" fingerprint.
+			if (PostPendDiag) {
+				std::string PO2;
+				try {
+					using namespace QuestionFlowMap_Struct;
+					using namespace QuestionNode_Struct;
+					Element& PQM2 = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+					Element A2, N2, P2, ND2;
+					NewUIntElementFunction(EmptyElement, A2);
+					NewUIntElementFunction(EmptyElement, N2);
+					NewOrderedPairFunction(EmptyElement, P2);
+					FirstPendingQuestionFlowMapFunction(PQM2, A2);
+					unsigned int C2 = 0, It2 = 0;
+					while (GetUIntElement(A2) != UINT_MAX && It2++ < 4096) {
+						GetEleOrder(P2, 0) |= A2;
+						GetEleOrder(P2, 1) |= PQM2;
+						NextQuestionFlowMapAddressFunction(P2, N2);
+						ZeroElementFunction(EmptyElement, ND2);
+						try { ReadQuestionFlowMapFunction(P2, ND2); } catch (...) {}
+						if (!NullElementSetTest(ND2, NullElementSet)) {
+							unsigned int S2 = 0;
+							try { S2 = GetUIntElement(GetEleOrder(ND2, MapActiveState)); }
+							catch (...) { S2 = 0; }
+							PO2 += std::to_string(GetUIntElement(A2));
+							PO2 += ":";
+							try { PO2 += CalcStreamStr(GetEleOrder(ND2, MapInformation)); }
+							catch (...) {}
+							PO2 += "@";
+							PO2 += std::to_string(S2 & 0x107);
+							PO2 += " ";
+						}
+						ZeroElementFunction(EmptyElement, ND2);
+						ZeroElementFunction(EmptyElement, GetEleOrder(P2, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(P2, 1));
+						GetUIntElement(A2) = GetUIntElement(N2);
+					}
+					ReleaseElementFunction(EmptyElement, A2);
+					ReleaseElementFunction(EmptyElement, N2);
+					ReleaseElementFunction(EmptyElement, P2);
+				}
+				catch (...) {}
+				fprintf(stderr, "[PEND] after=%s for=%s", PO2.c_str(), Nm.c_str());
+				fputc(10, stderr); fflush(stderr);
+			}
 			SvcDiagF("[MAP] PostKeyed post key=%s ret=%d addr=%u poster=%u\n",
-				Nm.c_str(), (int)GetBoolElement(Range), PostA, PDZDiagLastAllotNode());
+				Nm.c_str(), (int)GetBoolElement(Range), PostA, PosterAddr);
 			fflush(stderr);
+			// Post-delivery read-back: BootstrapPostInspireQuestionFunction reports
+			// Solution_AddNode[0] as the placeholder address, but SolutionReplace
+			// silently skips its own writes when the slot guard trips. A stale/
+			// clobbered slot then yields a valid-looking address that holds a
+			// DIFFERENT key (or nothing). Three sibling posts colliding on slot 0
+			// is exactly how CalcIntInit got swallowed and OperandA stayed garbage.
+			// Verify the node really is this key's Pending|Inspire placeholder;
+			// otherwise report failure so the posting node retries next round.
+			if (GetBoolElement(Range) && PostA != UINT_MAX) {
+				bool OkPlaceholder = false;
+				try {
+					using namespace QuestionFlowMap_Struct;
+					using namespace QuestionNode_Struct;
+					Element VPair, VNode;
+					NewOrderedPairFunction(EmptyElement, VPair);
+					Element& VQM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+					Element VU;
+					NewUIntElementFunction(EmptyElement, VU);
+					GetUIntElement(VU) = PostA;
+					GetEleOrder(VPair, 0) |= VU;
+					GetEleOrder(VPair, 1) |= VQM;
+					ReadQuestionFlowMapFunction(VPair, VNode);
+					if (!NullElementSetTest(VNode, NullElementSet)) {
+						unsigned int VSt = 0;
+						try { VSt = GetUIntElement(GetEleOrder(VNode, MapActiveState)); }
+						catch (...) { VSt = 0; }
+						bool VInsp = (VSt & 0x107) == 0x103;
+						bool VKey = false;
+						if (VInsp) {
+							try {
+								Element& VMI = GetEleOrder(VNode, MapInformation);
+								VKey = CalcStreamStr(VMI) == Nm;
+							}
+							catch (...) { VKey = false; }
+						}
+						OkPlaceholder = VInsp && VKey;
+					}
+					ZeroElementFunction(EmptyElement, GetEleOrder(VPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(VPair, 1));
+					ReleaseElementFunction(EmptyElement, VPair);
+					ReleaseElementFunction(EmptyElement, VU);
+					ZeroElementFunction(EmptyElement, VNode);
+				}
+				catch (...) { OkPlaceholder = false; }
+				if (!OkPlaceholder) {
+					fprintf(stderr, "[POSTK] key=%s BAD addr=%u poster=%u -- revert",
+						Nm.c_str(), PostA, PosterAddr);
+					fputc(10, stderr); fflush(stderr);
+					GetBoolElement(Range) = false;
+				}
+			}
 			if (GetBoolElement(Range)) {
 				extern void BsDbgScopeNoteKeyedPost(const std::string&, unsigned int, unsigned int);
-				try { BsDbgScopeNoteKeyedPost(Nm, PostA, PDZDiagLastAllotNode()); }
+				try { BsDbgScopeNoteKeyedPost(Nm, PostA, PosterAddr); }
 				catch (...) {}
 				// 串行门控：占位接入"投递者→后继"之间——后继 ante 改指占位，
 				// Replace 摘除占位时自动重接到子图 P 边界（等子图全解）。
 				extern bool BsSplicePosterPlaceholderGuarded(Element&, unsigned int, unsigned int);
-				try { BsSplicePosterPlaceholderGuarded(Eng, PDZDiagLastAllotNode(), PostA); }
+				try { BsSplicePosterPlaceholderGuarded(Eng, PosterAddr, PostA); }
 				catch (...) {}
 			}
 		}
