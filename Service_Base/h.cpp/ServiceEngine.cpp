@@ -7762,6 +7762,42 @@ static bool CalcParseExprFn(Element& Domain, Element& Range)
 }
 Map CalcParseExpr(&ElementOrderSet, &ElementOrderSet, CalcParseExprFn);
 
+// CalcRouteFindKey: resolve a task key against the DbgRoutes table.
+// DbgRoutes[i] = { nameBytes, SLM, flags } for i >= 1 (slot 0 is DbgLoop).
+// Matching is byte-equality on the trailing-NUL-trimmed name. On hit the
+// caller gets a freshly built bytes element holding exactly the registered
+// name (no NUL), which is what a posted placeholder MI must equal for the
+// catch chain to pair it.
+static bool CalcRouteFindKey(const std::string& Name, Element& KeyOut)
+{
+	if (gDbgRoutesEl == nullptr) return false;
+	if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
+	unsigned int RN = GetEleOrderSize(*gDbgRoutesEl);
+	for (unsigned int R = 1; R < RN; R++) {
+		Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+		if (!ElementOrderSetTest(RE, ElementOrderSet)) continue;
+		if (GetEleOrderSize(RE) < 1) continue;
+		Element& NmE = GetEleOrder(RE, 0);
+		if (NmE.KeySpace == nullptr || NmE.Size == 0) continue;
+		std::string N(NmE.KeySpace, NmE.Size);
+		while (!N.empty() && N.back() == 0) N.pop_back();
+		if (N != Name) continue;
+		// Deliver the registered name bytes VERBATIM, trailing NUL included.
+		// The catch chain pairs a posted placeholder MI with the route-name
+		// element via ElementEqual (byte-for-byte) and the registered name
+		// normally carries a trailing NUL: trimming it here makes every
+		// capture miss and the poster re-fires forever ([CHF] a=0 loop).
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = NmE.Size;
+		ResizeElementFunction(U, KeyOut);
+		ReleaseElementFunction(EmptyElement, U);
+		memcpy_s(KeyOut.KeySpace, KeyOut.Size, NmE.KeySpace, NmE.Size);
+		return true;
+	}
+	return false;
+}
+
 // CalcPostKeyedTask {Engine, KeyStr} -> Bool
 static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 {
@@ -7791,6 +7827,30 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 	bool Hit = false;
 	try { Hit = DbgDictFindKey(Env, Nm, PostKey, &SpecPair); }
 	catch (...) { Hit = false; }
+	// Route fallback: keys registered via sandbox.task.register(stem) live only
+	// in the DbgRoutes table, never in the BSDM solution dictionary -- a dict
+	// miss does not mean "key absent". Match the name against DbgRoutes and
+	// deliver the raw name MI so DbgCatchKeyedPending can capture it.
+	if (!Hit) {
+		try { Hit = CalcRouteFindKey(Nm, PostKey); }
+		catch (...) { Hit = false; }
+		// route hits carry no first-graph spec template: clear SpecPair so
+		// PostDom[3] gets an explicit empty rather than an uninitialized one.
+		ZeroElementFunction(EmptyElement, SpecPair);
+		SvcDiagF("[MAP] PostKeyed key=%s route-hit=%d\n", Nm.c_str(), (int)Hit);
+		fflush(stderr);
+	}
+	if (!Hit) {
+		// S5 missing-service-must-fail: neither dict nor route carries this
+		// key. Return false so the node reverts to Tractable and retries --
+		// the chain parks at the delivery point instead of silently stepping
+		// past a service it could not reach.
+		SvcDiagF("[MAP] PostKeyed key=%s MISS -> stall\n", Nm.c_str());
+		fflush(stderr);
+		ZeroElementFunction(EmptyElement, GetEleOrder(Env, 0));
+		ReleaseElementFunction(EmptyElement, Env);
+		return false;
+	}
 	SvcDiagF("[MAP] PostKeyed key=%s hit=%d\n", Nm.c_str(), (int)Hit);
 	if (Hit) {
 		NewUIntElementFunction(EmptyElement, U);
