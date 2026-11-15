@@ -775,3 +775,52 @@ pend 0/0             addr=0      ← 再次异常
 往这些 `.cpp` 里插 `fprintf` 时**不要在 Python 里用 `\n` 拼字符串** ——
 heredoc 会把它变成真实换行导致 MSVC `C2001`。可靠写法是
 `fputc(10, stderr);` 单独换行，或用 `chr(92)+'n'` 构造字面量。
+
+## 期五十四：日志洪泛把回归拖死 + 机件图出现 mi 空的幽灵节点（2026-11-15）
+
+### 一、`step-fail@20/340` 不是逻辑卡死，是日志洪泛
+`QA_DIAG=1` 下 `SafeReleaseEle`（`QuestionNode_Base.cpp:94`）对**每一个**
+非堆视图元素打 `[REL] nonheap ks=.. sz=..`。单轮 420 步回归产出：
+
+```
+daemon_err.log: 2175865 行 / 89 MB   ← 步进被 stderr 同步写拖到超时
+[REL] nonheap 1787869 次，其中 sz=4 占 17794（UInt 元素，全是正常视图）
+```
+
+`sz=4/32/144` 全是 EES 借址视图，`HeapValidate` 判非堆块起点是**预期行为**，
+不是腐化。该探针从"遗留坏槽指纹"退化成了纯噪音。
+
+**修复**：改 `QA_DIAG_REL` 单独开关，默认静默。同一用例
+`2175865 -> 1785 行`（1000 倍），`step-fail` 消失，回归恢复 `no-result` 稳定态。
+`tools/s4_regress_isolated.py` 同步改为默认不注入 `QA_DIAG`，需 `S4_DIAG=1`。
+
+**教训**：热路径探针必须先算量级。`[REL]` 挂在每个元素释放上，
+`[SCN] cmp` 挂在每次路由比较上，都是 O(节点×圈数) 的。开 QA_DIAG 前
+先问"这条每步会跑多少次"。
+
+### 二、`[PROM] blk` 补 `ami=` 后定位到幽灵节点
+`[PROM] blk` 原来只打被阻节点自身（`mi=`），无法区分「在等真前驱」还是
+「前驱地址已被复用成别的链节点」。补 `ami=`（前驱的 MI）与 `qend=`（图 End）
+后一次看清：
+
+```
+qend=6（机件图）
+  a=3 ante=2 ast=0x2 mi=KRSPollingDrivenZeroAllotPD   ami=KRSPollingDrivenZeroRecyclePD
+  a=4 ante=3 ast=0x7 mi=KRSPollingDrivenZeroPushBack  ami=KRSPollingDrivenZeroAllotPD
+  a=5 ante=4 ast=0x7 mi=KRSPollingDrivenZeroRecycle   ami=KRSPollingDrivenZeroPushBack
+  a=0 ante=5 ast=0x7 mi=                              ami=KRSPollingDrivenZeroRecycle  ★
+```
+
+`qend=6` 说明这是机件图（业务图 `bend` 是 10/41/44）。`a=0` 在机件图里
+**有状态 0x7 却没有 MI** —— 机件图节点是固定编排的，不该有这种成员。
+
+`a=0 ante=5` 让它挂到 `KRSPollingDrivenZeroRecycle` 后面等；而该链的
+晋升是顺序推进的（3→4→5），`a=0` 等的是链尾，链走完 `a=0` 也不会满足，
+于是每一轮 `BackPush` 都在它身上 `break`，**机件图迁移循环被永久堵死**。
+
+### 三、下一步（未完成）
+幽灵节点的 `Size`/`KeySpace` 非空但内容全零，`NullElementSetTest`
+（`Size==0 && KeySpace==nullptr`）判它**非空**，所以逃过所有空槽检查。
+需要确认：`RemoveNode` 释放槽后 `ZeroElementFunction` 只清 `Size/KeySpace`
+两个字段，若槽本身已被当作 `Element` 写回（`PutQuestionFlowMapFunction`）
+就可能留下全零缓冲。查 `[CHL] head-heal` 与 `[SPL]` 对同槽的写回序列。

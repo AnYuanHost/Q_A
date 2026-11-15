@@ -2402,6 +2402,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						s_PromBlk++;
 						if (s_PromBlk <= 128 || (s_PromBlk % 4096) == 0) {
 							char BMI[48] = { 0 };
+							char AMI[48] = { 0 };
 							try {
 								Element& BM = GetEleOrder(*UntractableEle, MapInformation);
 								if (BM.KeySpace != nullptr && BM.Size > 0) {
@@ -2410,8 +2411,18 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 								}
 							}
 							catch (...) {}
-							fprintf(stderr, "[PROM] blk a=%u ante=%u ast=0x%X mi=%s\n",
-								UntractableAddress, TractableAddress, AntState, BMI);
+							// 前驱自身身份：区分「等真前驱」与「前驱地址被复用成
+							// 别的链的节点」（后者是地址复用踩踏的指纹）。
+							try {
+								Element& AM = GetEleOrder(AntNode, MapInformation);
+								if (AM.KeySpace != nullptr && AM.Size > 0) {
+									unsigned int AL = AM.Size - 1 < 47 ? AM.Size - 1 : 47;
+									memcpy(AMI, AM.KeySpace, AL);
+								}
+							}
+							catch (...) {}
+							fprintf(stderr, "[PROM] blk a=%u ante=%u ast=0x%X mi=%s ami=%s qend=%u\n",
+								UntractableAddress, TractableAddress, AntState, BMI, AMI, QFMEnd);
 							fflush(stderr);
 						}
 					}
