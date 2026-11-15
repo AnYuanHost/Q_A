@@ -554,3 +554,61 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
   - **不要**在合并请求内补跑请求循环的 rescue 序列（会破坏在飞状态）。
 - 实测：159-163ms（四步序列 ~290ms）；连跑 5 次稳定；插件侧遇旧内核
   `unknown_op` 自动回退四步序列。
+
+---
+
+## 期五十：S4 投递—捕获契约的引擎侧打通与机制边界（2026-11-15）
+
+### 症状
+主库方案按名内联调用服务库方案（`CalcResultForm` 节点直接长在算子图里），
+双向依赖；改成任务键投递后，`CalcIntAdd` 的投递日志恒为 `hit=0`，链路
+静默断在投递点，日志里没有任何错误。
+
+### 定位手法
+1. `grep "\[MAP\] PostKeyed key=" <daemon_err.log>` —— 看 hit / route-hit / MISS。
+2. `[MAT] name=<方案>` —— 判定该方案来自归档还是 `.lan` 编译。
+3. `[SCOPE] build key=<方案> nodes=[a,b)` —— **a==b 表示该方案构建后没有
+   新增任何节点**，是"被投递的子方案没真正部署"的决定性指纹。
+4. `[CVM] p i=<索引> nm=<参数> st=<态> bsz=<字节数> b=<内容>` —— 判定
+   Common 常量是否物化；`bsz=0` + `b=` 为空 = 该参数值是空的。
+5. 对照法：同一 daemon 内分别跑"正常入口方案"和"被投递的子方案"，比
+   `[SCOPE] nodes` 区间。
+
+### 根因
+1. **`CalcPostKeyedTask` 只查 BSDM 解法字典**，而 `sandbox.task.register(stem)`
+   注册的键只落在 `DbgRoutes` 路由表 —— 字典必然 miss，键投不出去。
+2. `DbgRoutes` 属 `Service_Base`，`BootstrapPostInspireQuestion` 在
+   `Bootstrap_Base`，**跨 DLL 看不到该表**；把路由 SLM `DeepCopy` 进
+   Bootstrap 会 AV（既有 RAP/OPAV 证据），所以不能靠 Bootstrap 侧回退。
+3. **`[SCOPE] nodes=[a,a)` 空区间**：经 `CalcPostKeyedTask`/`CalcPostKeyedIf`
+   捕获后部署的子方案，节点没有真正进入运行图 —— 这是引擎层捕获部署的
+   边界，尚未修复。表现是子方案的映射（`PostKeyed enter`）被调用，但其
+   内部工作节点从不执行。
+
+### 修复（已落地、已验证的部分）
+- `ServiceEngine.cpp` 新增 `CalcRouteFindKey(const std::string&, Element&)`：
+  按名在 `DbgRoutes` 中查找，命中即交付**注册名原始字节（含结尾 NUL）**。
+  截断 NUL 会让捕获链的 `ElementEqual` 逐字节比对全部失配，海报无限重投
+  （`[CHF] post key=... a=0` 循环实证）。
+- `CalcPostKeyedTaskFn` 字典 miss 后回退路由；两者皆 miss 时 `return false`
+  让节点回退 Tractable 重试（S5 缺失即失败语义）。
+- 新增 `CalcPostKeyedIf {Engine, BoolCond, KeyStr}`：条件式键投递，复用
+  `CalcPostKeyedTaskFn`，让 `CalcIntDiv`/`CalcIntMod` 的分支投递也能走
+  路由键（它们原用 `BootstrapPostIf`，那条路无路由回退）。
+- `GetEleOrderSize` 返回**元素个数**（不是字节数）——用它算路由表长度时
+  不要再 `/ sizeof(Element)`，否则漏掉绝大部分槽位（首次实现即踩此坑，
+  表现为 route-hit=0）。
+
+### 验证
+- `[MAP] PostKeyed key=CalcIntInit route-hit=1` / `hit=1` 全部命中；
+  `CalculatorStart → CalcIntInit/CalcIntInitB/CalcCompute` 与
+  `CalcIntAdd → CalcResultForm` 的键投递在开发树和 W4.70 包内都出现。
+- 状态词：投递映射节点作为**链中节点**必须写 `Untractable`（迁移到
+  Pending 链后仍会被展开派发）；写 `TraUntractable` 反而不派发——与
+  `CalcCompute`（首节点 `Tractable`）的写法不可混用。
+
+### 残留与风险
+- `[SCOPE] nodes=[a,a)` 空区间问题未解：被投递的子方案图不部署，导致
+  端到端结果仍取不到。已确认不是脚本写法问题（多种状态词组合均复现）。
+- `.pi` 的 `Common` 常量若在沙盒侧是旧文件，会静默解析成空值
+  （`bsz=0`）——**改完 `.pi` 必须同步到沙盒副本**，否则白排查。
