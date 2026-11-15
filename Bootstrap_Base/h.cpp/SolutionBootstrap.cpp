@@ -3336,6 +3336,7 @@ namespace Q_A {
 	case 0xC0000: return "Form_KRS";
 	case 0xD0000: return "MathInit_KRS";
 	case 0xE0000: return "Calc_KRS";
+	case 0x340000: return "Calc_Service_KRS";
 		}
 		return nullptr;
 	}
@@ -3628,7 +3629,7 @@ namespace Q_A {
 			return false;
 		};
 		const bool WideSlotScan = (OffU == 0x2A0000u || OffU == 0xC0000u ||
-			OffU == 0xD0000u || OffU == 0xE0000u);
+			OffU == 0xD0000u || OffU == 0xE0000u || OffU == 0x340000u);
 		const unsigned int SlotBegin = WideSlotScan ? 40u : 41u;
 		const unsigned int SlotEnd = WideSlotScan ? 1023u : 44u;
 		for (unsigned int Slot = SlotBegin; Slot <= SlotEnd; Slot++) {
