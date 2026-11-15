@@ -5179,6 +5179,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
 		Element& AddressCreater = GetEleOrder(Domain, DomainSize - 1 - FlagCount);
 		Element& CatchResult = GetEleOrder(Domain, 0);
+		// The address allocator is bound once, at inspire.start, to the QFM that
+		// existed then. On a re-armed engine that stored QFM can be a different
+		// object from the live one, so ExpandQuestionFlowMap bumps the wrong map:
+		// the requested addresses never land in QuestionFlowMap and
+		// SolutionReplace drops every new node on its Addr >= QFEnd guard, leaving
+		// the built solution with an undeployed graph (nodes=[a,a)).
+		// Rebind before each build so allocation and replacement share one map.
+		try {
+			using namespace AddressCreaterManager_Struct;
+			Element& ACMQ = GetEleOrder(AddressCreater, ACM_QuestionFlowMap);
+			if (ACMQ.KeySpace != QuestionFlowMap.KeySpace) {
+				SvcDiagF("[ACM] rebind old=%p new=%p%c", (void*)ACMQ.KeySpace,
+					(void*)QuestionFlowMap.KeySpace, 10);
+				fflush(stderr);
+				ACMQ |= QuestionFlowMap;
+			}
+		}
+		catch (...) {}
 		SvcDiagF("[BKA] s6 engsz=%u qfmsz=%u slmsz=%u eesz=%u crsz=%u\n",
 			GetEleOrderSize(Engine), GetEleOrderSize(QuestionFlowMap),
 			GetEleOrderSize(SolutionManager), GetEleOrderSize(EES),

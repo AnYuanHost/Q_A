@@ -612,3 +612,57 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
   端到端结果仍取不到。已确认不是脚本写法问题（多种状态词组合均复现）。
 - `.pi` 的 `Common` 常量若在沙盒侧是旧文件，会静默解析成空值
   （`bsz=0`）——**改完 `.pi` 必须同步到沙盒副本**，否则白排查。
+
+---
+
+## 期五十一：子方案图不部署的逐层定位（2026-11-15）
+
+### 症状
+`[SCOPE] build key=<方案> nodes=[a,a)` —— 经 `CalcPostKeyedTask` 该键捕获后
+构建的子方案，区间恒空；其内部工作节点从不执行，端到端拿不到结果。
+父方案（首个构建的）一切正常。
+
+### 定位手法（按顺序，每步都有确证日志）
+1. **先排除"SLM 后置图为空"**：`ws.sol.compile` 返回的 `secondNodes` 是编译期
+   后置图节点数。`CalcIntAdd`=3、`CalcCompute`=3、`CalculatorStart`=30 ——
+   都不为 0，所以不是 SLM 的问题。
+2. **看地址申请量**：`[ASKN] first=<前置图> second=<后置图>` 与
+   `[ASK] secEnd=<End> addrs=<实际申请数>`。两者应恒等。
+   本例曾出现 `first=1 second=2` —— 查明是**沙盒里的 `.lan` 是裁剪版**
+   （缺 `BootstrapSemRelease`），同步仓库正本后恢复 `second=3`。
+3. **看 Expand 实际作用在哪个 QFM**：在
+   `AddressCreater.cpp` 的 `ExpandQuestionFlowMapFunction` 调用后打
+   `ACMQ.KeySpace`；在 `Solution.cpp` 的 `SolutionReplace` 入口打
+   `GetEleOrder(Range, QFM_Parameter).KeySpace`。**两者必须相同**。
+   不相同 = 地址扩到了别的图上，`SolutionReplace` 的 `Addr >= QFEnd`
+   守卫会把新节点全部丢掉。
+4. **看替换是否执行**：`[RPLX] st=<n> rmv=<n> add=<n>`。`add` 是真正要加
+   的节点数；`[RPLS] s=1 ... san=<A> spn=<P> apb=<n>` 里 `san/spn` 是
+   A/P 两侧实际链接数。
+5. **看节点是否派发**：`[ALOV] a=<addr> ok=1 st=0x<state> nx=<next> mi=<map>`
+   记录分配到 PD 管理器的节点；`[FIN] ... nst=<state>` 记录结束态。
+   状态码：`QN_Tractable=2`、`QN_Pending=3`、`QN_Untractable=4`、
+   `QN_Wait=5`、`QN_TraUntractable=7`。
+   本章 `nst=5`（Wait）= 该节点进等待，从未真正调用映射函数。
+
+### 根因（已确证的部分）
+- `SolutionReplace` 在入口读 `QFEnd`，随后对 `Solution_AddNode` 的每个地址
+  做 `Addr >= QFEnd` 跳过。地址本应由 `ExpandQuestionFlowMapFunction`
+  在同一 QFM 上 `End++` 分配，两者天然一致；一旦 AddressCreater 绑定的
+  QFM 与 SolutionReplace 的 QFM 是**两个对象**，就会整批丢弃。
+- 已在 `BootstrapBuildKeyedSolutionFunction` 里加防御：每次构建前把
+  `AddressCreater.ACM_QuestionFlowMap` 与当前 `QuestionFlowMap` 比对，
+  不同则重绑（`[ACM] rebind` 指纹）。实测多数运行两者本就一致
+  （`[ACMK] acm==qfm`），故该防属于兜底而非主因。
+- **空槽复用会让 `nodes=[a,a)` 成为正常现象**：`ExpandQuestionFlowMap`
+  在 `LazyNumber>0` 时优先复用回收槽（地址可能是 1/3/5 而非 End 递增），
+  此时 `QFM_End` 不变、`[SCOPE]` 区间为空**但节点确实写进了图**。
+  判定"是否真部署"要看 `[RPLX] add=` 与 `[ALOV]`，**不能只看 `[SCOPE]` 区间**。
+
+### 残留
+- `CalcPostKeyedTask` 作为**链中节点**时反复出现
+  `[ALOV] a=<x> nx=UINT_MAX` 82+ 次 + `nst=5`，即反复分配到 PD 又立刻
+  进 Wait，映射函数未被调用（`[MAP] PostKeyed enter` 计数为 0）。这是
+  节点派发/前置满足层面的问题，未定位到最终根因。
+- 状态词差异（`Untractable` vs `TraUntractable`）在此场景下**不改变结果**，
+  两者都复现同一现象，故不能靠改状态词绕过。
