@@ -5505,7 +5505,18 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 	//   dicthit/routehit（挂起命中）/ inflight（在飞 PD）/ waitN（孤儿待回收）
 	// 业务图停滞 dump：四链全空但 Untractable 非空、PD 池已清、无在飞
 	// —— 此时没有任何节点可被推进，必须看清哪一条前驱链断了。
-	static void SandboxBizDump(Element& Eng, unsigned int Step)
+	static void SandboxBizDumpInner(Element& Eng, unsigned int Step);
+	// SEH shell: the dump walks every slot page and a stale/empty slot
+	// makes a getter deref a null KeySpace ([GV] av=addr=0x0
+	// SandboxBizDump+0x1f9). Diagnostics must never break the step.
+	__declspec(noinline) static void SandboxBizDump(Element& Eng, unsigned int Step)
+	{
+		__try { SandboxBizDumpInner(Eng, Step); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[BIZ] av step=%u", Step); fputc(10, stderr); fflush(stderr);
+		}
+	}
+	static void SandboxBizDumpInner(Element& Eng, unsigned int Step)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionFlowMap_Struct;
@@ -5524,6 +5535,7 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 				if (Pg >= GetEleOrderSize(Order)) break;
 				Element& Page = GetEleOrder(Order, Pg);
 				if (!ElementOrderSetTest(Page, ElementOrderSet) ||
+					Page.KeySpace == nullptr ||
 					I % PS >= GetEleOrderSize(Page)) continue;
 				Element& Node = GetEleOrder(Page, I % PS);
 				unsigned int St = 0;
