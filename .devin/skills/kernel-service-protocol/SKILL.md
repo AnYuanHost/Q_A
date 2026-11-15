@@ -1700,3 +1700,34 @@ Pending 链头已清空，链尾却仍指向节点 6。**整条链不可遍历**
 用例。剩余失败值多为 `0x72xxxxxx`（结构字节），说明**仍有参数侧读到
 结构而非值** —— 下一步应把审计脚本扩展到 `String` 类型同名冲突，以及
 检查 `CalcResultForm` 一类下游方案对同一 SI 的声明。
+
+### 期六十四补充：String 名审计的边界（重要）
+把审计脚本从 SuperIndex 扩展到 String 名后，`--str` 一开就报 **88 个
+混合声明**，绝大多数是**设计如此**：同一个字面名在不同方案里角色不同，
+例如 `BCR` 在 `BootstrapInspireInitialize` 是 Login 参数、在
+`MathXxx` 系列里是 Login、在 `BootstrapInspireCleanupA` / `DbgInspireLoop`
+里是 Common 常量。
+
+**结论：String 名混合不能当硬判据**，只能 `--str` 手工看。默认只跑
+SuperIndex 类型一致性（当前 0 冲突），这才是可行动的信号。
+
+第三处真实错配（本轮修掉）：
+```
+CalcResultForm.pi: OperandResult String OperandResult Unlimited Common
+其余 8 个写入方（CalcIntAdd/Sub/Mul/Div/DivBody/Mod/ModBody/Empty）
+全部是 Login
+```
+读取方用 Common 就会从 EES 读到该位置的结构字节而非结果值 —— 正是
+「结果表单拿到 `0x72xxxxxx`」的来源。
+
+### 三处同型错配的完整清单（已全部修复）
+| 位置 | 变量 | 错 | 对 |
+|---|---|---|---|
+| CalcIntInit / CalcIntInitB | InitSource | Common | Login |
+| CalcCompute | AInS / BInS / OpInS | Common | Login |
+| MathUIntInit / MathUIntInitB | InitSource / InitSourceB | Common | Login |
+| CalcResultForm | OperandResult | Common | Login |
+
+规律：**凡是「写入方在哪、读取方在哪」跨越两个方案的参数槽，读取方必须
+与写入方同为 Login**。Common 只适合「键=值」的常量（如 `Engine`、
+`BSDM`、`TagStrC` 这类在 `.pi` 里直接给出字面值的项）。
