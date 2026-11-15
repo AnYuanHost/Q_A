@@ -8002,7 +8002,10 @@ Map UIntFromStream(&ElementOrderSet, &UIntSet, UIntFromStreamFn);
 static bool IntFromStreamFn(Element& Domain, Element& Range)
 {
 	std::string S = CalcStreamStr(GetEleOrder(Domain, 0));
-	long long V = _strtoi64(S.c_str(), nullptr, 10);
+	// IntSet requires Size == sizeof(int); Math's GetIntElement is
+	// (*(int*)KeySpace). Writing a long long (8B) made every value fail
+	// IntSetTest, so downstream TwoIntAdd consumed garbage.
+	int V = (int)_strtoi64(S.c_str(), nullptr, 10);
 	DbgMakeBytesE((const char*)&V, sizeof(V), Range);
 	return true;
 }
