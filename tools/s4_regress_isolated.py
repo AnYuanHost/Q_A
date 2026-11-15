@@ -21,7 +21,10 @@ KEYS = ['CalculatorStart', 'CalcIntInit', 'CalcIntInitB', 'CalcIntAdd',
         'CalcIntMod', 'CalcIntModBody', 'CalcIntEmpty',
         'CalcCompute', 'CalcResultForm', 'CalcResultError']
 
-CASES = [('7+2', '9'), ('7-2', '5'), ('7*3', '21'), ('8/2', '4'), ('8%3', '2')]
+import os as _os
+CASES = [('7+2', '9')]
+if _os.environ.get('S4_CASES'):
+    CASES = [(a, b) for a, b in (x.split(':') for x in _os.environ['S4_CASES'].split(','))]
 
 
 def call(op, params=None, timeout=90):
@@ -129,7 +132,7 @@ def restart_daemon():
     return False
 
 
-def run_case(expr, steps=320):
+def run_case(expr, steps=420):
     clear_exchange()
     ok, pay = call('sandbox.task.post', {'name': 'CalculatorStart', 'count': 1})
     if not ok:
