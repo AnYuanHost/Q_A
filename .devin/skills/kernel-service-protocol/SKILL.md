@@ -1536,3 +1536,66 @@ Polling 侧：QuestionFlowSlotReserveHookSet(Fn)
 ### 残留
 打包环境 4/5（`6*4` 无结果），形态已不同于此前。下一轮按上表继续
 对齐时间线即可。
+
+## 期六十二：打包环境专项排查——两个直觉性修复都被实证否定（2026-11-16）
+
+### 当前基线（本轮末）
+开发树 5 用例连跑 **5/5、5/5、5/5**；打包环境 **5/5、5/5、3/5、4/5**。
+
+### 先修工具：打包环境失败现场归档
+`tools/s4_regress_pkg.py` 原本**没有** `_archive_logs`，所以打包失败时
+`logs/` 是空的，根本无从定位。补上后（同 isolated 版：先 `taskkill`
+再拷 `daemon_err/out/crash.log` + `forms/receipts` 到
+`logs/pkg-fail-<case>/`）才拿到本案证据。
+
+**注意**：`git revert` 会把同提交里的工具改动一起回退。本轮
+`git revert 8877956` 就顺手删掉了 pkg 的归档函数，必须单独补回。
+
+### 打包环境与开发树的唯一数据差异
+```
+Calc_Service_KRS: dev=85 文件  pkg=131 文件（多 45 个 3408010~3408054 归档对象）
+```
+用开发树版本替换包内目录后测试，**改善不明显**（4/5），说明这批多出
+的归档对象不是主因。已还原包内原状（备份在 `.prew61`）。
+
+### 两个被实证否定的修复（不要再试）
+| 尝试 | 做法 | 实测 |
+|---|---|---|
+| **槽保留加 TTL 宽限** | 登记值加 tick，`SvcPostSlotReserve` 与撞槽守卫都改成「窗口内看不见就当作尚未可见」 | 开发树从 5/5 退化到 **3/5**，已 revert |
+| **投递期间禁用空洞复用** | 新增 `QuestionFlowNoHoleReuseSet`，post 期间 `ExpandQFMImpl` 跳过空洞扫描强制扩尾 | 开发树 **3/5**，已 revert |
+
+**共同的错误假设**：以为「多次投递共用 `addr=0`」是 bug。实测
+**共用槽 0 是正常现象** —— 占位被捕获后立即回收，槽 0 反复复用。
+强行阻止复用反而让 QFM 单调增长、捕获链需要扫更多槽，时序更差。
+
+**教训：看到「同一地址反复出现」要先确认它是缺陷还是设计意图，
+再动手。** 这个判断浪费了两轮。
+
+### 现有的可靠判读链（本轮验证有效）
+```
+[POSTK] key=.. ret=1 addr=.. poster=..     投递结果
+[CATCH] skip a=.. raw=0x.. key=..          扫描跳过（raw 说明原因）
+[CATCH] reap a=.. ok=..                    摘除泄漏占位
+[SEM] acquire key=.. / release key=..      信号量配对
+[SCOPE] build key=..                       真正进入构建
+```
+
+打包失败现场（`logs/pkg-fail-8%3`）：
+```
+builds: CalculatorStart CalcIntInit CalcIntInitB   ← 停在第二级
+POSTK : CalcIntInit addr=0, CalcIntInitB addr=0, CalcCompute addr=0
+SEM  : acquire CalcIntInit/CalcIntInitB 均正常 release
+       CalcCompute 只有 POSTK，没有 acquire
+```
+即：`CalcCompute` **投递成功、占位在链上，但捕获链没认领它**，
+而 `[CATCH]` 连一行都没有 —— 说明扫描根本没遍历到那个地址，
+不是被跳过。
+
+### 下一轮方向（已排除的方向不再走）
+- 不要再改槽复用策略（两次实证否定）。
+- 不要指望 TTL/宽限类时序微调（实证负收益）。
+- 应查：`CalcCompute` 的占位地址是否真在 `PendingF..PendingE` 链上。
+  因为 `[CATCH]` 一行都没有，优先怀疑**占位进了链但链头/链指针
+  指向了别处**（`OrderAdd` 写入的 `PendingE` 与扫描的 `PendingF`
+  不一致），而非扫描逻辑。可用 `SetQuestionNodeStateFunction` 之后
+  立刻读 `PendingF/PendingE` 对比该地址验证。
