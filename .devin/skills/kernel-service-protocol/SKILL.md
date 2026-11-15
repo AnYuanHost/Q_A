@@ -1599,3 +1599,54 @@ SEM  : acquire CalcIntInit/CalcIntInitB 均正常 release
   指向了别处**（`OrderAdd` 写入的 `PendingE` 与扫描的 `PendingF`
   不一致），而非扫描逻辑。可用 `SetQuestionNodeStateFunction` 之后
   立刻读 `PendingF/PendingE` 对比该地址验证。
+
+## 期六十三：补齐脚本投递的重臂 + Common/Login 类型错配（2026-11-16）
+
+### 基线
+开发树 5/5、5/5、5/5；打包环境 5/5、4/5、4/5（此前 3/5~5/5 乱跳）。
+
+### 根因一：脚本内投递缺重臂，占位静静躺在链上没人扫
+`tools/svc.py` 的 `task.post` 在投递前**无条件** `SvcRearmDeployFresh`
+重部署一个捕获实例；而脚本内的 `CalcPostKeyedTask` **从来没有这一步**。
+
+于是上一代捕获链排空后，脚本投递的占位就躺在 Pending 链上无人扫描：
+```
+[POSTK] key=CalcCompute ret=1 addr=0     ← 投递成功
+（[CATCH] 一行都没有）                    ← 扫描根本没跑
+（无 [SEM] acquire）                      ← 从未交给构建
+```
+**这是「投递成功但没 build」最直接的原因**。是否恰好还有存活代，决定
+了成功与否 —— 这就是同一 exe 在开发树和打包环境表现不同的来源。
+
+修复：`CalcPostKeyedTaskFn` 在 splice 之后补上同样的重臂，条件与
+`task.post` 一致（routes 存在 + route-0 有可用 SLM + ACM 就绪），
+失败不影响投递结果，只留 `[POSTK] key=.. rearm=N` 指纹。
+
+### 根因二：CalcCompute 的输入槽类型错配（与期五十六同源）
+```
+CalculatorStart.pi: AOutS/BOutS/OpOutS  SuperIndex 917520/21/22  Login
+CalcCompute.pi:     AInS/BInS/OpInS     SuperIndex 917520/21/22  Common  ← 错
+```
+同一组 SI，写入方是 `Login`，读取方却是 `Common`。`Common` 直接从 EES
+读该 SI 位置的原始内容（上一级算出的结构字节），只有 `Login` 才经环境
+项拿到真正的值。
+
+**后果极具误导性**：`OpInS` 读到垃圾 → `CalcCompute` 据此投递了一个
+完全无关的键 `MathUIntInit`，而 `CalcCompute.lan` 里根本没有这个键。
+一步带偏，后面 `CalcIntAdd/Sub/Mod` 自然永不触发。
+
+**判据**：失败现场出现「`[POSTK] key=X` 但该键不在对应方案的 `.lan` 里」，
+就是参数读到了垃圾 —— 直接查两侧 SI 的类型（Login vs Common）是否一致。
+
+### 本轮新增的判读工具
+`[CHAIN]`（`QA_DIAG_CHAIN` 门控）：打印 `PendingF/PendingE` 与整条链的
+`addr:state/key`。这是回答「占位到底在不在链上」的**唯一直接证据**，
+用来把「链连接问题」和「匹配问题」分开。
+
+**注意**：这条指纹每次扫描都会遍历整条链，**不能常开** —— 实测常开
+会把开发树从 5/5 打到 3/5，正是"诊断本身改变时序"的又一例。
+
+### 教训
+`Common` vs `Login` 这个坑已经踩过两次（期五十六 `InitSource`、
+期六十三 `AInS/BInS/OpInS`）。**凡是一个 SI 同时出现在两个方案里，
+两侧声明的类型必须一致**，否则读取侧拿到的必然是结构字节而非值。
