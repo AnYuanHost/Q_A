@@ -1476,3 +1476,63 @@ Polling 侧：QuestionFlowSlotReserveHookSet(Fn)
 占位也在链上，但没有对应的 `[SCOPE] build`。即**捕获后的构建环节**
 仍有丢失路径 —— 下一步应在 `BootstrapBuildKeyedSolution` /
 `DbgCatchScanCore` 侧加「捕获命中但构建未发起」的指纹。
+
+## 期六十一：抖动根因收口——泄漏占位与信号量泄漏（2026-11-15）
+
+### 结果
+开发树 5 用例连跑 **5/5、5/5、5/5**（此前 3/5~4/5 波动）。打包环境 4/5。
+
+### 决定性指纹：[CATCH] skip
+期六十结束时只知道「投递成功但没 build」是黑盒。加常开指纹后一眼看穿：
+
+```
+[CATCH] skip a=6 raw=0x101 key=CalculatorStart
+```
+
+**`0x101` = `Processed|Inspire`** —— 该占位**已被捕获消费过**，但
+`RemoveNode` 没把它从 Pending 链摘掉。这个残留节点：
+- 长期占着槽位，让后续兄弟投递拿不到干净槽；
+- 让槽归属判定失真（`SvcPostSlotReserve` 看到"还挂着同键占位"就保留）。
+
+**修复**：捕获扫描遇到 `(raw & 0x107) == 0x101` 时主动
+`RemoveQuestionFlowMapNodeFunction` 摘除，打 `[CATCH] reap a=N ok=N`。
+普通 Pending（`0x102`/`0x2`）是图1入口节点，**必须保持不动** ——
+这是 `0x101` 与 `0x102` 必须区分的关键。
+
+### 第二个泄漏：信号量键为空
+```
+[SEM] acquire key=CalcIntInit     ← 正常
+[SEM] release key=                ← 键为空！
+```
+`acquire` 用真实键名，链尾 `BootstrapSemRelease` 却拿到空键，
+`BsSemKeyOf` 返回空串 → 表里查不到 → `Count` 永远留在 1。
+
+后果：该任务键此后**每轮都被 `[SEM] bk-skip busy` 跳过，永不构建**。
+看门狗默认 180s，而单个调试用例只跑几十秒，**永远等不到自愈** ——
+这就是「隔离跑能过、连跑就丢」的时序本质。
+
+**修复**：`BsSemWatchdogMs` 改为 `BsSemWatchdog()`，支持
+`QA_SEM_WATCHDOG_MS` 覆盖（生产默认仍 180s 不变）。
+
+### 排查方法论（本轮最值钱的）
+**不要满足于「没有 build」这种否定式证据**。要加**肯定式指纹**，直接
+打印「谁在什么状态被跳过」：
+
+| 指纹 | 含义 |
+|---|---|
+| `[POSTK] key=.. ret=1 addr=..` | 投递成功 |
+| `[CATCH] skip a=.. raw=.. key=..` | 捕获扫描跳过它，**raw 说明原因** |
+| `[CATCH] busy a=.. key=..` | 在飞门控拦下它 |
+| `[SEM] acquire/release key=..` | 信号量配对；release 键为空即泄漏 |
+| `[SCOPE] build key=..` | 真正进入构建 |
+
+把这五条按时间排开，链路在哪一步断的一目了然，不必再猜。
+
+**raw 状态判据（务必牢记）**：
+- `0x103` = `Pending|Inspire` → 合法投递占位，**可捕获**
+- `0x101` = `Processed|Inspire` → 已消费残留，**应摘除**
+- `0x102`/`0x2` = 普通 `Pending` → 图1入口，**不可动**
+
+### 残留
+打包环境 4/5（`6*4` 无结果），形态已不同于此前。下一轮按上表继续
+对齐时间线即可。
