@@ -990,3 +990,123 @@ Recycle(function)     -> 业务图                                   ❌ 缺（�
 **QA_DIAG 卡 step 20 的真相**：不是日志量，而是 `[PDD] ees-subn=51` 每次
 PD 构造同步渲 51 条 → `AllotPD` 相位 `[SLW] ms=969` 尖峰。本轮回合已把
 `PDProbeOn` 拆为 `QA_DIAG_PD`，`QA_DIAG` 本身不再触发该路径。
+
+## 期五十五：端到端打通 —— SI 形态元素误用 DeepCopyElement（2026-11-15）
+
+### 结果：CalcResult 表单首次稳定产出
+
+```
+forms/1.form: Calculator / expr / Expression
+forms/2.form: CalcResult / result / Answer / <数值>   ← 打通
+```
+
+`7+2 / 7-2 / 7*3` 三用例从 `no-result` 全部变为 `RT`，且 `QA_DIAG=1`
+下也能跑满（此前 20 步即 `step-fail`）。
+
+### 根因：DeepCopyElement 把 SI 形态当成叶描述符
+
+`[GV] av=addr=0xFFFFFFFFFFFFFFFF` 的栈每次都一样：
+
+```
+MemGuardVeh
+  <- CopyElementFunction+0x5e
+  <- DeepCopyElement+0x136 / +0x158
+  <- InitSandboxCommonVarsInner+0x476 / +0x109c
+     或 SeedSandboxLoginVarsInner+0xf39
+  <- ServiceSandboxTaskRegisterFunction+0x1b8
+```
+
+`DeepCopyElement`（`ServiceEngine.cpp:876`）的开头分支：
+
+```cpp
+if (Src.KeySpace != nullptr && Src.Size == 0) {   // 当作叶描述符
+    Dst.Size = 0;
+    Dst.KeySpace = new char[2 * sizeof(Element)];
+    DeepCopyElement(((Element*)Src.KeySpace)[0], DP[0]);   // ← AV 在这
+    DeepCopyElement(((Element*)Src.KeySpace)[1], DP[1]);
+```
+
+`Size==0 && KeySpace!=nullptr` 被无条件当成 `{ctx,key}` 二元组。但
+**SuperIndex / SI 形态的元素也满足这两个条件**（它们是 SI 编码的字节流，
+不是两个 Element），于是按 Element 布局读到 `0xFFFFFFFFFFFFFFFF`。
+
+触及的三类对象：
+- `CtxSI`（`SuperIndexSetTest` 之后的深拷贝）
+- `SLPD_BaseInformation` / `SLPD_Information`（`.pi` 里 `SuperIndex 917520`
+  这类声明，全是 SI 形态）
+- `KeyE`（Login 变量键，同样取自上面两个槽）
+
+**修复**：这 8 处一律改用 `CopyElementFunction`（浅拷顶层缓冲）。
+SI 值本来就不需要递归深拷贝，语义等价且不再解引用子槽。
+
+```cpp
+// 之前
+DeepCopyElement(GetEleOrder(GetEleOrder(*gSandboxVarBind, 0), 1), CtxSI);
+// 之后
+CopyElementFunction(GetEleOrder(GetEleOrder(*gSandboxVarBind, 0), 1), CtxSI);
+```
+
+修复梯度实测：`[GV]` 280 → 16 → 9 → 0（`0xFFFFFFFFFFFFFFFF` 全部消失）。
+
+### 连带修复
+
+1. **`SandboxBizDump` 加 SEH 壳**：它扫全槽页，空槽让 getter 解引用
+   null `KeySpace`（`[GV] av=addr=0x0 SandboxBizDump+0x1f9`）。由于它只在
+   `SvcDiagOn()` 时被 `SandboxFinChkLog` 调用，**这就是「QA_DIAG=1 必卡
+   step 20」的真正原因**——AV 在诊断路径里反复触发。拆
+   `SandboxBizDumpInner` + `__declspec(noinline)` 壳后 DIAG 可长开。
+2. **`IntFromStreamFn` 写 int(4B)**：Math 侧约定是
+   `#define GetIntElement(Ele) (*(int*)Ele.KeySpace)`、
+   `IntSetTest(Ele) { return Ele.Size == sizeof(int); }`，但原实现写
+   `long long`(8B)，`IntSetTest` 恒假 → 下游拿垃圾。改后 `7-2` 由
+   `-456466274` 变为 `0`，类型错配已消除。
+3. **`ElementEnvironment` / `SubEES_SuperIndex` / `PDProbeOn` 分级**：
+   `[EER]/[EEP]`→`QA_DIAG_ENV`、`[SEL]`→`QA_DIAG_SEL`、
+   `[PDD]/[PDM]/[PDR]`→`QA_DIAG_PD`。
+
+### 新诊断工具：step 异常的 crumb 归因
+
+`ServiceSandboxStepFunction` 抛出的异常被 daemon 侧 `catch(...)` 吞成
+`false`，外部只看到 `ok=False, pay='sandbox.step'`（payload 是 op 名，
+`ServiceDaemon.cpp` 的 `Pack(3, OpOut, PayPkg)` 失败分支都是这样）。
+
+加 RAII 归因后可以直接读出卡在哪一相位：
+
+```
+[STPF] exit crumb=62(zombie-done) allot=204(allot-ret)
+```
+
+`SvcPumpCrumbText()` 有完整映射表（1 step-enter … 35 step-ret，
+50~55 是 daemon 主循环）。crumber 停在某值 = 该相位内抛的异常。
+**这是排查 step 类超时最快的手段，优先于加日志。**
+
+### 排查手法沉淀：用变量快照定位"值对不对"
+
+`sandbox.step` 返回的 `vars` 带每个变量的 `si` + base64 `data`，
+比日志更直接：
+
+```
+AOutS si=917520 data='NwA=' -> "7 "   ← 输入侧正确
+BOutS si=917521 data='MwA=' -> "3 "   ← 输入侧正确
+```
+
+据此排除了「表达式解析错」，把范围收敛到「`CalcIntInit` 从未执行」——
+因为快照里**没有 `OperandA`/`OperandB` 这两个变量**。
+
+### 当前残留（下一轮起点）
+
+`[SEM] acquire key=` 序列实测为：
+
+```
+CalculatorStart -> CalcCompute -> CalcIntMul -> CalcResultForm
+```
+
+**缺 `CalcIntInit` / `CalcIntInitB`。** `CalculatorStart.lan` 有三个
+`CalcPostKeyedTask`（`InitKeyA` / `InitKeyB` / `ComputeKeyS`），但只有
+第三个捕获成功。三者状态都是 `Untractable`，`PostR`/`PostI1`/`PostI2`
+槽互相独立 —— 所以不是状态词问题，要查 `CalcPostKeyedTask` 连续三次
+投递时的同键去重（`BootstrapPostInspireQuestion` 同名去重 /
+`BootstrapInspireSemAcquireEl` 在飞门控）是否把前两次合并掉了。
+
+一旦 `CalcIntInit` 跑通，`OperandA` 会取到 `AOutS` 的 `"7"`，
+`TwoIntAdd` 即可算出正确结果。
