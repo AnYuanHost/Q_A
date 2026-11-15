@@ -15,7 +15,7 @@ namespace Q_A {
         static int On = -1;
         if (On < 0) {
             char* E = nullptr; size_t L = 0;
-            _dupenv_s(&E, &L, "QA_DIAG");
+            _dupenv_s(&E, &L, "QA_DIAG_ENV");
             On = (E != nullptr) ? 1 : 0;
             free(E);
         }

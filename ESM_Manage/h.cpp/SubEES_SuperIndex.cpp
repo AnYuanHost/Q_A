@@ -63,7 +63,7 @@ namespace Q_A{
 
 		{
 			char* _e = nullptr; size_t _el = 0;
-			if (_dupenv_s(&_e, &_el, "QA_DIAG") == 0 && _e != nullptr) {
+			if (_dupenv_s(&_e, &_el, "QA_DIAG_SEL") == 0 && _e != nullptr) {
 				Element& _K = GetEleOrder(Domain, 0);
 				char _kb[48]; unsigned int _kp = 0;
 				if (_K.KeySpace) for (unsigned int _b = 0; _b < _K.Size && _b < 16 && _kp < 44; _b++)

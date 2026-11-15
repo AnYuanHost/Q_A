@@ -3273,6 +3273,9 @@ static bool SandboxBusinessLive(Element& Eng)
 		case 3: return "step-init";
 		case 4: return "step-latch";
 		case 5: return "loop-top";
+		case 61: return "zombie-reap";
+		case 62: return "zombie-done";
+		case 63: return "finchk-done";
 		case 11: return "ph-RecReplace";
 		case 12: return "ph-Replace";
 		case 13: return "allot-async";
@@ -5894,6 +5897,17 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 
 	bool ServiceSandboxStepFunction(Element& Domain, Element& Range)
 	{
+		struct StepCrumbDump {
+			~StepCrumbDump() {
+				if (gSvcPumpCrumb != 35) {
+					fprintf(stderr, "[STPF] exit crumb=%lu(%s) allot=%lu(%s)",
+						gSvcPumpCrumb, SvcPumpCrumbText(),
+						gSvcAllotCrumb, SvcAllotCrumbText());
+					fputc(10, stderr); fflush(stderr);
+				}
+			}
+		} StepCrumbGuard;
+
 		// 泵线程入口：QFM 半程持锁孤儿会让本函数在下方相位内永久阻塞。
 		gSvcPumpCrumb = 1;
 		QuestionFlowMapRescueOrphan();
@@ -5984,13 +5998,16 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 				for (unsigned int R = 0; R < 512; R++) {
 					gSvcPumpCrumb = 5;
 					if (R == 0) {
+						gSvcPumpCrumb = 61;
 						unsigned int ZR = SandboxZombiePlaceholderReap(Eng);
+						gSvcPumpCrumb = 62;
 						if (ZR != 0) {
 							fprintf(stderr, "[ZPB] reset=%u\n", ZR);
 							fflush(stderr);
 						}
 					}
 					if (R == 0 && SvcDiagOn()) SandboxFinChkLog(Eng, Domain, gSandboxStepCount);
+					gSvcPumpCrumb = 63;
 					gSvcPumpCrumb = 11;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Eng);
 					gSvcPumpCrumb = 12;

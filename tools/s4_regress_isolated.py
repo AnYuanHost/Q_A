@@ -147,6 +147,8 @@ def run_case(expr, steps=int(_os.environ.get('S4_STEPS','420'))):
     for i in range(steps):
         ok, pay = call('sandbox.step', {})
         if not ok:
+            import time as _t
+            print('  [dbg] step %d failed: %r' % (i, pay), flush=True)
             return ('step-fail@%d' % i, None)
         for p in sorted(glob.glob(os.path.join(FORMS, '*.form'))):
             seq = int(os.path.basename(p).split('.')[0])
