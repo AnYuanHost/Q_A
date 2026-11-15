@@ -648,6 +648,70 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			ZeroElementFunction(EmptyElement, Node);
 			GetUIntElement(Addr) = GetUIntElement(Next);
 		}
+		// Scan summary: dump the pending chain head/tail plus every entry the
+		// scan actually walked. The decisive question for a lost post is
+		// "was the placeholder ON the chain at all" -- if it is absent here
+		// the fault is chain linkage (OrderAdd/PendingF/PendingE), not the
+		// matcher, and no amount of route/dict work will help.
+		static int ChainDiag = -1;
+		if (ChainDiag < 0) {
+			char* CE = nullptr; size_t CL = 0;
+			_dupenv_s(&CE, &CL, "QA_DIAG_CHAIN");
+			ChainDiag = (CE != nullptr) ? 1 : 0;
+			if (CE) free(CE);
+		}
+		if (ChainDiag) {
+			std::string WD;
+			try {
+				using namespace QuestionFlowMap_Struct;
+				Element& SFM = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+				Element& SFE = GetEleOrder(SFM, QFM_FEAddress);
+				unsigned int SF2 = GetUIntElement(GetEleOrder(SFE, QFM_PendingF));
+				unsigned int SE2 = GetUIntElement(GetEleOrder(SFE, QFM_PendingE));
+				WD += "F="; WD += std::to_string(SF2);
+				WD += " E="; WD += std::to_string(SE2);
+				WD += " |";
+				// walk independently of the main scan (fresh cursors)
+				Element WA, WN, WP, WND;
+				NewUIntElementFunction(EmptyElement, WA);
+				NewUIntElementFunction(EmptyElement, WN);
+				NewOrderedPairFunction(EmptyElement, WP);
+				FirstPendingQuestionFlowMapFunction(SFM, WA);
+				unsigned int WCap = 4096, WIt = 0;
+				while (GetUIntElement(WA) != UINT_MAX && WIt++ < WCap) {
+					GetEleOrder(WP, 0) |= WA;
+					GetEleOrder(WP, 1) |= SFM;
+					NextQuestionFlowMapAddressFunction(WP, WN);
+					ZeroElementFunction(EmptyElement, WND);
+					try { ReadQuestionFlowMapFunction(WP, WND); } catch (...) { ZeroElementFunction(EmptyElement, WND); }
+					WD += " ";
+					WD += std::to_string(GetUIntElement(WA));
+					WD += ":";
+					if (!NullElementSetTest(WND, NullElementSet)) {
+						unsigned int WS = 0;
+						try { WS = GetUIntElement(GetEleOrder(WND, MapActiveState)); } catch (...) { WS = 0; }
+						WD += std::to_string(WS & 0x107);
+						WD += "/";
+						try { WD += CalcStreamStr(GetEleOrder(WND, MapInformation)); } catch (...) {}
+					}
+					else WD += "null";
+					ZeroElementFunction(EmptyElement, WND);
+					ZeroElementFunction(EmptyElement, GetEleOrder(WP, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(WP, 1));
+					GetUIntElement(WA) = GetUIntElement(WN);
+				}
+				ReleaseElementFunction(EmptyElement, WA);
+				ReleaseElementFunction(EmptyElement, WN);
+				ReleaseElementFunction(EmptyElement, WP);
+			}
+			catch (...) {}
+			static std::string LastWD;
+			if (WD != LastWD) {
+				LastWD = WD;
+				fprintf(stderr, "[CHAIN]%s", WD.c_str());
+				fputc(10, stderr); fflush(stderr);
+			}
+		}
 		if (NullElementSetTest(CatchOrder, NullElementSet)) {
 			GetUIntElement(ItemN) = 0;
 			UIntNewElementOrderFunction(ItemN, CatchOrder);
@@ -8467,6 +8531,28 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 				extern bool BsSplicePosterPlaceholderGuarded(Element&, unsigned int, unsigned int);
 				try { BsSplicePosterPlaceholderGuarded(Eng, PosterAddr, PostA); }
 				catch (...) {}
+				// A script-driven post must also guarantee a live capture
+				// generation. tools/svc.py task.post does this unconditionally
+				// before posting, but CalcPostKeyedTask never did -- so when the
+				// previous generation had already drained, this placeholder sat
+				// on the pending chain with nothing scanning it: ret=1, no
+				// [CATCH], no [SEM] acquire, task silently lost. That is exactly
+				// the packaged-build symptom. Rearm here as well.
+				if (gDbgRoutesEl != nullptr &&
+					ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet) &&
+					GetEleOrderSize(*gDbgRoutesEl) > 0 &&
+					gSandboxStepACM != nullptr) {
+					Element& RA0 = GetEleOrder(*gDbgRoutesEl, 0);
+					if (ElementOrderSetTest(RA0, ElementOrderSet) &&
+						GetEleOrderSize(RA0) > 1 &&
+						!NullElementSetTest(GetEleOrder(RA0, 1), NullElementSet)) {
+						bool RDp = false;
+						SvcRearmDeployFresh(Eng, Eng, *gSandboxStepACM,
+							&GetEleOrder(RA0, 1), RDp);
+						fprintf(stderr, "[POSTK] key=%s rearm=%d", Nm.c_str(), (int)RDp);
+						fputc(10, stderr); fflush(stderr);
+					}
+				}
 			}
 		}
 		catch (...) { SvcDiagF("[MAP] PostKeyed post-exc key=%s\n", Nm.c_str()); }
