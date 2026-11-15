@@ -718,3 +718,60 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
 `BootstrapPostInspireQuestionFunction` 返回后的接线路径
 （`OrderAddQuestionFlowMapFunction` 的 `QN_Pending` 分支）
 与 `BsSplicePosterPlaceholder` 的插入位置。
+
+---
+
+## 期五十三：Pending 链头被写成 0（链指针污染）—— 定位到的一层（2026-11-15）
+
+### 结论先行：期五十二的「占位未串链」判断是错的
+用 `[INJ] ... raw=0x%X insp=%d` 补了 raw 状态位后确认：
+
+```
+[INJ] addr=0 st=3 raw=0x103 insp=1 last=4294967295 next=4294967295 mi=CalcCompute
+```
+
+`raw=0x103` **正是合法的投递占位**（`(0x103 & 0x107) == 0x103`），
+`last=next=UINT_MAX` 表示它是 **Pending 链首** —— `OrderAddQuestionFlowMapFunction`
+的 `QN_Pending` 分支在 `QFM_PendingE == UINT_MAX` 时就是这样写的，**属正常**。
+所以"未串链"不成立。
+
+### 真正的异常：`QFM_PendingF` 出现 0
+给 `SolutionReplace` 加 `[QFMK] ks=<QFM KeySpace> pendF= pendE= addr=` 后，
+同一张图（同 `ks`）的链头变化是：
+
+```
+pend 6/6             addr=6      ← CalculatorStart 投递，链正确
+pend 4294967295/6    addr=13     ← 被消费，F 正确清空
+pend 0/0             addr=0      ← ★ 异常：清空态本应是 UINT_MAX/UINT_MAX
+pend 4294967295/...  addr=10     ← 又恢复正常
+pend 0/0             addr=0      ← 再次异常
+```
+
+`[SCN] pend=` / `[BCR] pending=` 同步印出同样的值：
+`pend=6 mi=CalculatorStart?`（能捕获）vs `pend=0 mi=CalcCompute?`（捕获不到）。
+**0 是合法地址**（该槽随后被 `DbgCatchKeyedPending` / 投递占位复用），于是
+"空链"被误认为"链头是 0"，下一次投递按非空链挂接，捕获扫链必然看不见。
+
+### 已排除的假设（都用探针否证，不要再试）
+- **不是 RemoveNode 把链头写坏**：给 `RemoveNode` 的链头清理加
+  `[PF0] rm a=%u RmN=%u RmL=%u st=%u`，实测
+  `[PF0] rm a=6 RmN=4294967295 RmL=6 st=1`、
+  `[PF0] rm a=0 RmN=4294967295 RmL=4294967295 st=1` ——
+  `RmN` 恒为 UINT_MAX，清理路径正确。
+  四个链头分支（Pending/Tractable/Untractable/Processed 的 F/E）源码里全覆盖。
+- **不是状态词、不是 SLM、不是构建**（详见期五十一/五十二）。
+- **空槽复用本身不是缺陷**：`ExpandQuestionFlowMapFunction` 在
+  `LazyNumber>0` 时扫 `[0, End)` 复用空槽是设计意图；地址 0 先后归属
+  `DbgCatchKeyedPending` 和投递占位属于正常回收。
+
+### 残留（下一轮从这里继续）
+`QFM_PendingF/PendingE` 被写成 `0/0` 的写入点尚未定位。已知它发生在
+捕获链部署/消费 **之后**、下一次投递 **之前**。下一步应在
+`PollingDriven_Zero_Base.cpp` 的四处 `QFM_PendingF = NodeNextAddress`
+（529/654/885 行）与 `QuestionNode_Base.cpp:1776` 加条件打印，
+记录每次写入的 `NodeNextAddress` 来源与调用栈。
+
+### 探针代码的硬约束（踩了三次）
+往这些 `.cpp` 里插 `fprintf` 时**不要在 Python 里用 `\n` 拼字符串** ——
+heredoc 会把它变成真实换行导致 MSVC `C2001`。可靠写法是
+`fputc(10, stderr);` 单独换行，或用 `chr(92)+'n'` 构造字面量。
