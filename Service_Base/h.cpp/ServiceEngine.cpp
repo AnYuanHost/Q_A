@@ -8238,6 +8238,34 @@ static bool SvcPostSlotReserve(unsigned int Addr)
 	return Alive;
 }
 
+// Script-driven posts must guarantee a live capture generation. The post
+// body below touches plenty of shared state and can take a hardware
+// exception; when the rearm lived at the END of that body a single AV
+// skipped it, leaving ret=1 placeholders on the pending chain with no
+// scanner alive -- the intermittent "delivered but never built" loss.
+// Wrapped in its own SEH frame so it always gets a chance to run.
+__declspec(noinline) static bool SvcPostRearmGuarded(Element& Eng, bool& Ok)
+{
+	__try {
+		Ok = false;
+		if (gDbgRoutesEl == nullptr) return false;
+		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
+		if (GetEleOrderSize(*gDbgRoutesEl) == 0) return false;
+		if (gSandboxStepACM == nullptr) return false;
+		// Only when NO generation is alive. Posting on every key otherwise
+		// stacks a fresh capture chain per post and the overlapping
+		// generations race for the same shared context items.
+		if (DbgCatchGenLive(Eng)) return false;
+		Element& RA0 = GetEleOrder(*gDbgRoutesEl, 0);
+		if (!ElementOrderSetTest(RA0, ElementOrderSet)) return false;
+		if (GetEleOrderSize(RA0) <= 1) return false;
+		if (NullElementSetTest(GetEleOrder(RA0, 1), NullElementSet)) return false;
+		return SvcRearmDeployFresh(Eng, Eng, *gSandboxStepACM,
+			&GetEleOrder(RA0, 1), Ok);
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER) { Ok = false; return false; }
+}
+
 static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 {
 	SvcDiagF("[MAP] PostKeyed enter\n"); fflush(stderr);
@@ -8454,6 +8482,16 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 			fprintf(stderr, "[POSTK] key=%s ret=%d addr=%u poster=%u",
 				Nm.c_str(), (int)GetBoolElement(Range), PostA, PosterAddr);
 			fputc(10, stderr); fflush(stderr);
+			// Rearm FIRST, before any AV-prone work below. A post that
+			// succeeded but left no live capture generation is unrecoverable
+			// (ret=1 with zero [CATCH]/[SEM] lines and a parked chain), so the
+			// generation hand-off must not sit behind code that can fault.
+			if (GetBoolElement(Range)) {
+				bool RD0 = false;
+				try { SvcPostRearmGuarded(Eng, RD0); } catch (...) { RD0 = false; }
+				fprintf(stderr, "[POSTK] key=%s rearm=%d", Nm.c_str(), (int)RD0);
+				fputc(10, stderr); fflush(stderr);
+			}
 			// Post-state of the pending chain: tells whether THIS key's
 			// placeholder actually landed on it. A missing entry here while
 			// ret=1 is the decisive "delivered but unreachable" fingerprint.
@@ -8563,28 +8601,6 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 				extern bool BsSplicePosterPlaceholderGuarded(Element&, unsigned int, unsigned int);
 				try { BsSplicePosterPlaceholderGuarded(Eng, PosterAddr, PostA); }
 				catch (...) {}
-				// A script-driven post must also guarantee a live capture
-				// generation. tools/svc.py task.post does this unconditionally
-				// before posting, but CalcPostKeyedTask never did -- so when the
-				// previous generation had already drained, this placeholder sat
-				// on the pending chain with nothing scanning it: ret=1, no
-				// [CATCH], no [SEM] acquire, task silently lost. That is exactly
-				// the packaged-build symptom. Rearm here as well.
-				if (gDbgRoutesEl != nullptr &&
-					ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet) &&
-					GetEleOrderSize(*gDbgRoutesEl) > 0 &&
-					gSandboxStepACM != nullptr) {
-					Element& RA0 = GetEleOrder(*gDbgRoutesEl, 0);
-					if (ElementOrderSetTest(RA0, ElementOrderSet) &&
-						GetEleOrderSize(RA0) > 1 &&
-						!NullElementSetTest(GetEleOrder(RA0, 1), NullElementSet)) {
-						bool RDp = false;
-						SvcRearmDeployFresh(Eng, Eng, *gSandboxStepACM,
-							&GetEleOrder(RA0, 1), RDp);
-						fprintf(stderr, "[POSTK] key=%s rearm=%d", Nm.c_str(), (int)RDp);
-						fputc(10, stderr); fflush(stderr);
-					}
-				}
 			}
 		}
 		catch (...) { SvcDiagF("[MAP] PostKeyed post-exc key=%s\n", Nm.c_str()); }
