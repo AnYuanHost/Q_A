@@ -4758,9 +4758,41 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 	// 整函数 SEH 薄壳：引擎拆除期间 Engine/EES 派生视图悬空，
 	// DbgFetchBSDM 前置访问也会 AV；字典遍历内部由
 	// DbgDictEach 薄壳收敛。失败即走兜底/重试，进程不死。
+	// A task key registered through sandbox.task.register (stem/archiveSI) is
+	// served by the compiled .lan/.pi in the route table. The BSDM dictionary
+	// is a SEPARATE source that can still hold an OLD archived solution under
+	// the same name -- and the self-heal scan consults the dictionary only.
+	// That mismatch built CalcCompute from the stale archive (28 params, with
+	// InitKeyS=MathUIntInit) instead of the route's compiled graph, which then
+	// posted an unrelated task and dropped the whole arithmetic chain.
+	// Route ownership wins: when the name is in the route table the dictionary
+	// must not answer for it.
+	static bool SvcRouteOwnsKey(Element& MI)
+	{
+		if (gDbgRoutesEl == nullptr) return false;
+		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
+		if (MI.KeySpace == nullptr || MI.Size == 0) return false;
+		std::string Key(MI.KeySpace, MI.Size);
+		while (!Key.empty() && Key.back() == '\0') Key.pop_back();
+		if (Key.empty()) return false;
+		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
+		for (unsigned int R = 1; R < RN; R++) {
+			Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+			if (!ElementOrderSetTest(RE, ElementOrderSet)) continue;
+			if (GetEleOrderSize(RE) < 1) continue;
+			Element& NmE = GetEleOrder(RE, 0);
+			if (NmE.KeySpace == nullptr || NmE.Size == 0) continue;
+			std::string N(NmE.KeySpace, NmE.Size);
+			while (!N.empty() && N.back() == '\0') N.pop_back();
+			if (N == Key) return true;
+		}
+		return false;
+	}
+
 	__declspec(noinline) bool SvcBSDMFindSLM(Element& Engine,
 		Element& MI, Element& SLMOut)
 	{
+		if (SvcRouteOwnsKey(MI)) return false;
 		__try { return SvcBSDMFindSLMInner(Engine, MI, SLMOut); }
 		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}

@@ -3254,6 +3254,19 @@ Element ChArr, NArr, EArr, CntArr;
 		return true;
 	}
 
+	// Route-table diagnostics gate (QA_DIAG). Declared locally because this
+	// translation unit has no shared helper for it.
+	static bool SvcRouteDiagOn()
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			if (E) free(E);
+		}
+		return Dbg != 0;
+	}
+
 	bool ServiceRouteDomainFunction(Element& Domain, Element& Range)
 	{
 		Element& Routes = GetEleOrder(Domain, 1);
@@ -3291,6 +3304,38 @@ Element ChArr, NArr, EArr, CntArr;
 			GetEleOrder(Range, 0).Size,
 			(void*)GetEleOrder(Domain, 0).KeySpace);
 		fflush(stderr);
+		if (SvcRouteDiagOn()) {
+			// Route-table fingerprint: a key the caller registered but that is
+			// ABSENT here means ServiceRouteDomain dropped it, and
+			// BootstrapBuildKeyedSolution then falls back to the BSDM
+			// dictionary -- which can carry a STALE archived solution for the
+			// same name and build the wrong graph entirely.
+			char RB[768]; unsigned int RP = 0;
+			RP += (unsigned int)sprintf_s(RB + RP, sizeof(RB) - RP, "[RTD] names=");
+			for (unsigned int ri = 0; ri < N && RP < sizeof(RB) - 64; ri++) {
+				Element& RE = GetEleOrder(Routes, ri);
+				if (!ElementOrderSetTest(RE, ElementOrderSet) ||
+					GetEleOrderSize(RE) < 2) {
+					RP += (unsigned int)sprintf_s(RB + RP, sizeof(RB) - RP, "<bad%u> ", ri);
+					continue;
+				}
+				Element& RN = GetEleOrder(RE, 0);
+				Element& RS = GetEleOrder(RE, 1);
+				if (RN.KeySpace == nullptr || RN.Size == 0) {
+					RP += (unsigned int)sprintf_s(RB + RP, sizeof(RB) - RP, "<noname%u> ", ri);
+					continue;
+				}
+				unsigned int RL = RN.Size;
+				while (RL > 0 && RN.KeySpace[RL - 1] == 0) RL--;
+				for (unsigned int rc = 0; rc < RL && RP < sizeof(RB) - 64; rc++)
+					RB[RP++] = (RN.KeySpace[rc] >= 32 && RN.KeySpace[rc] < 127) ?
+						RN.KeySpace[rc] : '?';
+				RP += (unsigned int)sprintf_s(RB + RP, sizeof(RB) - RP, "%s ",
+					RS.KeySpace != nullptr ? "" : "<noslm>");
+			}
+			RB[RP++] = 10; RB[RP] = 0;
+			fputs(RB, stderr); fflush(stderr);
+		}
 		unsigned int W = 1;
 		for (unsigned int midI = 0; midI < N; midI++) {
 			Element& E = GetEleOrder(Routes, midI);

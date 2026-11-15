@@ -48,6 +48,17 @@ namespace Q_A {
 		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A);
 	}
 
+	static bool SvcDiagFOn()
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			if (E) free(E);
+		}
+		return Dbg != 0;
+	}
+
 	// BSDM 字典 SLM 查找由宿主注入
 	// （Bootstrap_Base.exe 是独立可执行，无 BSDM 实现；
 	// 直接 extern 会 LNK2001）。
@@ -5414,7 +5425,43 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				break;
 			}
 			if (!MatchedAny && Pass == 0) {
+				// Decisive fingerprint: the dictionary fallback below can resolve a
+				// STALE archived solution for the same key name and build the wrong
+				// graph, so a silent route-match miss here is expensive. Print the
+				// live node MI and every route name verbatim (bytes + size) to show
+				// exactly why ElementEqual rejected them.
+				if (SvcDiagFOn()) {
+					char MB[640]; unsigned int MP = 0;
+					Element& MIE = GetEleOrder(Node, MapInformation);
+					MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP,
+						"[BK] nomatch a=%u misz=%u mi=",
+						GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)), MIE.Size);
+					if (MIE.KeySpace != nullptr) {
+						for (unsigned int mc = 0; mc < MIE.Size && MP < sizeof(MB) - 48; mc++) {
+							unsigned char ch = (unsigned char)MIE.KeySpace[mc];
+							if (ch >= 32 && ch < 127) MB[MP++] = (char)ch;
+							else MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, "\\x%02X", ch);
+						}
+					}
+					MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, " keys=");
+					for (unsigned int mk = 0; mk < PairNumber && MP < sizeof(MB) - 48; mk++) {
+						Element& KE = GetEleOrder(Domain, 1 + mk * 2);
+						unsigned int KL = KE.Size;
+						MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, "[%u/%u:", mk, KL);
+						if (KE.KeySpace != nullptr) {
+							for (unsigned int kc = 0; kc < KL && MP < sizeof(MB) - 48; kc++) {
+								unsigned char ch = (unsigned char)KE.KeySpace[kc];
+								if (ch >= 32 && ch < 127) MB[MP++] = (char)ch;
+								else MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, "\\x%02X", ch);
+							}
+						}
+						MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, "] ");
+					}
+					MB[MP++] = 10; MB[MP] = 0;
+					fputs(MB, stderr); fflush(stderr);
+				}
 				SvcDiagF("[BK] item=%u no-key-match\n", midI);
+
 				fflush(stderr);
 				// Unified-dispatch fallback: a pending keyed by a BSDM
 				// dictionary key resolves its SLM from the SMIM -
