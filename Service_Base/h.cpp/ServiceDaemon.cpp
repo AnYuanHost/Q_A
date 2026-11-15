@@ -2827,18 +2827,19 @@ extern void SvcSandboxAllotBusyClear();
 		CreateDirectoryA(ExchangeDir.c_str(), nullptr);
 		CreateDirectoryA((ExchangeDir + "\\requests").c_str(), nullptr);
 		CreateDirectoryA((ExchangeDir + "\\responses").c_str(), nullptr);
+		CreateDirectoryA((ExchangeDir + "\\forms").c_str(), nullptr);
+		CreateDirectoryA((ExchangeDir + "\\receipts").c_str(), nullptr);
 		{
+			// Startup purge: wipe EVERY file in the four exchange subdirs
+			// (Ext="" -> pattern "*"). The old extension whitelist leaked every
+			// other suffix -- notably receipts/*.rcpt.tmp -- and a single leaked
+			// *.form makes the next run bind to a stale seq, which is what shows
+			// up as "forms pile up in the exchange dir after a test".
 			unsigned int Purged =
-				PurgeExchangeDir(ExchangeDir + "\\requests", ".req") +
-				PurgeExchangeDir(ExchangeDir + "\\requests", ".bad") +
-				PurgeExchangeDir(ExchangeDir + "\\requests", ".tmp") +
-				PurgeExchangeDir(ExchangeDir + "\\responses", ".rsp") +
-				PurgeExchangeDir(ExchangeDir + "\\responses", ".bad") +
-				PurgeExchangeDir(ExchangeDir + "\\responses", ".tmp") +
-				PurgeExchangeDir(ExchangeDir + "\\forms", ".form") +
-				PurgeExchangeDir(ExchangeDir + "\\receipts", ".rcpt") +
-				PurgeExchangeDir(ExchangeDir + "\\receipts", ".done") +
-				PurgeExchangeDir(ExchangeDir + "\\receipts", ".bad");
+				PurgeExchangeDir(ExchangeDir + "\\requests", "") +
+				PurgeExchangeDir(ExchangeDir + "\\responses", "") +
+				PurgeExchangeDir(ExchangeDir + "\\forms", "") +
+				PurgeExchangeDir(ExchangeDir + "\\receipts", "");
 			if (Purged != 0) {
 				fprintf(stderr, "[SVC] purged %u stale exchange files\n", Purged);
 				fflush(stderr);
