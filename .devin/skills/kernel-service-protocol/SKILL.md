@@ -818,9 +818,36 @@ qend=6（机件图）
 晋升是顺序推进的（3→4→5），`a=0` 等的是链尾，链走完 `a=0` 也不会满足，
 于是每一轮 `BackPush` 都在它身上 `break`，**机件图迁移循环被永久堵死**。
 
-### 三、下一步（未完成）
-幽灵节点的 `Size`/`KeySpace` 非空但内容全零，`NullElementSetTest`
-（`Size==0 && KeySpace==nullptr`）判它**非空**，所以逃过所有空槽检查。
-需要确认：`RemoveNode` 释放槽后 `ZeroElementFunction` 只清 `Size/KeySpace`
-两个字段，若槽本身已被当作 `Element` 写回（`PutQuestionFlowMapFunction`）
-就可能留下全零缓冲。查 `[CHL] head-heal` 与 `[SPL]` 对同槽的写回序列。
+### 三、机件图阻塞链的完整因果（同一轮追完）
+把 `qend=6`（机件图，6 槽）的 `[PROM]` 按节点排开就是一条完整的等待链：
+
+```
+a=0 ante=5 ast=0x7 mi=            ami=KRSPollingDrivenZeroRecycle   ★ 根节点，MI 空
+a=5 ante=4 ast=0x7 mi=...Recycle  ami=...PushBack
+a=4 ante=3 ast=0x7 mi=...PushBack ami=...AllotPD
+a=3 ante=2 ast=0x2 mi=...AllotPD  ami=...RecyclePD
+```
+
+- `a=0` 是机件图**根节点**（`KRSPollingDrivenZeroConstructRecursionFlowMap`
+  只部署这一个，MI = `RecursionMapSuperIndex`）。它每轮被 BackPush 提升后
+  再展开成 5 个机件，`ante=5` 指向 `Recycle` 是**设计上的循环结构**。
+- 真正的断点在 `a=3(AllotPD) ante=2`：**机件图里 `addr=2` 没有任何节点**。
+  实测 `mi=KRSPollingDrivenZero*` 只有 `AllotPD(30) / PushBack(47) /
+  Recycle(64) / RecyclePD(10)` 次出现，分布在 `addr=3/4/5`；`addr=1/2` 恒空。
+- 于是 `AllotPD` 等一个永不存在的前驱 → `PushBack` 等 `AllotPD` →
+  `Recycle` 等 `PushBack` → 根节点等 `Recycle`：**整机件图永久空转**，
+  `BackPush` 每轮都在 `a=0` 处 `break`，业务图的节点因此永远等不到
+  机件相位推进（业务图侧同时表现为 `bproc=-1 bpend=-1 btrac=18`）。
+
+`KRSPDZ_MS_MapNumber` 展开的 5 次 `ExpandQuestionFlowMapFunction` 在
+`LazyNumber>0` 时会**复用空槽**，取到的地址可以不连续（实测 3/4/5 而 1/2 空）。
+`ante` 序随后被 `SolutionReplace` 的 `AAddNode` 前驱表按 `AP[]` 改写，
+与真实落点脱节 —— 这是下一轮要验证的确切假设。
+
+### 四、下一轮的抓手
+1. 给 `ExpandQuestionFlowMapFunction` 返回值加 `[EXP] i=%u addr=%u lazy=%u`
+   （仅机件图，`qend<8`），确认 5 次展开各自拿到哪个地址；
+2. 对齐 `[PROM] a=3 ante=2` 与展开地址表，定位 `ante` 里那个 `2` 是谁写的
+   （`Solution.cpp:460 AP[midJ/2]` 或 `516/529/564/580` 的 `RemoveAddress` 回填）；
+3. **不要再用`[REL] nonheap`/`[SCN] cmp` 这类 O(nodes×turns) 探针**——
+   先按第二节算量级。
