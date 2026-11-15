@@ -6677,8 +6677,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		// Calc_Service_KRS(66175/0x340000): separated L3 service-execution
 		// solutions must be capturable in dbg sandbox, so attach it too.
 		static const unsigned int NewLibs[][2] = {
-			{ 66175, 0x340000 },
 			{ 66136, 0xD0000 }, { 66139, 0xE0000 },
+			{ 66175, 0x340000 },   // LAST: overrides same-name keys
+			//   from Calc_KRS (BSDM is write-last-wins)
 		};
 		for (unsigned int NL = 0; NL < sizeof(NewLibs) / sizeof(NewLibs[0]); NL++) {
 			bool NLOk = DbgAttachLibGuarded(Engine, BSDM,
