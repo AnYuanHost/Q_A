@@ -952,3 +952,39 @@ MathInit / Calc / 新建库上随机报 `kb_obj_failed`，`[OPAV] kbobj code=0xE
   `archive_unreachable`。已给该 op 加显式 `entry` 参数（优先用参数，回退反查）。
   另：`archive_unreachable` **不代表归档不可用**——`SolutionArchiveReadFromFolder`
   直接读 `<SI>.txt` 文件，不经语境，重启后 `ws.sol.list` 仍能看到归档。
+
+## 案例：新建服务库的归档不被挂接——两处硬编码白名单（期四十九）
+
+- **症状**：新建 `Calc_Service_KRS`（offset `0x340000`）并成功归档 L3 方案后，
+  `[NLB] attach 66175 -> 1` 显示挂接成功，但沙盒 `sandbox.task.list` 里
+  **没有**该库的方案；把原库同名方案删掉后，任务键**直接消失**（不是切换到新库）。
+- **两个根因（都在 `Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`，均无任何错误提示）**：
+  1. **`FilterSegFolder(Seg)` 是段→文件夹硬编码白名单**（`switch` 返回 KRS 目录名）。
+     未登记的段返回 `nullptr`，`BootstrapAttachInspireSolutionsFunction` 里
+     `if (SegFolder == nullptr) { ...; return true; }` ——**返回 true 但什么都不做**。
+     新建库不登记这里，等于永远不被挂接。
+  2. **`WideSlotScan` 也是硬编码段表**：
+     ```cpp
+     const bool WideSlotScan = (OffU == 0x2A0000u || OffU == 0xC0000u ||
+                                OffU == 0xD0000u || OffU == 0xE0000u);
+     const unsigned int SlotBegin = WideSlotScan ? 40u : 41u;
+     const unsigned int SlotEnd   = WideSlotScan ? 1023u : 44u;
+     ```
+     窄扫描**从槽 41 开始**，只到 44。新库的首个归档在**槽 40**时被完全跳过——
+     表现为「同一库里第二个归档挂上了、第一个没挂上」（我这边 `CalcResultForm`
+     在槽 41 挂上了，`CalculatorStart` 在槽 40 被漏掉）。
+- **修复**：两处都加 `0x340000 -> Calc_Service_KRS` / `0x340000u`。
+- **验证配方**（缺一不可）：
+  1. `sandbox.inspire.start` → 看 `[NLB] attach <entry> -> 1`（只代表调用返回，**不代表**纳入）
+  2. `sandbox.task.list` → 检查方案名是否出现，且 **`si` 与 `dict` 属于新库**
+     （新库的 `dict` 是另一个 SI，如 `3440896` vs 旧库 `950528`——这是区分同名方案
+     到底来自哪个库的唯一可靠方法）
+  3. 删原库同名归档后再查 `task.list`：任务键应**仍在**且 `si` 指向新库
+- **同类陷阱**：沙盒是**独立副本**（`webapp/app/data/sandbox/{dbg,script}/`），
+  仓库改了内核 exe 与 KRS **必须同步两份副本**，否则测的是旧环境。
+  沙盒 KRS 常是几天前的快照，`merged.txt` 大小与仓库不同即为未同步。
+- **有效的执行顺序**（本轮终于跑通）：
+  ① 先打通挂接（两处白名单）→ ② 验证新库方案出现在 `task.list` 且 si/dict 正确
+  → ③ 才删原库同名归档（`kb.obj.remove` 删**根对象**即可，不必碰 15 个伴随对象）
+  → ④ 再验证 `task.list` 仍能查到、端到端跑通。
+  **顺序颠倒就会得到「功能消失」而不是「分离完成」。**

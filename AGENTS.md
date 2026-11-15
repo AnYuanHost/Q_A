@@ -9351,3 +9351,42 @@ ServiceShutdown/ServiceDefault/ServicePost/ServiceInspireLoop/SvcLoopPost`）才
 **红线**：删归档前必须 ① `ws.sol.list` 取真实 archiveSI 列表 ② 备份 merged.txt
 ③ 记 `git cat-file -s HEAD:<path>` 基线 ④ 删后立刻核对保留方案仍在。
 **不要假定归档根间隔为 16**。
+
+## 期四十九：服务库分离完成（两处硬编码白名单是拦路虎）
+
+**症状**：新建 `Calc_Service_KRS`(0x340000) 归档成功、`[NLB] attach 66175 -> 1`
+也返回成功，但 `sandbox.task.list` 里没有它的方案；删掉原库同名归档后任务键**消失**。
+
+**根因（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`，两处硬编码，均无报错）**：
+
+1. **`FilterSegFolder(Seg)`** 是段→文件夹 `switch` 白名单，未登记段返回 `nullptr`，
+   调用处 `if (SegFolder == nullptr) { ...; return true; }` —— **返回 true 却不做事**。
+2. **`WideSlotScan`** 同为硬编码段表；窄扫描 `SlotBegin = 41u`、`SlotEnd = 44u`，
+   **漏掉槽 40**。故新库首个归档（槽 40）被跳过，第二个（槽 41）能挂上。
+
+**修复**：两处都加 `0x340000`。**新建任何需在沙盒挂接归档的库，这两处必须同时登记。**
+
+**验证唯一可靠判据**：`sandbox.task.list` 里同名方案的 **`si` 与 `dict` 属于新库**
+（新库 dict 是另一个 SI，如 `3440896` vs 旧库 `950528`）。`[NLB] attach -> 1`
+**不代表**纳入。
+
+**正确执行顺序**（颠倒就得到“功能消失”而非“分离完成”）：
+① 打通挂接 → ② 确认新库方案出现在 `task.list` 且 si/dict 正确 →
+③ 再删原库同名归档根（`kb.obj.remove` 删根即可，无需碰 15 个伴随对象）→
+④ 复验 `task.list` + 端到端。
+
+**沙盒是独立副本**：改内核 exe 或 KRS 后必须同步
+`webapp/app/data/sandbox/{dbg,script}/`（KRS `merged.txt` 大小与仓库不同即未同步）。
+
+### 分离结果（实测双环境一致）
+
+| | 分离前 | 分离后 |
+|---|---|---|
+| `CalculatorStart` | `@917544`（Calc_KRS） | **`@3407912`（服务库 dict 3440896）** |
+| `CalcResultForm` | `@917546`（Calc_KRS） | **`@3407913`（服务库）** |
+| `CalcCompute`（L1） | `@917545` | `@917545` 留在 Calc_KRS |
+| 对象数 | Calc_KRS 433 | Calc_KRS **431** / Calc_Service_KRS **9** |
+
+依赖：`Calc_Service_KRS depends = [66139, 65623]`。
+端到端：开发树与 **W4.67 打包**均投递 `CalculatorStart` 通过
+（31 节点 / 30 边 / 48 变量）。手册已重生成对齐。
