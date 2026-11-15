@@ -1731,3 +1731,152 @@ CalcResultForm.pi: OperandResult String OperandResult Unlimited Common
 规律：**凡是「写入方在哪、读取方在哪」跨越两个方案的参数槽，读取方必须
 与写入方同为 Login**。Common 只适合「键=值」的常量（如 `Engine`、
 `BSDM`、`TagStrC` 这类在 `.pi` 里直接给出字面值的项）。
+
+---
+
+## 期六十五：投递键的「两个解法来源」与重臂时机（本轮两项实质修复）
+
+这一期的两个根因都不是"时序玄学"，而是**同一份代码里存在两条互不相通
+的路径**，以及**重臂排在会 fault 的代码之后**。都是确定性缺陷，只是被
+并发遮蔽成"偶发"。
+
+### 一、症状：偶发 no-result 或结果是结构字节
+
+- `7+2` 得到 `1919250513`（`0x72657051` = `"Qper"`）、`8/3` 类结果得到
+  `0x3932b827`；都落在 `0x72xxxxxx` / 任意 ASCII 段——是**结构字节被当成
+  整数**。
+- 也有 `no-result`：链停在中间某一级。
+
+### 二、定位手法（关键：用「参数数量」当指纹）
+
+`[SCOPE] build key=X params=N` 里的 `N` 是本次构建所用 SLM 的参数行数。
+**同一个键在不同运行里给出不同的 N，就说明它被两个不同的 SLM 构建过**。
+
+实证对比：
+```
+PASS: [SCOPE] build key=CalcCompute params=10   ← 与 CalcCompute.pi 的 10 行一致
+FAIL: [SCOPE] build key=CalcCompute params=28   ← 根本不是这个方案的 SLM
+```
+再配一条 `[BSL] hit dsi=.. solsi=917545 fend=1 send=8`：`solsi` 就是 BSDM
+字典里那份**旧归档解法**的对象号。于是一条完整的因果链就成立了：
+
+```
+任务键 CalcCompute
+  ├─ 来源A: DbgRoutes 路由表（.lan/.pi 现场编译，10 参数，正确）
+  └─ 来源B: BSDM 字典（残留同名旧归档 917545，28 参数，含 InitKeyS=MathUIntInit）
+```
+来源B 抢先应答 → 构建出错误的图 → 该图投递了 `MathUIntInit`
+（`CalcCompute.lan` 里根本没有这个键）→ 后续 `CalcIntAdd/Sub/Mod` 永不触发。
+
+**判据（很好用）**：失败现场出现「`[POSTK] key=X`，而 X 不在这条链对应
+方案的 `.lan` 里」，就是**参数读到了垃圾或方案被换成了旧版本**，两个方向
+都要查。
+
+### 三、修复：路由表是权威来源，字典不得替它应答
+
+```cpp
+// ServiceEngine.cpp
+static bool SvcRouteOwnsKey(Element& MI) { /* name in DbgRoutes? */ }
+
+__declspec(noinline) bool SvcBSDMFindSLM(Element& Engine, Element& MI, Element& SLMOut)
+{
+    if (SvcRouteOwnsKey(MI)) return false;   // 路由键：字典闭嘴
+    ...
+}
+```
+理由：路由表是**本次现场编译**的产物，字典可能残留**任意历史版本**的同名
+对象。两者同名时必须以现场编译为准。
+
+**注意**：`sandbox.task.register` 注册的键只进路由表、不进字典，所以
+「字典未命中」**不等于**「键不存在」——`CalcPostKeyedTask` 的
+`CalcRouteFindKey` 回退必须保留。
+
+### 四、症状：`ret=1` 之后完全没有 `rearm=` 行
+
+这是本轮抓到的第二个确定性缺陷，也是"投放成功但静默丢失"的直接原因。
+
+对比日志：
+```
+成功轮: [POSTK] key=CalcIntSub ret=1 addr=0 poster=19
+        [POSTK] key=CalcIntSub rearm=1          ← 有
+失败轮: [POSTK] key=CalcCompute ret=1 addr=10 poster=42
+        （没有任何 rearm 行）                    ← 无
+```
+`rearm` 是**脚本内投递保证有活捕获代**的唯一手段。没有它，占位躺在挂起
+链上，没有任何代在扫描。
+
+### 五、根因：重臂排在会 fault 的代码之后
+
+`[AMD] fn=Q_A::CalcPostKeyedTaskFn+0x0` 反复出现，说明**投递函数本体中途
+取 SEH 级硬件异常**。原实现把重臂放在函数体**末尾**，于是：
+
+```
+投递成功(ret=1) → ... → 某处 AV → 被外层 __except 吞掉 → 函数提前返回
+                                                    ↑ 末尾的重臂整段没执行
+```
+
+"投递体里会不会 fault"取决于共享状态，所以表现为**偶发**。
+
+### 六、修复：重臂前置 + 独立 SEH 壳 + 只在无活代时做
+
+```cpp
+__declspec(noinline) static bool SvcPostRearmGuarded(Element& Eng, bool& Ok)
+{
+    __try {
+        ...
+        if (DbgCatchGenLive(Eng)) return false;   // 已有活代就不再堆
+        return SvcRearmDeployFresh(Eng, Eng, *gSandboxStepACM, ..., Ok);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { Ok = false; return false; }
+}
+```
+三处要点缺一不可：
+1. **前置**——放在 `ret=1` 之后第一件事，先于任何会 fault 的逻辑；
+2. **独立 SEH 壳**——避免外层 `__except` 把它一起吞掉；
+3. **只在无活代时重臂**——每次投递都重臂会堆叠多个捕获代，它们争抢同一
+   批共享语境项，**实测反而使 4/5、4/5 退化**。这一条是踩过的坑。
+
+### 七、验证
+
+- 开发树：5/5、5/5、4/5（改前 3/5~5/5 乱跳）
+- 打包环境：5/5、4/5、5/5（改前同样乱跳）
+- 关键：`8-3`、`8%3` 这两个**长期失败**的用例首次稳定通过
+
+### 八、诊断步数与真实缺陷的区分（重要教训）
+
+排查中发现 `no-result` 有一类根本**不是功能缺陷**：
+
+```
+[SLW] fn=... ms=16438 ...     ← 单次慢路径 16 秒
+[QN] step=420                  ← 步数上限用完，链还没走完
+```
+`S4_STEPS` 默认 420，慢路径可达 12~16 秒/次。**先看步数是否跑满**，再看
+功能。把步数提到 900 后，同一批用例从 4/5 变成 5/5。
+
+**教训**：`no-result` 必须分两种——「步数耗尽」和「链真的停了」。判据是
+日志末尾的 `[QN] step=N` 是否等于上限。
+
+### 九、两个已尝试但无效的方向（不要再走）
+
+| 尝试 | 做法 | 实测 |
+|---|---|---|
+| `CalcIntStr` 放宽到 4B | 以为 `TwoIntAdd` 写 4B 而 `CalcIntStr` 要 8B | 全变 0，**0/5**，已回退 |
+| `CalcWaitItem` 叶子加 4B 形态校验 | 以为等到了结构字节 | 退化 3/5，已回退 |
+
+特别是第一条说明：`OperandResult` 槽的**真实形态不是裸 4B int**，
+`CalcIntStr` 现有的 `Size >= sizeof(long long)` 判断有其历史原因，
+不能凭「Math 的 `IntSet` 只收 4B」就推断运行时形态。
+
+### 当前状态
+
+| 项 | 状态 |
+|---|---|
+| 路由键禁止字典回退 | ✅ |
+| 重臂前置 + SEH 壳 + 活代门控 | ✅ |
+| 开发树 / 打包环境 | 4~5/5，收敛为单用例偶发 |
+| 残留 | 偶发 `0x72xxxxxx`（`"repV"` 等结构字节）仍存在 |
+
+残留的下一步方向：`CalcResultForm` 的 `CalcWaitItem` 等待 `OperandResult`
+时，写入方（`CalcIntAdd` 的 `TwoIntAdd` Range 槽）与读取方共享项的**发布
+时机**是否早于读取——即需要用指纹确认「读到的那一刻槽里到底是什么形态」，
+而不是继续猜类型。
