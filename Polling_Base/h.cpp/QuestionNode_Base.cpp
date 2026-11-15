@@ -1714,6 +1714,16 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			unsigned int RmA = GetUIntElement(Domain);
 			unsigned int RmL = GetUIntElement(GetEleOrder(Node, LastAddress));
 			unsigned int RmN = GetUIntElement(GetEleOrder(Node, NextAddress));
+			// Self-loop guard. A chain node must never point at itself, but
+			// single-node chains have been observed with last==addr, next==MAX
+			// ([PF0] rm a=6 RmN=4294967295 RmL=6). Removing such a node then
+			// sets PendingF=RmN=MAX while PendingE=RmL=its own freed address,
+			// leaving F=MAX/E=<dead> -- the head/tail mismatch that makes the
+			// chain unwalkable and strands every later placeholder ([CHAIN]
+			// F=4294967295 E=6). Collapse a self reference to MAX so both
+			// ends clear together.
+			if (RmL == RmA) RmL = UINT_MAX;
+			if (RmN == RmA) RmN = UINT_MAX;
 			if (GetUIntElement(GetEleOrder(FEOrd, QFM_UntractableF)) == RmA) {
 				GetUIntElement(GetEleOrder(FEOrd, QFM_UntractableF)) = RmN;
 			}
