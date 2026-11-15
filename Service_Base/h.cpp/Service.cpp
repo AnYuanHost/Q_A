@@ -2671,10 +2671,47 @@ Element ChArr, NArr, EArr, CntArr;
 			SvcArrPkg(CV, CntArr);
 			for (auto& E : CStore) ReleaseElementFunction(EmptyElement, E);
 		}
+		extern const std::set<std::string>& SvcPostCatalogKeys();
+
+		// catalog: EVERY postable solution key (allow-list filtered) plus its
+		// live chain state. chains[]/links[] is progressive -- it only shows what
+		// was posted and built -- so a reviewer cannot distinguish "absent because
+		// never posted" from "absent because not implemented". catalog closes that
+		// gap: state=="idle" means postable but not exercised in this run.
+		Element CatArr;
+		{
+			std::map<std::string, std::string> Live;
+			for (auto& B : Builds) Live[B.Key] = B.HasPost ? "posted" : "built";
+			std::vector<std::string> Keys;
+			for (auto& KV : Live) Keys.push_back(KV.first);
+			for (auto& K : SvcPostCatalogKeys()) {
+				if (Live.find(K) == Live.end()) Keys.push_back(K);
+			}
+			std::sort(Keys.begin(), Keys.end());
+			std::vector<Element> Store(Keys.size() * 3);
+			std::vector<Element> Objs(Keys.size());
+			std::vector<Element*> OV;
+			for (size_t KI = 0; KI < Keys.size(); KI++) {
+				SvcStrPkgN(Keys[KI], Store[KI * 3]);
+				auto IT = Live.find(Keys[KI]);
+				SvcStrPkgN(IT == Live.end() ? "idle" : IT->second.c_str(),
+					Store[KI * 3 + 1]);
+				SvcStrPkgN("", Store[KI * 3 + 2]);
+				SvcObjPkg({ {"key",&Store[KI * 3]},
+					{"state",&Store[KI * 3 + 1]},
+					{"parent",&Store[KI * 3 + 2]} }, Objs[KI]);
+				OV.push_back(&Objs[KI]);
+			}
+			SvcArrPkg(OV, CatArr);
+			for (auto& E : Objs) ReleaseElementFunction(EmptyElement, E);
+			for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
+		}
 		Element SrcP;
 		SvcStrPkgN("Service KRSPDZ engine", SrcP);
 		SvcObjPkg({ {"source",&SrcP},{"chains",&ChArr},{"nodes",&NArr},
-			{"edges",&EArr},{"links",&LnkArr},{"counts",&CntArr} }, Range);
+			{"edges",&EArr},{"links",&LnkArr},{"counts",&CntArr},
+			{"catalog",&CatArr} }, Range);
+		ReleaseElementFunction(EmptyElement, CatArr);
 		ReleaseElementFunction(EmptyElement, SrcP);
 		ReleaseElementFunction(EmptyElement, ChArr);
 		ReleaseElementFunction(EmptyElement, LnkArr);

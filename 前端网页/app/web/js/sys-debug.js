@@ -191,6 +191,29 @@
         });
       });
     });
+    // catalog：把「可投递但本轮未投递」的方案也画出来（灰色 idle 节点），
+    // 每个方案单独一条带，独占一格图例，避免被误读成"该方案不存在"。
+    const cat = (q && Array.isArray(q.catalog)) ? q.catalog : [];
+    if (cat.length) {
+      const shown = new Set(graphs.map((g) => String(g.label || '').replace(/ \[(完成|等待启发|挂起)\]$/, '')));
+      cat.forEach((c) => {
+        if (!c || !c.key) return;
+        if (shown.has(String(c.key))) return;
+        shown.add(String(c.key));
+        const nid = 'cat_' + c.key;
+        const stt = c.state === 'idle' ? 'idle' : (c.state || 'idle');
+        const nodes2 = [{
+          id: nid, label: c.key, state: stt,
+          stateText: stt === 'idle' ? '未投递' : stt,
+          addr: null, inspire: false, catalog: true,
+        }];
+        graphs.push({
+          label: c.key + (stt === 'idle' ? ' [未投递]' : ' [' + stt + ']'),
+          layers: [nodes2], parent: null, anchor: null,
+        });
+        nodes.push(...nodes2);
+      });
+    }
     return { nodes, edges, graphs };
   }
 

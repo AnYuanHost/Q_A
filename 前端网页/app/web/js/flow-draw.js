@@ -18,13 +18,14 @@
     'tra-untractable': '#f2a93b',
     done: '#3d6e57',
     inspire: '#b47aff',
+    idle: '#8a939c',
   };
 
   /** 节点状态 -> 中文（优先服务端 stateText） */
   const STATE_TEXT = {
     zero: '零态', processed: '已处理', tractable: '可执行', pending: '挂起',
     untractable: '不可执行', wait: '等待中', success: '成功', 'tra-untractable': '待前驱',
-    done: '已完成',
+    done: '已完成', idle: '未投递',
   };
 
   /** #rrggbb -> rgba 字符串（挂起家族卡片做蓝色系底色填充） */

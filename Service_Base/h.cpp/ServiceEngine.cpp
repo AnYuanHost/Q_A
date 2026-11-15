@@ -1,6 +1,7 @@
 ﻿#include"Service.h"
 #include <set>
 #include <map>
+#include <fstream>
 
 #include"Solution/h.cpp/All_Solution.h"
 #include"Bootstrap_Base/h.cpp/All_Bootstrap_Base.h"
@@ -7103,6 +7104,81 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		SvcDiagF("[IST] s10 done%c", 10); fflush(stderr);
 		return true;
 	}
+	// ---- Sandbox post whitelist ------------------------------------------
+	// Which solution keys may be POSTED as sandbox tasks. Two gates:
+	//
+	//   1. basic eligibility -- the key must be reachable (present in the
+	//      BSDM dictionary OR registered as a DbgRoute) so a post has
+	//      something to build from. BootstrapEmptyParentDictionaries
+	//      entries are skeleton placeholders, never postable, and are
+	//      already filtered out by DbgDictEach.
+	//
+	//   2. explicit allow-list -- even an eligible key is rejected unless
+	//      it is named here. File format: one key per line, '#' starts a
+	//      comment, blank lines ignored. Missing file == allow nothing.
+	//
+	// Resolution order: QA_ALLOW_POST_FILE env, then
+	// ../KRS/Service_Exchange/allow_post.txt. Set QA_ALLOW_ALL_POST=1 to
+	// bypass gate 2 for debugging (gate 1 still applies).
+	static bool SvcAllowAllPost()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_ALLOW_ALL_POST");
+			On = (E != nullptr && E[0] == '1') ? 1 : 0;
+			if (E) free(E);
+		}
+		return On != 0;
+	}
+
+	static const std::set<std::string>& SvcPostAllowList()
+	{
+		static std::set<std::string> Cached;
+		static bool Loaded = false;
+		if (Loaded) return Cached;
+		Loaded = true;
+		std::string Path;
+		{
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_ALLOW_POST_FILE");
+			if (E != nullptr && E[0] != 0) Path.assign(E);
+			if (E) free(E);
+		}
+		if (Path.empty()) Path = "..\\..\\KRS\\Service_Exchange\\allow_post.txt";
+		std::ifstream F(Path.c_str());
+		if (!F) {
+			SvcDiagF("[ALW] allow-list missing: %s (nothing postable)", Path.c_str());
+			fputc(10, stderr); fflush(stderr);
+			return Cached;
+		}
+		std::string Line;
+		while (std::getline(F, Line)) {
+			size_t H = Line.find('#');
+			if (H != std::string::npos) Line.erase(H);
+			size_t B = Line.find_first_not_of(" 	");
+			if (B == std::string::npos) continue;
+			size_t E2 = Line.find_last_not_of(" 	");
+			Cached.insert(Line.substr(B, E2 - B + 1));
+		}
+		SvcDiagF("[ALW] allow-list loaded: %u key(s) from %s", (unsigned)Cached.size(), Path.c_str());
+		fputc(10, stderr); fflush(stderr);
+		return Cached;
+	}
+
+	// Catalog for the qflow view: the allow-listed key set, so the UI can show
+	// postable-but-not-this-run solutions as idle nodes instead of hiding them.
+	const std::set<std::string>& SvcPostCatalogKeys()
+	{
+		return SvcPostAllowList();
+	}
+	// Gate 2 only: is this key explicitly allowed to be posted?
+	static bool SvcPostKeyAllowed(const std::string& Key)
+	{
+		if (SvcAllowAllPost()) return true;
+		return SvcPostAllowList().count(Key) != 0;
+	}
+
 
 	// sandbox.task.list：Domain={Env}；Range[0]=code，Range[1]=
 	// 条目序 {名, solSI(UInt), dictSI(UInt)}。解法取自 BSDM 各
@@ -7196,6 +7272,10 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			try { N = DbgDictKeyName(KeyEl, SolSI, EES); }
 			catch (...) {}
 			if (N.empty()) N = "<unnamed>";
+			// Gate 1+2: skeleton placeholders got filtered inside DbgDictEach;
+			// a dict key is reachable by definition, so only the explicit
+			// allow-list remains.
+			if (!SvcPostKeyAllowed(N)) return true;
 			Element Item, NmE, SU, DU, UU;
 			NewUIntElementFunction(EmptyElement, UU);
 			GetUIntElement(UU) = 3;
@@ -7217,6 +7297,48 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, UU);
 			return true;
 		});
+		// Route-registered keys (sandbox.task.register) never enter BSDM --
+		// without this they would be postable but invisible in the task list
+		// (CalculatorStart is exactly that case). Gate 1 is satisfied by the
+		// route entry itself; gate 2 still applies.
+		SvcDiagF("[ALW] routes=%p allow=%u",
+			(void*)(gDbgRoutesEl ? gDbgRoutesEl->KeySpace : nullptr),
+			(unsigned)SvcPostAllowList().size());
+		fputc(10, stderr); fflush(stderr);
+		if (gDbgRoutesEl != nullptr &&
+			ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) {
+			std::set<std::string> Seen;
+			try {
+				unsigned int RN = GetEleOrderSize(*gDbgRoutesEl);
+				for (unsigned int R = 1; R < RN; R++) {
+					Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+					if (!ElementOrderSetTest(RE, ElementOrderSet) ||
+						GetEleOrderSize(RE) < 1) continue;
+					Element& KN = GetEleOrder(RE, 0);
+					if (KN.KeySpace == nullptr || KN.Size == 0) continue;
+					std::string RS(KN.KeySpace,
+						KN.KeySpace[KN.Size - 1] == 0 ? KN.Size - 1 : KN.Size);
+					if (RS.empty() || !Seen.insert(RS).second) continue;
+					if (!SvcPostKeyAllowed(RS)) continue;
+					Element Item, NmE, SU, DU, UU;
+					NewUIntElementFunction(EmptyElement, UU);
+					GetUIntElement(UU) = 3;
+					UIntNewElementOrderFunction(UU, Item);
+					DbgMakeBytesE(RS.c_str(), (unsigned int)RS.size() + 1, NmE);
+					NewUIntElementFunction(EmptyElement, SU);
+					NewUIntElementFunction(EmptyElement, DU);
+					GetUIntElement(SU) = 0;
+					GetUIntElement(DU) = 0;
+					GetEleOrder(Item, 0) &= NmE;
+					GetEleOrder(Item, 1) &= SU;
+					GetEleOrder(Item, 2) &= DU;
+					PushElementOrderFunction(Item, Items);
+					ReleaseElementFunction(EmptyElement, Item);
+					ReleaseElementFunction(EmptyElement, UU);
+				}
+			}
+			catch (...) {}
+		}
 		if (!NullElementSetTest(Items, NullElementSet)) {
 			ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
 			GetEleOrder(Range, 1) &= Items;
@@ -7442,6 +7564,18 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			if (NmE.KeySpace != nullptr && NmE.Size > 0)
 				Nm.assign(NmE.KeySpace, NmE.Size);
 			while (!Nm.empty() && Nm.back() == 0) Nm.pop_back();
+			// Gate 2 for posts: reject anything not on the allow-list even when
+			// the caller bypasses the UI. Gate 1 (reachability) is enforced by
+			// the dict/route lookup right below -- an unknown key already fails.
+			if (!SvcPostKeyAllowed(Nm)) {
+				SvcDiagF("[ALW] post-denied key=%s", Nm.c_str());
+				fputc(10, stderr); fflush(stderr);
+				SetSandboxCode(Range, 3);
+				ReleaseElementFunction(EmptyElement, PostDom);
+				ReleaseElementFunction(EmptyElement, Addr);
+				return true;
+			}
+
 			SvcDiagF("[POST] findkey begin\n"); fflush(stderr);
 			try {
 				if (DbgDictFindKey(GetEleOrder(Domain, 0), Nm, PostKey, &SpecPair)) {

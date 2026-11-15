@@ -1,0 +1,16 @@
+# 允许投递的解决方案任务白名单（sandbox.task.post / 系统调试下拉框）
+#
+# 规则：
+#   1. 基本要求：键必须可达（在 BSDM 解法字典或 DbgRoutes 路由里能查到）。
+#      BootstrapEmptyParentDictionaries 这类骨架占位条目一律不可投递。
+#   2. 本文件是第二道闸：即使满足基本要求，未在此列出的键仍然拒绝投递。
+#
+# 格式：一行一个键名；# 起注释；空行忽略。
+# 文件缺失 = 一个都不允许（fail-closed）。
+#
+# 覆盖路径：环境变量 QA_ALLOW_POST_FILE 指向其它文件；
+#           QA_ALLOW_ALL_POST=1 可临时放开第二道闸（第一道仍然生效）。
+#
+# 当前环境：只允许投递计算器案例的启动解决方案。
+
+CalculatorStart

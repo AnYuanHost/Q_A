@@ -139,6 +139,47 @@ def restart_daemon():
     return False
 
 
+_QFLF = [0]
+
+
+def _as_dict(v):
+    """dec() 产出的 order 是 [k,v] 列表，其他形态原样返回。"""
+    if isinstance(v, list):
+        d = {}
+        ok = False
+        for it in v:
+            if isinstance(it, list) and len(it) == 2 and isinstance(it[0], str):
+                d[it[0]] = it[1]
+                ok = True
+        return d if ok else v
+    return v
+
+
+def _dump_qflow(i, pay):
+    """S4_DUMP_QFLOW=1：打印 qflow 的链/边/目录演进，用于核对
+    「视图是否显示全部方案及启发关系」。"""
+    try:
+        m = _as_dict(dec(pay))
+        if not isinstance(m, dict):
+            return
+        q = _as_dict(m.get('qflow'))
+        if not isinstance(q, dict):
+            return
+        ch = q.get('chains') or []
+        lk = q.get('links') or []
+        ks = [(_as_dict(c) or {}).get('key') for c in ch]
+        cat = q.get('catalog') or []
+        cks = [(_as_dict(c) or {}).get('key') for c in cat]
+        grown = len(ch) != _QFLF[0]
+        if lk or grown or i in (0, 3):
+            _QFLF[0] = len(ch)
+            sys.stderr.write('[QF] step=%d chains=%s links=%d catalog=%s%s' % (
+                i, ks, len(lk), cks, chr(10)))
+            sys.stderr.flush()
+    except Exception:
+        pass
+
+
 def run_case(expr, steps=int(_os.environ.get('S4_STEPS','420'))):
     clear_exchange()
     ok, pay = call('sandbox.task.post', {'name': 'CalculatorStart', 'count': 1})
@@ -156,6 +197,9 @@ def run_case(expr, steps=int(_os.environ.get('S4_STEPS','420'))):
             if seq not in answered:
                 answered.add(seq)
                 write_rcpt(seq, expr)
+        if _os.environ.get('S4_DUMP_QFLOW'):
+            _dump_qflow(i, pay)
+
         for f in sorted(glob.glob(os.path.join(FORMS, '*.form'))):
             t, items = parse_form(f)
             if t == 'CalcResult' and len(items) >= 4:
