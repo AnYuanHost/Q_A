@@ -15,12 +15,12 @@
 	BNotZero
 	TraUntractable
 
-	BootstrapPostIf
+	CalcPostKeyedIf
 	( Engine BNotZero BodyKeyS )
 	PostB
 	TraUntractable
 
-	BootstrapPostIf
+	CalcPostKeyedIf
 	( Engine BIsZero EmptyKeyS )
 	PostE
 	TraUntractable

@@ -647,6 +647,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 
 	extern Q_A::Map CalcParseExpr;
 	extern Q_A::Map CalcPostKeyedTask;
+	extern Q_A::Map CalcPostKeyedIf;
 	extern Q_A::Map UIntFromStream;
 	extern Q_A::Map IntFromStream;
 	extern Q_A::Map DoubleFromStream;
@@ -716,6 +717,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		{ "ServiceFormReceipt", &ServiceFormReceipt },
 		{ "CalcParseExpr", &CalcParseExpr },
 		{ "CalcPostKeyedTask", &CalcPostKeyedTask },
+		{ "CalcPostKeyedIf", &CalcPostKeyedIf },
 		{ "UIntFromStream", &UIntFromStream },
 		{ "IntFromStream", &IntFromStream },
 		{ "DoubleFromStream", &DoubleFromStream },
@@ -7798,6 +7800,7 @@ static bool CalcRouteFindKey(const std::string& Name, Element& KeyOut)
 	return false;
 }
 
+
 // CalcPostKeyedTask {Engine, KeyStr} -> Bool
 static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 {
@@ -7897,6 +7900,45 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 	return true;
 }
 Map CalcPostKeyedTask(&ElementOrderSet, &BoolSet, CalcPostKeyedTaskFn);
+
+// CalcPostKeyedIf {Engine, BoolCond, KeyStr} -> Bool
+// Conditional variant of CalcPostKeyedTask: post the key only when the
+// condition is true. Reuses CalcPostKeyedTaskFn so route-key fallback,
+// S5 stall semantics and poster splicing all behave identically.
+static bool CalcPostKeyedIfFn(Element& Domain, Element& Range)
+{
+	if (NullElementSetTest(Range, NullElementSet)) {
+		NewBoolElementFunction(EmptyElement, Range);
+	}
+	GetBoolElement(Range) = false;
+	if (GetEleOrderSize(Domain) < 3) return true;
+	Element& Cond = GetEleOrder(Domain, 1);
+	bool Pass = false;
+	try {
+		Pass = Cond.Size == sizeof(bool) ?
+			GetBoolElement(Cond) : (Cond.Size == sizeof(unsigned int) &&
+				GetUIntElement(Cond) != 0);
+	}
+	catch (...) { Pass = false; }
+	SvcDiagF("[MAP] PostKeyedIf pass=%d\n", (int)Pass);
+	fflush(stderr);
+	if (!Pass) return true;
+	Element Sub;
+	Element U;
+	NewUIntElementFunction(EmptyElement, U);
+	GetUIntElement(U) = 2;
+	UIntNewElementOrderFunction(U, Sub);
+	ReleaseElementFunction(EmptyElement, U);
+	GetEleOrder(Sub, 0) |= GetEleOrder(Domain, 0);
+	GetEleOrder(Sub, 1) |= GetEleOrder(Domain, 2);
+	try { CalcPostKeyedTaskFn(Sub, Range); }
+	catch (...) { GetBoolElement(Range) = false; }
+	ZeroElementFunction(EmptyElement, GetEleOrder(Sub, 0));
+	ZeroElementFunction(EmptyElement, GetEleOrder(Sub, 1));
+	ReleaseElementFunction(EmptyElement, Sub);
+	return true;
+}
+Map CalcPostKeyedIf(&ElementOrderSet, &BoolSet, CalcPostKeyedIfFn);
 
 static bool UIntFromStreamFn(Element& Domain, Element& Range)
 {

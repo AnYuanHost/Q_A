@@ -13,6 +13,8 @@ OpOutS SuperIndex 917522 Unlimited Login
 TitleExpr String Calculator Unlimited Common
 ExprNameS String expr Unlimited Common
 ExprLabelS String Expression Unlimited Common
+InitKeyA String CalcIntInit Unlimited Common
+InitKeyB String CalcIntInitB Unlimited Common
 ComputeKeyS String CalcCompute Unlimited Common
 DoneS String Done Unlimited Common
 TitlePkg String TitlePkg Unlimited Login

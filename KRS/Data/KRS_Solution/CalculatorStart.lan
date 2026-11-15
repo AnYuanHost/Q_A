@@ -130,28 +130,25 @@
 	BOutS
 	TraUntractable
 
-	CalcIntInit
-	( AOutS )
+	CalcPostKeyedTask
+	( Engine InitKeyA )
 	PostI1
 	Untractable
 
-	CalcIntInitB
-	( BOutS )
+	CalcPostKeyedTask
+	( Engine InitKeyB )
 	PostI2
 	Untractable
 
-	CalcCompute
-	( AOutS BOutS OpOutS )
+	CalcPostKeyedTask
+	( Engine ComputeKeyS )
 	PostOk
 	Untractable
-
 
 	BootstrapSemRelease
 	( Engine SemKCalculatorStart )
 	SemRelCalculatorStart
 	TraUntractable
-
-
 
 	CopyElement
 	DoneS

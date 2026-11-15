@@ -10,8 +10,8 @@
 	OperandResult
 	Tractable
 
-	CalcResultForm
-	( Engine )
+	CalcPostKeyedTask
+	( Engine ResultFormKeyS )
 	PostR
 	Untractable
 
