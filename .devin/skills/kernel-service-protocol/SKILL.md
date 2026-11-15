@@ -1431,3 +1431,48 @@ Pending|Inspire 占位持有」的槽 —— 本次尝试过按 `NullElementSetT
 再读原始槽状态，但该槽在那一刻确实读作空元素，判断不成立。正确做法应
 改在**分配侧记录**：占位分配后把地址登记进 `SvcPostSlotOwner`，
 `ExpandQFMImpl` 分配前先查该表，命中即跳过（表在占位被消费时清项）。
+
+## 期六十：空槽保留钩子——把「别复用这个槽」交给分配器执行（2026-11-15）
+
+### 为什么上一轮的方案不成立
+期五十九曾计划「在 `ExpandQFMImpl` 空洞复用段读原始槽状态，若还是
+Pending|Inspire 就跳过」。实测**判断不成立**：占位槽在那一刻确实读作
+空元素（`NullElementSetTest` 为真），拿不到任何可判据的状态。
+
+### 正确做法：分配侧登记 + 可注入钩子
+把「这个槽不能用」的决策从**扫描侧**挪到**登记侧**：
+
+```
+Service 侧：SvcPostSlotOwner  (槽地址 -> 任务键)
+            SvcPostSlotReserve(Addr) -> bool
+Polling 侧：QuestionFlowSlotReserveHookSet(Fn)
+            ExpandQFMImpl 扫到空洞时, Fn(HoleAddr) 为真就 continue
+```
+
+要点：
+
+1. **自愈，不能永久保留**。`SvcPostSlotReserve` 返回真之前必须确认「该
+   槽仍挂着**同键**的 Pending|Inspire 占位」（走一遍 Pending 链比对
+   `MapInformation`）。键已不在链上（被消费了）就 `erase` 登记项并返回
+   假 —— 否则槽会被永久占住，分配器只能不断扩尾或直接饿死。
+2. **跨轮次清表**。`inspire.start` 注册钩子时 `SvcPostSlotOwner.clear()`，
+   否则上一轮残留的登记会误保留新轮的槽。
+3. **前向声明必须在文件作用域**。`SvcPostSlotReserve` 定义在文件靠后，
+   在 `inspire.start` 里使用时把 `static bool ... (unsigned int);` 写在
+   **块内**会报 `C2267 具有块范围的静态函数非法`。要提到命名空间作用域。
+
+### 效果（5 用例连跑）
+| 版本 | 三轮结果 |
+|---|---|
+| 期五十九末 | 3/5、4/5、3/5 |
+| 期六十（保留钩子） | **5/5、5/5、3/5** |
+
+单轮已能稳定 5/5，波动频次明显下降。打包环境（W4.70）同轮为 2/5，
+说明抖动尚未根除，但失败形态已从「任务被吞、A 侧恒为垃圾值」收敛为
+个别用例偶发。
+
+### 剩余方向
+失败现场（`logs/fail-8-3`）显示 `CalcIntInitB` 已有 `[POSTK] ret=1`、
+占位也在链上，但没有对应的 `[SCOPE] build`。即**捕获后的构建环节**
+仍有丢失路径 —— 下一步应在 `BootstrapBuildKeyedSolution` /
+`DbgCatchScanCore` 侧加「捕获命中但构建未发起」的指纹。
