@@ -1369,3 +1369,65 @@ python tools/svc.py sandbox.task.post '{"name":"CalculatorStart","count":1}'
 
 `S4_DUMP_QFLOW=1` 会打印 `[QF] step=… chains=… links=… catalog=…`，
 可直接观察链与目录演进。
+
+## 期五十九：多用例时序抖动的逐层收敛（2026-11-15）
+
+### 现象
+同一 daemon 连跑 5 个算例，波动 2/5~5/5；隔离（每用例重启）稳定 5/5。
+失败形态有两种：结果是 `0x72xxxxxx` 类包字节垃圾值，或 `no-result`。
+
+### 诊断盲区（先修这个，否则一切排查都白做）
+`restart_daemon()` 会清空 daemon 日志，**下一个用例一开跑就把失败现场覆盖掉**。
+结果脚本已加归档：失败时 taskkill → 拷 `daemon_err/out/crash.log` +
+`forms/receipts` 到 `logs/fail-<case>/`。
+注意 daemon 持有日志句柄，**必须先停进程再拷**，否则 `PermissionError`。
+
+### 关键指纹：[POSTK] 与 [PEND]
+`QA_DIAG=1` 会改变时序，把竞争现象掩盖掉（实测同一批用例 DIAG 5/5、
+非 DIAG 3/5）。所以这两个指纹**必须常开**，且天然低量（每用例 6~12 行）：
+
+```
+[POSTK] key=CalcIntInit ret=1 addr=0 poster=41
+[PEND] before=<投递前 Pending 链>  posting=<本次键>
+[PEND] after=0:CalcIntInit@259 for=CalcIntInit
+```
+
+判读：
+- `ret=1` 但该键后续没有 `[SCOPE] build key=`：**投递成功但从未构建**；
+- `[PEND] after` 五次投递都显示 `0:<本次键>@259`：**五次共用槽 0**；
+- 这两个合起来 = 占位槽被反复复用/覆盖，前一个键的占位在捕获前就没了。
+
+### 已修复（有代码依据，非试错）
+1. **投递者地址必须快照一次**。`CalcPostKeyedTaskFn` 原来三处各自调
+   `PDZDiagLastAllotNode()`，而它返回的是 AllotPD 每派单即覆盖的**单一
+   全局** `PDZLastActiveNode`。在 `BootstrapPostInspireQuestion` 往返后
+   再读，拿到的是**别的节点**，于是 `BsSplicePosterPlaceholderGuarded`
+   接错前驱，该任务 ante 永远不满足。改为入口 `const unsigned int
+   PosterAddr = PDZDiagLastAllotNode();`，后续全用快照。
+   **判据：同一个函数里对"当前派单节点"读两次以上，就是错的。**
+2. **投递+接线串行化**。三个兄弟 `CalcPostKeyedTask` 是 `TraUntractable`，
+   分配器可并发派单；B 抢先复用刚释放的槽会覆盖 A 的占位。整段纳入
+   `QuestionFlowMapMutex`（递归锁，`BootstrapPostInspireQuestion` 内部
+   已持，嵌套安全）。
+3. **槽归属登记 `SvcPostSlotOwner`**：槽复用无法回避，改为记录「槽→键」。
+   同一槽仍被不同活键占用时拒绝本次投递、让节点下轮重试，而不是静默
+   丢任务；登记项在槽不再持有该键占位时自动清除，防止合法复用被永久
+   拒绝而死锁。
+4. **僵尸占位回收按节点复查**。`SandboxZombiePlaceholderReap` 的链级门控
+   （`DbgPendingRouteHit`/`DbgPendingDictHit`）每次只采样一次，兄弟竞争时
+   链可能瞬时看起来已排空，于是把**仍可服务**的占位直接翻成 `QN_Processed`
+   —— 这就是「投递成功但从未 build」。现在剔除前逐节点重新确认键是否
+   仍可捕获（路由或字典命中即放行）。
+
+### 结果
+失败形态从「任务被吞、A 侧恒为垃圾值」收敛为「个别用例偶发无结果」。
+单轮可 5/5，连跑仍在 3/5~4/5 波动。**根因确认是占位槽复用**，不是捕获
+链逻辑，也不是脚本层。
+
+### 下一轮方向
+`[PEND] after` 已经证明五次投递共用槽 0。要让占位不复用同一槽，需在
+`ExpandQFMImpl` 的空洞复用段（`LazyNumber>0` 分支）跳过「仍被
+Pending|Inspire 占位持有」的槽 —— 本次尝试过按 `NullElementSetTest` 之后
+再读原始槽状态，但该槽在那一刻确实读作空元素，判断不成立。正确做法应
+改在**分配侧记录**：占位分配后把地址登记进 `SvcPostSlotOwner`，
+`ExpandQFMImpl` 分配前先查该表，命中即跳过（表在占位被消费时清项）。
