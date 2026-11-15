@@ -1650,3 +1650,53 @@ CalcCompute.pi:     AInS/BInS/OpInS     SuperIndex 917520/21/22  Common  ← 错
 `Common` vs `Login` 这个坑已经踩过两次（期五十六 `InitSource`、
 期六十三 `AInS/BInS/OpInS`）。**凡是一个 SI 同时出现在两个方案里，
 两侧声明的类型必须一致**，否则读取侧拿到的必然是结构字节而非值。
+
+## 期六十四：SI 类型批量审计 + 链自环导致的头尾不一致（2026-11-16）
+
+### 一、把「同一 SI 两侧类型必须一致」做成可回归检查
+新增 `tools/pi_si_type_audit.py`：扫全部 `.pi`（本轮 90 个文件、85 个
+SuperIndex），找出「同一个 SuperIndex 被不同方案声明成 `Login`/`Common`
+不同类型」的组合。期六十三是手工撞上的，这个脚本让它可批量发现。
+
+审计结果（修复前）恰好两处，都是期六十三同型：
+```
+SI 917520: CalcCompute AInS / CalcIntInit InitSource /
+           CalculatorStart AOutS 都是 Login，唯 MathUIntInit InitSource 是 Common
+SI 917521: 同理（MathUIntInitB InitSourceB）
+```
+改 `Login` 后脚本报 `no Login/Common conflicts`。
+
+**判据固化**：写入方是 `Login`，读取方写 `Common`，读取侧必然从 EES
+拿到该 SI 位置的**结构字节**而非值。表现是「投递出一个 `.lan` 里根本
+不存在的键」（如 `MathUIntInit`），或结果值落在 `0x72xxxxxx`（`"r..."`
+ASCII）区间。
+
+### 二、链自环：`F=UINT_MAX / E=<dead>` 的头尾不一致
+`[CHAIN]` 抓到：
+```
+[CHAIN]F=4294967295 E=6 |
+```
+Pending 链头已清空，链尾却仍指向节点 6。**整条链不可遍历**，之后所有
+投递占位都挂在走不到的链上 —— `[POSTK] ret=1`、`[CATCH]` 一行都没有、
+无 `[SEM] acquire`，任务静默丢失。
+
+根因：节点自身成环。`[PF0]` 早就记录过 `a=6 RmN=4294967295 RmL=6`
+（Last 指向自己）。`RemoveNode` 是「FE 头等于本节点则设为 RmN」的对称
+清理，于是 `PendingF=RmN=MAX` 而 `PendingE=RmL=6`（它自己的地址），
+链尾留下已释放槽。
+
+修复：摘链前把指向自身的 `Last/Next` 折叠成 `MAX`，两端同时清空。
+
+### 三、`[CHAIN]` 的正确用法
+`QA_DIAG_CHAIN=1` 时打印 `PendingF/PendingE` 与该链 `addr:state/key`。
+它是回答「占位到底在不在链上」的唯一直接证据，用来区分：
+- 链上没有该地址 → **链连接**问题（本轮这类）；
+- 链上有但没被捕获 → **匹配/门控**问题（另查 `[CATCH]`）。
+
+**必须门控**：每次扫描都遍历整条链，常开会把 5/5 打到 3/5。
+
+### 当前状态与残留
+开发树 4/5、3/5、5/5；打包环境 4/5。抖动仍在，失败形态已收敛为单个
+用例。剩余失败值多为 `0x72xxxxxx`（结构字节），说明**仍有参数侧读到
+结构而非值** —— 下一步应把审计脚本扩展到 `String` 类型同名冲突，以及
+检查 `CalcResultForm` 一类下游方案对同一 SI 的声明。
