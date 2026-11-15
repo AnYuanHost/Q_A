@@ -666,3 +666,55 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
   节点派发/前置满足层面的问题，未定位到最终根因。
 - 状态词差异（`Untractable` vs `TraUntractable`）在此场景下**不改变结果**，
   两者都复现同一现象，故不能靠改状态词绕过。
+
+---
+
+## 期五十二：投递占位未进 Pending 链的定位（2026-11-15）
+
+### 最重要的工具事实：`[PDM]`/`[PDD]`/`[PDR]` 走 **stdout**，`[MAP]`/`[SCOPE]`/`[ALOV]` 走 **stderr**
+`PollingDrivenMainFunction` 里的探针用 `printf` → `daemon_out.log`；
+`SvcDiagF` 走 `fprintf(stderr)` → `daemon_err.log`。
+**只查一侧会得出完全错误的结论**（本章曾据此误判"映射函数从未被调用"）。
+
+### 症状
+- `[SCOPE] build key=<方案> snap=3` —— 后置图 3 个节点都建好了
+- 该方案的 PDM 一次都没进入（`enter mi=<方案>` 计数 0）
+- 投递占位可见：`[INJ] addr=0 st=3 ... mi=CalcCompute`（`st=3`=QN_Pending）
+- 但 `[SCN] pend=0 mi=CalcCompute?` / `[BCR] pending=0` —— **占位没进 Pending 链**
+
+### 定位手法
+1. **两边日志都查**：先确认 `[PDM] enter mi=<映射>` 的出现次数。>0 就说明
+   映射真在执行，`[MAP] xxx enter` 缺失只是日志通道差异。
+2. **看 `[INJ]` 的 last/next**：注入行
+   `[INJ] addr=<A> st=<S> last=<L> next=<N> mi=<MI>` 直接给出节点在链上的
+   前后指针。占位的 `last=next=UINT_MAX` = 孤立，即没串进任何链。
+3. **看捕获链实例挂在哪**：`[INJ] ... mi=DbgCatchKeyedPending` 的 `last=`
+   指向它挂接的节点。若它挂在投递者（如 `addr=38 CalcPostKeyedTask`）之后
+   而不是接在投递占位之前，捕获扫描就看不到该占位。
+4. `st` 状态码：`2`=Tractable、`3`=Pending、`4`=Untractable、`5`=Wait、
+   `7`=TraUntractable。
+
+### 根因（本章确证到的最深一层）
+`CalcPostKeyedTask` 执行后确实产出了投递占位
+（`[PDM] construct-ok` → `[INJ] addr=0 st=3 mi=<目标键>`），但该占位
+`last=next=UINT_MAX`，**没有被串进 Pending 链**；与此同时新部署的
+`DbgCatchKeyedPending` 实例挂在投递者节点之后（`last=<投递者 addr>`）。
+于是 `BootstrapCatchInspire` / `DbgCatchScanCore` 扫 Pending 链时看不到这个
+占位，捕获永不发生，目标方案永不构建 —— `snap` 有值但 PDM 计数为 0。
+
+即：**投递（Post）与接线（串链）之间断了一环**，不是构建、不是状态词、
+不是 SLM 本身的问题。
+
+### 前三章的误判（都已作废，不要再重复）
+- 「`[SCOPE] nodes=[a,a)` = 图没部署」—— `ExpandQuestionFlowMap` 在
+  `LazyNumber>0` 时复用回收槽，`QFM_End` 不变但节点确实入了图。
+- 「`CalcPostKeyedTask` 链中节点写 `Untractable` 导致不派发」—— 两种状态词
+  结果相同，均可进入派发。
+- 「AddressCreater 绑定了陈旧 QFM」—— 实测 `[ACMK] acm==qfm` 恒成立；
+  已加的重绑代码是防御性兜底，不是主因。
+
+### 残留
+投递占位未串入 Pending 链的确切代码位置未定位。下一步应查
+`BootstrapPostInspireQuestionFunction` 返回后的接线路径
+（`OrderAddQuestionFlowMapFunction` 的 `QN_Pending` 分支）
+与 `BsSplicePosterPlaceholder` 的插入位置。
