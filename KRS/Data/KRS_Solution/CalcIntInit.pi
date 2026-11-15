@@ -3,7 +3,7 @@ Engine SuperIndex 2 Unlimited Common
 One SuperIndex 164174 Unlimited Common
 DefCtxSI SuperIndex 65280 Unlimited Common
 InitKeyS String CalcInitIntA Unlimited Common
-InitSource SuperIndex 917520 Unlimited Common
+InitSource SuperIndex 917520 Unlimited Login
 InitResult String InitResultA Unlimited Login
 NumVal String NumValA Unlimited Login
 RegOk String RegOkA Unlimited Login

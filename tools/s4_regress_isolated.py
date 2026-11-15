@@ -95,7 +95,8 @@ def parse_form(path):
 
 
 def clear_exchange():
-    for pat in ('forms/*.form', 'receipts/*.rcpt', 'requests/*.req', 'responses/*.rsp'):
+    for pat in ('forms/*.form', 'receipts/*.rcpt', 'receipts/*.rcpt.done',
+                'receipts/*.rcpt.tmp', 'requests/*.req', 'responses/*.rsp'):
         for p in glob.glob(os.path.join(EXCH, pat)):
             try:
                 os.remove(p)
