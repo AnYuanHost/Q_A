@@ -1282,3 +1282,90 @@ cd 前端网页/app/data/sandbox/dbg/x64/Release && ./Service_Base.exe --sandbox
 `receipts/*.rcpt`，漏 `*.rcpt.done`，已补。**daemon 启动清场与脚本
 清场是两道独立防线**，脚本清的是"本轮开跑前"，daemon 清的是"进程
 启动前"，缺一道都会在反复测试里累积残留。
+
+## 期五十八：投递白名单两闸 + qflow 的渐进披露本质（2026-11-15）
+
+### 审阅结论一：问答流图视图是「渐进披露」，不是全量视图
+
+实测同一轮 7+2 的 `qflow`（`S4_DUMP_QFLOW=1` 打印）：
+
+```
+step=0   chains=['CalculatorStart']                  links=0
+step=32  chains=['CalculatorStart','CalcIntInit']     links=0
+step=35  chains=[同上]                                links=1   ← 启发关系才出现
+```
+
+- `chains[]` 只含**已被投递并构建成功**的方案；
+- `links[]`（启发关系边）要等子链构建完成后才有；
+- 未投递的方案**完全不出现**，因此无法区分「没显示=没投递」与
+  「没显示=没实现」。这是审阅时的真实歧义来源。
+
+**补法**：`qflow` 响应新增 `catalog` 字段 = 白名单内全部方案 + 实时状态
+（`posted` / `built` / `idle`）。前端把 `idle` 画成灰色 `[未投递]` 带，
+`flow-draw.js` 补 `idle` 配色与「未投递」文案。
+
+**注意**：`payload` 里的 `links` 键**恒定存在**（schema 固定），
+判"有没有启发关系"要看 `links` 的**元素个数**，不能看键是否存在 ——
+用 `'links' in repr(pay)` 判断会恒真，我第一次就踩了这个坑。
+
+### 审阅结论二：任务下拉框原来没有任何筛选
+
+`refreshTasks()` 把 `task.list` 的结果**原样**塞进 `<select>`。而
+`ServiceSandboxTaskListFunction` 用 `DbgDictEach` 遍历整个 BSDM 字典，
+全部条目都收进 `Items`。实测列出 12 个 `Math*` 方案，全部可投。
+
+更反直觉的是：**`CalculatorStart` 可投却不在列表里** —— 它走
+`DbgRoutes`（`sandbox.task.register`）路由注册，从不进 BSDM 字典。
+所以旧实现同时存在「该过滤的没过滤」和「该显示的没显示」两个问题。
+
+### 修复：两道闸
+
+```
+闸 1（基本要求）：键必须可达 —— BSDM 字典命中，或 DbgRoutes 命中。
+                  BootstrapEmptyParentDictionaries 这类骨架占位条目
+                  由 DbgDictEach 天然排除（它只走 SMIMD 与 BEPD 下
+                  实际存在的键），无需额外判断。
+闸 2（显式白名单）：即使满足闸 1，未在 allow_post.txt 列出的键一律拒绝。
+```
+
+配置：`KRS/Service_Exchange/allow_post.txt`，一行一个键，`#` 注释，
+空行忽略，**文件缺失 = 一个都不允许（fail-closed）**。
+覆盖方式：`QA_ALLOW_POST_FILE=<path>` 换文件；`QA_ALLOW_ALL_POST=1`
+临时放开闸 2（闸 1 仍生效）。当前环境只写 `CalculatorStart`。
+
+闸门同时作用于两个入口：
+
+| 入口 | 位置 | 非白名单表现 |
+|---|---|---|
+| `sandbox.task.list` | 字典键 + 路由键合并时过滤 | 不出现在列表 |
+| `sandbox.task.post` | `Nm` 解析后立即校验 | `code=3` + `[ALW] post-denied` |
+
+**只加在 UI 侧是不够的** —— `tools/svc.py` 可以绕过前端直接 post，
+所以校验必须落在后端 `ServiceSandboxTaskPostFunction`。
+
+### 踩坑：C 字符串路径被 Python 转义吃掉
+
+生成 `"..\..\KRS\..."` 的代码时，Python 侧 `"\\"` 落到文件里
+变成单反斜杠，运行期日志直接暴露：
+
+```
+[ALW] allow-list missing: ....KRSService_Exchangeallow_post.txt
+```
+
+**判据：路径里出现 `....` 或 `KRSService` 这种粘连，就是反斜杠丢了。**
+可靠写法是用 `chr(92)` 拼，或在写完后 `sed -n '<行>p' | cat -A` 验证。
+
+### 验证配方
+
+```bash
+# 列表只剩白名单
+python tools/svc.py sandbox.task.list '{}'   # -> 仅 CalculatorStart
+# 非白名单键被拒
+python tools/svc.py sandbox.task.post '{"name":"MathUIntAdd","count":1}'
+grep post-denied daemon_err.log               # -> [ALW] post-denied key=MathUIntAdd
+# 白名单键正常
+python tools/svc.py sandbox.task.post '{"name":"CalculatorStart","count":1}'
+```
+
+`S4_DUMP_QFLOW=1` 会打印 `[QF] step=… chains=… links=… catalog=…`，
+可直接观察链与目录演进。
