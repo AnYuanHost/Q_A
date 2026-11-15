@@ -365,6 +365,9 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	// Scan inner body kept object-clean: an AV here (e.g. a pending node
 	// freed by a concurrent replace) is reported to the guarded wrapper
 	// as ScanOk=false instead of crashing the node thread.
+	// Forward decl: defined near the Map helpers further down; used by the catch-scan diagnostics above it.
+	static std::string CalcStreamStr(Element& E);
+
 	static bool DbgCatchScanCore(Element& Engine, Element& Routes,
 		Element& CatchOrder)
 	{
@@ -439,6 +442,49 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 				}
 				catch (...) { IsInspire = false; }
 				if (!IsInspire) {
+					// Always-on low-volume: a posted key that sits on the pending
+					// chain in a NON-inspire state is the "delivered but never
+					// captured" case -- print it once per address so the loss is
+					// attributable instead of silent.
+					{
+						static std::set<unsigned int> SkipSeen;
+						unsigned int SA = GetUIntElement(Addr);
+						if (SkipSeen.size() < 256 && SkipSeen.insert(SA).second) {
+							std::string SK;
+							unsigned int SR = 0;
+							try { SK = CalcStreamStr(GetEleOrder(Node, MapInformation)); } catch (...) {}
+							try { SR = GetUIntElement(GetEleOrder(Node, MapActiveState)); } catch (...) {}
+							fprintf(stderr, "[CATCH] skip a=%u raw=0x%X key=%s", SA, SR, SK.c_str());
+							fputc(10, stderr); fflush(stderr);
+						}
+					}
+					// Reap leaked placeholders: raw 0x101 is
+					// Processed|Inspire -- the post WAS consumed but RemoveNode
+					// never unlinked it, so it sits on the pending chain forever
+					// occupying a slot and confusing later slot-ownership checks.
+					// Detach it here (the scan holds the QFM lock); plain Pending
+					// (0x102/0x2) entries are deployed graph-1 entry nodes and
+					// must stay untouched.
+					bool Reap = false;
+					try {
+						unsigned int RR = GetUIntElement(
+							GetEleOrder(Node, MapActiveState));
+						Reap = ((RR & 0x107) == 0x101);
+					}
+					catch (...) { Reap = false; }
+					if (Reap) {
+						unsigned int RA = GetUIntElement(Addr);
+						try {
+							Element RU;
+							NewUIntElementFunction(EmptyElement, RU);
+							GetUIntElement(RU) = RA;
+							bool ROk = RemoveQuestionFlowMapNodeFunction(RU, QFMap);
+							fprintf(stderr, "[CATCH] reap a=%u ok=%d", RA, (int)ROk);
+							fputc(10, stderr); fflush(stderr);
+							ReleaseElementFunction(EmptyElement, RU);
+						}
+						catch (...) {}
+					}
 					ZeroElementFunction(EmptyElement, Node);
 					GetUIntElement(Addr) = GetUIntElement(Next);
 					continue;

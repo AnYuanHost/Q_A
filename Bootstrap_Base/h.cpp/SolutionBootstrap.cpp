@@ -7601,7 +7601,22 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	struct BsSemEnt { int Count; unsigned long long Tick; };
 	static std::map<std::string, BsSemEnt> BsSemTable;
 	static std::recursive_mutex BsSemMutex;
-	static const unsigned long long BsSemWatchdogMs = 180000;
+	// Stale-sem timeout. 180s is right for production (long form waits), but a
+	// debug case finishes in tens of seconds, so a leaked Count never ages
+	// out within a run and the key stays busy forever. QA_SEM_WATCHDOG_MS
+	// lets the sandbox shorten it without affecting production defaults.
+	static unsigned long long BsSemWatchdog()
+	{
+		static unsigned long long Ms = 0;
+		if (Ms == 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_SEM_WATCHDOG_MS");
+			unsigned long long V = (E != nullptr) ? _strtoui64(E, nullptr, 10) : 0;
+			if (E) free(E);
+			Ms = (V > 0) ? V : 180000ull;
+		}
+		return Ms;
+	}
 	static bool gInspireSemGate = false;
 
 	void BootstrapInspireSemGateSet(bool On) { gInspireSemGate = On; }
@@ -7664,7 +7679,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	static bool BsSemStaleReset(BsSemEnt& E)
 	{
 		if (E.Count > 0 &&
-			(unsigned long long)(GetTickCount64() - E.Tick) > BsSemWatchdogMs) {
+			(unsigned long long)(GetTickCount64() - E.Tick) > BsSemWatchdog()) {
 			E.Count = 0;
 			return true;
 		}
