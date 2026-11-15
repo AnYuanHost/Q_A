@@ -618,6 +618,22 @@ namespace Q_A {
 				ExpandQuestionFlowMapFunction(*PDZQFMMap, UIntElement);
 
 				ExpandNodeAddress[midI] = GetUIntElement(UIntElement);
+				// 展开落点指纹：机件图（End<8）5 次展开在 LazyNumber>0 时
+				// 复用空槽，地址可能不连续——ante 表若按槽序回填就与真实
+				// 落点脱节，节点会去等一个恒空的地址（AllotPD ante=2 实证）。
+				{
+					using namespace QuestionFlowMap_Struct;
+					unsigned int QE = 0;
+					try {
+						QE = GetUIntElement(GetEleOrder(
+							GetEleOrder(*PDZQFMMap, QFM_Parameter), QFM_End));
+					}
+					catch (...) {}
+					if (QE < 8) {
+						SvcDiagF("[EXP] i=%u addr=%u qend=%u\n",
+							midI, ExpandNodeAddress[midI], QE);
+					}
+				}
 				// Expand 失败哨兵：链构不出即跳过本轮——
 				// 滞留挂起节点下轮重试，优于半成品链。
 				if (ExpandNodeAddress[midI] == UINT_MAX) {
