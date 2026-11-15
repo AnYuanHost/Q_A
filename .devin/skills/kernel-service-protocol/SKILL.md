@@ -1110,3 +1110,91 @@ CalculatorStart -> CalcCompute -> CalcIntMul -> CalcResultForm
 
 一旦 `CalcIntInit` 跑通，`OperandA` 会取到 `AOutS` 的 `"7"`，
 `TwoIntAdd` 即可算出正确结果。
+
+## 期五十六：S4 五算例打通 + 三个脚本级根因（2026-11-15）
+
+### 结果
+
+隔离回归（每用例独立重启 daemon，400 步）**开发环境 5/5、打包环境 3/5**：
+
+```
+7+2 -> 9    PASS
+8-3 -> 5    PASS
+6*4 -> 24   PASS
+8/2 -> 4    PASS
+8%3 -> 2    PASS
+```
+
+连续回归（同一 daemon 跑 5 用例）为 3/5~5/5 波动 —— 属跨用例状态污染，
+不是逻辑错误（详见末节）。
+
+### 根因一：`.lan` 里连续投递节点必须用 TraUntractable
+
+`Untractable` 的节点靠 `BackPush` 提升，而 BackPush 只处理**被评估节点的
+后继**。三个 `CalcPostKeyedTask` 相邻排列时，第一个执行完不会让第二个
+（`QN_Untractable`）进入 Tractable 链，整条链在投递点冻死：
+
+```
+[PROM] blk a=42 ante=41 ast=0x4 mi=CalcPostKeyedTask ami=CalcPostKeyedTask
+[PROM] blk a=43 ante=42 ast=0x4 mi=CalcPostKeyedTask ami=CalcPostKeyedTask
+```
+
+**改 `TraUntractable` 后逐级可派单。** 受影响的共 9 个脚本：
+`CalculatorStart`(3 处) + `CalcIntAdd/Sub/Mul/DivBody/ModBody/Empty`(各 1 处)。
+
+判据：**同一段 `.lan` 里连续多个"投递/分发"节点，状态词一律用
+TraUntractable，不要用 Untractable。**
+
+### 根因二：InitSource 必须是 Login，不能是 Common
+
+`CalcIntInit` 的 `InitSource` 声明为 `Common`，但它的 SI 917520 正是
+`CalculatorStart` 的 `AOutS` —— 那是 `Login` 变量：
+
+| 类型 | 取值方式 | 读到的东西 |
+|---|---|---|
+| `Login` | 环境项登录机制，以 SI 为键 | `"7"`（字符串字面量）|
+| `Common` | 直接从 EES 读该 SI 位置 | SI 结构字节本身 |
+
+`Common` 读出来的是结构字节，所以 `IntFromStream` 每次拿到的都是
+`"Vper"`(0x72657056) / `"Gper"`(0x72657047) 这类值，`TwoIntAdd` 随即算出
+`1919250518`、`-1919250503`。
+
+**这是判断"垃圾值来源"的强指纹**：结果落在 `0x72xxxxxx`（= ASCII `"r..."`）
+区间，就说明拿到的是字符串/结构字节而非数字。
+
+### 根因三：打包环境必须成对同步 .lan 与 .pi
+
+包内 `CalculatorStart.pi` 缺 `InitKeyA`/`InitKeyB`/`PostI1`/`PostI2` 四行，
+而 `.lan` 已引用它们 → 投递节点绑定失败 → `CalcIntInit` 从不触发 →
+`OperandA` 永远是垃圾。补齐后包内由 0/5 提升到 4/5（隔离）。
+
+打包环境同步清单（缺一项都会用旧逻辑）：
+
+1. `dist/<ver>/x64/Release/Service_Base.exe`
+2. `dist/<ver>/webapp/app/data/sandbox/dbg/x64/Release/Service_Base.exe`
+3. `dist/<ver>/webapp/app/data/sandbox/script/x64/Release/Service_Base.exe`
+4. `KRS/Data/KRS_Solution/*.lan` **与** `*.pi`（三处副本）
+5. `KRS/{Calc_KRS,Calc_Service_KRS,Math_KRS,MathInit_KRS,Service_KRS}`
+
+**`Service_Base.exe` 在包内有 3 个副本，漏同步任意一个都会跑出历史垃圾值。**
+
+### 诊断手法补充
+
+- **`addr=0` 不是异常**：占位节点被捕获后立即回收，槽 0 反复复用，
+  五次投递全返回 `addr=0` 而链路完全正常。不要据此判断去重误判。
+- **`[STPF] exit crumb=<n>`** 是定位 step 类超时最快的手段
+  （`SvcPumpCrumbText()` 有完整映射）。本轮靠它把
+  `SandboxBizDump` 的 AV 从"step 卡死"里分离出来。
+- **vars 快照优于日志**：`sandbox.step` 返回每变量 `si` + base64 `data`，
+  一眼看出 `AOutS='OAA='`(=8)、`BOutS='MwA='`(=3) 是否正确，
+  从而把"输入错"与"计算错"分开。
+
+### 残留（下一轮起点）
+
+连续回归时第 4、5 个用例会退化为 `no-result`，隔离回归全过。
+已排除：`rcpt.done` 残留（已修）、回执序号冲突。
+
+下一步应查：`gSandboxStepFinished` 闩停后下一用例的
+`SandboxBusinessLive` 重开条件 —— 引擎把上一轮的 `PDZ_End` 状态带进了
+新用例，导致新投递的占位不再被捕获（`bend` 停在上一轮高水位）。
+隔离脚本 `tools/s4_regress_pkg.py`（`S4_PKG` 选包）已就绪，可直接复现。
