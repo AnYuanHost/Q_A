@@ -911,3 +911,155 @@ ping→pong / echo / inspect.machine / inspect.qflow / unknown_op 全通过。
 - 前端 `dbg.attach` / `dbg._attachTried` / 一次性回退逻辑保持不变。
 - 实测（双环境）：loadTask 86-244ms，UI 请求数 4→1；6 轮「重置→下一步×4→播放」
   全收敛，变量 `6/7 → 13 → 4294967295 → 释放` 正常。
+
+---
+
+## 期六十九：前端三处打包态缺陷（沙盒定位 / 方案关系图 / 知识库残缺）
+
+在打包产物（`dist/Q_A_Service_W4.7x`）里操作前端时暴露的三个问题，成因
+分属三个不同层次，都很容易在开发树里被掩盖。
+
+### 一、脚本调试一直"初始化中"、启发任务无法替换执行
+
+**症状**：前端脚本调试点开始后长时间停在初始化，播放/下一步不可用；
+启发任务处看不到替换，也执行不下去。
+
+**定位手法**：先分清是内核慢还是前端没把内核拉起来。直接用 `svc.py`
+对同一份包发 `service.ping` + `sandbox.inspire.start`，实测：
+
+```
+service.ping             ok=True     0.2s
+sandbox.inspire.start    ok=True     3.6s   code=1
+```
+
+内核只用 3.6 秒就完成初始化，而前端超时是 60 秒 —— 所以问题不在内核。
+转向前端沙盒的**目录定位**。
+
+**根因**：`plugins/sandbox/main.js` 的
+
+```js
+function repoRoot(appDir) { return path.resolve(appDir, '..', '..'); }
+```
+
+在开发树成立（`前端网页/app` → 仓库根），但在包布局里不成立：
+
+```
+<pkg>/x64/Release/Service_Base.exe      ← 真实位置
+<pkg>/KRS
+<pkg>/webapp/app/                       ← appDir
+      ↑ 上两级是 <pkg>/webapp，那里既没有 x64 也没有 KRS
+```
+
+`copyLayout(repoRoot(appDir), dir)` 因此**复制不到任何东西**，沙盒里没有
+`Service_Base.exe` → `startSandbox` 抛「沙盒不存在」/`warmSandbox` 静默
+`catch {}` 放弃 → 前端表现为一直初始化。沙盒起不来，启发任务自然无法
+替换与执行（第二个现象是第一个的后果，不是独立 bug）。
+
+**修复**：按「`x64/Release/Service_Base.exe` 是否存在」探测候选根，而不是
+猜层数：
+
+```js
+for (const c of [up2, up3]) if (fs.existsSync(path.join(c,'x64','Release','Service_Base.exe'))) return c;
+for (const c of [up2, up3]) if (fs.existsSync(path.join(c,'KRS'))) return c;
+```
+
+**验证**：在包内以 `APP_DIR = webapp/app` 调用，解析结果为 `<pkg>`，
+`exe`/`KRS`/`KRS_Solution` 三者均存在。
+
+### 二、「全部解决方案问答流图视图」里看不到方案之间的关系
+
+**症状**：视图能列出全部方案，但方案之间一条连线都没有。
+
+**定位手法**：直接调后端接口，把数据打出来，别只盯前端画布：
+
+```js
+const d = await adapter.listSolutionGraphs();
+// items = 94   edges = 0     ← 一眼看到问题在数据而非渲染
+```
+
+**根因**：边判定用的是「子的图1签名 ∈ 父的实现图签名集」，而这两个签名
+在真实 `.lan` 里**永远不相等**：
+
+```
+父的投递节点签名   CalcPostKeyedTask|(2)|*
+子的图1签名        CalcIntInit|(1)|*
+```
+
+签名编码的是「映射名 + 参数数量」，其中**不包含"投递了哪个任务"**。所以
+94 个方案算出 0 条边。
+
+**真正的关联在 `.pi` 的 String 绑定里**：
+
+```
+CalculatorStart.pi:  InitKeyA String CalcIntInit
+投递节点 domain = "( Engine InitKeyA )"
+  → 取首个非 Engine 的参数名 InitKeyA
+  → 查 .pi 得字面量 CalcIntInit
+  → 即子方案名
+```
+
+**修复要点**：
+1. 方案归并时**保留 `.pi` 源码**（原先只存了 `pi: true` 布尔，源码被丢弃，
+   这是信息在数据层就被截断的典型）；
+2. 解析 `<stem>.pi` 里 `类型 == String` 的行成 `{参数名: 字面量}` 表；
+3. 投递算子族（`CalcPostKeyedTask`/`CalcPostKeyedIf`/`BootstrapPostIf`/
+   `BootstrapPostInspireQuestion`）节点取其 domain 首个非 `Engine` 参数名，
+   查表得任务键，与子方案 stem 匹配成边。
+
+**结果**：94 方案 → 9 条边，且全部通过一致性校验：
+
+```
+CalculatorStart → CalcIntInit / CalcIntInitB / CalcCompute
+CalcIntAdd / Sub / Mul / DivBody / ModBody → CalcResultForm
+CalcIntEmpty → CalcResultError
+```
+
+**两条弯路（都实测过，记下来避免重走）**：
+| 尝试 | 结果 |
+|---|---|
+| 只把状态域从 `Pending/Untractable` 放开到全状态 | 306 条边**全部**指向 `AssistEcho`，命中节点全是 `CopyElement`（每个方案都有的通用节点）→ 塌缩 |
+| 用算子族筛承载槽但仍比签名 | 仍是 0 条边，因为签名里没有任务键 |
+
+**判据沉淀**：判断"方案 A 是否向方案 B 提任务"，看的是**投递算子的
+参数绑定值**，不是节点状态、也不是节点签名。
+
+### 三、正式知识库长期残缺，只有开发沙盒副本是完整的
+
+**症状**：用仓库/包内 `KRS/` 建沙盒，捕获链在 `DbgCatchKeyedPending`
+处 `0xC0000005` 崩溃，S4 全部 `post-fail`；换开发树沙盒的 KRS 就正常。
+
+**定位手法**：逐库比对**归档对象数量**（不是目录是否存在）：
+
+```
+Assist_KRS        3  vs  99
+MathInit_KRS      3  vs 142
+Math_KRS          2  vs  93
+Service_KRS       9  vs 137
+```
+
+**根因**：这些库的归档对象只存在于 `前端网页/app/data/sandbox/dbg/KRS/`
+（开发沙盒副本），而该目录被 `.gitignore` 排除，`git ls-files` 计数为 0。
+仓库正式目录长期只有 `merged.txt` 和手册。
+
+后果远超"少几个文件"：`Math_KRS`/`MathInit_KRS`/`Service_KRS` 是数学系统
+挂接与服务路由的基础，缺失后沙盒启动即崩 —— 这正是"只有开发环境能跑通"
+的根源。
+
+**修复**：把沙盒副本中的归档对象补回 `KRS/<库>/`。
+
+**验证**：补齐后包内沙盒不再崩溃，S4 恢复多数用例通过。
+
+**残留（重要）**：即使补齐归档对象，**直接用包内 KRS 新建沙盒仍会崩**，
+而用开发树沙盒 KRS 正常。两者归档对象数已完全一致，差异只剩下
+沙盒目录里的历史运行产物（开发沙盒另有 `Bootstrap_Base.exe`、
+`Workshop_Base.dll` 等）。也就是说 `copyLayout` 的最小布局
+（只复制 `Service_Base.exe`）可能不足以支撑捕获链，这一点尚未定论，
+需要下一步单独验证。
+
+### 四、方法论
+
+1. **"前端卡住"先量内核**：用 `svc.py` 直接打同一份包，把前端超时与内核
+   耗时分开看，避免在前端瞎找。
+2. **"画不出来"先取数据**：`edges=0` 是数据层事实，比在画布上猜快得多。
+3. **"只有开发环境能跑"要查数据完整性**：把 `git ls-files <dir> | wc -l`
+   与目录实际文件数对比，能立刻暴露"只存在未入库副本"的问题。
