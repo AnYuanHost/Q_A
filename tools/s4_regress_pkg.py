@@ -174,7 +174,10 @@ def _archive_logs(tag):
         subprocess.run(['taskkill', '/F', '/IM', 'Service_Base.exe'],
                        capture_output=True)
         time.sleep(1)
-        safe = ''.join(c if c.isalnum() or c in '+-*%' else '_' for c in tag)
+        # '*' and '%' are LEGAL in a case label but ILLEGAL in a Windows
+        # path -- archiving a 6*4 / 8%3 failure used to raise OSError(22)
+        # and throw the whole evidence bundle away.
+        safe = ''.join(c if c.isalnum() or c in '+-' else '_' for c in tag)
         dst = os.path.join(ROOT, 'logs', 'pkg-fail-' + safe)
         os.makedirs(dst, exist_ok=True)
         for f in ('daemon_err.log', 'daemon_out.log', 'svc_engine_crash.log'):
@@ -201,6 +204,7 @@ def main():
         if not ok:
             print('%-6s  inspire-FAIL' % expr, flush=True)
             fails += 1
+            _archive_logs(expr + '-inspire')
             continue
         for k in KEYS:
             call('sandbox.task.register', {'name': k, 'stem': k})

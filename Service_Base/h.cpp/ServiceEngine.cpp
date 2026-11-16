@@ -8715,6 +8715,31 @@ Map CalcUIntStr(&ElementOrderSet, &NullElementSet,
 
 // SEH-guarded single poll for CalcWaitItem: concurrent EES mutation
 // during the wait can AV inside ReadEES - degrade to false, never kill daemon.
+// Published-value fingerprint. The renderer downstream turns whatever is
+// in this slot into the answer string, so when a run reports a bogus
+// answer the only useful question is "what shape did the waiter see".
+// Print once per (branch,size,first-word) so a run shows every distinct
+// shape it encountered without flooding the log.
+static void WaitShapeNote(const char* Branch, const char* Src, Element& V)
+{
+	static std::set<std::string> Seen;
+	char B[192]; unsigned int BP = 0;
+	BP += (unsigned int)sprintf_s(B + BP, sizeof(B) - BP,
+		"[WAIT] %s/%s sz=%u", Branch, Src, V.Size);
+	std::string Sig = B;
+	BP += (unsigned int)sprintf_s(B + BP, sizeof(B) - BP, " b=");
+	unsigned int Lim = V.Size < 16 ? V.Size : 16;
+	for (unsigned int i = 0; V.KeySpace != nullptr && i < Lim && BP < sizeof(B) - 8; i++) {
+		unsigned char c = (unsigned char)V.KeySpace[i];
+		BP += (unsigned int)sprintf_s(B + BP, sizeof(B) - BP, "%02X", c);
+	}
+	Sig += B + Sig.size();
+	if (Seen.size() < 64 && Seen.insert(Sig).second) {
+		B[BP++] = 10; B[BP] = 0;
+		fputs(B, stderr); fflush(stderr);
+	}
+}
+
 static bool CalcWaitReadGuarded(Element& P3, Element& V)
 {
 	__try {
@@ -8778,11 +8803,13 @@ static bool CalcWaitItemFn(Element& Domain, Element& Range)
 			Element V;
 			ZeroElementFunction(EmptyElement, V);
 			Has = CalcWaitReadGuarded(P3, V);
+			if (Has) WaitShapeNote("name", "item", V);
 			ZeroElementFunction(EmptyElement, V);
 		}
 		else {
 			Element& L = GetEleOrder(Domain, 1);
 			Has = L.KeySpace != nullptr && L.Size > 0;
+			if (Has) WaitShapeNote("leaf", "leaf", L);
 		}
 		if (Has) { GetBoolElement(Range) = true; break; }
 		if (GetTickCount64() >= Deadline) break;

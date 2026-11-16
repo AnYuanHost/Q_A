@@ -40,8 +40,28 @@ namespace Q_A {
 
 	Map TwoUIntSymmetry(&TwoUIntPairSet, &TwoUIntPairSet, TwoUIntSymmetryFunction);
 
+	// Operand readiness guard for the int operators.
+	//
+	// A Login parameter slot that has not been published yet is seeded with
+	// its own KEY NAME as a placeholder (SeedSandboxLoginVars, "key is the
+	// value" self-reference). That placeholder is a 9-byte string, so an
+	// operator reading the first four bytes computes 0x7265704F ("Oper")
+	// instead of the operand -- exactly the observed garbage answers.
+	// Refuse to compute on a wrong-shaped operand and report "not ready" so
+	// the node retries after the producer publishes a real int.
+	static bool IntOperandsReady(Element& Domain)
+	{
+		return GetEleOrderSize(Domain) >= 2 &&
+			GetEleOrder(Domain, 0).Size == sizeof(int) &&
+			GetEleOrder(Domain, 1).Size == sizeof(int) &&
+			GetEleOrder(Domain, 0).KeySpace != nullptr &&
+			GetEleOrder(Domain, 1).KeySpace != nullptr;
+	}
+
+
 	bool TwoIntAddFunction(Element& Domain, Element& Range)
 	{
+		if (!IntOperandsReady(Domain)) return false;
 		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) + GetIntElement(GetEleOrder(Domain, 1));
 	}
 
@@ -49,6 +69,7 @@ namespace Q_A {
 
 	bool TwoIntSubFunction(Element& Domain, Element& Range)
 	{
+		if (!IntOperandsReady(Domain)) return false;
 		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) - GetIntElement(GetEleOrder(Domain, 1));
 	}
 
@@ -56,6 +77,7 @@ namespace Q_A {
 
 	bool TwoIntMulFunction(Element& Domain, Element& Range)
 	{
+		if (!IntOperandsReady(Domain)) return false;
 		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) * GetIntElement(GetEleOrder(Domain, 1));
 	}
 
