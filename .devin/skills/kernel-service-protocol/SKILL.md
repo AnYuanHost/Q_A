@@ -2283,3 +2283,82 @@ if (GetEleOrderSize(Domain) < 4 ||
 这是流水线缺少同步点导致的，属于设计层面。当前靠"时间差恰好够"通过，
 一旦机器变慢或负载变高就会失败。**真正的修法是让算子显式等待其输入
 项就绪**，而不是依赖投递顺序。
+
+---
+
+## 期七十：包内 KRS 沙盒崩溃的排查进展（未完全解决，记录已排除项）
+
+### 症状
+
+前端脚本调试（`webapp/app/data/sandbox/script`）用**包内 KRS** 时：
+
+```
+service.ping    ok=True   0.2s
+inspire.start   ok=True   3.5s  code=1
+task.register   14/14 ok
+task.post       ok=False  None   ← 请求留在 requests/ 无响应
+step            FAIL
+```
+
+daemon 崩溃，`daemon_err.log` 结尾：
+
+```
+[RAP] s2 ks=0000000000000000 sz=0     ← DbgRoutes 槽读到空 KeySpace
+[GV] av=addr=0000000000000000
+[FATAL] code=0xC0000005
+```
+
+崩溃地址换算（`[AMD] off=` 反推运行时基址）：`RVA 0x8CF20`，落在
+`CalcPostKeyedTaskFn`（`0x8b9f0`~`0x8e220`）区间内，偏移 `+0x1520`。
+
+### 已确认的事实
+
+| 条件 | 结果 |
+|---|---|
+| 开发树沙盒 KRS（`前端网页/app/data/sandbox/dbg/KRS`） | **post 成功**（value=6，240 轮 step 全通） |
+| 包内 KRS（`dist/Q_A_Service_W4.73/KRS`） | **post 失败 + 崩溃** |
+| 同一个 `Service_Base.exe` | 两侧相同（md5 一致） |
+
+所以是**数据驱动**的崩溃，不是二进制差异。
+
+### 已排除的因素（都实测过）
+
+逐个替换、逐一验证，以下都**不是**原因：
+
+- `KRS_Base`（124 vs 225 个对象）
+- `Math_KRS`(2 vs 93)、`MathInit_KRS`(3 vs 142)、`Service_KRS`(9 vs 137)
+- `Calc_Service_KRS`(36 vs 85)
+- `Assist_KRS`(3 vs 99)、`Calc_KRS`、`Bootstrap_KRS`
+- 4 个 Logic 库（包内有、开发树无）
+- `Data/KRS_Solution` 里包内独有的 3 个 `Syllogism*` 方案
+- 开发树独有的 6 个 `_` 前缀草稿方案
+- `Service_Exchange_Test` 残留目录
+- 注册键数量（只注册 6 个仍崩，排除"DgbRoutes 槽位不足"）
+- `inspire.start` 的 `attach` 参数（0/1 都崩）
+- 沙盒目录额外文件（`Bootstrap_Base.exe`、`Workshop_Basedll` 等）
+
+**反向实验**：以开发树 KRS 为基线、把**全部 51 个 `_KRS` 库 + `Data`
+都换成包内版本**，结果**仍然通过**。这与"纯包内 KRS 崩溃"直接矛盾，
+说明剩余差异极隐蔽（逐库 `merged.txt` 的内容差异、或文件枚举顺序）。
+
+### 已做的防御性修复
+
+`DbgRoutesItemAppend` 加越界守卫：`Slot >= 表元素数` 时打印 `skip-oob`
+直接返回，不再索引到空 `KeySpace` 后 AV。正常路径 `gN` 恒为 64、
+`Slot` 恒 < 64，行为不变（开发环境回归 7+2、8-3 通过）。
+
+同时加了 `[RAP] s3 slot=%u gN=%u ivN=%u` 指纹，实测两侧都是 64，
+说明崩溃时**不是**简单越界——真实原因在这条路径的更深层
+（`GetEleOrder(ISlot, k) |= GetEleOrder(MEnt, k)` 对空槽的 `|=`）。
+
+### 下一步方向
+
+1. 崩溃时 `IV` 视图与 `gDbgRoutesEl` 都是 64 元素，但 `ISlot.KeySpace`
+   为 null——重点转向 **`|=` 语义**：`Element::operator&=` 直接搬运
+   `KeySpace` 指针且把源置空，对 null 槽做 `GetEleOrder(ISlot,k) |= ...`
+   会把指针写进空槽；若此时 `IV` 是 EES 的**视图**而非独立副本，写视图
+   就会破坏 EES 结构。
+2. 用 `QA_DIAG` 打开 `[CTXPUT]`/`[RL]` 观察 `DbgCtxPutItem` 写回前后
+   EES 中 `DbgRoutes` 项的元素数变化。
+3. 更彻底的做法：把 `DbgRoutes` 从"EES 里存一张 64 槽大表"改成
+   "注册时只存名字→SLM 索引，槽位按需扩容"，避免大表视图别名问题。
