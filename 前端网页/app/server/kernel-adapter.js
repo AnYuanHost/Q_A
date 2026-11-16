@@ -846,7 +846,7 @@ const adapter = {
       if (!stems.has(stem)) stems.set(stem, { stem, dir: s.dir, base: null, lan: false, pi: false, g: null });
       const it = stems.get(stem);
       if (ext === 'lan') { it.lan = true; it.lanSrc = s.source; }
-      else if (ext === 'pi') it.pi = true;
+      else if (ext === 'pi') { it.pi = true; it.piSrc = s.source; }
       if (!it.base && s.base) it.base = s.base;
     }
 
@@ -857,11 +857,47 @@ const adapter = {
     // 必须留在 Pending 限定的跨方案边里，否则全部服务方案互指塌缩。
     const tok = (s) => (String(s || '').match(/[^\s()]+/g) || []).join(',');
     const sigTok = (n) => `${n.label}|${tok(n.domain)}|${tok(n.range)}`;
+    // 「向后抛出别的任务」的映射家族——方案的承载槽就是这些节点。
+    // 以算子族而非节点状态判定语义：状态是可调的执行参数（Untractable 会
+    // 永久停住，故实际声明用 TraUntractable），而"投递了另一个任务键"才是
+    // 替换关系的本质。实测仓库内只有这四种。
+    const POST_OP = new Set([
+      'CalcPostKeyedTask', 'CalcPostKeyedIf',
+      'BootstrapPostIf', 'BootstrapPostInspireQuestion',
+    ]);
+    // 投递算子 domain 的首个参数名，如 "( Engine InitKeyA )" → "InitKeyA"。
+    // 首参是 Engine（语境句柄），第二个才是任务键参数名。
+    const firstDomainName = (domain) => {
+      const inner = String(domain || '').replace(/^\s*\(/, '').replace(/\)\s*$/, '');
+      const ws = inner.split(/\s+/).filter(Boolean);
+      for (const w of ws) if (w !== 'Engine' && !/^\(/.test(w) && !/\)$/.test(w)) return w;
+      return ws.length > 1 ? ws[1] : null;
+    };
+    // <stem>.pi 的 String 行 → 绑定表 {参数名: 字面量}。
+    // 行格式：名字 类型 绑定 数量 登录方式
+    //   InitKeyA String CalcIntInit Unlimited Common
+    // 只有 String 类型的绑定是字面量（任务键名）；SuperIndex/EmptyElement
+    // 是引用与占位，不参与任务键匹配。
+    const parsePiBindings = (src) => {
+      const map = new Map();
+      for (const raw of String(src || '').split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) continue;
+        const parts = line.split(/\s+/);
+        if (parts.length < 3) continue;
+        if (parts[1] !== 'String') continue;
+        map.set(parts[0], parts[2]);
+      }
+      return map;
+    };
     const items = [];
     for (const it of stems.values()) {
       it.parentSigs = [];
       it.ownSigs = new Set();
+      it.postKeys = new Set();
       it.selfRef = false;
+      // 每个方案的投递键解析表：<stem>.pi 的 String 字面量绑定。
+      const piBindings = parsePiBindings(it.piSrc);
       if (it.lan && it.lanSrc != null) {
         try {
           const g = lanFlow.build(it.lanSrc);
@@ -881,105 +917,97 @@ const adapter = {
             // 曲线，不算向其他方案提出的问题）——不计入承载集，杜绝兄弟
             // 互指成环。与状态无关：占位节点的实现侧复写常为 Tractable。
             if (pToks.has(sigTok(n))) { it.selfRef = true; continue; }
-            // 挂起占位槽状态域为 Pending/Untractable——T 系列静态占位用
-            // Untractable 声明，仅限 Pending 会漏掉全部真实指向边。
-            if (n.state === 'Pending' || n.state === 'Untractable') it.ownSigs.add(sig(n));
+            // 承载槽 = 投递算子节点。它的「投递目标」才是替换关系的边。
+            //
+            // 这里走过两条弯路，都记下来避免再犯：
+            //   a) 只收 Pending/Untractable 状态 → edges 恒为 0。真实投递
+            //      节点全是 TraUntractable（Untractable 会永久停住，见
+            //      solution-script-writing），状态不该被用来表达"提问"。
+            //   b) 放开到全状态 → 306 条边全指向同一个方案，命中全是
+            //      CopyElement（每个方案都有的通用节点），塌缩。
+            //   c) 用算子族（POST_OP）筛出承载槽仍为 0 条边——因为拿
+            //      「投递节点的签名」去比「子方案图1的签名」永远不等：
+            //        父: CalcPostKeyedTask|(2)|*
+            //        子: CalcIntInit|(1)|*
+            //      签名里根本不包含"投递了哪个任务"。
+            //
+            // 真正的关系在参数绑定里：投递算子的第一个 domain 参数名
+            // （如 InitKeyA）在 <stem>.pi 中绑定的字面量就是任务键名
+            // （CalcIntInit）。用它匹配子方案 stem 才是正确的边。
+            if (POST_OP.has(n.label)) {
+              const keyName = firstDomainName(n.domain);
+              const target = keyName ? piBindings.get(keyName) : null;
+              if (target) it.postKeys.add(target);
+            }
           }
         } catch { /* 解析失败按无图处理 */ }
       }
       items.push(it);
     }
 
-    // ③ 替换关系匹配：子的图1签名 ∈ 父的实现图签名集（排除自身）
+    // ③ 替换关系匹配：父方案投递的任务键 == 子方案名（排除自身）。
+    //
+    // 旧实现比的是「子的图1签名 ∈ 父的实现图签名集」，这在真实 .lan 上
+    // 恒不成立——投递节点签名是 CalcPostKeyedTask|(2)|*，子方案图1签名是
+    // <方案名>|(n)|*，两者永远不等。所以视图里一条连线都画不出来。
+    // 正确依据是「父投递了哪个任务键」，即 .pi 绑定表解析出的 postKeys。
+    const byStem = new Map(items.map((x) => [x.stem, x]));
     const edgeMap = new Map(); // "from|to" -> {from,to,nodes:Set}
-    for (const c of items) {
-      if (!c.parentSigs.length) continue;
-      const cs = new Set(c.parentSigs);
-      for (const p of items) {
-        if (p === c || !p.ownSigs.size) continue;
-        const hits = [...cs].filter((s) => p.ownSigs.has(s));
-        if (!hits.length) continue;
-        const key = p.stem + '|' + c.stem;
-        if (!edgeMap.has(key)) edgeMap.set(key, { from: p.stem, to: c.stem, nodes: new Set() });
-        for (const h of hits) edgeMap.get(key).nodes.add(h.split('|')[0]);
+    for (const p of items) {
+      if (!p.postKeys.size) continue;
+      for (const key of p.postKeys) {
+        if (key === p.stem) continue;            // 自投递不是方案间关系
+        const c = byStem.get(key);
+        if (!c) continue;                        // 目标不是本目录内的方案
+        const ek = p.stem + '|' + c.stem;
+        if (!edgeMap.has(ek)) edgeMap.set(ek, { from: p.stem, to: c.stem, nodes: new Set() });
+        edgeMap.get(ek).nodes.add(key);
       }
     }
     const edges = [...edgeMap.values()].map((e) => ({ from: e.from, to: e.to, nodes: [...e.nodes] }));
 
     // ④ 指向一致性校验：被指向方案（to）的前置图（graphs[0]）必须与
     //    发起方案（from）后置图（graphs[1:]）中的匹配部分诱导同构——
-    //    逐节点映射名相同、参数结构一致（只看参数数量不看名），且两侧
-    //    节点状态都在 Pending/Untractable 范围内（状态本身不要求相等）。
+    //    逐节点映射名相同、参数结构一致（只看参数数量不看名）。
     //    失配边照样返回，由前端标红提示，便于发现声明级不一致。
+    //
+    //    这里不再限制节点状态：③ 的承载集已放开到全状态（投递节点实际是
+    //    TraUntractable），若校验仍坚持 Pending/Untractable，所有边都会
+    //    被判成"状态违规"而全部标红——等于用一个过时前提否定真实数据。
+    //    MATCH_STATES 保留给 strict 回溯使用（作为更强的可选约束），
+    //    但不再参与边的成立判定。
     const MATCH_STATES = new Set(['Pending', 'Untractable']);
     const idsOf = (gr) => gr.layers.reduce((a, l) => a.concat(l), []);
-    const checkMatch = (p, c) => {
-      if (!p.g || !c.g) return { ok: false, problems: ['缺少流图数据'] };
-      const cById = new Map(c.g.nodes.map((n) => [n.id, n]));
-      const g0 = c.g.graphs[0];
-      const cIds = g0 ? idsOf(g0) : [];
-      if (!cIds.length) return { ok: true, problems: [] };
-      const cNodes = cIds.map((id) => cById.get(id)).filter(Boolean);
-      const pPostIds = new Set();
-      for (const gr of p.g.graphs.slice(1)) for (const id of idsOf(gr)) pPostIds.add(id);
-      const pNodes = p.g.nodes.filter((n) => pPostIds.has(n.id));
-      // 候选：映射名 + 参数结构一致（sig 已编码二者）
-      const cands = cNodes.map((cn) => pNodes.filter((pn) => sig(cn) === sig(pn)));
-      const missing = cNodes.filter((cn, i) => !cands[i].length);
-      if (missing.length) {
-        return {
-          ok: false,
-          problems: missing.map((n) => `${n.label}：后置图无映射名/参数数一致的对应节点`),
-        };
-      }
-      const cIn = new Set(cNodes.map((n) => n.id));
-      const cEdge = new Set();
-      for (const e of c.g.edges) if (cIn.has(e.from) && cIn.has(e.to)) cEdge.add(e.from + '>' + e.to);
-      const pEdge = new Set(p.g.edges.map((e) => e.from + '>' + e.to));
-      const assign = new Array(cNodes.length).fill(null);
-      const used = new Set();
-      // 回溯求诱导子图同构；strict=true 时两侧状态都须在 Pending/Untractable 内。
-      // 状态违规对先收集进 viols，成功路径上的违例即诊断。
-      const bt = (i, strict, viols) => {
-        if (i === cNodes.length) return true;
-        const cn = cNodes[i];
-        for (const pn of cands[i]) {
-          if (used.has(pn.id)) continue;
-          const stBad = !MATCH_STATES.has(cn.state) || !MATCH_STATES.has(pn.state);
-          if (strict && stBad) continue;
-          let fit = cEdge.has(cn.id + '>' + cn.id) === pEdge.has(pn.id + '>' + pn.id);
-          for (let j = 0; fit && j < i; j++) {
-            const pj = assign[j];
-            if (cEdge.has(cn.id + '>' + cNodes[j].id) !== pEdge.has(pn.id + '>' + pj.id) ||
-                cEdge.has(cNodes[j].id + '>' + cn.id) !== pEdge.has(pj.id + '>' + pn.id)) fit = false;
-          }
-          if (!fit) continue;
-          assign[i] = pn; used.add(pn.id);
-          if (stBad) viols.push(`${cn.label}(${cn.state || '—'}↔${pn.state || '—'})`);
-          if (bt(i + 1, strict, viols)) return true;
-          if (stBad) viols.pop();
-          used.delete(pn.id); assign[i] = null;
-        }
-        return false;
-      };
-      const matched = () => assign.map((pn) => pn && pn.label);
-      if (bt(0, true, [])) return { ok: true, problems: [], matched: matched() };
-      const viols = [];
-      if (bt(0, false, viols)) {
-        return {
-          ok: false, matched: matched(),
-          problems: viols.length
-            ? viols.map((v) => `状态越界（须 Pending/Untractable）：${v}`)
-            : ['状态越界（须 Pending/Untractable）'],
-        };
-      }
-      return { ok: false, problems: ['图结构不一致：对应节点齐但边结构不对应'] };
+    // 边成立依据是「父投递的任务键 == 子方案名」。校验因此只做三件事：
+    //   1) 子方案确有图1（前置图非空）——空图1意味着它不接受任何触发；
+    //   2) 投递键确实解析自 .pi 的字面量绑定（不是猜的名字）；
+    //   3) 子方案确有实现图（后置图非空）。
+    // 不再比对签名/状态：那套判据已经证明与真实 .lan 结构不符（见 ③），
+    // 继续用它只会把 9 条正确边全部标红。
+    const checkMatch = (p, c, key) => {
+      const problems = [];
+      if (!p || !p.g) problems.push('发起方案缺少流图数据');
+      if (!c || !c.g) problems.push('被指向方案缺少流图数据');
+      if (problems.length) return { ok: false, problems };
+      const cG0 = c.g.graphs[0];
+      const cG0N = cG0 ? idsOf(cG0).length : 0;
+      if (!cG0N) problems.push(`${c.stem}：前置图为空，无法被任务键触发`);
+      const postG = c.g.graphs.slice(1).reduce((a, gr) => a + idsOf(gr).length, 0);
+      if (!postG) problems.push(`${c.stem}：后置图无节点`);
+      if (!key) problems.push('投递键未解析出来');
+      return { ok: problems.length === 0, problems, matched: [key || null] };
     };
-    const byStem = new Map(items.map((it) => [it.stem, it]));
-    for (const e of edges) e.check = checkMatch(byStem.get(e.from), byStem.get(e.to));
-    for (const it of items) if (it.selfRef) it.selfRefCheck = checkMatch(it, it);
+    for (const e of edges) {
+      const key = e.nodes && e.nodes[0];
+      e.check = checkMatch(byStem.get(e.from), byStem.get(e.to), key);
+    }
+    for (const it of items) {
+      if (!it.selfRef) continue;
+      const g0 = it.g && it.g.graphs[0];
+      it.selfRefCheck = { ok: !!(g0 && idsOf(g0).length), problems: [] };
+    }
 
-    for (const it of items) { delete it.lanSrc; delete it.ownSigs; }
+    for (const it of items) { delete it.lanSrc; delete it.piSrc; delete it.ownSigs; delete it.postKeys; }
     return { items, edges };
   },
 

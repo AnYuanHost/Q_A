@@ -28,8 +28,32 @@ function logPath(dir) { return path.join(dir, 'daemon.log'); }
 function readMeta(dir) { try { return JSON.parse(fs.readFileSync(metaPath(dir), 'utf8')); } catch { return null; } }
 function writeMeta(dir, m) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(metaPath(dir), JSON.stringify(m, null, 2), 'utf8'); }
 
-/** 仓库根 = appDir 上两级（前端网页/app → Q_A） */
-function repoRoot(appDir) { return path.resolve(appDir, '..', '..'); }
+/** 仓库根 = appDir 上两级（前端网页/app → Q_A）。
+ *
+ *  打包布局下这个假设不成立：包结构是
+ *      <pkg>/x64/Release/Service_Base.exe
+ *      <pkg>/webapp/app/          ← appDir，上两级是 <pkg>/webapp（无 x64、无 KRS）
+ *  此时真正的仓库根是 appDir 上三级。判据用「x64/Release/Service_Base.exe
+ *  是否存在」而不是猜层数——开发树与包结构都能一次命中。
+ *
+ *  这里错位的后果非常隐蔽：copyLayout 复制不到任何东西 → 沙盒没有 exe →
+ *  startSandbox 抛「沙盒不存在」/ warm 静默放弃 → 前端表现为"长时间未能
+ *  初始化成功"，随后启发任务自然无法替换执行。 */
+function repoRoot(appDir) {
+  const candidates = [
+    path.resolve(appDir, '..', '..'),       // 开发树：前端网页/app → 仓库根
+    path.resolve(appDir, '..', '..', '..'), // 打包：webapp/app → 包根
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(path.join(c, 'x64', 'Release', 'Service_Base.exe'))) return c;
+  }
+  // 都缺 exe 时退到「有 KRS 目录」的那个，至少让 KRS 复制能成功；
+  // 仍找不到则返回开发树布局（保持旧行为，由调用方报错）。
+  for (const c of candidates) {
+    if (fs.existsSync(path.join(c, 'KRS'))) return c;
+  }
+  return candidates[0];
+}
 
 /** 需复制的最小布局：daemon exe + 插件 dll + KRS 运行必需目录。
  *  排除 Obsidian（文档图谱）、Adam/Eve（测试数据）、Test_KRS——
