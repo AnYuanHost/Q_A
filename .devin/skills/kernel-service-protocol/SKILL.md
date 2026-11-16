@@ -2362,3 +2362,106 @@ daemon 崩溃，`daemon_err.log` 结尾：
    EES 中 `DbgRoutes` 项的元素数变化。
 3. 更彻底的做法：把 `DbgRoutes` 从"EES 里存一张 64 槽大表"改成
    "注册时只存名字→SLM 索引，槽位按需扩容"，避免大表视图别名问题。
+
+---
+
+## 期七十一：`allow_post.txt` —— 投递被全拒的真身（期七十悬案的结案）
+
+### 症状
+
+前端脚本调试：`ping`/`inspire.start`/`task.register` 全成功，唯独
+`sandbox.task.post` 失败，`step` 随之失败。表现形式就是"卡在
+`CalcIntInit` 的启发上"。
+
+### 真根因
+
+`sandbox.task.post` 有两道门控，第二道是**显式允许清单**，且
+**fail-closed**：
+
+```
+路径：../KRS/Service_Exchange/allow_post.txt
+       （可用 QA_ALLOW_POST_FILE 覆盖）
+格式：一行一个 key，'#' 注释，空行忽略
+缺失文件 == 一个都不允许           ← 关键
+QA_ALLOW_ALL_POST=1 可临时放开第二道闸（第一道仍生效）
+```
+
+内容只有一行有效键：
+
+```
+CalculatorStart
+```
+
+而 `package-service.ps1` 把整个 `Service_Exchange` 当作"运行时残留"
+排除，只重建空的 `requests/`、`responses/`。**于是任何包都缺这个文件，
+包内投递必然全拒。**
+
+### 为什么这个坑如此难抓
+
+1. **表现完全不像权限问题**：前端只是"投递没反应"，看起来像链路/时序/
+   数据问题，于是排查方向一路偏到 KRS 归档对象、SLM 内容、状态域上。
+2. **开发环境永远正常**：开发沙盒里这个文件是存在的（早期手工建的），
+   所以"同一 exe，开发能跑、包内不能跑"，容易归因成"数据差异"。
+3. **daemon 无异常日志**：拒绝是正常业务返回，不是崩溃。而同期真的
+   存在一个 `CalcPostKeyedTaskFn` 的 AV 噪音（见下），把注意力吸走。
+
+### 定位手法（可复用）
+
+**把前端流程用 `svc.py` 逐步复现，并逐段打印 ok**：
+
+```
+ping        ok=True
+inspire     ok=True   code=1
+register    14/14 ok
+post        ok=False None     ← 二分点就在这里，不是崩在更早
+```
+
+然后**直接 grep 引擎源码里门的实现**，而不是继续猜数据：
+
+```
+grep -rn 'allow_post' --include=*.cpp Service_Base/
+```
+
+看到 `Missing file == allow nothing` 就结案了。
+
+**通用教训**：当一个操作"静默失败且无异常日志"时，优先怀疑**显式
+白名单/门控/开关**，并且去看**它的 fail 方向**（fail-open 还是
+fail-closed）。fail-closed 的门 + 打包时被排除的配置文件 = 典型组合。
+
+### 修复
+
+- `package-service.ps1` 显式复制 `allow_post.txt`，找不到时
+  `Write-Warning` 而不是静默放过；
+- 仓库 `KRS/Service_Exchange/allow_post.txt` 落位作为权威来源。
+
+### 验证
+
+| 环境 | 结果 |
+|---|---|
+| 开发树 | 5/5、4/5（8-3 为已知残留） |
+| 包内纯 KRS（W4.74） | **5/5**（此前 6*4 长期失败） |
+| 前端投递全流程 | `post ok=True`，120 轮 step 全通 |
+
+### 附带清理：那个 AV 噪音是假的
+
+排查期间一直有个 `CalcPostKeyedTaskFn+0x14c0` 的 `0xC0000005`，
+栈上挂着 `PollingDrivenNodeOccupyTestFunction`。当时怀疑
+`gDbgRoutesEl` 被 `|=` 掏空（因为 `Element::operator&=` 是**移动**
+语义，会把源置空）。
+
+加 `[RAP] s4 before ks` / `s5 after ks` 实测：**前后指针相同**——
+`GetEleOrder(MEnt, k)` 返回的是临时副本而非槽本体，所以 `|=` 不会
+掏空全局表。假设证伪。
+
+同理 `[RAP] s2 ks=0` 也不是异常：EES 侧那个槽本来就是空的，由
+`|=` 填充。**我把一次正常的填充读成了一次故障**，白花了一轮。
+
+这批探针已收敛为 `QA_DIAG` 门控，只保留「Slot 越界即 skip-oob」的
+守卫常开。
+
+### 一条方法论
+
+**"同一份二进制、开发通过、打包失败"时，第一件事是 diff 两边的
+「配置/门控文件」而不是数据文件。** 本期与期六十九（`repoRoot`
+打包路径错位）是同一类错误的两次出现：都发生在"配置/路径"层，
+但都被误判成"数据/逻辑"层。
