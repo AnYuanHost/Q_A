@@ -2,6 +2,9 @@
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 
+#include<set>
+#include<string>
+
 namespace Q_A {
 
 	bool IntSetTest(Element& Ele, Set& S)
@@ -51,11 +54,26 @@ namespace Q_A {
 	// the node retries after the producer publishes a real int.
 	static bool IntOperandsReady(Element& Domain)
 	{
-		return GetEleOrderSize(Domain) >= 2 &&
-			GetEleOrder(Domain, 0).Size == sizeof(int) &&
-			GetEleOrder(Domain, 1).Size == sizeof(int) &&
-			GetEleOrder(Domain, 0).KeySpace != nullptr &&
-			GetEleOrder(Domain, 1).KeySpace != nullptr;
+		if (GetEleOrderSize(Domain) < 2) return false;
+		Element& A = GetEleOrder(Domain, 0);
+		Element& B = GetEleOrder(Domain, 1);
+		if (A.KeySpace != nullptr && B.KeySpace != nullptr &&
+			A.Size == sizeof(int) && B.Size == sizeof(int)) {
+			return true;
+		}
+		// Deferred-operand fingerprint: reports the exact shape pair that
+		// made an operator back off, so "not ready" is attributable instead
+		// of looking like a mysterious stall.
+		{
+			static std::set<std::string> Seen;
+			char S[96];
+			sprintf_s(S, sizeof(S), "szA=%u szB=%u", A.Size, B.Size);
+			if (Seen.size() < 32 && Seen.insert(S).second) {
+				fprintf(stderr, "[OPND] not-ready %s", S);
+				fputc(10, stderr); fflush(stderr);
+			}
+		}
+		return false;
 	}
 
 
