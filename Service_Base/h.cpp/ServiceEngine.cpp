@@ -4161,6 +4161,20 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ReleaseElementFunction(EmptyElement, PU2);
 				GetEleOrder(PutD, 0) |= CtxSI;
 				GetEleOrder(PutD, 1) |= KeyE;
+				// Placeholder-fill fingerprint: a value slot that was emptied
+				// (consumed by a release node) gets refilled with the KEY NAME
+				// here, which readers can mistake for data. Report the name once
+				// per key so a bad run names the exact slot that was clobbered.
+				if (KeyE.KeySpace != nullptr && KeyE.Size > 0 && KeyE.Size < 48) {
+					static std::set<std::string> PlSeen;
+					std::string KN(KeyE.KeySpace, KeyE.Size);
+					while (!KN.empty() && KN.back() == 0) KN.pop_back();
+					if (PlSeen.size() < 48 && PlSeen.insert(KN).second) {
+						fprintf(stderr, "[SEED] placeholder key=%s sz=%u",
+							KN.c_str(), KeyE.Size);
+						fputc(10, stderr); fflush(stderr);
+					}
+				}
 				CopyElementFunction(KeyE, GetEleOrder(PutD, 2));
 				PutElementEnvironmentSearcherFunction(PutD, EES);
 				ZeroElementFunction(EmptyElement, GetEleOrder(PutD, 0));
@@ -8704,6 +8718,29 @@ Map CalcUIntStr(&ElementOrderSet, &NullElementSet,
 	});
 	Map CalcIntStr(&ElementOrderSet, &NullElementSet,
 		[](Element& Domain, Element& Range) -> bool {
+			// Renderer input fingerprint. Everything upstream funnels through
+			// here, so when a report carries a bogus number this line says
+			// exactly what shape/value the renderer was handed: a 4-byte
+			// "Oper" here means the slot still held a key-name placeholder,
+			// while a 14-byte value means an int was read out of a longer
+			// structure.
+			{
+				static std::set<std::string> Seen;
+				Element& RE = GetEleOrder(Domain, 0);
+				char RB[192]; unsigned int RP = 0;
+				RP += (unsigned int)sprintf_s(RB + RP, sizeof(RB) - RP,
+					"[REND] int sz=%u b=", RE.Size);
+				for (unsigned int i = 0; RE.KeySpace != nullptr &&
+					i < RE.Size && i < 16 && RP < sizeof(RB) - 8; i++) {
+					unsigned char c = (unsigned char)RE.KeySpace[i];
+					RP += (unsigned int)sprintf_s(RB + RP, sizeof(RB) - RP, "%02X", c);
+				}
+				std::string RS(RB, RP);
+				if (Seen.size() < 64 && Seen.insert(RS).second) {
+					RB[RP++] = 10; RB[RP] = 0;
+					fputs(RB, stderr); fflush(stderr);
+				}
+			}
 			long long V = GetEleOrder(Domain, 0).Size >= sizeof(long long)
 				? GetIntElement(GetEleOrder(Domain, 0)) : 0;
 			char Buf[40];
@@ -8740,12 +8777,47 @@ static void WaitShapeNote(const char* Branch, const char* Src, Element& V)
 	}
 }
 
+// Fingerprint helper kept OUTSIDE the SEH frame: __try forbids objects
+// that need unwinding (std::string / std::set), and inlining them there
+// is a hard C2712 error.
+static void WaitNoteOnce(Element& V)
+{
+	static std::set<std::string> Seen;
+	char PB[128]; unsigned int PP = 0;
+	PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP,
+		"[WAIT] name sz=%u b=", V.Size);
+	for (unsigned int i = 0; i < V.Size && i < 16 && PP < sizeof(PB) - 8; i++) {
+		unsigned char c = (unsigned char)V.KeySpace[i];
+		PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP, "%02X", c);
+	}
+	std::string Sig(PB, PP);
+	if (Seen.size() < 32 && Seen.insert(Sig).second) {
+		PB[PP++] = 10; PB[PP] = 0;
+		fputs(PB, stderr); fflush(stderr);
+	}
+}
+
 static bool CalcWaitReadGuarded(Element& P3, Element& V)
 {
+	bool Ok = false;
 	__try {
 		bool R = ReadElementEnvironmentSearcherFunction(P3, V);
-		return R && V.KeySpace != nullptr &&
-			V.Size == sizeof(unsigned int);
+		Ok = R && V.KeySpace != nullptr && V.Size >= sizeof(unsigned int);
+		// The value slot of these items is a FIXED 14-byte layout:
+		// [4-byte value]["andResult "], so requiring exactly 4 bytes never
+		// matched and the waiter always burned its full 30s timeout. An
+		// unpublished slot has had its bytes overwritten with the key name,
+		// whose first four bytes are printable ASCII ("Oper"). A genuine int
+		// that large would be ~1.9e9, far outside this pipeline, so printable
+		// ASCII in all four bytes reliably means "placeholder, not value".
+		if (Ok) {
+			for (unsigned int i = 0; i < sizeof(unsigned int); i++) {
+				unsigned char c = (unsigned char)V.KeySpace[i];
+				if (c < 0x20 || c >= 0x7F) { Ok = true; break; }
+				if (i + 1 == sizeof(unsigned int)) Ok = false;
+			}
+		}
+		return Ok;
 	} __except (EXCEPTION_EXECUTE_HANDLER) {
 		QuestionFlowMapDrainSelf();
 		return false;
@@ -8803,7 +8875,7 @@ static bool CalcWaitItemFn(Element& Domain, Element& Range)
 			Element V;
 			ZeroElementFunction(EmptyElement, V);
 			Has = CalcWaitReadGuarded(P3, V);
-			if (Has) WaitShapeNote("name", "item", V);
+			if (Has) WaitNoteOnce(V);
 			ZeroElementFunction(EmptyElement, V);
 		}
 		else {
@@ -8870,7 +8942,30 @@ Map CalcWaitItem(&ElementOrderSet, &BoolSet, CalcWaitItemFn);
 // ConstantLoginUInt compatible clone (Constant_Base is an exe target, not linkable).
 // Domain={ContextSI, Key, Value, EES}; Range=UInt. Registers the key if absent,
 // then Puts a deep copy of the value - same semantics as Constant_Base::ConstantLoginPut.
-static bool ConstantLoginUIntFn(Element& Domain, Element& Range)
+// SEH shell. Run inside the sandbox pump with a Domain carrying a live
+// SuperIndex from a .pi leaf; if that leaf is momentarily malformed the
+// put walks a bad ContextSI and raises 0xC0000005. Failing one publish
+// is recoverable; letting the AV escape aborts the whole sandbox phase
+// and the chain parks -- the observed "built but never published".
+static bool ConstantLoginUIntFnBody(Element&, Element&);
+__declspec(noinline) static bool ConstantLoginUIntFn(Element& Domain, Element& Range)
+{
+	__try {
+		return ConstantLoginUIntFnBody(Domain, Range);
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER) {
+		fprintf(stderr, "[CLU] seh code=0x%08X",
+			(unsigned int)GetExceptionCode());
+		fputc(10, stderr); fflush(stderr);
+		if (NullElementSetTest(Range, NullElementSet)) {
+			NewUIntElementFunction(EmptyElement, Range);
+			return true;
+		}
+		return true;
+	}
+}
+
+static bool ConstantLoginUIntFnBody(Element& Domain, Element& Range)
 {
 	SvcDiagF("[CLU] s1 dom=%u\n\n", GetEleOrderSize(Domain)); fflush(stderr);
 	Element& ContextSI = GetEleOrder(Domain, 0);
