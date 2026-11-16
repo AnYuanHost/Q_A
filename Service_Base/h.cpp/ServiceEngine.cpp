@@ -8365,6 +8365,20 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 		}
 		catch (...) {}
 		ReleaseElementFunction(EmptyElement, NameEl);
+		// The table above is process-local. The catch chain resolves routes
+		// out of the EES "DbgRoutes" ITEM, so the entry must also be written
+		// back through DbgRoutesItemAppend (it serialises the whole table via
+		// DbgCtxPutItem). Skipping this made [AUTO] route+ log success while
+		// [BCR] kept scanning only the old placeholders and [BK] never ran.
+		try {
+			Element SLMView, NmView;
+			CopyElementFunction(SLM, SLMView);
+			DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NmView);
+			DbgRoutesItemAppend(Env, NmView, 0, Nm, gDbgRoutesCount - 1);
+			ReleaseElementFunction(EmptyElement, NmView);
+			ZeroElementFunction(EmptyElement, SLMView);
+		}
+		catch (...) {}
 		ReleaseElementFunction(EmptyElement, U);
 		fprintf(stderr, "[AUTO] route+ key=%s slot=%u", Nm.c_str(),
 			gDbgRoutesCount - 1);
