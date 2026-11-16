@@ -1170,3 +1170,218 @@ dist/<新版本>/webapp/app/data/sandbox/dbg/
 打包后 `unzip -l | grep sandbox` 会命中 3 个文件，它们位于
 `webapp/app/plugins/sandbox/`（前端沙盒插件：`main.js`/`plugin.json`/`ui.js`），
 是**功能代码**，应当包含在包里。不要误删。
+
+## 案例：为图形界面开发建专用子代理（期七十四，2026-11-16）
+
+### 症状
+
+前端（`前端网页/app`）开发需要与内核调试**完全不同的上下文**：零依赖原生 JS、
+无构建步骤、24 个插件、5 视图 + IDE 工作台，而内核侧的 C++/SEH/信号量/探针经验
+对前端是纯噪声。混在一个会话里两头都被截断。
+
+### 定位手法（Devin CLI 自定义子代理的配置位置与格式）
+
+- 定义目录：**项目级 `.devin/agents/`**（也支持 `.agents/agents/`），
+  文件布局二选一——扁平 `agents/<name>.md`，或目录 `agents/<name>/AGENT.md`。
+  文件名（去扩展名）即 profile 标识，frontmatter 的 `name:` 可覆盖。
+- 全局位置：Windows `%APPDATA%\devin\agents\`，Linux/macOS `~/.config/devin/agents/`。
+- frontmatter 字段：`name` / `description` / `model` / `allowed-tools` / `max-nesting`。
+  - `model` 不填 → 走**默认子代理模型**（服务端 router 选），**不是**父代理的模型；
+    只有内置 `subagent_general` 才继承父模型（且因此按父模型计费）。
+  - `allowed-tools` 不能授予 `ask_user_question`（对子代理永远屏蔽）。
+  - `max-nesting` 才能让子代理再开子代理（默认禁止嵌套）。
+  - 与内置 profile 同名（`subagent_explore` / `subagent_general`）会被**跳过并告警**。
+- 新建配置一律放 `.devin/`，不要写 `.claude/`、`.cursor/`（那些只被读取，不作为写入目标）。
+
+### 根因
+
+子代理**不继承父会话历史**，因此 profile 的系统提示必须**自包含**：
+路径地图、技术硬约束、验证配方、报告格式缺一不可。只写"你是前端专家"必然跑偏。
+
+### 修复（本项目落地：`.devin/agents/frontend-ui.md`）
+
+profile 内容要点（可复用模板）：
+
+1. **路径地图表**：层 / 路径 / 说明，把 `web/js`、`server`、`plugins`、`tools`、
+   `docs/插件` 各自职责与行数量级写清，并标注哪个文件是**生成物禁改**。
+2. **技术硬约束**：零依赖、无构建、IIFE + `window.QAxxx`、`esc()` 转义、
+   插件 `contributes` 契约、向后兼容、编码与换行。
+3. **验证配方**：`check-all.js`（退出码 0 才算过）+ `test-lan-toolkit.js` +
+   `tools/tests/ui-*.test.js` + 3789 实时后端 + 3790 纯静态两模式，
+   且交互改动必须真浏览器验证，不接受"看起来没问题"。
+4. **禁区**：不碰 `Bootstrap_Base`/`Service_Base`/`KRS`；不改生成物；不 `git commit`；
+   daemon 未起导致的"投递无响应"是环境问题，先确认 daemon 再怀疑前端。
+5. **收尾沉淀**：写 `plugin-development/SKILL.md`（前端/插件类归属）。
+
+### 验证
+
+启动即验证配置可用：给一个**只读基线勘察**任务（视图结构 / 路由机制 / 插件清单 /
+通信链路 / 跑一次 `check-all.js` / 现状判断 + 方向建议）。能完整回报即配置正确；
+若 `Subagent failed to start`，先排除**模型限流**（表现为紧接着的有模型调用报
+"Reached free model rate limit"），再回头查 frontmatter 语法与 profile 同名冲突。
+
+首次勘察实测暴露出 3 项 FAIL（引擎副本漂移、仓库外参考资料缺失、
+**live vs offline 超索引数 1713 vs 221 不一致**），其中第三项是待办真问题。
+
+### 残留与风险
+
+- 子代理每次启动都是独立计费会话，且**后台模式会拒绝未预授权的工具**——
+  写文件/跑命令类任务优先用前台，或先在本会话把相关命令批准一遍。
+- 自定义子代理仍是 **experimental**，frontmatter 格式后续可能变。
+
+## 案例：自定义子代理「已加载但无法启动」——profile 不热加载（期七十五，2026-11-16）
+
+### 症状
+
+新建 `.devin/agents/kbase-dev.md` 后 `devin doctor` 明确显示
+`1 profile(s) loaded`（或 `2 profile(s) loaded: frontend-ui, kbase-dev`），
+但 `run_subagent` 传 `profile: kbase-dev` **每次都 `Subagent failed to start`**，
+而 `subagent_explore` / `frontend-ui` 同样调用却能成功。同一个极简任务换 profile
+就能复现，说明不是任务内容或长度的问题。
+
+### 定位手法
+
+**日志才是真相源**，一定看 `%APPDATA%\devin\cli\logs\devin_*.log`（取最新一个）：
+
+```bash
+cd "C:/Users/AnYuanHost/AppData/Roaming/devin/cli/logs" && ls -t | head -3
+grep -i "kbase-dev\|Unknown subagent profile" <最新日志>
+```
+
+决定性一行：
+
+```
+ERROR toolbox_core::tools::subagent: parent_id=root agent_id=... profile=kbase-dev
+  error=Unknown subagent profile 'kbase-dev'.
+  Available: ["subagent_general", "subagent_explore", "frontend-ui"]
+```
+
+`Available` 列表里只有**会话启动时已存在**的 profile。`frontend-ui` 建得早所以在内，
+`kbase-dev` 建得晚所以不在——**运行中的会话不会重扫 `agents/` 目录**。
+
+对照组判据（很有用）：`devin doctor` 每次**读盘**，所以它报 "2 profiles loaded" 是
+正确的；但 `run_subagent` 用的是**会话启动时的快照**。两者不一致本身就是
+「profile 不热加载」的指纹。
+
+### 根因
+
+agent profile 与 skills 不同：**skills 有热加载**（日志里每 15 秒一次
+`chisel_agent::skills_loading: skills discovery: ... loaded=8`），
+**agents 只在会话初始化时扫描一次**。
+
+### 修复
+
+三条路，按顺序试：
+
+1. **立即绕过**：用 `subagent_general` 代替，任务第一句要求它
+   「先完整读 `.devin/agents/<name>.md`，当作系统提示严格照做」。
+   profile 正文自包含时效果等同（本次实测有效）。
+2. **让新 profile 生效**：重开会话（`/clear` 或重启），新会话启动时就会扫到。
+3. **根因级**：把 profile 在会话启动**之前**建好。
+
+### 验证
+
+- `devin doctor` 显示 profile 数正确 = **文件与 frontmatter 合法**（能排除语法错误）。
+- 日志 `Available: [...]` 里有该名字 = **本会话可见**。
+- 两者都成立仍失败 → 查是否与内置 profile 同名（`subagent_explore` /
+  `subagent_general` 会被跳过并告警）。
+
+### 附带教训：长文档让子代理「写文件」而不是「回复里输出」
+
+同一轮里两次派发「补完设计文档 C/D/E/F」，子代理的回复都被截断：
+一次回复为空、一次只回了「开始写入 C 节」就结束，**文件一个字没改**。
+
+可靠做法：
+
+1. 任务里明确写「**必须真的调用 write/edit 工具修改文件**，不要只在回复里描述」，
+   并给出目标文件绝对路径 + 当前行数。
+2. 回复只要 3 行摘要（改了哪几节 / 修正了什么 / 待决策项），**禁止长篇输出**。
+3. 派发后**由父代理自己 `wc -l` 核对文件是否真的变了**——不要相信「completed
+   successfully」。本次两次都是 `completed successfully` 但文件未变。
+4. 长文档（400+ 行）最终由父代理自己写更可控；子代理更适合产出「要点清单」
+   而不是成品文档。
+
+### 残留与风险
+
+- profile 快照机制意味着**新增 profile 后本会话永久不可用**，只能重开会话。
+- 子代理「completed successfully」不代表任务完成，必须核对产物。
+
+## 案例：第三方库 vendored 进 MSVC 工程——imgui 1.93 的七个坑（期七十五，2026-11-16）
+
+### 症状
+
+把 imgui-master 源码 vendored 到 `ThirdParty/imgui/` 并建静态库工程后，依次撞到：
+编译期中文乱码、`LNK2019` 一堆 `ImFontAtlas::*` 符号找不到、运行期
+`atlas->TexIsBuilt` 断言失败、`GetIO(ctx)` 编译不过、`CmdListsCount` 不存在、
+以及最迷惑的**「编译全过了、链接也过了、运行也不崩，但顶点数恒为 0」**。
+
+### 定位手法（按这个顺序排查，能一次走完）
+
+1. **先单独建静态库工程并编译，不急着写调用方。**
+   `ConfigurationType=StaticLibrary`，只放 imgui 核心 + 两个后端 + `imgui_stdlib`。
+   编译过 = 源码可用；这一步不牵扯任何 Q_A 代码，纯粹验证第三方库本身。
+
+2. **链接失败时先怀疑「宏不一致」而不是「库没编进去」。**
+   `LNK2019: ImFontAtlas::Build` 的真相是：库编译时定义了
+   `IMGUI_DISABLE_OBSOLETE_FUNCTIONS`（obsolete 成员被 `#ifdef` 摘掉），
+   而调用方没定义 → **同一个头文件在两个 TU 里展开出两个不同的类定义**。
+   修法：调用方 `/D` 同一宏。判据：报错符号全是「本该存在」的成员函数。
+
+3. **运行期断言要读断言文本，它自带答案。**
+   `atlas->TexIsBuilt ... Backend does not support ImGuiBackendFlags_RendererHasTextures`
+   → headless 模式必须显式声明 `io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures`，
+   否则 imgui 拒绝隐式建字体图集。
+
+4. **「数全过了但结果是 0」用最小程序打帧序列定位。**
+   写一个 10 行程序，循环 6 帧打印 `TotalVtxCount`，一眼看出规律：
+   ```
+   frame0 vtx=0  frame1 vtx=62  frame2 vtx=68  frame3 vtx=68 ...
+   ```
+   **规律是「每个窗口首帧不出数据」，不是「第一个帧不出数据」。**
+   这个区分至关重要——我一开始按「首帧」理解，加了预热帧仍失败；
+   换成「用同一个窗口名连跑两帧」才对。
+
+### 根因
+
+imgui 1.93 的窗口首次布居（window->首次 Begin 建立 DC/状态）与字体纹理建立
+都发生在首帧，而**首帧本身不产出绘制数据**。这是设计行为，不是 bug。
+
+### 修复（七条，全部已落码）
+
+| # | 坑 | 修法 |
+| --- | --- | --- |
+| 1 | 中文乱码/字符串越界（`C4819` + `C2001`） | 源文件加 **UTF-8 BOM**；MSVC 默认按代码页 936 读无 BOM 文件 |
+| 2 | `LNK2019` 一批 `ImFontAtlas::*` | 调用方定义与库**相同**的宏 `IMGUI_DISABLE_OBSOLETE_FUNCTIONS` |
+| 3 | `atlas->TexIsBuilt` 断言 | `io.BackendFlags \|= ImGuiBackendFlags_RendererHasTextures` |
+| 4 | `GetIO(ctx)` 编译失败 | 1.93 起 `GetIO()` 无参；多实例用 `SetCurrentContext(ctx)` 切换 |
+| 5 | `ImDrawData::CmdListsCount` 不存在 | 改 `CmdLists.Size` |
+| 6 | 顶点数恒为 0 | 断言针对**该窗口的第 2 帧**；预热必须用同一窗口名 |
+| 7 | 产物跑到 `ThirdParty/imgui/ThirdParty/imgui/x64/...` | 单工程构建时 `$(SolutionDir)` 为空，改用 `$(ProjectDir)` |
+
+### 验证配方（可复制）
+
+```bash
+# 一键：建库 + 建测试 + 跑
+cd /d/AGI/Q_A/AI0001/Q_A && cmd //c "ThirdParty\imgui\build_smoke_test.bat"
+# 期望：---- 结果: 15 PASS / 0 FAIL ----  且 exit code 0
+```
+
+自测覆盖：空帧 / 文本帧（含首帧无数据的显式断言）/ 按钮跨帧点击 /
+复选框 / 10 帧稳定 / 双 Context 独立 / 10 次 Init/Destroy 往返。
+
+### 附带教训：批处理文件不要用 Python 三引号带反斜杠
+
+用 `new = '''...C:\Program Files\...'''` 写 `.bat`，`\1` `\B` `\K` 被 Python
+当转义解释，写入控制字符（`^A` `^K`），导致 `MSBuild.exe` 路径损坏、报
+「文件名、目录名或卷标语法不正确」。**写路径含反斜杠的批处理必须用
+`r'''...'''` 原始字符串**，或直接用 `write` 工具。
+
+批处理里的中文在代码页 936 下输出为乱码且 `iconv` 无法转换——**批处理的
+日志文案一律用 ASCII**，中文留在 `SKILL.md` 与 `.cpp` 注释里。
+
+### 残留与风险
+
+- 静态库为 `MultiByte` 字符集，与 Q_A 其余工程一致；若将来改 `Unicode`
+  需全链路同步，否则 imgui 窗口标题中文会出问题。
+- `ImGuiVendored.lib` 5.9 MB，随仓库体积增长；已在 `.gitignore` 排除
+  `x64/ obj/ *.lib`，只提交源码与工程文件（21 个文件）。

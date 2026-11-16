@@ -91,6 +91,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Context_Base", "Context_Bas
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Workshop_Base", "Workshop_Base\Workshop_Base.vcxproj", "{C4D5E6F7-8A9B-4CAD-BE1F-2A3B4C5D6E7F}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ImGuiVendored", "ThirdParty\imgui\ImGuiVendored.vcxproj", "{1AEF5C4A-5C91-4ED1-8FA8-AA822B933E23}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -99,6 +101,10 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1AEF5C4A-5C91-4ED1-8FA8-AA822B933E23}.Debug|x64.ActiveCfg = Debug|x64
+		{1AEF5C4A-5C91-4ED1-8FA8-AA822B933E23}.Debug|x64.Build.0 = Debug|x64
+		{1AEF5C4A-5C91-4ED1-8FA8-AA822B933E23}.Release|x64.ActiveCfg = Release|x64
+		{1AEF5C4A-5C91-4ED1-8FA8-AA822B933E23}.Release|x64.Build.0 = Release|x64
 		{9F6319A0-D3E1-44E7-9A3E-CA8367B5D373}.Debug|x64.ActiveCfg = Debug|x64
 		{9F6319A0-D3E1-44E7-9A3E-CA8367B5D373}.Debug|x64.Build.0 = Debug|x64
 		{9F6319A0-D3E1-44E7-9A3E-CA8367B5D373}.Debug|x86.ActiveCfg = Debug|Win32
