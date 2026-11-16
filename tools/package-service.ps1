@@ -33,7 +33,20 @@ Get-ChildItem (Join-Path $Root 'KRS') -Directory |
   ForEach-Object { Copy-Tree "KRS\$($_.Name)" "KRS\$($_.Name)" }
 foreach ($d in 'KRS_Solution') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
-Write-Host "  + KRS\Service_Exchange (empty)"
+Write-Host "  + KRS\Service_Exchange (empty requests/responses)"
+# allow_post.txt is a REAL gate, not runtime residue: the kernel's post path is
+# fail-closed, so a package without it rejects every sandbox.task.post with
+# "not allowed" and the frontend parks on "no task can be posted". It must ship.
+$allow = Join-Path $Root 'KRS\Service_Exchange\allow_post.txt'
+if (-not (Test-Path $allow)) {
+    $allow = Join-Path $Root '前端网页\app\data\sandbox\dbg\KRS\Service_Exchange\allow_post.txt'
+}
+if (Test-Path $allow) {
+    Copy-Item $allow "$Pkg\KRS\Service_Exchange\allow_post.txt" -Force
+    Write-Host "  + KRS\Service_Exchange\allow_post.txt"
+} else {
+    Write-Warning 'allow_post.txt not found -- packaged sandbox will reject every task.post'
+}
 Write-Host "== Frontend (prefer 前端网页; fallback: first dir with app\server\server.js) =="
 $AppSrc = $null
 $Preferred = Join-Path $Root '前端网页'

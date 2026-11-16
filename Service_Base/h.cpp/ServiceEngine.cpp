@@ -6546,9 +6546,16 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		}
 		try {
 			Element& MEnt = GetEleOrder(*gDbgRoutesEl, Slot);
+			// MEnt is the GLOBAL table slot; |= MOVES its KeySpace out
+			// (Element::operator&= nulls the source). Probe before/after so
+			// a drained table is visible instead of merely inferred.
+			fprintf(stderr, "[RAP] s4 slot=%u before ks=%p\n", Slot,
+				(void*)MEnt.KeySpace); fflush(stderr);
 			GetEleOrder(ISlot, 0) |= GetEleOrder(MEnt, 0);
 			GetEleOrder(ISlot, 1) |= GetEleOrder(MEnt, 1);
 			GetEleOrder(ISlot, 2) |= GetEleOrder(MEnt, 2);
+			fprintf(stderr, "[RAP] s5 slot=%u after ks=%p\n", Slot,
+				(void*)MEnt.KeySpace); fflush(stderr);
 		}
 		catch (...) {}
 		ZeroElementFunction(EmptyElement, IV);
