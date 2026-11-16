@@ -2465,3 +2465,62 @@ fail-closed）。fail-closed 的门 + 打包时被排除的配置文件 = 典型
 「配置/门控文件」而不是数据文件。** 本期与期六十九（`repoRoot`
 打包路径错位）是同一类错误的两次出现：都发生在"配置/路径"层，
 但都被误判成"数据/逻辑"层。
+
+---
+
+## 期七十二：投递授权 = 已注册 OR 白名单；后继投递需按需注册
+
+### 问题一：脚本调试投递全被拒
+
+`SvcPostKeyAllowed` 只查 `allow_post.txt`，而该文件只有 `CalculatorStart`。
+脚本调试投递的是 `_debug_draft` / 用户脚本名 → 一律拒绝。
+
+**修复**：`register` 过即授权。register 必须先物化 SLM 才成功，调用方
+已证明能构建该键；文件清单只需覆盖"未注册的 UI 捷径"。
+
+```cpp
+static bool SvcPostKeyAllowed(const std::string& Key)
+{
+    if (SvcAllowAllPost()) return true;
+    if (SvcPostKeyRegistered(Key)) return true;   // ← 新增
+    return SvcPostAllowList().count(Key) != 0;
+}
+```
+
+### 问题二：系统调试只 post 不 register
+
+后果是双重的：
+
+1. **构建回退到旧归档**。实测 `[BSL] hit solsi=3407912` 得到 `params=48`、
+   零个 `CalcPostKeyedTask`；而现场编译版是 `params=50` 且含 3 个投递节点。
+   于是 CalculatorStart 建出的图**根本没有投递节点**，`[POSTK]` 从不出现，
+   链在第一跳就停 —— 这就是"启发任务无法完成替换"。
+2. **播种全缺**。`task.register` 除了写入路由表，还要做三件事：
+   `.pi` 的 Common 字面量落地、Login 槽重播种、信号量 key/release 项建项。
+   缺任一条，下游 `{ctxSI,name}` 查项抛异常、节点驻留 Tractable 反复重试。
+
+**修复三处**：
+- 前端 `taskPost` 先 `register` 再 `post`（register 幂等，失败不阻断）；
+- 引擎 `SvcAutoRegisterRouteKey`：后继投递遇未注册键时从 `<stem>.lan/.pi`
+  自行物化**并完成三项播种**，让链能接续；真缺失仍 `MISS -> stall`；
+- post 路径改为 **route 优先于 dict**，避免旧归档抢占（此前只在 build
+  路径做了 dict-veto，post 路径漏了）。
+
+### 关键教训：只加路由条目是不够的
+
+第一版自动注册只写了 `GetEleOrder(*gDbgRoutesEl, cnt) &= Ent`，结果
+`[AUTO] route+ ` 打印了、`SCOPE build` 却是 0 —— 因为没播种，链压根没构建。
+**复制一条注册路径时，必须把它顺带做的副作用一并复制**，否则得到的是
+"看起来注册成功、实际什么也不会发生"。
+
+### 验证与残留
+
+已确证：
+- `_debug_draft` 投递 ok（问题一已修）
+- CalculatorStart 构建 `params=50`，`[POSTK] key=CalcIntInit ret=1`
+- `[AUTO] route+` 对 CalculatorStart / CalcIntInit 均生效
+
+**残留**：CalcIntInit 投递成功后仍未被捕获构建（`SCOPE=1`，`BCR` 只扫到
+CalculatorStart）。下一步应查 `DbgCatchScanCore` 为何扫不到 addr=0 的新占位
+——注意此时 `[POSTK] rearm=1` 已触发，怀疑占位已入链但捕获代扫描时序错过，
+或占位链头被上一代残留占据。
