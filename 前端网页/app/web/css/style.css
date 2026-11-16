@@ -1140,6 +1140,11 @@ code {
 .ide-editor[data-tab="sysdbg"] { height: 100%; }
 #sysdbg-root { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 8px; }
 .sysdbg-toolbar { flex: 0 0 auto; }
+/* 状态图例：由 FlowDraw.stateStyleSnapshot() 自动生成，勿手写颜色 */
+.sysdbg-legend-row { flex: 0 0 auto; gap: 14px; padding: 2px 0 4px; }
+.sysdbg-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--ink-dim); }
+.sysdbg-legend .sysdbg-lg { display: inline-flex; align-items: center; gap: 4px; }
+.sysdbg-legend .sysdbg-lg em { font-style: normal; opacity: .65; }
 .sysdbg-main { display: grid; grid-template-columns: 300px minmax(0,1fr) 340px; gap: 10px; flex: 1; min-height: 0; }
 .sysdbg-form { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-bottom: 1px solid var(--line); }
 .sysdbg-form label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--ink-dim); }

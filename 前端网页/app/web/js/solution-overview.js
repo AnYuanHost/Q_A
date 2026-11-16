@@ -19,12 +19,23 @@
 (function () {
   'use strict';
 
-  /* 与 flow-draw.js 保持一致的状态色/中文（自包含，避免耦合私有实现）。
-   * Pending=深蓝、Untractable=浅蓝：挂起/占位家族统一蓝色系。 */
-  const COLORS = {
+  /* 状态色/中文。**优先复用 flow-draw.js 的单一事实源**
+   * （FlowDraw.stateStyleSnapshot），仅在它未加载时回退到本地副本，
+   * 避免两处配色表各自漂移。 */
+  const COLORS_FALLBACK = {
     zero: '#5c6670', processed: '#4a90d9', tractable: '#57c98b', pending: '#2b63d9',
-    untractable: '#9fd4ff', wait: '#f2c94c', success: '#27ae60', 'tra-untractable': '#f2a93b',
+    untractable: '#2f8fff', wait: '#f2c94c', success: '#27ae60', 'tra-untractable': '#e8890c',
   };
+  const COLORS = (() => {
+    const fd = window.FlowDraw;
+    if (fd && typeof fd.stateStyleSnapshot === 'function') {
+      const snap = fd.stateStyleSnapshot();
+      const m = {};
+      for (const k of Object.keys(snap)) m[k] = snap[k].color;
+      return m;
+    }
+    return COLORS_FALLBACK;
+  })();
   const STATE_TEXT = {
     zero: '零态', processed: '已处理', tractable: '可执行', pending: '挂起',
     untractable: '不可执行', wait: '等待中', success: '成功', 'tra-untractable': '待前驱',

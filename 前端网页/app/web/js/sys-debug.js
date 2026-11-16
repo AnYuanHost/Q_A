@@ -307,6 +307,46 @@
       : '<div class="ide-item ide-empty">暂无变量快照</div>';
   }
 
+  /* 图例：从 FlowDraw.stateStyleSnapshot() **自动生成**，不手写颜色，
+   * 避免「图例与渲染不一致」这类漂移。只列当前图里实际出现的状态，
+   * 按数量降序 —— 8 态全列会造成噪音。 */
+  const LEGEND_ORDER = ['untractable', 'tra-untractable', 'pending', 'wait',
+    'tractable', 'success', 'processed', 'done', 'zero', 'idle'];
+
+  function renderLegend() {
+    const el = $('#sysdbg-legend');
+    if (!el || !window.FlowDraw || !window.FlowDraw.stateStyleSnapshot) return;
+    const S = window.FlowDraw.stateStyleSnapshot();
+    const keyOf = window.FlowDraw.stateKey || ((s) => String(s || '').toLowerCase());
+    // 统计当前 qflow 里各状态数量
+    const cnt = new Map();
+    const walk = (nodes) => (nodes || []).forEach((n) => {
+      if (!n || !n.state) return;
+      const k = keyOf(n.state);
+      cnt.set(k, (cnt.get(k) || 0) + 1);
+    });
+    const q = st.qflow || {};
+    (q.chains || []).forEach((ch) => walk(ch.nodes));
+    walk(q.nodes);
+    if (!cnt.size) { el.textContent = ''; return; }
+    const parts = [];
+    LEGEND_ORDER.forEach((k) => {
+      const n = cnt.get(k);
+      if (!n || !S[k]) return;
+      const sp = S[k];
+      const stroke = 'display:inline-block;width:14px;height:10px;' +
+        'border:2px solid ' + sp.color + ';border-radius:2px;' +
+        (sp.fill ? 'background:' + sp.color + '55;' : '') +
+        'vertical-align:middle;margin-right:3px';
+      const star = (sp.badge && sp.badge.charAt(0) === '\u2605')
+        ? '<b style="color:#ffd166">\u2605</b>' : '';
+      parts.push('<span class="sysdbg-lg" title="' + esc(k) + '">' +
+        '<i style="' + stroke + '"></i>' + star +
+        esc(sp.badge || k) + ' <em>' + n + '</em></span>');
+    });
+    el.innerHTML = parts.join('');
+  }
+
   function renderStat() {
     const el = $('#sysdbg-stat');
     if (!el) return;
@@ -317,7 +357,7 @@
     if (pb) pb.textContent = st.playing ? '停止' : '自动步进';
   }
 
-  function renderAll() { renderStat(); draw(); renderVars(); }
+  function renderAll() { renderStat(); draw(); renderVars(); renderLegend(); }
 
   async function op(name, params) {
     try {
@@ -402,6 +442,7 @@
       '  <input class="ide-input" id="sysdbg-id" value="dbg" title="沙盒ID" style="width:80px">' +
       '  <span class="ide-hint" id="sysdbg-stat"></span>' +
       '</div>' +
+      '<div class="plug-row sysdbg-legend-row"><span class="sysdbg-legend" id="sysdbg-legend"></span></div>' +
       '<div class="sysdbg-main">' +
       '  <div class="dbg-vars">' +
       '    <div class="dbg-vars-head">启发任务</div>' +

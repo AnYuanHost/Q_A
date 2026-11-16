@@ -5,21 +5,59 @@
 (function () {
   'use strict';
 
-  /** 节点状态 -> 颜色（8 态全覆盖；未知态回落灰）。
-   *  Pending=深蓝、Untractable=浅蓝：挂起/占位家族统一蓝色系。 */
-  const COLORS = {
-    zero: '#5c6670',
-    processed: '#4a90d9',
-    tractable: '#57c98b',
-    pending: '#2b63d9',
-    untractable: '#9fd4ff',
-    wait: '#f2c94c',
-    success: '#27ae60',
-    'tra-untractable': '#f2a93b',
-    done: '#3d6e57',
-    inspire: '#b47aff',
-    idle: '#8a939c',
+  /* ==========================================================================
+   * 状态 -> 视觉规格（**单一事实源**）
+   *
+   * 设计依据（内核语义，非视觉偏好）：
+   *   TraUntractable(0x7) —— PollingDriven_Zero_Base.cpp:972，节点展开时置位，
+   *                          前置序已填充，只等前驱跑完。**引擎自动推进，无人需行动**。
+   *   Untractable(0x4)    —— 随 inspire 位(0x100)出现，**需要外部投递启发**才能展开。
+   *
+   * 二者在 QuestionNode_Base.cpp:1401 同属挂起链(QFM_UntractableF..E)，
+   * 排队语义同类，但**行动主体不同** —— 前端据此区分：
+   *   颜色 = 类别（蓝=需行动 / 橙=纯等待），星标+文字 = 是否需要人介入。
+   *
+   * 每行字段（相互独立，改一个不影响其它）：
+   *   color  描边/主色        fill  是否铺状态色底      fillA  铺底透明度
+   *   stroke 描边宽度         badge 角标文案（★开头＝画星标）
+   *
+   * 两态按 5 个通道同时区分，任一通道单独看都能分辨：
+   *   色相（蓝 vs 橙）、描边粗细（3.0 vs 2.0）、星标、文字、铺底色。
+   * ========================================================================== */
+  const STATE_STYLE = {
+    zero:               { color: '#5c6670', fill: false, fillA: 0,    stroke: 1.5, badge: '' },
+    processed:          { color: '#4a90d9', fill: false, fillA: 0,    stroke: 1.5, badge: '' },
+    tractable:          { color: '#57c98b', fill: false, fillA: 0,    stroke: 1.5, badge: '' },
+    success:            { color: '#27ae60', fill: false, fillA: 0,    stroke: 1.5, badge: '' },
+    done:               { color: '#3d6e57', fill: false, fillA: 0,    stroke: 1.5, badge: '' },
+    idle:               { color: '#8a939c', fill: false, fillA: 0,    stroke: 1.5, badge: '' },
+    // 挂起：等待被展开的入口节点
+    pending:            { color: '#2b63d9', fill: true,  fillA: 0.50, stroke: 2.5, badge: '待展开' },
+    // ★ 需启发：蓝色 + 全图最粗实线 + 星标，最醒目
+    untractable:        { color: '#2f8fff', fill: true,  fillA: 0.55, stroke: 3.0, badge: '★需启发' },
+    // 待前驱：橙色 + 较细实线 + 无星标（用户选定：不用虚线区分）
+    'tra-untractable':  { color: '#e8890c', fill: true,  fillA: 0.50, stroke: 2.0, badge: '待前驱' },
+    wait:               { color: '#f2c94c', fill: false, fillA: 0,    stroke: 2.0, badge: '等待中' },
   };
+
+  /** 卡片空底色 */
+  const CARD_BG = 'rgba(16,20,26,0.95)';
+  /** 选中高亮 */
+  const HL_FILL = 'rgba(242,169,59,0.18)';
+  const HL_STROKE = '#ffc76b';
+
+  /** 取状态规格（未知态回落 zero，避免散落 if 链） */
+  function styleOf(sk) {
+    return STATE_STYLE[sk] || STATE_STYLE.zero;
+  }
+
+  /** 调色板：供其它模块/图例取色（不再各自维护第二份表） */
+  const COLORS = (() => {
+    const m = {};
+    for (const k of Object.keys(STATE_STYLE)) m[k] = STATE_STYLE[k].color;
+    m.inspire = '#b47aff';
+    return m;
+  })();
 
   /** 节点状态 -> 中文（优先服务端 stateText） */
   const STATE_TEXT = {
@@ -68,6 +106,32 @@
   /** 状态中文（服务端 stateText 优先） */
   function stateTextOf(node) {
     return node.stateText || STATE_TEXT[stateKey(node.state)] || node.state || '';
+  }
+
+  /** 星标角标：画在卡片左上角。作为**独立于颜色的通道**，
+   *  让小图/密集图/色觉差异下也能一眼认出「需启发」的节点。 */
+  function drawBadge(ctx, cx, cy) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    // 五角星：外半径 5.5、内半径 2.4，从正上方起笔
+    for (let i = 0; i < 10; i++) {
+      const r = (i % 2 === 0) ? 5.5 : 2.4;
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#ffd166';   // 暖黄：与蓝/橙主色都拉开，且在深底上高亮
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** 导出状态规格，供图例/其它视图复用（避免第二份配色表漂移） */
+  function stateStyleSnapshot() {
+    const out = {};
+    for (const k of Object.keys(STATE_STYLE)) out[k] = Object.assign({}, STATE_STYLE[k]);
+    return out;
   }
 
   /** 世界坐标布局：dir='lr' 从左到右按层成列；'tb' 链模式纵向主轴
@@ -402,21 +466,20 @@
       if (!p) continue;
       const { w, h } = nodeSize(node);
       const sk = stateKey(node.state);
-      // 主色=状态色（untractable 浅蓝 / pending 深蓝等）；启发占位
-      // （inspire）以紫色顶条+虚线边框标记替换发生点，不再覆盖状态色。
-      const color = COLORS[sk] || '#5c6670';
-      const dashed = !!node.inspire || sk === 'pending' || sk === 'untractable';
+      // 单一查表：所有视觉决策来自 STATE_STYLE，无散落 if 链。
+      // 注意 inspire（历史标记）**不影响边框**——边框只表达「当前状态」。
+      const S = styleOf(sk);
       const on = (highlightId && node.id === highlightId) ||
         (highlightIds && highlightIds.has(node.id));
-      // 挂起家族（pending 深蓝 / untractable 浅蓝）整卡铺状态色底——
-      // 仅描边在密集图里看不出「蓝色挂起卡」，底色把状态提到一眼可辨。
-      const pendFamily = sk === 'pending' || sk === 'untractable';
-      ctx.fillStyle = on ? 'rgba(242,169,59,0.18)'
-        : pendFamily ? hexA(color, 0.30)
-        : 'rgba(16,20,26,0.95)';
-      ctx.strokeStyle = on ? '#ffc76b' : color;
-      ctx.lineWidth = on ? 2.5 : (dashed ? 2 : 1.5);
-      ctx.setLineDash(dashed && !on ? [5, 3] : []);
+
+      // 1) 底色：fill 通道决定是否铺状态色
+      ctx.fillStyle = on ? HL_FILL
+        : S.fill ? hexA(S.color, S.fillA)
+        : CARD_BG;
+      // 2) 边框：粗细由 stroke 通道决定（Untractable 3.0 最粗＝最醒目）
+      ctx.strokeStyle = on ? HL_STROKE : S.color;
+      ctx.lineWidth = on ? 2.5 : S.stroke;
+      ctx.setLineDash([]);                 // 用户选定：全部实线
       if (on) { ctx.shadowColor = 'rgba(242,169,59,0.8)'; ctx.shadowBlur = 10; }
       else { ctx.shadowBlur = 0; }
       ctx.beginPath();
@@ -425,17 +488,24 @@
       ctx.fill(); ctx.stroke();
       ctx.setLineDash([]);
       ctx.shadowBlur = 0;
-      // 启发占位标记：卡顶紫色条（复用轮询机顶条模式），标识子图替换发生点
+
+      // 3) 星标角标：badge 以 ★ 开头时画（独立通道，色盲/小图也能一眼认出）
+      if (S.badge && S.badge.charAt(0) === '\u2605') {
+        drawBadge(ctx, p.x - w / 2 + 7, p.y - h / 2 + 7);
+      }
+
+      // 4) 启发占位标记：卡顶紫色条（历史标记，与当前状态解耦）
       if (node.inspire) {
         ctx.fillStyle = COLORS.inspire;
         ctx.globalAlpha = 0.55;
         ctx.fillRect(p.x - w / 2, p.y - h / 2, w, 3);
         ctx.globalAlpha = 1;
       }
+
       const mRow = !!node.machine;
       ctx.font = '12px Consolas, monospace';
-      // 挂起卡底色已带状态色，文字提亮保证对比
-      ctx.fillStyle = pendFamily ? '#e6f1ff' : color;
+      // 铺底卡文字提亮保证对比；空底卡用状态色
+      ctx.fillStyle = S.fill ? '#e6f1ff' : S.color;
       ctx.fillText(node.label, p.x, p.y - (mRow ? 16 : 7));
       ctx.font = '10px Consolas, monospace';
       ctx.fillStyle = 'rgba(180,190,200,0.8)';
@@ -443,7 +513,9 @@
         ? ` #${node.addr}` : '';
       const ins = node.inspire
         ? (sk === 'done' ? ' ·已展开' : ' ·启发') : '';
-      ctx.fillText(stateTextOf(node) + ins + addr, p.x, p.y + (mRow ? -1 : 9));
+      // 状态文字：表里有 badge 用 badge，否则用中文态名
+      const stx = S.badge || stateTextOf(node);
+      ctx.fillText(stx + ins + addr, p.x, p.y + (mRow ? -1 : 9));
       // 轮询机行：PDManager 分配的轮询机（机顶色条 + 机号/机态）
       if (mRow) {
         const mc = PD_COLORS[node.machine.state] || '#9aa3ad';
@@ -888,5 +960,5 @@
     drawAll();
   }
 
-  window.FlowDraw = { draw, forceGraph };
+  window.FlowDraw = { draw, forceGraph, stateStyleSnapshot, stateKey };
 })();
