@@ -1,0 +1,53 @@
+{
+	MapSearcher
+	ImGuiEngine
+	WinHandle
+	Pending
+}
+{
+
+	ImGuiInit
+	( 640 400 Title )
+	WinHandle
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameA
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle Title )
+	WinVisible
+	TraUntractable
+
+	ImGuiInputText
+	( WinHandle NameLabel DefaultName 64 )
+	TypedName
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle Submit 80 24 )
+	Clicked
+	TraUntractable
+
+	ImGuiText
+	( WinHandle TypedName )
+	Echo
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndA
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Rendered
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}

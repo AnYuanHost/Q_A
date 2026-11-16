@@ -398,6 +398,71 @@ exFAT-128KB 分配单元盘上每对象浪费一个簇——单文件化同时�
   已于期十五转为单文件模式，散文件备份在
   `tools/_backup/pre_merge_20261109/`。
 
+### 3.21 新库登记项必须按 KRIR **v2 字典流**追加（期七十五·二期实证）
+
+**症状**：照抄旧生成器（`ConstantKRSData.cpp` / `WorkshopKRSData.cpp`
+末段"追加登记项到 65558"）给新库写登记项 → 该库在 `kbase.list` 里
+完全不出现，且内核装载期可能出现登记表错位/异常。
+
+**根因**：`65558.txt` 的 CannedData 早已是 **v2 流**：
+
+```
+[u32 登记数 | 0x80000000][u32 页容量][u32 扩容量][u32 保留容量]
+逐项 [u32 SI 长, SI 字节][u32 记录长, KRIR 记录字节]
+```
+
+而旧生成器写的是 **v0 布局** `[count][{u32 size, SI}...]`——没有
+版本位、没有页/扩/留三元组、没有记录槽。把 v0 追加体拼到 v2 流尾部，
+消费侧（`DataToCoreKRSDictionaries`）按 v2 解析时会把三元组
+（16 / 2 / 3）当成第一个 SI 项的长度和内容，后续全部错位。
+
+**修复（本仓现行正确做法，`ImGuiCoreKRSData.cpp::AppendDictEntryV2`）**：
+1. 读 `65558.txt` → `ObjectReadSlot(CannedData)` 取流；
+2. 校验 `*(u32*)Base & 0x80000000` 为真（否则**拒写并报错**，
+   不猜格式）；
+3. 幂等探测：按 `[u32 len, SI]` + `[u32 reclen, rec]` 逐项走完，
+   命中目标 SI 即返回成功不重写；
+4. 新流 = 原流 + `[len, SI][len, KRIR 记录]`，并把首字改写为
+   `(count+1) | 0x80000000`（**版本位必须保留**）；
+5. `ObjectPutSlot` 回写 + `WriteObjectFile` 落盘。
+
+**KRIR 记录布局**（与 `Fast_CMD/h.cpp/Dictionaries_CMD.cpp` 的
+`CoreKRSBuildEntryRecord` 逐字节兼容）：
+`'K''R''I''R' | u8 ver=1 | u8 flags=0 | u16 字段数 | 字段*`，
+字段 := `u8 tag | u32 len | payload`；
+tag `0x01` 名(GBK含NUL)、`0x02` 文件夹、`0x03` 相对地址、
+`0x04` 字典对象 SI（3 字节超索引）、`0x05` Dll 地址、
+`0x06` 依赖流（`[u32 n]{u32 len, SI}*`）、`0x07` 附属实例链。
+
+**落地清单（新增一个库要改的内核数据只有三处）**：
+- `KRS/KRS_Base/65558.txt`：追加一条 v2 登记项（本文修正点）；
+- `KRS/KRS_Base/65539.txt`（ISID）与 `65537.txt`（首页）：**末元素**
+  即末区间端点，就地改写为目标登记 SI——只可前进不可回缩
+  （先解码比对，`>=` 目标则跳过）；
+- `KRS/<Lib>_KRS/`：六个基础对象 + `merged.txt`（合并单文件，见 3.20）。
+
+**验证配方（Python 解包，必做）**：
+```python
+# 解 65558 顶层（序列表）→ 找质性 65538(CannedData) 的质料
+# 校验：raw count 高位 0x80000000 为真；逐项走完后 offset == len(流)；
+# 目标 SI 存在；KRIR 记录 tag/字段数正确；SI 序列升序。
+```
+
+**踩坑旁记**：
+- `si_dec`/`si_enc` 是 bijective base-256，`3473408` → `33ff02`，
+  `66176` → `000182`（**3 字节**）。目标 SI 与既有末元素编码长度
+  不同（2 字节 → 3 字节）时，`65539.txt` 的就地改写会改变流长度，
+  必须整体重建流再用 `ObjectPutSlot` 覆写，不能原地 memcpy。
+- 内核装载会在挂载成功时 `LoadLibrary` 登记项 `0x05` Dll 地址——
+  验证桥接是否真的通了，最直接的证据是
+  `Get-Process -Id <daemon> | %{$_.Modules}` 里出现你的 dll。
+- 挂载成功后 `kbase.objects {context:<ctx>}` 能逐对象列出 SI/名/大小/引用，
+  这是核验六个基础对象内容是否正确（尤其 `+4` 的 `refs` 是否指向
+  `+5` MapTable）的最短路径。
+
+**参照实现**：`ImGuiCore_Base/h.cpp/ImGuiCoreKRSData.cpp`（期七十五·二期，
+私域 `0x350000` / 3473408，登记项 66176，Dll 六符号原语）。
+
 ## 4. 常见坑
 
 - **`DEM_Order` 是平铺序不是子序集**：`DllElementManager` 条目按 `midI*DEM_OrderSize + DEM_Information/DEM_ElementCategory/DEM_Element` **平铺索引**（`CoreKRSLoadElementTable:1913` 即此约定）；写成 `GetEleOrder(Order, midI*3)` 再对槽当子序 `GetEleOrder(槽, DEM_*)` 是把名流 buffer 当 Element 数组解引用——必崩（桥接首次运行即踩此坑）。同类平铺约定：UMS `UMS_Order`（键/Map 交替）、`BootstrapScriptPMapSet`。

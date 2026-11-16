@@ -1,0 +1,14 @@
+MapSearcher SuperIndex ImGuiEngine Unlimited Common
+WinHandle UInt WinHandle Unlimited Common
+Title String Title Unlimited Common
+FrameA String FrameA Unlimited Common
+WinVisible String WinVisible Unlimited Common
+NameLabel String NameLabel Unlimited Common
+DefaultName String DefaultName Unlimited Common
+TypedName String TypedName Unlimited Common
+Echo String Echo Unlimited Common
+Submit String Submit Unlimited Common
+Clicked String Clicked Unlimited Common
+EndA String EndA Unlimited Common
+Rendered String Rendered Unlimited Common
+Destroyed String Destroyed Unlimited Common

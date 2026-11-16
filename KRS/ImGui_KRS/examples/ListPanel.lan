@@ -1,0 +1,68 @@
+{
+	MapSearcher
+	ImGuiEngine
+	WinHandle
+	Pending
+}
+{
+
+	ImGuiInit
+	( 640 400 Title )
+	WinHandle
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameA
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle Title )
+	WinVisible
+	TraUntractable
+
+	ImGuiText
+	( WinHandle ItemsHeader )
+	HeadText
+	TraUntractable
+
+	ImGuiSeparator
+	WinHandle
+	SepA
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle ItemOne 200 22 )
+	PickOne
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle ItemTwo 200 22 )
+	PickTwo
+	TraUntractable
+
+	ImGuiSeparator
+	WinHandle
+	SepB
+	TraUntractable
+
+	ImGuiText
+	( WinHandle SelectedLabel )
+	SelText
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndA
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Rendered
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}

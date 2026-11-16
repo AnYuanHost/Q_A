@@ -1,4 +1,4 @@
----
+﻿---
 name: problem-solving
 description: 问题解决（经验沉淀库）——Q_A 平台疑难问题的诊断手法、根因链与验证配方；任务结束时把本次经验按模板追加到这里（无其他 Skill 匹配时的默认落点）
 triggers:
@@ -1385,3 +1385,380 @@ cd /d/AGI/Q_A/AI0001/Q_A && cmd //c "ThirdParty\imgui\build_smoke_test.bat"
   需全链路同步，否则 imgui 窗口标题中文会出问题。
 - `ImGuiVendored.lib` 5.9 MB，随仓库体积增长；已在 `.gitignore` 排除
   `x64/ obj/ *.lib`，只提交源码与工程文件（21 个文件）。
+
+## 案例：新库在 kbase.list 里完全不出现——65558 登记表已是 KRIR v2 流，旧生成器写的是 v0（期七十五·二期，2026-11-17）
+
+### 症状
+
+新建 `ImGuiCore_Base` 库、生成器跑完六个基础对象全部落盘成功、
+`KRS/ImGuiCore_KRS/` 目录里文件俱全，`kbase.list` 里却**一条 ImGui 记录都没有**；
+`entries` 数与改动前一样（52，含内核条目）。daemon 日志无异常、无崩溃。
+
+### 定位手法（按顺序，15 分钟锁定）
+
+1. **先分清「目录扫描兜底」与「内核登记」两条路径**。
+   `ServiceDaemon.cpp::kbase.list` 先走 `ServiceKBaseListFunction`
+   （读内核态管理器 + 字典），只有它 `throw`/非序载荷时才回退
+   `BuildKbaseList`（`..\..\KRS\*` 目录扫描）。
+   所以「目录里有文件但列表里没有」= 内核态路径**成功**了但**没有你这一项**，
+   不是扫描问题，别去查 `CountTxt`。
+2. **验证客户端解码无误**。`tools/svc.py` 的 `show()` 把流按 UTF-8 解，
+   GBK 中文名会变成替换字符甚至让 `ast.literal_eval` 抛
+   `surrogates not allowed`。**不要用 stdout 文本判断有没有这一项**，
+   直接 `import svc; ok,pay=svc.call('kbase.list',{},quiet=True)` 拿载荷，
+   自定义 `walk()` 按 `tag==3` 做 `try utf-8 except gbk` 解码，
+   再打印每条的 `id`。这一步排除了「其实有、只是看不到」。
+3. **解析 65558.txt 看 count 与末项**。Python 解顶层序列表 →
+   取质性 `65538`（CannedData）的质料 → 读首字：
+   - `0x80000033`（高位为 1）= **v2 流**，count=51；
+   - `0x00000033` = v0 流（旧格式）。
+   若生成器写完仍是 51 / 首字无高位，说明追加根本没进 v2 结构。
+4. **比对 v2 与 v0 的字段差异**（这是根因所在）：
+   v2 = `[count|0x80000000][页][扩][留]` + 逐项 `[SIlen,SI][reclen,rec]`；
+   v0 = `[count]` + 逐项 `[SIlen,SI]`。**v0 没有版本位，也没有记录槽**。
+
+### 根因
+
+`Constant_Base` / `Workshop_Base` 的生成器末段（"追加登记项到 65558"）
+是**历史 v0 写法**：
+
+```cpp
+*(unsigned int*)NewMat.KeySpace = *(unsigned int*)Mat.KeySpace + 1; // count+1
+char* Cur = NewMat.KeySpace + OldSize;
+*(unsigned int*)Cur = EntrySIEle.Size; Cur += 4;
+memcpy_s(Cur, EntrySIEle.Size, EntrySIEle.KeySpace, EntrySIEle.Size);
+```
+
+它假定流尾就是 `[{len,SI}...]` 的延伸。但现行消费侧
+`CoreKRSDictionariesToData` / `DataToCoreKRSDictionaries` 早已改成 v2：
+首字高位是版本标记、其后紧跟页/扩/留三元组、每项多一个 `[len, record]`。
+按 v0 追加 = 把新 SI 塞在最后一条记录的**中间语义位置**；
+反序列化时 count 仍读到旧的 51（因为 v0 写法只在 `count` 上加 1，
+而 v2 的 count 需要保留 `0x80000000`），于是新项**永远不被遍历**——
+表现就是「登记看起来写了、内核看不见」。若高位被写成 `0x34`，
+`0x34 & 0x80000000 == 0`，整张表会被当 v0 解析，登记项全体错位。
+
+> 这两个旧生成器在当前仓库里已不再被调用（存量库的登记项早已迁完），
+> 所以坑一直没暴露；新建库照抄就会踩。
+
+### 修复
+
+新库的追加必须写 v2（`ImGuiCoreKRSData.cpp::AppendDictEntryV2`）：
+
+1. `ObjectReadSlot(CannedData)` 取流；
+2. **前置校验** `*(u32*)Base & 0x80000000` 为真，否则 `return false`
+   并回传原因（"is not v2"）——宁可失败，绝不猜格式写坏；
+3. 幂等探测按 v2 步长走（`4 + SIlen` 再 `4 + reclen`），命中即返回；
+4. 追加 `[SIlen, SI][reclen, KRIR记录]`，首字改 `(count+1)|0x80000000`；
+5. `ObjectPutSlot` + `WriteObjectFile`。
+
+KRIR 记录体必须与 `Dictionaries_CMD.cpp::CoreKRSBuildEntryRecord` 逐字节兼容：
+`'KRIR' | ver=1 | flags=0 | u16字段数 | (u8 tag, u32 len, payload)*`。
+
+### 验证配方（可复制）
+
+```bash
+# 1) 生成
+cd /d/AGI/Q_A/AI0001/Q_A/x64/Release && ./ImGuiCore_Base.exe
+# 期望末三行：
+#   ImGuiCore: merged.txt written (6 records)
+#   ImGuiCore: kernel ISID/first-page end -> 66176
+#   ImGuiCore: dict entry 66176 -> appended (record 143B)
+
+# 2) Python 解包校验（关键：offset 走完必须等于流长）
+python - <<'PY'
+import struct
+buf=open('KRS/KRS_Base/65558.txt','rb').read()
+# 顶层序列表 → 取质性 65538 的质料 ds，读 (n,page,exp,ret)=struct.unpack('<IIII',ds[:16])
+# 断言 n&0x80000000 为真；逐项走完后 offset == len(ds)；66176 存在；SI 升序
+PY
+
+# 3) 幂等：再跑一次，文件哈希不变
+md5sum KRS/ImGuiCore_KRS/* KRS/KRS_Base/65558.txt KRS/KRS_Base/65539.txt KRS/KRS_Base/65537.txt > /tmp/a.md5
+./ImGuiCore_Base.exe   # 期望打印 "already generated and registered; skipped."
+md5sum -c /tmp/a.md5   # 全部 OK
+
+# 4) 内核侧真看见（必须重启 daemon，字典只在启动时装载一次）
+#    LoadCoreKRSDictionariesCMD 有幂等保护：End != 0 直接 return，
+#    所以改完 65558 必须杀掉 daemon 重起，热加载不会生效。
+python - <<'PY'
+import importlib.util
+spec=importlib.util.spec_from_file_location('svc','tools/svc.py')
+svc=importlib.util.module_from_spec(spec); spec.loader.exec_module(svc)
+ok,pay=svc.call('kbase.list',{},quiet=True)   # walk() 按 tag==3 解码
+PY
+# 期望出现 {'id': 66176, 'name': 'ImGui核心知识库', 'mounted': True,
+#           'context': 54, 'objects': 6, 'depends': [65595, 65633]}
+
+# 5) 最硬的证据：dll 真的被内核 LoadLibrary 了
+powershell -NoProfile -Command "(Get-Process -Id <daemonPid>).Modules | ? {$_.ModuleName -like 'ImGui*'}"
+# 期望 ImGuiCore_Base.dll  <abs path>d\Debug\ImGuiCore_Base.dll
+
+# 6) 对象内容核验
+python tools/svc.py kbase.objects '{"context":54}'
+# 期望 6 条，且 3473412 的 refs 含 [3473413]（基础信息 → MapTable）
+```
+
+### 残留与风险
+
+- **`65539.txt`（ISID）/`65537.txt`（首页）末元素改写有编码长度陷阱**：
+  末元素是区间端点，目标 SI 与旧末元素编码长度不同（如 65611 是 2 字节
+  `ff4c`、66176 是 3 字节 `000182`）时，**不能原地 memcpy**——必须整体
+  重建流再 `ObjectPutSlot` 覆写。同时必须先解码比对，`>=` 目标则跳过，
+  否则会把其他插件已推进的端点回缩。
+- **改完 KRS_Base 必须冷启 daemon**：`LoadCoreKRSDictionariesCMD` 首行
+  幂等保护（`CoreKRSD_End != 0` 即 return），热重载无效。
+- 旧生成器（Constant/Workshop 末段 v0 追加）目前无人调用，但**仍是活的
+  代码**；若将来有人重新运行这两个 exe，会把 v2 流再改坏。修复建议：
+  给它们的追加段加 v2 前置校验（与本例同款），或直接改成调用共用函数。
+- 挂载成功不代表 Map 桥接成功：`CoreKRSBridgeKRSMaps` 对"无 Dll/无映射
+  符号表"是**静默略过**的合法形态。要确认符号真解析了，看
+  `Modules` 里有 dll + `dumpbin -exports` 有未修饰名两条都成立。
+
+## 案例：前端「状态节点没渲染成指定颜色」——配色值对了但被半透明洗灰（期七十五，2026-11-17）
+
+### 症状
+
+系统调试界面投递启发任务后，`Untractable` 状态的节点看起来不是蓝色而是黄色/灰色。
+用户明确指出「Untractable 应设为蓝色与其他节点区分」。
+
+### 定位手法（关键：不要只看配色表，要算真实渲染色）
+
+1. **先查配色表** —— 发现 `untractable` 早就配了浅蓝 `#9fd4ff`。**这一步会误导你**：
+   值存在 ≠ 显示得出来。
+2. **再查数据链路** —— 内核 `PackNode` 输出 `StateName[4]="untractable"`、
+   前端 `stateKey()` 归一正确、`COLORS[sk]` 正确命中。**整条链路都对**。
+3. **转折点：去翻真实现场快照** `前端网页/app/data/sandbox/dbg/qflow.json`
+   （注意是 **GBK** 编码 + 嵌套序偶表格式，需递归 depair 才能解析）：
+
+   ```
+   done             x20
+   tra-untractable  x7     ← 橙黄 #f2a93b，数量最多
+   untractable      x3     ← 浅蓝，但只有 3 个
+   wait             x1
+   ```
+
+4. **决定性一步：算「状态色按 alpha 叠在深底上」的最终像素值**
+
+   ```python
+   def blend(fg, a, bg='#10141a'):
+       f=[int(fg[1:][i:i+2],16) for i in (0,2,4)]
+       b=[int(bg[1:][i:i+2],16) for i in (0,2,4)]
+       return '#%02x%02x%02x' % tuple(int(f[i]*a+b[i]*(1-a)) for i in range(3))
+   blend('#9fd4ff', 0.30)   # -> #3a4d5e  灰蓝！
+   ```
+
+### 根因（两层）
+
+**第一层：半透明洗色。** 卡片是「状态色 × 30% 铺底 + 同色描边」，而描边仅
+1.5px 虚线。`#9fd4ff` 这种很浅的天蓝按 30% 叠到 `#10141a` 深底上会被压成
+`#3a4d5e`——一个**灰蓝色**，在 31 节点的密集图里与 `zero` 灰态难分。
+同一机制下 `pending #2b63d9` 被洗成 `#182b53`（近黑）、
+`tra-untractable #f2a93b` 被洗成 `#534023`（土黄）。
+
+**第二层：语义归属错位。** 用户要区分的是「不可执行家族」，
+而内核把 `QN_Untractable(4)` 与 `QN_TraUntractable(7)` **归入同一挂起链**
+（`QuestionNode_Base.cpp:1401`，`QFM_UntractableF..E`）。前端却把 7 配成橙黄
+`#f2a93b`，且数量（7 个）远多于 4（3 个）——**橙黄在视觉上完全盖过蓝色**。
+用户说「看起来是黄色」，指的其实是这批 tra-untractable。
+
+### 修复
+
+```js
+// flow-draw.js
+untractable: '#3ea8ff',        // 亮蓝（原 #9fd4ff 太浅，会被洗灰）
+'tra-untractable': '#6f8fe8',  // 靛蓝（原 #f2a93b 橙黄，抢占注意力）
+const PEND_FAMILY = new Set(['pending', 'untractable', 'tra-untractable']);
+const PEND_FILL_ALPHA = 0.50;  // 原 0.30
+ctx.lineWidth = on ? 2.5 : (pendFamily ? 2.5 : ...);  // 蓝色家族描边加粗
+```
+
+修复后：`untractable` 填充 `#275e8c`（B−R=102，明确蓝调）、
+`tra-untractable` 填充 `#405281`（B−R 显著为正）。
+现场 31 节点图里 **10 个蓝、2 个灰、1 个黄**，黄色不再抢占注意力。
+
+### 验证配方
+
+写一个从源码**提取配色表**再核算真实渲染色的脚本（不要硬编码颜色，
+否则改了源码测不出来）：
+
+```js
+const src = fs.readFileSync('web/js/flow-draw.js', 'utf8');
+const COLORS = {};
+/const COLORS = \{([\s\S]*?)\};/.exec(src)[1]
+  .replace(/(?:'([\w-]+)'|([\w]+)):\s*'([^']+)'/g, (_, q, bare, v) => { COLORS[q||bare] = v; });
+```
+
+**关键正则坑**：键名含连字符（`'tra-untractable'`）时必须是
+`(?:'([\w-]+)'|([\w]+))`，只写 `[\w-]+` 会漏掉带引号的键，导致该态
+显示 `undefined` 而误判为「配色缺失」。
+
+断言三个层次：
+1. 8 个状态名（内核 `StateName[8]`）**全部**在配色表里；
+2. `untractable` / `tra-untractable` 的 `B−R` 都 > 阈值（证明是蓝调）；
+3. 两者配色不相等（可区分）。
+
+### 附带教训
+
+- **同一个前端可能有多份配色表**。本项目 `flow-draw.js` 与
+  `solution-overview.js` 各自定义了一份 `COLORS`，改一处不会同步另一处。
+  定位时务必 `grep -rn "const COLORS"` 全量找。
+- **状态名有两套写法**：`.lan` 声明态大写（`Pending`/`Untractable`/
+  `TraUntractable`），运行时快照小写连字符（`tra-untractable`）。
+  `stateKey()` 负责归一，测试脚本断言时要用**小写连字符**。
+- **深色主题下 30% 半透明铺底几乎等于没有**。凡「靠底色传达状态」的设计，
+  透明度 ≥ 45%，或改用高饱和原色 + 加粗描边。
+
+### 残留与风险
+
+- `tra-untractable` 改成蓝色是**按用户语义判断**（内核同挂起链），
+  若将来要区分「纯等待」与「待前驱」的强弱，可改为同色系不同明度
+  （现 `#3ea8ff` vs `#6f8fe8` 已是明度差）。
+- 真窗口下的实际观感需人眼确认；程序化验证只能保证配色值与叠加结果正确。
+
+## 案例：知识库插件三期落地——KRIR v2 守卫、元素序语义、指令层划算性（期七十七，2026-11-17）
+
+### 症状
+
+为 Q_A 新增 `ImGuiCore_Base` / `ImGuiWidget_Base` 两个插件知识库，过程中撞到四类问题：
+旧生成器可能写坏 v2 字典、`65537` 语义不明、`UIntNewElementOrderFunction` 读出的值
+是原始字节而非数值、编码器最后一条指令参数数恒为 0。
+
+### 定位手法
+
+1. **别信「重跑会写坏」，先真跑一次。**
+   实测 `Constant_Base.exe` / `Workshop_Base.exe` 在 v2 字典上都有
+   `StreamContainsElement` 幂等保护，**正确跳过**（`65558.txt` md5 前后一致）。
+   判据：跑前跑后 `md5sum KRS/KRS_Base/65558.txt` 相同。
+   → 风险是「潜在」而非「已发生」，修法应为**加守卫**而非重写。
+
+2. **判断某对象该不该随 ISID 推进，去 grep 既有库的同类代码。**
+   `65537.txt`（首页）语义存疑时，`grep -rn "65537" Constant_Base/ Service_Base/ Math/`
+   发现三个既有库的注释都是「ISID(65539) / 首页(65537) 末区间尾扩展到 N」——
+   **既有约定即权威**，跟随即可，不必从内核源码反推。
+   字节级对比：`git show HEAD:<path>` + 逐字节 diff，定位到 `0x81 → 0x82`（65611 → 66176）。
+
+3. **`UIntNewElementOrderFunction` 建的是「元素序」，不是「UInt 数组」。**
+   症状：写入 1 读到 192、写入 4 读到 171 —— 读出的不是数值而是**原始字节**。
+   ```cpp
+   // 错：槽是元素，|= 搬运的是元素本身
+   GetUIntElement(A) = Dec.CmdCount();
+   GetEleOrder(Range, 0) |= A;            // 读回 GetUIntElement 得到垃圾
+   // 对：把槽改成 4 字节，直接 memcpy 数值
+   GetUIntElement(U4) = sizeof(unsigned int);
+   ResizeElementFunction(U4, GetEleOrder(Range, 0));
+   memcpy_s(GetEleOrder(Range, 0).KeySpace, 4, &OutCount, 4);
+   ```
+   判据：读回值恰好是十六进制的可打印片段或明显不合理的数（192/171），
+   而不是你写入的小整数。
+
+4. **编码器的「最后一条」永远不完整。**
+   `NextCmd` 里回填「上一条」的参数个数 —— 那最后一条谁来填？没人。
+   修法：加 `FlushParams()`，并在 `Data()` / `Size()` / `CmdCount()` 内部都调用它。
+   诊断手法：单指令往返测试必失败、多指令往返的前 N-1 条却正常 → 就是这个 bug。
+
+### 根因
+
+- KRIR v2 字典流（`[count|0x80000000][页][扩][留]` + 逐项 `[SI][KRIR记录]`）与旧 v0
+  （`[count][{SI}]`）不兼容；旧生成器的追加代码遇到 v2 会清掉版本位并错位整表。
+- `Element` 的序（Order）与元素（Element）是两种语义容器，`|=` 是**元素搬运**
+  而非数值赋值。跨用途复用时必须显式 `ResizeElementFunction` 改变载荷类型。
+
+### 修复（四条，全部落码）
+
+| # | 坑 | 修法 |
+| --- | --- | --- |
+| 1 | 旧 v0 追加段遇到 v2 会写坏 | 加格式守卫：检测 `0x80000000` 位即拒绝并 `return false` |
+| 2 | `65537` 是否该推进 | 跟随既有约定（与 65539 一起推进），二期改动保留 |
+| 3 | 元素序读值得到原始字节 | `ResizeElementFunction` 改槽为 4 字节 + `memcpy` 数值 |
+| 4 | 编码器末条指令参数数为 0 | `FlushParams()`，在 `Data/Size/CmdCount` 内部调用 |
+
+### 验证配方
+
+```bash
+MSB="/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe"
+"$MSB" ImGuiCore_Base/ImGuiCore_Base.vcxproj -p:Configuration=Release -p:Platform=x64
+"$MSB" ImGuiWidget_Base/ImGuiWidget_Base.vcxproj -p:Configuration=Release -p:Platform=x64
+cd x64/Release && ./ImGuiCore_Base.exe        # 32 PASS / 0 FAIL
+./ImGuiWidget_Base.exe                        # 25 PASS / 0 FAIL
+./ImGuiCore_Base.exe --smoke 20               # drew 20/20 frames
+python ../../tools/svc.py kbase.list '{}'     # 53 库，含 66176 + 66181
+```
+
+### 残留与风险
+
+- **指令层性价比实测偏低**：直调 imgui 1 行 vs 指令层构造 4 行 + 消费 6 行 + 一次性 ~290 行。
+  仅当需要跨进程/跨库传递 UI 描述或把 UI 结构落盘为知识库对象时才划算。
+- `ImGuiCore` 的 `ImGuiInit` 在真窗口建后端失败时**静默回退 headless**（只打 stderr），
+  调用方无法从 Range 区分「真窗口」与「降级」。四期建议在 Range 里带出后端种类。
+- `ImGuiWidget` 零 imgui 依赖的代价是类型靠长度猜（4B→UInt、8B→Double、其余→String），
+  无法区分 UInt/Int/Bool。四期若要精确类型，需在指令块里显式带类型码或在编码侧强制 API。
+
+## 案例：主题库编码器与 .lan/.pi 示例校验（期七十七-四期，2026-11-17）
+
+### 症状
+
+新增 `ImGuiTheme_Base`（零 imgui 依赖的主题数据层）时，编解码测试首轮报
+`C2001 字符串字面量中的换行符`；示例 `.lan`/`.pi` 校验脚本则**假阳性**——
+明明 `.lan` 里有 `WinHandle`，`new RegExp('\bWinHandle\b').test(lan)` 却返回 false。
+
+### 定位手法
+
+1. **`C2001 字符串字面量中的换行符` 八成是缺 UTF-8 BOM，不是真换行。**
+   本仓库约定源码须 UTF-8 BOM + CRLF；用 `write` 工具或 Python 脚本新建的文件
+   **不会自动带 BOM**，MSVC 按代码页 936 读中文就会把中文字节错切进字符串字面量。
+   ```bash
+   # 判据
+   head -c 3 file.cpp | xxd    # 应为 efbbbf
+   # 批量补
+   for f in *.cpp *.h; do python -c "
+   p='$f'; d=open(p,'rb').read()
+   if not d.startswith(b'\xef\xbb\xbf'): open(p,'wb').write(b'\xef\xbb\xbf'+d)"; done
+   ```
+   同一期在 `ImGuiTheme.cpp` / `ImGuiThemeTestMain.cpp` / `ImGuiTheme.h` /
+   `ImGuiThemeIntentionalitySuperIndex.h` 四个文件上**同时**命中。
+
+2. **`\b` 词边界在 CRLF 文件上会失效。**
+   `new RegExp('\bWinHandle\b').test(lan)` 返回 false 的真因：文件是 CRLF，
+   `\b` 在 `e` 与 `\r` 之间、`\r` 与 `\n` 之间的判定与直觉不符，
+   实测 `lan.includes('WinHandle')===true` 但正则 test 为 false。
+   **修法：先 `txt.replace(/\r/g,'')` 再匹配，或直接用 `includes`。**
+
+3. **校验脚本本身要先自证。**
+   第一版 `.pi` 校验把全部 12 个变量都报「未引用」—— 这明显不合理，
+   说明**是校验器错了不是被检文件错了**。判据：当「全部失败」时要先怀疑工具。
+   确认 `includes` 为 true / 正则为 false 后，立刻定位到 CRLF。
+
+### 根因
+
+- 新建源文件缺 BOM → MSVC 按本地代码页解析中文 → 字符串字面量边界错乱。
+- 正则 `\b` 对 CRLF 的行尾锚定行为与 LF 不同；本仓库源码统一 CRLF。
+
+### 修复
+
+| 坑 | 修法 |
+| --- | --- |
+| 缺 BOM 导致 C2001 | 新建/改写的源文件一律补 `EF BB BF`；建工程时把「补 BOM」当作必要步骤 |
+| `\b` 在 CRLF 失效 | 校验脚本先 `replace(/\r/g,'')`，或改用 `includes` |
+| 校验器假阳性 | 出现「全部失败」时先自证校验器 |
+
+### 验证配方
+
+```bash
+# 三库全绿（开发树与打包环境各跑一遍）
+cd x64/Release && ./ImGuiCore_Base.exe    # 32 PASS / 0 FAIL
+./ImGuiWidget_Base.exe                    # 25 PASS / 0 FAIL
+./ImGuiTheme_Base.exe                     # 44 PASS / 0 FAIL
+./ImGuiCore_Base.exe --smoke 10           # drew 10/10 frames
+
+# 示例脚本结构校验（自己写的 node 脚本要能自证）
+node <校验脚本>   # .lan 块数/节点行数÷4/状态名；.pi 变量全被引用且无重复
+```
+
+### 残留与风险
+
+- 示例 `.lan`/`.pi` 目前只是**结构合法**，尚未能被内核解释执行：
+  三库 Map 未进内核符号表、脚本变量未播种、帧驱动未定。这些是五期任务，
+  文档里已如实标注，不要误当成「已跑通」。
+- 零 imgui 依赖的 Widget/Theme 两库，其类型靠长度推断（4B→UInt、8B→Double、
+  其余→String），无法区分 UInt/Int/Bool。需要精确类型时必须在指令块里显式带类型码。

@@ -475,3 +475,192 @@ imgui_smoke_test.exe
 ### 下一步（期二）
 
 `ImGuiCore_Base` 库骨架 + 6 个基础对象生成器 + 内核登记链（66176-66180）+ `kbase.list` 可见 + 装载/卸载往返。偏移段 `0x350000`。
+
+---
+
+## 期三实施记录（2026-11-17，已完成）
+
+### A1 旧生成器 v0 写码（已清账）
+
+**结论：风险真实存在，但已加格式守卫。**
+
+- 实测重跑 `Constant_Base.exe` / `Workshop_Base.exe`：两者都有 `StreamContainsElement` 幂等保护，
+  在 v2 字典上**正确跳过**（`65558.txt` md5 前后一致 `7a57956...`），未写坏。
+- 但旧的 v0 追加段（`ConstantKRSData.cpp:600` / `WorkshopKRSData.cpp:727`）若真被执行，
+  会把 `0x80000000` 版本位清掉、把页/扩/留三元组当第一个 SI 项，整表错位。
+- **修复**：两处都加了 v2 格式守卫 —— 检测到版本位即打印
+  `65558 already migrated to v2 KRIR dictionary; refusing v0 append` 并返回 false，
+  **宁可失败也不写坏字典**。
+- 未抽共用函数（改动面过大），改为「守卫」方案，理由：既有库的幂等保护已能防误触发，
+  守卫只需兜住「真需要追加」的场景。
+
+### A2 65537（首页）语义（已定论）
+
+**结论：二期的改动是对的，无需回退。**
+
+- 实测对比 HEAD 与当前：差异在字节 64，`0x81 → 0x82`，即 **65611 → 66176**（ISID 末区间尾推进）。
+- 关键证据：**所有既有库都把 65537 与 65539 一起推进** ——
+  `ConstantKRSData.cpp:537`、`ServiceKRSData.cpp:627`、`MathKRSData.cpp:548`
+  的注释均为「内核 ISID(65539) / 首页(65537) 末区间尾扩展到 N」。
+- 两个文件的 CannedData 内容完全一致（`[count=3][{起,止}×3]`），只是 ShowStream 名称不同，
+  即同一份 ISID 的两个副本。跟随既有约定推进是正确的。
+
+### A3 原语补齐（已落地 22 条）
+
+| 组 | 数量 | Map |
+| --- | --- | --- |
+| 原有 | 6 | `ImGuiCoreVersion` / `Init` / `Destroy` / `IsValid` / `NewFrame` / `Render` |
+| 期三新增 | 16 | `Begin` `End` `SetNextSize` `Text` `TextFmt` `Button` `InputText` `Checkbox` `SliderInt` `SliderFloat` `Separator` `SameLine` `Indent` `Tree` `TreePop` `FrameStats` |
+
+`dumpbin /EXPORTS` 实测导出 **22 个未修饰符号**。全部前置 `FRAME`（已 NewFrame 未 Render），
+违反返回 false 并写错误码 3。
+
+**测试**：`ImGuiCore_Base.exe` 从二期 20 条断言扩到 **32 条，32 PASS / 0 FAIL**。
+
+### A4 真窗口后端（已落地）
+
+新增 `ImGuiCoreBackend.h/.cpp`（Win32 + D3D11）：
+
+- **触发条件**：环境变量 `QI_GUI_WINDOW=1` 或 `Init` 的 `Domain[3]` 非 0；
+  `QI_GUI_HEADLESS=1` 强制关闭（优先级最高，便于 CI）。
+- **降级链**：D3D11 硬件失败 → 回退 WARP → 再失败 `Init` 返回 0 且写错误码 4，**不崩**。
+- **消息泵**：仅在拥有线程的 `ImGuiNewFrame` 里 `PumpMessages`，用户关窗则本帧返回失败。
+- **`--smoke N`**：起真窗口跑 N 帧自动关闭，退出码 0。实测 `--smoke 20` → `drew 20/20 frames`。
+
+踩到的坑：
+- `extern IMGUI_IMPL_API` 声明写在匿名 namespace 内会变成内部符号 → `LNK2001`。必须放文件作用域。
+- `imgui_impl_dx11.cpp` 只 `#pragma comment(lib,"d3dcompiler")`，`d3d11/dxgi/gdi32/dwmapi`
+  需在自己的 TU 声明。
+- `fprintf(stderr, "...\n")` 里的 `\n` 经 Python 脚本写入时易被解成真换行导致 `C2001`，
+  须用 `chr(92)+'n'` 构造。
+
+### 三期主体：ImGuiWidget_Base（已落地）
+
+- 偏移段 `0x360000`（3538944），登记项 **66181-66185**
+- **零 imgui 依赖**：vcxproj 不链 `ImGuiVendored`，只做中立指令块的编解码
+- 指令块格式：
+  ```
+  [u32 指令数]{ [u32 控键码] [u32 参数个数] [ {u32 类型码, u32 长度, 载荷} ] }
+  ```
+  类型码 `1=UInt 2=Int 3=Double 4=String(含NUL) 5=Bool`
+- 导出 3 个 Map：`ImGuiWidgetVersion` / `WidgetEncodeCmd` / `WidgetDecodeCmd`
+- **测试 25 PASS / 0 FAIL**：单指令往返、多指令往返、四种类型往返、Map 往返
+
+踩到的坑：
+- **编码器最后一条指令的参数个数永远为 0** —— 因为回填只发生在下次 `NextCmd`。
+  加 `FlushParams()`，并在 `Data()`/`Size()`/`CmdCount()` 内部调用。
+- **`UIntNewElementOrderFunction` 建的是「元素序」，槽不是 UInt**：
+  直接 `|=` 一个 UInt 元素会被当元素搬运，读出来是原始字节而非数值（实测 `NCmd=192`）。
+  必须用 `ResizeElementFunction` 把槽改成 4 字节再 `memcpy` 数值。
+
+### 指令层划算性实证（设计方案 F 节要求）
+
+| 项 | 行数 |
+| --- | --- |
+| 直调 imgui（Button + 取返回值） | **1 行** |
+| 指令层 单次构造 | 4 行 |
+| 指令层 单次消费（解码 + 取值） | 6 行 |
+| 指令层 一次性基础实现 | ~290 行 |
+
+**结论：单条指令多花约 9 行。指令层只在以下场景划算：**
+1. 需要跨进程 / 跨库传递 UI 描述；
+2. 需要把 UI 结构落盘为知识库对象。
+
+若 Widget 仅在本进程内直调 imgui，**直调更省**。指令层本身可作序列化格式留用，
+四期接 Theme 库时仍是合适的载体。
+
+### 验证汇总
+
+| 项 | 结果 |
+| --- | --- |
+| `ImGuiCore_Base.exe`（headless） | **32 PASS / 0 FAIL** |
+| `ImGuiWidget_Base.exe` | **25 PASS / 0 FAIL** |
+| 真窗口冒烟 `--smoke 20` | `drew 20/20 frames`，退出码 0 |
+| 强制 headless 降级 | 冒烟仍成功（降级链有效） |
+| `65558.txt` | v2、**53 项**、含 66176 与 66181、流完整（`end==len`） |
+| `kbase.list` | 53 库，`ImGui核心知识库` + `ImGui控件知识库` 均 mounted |
+| Debug dll | `ImGuiCore_Base.dll`(3.4MB) + `ImGuiWidget_Base.dll`(1.5MB) |
+| 打包 W4.80 包内 | Core 32/0、Widget 25/0、冒烟 10/10 |
+
+### 下一步（期四）
+
+`ImGuiTheme_Base`（`0x370000`，登记链 66186-66190）+ 示例 `.lan`/`.pi` 脚本 +
+双环境完整验收。
+
+---
+
+## 期四实施记录（2026-11-17，已完成）
+
+### ImGuiTheme_Base（已落地）
+
+- 偏移段 `0x370000`（3604480），登记项 **66186-66190**
+- 零 imgui 依赖；导出 3 个 Map：`ImGuiThemeVersion` / `ThemeBuildPreset` / `ThemeLookupColor`
+- 内置三预设：
+
+| 预设 | 号 | 特征 |
+| --- | --- | --- |
+| Dark | 0 | WindowBg = `0xFF10141A`（**与前端深色底同调**） |
+| Light | 1 | WindowBg = `0xFFF5F5F5` |
+| HighContrast | 2 | 纯黑底 + 白边框 + 零圆角（色弱友好） |
+
+- 数据格式（附.3）：
+  - `Q_ColorSlot`：`[u32 项数]{[u32 槽码][u32 ARGB]}×N`
+  - `Q_StyleVar`：`[u32 项数]{[u32 变量码][f64 值]}×N`
+  - 每预设 10 项配色 + 5 项样式变量
+- **测试 44 PASS / 0 FAIL**：三预设编解码往返、槽码连续性、三预设互不相同、
+  Map 往返、空指针/非法项数/载荷截断/越界索引四种非法输入不崩。
+
+### 示例脚本（已交付，结构已校验）
+
+`KRS/ImGui_KRS/examples/`：
+
+| 文件 | 演示 | 节点数 |
+| --- | --- | --- |
+| `CounterWindow.lan/.pi` | 计数器：文本 + 按钮 | 8 |
+| `FormInput.lan/.pi` | 表单：输入框 + 提交 + 回显 | 9 |
+| `ListPanel.lan/.pi` | 列表：分隔线 + 多按钮 | 12 |
+| `LayoutDemo.lan/.pi` | 布局：SetNextSize/SameLine/Indent/Tree | 16 |
+| `README.md` | 调用编排说明 + 当前限制 | — |
+
+**校验方式**（node 脚本，全部通过）：
+
+- `.lan`：2 个块、节点行数被 4 整除、状态名属于四个合法值
+- `.pi`：所有声明变量**都被**对应 `.lan` 引用、无重复声明
+
+> 校验中发现一处真实缺陷：`FormInput.pi` 残留了 `TextA` 声明（生成时漏删），已修。
+
+### 三库验证汇总
+
+| 库 | 偏移段 | 登记项 | 测试 |
+| --- | --- | --- | --- |
+| `ImGuiCore_Base` | `0x350000` | 66176 | **32 PASS / 0 FAIL** |
+| `ImGuiWidget_Base` | `0x360000` | 66181 | **25 PASS / 0 FAIL** |
+| `ImGuiTheme_Base` | `0x370000` | 66186 | **44 PASS / 0 FAIL** |
+| **合计** | — | — | **101 PASS / 0 FAIL** |
+
+真窗口冒烟 `--smoke 10` → `drew 10/10 frames`。
+
+`65558.txt`：v2、**54 项**、max SI = 66186、流完整。
+`kbase.list`：54 库，三库均 mounted。
+
+### 双环境
+
+| 环境 | Core | Widget | Theme | 冒烟 |
+| --- | --- | --- | --- | --- |
+| 开发树 `x64/Release` | 32/0 | 25/0 | 44/0 | 10/10 |
+| 打包 `dist/Q_A_Service_W4.81` | 32/0 | 25/0 | 44/0 | 10/10 |
+
+### 四期如实记录的限制（不掩饰）
+
+1. **示例脚本尚不能真正跑起来**。它们是结构合法的编排示例，但要让内核解释执行还差：
+   - 三库 Map 未通过 `CoreKRSBridgeKRSMaps` 进入内核符号表；
+   - 脚本引用的变量（`ImGuiEngine`/`WinHandle`/`Title` 等）需宿主侧播种。
+2. **帧循环驱动未定**。真窗口需要「下一帧」的驱动源（类似 `sandbox.step`）。
+3. 真窗口后端本身已验证可用（`--smoke`），但**「脚本编排 → 知识库 → 真窗口呈现」
+   这一段链路尚未接通**。
+
+### 五期建议
+
+1. 三库 Map 真正进入内核符号表（`CoreKRSBridgeKRSMaps` 端到端验证）。
+2. 提供脚本侧帧驱动（宿主循环 or 新增 `ImGuiStep` 原语）。
+3. 用 `CounterWindow` 打通「脚本 → 知识库 → 真窗口」全链路，作为五期验收标准。

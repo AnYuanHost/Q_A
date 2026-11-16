@@ -408,3 +408,8 @@ _sbx_arch/
 _sbx_calc/
 daemon.err
 daemon.out
+
+# KRS 库散装意向性对象文件（<SI>.txt）：由各库生成器幂等重建，不入库。
+# 项目惯例只提交 merged.txt（挂载通道）+ _version.txt + 意向性对象手册.md。
+# 例：KRS/Constant_KRS/458752.txt、KRS/ImGuiCore_KRS/3473408.txt
+KRS/*/[0-9]*.txt

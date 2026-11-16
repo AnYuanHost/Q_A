@@ -1,0 +1,88 @@
+{
+	MapSearcher
+	ImGuiEngine
+	WinHandle
+	Pending
+}
+{
+
+	ImGuiInit
+	( 720 480 Title )
+	WinHandle
+	TraUntractable
+
+	ImGuiSetNextSize
+	( WinHandle 480 320 )
+	SizeSet
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameA
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle Title )
+	WinVisible
+	TraUntractable
+
+	ImGuiText
+	( WinHandle HeadLabel )
+	HeadText
+	TraUntractable
+
+	ImGuiSeparator
+	WinHandle
+	SepTop
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle BtnLeft 90 24 )
+	HitLeft
+	TraUntractable
+
+	ImGuiSameLine
+	( WinHandle 8 )
+	SameRow
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle BtnRight 90 24 )
+	HitRight
+	TraUntractable
+
+	ImGuiIndent
+	( WinHandle 16 )
+	Indented
+	TraUntractable
+
+	ImGuiTree
+	( WinHandle DetailNode )
+	TreeOpen
+	TraUntractable
+
+	ImGuiText
+	( WinHandle DetailText )
+	DetailShown
+	TraUntractable
+
+	ImGuiTreePop
+	WinHandle
+	TreeClosed
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndA
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Rendered
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}
