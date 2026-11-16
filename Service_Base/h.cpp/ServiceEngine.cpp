@@ -6517,9 +6517,9 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		ReleaseElementFunction(EmptyElement, Key);
 		ReleaseElementFunction(EmptyElement, CtxSI);
 		if (!Ok) { ZeroElementFunction(EmptyElement, IV); return; }
-		fprintf(stderr, "[RAP] s1 slot=%u isz=%u\n", Slot, GetEleOrderSize(IV)); fflush(stderr);
+		SvcDiagF("[RAP] s1 slot=%u isz=%u\n", Slot, GetEleOrderSize(IV));
 		Element& ISlot = GetEleOrder(IV, Slot);
-		fprintf(stderr, "[RAP] s2 ks=%p sz=%u\n", (void*)ISlot.KeySpace, ISlot.Size); fflush(stderr);
+		SvcDiagF("[RAP] s2 ks=%p sz=%u\n", (void*)ISlot.KeySpace, ISlot.Size);
 		if (!ElementOrderSetTest(ISlot, ElementOrderSet) ||
 			GetEleOrderSize(ISlot) < 3) {
 			Element NU, NO;
@@ -6533,9 +6533,9 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		// name/SLM/flag all owned by the global - no deep-copy of
 		// heterogeneous SLM internals (DeepCopyElement on those AVs -
 		// OPAV/RAP evidence) and no dangling after local release.
-		fprintf(stderr, "[RAP] s3 slot=%u gN=%u ivN=%u\n", Slot,
+		SvcDiagF("[RAP] s3 slot=%u gN=%u ivN=%u\n", Slot,
 			gDbgRoutesEl ? (GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element)) : 0u,
-			GetEleOrderSize(IV) / sizeof(Element)); fflush(stderr);
+			GetEleOrderSize(IV) / sizeof(Element));
 		// Indexing past the table end reads a null KeySpace and faults:
 		// gDbgRoutesEl is allocated with 64 slots, so refuse Slot >= that.
 		if (gDbgRoutesEl == nullptr ||
@@ -6546,16 +6546,9 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		}
 		try {
 			Element& MEnt = GetEleOrder(*gDbgRoutesEl, Slot);
-			// MEnt is the GLOBAL table slot; |= MOVES its KeySpace out
-			// (Element::operator&= nulls the source). Probe before/after so
-			// a drained table is visible instead of merely inferred.
-			fprintf(stderr, "[RAP] s4 slot=%u before ks=%p\n", Slot,
-				(void*)MEnt.KeySpace); fflush(stderr);
 			GetEleOrder(ISlot, 0) |= GetEleOrder(MEnt, 0);
 			GetEleOrder(ISlot, 1) |= GetEleOrder(MEnt, 1);
 			GetEleOrder(ISlot, 2) |= GetEleOrder(MEnt, 2);
-			fprintf(stderr, "[RAP] s5 slot=%u after ks=%p\n", Slot,
-				(void*)MEnt.KeySpace); fflush(stderr);
 		}
 		catch (...) {}
 		ZeroElementFunction(EmptyElement, IV);
