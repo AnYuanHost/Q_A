@@ -1077,3 +1077,96 @@ MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m
   `$(ProjectDir)` 变量。
 - 忽略扫描目前只覆盖源码目录；若将来在其他目录新增必需文件，需要扩展
   `SCAN_DIRS`。
+
+---
+
+## W4.xx 打包前置检查：根目录二进制可能比源码旧
+
+### 症状
+
+准备打正式版本包（`tools/package-service.ps1 -Ver W4.xx`）时，如果直接跑脚本，
+打出来的可能是**旧代码**，而且脚本自己的 `Verify package content vs source`
+检查**发现不了** —— 它比对的是「包内容 vs 仓库根 exe」，两边都是旧的，
+自然一致，于是照常打印 `verify OK`。
+
+### 定位手法
+
+打包前对比三方时间戳，缺一不可：
+
+```powershell
+ls -l --time-style=+%m-%d\ %H:%M x64/Release/*.exe          # 运行时二进制
+ls -l --time-style=+%m-%d\ %H:%M Service_Base/h.cpp/*.cpp   # 源码
+ls -l --time-style=+%m-%d\ %H:%M Service_Base/x64/Release/*.exe  # 项目输出
+```
+
+实测踩到的状态：
+
+```
+x64/Release/Bootstrap_Base.exe      11-15 16:34   ← 旧
+Bootstrap_Base/h.cpp/*.cpp          11-16 04:27   ← 源码更新
+Bootstrap_Base/x64/Release/*.exe    11-16 04:27   ← 项目输出是新的
+```
+
+也就是说**项目输出已经重新构建，但没复制到运行时目录**，而打包脚本取的正是
+运行时目录。这是"改了代码、编译了，但包是旧的"的典型形态。
+
+### 根因
+
+单项目构建（`MSBuild Service_Base\Service_Base.vcxproj ...`）输出到
+`<项目>\x64\Release\`，**不会**自动进仓库根 `x64\Release\`。而
+`package-service.ps1` 只从仓库根 `x64\Release\` 取 exe。日常调试时手工复制过
+一次就忘了下一次。
+
+### 修复（打包前的标准动作）
+
+**改用 solution 级构建**，它会把产物直接输出到仓库根 `x64\Release\`：
+
+```
+MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m
+```
+
+然后**核对时间戳**：所有 exe 的时间必须晚于最晚的源码时间。再打包。
+
+### 验证
+
+1. 包内二进制与仓库根逐文件比对 md5（必须全 OK）：
+
+```powershell
+md5sum x64/Release/Service_Base.exe dist/Q_A_Service_W4.71/x64/Release/Service_Base.exe
+```
+
+2. 打包环境回归（**不是**只看开发环境）：
+
+```powershell
+$env:S4_PKG='Q_A_Service_W4.71'; $env:S4_STEPS='900'
+$env:S4_CASES='7+2:9,8-3:5,6*4:24,8/2:4,8%3:2'
+python tools/s4_regress_pkg.py
+```
+
+### 附带注意：新包里没有开发沙盒
+
+`package-service.ps1` 有意排除 `webapp/app/data/sandbox/`（开发期残留）。
+所以新版本目录一开始**跑不了** `s4_regress_pkg.py`，会报：
+
+```
+FileNotFoundError: ...sandbox\dbg\x64\Release\daemon_out.log
+```
+
+需要手工搭沙盒骨架（从上一个版本复制结构与 KRS，再放入新 exe）：
+
+```
+dist/<新版本>/webapp/app/data/sandbox/dbg/
+  x64/Release/Service_Base.exe        ← 放入本次构建的 exe
+  KRS/                                ← 可从上一版复制
+  sandbox.json
+```
+
+这是**预期行为**，不是打包缺陷。但要注意：把 exe 放进去后，包目录里的
+`sandbox/dbg/x64/Release/Service_Base.exe` 就与 zip 内容不同了 —— 如果之后
+重新打同版本号，记得它会被脚本清空重建。
+
+### 顺带确认：zip 里的 `plugins/sandbox/` 不是开发沙盒
+
+打包后 `unzip -l | grep sandbox` 会命中 3 个文件，它们位于
+`webapp/app/plugins/sandbox/`（前端沙盒插件：`main.js`/`plugin.json`/`ui.js`），
+是**功能代码**，应当包含在包里。不要误删。
