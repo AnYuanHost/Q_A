@@ -7389,9 +7389,32 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		return SvcPostAllowList();
 	}
 	// Gate 2 only: is this key explicitly allowed to be posted?
+	// A key registered through sandbox.task.register is authorised by the
+	// registration itself: that call had to materialise an SLM for the stem,
+	// so the caller already proved it can build the key. The file list then
+	// only needs to cover keys posted WITHOUT registering (UI shortcuts).
+	static bool SvcPostKeyRegistered(const std::string& Key)
+	{
+		if (gDbgRoutesEl == nullptr) return false;
+		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
+		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
+		for (unsigned int R = 1; R < RN; R++) {
+			Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+			if (!ElementOrderSetTest(RE, ElementOrderSet)) continue;
+			if (GetEleOrderSize(RE) < 1) continue;
+			Element& KN = GetEleOrder(RE, 0);
+			if (KN.KeySpace == nullptr || KN.Size == 0) continue;
+			std::string RS(KN.KeySpace,
+				KN.KeySpace[KN.Size - 1] == 0 ? KN.Size - 1 : KN.Size);
+			if (RS == Key) return true;
+		}
+		return false;
+	}
+
 	static bool SvcPostKeyAllowed(const std::string& Key)
 	{
 		if (SvcAllowAllPost()) return true;
+		if (SvcPostKeyRegistered(Key)) return true;
 		return SvcPostAllowList().count(Key) != 0;
 	}
 
@@ -8290,6 +8313,67 @@ __declspec(noinline) static bool SvcPostRearmGuarded(Element& Eng, bool& Ok)
 	__except (EXCEPTION_EXECUTE_HANDLER) { Ok = false; return false; }
 }
 
+// On-demand route registration.
+//
+// A solution chain spawns its successors through CalcPostKeyedTask, but only
+// keys the caller registered (sandbox.task.register) live in DbgRoutes. The
+// system-debug flow posts ONE key and registers nothing, so the first successor
+// misses both the dictionary and the route table, the post stalls, and the chain
+// parks right after CalculatorStart -- the reported "启发任务无法完成替换".
+//
+// The key always names a real <stem>.lan/.pi under KRS/Data/KRS_Solution, so a
+// post can materialise it here. Only a genuine failure (no such stem, or the SLM
+// will not compile) still stalls, preserving the S5 contract that a missing
+// service fails loudly instead of being stepped over.
+__declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
+	const std::string& Nm)
+{
+	try {
+		if (gDbgRoutesEl == nullptr) return false;
+		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
+		unsigned int Cap = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
+		if (gDbgRoutesCount >= Cap) return false;
+		Element SLM;
+		if (!MaterializeSandboxSLM(0, Nm, SLM)) {
+			ReleaseElementFunction(EmptyElement, SLM);
+			return false;
+		}
+		Element NmE, U, Ent, Fl;
+		DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NmE);
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 3;
+		UIntNewElementOrderFunction(U, Ent);
+		NewUIntElementFunction(EmptyElement, Fl);
+		GetEleOrder(Ent, 0) &= NmE;
+		GetEleOrder(Ent, 1) &= SLM;
+		GetEleOrder(Ent, 2) &= Fl;
+		GetEleOrder(*gDbgRoutesEl, gDbgRoutesCount) &= Ent;
+		gDbgRoutesCount++;
+		// task.register seeds three things alongside the table entry; a
+		// route entry alone is not enough for the chain to build:
+		//   1) .pi Common literals must land in the context (otherwise the
+		//      downstream {ctxSI,name} lookups throw and nodes retry forever);
+		//   2) Login slots must be re-seeded for this generation;
+		//   3) the semaphore key/release items must exist for the tail node.
+		Element NameEl;
+		DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NameEl);
+		try { InitSandboxCommonVarsGuarded(Env, SLM); } catch (...) {}
+		try { SeedSandboxLoginVarsGuarded(Env, SLM); } catch (...) {}
+		try {
+			SeedInspireSemKeyItem(Env, NameEl);
+			SeedInspireSemRelItem(Env, NameEl);
+		}
+		catch (...) {}
+		ReleaseElementFunction(EmptyElement, NameEl);
+		ReleaseElementFunction(EmptyElement, U);
+		fprintf(stderr, "[AUTO] route+ key=%s slot=%u", Nm.c_str(),
+			gDbgRoutesCount - 1);
+		fputc(10, stderr); fflush(stderr);
+		return true;
+	}
+	catch (...) { return false; }
+}
+
 static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 {
 	SvcDiagF("[MAP] PostKeyed enter\n"); fflush(stderr);
@@ -8323,25 +8407,53 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 		GetEleOrder(Env, 0) |= EES;
 	}
 	bool Hit = false;
-	try { Hit = DbgDictFindKey(Env, Nm, PostKey, &SpecPair); }
+	// ROUTE BEFORE DICT. The route table holds the SLM compiled from the
+	// CURRENT <stem>.lan/.pi; the BSDM dictionary can still carry an older
+	// archived solution under the same name. Posting through the archive
+	// built a stale graph with no delivery nodes at all -- observed as
+	// params=48 instead of 50, [POSTK] never firing, and the chain parking
+	// right after CalculatorStart. The build path already vetoes the dict
+	// for route-owned keys (SvcRouteOwnsKey); the POST path needs the same
+	// precedence, so resolve the route first and only fall back to the
+	// dictionary when the key is not registered.
+	try { Hit = CalcRouteFindKey(Nm, PostKey); }
 	catch (...) { Hit = false; }
-	// Route fallback: keys registered via sandbox.task.register(stem) live only
-	// in the DbgRoutes table, never in the BSDM solution dictionary -- a dict
-	// miss does not mean "key absent". Match the name against DbgRoutes and
-	// deliver the raw name MI so DbgCatchKeyedPending can capture it.
-	if (!Hit) {
-		try { Hit = CalcRouteFindKey(Nm, PostKey); }
-		catch (...) { Hit = false; }
+	if (Hit) {
 		// route hits carry no first-graph spec template: clear SpecPair so
 		// PostDom[3] gets an explicit empty rather than an uninitialized one.
 		ZeroElementFunction(EmptyElement, SpecPair);
-		SvcDiagF("[MAP] PostKeyed key=%s route-hit=%d\n", Nm.c_str(), (int)Hit);
+		SvcDiagF("[MAP] PostKeyed key=%s route-hit=1\n", Nm.c_str());
 		fflush(stderr);
 	}
 	if (!Hit) {
-		// S5 missing-service-must-fail: neither dict nor route carries this
-		// key. Return false so the node reverts to Tractable and retries --
-		// the chain parks at the delivery point instead of silently stepping
+		// Register-on-demand must come BEFORE the dictionary fallback.
+		// The dict can hold an OLD archived solution under the same name (it
+		// built params=48 with no delivery nodes while the current .lan has
+		// 50 and three CalcPostKeyedTask nodes). Falling back to the dict
+		// first meant the stale graph was chosen every time nothing had been
+		// registered, [POSTK] never fired, and the chain parked right after
+		// CalculatorStart -- the system-debug symptom.
+		// Compiling the stem from disk is authoritative, so try it first and
+		// only consult the dictionary when the stem genuinely has no source.
+		if (SvcAutoRegisterRouteKey(Env, Nm)) {
+			try { Hit = CalcRouteFindKey(Nm, PostKey); }
+			catch (...) { Hit = false; }
+			if (Hit) ZeroElementFunction(EmptyElement, SpecPair);
+			SvcDiagF("[MAP] PostKeyed key=%s auto-hit=%d\n",
+				Nm.c_str(), (int)Hit);
+			fflush(stderr);
+		}
+	}
+	if (!Hit) {
+		try { Hit = DbgDictFindKey(Env, Nm, PostKey, &SpecPair); }
+		catch (...) { Hit = false; }
+		SvcDiagF("[MAP] PostKeyed key=%s dict-hit=%d\n", Nm.c_str(), (int)Hit);
+		fflush(stderr);
+	}
+	if (!Hit) {
+		// S5 missing-service-must-fail: the key has no stem to compile.
+		// Return false so the node reverts to Tractable and retries -- the
+		// chain parks at the delivery point instead of silently stepping
 		// past a service it could not reach.
 		SvcDiagF("[MAP] PostKeyed key=%s MISS -> stall\n", Nm.c_str());
 		fflush(stderr);

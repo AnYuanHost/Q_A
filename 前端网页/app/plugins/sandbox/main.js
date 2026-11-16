@@ -427,10 +427,27 @@ module.exports = {
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
-        /** 系统调试：向启发循环投递 Pending 父任务 */
+        /** 系统调试：向启发循环投递 Pending 父任务
+         *
+         *  投递前必须先 register。两条原因，缺任一条链都走不下去：
+         *   1) register 才会把键物化进 DbgRoutes。仅靠 post，构建会回退到
+         *      BSDM 字典里的旧归档（实测 params=48、零个 CalcPostKeyedTask），
+         *      于是 CalculatorStart 建出没有投递节点的图，链在第一跳就停。
+         *   2) register 同时播种 .pi 的 Common 字面量、Login 槽与信号量项。
+         *      post 单独执行时这些都没有，下游 {ctxSI,name} 查项抛异常，
+         *      节点驻留 Tractable 反复重试，表现为"启发任务无法完成替换"。
+         *  注册幂等（同名 stem 重复注册只是重建条目），失败不阻断投递，
+         *  以便真正缺失的服务仍按原样报错。 */
         async taskPost({ id, name, count, dup } = {}) {
           const client = svcFor(id);
-          const params = { name: String(name || '') };
+          const key = String(name || '');
+          if (key) {
+            try {
+              await client.call('sandbox.task.register',
+                { name: key, stem: key }, { timeoutMs: 30000 });
+            } catch { /* 注册失败交给 post 的既有错误路径 */ }
+          }
+          const params = { name: key };
           if (count != null && count !== '') params.count = Number(count);
           if (dup != null && dup !== '') params.dup = Number(dup);
           const r = await client.call('sandbox.task.post', params, { timeoutMs: 30000 });

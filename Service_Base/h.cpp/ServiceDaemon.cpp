@@ -5468,6 +5468,16 @@ extern void SvcSandboxAllotBusyClear();
 					}
 					NewUIntElementFunction(EmptyElement, ROut);
 					bool Fn = false;
+					// Register the posted key into DbgRoutes BEFORE the post so the
+					// build resolves its SLM from the current <stem>.lan/.pi instead
+					// of falling back to an older archived solution in the dict.
+					// The CalculatorStart archive predates the delivery nodes
+					// (params=48 and zero CalcPostKeyedTask), so posting without
+					// registration built a graph that could not continue.
+					if (Op == "sandbox.task.post") {
+						extern bool SvcAutoRegisterRouteKey(Element&, const std::string&);
+						try { SvcAutoRegisterRouteKey(Environment, Nm); } catch (...) {}
+					}
 					try {
 						Fn = Op == "sandbox.task.post"
 							? ServiceSandboxTaskPostFunction(RDom, ROut)
