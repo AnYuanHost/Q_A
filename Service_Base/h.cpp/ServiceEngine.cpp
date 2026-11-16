@@ -6533,7 +6533,17 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		// name/SLM/flag all owned by the global - no deep-copy of
 		// heterogeneous SLM internals (DeepCopyElement on those AVs -
 		// OPAV/RAP evidence) and no dangling after local release.
-		fprintf(stderr, "[RAP] s3 slot=%u\n", Slot); fflush(stderr);
+		fprintf(stderr, "[RAP] s3 slot=%u gN=%u ivN=%u\n", Slot,
+			gDbgRoutesEl ? (GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element)) : 0u,
+			GetEleOrderSize(IV) / sizeof(Element)); fflush(stderr);
+		// Indexing past the table end reads a null KeySpace and faults:
+		// gDbgRoutesEl is allocated with 64 slots, so refuse Slot >= that.
+		if (gDbgRoutesEl == nullptr ||
+			Slot >= GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element)) {
+			fprintf(stderr, "[RAP] skip-oob slot=%u\n", Slot); fflush(stderr);
+			ZeroElementFunction(EmptyElement, IV);
+			return;
+		}
 		try {
 			Element& MEnt = GetEleOrder(*gDbgRoutesEl, Slot);
 			GetEleOrder(ISlot, 0) |= GetEleOrder(MEnt, 0);
