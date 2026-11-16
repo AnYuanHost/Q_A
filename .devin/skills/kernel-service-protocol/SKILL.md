@@ -2170,3 +2170,96 @@ static bool IntOperandIsValue(Element& E)
 `CalculatorStart` 只是「投递」三个任务，`CalcCompute` 只「投递」算子，
 投递不等待完成。所以算子完全可能抢在 `CalcIntInitB` 写完 `OperandB` 之前
 执行。这是结构性的，不是概率问题。
+
+---
+
+## 期六十八：SEH 壳掩盖失败 / 用「指纹触发」证明因果
+
+这一期终于把因果证据补齐了，也纠正了上一期一个**方向性错误**。
+
+### 一、上一期的 SEH 壳是错的（虽然它"看起来"让测试变好了）
+
+`ConstantLoginUInt` 加 SEH 壳后确实不再崩、连续 9 轮 5/5。但实际发生的是：
+
+```
+901   [OPND] not-ready szB=9        ← OperandB 还是键名占位
+933   [CLU] seh code=0xC0000005     ← 发布节点 AV，被我的外壳吞掉
+940   [MAP] WaitItem enter
+1306  [REND] "Oper"                 ← 结果表单渲染占位
+1311  [SEM] release key=CalcIntInitB ← 初始化这时才完成（晚了 410 行）
+```
+
+**SEH 把"崩溃"换成了"静默带着垃圾值继续"**。崩溃至少能被看见；静默
+继续会让错误一路流到最终答案。这是纯粹的负收益改动方向。
+
+> **教训：吞异常前先问「这个异常本来要阻止什么」。**
+> 如果它阻止的是"发布一个值"，那么吞掉它就等于允许发布空值。
+
+### 二、正确的做法：把 AV 前移成明确失败
+
+现场坏形态写得很清楚：
+
+```
+[CLU] malformed n=4 ctxsz=2 keysz=13 valsz=4
+```
+
+`ctxsz=2` —— `ContextSI` 只有 **2 字节**，不可能是合法 SuperIndex。拿它
+去遍历 EES searcher 必然 fault。所以在碰 EES **之前**校验：
+
+```cpp
+if (GetEleOrderSize(Domain) < 4 ||
+    GetEleOrder(Domain, 0).KeySpace == nullptr ||
+    GetEleOrder(Domain, 0).Size != sizeof(unsigned int) ||   // ← 关键
+    GetEleOrder(Domain, 1).KeySpace == nullptr ||
+    GetEleOrder(Domain, 1).Size == 0 ||
+    GetEleOrder(Domain, 2).Size != sizeof(unsigned int)) {
+    fprintf(stderr, "[CLU] malformed n=%u ctxsz=%u keysz=%u valsz=%u", ...);
+    return false;
+}
+```
+
+坏 Domain 立刻变成一行可归因的日志，而不是一个吞掉的 AV。
+
+### 三、**这次终于证明了因果**
+
+上一期我说过「指纹 0 触发就不能认因果」。这一期做到了：
+
+| 环境 | 通过率 | `[CLU] malformed` | `[CLU] seh` |
+|---|---|---|---|
+| 开发树 ×4 | 5/5 ×4 | **2 次** | **0 次** |
+| 打包环境 ×4 | 5/5 ×4 | **2 次** | **0 次** |
+
+**坏 Domain 真实存在（触发 2 次），被拦在校验处（seh 0 次），且测试全过。**
+三者同时成立，才叫「修好了」。
+
+### 四、这一期最该带走的流程
+
+每次修改后，先回答三个问题，缺一个就不算完成：
+
+1. **我的改动有没有触发过？**（看它自己的指纹计数）
+2. **关掉改动能不能复现失败？**（对照实验）
+3. **失败形态和我的解释吻合吗？**（现场数据对得上）
+
+三条里最容易漏的是第 1 条。上一期 SEH 壳就是漏了它，导致把一个
+"看起来有效"的错误方向写进了文档。
+
+### 五、结构性问题（仍未解决，但已定性）
+
+`pkg-fail-7+2` 现场揭示了一个**结构性**而非概率性的问题：
+
+```
+864   投递 CalcIntAdd
+868   [SEM] acquire key=CalcIntAdd
+895   [SCOPE] build key=CalcIntAdd
+901   [OPND] not-ready szB=9          ← 算子执行时 OperandB 还是占位
+1311  [SEM] release key=CalcIntInitB  ← 初始化晚 410 行才完成
+```
+
+`CalculatorStart` 只是**投递**三个任务（Init / InitB / Compute），
+`CalcCompute` 也只是**投递**算子。**投递不等待完成**，所以：
+
+> 算子完全可能抢在 `CalcIntInitB` 写完 `OperandB` 之前执行。
+
+这是流水线缺少同步点导致的，属于设计层面。当前靠"时间差恰好够"通过，
+一旦机器变慢或负载变高就会失败。**真正的修法是让算子显式等待其输入
+项就绪**，而不是依赖投递顺序。
