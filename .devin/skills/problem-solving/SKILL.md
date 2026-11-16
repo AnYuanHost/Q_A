@@ -988,3 +988,92 @@ MathInit / Calc / 新建库上随机报 `kb_obj_failed`，`[OPAV] kbobj code=0xE
   → ③ 才删原库同名归档（`kb.obj.remove` 删**根对象**即可，不必碰 15 个伴随对象）
   → ④ 再验证 `task.list` 仍能查到、端到端跑通。
   **顺序颠倒就会得到「功能消失」而不是「分离完成」。**
+
+---
+
+## 源码交付包：`git ls-files` 不够用（源码包 ≠ 追踪清单）
+
+### 症状
+
+按 `git ls-files` 导出源码包，交给另一台机器解压后**编译失败**：
+
+```
+DebugTool\h.cpp\Debug_BaseTool.h(2,9): error C1083:
+  无法打开包括文件: "All_H.h"
+```
+
+但该文件在原作者工作区里明明存在。
+
+### 定位手法
+
+1. **先看体积比**：工作区 5 GB，而 `git ls-files | xargs du -ch` 只有 16 MB。
+   说明绝大多数体积是构建产物/日志/实验副本，不该进包；但也提示
+   "追踪清单可能不等于必需清单"。
+2. **构建验证要放到干净副本里**，不要在原仓库里验证（原仓库有残留产物会
+   掩盖缺失文件）。
+3. 缺失时用 `git status --ignored --short` 对照：
+
+```powershell
+git status --ignored --short | Select-String '\.(h|cpp|vcxproj)$'
+```
+
+   `!!` 开头的行就是"被忽略但存在"的文件。
+
+### 根因
+
+`.gitignore` 用的是 **Visual Studio 官方模板**。模板里的
+`[Dd]ebug/`、`[Rr]elease/`、`x64/` 等规则是给普通工程用的，而本项目的
+源码里确实存在名为 `All_H.h` 这类**恰好命中模板规则**的文件，于是被静默
+忽略、从未提交。
+
+同类受害者：
+- `DebugTool/h.cpp/All_H.h` —— 编译必需
+- `.devin/config.local.json`、`.devin/mcp_config.local.json` —— 智能体资产
+  （`*.local.json` 也常被模板忽略）
+
+### 修复
+
+打包清单改为三重：
+
+```
+追踪文件(git ls-files) + 忽略扫描(源码目录里被忽略的代码文件) + 显式补充清单
+```
+
+忽略扫描的目录**要限定在源码目录**（`DebugTool/`、`Math/`、`Service_Base/` 等），
+**不要把 `tools/` 和 `_semtest*/` 纳进来** —— 那些是一次性探针脚本和实验
+副本，混进来会污染交付包。
+
+实现见 `tools/build-source-kit.py`。
+
+### 验证
+
+**必须解压到干净目录后从零构建**：
+
+```
+MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m
+```
+
+判据：`error ` 计数为 0，且 8 个 exe 全部生成；再启动
+`Service_Base.exe --daemon` 用 `service.ping` 确认能跑，用 `kbase.list`
+确认知识库能被加载。
+
+### 附带发现的强约束：目录名与深度
+
+56 处 `.vcxproj` 的 `AdditionalIncludeDirectories` 写死 `..\..\Q_A`，
+另有 4 处写死 `D:../../Q_A`。因此：
+
+> **仓库目录必须叫 `Q_A`，且位于两层父目录之下。**
+
+反例（编译必失败）：
+- `D:\work\Q_A\`（只一层）
+- `D:\work\Q_A_Source_Kit\`（名字不对）
+
+这条必须写进交付文档，否则接手人会卡在第一个 `C1083` 上而不知为何。
+
+### 残留与风险
+
+- 那 4 处写死 `D:../../Q_A` 的工程对盘符有硬依赖，跨盘部署会失败；彻底
+  修复需要把这些 `AdditionalIncludeDirectories` 改成相对路径或
+  `$(ProjectDir)` 变量。
+- 忽略扫描目前只覆盖源码目录；若将来在其他目录新增必需文件，需要扩展
+  `SCAN_DIRS`。
