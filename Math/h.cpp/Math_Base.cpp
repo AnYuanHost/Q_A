@@ -43,39 +43,47 @@ namespace Q_A {
 
 	Map TwoUIntSymmetry(&TwoUIntPairSet, &TwoUIntPairSet, TwoUIntSymmetryFunction);
 
-	// Operand readiness guard for the int operators.
-	//
-	// A Login parameter slot that has not been published yet is seeded with
-	// its own KEY NAME as a placeholder (SeedSandboxLoginVars, "key is the
-	// value" self-reference). That placeholder is a 9-byte string, so an
-	// operator reading the first four bytes computes 0x7265704F ("Oper")
-	// instead of the operand -- exactly the observed garbage answers.
-	// Refuse to compute on a wrong-shaped operand and report "not ready" so
-	// the node retries after the producer publishes a real int.
-	static bool IntOperandsReady(Element& Domain)
-	{
-		if (GetEleOrderSize(Domain) < 2) return false;
-		Element& A = GetEleOrder(Domain, 0);
-		Element& B = GetEleOrder(Domain, 1);
-		if (A.KeySpace != nullptr && B.KeySpace != nullptr &&
-			A.Size == sizeof(int) && B.Size == sizeof(int)) {
-			return true;
-		}
-		// Deferred-operand fingerprint: reports the exact shape pair that
-		// made an operator back off, so "not ready" is attributable instead
-		// of looking like a mysterious stall.
-		{
-			static std::set<std::string> Seen;
-			char S[96];
-			sprintf_s(S, sizeof(S), "szA=%u szB=%u", A.Size, B.Size);
-			if (Seen.size() < 32 && Seen.insert(S).second) {
-				fprintf(stderr, "[OPND] not-ready %s", S);
-				fputc(10, stderr); fflush(stderr);
-			}
-		}
-		return false;
+// Operand readiness for the int operators.
+//
+// A Login slot that has not been published yet carries its own KEY NAME as
+// a placeholder (SeedSandboxLoginVars, "key is the value"). Reading the
+// first four bytes of that yields 0x7265704F ("Oper"), which is exactly the
+// garbage answers seen in failing runs.
+//
+// The check cannot use Size: the value slot is a fixed 14-byte layout
+// ([4-byte value]["andResult" + NUL]) and "OperandResult" is also 13 chars +
+// NUL, i.e. the same 14 bytes as the key name. Printable ASCII in the first
+// four bytes identifies the placeholder reliably -- a genuine int that large
+// never occurs in this pipeline.
+static bool IntOperandIsValue(Element& E)
+{
+	if (E.KeySpace == nullptr || E.Size < sizeof(int)) return false;
+	for (unsigned int i = 0; i < sizeof(int); i++) {
+		unsigned char c = (unsigned char)E.KeySpace[i];
+		if (c >= 0x20 && c < 0x7F) return false;
 	}
+	return true;
+}
 
+static bool IntOperandsReady(Element& Domain)
+{
+	if (GetEleOrderSize(Domain) < 2) return false;
+	Element& A = GetEleOrder(Domain, 0);
+	Element& B = GetEleOrder(Domain, 1);
+	if (IntOperandIsValue(A) && IntOperandIsValue(B)) return true;
+	// Deferred-operand fingerprint: names the exact shape pair that made an
+	// operator back off, so a stall is attributable instead of mysterious.
+	{
+		static std::set<std::string> Seen;
+		char S[96];
+		sprintf_s(S, sizeof(S), "szA=%u szB=%u", A.Size, B.Size);
+		if (Seen.size() < 32 && Seen.insert(S).second) {
+			fprintf(stderr, "[OPND] not-ready %s", S);
+			fputc(10, stderr); fflush(stderr);
+		}
+	}
+	return false;
+}
 
 	bool TwoIntAddFunction(Element& Domain, Element& Range)
 	{
