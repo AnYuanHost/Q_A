@@ -8967,6 +8967,23 @@ __declspec(noinline) static bool ConstantLoginUIntFn(Element& Domain, Element& R
 
 static bool ConstantLoginUIntFnBody(Element& Domain, Element& Range)
 {
+	// Shape gate BEFORE touching the EES. The AV seen in failing runs had
+	// dom[0].Size == 2 -- a 2-byte "SuperIndex" is not a valid SI and walking
+	// the searcher with it faults. Reporting the malformed domain turns an
+	// opaque 0xC0000005 (which aborts the sandbox phase and leaves the
+	// producer unpublished) into a clear, attributable failure.
+	if (GetEleOrderSize(Domain) < 4 ||
+		GetEleOrder(Domain, 0).KeySpace == nullptr ||
+		GetEleOrder(Domain, 0).Size != sizeof(unsigned int) ||
+		GetEleOrder(Domain, 1).KeySpace == nullptr ||
+		GetEleOrder(Domain, 1).Size == 0 ||
+		GetEleOrder(Domain, 2).Size != sizeof(unsigned int)) {
+		fprintf(stderr, "[CLU] malformed n=%u ctxsz=%u keysz=%u valsz=%u",
+			GetEleOrderSize(Domain), GetEleOrder(Domain, 0).Size,
+			GetEleOrder(Domain, 1).Size, GetEleOrder(Domain, 2).Size);
+		fputc(10, stderr); fflush(stderr);
+		return false;
+	}
 	SvcDiagF("[CLU] s1 dom=%u\n\n", GetEleOrderSize(Domain)); fflush(stderr);
 	Element& ContextSI = GetEleOrder(Domain, 0);
 	Element& Key = GetEleOrder(Domain, 1);

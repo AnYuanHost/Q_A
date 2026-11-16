@@ -120,7 +120,8 @@ def restart_daemon():
     env.pop('QA_DIAG', None)
     if _os.environ.get('S4_DIAG'):
         env['QA_DIAG'] = '1'
-    for k in ('QA_DIAG_EES', 'QA_DIAG_REL', 'QA_DIAG_BPW', 'QA_DIAG_PROM'):
+    for k in ('QA_DIAG_EES', 'QA_DIAG_REL', 'QA_DIAG_BPW', 'QA_DIAG_PROM',
+              'QA_DIAG_CHAIN'):
         if _os.environ.get(k):
             env[k] = '1'
     CREATE_NEW = 0x00000008 | 0x00000200
