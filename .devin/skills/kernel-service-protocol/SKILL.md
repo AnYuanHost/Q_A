@@ -2524,3 +2524,52 @@ static bool SvcPostKeyAllowed(const std::string& Key)
 CalculatorStart）。下一步应查 `DbgCatchScanCore` 为何扫不到 addr=0 的新占位
 ——注意此时 `[POSTK] rearm=1` 已触发，怀疑占位已入链但捕获代扫描时序错过，
 或占位链头被上一代残留占据。
+
+### 期七十二补充：结案 —— 缺的是 EES 回写
+
+期七十二末尾记为「残留」的「CalcIntInit 投递成功但未被捕获」，根因就是
+自动注册本身少了一步：
+
+```cpp
+// 只写了进程级表（第一版，错的）
+GetEleOrder(*gDbgRoutesEl, gDbgRoutesCount) &= Ent;
+gDbgRoutesCount++;
+```
+
+`gDbgRoutesEl` 是**进程级**表，而**捕获链是从 EES 的 `"DbgRoutes" 语境项**
+解析路由的**。少掉 `DbgRoutesItemAppend`（它内部经 `DbgCtxPutItem` 把整张
+表写回 EES），就得到最迷惑的一种状态：
+
+```
+[AUTO] route+ key=CalcIntInit slot=3     ← 打印成功
+[BCR] pending=0 mi=CalcIntInit?  ×343    ← 扫描到了
+[BK] / [SCOPE] 全为 0                     ← 却永远不构建
+```
+
+**判据**：`[AUTO] route+` 有、`[BCR]` 也扫到了同名键、但 `[SCOPE] build`
+为 0 —— 就是"表在内存里注册了、但捕获链看不见"。补回
+`DbgRoutesItemAppend` 即通。
+
+### 修复后的端到端结果（结案）
+
+| 场景 | 修复前 | 修复后 |
+|---|---|---|
+| 脚本调试投递 `_debug_draft` | `post=False`（被白名单拒） | `post=True`，`SCOPE=1` |
+| 系统调试投 `CalculatorStart` | 构建 `params=48`（旧归档、无投递节点），第一跳就停 | `params=50`，四个方案连续构建 |
+| 系统调试端到端答案 | `NO RESULT` | **`RESULT = 9`** |
+| 开发环境 5 算例 | 5/5 | 5/5 |
+| 打包环境 5 算例 | 5/5 | 5/5 |
+
+系统调试一轮内连续构建：
+`CalculatorStart → CalcIntInit → CalcIntInitB → CalcCompute → CalcIntAdd`，
+`[POSTK]`/`[AUTO]` 对 4 个键全部生效。
+
+### 本系列（期七十一~七十二）的三条通用判据
+
+1. **静默失败先怀疑 fail-closed 白名单**，并 grep 它的实现看缺文件时的
+   默认方向（`allow_post.txt`：缺文件 = 一个都不让投）。
+2. **「开发通过、打包失败」先 diff 配置/门控文件**，不是数据文件
+   （`repoRoot` 路径、`allow_post.txt` 都是这一类）。
+3. **复制一条注册/初始化路径时，必须连带复制它的副作用**
+   （表条目 + `.pi` Common 播种 + Login 槽播种 + 信号量项 + EES 回写），
+   否则会得到"日志显示成功、实际什么都不发生"的假象。
