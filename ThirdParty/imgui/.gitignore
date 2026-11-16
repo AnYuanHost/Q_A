@@ -1,0 +1,10 @@
+# 构建产物与运行时残留（源码与工程文件需要提交）
+obj/
+x64/
+*.obj
+*.exe
+*.lib
+*.pdb
+*.ilk
+*.exp
+imgui.ini
