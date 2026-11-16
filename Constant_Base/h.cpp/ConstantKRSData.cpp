@@ -613,6 +613,25 @@ namespace Q_A {
 			Element EntrySIEle;
 			MakeSI(EntrySI, EntrySIEle);
 
+			// 【v2 格式守卫】65558 的 CannedData 已迁为 v2 字典流：
+			//   [u32 count|0x80000000][u32 页][u32 扩][u32 留]
+			//   + 逐项 [u32 SI长][SI][u32 记录长][KRIR 记录]
+			// 本函数下面那段是 **v0** 写法（count+1 后只追加 SI，无 KRIR 记录、
+			// 不动 0x80000000 版本位）。若对 v2 流照此追加，会把版本位清掉、
+			// 把页/扩/留三元组当成第一个 SI 项，整表错位且新项无法被消费侧遍历到
+			// （表现为「文件写得进去、kbase.list 看不见」）。
+			// 故检测到 v2 前缀即明确拒绝：宁可失败也不写坏字典。
+			if (Mat.KeySpace != nullptr && Mat.Size >= sizeof(unsigned int) &&
+				(*(unsigned int*)Mat.KeySpace & 0x80000000u) != 0) {
+				std::cout << "65558 already migrated to v2 KRIR dictionary; "
+					"refusing v0 append (entry " << EntrySI << ").\n";
+				ReleaseElementFunction(EmptyElement, EntrySIEle);
+				ZeroElementFunction(EmptyElement, Mat);
+				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+				ReleaseElementFunction(EmptyElement, U);
+				return false;
+			}
+
 			unsigned int OldSize = Mat.Size;
 			GetUIntElement(U) = OldSize + sizeof(unsigned int) + EntrySIEle.Size;
 			Element NewMat;
