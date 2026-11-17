@@ -3855,27 +3855,44 @@ else if (Op == "imgui.runscript") {
 						catch (...) { StepOk = false; }
 						AddStep(M, StepOk, Handle);
 					}
+					// ===== 期八·第 8 步：ImGuiInputText（标签:String 初值:String 上限:UInt） =====
+					// 参数行 ( WinHandle NameLabel DefaultName 64 )：句柄占位符后接
+					// 两个 String 与一个 UInt。此前三个参数全部硬编码。
+					// 上限 UInt 必须取真实数字：绑定为 0 会让 imgui 内部越界（历史崩溃源）。
 					else if (M == "ImGuiInputText") {
-						// InputText 需要真实的键盘输入缓冲与焦点状态；在没有事件源的
-						// 七期：先做无键盘事件的最小调用（不注入字符），
-						// 观察二次移动 bug 修复后是否还崩。异常由外层捕获。
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						Element Cnt; MakeUIntE(4, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						Element Lb; MakeBytesE("ScriptInput", 12, Lb);
-						GetEleOrder(Dom, 1) |= Lb;
-						Element Init; MakeBytesE("abcdef", 7, Init);
-						GetEleOrder(Dom, 2) |= Init;
-						Element Cap; MakeUIntE(32, Cap);
-						GetEleOrder(Dom, 3) |= Cap;
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						size_t P = 0;
+						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
+						auto BindStr = [&](size_t I, const char* Def) -> std::string {
+							if (I >= Node.Args.size() || Node.Args[I].empty()) return Def;
+							auto It3 = PiVars.find(Node.Args[I]);
+							if (It3 != PiVars.end() && It3->second.Type == "String" &&
+								!It3->second.Value.empty()) {
+								return It3->second.Value;
+							}
+							return Node.Args[I];
+						};
+						std::string Lbl = BindStr(P, "ScriptInput");
+						std::string Init2 = BindStr(P + 1, "abcdef");
+						unsigned int CapN = ArgUInt(Node.Args, P + 2, 32);
+						if (CapN == 0) CapN = 32;
 						bool StepOk = false;
-						try { StepOk = SvcUMSCall("ImGuiInputText", Dom, Rng); }
+						try {
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(4, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
+							GetEleOrder(Dom, 1) |= Lb;
+							Element Iv; MakeBytesE(Init2.c_str(), (unsigned int)Init2.size() + 1, Iv);
+							GetEleOrder(Dom, 2) |= Iv;
+							Element Cp; MakeUIntE(CapN, Cp); GetEleOrder(Dom, 3) |= Cp;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							StepOk = SvcUMSCall("ImGuiInputText", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
 						catch (...) { StepOk = false; }
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
 						if (StepOk) AddStep(M, true, Handle);
 						else AddStep(M + " (call-failed)", false, 0);
 					}
