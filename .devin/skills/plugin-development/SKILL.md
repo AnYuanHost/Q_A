@@ -1632,3 +1632,109 @@ printf("apply: rangeSize=%u ctxUInt=%u\n", Ctx.Size, GetUIntElement(U));
 **方法论要点**：`unsigned int` 上的 `Max + 1` 这类算术，在"上游值是垃圾"
 时不会报错、只会**静默变 0**。凡是"流程走完但结果是 0"的现象，先怀疑
 **溢出/钳位**，而不是逻辑分支走错——因为后者一般会留在某个错误码上。
+
+### 3.30 新原语「四面对齐」审计清单（期七十六·七）
+
+**症状**：功能自检全过、daemon 集成也过，但一段时间后回头查，发现
+某个原语在某个面上根本不存在——不是坏，是**漏登记**。
+
+**为什么容易漏**：新增一个原语要在 **4 个地方**同时登记，且这 4 处
+互相不校验、漏了任何一处都不会编译报错：
+
+| # | 位置 | 漏了的后果 |
+|---|---|---|
+| 1 | DLL 的 `__declspec(dllexport)` | 符号表能列但 `GetProcAddress` 失败 |
+| 2 | `KRS/<Lib>_KRS` 的 `kSymbols[]`（`*KRSData.cpp`） | dll 导出了也按名调不到，probe `found=0` |
+| 3 | daemon 的 probe 名单（`ServiceDaemon.cpp` 里 `*Maps[]`） | 缺了不会报错，只是**探针永远不检查它** |
+| 4 | 库自检的 `Check(...)` + daemon 的集成测试 | 没有任何回归守卫，退化无人知 |
+
+**一条命令查第 3 面（最容易被忽略的一面）**：
+
+```bash
+# 把 DLL 实际导出、符号表、probe 名单三者取出做差集
+cd /d/AGI/Q_A/AI0001/Q_A
+DB="/c/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/<ver>/bin/Hostx64/x64/dumpbin.exe"
+"$DB" -exports <Lib>_Base/x64/Debug/<Lib>_Base.dll | grep -oE '\b<Prefix>[A-Za-z]+'
+```
+
+**坑：`dumpbin` 在 Git Bash 里要用 `-exports` 而不是 `/exports`**——
+后者被 Git 当成路径（MSYS 路径转换），报
+`LINK : fatal error LNK1181: 无法打开文件 C:\Program Files\Git\exports`。
+
+**本轮实测结果（W4.95 交付面）**：
+
+- 运行库 12 条已交付原语里，`SubZpdListContexts` / `SubZpdPrivateMap` /
+  `SubZpdShareContext` 三条**不在 probe 名单里**（探测条数仍停在 22）。
+- 即 probe 报「全 found=1」是**假全覆盖**——它压根没问这三条。
+  这就是「探针全绿」不可直接当交付证据的原因。
+
+**审计动作（新增原语后照做）**：三处取交集，差集必须为空；
+probe 条数应等于「本库导出数 + 概念库常量数」，数字对不上就是漏登记。
+
+### 3.31 提交时误删生成物：`--numstat` 里 `0  N` 是删除信号（期七十六·七）
+
+**症状**：某库的对象手册 `KRS/<Lib>_KRS/意向性对象手册.md` 在目录里
+不存在，但没人记得删过它。
+
+**定位手法**（一步到位）：
+
+```bash
+git log --oneline --diff-filter=D -- "KRS/<Lib>_KRS/意向性对象手册.md"
+git show <commit> --numstat | cat        # 看该文件那行的两列数字
+```
+
+实测 `0827219` 的 numstat 是 `0  20  ...意向性对象手册.md`——
+**左侧新增 0、右侧删除 20**，即这个「新增原语」的提交顺手把手册整篇删了
+（多半是脚本重写该目录时把它当旧文件清掉了）。
+
+**为什么危险**：生成物被删**不会让任何测试失败**。手册是给人看的唯一对照表，
+删了之后「库内对象 ↔ 手册条目一一对应」这条约定就静默失效了。
+
+**校验配方（每条库都跑，很快）**：
+
+```bash
+for d in KRS/*_KRS; do
+  m="$d/意向性对象手册.md"; n=$(ls $d | grep -c '^[0-9]*\.txt$')
+  [ -f "$m" ] && echo "OK   $d objects=$n" || echo "MISS $d objects=$n"
+done
+```
+
+**判读**：`MISS` 且 `objects>0` 就是真缺口（有对象无手册）。
+`objects=0` 的库（纯 merged、无散文件，如 `Constant_KRS`）`MISS` 属正常。
+
+**本轮实测**：`ZeroPollingRun_KRS`（9 对象）、`ImGuiCore_KRS`、
+`ImGuiTheme_KRS`、`ImGuiWidget_KRS`（各 6 对象）四处 MISS；
+前者的原文可从 `git show <commit>^:<path>` 原样取回。
+
+**顺带确认打包行为**：`tools/package-service.ps1` 的
+`Copy-Tree "KRS\$($_.Name)"` 是整目录递归复制，所以**手册随库一起进包**
+——开发树缺失意味着打包环境也缺失。可用
+`python -c "import zipfile;..."` 列包内 `.md` 路径确认。
+
+### 3.32 「设计案承诺」vs「代码实况」的双向对账（期七十六·七）
+
+**症状**：设计文档里某能力标着「未实现 / 未启用」，代码里其实早就落地了；
+或者反过来，文档说「已实现」，代码里只剩常量定义没有函数体。
+
+本轮两处实证：
+
+| 文档写法 | 代码实况 |
+|---|---|
+| 增补案 §8 写 `独立 EES`「**未启用（尝试失败）**」 | `AssembleSubEngine` 已接入，自检 `Check("Status EesOwn == 1 (independent EES)", Own == 1)` **通过** |
+| 增补案 §8 写 `MountKRS` / `ShareContext`「**未实现**」 | `ShareContext` 已实现并通过 daemon 集成（`sharectx:ctx=2 -> ok`）；`MountKRS` 确实已移除 |
+| `Status` 文档写「扩到 **10** 槽」 | 实际 `SZSO_OrderNumber = 11`（0..10，含 `EesOwn`），自检标签还写着旧文案 `"Status returns 8 slots"` |
+
+**对账手法**：文档的状态表条目 → 逐个到代码里找三种痕迹，缺一即不可信：
+
+1. **函数体**：`grep -n "SubXxxFunction" --include=*.cpp`
+2. **导出**：`dumpbin -exports`（见 §3.30）
+3. **断言**：`grep -oE 'Check\("[^"]*"' <Lib>.cpp` —— 没有 `Check` 的「已实现」等于没人验证过
+
+**教训**：文档状态表是**手写字符串**，改代码时没人会回头改它。
+要判断真实现状，永远以「函数体 + 导出 + 断言」三件套为准，文档只当索引用。
+反过来，改完代码要顺手把状态表改成与三件套一致，否则下一轮又要重新对账。
+
+**另一个必须警惕的自检假绿**：`Check("Status returns 8 slots", Shape)` 里
+`Shape` 实际比的是 `GetEleOrderSize(R) == SZSO_OrderNumber`（=11），
+标签里的「8」是硬编码旧文案。**断言表达式对、标签文案错**——这种假绿不会
+让测试失败，但会误导所有读日志的人。改槽数时必须同步改标签。
