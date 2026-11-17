@@ -1332,3 +1332,73 @@ Map 元素当键名流解引用 → **daemon 静默挂死**：请求已认领、
 
 **另一条待查**：`zpd.selftest` 里独立段曾出现"加了就挂死、去掉就好"，
 与上述假设同源（那段会额外触发一次 EES 语境查询）。
+
+### 3.25 共享通道实现踩到的 bad-free：`Element` 成员不能存外来视图（期七十六·五）
+
+**症状**：`service.ping` 一次请求就出现 **16 条** `[MF] bad-free kind=FOREIGN`
+（`size=4294967296`、`magic=0`），但功能全部正常、进程不崩。
+
+**定位手法（二分，很见效）**：
+
+1. 零请求启动 daemon → `grep -c bad-free daemon_err.log` = **0**
+2. 发一次 `service.ping` → **16**
+   → 随「一次请求」成批出现，说明在某个**响应路径**里，不是业务逻辑
+3. 用 `git stash push` 换回 HEAD 的 DLL 重测 → **0**
+   → 确认是本轮引入，不是既有基线
+4. `grep -B6 "bad-free" daemon_err.log` 看栈帧 + `size/magic`：
+   `size=4294967296` 是垃圾值 → 典型的「把某结构体字段当 Element 解引用」
+
+**根因（本轮实证）**：把宿主 EES 存成 `SubZpdEntry` 的 **`Element` 成员**：
+
+```cpp
+struct SubZpdEntry {
+    Element HostEES;   // ← 错
+};
+Entry->HostEES.KeySpace = GetEleOrder(Env, Environment::EES).KeySpace;
+```
+
+`Element` 的析构会 `delete[] KeySpace`，而这里指的是**宿主的全局材料**
+→ 释放外来内存 → `kind=FOREIGN`。
+
+**修法（两层，都要做）**：
+
+1. **成员改裸指针**：`char* HostEESKS; unsigned HostEESSize;`
+   裸指针不会被析构自动释放。
+2. **局部视图用完必须 `ZeroElementFunction`**：
+
+```cpp
+Element HostEesView;
+HostEesView.Size = E->HostEESSize;
+HostEesView.KeySpace = E->HostEESKS;
+Element& Item = GetEleOrder(HostEesView, EESSubEES);
+// … 用 Item …
+ZeroElementFunction(EmptyElement, HostEesView);  // ← 必须
+```
+
+这是同一个坑的第二个入口：局部栈对象作用域退出即析构。
+
+**同类高危写法（本轮还留着的）**：`SubZpdPrivateMap` 里
+
+```cpp
+Element& Wrap = GetEleOrder(E->Engine, KRSPDZ_PMapSet);
+ReleaseElementFunction(EmptyElement, Wrap);   // ← 释放引擎内部材料
+```
+
+`GetEleOrder` 返回的是**引用**（引擎自己的缓冲），对它 `Release` 与上面的
+`HostEES` 是同一类错误。应改为只 `Zero` 或原地改写，**不能 Release**。
+
+**通用判据（记牢）**：
+
+> `GetEleOrder(...)` / `GetElementEnvironmentSearcher(...)` 拿到的多半是
+> **引擎内部材料的引用或视图**。对它们只能 `ZeroElementFunction`
+> （清本地字段），**永远不要 `ReleaseElementFunction`**（会 `delete[]`）。
+> 只有自己 `New*ElementFunction` / `CopyElementFunction` 造出来的才能 Release。
+
+**验证配方**：
+
+```
+启 daemon → ping → grep -c bad-free x64/Release/daemon_err.log   # 必须 0
+```
+
+注意 daemon 的 stderr 被 `_dup2` 重定向到 **`x64/Release/daemon_err.log`**，
+不是启动命令里 `>` 的那个文件 —— 排查时别读错日志（本轮因此多绕一轮）。
