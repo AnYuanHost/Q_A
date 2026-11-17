@@ -3768,70 +3768,6 @@ else if (Op == "imgui.runscript") {
 						AddStep(M, Handle != 0, Handle);
 						continue;
 					}
-					if (M == "ImGuiInit") {
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						Element Cnt; MakeUIntE(4, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element W, H, T, Ff;
-						// 宽高取自脚本参数行（如 "( 640 400 Title )"），缺省回退 640x400
-						MakeUIntE(ArgUInt(Node.Args, 0, 640), W); GetEleOrder(Dom, 0) |= W;
-						MakeUIntE(ArgUInt(Node.Args, 1, 400), H); GetEleOrder(Dom, 1) |= H;
-						fflush(stderr);
-						Element NameC; MakeBytesE("Q_A ImGui Script", 18, NameC);
-						GetEleOrder(Dom, 2) |= NameC;
-						MakeUIntE(0, Ff); GetEleOrder(Dom, 3) |= Ff;	// headless
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
-						bool Ok = SvcUMSCall("ImGuiInit", Dom, Rng);
-						if (Ok && Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
-							Handle = GetUIntElement(Rng);
-						}
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
-						AddStep(M, Handle != 0, Handle);
-					}
-					else if (M == "ImGuiNewFrame" || M == "ImGuiRender" ||
-						M == "ImGuiEnd" || M == "ImGuiDestroy") {
-						// 单步异常不应中断整条脚本：包裹后记录失败并继续
-						bool StepOk = false;
-						try {
-							StepOk = (Handle != 0) && CallNoArg(M.c_str(), Handle);
-						}
-						catch (...) {
-							fprintf(stderr, "[RUNSCRIPT] EXC in %s\n", M.c_str());
-							fflush(stderr);
-							StepOk = false;
-						}
-						AddStep(M, StepOk, Handle);
-					}
-					else if (M == "ImGuiBegin") {
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						Element Cnt; MakeUIntE(2, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						Element NameC; MakeBytesE("ScriptWin", 10, NameC);
-						GetEleOrder(Dom, 1) |= NameC;
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
-						bool Ok = SvcUMSCall("ImGuiBegin", Dom, Rng);
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
-						AddStep(M, Ok, Handle);
-					}
-					else if (M == "ImGuiText") {
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						Element Cnt; MakeUIntE(2, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						Element NameC; MakeBytesE("from .lan script", 17, NameC);
-						GetEleOrder(Dom, 1) |= NameC;
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
-						bool Ok = SvcUMSCall("ImGuiText", Dom, Rng);
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
-						AddStep(M, Ok, Handle);
-					}
 					// ===== 期八·第 7 步：ImGuiButton（标签:String 宽:UInt 高:UInt） =====
 					// 此前标签恒 "Click"、尺寸恒 80x24；脚本给的是
 					// AddOne 80 24 / Submit 80 24 / ItemOne 200 22 / BtnLeft 90 24，
@@ -4046,9 +3982,6 @@ else if (Op == "imgui.runscript") {
 							TreeOpened = NeedPop;      // 记录是否真的展开了
 						}
 						AddStep(M, StepOk, Handle);
-					}
-					else if (M == "ImGuiSeparator") {
-						AddStep(M, Handle != 0 && CallNoArg("ImGuiSeparator", Handle), Handle);
 					}
 					else {
 						// 未知/暂不支持的原语：记录跳过（不静默吞掉）
