@@ -83,6 +83,8 @@ namespace Q_A {
 			unsigned int LastError = 0;
 			// EES 是否独立：Create 时算一次存下，Status 只读
 			bool EesOwn = false;
+			// 私域选择器 Map 是否本机自造（自造才由本机释放）
+			bool OwnPSelect = false;
 			std::vector<ContextRec> Contexts;
 		};
 
@@ -614,6 +616,30 @@ namespace Q_A {
 			GetBoolElement(Range) = false;
 			return true;
 		}
+		// 私域：本机自造的材料由本机释放。顺序要紧——先摘选择器、再释平铺序。
+		// ReleaseKRSPollingDrivenZeroFunction 刻意不动 PMapSet（属共享/外部持有），
+		// 但子机这两项是 SubZpdPrivateMap 自建的，不走本段就是泄漏。
+		{
+			SubZpdEntry* E = It->second.get();
+			if (E->Engine.KeySpace != nullptr &&
+				GetEleOrderSize(E->Engine) > KRSPDZ_PMapSet) {
+				if (E->OwnPSelect && GetEleOrderSize(E->Engine) > KRSPDZ_Map) {
+					Element& SelWrap = GetEleOrder(GetEleOrder(E->Engine, KRSPDZ_Map),
+						KRSPDZ_PMapSet_Map);
+					if (SelWrap.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, SelWrap);
+				}
+				Element& Seq = GetEleOrder(E->Engine, KRSPDZ_PMapSet);
+				if (Seq.KeySpace != nullptr) {
+					// 平铺序里的名与 Map 都是 Copy 出来的自持副本，逐项释放。
+					unsigned int N = (Seq.Size % sizeof(Element) == 0) ? GetEleOrderSize(Seq) : 0;
+					for (unsigned int I = 0; I < N; I++) {
+						Element& Item = GetEleOrder(Seq, I);
+						if (Item.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Item);
+					}
+					ReleaseElementFunction(EmptyElement, Seq);
+				}
+			}
+		}
 		ReleaseEngine(It->second->Engine);
 		Table().erase(It);
 		NewBoolElementFunction(EmptyElement, Range);
@@ -737,16 +763,56 @@ namespace Q_A {
 		return true;
 	}
 
+	// 子机私有映射选择器：Domain = {键名流超索引, 平铺序}，Range = 命中的 Map。
+		// 语义逐行对齐内核 BootstrapScriptMapSelectFunction（SolutionBootstrap.cpp:8178）：
+		// 平铺序按 midI += 2 遍历，逐对 (名, Map) 比较，首个相等者的 Map 写入 Range。
+		// 不本库实现就只能挂内核那张 Map，而内核那张绑定的是宿主脚本映射表——
+		// 子机私域也就跟着共享了，独立性无从谈起。
+		bool SubZpdPrivateMapSelectFunction(Element& Domain, Element& Range)
+		{
+			Element ParaPair, BoolElement;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+			NewBoolElementFunction(EmptyElement, BoolElement);
+
+			Element& Key = GetEleOrder(Domain, 0);
+			Element& Seq = GetEleOrder(Domain, 1);
+			unsigned int N = GetEleOrderSize(Seq);
+
+			for (unsigned int I = 0; I + 1 < N; I += 2) {
+				GetEleOrder(ParaPair, 0) |= Key;
+				GetEleOrder(ParaPair, 1) |= GetEleOrder(Seq, I);
+				ElementEqualFunction(ParaPair, BoolElement);
+				if (GetBoolElement(BoolElement)) {
+					Range |= GetEleOrder(Seq, I + 1);
+					break;
+				}
+			}
+
+			ReleaseElementFunction(EmptyElement, BoolElement);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			return true;
+		}
+
+		Map SubZpdPrivateMapSelect(&OrderedPairSet, &NullElementSet,
+			SubZpdPrivateMapSelectFunction);
+
 	// ===== 私有映射注册 =====
 		// 私有映射集（KRSPDZ_PMapSet）独立属于子机：私有映射是「我这个智能体
 		// 自己的扩展」，天然不可共享——注册后仅本子机可见，宿主 UMS 查不到。
 		//
-		// 结构（照 BootstrapInstallScriptMapSet 实读，**不是**平铺序）：
-		//   KRSPDZ_PMapSet 是两槽 {键Map 序, PMapSetMap}
-		//     槽 0：平铺序，{键名流, Map 视图} 逐对交替
-		//     槽 1：{KRSPDZ_PMapSet_Select} = 私有选择 Map 元素
-		// 第一版把它当平铺序直接 churn，会把槽 1 的 Map 元素当键名解引用
-		// → daemon 静默挂死（请求已认领、无响应、无崩溃日志）。
+		// **内核权威契约**（三处一手证据一致）：
+		//   ServiceEngine.cpp:975  GetEleOrder(Engine, KRSPDZ_PMapSet)               ← 平铺序本体
+		//   ServiceEngine.cpp:978  GetEleOrder(Engine.KRSPDZ_Map, KRSPDZ_PMapSet_Map) ← 选择器 Map
+		//   KRS_PollingDrivenZero.cpp:446  引擎查私域时读的就是后者那张 Map
+		//   BootstrapScriptMapSelectFunction（SolutionBootstrap.cpp:8178）
+		//       按 `for midI += 2` 遍历，故本体是**平铺序** [名0, Map0, 名1, Map1, ...]
+		//
+		// 早先两版都错在这里：
+		//   ① 当 `{键Map序, 选择Map}` 两槽解 → 槽位语义反了
+		//   ② 只写 Engine.PMapSet、预期它自带选择器 → 新建引擎的
+		//      NewKRSPollingDrivenZeroFunction 根本不建 PMapSet 槽（KeySpace==nullptr），
+		//      于是必然在提前返回点退出，该原语**从来无法成功**
+		//      （自检 "PrivateMap registers" FAIL 实证）。
 		bool SubZpdPrivateMapFunction(Element& Domain, Element& Range)
 		{
 			NewBoolElementFunction(EmptyElement, Range);
@@ -765,33 +831,49 @@ namespace Q_A {
 			if (GetEleOrderSize(E->Engine) <= KRSPDZ_PMapSet) return true;
 
 			try {
-				Element& Wrap = GetEleOrder(E->Engine, KRSPDZ_PMapSet);
-				if (Wrap.KeySpace == nullptr || Wrap.Size != 2 * sizeof(Element)) return true;
-
-				// 取槽 0（键Map 序）的当前内容；空则从 0 开始
-				Element& OldSeq = GetEleOrder(Wrap, 0);
-				unsigned int N = (OldSeq.KeySpace != nullptr &&
-					OldSeq.Size % sizeof(Element) == 0) ? GetEleOrderSize(OldSeq) : 0;
-
-				Element Seq, U;
-				NewUIntElementFunction(EmptyElement, U);
-				GetUIntElement(U) = N + 2;
-				UIntNewElementOrderFunction(U, Seq);
-				ReleaseElementFunction(EmptyElement, U);
-
-				for (unsigned int I = 0; I < N; I++) {
-					GetEleOrder(Seq, I) |= GetEleOrder(OldSeq, I);
-				}
+				// 名与 Map 必须是**自持副本**：调用方的 Domain 返回后即释放，
+				// 平铺序里存视图会悬空（这正是 §3.25 那条 Element 成员坑的同型）。
 				Element NameCopy;
 				CopyElementFunction(NameE, NameCopy);
-				GetEleOrder(Seq, N) &= NameCopy;
 				Element MapCopy;
 				CopyElementFunction(MapE, MapCopy);
-				GetEleOrder(Seq, N + 1) &= MapCopy;
 
-				// 只替换槽 0；槽 1（选择 Map）原样保留——它是视图，动了会摘掉引擎的选择器
-				ZeroElementFunction(EmptyElement, OldSeq);
-				GetEleOrder(Wrap, 0) &= Seq;
+				Element& Seq = GetEleOrder(E->Engine, KRSPDZ_PMapSet);
+				unsigned int N = (Seq.KeySpace != nullptr &&
+					Seq.Size % sizeof(Element) == 0) ? GetEleOrderSize(Seq) : 0;
+
+				Element NewSeq, U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = N + 2;
+				UIntNewElementOrderFunction(U, NewSeq);
+				ReleaseElementFunction(EmptyElement, U);
+
+				// 旧项按视图搬运（旧序本身随后 Zero，不递归释子槽）
+				for (unsigned int I = 0; I < N; I++) {
+					GetEleOrder(NewSeq, I) |= GetEleOrder(Seq, I);
+				}
+				GetEleOrder(NewSeq, N) &= NameCopy;
+				GetEleOrder(NewSeq, N + 1) &= MapCopy;
+
+				ZeroElementFunction(EmptyElement, Seq);
+				GetEleOrder(E->Engine, KRSPDZ_PMapSet) &= NewSeq;
+
+				// 选择器 Map：新建引擎没有，自持造一份。
+				// 语义照 BootstrapScriptMapSelectFunction：平铺序按 midI += 2 遍历，
+				// 命中则返回 midI+1（那条 Map）。
+				Element& SelWrap = GetEleOrder(GetEleOrder(E->Engine, KRSPDZ_Map),
+					KRSPDZ_PMapSet_Map);
+				if (SelWrap.KeySpace == nullptr) {
+					Element L, Sel;
+					NewUIntElementFunction(EmptyElement, L);
+					GetUIntElement(L) = sizeof(Map);
+					ResizeElementFunction(L, Sel);
+					ReleaseElementFunction(EmptyElement, L);
+					GetMapElement(Sel) = SubZpdPrivateMapSelect;
+					SelWrap &= Sel;
+					E->OwnPSelect = true;
+				}
+
 				GetBoolElement(Range) = true;
 			}
 			catch (...) {
@@ -1019,7 +1101,7 @@ namespace Q_A {
 				SubZpdStatusFunction(D, R);
 				bool Shape = R.KeySpace != nullptr &&
 					GetEleOrderSize(R) == SubZpdStatus_Order::SZSO_OrderNumber;
-				Check("Status returns 8 slots", Shape);
+				Check("Status returns SZSO_OrderNumber slots", Shape);
 				if (Shape) {
 					Check("Status valid flag",
 						GetBoolElement(GetEleOrder(R, SubZpdStatus_Order::SZSO_Valid)));
@@ -1115,6 +1197,87 @@ namespace Q_A {
 				unsigned int N = GetEleOrderSize(R);
 				Check("ListContexts empty before any share", N == 0);
 				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+			}
+			// ---- PrivateMap：子机私有映射独立（宿主 UMS 查不到） ----
+			// 这是「私有映射 vs 通用映射分层」的唯一守卫——此前该原语有函数体、
+			// 有导出、有符号表，但**零测试**，退化无人知。
+			{
+				Element D, R;
+				Element U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 3;
+				UIntNewElementOrderFunction(U, D);
+				ReleaseElementFunction(EmptyElement, U);
+
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Handle;
+				GetEleOrder(D, SubZpdPrivateMap_Domain::SZPMD_Handle) &= H;
+
+				Element NameE;
+				{
+					Element L;
+					NewUIntElementFunction(EmptyElement, L);
+					GetUIntElement(L) = 16;
+					ResizeElementFunction(L, NameE);
+					ReleaseElementFunction(EmptyElement, L);
+					memcpy_s(NameE.KeySpace, NameE.Size, "selftest-priv\0\0\0", 16);
+				}
+				GetEleOrder(D, SubZpdPrivateMap_Domain::SZPMD_Name) &= NameE;
+
+				// Map 视图：Size 必须是 sizeof(Map)，按字节原样拷引擎的全局选择器。
+				Element MapE;
+				{
+					Element L;
+					NewUIntElementFunction(EmptyElement, L);
+					GetUIntElement(L) = sizeof(Map);
+					ResizeElementFunction(L, MapE);
+					ReleaseElementFunction(EmptyElement, L);
+					memcpy_s(MapE.KeySpace, MapE.Size, (const void*)&UniversalMapSearcherElement,
+						sizeof(Map));
+				}
+				GetEleOrder(D, SubZpdPrivateMap_Domain::SZPMD_Map) &= MapE;
+
+				ZeroElementFunction(EmptyElement, R);
+				SubZpdPrivateMapFunction(D, R);
+				bool Reg = R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
+				Check("PrivateMap registers", Reg);
+
+				// 隔离性：注册到子机私有集后，宿主 UMS 必须查不到该键。
+				bool HostFound = false;
+				{
+					Element Pair, U2, Sel;
+					Element KeyC;
+					{
+						Element L;
+						NewUIntElementFunction(EmptyElement, L);
+						GetUIntElement(L) = 14;
+						ResizeElementFunction(L, KeyC);
+						ReleaseElementFunction(EmptyElement, L);
+						memcpy_s(KeyC.KeySpace, KeyC.Size, "selftest-priv\0", 14);
+					}
+					NewUIntElementFunction(EmptyElement, U2);
+					GetUIntElement(U2) = 2;
+					UIntNewElementOrderFunction(U2, Pair);
+					ReleaseElementFunction(EmptyElement, U2);
+					GetEleOrder(Pair, 0) |= KeyC;
+					GetEleOrder(Pair, 1) |= UniversalMapSearcherElement;
+					ZeroElementFunction(EmptyElement, Sel);
+					try {
+						SelectUniversalMapSearcherOrderFunction(Pair, Sel);
+						HostFound = (Sel.KeySpace != nullptr);
+					}
+					catch (...) { HostFound = false; }
+					if (Sel.KeySpace != nullptr) ZeroElementFunction(EmptyElement, Sel);
+					ReleaseElementFunction(EmptyElement, Pair);
+					ReleaseElementFunction(EmptyElement, KeyC);
+				}
+				Check("PrivateMap invisible to host UMS", !HostFound);
+
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, MapE);
+				ReleaseElementFunction(EmptyElement, NameE);
 				ReleaseElementFunction(EmptyElement, D);
 			}
 			// ---- Destroy ----
