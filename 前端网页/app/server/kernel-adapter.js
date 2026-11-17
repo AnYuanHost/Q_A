@@ -70,6 +70,41 @@ const _cache = new Map();
  * 而不是落到静态扫描给出误导性的「知识库不存在」404。 */
 const KB_LIVE = { list: null, listAt: 0, details: new Map() };
 
+/* kbase.list 调用降频缓存（期九）。
+ * 背景：内核侧 kbase.list 每次调用会在 daemon 净增约 4535 个堆对象
+ * （线性、可预测，见 Doc/项目资料/kbase.list内存净增问题记录.md）。
+ * 该增长只在「频繁调用」时显著，故在此降低调用次数，而不去改内核释放逻辑
+ * —— 四条内核侧修复路径已实测全部失败（会伴栈溢出/AV/格式不一致）。
+ *
+ * 与「纯缓存」的区别：这里带**主动失效**。凡是会改变知识库登记/挂载状态的
+ * 写操作，成功后立刻清空，避免前端显示过期的知识库列表。
+ * TTL 默认 15s，可用 QA_KBASE_LIST_TTL_MS 调整；QA_NO_KBASE_LIST_CACHE=1 关闭。
+ */
+const KBASE_LIST_CACHE = { at: 0, value: null, inflight: null };
+const KBASE_LIST_TTL_MS = Number(process.env.QA_KBASE_LIST_TTL_MS || 15000);
+const KBASE_LIST_OFF = process.env.QA_NO_KBASE_LIST_CACHE === '1';
+/* 会改变知识库登记/挂载状态的 op：成功后必须让 kbase.list 缓存失效。
+ * 用显式清单而不是前缀正则 —— 前缀会误伤只读 op：
+ *   kb.type.info / kb.obj.materialtype  只读，不该使缓存失效
+ *   kbase.merged                        只读查询，会被 kbase.merge 前缀误判
+ * 只读 op 被误判不会报错，但会让降频形同虚设。 */
+const KBASE_MUTATING_OPS = new Set([
+  'assist.kb.create', 'assist.kb.load', 'assist.kb.unload',
+  'assist.kb.unmount', 'assist.kb.unregister',
+  'kbase.merge', 'kbase.unreg',
+  'kb.obj.create', 'kb.obj.put', 'kb.obj.remove', 'kb.obj.slot.remove',
+  'ws.commit', 'ws.snapshot.restore', 'ws.route.register',
+  'ws.sol.archive', 'ws.sol.pack', 'ws.sol.compile',
+  'ws.kb.create', 'ws.version',
+]);
+function kbaseMutating(op) {
+  if (KBASE_MUTATING_OPS.has(op)) return true;
+  // assist.kb.* 是知识库生命周期，新增子类也应失效
+  return /^assist\.kb\./.test(op);
+}
+
+function invalidateKbaseList() { KBASE_LIST_CACHE.at = 0; KBASE_LIST_CACHE.value = null; }
+
 /* 全库 SI→显示名 名表：跨库 ghost/序偶补名的服务端缓存。
  * 一次性逐语境 kbase.objects 汇总（daemon 串行 ~150ms/ctx），60s TTL——
  * 之前前端逐 ghost 再逐语境 probing，单次点击可打数百个 svc 请求把
@@ -683,13 +718,33 @@ const adapter = {
       const e = new Error('service 模式未启用：set KERNEL_MODE=service 或 SERVICE_EXCHANGE_DIR');
       e.code = 503; throw e;
     }
+    // kbase.list 降频：内核侧每次调用净增约 4535 个堆对象（见
+    // Doc/项目资料/kbase.list内存净增问题记录.md）。这里按 TTL 复用结果，
+    // 并以写操作主动失效来避免过期数据。
+    if (op === 'kbase.list' && !KBASE_LIST_OFF) {
+      const now = Date.now();
+      const hit = KBASE_LIST_CACHE.value;
+      if (hit !== null && now - KBASE_LIST_CACHE.at < KBASE_LIST_TTL_MS) return hit;
+      if (KBASE_LIST_CACHE.inflight) return KBASE_LIST_CACHE.inflight;
+      KBASE_LIST_CACHE.inflight = (async () => {
+        try {
+          const r = await serviceExchange.call(op, params || {});
+          if (r && r.ok) { KBASE_LIST_CACHE.value = r; KBASE_LIST_CACHE.at = Date.now(); }
+          return r;
+        } finally {
+          KBASE_LIST_CACHE.inflight = null;
+        }
+      })();
+      return KBASE_LIST_CACHE.inflight;
+    }
     // kbase.object 的 bytes 质料须零损失：raw 模式取回 Buffer 再转 base64
     const r = await serviceExchange.call(op, params || {},
       op === 'kbase.object' ? { raw: true } : {});
     if (r && op === 'kbase.object' && r.payload) {
       r.payload = require('./service-exchange').kbaseObjectToWire(r.payload);
     }
-    // 写操作成功后使快照失效：下次查询重建拿新数据
+    // 写操作成功后失效：kbase.list 降频缓存与全库快照都要重建
+    if (r && r.ok && kbaseMutating(op)) invalidateKbaseList();
     if (r && r.ok && /^(kb\.obj|assist\.|kbase\.merge|kbase\.unreg)/.test(op)) {
       invalidateKbSnap();
       require('./semantic-snapshot').markDirty();   // 语义快照同周期重建
@@ -1145,6 +1200,7 @@ const adapter = {
   invalidate() {
     const n = _cache.size;
     _cache.clear();
+    invalidateKbaseList();
     return { cleared: n };
   },
 
