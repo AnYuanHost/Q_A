@@ -3713,6 +3713,49 @@ else if (Op == "imgui.runscript") {
 						AddStep(M, StepOk, Handle);
 						continue;
 					}
+					// ===== 期八·第 5 步：ImGuiInit 参数层（W:UInt H:UInt Title:String） =====
+					// Init 的参数行**没有句柄占位符**（"( 720 480 Title )"），与其余原语不同，
+					// 因此不能套用「跳过首个变量 token」的规则 —— 它从索引 0 起按位绑定。
+					// 配对原语 ImGuiDestroy 已在第 1 步进 kNoArg 通用路径。
+					// Title 是首个真正被消费的 String 参数：.pi 声明为 String 的取绑定值，
+					// 否则原样当字面量（此前一直硬编码为 "Q_A ImGui Script"）。
+					if (M == "ImGuiInit") {
+						std::string Title = "Q_A ImGui Script";
+						if (Node.Args.size() > 2 && !Node.Args[2].empty()) {
+							const std::string& T = Node.Args[2];
+							auto ItT = PiVars.find(T);
+							if (ItT != PiVars.end() && ItT->second.Type == "String" &&
+								!ItT->second.Value.empty()) {
+								Title = ItT->second.Value;
+							}
+							else {
+								Title = T;
+							}
+						}
+						bool StepOk = false;
+						try {
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(4, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element W, H, TC, Ff;
+							MakeUIntE(ArgUInt(Node.Args, 0, 640), W); GetEleOrder(Dom, 0) |= W;
+							MakeUIntE(ArgUInt(Node.Args, 1, 400), H); GetEleOrder(Dom, 1) |= H;
+							Element TB; MakeBytesE(Title.c_str(), (unsigned int)Title.size() + 1, TB);
+							GetEleOrder(Dom, 2) |= TB;
+							MakeUIntE(0, Ff); GetEleOrder(Dom, 3) |= Ff;	// headless
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							StepOk = SvcUMSCall("ImGuiInit", Dom, Rng);
+							if (StepOk && Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
+								Handle = GetUIntElement(Rng);
+							}
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						catch (...) { StepOk = false; }
+						AddStep(M, Handle != 0, Handle);
+						continue;
+					}
 					if (M == "ImGuiInit") {
 						Element Dom; ZeroElementFunction(EmptyElement, Dom);
 						Element Cnt; MakeUIntE(4, Cnt);
