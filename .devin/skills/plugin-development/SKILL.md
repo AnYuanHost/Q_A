@@ -1273,3 +1273,62 @@ Map 元素当键名流解引用 → **daemon 静默挂死**：请求已认领、
 
 **验收要点**：私有映射注册后宿主 UMS 必须查不到；通用映射必须仍可解析；
 `Status` 里 `SubEES` 计数可作独立性的可观测点。
+
+### 3.24 子机构造必须照抄内核 `MainInitializeFunction` 的**顺序**（期七十六·四）
+
+**结论：不能自己发明装配顺序。** 内核建「第一个零轮询机」的代码在
+`Fast_CMD/h.cpp/Initialize_CMD.cpp` 的 `MainInitializeFunction`（约 43~245 行），
+是一条**严格有序、所有权明确**的链，子机必须逐条对齐：
+
+```
+1) NewKRSPollingDrivenZero            → 引擎骨架
+2) ConstructThreadMap + Set           → 线程映射
+3) NewQuestionFlowMap + Set           → 业务图
+4) SetUniversalMapSearcher(宿主UMS)   → 通用映射【共享】
+5) ConstructRecursionFlowMap          → 机件图【独立】
+6) NewAddressCreaterManager           → ACM【独立】
+7) NewElementEnvironment + LoginMap + PutEESEnvironment
+8) New8BitSearcher + LoginMap8BitSearcher + 0号子检索器
+9) NewLexOrderEES + 词序子检索器
+10) 8Bit 自举引用（**必须最后**，见下）
+11) ConstructEESMap + SetKRSPDZ_EESFunction   → 引擎回挂 EES
+12) PutRef(Quote_PollingDrivenZero, Engine)   → 值就是**引擎本体**
+13) PutRef(Quote_CoreKRS*, 宿主 Environment)  → 【共享】
+```
+
+**顺序为什么不能反**（上一版在 `Create` 阶段 segfault 的真因）：
+`Quote_PollingDrivenZero` 的**值就是引擎本体**。若先把 EES 建完、再建引擎，
+这条引用拿到的是空值；引擎后续按该引用取「自己的零轮询机」时解空指针。
+同理 `Quote_AddressCreaterManager` / `Quote_FirstContextSuperIndex` 都要等
+对应对象建好才能 Put。
+
+**两条所有权细节**（照抄即可，别自己"修正"）：
+- `PutEESEnvironmentFunction(Domain, EES)` 会把 `Domain[0]` 移走
+  （`&= GetEleOrder(Domain,0)`），所以之后 `Quote_ElementEnvironment`
+  拿到的是空 Element —— **内核原本就是这样**，不要试图"修好"。
+- `PutElementEnvironmentSearcherFunction` 内部对 `Domain[2]` 也是 `&=`
+  （视图，不深拷贝）。改成 `CopyElementFunction` 会把 EES 本体自引用深拷贝
+  → 指数膨胀/栈溢出。
+
+### 3.24.1 未解阻塞：独立 EES 在 daemon 下挂死（下次接手的首要假设）
+
+| 环境 | 结果 |
+| --- | --- |
+| 独立 exe（`ZeroPollingRun_Base.exe --no-gen`） | 自检 **15/15 PASS**，`Create/Status/Step/Start/Stop/Destroy` 全绿 |
+| daemon（`zpd.selftest`） | **请求已认领、无响应、无崩溃日志、进程存活** = 挂死 |
+
+**首要假设（未验证）**：daemon 侧 Environment 是经服务类型包**深拷贝**传进来的
+临时对象，op 返回即释放。`AssembleSubEngine` 把 `PutRef(Quote_CoreKRS*,
+宿主 Env 的槽)` 存成**视图**进子机 EES —— 调用返回后这些视图全部悬空，
+后续相位访问即挂死。独立 exe 里 Environment 活在 `main` 作用域，所以不复现。
+
+**验证配方（成本很低，先做这个）**：在独立 exe 自检里，于 `Create` 之后
+**显式释放** Environment，再调 `Step`。
+```
+创建 Env → Create 子机 → ReleaseElementFunction(Env) → Step
+```
+若挂死 → 假设成立。修法：像 `HostUMS()` 那样把四个共享项**拷进 DLL 静态持有**
+（或由 `AttachHost` 一并交接），而不是引用调用方的临时。
+
+**另一条待查**：`zpd.selftest` 里独立段曾出现"加了就挂死、去掉就好"，
+与上述假设同源（那段会额外触发一次 EES 语境查询）。
