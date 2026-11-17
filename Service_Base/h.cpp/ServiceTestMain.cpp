@@ -102,6 +102,65 @@ static unsigned long long MemProbeEpoch = 1;
 static MemProbeHeader* MemProbeQuar[MemProbeQuarCap];
 static unsigned int MemProbeQuarN = 0;
 static const unsigned char MemProbePoison = 0xDD;
+
+// 活跃指针登记：只登记魔数分配器发出的指针，释放时查表。
+// 用途：区分两种完全不同的失败形态 ——
+//   A) 指针在表内但标记已释放  → 真·双重释放（本分配器管的内存被放两次）
+//   B) 指针不在表内            → 外来指针（引擎自管内存被 delete[]/free 误放）
+// 二者修法不同，不能混为一谈。
+// 活跃指针登记：只登记魔数分配器发出的指针，释放时查表。
+// 用途：区分两种完全不同的失败形态 ——
+//   A) 指针在表内             → 真·双重释放（本分配器管的内存被放两次）
+//   B) 指针不在表内           → 外来指针（引擎自管内存被 delete[]/free 误放）
+// 二者修法完全不同，混为一谈会修错地方。
+// 用开放寻址哈希表（空槽=0），避免线性扫描在数万活跃指针时退化成 O(n^2)。
+static const unsigned int MemProbeLiveCap = 1u << 20;
+static void** MemProbeLive = nullptr;
+static unsigned int MemProbeLiveN = 0;
+static bool MemProbeLiveInit()
+{
+	if (MemProbeLive != nullptr) return true;
+	MemProbeLive = (void**)calloc(MemProbeLiveCap, sizeof(void*));
+	return MemProbeLive != nullptr;
+}
+static unsigned int MemProbeLiveSlot(void* P)
+{
+	unsigned long long H = (unsigned long long)(size_t)P;
+	H ^= H >> 33; H *= 0xff51afd7ed558ccdULL; H ^= H >> 33;
+	return (unsigned int)(H & (MemProbeLiveCap - 1));
+}
+static void MemProbeLiveAdd(void* P)
+{
+	if (!MemProbeLiveInit()) return;
+	unsigned int I = MemProbeLiveSlot(P);
+	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
+		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
+		if (MemProbeLive[J] == nullptr) { MemProbeLive[J] = P; MemProbeLiveN++; return; }
+		if (MemProbeLive[J] == P) return;
+	}
+}
+static bool MemProbeLiveHas(void* P)
+{
+	if (MemProbeLive == nullptr) return false;
+	unsigned int I = MemProbeLiveSlot(P);
+	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
+		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
+		if (MemProbeLive[J] == nullptr) return false;
+		if (MemProbeLive[J] == P) return true;
+	}
+	return false;
+}
+static void MemProbeLiveDel(void* P)
+{
+	if (MemProbeLive == nullptr) return;
+	unsigned int I = MemProbeLiveSlot(P);
+	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
+		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
+		if (MemProbeLive[J] == nullptr) return;
+		if (MemProbeLive[J] == P) { MemProbeLive[J] = nullptr; MemProbeLiveN--; return; }
+	}
+}
+
 void MemProbeScanQuarantine(const char* Where)
 {
 	MemProbeEpoch++;
@@ -234,6 +293,7 @@ static void* MemProbeAlloc(size_t N)
 	H->Size = N;
 	H->Ret = _ReturnAddress();
 	H->Epoch = 0;
+	MemProbeLiveAdd((char*)Raw + sizeof(MemProbeHeader));
 	return (char*)Raw + sizeof(MemProbeHeader);
 }
 static bool MemQuarOn()
@@ -263,8 +323,15 @@ static void MemProbeFree(void* P)
 			MemProbeReports++;
 			void* Frames[24];
 			unsigned short N = CaptureStackBackTrace(0, 24, Frames, nullptr);
-			fprintf(stderr, "[MF] bad-free ptr=%p magic=%llx n=%u base=%p\n",
-				P, H->Magic, (unsigned int)N, (void*)GetModuleHandleA(nullptr));
+			bool InLive = MemProbeLiveHas(P);
+			// 判据：
+			//   在活跃表 + magic==0  → 真·双重释放（ours, double-free）
+			//   不在活跃表           → 外来指针（foreign，引擎自管内存被误放）
+			const char* Kind = InLive ? "DOUBLE-FREE(ours)"
+				: "FOREIGN(not from new/new[])";
+			fprintf(stderr, "[MF] bad-free ptr=%p magic=%llx kind=%s live=%u n=%u base=%p alloc_from=%p size=%llu\n",
+				P, H->Magic, Kind, (unsigned int)MemProbeLiveN, (unsigned int)N,
+				(void*)GetModuleHandleA(nullptr), H->Ret, H->Size);
 			for (unsigned short I = 0; I < N; I++)
 				fprintf(stderr, "[MF]   #%u %p\n", (unsigned int)I, Frames[I]);
 			fflush(stderr);
@@ -272,6 +339,7 @@ static void MemProbeFree(void* P)
 		return;
 	}
 	SvcWatchFree(P);
+	MemProbeLiveDel(P);
 	if (!MemQuarOn()) { H->Magic = 0; free(H); return; }
 	H->Magic = MemProbeFreed;
 	H->Epoch = MemProbeEpoch;

@@ -3327,7 +3327,9 @@ else if (Op == "imgui.smoke") {
 					if (Ok && Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
 						Handle = GetUIntElement(Rng);
 					}
-					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 					AddLog("Init", Handle != 0, Handle);
 				}
@@ -3344,7 +3346,9 @@ else if (Op == "imgui.smoke") {
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiNewFrame", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Begin
@@ -3358,7 +3362,9 @@ else if (Op == "imgui.smoke") {
 							GetEleOrder(Dom, 1) |= NameC;
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiBegin", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Text
@@ -3372,7 +3378,9 @@ else if (Op == "imgui.smoke") {
 							GetEleOrder(Dom, 1) |= NameC;
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiText", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Button
@@ -3388,7 +3396,9 @@ else if (Op == "imgui.smoke") {
 							Element Bh; MakeUIntE(24, Bh); GetEleOrder(Dom, 3) |= Bh;
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiButton", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// End
@@ -3400,7 +3410,9 @@ else if (Op == "imgui.smoke") {
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiEnd", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Render
@@ -3412,7 +3424,9 @@ else if (Op == "imgui.smoke") {
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiRender", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						Drawn++;
@@ -3428,7 +3442,9 @@ else if (Op == "imgui.smoke") {
 						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
 						Element Rng; ZeroElementFunction(EmptyElement, Rng);
 						bool Ok = SvcUMSCall("ImGuiDestroy", Dom, Rng);
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 						ReleaseElementFunction(EmptyElement, Dom);
 						AddLog("Destroy", Ok, 0);
 					}
@@ -3640,7 +3656,9 @@ else if (Op == "imgui.runscript") {
 						RetVal = GetUIntElement(Rng) != 0;
 					}
 					fflush(stderr);
-					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
+						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
+						ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 					return Ok && RetVal;
 				};
@@ -3849,12 +3867,18 @@ else if (Op == "imgui.runscript") {
 						else if (Rng.Size == sizeof(unsigned int)) Rv = GetUIntElement(Rng) != 0;
 						if (Rv) RangeTrue = true;
 					}
-					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					// Rng 是**引擎写入的视图**（KeySpace 指向引擎内部材料/缓存），
+					// 不是本函数 new[] 出来的。对视图只能 ZeroElementFunction，
+					// 绝不能用 ReleaseElementFunction —— 那会 delete[] 别人的内存，
+					// 表现为 [MF] bad-free kind=FOREIGN，每个节点一条。
+					// （AGENTS.md「关键约定」已有此条，这里是它在 runscript 上的实例。）
+					ZeroElementFunction(EmptyElement, Rng);
 					// Dom 的 KeySpace 就是 Element 数组的原址映射
 					// （GetEleOrder = ((Element*)KeySpace)[Index]），所以
 					// ReleaseElementFunction(Dom) 只会 delete[] 数组本身，
-					// **不会调用各槽的析构** —— 槽里的内存必须逐槽显式释放，
-					// 否则全部泄漏（MoveInto 已把源清空，所有权在槽上）。
+					// **不会调用各槽的析构** —— 槽里的内存必须逐槽显式释放。
+					// 这些槽是自己 new[] 的（MoveInto 已把源清空、所有权移交槽），
+					// 与 Rng 的视图性质不同，可以安全 Release。
 					for (size_t Slot3 = 0; Slot3 < SlotCount; Slot3++) {
 						Element& Es = GetEleOrder(Dom, (unsigned int)Slot3);
 						if (Es.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Es);
