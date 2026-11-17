@@ -1574,3 +1574,61 @@ SortElementEnvironmentSearcherFunction(EmptyElement, EES);  // 4 排序
 > 内核里凡是「有两套路径」的地方（散文件 / merged），插件侧照抄时**必须
 > 两条都抄或明确只支持一种并显式拒绝另一种**。只抄一套、拿另一种形态去跑，
 > 结果不是报错就是静默挂死——因为错误处理是按另一套写的。
+
+### 3.29 `MountKRS` 的 `lasterror=0 / ctx=0` 落点：`Max+1` 溢出（期七十六·六，**强假设，未验证**）
+
+上一轮停在 `lasterror=0` 且 `NewCtx=0`——流程走完全程却没拿到语境号。
+本轮读了 `ApplySubEESSuperIndexFunction`（`ESM_Manage/h.cpp/EES_Base.cpp:248`）
+的完整实现，得到一个**能完整解释该现象**的机制，记下来给下次验证：
+
+```cpp
+bool ApplySubEESSuperIndexFunction(Element& Domain, Element& Range)
+{
+    unsigned int Max = 0;
+    for (每一项 SubEES in Domain.EESSubEES)
+        SuperIndexToUIntFunction(该项.SubEESSuperIndex, UIntElement);
+        if (GetUIntElement(UIntElement) > Max) Max = GetUIntElement(UIntElement);   // ← ①
+
+    // 扩容 +1，新项建 3 槽
+    ...
+    GetUIntElement(UIntElement) = Max + 1;                    // ← ②
+    UIntToSuperIndexFunction(UIntElement, 新项.SubEESSuperIndex);
+    UIntToSuperIndexFunction(UIntElement, Range);             // ← ③ Range 是**超索引**
+}
+```
+
+**假设链**：
+1. ① 对每个既存 SubEES 项调 `SuperIndexToUIntFunction` 取 Max。
+   若某一项的 `SubEESSuperIndex` 是**空元素**（`Size==0` / `KeySpace==nullptr`），
+   该解码可能产出 `UINT_MAX`（或超大值）→ **`Max` 被污染成 UINT_MAX**。
+2. ② `Max + 1` 在 `unsigned int` 上**溢出回 0**。
+3. ③ `UIntToSuperIndexFunction(0, Range)` 得到的超索引解码回来仍是 **0**，
+   于是 `SuperIndexToUIntFunction(ContextSI, UOut)` → `NewCtx = 0`。
+
+这与实测**完全吻合**：`lasterror=0`（没走任何提前返回分支）、`ctx=0`。
+
+**为什么会存在空 SuperIndex 的项**：本库 `BuildOwnEES` 建了两个子检索器——
+0 号系统语境、词序子检索器。如果其中任一项的 `SubEESSuperIndex` 没被正确填上
+（例如 `LoginSubEESEES` 走的是"命中既存槽"分支、只填 Ele/Map 而不填 SuperIndex），
+该槽就留空。**这是最值得先查的一处。**
+
+**下次的最小验证（成本极低，别改 daemon）**：
+在 DLL 自检里（独立 exe，stderr 直通）加一段：
+
+```cpp
+Element Ctx;
+ApplySubEESSuperIndexFunction(E->OwnEES, Ctx);
+Element U; NewUIntElementFunction(EmptyElement, U);
+SuperIndexToUIntFunction(Ctx, U);
+printf("apply: rangeSize=%u ctxUInt=%u\n", Ctx.Size, GetUIntElement(U));
+// 再把 OwnEES.EESSubEES 每项的 SubEESSuperIndex.Size 打出来
+```
+
+- 若 `ctxUInt == 0` 且某项 `SuperIndex.Size == 0` → 假设成立；
+- 修法：`BuildOwnEES` 里对每个 `LoginSubEESEES` 之后**显式校验并补齐**
+  `SubEESSuperIndex` 槽，或改用"自己算一个起始号"而不是依赖 `Apply`（后者
+  更稳：直接取 `Max(既存) + 1` 或干脆用 EESSubEES 的 `Size()` 作新号）。
+
+**方法论要点**：`unsigned int` 上的 `Max + 1` 这类算术，在"上游值是垃圾"
+时不会报错、只会**静默变 0**。凡是"流程走完但结果是 0"的现象，先怀疑
+**溢出/钳位**，而不是逻辑分支走错——因为后者一般会留在某个错误码上。
