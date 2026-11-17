@@ -2273,3 +2273,90 @@ LayoutDemo:    InitArgs n=3 W=720 H=480    <- 参数真正生效
 
 `ImGuiBegin`/`ImGuiTree` 仍走原 switch。若要迁移，须与
 `ImGuiEnd`/`ImGuiTreePop` 作为一组同时迁移。
+
+---
+
+## 期八·参数层下沉完成（2026-11-17）：类型不匹配是"静默失效"
+
+### 症状
+
+- 原语调用返回成功（`ok=1`）、步数判定通过、daemon 存活，
+  **但参数根本没生效** —— 只有打印实际消费值才能发现。
+- 更隐蔽的一种：整组原语迁移后**数量看起来对**，实则把不该无效的也无效了。
+
+### 定位手法
+
+1. **先做零风险调查**：用 Python 复刻解析器，A/B 对照打印真实产出。
+   本次正是靠这个发现"剥空格致参数粘连"（`['(640400Title)']` vs `['640','400','Title']`），
+   一轮就定位了两次整体重构失败的真因。
+2. **证据必须与默认值可区分**。七期用 CounterWindow 的 640x400 证明参数化成功，
+   但 640x400 **恰好等于默认值**，属假阳性；必须用 LayoutDemo 的 720x480。
+   每步迁移都在 `< 原默认值>` 之上取一个不同值实测。
+3. **读原语侧取值实现，而不是相信签名注释**。`DomainDouble` 的实现是：
+   ```cpp
+   if (E.KeySpace == nullptr || E.Size != sizeof(double)) return Default;
+   ```
+   即**尺寸不符就当缺失**，不报错、不抛异常。
+
+### 根因（本轮实际踩到的两处）
+
+1. **Double 参数被按 UInt 绑定**：`SameLine`/`Indent` 取 `DomainDouble`，
+   但用 `MakeUIntE`（4 字节）绑定 → `Size != sizeof(double)` → 判缺失 → 恒返回默认值
+   （SameLine 得 -1、Indent 得 0），参数静默失效。
+   修复：新增 `MakeDoubleE` 构造 8 字节元素。
+   证据：LayoutDemo 给 `Indent=16` 而旧硬编码是 8，
+   实测 `ImGuiIndent val=16.000 double` 才证明生效（若仍是 UInt 绑定会得 0）。
+2. **参数槽不足**：`Checkbox`/`SliderInt`/`SliderFloat` 只填了 2 个槽，
+   实际签名要 3 / 5 个。多出的槽缺失 → `Domain*` 取默认 →
+   Checkbox 初值恒 false、Slider 恒 0/0/100，**功能看似可用实则参数全废**。
+
+### 插入 if/else 链的陷阱
+
+把独立 `if` 块插进 `else if` 链**中途**，会把它断成两段，
+链尾的 `else { (skipped) }` 于是把后续所有未匹配原语记成跳过。
+指纹：**步数整体变多**（8/9/12/16 → 9/11/14/18），而不是变少。
+看到"步数多了"先查 if/else 链是否被截断，别怀疑到原语逻辑上。
+
+### 迁移纪律（本轮验证有效）
+
+- 每次只迁**一个原语或一组自洽的状态配对**，编译后单独跑该脚本。
+- 通用分支一律 `continue` 收尾；迁移完成后删除永久不可达的旧分支（本次 -77 行），
+  否则将来误读成"两条路径都在生效"。
+- 成对依据：叶级（Text/Separator/Button/Slider/Checkbox）可单独迁；
+  `Begin`+`End`、`Tree`+`TreePop`、`NewFrame`+`Render`、`Init`+`Destroy` 必须成组迁。
+
+### 验证配方
+
+```bash
+# 编译（先停 daemon，否则占用链接产物）
+taskkill //F //IM Service_Base.exe
+MSBuild.exe Service_Base/Service_Base.vcxproj -p:Configuration=Release -p:Platform=x64
+
+# 起 daemon（cwd 必须 x64/Release，内核用相对路径 ..\..\KRS）
+cd x64/Release && ./Service_Base.exe --daemon
+
+# 五脚本回归（含期八新增 WidgetsDemo）
+python tools/imgui_runscript_check.py     # 期望 8/9/12/16/9 步全 PASS
+
+# 三库回归（cwd 必须是仓库根 x64/Release，否则会假 FAIL）
+cd x64/Release && ./ImGuiCore_Base.exe    # 32 PASS
+                   ./ImGuiWidget_Base.exe # 25 PASS
+                   ./ImGuiTheme_Base.exe  # 44 PASS
+
+# 打包环境用 SVC_EXCHANGE_DIR 指过去，无需在包里放 tools/
+SVC_EXCHANGE_DIR=".../dist/Q_A_Service_W4.85/KRS/Service_Exchange" python tools/svc.py service.ping '{}'
+```
+
+**三库回归必须从仓库根 `x64/Release` 运行**。在各自项目的 `x64/Release` 下跑
+会因拿不到 `..\..\KRS` 而假 FAIL（Core 掉到 30/2、Widget 24/1、Theme 43/1）。
+这是环境错误，不是代码回归 —— 别据此回退代码。
+
+### 残留与风险
+
+- `SameLine`/`Indent` 的 Double 元素由 `ResizeElementFunction` 分配 8 字节，
+  依赖 `Size` 字段被正确写入；若将来换分配路径需重新验证 `DomainDouble` 能读到。
+- 参数绑定仍按**脚本 token 位置**推断，未引入 `.pi` 里的原语签名声明。
+  当前五脚本形态固定，可满足；若脚本写法变化（如省略句柄占位符），
+  需改为显式签名表。
+- `ImGuiInit` 的参数行**无句柄占位符**，与其余原语不同，绑定从索引 0 起，
+  代码里单独处理 —— 新增原语时不要照搬"跳过首个变量 token"的规则。
