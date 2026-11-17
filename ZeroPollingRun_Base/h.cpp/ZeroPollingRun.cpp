@@ -9,6 +9,7 @@
 #include"Math/h.cpp/All_Math.h"
 #include"Thread_Base/h.cpp/All_Thread_Base.h"
 #include"Fast_CMD/h.cpp/Initialize_CMD.h"
+#include"Intentionality/h.cpp/Intentionality_Manager.h"
 
 #include<Windows.h>
 #include<atomic>
@@ -67,12 +68,19 @@ namespace Q_A {
 		struct SubZpdEntry {
 			// \u5b50\u673a**\u72ec\u7acb EES**\uff1a\u7531\u672c\u673a\u6240\u6709\uff0c\u9500\u6bc1\u65f6\u91ca\u653e\u5916\u5c42\u5e8f
 			Element OwnEES;
+			// 宿主 EES 视图。**必须用裸指针 + size，不能用 Element 成员**：
+			// Element 的析构会 delete[] KeySpace，而这里指的是宿主的全局材料
+			// ——被当成自有释放就是 [MF] bad-free kind=FOREIGN（本轮实证）。
+			char* HostEESKS = nullptr;
+			unsigned int HostEESSize = 0;
 			Element Engine;
 			std::string Name;
 			std::unique_ptr<std::thread> Driver;
 			std::atomic<bool> Running{ false };
 			unsigned int Rounds = 0;
 			unsigned int LastError = 0;
+			// EES 是否独立：Create 时算一次存下，Status 只读
+			bool EesOwn = false;
 			std::vector<ContextRec> Contexts;
 		};
 
@@ -421,7 +429,6 @@ namespace Q_A {
 	// ===== 装配 =====
 	bool SubZpdCreateFunction(Element& Domain, Element& Range)
 	{
-		std::lock_guard<std::mutex> G(TableMutex());
 
 		NewUIntElementFunction(EmptyElement, Range);
 		GetUIntElement(Range) = 0;
@@ -467,6 +474,17 @@ namespace Q_A {
 			return true;
 		}
 
+		// 独立性判定算一次存下：OwnEES（本机自建）
+		// 与宿主 EES 是否为不同实例。Status 只读这个 bool，
+		// 不再去碰 EES：a之前在 Status 里比较会引发悬空访问。
+		// \u5bbf\u4e3b EES \u89c6\u56fe\uff1a\u7528\u4e8e\u5224\u5b9a EES \u662f\u5426\u72ec\u7acb\u4e0e ShareContext \u67e5\u627e
+		// \u5bbf\u4e3b SubEES \u9879\u3002**\u53ea\u8bfb\u4e0d\u91ca\u653e**\u2014\u2014\u5b83\u6307\u5411\u5bbf\u4e3b\u7684\u5168\u5c40\u6750\u6599\u3002
+		Entry->HostEESKS = GetEleOrder(Env, Environment::EES).KeySpace;
+		Entry->HostEESSize = GetEleOrder(Env, Environment::EES).Size;
+
+		Entry->EesOwn = (Entry->OwnEES.KeySpace != nullptr &&
+			Entry->HostEESKS != nullptr &&
+			Entry->OwnEES.KeySpace != Entry->HostEESKS);
 		unsigned int Handle = NextHandle();
 		Table()[Handle] = std::move(Entry);
 		GetUIntElement(Range) = Handle;
@@ -694,16 +712,10 @@ namespace Q_A {
 				PollingDrivenManager_Struct::PDOrderEnd));
 		PutUInt(SubZpdStatus_Order::SZSO_Rounds, E->Rounds);
 		// 子机 EES 的子检索器数：独立性的可观测量
-		unsigned int SubEESCount = 0;
-		try {
-			Element& Ees = GetEleOrder(E->Engine, KRSPDZ_EES);
-			if (Ees.KeySpace != nullptr) {
-				SubEESCount = GetEleOrderSize(
-					GetEleOrder(Ees, EES_Base_Struct::EESSubEES));
-			}
-		}
-		catch (...) {}
-		PutUInt(SubZpdStatus_Order::SZSO_Contexts, SubEESCount);
+		// EES 是否独立：直接读 Create 时算好的 bool。
+		// 不在这里去读 EES 本体：a那会引发悬空访问。
+		PutUInt(SubZpdStatus_Order::SZSO_Contexts, (unsigned int)(E->Contexts.size()));
+		PutUInt(SubZpdStatus_Order::SZSO_EesOwn, E->EesOwn ? 1u : 0u);
 		PutUInt(SubZpdStatus_Order::SZSO_LastError, E->LastError);
 		return true;
 	}
@@ -782,6 +794,122 @@ namespace Q_A {
 			}
 			catch (...) {
 				E->LastError = 12;
+			}
+			return true;
+		}
+
+		// ===== 共享宿主语境（通道 A）=====
+		// 把宿主某个已在用的语境挂进子机 EES：两块智能体看到**同一批元素**。
+		// 语义上是真共享——一侧写另一侧立即可见，一侧注销会让另一侧地址悬空。
+		// 故只允许用于**只读**语境（宿主声明 Q_IsReadOnly 的库）。
+		bool SubZpdShareContextFunction(Element& Domain, Element& Range)
+		{
+			using namespace EES_Base_Struct;
+
+			NewUIntElementFunction(EmptyElement, Range);
+			GetUIntElement(Range) = 0;
+
+			unsigned int Handle = HandleOf(Domain);
+			// 每个提前返回点给**不同**错误码：LastError 恒 0 就无法判断是哪一层退的。
+			if (GetEleOrderSize(Domain) < 2) {
+				std::lock_guard<std::mutex> G0(TableMutex());
+				SubZpdEntry* E0 = FindLocked(Handle);
+				if (E0) E0->LastError = 40;	// 域槽不足
+				return true;
+			}
+			Element& HostCtx = GetEleOrder(Domain, SubZpdShareContext_Domain::SZSCD_ContextSI);
+			if (HostCtx.KeySpace == nullptr || HostCtx.Size == 0) {
+				std::lock_guard<std::mutex> G0(TableMutex());
+				SubZpdEntry* E0 = FindLocked(Handle);
+				if (E0) E0->LastError = 41;	// 宿主语境 SI 为空
+				return true;
+			}
+
+			std::lock_guard<std::mutex> G(TableMutex());
+			SubZpdEntry* E = FindLocked(Handle);
+			if (E == nullptr || E->OwnEES.KeySpace == nullptr) {
+				if (E != nullptr) E->LastError = 22;
+				return true;
+			}
+
+			unsigned int NewCtx = 0;
+			try {
+				// 先在宿主 EES 里按语境 SI 找到那一项（Ele/Map 就是要共享的实体）
+				Element* Found = nullptr;
+				if (E->HostEESKS != nullptr) {
+					// 宿主 EES 的**非拥有视图**：用完必须 Zero，
+					// 否则 Element 析构会 delete[] 宿主内存（bad-free FOREIGN）。
+					Element HostEesView;
+					HostEesView.Size = E->HostEESSize;
+					HostEesView.KeySpace = E->HostEESKS;
+					Element& HostSub = GetEleOrder(HostEesView, EESSubEES);
+					unsigned int HostN = GetEleOrderSize(HostSub);
+					for (unsigned int I = 0; I < HostN; I++) {
+						Element& Item = GetEleOrder(HostSub, I);
+						if (Item.KeySpace == nullptr) continue;
+						Element& SI = GetEleOrder(Item, SubEESSuperIndex);
+						if (SI.KeySpace == nullptr || SI.Size != HostCtx.Size) continue;
+						if (memcmp(SI.KeySpace, HostCtx.KeySpace, SI.Size) == 0) {
+							Found = &Item;
+							break;
+						}
+					}
+					// **必须 Zero**：HostEesView 是局部的非拥有视图，
+					// 作用域退出时 Element 析构会对宿主的 KeySpace 调 delete[]
+					// → [MF] bad-free kind=FOREIGN。
+					// Zero 只清本地这份的 Size/KeySpace 字段，不动宿主内存；
+					// Found 指向的是宿主内存里的 Element，仍然有效。
+					ZeroElementFunction(EmptyElement, HostEesView);
+				}
+				if (Found == nullptr) {
+					E->LastError = 23;	// 宿主没有该语境
+					return true;
+				}
+
+				Element ParaOrder, UIntE;
+				NewUIntElementFunction(EmptyElement, UIntE);
+				GetUIntElement(UIntE) = 3;
+				UIntNewElementOrderFunction(UIntE, ParaOrder);
+				ReleaseElementFunction(EmptyElement, UIntE);
+
+				// 子机侧新语境号（Apply 会造空占位项，随后 Login 命中并填 Ele/Map）
+				Element ContextSI;
+				ApplySubEESSuperIndexFunction(E->OwnEES, ContextSI);
+
+				GetEleOrder(ParaOrder, 0) |= ContextSI;
+				Element EleCopy, MapCopy;
+				Element& HEle = GetEleOrder(*Found, SubEESEle);
+				Element& HMap = GetEleOrder(*Found, SubEESMap);
+				CopyElementFunction(HEle, EleCopy);
+				CopyElementFunction(HMap, MapCopy);
+				GetEleOrder(ParaOrder, 1) &= EleCopy;
+				GetEleOrder(ParaOrder, 2) &= MapCopy;
+				LoginSubEESEESFunction(ParaOrder, E->OwnEES);
+
+				Element UOut;
+				NewUIntElementFunction(EmptyElement, UOut);
+				SuperIndexToUIntFunction(ContextSI, UOut);
+				NewCtx = GetUIntElement(UOut);
+				ReleaseElementFunction(EmptyElement, UOut);
+
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+				ReleaseElementFunction(EmptyElement, ParaOrder);
+				ReleaseElementFunction(EmptyElement, ContextSI);
+			}
+			catch (...) {
+				NewCtx = 0;
+				E->LastError = 24;
+			}
+
+			if (NewCtx != 0) {
+				ContextRec Rec;
+				Rec.ContextNo = NewCtx;
+				Rec.Shared = true;
+				Rec.Origin = 1;
+				E->Contexts.push_back(Rec);
+				GetUIntElement(Range) = NewCtx;
 			}
 			return true;
 		}
@@ -951,6 +1079,41 @@ namespace Q_A {
 			}
 			Check("Stop", SubZpdStopByHandle(Handle));
 
+			// ---- 独立性判据：EesOwn 必须为真（Create 时算好、Status 只读）----
+						// 这是"两个智能体"与"一个智能体两个视图"的分界线。
+						// 判据放在 Create 里算一次存成 bool，Status 只读它，
+						// 不在 Status 里碰 EES 本体（那会引发悬空访问）。
+						{
+							Element D, R;
+							MakeHandleDomain(Handle, D);
+							ZeroElementFunction(EmptyElement, R);
+							SubZpdStatusFunction(D, R);
+							unsigned int Own = 99;
+							if (R.KeySpace != nullptr &&
+								GetEleOrderSize(R) > SubZpdStatus_Order::SZSO_EesOwn) {
+								Element& C = GetEleOrder(R, SubZpdStatus_Order::SZSO_EesOwn);
+								if (C.KeySpace != nullptr && C.Size >= sizeof(unsigned int))
+									Own = GetUIntElement(C);
+							}
+							Check("Status EesOwn == 1 (independent EES)", Own == 1);
+							if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+							ReleaseElementFunction(EmptyElement, D);
+						}
+			// \u521d\u59cb\u4e3a\u7a7a\uff1a\u5b50\u673a**\u9ed8\u8ba4\u770b\u4e0d\u5230\u4efb\u4f55\u77e5\u8bc6\u5e93**\u2014\u2014
+			// \u8fd9\u662f\u300c\u77e5\u8bc6\u5e93\u9700\u4e13\u95e8\u8bbe\u8ba1\u624d\u80fd\u5171\u4eab\u300d\u7684\u76f4\u63a5\u4f53\u73b0\u3002
+			// \u5224\u636e\u7528\u6761\u76ee\u6570\uff0c\u4e0d\u80fd\u7528 KeySpace \u975e\u7a7a\u2014\u2014\u7a7a\u5e8f\u7684 KeySpace
+			// \u53ef\u80fd\u4e3a null\uff0c\u4f1a\u628a\u300c\u771f\u7a7a\u300d\u8bef\u5224\u6210\u300c\u5df2\u6709\u8bed\u5883\u300d\u3002
+			{
+				Element D, R;
+				MakeHandleDomain(Handle, D);
+				ZeroElementFunction(EmptyElement, R);
+				SubZpdListContextsFunction(D, R);
+				// GetEleOrderSize 对空元素也安全（Size/sizeof 恒为 0）
+				unsigned int N = GetEleOrderSize(R);
+				Check("ListContexts empty before any share", N == 0);
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+			}
 			// ---- Destroy ----
 			{
 				Element D, R;
@@ -1018,6 +1181,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::SubZpdStatusFunction);
 	__declspec(dllexport) Q_A::Map SubZpdIsValid(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdIsValidFunction);
+	__declspec(dllexport) Q_A::Map SubZpdShareContext(
+		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdShareContextFunction);
 	__declspec(dllexport) Q_A::Map SubZpdListContexts(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::SubZpdListContextsFunction);
 	__declspec(dllexport) Q_A::Map SubZpdPrivateMap(

@@ -3623,6 +3623,80 @@ else if (Op == "zpd.probe") {
 					}
 				}
 
+				// ===== 3) 共享通道实测（通道 B：独立挂载 / 通道 A：共享宿主语境）=====
+				bool ShareOk = false;
+				unsigned int ShareCtx = 0;
+								if (Handle != 0) {
+								// ---- 通道 A：共享宿主一个语境（用内核系统语境 SI=2）
+								{
+									Element Dom, Rng, U;
+									MakeUIntE(2, U);
+									UIntNewElementOrderFunction(U, Dom);
+									ReleaseElementFunction(EmptyElement, U);
+									MakeUIntE(Handle, GetEleOrder(Dom, 0));
+									{
+										Element SI;
+										MakeUIntE(2, SI);
+										Element SIE;
+										UIntToSuperIndexFunction(SI, SIE);
+										ReleaseElementFunction(EmptyElement, SI);
+										GetEleOrder(Dom, 1) &= SIE;
+									}
+									ZeroElementFunction(EmptyElement, Rng);
+									bool Ok = SvcUMSCall("SubZpdShareContext", Dom, Rng);
+									ShareCtx = (Ok && Rng.KeySpace != nullptr &&
+										Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;
+									ShareOk = (ShareCtx != 0);
+									PushLog(std::string("sharectx:ctx=") + std::to_string(ShareCtx) +
+										" -> " + (ShareOk ? "ok" : "fail"));
+									if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+									ReleaseElementFunction(EmptyElement, Dom);
+								}
+								// ---- ListContexts 应能看到刚建的两条，且来源标记正确
+								{
+									Element Dom, Rng;
+									MakeDom1(Handle, Dom);
+									ZeroElementFunction(EmptyElement, Rng);
+									bool Ok = SvcUMSCall("SubZpdListContexts", Dom, Rng);
+									unsigned int N = 0, SelfBuilt = 0, Shared = 0;
+									if (Ok && Rng.KeySpace != nullptr) {
+										N = GetEleOrderSize(Rng);
+										for (unsigned int I = 0; I < N; I++) {
+											Element& It = GetEleOrder(Rng, I);
+											if (It.KeySpace == nullptr ||
+												GetEleOrderSize(It) < 3) continue;
+											Element& O = GetEleOrder(It, 2);
+											unsigned int Org = (O.KeySpace != nullptr &&
+												O.Size >= sizeof(unsigned int)) ? GetUIntElement(O) : 99;
+											if (Org == 0) SelfBuilt++;
+											else if (Org == 1) Shared++;
+										}
+									}
+									PushLog(std::string("listctx:n=") + std::to_string(N) +
+										" selfbuild=" + std::to_string(SelfBuilt) +
+										" shared=" + std::to_string(Shared) +
+										" -> " + ((N == 1 && SelfBuilt == 0 && Shared == 1) ? "ok" : "fail"));
+					// 读子机 LastError\uff08Status 槽 9\uff09定位失败点
+					{
+						Element D2, R2;
+						MakeDom1(Handle, D2);
+						ZeroElementFunction(EmptyElement, R2);
+						if (SvcUMSCall("SubZpdStatus", D2, R2) && R2.KeySpace != nullptr &&
+							GetEleOrderSize(R2) > 9) {
+							Element& L = GetEleOrder(R2, 9);
+							unsigned int LE = (L.KeySpace != nullptr && L.Size >= sizeof(unsigned int))
+								? GetUIntElement(L) : 99;
+							PushLog(std::string("lasterror:") + std::to_string(LE));
+						}
+						if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
+						ReleaseElementFunction(EmptyElement, D2);
+					}
+									if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+									ReleaseElementFunction(EmptyElement, Dom);
+								}
+								}
+
+								// ===== 4) 销毁子机 =====
 				// ===== 3) 销毁子机 =====
 				if (Handle != 0) {
 					Element Dom, Rng;
@@ -3651,9 +3725,12 @@ else if (Op == "zpd.probe") {
 					for (auto& L : LogItems) LogPtrs.push_back(&L);
 					ArrPkg(LogPtrs, LP);
 				}
-				ObjPkg({ {"subzpd.ok",&BP1},{"subagent.ok",&BP2},{"log",&LP} }, PayPkg);
+				Element BS1, PS1;
+				MakeBoolE(ShareOk, BS1); Pack(1, BS1, PS1); ReleaseElementFunction(EmptyElement, BS1);
+				ObjPkg({ {"subzpd.ok",&BP1},{"subagent.ok",&BP2},{"share.ok",&PS1},{"log",&LP} }, PayPkg);
 				ReleaseElementFunction(EmptyElement, BP1);
 				ReleaseElementFunction(EmptyElement, BP2);
+				ReleaseElementFunction(EmptyElement, PS1);
 				ReleaseElementFunction(EmptyElement, LP);
 				for (auto& L : LogItems) ReleaseElementFunction(EmptyElement, L);
 			}

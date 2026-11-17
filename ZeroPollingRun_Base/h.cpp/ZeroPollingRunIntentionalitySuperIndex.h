@@ -83,7 +83,8 @@ namespace Q_A {
 			constexpr unsigned int SZSO_Rounds = 7;		// UInt 已泵轮次
 			constexpr unsigned int SZSO_Contexts = 8;
 			constexpr unsigned int SZSO_LastError = 9;
-			constexpr unsigned int SZSO_OrderNumber = 10;
+			constexpr unsigned int SZSO_EesOwn = 10;	// 1 = EES 独立（Create 时判定）
+			constexpr unsigned int SZSO_OrderNumber = 11;
 		}
 
 		// SubZpdMountKRS：在子机 EES 上独立挂载一个知识库（通道 B）
