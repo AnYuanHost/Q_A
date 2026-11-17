@@ -3893,28 +3893,39 @@ else if (Op == "imgui.runscript") {
 						ReleaseElementFunction(EmptyElement, Dom);
 						AddStep(M, StepOk, Handle);
 					}
-					else if (M == "ImGuiSameLine" || M == "ImGuiIndent" ||
-						M == "ImGuiSetNextSize") {
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						unsigned int NArg = (M == "ImGuiSetNextSize") ? 3u : 2u;
-						Element Cnt; MakeUIntE(NArg, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						if (M == "ImGuiSetNextSize") {
-							Element W; MakeUIntE(420, W); GetEleOrder(Dom, 1) |= W;
-							Element H2; MakeUIntE(280, H2); GetEleOrder(Dom, 2) |= H2;
-						}
-						else {
-							Element Gap; MakeUIntE(8, Gap); GetEleOrder(Dom, 1) |= Gap;
-						}
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+					// ===== 期八·第 6 步：SetNextSize / SameLine / Indent（纯 UInt 参数组） =====
+					// 三者参数形态一致：句柄占位符 + 1~2 个 UInt。此前硬编码
+					// （SetNextSize 恒 420x280、SameLine/Indent 恒 8），脚本参数从未被消费；
+					// LayoutDemo 给 480x320 / 8 / 16，可与默认值区分，能证明是真绑定。
+					else if (M == "ImGuiSetNextSize" || M == "ImGuiSameLine" || M == "ImGuiIndent") {
+						bool IsSize = (M == "ImGuiSetNextSize");
+						unsigned int NArg = IsSize ? 3u : 2u;
+						unsigned int DefA = IsSize ? 420u : 8u;
+						unsigned int DefB = 280u;
 						bool StepOk = false;
-						try { StepOk = SvcUMSCall(M.c_str(), Dom, Rng); }
+						try {
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(NArg, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							// 参数行首 token 是句柄占位符，真实参数从索引 1 起
+							size_t P = 0;
+							if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
+							Element A; MakeUIntE(ArgUInt(Node.Args, P, DefA), A);
+							GetEleOrder(Dom, 1) |= A;
+							if (IsSize) {
+								Element Bv; MakeUIntE(ArgUInt(Node.Args, P + 1, DefB), Bv);
+								GetEleOrder(Dom, 2) |= Bv;
+							}
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
 						catch (...) { StepOk = false; }
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
 						AddStep(M, StepOk, Handle);
+						continue;
 					}
 					else if (M == "ImGuiTree" || M == "ImGuiTreePop") {
 						// TreePop 只有在 Tree 真的展开时才允许调用
