@@ -2787,3 +2787,66 @@ grep -c bad-free x64/Release/daemon_err.log   # 期望 0
 - `kbase.list`：+4535/轮，**未修**。功能正确、不崩溃、线性增长。
 - `service.ping`：+36/轮（其中含空闲期也存在的后台分配 +27）。
 - 两者都远低于最初的 9032/8996，但**都不是零**。
+
+---
+
+## 期九·流式生成 kbase.list：改造未完成，但把结构摸清了
+
+目标是让 `kbase.list` 不构造完整 `List` 元素树（55 条 × 多层 = 4500+ 临时对象），
+改为逐条编码成字节。**本轮未完成，已全部回退**，但过程中确认了几件有长期价值的事实。
+
+### 已证实的事实（可直接复用，不必重查）
+
+实测诊断输出：
+```
+[LIST] slots=55 Count=54 End=54
+[ADD]  idx=0 size=32 type=4 bytes=5
+[ADD]  idx=1 size=32 type=4 bytes=229
+[FIN]  count=55 bytes=11978
+```
+
+- 内核登记表 `End = 54`，`Count = 54`，`List` 槽数 `= Count+1 = 55`
+  （第 0 槽是"系统内核知识库"条目）。三个数自洽，**基线没有 off-by-one**。
+- 响应 wire 格式：`MAGIC(4) VER(4) [TagOrder][count=4][seqPkg][okPkg][payloadPkg][errPkg]`，
+  其中 `payloadPkg = [TagOrder][count=55][entry...]`。
+- `KRS/*_KRS` 目录有 55 个，但登记表只认 54 项 —— **不要拿目录数推断条目数**。
+
+### 改造卡在哪：payload 需要"绕过类型包"才能省对象
+
+`OrderAccum` 逐条 `EncodeInto` 是对的（实测 `count=55 bytes=11978` 与基线吻合），
+问题出在**响应层**：`SvcRespond` → `ServiceRespondFunction` 会用
+`CopyTypedPackage` 把 payload 深拷贝进 `Root` 再 `EncodeInto`。
+只要 payload 还是个 Element，这一层深拷贝就会把省下的对象全部重建回来。
+
+要真正省，必须让响应函数直接拼字节（我写了 `ServiceRespondRawFunction`），
+随之带来两个必须一起改的点：
+
+1. **分流依据不能靠 `TPType(PayPkg)==3`**。`Finish` 造的裸字节不是标准包，
+   `TPType` 返回 `UINT_MAX`；而把它包成 `TagStream` 又会让 payload 多一层。
+   试过的两种写法分别导致 `count` 变 56（多补空槽）和多一层嵌套，wire 不一致。
+2. **`SvcRespond` 里槽位与 `PayPkg` 是浅拷贝共享**，原地覆盖后必须 detach，
+   否则外层 `ReleaseOrderDeep(PayPkg)` 会二次释放。
+
+### 判断：这件事的改造面被低估了
+
+原以为是"函数内换个累积方式"，实际牵动 `SvcRespond` 的分流契约、
+`ServiceRespondFunction` 的 payload 语义、以及 `TPType` 这条贯穿全 op 的判断。
+在没有 golden 字节回归保护之前继续改，风险是把**所有 op** 的响应格式搞坏。
+
+**已产出但未落地的资产**：`tools/svc_raw_bytes.py`（取 op 的原始响应字节并做
+逐字节 diff）。它正是这类改造需要的护栏 —— 只测 `ok=True` 发现不了
+"payload 少一层嵌套"这种问题（我这次就靠它定位到 `count` 差 1、`system` 字段丢失）。
+
+### 下次接手的最小可行路径
+
+1. 先用 `svc_raw_bytes.py kbase.list base.bin` 存 golden（多次调用确认字节稳定）。
+2. 只改 `ServiceKBaseListFunction` 的累积方式，**保持 `SvcPack(4, List, Range)` 不变**，
+   让 `OrderAccum` 产出的字节经一次 `DecodeInto` 变回元素 —— 这样格式绝对一致，
+   但对象数不会降（只是把构造换成了解码）。
+3. 真要降对象数，必须**同时**改 `SvcRespond` 分流 + `ServiceRespondFunction` 的
+   payload 契约，并用 golden diff 覆盖全部 op 的响应，而不是只测 `kbase.list`。
+
+### 残留（如实）
+
+- `kbase.list` 仍为 +4535/轮，**本轮未修**。
+- 基线状态：`service.ping +36/轮`、`kbase.list +4535/轮`、bad-free 0、八脚本与交互三项全 PASS。
