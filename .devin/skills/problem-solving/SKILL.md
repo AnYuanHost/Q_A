@@ -2227,3 +2227,49 @@ LayoutDemo:    InitArgs n=3 W=720 H=480    <- 参数真正生效
 - **零参数原语适合作为渐进迁移的第一批**：不涉及类型绑定，纯状态推进。
 - **一旦引入 String 参数，就涉及「变量名 vs 字面量」和 Range 返回语义**，
   复杂度陡增 —— 这一层要单独设计并单独验证。
+
+## 案例：String 参数层可分性边界 —— Text 可迁，Begin/Tree 不可（期七十八，2026-11-17）
+
+### 结论（实测）
+
+在相同代码路径、相同绑定逻辑下，逐个添加 String 参数原语：
+
+| 原语 | 结果 |
+| --- | --- |
+| `ImGuiText` | ✅ 4/4 PASS，daemon 稳定 |
+| `ImGuiText` + `ImGuiBegin` + `ImGuiTree` | ❌ 卡死（EXIT=124，daemon 存活但 ping 不通） |
+
+两者用的是**同一段通用分派代码**（只把 `M == "ImGuiText"` 扩成
+`M == "ImGuiText" || M == "ImGuiBegin" || M == "ImGuiTree"`，
+调用名由 `M` 决定），因此差异不在绑定逻辑，而在**原语自身属性**。
+
+### 为什么 Text 能迁、Begin/Tree 不能
+
+- `ImGuiText`：**叶级原语**，不改变 imgui 内部栈状态。
+  调用失败也只是少画一段文字，不会让后续帧失效。
+- `ImGuiBegin`：**改变窗口栈**。成功后必须配对 `ImGuiEnd`；
+  若 `Begin` 走了通用路径而 `End` 走另一条路径（或反之），
+  窗口栈失衡 → `ImGui::Render()` 抛异常 / 泵卡死。
+- `ImGuiTree`：同样改变内部缩进/展开状态，必须与 `TreePop` 配对。
+
+**判据：凡是「会改变 imgui 内部成对状态」的原语，不能与叶级原语混在同一批迁移**
+——它们必须与其配对原语（End/TreePop）**成对迁移并成对验证**。
+
+### 本条边界的用法
+
+渐进迁移的正确分批方式应是**按「状态配对组」而非按「参数类型」**：
+
+1. 叶级无状态：`Text` / `Separator` / `Slider*` / `Checkbox`（可单独迁）
+2. 成对组：`Begin`+`End`、`Tree`+`TreePop`（必须同时迁、同时验）
+3. 帧级：`NewFrame`+`Render`（成对）
+4. 生命周期：`Init`+`Destroy`（成对）
+
+本期按「参数类型（零参 / 单 String）」分批，第 1 批（零参）恰好跨越了
+`End`/`Render`/`Destroy` 等成对原语的**一半**，只是因为这些原语走
+`CallNoArg` 且配对方也在同一批，才侥幸没暴露问题。
+一旦 `Begin`/`Tree` 单独进入而配对方留在 switch，失衡立即出现。
+
+### 残留
+
+`ImGuiBegin`/`ImGuiTree` 仍走原 switch。若要迁移，须与
+`ImGuiEnd`/`ImGuiTreePop` 作为一组同时迁移。
