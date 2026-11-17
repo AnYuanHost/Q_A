@@ -3650,13 +3650,45 @@ else if (Op == "imgui.runscript") {
 						AddStep(M, StepOk, Handle);
 						continue;
 					}
+					// ===== 期八·第 4 步：ImGuiTree（与 TreePop 成对） =====
+					// TreePop 已在第 1 步进 kNoArg 通用路径。Tree 与 Text 的参数形态
+					// 相同（句柄占位符 + 单字符串），唯一差异是必须把 Range 的 Bool
+					// 写回 TreeOpened —— 否则 TreePop 的展开守卫失据，imgui 会断言。
+					if (M == "ImGuiTree") {
+						size_t B = 0;
+						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) B = 1;
+						std::string Lbl = (B < Node.Args.size()) ? Node.Args[B] : std::string("node");
+						auto It2 = PiVars.find(Lbl);
+						if (It2 != PiVars.end() && It2->second.Type == "String") Lbl = It2->second.Value;
+						bool StepOk = false;
+						bool Opened = false;
+						try {
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(2, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
+							GetEleOrder(Dom, 1) |= Lb;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							StepOk = SvcUMSCall("ImGuiTree", Dom, Rng);
+							if (Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
+								Opened = GetUIntElement(Rng) != 0;
+							}
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						catch (...) { StepOk = false; }
+						TreeOpened = Opened;
+						AddStep(M, StepOk, Handle);
+						continue;
+					}
 					// ===== 期八·渐进迁移第 2 步（窄化）：仅 ImGuiText =====
 					// 上一版一次性迁移 Begin/Text/Tree 导致卡死，已回退。
 					// 本轮只迁 Text —— 它不触碰窗口栈，是最安全的 String 参数样本。
 					// 期八·第 3 步：并入 ImGuiBegin。它与 Text 的参数形态完全相同
 					// （句柄占位符 + 单个字符串），且其配对原语 ImGuiEnd 已在第 1 步
 					// 进入 kNoArg 通用路径 —— 成对双方都走通用路径，不再半迁移。
-					// Tree/TreePop 仍成对留在 switch，未动。
 					if (M == "ImGuiText" || M == "ImGuiBegin") {
 						size_t B = 0;
 						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) B = 1;
