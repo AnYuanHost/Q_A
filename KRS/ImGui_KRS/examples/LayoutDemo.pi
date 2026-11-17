@@ -1,5 +1,5 @@
-MapSearcher SuperIndex ImGuiEngine Unlimited Common
-WinHandle UInt WinHandle Unlimited Common
+MapSearcher SuperIndex 2 Unlimited Common
+WinHandle UInt 0 Unlimited Common
 Title String Title Unlimited Common
 SizeSet String SizeSet Unlimited Common
 FrameA String FrameA Unlimited Common

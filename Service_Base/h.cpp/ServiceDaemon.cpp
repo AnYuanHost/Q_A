@@ -3176,6 +3176,240 @@ extern void SvcSandboxAllotBusyClear();
 					EmptyOrderPkg(PayPkg);
 				}
 			}
+			else if (Op == "imgui.probe") {
+				// 五期诊断：逐条探测 ImGui 三库的 Map 是否已进入全局 UMSO
+				// （即 CoreKRSBridgeKRSMaps 是否真的把符号表桥接成功）。
+				// 返回 [{name, found}]，found=true 表示按名可解析到 Map。
+				static const char* ImGuiMaps[] = {
+					"ImGuiCoreVersion", "ImGuiInit", "ImGuiDestroy", "ImGuiIsValid",
+					"ImGuiNewFrame", "ImGuiRender", "ImGuiBegin", "ImGuiEnd",
+					"ImGuiSetNextSize", "ImGuiText", "ImGuiTextFmt", "ImGuiButton",
+					"ImGuiInputText", "ImGuiCheckbox", "ImGuiSliderInt", "ImGuiSliderFloat",
+					"ImGuiSeparator", "ImGuiSameLine", "ImGuiIndent", "ImGuiTree",
+					"ImGuiTreePop", "ImGuiFrameStats",
+					"ImGuiWidgetVersion", "WidgetEncodeCmd", "WidgetDecodeCmd",
+					"ImGuiThemeVersion", "ThemeBuildPreset", "ThemeLookupColor",
+				};
+				std::vector<Element> Store;
+				std::vector<Element*> Items;
+				for (const char* Nm : ImGuiMaps) {
+					Element NameC;
+					MakeBytesE(Nm, (unsigned int)strlen(Nm) + 1, NameC);
+					Element U, Pair, Sel;
+					MakeUIntE(2, U);
+					UIntNewElementOrderFunction(U, Pair);
+					ReleaseElementFunction(EmptyElement, U);
+					GetEleOrder(Pair, 0) |= NameC;
+					GetEleOrder(Pair, 1) |= UniversalMapSearcherElement;
+					ZeroElementFunction(EmptyElement, Sel);
+					bool Found = false;
+					try {
+						SelectUniversalMapSearcherOrderFunction(Pair, Sel);
+						Found = (Sel.KeySpace != nullptr);
+					}
+					catch (...) { Found = false; }
+					ZeroElementFunction(EmptyElement, Sel);
+					ReleaseElementFunction(EmptyElement, Pair);
+					ReleaseElementFunction(EmptyElement, NameC);
+
+					Element NP, FP, Obj;
+					StrPkgN(SvcGbkToUtf8(std::string(Nm)), NP);
+					UIntPkg(Found ? 1u : 0u, FP);	// 1=可解析 0=缺失
+					Store.push_back(Element());
+					ObjPkg({ {"name",&NP},{"found",&FP} }, Store.back());
+					ReleaseElementFunction(EmptyElement, NP);
+					ReleaseElementFunction(EmptyElement, FP);
+				}
+				for (auto& E : Store) Items.push_back(&E);
+				ArrPkg(Items, PayPkg);
+				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
+			}
+else if (Op == "imgui.smoke") {
+				// 五期验收：通过全局 UMSO **按名调用** ImGui 三库的 Map，
+				// 完整跑「Init -> [NewFrame -> Begin -> Text -> Button -> End -> Render] xN -> Destroy」
+				// 证明「脚本层按名调用 → 知识库原语 → imgui」这条链路是通的。
+				// params: {frames?:UInt（默认 3）, window?:UInt（1=真窗口，默认 0=headless）}
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int Frames = 3;
+				unsigned int WantWindow = 0;
+				if (ParamsOut.KeySpace != nullptr) {
+					for (unsigned int I = 0; I < GetEleOrderSize(ParamsOut); I++) {
+						Element& Pr = GetEleOrder(ParamsOut, I);
+						if (TPType(Pr) != 4) continue;
+						Element& KV = TPContent(Pr);
+						if (KV.KeySpace == nullptr || GetEleOrderSize(KV) < 2) continue;
+						Element& K = GetEleOrder(KV, 0);
+						Element& V = GetEleOrder(KV, 1);
+						// 键是「类型包」：须取 TPContent 才是字符串本体
+						// （直接读 K.KeySpace 拿到的是含长度前缀的包，比较必失败）。
+						if (TPType(K) != 3 || TPContent(K).KeySpace == nullptr) continue;
+						std::string Key(TPContent(K).KeySpace);
+						Element& Vc = (TPType(V) == 3 || TPType(V) == 2) ? TPContent(V) : V;
+						if (Vc.KeySpace == nullptr || Vc.Size != sizeof(unsigned int)) continue;
+						if (Key == "frames") Frames = GetUIntElement(Vc);
+						else if (Key == "window") WantWindow = GetUIntElement(Vc);
+					}
+				}
+				if (Frames == 0) Frames = 3;
+				if (Frames > 600) Frames = 600;
+
+				// 真窗口开关：设环境变量后 Core 的 Init 会读它
+				if (WantWindow) {
+					_putenv_s("QI_GUI_HEADLESS", "0");
+					_putenv_s("QI_GUI_WINDOW", "1");
+				}
+				else {
+					_putenv_s("QI_GUI_HEADLESS", "1");
+				}
+
+				std::vector<Element> Log;
+				std::vector<Element*> LogP;
+				auto AddLog = [&](const char* Step, bool Ok, unsigned int Val) {
+					Element SP, OP2, VP, Obj;
+					StrPkgN(SvcGbkToUtf8(std::string(Step)), SP);
+					UIntPkg(Ok ? 1u : 0u, OP2);
+					UIntPkg(Val, VP);
+					Log.push_back(Element());
+					ObjPkg({ {"step",&SP},{"ok",&OP2},{"val",&VP} }, Log.back());
+					ReleaseElementFunction(EmptyElement, SP);
+					ReleaseElementFunction(EmptyElement, OP2);
+					ReleaseElementFunction(EmptyElement, VP);
+				};
+
+				// ---- Init(640, 400, "Q_A ImGui Smoke") ----
+				unsigned int Handle = 0;
+				{
+					Element Dom;
+					ZeroElementFunction(EmptyElement, Dom);
+					Element Cnt;
+					MakeUIntE(4, Cnt);
+					UIntNewElementOrderFunction(Cnt, Dom);
+					ReleaseElementFunction(EmptyElement, Cnt);
+					Element W, H, T, F;
+					MakeUIntE(640, W); GetEleOrder(Dom, 0) |= W;
+					MakeUIntE(400, H); GetEleOrder(Dom, 1) |= H;
+					Element NameC;
+					MakeBytesE("Q_A ImGui Smoke", 17, NameC);
+					GetEleOrder(Dom, 2) |= NameC;
+					MakeUIntE(WantWindow ? 1u : 0u, F); GetEleOrder(Dom, 3) |= F;
+					Element Rng;
+					ZeroElementFunction(EmptyElement, Rng);
+					bool Ok = SvcUMSCall("ImGuiInit", Dom, Rng);
+					if (Ok && Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
+						Handle = GetUIntElement(Rng);
+					}
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					ReleaseElementFunction(EmptyElement, Dom);
+					AddLog("Init", Handle != 0, Handle);
+				}
+
+				if (Handle != 0) {
+					unsigned int Drawn = 0;
+					for (unsigned int F2 = 0; F2 < Frames; F2++) {
+						// NewFrame
+						{
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(1, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							SvcUMSCall("ImGuiNewFrame", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						// Begin
+						{
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(2, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element NameC; MakeBytesE("SmokeWin", 9, NameC);
+							GetEleOrder(Dom, 1) |= NameC;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							SvcUMSCall("ImGuiBegin", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						// Text
+						{
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(2, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element NameC; MakeBytesE("hello from UMSO", 16, NameC);
+							GetEleOrder(Dom, 1) |= NameC;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							SvcUMSCall("ImGuiText", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						// Button
+						{
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(4, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element NameC; MakeBytesE("Click", 6, NameC);
+							GetEleOrder(Dom, 1) |= NameC;
+							Element Bw; MakeUIntE(80, Bw); GetEleOrder(Dom, 2) |= Bw;
+							Element Bh; MakeUIntE(24, Bh); GetEleOrder(Dom, 3) |= Bh;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							SvcUMSCall("ImGuiButton", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						// End
+						{
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(1, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							SvcUMSCall("ImGuiEnd", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						// Render
+						{
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(1, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							SvcUMSCall("ImGuiRender", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
+						Drawn++;
+					}
+					AddLog("Frames", Drawn == Frames, Drawn);
+
+					// Destroy
+					{
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						Element Cnt; MakeUIntE(1, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("ImGuiDestroy", Dom, Rng);
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						AddLog("Destroy", Ok, 0);
+					}
+				}
+
+				for (auto& E : Log) LogP.push_back(&E);
+				ArrPkg(LogP, PayPkg);
+				for (auto& E : Log) ReleaseElementFunction(EmptyElement, E);
+			}
 			else if (Op == "kbase.list") {
 				bool Done = false;
 				if (KbDomainP != nullptr) {

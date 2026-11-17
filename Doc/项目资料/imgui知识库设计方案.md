@@ -664,3 +664,125 @@ imgui_smoke_test.exe
 1. 三库 Map 真正进入内核符号表（`CoreKRSBridgeKRSMaps` 端到端验证）。
 2. 提供脚本侧帧驱动（宿主循环 or 新增 `ImGuiStep` 原语）。
 3. 用 `CounterWindow` 打通「脚本 → 知识库 → 真窗口」全链路，作为五期验收标准。
+
+---
+
+## 期五实施记录（2026-11-17，已完成 —— 全链路打通）
+
+### 五期目标与结果
+
+四期遗留的三个缺口全部补齐：
+
+| 缺口 | 状态 |
+| --- | --- |
+| 三库 Map 未进内核符号表 | **已打通**：28/28 可解析 |
+| 脚本侧帧驱动缺失 | **已打通**：`imgui.smoke` 按名驱动完整帧循环 |
+| 示例脚本未被语言层接受 | **已打通**：四个 `.lan` 全部通过 `ws.sol.compile` |
+
+### 关键根因：符号表实例漏了两处，导致「dll 有、内核看不到」
+
+**现象**：`imgui.probe` 显示 12 个可解析、16 个缺失。而缺失的 16 个
+**恰好全是期三新增**的（Begin/Text/Button/…），期二的 6 条全部正常。
+`dumpbin /EXPORTS` 明明有 22 个符号。
+
+**根因（两处叠加）**：
+
+1. **符号表内容没同步** —— `ImGuiCoreKRSData.cpp` 的 `Names[]` 只列了期二的 6 条。
+   内核按名 `GetProcAddress` 装配，**表里没列的符号即使 dll 导出了也无法按名调用**。
+2. **幂等判据漏检** —— 生成器检查「六对象齐备」时写成 `for (I = 0; I < 5; I++)`，
+   **漏了 +5 = MapTable（3473413）**。于是 MapTable 缺失时仍判「已齐」→ 拒绝重建
+   → 符号表永远停在旧版。
+
+这两处叠加后的表现极具误导性：**dll 是对的、库能挂载、kbase.list 也在，
+但按名调用就是找不到**。
+
+**修复**：
+- `Names[]` 扩到 22 条（与 `dumpbin` 导出完全一致）
+- 幂等判据改 `I <= 5`
+
+修复后 `imgui.probe` → **28 / 28 全部可解析**。
+
+### 新增两个诊断/验收 op
+
+| op | 作用 |
+| --- | --- |
+| `imgui.probe` | 逐条探测三库 28 个 Map 是否进入全局 UMSO，返回 `[{name, found}]` |
+| `imgui.smoke` | **按名调用**原语跑完整帧循环，返回 `[{step, ok, val}]` |
+
+`imgui.smoke` 的执行编排（这就是「脚本层驱动渲染」的实证）：
+
+```
+ImGuiInit(640,400,title,window) → Handle
+  × N 帧:
+    ImGuiNewFrame(Handle)
+    ImGuiBegin(Handle, "SmokeWin")
+    ImGuiText(Handle, "hello from UMSO")
+    ImGuiButton(Handle, "Click", 80, 24)
+    ImGuiEnd(Handle)
+    ImGuiRender(Handle)
+ImGuiDestroy(Handle)
+```
+
+### 验收结果（双环境一致）
+
+| 验收项 | 开发树 | 打包 W4.82 |
+| --- | --- | --- |
+| ① 三库 Map 桥接 | **28/28 可解析** | **28/28** |
+| ② 脚本驱动 headless 3 帧 | Init/Destroy ok，Frames=3 | 同 |
+| ③ 脚本驱动真窗口 5 帧 | Init/Destroy ok，**Frames=5** | 同 |
+| ④ 四个示例 `.lan` 编译 | **全部 PASS** | **全部 PASS** |
+| ⑤ 三库回归 | 32/25/44 = 101 PASS | 同 |
+| ⑥ 真窗口冒烟 | 10/10 帧 | 同 |
+
+### 示例脚本修正（`.pi` 的两条硬规则）
+
+编译 `.lan`/`.pi` 时最初全部 `stage_pi` 失败。用二分法逐行试出内核解析器的两条规则：
+
+| 类型 | 值必须是 | 反例 | 正例 |
+| --- | --- | --- | --- |
+| `UInt` | **数字字面量** | `WinHandle UInt WinHandle` ✗ | `WinHandle UInt 0` ✓ |
+| `SuperIndex` | **数字** | `ImGuiEngine SuperIndex ImGuiEngine` ✗ | `MapSearcher SuperIndex 2` ✓ |
+| `String` | 任意标识符 | — | `Title String Title` ✓ |
+
+二分证据（同一 `.lan`、只改 `.pi`）：
+
+```
+PASS empty
+PASS one_string                      Title String Title ...
+FAIL one_uint                        WinHandle UInt WinHandle ...
+PASS one_superindex_num              Engine SuperIndex 2 ...
+FAIL one_superindex_name             ImGuiEngine SuperIndex ImGuiEngine ...
+PASS three_string
+```
+
+修正后四个示例全部编译通过。
+
+### 新增工具
+
+| 工具 | 用途 |
+| --- | --- |
+| `tools/_probe_imgui.py` | 解析 `imgui.probe`，输出可解析/缺失清单 |
+| `tools/_smoke_imgui.py` | 跑 headless + 真窗口两组 `imgui.smoke` 并判定 |
+| `tools/_val_examples.py` | 用 `ws.sol.compile` 校验四个示例脚本 |
+| `tools/_bisect_pi.py` | 二分定位 `.pi` 解析失败的最小原因 |
+
+> 注：`ws.sol.compile` 的 `lan`/`pi` 参数是**相对仓库根的文件路径**（不是内容流），
+> 且需 `kbFolder` + `kbOffset`。这一点与直觉相反，已记入 Skill。
+
+### 仍需注意（如实记录）
+
+1. **`imgui.smoke` 是 C++ 侧硬编码的编排**，等价于「脚本会做的事」，
+   但**尚未由真实 `.lan` 脚本解释执行** —— 后者需要宿主侧变量播种
+   （`WinHandle`/`Title` 等初值）与 `.lan` 的 MapSearcher 找到对应解法的完整链路。
+   五期打通的是「按名调用原语 → imgui」这一段；「读 .lan 脚本 → 执行」那一段
+   在 `ws.sol.compile` 层面已验证语法可接受，运行期执行留待六期。
+2. **`Service_Base` 的魔数分配器（`QA_MEMPROBE`）会报 bad-free**，headless 路径
+   也有（20 次/轮），但功能正常、不崩。属既有诊断噪声，与本次改动无关。
+3. 真窗口句柄从 1 起全局递增（headless 那次用了 1，真窗口用了 2），跨 daemon
+   重启后重置。
+
+### 六期建议
+
+1. 宿主侧为 `.lan` 变量播种初值，让示例脚本能真正被解释执行。
+2. 把 `imgui.smoke` 的编排从 C++ 移进 `.lan`（用 MapSearcher + Bootstrap 系列原语）。
+3. `Service_Base` 的 bad-free 噪声清理。

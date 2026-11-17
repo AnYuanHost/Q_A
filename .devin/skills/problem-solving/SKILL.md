@@ -1762,3 +1762,93 @@ node <校验脚本>   # .lan 块数/节点行数÷4/状态名；.pi 变量全被
   文档里已如实标注，不要误当成「已跑通」。
 - 零 imgui 依赖的 Widget/Theme 两库，其类型靠长度推断（4B→UInt、8B→Double、
   其余→String），无法区分 UInt/Int/Bool。需要精确类型时必须在指令块里显式带类型码。
+
+## 案例：dll 明明导出了符号，内核按名调用却找不到（期七十七-五期，2026-11-17）
+
+### 症状
+
+`ImGuiCore_Base.dll` 用 `dumpbin /EXPORTS` 确认有 22 个未修饰符号，
+库也成功挂载（`kbase.list` 可见、`mounted=true`），但新增诊断 op
+`imgui.probe` 逐条探测全局 UMSO 时：**12 个可解析、16 个缺失**，
+且缺失的 16 个**恰好全是最新一批新增的**，老的一批全部正常。
+
+### 定位手法
+
+1. **先分清「三个不同的可见性」**，这是本类问题的核心：
+   - dll 导出（`dumpbin /EXPORTS` 能列）—— 编译器层面
+   - 知识库登记（`kbase.list` 能列、`mounted=true`）—— 挂载层面
+   - **按名可调用（UMSO 里能 Select 到）** —— 桥接层面
+   
+   三者任一断了，表现都是「看起来装好了但调不动」。
+   诊断必须落到第三层：写一个 op 用 `SelectUniversalMapSearcherOrderFunction`
+   按名查 UMSO，返回 `{name, found}`。
+
+2. **「新增的那批全缺失、老的都正常」是决定性线索** —— 说明符号表实例
+   没被更新，而不是 dll 或登记链的问题。
+
+3. **查符号表内容**：`Names[]` 数组（生成器里）是否与 dll 实际导出**完全一致**。
+   本项目 `ImGuiCoreKRSData.cpp` 的 `Names[]` 只列了期二的 6 条，
+   期三新增的 16 条从没加进去。
+
+### 根因（两处叠加，缺一不成）
+
+1. **符号表内容没同步**：内核按名 `GetProcAddress` 装配，
+   **表里没列的符号即使 dll 导出了也无法按名调用**。
+2. **幂等判据漏检**：生成器检查「六个基础对象齐备」时写成
+   `for (unsigned int I = 0; I < 5; I++)` —— **漏了 +5 = MapTable**。
+   于是 MapTable 缺失时仍判「已齐」→ 直接 return true → 拒绝重建 →
+   符号表永远停在旧版本。
+
+两处叠加的表现极具误导性：**dll 是对的、库能挂载、kbase.list 也在，
+但按名调用就是找不到**。只修任何一处都不够。
+
+### 修复
+
+```cpp
+// 1) 符号表补齐（与 dumpbin 导出一一对应）
+const char* Names[] = { "ImGuiCoreVersion", /* ... 共 22 条 ... */ };
+
+// 2) 幂等判据覆盖全部六个对象（+0..+5，含 MapTable +5）
+for (unsigned int I = 0; I <= 5; I++) { ... }
+```
+
+修复后 `imgui.probe` → **28/28 全部可解析**。
+
+### 验证配方
+
+```bash
+# ① 桥接层：28 个符号逐个可解析
+python tools/_probe_imgui.py       # names=28 founds=28  可解析 28 / 缺失 0
+
+# ② 调用层：按名调用原语跑完整帧循环（headless + 真窗口）
+python tools/_smoke_imgui.py       # 总判定: PASS
+
+# ③ 语言层：示例脚本能被内核解析
+python tools/_val_examples.py      # 四个 .lan 全 PASS
+```
+
+### 附带：`ws.sol.compile` 的参数语义与直觉相反
+
+- `lan` / `pi` 传的是**相对仓库根的文件路径**，**不是脚本内容流**；
+- 还需 `kbFolder` + `kbOffset` 指定归档目标。
+
+先按「传内容」试会得到 `stage_lan` + 两侧节点数全 0，极易误判成「脚本语法错」。
+**判据：拿一个已知能用的既有脚本（如 AssistEcho）一起测，它也失败就说明是参数错不是脚本错。**
+
+### 附带：`.pi` 的两条硬规则（二分实证）
+
+| 类型 | 值必须是 | 反例 | 正例 |
+| --- | --- | --- | --- |
+| `UInt` | 数字字面量 | `WinHandle UInt WinHandle` ✗ | `WinHandle UInt 0` ✓ |
+| `SuperIndex` | 数字 | `ImGuiEngine SuperIndex ImGuiEngine` ✗ | `MapSearcher SuperIndex 2` ✓ |
+| `String` | 任意标识符 | — | `Title String Title` ✓ |
+
+二分手法：固定 `.lan` 不动，只逐行加 `.pi`，观察 `stage_pi` 何时出现。
+
+### 残留与风险
+
+- 五期打通的是「按名调用原语 → imgui」这一段。
+  「读 `.lan` 脚本 → 真正解释执行」仍需宿主侧变量播种，留待六期。
+  **不要因为 `imgui.smoke` 通过就认为脚本已能执行** —— 那是 C++ 侧硬编码的同构编排。
+- `Service_Base` 的魔数分配器（`QA_MEMPROBE`）会报 `bad-free`，
+  headless 路径也有（约 20 次/轮），功能正常不崩，属既有诊断噪声。

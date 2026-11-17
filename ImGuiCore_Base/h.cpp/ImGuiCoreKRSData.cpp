@@ -509,8 +509,13 @@ namespace Q_A {
 		// 判据取「最后一步的产物」（字典登记项）——它缺失则此前一切产物一律重建，
 		// 与 Constant/Workshop 生成器的幂等约定一致。
 		{
+			// 必须覆盖**全部六个**基础对象（+0..+5）。
+			// 早期写成 I < 5 漏了 +5 = MapTable（3473413），导致
+			// 「MapTable 缺失 + 字典已登记」时误判已齐、拒绝重建，
+			// 表现为：dll 明明导出了新原语，imgui.probe 里却 found=0
+			// ——因为符号表实例从来没被重写过。
 			bool LibOk = true;
-			for (unsigned int I = 0; I < 5; I++) {
+			for (unsigned int I = 0; I <= 5; I++) {
 				const std::string P = LibFolder + std::to_string(ISIOffset + I) + ".txt";
 				Element Obj;
 				if (!ReadObjectFile(P, Obj)) {
@@ -728,6 +733,10 @@ namespace Q_A {
 			Element Obj;
 			NewIntentionalityObjectFunction(EmptyElement, Obj);
 
+			// 符号表须与 DLL 实际导出的 Map **完全一致**：内核按名
+			// GetProcAddress 装配，表里没列的符号即使 dll 导出了也无法按名调用。
+			// 期三新增 16 条原语时必须同步扩这张表（漏掉的表现是
+			// imgui.probe 里对应名字 found=0，而 dll 的 dumpbin 明明有）。
 			const char* Names[] = {
 				"ImGuiCoreVersion",
 				"ImGuiInit",
@@ -735,6 +744,23 @@ namespace Q_A {
 				"ImGuiIsValid",
 				"ImGuiNewFrame",
 				"ImGuiRender",
+				// ===== 期三新增（窗口 / 控件 / 布局 / 帧统计）=====
+				"ImGuiBegin",
+				"ImGuiEnd",
+				"ImGuiSetNextSize",
+				"ImGuiText",
+				"ImGuiTextFmt",
+				"ImGuiButton",
+				"ImGuiInputText",
+				"ImGuiCheckbox",
+				"ImGuiSliderInt",
+				"ImGuiSliderFloat",
+				"ImGuiSeparator",
+				"ImGuiSameLine",
+				"ImGuiIndent",
+				"ImGuiTree",
+				"ImGuiTreePop",
+				"ImGuiFrameStats",
 			};
 			constexpr unsigned int EntryNumber = sizeof(Names) / sizeof(Names[0]);
 			constexpr unsigned int Map_Type = 2;

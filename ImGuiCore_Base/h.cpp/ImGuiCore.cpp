@@ -317,6 +317,10 @@ namespace Q_A {
 			// DisplaySize 由 Win32 后端维护，此处不可覆盖。
 			if (!ImGuiCoreBackend::PumpMessages(E->Backend)) {
 				SetError(5, "window closed by user");
+				fprintf(stderr, "[IMGUI] NewFrame: pump failed (hwnd=%p kind=%u quit=%d)\n",
+					E->Backend.Hwnd, E->Backend.Kind,
+					E->Backend.QuitRequested ? 1 : 0);
+				fflush(stderr);
 				PutBool(false, Range);
 				return true;
 			}
