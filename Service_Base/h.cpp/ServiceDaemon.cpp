@@ -3332,7 +3332,7 @@ else if (Op == "zpd.probe") {
 					"SubZpdDestroy", "SubZpdStep", "SubZpdStatus", "SubZpdIsValid",
 					// 独立性与共享通道三条：漏登记时 probe 仍会报「全 found=1」，
 					// 属假全覆盖——名单必须与 kSymbols[] 完全对齐。
-					"SubZpdListContexts", "SubZpdPrivateMap", "SubZpdShareContext",
+					"SubZpdListContexts", "SubZpdPrivateMap", "SubZpdShareContext", "SubZpdMountKRS",
 					"SubAgentVersion", "SubAgentAttachHost", "SubAgentRegister", "SubAgentUnregister",
 					"SubAgentStart", "SubAgentStop", "SubAgentPost", "SubAgentTake",
 					"SubAgentHeartbeat", "SubAgentList", "SubAgentBroadcast",
@@ -3655,7 +3655,27 @@ else if (Op == "zpd.probe") {
 									if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
 									ReleaseElementFunction(EmptyElement, Dom);
 								}
-								// ---- ListContexts 应能看到刚建的两条，且来源标记正确
+// ---- 通道 B：独立挂载（在子机 EES 上新建独立子检索器）----
+								// 通道 A 已建 1 个共享语境，这条再建 1 个独立语境。
+								// 两者来源标记必须不同：共享 origin=1，自建 origin=0，
+								// 这是「通道 A 与 B 语义真的不同」的可观测证据。
+								{
+									Element Dom, Rng, U;
+									MakeUIntE(2, U);
+									UIntNewElementOrderFunction(U, Dom);
+									ReleaseElementFunction(EmptyElement, U);
+									MakeUIntE(Handle, GetEleOrder(Dom, 0));
+									MakeUIntE(0u, GetEleOrder(Dom, 1));
+									ZeroElementFunction(EmptyElement, Rng);
+									bool Ok = SvcUMSCall("SubZpdMountKRS", Dom, Rng);
+									unsigned int Mk = (Ok && Rng.KeySpace != nullptr &&
+										Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;
+									PushLog(std::string("mountkrs:ctx=") + std::to_string(Mk) +
+										" -> " + (Mk != 0 ? "ok" : "fail"));
+									if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+									ReleaseElementFunction(EmptyElement, Dom);
+								}
+								// ---- ListContexts 应看到两条：1 共享 + 1 自建
 								{
 									Element Dom, Rng;
 									MakeDom1(Handle, Dom);
@@ -3678,7 +3698,7 @@ else if (Op == "zpd.probe") {
 									PushLog(std::string("listctx:n=") + std::to_string(N) +
 										" selfbuild=" + std::to_string(SelfBuilt) +
 										" shared=" + std::to_string(Shared) +
-										" -> " + ((N == 1 && SelfBuilt == 0 && Shared == 1) ? "ok" : "fail"));
+										" -> " + ((N == 2 && SelfBuilt == 1 && Shared == 1) ? "ok" : "fail"));
 					// 读子机 LastError\uff08Status 槽 9\uff09定位失败点
 					{
 						Element D2, R2;

@@ -883,6 +883,13 @@ namespace Q_A {
 		}
 
 
+		void MkSetErr(unsigned int Handle, unsigned int Code)
+		{
+			std::lock_guard<std::mutex> G(TableMutex());
+			SubZpdEntry* E = FindLocked(Handle);
+			if (E != nullptr) E->LastError = Code;
+		}
+
 // ===== 独立挂载知识库（通道 B）=====
 		// 在子机自己的 EES 上**新建一个独立的 SuperIndex 子检索器**，
 		// 并分配一个子机侧语境号。
@@ -914,13 +921,13 @@ namespace Q_A {
 			GetUIntElement(Range) = 0;
 
 			unsigned int Handle = HandleOf(Domain);
-			if (GetEleOrderSize(Domain) < 2) return true;
+			if (GetEleOrderSize(Domain) < 2) { MkSetErr(Handle, 31); return true; }
 			Element& DictSI = GetEleOrder(Domain, SubZpdMountKRS_Domain::SZMKD_Folder);
-			if (DictSI.KeySpace == nullptr || DictSI.Size != sizeof(unsigned int)) return true;
+			if (DictSI.KeySpace == nullptr || DictSI.Size != sizeof(unsigned int)) { MkSetErr(Handle, 32); return true; }
 
 			std::lock_guard<std::mutex> G(TableMutex());
 			SubZpdEntry* E = FindLocked(Handle);
-			if (E == nullptr || E->OwnEES.KeySpace == nullptr) return true;
+			if (E == nullptr || E->OwnEES.KeySpace == nullptr) { MkSetErr(Handle, 33); return true; }
 
 			unsigned int NewCtx = 0;
 			try {
