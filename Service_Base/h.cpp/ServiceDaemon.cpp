@@ -3330,6 +3330,9 @@ else if (Op == "zpd.probe") {
 				static const char* ZpdMaps[] = {
 					"ZeroPollingVersion", "ZeroPollingAttachHost", "SubZpdCreate", "SubZpdStart", "SubZpdStop",
 					"SubZpdDestroy", "SubZpdStep", "SubZpdStatus", "SubZpdIsValid",
+					// 独立性与共享通道三条：漏登记时 probe 仍会报「全 found=1」，
+					// 属假全覆盖——名单必须与 kSymbols[] 完全对齐。
+					"SubZpdListContexts", "SubZpdPrivateMap", "SubZpdShareContext",
 					"SubAgentVersion", "SubAgentAttachHost", "SubAgentRegister", "SubAgentUnregister",
 					"SubAgentStart", "SubAgentStop", "SubAgentPost", "SubAgentTake",
 					"SubAgentHeartbeat", "SubAgentList", "SubAgentBroadcast",
@@ -3697,7 +3700,6 @@ else if (Op == "zpd.probe") {
 								}
 
 								// ===== 4) 销毁子机 =====
-				// ===== 3) 销毁子机 =====
 				if (Handle != 0) {
 					Element Dom, Rng;
 					MakeDom1(Handle, Dom);
@@ -3708,6 +3710,38 @@ else if (Op == "zpd.probe") {
 					PushLog(std::string("destroy:") + (S ? "ok" : "fail"));
 					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
+
+					// 验收判据 7：销毁子机后宿主 UMS / EES 仍可用（不误释放视图）。
+					// 这条此前从未被测——子机若误释放了宿主的外来视图，
+					// 宿主结构就被摘掉，后续所有原语跟着失效（且往往是 AV 不是 false）。
+					if (S) {
+						bool HostAlive = true;
+						// ① 宿主 UMS 仍能按名解析（用一个必然存在的宿主原语探）
+						{
+							Element HD, HR;
+							MakeDom1(0, HD);
+							ZeroElementFunction(EmptyElement, HR);
+							HostAlive = SvcUMSCall("ZeroPollingVersion", HD, HR) &&
+								HR.KeySpace != nullptr && HR.Size > 0;
+							if (HR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, HR);
+							ReleaseElementFunction(EmptyElement, HD);
+						}
+						// ② 已销毁的句柄必须失效（不能还活着并指向已释放的引擎）
+						bool Gone = false;
+						{
+							Element HD, HR;
+							MakeDom1(Handle, HD);
+							ZeroElementFunction(EmptyElement, HR);
+							Gone = SvcUMSCall("SubZpdIsValid", HD, HR) &&
+								HR.KeySpace != nullptr && HR.Size > 0 && !GetBoolElement(HR);
+							if (HR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, HR);
+							ReleaseElementFunction(EmptyElement, HD);
+						}
+						PushLog(std::string("postdestroy:hostum=") +
+							(HostAlive ? "ok" : "fail") + " handle=" +
+							(Gone ? "gone" : "alive") + " -> " +
+							((HostAlive && Gone) ? "ok" : "fail"));
+					}
 				}
 
 				// 参数要是**类型包**，不是裸 Element：

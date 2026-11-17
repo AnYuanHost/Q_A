@@ -1125,6 +1125,29 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, D);
 			}
 
+			// ---- 验收判据 3：通用映射检索器「共有」（子机 UMapSet 指向宿主真表） ----
+			// 这条此前从未被测。它是「代码能力共享」的关键判据：
+			// 若子机 UMapSet 是自己新建的空表，Step/Start 会因按名查不到机件映射
+			// 而恒 PhaseFault——功能上会暴露，但那时已经很难归因。
+			// 直接比对两边的 KeySpace 身份（同一张表即共享，不是拷贝）。
+			{
+				SubZpdEntry* E = nullptr;
+				{
+					std::lock_guard<std::mutex> G(TableMutex());
+					E = FindLocked(Handle);
+				}
+				bool Shared = false, Bound = false;
+				if (E != nullptr && E->Engine.KeySpace != nullptr &&
+					GetEleOrderSize(E->Engine) > KRSPDZ_UMapSet) {
+					Element& UMapSet = GetEleOrder(E->Engine, KRSPDZ_UMapSet);
+					Bound = (UMapSet.KeySpace != nullptr);
+					Shared = Bound && HostUMSReady() &&
+						UMapSet.KeySpace == HostUMS().KeySpace;
+				}
+				Check("Shared UMS bound to sub-engine", Bound);
+				Check("Shared UMS is host table (not a copy)", Shared);
+			}
+
 			// ---- Start / Stop ----
 			Check("Start", SubZpdStartByHandle(Handle));
 			{
