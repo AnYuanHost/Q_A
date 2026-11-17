@@ -1065,6 +1065,33 @@ namespace Q_A {
 				if (!Cond) Fail++;
 			};
 
+			// ---- 版本探针 ----（此前无任何断言：它退化/误删都不会被发现）
+			{
+				Element R;
+				ZeroElementFunction(EmptyElement, R);
+				ZeroPollingRunVersionFunction(EmptyElement, R);
+				bool Ok = R.KeySpace != nullptr && R.Size > 0 && R.Size < 64;
+				char Buf[64] = { 0 };
+				if (Ok) memcpy_s(Buf, sizeof(Buf), R.KeySpace, R.Size);
+				Check("Version returns short non-empty string", Ok);
+				Check("Version prefix is zpd-run/", Ok && strncmp(Buf, "zpd-run/", 8) == 0);
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			}
+
+			// ---- AttachHost ----（未挂接时必须明确回 false，不能静默）
+			// 误传非两槽或空表时若静默成功，后面 Create 出来的子机会一步泵不动
+			// 且毫无线索——这条断言把「挂接失败」和「参数不对」区分开。
+			{
+				Element D, R;
+				ZeroElementFunction(EmptyElement, D);
+				ZeroElementFunction(EmptyElement, R);
+				ZeroPollingAttachHostFunction(D, R);
+				Check("AttachHost rejects empty domain",
+					R.KeySpace != nullptr && R.Size > 0 && !GetBoolElement(R));
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+			}
+
 			// ---- Create ----
 			Element CD, CR;
 			{
