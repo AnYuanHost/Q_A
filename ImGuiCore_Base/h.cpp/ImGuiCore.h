@@ -116,8 +116,27 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ImGuiTree;
 	__declspec(dllexport) extern Q_A::Map ImGuiTreePop;
 	__declspec(dllexport) extern Q_A::Map ImGuiFrameStats;
+	// 期九：输入注入（控件交互闭环）
+	__declspec(dllexport) extern Q_A::Map ImGuiInjectMouse;
+	__declspec(dllexport) extern Q_A::Map ImGuiInjectChar;
+	// ImGuiInjectClick：Domain = {句柄, X Double, Y Double}；Range = Bool。
+	// 允许非帧态调用（NewFrame 之前），用于把按下态排进队列供本帧命中。
+	__declspec(dllexport) extern Q_A::Map ImGuiInjectClick;
+	// ImGuiInjectRelease：Domain = {句柄, X Double, Y Double}；Range = Bool。
+	// 排入「松开」事件；一次完整点击 = 按下帧 + 松开帧。
+	__declspec(dllexport) extern Q_A::Map ImGuiInjectRelease;
 }
 namespace Q_A {
+	// ===== 期九新增：输入注入（控件交互闭环）=====
+	// ImGuiInjectMouse：Domain = {句柄, X Double, Y Double, Down UInt}；Range = Bool。
+	// 注入「按下」需两次调用（先 Down=1 再 Down=0）才形成一次点击。
+	bool ImGuiInjectMouseFunction(Element& Domain, Element& Range);
+	// ImGuiInjectChar：Domain = {句柄, 字符码 UInt}；Range = Bool。
+	bool ImGuiInjectCharFunction(Element& Domain, Element& Range);
+	// ImGuiInjectClick：Domain = {句柄, X Double, Y Double}；Range = Bool。
+	bool ImGuiInjectClickFunction(Element& Domain, Element& Range);
+	// ImGuiInjectRelease：Domain = {句柄, X Double, Y Double}；Range = Bool。
+	bool ImGuiInjectReleaseFunction(Element& Domain, Element& Range);
 	// ===== ImGui 核心知识库数据对象生成（生成器/测试用）=====
 	// 在 KRS\ImGuiCore_KRS\ 写 3473408-3473413 六个意向性对象文件
 	// （管理者/首页/包含信息/管理者字典/基础信息实例/映射符号表实例）

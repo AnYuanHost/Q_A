@@ -761,6 +761,11 @@ namespace Q_A {
 				"ImGuiTree",
 				"ImGuiTreePop",
 				"ImGuiFrameStats",
+				// ===== 期九新增（输入注入：控件交互闭环）=====
+				"ImGuiInjectMouse",
+				"ImGuiInjectChar",
+				"ImGuiInjectClick",
+				"ImGuiInjectRelease",
 			};
 			constexpr unsigned int EntryNumber = sizeof(Names) / sizeof(Names[0]);
 			constexpr unsigned int Map_Type = 2;

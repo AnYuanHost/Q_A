@@ -17,6 +17,8 @@ CASES = [
     # 期八新增：Checkbox / SliderInt / SliderFloat 此前没有任何端到端用例，
     # 脚本路径下这三个原语只填了 2 个参数槽，第三槽起恒取默认值。
     'WidgetsDemo',
+    # 期九：控件交互闭环（注入鼠标按下/松开，验证 Button 的 Range 真的变真）
+    'InteractDemo',
 ]
 
 

@@ -463,6 +463,16 @@ namespace Q_A {
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutBool(false, Range); return false; }
 		std::string Title = DomainString(Domain, 1);
+		// 固定窗口尺寸：不设则窗口按内容自适应，会收缩到 ~32x35，
+		// 而按钮等控件的布局矩形基于窗口内容区，落在窗口外导致
+		// HoveredWindow 命中失败（鼠标位置对、按下态对，hovered 仍为 0）。
+		// 用上下文的 DisplaySize 的一半作为默认窗口尺寸，保证控件在窗内。
+		ImGuiIO& IO = ImGui::GetIO();
+		float WW = IO.DisplaySize.x * 0.6f;
+		float WH = IO.DisplaySize.y * 0.6f;
+		if (WW < 320.0f) WW = 320.0f;
+		if (WH < 200.0f) WH = 200.0f;
+		ImGui::SetNextWindowSize(ImVec2(WW, WH), ImGuiCond_Appearing);
 		bool Visible = ImGui::Begin(Title.c_str());
 		PutBool(Visible, Range);
 		return true;
@@ -654,6 +664,84 @@ namespace Q_A {
 		return true;
 	}
 
+	// ===== 期九新增：输入注入（控件交互闭环）=====
+	// headless 路径没有真实输入事件源，控件（Button/Checkbox/Slider/InputText）
+	// 的 Range 永远只反映初值 —— 谓「调用了、参数对了，但行为无法验证」。
+	// 这两个原语直接把事件写入 ImGuiIO 的事件队列，使 Range 能真正变化。
+
+	// ImGuiInjectMouse：Domain = {句柄, X Double, Y Double, Down UInt}；Range = Bool。
+	// 坐标必须与其后控件的实际布局位置一致（imgui 按屏幕坐标做命中测试）。
+	// Down != 0 表示按下态；注入「按下」需要两次调用（先 1 后 0）才能形成一次点击。
+	bool ImGuiInjectMouseFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGuiIO& IO = ImGui::GetIO();
+		// 允许有符号：负坐标是合法的「移出窗口」位置
+		double DX = DomainDouble(Domain, 1, -1e9);
+		double DY = DomainDouble(Domain, 2, -1e9);
+		unsigned int Down = DomainUInt(Domain, 3, 0);
+		if (DX > -1e8) IO.AddMousePosEvent((float)DX, (float)DY);
+		IO.AddMouseButtonEvent(0, Down != 0);
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiInjectChar：Domain = {句柄, 字符码 UInt}；Range = Bool。
+	// 走 AddInputCharacter，用于向当前聚焦的 InputText 送字符。
+	bool ImGuiInjectCharFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		unsigned int Ch = DomainUInt(Domain, 1, 0);
+		if (Ch != 0) {
+			ImGuiIO& IO = ImGui::GetIO();
+			IO.AddInputCharacter((unsigned int)Ch);
+		}
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiInjectClick：Domain = {句柄, X Double, Y Double}；Range = Bool。
+	// 允许在 **非帧态** 调用（NewFrame 之前），把光标位置与按下态排进事件队列；
+	// NewFrame 消费后，本帧的 Button/Slider 即命中并返回真。
+	// 这是交互闭环的关键：点击判定跨帧，必须在帧开始前就把按下态准备好。
+	bool ImGuiInjectClickFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireOwned(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::SetCurrentContext(E->Ctx);
+		ImGuiIO& IO = ImGui::GetIO();
+		double DX = DomainDouble(Domain, 1, 0.0);
+		double DY = DomainDouble(Domain, 2, 0.0);
+		// 关闭事件 trickle：默认 ConfigInputTrickleEventQueue=true 会把
+		// 「移动」与「按下」拆到不同帧分派，导致单帧内永远「位置对但没按下」。
+		IO.ConfigInputTrickleEventQueue = false;
+		IO.AddMousePosEvent((float)DX, (float)DY);
+		IO.AddMouseButtonEvent(0, true);
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiInjectRelease：Domain = {句柄, X Double, Y Double}；Range = Bool。
+	// 排入「松开」事件。imgui 的点击 = 上一帧按下 + 本帧松开，
+	// 故一次完整点击需要先 InjectClick（按下）再 InjectRelease（松开），
+	// 且两者分处不同帧（中间要经过一次 NewFrame + Button 调用）。
+	bool ImGuiInjectReleaseFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireOwned(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::SetCurrentContext(E->Ctx);
+		ImGuiIO& IO = ImGui::GetIO();
+		double DX = DomainDouble(Domain, 1, -1e9);
+		double DY = DomainDouble(Domain, 2, -1e9);
+		IO.ConfigInputTrickleEventQueue = false;
+		if (DX > -1e8) IO.AddMousePosEvent((float)DX, (float)DY);
+		IO.AddMouseButtonEvent(0, false);
+		PutBool(true, Range);
+		return true;
+	}
+
 	unsigned int ImGuiCoreLastErrorCode()
 	{
 		return gLastErrorCode;
@@ -713,4 +801,13 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiTreePopFunction);
 	__declspec(dllexport) Q_A::Map ImGuiFrameStats(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiFrameStatsFunction);
+	// 期九：输入注入（Domain 同为元素序，Range 任意）
+	__declspec(dllexport) Q_A::Map ImGuiInjectMouse(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectMouseFunction);
+	__declspec(dllexport) Q_A::Map ImGuiInjectChar(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectCharFunction);
+	__declspec(dllexport) Q_A::Map ImGuiInjectClick(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectClickFunction);
+	__declspec(dllexport) Q_A::Map ImGuiInjectRelease(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectReleaseFunction);
 }

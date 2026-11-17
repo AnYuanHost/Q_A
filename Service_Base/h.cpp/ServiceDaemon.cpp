@@ -3212,6 +3212,9 @@ extern void SvcSandboxAllotBusyClear();
 					"ImGuiInputText", "ImGuiCheckbox", "ImGuiSliderInt", "ImGuiSliderFloat",
 					"ImGuiSeparator", "ImGuiSameLine", "ImGuiIndent", "ImGuiTree",
 					"ImGuiTreePop", "ImGuiFrameStats",
+					// 期九：输入注入（控件交互闭环）
+					"ImGuiInjectMouse", "ImGuiInjectChar", "ImGuiInjectClick",
+					"ImGuiInjectRelease",
 					"ImGuiWidgetVersion", "WidgetEncodeCmd", "WidgetDecodeCmd",
 					"ImGuiThemeVersion", "ThemeBuildPreset", "ThemeLookupColor",
 				};
@@ -3686,6 +3689,15 @@ else if (Op == "imgui.runscript") {
 					{ "ImGuiSetNextSize", "uuu",     "420 280" },
 					{ "ImGuiTree",        "us",      "node" },
 					{ "ImGuiTreePop",     "u",       "" },
+					// ===== 期九：输入注入（控件交互闭环）=====
+					{ "ImGuiInjectMouse", "uddu",    "-1e9 -1e9 0" },
+					{ "ImGuiInjectChar",  "uu",      "0" },
+					// 交互验证变体：先注入「光标停在按钮上并按下一帧」。
+					// imgui 的点击判定跨帧：本帧 NewFrame 时读取上一帧留下的按下态，
+					// Button 在本帧返回 true。因此注入必须在 NewFrame 之前完成，
+					// 这个原语就是「在帧开始前把待注入事件排进队列」的入口。
+					{ "ImGuiInjectClick", "udd",     "-1e9 -1e9 0" },
+					{ "ImGuiInjectRelease", "udd",   "-1e9 -1e9 0" },
 				};
 				const PrimSig* SigOf = nullptr;
 				{
@@ -3737,6 +3749,7 @@ else if (Op == "imgui.runscript") {
 				// 构造 Domain：严格按签名的类型逐槽填充。
 				bool StepOk = false;
 				bool Opened = false;
+				bool RangeTrue = false;
 				try {
 					Element Dom; ZeroElementFunction(EmptyElement, Dom);
 					Element Cnt; MakeUIntE((unsigned int)SlotCount, Cnt);
@@ -3827,6 +3840,15 @@ else if (Op == "imgui.runscript") {
 							Opened = GetUIntElement(Rng) != 0;
 						}
 					}
+					// 期九：把控件的返回态写进步骤的 val，否则「点击是否成立」
+					// 在脚本层面完全不可见（只能看到 ok=1 即调用成功）。
+					// 约定：val 的 bit0 = 本次点击/勾选态为真；控件原语保留 val=Handle。
+					if (Rng.KeySpace != nullptr) {
+						bool Rv = false;
+						if (Rng.Size == sizeof(bool)) Rv = *(bool*)Rng.KeySpace;
+						else if (Rng.Size == sizeof(unsigned int)) Rv = GetUIntElement(Rng) != 0;
+						if (Rv) RangeTrue = true;
+					}
 					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
 					// Dom 的 KeySpace 就是 Element 数组的原址映射
 					// （GetEleOrder = ((Element*)KeySpace)[Index]），所以
@@ -3841,7 +3863,9 @@ else if (Op == "imgui.runscript") {
 				}
 				catch (...) { StepOk = false; }
 				if (M == "ImGuiTree") TreeOpened = Opened;
-				AddStep(M, StepOk, Handle);
+				// val 低 16 位保留原语义（句柄），bit30 表示「本次控件返回真」
+				// —— 交互闭环的可观测点：点击/勾选是否真的成立。
+				AddStep(M, StepOk, Handle | (RangeTrue ? 0x40000000u : 0u));
 				}
 
 				fflush(stderr);
