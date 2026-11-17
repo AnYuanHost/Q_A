@@ -2624,3 +2624,103 @@ grep -c bad-free x64/Release/daemon_err.log   # 期望 0
   （建议从 `ServiceDaemonMain` 的请求/响应 Element 生命周期入手）。
 - runscript 自身仍有每轮 +643 的净增长（其中既有引擎缓存，也可能含我未发现的漏点）。
   在框架层泄漏修掉之前，无法把这两部分干净分离。
+
+---
+
+## 期九·收尾（2026-11-17）：框架层泄漏的定位顺序与「深释放」的正确写法
+
+### 定位顺序（这个顺序很关键，颠倒了会白费很多力气）
+
+1. **先按 op 拆**：`tools/svc_leak_by_op.py` 分别量 `ping` / `kbase.list`。
+   结果 `ping 108/轮`、`kbase.list 8996/轮` —— 立刻知道是两个不同来源，
+   不是同一个 bug。若只看总数会以为是一个大问题。
+2. **再在分支内按阶段打点**：`ping.enter → after.make → after.pack →
+   after.release → pre.respond → after.relNx → after.tail`。
+   得到 `SvcRespond +18`、`下一轮读请求 +15`。
+3. **最后做「空闲对照」**：完全不发请求等 6 秒，实测 **+27**。
+   这一步排除了「剩余增长是请求泄漏」的误判 —— 后台线程本来就在分配。
+
+### 根因：`ReleaseElementFunction` 不递归
+
+```cpp
+bool ReleaseElementFunction(Element& Domain, Element& Range)
+{
+    if (Range.Size != 0 && Range.KeySpace != nullptr) delete[] Range.KeySpace;
+    Range.Size = 0; Range.KeySpace = nullptr;
+}
+```
+
+它只删**外层数组**。而 `Pack` / `ServicePackFunction` / `DecodeInto`
+产出的都是嵌套序（`CopyElementFunction` 深拷贝，每个槽各持一段独立
+`new[]`）。一次响应根 = `{类型, Order[4]}`，Order 每项又是序偶，
+十几个元素全被漏掉 —— 与节点数无关，是**固定每轮十几个**。
+
+### 深释放的两个必经点
+
+**① 递归判据必须双重**，只用 `Size % sizeof(Element) == 0` 会崩：
+
+```cpp
+if (E.Size % sizeof(Element) == 0) {          // 形状像序
+    for (每个槽) {
+        if (子指针 && MemProbeLiveQuery(子指针)) // 且确实属于本分配器
+            ReleaseOrderDeep(子);
+        else Zero(子);                        // 视图/字节流里的假指针，跳过
+    }
+}
+ReleaseElementFunction(EmptyElement, E);       // 外层照常释放
+```
+
+**实测教训**：只判形状就递归，会把「16 字节的字节流」当成 1 个 Element
+读，取出垃圾指针去 `free` → **直接段错误**。`MemProbeLiveQuery` 这一条
+守卫是必须的，不是可选的保险。
+
+**② `|=` 浅拷贝 + 先 Zero 后 Release = 静默泄漏**：
+
+```cpp
+// 错：Zero 已把 NameC 的 KeySpace 置空，后面 Release 变成空操作
+GetEleOrder(FDomain, 1) |= NameC;   // 槽与 NameC 共享同一指针
+...
+ZeroElementFunction(GetEleOrder(FDomain, 1));
+ZeroElementFunction(EmptyElement, NameC);
+ReleaseElementFunction(EmptyElement, NameC);   // ← 漏了这块内存
+
+// 对：释放槽，不再碰 NameC
+ReleaseElementFunction(EmptyElement, GetEleOrder(FDomain, 1));
+ReleaseElementFunction(EmptyElement, FDomain);
+ZeroElementFunction(EmptyElement, NameC);
+```
+
+**判据**：凡 `|=` 之后既 `Zero` 了槽又 `Release` 了源，必有一块漏掉。
+这个模式在 `SvcField` 里存在了很久，靠量化和逐个函数核对才抓到。
+
+### 效果与边界（如实）
+
+| op | 修复前 | 修复后 |
+|---|---|---|
+| `service.ping` | 108/轮 | **36/轮**（-67%） |
+| `kbase.list` | 8996/轮 | **4532/轮**（-50%） |
+
+**没有归零，是如实结果**。剩余部分含后台线程的持续分配：
+完全不发请求、空闲 6 秒也 +27，说明这部分与请求处理无关，属轮询/
+看门狗的既有分配，不在本轮范围。
+
+### 验证配方
+
+```bash
+python tools/svc_leak_by_op.py 3        # 按 op 量净增长
+python tools/imgui_runscript_check.py   # 八脚本全 PASS
+python tools/imgui_interact_check.py    # 交互三项 PASS
+grep -c bad-free x64/Release/daemon_err.log   # 期望 0
+```
+
+**改释放逻辑后必须同时看三件事**：功能是否仍 PASS、bad-free 是否仍为 0、
+净增长是否下降。只盯着其中一项会漏掉「从泄漏变成崩溃」或反过来。
+
+### 残留与风险
+
+- 深释放依赖 `MemProbeLiveQuery`。若将来关闭魔数分配器（`QA_MEMPROBE=0`），
+  该函数恒返回 0，深释放会退化成「只放外层 + 槽置空」= 回到浅释放状态。
+  这不是回归（不会崩），但泄漏会回来。要长期解决应改成显式的
+  「哪些槽持有所有权」标记，而不是靠分配器反查。
+- `kbase.list` 的 4532/轮未拆开，可能仍含引擎侧（`ServiceKBaseListFunction`）
+  的分配。要继续压，下一步应在这个函数内按阶段打点。
