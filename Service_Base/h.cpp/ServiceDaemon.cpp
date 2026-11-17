@@ -52,6 +52,18 @@ namespace {
 		GetBoolElement(Out) = V;
 	}
 
+	// 4 字节 Int 元素：原语侧 DomainInt 要求 Size == sizeof(int)，
+	// 且按有符号读取（SliderInt 的当前/最小/最大值可能为负）。
+	void MakeIntE(int V, Element& Out)
+	{
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = sizeof(int);
+		ResizeElementFunction(U, Out);
+		*(int*)Out.KeySpace = V;
+		ReleaseElementFunction(EmptyElement, U);
+	}
+
 	// 8 字节 Double 元素：原语的 DomainDouble 会校验 Size == sizeof(double)，
 	// 用 UInt（4 字节）绑定会被判为缺失并返回默认值——参数看似传了却没生效。
 	void MakeDoubleE(double V, Element& Out)
@@ -3642,351 +3654,194 @@ else if (Op == "imgui.runscript") {
 				};
 				for (const ScriptNode& Node : MapSeq) {
 					const std::string& M = Node.Map;
-					// ===== 期八·渐进迁移第 1 步：零参数原语走通用路径 =====
-					// 只覆盖「参数行仅含句柄占位符」的原语；其余仍走下方 switch 回退。
-					// 风险最低的切入点：不涉及类型绑定，纯状态推进。
-					static const char* kNoArg[] = {
-						"ImGuiNewFrame", "ImGuiRender", "ImGuiEnd",
-						"ImGuiDestroy", "ImGuiSeparator", "ImGuiTreePop",
-					};
-					bool TryNoArg = false;
-					for (const char* NA : kNoArg) if (M == NA) { TryNoArg = true; break; }
-					if (TryNoArg) {
-						if (M == "ImGuiTreePop" && !TreeOpened) {
-							AddStep(M + " (not-opened, skipped)", true, 0);
+				// ===== 期九：签名表驱动绑定 =====
+				// 期八是「每个原语一份手写绑定」，同类错误会逐个重复（Double 按 UInt
+				// 绑、参数槽不足等）。此处改为一张显式签名表 + 单一绑定器：
+				//   u = UInt(4B)  i = Int(4B)  b = Bool(4B)  d = Double(8B)  s = String
+				// 严格对齐原语侧 Domain* 的校验规则（见 ImGuiCore.cpp）：
+				//   DomainUInt / DomainInt / DomainBool 都要求 Size == 4
+				//   DomainDouble 要求 Size == 8
+				//   DomainString 只要求 Size != 0
+				// 类型给错时原语侧不报错、直接回落默认值 —— 静默失效，
+				// 因此绑定层必须按签名精确构造，而不是靠数值猜类型。
+				// 首个 'u' 恒为句柄槽（由 Handle 填充，不消耗脚本 token）；
+				// Init 的签名首字符是 'w'，表示「无句柄槽」，全部 token 都是真参数。
+				struct PrimSig { const char* Name; const char* Sig; const char* Defs; };
+				static const PrimSig kSigs[] = {
+					{ "ImGuiInit",        "uusu",    "640 400 Q_A ImGui Script 0" },
+					{ "ImGuiNewFrame",    "u",       "" },
+					{ "ImGuiRender",      "u",       "" },
+					{ "ImGuiDestroy",     "u",       "" },
+					{ "ImGuiBegin",       "us",      "ScriptWin" },
+					{ "ImGuiEnd",         "u",       "" },
+					{ "ImGuiText",        "us",      "text" },
+					{ "ImGuiButton",      "usuu",    "Click 80 24" },
+					{ "ImGuiInputText",   "ussu",    "ScriptInput abcdef 32" },
+					{ "ImGuiCheckbox",    "usb",     "opt 0" },
+					{ "ImGuiSliderInt",   "usiii",   "vol 0 0 100" },
+					{ "ImGuiSliderFloat", "usddd",   "mix 0.0 0.0 1.0" },
+					{ "ImGuiSeparator",   "u",       "" },
+					{ "ImGuiSameLine",    "ud",      "8.0" },
+					{ "ImGuiIndent",      "ud",      "16.0" },
+					{ "ImGuiSetNextSize", "uuu",     "420 280" },
+					{ "ImGuiTree",        "us",      "node" },
+					{ "ImGuiTreePop",     "u",       "" },
+				};
+				const PrimSig* SigOf = nullptr;
+				{
+					static const PrimSig* dummy = nullptr;
+					(void)dummy;
+					const size_t N = sizeof(kSigs) / sizeof(kSigs[0]);
+					for (size_t I = 0; I < N; I++) {
+						if (!kSigs[I].Name) continue;
+						if (std::string(kSigs[I].Name) == M.c_str()) { SigOf = &kSigs[I]; break; }
+					}
+				}
+				if (SigOf == nullptr) {
+					// 未登记签名的原语：显式记录跳过，不静默吞掉
+					AddStep(M + " (unsiged, skipped)", true, 0);
+					continue;
+				}
+				// TreePop 只能在 Tree 真的展开时调用：未展开还调会让 imgui 断言
+				// （TreeNode 返回 false 表示折叠，此时压栈未发生）。
+				if (M == "ImGuiTreePop" && !TreeOpened) {
+					AddStep(M + " (not-opened, skipped)", true, 0);
+					continue;
+				}
+				std::string Sig;
+				for (const char* C = SigOf->Sig; *C; C++) if (*C != ' ') Sig.push_back(*C);
+				// 默认值按签名逆序切分：最后一项是最后一段。
+				std::vector<std::string> Defs;
+				{
+					std::vector<std::string> Raw;
+					std::string Cur;
+					for (const char* C = SigOf->Defs; ; C++) {
+						if (*C == ' ' || *C == 0) {
+							if (!Cur.empty()) { Raw.push_back(Cur); Cur.clear(); }
+							if (*C == 0) break;
+						}
+						else Cur.push_back(*C);
+					}
+					Defs = Raw;
+				}
+				// 占位槽数 = 签名长度；'w' 不占槽（无句柄）。
+				// Init 是唯一没有句柄槽的原语：它的第 0 槽就是窗口宽（不是句柄）。
+				bool HasHandleSlot = (M != "ImGuiInit");
+				size_t SlotCount = Sig.size();
+				// 脚本 token 起点：有句柄槽时跳过首个变量 token（.lan 里的 WinHandle 占位符）
+				size_t TokBase = 0;
+				if (HasHandleSlot && !Node.Args.empty() && IsVarToken(Node.Args[0])) TokBase = 1;
+				// 默认值索引：签名中首个 'u' 是句柄槽，不消耗默认值；
+				// 其余类型按顺序对齐 Defs 的前缀（Default 列表只给真参数）。
+				size_t DefBase = 0;
+				// 构造 Domain：严格按签名的类型逐槽填充。
+				bool StepOk = false;
+				bool Opened = false;
+				try {
+					Element Dom; ZeroElementFunction(EmptyElement, Dom);
+					Element Cnt; MakeUIntE((unsigned int)SlotCount, Cnt);
+					UIntNewElementOrderFunction(Cnt, Dom);
+					ReleaseElementFunction(EmptyElement, Cnt);
+					size_t TokI = TokBase;
+					size_t DefI = DefBase;
+					for (size_t Slot = 0; Slot < SlotCount; Slot++) {
+						char Ty = Sig[Slot];
+						// 把元素移入槽。|= 是浅指针拷贝（Size/KeySpace 直接赋），槽与源共享同一块内存；
+// 而 ~Element() 会 delete[] 它。因此移入后必须立刻把源 ZeroElementFunction 掉，
+// 让源析构时不再释放 —— 所有权完全交给槽。
+						auto MoveInto = [&](Element& Src, size_t Slot2) {
+							GetEleOrder(Dom, (unsigned int)Slot2) |= Src;
+							ZeroElementFunction(EmptyElement, Src);
+						};
+						if (Ty == 'u' && Slot == 0 && HasHandleSlot) {
+							Element Hh; MakeUIntE(Handle, Hh);
+							MoveInto(Hh, Slot);
 							continue;
 						}
-						bool StepOk = false;
-						try { StepOk = (Handle != 0) && CallNoArg(M.c_str(), Handle); }
-						catch (...) { StepOk = false; }
-						AddStep(M, StepOk, Handle);
-						continue;
-					}
-					// ===== 期八·第 4 步：ImGuiTree（与 TreePop 成对） =====
-					// TreePop 已在第 1 步进 kNoArg 通用路径。Tree 与 Text 的参数形态
-					// 相同（句柄占位符 + 单字符串），唯一差异是必须把 Range 的 Bool
-					// 写回 TreeOpened —— 否则 TreePop 的展开守卫失据，imgui 会断言。
-					if (M == "ImGuiTree") {
-						size_t B = 0;
-						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) B = 1;
-						std::string Lbl = (B < Node.Args.size()) ? Node.Args[B] : std::string("node");
-						auto It2 = PiVars.find(Lbl);
-						if (It2 != PiVars.end() && It2->second.Type == "String") Lbl = It2->second.Value;
-						bool StepOk = false;
-						bool Opened = false;
-						try {
-							Element Dom; ZeroElementFunction(EmptyElement, Dom);
-							Element Cnt; MakeUIntE(2, Cnt);
-							UIntNewElementOrderFunction(Cnt, Dom);
-							ReleaseElementFunction(EmptyElement, Cnt);
-							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
-							GetEleOrder(Dom, 1) |= Lb;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall("ImGuiTree", Dom, Rng);
-							if (Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
-								Opened = GetUIntElement(Rng) != 0;
+						// 取脚本 token；缺失时回落到签名的默认值
+						std::string Tok = (TokI < Node.Args.size()) ? Node.Args[TokI] : std::string();
+						std::string Dv = (DefI < Defs.size()) ? Defs[DefI] : std::string();
+						// Init 的第 4 槽是「启用真窗口」开关，脚本不写它 ——
+						// 该槽恒取默认 0（headless），不消耗脚本 token。
+						bool TokLocked = (M == "ImGuiInit" && Slot >= 3);
+						if (!TokLocked) {
+							if (!Tok.empty()) TokI++;
+							if (Tok.empty()) Tok = Dv;
+						}
+						else {
+							Tok = Dv;
+						}
+						DefI++;
+						if (Ty == 's') {
+							std::string Val = Tok;
+							auto ItP = PiVars.find(Tok);
+							if (ItP != PiVars.end() && ItP->second.Type == "String" &&
+								!ItP->second.Value.empty()) {
+								Val = ItP->second.Value;
 							}
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-							ReleaseElementFunction(EmptyElement, Dom);
+							Element Eb;
+							MakeBytesE(Val.c_str(), (unsigned int)Val.size() + 1, Eb);
+							MoveInto(Eb, Slot);
 						}
-						catch (...) { StepOk = false; }
-						TreeOpened = Opened;
-						AddStep(M, StepOk, Handle);
-						continue;
+						else if (Ty == 'd') {
+							double Num = 0.0;
+							try { Num = std::stod(Tok); } catch (...) { Num = 0.0; }
+							Element Ed; MakeDoubleE(Num, Ed);
+							MoveInto(Ed, Slot);
+						}
+						else if (Ty == 'i') {
+							int Num = 0;
+							try { Num = std::stoi(Tok); } catch (...) { Num = 0; }
+							Element Ei; MakeIntE(Num, Ei);
+							MoveInto(Ei, Slot);
+						}
+						else if (Ty == 'b') {
+							// 注意：原语侧 DomainBool 的实际实现是
+							//   if (E.Size != sizeof(unsigned int)) return Default;
+							// 即它要求 **4 字节**（按 UInt 读），而不是 sizeof(bool)=1。
+							// 用 MakeBoolE（1 字节）会被判缺失、恒回落 false ——
+							// Checkbox 的初值因此永远不生效（既有 bug，本轮修正）。
+							// 这里按 4 字节 UInt 绑定，与 DomainBool 的校验一致。
+							unsigned int Bv2 = 0;
+							try { Bv2 = (std::stod(Tok) != 0.0) ? 1u : 0u; } catch (...) { Bv2 = 0u; }
+							Element Ebo; MakeUIntE(Bv2, Ebo);
+							MoveInto(Ebo, Slot);
+						}
+						else {
+							unsigned int Num = 0;
+							try { Num = (unsigned int)std::stoul(Tok); } catch (...) { Num = 0; }
+							Element Eu; MakeUIntE(Num, Eu);
+							MoveInto(Eu, Slot);
+						}
 					}
-					// ===== 期八·渐进迁移第 2 步（窄化）：仅 ImGuiText =====
-					// 上一版一次性迁移 Begin/Text/Tree 导致卡死，已回退。
-					// 本轮只迁 Text —— 它不触碰窗口栈，是最安全的 String 参数样本。
-					// 期八·第 3 步：并入 ImGuiBegin。它与 Text 的参数形态完全相同
-					// （句柄占位符 + 单个字符串），且其配对原语 ImGuiEnd 已在第 1 步
-					// 进入 kNoArg 通用路径 —— 成对双方都走通用路径，不再半迁移。
-					if (M == "ImGuiText" || M == "ImGuiBegin") {
-						size_t B = 0;
-						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) B = 1;
-						std::string Lbl = (B < Node.Args.size()) ? Node.Args[B] : std::string("text");
-						auto It2 = PiVars.find(Lbl);
-						if (It2 != PiVars.end() && It2->second.Type == "String") Lbl = It2->second.Value;
-						bool StepOk = false;
-						try {
-							Element Dom; ZeroElementFunction(EmptyElement, Dom);
-							Element Cnt; MakeUIntE(2, Cnt);
-							UIntNewElementOrderFunction(Cnt, Dom);
-							ReleaseElementFunction(EmptyElement, Cnt);
-							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
-							GetEleOrder(Dom, 1) |= Lb;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-							ReleaseElementFunction(EmptyElement, Dom);
+					Element Rng; ZeroElementFunction(EmptyElement, Rng);
+					StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
+					// 取回 Range 供状态回写（Init 的句柄、Tree 的展开态）
+					if (Rng.KeySpace != nullptr &&
+						Rng.Size == sizeof(unsigned int)) {
+						if (M == "ImGuiInit") {
+							Handle = GetUIntElement(Rng);
+							StepOk = StepOk && (Handle != 0);
 						}
-						catch (...) { StepOk = false; }
-						AddStep(M, StepOk, Handle);
-						continue;
+						else if (M == "ImGuiTree") {
+							Opened = GetUIntElement(Rng) != 0;
+						}
 					}
-					// ===== 期八·第 5 步：ImGuiInit 参数层（W:UInt H:UInt Title:String） =====
-					// Init 的参数行**没有句柄占位符**（"( 720 480 Title )"），与其余原语不同，
-					// 因此不能套用「跳过首个变量 token」的规则 —— 它从索引 0 起按位绑定。
-					// 配对原语 ImGuiDestroy 已在第 1 步进 kNoArg 通用路径。
-					// Title 是首个真正被消费的 String 参数：.pi 声明为 String 的取绑定值，
-					// 否则原样当字面量（此前一直硬编码为 "Q_A ImGui Script"）。
-					if (M == "ImGuiInit") {
-						std::string Title = "Q_A ImGui Script";
-						if (Node.Args.size() > 2 && !Node.Args[2].empty()) {
-							const std::string& T = Node.Args[2];
-							auto ItT = PiVars.find(T);
-							if (ItT != PiVars.end() && ItT->second.Type == "String" &&
-								!ItT->second.Value.empty()) {
-								Title = ItT->second.Value;
-							}
-							else {
-								Title = T;
-							}
-						}
-						bool StepOk = false;
-						try {
-							Element Dom; ZeroElementFunction(EmptyElement, Dom);
-							Element Cnt; MakeUIntE(4, Cnt);
-							UIntNewElementOrderFunction(Cnt, Dom);
-							ReleaseElementFunction(EmptyElement, Cnt);
-							Element W, H, TC, Ff;
-							MakeUIntE(ArgUInt(Node.Args, 0, 640), W); GetEleOrder(Dom, 0) |= W;
-							MakeUIntE(ArgUInt(Node.Args, 1, 400), H); GetEleOrder(Dom, 1) |= H;
-							Element TB; MakeBytesE(Title.c_str(), (unsigned int)Title.size() + 1, TB);
-							GetEleOrder(Dom, 2) |= TB;
-							MakeUIntE(0, Ff); GetEleOrder(Dom, 3) |= Ff;	// headless
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall("ImGuiInit", Dom, Rng);
-							if (StepOk && Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
-								Handle = GetUIntElement(Rng);
-							}
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-							ReleaseElementFunction(EmptyElement, Dom);
-						}
-						catch (...) { StepOk = false; }
-						AddStep(M, Handle != 0, Handle);
-						continue;
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					// Dom 的 KeySpace 就是 Element 数组的原址映射
+					// （GetEleOrder = ((Element*)KeySpace)[Index]），所以
+					// ReleaseElementFunction(Dom) 只会 delete[] 数组本身，
+					// **不会调用各槽的析构** —— 槽里的内存必须逐槽显式释放，
+					// 否则全部泄漏（MoveInto 已把源清空，所有权在槽上）。
+					for (size_t Slot3 = 0; Slot3 < SlotCount; Slot3++) {
+						Element& Es = GetEleOrder(Dom, (unsigned int)Slot3);
+						if (Es.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Es);
 					}
-					// ===== 期八·第 7 步：ImGuiButton（标签:String 宽:UInt 高:UInt） =====
-					// 此前标签恒 "Click"、尺寸恒 80x24；脚本给的是
-					// AddOne 80 24 / Submit 80 24 / ItemOne 200 22 / BtnLeft 90 24，
-					// 尺寸与标签都与硬编码不同，可作真绑定的证据。
-					// Button 不改变窗口栈（无配对原语），属叶级，可独立迁移。
-					else if (M == "ImGuiButton") {
-						size_t P = 0;
-						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
-						std::string Lbl = (P < Node.Args.size()) ? Node.Args[P] : std::string("Click");
-						auto ItB = PiVars.find(Lbl);
-						if (ItB != PiVars.end() && ItB->second.Type == "String" &&
-							!ItB->second.Value.empty()) {
-							Lbl = ItB->second.Value;
-						}
-						bool StepOk = false;
-						try {
-							Element Dom; ZeroElementFunction(EmptyElement, Dom);
-							Element Cnt; MakeUIntE(4, Cnt);
-							UIntNewElementOrderFunction(Cnt, Dom);
-							ReleaseElementFunction(EmptyElement, Cnt);
-							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
-							GetEleOrder(Dom, 1) |= Lb;
-							Element Bw; MakeUIntE(ArgUInt(Node.Args, P + 1, 80), Bw);
-							GetEleOrder(Dom, 2) |= Bw;
-							Element Bh; MakeUIntE(ArgUInt(Node.Args, P + 2, 24), Bh);
-							GetEleOrder(Dom, 3) |= Bh;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall("ImGuiButton", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-							ReleaseElementFunction(EmptyElement, Dom);
-						}
-						catch (...) { StepOk = false; }
-						AddStep(M, StepOk, Handle);
-					}
-					// ===== 期八·第 8 步：ImGuiInputText（标签:String 初值:String 上限:UInt） =====
-					// 参数行 ( WinHandle NameLabel DefaultName 64 )：句柄占位符后接
-					// 两个 String 与一个 UInt。此前三个参数全部硬编码。
-					// 上限 UInt 必须取真实数字：绑定为 0 会让 imgui 内部越界（历史崩溃源）。
-					else if (M == "ImGuiInputText") {
-						size_t P = 0;
-						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
-						auto BindStr = [&](size_t I, const char* Def) -> std::string {
-							if (I >= Node.Args.size() || Node.Args[I].empty()) return Def;
-							auto It3 = PiVars.find(Node.Args[I]);
-							if (It3 != PiVars.end() && It3->second.Type == "String" &&
-								!It3->second.Value.empty()) {
-								return It3->second.Value;
-							}
-							return Node.Args[I];
-						};
-						std::string Lbl = BindStr(P, "ScriptInput");
-						std::string Init2 = BindStr(P + 1, "abcdef");
-						unsigned int CapN = ArgUInt(Node.Args, P + 2, 32);
-						if (CapN == 0) CapN = 32;
-						bool StepOk = false;
-						try {
-							Element Dom; ZeroElementFunction(EmptyElement, Dom);
-							Element Cnt; MakeUIntE(4, Cnt);
-							UIntNewElementOrderFunction(Cnt, Dom);
-							ReleaseElementFunction(EmptyElement, Cnt);
-							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
-							GetEleOrder(Dom, 1) |= Lb;
-							Element Iv; MakeBytesE(Init2.c_str(), (unsigned int)Init2.size() + 1, Iv);
-							GetEleOrder(Dom, 2) |= Iv;
-							Element Cp; MakeUIntE(CapN, Cp); GetEleOrder(Dom, 3) |= Cp;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall("ImGuiInputText", Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-							ReleaseElementFunction(EmptyElement, Dom);
-						}
-						catch (...) { StepOk = false; }
-						if (StepOk) AddStep(M, true, Handle);
-						else AddStep(M + " (call-failed)", false, 0);
-					}
-					// ===== 期八·第 9 步：Checkbox(Bool) / SliderInt(Int×3) / SliderFloat(Double×3) =====
-					// 三者此前只填了 2 个槽，第三槽起全部缺失 —— 原语侧 Domain* 取默认值：
-					//   Checkbox    取 Domain(2) 作初值，缺失恒 false
-					//   SliderInt   取 Domain(2..4) = 当前/最小/最大，缺失恒 0/0/100
-					//   SliderFloat 同上，缺失恒 0.0/0.0/1.0
-					// 参数行形态 ( WinHandle Label cur [lo hi] )，数值个数按原语而定。
-					else if (M == "ImGuiCheckbox" || M == "ImGuiSliderInt" ||
-						M == "ImGuiSliderFloat") {
-						size_t P = 0;
-						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
-						std::string Lbl = (P < Node.Args.size()) ? Node.Args[P] : std::string("opt");
-						auto ItS = PiVars.find(Lbl);
-						if (ItS != PiVars.end() && ItS->second.Type == "String" &&
-							!ItS->second.Value.empty()) {
-							Lbl = ItS->second.Value;
-						}
-						auto ArgD = [&](size_t I, double D) -> double {
-							if (I >= Node.Args.size() || Node.Args[I].empty()) return D;
-							try { return std::stod(Node.Args[I]); } catch (...) { return D; }
-						};
-						bool IsChk = (M == "ImGuiCheckbox");
-						bool IsInt = (M == "ImGuiSliderInt");
-						unsigned int NArg = IsChk ? 3u : 5u;
-						bool StepOk = false;
-						try {
-							Element Dom; ZeroElementFunction(EmptyElement, Dom);
-							Element Cnt; MakeUIntE(NArg, Cnt);
-							UIntNewElementOrderFunction(Cnt, Dom);
-							ReleaseElementFunction(EmptyElement, Cnt);
-							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
-							GetEleOrder(Dom, 1) |= Lb;
-							if (IsChk) {
-								Element Cv; MakeBoolE(ArgD(P + 1, 0.0) != 0.0, Cv);
-								GetEleOrder(Dom, 2) |= Cv;
-							}
-							else if (IsInt) {
-								Element Cv; MakeUIntE((unsigned int)ArgD(P + 1, 0.0), Cv);
-								GetEleOrder(Dom, 2) |= Cv;
-								Element Lo; MakeUIntE((unsigned int)ArgD(P + 2, 0.0), Lo);
-								GetEleOrder(Dom, 3) |= Lo;
-								Element Hi; MakeUIntE((unsigned int)ArgD(P + 3, 100.0), Hi);
-								GetEleOrder(Dom, 4) |= Hi;
-							}
-							else {
-								Element Cv; MakeDoubleE(ArgD(P + 1, 0.0), Cv);
-								GetEleOrder(Dom, 2) |= Cv;
-								Element Lo; MakeDoubleE(ArgD(P + 2, 0.0), Lo);
-								GetEleOrder(Dom, 3) |= Lo;
-								Element Hi; MakeDoubleE(ArgD(P + 3, 1.0), Hi);
-								GetEleOrder(Dom, 4) |= Hi;
-							}
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-							ReleaseElementFunction(EmptyElement, Dom);
-						}
-						catch (...) { StepOk = false; }
-						AddStep(M, StepOk, Handle);
-					}
-					// ===== 期八·第 6 步：SetNextSize(UInt) / SameLine·Indent(Double) =====
-					// 参数形态：句柄占位符 + 1（SameLine/Indent）或 2（SetNextSize）个数值。
-					// 此前全部硬编码（SetNextSize 恒 420x280、SameLine/Indent 恒 8），
-					// 脚本参数从未被消费；LayoutDemo 给 480x320 / 8 / 16，可与默认值区分。
-					// **类型必须区分**：原语的 DomainDouble 校验 Size == sizeof(double)，
-					// 用 UInt(4B) 绑 SameLine/Indent 会被判缺失并回落到默认值 —— 参数
-					// 看似传了实际没生效（这是本轮修掉的一个隐性错误）。
-					else if (M == "ImGuiSetNextSize" || M == "ImGuiSameLine" || M == "ImGuiIndent") {
-						bool IsSize = (M == "ImGuiSetNextSize");
-						unsigned int NArg = IsSize ? 3u : 2u;
-						double DefA = IsSize ? 420.0 : 8.0;
-						double DefB = 280.0;
-						bool StepOk = false;
-						// 参数行首 token 是句柄占位符，真实参数从索引 1 起
-						size_t P = 0;
-						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
-						auto ArgNum = [&](size_t I, double D) -> double {
-							if (I >= Node.Args.size() || Node.Args[I].empty()) return D;
-							try { return std::stod(Node.Args[I]); } catch (...) { return D; }
-						};
-						try {
-							Element Dom; ZeroElementFunction(EmptyElement, Dom);
-							Element Cnt; MakeUIntE(NArg, Cnt);
-							UIntNewElementOrderFunction(Cnt, Dom);
-							ReleaseElementFunction(EmptyElement, Cnt);
-							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element A;
-							if (IsSize) MakeUIntE((unsigned int)ArgNum(P, DefA), A);
-							else MakeDoubleE(ArgNum(P, DefA), A);
-							GetEleOrder(Dom, 1) |= A;
-							if (IsSize) {
-								Element Bv; MakeUIntE((unsigned int)ArgNum(P + 1, DefB), Bv);
-								GetEleOrder(Dom, 2) |= Bv;
-							}
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
-							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-							ReleaseElementFunction(EmptyElement, Dom);
-						}
-						catch (...) { StepOk = false; }
-						AddStep(M, StepOk, Handle);
-						continue;
-					}
-					else if (M == "ImGuiTree" || M == "ImGuiTreePop") {
-						// TreePop 只有在 Tree 真的展开时才允许调用
-						if (M == "ImGuiTreePop" && !TreeOpened) {
-							AddStep(M + " (not-opened, skipped)", true, 0);
-							continue;
-						}
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						unsigned int NArg = (M == "ImGuiTree") ? 2u : 1u;
-						Element Cnt; MakeUIntE(NArg, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						bool NeedPop = false;
-						if (M == "ImGuiTree") {
-							Element Lb; MakeBytesE("Node", 5, Lb);
-							GetEleOrder(Dom, 1) |= Lb;
-						}
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
-						bool StepOk = false;
-						try {
-							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
-							// Tree 返回 false 表示未展开，此时**不能**调 TreePop
-							// （imgui 会断言）。由 Range 的 Bool 判断。
-							if (M == "ImGuiTree" && Rng.KeySpace != nullptr &&
-								Rng.Size == sizeof(unsigned int)) {
-								NeedPop = GetUIntElement(Rng) != 0;
-							}
-						}
-						catch (...) { StepOk = false; }
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
-						if (M == "ImGuiTree") {
-							TreeOpened = NeedPop;      // 记录是否真的展开了
-						}
-						AddStep(M, StepOk, Handle);
-					}
-					else {
-						// 未知/暂不支持的原语：记录跳过（不静默吞掉）
-						AddStep(M + " (skipped)", true, 0);
-					}
+					ReleaseElementFunction(EmptyElement, Dom);
+				}
+				catch (...) { StepOk = false; }
+				if (M == "ImGuiTree") TreeOpened = Opened;
+				AddStep(M, StepOk, Handle);
 				}
 
 				fflush(stderr);
