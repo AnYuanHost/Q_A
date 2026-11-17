@@ -83,6 +83,43 @@ namespace {
 		ReleaseElementFunction(EmptyElement, U);
 	}
 
+	// 递归释放序（深释放）。
+	// ReleaseElementFunction 只 delete[] 外层 KeySpace，**不递归进各槽** ——
+	// 而 Pack/ObjPkg 产出的是嵌套序（ServicePackFunction 用 CopyElementFunction
+	// 做深拷贝，内部槽各自持有独立内存）。只放外层会把内层全部漏掉：
+	// 一次 ping 响应就是 pack(pack(...)) 的多层结构，每层漏若干。
+	//
+	// 安全性来自两道守卫，缺一不可：
+	//   1) Size % sizeof(Element) == 0 → 形状像序，才考虑递归；
+	//   2) 每个子指针必须**在活跃表里**才递归释放。
+	// 第 2 条是关键：字节流（如 16 字节的字符串）也可能满足第 1 条，
+	// 若直接当序去读，会把字节当 Element 结构体、取出野指针去 free。
+	// 活跃表保证只处理真正由 new[] 发出且尚未释放的指针 ——
+	// 引擎写入的视图、以及字节流里的假指针都不在表内，一律跳过；
+	// 但外层那一份本身仍会被正常 Release，不会因此漏掉。
+	void ReleaseOrderDeep(Element& E)
+	{
+		if (E.KeySpace == nullptr || E.Size == 0) {
+			E.Size = 0;
+			E.KeySpace = nullptr;
+			return;
+		}
+		if (E.Size % sizeof(Element) == 0) {
+			const size_t N = E.Size / sizeof(Element);
+			for (size_t I = 0; I < N; I++) {
+				Element& Child = GetEleOrder(E, (unsigned int)I);
+				if (Child.KeySpace != nullptr && MemProbeLiveQuery(Child.KeySpace)) {
+					ReleaseOrderDeep(Child);
+				}
+				else {
+					// 视图 / 已释放 / 字节流里的假指针：只清空引用，不动内存
+					ZeroElementFunction(EmptyElement, Child);
+				}
+			}
+		}
+		ReleaseElementFunction(EmptyElement, E);
+	}
+
 	void MakeBytesE(const char* Data, unsigned int Size, Element& Out)
 	{
 		Element U;
@@ -516,9 +553,12 @@ namespace {
 		GetEleOrder(FDomain, 1) |= NameC;
 		ServiceFieldFunction(FDomain, Out);
 		ZeroElementFunction(EmptyElement, GetEleOrder(FDomain, 0));
-		ZeroElementFunction(EmptyElement, GetEleOrder(FDomain, 1));
+		// Slot 1 aliases NameC buffer (|= is a shallow copy). Zeroing the slot
+		// and then releasing NameC made that release a no-op and leaked it.
+		// Free the slot and leave NameC zeroed instead.
+		ReleaseElementFunction(EmptyElement, GetEleOrder(FDomain, 1));
 		ReleaseElementFunction(EmptyElement, FDomain);
-		ReleaseElementFunction(EmptyElement, NameC);
+		ZeroElementFunction(EmptyElement, NameC);
 	}
 
 	void SvcRespond(Element& DirC, Element& Req, bool Ok, Element& PayPkg, const char* Err)
@@ -3101,7 +3141,9 @@ extern void SvcSandboxAllotBusyClear();
 					fflush(stderr);
 				}
 			}
-				ReleaseElementFunction(EmptyElement, NxRange);
+				// NxRange holds the decoded request package in slot 1, which itself
+			// owns nested buffers -> shallow release leaks them every round.
+			ReleaseOrderDeep(NxRange);
 				continue;
 			}
 			HostStall = 0;
@@ -6607,11 +6649,13 @@ else if (Op == "imgui.runscript") {
 			}
 
 		SvcRespond(DirC, Req, Ok, PayPkg, Err);
-			std::cout << "served op=" << Op << " (total " << Served << ")\n";
-			ReleaseElementFunction(EmptyElement, PayPkg);
-			ReleaseElementFunction(EmptyElement, OpOut);
-			ReleaseElementFunction(EmptyElement, NxRange);
-			SvcHeapProbe(Op.c_str());
+		std::cout << "served op=" << Op << " (total " << Served << ")" << "\n";
+		// Deep release: PayPkg / OpOut / NxRange are nested orders produced by
+		// Pack and request decoding; a shallow release leaks every inner buffer.
+		ReleaseOrderDeep(PayPkg);
+		ReleaseOrderDeep(OpOut);
+		ReleaseOrderDeep(NxRange);
+		SvcHeapProbe(Op.c_str());
 		}
 		ReleaseElementFunction(EmptyElement, FilterC);
 		ReleaseElementFunction(EmptyElement, DirC);

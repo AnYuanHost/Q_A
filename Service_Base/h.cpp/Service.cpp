@@ -19,6 +19,7 @@
 #include<map>
 #include<unordered_set>
 
+extern "C" int MemProbeLiveQuery(void* P);
 namespace Q_A {
 	namespace {
 	constexpr unsigned int SvcRouteFlagWrite = 1;
@@ -102,6 +103,38 @@ namespace Q_A {
 			}
 			return GetEleOrderSize(Content);
 		}
+
+// Deep release: ReleaseElementFunction only frees the outer KeySpace and does
+// NOT recurse into slots. A typed package holds one independent new[] buffer
+// per slot, so a shallow release leaks all inner buffers (that is exactly the
+// per-response leak: root {tag, Order[4]} plus one pair per Order item).
+// Recursion rule: only treat it as an order when Size is a multiple of
+// sizeof(Element); otherwise release it as a plain byte stream.
+void ReleaseOrderDeep(Element& E)
+{
+	if (E.KeySpace == nullptr || E.Size == 0) {
+		E.Size = 0;
+		E.KeySpace = nullptr;
+		return;
+	}
+	if (E.Size % sizeof(Element) == 0) {
+		const unsigned int N = E.Size / sizeof(Element);
+		for (unsigned int I = 0; I < N; I++) {
+			Element& C = GetEleOrder(E, I);
+			// Guard: recurse only into pointers this allocator really handed out.
+			// A byte stream can also be a multiple of sizeof(Element); reading it
+			// as an Element array would take garbage as a pointer and crash.
+			if (C.KeySpace != nullptr && MemProbeLiveQuery(C.KeySpace)) {
+				ReleaseOrderDeep(C);
+			}
+			else {
+				C.Size = 0;
+				C.KeySpace = nullptr;
+			}
+		}
+	}
+	ReleaseElementFunction(EmptyElement, E);
+}
 
 		// 类型包深拷贝（内容按类型递归——Order 子项视为类型包）。
 		void CopyTypedPackage(Element& Src, Element& Dst)
@@ -507,10 +540,12 @@ namespace Q_A {
 				if (ClaimRequestFileFiltered(Path, Package, AllowedOps)) {
 					GetBoolElement(GetEleOrder(Range, 0)) = true;
 					GetEleOrder(Range, 1) &= Package;
+					// Package was moved into Range by &= (ownership transferred),
+					// so it must NOT be released here; the other branch does it.
 					std::string PathCopy = Path;
 					MakeBytes(PathCopy.c_str(), (unsigned int)PathCopy.size() + 1,
 						GetEleOrder(Range, 2));
-		return true;
+					return true;
 				}
 				ReleaseElementFunction(EmptyElement, Package);
 			}
@@ -581,7 +616,7 @@ namespace Q_A {
 		V = FileVersion;
 		Bytes.append((char*)&V, (char*)&V + 4);
 		EncodeInto(Root, Bytes);
-		ReleaseElementFunction(EmptyElement, Root);
+		ReleaseOrderDeep(Root);
 
 		std::string RspDir = Dir + "\\responses";
 		CreateDirectoryA(Dir.c_str(), nullptr);
