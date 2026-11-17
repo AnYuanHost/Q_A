@@ -3820,25 +3820,39 @@ else if (Op == "imgui.runscript") {
 						ReleaseElementFunction(EmptyElement, Dom);
 						AddStep(M, Ok, Handle);
 					}
+					// ===== 期八·第 7 步：ImGuiButton（标签:String 宽:UInt 高:UInt） =====
+					// 此前标签恒 "Click"、尺寸恒 80x24；脚本给的是
+					// AddOne 80 24 / Submit 80 24 / ItemOne 200 22 / BtnLeft 90 24，
+					// 尺寸与标签都与硬编码不同，可作真绑定的证据。
+					// Button 不改变窗口栈（无配对原语），属叶级，可独立迁移。
 					else if (M == "ImGuiButton") {
-						// Begin 与 End 之间必须有完整控件调用；缺 Button 不影响栈，
-						// 但缺 End 会让 ImGui::Render() 断言/抛异常 —— 故 End 已并入
-						// 上面的 CallNoArg 组。
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						Element Cnt; MakeUIntE(4, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						Element Lb; MakeBytesE("Click", 6, Lb);
-						GetEleOrder(Dom, 1) |= Lb;
-						Element Bw; MakeUIntE(80, Bw); GetEleOrder(Dom, 2) |= Bw;
-						Element Bh; MakeUIntE(24, Bh); GetEleOrder(Dom, 3) |= Bh;
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						size_t P = 0;
+						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
+						std::string Lbl = (P < Node.Args.size()) ? Node.Args[P] : std::string("Click");
+						auto ItB = PiVars.find(Lbl);
+						if (ItB != PiVars.end() && ItB->second.Type == "String" &&
+							!ItB->second.Value.empty()) {
+							Lbl = ItB->second.Value;
+						}
 						bool StepOk = false;
-						try { StepOk = SvcUMSCall("ImGuiButton", Dom, Rng); }
+						try {
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(4, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
+							GetEleOrder(Dom, 1) |= Lb;
+							Element Bw; MakeUIntE(ArgUInt(Node.Args, P + 1, 80), Bw);
+							GetEleOrder(Dom, 2) |= Bw;
+							Element Bh; MakeUIntE(ArgUInt(Node.Args, P + 2, 24), Bh);
+							GetEleOrder(Dom, 3) |= Bh;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							StepOk = SvcUMSCall("ImGuiButton", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
 						catch (...) { StepOk = false; }
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
 						AddStep(M, StepOk, Handle);
 					}
 					else if (M == "ImGuiInputText") {
