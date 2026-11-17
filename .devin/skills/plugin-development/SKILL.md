@@ -1446,3 +1446,14 @@ DLL 引入的，也不是本轮引入的。用 `git stash` 换 HEAD DLL 对照�
 **教训**：怀疑「本轮引入」之前，先做一个「ping 对照」——
 如果连 ping 都有，问题在通用响应路径；如果只有某个 op 才有，
 就锁定在那个 op 的处理器里。日志要清空再测，否则数的是历史累积。
+
+**最终交付状态（W4.94）**：`SubZpdMountKRS` 已从**代码 / 导出表 / 符号表
+三处全部移除** —— 留着一个会 AV 的入口比没有更坏（调用方无法预判）。
+`SubZpdShareContext` 单条交付并双环境验证通过。
+
+**移除一个原语要同步的三处**（漏一处就会 probe 误报 found=0）：
+1. `ZeroPollingRun.cpp` 的 `extern "C"` 导出行
+2. `ZeroPollingRun.h` 的声明
+3. `ZeroPollingRunKRSData.cpp` 的 `kSymbols[]` 清单
+移除后**必须** `rm -rf KRS/ZeroPollingRun_KRS` 再跑 `--gen-only` 重生成，
+否则 merged.txt 里仍留着旧符号名（`<SI>.txt` 被 gitignore，以 merged 为准）。
