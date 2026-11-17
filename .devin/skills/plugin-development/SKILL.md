@@ -1457,3 +1457,59 @@ DLL 引入的，也不是本轮引入的。用 `git stash` 换 HEAD DLL 对照�
 3. `ZeroPollingRunKRSData.cpp` 的 `kSymbols[]` 清单
 移除后**必须** `rm -rf KRS/ZeroPollingRun_KRS` 再跑 `--gen-only` 重生成，
 否则 merged.txt 里仍留着旧符号名（`<SI>.txt` 被 gitignore，以 merged 为准）。
+
+### 3.27 `MountKRS` 的 AV 根因已定位到 API 契约层（期七十六·六）
+
+**上一轮猜的方向是对的，但还差一层。** 逐行读内核后确认：
+
+```cpp
+// Fast_CMD/h.cpp/Dictionaries_CMD.cpp  CoreKRSMountKRS(:2727)
+static void CoreKRSMountKRS(Element& Domain, Element& ISID, Element& ContextSI)
+{
+    ApplySubEESSuperIndexFunction(...);
+    ...
+    GetEleOrder(ParaOrder, 1) |= ISID;                       // ← 传的是 ISID
+    SystemLoginIntentionalitySuperIndexDictionariesFunction(ParaOrder, ...);
+}
+```
+
+而 `SystemLoginIntentionalitySuperIndexDictionariesFunction`
+（`Intentionality_Manager.cpp:2574`）第一件事就是：
+
+```cpp
+Element& LoginOrder = GetEleOrder(GetEleOrder(Domain, 1), ISID_Order);
+```
+
+即**把 `Domain[1]` 当完整的 ISID 结构**，直接取它的内部槽 `ISID_Order`。
+所以：
+
+| 传入 | 结果 |
+| --- | --- |
+| 裸超索引（3 字节流） | `GetEleOrder(3字节, 1)` → 越界 → AV(`addr=0xFFFF...FFFF`) |
+| 完整 ISID 结构 | 正常 |
+
+**内核那侧 `ISID` 是怎么来的**（`CoreKRSResolveKRSFile:2642`）：
+读库字典对象 → 取 `CannedData` 槽 → `InformationToIntentionalitySuperIndexDictionariesFunction`
+解码成 ISID。所以调用方**从不传超索引，传的是解码后的结构**。
+
+### 3.27.1 本轮按此对齐后：AV 消失，但换成**挂死**
+
+按上述结论重写 `SubZpdMountKRS`：Domain 改收**库字典对象 SI**，
+本库自己 `Read → CannedData → 解码 ISID → 建语境登录`。
+编译通过、独立 exe 自检 12 项 PASS，但 daemon 里
+**请求已认领、无响应、连 `service.ping` 都不回**（`RC=124` 超时），
+且 `daemon_err.log` 无 `[GV] av=` 记录 —— 是**阻塞**不是 AV。
+
+**下一步该查（未做）**：`SystemLoginIntentionalitySuperIndexDictionariesFunction`
+内部会 `NewFstreamFunction` 并按目录映射读 `<SI>.txt` 落盘文件
+（`IntentionalitySuperIndexToTxtAddress`）。子机语境不在
+`LoginKRSFolderDictionaries` 的目录映射登记里 → 它可能阻塞在文件打开上。
+内核之所以没事，是因为 `CoreKRSMountKRS` 之前**已经调过**
+`LoginKRSFolderDictionaries`（登记整个偏移段 `[Offset, Offset+0xFFFF]`）。
+
+**结论**：`MountKRS` 不是「传对参数」就能成的单点问题，它依赖一条
+**目录映射登记前置**：
+1. `LoginKRSFolderDictionaries({起SI, 止SI, 文件夹})` 先登记该库段；
+2. 再 `SystemLogin...Dictionaries`（此时文件路径才解析得出来）。
+
+这条前置在内核里由 `CoreKRSEnsureKRSContext` 统一完成，插件侧要自己补。
