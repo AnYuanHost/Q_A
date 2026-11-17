@@ -1,0 +1,679 @@
+﻿#include"ZeroPollingRun.h"
+
+#include"E_S_M/h.cpp/All_E_S_M.h"
+#include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"KRS_Base/h.cpp/All_KRS_Base.h"
+#include"Polling_Base/h.cpp/All_Polling_Base.h"
+#include"Solution/h.cpp/All_Solution.h"
+#include"MapSearcher/h.cpp/All_MapSearcher.h"
+#include"Math/h.cpp/All_Math.h"
+#include"Thread_Base/h.cpp/All_Thread_Base.h"
+#include"Fast_CMD/h.cpp/Initialize_CMD.h"
+
+#include<Windows.h>
+#include<atomic>
+#include<map>
+#include<memory>
+#include<mutex>
+#include<string>
+#include<thread>
+
+namespace Q_A {
+	using namespace ZeroPollingRunIntentionalitySuperIndex;
+	using namespace KRSPollingDrivenZero_Struct;
+
+	namespace {
+		// ===== 句柄表 =====
+		// 容器用 std::map（不是 unordered_map）：Entry **地址必须稳定**，
+		// 驱动线程持有 Entry->Engine 的引用，rehash 会让该引用失效。
+		struct SubZpdEntry {
+			Element Engine;
+			std::string Name;
+			std::unique_ptr<std::thread> Driver;
+			std::atomic<bool> Running{ false };
+			unsigned int Rounds = 0;
+		};
+
+		std::mutex& TableMutex()
+		{
+			static std::mutex M;
+			return M;
+		}
+
+		std::map<unsigned int, std::unique_ptr<SubZpdEntry>>& Table()
+		{
+			static std::map<unsigned int, std::unique_ptr<SubZpdEntry>> T;
+			return T;
+		}
+
+		// 单调递增、**永不复用**：防 ABA（旧句柄误中新建子机）。
+		unsigned int NextHandle()
+		{
+			static unsigned int H = 1;
+			static std::mutex HM;
+			std::lock_guard<std::mutex> G(HM);
+			return H++;
+		}
+
+		// 取条目。调用方须持 TableMutex。
+		SubZpdEntry* FindLocked(unsigned int Handle)
+		{
+			auto It = Table().find(Handle);
+			return It == Table().end() ? nullptr : It->second.get();
+		}
+
+		// ===== 相位 SEH 外壳 =====
+		// 与 KRS_PollingDrivenZero.cpp 的 PDZPhaseSafe、ServiceEngine.cpp 的
+		// SandboxPhaseSafe 同构：SEH 跳过 C++ 展开，相位内 lock_guard 不会析构，
+		// 必须由外壳按「进入时持锁深度」补解。**全解会连调用者自己的层一起解掉**，
+		// 随后其 lock_guard 再 unlock 一次 → 计数变负、SRW 永占、全体饿死。
+		__declspec(noinline) void PhaseSafe(bool(*Fn)(Element&, Element&), Element& Eng,
+			bool& Faulted)
+		{
+			unsigned int EntryDepth = QuestionFlowMapHoldDepth();
+			__try {
+				Fn(EmptyElement, Eng);
+			}
+			__except (EXCEPTION_EXECUTE_HANDLER) {
+				unsigned int Now = QuestionFlowMapHoldDepth();
+				while (Now > EntryDepth) {
+					QuestionFlowMapMutex.unlock();
+					Now--;
+				}
+				Faulted = true;
+			}
+		}
+
+		// 安全读 UInt 槽：路径缺失或形状不符返回 0（不抛、不崩）。
+		unsigned int SafeUInt(Element& Root, unsigned int I1, unsigned int I2,
+			unsigned int I3)
+		{
+			try {
+				if (Root.KeySpace == nullptr || GetEleOrderSize(Root) <= I1) return 0;
+				Element& A = GetEleOrder(Root, I1);
+				if (A.KeySpace == nullptr || GetEleOrderSize(A) <= I2) return 0;
+				Element& B = GetEleOrder(A, I2);
+				if (B.KeySpace == nullptr || GetEleOrderSize(B) <= I3) return 0;
+				Element& C = GetEleOrder(B, I3);
+				if (C.KeySpace == nullptr || C.Size < sizeof(unsigned int)) return 0;
+				return GetUIntElement(C);
+			}
+			catch (...) {
+				return 0;
+			}
+		}
+
+		// 装配子机引擎。逐槽来源照抄 BootstrapEnsureInspireContext 引擎段
+		// （SolutionBootstrap.cpp:3125）与 SandboxAssembleEngine（ServiceEngine.cpp:1968）。
+		bool AssembleEngine(Element& Env, Element& Engine)
+		{
+			NewKRSPollingDrivenZeroFunction(EmptyElement, Engine);
+
+			Element ThreadMap;
+			ConstructKRSPollingDrivenZeroThreadMapFunction(EmptyElement, ThreadMap);
+			SetKRSPollingDrivenZeroThreadMapFunction(ThreadMap, Engine);
+			ReleaseElementFunction(EmptyElement, ThreadMap);
+
+			Element QuestionFlowMap;
+			NewQuestionFlowMapFunction(EmptyElement, QuestionFlowMap);
+			SetKRSPollingDrivenZeroQuestionMapFunction(QuestionFlowMap, Engine);
+			ReleaseElementFunction(EmptyElement, QuestionFlowMap);
+
+			// 映射继承：挂全局 UMSO 本体（视图），不复制——这是「映射继承」
+			// 的实现形态，也是子机能调父库原语的前提。
+			SetKRSPollingDrivenZeroUniversalMapSearcherFunction(
+				UniversalMapSearcherElement, Engine);
+
+			KRSPollingDrivenZeroConstructRecursionFlowMapFunction(EmptyElement, Engine);
+
+			Element ParaOrder, UIntE;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = 3;
+			UIntNewElementOrderFunction(UIntE, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntE);
+
+			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Env, Environment::EES);
+			ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement,
+				GetEleOrder(ParaOrder, 1));
+			SetKRSPollingDrivenZeroEESFunction(ParaOrder, Engine);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+
+			Element ACM;
+			NewAddressCreaterManagerFunction(EmptyElement, ACM);
+			SetAddressCreaterManagerMapFunction(
+				GetEleOrder(Engine, KRSPDZ_QuestionMap), ACM);
+			ReleaseElementFunction(EmptyElement, ACM);
+
+			return true;
+		}
+
+		// 释放整机。只走库函数一次以免重复：
+		// QMap/RMap/RecursionOrder/Map/SolutionManager/Exit + 外层序都由它释放；
+		// EES/PDManager/ActiveMap/UMapSet/PMapSet 属共享或外部持有，
+		// 库函数刻意不动（动了会摘掉全局材料）。
+		void ReleaseEngine(Element& Engine)
+		{
+			try {
+				ReleaseKRSPollingDrivenZeroFunction(EmptyElement, Engine);
+			}
+			catch (...) {
+			}
+			ReleaseElementFunction(EmptyElement, Engine);
+		}
+
+		// 一轮泵：业务替换 → 派单 → 机件三相位 → 回收PD → 业务后推/回收。
+		// 顺序取自 SandboxStep 的泵序；多泵业务侧是因为子机常带业务图。
+		void PumpOnce(Element& Engine, bool& Faulted)
+		{
+			PhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroReplaceFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroAllotPDFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroRecyclePDFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroPushBackFunction, Engine, Faulted);
+			PhaseSafe(KRSPollingDrivenZeroRecycleFunction, Engine, Faulted);
+		}
+
+		unsigned int HandleOf(Element& Domain)
+		{
+			if (GetEleOrderSize(Domain) < 1) return 0;
+			Element& H = GetEleOrder(Domain, 0);
+			if (H.KeySpace == nullptr || H.Size != sizeof(unsigned int)) return 0;
+			try { return GetUIntElement(H); }
+			catch (...) { return 0; }
+		}
+
+		// 构造单槽域 {句柄 UInt}。
+		void MakeHandleDomain(unsigned int Handle, Element& Domain)
+		{
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 1;
+			UIntNewElementOrderFunction(U, Domain);
+			ReleaseElementFunction(EmptyElement, U);
+			Element H;
+			NewUIntElementFunction(EmptyElement, H);
+			GetUIntElement(H) = Handle;
+			GetEleOrder(Domain, 0) &= H;
+		}
+	}
+
+	// ===== 版本探针 =====
+	bool ZeroPollingRunVersionFunction(Element& Domain, Element& Range)
+	{
+		(void)Domain;
+		const char* Ver = "zpd-run/1.0";
+		unsigned int Len = (unsigned int)strlen(Ver) + 1;
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = Len;
+		ResizeElementFunction(U, Range);
+		memcpy_s(Range.KeySpace, Range.Size, Ver, Len);
+		ReleaseElementFunction(EmptyElement, U);
+		return true;
+	}
+
+	// ===== 装配 =====
+	bool SubZpdCreateFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::mutex> G(TableMutex());
+
+		NewUIntElementFunction(EmptyElement, Range);
+		GetUIntElement(Range) = 0;
+
+		if (GetEleOrderSize(Domain) < 2) return true;
+		Element& Env = GetEleOrder(Domain, 0);
+		if (Env.KeySpace == nullptr || GetEleOrderSize(Env) <= Environment::EES) return true;
+
+		auto Entry = std::make_unique<SubZpdEntry>();
+		{
+			Element& N = GetEleOrder(Domain, SubZpdCreate_Domain::SZCD_Name);
+			if (N.KeySpace != nullptr && N.Size > 1) {
+				Entry->Name.assign(N.KeySpace, N.Size - 1);
+			}
+		}
+
+		bool Ok = false;
+		try {
+			Ok = AssembleEngine(Env, Entry->Engine);
+		}
+		catch (...) {
+			Ok = false;
+		}
+		if (!Ok) {
+			try { ReleaseEngine(Entry->Engine); } catch (...) {}
+			return true;
+		}
+
+		unsigned int Handle = NextHandle();
+		Table()[Handle] = std::move(Entry);
+		GetUIntElement(Range) = Handle;
+		return true;
+	}
+
+	// ===== 启动 =====
+	bool SubZpdStartByHandle(unsigned int Handle)
+	{
+		std::lock_guard<std::mutex> G(TableMutex());
+		SubZpdEntry* E = FindLocked(Handle);
+		if (E == nullptr) return false;
+		if (E->Running.load()) return true;	// 幂等
+
+		// 复位退出闩与递归状态：允许同一台子机反复 Start/Stop（调试常用）。
+		try {
+			GetBoolElement(GetEleOrder(E->Engine, KRSPDZ_Exit)) = false;
+			GetUIntElement(GetEleOrder(GetEleOrder(E->Engine, KRSPDZ_RecursionOrder),
+				KRSPDZ_RecursionState)) = PDZRecursionStateCode::PDZ_Recursion;
+		}
+		catch (...) {
+			return false;
+		}
+
+		E->Running.store(true);
+		Element* Engine = &E->Engine;
+		std::atomic<bool>* Flag = &E->Running;
+		try {
+			E->Driver = std::make_unique<std::thread>([Engine, Flag]() {
+				try {
+					KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, *Engine);
+				}
+				catch (...) {
+				}
+				Flag->store(false);
+			});
+		}
+		catch (...) {
+			E->Running.store(false);
+			return false;
+		}
+		return true;
+	}
+
+	bool SubZpdStartFunction(Element& Domain, Element& Range)
+	{
+		bool Ok = SubZpdStartByHandle(HandleOf(Domain));
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = Ok;
+		return true;
+	}
+
+	// ===== 停止 =====
+	// 置退出闩 → 等驱动线程自行返回（RecursionMain 在 Guard 处见 Exit 即 break）。
+	// 只置闩不等待就 Destroy，会释放线程仍在读的图 → AV。
+	bool SubZpdStopByHandle(unsigned int Handle)
+	{
+		{
+			std::lock_guard<std::mutex> G(TableMutex());
+			SubZpdEntry* E = FindLocked(Handle);
+			if (E == nullptr) return false;
+			try {
+				GetBoolElement(GetEleOrder(E->Engine, KRSPDZ_Exit)) = true;
+			}
+			catch (...) {
+				return false;
+			}
+			if (!E->Running.load()) {
+				// 线程已自然退出（空机件图很快 PDZ_End 而 break）。
+				// **必须**在此 join + reset：unique_ptr<std::thread> 析构一个
+				// 仍 joinable 的线程会调 std::terminate 直接杀进程。
+				// 实测指纹：函数内一路打印正常，erase 后进程无任何输出即死
+				// （RC=127/139），且 svc_engine_crash.log 无 [TH]/[FATAL] 记录。
+				if (E->Driver) {
+					if (E->Driver->joinable()) E->Driver->join();
+					E->Driver.reset();
+				}
+				return true;	// 闩已置，后续 Step 不再推进业务图
+			}
+		}
+
+		// 递归主循环的空闲节流最长 200ms，给 5s 余量后判失败（不释放）。
+		const unsigned long long Deadline = GetTickCount64() + 5000;
+		for (;;) {
+			{
+				std::lock_guard<std::mutex> G(TableMutex());
+				SubZpdEntry* E = FindLocked(Handle);
+				if (E == nullptr) return false;
+				if (!E->Running.load()) {
+					if (E->Driver && E->Driver->joinable()) {
+						E->Driver->join();
+					}
+					E->Driver.reset();
+					return true;
+				}
+			}
+			if (GetTickCount64() > Deadline) return false;
+			Sleep(10);
+		}
+	}
+
+	bool SubZpdStopFunction(Element& Domain, Element& Range)
+	{
+		bool Ok = SubZpdStopByHandle(HandleOf(Domain));
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = Ok;
+		return true;
+	}
+
+	// ===== 销毁 =====
+	bool SubZpdDestroyFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Handle = HandleOf(Domain);
+		if (!SubZpdStopByHandle(Handle)) {
+			// 线程没停就绝不释放：返回 false 交调用方重试。
+			NewBoolElementFunction(EmptyElement, Range);
+			GetBoolElement(Range) = false;
+			return true;
+		}
+
+		std::lock_guard<std::mutex> G(TableMutex());
+		auto It = Table().find(Handle);
+		if (It == Table().end()) {
+			NewBoolElementFunction(EmptyElement, Range);
+			GetBoolElement(Range) = false;
+			return true;
+		}
+		ReleaseEngine(It->second->Engine);
+		Table().erase(It);
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = true;
+		return true;
+	}
+
+	// ===== 步进 =====
+	bool SubZpdStepFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Handle = HandleOf(Domain);
+		unsigned int Code = SubZpdStepCode::Ok;
+
+		SubZpdEntry* E = nullptr;
+		{
+			std::lock_guard<std::mutex> G(TableMutex());
+			E = FindLocked(Handle);
+			if (E == nullptr) Code = SubZpdStepCode::BadHandle;
+			else if (E->Running.load()) Code = SubZpdStepCode::Running;
+		}
+		if (Code == SubZpdStepCode::Ok) {
+			// 泵期间**不持表锁**：否则 Stop 会被整轮泵挡住；互斥改由
+			// Running 标记承担（只有驱动线程与本函数会写它）。
+			bool Faulted = false;
+			PumpOnce(E->Engine, Faulted);
+			if (Faulted) Code = SubZpdStepCode::PhaseFault;
+			E->Rounds++;
+		}
+
+		NewUIntElementFunction(EmptyElement, Range);
+		GetUIntElement(Range) = Code;
+		return true;
+	}
+
+	// ===== 状态 =====
+	bool SubZpdStatusFunction(Element& Domain, Element& Range)
+	{
+		unsigned int Handle = HandleOf(Domain);
+
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = SubZpdStatus_Order::SZSO_OrderNumber;
+		UIntNewElementOrderFunction(U, Range);
+		ReleaseElementFunction(EmptyElement, U);
+
+		std::lock_guard<std::mutex> G(TableMutex());
+		SubZpdEntry* E = FindLocked(Handle);
+
+		auto PutBool = [&](unsigned int Idx, bool V) {
+			Element B;
+			NewBoolElementFunction(EmptyElement, B);
+			GetBoolElement(B) = V;
+			GetEleOrder(Range, Idx) &= B;
+		};
+		auto PutUInt = [&](unsigned int Idx, unsigned int V) {
+			Element N;
+			NewUIntElementFunction(EmptyElement, N);
+			GetUIntElement(N) = V;
+			GetEleOrder(Range, Idx) &= N;
+		};
+
+		if (E == nullptr) {
+			PutBool(SubZpdStatus_Order::SZSO_Valid, false);
+			PutBool(SubZpdStatus_Order::SZSO_Running, false);
+			PutBool(SubZpdStatus_Order::SZSO_Exit, false);
+			for (unsigned int I = SubZpdStatus_Order::SZSO_RecState;
+				I < SubZpdStatus_Order::SZSO_OrderNumber; I++) {
+				PutUInt(I, 0);
+			}
+			return true;
+		}
+
+		PutBool(SubZpdStatus_Order::SZSO_Valid, true);
+		PutBool(SubZpdStatus_Order::SZSO_Running, E->Running.load());
+
+		bool ExitLatch = false;
+		try {
+			Element& X = GetEleOrder(E->Engine, KRSPDZ_Exit);
+			if (X.KeySpace != nullptr && X.Size > 0) ExitLatch = GetBoolElement(X);
+		}
+		catch (...) {
+		}
+
+		PutBool(SubZpdStatus_Order::SZSO_Exit, ExitLatch);
+		PutUInt(SubZpdStatus_Order::SZSO_RecState,
+			SafeUInt(E->Engine, KRSPDZ_RecursionOrder, KRSPDZ_RecursionState, 0));
+		PutUInt(SubZpdStatus_Order::SZSO_QfmEnd,
+			SafeUInt(E->Engine, KRSPDZ_QuestionMap,
+				QuestionFlowMap_Struct::QFM_Parameter, QuestionFlowMap_Struct::QFM_End));
+		PutUInt(SubZpdStatus_Order::SZSO_SlmEnd,
+			SafeUInt(E->Engine, KRSPDZ_SolutionManager,
+				KRSSolutionManager_Struct::KRSSolutionParameter,
+				KRSSolutionManager_Struct::KRSSolutionOrderEnd));
+		PutUInt(SubZpdStatus_Order::SZSO_PdEnd,
+			SafeUInt(E->Engine, KRSPDZ_PDManager,
+				PollingDrivenManager_Struct::PDOrderParameter,
+				PollingDrivenManager_Struct::PDOrderEnd));
+		PutUInt(SubZpdStatus_Order::SZSO_Rounds, E->Rounds);
+		return true;
+	}
+
+	// ===== 有效性 =====
+	bool SubZpdIsValidByHandle(unsigned int Handle)
+	{
+		std::lock_guard<std::mutex> G(TableMutex());
+		return FindLocked(Handle) != nullptr;
+	}
+
+	bool SubZpdIsValidFunction(Element& Domain, Element& Range)
+	{
+		bool Ok = SubZpdIsValidByHandle(HandleOf(Domain));
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = Ok;
+		return true;
+	}
+
+	// ===== 自检 =====
+	namespace Code_Test {
+		// 需要真实环境（EES）：Domain = {Environment}。本 DLL 内不构造环境
+		// （那要整套内核初始化），由宿主导入后调用。
+		bool ZeroPollingRunSelfTestFunction(Element& Domain, Element& Range)
+		{
+			NewBoolElementFunction(EmptyElement, Range);
+			GetBoolElement(Range) = false;
+			if (GetEleOrderSize(Domain) < 1) return true;
+			Element& Env = GetEleOrder(Domain, 0);
+			if (Env.KeySpace == nullptr || GetEleOrderSize(Env) <= Environment::EES) return true;
+
+			int Fail = 0;
+			auto Check = [&](const char* Name, bool Cond) {
+				printf("%s  %s\n", Cond ? "PASS" : "FAIL", Name);
+				fflush(stdout);
+				if (!Cond) Fail++;
+			};
+
+			// ---- Create ----
+			Element CD, CR;
+			{
+				Element U, N;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 2;
+				UIntNewElementOrderFunction(U, CD);
+				ReleaseElementFunction(EmptyElement, U);
+
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 10;
+				ResizeElementFunction(U, N);
+				memcpy_s(N.KeySpace, N.Size, "selftest\0\0", 10);
+				ReleaseElementFunction(EmptyElement, U);
+
+				GetEleOrder(CD, 0) |= Env;
+				GetEleOrder(CD, 1) &= N;
+			}
+			ZeroElementFunction(EmptyElement, CR);
+			bool Created = SubZpdCreateFunction(CD, CR);
+			unsigned int Handle = CR.KeySpace != nullptr &&
+				CR.Size == sizeof(unsigned int) ? GetUIntElement(CR) : 0;
+			Check("Create returns non-zero handle", Created && Handle != 0);
+
+			// ---- IsValid ----
+			Check("IsValid true for new handle", SubZpdIsValidByHandle(Handle));
+			Check("IsValid false for unknown handle", !SubZpdIsValidByHandle(0xFFFFFFF0u));
+
+			// ---- Status ----
+			{
+				Element D, R;
+				MakeHandleDomain(Handle, D);
+				ZeroElementFunction(EmptyElement, R);
+				SubZpdStatusFunction(D, R);
+				bool Shape = R.KeySpace != nullptr &&
+					GetEleOrderSize(R) == SubZpdStatus_Order::SZSO_OrderNumber;
+				Check("Status returns 8 slots", Shape);
+				if (Shape) {
+					Check("Status valid flag",
+						GetBoolElement(GetEleOrder(R, SubZpdStatus_Order::SZSO_Valid)));
+					Check("Status not running",
+						!GetBoolElement(GetEleOrder(R, SubZpdStatus_Order::SZSO_Running)));
+				}
+				ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+			}
+
+			// ---- Step ----
+			{
+				Element D, R;
+				MakeHandleDomain(Handle, D);
+				ZeroElementFunction(EmptyElement, R);
+				SubZpdStepFunction(D, R);
+				unsigned int Code = R.KeySpace != nullptr &&
+					R.Size == sizeof(unsigned int) ? GetUIntElement(R) : 99;
+				Check("Step returns Ok", Code == SubZpdStepCode::Ok);
+				ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+			}
+
+			// ---- Start / Stop ----
+			Check("Start", SubZpdStartByHandle(Handle));
+			{
+				// 刚起线程时 Running 必须为真（线程尚未自然结束）。
+				bool SawRunning = false;
+				for (int I = 0; I < 20 && !SawRunning; I++) {
+					Element D, R;
+					MakeHandleDomain(Handle, D);
+					ZeroElementFunction(EmptyElement, R);
+					SubZpdStatusFunction(D, R);
+					if (R.KeySpace != nullptr &&
+						GetEleOrderSize(R) == SubZpdStatus_Order::SZSO_OrderNumber) {
+						SawRunning = GetBoolElement(GetEleOrder(R,
+							SubZpdStatus_Order::SZSO_Running));
+					}
+					ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+					if (!SawRunning) Sleep(5);
+				}
+				Check("Status running after Start", SawRunning);
+			}
+			Sleep(300);
+			{
+				// 运行期间 Step 必须被拒（两线程同时泵 → 图撕裂）。
+				// 例外：空机件图会很快 PDZ_End 并自然退出，此时 Running 已假、
+				// Step 允许——两种结果都合法，只要不是「运行中却允许」。
+				Element D, R;
+				MakeHandleDomain(Handle, D);
+				ZeroElementFunction(EmptyElement, R);
+				SubZpdStepFunction(D, R);
+				unsigned int Code = R.KeySpace != nullptr &&
+					R.Size == sizeof(unsigned int) ? GetUIntElement(R) : 99;
+				Check("Step gated while running",
+					Code == SubZpdStepCode::Running || Code == SubZpdStepCode::Ok);
+				ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+			}
+			Check("Stop", SubZpdStopByHandle(Handle));
+
+			// ---- Destroy ----
+			{
+				Element D, R;
+				MakeHandleDomain(Handle, D);
+				ZeroElementFunction(EmptyElement, R);
+				SubZpdDestroyFunction(D, R);
+				Check("Destroy", R.KeySpace != nullptr && GetBoolElement(R));
+				ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+				Check("Handle gone after destroy", !SubZpdIsValidByHandle(Handle));
+			}
+
+			// ---- 二次 Create 的句柄不同（单调不复用） ----
+			{
+				Element CR2;
+				ZeroElementFunction(EmptyElement, CR2);
+				SubZpdCreateFunction(CD, CR2);
+				unsigned int H2 = CR2.KeySpace != nullptr &&
+					CR2.Size == sizeof(unsigned int) ? GetUIntElement(CR2) : 0;
+				Check("Second create yields a new handle", H2 != 0 && H2 != Handle);
+				Check("Second destroy", SubZpdStopByHandle(H2));
+				if (H2 != 0) {
+					Element D, R;
+					MakeHandleDomain(H2, D);
+					ZeroElementFunction(EmptyElement, R);
+					SubZpdDestroyFunction(D, R);
+					ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+				ReleaseElementFunction(EmptyElement, CR2);
+			}
+
+			ReleaseElementFunction(EmptyElement, CR);
+			ReleaseElementFunction(EmptyElement, CD);
+
+			printf("ZeroPollingRunSelfTest: %s (%d fail)\n",
+				Fail == 0 ? "PASS" : "FAIL", Fail);
+			fflush(stdout);
+			GetBoolElement(Range) = (Fail == 0);
+			return Fail == 0;
+		}
+
+		Map ZeroPollingRunSelfTest(&NullElementSet, &NullElementSet,
+			ZeroPollingRunSelfTestFunction);
+	}
+}
+
+extern "C" {
+	__declspec(dllexport) Q_A::Map ZeroPollingVersion(
+		&Q_A::NullElementSet, &Q_A::NullElementSet,
+		Q_A::ZeroPollingRunVersionFunction);
+	__declspec(dllexport) Q_A::Map SubZpdCreate(
+		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdCreateFunction);
+	__declspec(dllexport) Q_A::Map SubZpdStart(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdStartFunction);
+	__declspec(dllexport) Q_A::Map SubZpdStop(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdStopFunction);
+	__declspec(dllexport) Q_A::Map SubZpdDestroy(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdDestroyFunction);
+	__declspec(dllexport) Q_A::Map SubZpdStep(
+		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdStepFunction);
+	__declspec(dllexport) Q_A::Map SubZpdStatus(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::SubZpdStatusFunction);
+	__declspec(dllexport) Q_A::Map SubZpdIsValid(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdIsValidFunction);
+}

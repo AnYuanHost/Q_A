@@ -1,5 +1,5 @@
 ﻿#include"ZeroPolling.h"
-#include"KrsGenSupport.h"
+#include"KRSGen_Shared/h.cpp/KrsGenSupport.h"
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 

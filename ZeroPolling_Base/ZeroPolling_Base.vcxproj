@@ -144,7 +144,7 @@
     <ClInclude Include="h.cpp\All_ZeroPolling_Base.h" />
     <ClInclude Include="h.cpp\ZeroPollingIntentionalitySuperIndex.h" />
     <ClInclude Include="h.cpp\ZeroPolling.h" />
-    <ClInclude Include="h.cpp\KrsGenSupport.h" />
+    <ClInclude Include="..\KRSGen_Shared\h.cpp\KrsGenSupport.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\ZeroPollingKRSData.cpp" />

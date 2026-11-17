@@ -85,6 +85,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Q_A_Start", "Q_A_Start\Q_A_
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Constant_Base", "Constant_Base\Constant_Base.vcxproj", "{9C1A2B3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D}"
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ZeroPolling_Base", "ZeroPolling_Base\ZeroPolling_Base.vcxproj", "{E1B2C3D4-5F60-4A71-8B82-9C03AD1E2F40}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ZeroPollingRun_Base", "ZeroPollingRun_Base\ZeroPollingRun_Base.vcxproj", "{E2C3D4E5-6071-4B82-9C93-AD2E3F405162}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Service_Base", "Service_Base\Service_Base.vcxproj", "{A5E1C2B3-7D4F-4E5A-9B6C-1D2E3F4A5B6C}"
 EndProject
@@ -330,6 +331,12 @@ Global
 		{E1B2C3D4-5F60-4A71-8B82-9C03AD1E2F40}.Release|x64.ActiveCfg = Release|x64
 		{E1B2C3D4-5F60-4A71-8B82-9C03AD1E2F40}.Release|x64.Build.0 = Release|x64
 		{E1B2C3D4-5F60-4A71-8B82-9C03AD1E2F40}.Release|x86.ActiveCfg = Release|Win32
+		{E2C3D4E5-6071-4B82-9C93-AD2E3F405162}.Debug|x64.ActiveCfg = Debug|x64
+		{E2C3D4E5-6071-4B82-9C93-AD2E3F405162}.Debug|x64.Build.0 = Debug|x64
+		{E2C3D4E5-6071-4B82-9C93-AD2E3F405162}.Debug|x86.ActiveCfg = Debug|Win32
+		{E2C3D4E5-6071-4B82-9C93-AD2E3F405162}.Release|x64.ActiveCfg = Release|x64
+		{E2C3D4E5-6071-4B82-9C93-AD2E3F405162}.Release|x64.Build.0 = Release|x64
+		{E2C3D4E5-6071-4B82-9C93-AD2E3F405162}.Release|x86.ActiveCfg = Release|Win32
 		{A5E1C2B3-7D4F-4E5A-9B6C-1D2E3F4A5B6C}.Debug|x64.ActiveCfg = Debug|x64
 		{A5E1C2B3-7D4F-4E5A-9B6C-1D2E3F4A5B6C}.Debug|x64.Build.0 = Debug|x64
 		{A5E1C2B3-7D4F-4E5A-9B6C-1D2E3F4A5B6C}.Debug|x86.ActiveCfg = Debug|Win32
