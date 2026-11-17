@@ -1852,3 +1852,153 @@ python tools/_val_examples.py      # 四个 .lan 全 PASS
   **不要因为 `imgui.smoke` 通过就认为脚本已能执行** —— 那是 C++ 侧硬编码的同构编排。
 - `Service_Base` 的魔数分配器（`QA_MEMPROBE`）会报 `bad-free`，
   headless 路径也有（约 20 次/轮），功能正常不崩，属既有诊断噪声。
+
+## 案例：模板 bug 复制到多个库 → 字典项数翻倍、版本位丢失（期七十七-六期，2026-11-17）
+
+### 症状
+
+五期已修好 Core 生成器的幂等判据（`for (I = 0; I < 5; I++)` 漏检 MapTable，
+改成 `I <= 5`），桥接 28/28 正常。六期做 runscript 验收时，
+**桥接突然从 28/28 掉到 0/28**，查 `65558.txt` 发现：
+
+```
+count = 108（原本 54，正好翻倍）
+v2 = False（0x80000000 版本位丢失）
+```
+
+### 定位手法
+
+1. **「整体能力突然归零」先怀疑数据被写坏，而不是代码回归。**
+   桥接 0/28 说明内核解析不到任何符号，第一步就去看 `65558.txt` 的
+   `count` 与 v2 版本位，一眼看到 108/False。
+
+2. **项数「正好翻倍」是重复追加的指纹。** 54 → 108 而不是别的数值，
+   说明追加路径被执行了整整一轮。于是去查各库生成器的幂等判据。
+
+3. **`grep` 所有复制过该模板的库**：
+   ```bash
+   grep -n "for (unsigned int I = 0; I < 5\|I <= 5" \
+     ImGuiCore_Base/h.cpp/*KRSData.cpp \
+     ImGuiWidget_Base/h.cpp/*KRSData.cpp \
+     ImGuiTheme_Base/h.cpp/*KRSData.cpp
+   ```
+   结果：Core 是 `I <= 5`（已修），**Widget 与 Theme 仍是 `I < 5`**。
+
+### 根因
+
+Widget/Theme 的生成器是**从 Core 复制模板**得到的，五期修 Core 时
+**没有回头检查副本**，bug 一并复制。后果链：
+
+```
+MapTable(+5) 缺失
+  → 幂等判据只查 +0..+4，误判「未齐」
+  → 走追加路径，往字典再追加一轮登记项
+  → count 翻倍、v2 版本位被覆盖丢失
+  → 内核整表解析失败 → 桥接 0/28
+```
+
+### 修复
+
+```cpp
+// 三个库统一为覆盖全部六个对象
+for (unsigned int I = 0; I <= 5; I++) { ... }
+```
+
+并从 `tools/_backup/phase5/` 还原三个 KRS_Base 文件（65537/65539/65558）。
+
+### 验证
+
+```bash
+# 三个生成器都应打印 skipped，且字典 md5 不变
+cd x64/Release && ./ImGuiCore_Base.exe   # already generated and registered; skipped.
+./ImGuiWidget_Base.exe                   # 同
+./ImGuiTheme_Base.exe                    # 同
+md5sum ../../KRS/KRS_Base/65558.txt      # 跑前跑后一致
+# 断言 count=54, v2=True
+python tools/imgui_probe.py              # 可解析 28 / 缺失 0
+```
+
+### 教训（可推广）
+
+1. **修一处模板 bug 必须 `grep` 所有复制过该模板的文件。**
+   本项目的生成器是「一个库一份拷贝」而非共享函数，
+   修一处等于只修了 1/3。
+2. **「项数翻倍」「版本位丢失」是幂等判据失效的典型指纹** ——
+   判据误判 → 重复执行副作用。
+3. **改 KRS_Base 前必须先备份**（本次靠 `tools/_backup/phase5/` 五分钟内恢复）。
+
+## 案例：解析自定义脚本格式的两个陷阱（BOM 与「输出槽名冒充映射名」）
+
+### 症状
+
+`imgui.runscript` 解析 `.lan` 时，四个示例全部 `__no_nodes_parsed__`
+或调用被跳过、`ImGuiRender` 抛异常。
+
+### 两个独立根因
+
+**① UTF-8 BOM 让块计数错位**
+
+`.lan` 开头带 `EF BB BF`，首行变成 `\xEF\xBB\xBF{` 而不等于 `{`，
+块深度计数从 0 开始就错位，第二块永远进不去 → 解析出 0 节点。
+
+修法两头做：文件去掉 BOM **且**解析器容忍 BOM：
+```cpp
+if (Text.size() >= 3 && (unsigned char)Text[0] == 0xEF &&
+    (unsigned char)Text[1] == 0xBB && (unsigned char)Text[2] == 0xBF)
+    Text.erase(0, 3);
+```
+
+**② 「字母开头且无括号」不足以识别映射名**
+
+`.lan` 每个节点固定 4 行：映射名 / 参数 / 输出槽 / 状态名。
+按「字母开头且无括号」扫，会把**输出槽名**（`WinHandle`、`FrameA`）
+误当成映射名：
+
+```
+[RUNSCRIPT] step map=ImGuiInit
+[RUNSCRIPT] step map=WinHandle      ← 输出槽名被当成映射名
+[RUNSCRIPT] step map=ImGuiNewFrame
+[RUNSCRIPT] step map=WinHandle
+...
+```
+
+后果：真正该调的 `ImGuiEnd` 没调，窗口栈不平衡，
+`ImGui::Render()` 直接抛异常。
+
+**修法：按 4 行一组、只取每组第 1 行**，并排除四种状态名与纯数字行：
+```cpp
+for (size_t bi = 0; bi + 3 < Body.size(); bi += 4) {
+    const std::string& Head = Body[bi];
+    if (Head.find('(') != std::string::npos) continue;
+    if (Head == "Tractable" || Head == "Pending" ||
+        Head == "Untractable" || Head == "TraUntractable") continue;
+    if (Head[0] >= '0' && Head[0] <= '9') continue;
+    MapSeq.push_back(Head);
+}
+```
+
+实测 `body=32 maps=8` —— 与 CounterWindow 的 8 个节点精确吻合。
+
+### 验证配方
+
+```bash
+python tools/imgui_runscript_check.py
+# 期望：四个脚本 8/9/12/16 步全 PASS，总判定 PASS
+```
+
+### 附带：`Element` 的 `|=` 是移动语义，同一元素只能移动一次
+
+```cpp
+Element Cap; MakeUIntE(64, Cap);
+GetEleOrder(Pr, 1) |= Cap;    // 第一次移动，Cap 被清空
+GetEleOrder(Dom, 2) |= Cap;   // 第二次移动 —— 源已空，堆破坏型 bad-free
+```
+
+判据：daemon 在某个原语调用后崩溃、日志里出现 `bad-free`，
+而该分支内有同名元素被 `|=` 两次。
+
+### 附带：`QA_MEMPROBE=0` 不能用来隔离堆问题
+
+本项目实测：关掉魔数分配器后桥接从 28/28 掉到 **0/28** ——
+说明魔数分配器是桥接链路的必要条件，关闭它会让整个能力归零。
+**不能把它当「排除堆问题」的对照实验**，否则会得到「关闭后更糟」的误判。

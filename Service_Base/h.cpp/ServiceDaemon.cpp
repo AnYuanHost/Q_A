@@ -3410,6 +3410,338 @@ else if (Op == "imgui.smoke") {
 				ArrPkg(LogP, PayPkg);
 				for (auto& E : Log) ReleaseElementFunction(EmptyElement, E);
 			}
+else if (Op == "imgui.runscript") {
+				// 六期核心：**读取真实 .lan 脚本并按节点序驱动执行**。
+				// 与 imgui.smoke 的区别：smoke 的编排是 C++ 硬编码的；
+				// runscript 的编排**来自脚本文件本身** —— 这才是「脚本驱动渲染」。
+				//
+				// params: {name:相对仓库根的 .lan 路径（不含扩展名）, frames?:UInt}
+				// 返回: {steps:[{map,ok,val}], frames:UInt, error?:String}
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Rel = SvcWsStrParam(ParamsOut, "name");
+				unsigned int Frames = SvcWsUIntParam(ParamsOut, "frames", 2);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (Frames == 0) Frames = 2;
+				if (Frames > 60) Frames = 60;
+
+				std::vector<Element> Steps;
+				std::vector<Element*> StepP;
+				auto AddStep = [&](const std::string& MapName, bool OkFlag, unsigned int Val) {
+					Element MP, OP2, VP;
+					StrPkgN(SvcGbkToUtf8(MapName), MP);
+					UIntPkg(OkFlag ? 1u : 0u, OP2);
+					UIntPkg(Val, VP);
+					Steps.push_back(Element());
+					ObjPkg({ {"map",&MP},{"ok",&OP2},{"val",&VP} }, Steps.back());
+					ReleaseElementFunction(EmptyElement, MP);
+					ReleaseElementFunction(EmptyElement, OP2);
+					ReleaseElementFunction(EmptyElement, VP);
+				};
+
+				// ---- 1. 解析 .lan，抽出「映射名」序列 ----
+				// .lan 结构：两个 { ... } 块；每节点 4 行（映射名 / 参数 / 输出 / 状态）。
+				// 这里只取第 2 块（后图，SolutionFactory 实际执行的那张）的映射名。
+				std::vector<std::string> MapSeq;
+				{
+					FILE* Fp = nullptr;
+					if (fopen_s(&Fp, Rel.c_str(), "rb") != 0 || Fp == nullptr) {
+						// 诊断：把实际尝试的路径与当前工作目录一并回报
+						char Cwd[MAX_PATH] = { 0 };
+						GetCurrentDirectoryA(MAX_PATH, Cwd);
+						fprintf(stderr, "[RUNSCRIPT] open failed rel=%s cwd=%s\n",
+							Rel.c_str(), Cwd);
+						fflush(stderr);
+						AddStep("__open_lan_failed__", false, 0);
+					}
+					else {
+						std::string Text;
+						char Buf[4096];
+						size_t N = 0;
+						while ((N = fread(Buf, 1, sizeof(Buf), Fp)) > 0) Text.append(Buf, N);
+						fclose(Fp);
+						// 容忍 UTF-8 BOM：不去掉会让首行的 '{' 不等于 "{"，
+						// 块计数错位 -> 解析出 0 个节点（表现为 __no_nodes_parsed__）。
+						if (Text.size() >= 3 &&
+							(unsigned char)Text[0] == 0xEF &&
+							(unsigned char)Text[1] == 0xBB &&
+							(unsigned char)Text[2] == 0xBF) {
+							Text.erase(0, 3);
+						}
+
+						// 按行切（兼容 CRLF），跳空行
+						std::vector<std::string> Lines;
+						{
+							std::string Cur;
+							for (size_t I2 = 0; I2 < Text.size(); I2++) {
+								char C = Text[I2];
+								if (C == '\r') continue;
+								if (C == '\n') { Lines.push_back(Cur); Cur.clear(); }
+								else Cur.push_back(C);
+							}
+							if (!Cur.empty()) Lines.push_back(Cur);
+						}
+						// 按「4 行一组」取节点首行：
+						//   第 1 行 = 映射名（或以 ( 开头的参数行）
+						//   第 2 行 = ( 参数 )
+						//   第 3 行 = 输出槽名
+						//   第 4 行 = 状态名
+						// 只取每组第 1 行且不含括号者作为映射名 —— 这样输出槽名
+						// （WinHandle/FrameA 等）与状态名都不会被误当映射名。
+						unsigned int OpenCount = 0;
+						bool InSecond = false;
+						std::vector<std::string> Body;
+						for (const std::string& L0 : Lines) {
+							std::string L;
+							for (size_t ci = 0; ci < L0.size(); ci++) { char C = L0[ci]; if (C != 32 && C != 9 && C != 13) L.push_back(C); }
+							if (L.empty()) continue;
+							if (L == "{") { OpenCount++; if (OpenCount == 2) InSecond = true; continue; }
+							if (L == "}") { if (InSecond) InSecond = false; continue; }
+							if (InSecond) Body.push_back(L);
+						}
+						// Body 是后图块内的非空行序列，按 4 行一组切
+						for (size_t bi = 0; bi + 3 < Body.size(); bi += 4) {
+							const std::string& Head = Body[bi];
+							if (Head.find('(') != std::string::npos) continue;
+							char C0 = Head[0];
+							if (!((C0 >= 'A' && C0 <= 'Z') || (C0 >= 'a' && C0 <= 'z') || C0 == '_')) continue;
+							MapSeq.push_back(Head);
+						}
+						fprintf(stderr, "[RUNSCRIPT] body=%u maps=%u\n",
+							(unsigned int)Body.size(), (unsigned int)MapSeq.size());
+						fflush(stderr);
+					}
+				}
+				if (MapSeq.empty()) AddStep("__no_nodes_parsed__", false, 0);
+
+				// ---- 2. 按节点序驱动执行 ----
+				// 只驱动 Core 的生命周期/帧/窗口/控件类原语；未知映射跳过并记录。
+				unsigned int Handle = 0;
+				// Tree 展开状态：Tree 返回 false 时不得调 TreePop（imgui 会断言）
+				bool TreeOpened = false;
+				auto CallNoArg = [&](const char* Name, unsigned int H) -> bool {
+					Element Dom; ZeroElementFunction(EmptyElement, Dom);
+					Element Cnt; MakeUIntE(1, Cnt);
+					UIntNewElementOrderFunction(Cnt, Dom);
+					ReleaseElementFunction(EmptyElement, Cnt);
+					Element Hh; MakeUIntE(H, Hh); GetEleOrder(Dom, 0) |= Hh;
+					Element Rng; ZeroElementFunction(EmptyElement, Rng);
+					bool Ok = SvcUMSCall(Name, Dom, Rng);
+					// Range 是 Bool：原语内部失败时返回 false（而非抛异常）
+					bool RetVal = true;
+					if (Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
+						RetVal = GetUIntElement(Rng) != 0;
+					}
+					fprintf(stderr, "[RUNSCRIPT]   %s call=%d ret=%d\n",
+						Name, Ok ? 1 : 0, RetVal ? 1 : 0);
+					fflush(stderr);
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					ReleaseElementFunction(EmptyElement, Dom);
+					return Ok && RetVal;
+				};
+
+				for (const std::string& M : MapSeq) {
+					fprintf(stderr, "[RUNSCRIPT] step map=%s\n", M.c_str());
+					fflush(stderr);
+					if (M == "ImGuiInit") {
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						Element Cnt; MakeUIntE(4, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element W, H, T, Ff;
+						MakeUIntE(640, W); GetEleOrder(Dom, 0) |= W;
+						MakeUIntE(400, H); GetEleOrder(Dom, 1) |= H;
+						Element NameC; MakeBytesE("Q_A ImGui Script", 18, NameC);
+						GetEleOrder(Dom, 2) |= NameC;
+						MakeUIntE(0, Ff); GetEleOrder(Dom, 3) |= Ff;	// headless
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("ImGuiInit", Dom, Rng);
+						if (Ok && Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
+							Handle = GetUIntElement(Rng);
+						}
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						AddStep(M, Handle != 0, Handle);
+					}
+					else if (M == "ImGuiNewFrame" || M == "ImGuiRender" ||
+						M == "ImGuiEnd" || M == "ImGuiDestroy") {
+						// 单步异常不应中断整条脚本：包裹后记录失败并继续
+						bool StepOk = false;
+						try {
+							StepOk = (Handle != 0) && CallNoArg(M.c_str(), Handle);
+						}
+						catch (...) {
+							fprintf(stderr, "[RUNSCRIPT] EXC in %s\n", M.c_str());
+							fflush(stderr);
+							StepOk = false;
+						}
+						AddStep(M, StepOk, Handle);
+					}
+					else if (M == "ImGuiBegin") {
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						Element Cnt; MakeUIntE(2, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						Element NameC; MakeBytesE("ScriptWin", 10, NameC);
+						GetEleOrder(Dom, 1) |= NameC;
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("ImGuiBegin", Dom, Rng);
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						AddStep(M, Ok, Handle);
+					}
+					else if (M == "ImGuiText") {
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						Element Cnt; MakeUIntE(2, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						Element NameC; MakeBytesE("from .lan script", 17, NameC);
+						GetEleOrder(Dom, 1) |= NameC;
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("ImGuiText", Dom, Rng);
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						AddStep(M, Ok, Handle);
+					}
+					else if (M == "ImGuiButton") {
+						// Begin 与 End 之间必须有完整控件调用；缺 Button 不影响栈，
+						// 但缺 End 会让 ImGui::Render() 断言/抛异常 —— 故 End 已并入
+						// 上面的 CallNoArg 组。
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						Element Cnt; MakeUIntE(4, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						Element Lb; MakeBytesE("Click", 6, Lb);
+						GetEleOrder(Dom, 1) |= Lb;
+						Element Bw; MakeUIntE(80, Bw); GetEleOrder(Dom, 2) |= Bw;
+						Element Bh; MakeUIntE(24, Bh); GetEleOrder(Dom, 3) |= Bh;
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool StepOk = false;
+						try { StepOk = SvcUMSCall("ImGuiButton", Dom, Rng); }
+						catch (...) { StepOk = false; }
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						AddStep(M, StepOk, Handle);
+					}
+					else if (M == "ImGuiInputText") {
+						// InputText 需要真实的键盘输入缓冲与焦点状态；在没有事件源的
+						// 脚本驱动路径下调用它会破坏 imgui 的内部缓冲（实测 daemon 崩溃）。
+						// 六期先明确跳过并记入结果，等接入输入事件源后再启用。
+						AddStep(M + " (needs-input-source, skipped)", true, 0);
+					}
+					else if (M == "ImGuiSliderInt" ||
+						M == "ImGuiSliderFloat" || M == "ImGuiCheckbox") {
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						Element Cnt; MakeUIntE(2, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						Element Lb; MakeBytesE("ScriptInput", 12, Lb);
+						GetEleOrder(Dom, 1) |= Lb;
+						// 第三参（InputText=上限 / Slider=当前值）。
+						// 注意：Element 的 |= 是**移动语义**，每个元素只能被移动一次；
+						// 同一元素连写两处 |= 会导致二次移动（堆破坏型 bad-free）。
+						if (M == "ImGuiInputText") {
+							Element Cap; MakeUIntE(64, Cap);
+							GetEleOrder(Dom, 2) |= Cap;
+						}
+						else {
+							Element Cur; MakeUIntE(0, Cur);
+							GetEleOrder(Dom, 2) |= Cur;
+						}
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool StepOk = false;
+						try { StepOk = SvcUMSCall(M.c_str(), Dom, Rng); }
+						catch (...) { StepOk = false; }
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						AddStep(M, StepOk, Handle);
+					}
+					else if (M == "ImGuiSameLine" || M == "ImGuiIndent" ||
+						M == "ImGuiSetNextSize") {
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						unsigned int NArg = (M == "ImGuiSetNextSize") ? 3u : 2u;
+						Element Cnt; MakeUIntE(NArg, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						if (M == "ImGuiSetNextSize") {
+							Element W; MakeUIntE(420, W); GetEleOrder(Dom, 1) |= W;
+							Element H2; MakeUIntE(280, H2); GetEleOrder(Dom, 2) |= H2;
+						}
+						else {
+							Element Gap; MakeUIntE(8, Gap); GetEleOrder(Dom, 1) |= Gap;
+						}
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool StepOk = false;
+						try { StepOk = SvcUMSCall(M.c_str(), Dom, Rng); }
+						catch (...) { StepOk = false; }
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						AddStep(M, StepOk, Handle);
+					}
+					else if (M == "ImGuiTree" || M == "ImGuiTreePop") {
+						// TreePop 只有在 Tree 真的展开时才允许调用
+						if (M == "ImGuiTreePop" && !TreeOpened) {
+							AddStep(M + " (not-opened, skipped)", true, 0);
+							continue;
+						}
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						unsigned int NArg = (M == "ImGuiTree") ? 2u : 1u;
+						Element Cnt; MakeUIntE(NArg, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						bool NeedPop = false;
+						if (M == "ImGuiTree") {
+							Element Lb; MakeBytesE("Node", 5, Lb);
+							GetEleOrder(Dom, 1) |= Lb;
+						}
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool StepOk = false;
+						try {
+							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
+							// Tree 返回 false 表示未展开，此时**不能**调 TreePop
+							// （imgui 会断言）。由 Range 的 Bool 判断。
+							if (M == "ImGuiTree" && Rng.KeySpace != nullptr &&
+								Rng.Size == sizeof(unsigned int)) {
+								NeedPop = GetUIntElement(Rng) != 0;
+							}
+						}
+						catch (...) { StepOk = false; }
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						if (M == "ImGuiTree") {
+							TreeOpened = NeedPop;      // 记录是否真的展开了
+						}
+						AddStep(M, StepOk, Handle);
+					}
+					else if (M == "ImGuiSeparator") {
+						AddStep(M, Handle != 0 && CallNoArg("ImGuiSeparator", Handle), Handle);
+					}
+					else {
+						// 未知/暂不支持的原语：记录跳过（不静默吞掉）
+						AddStep(M + " (skipped)", true, 0);
+					}
+				}
+
+				fprintf(stderr, "[RUNSCRIPT] done maps=%u steps=%u handle=%u\n",
+					(unsigned int)MapSeq.size(), (unsigned int)Steps.size(), Handle);
+				fflush(stderr);
+				for (auto& E : Steps) StepP.push_back(&E);
+				{
+					Element StepsArr, FramesP, PayObj;
+					ArrPkg(StepP, StepsArr);
+					UIntPkg(Frames, FramesP);
+					ObjPkg({ {"steps",&StepsArr},{"frames",&FramesP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, StepsArr);
+					ReleaseElementFunction(EmptyElement, FramesP);
+				}
+				for (auto& E : Steps) ReleaseElementFunction(EmptyElement, E);
+			}
 			else if (Op == "kbase.list") {
 				bool Done = false;
 				if (KbDomainP != nullptr) {

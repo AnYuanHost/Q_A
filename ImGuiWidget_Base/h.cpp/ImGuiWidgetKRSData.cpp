@@ -510,7 +510,10 @@ namespace Q_A {
 		// 与 Constant/Workshop 生成器的幂等约定一致。
 		{
 			bool LibOk = true;
-			for (unsigned int I = 0; I < 5; I++) {
+			// 必须覆盖全部六个基础对象（+0..+5）：漏掉 +5=MapTable 会导致
+			// 「MapTable 缺失 + 字典已登记」误判已齐、拒绝重建，
+			// 进而反复走追加路径把字典写坏。
+			for (unsigned int I = 0; I <= 5; I++) {
 				const std::string P = LibFolder + std::to_string(ISIOffset + I) + ".txt";
 				Element Obj;
 				if (!ReadObjectFile(P, Obj)) {

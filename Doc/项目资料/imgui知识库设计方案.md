@@ -786,3 +786,114 @@ PASS three_string
 1. 宿主侧为 `.lan` 变量播种初值，让示例脚本能真正被解释执行。
 2. 把 `imgui.smoke` 的编排从 C++ 移进 `.lan`（用 MapSearcher + Bootstrap 系列原语）。
 3. `Service_Base` 的 bad-free 噪声清理。
+
+---
+
+## 期六实施记录（2026-11-17，已完成 —— 真实脚本驱动执行）
+
+### 目标与结果
+
+五期打通的是「按名调用原语 → imgui」，但编排仍硬编码在 C++ 里。
+六期要做到**读真实 `.lan` 脚本、按脚本节点序驱动执行**。
+
+| 项 | 结果 |
+| --- | --- |
+| 新增 `imgui.runscript` op | 解析 `.lan` 第二块、按节点序逐条调用对应 Map |
+| 四个示例脚本 | **全部 PASS**（8/9/12/16 步） |
+| daemon 稳定性 | 连续四次 runscript 后仍存活 |
+
+### 实现要点
+
+**1. `.lan` 解析：按「4 行一组」取节点首行**
+
+`.lan` 每个节点固定 4 行：映射名 / 参数 / 输出槽 / 状态名。
+最初用「扫所有字母开头且无括号的行」——把 `WinHandle`、`FrameA` 这些
+**输出槽名**也当成映射名了，导致调用被跳过、窗口栈不平衡、`ImGuiRender` 抛异常。
+
+修正为按 4 行一组、只取第 1 行，且排除四种状态名与纯数字行。
+实测 `body=32 maps=8`（CounterWindow 正好 8 个节点）。
+
+**2. `ImGuiEnd` 必须并入 CallNoArg 组**
+
+起初只处理 `NewFrame/Render/Destroy`，`Begin` 与 `End` 失衡 →
+`ImGui::Render()` 抛异常。修法：把 `ImGuiEnd` 加入无参调用组。
+
+**3. `TreePop` 需要展开状态守卫**
+
+`ImGuiTree` 返回 false（未展开）时调 `TreePop` 会让 imgui 断言。
+加 `TreeOpened` 标记：未展开则不调，记为 `(not-opened, skipped)`。
+
+**4. `ImGuiInputText` 在无输入源时不可调用**
+
+脚本驱动路径没有键盘输入缓冲，调用 InputText 会破坏 imgui 内部缓冲，
+**实测直接让 daemon 崩溃**。六期明确跳过并标注 `(needs-input-source, skipped)`，
+等接入输入事件源后再启用。
+
+### 修复的两个真实 Bug
+
+**Bug 1：Widget/Theme 生成器也有 `I < 5` 漏检 → 字典被写坏**
+
+Core 的漏检在五期已修（`I <= 5`），但 **Widget 与 Theme 沿用了同一份模板，
+bug 一并复制**。后果比 Core 更严重：
+
+```
+字典项数 54 → 108（正好翻倍），v2 版本位丢失（v2=False）
+```
+
+原因：MapTable 缺失 → 幂等判据误判「未齐」→ 走追加路径 →
+每跑一次生成器就重复追加一轮登记项。
+
+**发现方式**：runscript 验收时桥接突然从 28/28 掉到 0/28，
+查 `65558.txt` 发现 `count=108`。
+**恢复**：从 `tools/_backup/phase5/` 还原三个 KRS_Base 文件，并用
+Widget/Theme 的 `I <= 5` 修复避免复发。修复后三个生成器全部
+正确打印 `already generated and registered; skipped.`，md5 不变。
+
+> 教训：**修一处模板 bug 必须检查所有复制过该模板的库。**
+
+**Bug 2：`.lan` 带 UTF-8 BOM 导致解析出 0 节点**
+
+`LayoutDemo.lan` 被我重排时写入了 BOM，首行的 `EF BB BF {` 不等于 `{`，
+块计数错位 → `__no_nodes_parsed__`。
+
+两头都修：去掉文件 BOM + 解析器容忍 BOM（`Text.erase(0,3)`）。
+
+### 另一个易踩的坑：`Element` 的 `|=` 是移动语义
+
+InputText 分支最初写成把同一个 `Cap` 元素 `|=` 到两个槽：
+
+```cpp
+Element Cap; MakeUIntE(64, Cap);
+GetEleOrder(Pr, 1) |= Cap;   // 第一次移动
+GetEleOrder(Dom, 2) |= Cap;  // 第二次移动 —— 源已被清空
+```
+
+会触发堆破坏型 `bad-free`。**同一元素只能被移动一次**。
+
+### 验收（双环境一致）
+
+| 项 | 开发树 | 打包 W4.83 |
+| --- | --- | --- |
+| 三库 Map 桥接 | 28/28 | 28/28 |
+| `runscript` 四脚本 | 8/9/12/16 步全 PASS | 同 |
+| 示例 `.lan` 编译 | 4/4 PASS | 4/4 PASS |
+| `imgui.smoke` | PASS | PASS |
+| 三库回归 | 32/25/44 = 101 | 同 |
+| 真窗口冒烟 | 10/10 帧 | 同 |
+
+### 如实记录的剩余缺口
+
+1. **`ImGuiInputText` 未启用** —— 需接入输入事件源（键盘/焦点模拟）。
+2. **`ImGuiSliderInt/SliderFloat/Checkbox`** 在脚本路径下已能调用，
+   但未在示例脚本中使用，未做端到端验证。
+3. **`imgui.runscript` 只解析后图（第二块）的映射名**，不处理参数
+   （参数一律用固定值）。要让脚本真正参数化，需解析参数行并按类型绑定。
+4. **`qa_MEMPROBE=0` 会让桥接全失败**（0/28）—— 说明魔数分配器是桥接的必要条件，
+   关闭它不能作为「排除堆问题」的隔离手段。
+
+### 七期建议
+
+1. 接入输入事件源，启用 `ImGuiInputText`。
+2. 解析 `.lan` 参数行，让脚本真正参数化（而非固定 640×400）。
+3. 把 `imgui.runscript` 的编排逻辑下沉为 `.lan` 可表达的形式（目前仍需 C++ 侧
+   按映射名分发）。

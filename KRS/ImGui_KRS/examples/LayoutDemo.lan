@@ -11,14 +11,14 @@
 	WinHandle
 	TraUntractable
 
-	ImGuiSetNextSize
-	( WinHandle 480 320 )
-	SizeSet
-	TraUntractable
-
 	ImGuiNewFrame
 	WinHandle
 	FrameA
+	TraUntractable
+
+	ImGuiSetNextSize
+	( WinHandle 480 320 )
+	SizeSet
 	TraUntractable
 
 	ImGuiBegin
