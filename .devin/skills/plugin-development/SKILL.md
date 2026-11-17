@@ -463,6 +463,86 @@ tag `0x01` 名(GBK含NUL)、`0x02` 文件夹、`0x03` 相对地址、
 **参照实现**：`ImGuiCore_Base/h.cpp/ImGuiCoreKRSData.cpp`（期七十五·二期，
 私域 `0x350000` / 3473408，登记项 66176，Dll 六符号原语）。
 
+**零轮询机三库参照**（期七十六）：`ZeroPolling_Base`（纯概念库，无 DLL，
+`0x380000`/66191）、`ZeroPollingRun_Base`（子机生命周期，`0x390000`/66192）、
+`SubAgent_Base`（子智能体与信箱，`0x3A0000`/66193）。三库共用
+`KRSGen_Shared/h.cpp/KrsGenSupport.h`（六基础对象 + merged.txt + KRIR v2
+登记一体化），新增库直接复用它即可，别各抄一份。**带 DLL 的库务必先读 §3.22**
+（跨 DLL 全局变量陷阱），否则库能装上但原语全部不可用。
+
+### 3.22 跨 DLL 的「普通全局变量」陷阱（期七十六·零轮询机三库实证）
+
+**症状**：插件 DLL 自检全 PASS，装载进 daemon 后也「看起来正常」——库挂上了、
+对象数对了、探针 found=1，但一调用就废：
+
+| 表现 | 真实原因 |
+|---|---|
+| `SubZpdStep` 恒返回 `PhaseFault(3)`，daemon 日志毫无异常 | 相位函数按名查 `KRSPollingDrivenZero_MapSearcher`（五条机件映射名）→ 本 DLL 那份是空 Element → `GetEleOrder(空, i)` AV |
+| `SubAgentStart/Stop` 恒 false，而 Register/Post/Take 全正常 | `CallUMSByName` 用本 DLL 的 `UniversalMapSearcherElement`（空序）查表，恒找不到 |
+| 子机 Create 成功但一步都泵不动 | 子机 `KRSPDZ_UMapSet` 挂的是本 DLL 的空 UMS |
+
+**根因**：`UniversalMapSearcherElement`、`KRSPollingDrivenZero_MapSearcher`、
+`ESMLibOrder/NameOrder`、`RecursionMapSuperIndex` 等都是**普通全局变量**，
+不是进程单例。每个 DLL 各编译一份、各持一份副本；宿主进程初始化的只是它
+自己那份。插件 DLL 那份从 `LoadLibrary` 起永远是空/零。
+
+**修法（本轮已落地）**：每个插件库新增一条 **AttachHost** 原语，
+在**第一次使用前**由宿主调用：
+
+```cpp
+// 顺序要紧：初始化会重建本 DLL 的 UMS 序，宿主视图必须在其之后挂上
+bool XxxAttachHostFunction(Element& Domain, Element& Range)
+{
+    // ① 初始化本 DLL 自己的静态表
+    InitializeStaticEnvironmentElementFunction(EmptyElement, EmptyElement);
+    // ② 再把宿主的真表视图记下来（只共享 KeySpace/Size，绝不释放）
+    HostUMS().Size     = Src.Size;
+    HostUMS().KeySpace = Src.KeySpace;
+}
+```
+
+配套：`SubZpdCreate` 在 `!HostUMSReady()` 时**明确返回 0 失败**，不静默降级——
+空表的子机装配得出来却一步也泵不动，静默失败会让人以为是参数问题。
+
+**形状判据要精确（易错）**：
+
+| 结构 | 槽数 | 槽语义 |
+|---|---|---|
+| `UniversalMapSearcher` | **3** | `UMS_SuperIndex` / `UMS_Order` / `UMS_Parameter` |
+| `UniversalMapSearcherOrder`（即全局 `UniversalMapSearcherElement` 本体） | **2** | `UMSO_Order` / `UMSO_Parameter` |
+
+拿 3 槽判据去验 2 槽结构永远不过；且**不能**用「槽 0 的 KeySpace 非空」当
+「已挂载」判据——槽 0 存的是序本身，可能是合法的空序。
+
+**相位错误必须分类**（同一批踩出来的）：
+
+```cpp
+// SEH 只能捕 AV；引擎自己 throw 的 C++ 异常会穿过 __except 一路向上，
+// 到 DLL 边界时 std::terminate 杀掉整个进程（无任何日志）。
+__declspec(noinline) int PhaseSafe(Fn, Eng) {
+    __try { Fn(EmptyElement, Eng); return 0; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { /* 按进入深度补解锁 */ return 1; }
+}
+__declspec(noinline) int PhaseGuarded(Fn, Eng) {
+    try { return PhaseSafe(Fn, Eng); } catch (...) { return 2; }
+}
+```
+
+Step 返回码据此区分 `Ok(0)` / `PhaseFault(1=AV)` / `PhaseThrow(2=异常)`。
+混成一种会把「图空」和「真坏了」混为一谈——本轮最初就是靠这个分类才
+定位到「不是图的问题，是静态表没初始化」。
+
+**另一条同源坑**：`std::thread` 放在 `unique_ptr` 里，析构时若仍 `joinable()`
+会调 `std::terminate` **直接杀进程**（`RC=127/139`，函数内一路打印正常，
+`erase` 之后进程无任何输出即死，崩溃日志无记录）。凡「线程已自然退出」
+的分支也必须 `join() + reset()`，不能只 `return`。
+
+**验证配方**：
+1. DLL 内自检跑「Create→Step→Destroy」，Step 必须是 `0`；
+2. `dumpbin /exports` 与符号表实例 `CannedData` 清单**逐条比对**（漏一条即桥接不到，probe 显示 found=0）；
+3. daemon 侧 `zpd.probe` 全 found=1；
+4. 打包态再跑一遍——DLL 若漏进打包清单，**只在打包态复现**。
+
 ## 4. 常见坑
 
 - **`DEM_Order` 是平铺序不是子序集**：`DllElementManager` 条目按 `midI*DEM_OrderSize + DEM_Information/DEM_ElementCategory/DEM_Element` **平铺索引**（`CoreKRSLoadElementTable:1913` 即此约定）；写成 `GetEleOrder(Order, midI*3)` 再对槽当子序 `GetEleOrder(槽, DEM_*)` 是把名流 buffer 当 Element 数组解引用——必崩（桥接首次运行即踩此坑）。同类平铺约定：UMS `UMS_Order`（键/Map 交替）、`BootstrapScriptPMapSet`。
