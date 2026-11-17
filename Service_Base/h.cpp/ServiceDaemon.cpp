@@ -3333,6 +3333,8 @@ else if (Op == "zpd.probe") {
 					"SubAgentVersion", "SubAgentAttachHost", "SubAgentRegister", "SubAgentUnregister",
 					"SubAgentStart", "SubAgentStop", "SubAgentPost", "SubAgentTake",
 					"SubAgentHeartbeat", "SubAgentList", "SubAgentBroadcast",
+					// 常量库的 8 比特常量：验证它被 UMS 按名解析
+					"ConstantLogin8Bit", "ConstantLoginEmpty",
 				};
 				std::vector<Element> Store;
 				std::vector<Element*> Items;

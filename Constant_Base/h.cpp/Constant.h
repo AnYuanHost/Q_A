@@ -15,6 +15,8 @@ namespace Q_A {
 	bool ConstantLoginSuperIndexFunction(Element& Domain, Element& Range);
 	bool ConstantLoginBoolFunction(Element& Domain, Element& Range);
 	bool ConstantLoginEmptyFunction(Element& Domain, Element& Range);
+	// 8 比特常量：写 EES 的 8Bit 引用槽（值为 1 字节）。
+	bool ConstantLogin8BitFunction(Element& Domain, Element& Range);
 }
 extern "C" {
 	// Map 对象本体须以未修饰名导出，内核桥接按符号名 GetProcAddress 取得
@@ -24,6 +26,7 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ConstantLoginSuperIndex;
 	__declspec(dllexport) extern Q_A::Map ConstantLoginBool;
 	__declspec(dllexport) extern Q_A::Map ConstantLoginEmpty;
+	__declspec(dllexport) extern Q_A::Map ConstantLogin8Bit;
 }
 namespace Q_A {
 	// ===== 常量知识库数据对象生成（测试/生成器用）=====

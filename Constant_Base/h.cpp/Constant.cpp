@@ -101,6 +101,21 @@ namespace Q_A {
 	{
 		return ConstantLoginPut(Domain, Range, false);
 	}
+
+	// 8 比特常量：写 EES 的 8Bit 引用槽（SubEES_8Bit_Code 0..11）。
+	//
+	// 为什么不能用 UInt 版：8Bit 槽的量是**单字节**（Get8BitElement 解引用为
+	// unsigned char），而 UInt 是 4 字节。用 UInt 写进去会多写 3 个零字节，
+	// 靠后的字节被当成下一个槽的引用代码。
+	bool ConstantLogin8BitFunction(Element& Domain, Element& Range)
+	{
+		if (GetEleOrder(Domain, 2).Size != 1) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+		// 复用共享注册体：CopyElementFunction 按 Size 逐字节拷贝，
+		// 所以 1 字节的值会原样落成 1 字节。
+		return ConstantLoginPut(Domain, Range, true);
+	}
 }
 
 extern "C" {
@@ -116,4 +131,6 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::ConstantLoginBoolFunction);
 	__declspec(dllexport) Q_A::Map ConstantLoginEmpty(
 		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::ConstantLoginEmptyFunction);
+	__declspec(dllexport) Q_A::Map ConstantLogin8Bit(
+		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::ConstantLogin8BitFunction);
 }

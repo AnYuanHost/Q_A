@@ -37,3 +37,7 @@ namespace Q_A {
 		constexpr unsigned int ObjectEnd = 5;	// 458757
 	}
 }
+
+		// 8 比特常量：用于写入 EES 的 8Bit 引用槽（如 Quote_ElementEnvironmentSearcher）。
+		// 该槽的量是 SubEES_8Bit_Code（0..11），单字节，不是 UInt。
+		constexpr unsigned int MapConstantLogin8Bit = 13;	// 0x7000D
