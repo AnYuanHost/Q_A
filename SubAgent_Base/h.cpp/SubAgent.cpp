@@ -4,6 +4,7 @@
 #include"Math/h.cpp/All_Math.h"
 #include"I_O/h.cpp/All_I_O.h"
 #include"MapSearcher/h.cpp/All_MapSearcher.h"
+#include"Fast_CMD/h.cpp/All_Fast_CMD.h"
 
 #include<Windows.h>
 #include<deque>
@@ -74,14 +75,24 @@ namespace Q_A {
 		// 依赖边、没有符号耦合。此处的代价是「ZeroPollingRun 库未挂载时
 		// Start/Stop 不可用」——这正是我们想要的降级语义：子智能体可以
 		// 注册并通信，但无法驱动子机，且错误可见（不静默）。
-		// UMS æªå»ºç«ï¼æªåå§åç¯å¢çéæåºæ¯ï¼æ¶ç´æ¥æ¥è¡¨ä¼è§£ç©ºå´©éã
-		// å½¢ç¶æ ¡éªå¿é¡»å¨åï¼UMSO ä¸æ§½ {SI, Order, Parameter}ã
+		// 宿主 UMS 三槽视图（只共享，不释放）。
+		// `UniversalMapSearcherElement` 是普通全局变量，**每个 DLL 各一份副本**；
+		// 本库那份恒空，直接用它查表必然找不到任何映射 —— 表现是
+		// SubAgentStart/Stop 永远失败而注册、投递全都正常（极易误判为运行库坏了）。
+		Element& HostUMS()
+		{
+			static Element U;
+			return U;
+		}
+
 		bool UMSReady()
 		{
-			Element& U = UniversalMapSearcherElement;
-			return U.KeySpace != nullptr &&
-				U.Size == 3 * sizeof(Element) &&
-				GetEleOrder(U, 0).KeySpace != nullptr;
+			Element& U = HostUMS();
+			// UniversalMapSearcherOrder 是 **2 槽**（Order=0 / Parameter=1），
+			// 别和 3 槽的 UniversalMapSearcher 混。
+			// 槽 0 存的是序本身（可能是空序），
+			// 不能拿它的 KeySpace 当“已挂载”判据。
+			return U.KeySpace != nullptr && U.Size == 2 * sizeof(Element);
 		}
 
 		bool CallUMSByName(const char* Name, Element& Dom, Element& Out)
@@ -102,7 +113,7 @@ namespace Q_A {
 			UIntNewElementOrderFunction(U, Pair);
 			ReleaseElementFunction(EmptyElement, U);
 			GetEleOrder(Pair, 0) |= NameC;
-			GetEleOrder(Pair, 1) |= UniversalMapSearcherElement;
+			GetEleOrder(Pair, 1) |= HostUMS();
 
 			Element Sel;
 			ZeroElementFunction(EmptyElement, Sel);
@@ -241,6 +252,32 @@ namespace Q_A {
 	}
 
 	// ===== 注册 =====
+	bool SubAgentAttachHostFunction(Element& Domain, Element& Range)
+	{
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = false;
+
+		if (GetEleOrderSize(Domain) < 1) return true;
+		Element& Src = GetEleOrder(Domain, 0);
+		// UniversalMapSearcherOrder 两槽：Order / Parameter。
+		if (Src.KeySpace == nullptr || Src.Size != 2 * sizeof(Element)) return true;
+
+		// 本 DLL 自己的静态表也要先初始化：与运行库同理，
+		// ESMLib 名序、递归超索引等是普通全局变量，每个 DLL 各一份副本，
+		// 本库那份从加载起就是空的。
+		try {
+			InitializeStaticEnvironmentElementFunction(EmptyElement, EmptyElement);
+		}
+		catch (...) {
+			return true;
+		}
+
+		HostUMS().Size = Src.Size;
+		HostUMS().KeySpace = Src.KeySpace;
+		GetBoolElement(Range) = true;
+		return true;
+	}
+
 	bool SubAgentRegisterFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::mutex> G(TableMutex());
@@ -813,6 +850,8 @@ namespace Q_A {
 extern "C" {
 	__declspec(dllexport) Q_A::Map SubAgentVersion(
 		&Q_A::NullElementSet, &Q_A::NullElementSet, Q_A::SubAgentVersionFunction);
+	__declspec(dllexport) Q_A::Map SubAgentAttachHost(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubAgentAttachHostFunction);
 	__declspec(dllexport) Q_A::Map SubAgentRegister(
 		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubAgentRegisterFunction);
 	__declspec(dllexport) Q_A::Map SubAgentUnregister(

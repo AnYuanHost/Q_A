@@ -82,7 +82,26 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
-	// 自检域：{Environment}。Range 由自检自己按 Bool 造。
+	// å»ºå¨å±éç¨æ å°æ£ç´¢å¨å¹¶ææ¥ç»æ¬åºã
+	// UniversalMapSearcherElement æ¯æ®éå¨å±åéï¼æ¬ exe ä¸æ¬ DLL åä¸ä»½ã
+	// ä¸ææ¥å DLL åé£ä»½æç©ºï¼ SubZpdCreate ä¼æç¡®æç»ã
+	{
+		NewUniversalMapSearcherOrderFunction(EmptyElement, UniversalMapSearcherElement);
+		Element AD, AR, U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 1;
+		UIntNewElementOrderFunction(U, AD);
+		ReleaseElementFunction(EmptyElement, U);
+		GetEleOrder(AD, 0) |= UniversalMapSearcherElement;
+		ZeroElementFunction(EmptyElement, AR);
+		bool AOk = ZeroPollingAttachHostFunction(AD, AR);
+		bool Attached = AOk && AR.KeySpace != nullptr && GetBoolElement(AR);
+		std::cout << "attach host: " << (Attached ? "OK" : "FAILED") << std::endl;
+		if (AR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, AR);
+		ReleaseElementFunction(EmptyElement, AD);
+	}
+
+	// èªæ£åï¼{Environment}ãRange ç±èªæ£èªå·±æ Bool é ã
 	Element Dom;
 	{
 		Element U;

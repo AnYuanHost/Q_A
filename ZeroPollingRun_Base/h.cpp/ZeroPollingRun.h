@@ -24,6 +24,18 @@ namespace Q_A {
 	// 版本探针：Range = 版本流 "zpd-run/1.0"。
 	bool ZeroPollingRunVersionFunction(Element& Domain, Element& Range);
 
+	// **宿主挂接（必需）**：Domain = {宿主 UniversalMapSearcherElement 视图}；Range = Bool。
+	//
+	// 为什么必须有：`UniversalMapSearcherElement` 是普通全局变量，**每个 DLL
+	// 各持一份副本**。本库自己那份从初始化起就是空的——若直接拿它挂到子机
+	// 引擎上，Replace/Active 相位访问 UMS 即解空指针 → AV → PhaseFault；
+	// 子机能装配成功却一步都泵不动，且错误被 SEH 吞成「相位异常」看不出来。
+	//
+	// 本原语把宿主那份的三槽视图记进本库静态变量（**只共享视图，不释放**），
+	// 此后 ConstructEESMap / 子机 UMS 槽位都指向宿主真表。
+	// 未挂接时 Create 明确失败（不静默降级）：空表的子机是废机。
+	bool ZeroPollingAttachHostFunction(Element& Domain, Element& Range);
+
 	// 装配子机。Domain = {EES, 名流, 容量}；Range = UInt 句柄（0 = 失败）。
 	bool SubZpdCreateFunction(Element& Domain, Element& Range);
 

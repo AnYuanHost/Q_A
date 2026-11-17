@@ -3323,7 +3323,339 @@ extern void SvcSandboxAllotBusyClear();
 				ArrPkg(Items, PayPkg);
 				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
 			}
-else if (Op == "imgui.smoke") {
+else if (Op == "zpd.probe") {
+				// 零轮询机三库原语探针：逐条按名解析，返回 [{name, found}]。
+				// 同 imgui.probe：名单硬编码，新增原语必须同步三处
+				// （DLL 导出 / 符号表实例 / 本名单）。
+				static const char* ZpdMaps[] = {
+					"ZeroPollingVersion", "ZeroPollingAttachHost", "SubZpdCreate", "SubZpdStart", "SubZpdStop",
+					"SubZpdDestroy", "SubZpdStep", "SubZpdStatus", "SubZpdIsValid",
+					"SubAgentVersion", "SubAgentAttachHost", "SubAgentRegister", "SubAgentUnregister",
+					"SubAgentStart", "SubAgentStop", "SubAgentPost", "SubAgentTake",
+					"SubAgentHeartbeat", "SubAgentList", "SubAgentBroadcast",
+				};
+				std::vector<Element> Store;
+				std::vector<Element*> Items;
+				for (const char* Nm : ZpdMaps) {
+					Element NameC;
+					MakeBytesE(Nm, (unsigned int)strlen(Nm) + 1, NameC);
+					Element U, Pair, Sel;
+					MakeUIntE(2, U);
+					UIntNewElementOrderFunction(U, Pair);
+					ReleaseElementFunction(EmptyElement, U);
+					GetEleOrder(Pair, 0) |= NameC;
+					GetEleOrder(Pair, 1) |= UniversalMapSearcherElement;
+					ZeroElementFunction(EmptyElement, Sel);
+					bool Found = false;
+					try {
+						SelectUniversalMapSearcherOrderFunction(Pair, Sel);
+						Found = (Sel.KeySpace != nullptr);
+					}
+					catch (...) { Found = false; }
+					ZeroElementFunction(EmptyElement, Sel);
+					ReleaseElementFunction(EmptyElement, Pair);
+					ReleaseElementFunction(EmptyElement, NameC);
+
+					Element NP, FP, Obj;
+					StrPkgN(SvcGbkToUtf8(std::string(Nm)), NP);
+					UIntPkg(Found ? 1u : 0u, FP);
+					Store.push_back(Element());
+					ObjPkg({ {"name",&NP},{"found",&FP} }, Store.back());
+					ReleaseElementFunction(EmptyElement, NP);
+					ReleaseElementFunction(EmptyElement, FP);
+				}
+				for (auto& E : Store) Items.push_back(&E);
+				ArrPkg(Items, PayPkg);
+				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
+			}
+			else if (Op == "zpd.selftest") {
+				// 集成测试：在真实内核环境下跑子机与子智能体全链路。
+				// 返回 {subzpd.ok, subagent.ok, log:[...]} 供人工读。
+				std::vector<Element> LogItems;
+				auto PushLog = [&](const std::string& S) {
+					Element P;
+					StrPkgN(S, P);
+					LogItems.push_back(P);
+				};
+
+				bool SubZpdOk = false;
+				bool SubAgentOk = false;
+				unsigned int Handle = 0, AgentId = 0, TaskId = 0;
+
+				// 宿主挂接：UniversalMapSearcherElement 是普通全局变量，每个 DLL 各一份副本。
+				// 两个插件库自己那份恒空，必须把本 daemon 的真表视图交进去，
+				// 否则子机装配得出来却一步也泵不动（相位解空指针 → AV）。
+
+				{
+					const char* AttachNames[] = { "ZeroPollingAttachHost", "SubAgentAttachHost" };
+					for (const char* AN : AttachNames) {
+						Element AD, AR, U;
+						MakeUIntE(1, U);
+						UIntNewElementOrderFunction(U, AD);
+						ReleaseElementFunction(EmptyElement, U);
+						GetEleOrder(AD, 0) |= UniversalMapSearcherElement;
+						ZeroElementFunction(EmptyElement, AR);
+						bool AOk = SvcUMSCall(AN, AD, AR);
+						bool Attached = AOk && AR.KeySpace != nullptr &&
+							AR.Size > 0 && GetBoolElement(AR);
+						PushLog(std::string(AN) + ":" + (Attached ? "ok" : "fail"));
+						if (AR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, AR);
+						ReleaseElementFunction(EmptyElement, AD);
+					}
+				}
+
+				// 单槽域 {UInt} 构造助手（避免每处重复五行）。
+				auto MakeDom1 = [](unsigned int V, Element& Out) {
+					Element U;
+					MakeUIntE(1, U);
+					UIntNewElementOrderFunction(U, Out);
+					ReleaseElementFunction(EmptyElement, U);
+					Element N;
+					MakeUIntE(V, N);
+					GetEleOrder(Out, 0) &= N;
+				};
+
+				// ===== 1) 子机：Create → Status → Step → Start → Stop =====
+				{
+					Element Dom, Rng, U;
+					MakeUIntE(2, U);
+					UIntNewElementOrderFunction(U, Dom);
+					ReleaseElementFunction(EmptyElement, U);
+					GetEleOrder(Dom, 0) |= Environment;
+					MakeBytesE("zpd.selftest", 13, GetEleOrder(Dom, 1));
+					ZeroElementFunction(EmptyElement, Rng);
+					bool CR = SvcUMSCall("SubZpdCreate", Dom, Rng);
+					Handle = (Rng.KeySpace != nullptr &&
+						Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;
+					PushLog(std::string("create:") + (CR && Handle != 0 ? "ok" : "fail"));
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					ReleaseElementFunction(EmptyElement, Dom);
+				}
+				if (Handle != 0) {
+					// Status
+					{
+						Element Dom, Rng;
+						MakeDom1(Handle, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubZpdStatus", Dom, Rng);
+						bool Valid = false;
+						if (Ok && Rng.KeySpace != nullptr && GetEleOrderSize(Rng) >= 1) {
+							Element& V = GetEleOrder(Rng, 0);
+							if (V.KeySpace != nullptr && V.Size > 0) Valid = GetBoolElement(V);
+						}
+						PushLog(std::string("status:") + (Valid ? "valid" : "invalid"));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					// Step
+					{
+						Element Dom, Rng;
+						MakeDom1(Handle, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubZpdStep", Dom, Rng);
+						unsigned int Code = (Ok && Rng.KeySpace != nullptr &&
+							Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 99;
+						PushLog(std::string("step:code=") + std::to_string(Code));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					// Start
+					{
+						Element Dom, Rng;
+						MakeDom1(Handle, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubZpdStart", Dom, Rng);
+						bool Started = Ok && Rng.KeySpace != nullptr &&
+							Rng.Size > 0 && GetBoolElement(Rng);
+						PushLog(std::string("start:") + (Started ? "ok" : "fail"));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					Sleep(200);
+					// Stop
+					{
+						Element Dom, Rng;
+						MakeDom1(Handle, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubZpdStop", Dom, Rng);
+						bool Stopped = Ok && Rng.KeySpace != nullptr &&
+							Rng.Size > 0 && GetBoolElement(Rng);
+						PushLog(std::string("stop:") + (Stopped ? "ok" : "fail"));
+						SubZpdOk = Stopped;
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+				}
+
+				// ===== 2) 子智能体：Register → Post → Take → Heartbeat → 启停 → 列表 → 注销 =====
+				if (Handle != 0) {
+					Element Dom, Rng, U;
+					MakeUIntE(3, U);
+					UIntNewElementOrderFunction(U, Dom);
+					ReleaseElementFunction(EmptyElement, U);
+					MakeBytesE("selftest-agent", 15, GetEleOrder(Dom, 0));
+					MakeUIntE(Handle, GetEleOrder(Dom, 1));
+					MakeUIntE(0x1, GetEleOrder(Dom, 2));
+					ZeroElementFunction(EmptyElement, Rng);
+					bool Ok = SvcUMSCall("SubAgentRegister", Dom, Rng);
+					AgentId = (Ok && Rng.KeySpace != nullptr &&
+						Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;
+					PushLog(std::string("register:") + (AgentId != 0 ? "ok" : "fail"));
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					ReleaseElementFunction(EmptyElement, Dom);
+				}
+				if (AgentId != 0) {
+					// Post
+					{
+						Element Dom, Rng, U;
+						MakeUIntE(3, U);
+						UIntNewElementOrderFunction(U, Dom);
+						ReleaseElementFunction(EmptyElement, U);
+						MakeUIntE(AgentId, GetEleOrder(Dom, 0));
+						MakeBytesE("echo", 5, GetEleOrder(Dom, 1));
+						MakeBytesE("PAYLOAD", 7, GetEleOrder(Dom, 2));
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubAgentPost", Dom, Rng);
+						TaskId = (Ok && Rng.KeySpace != nullptr &&
+							Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;
+						PushLog(std::string("post:") + (TaskId != 0 ? "ok" : "fail"));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					// Take
+					if (TaskId != 0) {
+						Element Dom, Rng, U;
+						MakeUIntE(2, U);
+						UIntNewElementOrderFunction(U, Dom);
+						ReleaseElementFunction(EmptyElement, U);
+						MakeUIntE(AgentId, GetEleOrder(Dom, 0));
+						MakeUIntE(TaskId, GetEleOrder(Dom, 1));
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubAgentTake", Dom, Rng);
+						unsigned int St = 99;
+						std::string Pay;
+						if (Ok && Rng.KeySpace != nullptr && GetEleOrderSize(Rng) >= 2) {
+							Element& S = GetEleOrder(Rng, 0);
+							if (S.KeySpace != nullptr && S.Size >= sizeof(unsigned int))
+								St = GetUIntElement(S);
+							Element& P = GetEleOrder(Rng, 1);
+							if (P.KeySpace != nullptr && P.Size > 0)
+								Pay.assign(P.KeySpace, P.Size);
+						}
+						PushLog(std::string("take:state=") + std::to_string(St) +
+							" payload=" + Pay);
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					// Heartbeat
+					{
+						Element Dom, Rng;
+						MakeDom1(AgentId, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubAgentHeartbeat", Dom, Rng);
+						unsigned int St = 99, Q = 0;
+						if (Ok && Rng.KeySpace != nullptr && GetEleOrderSize(Rng) >= 3) {
+							Element& S = GetEleOrder(Rng, 0);
+							if (S.KeySpace != nullptr && S.Size >= sizeof(unsigned int))
+								St = GetUIntElement(S);
+							Element& QQ = GetEleOrder(Rng, 1);
+							if (QQ.KeySpace != nullptr && QQ.Size >= sizeof(unsigned int))
+								Q = GetUIntElement(QQ);
+						}
+						PushLog(std::string("heartbeat:state=") + std::to_string(St) +
+							" queued=" + std::to_string(Q));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					// Start via SubAgent
+					{
+						Element Dom, Rng;
+						MakeDom1(AgentId, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubAgentStart", Dom, Rng);
+						bool S = Ok && Rng.KeySpace != nullptr &&
+							Rng.Size > 0 && GetBoolElement(Rng);
+						PushLog(std::string("agent.start:") + (S ? "ok" : "fail"));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					Sleep(150);
+					// Stop via SubAgent
+					{
+						Element Dom, Rng;
+						MakeDom1(AgentId, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubAgentStop", Dom, Rng);
+						bool S = Ok && Rng.KeySpace != nullptr &&
+							Rng.Size > 0 && GetBoolElement(Rng);
+						PushLog(std::string("agent.stop:") + (S ? "ok" : "fail"));
+						SubAgentOk = S;
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					// List
+					{
+						Element Dom, Rng, U;
+						MakeUIntE(0, U);
+						UIntNewElementOrderFunction(U, Dom);
+						ReleaseElementFunction(EmptyElement, U);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubAgentList", Dom, Rng);
+						unsigned int N = (Ok && Rng.KeySpace != nullptr)
+							? GetEleOrderSize(Rng) : 0;
+						PushLog(std::string("list:count=") + std::to_string(N));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+					// Unregister
+					{
+						Element Dom, Rng;
+						MakeDom1(AgentId, Dom);
+						ZeroElementFunction(EmptyElement, Rng);
+						bool Ok = SvcUMSCall("SubAgentUnregister", Dom, Rng);
+						bool S = Ok && Rng.KeySpace != nullptr &&
+							Rng.Size > 0 && GetBoolElement(Rng);
+						PushLog(std::string("unregister:") + (S ? "ok" : "fail"));
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+					}
+				}
+
+				// ===== 3) 销毁子机 =====
+				if (Handle != 0) {
+					Element Dom, Rng;
+					MakeDom1(Handle, Dom);
+					ZeroElementFunction(EmptyElement, Rng);
+					bool Ok = SvcUMSCall("SubZpdDestroy", Dom, Rng);
+					bool S = Ok && Rng.KeySpace != nullptr &&
+						Rng.Size > 0 && GetBoolElement(Rng);
+					PushLog(std::string("destroy:") + (S ? "ok" : "fail"));
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					ReleaseElementFunction(EmptyElement, Dom);
+				}
+
+				// 参数要是**类型包**，不是裸 Element：
+				// ObjPkg 把值原样塞入，给它一个裸 Bool
+				// （1 字节）会被解成 TagEmpty。
+				Element B1, B2, BP1, BP2, LP;
+				MakeBoolE(SubZpdOk, B1);
+				MakeBoolE(SubAgentOk, B2);
+				Pack(1, B1, BP1);
+				Pack(1, B2, BP2);
+				ReleaseElementFunction(EmptyElement, B1);
+				ReleaseElementFunction(EmptyElement, B2);
+				{
+					std::vector<Element*> LogPtrs;
+					for (auto& L : LogItems) LogPtrs.push_back(&L);
+					ArrPkg(LogPtrs, LP);
+				}
+				ObjPkg({ {"subzpd.ok",&BP1},{"subagent.ok",&BP2},{"log",&LP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, BP1);
+				ReleaseElementFunction(EmptyElement, BP2);
+				ReleaseElementFunction(EmptyElement, LP);
+				for (auto& L : LogItems) ReleaseElementFunction(EmptyElement, L);
+			}
+			else if (Op == "imgui.smoke") {
 				// 五期验收：通过全局 UMSO **按名调用** ImGui 三库的 Map，
 				// 完整跑「Init -> [NewFrame -> Begin -> Text -> Button -> End -> Render] xN -> Destroy」
 				// 证明「脚本层按名调用 → 知识库原语 → imgui」这条链路是通的。

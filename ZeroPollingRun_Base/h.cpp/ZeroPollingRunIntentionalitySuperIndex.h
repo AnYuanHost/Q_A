@@ -85,7 +85,8 @@ namespace Q_A {
 			constexpr unsigned int Ok = 0;			// 正常泵完一轮
 			constexpr unsigned int BadHandle = 1;	// 句柄无效
 			constexpr unsigned int Running = 2;		// 驱动线程在跑，禁止同步步进
-			constexpr unsigned int PhaseFault = 3;	// 至少一个相位异常（已隔离）
+			constexpr unsigned int PhaseFault = 3;	// 相位内 AV（已隔离，机件图可能受损）
+			constexpr unsigned int PhaseThrow = 4;	// 相位内 C++ 异常（常见于引擎自己的形状校验拒绝）
 		}
 	}
 }

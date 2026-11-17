@@ -22,6 +22,7 @@ namespace Q_A {
 
 		const char* kSymbols[] = {
 			"SubAgentVersion",
+			"SubAgentAttachHost",
 			"SubAgentRegister",
 			"SubAgentUnregister",
 			"SubAgentStart",

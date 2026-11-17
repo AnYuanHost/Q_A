@@ -24,6 +24,7 @@ namespace Q_A {
 		// 表里没列的符号即使 dll 导出了也无法按名调用（表现为 probe 里 found=0）。
 		const char* kSymbols[] = {
 			"ZeroPollingVersion",
+			"ZeroPollingAttachHost",
 			"SubZpdCreate",
 			"SubZpdStart",
 			"SubZpdStop",

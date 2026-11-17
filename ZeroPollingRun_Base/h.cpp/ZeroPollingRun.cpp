@@ -23,6 +23,27 @@ namespace Q_A {
 	using namespace KRSPollingDrivenZero_Struct;
 
 	namespace {
+		// ===== 宿主 UMS 视图 =====
+		// `UniversalMapSearcherElement` 是普通全局变量，**每个 DLL 各一份副本**。
+		// 本库那份从加载起就是空的；直接拿它挂子机引擎 → 相位访问 UMS 解空指针 →
+		// AV → PhaseFault（子机能建却一步都泵不动）。
+		// 故由宿主经 ZeroPollingAttachHost 交进真表的**三槽视图**（只共享，不释放）。
+		Element& HostUMS()
+		{
+			static Element U;
+			return U;
+		}
+
+		bool HostUMSReady()
+		{
+			Element& U = HostUMS();
+			// UniversalMapSearcherOrder 是 **2 槽**（Order=0 / Parameter=1），
+			// 别和 3 槽的 UniversalMapSearcher 混。
+			// 槽 0 存的是序本身（可能是空序），
+			// 不能拿它的 KeySpace 当“已挂载”判据。
+			return U.KeySpace != nullptr && U.Size == 2 * sizeof(Element);
+		}
+
 		// ===== 句柄表 =====
 		// 容器用 std::map（不是 unordered_map）：Entry **地址必须稳定**，
 		// 驱动线程持有 Entry->Engine 的引用，rehash 会让该引用失效。
@@ -67,12 +88,17 @@ namespace Q_A {
 		// SandboxPhaseSafe 同构：SEH 跳过 C++ 展开，相位内 lock_guard 不会析构，
 		// 必须由外壳按「进入时持锁深度」补解。**全解会连调用者自己的层一起解掉**，
 		// 随后其 lock_guard 再 unlock 一次 → 计数变负、SRW 永占、全体饿死。
-		__declspec(noinline) void PhaseSafe(bool(*Fn)(Element&, Element&), Element& Eng,
-			bool& Faulted)
+		// 返回：0=成功 / 1=AV / 2=C++ 异常
+		//
+		// SEH 外壳只能捕 AV；引擎自己抛的 C++ 异常会穿过 __except 一路向上，
+		// 到达 DLL 边界时杀掉整个进程。故必须在外壳再套一层 catch，
+		// 且两类错误分开报——混成一种会把「图空」和「真坏了」混为一谈。
+		__declspec(noinline) int PhaseSafe(bool(*Fn)(Element&, Element&), Element& Eng)
 		{
 			unsigned int EntryDepth = QuestionFlowMapHoldDepth();
 			__try {
 				Fn(EmptyElement, Eng);
+				return 0;
 			}
 			__except (EXCEPTION_EXECUTE_HANDLER) {
 				unsigned int Now = QuestionFlowMapHoldDepth();
@@ -80,7 +106,17 @@ namespace Q_A {
 					QuestionFlowMapMutex.unlock();
 					Now--;
 				}
-				Faulted = true;
+				return 1;
+			}
+		}
+
+		__declspec(noinline) int PhaseGuarded(bool(*Fn)(Element&, Element&), Element& Eng)
+		{
+			try {
+				return PhaseSafe(Fn, Eng);
+			}
+			catch (...) {
+				return 2;
 			}
 		}
 
@@ -119,10 +155,10 @@ namespace Q_A {
 			SetKRSPollingDrivenZeroQuestionMapFunction(QuestionFlowMap, Engine);
 			ReleaseElementFunction(EmptyElement, QuestionFlowMap);
 
-			// 映射继承：挂全局 UMSO 本体（视图），不复制——这是「映射继承」
+			// 映射继承：挂**宿主** UMSO 的三槽视图，不复制——这是「映射继承」
 			// 的实现形态，也是子机能调父库原语的前提。
-			SetKRSPollingDrivenZeroUniversalMapSearcherFunction(
-				UniversalMapSearcherElement, Engine);
+			// 注意不能用本 DLL 的 UniversalMapSearcherElement：那是另一份空副本。
+			SetKRSPollingDrivenZeroUniversalMapSearcherFunction(HostUMS(), Engine);
 
 			KRSPollingDrivenZeroConstructRecursionFlowMapFunction(EmptyElement, Engine);
 
@@ -166,17 +202,23 @@ namespace Q_A {
 
 		// 一轮泵：业务替换 → 派单 → 机件三相位 → 回收PD → 业务后推/回收。
 		// 顺序取自 SandboxStep 的泵序；多泵业务侧是因为子机常带业务图。
-		void PumpOnce(Element& Engine, bool& Faulted)
+		int PumpOnce(Element& Engine)
 		{
-			PhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroReplaceFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroAllotPDFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroRecyclePDFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroPushBackFunction, Engine, Faulted);
-			PhaseSafe(KRSPollingDrivenZeroRecycleFunction, Engine, Faulted);
+			int Worst = 0;
+			auto Run = [&](bool(*Fn)(Element&, Element&)) {
+				int R = PhaseGuarded(Fn, Engine);
+				if (R > Worst) Worst = R;
+			};
+			Run(KRSPollingDrivenZeroRecursionReplaceFunction);
+			Run(KRSPollingDrivenZeroReplaceFunction);
+			Run(KRSPollingDrivenZeroAllotPDFunction);
+			Run(KRSPollingDrivenZeroRecursionActiveFunction);
+			Run(KRSPollingDrivenZeroRecursionPushBackFunction);
+			Run(KRSPollingDrivenZeroRecursionRecycleFunction);
+			Run(KRSPollingDrivenZeroRecyclePDFunction);
+			Run(KRSPollingDrivenZeroPushBackFunction);
+			Run(KRSPollingDrivenZeroRecycleFunction);
+			return Worst;
 		}
 
 		unsigned int HandleOf(Element& Domain)
@@ -218,6 +260,38 @@ namespace Q_A {
 		return true;
 	}
 
+	// ===== 宿主挂接 =====
+	bool ZeroPollingAttachHostFunction(Element& Domain, Element& Range)
+	{
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = false;
+
+		if (GetEleOrderSize(Domain) < 1) return true;
+		Element& Src = GetEleOrder(Domain, 0);
+		// UniversalMapSearcherOrder 两槽：Order / Parameter。
+		if (Src.KeySpace == nullptr || Src.Size != 2 * sizeof(Element)) return true;
+
+		// **本 DLL 自己的静态表必须先初始化**。
+		// 相位函数依赖的 `KRSPollingDrivenZero_MapSearcher`（五条机件映射名）、
+		// ESMLib 名序、递归超索引等都是普通全局变量 —— 每个 DLL 各一份副本。
+		// 宿主进程初始化的是它自己那份；本 DLL 这份从加载起全空，
+		// 相位一旦按名查表就 GetEleOrder(空 Element, i) → AV。
+		// 指纹：Step 恒返回 PhaseFault(3)，而 daemon 端日志毫无异常。
+		try {
+			InitializeStaticEnvironmentElementFunction(EmptyElement, EmptyElement);
+		}
+		catch (...) {
+			return true;
+		}
+
+		// 顺序要紧：上面的初始化会重建本 DLL 的 UniversalMapSearcherElement，
+		// 因此宿主视图必须在它**之后**挂上，否则又被冲成空序。
+		HostUMS().Size = Src.Size;
+		HostUMS().KeySpace = Src.KeySpace;
+		GetBoolElement(Range) = true;
+		return true;
+	}
+
 	// ===== 装配 =====
 	bool SubZpdCreateFunction(Element& Domain, Element& Range)
 	{
@@ -225,6 +299,10 @@ namespace Q_A {
 
 		NewUIntElementFunction(EmptyElement, Range);
 		GetUIntElement(Range) = 0;
+
+		// 未挂接宿主 UMS 时明确失败：空表的子机装配得出来但一步也泵不动，
+		// 静默返回 0 会让人以为是参数问题。
+		if (!HostUMSReady()) return true;
 
 		if (GetEleOrderSize(Domain) < 2) return true;
 		Element& Env = GetEleOrder(Domain, 0);
@@ -400,9 +478,10 @@ namespace Q_A {
 		if (Code == SubZpdStepCode::Ok) {
 			// 泵期间**不持表锁**：否则 Stop 会被整轮泵挡住；互斥改由
 			// Running 标记承担（只有驱动线程与本函数会写它）。
-			bool Faulted = false;
-			PumpOnce(E->Engine, Faulted);
-			if (Faulted) Code = SubZpdStepCode::PhaseFault;
+			int Worst = PumpOnce(E->Engine);
+			// 0=Ok / 1=AV / 2=C++ 异常
+			Code = (Worst == 0) ? SubZpdStepCode::Ok
+				: (Worst == 1 ? SubZpdStepCode::PhaseFault : SubZpdStepCode::PhaseThrow);
 			E->Rounds++;
 		}
 
@@ -662,6 +741,8 @@ extern "C" {
 	__declspec(dllexport) Q_A::Map ZeroPollingVersion(
 		&Q_A::NullElementSet, &Q_A::NullElementSet,
 		Q_A::ZeroPollingRunVersionFunction);
+	__declspec(dllexport) Q_A::Map ZeroPollingAttachHost(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ZeroPollingAttachHostFunction);
 	__declspec(dllexport) Q_A::Map SubZpdCreate(
 		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdCreateFunction);
 	__declspec(dllexport) Q_A::Map SubZpdStart(

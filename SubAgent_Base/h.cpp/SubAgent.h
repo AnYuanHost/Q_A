@@ -19,6 +19,12 @@
 namespace Q_A {
 	bool SubAgentVersionFunction(Element& Domain, Element& Range);
 
+	// **宿主挂接（必需）**：Domain = {宿主 UniversalMapSearcherElement 视图}；Range = Bool。
+	// `UniversalMapSearcherElement` 是普通全局变量，每个 DLL 各一份副本；
+	// 本库那份是空的。跨库转调（SubZpdStart/Stop/Status）必须经**宿主**的真表，
+	// 否则按名解析恒失败——SubAgent 能注册收信，却永远起不动子机。
+	bool SubAgentAttachHostFunction(Element& Domain, Element& Range);
+
 	// 注册。Domain = {名流, 子机句柄, [能力位]}；Range = UInt agentId（0 = 失败）。
 	bool SubAgentRegisterFunction(Element& Domain, Element& Range);
 
