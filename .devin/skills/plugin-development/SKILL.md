@@ -1513,3 +1513,64 @@ Element& LoginOrder = GetEleOrder(GetEleOrder(Domain, 1), ISID_Order);
 2. 再 `SystemLogin...Dictionaries`（此时文件路径才解析得出来）。
 
 这条前置在内核里由 `CoreKRSEnsureKRSContext` 统一完成，插件侧要自己补。
+
+### 3.28 `MountKRS` 挂死的**决定性根因**：合并库不走 `SystemLogin` 路径（期七十六·六）
+
+上一轮说「可能阻塞在文件打开」，这轮已确证，而且根因比"缺目录登记"更根本：
+**`SystemLoginIntentionalitySuperIndexDictionariesFunction` 是给散文件库用的**，
+合并库（`merged.txt` 单文件）根本不走它。
+
+**两条并列的挂载路径（内核自己也是分开的）**：
+
+| 库形态 | 内核用的函数 | 数据来源 |
+| --- | --- | --- |
+| 散文件 `KRS/<Lib>/<SI>.txt` | `CoreKRSMountKRS(Domain, ISID, Ctx)` → `SystemLogin...Dictionaries` | 按目录映射**逐个读文件** |
+| 合并 `merged.txt` | `CoreKRSMountKRSMerged(Domain, Records, Ctx)` | 把已读入的**记录序**逐条 `Login`+`Put`，**不碰文件** |
+
+`CoreKRSEnsureKRSContext:3198` 就是这么二分的：
+
+```cpp
+if (!NullElementSetTest(MergedFileAddress, NullElementSet)) {
+    CoreKRSMountKRSMerged(Domain, MergedRecords, NewContext);   // ← 合并库
+    ...
+}
+else {
+    CoreKRSMountKRS(Domain, ISID, NewContext);                  // ← 散文件库
+}
+```
+
+**实证依据**：`KRS/Constant_KRS/` 下**只有 `merged.txt`**，没有任何
+`<SI>.txt`（`ls 458755.txt` → No such file）。所以拿它调
+`SystemLogin...` 必然卡在读不到那一堆文件上——表现为「请求已认领、
+连 ping 都不回、无 `[GV] av`」，正是**阻塞**而非崩溃。
+
+**合并库路径要点（`CoreKRSMountKRSMerged`，:2501~2537，可以直接照抄）**：
+
+```cpp
+ApplySubEESSuperIndexFunction(EES, ContextSI);            // 1 新语境号
+NewSuperIndexSubEESDefaultParameter + NewSuperIndexSubEES;
+LoginSuperIndexSubEESMapSetFunction + LoginSubEESEES;      // 2 建子检索器
+for (Rec : Records) {                                     // 3 逐记录注入
+    LoginElementEnvironmentSearcherFunction({ContextSI, Rec[0]}, EES);
+    PutElementEnvironmentSearcherFunction({ContextSI, Rec[0], Rec[1]}, EES);
+}
+SortElementEnvironmentSearcherFunction(EmptyElement, EES);  // 4 排序
+```
+
+注意它**不需要 ISID**，直接吃 `{SI, 对象}` 记录序——所以我上一版
+费劲解码 ISID 的方向对合并库是多余的。
+
+**记录序从哪来**：`CoreKRSReadMergedFile(FileAddress, Records)`（:2392），
+把 `merged.txt` 读成记录序；用 `CoreKRSReleaseMergedRecords` 释放。
+
+**下次的正确做法**：
+
+1. Domain 收 `{句柄, 库文件夹地址流}`（或句柄 + 库登记 SI，由本库解析文件夹）；
+2. 拼 `merged.txt` 全路径 → `NewFstream` 读记录序；
+3. 照 `CoreKRSMountKRSMerged` 四步注入子机 EES；
+4. 收尾 `CoreKRSReleaseMergedRecords`。
+
+**通用教训（值得记住）**：
+> 内核里凡是「有两套路径」的地方（散文件 / merged），插件侧照抄时**必须
+> 两条都抄或明确只支持一种并显式拒绝另一种**。只抄一套、拿另一种形态去跑，
+> 结果不是报错就是静默挂死——因为错误处理是按另一套写的。
