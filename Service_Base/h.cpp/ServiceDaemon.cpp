@@ -3578,6 +3578,26 @@ else if (Op == "imgui.runscript") {
 				};
 				for (const ScriptNode& Node : MapSeq) {
 					const std::string& M = Node.Map;
+					// ===== 期八·渐进迁移第 1 步：零参数原语走通用路径 =====
+					// 只覆盖「参数行仅含句柄占位符」的原语；其余仍走下方 switch 回退。
+					// 风险最低的切入点：不涉及类型绑定，纯状态推进。
+					static const char* kNoArg[] = {
+						"ImGuiNewFrame", "ImGuiRender", "ImGuiEnd",
+						"ImGuiDestroy", "ImGuiSeparator", "ImGuiTreePop",
+					};
+					bool TryNoArg = false;
+					for (const char* NA : kNoArg) if (M == NA) { TryNoArg = true; break; }
+					if (TryNoArg) {
+						if (M == "ImGuiTreePop" && !TreeOpened) {
+							AddStep(M + " (not-opened, skipped)", true, 0);
+							continue;
+						}
+						bool StepOk = false;
+						try { StepOk = (Handle != 0) && CallNoArg(M.c_str(), Handle); }
+						catch (...) { StepOk = false; }
+						AddStep(M, StepOk, Handle);
+						continue;
+					}
 					if (M == "ImGuiInit") {
 						Element Dom; ZeroElementFunction(EmptyElement, Dom);
 						Element Cnt; MakeUIntE(4, Cnt);
