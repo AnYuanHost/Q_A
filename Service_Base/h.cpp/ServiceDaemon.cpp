@@ -3492,14 +3492,23 @@ else if (Op == "imgui.runscript") {
 						// （WinHandle/FrameA 等）与状态名都不会被误当映射名。
 						unsigned int OpenCount = 0;
 						bool InSecond = false;
+						// Body 保留**原始行（含空格）**：参数行 "( 640 400 Title )" 必须靠空格切分。
+						// 早期版本在此处剥掉空格，导致参数粘连成 "(640400Title)" 一个 token，
+						// 签名表按位绑定只能绑到第 1 位 —— 这是期八两次失败的真因。
 						std::vector<std::string> Body;
 						for (const std::string& L0 : Lines) {
-							std::string L;
-							for (size_t ci = 0; ci < L0.size(); ci++) { char C = L0[ci]; if (C != 32 && C != 9 && C != 13) L.push_back(C); }
-							if (L.empty()) continue;
-							if (L == "{") { OpenCount++; if (OpenCount == 2) InSecond = true; continue; }
-							if (L == "}") { if (InSecond) InSecond = false; continue; }
-							if (InSecond) Body.push_back(L);
+							std::string Trim;
+							for (size_t ci = 0; ci < L0.size(); ci++) { char C = L0[ci]; if (C != 32 && C != 9 && C != 13) Trim.push_back(C); }
+							if (Trim.empty()) continue;
+							if (Trim == "{") { OpenCount++; if (OpenCount == 2) InSecond = true; continue; }
+							if (Trim == "}") { if (InSecond) InSecond = false; continue; }
+							if (InSecond) {
+								std::string Keep = L0;
+								while (!Keep.empty() && (Keep.back() == 32 || Keep.back() == 9 || Keep.back() == 13)) Keep.pop_back();
+								size_t Lead = 0;
+								while (Lead < Keep.size() && (Keep[Lead] == 32 || Keep[Lead] == 9)) Lead++;
+								Body.push_back(Keep.substr(Lead));
+							}
 						}
 						// Body 是后图块内的非空行序列，按 4 行一组切：
 						//   行0=映射名  行1=( 参数… )  行2=输出槽  行3=状态名
