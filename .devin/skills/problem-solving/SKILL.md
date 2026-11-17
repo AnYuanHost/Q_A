@@ -2850,3 +2850,81 @@ grep -c bad-free x64/Release/daemon_err.log   # 期望 0
 
 - `kbase.list` 仍为 +4535/轮，**本轮未修**。
 - 基线状态：`service.ping +36/轮`、`kbase.list +4535/轮`、bad-free 0、八脚本与交互三项全 PASS。
+
+---
+
+## 期九·续（2026-11-17）：kbase.list 泄漏点已精确定位，但三条解法都失败
+
+### 已精确定位的结论（可直接引用，不必重测）
+
+在 daemon 的 `kbase.list` 分支三处打点（函数前 / 函数后 / 分支后）：
+
+```
+[KB] before func  leaks=370104
+[KB] after  func  leaks=374551 done=1     <- +4447
+[KB] after  branch leaks=374551           <- +0
+```
+
+**泄漏 100% 在 `ServiceKBaseListFunction` 内部，响应路径一个对象都不漏**。
+这否掉了我此前两个猜测：不是 `SvcRespond`、也不是 `PayPkg` 的释放。
+
+### 根因：`Pack` 是字节拷贝，造成所有权别名
+
+```cpp
+bool ServicePackFunction(Element& Domain, Element& Range)
+{
+    NewOrderedPairFunction(EmptyElement, Range);
+    CopyElementFunction(...);   // 逐字节拷贝，不是递归深拷贝
+    CopyElementFunction(...);
+}
+```
+
+`CopyElementFunction` 只是 `new char[Size]` + `memcpy`。当内容是 Element 序时，
+拷贝出的 **子 Element 结构体里仍是原指针** —— Range 与源共享同一批内层缓冲。
+
+于是形成死结：
+- 浅释放源 → 内层全漏（就是这 4535）
+- 深释放源 → 释放了副本仍在用的内存 → 段错误
+
+**这也解释了为什么之前深释放 `List` 必崩**：不是"所有权判定错了"，
+而是 Pack 之后两边本来就在共享。
+
+### 试过并失败的第三条路：把 Pack 改成真深拷贝
+
+想法是让两边独立，然后各自深释放。实测**明确回归**：
+
+| 指标 | 基线 | 深拷贝版 |
+|---|---|---|
+| `kbase.list` | 4535/轮 | **12183/轮** |
+| `service.ping` | 36/轮 | **66/轮** |
+
+原因：深拷贝新增一整棵树，而各处的释放点仍然是浅释放，净增反而翻倍。
+**结论：改 Pack 的拷贝语义不是解法** —— 它只把"共享"变成"多一份"，没解决释放。
+
+关键判据：`snapshot.py check` 13 项全 PASS（字节格式没变，说明改动本身没破坏协议），
+但泄漏翻倍，所以是纯粹的负收益，已回退。
+
+### 下次要动的正确位置
+
+必须**同时**改「拷贝语义」和「所有释放点」，二者缺一即失败：
+
+1. Pack 改深拷贝（已验证可行、格式不变）
+2. 与此同步，把 `ServiceKBaseListFunction` 里 17 处 `ReleaseElementFunction`
+   全部换成深释放 —— 我这次只改了 `List` 一处，所以净增翻倍。
+3. 用 `snapshot.py` 保证 13 项响应字节不变，用 `svc_leak_by_op.py` 保证净增下降。
+
+不要只改一边。这轮两次失败（第一次流式、这次深拷贝）都是"改了一边"。
+
+### 本轮交付
+
+- `tools/svc_raw_bytes.py`：单 op 原始响应字节 + 逐字节 diff
+- `tools/svc_snapshot.py`：13 个只读 op 的基线快照（save/check），已实测可复现
+- 已剔除不可复现项：`ws.sol.list`（参数不吻合会阻塞）、`inspect.machine`
+  （内容每次不同）、`mem.stats`（数值持续变化）
+
+### 残留（如实）
+
+- `kbase.list` +4535/轮、`service.ping` +36/轮，**均未修**。
+- 基线其余全绿：八脚本 / 交互三项 / 三库 103 断言 / 快照 13 项 / bad-free 0。
+- 曾观察到一次 `[MF] bad-free kind=DOUBLE-FREE` 后无法复现（连续多轮全 0）；
+  当时二进制与基线源码逐字节相同，非本轮引入。
