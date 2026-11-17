@@ -1738,3 +1738,111 @@ done
 `Shape` 实际比的是 `GetEleOrderSize(R) == SZSO_OrderNumber`（=11），
 标签里的「8」是硬编码旧文案。**断言表达式对、标签文案错**——这种假绿不会
 让测试失败，但会误导所有读日志的人。改槽数时必须同步改标签。
+
+### 3.33 补测试守卫立刻抓到真缺陷：`SubZpdPrivateMap` 从未成功过（期七十六·八）
+
+**症状链**：给一条「有函数体、有导出、有符号表、但零测试」的原语补断言，
+第一版就 FAIL。这不是测试写错，是原语本身**从交付起就没有成功过一次**。
+
+**两个独立缺陷**（都在同一条原语上）：
+
+1. **结构错**。旧代码把 `Engine.KRSPDZ_PMapSet` 当成
+   `{键Map序, 选择Map}` 两槽，还断言 `Wrap.Size == 2*sizeof(Element)`。
+2. **前提不成立**。旧代码只写 `Engine.PMapSet`、预期引擎自带选择器；
+   而 `NewKRSPollingDrivenZeroFunction` 根本不建这个槽
+   （`KeySpace==nullptr`），于是必然在 `Wrap.KeySpace == nullptr` 处
+   提前返回 —— 恒返回 false，且不设任何错误码。
+
+**内核权威契约（三处一手证据必须一致，缺一条就会做错）**：
+
+| 证据位置 | 说明 |
+|---|---|
+| `ServiceEngine.cpp:975` | `GetEleOrder(Engine, KRSPDZ_PMapSet)` —— **平铺序本体** |
+| `ServiceEngine.cpp:978` | `GetEleOrder(Engine.KRSPDZ_Map, KRSPDZ_PMapSet_Map)` —— **选择器 Map 在另一个位置** |
+| `SolutionBootstrap.cpp:8178` `BootstrapScriptMapSelectFunction` | `for midI += 2` 遍历 ⇒ 确认是 `[名0, Map0, 名1, Map1, ...]` 平铺 |
+
+**判据**：判断一个「查找表 + 选择器」结构，不要只看写入方怎么塞，
+要同时看**读取方怎么遍历**。`midI += 2` 就是平铺序的铁证；
+两槽结构的读法会是 `GetEleOrder(Wrap, 0)` / `(Wrap, 1)`。
+
+**修法要点**：
+- 平铺序写入 `Engine.KRSPDZ_PMapSet`；名与 Map 必须 `CopyElementFunction`
+  成自持副本（旧项按视图 `|=` 搬运，随后 `ZeroElementFunction(旧序)`）。
+- 选择器 Map **由本库自造**（`SubZpdPrivateMapSelect`，逐行对齐内核那个），
+  挂到 `Engine.KRSPDZ_Map.KRSPDZ_PMapSet_Map`。不能直接挂内核那张——
+  内核那张绑定宿主脚本映射表，子机私域就跟着共享了，独立性无从谈起。
+- 用 `Entry.OwnPSelect` 记归属，销毁时**只释放自造项**。
+- **必须补销毁释放**：`ReleaseKRSPollingDrivenZeroFunction` 刻意不动
+  `PMapSet`（属共享/外部持有），子机自建的这两项不走自己的销毁段就是泄漏。
+
+### 3.34 `zpd.selftest` 的 21 条 bad-free：根因已定位，但不能深释放（期七十六·八）
+
+**这条不是「还没查」，是「查清了但不能那样修」，记下来免得下次重走。**
+
+**分段量化手法**（值得复用）：在 op 处理器里用
+`MemProbeLiveStats(&Count,&Bytes)` 打点，各段间打印活跃指针数差值。
+配合同一次运行的 `grep -c bad-free daemon_err.log`，能把
+**误释放**与**漏释放**分开归因——两者是不同 bug，只看 bad-free 会
+完全漏掉纯泄漏段。
+
+实测数据（`zpd.selftest` 一次）：
+
+```
+enter=372081 → after-attach=372088   (+7)
+             → after-subzpd=372108   (+20)
+             → after-subagent=372144 (+36)
+             → before-pack=372166   (+22)
+             → after-pack            (+15)
+```
+
+**关键判据**：在 `SvcUMSCall` 内部也打同一对点，得到的结果是
+**一条都不打印**（差值恒为 0）。这一条直接排除了「每次调用公有泄漏」，
+把范围压到**调用点构造的 `Dom`** 上。
+
+**根因**：`Dom` 是 `UIntNewElementOrderFunction` 建的整块序，
+槽内每个 `GetEleOrder(Dom,i) &= X` 都把 `X` 的独立分配**转移进槽**。
+而 `ReleaseElementFunction(Dom)` 只 `delete[]` 外框那一块，
+**槽内的分配全部漏掉**。每次 `PushLog` 漏 3 块（外框 + 槽0 + 槽1）。
+
+**为什么不能用 `ReleaseOrderDeep(Dom)` 修**（这是本条的要点）：
+
+- 试过了，**daemon 直接卡死**（`zpd.selftest -> TIMEOUT`）。
+- 原因：`Dom` 的槽里存的不全是自有分配，还有**引擎视图**
+  （`Environment`、`UniversalMapSearcherElement`）。`ReleaseOrderDeep`
+  虽有活跃表守卫，但它对「活跃表中的指针」一律深递归——而视图链上的
+  对象一旦被递归清空，引擎状态就被破坏。
+- 同理，把尾部 `for (auto& L : LogItems) ReleaseOrderDeep(L)` 改深释放，
+  虽然泄漏确实转负（`after-pack` 出现 -25），但**响应内容全变成 `None`**
+  ——因为 `LogItems` 的槽已被 `ArrPkg` 以视图绑进响应包，深释放把
+  响应内容一起毁了。
+
+**结论（下次的起点，不用重试）**：
+`LogItems` / `Dom` 与响应包之间是**视图共享**关系，任何一侧做深释放都会
+破坏另一侧。要真正修，需要**先把视图换成自持副本**（即在 `ArrPkg`
+里对每项做深拷贝，而不是 `|=` 绑定），然后两侧各自深释放。
+这属结构改造，不是加一行删一行能解决的，必须整段重写并重测响应内容。
+
+**这属既有问题，非本轮引入**：用 `git show HEAD~2:...ServiceDaemon.cpp`
+编译对照，同样是 19 条（本轮因新增判据 7 多做两次调用而变成 21）。
+功能完全正常（`ok=True`、16 步全过、`share.ok=True`）。
+
+### 3.35 交叉验证「这锅是不是我背的」：用 `git show <rev>:<path>` 编对照版
+
+**症状**：改完代码跑集成测试，看到一堆告警，无法判断是不是自己引入的。
+
+**手法**（比 `git stash` 更轻，不必改动工作区）：
+
+```bash
+cp "路径/文件.cpp" /tmp/cur.cpp                              # 先备份自己的版本
+git show HEAD~2:"路径/文件.cpp" > "路径/文件.cpp"            # 换成旧版
+MSBuild ...                                                  # 编、部署、跑同一测试
+cp /tmp/cur.cpp "路径/文件.cpp"                              # 还原
+```
+
+本轮用它得出确定结论：`HEAD~2` 版 **19 条** bad-free，当前版 **21 条**，
+差值正好等于新加的判据 7 多做的两次 `SvcUMSCall`——
+**问题既有，增量可解释**。
+
+**注意**：`git stash` 在有多个 WIP 时容易串味（本轮栈里还躺着一条
+`wip: independent EES (broken)`），且会牵动全部改动；`git show > file`
+只动一个文件，隔离更干净。
