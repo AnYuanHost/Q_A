@@ -2360,3 +2360,84 @@ SVC_EXCHANGE_DIR=".../dist/Q_A_Service_W4.85/KRS/Service_Exchange" python tools/
   需改为显式签名表。
 - `ImGuiInit` 的参数行**无句柄占位符**，与其余原语不同，绑定从索引 0 起，
   代码里单独处理 —— 新增原语时不要照搬"跳过首个变量 token"的规则。
+
+---
+
+## 期九（2026-11-17）：签名表绑定 + 控件交互闭环
+
+### 症状
+
+1. 期八是「每个原语一份手写绑定」，同类错误逐个复制：
+   Double 按 UInt 绑、参数槽不足 —— 修一处，另一处照旧犯。
+2. 所有控件验证只到「调用成功、参数对了」，**Range 永远只反映初值**。
+   headless 没有输入事件源，点击/勾选/拖动在脚本路径下完全无法验证。
+
+### 定位手法
+
+- **一张签名表 + 单一绑定器**替代逐原语手写：`u=UInt(4B) i=Int(4B) b=Bool(4B)
+  d=Double(8B) s=String`。类型严格对齐原语侧 `Domain*` 的校验，不靠数值猜类型。
+  净减 145 行，且同类错误不再能重复出现。
+- 验证绑定是否生效：临时打印每个槽的**实际类型与值**（`u:720 s:Title d:8.0`），
+  而不是只看步骤 ok。类型错了原语侧不报错、直接回落默认值 —— 静默失效。
+
+### 根因（三处，全部是「静默失效」）
+
+1. **`DomainBool` 要求 4 字节**：实现是 `if (E.Size != sizeof(unsigned int))
+   return Default;`，按 UInt 读，**不是** `sizeof(bool)=1`。
+   而 `MakeBoolE` 产出 1 字节 → Checkbox 初值一直被判定缺失、恒回落 false，
+   即「设了勾选态却永远不生效」。绑定时改用 4 字节 UInt。
+2. **`|=` 是浅指针拷贝**（`Size/KeySpace` 直接赋），不是移动语义。
+   槽与源共享同一块内存，而 `~Element()` 会 `delete[]` 它。
+   移入后必须立刻 `ZeroElementFunction(源)`，否则二次释放。
+3. **`GetEleOrder` 是原址映射** `((Element*)KeySpace)[i]`，
+   `ReleaseElementFunction(Dom)` 只 `delete[]` 数组本身，**不调用各槽析构** ——
+   槽内内存必须逐槽显式释放，否则全部泄漏。
+
+### 交互闭环的三个必要条件是**串联**的，缺一即「位置对、按下对、hovered 仍为 0」
+
+1. **窗口尺寸必须固定**。`Begin` 未设尺寸时窗口按内容自适应，实测收缩到
+   `32x35`，而控件布局矩形 `(68,87)-(188,117)` 已落在窗口外 →
+   `FindHoveredWindowEx` 命中失败。改为按 `DisplaySize*0.6` 设
+   `SetNextWindowSize(cond=Appearing)`。**诊断指纹**：打印
+   `GetWindowWidth/Height` 与 `GetItemRectMin/Max`，若窗口尺寸远小于
+   item 矩形，就是这个原因。
+2. **必须关 `ConfigInputTrickleEventQueue`**。默认 true 会把「移动」与
+   「按下」拆到**不同帧**分派，同一帧内永远凑不齐一次点击。
+3. **点击跨两帧**：imgui 的点击 = 上一帧按下 + 本帧松开。所以顺序必须是
+   `InjectClick → NewFrame/Button/End/Render → InjectRelease →
+   NewFrame/Button/End/Render`。单帧注入永远 `clicked=0`。
+
+### 可观测性设计
+
+`AddStep` 的 `val` 保留句柄语义，**bit30 = 本次控件返回态**。
+这样脚本层就能看出「点击是否成立」，而不只是「调用是否成功」：
+实测第二条 `ImGuiButton val=1073741831`（bit30 置位）即点击成立。
+
+### 验证配方
+
+```bash
+# 1) 符号表重建：删 MapTable 对象触发（生成器在对象齐全时会 skip）
+rm -f KRS/ImGuiCore_KRS/3473413.txt
+cd x64/Release && ./ImGuiCore_Base.exe      # 期望 32 PASS，且重建符号表
+
+# 2) **务必确认 DLL 也重新编译**：内核桥接用的是 x64/Debug/ImGuiCore_Base.dll，
+#    不是 Release exe。只编 Release 会表现为 found=0（符号表有名字却解析不到）。
+MSBuild ImGuiCore_Base.vcxproj -p:Configuration=Debug -p:Platform=x64
+cp ImGuiCore_Base/x64/Debug/ImGuiCore_Base.dll x64/Debug/
+
+# 3) 桥接探针（imgui.probe 的名单是硬编码的，新增符号要同步加进去）
+python tools/imgui_probe.py                 # 期望 names=N founds=N 全 1
+
+# 4) 交互闭环
+python tools/imgui_interact_check.py        # 期望 Button Range 为真: True
+```
+
+### 残留与风险
+
+- `imgui.probe` 的符号名单是**硬编码**在 ServiceDaemon 里的，新增原语必须
+  三处同步：Core 导出、`ImGuiCoreKRSData.cpp` 的 `Names[]`、probe 名单。
+  漏掉任一处表现为 `found=0` 或 probe 里根本看不到。
+- 交互注入只验证了 Button 的点击。Checkbox/Slider 的拖动交互虽已具备
+  （注入能力与原语齐备），但尚未写端到端用例。
+- `daemon_err.log` 的 `[MF] bad-free` 在期八基线同样存在（单脚本约 8 条），
+  属既有问题；期九改为逐槽显式释放后未进一步恶化，但根因未彻底定位。
