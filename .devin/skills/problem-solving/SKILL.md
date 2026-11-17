@@ -2549,3 +2549,78 @@ grep -c bad-free x64/Release/daemon_err.log   # 期望 0
 - 交互用例依赖硬编码坐标（如 Checkbox 中心 93,96）。窗口尺寸/样式一变
   就会失效；更稳妥的做法是先读 `GetItemRectMin/Max` 反推坐标，
   但这需要额外原语暴露矩形。
+
+---
+
+## 期九·再续（2026-11-17）：Bool 宽度规范错配 + 「误释放 vs 漏释放」量化
+
+### 一、`DomainBool` 是唯一按 4 字节读 bool 的地方
+
+**症状**：按引擎规范产出的 1 字节 Bool 传给 Checkbox，初值被静默忽略、恒为 false。
+
+**定位手法（关键：先数清约定，再判谁是异类）**
+
+```bash
+grep -rn "DomainBool" --include=*.cpp --include=*.h . | grep -v x64   # 只 1 处消费
+grep -rn "&BoolSet"  --include=*.cpp --include=*.h . | grep -v x64   # 81 处
+grep -rn "NewBoolElementFunction\|MakeBoolE\|GetBoolElement" ...     # 1130 处
+```
+
+`BoolSetTest` 的判据就是 `Domain.Size == sizeof(bool)`（1 字节）。
+**消费方 1 处 vs 生产方 1130 处** → 异类是 `DomainBool` 的 4 字节要求
+（应是从 `DomainUInt` 复制时漏改）。这个「数约数」的动作比读代码更快定性。
+
+**修法**：同时接受 1 与 4 字节——先认规范（1 字节），再认既有的 UInt 写法。
+**不能**直接改成只认 1 字节：那会让既有按 `MakeUIntE(1)` 传值的调用方失效。
+
+**教训**：期九前半段我是「在绑定层绕开」（Checkbox 改按 4 字节 UInt 绑），
+那是**绕过不是修复** —— 其他按规范传 1 字节的调用方仍会踩。
+
+### 二、把「误释放」与「漏释放」变成可量化
+
+修 bad-free 时最容易犯的错：把 `Release` 一刀切成 `Zero`，
+bad-free 消失了，但自有内存不再释放 —— 问题从「崩」变成「慢慢涨」。
+
+三个工具：
+- `MemProbeLiveQuery(P)`：某指针是否真属本分配器 → **该 Release 还是该 Zero 的权威判据**
+- `MemProbeLiveStats()` + op `mem.stats`：活跃指针数/字节数，前后取差值
+- `tools/imgui_leak_check.py`：跑 N 轮看净增长
+
+**实测得到的结论（必须记）**：只发 `service.ping` + `kbase.list`
+（完全不碰 imgui/runscript）也每轮稳定 **+9032 个对象**；
+runscript 每轮 **+643**。两者都是**请求分发公共路径的既有泄漏**，
+与 imgui 无关，也与本次改动无关 —— 不要误记到 imgui 账上。
+
+判据：**用一个「最简 op」做对照**。若最简 op 也涨，泄漏就在框架层，
+再去翻业务代码是白费力气。
+
+### 三、给 Core 测试加「双向断言」才能防住宽度类回归
+
+宽度错配这类问题，只测一种形态会漏。本次新增两条：
+```
+P3 Checkbox 接受 1 字节 Bool 初值    ← 规范形态生效
+P3 Checkbox 接受 4 字节 Bool 初值    ← 既有调用方不受影响
+```
+Core 断言 32 → 34 PASS。
+
+**模式**：当一个字段存在「规范形态」与「历史形态」两种编码时，
+两种都要有断言，否则「修好一边、弄坏另一边」不会被发现。
+
+### 验证配方
+
+```bash
+MSBuild ImGuiCore_Base.vcxproj -p:Configuration=Release -p:Platform=x64
+cd x64/Release && ./ImGuiCore_Base.exe        # 期望 34 PASS
+python tools/imgui_runscript_check.py         # 八脚本全 PASS
+python tools/imgui_interact_check.py          # Button/Checkbox/Slider 三项 PASS
+python tools/imgui_leak_check.py ping 3       # 对照：最简 op 的净增长（既有量）
+grep -c bad-free x64/Release/daemon_err.log   # 期望 0
+```
+
+### 残留与风险
+
+- **框架层泄漏未修**：`ping`/`kbase.list` 每轮 +9032 对象。属分发公共路径，
+  影响所有 op。daemon 长时间运行会持续涨内存，需要单独一轮排查
+  （建议从 `ServiceDaemonMain` 的请求/响应 Element 生命周期入手）。
+- runscript 自身仍有每轮 +643 的净增长（其中既有引擎缓存，也可能含我未发现的漏点）。
+  在框架层泄漏修掉之前，无法把这两部分干净分离。
