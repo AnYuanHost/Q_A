@@ -10,6 +10,8 @@
 #include"Thread_Base/h.cpp/All_Thread_Base.h"
 #include"Fast_CMD/h.cpp/Initialize_CMD.h"
 #include"Intentionality/h.cpp/Intentionality_Manager.h"
+#include"Intentionality/h.cpp/Intentionality.h"
+#include"I_O/h.cpp/All_I_O.h"
 
 #include<Windows.h>
 #include<atomic>
@@ -797,6 +799,7 @@ namespace Q_A {
 			}
 			return true;
 		}
+
 
 		// ===== 共享宿主语境（通道 A）=====
 		// 把宿主某个已在用的语境挂进子机 EES：两块智能体看到**同一批元素**。

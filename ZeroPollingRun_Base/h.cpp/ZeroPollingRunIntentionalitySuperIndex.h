@@ -90,7 +90,7 @@ namespace Q_A {
 		// SubZpdMountKRS：在子机 EES 上独立挂载一个知识库（通道 B）
 		namespace SubZpdMountKRS_Domain {
 			constexpr unsigned int SZMKD_Handle = 0;	// 子机句柄
-			constexpr unsigned int SZMKD_DictSI = 1;	// 库 ISID 超索引流
+			constexpr unsigned int SZMKD_Folder = 1;	// 库文件夹地址流（内须 merged.txt）
 		}
 
 		// SubZpdShareContext：共享宿主一个只读语境（通道 A）
