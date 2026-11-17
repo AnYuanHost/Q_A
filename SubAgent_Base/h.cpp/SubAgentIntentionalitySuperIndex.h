@@ -113,7 +113,11 @@ namespace Q_A {
 			constexpr unsigned int SAL_State = 2;
 			constexpr unsigned int SAL_Queued = 3;
 			constexpr unsigned int SAL_Done = 4;
-			constexpr unsigned int SAL_OrderNumber = 5;
+			// 能力位必须可读回，否则 Register 写进去就等于丢失：
+			// 设计上它是「约定层限制」（不做强制过滤，见增补案 §3.3），
+			// 但「约定层」要能成立，前提是它至少**可观测**。
+			constexpr unsigned int SAL_Capability = 5;
+			constexpr unsigned int SAL_OrderNumber = 6;
 		}
 
 		// 智能体状态码

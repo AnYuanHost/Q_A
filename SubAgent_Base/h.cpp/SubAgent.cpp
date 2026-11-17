@@ -531,6 +531,7 @@ namespace Q_A {
 			PutUInt(SubAgentList_Order::SAL_State, E->State);
 			PutUInt(SubAgentList_Order::SAL_Queued, (unsigned int)E->Inbox.size());
 			PutUInt(SubAgentList_Order::SAL_Done, E->DoneCount);
+			PutUInt(SubAgentList_Order::SAL_Capability, E->Capability);
 			Store.push_back(std::move(Item));
 		}
 
@@ -774,6 +775,20 @@ namespace Q_A {
 				SubAgentListFunction(D, R);
 				Check("List has >= 1 agent", R.KeySpace != nullptr &&
 					GetEleOrderSize(R) >= 1);
+				// 能力位可读回：Register 时写的是 0x1，List 必须原值返回。
+				// 此前 Capability 只存不读，等于写完就丢——「约定层限制」
+				// 连观测手段都没有，就不可能靠约定约束任何事。
+				unsigned int ReadBack = 0xFFFFFFFFu;
+				if (R.KeySpace != nullptr && GetEleOrderSize(R) >= 1) {
+					Element& Item = GetEleOrder(R, 0);
+					if (Item.KeySpace != nullptr &&
+						GetEleOrderSize(Item) > SubAgentList_Order::SAL_Capability) {
+						Element& C = GetEleOrder(Item, SubAgentList_Order::SAL_Capability);
+						if (C.KeySpace != nullptr && C.Size >= sizeof(unsigned int))
+							ReadBack = GetUIntElement(C);
+					}
+				}
+				Check("List reads back Capability", ReadBack == 0x1);
 				ReleaseElementFunction(EmptyElement, R);
 				ReleaseElementFunction(EmptyElement, D);
 			}
