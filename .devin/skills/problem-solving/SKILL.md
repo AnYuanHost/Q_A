@@ -2441,3 +2441,111 @@ python tools/imgui_interact_check.py        # 期望 Button Range 为真: True
   （注入能力与原语齐备），但尚未写端到端用例。
 - `daemon_err.log` 的 `[MF] bad-free` 在期八基线同样存在（单脚本约 8 条），
   属既有问题；期九改为逐槽显式释放后未进一步恶化，但根因未彻底定位。
+
+---
+
+## 期九·续（2026-11-17）：bad-free 真凶与控件交互的两处语义陷阱
+
+### 一、`[MF] bad-free` 每节点一条 —— 视图被 Release
+
+**症状**
+
+`imgui.runscript` 每执行一个节点就在 `daemon_err.log` 留一条
+`[MF] bad-free`。不崩溃、功能正常，只是日志污染。极简 `Init+Destroy`
+脚本恰好 2 条 = 节点数，说明与具体原语无关，在通用路径上。
+
+**定位手法（可复用）**
+
+给魔数分配器加一张「活跃指针哈希表」：
+- 分配时登记、正常释放时移除；
+- 释放时若命不中表 → 打印 `kind=FOREIGN(not from new/new[])`；
+  命中表 → `kind=DOUBLE-FREE(ours)`。
+
+这一步把「两种修法完全不同的故障」区分开了。实测全部是 `FOREIGN`，
+且 `alloc_from`/`size` 是 `0x4` / `4294967296` 这类垃圾值 ——
+说明这块"头"根本不是本分配器的，指针指向别处。
+若无此分类，会误判成双重释放去改 Element 所有权，方向全错。
+
+**根因**
+
+`SvcUMSCall` 把 `Rng` 填成**引擎写入的视图**（KeySpace 指向引擎内部
+材料/缓存，不是本函数 `new[]` 的）。随后 `ReleaseElementFunction(Rng)`
+`delete[]` 了别人的内存。正是 AGENTS.md 那条：
+
+> 从 EES/字典读取得到的对象是视图，只能 `ZeroElementFunction`，
+> 不能 `ReleaseElementFunction`。
+
+**修复**：所有 `Rng` 改 `ZeroElementFunction`（9 处，runscript + smoke 两条
+路径都踩了）。`Dom` 及其槽是自己 `new[]` 的，仍用 `Release` —— 不能一刀切。
+
+**验证**：干净 daemon 上 `ping`+`kbase.list` 为 0 条；修复后八脚本全跑 0 条。
+
+### 二、控件状态必须跨帧持久，否则「命中了但永不翻转」
+
+**症状**：Checkbox 点击时 `hov=1`、`rel=1`（命中与松开都正确），
+但返回值恒等于初值。Slider 同理，值永远不动。
+
+**根因**：imgui 的 Checkbox/Slider 靠「调用方持有的持久变量」维持状态。
+脚本每帧都从 Domain 重新取初值，用栈上临时变量就被每帧重置。
+
+**修复**：在 `ContextEntry` 里按 (类型, 标签) 记住上一帧结果，
+等价于调用方持有持久变量。
+
+### 三、`PutInt` 把「要输出的值」当成了长度
+
+```cpp
+// 错：ResizeElementFunction 的 Domain 是**长度**，Range.Size = 该值并分配同等字节
+GetUIntElement(U) = (unsigned int)Value;   // 输出 53 → 分配 53 字节，Size=53
+ResizeElementFunction(U, Range);
+```
+
+后果：调用方按 `Size == sizeof(int)` 判类型时全部落空，
+表现为「Slider 的值永远读不出来」。修复：填 `sizeof(int)`。
+**推广判据**：凡 `ResizeElementFunction` 前给 U 赋值的，那个值必须是**字节数**，
+不是业务值。同类函数（`PutBool`/`PutDouble`/`MakeBytesE`）都要照此检查。
+
+### 四、`val` 编码冲突 —— 症状是「读出的值是编码本身」
+
+先用 bit31 标记「有数值」并把值放高 16 位，但 bit30 已被「返回真」占用，
+两者互相覆盖，Slider 读出 `49205`（= 编码）而不是 `53`。
+
+最终约定：
+```
+低 16 位   = 句柄（既有语义）
+bit30      = 控件返回真
+bit29      = 本步有数值返回
+位 20..27  = 数值低 8 位（SliderInt 范围 0..100，够用）
+```
+
+### 五、交互脚本的正确帧结构（三个交互都靠它）
+
+第 1 帧**不要放控件**，只 `Begin/End/Render` 把窗口与布局立起来；
+之后每个交互动作占一帧：
+
+```
+帧1  Begin/End/Render                    （立布局）
+    InjectClick(x,y)                     （帧前注入按下）
+帧2  Begin → 控件 → End → Render          （按下帧：active 置起）
+    InjectRelease(x,y)                   （帧前注入松开）
+帧3  Begin → 控件 → End → Render          （松开帧：返回值翻转）
+```
+
+若第 1 帧就放控件，布局时序变化会让后续坐标对不上（实测 `y` 偏出矩形）。
+
+`SetNextWindowSize` 用 `Once` 不用 `Appearing`：Appearing 在窗口每次
+重新出现时都会再设一次，会打断连续的点击判定期。
+
+### 验证配方
+
+```bash
+python tools/imgui_runscript_check.py    # 八脚本 8/9/12/16/9/18/18/23 步全 PASS
+python tools/imgui_interact_check.py     # Button/Checkbox/Slider 三项全 PASS
+grep -c bad-free x64/Release/daemon_err.log   # 期望 0
+```
+
+### 残留与风险
+
+- Slider 的数值通道只有 8 位（0..255）。若滑块范围超出，需扩位或改协议。
+- 交互用例依赖硬编码坐标（如 Checkbox 中心 93,96）。窗口尺寸/样式一变
+  就会失效；更稳妥的做法是先读 `GetItemRectMin/Max` 反推坐标，
+  但这需要额外原语暴露矩形。
