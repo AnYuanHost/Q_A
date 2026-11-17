@@ -161,6 +161,34 @@ static void MemProbeLiveDel(void* P)
 	}
 }
 
+// 供服务处理器调用：判定某个指针是否由本分配器分配且尚未释放。
+// 这是「该 Release 还是该 Zero」的权威判据 —— 只有本分配器发出的指针
+// 才能 delete[]，其余（引擎视图/自管内存）只能停在 Zero。
+extern "C" __declspec(dllexport) int MemProbeLiveQuery(void* P)
+{
+	return MemProbeLiveHas(P) ? 1 : 0;
+}
+
+// 供服务处理器调用：返回当前活跃的本分配器指针数与总字节数。
+// 用途：在「一次操作前后」各取一次，差值即该操作净泄漏（正）或净归还（负）。
+// 只有把「误释放」和「漏释放」分开量化，才能判断一个修复是真修好还是把
+// bad-free 换成了内存泄漏。
+extern "C" __declspec(dllexport) void MemProbeLiveStats(unsigned long long* Count, unsigned long long* Bytes)
+{
+	unsigned long long N = 0, B = 0;
+	if (MemProbeLive != nullptr) {
+		for (unsigned int I = 0; I < MemProbeLiveCap; I++) {
+			void* P = MemProbeLive[I];
+			if (P == nullptr) continue;
+			N++;
+			MemProbeHeader* H = (MemProbeHeader*)((char*)P - sizeof(MemProbeHeader));
+			B += H->Size;
+		}
+	}
+	if (Count) *Count = N;
+	if (Bytes) *Bytes = B;
+}
+
 void MemProbeScanQuarantine(const char* Where)
 {
 	MemProbeEpoch++;

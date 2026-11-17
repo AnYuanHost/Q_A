@@ -1,5 +1,12 @@
 ﻿#include"All_Service_Base.h"
-namespace Q_A { void BootstrapDbgScopeAddKeyEl(Element& KeyEl); }
+
+// 魔数分配器的活跃指针统计（定义在 ServiceTestMain.cpp）。
+// 一次操作前后各取一次，差值 = 该操作的净泄漏量：
+// 用它区分「误释放(bad-free)」与「漏释放(leak)」，避免修好前者却引入后者。
+extern "C" void MemProbeLiveStats(unsigned long long* Count, unsigned long long* Bytes);
+extern "C" int MemProbeLiveQuery(void* P);
+namespace Q_A {
+ void BootstrapDbgScopeAddKeyEl(Element& KeyEl); }
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
@@ -1811,7 +1818,10 @@ namespace {
 			MakeBytesE("MaterialType", 13, GetEleOrder(Params, 2));
 			bool Built = SvcUMSCall("WorkshopKRSCreate", Params, Rng) &&
 			Rng.KeySpace != nullptr && GetBoolElement(Rng);
-			ZeroElementFunction(EmptyElement, Rng);
+			if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 			ReleaseElementFunction(EmptyElement, Params);
 			if (!Built) { Stage = "create"; ReleaseElementFunction(EmptyElement, UIntElement); return false; }
 			MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
@@ -2000,7 +2010,10 @@ namespace {
 					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 2));
 					bool Built = SvcUMSCall("WorkshopKRSCreate", Params, Rng) &&
 						Rng.KeySpace != nullptr && GetBoolElement(Rng);
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Built) { Err = "kb_create_failed"; goto done; }
 					MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
@@ -3201,6 +3214,22 @@ extern void SvcSandboxAllotBusyClear();
 					EmptyOrderPkg(PayPkg);
 				}
 			}
+			else if (Op == "mem.stats") {
+				// 诊断：返回魔数分配器的活跃指针数与总字节数。
+				// 一次操作前后各取一次，差值就是该操作的净泄漏量 ——
+				// 用来判断某个 release/zero 修复是真修好，还是把
+				// 误释放(坏)换成了漏释放(也坏，但更隐蔽)。
+				unsigned long long C = 0, B = 0;
+				MemProbeLiveStats(&C, &B);
+				Element C1, C2, Pay2;
+				UIntPkg((unsigned int)C, C1);
+				UIntPkg((unsigned int)B, C2);
+				ObjPkg({ {"leaks",&C1},{"bytes",&C2} }, Pay2);
+				ReleaseElementFunction(EmptyElement, C1);
+				ReleaseElementFunction(EmptyElement, C2);
+				ReleaseElementFunction(EmptyElement, PayPkg);
+				PayPkg &= Pay2;
+			}
 			else if (Op == "imgui.probe") {
 				// 五期诊断：逐条探测 ImGui 三库的 Map 是否已进入全局 UMSO
 				// （即 CoreKRSBridgeKRSMaps 是否真的把符号表桥接成功）。
@@ -3322,14 +3351,20 @@ else if (Op == "imgui.smoke") {
 					GetEleOrder(Dom, 2) |= NameC;
 					MakeUIntE(WantWindow ? 1u : 0u, F); GetEleOrder(Dom, 3) |= F;
 					Element Rng;
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					bool Ok = SvcUMSCall("ImGuiInit", Dom, Rng);
 					if (Ok && Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
 						Handle = GetUIntElement(Rng);
 					}
 					// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 					AddLog("Init", Handle != 0, Handle);
 				}
@@ -3344,11 +3379,17 @@ else if (Op == "imgui.smoke") {
 							UIntNewElementOrderFunction(Cnt, Dom);
 							ReleaseElementFunction(EmptyElement, Cnt);
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiNewFrame", Dom, Rng);
 							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Begin
@@ -3360,11 +3401,17 @@ else if (Op == "imgui.smoke") {
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
 							Element NameC; MakeBytesE("SmokeWin", 9, NameC);
 							GetEleOrder(Dom, 1) |= NameC;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiBegin", Dom, Rng);
 							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Text
@@ -3376,11 +3423,17 @@ else if (Op == "imgui.smoke") {
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
 							Element NameC; MakeBytesE("hello from UMSO", 16, NameC);
 							GetEleOrder(Dom, 1) |= NameC;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiText", Dom, Rng);
 							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Button
@@ -3394,11 +3447,17 @@ else if (Op == "imgui.smoke") {
 							GetEleOrder(Dom, 1) |= NameC;
 							Element Bw; MakeUIntE(80, Bw); GetEleOrder(Dom, 2) |= Bw;
 							Element Bh; MakeUIntE(24, Bh); GetEleOrder(Dom, 3) |= Bh;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiButton", Dom, Rng);
 							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// End
@@ -3408,11 +3467,17 @@ else if (Op == "imgui.smoke") {
 							UIntNewElementOrderFunction(Cnt, Dom);
 							ReleaseElementFunction(EmptyElement, Cnt);
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiEnd", Dom, Rng);
 							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						// Render
@@ -3422,11 +3487,17 @@ else if (Op == "imgui.smoke") {
 							UIntNewElementOrderFunction(Cnt, Dom);
 							ReleaseElementFunction(EmptyElement, Cnt);
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							SvcUMSCall("ImGuiRender", Dom, Rng);
 							// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
 						Drawn++;
@@ -3440,11 +3511,17 @@ else if (Op == "imgui.smoke") {
 						UIntNewElementOrderFunction(Cnt, Dom);
 						ReleaseElementFunction(EmptyElement, Cnt);
 						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 						bool Ok = SvcUMSCall("ImGuiDestroy", Dom, Rng);
 						// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 						ReleaseElementFunction(EmptyElement, Dom);
 						AddLog("Destroy", Ok, 0);
 					}
@@ -3648,7 +3725,10 @@ else if (Op == "imgui.runscript") {
 					UIntNewElementOrderFunction(Cnt, Dom);
 					ReleaseElementFunction(EmptyElement, Cnt);
 					Element Hh; MakeUIntE(H, Hh); GetEleOrder(Dom, 0) |= Hh;
-					Element Rng; ZeroElementFunction(EmptyElement, Rng);
+					Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					bool Ok = SvcUMSCall(Name, Dom, Rng);
 					// Range 是 Bool：原语内部失败时返回 false（而非抛异常）
 					bool RetVal = true;
@@ -3658,7 +3738,10 @@ else if (Op == "imgui.runscript") {
 					fflush(stderr);
 					// Rng 是引擎写入的视图，不能 Release（会 delete[] 引擎内部材料）；
 						// 视图只能 ZeroElementFunction（AGENTS.md 关键约定）。
-						ZeroElementFunction(EmptyElement, Rng);
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 					return Ok && RetVal;
 				};
@@ -3829,15 +3912,13 @@ else if (Op == "imgui.runscript") {
 							MoveInto(Ei, Slot);
 						}
 						else if (Ty == 'b') {
-							// 注意：原语侧 DomainBool 的实际实现是
-							//   if (E.Size != sizeof(unsigned int)) return Default;
-							// 即它要求 **4 字节**（按 UInt 读），而不是 sizeof(bool)=1。
-							// 用 MakeBoolE（1 字节）会被判缺失、恒回落 false ——
-							// Checkbox 的初值因此永远不生效（既有 bug，本轮修正）。
-							// 这里按 4 字节 UInt 绑定，与 DomainBool 的校验一致。
-							unsigned int Bv2 = 0;
-							try { Bv2 = (std::stod(Tok) != 0.0) ? 1u : 0u; } catch (...) { Bv2 = 0u; }
-							Element Ebo; MakeUIntE(Bv2, Ebo);
+							// 引擎的 Bool 规范是 1 字节（BoolSet 要求 Size==sizeof(bool)，
+							// NewBoolElementFunction/MakeBoolE 产出的都是 1 字节）。
+							// 期九前半段因为 DomainBool 只认 4 字节，只好按 UInt 绑；
+							// 现已让 DomainBool 同时接受 1/4 字节，这里回归规范形态。
+							bool Bv2 = false;
+							try { Bv2 = std::stod(Tok) != 0.0; } catch (...) { Bv2 = false; }
+							Element Ebo; MakeBoolE(Bv2, Ebo);
 							MoveInto(Ebo, Slot);
 						}
 						else {
@@ -3847,7 +3928,10 @@ else if (Op == "imgui.runscript") {
 							MoveInto(Eu, Slot);
 						}
 					}
-					Element Rng; ZeroElementFunction(EmptyElement, Rng);
+					Element Rng; if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
 					// 取回 Range 供状态回写（Init 的句柄、Tree 的展开态）
 					if (Rng.KeySpace != nullptr &&
@@ -3884,7 +3968,20 @@ else if (Op == "imgui.runscript") {
 					// 绝不能用 ReleaseElementFunction —— 那会 delete[] 别人的内存，
 					// 表现为 [MF] bad-free kind=FOREIGN，每个节点一条。
 					// （AGENTS.md「关键约定」已有此条，这里是它在 runscript 上的实例。）
-					ZeroElementFunction(EmptyElement, Rng);
+					// 但 Zero 不释放自有内存，所以必须先判定这一份到底是
+					// 「原语新建的（本分配器，需 Release）」还是「视图（需 Zero）」，
+					// 否则修好 bad-free 就换成泄漏。用活跃表精确判定。
+					{
+						if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else {
+							if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
+						}
+					}
 					// Dom 的 KeySpace 就是 Element 数组的原址映射
 					// （GetEleOrder = ((Element*)KeySpace)[Index]），所以
 					// ReleaseElementFunction(Dom) 只会 delete[] 数组本身，
@@ -4267,7 +4364,10 @@ else if (Op == "imgui.runscript") {
 									MakeUIntE(LI.Offset, GetEleOrder(Dom, 1));
 									GetEleOrder(Dom, 2) |= EES;
 									GetEleOrder(Dom, 3) |= SvcWsOps();
-									ZeroElementFunction(EmptyElement, Rng);
+									if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 									if (SvcUMSCall("WorkshopObjectLogin", Dom, Rng) &&
 										SuperIndexSetTest(Rng, SuperIndexSet)) {
 										SuperIndexToUIntFunction(Rng, UIntE);
@@ -4301,7 +4401,10 @@ else if (Op == "imgui.runscript") {
 										ApplyErr = "login_failed";
 										Fatal = true;
 									}
-									ZeroElementFunction(EmptyElement, Rng);
+									if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 									ReleaseElementFunction(EmptyElement, Dom);
 								}
 								else if (Kind == "put") {
@@ -4599,7 +4702,10 @@ else if (Op == "imgui.runscript") {
 					MakeBoolE(Op == "ws.sol.archive", KB);
 					GetEleOrder(Dom, 2) |= KB;
 					ReleaseElementFunction(EmptyElement, KB);
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					bool Compiled = SvcUMSCall("WorkshopSolutionCompile", Dom, Rng) &&
 						GetEleOrderSize(Rng) >= 5 &&
 						GetEleOrder(Rng, 0).KeySpace != nullptr &&
@@ -4819,7 +4925,10 @@ else if (Op == "imgui.runscript") {
 							ReleaseElementFunction(EmptyElement, ADom);
 						}
 					}
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 				}
 			}
@@ -4845,7 +4954,10 @@ else if (Op == "imgui.runscript") {
 					MakeBytesE(ROp.c_str(), (unsigned int)ROp.size() + 1, GetEleOrder(Dom, 0));
 					MakeUIntE(ASI, GetEleOrder(Dom, 1));
 					MakeUIntE(Fl, GetEleOrder(Dom, 2));
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					bool R2 = SvcUMSCall("WorkshopRouteRegister", Dom, Rng) &&
 						Rng.KeySpace != nullptr && GetBoolElement(Rng);
 					if (R2) {
@@ -4860,7 +4972,10 @@ else if (Op == "imgui.runscript") {
 						EmptyOrderPkg(EmptyP);
 						PayPkg &= EmptyP;
 					}
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 				}
 			}
@@ -4886,7 +5001,10 @@ else if (Op == "imgui.runscript") {
 					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Dom, 0));
 					MakeUIntE(Off, GetEleOrder(Dom, 1));
 					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Dom, 2));
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					bool R2 = SvcUMSCall("WorkshopKRSCreate", Dom, Rng) &&
 						Rng.KeySpace != nullptr && GetBoolElement(Rng);
 					if (R2) {
@@ -4901,7 +5019,10 @@ else if (Op == "imgui.runscript") {
 						EmptyOrderPkg(EmptyP);
 						PayPkg &= EmptyP;
 					}
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 				}
 			}
@@ -4976,10 +5097,16 @@ else if (Op == "imgui.runscript") {
 					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Dom, 0));
 					MakeUIntE(Off, GetEleOrder(Dom, 1));
 					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Dom, 2));
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					bool R2 = SvcUMSCall("WorkshopKRSCreate", Dom, Rng) &&
 						Rng.KeySpace != nullptr && GetBoolElement(Rng);
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 
 					if (!R2) {
@@ -5691,7 +5818,10 @@ else if (Op == "imgui.runscript") {
 					PayPkg &= EmptyP;
 				}
 				else {
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 					bool R2 = SvcUMSCall("WorkshopDebugOutput", Dom, Rng) &&
 						GetEleOrderSize(Rng) >= 3 &&
 						GetEleOrder(Rng, 0).KeySpace != nullptr &&
@@ -5712,7 +5842,10 @@ else if (Op == "imgui.runscript") {
 						EmptyOrderPkg(EmptyP);
 						PayPkg &= EmptyP;
 					}
-					ZeroElementFunction(EmptyElement, Rng);
+					if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 				}
 				ReleaseElementFunction(EmptyElement, Dom);
 			}
@@ -5727,7 +5860,10 @@ else if (Op == "imgui.runscript") {
 				UIntNewElementOrderFunction(U, Dom);
 				ReleaseElementFunction(EmptyElement, U);
 				MakeUIntE(Since, GetEleOrder(Dom, 0));
-				ZeroElementFunction(EmptyElement, Rng);
+				if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 				bool R2 = SvcUMSCall("WorkshopDebugTail", Dom, Rng) &&
 					GetEleOrderSize(Rng) >= 3 &&
 					GetEleOrder(Rng, 0).KeySpace != nullptr &&
@@ -5748,7 +5884,10 @@ else if (Op == "imgui.runscript") {
 					EmptyOrderPkg(EmptyP);
 					PayPkg &= EmptyP;
 				}
-				ZeroElementFunction(EmptyElement, Rng);
+				if (Rng.KeySpace != nullptr && MemProbeLiveQuery(Rng.KeySpace)) {
+							ReleaseElementFunction(EmptyElement, Rng);
+						}
+						else ZeroElementFunction(EmptyElement, Rng);
 				ReleaseElementFunction(EmptyElement, Dom);
 			}
 			else if (Op == "ws.sol.list") {

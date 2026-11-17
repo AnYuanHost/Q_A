@@ -96,6 +96,15 @@ namespace {
 		return E;
 	}
 
+	// 造一个 1 字节 Bool 元素（引擎 Bool 规范形态，BoolSet 要求 Size==sizeof(bool)）。
+	Q_A::Element MakeBoolE(bool V)
+	{
+		Q_A::Element E;
+		NewBoolElementFunction(EmptyElement, E);
+		GetBoolElement(E) = V;
+		return E;
+	}
+
 	// 造一个字符串流元素（含 NUL）。
 	Q_A::Element MakeStrE(const char* S)
 	{
@@ -629,6 +638,31 @@ int main(int argc, char** argv)
 			CallBool(::ImGuiCheckbox, D7, R7);
 			for (auto& E : D7) ReleaseElementFunction(EmptyElement, E);
 			if (Pass == 1) Check("P3 Checkbox 保持 true", R7 == true);
+
+			// 期九·续：DomainBool 必须同时接受 1 字节（引擎 Bool 规范）与
+			// 4 字节（UInt 写法）的初值。旧实现只认 4 字节，导致按规范产出的
+			// 1 字节 Bool 一律被判缺失、静默回落 false。
+			// 同一个 "chk1" 标签先看 1 字节初值 true 是否被采纳。
+			{
+				std::vector<Q_A::Element> DB;
+				DB.push_back(MakeUIntE(H));
+				DB.push_back(MakeStrE("chk1"));
+				DB.push_back(MakeBoolE(true));	// 1 字节规范形态
+				bool RB = false;
+				CallBool(::ImGuiCheckbox, DB, RB);
+				for (auto& E : DB) ReleaseElementFunction(EmptyElement, E);
+				if (Pass == 1) Check("P3 Checkbox 接受 1 字节 Bool 初值", RB == true);
+			}
+			{
+				std::vector<Q_A::Element> DC;
+				DC.push_back(MakeUIntE(H));
+				DC.push_back(MakeStrE("chk4"));
+				DC.push_back(MakeUIntE(1));		// 4 字节 UInt 写法（既有调用方）
+				bool RC = false;
+				CallBool(::ImGuiCheckbox, DC, RC);
+				for (auto& E : DC) ReleaseElementFunction(EmptyElement, E);
+				if (Pass == 1) Check("P3 Checkbox 接受 4 字节 Bool 初值", RC == true);
+			}
 
 			std::vector<Q_A::Element> D8;
 			D8.push_back(MakeUIntE(H));

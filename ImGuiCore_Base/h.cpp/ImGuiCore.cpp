@@ -433,12 +433,21 @@ namespace Q_A {
 		}
 
 		// 取第 Idx 个参数为 Bool。
+		// 宽度必须两种都接受：
+		//   1 字节 = 引擎的 Bool 约定（BoolSet 要求 Size==sizeof(bool)，
+		//            NewBoolElementFunction/MakeBoolE 产出的都是 1 字节，
+		//            全仓千余处调用走这条）
+		//   4 字节 = UInt 写法（测试与部分调用方用 MakeUIntE(1) 表达真值）
+		// 旧实现只认 4 字节（应是从 DomainUInt 复制时漏改），导致引擎规范产出的
+		// 1 字节 Bool 一律被判缺失、静默回落 Default —— Checkbox 的初值永远不生效。
 		bool DomainBool(Element& Domain, unsigned int Idx, bool Default)
 		{
 			if (GetEleOrderSize(Domain) <= Idx) return Default;
 			Element& E = GetEleOrder(Domain, Idx);
-			if (E.KeySpace == nullptr || E.Size != sizeof(unsigned int)) return Default;
-			return GetUIntElement(E) != 0;
+			if (E.KeySpace == nullptr) return Default;
+			if (E.Size == sizeof(bool)) return GetBoolElement(E);
+			if (E.Size == sizeof(unsigned int)) return GetUIntElement(E) != 0;
+			return Default;
 		}
 
 		// 输出 Int。
