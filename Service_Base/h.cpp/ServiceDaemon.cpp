@@ -3442,7 +3442,9 @@ else if (Op == "imgui.runscript") {
 				// ---- 1. 解析 .lan，抽出「映射名」序列 ----
 				// .lan 结构：两个 { ... } 块；每节点 4 行（映射名 / 参数 / 输出 / 状态）。
 				// 这里只取第 2 块（后图，SolutionFactory 实际执行的那张）的映射名。
-				std::vector<std::string> MapSeq;
+				// 每个节点 = 映射名 + 参数 token 列表（来自 .lan 的参数行）
+				struct ScriptNode { std::string Map; std::vector<std::string> Args; };
+				std::vector<ScriptNode> MapSeq;
 				{
 					FILE* Fp = nullptr;
 					if (fopen_s(&Fp, Rel.c_str(), "rb") != 0 || Fp == nullptr) {
@@ -3499,16 +3501,33 @@ else if (Op == "imgui.runscript") {
 							if (L == "}") { if (InSecond) InSecond = false; continue; }
 							if (InSecond) Body.push_back(L);
 						}
-						// Body 是后图块内的非空行序列，按 4 行一组切
+						// Body 是后图块内的非空行序列，按 4 行一组切：
+						//   行0=映射名  行1=( 参数… )  行2=输出槽  行3=状态名
+						// 同时解析参数行，让脚本真正参数化（而非固定 640x400）。
 						for (size_t bi = 0; bi + 3 < Body.size(); bi += 4) {
 							const std::string& Head = Body[bi];
 							if (Head.find('(') != std::string::npos) continue;
 							char C0 = Head[0];
 							if (!((C0 >= 'A' && C0 <= 'Z') || (C0 >= 'a' && C0 <= 'z') || C0 == '_')) continue;
-							MapSeq.push_back(Head);
+							ScriptNode Nd;
+							Nd.Map = Head;
+							// 参数行形如 "( 640 400 Title )" —— 去掉括号后按空格切
+							const std::string& PLine = Body[bi + 1];
+							if (!PLine.empty() && PLine[0] == '(') {
+								std::string Inner = PLine;
+								if (!Inner.empty() && Inner[0] == '(') Inner.erase(0, 1);
+								if (!Inner.empty() && Inner.back() == ')') Inner.pop_back();
+								size_t st = 0;
+								while (st < Inner.size()) {
+									while (st < Inner.size() && Inner[st] == ' ') st++;
+									size_t ed = st;
+									while (ed < Inner.size() && Inner[ed] != ' ') ed++;
+									if (ed > st) Nd.Args.push_back(Inner.substr(st, ed - st));
+									st = ed;
+								}
+							}
+							MapSeq.push_back(Nd);
 						}
-						fprintf(stderr, "[RUNSCRIPT] body=%u maps=%u\n",
-							(unsigned int)Body.size(), (unsigned int)MapSeq.size());
 						fflush(stderr);
 					}
 				}
@@ -3532,25 +3551,34 @@ else if (Op == "imgui.runscript") {
 					if (Rng.KeySpace != nullptr && Rng.Size == sizeof(unsigned int)) {
 						RetVal = GetUIntElement(Rng) != 0;
 					}
-					fprintf(stderr, "[RUNSCRIPT]   %s call=%d ret=%d\n",
-						Name, Ok ? 1 : 0, RetVal ? 1 : 0);
 					fflush(stderr);
 					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Dom);
 					return Ok && RetVal;
 				};
 
-				for (const std::string& M : MapSeq) {
-					fprintf(stderr, "[RUNSCRIPT] step map=%s\n", M.c_str());
-					fflush(stderr);
+				// 参数取值助手：脚本参数 token 是字符串，数字按 UInt 解析。
+				// 非数字（如 Title）视为变量名，取默认值。
+				auto ArgUInt = [](const std::vector<std::string>& A,
+					size_t Index, unsigned int Default) -> unsigned int {
+					if (Index >= A.size()) return Default;
+					const std::string& T = A[Index];
+					if (T.empty()) return Default;
+					for (char C : T) if (C < '0' || C > '9') return Default;
+					try { return (unsigned int)std::stoul(T); } catch (...) { return Default; }
+				};
+				for (const ScriptNode& Node : MapSeq) {
+					const std::string& M = Node.Map;
 					if (M == "ImGuiInit") {
 						Element Dom; ZeroElementFunction(EmptyElement, Dom);
 						Element Cnt; MakeUIntE(4, Cnt);
 						UIntNewElementOrderFunction(Cnt, Dom);
 						ReleaseElementFunction(EmptyElement, Cnt);
 						Element W, H, T, Ff;
-						MakeUIntE(640, W); GetEleOrder(Dom, 0) |= W;
-						MakeUIntE(400, H); GetEleOrder(Dom, 1) |= H;
+						// 宽高取自脚本参数行（如 "( 640 400 Title )"），缺省回退 640x400
+						MakeUIntE(ArgUInt(Node.Args, 0, 640), W); GetEleOrder(Dom, 0) |= W;
+						MakeUIntE(ArgUInt(Node.Args, 1, 400), H); GetEleOrder(Dom, 1) |= H;
+						fflush(stderr);
 						Element NameC; MakeBytesE("Q_A ImGui Script", 18, NameC);
 						GetEleOrder(Dom, 2) |= NameC;
 						MakeUIntE(0, Ff); GetEleOrder(Dom, 3) |= Ff;	// headless
@@ -3628,9 +3656,27 @@ else if (Op == "imgui.runscript") {
 					}
 					else if (M == "ImGuiInputText") {
 						// InputText 需要真实的键盘输入缓冲与焦点状态；在没有事件源的
-						// 脚本驱动路径下调用它会破坏 imgui 的内部缓冲（实测 daemon 崩溃）。
-						// 六期先明确跳过并记入结果，等接入输入事件源后再启用。
-						AddStep(M + " (needs-input-source, skipped)", true, 0);
+						// 七期：先做无键盘事件的最小调用（不注入字符），
+						// 观察二次移动 bug 修复后是否还崩。异常由外层捕获。
+						Element Dom; ZeroElementFunction(EmptyElement, Dom);
+						Element Cnt; MakeUIntE(4, Cnt);
+						UIntNewElementOrderFunction(Cnt, Dom);
+						ReleaseElementFunction(EmptyElement, Cnt);
+						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+						Element Lb; MakeBytesE("ScriptInput", 12, Lb);
+						GetEleOrder(Dom, 1) |= Lb;
+						Element Init; MakeBytesE("abcdef", 7, Init);
+						GetEleOrder(Dom, 2) |= Init;
+						Element Cap; MakeUIntE(32, Cap);
+						GetEleOrder(Dom, 3) |= Cap;
+						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						bool StepOk = false;
+						try { StepOk = SvcUMSCall("ImGuiInputText", Dom, Rng); }
+						catch (...) { StepOk = false; }
+						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+						ReleaseElementFunction(EmptyElement, Dom);
+						if (StepOk) AddStep(M, true, Handle);
+						else AddStep(M + " (call-failed)", false, 0);
 					}
 					else if (M == "ImGuiSliderInt" ||
 						M == "ImGuiSliderFloat" || M == "ImGuiCheckbox") {
@@ -3728,8 +3774,6 @@ else if (Op == "imgui.runscript") {
 					}
 				}
 
-				fprintf(stderr, "[RUNSCRIPT] done maps=%u steps=%u handle=%u\n",
-					(unsigned int)MapSeq.size(), (unsigned int)Steps.size(), Handle);
 				fflush(stderr);
 				for (auto& E : Steps) StepP.push_back(&E);
 				{
