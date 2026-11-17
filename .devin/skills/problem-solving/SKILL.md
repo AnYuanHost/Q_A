@@ -2992,3 +2992,75 @@ bool ServicePackFunction(Element& Domain, Element& Range)
 
 - `kbase.list` +4535/轮、`service.ping` +36/轮，**未修**。
 - 基线全绿：八脚本 / 交互三项 / 三库 103 断言 / 快照 13 项 / bad-free 0。
+
+---
+
+## 期九·收尾（2026-11-17）：放弃引擎侧修复，改用「降频 + 带失效的缓存」
+
+四条引擎侧修复路径实测全失败后，改从**调用方**解决。这不是妥协的托词 ——
+前提是先算清代价：4535 对象/轮 × 单对象几十字节 ≈ 每次调用几百 KB，
+而 `kbase.list` 在前端每次打开知识库面板/依赖图都会打一次。降频即线性见效。
+
+### 落地位置
+
+`前端网页/app/server/kernel-adapter.js` 的 `serviceCall()` —— 这是前端到内核的
+**唯一入口**，所有 `kbase.list` 调用都汇到这里（前端 5 处调用点分散在
+app.js / workspace-browse.js / doc-manager / sandbox 插件 / kernel-adapter 自身）。
+
+```js
+if (op === 'kbase.list' && !KBASE_LIST_OFF) {
+  if (hit && now - at < TTL) return hit;        // 15s 内复用
+  if (inflight) return inflight;                 // 并发复用同一次请求
+  inflight = (async () => { ... })();
+}
+```
+
+三个要点：
+1. **TTL 复用**（默认 15s，`QA_KBASE_LIST_TTL_MS` 可调，`QA_NO_KBASE_LIST_CACHE=1` 关闭）
+2. **in-flight 复用**：并发调用共用一次内核请求，避免抖动期重复打
+3. **写操作主动失效**：这是与「纯缓存」的关键区别，没有它就会显示过期知识库列表
+
+### 失效判定必须用显式清单，不能用前缀正则
+
+我第一版写成 `/^(kb\.obj\.|assist\.kb\.|kbase\.merge|kbase\.unreg|...)/`，
+其中两处会误伤只读 op：
+
+| op | 性质 | 误伤原因 |
+| --- | --- | --- |
+| `kb.type.info` / `kb.obj.materialtype` | 只读查询 | 被 `kb.type.` / `kb.obj.` 前缀命中 |
+| `kbase.merged` | 只读查询 | 被 `kbase.merge` 前缀命中 |
+
+**误伤的后果不是报错，而是让降频形同虚设** —— 查一次类型信息就把缓存冲掉，
+`kbase.list` 又打一次内核。这类问题不会出现在任何报错里，只能靠逐个核对 op 语义发现。
+
+改用 `KBASE_MUTATING_OPS` 显式 Set + `assist.kb.*` 前缀（其子类还会增长）。
+
+### 一个容易踩的验证陷阱
+
+前端 `tools/check-all.js` 报 **7 PASS / 3 FAIL**，看着像被我改坏了。用
+`git stash` 回退后再跑，**同样是 7 PASS / 3 FAIL** —— 三项都是既有环境缺失
+（参考资料文档、`Q_A_Test-master` 目录、live/offline 超索引数不一致）。
+
+**做法**：看到 FAIL 先回退再跑一次，确认基线是否本来就红。
+否则会花时间去修一个跟自己无关的问题。
+
+### 验证配方
+
+```bash
+node --check 前端网页/app/server/kernel-adapter.js     # 语法
+node -e "...a.serviceCall('kbase.list') × 3..."        # 三次返回同一对象
+#   只读 op 后仍命中；invalidate() 后重新取数（三项都要测）
+```
+
+打包后必须**直接读 zip 里的文件**确认含降频代码，不能只看解压目录：
+```python
+z = zipfile.ZipFile('dist/Q_A_Service_W4.90-*.zip')
+d = z.read('.../webapp/app/server/kernel-adapter.js')
+assert 'KBASE_LIST_CACHE' in d and 'kbaseMutating' in d
+```
+
+### 残留
+
+- 内核侧 `kbase.list` +4535/轮**未修**，只是被降频掩盖。若前端有高频轮询或
+  多用户并发，仍会累积。彻底解决需给 `Element` 补所有权语义（见上一条记录）。
+- 完整问题记录在 `Doc/项目资料/kbase.list内存净增问题记录.md`。
