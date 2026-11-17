@@ -1208,3 +1208,68 @@ Service_KRS       9  vs 137
 2. **"画不出来"先取数据**：`edges=0` 是数据层事实，比在画布上猜快得多。
 3. **"只有开发环境能跑"要查数据完整性**：把 `git ls-files <dir> | wc -l`
    与目录实际文件数对比，能立刻暴露"只存在未入库副本"的问题。
+
+### 3.23 子智能体独立性的分层与「独立 EES」硬边界（期七十六·三）
+
+**分层判据一句话**：**「世界状态」必须独立，「代码能力」必须共有。**
+
+| 层 | 归属 | 理由 |
+| --- | --- | --- |
+| 总元素环境检索器 EES | **独立** | 它是智能体的世界；共享世界就不成其为两个智能体 |
+| 零轮询机本体 | **独立** | 同上 |
+| 知识库语境 | **独立** | 默认私有；共享必须走显式通道 |
+| 私有映射集 `KRSPDZ_PMapSet` | **独立** | 「我这个智能体的扩展」，天然不可共享 |
+| 通用映射检索器 UMS | **共有** | 静态库/插件符号是**代码能力**，不是世界状态 |
+
+判别法：**「子机读到它，会不会让子机以为世界是父机的？」** 会 → 独立；
+不会（纯登记/能力） → 可共享。
+
+**为什么 EES 共享在结构上不成立**（不是"不方便"）：
+`LoginElementEnvironmentSearcher` 是写操作。共享时子机新增键宿主立即可见、
+子机的子知识库语境会污染宿主 `kbase.list`/`inspect.contexts`、
+一方 `Logout` 让另一方地址悬空。
+
+**为什么 UMS 必须共有**：独立则子机连 `ImGuiInit` 都调不到；更致命的是
+`SubAgent → SubZpd` 这类跨库转调按名解析会永远对不上。
+
+### 3.23.1 `KRSPDZ_PMapSet` 是两槽结构（易错）
+
+```
+KRSPDZ_PMapSet = { 槽0: 键Map 平铺序 {键名流, Map视图}×N
+                   槽1: { KRSPDZ_PMapSet_Select } = 私有选择 Map 元素 }
+```
+
+把槽 0 当整个结构 churn（`GetEleOrder(PSet, i)` 直接遍历），会把槽 1 的
+Map 元素当键名流解引用 → **daemon 静默挂死**：请求已认领、无响应、
+无崩溃日志、进程仍存活。正确做法是只替换槽 0，槽 1 原样保留（它是视图，
+动了会摘掉引擎的选择器）。
+
+### 3.23.2 独立 EES 的硬边界（本轮实证：两轮都失败）
+
+看似「照抄宿主 `MainInitializeFunction` 五步」即可，实际卡在
+**8Bit 自举引用**（`SubEES_8Bit_Code` 的 8 条）：
+
+| 引用 | 值是什么 | 独立 EES 时的问题 |
+| --- | --- | --- |
+| `Quote_ElementEnvironmentSearcher` | **EES 本体** | 深拷贝 = 自引用递归（指数膨胀/栈溢出）；改视图则引擎读回时拿到半成品 |
+| `Quote_PollingDrivenZero` / `Quote_AddressCreaterManager` 等 | 引擎对象 | 子机新 EES 里对应对象**尚不成立**，引擎取回后直接解引用 → segfault |
+| `Quote_CoreKRSManager` / `Quote_CoreKRSDictionaries` | 装配信息 | 这些**可以**共享（不构成世界状态） |
+
+两次失败的指纹都是 **`Create` 阶段直接 segfault、自检第一项即崩**：
+- 第一次用 `CopyElementFunction` 深拷贝引用值；
+- 第二次改 `|=` 视图，仍崩。
+
+**结论**：独立 EES 属**引擎层契约**问题——必须先明确「每条 8Bit 引用在
+子机语境该指向谁」以及「引擎读回时如何容忍子机尚无对应对象」。
+插件侧单方面兜不住，不要在这条路上反复试。
+
+### 3.23.3 插件侧可安全落地的独立性部分
+
+| 原语 | 说明 |
+| --- | --- |
+| `XxxAttachHost` | 把宿主 `UniversalMapSearcherOrder`（**2 槽** Order/Parameter）视图交进插件 DLL；先跑 `InitializeStaticEnvironmentElementFunction`，再挂视图（顺序反了会被冲成空序） |
+| `SubZpdPrivateMap` | 走两槽结构的槽 0，只追加 |
+| `SubZpdListContexts` | 让「子机看到了哪些语境」可查——**没有它独立性无法验证** |
+
+**验收要点**：私有映射注册后宿主 UMS 必须查不到；通用映射必须仍可解析；
+`Status` 里 `SubEES` 计数可作独立性的可观测点。
