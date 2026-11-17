@@ -3908,32 +3908,64 @@ else if (Op == "imgui.runscript") {
 						if (StepOk) AddStep(M, true, Handle);
 						else AddStep(M + " (call-failed)", false, 0);
 					}
-					else if (M == "ImGuiSliderInt" ||
-						M == "ImGuiSliderFloat" || M == "ImGuiCheckbox") {
-						Element Dom; ZeroElementFunction(EmptyElement, Dom);
-						Element Cnt; MakeUIntE(2, Cnt);
-						UIntNewElementOrderFunction(Cnt, Dom);
-						ReleaseElementFunction(EmptyElement, Cnt);
-						Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-						Element Lb; MakeBytesE("ScriptInput", 12, Lb);
-						GetEleOrder(Dom, 1) |= Lb;
-						// 第三参（InputText=上限 / Slider=当前值）。
-						// 注意：Element 的 |= 是**移动语义**，每个元素只能被移动一次；
-						// 同一元素连写两处 |= 会导致二次移动（堆破坏型 bad-free）。
-						if (M == "ImGuiInputText") {
-							Element Cap; MakeUIntE(64, Cap);
-							GetEleOrder(Dom, 2) |= Cap;
+					// ===== 期八·第 9 步：Checkbox(Bool) / SliderInt(Int×3) / SliderFloat(Double×3) =====
+					// 三者此前只填了 2 个槽，第三槽起全部缺失 —— 原语侧 Domain* 取默认值：
+					//   Checkbox    取 Domain(2) 作初值，缺失恒 false
+					//   SliderInt   取 Domain(2..4) = 当前/最小/最大，缺失恒 0/0/100
+					//   SliderFloat 同上，缺失恒 0.0/0.0/1.0
+					// 参数行形态 ( WinHandle Label cur [lo hi] )，数值个数按原语而定。
+					else if (M == "ImGuiCheckbox" || M == "ImGuiSliderInt" ||
+						M == "ImGuiSliderFloat") {
+						size_t P = 0;
+						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
+						std::string Lbl = (P < Node.Args.size()) ? Node.Args[P] : std::string("opt");
+						auto ItS = PiVars.find(Lbl);
+						if (ItS != PiVars.end() && ItS->second.Type == "String" &&
+							!ItS->second.Value.empty()) {
+							Lbl = ItS->second.Value;
 						}
-						else {
-							Element Cur; MakeUIntE(0, Cur);
-							GetEleOrder(Dom, 2) |= Cur;
-						}
-						Element Rng; ZeroElementFunction(EmptyElement, Rng);
+						auto ArgD = [&](size_t I, double D) -> double {
+							if (I >= Node.Args.size() || Node.Args[I].empty()) return D;
+							try { return std::stod(Node.Args[I]); } catch (...) { return D; }
+						};
+						bool IsChk = (M == "ImGuiCheckbox");
+						bool IsInt = (M == "ImGuiSliderInt");
+						unsigned int NArg = IsChk ? 3u : 5u;
 						bool StepOk = false;
-						try { StepOk = SvcUMSCall(M.c_str(), Dom, Rng); }
+						try {
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(NArg, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
+							GetEleOrder(Dom, 1) |= Lb;
+							if (IsChk) {
+								Element Cv; MakeBoolE(ArgD(P + 1, 0.0) != 0.0, Cv);
+								GetEleOrder(Dom, 2) |= Cv;
+							}
+							else if (IsInt) {
+								Element Cv; MakeUIntE((unsigned int)ArgD(P + 1, 0.0), Cv);
+								GetEleOrder(Dom, 2) |= Cv;
+								Element Lo; MakeUIntE((unsigned int)ArgD(P + 2, 0.0), Lo);
+								GetEleOrder(Dom, 3) |= Lo;
+								Element Hi; MakeUIntE((unsigned int)ArgD(P + 3, 100.0), Hi);
+								GetEleOrder(Dom, 4) |= Hi;
+							}
+							else {
+								Element Cv; MakeDoubleE(ArgD(P + 1, 0.0), Cv);
+								GetEleOrder(Dom, 2) |= Cv;
+								Element Lo; MakeDoubleE(ArgD(P + 2, 0.0), Lo);
+								GetEleOrder(Dom, 3) |= Lo;
+								Element Hi; MakeDoubleE(ArgD(P + 3, 1.0), Hi);
+								GetEleOrder(Dom, 4) |= Hi;
+							}
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
 						catch (...) { StepOk = false; }
-						if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
-						ReleaseElementFunction(EmptyElement, Dom);
 						AddStep(M, StepOk, Handle);
 					}
 					// ===== 期八·第 6 步：SetNextSize(UInt) / SameLine·Indent(Double) =====

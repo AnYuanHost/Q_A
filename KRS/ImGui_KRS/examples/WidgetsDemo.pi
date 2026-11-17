@@ -1,0 +1,14 @@
+MapSearcher SuperIndex 2 Unlimited Common
+WinHandle UInt 0 Unlimited Common
+WidgetsTitle String WidgetsTitle Unlimited Common
+FrameA String FrameA Unlimited Common
+WinVisible String WinVisible Unlimited Common
+OptEnabled String OptEnabled Unlimited Common
+ChkOut String ChkOut Unlimited Common
+VolumeLevel String VolumeLevel Unlimited Common
+SliOut String SliOut Unlimited Common
+MixRatio String MixRatio Unlimited Common
+FliOut String FliOut Unlimited Common
+EndA String EndA Unlimited Common
+Rendered String Rendered Unlimited Common
+Destroyed String Destroyed Unlimited Common
