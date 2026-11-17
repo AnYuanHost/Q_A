@@ -1846,3 +1846,86 @@ cp /tmp/cur.cpp "路径/文件.cpp"                              # 还原
 **注意**：`git stash` 在有多个 WIP 时容易串味（本轮栈里还躺着一条
 `wip: independent EES (broken)`），且会牵动全部改动；`git show > file`
 只动一个文件，隔离更干净。
+
+### 3.36 通道 B 打通全过程：`Max+1` 假设被证伪，真因是符号表没刷新（期七十六·九）
+
+**这是 §3.29 那条「强假设」的最终了结**，结论与当初的猜测**相反**，
+照实记下以免有人沿着错假设再走一遍。
+
+**第一步：先把假设测掉，不要先改实现。**
+在库自检里（独立 exe，stderr 直通，比 daemon 快得多）直接驱动
+`ApplySubEESSuperIndexFunction` 并解码返回值：
+
+```
+[ZAP] subees=2 applySize=1 ctxUInt=2
+```
+
+`ctxUInt=2` 完全正常 → **`Max + 1` 溢出假设不成立**。
+反证极简：通道 A（`ShareContext`）用的是同一个 `Apply` 且一直成功，
+若它溢出，A 早就该失败。**一条已有功能的成功，本身就是对相关假设的反证**——
+先找这种反证比直接实验更省事。加断言固化：
+`Check("ApplySubEESSuperIndex yields non-zero context", CtxUInt != 0)`。
+
+**第二步：真因是旧实现多走了一步必死的路。**
+旧版在 `Apply` 之后又调 `SystemLoginIntentionalitySuperIndexDictionariesFunction`，
+该函数（`Intentionality_Manager.cpp:2574`）读 `Domain[1].ISID_Order`
+（需完整 ISID 结构，传裸超索引即越界 AV），且走「按目录映射读 `<SI>.txt`
+散文件」路径——目标库只有 `merged.txt`（§3.28），于是整段跑空、
+`NewCtx` 留在 0，而**没有任何错误码**（因为它不是失败，是「读完什么也没有」）。
+改为只走 `Apply` + `LoginSuperIndexSubEESMapSet` + `LoginSubEESEES` 三步，
+自检立刻得到 `applyUInt=3 → afterLoginSub=3 → newCtx=3`。
+
+**第三步（最有价值的一条）：daemon 报失败但自检成功 —— 先怀疑符号表。**
+打通后 daemon 集成测试仍是 `mountkrs:ctx=0 -> fail`，而库自检成功，
+且 `lasterror=0`（这一条按 §3.26 的判据意味着**没进函数体**）。
+查 `KRS/ZeroPollingRun_KRS/merged.txt` 只有 **12 条符号，缺 SubZpdMountKRS**
+——`SvcUMSCall` 按名解析不到，于是函数根本没被调用。
+
+**强制重跑生成器的手法**（`AlreadyGenerated` 会跳过，需先破坏判据）：
+该函数检查 `ISIOffset+0..5` 六个对象文件都非空 + `merged.txt` 存在 +
+字典登记位为 1。删其中任意一个对象文件即可触发：
+
+```bash
+rm KRS/<Lib>_KRS/<ISIOffset+5>.txt      # 例如 ZeroPollingRun_KRS/3735557.txt
+x64/Release/<Lib>_Base_selftest.exe --gen-only
+# 输出应为 "six base objects written (13 symbols)"
+```
+
+`merged.txt` 已被 git 跟踪，删错可直接 `git checkout --` 恢复；
+**但要确认新文件没变短**（`git diff --stat` 看字节数只增不减）。
+
+**第四步：把「两条通道语义不同」变成可观测证据。**
+`listctx` 期望值从 `n=1 selfbuild=0 shared=1` 改为
+`n=2 selfbuild=1 shared=1`：
+
+```
+sharectx:ctx=2 -> ok          （通道 A，origin=1 共享）
+mountkrs:ctx=3 -> ok          （通道 B，origin=0 自建）
+listctx:n=2 selfbuild=1 shared=1 -> ok
+```
+
+`selfbuild=1 shared=1` 是这个区分第一次有测试能证明——
+在此之前它只存在于设计文档里。**凡「设计上是两种东西」的区分，
+都应该有这样一个能把两者同时列出来、且计数可断言的原语。**
+
+**语义边界（不要过度承诺）**：本版 `MountKRS` 只建**空的**独立子检索器，
+不搬库内既有对象。要搬内容需移植内核 `CoreKRSMountKRSMerged`
+（`Dictionaries_CMD.cpp:2501`）遍历 merged.txt 记录序的注入流程。这一点
+必须写进代码注释，否则下一个人会以为「挂上了就有对象」。
+
+### 3.37 `lasterror=0` 的三层判读（期七十六·九补）
+
+同一个 `0`，在排障时可能是三种完全不同的情况，**混淆会导致往错方向查**：
+
+| 现象 | 含义 | 下一步 |
+|---|---|---|
+| `LastError == 0` 且功能成功 | 正常路径 | 无 |
+| `LastError == 0` 且功能失败 | **没进函数体**（按名解析失败 / 提前 return 未设码） | 查符号表、查 `GetEleOrderSize(Domain)` 等前置判据 |
+| `LastError != 0` | 进了函数体，在某个显式错误点退出 | 按错误码定位 |
+
+本轮实证：daemon 下 `mountkrs:ctx=0` + `lasterror=0` → 符号表缺项，
+函数**压根没被调用**。若当时去查函数内部逻辑，会白费一轮。
+
+**配套习惯**：给每条原语的**每个**提前返回点设独立错误码
+（本轮给 MountKRS 设了 31/32/33）。没有这一步，`lasterror=0` 无法区分
+「没进函数」与「进了但提前 return」。
