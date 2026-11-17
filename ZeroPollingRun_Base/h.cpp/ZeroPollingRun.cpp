@@ -883,6 +883,95 @@ namespace Q_A {
 		}
 
 
+// ===== 独立挂载知识库（通道 B）=====
+		// 在子机自己的 EES 上**新建一个独立的 SuperIndex 子检索器**，
+		// 并分配一个子机侧语境号。
+		//
+		// 与通道 A 的差别：
+		//   A 挂的是**宿主已存在**的 SubEES 项 → 两侧共享同一批元素，
+		//     一侧写入另一侧立即可见（故只宜只读库）。
+		//   B 新建自己的子检索器 → 两侧元素各自独立，
+		//     一侧写入另一侧不可见（故可写库走这条）。
+		//
+		// **语义边界（必须如实说明）**：本版只建**空的**独立子检索器，
+		// 不把库内既有对象搬进来。原因是一条已被证据堵死的路——
+		// 内核 SystemLoginIntentionalitySuperIndexDictionariesFunction
+		// （Intentionality_Manager.cpp:2574）走的是「按目录映射读 <SI>.txt
+		// 散文件」路径，而目标库（如 Constant_KRS）**只有 merged.txt、
+		// 没有散文件**，调用必卡在读文件；它读的 Domain[1].ISID_Order 也
+		// 要求传入完整 ISID 结构而非裸超索引（早期 AV 的根因）。
+		// 合并库的正确路径是内核自己的 CoreKRSMountKRSMerged
+		// （Dictionaries_CMD.cpp:2501）遍历 merged.txt 记录序，
+		// 那套注入流程尚未移植到本库。
+		//
+		// 所以本原语目前只承诺「给子机开一个独立语境」，
+		// 不承诺「该语境里已有某个库的对象」——后者需另做一轮。
+		//
+		// 参数：Domain[1] 是库字典对象 SI（UInt），本版**保留未用**。
+		bool SubZpdMountKRSFunction(Element& Domain, Element& Range)
+		{
+			NewUIntElementFunction(EmptyElement, Range);
+			GetUIntElement(Range) = 0;
+
+			unsigned int Handle = HandleOf(Domain);
+			if (GetEleOrderSize(Domain) < 2) return true;
+			Element& DictSI = GetEleOrder(Domain, SubZpdMountKRS_Domain::SZMKD_Folder);
+			if (DictSI.KeySpace == nullptr || DictSI.Size != sizeof(unsigned int)) return true;
+
+			std::lock_guard<std::mutex> G(TableMutex());
+			SubZpdEntry* E = FindLocked(Handle);
+			if (E == nullptr || E->OwnEES.KeySpace == nullptr) return true;
+
+			unsigned int NewCtx = 0;
+			try {
+				Element ParaOrder, UIntE;
+				NewUIntElementFunction(EmptyElement, UIntE);
+				GetUIntElement(UIntE) = 3;
+				UIntNewElementOrderFunction(UIntE, ParaOrder);
+				ReleaseElementFunction(EmptyElement, UIntE);
+
+				// 探针：Apply 本身在 ShareContext 里是正常的（ctxUInt=2 实证），
+				// 故此处若拿到 0，问题在后续 Login 而不是 Apply 溢出。
+				Element ContextSI;
+				ApplySubEESSuperIndexFunction(E->OwnEES, ContextSI);
+				Element SubEESParameter, SubEESElement;
+				NewSuperIndexSubEESDefaultParameterFunction(EmptyElement, SubEESParameter);
+				NewSuperIndexSubEESFunction(SubEESParameter, SubEESElement);
+
+				GetEleOrder(ParaOrder, 0) |= ContextSI;
+				GetEleOrder(ParaOrder, 1) &= SubEESElement;
+				LoginSuperIndexSubEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+				LoginSubEESEESFunction(ParaOrder, E->OwnEES);
+				Element UOut;
+				NewUIntElementFunction(EmptyElement, UOut);
+				SuperIndexToUIntFunction(ContextSI, UOut);
+				NewCtx = GetUIntElement(UOut);
+				ReleaseElementFunction(EmptyElement, UOut);
+
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+				ReleaseElementFunction(EmptyElement, ParaOrder);
+				ReleaseElementFunction(EmptyElement, ContextSI);
+				ReleaseElementFunction(EmptyElement, SubEESElement);
+				ZeroElementFunction(EmptyElement, SubEESParameter);
+			}
+			catch (...) {
+				NewCtx = 0;
+				E->LastError = 10;
+			}
+
+			if (NewCtx != 0) {
+				ContextRec Rec;
+				Rec.ContextNo = NewCtx;
+				Rec.Shared = false;
+				Rec.Origin = 0;
+				E->Contexts.push_back(Rec);
+				GetUIntElement(Range) = NewCtx;
+			}
+			return true;
+		}
+
 		// ===== 共享宿主语境（通道 A）=====
 		// 把宿主某个已在用的语境挂进子机 EES：两块智能体看到**同一批元素**。
 		// 语义上是真共享——一侧写另一侧立即可见，一侧注销会让另一侧地址悬空。
@@ -1175,6 +1264,41 @@ namespace Q_A {
 				Check("Shared UMS is host table (not a copy)", Shared);
 			}
 
+			// ---- Apply 的真实行为：它是 MountKRS 唯一未解环节的落点 ----
+			// 上一轮把 MountKRS 的 `lasterror=0 / ctx=0` 归因为
+			// `ApplySubEESSuperIndexFunction` 里 `Max + 1` 在 unsigned 上
+			// 溢出回 0（Skill §3.29，当时是**未验证的强假设**）。
+			// 这里直接测：Apply 返回的超索引解码回来是多少。
+			// 判读：若非 0 → 溢出假设**不成立**，MountKRS 的问题在别处。
+			{
+				SubZpdEntry* E = nullptr;
+				{
+					std::lock_guard<std::mutex> G(TableMutex());
+					E = FindLocked(Handle);
+				}
+				unsigned int CtxUInt = 0xFFFFFFFFu;
+				unsigned int SubN = 0;
+				Element CtxSI;
+				ZeroElementFunction(EmptyElement, CtxSI);
+				if (E != nullptr) {
+					Element& Subs = GetEleOrder(E->OwnEES, EES_Base_Struct::EESSubEES);
+					SubN = GetEleOrderSize(Subs);
+					ApplySubEESSuperIndexFunction(E->OwnEES, CtxSI);
+					if (CtxSI.KeySpace != nullptr && CtxSI.Size > 0) {
+						Element UO;
+						NewUIntElementFunction(EmptyElement, UO);
+						SuperIndexToUIntFunction(CtxSI, UO);
+						CtxUInt = GetUIntElement(UO);
+						ReleaseElementFunction(EmptyElement, UO);
+					}
+				}
+				printf("[ZAP] subees=%u applySize=%u ctxUInt=%u\n",
+					SubN, CtxSI.Size, CtxUInt);
+				fflush(stdout);
+				Check("ApplySubEESSuperIndex yields non-zero context", CtxUInt != 0);
+				if (CtxSI.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, CtxSI);
+			}
+
 			// ---- Start / Stop ----
 			Check("Start", SubZpdStartByHandle(Handle));
 			{
@@ -1330,6 +1454,40 @@ namespace Q_A {
 				ReleaseElementFunction(EmptyElement, NameE);
 				ReleaseElementFunction(EmptyElement, D);
 			}
+// ---- MountKRS（通道 B）：各阶段打点定位 ----
+			// 上一轮停在 `lasterror=0 / ctx=0`——流程走完但拿不到语境号。
+			// 本轮先把 Apply 本身测清（结果 ctxUInt=2，完全正常），
+			// 说明「Max+1 溢出」假设不成立，问题在后续 Login 步骤。
+			// 这里逐步打点，定位到底哪一步让 ContextSI 变 0。
+			{
+				Element D, R;
+				Element U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 2;
+				UIntNewElementOrderFunction(U, D);
+				ReleaseElementFunction(EmptyElement, U);
+
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Handle;
+				GetEleOrder(D, SubZpdMountKRS_Domain::SZMKD_Handle) &= H;
+
+				// 库字典对象 SI：用 Constant_KRS 的字典对象（0x40 段 + 0x8100）
+				Element Dict;
+				NewUIntElementFunction(EmptyElement, Dict);
+				GetUIntElement(Dict) = 0u;
+				GetEleOrder(D, SubZpdMountKRS_Domain::SZMKD_Folder) &= Dict;
+
+				ZeroElementFunction(EmptyElement, R);
+				SubZpdMountKRSFunction(D, R);
+				unsigned int Mk = (R.KeySpace != nullptr &&
+					R.Size == sizeof(unsigned int)) ? GetUIntElement(R) : 0;
+				Check("MountKRS yields a new context", Mk != 0);
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, D);
+			}
+
+			// ---- Destroy ----
 			// ---- Destroy ----
 			{
 				Element D, R;
@@ -1397,6 +1555,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::SubZpdStatusFunction);
 	__declspec(dllexport) Q_A::Map SubZpdIsValid(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdIsValidFunction);
+	__declspec(dllexport) Q_A::Map SubZpdMountKRS(
+		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdMountKRSFunction);
 	__declspec(dllexport) Q_A::Map SubZpdShareContext(
 		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdShareContextFunction);
 	__declspec(dllexport) Q_A::Map SubZpdListContexts(

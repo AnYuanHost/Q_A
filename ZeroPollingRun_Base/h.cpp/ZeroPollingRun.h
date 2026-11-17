@@ -60,6 +60,11 @@ namespace Q_A {
 	// 列出子机语境。Domain = {句柄}；Range = 逐项 {语境号, 是否共享, 来源}。
 	bool SubZpdListContextsFunction(Element& Domain, Element& Range);
 
+	// 在子机 EES 上独立挂载一个知识库（通道 B）。
+	// Domain = {句柄, 库字典对象 SI（UInt）}；Range = UInt 子机侧语境号。
+	// 与通道 A 相反：元素各自独立，一侧写入另一侧不可见。
+	bool SubZpdMountKRSFunction(Element& Domain, Element& Range);
+
 	// 共享宿主只读语境（通道 A）。
 	// Domain = {句柄, 宿主语境 SI}；Range = UInt 子机侧语境号。
 	// 真共享�9a一侧写另一侧立即可见�8故只宜只读语境。

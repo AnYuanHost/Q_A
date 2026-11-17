@@ -34,6 +34,7 @@ namespace Q_A {
 			"SubZpdIsValid",
 			"SubZpdListContexts",
 			"SubZpdPrivateMap",
+			"SubZpdMountKRS",
 			"SubZpdShareContext",
 		};
 
