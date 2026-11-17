@@ -5,6 +5,7 @@ namespace Q_A { void BootstrapDbgScopeAddKeyEl(Element& KeyEl); }
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 #include<mutex>
 #include<set>
+#include<map>
 #include<functional>
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
@@ -3445,6 +3446,15 @@ else if (Op == "imgui.runscript") {
 				// 每个节点 = 映射名 + 参数 token 列表（来自 .lan 的参数行）
 				struct ScriptNode { std::string Map; std::vector<std::string> Args; };
 				std::vector<ScriptNode> MapSeq;
+				// .pi 变量表：脚本参数里的标识符按此解析（类型 + 值）
+				struct PiVar { std::string Type; std::string Value; };
+				std::map<std::string, PiVar> PiVars;
+				// 判 token 是否为「变量名」（含非数字字符）—— 用于识别句柄占位符
+				auto IsVarToken = [](const std::string& T) -> bool {
+					if (T.empty()) return false;
+					for (char C : T) if (C < '0' || C > '9') return true;
+					return false;
+				};
 				{
 					FILE* Fp = nullptr;
 					if (fopen_s(&Fp, Rel.c_str(), "rb") != 0 || Fp == nullptr) {
@@ -3540,6 +3550,48 @@ else if (Op == "imgui.runscript") {
 						fflush(stderr);
 					}
 				}
+				// ---- 1.5 解析 .pi 变量声明（类型 + 值），供参数绑定使用 ----
+				{
+					std::string PiPath = Rel;
+					if (PiPath.size() > 4 && PiPath.compare(PiPath.size() - 4, 4, ".lan") == 0) {
+						PiPath.replace(PiPath.size() - 4, 4, ".pi");
+					}
+					FILE* PF = nullptr;
+					if (fopen_s(&PF, PiPath.c_str(), "rb") == 0 && PF != nullptr) {
+						std::string PT;
+						char PBuf[2048];
+						size_t PN = 0;
+						while ((PN = fread(PBuf, 1, sizeof(PBuf), PF)) > 0) PT.append(PBuf, PN);
+						fclose(PF);
+						if (PT.size() >= 3 && (unsigned char)PT[0] == 0xEF &&
+							(unsigned char)PT[1] == 0xBB && (unsigned char)PT[2] == 0xBF) {
+							PT.erase(0, 3);
+						}
+						std::string Cur;
+						std::vector<std::string> PLines;
+						for (size_t pi2 = 0; pi2 < PT.size(); pi2++) {
+							char C = PT[pi2];
+							if (C == 13) continue;
+							if (C == 10) { PLines.push_back(Cur); Cur.clear(); }
+							else Cur.push_back(C);
+						}
+						if (!Cur.empty()) PLines.push_back(Cur);
+						for (const std::string& PL : PLines) {
+							std::vector<std::string> Toks;
+							std::string T2;
+							for (size_t ci2 = 0; ci2 <= PL.size(); ci2++) {
+								if (ci2 == PL.size() || PL[ci2] == 32) {
+									if (!T2.empty()) { Toks.push_back(T2); T2.clear(); }
+								}
+								else T2.push_back(PL[ci2]);
+							}
+							if (Toks.size() >= 3) {
+								PiVar V; V.Type = Toks[1]; V.Value = Toks[2];
+								PiVars[Toks[0]] = V;
+							}
+						}
+					}
+				}
 				if (MapSeq.empty()) AddStep("__no_nodes_parsed__", false, 0);
 
 				// ---- 2. 按节点序驱动执行 ----
@@ -3594,6 +3646,33 @@ else if (Op == "imgui.runscript") {
 						}
 						bool StepOk = false;
 						try { StepOk = (Handle != 0) && CallNoArg(M.c_str(), Handle); }
+						catch (...) { StepOk = false; }
+						AddStep(M, StepOk, Handle);
+						continue;
+					}
+					// ===== 期八·渐进迁移第 2 步（窄化）：仅 ImGuiText =====
+					// 上一版一次性迁移 Begin/Text/Tree 导致卡死，已回退。
+					// 本轮只迁 Text —— 它不触碰窗口栈，是最安全的 String 参数样本。
+					if (M == "ImGuiText") {
+						size_t B = 0;
+						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) B = 1;
+						std::string Lbl = (B < Node.Args.size()) ? Node.Args[B] : std::string("text");
+						auto It2 = PiVars.find(Lbl);
+						if (It2 != PiVars.end() && It2->second.Type == "String") Lbl = It2->second.Value;
+						bool StepOk = false;
+						try {
+							Element Dom; ZeroElementFunction(EmptyElement, Dom);
+							Element Cnt; MakeUIntE(2, Cnt);
+							UIntNewElementOrderFunction(Cnt, Dom);
+							ReleaseElementFunction(EmptyElement, Cnt);
+							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
+							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
+							GetEleOrder(Dom, 1) |= Lb;
+							Element Rng; ZeroElementFunction(EmptyElement, Rng);
+							StepOk = SvcUMSCall("ImGuiText", Dom, Rng);
+							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+							ReleaseElementFunction(EmptyElement, Dom);
+						}
 						catch (...) { StepOk = false; }
 						AddStep(M, StepOk, Handle);
 						continue;
