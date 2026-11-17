@@ -52,6 +52,18 @@ namespace {
 		GetBoolElement(Out) = V;
 	}
 
+	// 8 字节 Double 元素：原语的 DomainDouble 会校验 Size == sizeof(double)，
+	// 用 UInt（4 字节）绑定会被判为缺失并返回默认值——参数看似传了却没生效。
+	void MakeDoubleE(double V, Element& Out)
+	{
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = sizeof(double);
+		ResizeElementFunction(U, Out);
+		*(double*)Out.KeySpace = V;
+		ReleaseElementFunction(EmptyElement, U);
+	}
+
 	void MakeBytesE(const char* Data, unsigned int Size, Element& Out)
 	{
 		Element U;
@@ -3924,29 +3936,38 @@ else if (Op == "imgui.runscript") {
 						ReleaseElementFunction(EmptyElement, Dom);
 						AddStep(M, StepOk, Handle);
 					}
-					// ===== 期八·第 6 步：SetNextSize / SameLine / Indent（纯 UInt 参数组） =====
-					// 三者参数形态一致：句柄占位符 + 1~2 个 UInt。此前硬编码
-					// （SetNextSize 恒 420x280、SameLine/Indent 恒 8），脚本参数从未被消费；
-					// LayoutDemo 给 480x320 / 8 / 16，可与默认值区分，能证明是真绑定。
+					// ===== 期八·第 6 步：SetNextSize(UInt) / SameLine·Indent(Double) =====
+					// 参数形态：句柄占位符 + 1（SameLine/Indent）或 2（SetNextSize）个数值。
+					// 此前全部硬编码（SetNextSize 恒 420x280、SameLine/Indent 恒 8），
+					// 脚本参数从未被消费；LayoutDemo 给 480x320 / 8 / 16，可与默认值区分。
+					// **类型必须区分**：原语的 DomainDouble 校验 Size == sizeof(double)，
+					// 用 UInt(4B) 绑 SameLine/Indent 会被判缺失并回落到默认值 —— 参数
+					// 看似传了实际没生效（这是本轮修掉的一个隐性错误）。
 					else if (M == "ImGuiSetNextSize" || M == "ImGuiSameLine" || M == "ImGuiIndent") {
 						bool IsSize = (M == "ImGuiSetNextSize");
 						unsigned int NArg = IsSize ? 3u : 2u;
-						unsigned int DefA = IsSize ? 420u : 8u;
-						unsigned int DefB = 280u;
+						double DefA = IsSize ? 420.0 : 8.0;
+						double DefB = 280.0;
 						bool StepOk = false;
+						// 参数行首 token 是句柄占位符，真实参数从索引 1 起
+						size_t P = 0;
+						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
+						auto ArgNum = [&](size_t I, double D) -> double {
+							if (I >= Node.Args.size() || Node.Args[I].empty()) return D;
+							try { return std::stod(Node.Args[I]); } catch (...) { return D; }
+						};
 						try {
 							Element Dom; ZeroElementFunction(EmptyElement, Dom);
 							Element Cnt; MakeUIntE(NArg, Cnt);
 							UIntNewElementOrderFunction(Cnt, Dom);
 							ReleaseElementFunction(EmptyElement, Cnt);
 							Element Hh; MakeUIntE(Handle, Hh); GetEleOrder(Dom, 0) |= Hh;
-							// 参数行首 token 是句柄占位符，真实参数从索引 1 起
-							size_t P = 0;
-							if (!Node.Args.empty() && IsVarToken(Node.Args[0])) P = 1;
-							Element A; MakeUIntE(ArgUInt(Node.Args, P, DefA), A);
+							Element A;
+							if (IsSize) MakeUIntE((unsigned int)ArgNum(P, DefA), A);
+							else MakeDoubleE(ArgNum(P, DefA), A);
 							GetEleOrder(Dom, 1) |= A;
 							if (IsSize) {
-								Element Bv; MakeUIntE(ArgUInt(Node.Args, P + 1, DefB), Bv);
+								Element Bv; MakeUIntE((unsigned int)ArgNum(P + 1, DefB), Bv);
 								GetEleOrder(Dom, 2) |= Bv;
 							}
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
