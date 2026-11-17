@@ -28,6 +28,16 @@ namespace Q_A {
 		// 本库那份从加载起就是空的；直接拿它挂子机引擎 → 相位访问 UMS 解空指针 →
 		// AV → PhaseFault（子机能建却一步都泵不动）。
 		// 故由宿主经 ZeroPollingAttachHost 交进真表的**三槽视图**（只共享，不释放）。
+
+		// 内核信息与静态库符号表的**静态持有副本**（0..3）。
+		// 为什么不直接引用调用方 Env：daemon 侧 Environment 走服务类型包路径时
+		// 可能是临时副本，op 返回即释放。存视图进子机 EES 会悬空。
+		// AttachHost 时深拷贝一次到这里，子机只用本 DLL 的长命副本。
+		Element& HostKernelItem(unsigned int Idx)
+		{
+			static Element Items[4];
+			return Items[Idx < 4 ? Idx : 0];
+		}
 		Element& HostUMS()
 		{
 			static Element U;
@@ -55,6 +65,8 @@ namespace Q_A {
 		};
 
 		struct SubZpdEntry {
+			// \u5b50\u673a**\u72ec\u7acb EES**\uff1a\u7531\u672c\u673a\u6240\u6709\uff0c\u9500\u6bc1\u65f6\u91ca\u653e\u5916\u5c42\u5e8f
+			Element OwnEES;
 			Element Engine;
 			std::string Name;
 			std::unique_ptr<std::thread> Driver;
@@ -147,53 +159,158 @@ namespace Q_A {
 				return 0;
 			}
 		}
+	// 按内核建立「第一个零轮询机」的**同一顺序**装配子机独立 EES。
+			// 逐条对应 Fast_CMD/h.cpp/Initialize_CMD.cpp 的 MainInitializeFunction。
+			//
+			// 关键：Quote_PollingDrivenZero 的值就是**引擎本体**，必须等引擎建完才能 Put；
+			// 上一版先建 EES 再建引擎，那条引用拿到空值 → 引擎按它取「自己的零轮询机」
+			// 时解空指针 → Create 阶段 segfault。
+			//
+			// 共享/独立边界：
+			//   共享：UniversalMapSearcher（通用映射）、CoreKRSSuperIndex /
+			//         IntentionalityAllotor / CoreKRSDictionaries / CoreKRSManager
+			//        （内核信息与静态库符号表，所有零轮询机共用一份）
+			//   独立：KRSPDZ 本体、EES、EnvironmentElement、递归图、私有映射、ACM
+			bool AssembleSubEngine(Element& Env, Element& Engine, Element& OutEES)
+			{
+				using namespace EES_Base_Struct;
 
-		// 装配子机引擎。逐槽来源照抄 BootstrapEnsureInspireContext 引擎段
-		// （SolutionBootstrap.cpp:3125）与 SandboxAssembleEngine（ServiceEngine.cpp:1968）。
-		bool AssembleEngine(Element& Env, Element& Engine)
-		{
-			NewKRSPollingDrivenZeroFunction(EmptyElement, Engine);
+				Element UIntElement, ParaOrder, ZeroElement;
+				NewUIntElementFunction(EmptyElement, UIntElement);
+				GetUIntElement(UIntElement) = 3;
+				UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-			Element ThreadMap;
-			ConstructKRSPollingDrivenZeroThreadMapFunction(EmptyElement, ThreadMap);
-			SetKRSPollingDrivenZeroThreadMapFunction(ThreadMap, Engine);
-			ReleaseElementFunction(EmptyElement, ThreadMap);
+				// ===== 1) 引擎骨架 =====
+				NewKRSPollingDrivenZeroFunction(EmptyElement, Engine);
 
-			Element QuestionFlowMap;
-			NewQuestionFlowMapFunction(EmptyElement, QuestionFlowMap);
-			SetKRSPollingDrivenZeroQuestionMapFunction(QuestionFlowMap, Engine);
-			ReleaseElementFunction(EmptyElement, QuestionFlowMap);
+				ConstructKRSPollingDrivenZeroThreadMapFunction(EmptyElement, ZeroElement);
+				SetKRSPollingDrivenZeroThreadMapFunction(ZeroElement, Engine);
 
-			// 映射继承：挂**宿主** UMSO 的三槽视图，不复制——这是「映射继承」
-			// 的实现形态，也是子机能调父库原语的前提。
-			// 注意不能用本 DLL 的 UniversalMapSearcherElement：那是另一份空副本。
-			SetKRSPollingDrivenZeroUniversalMapSearcherFunction(HostUMS(), Engine);
+				Element QuestionMap;
+				NewQuestionFlowMapFunction(EmptyElement, QuestionMap);
+				SetKRSPollingDrivenZeroQuestionMapFunction(QuestionMap, Engine);
 
-			KRSPollingDrivenZeroConstructRecursionFlowMapFunction(EmptyElement, Engine);
+				// 通用映射：共有
+				SetKRSPollingDrivenZeroUniversalMapSearcherFunction(HostUMS(), Engine);
 
-			Element ParaOrder, UIntE;
-			NewUIntElementFunction(EmptyElement, UIntE);
-			GetUIntElement(UIntE) = 3;
-			UIntNewElementOrderFunction(UIntE, ParaOrder);
-			ReleaseElementFunction(EmptyElement, UIntE);
+				KRSPollingDrivenZeroConstructRecursionFlowMapFunction(EmptyElement, Engine);
 
-			GetEleOrder(ParaOrder, 0) |= GetEleOrder(Env, Environment::EES);
-			ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement,
-				GetEleOrder(ParaOrder, 1));
-			SetKRSPollingDrivenZeroEESFunction(ParaOrder, Engine);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-			ReleaseElementFunction(EmptyElement, ParaOrder);
+				Element AddressCreater;
+				NewAddressCreaterManagerFunction(EmptyElement, AddressCreater);
 
-			Element ACM;
-			NewAddressCreaterManagerFunction(EmptyElement, ACM);
-			SetAddressCreaterManagerMapFunction(
-				GetEleOrder(Engine, KRSPDZ_QuestionMap), ACM);
-			ReleaseElementFunction(EmptyElement, ACM);
+				// ===== 2) 自己的 EES =====
+				Element EnvironmentElement;
+				NewElementEnvironmentFunction(EmptyElement, EnvironmentElement);
 
-			return true;
-		}
+				NewElementEnvironmentSearcherFunction(EmptyElement, OutEES);
+
+				GetEleOrder(ParaOrder, 0) |= EnvironmentElement;
+				ElementEnvironmentLoginMapFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				PutEESEnvironmentFunction(ParaOrder, OutEES);
+
+				// ===== 3) 0 号子检索器（系统语境）=====
+				Element _8BitSubEES;
+				New8BitSearcherFunction(EmptyElement, _8BitSubEES);
+
+				LoginMap8BitSearcherFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+
+				NewUIntElementFunction(EmptyElement, UIntElement);
+				GetUIntElement(UIntElement) = SubEES_8Bit_Code::System_SuperIndex;
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(ParaOrder, 0));
+				ReleaseElementFunction(EmptyElement, UIntElement);
+
+				GetEleOrder(ParaOrder, 1) |= _8BitSubEES;
+				LoginSubEESEESFunction(ParaOrder, OutEES);
+				ReleaseElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+
+				// ===== 4) 词序子检索器 =====
+				Element LexSubEES;
+				NewLexOrderEESDefaultParameterFunction(EmptyElement, ZeroElement);
+				NewLexOrderEESFunction(ZeroElement, LexSubEES);
+
+				Element LexSubEESSuperIndex;
+				ApplySubEESSuperIndexFunction(OutEES, LexSubEESSuperIndex);
+
+				GetEleOrder(ParaOrder, 0) |= LexSubEESSuperIndex;
+				GetEleOrder(ParaOrder, 1) &= LexSubEES;
+				LoginLexOrderEESMapSetFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+				LoginSubEESEESFunction(ParaOrder, OutEES);
+
+				// ===== 5) 8 比特自举引用 =====
+				Element _8BitSuperIndex;
+				NewUIntElementFunction(EmptyElement, UIntElement);
+				GetUIntElement(UIntElement) = 0;
+				UIntToSuperIndexFunction(UIntElement, _8BitSuperIndex);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+
+				Element _8BitElement;
+				New8BitElementFunction(EmptyElement, _8BitElement);
+
+				// PutRef：Login 建键 + Put 写值。**视图**语义（|=），不深拷贝——
+				// 深拷贝自引用结构会指数膨胀。这是内核的原样做法。
+				auto PutRef = [&](unsigned int Code, Element& Value) {
+					Get8BitElement(_8BitElement) = Code;
+					GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+					GetEleOrder(ParaOrder, 1) |= _8BitElement;
+					LoginElementEnvironmentSearcherFunction(ParaOrder, OutEES);
+
+					GetEleOrder(ParaOrder, 0) |= _8BitSuperIndex;
+					GetEleOrder(ParaOrder, 1) |= _8BitElement;
+					GetEleOrder(ParaOrder, 2) |= Value;
+					PutElementEnvironmentSearcherFunction(ParaOrder, OutEES);
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+				};
+
+				PutRef(SubEES_8Bit_Code::Quote_SystemSubEESSuperIndex, _8BitSuperIndex);
+				PutRef(SubEES_8Bit_Code::Quote_ElementEnvironmentSearcher, OutEES);
+				PutRef(SubEES_8Bit_Code::Quote_ElementEnvironment, EnvironmentElement);
+
+				// ===== 6) EES 映射表 + 引擎回挂 EES + 引擎本体引用 =====
+				GetEleOrder(ParaOrder, 0) |= OutEES;
+				ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				SetKRSPollingDrivenZeroEESFunction(ParaOrder, Engine);
+
+				PutRef(SubEES_8Bit_Code::Quote_PollingDrivenZero, Engine);
+
+				SetAddressCreaterManagerMapFunction(
+					GetEleOrder(Engine, KRSPDZ_QuestionMap), AddressCreater);
+
+				PutRef(SubEES_8Bit_Code::Quote_AddressCreaterManager, AddressCreater);
+				PutRef(SubEES_8Bit_Code::Quote_FirstContextSuperIndex, LexSubEESSuperIndex);
+
+				// ===== 7) 内核信息与静态库符号表：共享 =====
+				// 取 DLL 静态持有的副本（AttachHost 时深拷贝一次），不用调用方 Env：
+				// daemon 侧 Environment 虽长命，但走服务类型包的路径可能给到临时副本，
+				// 把视图存进子机 EES 会在返回后悬空。静态持有彻底规避这一层。
+				Element& H1 = HostKernelItem(0);
+				if (H1.KeySpace != nullptr) {
+					PutRef(SubEES_8Bit_Code::Quote_CoreKRSSuperIndex, H1);
+				}
+				Element& H2 = HostKernelItem(1);
+				if (H2.KeySpace != nullptr) {
+					PutRef(SubEES_8Bit_Code::Quote_IntentionalityAllotor, H2);
+				}
+				Element& H3 = HostKernelItem(2);
+				if (H3.KeySpace != nullptr) {
+					PutRef(SubEES_8Bit_Code::Quote_CoreKRSDictionaries, H3);
+				}
+				Element& H4 = HostKernelItem(3);
+				if (H4.KeySpace != nullptr) {
+					PutRef(SubEES_8Bit_Code::Quote_CoreKRSManager, H4);
+				}
+
+				ZeroElementFunction(EmptyElement, _8BitSuperIndex);
+				ReleaseElementFunction(EmptyElement, _8BitElement);
+				ReleaseElementFunction(EmptyElement, LexSubEESSuperIndex);
+				ZeroElementFunction(EmptyElement, ZeroElement);
+				ReleaseElementFunction(EmptyElement, ParaOrder);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				ZeroElementFunction(EmptyElement, _8BitSubEES);
+				ZeroElementFunction(EmptyElement, EnvironmentElement);
+				return true;
+			}
 
 		// 释放整机。只走库函数一次以免重复：
 		// QMap/RMap/RecursionOrder/Map/SolutionManager/Exit + 外层序都由它释放；
@@ -325,9 +442,22 @@ namespace Q_A {
 			}
 		}
 
+		// \u628a\u56db\u9879\u5185\u6838\u4fe1\u606f\u6df1\u62f7\u8d1d\u4e00\u6b21\u5230\u672c DLL \u9759\u6001\u6301\u6709\u3002
+		// \u4e0d\u80fd\u628a\u8c03\u7528\u65b9 Env \u7684\u69fd\u5f53\u89c6\u56fe\u5b58\u8fdb\u5b50\u673a EES\uff1adaemon \u4fa7\u53ef\u80fd\u7ed9\u5230\u4e34\u65f6\u526f\u672c\uff0c
+		// \u8fd4\u56de\u540e\u60ac\u7a7a\uff08\u72ec\u7acb exe \u4e0d\u590d\u73b0\u7684\u539f\u56e0\uff09\u3002\u9759\u6001\u6301\u6709\u5f7b\u5e95\u89c4\u907f\u3002
+		for (unsigned int KI = 0; KI < 4; KI++) {
+			Element& Dest = HostKernelItem(KI);
+			if (Dest.KeySpace != nullptr) { ReleaseElementFunction(EmptyElement, Dest); }
+			Element& S = KI == 0 ? GetEleOrder(Env, Environment::CoreKRSSuperIndex)
+				: KI == 1 ? GetEleOrder(Env, Environment::IntentionalityManager)
+				: KI == 2 ? GetEleOrder(Env, Environment::CoreKRSDictionaries)
+				: GetEleOrder(Env, Environment::CoreKRSManager);
+			if (S.KeySpace != nullptr) { CopyElementFunction(S, Dest); }
+		}
+
 		bool Ok = false;
 		try {
-			Ok = AssembleEngine(Env, Entry->Engine);
+			Ok = AssembleSubEngine(Env, Entry->Engine, Entry->OwnEES);
 		}
 		catch (...) {
 			Ok = false;
