@@ -1402,3 +1402,47 @@ ReleaseElementFunction(EmptyElement, Wrap);   // ← 释放引擎内部材料
 
 注意 daemon 的 stderr 被 `_dup2` 重定向到 **`x64/Release/daemon_err.log`**，
 不是启动命令里 `>` 的那个文件 —— 排查时别读错日志（本轮因此多绕一轮）。
+
+### 3.26 共享通道两条：`ShareContext` 通、`MountKRS` 卡在内核登录路径（期七十六·五）
+
+**已实测（daemon 下 `zpd.selftest`）**：
+
+| 原语 | 结果 | 证据 |
+| --- | --- | --- |
+| `SubZpdShareContext` | **通过** | `sharectx:ctx=3 -> ok` |
+| `SubZpdMountKRS` | **AV** | `[MK] enter` → `[MK] domok` → `[MK] found E=-4` → `[GV] av=addr=FFFFFFFFFFFFFFFF write=0` |
+
+两条原语都在 DLL 导出表里（`dumpbin /exports` 各 13 条），也都在符号表实例里，
+所以不是桥接问题。
+
+**`MountKRS` 的崩点**：`LoginSuperIndexSubEESMapSetFunction` +
+`SystemLoginIntentionalitySuperIndexDictionariesFunction` 这条内核登录路径。
+AV 地址是 `0xFFFFFFFFFFFFFFFF`、`write=0` → 读到了一个全 1 指针，
+典型是 `DictSI`（调用方给的 ISID 超索引流）在这里被当成完整 ISID 结构解引用。
+
+**关键判据（省下弯路）**：`LastError` 恒为 0 说明函数在**设置错误码之前**
+就抛/崩了。所以「每个提前返回点给不同错误码」这个习惯很值——
+本轮正是靠它排除掉「域槽不足 / ISID 为空」两种可能。
+
+**`ShareContext` 能通的差别**（可作 `MountKRS` 的参照）：
+它只做 `ApplySubEESSuperIndex` + `LoginSubEESEES`（挂一个**已存在的**
+SubEES 项），不碰 ISID 登录；`MountKRS` 多了一步 ISID 登录，正是那一步崩。
+
+**下一步建议**：照 `CoreKRSMountKRS`（`Dictionaries_CMD.cpp`）里内核自己的
+写法核对 `DictSI` 的形态——内核传进去的是**已解码的 ISID**，不是「超索引流」。
+若确实如此，`MountKRS` 的 Domain 应该收 `{句柄, 库登记 SI(UInt)}`，
+由本库自己读出 ISID，而不是让调用方传流。
+
+### 3.26.1 一个容易误判的既有问题：`zpd.selftest` 处理器自身的 bad-free
+
+- 零请求启动 daemon：`grep -c bad-free daemon_err.log` = **0**
+- 发一次 `service.ping`：HEAD 与 WIP 版**都**是 **0**
+- 发一次 `zpd.selftest`：HEAD 与 WIP 版**都**是 **16~17**
+
+→ 这 16 条来自 daemon 侧 `zpd.selftest` **处理器自己**（它拼装
+`Element` 数组 / `Pack` 时对某些视图做了深释放），**不是** ZeroPollingRun
+DLL 引入的，也不是本轮引入的。用 `git stash` 换 HEAD DLL 对照可一次确认。
+
+**教训**：怀疑「本轮引入」之前，先做一个「ping 对照」——
+如果连 ping 都有，问题在通用响应路径；如果只有某个 op 才有，
+就锁定在那个 op 的处理器里。日志要清空再测，否则数的是历史累积。
