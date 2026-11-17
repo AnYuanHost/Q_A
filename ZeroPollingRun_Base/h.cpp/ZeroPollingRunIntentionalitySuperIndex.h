@@ -57,6 +57,10 @@ namespace Q_A {
 		constexpr unsigned int MapSubZpdStep = 13;
 		constexpr unsigned int MapSubZpdStatus = 14;
 		constexpr unsigned int MapSubZpdIsValid = 15;
+		constexpr unsigned int MapSubZpdMountKRS = 16;
+		constexpr unsigned int MapSubZpdShareContext = 17;
+		constexpr unsigned int MapSubZpdListContexts = 18;
+		constexpr unsigned int MapSubZpdPrivateMap = 19;
 
 		// ===== 内核侧登记链 =====
 		constexpr unsigned int EntrySI = 66192;
@@ -77,7 +81,44 @@ namespace Q_A {
 			constexpr unsigned int SZSO_SlmEnd = 5;		// UInt 解决方案数
 			constexpr unsigned int SZSO_PdEnd = 6;		// UInt 在册轮询机数
 			constexpr unsigned int SZSO_Rounds = 7;		// UInt 已泵轮次
-			constexpr unsigned int SZSO_OrderNumber = 8;
+			constexpr unsigned int SZSO_Contexts = 8;
+			constexpr unsigned int SZSO_LastError = 9;
+			constexpr unsigned int SZSO_OrderNumber = 10;
+		}
+
+		// SubZpdMountKRS：在子机 EES 上独立挂载一个知识库（通道 B）
+		namespace SubZpdMountKRS_Domain {
+			constexpr unsigned int SZMKD_Handle = 0;	// 子机句柄
+			constexpr unsigned int SZMKD_DictSI = 1;	// 库 ISID 超索引流
+		}
+
+		// SubZpdShareContext：共享宿主一个只读语境（通道 A）
+		namespace SubZpdShareContext_Domain {
+			constexpr unsigned int SZSCD_Handle = 0;	// 子机句柄
+			constexpr unsigned int SZSCD_ContextSI = 1;	// 宿主语境 SI
+		}
+
+		// SubZpdListContexts：逐项 {语境号, 是否共享, 来源}
+		namespace SubZpdListContexts_Order {
+			constexpr unsigned int SZLC_ContextNo = 0;	// UInt 子机侧语境号
+			constexpr unsigned int SZLC_Shared = 1;		// Bool 是否共享自宿主
+			constexpr unsigned int SZLC_Origin = 2;		// UInt 0=自建 / 1=共享
+			constexpr unsigned int SZLC_OrderNumber = 3;
+		}
+
+		// SubZpdPrivateMap：向子机私有映射集注册
+		namespace SubZpdPrivateMap_Domain {
+			constexpr unsigned int SZPMD_Handle = 0;	// 子机句柄
+			constexpr unsigned int SZPMD_Name = 1;		// 键名流（GBK 含 NUL）
+			constexpr unsigned int SZPMD_Map = 2;		// Map 视图（Size == sizeof(Map)）
+		}
+
+		// SubZpdCreate 诊断码（Range 为句柄，0 = 失败）
+		namespace SubZpdCreateCode {
+			constexpr unsigned int Ok = 0;
+			constexpr unsigned int NoHostUMS = 1;	// 未 AttachHost
+			constexpr unsigned int BadEnvironment = 2;	// 宿主 Environment 形状不对
+			constexpr unsigned int AssembleFailed = 3;	// 引擎装配异常
 		}
 
 		// SubZpdStep 返回码

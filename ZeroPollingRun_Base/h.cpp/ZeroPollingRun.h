@@ -57,6 +57,14 @@ namespace Q_A {
 	// 句柄有效性。Domain = {句柄}；Range = Bool。
 	bool SubZpdIsValidFunction(Element& Domain, Element& Range);
 
+	// 列出子机语境。Domain = {句柄}；Range = 逐项 {语境号, 是否共享, 来源}。
+	bool SubZpdListContextsFunction(Element& Domain, Element& Range);
+
+	// 向子机**私有**映射集注册。Domain = {句柄, 键名流, Map 视图}；Range = Bool。
+	// 私有映射天然不可共享：注册后仅本子机可见，宿主 UMS 查不到。
+	bool SubZpdPrivateMapFunction(Element& Domain, Element& Range);
+
+
 	// 内部跨库接口：SubAgent 库经此转调，不经 UMS 按名解析。
 	// 返回 false = 句柄无效。
 	bool SubZpdStartByHandle(unsigned int Handle);

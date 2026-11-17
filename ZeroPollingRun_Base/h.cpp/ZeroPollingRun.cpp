@@ -47,12 +47,21 @@ namespace Q_A {
 		// ===== 句柄表 =====
 		// 容器用 std::map（不是 unordered_map）：Entry **地址必须稳定**，
 		// 驱动线程持有 Entry->Engine 的引用，rehash 会让该引用失效。
+		// 子机侧语境记录（SubZpdListContexts 的数据源）
+		struct ContextRec {
+			unsigned int ContextNo = 0;
+			bool Shared = false;
+			unsigned int Origin = 0;
+		};
+
 		struct SubZpdEntry {
 			Element Engine;
 			std::string Name;
 			std::unique_ptr<std::thread> Driver;
 			std::atomic<bool> Running{ false };
 			unsigned int Rounds = 0;
+			unsigned int LastError = 0;
+			std::vector<ContextRec> Contexts;
 		};
 
 		std::mutex& TableMutex()
@@ -554,6 +563,18 @@ namespace Q_A {
 				PollingDrivenManager_Struct::PDOrderParameter,
 				PollingDrivenManager_Struct::PDOrderEnd));
 		PutUInt(SubZpdStatus_Order::SZSO_Rounds, E->Rounds);
+		// 子机 EES 的子检索器数：独立性的可观测量
+		unsigned int SubEESCount = 0;
+		try {
+			Element& Ees = GetEleOrder(E->Engine, KRSPDZ_EES);
+			if (Ees.KeySpace != nullptr) {
+				SubEESCount = GetEleOrderSize(
+					GetEleOrder(Ees, EES_Base_Struct::EESSubEES));
+			}
+		}
+		catch (...) {}
+		PutUInt(SubZpdStatus_Order::SZSO_Contexts, SubEESCount);
+		PutUInt(SubZpdStatus_Order::SZSO_LastError, E->LastError);
 		return true;
 	}
 
@@ -571,6 +592,116 @@ namespace Q_A {
 		GetBoolElement(Range) = Ok;
 		return true;
 	}
+
+	// ===== 私有映射注册 =====
+		// 私有映射集（KRSPDZ_PMapSet）独立属于子机：私有映射是「我这个智能体
+		// 自己的扩展」，天然不可共享——注册后仅本子机可见，宿主 UMS 查不到。
+		//
+		// 结构（照 BootstrapInstallScriptMapSet 实读，**不是**平铺序）：
+		//   KRSPDZ_PMapSet 是两槽 {键Map 序, PMapSetMap}
+		//     槽 0：平铺序，{键名流, Map 视图} 逐对交替
+		//     槽 1：{KRSPDZ_PMapSet_Select} = 私有选择 Map 元素
+		// 第一版把它当平铺序直接 churn，会把槽 1 的 Map 元素当键名解引用
+		// → daemon 静默挂死（请求已认领、无响应、无崩溃日志）。
+		bool SubZpdPrivateMapFunction(Element& Domain, Element& Range)
+		{
+			NewBoolElementFunction(EmptyElement, Range);
+			GetBoolElement(Range) = false;
+
+			unsigned int Handle = HandleOf(Domain);
+			if (GetEleOrderSize(Domain) < 3) return true;
+			Element& NameE = GetEleOrder(Domain, SubZpdPrivateMap_Domain::SZPMD_Name);
+			Element& MapE = GetEleOrder(Domain, SubZpdPrivateMap_Domain::SZPMD_Map);
+			if (NameE.KeySpace == nullptr || NameE.Size == 0) return true;
+			if (MapE.KeySpace == nullptr || MapE.Size != sizeof(Map)) return true;
+
+			std::lock_guard<std::mutex> G(TableMutex());
+			SubZpdEntry* E = FindLocked(Handle);
+			if (E == nullptr || E->Engine.KeySpace == nullptr) return true;
+			if (GetEleOrderSize(E->Engine) <= KRSPDZ_PMapSet) return true;
+
+			try {
+				Element& Wrap = GetEleOrder(E->Engine, KRSPDZ_PMapSet);
+				if (Wrap.KeySpace == nullptr || Wrap.Size != 2 * sizeof(Element)) return true;
+
+				// 取槽 0（键Map 序）的当前内容；空则从 0 开始
+				Element& OldSeq = GetEleOrder(Wrap, 0);
+				unsigned int N = (OldSeq.KeySpace != nullptr &&
+					OldSeq.Size % sizeof(Element) == 0) ? GetEleOrderSize(OldSeq) : 0;
+
+				Element Seq, U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = N + 2;
+				UIntNewElementOrderFunction(U, Seq);
+				ReleaseElementFunction(EmptyElement, U);
+
+				for (unsigned int I = 0; I < N; I++) {
+					GetEleOrder(Seq, I) |= GetEleOrder(OldSeq, I);
+				}
+				Element NameCopy;
+				CopyElementFunction(NameE, NameCopy);
+				GetEleOrder(Seq, N) &= NameCopy;
+				Element MapCopy;
+				CopyElementFunction(MapE, MapCopy);
+				GetEleOrder(Seq, N + 1) &= MapCopy;
+
+				// 只替换槽 0；槽 1（选择 Map）原样保留——它是视图，动了会摘掉引擎的选择器
+				ZeroElementFunction(EmptyElement, OldSeq);
+				GetEleOrder(Wrap, 0) &= Seq;
+				GetBoolElement(Range) = true;
+			}
+			catch (...) {
+				E->LastError = 12;
+			}
+			return true;
+		}
+
+		// ===== 列出子机语境 =====
+		// 让「子机究竟看到了哪些语境」可查。没有这个原语，独立性无法验证。
+		// 当前实现只报引擎 EES 的子检索器数与来源标记（自建 EES 尚未实现，
+		// 故 shared 一律为真——它的 EES 就是宿主的那一个）。
+		bool SubZpdListContextsFunction(Element& Domain, Element& Range)
+		{
+			unsigned int Handle = HandleOf(Domain);
+
+			std::vector<ContextRec> Recs;
+			{
+				std::lock_guard<std::mutex> G(TableMutex());
+				SubZpdEntry* E = FindLocked(Handle);
+				if (E != nullptr) Recs = E->Contexts;
+			}
+
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = (unsigned int)Recs.size();
+			UIntNewElementOrderFunction(U, Range);
+			ReleaseElementFunction(EmptyElement, U);
+
+			for (size_t I = 0; I < Recs.size(); I++) {
+				Element Item, U2;
+				NewUIntElementFunction(EmptyElement, U2);
+				GetUIntElement(U2) = SubZpdListContexts_Order::SZLC_OrderNumber;
+				UIntNewElementOrderFunction(U2, Item);
+				ReleaseElementFunction(EmptyElement, U2);
+
+				Element V;
+				NewUIntElementFunction(EmptyElement, V);
+				GetUIntElement(V) = Recs[I].ContextNo;
+				GetEleOrder(Item, SubZpdListContexts_Order::SZLC_ContextNo) &= V;
+
+				Element B;
+				NewBoolElementFunction(EmptyElement, B);
+				GetBoolElement(B) = Recs[I].Shared;
+				GetEleOrder(Item, SubZpdListContexts_Order::SZLC_Shared) &= B;
+
+				NewUIntElementFunction(EmptyElement, V);
+				GetUIntElement(V) = Recs[I].Origin;
+				GetEleOrder(Item, SubZpdListContexts_Order::SZLC_Origin) &= V;
+
+				GetEleOrder(Range, (unsigned int)I) &= Item;
+			}
+			return true;
+		}
 
 	// ===== 自检 =====
 	namespace Code_Test {
@@ -757,4 +888,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::SubZpdStatusFunction);
 	__declspec(dllexport) Q_A::Map SubZpdIsValid(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdIsValidFunction);
+	__declspec(dllexport) Q_A::Map SubZpdListContexts(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::SubZpdListContextsFunction);
+	__declspec(dllexport) Q_A::Map SubZpdPrivateMap(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdPrivateMapFunction);
 }

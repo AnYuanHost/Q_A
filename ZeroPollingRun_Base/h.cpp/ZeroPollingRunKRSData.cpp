@@ -32,6 +32,8 @@ namespace Q_A {
 			"SubZpdStep",
 			"SubZpdStatus",
 			"SubZpdIsValid",
+			"SubZpdListContexts",
+			"SubZpdPrivateMap",
 		};
 
 		bool WriteTypeObject(const std::string& LibFolder, unsigned int Code,
