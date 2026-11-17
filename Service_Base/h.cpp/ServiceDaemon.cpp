@@ -3653,7 +3653,11 @@ else if (Op == "imgui.runscript") {
 					// ===== 期八·渐进迁移第 2 步（窄化）：仅 ImGuiText =====
 					// 上一版一次性迁移 Begin/Text/Tree 导致卡死，已回退。
 					// 本轮只迁 Text —— 它不触碰窗口栈，是最安全的 String 参数样本。
-					if (M == "ImGuiText") {
+					// 期八·第 3 步：并入 ImGuiBegin。它与 Text 的参数形态完全相同
+					// （句柄占位符 + 单个字符串），且其配对原语 ImGuiEnd 已在第 1 步
+					// 进入 kNoArg 通用路径 —— 成对双方都走通用路径，不再半迁移。
+					// Tree/TreePop 仍成对留在 switch，未动。
+					if (M == "ImGuiText" || M == "ImGuiBegin") {
 						size_t B = 0;
 						if (!Node.Args.empty() && IsVarToken(Node.Args[0])) B = 1;
 						std::string Lbl = (B < Node.Args.size()) ? Node.Args[B] : std::string("text");
@@ -3669,7 +3673,7 @@ else if (Op == "imgui.runscript") {
 							Element Lb; MakeBytesE(Lbl.c_str(), (unsigned int)Lbl.size() + 1, Lb);
 							GetEleOrder(Dom, 1) |= Lb;
 							Element Rng; ZeroElementFunction(EmptyElement, Rng);
-							StepOk = SvcUMSCall("ImGuiText", Dom, Rng);
+							StepOk = SvcUMSCall(M.c_str(), Dom, Rng);
 							if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
 							ReleaseElementFunction(EmptyElement, Dom);
 						}
