@@ -3768,6 +3768,8 @@ else if (Op == "imgui.runscript") {
 				bool StepOk = false;
 				bool Opened = false;
 				bool RangeTrue = false;
+				// 数值控件的真实返回值（Slider 当前值等）：Size==4 的有符号结果
+				struct { bool Has; int Value; } NumRet = { false, 0 };
 				try {
 					Element Dom; ZeroElementFunction(EmptyElement, Dom);
 					Element Cnt; MakeUIntE((unsigned int)SlotCount, Cnt);
@@ -3866,6 +3868,16 @@ else if (Op == "imgui.runscript") {
 						if (Rng.Size == sizeof(bool)) Rv = *(bool*)Rng.KeySpace;
 						else if (Rng.Size == sizeof(unsigned int)) Rv = GetUIntElement(Rng) != 0;
 						if (Rv) RangeTrue = true;
+						// 数值型控件（SliderInt/SliderFloat 等）把真实值带出来，
+						// 让脚本层能看到「拖动后变成多少」，而不只是「返回了非零」。
+						if (M == "ImGuiSliderInt" && Rng.Size == sizeof(int)) {
+							NumRet.Has = true;
+							NumRet.Value = *(int*)Rng.KeySpace;
+						}
+						if (M == "ImGuiSliderFloat" && Rng.Size == sizeof(double)) {
+							NumRet.Has = true;
+							NumRet.Value = (int)(*(double*)Rng.KeySpace);
+						}
 					}
 					// Rng 是**引擎写入的视图**（KeySpace 指向引擎内部材料/缓存），
 					// 不是本函数 new[] 出来的。对视图只能 ZeroElementFunction，
@@ -3887,9 +3899,20 @@ else if (Op == "imgui.runscript") {
 				}
 				catch (...) { StepOk = false; }
 				if (M == "ImGuiTree") TreeOpened = Opened;
-				// val 低 16 位保留原语义（句柄），bit30 表示「本次控件返回真」
-				// —— 交互闭环的可观测点：点击/勾选是否真的成立。
-				AddStep(M, StepOk, Handle | (RangeTrue ? 0x40000000u : 0u));
+				// val 的编码：
+				//   低 16 位   = 句柄（既有语义不变）
+				//   bit30      = 本次控件返回为真（点击/勾选成立）
+				//   位 20..27  = 数值控件的真实返回值低 8 位（bit29 标记本步有数值）
+				// 不用 bit31/bit30 存数值：bit30 已用于「返回真」，混用会互相覆盖
+				// （现象就是 Slider 读出的值 = 编码本身而不是原始值）。
+				// 数值控件范围 0..100（SliderInt），8 位足够；越界会夹紧。
+				unsigned int StepVal = Handle | (RangeTrue ? 0x40000000u : 0u);
+				if (NumRet.Has) {
+					unsigned int V2 = (NumRet.Value < 0) ? 0u : (unsigned int)NumRet.Value;
+					if (V2 > 0xFFu) V2 = 0xFFu;
+					StepVal |= 0x20000000u | (V2 << 20);
+				}
+				AddStep(M, StepOk, StepVal);
 				}
 
 				fflush(stderr);

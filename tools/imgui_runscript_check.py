@@ -19,6 +19,9 @@ CASES = [
     'WidgetsDemo',
     # 期九：控件交互闭环（注入鼠标按下/松开，验证 Button 的 Range 真的变真）
     'InteractDemo',
+    # 期九：Checkbox 点击翻转 / Slider 拖动改值（各自独立的交互路径）
+    'CheckboxInteract',
+    'SliderInteract',
 ]
 
 

@@ -28,6 +28,14 @@ namespace Q_A {
 			unsigned int Width;
 			unsigned int Height;
 			ImGuiCoreBackend::BackendState Backend;	// 真窗口后端（headless 时 Kind=None）
+			// 控件跨帧状态：Checkbox 的勾选态、Slider 的当前值。
+			// imgui 的这类控件靠「调用方持有的变量」维持状态；而脚本驱动路径
+			// 每帧都从 Domain 重新取初值，若用栈上临时变量，状态会被每帧重置
+			// （表现为点击命中 hov=1 但输出恒等于初值、永不翻转）。
+			// 故按 (控件类型, 标签) 记忆在上下文里，等价于调用方的持久变量。
+			std::map<std::string, bool> CheckStates;
+			std::map<std::string, float> SliderIntStates;
+			std::map<std::string, float> SliderFloatStates;
 		};
 
 		// 是否启用真窗口：环境变量 QI_GUI_WINDOW=1 或 Init 的 Domain[3] 非 0；
@@ -434,11 +442,15 @@ namespace Q_A {
 		}
 
 		// 输出 Int。
+		// 注意：ResizeElementFunction 是把 Domain 的 UInt 当**长度**用（Range.Size = 该值，
+		// 并分配同等字节）。这里必须先填 sizeof(int)，再把值 memcpy 进去；
+		// 若误把「要输出的值」填进 U，Range 的长度就会变成那个值本身
+		// （例如输出 53 就分配 53 字节），调用方按 Size==sizeof(int) 判类型时全部落空。
 		void PutInt(int Value, Element& Range)
 		{
 			Element U;
 			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = (unsigned int)Value;
+			GetUIntElement(U) = (unsigned int)sizeof(int);
 			ResizeElementFunction(U, Range);
 			memcpy_s(Range.KeySpace, Range.Size, &Value, sizeof(int));
 			ReleaseElementFunction(EmptyElement, U);
@@ -467,12 +479,14 @@ namespace Q_A {
 		// 而按钮等控件的布局矩形基于窗口内容区，落在窗口外导致
 		// HoveredWindow 命中失败（鼠标位置对、按下态对，hovered 仍为 0）。
 		// 用上下文的 DisplaySize 的一半作为默认窗口尺寸，保证控件在窗内。
+		// 条件用 Once 而非 Appearing：Appearing 在窗口每次重新出现时都会再设一次，
+		// 会打断连续的点击判定期；Once 保证整个上下文只定一次尺寸。
 		ImGuiIO& IO = ImGui::GetIO();
 		float WW = IO.DisplaySize.x * 0.6f;
 		float WH = IO.DisplaySize.y * 0.6f;
 		if (WW < 320.0f) WW = 320.0f;
 		if (WH < 200.0f) WH = 200.0f;
-		ImGui::SetNextWindowSize(ImVec2(WW, WH), ImGuiCond_Appearing);
+		ImGui::SetNextWindowSize(ImVec2(WW, WH), ImGuiCond_Once);
 		bool Visible = ImGui::Begin(Title.c_str());
 		PutBool(Visible, Range);
 		return true;
@@ -558,8 +572,17 @@ namespace Q_A {
 	{
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutBool(false, Range); return false; }
-		bool V = DomainBool(Domain, 2, false);
-		ImGui::Checkbox(DomainString(Domain, 1).c_str(), &V);
+		std::string Label = DomainString(Domain, 1);
+		// 跨帧持久态：首见时用 Domain 的初值，之后沿用上一帧的结果。
+		auto It = E->CheckStates.find(Label);
+		bool V;
+		if (It == E->CheckStates.end()) {
+			V = DomainBool(Domain, 2, false);
+			E->CheckStates[Label] = V;
+		}
+		else V = It->second;
+		ImGui::Checkbox(Label.c_str(), &V);
+		E->CheckStates[Label] = V;
 		PutBool(V, Range);
 		return true;
 	}
@@ -568,10 +591,19 @@ namespace Q_A {
 	{
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutInt(0, Range); return false; }
-		int V = DomainInt(Domain, 2, 0);
+		int V = 0;
 		int Lo = DomainInt(Domain, 3, 0);
 		int Hi = DomainInt(Domain, 4, 100);
-		ImGui::SliderInt(DomainString(Domain, 1).c_str(), &V, Lo, Hi);
+		std::string SLabel = DomainString(Domain, 1);
+		// 跨帧持久态（理由同 Checkbox）：首见取 Domain 当前值，之后沿用上帧结果。
+		auto ItS = E->SliderIntStates.find(SLabel);
+		if (ItS == E->SliderIntStates.end()) {
+			V = DomainInt(Domain, 2, 0);
+			E->SliderIntStates[SLabel] = (float)V;
+		}
+		else V = (int)ItS->second;
+		ImGui::SliderInt(SLabel.c_str(), &V, Lo, Hi);
+		E->SliderIntStates[SLabel] = (float)V;
 		PutInt(V, Range);
 		return true;
 	}
@@ -580,10 +612,19 @@ namespace Q_A {
 	{
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutDouble(0.0, Range); return false; }
-		float V = (float)DomainDouble(Domain, 2, 0.0);
+		float V = 0.0f;
 		float Lo = (float)DomainDouble(Domain, 3, 0.0);
 		float Hi = (float)DomainDouble(Domain, 4, 1.0);
-		ImGui::SliderFloat(DomainString(Domain, 1).c_str(), &V, Lo, Hi);
+		std::string FLabel = DomainString(Domain, 1);
+		// 跨帧持久态（理由同 Checkbox / SliderInt）。
+		auto ItF = E->SliderFloatStates.find(FLabel);
+		if (ItF == E->SliderFloatStates.end()) {
+			V = (float)DomainDouble(Domain, 2, 0.0);
+			E->SliderFloatStates[FLabel] = V;
+		}
+		else V = ItF->second;
+		ImGui::SliderFloat(FLabel.c_str(), &V, Lo, Hi);
+		E->SliderFloatStates[FLabel] = V;
 		PutDouble((double)V, Range);
 		return true;
 	}
