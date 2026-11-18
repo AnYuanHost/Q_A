@@ -3114,3 +3114,58 @@ ImGui::InvisibleButton("##canvas", ImVec2(W, H));
 ```
 Order[7]{hovered:Bool, mx,my,dragX,dragY,wheel:Double, clicked:UInt}
 ```
+### 3.71 画布文字不显示中文：AddText 不走排版路径，不加载字形（期七十六·二十五）
+
+**症状**：图谱节点标签里只有中文空白，ASCII 正常 —— 表现为「只有中文不显示」。
+
+**根因**（与字体加载无关，字体已正确设 `IO.FontDefault`）：
+ImGui 1.93 改成**按需动态加载字形**，加载由 `FindGlyph` 触发。
+而 `ImDrawList::AddText` 直接往绘制列表写文字、**不经过 ImGui 的排版路径**，
+因此**不会申请字形** —— 中文字形不在内嵌字体里，结果一片空白。
+ASCII 有内嵌字体所以正常，这正是「只有中文不显示」的原因。
+
+**修法双保险**：
+
+```cpp
+ImFont* F = ImGui::GetIO().FontDefault;      // 不能用 GetFont() 兜底先
+float Sz = ImGui::GetFontSize();
+ImGui::CalcTextSize(Text.c_str());           // 预热：内部走 FindGlyph 触发加载
+dl->AddText(F, Sz, pos, color, Text.c_str());// 显式传 font + size
+```
+
+两条都必须：
+- `CalcTextSize` 触发字形申请（图集纹理下一帧生效，首帧可能仍空）
+- **显式传 font**：不传 font 的重载用 `dl->_Data->Font`，
+  那是「上一帧 Begin 时的 `g.Font`」，与当前 `IO.FontDefault` 可能不同步
+
+**排查顺序**（下次遇到「画布文字不显示」按此走，别从字体文件查起）：
+
+1. 先确认**数据本身**是不是中文 —— 打印字符串字节（本轮实测数据正常：
+   `默认意向性知识库管理者`）
+2. 确认 `IO.FontDefault` 已设（日志有 `font: msyh.ttc (default)`）
+3. 确认是不是**只有画布上的文字**不显示，普通 `Text()` 正常
+   → 若是，就是本条：`AddText` 缺字形预热
+
+### 3.72 图谱里一半节点是 ghost：跨库 SI 要按当前 context 回查（期七十六·二十五）
+
+**症状**：图谱 125 个节点里有 **51 个**显示成 `#131149` 这种数字，
+看起来像「大部分中文都没了」。
+
+**根因**：`kbase.objects{context}` 只返回**本库登记**的对象。
+被它们引用、但不在本库的对象（ghost），列表里没有名字，
+我只写了 `"#" + si` 占位。
+
+**关键发现**：`kbase.object{当前库context, si}` **能查到 ghost 的名字** ——
+说明 ghost 仍在同一语境的可达范围内，不需要跨库查询。
+实测 `si=131149` → `"记录:I=QI=tE$"`。
+
+**修法**：对 ghost 逐个回查 `kbase.object` 的 `name`（即 ShowStream）。
+
+**必须设预算**：单次查询约 200ms，51 个要 10 秒，会把首帧拖死。
+只解析前 24 个，其余保留 SI 兜底，并在提示里说明未解析数量。
+
+**教训**：图谱/列表里出现 `#数字` 这类占位，先数它占多少比例。
+本轮 51/125 = 41%，用户观感就是「中文大面积显示不出来」——
+而实际上既有渲染问题（§3.71）也有数据占位问题（本条），两者叠加。
+**先分离再修**：打印节点名列表一眼就能看出「名字是中文还是 `#数字`」，
+据此判断该修渲染还是修数据。
