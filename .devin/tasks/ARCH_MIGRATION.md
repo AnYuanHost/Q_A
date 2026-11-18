@@ -216,6 +216,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 | 2026-11-19 | `Monitor_Base` | **P0-2 第三步：查清归档通道的三个隐性前提**（原先全踩坑）。① `ws.sol.compile/archive` 的 `lan`/`pi` 参数是**文件路径**，不是脚本内容（daemon 里 `fopen_s` 读文件）；传内容会得到 `stage_lan`+`firstNodes=0`，看起来像语法错。② `.pi` 只支持 `String` / `SuperIndex` 两种类型，写 `Order`/`UInt` 会 `stage_pi` 失败。③ 归档到**从未归档过方案的库**时，其 ISID 缺解决方案归档槽 → `archive_unreachable`（对象已落盘如 `3866664.txt`，但 ISID 末端未扩展 → 不可达）；即使传 `entry`+`isidExtend=1` 仍不通 | 前两条已解决：`MonitorRound` 编译通过 `firstNodes=1 / secondNodes=2`。第三条是**归档通道的既存缺陷**，非本方案问题（既有 `AssistPost.lan` 同样失败） | **下一步（择一）**：A. 修 `ws.sol.archive` 让 ISID 末端扩展可靠生效（`CoreKRSIsidExtendEnd` 已有，但该分支未打通）；B. 换用已有归档槽的库（如 ctx=5 `Service_KRS`）先完成「归档→对拍」闭环，验证方案逻辑本身，再回头处理新库槽位 |
 
+| 2026-11-19 | `Monitor_Base` | **P0-2 第四步：验证「换库」这条路也不通**。按上一行的选项 B 归档到 ctx=5 `Service_KRS`（已有归档槽的老库），同样 `archive_unreachable`。日志：`[ISE] entry=0 end=524559 folder=..\..\KRS\Service_KRS` → `[ARC] unreachable ctx=5 arch=524437 pairs=0 (isid not extended in this instance)`。注意 `entry=0`：`SvcWsFolderToEntry` 按文件夹 basename 反查失败 | 结论修正：**不是「新库没槽位」，而是归档通道当前整体不可用**（两库都 `pairs=0`）。`pairs=0` 表示归档对象读不回任何质性序偶——要么归档写入不完整，要么读回路径坏 | **下一步：专门修归档通道**（这是独立于本迁移任务的技术债）。排查点：① `WorkshopSolutionArchive` 是否真的把 pairs 写进档案槽；② `ServiceKBaseObjectFunction` 读该 `arch` SI 为何得 0 pairs；③ `[ARC]` 日志里 `
+` 是字面量（说明该 fprintf 的转义写成了 `\n`），顺手修正以便读日志 |
+
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
 > 用途：写方案时只能用这张表里的名字（外加引擎 `Map` 表登记的跨模块原语）。
