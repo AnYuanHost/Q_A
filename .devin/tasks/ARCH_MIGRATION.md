@@ -146,6 +146,10 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+17. **`SEES_SI_End` 是「对象计数」，不是 SI**：`End = PageEnd * PageSize + End`
+    （见 `LoginSuperIndexSubEESFunction`）。按 SI 差值直接写会污染库结构，
+    且必须与 `SEES_SI_Order` 页数组同步扩展，两件事捆绑——
+    正确做法是复用 `LoginSuperIndexSubEES`，不要手改 End 字段
 14. **归档扩尾必须传 `*G_KbEnvP`**，不是 `*KbDomainP` —— 后者缺
     `Environment::CoreKRSDictionaries` 槽，`CoreKRSEntryContextSI` 会
     AV `0xC0000005`、被 SEH 吞成 false，扩尾静默失效
@@ -228,6 +232,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **修复归档通道：三处已修，一处待修**。① 日志转义 `\\n`→`\n`（输出真换行）② `EntryForArchive` 增加按 context 反查 `kb.list.id` 的回退（`SvcWsFolderToEntry` 按 basename 在新老库都得 0，而 `entry==0` 会让扩尾整段跳过），修后日志 `entry=66194` 正确 ③ **扩尾传错域**：`CoreKRSObjectOpServiceFunction` 需要 `*G_KbEnvP`（内部读 `Domain[Environment::CoreKRSDictionaries]`），原先传 `*KbDomainP` 导致 AV `0xC0000005` 被 SEH 吞掉 → 返回 false → 扩尾失效。改后 `[ISE] top=3866687 end=3866746 ok` → `extend ok=1` | 扩尾**已成功**：`[ISE] extend entry=66194 end=3866746 ok=1`；归档对象文件正常落盘（`3866746.txt` 73 字节含 `MonitorRound`）。但仍 `archive_unreachable` | **最后一环**：`kbase.objects{context:60}` 只列出 **18 个对象、maxSI=3866646**，归档对象 3866746 **不在列表** → `SubEES` 页的 `SEES_SI_End`（对象总数）未随 ISID 扩尾同步。待修点：`ESM_Manage/h.cpp/SubEES_SuperIndex.cpp` 里设 `SEES_SI_End = AimAddress` 的路径（`NextAddressSuperIndexSubEES` / `RetainSuperIndexSubEES`）需在归档后被调用，或在 `CoreKRSExtendContextObjectEnd` 之后补一次 SubEES 页 End 扩展。**注意**：`merged.txt` 只有 1 条记录（该库是单文件存储），不走 merged 同步路径 |
+
+
+| 2026-11-19 | 归档通道 | **第五步：尝试同步 SubEES 页 End，发现语义理解错误并已回退**。查清 `SEES_SI_End` 的真实语义：它是**对象计数**，不是 SI（证据：`LoginSuperIndexSubEESFunction` 里 `End = PageEnd * PageSize + End`）。实测 ctx=60 库偏移 3866624、`End`=23，与枚举出的 maxSI 3866646 完全吻合（3866646-3866624+1=23）。我第一版按「SI 差值」写入（needEnd=138）——语义错误，会污染库状态。**已立即回退**，并用 `git checkout` 恢复 `ServiceDaemon.cpp`，重编译通过；验证库未被污染：`kbase.objects{context:60}` 仍是 18 个对象、maxSI=3866646。 | 三处修复保留（① `*G_KbEnvP` 域修正 ② context 反查 entry ③ 扩尾生效 `extend ok=1`）；SubEES End 同步这一段已回退，库数据干净 | **最后一环的正确修法**：不能只改 `End` 数字。`End` 是计数，且必须与 `SEES_SI_Order`（页数组）一致扩展——`LoginSuperIndexSubEESFunction` 的做法是「先按 `PageEnd * PageSize + End` 算新 End，再 `SortSuperIndexSubEES` 整理页结构」，两件事捆绑。所以正确路径是**复用 `LoginSuperIndexSubEES`**（把归档对象 SI 登进 SubEES），而不是手改 End 字段。下一步：查 `WorkshopSolutionArchive` 归档时是否调过 `LoginSuperIndexSubEES`；若没有，就在归档成功后对该库 SI 补一次 Login |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
