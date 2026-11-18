@@ -213,6 +213,11 @@ namespace QaGuiApp {
 		std::vector<QualityPair> SelPairs;
 		unsigned int SelPairsSi = 0;		// 缓存属于哪个 SI（0=无缓存）
 		unsigned int SelPairsCtx = 0;
+		// si → ShowStream 名字缓存。选中节点时要解析它每个出向目标的
+		// ShowStream，单次 kbase.object 约 160ms，10 条就是 1.6 秒，
+		// 而且这些名字不会变——必须缓存，否则每次点选都卡一下。
+		// 空串也记（表示查过但该对象没有 ShowStream），避免反复重查。
+		std::map<unsigned int, std::string> SiShowNames;
 	};
 
 	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）

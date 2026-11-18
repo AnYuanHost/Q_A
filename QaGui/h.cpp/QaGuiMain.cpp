@@ -6309,7 +6309,22 @@ namespace {
 				std::map<unsigned int, size_t> Idx;
 				auto AddNode = [&](unsigned int Si, const std::string& Nm, bool Ghost) {
 					auto It = Idx.find(Si);
-					if (It != Idx.end()) return;
+					if (It != Idx.end()) {
+						// 已存在时不能说「什么都不做」：被引用时先以 ghost 身份
+						// 加入（名字是 "#65560"），等轮到它自己被遍历时如果
+						// 直接 return，名字就永远停在 "#65560"——实测 65560 /
+						// 65575 / 65588 正是这样，它们是本库实体却显示成 #数字。
+						// 所以实体化时要覆盖名字并清掉 ghost 标记。
+						if (!Ghost && St.GraphNodes[It->second].Ghost) {
+							St.GraphNodes[It->second].Ghost = false;
+							St.GraphNodes[It->second].Name = Nm;
+						}
+						else if (!Ghost && !Nm.empty() &&
+							St.GraphNodes[It->second].Name.empty()) {
+							St.GraphNodes[It->second].Name = Nm;
+						}
+						return;
+					}
 					GNode G;
 					G.Si = Si;
 					G.Name = Nm;
@@ -7123,11 +7138,58 @@ namespace {
 									}
 								}
 								if (HaveQ && HaveM) {
-									// si 质料：解出目标名（本库优先，其次 ghost 缓存）
+									// si 型质料：解析目标的 ShowStream。
+									// 三级回退（用户要求）：
+									//   1. 本库节点表里已有该对象 → 直接用它的名字
+									//      （kbase.objects 的 name 就是 ShowStream）
+									//   2. 否则调 kbase.object{si} 取它的 pairs 里
+									//      q&0xFFFF==ShowStream(4) 的 bytes 质料
+									//   3. 都取不到 → 输出 SuperIndex 的 UInt
 									if (QP.IsSI && QP.TargetSi != 0) {
 										auto TN = NodeIdx.find(QP.TargetSi);
-										if (TN != NodeIdx.end())
+										if (TN != NodeIdx.end()) {
 											QP.TargetName = Nodes[TN->second].Name;
+										}
+										else {
+											// 一级缓存：查过的 si 直接复用（含「查过但没有
+											// ShowStream」的空结果），避免每次点选重复请求。
+											auto CacheIt = St.SiShowNames.find(QP.TargetSi);
+											if (CacheIt != St.SiShowNames.end()) {
+												QP.TargetName = CacheIt->second;
+												St.SelPairs.push_back(QP);
+												continue;
+											}
+											std::vector<QaGuiSvc::Node> OP2;
+											OP2.push_back(QaGuiSvc::MkOrder({
+												QaGuiSvc::MkStr("context"),
+												QaGuiSvc::MkUInt(St.KbCtx) }));
+											OP2.push_back(QaGuiSvc::MkOrder({
+												QaGuiSvc::MkStr("si"),
+												QaGuiSvc::MkUInt(QP.TargetSi) }));
+											QaGuiSvc::Result OR3 = QaGuiSvc::Call(
+												ExchangeDir, "kbase.object", OP2, 3000);
+											if (OR3.Ok &&
+												OR3.Payload.Tag == QaGuiSvc::TagOrder) {
+												// name 字段即 ShowStream，优先用它
+												std::string Nm2;
+												for (const auto& NF : OR3.Payload.Kids) {
+													if (NF.Tag != QaGuiSvc::TagOrder ||
+														NF.Kids.size() < 2) continue;
+													if (NF.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+													if (std::string(NF.Kids[0].Stream.c_str()) != "name") continue;
+													if (NF.Kids[1].Tag == QaGuiSvc::TagStream)
+														Nm2.assign(NF.Kids[1].Stream.c_str());
+													break;
+												}
+												QP.TargetName = Nm2;
+												// 空串也写缓存：表示该 si 没有 ShowStream，
+												// 下次直接回落成 UInt，不再重查。
+												St.SiShowNames[QP.TargetSi] = Nm2;
+											}
+											else {
+												St.SiShowNames[QP.TargetSi] = std::string();
+											}
+										}
 									}
 									St.SelPairs.push_back(QP);
 								}
@@ -7175,8 +7237,15 @@ namespace {
 						std::string Typ;
 						if (QP.IsSI) {
 							Typ = "si 指向";
-							Mat = (QP.TargetName.empty() ? ("#" + std::to_string(QP.TargetSi))
-								: QP.TargetName) + "  (si=" + std::to_string(QP.TargetSi) + ")";
+							// 有 ShowStream 就输出它；没有则输出 SuperIndex 的 UInt。
+							// 这里不用 "#si" 占位——用户明确要求回落成 UInt 数值。
+							if (QP.TargetName.empty()) {
+								Mat = "SuperIndex=" + std::to_string(QP.TargetSi);
+							}
+							else {
+								Mat = QP.TargetName + "  (SuperIndex=" +
+									std::to_string(QP.TargetSi) + ")";
+							}
 						}
 						else {
 							Typ = "bytes";
