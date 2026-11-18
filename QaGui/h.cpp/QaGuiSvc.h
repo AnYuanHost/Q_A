@@ -298,12 +298,16 @@ namespace QaGuiSvc {
 			return true;
 		};
 
+		// 先判「单字段包装」再判其它，**不能带 !IsObj(Payload) 这类附加条件**。
+		// 包装 {name: [...]} 的形状（1 个子项、子项是 Order[stream,Order]）
+		// 恰好也满足 IsObj 的判据，加了这个条件就会漏掉解包，
+		// 于是把包装本身当成 1 个对象 → ws.sol.list 的 30+ 条方案只显示 1 行。
+		// 实测指纹：ok=1 但「共 1 行」，而 Python 客户端同一 op 返回 22606 字节。
 		if (Payload.Tag == TagOrder && Payload.Kids.size() == 1 &&
-			Payload.Kids[0].Tag == TagOrder && !IsObj(Payload)) {
-			// 单字段包装：{name: [...]} → 取那一层
+			Payload.Kids[0].Tag == TagOrder) {
 			const Node& One = Payload.Kids[0];
-			if (One.Tag == TagOrder && One.Kids.size() >= 2 &&
-				One.Kids[0].Tag == TagStream && One.Kids[1].Tag == TagOrder) {
+			if (One.Kids.size() == 2 && One.Kids[0].Tag == TagStream &&
+				One.Kids[1].Tag == TagOrder && !One.Kids[1].Kids.empty()) {
 				Eff = &One.Kids[1];
 			}
 		}
