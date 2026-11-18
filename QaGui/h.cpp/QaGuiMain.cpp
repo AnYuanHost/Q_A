@@ -15,6 +15,7 @@
 // （打包验证、CI）不能起窗口。
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
+#include"QaGuiSvc.h"
 
 #include<Windows.h>
 #include<cstdio>
@@ -89,7 +90,7 @@ namespace {
 		};
 		static const char* UiFrameNames[] = {
 			"UiFrameVersion", "UiFrameIde", "UiFrameFromSpec", "UiFrameValidate",
-			"UiFrameFlatten", "UiFrameFind", "UiFrameInspire",
+			"UiFrameFlatten", "UiFrameFind", "UiFrameInspire", "UiFrameFromTable",
 		};
 		static const char* UiRenderNames[] = {
 			"UiRenderVersion", "UiRenderTree", "UiRenderStatus",
@@ -163,6 +164,213 @@ namespace {
 		GetEleOrder(Out, 0) &= H;
 	}
 
+	// ===== 交互闭环：daemon 数据 → 表格树 =====
+	// 这一段是「GUI 不再是静态骨架」的关键：它真的去问 daemon 要数据，
+	// 再把结果变成可渲染的表格节点。
+	//
+	// 失败必须是可见的：daemon 没起、op 不存在、载荷形状不对，都要在界面上
+	// 写清楚是哪一种——静默画个空表格会让人以为是「本来就没有数据」。
+	struct DataOutcome {
+		bool Ok = false;
+		std::string Message;	// 成功/失败的人类可读说明
+		std::string Dsv;		// 成功时的二维表
+		unsigned int Rows = 0;
+		unsigned int Ms = 0;
+	};
+
+	DataOutcome FetchTable(const std::string& Op, const std::string& ExchangeDir)
+	{
+		DataOutcome Out;
+		auto R = QaGuiSvc::Call(ExchangeDir, Op, {});
+		Out.Ms = R.ElapsedMs;
+		if (!R.Ok) {
+			Out.Message = Op + " 失败：" + (R.Err.empty() ? "daemon 未响应" : R.Err);
+			return Out;
+		}
+		std::string Dsv = QaGuiSvc::ToDsv(R.Payload);
+		if (Dsv.empty()) {
+			Out.Message = Op + " 返回空表（形状不是对象数组？）";
+			return Out;
+		}
+		unsigned int Lines = 0;
+		for (char C : Dsv) if (C == '\n') Lines++;
+		Out.Ok = true;
+		Out.Dsv = Dsv;
+		Out.Rows = Lines > 0 ? Lines - 1 : 0;
+		Out.Message = Op + " 共 " + std::to_string(Out.Rows) + " 行 (" +
+			std::to_string(R.ElapsedMs) + "ms)";
+		return Out;
+	}
+
+	// 用「状态行 + 表格」构造一棵面板子树。
+	// 状态行放在表格之前而不是标题栏：表格坏了的时候状态行还在，
+	// 才能看出是数据问题还是渲染问题。
+	bool BuildDataPanel(const std::string& Id, const std::string& Title,
+		const DataOutcome& D, Element& Out)
+	{
+		Element Panel, Status;
+		ZeroElementFunction(EmptyElement, Out);
+		Element Dd, Rr;
+		// 直接构造面板节点：与 UiFrame 的节点结构一致（6 固定槽）
+		auto NewN = [](Element& N) {
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 6;
+			UIntNewElementOrderFunction(U, N);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element Z;
+				NewUIntElementFunction(EmptyElement, Z);
+				GetUIntElement(Z) = 0;
+				UIntNewElementOrderFunction(Z, GetEleOrder(N, 3));
+				UIntNewElementOrderFunction(Z, GetEleOrder(N, 4));
+				ReleaseElementFunction(EmptyElement, Z);
+			}
+			for (int S : {1, 2}) {
+				Element T;
+				NewUIntElementFunction(EmptyElement, T);
+				GetUIntElement(T) = 1;
+				ResizeElementFunction(T, GetEleOrder(N, S));
+				ReleaseElementFunction(EmptyElement, T);
+				GetEleOrder(N, S).KeySpace[0] = 0;
+			}
+			Element K, F;
+			NewUIntElementFunction(EmptyElement, K);
+			GetUIntElement(K) = 1;	// Panel
+			GetEleOrder(N, 0) &= K;
+			NewUIntElementFunction(EmptyElement, F);
+			GetUIntElement(F) = 1;	// Visible
+			GetEleOrder(N, 5) &= F;
+		};
+		auto SetS = [](Element& N, int Slot, const std::string& S) {
+			Element& T = GetEleOrder(N, Slot);
+			ZeroElementFunction(EmptyElement, T);
+			Element L;
+			NewUIntElementFunction(EmptyElement, L);
+			GetUIntElement(L) = (unsigned int)S.size() + 1;
+			ResizeElementFunction(L, T);
+			ReleaseElementFunction(EmptyElement, L);
+			memcpy_s(T.KeySpace, T.Size, S.c_str(), S.size() + 1);
+		};
+		auto SetK = [](Element& N, unsigned int K) {
+			Element& T = GetEleOrder(N, 0);
+			ZeroElementFunction(EmptyElement, T);
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = K;
+			T &= U;
+		};
+		auto Add = [](Element& P, Element& C) {
+			Element& Ch = GetEleOrder(P, 4);
+			unsigned int N = (Ch.KeySpace && Ch.Size % sizeof(Element) == 0)
+				? GetEleOrderSize(Ch) : 0;
+			Element Next, NU;
+			NewUIntElementFunction(EmptyElement, NU);
+			GetUIntElement(NU) = N + 1;
+			UIntNewElementOrderFunction(NU, Next);
+			ReleaseElementFunction(EmptyElement, NU);
+			for (unsigned int I = 0; I < N; I++) GetEleOrder(Next, I) &= GetEleOrder(Ch, I);
+			GetEleOrder(Next, N) &= C;
+			ReleaseElementFunction(EmptyElement, Ch);
+			Ch &= Next;
+		};
+
+		NewN(Panel);
+		SetS(Panel, 1, Id);
+		SetS(Panel, 2, Title);
+
+		NewN(Status);
+		SetK(Status, 2);	// Text
+		SetS(Status, 1, Id + ".status");
+		SetS(Status, 2, D.Message);
+		Add(Panel, Status);
+
+		if (D.Ok) {
+			// 交给框架库的 FromTable 造表：GUI 不重复实现表格构造
+			Element TD, TR, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 2;
+			UIntNewElementOrderFunction(U, TD);
+			ReleaseElementFunction(EmptyElement, U);
+			SetS(TD, 0, Id + ".table");
+			SetS(TD, 1, D.Dsv);
+			ZeroElementFunction(EmptyElement, TR);
+			if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
+				Add(Panel, TR);	// Add 接管所有权
+			}
+			else {
+				if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(TD, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(TD, 1));
+			ReleaseElementFunction(EmptyElement, TD);
+		}
+
+		ZeroElementFunction(EmptyElement, Dd);
+		ZeroElementFunction(EmptyElement, Rr);
+		Out &= Panel;
+		return true;
+	}
+
+	// 建一个空 Root 节点。ROOT 本身不产图元，只承载子节点。
+	void MakeEmptyRoot(Element& Out, const std::string& Id)
+	{
+		ZeroElementFunction(EmptyElement, Out);
+		Element U, K, F, C;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 6;
+		UIntNewElementOrderFunction(U, Out);
+		ReleaseElementFunction(EmptyElement, U);
+		{	// 空序：Attrs(3) 与 Children(4) 必须先建成序，否则写子槽越界
+			Element Z;
+			NewUIntElementFunction(EmptyElement, Z);
+			GetUIntElement(Z) = 0;
+			UIntNewElementOrderFunction(Z, GetEleOrder(Out, 3));
+			UIntNewElementOrderFunction(Z, GetEleOrder(Out, 4));
+			ReleaseElementFunction(EmptyElement, Z);
+		}
+		NewUIntElementFunction(EmptyElement, K);
+		GetUIntElement(K) = 0;	// Root
+		GetEleOrder(Out, 0) &= K;
+		NewUIntElementFunction(EmptyElement, F);
+		GetUIntElement(F) = 1;	// Visible
+		GetEleOrder(Out, 5) &= F;
+		{
+			Element& T = GetEleOrder(Out, 1);
+			NewUIntElementFunction(EmptyElement, C);
+			GetUIntElement(C) = (unsigned int)Id.size() + 1;
+			ResizeElementFunction(C, T);
+			ReleaseElementFunction(EmptyElement, C);
+			memcpy_s(T.KeySpace, T.Size, Id.c_str(), Id.size() + 1);
+			Element& T2 = GetEleOrder(Out, 2);
+			NewUIntElementFunction(EmptyElement, C);
+			GetUIntElement(C) = (unsigned int)Id.size() + 1;
+			ResizeElementFunction(C, T2);
+			ReleaseElementFunction(EmptyElement, C);
+			memcpy_s(T2.KeySpace, T2.Size, Id.c_str(), Id.size() + 1);
+		}
+	}
+
+	// 把子节点挂到 Root 的 Children 末尾（接管所有权）。
+	void AppendToRoot(Element& Root, Element& Child)
+	{
+		if (Root.KeySpace == nullptr || Child.KeySpace == nullptr) return;
+		Element& Ch = GetEleOrder(Root, 4);
+		unsigned int N = (Ch.KeySpace && Ch.Size % sizeof(Element) == 0)
+			? GetEleOrderSize(Ch) : 0;
+		Element Next, NU;
+		NewUIntElementFunction(EmptyElement, NU);
+		GetUIntElement(NU) = N + 1;
+		UIntNewElementOrderFunction(NU, Next);
+		ReleaseElementFunction(EmptyElement, NU);
+		// 逐项 &= 移交所有权：用 |= 只是视图，局部 Next 出作用域会
+		// delete[] 掉同一块缓冲 → 悬垂（本仓库反复踩到的坑）。
+		for (unsigned int I = 0; I < N; I++) GetEleOrder(Next, I) &= GetEleOrder(Ch, I);
+		GetEleOrder(Next, N) &= Child;
+		ReleaseElementFunction(EmptyElement, Ch);
+		Ch &= Next;
+	}
+
 	// ImGuiInit 域：{width, height, title, windowFlag}
 	unsigned int InitGui(unsigned int W, unsigned int H, const char* Title)
 	{
@@ -209,10 +417,14 @@ int main(int argc, char** argv)
 
 	bool Headless = false;
 	std::string SpecFile;
+	std::vector<std::string> OpList;
+	std::string ExchangeDir = "..\\..\\KRS\\Service_Exchange";
 	for (int I = 1; I < argc; I++) {
 		std::string A(argv[I]);
 		if (A == "--headless") Headless = true;
 		if (A == "--spec" && I + 1 < argc) SpecFile = argv[++I];
+		if (A == "--op" && I + 1 < argc) OpList.push_back(argv[++I]);
+		if (A == "--exchange" && I + 1 < argc) ExchangeDir = argv[++I];
 	}
 
 	printf("QaGui: 界面宿主启动%s\n", Headless ? "（headless）" : "");
@@ -272,6 +484,47 @@ int main(int argc, char** argv)
 		Tree |= R;
 		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
 		ReleaseElementFunction(EmptyElement, D);
+	}
+
+	// ===== 交互闭环：把 daemon 的真实数据接进界面 =====
+	// 有 --op 时只画数据面板（聚焦单个面板，便于验收）；
+	// 否则在 IDE 骨架之外再挂一个「知识库」数据面板。
+	//
+	// 不做自动刷新：只查一次。定时重查必须把协议调用放到渲染之外的
+	// 另一条线程——否则一次 daemon 卡顿就把窗口冻住。那是下一轮的事，
+	// 这里不当成已做好。
+	if (Tree.KeySpace != nullptr) {
+		std::vector<std::string> Ops = OpList;
+		if (Ops.empty()) Ops.push_back("kbase.list");
+
+		// 多个 op 各画一个面板，依次挂在同一个 Root 下。
+		// 只留最后一个会让 --op A --op B 看起来像「A 没执行」——这不是省事，
+		// 是把「哪个 op 没数据」这个信息丢掉。
+		Element RootOut;
+		ZeroElementFunction(EmptyElement, RootOut);
+		MakeEmptyRoot(RootOut, "datapanel");
+
+		unsigned int Panels = 0;
+		for (const auto& Op : Ops) {
+			DataOutcome Dt = FetchTable(Op, ExchangeDir);
+			printf("QaGui: %s\n", Dt.Message.c_str());
+			fflush(stdout);
+
+			Element P;
+			ZeroElementFunction(EmptyElement, P);
+			BuildDataPanel("panel." + Op, Op, Dt, P);
+			if (P.KeySpace != nullptr) {
+				AppendToRoot(RootOut, P);
+				Panels++;
+			}
+		}
+		if (Panels > 0) {
+			ReleaseElementFunction(EmptyElement, Tree);
+			Tree &= RootOut;
+		}
+		else if (RootOut.KeySpace != nullptr) {
+			ReleaseElementFunction(EmptyElement, RootOut);
+		}
 	}
 	if (Tree.KeySpace == nullptr) {
 		Element D2, R2;

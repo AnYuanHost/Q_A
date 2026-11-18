@@ -4697,6 +4697,7 @@ else if (Op == "ui.probe") {
 				static const char* UiMaps[] = {
 					"UiFrameVersion", "UiFrameIde", "UiFrameFromSpec",
 					"UiFrameValidate", "UiFrameFlatten", "UiFrameFind", "UiFrameInspire",
+					"UiFrameFromTable",
 					"UiRenderVersion", "UiRenderTree", "UiRenderStatus",
 					"UiRenderCommands", "UiRenderClearCmds",
 				};
