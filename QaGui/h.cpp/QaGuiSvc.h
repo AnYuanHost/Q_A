@@ -265,6 +265,16 @@ namespace QaGuiSvc {
 	{
 		std::string O = S;
 		for (auto& C : O) if (C == '\t' || C == '\n' || C == '\r') C = ' ';
+		// 单格上限 120 字符。
+		// inspect.contexts 的 params 列是「数组转字符串」，单个值可达数千字符，
+		// 一列就撑爆整个表格宽度 —— 表格超出可视区后 ImGui 会把它判成
+		// 被裁剪（SkipItems），第二帧 BeginTable 直接返回 false，
+		// 整页从 604 节点塌到 27（实测）。截断比塌陷好，且末尾留省略号。
+		const size_t MaxCell = 120;
+		if (O.size() > MaxCell) {
+			O.resize(MaxCell);
+			O += "…";
+		}
 		return O;
 	}
 

@@ -561,8 +561,14 @@ namespace Q_A {
 			ImGuiWindowFlags WF =
 				ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
 				ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
-				ImGuiWindowFlags_NoBringToFrontOnFocus |
-				ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+				ImGuiWindowFlags_NoBringToFrontOnFocus;
+			// **不能带 NoScrollbar / NoScrollWithMouse**。
+			// ImGui 在窗口内容超出可视高度且不可滚动时会置 window->SkipItems，
+			// 而子窗口/表格一旦读到 SkipItems 就直接不画：
+			//   BeginTableEx 第一行就是 if (outer_window->SkipItems) return false;
+			// 症状是「第一帧画得好好的、第二帧起整页从 604 节点塌到 27」——
+			// 因为第一帧内容还没超出（布局未收敛），第二帧超出了就被判裁剪。
+			// 允许滚动后内容再多也只是滚动条，不再丢内容。
 			// 内边距归零：前端的 padding 由各处显式给，窗口自己再加一层会让
 			// 264px 侧栏实际变窄、右边界对不齐。
 			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -789,12 +795,35 @@ namespace Q_A {
 		unsigned int Flags = DomainUInt(Domain, 3, 3);
 		if (Cols == 0) Cols = 1;
 		if (Cols > 64) Cols = 64;
+		float io_outer_w = ImGui::GetIO().DisplaySize.x * 0.9f;
+		if (io_outer_w < 320.0f) io_outer_w = 320.0f;
+		float io_outer_h = ImGui::GetIO().DisplaySize.y * 0.6f;
+		if (io_outer_h < 200.0f) io_outer_h = 200.0f;
 		ImGuiTableFlags F = 0;
 		if (Flags & 1) F |= ImGuiTableFlags_Borders;
 		if (Flags & 2) F |= ImGuiTableFlags_RowBg;
 		if (Flags & 4) F |= ImGuiTableFlags_Resizable;
-		F |= ImGuiTableFlags_SizingStretchProp;
-		bool Ok = ImGui::BeginTable(Id.c_str(), (int)Cols, F);
+		// **绝对不要加 ScrollX/ScrollY**。
+		// 那会让 BeginTableEx 走 use_child_window 分支，并在
+		//   if (use_child_window && IsClippedEx(outer_rect,0) && !measuring)
+		//       return false;
+		// 处早退 —— 表格在子区里一旦超出可视高度就被判「被裁剪」，
+		// 于是第一帧成功、第二帧起 begin=0，整页从 604 节点塌到 27。
+		// 外层子区（ScrollRegion）已经有滚动条，表格自己不需要再滚。
+		F |= ImGuiTableFlags_SizingFixedFit;
+		ImVec2 Outer(io_outer_w, 0.0f);
+		bool Ok = ImGui::BeginTable(Id.c_str(), (int)Cols, F, Outer);
+		// 必须显式声明列：只用 BeginTable 的 columns_count 而不 SetupColumn 时，
+		// TableNextColumn 会把「列宽未定」当成需要重新布局，
+		// 导致第二帧 BeginTable 因同 ID 的旧表未清理而返回 false
+		// （实测：frame0 begin=1，frame1 起 begin=0，整页从 604 节点塌到 27）。
+		if (Ok) {
+			for (unsigned int C = 0; C < Cols; C++) {
+				ImGui::TableSetupColumn("##c", ImGuiTableColumnFlags_WidthStretch);
+			}
+			// 不加 TableHeadersRow：数据本身已带表头行（FromTable 的首行），
+			// 再画一行表头会变成两条表头。
+		}
 		PutBool(Ok, Range);
 		return true;
 	}

@@ -40,6 +40,8 @@ namespace QaGuiApp {
 		std::string Page = "dashboard";
 		// 知识库页当前选中的库（context）
 		unsigned int KbCtx = 0;
+		// 知识库页选中的对象（si）。0 = 未选中，右侧只显示对象表。
+		unsigned int KbObj = 0;
 		// 知识库页视图：graph（图谱）/ table（单元表）
 		std::string KbMode = "table";
 	};
@@ -157,6 +159,41 @@ namespace QaGuiApp {
 			if (C == 0 || St.KbCtx == C) return false;
 			St.KbCtx = C;
 			printf("QaGui: 选中知识库 context=%u\n", C);
+			fflush(stdout);
+			return true;
+		}
+
+		// kb.obj:<si>：选中某个对象（右侧展示它的全表）
+		if (Cmd.compare(0, 7, "kb.obj:") == 0) {
+			unsigned int Si = (unsigned int)atoi(Cmd.c_str() + 7);
+			if (Si == 0 || St.KbObj == Si) return false;
+			St.KbObj = Si;
+			printf("QaGui: 选中对象 si=%u\n", Si);
+			fflush(stdout);
+			return true;
+		}
+
+		// kb.objname:<名字>：FromTable 的可点击列只能把「单元格值」拼进 cmd，
+		// 拿不到 si，所以这里按名字回查。
+		// si 从名字里解析：kbase.objects 的 name 通常是「类型 131072」这种，
+		// 末尾数字就是 si；解析不出就说明上游命名变了，必须报出来而不是静默失败。
+		if (Cmd.compare(0, 11, "kb.objname:") == 0) {
+			std::string Nm = Cmd.substr(11);
+			unsigned int Si = 0;
+			// 从末尾往前找连续数字
+			size_t E = Nm.size();
+			while (E > 0 && (Nm[E - 1] < '0' || Nm[E - 1] > '9')) E--;
+			size_t B = E;
+			while (B > 0 && Nm[B - 1] >= '0' && Nm[B - 1] <= '9') B--;
+			if (E > B) Si = (unsigned int)atoi(Nm.substr(B, E - B).c_str());
+			if (Si == 0) {
+				printf("QaGui: 无法从名字解析 si：%s\n", Nm.c_str());
+				fflush(stdout);
+				return false;
+			}
+			if (St.KbObj == Si) return false;
+			St.KbObj = Si;
+			printf("QaGui: 选中对象 si=%u（来自名字）\n", Si);
 			fflush(stdout);
 			return true;
 		}

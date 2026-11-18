@@ -5370,7 +5370,7 @@ namespace {
 
 		AddNodeAttr(Side, "w", "264");
 
-		AddNodeAttr(Side, "h", "0");
+		AddNodeAttr(Side, "h", "740");
 
 		AddNodeAttr(Side, "same", "1");
 
@@ -5585,7 +5585,10 @@ namespace {
 		Element Main;
 		MakeContainer(Main, K::ScrollRegion, "main", "");
 		AddNodeAttr(Main, "w", "940");
-		AddNodeAttr(Main, "h", "0");
+		// 高度必须给确定值。h=0 在 ImGui 里表示「占满剩余高度」，
+		// 而嵌套子区第二帧算剩余高度会得到 0 → 整块内容被判裁剪
+		// （实测页面从 578 节点塌到 27）。
+		AddNodeAttr(Main, "h", "740");
 		BuildTopbar(D, St, Main);
 		AppendChildNode(Win, Main);
 		AppendChildNode(Root, Win);
@@ -5688,7 +5691,10 @@ namespace {
 
 			AddNodeAttr(Main, "w", "940");
 
-			AddNodeAttr(Main, "h", "0");
+			// 高度必须给确定值。h=0 在 ImGui 里表示「占满剩余高度」，
+		// 而嵌套子区第二帧算剩余高度会得到 0 → 整块内容被判裁剪
+		// （实测页面从 578 节点塌到 27）。
+		AddNodeAttr(Main, "h", "740");
 
 
 
@@ -6046,6 +6052,8 @@ namespace {
 
 			AppendChildNode(Main(), Warn);
 
+
+
 			return true;
 
 		}
@@ -6275,7 +6283,9 @@ namespace {
 
 					SetS(GetEleOrder(TD, 1), Dt.Dsv);
 
-					SetS(GetEleOrder(TD, 2), "");
+					// 第三槽=可点击列。点 name 产生 kb.objname:<名字>，
+					// 由 ApplyCommand 按名字回查 si（cmd 里带不了 si：FromTable 只拼值）。
+					SetS(GetEleOrder(TD, 2), "name:kb.objname:");
 
 				}
 
@@ -6303,6 +6313,143 @@ namespace {
 
 		}
 
+		// ---------- 对象详情（下钻）----------
+		// 选中对象后展示它的「全表」：si / name / size + 所有质性槽。
+		// 数据来自 kbase.object{context,si}，返回
+		// {si,name,size,pairs:[{q,m:{t,v}}]} —— pairs 是两层嵌套，
+		// 直接摊成表会得到 m 一列，读不出「质性码 → 值」，
+		// 所以这里手工摊平成「质性码 / 类型 / 值」三列。
+		if (St.KbObj != 0) {
+			Element Dg;
+			MakeContainer(Dg, K::Dummy, "kb.d1", "");
+			AddNodeAttr(Dg, "w", "0");
+			AddNodeAttr(Dg, "h", "12");
+			AppendChildNode(Main(), Dg);
+
+			Element DHead;
+			MakeContainer(DHead, K::SeparatorText, "kb.detail.head",
+				"// 对象详情 si=" + std::to_string(St.KbObj));
+			AppendChildNode(Main(), DHead);
+
+			std::vector<QaGuiSvc::Node> DP;
+			DP.push_back(QaGuiSvc::MkOrder({
+				QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
+			DP.push_back(QaGuiSvc::MkOrder({
+				QaGuiSvc::MkStr("si"), QaGuiSvc::MkUInt(St.KbObj) }));
+			QaGuiSvc::Result R = QaGuiSvc::Call(ExchangeDir, "kbase.object", DP);
+			printf("QaGui: kbase.object(si=%u) ok=%d %s\n",
+				St.KbObj, (int)R.Ok, R.Err.c_str());
+			fflush(stdout);
+
+			if (!R.Ok) {
+				Element Er;
+				MakeContainer(Er, K::TextWrapped, "kb.detail.err",
+					"读取对象失败：" + (R.Err.empty() ? std::string("无响应") : R.Err));
+				AddNodeAttr(Er, "accent", "1");
+				AppendChildNode(Main(), Er);
+			}
+			else {
+				// 从载荷里取 name / size / pairs
+				std::string Name, Size, PairsDsv;
+				for (const auto& P : R.Payload.Kids) {
+					if (P.Tag != QaGuiSvc::TagOrder || P.Kids.size() < 2) continue;
+					if (P.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+					std::string K(P.Kids[0].Stream.c_str());
+					const QaGuiSvc::Node& V = P.Kids[1];
+					if (K == "name") {
+						if (V.Tag == QaGuiSvc::TagStream) Name.assign(V.Stream.c_str());
+					}
+					else if (K == "size") {
+						if (V.Tag == QaGuiSvc::TagUInt) Size = std::to_string(V.UInt);
+					}
+					else if (K == "pairs" && V.Tag == QaGuiSvc::TagOrder) {
+						// pairs: [ {q, m:{t,v}}, ... ] → 三列 DSV
+						PairsDsv = "质性码\t类型\t值\n";
+						for (const auto& One : V.Kids) {
+							if (One.Tag != QaGuiSvc::TagOrder) continue;
+							std::string Q, T, Val;
+							for (const auto& F : One.Kids) {
+								if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
+								if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+								std::string FK(F.Kids[0].Stream.c_str());
+								const QaGuiSvc::Node& FV = F.Kids[1];
+								if (FK == "q") {
+									if (FV.Tag == QaGuiSvc::TagUInt) Q = std::to_string(FV.UInt);
+								}
+								else if (FK == "m" && FV.Tag == QaGuiSvc::TagOrder) {
+									for (const auto& MF : FV.Kids) {
+										if (MF.Tag != QaGuiSvc::TagOrder || MF.Kids.size() < 2) continue;
+										if (MF.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+										std::string MK(MF.Kids[0].Stream.c_str());
+										const QaGuiSvc::Node& MV = MF.Kids[1];
+										if (MK == "t") {
+											if (MV.Tag == QaGuiSvc::TagStream) T.assign(MV.Stream.c_str());
+										}
+										else if (MK == "v") {
+											if (MV.Tag == QaGuiSvc::TagStream) Val.assign(MV.Stream.c_str());
+											else if (MV.Tag == QaGuiSvc::TagUInt) Val = std::to_string(MV.UInt);
+											else if (MV.Tag == QaGuiSvc::TagBool) Val = MV.Bool ? "true" : "false";
+										}
+									}
+								}
+							}
+							if (Q.empty() && T.empty()) continue;
+							PairsDsv += QaGuiSvc::Escape(Q) + "\t" +
+								QaGuiSvc::Escape(T) + "\t" +
+								QaGuiSvc::Escape(Val) + "\n";
+						}
+					}
+				}
+
+				if (!Name.empty()) {
+					Element NmE;
+					MakeContainer(NmE, K::TextSized, "kb.detail.name", Name);
+					AddNodeAttr(NmE, "size", "18");
+					AddNodeAttr(NmE, "accent", "1");
+					AppendChildNode(Main(), NmE);
+				}
+				Element SzE;
+				MakeContainer(SzE, K::Text, "kb.detail.size",
+					"si=" + std::to_string(St.KbObj) +
+					"   size=" + (Size.empty() ? std::string("—") : Size));
+				AppendChildNode(Main(), SzE);
+
+				if (PairsDsv.size() > 16) {
+					Element TD2, TR2, U2;
+					NewUIntElementFunction(EmptyElement, U2);
+					GetUIntElement(U2) = 3;
+					UIntNewElementOrderFunction(U2, TD2);
+					ReleaseElementFunction(EmptyElement, U2);
+					{
+						auto SetS2 = [](Element& E, const std::string& S) {
+							ZeroElementFunction(EmptyElement, E);
+							Element L;
+							NewUIntElementFunction(EmptyElement, L);
+							GetUIntElement(L) = (unsigned int)S.size() + 1;
+							ResizeElementFunction(L, E);
+							ReleaseElementFunction(EmptyElement, L);
+							memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
+						};
+						SetS2(GetEleOrder(TD2, 0), "kb.detail.table");
+						SetS2(GetEleOrder(TD2, 1), PairsDsv);
+						SetS2(GetEleOrder(TD2, 2), "");
+					}
+					ZeroElementFunction(EmptyElement, TR2);
+					if (CallUi("UiFrameFromTable", TD2, TR2) && TR2.KeySpace != nullptr) {
+						AppendChildNode(Main(), TR2);
+					}
+					else if (TR2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR2);
+					for (int S2 = 0; S2 < 3; S2++)
+						ZeroElementFunction(EmptyElement, GetEleOrder(TD2, S2));
+					ReleaseElementFunction(EmptyElement, TD2);
+				}
+				else {
+					Element NoP;
+					MakeContainer(NoP, K::Text, "kb.detail.nop", "该对象没有可展示的质性槽。");
+					AppendChildNode(Main(), NoP);
+				}
+			}
+		}
 		return true;
 
 	}

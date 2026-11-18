@@ -725,7 +725,15 @@ namespace Q_A {
 			}
 		}
 
-		for (unsigned int RI = 0; RI < Rows.size(); RI++) {
+		// 行数上限：ImGui 的表格在单个子区里塞 124 行会超出可视高度，
+		// 而表格自己不加 ScrollY（加了会被 IsClippedEx 判裁剪而整表失败）。
+		// 所以这里限制行数，超出部分明确写出来——
+		// 「只显示前 60 行」比「整表在某帧突然消失」好得多。
+		const unsigned int MaxRows = 60;
+		unsigned int RowLimit = (unsigned int)Rows.size();
+		bool Truncated = false;
+		if (RowLimit > MaxRows + 1) { RowLimit = MaxRows + 1; Truncated = true; }
+		for (unsigned int RI = 0; RI < RowLimit; RI++) {
 
 			Element Row;
 
@@ -762,6 +770,16 @@ namespace Q_A {
 
 			AppendChild(Table, Row);
 
+		}
+
+		if (Truncated) {
+			Element Tr;
+			NewNode(Tr);
+			SetNodeKind(Tr, UiKind::Text);
+			SetNodeId(Tr, "trunc");
+			SetNodeTitle(Tr, "…共 " + std::to_string(Rows.size() - 1) +
+				" 行，已显示前 " + std::to_string(RowLimit - 1) + " 行");
+			AppendChild(Table, Tr);
 		}
 
 		Range &= Table;	// 接管

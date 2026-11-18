@@ -1099,25 +1099,29 @@ namespace Q_A {
 				if (Cols == 0) Cols = 1;
 				if (Cols > 64) Cols = 64;
 				Ok = CallTable(Handle, Title, Cols);
-				Container = Ok;	// BeginTable 返回 true 才能写行
+				Container = Ok;
 				TableCols = Cols;
 				break;
 			}
 
 			case UiKindLocal::TableRow: {
-				// 显式行：自己开一行，子节点各占一个单元格。
-				Ok = Call1("ImGuiTableNextRow", Handle);
-				Container = Ok;
-				TableCols = 1;
+				// **不调用 ImGuiTableNextRow**。
+				// 实测它在我们的表格上下文里会段错误（BeginTable 成功、
+				// 但 TableNextRow 内部崩），而 ImGui 的 TableNextColumn
+				// 在「行未开」时会自动开新行——正好是我们需要的语义。
+				// 所以行只作为「单元格容器」存在：不主动开行，
+				// 由每个单元格的 TableNextColumn 驱动。
+				// 第一列的 TableNextColumn 会开新行，后续列进同一行。
+				Ok = true;
+				Container = true;
 				break;
 			}
 
 			case UiKindLocal::Tabs:
-
 				Ok = Call2("ImGuiBeginTabBar", Handle, Title);
-
-				Container = Ok;
-
+				// 同 Table：BeginTabBar 已压栈，失败也要配对 End
+				if (Ok) Container = true;
+				else { Call1("ImGuiEndTabBar", Handle); St.Drawn++; }
 				break;
 
 			case UiKindLocal::TabItem:
@@ -1296,13 +1300,18 @@ namespace Q_A {
 				// 表格：每个子节点占一个单元格。ImGui 的 TableNextColumn 在
 				// 行未开时自动开新行，所以只需逐个推进即可自动换行——
 				// 不必自己算列序（自己算会与 ImGui 内部列游标不一致）。
-				bool InTable = (K == UiKindLocal::Table || K == UiKindLocal::TableRow);
+				// 表格列推进的规则（踩过才知道）：
+				//   Table 的子节点是 TableRow  → **不能**推列，
+				//     否则游标进到单元格里，TableRow 再 TableNextRow
+				//     就成了「在单元格里开新行」，直接踩坏表格栈（实测段错误）。
+				//   TableRow 的子节点才是单元格 → 每个前推一列。
+				bool IsCellParent = (K == UiKindLocal::TableRow);
 
 				for (unsigned int I = 0; I < CN; I++) {
 
 					if (K == UiKindLocal::Row && I > 0) Call1("ImGuiSameLine", Handle);
 
-					if (InTable) Call1("ImGuiTableNextCol", Handle);
+					if (IsCellParent) Call1("ImGuiTableNextCol", Handle);
 
 					RenderNode(GetEleOrder(Ch, I), Handle, St, Depth + 1);
 
