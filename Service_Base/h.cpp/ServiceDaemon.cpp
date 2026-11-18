@@ -3737,6 +3737,199 @@ else if (Op == "ums.dump") {
 				ReleaseElementFunction(EmptyElement, LP);
 				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
 			}
+else if (Op == "mon.require") {
+				// 协议处理服务：主智能体用**声明式需求文本**要求监控怎么跑，
+				// 这里解析需求 → 生成规则 → 投递进监控智能体 → 回报生效结果。
+				//
+				// 为什么要有这一层：直接让调用方拼 6 槽结构化序太重（Key/Op/
+				// Threshold/Action/Cooldown/Scale 都要自己填 double 字节流）。
+				// 需求文本是**声明式**的：说「堆超 50 万就告警」即可，
+				// 阈值/动作/抑制窗口的映射由 daemon 侧协议层负责。
+				//
+				// 需求语法（分号分隔，每条形如 `<键> <算子> <阈值> [选项]`）：
+				//   heap.live > 500000 alert 5000
+				//   heap.bytes >= 9000000 warn
+				//   badfree.count > 0 alert 60000
+				//   req.pending > 0 alert 1000
+				// 算子：> >= < <= == !=
+				// 选项：alert(告警) / warn(仅记录) / stop(告警并停) / 数字=抑制毫秒
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Spec;
+				if (ParamsOut.KeySpace != nullptr) {
+					for (unsigned int I = 0; I < GetEleOrderSize(ParamsOut); I++) {
+						Element& Pr = GetEleOrder(ParamsOut, I);
+						if (TPType(Pr) != 4) continue;
+						Element& KV = TPContent(Pr);
+						if (KV.KeySpace == nullptr || GetEleOrderSize(KV) < 2) continue;
+						Element& K = GetEleOrder(KV, 0);
+						if (TPType(K) == 3 && TPContent(K).KeySpace != nullptr &&
+							strcmp(TPContent(K).KeySpace, "spec") == 0) {
+							Element& V = GetEleOrder(KV, 1);
+							if (TPType(V) == 3 && TPContent(V).KeySpace != nullptr) {
+								Element& VC = TPContent(V);
+								Spec.assign(VC.KeySpace, VC.Size);
+								while (!Spec.empty() &&
+									(Spec.back() == '\0' || Spec.back() == '\n' ||
+									 Spec.back() == '\r')) Spec.pop_back();
+							}
+						}
+					}
+				}
+
+				std::vector<Element> LogItems;
+				auto PushLog = [&](const std::string& S) {
+					Element P;
+					StrPkgN(S, P);
+					LogItems.push_back(P);
+				};
+
+				if (Spec.empty()) {
+					PushLog("error:empty spec");
+				}
+				else {
+					// 切条
+					std::vector<std::string> Clauses;
+					{
+						std::string Cur;
+						for (char C : Spec) {
+							if (C == ';' || C == '\n') {
+								if (!Cur.empty()) Clauses.push_back(Cur);
+								Cur.clear();
+							}
+							else Cur.push_back(C);
+						}
+						if (!Cur.empty()) Clauses.push_back(Cur);
+					}
+
+					// 构造规则序（每槽一条规则）
+					Element RuleOrder, RU;
+					MakeUIntE((unsigned int)Clauses.size(), RU);
+					UIntNewElementOrderFunction(RU, RuleOrder);
+					ReleaseElementFunction(EmptyElement, RU);
+
+					unsigned int Built = 0;
+					for (const auto& C : Clauses) {
+						// 解析：键 算子 阈值 [动作] [抑制]
+						char KeyBuf[64] = { 0 };
+						char OpBuf[8] = { 0 };
+						double Th = 0.0;
+						char Opt1[16] = { 0 };
+						unsigned int Cooldown = 0;
+						int Got = sscanf_s(C.c_str(), "%63s %7s %lf %15s %u",
+							KeyBuf, (unsigned)sizeof(KeyBuf),
+							OpBuf, (unsigned)sizeof(OpBuf),
+							&Th, Opt1, (unsigned)sizeof(Opt1), &Cooldown);
+						if (Got < 3) {
+							PushLog(std::string("skip(bad syntax): ") + C);
+							continue;
+						}
+						unsigned int OpCode = 0;
+						if (strcmp(OpBuf, ">") == 0) OpCode = 0;
+						else if (strcmp(OpBuf, ">=") == 0) OpCode = 1;
+						else if (strcmp(OpBuf, "<") == 0) OpCode = 2;
+						else if (strcmp(OpBuf, "<=") == 0) OpCode = 3;
+						else if (strcmp(OpBuf, "==") == 0) OpCode = 4;
+						else if (strcmp(OpBuf, "!=") == 0) OpCode = 5;
+						else {
+							PushLog(std::string("skip(bad op): ") + C);
+							continue;
+						}
+						unsigned int Action = 1;	// 默认告警
+						if (Opt1[0] != 0) {
+							if (strcmp(Opt1, "warn") == 0) Action = 0;
+							else if (strcmp(Opt1, "stop") == 0) Action = 3;
+							else if (Opt1[0] >= '0' && Opt1[0] <= '9') {
+								Cooldown = (unsigned int)atoi(Opt1);
+							}
+						}
+
+						Element& Slot = GetEleOrder(RuleOrder, Built);
+						Element NU;
+						MakeUIntE(6, NU);
+						UIntNewElementOrderFunction(NU, Slot);
+						ReleaseElementFunction(EmptyElement, NU);
+						// Key
+						MakeBytesE(KeyBuf, (unsigned int)strlen(KeyBuf) + 1,
+							GetEleOrder(Slot, 0));
+						MakeUIntE(OpCode, GetEleOrder(Slot, 1));
+						{
+							Element TE;
+							MakeUIntE((unsigned int)sizeof(double), TE);
+							ResizeElementFunction(TE, GetEleOrder(Slot, 2));
+							ReleaseElementFunction(EmptyElement, TE);
+							memcpy_s(GetEleOrder(Slot, 2).KeySpace, sizeof(double), &Th, sizeof(double));
+						}
+						MakeUIntE(Action, GetEleOrder(Slot, 3));
+						MakeUIntE(Cooldown, GetEleOrder(Slot, 4));
+						{
+							double One = 1.0;
+							Element TE;
+							MakeUIntE((unsigned int)sizeof(double), TE);
+							ResizeElementFunction(TE, GetEleOrder(Slot, 5));
+							ReleaseElementFunction(EmptyElement, TE);
+							memcpy_s(GetEleOrder(Slot, 5).KeySpace, sizeof(double), &One, sizeof(double));
+						}
+						Built++;
+						PushLog(std::string("rule: ") + KeyBuf + " " + OpBuf + " " +
+							std::to_string((long long)Th) +
+							" action=" + std::to_string(Action) +
+							" cooldown=" + std::to_string(Cooldown));
+					}
+
+					// 投递给监控智能体。**Domain 直接就是规则序**，不再包一层——
+					// MonitorSetPlan 的实现按「Domain 每槽一条规则」遍历；
+					// 多包一层会让它把每条规则当成「序的序」拆错（实测 accepted=0）。
+					Element Dom = RuleOrder;
+					Element Rng;
+					ZeroElementFunction(EmptyElement, Rng);
+					bool Ok = SvcUMSCall("MonitorSetPlan", Dom, Rng);
+					unsigned int Acc = (Ok && Rng.KeySpace != nullptr &&
+						Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;
+					PushLog(std::string("accepted=") + std::to_string(Acc) +
+						"/" + std::to_string(Built) +
+						" -> " + ((Acc == Built && Built > 0) ? "ok" : "fail"));
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					// Dom 是 RuleOrder 的别名，由下面这一句统一释放（不能重复释）
+					ReleaseElementFunction(EmptyElement, RuleOrder);
+
+					// 闭环验证：投递后等自走循环跑几轮，
+					// 再读一次状态与报告——证明「需求 → 判定 → 告警」真的走通了，
+					// 而不是只证明“规则存进去了”。
+					Sleep(1300);
+					{
+						Element SD, SR;
+						ZeroElementFunction(EmptyElement, SD);
+						ZeroElementFunction(EmptyElement, SR);
+						if (SvcUMSCall("MonitorStatus", SD, SR) && SR.KeySpace != nullptr) {
+							unsigned int Alerts = 0, Rounds = 0, Watches = 0;
+							auto GU = [&](unsigned int Idx) -> unsigned int {
+								if (GetEleOrderSize(SR) <= Idx) return 0;
+								Element& E = GetEleOrder(SR, Idx);
+								return (E.KeySpace != nullptr && E.Size >= sizeof(unsigned int))
+									? GetUIntElement(E) : 0;
+							};
+							Rounds = GU(1); Watches = GU(2); Alerts = GU(3);
+							PushLog(std::string("after:rounds=") + std::to_string(Rounds) +
+								" watches=" + std::to_string(Watches) +
+								" alerts=" + std::to_string(Alerts) +
+								" -> " + ((Watches == Built && Alerts > 0) ? "ok" : "pending"));
+						}
+						if (SR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, SR);
+						ReleaseElementFunction(EmptyElement, SD);
+					}
+				}
+
+				Element LP;
+				{
+					std::vector<Element*> LogPtrs;
+					for (auto& L : LogItems) LogPtrs.push_back(&L);
+					ArrPkg(LogPtrs, LP);
+				}
+				ObjPkg({ {"log",&LP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, LP);
+				for (auto& L : LogItems) ReleaseElementFunction(EmptyElement, L);
+			}
 			else if (Op == "mon.provider") {
 				// 诊断：验证 MonitorProvider 能真正取到数，且键枚举与 Query 一致。
 				// 这一步先于 DLL 落地——「能读到数」是整条链路的前提，
