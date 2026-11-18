@@ -2575,3 +2575,117 @@ foreach ($p in 'dashboard','kbase','solutions','cases','workspace') {
 - 这类文件改动一律「按行号插入 / 精确串替换」，不做函数级整体替换
 - 每次替换后立刻 `grep -c` 数一下被改函数前后的函数是否还在
 - 事先 `git commit`（本轮正好有，`git checkout` 一下就恢复了）
+
+### 3.53 「第一帧正常、第二帧起整页塌陷」= 子区 `h=0` 的语义坑（期七十六·十七）
+
+**症状**（最容易误判的一类）：
+
+```
+frame 0 drawn=578 skipped=2     ← 看着完全正常
+frame 1 drawn=27  skipped=3     ← 内容整块消失
+frame 2 drawn=27  skipped=3
+```
+
+第一帧画得好好的，从第二帧起节点数暴跌到只剩外壳。`skipped` 只多 1，
+说明**不是「画失败」，而是整棵子树没进入渲染**。
+
+**根因链**（三层，缺一层都查不到）：
+
+1. 子区属性 `h=0`。在 ImGui 里 `h=0` 表示「占满剩余高度」，
+   而**嵌套子区**到第二帧算剩余高度会得到 **0**。
+2. 内容高度超出可视区且不可滚动时，ImGui 给窗口置 `window->SkipItems`。
+3. `BeginTableEx` 的**第一行**就是
+   `if (outer_window->SkipItems) return false;`
+   于是表格从第二帧起恒返回 false，整表连同行内文字一起不画。
+
+第一帧正常是因为布局尚未收敛（内容还没算出超出），第二帧收敛后才触发。
+
+**修法**：所有子区给**确定高度**，不要用 0 表示「占满」。
+另外全屏主窗口不要带 `NoScrollbar | NoScrollWithMouse` ——
+不可滚动时内容超高即被判裁剪；允许滚动后只是多一条滚动条，不丢内容。
+
+**判读手法**：拿三帧的 `drawn` 对比。三帧一致才算稳定，
+只看 `frame 0` 会把这类 bug 全部放过（我前面几轮就是这么被骗的）。
+
+### 3.54 ImGui 表格（Table）的四个必修条件（期七十六·十七）
+
+这些不满足时，最轻的表现是「表格不画」，最重的是**段错误**。
+
+**1. `BeginTable` 失败时不要补 `EndTable`**
+
+`BeginTableEx` 提前 `return false` 的路径（`SkipItems`、被裁剪）
+**不会压栈**，此时补 `EndTable` 反而打乱表格栈，
+让后续所有表格都开始失败。
+
+**2. 不要给表格加 `ScrollX` / `ScrollY`**
+
+加了会走 `use_child_window` 分支，并在
+
+```cpp
+if (use_child_window && IsClippedEx(outer_rect, 0) && !outer_window_is_measuring_size)
+    return false;
+```
+
+处早退——表格在子区里一旦超出可视高度就被判「被裁剪」。
+外层子区（`ScrollRegion`）已有滚动条，表格自己不需要再滚。
+
+**3. 列推进只发生在「TableRow 的子节点」上**
+
+```cpp
+bool IsCellParent = (K == UiKindLocal::TableRow);   // 不是 Table！
+for (每个子节点) { if (IsCellParent) TableNextColumn(); RenderNode(...); }
+```
+
+`Table` 的子节点是**行**。对行推列会把游标推进到单元格里，
+`TableRow` 再 `TableNextRow` 就成了「在单元格里开新行」→ **段错误**。
+
+**4. 不要调 `ImGui::TableNextRow`**（本项目实测）
+
+在我们的上下文里它必崩（`BeginTable` 成功、进入 `TableNextRow` 内部即崩）。
+改用「行只作为单元格容器，不主动开行」：第一个单元格的
+`TableNextColumn` 会自动开新行，后续列进同一行——正是需要的语义。
+
+**5. 单元格内容要截断**
+
+`inspect.contexts` 的 `params` 列是「数组转字符串」，单个值可达数千字符。
+一列就撑爆表格宽度 → 触发上面的裁剪链 → 整表消失。
+截断到 120 字符（末尾留省略号）比塌陷好。
+
+### 3.55 分层排查：`--spec` 路径是定位界面 bug 的利器（期七十六·十七）
+
+本项目有两个建树入口：
+- `--spec <文件>`：DSL 文本 → 固定树，**不碰 daemon**
+- `--link nav.<页>`：真实页面，**每帧可能重建**
+
+**排查顺序**（本轮靠它把问题从「表格坏了」缩小到「h=0」）：
+
+1. 先用 `--spec` 复现最小结构。`--spec` 下 8 列 × 60 行表格完全稳定
+   → **证明表格本身没问题**，问题在真实页面的环境差异。
+2. 再二分真实页面：把子区高度从 0 改成确定值，立刻稳定
+   → 锁定 `h=0`。
+3. 最后才回改渲染库。
+
+**若跳过第 1 步**，会一直在渲染库里改表格（我改了 6 版：
+SetupColumn、ScrollY、outer_size、EndTable 配对…全部无效），
+因为缺陷根本不在那里。
+
+### 3.56 插入代码块的位置校验：插完必须看它在哪个函数里（期七十六·十七）
+
+本轮把「对象详情」137 行的块插进了
+`if (St.KbIndex.empty()) { ... }` 的分支内部——
+那是「库列表为空」的兜底分支，正常情况下**永远不会执行**。
+表现是「命令生效了（日志有 `选中对象 si=131072`）但详情面板不出现」。
+
+**校验方法**（插完立刻做，不要等测试）：
+
+```bash
+# 列出所有函数定义的行号，确认被插入块落在目标函数区间内
+python -c "
+import re; s=open(p,encoding='utf-8-sig').read()
+for m in re.finditer(r'^\tbool (Build\w+)\(', s, re.M):
+    print(s[:m.start()].count(chr(10))+1, m.group(1))
+"
+```
+
+同 §3.52：双倍行距大文件上做函数级整体替换/按锚点插入，都容易落错位置。
+**插完先确认位置，再编译。**
