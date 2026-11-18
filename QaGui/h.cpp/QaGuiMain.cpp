@@ -5544,13 +5544,65 @@ namespace {
 					}
 				}
 				else if (St.Page == "solutions") {
-					// 解决方案条目：显示**当前选中库**的方案。
-					// 这里只列名字 + archiveSI，点开由右侧内容区负责——
-					// 侧栏是导航，不该塞下源码视图。
+					// 侧栏方案区两段：
+					//   1.「有方案的库」清单 —— 关键：默认库（系统内核 context=2）
+					//      没有任何归档方案，若只显示当前库条目，用户进来一片空白，
+					//      也不知道点哪里才能看到方案。探测结果缓存在 State.SolKbs。
+					//   2. 当前库的方案条目。
+					// 扫描全部库的入口：默认只探当前库，一次全扫要 12 秒，
+					// 所以做成用户主动触发、按批推进（每批 6 个约 1.2s）。
+					{
+						std::string ScanLabel = "扫描全部库";
+						if (St.SolScanActive) {
+							ScanLabel = "扫描中 " + std::to_string(St.SolProbeNext) +
+								"/" + std::to_string(St.KbIndex.size());
+						}
+						Element ScanBtn;
+						MakeContainer(ScanBtn, K::Button, "side.solscan", ScanLabel);
+						AddNodeAttr(ScanBtn, "cmd", "sol.scan");
+						AppendChildNode(Box, ScanBtn);
+					}
+
+					if (!St.SolKbs.empty()) {
+						Element Hd;
+						MakeContainer(Hd, K::Text, "side.solhead", "有方案的库");
+						AddNodeAttr(Hd, "accent", "1");
+						AppendChildNode(Box, Hd);
+
+						unsigned int Shown = 0;
+						for (const auto& KV : St.SolKbs) {
+							if (Shown >= 20) break;
+							std::string Nm;
+							for (const auto& K2 : St.KbIndex) {
+								if (K2.second == KV.first) { Nm = K2.first; break; }
+							}
+							if (Nm.empty()) Nm = "context=" + std::to_string(KV.first);
+							char Cmd[64];
+							snprintf(Cmd, 64, "kb.sel:%u", KV.first);
+							Element It;
+							MakeContainer(It, K::Selectable,
+								"side.solkb." + std::to_string(KV.first),
+								Nm + " (" + std::to_string(KV.second) + ")");
+							AddNodeAttr(It, "cmd", Cmd);
+							AddNodeAttr(It, "active", (KV.first == St.KbCtx) ? "1" : "0");
+							AppendChildNode(Box, It);
+							Shown++;
+						}
+
+						Element Sep2;
+						MakeContainer(Sep2, K::Separator, "side.solsep", "");
+						AppendChildNode(Box, Sep2);
+					}
+
 					unsigned int Ctx = (St.KbCtx != 0) ? St.KbCtx : D.SysCtx;
+					std::string CurKb;
+					for (const auto& K2 : St.KbIndex) {
+						if (K2.second == Ctx) { CurKb = K2.first; break; }
+					}
 					Element CN;
 					MakeContainer(CN, K::Text, "side.solctx",
-						"context=" + std::to_string(Ctx));
+						"当前：" + (CurKb.empty() ? std::string("—") : CurKb));
+					AddNodeAttr(CN, "accent", "1");
 					AppendChildNode(Box, CN);
 
 					std::vector<QaGuiSvc::Node> P;
@@ -5565,7 +5617,7 @@ namespace {
 						if (Arr.Tag == QaGuiSvc::TagOrder) {
 							for (const auto& One : Arr.Kids) {
 								if (One.Tag != QaGuiSvc::TagOrder) continue;
-								std::string Nm, Si;
+								std::string Nm, Si, Lan;
 								for (const auto& F : One.Kids) {
 									if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
 									if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
@@ -5575,12 +5627,14 @@ namespace {
 										Nm.assign(V.Stream.c_str());
 									else if (K == "archiveSI" && V.Tag == QaGuiSvc::TagUInt)
 										Si = std::to_string(V.UInt);
+									else if (K == "hasLan" && V.Tag == QaGuiSvc::TagUInt)
+										Lan = (V.UInt != 0) ? " .lan" : "";
 								}
 								if (Nm.empty()) continue;
 								Element It;
 								MakeContainer(It, K::Text,
 									"side.sol." + (Si.empty() ? Nm : Si),
-									"· " + Nm);
+									"· " + Nm + Lan);
 								AppendChildNode(Box, It);
 								SolN++;
 								if (SolN >= 200) break;
@@ -5588,9 +5642,16 @@ namespace {
 						}
 					}
 					if (SolN == 0) {
+						std::string Msg = "该库没有归档方案";
+						if (St.SolProbeNext < St.KbIndex.size()) {
+							Msg += "（探测中 " + std::to_string(St.SolProbeNext) + "/" +
+								std::to_string(St.KbIndex.size()) + "）";
+						}
+						else if (!St.SolKbs.empty()) {
+							Msg += "。点上方「有方案的库」任一项";
+						}
 						Element Em;
-						MakeContainer(Em, K::TextWrapped, "side.solempty",
-							"该知识库没有归档方案");
+						MakeContainer(Em, K::TextWrapped, "side.solempty", Msg);
 						AppendChildNode(Box, Em);
 					}
 				}
@@ -7385,6 +7446,67 @@ namespace {
 			St.Page.c_str(), (int)Dd.Linked, Dd.KbCount, Dd.ObjTotal);
 
 		fflush(stdout);
+		// ===== 方案探测 =====
+		// 哪些库有归档方案只能逐个问 ws.sol.list。实测单库约 200ms，
+		// 61 个库要 12 秒——放在首帧直接把界面卡死十几秒。
+		//
+		// 策略：
+		//   - 默认**只探当前库**（一次 ~200ms，可接受）
+		//   - 用户点「扫描全部库」后按批扫（每批 6 个，约 1.2s），
+		//     进度写在侧栏，扫描期间界面仍可用
+		//   - 结果缓存在 St.SolCount / St.SolKbs，后续不再重复付出
+		// **必须在 KbIndex 填充之后**：本块依赖 St.KbIndex 非空。
+		if (St.Page == "solutions" && !St.KbIndex.empty()) {
+			auto ProbeOne = [&](unsigned int C) {
+				if (St.SolCount.count(C) != 0) return;
+				std::vector<QaGuiSvc::Node> SP;
+				SP.push_back(QaGuiSvc::MkOrder({
+					QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(C) }));
+				QaGuiSvc::Result SR = QaGuiSvc::Call(ExchangeDir, "ws.sol.list", SP, 4000);
+				int SN = 0;
+				if (SR.Ok && SR.Payload.Tag == QaGuiSvc::TagOrder &&
+					SR.Payload.Kids.size() == 1 && SR.Payload.Kids[0].Kids.size() == 2) {
+					const QaGuiSvc::Node& Arr = SR.Payload.Kids[0].Kids[1];
+					if (Arr.Tag == QaGuiSvc::TagOrder) {
+						for (const auto& One : Arr.Kids)
+							if (One.Tag == QaGuiSvc::TagOrder) SN++;
+					}
+				}
+				St.SolCount[C] = SN;
+				if (SN > 0) St.SolKbs.push_back(std::make_pair(C, SN));
+			};
+
+			// 当前库必探（侧栏要显示它的条目）
+			unsigned int Cur = (St.KbCtx != 0) ? St.KbCtx : Dd.SysCtx;
+			if (Cur != 0) ProbeOne(Cur);
+
+			// 用户主动扫描：按批，每批 6 个
+			if (St.SolScanActive) {
+				unsigned int Budget = 6;
+				while (Budget-- > 0 && St.SolProbeNext < St.KbIndex.size()) {
+					ProbeOne(St.KbIndex[St.SolProbeNext].second);
+					St.SolProbeNext++;
+				}
+				std::sort(St.SolKbs.begin(), St.SolKbs.end(),
+					[](const std::pair<unsigned int, int>& A,
+						const std::pair<unsigned int, int>& B) { return A.second > B.second; });
+				printf("QaGui: solscan %u/%u found %u\n",
+					St.SolProbeNext, (unsigned int)St.KbIndex.size(),
+					(unsigned int)St.SolKbs.size());
+				fflush(stdout);
+				if (St.SolProbeNext >= St.KbIndex.size()) {
+					St.SolScanActive = false;
+					printf("QaGui: solscan done\n");
+					fflush(stdout);
+				}
+			}
+			else {
+				std::sort(St.SolKbs.begin(), St.SolKbs.end(),
+					[](const std::pair<unsigned int, int>& A,
+						const std::pair<unsigned int, int>& B) { return A.second > B.second; });
+			}
+		}
+
 
 
 

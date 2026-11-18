@@ -15,6 +15,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <map>
+#include <algorithm>
 
 #include "QaGuiSvc.h"
 
@@ -43,7 +45,19 @@ namespace QaGuiApp {
 		// 知识库页选中的对象（si）。0 = 未选中，右侧只显示对象表。
 		unsigned int KbObj = 0;
 		// 知识库页视图：graph（图谱）/ table（单元表）
+		// 知识库页视图：graph（图谱）/ table（单元表）
 		std::string KbMode = "table";
+		// ===== 方案探测缓存 =====
+		// 哪些知识库有归档方案，只能靠逐个调 ws.sol.list 问。
+		// 一次全探 61 个要十几秒，所以**按批探测**：每次进解决方案页
+		// 探一批未探过的，探到的结果缓存起来，后续页面直接用。
+		// 这样首帧不会被拖住，同时用户几次进出后就能看到完整清单。
+		std::map<unsigned int, int> SolCount;	// context → 方案数（-1 未探）
+		unsigned int SolProbeNext = 0;			// 下一个待探的 KbIndex 下标
+		// 有方案的知识库（可点击跳转），按方案数降序
+		std::vector<std::pair<unsigned int, int>> SolKbs;
+		// 是否正在做「扫描全部库」（用户点按钮后置位；扫完自动清除）
+		bool SolScanActive = false;
 	};
 
 	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）
@@ -138,6 +152,19 @@ namespace QaGuiApp {
 			if (St.Page == Key) return false;	// 已在该页，无需重建
 			St.Page = Key;
 			printf("QaGui: 切换页面 → %s\n", PageLabel(Key));
+			fflush(stdout);
+			return true;
+		}
+
+		// sol.scan：扫描下一批知识库，找出哪些有归档方案。
+		// 为什么按批而不是一次全探：单个 ws.sol.list 约 200ms，
+		// 61 个库要 12 秒；放在首帧会把界面卡死十几秒。
+		// 按批由用户主动触发，进度可见，每次只等一两秒。
+		if (Cmd == "sol.scan") {
+			if (St.SolScanActive) return false;	// 已在扫，避免重复触发
+			St.SolScanActive = true;
+			St.SolProbeNext = 0;				// 重头扫一遍
+			printf("QaGui: 开始扫描全部库的方案\n");
 			fflush(stdout);
 			return true;
 		}
