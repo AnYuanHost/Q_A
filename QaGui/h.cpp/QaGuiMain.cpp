@@ -5375,7 +5375,8 @@ namespace {
 
 	// 前端侧栏在所有视图里都在，所以抽出来。选中项由 State.Page 决定。
 
-	void BuildSidebar(const DashData& D, QaGuiApp::State& St, Element& Win)
+	void BuildSidebar(const DashData& D, QaGuiApp::State& St,
+		const std::string& ExchangeDir, Element& Win)
 
 	{
 
@@ -5476,50 +5477,127 @@ namespace {
 		}
 
 
+		// ===== 侧栏上下文区：按当前页面变化 =====
+		// 用户要求：
+		//   - 仪表盘页不显示库列表（只有页面导航）
+		//   - 02 知识库页 → 显示知识库列表，并有独立滚动条
+		//   - 03 解决方案页 → 显示解决方案条目（按库分组）
+		// 独立滚动条：用嵌套 ScrollRegion 且给**确定高度**，
+		// 而不是把列表直接铺在侧栏里——铺进去会让整个侧栏随列表变长，
+		// 页面导航被挤出视野。
+		{
+			std::string CtxTitle;
+			// 侧栏上下文区高度：侧栏 740 减去品牌/导航/底部的固定占用
+			const char* CtxH = "380";
 
-		// ===== 知识库列表（并入侧边栏）=====
-		// 用户要求：知识库不再在页面内容里另开一块，而是显示在侧边栏、
-		// 后续各页的内容统一显示在侧栏右侧。
-		// 这样侧栏成为唯一导航区，切换库与切换页面在同一处，视线不用来回跳。
-		if (!St.KbIndex.empty()) {
-			Element KbSep;
-			MakeContainer(KbSep, K::Dummy, "side.kbgap", "");
-			AddNodeAttr(KbSep, "w", "0");
-			AddNodeAttr(KbSep, "h", "14");
-			AppendChildNode(Side, KbSep);
-
-			Element KbLine;
-			MakeContainer(KbLine, K::Separator, "side.kbsep", "");
-			AppendChildNode(Side, KbLine);
-
-			Element KbHead;
-			MakeContainer(KbHead, K::Text, "side.kbhead",
-				"知识库 (" + std::to_string(St.KbIndex.size()) + ")");
-			AddNodeAttr(KbHead, "accent", "1");
-			AppendChildNode(Side, KbHead);
-
-			// 上限 40：侧栏空间有限，超出时写明还剩多少，不静默截断。
-			unsigned int Shown = 0;
-			for (const auto& KV : St.KbIndex) {
-				if (Shown >= 40) break;
-				char Cmd[64];
-				snprintf(Cmd, 64, "kb.sel:%u", KV.second);
-				Element It;
-				MakeContainer(It, K::Selectable,
-					std::string("side.kb.") + std::to_string(KV.second),
-					KV.first);
-				AddNodeAttr(It, "cmd", Cmd);
-				AddNodeAttr(It, "active", (KV.second == St.KbCtx) ? "1" : "0");
-				AppendChildNode(Side, It);
-				Shown++;
+			if (St.Page == "kbase") {
+				CtxTitle = "知识库 (" + std::to_string(St.KbIndex.size()) + ")";
 			}
-			if (St.KbIndex.size() > Shown) {
-				Element Tr;
-				MakeContainer(Tr, K::Text, "side.kbtrunc",
-					"…还有 " + std::to_string(St.KbIndex.size() - Shown) + " 个");
-				AppendChildNode(Side, Tr);
+			else if (St.Page == "solutions") {
+				CtxTitle = "解决方案";
+			}
+
+			if (!CtxTitle.empty()) {
+				Element Cg;
+				MakeContainer(Cg, K::Dummy, "side.ctxgap", "");
+				AddNodeAttr(Cg, "w", "0");
+				AddNodeAttr(Cg, "h", "12");
+				AppendChildNode(Side, Cg);
+
+				Element Cl;
+				MakeContainer(Cl, K::Separator, "side.ctxsep", "");
+				AppendChildNode(Side, Cl);
+
+				Element Ch;
+				MakeContainer(Ch, K::Text, "side.ctxhead", CtxTitle);
+				AddNodeAttr(Ch, "accent", "1");
+				AppendChildNode(Side, Ch);
+
+				// 独立滚动区：height 确定，内容超出时本区自己滚，
+				// 不影响侧栏其余部分。
+				Element Box;
+				MakeContainer(Box, K::ScrollRegion, "side.ctx", "");
+				AddNodeAttr(Box, "w", "230");
+				AddNodeAttr(Box, "h", CtxH);
+
+				if (St.Page == "kbase") {
+					// 知识库列表：列出全部（滚动区能容纳更多），不再硬截 40。
+					unsigned int Shown = 0;
+					for (const auto& KV : St.KbIndex) {
+						if (Shown >= 200) break;
+						char Cmd[64];
+						snprintf(Cmd, 64, "kb.sel:%u", KV.second);
+						Element It;
+						MakeContainer(It, K::Selectable,
+							std::string("side.kb.") + std::to_string(KV.second),
+							KV.first);
+						AddNodeAttr(It, "cmd", Cmd);
+						AddNodeAttr(It, "active", (KV.second == St.KbCtx) ? "1" : "0");
+						AppendChildNode(Box, It);
+						Shown++;
+					}
+					if (St.KbIndex.size() > Shown) {
+						Element Tr;
+						MakeContainer(Tr, K::Text, "side.kbtrunc",
+							"…还有 " + std::to_string(St.KbIndex.size() - Shown) + " 个");
+						AppendChildNode(Box, Tr);
+					}
+				}
+				else if (St.Page == "solutions") {
+					// 解决方案条目：显示**当前选中库**的方案。
+					// 这里只列名字 + archiveSI，点开由右侧内容区负责——
+					// 侧栏是导航，不该塞下源码视图。
+					unsigned int Ctx = (St.KbCtx != 0) ? St.KbCtx : D.SysCtx;
+					Element CN;
+					MakeContainer(CN, K::Text, "side.solctx",
+						"context=" + std::to_string(Ctx));
+					AppendChildNode(Box, CN);
+
+					std::vector<QaGuiSvc::Node> P;
+					P.push_back(QaGuiSvc::MkOrder({
+						QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(Ctx) }));
+					QaGuiSvc::Result R = QaGuiSvc::Call(ExchangeDir, "ws.sol.list", P);
+					unsigned int SolN = 0;
+					if (R.Ok && R.Payload.Tag == QaGuiSvc::TagOrder &&
+						R.Payload.Kids.size() == 1 &&
+						R.Payload.Kids[0].Kids.size() == 2) {
+						const QaGuiSvc::Node& Arr = R.Payload.Kids[0].Kids[1];
+						if (Arr.Tag == QaGuiSvc::TagOrder) {
+							for (const auto& One : Arr.Kids) {
+								if (One.Tag != QaGuiSvc::TagOrder) continue;
+								std::string Nm, Si;
+								for (const auto& F : One.Kids) {
+									if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
+									if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+									std::string K(F.Kids[0].Stream.c_str());
+									const QaGuiSvc::Node& V = F.Kids[1];
+									if (K == "name" && V.Tag == QaGuiSvc::TagStream)
+										Nm.assign(V.Stream.c_str());
+									else if (K == "archiveSI" && V.Tag == QaGuiSvc::TagUInt)
+										Si = std::to_string(V.UInt);
+								}
+								if (Nm.empty()) continue;
+								Element It;
+								MakeContainer(It, K::Text,
+									"side.sol." + (Si.empty() ? Nm : Si),
+									"· " + Nm);
+								AppendChildNode(Box, It);
+								SolN++;
+								if (SolN >= 200) break;
+							}
+						}
+					}
+					if (SolN == 0) {
+						Element Em;
+						MakeContainer(Em, K::TextWrapped, "side.solempty",
+							"该知识库没有归档方案");
+						AppendChildNode(Box, Em);
+					}
+				}
+				AppendChildNode(Side, Box);
 			}
 		}
+
 
 
 
@@ -5624,8 +5702,8 @@ namespace {
 
 	// 每个页面都走它，保证 5 页的骨架完全一致（前端也共用一个 .shell）。
 
-	void BeginPage(const DashData& D, QaGuiApp::State& St, const char* Title,
-		Element& Out)
+	void BeginPage(const DashData& D, QaGuiApp::State& St,
+		const std::string& ExchangeDir, const char* Title, Element& Out)
 	{
 		// **必须用临时 Root，不能直接写 Out**：
 		// 调用方传进来的 Out 与这里的 Root 是同一个 Element。
@@ -5643,7 +5721,7 @@ namespace {
 		AddNodeAttr(Win, "full", "1");
 		AddNodeAttr(Win, "w", "1280");
 		AddNodeAttr(Win, "h", "800");
-		BuildSidebar(D, St, Win);
+		BuildSidebar(D, St, ExchangeDir, Win);
 		Element Main;
 		MakeContainer(Main, K::ScrollRegion, "main", "");
 		AddNodeAttr(Main, "w", "940");
@@ -5687,7 +5765,8 @@ namespace {
 
 
 
-	bool BuildDashboard(const DashData& D, QaGuiApp::State& St, Element& Out)
+	bool BuildDashboard(const DashData& D, QaGuiApp::State& St,
+		const std::string& ExchangeDir, Element& Out)
 
 	{
 
@@ -5731,7 +5810,7 @@ namespace {
 
 		{
 
-			BuildSidebar(D, St, Win);
+			BuildSidebar(D, St, ExchangeDir, Win);
 
 		}
 
@@ -6084,7 +6163,7 @@ namespace {
 
 	{
 
-		BeginPage(D, St, "知识库 · 内核控制台", Out);
+		BeginPage(D, St, ExchangeDir, "知识库 · 内核控制台", Out);
 
 		if (PageMain(Out) == nullptr) return true;
 
@@ -6602,7 +6681,7 @@ namespace {
 	bool BuildCasesPage(const DashData& D, QaGuiApp::State& St,
 		const std::string& ExchangeDir, Element& Out)
 	{
-		BeginPage(D, St, "内核快照 · 内核控制台", Out);
+		BeginPage(D, St, ExchangeDir, "内核快照 · 内核控制台", Out);
 		if (PageMain(Out) == nullptr) return true;
 		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
 
@@ -6698,7 +6777,7 @@ namespace {
 	bool BuildSolutionsPage(const DashData& D, QaGuiApp::State& St,
 		const std::string& ExchangeDir, Element& Out)
 	{
-		BeginPage(D, St, "解决方案 · 内核控制台", Out);
+		BeginPage(D, St, ExchangeDir, "解决方案 · 内核控制台", Out);
 		if (PageMain(Out) == nullptr) return true;
 		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
 
@@ -6791,7 +6870,7 @@ namespace {
 	bool BuildWorkspacePage(const DashData& D, QaGuiApp::State& St,
 		const std::string& ExchangeDir, Element& Out)
 	{
-		BeginPage(D, St, "工作区 · 内核控制台", Out);
+		BeginPage(D, St, ExchangeDir, "工作区 · 内核控制台", Out);
 		if (PageMain(Out) == nullptr) return true;
 		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
 
@@ -6878,12 +6957,12 @@ namespace {
 	// 比画一个空白页更诚实——空白页会让人以为「加载失败」。
 
 	bool BuildStubPage(const DashData& D, QaGuiApp::State& St,
-
+		const std::string& ExchangeDir,
 		const char* Key, const char* Title, const char* Note, Element& Out)
 
 	{
 
-		BeginPage(D, St, Title, Out);
+		BeginPage(D, St, ExchangeDir, Title, Out);
 
 		if (PageMain(Out) == nullptr) return false;
 
@@ -7337,7 +7416,7 @@ namespace {
 
 		else {
 
-			Ok = BuildDashboard(Dd, St, Out);
+			Ok = BuildDashboard(Dd, St, ExchangeDir, Out);
 
 		}
 
