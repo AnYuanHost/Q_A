@@ -1270,6 +1270,12 @@ namespace Q_A {
 		ImVec2 Origin = ImGui::GetCursorScreenPos();
 		E->CanvasOx = Origin.x;
 		E->CanvasOy = Origin.y;
+		// **必须设裁剪矩形**。不设时所有画布图元（圆点/连线/文字）都会画到
+		// 窗口的任意位置——超出画布的部分直接落在左侧导航栏和下方区域，
+		// 看起来像「画布外的东西也在渲染」。
+		// 宿主侧虽然会按坐标裁剪，但那只覆盖「整个节点都在外面」的情况；
+		// 半个圆、一段穿过边界的连线仍会溢出。裁剪矩形是最后一道保证。
+		ImGui::PushClipRect(Origin, ImVec2(Origin.x + W, Origin.y + H), true);
 		// 背景板：没有它，深色背景上的连线几乎看不见
 		ImGui::GetWindowDrawList()->AddRectFilled(
 			Origin, ImVec2(Origin.x + W, Origin.y + H), IM_COL32(11, 14, 17, 255));
@@ -1328,6 +1334,7 @@ namespace Q_A {
 			E->InWheel = E->InHovered ? (double)IO.MouseWheel : 0.0;
 			E->InValid = true;
 		}
+		ImGui::PopClipRect();
 		PutBool(true, Range);
 		return true;
 	}
@@ -1387,11 +1394,31 @@ namespace Q_A {
 		return true;
 	}
 
+	// 画布裁剪区（RAII）。
+	// 为什么每个绘制原语都要自己设：DrawLayer 里 Push 的裁剪矩形在它返回前
+	// 就 Pop 了，而 DrawLine/DrawCircle/DrawText 是**之后各自独立调用**的，
+	// 那时裁剪区已恢复为窗口区域——越界的圆点会画到左侧导航栏上，
+	// 穿过边界的连线会伸到画布外，这正是「画布外还在渲染」的直接原因。
+	// 宿主侧的坐标裁剪只能挡掉「整个节点都在外面」，半个圆和跨界线段挡不住，
+	// 所以这里必须有硬裁剪兜底。
+	struct CanvasClip {
+		bool Active = false;
+		CanvasClip(ContextEntry* E)
+		{
+			if (E == nullptr || E->CanvasW <= 0.0f || E->CanvasH <= 0.0f) return;
+			ImGui::PushClipRect(ImVec2(E->CanvasOx, E->CanvasOy),
+				ImVec2(E->CanvasOx + E->CanvasW, E->CanvasOy + E->CanvasH), true);
+			Active = true;
+		}
+		~CanvasClip() { if (Active) ImGui::PopClipRect(); }
+	};
+
 	// ImGuiDrawLine：Domain = {句柄, x1,y1,x2,y2 Double, ARGB UInt, 粗细 Double}
 	bool ImGuiDrawLineFunction(Element& Domain, Element& Range)
 	{
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutBool(false, Range); return false; }
+		CanvasClip Clip(E);	// 越界即被裁掉，不画到画布外
 		float X1 = (float)DomainDouble(Domain, 1, 0.0);
 		float Y1 = (float)DomainDouble(Domain, 2, 0.0);
 		float X2 = (float)DomainDouble(Domain, 3, 0.0);
@@ -1413,6 +1440,7 @@ namespace Q_A {
 	{
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutBool(false, Range); return false; }
+		CanvasClip Clip(E);
 		float Cx = (float)DomainDouble(Domain, 1, 0.0);
 		float Cy = (float)DomainDouble(Domain, 2, 0.0);
 		float R = (float)DomainDouble(Domain, 3, 6.0);
@@ -1433,6 +1461,7 @@ namespace Q_A {
 	{
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutBool(false, Range); return false; }
+		CanvasClip Clip(E);
 		float X = (float)DomainDouble(Domain, 1, 0.0);
 		float Y = (float)DomainDouble(Domain, 2, 0.0);
 		std::string Text = DomainString(Domain, 3);

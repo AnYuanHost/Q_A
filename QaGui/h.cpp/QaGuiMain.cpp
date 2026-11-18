@@ -6584,14 +6584,26 @@ namespace {
 				}
 			}
 
+			// 圆点半径：节点多时缩小，避免密集处粘成一片。
+			// 必须在映射之前定下——内缩边距要按它算。
+			bool Dense = Nodes.size() > 60;
+			double NodeR = Dense ? 3.5 : 6.0;
+
 			// 布局域 → 画布坐标的等比映射。
-			// 布局在 LW×LH（前端的 980×560 尺度）里做，但画布是 W×H。
-			// 不映射就会出现「布局按 980 宽算、画在 900 宽里」的错位，
-			// 或者反过来把节点挤在画布一小块区域。
-			// 取两者较小的缩放比，保证整张图完整可见且不变形。
-			const double LayoutScale = (W / LW < H / LH) ? (W / LW) : (H / LH);
-			const double OffX = (W - LW * LayoutScale) * 0.5;
-			const double OffY = (H - LH * LayoutScale) * 0.5;
+			// 布局在 LW×LH（前端的 980 尺度）里做，但画布是 W×H。
+			//
+			// 必须留**内缩边距**：节点圆点在布局里是有半径的，中心落在
+			// 映射后的画布边界上时，圆点会跨出边界被裁掉一半
+			// （画面上就是「边缘有半截节点」）。椭圆边界 0.94 的收缩
+			// 是在布局域里做的，映射后仍有残余——这里再统一内缩。
+			// 内缩量按最大圆点半径（选中时 NodeR+4）留，保证完整可见。
+			const double Inset = (Dense ? NodeR + 4.0 : NodeR + 6.0) + 4.0;
+			const double AvailW = W - Inset * 2.0;
+			const double AvailH = H - Inset * 2.0;
+			const double LayoutScale = (AvailW / LW < AvailH / LH)
+				? (AvailW / LW) : (AvailH / LH);
+			const double OffX = Inset + (AvailW - LW * LayoutScale) * 0.5;
+			const double OffY = Inset + (AvailH - LH * LayoutScale) * 0.5;
 			auto LayoutToCanvas = [&](double X, double Y) -> std::pair<double, double> {
 				return { OffX + X * LayoutScale, OffY + Y * LayoutScale };
 			};
@@ -6642,9 +6654,6 @@ namespace {
 					fflush(stdout);
 				}
 			}
-
-			bool Dense = Nodes.size() > 60;
-			double NodeR = Dense ? 3.5 : 6.0;
 
 			// 分布质量探针（QA_GRAPH_DIST=1 生效）。
 			// 「节点堆积在边缘」不能靠肉眼判断，必须量化：
@@ -6746,13 +6755,12 @@ namespace {
 			// ImGui 在裁剪区外做无用的排版与字形加载
 			// （缩放/平移到边界时尤其明显）。
 			//
-			// 裁剪余量不能只按圆点算：标签是从节点**向右**延伸的（可达 200px
-			// 以上）。节点在画布左侧外面一小段、标签却伸进画布是常见情形，
-			// 只看圆点会把这类标签整块裁掉，表现为「左边有节点却没名字」。
-			// 左侧按标签最大宽度放宽，右侧只需圆点（标签向右不会再回来）。
-			const double CullPadR = 24.0;		// 右侧：圆点半径+抗锯齿
-			const double CullPadL = 260.0;		// 左侧：留出标签反向伸入的余量
-			const double CullPadV = 24.0;		// 上下：圆点半径+抗锯齿
+			// 裁剪余量分两套，**用途必须分开**：
+			// NodePad —— 判定「节点是否要画」，只留圆点半径的余量；
+			// 之前把 260 的标签余量用在节点判定上，于是 x=-200 的节点
+			// 仍被判为可见并照旧绘制——这就是「画布外还在渲染」的根因。
+			// 标签不走这个余量：它按标签自身矩形与画布求交，见 PlaceLabel。
+			const double NodePad = 10.0;		// 圆点半径 6 + 抗锯齿
 			std::vector<std::pair<double, double>> Scr(Nodes.size());
 			std::vector<char> Vis(Nodes.size(), 0);
 			size_t VisCount = 0;
@@ -6760,19 +6768,36 @@ namespace {
 				auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
 					St.GraphPos[Nodes[I].Si].second);
 				Scr[I] = P;
-				bool In = (P.first >= -CullPadL && P.first <= W + CullPadR &&
-					P.second >= -CullPadV && P.second <= H + CullPadV);
+				bool In = (P.first >= -NodePad && P.first <= W + NodePad &&
+					P.second >= -NodePad && P.second <= H + NodePad);
 				Vis[I] = In ? 1 : 0;
 				if (In) VisCount++;
 			}
+			// 线段与画布矩形相交才画。用 Liang-Barsky 的简化版：
+			// 先把线裁剪到矩形内，再判断裁剪后的参数区间是否有效。
+			// 只判「包围盒相交」不够——斜穿角落的长线包围盒很大但根本不进画布，
+			// 会白白生成图元。
 			auto SegVisible = [&](double X1, double Y1, double X2, double Y2) {
-				// 两端都在画布外且包围盒不相交 → 整段不可见，不画
-				double MinX = (X1 < X2) ? X1 : X2;
-				double MaxX = (X1 > X2) ? X1 : X2;
-				double MinY = (Y1 < Y2) ? Y1 : Y2;
-				double MaxY = (Y1 > Y2) ? Y1 : Y2;
-				return !(MaxX < -CullPadL || MinX > W + CullPadR ||
-					MaxY < -CullPadV || MinY > H + CullPadV);
+				double Dx = X2 - X1, Dy = Y2 - Y1;
+				double T0 = 0.0, T1 = 1.0;
+				double P[4] = { -Dx, Dx, -Dy, Dy };
+				double Q[4] = { X1 - 0.0, (W)-X1, Y1 - 0.0, (H)-Y1 };
+				for (int K = 0; K < 4; K++) {
+					if (P[K] == 0.0) {
+						if (Q[K] < 0.0) return false;	// 平行且在界外
+						continue;
+					}
+					double R = Q[K] / P[K];
+					if (P[K] < 0.0) {
+						if (R > T1) return false;
+						if (R > T0) T0 = R;
+					}
+					else {
+						if (R < T0) return false;
+						if (R < T1) T1 = R;
+					}
+				}
+				return T0 <= T1;
 			};
 
 			Element Cv;
@@ -6780,11 +6805,17 @@ namespace {
 			AddNodeAttr(Cv, "w", std::to_string((int)W));
 			AddNodeAttr(Cv, "h", std::to_string((int)H));
 
-			// 先画边（只画落在画布内的）
+			// 先画边。
+			// 判定规则：**任一端点出画布就不画这条边**。
+			// 为什么不用「线段与矩形相交」：那条规则会把「一端在内、一端在外」
+			// 的边也画出来（线段确实穿过canvas），但视觉上是一条从画布内
+			// 伸出去、在半空中戛然而止的线，末端悬浮着指向某个看不见的节点，
+			// 反而比不画更乱。用户要的是「出界节点牵涉的连线都不要」。
 			for (const auto& E : Edges) {
 				auto IA = NodeIdx.find(E.first);
 				auto IB = NodeIdx.find(E.second);
 				if (IA == NodeIdx.end() || IB == NodeIdx.end()) continue;
+				if (!Vis[IA->second] || !Vis[IB->second]) continue;
 				auto A = Scr[IA->second];
 				auto B = Scr[IB->second];
 				if (!SegVisible(A.first, A.second, B.first, B.second)) continue;
