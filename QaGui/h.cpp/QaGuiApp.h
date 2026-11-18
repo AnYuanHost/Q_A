@@ -178,6 +178,29 @@ namespace QaGuiApp {
 		// 查过就记住，失败也记住（GhostTried）避免反复重试。
 		std::map<unsigned int, std::string> GhostNames;
 		std::set<unsigned int> GhostTried;
+		// ===== 图谱数据缓存（性能关键）=====
+		// 图谱页要逐帧重建（否则画布输入读不到、字形不加载），但
+		// `kbase.objects` 是**一次 daemon 文件交换，实测 172ms**。
+		// 若每帧都调，帧率会被钉死在 ~6fps —— 这就是「明显卡顿」的根因。
+		// 数据本身只在换库/刷新时才变，所以按 context 缓存解析结果，
+		// 逐帧重建只读缓存、不碰 daemon。
+		struct GraphNode {
+			unsigned int Si = 0;
+			std::string Name;
+			bool Ghost = false;
+		};
+		std::vector<GraphNode> GraphNodes;
+		std::vector<std::pair<unsigned int, unsigned int>> GraphEdgeList;
+		unsigned int GraphDataCtx = 0;		// 缓存对应的 context（0=无缓存）
+		bool GraphDataLoaded = false;		// 拉取过（空库也要记住，避免反复重拉）
+		unsigned int GraphNamedCtx = 0;		// ghost 补名已处理过的 context
+		// 布局映射参数：建树时算好存下，供每帧的输入处理（不重建树）
+		// 把鼠标坐标换算到与节点同域。存的是「上一次建树时的映射」——
+		// 布局本身不随鼠标变化，所以这份参数始终有效。
+		double GraphLayoutScale = 1.0;
+		double GraphOffX = 0.0;
+		double GraphOffY = 0.0;
+		double GraphNodeR = 6.0;
 	};
 
 	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）

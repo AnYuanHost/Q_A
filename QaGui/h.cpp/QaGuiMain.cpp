@@ -6288,62 +6288,73 @@ namespace {
 
 		if (St.KbMode == "graph") {
 			// ===== 库内对象引用图：力导向 + 交互（对齐前端 drawKbGraph）=====
-			// 节点位置、平移缩放、选中项全部缓存在 State 里**跨帧保持**——
-			// 界面每帧重建树，位置若存在树里就会每帧归零，力导向永远收敛不了。
-			std::vector<QaGuiSvc::Node> GP;
-			GP.push_back(QaGuiSvc::MkOrder({
-				QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
-			QaGuiSvc::Result GR = QaGuiSvc::Call(ExchangeDir, "kbase.objects", GP);
+			// **数据按 context 缓存**：图谱页必须逐帧重建（见主循环注释），
+			// 而 kbase.objects 是一次 daemon 文件交换、实测 172ms。
+			// 每帧都调会把帧率钉在 ~6fps——这就是卡顿的根因。
+			// 数据只在换库/显式刷新时变，所以缓存解析结果即可。
+			using GNode = QaGuiApp::State::GraphNode;
+			if (St.GraphDataCtx != St.KbCtx || !St.GraphDataLoaded) {
+				St.GraphDataCtx = St.KbCtx;
+				St.GraphDataLoaded = true;
+				St.GraphNodes.clear();
+				St.GraphEdgeList.clear();
 
-			struct GNode {
-				unsigned int Si = 0;
-				std::string Name;
-				bool Ghost = false;
-			};
-			std::vector<GNode> Nodes;
-			std::map<unsigned int, size_t> NodeIdx;
-			std::vector<std::pair<unsigned int, unsigned int>> Edges;
+				std::vector<QaGuiSvc::Node> GP;
+				GP.push_back(QaGuiSvc::MkOrder({
+					QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
+				QaGuiSvc::Result GR = QaGuiSvc::Call(ExchangeDir, "kbase.objects", GP);
 
-			auto AddNode = [&](unsigned int Si, const std::string& Nm, bool Ghost) -> size_t {
-				auto It = NodeIdx.find(Si);
-				if (It != NodeIdx.end()) return It->second;
-				GNode G;
-				G.Si = Si;
-				G.Name = Nm;
-				G.Ghost = Ghost;
-				Nodes.push_back(G);
-				NodeIdx[Si] = Nodes.size() - 1;
-				return Nodes.size() - 1;
-			};
+				std::map<unsigned int, size_t> Idx;
+				auto AddNode = [&](unsigned int Si, const std::string& Nm, bool Ghost) {
+					auto It = Idx.find(Si);
+					if (It != Idx.end()) return;
+					GNode G;
+					G.Si = Si;
+					G.Name = Nm;
+					G.Ghost = Ghost;
+					St.GraphNodes.push_back(G);
+					Idx[Si] = St.GraphNodes.size() - 1;
+				};
 
-			if (GR.Ok && GR.Payload.Tag == QaGuiSvc::TagOrder) {
-				for (const auto& Obj : GR.Payload.Kids) {
-					if (Obj.Tag != QaGuiSvc::TagOrder) continue;
-					unsigned int Si = 0;
-					std::string Nm;
-					std::vector<unsigned int> Refs;
-					for (const auto& F : Obj.Kids) {
-						if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
-						if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
-						std::string K(F.Kids[0].Stream.c_str());
-						const QaGuiSvc::Node& V = F.Kids[1];
-						if (K == "si" && V.Tag == QaGuiSvc::TagUInt) Si = V.UInt;
-						else if (K == "name" && V.Tag == QaGuiSvc::TagStream)
-							Nm.assign(V.Stream.c_str());
-						else if (K == "refs" && V.Tag == QaGuiSvc::TagOrder) {
-							for (const auto& R2 : V.Kids)
-								if (R2.Tag == QaGuiSvc::TagUInt) Refs.push_back(R2.UInt);
+				if (GR.Ok && GR.Payload.Tag == QaGuiSvc::TagOrder) {
+					for (const auto& Obj : GR.Payload.Kids) {
+						if (Obj.Tag != QaGuiSvc::TagOrder) continue;
+						unsigned int Si = 0;
+						std::string Nm;
+						std::vector<unsigned int> Refs;
+						for (const auto& F : Obj.Kids) {
+							if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
+							if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+							std::string K(F.Kids[0].Stream.c_str());
+							const QaGuiSvc::Node& V = F.Kids[1];
+							if (K == "si" && V.Tag == QaGuiSvc::TagUInt) Si = V.UInt;
+							else if (K == "name" && V.Tag == QaGuiSvc::TagStream)
+								Nm.assign(V.Stream.c_str());
+							else if (K == "refs" && V.Tag == QaGuiSvc::TagOrder) {
+								for (const auto& R2 : V.Kids)
+									if (R2.Tag == QaGuiSvc::TagUInt) Refs.push_back(R2.UInt);
+							}
+						}
+						if (Si == 0) continue;
+						AddNode(Si, Nm.empty() ? std::to_string(Si) : Nm, false);
+						for (unsigned int T : Refs) {
+							if (T == Si) continue;
+							AddNode(T, "#" + std::to_string(T), true);
+							St.GraphEdgeList.push_back({ Si, T });
 						}
 					}
-					if (Si == 0) continue;
-					AddNode(Si, Nm.empty() ? std::to_string(Si) : Nm, false);
-					for (unsigned int T : Refs) {
-						if (T == Si) continue;
-						AddNode(T, "#" + std::to_string(T), true);
-						Edges.push_back({ Si, T });
-					}
 				}
+				printf("QaGui: graph data loaded ctx=%u nodes=%u edges=%u%c",
+					St.KbCtx, (unsigned)St.GraphNodes.size(),
+					(unsigned)St.GraphEdgeList.size(), 10);
+				fflush(stdout);
 			}
+
+			// 逐帧重建只读缓存（下面所有逻辑都不再访问 daemon）
+			std::vector<GNode>& Nodes = St.GraphNodes;
+			std::vector<std::pair<unsigned int, unsigned int>>& Edges = St.GraphEdgeList;
+			std::map<unsigned int, size_t> NodeIdx;
+			for (size_t I = 0; I < Nodes.size(); I++) NodeIdx[Nodes[I].Si] = I;
 
 			// 画布范围约束：前端画布是按容器宽度自适应（capped），不是铺满。
 			// 之前固定 900×640 会把整块区域画满，节点被椭圆铺开显得稀而散。
@@ -6361,6 +6372,7 @@ namespace {
 				St.GraphZoom = 1.0;
 				St.GraphSelSi = 0;
 				St.GraphDragNode = -1;
+				St.GraphNamedCtx = 0;	// 换库后允许重新补名
 			}
 
 			// --zoom 只在进入图谱页时应用一次（状态已被上面的重置归 1）
@@ -6607,23 +6619,27 @@ namespace {
 			auto LayoutToCanvas = [&](double X, double Y) -> std::pair<double, double> {
 				return { OffX + X * LayoutScale, OffY + Y * LayoutScale };
 			};
+			// 存下映射参数：主循环每帧要用它把鼠标坐标换算到节点同域。
+			// 布局不随鼠标变化，所以「上一次建树时的映射」始终有效。
+			St.GraphLayoutScale = LayoutScale;
+			St.GraphOffX = OffX;
+			St.GraphOffY = OffY;
+			St.GraphNodeR = NodeR;
 
-			// ===== ghost 节点补名 =====
+			// ===== ghost 节点补名（只在数据加载那一帧做）=====
 			// ghost 是「被引用但不在本库列表里」的对象（本库 125 节点里有 51 个），
-			// 原先只显示 #131149 这样的数字。实测 kbase.object{context, si}
-			// 按**当前库的 context** 查得到它的 ShowStream（131149 →
-			// "记录:I=QI=tE$"），说明它们仍在同一语境的可达范围内。
+			// 不补名就显示成 #131149。`kbase.object{context, si}` 能查到名字。
 			//
-			// 限制解析数量：每个查询约 200ms，51 个就是 10 秒，会把首帧拖死。
-			// 只解析前 24 个，其余保留 SI 兜底并明确写在提示里。
-			{
-				unsigned int Budget = 24;
+			// **性能约束**：单次查询实测 172ms。图谱页要逐帧重建（60fps），
+			// 所以这段绝不能每帧跑——8 个/帧实测 550ms/帧（掉到 2fps）。
+			// 改为只在数据刚加载时补一批（预算 6，约 1 秒），其余留 SI 兜底。
+			// 补名只影响可读性，不影响布局与交互，不值得为它牺牲帧率。
+			if (St.GraphNamedCtx != St.KbCtx) {
+				St.GraphNamedCtx = St.KbCtx;
+				unsigned int Budget = 6;
 				unsigned int Resolved = 0;
 				for (auto& G : Nodes) {
 					if (!G.Ghost) continue;
-					// 先用缓存（逐帧重建后不能每帧重查，单次 200ms）
-					auto Cn = St.GhostNames.find(G.Si);
-					if (Cn != St.GhostNames.end()) { G.Name = Cn->second; continue; }
 					if (St.GhostTried.count(G.Si)) continue;
 					if (Budget == 0) break;
 					Budget--;
@@ -6632,6 +6648,7 @@ namespace {
 						QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
 					OP.push_back(QaGuiSvc::MkOrder({
 						QaGuiSvc::MkStr("si"), QaGuiSvc::MkUInt(G.Si) }));
+					St.GhostTried.insert(G.Si);	// 查过就记，失败也不再重试
 					QaGuiSvc::Result OR = QaGuiSvc::Call(ExchangeDir, "kbase.object", OP, 3000);
 					if (!OR.Ok) continue;
 					for (const auto& F : OR.Payload.Kids) {
@@ -6641,9 +6658,8 @@ namespace {
 						if (F.Kids[1].Tag != QaGuiSvc::TagStream) continue;
 						std::string Nm(F.Kids[1].Stream.c_str());
 						if (!Nm.empty()) {
-							G.Name = Nm;
+							G.Name = Nm;	// G 是 State 缓存的引用，直接生效
 							St.GhostNames[G.Si] = Nm;
-							St.GhostTried.insert(G.Si);
 							Resolved++;
 						}
 						break;
@@ -6939,91 +6955,8 @@ namespace {
 				}
 			}
 
-			// 取画布输入并更新状态（必须在 DrawLayer 之后、同一帧内）
-			{
-				Element ID, IR;
-				ZeroElementFunction(EmptyElement, ID);
-				ZeroElementFunction(EmptyElement, IR);
-				{
-					Element X;
-					NewUIntElementFunction(EmptyElement, X);
-					GetUIntElement(X) = 1;
-					UIntNewElementOrderFunction(X, ID);
-					ReleaseElementFunction(EmptyElement, X);
-				}
-				{
-					Element X;
-					NewUIntElementFunction(EmptyElement, X);
-					GetUIntElement(X) = St.ImCtx;
-					GetEleOrder(ID, 0) &= X;
-				}
-				if (CallUi("ImGuiCanvasInput", ID, IR) && IR.KeySpace != nullptr &&
-					GetEleOrderSize(IR) >= 7) {
-					Element& B0 = GetEleOrder(IR, 0);
-					bool Hovered = (B0.KeySpace && B0.Size > 0 && GetBoolElement(B0));
-					double V[5] = { 0, 0, 0, 0, 0 };
-					for (int K = 0; K < 5; K++) {
-						Element& E2 = GetEleOrder(IR, K + 1);
-						if (E2.KeySpace && E2.Size == sizeof(double))
-							memcpy(&V[K], E2.KeySpace, sizeof(double));
-					}
-					Element& C0 = GetEleOrder(IR, 6);
-					bool Clicked = (C0.KeySpace && C0.Size >= 4 && GetUIntElement(C0) != 0);
-					double MX = V[0], MY = V[1], DX = V[2], DY = V[3], Wh = V[4];
-
-					if (Hovered && Wh != 0.0) {
-						St.GraphZoom *= (Wh > 0 ? 1.1 : 0.9);
-						if (St.GraphZoom < 0.2) St.GraphZoom = 0.2;
-						if (St.GraphZoom > 5.0) St.GraphZoom = 5.0;
-					}
-					if (Hovered && Clicked) {
-						// 命中最近的节点（画布局部坐标，阈值随缩放放大）
-						double Best = 1e18;
-						unsigned int BestSi = 0;
-						// 命中半径：节点本身的圆 + 一段宽容距离。
-						// 太小时「看得见却点不中」——节点只是 6px 圆，手感极差。
-						//
-						// **坐标系必须统一**：MX/MY 是画布局部坐标（CanvasInput
-						// 已扣掉画布原点），而 ToScreen 输出的也是画布局部坐标
-						// （绘制时由 DrawText/DrawCircle 再加回原点）。两者同域，
-						// 可以直接比较——之前把屏幕坐标混进来，差值恒等于
-						// 画布原点 (272,131)，永远命不中。
-						double Thr = (NodeR + 14.0) * (St.GraphZoom < 1 ? 1.0 : St.GraphZoom);
-						for (size_t I = 0; I < Nodes.size(); I++) {
-							auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
-								St.GraphPos[Nodes[I].Si].second);
-							double Ex = P.first - MX, Ey = P.second - MY;
-							double Dd = sqrt(Ex * Ex + Ey * Ey);
-							if (Dd < Thr && Dd < Best) { Best = Dd; BestSi = Nodes[I].Si; }
-						}
-						if (BestSi != 0) {
-							St.GraphSelSi = (St.GraphSelSi == BestSi) ? 0 : BestSi;
-						}
-					}
-					// 拖拽平移：按住拖动且没点中节点
-					if (Hovered && (DX != 0.0 || DY != 0.0)) {
-						St.GraphPanX += DX;
-						St.GraphPanY += DY;
-					}
-				}
-				ZeroElementFunction(EmptyElement, GetEleOrder(ID, 0));
-				ReleaseElementFunction(EmptyElement, ID);
-				if (IR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, IR);
-				// 交互状态变化才打印：这三行是画布交互的回归判据。
-				// 只在变化时输出，避免逐帧刷屏。
-				{
-					static double Lz = -1.0, Lx = 0.0, Ly = 0.0;
-					static unsigned int Ls = 0xFFFFFFFFu;
-					if (St.GraphZoom != Lz || St.GraphPanX != Lx || St.GraphPanY != Ly ||
-						St.GraphSelSi != Ls) {
-						Lz = St.GraphZoom; Lx = St.GraphPanX; Ly = St.GraphPanY;
-						Ls = St.GraphSelSi;
-						fprintf(stderr, "[GIN] zoom=%.2f pan=(%.1f,%.1f) sel=%u%c",
-							St.GraphZoom, St.GraphPanX, St.GraphPanY, St.GraphSelSi, 10);
-						fflush(stderr);
-					}
-				}
-			}
+			// 画布输入由主循环的 ProcessGraphInput 每帧处理（见那里的说明）。
+			// 建树只在交互状态变化时发生，避免每帧重建 338 个树节点的开销。
 			AppendChildNode(Main(), Cv);
 
 			// 统计与操作提示
@@ -7979,6 +7912,109 @@ namespace {
 	//
 
 	// 返回 false 表示页面没能建成（保留旧树）。
+
+	// 处理图谱页的画布交互（缩放/平移/点选）。
+	// 返回 true 表示交互状态变了、需要重建树。
+	//
+	// **为什么独立出来**：图谱页原本每帧重建树来读画布输入，但重建 338 个
+	// 树节点要 70~104ms（约 2570 次 Element 分配，AddNodeAttr 每次新建
+	// 整个 Attrs 数组并拷贝已有元素，是 O(n)），帧率掉到 10fps。
+	// 而输入本身**不改变树的内容**——它只改 GraphZoom/Pan/SelSi 这几个
+	// 状态值，状态的消费方是下一帧的绘制。所以把这段挪到主循环每帧跑，
+	// 建树只在状态真的变化时才做。
+	bool ProcessGraphInput(QaGuiApp::State& St, bool (*CallUi)(const char*, Element&, Element&))
+	{
+		if (St.Page != "kbase" || St.KbMode != "graph" || St.ImCtx == 0) return false;
+		if (St.GraphPos.empty()) return false;
+
+		Element ID, IR;
+		ZeroElementFunction(EmptyElement, ID);
+		ZeroElementFunction(EmptyElement, IR);
+		{
+			Element X;
+			NewUIntElementFunction(EmptyElement, X);
+			GetUIntElement(X) = 1;
+			UIntNewElementOrderFunction(X, ID);
+			ReleaseElementFunction(EmptyElement, X);
+		}
+		{
+			Element X;
+			NewUIntElementFunction(EmptyElement, X);
+			GetUIntElement(X) = St.ImCtx;
+			GetEleOrder(ID, 0) &= X;
+		}
+
+		bool Changed = false;
+		if (CallUi("ImGuiCanvasInput", ID, IR) && IR.KeySpace != nullptr &&
+			GetEleOrderSize(IR) >= 7) {
+			Element& B0 = GetEleOrder(IR, 0);
+			bool Hovered = (B0.KeySpace && B0.Size > 0 && GetBoolElement(B0));
+			double V[5] = { 0, 0, 0, 0, 0 };
+			for (int K = 0; K < 5; K++) {
+				Element& E2 = GetEleOrder(IR, K + 1);
+				if (E2.KeySpace && E2.Size == sizeof(double))
+					memcpy(&V[K], E2.KeySpace, sizeof(double));
+			}
+			Element& C0 = GetEleOrder(IR, 6);
+			bool Clicked = (C0.KeySpace && C0.Size >= 4 && GetUIntElement(C0) != 0);
+			double MX = V[0], MY = V[1], DX = V[2], DY = V[3], Wh = V[4];
+			double NodeR = St.GraphNodeR;
+
+			// 与绘制用的 ToScreen 保持完全一致的变换，否则命中会偏。
+			auto ToScreen = [&](double X, double Y) -> std::pair<double, double> {
+				double Cxd = 410.0, Cyd = 260.0;	// 画布中心（820×520 / 2）
+				double Lx = St.GraphOffX + X * St.GraphLayoutScale;
+				double Ly = St.GraphOffY + Y * St.GraphLayoutScale;
+				return { Cxd + (Lx - Cxd) * St.GraphZoom + St.GraphPanX,
+						Cyd + (Ly - Cyd) * St.GraphZoom + St.GraphPanY };
+			};
+
+			if (Hovered && Wh != 0.0) {
+				double Old = St.GraphZoom;
+				St.GraphZoom *= (Wh > 0 ? 1.1 : 0.9);
+				if (St.GraphZoom < 0.2) St.GraphZoom = 0.2;
+				if (St.GraphZoom > 5.0) St.GraphZoom = 5.0;
+				if (St.GraphZoom != Old) Changed = true;
+			}
+			if (Hovered && Clicked) {
+				double Best = 1e18;
+				unsigned int BestSi = 0;
+				double Thr = (NodeR + 14.0) * (St.GraphZoom < 1 ? 1.0 : St.GraphZoom);
+				for (auto& KV : St.GraphPos) {
+					auto P = ToScreen(KV.second.first, KV.second.second);
+					double Ex = P.first - MX, Ey = P.second - MY;
+					double Dd = sqrt(Ex * Ex + Ey * Ey);
+					if (Dd < Thr && Dd < Best) { Best = Dd; BestSi = KV.first; }
+				}
+				if (BestSi != 0) {
+					St.GraphSelSi = (St.GraphSelSi == BestSi) ? 0 : BestSi;
+					Changed = true;
+				}
+			}
+			if (Hovered && (DX != 0.0 || DY != 0.0)) {
+				St.GraphPanX += DX;
+				St.GraphPanY += DY;
+				Changed = true;
+			}
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(ID, 0));
+		ReleaseElementFunction(EmptyElement, ID);
+		if (IR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, IR);
+		// 交互状态变化才打印（回归判据）
+		{
+			static double Lz = -1.0, Lx = 0.0, Ly = 0.0;
+			static unsigned int Ls = 0xFFFFFFFFu;
+			if (St.GraphZoom != Lz || St.GraphPanX != Lx || St.GraphPanY != Ly ||
+				St.GraphSelSi != Ls) {
+				Lz = St.GraphZoom; Lx = St.GraphPanX; Ly = St.GraphPanY;
+				Ls = St.GraphSelSi;
+				fprintf(stderr, "[GIN] zoom=%.2f pan=(%.1f,%.1f) sel=%u%c",
+					St.GraphZoom, St.GraphPanX, St.GraphPanY, St.GraphSelSi, 10);
+				fflush(stderr);
+			}
+		}
+		return Changed;
+	}
 
 	bool BuildPage(QaGuiApp::State& St, const std::string& ExchangeDir,
 
@@ -11475,7 +11511,25 @@ int main(int argc, char** argv)
 
 
 
+			// 渲染耗时探针（QA_FRAME_TIME=1）。
+			// 「卡顿」要拆开看：建树（含 daemon 调用）/ 渲染 / Present 三段，
+			// 哪段慢决定了修法完全不同。只看总帧率无法定位。
+			LARGE_INTEGER TF; QueryPerformanceFrequency(&TF);
+			LARGE_INTEGER TR0; QueryPerformanceCounter(&TR0);
 			CallUi("UiRenderTree", D, R);
+			LARGE_INTEGER TR1; QueryPerformanceCounter(&TR1);
+			{
+				char FT[8] = { 0 };
+				GetEnvironmentVariableA("QA_FRAME_TIME", FT, (DWORD)sizeof(FT));
+				if (FT[0] == '1') {
+					static LARGE_INTEGER LastT = { 0 };
+					double RenderMs = (double)(TR1.QuadPart - TR0.QuadPart) * 1000.0 / (double)TF.QuadPart;
+				double FrameMs = LastT.QuadPart ? ((double)(TR1.QuadPart - LastT.QuadPart) * 1000.0 / (double)TF.QuadPart) : 0.0;
+					LastT = TR1;
+					fprintf(stderr, "[FT] frame=%.1fms render=%.1fms%c", FrameMs, RenderMs, 10);
+					fflush(stderr);
+				}
+			}
 
 
 
@@ -11856,7 +11910,19 @@ int main(int argc, char** argv)
 			// 与拖动平移完全无效。
 			// 逐帧重建的代价：125 节点约 338 个节点/帧，可接受；
 			// 换来的是真实的交互与字形按需加载。
-			bool GraphLive = (AppState.Page == "kbase" && AppState.KbMode == "graph");
+			// **不再逐帧重建**。逐帧重建的初衷是「让画布输入被读到」，
+			// 但输入已缓存在 ContextEntry 里（见 ImGuiCanvasInput 的注释），
+			// 建树阶段读到的是上一帧快照——够用，因为交互只改变
+			// GraphZoom/Pan/SelSi 这几个状态，而状态的消费方是下一帧的绘制。
+			//
+			// 代价对比（实测）：338 个树节点每帧重建要 70~104ms，
+			// 其中约 2570 次 Element 分配/拷贝/释放（AddNodeAttr 每次
+			// 都新建整个 Attrs 数组并拷贝已有元素，O(n)）。
+			// 改成「仅状态变化时重建」后，静止时 frame 降到 ~5ms。
+			bool GraphLive = false;	// 保留为诊断开关，默认关闭
+			// 画布交互每帧处理：它只改 GraphZoom/Pan/SelSi，开销是
+			// 「读缓存 + 可能的命中测试」，与树大小无关。
+			if (ProcessGraphInput(AppState, CallUi)) Changed = true;
 			if (Changed || GraphLive) {
 
 				Element NewTree;
