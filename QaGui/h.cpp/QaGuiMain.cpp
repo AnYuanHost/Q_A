@@ -6286,89 +6286,101 @@ namespace {
 
 
 		if (St.KbMode == "graph") {
-			// 依赖图谱：环形布局。
-			// 为什么不用力导向：力导向要靠多次迭代收敛，而界面每帧重建树，
-			// 没有稳定的迭代容器，两帧之间节点会跳。环形布局是确定性的，
-			// 同一份数据永远画出同一张图，也便于比对。
+			// ===== 库内对象引用图（对齐前端 drawKbGraph）=====
+			// 前端画的是**单元引用图**：节点=单元，边=refs 引用，
+			// 跨库引用用 ghost 节点（虚线灰点）表示。
+			// 我之前画的是「库级依赖图」（kbase.list 的 depends），
+			// 层级完全不同——用户看到的是 14 个库的环，而不是本库的单元网络。
 			//
-			// 数据：kbase.list 的 depends 字段（库 → 被依赖库的 id 列表）。
-			// 只画有依赖关系的库；孤立的库不画（画上去只是一圈没有边的点，
-			// 反而看不出结构）。
+			// 布局仍用环形：力导向需要多次迭代收敛，而界面每帧重建树、
+			// 没有稳定迭代容器，两帧之间节点会跳。环形是确定性的。
 
-			// 组装 名字→id 与 id→名字
-			std::vector<unsigned int> Ids;
-			std::map<unsigned int, std::string> NameOf;
-			std::map<unsigned int, std::vector<unsigned int>> Deps;
-			for (const auto& KV : St.KbIndex) {
-				NameOf[KV.second] = KV.first;
-			}
-			{
-				// 重新取一次 kbase.list 拿 depends（St.KbIndex 只存了 name/context）
-				std::vector<QaGuiSvc::Node> NP;
-				QaGuiSvc::Result R = QaGuiSvc::Call(ExchangeDir, "kbase.list", NP);
-				if (R.Ok && R.Payload.Tag == QaGuiSvc::TagOrder) {
-					for (const auto& Obj : R.Payload.Kids) {
-						if (Obj.Tag != QaGuiSvc::TagOrder) continue;
-						unsigned int Id = 0;
-						std::vector<unsigned int> Ds;
-						std::string Nm;
-						for (const auto& F : Obj.Kids) {
-							if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
-							if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
-							std::string K(F.Kids[0].Stream.c_str());
-							const QaGuiSvc::Node& V = F.Kids[1];
-							if (K == "id" && V.Tag == QaGuiSvc::TagUInt) Id = V.UInt;
-							else if (K == "name" && V.Tag == QaGuiSvc::TagStream)
-								Nm.assign(V.Stream.c_str());
-							else if (K == "depends" && V.Tag == QaGuiSvc::TagOrder) {
-								for (const auto& Dd : V.Kids)
-									if (Dd.Tag == QaGuiSvc::TagUInt) Ds.push_back(Dd.UInt);
-							}
+			// 取本库对象及其 refs
+			std::vector<QaGuiSvc::Node> GP;
+			GP.push_back(QaGuiSvc::MkOrder({
+				QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
+			QaGuiSvc::Result GR = QaGuiSvc::Call(ExchangeDir, "kbase.objects", GP);
+
+			struct GNode {
+				unsigned int Si = 0;
+				std::string Name;
+				bool Ghost = false;
+			};
+			std::vector<GNode> Nodes;
+			std::map<unsigned int, size_t> NodeIdx;
+			std::vector<std::pair<unsigned int, unsigned int>> GEdges;	// {fromSi, toSi}
+
+			auto AddNode = [&](unsigned int Si, const std::string& Nm, bool Ghost) -> size_t {
+				auto It = NodeIdx.find(Si);
+				if (It != NodeIdx.end()) return It->second;
+				GNode G;
+				G.Si = Si;
+				G.Name = Nm;
+				G.Ghost = Ghost;
+				Nodes.push_back(G);
+				NodeIdx[Si] = Nodes.size() - 1;
+				return Nodes.size() - 1;
+			};
+
+			if (GR.Ok && GR.Payload.Tag == QaGuiSvc::TagOrder) {
+				for (const auto& Obj : GR.Payload.Kids) {
+					if (Obj.Tag != QaGuiSvc::TagOrder) continue;
+					unsigned int Si = 0;
+					std::string Nm;
+					std::vector<unsigned int> Refs;
+					for (const auto& F : Obj.Kids) {
+						if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
+						if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+						std::string K(F.Kids[0].Stream.c_str());
+						const QaGuiSvc::Node& V = F.Kids[1];
+						if (K == "si" && V.Tag == QaGuiSvc::TagUInt) Si = V.UInt;
+						else if (K == "name" && V.Tag == QaGuiSvc::TagStream)
+							Nm.assign(V.Stream.c_str());
+						else if (K == "refs" && V.Tag == QaGuiSvc::TagOrder) {
+							for (const auto& R2 : V.Kids)
+								if (R2.Tag == QaGuiSvc::TagUInt) Refs.push_back(R2.UInt);
 						}
-						if (Id == 0) continue;
-						if (!Nm.empty()) NameOf[Id] = Nm;
-						if (!Ds.empty()) {
-							Deps[Id] = Ds;
-							Ids.push_back(Id);
-							for (unsigned int T : Ds) Ids.push_back(T);
-						}
+					}
+					if (Si == 0) continue;
+					AddNode(Si, Nm.empty() ? std::to_string(Si) : Nm, false);
+					for (unsigned int T : Refs) {
+						if (T == Si) continue;					// 自引用不算边
+						AddNode(T, "#" + std::to_string(T), true);	// 跨库/未在本库的引用 → ghost
+						GEdges.push_back({ Si, T });
 					}
 				}
 			}
-			// 去重
-			std::sort(Ids.begin(), Ids.end());
-			Ids.erase(std::unique(Ids.begin(), Ids.end()), Ids.end());
 
-			// 统计边数（去重后的库才参与绘制）
-			std::set<unsigned int> InSet(Ids.begin(), Ids.end());
-			std::vector<std::pair<unsigned int, unsigned int>> Edges;
-			for (const auto& KV : Deps)
-				for (unsigned int T : KV.second)
-					if (InSet.count(T)) Edges.push_back({ KV.first, T });
 
 			Element St1;
 			MakeContainer(St1, K::Text, "kb.graph.stat",
-				std::to_string(Ids.size()) + " 节点 · " + std::to_string(Edges.size()) +
-				" 依赖边（环形布局，边方向：依赖方 → 被依赖方）");
+				std::to_string(Nodes.size()) + " 节点 · " +
+				std::to_string(GEdges.size()) + " 引用边（环形布局；"
+				"边方向：本库单元 → 被引用单元；灰点＝跨库引用）");
 			AppendChildNode(Main(), St1);
 
-			if (Ids.empty()) {
+			if (Nodes.empty()) {
 				Element No;
 				MakeContainer(No, K::TextWrapped, "kb.graph.empty",
-					"没有任何知识库声明依赖关系（kbase.list 的 depends 全为空）。");
+					"该知识库暂无带引用的条目（kbase.objects 的 refs 全为空）。");
 				AppendChildNode(Main(), No);
 				return true;
 			}
 
-			// 环形布局：半径按节点数自适应
-			const double W = 660.0, H = 460.0;
+			// 环形布局：半径按节点数自适应；节点多了用小圆点避免糊成一团
+			const double W = 900.0, H = 640.0;
 			const double Cx = W * 0.5, Cy = H * 0.5;
-			double Rad = (W < H ? W : H) * 0.5 - 60.0;
-			if (Rad < 80.0) Rad = 80.0;
-			std::map<unsigned int, std::pair<double, double>> Pos;
-			for (unsigned int I = 0; I < Ids.size(); I++) {
-				double Ang = 2.0 * 3.14159265358979 * (double)I / (double)Ids.size();
-				Pos[Ids[I]] = { Cx + Rad * cos(Ang), Cy + Rad * sin(Ang) };
+			double Rad = (W < H ? W : H) * 0.5 - 70.0;
+			if (Rad < 90.0) Rad = 90.0;
+			bool Dense = Nodes.size() > 60;
+			double NodeR = Dense ? 3.5 : 6.0;
+
+			std::vector<std::pair<double, double>> Pos(Nodes.size());
+			for (size_t I = 0; I < Nodes.size(); I++) {
+				double Ang = 2.0 * 3.14159265358979 * (double)I / (double)Nodes.size();
+				// 半径轻微交错：同环上相邻节点太近时边会重叠，交错一圈更好读
+				double R2 = Rad * ((I % 2) ? 0.86 : 1.0);
+				Pos[I] = { Cx + R2 * cos(Ang), Cy + R2 * sin(Ang) };
 			}
 
 			Element Cv;
@@ -6376,44 +6388,58 @@ namespace {
 			AddNodeAttr(Cv, "w", std::to_string((int)W));
 			AddNodeAttr(Cv, "h", std::to_string((int)H));
 
-			// 先画边（后画的盖在上面：节点要压在边之上）
-			for (const auto& E : Edges) {
-				auto A = Pos[E.first];
-				auto B = Pos[E.second];
+			// 先画边
+			for (const auto& E : GEdges) {
+				auto IA = NodeIdx.find(E.first);
+				auto IB = NodeIdx.find(E.second);
+				if (IA == NodeIdx.end() || IB == NodeIdx.end()) continue;
+				auto A = Pos[IA->second];
+				auto B = Pos[IB->second];
 				Element Ln;
-				MakeContainer(Ln, K::DrawLine, "kb.edge." + std::to_string(E.first) +
+				MakeContainer(Ln, K::DrawLine, "kb.ge." + std::to_string(E.first) +
 					"_" + std::to_string(E.second), "");
 				AddNodeAttr(Ln, "x1", std::to_string((int)A.first));
 				AddNodeAttr(Ln, "y1", std::to_string((int)A.second));
 				AddNodeAttr(Ln, "x2", std::to_string((int)B.first));
 				AddNodeAttr(Ln, "y2", std::to_string((int)B.second));
-				AddNodeAttr(Ln, "argb", "FF3A4552");
-				AddNodeAttr(Ln, "thick", "1");
+				// ghost 边用更暗的色，弱化跨库噪音（前端也是虚线灰）
+				bool ToGhost = Nodes[IB->second].Ghost;
+				AddNodeAttr(Ln, "argb", ToGhost ? "FF242C36" : "FF3A4552");
+				AddNodeAttr(Ln, "thick", ToGhost ? "1" : "1");
 				AppendChildNode(Cv, Ln);
 			}
-			// 再画节点 + 标签
-			for (unsigned int Id : Ids) {
-				auto Pt = Pos[Id];
-				bool IsCur = (Id == St.KbCtx);
+			// 再画节点
+			for (size_t I = 0; I < Nodes.size(); I++) {
 				Element Cc;
-				MakeContainer(Cc, K::DrawCircle, "kb.node." + std::to_string(Id), "");
-				AddNodeAttr(Cc, "cx", std::to_string((int)Pt.first));
-				AddNodeAttr(Cc, "cy", std::to_string((int)Pt.second));
-				AddNodeAttr(Cc, "r", IsCur ? "9" : "6");
-				// 当前库用亮琥珀，其余用暗色——否则整圈同色看不出选中的是哪个
-				AddNodeAttr(Cc, "argb", IsCur ? "FFF2A93B" : "FF6A7480");
+				MakeContainer(Cc, K::DrawCircle, "kb.gn." + std::to_string(Nodes[I].Si), "");
+				AddNodeAttr(Cc, "cx", std::to_string((int)Pos[I].first));
+				AddNodeAttr(Cc, "cy", std::to_string((int)Pos[I].second));
+				AddNodeAttr(Cc, "r", std::to_string((int)NodeR));
+				// ghost=暗灰，普通=中性，当前库自身超索引=琥珀不用（这里按 ghost 区分）
+				AddNodeAttr(Cc, "argb", Nodes[I].Ghost ? "FF5C6670" : "FFF2A93B");
 				AddNodeAttr(Cc, "fill", "1");
 				AppendChildNode(Cv, Cc);
-
+			}
+			// 标签：节点多时只标前 40 个，否则标签会盖满画面
+			size_t Labeled = Dense ? 40 : Nodes.size();
+			for (size_t I = 0; I < Labeled && I < Nodes.size(); I++) {
 				Element Tx;
-				MakeContainer(Tx, K::DrawText, "kb.nodetext." + std::to_string(Id),
-					NameOf.count(Id) ? NameOf[Id] : ("#" + std::to_string(Id)));
-				AddNodeAttr(Tx, "x", std::to_string((int)(Pt.first + 12)));
-				AddNodeAttr(Tx, "y", std::to_string((int)(Pt.second - 7)));
-				AddNodeAttr(Tx, "argb", IsCur ? "FFF2A93B" : "FF9AA3AD");
+				MakeContainer(Tx, K::DrawText, "kb.gt." + std::to_string(Nodes[I].Si),
+					Nodes[I].Name);
+				AddNodeAttr(Tx, "x", std::to_string((int)(Pos[I].first + NodeR + 4)));
+				AddNodeAttr(Tx, "y", std::to_string((int)(Pos[I].second - 7)));
+				AddNodeAttr(Tx, "argb", Nodes[I].Ghost ? "FF5C6670" : "FFE8E4DB");
 				AppendChildNode(Cv, Tx);
 			}
 			AppendChildNode(Main(), Cv);
+
+			if (Dense) {
+				Element Tl;
+				MakeContainer(Tl, K::Text, "kb.graph.tip",
+					"（节点较多，仅标注前 40 个；共 " +
+					std::to_string(Nodes.size()) + " 个）");
+				AppendChildNode(Main(), Tl);
+			}
 			return true;
 		}
 
