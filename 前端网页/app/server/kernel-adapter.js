@@ -217,6 +217,37 @@ function ttlCache(key, producer) {
   return value;
 }
 
+/** 异步版的 TTL 缓存。
+ *  ttlCache 是同步的，对 async producer 会把 Promise 存进缓存——那样失败也会
+ *  被缓存住，而且并发时无法共享同一个在飞请求。这里单独处理：
+ *    - 命中未过期 → 直接返回
+ *    - 有在飞请求 → 复用（避免并发重复计算）
+ *    - 失败不写缓存（下次可重试）
+ *  /solutions/graphs 要解析全部 .lan 并做子图同构校验，实测 26~32 秒，
+ *  前端每次打开「全部方案视图」都等这么久不可接受。 */
+const _asyncCache = new Map();
+const _asyncInflight = new Map();
+const GRAPHS_TTL_MS = Number(process.env.QA_GRAPHS_TTL_MS || 10 * 60 * 1000);
+async function asyncTtlCache(key, producer) {
+  if (CACHE_OFF) return producer();
+  const now = Date.now();
+  const hit = _asyncCache.get(key);
+  if (hit && now - hit.at < GRAPHS_TTL_MS) return hit.value;
+  const fly = _asyncInflight.get(key);
+  if (fly) return fly;
+  const p = (async () => {
+    try {
+      const value = await producer();
+      _asyncCache.set(key, { at: Date.now(), value });
+      return value;
+    } finally {
+      _asyncInflight.delete(key);
+    }
+  })();
+  _asyncInflight.set(key, p);
+  return p;
+}
+
 /** KRS 目录最新时间戳 → "Q_A_Test @ YYYY-MM-DD HH:mm"（动态计算，替代原先的硬编码字符串） */
 function krsSnapshotLabel() {
   const pad = (n) => String(n).padStart(2, '0');
@@ -881,6 +912,14 @@ const adapter = {
    */
   async listSolutionGraphs() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/solutions/graphs');
+    // **必须缓存**：这里要解析全部 .lan（94 份）、算结构签名、做诱导子图
+    // 同构校验，实测单次 26~32 秒。不缓存时前端每次打开「全部方案视图」
+    // 都要重新算一遍，用户看到的就是「点了没反应」。
+    return asyncTtlCache('solutionGraphs', () => this._buildSolutionGraphs());
+  },
+
+  /** 实际构建（内部用；外部请走 listSolutionGraphs 以命中缓存）。 */
+  async _buildSolutionGraphs() {
     const sols = await adapter.listSolutions();
     // 参数树结构签名：名→'*'，序组→'(N)'（顶层元素计数），字面量保留
     const sigStruct = (s) => {
