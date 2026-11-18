@@ -146,6 +146,17 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+19. **不要直接对现有 SubEES 元素调 `LoginSuperIndexSubEES` 做批量补登记**：
+    实测在 ctx=60 上批量登录 16 个对象后，`kbase.objects` 从 18 个对象
+    塌成 0 个（页结构被写坏）。Login 的 Range 是 in/out 语义、
+    `Domain[1]` 引用槽有期望格式，均需先验证。做这类改动前必须：
+    ① 在独立库上试；② 调用前后对比 `SEES_SI_End` 与页数组长度；
+    ③ 先备份 `merged.txt` 与相关 `<SI>.txt`
+18. **归档 ≠ 对象可见**：`SolutionArchiveWriteObjectsFunction` 只写
+    `<SI>.txt` 文件，**不登记 SubEES 页**。而 `kbase.objects` 走
+    SubEES 页枚举（上界 `SEES_SI_End`）。所以归档后必须补一次
+    SubEES 登记，否则文件在盘上、ISID 也扩了，但对象永远读不到
+    （表现为 `pairs=0` + `archive_unreachable`）
 17. **`SEES_SI_End` 是「对象计数」，不是 SI**：`End = PageEnd * PageSize + End`
     （见 `LoginSuperIndexSubEESFunction`）。按 SI 差值直接写会污染库结构，
     且必须与 `SEES_SI_Order` 页数组同步扩展，两件事捆绑——
@@ -235,6 +246,12 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第五步：尝试同步 SubEES 页 End，发现语义理解错误并已回退**。查清 `SEES_SI_End` 的真实语义：它是**对象计数**，不是 SI（证据：`LoginSuperIndexSubEESFunction` 里 `End = PageEnd * PageSize + End`）。实测 ctx=60 库偏移 3866624、`End`=23，与枚举出的 maxSI 3866646 完全吻合（3866646-3866624+1=23）。我第一版按「SI 差值」写入（needEnd=138）——语义错误，会污染库状态。**已立即回退**，并用 `git checkout` 恢复 `ServiceDaemon.cpp`，重编译通过；验证库未被污染：`kbase.objects{context:60}` 仍是 18 个对象、maxSI=3866646。 | 三处修复保留（① `*G_KbEnvP` 域修正 ② context 反查 entry ③ 扩尾生效 `extend ok=1`）；SubEES End 同步这一段已回退，库数据干净 | **最后一环的正确修法**：不能只改 `End` 数字。`End` 是计数，且必须与 `SEES_SI_Order`（页数组）一致扩展——`LoginSuperIndexSubEESFunction` 的做法是「先按 `PageEnd * PageSize + End` 算新 End，再 `SortSuperIndexSubEES` 整理页结构」，两件事捆绑。所以正确路径是**复用 `LoginSuperIndexSubEES`**（把归档对象 SI 登进 SubEES），而不是手改 End 字段。下一步：查 `WorkshopSolutionArchive` 归档时是否调过 `LoginSuperIndexSubEES`；若没有，就在归档成功后对该库 SI 补一次 Login |
+
+
+| 2026-11-19 | 归档通道 | **第六步：定位到真正的最终根因**。读 `Solution/SolutionArchive.cpp` 的 `SolutionArchiveWriteObjectsFunction`（第 467-615 行）发现：归档只做了「按 `LibFolder + <SI>.txt` 写 15 个对象文件」（8 数据 + 2 图 + 1 Info + 1 档案 = 12 次 WriteObjectFile），**从未把这些 SI 登记进 SubEES 页**（没有调 `LoginSuperIndexSubEES`，也没有动 `SEES_SI_Order` / `SEES_SI_End`）。所以对象文件在磁盘上、ISID 也扩了尾，但 `kbase.objects` 的枚举（走 SubEES 页，上界是 `SEES_SI_End`）永远看不到它们。 | 根因确定：**归档 = 写文件，缺「登记进检索器页」这一步**。这也解释了为什么 `pairs=0`——不是读回路径坏，是对象从未进入索引 | **正确修法（明确）**：在 `SolutionArchiveWriteObjectsFunction` 里，每写一个对象到 `WriteObjectFile` 成功后，对该 SI 调一次 SubEES 登记。两种落地方式：A. 在 Solution 内直接调 `LoginSuperIndexSubEES`（需 Domain 带 SubEES 元素，参照 `Bootstrap_Base/h.cpp/BootstrapKRSArchive.cpp:312` 的同类用法）；B. 在 `WorkshopSolutionArchive` 归档成功后，由宿主（ServiceDaemon）按 `[ArchiveSI .. CursorSI-1]` 区间补登记。**B 更安全**：不动 Solution 的职责边界，且能复用 daemon 已有的 EES 句柄。下一步实现 B，并用 `kbase.objects{context:60}` 对象数从 18 增长来验收 |
+
+
+| 2026-11-19 | 归档通道 | **第七步：实现 SubEES 补登记，触发严重回归后回滚**。按上一行方案 B 在 `else if (AOk)` 里插入补登记循环（遍历 `[Arch, CursorAfter)`、对磁盘上存在的 `<SI>.txt` 调 `LoginSuperIndexSubEES`）。过程中修了两个自己的 bug：① 插入位置在可达性校验**之后**，`pairs=0` 时先走错误分支、补登记永不执行（移到校验之前）；② 起点取了 `min(Arch, ArchReq)`，自动选槽时 `ArchReq=0` 导致从 0 开始扫整个 SI 空间（实测 `range=[0,3866792)`、`logged=0`，改为以 `Arch` 为起点）。修后 `[SUBL] range=[3866792,3866808) logged=16` —— 16 个对象确实登进去了，**但 `kbase.objects{context:60}` 从 18 个对象塌成 0 个**，SubEES 页被写坏。 | **已全部回滚**：`git checkout HEAD -- ServiceDaemon.cpp` 恢复代码、`git checkout HEAD -- KRS/Monitor_KRS/merged.txt` 恢复数据、重编译部署后验证`kbase.objects{context:60}` 回到 **18 个对象 / maxSI=3866646**，数据未损坏。三处保留的修复仍在（`*G_KbEnvP` 域、context 反查 entry、扩尾 `extend ok=1`） | **回归原因（待查）**：直接对现有 SubEES 元素调 `LoginSuperIndexSubEES(LD, SubEleA)` 把 Range 当 in/out 传入，可能破坏了页结构——Login 的 Range 语义、`Domain[1]` 引用槽的期望值、以及并发/重入都没验证。下次要做的：先在**独立库**（如 ctx=62 界面渲染库）上试，并在调用前后各打印 `SEES_SI_End` / 页数组长度做前后对比，确认单次 Login 不破坏原有页；而不是直接在 ctx=60 上批量为 16 个对象登记 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
