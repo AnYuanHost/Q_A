@@ -52,6 +52,7 @@ namespace Q_A {
 		constexpr unsigned int MapUiFrameFlatten = 12;
 		constexpr unsigned int MapUiFrameInspire = 13;
 		constexpr unsigned int MapUiFrameFind = 14;
+		constexpr unsigned int MapUiFrameFromTable = 15;
 
 		// ===== 内核侧登记链 =====
 		constexpr unsigned int EntrySI = 66195;
@@ -79,6 +80,11 @@ namespace Q_A {
 			constexpr unsigned int Tabs = 21;
 			constexpr unsigned int Splitter = 22;
 			constexpr unsigned int ScrollRegion = 23;
+			// 表格行与单页：Table 只有 Begin/End 不够——不推进行就全挤在一格里，
+			// Tabs 只有 Begin/End 则没有单页可放内容。
+			constexpr unsigned int TableRow = 24;
+			constexpr unsigned int TabItem = 25;
+			constexpr unsigned int KindMaxExt = 25;
 		}
 
 		// Kind → 名称流（供报告与诊断；未认识的返回 nullptr）
@@ -101,6 +107,8 @@ namespace Q_A {
 			case UiKind::Tabs: return "Tabs";
 			case UiKind::Splitter: return "Splitter";
 			case UiKind::ScrollRegion: return "ScrollRegion";
+			case UiKind::TableRow: return "TableRow";
+			case UiKind::TabItem: return "TabItem";
 			default: return nullptr;
 			}
 		}
@@ -116,6 +124,8 @@ namespace Q_A {
 			if (N == "Tabs") return UiKind::Tabs;
 			if (N == "Splitter") return UiKind::Splitter;
 			if (N == "ScrollRegion") return UiKind::ScrollRegion;
+			if (N == "TableRow") return UiKind::TableRow;
+			if (N == "TabItem") return UiKind::TabItem;
 			return UINT_MAX;
 		}
 

@@ -254,6 +254,77 @@ namespace Q_A {
 				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
 			}
 
+			// ---- 表格数据 → 表格树（交互闭环的数据绑定层）----
+			{
+				Element D, R;
+				Element U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 2;
+				UIntNewElementOrderFunction(U, D);
+				ReleaseElementFunction(EmptyElement, U);
+				{
+					Element N;
+					NewUIntElementFunction(EmptyElement, N);
+					GetUIntElement(N) = 7;
+					ResizeElementFunction(N, GetEleOrder(D, 0));
+					ReleaseElementFunction(EmptyElement, N);
+					memcpy_s(GetEleOrder(D, 0).KeySpace, GetEleOrder(D, 0).Size, "kblist", 7);
+				}
+				std::string Dsv = "id" + std::string(1,(char)9) + "name" + std::string(1,(char)9) + "objects" + std::string(1,(char)10);
+				Dsv += "65595" + std::string(1,(char)9) + "自举构建知识库" + std::string(1,(char)9) + "289" + std::string(1,(char)10);
+				Dsv += "65623" + std::string(1,(char)9) + "服务知识库" + std::string(1,(char)9) + "165" + std::string(1,(char)10);
+				{
+					Element N;
+					NewUIntElementFunction(EmptyElement, N);
+					GetUIntElement(N) = (unsigned int)Dsv.size() + 1;
+					ResizeElementFunction(N, GetEleOrder(D, 1));
+					ReleaseElementFunction(EmptyElement, N);
+					memcpy_s(GetEleOrder(D, 1).KeySpace, GetEleOrder(D, 1).Size,
+						Dsv.c_str(), Dsv.size() + 1);
+				}
+				ZeroElementFunction(EmptyElement, R);
+				UiFrameFromTableFunction(D, R);
+				unsigned int Kind0 = 0;
+				unsigned int Kids = 0;
+				std::string TblId, Cols;
+				if (R.KeySpace != nullptr) {
+					Element& K = GetEleOrder(R, UiNode_Order::UN_Kind);
+					if (K.KeySpace && K.Size >= 4) Kind0 = GetUIntElement(K);
+					Element& I = GetEleOrder(R, UiNode_Order::UN_Id);
+					if (I.KeySpace && I.Size > 0) TblId.assign(I.KeySpace, I.Size - 1);
+					Kids = (unsigned int)GetEleOrderSize(
+						GetEleOrder(R, UiNode_Order::UN_Children));
+					Element& At = GetEleOrder(R, UiNode_Order::UN_Attrs);
+					for (unsigned int I2 = 0; I2 < GetEleOrderSize(At); I2++) {
+						Element& P = GetEleOrder(At, I2);
+						Element& PK = GetEleOrder(P, UiAttr_Order::UA_Key);
+						Element& PV = GetEleOrder(P, UiAttr_Order::UA_Value);
+						if (PK.KeySpace && PK.Size > 0 &&
+							std::string(PK.KeySpace, PK.Size - 1) == "cols" &&
+							PV.KeySpace && PV.Size > 0)
+							Cols.assign(PV.KeySpace, PV.Size - 1);
+					}
+				}
+				Check("FromTable builds a Table node", Kind0 == UiKind::Table);
+				Check("FromTable keeps table name", TblId == "kblist");
+				Check("FromTable sets cols=3", Cols == "3");
+				Check("FromTable makes one row per line", Kids == 3);
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+				// 域不足时必须明确失败，不静默产出空树
+				Element D2, R2;
+				ZeroElementFunction(EmptyElement, D2);
+				ZeroElementFunction(EmptyElement, R2);
+				UiFrameFromTableFunction(D2, R2);
+				Check("FromTable rejects empty domain", R2.KeySpace == nullptr);
+				if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
+				ReleaseElementFunction(EmptyElement, D2);
+
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+				ReleaseElementFunction(EmptyElement, D);
+			}
+
 			ReleaseElementFunction(EmptyElement, Ide);
 
 			printf("UiFrameSelfTest: %s (%d fail)\n",

@@ -81,6 +81,11 @@ namespace Q_A {
 
 		constexpr unsigned int ScrollRegion = 23;
 
+		// 表格行与标签页：没有这两个，Table 与 Tabs 只能全画在一个格/一页里。
+		constexpr unsigned int TableRow = 24;
+
+		constexpr unsigned int TabItem = 25;
+
 	}
 
 
@@ -123,7 +128,11 @@ namespace Q_A {
 
 			case 22: return "Splitter";
 
-			case 23: return "Canvas";
+			case 23: return "ScrollRegion";
+
+			case 24: return "TableRow";
+
+			case 25: return "TabItem";
 
 			default: return nullptr;
 
@@ -558,6 +567,10 @@ namespace Q_A {
 
 			bool Ok = true;
 
+			// 表格列数：只在 Table 容器里有意义，供子节点逐个推进单元格用。
+
+			unsigned int TableCols = 0;
+
 			switch (K) {
 
 			case UiKindLocal::Root:
@@ -669,12 +682,30 @@ namespace Q_A {
 				if (Cols > 64) Cols = 64;
 				Ok = CallTable(Handle, Title, Cols);
 				Container = Ok;	// BeginTable 返回 true 才能写行
+				TableCols = Cols;
+				break;
+			}
+
+			case UiKindLocal::TableRow: {
+				// 显式行：自己开一行，子节点各占一个单元格。
+				Ok = Call1("ImGuiTableNextRow", Handle);
+				Container = Ok;
+				TableCols = 1;
 				break;
 			}
 
 			case UiKindLocal::Tabs:
 
 				Ok = Call2("ImGuiBeginTabBar", Handle, Title);
+
+				Container = Ok;
+
+				break;
+
+			case UiKindLocal::TabItem:
+
+				// 单页：BeginTabItem 返回 true 表示该页被选中，才画子树。
+				Ok = Call2("ImGuiBeginTabItem", Handle, Title);
 
 				Container = Ok;
 
@@ -758,9 +789,16 @@ namespace Q_A {
 
 				unsigned int CN = ChildCount(N);
 
+				// 表格：每个子节点占一个单元格。ImGui 的 TableNextColumn 在
+				// 行未开时自动开新行，所以只需逐个推进即可自动换行——
+				// 不必自己算列序（自己算会与 ImGui 内部列游标不一致）。
+				bool InTable = (K == UiKindLocal::Table || K == UiKindLocal::TableRow);
+
 				for (unsigned int I = 0; I < CN; I++) {
 
 					if (K == UiKindLocal::Row && I > 0) Call1("ImGuiSameLine", Handle);
+
+					if (InTable) Call1("ImGuiTableNextCol", Handle);
 
 					RenderNode(GetEleOrder(Ch, I), Handle, St, Depth + 1);
 
@@ -775,6 +813,8 @@ namespace Q_A {
 				else if (K == UiKindLocal::Tree) Call1("ImGuiTreePop", Handle);
 
 				else if (K == UiKindLocal::Table) Call1("ImGuiEndTable", Handle);
+
+				else if (K == UiKindLocal::TabItem) Call1("ImGuiEndTabItem", Handle);
 
 				else if (K == UiKindLocal::Tabs) Call1("ImGuiEndTabBar", Handle);
 

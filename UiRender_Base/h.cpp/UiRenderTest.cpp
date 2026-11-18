@@ -235,7 +235,7 @@ namespace Q_A {
 				Element Root;
 				Node(Root, 0, "root", "R");
 				Element TB;
-				Node(TB, 20, "tbl", "表格");	// Table：本库不支持
+				Node(TB, 99, "tbl", "未知件");	// Kind 99：本库与框架库都没有
 				Append(Root, TB);
 
 				Calls().clear();
@@ -268,7 +268,7 @@ namespace Q_A {
 					}
 				}
 				Check("Unknown kind counted as skipped (1)", Skipped == 1);
-				Check("SkippedKinds names Table", SkName == "Table");
+				Check("SkippedKinds names kind#99", SkName == "kind#99");
 
 				ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));

@@ -578,6 +578,159 @@ namespace Q_A {
 
 
 
+	// ===== 表格数据 → 表格树 =====
+	// 这是「交互闭环」的数据绑定层：任何 op 返回的二维表（知识库列表、
+	// 对象列表、上下文列表）都能走这里变成可渲染的表格树，不必为每个
+	// 面板单写一份构造代码。
+	//
+	// Domain = {表名流, DSV 文本流}；Range = Table 节点树。
+	// DSV 约定：行用 '\n'（容忍 '\r'），字段用 '\t'。首行为表头。
+	// 字段内的 '\t' 已被上游转义掉——本层不做转义，避免两处规则。
+	bool UiFrameFromTableFunction(Element& Domain, Element& Range)
+
+	{
+
+		LastErr() = UiFrameError::Ok;
+
+		if (GetEleOrderSize(Domain) < 2) {
+
+			LastErr() = UiFrameError::BadDomain;
+
+			return true;
+
+		}
+
+		std::string TableName = EleStr(GetEleOrder(Domain, 0));
+
+		std::string Text = EleStr(GetEleOrder(Domain, 1));
+
+		if (TableName.empty()) TableName = "table";
+
+		// 切行
+		std::vector<std::vector<std::string>> Rows;
+
+		{
+
+			std::vector<std::string> Cur;
+
+			std::string Fld;
+
+			for (size_t I = 0; I < Text.size(); I++) {
+
+				char C = Text[I];
+
+				if (C == '\t') {
+
+					Cur.push_back(Fld);
+
+					Fld.clear();
+
+				}
+
+				else if (C == '\n') {
+
+					Cur.push_back(Fld);
+
+					Fld.clear();
+
+					if (!(Cur.size() == 1 && Cur[0].empty())) Rows.push_back(Cur);
+
+					Cur.clear();
+
+				}
+
+				else if (C == '\r') {
+
+					// 忽略
+
+				}
+
+				else {
+
+					Fld.push_back(C);
+
+				}
+
+			}
+
+			if (!Fld.empty() || !Cur.empty()) {
+
+				Cur.push_back(Fld);
+
+				if (!(Cur.size() == 1 && Cur[0].empty())) Rows.push_back(Cur);
+
+			}
+
+		}
+
+		if (Rows.empty()) {
+
+			LastErr() = UiFrameError::BadSpec;
+
+			return true;
+
+		}
+
+		unsigned int Cols = (unsigned int)Rows[0].size();
+
+		if (Cols == 0) Cols = 1;
+
+		// Table 容器
+
+		Element Table;
+
+		NewNode(Table);
+
+		SetNodeKind(Table, UiKind::Table);
+
+		SetNodeId(Table, TableName);
+
+		SetNodeTitle(Table, TableName);
+
+		AddAttr(Table, "cols", std::to_string(Cols));
+
+		for (unsigned int RI = 0; RI < Rows.size(); RI++) {
+
+			Element Row;
+
+			NewNode(Row);
+
+			SetNodeKind(Row, UiKind::TableRow);
+
+			SetNodeId(Row, "row" + std::to_string(RI));
+
+			SetNodeTitle(Row, "");
+
+			if (RI == 0) AddAttr(Row, "header", "1");
+
+			for (unsigned int CI = 0; CI < Rows[RI].size(); CI++) {
+
+				Element Cell;
+
+				NewNode(Cell);
+
+				SetNodeKind(Cell, UiKind::Text);
+
+				SetNodeId(Cell, "c" + std::to_string(RI) + "_" + std::to_string(CI));
+
+				SetNodeTitle(Cell, Rows[RI][CI]);
+
+				AppendChild(Row, Cell);
+
+			}
+
+			AppendChild(Table, Row);
+
+		}
+
+		Range &= Table;	// 接管
+
+		return true;
+
+	}
+
+
+
 	// ===== 标准 IDE 框架 =====
 
 	bool UiFrameIdeFunction(Element& Domain, Element& Range)
@@ -1440,6 +1593,10 @@ extern "C" {
 	__declspec(dllexport) Q_A::Map UiFrameFromSpec(
 
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::UiFrameFromSpecFunction);
+
+	__declspec(dllexport) Q_A::Map UiFrameFromTable(
+
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::UiFrameFromTableFunction);
 
 	__declspec(dllexport) Q_A::Map UiFrameValidate(
 

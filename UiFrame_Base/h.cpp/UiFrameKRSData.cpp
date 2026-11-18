@@ -27,6 +27,7 @@ namespace Q_A {
 			"UiFrameValidate",
 			"UiFrameFlatten",
 			"UiFrameFind",
+			"UiFrameFromTable",
 			"UiFrameInspire",
 		};
 
