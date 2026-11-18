@@ -200,6 +200,14 @@
 
 #include<vector>
 
+#include<map>
+
+#include<set>
+
+#include<algorithm>
+
+#include<cmath>
+
 
 
 
@@ -739,6 +747,8 @@ namespace {
 			"ImGuiTextSized", "ImGuiTextWrapped", "ImGuiSelectable",
 
 			"ImGuiDummy", "ImGuiSeparatorText",
+			"ImGuiDrawLayer", "ImGuiDrawLine", "ImGuiDrawCircle", "ImGuiDrawText",
+			"ImGuiInputTextMultiline",
 
 
 
@@ -4685,6 +4695,11 @@ namespace {
 
 
 		constexpr unsigned int SeparatorText = 30;
+		constexpr unsigned int InputMultiline = 31;
+		constexpr unsigned int Canvas = 32;
+		constexpr unsigned int DrawLine = 33;
+		constexpr unsigned int DrawCircle = 34;
+		constexpr unsigned int DrawText = 35;
 
 
 
@@ -6202,19 +6217,135 @@ namespace {
 
 
 		if (St.KbMode == "graph") {
+			// 依赖图谱：环形布局。
+			// 为什么不用力导向：力导向要靠多次迭代收敛，而界面每帧重建树，
+			// 没有稳定的迭代容器，两帧之间节点会跳。环形布局是确定性的，
+			// 同一份数据永远画出同一张图，也便于比对。
+			//
+			// 数据：kbase.list 的 depends 字段（库 → 被依赖库的 id 列表）。
+			// 只画有依赖关系的库；孤立的库不画（画上去只是一圈没有边的点，
+			// 反而看不出结构）。
 
-			// 图谱视图本轮不做（要画布/节点布局），明确说明而不是留空
+			// 组装 名字→id 与 id→名字
+			std::vector<unsigned int> Ids;
+			std::map<unsigned int, std::string> NameOf;
+			std::map<unsigned int, std::vector<unsigned int>> Deps;
+			for (const auto& KV : St.KbIndex) {
+				NameOf[KV.second] = KV.first;
+			}
+			{
+				// 重新取一次 kbase.list 拿 depends（St.KbIndex 只存了 name/context）
+				std::vector<QaGuiSvc::Node> NP;
+				QaGuiSvc::Result R = QaGuiSvc::Call(ExchangeDir, "kbase.list", NP);
+				if (R.Ok && R.Payload.Tag == QaGuiSvc::TagOrder) {
+					for (const auto& Obj : R.Payload.Kids) {
+						if (Obj.Tag != QaGuiSvc::TagOrder) continue;
+						unsigned int Id = 0;
+						std::vector<unsigned int> Ds;
+						std::string Nm;
+						for (const auto& F : Obj.Kids) {
+							if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
+							if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+							std::string K(F.Kids[0].Stream.c_str());
+							const QaGuiSvc::Node& V = F.Kids[1];
+							if (K == "id" && V.Tag == QaGuiSvc::TagUInt) Id = V.UInt;
+							else if (K == "name" && V.Tag == QaGuiSvc::TagStream)
+								Nm.assign(V.Stream.c_str());
+							else if (K == "depends" && V.Tag == QaGuiSvc::TagOrder) {
+								for (const auto& Dd : V.Kids)
+									if (Dd.Tag == QaGuiSvc::TagUInt) Ds.push_back(Dd.UInt);
+							}
+						}
+						if (Id == 0) continue;
+						if (!Nm.empty()) NameOf[Id] = Nm;
+						if (!Ds.empty()) {
+							Deps[Id] = Ds;
+							Ids.push_back(Id);
+							for (unsigned int T : Ds) Ids.push_back(T);
+						}
+					}
+				}
+			}
+			// 去重
+			std::sort(Ids.begin(), Ids.end());
+			Ids.erase(std::unique(Ids.begin(), Ids.end()), Ids.end());
 
-			Element Note;
+			// 统计边数（去重后的库才参与绘制）
+			std::set<unsigned int> InSet(Ids.begin(), Ids.end());
+			std::vector<std::pair<unsigned int, unsigned int>> Edges;
+			for (const auto& KV : Deps)
+				for (unsigned int T : KV.second)
+					if (InSet.count(T)) Edges.push_back({ KV.first, T });
 
-			MakeContainer(Note, K::TextWrapped, "kb.graph.note",
+			Element St1;
+			MakeContainer(St1, K::Text, "kb.graph.stat",
+				std::to_string(Ids.size()) + " 节点 · " + std::to_string(Edges.size()) +
+				" 依赖边（环形布局，边方向：依赖方 → 被依赖方）");
+			AppendChildNode(Main(), St1);
 
-				"图谱视图尚未移植（需要画布与节点布局引擎）。当前可用：单元表视图。");
+			if (Ids.empty()) {
+				Element No;
+				MakeContainer(No, K::TextWrapped, "kb.graph.empty",
+					"没有任何知识库声明依赖关系（kbase.list 的 depends 全为空）。");
+				AppendChildNode(Main(), No);
+				return true;
+			}
 
-			AppendChildNode(Main(), Note);
+			// 环形布局：半径按节点数自适应
+			const double W = 660.0, H = 460.0;
+			const double Cx = W * 0.5, Cy = H * 0.5;
+			double Rad = (W < H ? W : H) * 0.5 - 60.0;
+			if (Rad < 80.0) Rad = 80.0;
+			std::map<unsigned int, std::pair<double, double>> Pos;
+			for (unsigned int I = 0; I < Ids.size(); I++) {
+				double Ang = 2.0 * 3.14159265358979 * (double)I / (double)Ids.size();
+				Pos[Ids[I]] = { Cx + Rad * cos(Ang), Cy + Rad * sin(Ang) };
+			}
 
+			Element Cv;
+			MakeContainer(Cv, K::Canvas, "kb.graph.canvas", "");
+			AddNodeAttr(Cv, "w", std::to_string((int)W));
+			AddNodeAttr(Cv, "h", std::to_string((int)H));
+
+			// 先画边（后画的盖在上面：节点要压在边之上）
+			for (const auto& E : Edges) {
+				auto A = Pos[E.first];
+				auto B = Pos[E.second];
+				Element Ln;
+				MakeContainer(Ln, K::DrawLine, "kb.edge." + std::to_string(E.first) +
+					"_" + std::to_string(E.second), "");
+				AddNodeAttr(Ln, "x1", std::to_string((int)A.first));
+				AddNodeAttr(Ln, "y1", std::to_string((int)A.second));
+				AddNodeAttr(Ln, "x2", std::to_string((int)B.first));
+				AddNodeAttr(Ln, "y2", std::to_string((int)B.second));
+				AddNodeAttr(Ln, "argb", "FF3A4552");
+				AddNodeAttr(Ln, "thick", "1");
+				AppendChildNode(Cv, Ln);
+			}
+			// 再画节点 + 标签
+			for (unsigned int Id : Ids) {
+				auto Pt = Pos[Id];
+				bool IsCur = (Id == St.KbCtx);
+				Element Cc;
+				MakeContainer(Cc, K::DrawCircle, "kb.node." + std::to_string(Id), "");
+				AddNodeAttr(Cc, "cx", std::to_string((int)Pt.first));
+				AddNodeAttr(Cc, "cy", std::to_string((int)Pt.second));
+				AddNodeAttr(Cc, "r", IsCur ? "9" : "6");
+				// 当前库用亮琥珀，其余用暗色——否则整圈同色看不出选中的是哪个
+				AddNodeAttr(Cc, "argb", IsCur ? "FFF2A93B" : "FF6A7480");
+				AddNodeAttr(Cc, "fill", "1");
+				AppendChildNode(Cv, Cc);
+
+				Element Tx;
+				MakeContainer(Tx, K::DrawText, "kb.nodetext." + std::to_string(Id),
+					NameOf.count(Id) ? NameOf[Id] : ("#" + std::to_string(Id)));
+				AddNodeAttr(Tx, "x", std::to_string((int)(Pt.first + 12)));
+				AddNodeAttr(Tx, "y", std::to_string((int)(Pt.second - 7)));
+				AddNodeAttr(Tx, "argb", IsCur ? "FFF2A93B" : "FF9AA3AD");
+				AppendChildNode(Cv, Tx);
+			}
+			AppendChildNode(Main(), Cv);
 			return true;
-
 		}
 
 

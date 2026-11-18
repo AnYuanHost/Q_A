@@ -93,6 +93,11 @@ namespace Q_A {
 		constexpr unsigned int SeparatorText = 30;
 		// 31：多行文本编辑（工作区脚本编辑器）
 		constexpr unsigned int InputMultiline = 31;
+		// 32..35：画布绘图（图谱）
+		constexpr unsigned int Canvas = 32;
+		constexpr unsigned int DrawLine = 33;
+		constexpr unsigned int DrawCircle = 34;
+		constexpr unsigned int DrawText = 35;
 
 	}
 
@@ -147,6 +152,10 @@ namespace Q_A {
 			case 29: return "Dummy";
 			case 30: return "SeparatorText";
 			case 31: return "InputMultiline";
+			case 32: return "Canvas";
+			case 33: return "DrawLine";
+			case 34: return "DrawCircle";
+			case 35: return "DrawText";
 
 			default: return nullptr;
 
@@ -758,6 +767,90 @@ namespace Q_A {
 			return Alive;
 		}
 
+		// DrawLine：域是 {handle, x1,y1,x2,y2(Double), argb(UInt), thick(Double)}
+		// 交错类型只能逐槽写——通用辅助按类型分组会打乱顺序，
+		// 而 ImGui 侧按索引取值，顺序错就等于传错参数（画出来的线位置/颜色全乱）。
+		bool CallDrawLine(unsigned int Handle, double X1, double Y1,
+			double X2, double Y2, unsigned int Argb, double Thick)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 7;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			auto PU = [&](unsigned int Idx, unsigned int V) {
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = V;
+				GetEleOrder(D, Idx) &= X;
+			};
+			auto PD = [&](unsigned int Idx, double V) {
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = (unsigned int)sizeof(double);
+				ResizeElementFunction(X, GetEleOrder(D, Idx));
+				ReleaseElementFunction(EmptyElement, X);
+				memcpy_s(GetEleOrder(D, Idx).KeySpace, sizeof(double), &V, sizeof(double));
+			};
+			PU(0, Handle);
+			PD(1, X1); PD(2, Y1); PD(3, X2); PD(4, Y2);
+			PU(5, Argb);
+			PD(6, Thick);
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiDrawLine", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			for (unsigned int K = 1; K <= 6; K++)
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, K));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
+		// 画布绘制辅助：{handle, 若干 Double/UInt/文本} → 调用同名 ImGui 原语。
+		// 统一用「按索引拼域」而不是每个原语写一遍，减少这类样板出错的机会。
+		bool CallCanvasOp(const char* Name, unsigned int Handle,
+			const std::vector<double>& Doubles, const std::vector<unsigned int>& UInts,
+			const std::string& Text)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 1 + (unsigned int)Doubles.size() +
+				(unsigned int)UInts.size() + (Text.empty() ? 0u : 1u);
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			unsigned int Idx = 0;
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = Handle;
+				GetEleOrder(D, Idx++) &= X;
+			}
+			for (double V : Doubles) {
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = (unsigned int)sizeof(double);
+				ResizeElementFunction(X, GetEleOrder(D, Idx));
+				ReleaseElementFunction(EmptyElement, X);
+				memcpy_s(GetEleOrder(D, Idx).KeySpace, sizeof(double), &V, sizeof(double));
+				Idx++;
+			}
+			for (unsigned int V : UInts) {
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = V;
+				GetEleOrder(D, Idx++) &= X;
+			}
+			if (!Text.empty()) PutStr(Text, GetEleOrder(D, Idx++));
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui(Name, D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			for (unsigned int K = 1; K < GetEleOrderSize(D); K++)
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, K));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
 		// Table：{handle, 表名, 列数, flags}
 		bool CallTable(unsigned int Handle, const std::string& Id, unsigned int Cols)
 		{
@@ -1204,6 +1297,76 @@ namespace Q_A {
 					if (!S.empty()) H = atof(S.c_str());
 				}
 				Ok = CallInputMultiline(Handle, Title, Cap, W, H);
+				break;
+			}
+
+			// ===== 画布绘图（图谱）=====
+			case UiKindLocal::Canvas: {
+				double W = 400.0, H = 300.0;
+				{
+					std::string S = Attr(N, "w");
+					if (!S.empty()) W = atof(S.c_str());
+					S = Attr(N, "h");
+					if (!S.empty()) H = atof(S.c_str());
+				}
+				Ok = CallCanvasOp("ImGuiDrawLayer", Handle, { W, H }, {}, "");
+				Container = Ok;	// 画布是容器：子节点是绘制指令
+				break;
+			}
+
+			case UiKindLocal::DrawLine: {
+				double X1 = 0, Y1 = 0, X2 = 0, Y2 = 0, Thick = 1.0;
+				auto Num = [&](const char* K, double& Out) {
+					std::string S = Attr(N, K);
+					if (!S.empty()) Out = atof(S.c_str());
+				};
+				Num("x1", X1); Num("y1", Y1); Num("x2", X2); Num("y2", Y2);
+				Num("thick", Thick);
+				unsigned int Argb = 0xFF3A4552;
+				{
+					std::string S = Attr(N, "argb");
+					if (!S.empty()) Argb = (unsigned int)strtoul(S.c_str(), nullptr, 16);
+				}
+				// DrawLine 的域是 {handle, x1,y1,x2,y2(Double), argb(UInt), thick(Double)}
+				// —— Double 与 UInt 交错，不能用「先 Double 再 UInt」的通用辅助，
+				// 必须按签名逐槽拼。
+				Ok = CallDrawLine(Handle, X1, Y1, X2, Y2, Argb, Thick);
+				break;
+			}
+
+			case UiKindLocal::DrawCircle: {
+				double Cx = 0, Cy = 0, R = 6.0;
+				auto Num = [&](const char* K, double& Out) {
+					std::string S = Attr(N, K);
+					if (!S.empty()) Out = atof(S.c_str());
+				};
+				Num("cx", Cx); Num("cy", Cy); Num("r", R);
+				unsigned int Argb = 0xFFF2A93B, Fill = 1;
+				{
+					std::string S = Attr(N, "argb");
+					if (!S.empty()) Argb = (unsigned int)strtoul(S.c_str(), nullptr, 16);
+					S = Attr(N, "fill");
+					if (!S.empty()) Fill = (unsigned int)atoi(S.c_str());
+				}
+				Ok = CallCanvasOp("ImGuiDrawCircle", Handle,
+					{ Cx, Cy, R }, { Argb, Fill }, std::string());
+				break;
+			}
+
+			case UiKindLocal::DrawText: {
+				double X = 0, Y = 0;
+				auto Num = [&](const char* K, double& Out) {
+					std::string S = Attr(N, K);
+					if (!S.empty()) Out = atof(S.c_str());
+				};
+				Num("x", X); Num("y", Y);
+				unsigned int Argb = 0xFFE8E4DB;
+				{
+					std::string S = Attr(N, "argb");
+					if (!S.empty()) Argb = (unsigned int)strtoul(S.c_str(), nullptr, 16);
+				}
+				Ok = CallCanvasOp("ImGuiDrawText", Handle,
+					{ X, Y }, { Argb }, Title);
 				break;
 			}
 

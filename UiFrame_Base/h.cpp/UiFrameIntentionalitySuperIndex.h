@@ -91,7 +91,12 @@ namespace Q_A {
 			constexpr unsigned int Dummy = 29;
 			constexpr unsigned int SeparatorText = 30;
 			constexpr unsigned int InputMultiline = 31;
-			constexpr unsigned int KindMaxExt = 31;
+			// 32..35：画布绘图（图谱用）
+			constexpr unsigned int Canvas = 32;
+			constexpr unsigned int DrawLine = 33;
+			constexpr unsigned int DrawCircle = 34;
+			constexpr unsigned int DrawText = 35;
+			constexpr unsigned int KindMaxExt = 35;
 		}
 
 		// Kind → 名称流（供报告与诊断；未认识的返回 nullptr）
@@ -122,6 +127,10 @@ namespace Q_A {
 			case UiKind::Dummy: return "Dummy";
 			case UiKind::SeparatorText: return "SeparatorText";
 			case UiKind::InputMultiline: return "InputMultiline";
+			case UiKind::Canvas: return "Canvas";
+			case UiKind::DrawLine: return "DrawLine";
+			case UiKind::DrawCircle: return "DrawCircle";
+			case UiKind::DrawText: return "DrawText";
 			default: return nullptr;
 			}
 		}

@@ -36,6 +36,11 @@ namespace Q_A {
 			std::map<std::string, bool> CheckStates;
 			std::map<std::string, float> SliderIntStates;
 			std::map<std::string, float> SliderFloatStates;
+			// 画布原点：DrawLayer 记下区域左上角，后续 DrawLine/DrawCircle…
+			// 的坐标都相对它。没有这个原点，调用方就得每处自己算屏幕坐标，
+			// 而屏幕坐标依赖窗口位置/滚动——完全不可控。
+			float CanvasOx = 0.0f;
+			float CanvasOy = 0.0f;
 		};
 
 		// 是否启用真窗口：环境变量 QI_GUI_WINDOW=1 或 Init 的 Domain[3] 非 0；
@@ -1221,6 +1226,104 @@ namespace Q_A {
 		return true;
 	}
 
+	// ===== 画布绘图（图谱用）=====
+	// 为什么必须补这一组：图谱是「节点 + 连线」，用文本/表格画不出来。
+	// 坐标一律用**画布局部坐标**（相对 DrawLayer 记下的原点），
+	// 调用方不必关心窗口位置与滚动——那是屏幕坐标，完全不可控。
+
+	// ImGuiDrawLayer：Domain = {句柄, 宽 Double, 高 Double}；Range = Bool
+	// 占位并记下原点；之后的绘制都相对它。
+	bool ImGuiDrawLayerFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		float W = (float)DomainDouble(Domain, 1, 400.0);
+		float H = (float)DomainDouble(Domain, 2, 300.0);
+		if (W <= 0.0f) W = 400.0f;
+		if (H <= 0.0f) H = 300.0f;
+		ImVec2 Origin = ImGui::GetCursorScreenPos();
+		E->CanvasOx = Origin.x;
+		E->CanvasOy = Origin.y;
+		// 背景板：没有它，深色背景上的连线几乎看不见
+		ImGui::GetWindowDrawList()->AddRectFilled(
+			Origin, ImVec2(Origin.x + W, Origin.y + H), IM_COL32(11, 14, 17, 255));
+		// 网格线：对齐前端 body 的 44px 网格氛围
+		for (float X = 0.0f; X < W; X += 44.0f) {
+			ImGui::GetWindowDrawList()->AddLine(
+				ImVec2(Origin.x + X, Origin.y),
+				ImVec2(Origin.x + X, Origin.y + H),
+				IM_COL32(242, 169, 59, 9));
+		}
+		for (float Y = 0.0f; Y < H; Y += 44.0f) {
+			ImGui::GetWindowDrawList()->AddLine(
+				ImVec2(Origin.x, Origin.y + Y),
+				ImVec2(Origin.x + W, Origin.y + Y),
+				IM_COL32(242, 169, 59, 9));
+		}
+		// 占位：让后续内容排在画布下方而不是叠上去
+		ImGui::Dummy(ImVec2(W, H));
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiDrawLine：Domain = {句柄, x1,y1,x2,y2 Double, ARGB UInt, 粗细 Double}
+	bool ImGuiDrawLineFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		float X1 = (float)DomainDouble(Domain, 1, 0.0);
+		float Y1 = (float)DomainDouble(Domain, 2, 0.0);
+		float X2 = (float)DomainDouble(Domain, 3, 0.0);
+		float Y2 = (float)DomainDouble(Domain, 4, 0.0);
+		unsigned int Argb = DomainUInt(Domain, 5, 0xFF3A4552);
+		float Thick = (float)DomainDouble(Domain, 6, 1.0);
+		if (Thick <= 0.0f) Thick = 1.0f;
+		ImU32 C = IM_COL32((Argb >> 16) & 0xFF, (Argb >> 8) & 0xFF,
+			Argb & 0xFF, (Argb >> 24) & 0xFF);
+		ImGui::GetWindowDrawList()->AddLine(
+			ImVec2(E->CanvasOx + X1, E->CanvasOy + Y1),
+			ImVec2(E->CanvasOx + X2, E->CanvasOy + Y2), C, Thick);
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiDrawCircle：Domain = {句柄, cx,cy Double, 半径 Double, ARGB UInt, 填充 UInt}
+	bool ImGuiDrawCircleFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		float Cx = (float)DomainDouble(Domain, 1, 0.0);
+		float Cy = (float)DomainDouble(Domain, 2, 0.0);
+		float R = (float)DomainDouble(Domain, 3, 6.0);
+		unsigned int Argb = DomainUInt(Domain, 4, 0xFFF2A93B);
+		unsigned int Fill = DomainUInt(Domain, 5, 1);
+		if (R <= 0.0f) R = 6.0f;
+		ImU32 C = IM_COL32((Argb >> 16) & 0xFF, (Argb >> 8) & 0xFF,
+			Argb & 0xFF, (Argb >> 24) & 0xFF);
+		ImVec2 Center(E->CanvasOx + Cx, E->CanvasOy + Cy);
+		if (Fill) ImGui::GetWindowDrawList()->AddCircleFilled(Center, R, C, 24);
+		else ImGui::GetWindowDrawList()->AddCircle(Center, R, C, 24, 1.5f);
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiDrawText：Domain = {句柄, x,y Double, 文本, ARGB UInt}；Range = Bool
+	bool ImGuiDrawTextFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		float X = (float)DomainDouble(Domain, 1, 0.0);
+		float Y = (float)DomainDouble(Domain, 2, 0.0);
+		std::string Text = DomainString(Domain, 3);
+		unsigned int Argb = DomainUInt(Domain, 4, 0xFFE8E4DB);
+		ImU32 C = IM_COL32((Argb >> 16) & 0xFF, (Argb >> 8) & 0xFF,
+			Argb & 0xFF, (Argb >> 24) & 0xFF);
+		ImGui::GetWindowDrawList()->AddText(
+			ImVec2(E->CanvasOx + X, E->CanvasOy + Y), C, Text.c_str());
+		PutBool(true, Range);
+		return true;
+	}
+
 	// ===== 期九新增：输入注入（控件交互闭环）=====
 	// headless 路径没有真实输入事件源，控件（Button/Checkbox/Slider/InputText）
 	// 的 Range 永远只反映初值 —— 谓「调用了、参数对了，但行为无法验证」。
@@ -1385,6 +1488,14 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectMouseFunction);
 	__declspec(dllexport) Q_A::Map ImGuiItemRect(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiItemRectFunction);
+	__declspec(dllexport) Q_A::Map ImGuiDrawLayer(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawLayerFunction);
+	__declspec(dllexport) Q_A::Map ImGuiDrawLine(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawLineFunction);
+	__declspec(dllexport) Q_A::Map ImGuiDrawCircle(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawCircleFunction);
+	__declspec(dllexport) Q_A::Map ImGuiDrawText(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawTextFunction);
 	__declspec(dllexport) Q_A::Map ImGuiInputTextMultiline(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiInputMultilineFunction);
 	__declspec(dllexport) Q_A::Map ImGuiTextColored(
