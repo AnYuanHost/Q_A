@@ -146,6 +146,12 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+20. **对象登记有官方原语，不要手拼 SubEES 页**：`Workshop_Base` 导出
+    `WorkshopObjectLogin`（Domain = `{ctxSI, offset, EES, Ops}`），
+    内部 `WsManager` → `WsISMLogin`，与 `WorkshopObjectLogout` /
+    `WorkshopObjectPut` 构成完整 CRUD。手拼 `LoginSuperIndexSubEES`
+    会把 `EES` 里的**视图**当 in/out 传给它做 `&=`，直接破坏页结构
+    （这就是 ctx=60 从 18 对象塌成 0 的原因）
 19. **不要直接对现有 SubEES 元素调 `LoginSuperIndexSubEES` 做批量补登记**：
     实测在 ctx=60 上批量登录 16 个对象后，`kbase.objects` 从 18 个对象
     塌成 0 个（页结构被写坏）。Login 的 Range 是 in/out 语义、
@@ -252,6 +258,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第七步：实现 SubEES 补登记，触发严重回归后回滚**。按上一行方案 B 在 `else if (AOk)` 里插入补登记循环（遍历 `[Arch, CursorAfter)`、对磁盘上存在的 `<SI>.txt` 调 `LoginSuperIndexSubEES`）。过程中修了两个自己的 bug：① 插入位置在可达性校验**之后**，`pairs=0` 时先走错误分支、补登记永不执行（移到校验之前）；② 起点取了 `min(Arch, ArchReq)`，自动选槽时 `ArchReq=0` 导致从 0 开始扫整个 SI 空间（实测 `range=[0,3866792)`、`logged=0`，改为以 `Arch` 为起点）。修后 `[SUBL] range=[3866792,3866808) logged=16` —— 16 个对象确实登进去了，**但 `kbase.objects{context:60}` 从 18 个对象塌成 0 个**，SubEES 页被写坏。 | **已全部回滚**：`git checkout HEAD -- ServiceDaemon.cpp` 恢复代码、`git checkout HEAD -- KRS/Monitor_KRS/merged.txt` 恢复数据、重编译部署后验证`kbase.objects{context:60}` 回到 **18 个对象 / maxSI=3866646**，数据未损坏。三处保留的修复仍在（`*G_KbEnvP` 域、context 反查 entry、扩尾 `extend ok=1`） | **回归原因（待查）**：直接对现有 SubEES 元素调 `LoginSuperIndexSubEES(LD, SubEleA)` 把 Range 当 in/out 传入，可能破坏了页结构——Login 的 Range 语义、`Domain[1]` 引用槽的期望值、以及并发/重入都没验证。下次要做的：先在**独立库**（如 ctx=62 界面渲染库）上试，并在调用前后各打印 `SEES_SI_End` / 页数组长度做前后对比，确认单次 Login 不破坏原有页；而不是直接在 ctx=60 上批量为 16 个对象登记 |
+
+
+| 2026-11-19 | 归档通道 | **第八步：找到规范登记路径，未再动代码**（按铁律 19 先只做调研）。关键发现：`Workshop_Base` 已导出专用原语 **`WorkshopObjectLogin`**（`Workshop.cpp:824`），Domain = `{ctxSI, offset, EES, Ops}`，内部走 `WsManager` → `WsISMLogin`（`Workshop.cpp:216`），是**官方登记对象进索引**的路径，比手拼 `LoginSuperIndexSubEES` 安全得多。对照 `WorkshopObjectLogout` / `WorkshopObjectPut` 同族接口可见这是一套完整 CRUD。另查明 Bootstrap 归档用的是 `RewriteRangeObject`（`BootstrapKRSArchive.cpp:178`）更新 SIID(+3) 与第一存储页(+1) 的 EndSI —— 与 SubEES 页是两套机制。 | 调研完成，代码未改（避免第三次回归）。三处已验证的修复保持不变，库数据完好（ctx=60 为 18 对象 / maxSI=3866646） | **下次实现（明确）**：把上一版手拼的 `LoginSuperIndexSubEES` 换成 `SvcUMSCall("WorkshopObjectLogin", {ctxSI, offset, EES, Ops})`，其中 `Ops` 的构造需参照 `WsReadManager` 对 Ops 的读法。仍按铁律 19：先在 **ctx=62 界面渲染库**用**单个** SI 试，前后对比 `kbase.objects` 的枚举数量（18 → 19 即成功），再考虑批量 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
