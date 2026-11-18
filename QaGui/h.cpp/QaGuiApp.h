@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <set>
 #include <algorithm>
 
 #include "QaGuiSvc.h"
@@ -173,6 +174,10 @@ namespace QaGuiApp {
 		unsigned int GraphSelSi = 0;	// 选中节点（0=无）
 		int GraphDragNode = -1;			// 正在拖拽的节点下标（-1=无）
 		int GraphIters = 0;				// 已迭代轮数（收敛后停止计算）
+		// ghost 名字缓存：逐帧重建后不能每帧重查（单次 ~200ms），
+		// 查过就记住，失败也记住（GhostTried）避免反复重试。
+		std::map<unsigned int, std::string> GhostNames;
+		std::set<unsigned int> GhostTried;
 	};
 
 	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）

@@ -6475,7 +6475,11 @@ namespace {
 				unsigned int Budget = 24;
 				unsigned int Resolved = 0;
 				for (auto& G : Nodes) {
-					if (!G.Ghost || G.Name.size() < 2 || G.Name[0] != '#') continue;
+					if (!G.Ghost) continue;
+					// 先用缓存（逐帧重建后不能每帧重查，单次 200ms）
+					auto Cn = St.GhostNames.find(G.Si);
+					if (Cn != St.GhostNames.end()) { G.Name = Cn->second; continue; }
+					if (St.GhostTried.count(G.Si)) continue;
 					if (Budget == 0) break;
 					Budget--;
 					std::vector<QaGuiSvc::Node> OP;
@@ -6491,7 +6495,12 @@ namespace {
 						if (std::string(F.Kids[0].Stream.c_str()) != "name") continue;
 						if (F.Kids[1].Tag != QaGuiSvc::TagStream) continue;
 						std::string Nm(F.Kids[1].Stream.c_str());
-						if (!Nm.empty()) { G.Name = Nm; Resolved++; }
+						if (!Nm.empty()) {
+							G.Name = Nm;
+							St.GhostNames[G.Si] = Nm;
+							St.GhostTried.insert(G.Si);
+							Resolved++;
+						}
 						break;
 					}
 				}
@@ -11318,7 +11327,15 @@ int main(int argc, char** argv)
 
 
 
-			if (Changed) {
+			// **图谱页必须逐帧重建**。
+			// 原因：画布交互（缩放/平移/点选）与字形按需加载都发生在
+			// 「渲染树」这一步里；而树只在 Changed 时重建，等于交互永远
+			// 只被读一次（首帧），之后鼠标怎么动都没人读——实测滚轮缩放
+			// 与拖动平移完全无效。
+			// 逐帧重建的代价：125 节点约 338 个节点/帧，可接受；
+			// 换来的是真实的交互与字形按需加载。
+			bool GraphLive = (AppState.Page == "kbase" && AppState.KbMode == "graph");
+			if (Changed || GraphLive) {
 
 				Element NewTree;
 
