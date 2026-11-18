@@ -6379,7 +6379,12 @@ namespace {
 			// 画布高度从 520 压到 420：主区只有 740px，画布 520 + 状态行 +
 			// 提示 + 详情表放不下，序偶多于约 7 条就被挤出可视区。
 			// 布局域按比例推导（LH = LW * H/W），所以压高度不会让椭圆变形。
-			const double W = 820.0, H = 420.0;
+			// 画布高度与「详情区」是一组预算：主区只有 740px，
+			// 顶栏 56 + 画布 H + 状态 28 + 提示 44 + 按钮 36 + 详情（分隔 30
+			// + 标题 24 + 滚动区 H2）必须装得下。H=300 时详情可留 260，
+			// 正好放得下约 10 行；H 取 420 时详情只剩 142，滚动区底部
+			// 会被窗口下沿截掉（实测滚动区被裁到看不见）。
+			const double W = 820.0, H = 300.0;
 			const double Cx = W * 0.5, Cy = H * 0.5;
 
 			// 换库或首次进入 → 重置布局状态
@@ -6425,7 +6430,7 @@ namespace {
 			// 等比映射后椭圆被压扁：纵向先撑满、横向留白，
 			// 节点于是堆在上下两条弧上（实测 edge=38.4%）。
 			const double LW = 980.0;
-			const double LH = LW * (420.0 / 820.0);
+			const double LH = LW * (300.0 / 820.0);
 			const double LCx = LW * 0.5, LCy = LH * 0.5;
 
 			const int MaxIters = 300;
@@ -7217,6 +7222,18 @@ namespace {
 						"质性序偶 " + std::to_string(St.SelPairs.size()) + " 条");
 					AppendChildNode(Main(), Hd);
 
+					// 条目列表放进**独立滚动区**：序偶条数不固定（实测 1~10 条，
+					// 其他库可能更多）。若直接铺在主区里，条目一多就会把画布与
+					// 状态行挤走，或被主区底部裁掉。给定高度 + 自身滚动后，
+					// 无论多少条都在这个框内翻，页面其余部分位置稳定。
+					Element Scr;
+					MakeContainer(Scr, K::ScrollRegion, "kb.gsel.scroll", "");
+					AddNodeAttr(Scr, "w", "780");
+					// 高度：约 10 行（每行 26px 含间距）。序偶更多时本区自己滚动，
+					// 不会把画布与状态行挤走。实测当前数据最多 10 条，
+					// 260px 刚好装下（maxY=0）；条目更多时 maxY>0 即可滚。
+					AddNodeAttr(Scr, "h", "260");
+
 					// **逐条渲染，不用 Table 容器**。
 					// Table 有固定 Outer 高度且不能开 ScrollY（开 ScrollY 会让
 					// BeginTable 第二帧返回 false，整页塌掉，这是踩过的坑；
@@ -7252,17 +7269,19 @@ namespace {
 						Element Ln2;
 						MakeContainer(Ln2, K::TextWrapped,
 							"kb.gsel.p" + std::to_string(I), Line);
-						AppendChildNode(Main(), Ln2);
+						AppendChildNode(Scr, Ln2);
 					}
+					AppendChildNode(Main(), Scr);
 				}
 			}
 
 			if (Dense) {
 				Element Tl;
 				MakeContainer(Tl, K::Text, "kb.graph.dense",
-					"（节点较多，仅标注前 40 个；选中项始终标注）");
+					"（节点较多时不标注；缩放或平移后可见节点少于 30 个才显示标签）");
 				AppendChildNode(Main(), Tl);
 			}
+
 			return true;
 		}
 
