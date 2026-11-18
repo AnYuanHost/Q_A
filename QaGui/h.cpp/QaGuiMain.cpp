@@ -1,0 +1,368 @@
+﻿// QaGui —— 图形界面宿主程序（动态加载版）
+//
+// 职责：把「界面框架库 + 界面渲染库」跑成**真窗口**。
+//
+// 为什么用 LoadLibrary 而不是静态链接：
+//   ImGuiCore / UiFrame / UiRender 在 x64 下都是 DLL（或需独立链接单元的库）。
+//   静态链接会在 LNK2001 上炸一片，而且要把它们的全部静态库依赖都拖进来。
+//   动态加载让本程序只依赖一个东西：**符号名**——这正好是平台既有的
+//   「按名调原语」契约（daemon 走 UMS，这里走 GetProcAddress）。
+//
+// 与 ServiceDaemon 的分工：
+//   daemon 走文件交换协议（前端网页用），无窗口；
+//   QaGui 进程内直调两个界面库，开真 Win32/DX11 窗口。
+// 分开的原因：daemon 是后台服务，开窗口会绑死消息循环，且 headless 环境
+// （打包验证、CI）不能起窗口。
+
+#include"E_S_M/h.cpp/All_E_S_M.h"
+
+#include<Windows.h>
+#include<cstdio>
+#include<cstring>
+#include<string>
+#include<vector>
+
+using namespace Q_A;
+
+// 注入桥必须在全局作用域声明（extern "C" 不能出现在函数内）
+extern "C" int GuiUmsBridge(const char* Name, void* Dom, void* Out);
+
+namespace {
+
+	// ===== 原语解析表 =====
+	// 每条：Map 名 → 所在 DLL → 解析后的 Map 指针
+	struct Resolved {
+		std::string Name;
+		Map* M = nullptr;
+	};
+	std::vector<Resolved>& Table()
+	{
+		static std::vector<Resolved> T;
+		return T;
+	}
+
+	HMODULE LoadFromExeDir(const char* DllName)
+	{
+		char ExePath[MAX_PATH];
+		if (!GetModuleFileNameA(nullptr, ExePath, MAX_PATH)) return nullptr;
+		std::string Dir(ExePath);
+		size_t Pos = Dir.find_last_of("\\/");
+		if (Pos != std::string::npos) Dir.resize(Pos);
+
+		// 依次尝试：exe 同目录、x64\Debug、x64\Release
+		// exe 在 x64\Release 时，插件 DLL 在 x64\Debug —— 相对路径是 ..\Debug\。
+		const char* Sub[] = { "", "..\\Debug\\", "..\\Release\\", "..\\..\\x64\\Debug\\" };
+		for (const char* S : Sub) {
+			std::string P = Dir + "\\" + S + DllName;
+			HMODULE M = LoadLibraryA(P.c_str());
+			if (M != nullptr) return M;
+		}
+		// 最后试裸名（依赖 PATH）
+		return LoadLibraryA(DllName);
+	}
+
+	// 从某 DLL 里按名取 Map 指针。导出名必须是**裸名**（无 C++ 修饰）。
+	bool ResolveOne(HMODULE M, const char* Name)
+	{
+		if (M == nullptr) return false;
+		void* P = (void*)GetProcAddress(M, Name);
+		if (P == nullptr) return false;
+		Resolved R;
+		R.Name = Name;
+		R.M = (Map*)P;
+		Table().push_back(R);
+		return true;
+	}
+
+	unsigned int ResolveAll()
+	{
+		static const char* ImGuiNames[] = {
+			"ImGuiInit", "ImGuiDestroy", "ImGuiIsValid", "ImGuiNewFrame", "ImGuiRender",
+			"ImGuiBegin", "ImGuiEnd", "ImGuiSetNextSize", "ImGuiText", "ImGuiTextFmt",
+			"ImGuiButton", "ImGuiInputText", "ImGuiCheckbox", "ImGuiSliderInt",
+			"ImGuiSliderFloat", "ImGuiSeparator", "ImGuiSameLine", "ImGuiIndent",
+			"ImGuiTree", "ImGuiTreePop", "ImGuiFrameStats",
+		};
+		static const char* UiFrameNames[] = {
+			"UiFrameVersion", "UiFrameIde", "UiFrameFromSpec", "UiFrameValidate",
+			"UiFrameFlatten", "UiFrameFind", "UiFrameInspire",
+		};
+		static const char* UiRenderNames[] = {
+			"UiRenderVersion", "UiRenderTree", "UiRenderStatus",
+			"UiRenderCommands", "UiRenderClearCmds",
+		};
+		unsigned int N = 0;
+		HMODULE MC = LoadFromExeDir("ImGuiCore_Base.dll");
+		HMODULE MF = LoadFromExeDir("UiFrame_Base.dll");
+		HMODULE MR = LoadFromExeDir("UiRender_Base.dll");
+		fprintf(stderr, "[GUI] dll: imgui=%p frame=%p render=%p%c",
+			(void*)MC, (void*)MF, (void*)MR, 10);
+		for (const char* S : ImGuiNames) if (ResolveOne(MC, S)) N++;
+		for (const char* S : UiFrameNames) if (ResolveOne(MF, S)) N++;
+		for (const char* S : UiRenderNames) if (ResolveOne(MR, S)) N++;
+		// 渲染库的注入点
+		if (MR != nullptr) {
+			typedef void (*SetFn)(void*);
+			SetFn F = (SetFn)GetProcAddress(MR, "QaUiRenderSetUms");
+			if (F != nullptr) {
+				F((void*)&GuiUmsBridge);
+				fprintf(stderr, "[GUI] ums injected%c", 10);
+			}
+		}
+		fflush(stderr);
+		return N;
+	}
+
+	Map* Find(const char* Name)
+	{
+		for (auto& R : Table()) {
+			if (R.Name == Name) return R.M;
+		}
+		return nullptr;
+	}
+
+	bool CallUi(const char* Name, Element& Dom, Element& Out)
+	{
+		Map* M = Find(Name);
+		if (M == nullptr || M->MapActive == nullptr) return false;
+		try { return M->MapActive(Dom, Out); }
+		catch (...) { return false; }
+	}
+
+	extern "C" int GuiUmsBridge(const char* Name, void* Dom, void* Out)
+	{
+		if (Name == nullptr || Dom == nullptr || Out == nullptr) return 0;
+		return CallUi(Name, *(Element*)Dom, *(Element*)Out) ? 1 : 0;
+	}
+
+	void PutStr(const std::string& S, Element& Out)
+	{
+		unsigned int Len = (unsigned int)S.size() + 1;
+		Element T;
+		NewUIntElementFunction(EmptyElement, T);
+		GetUIntElement(T) = Len;
+		ResizeElementFunction(T, Out);
+		ReleaseElementFunction(EmptyElement, T);
+		memcpy_s(Out.KeySpace, Out.Size, S.c_str(), Len);
+	}
+
+	void Domain1(unsigned int Handle, Element& Out)
+	{
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 1;
+		UIntNewElementOrderFunction(U, Out);
+		ReleaseElementFunction(EmptyElement, U);
+		Element H;
+		NewUIntElementFunction(EmptyElement, H);
+		GetUIntElement(H) = Handle;
+		GetEleOrder(Out, 0) &= H;
+	}
+
+	// ImGuiInit 域：{width, height, title, windowFlag}
+	unsigned int InitGui(unsigned int W, unsigned int H, const char* Title)
+	{
+		Element D, R, U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 4;
+		UIntNewElementOrderFunction(U, D);
+		ReleaseElementFunction(EmptyElement, U);
+		auto PU = [&](unsigned int Idx, unsigned int V) {
+			Element N;
+			NewUIntElementFunction(EmptyElement, N);
+			GetUIntElement(N) = V;
+			GetEleOrder(D, Idx) &= N;
+		};
+		PU(0, W);
+		PU(1, H);
+		PutStr(Title, GetEleOrder(D, 2));
+		PU(3, 1);	// 启用真窗口（失败时 ImGuiCore 自动回退 headless）
+		ZeroElementFunction(EmptyElement, R);
+		CallUi("ImGuiInit", D, R);
+		unsigned int Ctx = 0;
+		if (R.KeySpace != nullptr && R.Size == sizeof(unsigned int))
+			Ctx = GetUIntElement(R);
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+		ReleaseElementFunction(EmptyElement, D);
+		return Ctx;
+	}
+}
+
+int main(int argc, char** argv)
+{
+	{
+		char ExePath[MAX_PATH];
+		if (GetModuleFileNameA(nullptr, ExePath, MAX_PATH)) {
+			std::string Dir(ExePath);
+			size_t Pos = Dir.find_last_of("\\/");
+			if (Pos != std::string::npos) {
+				Dir.resize(Pos);
+				SetCurrentDirectoryA(Dir.c_str());
+			}
+		}
+	}
+
+	bool Headless = false;
+	std::string SpecFile;
+	for (int I = 1; I < argc; I++) {
+		std::string A(argv[I]);
+		if (A == "--headless") Headless = true;
+		if (A == "--spec" && I + 1 < argc) SpecFile = argv[++I];
+	}
+
+	printf("QaGui: 界面宿主启动%s\n", Headless ? "（headless）" : "");
+	fflush(stdout);
+
+	// 解析全部原语。少一条就说明 DLL 缺失或导出名被修饰。
+	unsigned int Resolved = ResolveAll();
+	printf("QaGui: resolved %u primitives\n", Resolved);
+	fflush(stdout);
+	if (Find("ImGuiInit") == nullptr || Find("UiFrameIde") == nullptr ||
+		Find("UiRenderTree") == nullptr) {
+		printf("QaGui: 缺少必要原语（检查 DLL 是否在 exe 同目录 / x64\\Debug）\n");
+		fflush(stdout);
+		return 1;
+	}
+
+	unsigned int Ctx = InitGui(1280, 800, "Q_A 图形界面");
+	printf("QaGui: imgui ctx=%u\n", Ctx);
+	fflush(stdout);
+	if (Ctx == 0) return 1;
+
+	// 建界面树：有 --spec 就从 DSL 文件构造，否则用内置 IDE 框架
+	Element Tree;
+	ZeroElementFunction(EmptyElement, Tree);
+	{
+		Element R, D;
+		ZeroElementFunction(EmptyElement, R);
+		ZeroElementFunction(EmptyElement, D);
+		bool Ok = false;
+		if (!SpecFile.empty()) {
+			FILE* F = nullptr;
+			fopen_s(&F, SpecFile.c_str(), "rb");
+			if (F != nullptr) {
+				std::string Text;
+				char Buf[4096];
+				size_t N;
+				while ((N = fread(Buf, 1, sizeof(Buf), F)) > 0) Text.append(Buf, N);
+				fclose(F);
+				Element SD, U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 1;
+				UIntNewElementOrderFunction(U, SD);
+				ReleaseElementFunction(EmptyElement, U);
+				PutStr(Text, GetEleOrder(SD, 0));
+				CallUi("UiFrameFromSpec", SD, R);
+				Ok = (R.KeySpace != nullptr);
+				ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
+				ReleaseElementFunction(EmptyElement, SD);
+			}
+		}
+		else {
+			CallUi("UiFrameIde", D, R);
+			Ok = (R.KeySpace != nullptr);
+		}
+		printf("QaGui: tree %s\n", Ok ? "built" : "FAILED");
+		fflush(stdout);
+		Tree |= R;
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		ReleaseElementFunction(EmptyElement, D);
+	}
+	if (Tree.KeySpace == nullptr) {
+		Element D2, R2;
+		ZeroElementFunction(EmptyElement, D2);
+		ZeroElementFunction(EmptyElement, R2);
+		CallUi("ImGuiDestroy", D2, R2);
+		if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
+		ReleaseElementFunction(EmptyElement, D2);
+		return 1;
+	}
+
+	// 主循环：NewFrame → 渲染树 → Render
+	// headless 跑固定帧数（供 CI/打包验证）；否则由后端窗口决定何时退出。
+	const unsigned int Frames = Headless ? 5u : 0u;
+	unsigned int N = 0;
+	for (;;) {
+		{
+			Element D, R;
+			Domain1(Ctx, D);
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallUi("ImGuiNewFrame", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ReleaseElementFunction(EmptyElement, D);
+			if (!Alive) break;	// 窗口关闭 / headless 帧尽
+		}
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 2;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Ctx;
+				GetEleOrder(D, 0) &= H;
+			}
+			GetEleOrder(D, 1) |= Tree;
+			ZeroElementFunction(EmptyElement, R);
+			CallUi("UiRenderTree", D, R);
+			unsigned int Drawn = 0, Skipped = 0;
+			if (R.KeySpace != nullptr && GetEleOrderSize(R) >= 2) {
+				Element& A = GetEleOrder(R, 0);
+				if (A.KeySpace && A.Size >= 4) Drawn = GetUIntElement(A);
+				Element& B = GetEleOrder(R, 1);
+				if (B.KeySpace && B.Size >= 4) Skipped = GetUIntElement(B);
+			}
+			if (Headless || N == 0) {
+				printf("QaGui: frame %u drawn=%u skipped=%u\n", N, Drawn, Skipped);
+				fflush(stdout);
+			}
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ReleaseElementFunction(EmptyElement, D);
+		}
+		{
+			Element D, R;
+			Domain1(Ctx, D);
+			ZeroElementFunction(EmptyElement, R);
+			CallUi("ImGuiRender", D, R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ReleaseElementFunction(EmptyElement, D);
+		}
+		N++;
+		if (Headless && N >= Frames) break;
+	}
+
+	// 命令队列：GUI 侧的业务派发点（按钮点击的 cmd 在此取出）
+	{
+		Element D, R;
+		ZeroElementFunction(EmptyElement, D);
+		ZeroElementFunction(EmptyElement, R);
+		CallUi("UiRenderCommands", D, R);
+		unsigned int CN = GetEleOrderSize(R);
+		printf("QaGui: frames=%u cmds=%u\n", N, CN);
+		for (unsigned int I = 0; I < CN && I < 20; I++) {
+			Element& E = GetEleOrder(R, I);
+			if (E.KeySpace != nullptr && E.Size > 0)
+				printf("  cmd: %.*s\n", (int)(E.Size - 1), E.KeySpace);
+		}
+		fflush(stdout);
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		ReleaseElementFunction(EmptyElement, D);
+	}
+
+	{
+		Element D, R;
+		ZeroElementFunction(EmptyElement, D);
+		ZeroElementFunction(EmptyElement, R);
+		CallUi("ImGuiDestroy", D, R);
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		ReleaseElementFunction(EmptyElement, D);
+	}
+	ReleaseElementFunction(EmptyElement, Tree);
+	return 0;
+}
