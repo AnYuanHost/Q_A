@@ -202,10 +202,10 @@ namespace {
 		return Out;
 	}
 
-	// 用「状态行 + 表格」构造一棵面板子树。
+	// 用「状态行 + 表格」构造一个数据页（TabItem 子树）。
 	// 状态行放在表格之前而不是标题栏：表格坏了的时候状态行还在，
 	// 才能看出是数据问题还是渲染问题。
-	bool BuildDataPanel(const std::string& Id, const std::string& Title,
+	bool BuildDataPage(const std::string& Id, const std::string& Title,
 		const DataOutcome& D, Element& Out)
 	{
 		Element Panel, Status;
@@ -276,6 +276,9 @@ namespace {
 		};
 
 		NewN(Panel);
+		// TabItem(25)：一页 = 一个标签。用 Panel 会让多 op 时各窗口互相盖住，
+		// 用 Tabs 才能在一个窗口里切页——这才是前端「多面板」的等价物。
+		SetK(Panel, 25);
 		SetS(Panel, 1, Id);
 		SetS(Panel, 2, Title);
 
@@ -365,6 +368,77 @@ namespace {
 		ReleaseElementFunction(EmptyElement, NU);
 		// 逐项 &= 移交所有权：用 |= 只是视图，局部 Next 出作用域会
 		// delete[] 掉同一块缓冲 → 悬垂（本仓库反复踩到的坑）。
+		for (unsigned int I = 0; I < N; I++) GetEleOrder(Next, I) &= GetEleOrder(Ch, I);
+		GetEleOrder(Next, N) &= Child;
+		ReleaseElementFunction(EmptyElement, Ch);
+		Ch &= Next;
+	}
+
+	// ===== 节点构造小工具 =====
+	// 与 UiFrame 的 6 固定槽（Kind/Id/Title/Attrs/Children/Flags）一致。
+	// 这里不 include UiFrame 的头，是因为该头带 E_S_M 全套依赖；
+	// 槽位编号是跨库契约的一部分，重复声明比拉一整个依赖树更省。
+	void MakeContainer(Element& Out, unsigned int Kind, const std::string& Id,
+		const std::string& Title)
+	{
+		ZeroElementFunction(EmptyElement, Out);
+		Element U, K, F, C;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 6;
+		UIntNewElementOrderFunction(U, Out);
+		ReleaseElementFunction(EmptyElement, U);
+		{
+			Element Z;
+			NewUIntElementFunction(EmptyElement, Z);
+			GetUIntElement(Z) = 0;
+			UIntNewElementOrderFunction(Z, GetEleOrder(Out, 3));
+			UIntNewElementOrderFunction(Z, GetEleOrder(Out, 4));
+			ReleaseElementFunction(EmptyElement, Z);
+		}
+		NewUIntElementFunction(EmptyElement, K);
+		GetUIntElement(K) = Kind;
+		GetEleOrder(Out, 0) &= K;
+		NewUIntElementFunction(EmptyElement, F);
+		GetUIntElement(F) = 1;
+		GetEleOrder(Out, 5) &= F;
+		auto SetS = [](Element& N, int Slot, const std::string& S) {
+			Element& T = GetEleOrder(N, Slot);
+			ZeroElementFunction(EmptyElement, T);
+			Element L;
+			NewUIntElementFunction(EmptyElement, L);
+			GetUIntElement(L) = (unsigned int)S.size() + 1;
+			ResizeElementFunction(L, T);
+			ReleaseElementFunction(EmptyElement, L);
+			memcpy_s(T.KeySpace, T.Size, S.c_str(), S.size() + 1);
+		};
+		SetS(Out, 1, Id);
+		SetS(Out, 2, Title.empty() ? Id : Title);
+	}
+
+	void SetNodeKindOf(Element& N, unsigned int Kind)
+	{
+		Element& T = GetEleOrder(N, 0);
+		ZeroElementFunction(EmptyElement, T);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = Kind;
+		T &= U;
+	}
+
+	// 追加子节点（接管所有权）。
+	// 必须逐项 &=：用 |= 只是视图，局部 Next 出作用域会 delete[] 掉
+	// 同一块缓冲 → 悬垂（本仓库反复踩到的坑）。
+	void AppendChildNode(Element& Parent, Element& Child)
+	{
+		if (Parent.KeySpace == nullptr || Child.KeySpace == nullptr) return;
+		Element& Ch = GetEleOrder(Parent, 4);
+		unsigned int N = (Ch.KeySpace && Ch.Size % sizeof(Element) == 0)
+			? GetEleOrderSize(Ch) : 0;
+		Element Next, NU;
+		NewUIntElementFunction(EmptyElement, NU);
+		GetUIntElement(NU) = N + 1;
+		UIntNewElementOrderFunction(NU, Next);
+		ReleaseElementFunction(EmptyElement, NU);
 		for (unsigned int I = 0; I < N; I++) GetEleOrder(Next, I) &= GetEleOrder(Ch, I);
 		GetEleOrder(Next, N) &= Child;
 		ReleaseElementFunction(EmptyElement, Ch);
@@ -497,28 +571,40 @@ int main(int argc, char** argv)
 		std::vector<std::string> Ops = OpList;
 		if (Ops.empty()) Ops.push_back("kbase.list");
 
-		// 多个 op 各画一个面板，依次挂在同一个 Root 下。
+		// 多个 op 各画一个标签页，统一装进一个 Tabs 栏。
 		// 只留最后一个会让 --op A --op B 看起来像「A 没执行」——这不是省事，
 		// 是把「哪个 op 没数据」这个信息丢掉。
+		// 单 op 也走 Tabs：这样界面结构恒定为「一个窗口 + 一栏标签」，
+		// 多 op 时不需要换布局，切换 op 的数目不会改变视觉层次。
 		Element RootOut;
 		ZeroElementFunction(EmptyElement, RootOut);
 		MakeEmptyRoot(RootOut, "datapanel");
 
-		unsigned int Panels = 0;
+		Element Tabs;
+		ZeroElementFunction(EmptyElement, Tabs);
+		MakeContainer(Tabs, 21 /*Tabs*/, "tabs", "数据");
+
+		// 先把所有页挂进 Tabs，最后才把 Tabs 挂进 Root。
+		// 顺序反了会全丢：AppendToRoot 是「移动」语义（Ch &= Next 后
+		// Tabs 自身变空），移走之后再往 Tabs 里加页什么也加不进去。
+		unsigned int Pages = 0;
 		for (const auto& Op : Ops) {
 			DataOutcome Dt = FetchTable(Op, ExchangeDir);
 			printf("QaGui: %s\n", Dt.Message.c_str());
 			fflush(stdout);
 
-			Element P;
-			ZeroElementFunction(EmptyElement, P);
-			BuildDataPanel("panel." + Op, Op, Dt, P);
-			if (P.KeySpace != nullptr) {
-				AppendToRoot(RootOut, P);
-				Panels++;
+			Element Page;
+			ZeroElementFunction(EmptyElement, Page);
+			BuildDataPage(Op, Op, Dt, Page);
+			if (Page.KeySpace != nullptr) {
+				AppendChildNode(Tabs, Page);
+				Pages++;
 			}
 		}
-		if (Panels > 0) {
+		if (Pages > 0) AppendToRoot(RootOut, Tabs);
+		else if (Tabs.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Tabs);
+		// 没有一页建成时不换成空 Tabs——留着 IDE 骨架比给个空壳更有信息
+		if (Pages > 0) {
 			ReleaseElementFunction(EmptyElement, Tree);
 			Tree &= RootOut;
 		}
