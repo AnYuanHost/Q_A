@@ -5477,6 +5477,53 @@ namespace {
 
 
 
+		// ===== 知识库列表（并入侧边栏）=====
+		// 用户要求：知识库不再在页面内容里另开一块，而是显示在侧边栏、
+		// 后续各页的内容统一显示在侧栏右侧。
+		// 这样侧栏成为唯一导航区，切换库与切换页面在同一处，视线不用来回跳。
+		if (!St.KbIndex.empty()) {
+			Element KbSep;
+			MakeContainer(KbSep, K::Dummy, "side.kbgap", "");
+			AddNodeAttr(KbSep, "w", "0");
+			AddNodeAttr(KbSep, "h", "14");
+			AppendChildNode(Side, KbSep);
+
+			Element KbLine;
+			MakeContainer(KbLine, K::Separator, "side.kbsep", "");
+			AppendChildNode(Side, KbLine);
+
+			Element KbHead;
+			MakeContainer(KbHead, K::Text, "side.kbhead",
+				"知识库 (" + std::to_string(St.KbIndex.size()) + ")");
+			AddNodeAttr(KbHead, "accent", "1");
+			AppendChildNode(Side, KbHead);
+
+			// 上限 40：侧栏空间有限，超出时写明还剩多少，不静默截断。
+			unsigned int Shown = 0;
+			for (const auto& KV : St.KbIndex) {
+				if (Shown >= 40) break;
+				char Cmd[64];
+				snprintf(Cmd, 64, "kb.sel:%u", KV.second);
+				Element It;
+				MakeContainer(It, K::Selectable,
+					std::string("side.kb.") + std::to_string(KV.second),
+					KV.first);
+				AddNodeAttr(It, "cmd", Cmd);
+				AddNodeAttr(It, "active", (KV.second == St.KbCtx) ? "1" : "0");
+				AppendChildNode(Side, It);
+				Shown++;
+			}
+			if (St.KbIndex.size() > Shown) {
+				Element Tr;
+				MakeContainer(Tr, K::Text, "side.kbtrunc",
+					"…还有 " + std::to_string(St.KbIndex.size() - Shown) + " 个");
+				AppendChildNode(Side, Tr);
+			}
+		}
+
+
+
+
 		Element G2;
 
 		MakeContainer(G2, K::Dummy, "side.gap2", "");
@@ -6093,49 +6140,9 @@ namespace {
 
 
 
-		// ---------- 左：已加载知识库列表 ----------
-		// 对齐前端 .kb-layout 的 kb-side。same=1 让它与右侧内容并排，
-		// 否则会掉到下一行变成「上下两段」。
-		{
-			Element SideBox;
-			MakeContainer(SideBox, K::ScrollRegion, "kb.side", "");
-			AddNodeAttr(SideBox, "w", "220");
-			AddNodeAttr(SideBox, "h", "520");
-			AddNodeAttr(SideBox, "same", "1");
+		// 页内不再单列知识库侧栏：它已并入应用侧边栏（BuildSidebar），
+		// 所有页面共用同一处导航。这里只保留「当前库 + 视图切换 + 内容」。
 
-			Element SideHead;
-			MakeContainer(SideHead, K::Text, "kb.side.head", "已加载知识库");
-			AddNodeAttr(SideHead, "accent", "1");
-			AppendChildNode(SideBox, SideHead);
-
-			Element SideSep;
-			MakeContainer(SideSep, K::Separator, "kb.side.sep", "");
-			AppendChildNode(SideBox, SideSep);
-
-			// 把库全列出来：只显示当前库会让「怎么切到别的库」无从下手。
-			// 上限 80，超出时明确写还剩多少，不静默少画。
-			unsigned int Shown = 0;
-			for (const auto& KV : St.KbIndex) {
-				if (Shown >= 80) break;
-				char Cmd[64];
-				snprintf(Cmd, 64, "kb.sel:%u", KV.second);
-				Element It;
-				MakeContainer(It, K::Selectable,
-					std::string("kb.item.") + std::to_string(KV.second),
-					KV.first + "  (" + std::to_string(KV.second) + ")");
-				AddNodeAttr(It, "cmd", Cmd);
-				AddNodeAttr(It, "active", (KV.second == St.KbCtx) ? "1" : "0");
-				AppendChildNode(SideBox, It);
-				Shown++;
-			}
-			if (St.KbIndex.size() > Shown) {
-				Element Tr;
-				MakeContainer(Tr, K::Text, "kb.side.trunc",
-					"…还有 " + std::to_string(St.KbIndex.size() - Shown) + " 个未显示");
-				AppendChildNode(SideBox, Tr);
-			}
-			AppendChildNode(Main(), SideBox);
-		}
 
 
 		// 标题行：库名 + 视图切换（表格/图谱）
@@ -6701,44 +6708,31 @@ namespace {
 		AddNodeAttr(H, "accent", "1");
 		AppendChildNode(Main(), H);
 
-		// ws.sol.list 必须带 context，且**不同 context 数据量差别很大**：
-		// 实测 context=2（内核语境）没有归档方案，3/5 有。
-		// 落在空语境上会让整页看着「功能没做」，所以依次试几个候选，
-		// 第一个有数据的就是默认视图——并把「实际用的是哪个」写出来，
-		// 否则用户不知道自己看的是谁的方案。
-		std::vector<unsigned int> Cand;
-		if (St.KbCtx != 0) Cand.push_back(St.KbCtx);
-		if (D.SysCtx != 0) Cand.push_back(D.SysCtx);
-		// 再补几个常见段：Bootstrap(3) / Constant(4) / Service(5) / Context(6)
-		// 只再试 3/5 两个（实测有归档方案的语境），不要一口气试 6 个：
-		// 每个都是一次文件往返，daemon 稍慢时首帧就会拖几秒。
-		for (unsigned int C : { 3u, 5u }) Cand.push_back(C);
+		// 严格跟随当前选中的知识库（用户要求）。
+		// 早先会自动挑一个「有归档方案的语境」（3/5），那样看到的不是自己选的库，
+		// 容易误判。现在只用 St.KbCtx；它为空时退回系统语境，仅作兜底。
+		unsigned int Ctx = (St.KbCtx != 0) ? St.KbCtx : D.SysCtx;
+		std::vector<QaGuiSvc::Node> SolParams;
+		SolParams.push_back(QaGuiSvc::MkOrder({
+			QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(Ctx) }));
+		DataOutcome Dt = FetchTable("ws.sol.list", ExchangeDir, SolParams);
+		printf("QaGui: ws.sol.list(ctx=%u) ok=%d %s\n",
+			Ctx, (int)Dt.Ok, Dt.Message.c_str());
+		fflush(stdout);
 
-		DataOutcome Dt;
-		unsigned int Ctx = 0;
-		{
-			std::vector<unsigned int> Tried;
-			for (unsigned int C : Cand) {
-				bool Dup = false;
-				for (unsigned int T : Tried) if (T == C) { Dup = true; break; }
-				if (Dup) continue;
-				Tried.push_back(C);
-				std::vector<QaGuiSvc::Node> P;
-				P.push_back(QaGuiSvc::MkOrder({
-					QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(C) }));
-				DataOutcome T = FetchTable("ws.sol.list", ExchangeDir, P);
-				printf("QaGui: ws.sol.list(ctx=%u) ok=%d %s\n", C, (int)T.Ok, T.Message.c_str());
-				fflush(stdout);
-				if (T.Ok) { Dt = T; Ctx = C; break; }
-				Dt = T;   // 留住最后一次的失败信息用于显示
-			}
+		// 当前库名（让用户确认看的是哪个库的方案）
+		std::string SolKbName;
+		for (const auto& KV : St.KbIndex) {
+			if (KV.second == Ctx) { SolKbName = KV.first; break; }
 		}
 
 		Element CtxInfo;
 		MakeContainer(CtxInfo, K::Text, "sol.ctx",
-			"语境 context=" + std::to_string(Ctx) +
-			(Ctx == St.KbCtx ? "（当前知识库）" : "（该语境有归档方案）"));
+			"当前知识库：" + (SolKbName.empty() ? std::string("—") : SolKbName) +
+			"（context=" + std::to_string(Ctx) + "）");
+		AddNodeAttr(CtxInfo, "accent", "1");
 		AppendChildNode(Main(), CtxInfo);
+
 
 		Element G0;
 		MakeContainer(G0, K::Dummy, "sol.g0", "");
@@ -10644,6 +10638,8 @@ int main(int argc, char** argv)
 
 
 				printf("QaGui: frame %u drawn=%u skipped=%u\n", N, Drawn, Skipped);
+
+
 
 
 

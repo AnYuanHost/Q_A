@@ -1386,25 +1386,24 @@ namespace Q_A {
 			}
 
 			case UiKindLocal::ScrollRegion: {
-				double W = 0.0, H = 0.0;
-				{
-					std::string S = Attr(N, "w");
-					if (!S.empty()) W = atof(S.c_str());
-					S = Attr(N, "h");
-					if (!S.empty()) H = atof(S.c_str());
+				double W = 0.0;
+				std::string S = Attr(N, "w");
+				if (!S.empty()) W = atof(S.c_str());
+				// 高度：**必须给确定值**。h=0 在 ImGui 里表示「占满剩余高度」，
+				// 而嵌套子区到第二帧算剩余高度会得到 0，内容超高即被判裁剪
+				// （window->SkipItems），内部表格直接不画 —— 实测整页从
+				// 578 节点塌到 27。缺省时给一个足够大的确定高度。
+				double H = 720.0;
+				S = Attr(N, "h");
+				if (!S.empty()) {
+					H = atof(S.c_str());
+					if (H <= 0.0) H = 720.0;
 				}
 				// 子区 ID 取节点 Id：同窗口里多个子区必须各自唯一，
 				// 否则 ImGui 会把它们当成同一个子窗口（内容画到一起去）。
 				Ok = CallScroll(Handle, W, H, EleStr(GetEleOrder(N, UiNodeSlot::Id)));
-				Container = Ok;
-				// 子区是并排布局的单元：不换行的话第二个子区会掉到下一行，
-				// 「侧栏 + 主区」就变成「上下两行」。
-				// 只给声明了 same=1 的节点走同一行。
-				if (Ok && Attr(N, "same") == "1") Call1("ImGuiSameLine", Handle);
 				// **BeginChild 返回 false 只表示「内容被裁剪」，不是「画不出来」**。
 				// 它仍然开了一个子窗口，必须在收尾时 EndChild。
-				// 早先把它当 Ok 用，返回 false 就整棵子树跳过 →
-				// 侧栏与主区全空，界面只剩一个空窗口。
 				Container = true;
 				Ok = true;
 				break;
@@ -1494,7 +1493,20 @@ namespace Q_A {
 
 				else if (K == UiKindLocal::Tabs) Call1("ImGuiEndTabBar", Handle);
 
-				else if (K == UiKindLocal::ScrollRegion) Call1("ImGuiEndChild", Handle);
+				else if (K == UiKindLocal::ScrollRegion) {
+					Call1("ImGuiEndChild", Handle);
+					// EndChild 之后「上一个项」就是这个子区本身，
+					// 在这里采集矩形才能得到子区的真实屏幕位置——
+					// 用来数值验证「侧栏与主区是否并排」，不必靠肉眼。
+					CaptureRect("ImGuiItemRect", Handle,
+						EleStr(GetEleOrder(N, UiNodeSlot::Id)));
+					// **SameLine 必须发在 EndChild 之后**。
+					// 发在 BeginChild 之后（仍在子区内）时，它作用于子区内部
+					// 的光标，对兄弟节点毫无影响——于是侧栏与主区仍各占一行，
+					// 表现为「主区掉到侧栏下面」而不是并排。
+					// 这正是用户报的「后续界面显示在下面而不是右侧」的根因。
+					if (Attr(N, "same") == "1") Call1("ImGuiSameLine", Handle);
+				}
 
 			}
 
