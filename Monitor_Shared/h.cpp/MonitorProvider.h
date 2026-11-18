@@ -1,4 +1,4 @@
-// MonitorProvider —— daemon 指标采集的跨 DLL 契约。
+﻿// MonitorProvider —— daemon 指标采集的跨 DLL 契约。
 //
 // 为什么需要这张表：监控要读的关键指标（堆活跃指针、bad-free 计数、
 // 请求滞留数、锁孤儿、uptime…）全是 Service_Base.exe 内的静态量。
