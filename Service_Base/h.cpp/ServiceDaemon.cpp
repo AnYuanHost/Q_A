@@ -24,6 +24,7 @@ namespace Q_A {
 
 #include "Monitor_Shared/h.cpp/MonitorProvider.h"
 #include "Monitor_Base/h.cpp/MonitorIntentionalitySuperIndex.h"
+#include "UiFrame_Base/h.cpp/UiFrame.h"
 #include<Windows.h>
 #include<DbgHelp.h>
 #pragma comment(lib, "dbghelp.lib")
@@ -3234,6 +3235,37 @@ extern void SvcSandboxAllotBusyClear();
 		gMonLoopRun = false;
 	}
 
+// ===== 向渲染库注入 UMS 调用器 =====
+	// 渲染库刻意不静态链接 ImGuiCore，只依赖「按名调 ImGui 原语」这一契约。
+	// 注入点必须在这里：DLL 无法自己拿到 SvcUMSCall。
+	// 少了这一步，UiRenderTree 会以 NoContext(12) 提前返回、什么都不画
+	// —— 这正是实测踩到的（render:frames=3 drawn=0 lasterr=12）。
+	extern "C" int SvcUiUmsBridge(const char* Name, void* Dom, void* Out)
+	{
+		if (Name == nullptr || Dom == nullptr || Out == nullptr) return 0;
+		try {
+			bool Ok = SvcUMSCall(Name, *(Element*)Dom, *(Element*)Out);
+			return Ok ? 1 : 0;
+		}
+		catch (...) { return 0; }
+	}
+
+	void UiRenderInject()
+	{
+		HMODULE M = GetModuleHandleA("UiRender_Base.dll");
+		if (M == nullptr) return;
+		typedef void (*SetFn)(void*);
+		SetFn F = (SetFn)GetProcAddress(M, "QaUiRenderSetUms");
+		if (F == nullptr) {
+			fprintf(stderr, "[UIR] QaUiRenderSetUms missing%c", 10);
+			fflush(stderr);
+			return;
+		}
+		F((void*)&SvcUiUmsBridge);
+		fprintf(stderr, "[UIR] ums bridge injected%c", 10);
+		fflush(stderr);
+	}
+
 	int ServiceDaemonMain(bool Sandbox)
 	{
 		_set_abort_behavior(0, ~0u);
@@ -3370,6 +3402,8 @@ extern void SvcSandboxAllotBusyClear();
 				fprintf(stderr, "[ATT] exception%c", 10);
 				fflush(stderr);
 			}
+
+			UiRenderInject();
 
 			// ===== 服务专用引擎装配�?0xFF00 引�?�体�? + 部署 ServiceInspireLoop =====
 			// 成功则起引擎线程�? RecursionMain（脚�?�?�?询�?�求、按 op 过滤认�?�）�?
@@ -4646,6 +4680,280 @@ else if (Op == "mon.scope") {
 					SvcUMSCall("MonitorReset", D4, R4);
 					if (R4.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R4);
 					ReleaseElementFunction(EmptyElement, D4);
+				}
+
+				Element LP;
+				{
+					std::vector<Element*> LogPtrs;
+					for (auto& L : LogItems) LogPtrs.push_back(&L);
+					ArrPkg(LogPtrs, LP);
+				}
+				ObjPkg({ {"log",&LP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, LP);
+				for (auto& L : LogItems) ReleaseElementFunction(EmptyElement, L);
+			}
+else if (Op == "ui.probe") {
+				// 界面两库原语探针（与 zpd.probe 同机制）
+				static const char* UiMaps[] = {
+					"UiFrameVersion", "UiFrameIde", "UiFrameFromSpec",
+					"UiFrameValidate", "UiFrameFlatten", "UiFrameFind", "UiFrameInspire",
+					"UiRenderVersion", "UiRenderTree", "UiRenderStatus",
+					"UiRenderCommands", "UiRenderClearCmds",
+				};
+				std::vector<Element> Store;
+				std::vector<Element*> Items;
+				for (const char* Nm : UiMaps) {
+					Element NameC, U, Pair, Sel;
+					MakeBytesE(Nm, (unsigned int)strlen(Nm) + 1, NameC);
+					MakeUIntE(2, U);
+					UIntNewElementOrderFunction(U, Pair);
+					ReleaseElementFunction(EmptyElement, U);
+					GetEleOrder(Pair, 0) |= NameC;
+					GetEleOrder(Pair, 1) |= UniversalMapSearcherElement;
+					ZeroElementFunction(EmptyElement, Sel);
+					bool Found = false;
+					try {
+						SelectUniversalMapSearcherOrderFunction(Pair, Sel);
+						Found = (Sel.KeySpace != nullptr && Sel.Size == sizeof(Map) &&
+							(*(Map*)Sel.KeySpace).MapActive != nullptr);
+					}
+					catch (...) { Found = false; }
+					ZeroElementFunction(EmptyElement, Sel);
+					ReleaseElementFunction(EmptyElement, Pair);
+					ReleaseElementFunction(EmptyElement, NameC);
+					Element NP, FP;
+					StrPkgN(SvcGbkToUtf8(std::string(Nm)), NP);
+					UIntPkg(Found ? 1u : 0u, FP);
+					Store.push_back(Element());
+					ObjPkg({ {"name",&NP},{"found",&FP} }, Store.back());
+					ReleaseElementFunction(EmptyElement, NP);
+					ReleaseElementFunction(EmptyElement, FP);
+				}
+				for (auto& E : Store) Items.push_back(&E);
+				ArrPkg(Items, PayPkg);
+				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
+			}
+			else if (Op == "ui.selftest") {
+				// 端到端：框架库产出 IDE 树 → 渲染库真调 ImGui 画出 → 取命令。
+				// 这是「框架提供启发节点、渲染库捕获解决」分层的实证。
+				std::vector<Element> LogItems;
+				auto PushLog = [&](const std::string& S) {
+					Element P;
+					StrPkgN(S, P);
+					LogItems.push_back(P);
+				};
+
+				// ImGui 上下文
+				unsigned int Ctx = 0;
+				{
+					Element D, R;
+					ZeroElementFunction(EmptyElement, D);
+					ZeroElementFunction(EmptyElement, R);
+					if (SvcUMSCall("ImGuiInit", D, R) && R.KeySpace != nullptr &&
+						R.Size == sizeof(unsigned int))
+						Ctx = GetUIntElement(R);
+					if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+				PushLog(std::string("imgui:ctx=") + std::to_string(Ctx) +
+					" -> " + (Ctx != 0 ? "ok" : "fail"));
+
+				if (Ctx != 0) {
+					// ① 框架库产出 IDE 树
+					Element Tree;
+					{
+						// 走 UMS 按名调：UiFrameIdeFunction 在插件 DLL 里，
+						// daemon 不能直接链接（会 LNK2001）。
+						Element ID, IR;
+						ZeroElementFunction(EmptyElement, ID);
+						ZeroElementFunction(EmptyElement, IR);
+						SvcUMSCall("UiFrameIde", ID, IR);
+						Tree |= IR;	// 视图交接
+						if (IR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, IR);
+						ReleaseElementFunction(EmptyElement, ID);
+					}
+					PushLog(std::string("frame:ide tree=") +
+						(Tree.KeySpace != nullptr ? "ok" : "fail"));
+
+					// ② 校验
+					{
+						Element D, R, U;
+						MakeUIntE(1, U);
+						UIntNewElementOrderFunction(U, D);
+						ReleaseElementFunction(EmptyElement, U);
+						GetEleOrder(D, 0) |= Tree;
+						ZeroElementFunction(EmptyElement, R);
+						SvcUMSCall("UiFrameValidate", D, R);
+						bool Ok = false;
+						unsigned int Nodes = 0;
+						if (R.KeySpace != nullptr && GetEleOrderSize(R) >= 2) {
+							Element& B = GetEleOrder(R, 0);
+							Ok = (B.KeySpace && B.Size > 0 && GetBoolElement(B));
+							Element& N = GetEleOrder(R, 1);
+							if (N.KeySpace && N.Size >= 4) Nodes = GetUIntElement(N);
+						}
+						PushLog(std::string("validate:ok=") + (Ok ? "1" : "0") +
+							" nodes=" + std::to_string(Nodes) +
+							" -> " + (Ok && Nodes >= 15 ? "ok" : "fail"));
+						ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+						ReleaseElementFunction(EmptyElement, D);
+						if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					}
+
+					// ③ 产出启发键（不投递，由调用方决定）
+					{
+						Element D, R, U;
+						MakeUIntE(1, U);
+						UIntNewElementOrderFunction(U, D);
+						ReleaseElementFunction(EmptyElement, U);
+						GetEleOrder(D, 0) |= Tree;
+						ZeroElementFunction(EmptyElement, R);
+						SvcUMSCall("UiFrameInspire", D, R);
+						unsigned int N = GetEleOrderSize(R);
+						std::string K0;
+						if (N >= 1) {
+							Element& E0 = GetEleOrder(R, 0);
+							if (E0.KeySpace && E0.Size > 0)
+								K0.assign(E0.KeySpace, E0.Size - 1);
+						}
+						PushLog(std::string("inspire:keys=") + std::to_string(N) +
+							" first=" + K0 +
+							" -> " + (N >= 15 && K0.rfind("ui/", 0) == 0 ? "ok" : "fail"));
+						ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+						ReleaseElementFunction(EmptyElement, D);
+						if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					}
+
+					// ④ 渲染 3 帧（真调 ImGui）
+					{
+						unsigned int LastDrawn = 0, LastSkipped = 999, LastCmds = 0;
+						bool AllOk = true;
+						for (int F = 0; F < 3; F++) {
+							Element DR, RR;
+							ZeroElementFunction(EmptyElement, DR);
+							NewUIntElementFunction(EmptyElement, RR);
+							// 帧序：NewFrame → 渲染 → Render
+							{
+								Element FD, FR2, FU;
+								MakeUIntE(1, FU);
+								UIntNewElementOrderFunction(FU, FD);
+								ReleaseElementFunction(EmptyElement, FU);
+								MakeUIntE(Ctx, GetEleOrder(FD, 0));
+								ZeroElementFunction(EmptyElement, FR2);
+								SvcUMSCall("ImGuiNewFrame", FD, FR2);
+								ZeroElementFunction(EmptyElement, GetEleOrder(FD, 0));
+								ReleaseElementFunction(EmptyElement, FD);
+								if (FR2.KeySpace != nullptr)
+									ReleaseElementFunction(EmptyElement, FR2);
+							}
+							{
+								Element D2, U2;
+								MakeUIntE(2, U2);
+								UIntNewElementOrderFunction(U2, D2);
+								ReleaseElementFunction(EmptyElement, U2);
+								MakeUIntE(Ctx, GetEleOrder(D2, 0));
+								GetEleOrder(D2, 1) |= Tree;
+								Element R2;
+								ZeroElementFunction(EmptyElement, R2);
+								SvcUMSCall("UiRenderTree", D2, R2);
+								if (R2.KeySpace != nullptr && GetEleOrderSize(R2) >= 4) {
+									Element& A = GetEleOrder(R2, 0);
+									if (A.KeySpace && A.Size >= 4) LastDrawn = GetUIntElement(A);
+									Element& Bk = GetEleOrder(R2, 1);
+									if (Bk.KeySpace && Bk.Size >= 4) LastSkipped = GetUIntElement(Bk);
+									Element& C = GetEleOrder(R2, 3);
+									if (C.KeySpace && C.Size >= 4) LastCmds = GetUIntElement(C);
+								}
+								else AllOk = false;
+								ZeroElementFunction(EmptyElement, GetEleOrder(D2, 0));
+								ZeroElementFunction(EmptyElement, GetEleOrder(D2, 1));
+								ReleaseElementFunction(EmptyElement, D2);
+								if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
+							}
+							{
+								Element FD, FR2, FU;
+								MakeUIntE(1, FU);
+								UIntNewElementOrderFunction(FU, FD);
+								ReleaseElementFunction(EmptyElement, FU);
+								MakeUIntE(Ctx, GetEleOrder(FD, 0));
+								ZeroElementFunction(EmptyElement, FR2);
+								SvcUMSCall("ImGuiRender", FD, FR2);
+								ZeroElementFunction(EmptyElement, GetEleOrder(FD, 0));
+								ReleaseElementFunction(EmptyElement, FD);
+								if (FR2.KeySpace != nullptr)
+									ReleaseElementFunction(EmptyElement, FR2);
+							}
+						}
+						PushLog(std::string("render:frames=3 drawn=") +
+							std::to_string(LastDrawn) +
+							" skipped=" + std::to_string(LastSkipped) +
+							" cmds=" + std::to_string(LastCmds) +
+							" -> " + ((AllOk && LastDrawn >= 5) ? "ok" : "fail") +
+							(LastSkipped ? "  (跳过来自 ImGuiBegin 返回 false ——"
+								" 折叠面板不画子树，属正确语义)" : ""));
+					}
+
+					// ⑤ 命令队列（按钮被点击时会有）
+					{
+						Element D, R;
+						ZeroElementFunction(EmptyElement, D);
+						ZeroElementFunction(EmptyElement, R);
+						SvcUMSCall("UiRenderCommands", D, R);
+						unsigned int N = GetEleOrderSize(R);
+						std::string C0;
+						if (N >= 1) {
+							Element& E0 = GetEleOrder(R, 0);
+							if (E0.KeySpace && E0.Size > 0)
+								C0.assign(E0.KeySpace, E0.Size - 1);
+						}
+						PushLog(std::string("cmds:n=") + std::to_string(N) +
+							(N ? (" first=" + C0) : "") + " (信息项)");
+						if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+						ReleaseElementFunction(EmptyElement, D);
+						// 清队列
+						Element CD, CR2;
+						ZeroElementFunction(EmptyElement, CD);
+						ZeroElementFunction(EmptyElement, CR2);
+						SvcUMSCall("UiRenderClearCmds", CD, CR2);
+						if (CR2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, CR2);
+						ReleaseElementFunction(EmptyElement, CD);
+					}
+
+					// ⑥ 渲染统计
+					{
+						Element D, R;
+						ZeroElementFunction(EmptyElement, D);
+						ZeroElementFunction(EmptyElement, R);
+						SvcUMSCall("UiRenderStatus", D, R);
+						unsigned int Renders = 0, Drawn = 0, Skipped = 0, LE = 99;
+						if (R.KeySpace != nullptr && GetEleOrderSize(R) >= 5) {
+							Element& A = GetEleOrder(R, 0);
+							if (A.KeySpace && A.Size >= 4) Renders = GetUIntElement(A);
+							Element& B = GetEleOrder(R, 1);
+							if (B.KeySpace && B.Size >= 4) Drawn = GetUIntElement(B);
+							Element& C = GetEleOrder(R, 2);
+							if (C.KeySpace && C.Size >= 4) Skipped = GetUIntElement(C);
+							Element& E = GetEleOrder(R, 4);
+							if (E.KeySpace && E.Size >= 4) LE = GetUIntElement(E);
+						}
+						PushLog(std::string("status:renders=") + std::to_string(Renders) +
+							" drawn=" + std::to_string(Drawn) +
+							" skipped=" + std::to_string(Skipped) +
+							" lasterr=" + std::to_string(LE) +
+							" -> " + (Renders >= 3 && LE == 0 ? "ok" : "fail"));
+						if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+						ReleaseElementFunction(EmptyElement, D);
+					}
+
+					ReleaseElementFunction(EmptyElement, Tree);
+					{
+						Element D, R;
+						ZeroElementFunction(EmptyElement, D);
+						ZeroElementFunction(EmptyElement, R);
+						SvcUMSCall("ImGuiDestroy", D, R);
+						if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+						ReleaseElementFunction(EmptyElement, D);
+					}
 				}
 
 				Element LP;
