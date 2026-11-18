@@ -293,14 +293,17 @@ namespace {
 		Add(Panel, Status);
 
 		if (D.Ok) {
-			// 交给框架库的 FromTable 造表：GUI 不重复实现表格构造
+			// 交给框架库的 FromTable 造表：GUI 不重复实现表格构造。
+			// 第三槽是「可点击列声明」——漏传它，表格就退化成全只读，
+			// 界面上看不出任何异常（照样画得很好），只是点了没反应。
 			Element TD, TR, U;
 			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = 2;
+			GetUIntElement(U) = 3;
 			UIntNewElementOrderFunction(U, TD);
 			ReleaseElementFunction(EmptyElement, U);
 			SetS(TD, 0, Id + ".table");
 			SetS(TD, 1, D.Dsv);
+			SetS(TD, 2, D.LinkSpec);
 			ZeroElementFunction(EmptyElement, TR);
 			if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
 				Add(Panel, TR);	// Add 接管所有权
@@ -308,8 +311,7 @@ namespace {
 			else {
 				if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
 			}
-			ZeroElementFunction(EmptyElement, GetEleOrder(TD, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(TD, 1));
+			for (int S = 0; S < 3; S++) ZeroElementFunction(EmptyElement, GetEleOrder(TD, S));
 			ReleaseElementFunction(EmptyElement, TD);
 		}
 

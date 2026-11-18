@@ -4699,7 +4699,7 @@ else if (Op == "ui.probe") {
 					"UiFrameValidate", "UiFrameFlatten", "UiFrameFind", "UiFrameInspire",
 					"UiFrameFromTable",
 					"UiRenderVersion", "UiRenderTree", "UiRenderStatus",
-					"UiRenderCommands", "UiRenderClearCmds",
+					"UiRenderCommands", "UiRenderClearCmds", "UiRenderItemRect",
 				};
 				std::vector<Element> Store;
 				std::vector<Element*> Items;

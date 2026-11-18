@@ -24,6 +24,7 @@ namespace Q_A {
 			"UiRenderStatus",
 			"UiRenderCommands",
 			"UiRenderClearCmds",
+			"UiRenderItemRect",
 		};
 
 		bool WriteTypeObject(const std::string& LibFolder, unsigned int Code,
