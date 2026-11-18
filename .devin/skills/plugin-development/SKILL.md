@@ -2223,3 +2223,104 @@ open(p,'wb').write(BOM + rest)
 `InvisibleButton` + `IsItemActive` + `MouseDelta` 自绘，并**必须画出
 可见细线**（`GetWindowDrawList()->AddRectFilled`），否则用户看不见
 分割条在哪里。
+
+### 3.46 把 GUI 接到 daemon 上：三层各自会静默「成功但没数据」（期七十六·十四）
+
+目标是把 GUI 从「画静态骨架」变成「显示真实数据」。这一轮的四个坑都不
+会报错，全表现为「跑了但什么也没有」——所以每个都要有可见断言。
+
+**坑 1：`Stream` 必须补尾部 NUL，否则 op 名被截一个字**
+
+daemon 侧 `RequestOpName` 取 op 名用 `std::string(数据, Size - 1)`，
+**它假定流是含 NUL 的 C 串**。GUI 端按「长度=字节数」编码时，
+`"kbase.list"` 变成 `"kbase.lis"`：
+
+```
+QaGui: kbase.list 失败：unknown_op
+```
+
+op 名在源码里是对的、在日志里也是对的，唯一线索是 `unknown_op`。
+**判读手法**：op 名拼写与注册表都核对无误却报 `unknown_op`，直接数
+一个字节——`Size` 是不是等于 `strlen+1`。
+
+```cpp
+inline Node MkStr(const std::string& S)
+{
+    Node N; N.Tag = TagStream; N.Stream = S;
+    if (N.Stream.empty() || N.Stream.back() != '\0') N.Stream.push_back('\0');
+    return N;
+}
+```
+
+**坑 2：`AppendToRoot`/`AppendChild` 是「移动」语义，顺序反了全丢**
+
+`Ch &= Next` 之后**源元素变空**（所有权移交）。所以：
+
+```cpp
+AppendToRoot(Root, Tabs);      // Tabs 此刻已空
+AppendChildNode(Tabs, Page);   // 加什么都会丢 → drawn=1
+```
+
+正确顺序是「装满容器再挂上去」。这个坑的可怕之处是不报错也不崩，
+只是节点数从 624 掉到 1——**所以每步都要看 `drawn`**。
+`drawn` 是这类布局/所有权 bug 最好用的单一指标。
+
+**坑 3：多页必须用 `TabItem(25)`，不能用 `Panel(1)`**
+
+见 §3.45 补的控件。多个 `Panel` 会各开一个窗口互相盖住，看着像
+「只有一个面板」；`Tabs + TabItem` 才是同一窗口内切页。
+
+**坑 4：`w` 与 `h` 必须独立判定**
+
+IDE 骨架里侧栏只写 `AddAttr(Side,"w","280")`、底部面板只写 `h`。
+第一版布局写成 `if (W == 0 || H == 0) return;`，结果这些声明**全部
+作废**——界面照样渲染成功，只是全用 ImGui 默认 60% 尺寸：
+
+```cpp
+if (W == 0 && H == 0) return;   // 正确：有哪个设哪个
+```
+
+**验证配方（三条都要看，只看第一条会被骗）**
+
+```powershell
+# 1) 数据是否取到
+QaGui.exe --headless --op kbase.list
+#    → QaGui: kbase.list 共 61 行 (110ms)
+# 2) 是否真的画出来（drawn 远大于 2 才算画了表格）
+#    → frame 0 drawn=624 skipped=0
+# 3) 失败路径必须可见，不能静默画空表
+QaGui.exe --headless --op no.such.op
+#    → no.such.op 失败：unknown_op，frame 0 drawn=2（只有面板+状态行）
+```
+
+`skipped` 的语义：未选中的 TabItem 不画子树（`BeginTabItem` 返回
+false），**这是 ImGui 的正确行为，不是缺陷**。单 op `skipped=0`，
+两 op `skipped=1`，三 op `skipped=2`。
+
+**中文字体是硬门槛**
+
+ImGui 默认字体只有 ASCII。本平台知识库名/对象名/面板标题几乎全是中文，
+不装字体时字会塌成同一个替代字形——**界面看着有内容，实际一个字都认不
+出**。在 `CreateContext` 之后、`ImGui::NewFrame` 之前加载：
+
+```cpp
+IO.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\msyh.ttc", 16.0f);
+```
+
+- 不要传 `GlyphRanges`：1.93 改成按需动态加载字形，
+  `GetGlyphRangesChinese*` 已被 `IMGUI_DISABLE_OBSOLETE_FUNCTIONS` 去掉
+  （报 `C2039: 不是 ImFontAtlas 的成员`）；硬传范围反而把图集撑到几万字形。
+- headless 与真窗口**两条路径都要装**。真窗口的后端在 `Init` 里已建过
+  默认图集，换字体后由后端下一帧重建。
+- 找不到字体要明确打 `[IMGUI] font: no CJK font found`，不要静默降级。
+
+**为什么要走文件交换而不是直连 `Service_Base.dll`**
+
+`ServiceKBaseListFunction` 的 `Domain` 是「内核语境 + 字典 + 超索引 +
+EES」四个元素，**只在 daemon 进程里、内核装载之后才有值**。GUI 是另一个
+进程，拿不到那些元素，直调必然传空域必然失败。文件交换是前端网页用的
+同一条路——GUI 与网页都是同一个 daemon 的客户端，谁也不该有特权通道。
+
+**新增原语后必须重跑生成器**（同 §3.40）：`Q_A_UIF_FORCE_GEN=1
+UiFrame_Base.exe --gen-only`，并把新名字加进 `ui.probe` 的硬编码名单，
+否则 probe 只报 12 条（新符号看不见），UMS 里也没有它。
