@@ -4030,52 +4030,178 @@ else if (Op == "mon.require") {
 					UIntNewElementOrderFunction(RU, RuleOrder);
 					ReleaseElementFunction(EmptyElement, RU);
 
-					// 先扫 select= 子句：它不是规则，而是变量筛选。
-					// 语法：select=heap.live,heap.bytes     （白名单）
-					//       select=kind:4                （只看 Flag 量纲）
-					// 两种可共存：select=heap.live,kind:4
+// 先扫 select= 子句：它不是规则，而是变量筛选。
+					//
+					// 四级筛选语法（逗号分隔，可任意组合）：
+					//   select=heap.live,heap.bytes       L1 键名白名单（精确）
+					//   select=kind:4                     L2 量纲（4=Flag，可多写 kind:0,kind:4）
+					//   select=range:1000..50000          L3 值域（闭区间）
+					//   select=filter:heap.live>100000    L4 规则筛选（选出满足条件的变量）
+					//
+					// L4 是「用原规则来筛选变量」：它自己**不产告警**，只决定
+					// 哪些变量够格进入后续判定。例：
+					//   select=filter:zpd.rounds>=2; zpd.rounds < 5 alert 30000
+					// 意思：先选出「轮次已≥2」的变量，再对它们判「是否<5」。
 					std::vector<std::string> SelKeys;
 					unsigned int SelMask = 0;
+					double SelVMin = 0.0, SelVMax = 0.0;
+					bool SelVOn = false;
+					// L4 规则用简化三元组，最后统一拼成 8 槽 Watch 序投递
+					struct L4Rule { std::string Key; unsigned int Op; double Th; };
+					std::vector<L4Rule> SelRules;
+
 					for (const auto& C : Clauses) {
 						std::string T = C;
-						while (!T.empty() && (T.front() == ' ' || T.front() == '	')) T.erase(T.begin());
+						while (!T.empty() && (T.front() == ' ' || T.front() == '\t'))
+							T.erase(T.begin());
 						if (T.rfind("select=", 0) != 0) continue;
 						std::string Body = T.substr(7);
 						std::string Cur;
 						Body.push_back(',');
 						for (char Ch : Body) {
-							if (Ch == ',') {
-								if (!Cur.empty()) {
-									if (Cur.rfind("kind:", 0) == 0) {
-										unsigned int K = (unsigned int)atoi(Cur.c_str() + 5);
-										if (K < 32) SelMask |= (1u << K);
-									}
-									else SelKeys.push_back(Cur);
-									Cur.clear();
+							if (Ch != ',') {
+								if (Ch != ' ' && Ch != '\t') Cur.push_back(Ch);
+								continue;
+							}
+							if (Cur.empty()) continue;
+							if (Cur.rfind("kind:", 0) == 0) {
+								unsigned int K = (unsigned int)atoi(Cur.c_str() + 5);
+								if (K < 32) SelMask |= (1u << K);
+							}
+							else if (Cur.rfind("range:", 0) == 0) {
+								std::string R = Cur.substr(6);
+								size_t Dot = R.find("..");
+								if (Dot != std::string::npos) {
+									double Lo = atof(R.substr(0, Dot).c_str());
+									double Hi = atof(R.substr(Dot + 2).c_str());
+									if (Lo <= Hi) { SelVMin = Lo; SelVMax = Hi; SelVOn = true; }
 								}
 							}
-							else if (Ch != ' ' && Ch != '	') Cur.push_back(Ch);
+							else if (Cur.rfind("filter:", 0) == 0) {
+								// filter:<key><op><threshold>，如 filter:heap.live>100000
+								std::string F = Cur.substr(7);
+								size_t P = F.find_first_of("<>!=");
+								if (P != std::string::npos) {
+									L4Rule R4;
+									R4.Key = F.substr(0, P);
+									std::string OpS;
+									unsigned int Skip = 1;
+									if (P + 1 < F.size() &&
+										(F[P + 1] == '=' )) { OpS = F.substr(P, 2); Skip = 2; }
+									else OpS = F.substr(P, 1);
+									R4.Op = (OpS == ">") ? 0 : (OpS == ">=") ? 1
+										: (OpS == "<") ? 2 : (OpS == "<=") ? 3
+										: (OpS == "==") ? 4 : (OpS == "!=") ? 5 : 0;
+									R4.Th = atof(F.substr(P + Skip).c_str());
+									if (!R4.Key.empty()) SelRules.push_back(R4);
+								}
+							}
+							else SelKeys.push_back(Cur);
+							Cur.clear();
 						}
 					}
-					if (!SelKeys.empty() || SelMask != 0) {
+
+					// **无论有没有 select= 子句都要投递**：不写 select= 的语义是
+					// 「不过滤」，而不是「沿用上次筛选」。旧写法只在有 select= 时才投，
+					// 于是上一轮的筛选会静默残留——实测导致三个对照全被旧筛选挡住，
+					// 全部误判成 alerts=0。
+					if (true) {
+						using namespace Q_A::MonitorIntentionalitySuperIndex;
 						Element Sel, SD, SR_, KU;
-						MakeUIntE(Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_OrderNumber, KU);
+						MakeUIntE(MonitorSelect_Order::MSel_OrderNumber, KU);
 						UIntNewElementOrderFunction(KU, Sel);
 						ReleaseElementFunction(EmptyElement, KU);
 						{
 							Element N;
 							MakeUIntE((unsigned int)SelKeys.size(), N);
 							UIntNewElementOrderFunction(N,
-								GetEleOrder(Sel, Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_Keys));
+								GetEleOrder(Sel, MonitorSelect_Order::MSel_Keys));
 							ReleaseElementFunction(EmptyElement, N);
 						}
 						for (unsigned int KI = 0; KI < SelKeys.size(); KI++) {
 							Element& Slot = GetEleOrder(
-								GetEleOrder(Sel, Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_Keys), KI);
+								GetEleOrder(Sel, MonitorSelect_Order::MSel_Keys), KI);
 							MakeBytesE(SelKeys[KI].c_str(),
 								(unsigned int)SelKeys[KI].size() + 1, Slot);
 						}
-						MakeUIntE(SelMask, GetEleOrder(Sel, Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_KindMask));
+						MakeUIntE(SelMask,
+							GetEleOrder(Sel, MonitorSelect_Order::MSel_KindMask));
+						// L3 值域。**未指定 range: 时必须写成「禁用」形态**：
+						// DLL 侧启用判据是 VMin <= VMax，若两者都写 0 就变成
+						// 合法区间 [0,0]，把所有非零变量全挡掉（实测踩到：
+						// 不写 range 时 alerts 恒为 0）。故禁用时写 (0, -1)。
+						{
+							double Lo = SelVOn ? SelVMin : 0.0;
+							double Hi = SelVOn ? SelVMax : -1.0;
+							Element N;
+							MakeUIntE((unsigned int)sizeof(double), N);
+							ResizeElementFunction(N,
+								GetEleOrder(Sel, MonitorSelect_Order::MSel_ValueMin));
+							ReleaseElementFunction(EmptyElement, N);
+							memcpy_s(GetEleOrder(Sel,
+								MonitorSelect_Order::MSel_ValueMin).KeySpace,
+								sizeof(double), &Lo, sizeof(double));
+						}
+						{
+							double Lo = SelVOn ? SelVMin : 0.0;
+							double Hi = SelVOn ? SelVMax : -1.0;
+							Element N;
+							MakeUIntE((unsigned int)sizeof(double), N);
+							ResizeElementFunction(N,
+								GetEleOrder(Sel, MonitorSelect_Order::MSel_ValueMax));
+							ReleaseElementFunction(EmptyElement, N);
+							memcpy_s(GetEleOrder(Sel,
+								MonitorSelect_Order::MSel_ValueMax).KeySpace,
+								sizeof(double), &Hi, sizeof(double));
+							(void)Lo;
+						}
+						// L4 规则序
+						{
+							Element& FR = GetEleOrder(Sel,
+								MonitorSelect_Order::MSel_FilterRules);
+							Element N;
+							MakeUIntE((unsigned int)SelRules.size(), N);
+							UIntNewElementOrderFunction(N, FR);
+							ReleaseElementFunction(EmptyElement, N);
+							for (unsigned int RI = 0; RI < SelRules.size(); RI++) {
+								Element& Slot = GetEleOrder(FR, RI);
+								Element NU;
+								MakeUIntE(MonitorWatch_Order::MW_OrderNumber, NU);
+								UIntNewElementOrderFunction(NU, Slot);
+								ReleaseElementFunction(EmptyElement, NU);
+								MakeBytesE(SelRules[RI].Key.c_str(),
+									(unsigned int)SelRules[RI].Key.size() + 1,
+									GetEleOrder(Slot, MonitorWatch_Order::MW_Key));
+								MakeUIntE(SelRules[RI].Op,
+									GetEleOrder(Slot, MonitorWatch_Order::MW_Op));
+								{
+									double V = SelRules[RI].Th;
+									Element T;
+									MakeUIntE((unsigned int)sizeof(double), T);
+									ResizeElementFunction(T,
+										GetEleOrder(Slot, MonitorWatch_Order::MW_Threshold));
+									ReleaseElementFunction(EmptyElement, T);
+									memcpy_s(GetEleOrder(Slot,
+										MonitorWatch_Order::MW_Threshold).KeySpace,
+										sizeof(double), &V, sizeof(double));
+								}
+								MakeUIntE(0,
+									GetEleOrder(Slot, MonitorWatch_Order::MW_Action));
+								MakeUIntE(0,
+									GetEleOrder(Slot, MonitorWatch_Order::MW_CooldownMs));
+								{
+									double One = 1.0;
+									Element T;
+									MakeUIntE((unsigned int)sizeof(double), T);
+									ResizeElementFunction(T,
+										GetEleOrder(Slot, MonitorWatch_Order::MW_Scale));
+									ReleaseElementFunction(EmptyElement, T);
+									memcpy_s(GetEleOrder(Slot,
+										MonitorWatch_Order::MW_Scale).KeySpace,
+										sizeof(double), &One, sizeof(double));
+								}
+							}
+						}
 						MakeUIntE(1, KU);
 						UIntNewElementOrderFunction(KU, SD);
 						ReleaseElementFunction(EmptyElement, KU);
@@ -4087,7 +4213,9 @@ else if (Op == "mon.require") {
 						ReleaseElementFunction(EmptyElement, SD);
 						PushLog(std::string("select: keys=") +
 							std::to_string(SelKeys.size()) +
-							" kindmask=0x" + std::to_string(SelMask));
+							" kindmask=" + std::to_string(SelMask) +
+							" range=" + (SelVOn ? "on" : "off") +
+							" rules=" + std::to_string(SelRules.size()));
 					}
 
 					unsigned int Built = 0;
@@ -4208,6 +4336,19 @@ else if (Op == "mon.require") {
 					Element Dom = RuleOrder;
 					Element Rng;
 					ZeroElementFunction(EmptyElement, Rng);
+					// 先清零：AlertsTotal 是**累计值**，不清零就无法判断
+					// 「本次需求是否产生了告警」——会把上一轮的残留当成
+					// 本次结果。实测证实：不清零时输出是 15/18/22/25/28 递增，
+					// 看不出哪一级筛选真正生效了。
+					{
+						Element RD, RR;
+						ZeroElementFunction(EmptyElement, RD);
+						ZeroElementFunction(EmptyElement, RR);
+						SvcUMSCall("MonitorReset", RD, RR);
+						if (RR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, RR);
+						ReleaseElementFunction(EmptyElement, RD);
+					}
+
 					bool Ok = SvcUMSCall("MonitorSetPlan", Dom, Rng);
 					unsigned int Acc = (Ok && Rng.KeySpace != nullptr &&
 						Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;

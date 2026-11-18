@@ -27,6 +27,9 @@ namespace Q_A {
 			// v2:目标域。旧规则（6 槽）默认 {Host,0}。
 			unsigned int ScopeKind = MonScope::Host;
 			unsigned int ScopeId = 0;
+			// 量纲（供判定侧的 L2 筛选用）：SetPlan 时向 Provider 查好存下，
+			// 避免每轮判定都重新枚举一遍键表。
+			unsigned int Kind = 0;
 			// 抑制窗口：上次报此规则的 tick（0 = 从未），按规则自身保存，
 			// 不能按「键」保存——两个不同阈值的同键规则应各自独立抑制。
 			unsigned long long LastAlertTick = 0;
@@ -63,8 +66,14 @@ namespace Q_A {
 			unsigned int MaxAlerts = 64;		// 环形缓冲上限
 			// v2：变量筛选。用户要「只检测符合要求的变量」，
 			// 故采集与判定前先过一层白名单/量纲掩码。
-			std::vector<std::string> SelectKeys;	// 空 = 不过滤
-			unsigned int SelectKindMask = 0;		// 0 = 不过滤；bit n 对应 MetricKind n
+			std::vector<std::string> SelectKeys;	// L1 空 = 不过滤
+			unsigned int SelectKindMask = 0;		// L2 0 = 不过滤
+			double SelectValueMin = 0.0;			// L3 下界
+			double SelectValueMax = 0.0;			// L3 上界（Min>Max 即未启用）
+			bool SelectValueOn = false;				// L3 是否启用
+			std::vector<WatchRule> FilterRules;		// L4 筛选规则（与 Watch 同形）
+			// 逐级统计（最近一次采样）
+			unsigned int StatRaw = 0, StatL1 = 0, StatL2 = 0, StatL3 = 0, StatRules = 0;
 		};
 
 		MonState& S()
@@ -128,6 +137,19 @@ namespace Q_A {
 				if (K != nullptr && Key == K) return true;
 			}
 			return false;
+		}
+
+		// 取某键的量纲；不认识返回 0（Count，安全缺省）。
+		unsigned int ProviderKeyKind(const Q_A::Monitor::MonitorProvider* P, const std::string& Key)
+		{
+			if (P == nullptr || P->EnumKeys == nullptr) return 0;
+			const char* K = nullptr;
+			for (unsigned int I = 0; ; I++) {
+				unsigned int Kind = 0;
+				if (!P->EnumKeys(I, &K, &Kind)) break;
+				if (K != nullptr && Key == K) return Kind;
+			}
+			return 0;
 		}
 
 		unsigned int ProviderKeyCount(const Q_A::Monitor::MonitorProvider* P)
@@ -255,6 +277,7 @@ namespace Q_A {
 			// 合法的带目标规则全部拒掉（实测 accepted=0）。
 			// 故非 Host 目标只校验非空，真假由采集时的 QueryScope 回码定失。
 			bool NeedKeyCheck = (R.ScopeKind == MonScope::Host && R.ScopeId == 0);
+			if (NeedKeyCheck) R.Kind = ProviderKeyKind(P, R.Key);
 			if (R.Key.empty() || (NeedKeyCheck && !ProviderHasKey(P, R.Key))) {
 				BadKey++;
 				continue;
@@ -328,9 +351,20 @@ namespace Q_A {
 		return true;
 	}
 
-	// 前向声明：Sample 需用 PassSelect，而它定义在 Sample 之后。
-	bool PassSelect(const std::string& Key, unsigned int Kind,
-		const std::vector<std::string>& Keys, unsigned int Mask);
+	// 前向声明：Sample 需用筛选器，而它们定义在 Sample 之后。
+	struct SelectSnap {
+		std::vector<std::string> Keys;
+		unsigned int Mask = 0;
+		double VMin = 0.0;
+		double VMax = 0.0;
+		bool VOn = false;
+		std::vector<WatchRule> Rules;
+	};
+	SelectSnap TakeSelectSnap();
+	unsigned int FailLevel(const std::string& Key, unsigned int Kind,
+		double Val, const SelectSnap& Sn);
+	bool PassSelect(const std::string& Key, unsigned int Kind, double Val,
+		const SelectSnap& Sn);
 
 	// ===== 立即采集一次 =====
 	bool MonitorSampleFunction(Element& Domain, Element& Range)
@@ -344,25 +378,32 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, U);
 		unsigned int KeyNum = 0;	// 实际写入行数在下面重建
 
-		// 筛选快照：与 Evaluate 用同一层 PassSelect，保证「采样看到的」
-		// 与「判定用的」是同一批变量。
-		std::vector<std::string> SelKeys;
-		unsigned int SelMask = 0;
-		{
-			std::lock_guard<std::mutex> G(S().Mtx);
-			SelKeys = S().SelectKeys;
-			SelMask = S().SelectKindMask;
-		}
+		// 筛选快照：四级筛选（L1 键名 / L2 量纲 / L3 值域 / L4 规则）
+		// 与 Evaluate 共用同一份，保证「采样看到的」与「判定用的」是同一批。
+		const SelectSnap Sn = TakeSelectSnap();
 
 		// 两遍：先数过滤后的键数建 Range，再填。
 		// 单遍写入需要预知条数（UIntNewElementOrder 按数建序），
 		// 而过滤后的数只有遍历完才知道。
 		const char* K = nullptr;
 		unsigned int KeyNum2 = 0;
+		unsigned int SRaw = 0, SL1 = 0, SL2 = 0, SL3 = 0, SRules = 0;
 		for (unsigned int I = 0; ; I++) {
 			unsigned int Kind = 0;
 			if (!P->EnumKeys(I, &K, &Kind)) break;
-			if (PassSelect(std::string(K), Kind, SelKeys, SelMask)) KeyNum2++;
+			SRaw++;
+			double V0 = 0.0;
+			if (P->Query != nullptr) P->Query(K, &V0);
+			unsigned int FL = FailLevel(std::string(K), Kind, V0, Sn);
+			if (FL == 0) { KeyNum2++; SRules++; SL1++; SL2++; SL3++; continue; }
+			if (FL > 1) SL1++;
+			if (FL > 2) SL2++;
+			if (FL > 3) SL3++;
+		}
+		{
+			std::lock_guard<std::mutex> G(S().Mtx);
+			S().StatRaw = SRaw; S().StatL1 = SL1; S().StatL2 = SL2;
+			S().StatL3 = SL3; S().StatRules = SRules;
 		}
 		{
 			Element NU;
@@ -379,8 +420,9 @@ namespace Q_A {
 			unsigned int Kind = 0;
 			if (!P->EnumKeys(I, &K, &Kind)) break;
 			TotalKeys++;
-			if (!PassSelect(std::string(K), Kind, SelKeys, SelMask)) continue;
 			double V = 0.0;
+			if (P->Query != nullptr) P->Query(K, &V);
+			if (!PassSelect(std::string(K), Kind, V, Sn)) continue;
 			unsigned int R = (P->Query != nullptr) ? P->Query(K, &V)
 				: Q_A::Monitor::QueryUnknown;
 			// Item 必须先建成 N 槽序再写：GetEleOrder 的边界来自 Size，
@@ -441,6 +483,10 @@ namespace Q_A {
 
 		std::vector<std::string> Keys;
 		unsigned int Mask = 0;
+		std::vector<WatchRule> FilterRules;
+		// L3 值域需在内层 if 外声明：读取在内层、保存在外层。
+		double VMin = 0.0, VMax = 0.0;
+		bool VOn = false;
 		if (GetEleOrderSize(Domain) >= 1) {
 			Element& Sel = GetEleOrder(Domain, 0);
 			if (Sel.KeySpace != nullptr &&
@@ -459,6 +505,39 @@ namespace Q_A {
 				if (ME.KeySpace != nullptr && ME.Size >= sizeof(unsigned int))
 					Mask = GetUIntElement(ME);
 			}
+			// L3 值域：Min<=v<=Max；两者都读不到或 Min>Max 视为未启用
+			if (GetEleOrderSize(Sel) > MonitorSelect_Order::MSel_ValueMax) {
+				Element& MnE = GetEleOrder(Sel, MonitorSelect_Order::MSel_ValueMin);
+				Element& MxE = GetEleOrder(Sel, MonitorSelect_Order::MSel_ValueMax);
+				if (MnE.KeySpace != nullptr && MnE.Size >= sizeof(double) &&
+					MxE.KeySpace != nullptr && MxE.Size >= sizeof(double)) {
+					memcpy_s(&VMin, sizeof(double), MnE.KeySpace, sizeof(double));
+					memcpy_s(&VMax, sizeof(double), MxE.KeySpace, sizeof(double));
+					if (VMin <= VMax) VOn = true;
+				}
+			}
+			// L4 筛选规则：与 Watch 同形（同样读 Key/Op/Threshold/Action/
+			// Cooldown/Scale）。它们不产告警，只决定「这个变量算不算候选」。
+			if (GetEleOrderSize(Sel) > MonitorSelect_Order::MSel_FilterRules) {
+				Element& FR = GetEleOrder(Sel, MonitorSelect_Order::MSel_FilterRules);
+				unsigned int FN = (FR.KeySpace != nullptr &&
+					FR.Size % sizeof(Element) == 0) ? GetEleOrderSize(FR) : 0;
+				for (unsigned int FI = 0; FI < FN; FI++) {
+					Element& FI_ = GetEleOrder(FR, FI);
+					if (FI_.KeySpace == nullptr ||
+						GetEleOrderSize(FI_) < MonitorWatch_Order::MW_MinSlots) continue;
+					WatchRule R;
+					R.Key = EleToString(GetEleOrder(FI_, MonitorWatch_Order::MW_Key), true);
+					Element& OpE = GetEleOrder(FI_, MonitorWatch_Order::MW_Op);
+					R.Op = (OpE.KeySpace != nullptr && OpE.Size >= sizeof(unsigned int))
+						? GetUIntElement(OpE) : MonOp::Gt;
+					R.Threshold = DoubleFromEle(
+						GetEleOrder(FI_, MonitorWatch_Order::MW_Threshold));
+					R.Scale = DoubleFromEle(GetEleOrder(FI_, MonitorWatch_Order::MW_Scale));
+					if (R.Scale == 0.0) R.Scale = 1.0;
+					if (!R.Key.empty()) FilterRules.push_back(R);
+				}
+			}
 		}
 
 		// 白名单里的键必须被 Provider 认，否则是拼错了——静默接受会让
@@ -476,6 +555,10 @@ namespace Q_A {
 			std::lock_guard<std::mutex> G(S().Mtx);
 			S().SelectKeys = Keys;
 			S().SelectKindMask = Mask;
+			S().SelectValueMin = VMin;
+			S().SelectValueMax = VMax;
+			S().SelectValueOn = VOn;
+			S().FilterRules = FilterRules;
 			if (BadKey != 0) S().LastError = MonError::BadKey;
 		}
 		GetBoolElement(Range) = true;
@@ -488,10 +571,15 @@ namespace Q_A {
 		(void)Domain;
 		std::vector<std::string> Keys;
 		unsigned int Mask = 0;
+		double SVMin = 0.0, SVMax = 0.0;
+		std::vector<WatchRule> FRules;
 		{
 			std::lock_guard<std::mutex> G(S().Mtx);
 			Keys = S().SelectKeys;
 			Mask = S().SelectKindMask;
+			SVMin = S().SelectValueMin;
+			SVMax = S().SelectValueMax;
+			FRules = S().FilterRules;
 		}
 		Element U;
 		NewUIntElementFunction(EmptyElement, U);
@@ -523,25 +611,107 @@ namespace Q_A {
 			GetUIntElement(N) = Mask;
 			GetEleOrder(Range, MonitorSelect_Order::MSel_KindMask) &= N;
 		}
+		// L3 值域与 L4 规则也要回读：只回读前两级会让「下了三级筛选」
+		// 看起来只下了两级，排查时无法确认到底哪一级生效了。
+		{
+			Element N;
+			EleFromDouble(SVMin, N);
+			GetEleOrder(Range, MonitorSelect_Order::MSel_ValueMin) &= N;
+		}
+		{
+			Element N;
+			EleFromDouble(SVMax, N);
+			GetEleOrder(Range, MonitorSelect_Order::MSel_ValueMax) &= N;
+		}
+		{
+			Element& FR = GetEleOrder(Range, MonitorSelect_Order::MSel_FilterRules);
+			Element N;
+			NewUIntElementFunction(EmptyElement, N);
+			GetUIntElement(N) = (unsigned int)FRules.size();
+			UIntNewElementOrderFunction(N, FR);
+			ReleaseElementFunction(EmptyElement, N);
+			for (unsigned int I = 0; I < FRules.size(); I++) {
+				Element& Slot = GetEleOrder(FR, I);
+				Element NU;
+				NewUIntElementFunction(EmptyElement, NU);
+				GetUIntElement(NU) = MonitorWatch_Order::MW_OrderNumber;
+				UIntNewElementOrderFunction(NU, Slot);
+				ReleaseElementFunction(EmptyElement, NU);
+				Element KB;
+				unsigned int Len = (unsigned int)FRules[I].Key.size() + 1;
+				Element T;
+				NewUIntElementFunction(EmptyElement, T);
+				GetUIntElement(T) = Len;
+				ResizeElementFunction(T, KB);
+				ReleaseElementFunction(EmptyElement, T);
+				memcpy_s(KB.KeySpace, KB.Size, FRules[I].Key.c_str(), Len);
+				GetEleOrder(Slot, MonitorWatch_Order::MW_Key) &= KB;
+				auto PU = [&](unsigned int Idx, unsigned int V) {
+					Element X;
+					NewUIntElementFunction(EmptyElement, X);
+					GetUIntElement(X) = V;
+					GetEleOrder(Slot, Idx) &= X;
+				};
+				auto PD = [&](unsigned int Idx, double V) {
+					Element X;
+					EleFromDouble(V, X);
+					GetEleOrder(Slot, Idx) &= X;
+				};
+				PU(MonitorWatch_Order::MW_Op, FRules[I].Op);
+				PD(MonitorWatch_Order::MW_Threshold, FRules[I].Threshold);
+				PU(MonitorWatch_Order::MW_Action, FRules[I].Action);
+				PU(MonitorWatch_Order::MW_CooldownMs, FRules[I].CooldownMs);
+				PD(MonitorWatch_Order::MW_Scale, FRules[I].Scale);
+			}
+		}
 		return true;
 	}
 
-	// 该键是否通过筛选（供 Sample 与 Evaluate 共用，保证两侧口径一致）
-	bool PassSelect(const std::string& Key, unsigned int Kind,
-		const std::vector<std::string>& Keys, unsigned int Mask)
+
+	SelectSnap TakeSelectSnap()
 	{
-		if (!Keys.empty()) {
+		std::lock_guard<std::mutex> G(S().Mtx);
+		SelectSnap Sn;
+		Sn.Keys = S().SelectKeys;
+		Sn.Mask = S().SelectKindMask;
+		Sn.VMin = S().SelectValueMin;
+		Sn.VMax = S().SelectValueMax;
+		Sn.VOn = S().SelectValueOn;
+		Sn.Rules = S().FilterRules;
+		return Sn;
+	}
+
+	// 四级筛选的逐级判定（供统计与最终结论复用）
+	// 返回 0=通过 1=卡在L1 2=卡在L2 3=卡在L3 4=卡在规则
+	unsigned int FailLevel(const std::string& Key, unsigned int Kind, double Val,
+		const SelectSnap& Sn)
+	{
+		if (!Sn.Keys.empty()) {
 			bool Hit = false;
-			for (const auto& K : Keys) {
-				if (K == Key) { Hit = true; break; }
-			}
-			if (!Hit) return false;
+			for (const auto& K : Sn.Keys) { if (K == Key) { Hit = true; break; } }
+			if (!Hit) return 1;
 		}
-		if (Mask != 0) {
-			if (Kind >= 32) return false;
-			if ((Mask & (1u << Kind)) == 0) return false;
+		if (Sn.Mask != 0) {
+			if (Kind >= 32) return 2;
+			if ((Sn.Mask & (1u << Kind)) == 0) return 2;
 		}
-		return true;
+		if (Sn.VOn) {
+			if (!(Val >= Sn.VMin && Val <= Sn.VMax)) return 3;
+		}
+		// L4：每条筛选规则都必须在本变量上成立。
+		// 与 Watch 同形：同样是 Key+Op+Threshold，但这里只判「是否选中」不产告警。
+		for (const auto& R : Sn.Rules) {
+			if (R.Key != Key) continue;
+			double S = Val * (R.Scale == 0.0 ? 1.0 : R.Scale);
+			if (!Compare(S, R.Op, R.Threshold)) return 4;
+		}
+		return 0;
+	}
+
+	bool PassSelect(const std::string& Key, unsigned int Kind, double Val,
+		const SelectSnap& Sn)
+	{
+		return FailLevel(Key, Kind, Val, Sn) == 0;
 	}
 
 	// ===== 单步判定（daemon 自走线程与外部驱动共用）=====
@@ -557,23 +727,15 @@ namespace Q_A {
 			return true;
 		}
 
+		// 快照必须在加锁之前取：TakeSelectSnap 自己会加 S().Mtx，
+		// 而 std::mutex 不可重入——锁内再取就死锁。
+		const SelectSnap Sn = TakeSelectSnap();
 		unsigned int Added = 0;
 		unsigned long long Now = GetTickCount64();
 		{
 			std::lock_guard<std::mutex> G(S().Mtx);
 			S().Rounds++;
 			for (auto& R : S().Rules) {
-				// 筛选：被筛掉的变量不采集也不判定。
-				// 量纲在这里无从得知（需向 Provider 查），
-				// 故按键白名单先过一道；量纲掩码已在 Sample 侧体现，
-				// 判定侧只需保证「白名单外的键不会产生告警」。
-				if (!S().SelectKeys.empty()) {
-					bool Hit = false;
-					for (const auto& SK : S().SelectKeys) {
-						if (SK == R.Key) { Hit = true; break; }
-					}
-					if (!Hit) continue;
-				}
 				double Raw = 0.0;
 				// v2：按目标取值。Provider 未提供 QueryScope 时
 				// 回退到只能看宿主（旧 DLL 兼容）。
@@ -589,6 +751,10 @@ namespace Q_A {
 					Q = P->Query(R.Key.c_str(), &Raw);
 				}
 				if (Q != Q_A::Monitor::QueryOk) continue;	// 取不到就跳过，不误报
+				// 四级筛选结论用在「判定之前」：被筛掉的变量
+				// 即使越界也不产告警。这是「只监控筛选出来的那些变量」
+				// 的真正含义——不只是采样缩小，判定也要缩小。
+				if (!PassSelect(R.Key, R.Kind, Raw, Sn)) continue;
 				double Scaled = Raw * (R.Scale == 0.0 ? 1.0 : R.Scale);
 				if (!Compare(Scaled, R.Op, R.Threshold)) continue;
 
@@ -727,6 +893,12 @@ namespace Q_A {
 			GetEleOrder(Range, MonitorStatus_Order::MST_ProviderOk) &= PB;
 			PutUInt(MonitorStatus_Order::MST_LastError, S().LastError);
 			PutUInt(MonitorStatus_Order::MST_Orders, (unsigned int)S().Alerts.size());
+			// 筛选逐级统计：让「为什么只剩这几个」可观测。
+			PutUInt(MonitorStatus_Order::MST_SelRaw, S().StatRaw);
+			PutUInt(MonitorStatus_Order::MST_SelL1, S().StatL1);
+			PutUInt(MonitorStatus_Order::MST_SelL2, S().StatL2);
+			PutUInt(MonitorStatus_Order::MST_SelL3, S().StatL3);
+			PutUInt(MonitorStatus_Order::MST_SelRules, S().StatRules);
 		}
 		return true;
 	}

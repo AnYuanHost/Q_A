@@ -110,11 +110,33 @@ namespace Q_A {
 		//   SelectKeys ：精确白名单（键名列表）；空 = 不过滤
 		//   SelectKinds：按量纲过滤（如只看 Flag 类）；空 = 不过滤
 		// 其余键一律不采集、不判定、不进报告。
+		// ===== 三级变量筛选 + 规则筛选（v3）=====
+		// 筛选器与判定器分离：筛选器先选出「候选变量集」，
+		// 判定器（Watch 规则）只对候选集里的变量作结论。
+		//
+		// 三级依次收窄，任一级不通过即淘汰：
+		//   L1 键名白名单  （精确匹配，空=不过滤）
+		//   L2 量纲位掩码  （bit n = MetricKind n，0=不过滤）
+		//   L3 值域区间    （Min<=v<=Max；Min>Max 视为不启用）
+		// 然后再用 FilterRules（与 Watch 同形）做第四道：
+		//   每条过滤规则都必须在该变量上成立，才算通过。
 		namespace MonitorSelect_Order {
-			constexpr unsigned int MSel_KeyCount = 0;		// UInt 白名单条数（0=不过滤）
-			constexpr unsigned int MSel_Keys = 1;			// 字节流数组，每个一个键名（GBK 含 NUL）
-			constexpr unsigned int MSel_KindMask = 2;		// UInt 位掩码：bit n 对应 MetricKind n
-			constexpr unsigned int MSel_OrderNumber = 3;
+			constexpr unsigned int MSel_Keys = 0;			// 字节流数组 L1：键名白名单
+			constexpr unsigned int MSel_KindMask = 1;		// UInt L2：量纲位掩码
+			constexpr unsigned int MSel_ValueMin = 2;		// double L3：值域下界
+			constexpr unsigned int MSel_ValueMax = 3;		// double L3：值域上界
+			constexpr unsigned int MSel_FilterRules = 4;	// Order L4：过滤规则（与 Watch 同形）
+			constexpr unsigned int MSel_OrderNumber = 5;
+		}
+
+		// 筛选器统计（供 Status 回报，使「为什么只剩这几个变量」可观测）
+		namespace MonitorSelectStat_Order {
+			constexpr unsigned int MSS_Raw = 0;			// UInt Provider 枚举到的总数
+			constexpr unsigned int MSS_AfterL1 = 1;		// UInt 过 L1 后
+			constexpr unsigned int MSS_AfterL2 = 2;		// UInt 过 L2 后
+			constexpr unsigned int MSS_AfterL3 = 3;		// UInt 过 L3 后
+			constexpr unsigned int MSS_AfterRules = 4;	// UInt 过筛选规则后
+			constexpr unsigned int MSS_OrderNumber = 5;
 		}
 
 		// ===== 采样序槽位 =====
@@ -151,8 +173,14 @@ namespace Q_A {
 			constexpr unsigned int MST_Keys = 5;		// UInt Provider 可用键数
 			constexpr unsigned int MST_ProviderOk = 6;	// Bool Provider 已挂接
 			constexpr unsigned int MST_LastError = 7;	// UInt 最近错误
-			constexpr unsigned int MST_Orders = 8;		// UInt 本次是否已"投递"（占位）
-			constexpr unsigned int MST_OrderNumber = 9;
+			constexpr unsigned int MST_Orders = 8;		// UInt 环形缓冲内告警数
+			// v3：筛选逐级统计——「为什么只剩这几个变量」必须可观测。
+			constexpr unsigned int MST_SelRaw = 9;		// UInt Provider 枚举总数
+			constexpr unsigned int MST_SelL1 = 10;		// UInt 过 L1（键名）后
+			constexpr unsigned int MST_SelL2 = 11;		// UInt 过 L2（量纲）后
+			constexpr unsigned int MST_SelL3 = 12;		// UInt 过 L3（值域）后
+			constexpr unsigned int MST_SelRules = 13;	// UInt 过 L4（规则）后
+			constexpr unsigned int MST_OrderNumber = 14;
 		}
 
 		// ===== 错误码（每个提前返回点独立，便于「LastError=0 即没进函数体」判据）=====
