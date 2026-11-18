@@ -35,7 +35,25 @@ namespace QaGuiApp {
 		std::vector<PageReq> Pages;
 		// kbase.list 的名字→context 索引，供 kb.open: 命令回查
 		std::vector<std::pair<std::string, unsigned int>> KbIndex;
+		// 当前页面（与前端 .nav 的 5 项对应）。
+		// 存「页面键」而不是索引：日志与命令里可读，且加减页面不会错位。
+		std::string Page = "dashboard";
+		// 知识库页当前选中的库（context）
+		unsigned int KbCtx = 0;
+		// 知识库页视图：graph（图谱）/ table（单元表）
+		std::string KbMode = "table";
 	};
+
+	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）
+	inline const char* PageLabel(const std::string& Key)
+	{
+		if (Key == "dashboard") return "仪表盘";
+		if (Key == "kbase") return "知识库";
+		if (Key == "solutions") return "解决方案";
+		if (Key == "cases") return "内核快照";
+		if (Key == "workspace") return "工作区";
+		return "仪表盘";
+	}
 
 	// 一次数据页的取数结果
 	struct PageData {
@@ -102,6 +120,47 @@ namespace QaGuiApp {
 	// 把一条命令施加到状态上。返回 true 表示状态有变化（需要重建树）。
 	inline bool ApplyCommand(State& St, const std::string& Cmd)
 	{
+		// nav.<页面>：切换当前页。
+		// 先判 nav 再判 kb.open，否则 nav 命令会被 kb 分支当成「未识别」。
+		if (Cmd.compare(0, 4, "nav.") == 0) {
+			std::string Key = Cmd.substr(4);
+			static const char* Valid[] = {
+				"dashboard", "kbase", "solutions", "cases", "workspace" };
+			bool Ok = false;
+			for (const char* V : Valid) if (Key == V) { Ok = true; break; }
+			if (!Ok) {
+				printf("QaGui: 未知页面：%s\n", Key.c_str());
+				fflush(stdout);
+				return false;
+			}
+			if (St.Page == Key) return false;	// 已在该页，无需重建
+			St.Page = Key;
+			printf("QaGui: 切换页面 → %s\n", PageLabel(Key));
+			fflush(stdout);
+			return true;
+		}
+
+		// kb.mode.<graph|table>：知识库页的视图切换
+		if (Cmd.compare(0, 8, "kb.mode.") == 0) {
+			std::string M = Cmd.substr(8);
+			if (M != "graph" && M != "table") return false;
+			if (St.KbMode == M) return false;
+			St.KbMode = M;
+			printf("QaGui: 知识库视图 → %s\n", M.c_str());
+			fflush(stdout);
+			return true;
+		}
+
+		// kb.sel:<context>：选中某个知识库
+		if (Cmd.compare(0, 7, "kb.sel:") == 0) {
+			unsigned int C = (unsigned int)atoi(Cmd.c_str() + 7);
+			if (C == 0 || St.KbCtx == C) return false;
+			St.KbCtx = C;
+			printf("QaGui: 选中知识库 context=%u\n", C);
+			fflush(stdout);
+			return true;
+		}
+
 		const std::string Prefix = "kb.open:";
 		if (Cmd.compare(0, Prefix.size(), Prefix) != 0) {
 			printf("QaGui: 未识别的命令：%s\n", Cmd.c_str());

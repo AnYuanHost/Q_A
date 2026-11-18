@@ -2,7 +2,15 @@
 
 
 
+
+
+
+
 //
+
+
+
+
 
 
 
@@ -10,7 +18,15 @@
 
 
 
+
+
+
+
 //
+
+
+
+
 
 
 
@@ -18,7 +34,15 @@
 
 
 
+
+
+
+
 //   ImGuiCore / UiFrame / UiRender 在 x64 下都是 DLL（或需独立链接单元的库）。
+
+
+
+
 
 
 
@@ -26,7 +50,15 @@
 
 
 
+
+
+
+
 //   动态加载让本程序只依赖一个东西：**符号名**——这正好是平台既有的
+
+
+
+
 
 
 
@@ -34,7 +66,15 @@
 
 
 
+
+
+
+
 //
+
+
+
+
 
 
 
@@ -42,7 +82,15 @@
 
 
 
+
+
+
+
 //   daemon 走文件交换协议（前端网页用），无窗口；
+
+
+
+
 
 
 
@@ -50,7 +98,15 @@
 
 
 
+
+
+
+
 // 分开的原因：daemon 是后台服务，开窗口会绑死消息循环，且 headless 环境
+
+
+
+
 
 
 
@@ -62,7 +118,19 @@
 
 
 
+
+
+
+
+
+
+
+
 #include"E_S_M/h.cpp/All_E_S_M.h"
+
+
+
+
 
 
 
@@ -70,7 +138,15 @@
 
 
 
+
+
+
+
 #include"QaGuiApp.h"
+
+
+
+
 
 
 
@@ -82,7 +158,19 @@
 
 
 
+
+
+
+
+
+
+
+
 #include<Windows.h>
+
+
+
+
 
 
 
@@ -90,7 +178,15 @@
 
 
 
+
+
+
+
 #include<cstring>
+
+
+
+
 
 
 
@@ -98,7 +194,19 @@
 
 
 
+
+
+
+
 #include<vector>
+
+
+
+
+
+
+
+
 
 
 
@@ -114,11 +222,31 @@ using namespace Q_A;
 
 
 
+
+
+
+
+
+
+
+
 // 注入桥必须在全局作用域声明（extern "C" 不能出现在函数内）
 
 
 
+
+
+
+
 extern "C" int GuiUmsBridge(const char* Name, void* Dom, void* Out);
+
+
+
+
+
+
+
+
 
 
 
@@ -134,7 +262,19 @@ namespace {
 
 
 
+
+
+
+
+
+
+
+
 	// ===== 原语解析表 =====
+
+
+
+
 
 
 
@@ -142,7 +282,15 @@ namespace {
 
 
 
+
+
+
+
 	struct Resolved {
+
+
+
+
 
 
 
@@ -150,7 +298,15 @@ namespace {
 
 
 
+
+
+
+
 		Map* M = nullptr;
+
+
+
+
 
 
 
@@ -158,7 +314,15 @@ namespace {
 
 
 
+
+
+
+
 	std::vector<Resolved>& Table()
+
+
+
+
 
 
 
@@ -166,7 +330,15 @@ namespace {
 
 
 
+
+
+
+
 		static std::vector<Resolved> T;
+
+
+
+
 
 
 
@@ -174,7 +346,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -186,7 +370,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -194,7 +386,15 @@ namespace {
 
 
 
+
+
+
+
 		if (!GetModuleFileNameA(nullptr, ExePath, MAX_PATH)) return nullptr;
+
+
+
+
 
 
 
@@ -202,7 +402,15 @@ namespace {
 
 
 
+
+
+
+
 		size_t Pos = Dir.find_last_of("\\/");
+
+
+
+
 
 
 
@@ -214,7 +422,19 @@ namespace {
 
 
 
+
+
+
+
+
+
+
+
 		// 依次尝试：exe 同目录、x64\Debug、x64\Release
+
+
+
+
 
 
 
@@ -222,7 +442,15 @@ namespace {
 
 
 
+
+
+
+
 		const char* Sub[] = { "", "..\\Debug\\", "..\\Release\\", "..\\..\\x64\\Debug\\" };
+
+
+
+
 
 
 
@@ -230,7 +458,15 @@ namespace {
 
 
 
+
+
+
+
 			std::string P = Dir + "\\" + S + DllName;
+
+
+
+
 
 
 
@@ -238,7 +474,15 @@ namespace {
 
 
 
+
+
+
+
 			if (M != nullptr) return M;
+
+
+
+
 
 
 
@@ -246,7 +490,15 @@ namespace {
 
 
 
+
+
+
+
 		// 最后试裸名（依赖 PATH）
+
+
+
+
 
 
 
@@ -254,7 +506,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -266,7 +530,15 @@ namespace {
 
 
 
+
+
+
+
 	bool ResolveOne(HMODULE M, const char* Name)
+
+
+
+
 
 
 
@@ -274,7 +546,15 @@ namespace {
 
 
 
+
+
+
+
 		if (M == nullptr) return false;
+
+
+
+
 
 
 
@@ -282,7 +562,15 @@ namespace {
 
 
 
+
+
+
+
 		if (P == nullptr) return false;
+
+
+
+
 
 
 
@@ -290,7 +578,15 @@ namespace {
 
 
 
+
+
+
+
 		R.Name = Name;
+
+
+
+
 
 
 
@@ -298,7 +594,15 @@ namespace {
 
 
 
+
+
+
+
 		Table().push_back(R);
+
+
+
+
 
 
 
@@ -306,7 +610,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -318,7 +634,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -326,7 +650,15 @@ namespace {
 
 
 
+
+
+
+
 			"ImGuiInit", "ImGuiDestroy", "ImGuiIsValid", "ImGuiNewFrame", "ImGuiRender",
+
+
+
+
 
 
 
@@ -334,7 +666,15 @@ namespace {
 
 
 
+
+
+
+
 			"ImGuiButton", "ImGuiInputText", "ImGuiCheckbox", "ImGuiSliderInt",
+
+
+
+
 
 
 
@@ -342,7 +682,15 @@ namespace {
 
 
 
+
+
+
+
 			"ImGuiTree", "ImGuiTreePop", "ImGuiFrameStats",
+
+
+
+
 
 
 
@@ -350,7 +698,15 @@ namespace {
 
 
 
+
+
+
+
 			"ImGuiTable", "ImGuiEndTable", "ImGuiTableNextRow", "ImGuiTableNextCol",
+
+
+
+
 
 
 
@@ -358,7 +714,15 @@ namespace {
 
 
 
+
+
+
+
 			"ImGuiSplitter", "ImGuiBeginChild", "ImGuiEndChild",
+
+
+
+
 
 
 
@@ -366,13 +730,27 @@ namespace {
 
 
 
+
+
+
+
 			"ImGuiSetStyleColor", "ImGuiSetStyleVar",
+
 			"ImGuiTextSized", "ImGuiTextWrapped", "ImGuiSelectable",
+
 			"ImGuiDummy", "ImGuiSeparatorText",
 
 
 
+
+
+
+
 		};
+
+
+
+
 
 
 
@@ -380,7 +758,15 @@ namespace {
 
 
 
+
+
+
+
 			"UiFrameVersion", "UiFrameIde", "UiFrameFromSpec", "UiFrameValidate",
+
+
+
+
 
 
 
@@ -388,7 +774,15 @@ namespace {
 
 
 
+
+
+
+
 		};
+
+
+
+
 
 
 
@@ -396,7 +790,15 @@ namespace {
 
 
 
+
+
+
+
 			"UiRenderVersion", "UiRenderTree", "UiRenderStatus",
+
+
+
+
 
 
 
@@ -404,7 +806,15 @@ namespace {
 
 
 
+
+
+
+
 		};
+
+
+
+
 
 
 
@@ -412,7 +822,15 @@ namespace {
 
 
 
+
+
+
+
 		HMODULE MC = LoadFromExeDir("ImGuiCore_Base.dll");
+
+
+
+
 
 
 
@@ -420,7 +838,15 @@ namespace {
 
 
 
+
+
+
+
 		HMODULE MR = LoadFromExeDir("UiRender_Base.dll");
+
+
+
+
 
 
 
@@ -428,7 +854,15 @@ namespace {
 
 
 
+
+
+
+
 			(void*)MC, (void*)MF, (void*)MR, 10);
+
+
+
+
 
 
 
@@ -436,7 +870,15 @@ namespace {
 
 
 
+
+
+
+
 		for (const char* S : UiFrameNames) if (ResolveOne(MF, S)) N++;
+
+
+
+
 
 
 
@@ -444,7 +886,15 @@ namespace {
 
 
 
+
+
+
+
 		// 渲染库的注入点
+
+
+
+
 
 
 
@@ -452,7 +902,15 @@ namespace {
 
 
 
+
+
+
+
 			typedef void (*SetFn)(void*);
+
+
+
+
 
 
 
@@ -460,7 +918,15 @@ namespace {
 
 
 
+
+
+
+
 			if (F != nullptr) {
+
+
+
+
 
 
 
@@ -468,7 +934,15 @@ namespace {
 
 
 
+
+
+
+
 				fprintf(stderr, "[GUI] ums injected%c", 10);
+
+
+
+
 
 
 
@@ -476,7 +950,15 @@ namespace {
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -484,11 +966,27 @@ namespace {
 
 
 
+
+
+
+
 		return N;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -500,7 +998,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -508,7 +1014,15 @@ namespace {
 
 
 
+
+
+
+
 			if (R.Name == Name) return R.M;
+
+
+
+
 
 
 
@@ -516,11 +1030,27 @@ namespace {
 
 
 
+
+
+
+
 		return nullptr;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -532,7 +1062,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -540,7 +1078,15 @@ namespace {
 
 
 
+
+
+
+
 		if (M == nullptr || M->MapActive == nullptr) return false;
+
+
+
+
 
 
 
@@ -548,11 +1094,27 @@ namespace {
 
 
 
+
+
+
+
 		catch (...) { return false; }
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -564,7 +1126,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -572,11 +1142,27 @@ namespace {
 
 
 
+
+
+
+
 		return CallUi(Name, *(Element*)Dom, *(Element*)Out) ? 1 : 0;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -588,7 +1174,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -596,7 +1190,15 @@ namespace {
 
 
 
+
+
+
+
 		Element T;
+
+
+
+
 
 
 
@@ -604,7 +1206,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(T) = Len;
+
+
+
+
 
 
 
@@ -612,7 +1222,15 @@ namespace {
 
 
 
+
+
+
+
 		ReleaseElementFunction(EmptyElement, T);
+
+
+
+
 
 
 
@@ -620,7 +1238,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -632,7 +1262,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -640,7 +1278,15 @@ namespace {
 
 
 
+
+
+
+
 		NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -648,7 +1294,15 @@ namespace {
 
 
 
+
+
+
+
 		UIntNewElementOrderFunction(U, Out);
+
+
+
+
 
 
 
@@ -656,7 +1310,15 @@ namespace {
 
 
 
+
+
+
+
 		Element H;
+
+
+
+
 
 
 
@@ -664,7 +1326,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(H) = Handle;
+
+
+
+
 
 
 
@@ -672,7 +1342,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -684,7 +1366,15 @@ namespace {
 
 
 
+
+
+
+
 	// 这一段是「GUI 不再是静态骨架」的关键：它真的去问 daemon 要数据，
+
+
+
+
 
 
 
@@ -692,7 +1382,15 @@ namespace {
 
 
 
+
+
+
+
 	//
+
+
+
+
 
 
 
@@ -700,7 +1398,15 @@ namespace {
 
 
 
+
+
+
+
 	// 写清楚是哪一种——静默画个空表格会让人以为是「本来就没有数据」。
+
+
+
+
 
 
 
@@ -708,7 +1414,15 @@ namespace {
 
 
 
+
+
+
+
 		bool Ok = false;
+
+
+
+
 
 
 
@@ -716,7 +1430,15 @@ namespace {
 
 
 
+
+
+
+
 		std::string Dsv;		// 成功时的二维表
+
+
+
+
 
 
 
@@ -724,11 +1446,23 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int Rows = 0;
 
 
 
+
+
+
+
 		unsigned int Ms = 0;
+
+
+
+
 
 
 
@@ -740,7 +1474,19 @@ namespace {
 
 
 
+
+
+
+
+
+
+
+
 	DataOutcome FetchTable(const std::string& Op, const std::string& ExchangeDir,
+
+
+
+
 
 
 
@@ -748,7 +1494,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -756,7 +1510,15 @@ namespace {
 
 
 
+
+
+
+
 		auto R = QaGuiSvc::Call(ExchangeDir, Op, Params);
+
+
+
+
 
 
 
@@ -764,7 +1526,15 @@ namespace {
 
 
 
+
+
+
+
 		if (!R.Ok) {
+
+
+
+
 
 
 
@@ -772,11 +1542,23 @@ namespace {
 
 
 
+
+
+
+
 			return Out;
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -784,7 +1566,15 @@ namespace {
 
 
 
+
+
+
+
 		if (Dsv.empty()) {
+
+
+
+
 
 
 
@@ -792,7 +1582,15 @@ namespace {
 
 
 
+
+
+
+
 			return Out;
+
+
+
+
 
 
 
@@ -800,7 +1598,15 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int Lines = 0;
+
+
+
+
 
 
 
@@ -808,7 +1614,15 @@ namespace {
 
 
 
+
+
+
+
 		Out.Ok = true;
+
+
+
+
 
 
 
@@ -816,7 +1630,15 @@ namespace {
 
 
 
+
+
+
+
 		Out.Rows = Lines > 0 ? Lines - 1 : 0;
+
+
+
+
 
 
 
@@ -824,7 +1646,15 @@ namespace {
 
 
 
+
+
+
+
 			std::to_string(R.ElapsedMs) + "ms)";
+
+
+
+
 
 
 
@@ -832,7 +1662,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -844,7 +1686,15 @@ namespace {
 
 
 
+
+
+
+
 	// 状态行放在表格之前而不是标题栏：表格坏了的时候状态行还在，
+
+
+
+
 
 
 
@@ -852,7 +1702,15 @@ namespace {
 
 
 
+
+
+
+
 	bool BuildDataPage(const std::string& Id, const std::string& Title,
+
+
+
+
 
 
 
@@ -860,7 +1718,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -868,7 +1734,15 @@ namespace {
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, Out);
+
+
+
+
 
 
 
@@ -876,7 +1750,15 @@ namespace {
 
 
 
+
+
+
+
 		// 直接构造面板节点：与 UiFrame 的节点结构一致（6 固定槽）
+
+
+
+
 
 
 
@@ -884,11 +1766,23 @@ namespace {
 
 
 
+
+
+
+
 			Element U;
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -896,7 +1790,15 @@ namespace {
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(U, N);
+
+
+
+
 
 
 
@@ -904,7 +1806,15 @@ namespace {
 
 
 
+
+
+
+
 			{
+
+
+
+
 
 
 
@@ -912,7 +1822,15 @@ namespace {
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, Z);
+
+
+
+
 
 
 
@@ -920,7 +1838,15 @@ namespace {
 
 
 
+
+
+
+
 				UIntNewElementOrderFunction(Z, GetEleOrder(N, 3));
+
+
+
+
 
 
 
@@ -928,11 +1854,23 @@ namespace {
 
 
 
+
+
+
+
 				ReleaseElementFunction(EmptyElement, Z);
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -940,7 +1878,15 @@ namespace {
 
 
 
+
+
+
+
 				Element T;
+
+
+
+
 
 
 
@@ -948,7 +1894,15 @@ namespace {
 
 
 
+
+
+
+
 				GetUIntElement(T) = 1;
+
+
+
+
 
 
 
@@ -956,7 +1910,15 @@ namespace {
 
 
 
+
+
+
+
 				ReleaseElementFunction(EmptyElement, T);
+
+
+
+
 
 
 
@@ -964,7 +1926,15 @@ namespace {
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -972,7 +1942,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, K);
+
+
+
+
 
 
 
@@ -980,7 +1958,15 @@ namespace {
 
 
 
+
+
+
+
 			GetEleOrder(N, 0) &= K;
+
+
+
+
 
 
 
@@ -988,7 +1974,15 @@ namespace {
 
 
 
+
+
+
+
 			GetUIntElement(F) = 1;	// Visible
+
+
+
+
 
 
 
@@ -996,7 +1990,15 @@ namespace {
 
 
 
+
+
+
+
 		};
+
+
+
+
 
 
 
@@ -1004,11 +2006,23 @@ namespace {
 
 
 
+
+
+
+
 			Element& T = GetEleOrder(N, Slot);
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, T);
+
+
+
+
 
 
 
@@ -1016,7 +2030,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, L);
+
+
+
+
 
 
 
@@ -1024,7 +2046,15 @@ namespace {
 
 
 
+
+
+
+
 			ResizeElementFunction(L, T);
+
+
+
+
 
 
 
@@ -1032,11 +2062,23 @@ namespace {
 
 
 
+
+
+
+
 			memcpy_s(T.KeySpace, T.Size, S.c_str(), S.size() + 1);
 
 
 
+
+
+
+
 		};
+
+
+
+
 
 
 
@@ -1044,7 +2086,15 @@ namespace {
 
 
 
+
+
+
+
 			Element& T = GetEleOrder(N, 0);
+
+
+
+
 
 
 
@@ -1052,7 +2102,15 @@ namespace {
 
 
 
+
+
+
+
 			Element U;
+
+
+
+
 
 
 
@@ -1060,7 +2118,15 @@ namespace {
 
 
 
+
+
+
+
 			GetUIntElement(U) = K;
+
+
+
+
 
 
 
@@ -1068,7 +2134,15 @@ namespace {
 
 
 
+
+
+
+
 		};
+
+
+
+
 
 
 
@@ -1076,7 +2150,15 @@ namespace {
 
 
 
+
+
+
+
 			Element& Ch = GetEleOrder(P, 4);
+
+
+
+
 
 
 
@@ -1084,7 +2166,15 @@ namespace {
 
 
 
+
+
+
+
 				? GetEleOrderSize(Ch) : 0;
+
+
+
+
 
 
 
@@ -1092,7 +2182,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, NU);
+
+
+
+
 
 
 
@@ -1100,7 +2198,15 @@ namespace {
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(NU, Next);
+
+
+
+
 
 
 
@@ -1108,7 +2214,15 @@ namespace {
 
 
 
+
+
+
+
 			for (unsigned int I = 0; I < N; I++) GetEleOrder(Next, I) &= GetEleOrder(Ch, I);
+
+
+
+
 
 
 
@@ -1116,7 +2230,15 @@ namespace {
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, Ch);
+
+
+
+
 
 
 
@@ -1124,7 +2246,19 @@ namespace {
 
 
 
+
+
+
+
 		};
+
+
+
+
+
+
+
+
 
 
 
@@ -1136,7 +2270,15 @@ namespace {
 
 
 
+
+
+
+
 		// TabItem(25)：一页 = 一个标签。用 Panel 会让多 op 时各窗口互相盖住，
+
+
+
+
 
 
 
@@ -1144,11 +2286,23 @@ namespace {
 
 
 
+
+
+
+
 		SetK(Panel, 25);
 
 
 
+
+
+
+
 		SetS(Panel, 1, Id);
+
+
+
+
 
 
 
@@ -1160,7 +2314,19 @@ namespace {
 
 
 
+
+
+
+
+
+
+
+
 		NewN(Status);
+
+
+
+
 
 
 
@@ -1168,11 +2334,23 @@ namespace {
 
 
 
+
+
+
+
 		SetS(Status, 1, Id + ".status");
 
 
 
+
+
+
+
 		SetS(Status, 2, D.Message);
+
+
+
+
 
 
 
@@ -1184,7 +2362,19 @@ namespace {
 
 
 
+
+
+
+
+
+
+
+
 		if (D.Ok) {
+
+
+
+
 
 
 
@@ -1192,7 +2382,15 @@ namespace {
 
 
 
+
+
+
+
 			// 第三槽是「可点击列声明」——漏传它，表格就退化成全只读，
+
+
+
+
 
 
 
@@ -1200,7 +2398,15 @@ namespace {
 
 
 
+
+
+
+
 			Element TD, TR, U;
+
+
+
+
 
 
 
@@ -1208,7 +2414,15 @@ namespace {
 
 
 
+
+
+
+
 			GetUIntElement(U) = 3;
+
+
+
+
 
 
 
@@ -1216,7 +2430,15 @@ namespace {
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -1224,7 +2446,15 @@ namespace {
 
 
 
+
+
+
+
 			SetS(TD, 1, D.Dsv);
+
+
+
+
 
 
 
@@ -1232,7 +2462,15 @@ namespace {
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, TR);
+
+
+
+
 
 
 
@@ -1240,11 +2478,23 @@ namespace {
 
 
 
+
+
+
+
 				Add(Panel, TR);	// Add 接管所有权
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -1252,7 +2502,15 @@ namespace {
 
 
 
+
+
+
+
 				if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
+
+
+
+
 
 
 
@@ -1260,7 +2518,15 @@ namespace {
 
 
 
+
+
+
+
 			for (int S = 0; S < 3; S++) ZeroElementFunction(EmptyElement, GetEleOrder(TD, S));
+
+
+
+
 
 
 
@@ -1268,7 +2534,19 @@ namespace {
 
 
 
+
+
+
+
 		}
+
+
+
+
+
+
+
+
 
 
 
@@ -1280,7 +2558,15 @@ namespace {
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, Rr);
+
+
+
+
 
 
 
@@ -1288,11 +2574,27 @@ namespace {
 
 
 
+
+
+
+
 		return true;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -1304,7 +2606,15 @@ namespace {
 
 
 
+
+
+
+
 	void MakeEmptyRoot(Element& Out, const std::string& Id)
+
+
+
+
 
 
 
@@ -1312,7 +2622,15 @@ namespace {
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, Out);
+
+
+
+
 
 
 
@@ -1320,7 +2638,15 @@ namespace {
 
 
 
+
+
+
+
 		NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -1328,7 +2654,15 @@ namespace {
 
 
 
+
+
+
+
 		UIntNewElementOrderFunction(U, Out);
+
+
+
+
 
 
 
@@ -1336,7 +2670,15 @@ namespace {
 
 
 
+
+
+
+
 		{	// 空序：Attrs(3) 与 Children(4) 必须先建成序，否则写子槽越界
+
+
+
+
 
 
 
@@ -1344,7 +2686,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, Z);
+
+
+
+
 
 
 
@@ -1352,7 +2702,15 @@ namespace {
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(Z, GetEleOrder(Out, 3));
+
+
+
+
 
 
 
@@ -1360,11 +2718,23 @@ namespace {
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, Z);
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -1372,7 +2742,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(K) = 0;	// Root
+
+
+
+
 
 
 
@@ -1380,7 +2758,15 @@ namespace {
 
 
 
+
+
+
+
 		NewUIntElementFunction(EmptyElement, F);
+
+
+
+
 
 
 
@@ -1388,7 +2774,15 @@ namespace {
 
 
 
+
+
+
+
 		GetEleOrder(Out, 5) &= F;
+
+
+
+
 
 
 
@@ -1396,7 +2790,15 @@ namespace {
 
 
 
+
+
+
+
 			Element& T = GetEleOrder(Out, 1);
+
+
+
+
 
 
 
@@ -1404,7 +2806,15 @@ namespace {
 
 
 
+
+
+
+
 			GetUIntElement(C) = (unsigned int)Id.size() + 1;
+
+
+
+
 
 
 
@@ -1412,7 +2822,15 @@ namespace {
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, C);
+
+
+
+
 
 
 
@@ -1420,7 +2838,15 @@ namespace {
 
 
 
+
+
+
+
 			Element& T2 = GetEleOrder(Out, 2);
+
+
+
+
 
 
 
@@ -1428,7 +2854,15 @@ namespace {
 
 
 
+
+
+
+
 			GetUIntElement(C) = (unsigned int)Id.size() + 1;
+
+
+
+
 
 
 
@@ -1436,7 +2870,15 @@ namespace {
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, C);
+
+
+
+
 
 
 
@@ -1444,11 +2886,27 @@ namespace {
 
 
 
+
+
+
+
 		}
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -1460,7 +2918,15 @@ namespace {
 
 
 
+
+
+
+
 	void AppendToRoot(Element& Root, Element& Child)
+
+
+
+
 
 
 
@@ -1468,7 +2934,15 @@ namespace {
 
 
 
+
+
+
+
 		if (Root.KeySpace == nullptr || Child.KeySpace == nullptr) return;
+
+
+
+
 
 
 
@@ -1476,7 +2950,15 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int N = (Ch.KeySpace && Ch.Size % sizeof(Element) == 0)
+
+
+
+
 
 
 
@@ -1484,7 +2966,15 @@ namespace {
 
 
 
+
+
+
+
 		Element Next, NU;
+
+
+
+
 
 
 
@@ -1492,7 +2982,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(NU) = N + 1;
+
+
+
+
 
 
 
@@ -1500,7 +2998,15 @@ namespace {
 
 
 
+
+
+
+
 		ReleaseElementFunction(EmptyElement, NU);
+
+
+
+
 
 
 
@@ -1508,7 +3014,15 @@ namespace {
 
 
 
+
+
+
+
 		// delete[] 掉同一块缓冲 → 悬垂（本仓库反复踩到的坑）。
+
+
+
+
 
 
 
@@ -1516,7 +3030,15 @@ namespace {
 
 
 
+
+
+
+
 		GetEleOrder(Next, N) &= Child;
+
+
+
+
 
 
 
@@ -1524,11 +3046,27 @@ namespace {
 
 
 
+
+
+
+
 		Ch &= Next;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -1540,7 +3078,15 @@ namespace {
 
 
 
+
+
+
+
 	// 与 UiFrame 的 6 固定槽（Kind/Id/Title/Attrs/Children/Flags）一致。
+
+
+
+
 
 
 
@@ -1548,7 +3094,15 @@ namespace {
 
 
 
+
+
+
+
 	// 槽位编号是跨库契约的一部分，重复声明比拉一整个依赖树更省。
+
+
+
+
 
 
 
@@ -1556,7 +3110,15 @@ namespace {
 
 
 
+
+
+
+
 		const std::string& Title)
+
+
+
+
 
 
 
@@ -1564,7 +3126,15 @@ namespace {
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, Out);
+
+
+
+
 
 
 
@@ -1572,7 +3142,15 @@ namespace {
 
 
 
+
+
+
+
 		NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -1580,7 +3158,15 @@ namespace {
 
 
 
+
+
+
+
 		UIntNewElementOrderFunction(U, Out);
+
+
+
+
 
 
 
@@ -1588,7 +3174,15 @@ namespace {
 
 
 
+
+
+
+
 		{
+
+
+
+
 
 
 
@@ -1596,7 +3190,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, Z);
+
+
+
+
 
 
 
@@ -1604,7 +3206,15 @@ namespace {
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(Z, GetEleOrder(Out, 3));
+
+
+
+
 
 
 
@@ -1612,7 +3222,15 @@ namespace {
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, Z);
+
+
+
+
 
 
 
@@ -1620,7 +3238,15 @@ namespace {
 
 
 
+
+
+
+
 		NewUIntElementFunction(EmptyElement, K);
+
+
+
+
 
 
 
@@ -1628,7 +3254,15 @@ namespace {
 
 
 
+
+
+
+
 		GetEleOrder(Out, 0) &= K;
+
+
+
+
 
 
 
@@ -1636,7 +3270,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(F) = 1;
+
+
+
+
 
 
 
@@ -1644,7 +3286,15 @@ namespace {
 
 
 
+
+
+
+
 		auto SetS = [](Element& N, int Slot, const std::string& S) {
+
+
+
+
 
 
 
@@ -1652,7 +3302,15 @@ namespace {
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, T);
+
+
+
+
 
 
 
@@ -1660,7 +3318,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, L);
+
+
+
+
 
 
 
@@ -1668,7 +3334,15 @@ namespace {
 
 
 
+
+
+
+
 			ResizeElementFunction(L, T);
+
+
+
+
 
 
 
@@ -1676,7 +3350,15 @@ namespace {
 
 
 
+
+
+
+
 			memcpy_s(T.KeySpace, T.Size, S.c_str(), S.size() + 1);
+
+
+
+
 
 
 
@@ -1684,7 +3366,15 @@ namespace {
 
 
 
+
+
+
+
 		SetS(Out, 1, Id);
+
+
+
+
 
 
 
@@ -1692,7 +3382,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -1704,7 +3406,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -1712,7 +3422,15 @@ namespace {
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, T);
+
+
+
+
 
 
 
@@ -1720,7 +3438,15 @@ namespace {
 
 
 
+
+
+
+
 		NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -1728,11 +3454,27 @@ namespace {
 
 
 
+
+
+
+
 		T &= U;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -1744,7 +3486,15 @@ namespace {
 
 
 
+
+
+
+
 	// 与 UiFrame 的 AddAttr 同构：逐项 &= 移交所有权，
+
+
+
+
 
 
 
@@ -1752,7 +3502,15 @@ namespace {
 
 
 
+
+
+
+
 	void AddNodeAttr(Element& N, const std::string& Key, const std::string& Val)
+
+
+
+
 
 
 
@@ -1760,7 +3518,15 @@ namespace {
 
 
 
+
+
+
+
 		if (N.KeySpace == nullptr) return;
+
+
+
+
 
 
 
@@ -1768,7 +3534,15 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int AN = (Attrs.KeySpace && Attrs.Size % sizeof(Element) == 0)
+
+
+
+
 
 
 
@@ -1776,7 +3550,15 @@ namespace {
 
 
 
+
+
+
+
 		Element Next, NU;
+
+
+
+
 
 
 
@@ -1784,7 +3566,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(NU) = AN + 1;
+
+
+
+
 
 
 
@@ -1792,7 +3582,15 @@ namespace {
 
 
 
+
+
+
+
 		ReleaseElementFunction(EmptyElement, NU);
+
+
+
+
 
 
 
@@ -1800,7 +3598,15 @@ namespace {
 
 
 
+
+
+
+
 		{
+
+
+
+
 
 
 
@@ -1808,7 +3614,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -1816,7 +3630,15 @@ namespace {
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(U, Pair);
+
+
+
+
 
 
 
@@ -1824,7 +3646,15 @@ namespace {
 
 
 
+
+
+
+
 			auto SetS = [](Element& E, const std::string& S) {
+
+
+
+
 
 
 
@@ -1832,7 +3662,15 @@ namespace {
 
 
 
+
+
+
+
 				Element L;
+
+
+
+
 
 
 
@@ -1840,7 +3678,15 @@ namespace {
 
 
 
+
+
+
+
 				GetUIntElement(L) = (unsigned int)S.size() + 1;
+
+
+
+
 
 
 
@@ -1848,7 +3694,15 @@ namespace {
 
 
 
+
+
+
+
 				ReleaseElementFunction(EmptyElement, L);
+
+
+
+
 
 
 
@@ -1856,7 +3710,15 @@ namespace {
 
 
 
+
+
+
+
 			};
+
+
+
+
 
 
 
@@ -1864,7 +3726,15 @@ namespace {
 
 
 
+
+
+
+
 			SetS(GetEleOrder(Pair, 1), Val);
+
+
+
+
 
 
 
@@ -1872,7 +3742,15 @@ namespace {
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -1880,11 +3758,27 @@ namespace {
 
 
 
+
+
+
+
 		Attrs &= Next;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -1896,7 +3790,15 @@ namespace {
 
 
 
+
+
+
+
 	// 必须逐项 &=：用 |= 只是视图，局部 Next 出作用域会 delete[] 掉
+
+
+
+
 
 
 
@@ -1904,7 +3806,15 @@ namespace {
 
 
 
+
+
+
+
 	void AppendChildNode(Element& Parent, Element& Child)
+
+
+
+
 
 
 
@@ -1912,7 +3822,15 @@ namespace {
 
 
 
+
+
+
+
 		if (Parent.KeySpace == nullptr || Child.KeySpace == nullptr) return;
+
+
+
+
 
 
 
@@ -1920,7 +3838,15 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int N = (Ch.KeySpace && Ch.Size % sizeof(Element) == 0)
+
+
+
+
 
 
 
@@ -1928,7 +3854,15 @@ namespace {
 
 
 
+
+
+
+
 		Element Next, NU;
+
+
+
+
 
 
 
@@ -1936,7 +3870,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(NU) = N + 1;
+
+
+
+
 
 
 
@@ -1944,7 +3886,15 @@ namespace {
 
 
 
+
+
+
+
 		ReleaseElementFunction(EmptyElement, NU);
+
+
+
+
 
 
 
@@ -1952,7 +3902,15 @@ namespace {
 
 
 
+
+
+
+
 		GetEleOrder(Next, N) &= Child;
+
+
+
+
 
 
 
@@ -1960,11 +3918,27 @@ namespace {
 
 
 
+
+
+
+
 		Ch &= Next;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -1976,7 +3950,15 @@ namespace {
 
 
 
+
+
+
+
 	// 必须在 CreateContext 之后、第一帧 NewFrame 之前调用：
+
+
+
+
 
 
 
@@ -1984,7 +3966,15 @@ namespace {
 
 
 
+
+
+
+
 	int ApplyFrontendTheme(unsigned int Ctx)
+
+
+
+
 
 
 
@@ -1992,7 +3982,15 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int N = 0;
+
+
+
+
 
 
 
@@ -2000,7 +3998,15 @@ namespace {
 
 
 
+
+
+
+
 		int ColorOk = 0, ColorBad = 0;
+
+
+
+
 
 
 
@@ -2008,7 +4014,15 @@ namespace {
 
 
 
+
+
+
+
 			Element D, R, U;
+
+
+
+
 
 
 
@@ -2016,7 +4030,15 @@ namespace {
 
 
 
+
+
+
+
 			GetUIntElement(U) = 3;
+
+
+
+
 
 
 
@@ -2024,7 +4046,15 @@ namespace {
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -2032,7 +4062,15 @@ namespace {
 
 
 
+
+
+
+
 				Element X;
+
+
+
+
 
 
 
@@ -2040,7 +4078,15 @@ namespace {
 
 
 
+
+
+
+
 				GetUIntElement(X) = V;
+
+
+
+
 
 
 
@@ -2048,7 +4094,15 @@ namespace {
 
 
 
+
+
+
+
 			};
+
+
+
+
 
 
 
@@ -2056,7 +4110,15 @@ namespace {
 
 
 
+
+
+
+
 			PU(1, Cs[I].Slot);
+
+
+
+
 
 
 
@@ -2064,7 +4126,15 @@ namespace {
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -2072,7 +4142,15 @@ namespace {
 
 
 
+
+
+
+
 			bool Applied = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
+
+
+
+
 
 
 
@@ -2080,7 +4158,15 @@ namespace {
 
 
 
+
+
+
+
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -2088,7 +4174,19 @@ namespace {
 
 
 
+
+
+
+
 		}
+
+
+
+
+
+
+
+
 
 
 
@@ -2100,7 +4198,15 @@ namespace {
 
 
 
+
+
+
+
 		const auto* Vs = QaGuiTheme::Vars(M);
+
+
+
+
 
 
 
@@ -2108,7 +4214,15 @@ namespace {
 
 
 
+
+
+
+
 		for (unsigned int I = 0; I < M; I++) {
+
+
+
+
 
 
 
@@ -2116,7 +4230,15 @@ namespace {
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -2124,7 +4246,15 @@ namespace {
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(U, D);
+
+
+
+
 
 
 
@@ -2132,7 +4262,15 @@ namespace {
 
 
 
+
+
+
+
 			{
+
+
+
+
 
 
 
@@ -2140,7 +4278,15 @@ namespace {
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, X);
+
+
+
+
 
 
 
@@ -2148,11 +4294,23 @@ namespace {
 
 
 
+
+
+
+
 				GetEleOrder(D, 0) &= X;
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, X);
+
+
+
+
 
 
 
@@ -2160,7 +4318,15 @@ namespace {
 
 
 
+
+
+
+
 				GetEleOrder(D, 1) &= X;
+
+
+
+
 
 
 
@@ -2168,7 +4334,15 @@ namespace {
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, X);
+
+
+
+
 
 
 
@@ -2176,7 +4350,15 @@ namespace {
 
 
 
+
+
+
+
 				ResizeElementFunction(X, GetEleOrder(D, 2));
+
+
+
+
 
 
 
@@ -2184,7 +4366,15 @@ namespace {
 
 
 
+
+
+
+
 				double V = Vs[I].Value;
+
+
+
+
 
 
 
@@ -2192,7 +4382,15 @@ namespace {
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -2200,7 +4398,15 @@ namespace {
 
 
 
+
+
+
+
 			bool Ok = CallUi("ImGuiSetStyleVar", D, R);
+
+
+
+
 
 
 
@@ -2208,7 +4414,15 @@ namespace {
 
 
 
+
+
+
+
 			if (Applied) VarOk++; else VarBad++;
+
+
+
+
 
 
 
@@ -2216,7 +4430,15 @@ namespace {
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+
+
+
+
 
 
 
@@ -2224,7 +4446,19 @@ namespace {
 
 
 
+
+
+
+
 		}
+
+
+
+
+
+
+
+
 
 
 
@@ -2236,7 +4470,15 @@ namespace {
 
 
 
+
+
+
+
 			ColorOk, ColorOk + ColorBad, VarOk, VarOk + VarBad);
+
+
+
+
 
 
 
@@ -2244,7 +4486,15 @@ namespace {
 
 
 
+
+
+
+
 		// 一条都没应用上就说明原语没解析到或被 Context 拒绝——
+
+
+
+
 
 
 
@@ -2252,7 +4502,15 @@ namespace {
 
 
 
+
+
+
+
 		if (ColorOk == 0 && VarOk == 0) {
+
+
+
+
 
 
 
@@ -2260,7 +4518,15 @@ namespace {
 
 
 
+
+
+
+
 			fflush(stdout);
+
+
+
+
 
 
 
@@ -2268,11 +4534,31 @@ namespace {
 
 
 
+
+
+
+
 		return ColorOk + VarOk;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2288,7 +4574,15 @@ namespace {
 
 
 
+
+
+
+
 	namespace K {
+
+
+
+
 
 
 
@@ -2296,7 +4590,15 @@ namespace {
 
 
 
+
+
+
+
 		constexpr unsigned int Panel = 1;
+
+
+
+
 
 
 
@@ -2304,7 +4606,15 @@ namespace {
 
 
 
+
+
+
+
 		constexpr unsigned int Button = 3;
+
+
+
+
 
 
 
@@ -2312,7 +4622,15 @@ namespace {
 
 
 
+
+
+
+
 		constexpr unsigned int Row = 9;
+
+
+
+
 
 
 
@@ -2320,8 +4638,17 @@ namespace {
 
 
 
+
+
+
+
 		constexpr unsigned int TableRow = 24;
+
 		constexpr unsigned int ScrollRegion = 23;
+
+
+
+
 
 
 
@@ -2329,7 +4656,15 @@ namespace {
 
 
 
+
+
+
+
 		constexpr unsigned int TextWrapped = 27;
+
+
+
+
 
 
 
@@ -2337,7 +4672,15 @@ namespace {
 
 
 
+
+
+
+
 		constexpr unsigned int Dummy = 29;
+
+
+
+
 
 
 
@@ -2345,7 +4688,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -2357,7 +4712,15 @@ namespace {
 
 
 
+
+
+
+
 	struct DashData {
+
+
+
+
 
 
 
@@ -2365,7 +4728,15 @@ namespace {
 
 
 
+
+
+
+
 		std::string LinkMsg;			// 连通说明（异常时是原因）
+
+
+
+
 
 
 
@@ -2373,7 +4744,15 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int KbCount = 0;		// 已登记知识库数
+
+
+
+
 
 
 
@@ -2381,7 +4760,15 @@ namespace {
 
 
 
+
+
+
+
 		unsigned int ObjTotal = 0;		// 对象总数
+
+
+
+
 
 
 
@@ -2389,11 +4776,27 @@ namespace {
 
 
 
+
+
+
+
 		std::string SysName;			// 系统内核知识库名
 
 
 
+
+
+
+
 	};
+
+
+
+
+
+
+
+
 
 
 
@@ -2405,7 +4808,15 @@ namespace {
 
 
 
+
+
+
+
 	// 逐列按表头名定位：上游列序一变，按下标取就会静默取错列
+
+
+
+
 
 
 
@@ -2413,7 +4824,15 @@ namespace {
 
 
 
+
+
+
+
 	void ParseDash(const std::string& Dsv, DashData& D)
+
+
+
+
 
 
 
@@ -2421,7 +4840,15 @@ namespace {
 
 
 
+
+
+
+
 		std::vector<std::vector<std::string>> Rows;
+
+
+
+
 
 
 
@@ -2429,7 +4856,15 @@ namespace {
 
 
 
+
+
+
+
 		std::string Fld;
+
+
+
+
 
 
 
@@ -2437,7 +4872,15 @@ namespace {
 
 
 
+
+
+
+
 		for (size_t I = 0; I < Dsv.size(); I++) {
+
+
+
+
 
 
 
@@ -2445,7 +4888,15 @@ namespace {
 
 
 
+
+
+
+
 			if (C == '	') Flush();
+
+
+
+
 
 
 
@@ -2453,7 +4904,15 @@ namespace {
 
 
 
+
+
+
+
 			else if (C != '\r') Fld.push_back(C);
+
+
+
+
 
 
 
@@ -2461,7 +4920,15 @@ namespace {
 
 
 
+
+
+
+
 		if (!Fld.empty() || !Cur.empty()) { Flush(); Rows.push_back(Cur); }
+
+
+
+
 
 
 
@@ -2473,7 +4940,19 @@ namespace {
 
 
 
+
+
+
+
+
+
+
+
 		unsigned int NameCol = UINT_MAX, CtxCol = UINT_MAX;
+
+
+
+
 
 
 
@@ -2481,7 +4960,15 @@ namespace {
 
 
 
+
+
+
+
 		for (unsigned int C = 0; C < Rows[0].size(); C++) {
+
+
+
+
 
 
 
@@ -2489,7 +4976,15 @@ namespace {
 
 
 
+
+
+
+
 			if (H == "name") NameCol = C;
+
+
+
+
 
 
 
@@ -2497,7 +4992,15 @@ namespace {
 
 
 
+
+
+
+
 			else if (H == "objects") ObjCol = C;
+
+
+
+
 
 
 
@@ -2505,11 +5008,27 @@ namespace {
 
 
 
+
+
+
+
 			else if (H == "system") SysCol = C;
 
 
 
+
+
+
+
 		}
+
+
+
+
+
+
+
+
 
 
 
@@ -2521,7 +5040,15 @@ namespace {
 
 
 
+
+
+
+
 		for (unsigned int R = 1; R < Rows.size(); R++) {
+
+
+
+
 
 
 
@@ -2529,7 +5056,15 @@ namespace {
 
 
 
+
+
+
+
 				return (Col < Rows[R].size()) ? Rows[R][Col] : std::string();
+
+
+
+
 
 
 
@@ -2537,7 +5072,15 @@ namespace {
 
 
 
+
+
+
+
 			if (ObjCol != UINT_MAX) D.ObjTotal += (unsigned int)atoi(At(ObjCol).c_str());
+
+
+
+
 
 
 
@@ -2545,7 +5088,15 @@ namespace {
 
 
 
+
+
+
+
 			// 系统内核知识库：前端把 context=2 的那个叫「系统内核」
+
+
+
+
 
 
 
@@ -2553,7 +5104,15 @@ namespace {
 
 
 
+
+
+
+
 				if (D.SysName.empty() && NameCol != UINT_MAX) D.SysName = At(NameCol);
+
+
+
+
 
 
 
@@ -2561,7 +5120,15 @@ namespace {
 
 
 
+
+
+
+
 					D.SysCtx = (unsigned int)atoi(At(CtxCol).c_str());
+
+
+
+
 
 
 
@@ -2569,7 +5136,15 @@ namespace {
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -2577,7 +5152,15 @@ namespace {
 
 
 
+
+
+
+
 		if (D.SysCtx == 0 && CtxCol != UINT_MAX && Rows.size() > 1) {
+
+
+
+
 
 
 
@@ -2585,7 +5168,15 @@ namespace {
 
 
 
+
+
+
+
 			if (NameCol != UINT_MAX) D.SysName = Rows[1][NameCol];
+
+
+
+
 
 
 
@@ -2593,7 +5184,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -2605,7 +5208,15 @@ namespace {
 
 
 
+
+
+
+
 	// 只画「当前在哪一页」这一件事：点其他项暂不切页（其余页面还没迁），
+
+
+
+
 
 
 
@@ -2613,7 +5224,15 @@ namespace {
 
 
 
+
+
+
+
 	struct NavItem { const char* Index; const char* Label; const char* Cmd; };
+
+
+
+
 
 
 
@@ -2621,7 +5240,15 @@ namespace {
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -2629,7 +5256,15 @@ namespace {
 
 
 
+
+
+
+
 			{ "01", "仪表盘", "nav.dashboard" },
+
+
+
+
 
 
 
@@ -2637,7 +5272,15 @@ namespace {
 
 
 
+
+
+
+
 			{ "03", "解决方案", "nav.solutions" },
+
+
+
+
 
 
 
@@ -2645,7 +5288,15 @@ namespace {
 
 
 
+
+
+
+
 			{ "05", "工作区", "nav.workspace" },
+
+
+
+
 
 
 
@@ -2653,7 +5304,15 @@ namespace {
 
 
 
+
+
+
+
 		N = 5;
+
+
+
+
 
 
 
@@ -2661,7 +5320,19 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -2673,268 +5344,1001 @@ namespace {
 
 
 
+
+
+
+
 	// 对齐 index.html #view-dashboard + .sidebar + .topbar 三段。
 
 
 
-	bool BuildDashboard(const DashData& D, const std::string& ActiveNav, Element& Out)
+
+
+
+
+	// ===== 共享：侧栏（5 页通用）=====
+
+	// 前端侧栏在所有视图里都在，所以抽出来。选中项由 State.Page 决定。
+
+	void BuildSidebar(const DashData& D, QaGuiApp::State& St, Element& Win)
+
 	{
-		ZeroElementFunction(EmptyElement, Out);
 
-		// 结构：一个全屏主窗口（Panel + full=1）→ 内部两个并排子区。
-		//
-		// **为什么不能把侧栏和主区各写成一个 Panel**：
-		// Panel 在 ImGui 里就是 ImGui::Begin()，也就是一个独立的浮动窗口。
-		// 多个 Panel 而都不定位，它们会各自开窗并叠在同一处——
-		// 用户看到的就是「只有一个默认窗口、没有任何布局」。
-		// 正确做法是：一个应用主窗口铺满屏幕，内部分栏用子区（ScrollRegion）。
+		Element Side;
+
+		MakeContainer(Side, K::ScrollRegion, "side", "");
+
+		AddNodeAttr(Side, "w", "264");
+
+		AddNodeAttr(Side, "h", "0");
+
+		AddNodeAttr(Side, "same", "1");
+
+
+
+		Element Gap;
+
+		MakeContainer(Gap, K::Dummy, "side.top", "");
+
+		AddNodeAttr(Gap, "w", "0");
+
+		AddNodeAttr(Gap, "h", "10");
+
+		AppendChildNode(Side, Gap);
+
+
+
+		Element Brand;
+
+		MakeContainer(Brand, K::TextSized, "brand", "庞杂系统");
+
+		AddNodeAttr(Brand, "size", "20");
+
+		AddNodeAttr(Brand, "accent", "1");
+
+		AppendChildNode(Side, Brand);
+
+
+
+		Element Sub;
+
+		MakeContainer(Sub, K::Text, "brand.sub", "NON-AXIOMATIC KERNEL");
+
+		AppendChildNode(Side, Sub);
+
+
+
+		Element G1;
+
+		MakeContainer(G1, K::Dummy, "brand.gap", "");
+
+		AddNodeAttr(G1, "w", "0");
+
+		AddNodeAttr(G1, "h", "12");
+
+		AppendChildNode(Side, G1);
+
+
+
+		Element Sep0;
+
+		MakeContainer(Sep0, K::Separator, "brand.sep", "");
+
+		AppendChildNode(Side, Sep0);
+
+
+
+		// 5 项导航：选中项高亮（active=1），点击产生 nav.<key>
+
+		static const struct { const char* Key; const char* Index; const char* Label; } Nav[] = {
+
+			{ "dashboard", "01", "仪表盘" },
+
+			{ "kbase",     "02", "知识库" },
+
+			{ "solutions", "03", "解决方案" },
+
+			{ "cases",     "04", "内核快照" },
+
+			{ "workspace", "05", "工作区" },
+
+		};
+
+		for (const auto& N : Nav) {
+
+			Element It;
+
+			std::string Label = std::string(N.Index) + "   " + N.Label;
+
+			MakeContainer(It, K::Selectable, std::string("nav.") + N.Key, Label);
+
+			AddNodeAttr(It, "cmd", std::string("nav.") + N.Key);
+
+			AddNodeAttr(It, "active", (St.Page == N.Key) ? "1" : "0");
+
+			AppendChildNode(Side, It);
+
+		}
+
+
+
+		Element G2;
+
+		MakeContainer(G2, K::Dummy, "side.gap2", "");
+
+		AddNodeAttr(G2, "w", "0");
+
+		AddNodeAttr(G2, "h", "18");
+
+		AppendChildNode(Side, G2);
+
+
+
+		Element Sep;
+
+		MakeContainer(Sep, K::Separator, "side.sep", "");
+
+		AppendChildNode(Side, Sep);
+
+
+
+		Element LinkSt;
+
+		MakeContainer(LinkSt, K::Text, "side.link",
+
+			D.Linked ? "● LIVE  已连接" : "● OFFLINE  未连接");
+
+		if (D.Linked) AddNodeAttr(LinkSt, "accent", "1");
+
+		AppendChildNode(Side, LinkSt);
+
+
+
+		Element Ep;
+
+		MakeContainer(Ep, K::Text, "side.endpoint", D.Endpoint);
+
+		AppendChildNode(Side, Ep);
+
+
+
+		AppendChildNode(Win, Side);
+
+	}
+
+
+
+	// ===== 共享：顶栏（面包屑 + 模式胶囊）=====
+
+	void BuildTopbar(const DashData& D, QaGuiApp::State& St, Element& Main)
+
+	{
+
+		Element Crumb;
+
+		MakeContainer(Crumb, K::Text, "crumb",
+
+			std::string("Q_A   /   ") + QaGuiApp::PageLabel(St.Page));
+
+		AppendChildNode(Main, Crumb);
+
+
+
+		Element Pill;
+
+		MakeContainer(Pill, K::Text, "pill",
+
+			D.Linked ? "MODE: LIVE" : "MODE: OFFLINE");
+
+		if (D.Linked) AddNodeAttr(Pill, "accent", "1");
+
+		AppendChildNode(Main, Pill);
+
+
+
+		Element G;
+
+		MakeContainer(G, K::Dummy, "top.gap", "");
+
+		AddNodeAttr(G, "w", "0");
+
+		AddNodeAttr(G, "h", "6");
+
+		AppendChildNode(Main, G);
+
+
+
+		Element Sep;
+
+		MakeContainer(Sep, K::Separator, "top.sep", "");
+
+		AppendChildNode(Main, Sep);
+
+	}
+
+
+
+	// ===== 页面外壳：一个全屏窗口 + 侧栏 + 主区 =====
+
+	// 每个页面都走它，保证 5 页的骨架完全一致（前端也共用一个 .shell）。
+
+	void BeginPage(const DashData& D, QaGuiApp::State& St, const char* Title,
+		Element& Out)
+	{
+		// **必须用临时 Root，不能直接写 Out**：
+		// 调用方传进来的 Out 与这里的 Root 是同一个 Element。
+		// 若先 ZeroElementFunction(Out) 再 Out &= Root，
+		// 就是「把自己清零、再把空的自己移交给自己」——结果永远是空树，
+		// 而返回值仍然可以是 true，外部看到 "tree built" 却什么也没有。
+		// （实测就是这个：BuildPage 返回 ok=1 而 R.KeySpace=0。）
+		// Root 必须是建成的节点，不能只是 Zero 出来的空对象：
+		// AppendChildNode 会先判 Parent.KeySpace，空对象直接 return，
+		// 于是「挂进去」静默失败，最终移交出去的是空树。
 		Element Root;
-		MakeContainer(Root, K::Root, "dashboard", "庞杂系统");
-
+		MakeContainer(Root, K::Root, "app.root", "");
 		Element Win;
-		MakeContainer(Win, K::Panel, "app", "庞杂系统 · 内核控制台");
+		MakeContainer(Win, K::Panel, "app", Title);
 		AddNodeAttr(Win, "full", "1");
 		AddNodeAttr(Win, "w", "1280");
 		AddNodeAttr(Win, "h", "800");
-
-		// ---------- 侧栏 264px（与前端 .shell grid-template-columns 一致）----------
-		{
-			Element Side;
-			MakeContainer(Side, K::ScrollRegion, "side", "");
-			AddNodeAttr(Side, "w", "264");
-			AddNodeAttr(Side, "h", "0");
-			AddNodeAttr(Side, "same", "1");
-
-			// 品牌
-			{
-				Element Gap;
-				MakeContainer(Gap, K::Dummy, "side.top", "");
-				AddNodeAttr(Gap, "w", "0");
-				AddNodeAttr(Gap, "h", "10");
-				AppendChildNode(Side, Gap);
-
-				Element Brand;
-				MakeContainer(Brand, K::TextSized, "brand", "庞杂系统");
-				AddNodeAttr(Brand, "size", "20");
-				AddNodeAttr(Brand, "accent", "1");
-				AppendChildNode(Side, Brand);
-
-				Element Sub;
-				MakeContainer(Sub, K::Text, "brand.sub", "NON-AXIOMATIC KERNEL");
-				AppendChildNode(Side, Sub);
-
-				Element Gap2;
-				MakeContainer(Gap2, K::Dummy, "brand.gap", "");
-				AddNodeAttr(Gap2, "w", "0");
-				AddNodeAttr(Gap2, "h", "12");
-				AppendChildNode(Side, Gap2);
-
-				Element Sep0;
-				MakeContainer(Sep0, K::Separator, "brand.sep", "");
-				AppendChildNode(Side, Sep0);
-			}
-
-			// 导航 5 项
-			unsigned int NN = 0;
-			const NavItem* Items = NavItems(NN);
-			for (unsigned int I = 0; I < NN; I++) {
-				Element It;
-				std::string Label = std::string(Items[I].Index) + "   " + Items[I].Label;
-				MakeContainer(It, K::Selectable, std::string("nav.") + Items[I].Label, Label);
-				AddNodeAttr(It, "cmd", Items[I].Cmd);
-				AddNodeAttr(It, "active", (ActiveNav == Items[I].Label) ? "1" : "0");
-				AppendChildNode(Side, It);
-			}
-
-			// 连接状态（侧栏底部）
-			{
-				Element Gap;
-				MakeContainer(Gap, K::Dummy, "side.gap2", "");
-				AddNodeAttr(Gap, "w", "0");
-				AddNodeAttr(Gap, "h", "18");
-				AppendChildNode(Side, Gap);
-
-				Element Sep;
-				MakeContainer(Sep, K::Separator, "side.sep", "");
-				AppendChildNode(Side, Sep);
-
-				Element St;
-				MakeContainer(St, K::Text, "side.link",
-					D.Linked ? "● LIVE  已连接" : "● OFFLINE  未连接");
-				if (D.Linked) AddNodeAttr(St, "accent", "1");
-				AppendChildNode(Side, St);
-
-				Element Ep;
-				MakeContainer(Ep, K::Text, "side.endpoint", D.Endpoint);
-				AppendChildNode(Side, Ep);
-			}
-
-			AppendChildNode(Win, Side);
-		}
-
-		// ---------- 主区（剩余宽度）----------
-		{
-			Element Main;
-			MakeContainer(Main, K::ScrollRegion, "main", "");
-			// w=0 → 占满剩余宽度（ImGui BeginChild 的语义）。
-			// 写死 1000 会在窗口变窄时把子区挤出可视区，
-			// 里面的表格直接 BeginTable 失败 → 整张表被跳过。
-			AddNodeAttr(Main, "w", "940");
-			AddNodeAttr(Main, "h", "0");
-
-			// 顶栏：面包屑 + 状态胶囊
-			{
-				Element Crumb;
-				MakeContainer(Crumb, K::Text, "crumb", "Q_A   /   仪表盘");
-				AppendChildNode(Main, Crumb);
-				Element Pill;
-				MakeContainer(Pill, K::Text, "pill",
-					D.Linked ? "MODE: LIVE" : "MODE: OFFLINE");
-				if (D.Linked) AddNodeAttr(Pill, "accent", "1");
-				AppendChildNode(Main, Pill);
-			}
-
-			Element G0;
-			MakeContainer(G0, K::Dummy, "main.g0", "");
-			AddNodeAttr(G0, "w", "0");
-			AddNodeAttr(G0, "h", "6");
-			AppendChildNode(Main, G0);
-
-			Element SepTop;
-			MakeContainer(SepTop, K::Separator, "main.sep", "");
-			AppendChildNode(Main, SepTop);
-
-			Element G1;
-			MakeContainer(G1, K::Dummy, "main.g1", "");
-			AddNodeAttr(G1, "w", "0");
-			AddNodeAttr(G1, "h", "16");
-			AppendChildNode(Main, G1);
-
-			// Hero
-			{
-				Element Kicker;
-				MakeContainer(Kicker, K::Text, "hero.kicker", "▚ KERNEL CONSOLE / 内核控制台");
-				AddNodeAttr(Kicker, "accent", "1");
-				AppendChildNode(Main, Kicker);
-
-				Element H1;
-				MakeContainer(H1, K::TextSized, "hero.h1", "问答流图正在");
-				AddNodeAttr(H1, "size", "40");
-				AppendChildNode(Main, H1);
-
-				Element H2;
-				MakeContainer(H2, K::TextSized, "hero.h2", "等待你的问题");
-				AddNodeAttr(H2, "size", "40");
-				AddNodeAttr(H2, "accent", "1");
-				AppendChildNode(Main, H2);
-
-				Element HeroSub;
-				MakeContainer(HeroSub, K::TextWrapped, "hero.sub",
-					D.Linked
-					? "已连接内核服务，数据实时反映内核知识库与轮询机状态。"
-					: "未连接到内核服务：请先启动 Service_Base.exe --daemon。");
-				AppendChildNode(Main, HeroSub);
-			}
-
-			Element G2;
-			MakeContainer(G2, K::Dummy, "main.g2", "");
-			AddNodeAttr(G2, "w", "0");
-			AddNodeAttr(G2, "h", "16");
-			AppendChildNode(Main, G2);
-
-			// 统计卡：4 列。
-			// 不用 Table —— 前端本来也不是 <table>，而是 grid 卡片。
-			// 而在子区里 BeginTable 会因父窗口内容区无界而失败，
-			// 整张表连同行内文字一起被跳过（实测 skipped 一直消不掉）。
-			// 改用 Row + 固定宽子区，语义与前端一致，也不再依赖表格上下文。
-			{
-				const char* Head[4] = { "接口模式", "知识库", "对象单元", "系统语境" };
-				char Buf[4][32];
-				snprintf(Buf[0], 32, "%s", D.Linked ? "LIVE" : "OFFLINE");
-				snprintf(Buf[1], 32, "%u", D.KbCount);
-				snprintf(Buf[2], 32, "%u", D.ObjTotal);
-				snprintf(Buf[3], 32, "%u", D.SysCtx);
-
-				Element HdrRow;
-				MakeContainer(HdrRow, K::Row, "stats.hdr", "");
-				for (int C = 0; C < 4; C++) {
-					Element Cell;
-					MakeContainer(Cell, K::Text, std::string("stats.h") + std::to_string(C),
-						std::string(Head[C]) + "   ");
-					AppendChildNode(HdrRow, Cell);
-				}
-				AppendChildNode(Main, HdrRow);
-
-				Element ValRow;
-				MakeContainer(ValRow, K::Row, "stats.val", "");
-				for (int C = 0; C < 4; C++) {
-					Element Cell;
-					MakeContainer(Cell, K::TextSized,
-						std::string("stats.v") + std::to_string(C),
-						std::string(Buf[C]) + "        ");
-					AddNodeAttr(Cell, "size", "24");
-					AddNodeAttr(Cell, "accent", "1");
-					AppendChildNode(ValRow, Cell);
-				}
-				AppendChildNode(Main, ValRow);
-			}
-
-			Element G3;
-			MakeContainer(G3, K::Dummy, "main.g3", "");
-			AddNodeAttr(G3, "w", "0");
-			AddNodeAttr(G3, "h", "16");
-			AppendChildNode(Main, G3);
-
-			// 内核状态面板：用带边框的子区，而不是再开一个 ImGui 窗口
-			{
-				Element Pn;
-				MakeContainer(Pn, K::ScrollRegion, "panel.status", "");
-				AddNodeAttr(Pn, "w", "0");
-				AddNodeAttr(Pn, "h", "0");
-
-				Element Head;
-				MakeContainer(Head, K::SeparatorText, "panel.status.head", "// 内核状态");
-				AppendChildNode(Pn, Head);
-
-				struct { const char* K; std::string V; } Rows[] = {
-					{ "系统",           D.SysName.empty() ? std::string("—") : D.SysName },
-					{ "内核连通",       D.Linked ? std::string("在线") : std::string("无响应") },
-					{ "已登记知识库",   std::to_string(D.KbCount) },
-					{ "已挂载",         std::to_string(D.KbMounted) },
-					{ "对象单元合计",   std::to_string(D.ObjTotal) },
-					{ "系统内核语境",   std::to_string(D.SysCtx) },
-					{ "接口端点",       D.Endpoint },
-					{ "备注",           D.LinkMsg },
-				};
-				unsigned int RI = 0;
-				for (const auto& Rr : Rows) {
-					Element Tr;
-					MakeContainer(Tr, K::Row, "kv.r" + std::to_string(RI), "");
-					Element C1;
-					// 键名固定占位对齐（前端是独立 dt 列）
-					MakeContainer(C1, K::Text, "kv.k" + std::to_string(RI),
-						std::string(Rr.K) + "：  ");
-					AppendChildNode(Tr, C1);
-					Element C2;
-					MakeContainer(C2, K::Text, "kv.v" + std::to_string(RI), Rr.V);
-					AppendChildNode(Tr, C2);
-					AppendChildNode(Pn, Tr);
-					RI++;
-				}
-				AppendChildNode(Main, Pn);
-			}
-
-			AppendChildNode(Win, Main);
-		}
-
+		BuildSidebar(D, St, Win);
+		Element Main;
+		MakeContainer(Main, K::ScrollRegion, "main", "");
+		AddNodeAttr(Main, "w", "940");
+		AddNodeAttr(Main, "h", "0");
+		BuildTopbar(D, St, Main);
+		AppendChildNode(Win, Main);
 		AppendChildNode(Root, Win);
-		Out &= Root;	// 移交
-		return true;
+
+		ZeroElementFunction(EmptyElement, Out);
+		Out &= Root;	// 移交（Root 变空）
+	}
+
+
+
+	// 取主区节点（BeginPage 之后 Win→Main 是固定两层）
+
+	Element* PageMain(Element& Root)
+
+	{
+
+		if (Root.KeySpace == nullptr) return nullptr;
+
+		Element& Ch = GetEleOrder(Root, 4);
+
+		if (!Ch.KeySpace || GetEleOrderSize(Ch) < 1) return nullptr;
+
+		Element& Win = GetEleOrder(Ch, 0);
+
+		Element& WCh = GetEleOrder(Win, 4);
+
+		if (!WCh.KeySpace || GetEleOrderSize(WCh) < 2) return nullptr;
+
+		return &GetEleOrder(WCh, 1);
+
 	}
 
 
 
 
+
+	bool BuildDashboard(const DashData& D, QaGuiApp::State& St, Element& Out)
+
+	{
+
+		ZeroElementFunction(EmptyElement, Out);
+
+
+
+		// 结构：一个全屏主窗口（Panel + full=1）→ 内部两个并排子区。
+
+		//
+
+		// **为什么不能把侧栏和主区各写成一个 Panel**：
+
+		// Panel 在 ImGui 里就是 ImGui::Begin()，也就是一个独立的浮动窗口。
+
+		// 多个 Panel 而都不定位，它们会各自开窗并叠在同一处——
+
+		// 用户看到的就是「只有一个默认窗口、没有任何布局」。
+
+		// 正确做法是：一个应用主窗口铺满屏幕，内部分栏用子区（ScrollRegion）。
+
+		Element Root;
+
+		MakeContainer(Root, K::Root, "dashboard", "庞杂系统");
+
+
+
+		Element Win;
+
+		MakeContainer(Win, K::Panel, "app", "庞杂系统 · 内核控制台");
+
+		AddNodeAttr(Win, "full", "1");
+
+		AddNodeAttr(Win, "w", "1280");
+
+		AddNodeAttr(Win, "h", "800");
+
+
+
+		// ---------- 侧栏 264px（与前端 .shell grid-template-columns 一致）----------
+
+		{
+
+			BuildSidebar(D, St, Win);
+
+		}
+
+
+
+		// ---------- 主区（剩余宽度）----------
+
+		{
+
+			Element Main;
+
+			MakeContainer(Main, K::ScrollRegion, "main", "");
+
+			// w=0 → 占满剩余宽度（ImGui BeginChild 的语义）。
+
+			// 写死 1000 会在窗口变窄时把子区挤出可视区，
+
+			// 里面的表格直接 BeginTable 失败 → 整张表被跳过。
+
+			AddNodeAttr(Main, "w", "940");
+
+			AddNodeAttr(Main, "h", "0");
+
+
+
+			// 顶栏：面包屑 + 状态胶囊
+
+			{
+
+				Element Crumb;
+
+				MakeContainer(Crumb, K::Text, "crumb", "Q_A   /   仪表盘");
+
+				AppendChildNode(Main, Crumb);
+
+				Element Pill;
+
+				MakeContainer(Pill, K::Text, "pill",
+
+					D.Linked ? "MODE: LIVE" : "MODE: OFFLINE");
+
+				if (D.Linked) AddNodeAttr(Pill, "accent", "1");
+
+				AppendChildNode(Main, Pill);
+
+			}
+
+
+
+			Element G0;
+
+			MakeContainer(G0, K::Dummy, "main.g0", "");
+
+			AddNodeAttr(G0, "w", "0");
+
+			AddNodeAttr(G0, "h", "6");
+
+			AppendChildNode(Main, G0);
+
+
+
+			Element SepTop;
+
+			MakeContainer(SepTop, K::Separator, "main.sep", "");
+
+			AppendChildNode(Main, SepTop);
+
+
+
+			Element G1;
+
+			MakeContainer(G1, K::Dummy, "main.g1", "");
+
+			AddNodeAttr(G1, "w", "0");
+
+			AddNodeAttr(G1, "h", "16");
+
+			AppendChildNode(Main, G1);
+
+
+
+			// Hero
+
+			{
+
+				Element Kicker;
+
+				MakeContainer(Kicker, K::Text, "hero.kicker", "▚ KERNEL CONSOLE / 内核控制台");
+
+				AddNodeAttr(Kicker, "accent", "1");
+
+				AppendChildNode(Main, Kicker);
+
+
+
+				Element H1;
+
+				MakeContainer(H1, K::TextSized, "hero.h1", "问答流图正在");
+
+				AddNodeAttr(H1, "size", "40");
+
+				AppendChildNode(Main, H1);
+
+
+
+				Element H2;
+
+				MakeContainer(H2, K::TextSized, "hero.h2", "等待你的问题");
+
+				AddNodeAttr(H2, "size", "40");
+
+				AddNodeAttr(H2, "accent", "1");
+
+				AppendChildNode(Main, H2);
+
+
+
+				Element HeroSub;
+
+				MakeContainer(HeroSub, K::TextWrapped, "hero.sub",
+
+					D.Linked
+
+					? "已连接内核服务，数据实时反映内核知识库与轮询机状态。"
+
+					: "未连接到内核服务：请先启动 Service_Base.exe --daemon。");
+
+				AppendChildNode(Main, HeroSub);
+
+			}
+
+
+
+			Element G2;
+
+			MakeContainer(G2, K::Dummy, "main.g2", "");
+
+			AddNodeAttr(G2, "w", "0");
+
+			AddNodeAttr(G2, "h", "16");
+
+			AppendChildNode(Main, G2);
+
+
+
+			// 统计卡：4 列。
+
+			// 不用 Table —— 前端本来也不是 <table>，而是 grid 卡片。
+
+			// 而在子区里 BeginTable 会因父窗口内容区无界而失败，
+
+			// 整张表连同行内文字一起被跳过（实测 skipped 一直消不掉）。
+
+			// 改用 Row + 固定宽子区，语义与前端一致，也不再依赖表格上下文。
+
+			{
+
+				const char* Head[4] = { "接口模式", "知识库", "对象单元", "系统语境" };
+
+				char Buf[4][32];
+
+				snprintf(Buf[0], 32, "%s", D.Linked ? "LIVE" : "OFFLINE");
+
+				snprintf(Buf[1], 32, "%u", D.KbCount);
+
+				snprintf(Buf[2], 32, "%u", D.ObjTotal);
+
+				snprintf(Buf[3], 32, "%u", D.SysCtx);
+
+
+
+				Element HdrRow;
+
+				MakeContainer(HdrRow, K::Row, "stats.hdr", "");
+
+				for (int C = 0; C < 4; C++) {
+
+					Element Cell;
+
+					MakeContainer(Cell, K::Text, std::string("stats.h") + std::to_string(C),
+
+						std::string(Head[C]) + "   ");
+
+					AppendChildNode(HdrRow, Cell);
+
+				}
+
+				AppendChildNode(Main, HdrRow);
+
+
+
+				Element ValRow;
+
+				MakeContainer(ValRow, K::Row, "stats.val", "");
+
+				for (int C = 0; C < 4; C++) {
+
+					Element Cell;
+
+					MakeContainer(Cell, K::TextSized,
+
+						std::string("stats.v") + std::to_string(C),
+
+						std::string(Buf[C]) + "        ");
+
+					AddNodeAttr(Cell, "size", "24");
+
+					AddNodeAttr(Cell, "accent", "1");
+
+					AppendChildNode(ValRow, Cell);
+
+				}
+
+				AppendChildNode(Main, ValRow);
+
+			}
+
+
+
+			Element G3;
+
+			MakeContainer(G3, K::Dummy, "main.g3", "");
+
+			AddNodeAttr(G3, "w", "0");
+
+			AddNodeAttr(G3, "h", "16");
+
+			AppendChildNode(Main, G3);
+
+
+
+			// 内核状态面板：用带边框的子区，而不是再开一个 ImGui 窗口
+
+			{
+
+				Element Pn;
+
+				MakeContainer(Pn, K::ScrollRegion, "panel.status", "");
+
+				AddNodeAttr(Pn, "w", "0");
+
+				AddNodeAttr(Pn, "h", "0");
+
+
+
+				Element Head;
+
+				MakeContainer(Head, K::SeparatorText, "panel.status.head", "// 内核状态");
+
+				AppendChildNode(Pn, Head);
+
+
+
+				struct { const char* K; std::string V; } Rows[] = {
+
+					{ "系统",           D.SysName.empty() ? std::string("—") : D.SysName },
+
+					{ "内核连通",       D.Linked ? std::string("在线") : std::string("无响应") },
+
+					{ "已登记知识库",   std::to_string(D.KbCount) },
+
+					{ "已挂载",         std::to_string(D.KbMounted) },
+
+					{ "对象单元合计",   std::to_string(D.ObjTotal) },
+
+					{ "系统内核语境",   std::to_string(D.SysCtx) },
+
+					{ "接口端点",       D.Endpoint },
+
+					{ "备注",           D.LinkMsg },
+
+				};
+
+				unsigned int RI = 0;
+
+				for (const auto& Rr : Rows) {
+
+					Element Tr;
+
+					MakeContainer(Tr, K::Row, "kv.r" + std::to_string(RI), "");
+
+					Element C1;
+
+					// 键名固定占位对齐（前端是独立 dt 列）
+
+					MakeContainer(C1, K::Text, "kv.k" + std::to_string(RI),
+
+						std::string(Rr.K) + "：  ");
+
+					AppendChildNode(Tr, C1);
+
+					Element C2;
+
+					MakeContainer(C2, K::Text, "kv.v" + std::to_string(RI), Rr.V);
+
+					AppendChildNode(Tr, C2);
+
+					AppendChildNode(Pn, Tr);
+
+					RI++;
+
+				}
+
+				AppendChildNode(Main, Pn);
+
+			}
+
+
+
+			AppendChildNode(Win, Main);
+
+		}
+
+
+
+		AppendChildNode(Root, Win);
+
+		Out &= Root;	// 移交
+
+		return true;
+
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	// ===== 02 知识库页 =====
+
+	// 对齐前端 #view-kbase：左侧「已加载知识库」列表 + 右侧单元表。
+
+	// 数据：kbase.list（库列表）+ kbase.objects{context}（某库的对象）。
+
+	bool BuildKbasePage(const DashData& D, QaGuiApp::State& St,
+
+		const std::string& ExchangeDir, Element& Out)
+
+	{
+
+		BeginPage(D, St, "知识库 · 内核控制台", Out);
+
+		if (PageMain(Out) == nullptr) return true;
+
+		// **每次追加子节点都重新取主区**，不能缓存引用：
+
+		// AppendChildNode 会重建 Children 数组，缓存的 Element* / Element&
+
+		// 立刻悬垂（本仓库反复踩到的坑，这里又踩了一次）。
+
+		// 用 lambda 每次从 Root 沿固定路径重走，永远拿到当前有效的节点。
+
+		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
+
+
+
+		// 库列表取自启动时已同步的 KbIndex。
+
+		// 若为空（daemon 未连），明确写出来——空列表会让人以为「没有知识库」。
+
+		if (St.KbIndex.empty()) {
+
+			Element Warn;
+
+			MakeContainer(Warn, K::Text, "kb.warn", "未能读取知识库列表（daemon 未连接？）");
+
+			AddNodeAttr(Warn, "accent", "1");
+
+			AppendChildNode(Main(), Warn);
+
+			return true;
+
+		}
+
+
+
+		// 未选中任何库时，默认选第一个
+
+		if (St.KbCtx == 0) St.KbCtx = St.KbIndex[0].second;
+
+
+
+		// 当前库名
+
+		std::string CurName;
+
+		for (const auto& KV : St.KbIndex) {
+
+			if (KV.second == St.KbCtx) { CurName = KV.first; break; }
+
+		}
+
+
+
+		// 标题行：库名 + 视图切换（表格/图谱）
+
+		{
+
+			Element Head;
+
+			MakeContainer(Head, K::TextSized, "kb.title",
+
+				CurName.empty() ? std::string("—") : CurName);
+
+			AddNodeAttr(Head, "size", "20");
+
+			AddNodeAttr(Head, "accent", "1");
+
+			AppendChildNode(Main(), Head);
+
+
+
+			Element G;
+
+			MakeContainer(G, K::Dummy, "kb.g1", "");
+
+			AddNodeAttr(G, "w", "0");
+
+			AddNodeAttr(G, "h", "10");
+
+			AppendChildNode(Main(), G);
+
+
+
+			// 视图切换按钮（.kb-mode）
+
+			Element RowBtns;
+
+			MakeContainer(RowBtns, K::Row, "kb.modes", "");
+
+			{
+
+				Element B1;
+
+				MakeContainer(B1, K::Button, "kb.mode.table",
+
+					(St.KbMode == "table") ? "单元表 ●" : "单元表");
+
+				AddNodeAttr(B1, "cmd", "kb.mode.table");
+
+				AppendChildNode(RowBtns, B1);
+
+				Element B2;
+
+				MakeContainer(B2, K::Button, "kb.mode.graph",
+
+					(St.KbMode == "graph") ? "图谱 ●" : "图谱");
+
+				AddNodeAttr(B2, "cmd", "kb.mode.graph");
+
+				AppendChildNode(RowBtns, B2);
+
+			}
+
+			AppendChildNode(Main(), RowBtns);
+
+
+
+			Element G2;
+
+			MakeContainer(G2, K::Dummy, "kb.g2", "");
+
+			AddNodeAttr(G2, "w", "0");
+
+			AddNodeAttr(G2, "h", "10");
+
+			AppendChildNode(Main(), G2);
+
+		}
+
+
+
+		if (St.KbMode == "graph") {
+
+			// 图谱视图本轮不做（要画布/节点布局），明确说明而不是留空
+
+			Element Note;
+
+			MakeContainer(Note, K::TextWrapped, "kb.graph.note",
+
+				"图谱视图尚未移植（需要画布与节点布局引擎）。当前可用：单元表视图。");
+
+			AppendChildNode(Main(), Note);
+
+			return true;
+
+		}
+
+
+
+		// 单元表：kbase.objects{context}
+
+		{
+
+			std::vector<QaGuiSvc::Node> Params;
+
+			Params.push_back(QaGuiSvc::MkOrder({
+
+				QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
+
+			DataOutcome Dt = FetchTable("kbase.objects", ExchangeDir, Params);
+
+			printf("QaGui: %s (context=%u)\n", Dt.Message.c_str(), St.KbCtx);
+
+			fflush(stdout);
+
+
+
+			Element St1;
+
+			MakeContainer(St1, K::Text, "kb.count", Dt.Message);
+
+			AppendChildNode(Main(), St1);
+
+
+
+			if (Dt.Ok) {
+
+				// 对象表：si / name / size。name 列可点（打开对象详情，后续接）
+
+				Element TD, TR, U;
+
+				NewUIntElementFunction(EmptyElement, U);
+
+				GetUIntElement(U) = 3;
+
+				UIntNewElementOrderFunction(U, TD);
+
+				ReleaseElementFunction(EmptyElement, U);
+
+				{
+
+					auto SetS = [](Element& E, const std::string& S) {
+
+						ZeroElementFunction(EmptyElement, E);
+
+						Element L;
+
+						NewUIntElementFunction(EmptyElement, L);
+
+						GetUIntElement(L) = (unsigned int)S.size() + 1;
+
+						ResizeElementFunction(L, E);
+
+						ReleaseElementFunction(EmptyElement, L);
+
+						memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
+
+					};
+
+					SetS(GetEleOrder(TD, 0), "kb.objects.table");
+
+					SetS(GetEleOrder(TD, 1), Dt.Dsv);
+
+					SetS(GetEleOrder(TD, 2), "");
+
+				}
+
+				ZeroElementFunction(EmptyElement, TR);
+
+				if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
+
+					AppendChildNode(Main(), TR);
+
+				}
+
+				else if (TR.KeySpace != nullptr) {
+
+					ReleaseElementFunction(EmptyElement, TR);
+
+				}
+
+				for (int S = 0; S < 3; S++)
+
+					ZeroElementFunction(EmptyElement, GetEleOrder(TD, S));
+
+				ReleaseElementFunction(EmptyElement, TD);
+
+			}
+
+		}
+
+		return true;
+
+	}
+
+
+
+	// ===== 未移植页面的占位 =====
+
+	// 明确写出「这一页还没做」以及它原本是什么，
+
+	// 比画一个空白页更诚实——空白页会让人以为「加载失败」。
+
+	bool BuildStubPage(const DashData& D, QaGuiApp::State& St,
+
+		const char* Key, const char* Title, const char* Note, Element& Out)
+
+	{
+
+		BeginPage(D, St, Title, Out);
+
+		if (PageMain(Out) == nullptr) return false;
+
+		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
+
+
+
+		Element H;
+
+		MakeContainer(H, K::TextSized, std::string(Key) + ".title", Title);
+
+		AddNodeAttr(H, "size", "28");
+
+		AddNodeAttr(H, "accent", "1");
+
+		AppendChildNode(Main(), H);
+
+
+
+		Element G;
+
+		MakeContainer(G, K::Dummy, std::string(Key) + ".g", "");
+
+		AddNodeAttr(G, "w", "0");
+
+		AddNodeAttr(G, "h", "12");
+
+		AppendChildNode(Main(), G);
+
+
+
+		Element N;
+
+		MakeContainer(N, K::TextWrapped, std::string(Key) + ".note", Note);
+
+		AppendChildNode(Main(), N);
+
+
+
+		Element G2;
+
+		MakeContainer(G2, K::Dummy, std::string(Key) + ".g2", "");
+
+		AddNodeAttr(G2, "w", "0");
+
+		AddNodeAttr(G2, "h", "10");
+
+		AppendChildNode(Main(), G2);
+
+
+
+		Element W;
+
+		MakeContainer(W, K::TextWrapped, std::string(Key) + ".todo",
+
+			"这一页尚未移植。已可用的页面：仪表盘（01）、知识库（02）。");
+
+		AppendChildNode(Main(), W);
+
+		return true;
+
+	}
 
 
 
@@ -2942,7 +6346,15 @@ namespace {
 
 
 
+
+
+
+
 	unsigned int InitGui(unsigned int W, unsigned int H, const char* Title)
+
+
+
+
 
 
 
@@ -2950,7 +6362,15 @@ namespace {
 
 
 
+
+
+
+
 		Element D, R, U;
+
+
+
+
 
 
 
@@ -2958,7 +6378,15 @@ namespace {
 
 
 
+
+
+
+
 		GetUIntElement(U) = 4;
+
+
+
+
 
 
 
@@ -2966,7 +6394,15 @@ namespace {
 
 
 
+
+
+
+
 		ReleaseElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -2974,7 +6410,15 @@ namespace {
 
 
 
+
+
+
+
 			Element N;
+
+
+
+
 
 
 
@@ -2982,7 +6426,15 @@ namespace {
 
 
 
+
+
+
+
 			GetUIntElement(N) = V;
+
+
+
+
 
 
 
@@ -2990,7 +6442,15 @@ namespace {
 
 
 
+
+
+
+
 		};
+
+
+
+
 
 
 
@@ -2998,7 +6458,15 @@ namespace {
 
 
 
+
+
+
+
 		PU(1, H);
+
+
+
+
 
 
 
@@ -3006,7 +6474,15 @@ namespace {
 
 
 
+
+
+
+
 		PU(3, 1);	// 启用真窗口（失败时 ImGuiCore 自动回退 headless）
+
+
+
+
 
 
 
@@ -3014,7 +6490,15 @@ namespace {
 
 
 
+
+
+
+
 		CallUi("ImGuiInit", D, R);
+
+
+
+
 
 
 
@@ -3022,7 +6506,15 @@ namespace {
 
 
 
+
+
+
+
 		if (R.KeySpace != nullptr && R.Size == sizeof(unsigned int))
+
+
+
+
 
 
 
@@ -3030,7 +6522,15 @@ namespace {
 
 
 
+
+
+
+
 		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -3038,7 +6538,15 @@ namespace {
 
 
 
+
+
+
+
 		ReleaseElementFunction(EmptyElement, D);
+
+
+
+
 
 
 
@@ -3046,7 +6554,15 @@ namespace {
 
 
 
+
+
+
+
 	}
+
+
+
+
 
 
 
@@ -3058,7 +6574,185 @@ namespace {
 
 
 
+
+
+
+
+
+
+
+
+	// ===== 统一的页面构造入口 =====
+
+	// 初始启动与「点击后重建」必须走同一个函数：
+
+	// 两条路径各写一份的话，切换页面时用到的数据/高亮必然与首次打开不一致，
+
+	// 而且这种偏差只在实际点击时才暴露。
+
+	//
+
+	// 返回 false 表示页面没能建成（保留旧树）。
+
+	bool BuildPage(QaGuiApp::State& St, const std::string& ExchangeDir,
+
+		const std::vector<std::string>& OpList, Element& Out)
+
+	{
+
+		if (!OpList.empty()) {
+
+			// --op 模式：纯数据页（调试/验收用），不套页面外壳
+
+			Element RootOut;
+
+			ZeroElementFunction(EmptyElement, RootOut);
+
+			MakeEmptyRoot(RootOut, "datapanel");
+
+			Element Tabs;
+
+			ZeroElementFunction(EmptyElement, Tabs);
+
+			MakeContainer(Tabs, 21 /*Tabs*/, "tabs", "数据");
+
+			unsigned int Pages = 0;
+
+			for (const auto& Op : OpList) {
+
+				std::string LinkSpec;
+
+				if (Op == "kbase.list") LinkSpec = "name:kb.open:";
+
+				DataOutcome Dt = FetchTable(Op, ExchangeDir);
+
+				if (!LinkSpec.empty()) Dt.LinkSpec = LinkSpec;
+
+				printf("QaGui: %s\n", Dt.Message.c_str());
+
+				fflush(stdout);
+
+				Element Page;
+
+				ZeroElementFunction(EmptyElement, Page);
+
+				BuildDataPage(Op, Op, Dt, Page);
+
+				if (Page.KeySpace != nullptr) { AppendChildNode(Tabs, Page); Pages++; }
+
+			}
+
+			if (Pages == 0) {
+
+				if (Tabs.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Tabs);
+
+				ReleaseElementFunction(EmptyElement, RootOut);
+
+				return false;
+
+			}
+
+			Element Panel;
+
+			ZeroElementFunction(EmptyElement, Panel);
+
+			MakeContainer(Panel, 1 /*Panel*/, "data.panel", "Q_A 数据");
+
+			AppendChildNode(Panel, Tabs);
+
+			AppendToRoot(RootOut, Panel);
+
+			Out &= RootOut;
+
+			return true;
+
+		}
+
+
+
+		// 取一次 daemon 数据：仪表盘与知识库页都要用它
+
+		DashData Dd;
+
+		{
+
+			DataOutcome Ping = FetchTable("kbase.list", ExchangeDir);
+
+			Dd.Linked = Ping.Ok;
+
+			Dd.LinkMsg = Ping.Ok ? ("数据取自 " + ExchangeDir) : Ping.Message;
+
+			Dd.Endpoint = "KRS/Service_Exchange";
+
+			if (Ping.Ok) {
+
+				ParseDash(Ping.Dsv, Dd);
+
+				St.KbIndex = QaGuiApp::ParseKbIndex(Ping.Dsv);
+
+			}
+
+		}
+
+		printf("QaGui: page=%s linked=%d kb=%u obj=%u\n",
+
+			St.Page.c_str(), (int)Dd.Linked, Dd.KbCount, Dd.ObjTotal);
+
+		fflush(stdout);
+
+
+
+		bool Ok = false;
+
+		if (St.Page == "kbase") {
+
+			Ok = BuildKbasePage(Dd, St, ExchangeDir, Out);
+
+		}
+
+		else if (St.Page == "solutions") {
+
+			Ok = BuildStubPage(Dd, St, "solutions", "解决方案",
+
+				"解决方案知识库浏览与 .lan 源码视图。", Out);
+
+		}
+
+		else if (St.Page == "cases") {
+
+			Ok = BuildStubPage(Dd, St, "cases", "内核快照",
+
+				"内核快照概览：语境 / 问答流图 / 机件。", Out);
+
+		}
+
+		else if (St.Page == "workspace") {
+
+			Ok = BuildStubPage(Dd, St, "workspace", "工作区",
+
+				"工作区脚本编辑与调试。", Out);
+
+		}
+
+		else {
+
+			Ok = BuildDashboard(Dd, St, Out);
+
+		}
+
+		return Ok;
+
+	}
+
+
+
+
+
 int main(int argc, char** argv)
+
+
+
+
 
 
 
@@ -3066,7 +6760,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -3074,7 +6776,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (GetModuleFileNameA(nullptr, ExePath, MAX_PATH)) {
+
+
+
+
 
 
 
@@ -3082,7 +6792,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			size_t Pos = Dir.find_last_of("\\/");
+
+
+
+
 
 
 
@@ -3090,7 +6808,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				Dir.resize(Pos);
+
+
+
+
 
 
 
@@ -3098,7 +6824,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -3106,7 +6840,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -3118,7 +6864,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	std::string SpecFile;
+
+
+
+
 
 
 
@@ -3126,7 +6880,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// --link：预置一条联动命令（与鼠标点击产生的命令同形）。
+
+
+
+
 
 
 
@@ -3134,7 +6896,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 不依赖鼠标坐标——坐标随字体/边距/DPI 变化，
+
+
+
+
 
 
 
@@ -3142,7 +6912,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	std::vector<std::string> LinkCmds;
+
+
+
+
 
 
 
@@ -3150,7 +6928,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 与 --link 的区别：--link 直接给命令（等价于「逻辑上点了」），
+
+
+
+
 
 
 
@@ -3158,7 +6944,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 两者都要有：--link 验业务链，--click 验「按钮真的可点」。
+
+
+
+
 
 
 
@@ -3166,7 +6960,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 自动化断言仍以 --link 为主。
+
+
+
+
 
 
 
@@ -3174,7 +6976,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// --click-id <控件Id>：先渲染一帧查出该控件的屏幕矩形，再点其中心。
+
+
+
+
 
 
 
@@ -3182,7 +6992,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	std::string ClickId;
+
+
+
+
 
 
 
@@ -3190,7 +7008,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	for (int I = 1; I < argc; I++) {
+
+
+
+
 
 
 
@@ -3198,7 +7024,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (A == "--headless") Headless = true;
+
+
+
+
 
 
 
@@ -3206,7 +7040,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (A == "--op" && I + 1 < argc) OpList.push_back(argv[++I]);
+
+
+
+
 
 
 
@@ -3214,7 +7056,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (A == "--link" && I + 1 < argc) LinkCmds.push_back(argv[++I]);
+
+
+
+
 
 
 
@@ -3222,11 +7072,27 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (A == "--click-id" && I + 1 < argc) ClickId = argv[++I];
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -3238,7 +7104,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	fflush(stdout);
+
+
+
+
+
+
+
+
 
 
 
@@ -3250,7 +7128,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	unsigned int Resolved = ResolveAll();
+
+
+
+
 
 
 
@@ -3258,7 +7144,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	fflush(stdout);
+
+
+
+
 
 
 
@@ -3266,7 +7160,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		Find("UiRenderTree") == nullptr) {
+
+
+
+
 
 
 
@@ -3274,11 +7176,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		fflush(stdout);
 
 
 
+
+
+
+
 		return 1;
+
+
+
+
 
 
 
@@ -3290,7 +7204,27 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
+
+
+
+
+	// 界面状态在这里声明：页面构造（BuildDashboard/BuildKbasePage…）要用它，
+
+	// 位置必须早于建上下文之后的那一段。
+
+	QaGuiApp::State AppState;
+
+
+
 	unsigned int Ctx = InitGui(1280, 800, "Q_A 图形界面");
+
+
+
+
 
 
 
@@ -3298,7 +7232,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	fflush(stdout);
+
+
+
+
 
 
 
@@ -3310,7 +7252,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
+
+
+
+
 	// 复刻前端视觉：建上下文之后、第一帧之前应用配色与间距。
+
+
+
+
 
 
 
@@ -3318,7 +7272,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 建上下文之前的设置会被默认样式覆盖。
+
+
+
+
 
 
 
@@ -3330,7 +7292,37 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
+
+
+
+
+	// 预置命令在建树之前应用：--link 的语义就是「启动时就在这一页」，
+
+	// 若放在建树之后，首次渲染仍是旧页，--link 等于没生效。
+
+	for (const auto& Cmd : LinkCmds) {
+
+		if (!QaGuiApp::ApplyCommand(AppState, Cmd)) {
+
+			printf("QaGui: 预置命令未生效：%s\n", Cmd.c_str());
+
+			fflush(stdout);
+
+		}
+
+	}
+
+
+
 	// 建界面树：有 --spec 就从 DSL 文件构造，否则用内置 IDE 框架
+
+
+
+
 
 
 
@@ -3338,7 +7330,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	ZeroElementFunction(EmptyElement, Tree);
+
+
+
+
 
 
 
@@ -3346,7 +7346,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		Element R, D;
+
+
+
+
 
 
 
@@ -3354,7 +7362,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, D);
+
+
+
+
 
 
 
@@ -3362,7 +7378,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (!SpecFile.empty()) {
+
+
+
+
 
 
 
@@ -3370,7 +7394,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			fopen_s(&F, SpecFile.c_str(), "rb");
+
+
+
+
 
 
 
@@ -3378,7 +7410,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				std::string Text;
+
+
+
+
 
 
 
@@ -3386,7 +7426,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				size_t N;
+
+
+
+
 
 
 
@@ -3394,7 +7442,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				fclose(F);
+
+
+
+
 
 
 
@@ -3402,7 +7458,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -3410,7 +7474,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				UIntNewElementOrderFunction(U, SD);
+
+
+
+
 
 
 
@@ -3418,7 +7490,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				PutStr(Text, GetEleOrder(SD, 0));
+
+
+
+
 
 
 
@@ -3426,7 +7506,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				Ok = (R.KeySpace != nullptr);
+
+
+
+
 
 
 
@@ -3434,7 +7522,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				ReleaseElementFunction(EmptyElement, SD);
+
+
+
+
 
 
 
@@ -3442,7 +7538,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -3450,7 +7554,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 默认页 = 复刻前端的「01 仪表盘」。
+
+
+
+
 
 
 
@@ -3458,7 +7570,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 双击启动只看到一片空白——那不是「骨架」，是没画东西。
+
+
+
+
 
 
 
@@ -3466,67 +7586,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 因为仪表盘的核心信息就是「连没连上、有多少东西」。
 
 
 
-			DashData Dd;
 
 
 
-			{
+
+			Ok = BuildPage(AppState, ExchangeDir, OpList, R);
 
 
 
-				DataOutcome Ping = FetchTable("kbase.list", ExchangeDir);
 
-
-
-				Dd.Linked = Ping.Ok;
-
-
-
-				Dd.LinkMsg = Ping.Ok
-
-
-
-					? ("数据取自 " + ExchangeDir)
-
-
-
-					: Ping.Message;
-
-
-
-				Dd.Endpoint = "KRS/Service_Exchange";
-
-
-
-				if (Ping.Ok) ParseDash(Ping.Dsv, Dd);
-
-
-
-				printf("QaGui: dashboard linked=%d kb=%u obj=%u\n",
-
-
-
-					(int)Dd.Linked, Dd.KbCount, Dd.ObjTotal);
-
-
-
-				fflush(stdout);
-
-
-
-			}
-
-
-
-			BuildDashboard(Dd, "仪表盘", R);
-
-
-
-			Ok = (R.KeySpace != nullptr);
 
 
 
@@ -3534,7 +7610,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		printf("QaGui: tree %s\n", Ok ? "built" : "FAILED");
+
+
+
+
 
 
 
@@ -3542,19 +7626,39 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// **必须 &= 移交，不能 |=**
+
+
 
 		// |= 只是视图（浅绑定），下一行 Release(R) 会释放同一块缓冲，
 
+
+
 		// Tree 立刻悬垂——之后第一次真正读它就 segfault。
+
+
 
 		// 这正是本仓库反复踩到的坑（见 AGENTS.md「元素所有权」）：
 
+
+
 		// --spec 分支一直没崩，是因为 headless 下 drawn=0 从未解引用那块内存，
+
+
 
 		// 属于「碰巧没崩」，不是「没问题」。
 
+
+
 		Tree &= R;	// 移交：R 变空，不再二次释放
+
+
+
+
 
 
 
@@ -3562,11 +7666,27 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		ReleaseElementFunction(EmptyElement, D);
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -3578,7 +7698,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 设计：State 是纯数据，BuildTree(State) 每次从头建一棵新树。
+
+
+
+
 
 
 
@@ -3586,7 +7714,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 不必在帧内就地改 Element 树（Element 是移动语义，
+
+
+
+
 
 
 
@@ -3594,7 +7730,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	//
+
+
+
+
 
 
 
@@ -3602,7 +7746,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 不请自去连 daemon 会让「只想看框架」的场合依赖 daemon 存活，
+
+
+
+
 
 
 
@@ -3610,7 +7762,13 @@ int main(int argc, char** argv)
 
 
 
-	QaGuiApp::State AppState;
+
+
+
+
+
+
+
 
 
 
@@ -3618,7 +7776,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	if (!OpList.empty()) {
+
+
+
+
 
 
 
@@ -3626,7 +7792,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		for (const auto& Op : OpList) {
+
+
+
+
 
 
 
@@ -3634,7 +7808,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			R.Op = Op;
+
+
+
+
 
 
 
@@ -3642,7 +7824,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			R.Title = Op;
+
+
+
+
 
 
 
@@ -3650,7 +7840,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 其他 op 不设 LinkSpec（全表只读）——多数 op 没有「点开」语义，
+
+
+
+
 
 
 
@@ -3658,7 +7856,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (Op == "kbase.list") R.LinkSpec = "name:kb.open:";
+
+
+
+
 
 
 
@@ -3666,7 +7872,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -3674,7 +7888,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 回查一次是一次文件往返，换来 cmd 里带可读名字而不是裸数字。
+
+
+
+
 
 
 
@@ -3682,7 +7904,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (P.Op != "kbase.list") continue;
+
+
+
+
 
 
 
@@ -3690,7 +7920,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (Dt.Ok) AppState.KbIndex = QaGuiApp::ParseKbIndex(Dt.Dsv);
+
+
+
+
 
 
 
@@ -3698,39 +7936,35 @@ int main(int argc, char** argv)
 
 
 
-		}
 
-
-
-		// 预置的 --link 命令：与鼠标点击走同一个 ApplyCommand
-
-
-
-		for (const auto& Cmd : LinkCmds) {
-
-
-
-			if (!QaGuiApp::ApplyCommand(AppState, Cmd)) {
-
-
-
-				printf("QaGui: 预置命令未生效：%s\n", Cmd.c_str());
-
-
-
-				fflush(stdout);
-
-
-
-			}
 
 
 
 		}
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -3742,7 +7976,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// 调用方负责释放旧树。返回 false 表示一页都没建成（保留 IDE 骨架）。
+
+
+
+
 
 
 
@@ -3750,7 +7992,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (!DataMode || AppState.Pages.empty()) return false;
+
+
+
+
 
 
 
@@ -3758,7 +8008,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, RootOut);
+
+
+
+
 
 
 
@@ -3766,11 +8024,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		Element Tabs;
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, Tabs);
+
+
+
+
 
 
 
@@ -3782,7 +8052,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
+
+
+
+
 		// 先把所有页挂进 Tabs，最后才把 Tabs 挂进 Root。
+
+
+
+
 
 
 
@@ -3790,7 +8072,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// Tabs 自身变空），移走之后再往 Tabs 里加页什么也加不进去。
+
+
+
+
 
 
 
@@ -3798,7 +8088,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		for (const auto& Req : AppState.Pages) {
+
+
+
+
 
 
 
@@ -3806,7 +8104,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			printf("QaGui: %s\n", Dt.Message.c_str());
+
+
+
+
 
 
 
@@ -3814,7 +8120,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 联动页的取数结果里没有 LinkSpec（对象列表里没有可点列）
+
+
+
+
 
 
 
@@ -3822,7 +8136,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			Element Page;
+
+
+
+
 
 
 
@@ -3830,7 +8152,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			BuildDataPage(Req.Id, Req.Title, Dt, Page);
+
+
+
+
 
 
 
@@ -3838,7 +8168,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				AppendChildNode(Tabs, Page);
+
+
+
+
 
 
 
@@ -3846,11 +8184,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -3858,7 +8208,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (Tabs.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Tabs);
+
+
+
+
 
 
 
@@ -3866,7 +8224,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			return false;
+
+
+
+
 
 
 
@@ -3874,7 +8240,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// Tabs 必须包在 Panel 里。没有 Panel 就没有 ImGui 窗口，
+
+
+
+
 
 
 
@@ -3882,7 +8256,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 「表格能画出来（drawn 正常）但点不动」，因为 ImGui 的
+
+
+
+
 
 
 
@@ -3890,7 +8272,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		Element Panel;
+
+
+
+
 
 
 
@@ -3898,7 +8288,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		MakeContainer(Panel, 1 /*Panel*/, "data.panel", "Q_A 数据");
+
+
+
+
 
 
 
@@ -3906,7 +8304,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		AppendToRoot(RootOut, Panel);
+
+
+
+
 
 
 
@@ -3914,7 +8320,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		return true;
+
+
+
+
 
 
 
@@ -3926,7 +8340,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
+
+
+
+
 	if (DataMode) {
+
+
+
+
 
 
 
@@ -3934,7 +8360,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, NewTree);
+
+
+
+
 
 
 
@@ -3942,7 +8376,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, Tree);
+
+
+
+
 
 
 
@@ -3950,7 +8392,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -3958,7 +8408,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 一页都没建成：留着 IDE 骨架比给个空壳更有信息
+
+
+
+
 
 
 
@@ -3966,11 +8424,27 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -3982,7 +8456,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		Element D2, R2;
+
+
+
+
 
 
 
@@ -3990,7 +8472,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, R2);
+
+
+
+
 
 
 
@@ -3998,7 +8488,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
+
+
+
+
 
 
 
@@ -4006,11 +8504,27 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		return 1;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -4022,7 +8536,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	// headless 跑固定帧数（供 CI/打包验证）；否则由后端窗口决定何时退出。
+
+
+
+
 
 
 
@@ -4030,7 +8552,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	unsigned int N = 0;
+
+
+
+
 
 
 
@@ -4038,7 +8568,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		{
+
+
+
+
 
 
 
@@ -4046,7 +8584,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			Domain1(Ctx, D);
+
+
+
+
 
 
 
@@ -4054,7 +8600,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			bool Ok = CallUi("ImGuiNewFrame", D, R);
+
+
+
+
 
 
 
@@ -4062,7 +8616,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -4070,11 +8632,27 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (!Alive) break;	// 窗口关闭 / headless 帧尽
 
 
 
+
+
+
+
 		}
+
+
+
+
+
+
+
+
 
 
 
@@ -4086,7 +8664,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 所以一次完整点击必须跨两帧，且要在 NewFrame 之后、控件调用之前注入。
+
+
+
+
 
 
 
@@ -4094,7 +8680,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// --click-id 需要先有一帧的渲染来采集控件矩形（CaptureRect 在渲染时
+
+
+
+
 
 
 
@@ -4102,7 +8696,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		//   帧0：渲染（采集矩形）
+
+
+
+
 
 
 
@@ -4110,7 +8712,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		//   帧2：NewFrame 之前入队松开 → 本帧分派「上帧按下、本帧松开」= 点击
+
+
+
+
 
 
 
@@ -4118,7 +8728,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 排队，真正分派发生在下一次 NewFrame；在 NewFrame 之后注入的
+
+
+
+
 
 
 
@@ -4126,7 +8744,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 并被 FindLatestInputEvent 去重，永远判不成点击。
+
+
+
+
 
 
 
@@ -4134,7 +8760,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 用 static 而不是每帧重算，是因为矩形只在帧0 采集过，
+
+
+
+
 
 
 
@@ -4142,7 +8776,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		static double InjectX = 0, InjectY = 0;
+
+
+
+
 
 
 
@@ -4150,7 +8792,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (!ClickAt.empty()) {
+
+
+
+
 
 
 
@@ -4158,7 +8808,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -4166,7 +8824,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 查控件矩形：Domain = {控件 Id}
+
+
+
+
 
 
 
@@ -4174,7 +8840,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, QD);
+
+
+
+
 
 
 
@@ -4182,7 +8856,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			{
+
+
+
+
 
 
 
@@ -4190,7 +8872,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, X);
+
+
+
+
 
 
 
@@ -4198,7 +8888,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				UIntNewElementOrderFunction(X, QD);
+
+
+
+
 
 
 
@@ -4206,7 +8904,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4214,7 +8920,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (CallUi("UiRenderItemRect", QD, QR) && QR.KeySpace != nullptr &&
+
+
+
+
 
 
 
@@ -4222,7 +8936,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				Element& F = GetEleOrder(QR, 0);
+
+
+
+
 
 
 
@@ -4230,7 +8952,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				double V[4] = { 0, 0, 0, 0 };
+
+
+
+
 
 
 
@@ -4238,7 +8968,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					Element& E2 = GetEleOrder(QR, I + 1);
+
+
+
+
 
 
 
@@ -4246,7 +8984,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				}
+
+
+
+
 
 
 
@@ -4254,7 +9000,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					InjectX = (V[0] + V[2]) * 0.5;
+
+
+
+
 
 
 
@@ -4262,7 +9016,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					HaveInject = true;
+
+
+
+
 
 
 
@@ -4270,11 +9032,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 						ClickId.c_str(), V[0], V[1], V[2], V[3], InjectX, InjectY);
 
 
 
+
+
+
+
 				}
+
+
+
+
 
 
 
@@ -4282,7 +9056,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					printf("QaGui: 找不到控件 %s 的矩形（Id 写错？或该控件这一帧没画）\n",
+
+
+
+
 
 
 
@@ -4290,7 +9072,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				}
+
+
+
+
 
 
 
@@ -4298,7 +9088,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4306,7 +9104,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, QD);
+
+
+
+
 
 
 
@@ -4314,7 +9120,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -4322,7 +9136,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 只做「移动+按下」两帧时，按下那一帧 HoveredId 还指向上帧位置
+
+
+
+
 
 
 
@@ -4330,7 +9152,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 所以必须：帧1 只移动 → 帧2 按下（此时 HoveredId 已是按钮）→ 帧3 松开。
+
+
+
+
 
 
 
@@ -4338,7 +9168,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (HaveInject && N >= 1 && N <= 4) {
+
+
+
+
 
 
 
@@ -4346,7 +9184,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -4354,7 +9200,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(U, D);
+
+
+
+
 
 
 
@@ -4362,7 +9216,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			{
+
+
+
+
 
 
 
@@ -4370,7 +9232,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, H);
+
+
+
+
 
 
 
@@ -4378,11 +9248,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				GetEleOrder(D, 0) &= H;
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4390,7 +9272,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				Element X;
+
+
+
+
 
 
 
@@ -4398,7 +9288,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				GetUIntElement(X) = (unsigned int)sizeof(double);
+
+
+
+
 
 
 
@@ -4406,7 +9304,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				ReleaseElementFunction(EmptyElement, X);
+
+
+
+
 
 
 
@@ -4414,7 +9320,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			};
+
+
+
+
 
 
 
@@ -4422,11 +9336,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			PD(2, InjectY);
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -4434,7 +9360,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				// 帧1：只移动鼠标，不按下。
+
+
+
+
 
 
 
@@ -4442,7 +9376,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				// 所以必须让位置先稳定一帧，下一帧按下时 hovered 才为真。
+
+
+
+
 
 
 
@@ -4450,7 +9392,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				// ButtonBehavior 判 hovered=false，点击丢失——这就是
+
+
+
+
 
 
 
@@ -4458,7 +9408,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				Element MD, MR, MU;
+
+
+
+
 
 
 
@@ -4466,7 +9424,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				GetUIntElement(MU) = 4;
+
+
+
+
 
 
 
@@ -4474,11 +9440,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				ReleaseElementFunction(EmptyElement, MU);
 
 
 
+
+
+
+
 				{
+
+
+
+
 
 
 
@@ -4486,7 +9464,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					NewUIntElementFunction(EmptyElement, H);
+
+
+
+
 
 
 
@@ -4494,7 +9480,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					GetEleOrder(MD, 0) &= H;
+
+
+
+
 
 
 
@@ -4502,7 +9496,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				{
+
+
+
+
 
 
 
@@ -4510,7 +9512,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					for (int I = 0; I < 2; I++) {
+
+
+
+
 
 
 
@@ -4518,7 +9528,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 						NewUIntElementFunction(EmptyElement, X);
+
+
+
+
 
 
 
@@ -4526,7 +9544,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 						ResizeElementFunction(X, GetEleOrder(MD, I + 1));
+
+
+
+
 
 
 
@@ -4534,7 +9560,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 						memcpy_s(GetEleOrder(MD, I + 1).KeySpace, sizeof(double),
+
+
+
+
 
 
 
@@ -4542,11 +9576,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					}
 
 
 
+
+
+
+
 				}
+
+
+
+
 
 
 
@@ -4554,7 +9600,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					Element X;
+
+
+
+
 
 
 
@@ -4562,7 +9616,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 					GetUIntElement(X) = 0;
+
+
+
+
 
 
 
@@ -4570,7 +9632,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				}
+
+
+
+
 
 
 
@@ -4578,7 +9648,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				CallUi("ImGuiInjectMouse", MD, MR);
+
+
+
+
 
 
 
@@ -4586,7 +9664,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				if (MR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, MR);
+
+
+
+
 
 
 
@@ -4594,7 +9680,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				ZeroElementFunction(EmptyElement, GetEleOrder(MD, 2));
+
+
+
+
 
 
 
@@ -4602,7 +9696,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4610,7 +9712,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				CallUi("ImGuiInjectClick", D, R);
+
+
+
+
 
 
 
@@ -4618,7 +9728,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4626,7 +9744,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				CallUi("ImGuiInjectRelease", D, R);
+
+
+
+
 
 
 
@@ -4634,7 +9760,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4642,7 +9776,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			// 并在 RenderTree 里判定为点击。事件在 NewFrame 分派，
+
+
+
+
 
 
 
@@ -4650,7 +9792,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			fflush(stdout);
+
+
+
+
 
 
 
@@ -4658,7 +9808,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+
+
+
+
 
 
 
@@ -4666,7 +9824,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ReleaseElementFunction(EmptyElement, D);
+
+
+
+
 
 
 
@@ -4678,7 +9844,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
+
+
+
+
 		{
+
+
+
+
 
 
 
@@ -4686,7 +9864,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			NewUIntElementFunction(EmptyElement, U);
+
+
+
+
 
 
 
@@ -4694,7 +9880,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			UIntNewElementOrderFunction(U, D);
+
+
+
+
 
 
 
@@ -4702,7 +9896,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			{
+
+
+
+
 
 
 
@@ -4710,7 +9912,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				NewUIntElementFunction(EmptyElement, H);
+
+
+
+
 
 
 
@@ -4718,11 +9928,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				GetEleOrder(D, 0) &= H;
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4730,7 +9952,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -4738,7 +9968,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			unsigned int Drawn = 0, Skipped = 0;
+
+
+
+
 
 
 
@@ -4746,7 +9984,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				Element& A = GetEleOrder(R, 0);
+
+
+
+
 
 
 
@@ -4754,7 +10000,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				Element& B = GetEleOrder(R, 1);
+
+
+
+
 
 
 
@@ -4762,7 +10016,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
+
+
+
+
 
 
 
@@ -4770,37 +10032,75 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 				printf("QaGui: frame %u drawn=%u skipped=%u\n", N, Drawn, Skipped);
+
+
+
+
 
 
 
 				// 逐条列出被跳过的 Kind 名：只说「跳了 N 个」等于没说——
 
+
+
 				// 必须知道跳的是哪几种，才能判断是「不支持的控件」还是「布局折叠」
+
+
 
 				if (Skipped > 0 && R.KeySpace != nullptr && GetEleOrderSize(R) >= 3) {
 
+
+
 					Element& SK2 = GetEleOrder(R, 2);
+
+
 
 					unsigned int SN = (SK2.KeySpace && SK2.Size % sizeof(Element) == 0)
 
+
+
 						? GetEleOrderSize(SK2) : 0;
+
+
 
 					printf("QaGui:   skipped kinds:");
 
+
+
 					for (unsigned int SI = 0; SI < SN; SI++) {
+
+
 
 						Element& SKE = GetEleOrder(SK2, SI);
 
+
+
 						if (SKE.KeySpace != nullptr && SKE.Size > 0)
+
+
 
 							printf(" %.*s", (int)(SKE.Size - 1), SKE.KeySpace);
 
+
+
 					}
+
+
 
 					printf("\n");
 
+
+
 				}
+
+
+
+
 
 
 
@@ -4808,11 +10108,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			}
 
 
 
+
+
+
+
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -4820,7 +10132,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+
+
+
+
 
 
 
@@ -4828,7 +10148,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -4836,7 +10164,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			Element D, R;
+
+
+
+
 
 
 
@@ -4844,7 +10180,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			ZeroElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -4852,7 +10196,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -4860,7 +10212,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
+
+
+
+
 
 
 
@@ -4872,7 +10236,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 必须在 Render 之后：ImGui 不允许帧中改窗口栈，
+
+
+
+
 
 
 
@@ -4880,7 +10252,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		//   NewFrame → RenderTree → Render → 取命令 → 改状态 → 重建 → 下一帧
+
+
+
+
 
 
 
@@ -4888,167 +10268,105 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		// 用户看到的是「点了一直没反应，退出时才打印」。
 
 
 
-		if (DataMode) {
 
 
+
+
+		// 帧内命令处理：任何页面都要处理（导航点击也要生效）。
+
+		// 早先这里套了 if (DataMode)，导致 --op 之外的模式点击导航毫无反应。
+
+		{
 
 			Element CD, CR;
 
-
-
 			ZeroElementFunction(EmptyElement, CD);
-
-
 
 			ZeroElementFunction(EmptyElement, CR);
 
-
-
 			CallUi("UiRenderCommands", CD, CR);
-
-
 
 			unsigned int CN = GetEleOrderSize(CR);
 
-
-
 			bool Changed = false;
-
-
 
 			for (unsigned int I = 0; I < CN; I++) {
 
-
-
 				Element& E = GetEleOrder(CR, I);
-
-
 
 				if (E.KeySpace == nullptr || E.Size == 0) continue;
 
-
-
 				std::string Cmd(E.KeySpace, E.Size - 1);
-
-
 
 				printf("QaGui: 点击产生命令 %s\n", Cmd.c_str());
 
-
-
 				fflush(stdout);
-
-
 
 				if (QaGuiApp::ApplyCommand(AppState, Cmd)) Changed = true;
 
-
-
 			}
-
-
 
 			if (CN > 0) {
 
-
-
 				Element ZD, ZR;
-
-
 
 				ZeroElementFunction(EmptyElement, ZD);
 
-
-
 				ZeroElementFunction(EmptyElement, ZR);
-
-
 
 				CallUi("UiRenderClearCmds", ZD, ZR);
 
-
-
 				if (ZR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, ZR);
-
-
 
 				ReleaseElementFunction(EmptyElement, ZD);
 
-
-
 			}
 
-
-
 			if (CR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, CR);
-
-
 
 			ReleaseElementFunction(EmptyElement, CD);
 
 
 
-
-
-
-
 			if (Changed) {
-
-
 
 				Element NewTree;
 
-
-
 				ZeroElementFunction(EmptyElement, NewTree);
 
-
-
-				if (BuildTree(NewTree)) {
-
-
+				if (BuildPage(AppState, ExchangeDir, OpList, NewTree)) {
 
 					ReleaseElementFunction(EmptyElement, Tree);
 
-
-
 					Tree &= NewTree;
-
-
 
 					printf("QaGui: 树已按新状态重建\n");
 
-
-
 					fflush(stdout);
 
-
-
 				}
-
-
 
 				else if (NewTree.KeySpace != nullptr) {
 
-
-
 					ReleaseElementFunction(EmptyElement, NewTree);
-
-
 
 				}
 
-
-
 			}
 
-
-
 		}
+
+
+
+
 
 
 
@@ -5056,11 +10374,27 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (Headless && N >= Frames) break;
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -5072,7 +10406,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	{
+
+
+
+
 
 
 
@@ -5080,11 +10422,23 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, D);
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -5092,7 +10446,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		unsigned int CN = GetEleOrderSize(R);
+
+
+
+
 
 
 
@@ -5100,7 +10462,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		for (unsigned int I = 0; I < CN && I < 20; I++) {
+
+
+
+
 
 
 
@@ -5108,7 +10478,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 			if (E.KeySpace != nullptr && E.Size > 0)
+
+
+
+
 
 
 
@@ -5116,7 +10494,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		}
+
+
+
+
 
 
 
@@ -5124,7 +10510,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -5132,7 +10526,19 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	}
+
+
+
+
+
+
+
+
 
 
 
@@ -5144,7 +10550,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		Element D, R;
+
+
+
+
 
 
 
@@ -5152,7 +10566,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		ZeroElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -5160,7 +10582,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+
+
+
+
 
 
 
@@ -5168,7 +10598,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	}
+
+
+
+
 
 
 
@@ -5176,7 +10614,15 @@ int main(int argc, char** argv)
 
 
 
+
+
+
+
 	return 0;
+
+
+
+
 
 
 
