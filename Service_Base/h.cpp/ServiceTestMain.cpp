@@ -114,7 +114,14 @@ static const unsigned char MemProbePoison = 0xDD;
 //   B) 指针不在表内           → 外来指针（引擎自管内存被 delete[]/free 误放）
 // 二者修法完全不同，混为一谈会修错地方。
 // 用开放寻址哈希表（空槽=0），避免线性扫描在数万活跃指针时退化成 O(n^2)。
-static const unsigned int MemProbeLiveCap = 1u << 20;
+// 容量 1<<23（838 万槽，64MB 表）。
+// 原为 1<<20（104 万）：daemon 常驻活跃指针约 37 万，而单次大载荷 op
+// （inspect.contexts）会再产生 ~6.5 万个，十余次就接近饱和。
+// 一旦饱和，Add 静默丢弃 → Has 误判「已释放」→ ReleaseOrderDeep 退化成
+// 浅释放 → 泄漏更多 → 表更满，形成恶性循环，最终每次查找扫满全表，
+// 表现为 daemon 假死（不再响应任何请求）。
+// 内存代价可接受：表只是指针数组，64MB 相对进程常驻是小项。
+static const unsigned int MemProbeLiveCap = 1u << 23;
 static void** MemProbeLive = nullptr;
 static unsigned int MemProbeLiveN = 0;
 static bool MemProbeLiveInit()
@@ -129,35 +136,94 @@ static unsigned int MemProbeLiveSlot(void* P)
 	H ^= H >> 33; H *= 0xff51afd7ed558ccdULL; H ^= H >> 33;
 	return (unsigned int)(H & (MemProbeLiveCap - 1));
 }
+// ===== 探针表：删除必须用墓碑，不能置空 =====
+//
+// 这是本文件最隐蔽的一个缺陷，同时造成「泄漏」与「daemon 假死」两个症状：
+//
+// 开放寻址 + 线性探测的表，删除时若直接把槽位置 nullptr，会把探测链切断——
+// 后续查找本该越过该槽继续向后找，却在此处判定「空 = 不存在」而提前返回 false。
+//
+// 后果链：
+//   1. MemProbeLiveHas 把**仍活跃**的指针误判为已释放
+//   2. ReleaseOrderDeep 据此认为「这是外来视图，不能释放」→ 退化成浅释放
+//   3. 内层缓冲泄漏（实测每次 inspect.contexts 泄漏 ~1.9MB）
+//   4. 这些条目再也删不掉（Del 也找不到它们），表被渐渐塞满
+//   5. 表满后每次 Add/Has/Del 都要扫满 1M 个槽 → 单次请求数十亿次迭代
+//      → 表现为 daemon「假死」：不再响应任何请求，连 ping 都超时
+//
+// 实测指纹：inspect.contexts 连续调用第 4 次后 service.ping 超时，
+// mem.stats 的 leaks 单调上升（37万 → 47万 → 57万 → 68万）。
+//
+// 修法：删除时写墓碑（占位标记但不存指针），查找只在 nullptr 处终止，
+// 插入可复用墓碑。
+static void* const MemProbeTombstone = (void*)(size_t)-1;
+static unsigned int MemProbeTombCount = 0;
+
 static void MemProbeLiveAdd(void* P)
 {
 	if (!MemProbeLiveInit()) return;
 	unsigned int I = MemProbeLiveSlot(P);
+	unsigned int FirstTomb = UINT_MAX;
 	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
 		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
-		if (MemProbeLive[J] == nullptr) { MemProbeLive[J] = P; MemProbeLiveN++; return; }
-		if (MemProbeLive[J] == P) return;
+		void* S = MemProbeLive[J];
+		if (S == nullptr) {
+			unsigned int Target = (FirstTomb != UINT_MAX) ? FirstTomb : J;
+			if (MemProbeLive[Target] == MemProbeTombstone) {
+				if (MemProbeTombCount > 0) MemProbeTombCount--;
+			}
+			MemProbeLive[Target] = P;
+			MemProbeLiveN++;
+			return;
+		}
+		if (S == P) return;
+		if (S == MemProbeTombstone && FirstTomb == UINT_MAX) FirstTomb = J;
+	}
+	if (FirstTomb != UINT_MAX) {
+		if (MemProbeTombCount > 0) MemProbeTombCount--;
+		MemProbeLive[FirstTomb] = P;
+		MemProbeLiveN++;
+		return;
+	}
+	// 表彻底满：静默丢弃会让后续 Has 误判「已释放」，
+	// 进而让深释放退化成浅释放（泄漏）——所以这里必须留下痕迹。
+	static unsigned int Warned = 0;
+	if (Warned < 8) {
+		Warned++;
+		fprintf(stderr, "[MP] live table FULL n=%u tomb=%u%c",
+			MemProbeLiveN, MemProbeTombCount, 10);
+		fflush(stderr);
 	}
 }
+
 static bool MemProbeLiveHas(void* P)
 {
 	if (MemProbeLive == nullptr) return false;
 	unsigned int I = MemProbeLiveSlot(P);
 	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
 		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
-		if (MemProbeLive[J] == nullptr) return false;
-		if (MemProbeLive[J] == P) return true;
+		void* S = MemProbeLive[J];
+		if (S == nullptr) return false;
+		if (S == P) return true;
+		// 墓碑：继续向后探测（原实现漏掉这一步，导致误判「不存在」）
 	}
 	return false;
 }
+
 static void MemProbeLiveDel(void* P)
 {
 	if (MemProbeLive == nullptr) return;
 	unsigned int I = MemProbeLiveSlot(P);
 	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
 		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
-		if (MemProbeLive[J] == nullptr) return;
-		if (MemProbeLive[J] == P) { MemProbeLive[J] = nullptr; MemProbeLiveN--; return; }
+		void* S = MemProbeLive[J];
+		if (S == nullptr) return;
+		if (S == P) {
+			MemProbeLive[J] = MemProbeTombstone;
+			MemProbeTombCount++;
+			MemProbeLiveN--;
+			return;
+		}
 	}
 }
 
@@ -188,7 +254,10 @@ extern "C" __declspec(dllexport) void MemProbeLiveStats(unsigned long long* Coun
 	if (MemProbeLive != nullptr) {
 		for (unsigned int I = 0; I < MemProbeLiveCap; I++) {
 			void* P = MemProbeLive[I];
-			if (P == nullptr) continue;
+			// 墓碑必须跳过：它只是探测链的占位标记，不是指针。
+			// 把 (void*)-1 当指针去减 sizeof(Header) 再读 Size 就是 AV
+			// （实测改墓碑后 daemon 启动即 0xC0000005）。
+			if (P == nullptr || P == MemProbeTombstone) continue;
 			N++;
 			MemProbeHeader* H = (MemProbeHeader*)((char*)P - sizeof(MemProbeHeader));
 			B += H->Size;

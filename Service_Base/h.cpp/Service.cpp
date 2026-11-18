@@ -1721,11 +1721,11 @@ void ReleaseOrderDeep(Element& E)
 								SvcObjPkg({ {"name",&NP},{"type",&TP},{"value",&VP},
 									{"context",&CP},{"from",&FP} }, Pr);
 								PStore.push_back(Pr);
-								ReleaseElementFunction(EmptyElement, NP);
-								ReleaseElementFunction(EmptyElement, TP);
-								ReleaseElementFunction(EmptyElement, VP);
-								ReleaseElementFunction(EmptyElement, CP);
-								ReleaseElementFunction(EmptyElement, FP);
+								ReleaseOrderDeep(NP);
+								ReleaseOrderDeep(TP);
+								ReleaseOrderDeep(VP);
+								ReleaseOrderDeep(CP);
+								ReleaseOrderDeep(FP);
 							}
 						}
 					}
@@ -1753,22 +1753,22 @@ void ReleaseOrderDeep(Element& E)
 					{"count",&ObP},{"objects",&ObP2},{"totalSize",&SzP},
 					{"system",&SyP},{"params",&PaP} }, Entry);
 				Store.push_back(Entry);
-				ReleaseElementFunction(EmptyElement, SiP);
-				ReleaseElementFunction(EmptyElement, NmP);
-				ReleaseElementFunction(EmptyElement, TpP);
-				ReleaseElementFunction(EmptyElement, ObP);
-				ReleaseElementFunction(EmptyElement, ObP2);
-				ReleaseElementFunction(EmptyElement, SzP);
-				ReleaseElementFunction(EmptyElement, SyP);
-				ReleaseElementFunction(EmptyElement, PaP);
-				for (auto& E : PStore) ReleaseElementFunction(EmptyElement, E);
+				ReleaseOrderDeep(SiP);
+				ReleaseOrderDeep(NmP);
+				ReleaseOrderDeep(TpP);
+				ReleaseOrderDeep(ObP);
+				ReleaseOrderDeep(ObP2);
+				ReleaseOrderDeep(SzP);
+				ReleaseOrderDeep(SyP);
+				ReleaseOrderDeep(PaP);
+				for (auto& E : PStore) ReleaseOrderDeep(E);
 			}
 		}
 
 		std::vector<Element*> Items;
 		for (auto& E : Store) Items.push_back(&E);
 		SvcArrPkg(Items, Range);
-		for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
+		for (auto& E : Store) ReleaseOrderDeep(E);
 		ReleaseElementFunction(EmptyElement, UIntE);
 		return true;
 	}
