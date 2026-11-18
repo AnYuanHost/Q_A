@@ -84,7 +84,13 @@ namespace Q_A {
 			// Tabs 只有 Begin/End 则没有单页可放内容。
 			constexpr unsigned int TableRow = 24;
 			constexpr unsigned int TabItem = 25;
-			constexpr unsigned int KindMaxExt = 25;
+			// 26..29：前端排版所需（大标题/换行文本/可选中项/间隔）
+			constexpr unsigned int TextSized = 26;
+			constexpr unsigned int TextWrapped = 27;
+			constexpr unsigned int Selectable = 28;
+			constexpr unsigned int Dummy = 29;
+			constexpr unsigned int SeparatorText = 30;
+			constexpr unsigned int KindMaxExt = 30;
 		}
 
 		// Kind → 名称流（供报告与诊断；未认识的返回 nullptr）
@@ -109,6 +115,11 @@ namespace Q_A {
 			case UiKind::ScrollRegion: return "ScrollRegion";
 			case UiKind::TableRow: return "TableRow";
 			case UiKind::TabItem: return "TabItem";
+			case UiKind::TextSized: return "TextSized";
+			case UiKind::TextWrapped: return "TextWrapped";
+			case UiKind::Selectable: return "Selectable";
+			case UiKind::Dummy: return "Dummy";
+			case UiKind::SeparatorText: return "SeparatorText";
 			default: return nullptr;
 			}
 		}
@@ -126,6 +137,11 @@ namespace Q_A {
 			if (N == "ScrollRegion") return UiKind::ScrollRegion;
 			if (N == "TableRow") return UiKind::TableRow;
 			if (N == "TabItem") return UiKind::TabItem;
+			if (N == "TextSized") return UiKind::TextSized;
+			if (N == "TextWrapped") return UiKind::TextWrapped;
+			if (N == "Selectable") return UiKind::Selectable;
+			if (N == "Dummy") return UiKind::Dummy;
+			if (N == "SeparatorText") return UiKind::SeparatorText;
 			return UINT_MAX;
 		}
 

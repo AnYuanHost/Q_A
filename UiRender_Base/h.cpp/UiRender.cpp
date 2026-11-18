@@ -85,6 +85,12 @@ namespace Q_A {
 		constexpr unsigned int TableRow = 24;
 
 		constexpr unsigned int TabItem = 25;
+		// 26..29：前端排版（大标题/换行/可选中/间隔），与框架库编号对齐
+		constexpr unsigned int TextSized = 26;
+		constexpr unsigned int TextWrapped = 27;
+		constexpr unsigned int Selectable = 28;
+		constexpr unsigned int Dummy = 29;
+		constexpr unsigned int SeparatorText = 30;
 
 	}
 
@@ -133,6 +139,11 @@ namespace Q_A {
 			case 24: return "TableRow";
 
 			case 25: return "TabItem";
+			case 26: return "TextSized";
+			case 27: return "TextWrapped";
+			case 28: return "Selectable";
+			case 29: return "Dummy";
+			case 30: return "SeparatorText";
 
 			default: return nullptr;
 
@@ -540,6 +551,106 @@ namespace Q_A {
 			return Alive;
 		}
 
+		// TextSized：{handle, 文本, 字号 Double}
+		bool CallTextSized(unsigned int Handle, const std::string& Text, double Size)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Handle;
+				GetEleOrder(D, 0) &= H;
+			}
+			PutStr(Text, GetEleOrder(D, 1));
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = (unsigned int)sizeof(double);
+				ResizeElementFunction(X, GetEleOrder(D, 2));
+				ReleaseElementFunction(EmptyElement, X);
+				memcpy_s(GetEleOrder(D, 2).KeySpace, sizeof(double), &Size, sizeof(double));
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiTextSized", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
+		// Selectable：{handle, 标签, 选中 UInt} → 是否被点
+		bool CallSelectable(unsigned int Handle, const std::string& Text,
+			bool Selected, bool& Clicked)
+		{
+			Clicked = false;
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Handle;
+				GetEleOrder(D, 0) &= H;
+			}
+			PutStr(Text, GetEleOrder(D, 1));
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = Selected ? 1u : 0u;
+				GetEleOrder(D, 2) &= X;
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiSelectable", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (Alive) Clicked = GetBoolElement(R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
+		// Dummy：{handle, 宽 Double, 高 Double}
+		bool CallDummy(unsigned int Handle, double W, double H)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = Handle;
+				GetEleOrder(D, 0) &= X;
+			}
+			double Vals[2] = { W, H };
+			for (int I = 0; I < 2; I++) {
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = (unsigned int)sizeof(double);
+				ResizeElementFunction(X, GetEleOrder(D, I + 1));
+				ReleaseElementFunction(EmptyElement, X);
+				memcpy_s(GetEleOrder(D, I + 1).KeySpace, sizeof(double), &Vals[I], sizeof(double));
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiDummy", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
 		// Table：{handle, 表名, 列数, flags}
 		bool CallTable(unsigned int Handle, const std::string& Id, unsigned int Cols)
 		{
@@ -884,9 +995,65 @@ namespace Q_A {
 			case UiKindLocal::TabItem:
 
 				// 单页：BeginTabItem 返回 true 表示该页被选中，才画子树。
-				Ok = Call2("ImGuiBeginTabItem", Handle, Title);
+				// 与 Button 同理，返回值是交互态不是渲染成败，用 Call2Both 分开拿。
+				{
+					bool Open = false;
+					Ok = Call2Both("ImGuiBeginTabItem", Handle, Title, Open);
+					Container = Ok && Open;
+				}
 
-				Container = Ok;
+				break;
+
+			// ===== 排版类（复刻前端所需）=====
+			case UiKindLocal::TextSized: {
+				// 字号从属性 size 取（缺省 16）
+				double Size = 16.0;
+				{
+					std::string S = Attr(N, "size");
+					if (!S.empty()) Size = atof(S.c_str());
+				}
+				Ok = CallTextSized(Handle, Title, Size);
+				break;
+			}
+
+			case UiKindLocal::TextWrapped:
+
+				Ok = Call2("ImGuiTextWrapped", Handle, Title);
+
+				break;
+
+			case UiKindLocal::Selectable: {
+				// 选中态从属性 active 取；点击后产生 cmd（与 Button 同一队列）
+				bool Sel = (Attr(N, "active") == "1");
+				bool Clicked = false;
+				Ok = CallSelectable(Handle, Title, Sel, Clicked);
+				if (Ok) CaptureRect("ImGuiItemRect", Handle,
+					EleStr(GetEleOrder(N, UiNodeSlot::Id)));
+				if (Clicked) {
+					std::string Cmd = Attr(N, "cmd");
+					if (!Cmd.empty()) {
+						CmdQueue().push_back(Cmd);
+						St.Cmds++;
+					}
+				}
+				break;
+			}
+
+			case UiKindLocal::Dummy: {
+				double W = 0.0, H = 0.0;
+				{
+					std::string S = Attr(N, "w");
+					if (!S.empty()) W = atof(S.c_str());
+					S = Attr(N, "h");
+					if (!S.empty()) H = atof(S.c_str());
+				}
+				Ok = CallDummy(Handle, W, H);
+				break;
+			}
+
+			case UiKindLocal::SeparatorText:
+
+				Ok = Call2("ImGuiSeparatorText", Handle, Title);
 
 				break;
 

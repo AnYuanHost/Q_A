@@ -941,6 +941,160 @@ namespace Q_A {
 		return true;
 	}
 
+	// ===== 复刻前端视觉所需的表现力原语 =====
+	// 前端的排版能力（大标题、自动换行、可选中项、固定间隔）ImGui
+	// 都不会自动给，必须逐个暴露。缺一个就只能「所有字一样大」，
+	// 界面的信息层次就没了——那正是浏览器界面与调试面板的区别。
+
+	// ImGuiTextSized：Domain = {句柄, 文本, 字号 Double}；Range = Bool
+	// 用于 Hero 大标题（前端 clamp(34px,5.4vw,62px)）与统计数字。
+	// 1.93 的 PushFont 需要 (ImFont*, size) 两个参数才能缩放。
+	bool ImGuiTextSizedFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		std::string Text = DomainString(Domain, 1);
+		float Size = (float)DomainDouble(Domain, 2, 0.0);
+		ImFont* F = ImGui::GetIO().FontDefault;
+		if (F == nullptr || Size <= 0.0f) {
+			ImGui::TextUnformatted(Text.c_str());
+		}
+		else {
+			ImGui::PushFont(F, Size);
+			ImGui::TextUnformatted(Text.c_str());
+			ImGui::PopFont();
+		}
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiTextWrapped：Domain = {句柄, 文本}；Range = Bool
+	// 前端 hero-sub / sidebar-note 都是长句，不换行会横向溢出。
+	bool ImGuiTextWrappedFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::PushTextWrapPos(0.0f);
+		ImGui::TextUnformatted(DomainString(Domain, 1).c_str());
+		ImGui::PopTextWrapPos();
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiSelectable：Domain = {句柄, 标签, 是否选中 UInt}；Range = 是否被点
+	// 导航项要用它：Selectable 自带「选中底色」，是 ImGui 里唯一
+	// 能表达「当前在哪一页」的内建控件（Button 点了没有持续态）。
+	bool ImGuiSelectableFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		std::string Label = DomainString(Domain, 1);
+		bool Selected = DomainUInt(Domain, 2, 0) != 0;
+		bool Clicked = ImGui::Selectable(Label.c_str(), Selected);
+		PutBool(Clicked, Range);
+		return true;
+	}
+
+	// ImGuiDummy：Domain = {句柄, 宽 Double, 高 Double}；Range = Bool
+	// 前端靠 margin/padding 造节奏；ImGui 没有 margin，只能显式占位。
+	bool ImGuiDummyFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		float W = (float)DomainDouble(Domain, 1, 0.0);
+		float H = (float)DomainDouble(Domain, 2, 0.0);
+		ImGui::Dummy(ImVec2(W, H));
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiSeparatorText：Domain = {句柄, 文本}；Range = Bool
+	// 面板标题（前端的 "// 内核状态"）用它比手画分隔线更贴近原生观感。
+	bool ImGuiSeparatorTextFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::SeparatorText(DomainString(Domain, 1).c_str());
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ===== 主题应用：把色槽/样式变量写进 ImGui 上下文 =====
+	// 为什么放在 ImGuiCore 而不是 ImGuiTheme：主题库在设计上
+	// **零 imgui 依赖**（它只编码数据，不碰上下文）。而「谁去写
+	// ImGui::GetStyle()」必须有人做——就是这里。
+	//
+	// 这个是复刻前端视觉的基础：没有它，界面只能长成 ImGui 默认灰，
+	// 前端的琥珀磷光配色一点也用不上。
+	//
+	// ImGuiSetStyleColor：Domain = {句柄, 色槽码 UInt, ARGB UInt}；Range = Bool
+	bool ImGuiSetStyleColorFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireOwned(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::SetCurrentContext(E->Ctx);
+		unsigned int Slot = DomainUInt(Domain, 1, UINT_MAX);
+		unsigned int Argb = DomainUInt(Domain, 2, 0);
+		// 槽码越界必须明确失败：静默忽略会让「配色没生效」变成
+		// 「写错了槽码但看不出来」——颜色类 bug 最难查。
+		if (Slot >= (unsigned int)ImGuiCol_COUNT) {
+			SetError(6, "style color slot out of range");
+			PutBool(false, Range);
+			return true;
+		}
+		ImVec4 C(
+			((Argb >> 16) & 0xFF) / 255.0f,
+			((Argb >> 8) & 0xFF) / 255.0f,
+			(Argb & 0xFF) / 255.0f,
+			((Argb >> 24) & 0xFF) / 255.0f);
+		ImGui::GetStyle().Colors[Slot] = C;
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiSetStyleVar：Domain = {句柄, 变量码 UInt, 值 Double}；Range = Bool
+	// 变量码见下面的 StyleVar 编号表（本库自定义，刻意不用 ImGuiStyleVar_ 原值：
+	// 那个枚举会随 ImGui 版本变动，用自定义编号才能保证「库版本换了、脚本不炸」）。
+	bool ImGuiSetStyleVarFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireOwned(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::SetCurrentContext(E->Ctx);
+		unsigned int Code = DomainUInt(Domain, 1, UINT_MAX);
+		double V = DomainDouble(Domain, 2, 0.0);
+		ImGuiStyle& St = ImGui::GetStyle();
+		float F = (float)V;
+		switch (Code) {
+		case 0: St.Alpha = F; break;
+		case 1: St.FramePadding.x = F; break;
+		case 2: St.FramePadding.y = F; break;
+		case 3: St.WindowRounding = F; break;
+		case 4: St.FrameRounding = F; break;
+		case 5: St.ItemSpacing.x = F; break;
+		case 6: St.ItemSpacing.y = F; break;
+		case 7: St.WindowPadding.x = F; break;
+		case 8: St.WindowPadding.y = F; break;
+		case 9: St.WindowBorderSize = F; break;
+		case 10: St.FrameBorderSize = F; break;
+		case 11: St.ChildBorderSize = F; break;
+		case 12: St.PopupRounding = F; break;
+		case 13: St.TabRounding = F; break;
+		case 14: St.ScrollbarRounding = F; break;
+		case 15: St.ScrollbarSize = F; break;
+		case 16: St.GrabMinSize = F; break;
+		case 17: St.CellPadding.x = F; break;
+		case 18: St.CellPadding.y = F; break;
+		case 19: St.SeparatorTextBorderSize = F; break;
+		case 20: St.DisabledAlpha = F; break;
+		default:
+			SetError(6, "style var code out of range");
+			PutBool(false, Range);
+			return true;
+		}
+		PutBool(true, Range);
+		return true;
+	}
+
 	// ===== 期九新增：输入注入（控件交互闭环）=====
 	// headless 路径没有真实输入事件源，控件（Button/Checkbox/Slider/InputText）
 	// 的 Range 永远只反映初值 —— 谓「调用了、参数对了，但行为无法验证」。
@@ -1105,6 +1259,20 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectMouseFunction);
 	__declspec(dllexport) Q_A::Map ImGuiItemRect(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiItemRectFunction);
+	__declspec(dllexport) Q_A::Map ImGuiTextSized(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTextSizedFunction);
+	__declspec(dllexport) Q_A::Map ImGuiTextWrapped(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTextWrappedFunction);
+	__declspec(dllexport) Q_A::Map ImGuiSelectable(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiSelectableFunction);
+	__declspec(dllexport) Q_A::Map ImGuiDummy(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDummyFunction);
+	__declspec(dllexport) Q_A::Map ImGuiSeparatorText(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiSeparatorTextFunction);
+	__declspec(dllexport) Q_A::Map ImGuiSetStyleColor(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiSetStyleColorFunction);
+	__declspec(dllexport) Q_A::Map ImGuiSetStyleVar(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiSetStyleVarFunction);
 	__declspec(dllexport) Q_A::Map ImGuiInjectChar(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectCharFunction);
 	__declspec(dllexport) Q_A::Map ImGuiInjectClick(
