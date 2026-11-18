@@ -63,30 +63,48 @@ namespace QaGuiApp {
 		return true;
 	}
 
-	// 扫描方案目录。返回按 stem 排序的清单。
+	// 递归收集目录下的 .lan/.pi 文件（相对路径 + 文件名）。
+	// **必须递归**：KRS/Data/KRS_Solution 下还有 cases/ 子目录，
+	// 里面是 4 份 MathCase 方案。原先只扫一层（Dir\*.lan），
+	// 实测只数到 90 份，漏掉 cases/ 的 4 份；而前端是递归扫的，得 94 份。
+	// 两边不一致，用户会看到「网页比桌面端多 4 份」。
+	inline void CollectSolutionFiles(const std::string& Dir,
+		const std::string& Rel, std::vector<std::pair<std::string, std::string>>& Out,
+		int Depth)
+	{
+		if (Depth > 6) return;
+		WIN32_FIND_DATAA FD;
+		HANDLE H = FindFirstFileA((Dir + "\\*").c_str(), &FD);
+		if (H == INVALID_HANDLE_VALUE) return;
+		std::vector<std::string> SubDirs;
+		do {
+			std::string Nm = FD.cFileName;
+			if (Nm == "." || Nm == "..") continue;
+			if (FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+				SubDirs.push_back(Nm);
+				continue;
+			}
+			bool IsLan = EndsWithNoCase(Nm, ".lan");
+			bool IsPi = EndsWithNoCase(Nm, ".pi");
+			if (!IsLan && !IsPi) continue;
+			Out.push_back({ Dir + "\\" + Nm, Rel.empty() ? Nm : (Rel + "/" + Nm) });
+		} while (FindNextFileA(H, &FD));
+		FindClose(H);
+		for (const auto& S : SubDirs) {
+			CollectSolutionFiles(Dir + "\\" + S, Rel.empty() ? S : (Rel + "/" + S),
+				Out, Depth + 1);
+		}
+	}
+
+	// 扫描方案目录（递归）。返回按 stem 排序的清单。
 	inline std::vector<SolutionItem> ScanSolutions(const std::string& Dir)
 	{
 		std::vector<SolutionItem> Out;
 		std::map<std::string, size_t> Idx;
-		WIN32_FIND_DATAA FD;
-		HANDLE H = FindFirstFileA((Dir + "\\*.lan").c_str(), &FD);
-		std::vector<std::string> Files;
-		if (H != INVALID_HANDLE_VALUE) {
-			do {
-				if (FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-				Files.push_back(FD.cFileName);
-			} while (FindNextFileA(H, &FD));
-			FindClose(H);
-		}
-		H = FindFirstFileA((Dir + "\\*.pi").c_str(), &FD);
-		if (H != INVALID_HANDLE_VALUE) {
-			do {
-				if (FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-				Files.push_back(FD.cFileName);
-			} while (FindNextFileA(H, &FD));
-			FindClose(H);
-		}
-		for (const auto& F : Files) {
+		std::vector<std::pair<std::string, std::string>> Files;	// {全路径, 相对路径}
+		CollectSolutionFiles(Dir, std::string(), Files, 0);
+		for (const auto& FP : Files) {
+			const std::string& F = FP.second;	// 相对路径（含子目录）
 			bool IsLan = EndsWithNoCase(F, ".lan");
 			bool IsPi = EndsWithNoCase(F, ".pi");
 			if (!IsLan && !IsPi) continue;
@@ -94,19 +112,24 @@ namespace QaGuiApp {
 			// ".lan" 是 4 字符而 ".pi" 是 3 字符，写死 -4 会把 .pi 多切一个字符，
 			// 于是 "X.lan" → "X" 而 "X.pi" → "X.p"，两者永远配不上对，
 			// 90 份方案会被数成 175 份（实测）。
-			size_t Dot = F.find_last_of('.');
-			std::string Stem = (Dot == std::string::npos) ? F : F.substr(0, Dot);
-			auto It = Idx.find(Stem);
+			size_t Slash = F.find_last_of('/');
+			std::string Base = (Slash == std::string::npos) ? F : F.substr(Slash + 1);
+			std::string SubDir = (Slash == std::string::npos) ? std::string() : F.substr(0, Slash);
+			size_t Dot = Base.find_last_of('.');
+			std::string Stem = (Dot == std::string::npos) ? Base : Base.substr(0, Dot);
+			// 不同子目录下可能有同名方案，用「子目录/stem」做键避免误合并
+			std::string Key = SubDir.empty() ? Stem : (SubDir + "/" + Stem);
+			auto It = Idx.find(Key);
 			size_t Pos;
 			if (It == Idx.end()) {
 				SolutionItem S;
-				S.Stem = Stem;
+				S.Stem = Key;
 				Out.push_back(S);
 				Pos = Out.size() - 1;
-				Idx[Stem] = Pos;
+				Idx[Key] = Pos;
 			}
 			else Pos = It->second;
-			std::string Full = Dir + "\\" + F;
+			const std::string& Full = FP.first;
 			if (IsLan) Out[Pos].LanPath = Full;
 			else Out[Pos].PiPath = Full;
 			WIN32_FILE_ATTRIBUTE_DATA FA;

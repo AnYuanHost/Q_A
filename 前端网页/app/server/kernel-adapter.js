@@ -832,7 +832,17 @@ const adapter = {
       const archives = archiveOwnerMap();
       const owners = solutionOwnerMap();
       const out = [];
-      for (const f of scanKrs(KRS_DIR).filter((x) => /\.(lan|pi)$/i.test(x.name))) {
+      // **只扫解决方案归档目录**，不要递归整个 KRS。
+      // 递归全 KRS 会把 KRS/ImGui_KRS/examples/*.lan|*.pi（ImGui 控件示例）
+      // 也算成解决方案：实测多出 12 份，列表从 90 变 102，与界面宿主
+      // （QaGui 扫 KRS/Data/KRS_Solution，90 份）不一致。
+      // 判定依据是「是否归档为解决方案」，不是「是否存在 .lan/.pi 文件」。
+      const SOLUTION_DIR = path.join(KRS_DIR, 'Data', 'KRS_Solution');
+      const hasSolDir = (() => {
+        try { return fs.statSync(SOLUTION_DIR).isDirectory(); } catch { return false; }
+      })();
+      const scanRoot = hasSolDir ? SOLUTION_DIR : KRS_DIR;
+      for (const f of scanKrs(scanRoot).filter((x) => /\.(lan|pi)$/i.test(x.name))) {
         const item = {
           file: f.name,
           dir: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.',
@@ -841,7 +851,7 @@ const adapter = {
         };
         if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
         if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
-        try { item.source = fs.readFileSync(path.join(KRS_DIR, f.rel), 'utf8'); } catch { /* 无源码按二进制展示 */ }
+        try { item.source = fs.readFileSync(path.join(scanRoot, f.rel), 'utf8'); } catch { /* 无源码按二进制展示 */ }
         // 归属：库字典中加载的档案对象（ISID 收录的 Solution Archive）优先；
         // 次为描述单元登记（+0xC 脚本源地址对象）。未载入任何库字典的方案
         // （如孤儿脚本）base=null → 归入"未登记归属"，不再按 .pi 空间猜测。
