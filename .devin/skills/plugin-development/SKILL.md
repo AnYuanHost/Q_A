@@ -1929,3 +1929,124 @@ listctx:n=2 selfbuild=1 shared=1 -> ok
 **配套习惯**：给每条原语的**每个**提前返回点设独立错误码
 （本轮给 MountKRS 设了 31/32/33）。没有这一步，`lasterror=0` 无法区分
 「没进函数」与「进了但提前 return」。
+
+### 3.38 新库原语全 found=0 的**首要怀疑**：导出名被 C++ 修饰（期七十六·十）
+
+**这是本轮花了十几轮才找到的根因，务必放在排查顺序第一位。**
+
+**症状**：新建库挂载正常、符号表正确、DLL 能装入，但按名解析全部 `found=0`。
+最关键的特征是**「名字在、指针空」**：
+
+```
+kbase.dirs      → registered=1 mounted=1 entry=66194     ← 库没问题
+ums.dump        → idx=10 n=9 MonitorVersion,MonitorSetPlan,... ← 名字都在
+mon.probe       → 9 条全 found=0                          ← 但取不到 Map
+```
+
+**根因**：`__declspec(dllexport) Q_A::Map MonitorVersion(...)` 写在
+`namespace Q_A` **内部**时，MSVC 对 C++ 全局对象做名字修饰，实际导出名是
+
+```
+?MonitorVersion@Q_A@@3UMap@1@A
+```
+
+而内核按名解析用的是符号表里的裸名 `MonitorVersion`。`GetProcAddress`
+返回 `nullptr`，内核把 Map 槽记成 `{sizeof(Map), nullptr}` ——
+**符号名照旧写进 UMS（所以 ums.dump 能列出），但 Map 指针是空的**。
+
+**一条命令自查**（新增库后必跑）：
+
+```bash
+dumpbin -exports <Lib>_Base/x64/Debug/<Lib>_Base.dll | grep <首个原语名>
+# 错误：?MonitorVersion@Q_A@@3UMap@1@A = ...
+# 正确：MonitorVersion = MonitorVersion
+```
+
+**修法**：把导出块**移出 namespace**，并用 `extern "C"` 包裹：
+
+```cpp
+}   // namespace Q_A 结束
+
+extern "C" {
+    __declspec(dllexport) Q_A::Map MonitorVersion(
+        &Q_A::NullElementSet, &Q_A::NullElementSet, Q_A::MonitorVersionFunction);
+    ...
+}
+```
+
+**注意反向坑**：只在 namespace 内部加 `extern "C" {` **不行**——它会打断
+作用域，其后的 `Element` / `EmptyElement` 等全部变成未声明（实测）。
+必须"先闭合 namespace，再开 extern \"C\""。
+
+**为什么既有三库没踩到**：SubAgent / ZeroPollingRun 的导出块本来就写在
+`namespace Q_A` 闭合之后（SubAgent.cpp:17 开、863 闭合、866 起才是导出），
+所以一直是裸名。抄模板时要**连位置一起抄**，只抄内容不抄位置就会中招。
+
+**定位手法（本次靠它一击命中）**：在 probe 里打印三个值：
+
+```cpp
+printf("[MP] %s selSize=%u selKS=%p active=%p\n",
+    Nm, Sel.Size, (void*)Sel.KeySpace,
+    (*(Map*)Sel.KeySpace).MapActive);
+```
+
+判读：`selSize == sizeof(Map)` 说明**形状对了、槽也建了**，
+而 `selKS == nullptr` 说明**指针根本没填进去** ——
+这时候就不要再去查「库挂载/符号表/依赖顺序」了，直接查导出名。
+
+### 3.39 同一个 DLL 装入两份映像 —— 静态状态割裂（期七十六·十）
+
+**症状**：`mon.provider`（daemon 直接 C 调用）能取到 9 个键，
+但 `MonitorSample`（经 UMS 按名调用同一个 DLL）返回 `rows=0`。
+同一个 DLL、同一份代码，两个入口结果不同。
+
+**根因**：daemon 自己 `LoadLibrary("..\\Debug\\Monitor_Base.dll")`，
+而 `CoreKRSBridgeKRSMaps` 用 KRS 字典记录里的
+`"..\\..\\x64\\Debug\\Monitor_Base.dll"`。**两条路径写法不同，Windows
+视为两个模块**，装入两份映像：
+
+| 映像 | 谁在用 | 静态状态 |
+|---|---|---|
+| A 份 | daemon 的 `QaMonitorAttach` / 自走循环 | `S().Provider` 已设置，有数据 |
+| B 份 | UMS 按名调用 | `S().Provider == nullptr`，`rows=0` |
+
+**修法两条，缺一不可**：
+
+1. **不要自己 LoadLibrary**，只 `GetModuleHandleA("<Dll名>.dll")` 探测
+   桥接装入的那一份。结构上就不可能有两份。
+2. **惰性加载**：自走线程启动时桥接可能还没完成（字典加载在其后），
+   必须每轮 tick 前探测一次、未就绪就跳过本轮。
+   原来写成「启动时取不到就永久 return」，循环根本起不来。
+
+**通用判据**：同一份配置文件里出现两个"看起来等价"的相对路径时，
+只要写法不同（`..\Debug` vs `..\..\x64\Debug`），Windows 就当成两个模块。
+**凡是「同一个 DLL 两个入口行为不一致」，先怀疑映像重复**，
+用 `GetModuleHandle` 统一入口即可根治。
+
+### 3.40 生成器「已登记则跳过」会让依赖/路径改动永不生效（期七十六·十）
+
+`AppendDictEntryV2` 原来对已登记的 SI 直接 `return true`，不更新记录内容。
+后果：改了依赖列表或 DLL 路径后重新生成，**输出仍报 "already registered"
+但内容还是旧的** —— 且 `AlreadyGenerated` 只查「六个基础对象非空 +
+merged 存在 + 字典登记位为 1」，**不查 section end 是否推进**，
+于是「字典已登记但 section end 没扩展」的中间态会被永久判成「已完成」。
+
+已改为**原地替换**：定位旧记录区段 → 前段 + 新记录 + 后段重拼，
+记录计数不变，只重写顶部标志位（`Count | 0x80000000`），输出 "replaced"。
+
+**验证记录真的更新了**（别信输出文字）：
+
+```python
+import io, struct
+b = io.open('KRS/KRS_Base/65558.txt','rb').read()
+i = b.find(b'Monitor_Base.dll'); s = b.rfind(b'KRIR', 0, i)
+off = 8
+for k in range(6):
+    tag = b[s+off]; ln = struct.unpack_from('<I', b, s+off+1)[0]
+    print('tag%d len%d' % (tag, ln))    # 看 tag6（依赖流）长度是否符合预期
+    off += 5 + ln
+```
+
+**强制重跑生成器**：`AlreadyGenerated` 需要先破坏判据（删掉
+`ISIOffset+5` 那个对象文件），或用环境变量开关（本轮给 Monitor 加了
+`Q_A_MON_FORCE_GEN=1`）。
