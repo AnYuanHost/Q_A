@@ -128,7 +128,26 @@ namespace Q_A {
 			// 已注册则忽略失败（同一进程多次 Init 场景）
 			RegisterClassExW(&Wc);
 
-			HWND Hwnd = CreateWindowExW(0, ClassName, L"Q_A ImGui",
+			// 标题必须是宽字符：传入的 Title 是按 GBK 收下的窄字节流
+			// （本库一直的约定，见 ImGuiInit 的注释），直接塞进
+			// CreateWindowExW 的宽参数位置会得到乱码或空标题。
+			// 先按系统 ANSI（936=GBK）转宽字符，失败才退回 ASCII 兜底。
+			wchar_t WideTitle[512];
+			WideTitle[0] = 0;
+			if (Title != nullptr && Title[0] != '\0') {
+				if (MultiByteToWideChar(936, 0, Title, -1, WideTitle, 512) <= 0) {
+					// 不是合法 GBK（可能已经是 UTF-8）：按 UTF-8 再试一次
+					if (MultiByteToWideChar(CP_UTF8, 0, Title, -1, WideTitle, 512) <= 0) {
+						for (int I = 0; I < 511 && Title[I] != '\0'; I++) {
+							WideTitle[I] = (wchar_t)(unsigned char)Title[I];
+						}
+						WideTitle[511] = 0;
+					}
+				}
+			}
+			if (WideTitle[0] == 0) wcscpy_s(WideTitle, L"Q_A ImGui");
+
+			HWND Hwnd = CreateWindowExW(0, ClassName, WideTitle,
 				WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
 				(int)Width, (int)Height, nullptr, nullptr, Inst, nullptr);
 			if (Hwnd == nullptr) {

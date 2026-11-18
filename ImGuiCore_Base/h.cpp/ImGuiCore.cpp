@@ -168,7 +168,13 @@ namespace Q_A {
 			if (GetFileAttributesA(Path) == INVALID_FILE_ATTRIBUTES) continue;
 			ImFont* F = IO.Fonts->AddFontFromFileTTF(Path, 16.0f, &Cfg);
 			if (F != nullptr) {
-				fprintf(stderr, "[IMGUI] font: %s%c", Path, 10);
+				// **必须设 FontDefault**：CreateContext 已自动 AddFontDefault()
+				// 把内置字体放进 Fonts[0]，这里只是追加成 Fonts[1]。
+				// 绘制取的是 IO.FontDefault（默认即 Fonts[0]，只有 ASCII），
+				// 不设这一行就等于「字体加载成功但从未被用」——症状是
+				// 日志打出 font: msyh.ttc 而界面上每个汉字都是 '?'。
+				IO.FontDefault = F;
+				fprintf(stderr, "[IMGUI] font: %s (default)%c", Path, 10);
 				fflush(stderr);
 				return true;
 			}
