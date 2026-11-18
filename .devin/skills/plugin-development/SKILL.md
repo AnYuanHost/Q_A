@@ -3506,3 +3506,79 @@ size_t N = (B < 0x80) ? 1 : ((B >> 5) == 6 ? 2 : ((B >> 4) == 14 ? 3 : 4));
 临时诊断入口用完要**删掉**，否则它会污染其它诊断的结论。
 改用「放大 + 拖拽」组合时，注意拖拽终点必须在画布内，否则
 `hovered=false`，平移会被正确跳过（这是预期行为，不是 bug）。
+
+### 3.78 「画布外仍在渲染」是三处成因叠加，必须逐条排查（期七十六·三十二）
+
+上一轮以为加了裁剪就完事，用户仍报「超出画布还在渲染」。查证后是
+**三处独立成因**同时存在，只修一处不会见效。
+
+**成因一（主因）：裁剪余量用错了对象**。
+为了让标签能反向伸进画布，我把左侧余量设成 `260`。但同一个常量
+也用在了**节点可见性**判定上：
+
+```cpp
+// 错的：x = -200 的节点被判为「可见」，照旧绘制
+bool In = (P.first >= -CullPadL && ...);   // CullPadL = 260
+```
+节点圆点只有 6px，用 260 的余量等于完全不裁。
+**修法：两套常量分开**，`NodePad=10` 只给节点；标签改按自身矩形
+与画布求交（不借用节点余量）。
+
+**成因二：DrawLayer 从未设裁剪矩形**。
+没有 `PushClipRect` 时，所有画布图元都画到窗口任意位置——越界部分
+直接落在左侧导航栏和工作区上。**而且必须逐个原语加，不能只在
+DrawLayer 里加**：
+
+```
+DrawLayer  { PushClipRect; 背景板; 网格线; InvisibleButton; PopClipRect }
+DrawCircle / DrawLine / DrawText   ← 之后各自独立调用，此时裁剪区已恢复
+```
+用一个 RAII 小结构在每个绘制原语里 push/pop：
+
+```cpp
+struct CanvasClip {
+    bool Active = false;
+    CanvasClip(ContextEntry* E) {
+        if (!E || E->CanvasW <= 0 || E->CanvasH <= 0) return;
+        ImGui::PushClipRect({E->CanvasOx, E->CanvasOy},
+                            {E->CanvasOx + E->CanvasW, E->CanvasOy + E->CanvasH}, true);
+        Active = true;
+    }
+    ~CanvasClip() { if (Active) ImGui::PopClipRect(); }
+};
+```
+
+**成因三：布局映射没有内缩边距**。
+等比映射后节点**中心**可以正好落在画布边界上，圆点就跨出去一半
+（画面是「边缘有半截节点」）。映射时按最大圆点半径留 `Inset`：
+
+```cpp
+const double Inset = NodeR + 4.0 + 4.0;      // 含选中放大余量
+const double AvailW = W - Inset * 2, AvailH = H - Inset * 2;
+const double Scale = (AvailW/LW < AvailH/LH) ? AvailW/LW : AvailH/LH;
+const double OffX = Inset + (AvailW - LW*Scale) * 0.5;
+```
+
+**连线判定要用「任一端点出界就不画」，不是「线段与矩形相交」**。
+后者会把「一端在内一端在外」的边也画出来——视觉上是条从画布内
+伸出去、在半空中戛然而止的线，末端悬空指向看不见的节点，比不画更乱。
+
+**验证必须用坐标断言，不能看截图**。本轮我先靠肉眼看缩略图，
+一会儿觉得「贴边了」一会儿觉得「没溢出」，来回误判三轮。可靠的判据：
+
+```cpp
+// 把要画的圆点外接矩形打出来，与画布比较
+[BOUND] canvas=(820,520) circles=(149.7,43.0)-(699.7,477.5) inside=1
+```
+`inside=1` 即所有圆点完整落在画布内。**同时注意**：像素颜色法在这种
+深色 UI 上不可靠——窗口整体背景恰好也是 `(11,14,17)`，和画布背景色
+相同，无法用颜色区分画布内外；侧栏文字也会被误判成「画布外的元素」。
+`PrintWindow(hwnd, hdc, 2)` 抓 D3D 内容可用，但只适合肉眼终检。
+
+**平移后会「什么都看不见」是正常的**：`pan=(600,300)` 时整个图被推出
+画布，`visible` 从 125 掉到 1。这不是 bug，是裁剪生效的证据。
+`drawn` 也应同步下降（本例 298 → 119）。
+
+**另：调试截图别提交**。本轮把 `shot*.png` 误 add 进仓库，
+`.gitignore` 又写成了 `*.png`（会误伤资源图），改成 `/shot*.png`
+这类精确前缀。
