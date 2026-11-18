@@ -83,7 +83,7 @@ def call(op, params=None, timeout=60, quiet=False):
             s, ok, pay, err = decode_rsp(buf)
             emsg = err[1].rstrip(b'\0').decode('utf-8', 'replace') if err[1] else ''
             if not quiet:
-                print('%s -> ok=%s pay=%s err=%s (%.0fms)' % (op, ok, show(pay)[:800], emsg, (time.time()-t0)*1000))
+                print('%s -> ok=%s pay=%s err=%s (%.0fms)' % (op, ok, show(pay)[:60000], emsg, (time.time()-t0)*1000))
             return ok, pay
         time.sleep(0.1)
     if not quiet:

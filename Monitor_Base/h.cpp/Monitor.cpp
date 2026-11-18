@@ -543,25 +543,7 @@ namespace Q_A {
 		return true;
 	}
 
-	// ===== 导出 =====
-	__declspec(dllexport) Q_A::Map MonitorVersion(
-		&Q_A::NullElementSet, &Q_A::NullElementSet, Q_A::MonitorVersionFunction);
-	__declspec(dllexport) Q_A::Map MonitorAttachProvider(
-		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::MonitorAttachProviderFunction);
-	__declspec(dllexport) Q_A::Map MonitorSetPlan(
-		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::MonitorSetPlanFunction);
-	__declspec(dllexport) Q_A::Map MonitorGetPlan(
-		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorGetPlanFunction);
-	__declspec(dllexport) Q_A::Map MonitorSample(
-		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorSampleFunction);
-	__declspec(dllexport) Q_A::Map MonitorReport(
-		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::MonitorReportFunction);
-	__declspec(dllexport) Q_A::Map MonitorStatus(
-		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorStatusFunction);
-	__declspec(dllexport) Q_A::Map MonitorEvaluate(
-		&Q_A::NullElementSet, &Q_A::UIntSet, Q_A::MonitorEvaluateFunction);
-	__declspec(dllexport) Q_A::Map MonitorReset(
-		&Q_A::NullElementSet, &Q_A::BoolSet, Q_A::MonitorResetFunction);
+
 
 // ===== 扁平 C 导出：供 daemon 自走线程直接调用 =====
 	// 为什么另开一组而不是让 daemon 走 UMS 按名查表：
@@ -611,4 +593,38 @@ namespace Q_A {
 		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
 		return Ok;
 	}
+}
+
+// ===== 导出（必须在 namespace 之外 + extern "C"）=====
+// 为什么：MSVC 对 C++ 命名空间内全局对象做名字修饰，导出名会变成
+// ?MonitorVersion@Q_A@@3UMap@1@A；而内核按名 GetProcAddress("MonitorVersion")
+// 取不到 → Map 槽记成 {sizeof(Map), nullptr} → found 恒为 0，且完全静默。
+// 放进 extern "C" 且置于 namespace 之外后，导出名即为裸名（与 SubAgent 同构）。
+extern "C" {
+	// ===== 导出 =====
+// **导出名必须无修饰**。MSVC 默认对 C++ 全局对象做名字修饰，导出名会变成
+// ?MonitorVersion@Q_A@@3UMap@1@A 这种形式，而内核桥接用
+// GetProcAddress(dll, "MonitorVersion") 取不到——字符串名与修饰名不匹配。
+// 内核对此的处理是**静默的**：Map 槽记成 {sizeof(Map), nullptr}，
+// 符号名仍会写进 UMS（所以 ums.dump 能列出名字），
+// 但 Select 只能取到空 Map（所以 found 恒为 0）。
+//
+	__declspec(dllexport) Q_A::Map MonitorVersion(
+		&Q_A::NullElementSet, &Q_A::NullElementSet, Q_A::MonitorVersionFunction);
+	__declspec(dllexport) Q_A::Map MonitorAttachProvider(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::MonitorAttachProviderFunction);
+	__declspec(dllexport) Q_A::Map MonitorSetPlan(
+		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::MonitorSetPlanFunction);
+	__declspec(dllexport) Q_A::Map MonitorGetPlan(
+		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorGetPlanFunction);
+	__declspec(dllexport) Q_A::Map MonitorSample(
+		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorSampleFunction);
+	__declspec(dllexport) Q_A::Map MonitorReport(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::MonitorReportFunction);
+	__declspec(dllexport) Q_A::Map MonitorStatus(
+		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorStatusFunction);
+	__declspec(dllexport) Q_A::Map MonitorEvaluate(
+		&Q_A::NullElementSet, &Q_A::UIntSet, Q_A::MonitorEvaluateFunction);
+	__declspec(dllexport) Q_A::Map MonitorReset(
+		&Q_A::NullElementSet, &Q_A::BoolSet, Q_A::MonitorResetFunction);
 }

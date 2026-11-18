@@ -3466,7 +3466,14 @@ else if (Op == "mon.probe") {
 					bool Found = false;
 					try {
 						SelectUniversalMapSearcherOrderFunction(Pair, Sel);
-						Found = (Sel.KeySpace != nullptr);
+						// 判据不能只看 KeySpace 非空：若某些库的符号项以
+						// '空壳' 登记（KeySpace 有值但指向的不是有效 Map），
+						// 旧判据会把它算成 found。反过来，真查到时
+						// MapActive 必非空——用它做主判据更可靠。
+						bool ShapeOk = (Sel.KeySpace != nullptr &&
+							Sel.Size == sizeof(Map));
+						Found = ShapeOk &&
+							(*(Map*)Sel.KeySpace).MapActive != nullptr;
 					}
 					catch (...) { Found = false; }
 					ZeroElementFunction(EmptyElement, Sel);
@@ -3673,6 +3680,62 @@ else if (Op == "mon.probe") {
 				ObjPkg({ {"log",&LP} }, PayPkg);
 				ReleaseElementFunction(EmptyElement, LP);
 				for (auto& L : LogItems) ReleaseElementFunction(EmptyElement, L);
+			}
+else if (Op == "ums.dump") {
+				// 枚举 UMS 里实际已登录的全部符号。
+				// 为什么需要：mon.probe 只能逐名问「在不在」，看不出「登录到哪一步为止」。
+				// 若某库之后的全部缺失 → 是时机/顺序问题；若个别缺失 → 是该库自身失败。
+				std::vector<Element> Store;
+				unsigned int N = 0;
+				try {
+					Element& Order = GetEleOrder(UniversalMapSearcherElement, 0);
+					N = GetEleOrderSize(Order);
+					for (unsigned int I = 0; I < N && I < 400; I++) {
+						Element& Item = GetEleOrder(Order, I);
+						// 每项 {SuperIndex, Order{名,Map...}, Parameter{N}}
+						std::string Head;
+						Element& OD = GetEleOrder(Item, 1);
+						unsigned int ODn = GetEleOrderSize(OD);
+						for (unsigned int J = 0; J + 1 < ODn && J < 64; J += 2) {
+							Element& KE = GetEleOrder(OD, J);
+							if (KE.KeySpace != nullptr && KE.Size > 1) {
+								if (!Head.empty()) Head += ",";
+								Head.append(KE.KeySpace, KE.Size - 1);
+							}
+						}
+						// Number 是 Select 遍历时的上限；它与 Order 实际长度不符就会查不到符号。
+						unsigned int Num = 0;
+						{
+							Element& Par = GetEleOrder(Item, 2);
+							if (Par.KeySpace != nullptr && GetEleOrderSize(Par) > 0) {
+								Element& NE = GetEleOrder(Par, 0);
+								if (NE.KeySpace != nullptr && NE.Size >= sizeof(unsigned int))
+									Num = GetUIntElement(NE);
+							}
+						}
+						Element DP, VP;
+						StrPkgN(std::to_string(I) + "/num=" + std::to_string(Num) +
+							"/ord=" + std::to_string(ODn), DP);
+						StrPkgN(Head, VP);
+						Store.push_back(Element());
+						ObjPkg({ {"idx",&DP},{"keys",&VP} }, Store.back());
+						ReleaseElementFunction(EmptyElement, DP);
+						ReleaseElementFunction(EmptyElement, VP);
+					}
+				}
+				catch (...) {}
+				Element NP;
+				StrPkgN(std::to_string(N), NP);
+				Element LP;
+				{
+					std::vector<Element*> LogPtrs;
+					for (auto& E : Store) LogPtrs.push_back(&E);
+					ArrPkg(LogPtrs, LP);
+				}
+				ObjPkg({ {"count",&NP},{"items",&LP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, NP);
+				ReleaseElementFunction(EmptyElement, LP);
+				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
 			}
 			else if (Op == "mon.provider") {
 				// 诊断：验证 MonitorProvider 能真正取到数，且键枚举与 Query 一致。
