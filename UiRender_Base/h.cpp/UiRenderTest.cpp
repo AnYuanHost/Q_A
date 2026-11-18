@@ -325,6 +325,68 @@ namespace Q_A {
 				if (SR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, SR);
 			}
 
+			// ---- 布局：w 属性必须真的传到 ImGuiSetNextSize ----
+			// 只断言「没崩」是不够的：属性没被读到时渲染照样成功，
+			// 只是界面全用 ImGui 默认尺寸——那正是「看着有界面但没排版」。
+			{
+				Element Root;
+				Node(Root, 0, "root", "R");
+				Element PL;
+				Node(PL, 1, "side", "侧栏");
+				{
+					// Attrs 追加 side=280
+					Element& At = GetEleOrder(PL, 3);
+					Element Pair, U2;
+					NewUIntElementFunction(EmptyElement, U2);
+					GetUIntElement(U2) = 1;
+					UIntNewElementOrderFunction(U2, At);
+					ReleaseElementFunction(EmptyElement, U2);
+					NewUIntElementFunction(EmptyElement, U2);
+					GetUIntElement(U2) = 2;
+					UIntNewElementOrderFunction(U2, Pair);
+					ReleaseElementFunction(EmptyElement, U2);
+					auto PutS2 = [](Element& E, const char* S) {
+						Element T;
+						NewUIntElementFunction(EmptyElement, T);
+						GetUIntElement(T) = (unsigned int)strlen(S) + 1;
+						ResizeElementFunction(T, E);
+						ReleaseElementFunction(EmptyElement, T);
+						memcpy_s(E.KeySpace, E.Size, S, strlen(S) + 1);
+					};
+					PutS2(GetEleOrder(Pair, 0), "w");
+					PutS2(GetEleOrder(Pair, 1), "280");
+					GetEleOrder(At, 0) &= Pair;
+				}
+				Append(Root, PL);
+
+				Calls().clear();
+				Element D, R;
+				Element U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 2;
+				UIntNewElementOrderFunction(U, D);
+				ReleaseElementFunction(EmptyElement, U);
+				{
+					Element H;
+					NewUIntElementFunction(EmptyElement, H);
+					GetUIntElement(H) = 3;
+					GetEleOrder(D, 0) &= H;
+				}
+				GetEleOrder(D, 1) |= Root;
+				ZeroElementFunction(EmptyElement, R);
+				UiRenderTreeFunction(D, R);
+
+				bool SawSize = false;
+				for (const auto& C : Calls()) if (C == "ImGuiSetNextSize") SawSize = true;
+				Check("Panel w attr reaches ImGuiSetNextSize", SawSize);
+
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+				ReleaseElementFunction(EmptyElement, D);
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+				ReleaseElementFunction(EmptyElement, Root);
+			}
+
 			printf("UiRenderSelfTest: %s (%d fail)\n",
 				Fail == 0 ? "PASS" : "FAIL", Fail);
 			fflush(stdout);

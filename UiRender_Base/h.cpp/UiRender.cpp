@@ -531,6 +531,45 @@ namespace Q_A {
 
 
 
+		// 布局：按 w/h 属性设置下一个窗口尺寸。
+		// 属性缺省或非正数时该项不动（交给 ImGui 默认行为）——把 0 当成
+		// 「设成 0 宽」会让窗口缩成一条线，那是最难查的一类「界面空白」。
+		// w 与 h 独立判定：IDE 侧栏只声明 w（280px）、底部面板只声明 h（160px），
+		// 要求两者齐全等于把这几处声明全部作废。
+		void ApplySize(Element& N, unsigned int Handle)
+		{
+			unsigned int W = 0, H = 0;
+			{
+				std::string S = Attr(N, "w");
+				if (!S.empty()) W = (unsigned int)atoi(S.c_str());
+				S = Attr(N, "h");
+				if (!S.empty()) H = (unsigned int)atoi(S.c_str());
+			}
+			if (W == 0 && H == 0) return;
+			Element D, R, U, N1, N2;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H1;
+				NewUIntElementFunction(EmptyElement, H1);
+				GetUIntElement(H1) = Handle;
+				GetEleOrder(D, 0) &= H1;
+			}
+			NewUIntElementFunction(EmptyElement, N1);
+			GetUIntElement(N1) = W;
+			GetEleOrder(D, 1) &= N1;
+			NewUIntElementFunction(EmptyElement, N2);
+			GetUIntElement(N2) = H;
+			GetEleOrder(D, 2) &= N2;
+			ZeroElementFunction(EmptyElement, R);
+			CallImGui("ImGuiSetNextSize", D, R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+			ReleaseElementFunction(EmptyElement, D);
+		}
+
 		struct RenderStat {
 
 			unsigned int Drawn = 0;
@@ -583,6 +622,11 @@ namespace Q_A {
 
 			case UiKindLocal::Panel:
 
+				// 布局：w/h 属性 → SetNextWindowSize。
+				// 只做「固定像素 + 首次生效」，不做自适应/锚点——
+				// 但没有这一步的话，所有面板都是 ImGui 的默认 60% 窗口，
+				// 侧栏固定 280px 这类声明就完全落空，界面看着像没排版。
+				ApplySize(N, Handle);
 				Ok = Call2("ImGuiBegin", Handle, Title);
 
 				Container = Ok;

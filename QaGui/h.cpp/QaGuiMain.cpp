@@ -567,9 +567,11 @@ int main(int argc, char** argv)
 	// 不做自动刷新：只查一次。定时重查必须把协议调用放到渲染之外的
 	// 另一条线程——否则一次 daemon 卡顿就把窗口冻住。那是下一轮的事，
 	// 这里不当成已做好。
-	if (Tree.KeySpace != nullptr) {
+	// 只有显式给了 --op 才查数据。默认仍画 IDE 骨架：
+	// 不请自去连 daemon 会让「只想看框架」的场合依赖 daemon 存活，
+	// 也让启动慢一拍（每次至少一次文件往返）。
+	if (Tree.KeySpace != nullptr && !OpList.empty()) {
 		std::vector<std::string> Ops = OpList;
-		if (Ops.empty()) Ops.push_back("kbase.list");
 
 		// 多个 op 各画一个标签页，统一装进一个 Tabs 栏。
 		// 只留最后一个会让 --op A --op B 看起来像「A 没执行」——这不是省事，
