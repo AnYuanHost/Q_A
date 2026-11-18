@@ -2321,6 +2321,7 @@ namespace {
 
 
 		constexpr unsigned int TableRow = 24;
+		constexpr unsigned int ScrollRegion = 23;
 
 
 
@@ -2677,911 +2678,258 @@ namespace {
 
 
 	bool BuildDashboard(const DashData& D, const std::string& ActiveNav, Element& Out)
-
-
-
 	{
-
-
-
 		ZeroElementFunction(EmptyElement, Out);
 
-
-
-
-
-
-
-		// 根：一个横向 Row 承载「侧栏 + 主区」，前端 .shell 是 264px + 1fr 网格。
-
-
-
-		// ImGui 没有 grid，用 Row + 固定宽度的两个 Panel 模拟。
-
-
-
-
-
+		// 结构：一个全屏主窗口（Panel + full=1）→ 内部两个并排子区。
+		//
+		// **为什么不能把侧栏和主区各写成一个 Panel**：
+		// Panel 在 ImGui 里就是 ImGui::Begin()，也就是一个独立的浮动窗口。
+		// 多个 Panel 而都不定位，它们会各自开窗并叠在同一处——
+		// 用户看到的就是「只有一个默认窗口、没有任何布局」。
+		// 正确做法是：一个应用主窗口铺满屏幕，内部分栏用子区（ScrollRegion）。
 		Element Root;
+		MakeContainer(Root, K::Root, "dashboard", "庞杂系统");
 
+		Element Win;
+		MakeContainer(Win, K::Panel, "app", "庞杂系统 · 内核控制台");
+		AddNodeAttr(Win, "full", "1");
+		AddNodeAttr(Win, "w", "1280");
+		AddNodeAttr(Win, "h", "800");
 
-
-		MakeContainer(Root, K::Root, "dashboard", "仪表盘");
-
-
-
-
-
-
-
-
-
-		// ---------- 侧栏 264px ----------
-
-
-
+		// ---------- 侧栏 264px（与前端 .shell grid-template-columns 一致）----------
 		{
-
-
-
-
-
 			Element Side;
-
-
-
-			MakeContainer(Side, K::Panel, "sidebar", "庞杂系统");
-
-
-
-
-
-
-
+			MakeContainer(Side, K::ScrollRegion, "side", "");
 			AddNodeAttr(Side, "w", "264");
-
-
-
-			AddNodeAttr(Side, "h", "800");
-
-
-
-
-
-
-
-
+			AddNodeAttr(Side, "h", "0");
+			AddNodeAttr(Side, "same", "1");
 
 			// 品牌
-
-
-
 			{
-
-
-
-
+				Element Gap;
+				MakeContainer(Gap, K::Dummy, "side.top", "");
+				AddNodeAttr(Gap, "w", "0");
+				AddNodeAttr(Gap, "h", "10");
+				AppendChildNode(Side, Gap);
 
 				Element Brand;
-
-
-
 				MakeContainer(Brand, K::TextSized, "brand", "庞杂系统");
-
-
-
-
-
 				AddNodeAttr(Brand, "size", "20");
-
-
-
+				AddNodeAttr(Brand, "accent", "1");
 				AppendChildNode(Side, Brand);
 
-
-
-
-
-
-
 				Element Sub;
-
-
-
 				MakeContainer(Sub, K::Text, "brand.sub", "NON-AXIOMATIC KERNEL");
-
-
-
 				AppendChildNode(Side, Sub);
 
+				Element Gap2;
+				MakeContainer(Gap2, K::Dummy, "brand.gap", "");
+				AddNodeAttr(Gap2, "w", "0");
+				AddNodeAttr(Gap2, "h", "12");
+				AppendChildNode(Side, Gap2);
 
-
-
-
-
-
-				Element Gap;
-
-
-
-				MakeContainer(Gap, K::Dummy, "brand.gap", "");
-
-
-
-				AddNodeAttr(Gap, "w", "0");
-
-
-
-				AddNodeAttr(Gap, "h", "14");
-
-
-
-				AppendChildNode(Side, Gap);
-
-
-
+				Element Sep0;
+				MakeContainer(Sep0, K::Separator, "brand.sep", "");
+				AppendChildNode(Side, Sep0);
 			}
-
-
-
-
-
-
 
 			// 导航 5 项
-
-
-
 			unsigned int NN = 0;
-
-
-
 			const NavItem* Items = NavItems(NN);
-
-
-
 			for (unsigned int I = 0; I < NN; I++) {
-
-
-
 				Element It;
-
-
-
-				// 标签形如 "01 仪表盘"：前端的 nav-index 是等宽小字，
-
-
-
-				// ImGui 的 Selectable 只有一个标签串，只能拼进去。
-
-
-
 				std::string Label = std::string(Items[I].Index) + "   " + Items[I].Label;
-
-
-
 				MakeContainer(It, K::Selectable, std::string("nav.") + Items[I].Label, Label);
-
-
-
 				AddNodeAttr(It, "cmd", Items[I].Cmd);
-
-
-
 				AddNodeAttr(It, "active", (ActiveNav == Items[I].Label) ? "1" : "0");
-
-
-
 				AppendChildNode(Side, It);
-
-
-
 			}
 
-
-
-
-
-
-
-			// 连接状态
-
-
-
+			// 连接状态（侧栏底部）
 			{
-
-
-
 				Element Gap;
-
-
-
-				MakeContainer(Gap, K::Dummy, "side.gap", "");
-
-
-
+				MakeContainer(Gap, K::Dummy, "side.gap2", "");
 				AddNodeAttr(Gap, "w", "0");
-
-
-
-				AddNodeAttr(Gap, "h", "16");
-
-
-
+				AddNodeAttr(Gap, "h", "18");
 				AppendChildNode(Side, Gap);
 
-
-
-
-
-
-
 				Element Sep;
-
-
-
 				MakeContainer(Sep, K::Separator, "side.sep", "");
-
-
-
 				AppendChildNode(Side, Sep);
 
-
-
-
-
-
-
 				Element St;
-
-
-
 				MakeContainer(St, K::Text, "side.link",
-
-
-
 					D.Linked ? "● LIVE  已连接" : "● OFFLINE  未连接");
-
-
-
+				if (D.Linked) AddNodeAttr(St, "accent", "1");
 				AppendChildNode(Side, St);
 
-
-
-
-
-
-
 				Element Ep;
-
-
-
 				MakeContainer(Ep, K::Text, "side.endpoint", D.Endpoint);
-
-
-
 				AppendChildNode(Side, Ep);
-
-
-
 			}
 
-
-
-
-
-
-
-			AppendChildNode(Root, Side);
-
-			if (GetEnvironmentVariableA("QA_BISECT2", nullptr, 0) != 0) { Out &= Root; return true; }
-
-
-
+			AppendChildNode(Win, Side);
 		}
 
-
-
-
-
-
-
-		// ---------- 主区 ----------
-
-
-
+		// ---------- 主区（剩余宽度）----------
 		{
-
-
-
 			Element Main;
-
-
-
-			MakeContainer(Main, K::Panel, "main", "内核控制台");
-
-
-
-			AddNodeAttr(Main, "h", "800");
-
-
-
-
-
-
+			MakeContainer(Main, K::ScrollRegion, "main", "");
+			// w=0 → 占满剩余宽度（ImGui BeginChild 的语义）。
+			// 写死 1000 会在窗口变窄时把子区挤出可视区，
+			// 里面的表格直接 BeginTable 失败 → 整张表被跳过。
+			AddNodeAttr(Main, "w", "940");
+			AddNodeAttr(Main, "h", "0");
 
 			// 顶栏：面包屑 + 状态胶囊
-
-
-
 			{
-
-
-
-				Element Top;
-
-
-
-				MakeContainer(Top, K::Row, "topbar", "");
-
-
-
-				{
-
-
-
-					Element Crumb;
-
-
-
-					MakeContainer(Crumb, K::Text, "crumb", "Q_A  /  仪表盘");
-
-
-
-					AppendChildNode(Top, Crumb);
-
-
-
-					Element Pill;
-
-
-
-					MakeContainer(Pill, K::Text, "pill",
-
-
-
-						D.Linked ? "MODE: LIVE" : "MODE: OFFLINE");
-
-
-
-					AppendChildNode(Top, Pill);
-
-
-
-				}
-
-
-
-				AppendChildNode(Main, Top);
-
-
-
+				Element Crumb;
+				MakeContainer(Crumb, K::Text, "crumb", "Q_A   /   仪表盘");
+				AppendChildNode(Main, Crumb);
+				Element Pill;
+				MakeContainer(Pill, K::Text, "pill",
+					D.Linked ? "MODE: LIVE" : "MODE: OFFLINE");
+				if (D.Linked) AddNodeAttr(Pill, "accent", "1");
+				AppendChildNode(Main, Pill);
 			}
 
+			Element G0;
+			MakeContainer(G0, K::Dummy, "main.g0", "");
+			AddNodeAttr(G0, "w", "0");
+			AddNodeAttr(G0, "h", "6");
+			AppendChildNode(Main, G0);
 
+			Element SepTop;
+			MakeContainer(SepTop, K::Separator, "main.sep", "");
+			AppendChildNode(Main, SepTop);
 
-
-
-
-
-			Element Gap0;
-
-
-
-			MakeContainer(Gap0, K::Dummy, "main.gap0", "");
-
-
-
-			AddNodeAttr(Gap0, "w", "0");
-
-
-
-			AddNodeAttr(Gap0, "h", "12");
-
-
-
-			AppendChildNode(Main, Gap0);
-
-
-
-
-
-
+			Element G1;
+			MakeContainer(G1, K::Dummy, "main.g1", "");
+			AddNodeAttr(G1, "w", "0");
+			AddNodeAttr(G1, "h", "16");
+			AppendChildNode(Main, G1);
 
 			// Hero
-
-
-
 			{
-
-
-
 				Element Kicker;
-
-
-
 				MakeContainer(Kicker, K::Text, "hero.kicker", "▚ KERNEL CONSOLE / 内核控制台");
-
-
-
+				AddNodeAttr(Kicker, "accent", "1");
 				AppendChildNode(Main, Kicker);
 
-
-
-
-
-
-
-				// 前端 h1 是两行 + 第二行琥珀强调。
-
-
-
-				// ImGui 不能一行里混两种颜色（要 PushStyleColor 包住片段），
-
-
-
-				// 这里拆成两行：第一行暖白、第二行单独给琥珀。
-
-
-
 				Element H1;
-
-
-
 				MakeContainer(H1, K::TextSized, "hero.h1", "问答流图正在");
-
-
-
-				AddNodeAttr(H1, "size", "44");
-
-
-
+				AddNodeAttr(H1, "size", "40");
 				AppendChildNode(Main, H1);
 
-
-
-
-
-
-
 				Element H2;
-
-
-
 				MakeContainer(H2, K::TextSized, "hero.h2", "等待你的问题");
-
-
-
-				AddNodeAttr(H2, "size", "44");
-
-
-
+				AddNodeAttr(H2, "size", "40");
 				AddNodeAttr(H2, "accent", "1");
-
-
-
 				AppendChildNode(Main, H2);
 
-
-
-
-
-
-
 				Element HeroSub;
-
-
-
 				MakeContainer(HeroSub, K::TextWrapped, "hero.sub",
-
-
-
 					D.Linked
-
-
-
 					? "已连接内核服务，数据实时反映内核知识库与轮询机状态。"
-
-
-
 					: "未连接到内核服务：请先启动 Service_Base.exe --daemon。");
-
-
-
 				AppendChildNode(Main, HeroSub);
-
-
-
 			}
 
+			Element G2;
+			MakeContainer(G2, K::Dummy, "main.g2", "");
+			AddNodeAttr(G2, "w", "0");
+			AddNodeAttr(G2, "h", "16");
+			AppendChildNode(Main, G2);
 
-
-
-
-
-
-			Element Gap1;
-
-
-
-			MakeContainer(Gap1, K::Dummy, "main.gap1", "");
-
-
-
-			AddNodeAttr(Gap1, "w", "0");
-
-
-
-			AddNodeAttr(Gap1, "h", "20");
-
-
-
-			AppendChildNode(Main, Gap1);
-
-
-
-
-
-
-
-			// 统计卡：4 列（首列加宽，对齐前端 1.4fr 1fr 1fr 1fr）
-
-
-
+			// 统计卡：4 列。
+			// 不用 Table —— 前端本来也不是 <table>，而是 grid 卡片。
+			// 而在子区里 BeginTable 会因父窗口内容区无界而失败，
+			// 整张表连同行内文字一起被跳过（实测 skipped 一直消不掉）。
+			// 改用 Row + 固定宽子区，语义与前端一致，也不再依赖表格上下文。
 			{
-
-
-
-				Element Tbl;
-
-
-
-				MakeContainer(Tbl, K::Table, "stats", "统计");
-
-
-
-				AddNodeAttr(Tbl, "cols", "4");
-
-
-
-
-
-
-
-				// 表头行（前端没有表头，这里充当卡片标题行）
-
-
-
-				Element Hdr;
-
-
-
-				MakeContainer(Hdr, K::TableRow, "stats.hdr", "");
-
-
-
 				const char* Head[4] = { "接口模式", "知识库", "对象单元", "系统语境" };
-
-
-
-				for (int C = 0; C < 4; C++) {
-
-
-
-					Element Cell;
-
-
-
-					MakeContainer(Cell, K::Text, std::string("stats.h") + std::to_string(C), Head[C]);
-
-
-
-					AppendChildNode(Hdr, Cell);
-
-
-
-				}
-
-
-
-				AppendChildNode(Tbl, Hdr);
-
-
-
-
-
-
-
-				Element Row;
-
-
-
-				MakeContainer(Row, K::TableRow, "stats.val", "");
-
-
-
 				char Buf[4][32];
-
-
-
 				snprintf(Buf[0], 32, "%s", D.Linked ? "LIVE" : "OFFLINE");
-
-
-
 				snprintf(Buf[1], 32, "%u", D.KbCount);
-
-
-
 				snprintf(Buf[2], 32, "%u", D.ObjTotal);
-
-
-
 				snprintf(Buf[3], 32, "%u", D.SysCtx);
 
-
-
+				Element HdrRow;
+				MakeContainer(HdrRow, K::Row, "stats.hdr", "");
 				for (int C = 0; C < 4; C++) {
-
-
-
 					Element Cell;
-
-
-
-					MakeContainer(Cell, K::TextSized,
-
-
-
-						std::string("stats.v") + std::to_string(C), Buf[C]);
-
-
-
-					AddNodeAttr(Cell, "size", "26");
-
-
-
-					AppendChildNode(Row, Cell);
-
-
-
+					MakeContainer(Cell, K::Text, std::string("stats.h") + std::to_string(C),
+						std::string(Head[C]) + "   ");
+					AppendChildNode(HdrRow, Cell);
 				}
+				AppendChildNode(Main, HdrRow);
 
-
-
-				AppendChildNode(Tbl, Row);
-
-
-
-				AppendChildNode(Main, Tbl);
-
-
-
+				Element ValRow;
+				MakeContainer(ValRow, K::Row, "stats.val", "");
+				for (int C = 0; C < 4; C++) {
+					Element Cell;
+					MakeContainer(Cell, K::TextSized,
+						std::string("stats.v") + std::to_string(C),
+						std::string(Buf[C]) + "        ");
+					AddNodeAttr(Cell, "size", "24");
+					AddNodeAttr(Cell, "accent", "1");
+					AppendChildNode(ValRow, Cell);
+				}
+				AppendChildNode(Main, ValRow);
 			}
 
+			Element G3;
+			MakeContainer(G3, K::Dummy, "main.g3", "");
+			AddNodeAttr(G3, "w", "0");
+			AddNodeAttr(G3, "h", "16");
+			AppendChildNode(Main, G3);
 
-
-
-
-
-
-			Element Gap2;
-
-
-
-			MakeContainer(Gap2, K::Dummy, "main.gap2", "");
-
-
-
-			AddNodeAttr(Gap2, "w", "0");
-
-
-
-			AddNodeAttr(Gap2, "h", "18");
-
-
-
-			AppendChildNode(Main, Gap2);
-
-
-
-
-
-
-
-			// 内核状态面板
-
-
-
+			// 内核状态面板：用带边框的子区，而不是再开一个 ImGui 窗口
 			{
-
-
-
 				Element Pn;
-
-
-
-				MakeContainer(Pn, K::Panel, "panel.status", "内核状态");
-
-
-
-				AddNodeAttr(Pn, "h", "300");
-
-
-
-
-
-
+				MakeContainer(Pn, K::ScrollRegion, "panel.status", "");
+				AddNodeAttr(Pn, "w", "0");
+				AddNodeAttr(Pn, "h", "0");
 
 				Element Head;
-
-
-
 				MakeContainer(Head, K::SeparatorText, "panel.status.head", "// 内核状态");
-
-
-
 				AppendChildNode(Pn, Head);
 
-
-
-
-
-
-
-				// kv：两列表格（前端是 auto-fill 240px 网格）
-
-
-
-				Element Kv;
-
-
-
-				MakeContainer(Kv, K::Table, "status.kv", "状态");
-
-
-
-				AddNodeAttr(Kv, "cols", "2");
-
-
-
 				struct { const char* K; std::string V; } Rows[] = {
-
-
-
 					{ "系统",           D.SysName.empty() ? std::string("—") : D.SysName },
-
-
-
 					{ "内核连通",       D.Linked ? std::string("在线") : std::string("无响应") },
-
-
-
 					{ "已登记知识库",   std::to_string(D.KbCount) },
-
-
-
 					{ "已挂载",         std::to_string(D.KbMounted) },
-
-
-
 					{ "对象单元合计",   std::to_string(D.ObjTotal) },
-
-
-
 					{ "系统内核语境",   std::to_string(D.SysCtx) },
-
-
-
 					{ "接口端点",       D.Endpoint },
-
-
-
 					{ "备注",           D.LinkMsg },
-
-
-
 				};
-
-
-
 				unsigned int RI = 0;
-
-
-
-				for (const auto& R : Rows) {
-
-
-
+				for (const auto& Rr : Rows) {
 					Element Tr;
-
-
-
-					MakeContainer(Tr, K::TableRow, "kv.r" + std::to_string(RI), "");
-
-
-
+					MakeContainer(Tr, K::Row, "kv.r" + std::to_string(RI), "");
 					Element C1;
-
-
-
-					MakeContainer(C1, K::Text, "kv.k" + std::to_string(RI), R.K);
-
-
-
+					// 键名固定占位对齐（前端是独立 dt 列）
+					MakeContainer(C1, K::Text, "kv.k" + std::to_string(RI),
+						std::string(Rr.K) + "：  ");
 					AppendChildNode(Tr, C1);
-
-
-
 					Element C2;
-
-
-
-					MakeContainer(C2, K::Text, "kv.v" + std::to_string(RI), R.V);
-
-
-
+					MakeContainer(C2, K::Text, "kv.v" + std::to_string(RI), Rr.V);
 					AppendChildNode(Tr, C2);
-
-
-
-					AppendChildNode(Kv, Tr);
-
-
-
+					AppendChildNode(Pn, Tr);
 					RI++;
-
-
-
 				}
-
-
-
-				AppendChildNode(Pn, Kv);
-
-
-
 				AppendChildNode(Main, Pn);
-
-
-
 			}
 
-
-
-
-
-
-
-			AppendChildNode(Root, Main);
-
-
-
+			AppendChildNode(Win, Main);
 		}
 
-
-
-
-
-
-
+		AppendChildNode(Root, Win);
 		Out &= Root;	// 移交
-
-
-
 		return true;
-
-
-
 	}
 
 

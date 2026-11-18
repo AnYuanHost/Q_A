@@ -532,17 +532,57 @@ namespace Q_A {
 		ContextEntry* E = RequireFrame(DomainHandle(Domain));
 		if (E == nullptr) { PutBool(false, Range); return false; }
 		std::string Title = DomainString(Domain, 1);
-		// 固定窗口尺寸：不设则窗口按内容自适应，会收缩到 ~32x35，
-		// 而按钮等控件的布局矩形基于窗口内容区，落在窗口外导致
-		// HoveredWindow 命中失败（鼠标位置对、按下态对，hovered 仍为 0）。
-		// 用上下文的 DisplaySize 的一半作为默认窗口尺寸，保证控件在窗内。
-		// 条件用 Once 而非 Appearing：Appearing 在窗口每次重新出现时都会再设一次，
-		// 会打断连续的点击判定期；Once 保证整个上下文只定一次尺寸。
+
+		// 可选参数（后加，保持旧调用兼容）：
+		//   [2] 标志 UInt：bit0=全屏固定窗口（无标题栏/不可移动/不可缩放）
+		//   [3] X UInt      [4] Y UInt
+		//   [5] 宽 UInt     [6] 高 UInt
+		// 为什么需要这些：Panel 在 ImGui 里就是「一个窗口」。
+		// 一个界面若有多个 Panel 而都不定位，它们会各自开窗并叠在同一处，
+		// 用户看到的就是「只有一个默认窗口」——这不是样式问题，是布局模型问题。
+		// 复刻前端的侧栏+主区，必须能指定位置与尺寸。
+		unsigned int Flags = DomainUInt(Domain, 2, 0);
+		unsigned int PX = DomainUInt(Domain, 3, UINT_MAX);
+		unsigned int PY = DomainUInt(Domain, 4, UINT_MAX);
+		unsigned int PW = DomainUInt(Domain, 5, 0);
+		unsigned int PH = DomainUInt(Domain, 6, 0);
+
 		ImGuiIO& IO = ImGui::GetIO();
-		float WW = IO.DisplaySize.x * 0.6f;
-		float WH = IO.DisplaySize.y * 0.6f;
+
+		if (Flags & 1) {
+			// 全屏固定窗口：顶左 + 铺满 DisplaySize，
+			// 去标题栏/移动/缩放/背景暗化，等价于「应用主窗口」。
+			ImGui::SetNextWindowPos(ImVec2(
+				PX == UINT_MAX ? 0.0f : (float)PX,
+				PY == UINT_MAX ? 0.0f : (float)PY));
+			ImGui::SetNextWindowSize(ImVec2(
+				PW > 0 ? (float)PW : IO.DisplaySize.x,
+				PH > 0 ? (float)PH : IO.DisplaySize.y));
+			ImGuiWindowFlags WF =
+				ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+				ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+				ImGuiWindowFlags_NoBringToFrontOnFocus |
+				ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+			// 内边距归零：前端的 padding 由各处显式给，窗口自己再加一层会让
+			// 264px 侧栏实际变窄、右边界对不齐。
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+			bool Visible = ImGui::Begin(Title.c_str(), nullptr, WF);
+			ImGui::PopStyleVar();
+			PutBool(Visible, Range);
+			return true;
+		}
+
+		// 未指定尺寸时给一个兜底，否则窗口自适应会缩到 ~32x35，
+		// 控件布局矩形落在窗口外，鼠标命中失败（位置对、按下态对，hovered 却为 0）。
+		float WW = (PW > 0) ? (float)PW : IO.DisplaySize.x * 0.6f;
+		float WH = (PH > 0) ? (float)PH : IO.DisplaySize.y * 0.6f;
 		if (WW < 320.0f) WW = 320.0f;
 		if (WH < 200.0f) WH = 200.0f;
+		if (PX != UINT_MAX || PY != UINT_MAX) {
+			ImGui::SetNextWindowPos(ImVec2(
+				PX == UINT_MAX ? 0.0f : (float)PX,
+				PY == UINT_MAX ? 0.0f : (float)PY), ImGuiCond_Once);
+		}
 		ImGui::SetNextWindowSize(ImVec2(WW, WH), ImGuiCond_Once);
 		bool Visible = ImGui::Begin(Title.c_str());
 		PutBool(Visible, Range);
@@ -865,13 +905,19 @@ namespace Q_A {
 		float W = (float)DomainDouble(Domain, 1, 0.0);
 		float H = (float)DomainDouble(Domain, 2, 0.0);
 		unsigned int Flags = DomainUInt(Domain, 3, 0);
+		// 可选 [4]：子区 ID。**必须唯一**——
+		// 早先写死 "##scroll"，同一个窗口里两个子区会被 ImGui 认成
+		// 同一个子窗口（ID 冲突），表现是第二个子区的内容画到第一个里去。
+		// 复刻侧栏+主区这种并排布局时立刻暴露。
+		std::string Id = DomainString(Domain, 4);
+		if (Id.empty()) Id = "##scroll";
 		// ImGui 1.93 起 BeginChild 的第三参变成 ImGuiChildFlags，
 		// 而 AlwaysUseWindowPadding 也迁到了 ImGuiChildFlags —— 用旧名会报未声明。
 		ImGuiWindowFlags F = 0;
 		if (Flags & 1) F |= ImGuiWindowFlags_HorizontalScrollbar;
 		ImGuiChildFlags CF = 0;
 		if (Flags & 2) CF |= ImGuiChildFlags_Borders;
-		bool Ok = ImGui::BeginChild("##scroll", ImVec2(W, H), CF, F);
+		bool Ok = ImGui::BeginChild(Id.c_str(), ImVec2(W, H), CF, F);
 		PutBool(Ok, Range);
 		return true;
 	}
@@ -945,6 +991,28 @@ namespace Q_A {
 	// 前端的排版能力（大标题、自动换行、可选中项、固定间隔）ImGui
 	// 都不会自动给，必须逐个暴露。缺一个就只能「所有字一样大」，
 	// 界面的信息层次就没了——那正是浏览器界面与调试面板的区别。
+
+	// ImGuiTextColored：Domain = {句柄, 文本, ARGB UInt}；Range = Bool
+	// 为什么单独做原语而不是暴露 PushStyleColor/PopStyleColor：
+	// 那两个必须严格配对，脚本少写一条 Pop 就会把后续所有文字染成同色，
+	// 而且很难看出是哪一处漏了。合成一条原语，配对在库内保证。
+	bool ImGuiTextColoredFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		std::string Text = DomainString(Domain, 1);
+		unsigned int Argb = DomainUInt(Domain, 2, 0);
+		ImVec4 C(
+			((Argb >> 16) & 0xFF) / 255.0f,
+			((Argb >> 8) & 0xFF) / 255.0f,
+			(Argb & 0xFF) / 255.0f,
+			((Argb >> 24) & 0xFF) / 255.0f);
+		ImGui::PushStyleColor(ImGuiCol_Text, C);
+		ImGui::TextUnformatted(Text.c_str());
+		ImGui::PopStyleColor();
+		PutBool(true, Range);
+		return true;
+	}
 
 	// ImGuiTextSized：Domain = {句柄, 文本, 字号 Double}；Range = Bool
 	// 用于 Hero 大标题（前端 clamp(34px,5.4vw,62px)）与统计数字。
@@ -1259,6 +1327,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectMouseFunction);
 	__declspec(dllexport) Q_A::Map ImGuiItemRect(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiItemRectFunction);
+	__declspec(dllexport) Q_A::Map ImGuiTextColored(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTextColoredFunction);
 	__declspec(dllexport) Q_A::Map ImGuiTextSized(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTextSizedFunction);
 	__declspec(dllexport) Q_A::Map ImGuiTextWrapped(

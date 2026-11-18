@@ -551,6 +551,71 @@ namespace Q_A {
 			return Alive;
 		}
 
+		// 全屏固定主窗口：{handle, 标题, flags=1(全屏), x, y, w, h}
+		// flags bit0=1 时 ImGuiCore 会走「无标题栏/不可移动/不可缩放/内边距 0」分支。
+		bool CallBeginFull(unsigned int Handle, const std::string& Title)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 7;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			auto PU = [&](unsigned int Idx, unsigned int V) {
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = V;
+				GetEleOrder(D, Idx) &= X;
+			};
+			PU(0, Handle);
+			PutStr(Title, GetEleOrder(D, 1));
+			PU(2, 1);			// flags: 全屏固定
+			PU(3, 0);			// x
+			PU(4, 0);			// y
+			PU(5, 0);			// w=0 → 取 DisplaySize
+			PU(6, 0);			// h=0 → 取 DisplaySize
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiBegin", D, R);
+			bool Visible = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ReleaseElementFunction(EmptyElement, D);
+			return Visible;
+		}
+
+		// 带颜色的文字：{handle, 文本, ARGB}
+		// 单独一个原语而不是「先设色再画」：ImGui 的 PushStyleColor 必须
+		// 与 PopStyleColor 严格配对，暴露成两条原语的话，脚本少写一条就会
+		// 把后续所有文字染色（而且很难看出是哪一处漏了）。
+		bool Call2Colored(unsigned int Handle, const std::string& Text, unsigned int Argb)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = Handle;
+				GetEleOrder(D, 0) &= X;
+			}
+			PutStr(Text, GetEleOrder(D, 1));
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = Argb;
+				GetEleOrder(D, 2) &= X;
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiTextColored", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
 		// TextSized：{handle, 文本, 字号 Double}
 		bool CallTextSized(unsigned int Handle, const std::string& Text, double Size)
 		{
@@ -716,11 +781,15 @@ namespace Q_A {
 		}
 
 		// ScrollRegion：{handle, 宽, 高, flags}
-		bool CallScroll(unsigned int Handle, double W, double H)
+		bool CallScroll(unsigned int Handle, double W, double H,
+			const std::string& SubId = std::string())
 		{
 			Element D, R, U;
 			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = 4;
+			// 5 槽：{handle, W, H, flags, 子区ID}
+			// 子区 ID 必须唯一，否则同一窗口里多个子区会被 ImGui 认成同一个，
+			// 表现是第二个子区的内容画进第一个（侧栏与主区并排立刻暴露）。
+			GetUIntElement(U) = 5;
 			UIntNewElementOrderFunction(U, D);
 			ReleaseElementFunction(EmptyElement, U);
 			{
@@ -745,12 +814,15 @@ namespace Q_A {
 				GetUIntElement(N) = 0;
 				GetEleOrder(D, 3) &= N;
 			}
+			PutStr(SubId.empty() ? std::string("##sub") : ("##" + SubId),
+				GetEleOrder(D, 4));
 			ZeroElementFunction(EmptyElement, R);
 			bool Ok = CallImGui("ImGuiBeginChild", D, R);
 			bool Res = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
 			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
 			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 4));
 			ReleaseElementFunction(EmptyElement, D);
 			return Res;
 		}
@@ -847,22 +919,36 @@ namespace Q_A {
 
 				break;
 
-			case UiKindLocal::Panel:
-
-				// 布局：w/h 属性 → SetNextWindowSize。
-				// 只做「固定像素 + 首次生效」，不做自适应/锚点——
-				// 但没有这一步的话，所有面板都是 ImGui 的默认 60% 窗口，
-				// 侧栏固定 280px 这类声明就完全落空，界面看着像没排版。
-				ApplySize(N, Handle);
-				Ok = Call2("ImGuiBegin", Handle, Title);
-
+			case UiKindLocal::Panel: {
+				// Panel = ImGui::Begin() = 一个独立窗口。
+				// full=1 时转成「铺满屏幕的固定窗口」：
+				//   无标题栏/不可移动/不可缩放/内边距归零。
+				// 这是复刻前端「一个应用外壳」的关键——
+				// 多个 Panel 都不定位会各自开窗叠在一起，
+				// 用户看到的就只有「一个默认窗口」，布局完全不可见。
+				bool Full = (Attr(N, "full") == "1");
+				if (Full) {
+					Ok = CallBeginFull(Handle, Title);
+				}
+				else {
+					ApplySize(N, Handle);
+					Ok = Call2("ImGuiBegin", Handle, Title);
+				}
 				Container = Ok;
-
 				break;
+			}
 
 			case UiKindLocal::Text:
 
-				Ok = Call2("ImGuiText", Handle, Title);
+				// accent=1 → 用琥珀色画（前端 var(--amber) / --amber-hot）。
+				// 前端的强调色只给「当前项 / 数字 / 品牌」，普通文字仍是暖白；
+				// 若把所有文字都染成琥珀，整屏发橙反而没有焦点。
+				if (Attr(N, "accent") == "1") {
+					Ok = Call2Colored(Handle, Title, 0xFFF2A93B);
+				}
+				else {
+					Ok = Call2("ImGuiText", Handle, Title);
+				}
 
 				// 文本也采集：状态行与表头常被用来核对「画的是不是这一行」
 				if (Ok) CaptureRect("ImGuiItemRect", Handle,
@@ -1080,8 +1166,20 @@ namespace Q_A {
 					S = Attr(N, "h");
 					if (!S.empty()) H = atof(S.c_str());
 				}
-				Ok = CallScroll(Handle, W, H);
+				// 子区 ID 取节点 Id：同窗口里多个子区必须各自唯一，
+				// 否则 ImGui 会把它们当成同一个子窗口（内容画到一起去）。
+				Ok = CallScroll(Handle, W, H, EleStr(GetEleOrder(N, UiNodeSlot::Id)));
 				Container = Ok;
+				// 子区是并排布局的单元：不换行的话第二个子区会掉到下一行，
+				// 「侧栏 + 主区」就变成「上下两行」。
+				// 只给声明了 same=1 的节点走同一行。
+				if (Ok && Attr(N, "same") == "1") Call1("ImGuiSameLine", Handle);
+				// **BeginChild 返回 false 只表示「内容被裁剪」，不是「画不出来」**。
+				// 它仍然开了一个子窗口，必须在收尾时 EndChild。
+				// 早先把它当 Ok 用，返回 false 就整棵子树跳过 →
+				// 侧栏与主区全空，界面只剩一个空窗口。
+				Container = true;
+				Ok = true;
 				break;
 			}
 
