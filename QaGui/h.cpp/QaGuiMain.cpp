@@ -5544,114 +5544,36 @@ namespace {
 					}
 				}
 				else if (St.Page == "solutions") {
-					// 侧栏方案区两段：
-					//   1.「有方案的库」清单 —— 关键：默认库（系统内核 context=2）
-					//      没有任何归档方案，若只显示当前库条目，用户进来一片空白，
-					//      也不知道点哪里才能看到方案。探测结果缓存在 State.SolKbs。
-					//   2. 当前库的方案条目。
-					// 扫描全部库的入口：默认只探当前库，一次全扫要 12 秒，
-					// 所以做成用户主动触发、按批推进（每批 6 个约 1.2s）。
-					{
-						std::string ScanLabel = "扫描全部库";
-						if (St.SolScanActive) {
-							ScanLabel = "扫描中 " + std::to_string(St.SolProbeNext) +
-								"/" + std::to_string(St.KbIndex.size());
-						}
-						Element ScanBtn;
-						MakeContainer(ScanBtn, K::Button, "side.solscan", ScanLabel);
-						AddNodeAttr(ScanBtn, "cmd", "sol.scan");
-						AppendChildNode(Box, ScanBtn);
-					}
+					// 侧栏：目录扫描出的方案清单（对齐前端 /solutions）。
+					// 不再用 ws.sol.list —— 那个 op 枚举归档对象，
+					// context=3 返回 277 条且混入大量非方案对象，又慢又不准。
+					std::vector<QaGuiApp::SolutionItem> Sols =
+						QaGuiApp::ScanSolutions("..\\..\\KRS\\Data\\KRS_Solution");
 
-					if (!St.SolKbs.empty()) {
-						Element Hd;
-						MakeContainer(Hd, K::Text, "side.solhead", "有方案的库");
-						AddNodeAttr(Hd, "accent", "1");
-						AppendChildNode(Box, Hd);
+					Element Hd;
+					MakeContainer(Hd, K::Text, "side.solhead",
+						"方案 (" + std::to_string(Sols.size()) + ")");
+					AddNodeAttr(Hd, "accent", "1");
+					AppendChildNode(Box, Hd);
 
-						unsigned int Shown = 0;
-						for (const auto& KV : St.SolKbs) {
-							if (Shown >= 20) break;
-							std::string Nm;
-							for (const auto& K2 : St.KbIndex) {
-								if (K2.second == KV.first) { Nm = K2.first; break; }
-							}
-							if (Nm.empty()) Nm = "context=" + std::to_string(KV.first);
+					if (Sols.size() > St.SolSel) {
+						// 滚动区里列出全部，选中项高亮。
+						// 用 Selectable 而非 Text：侧栏是导航，必须可点。
+						for (size_t I = 0; I < Sols.size(); I++) {
 							char Cmd[64];
-							snprintf(Cmd, 64, "kb.sel:%u", KV.first);
+							snprintf(Cmd, 64, "sol.sel:%u", (unsigned int)I);
 							Element It;
 							MakeContainer(It, K::Selectable,
-								"side.solkb." + std::to_string(KV.first),
-								Nm + " (" + std::to_string(KV.second) + ")");
+								"side.sol." + std::to_string(I), Sols[I].Stem);
 							AddNodeAttr(It, "cmd", Cmd);
-							AddNodeAttr(It, "active", (KV.first == St.KbCtx) ? "1" : "0");
+							AddNodeAttr(It, "active", (I == St.SolSel) ? "1" : "0");
 							AppendChildNode(Box, It);
-							Shown++;
-						}
-
-						Element Sep2;
-						MakeContainer(Sep2, K::Separator, "side.solsep", "");
-						AppendChildNode(Box, Sep2);
-					}
-
-					unsigned int Ctx = (St.KbCtx != 0) ? St.KbCtx : D.SysCtx;
-					std::string CurKb;
-					for (const auto& K2 : St.KbIndex) {
-						if (K2.second == Ctx) { CurKb = K2.first; break; }
-					}
-					Element CN;
-					MakeContainer(CN, K::Text, "side.solctx",
-						"当前：" + (CurKb.empty() ? std::string("—") : CurKb));
-					AddNodeAttr(CN, "accent", "1");
-					AppendChildNode(Box, CN);
-
-					std::vector<QaGuiSvc::Node> P;
-					P.push_back(QaGuiSvc::MkOrder({
-						QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(Ctx) }));
-					QaGuiSvc::Result R = QaGuiSvc::Call(ExchangeDir, "ws.sol.list", P);
-					unsigned int SolN = 0;
-					if (R.Ok && R.Payload.Tag == QaGuiSvc::TagOrder &&
-						R.Payload.Kids.size() == 1 &&
-						R.Payload.Kids[0].Kids.size() == 2) {
-						const QaGuiSvc::Node& Arr = R.Payload.Kids[0].Kids[1];
-						if (Arr.Tag == QaGuiSvc::TagOrder) {
-							for (const auto& One : Arr.Kids) {
-								if (One.Tag != QaGuiSvc::TagOrder) continue;
-								std::string Nm, Si, Lan;
-								for (const auto& F : One.Kids) {
-									if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
-									if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
-									std::string K(F.Kids[0].Stream.c_str());
-									const QaGuiSvc::Node& V = F.Kids[1];
-									if (K == "name" && V.Tag == QaGuiSvc::TagStream)
-										Nm.assign(V.Stream.c_str());
-									else if (K == "archiveSI" && V.Tag == QaGuiSvc::TagUInt)
-										Si = std::to_string(V.UInt);
-									else if (K == "hasLan" && V.Tag == QaGuiSvc::TagUInt)
-										Lan = (V.UInt != 0) ? " .lan" : "";
-								}
-								if (Nm.empty()) continue;
-								Element It;
-								MakeContainer(It, K::Text,
-									"side.sol." + (Si.empty() ? Nm : Si),
-									"· " + Nm + Lan);
-								AppendChildNode(Box, It);
-								SolN++;
-								if (SolN >= 200) break;
-							}
 						}
 					}
-					if (SolN == 0) {
-						std::string Msg = "该库没有归档方案";
-						if (St.SolProbeNext < St.KbIndex.size()) {
-							Msg += "（探测中 " + std::to_string(St.SolProbeNext) + "/" +
-								std::to_string(St.KbIndex.size()) + "）";
-						}
-						else if (!St.SolKbs.empty()) {
-							Msg += "。点上方「有方案的库」任一项";
-						}
+					else if (Sols.empty()) {
 						Element Em;
-						MakeContainer(Em, K::TextWrapped, "side.solempty", Msg);
+						MakeContainer(Em, K::TextWrapped, "side.solempty",
+							"未发现 .lan/.pi 脚本");
 						AppendChildNode(Box, Em);
 					}
 				}
@@ -6842,37 +6764,26 @@ namespace {
 		if (PageMain(Out) == nullptr) return true;
 		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
 
+		// 数据源对齐前端：直接扫 KRS/Data/KRS_Solution 下的 .lan/.pi。
+		// 不用 ws.sol.list —— 那个 op 枚举的是**归档对象**，实测 context=3
+		// 返回 277 条且混入大量非方案对象，既慢（每次 200~470ms）又不准。
+		// 目录里实际是 90 份方案（180 个 .lan/.pi 文件），与前端同源。
+		std::vector<QaGuiApp::SolutionItem> Sols =
+			QaGuiApp::ScanSolutions("..\\..\\KRS\\Data\\KRS_Solution");
+		printf("QaGui: solutions scanned=%u\n", (unsigned int)Sols.size());
+		fflush(stdout);
+
 		Element H;
 		MakeContainer(H, K::TextSized, "sol.title", "解决方案");
 		AddNodeAttr(H, "size", "28");
 		AddNodeAttr(H, "accent", "1");
 		AppendChildNode(Main(), H);
 
-		// 严格跟随当前选中的知识库（用户要求）。
-		// 早先会自动挑一个「有归档方案的语境」（3/5），那样看到的不是自己选的库，
-		// 容易误判。现在只用 St.KbCtx；它为空时退回系统语境，仅作兜底。
-		unsigned int Ctx = (St.KbCtx != 0) ? St.KbCtx : D.SysCtx;
-		std::vector<QaGuiSvc::Node> SolParams;
-		SolParams.push_back(QaGuiSvc::MkOrder({
-			QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(Ctx) }));
-		DataOutcome Dt = FetchTable("ws.sol.list", ExchangeDir, SolParams);
-		printf("QaGui: ws.sol.list(ctx=%u) ok=%d %s\n",
-			Ctx, (int)Dt.Ok, Dt.Message.c_str());
-		fflush(stdout);
-
-		// 当前库名（让用户确认看的是哪个库的方案）
-		std::string SolKbName;
-		for (const auto& KV : St.KbIndex) {
-			if (KV.second == Ctx) { SolKbName = KV.first; break; }
-		}
-
-		Element CtxInfo;
-		MakeContainer(CtxInfo, K::Text, "sol.ctx",
-			"当前知识库：" + (SolKbName.empty() ? std::string("—") : SolKbName) +
-			"（context=" + std::to_string(Ctx) + "）");
-		AddNodeAttr(CtxInfo, "accent", "1");
-		AppendChildNode(Main(), CtxInfo);
-
+		Element Note;
+		MakeContainer(Note, K::TextWrapped, "sol.note",
+			"来源：KRS/Data/KRS_Solution 目录（与前端 /solutions 同源）。"
+			"同名 .lan + .pi 归并为一份方案。");
+		AppendChildNode(Main(), Note);
 
 		Element G0;
 		MakeContainer(G0, K::Dummy, "sol.g0", "");
@@ -6881,46 +6792,104 @@ namespace {
 		AppendChildNode(Main(), G0);
 
 		Element St1;
-		MakeContainer(St1, K::Text, "sol.count", Dt.Message);
+		MakeContainer(St1, K::Text, "sol.count",
+			"共 " + std::to_string(Sols.size()) + " 份方案");
 		AppendChildNode(Main(), St1);
 
-		if (!Dt.Ok) {
-			// 空结果要说清原因，不能只显示一个空表：
-			// ws.sol.list 在 context 无档案槽时就是空的，这是正常状态。
-			Element N;
-			MakeContainer(N, K::TextWrapped, "sol.empty",
-				"该语境下没有已归档的解决方案（ws.sol.list 返回空）。");
-			AppendChildNode(Main(), N);
+		if (Sols.empty()) {
+			Element Em;
+			MakeContainer(Em, K::TextWrapped, "sol.empty",
+				"未在 KRS/Data/KRS_Solution 下发现 .lan/.pi 脚本。");
+			AppendChildNode(Main(), Em);
 			return true;
 		}
 
-		Element TD, TR, U;
-		NewUIntElementFunction(EmptyElement, U);
-		GetUIntElement(U) = 3;
-		UIntNewElementOrderFunction(U, TD);
-		ReleaseElementFunction(EmptyElement, U);
+		// 选中项：St.SolSel 是下标，越界则回到 0
+		if (St.SolSel >= Sols.size()) St.SolSel = 0;
+
+		// 方案表：两列（名称 / 组成文件）。名称列可点，右侧展示源码。
 		{
-			auto SetS = [](Element& E, const std::string& S) {
-				ZeroElementFunction(EmptyElement, E);
-				Element L;
-				NewUIntElementFunction(EmptyElement, L);
-				GetUIntElement(L) = (unsigned int)S.size() + 1;
-				ResizeElementFunction(L, E);
-				ReleaseElementFunction(EmptyElement, L);
-				memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
-			};
-			SetS(GetEleOrder(TD, 0), "sol.table");
-			SetS(GetEleOrder(TD, 1), Dt.Dsv);
-			SetS(GetEleOrder(TD, 2), "");
+			std::string Dsv = "方案\t文件\n";
+			for (const auto& S : Sols) {
+				std::string Tags;
+				if (!S.LanPath.empty()) Tags += ".lan";
+				if (!S.PiPath.empty()) {
+					if (!Tags.empty()) Tags += "+";
+					Tags += ".pi";
+				}
+				Dsv += QaGuiSvc::Escape(S.Stem) + "\t" + Tags + "\n";
+			}
+			Element TD, TR, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, TD);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				auto SetS = [](Element& E, const std::string& S) {
+					ZeroElementFunction(EmptyElement, E);
+					Element L;
+					NewUIntElementFunction(EmptyElement, L);
+					GetUIntElement(L) = (unsigned int)S.size() + 1;
+					ResizeElementFunction(L, E);
+					ReleaseElementFunction(EmptyElement, L);
+					memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
+				};
+				SetS(GetEleOrder(TD, 0), "sol.table");
+				SetS(GetEleOrder(TD, 1), Dsv);
+				SetS(GetEleOrder(TD, 2), "方案:sol.sel:");
+			}
+			ZeroElementFunction(EmptyElement, TR);
+			if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
+				AppendChildNode(Main(), TR);
+			}
+			else if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
+			for (int S2 = 0; S2 < 3; S2++)
+				ZeroElementFunction(EmptyElement, GetEleOrder(TD, S2));
+			ReleaseElementFunction(EmptyElement, TD);
 		}
-		ZeroElementFunction(EmptyElement, TR);
-		if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
-			AppendChildNode(Main(), TR);
+
+		// 选中方案的源码预览
+		{
+			const QaGuiApp::SolutionItem& Cur = Sols[St.SolSel];
+			Element Dg;
+			MakeContainer(Dg, K::Dummy, "sol.d1", "");
+			AddNodeAttr(Dg, "w", "0");
+			AddNodeAttr(Dg, "h", "12");
+			AppendChildNode(Main(), Dg);
+
+			Element Dh;
+			MakeContainer(Dh, K::SeparatorText, "sol.dhead", "// " + Cur.Stem);
+			AppendChildNode(Main(), Dh);
+
+			std::string Meta = "size=" + std::to_string(Cur.Size) + "B";
+			if (!Cur.LanPath.empty()) Meta += "   .lan";
+			if (!Cur.PiPath.empty()) Meta += "   .pi";
+			Element Me;
+			MakeContainer(Me, K::Text, "sol.dmeta", Meta);
+			AppendChildNode(Main(), Me);
+
+			std::string Src = QaGuiApp::ReadWholeFile(
+				!Cur.LanPath.empty() ? Cur.LanPath : Cur.PiPath);
+			if (Src.empty()) {
+				Element Em;
+				MakeContainer(Em, K::TextWrapped, "sol.dempty", "（读取失败或空文件）");
+				AppendChildNode(Main(), Em);
+			}
+			else {
+				// 截断到 8000 字符：多行输入框是只读展示，全文太长会拖慢渲染
+				const size_t Cap = 8000;
+				if (Src.size() > Cap) {
+					Src.resize(Cap);
+					Src += "\n…（已截断）";
+				}
+				Element Ed;
+				MakeContainer(Ed, K::InputMultiline, "sol.dsrc", Src);
+				AddNodeAttr(Ed, "w", "860");
+				AddNodeAttr(Ed, "h", "300");
+				AddNodeAttr(Ed, "cap", "65536");
+				AppendChildNode(Main(), Ed);
+			}
 		}
-		else if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
-		for (int S2 = 0; S2 < 3; S2++)
-			ZeroElementFunction(EmptyElement, GetEleOrder(TD, S2));
-		ReleaseElementFunction(EmptyElement, TD);
 		return true;
 	}
 
@@ -7446,66 +7415,6 @@ namespace {
 			St.Page.c_str(), (int)Dd.Linked, Dd.KbCount, Dd.ObjTotal);
 
 		fflush(stdout);
-		// ===== 方案探测 =====
-		// 哪些库有归档方案只能逐个问 ws.sol.list。实测单库约 200ms，
-		// 61 个库要 12 秒——放在首帧直接把界面卡死十几秒。
-		//
-		// 策略：
-		//   - 默认**只探当前库**（一次 ~200ms，可接受）
-		//   - 用户点「扫描全部库」后按批扫（每批 6 个，约 1.2s），
-		//     进度写在侧栏，扫描期间界面仍可用
-		//   - 结果缓存在 St.SolCount / St.SolKbs，后续不再重复付出
-		// **必须在 KbIndex 填充之后**：本块依赖 St.KbIndex 非空。
-		if (St.Page == "solutions" && !St.KbIndex.empty()) {
-			auto ProbeOne = [&](unsigned int C) {
-				if (St.SolCount.count(C) != 0) return;
-				std::vector<QaGuiSvc::Node> SP;
-				SP.push_back(QaGuiSvc::MkOrder({
-					QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(C) }));
-				QaGuiSvc::Result SR = QaGuiSvc::Call(ExchangeDir, "ws.sol.list", SP, 4000);
-				int SN = 0;
-				if (SR.Ok && SR.Payload.Tag == QaGuiSvc::TagOrder &&
-					SR.Payload.Kids.size() == 1 && SR.Payload.Kids[0].Kids.size() == 2) {
-					const QaGuiSvc::Node& Arr = SR.Payload.Kids[0].Kids[1];
-					if (Arr.Tag == QaGuiSvc::TagOrder) {
-						for (const auto& One : Arr.Kids)
-							if (One.Tag == QaGuiSvc::TagOrder) SN++;
-					}
-				}
-				St.SolCount[C] = SN;
-				if (SN > 0) St.SolKbs.push_back(std::make_pair(C, SN));
-			};
-
-			// 当前库必探（侧栏要显示它的条目）
-			unsigned int Cur = (St.KbCtx != 0) ? St.KbCtx : Dd.SysCtx;
-			if (Cur != 0) ProbeOne(Cur);
-
-			// 用户主动扫描：按批，每批 6 个
-			if (St.SolScanActive) {
-				unsigned int Budget = 6;
-				while (Budget-- > 0 && St.SolProbeNext < St.KbIndex.size()) {
-					ProbeOne(St.KbIndex[St.SolProbeNext].second);
-					St.SolProbeNext++;
-				}
-				std::sort(St.SolKbs.begin(), St.SolKbs.end(),
-					[](const std::pair<unsigned int, int>& A,
-						const std::pair<unsigned int, int>& B) { return A.second > B.second; });
-				printf("QaGui: solscan %u/%u found %u\n",
-					St.SolProbeNext, (unsigned int)St.KbIndex.size(),
-					(unsigned int)St.SolKbs.size());
-				fflush(stdout);
-				if (St.SolProbeNext >= St.KbIndex.size()) {
-					St.SolScanActive = false;
-					printf("QaGui: solscan done\n");
-					fflush(stdout);
-				}
-			}
-			else {
-				std::sort(St.SolKbs.begin(), St.SolKbs.end(),
-					[](const std::pair<unsigned int, int>& A,
-						const std::pair<unsigned int, int>& B) { return A.second > B.second; });
-			}
-		}
 
 
 

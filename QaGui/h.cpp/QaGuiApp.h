@@ -32,6 +32,115 @@ namespace QaGuiApp {
 		bool IsKbObjects = false;
 	};
 
+	// ===== 解决方案（按目录扫描，对齐前端 /solutions）=====
+	// 为什么不用 ws.sol.list：那个 op 枚举的是**归档对象**，
+	// 实测 context=3 返回 277 条、其中混入大量非方案对象；
+	// 而真正的方案脚本是 KRS/Data/KRS_Solution 下的 .lan/.pi 文件。
+	// 前端也是扫这个目录（28 个文件 / 14 份方案），GUI 必须同源，
+	// 否则用户看到的与网页不一致。
+	//
+	// 归并规则（同前端）：同名 .lan + .pi 视为**一份**方案。
+	struct SolutionItem {
+		std::string Stem;			// 文件名（不含扩展名）
+		std::string LanPath;		// .lan 全路径（空=无）
+		std::string PiPath;			// .pi 全路径（空=无）
+		unsigned long long Size = 0;	// .lan 大小（无则 .pi）
+		unsigned long long Modified = 0;
+	};
+
+	inline bool EndsWithNoCase(const std::string& S, const char* Suf)
+	{
+		size_t N = strlen(Suf);
+		if (S.size() < N) return false;
+		for (size_t I = 0; I < N; I++) {
+			char A = S[S.size() - N + I];
+			char B = Suf[I];
+			if (A >= 'A' && A <= 'Z') A = (char)(A - 'A' + 'a');
+			if (B >= 'A' && B <= 'Z') B = (char)(B - 'A' + 'a');
+			if (A != B) return false;
+		}
+		return true;
+	}
+
+	// 扫描方案目录。返回按 stem 排序的清单。
+	inline std::vector<SolutionItem> ScanSolutions(const std::string& Dir)
+	{
+		std::vector<SolutionItem> Out;
+		std::map<std::string, size_t> Idx;
+		WIN32_FIND_DATAA FD;
+		HANDLE H = FindFirstFileA((Dir + "\\*.lan").c_str(), &FD);
+		std::vector<std::string> Files;
+		if (H != INVALID_HANDLE_VALUE) {
+			do {
+				if (FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+				Files.push_back(FD.cFileName);
+			} while (FindNextFileA(H, &FD));
+			FindClose(H);
+		}
+		H = FindFirstFileA((Dir + "\\*.pi").c_str(), &FD);
+		if (H != INVALID_HANDLE_VALUE) {
+			do {
+				if (FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+				Files.push_back(FD.cFileName);
+			} while (FindNextFileA(H, &FD));
+			FindClose(H);
+		}
+		for (const auto& F : Files) {
+			bool IsLan = EndsWithNoCase(F, ".lan");
+			bool IsPi = EndsWithNoCase(F, ".pi");
+			if (!IsLan && !IsPi) continue;
+			// 必须按最后一个 '.' 截断，不能写死 size-4：
+			// ".lan" 是 4 字符而 ".pi" 是 3 字符，写死 -4 会把 .pi 多切一个字符，
+			// 于是 "X.lan" → "X" 而 "X.pi" → "X.p"，两者永远配不上对，
+			// 90 份方案会被数成 175 份（实测）。
+			size_t Dot = F.find_last_of('.');
+			std::string Stem = (Dot == std::string::npos) ? F : F.substr(0, Dot);
+			auto It = Idx.find(Stem);
+			size_t Pos;
+			if (It == Idx.end()) {
+				SolutionItem S;
+				S.Stem = Stem;
+				Out.push_back(S);
+				Pos = Out.size() - 1;
+				Idx[Stem] = Pos;
+			}
+			else Pos = It->second;
+			std::string Full = Dir + "\\" + F;
+			if (IsLan) Out[Pos].LanPath = Full;
+			else Out[Pos].PiPath = Full;
+			WIN32_FILE_ATTRIBUTE_DATA FA;
+			if (GetFileAttributesExA(Full.c_str(), GetFileExInfoStandard, &FA)) {
+				unsigned long long Sz =
+					((unsigned long long)FA.nFileSizeHigh << 32) | FA.nFileSizeLow;
+				if (IsLan || Out[Pos].Size == 0) Out[Pos].Size = Sz;
+				unsigned long long Mt =
+					((unsigned long long)FA.ftLastWriteTime.dwHighDateTime << 32) |
+					FA.ftLastWriteTime.dwLowDateTime;
+				if (Mt > Out[Pos].Modified) Out[Pos].Modified = Mt;
+			}
+		}
+		std::sort(Out.begin(), Out.end(),
+			[](const SolutionItem& A, const SolutionItem& B) { return A.Stem < B.Stem; });
+		return Out;
+	}
+
+	// 读文件全文（读不到返回空）
+	inline std::string ReadWholeFile(const std::string& Path)
+	{
+		std::string Out;
+		HANDLE H = CreateFileA(Path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+			nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (H == INVALID_HANDLE_VALUE) return Out;
+		LARGE_INTEGER Sz;
+		if (GetFileSizeEx(H, &Sz) && Sz.QuadPart > 0) {
+			Out.resize((size_t)Sz.QuadPart);
+			DWORD Got = 0;
+			if (!ReadFile(H, &Out[0], (DWORD)Out.size(), &Got, nullptr)) Out.clear();
+		}
+		CloseHandle(H);
+		return Out;
+	}
+
 	// 界面状态：全部是纯数据，不含 Element
 	struct State {
 		std::vector<PageReq> Pages;
@@ -47,17 +156,8 @@ namespace QaGuiApp {
 		// 知识库页视图：graph（图谱）/ table（单元表）
 		// 知识库页视图：graph（图谱）/ table（单元表）
 		std::string KbMode = "table";
-		// ===== 方案探测缓存 =====
-		// 哪些知识库有归档方案，只能靠逐个调 ws.sol.list 问。
-		// 一次全探 61 个要十几秒，所以**按批探测**：每次进解决方案页
-		// 探一批未探过的，探到的结果缓存起来，后续页面直接用。
-		// 这样首帧不会被拖住，同时用户几次进出后就能看到完整清单。
-		std::map<unsigned int, int> SolCount;	// context → 方案数（-1 未探）
-		unsigned int SolProbeNext = 0;			// 下一个待探的 KbIndex 下标
-		// 有方案的知识库（可点击跳转），按方案数降序
-		std::vector<std::pair<unsigned int, int>> SolKbs;
-		// 是否正在做「扫描全部库」（用户点按钮后置位；扫完自动清除）
-		bool SolScanActive = false;
+		// 解决方案页选中的方案下标（按目录扫描结果排序后的序号）
+		size_t SolSel = 0;
 	};
 
 	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）
@@ -156,15 +256,12 @@ namespace QaGuiApp {
 			return true;
 		}
 
-		// sol.scan：扫描下一批知识库，找出哪些有归档方案。
-		// 为什么按批而不是一次全探：单个 ws.sol.list 约 200ms，
-		// 61 个库要 12 秒；放在首帧会把界面卡死十几秒。
-		// 按批由用户主动触发，进度可见，每次只等一两秒。
-		if (Cmd == "sol.scan") {
-			if (St.SolScanActive) return false;	// 已在扫，避免重复触发
-			St.SolScanActive = true;
-			St.SolProbeNext = 0;				// 重头扫一遍
-			printf("QaGui: 开始扫描全部库的方案\n");
+		// sol.sel:<下标>：选中某份方案（目录扫描结果排序后的序号）
+		if (Cmd.compare(0, 8, "sol.sel:") == 0) {
+			size_t I = (size_t)atoi(Cmd.c_str() + 8);
+			if (St.SolSel == I) return false;
+			St.SolSel = I;
+			printf("QaGui: 选中方案 #%u%c", (unsigned int)I, 10);
 			fflush(stdout);
 			return true;
 		}
