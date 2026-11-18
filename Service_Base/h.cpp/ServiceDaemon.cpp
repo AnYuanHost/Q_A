@@ -7055,6 +7055,30 @@ else if (Op == "imgui.runscript") {
 								if (!EntryForArchive) {
 									EntryForArchive = SvcWsFolderToEntry(LI.Folder);
 								}
+								// folder basename 反查常失败（实测新库、老库都得到 0），
+								// 而 EntryForArchive==0 会让下面的 ISID 扩尾整段被跳过：
+								// 归档对象写入正常（<SI>.txt 有内容）、却落在 ISID 末端之外，
+								// 读回 0 条序偶 → archive_unreachable。
+								// 回退：按 context 反查 kb.list 的 id（id 即库登记超索引）。
+								if (!EntryForArchive && CtxU != 0 && KbDomainP != nullptr) {
+									try {
+										Element KL;
+										ZeroElementFunction(EmptyElement, KL);
+										ServiceKBaseListFunction(*KbDomainP, KL);
+										if (TPType(KL) == 4 && TPContent(KL).KeySpace != nullptr) {
+											Element& Its = TPContent(KL);
+											for (unsigned int KI = 0; KI < GetEleOrderSize(Its); KI++) {
+												Element& It = GetEleOrder(Its, KI);
+												unsigned int C = SvcWsObjUInt(It, "context", 0xFFFFFFFFu);
+												if (C != CtxU) continue;
+												EntryForArchive = SvcWsObjUInt(It, "id", 0);
+												break;
+											}
+										}
+										ZeroElementFunction(EmptyElement, KL);
+									}
+									catch (...) { }
+								}
 								fprintf(stderr, "[ISE] entry=%u end=%u folder=%s\n",
 									EntryForArchive, EndSI, LI.Folder.c_str());
 								fflush(stderr);
@@ -7068,6 +7092,9 @@ else if (Op == "imgui.runscript") {
 								WantExtend = SvcWsUIntParam(RePrm2, "isidExtend", 0);
 								ReleaseElementFunction(EmptyElement, RePrm2);
 							}
+							fprintf(stderr, "[ISE] gate aok=%d end=%u entry=%u extend=%u%c",
+								AOk ? 1 : 0, EndSI, EntryForArchive, WantExtend, 10);
+							fflush(stderr);
 							if (AOk && EndSI != 0 && EntryForArchive != 0 && WantExtend != 0) {
 								try {
 									Element EDom, EU6;
@@ -7077,8 +7104,17 @@ else if (Op == "imgui.runscript") {
 									MakeUIntE(5, GetEleOrder(EDom, 0));
 									MakeUIntE(EntryForArchive, GetEleOrder(EDom, 1));
 									MakeUIntE(EndSI, GetEleOrder(EDom, 2));
-									SvcSehGuardCall("isid-extend", CoreKRSObjectOpServiceFunction,
-										*KbDomainP, EDom);
+									// **必须传 Environment 域（*G_KbEnvP），不是 KB 域（*KbDomainP）**。
+									// CoreKRSObjectOpServiceFunction 内部经
+									// CoreKRSEntryContextSI 读 Domain[Environment::CoreKRSDictionaries]，
+									// 传 KB 域会读到错误槽位 → 访问违例 0xC0000005 → SEH 吞掉
+									// → 返回 false → ISID 扩尾整段失效（归档对象写入正常却读不回）。
+									// 同文件其它调用点（第 1961 行 kbobj）用的就是 *G_KbEnvP。
+									bool XOk = SvcSehGuardCall("isid-extend", CoreKRSObjectOpServiceFunction,
+										*G_KbEnvP, EDom);
+									fprintf(stderr, "[ISE] extend entry=%u end=%u ok=%d%c",
+										EntryForArchive, EndSI, XOk ? 1 : 0, 10);
+									fflush(stderr);
 									ReleaseElementFunction(EmptyElement, GetEleOrder(EDom, 0));
 									ReleaseElementFunction(EmptyElement, GetEleOrder(EDom, 1));
 									ReleaseElementFunction(EmptyElement, GetEleOrder(EDom, 2));
