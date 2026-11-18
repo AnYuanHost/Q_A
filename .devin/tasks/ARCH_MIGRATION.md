@@ -146,6 +146,11 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+10. **「DLL 导出了」不等于「方案能调用」**：方案引擎查的是私有表 `SvcPMapTable`，
+    而跨 DLL 原语只在 UMS 里。新模块要能被方案调用，必须把名字加进
+    `Service_Base/h.cpp/ServiceEngine.cpp` 的 **`SvcPMapUmsExtras[]`**
+    （实测 Monitor 就卡在这一步：DLL 导出齐全、`mon.probe` 全 found=1，
+    但方案里写 `MonitorEvaluate` 解析不到）
 
 ---
 
@@ -203,6 +208,7 @@ Service_Base/h.cpp/ServiceEngine.cpp
 | --- | --- | --- | --- | --- |
 | 2026-11-19 | —（盘点） | 建立本任务；实测 13 个 DLL / 26 个待迁移模块；确认 `SvcPMapTable` 范式可复用 | 盘点完成，路线图 P0–P5 已定 | 做 P0：整理《原语总表》 |
 | 2026-11-19 | —（P0-1） | 自动提取 12 个 DLL 模块的已导出原语，形成附录 A 总表（共 186 条原语） | 方案可写的函数库有了权威清单 | P0-2：选 `Monitor_Base` 做首个完整样板迁移 |
+| 2026-11-19 | `Monitor_Base` | **P0-2 第一步：打通方案调用通道**。实测发现 `Monitor*` 只在 UMS 可解析，而方案引擎走私有表 `SvcPMapTable`，两者不通 —— 方案根本调不到监控原语。修法：把这些名字加进 `ServiceEngine.cpp` 的 `SvcPMapUmsExtras[]`（该数组专做「UMS 可解析但不链接」的原语注入） | 7 个 Monitor 原语已注入私有表；`mon.selftest` 通过(2.8s)、`ui.probe` 14/14、dashboard 51 无回归 | P0-2 第二步：写第一份 `.lan` 方案，用 `MonitorSample`/`MonitorEvaluate`/`MonitorReport` 编排一轮「采集→判定→取告警」，与 `MonitorEvaluateFunction` 的 C++ 版本对拍 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 

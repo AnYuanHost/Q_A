@@ -881,7 +881,15 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		SvcHeapChk("install-entry");
 		SvcDiagF("[IST] i0 engine=%p sz=%u%c", (void*)Engine.KeySpace, Engine.Size, 10); fflush(stderr);
 		using namespace KRSPollingDrivenZero_Struct;
-		static const char* SvcPMapUmsExtras[] = { "WorkshopDebugOutput" };
+		// UMS-injected extras: 可按名解析但不能链接的原语
+	// （Monitor_Base.dll / Workshop_Base.dll 等的导出）
+	// 架构演进目标：方案要能用 .lan 编排监控逻辑，
+	// 就必须让 Monitor* 在私有 Map 表里解析得到。
+	static const char* SvcPMapUmsExtras[] = {
+		"WorkshopDebugOutput",
+		"MonitorSample", "MonitorEvaluate", "MonitorReport",
+		"MonitorSetPlan", "MonitorGetPlan", "MonitorStatus", "MonitorReset",
+	};
 		unsigned int Count = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
 		unsigned int Extra = sizeof(SvcPMapUmsExtras) / sizeof(SvcPMapUmsExtras[0]);
 
