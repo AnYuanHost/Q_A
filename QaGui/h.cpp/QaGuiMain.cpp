@@ -734,7 +734,7 @@ namespace {
 
 
 
-			"ImGuiItemRect", "ImGuiInjectClick", "ImGuiInjectRelease",
+			"ImGuiItemRect", "ImGuiInjectClick", "ImGuiInjectRelease", "ImGuiInjectWheel",
 
 
 
@@ -6453,15 +6453,6 @@ namespace {
 				}
 			}
 
-			{
-				fprintf(stderr, "[GN] n=%u ghost=%u\n", (unsigned int)Nodes.size(),
-					(unsigned int)std::count_if(Nodes.begin(), Nodes.end(),
-						[](const GNode& G) { return G.Ghost; }));
-				for (size_t I = 0; I < Nodes.size() && I < 12; I++)
-					fprintf(stderr, "[GN] %u ghost=%d name=%s\n", Nodes[I].Si,
-						(int)Nodes[I].Ghost, Nodes[I].Name.c_str());
-				fflush(stderr);
-			}
 
 			// ===== ghost 节点补名 =====
 			// ghost 是「被引用但不在本库列表里」的对象（本库 125 节点里有 51 个），
@@ -6624,10 +6615,18 @@ namespace {
 						if (St.GraphZoom > 5.0) St.GraphZoom = 5.0;
 					}
 					if (Hovered && Clicked) {
-						// 命中最近的节点（屏幕坐标，阈值随缩放放大）
+						// 命中最近的节点（画布局部坐标，阈值随缩放放大）
 						double Best = 1e18;
 						unsigned int BestSi = 0;
-						double Thr = (NodeR + 8) * (St.GraphZoom < 1 ? 1 : St.GraphZoom);
+						// 命中半径：节点本身的圆 + 一段宽容距离。
+						// 太小时「看得见却点不中」——节点只是 6px 圆，手感极差。
+						//
+						// **坐标系必须统一**：MX/MY 是画布局部坐标（CanvasInput
+						// 已扣掉画布原点），而 ToScreen 输出的也是画布局部坐标
+						// （绘制时由 DrawText/DrawCircle 再加回原点）。两者同域，
+						// 可以直接比较——之前把屏幕坐标混进来，差值恒等于
+						// 画布原点 (272,131)，永远命不中。
+						double Thr = (NodeR + 14.0) * (St.GraphZoom < 1 ? 1.0 : St.GraphZoom);
 						for (size_t I = 0; I < Nodes.size(); I++) {
 							auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
 								St.GraphPos[Nodes[I].Si].second);
@@ -6648,6 +6647,20 @@ namespace {
 				ZeroElementFunction(EmptyElement, GetEleOrder(ID, 0));
 				ReleaseElementFunction(EmptyElement, ID);
 				if (IR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, IR);
+				// 交互状态变化才打印：这三行是画布交互的回归判据。
+				// 只在变化时输出，避免逐帧刷屏。
+				{
+					static double Lz = -1.0, Lx = 0.0, Ly = 0.0;
+					static unsigned int Ls = 0xFFFFFFFFu;
+					if (St.GraphZoom != Lz || St.GraphPanX != Lx || St.GraphPanY != Ly ||
+						St.GraphSelSi != Ls) {
+						Lz = St.GraphZoom; Lx = St.GraphPanX; Ly = St.GraphPanY;
+						Ls = St.GraphSelSi;
+						fprintf(stderr, "[GIN] zoom=%.2f pan=(%.1f,%.1f) sel=%u%c",
+							St.GraphZoom, St.GraphPanX, St.GraphPanY, St.GraphSelSi, 10);
+						fflush(stderr);
+					}
+				}
 			}
 			AppendChildNode(Main(), Cv);
 
@@ -7986,6 +7999,17 @@ int main(int argc, char** argv)
 
 	std::string ClickId;
 
+	// --wheel <dx>:<dy>@<frame>：指定帧注入一次滚轮，用于自动验证画布缩放。
+	// 缩放是画布交互里唯一「只看 State 数值就能判定」的量，用它做回归探针。
+	double WheelDy = 0.0;
+	unsigned int WheelFrame = 0;
+	double WheelMx = 700.0;
+	double WheelMy = 450.0;
+	// --drag x1,y1>x2,y2@frame：按住并移动，验证平移与点选。
+	double DragX1 = 0.0, DragY1 = 0.0, DragX2 = 0.0, DragY2 = 0.0;
+	unsigned int DragFrame = 0xFFFFFFFFu;
+	bool DragOn = false;
+
 
 
 
@@ -8065,6 +8089,28 @@ int main(int argc, char** argv)
 
 
 		if (A == "--click-id" && I + 1 < argc) ClickId = argv[++I];
+
+		if (A == "--drag" && I + 1 < argc) {
+			double X1 = 0, Y1 = 0, X2 = 0, Y2 = 0;
+			unsigned int Fr = 0;
+			if (sscanf_s(argv[++I], "%lf,%lf>%lf,%lf@%u", &X1, &Y1, &X2, &Y2, &Fr) == 5) {
+				DragX1 = X1; DragY1 = Y1; DragX2 = X2; DragY2 = Y2;
+				DragFrame = Fr; DragOn = true;
+			}
+		}
+		if (A == "--wheel" && I + 1 < argc) {
+			double Dy = 0.0;
+			unsigned int Fr = 0;
+			if (sscanf_s(argv[++I], "%lf@%u", &Dy, &Fr) == 2) {
+				WheelDy = Dy;
+				WheelFrame = Fr;
+			}
+			double Mx = 0.0, My = 0.0;
+			if (sscanf_s(argv[I], "%*[^@]@%*u@%lf@%lf", &Mx, &My) == 2) {
+				WheelMx = Mx;
+				WheelMy = My;
+			}
+		}
 
 
 
@@ -9563,12 +9609,6 @@ int main(int argc, char** argv)
 
 		{
 
-
-
-
-
-
-
 			Element D, R;
 
 
@@ -9576,6 +9616,116 @@ int main(int argc, char** argv)
 
 
 
+
+			// 滚轮与光标注入必须在 NewFrame 之前排队（--wheel dy@frame）。
+			// 画布缩放需要一个「能自动判定的观测量」，滚轮是唯一入口。
+			// 注意：Domain 必须先用 UIntNewElementOrderFunction 建足槽数，
+			// 再逐槽填充；只建 1 槽然后往 [1]/[2] 写是越界（读到 0）。
+			// 拖拽注入：N==DragFrame 在起点按下，N==DragFrame+1 移到终点。
+			// 平移量来自 MouseDelta，所以必须两帧：按下 + 移动。
+			if (DragOn && (N == DragFrame || N == DragFrame + 1)) {
+				double Px = (N == DragFrame) ? DragX1 : DragX2;
+				double Py = (N == DragFrame) ? DragY1 : DragY2;
+				Element DD2, DR2;
+				ZeroElementFunction(EmptyElement, DR2);
+				{
+					Element MU2;
+					NewUIntElementFunction(EmptyElement, MU2);
+					GetUIntElement(MU2) = 3;
+					UIntNewElementOrderFunction(MU2, DD2);
+					ReleaseElementFunction(EmptyElement, MU2);
+				}
+				{
+					Element H2;
+					NewUIntElementFunction(EmptyElement, H2);
+					GetUIntElement(H2) = Ctx;
+					GetEleOrder(DD2, 0) &= H2;
+				}
+				{
+					double V2[2] = { Px, Py };
+					for (int I2 = 0; I2 < 2; I2++) {
+						Element X2;
+						NewUIntElementFunction(EmptyElement, X2);
+						GetUIntElement(X2) = (unsigned int)sizeof(double);
+						ResizeElementFunction(X2, GetEleOrder(DD2, I2 + 1));
+						ReleaseElementFunction(EmptyElement, X2);
+						memcpy_s(GetEleOrder(DD2, I2 + 1).KeySpace, sizeof(double), &V2[I2], sizeof(double));
+					}
+				}
+				CallUi("ImGuiInjectClick", DD2, DR2);
+				ZeroElementFunction(EmptyElement, GetEleOrder(DD2, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(DD2, 2));
+				ReleaseElementFunction(EmptyElement, DD2);
+				if (DR2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, DR2);
+				fprintf(stderr, "[DRG] frame=%u pos=(%.0f,%.0f)%c", N, Px, Py, 10);
+				fflush(stderr);
+			}
+
+			if (WheelDy != 0.0 && N == WheelFrame) {
+				Element WD, WR;
+				ZeroElementFunction(EmptyElement, WR);
+				{
+					Element MU;
+					NewUIntElementFunction(EmptyElement, MU);
+					GetUIntElement(MU) = 2;
+					UIntNewElementOrderFunction(MU, WD);
+					ReleaseElementFunction(EmptyElement, MU);
+				}
+				{
+					Element H;
+					NewUIntElementFunction(EmptyElement, H);
+					GetUIntElement(H) = Ctx;
+					GetEleOrder(WD, 0) &= H;
+				}
+				{
+					Element XW;
+					NewUIntElementFunction(EmptyElement, XW);
+					GetUIntElement(XW) = (unsigned int)sizeof(double);
+					ResizeElementFunction(XW, GetEleOrder(WD, 1));
+					ReleaseElementFunction(EmptyElement, XW);
+					memcpy_s(GetEleOrder(WD, 1).KeySpace, sizeof(double), &WheelDy, sizeof(double));
+				}
+				CallUi("ImGuiInjectWheel", WD, WR);
+				ZeroElementFunction(EmptyElement, GetEleOrder(WD, 1));
+				ReleaseElementFunction(EmptyElement, WD);
+				if (WR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, WR);
+
+				// 光标必须落在画布内，否则 IsItemHovered() 为假，滚轮不生效。
+				Element MD, MR;
+				ZeroElementFunction(EmptyElement, MR);
+				{
+					Element MU;
+					NewUIntElementFunction(EmptyElement, MU);
+					GetUIntElement(MU) = 3;
+					UIntNewElementOrderFunction(MU, MD);
+					ReleaseElementFunction(EmptyElement, MU);
+				}
+				{
+					Element H;
+					NewUIntElementFunction(EmptyElement, H);
+					GetUIntElement(H) = Ctx;
+					GetEleOrder(MD, 0) &= H;
+				}
+				{
+					double V[2] = { WheelMx, WheelMy };
+					for (int I = 0; I < 2; I++) {
+						Element X;
+						NewUIntElementFunction(EmptyElement, X);
+						GetUIntElement(X) = (unsigned int)sizeof(double);
+						ResizeElementFunction(X, GetEleOrder(MD, I + 1));
+						ReleaseElementFunction(EmptyElement, X);
+						memcpy_s(GetEleOrder(MD, I + 1).KeySpace, sizeof(double), &V[I], sizeof(double));
+					}
+				}
+				CallUi("ImGuiInjectClick", MD, MR);
+				ZeroElementFunction(EmptyElement, GetEleOrder(MD, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MD, 2));
+				ReleaseElementFunction(EmptyElement, MD);
+				if (MR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, MR);
+				fprintf(stderr, "[WHL] frame=%u dy=%.2f at=(%.0f,%.0f)%c",
+					N, WheelDy, WheelMx, WheelMy, 10);
+				fflush(stderr);
+			}
 
 			Domain1(Ctx, D);
 
@@ -9595,19 +9745,7 @@ int main(int argc, char** argv)
 
 			bool Ok = CallUi("ImGuiNewFrame", D, R);
 
-
-
-
-
-
-
 			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
-
-
-
-
-
-
 
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
 

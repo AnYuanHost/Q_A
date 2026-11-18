@@ -806,6 +806,52 @@ namespace Q_A {
 			return Alive;
 		}
 
+		// 画布文字：域 {handle, x,y Double, 文本, ARGB UInt}。
+		// **必须显式按索引拼**：CallCanvasOp 的约定是「Doubles → UInts → Text」，
+		// 拼出来是 {handle,x,y,argb,text}，与 ImGuiDrawText 的
+		// {handle,x,y,text,argb} 槽位相反。混用会让文字槽读到颜色
+		// （0xFFE8E4DB 的字节 DB E4 E8 FF）→ 画出来是乱码/空白，
+		// 且颜色槽读到字符串指针，不崩但显示异常。
+		bool CallDrawText(unsigned int Handle, double X, double Y,
+			const std::string& Text, unsigned int Argb)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 5;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element X1;
+				NewUIntElementFunction(EmptyElement, X1);
+				GetUIntElement(X1) = Handle;
+				GetEleOrder(D, 0) &= X1;
+			}
+			auto PD = [&](unsigned int Idx, double V) {
+				Element X2;
+				NewUIntElementFunction(EmptyElement, X2);
+				GetUIntElement(X2) = (unsigned int)sizeof(double);
+				ResizeElementFunction(X2, GetEleOrder(D, Idx));
+				ReleaseElementFunction(EmptyElement, X2);
+				memcpy_s(GetEleOrder(D, Idx).KeySpace, sizeof(double), &V, sizeof(double));
+			};
+			PD(1, X); PD(2, Y);
+			PutStr(Text, GetEleOrder(D, 3));
+			{
+				Element X3;
+				NewUIntElementFunction(EmptyElement, X3);
+				GetUIntElement(X3) = Argb;
+				GetEleOrder(D, 4) &= X3;
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiDrawText", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			for (unsigned int K = 1; K <= 4; K++)
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, K));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
 		// 画布绘制辅助：{handle, 若干 Double/UInt/文本} → 调用同名 ImGui 原语。
 		// 统一用「按索引拼域」而不是每个原语写一遍，减少这类样板出错的机会。
 		bool CallCanvasOp(const char* Name, unsigned int Handle,
@@ -1365,8 +1411,7 @@ namespace Q_A {
 					std::string S = Attr(N, "argb");
 					if (!S.empty()) Argb = (unsigned int)strtoul(S.c_str(), nullptr, 16);
 				}
-				Ok = CallCanvasOp("ImGuiDrawText", Handle,
-					{ X, Y }, { Argb }, Title);
+				Ok = CallDrawText(Handle, X, Y, Title, Argb);
 				break;
 			}
 

@@ -43,6 +43,23 @@ namespace Q_A {
 			float CanvasOy = 0.0f;
 			float CanvasW = 0.0f;
 			float CanvasH = 0.0f;
+			// 画布输入快照：由 DrawLayer（帧内、InvisibleButton 求值之后）
+			// 采集，CanvasInput 只读它。
+			//
+			// **为什么必须这样做**：UI 树是「建树(BuildPage) → 渲染(RenderTree)」
+			// 两段式，绘图原语在**渲染阶段**执行；而 CanvasInput 是脚本在建树
+			// 阶段调用的——那时没有 NewFrame，RequireFrame 直接失败，
+			// 交互代码一次都没跑过。表现是滚轮缩放/拖动平移/点选全部无效，
+			// 且「逐帧重建」也救不了（时机不对，不是频率问题）。
+			bool InHovered = false;
+			bool InClicked = false;
+			bool InDown = false;
+			double InMx = 0.0;
+			double InMy = 0.0;
+			double InDragX = 0.0;
+			double InDragY = 0.0;
+			double InWheel = 0.0;
+			bool InValid = false;
 		};
 
 		// 是否启用真窗口：环境变量 QI_GUI_WINDOW=1 或 Init 的 Domain[3] 非 0；
@@ -1267,6 +1284,29 @@ namespace Q_A {
 		ImGui::InvisibleButton("##canvas", ImVec2(W, H));
 		E->CanvasW = W;
 		E->CanvasH = H;
+		// 输入采集必须在**这里**：InvisibleButton 刚求值完，item 就是画布本身，
+		// 此刻的 IsItemHovered / MouseDelta / MouseWheel 才是这套数值的
+		// 同一次求值结果。放到建树阶段（CanvasInput）读，拿的是上一帧
+		// 最后一个控件的状态，而且那时根本不在帧内。
+		{
+			ImGuiIO& IO = ImGui::GetIO();
+			E->InHovered = ImGui::IsItemHovered();
+			// 用 IsMouseClicked 而不是 IsItemClicked：后者要求「上一帧已 hover」
+			// 且「本帧按下」，跨帧条件太严——测试注入很难同时满足，
+			// 真实使用时快速点击也可能漏判。这里判「本帧按下 + item hovered」
+			// 语义相同但只看当帧。
+			E->InClicked = E->InHovered && ImGui::IsMouseClicked(0);
+			// 按住状态：区分「单击选中」与「按住拖动」必须用它。
+			// 只看 MouseDelta 会把单击（光标移入的那一点位移）误判成拖拽，
+			// 表现为点一下节点整张图就跟着挪一下。
+			E->InDown = IO.MouseDown[0];
+			E->InMx = (double)(IO.MousePos.x - Origin.x);
+			E->InMy = (double)(IO.MousePos.y - Origin.y);
+			E->InDragX = E->InHovered ? (double)IO.MouseDelta.x : 0.0;
+			E->InDragY = E->InHovered ? (double)IO.MouseDelta.y : 0.0;
+			E->InWheel = E->InHovered ? (double)IO.MouseWheel : 0.0;
+			E->InValid = true;
+		}
 		PutBool(true, Range);
 		return true;
 	}
@@ -1280,16 +1320,21 @@ namespace Q_A {
 	// 得到互相矛盾的组合（实测：hovered=true 而 drag=0）。
 	bool ImGuiCanvasInputFunction(Element& Domain, Element& Range)
 	{
-		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		// 只读缓存，**不要求帧内**：建树阶段（BuildPage）本来就在帧外，
+		// 用 RequireFrame 会直接失败——这正是交互从未生效的根因。
+		// 缓存由 DrawLayer 在渲染阶段（InvisibleButton 求值之后）写入。
+		ContextEntry* E = RequireOwned(DomainHandle(Domain));
 		if (E == nullptr) { PutBool(false, Range); return false; }
-		ImGuiIO& IO = ImGui::GetIO();
-		bool Hovered = ImGui::IsItemHovered();
-		bool Clicked = ImGui::IsItemClicked(0);
-		double MX = (double)(IO.MousePos.x - E->CanvasOx);
-		double MY = (double)(IO.MousePos.y - E->CanvasOy);
-		double DX = Hovered ? (double)IO.MouseDelta.x : 0.0;
-		double DY = Hovered ? (double)IO.MouseDelta.y : 0.0;
-		double Wh = Hovered ? (double)IO.MouseWheel : 0.0;
+		ImGui::SetCurrentContext(E->Ctx);
+		bool Hovered = E->InHovered;
+		bool Clicked = E->InClicked;
+		double MX = E->InMx;
+		double MY = E->InMy;
+		// 只有按住拖动才算平移；单击（未按）不给位移，
+		// 否则点一下节点整张图会跟着挪。
+		double DX = E->InDown ? E->InDragX : 0.0;
+		double DY = E->InDown ? E->InDragY : 0.0;
+		double Wh = E->InWheel;
 
 		Element U;
 		NewUIntElementFunction(EmptyElement, U);
@@ -1302,7 +1347,7 @@ namespace Q_A {
 			GetBoolElement(B) = Hovered;
 			GetEleOrder(Range, 0) &= B;
 		}
-		double Vals[6] = { MX, MY, DX, DY, Wh, 0.0 };
+		double Vals[5] = { MX, MY, DX, DY, Wh };
 		for (int I = 0; I < 5; I++) {
 			Element V;
 			NewUIntElementFunction(EmptyElement, V);
@@ -1374,12 +1419,10 @@ namespace Q_A {
 		ImU32 C = IM_COL32((Argb >> 16) & 0xFF, (Argb >> 8) & 0xFF,
 			Argb & 0xFF, (Argb >> 24) & 0xFF);
 		// **走 ImGui 的正常文字路径，不用 DrawList::AddText**。
-		// AddText 直接往绘制列表写字形索引，不经过排版路径，
-		// 因此**不会申请字形**；而 1.93 是「按需动态加载字形」，
-		// 中文没有内嵌字形 → 画出来一片空白（ASCII 有内嵌字体所以正常）。
-		// 实测：CalcTextSize 预热 + 显式传 font 都救不回来，仍只有中文空白。
-		// 改用 SetCursorScreenPos + TextUnformatted：这条路必经 FindGlyph，
-		// 动态加载保证生效。用完立刻把光标还原，不破坏后续布局。
+		// AddText 直接往绘制列表写字形索引，不经过排版路径，因此不申请字形；
+		// 而 1.93 是「按需动态加载字形」，中文没有内嵌字形 → 画出来一片空白。
+		// 改用 SetCursorScreenPos + TextUnformatted：这条路必经 FindGlyph。
+		// 用完立刻把光标还原，不破坏后续布局。
 		ImVec2 Save = ImGui::GetCursorScreenPos();
 		ImGui::SetCursorScreenPos(ImVec2(E->CanvasOx + X, E->CanvasOy + Y));
 		ImGui::PushStyleColor(ImGuiCol_Text, C);
@@ -1409,6 +1452,20 @@ namespace Q_A {
 		unsigned int Down = DomainUInt(Domain, 3, 0);
 		if (DX > -1e8) IO.AddMousePosEvent((float)DX, (float)DY);
 		IO.AddMouseButtonEvent(0, Down != 0);
+		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiInjectWheel：Domain = {句柄, 滚轮增量 Double}；Range = Bool。
+	// 允许在非帧态调用（NewFrame 之前排队）。画布缩放无法自动化验证
+	// 就是因为没有这个入口——鼠标位置可以注入，滚轮不行。
+	bool ImGuiInjectWheelFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireOwned(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::SetCurrentContext(E->Ctx);
+		double W = DomainDouble(Domain, 1, 0.0);
+		ImGui::GetIO().AddMouseWheelEvent(0.0f, (float)W);
 		PutBool(true, Range);
 		return true;
 	}
@@ -1588,4 +1645,6 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectClickFunction);
 	__declspec(dllexport) Q_A::Map ImGuiInjectRelease(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectReleaseFunction);
+	__declspec(dllexport) Q_A::Map ImGuiInjectWheel(
+		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectWheelFunction);
 }
