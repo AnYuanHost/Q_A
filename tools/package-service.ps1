@@ -25,7 +25,7 @@ Write-Host "== Kernel binaries =="
 New-Item -ItemType Directory -Force -Path "$Pkg\x64\Release", "$Pkg\x64\Debug" | Out-Null
 foreach ($exe in 'Service_Base.exe','Bootstrap_Base.exe','Constant_Base.exe','Context_Base.exe','Q_A_Start.exe','ImGuiCore_Base.exe','ImGuiWidget_Base.exe','ImGuiTheme_Base.exe') {
     $f = Join-Path $Root "x64\Release\$exe"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Release\"; Write-Host "  + $exe" } }
-foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Context_Base.dll','Workshop_Base.dll','ImGuiCore_Base.dll','ImGuiWidget_Base.dll','ImGuiTheme_Base.dll','ZeroPollingRun_Base.dll','SubAgent_Base.dll','Monitor_Base.dll') {
+foreach ($dll in 'Service_Base.dll','Bootstrap_Base.dll','Constant_Base.dll','Context_Base.dll','Workshop_Base.dll','ImGuiCore_Base.dll','ImGuiWidget_Base.dll','ImGuiTheme_Base.dll','ZeroPollingRun_Base.dll','SubAgent_Base.dll','Monitor_Base.dll','UiFrame_Base.dll','UiRender_Base.dll') {
     $f = Join-Path $Root "x64\Debug\$dll"; if (Test-Path $f) { Copy-Item $f "$Pkg\x64\Debug\"; Write-Host "  + $dll" } }
 Write-Host "== KRS data =="
 Get-ChildItem (Join-Path $Root 'KRS') -Directory |
