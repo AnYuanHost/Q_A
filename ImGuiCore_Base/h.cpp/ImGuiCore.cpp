@@ -54,6 +54,13 @@ namespace Q_A {
 			bool InHovered = false;
 			bool InClicked = false;
 			bool InDown = false;
+			// 点击手势跟踪：按下时记下起点，松开时若总位移小于阈值才判为点击。
+			// 只看「本帧按下」是不够的——拖拽也是从按下开始，那一帧同样满足
+			// 「按下 + hovered」，于是拖动整张图会顺手选中起点附近的节点。
+			// （实测 --drag 平移时 sel 从 0 变成 65603。）
+			bool GestActive = false;
+			double GestX = 0.0;
+			double GestY = 0.0;
 			double InMx = 0.0;
 			double InMy = 0.0;
 			double InDragX = 0.0;
@@ -1295,11 +1302,25 @@ namespace Q_A {
 			// 且「本帧按下」，跨帧条件太严——测试注入很难同时满足，
 			// 真实使用时快速点击也可能漏判。这里判「本帧按下 + item hovered」
 			// 语义相同但只看当帧。
-			E->InClicked = E->InHovered && ImGui::IsMouseClicked(0);
-			// 按住状态：区分「单击选中」与「按住拖动」必须用它。
-			// 只看 MouseDelta 会把单击（光标移入的那一点位移）误判成拖拽，
-			// 表现为点一下节点整张图就跟着挪一下。
+			//
+			// 点击判定必须**推迟到松开**：拖拽也从按下开始，按下帧同样
+			// 满足「hovered + 按下」。所以在按下时记起点，松开时比总位移，
+			// 位移小于 5px 才算点击（与前端 `moved` 标记同语义）。
+			bool WasDown = E->InDown;
 			E->InDown = IO.MouseDown[0];
+			E->InClicked = false;
+			if (E->InHovered && !WasDown && E->InDown) {
+				E->GestActive = true;
+				E->GestX = IO.MousePos.x;
+				E->GestY = IO.MousePos.y;
+			}
+			if (E->GestActive && WasDown && !E->InDown) {
+				double Gx = IO.MousePos.x - E->GestX;
+				double Gy = IO.MousePos.y - E->GestY;
+				if (Gx * Gx + Gy * Gy <= 25.0) E->InClicked = true;
+				E->GestActive = false;
+			}
+			if (!E->InDown && !E->InHovered) E->GestActive = false;
 			E->InMx = (double)(IO.MousePos.x - Origin.x);
 			E->InMy = (double)(IO.MousePos.y - Origin.y);
 			E->InDragX = E->InHovered ? (double)IO.MouseDelta.x : 0.0;

@@ -6345,7 +6345,10 @@ namespace {
 				}
 			}
 
-			const double W = 900.0, H = 640.0;
+			// 画布范围约束：前端画布是按容器宽度自适应（capped），不是铺满。
+			// 之前固定 900×640 会把整块区域画满，节点被椭圆铺开显得稀而散。
+			// 收敛到 820×520（比例 1.577）：整图更紧凑，留出右侧空白给选中详情。
+			const double W = 820.0, H = 520.0;
 			const double Cx = W * 0.5, Cy = H * 0.5;
 
 			// 换库或首次进入 → 重置布局状态
@@ -6360,99 +6363,235 @@ namespace {
 				St.GraphDragNode = -1;
 			}
 
-			// ===== 力导向迭代（Fruchterman-Reingold + 温度退火）=====
-			// 为什么不用「斥力 c/d²」那套手调系数：系数与节点数强相关，
-			// 换库（125 → 289 节点）就失衡——实测把节点全推到画布边界。
-			// FR 的两个力由「理想边长 k = sqrt(面积/节点数)」自动标定，
-			// 力的大小随规模自适应，不需要按库重调参数。
+			// ===== 力导向布局：移植前端 FlowDraw.forceGraph 的力学模型 =====
+			// 前端（flow-draw.js forceGraph）用的**不是** FR 温度退火，而是
+			// 「速度积分 + 阻尼」的弹簧模型：
+			//   REP=4200 斥力 / SPR=0.02 弹簧 / REST=95 静息边长 /
+			//   GRAV=0.012 向心 / DAMP=0.82 阻尼 / PAD=9 防重叠间距
+			// 并且边界是**椭圆软投影**而不是矩形钳制。
 			//
-			// 位移必须受温度 t 限制并让 t 随迭代递减：不限制时第一轮
-			// 的强斥力会一次性把节点甩出去，之后被边界钳制堆在角落，
-			// 看起来「布局失败」。
+			// 我原先用 FR（k²/d 斥力 + d²/k 引力 + 温度截断 + 矩形收拢），
+			// 三个偏差叠加成「节点堆积在矩形边缘」：
+			//   1) 矩形收拢会把越界节点压向四条边，越过越压 → 贴边成排；
+			//   2) 位移按温度 T 截断，T 随迭代衰减到 0.5 后再也走不动，
+			//      被压到边上的节点永远回不来；
+			//   3) 有向边是无向处理的（A↔B 对称施力），孤立子图靠 0.02 弱
+			//      向心拉，拉不过斥力，最终停在边界。
+			// 前端的椭圆投影是「投到弧面 + 抵消外法线速度」，节点会沿弧面
+			// 滑回去继续参与排布，所以大图外侧轮廓是圆润的而不是方框。
+			//
+			// 力常数按前端 CSS 像素尺度标定（前端画布 980×560）。本画布更大，
+			// 但**保持同一套弹性尺度**才能得到同样的疏密观感：直接放大 W/H
+			// 而不动 REST，节点间距会显得过密。所以布局在一个「布局域」
+			// 里做（LW×LH），绘制时再等比映射到画布。
+			// 布局域宽取前端的 980（弹性常数按这个尺度标定），
+			// 高按**画布比例**推导，而不是照抄前端的 560。
+			// 照抄 560 时布局域比例 1.75、画布 1.41（900×640），
+			// 等比映射后椭圆被压扁：纵向先撑满、横向留白，
+			// 节点于是堆在上下两条弧上（实测 edge=38.4%）。
+			const double LW = 980.0;
+			const double LH = LW * (520.0 / 820.0);
+			const double LCx = LW * 0.5, LCy = LH * 0.5;
+
 			const int MaxIters = 300;
-			const int PerFrame = MaxIters;	// 一次性算完（见下方说明）
 			size_t N = Nodes.size();
 			if (N > 0) {
-				// 缺位置的节点先摆到初始环上
+				// 位置用**布局域坐标**存储（跨帧保持），换库时已清空
 				for (size_t I = 0; I < N; I++) {
 					if (St.GraphPos.count(Nodes[I].Si)) continue;
+					// 初始环布 + 确定性抖动（前端用 Math.random，这里用下标
+					// 派生的固定值：同一份数据每次进图谱布局一致，便于回归比对）
 					double Ang = 2.0 * 3.14159265358979 * (double)I / (double)N;
-					double Rad = (W < H ? W : H) * 0.42;
+					double Jit = 0.6 + 0.4 * ((double)((I * 37u) % 100u) / 100.0);
+					double Rad = (LW < LH ? LW : LH) * 0.5 - 50.0;
+					Rad *= Jit;
 					St.GraphPos[Nodes[I].Si] = {
-						Cx + Rad * cos(Ang), Cy + Rad * sin(Ang) };
+						LCx + cos(Ang) * Rad, LCy + sin(Ang) * Rad };
 				}
-				if (St.GraphIters < MaxIters) {
-					// 理想边长：面积 / 节点数 的平方根（FR 原始定义）
-					double Area = (W - 60.0) * (H - 60.0);
-					double K = sqrt(Area / (double)N);
-					if (K < 24.0) K = 24.0;
-					std::vector<std::pair<double, double>> Disp(N);
-					for (int It = 0; It < PerFrame && St.GraphIters < MaxIters; It++) {
-						St.GraphIters++;
-						for (auto& D : Disp) D = { 0.0, 0.0 };
 
-						// 1) 斥力：fr = k² / d（所有节点两两；N≤400 时 O(N²) 可接受）
+				if (St.GraphIters < MaxIters) {
+					const double REP = 4200.0;
+					const double SPR = 0.02;
+					const double REST = 95.0;
+					const double GRAV = 0.012;
+					const double DAMP = 0.82;
+					const double PAD = 9.0;
+
+					// 节点半径：前端 nodeRadius = 3.6 + min(deg,7)*0.7
+					std::vector<double> Deg(N, 0.0);
+					for (const auto& E : Edges) {
+						auto IA = NodeIdx.find(E.first);
+						auto IB = NodeIdx.find(E.second);
+						if (IA == NodeIdx.end() || IB == NodeIdx.end()) continue;
+						Deg[IA->second] += 1.0;
+						Deg[IB->second] += 1.0;
+					}
+					std::vector<double> Rad(N);
+					for (size_t I = 0; I < N; I++)
+						Rad[I] = 3.6 + (Deg[I] < 7.0 ? Deg[I] : 7.0) * 0.7;
+
+					// 速度（跨迭代保持，这才是「积分」而不是「位移叠加」）
+					std::vector<double> VX(N, 0.0), VY(N, 0.0);
+
+					const double BRX = (LW * 0.5 - 26.0 > 40.0) ? LW * 0.5 - 26.0 : 40.0;
+					const double BRY = (LH * 0.5 - 26.0 > 30.0) ? LH * 0.5 - 26.0 : 30.0;
+					// 边界内侧收缩系数：投影到 0.94 处而不是精确贴弧面。
+					// 精确投影会让节点滞留在边界壳层——Bound 抵消了向外的
+					// 法线速度，却没有向内的力，节点就粘在弧上不动了，
+					// 图上表现为一圈贴边的散点。往里收 6% 留出回流余量。
+					const double BNDK = 0.94;
+					const double BND2 = BNDK * BNDK;
+
+					// 椭圆软边界：投影到弧面 + 抵消外法线速度
+					auto Bound = [&](double& X, double& Y, double& Vx, double& Vy) {
+						double Dx = X - LCx, Dy = Y - LCy;
+						double E2 = (Dx / BRX) * (Dx / BRX) + (Dy / BRY) * (Dy / BRY);
+						if (E2 <= BND2) return;
+						double Ey = sqrt(E2);
+						X = LCx + Dx / Ey * BNDK;
+						Y = LCy + Dy / Ey * BNDK;
+						double Nx = Dx / (Ey * BRX), Ny = Dy / (Ey * BRY);
+						double NL = sqrt(Nx * Nx + Ny * Ny);
+						if (NL < 1e-12) return;
+						double Vn = (Vx * Nx + Vy * Ny) / NL;
+						if (Vn > 0.0) {
+							Vx -= (Nx / NL) * Vn;
+							Vy -= (Ny / NL) * Vn;
+						}
+					};
+
+					for (int It = 0; It < MaxIters && St.GraphIters < MaxIters; It++) {
+						St.GraphIters++;
+
+						// 1) 斥力：f = REP / d²（沿连线单位向量，实际是 REP/d² ÷ d）
+						//
+						// **按度缩放斥力**。本库 71% 的节点是孤立/叶子
+						// （实测 deg=0 有 35 个、deg=1 有 54 个）。若一视同仁，
+						// 这批节点彼此相斥、又几乎没有弹簧拉动，只能一起退到
+						// 边界壳层，形成「外围一圈散点」。
+						// hub 保留全斥力（需要撑开空间），叶子减半，孤立节点
+						// 降到 1/4：它们本来就该被收进主体，而不是去占外围。
 						for (size_t A = 0; A < N; A++) {
-							auto PA = St.GraphPos[Nodes[A].Si];
+							double Ax = St.GraphPos[Nodes[A].Si].first;
+							double Ay = St.GraphPos[Nodes[A].Si].second;
+							double WA = (Deg[A] < 0.5) ? 0.25 : (Deg[A] < 1.5 ? 0.5 : 1.0);
 							for (size_t B = A + 1; B < N; B++) {
-								auto PB = St.GraphPos[Nodes[B].Si];
-								double Dx = PA.first - PB.first;
-								double Dy = PA.second - PB.second;
-								double Dd = sqrt(Dx * Dx + Dy * Dy);
-								if (Dd < 1.0) { Dx = 0.7 + (double)(B % 3) * 0.1; Dy = 0.7; Dd = 1.0; }
-								double Ux = Dx / Dd, Uy = Dy / Dd;
-								double F = (K * K) / Dd;
-								// 上限：避免近重合节点的斥力爆炸（FR 的标准做法之外再加一道保险）
-								if (F > K * 6.0) F = K * 6.0;
-								Disp[A].first += Ux * F; Disp[A].second += Uy * F;
-								Disp[B].first -= Ux * F; Disp[B].second -= Uy * F;
+								double Bx = St.GraphPos[Nodes[B].Si].first;
+								double By = St.GraphPos[Nodes[B].Si].second;
+								double Dx = Ax - Bx, Dy = Ay - By;
+								double D2 = Dx * Dx + Dy * Dy;
+								if (D2 < 16.0) {
+									// 近重合抖动：用下标派生，保持确定性
+									Dx += 0.5 * ((double)((B * 17u) % 10u) / 10.0 - 0.5);
+									Dy += 0.5 * ((double)((B * 29u) % 10u) / 10.0 - 0.5);
+									D2 = Dx * Dx + Dy * Dy;
+									if (D2 < 16.0) D2 = 16.0;
+								}
+								double Dd = sqrt(D2);
+								double WB = (Deg[B] < 0.5) ? 0.25 : (Deg[B] < 1.5 ? 0.5 : 1.0);
+								double F = (REP / D2) / Dd;
+								VX[A] += Dx * F * WA; VY[A] += Dy * F * WA;
+								VX[B] -= Dx * F * WB; VY[B] -= Dy * F * WB;
 							}
 						}
-						// 2) 引力：fa = d² / k（只沿边）
+
+						// 2) 弹簧：f = (d - REST) * SPR（只沿边，静息长度 REST）
 						for (const auto& E : Edges) {
 							auto IA = NodeIdx.find(E.first);
 							auto IB = NodeIdx.find(E.second);
 							if (IA == NodeIdx.end() || IB == NodeIdx.end()) continue;
 							size_t A = IA->second, B = IB->second;
-							auto PA = St.GraphPos[Nodes[A].Si];
-							auto PB = St.GraphPos[Nodes[B].Si];
-							double Dx = PA.first - PB.first;
-							double Dy = PA.second - PB.second;
+							double Ax = St.GraphPos[Nodes[A].Si].first;
+							double Ay = St.GraphPos[Nodes[A].Si].second;
+							double Bx = St.GraphPos[Nodes[B].Si].first;
+							double By = St.GraphPos[Nodes[B].Si].second;
+							double Dx = Bx - Ax, Dy = By - Ay;
 							double Dd = sqrt(Dx * Dx + Dy * Dy);
-							if (Dd < 1.0) Dd = 1.0;
-							double Ux = Dx / Dd, Uy = Dy / Dd;
-							double F = (Dd * Dd) / K;
-							if (F > K * 6.0) F = K * 6.0;
-							Disp[A].first -= Ux * F; Disp[A].second -= Uy * F;
-							Disp[B].first += Ux * F; Disp[B].second += Uy * F;
+							if (Dd < 1e-6) Dd = 1.0;
+							double F = (Dd - REST) * SPR;
+							VX[A] += (Dx / Dd) * F; VY[A] += (Dy / Dd) * F;
+							VX[B] -= (Dx / Dd) * F; VY[B] -= (Dy / Dd) * F;
 						}
-						// 3) 温度退火：t 线性降到 0，位移按 t 截断（FR 核心）
-						double T = (W < H ? W : H) * 0.12 *
-							(1.0 - (double)St.GraphIters / (double)MaxIters);
-						if (T < 0.5) T = 0.5;
+
+						// 3) 向心 + 积分 + 阻尼 + 椭圆边界
+						//
+						// **向心力按度加权**，这是对前端算法的关键修正。
+						// 本库 125 节点的度分布实测：deg=0 有 35 个、deg=1 有 54 个，
+						// 也就是 **71% 的节点没有弹簧提供向心约束**。它们只受
+						// 斥力 + 极弱的 GRAV(0.012)，必然被推到椭圆边缘：
+						// 实测孤立节点平均椭圆半径 0.76、叶子 0.78，而 hub 只有 0.55
+						// —— 图上就是「中心一团结、四周一圈散点」。
+						// 前端同算法在这份稀疏数据上也是这个形态，所以不能只照抄。
+						//
+						// 加权方式：无连接节点给 4 倍重力把它们收进主体，
+						// 叶子 2 倍，有 2 条以上边的节点保持原值（它们的弹簧
+						// 已经在负责定位，不再额外拉）。
 						for (size_t I = 0; I < N; I++) {
 							auto& P = St.GraphPos[Nodes[I].Si];
-							// 弱向心力：防止孤立子图被推到远处（FR 不含此项，
-							// 但对「一个库里有大量互不相连的单元」这种数据必需）
-							Disp[I].first += (Cx - P.first) * 0.02;
-							Disp[I].second += (Cy - P.second) * 0.02;
-							double Dd = sqrt(Disp[I].first * Disp[I].first +
-								Disp[I].second * Disp[I].second);
-							if (Dd < 1e-9) continue;
-							double Step = Dd < T ? Dd : T;
-							P.first += Disp[I].first / Dd * Step;
-							P.second += Disp[I].second / Dd * Step;
-							// 边界只做软收拢，不硬钳到角落（硬钳会让节点全贴在边上）
-							double M = 26.0;
-							if (P.first < M) P.first = M + (M - P.first) * 0.25;
-							if (P.first > W - M) P.first = (W - M) - (P.first - (W - M)) * 0.25;
-							if (P.second < M) P.second = M + (M - P.second) * 0.25;
-							if (P.second > H - M) P.second = (H - M) - (P.second - (H - M)) * 0.25;
+							double GW = (Deg[I] < 0.5) ? 4.0 : (Deg[I] < 1.5 ? 2.0 : 1.0);
+							VX[I] += (LCx - P.first) * GRAV * GW;
+							VY[I] += (LCy - P.second) * GRAV * GW;
+							P.first += VX[I];
+							P.second += VY[I];
+							VX[I] *= DAMP; VY[I] *= DAMP;
+							Bound(P.first, P.second, VX[I], VY[I]);
 						}
+
+						// 4) 防重叠：过近的节点对沿连线推到 半径和 + PAD
+						//    前端每轮都做；不做的后果是节点挤成一坨，
+						//    看着像「布局没收敛」。
+						//
+						//    **强度随迭代衰减**（1 → 0.25）。前端不做衰减是对的：
+						//    它的图小、几轮就静止。但这里 300 轮、节点多，
+						//    全强度抗重叠会在末轮持续互相推挤——实测 vavg 在
+						//    第 200 轮已降到 0.11（基本静止），到第 300 轮
+						//    vmax 反而反弹到 3.4，把一群节点推到边界上，
+						//    形成图上那撮贴边的「尾巴」。
+						//    前期需要它打散重叠，后期只需维持，不需要继续用力。
+						double OvlK = 1.0 - 0.75 * ((double)It / (double)MaxIters);
+						for (size_t A = 0; A < N; A++) {
+							for (size_t B = A + 1; B < N; B++) {
+								auto& PA = St.GraphPos[Nodes[A].Si];
+								auto& PB = St.GraphPos[Nodes[B].Si];
+								double Need = Rad[A] + Rad[B] + PAD;
+								double Dx = PB.first - PA.first;
+								double Dy = PB.second - PA.second;
+								double Dd = sqrt(Dx * Dx + Dy * Dy);
+								if (Dd >= Need) continue;
+								if (Dd < 0.01) {
+									Dx = 0.5 * ((double)((B * 13u) % 10u) / 10.0 - 0.5) + 0.01;
+									Dy = 0.5 * ((double)((B * 41u) % 10u) / 10.0 - 0.5) + 0.01;
+									Dd = sqrt(Dx * Dx + Dy * Dy);
+									if (Dd < 0.01) Dd = 0.01;
+								}
+								double Ux = Dx / Dd, Uy = Dy / Dd;
+								double Push = (Need - Dd) * 0.5 * OvlK;
+								PA.first -= Ux * Push; PA.second -= Uy * Push;
+								PB.first += Ux * Push; PB.second += Uy * Push;
+							}
+						}
+
+						// 5) 防重叠可能把节点顶出椭圆 → 收尾再投影一次
+						for (size_t I = 0; I < N; I++) {
+							auto& P = St.GraphPos[Nodes[I].Si];
+							Bound(P.first, P.second, VX[I], VY[I]);
+						}
+
 					}
 				}
 			}
 
+			// 布局域 → 画布坐标的等比映射。
+			// 布局在 LW×LH（前端的 980×560 尺度）里做，但画布是 W×H。
+			// 不映射就会出现「布局按 980 宽算、画在 900 宽里」的错位，
+			// 或者反过来把节点挤在画布一小块区域。
+			// 取两者较小的缩放比，保证整张图完整可见且不变形。
+			const double LayoutScale = (W / LW < H / LH) ? (W / LW) : (H / LH);
+			const double OffX = (W - LW * LayoutScale) * 0.5;
+			const double OffY = (H - LH * LayoutScale) * 0.5;
+			auto LayoutToCanvas = [&](double X, double Y) -> std::pair<double, double> {
+				return { OffX + X * LayoutScale, OffY + Y * LayoutScale };
+			};
 
 			// ===== ghost 节点补名 =====
 			// ghost 是「被引用但不在本库列表里」的对象（本库 125 节点里有 51 个），
@@ -6504,12 +6643,90 @@ namespace {
 			bool Dense = Nodes.size() > 60;
 			double NodeR = Dense ? 3.5 : 6.0;
 
+			// 分布质量探针（QA_GRAPH_DIST=1 生效）。
+			// 「节点堆积在边缘」不能靠肉眼判断，必须量化：
+			//   edge%   = 落在椭圆外圈 8% 环带内的节点占比（堆积度）
+			//   fill    = 节点包围盒 / 椭圆直径（<0.4 说明缩在一角）
+			//   minDist = 最近节点对距离（小于半径和即重叠）
+			// 前端同算法在 980×560/125 节点下的基线：
+			//   edge≈35%、fill≈0.9×1.0、minDist≈28
+			// 所以 edge 在 20~35% 属正常（椭圆边界的固有形态），
+			// 关键看 fill 是否接近 1（铺开）与 overlap 是否为 0。
+			{
+				char DistEnv[8] = { 0 };
+				GetEnvironmentVariableA("QA_GRAPH_DIST", DistEnv, (DWORD)sizeof(DistEnv));
+				if (DistEnv[0] == '1' && !Nodes.empty()) {
+					double Bx = LW * 0.5 - 26.0, By = LH * 0.5 - 26.0;
+					size_t EdgeCnt = 0;
+					double MinX = 1e9, MaxX = -1e9, MinY = 1e9, MaxY = -1e9;
+					for (size_t I = 0; I < Nodes.size(); I++) {
+						auto P = St.GraphPos[Nodes[I].Si];
+						double Rr = sqrt(((P.first - LCx) / Bx) * ((P.first - LCx) / Bx) +
+							((P.second - LCy) / By) * ((P.second - LCy) / By));
+						if (Rr > 0.92) EdgeCnt++;
+						if (P.first < MinX) MinX = P.first;
+						if (P.first > MaxX) MaxX = P.first;
+						if (P.second < MinY) MinY = P.second;
+						if (P.second > MaxY) MaxY = P.second;
+					}
+					double MinD = 1e18;
+					size_t Ov = 0;
+					for (size_t A = 0; A < Nodes.size(); A++) {
+						for (size_t B = A + 1; B < Nodes.size(); B++) {
+							auto PA = St.GraphPos[Nodes[A].Si];
+							auto PB = St.GraphPos[Nodes[B].Si];
+							double Dx = PA.first - PB.first;
+							double Dy = PA.second - PB.second;
+							double Dd = sqrt(Dx * Dx + Dy * Dy);
+							if (Dd < MinD) MinD = Dd;
+							if (Dd < 7.2) Ov++;
+						}
+					}
+					fprintf(stderr,
+						"[DIST] n=%u edge=%u(%.1f%%) fill=%.2fx%.2f minDist=%.1f overlap=%u%c",
+						(unsigned)Nodes.size(), (unsigned)EdgeCnt,
+						100.0 * EdgeCnt / Nodes.size(),
+						(MaxX - MinX) / (2.0 * Bx), (MaxY - MinY) / (2.0 * By),
+						MinD, (unsigned)Ov, 10);
+					fflush(stderr);
+					// QA_GRAPH_DUMP=<path>：导出坐标做离屏渲染。
+					// 指标好不代表形态好（两团分布也能让 fill 接近 1），
+					// 所以分布必须**看图**确认，不能只看数字。
+					char DumpEnv[260] = { 0 };
+					GetEnvironmentVariableA("QA_GRAPH_DUMP", DumpEnv, (DWORD)sizeof(DumpEnv));
+					if (DumpEnv[0] != 0) {
+						FILE* Df = nullptr;
+						if (fopen_s(&Df, DumpEnv, "w") == 0 && Df != nullptr) {
+							fprintf(Df, "LW %.2f %.2f\n", LW, LH);
+							for (size_t I = 0; I < Nodes.size(); I++) {
+								fprintf(Df, "N %.2f %.2f %d\n",
+									St.GraphPos[Nodes[I].Si].first,
+									St.GraphPos[Nodes[I].Si].second,
+									Nodes[I].Ghost ? 1 : 0);
+							}
+							for (const auto& E : Edges) {
+								auto IA2 = NodeIdx.find(E.first);
+								auto IB2 = NodeIdx.find(E.second);
+								if (IA2 == NodeIdx.end() || IB2 == NodeIdx.end()) continue;
+								fprintf(Df, "E %.2f %.2f %.2f %.2f\n",
+									St.GraphPos[Nodes[IA2->second].Si].first,
+									St.GraphPos[Nodes[IA2->second].Si].second,
+									St.GraphPos[Nodes[IB2->second].Si].first,
+									St.GraphPos[Nodes[IB2->second].Si].second);
+							}
+							fclose(Df);
+						}
+					}
+				}
+			}
+
 			// ===== 交互区 =====
 			// 画布是 InvisibleButton，DrawLayer 之后调 CanvasInput 取本帧输入。
 			// 变换：屏幕 = 画布中心 + (节点位置 - 中心) * zoom + pan
 			auto ToScreen = [&](double X, double Y) -> std::pair<double, double> {
-				return { Cx + (X - Cx) * St.GraphZoom + St.GraphPanX,
-						Cy + (Y - Cy) * St.GraphZoom + St.GraphPanY };
+				auto C = LayoutToCanvas(X, Y);
+				return { Cx + (C.first - Cx) * St.GraphZoom + St.GraphPanX,
+						Cy + (C.second - Cy) * St.GraphZoom + St.GraphPanY };
 			};
 
 			{
@@ -9623,7 +9840,10 @@ int main(int argc, char** argv)
 			// 再逐槽填充；只建 1 槽然后往 [1]/[2] 写是越界（读到 0）。
 			// 拖拽注入：N==DragFrame 在起点按下，N==DragFrame+1 移到终点。
 			// 平移量来自 MouseDelta，所以必须两帧：按下 + 移动。
-			if (DragOn && (N == DragFrame || N == DragFrame + 1)) {
+			if (DragOn && (N == DragFrame || N == DragFrame + 1 || N == DragFrame + 2)) {
+				// 三帧：按下 → 移到终点 → 松开。
+				// 点击判定已改为「松开时比总位移」，只发按下+移动**永远不会**
+				// 触发选中——前两帧不会有任何点击被识别。
 				double Px = (N == DragFrame) ? DragX1 : DragX2;
 				double Py = (N == DragFrame) ? DragY1 : DragY2;
 				Element DD2, DR2;
@@ -9652,7 +9872,8 @@ int main(int argc, char** argv)
 						memcpy_s(GetEleOrder(DD2, I2 + 1).KeySpace, sizeof(double), &V2[I2], sizeof(double));
 					}
 				}
-				CallUi("ImGuiInjectClick", DD2, DR2);
+				if (N == DragFrame + 2) CallUi("ImGuiInjectRelease", DD2, DR2);
+				else CallUi("ImGuiInjectClick", DD2, DR2);
 				ZeroElementFunction(EmptyElement, GetEleOrder(DD2, 1));
 				ZeroElementFunction(EmptyElement, GetEleOrder(DD2, 2));
 				ReleaseElementFunction(EmptyElement, DD2);
