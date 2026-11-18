@@ -96,7 +96,7 @@ namespace Q_A {
 			constexpr unsigned int DrawLine = 33;
 			constexpr unsigned int DrawCircle = 34;
 			constexpr unsigned int DrawText = 35;
-			constexpr unsigned int KindMaxExt = 35;
+			constexpr unsigned int KindMaxExt = 36;	// 36 = DrawTriangle（边箭头）
 		}
 
 		// Kind → 名称流（供报告与诊断；未认识的返回 nullptr）

@@ -748,6 +748,7 @@ namespace {
 
 			"ImGuiDummy", "ImGuiSeparatorText",
 			"ImGuiDrawLayer", "ImGuiDrawLine", "ImGuiDrawCircle", "ImGuiDrawText",
+			"ImGuiDrawTriangle",
 			"ImGuiCanvasInput",
 			"ImGuiInputTextMultiline",
 
@@ -4701,6 +4702,7 @@ namespace {
 		constexpr unsigned int DrawLine = 33;
 		constexpr unsigned int DrawCircle = 34;
 		constexpr unsigned int DrawText = 35;
+		constexpr unsigned int DrawTriangle = 36;	// 边方向箭头
 
 
 
@@ -6821,12 +6823,24 @@ namespace {
 			AddNodeAttr(Cv, "w", std::to_string((int)W));
 			AddNodeAttr(Cv, "h", std::to_string((int)H));
 
-			// 先画边。
-			// 判定规则：**任一端点出画布就不画这条边**。
-			// 为什么不用「线段与矩形相交」：那条规则会把「一端在内、一端在外」
-			// 的边也画出来（线段确实穿过canvas），但视觉上是一条从画布内
-			// 伸出去、在半空中戛然而止的线，末端悬浮着指向某个看不见的节点，
-			// 反而比不画更乱。用户要的是「出界节点牵涉的连线都不要」。
+			// 先画边（= 意向性对象之间的**质性指向**）。
+			//
+			// 边的来源是 `kbase.objects` 的 `refs`：服务端逐条遍历对象的
+			// 质性序偶表（PairTable），当某序偶的**质料**能解码成一个
+			// 已挂载的真实对象 SI 时才算一条指向（见 Service.cpp 的
+			// MatIsSI / MatRef 判定）。所以这里画的每条线都对应一个
+			// 真实的质性指向，不是名字相似之类的启发式关联。
+			//
+			// 渲染成**有向**箭头，对齐前端 flow-draw.js：
+			//   起点收在源节点外缘（a + u*ra）
+			//   终点收在目标节点外缘（b - u*(rb+2)）
+			//   终点画三角箭头（长 ah、半宽 ah*0.45）
+			// 之前只画直线、不画箭头，「有向引用」在界面上退化成无向连线，
+			// 方向信息完全丢失——这是本轮审阅发现的主要缺陷。
+			//
+			// 出界规则：**任一端点出画布就不画**。若允许「一端在内一端在外」，
+			// 会得到一条从画布内伸出去、半空戛然而止的线，末端悬空指向
+			// 看不见的节点，比不画更乱。
 			for (const auto& E : Edges) {
 				auto IA = NodeIdx.find(E.first);
 				auto IB = NodeIdx.find(E.second);
@@ -6835,17 +6849,54 @@ namespace {
 				auto A = Scr[IA->second];
 				auto B = Scr[IB->second];
 				if (!SegVisible(A.first, A.second, B.first, B.second)) continue;
+
+				double Dx = B.first - A.first;
+				double Dy = B.second - A.second;
+				double Dd = sqrt(Dx * Dx + Dy * Dy);
+				if (Dd < 1e-6) continue;	// 两节点重合，方向无意义
+				double Ux = Dx / Dd, Uy = Dy / Dd;
+				double Ra = (Nodes[IA->second].Si == St.GraphSelSi) ? NodeR + 4 : NodeR;
+				double Rb = (Nodes[IB->second].Si == St.GraphSelSi) ? NodeR + 4 : NodeR;
+				// 收缩到圆点外缘，箭头才不会被目标节点盖住
+				double Sx = A.first + Ux * Ra;
+				double Sy = A.second + Uy * Ra;
+				double Ex = B.first - Ux * (Rb + 2.0);
+				double Ey = B.second - Uy * (Rb + 2.0);
+				// 线段过短（节点几乎贴在一起）时只剩箭头，甚至反向：跳过
+				if ((Ex - Sx) * Ux + (Ey - Sy) * Uy <= 1.0) continue;
+
+				bool ToGhost = Nodes[IB->second].Ghost;
+				bool Sel = (Nodes[IA->second].Si == St.GraphSelSi ||
+					Nodes[IB->second].Si == St.GraphSelSi);
+				const char* LineArgb = Sel ? "FFFFD78C" : (ToGhost ? "FF242C36" : "FF3A4552");
+				const char* HeadArgb = Sel ? "FFFFD78C" : (ToGhost ? "FF3A4552" : "FFF2A93B");
+
 				Element Ln;
 				MakeContainer(Ln, K::DrawLine, "kb.ge." + std::to_string(E.first) +
 					"_" + std::to_string(E.second), "");
-				AddNodeAttr(Ln, "x1", std::to_string((int)A.first));
-				AddNodeAttr(Ln, "y1", std::to_string((int)A.second));
-				AddNodeAttr(Ln, "x2", std::to_string((int)B.first));
-				AddNodeAttr(Ln, "y2", std::to_string((int)B.second));
-				bool ToGhost = Nodes[IB->second].Ghost;
-				AddNodeAttr(Ln, "argb", ToGhost ? "FF242C36" : "FF3A4552");
-				AddNodeAttr(Ln, "thick", "1");
+				AddNodeAttr(Ln, "x1", std::to_string((int)Sx));
+				AddNodeAttr(Ln, "y1", std::to_string((int)Sy));
+				AddNodeAttr(Ln, "x2", std::to_string((int)Ex));
+				AddNodeAttr(Ln, "y2", std::to_string((int)Ey));
+				AddNodeAttr(Ln, "argb", LineArgb);
+				AddNodeAttr(Ln, "thick", Sel ? "2" : "1");
 				AppendChildNode(Cv, Ln);
+
+				// 箭头：尖端在 Ex,Ey，两条后边沿反方向展开
+				double Ah = Sel ? 9.0 : 7.0;	// 箭头长
+				double Aw = Ah * 0.45;		// 箭头半宽
+				double Bx = Ex - Ux * Ah, By = Ey - Uy * Ah;
+				Element Ar;
+				MakeContainer(Ar, K::DrawTriangle, "kb.ga." + std::to_string(E.first) +
+					"_" + std::to_string(E.second), "");
+				AddNodeAttr(Ar, "x1", std::to_string((int)Ex));
+				AddNodeAttr(Ar, "y1", std::to_string((int)Ey));
+				AddNodeAttr(Ar, "x2", std::to_string((int)(Bx - Uy * Aw)));
+				AddNodeAttr(Ar, "y2", std::to_string((int)(By + Ux * Aw)));
+				AddNodeAttr(Ar, "x3", std::to_string((int)(Bx + Uy * Aw)));
+				AddNodeAttr(Ar, "y3", std::to_string((int)(By - Ux * Aw)));
+				AddNodeAttr(Ar, "argb", HeadArgb);
+				AppendChildNode(Cv, Ar);
 			}
 
 			// 再画节点（选中项更大更亮；画布外的不生成）

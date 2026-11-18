@@ -98,6 +98,7 @@ namespace Q_A {
 		constexpr unsigned int DrawLine = 33;
 		constexpr unsigned int DrawCircle = 34;
 		constexpr unsigned int DrawText = 35;
+		constexpr unsigned int DrawTriangle = 36;	// 边方向箭头
 
 	}
 
@@ -156,6 +157,7 @@ namespace Q_A {
 			case 33: return "DrawLine";
 			case 34: return "DrawCircle";
 			case 35: return "DrawText";
+			case 36: return "DrawTriangle";
 
 			default: return nullptr;
 
@@ -1412,6 +1414,62 @@ namespace Q_A {
 					if (!S.empty()) Argb = (unsigned int)strtoul(S.c_str(), nullptr, 16);
 				}
 				Ok = CallDrawText(Handle, X, Y, Title, Argb);
+				break;
+			}
+
+			// 三角形：边方向箭头。三个顶点 (x1,y1)(x2,y2)(x3,y3) + argb
+			case UiKindLocal::DrawTriangle: {
+				double P[6] = { 0, 0, 0, 0, 0, 0 };
+				auto Num2 = [&](const char* K, double& Out) {
+					std::string S = Attr(N, K);
+					if (!S.empty()) Out = atof(S.c_str());
+				};
+				Num2("x1", P[0]); Num2("y1", P[1]);
+				Num2("x2", P[2]); Num2("y2", P[3]);
+				Num2("x3", P[4]); Num2("y3", P[5]);
+				unsigned int Argb2 = 0xFFF2A93B;
+				{
+					std::string S = Attr(N, "argb");
+					if (!S.empty()) Argb2 = (unsigned int)strtoul(S.c_str(), nullptr, 16);
+				}
+				// 域顺序必须与 ImGuiDrawTriangle 的读取一致：
+				// {handle, x1,y1,x2,y2,x3,y3 (Double), argb (UInt)}
+				Element TD, TR, TU;
+				NewUIntElementFunction(EmptyElement, TU);
+				GetUIntElement(TU) = 8;
+				UIntNewElementOrderFunction(TU, TD);
+				ReleaseElementFunction(EmptyElement, TU);
+				{
+					Element H;
+					NewUIntElementFunction(EmptyElement, H);
+					GetUIntElement(H) = Handle;
+					GetEleOrder(TD, 0) &= H;
+				}
+				for (int K2 = 0; K2 < 6; K2++) {
+					Element D2;
+					NewUIntElementFunction(EmptyElement, D2);
+					GetUIntElement(D2) = (unsigned int)sizeof(double);
+					ResizeElementFunction(D2, GetEleOrder(TD, K2 + 1));
+					ReleaseElementFunction(EmptyElement, D2);
+					memcpy_s(GetEleOrder(TD, K2 + 1).KeySpace, sizeof(double),
+						&P[K2], sizeof(double));
+				}
+				{
+					Element A2;
+					NewUIntElementFunction(EmptyElement, A2);
+					GetUIntElement(A2) = Argb2;
+					GetEleOrder(TD, 7) &= A2;
+				}
+				{
+					Element R2;
+					ZeroElementFunction(EmptyElement, R2);
+					bool Ok2 = CallImGui("ImGuiDrawTriangle", TD, R2);
+					Ok = Ok2 && R2.KeySpace != nullptr && R2.Size > 0;
+					if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
+				}
+				for (unsigned int K2 = 1; K2 <= 7; K2++)
+					ZeroElementFunction(EmptyElement, GetEleOrder(TD, K2));
+				ReleaseElementFunction(EmptyElement, TD);
 				break;
 			}
 

@@ -1437,9 +1437,22 @@ void ReleaseOrderDeep(Element& E)
 									Element& Pr = GetEleOrder(PairTable, P);
 									if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
 									Element& MatRef = GetEleOrder(Pr, 1);
-									if (MatRef.Size > 0 && MatRef.Size <= 4 &&
+									// ===== 质性指向判定（与 kbase.object 的 MatIsSI 对齐）=====
+									// 「指向」的语义：这个**质性序偶的质料**本身就是一个对象
+									// 超索引，指向另一个已挂载的真实对象。三条约束缺一不可：
+									//   1. 质料长度 2..4。超索引是双射 base-256 编码，1 字节
+									//      只能编码 0..255，不可能指向任何已分配对象（内核段
+									//      从 0x10000 起）。原先允许 1 字节，会把布尔/小整数
+									//      质料误判成引用。
+									//   2. 解码值必须落在**已挂载**集合内。纯编码启发（「2 字节
+									//      即 SI」）会把短文本、UInt 字段误标为边。
+									//   3. 不能指向自身。自引用不是有效的关系边。
+									// 三条同时满足才 push —— 即「质性指向才连接」。
+									if (MatRef.KeySpace != nullptr &&
+										MatRef.Size >= 2 && MatRef.Size <= 4 &&
 										SuperIndexToUIntFunction(MatRef, UIntE) &&
 										GetUIntElement(UIntE) != 0 &&
+										GetUIntElement(UIntE) != SI &&
 										MountedSI.find(GetUIntElement(UIntE)) != MountedSI.end()) {
 										Refs.push_back(GetUIntElement(UIntE));
 									}
@@ -1592,10 +1605,15 @@ void ReleaseOrderDeep(Element& E)
 				NewUIntElementFunction(EmptyElement, TU);
 				// SI 质料判定：解码值必须指向已挂载的真实对象——纯编码启发
 				// （原"3 字节即 SI"规则）会把 .md/短文本/UInt 字段误标为引用。
+				// 与 kbase.objects 的 refs 判定保持**完全一致**：
+				// 长度 2..4、解码值已挂载、非零。此前这里写死 (2||3)，
+				// 而 kbase.objects 允许 2..4，两处结果会不一致——
+				// 同一对象在图谱（走 objects）与详情（走 object）里
+				// 可能显示出不同数量的出向引用。
 				bool MatIsSI = Mat.KeySpace != nullptr &&
-					(Mat.Size == 3 || Mat.Size == 2) &&
+					Mat.Size >= 2 && Mat.Size <= 4 &&
 					SuperIndexToUIntFunction(Mat, TU) &&
-					(Mat.Size == 3 || GetUIntElement(TU) >= 0x10000) &&
+					GetUIntElement(TU) != 0 &&
 					MountedSI.find(GetUIntElement(TU)) != MountedSI.end();
 				if (MatIsSI) {
 					Element TP, VP;

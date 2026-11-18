@@ -1456,6 +1456,31 @@ namespace Q_A {
 		return true;
 	}
 
+	// ImGuiDrawTriangle：Domain = {句柄, x1,y1,x2,y2,x3,y3 Double, ARGB UInt}；Range = Bool
+	// 用途：图谱边方向箭头。原本只有 DrawLine/DrawCircle，画不出箭头尖端，
+	// 导致「有向引用」在界面上退化成无向连线——方向信息完全丢失。
+	bool ImGuiDrawTriangleFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		CanvasClip Clip(E);
+		float X1 = (float)DomainDouble(Domain, 1, 0.0);
+		float Y1 = (float)DomainDouble(Domain, 2, 0.0);
+		float X2 = (float)DomainDouble(Domain, 3, 0.0);
+		float Y2 = (float)DomainDouble(Domain, 4, 0.0);
+		float X3 = (float)DomainDouble(Domain, 5, 0.0);
+		float Y3 = (float)DomainDouble(Domain, 6, 0.0);
+		unsigned int Argb = DomainUInt(Domain, 7, 0xFFF2A93B);
+		ImU32 C = IM_COL32((Argb >> 16) & 0xFF, (Argb >> 8) & 0xFF,
+			Argb & 0xFF, (Argb >> 24) & 0xFF);
+		ImGui::GetWindowDrawList()->AddTriangleFilled(
+			ImVec2(E->CanvasOx + X1, E->CanvasOy + Y1),
+			ImVec2(E->CanvasOx + X2, E->CanvasOy + Y2),
+			ImVec2(E->CanvasOx + X3, E->CanvasOy + Y3), C);
+		PutBool(true, Range);
+		return true;
+	}
+
 	// ImGuiDrawText：Domain = {句柄, x,y Double, 文本, ARGB UInt}；Range = Bool
 	bool ImGuiDrawTextFunction(Element& Domain, Element& Range)
 	{
@@ -1669,6 +1694,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawLineFunction);
 	__declspec(dllexport) Q_A::Map ImGuiDrawCircle(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawCircleFunction);
+	__declspec(dllexport) Q_A::Map ImGuiDrawTriangle(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawTriangleFunction);
 	__declspec(dllexport) Q_A::Map ImGuiDrawText(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawTextFunction);
 	__declspec(dllexport) Q_A::Map ImGuiInputTextMultiline(
