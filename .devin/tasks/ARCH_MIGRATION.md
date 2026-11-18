@@ -1,0 +1,228 @@
+# 持久化任务：代码逻辑下沉为链接库能力 + 方案承载运行逻辑
+
+> **状态**：进行中（长期任务，跨会话续做）
+> **建立**：2026-11-19
+> **负责人**：Devin（每次会话读本文档续做）
+> **续做入口**：先读 §8「断点续做指南」，再看 §9「进度台账」最后一行。
+
+---
+
+## 1. 目标
+
+把所有**系统模块**与**知识库逻辑**逐步改成：
+
+| 层 | 形态 | 职责 | 变更代价 |
+| --- | --- | --- | --- |
+| **能力层** | DLL，导出 `Q_A::Map` 原语 | 提供**功能与方法**：纯函数式原语、无业务编排、无跨阶段状态机 | 需重编译 |
+| **逻辑层** | `.lan` 方案 + `.pi` 参数 | 提供**实际运行逻辑**：编排、相位、条件、循环、任务投递 | 热改，无需重编译 |
+
+**判定口诀**：能在方案里用「节点 + 连线」表达出来的，就不该硬编码在 C++ 里。
+
+### 非目标（明确不做）
+
+- 不重写内核调度器、内存模型、Element/Map 基础设施（这是能力层的地基）
+- 不为「迁移而迁移」：稳定且已被方案充分调用的 DLL 原语不动
+- 不改变对外协议（`kbase.*` / `ws.sol.*` / `svc.*` 等 op 语义保持兼容）
+
+---
+
+## 2. 已有的范式（这是模板，不要另起炉灶）
+
+`Service_Base` 已经把这条路线走通了一半，是可复制的样板：
+
+```
+Service_Base/h.cpp/ServiceEngine.cpp
+  static struct { const char* Name; Map* Ptr; } SvcPMapTable[] = {
+      { "ServicePack",            &ServicePack },
+      { "ServiceResponseMake",    &ServiceResponseMake },
+      { "CopyElement",            &CopyElement },
+      { "TwoIntAdd",              &TwoIntAdd },
+      { "CalcPostKeyedTask",      &CalcPostKeyedTask },
+      ...
+  };
+```
+
+- 左侧是**方案里写的节点名**
+- 右侧是 DLL 导出的 **Map 函数指针**
+- `KRS/Data/KRS_Solution/*.lan` 里直接写 `ServicePack` / `CalcPostKeyedTask` 等名字编排流程
+
+**结论**：迁移的实质是「把各模块的业务编排搬进 `.lan`，把剩下的纯原语登记进各自的 Map 表」。
+每完成一个模块 = 该模块的 Map 表补全 + 对应的 `.lan` 方案归档 + 旧编排代码删除。
+
+---
+
+## 3. 现状盘点（2026-11-19 实测）
+
+### 3.1 已是 DLL（13 个）——地图层已就绪，待做的是「瘦身」
+
+| 模块 | 行数 | 迁移关注点 |
+| --- | --- | --- |
+| `Service_Base` | 24180 | 已有 `SvcPMapTable`；剩余业务编排（daemon 主循环、op 分派）是首要下沉对象 |
+| `Bootstrap_Base` | 20134 | 自举捕获/构建/重臂链大量硬编码；`.lan` 里已有 `BootstrapInspire*` 系列方案，可继续搬 |
+| `Context_Base` | 1757 | 语境构造编排 |
+| `Constant_Base` | 913 | 常量初始化编排 |
+| `Workshop_Base` | 2793 | 工作坊调度 |
+| `Monitor_Base` | 2165 | 判定层（29 条判定已部分方案化） |
+| `SubAgent_Base` | 1338 | 子智能体生命周期 |
+| `ZeroPollingRun_Base` | 2218 | 零轮询机主循环（4 相位是典型方案化对象） |
+| `UiFrame_Base` | 2609 | UI 树构建（`UiFrame*` 原语已导出；`FromTable`/`Ide` 等编排可下沉） |
+| `UiRender_Base` | 2779 | 渲染分派（Kind → 原语映射适合改成数据驱动 + 方案） |
+| `ImGuiCore_Base` | 3930 | 已是纯原语层（64 条），**基本达标，作为参照样板** |
+| `ImGuiWidget_Base` | 1657 | 控件组合，可下沉 |
+| `ImGuiTheme_Base` | 1556 | 主题表，适合数据化 |
+
+### 3.2 静态库 / 可执行（26 个）——待转 DLL 或待抽离
+
+**优先转 DLL（有明确能力边界，被多方依赖）**
+
+| 模块 | 行数 | 当前 | 目标 |
+| --- | --- | --- | --- |
+| `E_S_M` | 1736 | Application+StaticLibrary | 转 DLL，导出 Element/Order 原语 |
+| `Math` | 2709 | Application+StaticLibrary | 转 DLL，导出 18 个运算原语（已有 `UIntAdd` 等，补齐导出） |
+| `KRS_Base` / `KRS_Lib` | 2797 / 3081 | Application+StaticLibrary | 转 DLL，导出 KRS 读写原语 |
+| `Intentionality` | 4175 | Application+StaticLibrary | 转 DLL，导出超索引/质性原语 |
+| `Polling_Base` | 7475 | Application+StaticLibrary | 转 DLL，导出 PD/ZPD 原语；**主循环编排应下沉为方案** |
+| `Solution` | 9581 | Application+StaticLibrary | 转 DLL，导出 Solution 构造原语；**节点序/相位编排下沉** |
+| `Thread_Base` | 494 | Application+StaticLibrary | 转 DLL |
+| `MapSearcher` | 338 | Application+StaticLibrary | 转 DLL |
+| `I_O` / `Language` / `Language_IO` / `Interpreter*` | 362/859/130/846/88 | Application+StaticLibrary | 转 DLL（解析能力） |
+| `CMD_Base` | 70 | StaticLibrary | 转 DLL |
+| `Question_Answer` | 58 | Application+StaticLibrary | 转 DLL 或并入 `Solution` |
+| `Bootstrap_Lib` | 0 | 空 | 确认无用后删除或填实 |
+
+**保留可执行（入口程序，不迁移）**
+
+`Q_A_Start`（1163）、`Fast_CMD`（18961，命令行工具）、`QaGui`（13539，GUI 宿主）、`Test`/`CCodeTest`/`DebugTool`/`SandBox`/`Expression_Win`/`DL_KRS`（诊断/试验）
+
+### 3.3 方案现状（逻辑层的实际体量）
+
+- `KRS/Data/KRS_Solution`：**94 份方案**（90 根 + 4 `cases/`）
+- 归属覆盖 12 个库：`Assist` `Bootstrap` `Calc` `Calc_Service` `Context` `Filter` `KRS_Base` `Logic_Syllogism` `MathInit` `Math` `Service` `Workshop`
+- **无方案的新子系统**（迁移重点，也是最大的空缺）：
+  `ZeroPolling`(57) `ZeroPollingRun`(58) `SubAgent`(59) `Monitor`(60)
+  `UiFrame`(61) `UiRender`(62) `ImGuiCore`(54) `ImGuiWidget`(55) `ImGuiTheme`(56)
+- 24 份「无归属」孤儿方案（`calcintadd` `dbginspireloop` `mathcase_*` 等）需补归档
+
+---
+
+## 4. 每个模块的迁移标准动作（SOP）
+
+对目标模块 `X_Base`，按顺序做：
+
+1. **清点原语**：列出模块内所有「纯功能」函数（无跨调用状态、无编排）→ 这就是要导出的能力集
+2. **导出 Map**：`__declspec(dllexport) Q_A::Map Xxx(&DomainSet, &RangeSet, &XxxFunction);`
+   - 三处同步（见 §6 铁律）：DLL 导出、调用方名单数组、方案引擎 Map 表
+3. **登记 Map 表**：把新原语加进对应引擎的 `{Name, Ptr}` 表（参照 `SvcPMapTable`）
+4. **写方案**：在 `KRS/Data/KRS_Solution/` 写 `.lan`，用这些原语名编排原业务逻辑；配套 `.pi` 声明参数
+5. **归档**：`ws.sol.archive` 把方案归档进对应库字典（`kbFolder` 指向该库）
+6. **对拍验证**：新旧两条路径跑同一输入，输出必须一致（§5 判据）
+7. **删旧编排**：验证通过后才删除 C++ 里的编排代码，保留原语
+8. **回归 + 提交**：双环境验证（AGENTS.md 强制），小步提交
+
+---
+
+## 5. 验收判据（必须可量化）
+
+每迁移一个模块，以下全部满足才算完成：
+
+- [ ] **功能对拍**：旧路径 vs 方案路径，同一输入输出的 `Element` 字节级一致（或语义等价且有说明）
+- [ ] **原语可达**：`ui.probe` / 等价探针报告新原语 `found=1`
+- [ ] **方案可归档**：`ws.sol.archive` 成功，`ws.sol.list{context}` 能列出
+- [ ] **无回归**：五页 `drawn` 基线（51/396/121/578/26）、`svc_snapshot` 13 项、`runscript` 23 步全绿
+- [ ] **无泄漏**：`inspect.snapshot` 连调 5 次 0 失败（daemon 不假死）
+- [ ] **代码净减**：记录迁移前后该模块的 C++ 行数（目标：编排代码净减少，而非增加）
+- [ ] **双环境**：开发树 + `dist/Q_A_Service_<Ver>` 两侧一致
+
+---
+
+## 6. 铁律（违反必踩坑，均来自实测）
+
+1. **新原语要三处同步**：DLL 导出、宿主名单数组（如 `QaGui` 的 `ImGuiNames`）、方案引擎 `Map` 表。漏一处 = 静默 `unknown_op`
+2. **`extern "C"` 必须在 namespace 外**；源码必须 UTF-8 BOM 且只能文件头一个
+3. **`Element` 的 `|=` 是浅绑定**：EES/字典读出的对象是视图，只能 `ZeroElementFunction`，不能 `Release`
+4. **`UIntNewElementOrderFunction(N, D)` 的 `N` 是槽数**，不是元素值
+5. **方案脚本状态词遵循 AGENTS.md 的新标准**（图1 无前置→`Pending`、有前置→`Untractable`）
+6. **共享槽所有权**：方案节点间只通过显式槽名传递，不要依赖隐式顺序
+7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
+8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
+9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+
+---
+
+## 7. 阶段路线图
+
+### P0 — 地基与样板（先做，风险最低）
+- [ ] 整理一份《原语总表》：所有 DLL 已导出的 Map 名 + 签名 + 所属模块（作为方案的"可用函数库"清单）
+- [ ] 选 `Monitor_Base` 作为**首个完整样板**（2165 行、判定逻辑天然适合方案化、已有 29 条判定基础）
+- [ ] 沉淀《模块迁移模板》小节到 `plugin-development` Skill
+
+### P1 — 逻辑最"编排化"的三个模块
+- [ ] `ZeroPollingRun_Base`：4 相位（替换/执行/后推/回收）下沉为 `.lan`
+- [ ] `SubAgent_Base`：生命周期状态机下沉
+- [ ] `Workshop_Base`：调度编排下沉
+
+### P2 — 基础设施转 DLL（解锁后续迁移）
+- [ ] `Polling_Base`（7475）转 DLL + 主循环编排下沉
+- [ ] `Solution`（9581）转 DLL + 节点序编排下沉
+- [ ] `E_S_M`（1736）/ `Math`（2709）/ `Intentionality`（4175）/ `KRS_Base`+`KRS_Lib` 转 DLL
+
+### P3 — 大头：Service 与 Bootstrap
+- [ ] `Service_Base`（24180）：daemon 主循环、op 分派下沉（风险高，需最充分的对拍）
+- [ ] `Bootstrap_Base`（20134）：捕获/构建/重臂链下沉（已有 `BootstrapInspire*` 方案基础）
+
+### P4 — UI 栈
+- [ ] `UiFrame_Base`（2609）：树构建编排下沉
+- [ ] `UiRender_Base`（2779）：Kind 分派改数据驱动 + 方案
+- [ ] `ImGuiWidget_Base`（1657）/ `ImGuiTheme_Base`（1556）
+
+### P5 — 清尾
+- [ ] 24 份孤儿方案补归档
+- [ ] 为 9 个「无方案子系统」各建至少 1 份示例方案，验证迁移通道
+- [ ] 删除确认无用的空项目（`Bootstrap_Lib`）
+
+---
+
+## 8. 断点续做指南（每次会话必读）
+
+1. 读 §9 台账**最后一行**，确认上次做到哪、下一步是什么
+2. 跑一次基线，确认环境未坏：
+   ```bash
+   cd x64/Release && ./Service_Base.exe --daemon &
+   python ../../tools/svc.py service.ping '{}'
+   ./QaGui.exe --headless --link "nav.dashboard" | grep drawn   # 期望 51
+   ```
+3. 从「下一步」继续；**一次只推进一个模块**，不要并行开多个迁移
+4. 每完成一个可独立说明的进展 → **立即提交**（AGENTS.md 强制）
+5. 在 §9 台账**追加一行**（不要改写历史行）
+
+---
+
+## 9. 进度台账（追加式，只增不改）
+
+| 日期 | 模块 | 动作 | 结果 | 下一步 |
+| --- | --- | --- | --- | --- |
+| 2026-11-19 | —（盘点） | 建立本任务；实测 13 个 DLL / 26 个待迁移模块；确认 `SvcPMapTable` 范式可复用 | 盘点完成，路线图 P0–P5 已定 | 做 P0：整理《原语总表》 |
+| 2026-11-19 | —（P0-1） | 自动提取 12 个 DLL 模块的已导出原语，形成附录 A 总表（共 186 条原语） | 方案可写的函数库有了权威清单 | P0-2：选 `Monitor_Base` 做首个完整样板迁移 |
+
+## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
+
+> 用途：写方案时只能用这张表里的名字（外加引擎 `Map` 表登记的跨模块原语）。
+> 重新生成：`grep -rhoE "Q_A::Map +[A-Za-z_]+" <模块> | sed "s/Q_A::Map *//" | sort -u`
+
+| 模块 | 原语数 | 原语名 |
+| --- | --- | --- |
+| `Service_Base` | 38 | `CalcIntStr` `CalcParseExpr` `CalcPostKeyedIf` `CalcPostKeyedTask` `CalcUIntStr` `CalcWaitItem` `ConstantLoginUInt` `DoubleFromStream` `IntFromStream` `IntIsZero` `ServiceAnd` `ServiceDecode` `ServiceEncode` `ServiceField` `ServiceFieldEq` `ServiceFormReceipt` `ServiceFormSubmit` `ServiceGateBusy` `ServiceGateMark` `ServiceInspectContexts` `ServiceInspectMachine` `ServiceInspectQFlow` `ServiceKBaseList` `ServiceKBaseObject` `ServiceKBaseObjects` `ServiceNot` `ServiceOr` `ServiceOrderItem` `ServiceOrderItemKeep` `ServicePack` `ServiceRequestNext` `ServiceRespond` `ServiceResponseMake` `ServiceRouteDomain` `ServiceRouteFilter` `ServiceRouteLoad` `ServiceRouteMatch` `UIntFromStream` |
+| `ImGuiCore_Base` | 54 | `ImGuiBegin` `ImGuiBeginChild` `ImGuiBeginTabBar` `ImGuiBeginTabItem` `ImGuiButton` `ImGuiCanvasInput` `ImGuiCheckbox` `ImGuiCoreVersion` `ImGuiDestroy` `ImGuiDrawCircle` `ImGuiDrawLayer` `ImGuiDrawLine` `ImGuiDrawText` `ImGuiDrawTriangle` `ImGuiDummy` `ImGuiEnd` `ImGuiEndChild` `ImGuiEndTabBar` `ImGuiEndTabItem` `ImGuiEndTable` `ImGuiFrameStats` `ImGuiIndent` `ImGuiInit` `ImGuiInjectChar` `ImGuiInjectClick` `ImGuiInjectMouse` `ImGuiInjectRelease` `ImGuiInjectWheel` `ImGuiInputText` `ImGuiInputTextMultiline` `ImGuiIsValid` `ImGuiItemRect` `ImGuiNewFrame` `ImGuiRender` `ImGuiSameLine` `ImGuiSelectable` `ImGuiSeparator` `ImGuiSeparatorText` `ImGuiSetNextSize` `ImGuiSetStyleColor` `ImGuiSetStyleVar` `ImGuiSliderFloat` `ImGuiSliderInt` `ImGuiSplitter` `ImGuiTable` `ImGuiTableNextCol` `ImGuiTableNextRow` `ImGuiText` `ImGuiTextColored` `ImGuiTextFmt` `ImGuiTextSized` `ImGuiTextWrapped` `ImGuiTree` `ImGuiTreePop` |
+| `UiFrame_Base` | 9 | `UiFrameFind` `UiFrameFlatten` `UiFrameFromSpec` `UiFrameFromTable` `UiFrameIde` `UiFrameInspire` `UiFrameSelfTest` `UiFrameValidate` `UiFrameVersion` |
+| `UiRender_Base` | 7 | `UiRenderClearCmds` `UiRenderCommands` `UiRenderItemRect` `UiRenderSelfTest` `UiRenderStatus` `UiRenderTree` `UiRenderVersion` |
+| `Monitor_Base` | 12 | `MonitorAttachProvider` `MonitorEvaluate` `MonitorGetPlan` `MonitorGetSelect` `MonitorReport` `MonitorReset` `MonitorSample` `MonitorSelfTest` `MonitorSetPlan` `MonitorSetSelect` `MonitorStatus` `MonitorVersion` |
+| `ZeroPollingRun_Base` | 15 | `SubZpdCreate` `SubZpdDestroy` `SubZpdIsValid` `SubZpdList` `SubZpdListContexts` `SubZpdMetric` `SubZpdMountKRS` `SubZpdPrivateMap` `SubZpdShareContext` `SubZpdStart` `SubZpdStatus` `SubZpdStep` `SubZpdStop` `ZeroPollingAttachHost` `ZeroPollingVersion` |
+| `SubAgent_Base` | 11 | `SubAgentAttachHost` `SubAgentBroadcast` `SubAgentHeartbeat` `SubAgentList` `SubAgentPost` `SubAgentRegister` `SubAgentStart` `SubAgentStop` `SubAgentTake` `SubAgentUnregister` `SubAgentVersion` |
+| `Workshop_Base` | 13 | `WorkshopDebugOutput` `WorkshopDebugTail` `WorkshopGuard` `WorkshopISMDrop` `WorkshopKRSCreate` `WorkshopObjectLogin` `WorkshopObjectLogout` `WorkshopObjectPut` `WorkshopPersist` `WorkshopRouteRegister` `WorkshopSolutionArchive` `WorkshopSolutionCompile` `WorkshopVersion` |
+| `Context_Base` | 8 | `ContextApply` `ContextAssign` `ContextAssignUnset` `ContextEnsure` `ContextInherit` `ContextLogout` `ContextNew` `ContextSelect` |
+| `Constant_Base` | 6 | `ConstantLogin8Bit` `ConstantLoginBool` `ConstantLoginEmpty` `ConstantLoginString` `ConstantLoginSuperIndex` `ConstantLoginUInt` |
+| `ImGuiWidget_Base` | 3 | `ImGuiWidgetVersion` `WidgetDecodeCmd` `WidgetEncodeCmd` |
+| `ImGuiTheme_Base` | 3 | `ImGuiThemeVersion` `ThemeBuildPreset` `ThemeLookupColor` |
+
+**注**：`Bootstrap_Base` 导出表按源码写法未能自动提取（其 Map 通过 `SvcPMapTable` 等表登记），
+写 Bootstrap 类方案时以 `Service_Base/h.cpp/ServiceEngine.cpp` 的 `SvcPMapTable` 为准。
