@@ -289,26 +289,70 @@ namespace Q_A {
 
 			Element EntrySI;
 			MakeSI(EntryUInt, EntrySI);
+			// 已登记则**原地替换**，而不是直接跳过。
+			// 原来这里 return true 不更新，导致「改了依赖或 DLL 路径后重新生成」
+			// 永远不生效 —— 旧记录被原样保留，表现为「已注册」但内容是旧的。
+			// 本轮实证：Monitor 的依赖从 4 改 3 后重生成，记录毫发未变。
+			unsigned int ReplaceOff = UINT_MAX;	// 旧记录起始（指向 SL 字段）
+			unsigned int ReplaceLen = 0;		// 旧记录总长（SL + si + RL + rec）
 			{
 				unsigned int Off = sizeof(unsigned int) * 4;
 				for (unsigned int I = 0; I < Count; I++) {
 					if (Off + sizeof(unsigned int) > Size) break;
+					unsigned int RecStart = Off;
 					unsigned int SL = *(unsigned int*)(Base + Off);
 					Off += sizeof(unsigned int);
 					if (Off + SL > Size) break;
-					if (SL == EntrySI.Size &&
-						memcmp(Base + Off, EntrySI.KeySpace, SL) == 0) {
-						ReleaseElementFunction(EmptyElement, EntrySI);
-						ZeroElementFunction(EmptyElement, Mat);
-						ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
-						Why = "already registered";
-						return true;
-					}
+					bool Hit = (SL == EntrySI.Size &&
+						memcmp(Base + Off, EntrySI.KeySpace, SL) == 0);
 					Off += SL;
 					if (Off + sizeof(unsigned int) > Size) break;
 					unsigned int RL = *(unsigned int*)(Base + Off);
 					Off += sizeof(unsigned int) + RL;
+					if (Hit) {
+						ReplaceOff = RecStart;
+						ReplaceLen = Off - RecStart;
+						break;
+					}
 				}
+			}
+
+			if (ReplaceOff != UINT_MAX) {
+				// 重建：前段 + 新记录 + 后段，计数不变。
+				std::string NewRec;
+				NewRec.append((const char*)&EntrySI.Size, sizeof(unsigned int));
+				NewRec.append(EntrySI.KeySpace, EntrySI.Size);
+				unsigned int RecLen = (unsigned int)Record.size();
+				NewRec.append((const char*)&RecLen, sizeof(unsigned int));
+				NewRec.append(Record);
+
+				unsigned int NewSize = Size - ReplaceLen + (unsigned int)NewRec.size();
+				Element NU2;
+				NewUIntElementFunction(EmptyElement, NU2);
+				GetUIntElement(NU2) = NewSize;
+				Element NewMat2;
+				ResizeElementFunction(NU2, NewMat2);
+				ReleaseElementFunction(EmptyElement, NU2);
+
+				memcpy_s(NewMat2.KeySpace, NewSize, Base, ReplaceOff);
+				memcpy_s(NewMat2.KeySpace + ReplaceOff, NewSize - ReplaceOff,
+					NewRec.data(), NewRec.size());
+				unsigned int TailOff = ReplaceOff + ReplaceLen;
+				memcpy_s(NewMat2.KeySpace + ReplaceOff + NewRec.size(),
+					NewSize - ReplaceOff - (unsigned int)NewRec.size(),
+					Base + TailOff, Size - TailOff);
+				// 计数不变，但需重写顶部标志位（Count | 0x80000000）
+				*(unsigned int*)NewMat2.KeySpace = Count | 0x80000000u;
+
+				ReleaseElementFunction(EmptyElement, EntrySI);
+				ZeroElementFunction(EmptyElement, Mat);
+				ObjectPutSlot(Obj, IntentionalitySuperIndex::ISIOffset +
+					IntentionalitySuperIndex::CannedData, NewMat2);
+				bool Replaced = WriteObjectFile(DictPath, Obj);
+				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
+				if (!Replaced) { Why = "rewrite 65558 failed"; return false; }
+				Why = "replaced";
+				return true;
 			}
 
 			unsigned int Add = sizeof(unsigned int) * 2 + EntrySI.Size + (unsigned int)Record.size();
