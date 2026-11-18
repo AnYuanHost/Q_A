@@ -2183,3 +2183,43 @@ python -c "p='file.cpp'; b=open(p,'rb').read(); open(p,'wb').write(b.replace(b'\
 
 来源多是脚本追加内容时混入了 `\0`。**改完必须重编**——MSVC 对 NUL 后
 的内容会当作文件结束，可能静默丢掉尾部代码。
+
+### 3.45 给 ImGui 补控件：两个编译期坑（期七十六·十三）
+
+**坑 1：`ImGuiWindowFlags_AlwaysUseWindowPadding` 在 ImGui 1.93 已迁移**
+
+`BeginChild` 的第三参从 `bool` 变成 `ImGuiChildFlags`，
+`AlwaysUseWindowPadding` 也搬到了 `ImGuiChildFlags_Borders`。用旧名会报
+`C2065: 未声明的标识符`。
+
+```cpp
+// 错（1.93 起）
+ImGui::BeginChild("##s", ImVec2(W,H), (Flags&2)!=0, F);
+// 对
+ImGuiChildFlags CF = 0;
+if (Flags & 2) CF |= ImGuiChildFlags_Borders;
+ImGui::BeginChild("##s", ImVec2(W,H), CF, F);
+```
+
+**坑 2：把代码片段的 BOM 一起插进文件中部**
+
+用 Python 脚本插入片段时，若片段文件本身带 UTF-8 BOM，插入后文件中部
+会出现一个 BOM，MSVC 报：
+
+```
+error C2014: 预处理器命令必须作为第一个非空白空间启动
+```
+
+**一个文件只应有一个 BOM，且只能在文件头**。检测与清理：
+
+```python
+b = open(p,'rb').read(); BOM = b'\xef\xbb\xbf'
+first = b.find(BOM)
+rest = b[first+len(BOM):].replace(BOM, b'')
+open(p,'wb').write(BOM + rest)
+```
+
+**附带一条**：`Splitter` 在 ImGui 里没有内置控件。本项目的做法是
+`InvisibleButton` + `IsItemActive` + `MouseDelta` 自绘，并**必须画出
+可见细线**（`GetWindowDrawList()->AddRectFilled`），否则用户看不见
+分割条在哪里。
