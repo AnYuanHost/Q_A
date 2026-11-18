@@ -2845,3 +2845,82 @@ solutions:  ws.sol.list   277 行 · drawn=330 · 5 帧一致
 **上下文=2 返回空是正常的**：内核语境没有归档方案，页面会自动跳到
 context=3（Bootstrap 段）。不要把它当缺陷——但要保证界面明确说明
 「用的是哪个语境」，否则用户会以为看到的是自己选的那个库的方案。
+
+### 3.61 ImGui 并排布局：`SameLine` 必须发在 `EndChild` 之后（期七十六·二十）
+
+**症状**：明明是「侧栏 + 主内容」的并排结构，实际渲染成**上下两块**——
+主内容掉到侧栏下面。用户报的是「后续界面显示在下面而不是右侧」。
+
+**错误写法**（我最初就写错了这个）：
+
+```cpp
+BeginChild("side", ...);
+if (same) SameLine();      // ← 错：此刻仍在子区内
+  ...侧栏内容...
+EndChild();
+```
+
+`SameLine` 作用于**当前光标所在容器**。发在 `BeginChild` 之后时，
+它改的是子区内部光标，对「下一个兄弟节点」毫无影响——
+所以侧栏结束后仍是换行，主内容落到下一行。
+
+**正确写法**：
+
+```cpp
+BeginChild("side", ...);
+  ...侧栏内容...
+EndChild();
+if (same) SameLine();      // ← 发给父容器：下一个兄弟回到同一行
+```
+
+**这类 bug 的共同特征**：「容器开闭与兄弟排列」的调用顺序错位，
+渲染完全不报错，只是布局不对。凡是「并排失效」先查 `SameLine`
+是否发在了 `EndChild` 之后、`EndTable` 之后、`EndGroup` 之后。
+
+### 3.62 侧栏上下文区：导航固定 + 列表可滚（期七十六·二十）
+
+**需求形态**：侧栏上半是固定页面导航（5 项），下半随当前页变化
+（知识库页 → 库列表；解决方案页 → 方案条目），且列表要能滚动。
+
+**错误做法**：把列表直接铺进侧栏（`AppendChildNode(Side, It)`）。
+后果是侧栏整体随列表变长——61 个库 + 275 个方案时，页面导航被顶出视野，
+用户找不到切页入口。
+
+**正确做法**：列表放进一个**固定高度的嵌套 `ScrollRegion`**：
+
+```cpp
+Element Box = ScrollRegion("side.ctx", w=230, h=380);
+  ...列表项都挂到 Box...
+AppendChildNode(Side, Box);        // Box 挂到侧栏
+```
+
+三者分工明确：页面导航固定、Box 自己滚、侧栏不撑长。
+
+**高度必须给确定值**（`h=380` 而不是 `0`）：`h=0` 是「占满剩余高度」，
+嵌套子区第二帧会算出 0，内容被裁（见 §3.53）。
+
+**每加一个需要数据的构造函数，就要把 `ExchangeDir` 一路传下去**：
+本轮 `BuildSidebar` 要调 `ws.sol.list` 取方案列表，于是
+`BuildSidebar` / `BeginPage` / `BuildDashboard` / `BuildStubPage`
+四个函数签名都要加这个参数。签名改完必须 `grep` 所有调用点补齐——
+本轮漏了 `BuildStubPage` 一处，编译报
+`C2065: ExchangeDir 未声明的标识符`。
+
+### 3.63 诊断手法：环境变量从 bash 传到 Windows exe 不可靠（期七十六·二十）
+
+想给 GUI 加一个 `QA_DUMP_RECT=1` 调试开关时，`GetEnvironmentVariableA`
+在 exe 内取不到值。同一个坑本轮遇到两次（前一次是 `QA_DBG_BTN`），
+而 `QA_MEMPROBE` / `QA_MEMGUARD` 在 daemon 里是正常的。
+
+**不可靠的原因**：bash 的前缀赋值（`VAR=1 ./prog.exe`）经
+msys/cygwin 转换层传给孩子进程时可能丢失，尤其是 `start //b` 之类
+二次启动的场景。
+
+**建议**：给 GUI 的临时诊断开关一律用**命令行参数**
+（`--dump-rect`），或直接「headless 下无条件打印」，不要依赖环境变量。
+
+**另附一条**：`ImGui::GetItemRectMin/Max` 在 `EndChild()` 之后
+**拿不到子窗口的矩形**（ImGui 不把子窗口登记为 item，上一个 item
+仍是子区内最后绘制的那个）。想测量子区位置必须改用
+`ImGui::GetCursorScreenPos` 在 `BeginChild` **之前**取值。
+本轮我按「EndChild 后采集」写，转储全空，白折腾一轮。
