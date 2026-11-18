@@ -992,6 +992,35 @@ namespace Q_A {
 	// 都不会自动给，必须逐个暴露。缺一个就只能「所有字一样大」，
 	// 界面的信息层次就没了——那正是浏览器界面与调试面板的区别。
 
+	// ImGuiInputMultiline：Domain = {句柄, 标签, 初始内容, 容量 UInt, 宽 UInt, 高 UInt}
+	// Range = 当前全文（每次调用都回传，不做 EnterReturnsTrue——
+	// 多行编辑里回车是换行，不是提交）。
+	// 工作区脚本编辑器需要它：单行 InputText 放不下 .lan 脚本。
+	bool ImGuiInputMultilineFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { MakeStream("", Range); return false; }
+		std::string Label = DomainString(Domain, 1);
+		std::string Init = DomainString(Domain, 2);
+		unsigned int Cap = DomainUInt(Domain, 3, 8192);
+		if (Cap < 64) Cap = 64;
+		if (Cap > 1u << 20) Cap = 1u << 20;	// 1MB 上限，防误传天文数字
+		float W = (float)DomainUInt(Domain, 4, 0);
+		float H = (float)DomainUInt(Domain, 5, 0);
+		if (W <= 0.0f) W = 800.0f;
+		if (H <= 0.0f) H = 360.0f;
+
+		std::vector<char> Buf(Cap + 1, 0);
+		size_t Copy = Init.size() < Cap ? Init.size() : Cap;
+		if (Copy) memcpy_s(Buf.data(), Cap, Init.data(), Copy);
+		// 不设 ImGuiInputTextFlags_CallbackResize：缓冲是定长的，
+		// 超长会被截断而不是崩溃（截断可见，崩溃不可见）。
+		ImGui::InputTextMultiline(Label.c_str(), Buf.data(), Cap + 1,
+			ImVec2(W, H), ImGuiInputTextFlags_AllowTabInput);
+		MakeStream(Buf.data(), Range);
+		return true;
+	}
+
 	// ImGuiTextColored：Domain = {句柄, 文本, ARGB UInt}；Range = Bool
 	// 为什么单独做原语而不是暴露 PushStyleColor/PopStyleColor：
 	// 那两个必须严格配对，脚本少写一条 Pop 就会把后续所有文字染成同色，
@@ -1327,6 +1356,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectMouseFunction);
 	__declspec(dllexport) Q_A::Map ImGuiItemRect(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiItemRectFunction);
+	__declspec(dllexport) Q_A::Map ImGuiInputTextMultiline(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiInputMultilineFunction);
 	__declspec(dllexport) Q_A::Map ImGuiTextColored(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTextColoredFunction);
 	__declspec(dllexport) Q_A::Map ImGuiTextSized(

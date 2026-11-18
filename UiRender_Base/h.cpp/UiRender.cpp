@@ -91,6 +91,8 @@ namespace Q_A {
 		constexpr unsigned int Selectable = 28;
 		constexpr unsigned int Dummy = 29;
 		constexpr unsigned int SeparatorText = 30;
+		// 31：多行文本编辑（工作区脚本编辑器）
+		constexpr unsigned int InputMultiline = 31;
 
 	}
 
@@ -144,6 +146,7 @@ namespace Q_A {
 			case 28: return "Selectable";
 			case 29: return "Dummy";
 			case 30: return "SeparatorText";
+			case 31: return "InputMultiline";
 
 			default: return nullptr;
 
@@ -716,6 +719,45 @@ namespace Q_A {
 			return Alive;
 		}
 
+		// InputMultiline：{handle, 标签, 初始内容, 容量, 宽, 高}
+		bool CallInputMultiline(unsigned int Handle, const std::string& Init,
+			unsigned int Cap, double W, double H)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 6;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = Handle;
+				GetEleOrder(D, 0) &= X;
+			}
+			PutStr("##ws_editor", GetEleOrder(D, 1));
+			PutStr(Init, GetEleOrder(D, 2));
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = Cap;
+				GetEleOrder(D, 3) &= X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = (unsigned int)W;
+				GetEleOrder(D, 4) &= X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = (unsigned int)H;
+				GetEleOrder(D, 5) &= X;
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiInputTextMultiline", D, R);
+			bool Alive = Ok && R.KeySpace != nullptr;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
 		// Table：{handle, 表名, 列数, flags}
 		bool CallTable(unsigned int Handle, const std::string& Id, unsigned int Cols)
 		{
@@ -1142,6 +1184,24 @@ namespace Q_A {
 				Ok = Call2("ImGuiSeparatorText", Handle, Title);
 
 				break;
+			case UiKindLocal::InputMultiline: {
+				// 多行编辑：w/h 取自属性，内容取自 Title（初始化文本）。
+				// 编辑结果回传后由调用方决定怎么存——渲染库不碰业务存储。
+				unsigned int Cap = 8192;
+				{
+					std::string S = Attr(N, "cap");
+					if (!S.empty()) Cap = (unsigned int)atoi(S.c_str());
+				}
+				double W = 800.0, H = 360.0;
+				{
+					std::string S = Attr(N, "w");
+					if (!S.empty()) W = atof(S.c_str());
+					S = Attr(N, "h");
+					if (!S.empty()) H = atof(S.c_str());
+				}
+				Ok = CallInputMultiline(Handle, Title, Cap, W, H);
+				break;
+			}
 
 			case UiKindLocal::Splitter: {
 				unsigned int Axis = 0;

@@ -6070,6 +6070,51 @@ namespace {
 
 
 
+		// ---------- 左：已加载知识库列表 ----------
+		// 对齐前端 .kb-layout 的 kb-side。same=1 让它与右侧内容并排，
+		// 否则会掉到下一行变成「上下两段」。
+		{
+			Element SideBox;
+			MakeContainer(SideBox, K::ScrollRegion, "kb.side", "");
+			AddNodeAttr(SideBox, "w", "220");
+			AddNodeAttr(SideBox, "h", "520");
+			AddNodeAttr(SideBox, "same", "1");
+
+			Element SideHead;
+			MakeContainer(SideHead, K::Text, "kb.side.head", "已加载知识库");
+			AddNodeAttr(SideHead, "accent", "1");
+			AppendChildNode(SideBox, SideHead);
+
+			Element SideSep;
+			MakeContainer(SideSep, K::Separator, "kb.side.sep", "");
+			AppendChildNode(SideBox, SideSep);
+
+			// 把库全列出来：只显示当前库会让「怎么切到别的库」无从下手。
+			// 上限 80，超出时明确写还剩多少，不静默少画。
+			unsigned int Shown = 0;
+			for (const auto& KV : St.KbIndex) {
+				if (Shown >= 80) break;
+				char Cmd[64];
+				snprintf(Cmd, 64, "kb.sel:%u", KV.second);
+				Element It;
+				MakeContainer(It, K::Selectable,
+					std::string("kb.item.") + std::to_string(KV.second),
+					KV.first + "  (" + std::to_string(KV.second) + ")");
+				AddNodeAttr(It, "cmd", Cmd);
+				AddNodeAttr(It, "active", (KV.second == St.KbCtx) ? "1" : "0");
+				AppendChildNode(SideBox, It);
+				Shown++;
+			}
+			if (St.KbIndex.size() > Shown) {
+				Element Tr;
+				MakeContainer(Tr, K::Text, "kb.side.trunc",
+					"…还有 " + std::to_string(St.KbIndex.size() - Shown) + " 个未显示");
+				AppendChildNode(SideBox, Tr);
+			}
+			AppendChildNode(Main(), SideBox);
+		}
+
+
 		// 标题行：库名 + 视图切换（表格/图谱）
 
 		{
