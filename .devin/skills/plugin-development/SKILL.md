@@ -3936,3 +3936,65 @@ ImGui::GetScrollY(); ImGui::GetScrollMaxY(); ImGui::GetWindowHeight();
 **诊断技巧**：本机 curl 被公司代理拦截（响应头有 `via: 1.1 google`，
 内容是 `response 404 (backend NotFound)`），会误判成「服务没起」。
 必须加 `curl --noproxy '*'` 直连 127.0.0.1。
+
+### 3.87 问答流图校验法 + 同步缓存不能复用同步 ttlCache（期七十六·四十一）
+
+**深入校验 /solutions/graphs 的可靠手法是「用同一解析器重跑再对比」**，
+不是数总数对不对。总数对得上但个别方案错了，肉眼永远发现不了。
+
+```bash
+# 用服务端同一个解析器重算，逐份对比节点数/边数
+node -e "
+const lf=require('./server/lan-flow.js');
+// 遍历全部 .lan，与 API 返回的 it.g.nodes/edges 长度逐一比对
+"
+```
+实测 94 份 `.lan` **0 处不一致**，才能说解析正确。
+
+**校验清单（都能量化）**：
+
+| 项 | 期望 | 实测 |
+| --- | --- | --- |
+| 各 .lan 节点/边数 vs API | 全等 | 0 不一致 |
+| 节点状态词 | ∈ {Pending, Untractable, Tractable, TraUntractable} | 0 非法 |
+| 跨方案边 `check.ok` | 全 true | 9/9 |
+| 逆序边（同图内 layer 不递增） | 0 | 0 |
+| 重复边 / 自环 | 0 | 0 |
+| 同图多节点却无连边（真孤岛） | 0 | 0 |
+| 渲染 `_buildScene` 布局 | 全部有 row | 94/94 |
+
+**「孤岛」要先分组再判**：65 个看似孤立的节点全在 `graph=0`（图1 前置图），
+而图1 本来就只有 1 个匹配触发节点、结构上没有内部边。
+按「同一图内节点数 > 1 却无边」重算，真孤岛是 **0**。
+
+**语义链可追溯性检查**（比数量校验更能发现误连）：
+```
+CalcIntAdd.lan 的 CalcPostKeyedTask( ResultFormKeyS )
+  → CalcIntAdd.pi 把 ResultFormKeyS 绑定为 String CalcResultForm
+  → CalcResultForm.lan 图1 的触发节点名就是 CalcResultForm  ✓
+```
+
+**性能坑：同步 `ttlCache` 不能包 async producer**。
+`ttlCache` 把 `producer()` 的返回值直接存进缓存——对 async 函数存的是
+**Promise**，后果是：① 失败也被缓存住（重试也拿到 rejected promise）；
+② 并发时无法共享在飞请求，会重复计算。
+
+```js
+async function asyncTtlCache(key, producer) {
+  if (CACHE_OFF) return producer();
+  const hit = _asyncCache.get(key);
+  if (hit && now - hit.at < TTL) return hit.value;
+  const fly = _asyncInflight.get(key);
+  if (fly) return fly;                       // 复用在飞请求
+  const p = (async () => {
+    try { const v = await producer(); _asyncCache.set(key, {at:Date.now(), value:v}); return v; }
+    finally { _asyncInflight.delete(key); }   // 失败不写缓存
+  })();
+  _asyncInflight.set(key, p);
+  return p;
+}
+```
+
+实测 `/solutions/graphs`（解析 94 份 .lan + 子图同构校验）：
+**29.1s 冷 → 329ms → 106ms**（约 100~270 倍）。不缓存时前端每次
+打开「全部方案视图」都要重算，用户看到的就是「点了没反应」。
