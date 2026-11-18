@@ -146,6 +146,13 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+14. **归档扩尾必须传 `*G_KbEnvP`**，不是 `*KbDomainP` —— 后者缺
+    `Environment::CoreKRSDictionaries` 槽，`CoreKRSEntryContextSI` 会
+    AV `0xC0000005`、被 SEH 吞成 false，扩尾静默失效
+15. **`SvcWsFolderToEntry` 按 basename 反查不可靠**（新老库都返回 0），
+    `EntryForArchive` 要按 `context` 反查 `kb.list` 的 `id` 兜底
+16. **ISID 扩尾 ≠ SubEES 页已扩**：两者是不同结构。只扩 ISID 时
+    `kbase.objects` 仍枚举不到新对象（`SEES_SI_End` 才是枚举上界）
 11. **`.pi` 只有 `String` 与 `SuperIndex` 两种类型**（实测 `Order`/`UInt` 会导致 `stage_pi` 编译失败）
 12. **`ws.sol.compile/archive` 的 `lan`/`pi` 参数是文件路径**，不是脚本内容
 13. **`.lan` 每个节点严格 4 行**（label/domain/range/state）；漏写 state 会被解析器吞并成同一节点的字段，且 `problems` 仍为空
@@ -218,6 +225,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 | 2026-11-19 | `Monitor_Base` | **P0-2 第四步：验证「换库」这条路也不通**。按上一行的选项 B 归档到 ctx=5 `Service_KRS`（已有归档槽的老库），同样 `archive_unreachable`。日志：`[ISE] entry=0 end=524559 folder=..\..\KRS\Service_KRS` → `[ARC] unreachable ctx=5 arch=524437 pairs=0 (isid not extended in this instance)`。注意 `entry=0`：`SvcWsFolderToEntry` 按文件夹 basename 反查失败 | 结论修正：**不是「新库没槽位」，而是归档通道当前整体不可用**（两库都 `pairs=0`）。`pairs=0` 表示归档对象读不回任何质性序偶——要么归档写入不完整，要么读回路径坏 | **下一步：专门修归档通道**（这是独立于本迁移任务的技术债）。排查点：① `WorkshopSolutionArchive` 是否真的把 pairs 写进档案槽；② `ServiceKBaseObjectFunction` 读该 `arch` SI 为何得 0 pairs；③ `[ARC]` 日志里 `
 ` 是字面量（说明该 fprintf 的转义写成了 `\n`），顺手修正以便读日志 |
+
+
+| 2026-11-19 | 归档通道 | **修复归档通道：三处已修，一处待修**。① 日志转义 `\\n`→`\n`（输出真换行）② `EntryForArchive` 增加按 context 反查 `kb.list.id` 的回退（`SvcWsFolderToEntry` 按 basename 在新老库都得 0，而 `entry==0` 会让扩尾整段跳过），修后日志 `entry=66194` 正确 ③ **扩尾传错域**：`CoreKRSObjectOpServiceFunction` 需要 `*G_KbEnvP`（内部读 `Domain[Environment::CoreKRSDictionaries]`），原先传 `*KbDomainP` 导致 AV `0xC0000005` 被 SEH 吞掉 → 返回 false → 扩尾失效。改后 `[ISE] top=3866687 end=3866746 ok` → `extend ok=1` | 扩尾**已成功**：`[ISE] extend entry=66194 end=3866746 ok=1`；归档对象文件正常落盘（`3866746.txt` 73 字节含 `MonitorRound`）。但仍 `archive_unreachable` | **最后一环**：`kbase.objects{context:60}` 只列出 **18 个对象、maxSI=3866646**，归档对象 3866746 **不在列表** → `SubEES` 页的 `SEES_SI_End`（对象总数）未随 ISID 扩尾同步。待修点：`ESM_Manage/h.cpp/SubEES_SuperIndex.cpp` 里设 `SEES_SI_End = AimAddress` 的路径（`NextAddressSuperIndexSubEES` / `RetainSuperIndexSubEES`）需在归档后被调用，或在 `CoreKRSExtendContextObjectEnd` 之后补一次 SubEES 页 End 扩展。**注意**：`merged.txt` 只有 1 条记录（该库是单文件存储），不走 merged 同步路径 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
