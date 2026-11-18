@@ -3897,3 +3897,42 @@ ImGui::GetScrollY(); ImGui::GetScrollMaxY(); ImGui::GetWindowHeight();
 `grep` 确认计数为 0。其中删除时两次切坏了函数结构（多删了收尾括号），
 最后靠 `git checkout -- <file>` 整体恢复、再改用 `edit` 精确替换才干净
 ——**删代码块时用 edit 定位首尾，不要用 find/slice 猜边界**。
+
+### 3.86 前后端清单不一致：两端都要查，别只信一端（期七十六·四十）
+
+**症状**：审阅前端同步状态时发现前端 102 份方案、GUI 90 份。
+
+**两边都错**，各差在不同的维度：
+
+| | 扫描范围 | 递归 | 结果 |
+| --- | --- | --- | --- |
+| 前端 | **整个 KRS** | 是 | 102（混入 12 份 ImGui 控件示例） |
+| GUI | `KRS/Data/KRS_Solution` | **否** | 90（漏掉 `cases/` 的 4 份） |
+| 正确 | `KRS/Data/KRS_Solution` | 是 | **94** |
+
+**前端的错**：`listSolutions` 递归扫全 KRS，把
+`KRS/ImGui_KRS/examples/*.lan|*.pi` 也算成方案。
+判定依据应当是「**是否归档为解决方案**」，不是「是否存在 .lan/.pi 文件」。
+修法：限定扫描根为 `KRS/Data/KRS_Solution`，并让**读取源码的路径
+跟着 scanRoot 走**（只改扫描不改读路径会读不到源码）。
+
+**GUI 的错**：`ScanSolutions` 只扫一层（`Dir\*.lan` + `Dir\*.pi`），
+而 `KRS_Solution` 下还有 `cases/` 子目录放 4 份 MathCase 方案。
+修法：递归收集（深度上限 6），归并键用「**子目录/stem**」而不是裸 stem
+——否则不同子目录的同名方案会被误合并成一份。
+
+**教训：发现两端不一致时，不要假设「前端一定对」或「GUI 一定对」。**
+本例如果只改 GUI 去追 102，就会把示例文件也当成方案；
+如果只改前端去追 90，就会丢掉 4 份真方案。正确做法是
+**回到「什么才算一份方案」的定义**，两端各自校对自己的判据。
+
+**同步状态核对清单**（本次实测结果）：
+- `GET /api/v1/kbases`：61 个库、全部 `mounted`、`source=kernel`、无 stale
+- `GET /api/v1/kbases/2`：124 条目 / 80 refs / 46 个有引用
+  —— 与 GUI 的 `kbase.objects{context:2}` 完全一致
+- detail 里还带全库名表（3678 条），跨库 ghost 补名一次全拿、零追加请求
+- `GET /api/v1/solutions`：修正后 94 份，与 GUI 一致
+
+**诊断技巧**：本机 curl 被公司代理拦截（响应头有 `via: 1.1 google`，
+内容是 `response 404 (backend NotFound)`），会误判成「服务没起」。
+必须加 `curl --noproxy '*'` 直连 127.0.0.1。
