@@ -23,6 +23,7 @@ namespace Q_A {
 #include"KRS_Lib/h.cpp/All_KRS_Lib.h"
 
 #include "Monitor_Shared/h.cpp/MonitorProvider.h"
+#include "Monitor_Base/h.cpp/MonitorIntentionalitySuperIndex.h"
 #include<Windows.h>
 #include<DbgHelp.h>
 #pragma comment(lib, "dbghelp.lib")
@@ -2910,6 +2911,192 @@ extern void SvcSandboxAllotBusyClear();
 	static const unsigned int gMonKeyCount =
 		(unsigned int)(sizeof(gMonKeys) / sizeof(gMonKeys[0]));
 
+// ===== 按目标采集（v2）：监控任意智能体的入口 =====
+	// 与 MonProviderQuery 的关系：那个只看宿主自身，这个按 Scope 决定去
+	// 哪张表取值。子机/子智能体的实例枚举与取值都经 KRS 原语
+	// （SubZpdList / SubZpdMetric / SubAgentList），不自建第二套表 ——
+	// 否则监控看到的实例集合会与真实表漂移。
+
+	unsigned int MonQuerySubZpd(unsigned int Id, const char* Key, double* Out)
+	{
+		Element D, R;
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 2;
+		UIntNewElementOrderFunction(U, D);
+		ReleaseElementFunction(EmptyElement, U);
+		MakeUIntE(Id, GetEleOrder(D, 0));
+		MakeBytesE(Key, (unsigned int)strlen(Key) + 1, GetEleOrder(D, 1));
+		ZeroElementFunction(EmptyElement, R);
+		bool Ok = SvcUMSCall("SubZpdMetric", D, R);
+		unsigned int Code = 2;
+		double V = 0.0;
+		if (Ok && R.KeySpace != nullptr && GetEleOrderSize(R) >= 2) {
+			Element& CE = GetEleOrder(R, 0);
+			if (CE.KeySpace != nullptr && CE.Size >= sizeof(unsigned int))
+				Code = GetUIntElement(CE);
+			Element& VE = GetEleOrder(R, 1);
+			if (VE.KeySpace != nullptr && VE.Size >= sizeof(double))
+				memcpy_s(&V, sizeof(double), VE.KeySpace, sizeof(double));
+		}
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+		ReleaseElementFunction(EmptyElement, D);
+		if (Code == 1) { *Out = V; return Q_A::Monitor::QueryOk; }
+		if (Code == 0) return Q_A::Monitor::QueryUnknown;
+		return Q_A::Monitor::QueryUnavailable;
+	}
+
+	unsigned int MonQuerySubAgent(unsigned int Id, const char* Key, double* Out)
+	{
+		// 子智能体的指标走 SubAgentList（它一次返回全部字段），
+		// 不自建单条查询原语 —— 少一个原语就少一处漂移面。
+		static const char* IdxKeys[] = {
+			"agent.state", "agent.queued", "agent.done"	// 对应 SAL_State/Queued/Done
+		};
+		int Want = -1;
+		for (int I = 0; I < 3; I++) {
+			if (strcmp(Key, IdxKeys[I]) == 0) { Want = I + 2; break; }
+		}
+		if (strcmp(Key, "agent.capability") == 0) Want = 5;
+		if (Want < 0) return Q_A::Monitor::QueryUnknown;
+
+		Element D, R;
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 0;
+		UIntNewElementOrderFunction(U, D);	// Domain = {} （List 忽略 Domain）
+		ReleaseElementFunction(EmptyElement, U);
+		ZeroElementFunction(EmptyElement, R);
+		bool Ok = SvcUMSCall("SubAgentList", D, R);
+		unsigned int Hit = 0;
+		double V = 0.0;
+		if (Ok && R.KeySpace != nullptr) {
+			unsigned int N = GetEleOrderSize(R);
+			for (unsigned int I = 0; I < N; I++) {
+				Element& It = GetEleOrder(R, I);
+				Element& Ae = GetEleOrder(It, 0);	// SAL_AgentId
+				unsigned int Aid = (Ae.KeySpace != nullptr &&
+					Ae.Size >= sizeof(unsigned int)) ? GetUIntElement(Ae) : 0;
+				if (Aid != Id) continue;
+				Element& VE = GetEleOrder(It, (unsigned int)Want);
+				if (VE.KeySpace != nullptr && VE.Size >= sizeof(unsigned int))
+					V = (double)GetUIntElement(VE);
+				Hit = 1;
+				break;
+			}
+		}
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		ReleaseElementFunction(EmptyElement, D);
+		if (Hit == 0) return Q_A::Monitor::QueryUnavailable;
+		*Out = V;
+		return Q_A::Monitor::QueryOk;
+	}
+
+	unsigned int MonQueryAnySubZpd(const char* Key, double* Out)
+	{
+		// 全部子机聚合：返回**最大值**（监控关心最坏的那个）
+		Element D, R;
+		ZeroElementFunction(EmptyElement, D);
+		ZeroElementFunction(EmptyElement, R);
+		bool Ok = SvcUMSCall("SubZpdList", D, R);
+		unsigned int N = 0;
+		double Best = 0.0;
+		bool Got = false;
+		if (Ok && R.KeySpace != nullptr) {
+			N = GetEleOrderSize(R);
+			for (unsigned int I = 0; I < N; I++) {
+				Element& It = GetEleOrder(R, I);
+				Element& HE = GetEleOrder(It, 0);
+				unsigned int H = (HE.KeySpace != nullptr &&
+					HE.Size >= sizeof(unsigned int)) ? GetUIntElement(HE) : 0;
+				if (H == 0) continue;
+				double V = 0.0;
+				if (MonQuerySubZpd(H, Key, &V) == Q_A::Monitor::QueryOk) {
+					if (!Got || V > Best) { Best = V; Got = true; }
+				}
+			}
+		}
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		ReleaseElementFunction(EmptyElement, D);
+		if (!Got) return Q_A::Monitor::QueryUnavailable;
+		*Out = Best;
+		return Q_A::Monitor::QueryOk;
+	}
+
+	// 前向声明：QueryScope 需回溯到 MonProviderQuery（Host 目标）。
+	unsigned int MonProviderQuery(const char* Key, double* Out);
+
+	unsigned int MonProviderQueryScope(const Q_A::Monitor::MonitorScope* Scope,
+		const char* Key, double* Out)
+	{
+		if (Key == nullptr || Out == nullptr) return Q_A::Monitor::QueryUnknown;
+		if (Scope == nullptr || Scope->Kind == Q_A::Monitor::ScopeKind::Host) {
+			return MonProviderQuery(Key, Out);
+		}
+		switch (Scope->Kind) {
+		case Q_A::Monitor::ScopeKind::SubZpd:
+			return MonQuerySubZpd(Scope->Id, Key, Out);
+		case Q_A::Monitor::ScopeKind::SubAgent:
+			return MonQuerySubAgent(Scope->Id, Key, Out);
+		case Q_A::Monitor::ScopeKind::AnySubZpd:
+			return MonQueryAnySubZpd(Key, Out);
+		default:
+			return Q_A::Monitor::QueryUnknown;
+		}
+	}
+
+	bool MonProviderEnumTargets(unsigned int Kind, unsigned int Index,
+		unsigned int* OutId, const char** OutLabel)
+	{
+		if (OutId == nullptr) return false;
+		if (Kind == Q_A::Monitor::ScopeKind::SubZpd ||
+			Kind == Q_A::Monitor::ScopeKind::AnySubZpd) {
+			Element D, R;
+			ZeroElementFunction(EmptyElement, D);
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = SvcUMSCall("SubZpdList", D, R);
+			bool Found = false;
+			if (Ok && R.KeySpace != nullptr && Index < GetEleOrderSize(R)) {
+				Element& It = GetEleOrder(R, Index);
+				Element& HE = GetEleOrder(It, 0);
+				if (HE.KeySpace != nullptr && HE.Size >= sizeof(unsigned int)) {
+					*OutId = GetUIntElement(HE);
+					if (OutLabel != nullptr) *OutLabel = "subzpd";
+					Found = true;
+				}
+			}
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ReleaseElementFunction(EmptyElement, D);
+			return Found;
+		}
+		if (Kind == Q_A::Monitor::ScopeKind::SubAgent) {
+			Element D, R;
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 0;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = SvcUMSCall("SubAgentList", D, R);
+			bool Found = false;
+			if (Ok && R.KeySpace != nullptr && Index < GetEleOrderSize(R)) {
+				Element& It = GetEleOrder(R, Index);
+				Element& AE = GetEleOrder(It, 0);
+				if (AE.KeySpace != nullptr && AE.Size >= sizeof(unsigned int)) {
+					*OutId = GetUIntElement(AE);
+					if (OutLabel != nullptr) *OutLabel = "subagent";
+					Found = true;
+				}
+			}
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ReleaseElementFunction(EmptyElement, D);
+			return Found;
+		}
+		return false;
+	}
+
 	unsigned int MonProviderQuery(const char* Key, double* Out)
 	{
 		if (Key == nullptr || Out == nullptr) return Q_A::Monitor::QueryUnknown;
@@ -2968,7 +3155,9 @@ extern void SvcSandboxAllotBusyClear();
 		"daemon",
 		Q_A::Monitor::ProviderVersion,
 		&MonProviderQuery,
-		&MonProviderEnumKeys
+		&MonProviderEnumKeys,
+		&MonProviderQueryScope,		// v2：按目标采集
+		&MonProviderEnumTargets		// v2：枚举可监控实例
 	};
 
 	// 用导出函数而非常量符号：数据导入要求调用方用 __declspec(dllimport)
@@ -3151,6 +3340,36 @@ extern void SvcSandboxAllotBusyClear();
 			KbDomainP = &KbDomain;
 			G_KbEnvP = &Environment;
 			std::cout << "kernel dictionaries loaded\n";
+
+// ===== 统一挂接两个插件库的宿主表 =====
+			// SubZpdCreate 的第一个前置条件就是 HostUMSReady()，而它靠
+			// ZeroPollingAttachHost 建立。以前只有 zpd.selftest 自己先 attach，
+			// 所以别的 op 一调 Create 就得到 handle=0 —— 且没有任何错误码，
+			// 因为它是「前置条件不满足」的提前 return，不是失败。
+			// 放在字典加载完成之后、服务循环之前，只做一次。
+			try {
+				const char* AttachNames[] = { "ZeroPollingAttachHost", "SubAgentAttachHost" };
+				for (const char* AN : AttachNames) {
+					Element AD, AR, AU;
+					MakeUIntE(1, AU);
+					UIntNewElementOrderFunction(AU, AD);
+					ReleaseElementFunction(EmptyElement, AU);
+					GetEleOrder(AD, 0) |= UniversalMapSearcherElement;
+					ZeroElementFunction(EmptyElement, AR);
+					bool AOk = SvcUMSCall(AN, AD, AR);
+					bool Attached = AOk && AR.KeySpace != nullptr && AR.Size > 0 &&
+						GetBoolElement(AR);
+					fprintf(stderr, "[ATT] %s -> %d%c", AN, (int)Attached, 10);
+					fflush(stderr);
+					if (AR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, AR);
+					ZeroElementFunction(EmptyElement, GetEleOrder(AD, 0));
+					ReleaseElementFunction(EmptyElement, AD);
+				}
+			}
+			catch (...) {
+				fprintf(stderr, "[ATT] exception%c", 10);
+				fflush(stderr);
+			}
 
 			// ===== 服务专用引擎装配�?0xFF00 引�?�体�? + 部署 ServiceInspireLoop =====
 			// 成功则起引擎线程�? RecursionMain（脚�?�?�?询�?�求、按 op 过滤认�?�）�?
@@ -3811,15 +4030,88 @@ else if (Op == "mon.require") {
 					UIntNewElementOrderFunction(RU, RuleOrder);
 					ReleaseElementFunction(EmptyElement, RU);
 
+					// 先扫 select= 子句：它不是规则，而是变量筛选。
+					// 语法：select=heap.live,heap.bytes     （白名单）
+					//       select=kind:4                （只看 Flag 量纲）
+					// 两种可共存：select=heap.live,kind:4
+					std::vector<std::string> SelKeys;
+					unsigned int SelMask = 0;
+					for (const auto& C : Clauses) {
+						std::string T = C;
+						while (!T.empty() && (T.front() == ' ' || T.front() == '	')) T.erase(T.begin());
+						if (T.rfind("select=", 0) != 0) continue;
+						std::string Body = T.substr(7);
+						std::string Cur;
+						Body.push_back(',');
+						for (char Ch : Body) {
+							if (Ch == ',') {
+								if (!Cur.empty()) {
+									if (Cur.rfind("kind:", 0) == 0) {
+										unsigned int K = (unsigned int)atoi(Cur.c_str() + 5);
+										if (K < 32) SelMask |= (1u << K);
+									}
+									else SelKeys.push_back(Cur);
+									Cur.clear();
+								}
+							}
+							else if (Ch != ' ' && Ch != '	') Cur.push_back(Ch);
+						}
+					}
+					if (!SelKeys.empty() || SelMask != 0) {
+						Element Sel, SD, SR_, KU;
+						MakeUIntE(Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_OrderNumber, KU);
+						UIntNewElementOrderFunction(KU, Sel);
+						ReleaseElementFunction(EmptyElement, KU);
+						{
+							Element N;
+							MakeUIntE((unsigned int)SelKeys.size(), N);
+							UIntNewElementOrderFunction(N,
+								GetEleOrder(Sel, Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_Keys));
+							ReleaseElementFunction(EmptyElement, N);
+						}
+						for (unsigned int KI = 0; KI < SelKeys.size(); KI++) {
+							Element& Slot = GetEleOrder(
+								GetEleOrder(Sel, Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_Keys), KI);
+							MakeBytesE(SelKeys[KI].c_str(),
+								(unsigned int)SelKeys[KI].size() + 1, Slot);
+						}
+						MakeUIntE(SelMask, GetEleOrder(Sel, Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_KindMask));
+						MakeUIntE(1, KU);
+						UIntNewElementOrderFunction(KU, SD);
+						ReleaseElementFunction(EmptyElement, KU);
+						GetEleOrder(SD, 0) |= Sel;
+						ZeroElementFunction(EmptyElement, SR_);
+						SvcUMSCall("MonitorSetSelect", SD, SR_);
+						if (SR_.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, SR_);
+						ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
+						ReleaseElementFunction(EmptyElement, SD);
+						PushLog(std::string("select: keys=") +
+							std::to_string(SelKeys.size()) +
+							" kindmask=0x" + std::to_string(SelMask));
+					}
+
 					unsigned int Built = 0;
 					for (const auto& C : Clauses) {
+						// select= 已单独处理，跳过
+						{
+							std::string T = C;
+							while (!T.empty() && (T.front() == ' ' || T.front() == '	'))
+								T.erase(T.begin());
+							if (T.rfind("select=", 0) == 0) continue;
+						}
 						// 解析：键 算子 阈值 [动作] [抑制]
-						char KeyBuf[64] = { 0 };
+						// v2：键可带目标前缀 `<种类>[:<实例>]:<指标>`
+						//   host:heap.live > 500000
+						//   zpd:3:zpd.rounds < 2
+						//   agent:5:agent.queued > 10
+						//   anyzpd:zpd.lasterror > 0
+						// 不带前缀等于 host。
+						char KeyBuf[96] = { 0 };
 						char OpBuf[8] = { 0 };
 						double Th = 0.0;
 						char Opt1[16] = { 0 };
 						unsigned int Cooldown = 0;
-						int Got = sscanf_s(C.c_str(), "%63s %7s %lf %15s %u",
+						int Got = sscanf_s(C.c_str(), "%95s %7s %lf %15s %u",
 							KeyBuf, (unsigned)sizeof(KeyBuf),
 							OpBuf, (unsigned)sizeof(OpBuf),
 							&Th, Opt1, (unsigned)sizeof(Opt1), &Cooldown);
@@ -3838,6 +4130,34 @@ else if (Op == "mon.require") {
 							PushLog(std::string("skip(bad op): ") + C);
 							continue;
 						}
+						// 拆目标前缀：`kind[:id]:key`
+						unsigned int SKind = 0;	// Host
+						unsigned int SId = 0;
+						char* Metric = KeyBuf;
+						{
+							char* C1 = strchr(KeyBuf, ':');
+							if (C1 != nullptr) {
+								*C1 = 0;
+								char* C2 = strchr(C1 + 1, ':');
+								const char* KindStr = KeyBuf;
+								const char* IdStr = nullptr;
+								if (C2 != nullptr) { *C2 = 0; IdStr = C1 + 1; Metric = C2 + 1; }
+								else { Metric = C1 + 1; }
+								if (strcmp(KindStr, "host") == 0) SKind = 0;
+								else if (strcmp(KindStr, "zpd") == 0) SKind = 1;
+								else if (strcmp(KindStr, "agent") == 0) SKind = 2;
+								else if (strcmp(KindStr, "sandbox") == 0) SKind = 3;
+								else if (strcmp(KindStr, "anyzpd") == 0) SKind = 4;
+								else {
+									// 不认识的前缀：当作普通键名处理（回退）
+									*C1 = ':';
+									Metric = KeyBuf;
+									SKind = 0;
+								}
+								if (IdStr != nullptr) SId = (unsigned int)atoi(IdStr);
+							}
+						}
+
 						unsigned int Action = 1;	// 默认告警
 						if (Opt1[0] != 0) {
 							if (strcmp(Opt1, "warn") == 0) Action = 0;
@@ -3849,11 +4169,11 @@ else if (Op == "mon.require") {
 
 						Element& Slot = GetEleOrder(RuleOrder, Built);
 						Element NU;
-						MakeUIntE(6, NU);
+						MakeUIntE(8, NU);	// v2：8 槽（含目标域）
 						UIntNewElementOrderFunction(NU, Slot);
 						ReleaseElementFunction(EmptyElement, NU);
-						// Key
-						MakeBytesE(KeyBuf, (unsigned int)strlen(KeyBuf) + 1,
+						// Key（已剥掉目标前缀）
+						MakeBytesE(Metric, (unsigned int)strlen(Metric) + 1,
 							GetEleOrder(Slot, 0));
 						MakeUIntE(OpCode, GetEleOrder(Slot, 1));
 						{
@@ -3873,6 +4193,8 @@ else if (Op == "mon.require") {
 							ReleaseElementFunction(EmptyElement, TE);
 							memcpy_s(GetEleOrder(Slot, 5).KeySpace, sizeof(double), &One, sizeof(double));
 						}
+						MakeUIntE(SKind, GetEleOrder(Slot, 6));
+						MakeUIntE(SId, GetEleOrder(Slot, 7));
 						Built++;
 						PushLog(std::string("rule: ") + KeyBuf + " " + OpBuf + " " +
 							std::to_string((long long)Th) +
@@ -3921,6 +4243,268 @@ else if (Op == "mon.require") {
 						if (SR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, SR);
 						ReleaseElementFunction(EmptyElement, SD);
 					}
+				}
+
+				Element LP;
+				{
+					std::vector<Element*> LogPtrs;
+					for (auto& L : LogItems) LogPtrs.push_back(&L);
+					ArrPkg(LogPtrs, LP);
+				}
+				ObjPkg({ {"log",&LP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, LP);
+				for (auto& L : LogItems) ReleaseElementFunction(EmptyElement, L);
+			}
+else if (Op == "mon.scope") {
+				// 验收：监控范围扩到任意智能体 + 变量筛选。
+				// 流程：建一台子机 → 枚举目标 → 按目标投规则 → 验证告警带目标
+				//      → 再试变量筛选（只留指定键）→ 验证采样与判定都被收窄。
+				std::vector<Element> LogItems;
+				auto PushLog = [&](const std::string& S) {
+					Element P;
+					StrPkgN(S, P);
+					LogItems.push_back(P);
+				};
+
+				// ① 建子机（若已存在则复用第一台）
+				unsigned int Handle = 0;
+				{
+					Element D, R;
+					ZeroElementFunction(EmptyElement, D);
+					ZeroElementFunction(EmptyElement, R);
+					if (SvcUMSCall("SubZpdList", D, R) && R.KeySpace != nullptr &&
+						GetEleOrderSize(R) > 0) {
+						Element& HE = GetEleOrder(GetEleOrder(R, 0), 0);
+						if (HE.KeySpace != nullptr && HE.Size >= sizeof(unsigned int))
+							Handle = GetUIntElement(HE);
+					}
+					if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+				if (Handle == 0) {
+					Element Dom, Rng, U;
+					MakeUIntE(2, U);
+					UIntNewElementOrderFunction(U, Dom);
+					ReleaseElementFunction(EmptyElement, U);
+					GetEleOrder(Dom, 0) |= Environment;
+					MakeBytesE("mon.scope", 10, GetEleOrder(Dom, 1));
+					ZeroElementFunction(EmptyElement, Rng);
+					bool CR = SvcUMSCall("SubZpdCreate", Dom, Rng);
+					Handle = (Rng.KeySpace != nullptr &&
+						Rng.Size == sizeof(unsigned int)) ? GetUIntElement(Rng) : 0;
+					fprintf(stderr, "[MS] create CR=%d rngKS=%p rngSize=%u handle=%u%c",
+						(int)CR, (void*)Rng.KeySpace, Rng.Size, Handle, 10);
+					fflush(stderr);
+					if (Rng.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Rng);
+					ReleaseElementFunction(EmptyElement, Dom);
+					if (!CR) Handle = 0;
+				}
+				PushLog(std::string("subzpd:handle=") + std::to_string(Handle) +
+					" -> " + (Handle != 0 ? "ok" : "fail"));
+
+				// ② 枚举可监控目标（v2 EnumTargets）
+				{
+					unsigned int N = 0;
+					for (unsigned int I = 0; ; I++) {
+						unsigned int Id = 0;
+						const char* Lb = nullptr;
+						if (!MonProviderEnumTargets(
+							Q_A::Monitor::ScopeKind::SubZpd, I, &Id, &Lb)) break;
+						N++;
+					}
+					PushLog(std::string("enumtargets:subzpd n=") + std::to_string(N) +
+						" -> " + (N >= 1 ? "ok" : "fail"));
+				}
+
+				// ③ 先稺一轮让 rounds 增长，否则 zpd.rounds > 0 永不成立。
+				{
+					Element D, R;
+					Element U;
+					MakeUIntE(1, U);
+					UIntNewElementOrderFunction(U, D);
+					ReleaseElementFunction(EmptyElement, U);
+					MakeUIntE(Handle, GetEleOrder(D, 0));
+					for (int K = 0; K < 2; K++) {
+						ZeroElementFunction(EmptyElement, R);
+						SvcUMSCall("SubZpdStep", D, R);
+						if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					}
+					// 读回实际轮次
+					Element MD, MR;
+					Element MU;
+					MakeUIntE(2, MU);
+					UIntNewElementOrderFunction(MU, MD);
+					ReleaseElementFunction(EmptyElement, MU);
+					MakeUIntE(Handle, GetEleOrder(MD, 0));
+					MakeBytesE("zpd.rounds", 11, GetEleOrder(MD, 1));
+					ZeroElementFunction(EmptyElement, MR);
+					SvcUMSCall("SubZpdMetric", MD, MR);
+					double RV = -1.0;
+					unsigned int RC = 2;
+					if (MR.KeySpace != nullptr && GetEleOrderSize(MR) >= 2) {
+						Element& CE = GetEleOrder(MR, 0);
+						if (CE.KeySpace != nullptr && CE.Size >= sizeof(unsigned int))
+							RC = GetUIntElement(CE);
+						Element& VE = GetEleOrder(MR, 1);
+						if (VE.KeySpace != nullptr && VE.Size >= sizeof(double))
+							memcpy_s(&RV, sizeof(double), VE.KeySpace, sizeof(double));
+					}
+					PushLog(std::string("metric:zpd.rounds code=") + std::to_string(RC) +
+						" val=" + std::to_string((long long)RV) +
+						" -> " + ((RC == 1 && RV >= 0) ? "ok" : "fail"));
+					if (MR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, MR);
+					ZeroElementFunction(EmptyElement, GetEleOrder(MD, 1));
+					ReleaseElementFunction(EmptyElement, MD);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+
+				// ④ 按目标投规则：zpd:<handle>:zpd.rounds >= 0
+				{
+					std::string Spec = "zpd:" + std::to_string(Handle) +
+						":zpd.rounds >= 0 alert 60000";
+					Element Params;
+					StrPkgN(Spec, Params);
+					// 直接复用 mon.require 的解析逻辑不现实（它读 Req），
+					// 这里手工构造 8 槽规则
+					Element Plan, PU;
+					MakeUIntE(1, PU);
+					UIntNewElementOrderFunction(PU, Plan);
+					ReleaseElementFunction(EmptyElement, PU);
+					// **必须是引用**：写成 `Slot = GetEleOrder(Plan, 0)` 只是拷贝，
+					// 往拷贝里写不会进 Plan，SetPlan 收到的是空槽（实测 accepted=0）。
+					Element& Slot = GetEleOrder(Plan, 0);
+					MakeUIntE(8, PU);
+					UIntNewElementOrderFunction(PU, Slot);
+					ReleaseElementFunction(EmptyElement, PU);
+					MakeBytesE("zpd.rounds", 11, GetEleOrder(Slot, 0));
+					MakeUIntE(1, GetEleOrder(Slot, 1));	// >=  （必然成立，专测告警链路）
+					{
+						double V = 0.0;
+						Element T;
+						MakeUIntE(8, T);
+						ResizeElementFunction(T, GetEleOrder(Slot, 2));
+						ReleaseElementFunction(EmptyElement, T);
+						memcpy_s(GetEleOrder(Slot, 2).KeySpace, 8, &V, 8);
+					}
+					MakeUIntE(1, GetEleOrder(Slot, 3));		// Alert
+					MakeUIntE(60000, GetEleOrder(Slot, 4));	// Cooldown
+					{
+						double One = 1.0;
+						Element T;
+						MakeUIntE(8, T);
+						ResizeElementFunction(T, GetEleOrder(Slot, 5));
+						ReleaseElementFunction(EmptyElement, T);
+						memcpy_s(GetEleOrder(Slot, 5).KeySpace, 8, &One, 8);
+					}
+					MakeUIntE(Q_A::Monitor::ScopeKind::SubZpd, GetEleOrder(Slot, 6));
+					MakeUIntE(Handle, GetEleOrder(Slot, 7));
+
+					Element D2, R2;
+					ZeroElementFunction(EmptyElement, D2);
+					ZeroElementFunction(EmptyElement, R2);
+					// MonitorSetPlan 的 Domain 就是规则序
+					bool Ok = SvcUMSCall("MonitorSetPlan", Plan, R2);
+					unsigned int Acc = (Ok && R2.KeySpace != nullptr &&
+						R2.Size == sizeof(unsigned int)) ? GetUIntElement(R2) : 0;
+					PushLog(std::string("setplan:scope=zpd:") + std::to_string(Handle) +
+						" accepted=" + std::to_string(Acc) +
+						" -> " + (Acc == 1 ? "ok" : "fail"));
+					if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
+					ReleaseElementFunction(EmptyElement, D2);
+					ReleaseElementFunction(EmptyElement, Plan);
+				}
+
+				// ④ 等自走循环判定，验证告警带目标
+				Sleep(1300);
+				{
+					Element D3, R3;
+					ZeroElementFunction(EmptyElement, D3);
+					ZeroElementFunction(EmptyElement, R3);
+					bool Ok = SvcUMSCall("MonitorReport", D3, R3);
+					unsigned int N = Ok ? GetEleOrderSize(R3) : 0;
+					unsigned int SK = 99, SId = 999;
+					std::string Key;
+					if (N >= 1) {
+						Element& It = GetEleOrder(R3, 0);
+						Element& KE = GetEleOrder(It, Q_A::MonitorIntentionalitySuperIndex::
+							MonitorAlert_Order::MA_Key);
+						if (KE.KeySpace != nullptr && KE.Size > 0)
+							Key.assign(KE.KeySpace, KE.Size - 1);
+						Element& A = GetEleOrder(It, Q_A::MonitorIntentionalitySuperIndex::
+							MonitorAlert_Order::MA_ScopeKind);
+						if (A.KeySpace != nullptr && A.Size >= sizeof(unsigned int))
+							SK = GetUIntElement(A);
+						Element& B = GetEleOrder(It, Q_A::MonitorIntentionalitySuperIndex::
+							MonitorAlert_Order::MA_ScopeId);
+						if (B.KeySpace != nullptr && B.Size >= sizeof(unsigned int))
+							SId = GetUIntElement(B);
+					}
+					PushLog(std::string("report:alerts=") + std::to_string(N) +
+						" first{key=" + Key + ",scope=" + std::to_string(SK) +
+						":" + std::to_string(SId) + "} -> " +
+						((N >= 1 && SK == 1 && SId == Handle) ? "ok" : "fail"));
+					if (R3.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R3);
+					ReleaseElementFunction(EmptyElement, D3);
+				}
+
+				// ⑤ 变量筛选：只留 zpd.rounds 一个键
+				{
+					Element Sel, SD, SR, KU;
+					MakeUIntE(Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::
+						MSel_OrderNumber, KU);
+					UIntNewElementOrderFunction(KU, Sel);
+					ReleaseElementFunction(EmptyElement, KU);
+					{
+						Element N;
+						MakeUIntE(1, N);
+						UIntNewElementOrderFunction(N, GetEleOrder(Sel,
+							Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_Keys));
+						ReleaseElementFunction(EmptyElement, N);
+					}
+					MakeBytesE("heap.live", 10, GetEleOrder(GetEleOrder(Sel,
+						Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_Keys), 0));
+					MakeUIntE(0, GetEleOrder(Sel,
+						Q_A::MonitorIntentionalitySuperIndex::MonitorSelect_Order::MSel_KindMask));
+
+					MakeUIntE(1, KU);
+					UIntNewElementOrderFunction(KU, SD);
+					ReleaseElementFunction(EmptyElement, KU);
+					GetEleOrder(SD, 0) |= Sel;
+					ZeroElementFunction(EmptyElement, SR);
+					SvcUMSCall("MonitorSetSelect", SD, SR);
+					// 采样应只剩 1 行
+					Element SMP, SDD;
+					ZeroElementFunction(EmptyElement, SDD);
+					ZeroElementFunction(EmptyElement, SMP);
+					SvcUMSCall("MonitorSample", SDD, SMP);
+					ReleaseElementFunction(EmptyElement, SDD);
+					unsigned int Rows = GetEleOrderSize(SMP);
+					std::string Only;
+					if (Rows >= 1) {
+						// 槽 0 是键（MS_Key），槽 1 是 double 值 ——
+						// 读错槽会把 8 字节的 double 当字符串拿出来（实测乱码）。
+						Element& KE = GetEleOrder(GetEleOrder(SMP, 0),
+							Q_A::MonitorIntentionalitySuperIndex::MonitorSample_Order::MS_Key);
+						if (KE.KeySpace != nullptr && KE.Size > 0)
+							Only.assign(KE.KeySpace, KE.Size - 1);
+					}
+					PushLog(std::string("select:rows=") + std::to_string(Rows) +
+						" only=" + Only + " -> " +
+						((Rows == 1 && Only == "heap.live") ? "ok" : "fail"));
+					if (SMP.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, SMP);
+					if (SR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, SR);
+					ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
+					ReleaseElementFunction(EmptyElement, SD);
+				}
+
+				// 清理：清规则与筛选
+				{
+					Element D4, R4;
+					ZeroElementFunction(EmptyElement, D4);
+					ZeroElementFunction(EmptyElement, R4);
+					SvcUMSCall("MonitorReset", D4, R4);
+					if (R4.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R4);
+					ReleaseElementFunction(EmptyElement, D4);
 				}
 
 				Element LP;
@@ -4041,6 +4625,7 @@ else if (Op == "zpd.probe") {
 					// 独立性与共享通道三条：漏登记时 probe 仍会报「全 found=1」，
 					// 属假全覆盖——名单必须与 kSymbols[] 完全对齐。
 					"SubZpdListContexts", "SubZpdPrivateMap", "SubZpdShareContext", "SubZpdMountKRS",
+					"SubZpdList", "SubZpdMetric",
 					"SubAgentVersion", "SubAgentAttachHost", "SubAgentRegister", "SubAgentUnregister",
 					"SubAgentStart", "SubAgentStop", "SubAgentPost", "SubAgentTake",
 					"SubAgentHeartbeat", "SubAgentList", "SubAgentBroadcast",

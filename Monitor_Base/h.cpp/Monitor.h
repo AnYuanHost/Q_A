@@ -35,6 +35,15 @@ namespace Q_A {
 	bool MonitorStatusFunction(Element& Domain, Element& Range);
 	__declspec(dllexport) extern Q_A::Map MonitorStatus;
 
+	// 变量筛选（v2）：只检测符合要求的变量。
+	// Domain = {筛选序}；Range = Bool
+	bool MonitorSetSelectFunction(Element& Domain, Element& Range);
+	extern Map MonitorSetSelect;
+
+	// 回读筛选。Domain = {}；Range = {白名单键序, 量纲掩码}
+	bool MonitorGetSelectFunction(Element& Domain, Element& Range);
+	extern Map MonitorGetSelect;
+
 	// 单步判定：采集一次 + 按规则判定一次 + 追加告警。
 	// Domain = {}，Range = UInt 本轮新增告警数。
 	// 供外部显式驱动与自检使用（daemon 的自走线程也调这个）。

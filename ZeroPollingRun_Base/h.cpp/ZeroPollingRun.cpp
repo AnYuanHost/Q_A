@@ -1095,6 +1095,143 @@ namespace Q_A {
 			return true;
 		}
 
+// ===== 列出全部存活子机（供监控枚举目标）=====
+		// 为什么做成原语而不是特例 C 导出：枚举实例本身是「子机管理」的
+		// 正当能力，走既有 UMS 路径即可，无需新增导出面。
+		// Domain = {}；Range = Order of Order，逐项 {句柄, 运行中, 轮次, LastError}
+		bool SubZpdListFunction(Element& Domain, Element& Range)
+		{
+			(void)Domain;
+			struct Rec { unsigned int H; bool Run; unsigned int Rounds; unsigned int Err; };
+			std::vector<Rec> Out;
+			{
+				std::lock_guard<std::mutex> G(TableMutex());
+				for (auto& KV : Table()) {
+					if (KV.second == nullptr) continue;
+					Rec R;
+					R.H = KV.first;
+					R.Run = KV.second->Running.load();
+					R.Rounds = KV.second->Rounds;
+					R.Err = KV.second->LastError;
+					Out.push_back(R);
+				}
+			}
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = (unsigned int)Out.size();
+			UIntNewElementOrderFunction(U, Range);
+			ReleaseElementFunction(EmptyElement, U);
+
+			for (unsigned int I = 0; I < Out.size(); I++) {
+				Element& Item = GetEleOrder(Range, I);
+				Element NU;
+				NewUIntElementFunction(EmptyElement, NU);
+				GetUIntElement(NU) = 4;
+				UIntNewElementOrderFunction(NU, Item);
+				ReleaseElementFunction(EmptyElement, NU);
+
+				auto PutU = [&](unsigned int Idx, unsigned int V) {
+					Element N;
+					NewUIntElementFunction(EmptyElement, N);
+					GetUIntElement(N) = V;
+					GetEleOrder(Item, Idx) &= N;
+				};
+				PutU(0, Out[I].H);
+				Element B;
+				NewBoolElementFunction(EmptyElement, B);
+				GetBoolElement(B) = Out[I].Run;
+				GetEleOrder(Item, 1) &= B;
+				PutU(2, Out[I].Rounds);
+				PutU(3, Out[I].Err);
+			}
+			return true;
+		}
+
+		// ===== 取单个子机的运行指标（供监控按目标取值）=====
+		// Domain = {句柄, 指标键流}；Range = Order {查询码, 值(double), 量纲}
+		bool SubZpdMetricFunction(Element& Domain, Element& Range)
+		{
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, Range);
+			ReleaseElementFunction(EmptyElement, U);
+
+			auto PutU = [&](unsigned int Idx, unsigned int V) {
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = V;
+				GetEleOrder(Range, Idx) &= N;
+			};
+			auto PutD = [&](unsigned int Idx, double V) {
+				Element L, N;
+				NewUIntElementFunction(EmptyElement, L);
+				GetUIntElement(L) = (unsigned int)sizeof(double);
+				ResizeElementFunction(L, N);
+				ReleaseElementFunction(EmptyElement, L);
+				memcpy_s(N.KeySpace, sizeof(double), &V, sizeof(double));
+				GetEleOrder(Range, Idx) &= N;
+			};
+
+			PutU(0, 2);	// 默认 2 = 不可用
+			PutD(1, 0.0);
+			PutU(2, 0);
+
+			if (GetEleOrderSize(Domain) < 2) return true;
+			unsigned int Handle = HandleOf(Domain);
+			Element& KE = GetEleOrder(Domain, 1);
+			if (KE.KeySpace == nullptr || KE.Size < 2) return true;
+			std::string Key(KE.KeySpace, KE.Size - 1);
+			while (!Key.empty() && Key.back() == '\0') Key.pop_back();
+
+			std::lock_guard<std::mutex> G(TableMutex());
+			SubZpdEntry* E = FindLocked(Handle);
+			if (E == nullptr) return true;
+
+			double V = 0.0;
+			unsigned int KindCode = 0;
+			bool Known = true;
+			if (Key == "zpd.running") { V = E->Running.load() ? 1.0 : 0.0; KindCode = 4; }
+			else if (Key == "zpd.rounds") { V = (double)E->Rounds; KindCode = 0; }
+			else if (Key == "zpd.lasterror") { V = (double)E->LastError; KindCode = 0; }
+			else if (Key == "zpd.eesown") { V = E->EesOwn ? 1.0 : 0.0; KindCode = 4; }
+			else if (Key == "zpd.contexts") { V = (double)E->Contexts.size(); KindCode = 0; }
+			else Known = false;
+
+			if (!Known) {
+				// 需要读引擎状态的四项
+				unsigned int Idx = 99;
+				if (Key == "zpd.recstate") Idx = 3;
+				else if (Key == "zpd.qfmend") Idx = 4;
+				else if (Key == "zpd.slmend") Idx = 5;
+				else if (Key == "zpd.pdend") Idx = 6;
+				else { PutU(0, 0); return true; }	// 未知键
+				if (E->Engine.KeySpace == nullptr) return true;	// 仍是 2=不可用
+				Element R;
+				ZeroElementFunction(EmptyElement, R);
+				Element D;
+				MakeHandleDomain(Handle, D);
+				bool Ok = false;
+				try { SubZpdStatusFunction(D, R); Ok = true; }
+				catch (...) { Ok = false; }
+				ReleaseElementFunction(EmptyElement, D);
+				if (Ok && R.KeySpace != nullptr && GetEleOrderSize(R) > Idx) {
+					Element& S = GetEleOrder(R, Idx);
+					if (S.KeySpace != nullptr && S.Size >= sizeof(unsigned int))
+						V = (double)GetUIntElement(S);
+				}
+				if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+				if (!Ok) return true;
+				KindCode = 0;
+			}
+			PutU(0, 1);	// 1 = 取到
+			// PutD 写的是 Range 槽 1，但上面已写过，需先清
+			ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
+			PutD(1, V);
+			PutU(2, KindCode);
+			return true;
+		}
+
 		// ===== 列出子机语境 =====
 		// 让「子机究竟看到了哪些语境」可查。没有这个原语，独立性无法验证。
 		// 当前实现只报引擎 EES 的子检索器数与来源标记（自建 EES 尚未实现，
@@ -1564,6 +1701,10 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::SubZpdIsValidFunction);
 	__declspec(dllexport) Q_A::Map SubZpdMountKRS(
 		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdMountKRSFunction);
+	__declspec(dllexport) Q_A::Map SubZpdList(
+		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::SubZpdListFunction);
+	__declspec(dllexport) Q_A::Map SubZpdMetric(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::SubZpdMetricFunction);
 	__declspec(dllexport) Q_A::Map SubZpdShareContext(
 		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::SubZpdShareContextFunction);
 	__declspec(dllexport) Q_A::Map SubZpdListContexts(

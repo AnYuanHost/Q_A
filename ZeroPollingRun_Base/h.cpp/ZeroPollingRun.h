@@ -65,6 +65,14 @@ namespace Q_A {
 	// 与通道 A 相反：元素各自独立，一侧写入另一侧不可见。
 	bool SubZpdMountKRSFunction(Element& Domain, Element& Range);
 
+	// 列出全部存活子机（供监控枚举目标）。
+	// Domain = {}；Range = 逐项 {句柄, 运行中, 轮次, LastError}
+	bool SubZpdListFunction(Element& Domain, Element& Range);
+
+	// 取单个子机的运行指标。
+	// Domain = {句柄, 指标键流}；Range = {查询码, 值(double), 量纲}
+	bool SubZpdMetricFunction(Element& Domain, Element& Range);
+
 	// 共享宿主只读语境（通道 A）。
 	// Domain = {句柄, 宿主语境 SI}；Range = UInt 子机侧语境号。
 	// 真共享�9a一侧写另一侧立即可见�8故只宜只读语境。

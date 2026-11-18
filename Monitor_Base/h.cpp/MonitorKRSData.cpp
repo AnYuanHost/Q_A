@@ -30,6 +30,8 @@ namespace Q_A {
 			"MonitorStatus",
 			"MonitorEvaluate",
 			"MonitorReset",
+			"MonitorSetSelect",
+			"MonitorGetSelect",
 		};
 
 		bool WriteTypeObject(const std::string& LibFolder, unsigned int Code,

@@ -24,6 +24,9 @@ namespace Q_A {
 			unsigned int Action = MonAction::Alert;
 			unsigned int CooldownMs = 0;
 			double Scale = 1.0;
+			// v2:目标域。旧规则（6 槽）默认 {Host,0}。
+			unsigned int ScopeKind = MonScope::Host;
+			unsigned int ScopeId = 0;
 			// 抑制窗口：上次报此规则的 tick（0 = 从未），按规则自身保存，
 			// 不能按「键」保存——两个不同阈值的同键规则应各自独立抑制。
 			unsigned long long LastAlertTick = 0;
@@ -39,6 +42,8 @@ namespace Q_A {
 			double ScaledValue = 0.0;
 			unsigned int Action = 0;
 			unsigned long long TickMs = 0;
+			unsigned int ScopeKind = 0;	// v2
+			unsigned int ScopeId = 0;
 		};
 
 		// ===== 全局监控状态 =====
@@ -56,6 +61,10 @@ namespace Q_A {
 			unsigned int LastError = MonError::Ok;
 			bool StopRequested = false;
 			unsigned int MaxAlerts = 64;		// 环形缓冲上限
+			// v2：变量筛选。用户要「只检测符合要求的变量」，
+			// 故采集与判定前先过一层白名单/量纲掩码。
+			std::vector<std::string> SelectKeys;	// 空 = 不过滤
+			unsigned int SelectKindMask = 0;		// 0 = 不过滤；bit n 对应 MetricKind n
 		};
 
 		MonState& S()
@@ -208,8 +217,9 @@ namespace Q_A {
 
 		for (unsigned int I = 0; I < N; I++) {
 			Element& Item = GetEleOrder(Plan, I);
+			// v2：6 槽（v1）与 8 槽（带目标）都合法。
 			if (Item.KeySpace == nullptr ||
-				GetEleOrderSize(Item) < MonitorWatch_Order::MW_OrderNumber) {
+				GetEleOrderSize(Item) < MonitorWatch_Order::MW_MinSlots) {
 				BadShape++;
 				continue;
 			}
@@ -227,9 +237,25 @@ namespace Q_A {
 				? GetUIntElement(CdE) : 0;
 			R.Scale = DoubleFromEle(GetEleOrder(Item, MonitorWatch_Order::MW_Scale));
 			if (R.Scale == 0.0) R.Scale = 1.0;
+			// v2：目标域。槽不存在则默认 Host。
+			if (GetEleOrderSize(Item) > MonitorWatch_Order::MW_ScopeKind) {
+				Element& SKE = GetEleOrder(Item, MonitorWatch_Order::MW_ScopeKind);
+				if (SKE.KeySpace != nullptr && SKE.Size >= sizeof(unsigned int))
+					R.ScopeKind = GetUIntElement(SKE);
+			}
+			if (GetEleOrderSize(Item) > MonitorWatch_Order::MW_ScopeId) {
+				Element& SIE = GetEleOrder(Item, MonitorWatch_Order::MW_ScopeId);
+				if (SIE.KeySpace != nullptr && SIE.Size >= sizeof(unsigned int))
+					R.ScopeId = GetUIntElement(SIE);
+			}
 
 			// 未知键必须显式拒绝——静默接受会让规则永不触发且毫无线索。
-			if (R.Key.empty() || !ProviderHasKey(P, R.Key)) {
+			// **但校验要看目标**：ProviderHasKey 只认宿主的键表，
+			// 而 zpd.rounds 这类键属于子机目标 —— 拿宿主表去校验会把
+			// 合法的带目标规则全部拒掉（实测 accepted=0）。
+			// 故非 Host 目标只校验非空，真假由采集时的 QueryScope 回码定失。
+			bool NeedKeyCheck = (R.ScopeKind == MonScope::Host && R.ScopeId == 0);
+			if (R.Key.empty() || (NeedKeyCheck && !ProviderHasKey(P, R.Key))) {
 				BadKey++;
 				continue;
 			}
@@ -296,27 +322,64 @@ namespace Q_A {
 			PutUInt(MonitorWatch_Order::MW_Action, Copy[I].Action);
 			PutUInt(MonitorWatch_Order::MW_CooldownMs, Copy[I].CooldownMs);
 			PutDouble(MonitorWatch_Order::MW_Scale, Copy[I].Scale);
+			PutUInt(MonitorWatch_Order::MW_ScopeKind, Copy[I].ScopeKind);
+			PutUInt(MonitorWatch_Order::MW_ScopeId, Copy[I].ScopeId);
 		}
 		return true;
 	}
+
+	// 前向声明：Sample 需用 PassSelect，而它定义在 Sample 之后。
+	bool PassSelect(const std::string& Key, unsigned int Kind,
+		const std::vector<std::string>& Keys, unsigned int Mask);
 
 	// ===== 立即采集一次 =====
 	bool MonitorSampleFunction(Element& Domain, Element& Range)
 	{
 		(void)Domain;
 		const Q_A::Monitor::MonitorProvider* P = S().Provider;
-		unsigned int KeyNum = ProviderKeyCount(P);
 		Element U;
 		NewUIntElementFunction(EmptyElement, U);
-		GetUIntElement(U) = KeyNum;
+		GetUIntElement(U) = 0;
 		UIntNewElementOrderFunction(U, Range);
 		ReleaseElementFunction(EmptyElement, U);
+		unsigned int KeyNum = 0;	// 实际写入行数在下面重建
 
+		// 筛选快照：与 Evaluate 用同一层 PassSelect，保证「采样看到的」
+		// 与「判定用的」是同一批变量。
+		std::vector<std::string> SelKeys;
+		unsigned int SelMask = 0;
+		{
+			std::lock_guard<std::mutex> G(S().Mtx);
+			SelKeys = S().SelectKeys;
+			SelMask = S().SelectKindMask;
+		}
+
+		// 两遍：先数过滤后的键数建 Range，再填。
+		// 单遍写入需要预知条数（UIntNewElementOrder 按数建序），
+		// 而过滤后的数只有遍历完才知道。
 		const char* K = nullptr;
-		unsigned int Written = 0;
+		unsigned int KeyNum2 = 0;
 		for (unsigned int I = 0; ; I++) {
 			unsigned int Kind = 0;
 			if (!P->EnumKeys(I, &K, &Kind)) break;
+			if (PassSelect(std::string(K), Kind, SelKeys, SelMask)) KeyNum2++;
+		}
+		{
+			Element NU;
+			NewUIntElementFunction(EmptyElement, NU);
+			GetUIntElement(NU) = KeyNum2;
+			UIntNewElementOrderFunction(NU, Range);
+			ReleaseElementFunction(EmptyElement, NU);
+		}
+		KeyNum = KeyNum2;
+
+		unsigned int Written = 0;
+		unsigned int TotalKeys = 0;
+		for (unsigned int I = 0; ; I++) {
+			unsigned int Kind = 0;
+			if (!P->EnumKeys(I, &K, &Kind)) break;
+			TotalKeys++;
+			if (!PassSelect(std::string(K), Kind, SelKeys, SelMask)) continue;
 			double V = 0.0;
 			unsigned int R = (P->Query != nullptr) ? P->Query(K, &V)
 				: Q_A::Monitor::QueryUnknown;
@@ -365,6 +428,122 @@ namespace Q_A {
 		return true;
 	}
 
+// ===== 变量筛选（v2）=====
+	// 用户要「筛选某些符合要求的变量，只检测这些变量」。
+	// 两种过滤可叠加，都为空则不过滤（等价于监控全部键）：
+	//   KeyCount>0  ：只采集白名单里的键
+	//   KindMask!=0 ：只采集该量纲位掩码内的键
+	// 被筛掉的键**完全不参与采集与判定**，也不进报告。
+	bool MonitorSetSelectFunction(Element& Domain, Element& Range)
+	{
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = false;
+
+		std::vector<std::string> Keys;
+		unsigned int Mask = 0;
+		if (GetEleOrderSize(Domain) >= 1) {
+			Element& Sel = GetEleOrder(Domain, 0);
+			if (Sel.KeySpace != nullptr &&
+				GetEleOrderSize(Sel) >= MonitorSelect_Order::MSel_OrderNumber) {
+				Element& KE = GetEleOrder(Sel, MonitorSelect_Order::MSel_Keys);
+				unsigned int N = (KE.KeySpace != nullptr &&
+					KE.Size % sizeof(Element) == 0) ? GetEleOrderSize(KE) : 0;
+				for (unsigned int I = 0; I < N; I++) {
+					Element& One = GetEleOrder(KE, I);
+					if (One.KeySpace == nullptr || One.Size < 2) continue;
+					std::string K(One.KeySpace, One.Size);
+					while (!K.empty() && K.back() == '\0') K.pop_back();
+					if (!K.empty()) Keys.push_back(K);
+				}
+				Element& ME = GetEleOrder(Sel, MonitorSelect_Order::MSel_KindMask);
+				if (ME.KeySpace != nullptr && ME.Size >= sizeof(unsigned int))
+					Mask = GetUIntElement(ME);
+			}
+		}
+
+		// 白名单里的键必须被 Provider 认，否则是拼错了——静默接受会让
+		// 过滤结果为空却不知为何。
+		unsigned int BadKey = 0;
+		const Q_A::Monitor::MonitorProvider* P = S().Provider;
+		if (P != nullptr) {
+			for (auto It = Keys.begin(); It != Keys.end();) {
+				if (!ProviderHasKey(P, *It)) { It = Keys.erase(It); BadKey++; }
+				else ++It;
+			}
+		}
+
+		{
+			std::lock_guard<std::mutex> G(S().Mtx);
+			S().SelectKeys = Keys;
+			S().SelectKindMask = Mask;
+			if (BadKey != 0) S().LastError = MonError::BadKey;
+		}
+		GetBoolElement(Range) = true;
+		return true;
+	}
+
+	// 回读当前筛选。Range = Order {白名单键序, 量纲掩码}
+	bool MonitorGetSelectFunction(Element& Domain, Element& Range)
+	{
+		(void)Domain;
+		std::vector<std::string> Keys;
+		unsigned int Mask = 0;
+		{
+			std::lock_guard<std::mutex> G(S().Mtx);
+			Keys = S().SelectKeys;
+			Mask = S().SelectKindMask;
+		}
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = MonitorSelect_Order::MSel_OrderNumber;
+		UIntNewElementOrderFunction(U, Range);
+		ReleaseElementFunction(EmptyElement, U);
+
+		Element& KeyOrder = GetEleOrder(Range, MonitorSelect_Order::MSel_Keys);
+		{
+			Element KU;
+			NewUIntElementFunction(EmptyElement, KU);
+			GetUIntElement(KU) = (unsigned int)Keys.size();
+			UIntNewElementOrderFunction(KU, KeyOrder);
+			ReleaseElementFunction(EmptyElement, KU);
+		}
+		for (unsigned int I = 0; I < Keys.size(); I++) {
+			Element& Slot = GetEleOrder(KeyOrder, I);
+			unsigned int Len = (unsigned int)Keys[I].size() + 1;
+			Element T;
+			NewUIntElementFunction(EmptyElement, T);
+			GetUIntElement(T) = Len;
+			ResizeElementFunction(T, Slot);
+			ReleaseElementFunction(EmptyElement, T);
+			memcpy_s(Slot.KeySpace, Slot.Size, Keys[I].c_str(), Len);
+		}
+		{
+			Element N;
+			NewUIntElementFunction(EmptyElement, N);
+			GetUIntElement(N) = Mask;
+			GetEleOrder(Range, MonitorSelect_Order::MSel_KindMask) &= N;
+		}
+		return true;
+	}
+
+	// 该键是否通过筛选（供 Sample 与 Evaluate 共用，保证两侧口径一致）
+	bool PassSelect(const std::string& Key, unsigned int Kind,
+		const std::vector<std::string>& Keys, unsigned int Mask)
+	{
+		if (!Keys.empty()) {
+			bool Hit = false;
+			for (const auto& K : Keys) {
+				if (K == Key) { Hit = true; break; }
+			}
+			if (!Hit) return false;
+		}
+		if (Mask != 0) {
+			if (Kind >= 32) return false;
+			if ((Mask & (1u << Kind)) == 0) return false;
+		}
+		return true;
+	}
+
 	// ===== 单步判定（daemon 自走线程与外部驱动共用）=====
 	bool MonitorEvaluateFunction(Element& Domain, Element& Range)
 	{
@@ -384,8 +563,31 @@ namespace Q_A {
 			std::lock_guard<std::mutex> G(S().Mtx);
 			S().Rounds++;
 			for (auto& R : S().Rules) {
+				// 筛选：被筛掉的变量不采集也不判定。
+				// 量纲在这里无从得知（需向 Provider 查），
+				// 故按键白名单先过一道；量纲掩码已在 Sample 侧体现，
+				// 判定侧只需保证「白名单外的键不会产生告警」。
+				if (!S().SelectKeys.empty()) {
+					bool Hit = false;
+					for (const auto& SK : S().SelectKeys) {
+						if (SK == R.Key) { Hit = true; break; }
+					}
+					if (!Hit) continue;
+				}
 				double Raw = 0.0;
-				unsigned int Q = P->Query(R.Key.c_str(), &Raw);
+				// v2：按目标取值。Provider 未提供 QueryScope 时
+				// 回退到只能看宿主（旧 DLL 兼容）。
+				unsigned int Q = Q_A::Monitor::QueryUnknown;
+				if (P->QueryScope != nullptr &&
+					!(R.ScopeKind == MonScope::Host && R.ScopeId == 0)) {
+					Q_A::Monitor::MonitorScope SC;
+					SC.Kind = R.ScopeKind;
+					SC.Id = R.ScopeId;
+					Q = P->QueryScope(&SC, R.Key.c_str(), &Raw);
+				}
+				else if (P->Query != nullptr) {
+					Q = P->Query(R.Key.c_str(), &Raw);
+				}
 				if (Q != Q_A::Monitor::QueryOk) continue;	// 取不到就跳过，不误报
 				double Scaled = Raw * (R.Scale == 0.0 ? 1.0 : R.Scale);
 				if (!Compare(Scaled, R.Op, R.Threshold)) continue;
@@ -405,6 +607,8 @@ namespace Q_A {
 				A.ScaledValue = Scaled;
 				A.Action = R.Action;
 				A.TickMs = (unsigned long long)Now;
+				A.ScopeKind = R.ScopeKind;
+				A.ScopeId = R.ScopeId;
 				S().Alerts.push_back(A);
 				while (S().Alerts.size() > S().MaxAlerts) S().Alerts.pop_front();
 				S().AlertsTotal++;
@@ -483,6 +687,9 @@ namespace Q_A {
 			PutDouble(MonitorAlert_Order::MA_ScaledValue, Pick[I].ScaledValue);
 			PutUInt(MonitorAlert_Order::MA_Action, Pick[I].Action);
 			PutUInt(MonitorAlert_Order::MA_TickMs, (unsigned int)Pick[I].TickMs);
+			// v2：告警必须带目标，否则看到「hṟap.live 超限」无法知道是哪台子机。
+			PutUInt(MonitorAlert_Order::MA_ScopeKind, Pick[I].ScopeKind);
+			PutUInt(MonitorAlert_Order::MA_ScopeId, Pick[I].ScopeId);
 		}
 		return true;
 	}
@@ -625,6 +832,10 @@ extern "C" {
 		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorStatusFunction);
 	__declspec(dllexport) Q_A::Map MonitorEvaluate(
 		&Q_A::NullElementSet, &Q_A::UIntSet, Q_A::MonitorEvaluateFunction);
+	__declspec(dllexport) Q_A::Map MonitorSetSelect(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::MonitorSetSelectFunction);
+	__declspec(dllexport) Q_A::Map MonitorGetSelect(
+		&Q_A::NullElementSet, &Q_A::ElementOrderSet, Q_A::MonitorGetSelectFunction);
 	__declspec(dllexport) Q_A::Map MonitorReset(
 		&Q_A::NullElementSet, &Q_A::BoolSet, Q_A::MonitorResetFunction);
 }

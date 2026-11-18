@@ -78,6 +78,15 @@ namespace Q_A {
 		}
 
 		// ===== 监视规则（Watch）序槽位 =====
+		// 监控目标种类（与 Monitor_Shared/h.cpp/MonitorProvider.h 的 ScopeKind 对齐）
+		namespace MonScope {
+			constexpr unsigned int Host = 0;		// 宿主进程自身
+			constexpr unsigned int SubZpd = 1;		// 子零轮询机（按句柄）
+			constexpr unsigned int SubAgent = 2;	// 子智能体（按编号）
+			constexpr unsigned int Sandbox = 3;		// 沙盒
+			constexpr unsigned int AnySubZpd = 4;	// 全部子机聚合
+		}
+
 		namespace MonitorWatch_Order {
 			constexpr unsigned int MW_Key = 0;			// 字节流 指标键（GBK 含 NUL）
 			constexpr unsigned int MW_Op = 1;			// UInt 比较算子
@@ -85,7 +94,27 @@ namespace Q_A {
 			constexpr unsigned int MW_Action = 3;		// UInt 越界动作
 			constexpr unsigned int MW_CooldownMs = 4;	// UInt 抑制窗口
 			constexpr unsigned int MW_Scale = 5;		// double 缩放系数（0 视为 1）
-			constexpr unsigned int MW_OrderNumber = 6;
+			// ---- v2：目标域 ----
+			// 「监控任意智能体」的落点：同一指标要能指定看谁的。
+			// 旧规则（6 槽）仍可用，缺省等价于 {Host, 0}。
+			constexpr unsigned int MW_ScopeKind = 6;	// UInt 目标种类
+			constexpr unsigned int MW_ScopeId = 7;		// UInt 目标实例号
+			constexpr unsigned int MW_OrderNumber = 8;
+			// 兼容基线的「最小槽数」：少于 6 槽即形状不合法；6~7 槽按 v1 语义办
+			constexpr unsigned int MW_MinSlots = 6;
+		}
+
+		// ===== 变量筛选（Selection）=====
+		// 用户要「筛选某些符合要求的变量，只检测这些变量」。
+		// 两种筛选方式，可叠加：
+		//   SelectKeys ：精确白名单（键名列表）；空 = 不过滤
+		//   SelectKinds：按量纲过滤（如只看 Flag 类）；空 = 不过滤
+		// 其余键一律不采集、不判定、不进报告。
+		namespace MonitorSelect_Order {
+			constexpr unsigned int MSel_KeyCount = 0;		// UInt 白名单条数（0=不过滤）
+			constexpr unsigned int MSel_Keys = 1;			// 字节流数组，每个一个键名（GBK 含 NUL）
+			constexpr unsigned int MSel_KindMask = 2;		// UInt 位掩码：bit n 对应 MetricKind n
+			constexpr unsigned int MSel_OrderNumber = 3;
 		}
 
 		// ===== 采样序槽位 =====
@@ -107,7 +136,9 @@ namespace Q_A {
 			constexpr unsigned int MA_ScaledValue = 5;	// double 缩放后值
 			constexpr unsigned int MA_Action = 6;		// UInt
 			constexpr unsigned int MA_TickMs = 7;		// UInt 发生时的 tick
-			constexpr unsigned int MA_OrderNumber = 8;
+			constexpr unsigned int MA_ScopeKind = 8;	// v2 UInt 目标种类
+			constexpr unsigned int MA_ScopeId = 9;		// v2 UInt 目标实例
+			constexpr unsigned int MA_OrderNumber = 10;
 		}
 
 		// ===== 状态序槽位 =====
