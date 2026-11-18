@@ -173,6 +173,15 @@ extern "C" __declspec(dllexport) int MemProbeLiveQuery(void* P)
 // 用途：在「一次操作前后」各取一次，差值即该操作净泄漏（正）或净归还（负）。
 // 只有把「误释放」和「漏释放」分开量化，才能判断一个修复是真修好还是把
 // bad-free 换成了内存泄漏。
+// 供监控采集使用：返回累计捕获的误释放条数。
+// MemProbeReports 本是 static，监控无法直接读，故开一个访问器。
+// 顺带说明：这个计数器有 64 上限（避免日志刷屏），不是真实总数——
+// 故监控判定应用「> 0 即异常」，而不要期望它准确计数。
+extern "C" __declspec(dllexport) unsigned int MemProbeBadFreeCount()
+{
+	return MemProbeReports;
+}
+
 extern "C" __declspec(dllexport) void MemProbeLiveStats(unsigned long long* Count, unsigned long long* Bytes)
 {
 	unsigned long long N = 0, B = 0;

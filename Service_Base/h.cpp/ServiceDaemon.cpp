@@ -4,6 +4,7 @@
 // 一次操作前后各取一次，差值 = 该操作的净泄漏量：
 // 用它区分「误释放(bad-free)」与「漏释放(leak)」，避免修好前者却引入后者。
 extern "C" void MemProbeLiveStats(unsigned long long* Count, unsigned long long* Bytes);
+extern "C" unsigned int MemProbeBadFreeCount();
 extern "C" int MemProbeLiveQuery(void* P);
 namespace Q_A {
  void BootstrapDbgScopeAddKeyEl(Element& KeyEl); }
@@ -21,6 +22,7 @@ namespace Q_A {
 #include"Intentionality/h.cpp/All_Intentionality.h"
 #include"KRS_Lib/h.cpp/All_KRS_Lib.h"
 
+#include "Monitor_Shared/h.cpp/MonitorProvider.h"
 #include<Windows.h>
 #include<DbgHelp.h>
 #pragma comment(lib, "dbghelp.lib")
@@ -2861,6 +2863,121 @@ extern unsigned long SvcSandboxAllotWorkerTid();
 extern bool SvcSandboxAllotBusyFlag();
 extern void SvcSandboxAllotBusyClear();
 
+// ===== 监控指标提供者（MonitorProvider 实现）=====
+	// 把 daemon 的进程内指标暴露给 Monitor_Base.dll，使「监控」成为可投递的
+	// 智能体能力，而不是散落在各处的 C++ 逻辑。
+	//
+	// 为什么必须这样：这些量都是 Service_Base.exe 的静态量，DLL 看不到
+	// （普通全局变量每个 DLL 各一份副本，见 plugin-development §3.22）。
+	// 故由 daemon 填函数指针、DLL 反向调用；依赖单向，DLL 不链接 exe 符号。
+	static unsigned long long gMonT0 = 0;		// 进程起始 tick
+	static unsigned int gMonServed = 0;			// 已服务 op 数
+	static unsigned int gMonLockOrphans = 0;	// 看护线程累计救回的锁孤儿
+	static unsigned int gMonAllotOrphans = 0;	// 看护线程累计复位的 Allot 孤儿
+
+	unsigned int MonCountRequestsDir()
+	{
+		// 滞留请求数：分发器卡死时这个数会持续上涨且 requests 不被删除。
+		// 判据用「存在未认领的 .req」——已认领的会被删掉。
+		unsigned int N = 0;
+		WIN32_FIND_DATAA FD;
+		HANDLE H = FindFirstFileA("..\\..\\KRS\\Service_Exchange\\requests\\*.req", &FD);
+		if (H == INVALID_HANDLE_VALUE) return 0;
+		do {
+			if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) N++;
+		} while (FindNextFileA(H, &FD));
+		FindClose(H);
+		return N;
+	}
+
+	struct MonKeyDef {
+		const char* Key;
+		unsigned int Kind;
+	};
+	// 指标键表。加键只改这里，DLL 通过 EnumKeys 自动发现，无需改动——
+	// DLL 里硬编码一份清单必然与 daemon 漂移。
+	static const MonKeyDef gMonKeys[] = {
+		{ "heap.live",     Q_A::Monitor::MetricKind::Count },	// 活跃指针数
+		{ "heap.bytes",    Q_A::Monitor::MetricKind::Bytes },	// 活跃字节数
+		{ "badfree.count", Q_A::Monitor::MetricKind::Count },	// 误释放累计
+		{ "heap.corrupt",  Q_A::Monitor::MetricKind::Flag  },	// 堆校验失败
+		{ "req.pending",   Q_A::Monitor::MetricKind::Count },	// 滞留请求数
+		{ "req.served",    Q_A::Monitor::MetricKind::Count },	// 已服务 op 数
+		{ "uptime.sec",    Q_A::Monitor::MetricKind::Count },	// 运行时长（秒）
+		{ "lock.orphan",   Q_A::Monitor::MetricKind::Count },	// 累计锁孤儿
+		{ "alloc.orphan",  Q_A::Monitor::MetricKind::Count },	// 累计 Allot 孤儿
+	};
+	static const unsigned int gMonKeyCount =
+		(unsigned int)(sizeof(gMonKeys) / sizeof(gMonKeys[0]));
+
+	unsigned int MonProviderQuery(const char* Key, double* Out)
+	{
+		if (Key == nullptr || Out == nullptr) return Q_A::Monitor::QueryUnknown;
+		std::string K(Key);
+		if (K == "heap.live" || K == "heap.bytes") {
+			unsigned long long C = 0, B = 0;
+			MemProbeLiveStats(&C, &B);
+			*Out = (K == "heap.live") ? (double)C : (double)B;
+			return Q_A::Monitor::QueryOk;
+		}
+		if (K == "badfree.count") {
+			// 注意：这个计数器有 64 上限（避免日志刷屏），不是真实总数。
+			// 故判定应用「> 0 即异常」，不要期望它准确计数。
+			*Out = (double)MemProbeBadFreeCount();
+			return Q_A::Monitor::QueryOk;
+		}
+		if (K == "heap.corrupt") {
+			*Out = SvcHeapBad ? 1.0 : 0.0;
+			return Q_A::Monitor::QueryOk;
+		}
+		if (K == "req.pending") {
+			*Out = (double)MonCountRequestsDir();
+			return Q_A::Monitor::QueryOk;
+		}
+		if (K == "req.served") {
+			*Out = (double)gMonServed;
+			return Q_A::Monitor::QueryOk;
+		}
+		if (K == "uptime.sec") {
+			if (gMonT0 == 0) return Q_A::Monitor::QueryUnavailable;
+			*Out = (double)((GetTickCount64() - gMonT0) / 1000ULL);
+			return Q_A::Monitor::QueryOk;
+		}
+		if (K == "lock.orphan") {
+			*Out = (double)gMonLockOrphans;
+			return Q_A::Monitor::QueryOk;
+		}
+		if (K == "alloc.orphan") {
+			*Out = (double)gMonAllotOrphans;
+			return Q_A::Monitor::QueryOk;
+		}
+		return Q_A::Monitor::QueryUnknown;
+	}
+
+	bool MonProviderEnumKeys(unsigned int Index, const char** OutKey, unsigned int* OutKind)
+	{
+		if (Index >= gMonKeyCount) return false;
+		if (OutKey != nullptr) *OutKey = gMonKeys[Index].Key;
+		if (OutKind != nullptr) *OutKind = gMonKeys[Index].Kind;
+		return true;
+	}
+
+	// 供 DLL 通过 GetProcAddress 取得。必须是静态对象：MonitorAttachProvider
+	// 只存指针，若放 op 栈上则返回即悬空（与 HostEES 那个坑同型）。
+	static Q_A::Monitor::MonitorProvider gMonProvider = {
+		"daemon",
+		Q_A::Monitor::ProviderVersion,
+		&MonProviderQuery,
+		&MonProviderEnumKeys
+	};
+
+	// 用导出函数而非常量符号：数据导入要求调用方用 __declspec(dllimport)
+	// 且类型完全一致，跨编译器/开关很脆弱；函数返回指针则无此问题。
+	extern "C" __declspec(dllexport) void* QaMonitorProviderV1()
+	{
+		return (void*)&gMonProvider;
+	}
+
 	int ServiceDaemonMain(bool Sandbox)
 	{
 		_set_abort_behavior(0, ~0u);
@@ -2881,9 +2998,9 @@ extern void SvcSandboxAllotBusyClear();
 			for (;;) {
 				Sleep(500);
 				try {
-					QuestionFlowMapRescueOrphan();
-					RecursiveMutexRescueOrphan(KRSWriteMutex);
-					RecursiveMutexRescueOrphan(SolutionManagerMutex);
+					if (QuestionFlowMapRescueOrphan()) gMonLockOrphans++;
+					if (RecursiveMutexRescueOrphan(KRSWriteMutex)) gMonLockOrphans++;
+					if (RecursiveMutexRescueOrphan(SolutionManagerMutex)) gMonLockOrphans++;
 					// 派单 busy 孤儿：工作线程死于 busy=1 期间
 					// （或未写 tid 即死）则复位，否则 AllotPD 永停
 					// （实证：busy 卡 1 → 链建好不执行）。
@@ -2891,10 +3008,10 @@ extern void SvcSandboxAllotBusyClear();
 					if (SvcSandboxAllotBusyFlag()) {
 						if (At != 0) {
 							if (!RecursiveMutexOwnerAlive((long)At))
-								SvcSandboxAllotBusyClear();
+								{ SvcSandboxAllotBusyClear(); gMonAllotOrphans++; }
 						}
 						else if (++gAllotZeroTidCycles >= 20)
-							SvcSandboxAllotBusyClear();
+							{ SvcSandboxAllotBusyClear(); gMonAllotOrphans++; }
 					}
 					else gAllotZeroTidCycles = 0;
 				}
@@ -2925,6 +3042,9 @@ extern void SvcSandboxAllotBusyClear();
 		}
 		const unsigned long long T0 = GetTickCount64();
 		unsigned int Served = 0;
+		// 提升到文件级：监控 Provider 需要读它们（用于 uptime / req.served 指标）。
+		gMonT0 = T0;
+
 		std::cout << std::unitbuf;
 		std::cout << "ServiceDaemon listening: " << ExchangeDir << "\n";
 
@@ -3148,6 +3268,7 @@ extern void SvcSandboxAllotBusyClear();
 			}
 			HostStall = 0;
 			Served++;
+			gMonServed = Served;
 			Element& Req = GetEleOrder(NxRange, 1);
 
 			// KbDomain 借用视图按�?�求重绑：运行期字典/管理器�??重建�?
@@ -3255,6 +3376,37 @@ extern void SvcSandboxAllotBusyClear();
 				else {
 					EmptyOrderPkg(PayPkg);
 				}
+			}
+else if (Op == "mon.provider") {
+				// 诊断：验证 MonitorProvider 能真正取到数，且键枚举与 Query 一致。
+				// 这一步先于 DLL 落地——「能读到数」是整条链路的前提，
+				// 若这里就不对，后面接 DLL 只会把问题掩盖得更深。
+				std::vector<Element> Store;
+				const char* K = nullptr;
+				for (unsigned int I = 0; ; I++) {
+					unsigned int Kind = 0;
+					if (!MonProviderEnumKeys(I, &K, &Kind)) break;
+					double V = 0.0;
+					unsigned int R = MonProviderQuery(K, &V);
+					// 三个字段必须各自的 Element：复用同一个变量会让后一次
+					// UIntPkg 覆盖前一次（本轮实测踩到，query 全变成 kind 值）。
+					Element NP, QP, KP, VP;
+					StrPkgN(SvcGbkToUtf8(std::string(K)), NP);
+					UIntPkg(R, QP);
+					UIntPkg(Kind, KP);
+					StrPkgN(std::to_string((long long)V), VP);
+					Store.push_back(Element());
+					ObjPkg({ {"key",&NP},{"query",&QP},{"kind",&KP},{"value",&VP} },
+						Store.back());
+					ReleaseElementFunction(EmptyElement, NP);
+					ReleaseElementFunction(EmptyElement, QP);
+					ReleaseElementFunction(EmptyElement, KP);
+					ReleaseElementFunction(EmptyElement, VP);
+				}
+				std::vector<Element*> Items;
+				for (auto& E : Store) Items.push_back(&E);
+				ArrPkg(Items, PayPkg);
+				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
 			}
 			else if (Op == "mem.stats") {
 				// 诊断：返回魔数分配器的活跃指针数与总字节数。
