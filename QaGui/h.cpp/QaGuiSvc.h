@@ -169,14 +169,33 @@ namespace QaGuiSvc {
 		unsigned int ElapsedMs = 0;
 	};
 
+	// 默认超时 6 秒。
+	// 为什么要这么短：实测 daemon 在承受某些大载荷 op
+	// （inspect.snapshot 148KB、反复 inspect.contexts）后会假死，
+	// 此时任何后续请求都拿不到响应。20 秒的默认值会让界面**整页卡死**，
+	// 而且用户看到的是「窗口不响应」而不是「daemon 出问题」。
+	// 6 秒足以覆盖正常 op（实测 60~200ms），超时就明确报 timeout 并降级显示。
 	inline Result Call(const std::string& ExchangeDir, const std::string& Op,
-		const std::vector<Node>& Params, unsigned int TimeoutMs = 20000)
+		const std::vector<Node>& Params, unsigned int TimeoutMs = 6000)
 	{
 		Result R;
 		unsigned long long T0 = GetTickCount64();
 
-		// seq 取毫秒低 28 位：GUI 是单客户端顺序调用，够用且避免递增状态
-		unsigned int Seq = (unsigned int)((T0 % 100000000u) + 1);
+		// **seq 必须单调递增且唯一**。
+		// 早先用 GetTickCount64()%1e8：同一毫秒内的连续调用会算出同一个 seq，
+		// 于是第二次请求与第一次共用 requests/<seq>.req 文件名——
+		// 前一个还在队列里就被覆盖，或者读到上一次的残留响应。
+		// 症状极具误导性：第一个 op 正常，后续 op 全部 timeout
+		// （而同一个 op 用 Python 客户端调就正常，因为 svc.py 是「毫秒+1」且每进程只调几次）。
+		static unsigned int SeqCounter = 0;
+		unsigned int Seq;
+		for (;;) {
+			Seq = (unsigned int)((T0 % 100000000ull) + (++SeqCounter));
+			// 避开已被占用的文件名：残留文件说明上一个客户端没清干净
+			std::string P = ExchangeDir + "\\responses\\" + std::to_string(Seq) + ".rsp";
+			if (GetFileAttributesA(P.c_str()) == INVALID_FILE_ATTRIBUTES) break;
+			Sleep(1);
+		}
 		std::string ReqDir = ExchangeDir + "\\requests";
 		std::string RspDir = ExchangeDir + "\\responses";
 		CreateDirectoryA(ExchangeDir.c_str(), nullptr);
@@ -205,31 +224,33 @@ namespace QaGuiSvc {
 				return R;
 			}
 			std::string Rsp;
-			if (ReadFileAll(RspPath, Rsp)) {
-				// 写完才改名，但读到半截仍可能（共享读），确认非空再解
-				if (Rsp.size() >= 8) {
-					size_t Pos = 0;
-					unsigned int Magic = 0, Ver = 0;
-					if (!ReadU32(Rsp, Pos, Magic) || !ReadU32(Rsp, Pos, Ver) ||
-						Magic != MagicRsp) {
-						R.Err = "bad response magic";
-						return R;
-					}
+			if (ReadFileAll(RspPath, Rsp) && Rsp.size() >= 8) {
+				// **解不动就继续等，不能立刻当错误**。
+				// daemon 是「写 .tmp 再改名」，改名是原子的，
+				// 但改名之后仍可能有短暂的读到半截（缓存/杀毒扫描等）。
+				// 对大响应（ws.sol.list 数百条）半截读取几乎必然发生，
+				// 早先立刻 return bad response body 会让这类 op 全部失败，
+				// 而小响应（service.ping）永远正常——极难联想到是竞态。
+				size_t Pos = 0;
+				unsigned int Magic = 0, Ver = 0;
+				bool Ok = ReadU32(Rsp, Pos, Magic) && ReadU32(Rsp, Pos, Ver) &&
+					Magic == MagicRsp;
+				if (Ok) {
 					Node Root2;
-					if (!Decode(Rsp, Pos, Root2) || Root2.Kids.size() < 4) {
-						R.Err = "bad response body";
+					if (Decode(Rsp, Pos, Root2) && Root2.Kids.size() >= 4) {
+						R.Ok = Root2.Kids[1].Bool;
+						R.Payload = Root2.Kids[2];
+						if (!Root2.Kids[3].Stream.empty())
+							R.Err.assign(Root2.Kids[3].Stream.c_str());
+						DeleteFileA(RspPath.c_str());
+						R.ElapsedMs = (unsigned int)(GetTickCount64() - T0);
 						return R;
 					}
-					R.Ok = Root2.Kids[1].Bool;
-					R.Payload = Root2.Kids[2];
-					if (!Root2.Kids[3].Stream.empty())
-						R.Err.assign(Root2.Kids[3].Stream.c_str());
-					DeleteFileA(RspPath.c_str());
-					R.ElapsedMs = (unsigned int)(GetTickCount64() - T0);
-					return R;
 				}
+				// 到这里说明要么 magic 不对（可能是别的客户端的残留文件），
+				// 要么还没写完。两种情况都继续轮询到超时为止。
 			}
-			Sleep(15);
+			Sleep(10);
 		}
 	}
 
@@ -249,16 +270,49 @@ namespace QaGuiSvc {
 
 	inline std::string ToDsv(const Node& Payload)
 	{
-		// 归一：接受「对象数组」或「单对象」两种形状
+		// 归一：接受三种形状
+		//   1) 对象数组      [{k,v},…]        kbase.list / inspect.contexts
+		//   2) 单对象        [{k,v}…]         inspect.snapshot
+		//   3) 包装对象      [{solutions:[{k,v},…]}]   ws.sol.list
+		// 第 3 种是「一个字段的值才是数组」的常见形状，不认它就会把
+		// 明明有数据的 op 判成空表（实测 ws.sol.list 对 context=3/5 有数据，
+		// 被当成空 → 解决方案页一片空白）。
+		const Node* Eff = &Payload;
+
+		auto IsObj = [](const Node& N) {
+			if (N.Tag != TagOrder || N.Kids.empty()) return false;
+			for (const auto& K : N.Kids) {
+				if (K.Tag != TagOrder || K.Kids.size() < 2 ||
+					K.Kids[0].Tag != TagStream) return false;
+			}
+			return true;
+		};
+
+		if (Payload.Tag == TagOrder && Payload.Kids.size() == 1 &&
+			Payload.Kids[0].Tag == TagOrder && !IsObj(Payload)) {
+			// 单字段包装：{name: [...]} → 取那一层
+			const Node& One = Payload.Kids[0];
+			if (One.Tag == TagOrder && One.Kids.size() >= 2 &&
+				One.Kids[0].Tag == TagStream && One.Kids[1].Tag == TagOrder) {
+				Eff = &One.Kids[1];
+			}
+		}
+
 		std::vector<const Node*> Objects;
-		if (Payload.Tag == TagOrder) {
+		if (Eff->Tag == TagOrder && !Eff->Kids.empty()) {
 			bool LooksLikeObjArray = true;
-			for (const auto& K : Payload.Kids) {
+			for (const auto& K : Eff->Kids) {
 				if (K.Tag != TagOrder) { LooksLikeObjArray = false; break; }
 			}
 			if (LooksLikeObjArray) {
-				for (const auto& K : Payload.Kids) Objects.push_back(&K);
+				// 数组里每一项本身还得是对象，否则是「数组的数组」之类，不认
+				bool AllObj = true;
+				for (const auto& K : Eff->Kids) if (!IsObj(K)) { AllObj = false; break; }
+				if (AllObj) {
+					for (const auto& K : Eff->Kids) Objects.push_back(&K);
+				}
 			}
+			if (Objects.empty() && IsObj(*Eff)) Objects.push_back(Eff);
 		}
 		if (Objects.empty()) return std::string();
 

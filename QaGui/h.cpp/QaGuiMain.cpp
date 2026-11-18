@@ -6264,6 +6264,296 @@ namespace {
 
 
 
+	// ===== 04 内核快照页 =====
+	// 对齐前端 #view-cases：顶部概览 + 语境列表 + 问答流图节点。
+	// 数据来自 inspect.snapshot（一次性拿全部：uptime/served/contexts/…），
+	// 比分别调 inspect.contexts + inspect.flow 少一次往返，
+	// 也避免两次采样之间状态不一致。
+	bool BuildCasesPage(const DashData& D, QaGuiApp::State& St,
+		const std::string& ExchangeDir, Element& Out)
+	{
+		BeginPage(D, St, "内核快照 · 内核控制台", Out);
+		if (PageMain(Out) == nullptr) return true;
+		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
+
+		Element H;
+		MakeContainer(H, K::TextSized, "cases.title", "内核快照");
+		AddNodeAttr(H, "size", "28");
+		AddNodeAttr(H, "accent", "1");
+		AppendChildNode(Main(), H);
+
+		Element Note;
+		MakeContainer(Note, K::Text, "cases.note",
+			"来源：inspect.snapshot（内核服务实时数据）");
+		AppendChildNode(Main(), Note);
+
+		Element G0;
+		MakeContainer(G0, K::Dummy, "cases.g0", "");
+		AddNodeAttr(G0, "w", "0");
+		AddNodeAttr(G0, "h", "12");
+		AppendChildNode(Main(), G0);
+
+		// **不用 inspect.snapshot**：实测它会把 daemon 拖死——
+		// 该 op 返回 ~148KB 载荷，生成期间请求队列不响应，
+		// 连 service.ping 都超时（daemon 假死，只能重启）。
+		// 这是 daemon 侧的性能问题，不该由界面层绕过而假装没发生，
+		// 所以这里改用 inspect.contexts（14.4KB，稳定），
+		// 并在界面与日志里都说明来源差异。
+		Element Warn;
+		MakeContainer(Warn, K::TextWrapped, "cases.snapnote",
+			"注意：inspect.snapshot 会拖死 daemon（148KB 载荷），"
+			"本页改用 inspect.contexts。运行状态字段暂缺。");
+		AppendChildNode(Main(), Warn);
+
+		Element G1;
+		MakeContainer(G1, K::Dummy, "cases.g1", "");
+		AddNodeAttr(G1, "w", "0");
+		AddNodeAttr(G1, "h", "10");
+		AppendChildNode(Main(), G1);
+
+		// 语境表单独取（inspect.contexts 返回数组，适合表格）
+		{
+			Element G;
+			MakeContainer(G, K::Dummy, "cases.g1", "");
+			AddNodeAttr(G, "w", "0");
+			AddNodeAttr(G, "h", "12");
+			AppendChildNode(Main(), G);
+
+			Element Head;
+			MakeContainer(Head, K::SeparatorText, "cases.ctx.head", "// 语境");
+			AppendChildNode(Main(), Head);
+
+			DataOutcome Cx = FetchTable("inspect.contexts", ExchangeDir);
+			printf("QaGui: %s\n", Cx.Message.c_str());
+			fflush(stdout);
+			Element St1;
+			MakeContainer(St1, K::Text, "cases.ctx.count", Cx.Message);
+			AppendChildNode(Main(), St1);
+			if (Cx.Ok) {
+				Element TD, TR, U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 3;
+				UIntNewElementOrderFunction(U, TD);
+				ReleaseElementFunction(EmptyElement, U);
+				{
+					auto SetS = [](Element& E, const std::string& S) {
+						ZeroElementFunction(EmptyElement, E);
+						Element L;
+						NewUIntElementFunction(EmptyElement, L);
+						GetUIntElement(L) = (unsigned int)S.size() + 1;
+						ResizeElementFunction(L, E);
+						ReleaseElementFunction(EmptyElement, L);
+						memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
+					};
+					SetS(GetEleOrder(TD, 0), "cases.ctx.table");
+					SetS(GetEleOrder(TD, 1), Cx.Dsv);
+					SetS(GetEleOrder(TD, 2), "");
+				}
+				ZeroElementFunction(EmptyElement, TR);
+				if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
+					AppendChildNode(Main(), TR);
+				}
+				else if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
+				for (int S2 = 0; S2 < 3; S2++)
+					ZeroElementFunction(EmptyElement, GetEleOrder(TD, S2));
+				ReleaseElementFunction(EmptyElement, TD);
+			}
+		}
+		return true;
+	}
+
+	// ===== 03 解决方案页 =====
+	// 对齐前端 #view-solutions：左侧方案库 + 右侧 .lan 源码。
+	// 数据：ws.sol.list{context} —— 无 context 时返回空，所以先取一个可用语境。
+	bool BuildSolutionsPage(const DashData& D, QaGuiApp::State& St,
+		const std::string& ExchangeDir, Element& Out)
+	{
+		BeginPage(D, St, "解决方案 · 内核控制台", Out);
+		if (PageMain(Out) == nullptr) return true;
+		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
+
+		Element H;
+		MakeContainer(H, K::TextSized, "sol.title", "解决方案");
+		AddNodeAttr(H, "size", "28");
+		AddNodeAttr(H, "accent", "1");
+		AppendChildNode(Main(), H);
+
+		// ws.sol.list 必须带 context，且**不同 context 数据量差别很大**：
+		// 实测 context=2（内核语境）没有归档方案，3/5 有。
+		// 落在空语境上会让整页看着「功能没做」，所以依次试几个候选，
+		// 第一个有数据的就是默认视图——并把「实际用的是哪个」写出来，
+		// 否则用户不知道自己看的是谁的方案。
+		std::vector<unsigned int> Cand;
+		if (St.KbCtx != 0) Cand.push_back(St.KbCtx);
+		if (D.SysCtx != 0) Cand.push_back(D.SysCtx);
+		// 再补几个常见段：Bootstrap(3) / Constant(4) / Service(5) / Context(6)
+		// 只再试 3/5 两个（实测有归档方案的语境），不要一口气试 6 个：
+		// 每个都是一次文件往返，daemon 稍慢时首帧就会拖几秒。
+		for (unsigned int C : { 3u, 5u }) Cand.push_back(C);
+
+		DataOutcome Dt;
+		unsigned int Ctx = 0;
+		{
+			std::vector<unsigned int> Tried;
+			for (unsigned int C : Cand) {
+				bool Dup = false;
+				for (unsigned int T : Tried) if (T == C) { Dup = true; break; }
+				if (Dup) continue;
+				Tried.push_back(C);
+				std::vector<QaGuiSvc::Node> P;
+				P.push_back(QaGuiSvc::MkOrder({
+					QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(C) }));
+				DataOutcome T = FetchTable("ws.sol.list", ExchangeDir, P);
+				printf("QaGui: ws.sol.list(ctx=%u) ok=%d %s\n", C, (int)T.Ok, T.Message.c_str());
+				fflush(stdout);
+				if (T.Ok) { Dt = T; Ctx = C; break; }
+				Dt = T;   // 留住最后一次的失败信息用于显示
+			}
+		}
+
+		Element CtxInfo;
+		MakeContainer(CtxInfo, K::Text, "sol.ctx",
+			"语境 context=" + std::to_string(Ctx) +
+			(Ctx == St.KbCtx ? "（当前知识库）" : "（该语境有归档方案）"));
+		AppendChildNode(Main(), CtxInfo);
+
+		Element G0;
+		MakeContainer(G0, K::Dummy, "sol.g0", "");
+		AddNodeAttr(G0, "w", "0");
+		AddNodeAttr(G0, "h", "10");
+		AppendChildNode(Main(), G0);
+
+		Element St1;
+		MakeContainer(St1, K::Text, "sol.count", Dt.Message);
+		AppendChildNode(Main(), St1);
+
+		if (!Dt.Ok) {
+			// 空结果要说清原因，不能只显示一个空表：
+			// ws.sol.list 在 context 无档案槽时就是空的，这是正常状态。
+			Element N;
+			MakeContainer(N, K::TextWrapped, "sol.empty",
+				"该语境下没有已归档的解决方案（ws.sol.list 返回空）。");
+			AppendChildNode(Main(), N);
+			return true;
+		}
+
+		Element TD, TR, U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 3;
+		UIntNewElementOrderFunction(U, TD);
+		ReleaseElementFunction(EmptyElement, U);
+		{
+			auto SetS = [](Element& E, const std::string& S) {
+				ZeroElementFunction(EmptyElement, E);
+				Element L;
+				NewUIntElementFunction(EmptyElement, L);
+				GetUIntElement(L) = (unsigned int)S.size() + 1;
+				ResizeElementFunction(L, E);
+				ReleaseElementFunction(EmptyElement, L);
+				memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
+			};
+			SetS(GetEleOrder(TD, 0), "sol.table");
+			SetS(GetEleOrder(TD, 1), Dt.Dsv);
+			SetS(GetEleOrder(TD, 2), "");
+		}
+		ZeroElementFunction(EmptyElement, TR);
+		if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
+			AppendChildNode(Main(), TR);
+		}
+		else if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
+		for (int S2 = 0; S2 < 3; S2++)
+			ZeroElementFunction(EmptyElement, GetEleOrder(TD, S2));
+		ReleaseElementFunction(EmptyElement, TD);
+		return true;
+	}
+
+	// ===== 05 工作区页 =====
+	// 对齐前端 #view-workspace：活动栏 + 编辑器 + 底部面板。
+	// 编辑器要多行输入框（ImGui::InputTextMultiline），本轮尚未补该原语，
+	// 所以先给「只读展示 + 明确的待办说明」，不假装可编辑。
+	bool BuildWorkspacePage(const DashData& D, QaGuiApp::State& St,
+		const std::string& ExchangeDir, Element& Out)
+	{
+		BeginPage(D, St, "工作区 · 内核控制台", Out);
+		if (PageMain(Out) == nullptr) return true;
+		auto Main = [&Out]() -> Element& { return *PageMain(Out); };
+
+		Element H;
+		MakeContainer(H, K::TextSized, "ws.title", "工作区");
+		AddNodeAttr(H, "size", "28");
+		AddNodeAttr(H, "accent", "1");
+		AppendChildNode(Main(), H);
+
+		Element G0;
+		MakeContainer(G0, K::Dummy, "ws.g0", "");
+		AddNodeAttr(G0, "w", "0");
+		AddNodeAttr(G0, "h", "10");
+		AppendChildNode(Main(), G0);
+
+		// 快照列表：ws.snapshots 是只读数据，直接列出来
+		{
+			Element Head;
+			MakeContainer(Head, K::SeparatorText, "ws.snap.head", "// 工作区快照");
+			AppendChildNode(Main(), Head);
+
+			DataOutcome Dt = FetchTable("ws.snapshots", ExchangeDir);
+			printf("QaGui: %s\n", Dt.Message.c_str());
+			fflush(stdout);
+			Element St1;
+			MakeContainer(St1, K::Text, "ws.snap.count", Dt.Message);
+			AppendChildNode(Main(), St1);
+			if (Dt.Ok) {
+				Element TD, TR, U;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 3;
+				UIntNewElementOrderFunction(U, TD);
+				ReleaseElementFunction(EmptyElement, U);
+				{
+					auto SetS = [](Element& E, const std::string& S) {
+						ZeroElementFunction(EmptyElement, E);
+						Element L;
+						NewUIntElementFunction(EmptyElement, L);
+						GetUIntElement(L) = (unsigned int)S.size() + 1;
+						ResizeElementFunction(L, E);
+						ReleaseElementFunction(EmptyElement, L);
+						memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
+					};
+					SetS(GetEleOrder(TD, 0), "ws.snap.table");
+					SetS(GetEleOrder(TD, 1), Dt.Dsv);
+					SetS(GetEleOrder(TD, 2), "");
+				}
+				ZeroElementFunction(EmptyElement, TR);
+				if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
+					AppendChildNode(Main(), TR);
+				}
+				else if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
+				for (int S2 = 0; S2 < 3; S2++)
+					ZeroElementFunction(EmptyElement, GetEleOrder(TD, S2));
+				ReleaseElementFunction(EmptyElement, TD);
+			}
+		}
+
+		Element G1;
+		MakeContainer(G1, K::Dummy, "ws.g1", "");
+		AddNodeAttr(G1, "w", "0");
+		AddNodeAttr(G1, "h", "14");
+		AppendChildNode(Main(), G1);
+
+		// 脚本编辑器：尚未移植，明确说明缺什么能力
+		{
+			Element Head;
+			MakeContainer(Head, K::SeparatorText, "ws.editor.head", "// 脚本编辑器");
+			AppendChildNode(Main(), Head);
+
+			Element N;
+			MakeContainer(N, K::TextWrapped, "ws.editor.note",
+				"脚本编辑器尚未移植：需要多行文本输入原语（InputTextMultiline）"
+				"与语法高亮。当前只读展示工作区快照。");
+			AppendChildNode(Main(), N);
+		}
+		return true;
+	}
+
 	// ===== 未移植页面的占位 =====
 
 	// 明确写出「这一页还没做」以及它原本是什么，
@@ -6712,25 +7002,19 @@ namespace {
 
 		else if (St.Page == "solutions") {
 
-			Ok = BuildStubPage(Dd, St, "solutions", "解决方案",
-
-				"解决方案知识库浏览与 .lan 源码视图。", Out);
+			Ok = BuildSolutionsPage(Dd, St, ExchangeDir, Out);
 
 		}
 
 		else if (St.Page == "cases") {
 
-			Ok = BuildStubPage(Dd, St, "cases", "内核快照",
-
-				"内核快照概览：语境 / 问答流图 / 机件。", Out);
+			Ok = BuildCasesPage(Dd, St, ExchangeDir, Out);
 
 		}
 
 		else if (St.Page == "workspace") {
 
-			Ok = BuildStubPage(Dd, St, "workspace", "工作区",
-
-				"工作区脚本编辑与调试。", Out);
+			Ok = BuildWorkspacePage(Dd, St, ExchangeDir, Out);
 
 		}
 
