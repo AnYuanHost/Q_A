@@ -2978,6 +2978,70 @@ extern void SvcSandboxAllotBusyClear();
 		return (void*)&gMonProvider;
 	}
 
+// ===== 监控自走循环（daemon 侧节拍器）=====
+	// 判定逻辑在 Monitor_Base.dll 里（MonitorEvaluate 是「采集一次+判一次」），
+	// 本线程只负责按周期调它——线程归宿主，DLL 侧无线程。
+	// 这样 DLL 卸载/重载不会有线程悬空，而「怎么判」仍是可替换的知识库行为。
+	static HMODULE gMonDll = nullptr;
+	typedef unsigned int(*QaMonTickFn)();
+	typedef int(*QaMonAttachFn)(void*);
+	static QaMonTickFn gQaMonTick = nullptr;
+	static volatile bool gMonLoopRun = false;
+	static unsigned int gMonTicks = 0;		// 节拍器自身跑了多少轮
+	static unsigned int gMonLastTickAlerts = 0;
+
+	void MonEnsureLoad()
+	{
+		if (gMonDll != nullptr) return;
+		// 先探测桥接是否已装入：若 CoreKRSBridgeKRSMaps 已 LoadLibrary，
+		// 本地再次 LoadLibrary 会得到另一份映像，两份的静态状态互不可见。
+		gMonDll = GetModuleHandleA("Monitor_Base.dll");
+		if (gMonDll == nullptr) gMonDll = LoadLibraryA("..\\Debug\\Monitor_Base.dll");
+		if (gMonDll == nullptr) gMonDll = LoadLibraryA("Monitor_Base.dll");
+		if (gMonDll == nullptr) {
+			fprintf(stderr, "[MON] Monitor_Base.dll not loadable (err=%lu)%c",
+				GetLastError(), 10);
+			fflush(stderr);
+			return;
+		}
+		gQaMonTick = (QaMonTickFn)GetProcAddress(gMonDll, "QaMonitorTick");
+		QaMonAttachFn Att = (QaMonAttachFn)GetProcAddress(gMonDll, "QaMonitorAttach");
+		if (gQaMonTick == nullptr || Att == nullptr) {
+			fprintf(stderr, "[MON] exports missing%c", 10);
+			fflush(stderr);
+			return;
+		}
+		int Ok = Att((void*)&gMonProvider);
+		fprintf(stderr, "[MON] attach provider -> %d%c", Ok, 10);
+		fflush(stderr);
+	}
+
+	void MonStartLoop(unsigned int TickMs)
+	{
+		MonEnsureLoad();
+		if (gQaMonTick == nullptr || gMonLoopRun) return;
+		gMonLoopRun = true;
+		unsigned int Ms = (TickMs == 0) ? 500 : TickMs;
+		std::thread([Ms] {
+			for (;;) {
+				Sleep(Ms);
+				if (!gMonLoopRun) break;
+				try {
+					gMonTicks++;
+					gMonLastTickAlerts = gQaMonTick();
+				}
+				catch (...) {}
+			}
+		}).detach();
+		fprintf(stderr, "[MON] loop started tick=%ums%c", Ms, 10);
+		fflush(stderr);
+	}
+
+	void MonStopLoop()
+	{
+		gMonLoopRun = false;
+	}
+
 	int ServiceDaemonMain(bool Sandbox)
 	{
 		_set_abort_behavior(0, ~0u);
@@ -3018,6 +3082,9 @@ extern void SvcSandboxAllotBusyClear();
 				catch (...) {}
 			}
 		}).detach();
+		// 监控自走循环：判定在 DLL（可替换的知识库行为），
+		// 节拍器在宿主（避免 DLL 卸载后线程悬空）。
+		MonStartLoop(500);
 		const std::string ExchangeDir = "..\\..\\KRS\\Service_Exchange";
 		CreateDirectoryA(ExchangeDir.c_str(), nullptr);
 		CreateDirectoryA((ExchangeDir + "\\requests").c_str(), nullptr);
@@ -3377,7 +3444,237 @@ extern void SvcSandboxAllotBusyClear();
 					EmptyOrderPkg(PayPkg);
 				}
 			}
-else if (Op == "mon.provider") {
+else if (Op == "mon.probe") {
+				// 监控库原语探针：逐条按名解析（与 zpd.probe 同机制）。
+				static const char* MonMaps[] = {
+					"MonitorVersion", "MonitorAttachProvider", "MonitorSetPlan",
+					"MonitorGetPlan", "MonitorSample", "MonitorReport",
+					"MonitorStatus", "MonitorEvaluate", "MonitorReset",
+				};
+				std::vector<Element> Store;
+				std::vector<Element*> Items;
+				for (const char* Nm : MonMaps) {
+					Element NameC;
+					MakeBytesE(Nm, (unsigned int)strlen(Nm) + 1, NameC);
+					Element U, Pair, Sel;
+					MakeUIntE(2, U);
+					UIntNewElementOrderFunction(U, Pair);
+					ReleaseElementFunction(EmptyElement, U);
+					GetEleOrder(Pair, 0) |= NameC;
+					GetEleOrder(Pair, 1) |= UniversalMapSearcherElement;
+					ZeroElementFunction(EmptyElement, Sel);
+					bool Found = false;
+					try {
+						SelectUniversalMapSearcherOrderFunction(Pair, Sel);
+						Found = (Sel.KeySpace != nullptr);
+					}
+					catch (...) { Found = false; }
+					ZeroElementFunction(EmptyElement, Sel);
+					ReleaseElementFunction(EmptyElement, Pair);
+					ReleaseElementFunction(EmptyElement, NameC);
+
+					Element NP, FP;
+					StrPkgN(SvcGbkToUtf8(std::string(Nm)), NP);
+					UIntPkg(Found ? 1u : 0u, FP);
+					Store.push_back(Element());
+					ObjPkg({ {"name",&NP},{"found",&FP} }, Store.back());
+					ReleaseElementFunction(EmptyElement, NP);
+					ReleaseElementFunction(EmptyElement, FP);
+				}
+				for (auto& E : Store) Items.push_back(&E);
+				ArrPkg(Items, PayPkg);
+				for (auto& E : Store) ReleaseElementFunction(EmptyElement, E);
+			}
+			else if (Op == "mon.selftest") {
+				// 端到端：daemon 自走循环 + Provider + 判定 + 报告，全在真实进程里跑。
+				// 与 Monitor_Base 的自检不同：那个用可控的最小 Provider 测纯逻辑；
+				// 这个测「真指标能不能取到、真循环有没有在跑、告警能不能取回」。
+				std::vector<Element> LogItems;
+				auto PushLog = [&](const std::string& S) {
+					Element P;
+					StrPkgN(S, P);
+					LogItems.push_back(P);
+				};
+
+				// ① Provider 挂接状态（daemon 启动时已 attach）
+				{
+					Element D, R;
+					ZeroElementFunction(EmptyElement, D);
+					ZeroElementFunction(EmptyElement, R);
+					bool Ok = SvcUMSCall("MonitorStatus", D, R);
+					unsigned int Keys = 0, Rounds = 0, Watches = 0;
+					bool POk = false;
+					if (Ok && R.KeySpace != nullptr) {
+						auto GetU = [&](unsigned int Idx, unsigned int Dflt) {
+							if (GetEleOrderSize(R) <= Idx) return Dflt;
+							Element& E = GetEleOrder(R, Idx);
+							return (E.KeySpace != nullptr && E.Size >= sizeof(unsigned int))
+								? GetUIntElement(E) : Dflt;
+						};
+						Keys = GetU(5, 0);
+						Rounds = GetU(1, 0);
+						Watches = GetU(2, 0);
+						Element& PE = GetEleOrder(R, 6);
+						POk = (PE.KeySpace != nullptr && PE.Size > 0 && GetBoolElement(PE));
+					}
+					PushLog(std::string("status:provider=") + (POk ? "ok" : "fail") +
+						" keys=" + std::to_string(Keys) +
+						" rounds=" + std::to_string(Rounds) +
+						" watches=" + std::to_string(Watches));
+					if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+
+				// ② 采样：真指标必须能取到
+				{
+					Element D, R;
+					ZeroElementFunction(EmptyElement, D);
+					ZeroElementFunction(EmptyElement, R);
+					bool Ok = SvcUMSCall("MonitorSample", D, R);
+					unsigned int N = Ok ? GetEleOrderSize(R) : 0;
+					PushLog(std::string("sample:rows=") + std::to_string(N));
+					// 取 heap.live 的值，验证与 mem.stats 同量级
+					double HeapLive = -1.0;
+					for (unsigned int I = 0; I < N; I++) {
+						Element& It = GetEleOrder(R, I);
+						Element& KE = GetEleOrder(It, 0);
+						std::string K(KE.KeySpace ? KE.KeySpace : "");
+						if (K == "heap.live") {
+							Element& VE = GetEleOrder(It, 1);
+							if (VE.KeySpace != nullptr && VE.Size >= sizeof(double))
+								memcpy_s(&HeapLive, sizeof(double), VE.KeySpace, sizeof(double));
+						}
+					}
+					PushLog(std::string("sample:heap.live=") +
+						std::to_string((long long)HeapLive) +
+						" -> " + (HeapLive > 0 ? "ok" : "fail"));
+					if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+
+				// ③ 投递监控需求：一条必定越界的规则（heap.live > 0）
+				{
+					Element D, R, U;
+					MakeUIntE(1, U);
+					UIntNewElementOrderFunction(U, D);
+					ReleaseElementFunction(EmptyElement, U);
+					Element Rule;
+					{
+						Element RU;
+						MakeUIntE(6, RU);
+						UIntNewElementOrderFunction(RU, Rule);
+						ReleaseElementFunction(EmptyElement, RU);
+						// Key
+						MakeBytesE("heap.live", 10, GetEleOrder(Rule, 0));
+						// Op = Gt(0)
+						MakeUIntE(0, GetEleOrder(Rule, 1));
+						// Threshold = 0.0
+						{
+							double V = 0.0;
+							Element T;
+							MakeUIntE(8, T);
+							ResizeElementFunction(T, GetEleOrder(Rule, 2));
+							ReleaseElementFunction(EmptyElement, T);
+							memcpy_s(GetEleOrder(Rule, 2).KeySpace, 8, &V, 8);
+						}
+						// Action = Alert(1)
+						MakeUIntE(1, GetEleOrder(Rule, 3));
+						// CooldownMs = 60000（抑制窗口，避免刷屏）
+						MakeUIntE(60000, GetEleOrder(Rule, 4));
+						// Scale = 1.0
+						{
+							double V = 1.0;
+							Element T;
+							MakeUIntE(8, T);
+							ResizeElementFunction(T, GetEleOrder(Rule, 5));
+							ReleaseElementFunction(EmptyElement, T);
+							memcpy_s(GetEleOrder(Rule, 5).KeySpace, 8, &V, 8);
+						}
+					}
+					GetEleOrder(D, 0) &= Rule;
+					ZeroElementFunction(EmptyElement, R);
+					bool Ok = SvcUMSCall("MonitorSetPlan", D, R);
+					unsigned int Acc = (Ok && R.KeySpace != nullptr &&
+						R.Size == sizeof(unsigned int)) ? GetUIntElement(R) : 0;
+					PushLog(std::string("setplan:accepted=") + std::to_string(Acc) +
+						" -> " + (Acc == 1 ? "ok" : "fail"));
+					if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+
+				// ④ 等自走循环跑两轮，然后取报告
+				Sleep(1200);
+				{
+					Element D, R;
+					ZeroElementFunction(EmptyElement, D);
+					ZeroElementFunction(EmptyElement, R);
+					bool Ok = SvcUMSCall("MonitorReport", D, R);
+					unsigned int N = Ok ? GetEleOrderSize(R) : 0;
+					unsigned int Seq0 = 0;
+					std::string Key0;
+					if (N >= 1) {
+						Element& It = GetEleOrder(R, 0);
+						Element& SE = GetEleOrder(It, 0);
+						if (SE.KeySpace != nullptr && SE.Size >= sizeof(unsigned int))
+							Seq0 = GetUIntElement(SE);
+						Element& KE = GetEleOrder(It, 1);
+						if (KE.KeySpace != nullptr && KE.Size > 0)
+							Key0.assign(KE.KeySpace, KE.Size - 1);
+					}
+					PushLog(std::string("report:alerts=") + std::to_string(N) +
+						" firstSeq=" + std::to_string(Seq0) +
+						" key=" + Key0 + " -> " + (N >= 1 ? "ok" : "fail"));
+					if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+
+				// ⑤ 自走性：不调任何 op，等一会儿看轮次是否增长
+				{
+					Element D, R;
+					auto GetRounds = [&]() {
+						Element RR;
+						ZeroElementFunction(EmptyElement, RR);
+						unsigned int V = 0;
+						Element DD;
+						ZeroElementFunction(EmptyElement, DD);
+						if (SvcUMSCall("MonitorStatus", DD, RR) && RR.KeySpace != nullptr &&
+							GetEleOrderSize(RR) > 1) {
+							Element& E = GetEleOrder(RR, 1);
+							if (E.KeySpace != nullptr && E.Size >= sizeof(unsigned int))
+								V = GetUIntElement(E);
+						}
+						if (RR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, RR);
+						return V;
+					};
+					unsigned int R1 = GetRounds();
+					Sleep(1300);
+					unsigned int R2 = GetRounds();
+					PushLog(std::string("autoloop:rounds ") + std::to_string(R1) +
+						" -> " + std::to_string(R2) +
+						" -> " + (R2 > R1 ? "ok" : "fail"));
+				}
+
+				// 收尾：清空计划，避免影响后续测试
+				{
+					Element D, R;
+					ZeroElementFunction(EmptyElement, D);
+					ZeroElementFunction(EmptyElement, R);
+					SvcUMSCall("MonitorReset", D, R);
+					if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+					ReleaseElementFunction(EmptyElement, D);
+				}
+
+				Element LP;
+				{
+					std::vector<Element*> LogPtrs;
+					for (auto& L : LogItems) LogPtrs.push_back(&L);
+					ArrPkg(LogPtrs, LP);
+				}
+				ObjPkg({ {"log",&LP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, LP);
+				for (auto& L : LogItems) ReleaseElementFunction(EmptyElement, L);
+			}
+			else if (Op == "mon.provider") {
 				// 诊断：验证 MonitorProvider 能真正取到数，且键枚举与 Query 一致。
 				// 这一步先于 DLL 落地——「能读到数」是整条链路的前提，
 				// 若这里就不对，后面接 DLL 只会把问题掩盖得更深。

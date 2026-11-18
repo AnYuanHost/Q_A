@@ -562,4 +562,53 @@ namespace Q_A {
 		&Q_A::NullElementSet, &Q_A::UIntSet, Q_A::MonitorEvaluateFunction);
 	__declspec(dllexport) Q_A::Map MonitorReset(
 		&Q_A::NullElementSet, &Q_A::BoolSet, Q_A::MonitorResetFunction);
+
+// ===== 扁平 C 导出：供 daemon 自走线程直接调用 =====
+	// 为什么另开一组而不是让 daemon 走 UMS 按名查表：
+	//   自走线程是高频（500ms）路径，每轮都做「按名解析 + 构造域序 + 释放」
+	//   既浪费又引入额外失败面。直接导出函数让节拍器只做一件事——调它。
+	// 语义与对应原语完全一致，只是绕过了 Map 包装。
+	extern "C" __declspec(dllexport) unsigned int QaMonitorTick()
+	{
+		Element R;
+		ZeroElementFunction(EmptyElement, R);
+		unsigned int Added = 0;
+		try {
+			MonitorEvaluateFunction(EmptyElement, R);
+			if (R.KeySpace != nullptr && R.Size == sizeof(unsigned int))
+				Added = GetUIntElement(R);
+		}
+		catch (...) {
+			Added = 0;
+		}
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		return Added;
+	}
+
+	extern "C" __declspec(dllexport) int QaMonitorAttach(void* ProviderPtr)
+	{
+		if (ProviderPtr == nullptr) return 0;
+		Element D, R;
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 1;
+		UIntNewElementOrderFunction(U, D);
+		ReleaseElementFunction(EmptyElement, U);
+		Element PV;
+		PV.KeySpace = (char*)ProviderPtr;
+		PV.Size = sizeof(Q_A::Monitor::MonitorProvider);
+		GetEleOrder(D, 0) |= PV;
+		ZeroElementFunction(EmptyElement, PV);	// 视图，不可交析构释放
+		ZeroElementFunction(EmptyElement, R);
+		int Ok = 0;
+		try {
+			MonitorAttachProviderFunction(D, R);
+			Ok = (R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R)) ? 1 : 0;
+		}
+		catch (...) { Ok = 0; }
+		ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+		ReleaseElementFunction(EmptyElement, D);
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		return Ok;
+	}
 }

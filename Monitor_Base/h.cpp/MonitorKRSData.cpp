@@ -72,11 +72,18 @@ namespace Q_A {
 		const std::string KernelFolder = "..\\..\\KRS\\KRS_Base\\";
 		const std::string DictPath = KernelFolder + "65558.txt";
 
+		// Q_A_MON_FORCE_GEN=1 强制走完整注册流程。
+		// 为什么需要：AlreadyGenerated 只查「六个基础对象非空 + merged 存在 +
+		// 字典登记位为 1」，它**不查内核 section end 是否已推进到本库**。
+		// 于是「字典已登记但 section end 没扩展」这种中间态会被判成「已完成」
+		// 永久跳过 —— 库挂了名却不会被扫描到，表现为 kbase.object 返回空。
+		const bool Force = GetEnvironmentVariableA("Q_A_MON_FORCE_GEN", nullptr, 0) != 0;
 		bool SixOk = false;
-		if (AlreadyGenerated(kLayout, LibFolder, DictPath, EntrySI, SixOk)) {
-			std::cout << "Monitor: already generated and registered; skipped.\n";
+		if (!Force && AlreadyGenerated(kLayout, LibFolder, DictPath, EntrySI, SixOk)) {
+			std::cout << "Monitor: already generated and registered; skipped." << std::endl;
 			return true;
 		}
+		if (Force) std::cout << "Monitor: force regeneration" << std::endl;
 
 		if (GetFileAttributesA(LibFolder.c_str()) == INVALID_FILE_ATTRIBUTES) {
 			if (!CreateDirectoryA(LibFolder.c_str(), nullptr)) {
@@ -169,7 +176,7 @@ namespace Q_A {
 		bool Reg = FinishRegistration(kLayout, LibFolder, KernelFolder, EntrySI,
 			L"监控知识库",
 			"..\\..\\x64\\Debug\\Monitor_Base.dll",
-			{ 65595, 66191, 66192, 66193 }, MergedSIs, MergedObjs, Why);
+			{ 65595, 66191, 66192 }, MergedSIs, MergedObjs, Why);
 		for (auto& O : MergedObjs) ReleaseIntentionalityObjectFunction(EmptyElement, O);
 		if (!Reg) {
 			std::cout << "Monitor: registration failed: " << Why << "\n";
