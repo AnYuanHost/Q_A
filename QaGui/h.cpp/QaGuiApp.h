@@ -158,6 +158,21 @@ namespace QaGuiApp {
 		std::string KbMode = "table";
 		// 解决方案页选中的方案下标（按目录扫描结果排序后的序号）
 		size_t SolSel = 0;
+		// ImGui 上下文句柄：页面函数要调画布输入原语，但拿不到 main 里的 Ctx，
+		// 建上下文后存进来。
+		unsigned int ImCtx = 0;
+		// ===== 图谱状态（跨帧保持）=====
+		// 力导向布局必须跨帧保存位置：界面每帧重建树，位置若存在树里
+		// 就会每帧归零、永远收敛不了（表现为节点乱跳或恒在初始环上）。
+		std::map<unsigned int, std::pair<double, double>> GraphPos;
+		std::vector<std::pair<unsigned int, unsigned int>> GraphEdges;
+		unsigned int GraphCtx = 0;		// 位置缓存属于哪个库
+		double GraphPanX = 0.0;			// 平移（画布局部坐标）
+		double GraphPanY = 0.0;
+		double GraphZoom = 1.0;			// 缩放
+		unsigned int GraphSelSi = 0;	// 选中节点（0=无）
+		int GraphDragNode = -1;			// 正在拖拽的节点下标（-1=无）
+		int GraphIters = 0;				// 已迭代轮数（收敛后停止计算）
 	};
 
 	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）
@@ -262,6 +277,16 @@ namespace QaGuiApp {
 			if (St.SolSel == I) return false;
 			St.SolSel = I;
 			printf("QaGui: 选中方案 #%u%c", (unsigned int)I, 10);
+			fflush(stdout);
+			return true;
+		}
+
+		// graph.reset：复位平移与缩放
+		if (Cmd == "graph.reset") {
+			St.GraphPanX = 0.0;
+			St.GraphPanY = 0.0;
+			St.GraphZoom = 1.0;
+			printf("QaGui: 图谱复位\n");
 			fflush(stdout);
 			return true;
 		}

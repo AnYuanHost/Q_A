@@ -41,6 +41,8 @@ namespace Q_A {
 			// 而屏幕坐标依赖窗口位置/滚动——完全不可控。
 			float CanvasOx = 0.0f;
 			float CanvasOy = 0.0f;
+			float CanvasW = 0.0f;
+			float CanvasH = 0.0f;
 		};
 
 		// 是否启用真窗口：环境变量 QI_GUI_WINDOW=1 或 Init 的 Domain[3] 非 0；
@@ -1260,9 +1262,62 @@ namespace Q_A {
 				ImVec2(Origin.x + W, Origin.y + Y),
 				IM_COL32(242, 169, 59, 9));
 		}
-		// 占位：让后续内容排在画布下方而不是叠上去
-		ImGui::Dummy(ImVec2(W, H));
+		// 用 InvisibleButton 占位并捕获输入：Dummy 无法接收鼠标，
+		// 而画布交互（拖拽平移/滚轮缩放/点选节点）必须有 item 才能做命中。
+		ImGui::InvisibleButton("##canvas", ImVec2(W, H));
+		E->CanvasW = W;
+		E->CanvasH = H;
 		PutBool(true, Range);
+		return true;
+	}
+
+	// ImGuiCanvasInput：Domain = {句柄}；
+	// Range = Order[7]{hovered:Bool, mx:Double, my:Double（画布局部坐标）,
+	//                   dragX:Double, dragY:Double（本帧拖动增量）,
+	//                   wheel:Double（滚轮增量）, clicked:UInt（本帧是否点击）}
+	// 为什么合成一条：交互判定的几个量（hovered/drag/wheel/clicked）
+	// 必须取自**同一帧的同一次 item 求值**；拆成多条原语会各自重新求值，
+	// 得到互相矛盾的组合（实测：hovered=true 而 drag=0）。
+	bool ImGuiCanvasInputFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGuiIO& IO = ImGui::GetIO();
+		bool Hovered = ImGui::IsItemHovered();
+		bool Clicked = ImGui::IsItemClicked(0);
+		double MX = (double)(IO.MousePos.x - E->CanvasOx);
+		double MY = (double)(IO.MousePos.y - E->CanvasOy);
+		double DX = Hovered ? (double)IO.MouseDelta.x : 0.0;
+		double DY = Hovered ? (double)IO.MouseDelta.y : 0.0;
+		double Wh = Hovered ? (double)IO.MouseWheel : 0.0;
+
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 7;
+		UIntNewElementOrderFunction(U, Range);
+		ReleaseElementFunction(EmptyElement, U);
+		{
+			Element B;
+			NewBoolElementFunction(EmptyElement, B);
+			GetBoolElement(B) = Hovered;
+			GetEleOrder(Range, 0) &= B;
+		}
+		double Vals[6] = { MX, MY, DX, DY, Wh, 0.0 };
+		for (int I = 0; I < 5; I++) {
+			Element V;
+			NewUIntElementFunction(EmptyElement, V);
+			GetUIntElement(V) = (unsigned int)sizeof(double);
+			ResizeElementFunction(V, GetEleOrder(Range, I + 1));
+			ReleaseElementFunction(EmptyElement, V);
+			memcpy_s(GetEleOrder(Range, I + 1).KeySpace, sizeof(double),
+				&Vals[I], sizeof(double));
+		}
+		{
+			Element C;
+			NewUIntElementFunction(EmptyElement, C);
+			GetUIntElement(C) = Clicked ? 1u : 0u;
+			GetEleOrder(Range, 6) &= C;
+		}
 		return true;
 	}
 
@@ -1490,6 +1545,8 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiItemRectFunction);
 	__declspec(dllexport) Q_A::Map ImGuiDrawLayer(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawLayerFunction);
+	__declspec(dllexport) Q_A::Map ImGuiCanvasInput(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiCanvasInputFunction);
 	__declspec(dllexport) Q_A::Map ImGuiDrawLine(
 		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiDrawLineFunction);
 	__declspec(dllexport) Q_A::Map ImGuiDrawCircle(

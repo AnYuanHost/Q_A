@@ -748,6 +748,7 @@ namespace {
 
 			"ImGuiDummy", "ImGuiSeparatorText",
 			"ImGuiDrawLayer", "ImGuiDrawLine", "ImGuiDrawCircle", "ImGuiDrawText",
+			"ImGuiCanvasInput",
 			"ImGuiInputTextMultiline",
 
 
@@ -6286,16 +6287,9 @@ namespace {
 
 
 		if (St.KbMode == "graph") {
-			// ===== 库内对象引用图（对齐前端 drawKbGraph）=====
-			// 前端画的是**单元引用图**：节点=单元，边=refs 引用，
-			// 跨库引用用 ghost 节点（虚线灰点）表示。
-			// 我之前画的是「库级依赖图」（kbase.list 的 depends），
-			// 层级完全不同——用户看到的是 14 个库的环，而不是本库的单元网络。
-			//
-			// 布局仍用环形：力导向需要多次迭代收敛，而界面每帧重建树、
-			// 没有稳定迭代容器，两帧之间节点会跳。环形是确定性的。
-
-			// 取本库对象及其 refs
+			// ===== 库内对象引用图：力导向 + 交互（对齐前端 drawKbGraph）=====
+			// 节点位置、平移缩放、选中项全部缓存在 State 里**跨帧保持**——
+			// 界面每帧重建树，位置若存在树里就会每帧归零，力导向永远收敛不了。
 			std::vector<QaGuiSvc::Node> GP;
 			GP.push_back(QaGuiSvc::MkOrder({
 				QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
@@ -6308,7 +6302,7 @@ namespace {
 			};
 			std::vector<GNode> Nodes;
 			std::map<unsigned int, size_t> NodeIdx;
-			std::vector<std::pair<unsigned int, unsigned int>> GEdges;	// {fromSi, toSi}
+			std::vector<std::pair<unsigned int, unsigned int>> Edges;
 
 			auto AddNode = [&](unsigned int Si, const std::string& Nm, bool Ghost) -> size_t {
 				auto It = NodeIdx.find(Si);
@@ -6344,43 +6338,137 @@ namespace {
 					if (Si == 0) continue;
 					AddNode(Si, Nm.empty() ? std::to_string(Si) : Nm, false);
 					for (unsigned int T : Refs) {
-						if (T == Si) continue;					// 自引用不算边
-						AddNode(T, "#" + std::to_string(T), true);	// 跨库/未在本库的引用 → ghost
-						GEdges.push_back({ Si, T });
+						if (T == Si) continue;
+						AddNode(T, "#" + std::to_string(T), true);
+						Edges.push_back({ Si, T });
 					}
 				}
 			}
 
-
-			Element St1;
-			MakeContainer(St1, K::Text, "kb.graph.stat",
-				std::to_string(Nodes.size()) + " 节点 · " +
-				std::to_string(GEdges.size()) + " 引用边（环形布局；"
-				"边方向：本库单元 → 被引用单元；灰点＝跨库引用）");
-			AppendChildNode(Main(), St1);
-
-			if (Nodes.empty()) {
-				Element No;
-				MakeContainer(No, K::TextWrapped, "kb.graph.empty",
-					"该知识库暂无带引用的条目（kbase.objects 的 refs 全为空）。");
-				AppendChildNode(Main(), No);
-				return true;
-			}
-
-			// 环形布局：半径按节点数自适应；节点多了用小圆点避免糊成一团
 			const double W = 900.0, H = 640.0;
 			const double Cx = W * 0.5, Cy = H * 0.5;
-			double Rad = (W < H ? W : H) * 0.5 - 70.0;
-			if (Rad < 90.0) Rad = 90.0;
+
+			// 换库或首次进入 → 重置布局状态
+			if (St.GraphCtx != St.KbCtx) {
+				St.GraphCtx = St.KbCtx;
+				St.GraphPos.clear();
+				St.GraphIters = 0;
+				St.GraphPanX = 0.0;
+				St.GraphPanY = 0.0;
+				St.GraphZoom = 1.0;
+				St.GraphSelSi = 0;
+				St.GraphDragNode = -1;
+			}
+
+			// ===== 力导向迭代（Fruchterman-Reingold + 温度退火）=====
+			// 为什么不用「斥力 c/d²」那套手调系数：系数与节点数强相关，
+			// 换库（125 → 289 节点）就失衡——实测把节点全推到画布边界。
+			// FR 的两个力由「理想边长 k = sqrt(面积/节点数)」自动标定，
+			// 力的大小随规模自适应，不需要按库重调参数。
+			//
+			// 位移必须受温度 t 限制并让 t 随迭代递减：不限制时第一轮
+			// 的强斥力会一次性把节点甩出去，之后被边界钳制堆在角落，
+			// 看起来「布局失败」。
+			const int MaxIters = 300;
+			const int PerFrame = MaxIters;	// 一次性算完（见下方说明）
+			size_t N = Nodes.size();
+			if (N > 0) {
+				// 缺位置的节点先摆到初始环上
+				for (size_t I = 0; I < N; I++) {
+					if (St.GraphPos.count(Nodes[I].Si)) continue;
+					double Ang = 2.0 * 3.14159265358979 * (double)I / (double)N;
+					double Rad = (W < H ? W : H) * 0.42;
+					St.GraphPos[Nodes[I].Si] = {
+						Cx + Rad * cos(Ang), Cy + Rad * sin(Ang) };
+				}
+				if (St.GraphIters < MaxIters) {
+					// 理想边长：面积 / 节点数 的平方根（FR 原始定义）
+					double Area = (W - 60.0) * (H - 60.0);
+					double K = sqrt(Area / (double)N);
+					if (K < 24.0) K = 24.0;
+					std::vector<std::pair<double, double>> Disp(N);
+					for (int It = 0; It < PerFrame && St.GraphIters < MaxIters; It++) {
+						St.GraphIters++;
+						for (auto& D : Disp) D = { 0.0, 0.0 };
+
+						// 1) 斥力：fr = k² / d（所有节点两两；N≤400 时 O(N²) 可接受）
+						for (size_t A = 0; A < N; A++) {
+							auto PA = St.GraphPos[Nodes[A].Si];
+							for (size_t B = A + 1; B < N; B++) {
+								auto PB = St.GraphPos[Nodes[B].Si];
+								double Dx = PA.first - PB.first;
+								double Dy = PA.second - PB.second;
+								double Dd = sqrt(Dx * Dx + Dy * Dy);
+								if (Dd < 1.0) { Dx = 0.7 + (double)(B % 3) * 0.1; Dy = 0.7; Dd = 1.0; }
+								double Ux = Dx / Dd, Uy = Dy / Dd;
+								double F = (K * K) / Dd;
+								// 上限：避免近重合节点的斥力爆炸（FR 的标准做法之外再加一道保险）
+								if (F > K * 6.0) F = K * 6.0;
+								Disp[A].first += Ux * F; Disp[A].second += Uy * F;
+								Disp[B].first -= Ux * F; Disp[B].second -= Uy * F;
+							}
+						}
+						// 2) 引力：fa = d² / k（只沿边）
+						for (const auto& E : Edges) {
+							auto IA = NodeIdx.find(E.first);
+							auto IB = NodeIdx.find(E.second);
+							if (IA == NodeIdx.end() || IB == NodeIdx.end()) continue;
+							size_t A = IA->second, B = IB->second;
+							auto PA = St.GraphPos[Nodes[A].Si];
+							auto PB = St.GraphPos[Nodes[B].Si];
+							double Dx = PA.first - PB.first;
+							double Dy = PA.second - PB.second;
+							double Dd = sqrt(Dx * Dx + Dy * Dy);
+							if (Dd < 1.0) Dd = 1.0;
+							double Ux = Dx / Dd, Uy = Dy / Dd;
+							double F = (Dd * Dd) / K;
+							if (F > K * 6.0) F = K * 6.0;
+							Disp[A].first -= Ux * F; Disp[A].second -= Uy * F;
+							Disp[B].first += Ux * F; Disp[B].second += Uy * F;
+						}
+						// 3) 温度退火：t 线性降到 0，位移按 t 截断（FR 核心）
+						double T = (W < H ? W : H) * 0.12 *
+							(1.0 - (double)St.GraphIters / (double)MaxIters);
+						if (T < 0.5) T = 0.5;
+						for (size_t I = 0; I < N; I++) {
+							auto& P = St.GraphPos[Nodes[I].Si];
+							// 弱向心力：防止孤立子图被推到远处（FR 不含此项，
+							// 但对「一个库里有大量互不相连的单元」这种数据必需）
+							Disp[I].first += (Cx - P.first) * 0.02;
+							Disp[I].second += (Cy - P.second) * 0.02;
+							double Dd = sqrt(Disp[I].first * Disp[I].first +
+								Disp[I].second * Disp[I].second);
+							if (Dd < 1e-9) continue;
+							double Step = Dd < T ? Dd : T;
+							P.first += Disp[I].first / Dd * Step;
+							P.second += Disp[I].second / Dd * Step;
+							// 边界只做软收拢，不硬钳到角落（硬钳会让节点全贴在边上）
+							double M = 26.0;
+							if (P.first < M) P.first = M + (M - P.first) * 0.25;
+							if (P.first > W - M) P.first = (W - M) - (P.first - (W - M)) * 0.25;
+							if (P.second < M) P.second = M + (M - P.second) * 0.25;
+							if (P.second > H - M) P.second = (H - M) - (P.second - (H - M)) * 0.25;
+						}
+					}
+				}
+			}
+
 			bool Dense = Nodes.size() > 60;
 			double NodeR = Dense ? 3.5 : 6.0;
 
-			std::vector<std::pair<double, double>> Pos(Nodes.size());
-			for (size_t I = 0; I < Nodes.size(); I++) {
-				double Ang = 2.0 * 3.14159265358979 * (double)I / (double)Nodes.size();
-				// 半径轻微交错：同环上相邻节点太近时边会重叠，交错一圈更好读
-				double R2 = Rad * ((I % 2) ? 0.86 : 1.0);
-				Pos[I] = { Cx + R2 * cos(Ang), Cy + R2 * sin(Ang) };
+			// ===== 交互区 =====
+			// 画布是 InvisibleButton，DrawLayer 之后调 CanvasInput 取本帧输入。
+			// 变换：屏幕 = 画布中心 + (节点位置 - 中心) * zoom + pan
+			auto ToScreen = [&](double X, double Y) -> std::pair<double, double> {
+				return { Cx + (X - Cx) * St.GraphZoom + St.GraphPanX,
+						Cy + (Y - Cy) * St.GraphZoom + St.GraphPanY };
+			};
+
+			{
+				auto P0 = St.GraphPos[Nodes[0].Si];
+				printf("QaGui: graph iters=%d n0=(%.1f,%.1f) zoom=%.2f%c",
+					St.GraphIters, P0.first, P0.second, St.GraphZoom, 10);
+				fflush(stdout);
 			}
 
 			Element Cv;
@@ -6388,13 +6476,15 @@ namespace {
 			AddNodeAttr(Cv, "w", std::to_string((int)W));
 			AddNodeAttr(Cv, "h", std::to_string((int)H));
 
-			// 先画边
-			for (const auto& E : GEdges) {
+			// 先画边（用变换后的坐标）
+			for (const auto& E : Edges) {
 				auto IA = NodeIdx.find(E.first);
 				auto IB = NodeIdx.find(E.second);
 				if (IA == NodeIdx.end() || IB == NodeIdx.end()) continue;
-				auto A = Pos[IA->second];
-				auto B = Pos[IB->second];
+				auto A = ToScreen(St.GraphPos[Nodes[IA->second].Si].first,
+					St.GraphPos[Nodes[IA->second].Si].second);
+				auto B = ToScreen(St.GraphPos[Nodes[IB->second].Si].first,
+					St.GraphPos[Nodes[IB->second].Si].second);
 				Element Ln;
 				MakeContainer(Ln, K::DrawLine, "kb.ge." + std::to_string(E.first) +
 					"_" + std::to_string(E.second), "");
@@ -6402,42 +6492,165 @@ namespace {
 				AddNodeAttr(Ln, "y1", std::to_string((int)A.second));
 				AddNodeAttr(Ln, "x2", std::to_string((int)B.first));
 				AddNodeAttr(Ln, "y2", std::to_string((int)B.second));
-				// ghost 边用更暗的色，弱化跨库噪音（前端也是虚线灰）
 				bool ToGhost = Nodes[IB->second].Ghost;
 				AddNodeAttr(Ln, "argb", ToGhost ? "FF242C36" : "FF3A4552");
-				AddNodeAttr(Ln, "thick", ToGhost ? "1" : "1");
+				AddNodeAttr(Ln, "thick", "1");
 				AppendChildNode(Cv, Ln);
 			}
-			// 再画节点
+			// 再画节点（选中项更大更亮）
 			for (size_t I = 0; I < Nodes.size(); I++) {
+				auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
+					St.GraphPos[Nodes[I].Si].second);
+				bool Sel = (Nodes[I].Si == St.GraphSelSi);
 				Element Cc;
 				MakeContainer(Cc, K::DrawCircle, "kb.gn." + std::to_string(Nodes[I].Si), "");
-				AddNodeAttr(Cc, "cx", std::to_string((int)Pos[I].first));
-				AddNodeAttr(Cc, "cy", std::to_string((int)Pos[I].second));
-				AddNodeAttr(Cc, "r", std::to_string((int)NodeR));
-				// ghost=暗灰，普通=中性，当前库自身超索引=琥珀不用（这里按 ghost 区分）
-				AddNodeAttr(Cc, "argb", Nodes[I].Ghost ? "FF5C6670" : "FFF2A93B");
+				AddNodeAttr(Cc, "cx", std::to_string((int)P.first));
+				AddNodeAttr(Cc, "cy", std::to_string((int)P.second));
+				AddNodeAttr(Cc, "r", std::to_string((int)(Sel ? NodeR + 4 : NodeR)));
+				AddNodeAttr(Cc, "argb",
+					Sel ? "FFFFC76B" : (Nodes[I].Ghost ? "FF5C6670" : "FFF2A93B"));
 				AddNodeAttr(Cc, "fill", "1");
 				AppendChildNode(Cv, Cc);
 			}
-			// 标签：节点多时只标前 40 个，否则标签会盖满画面
+			// 标签：选中项始终标；其余按数量限制
 			size_t Labeled = Dense ? 40 : Nodes.size();
-			for (size_t I = 0; I < Labeled && I < Nodes.size(); I++) {
+			for (size_t I = 0; I < Nodes.size(); I++) {
+				bool Sel = (Nodes[I].Si == St.GraphSelSi);
+				if (I >= Labeled && !Sel) continue;
+				auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
+					St.GraphPos[Nodes[I].Si].second);
 				Element Tx;
 				MakeContainer(Tx, K::DrawText, "kb.gt." + std::to_string(Nodes[I].Si),
 					Nodes[I].Name);
-				AddNodeAttr(Tx, "x", std::to_string((int)(Pos[I].first + NodeR + 4)));
-				AddNodeAttr(Tx, "y", std::to_string((int)(Pos[I].second - 7)));
-				AddNodeAttr(Tx, "argb", Nodes[I].Ghost ? "FF5C6670" : "FFE8E4DB");
+				AddNodeAttr(Tx, "x", std::to_string((int)(P.first + NodeR + 4)));
+				AddNodeAttr(Tx, "y", std::to_string((int)(P.second - 7)));
+				AddNodeAttr(Tx, "argb",
+					Sel ? "FFFFC76B" : (Nodes[I].Ghost ? "FF5C6670" : "FFE8E4DB"));
 				AppendChildNode(Cv, Tx);
+			}
+
+			// 取画布输入并更新状态（必须在 DrawLayer 之后、同一帧内）
+			{
+				Element ID, IR;
+				ZeroElementFunction(EmptyElement, ID);
+				ZeroElementFunction(EmptyElement, IR);
+				{
+					Element X;
+					NewUIntElementFunction(EmptyElement, X);
+					GetUIntElement(X) = 1;
+					UIntNewElementOrderFunction(X, ID);
+					ReleaseElementFunction(EmptyElement, X);
+				}
+				{
+					Element X;
+					NewUIntElementFunction(EmptyElement, X);
+					GetUIntElement(X) = St.ImCtx;
+					GetEleOrder(ID, 0) &= X;
+				}
+				if (CallUi("ImGuiCanvasInput", ID, IR) && IR.KeySpace != nullptr &&
+					GetEleOrderSize(IR) >= 7) {
+					Element& B0 = GetEleOrder(IR, 0);
+					bool Hovered = (B0.KeySpace && B0.Size > 0 && GetBoolElement(B0));
+					double V[5] = { 0, 0, 0, 0, 0 };
+					for (int K = 0; K < 5; K++) {
+						Element& E2 = GetEleOrder(IR, K + 1);
+						if (E2.KeySpace && E2.Size == sizeof(double))
+							memcpy(&V[K], E2.KeySpace, sizeof(double));
+					}
+					Element& C0 = GetEleOrder(IR, 6);
+					bool Clicked = (C0.KeySpace && C0.Size >= 4 && GetUIntElement(C0) != 0);
+					double MX = V[0], MY = V[1], DX = V[2], DY = V[3], Wh = V[4];
+
+					if (Hovered && Wh != 0.0) {
+						St.GraphZoom *= (Wh > 0 ? 1.1 : 0.9);
+						if (St.GraphZoom < 0.2) St.GraphZoom = 0.2;
+						if (St.GraphZoom > 5.0) St.GraphZoom = 5.0;
+					}
+					if (Hovered && Clicked) {
+						// 命中最近的节点（屏幕坐标，阈值随缩放放大）
+						double Best = 1e18;
+						unsigned int BestSi = 0;
+						double Thr = (NodeR + 8) * (St.GraphZoom < 1 ? 1 : St.GraphZoom);
+						for (size_t I = 0; I < Nodes.size(); I++) {
+							auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
+								St.GraphPos[Nodes[I].Si].second);
+							double Ex = P.first - MX, Ey = P.second - MY;
+							double Dd = sqrt(Ex * Ex + Ey * Ey);
+							if (Dd < Thr && Dd < Best) { Best = Dd; BestSi = Nodes[I].Si; }
+						}
+						if (BestSi != 0) {
+							St.GraphSelSi = (St.GraphSelSi == BestSi) ? 0 : BestSi;
+						}
+					}
+					// 拖拽平移：按住拖动且没点中节点
+					if (Hovered && (DX != 0.0 || DY != 0.0)) {
+						St.GraphPanX += DX;
+						St.GraphPanY += DY;
+					}
+				}
+				ZeroElementFunction(EmptyElement, GetEleOrder(ID, 0));
+				ReleaseElementFunction(EmptyElement, ID);
+				if (IR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, IR);
 			}
 			AppendChildNode(Main(), Cv);
 
+			// 统计与操作提示
+			Element St1;
+			MakeContainer(St1, K::Text, "kb.graph.stat",
+				std::to_string(Nodes.size()) + " 节点 · " +
+				std::to_string(Edges.size()) + " 引用边 · 缩放 " +
+				std::to_string((int)(St.GraphZoom * 100)) + "%" +
+				(St.GraphIters < MaxIters ? "  （布局收敛中）" : ""));
+			AppendChildNode(Main(), St1);
+
+			Element Tip;
+			MakeContainer(Tip, K::TextWrapped, "kb.graph.tip",
+				"操作：滚轮缩放 · 拖动平移 · 点击节点选中/取消（灰点＝跨库引用）。");
+			AppendChildNode(Main(), Tip);
+
+			Element Rst;
+			MakeContainer(Rst, K::Button, "kb.graph.reset", "复位视图");
+			AddNodeAttr(Rst, "cmd", "graph.reset");
+			AppendChildNode(Main(), Rst);
+
+			// 选中节点的详情（对齐前端点击节点出详情）
+			if (St.GraphSelSi != 0) {
+				Element Dg;
+				MakeContainer(Dg, K::Dummy, "kb.gselgap", "");
+				AddNodeAttr(Dg, "w", "0");
+				AddNodeAttr(Dg, "h", "10");
+				AppendChildNode(Main(), Dg);
+
+				auto It = NodeIdx.find(St.GraphSelSi);
+				std::string Nm = (It != NodeIdx.end()) ? Nodes[It->second].Name
+					: ("#" + std::to_string(St.GraphSelSi));
+				Element Sh;
+				MakeContainer(Sh, K::SeparatorText, "kb.gsel.head",
+					"// 选中： " + Nm);
+				AppendChildNode(Main(), Sh);
+
+				// 该节点的出向引用列表
+				std::string Out = "si=" + std::to_string(St.GraphSelSi) + "   出向引用： ";
+				unsigned int Cnt = 0;
+				for (const auto& E : Edges) {
+					if (E.first != St.GraphSelSi) continue;
+					auto IB = NodeIdx.find(E.second);
+					if (Cnt) Out += "  ·  ";
+					Out += (IB != NodeIdx.end()) ? Nodes[IB->second].Name
+						: ("#" + std::to_string(E.second));
+					Cnt++;
+					if (Cnt >= 12) { Out += "  …"; break; }
+				}
+				if (Cnt == 0) Out += "（无）";
+				Element So;
+				MakeContainer(So, K::TextWrapped, "kb.gsel.out", Out);
+				AppendChildNode(Main(), So);
+			}
+
 			if (Dense) {
 				Element Tl;
-				MakeContainer(Tl, K::Text, "kb.graph.tip",
-					"（节点较多，仅标注前 40 个；共 " +
-					std::to_string(Nodes.size()) + " 个）");
+				MakeContainer(Tl, K::Text, "kb.graph.dense",
+					"（节点较多，仅标注前 40 个；选中项始终标注）");
 				AppendChildNode(Main(), Tl);
 			}
 			return true;
@@ -8003,6 +8216,7 @@ int main(int argc, char** argv)
 
 
 	ApplyFrontendTheme(Ctx);
+	AppState.ImCtx = Ctx;
 
 
 
