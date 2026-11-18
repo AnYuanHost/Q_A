@@ -2992,18 +2992,15 @@ extern void SvcSandboxAllotBusyClear();
 
 	void MonEnsureLoad()
 	{
-		if (gMonDll != nullptr) return;
-		// 先探测桥接是否已装入：若 CoreKRSBridgeKRSMaps 已 LoadLibrary，
-		// 本地再次 LoadLibrary 会得到另一份映像，两份的静态状态互不可见。
+		// **只认桥接装入的那一份**，不自己 LoadLibrary。
+		// 自己装的风险：路径写法只要与 KRS 字典记录不同（..\Debug vs
+		// ..\\..\\x64\\Debug），Windows 就视为两个模块，装入两份映像，
+		// 静态状态互不可见 —— QaMonitorAttach 设的是 A 份，UMS 按名调用的是
+		// B 份，表现为 rows=0 / alerts=0（实测踩到）。
+		// 桥接在字典加载时必然已装入（Monitor_KRS 有 Dll 记录），故这里只探测、
+		// 不装入；未装入说明还没到时机，下次 tick 再试。
 		gMonDll = GetModuleHandleA("Monitor_Base.dll");
-		if (gMonDll == nullptr) gMonDll = LoadLibraryA("..\\Debug\\Monitor_Base.dll");
-		if (gMonDll == nullptr) gMonDll = LoadLibraryA("Monitor_Base.dll");
-		if (gMonDll == nullptr) {
-			fprintf(stderr, "[MON] Monitor_Base.dll not loadable (err=%lu)%c",
-				GetLastError(), 10);
-			fflush(stderr);
-			return;
-		}
+		if (gMonDll == nullptr) return;
 		gQaMonTick = (QaMonTickFn)GetProcAddress(gMonDll, "QaMonitorTick");
 		QaMonAttachFn Att = (QaMonAttachFn)GetProcAddress(gMonDll, "QaMonitorAttach");
 		if (gQaMonTick == nullptr || Att == nullptr) {
@@ -3018,8 +3015,7 @@ extern void SvcSandboxAllotBusyClear();
 
 	void MonStartLoop(unsigned int TickMs)
 	{
-		MonEnsureLoad();
-		if (gQaMonTick == nullptr || gMonLoopRun) return;
+		if (gMonLoopRun) return;
 		gMonLoopRun = true;
 		unsigned int Ms = (TickMs == 0) ? 500 : TickMs;
 		std::thread([Ms] {
@@ -3027,6 +3023,13 @@ extern void SvcSandboxAllotBusyClear();
 				Sleep(Ms);
 				if (!gMonLoopRun) break;
 				try {
+					// 惰性加载：桥接可能在本循环启动之后才完成。
+					// 不在这里自己 LoadLibrary，只探测桥接装入的那一份 ——
+					// 两份映像的静态状态互不可见，那是 rows=0/alerts=0 的根因。
+					if (gQaMonTick == nullptr) {
+						MonEnsureLoad();
+						if (gQaMonTick == nullptr) continue;
+					}
 					gMonTicks++;
 					gMonLastTickAlerts = gQaMonTick();
 				}
