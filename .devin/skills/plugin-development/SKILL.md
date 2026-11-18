@@ -2324,3 +2324,114 @@ EES」四个元素，**只在 daemon 进程里、内核装载之后才有值**�
 **新增原语后必须重跑生成器**（同 §3.40）：`Q_A_UIF_FORCE_GEN=1
 UiFrame_Base.exe --gen-only`，并把新名字加进 `ui.probe` 的硬编码名单，
 否则 probe 只报 12 条（新符号看不见），UMS 里也没有它。
+
+### 3.47 「联动点击」这类功能有五个静默断点（期七十六·十五）
+
+本轮做「点表格里的知识库名 → 查出该库的对象」。业务链本身不难，难的是
+**五个断点全都不报错**，每一个的表现都是「界面正常、点了没反应」。
+
+**断点 1：可点击列的声明槽漏传 → 整表退化成只读**
+
+`FromTable` 的第三槽是可点击列声明（`name:kb.open:`）。GUI 侧构造域时
+写成 `GetUIntElement(U) = 2` 就只建了 2 槽，"声明"根本传不进去：
+
+```cpp
+GetUIntElement(U) = 2;   // 错：第三槽永远不存在
+GetUIntElement(U) = 3;   // 对
+...
+SetS(TD, 2, D.LinkSpec);
+```
+
+**这是最难发现的一类**：表格画得完全正常，`drawn` 一个不少，
+只是每个单元格都是 Text 而不是 Button。判读手法：把「应该有几个
+Button」和 `drawn` 对一遍——`drawn` 对但按钮数为 0 就是参数漏传。
+
+**断点 2：`ImGuiButton` 的返回值是交互态，不是渲染成败**
+
+`ImGuiButton` 未被点击返回 `false`。早先把它当「渲染失败」计 `skipped`，
+一张 61 行的可点表格会稳定报 `skipped=61`，看着像 61 个控件坏掉。
+`ImGuiTree` 同理（返回「是否展开」）。
+
+修法：一次调用拿两个信息，别靠调两次（TreeNode 每调一次就产一个节点）：
+
+```cpp
+bool Clicked = false;
+Ok = Call2Both("ImGuiButton", Handle, Title, Clicked);
+// Ok      → 画出来了（计 Drawn）
+// Clicked → 被点了（决定入不入队）
+```
+
+**断点 3：没有 Panel 就没有窗口，控件点不动**
+
+界面树只有 `Root → Tabs → TabItem` 时，`drawn` 照样正常，
+但 ImGui 里没有 `Begin/Begin` 的窗口，命中测试没有窗口可落。
+数据视图必须在 Tabs 外再包一层 `Panel(1)`。
+
+**断点 4：新原语漏登记符号表 → `ui.probe` 报 found=0**
+
+`ui.probe` 是硬编码名单 + UMS 查表，两处都要动：
+- 生成器的 `kSymbols[]`（`UiRenderKRSData.cpp`）
+- daemon 的 `UiMaps[]`（`ServiceDaemon.cpp`）
+
+然后**必须在仓库根 `x64/Release` 下重跑生成器**：
+
+```powershell
+Q_A_UIR_FORCE_GEN=1 ./UiRender_Base.exe --gen-only
+Q_A_UIF_FORCE_GEN=1 ./UiFrame_Base.exe --gen-only
+```
+
+在 `UiRender_Base/x64/Release` 里跑会报 `cannot create ..\..\KRS\UiRender_KRS\`
+——它用的是相对仓库根的路径。`found=0` 意味着内核按名取不到，
+功能静默失效而 `lasterror=0`。
+
+**断点 5：`AppendToRoot` 移动语义 → 先挂后填全丢**
+
+见 §3.46 坑 2。新代码里又踩了一次（把 Tabs 挂进 Root 后再往里加页）。
+正确顺序永远是「装满容器再挂上去」。
+
+**GBK vs UTF-8：命令行参数与数据编码不同**
+
+Windows 的 `main(argc, argv)` 按系统 ANSI 代码页解码（中文系统 = GBK），
+而 daemon 返回的知识库名是 UTF-8。拿 argv 直接和数据比字节**永不相等**：
+
+```
+QaGui: 打开失败：知识库「自举构建知识库」不在列表里
+```
+
+名字明明一字不差。修法：两次尝试（先转 UTF-8 比，再原样比），
+因为来源不同编码就不同——命令行来的要转，鼠标点击来的本来就是 UTF-8。
+
+```cpp
+std::string NameUtf8 = GbkToUtf8(Name);
+unsigned int Ctx = Find(NameUtf8) ?: Find(Name);
+```
+
+转码用 `MultiByteToWideChar(936,...)` → `WideCharToMultiByte(CP_UTF8,...)`。
+
+**已知限制：headless 下注入点击的 hovered 恒为 0**
+
+`ImGuiInjectMouse` / `ImGuiInjectClick` 能让 `IO.MousePos` 与
+`IO.MouseDown[0]` 真的变化（实测 `mouse=(132,177) down=1`），
+且控件矩形（`ImGuiItemRect`）也能取到精确位置，
+但 `IsItemHovered()` 在 headless 下恒为 0——无真实平台后端时
+ImGui 的窗口命中判定不完整。
+
+**因此**：自动化验收以「直接投递命令」（`--link`）为准，
+它等价于「逻辑上点了这一行」，验的是业务链；
+输入路径（命中测试 + 按钮判定）需要真窗口，属人机验收。
+不要为了「看起来自动化」把坐标写死进测试——那条路会随字体/DPI 漂移。
+
+**验证配方**
+
+```powershell
+# 业务链联动（可自动化）
+QaGui.exe --headless --op kbase.list --link "kb.open:服务知识库"
+#   → 打开「服务知识库」的对象页（context=5）
+#   → kbase.list 共 61 行 + kbase.objects 共 165 行
+#   → frame 0 drawn=625 skipped=1（第二页未选中，ImGui 正确语义）
+
+# 三态必须都看，只看第一条会被骗
+#   1) 取到数据了吗：行数
+#   2) 真的画了吗：drawn 远大于 2
+#   3) 失败了可见吗：--link "kb.open:不存在的库" → 明确报「不在列表里」
+```
