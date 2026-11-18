@@ -6807,86 +6807,67 @@ namespace {
 		// 选中项：St.SolSel 是下标，越界则回到 0
 		if (St.SolSel >= Sols.size()) St.SolSel = 0;
 
-		// 方案表：两列（名称 / 组成文件）。名称列可点，右侧展示源码。
-		{
-			std::string Dsv = "方案\t文件\n";
-			for (const auto& S : Sols) {
-				std::string Tags;
-				if (!S.LanPath.empty()) Tags += ".lan";
-				if (!S.PiPath.empty()) {
-					if (!Tags.empty()) Tags += "+";
-					Tags += ".pi";
-				}
-				Dsv += QaGuiSvc::Escape(S.Stem) + "\t" + Tags + "\n";
-			}
-			Element TD, TR, U;
-			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = 3;
-			UIntNewElementOrderFunction(U, TD);
-			ReleaseElementFunction(EmptyElement, U);
-			{
-				auto SetS = [](Element& E, const std::string& S) {
-					ZeroElementFunction(EmptyElement, E);
-					Element L;
-					NewUIntElementFunction(EmptyElement, L);
-					GetUIntElement(L) = (unsigned int)S.size() + 1;
-					ResizeElementFunction(L, E);
-					ReleaseElementFunction(EmptyElement, L);
-					memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
-				};
-				SetS(GetEleOrder(TD, 0), "sol.table");
-				SetS(GetEleOrder(TD, 1), Dsv);
-				SetS(GetEleOrder(TD, 2), "方案:sol.sel:");
-			}
-			ZeroElementFunction(EmptyElement, TR);
-			if (CallUi("UiFrameFromTable", TD, TR) && TR.KeySpace != nullptr) {
-				AppendChildNode(Main(), TR);
-			}
-			else if (TR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, TR);
-			for (int S2 = 0; S2 < 3; S2++)
-				ZeroElementFunction(EmptyElement, GetEleOrder(TD, S2));
-			ReleaseElementFunction(EmptyElement, TD);
-		}
-
-		// 选中方案的源码预览
+		// 工作区主体：**直接显示选中方案的 .lan 内容**。
+		// 原先右侧先放一整张 90 行的方案表，把源码挤到很下面，
+		// 用户看不到「选中方案的 .lan」——那正是本页的主要用途。
+		// 现在方案清单只在左侧栏（那是导航），右侧就是源码。
 		{
 			const QaGuiApp::SolutionItem& Cur = Sols[St.SolSel];
-			Element Dg;
-			MakeContainer(Dg, K::Dummy, "sol.d1", "");
-			AddNodeAttr(Dg, "w", "0");
-			AddNodeAttr(Dg, "h", "12");
-			AppendChildNode(Main(), Dg);
 
+			// 头部：方案名 + 组成 + 大小
 			Element Dh;
-			MakeContainer(Dh, K::SeparatorText, "sol.dhead", "// " + Cur.Stem);
+			MakeContainer(Dh, K::TextSized, "sol.dhead", Cur.Stem);
+			AddNodeAttr(Dh, "size", "22");
+			AddNodeAttr(Dh, "accent", "1");
 			AppendChildNode(Main(), Dh);
 
-			std::string Meta = "size=" + std::to_string(Cur.Size) + "B";
-			if (!Cur.LanPath.empty()) Meta += "   .lan";
-			if (!Cur.PiPath.empty()) Meta += "   .pi";
+			std::string Meta = "   ";
+			if (!Cur.LanPath.empty()) Meta += ".lan";
+			if (!Cur.PiPath.empty()) {
+				if (!Cur.LanPath.empty()) Meta += " + ";
+				Meta += ".pi";
+			}
+			Meta += "   " + std::to_string(Cur.Size) + " B";
+			Meta += "   第 " + std::to_string(St.SolSel + 1) + "/" +
+				std::to_string(Sols.size()) + " 份";
 			Element Me;
 			MakeContainer(Me, K::Text, "sol.dmeta", Meta);
 			AppendChildNode(Main(), Me);
 
-			std::string Src = QaGuiApp::ReadWholeFile(
-				!Cur.LanPath.empty() ? Cur.LanPath : Cur.PiPath);
+			Element Dg;
+			MakeContainer(Dg, K::Dummy, "sol.dg", "");
+			AddNodeAttr(Dg, "w", "0");
+			AddNodeAttr(Dg, "h", "8");
+			AppendChildNode(Main(), Dg);
+
+			// .lan 源码：优先 lan，没有则退回 pi，两者都没有才报缺
+			std::string Path = !Cur.LanPath.empty() ? Cur.LanPath : Cur.PiPath;
+			std::string Src = QaGuiApp::ReadWholeFile(Path);
 			if (Src.empty()) {
 				Element Em;
-				MakeContainer(Em, K::TextWrapped, "sol.dempty", "（读取失败或空文件）");
+				MakeContainer(Em, K::TextWrapped, "sol.dempty",
+					"该方案没有 .lan 内容（或读取失败）：" + Path);
+				AddNodeAttr(Em, "accent", "1");
 				AppendChildNode(Main(), Em);
 			}
 			else {
-				// 截断到 8000 字符：多行输入框是只读展示，全文太长会拖慢渲染
-				const size_t Cap = 8000;
+				Element Cap2;
+				MakeContainer(Cap2, K::Text, "sol.dcaption",
+					std::string(Cur.LanPath.empty() ? "// .pi 内容" : "// .lan 内容") +
+					"   " + std::to_string(Src.size()) + " 字节");
+				AppendChildNode(Main(), Cap2);
+
+				// 上限 60000 字符：多行框是只读展示，太长会拖慢每帧渲染。
+				const size_t Cap = 60000;
 				if (Src.size() > Cap) {
 					Src.resize(Cap);
-					Src += "\n…（已截断）";
+					Src += "\n…（已截断，完整内容请查看源文件）";
 				}
 				Element Ed;
 				MakeContainer(Ed, K::InputMultiline, "sol.dsrc", Src);
-				AddNodeAttr(Ed, "w", "860");
-				AddNodeAttr(Ed, "h", "300");
-				AddNodeAttr(Ed, "cap", "65536");
+				AddNodeAttr(Ed, "w", "900");
+				AddNodeAttr(Ed, "h", "520");
+				AddNodeAttr(Ed, "cap", "131072");
 				AppendChildNode(Main(), Ed);
 			}
 		}
