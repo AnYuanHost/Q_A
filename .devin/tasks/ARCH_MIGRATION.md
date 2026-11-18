@@ -146,6 +146,11 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+21. **`Login`（`WsISMLogin` / `LoginSuperIndexSubEES`）是「分配新 SI」，
+    不接收已有 SI 作输入**。归档场景的 15 个 SI 已由 `NextObjectSI`
+    的 `CursorSI++` 分配好，只差登记——此时补调 Login 会再分配新 SI、
+    与已落盘文件对不上。**「让已有 SI 可见」不能靠 Login**，
+    要走区间 EndSI 重写（对照 Bootstrap 的 `RewriteRangeObject`）
 20. **对象登记有官方原语，不要手拼 SubEES 页**：`Workshop_Base` 导出
     `WorkshopObjectLogin`（Domain = `{ctxSI, offset, EES, Ops}`），
     内部 `WsManager` → `WsISMLogin`，与 `WorkshopObjectLogout` /
@@ -261,6 +266,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第八步：找到规范登记路径，未再动代码**（按铁律 19 先只做调研）。关键发现：`Workshop_Base` 已导出专用原语 **`WorkshopObjectLogin`**（`Workshop.cpp:824`），Domain = `{ctxSI, offset, EES, Ops}`，内部走 `WsManager` → `WsISMLogin`（`Workshop.cpp:216`），是**官方登记对象进索引**的路径，比手拼 `LoginSuperIndexSubEES` 安全得多。对照 `WorkshopObjectLogout` / `WorkshopObjectPut` 同族接口可见这是一套完整 CRUD。另查明 Bootstrap 归档用的是 `RewriteRangeObject`（`BootstrapKRSArchive.cpp:178`）更新 SIID(+3) 与第一存储页(+1) 的 EndSI —— 与 SubEES 页是两套机制。 | 调研完成，代码未改（避免第三次回归）。三处已验证的修复保持不变，库数据完好（ctx=60 为 18 对象 / maxSI=3866646） | **下次实现（明确）**：把上一版手拼的 `LoginSuperIndexSubEES` 换成 `SvcUMSCall("WorkshopObjectLogin", {ctxSI, offset, EES, Ops})`，其中 `Ops` 的构造需参照 `WsReadManager` 对 Ops 的读法。仍按铁律 19：先在 **ctx=62 界面渲染库**用**单个** SI 试，前后对比 `kbase.objects` 的枚举数量（18 → 19 即成功），再考虑批量 |
+
+
+| 2026-11-19 | 归档通道 | **第九步：决定性事实——`Login` 是「分配新 SI」，不适用于「让已有 SI 可见」**。读 `Workshop_Base/h.cpp/Workshop.cpp:216` 的 `WsISMLogin(ISM, CtxSI, EES, Ops, Range)` 签名确认：它**不接受 SI 作为输入**，而是从 ISM 的空闲屏位**分配一个新 SI** 并通过 `Range` 返回。这解释了此前两次失败的真正原因——方向错了：归档场景下 15 个 SI **已经由 `SolutionArchiveWriteObjectsFunction` 的 `NextObjectSI` 分配好**（`CursorSI++`），只是没登记进检索页；而 `Login` 会再分配新的，与已写盘的文件对不上。所以「补调 Login」这条路从一开始就不可能对（不只是传错视图的问题）。 | 调研结论修正，代码未改。三处已验证修复保持，库数据完好（ctx=60 为 18 对象 / maxSI=3866646） | **正确方向应改为「原地让 SubEES 页覆盖到该 SI 区间」**，两条可行线索：① 对照 Bootstrap 归档的 `RewriteRangeObject`（`BootstrapKRSArchive.cpp:178`）——它改的是 SIID(+3) 与第一存储页(+1) 的 EndSI，说明「让对象可见」在 Bootstrap 走的是**区间对象 EndSI 重写**，不是 SubEES 登录；② `CoreKRSExtendContextObjectEnd`（`Dictionaries_CMD.cpp:5753`）已在 `Op==5` 里被调用，但它只改语境对象的 CannedData 槽，SubEES 页的 `SEES_SI_Order` 页槽仍空。下次要先搞清 `kbase.objects` 枚举的**页槽内容**是怎么来的（`SvcFindSubEES` 拿到 SubEES 后按 `(midI % PageSize) * 3` 取槽），确认「空槽 + End 已扩」是否足以枚举，再决定是补页槽还是改 EndSI |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
