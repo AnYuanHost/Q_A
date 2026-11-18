@@ -2792,3 +2792,56 @@ first = raw.find(BOM)
 rest = raw[first+len(BOM):].replace(BOM, b'')
 open(p,'wb').write(BOM + rest)
 ```
+
+### 3.60 载荷归一化：判据附加条件会被「形状相似」误伤（期七十六·十九）
+
+**症状**：解决方案页 `ok=1` 但只显示 **1 行**，`drawn=28`（表格根本没画）。
+而 Python 客户端同一个 op 返回 **22606 字节 / 275 个方案**。
+
+**判读指纹**：`ok=1` 但行数与「Python 侧原始长度」严重不符
+→ 不是数据没有，是**转换层漏解包**。
+
+**根因**：`ToDsv` 解包单字段包装时多写了一个附加条件：
+
+```cpp
+// 错：!IsObj(Payload) 会被包装本身的形状误伤
+if (Payload.Kids.size() == 1 && ... && !IsObj(Payload)) {
+    Eff = &One.Kids[1];      // 解包
+}
+```
+
+`ws.sol.list` 返回 `[{solutions: [{...}, ...]}]`。这个包装的形状
+（1 个子项、子项是 `Order[Stream, Order]`）**恰好也满足 `IsObj` 的判据**
+（「非空、每个子项都是 [Stream, 值] 序偶」）——于是 `!IsObj` 为假，
+**根本没进解包分支**，整个包装被当成 1 个对象 → 只渲染 1 行。
+
+**修法**：先判包装、无条件解包，判据只用结构特征，不叠加「不是什么」的条件：
+
+```cpp
+if (Payload.Kids.size() == 1 && Payload.Kids[0].Tag == TagOrder) {
+    const Node& One = Payload.Kids[0];
+    if (One.Kids.size() == 2 && One.Kids[0].Tag == TagStream &&
+        One.Kids[1].Tag == TagOrder && !One.Kids[1].Kids.empty()) {
+        Eff = &One.Kids[1];
+    }
+}
+```
+
+**通用教训**：写「归一化/形状识别」这类代码时，
+**判据要正向描述目标形状，不要用「排除法」**（`!IsObj`、`!= "x"`）。
+排除条件依赖对「其它形状长什么样」的假设，而载荷形状一多，
+总有某个形状同时满足排除条件与目标条件，于是静默走错分支。
+这类 bug 全部表现为「有数据但显示不对」，且不报错。
+
+**验证配方**（两页对照，缺一页就可能漏掉）：
+
+```
+kbase:      kbase.objects 124 行 · drawn=395 · 5 帧一致
+solutions:  ws.sol.list   277 行 · drawn=330 · 5 帧一致
+            （Python 侧 ws.sol.list{context:3} = 275 个方案，+表头 = 276 行
+             + 一行截断提示 = 277，对得上）
+```
+
+**上下文=2 返回空是正常的**：内核语境没有归档方案，页面会自动跳到
+context=3（Bootstrap 段）。不要把它当缺陷——但要保证界面明确说明
+「用的是哪个语境」，否则用户会以为看到的是自己选的那个库的方案。
