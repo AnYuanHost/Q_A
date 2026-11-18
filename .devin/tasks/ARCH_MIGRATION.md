@@ -146,6 +146,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+11. **`.pi` 只有 `String` 与 `SuperIndex` 两种类型**（实测 `Order`/`UInt` 会导致 `stage_pi` 编译失败）
+12. **`ws.sol.compile/archive` 的 `lan`/`pi` 参数是文件路径**，不是脚本内容
+13. **`.lan` 每个节点严格 4 行**（label/domain/range/state）；漏写 state 会被解析器吞并成同一节点的字段，且 `problems` 仍为空
 10. **「DLL 导出了」不等于「方案能调用」**：方案引擎查的是私有表 `SvcPMapTable`，
     而跨 DLL 原语只在 UMS 里。新模块要能被方案调用，必须把名字加进
     `Service_Base/h.cpp/ServiceEngine.cpp` 的 **`SvcPMapUmsExtras[]`**
@@ -210,6 +213,8 @@ Service_Base/h.cpp/ServiceEngine.cpp
 | 2026-11-19 | —（P0-1） | 自动提取 12 个 DLL 模块的已导出原语，形成附录 A 总表（共 186 条原语） | 方案可写的函数库有了权威清单 | P0-2：选 `Monitor_Base` 做首个完整样板迁移 |
 | 2026-11-19 | `Monitor_Base` | **P0-2 第一步：打通方案调用通道**。实测发现 `Monitor*` 只在 UMS 可解析，而方案引擎走私有表 `SvcPMapTable`，两者不通 —— 方案根本调不到监控原语。修法：把这些名字加进 `ServiceEngine.cpp` 的 `SvcPMapUmsExtras[]`（该数组专做「UMS 可解析但不链接」的原语注入） | 7 个 Monitor 原语已注入私有表；`mon.selftest` 通过(2.8s)、`ui.probe` 14/14、dashboard 51 无回归 | P0-2 第二步：写第一份 `.lan` 方案，用 `MonitorSample`/`MonitorEvaluate`/`MonitorReport` 编排一轮「采集→判定→取告警」，与 `MonitorEvaluateFunction` 的 C++ 版本对拍 |
 | 2026-11-19 | `Monitor_Base` | **P0-2 第二步：写方案并验证语法**。新建 `KRS/Data/KRS_Solution/MonitorRound.lan` + `.pi`，用 `MonitorSample` → `MonitorEvaluate` → `MonitorReport` 编排一轮采集–判定–取告警。踩到 `.lan` 语法坑：每个节点必须**严格 4 行**（label/domain/range/state），漏写 state 会把后续节点吞并成同一节点的字段（表现为 3 节点塌成 2 节点、`range` 变成下一个 label）。 | 解析器验证 `problems=[]`、3 节点/1 边；`solutions scanned=94→95` 已识别 | **阻塞**：`ws.sol.compile` 连既有方案都失败（`stage_lan`/`firstNodes=0`/`secondNodes=0`，ctx=5 不带 folder 同样失败）—— 归档通道有既存缺陷，需要先修它才能完成「归档→对拍」两步 |
+
+| 2026-11-19 | `Monitor_Base` | **P0-2 第三步：查清归档通道的三个隐性前提**（原先全踩坑）。① `ws.sol.compile/archive` 的 `lan`/`pi` 参数是**文件路径**，不是脚本内容（daemon 里 `fopen_s` 读文件）；传内容会得到 `stage_lan`+`firstNodes=0`，看起来像语法错。② `.pi` 只支持 `String` / `SuperIndex` 两种类型，写 `Order`/`UInt` 会 `stage_pi` 失败。③ 归档到**从未归档过方案的库**时，其 ISID 缺解决方案归档槽 → `archive_unreachable`（对象已落盘如 `3866664.txt`，但 ISID 末端未扩展 → 不可达）；即使传 `entry`+`isidExtend=1` 仍不通 | 前两条已解决：`MonitorRound` 编译通过 `firstNodes=1 / secondNodes=2`。第三条是**归档通道的既存缺陷**，非本方案问题（既有 `AssistPost.lan` 同样失败） | **下一步（择一）**：A. 修 `ws.sol.archive` 让 ISID 末端扩展可靠生效（`CoreKRSIsidExtendEnd` 已有，但该分支未打通）；B. 换用已有归档槽的库（如 ctx=5 `Service_KRS`）先完成「归档→对拍」闭环，验证方案逻辑本身，再回头处理新库槽位 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
