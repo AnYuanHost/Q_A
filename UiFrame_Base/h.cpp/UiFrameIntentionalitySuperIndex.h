@@ -58,7 +58,7 @@ namespace Q_A {
 
 		// ===== 组件类型（Kind）=====
 		// 只收录「能直接映射到现有 ImGui 原语」的种类；
-		// Table/Tabs/Splitter/Canvas 刻意留空号，见设计案 §8。
+		// Table/Tabs/Splitter/ScrollRegion 用 20..23，与渲染库编号对齐。
 		namespace UiKind {
 			constexpr unsigned int Root = 0;		// 根容器（只承载子节点）
 			constexpr unsigned int Panel = 1;		// ImGuiBegin/End
@@ -78,7 +78,7 @@ namespace Q_A {
 			constexpr unsigned int Table = 20;
 			constexpr unsigned int Tabs = 21;
 			constexpr unsigned int Splitter = 22;
-			constexpr unsigned int Canvas = 23;
+			constexpr unsigned int ScrollRegion = 23;
 		}
 
 		// Kind → 名称流（供报告与诊断；未认识的返回 nullptr）
@@ -100,7 +100,7 @@ namespace Q_A {
 			case UiKind::Table: return "Table";
 			case UiKind::Tabs: return "Tabs";
 			case UiKind::Splitter: return "Splitter";
-			case UiKind::Canvas: return "Canvas";
+			case UiKind::ScrollRegion: return "ScrollRegion";
 			default: return nullptr;
 			}
 		}
@@ -115,7 +115,7 @@ namespace Q_A {
 			if (N == "Table") return UiKind::Table;
 			if (N == "Tabs") return UiKind::Tabs;
 			if (N == "Splitter") return UiKind::Splitter;
-			if (N == "Canvas") return UiKind::Canvas;
+			if (N == "ScrollRegion") return UiKind::ScrollRegion;
 			return UINT_MAX;
 		}
 

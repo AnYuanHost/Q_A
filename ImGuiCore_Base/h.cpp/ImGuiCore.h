@@ -114,6 +114,18 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ImGuiSameLine;
 	__declspec(dllexport) extern Q_A::Map ImGuiIndent;
 	__declspec(dllexport) extern Q_A::Map ImGuiTree;
+	__declspec(dllexport) extern Q_A::Map ImGuiTable;
+	__declspec(dllexport) extern Q_A::Map ImGuiEndTable;
+	__declspec(dllexport) extern Q_A::Map ImGuiTableNextRow;
+	__declspec(dllexport) extern Q_A::Map ImGuiTableNextCol;
+	__declspec(dllexport) extern Q_A::Map ImGuiBeginTabBar;
+	__declspec(dllexport) extern Q_A::Map ImGuiEndTabBar;
+	__declspec(dllexport) extern Q_A::Map ImGuiBeginTabItem;
+	__declspec(dllexport) extern Q_A::Map ImGuiEndTabItem;
+	__declspec(dllexport) extern Q_A::Map ImGuiSplitter;
+	__declspec(dllexport) extern Q_A::Map ImGuiBeginChild;
+	__declspec(dllexport) extern Q_A::Map ImGuiEndChild;
+
 	__declspec(dllexport) extern Q_A::Map ImGuiTreePop;
 	__declspec(dllexport) extern Q_A::Map ImGuiFrameStats;
 	// 期九：输入注入（控件交互闭环）

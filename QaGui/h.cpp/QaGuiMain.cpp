@@ -82,6 +82,10 @@ namespace {
 			"ImGuiButton", "ImGuiInputText", "ImGuiCheckbox", "ImGuiSliderInt",
 			"ImGuiSliderFloat", "ImGuiSeparator", "ImGuiSameLine", "ImGuiIndent",
 			"ImGuiTree", "ImGuiTreePop", "ImGuiFrameStats",
+			// 期七十七新增控件：表格/标签页/分割器/滚动区
+			"ImGuiTable", "ImGuiEndTable", "ImGuiTableNextRow", "ImGuiTableNextCol",
+			"ImGuiBeginTabBar", "ImGuiEndTabBar", "ImGuiBeginTabItem", "ImGuiEndTabItem",
+			"ImGuiSplitter", "ImGuiBeginChild", "ImGuiEndChild",
 		};
 		static const char* UiFrameNames[] = {
 			"UiFrameVersion", "UiFrameIde", "UiFrameFromSpec", "UiFrameValidate",

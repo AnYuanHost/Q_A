@@ -70,6 +70,17 @@ namespace Q_A {
 
 		constexpr unsigned int Tree = 11;
 
+		// 期七十七新增：这四个是前端迁移的硬门槛。
+		// Table 对应 workspace-browse / kbase.objects 的列表，
+		// Tabs 对应插件面板，Splitter 对应 IDE 三栏，ScrollRegion 对应长列表。
+		constexpr unsigned int Table = 20;
+
+		constexpr unsigned int Tabs = 21;
+
+		constexpr unsigned int Splitter = 22;
+
+		constexpr unsigned int ScrollRegion = 23;
+
 	}
 
 
@@ -404,6 +415,111 @@ namespace Q_A {
 
 		}
 
+		// Table：{handle, 表名, 列数, flags}
+		bool CallTable(unsigned int Handle, const std::string& Id, unsigned int Cols)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 4;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			auto PU = [&](unsigned int Idx, unsigned int V) {
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = V;
+				GetEleOrder(D, Idx) &= N;
+			};
+			PU(0, Handle);
+			PutStr(Id.empty() ? std::string("##tbl") : Id, GetEleOrder(D, 1));
+			PU(2, Cols);
+			PU(3, 3);	// 边框 + 行条纹
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiTable", D, R);
+			bool Res = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ReleaseElementFunction(EmptyElement, D);
+			return Res;
+		}
+
+		// Splitter：{handle, 轴, 厚度, 长度}
+		bool CallSplitter(unsigned int Handle, unsigned int Axis, double Thick)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 4;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = Handle;
+				GetEleOrder(D, 0) &= N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = Axis;
+				GetEleOrder(D, 1) &= N;
+			}
+			auto PD = [&](unsigned int Idx, double V) {
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = (unsigned int)sizeof(double);
+				ResizeElementFunction(N, GetEleOrder(D, Idx));
+				ReleaseElementFunction(EmptyElement, N);
+				memcpy_s(GetEleOrder(D, Idx).KeySpace, sizeof(double), &V, sizeof(double));
+			};
+			PD(2, Thick);
+			PD(3, 0.0);
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiSplitter", D, R);
+			bool Res = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 3));
+			ReleaseElementFunction(EmptyElement, D);
+			return Res;
+		}
+
+		// ScrollRegion：{handle, 宽, 高, flags}
+		bool CallScroll(unsigned int Handle, double W, double H)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 4;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = Handle;
+				GetEleOrder(D, 0) &= N;
+			}
+			auto PD = [&](unsigned int Idx, double V) {
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = (unsigned int)sizeof(double);
+				ResizeElementFunction(N, GetEleOrder(D, Idx));
+				ReleaseElementFunction(EmptyElement, N);
+				memcpy_s(GetEleOrder(D, Idx).KeySpace, sizeof(double), &V, sizeof(double));
+			};
+			PD(1, W);
+			PD(2, H);
+			{
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = 0;
+				GetEleOrder(D, 3) &= N;
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui("ImGuiBeginChild", D, R);
+			bool Res = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ReleaseElementFunction(EmptyElement, D);
+			return Res;
+		}
+
+
 
 
 		struct RenderStat {
@@ -542,6 +658,56 @@ namespace Q_A {
 
 				break;
 
+			case UiKindLocal::Table: {
+				// 列数从属性 cols 取（缺省 1）
+				unsigned int Cols = 1;
+				{
+					std::string C = Attr(N, "cols");
+					if (!C.empty()) Cols = (unsigned int)atoi(C.c_str());
+				}
+				if (Cols == 0) Cols = 1;
+				if (Cols > 64) Cols = 64;
+				Ok = CallTable(Handle, Title, Cols);
+				Container = Ok;	// BeginTable 返回 true 才能写行
+				break;
+			}
+
+			case UiKindLocal::Tabs:
+
+				Ok = Call2("ImGuiBeginTabBar", Handle, Title);
+
+				Container = Ok;
+
+				break;
+
+			case UiKindLocal::Splitter: {
+				unsigned int Axis = 0;
+				{
+					std::string A = Attr(N, "axis");
+					if (A == "v" || A == "1") Axis = 1;
+				}
+				double Thick = 4.0;
+				{
+					std::string T = Attr(N, "thick");
+					if (!T.empty()) Thick = atof(T.c_str());
+				}
+				Ok = CallSplitter(Handle, Axis, Thick);
+				break;
+			}
+
+			case UiKindLocal::ScrollRegion: {
+				double W = 0.0, H = 0.0;
+				{
+					std::string S = Attr(N, "w");
+					if (!S.empty()) W = atof(S.c_str());
+					S = Attr(N, "h");
+					if (!S.empty()) H = atof(S.c_str());
+				}
+				Ok = CallScroll(Handle, W, H);
+				Container = Ok;
+				break;
+			}
+
 			default: {
 
 				// 未知/未支持：计入跳过并记录名称，绝不静默丢
@@ -607,6 +773,12 @@ namespace Q_A {
 				else if (K == UiKindLocal::Indent) Call1("ImGuiEnd", Handle);
 
 				else if (K == UiKindLocal::Tree) Call1("ImGuiTreePop", Handle);
+
+				else if (K == UiKindLocal::Table) Call1("ImGuiEndTable", Handle);
+
+				else if (K == UiKindLocal::Tabs) Call1("ImGuiEndTabBar", Handle);
+
+				else if (K == UiKindLocal::ScrollRegion) Call1("ImGuiEndChild", Handle);
 
 			}
 

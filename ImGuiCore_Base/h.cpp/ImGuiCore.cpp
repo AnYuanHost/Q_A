@@ -685,6 +685,158 @@ namespace Q_A {
 		return true;
 	}
 
+	// ===== 布局与表格控件（期七十七新增：前端迁移必需）=====
+	// 为什么这四个是硬门槛：前端 workspace-browse / kbase.objects 全靠表格；
+	// 插件面板靠标签页；IDE 三栏靠分割器；长列表靠滚动区。没有它们，
+	// 界面库只能画静态骨架，无法替代任何真实面板。
+
+	// Table：Domain = {handle, 表名, 列数, flags}
+	//   flags bit0=边框 bit1=行条纹 bit2=可调列宽
+	bool ImGuiTableFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		std::string Id = DomainString(Domain, 1);
+		unsigned int Cols = DomainUInt(Domain, 2, 1);
+		unsigned int Flags = DomainUInt(Domain, 3, 3);
+		if (Cols == 0) Cols = 1;
+		if (Cols > 64) Cols = 64;
+		ImGuiTableFlags F = 0;
+		if (Flags & 1) F |= ImGuiTableFlags_Borders;
+		if (Flags & 2) F |= ImGuiTableFlags_RowBg;
+		if (Flags & 4) F |= ImGuiTableFlags_Resizable;
+		F |= ImGuiTableFlags_SizingStretchProp;
+		bool Ok = ImGui::BeginTable(Id.c_str(), (int)Cols, F);
+		PutBool(Ok, Range);
+		return true;
+	}
+
+	bool ImGuiEndTableFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::EndTable();
+		PutBool(true, Range);
+		return true;
+	}
+
+	// TableNextRow：Domain = {handle}，结束当前行并开新行
+	bool ImGuiTableNextRowFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::TableNextRow();
+		PutBool(true, Range);
+		return true;
+	}
+
+	// TableNextCol：Domain = {handle}，把光标移到下一列
+	bool ImGuiTableNextColFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::TableNextColumn();
+		PutBool(true, Range);
+		return true;
+	}
+
+	// Tabs：Domain = {handle, 标签栏名}。返回 true 表示栏已开，可继续 BeginTab
+	bool ImGuiBeginTabBarFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		std::string Id = DomainString(Domain, 1);
+		if (Id.empty()) Id = "##tabs";
+		bool Ok = ImGui::BeginTabBar(Id.c_str());
+		PutBool(Ok, Range);
+		return true;
+	}
+
+	bool ImGuiEndTabBarFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::EndTabBar();
+		PutBool(true, Range);
+		return true;
+	}
+
+	// 单个标签页：Domain = {handle, 标签名}。返回 true 表示该页被选中（可画内容）
+	bool ImGuiBeginTabItemFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		bool Open = ImGui::BeginTabItem(DomainString(Domain, 1).c_str());
+		PutBool(Open, Range);
+		return true;
+	}
+
+	bool ImGuiEndTabItemFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::EndTabItem();
+		PutBool(true, Range);
+		return true;
+	}
+
+	// Splitter：Domain = {handle, 轴(0=横 1=纵), 厚度, 长度}
+	// 用 InvisibleButton + IsItemActive 自绘，因为 ImGui 无内置 splitter。
+	bool ImGuiSplitterFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		unsigned int Axis = DomainUInt(Domain, 1, 0);
+		float Thick = (float)DomainDouble(Domain, 2, 4.0);
+		float Len = (float)DomainDouble(Domain, 3, 0.0);
+		if (Thick <= 0.0f) Thick = 4.0f;
+		ImVec2 Sz = (Axis == 1) ? ImVec2(Len, Thick) : ImVec2(Thick, Len);
+		ImGui::InvisibleButton("##splitter", Sz);
+		// 拖拽态回传给调用方，由它调整实际宽度
+		bool Dragging = ImGui::IsItemActive();
+		if (Dragging) {
+			ImVec2 D = ImGui::GetIO().MouseDelta;
+			PutUInt((unsigned int)((Axis == 0 ? D.x : D.y)), Range);
+			return true;
+		}
+		PutUInt(0, Range);
+		// 画出可见细线，否则用户看不见分割条在哪
+		ImVec2 Min = ImGui::GetItemRectMin();
+		ImVec2 Max = ImGui::GetItemRectMax();
+		ImGui::GetWindowDrawList()->AddRectFilled(Min, Max,
+			ImGui::GetColorU32(ImGuiCol_Separator));
+		return true;
+	}
+
+	// ScrollRegion：Domain = {handle, 宽, 高, flags}
+	//   flags bit0=横向滚动 bit1=边框
+	bool ImGuiBeginChildFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		float W = (float)DomainDouble(Domain, 1, 0.0);
+		float H = (float)DomainDouble(Domain, 2, 0.0);
+		unsigned int Flags = DomainUInt(Domain, 3, 0);
+		// ImGui 1.93 起 BeginChild 的第三参变成 ImGuiChildFlags，
+		// 而 AlwaysUseWindowPadding 也迁到了 ImGuiChildFlags —— 用旧名会报未声明。
+		ImGuiWindowFlags F = 0;
+		if (Flags & 1) F |= ImGuiWindowFlags_HorizontalScrollbar;
+		ImGuiChildFlags CF = 0;
+		if (Flags & 2) CF |= ImGuiChildFlags_Borders;
+		bool Ok = ImGui::BeginChild("##scroll", ImVec2(W, H), CF, F);
+		PutBool(Ok, Range);
+		return true;
+	}
+
+	bool ImGuiEndChildFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImGui::EndChild();
+		PutBool(true, Range);
+		return true;
+	}
+
 	// 帧统计：取「上一帧」Render 后的绘制统计（本帧尚未 Render，故为上一帧）。
 	// 首帧无上一帧 → 全 0。Range = {帧号, 顶点数, 索引数, CmdList 数}。
 	bool ImGuiFrameStatsFunction(Element& Domain, Element& Range)
@@ -845,6 +997,28 @@ extern "C" {
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiSameLineFunction);
 	__declspec(dllexport) Q_A::Map ImGuiIndent(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiIndentFunction);
+	__declspec(dllexport) Q_A::Map ImGuiTable(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTableFunction);
+	__declspec(dllexport) Q_A::Map ImGuiEndTable(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiEndTableFunction);
+	__declspec(dllexport) Q_A::Map ImGuiTableNextRow(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTableNextRowFunction);
+	__declspec(dllexport) Q_A::Map ImGuiTableNextCol(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiTableNextColFunction);
+	__declspec(dllexport) Q_A::Map ImGuiBeginTabBar(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiBeginTabBarFunction);
+	__declspec(dllexport) Q_A::Map ImGuiEndTabBar(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiEndTabBarFunction);
+	__declspec(dllexport) Q_A::Map ImGuiBeginTabItem(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiBeginTabItemFunction);
+	__declspec(dllexport) Q_A::Map ImGuiEndTabItem(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiEndTabItemFunction);
+	__declspec(dllexport) Q_A::Map ImGuiSplitter(
+		&Q_A::ElementOrderSet, &Q_A::UIntSet, Q_A::ImGuiSplitterFunction);
+	__declspec(dllexport) Q_A::Map ImGuiBeginChild(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiBeginChildFunction);
+	__declspec(dllexport) Q_A::Map ImGuiEndChild(
+		&Q_A::ElementOrderSet, &Q_A::BoolSet, Q_A::ImGuiEndChildFunction);
 	__declspec(dllexport) Q_A::Map ImGuiTree(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiTreeFunction);
 	__declspec(dllexport) Q_A::Map ImGuiTreePop(
