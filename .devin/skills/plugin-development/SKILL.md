@@ -2435,3 +2435,143 @@ QaGui.exe --headless --op kbase.list --link "kb.open:服务知识库"
 #   2) 真的画了吗：drawn 远大于 2
 #   3) 失败了可见吗：--link "kb.open:不存在的库" → 明确报「不在列表里」
 ```
+
+### 3.48 ImGui 布局模型：Panel 是窗口，不是区域（期七十六·十六）
+
+**症状**：界面「完全看不到布局，只有一个默认窗口」。`drawn` 计数正常、
+`skipped=0`，但屏幕上只有一片空白（或几个窗口叠在一起）。
+
+**根因**：`Panel` 经 `ImGui::Begin()` 渲染，**每个 Panel 就是一个独立的
+浮动窗口**。一个页面若有多个 Panel 且都不定位，它们会各自开窗、
+全部落在默认坐标上互相重叠。这不是样式问题，是布局模型用错了。
+
+**正确模型**（对齐前端 `.shell` 的 `grid-template-columns: 264px 1fr`）：
+
+```
+Root
+└ Panel app (full=1：全屏固定、无标题栏、不可移动/缩放、WindowPadding=0)
+   ├ ScrollRegion side  w=264 same=1   ← 侧栏
+   └ ScrollRegion main  w=940          ← 主区
+```
+
+- **一个应用主窗口 + 内部子区**，不是「多个 Panel」
+- `same=1` 的节点渲染后调用 `SameLine`，否则第二个子区会掉到下一行
+- 子区 **ID 必须唯一**：早先 `BeginChild` 写死 `"##scroll"`，
+  同窗口两个子区会被 ImGui 认成同一个，内容画到一起
+
+**关键判据：`drawn` 不能证明「用户看得见」**
+
+这一步最该记的教训。`drawn=61 skipped=0` 只说明「调用了 61 次绘制」，
+不含任何布局/编码/可见性信息。我那几轮都把它当成功证据，结果：
+- 乱码时 `drawn` 正常（编码信息不在计数里）
+- 三个窗口叠一起时 `drawn` 正常（重叠也是「画了」）
+- 树是空的时候 `drawn` 也可能正常（打印的是返回值，不是树非空）
+
+**唯一可靠的判据是看画面**，或者检查可验证的中间产物（如字面量字节）。
+
+### 3.49 中文字面量被编成 GBK：缺 `/utf-8`（期七十六·十六）
+
+**症状**：界面里每个汉字都是乱码（不是 `?`，是 GBK 字节被当 UTF-8 解释）。
+
+**根因**：源文件是 UTF-8（带 BOM，编译器能正确读），但 `.vcxproj` 里
+**没有 `/utf-8`**。MSVC 在未指定执行字符集时，窄字符串字面量按
+**系统 ANSI 代码页**转换——中文 Windows 上是 GBK。
+
+**字节级验证**（别靠眼睛看控制台）：
+
+```python
+d = open('QaGui.exe','rb').read()
+print('UTF8:', d.count('庞杂系统'.encode('utf-8')))   # 修前 0
+print('GBK :', d.count('庞杂系统'.encode('gbk')))     # 修前 2
+```
+
+**修法**：给相关工程每个 `<ClCompile>` 块加
+
+```xml
+<AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+```
+
+**为什么控制台看不出来**：`printf` 输出走 GBK，日志里中文看着完全正常——
+那只证明源文件是 UTF-8，不证明画到 ImGui 的是 UTF-8。
+
+**字体还有第二层坑**（见 §3.46）：即使字面量是 UTF-8，
+`CreateContext()` 已自动 `AddFontDefault()` 把内置字体放进 `Fonts[0]`，
+`AddFontFromFileTTF` 只是追加成 `Fonts[1]`，必须显式
+`IO.FontDefault = F`，否则日志打出 `font: msyh.ttc` 而汉字仍是 `?`。
+
+### 3.50 界面接 daemon：三个「一个成功、后续全 timeout」的坑（期七十六·十六）
+
+**坑 1：`seq` 撞号**
+
+用 `GetTickCount64() % 1e8` 生成请求序号，同一毫秒内的连续调用算出同一个
+`seq` → 两次请求共用 `requests/<seq>.req` 文件名 → 前者在队列里就被覆盖，
+或读到上一次的残留响应。
+
+**症状极具误导性**：第一个 op 正常、后续 op 全部 timeout，
+而同一个 op 用 Python 客户端调就正常（`svc.py` 是「毫秒+1」且每进程只调几次）。
+
+```cpp
+static unsigned int SeqCounter = 0;
+for (;;) {
+    Seq = (unsigned int)((T0 % 100000000ull) + (++SeqCounter));
+    if (!FileExists(rspPath(Seq))) break;   // 跳过残留
+    Sleep(1);
+}
+```
+
+**坑 2：半截读取当错误**
+
+daemon 是「写 `.tmp` 再改名」，改名是原子的，但改名之后仍可能短暂读到半截。
+早先 `Decode` 失败就立刻 `return "bad response body"` ——
+大响应（`ws.sol.list` 数百条）几乎必然踩到，小响应（`service.ping`）永远正常。
+
+**判据**：能解释为「还没写完」的失败，就要继续轮询到超时，
+而不是立刻报错。只有 `timeout` 才代表真失败。
+
+**坑 3：`ToDsv` 不认包装对象**
+
+daemon 的返回形状有三种，转换层必须都认：
+
+| 形状 | 例子 | 结构 |
+|---|---|---|
+| 对象数组 | `kbase.list` | `[{k,v},…]` |
+| 单对象 | `inspect.snapshot` | `[{k,v}…]` |
+| 单字段包装 | `ws.sol.list` | `[{solutions:[{k,v},…]}]` |
+
+只支持第一种时，后两种会被判成「形状不对」返回空表——
+**明明有数据却显示空白**，比报错更难查。
+
+### 3.51 daemon 侧两个真实缺陷（未修，已规避并记录）
+
+1. **`inspect.snapshot` 会让 daemon 假死**
+   返回 ~148KB 载荷，生成期间请求队列不响应，连 `service.ping` 都超时，
+   只能重启进程。GUI 侧因此改用 `inspect.contexts`（14.4KB，稳定），
+   并在界面里写明原因——不该由界面层绕过而假装没发生。
+
+2. **反复调用某些 `ws.*` op 后 daemon 变慢直至假死**
+   干净 daemon 上 `ws.sol.list{context:3}` 是 158ms；
+   连续多轮测试后会变成超时。界面层对策：默认超时从 20s 降到 **6s**，
+   daemon 异常时快速降级而不是整窗卡住。
+
+**验证配方**（每页一次进程 + 干净 daemon，否则会被上一页的残留拖累）：
+
+```powershell
+taskkill /F /IM Service_Base.exe; sleep 3
+start /b Service_Base.exe --daemon; sleep 11
+foreach ($p in 'dashboard','kbase','solutions','cases','workspace') {
+  .\QaGui.exe --headless --link "nav.$p" | Select-String 'frame 0'
+}
+# 期望：51 / 714 / 28 / 604 / 26
+```
+
+### 3.52 改双倍行距大文件：宁可插入，不要整体替换
+
+`QaGuiMain.cpp` 是双倍行距（每行间有空行）、上万行。我用「找函数起止
+大括号再整体替换」的方式重写 `BuildKbasePage`，结果**把紧随其后的
+`BuildCasesPage`/`BuildSolutionsPage`/`BuildWorkspacePage` 一并吃掉了**——
+因为大括号匹配跨到了下一个函数（双倍行距下我的匹配逻辑算错了层级）。
+
+**教训**：
+- 这类文件改动一律「按行号插入 / 精确串替换」，不做函数级整体替换
+- 每次替换后立刻 `grep -c` 数一下被改函数前后的函数是否还在
+- 事先 `git commit`（本轮正好有，`git checkout` 一下就恢复了）
