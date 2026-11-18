@@ -7049,7 +7049,13 @@ namespace {
 			AddNodeAttr(Rst, "cmd", "graph.reset");
 			AppendChildNode(Main(), Rst);
 
-			// 选中节点的详情（对齐前端点击节点出详情）
+			// ===== 选中节点的详情：按条目展示「质性 → 质料」 =====
+			// 一个意向性对象就是一个质性序偶集合。`kbase.object` 返回
+			// pairs = [[{q:质性码},{m:质料}], ...]，质料有两种：
+			//   t="si"    质料本身是对象超索引 → 该质性指向另一个对象
+			//   t="bytes" 原始字节 → 名字/描述/结构化数据
+			// 所以这里逐条列出，而不是只给出向引用的名字列表——
+			// 名字列表丢掉了「靠哪个质性指向」这一层信息。
 			if (St.GraphSelSi != 0) {
 				Element Dg;
 				MakeContainer(Dg, K::Dummy, "kb.gselgap", "");
@@ -7062,25 +7068,138 @@ namespace {
 					: ("#" + std::to_string(St.GraphSelSi));
 				Element Sh;
 				MakeContainer(Sh, K::SeparatorText, "kb.gsel.head",
-					"// 选中： " + Nm);
+					"// 选中： " + Nm + "  (si=" + std::to_string(St.GraphSelSi) + ")");
 				AppendChildNode(Main(), Sh);
 
-				// 该节点的出向引用列表
-				std::string Out = "si=" + std::to_string(St.GraphSelSi) + "   出向引用： ";
-				unsigned int Cnt = 0;
-				for (const auto& E : Edges) {
-					if (E.first != St.GraphSelSi) continue;
-					auto IB = NodeIdx.find(E.second);
-					if (Cnt) Out += "  ·  ";
-					Out += (IB != NodeIdx.end()) ? Nodes[IB->second].Name
-						: ("#" + std::to_string(E.second));
-					Cnt++;
-					if (Cnt >= 12) { Out += "  …"; break; }
+				// 拉质性序偶（按 SI+context 缓存：单次约 160ms，不能每帧查）
+				if (St.SelPairsSi != St.GraphSelSi || St.SelPairsCtx != St.KbCtx) {
+					St.SelPairsSi = St.GraphSelSi;
+					St.SelPairsCtx = St.KbCtx;
+					St.SelPairs.clear();
+					std::vector<QaGuiSvc::Node> OP;
+					OP.push_back(QaGuiSvc::MkOrder({
+						QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
+					OP.push_back(QaGuiSvc::MkOrder({
+						QaGuiSvc::MkStr("si"), QaGuiSvc::MkUInt(St.GraphSelSi) }));
+					QaGuiSvc::Result OR2 = QaGuiSvc::Call(ExchangeDir, "kbase.object", OP, 3000);
+					if (OR2.Ok && OR2.Payload.Tag == QaGuiSvc::TagOrder) {
+						for (const auto& F : OR2.Payload.Kids) {
+							if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
+							if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+							if (std::string(F.Kids[0].Stream.c_str()) != "pairs") continue;
+							const QaGuiSvc::Node& Pairs = F.Kids[1];
+							if (Pairs.Tag != QaGuiSvc::TagOrder) continue;
+							for (const auto& P1 : Pairs.Kids) {
+								if (P1.Tag != QaGuiSvc::TagOrder) continue;
+								QaGuiApp::State::QualityPair QP;
+								bool HaveQ = false, HaveM = false;
+								for (const auto& KV : P1.Kids) {
+									if (KV.Tag != QaGuiSvc::TagOrder || KV.Kids.size() < 2) continue;
+									if (KV.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+									std::string K(KV.Kids[0].Stream.c_str());
+									const QaGuiSvc::Node& V = KV.Kids[1];
+									if (K == "q" && V.Tag == QaGuiSvc::TagUInt) {
+										QP.Q = V.UInt; HaveQ = true;
+									}
+									else if (K == "m" && V.Tag == QaGuiSvc::TagOrder) {
+										// 质料 = {t:"si"|"bytes", v:UInt|Stream}
+										std::string T;
+										for (const auto& MV : V.Kids) {
+											if (MV.Tag != QaGuiSvc::TagOrder || MV.Kids.size() < 2) continue;
+											if (MV.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+											std::string MK(MV.Kids[0].Stream.c_str());
+											const QaGuiSvc::Node& MVv = MV.Kids[1];
+											if (MK == "t" && MVv.Tag == QaGuiSvc::TagStream)
+												T.assign(MVv.Stream.c_str());
+											else if (MK == "v") {
+												if (MVv.Tag == QaGuiSvc::TagUInt)
+													QP.TargetSi = MVv.UInt;
+												else if (MVv.Tag == QaGuiSvc::TagStream)
+													QP.BytesText = MVv.Stream;
+											}
+										}
+										QP.IsSI = (T == "si");
+										HaveM = true;
+									}
+								}
+								if (HaveQ && HaveM) {
+									// si 质料：解出目标名（本库优先，其次 ghost 缓存）
+									if (QP.IsSI && QP.TargetSi != 0) {
+										auto TN = NodeIdx.find(QP.TargetSi);
+										if (TN != NodeIdx.end())
+											QP.TargetName = Nodes[TN->second].Name;
+									}
+									St.SelPairs.push_back(QP);
+								}
+							}
+						}
+					}
+					printf("QaGui: sel pairs si=%u n=%u%c", St.GraphSelSi,
+						(unsigned)St.SelPairs.size(), 10);
+					fflush(stdout);
 				}
-				if (Cnt == 0) Out += "（无）";
-				Element So;
-				MakeContainer(So, K::TextWrapped, "kb.gsel.out", Out);
-				AppendChildNode(Main(), So);
+
+				// 按条目渲染：每条 = 质性（名+码）→ 质料
+				if (St.SelPairs.empty()) {
+					Element Em;
+					MakeContainer(Em, K::TextWrapped, "kb.gsel.empty",
+						"（该对象没有质性序偶，或读取失败）");
+					AppendChildNode(Main(), Em);
+				}
+				else {
+					Element Hd;
+					MakeContainer(Hd, K::Text, "kb.gsel.pairshead",
+						"质性序偶 " + std::to_string(St.SelPairs.size()) + " 条");
+					AppendChildNode(Main(), Hd);
+
+					// 表格：质性 | 码 | 质料类型 | 质料
+					Element Tb;
+					MakeContainer(Tb, K::Table, "kb.gsel.pairstable", "");
+					AddNodeAttr(Tb, "cols", "4");
+					AddNodeAttr(Tb, "h", "260");
+					Element R0;
+					MakeContainer(R0, K::TableRow, "kb.gsel.r0", "");
+					AppendChildNode(Tb, R0);
+					const char* Heads[4] = { "质性", "质性码", "质料类型", "质料" };
+					for (int C = 0; C < 4; C++) {
+						Element Hc;
+						MakeContainer(Hc, K::Text, "kb.gsel.h" + std::to_string(C), Heads[C]);
+						AppendChildNode(R0, Hc);
+					}
+					for (size_t I = 0; I < St.SelPairs.size(); I++) {
+						const auto& QP = St.SelPairs[I];
+						const char* Qn = QaGuiApp::QualityName(QP.Q);
+						char QHex[24];
+						snprintf(QHex, sizeof(QHex), "0x%X", QP.Q);
+						std::string Mat;
+						std::string Typ;
+						if (QP.IsSI) {
+							Typ = "si 指向";
+							Mat = (QP.TargetName.empty() ? ("#" + std::to_string(QP.TargetSi))
+								: QP.TargetName) + "  (si=" + std::to_string(QP.TargetSi) + ")";
+						}
+						else {
+							Typ = "bytes";
+							Mat = QaGuiApp::MaterialText(QP.BytesText);
+						}
+						Element Rr;
+						MakeContainer(Rr, K::TableRow, "kb.gsel.r" + std::to_string(I), "");
+						AppendChildNode(Tb, Rr);
+						const std::string Cells[4] = {
+							Qn ? std::string(Qn) : std::string("(未知)"),
+							std::string(QHex), Typ, Mat };
+						for (int C = 0; C < 4; C++) {
+							Element Cc;
+							// 单元格用 Text 直接输出：TableRow 只是容器语义，
+							// 真正的「下一列」由 ImGuiText 内部的 TableNextColumn
+							// 驱动（见 UiRender 里 TableRow 的说明）。
+							MakeContainer(Cc, K::Text,
+								"kb.gsel.c" + std::to_string(I) + "_" + std::to_string(C), Cells[C]);
+							AppendChildNode(Rr, Cc);
+						}
+					}
+					AppendChildNode(Main(), Tb);
+				}
 			}
 
 			if (Dense) {

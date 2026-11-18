@@ -201,6 +201,18 @@ namespace QaGuiApp {
 		double GraphOffX = 0.0;
 		double GraphOffY = 0.0;
 		double GraphNodeR = 6.0;
+		// 选中节点的质性序偶缓存（kbase.object 单次约 160ms，不能每帧查）。
+		// 每项 = {质性码, 质料类型("si"/"bytes"), 质料文本 或 目标SI, 目标名}
+		struct QualityPair {
+			unsigned int Q = 0;
+			bool IsSI = false;
+			unsigned int TargetSi = 0;
+			std::string TargetName;
+			std::string BytesText;
+		};
+		std::vector<QualityPair> SelPairs;
+		unsigned int SelPairsSi = 0;		// 缓存属于哪个 SI（0=无缓存）
+		unsigned int SelPairsCtx = 0;
 	};
 
 	// 页面键 ↔ 显示名（与前端 nav 的 data-view 一致）
@@ -274,6 +286,74 @@ namespace QaGuiApp {
 		std::string Out((size_t)U, '\0');
 		WideCharToMultiByte(CP_UTF8, 0, Wide.data(), W, &Out[0], U, nullptr, nullptr);
 		return Out;
+	}
+
+	// 质性码 → 可读名。
+	// 质性码是「段基 + 段内偏移」，内核段基 0x10000、服务段基 0x80000。
+	// 偏移量对应 IntentionalitySuperIndex 里的常量（见
+	// Service_Base/h.cpp/ServiceIntentionalitySuperIndex.h）。
+	// 未知码返回空串，调用方退化为显示数字 + 十六进制。
+	inline const char* QualityName(unsigned int Q)
+	{
+		unsigned int Off = Q & 0xFFFFu;
+		switch (Off) {
+		case 0: return "ISIMI";
+		case 1: return "One_SuperIndex";
+		case 2: return "CannedData";
+		case 3: return "SIIDI";
+		case 4: return "ShowStream";
+		case 5: return "MapTable";
+		case 38: return "E_Belong_S";
+		case 75: return "CoreKRSElementTable";
+		case 76: return "CoreKRSMapTable";
+		case 77: return "CoreKRSBaseInformation";
+		default: return nullptr;
+		}
+	}
+
+	// 质料字节流 → 可读文本。
+	// 质料可能是名字（GBK/UTF-8 文本）、也可能是结构化二进制。
+	// 判据：能全部按 GBK 解码成可打印字符就显示文本，否则显示十六进制。
+	// 用 GBK 而不是 UTF-8 判断：本库的 ShowStream 质料是 GBK（实测
+	// 65553 的 ShowStream 质料字节 = cfb5cdb3... 即「系统…」的 GBK）。
+	inline std::string MaterialText(const std::string& Raw)
+	{
+		if (Raw.empty()) return "(空)";
+		// 去掉尾部 NUL
+		size_t N = Raw.size();
+		while (N > 0 && Raw[N - 1] == '\0') N--;
+		if (N == 0) return "(空)";
+		std::string T = Raw.substr(0, N);
+		int W = MultiByteToWideChar(936, 0, T.data(), (int)T.size(), nullptr, 0);
+		if (W > 0) {
+			std::wstring Wide((size_t)W, L'\0');
+			MultiByteToWideChar(936, 0, T.data(), (int)T.size(), &Wide[0], W);
+			// 全部字符都必须可打印，否则视为二进制
+			bool Printable = true;
+			for (wchar_t C : Wide) {
+				if (C < 0x20 && C != L'\t') { Printable = false; break; }
+			}
+			if (Printable) {
+				int U = WideCharToMultiByte(CP_UTF8, 0, Wide.data(), W,
+					nullptr, 0, nullptr, nullptr);
+				if (U > 0) {
+					std::string Out((size_t)U, '\0');
+					WideCharToMultiByte(CP_UTF8, 0, Wide.data(), W,
+						&Out[0], U, nullptr, nullptr);
+					return "\"" + Out + "\"";
+				}
+			}
+		}
+		// 二进制：显示十六进制（最多 32 字节）
+		std::string Hex;
+		char Buf[4];
+		for (size_t I = 0; I < T.size() && I < 32; I++) {
+			snprintf(Buf, sizeof(Buf), "%02X", (unsigned char)T[I]);
+			Hex += Buf;
+			if (I + 1 < T.size() && I + 1 < 32) Hex += ' ';
+		}
+		if (T.size() > 32) Hex += " …";
+		return "hex[" + std::to_string((unsigned int)T.size()) + "] " + Hex;
 	}
 
 	// 把一条命令施加到状态上。返回 true 表示状态有变化（需要重建树）。
