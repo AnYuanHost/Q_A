@@ -1373,7 +1373,21 @@ namespace Q_A {
 		unsigned int Argb = DomainUInt(Domain, 4, 0xFFE8E4DB);
 		ImU32 C = IM_COL32((Argb >> 16) & 0xFF, (Argb >> 8) & 0xFF,
 			Argb & 0xFF, (Argb >> 24) & 0xFF);
-		ImGui::GetWindowDrawList()->AddText(
+		// **必须先预热字形**。
+		// ImGui 1.93 改成按需动态加载字形，而 DrawList::AddText 直接往
+		// 绘制列表写文字、不经过 ImGui 的排版路径，因此**不会触发字形加载**：
+		// 中文没有内嵌字形，结果就是一片空白（ASCII 因为有内嵌字体所以正常）。
+		// CalcTextSize 会走 FindGlyph → 动态加载，把这串字符的字形申请进图集；
+		// 图集纹理在下一帧生效，所以首帧可能仍空、第二帧起正常。
+		// 显式传 font + size 才是画布文字的正确画法：
+		// 不传 font 的重载会用 drawlist 的 _Data->Font，而 drawlist 的字体
+		// 是「上一帧 Begin 时的 g.Font」——与当前 IO.FontDefault 可能不同步，
+		// 且不触发动态字形加载。显式传 + CalcTextSize 预热双保险。
+		ImFont* F = ImGui::GetIO().FontDefault;
+		if (F == nullptr) F = ImGui::GetFont();
+		float Sz = ImGui::GetFontSize();
+		ImGui::CalcTextSize(Text.c_str());	// 触发字形按需加载
+		ImGui::GetWindowDrawList()->AddText(F, Sz,
 			ImVec2(E->CanvasOx + X, E->CanvasOy + Y), C, Text.c_str());
 		PutBool(true, Range);
 		return true;

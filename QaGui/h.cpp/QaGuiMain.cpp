@@ -6453,6 +6453,54 @@ namespace {
 				}
 			}
 
+			{
+				fprintf(stderr, "[GN] n=%u ghost=%u\n", (unsigned int)Nodes.size(),
+					(unsigned int)std::count_if(Nodes.begin(), Nodes.end(),
+						[](const GNode& G) { return G.Ghost; }));
+				for (size_t I = 0; I < Nodes.size() && I < 12; I++)
+					fprintf(stderr, "[GN] %u ghost=%d name=%s\n", Nodes[I].Si,
+						(int)Nodes[I].Ghost, Nodes[I].Name.c_str());
+				fflush(stderr);
+			}
+
+			// ===== ghost 节点补名 =====
+			// ghost 是「被引用但不在本库列表里」的对象（本库 125 节点里有 51 个），
+			// 原先只显示 #131149 这样的数字。实测 kbase.object{context, si}
+			// 按**当前库的 context** 查得到它的 ShowStream（131149 →
+			// "记录:I=QI=tE$"），说明它们仍在同一语境的可达范围内。
+			//
+			// 限制解析数量：每个查询约 200ms，51 个就是 10 秒，会把首帧拖死。
+			// 只解析前 24 个，其余保留 SI 兜底并明确写在提示里。
+			{
+				unsigned int Budget = 24;
+				unsigned int Resolved = 0;
+				for (auto& G : Nodes) {
+					if (!G.Ghost || G.Name.size() < 2 || G.Name[0] != '#') continue;
+					if (Budget == 0) break;
+					Budget--;
+					std::vector<QaGuiSvc::Node> OP;
+					OP.push_back(QaGuiSvc::MkOrder({
+						QaGuiSvc::MkStr("context"), QaGuiSvc::MkUInt(St.KbCtx) }));
+					OP.push_back(QaGuiSvc::MkOrder({
+						QaGuiSvc::MkStr("si"), QaGuiSvc::MkUInt(G.Si) }));
+					QaGuiSvc::Result OR = QaGuiSvc::Call(ExchangeDir, "kbase.object", OP, 3000);
+					if (!OR.Ok) continue;
+					for (const auto& F : OR.Payload.Kids) {
+						if (F.Tag != QaGuiSvc::TagOrder || F.Kids.size() < 2) continue;
+						if (F.Kids[0].Tag != QaGuiSvc::TagStream) continue;
+						if (std::string(F.Kids[0].Stream.c_str()) != "name") continue;
+						if (F.Kids[1].Tag != QaGuiSvc::TagStream) continue;
+						std::string Nm(F.Kids[1].Stream.c_str());
+						if (!Nm.empty()) { G.Name = Nm; Resolved++; }
+						break;
+					}
+				}
+				if (Resolved) {
+					printf("QaGui: ghost named %u%c", Resolved, 10);
+					fflush(stdout);
+				}
+			}
+
 			bool Dense = Nodes.size() > 60;
 			double NodeR = Dense ? 3.5 : 6.0;
 
