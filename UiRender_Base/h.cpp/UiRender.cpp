@@ -200,9 +200,115 @@ namespace Q_A {
 
 		}
 
+		// 前向声明：Attr/CaptureRect 都用到 EleStr，而 EleStr 定义在本块靠后。
+		// 默认参数只能出现在一处（定义处），声明里不能再写。
+		std::string EleStr(Element& E, bool TrimNul = true);
+
+		std::string Attr(Element& N, const char* Want)
+
+		{
+
+			if (N.KeySpace == nullptr) return std::string();
+
+			Element& A = GetEleOrder(N, UiNodeSlot::Attrs);
+
+			unsigned int AN = (A.KeySpace != nullptr &&
+
+				A.Size % sizeof(Element) == 0) ? GetEleOrderSize(A) : 0;
+
+			for (unsigned int I = 0; I < AN; I++) {
+
+				Element& It = GetEleOrder(A, I);
+
+				if (GetEleOrderSize(It) < 2) continue;
+
+				if (EleStr(GetEleOrder(It, 0)) == Want)
+
+					return EleStr(GetEleOrder(It, 1));
+
+			}
+
+			return std::string();
+
+		}
 
 
-		std::string EleStr(Element& E, bool TrimNul = true)
+
+		// ===== 与 ImGui 原语对接 =====
+
+		// 通过 UMS 按名调用，避免本库直接链接 ImGuiCore。
+
+		// 依赖方向：本库 → UMS（运行期解析），不是静态链接。
+
+		typedef bool (*UmsCallFn)(const char* Name, Element& Domain, Element& Range);
+
+		UmsCallFn gUmsCall = nullptr;
+
+
+
+		bool CallImGui(const char* Name, Element& Domain, Element& Range)
+
+		{
+
+			if (gUmsCall == nullptr) return false;
+
+			return gUmsCall(Name, Domain, Range);
+
+		}
+
+		// 控件矩形采集：Id → {x0,y0,x1,y1}。
+		// 每帧渲染时重填（控件可能移动/消失），查询前必须已渲染过一帧。
+		struct ItemRect { double X0, Y0, X1, Y1; };
+		std::vector<std::pair<std::string, ItemRect>>& RectTable()
+		{
+			static std::vector<std::pair<std::string, ItemRect>> T;
+			return T;
+		}
+
+		// 取上一个控件的矩形并记到表里。
+		// 采集失败不算渲染失败——矩形只服务自动化点击，
+		// 拿不到最多是「点不到」，不该把控件判成没画出来。
+		void CaptureRect(const char* ImGuiFn, unsigned int Handle, const std::string& Id)
+		{
+			if (Id.empty()) return;
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 1;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Handle;
+				GetEleOrder(D, 0) &= H;
+			}
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui(ImGuiFn, D, R);
+			if (Ok && R.KeySpace != nullptr && GetEleOrderSize(R) == 4) {
+				double V[4] = { 0, 0, 0, 0 };
+				bool Good = true;
+				for (int I = 0; I < 4; I++) {
+					Element& E = GetEleOrder(R, I);
+					if (E.KeySpace == nullptr || E.Size != sizeof(double)) { Good = false; break; }
+					memcpy(&V[I], E.KeySpace, sizeof(double));
+				}
+				if (Good) {
+					ItemRect IR{ V[0], V[1], V[2], V[3] };
+					bool Replaced = false;
+					for (auto& KV : RectTable()) {
+						if (KV.first == Id) { KV.second = IR; Replaced = true; break; }
+					}
+					if (!Replaced) RectTable().push_back({ Id, IR });
+				}
+			}
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+			ReleaseElementFunction(EmptyElement, D);
+		}
+
+
+
+		std::string EleStr(Element& E, bool TrimNul)
 
 		{
 
@@ -276,57 +382,6 @@ namespace Q_A {
 
 		// 从 Attrs 取属性值（未命中返回空串）
 
-		std::string Attr(Element& N, const char* Want)
-
-		{
-
-			if (N.KeySpace == nullptr) return std::string();
-
-			Element& A = GetEleOrder(N, UiNodeSlot::Attrs);
-
-			unsigned int AN = (A.KeySpace != nullptr &&
-
-				A.Size % sizeof(Element) == 0) ? GetEleOrderSize(A) : 0;
-
-			for (unsigned int I = 0; I < AN; I++) {
-
-				Element& It = GetEleOrder(A, I);
-
-				if (GetEleOrderSize(It) < 2) continue;
-
-				if (EleStr(GetEleOrder(It, 0)) == Want)
-
-					return EleStr(GetEleOrder(It, 1));
-
-			}
-
-			return std::string();
-
-		}
-
-
-
-		// ===== 与 ImGui 原语对接 =====
-
-		// 通过 UMS 按名调用，避免本库直接链接 ImGuiCore。
-
-		// 依赖方向：本库 → UMS（运行期解析），不是静态链接。
-
-		typedef bool (*UmsCallFn)(const char* Name, Element& Domain, Element& Range);
-
-		UmsCallFn gUmsCall = nullptr;
-
-
-
-		bool CallImGui(const char* Name, Element& Domain, Element& Range)
-
-		{
-
-			if (gUmsCall == nullptr) return false;
-
-			return gUmsCall(Name, Domain, Range);
-
-		}
 
 
 
@@ -422,6 +477,67 @@ namespace Q_A {
 
 			return Res;
 
+		}
+
+		// 与 Call2 同为 {handle, text} 域，但返回「调用是否成功」而不是
+		// 「控件返回值是否为真」。
+		// 为什么需要它：Button/TreeNode 这类控件的 bool 返回是**交互态**
+		// （被点了吗 / 展开了吗），不是渲染成败。用 Call2 判它们会把
+		// 「这一帧没点」当成「画不出来」——一张 61 行可点表格会稳定报
+		// skipped=61，看着像 61 个控件坏掉。
+		bool Call2Raw(const char* Name, unsigned int Handle, const std::string& Text)
+		{
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 2;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Handle;
+				GetEleOrder(D, 0) &= H;
+			}
+			PutStr(Text, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui(Name, D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
+		}
+
+		// 需要同时知道两件事时用它：调用成功了吗（画出来了）+ 控件返回了什么
+		// （展开/选中/被点）。TreeNode 正是这种：返回值是「是否展开」，
+		// 折叠时返回 false——既不等于失败，也不能据此当失败计数。
+		// 不能调用两次：TreeNode 每调一次就产生一个节点。
+		bool Call2Both(const char* Name, unsigned int Handle, const std::string& Text,
+			bool& Returned)
+		{
+			Returned = false;
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 2;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Handle;
+				GetEleOrder(D, 0) &= H;
+			}
+			PutStr(Text, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, R);
+			bool Ok = CallImGui(Name, D, R);
+			bool Alive = Ok && R.KeySpace != nullptr && R.Size > 0;
+			if (Alive) Returned = GetBoolElement(R);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ReleaseElementFunction(EmptyElement, D);
+			return Alive;
 		}
 
 		// Table：{handle, 表名, 列数, flags}
@@ -637,13 +753,27 @@ namespace Q_A {
 
 				Ok = Call2("ImGuiText", Handle, Title);
 
+				// 文本也采集：状态行与表头常被用来核对「画的是不是这一行」
+				if (Ok) CaptureRect("ImGuiItemRect", Handle,
+					EleStr(GetEleOrder(N, UiNodeSlot::Id)));
+
 				break;
 
-			case UiKindLocal::Button:
+			case UiKindLocal::Button: {
 
-				Ok = Call2("ImGuiButton", Handle, Title);
-
-				if (Ok) {
+				// 注意：ImGuiButton 返回的是「是否被点击」，不是「是否画成功」。
+				// 未被点击返回 false —— 那是绝大多数帧的正常情况。
+				// 早先把 false 当成渲染失败计入 Skipped，一张 61 行的可点表格
+				// 会稳定报 skipped=61，看着像「有 61 个控件画不出来」。
+				// 两件事必须分开拿：Alive=画出来了（计 Drawn），
+				// Clicked=是否被点（决定入不入队）。
+				bool Clicked = false;
+				Ok = Call2Both("ImGuiButton", Handle, Title, Clicked);
+				// 采集矩形：仅对本节点有 Id 的按钮（数据表格的单元格都有 Id，
+				// 正好是自动化点击要定位的那批）
+				if (Ok) CaptureRect("ImGuiItemRect", Handle,
+					EleStr(GetEleOrder(N, UiNodeSlot::Id)));
+				if (Clicked) {
 
 					// 只入队，不执行——见 CmdQueue 注释
 
@@ -660,6 +790,7 @@ namespace Q_A {
 				}
 
 				break;
+			}
 
 			case UiKindLocal::InputText:
 
@@ -707,13 +838,17 @@ namespace Q_A {
 
 				break;
 
-			case UiKindLocal::Tree:
+			case UiKindLocal::Tree: {
 
-				Ok = Call2("ImGuiTree", Handle, Title);
-
-				Container = Ok;	// TreeNode 返回 true 才展开子节点
+				// 同 Button：TreeNode 的返回值是「是否展开」，不是渲染成败。
+				// 折叠是正常界面，不该计 skipped；但折叠时也不能画子树。
+				// 两件事分开：Alive=画出来了（计 Drawn），Open=展开（画子树）。
+				bool Open = false;
+				Ok = Call2Both("ImGuiTree", Handle, Title, Open);
+				Container = Ok && Open;
 
 				break;
+			}
 
 			case UiKindLocal::Table: {
 				// 列数从属性 cols 取（缺省 1）
@@ -1182,6 +1317,67 @@ namespace Q_A {
 
 	}
 
+	// 取控件矩形：Domain = {控件 Id 流}；Range = {found:Bool, x0,y0,x1,y1:Double}
+	// 矩形在渲染时采集（CaptureRect），所以调用方必须先渲染过一帧。
+	// 找不到时 found=false 且 LastErr 仍为 Ok——「这个控件不在画面上」
+	// 是正常查询结果，不是错误。
+	bool UiRenderItemRectFunction(Element& Domain, Element& Range)
+
+	{
+
+		LastErr() = UiRenderError::Ok;
+
+		NewBoolElementFunction(EmptyElement, Range);
+		GetBoolElement(Range) = false;
+
+		if (GetEleOrderSize(Domain) < 1) {
+			LastErr() = UiRenderError::BadDomain;
+			return true;
+		}
+		Element& IdE = GetEleOrder(Domain, 0);
+		std::string Want;
+		if (IdE.KeySpace != nullptr && IdE.Size > 0)
+			Want.assign(IdE.KeySpace,
+				(IdE.KeySpace[IdE.Size - 1] == '\0') ? IdE.Size - 1 : IdE.Size);
+		if (Want.empty()) {
+			LastErr() = UiRenderError::BadDomain;
+			return true;
+		}
+
+		for (const auto& KV : RectTable()) {
+			if (KV.first != Want) continue;
+			GetBoolElement(Range) = true;
+			// 追加四个 Double 槽（Range 原本只有 found 一个 Bool 槽）
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 5;
+			Element NewRange;
+			UIntNewElementOrderFunction(U, NewRange);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element B;
+				NewBoolElementFunction(EmptyElement, B);
+				GetBoolElement(B) = true;
+				GetEleOrder(NewRange, 0) &= B;
+			}
+			double Vals[4] = { KV.second.X0, KV.second.Y0, KV.second.X1, KV.second.Y1 };
+			for (int I = 0; I < 4; I++) {
+				Element V;
+				NewUIntElementFunction(EmptyElement, V);
+				GetUIntElement(V) = (unsigned int)sizeof(double);
+				ResizeElementFunction(V, GetEleOrder(NewRange, I + 1));
+				ReleaseElementFunction(EmptyElement, V);
+				memcpy_s(GetEleOrder(NewRange, I + 1).KeySpace, sizeof(double),
+					&Vals[I], sizeof(double));
+			}
+			ReleaseElementFunction(EmptyElement, Range);
+			Range &= NewRange;	// 移交
+			return true;
+		}
+		return true;
+
+	}
+
 
 
 // ===== 导出（必须在 namespace 之外 + extern "C"）=====
@@ -1214,5 +1410,9 @@ extern "C" {
 	__declspec(dllexport) Q_A::Map UiRenderClearCmds(
 
 		&Q_A::NullElementSet, &Q_A::BoolSet, Q_A::UiRenderClearCmdsFunction);
+
+	__declspec(dllexport) Q_A::Map UiRenderItemRect(
+
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::UiRenderItemRectFunction);
 
 }

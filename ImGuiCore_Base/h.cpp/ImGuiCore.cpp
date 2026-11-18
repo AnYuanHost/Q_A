@@ -908,6 +908,33 @@ namespace Q_A {
 		return true;
 	}
 
+	// 上一个控件的屏幕矩形：Domain = {句柄}；Range = Order[4]{x0,y0,x1,y1}（Double）。
+	// 为什么需要它：注入点击要求坐标与控件实际布局一致，而布局取决于
+	// 字体、边距、DPI——写死坐标的验收会随环境漂移。
+	// 有它才能「先取矩形、再点其中心」，也才能把可控的点击写进自动化测试。
+	bool ImGuiItemRectFunction(Element& Domain, Element& Range)
+	{
+		ContextEntry* E = RequireFrame(DomainHandle(Domain));
+		if (E == nullptr) { PutBool(false, Range); return false; }
+		ImVec2 A = ImGui::GetItemRectMin();
+		ImVec2 B = ImGui::GetItemRectMax();
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 4;
+		UIntNewElementOrderFunction(U, Range);
+		ReleaseElementFunction(EmptyElement, U);
+		double Vals[4] = { (double)A.x, (double)A.y, (double)B.x, (double)B.y };
+		for (unsigned int I = 0; I < 4; I++) {
+			Element V;
+			NewUIntElementFunction(EmptyElement, V);
+			GetUIntElement(V) = (unsigned int)sizeof(double);
+			ResizeElementFunction(V, GetEleOrder(Range, I));
+			ReleaseElementFunction(EmptyElement, V);
+			memcpy_s(GetEleOrder(Range, I).KeySpace, sizeof(double), &Vals[I], sizeof(double));
+		}
+		return true;
+	}
+
 	// ===== 期九新增：输入注入（控件交互闭环）=====
 	// headless 路径没有真实输入事件源，控件（Button/Checkbox/Slider/InputText）
 	// 的 Range 永远只反映初值 —— 谓「调用了、参数对了，但行为无法验证」。
@@ -1070,6 +1097,8 @@ extern "C" {
 	// 期九：输入注入（Domain 同为元素序，Range 任意）
 	__declspec(dllexport) Q_A::Map ImGuiInjectMouse(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectMouseFunction);
+	__declspec(dllexport) Q_A::Map ImGuiItemRect(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ImGuiItemRectFunction);
 	__declspec(dllexport) Q_A::Map ImGuiInjectChar(
 		&Q_A::ElementOrderSet, &Q_A::NullElementSet, Q_A::ImGuiInjectCharFunction);
 	__declspec(dllexport) Q_A::Map ImGuiInjectClick(

@@ -316,6 +316,97 @@ namespace Q_A {
 				ZeroElementFunction(EmptyElement, D2);
 				ZeroElementFunction(EmptyElement, R2);
 				UiFrameFromTableFunction(D2, R2);
+				// 可点击列：数据行命中列变 Button 并带 cmd，表头恒为 Text
+				{
+					Element D3, R3;
+					Element U;
+					NewUIntElementFunction(EmptyElement, U);
+					GetUIntElement(U) = 3;
+					UIntNewElementOrderFunction(U, D3);
+					ReleaseElementFunction(EmptyElement, U);
+					auto PutS3 = [](Element& E, const std::string& S) {
+						ZeroElementFunction(EmptyElement, E);
+						Element T;
+						NewUIntElementFunction(EmptyElement, T);
+						GetUIntElement(T) = (unsigned int)S.size() + 1;
+						ResizeElementFunction(T, E);
+						ReleaseElementFunction(EmptyElement, T);
+						memcpy_s(E.KeySpace, E.Size, S.c_str(), S.size() + 1);
+					};
+					PutS3(GetEleOrder(D3, 0), "kb");
+					PutS3(GetEleOrder(D3, 1), Dsv);
+					PutS3(GetEleOrder(D3, 2), "name:kb.open:");
+					ZeroElementFunction(EmptyElement, R3);
+					UiFrameFromTableFunction(D3, R3);
+
+					// Rows[0]=表头，Rows[1]=首数据行；列序 id,name,objects → name 是 1
+					auto KindAt = [](Element& Row, unsigned int Col) -> unsigned int {
+						Element& Cel = GetEleOrder(
+							GetEleOrder(Row, UiNode_Order::UN_Children), Col);
+						Element& K = GetEleOrder(Cel, UiNode_Order::UN_Kind);
+						return (K.KeySpace && K.Size >= 4) ? GetUIntElement(K) : UINT_MAX;
+					};
+					unsigned int HeadKind = UINT_MAX, DataKind = UINT_MAX, ObjKind = UINT_MAX;
+					std::string Cmd;
+					if (R3.KeySpace != nullptr) {
+						Element& Ch = GetEleOrder(R3, UiNode_Order::UN_Children);
+						if (GetEleOrderSize(Ch) >= 2) {
+							Element& HeadRow = GetEleOrder(Ch, 0);
+							Element& DataRow = GetEleOrder(Ch, 1);
+							HeadKind = KindAt(HeadRow, 1);
+							DataKind = KindAt(DataRow, 1);
+							ObjKind = KindAt(DataRow, 2);   // objects 列不应变按钮
+							Element& Cel = GetEleOrder(
+								GetEleOrder(DataRow, UiNode_Order::UN_Children), 1);
+							Element& At = GetEleOrder(Cel, UiNode_Order::UN_Attrs);
+							for (unsigned int A = 0; A < GetEleOrderSize(At); A++) {
+								Element& P = GetEleOrder(At, A);
+								Element& PK = GetEleOrder(P, UiAttr_Order::UA_Key);
+								Element& PV = GetEleOrder(P, UiAttr_Order::UA_Value);
+								if (PK.KeySpace && PK.Size > 0 &&
+									std::string(PK.KeySpace, PK.Size - 1) == "cmd" &&
+									PV.KeySpace && PV.Size > 0)
+									Cmd.assign(PV.KeySpace, PV.Size - 1);
+							}
+						}
+					}
+					Check("Link col: header stays Text", HeadKind == UiKind::Text);
+					Check("Link col: data cell becomes Button", DataKind == UiKind::Button);
+					Check("Link col: other cols stay Text", ObjKind == UiKind::Text);
+					Check("Link col: cmd carries prefix+value",
+						Cmd == "引擎库" || Cmd == "kb.open:自举构建知识库");
+
+					// 声明了不存在的列：不崩、不静默变按钮
+					Element D4, R4;
+					Element U2;
+					NewUIntElementFunction(EmptyElement, U2);
+					GetUIntElement(U2) = 3;
+					UIntNewElementOrderFunction(U2, D4);
+					ReleaseElementFunction(EmptyElement, U2);
+					PutS3(GetEleOrder(D4, 0), "kb");
+					PutS3(GetEleOrder(D4, 1), Dsv);
+					PutS3(GetEleOrder(D4, 2), "nosuchcol:x:");
+					ZeroElementFunction(EmptyElement, R4);
+					UiFrameFromTableFunction(D4, R4);
+					unsigned int BadKind = UINT_MAX;
+					if (R4.KeySpace != nullptr) {
+						Element& Ch = GetEleOrder(R4, UiNode_Order::UN_Children);
+						if (GetEleOrderSize(Ch) >= 2) BadKind = KindAt(GetEleOrder(Ch, 1), 1);
+					}
+					Check("Link col: unknown col does not turn cells into buttons",
+						BadKind == UiKind::Text);
+					if (R4.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R4);
+					ZeroElementFunction(EmptyElement, GetEleOrder(D4, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(D4, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(D4, 2));
+					ReleaseElementFunction(EmptyElement, D4);
+					if (R3.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R3);
+					ZeroElementFunction(EmptyElement, GetEleOrder(D3, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(D3, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(D3, 2));
+					ReleaseElementFunction(EmptyElement, D3);
+				}
+
 				Check("FromTable rejects empty domain", R2.KeySpace == nullptr);
 				if (R2.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R2);
 				ReleaseElementFunction(EmptyElement, D2);

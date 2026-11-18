@@ -32,6 +32,15 @@ namespace Q_A {
 	bool UiRenderClearCmdsFunction(Element& Domain, Element& Range);
 	__declspec(dllexport) extern Q_A::Map UiRenderClearCmds;
 
+	// ===== 取控件的屏幕矩形（供自动化点击定位）=====
+	// Domain = {控件 Id 流}；Range = {found:Bool, x0,y0,x1,y1:Double}
+	// 为什么要它：注入点击要求坐标与控件实际布局一致，而布局取决于
+	// 字体/边距/DPI。写死坐标的验收会随环境漂移，等于写一个每天都会坏的
+	// 测试；有了矩形就能「点控件中心」，坐标自动跟随布局。
+	// 矩形在渲染时采集（GetItemRectMin/Max），所以必须先渲染一帧再查。
+	bool UiRenderItemRectFunction(Element& Domain, Element& Range);
+	__declspec(dllexport) extern Q_A::Map UiRenderItemRect;
+
 	// ===== 生成器 =====
 	bool UiRenderGenerateKRSDataFunction(Element& Domain, Element& Range);
 

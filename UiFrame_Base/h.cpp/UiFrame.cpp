@@ -583,9 +583,14 @@ namespace Q_A {
 	// 对象列表、上下文列表）都能走这里变成可渲染的表格树，不必为每个
 	// 面板单写一份构造代码。
 	//
-	// Domain = {表名流, DSV 文本流}；Range = Table 节点树。
+	// Domain = {表名流, DSV 文本流, [可点击列声明流]}；Range = Table 节点树。
 	// DSV 约定：行用 '\n'（容忍 '\r'），字段用 '\t'。首行为表头。
 	// 字段内的 '\t' 已被上游转义掉——本层不做转义，避免两处规则。
+	//
+	// 可点击列声明：`列名:命令前缀`（如 `name:kb.open:`）。
+	// 命中的那列单元格变 Button 而非 Text，点击产生 cmd=`前缀+单元格值`。
+	// 为什么是「声明列」而不是「所有单元格都可点」：表格里多数列是数字或
+	// 说明，全都变成按钮会让整张表看着像一堆控件，也把可点击的地方稀释掉。
 	bool UiFrameFromTableFunction(Element& Domain, Element& Range)
 
 	{
@@ -603,6 +608,21 @@ namespace Q_A {
 		std::string TableName = EleStr(GetEleOrder(Domain, 0));
 
 		std::string Text = EleStr(GetEleOrder(Domain, 1));
+
+		// 可点击列：LinkCol 是列序号（UINT_MAX=无），LinkPrefix 是命令前缀
+		std::string LinkColName, LinkPrefix;
+		if (GetEleOrderSize(Domain) >= 3) {
+			std::string Spec = EleStr(GetEleOrder(Domain, 2));
+			size_t Colon = Spec.find(':');
+			if (Colon != std::string::npos) {
+				LinkColName = Spec.substr(0, Colon);
+				LinkPrefix = Spec.substr(Colon + 1);
+			}
+			else if (!Spec.empty()) {
+				LinkColName = Spec;
+				LinkPrefix = "link:";
+			}
+		}
 
 		if (TableName.empty()) TableName = "table";
 
@@ -689,6 +709,22 @@ namespace Q_A {
 
 		AddAttr(Table, "cols", std::to_string(Cols));
 
+		// 可点击列在表头里定位：用表头名而不是列序号，
+		// 这样上游 op 增删列时不会悄悄点到错的列。
+		unsigned int LinkCol = UINT_MAX;
+		if (!LinkColName.empty()) {
+			for (unsigned int C = 0; C < Rows[0].size(); C++) {
+				if (Rows[0][C] == LinkColName) { LinkCol = C; break; }
+			}
+			if (LinkCol == UINT_MAX) {
+				// 声明了列却找不到：不静默当普通文本——那会让「点了没反应」
+				// 变成查不出的问题。降级为普通文本但记一条诊断。
+				fprintf(stderr, "[UIF] link col not found: %s%c",
+					LinkColName.c_str(), 10);
+				fflush(stderr);
+			}
+		}
+
 		for (unsigned int RI = 0; RI < Rows.size(); RI++) {
 
 			Element Row;
@@ -709,11 +745,16 @@ namespace Q_A {
 
 				NewNode(Cell);
 
-				SetNodeKind(Cell, UiKind::Text);
+				// 表头恒为文本（点表头没有语义）；数据行里命中的列变按钮
+				bool IsLink = (RI > 0 && CI == LinkCol && !Rows[RI][CI].empty());
+
+				SetNodeKind(Cell, IsLink ? UiKind::Button : UiKind::Text);
 
 				SetNodeId(Cell, "c" + std::to_string(RI) + "_" + std::to_string(CI));
 
 				SetNodeTitle(Cell, Rows[RI][CI]);
+
+				if (IsLink) AddAttr(Cell, "cmd", LinkPrefix + Rows[RI][CI]);
 
 				AppendChild(Row, Cell);
 

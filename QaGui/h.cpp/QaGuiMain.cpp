@@ -16,6 +16,7 @@
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"QaGuiSvc.h"
+#include"QaGuiApp.h"
 
 #include<Windows.h>
 #include<cstdio>
@@ -87,6 +88,7 @@ namespace {
 			"ImGuiTable", "ImGuiEndTable", "ImGuiTableNextRow", "ImGuiTableNextCol",
 			"ImGuiBeginTabBar", "ImGuiEndTabBar", "ImGuiBeginTabItem", "ImGuiEndTabItem",
 			"ImGuiSplitter", "ImGuiBeginChild", "ImGuiEndChild",
+			"ImGuiItemRect", "ImGuiInjectClick", "ImGuiInjectRelease",
 		};
 		static const char* UiFrameNames[] = {
 			"UiFrameVersion", "UiFrameIde", "UiFrameFromSpec", "UiFrameValidate",
@@ -94,7 +96,7 @@ namespace {
 		};
 		static const char* UiRenderNames[] = {
 			"UiRenderVersion", "UiRenderTree", "UiRenderStatus",
-			"UiRenderCommands", "UiRenderClearCmds",
+			"UiRenderCommands", "UiRenderClearCmds", "UiRenderItemRect",
 		};
 		unsigned int N = 0;
 		HMODULE MC = LoadFromExeDir("ImGuiCore_Base.dll");
@@ -174,14 +176,16 @@ namespace {
 		bool Ok = false;
 		std::string Message;	// 成功/失败的人类可读说明
 		std::string Dsv;		// 成功时的二维表
+		std::string LinkSpec;	// 可点击列声明（列名:命令前缀），空=全表只读
 		unsigned int Rows = 0;
 		unsigned int Ms = 0;
 	};
 
-	DataOutcome FetchTable(const std::string& Op, const std::string& ExchangeDir)
+	DataOutcome FetchTable(const std::string& Op, const std::string& ExchangeDir,
+		const std::vector<QaGuiSvc::Node>& Params = {})
 	{
 		DataOutcome Out;
-		auto R = QaGuiSvc::Call(ExchangeDir, Op, {});
+		auto R = QaGuiSvc::Call(ExchangeDir, Op, Params);
 		Out.Ms = R.ElapsedMs;
 		if (!R.Ok) {
 			Out.Message = Op + " 失败：" + (R.Err.empty() ? "daemon 未响应" : R.Err);
@@ -492,6 +496,21 @@ int main(int argc, char** argv)
 	bool Headless = false;
 	std::string SpecFile;
 	std::vector<std::string> OpList;
+	// --link：预置一条联动命令（与鼠标点击产生的命令同形）。
+	// 存在的意义是让 headless 验收能精确指定「点了哪一行」，
+	// 不依赖鼠标坐标——坐标随字体/边距/DPI 变化，
+	// 拿坐标写验收等于写一个每天都会坏的测试。
+	std::vector<std::string> LinkCmds;
+	// --click X,Y：在指定坐标注入一次真实鼠标点击（按下 + 松开跨帧）。
+	// 与 --link 的区别：--link 直接给命令（等价于「逻辑上点了」），
+	// --click 走完整的输入路径（命中测试 + 按钮判定）。
+	// 两者都要有：--link 验业务链，--click 验「按钮真的可点」。
+	// 坐标会随字体/DPI 变化，所以 --click 只用于人工/本机验收，
+	// 自动化断言仍以 --link 为主。
+	std::string ClickAt;
+	// --click-id <控件Id>：先渲染一帧查出该控件的屏幕矩形，再点其中心。
+	// 比 --click X,Y 稳：坐标由布局算出，换字体/DPI 也不会点偏。
+	std::string ClickId;
 	std::string ExchangeDir = "..\\..\\KRS\\Service_Exchange";
 	for (int I = 1; I < argc; I++) {
 		std::string A(argv[I]);
@@ -499,6 +518,9 @@ int main(int argc, char** argv)
 		if (A == "--spec" && I + 1 < argc) SpecFile = argv[++I];
 		if (A == "--op" && I + 1 < argc) OpList.push_back(argv[++I]);
 		if (A == "--exchange" && I + 1 < argc) ExchangeDir = argv[++I];
+		if (A == "--link" && I + 1 < argc) LinkCmds.push_back(argv[++I]);
+		if (A == "--click" && I + 1 < argc) ClickAt = argv[++I];
+		if (A == "--click-id" && I + 1 < argc) ClickId = argv[++I];
 	}
 
 	printf("QaGui: 界面宿主启动%s\n", Headless ? "（headless）" : "");
@@ -561,27 +583,53 @@ int main(int argc, char** argv)
 	}
 
 	// ===== 交互闭环：把 daemon 的真实数据接进界面 =====
-	// 有 --op 时只画数据面板（聚焦单个面板，便于验收）；
-	// 否则在 IDE 骨架之外再挂一个「知识库」数据面板。
+	// 设计：State 是纯数据，BuildTree(State) 每次从头建一棵新树。
+	// 点击命令只改 State，下一帧重建——这样任意次点击都能自然生效，
+	// 不必在帧内就地改 Element 树（Element 是移动语义，
+	// 就地改错一步就整棵悬垂，本仓库反复踩过）。
 	//
-	// 不做自动刷新：只查一次。定时重查必须把协议调用放到渲染之外的
-	// 另一条线程——否则一次 daemon 卡顿就把窗口冻住。那是下一轮的事，
-	// 这里不当成已做好。
 	// 只有显式给了 --op 才查数据。默认仍画 IDE 骨架：
 	// 不请自去连 daemon 会让「只想看框架」的场合依赖 daemon 存活，
 	// 也让启动慢一拍（每次至少一次文件往返）。
-	if (Tree.KeySpace != nullptr && !OpList.empty()) {
-		std::vector<std::string> Ops = OpList;
+	QaGuiApp::State AppState;
+	bool DataMode = false;
+	if (!OpList.empty()) {
+		DataMode = true;
+		for (const auto& Op : OpList) {
+			QaGuiApp::PageReq R;
+			R.Op = Op;
+			R.Id = Op;
+			R.Title = Op;
+			// kbase.list 的 name 列可点：点了打开该库的对象列表。
+			// 其他 op 不设 LinkSpec（全表只读）——多数 op 没有「点开」语义，
+			// 硬给个可点列只会让人点了没反应。
+			if (Op == "kbase.list") R.LinkSpec = "name:kb.open:";
+			AppState.Pages.push_back(R);
+		}
+		// 先把 kbase.list 查一次，建立 名字→context 索引供联动回查。
+		// 回查一次是一次文件往返，换来 cmd 里带可读名字而不是裸数字。
+		for (const auto& P : AppState.Pages) {
+			if (P.Op != "kbase.list") continue;
+			DataOutcome Dt = FetchTable(P.Op, ExchangeDir, P.Params);
+			if (Dt.Ok) AppState.KbIndex = QaGuiApp::ParseKbIndex(Dt.Dsv);
+			break;
+		}
+		// 预置的 --link 命令：与鼠标点击走同一个 ApplyCommand
+		for (const auto& Cmd : LinkCmds) {
+			if (!QaGuiApp::ApplyCommand(AppState, Cmd)) {
+				printf("QaGui: 预置命令未生效：%s\n", Cmd.c_str());
+				fflush(stdout);
+			}
+		}
+	}
 
-		// 多个 op 各画一个标签页，统一装进一个 Tabs 栏。
-		// 只留最后一个会让 --op A --op B 看起来像「A 没执行」——这不是省事，
-		// 是把「哪个 op 没数据」这个信息丢掉。
-		// 单 op 也走 Tabs：这样界面结构恒定为「一个窗口 + 一栏标签」，
-		// 多 op 时不需要换布局，切换 op 的数目不会改变视觉层次。
+	// 建树：以 State 为唯一输入。每次调用产出一棵全新树，
+	// 调用方负责释放旧树。返回 false 表示一页都没建成（保留 IDE 骨架）。
+	auto BuildTree = [&](Element& Out) -> bool {
+		if (!DataMode || AppState.Pages.empty()) return false;
 		Element RootOut;
 		ZeroElementFunction(EmptyElement, RootOut);
 		MakeEmptyRoot(RootOut, "datapanel");
-
 		Element Tabs;
 		ZeroElementFunction(EmptyElement, Tabs);
 		MakeContainer(Tabs, 21 /*Tabs*/, "tabs", "数据");
@@ -590,30 +638,51 @@ int main(int argc, char** argv)
 		// 顺序反了会全丢：AppendToRoot 是「移动」语义（Ch &= Next 后
 		// Tabs 自身变空），移走之后再往 Tabs 里加页什么也加不进去。
 		unsigned int Pages = 0;
-		for (const auto& Op : Ops) {
-			DataOutcome Dt = FetchTable(Op, ExchangeDir);
+		for (const auto& Req : AppState.Pages) {
+			DataOutcome Dt = FetchTable(Req.Op, ExchangeDir, Req.Params);
 			printf("QaGui: %s\n", Dt.Message.c_str());
 			fflush(stdout);
-
+			// 联动页的取数结果里没有 LinkSpec（对象列表里没有可点列）
+			if (!Req.LinkSpec.empty()) Dt.LinkSpec = Req.LinkSpec;
 			Element Page;
 			ZeroElementFunction(EmptyElement, Page);
-			BuildDataPage(Op, Op, Dt, Page);
+			BuildDataPage(Req.Id, Req.Title, Dt, Page);
 			if (Page.KeySpace != nullptr) {
 				AppendChildNode(Tabs, Page);
 				Pages++;
 			}
 		}
-		if (Pages > 0) AppendToRoot(RootOut, Tabs);
-		else if (Tabs.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Tabs);
-		// 没有一页建成时不换成空 Tabs——留着 IDE 骨架比给个空壳更有信息
-		if (Pages > 0) {
-			ReleaseElementFunction(EmptyElement, Tree);
-			Tree &= RootOut;
-		}
-		else if (RootOut.KeySpace != nullptr) {
+		if (Pages == 0) {
+			if (Tabs.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Tabs);
 			ReleaseElementFunction(EmptyElement, RootOut);
+			return false;
+		}
+		// Tabs 必须包在 Panel 里。没有 Panel 就没有 ImGui 窗口，
+		// 控件无处可画、鼠标命中测试也没有窗口可落在——实测表现为
+		// 「表格能画出来（drawn 正常）但点不动」，因为 ImGui 的
+		// BeginTabBar 之外没有 Begin/Begin 的窗口栈。
+		Element Panel;
+		ZeroElementFunction(EmptyElement, Panel);
+		MakeContainer(Panel, 1 /*Panel*/, "data.panel", "Q_A 数据");
+		AppendChildNode(Panel, Tabs);
+		AppendToRoot(RootOut, Panel);
+		Out &= RootOut;	// 移交
+		return true;
+	};
+
+	if (DataMode) {
+		Element NewTree;
+		ZeroElementFunction(EmptyElement, NewTree);
+		if (BuildTree(NewTree)) {
+			ReleaseElementFunction(EmptyElement, Tree);
+			Tree &= NewTree;
+		}
+		else if (NewTree.KeySpace != nullptr) {
+			// 一页都没建成：留着 IDE 骨架比给个空壳更有信息
+			ReleaseElementFunction(EmptyElement, NewTree);
 		}
 	}
+
 	if (Tree.KeySpace == nullptr) {
 		Element D2, R2;
 		ZeroElementFunction(EmptyElement, D2);
@@ -626,7 +695,7 @@ int main(int argc, char** argv)
 
 	// 主循环：NewFrame → 渲染树 → Render
 	// headless 跑固定帧数（供 CI/打包验证）；否则由后端窗口决定何时退出。
-	const unsigned int Frames = Headless ? 5u : 0u;
+	const unsigned int Frames = Headless ? (ClickAt.empty() && ClickId.empty() ? 5u : 10u) : 0u;
 	unsigned int N = 0;
 	for (;;) {
 		{
@@ -639,6 +708,156 @@ int main(int argc, char** argv)
 			ReleaseElementFunction(EmptyElement, D);
 			if (!Alive) break;	// 窗口关闭 / headless 帧尽
 		}
+
+		// 注入点击：ImGui 的「点击」= 上一帧按下 + 本帧松开，
+		// 所以一次完整点击必须跨两帧，且要在 NewFrame 之后、控件调用之前注入。
+		//
+		// --click-id 需要先有一帧的渲染来采集控件矩形（CaptureRect 在渲染时
+		// 记下 GetItemRectMin/Max），所以时序是：
+		//   帧0：渲染（采集矩形）
+		//   帧1：NewFrame 之前查矩形 + 入队按下 → 本帧分派按下
+		//   帧2：NewFrame 之前入队松开 → 本帧分派「上帧按下、本帧松开」= 点击
+		// 关键：事件必须在 NewFrame **之前**入队。AddMouseButtonEvent 只是
+		// 排队，真正分派发生在下一次 NewFrame；在 NewFrame 之后注入的
+		// 事件要等到下一帧才生效，那样「按下」与「松开」会挤进同一次分派
+		// 并被 FindLatestInputEvent 去重，永远判不成点击。
+		// 跨帧保持：坐标在帧1 算出，帧2 还要用。
+		// 用 static 而不是每帧重算，是因为矩形只在帧0 采集过，
+		// 帧1 之后控件可能已经因重建而移位——重算会点到别的地方。
+		static double InjectX = 0, InjectY = 0;
+		static bool HaveInject = false;
+		if (!ClickAt.empty()) {
+			if (sscanf_s(ClickAt.c_str(), "%lf,%lf", &InjectX, &InjectY) == 2) HaveInject = true;
+		}
+		if (!ClickId.empty() && N == 1) {
+			// 查控件矩形：Domain = {控件 Id}
+			Element QD, QR;
+			ZeroElementFunction(EmptyElement, QD);
+			ZeroElementFunction(EmptyElement, QR);
+			{
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = 1;
+				UIntNewElementOrderFunction(X, QD);
+				ReleaseElementFunction(EmptyElement, X);
+			}
+			PutStr(ClickId, GetEleOrder(QD, 0));
+			if (CallUi("UiRenderItemRect", QD, QR) && QR.KeySpace != nullptr &&
+				GetEleOrderSize(QR) >= 5) {
+				Element& F = GetEleOrder(QR, 0);
+				bool Found = (F.KeySpace && F.Size > 0 && GetBoolElement(F));
+				double V[4] = { 0, 0, 0, 0 };
+				for (int I = 0; I < 4; I++) {
+					Element& E2 = GetEleOrder(QR, I + 1);
+					if (E2.KeySpace && E2.Size == sizeof(double)) memcpy(&V[I], E2.KeySpace, sizeof(double));
+				}
+				if (Found) {
+					InjectX = (V[0] + V[2]) * 0.5;
+					InjectY = (V[1] + V[3]) * 0.5;
+					HaveInject = true;
+					printf("QaGui: 控件 %s 矩形 (%.1f,%.1f)-(%.1f,%.1f) 中心 (%.1f,%.1f)\n",
+						ClickId.c_str(), V[0], V[1], V[2], V[3], InjectX, InjectY);
+				}
+				else {
+					printf("QaGui: 找不到控件 %s 的矩形（Id 写错？或该控件这一帧没画）\n",
+						ClickId.c_str());
+				}
+				fflush(stdout);
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(QD, 0));
+			ReleaseElementFunction(EmptyElement, QD);
+			if (QR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, QR);
+		}
+		// 三帧时序：ImGui 的 HoveredId 是**上一帧**鼠标位置算出来的。
+		// 只做「移动+按下」两帧时，按下那一帧 HoveredId 还指向上帧位置
+		// （不在按钮上），ButtonBehavior 判定 hovered=false，点击丢失。
+		// 所以必须：帧1 只移动 → 帧2 按下（此时 HoveredId 已是按钮）→ 帧3 松开。
+		// 这就是 AGENTS.md 记的「位置对但没按下」，本轮又踩了一次。
+		if (HaveInject && N >= 1 && N <= 4) {
+			Element D, R, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, D);
+			ReleaseElementFunction(EmptyElement, U);
+			{
+				Element H;
+				NewUIntElementFunction(EmptyElement, H);
+				GetUIntElement(H) = Ctx;
+				GetEleOrder(D, 0) &= H;
+			}
+			auto PD = [&](unsigned int Idx, double V) {
+				Element X;
+				NewUIntElementFunction(EmptyElement, X);
+				GetUIntElement(X) = (unsigned int)sizeof(double);
+				ResizeElementFunction(X, GetEleOrder(D, Idx));
+				ReleaseElementFunction(EmptyElement, X);
+				memcpy_s(GetEleOrder(D, Idx).KeySpace, sizeof(double), &V, sizeof(double));
+			};
+			PD(1, InjectX);
+			PD(2, InjectY);
+			ZeroElementFunction(EmptyElement, R);
+			if (N == 1) {
+				// 帧1：只移动鼠标，不按下。
+				// ImGui 的 HoveredId 是用**上一帧**的 MousePos 算出来的，
+				// 所以必须让位置先稳定一帧，下一帧按下时 hovered 才为真。
+				// 直接「移动+按下」同帧注入，按下那一帧 hovered 仍指向前一位置，
+				// ButtonBehavior 判 hovered=false，点击丢失——这就是
+				// AGENTS.md 里记的「位置对但没按下」。
+				Element MD, MR, MU;
+				NewUIntElementFunction(EmptyElement, MU);
+				GetUIntElement(MU) = 4;
+				UIntNewElementOrderFunction(MU, MD);
+				ReleaseElementFunction(EmptyElement, MU);
+				{
+					Element H;
+					NewUIntElementFunction(EmptyElement, H);
+					GetUIntElement(H) = Ctx;
+					GetEleOrder(MD, 0) &= H;
+				}
+				{
+					double V[2] = { InjectX, InjectY };
+					for (int I = 0; I < 2; I++) {
+						Element X;
+						NewUIntElementFunction(EmptyElement, X);
+						GetUIntElement(X) = (unsigned int)sizeof(double);
+						ResizeElementFunction(X, GetEleOrder(MD, I + 1));
+						ReleaseElementFunction(EmptyElement, X);
+						memcpy_s(GetEleOrder(MD, I + 1).KeySpace, sizeof(double),
+							&V[I], sizeof(double));
+					}
+				}
+				{
+					Element X;
+					NewUIntElementFunction(EmptyElement, X);
+					GetUIntElement(X) = 0;
+					GetEleOrder(MD, 3) &= X;
+				}
+				ZeroElementFunction(EmptyElement, MR);
+				CallUi("ImGuiInjectMouse", MD, MR);
+				printf("QaGui: 注入移动 (%.1f,%.1f)\n", InjectX, InjectY);
+				if (MR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, MR);
+				ZeroElementFunction(EmptyElement, GetEleOrder(MD, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MD, 2));
+				ReleaseElementFunction(EmptyElement, MD);
+			}
+			else if (N == 2) {
+				CallUi("ImGuiInjectClick", D, R);
+				printf("QaGui: 注入按下 (%.1f,%.1f)\n", InjectX, InjectY);
+			}
+			else if (N == 3) {
+				CallUi("ImGuiInjectRelease", D, R);
+				printf("QaGui: 注入松开 (%.1f,%.1f)\n", InjectX, InjectY);
+			}
+			// N==4：不再注入。让这一帧的 NewFrame 分派「上帧按下、本帧松开」，
+			// 并在 RenderTree 里判定为点击。事件在 NewFrame 分派，
+			// 判定发生在分派之后的控件调用里，所以必须多留一帧。
+			fflush(stdout);
+			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 2));
+			ReleaseElementFunction(EmptyElement, D);
+		}
+
 		{
 			Element D, R, U;
 			NewUIntElementFunction(EmptyElement, U);
@@ -677,6 +896,53 @@ int main(int argc, char** argv)
 			CallUi("ImGuiRender", D, R);
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
 			ReleaseElementFunction(EmptyElement, D);
+		}
+
+		// ===== 帧内命令处理：点击 → 改状态 → 重建树 =====
+		// 必须在 Render 之后：ImGui 不允许帧中改窗口栈，
+		// 而重建树会改变窗口结构。顺序固定为
+		//   NewFrame → RenderTree → Render → 取命令 → 改状态 → 重建 → 下一帧
+		// 在循环结束后才取命令的话，点击永远影响不了这一轮的画面，
+		// 用户看到的是「点了一直没反应，退出时才打印」。
+		if (DataMode) {
+			Element CD, CR;
+			ZeroElementFunction(EmptyElement, CD);
+			ZeroElementFunction(EmptyElement, CR);
+			CallUi("UiRenderCommands", CD, CR);
+			unsigned int CN = GetEleOrderSize(CR);
+			bool Changed = false;
+			for (unsigned int I = 0; I < CN; I++) {
+				Element& E = GetEleOrder(CR, I);
+				if (E.KeySpace == nullptr || E.Size == 0) continue;
+				std::string Cmd(E.KeySpace, E.Size - 1);
+				printf("QaGui: 点击产生命令 %s\n", Cmd.c_str());
+				fflush(stdout);
+				if (QaGuiApp::ApplyCommand(AppState, Cmd)) Changed = true;
+			}
+			if (CN > 0) {
+				Element ZD, ZR;
+				ZeroElementFunction(EmptyElement, ZD);
+				ZeroElementFunction(EmptyElement, ZR);
+				CallUi("UiRenderClearCmds", ZD, ZR);
+				if (ZR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, ZR);
+				ReleaseElementFunction(EmptyElement, ZD);
+			}
+			if (CR.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, CR);
+			ReleaseElementFunction(EmptyElement, CD);
+
+			if (Changed) {
+				Element NewTree;
+				ZeroElementFunction(EmptyElement, NewTree);
+				if (BuildTree(NewTree)) {
+					ReleaseElementFunction(EmptyElement, Tree);
+					Tree &= NewTree;
+					printf("QaGui: 树已按新状态重建\n");
+					fflush(stdout);
+				}
+				else if (NewTree.KeySpace != nullptr) {
+					ReleaseElementFunction(EmptyElement, NewTree);
+				}
+			}
 		}
 		N++;
 		if (Headless && N >= Frames) break;

@@ -25,9 +25,11 @@ namespace Q_A {
 	__declspec(dllexport) extern Q_A::Map UiFrameFromSpec;
 
 	// ===== 表格数据 → 表格树（交互闭环的数据绑定层）=====
-	// Domain = {表名流, DSV 文本流}；Range = Table 节点树
+	// Domain = {表名流, DSV 文本流, [可点击列:命令前缀]}；Range = Table 节点树
 	// DSV：行 '\n'、字段 '\t'、首行表头。任何 op 返回的二维数据都能走这里，
 	// 不必为每个面板单写构造代码。
+	// 第三槽可选，形如 "name:kb.open:" —— 该列数据行变 Button，
+	// 点击产生 cmd = 前缀 + 单元格值（由渲染库入队，调用方帧后取走）。
 	bool UiFrameFromTableFunction(Element& Domain, Element& Range);
 	__declspec(dllexport) extern Q_A::Map UiFrameFromTable;
 
