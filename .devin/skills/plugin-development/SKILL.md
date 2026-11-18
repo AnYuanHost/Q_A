@@ -3582,3 +3582,60 @@ const double OffX = Inset + (AvailW - LW*Scale) * 0.5;
 **另：调试截图别提交**。本轮把 `shot*.png` 误 add 进仓库，
 `.gitignore` 又写成了 `*.png`（会误伤资源图），改成 `/shot*.png`
 这类精确前缀。
+
+### 3.79 卡顿定位：先分段计时，别猜渲染慢（期七十六·三十三）
+
+**症状**：图谱页明显卡顿。
+
+**第一原则**：加 `[FT]/[BT]` 分段计时再动手。本例实测
+`render=4~6ms`、`build=70~104ms`、总帧 550ms —— 渲染根本不是瓶颈，
+三处开销全在建树阶段反复访问 daemon：
+
+| 阻塞源 | 单次成本 | 原频次 | 合计 |
+| --- | --- | --- | --- |
+| `kbase.objects` | 172ms | 每帧 1 次 | 172ms/帧 |
+| `kbase.object`（ghost 补名） | 172ms | 每帧 8 次 | **1.4s/帧** |
+| 重建 338 个树节点 | — | 每帧 | 70~104ms |
+
+三处逐个消除后：**550ms → 6ms（约 90 倍）**。
+
+**阻塞源一：数据请求每帧重发**
+逐帧重建是为了读画布输入，但 `BuildPage` 里每次都发 `kbase.objects`。
+数据只在换库时变 → 按 context 缓存解析结果（`GraphNodes/GraphEdgeList`）。
+
+**阻塞源二：失败没记缓存 → 每帧重试**
+```cpp
+QaGuiSvc::Result OR = Call(..., "kbase.object", ...);
+if (!OR.Ok) continue;              // ✗ 没记 GhostTried，下帧同一批再试
+```
+修法：**查到与否都记** `GhostTried`；且补名只在数据加载那一帧做一次。
+补名只影响可读性（把 `#131149` 换成名字），不值得为它牺牲帧率。
+
+**阻塞源三（结构性）：不该每帧重建**
+`AddNodeAttr` 每次调用都新建整个 `Attrs` 数组并拷贝已有元素，是 O(n)；
+338 个节点 ≈ 2570 次 Element 分配/拷贝/释放。但**根因不是它慢，
+而是不该每帧做**——逐帧重建的初衷只是「让画布输入被读到」，
+而输入已缓存在 `ContextEntry`，且它只改 `GraphZoom/Pan/SelSi` 三个值，
+这些值的消费方是**下一帧的绘制**。
+
+正确拆法：把交互处理抽成独立函数由主循环每帧调用，
+建树只在状态变化时做：
+
+```cpp
+// 主循环内
+if (ProcessGraphInput(AppState, CallUi)) Changed = true;  // 每帧，开销与树大小无关
+if (Changed) { /* 重建树 */ }                              // 仅状态变化
+```
+
+`ProcessGraphInput` 需要复现绘制用的 `ToScreen` 变换，否则命中有偏差。
+映射参数（`LayoutScale/OffX/OffY/NodeR`）在建树时算好存进 State，
+「上一次建树时的映射」始终有效——布局不随鼠标变化。
+
+**验证配方**：
+```bash
+QA_FRAME_TIME=1 ./QaGui.exe --headless --link nav.kbase --link kb.mode.graph
+# [FT] frame=5.8ms render=5.1ms     ← 目标 <10ms
+```
+**性能优化后必须重验三手势**——本轮移走输入处理时把 `[GIN]` 打印
+一并删了，导致「交互全失效」的假象；加回后才确认真好。
+判据：缩放 1.00→1.10、平移 0→(300,150)、点选 →65536，且互不串扰。
