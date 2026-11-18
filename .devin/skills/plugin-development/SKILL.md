@@ -2689,3 +2689,106 @@ for m in re.finditer(r'^\tbool (Build\w+)\(', s, re.M):
 
 同 §3.52：双倍行距大文件上做函数级整体替换/按锚点插入，都容易落错位置。
 **插完先确认位置，再编译。**
+
+### 3.57 daemon 假死根因：哈希表删除置空会切断探测链（期七十六·十八）
+
+**症状**：`inspect.snapshot` / `inspect.contexts` 连续调用第 4~5 次后，
+daemon **不再响应任何请求**，连 `service.ping` 都超时，只能重启进程。
+
+**关键观测**（`mem.stats`）：`leaks` 单调上升 37万 → 47万 → 57万 → 68万。
+这个数字就是破案钥匙——它说明有稳定泄漏，而不是「某次请求特别重」。
+
+**根因不是「大载荷 op 太慢」**。一开始我看 `inspect.snapshot` 返回 148KB、
+连续调用后超时，很自然会以为是「生成太慢」。但实测：**全新 daemon 上
+首次调用只要 281ms**，第 5 次才超时——是累积故障，不是单次开销。
+
+**真正的根因**在分配器探针表（`ServiceTestMain.cpp`），
+开放寻址 + 线性探测，删除时把槽位置 `nullptr`：
+
+```cpp
+// 错：置空会切断探测链
+if (MemProbeLive[J] == P) { MemProbeLive[J] = nullptr; ... }
+```
+
+线性探测表的查找是「遇到 nullptr 就判定不存在」。删除置空后，
+本该越过该槽继续向后找的查找会**提前终止**，把仍活跃的指针误判为已释放。
+
+**四步后果链**（每步都不报错，这是最难的地方）：
+
+| 步 | 发生什么 |
+|---|---|
+| 1 | `MemProbeLiveHas` 把**仍活跃**的指针误判为已释放 |
+| 2 | `ReleaseOrderDeep` 据此认为「外来视图，不能释放」→ **退化成浅释放** |
+| 3 | 内层缓冲泄漏（每次 `inspect.contexts` ~1.9MB / ~6.5 万个指针） |
+| 4 | 这些条目再也删不掉（`Del` 也找不到它们），表被渐渐塞满；表满后每次 Add/Has/Del 扫满 1M 槽 → 单次请求数十亿次迭代 → **假死** |
+
+**修复三件事**：
+
+1. 删除写**墓碑**（`(void*)(size_t)-1`），查找只在 `nullptr` 处终止，
+   插入可复用墓碑。
+2. **遍历表时跳过墓碑**：`MemProbeLiveStats` 把 `(void*)-1` 当指针去减
+   `sizeof(Header)` 再读 `Size` 就是 AV —— 改墓碑后 daemon 曾启动即
+   `0xC0000005`。凡是遍历哈希表的统计/扫描函数都必须跳过墓碑。
+3. 容量 `1<<20` → `1<<23`（838 万槽 / 64MB）：daemon 常驻活跃指针约 37 万，
+   单次大载荷 op 再产生 ~6.5 万，原容量十余次调用就接近饱和。
+   饱和时要打 `[MP] live table FULL` 痕迹，**不能静默丢弃**。
+
+**验证配方**（必须连调多次，单次测试完全看不出问题）：
+
+```python
+for i in range(8):
+    ok, _ = svc.call('inspect.snapshot', {}, quiet=True, timeout=25)
+    assert ok, 'snapshot #%d failed' % (i+1)     # 修前第 5 次必失败
+    ok2, _ = svc.call('service.ping', {}, quiet=True, timeout=10)
+    assert ok2, 'ping after #%d failed' % (i+1)
+```
+
+修后：8 次 snapshot 全部 280ms 成功；`inspect.contexts` 连调 12 次
++ 20 轮 ping 全过。
+
+**一条通用判据**：开放寻址哈希表的删除**永远不能让槽位「变空」**。
+只要查找依赖「空槽 = 探测终点」，就必须用墓碑。
+这个 bug 的伪装性极强——它同时表现为「内存泄漏」和「服务假死」两个
+看不出关联的症状。
+
+### 3.58 图谱：环形布局是每帧重建界面下的正确选择（期七十六·十八）
+
+**力导向不能用在每帧重建的界面上**：力导向靠多次迭代收敛，
+而界面每帧从 State 重建整棵树、没有稳定的迭代容器，
+两帧之间节点位置会跳。环形布局是**确定性**的：
+同一份数据永远画出同一张图，便于比对，也不会抖。
+
+**画布坐标必须用「局部坐标」**：`DrawLayer` 记下区域左上角，
+之后所有 `DrawLine/DrawCircle/DrawText` 的坐标都相对它。
+若无此机制，调用方就得每处自己算屏幕坐标——而屏幕坐标依赖
+窗口位置与滚动，完全不可控。
+
+**交错类型参数的域必须逐槽手写**：`ImGuiDrawLine` 的域是
+`{handle, x1,y1,x2,y2(Double), argb(UInt), thick(Double)}`——
+Double 与 UInt 交错。用「先排 Double 再排 UInt」的通用辅助会打乱顺序，
+而 ImGui 侧按索引取值，顺序错就是传错参数（画出来的线位置/颜色全乱，
+且不报错）。
+
+**绘制顺序**：先画边、再画节点、最后画标签。后画的盖在前面的上面，
+节点不被连线穿过才看得清。
+
+**选中态必须靠视觉区分**：当前库用亮琥珀 + 更大半径，其余暗色。
+整圈同色时，用户看不出当前选中的是哪个。
+
+### 3.59 改大文件时的两个具体操作纪律（期七十六·十八·补）
+
+1. **带中文的 `.cpp` 可能混有 GBK 字节，不能用 `open(..., encoding='utf-8-sig')` 读**。
+   `Service.cpp` 就有这种混合，会抛
+   `UnicodeDecodeError: 'utf-8' codec can't decode byte 0xb4`。
+   改用 `open(p,'rb')` 按字节定位函数（函数名是 ASCII，安全），
+   替换时新代码**也要 encode 成 bytes** 再拼。
+2. **写回时新插入片段自带的 BOM 会落到文件中部**，MSVC 报
+   `C2144: 语法错误` / `C4430`。本轮又踩了一次（§3.45 坑 2 同款）。
+   替换完立刻跑一次 BOM 清理：
+
+```python
+raw = open(p,'rb').read(); BOM = b'\xef\xbb\xbf'
+first = raw.find(BOM)
+rest = raw[first+len(BOM):].replace(BOM, b'')
+open(p,'wb').write(BOM + rest)
+```
