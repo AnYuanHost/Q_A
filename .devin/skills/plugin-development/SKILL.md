@@ -2088,3 +2088,98 @@ Min/Max 都写成 0 → `0 <= 0` 成立 → 区间变成 `[0,0]` →
 （Raw → AfterL1 → AfterL2 → AfterL3 → AfterRules）。
 否则「为什么只剩这几个变量」无从查起——这是本轮 Status 从 9 槽扩到
 14 槽的唯一理由。
+### 3.42 「框架 + 渲染」双层知识库的分层要点（期七十六·十二）
+
+把界面（或任何声明式产物）拆成「谁声明」与「谁执行」两个库时，有三条
+决定成败：
+
+**① 声明层绝不能碰执行侧的能力**
+
+`UiFrame` 最初直接调 `BootstrapPostInspireQuestion` 投递启发节点，结果
+链接期就 `LNK1120`（那个函数在 Bootstrap 库）。改成**只产出键列表**、
+由调用方投递后，依赖彻底断开。
+
+> **判据**：如果「声明层」的代码里出现了执行侧的符号，分层就没做到——
+> 它只是被拆成了两个文件，不是一个可独立复用的描述。
+
+**② 执行侧用注入而非静态链接**
+
+`UiRender` 需要调 ImGui 原语，但**没有** `#include ImGuiCore`。它只依赖
+「按名调 ImGui 原语」这一契约，由 daemon 通过 `QaUiRenderSetUms` 注入
+调用器。
+
+**收益是立竿见影的**：14 条自检全部脱离 ImGui 上下文跑——用桩函数记录
+调用名、断言 `Begin→Text→Button→End` 序列。若静态链接，光搭 ImGui 上下文
+就要几十行。
+
+**代价**：注入点必须由宿主提供。忘了注入的指纹是 `NoContext(12)` +
+`drawn=0` 但帧数正常——看起来"跑了但什么都没画"。
+
+**③ 验收判据不能写成「skipped == 0」**
+
+渲染时面板折叠，`ImGuiBegin` 返回 false，按 ImGui 语义**就不该画其子树**。
+这被计为 skipped 是**正确行为**。写成 `skipped == 0` 验收会把正确行为判成
+失败（实测踩到：drawn=7 skipped=7 被误判 fail）。
+
+> **通用规则**：验收要断言「该发生的发生了」（`drawn >= N`），
+> 而不是「不该发生的一次都没发生」（`skipped == 0`）——后者在语义上
+> 很容易与合法路径冲突。
+
+### 3.43 `extern "C"` 必须在 namespace **之外**（§3.38 的续坑）
+
+§3.38 记了「导出名被修饰 → UMS 桥接静默失败」。本轮修它时**又踩一次**：
+
+```cpp
+namespace Q_A {
+    ...
+    extern "C" {              // ← 写在 namespace 内部
+        __declspec(dllexport) Q_A::Map UiFrameVersion(...);
+    }
+}                             // ← namespace 在这里才闭合
+```
+
+导出名**仍然**是 `?UiFrameVersion@Q_A@@3UMap@1@A`。`extern "C"` 只影响
+**语言链接**，不改变符号所在的命名空间作用域。
+
+**正确写法（结构必须是这样）**：
+
+```cpp
+namespace Q_A {
+    ... 全部实现 ...
+}                             // ← 先闭合 namespace
+
+extern "C" {                  // ← 再开 extern "C"
+    __declspec(dllexport) Q_A::Map UiFrameVersion(...);
+}
+```
+
+**一条命令验证**（改完必跑，别看代码）：
+
+```bash
+dumpbin -exports <Lib>_Base/x64/Debug/<Lib>_Base.dll | grep <首个原语>
+# 裸名   UiFrameVersion = UiFrameVersion     ← 对
+# 修饰名 ?UiFrameVersion@Q_A@@3UMap@1@A      ← 错，桥接一定失败
+```
+
+**注意**：`-t:Rebuild` 才有意义。普通增量编译在只改结构时偶尔不会重链，
+会让人以为"改了没效果"（本轮实测踩到）。
+
+### 3.44 `.cpp` 里混入 NUL 字节会让 grep 变成「Binary file matches」
+
+症状：`grep -n "关键字符串" file.cpp` 返回 `Binary file ... matches`，
+看不到行号与内容，排查时完全失去定位能力。
+
+**定位**：
+
+```bash
+python -c "b=open('file.cpp','rb').read(); print(b.find(b'\x00'), len(b))"
+```
+
+**修法**（先确认只在注释/字符串外）：
+
+```bash
+python -c "p='file.cpp'; b=open(p,'rb').read(); open(p,'wb').write(b.replace(b'\x00',b''))"
+```
+
+来源多是脚本追加内容时混入了 `\0`。**改完必须重编**——MSVC 对 NUL 后
+的内容会当作文件结束，可能静默丢掉尾部代码。
