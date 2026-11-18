@@ -900,11 +900,12 @@ namespace Q_A {
 		}
 
 		// Table：{handle, 表名, 列数, flags}
-		bool CallTable(unsigned int Handle, const std::string& Id, unsigned int Cols)
+		bool CallTable(unsigned int Handle, const std::string& Id, unsigned int Cols,
+			double Height = 0.0)
 		{
 			Element D, R, U;
 			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = 4;
+			GetUIntElement(U) = 5;
 			UIntNewElementOrderFunction(U, D);
 			ReleaseElementFunction(EmptyElement, U);
 			auto PU = [&](unsigned int Idx, unsigned int V) {
@@ -916,10 +917,25 @@ namespace Q_A {
 			PU(0, Handle);
 			PutStr(Id.empty() ? std::string("##tbl") : Id, GetEleOrder(D, 1));
 			PU(2, Cols);
+			// 期望高度（0=占满剩余）。表格自身不会滚动，超出会被裁掉，
+			// 所以行数多的表必须给出足够高度。
+			{
+				Element N;
+				NewUIntElementFunction(EmptyElement, N);
+				GetUIntElement(N) = (unsigned int)sizeof(double);
+				ResizeElementFunction(N, GetEleOrder(D, 4));
+				ReleaseElementFunction(EmptyElement, N);
+				memcpy_s(GetEleOrder(D, 4).KeySpace, sizeof(double), &Height, sizeof(double));
+			}
 			PU(3, 3);	// 边框 + 行条纹
 			ZeroElementFunction(EmptyElement, R);
 			bool Ok = CallImGui("ImGuiTable", D, R);
 			bool Res = Ok && R.KeySpace != nullptr && R.Size > 0 && GetBoolElement(R);
+			// begin=false 时后续所有单元格被静默丢弃（Container=Ok 使子节点跳过），
+			// 表现为「表格不出来」而 drawn 数看起来还算正常。必须能看见。
+			fprintf(stderr, "[TB] begin=%d ok=%d id=%s cols=%u%c",
+				Res ? 1 : 0, Ok ? 1 : 0, Id.c_str(), Cols, 10);
+			fflush(stderr);
 			if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
 			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
 			ReleaseElementFunction(EmptyElement, D);
@@ -1239,7 +1255,14 @@ namespace Q_A {
 				}
 				if (Cols == 0) Cols = 1;
 				if (Cols > 64) Cols = 64;
-				Ok = CallTable(Handle, Title, Cols);
+				// 表格高度：h 属性给出时按确定值（行数已知的表必须够高，
+				// 否则超出的行被静默裁掉）；未给出则占满剩余。
+				double H2 = 0.0;
+				{
+					std::string S2 = Attr(N, "h");
+					if (!S2.empty()) H2 = atof(S2.c_str());
+				}
+				Ok = CallTable(Handle, Title, Cols, H2);
 				Container = Ok;
 				TableCols = Cols;
 				break;

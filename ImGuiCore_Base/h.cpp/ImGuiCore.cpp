@@ -828,8 +828,12 @@ namespace Q_A {
 		if (Cols > 64) Cols = 64;
 		float io_outer_w = ImGui::GetIO().DisplaySize.x * 0.9f;
 		if (io_outer_w < 320.0f) io_outer_w = 320.0f;
-		float io_outer_h = ImGui::GetIO().DisplaySize.y * 0.6f;
-		if (io_outer_h < 200.0f) io_outer_h = 200.0f;
+		// 高度：域[4] 显式给出时用它的绝对值（用于行数已知的表，必须容纳
+		// 全部行——表格自己不滚动，超出部分直接被裁掉）；否则占满剩余。
+		float WantH = (float)DomainDouble(Domain, 4, 0.0);
+		float io_outer_h = WantH > 0.0f ? WantH
+			: ImGui::GetIO().DisplaySize.y * 0.6f;
+		if (io_outer_h < 60.0f) io_outer_h = 60.0f;
 		ImGuiTableFlags F = 0;
 		if (Flags & 1) F |= ImGuiTableFlags_Borders;
 		if (Flags & 2) F |= ImGuiTableFlags_RowBg;
@@ -842,7 +846,7 @@ namespace Q_A {
 		// 于是第一帧成功、第二帧起 begin=0，整页从 604 节点塌到 27。
 		// 外层子区（ScrollRegion）已经有滚动条，表格自己不需要再滚。
 		F |= ImGuiTableFlags_SizingFixedFit;
-		ImVec2 Outer(io_outer_w, 0.0f);
+		ImVec2 Outer(io_outer_w, WantH > 0.0f ? io_outer_h : 0.0f);
 		bool Ok = ImGui::BeginTable(Id.c_str(), (int)Cols, F, Outer);
 		// 必须显式声明列：只用 BeginTable 的 columns_count 而不 SetupColumn 时，
 		// TableNextColumn 会把「列宽未定」当成需要重新布局，

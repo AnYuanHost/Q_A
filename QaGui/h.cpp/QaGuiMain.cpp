@@ -6376,7 +6376,10 @@ namespace {
 			// 画布范围约束：前端画布是按容器宽度自适应（capped），不是铺满。
 			// 之前固定 900×640 会把整块区域画满，节点被椭圆铺开显得稀而散。
 			// 收敛到 820×520（比例 1.577）：整图更紧凑，留出右侧空白给选中详情。
-			const double W = 820.0, H = 520.0;
+			// 画布高度从 520 压到 420：主区只有 740px，画布 520 + 状态行 +
+			// 提示 + 详情表放不下，序偶多于约 7 条就被挤出可视区。
+			// 布局域按比例推导（LH = LW * H/W），所以压高度不会让椭圆变形。
+			const double W = 820.0, H = 420.0;
 			const double Cx = W * 0.5, Cy = H * 0.5;
 
 			// 换库或首次进入 → 重置布局状态
@@ -6422,7 +6425,7 @@ namespace {
 			// 等比映射后椭圆被压扁：纵向先撑满、横向留白，
 			// 节点于是堆在上下两条弧上（实测 edge=38.4%）。
 			const double LW = 980.0;
-			const double LH = LW * (520.0 / 820.0);
+			const double LH = LW * (420.0 / 820.0);
 			const double LCx = LW * 0.5, LCy = LH * 0.5;
 
 			const int MaxIters = 300;
@@ -7214,60 +7217,43 @@ namespace {
 						"质性序偶 " + std::to_string(St.SelPairs.size()) + " 条");
 					AppendChildNode(Main(), Hd);
 
-					// 表格：质性 | 码 | 质料类型 | 质料
-					Element Tb;
-					MakeContainer(Tb, K::Table, "kb.gsel.pairstable", "");
-					AddNodeAttr(Tb, "cols", "4");
-					AddNodeAttr(Tb, "h", "260");
-					Element R0;
-					MakeContainer(R0, K::TableRow, "kb.gsel.r0", "");
-					AppendChildNode(Tb, R0);
-					const char* Heads[4] = { "质性", "质性码", "质料类型", "质料" };
-					for (int C = 0; C < 4; C++) {
-						Element Hc;
-						MakeContainer(Hc, K::Text, "kb.gsel.h" + std::to_string(C), Heads[C]);
-						AppendChildNode(R0, Hc);
-					}
+					// **逐条渲染，不用 Table 容器**。
+					// Table 有固定 Outer 高度且不能开 ScrollY（开 ScrollY 会让
+					// BeginTable 第二帧返回 false，整页塌掉，这是踩过的坑；
+					// 而外部 ScrollRegion 又只能裁不能滚表格内部），
+					// 结果就是序偶一多，后面的条目被静默裁掉——用户看到的
+					// 「选中节点不显示所有条目」正是这个。
+					// 改成每条一行文本：主区的 ScrollRegion 会正常滚动，
+					// 条目再多也不会丢。
 					for (size_t I = 0; I < St.SelPairs.size(); I++) {
 						const auto& QP = St.SelPairs[I];
 						const char* Qn = QaGuiApp::QualityName(QP.Q);
 						char QHex[24];
 						snprintf(QHex, sizeof(QHex), "0x%X", QP.Q);
-						std::string Mat;
-						std::string Typ;
+						// 序号 + 质性（名/码）+ 质料类型 + 质料，单行紧凑排列
+						std::string Line = std::to_string(I + 1) + ". ";
+						Line += Qn ? Qn : "(未知)";
+						Line += "  [";
+						Line += QHex;
+						Line += "]  →  ";
 						if (QP.IsSI) {
-							Typ = "si 指向";
-							// 有 ShowStream 就输出它；没有则输出 SuperIndex 的 UInt。
-							// 这里不用 "#si" 占位——用户明确要求回落成 UInt 数值。
+							// 有 ShowStream 输出它，没有则输出 SuperIndex 的 UInt
 							if (QP.TargetName.empty()) {
-								Mat = "SuperIndex=" + std::to_string(QP.TargetSi);
+								Line += "si  SuperIndex=" + std::to_string(QP.TargetSi);
 							}
 							else {
-								Mat = QP.TargetName + "  (SuperIndex=" +
+								Line += "si  " + QP.TargetName + "  (SuperIndex=" +
 									std::to_string(QP.TargetSi) + ")";
 							}
 						}
 						else {
-							Typ = "bytes";
-							Mat = QaGuiApp::MaterialText(QP.BytesText);
+							Line += "bytes  " + QaGuiApp::MaterialText(QP.BytesText);
 						}
-						Element Rr;
-						MakeContainer(Rr, K::TableRow, "kb.gsel.r" + std::to_string(I), "");
-						AppendChildNode(Tb, Rr);
-						const std::string Cells[4] = {
-							Qn ? std::string(Qn) : std::string("(未知)"),
-							std::string(QHex), Typ, Mat };
-						for (int C = 0; C < 4; C++) {
-							Element Cc;
-							// 单元格用 Text 直接输出：TableRow 只是容器语义，
-							// 真正的「下一列」由 ImGuiText 内部的 TableNextColumn
-							// 驱动（见 UiRender 里 TableRow 的说明）。
-							MakeContainer(Cc, K::Text,
-								"kb.gsel.c" + std::to_string(I) + "_" + std::to_string(C), Cells[C]);
-							AppendChildNode(Rr, Cc);
-						}
+						Element Ln2;
+						MakeContainer(Ln2, K::TextWrapped,
+							"kb.gsel.p" + std::to_string(I), Line);
+						AppendChildNode(Main(), Ln2);
 					}
-					AppendChildNode(Main(), Tb);
 				}
 			}
 
