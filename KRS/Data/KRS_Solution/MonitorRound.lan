@@ -1,0 +1,17 @@
+{
+	MonitorSample
+	EmptyElement
+	Samples
+	Pending
+}
+{
+	MonitorEvaluate
+	EmptyElement
+	Added
+	TraUntractable
+
+	MonitorReport
+	EmptyElement
+	Alerts
+	TraUntractable
+}

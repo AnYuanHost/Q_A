@@ -209,6 +209,7 @@ Service_Base/h.cpp/ServiceEngine.cpp
 | 2026-11-19 | —（盘点） | 建立本任务；实测 13 个 DLL / 26 个待迁移模块；确认 `SvcPMapTable` 范式可复用 | 盘点完成，路线图 P0–P5 已定 | 做 P0：整理《原语总表》 |
 | 2026-11-19 | —（P0-1） | 自动提取 12 个 DLL 模块的已导出原语，形成附录 A 总表（共 186 条原语） | 方案可写的函数库有了权威清单 | P0-2：选 `Monitor_Base` 做首个完整样板迁移 |
 | 2026-11-19 | `Monitor_Base` | **P0-2 第一步：打通方案调用通道**。实测发现 `Monitor*` 只在 UMS 可解析，而方案引擎走私有表 `SvcPMapTable`，两者不通 —— 方案根本调不到监控原语。修法：把这些名字加进 `ServiceEngine.cpp` 的 `SvcPMapUmsExtras[]`（该数组专做「UMS 可解析但不链接」的原语注入） | 7 个 Monitor 原语已注入私有表；`mon.selftest` 通过(2.8s)、`ui.probe` 14/14、dashboard 51 无回归 | P0-2 第二步：写第一份 `.lan` 方案，用 `MonitorSample`/`MonitorEvaluate`/`MonitorReport` 编排一轮「采集→判定→取告警」，与 `MonitorEvaluateFunction` 的 C++ 版本对拍 |
+| 2026-11-19 | `Monitor_Base` | **P0-2 第二步：写方案并验证语法**。新建 `KRS/Data/KRS_Solution/MonitorRound.lan` + `.pi`，用 `MonitorSample` → `MonitorEvaluate` → `MonitorReport` 编排一轮采集–判定–取告警。踩到 `.lan` 语法坑：每个节点必须**严格 4 行**（label/domain/range/state），漏写 state 会把后续节点吞并成同一节点的字段（表现为 3 节点塌成 2 节点、`range` 变成下一个 label）。 | 解析器验证 `problems=[]`、3 节点/1 边；`solutions scanned=94→95` 已识别 | **阻塞**：`ws.sol.compile` 连既有方案都失败（`stage_lan`/`firstNodes=0`/`secondNodes=0`，ctx=5 不带 folder 同样失败）—— 归档通道有既存缺陷，需要先修它才能完成「归档→对拍」两步 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
