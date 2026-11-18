@@ -6363,6 +6363,9 @@ namespace {
 				St.GraphDragNode = -1;
 			}
 
+			// --zoom 只在进入图谱页时应用一次（状态已被上面的重置归 1）
+
+
 			// ===== 力导向布局：移植前端 FlowDraw.forceGraph 的力学模型 =====
 			// 前端（flow-draw.js forceGraph）用的**不是** FR 温度退火，而是
 			// 「速度积分 + 阻尼」的弹簧模型：
@@ -6736,20 +6739,55 @@ namespace {
 				fflush(stdout);
 			}
 
+			// ===== 绘制：视口裁剪 + 标签避让 + 文字阈值 =====
+			//
+			// 三条约束都是「画布内」概念，所以先统一算出屏幕坐标与可见性。
+			// 超出画布的图元**不生成节点**：既省渲染开销，也避免
+			// ImGui 在裁剪区外做无用的排版与字形加载
+			// （缩放/平移到边界时尤其明显）。
+			//
+			// 裁剪余量不能只按圆点算：标签是从节点**向右**延伸的（可达 200px
+			// 以上）。节点在画布左侧外面一小段、标签却伸进画布是常见情形，
+			// 只看圆点会把这类标签整块裁掉，表现为「左边有节点却没名字」。
+			// 左侧按标签最大宽度放宽，右侧只需圆点（标签向右不会再回来）。
+			const double CullPadR = 24.0;		// 右侧：圆点半径+抗锯齿
+			const double CullPadL = 260.0;		// 左侧：留出标签反向伸入的余量
+			const double CullPadV = 24.0;		// 上下：圆点半径+抗锯齿
+			std::vector<std::pair<double, double>> Scr(Nodes.size());
+			std::vector<char> Vis(Nodes.size(), 0);
+			size_t VisCount = 0;
+			for (size_t I = 0; I < Nodes.size(); I++) {
+				auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
+					St.GraphPos[Nodes[I].Si].second);
+				Scr[I] = P;
+				bool In = (P.first >= -CullPadL && P.first <= W + CullPadR &&
+					P.second >= -CullPadV && P.second <= H + CullPadV);
+				Vis[I] = In ? 1 : 0;
+				if (In) VisCount++;
+			}
+			auto SegVisible = [&](double X1, double Y1, double X2, double Y2) {
+				// 两端都在画布外且包围盒不相交 → 整段不可见，不画
+				double MinX = (X1 < X2) ? X1 : X2;
+				double MaxX = (X1 > X2) ? X1 : X2;
+				double MinY = (Y1 < Y2) ? Y1 : Y2;
+				double MaxY = (Y1 > Y2) ? Y1 : Y2;
+				return !(MaxX < -CullPadL || MinX > W + CullPadR ||
+					MaxY < -CullPadV || MinY > H + CullPadV);
+			};
+
 			Element Cv;
 			MakeContainer(Cv, K::Canvas, "kb.graph.canvas", "");
 			AddNodeAttr(Cv, "w", std::to_string((int)W));
 			AddNodeAttr(Cv, "h", std::to_string((int)H));
 
-			// 先画边（用变换后的坐标）
+			// 先画边（只画落在画布内的）
 			for (const auto& E : Edges) {
 				auto IA = NodeIdx.find(E.first);
 				auto IB = NodeIdx.find(E.second);
 				if (IA == NodeIdx.end() || IB == NodeIdx.end()) continue;
-				auto A = ToScreen(St.GraphPos[Nodes[IA->second].Si].first,
-					St.GraphPos[Nodes[IA->second].Si].second);
-				auto B = ToScreen(St.GraphPos[Nodes[IB->second].Si].first,
-					St.GraphPos[Nodes[IB->second].Si].second);
+				auto A = Scr[IA->second];
+				auto B = Scr[IB->second];
+				if (!SegVisible(A.first, A.second, B.first, B.second)) continue;
 				Element Ln;
 				MakeContainer(Ln, K::DrawLine, "kb.ge." + std::to_string(E.first) +
 					"_" + std::to_string(E.second), "");
@@ -6762,10 +6800,11 @@ namespace {
 				AddNodeAttr(Ln, "thick", "1");
 				AppendChildNode(Cv, Ln);
 			}
-			// 再画节点（选中项更大更亮）
+
+			// 再画节点（选中项更大更亮；画布外的不生成）
 			for (size_t I = 0; I < Nodes.size(); I++) {
-				auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
-					St.GraphPos[Nodes[I].Si].second);
+				if (!Vis[I]) continue;
+				auto P = Scr[I];
 				bool Sel = (Nodes[I].Si == St.GraphSelSi);
 				Element Cc;
 				MakeContainer(Cc, K::DrawCircle, "kb.gn." + std::to_string(Nodes[I].Si), "");
@@ -6777,21 +6816,96 @@ namespace {
 				AddNodeAttr(Cc, "fill", "1");
 				AppendChildNode(Cv, Cc);
 			}
-			// 标签：选中项始终标；其余按数量限制
-			size_t Labeled = Dense ? 40 : Nodes.size();
-			for (size_t I = 0; I < Nodes.size(); I++) {
+
+			// ===== 标签：只在画布内节点少于 20 时渲染 =====
+			// 为什么用「画布内节点数」而不是总节点数：缩放/平移后实际可见的
+			// 可能只有几个，此时正需要标签；反之放大到局部但仍有几十个重叠，
+			// 标了也是一团糊。判据必须跟着视口走，而不是跟着数据量走。
+			//
+			// 阈值 20：超过之后标签互相覆盖的比例远高于提供信息的比例，
+			// 画出来是噪声。选中项**例外**——用户主动点选的必须有标签。
+			const size_t TextLimit = 20;
+			bool ShowText = (VisCount < TextLimit);
+
+			// 标签避让：已占用的矩形列表，新标签与之相交则跳过。
+			// 不做避让时密集区的标签会叠成一团，比不标更难读。
+			// 估算宽高即可（get 字形度量要额外原语，且中文是等宽方块）：
+			//   CJK 按字号宽、ASCII 按半宽。
+			struct LabelBox { double X1, Y1, X2, Y2; };
+			std::vector<LabelBox> Taken;
+			const double FontPx = 16.0;
+			const double LineH = FontPx + 3.0;
+			auto LabelWidth = [&](const std::string& T) -> double {
+				double Wd = 0.0;
+				for (size_t K = 0; K < T.size(); ) {
+					unsigned char B = (unsigned char)T[K];
+					if (B < 0x80) { Wd += FontPx * 0.5; K += 1; }
+					else if ((B >> 5) == 6) { Wd += FontPx; K += 2; }
+					else if ((B >> 4) == 14) { Wd += FontPx; K += 3; }
+					else { Wd += FontPx; K += 4; }
+				}
+				return Wd;
+			};
+			auto TruncLabel = [&](const std::string& T) -> std::string {
+				// 与前端一致：最长 14 个字符，超出截断加省略号。
+				// 按字符（非字节）计数，否则中文会被切碎成半个码点。
+				size_t Chars = 0, Pos = 0;
+				for (; Pos < T.size(); ) {
+					unsigned char B = (unsigned char)T[Pos];
+					size_t N = (B < 0x80) ? 1 : ((B >> 5) == 6 ? 2 : ((B >> 4) == 14 ? 3 : 4));
+					Chars++;
+					Pos += N;
+					if (Chars == 14 && Pos < T.size()) break;
+				}
+				if (Pos >= T.size()) return T;
+				return T.substr(0, Pos) + "\xE2\x80\xA6";
+			};
+
+			// 先放选中项（优先级最高），再放其余
+			auto PlaceLabel = [&](size_t I) -> bool {
 				bool Sel = (Nodes[I].Si == St.GraphSelSi);
-				if (I >= Labeled && !Sel) continue;
-				auto P = ToScreen(St.GraphPos[Nodes[I].Si].first,
-					St.GraphPos[Nodes[I].Si].second);
+				auto P = Scr[I];
+				double OffX = (Sel ? NodeR + 4 : NodeR + 4);
+				std::string Txt = TruncLabel(Nodes[I].Name);
+				double Lw = LabelWidth(Txt);
+				LabelBox Bx;
+				Bx.X1 = P.first + OffX;
+				Bx.Y1 = P.second - LineH * 0.5;
+				Bx.X2 = Bx.X1 + Lw;
+				Bx.Y2 = Bx.Y1 + LineH;
+				// 完全出画布的不标
+				if (Bx.X2 < 0.0 || Bx.X1 > W || Bx.Y2 < 0.0 || Bx.Y1 > H) return false;
+				for (const auto& T2 : Taken) {
+					if (Bx.X1 < T2.X2 && Bx.X2 > T2.X1 &&
+						Bx.Y1 < T2.Y2 && Bx.Y2 > T2.Y1) return false;
+				}
+				Taken.push_back(Bx);
 				Element Tx;
 				MakeContainer(Tx, K::DrawText, "kb.gt." + std::to_string(Nodes[I].Si),
-					Nodes[I].Name);
-				AddNodeAttr(Tx, "x", std::to_string((int)(P.first + NodeR + 4)));
+					Txt);
+				AddNodeAttr(Tx, "x", std::to_string((int)Bx.X1));
 				AddNodeAttr(Tx, "y", std::to_string((int)(P.second - 7)));
 				AddNodeAttr(Tx, "argb",
 					Sel ? "FFFFC76B" : (Nodes[I].Ghost ? "FF5C6670" : "FFE8E4DB"));
 				AppendChildNode(Cv, Tx);
+				return true;
+			};
+
+			size_t LabelDrawn = 0;
+			if (St.GraphSelSi != 0) {
+				for (size_t I = 0; I < Nodes.size(); I++) {
+					if (Nodes[I].Si == St.GraphSelSi && Vis[I]) {
+						if (PlaceLabel(I)) LabelDrawn++;
+						break;
+					}
+				}
+			}
+			if (ShowText) {
+				for (size_t I = 0; I < Nodes.size(); I++) {
+					if (!Vis[I]) continue;
+					if (Nodes[I].Si == St.GraphSelSi) continue;
+					if (PlaceLabel(I)) LabelDrawn++;
+				}
 			}
 
 			// 取画布输入并更新状态（必须在 DrawLayer 之后、同一帧内）
@@ -6882,11 +6996,29 @@ namespace {
 			AppendChildNode(Main(), Cv);
 
 			// 统计与操作提示
+			// 裁剪与文字阈值的判据（QA_GRAPH_DIST=1）。
+			// 只放在状态行里看不出来，必须能直接读到数值才能验证。
+			{
+				char DbgEnv[8] = { 0 };
+				GetEnvironmentVariableA("QA_GRAPH_DIST", DbgEnv, (DWORD)sizeof(DbgEnv));
+				if (DbgEnv[0] == '1') {
+					fprintf(stderr, "[VIEW] total=%u visible=%u labels=%u text=%d zoom=%.2f%c",
+						(unsigned)Nodes.size(), (unsigned)VisCount, (unsigned)LabelDrawn,
+						ShowText ? 1 : 0, St.GraphZoom, 10);
+					fflush(stderr);
+				}
+			}
 			Element St1;
 			MakeContainer(St1, K::Text, "kb.graph.stat",
 				std::to_string(Nodes.size()) + " 节点 · " +
 				std::to_string(Edges.size()) + " 引用边 · 缩放 " +
 				std::to_string((int)(St.GraphZoom * 100)) + "%" +
+				// 可见数与标签数直接放进状态行：裁剪和文字阈值生效与否
+				// 必须一眼能看出来，否则「怎么没标签了」无法判断是阈值
+				// 还是避让把全部挤掉了。
+				" · 可见 " + std::to_string(VisCount) +
+				" · 标签 " + std::to_string(LabelDrawn) +
+				(ShowText ? "" : "（仅选中项）") +
 				(St.GraphIters < MaxIters ? "  （布局收敛中）" : ""));
 			AppendChildNode(Main(), St1);
 
