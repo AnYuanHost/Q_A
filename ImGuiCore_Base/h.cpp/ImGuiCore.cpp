@@ -143,6 +143,41 @@ namespace Q_A {
 			GetUIntElement(Range) = Value;
 		}
 
+		// 加载中文字体。
+		// 为什么必须做：ImGui 内置的默认字体只有 ASCII，知识库名、对象名、
+		// 面板标题全是中文——不装中文字体时这些字会被画成 '?' 或者全部塌成
+		// 同一个替代字形，界面看着「有内容」但一个字都读不出来。
+		// 依次尝试系统里的中文字体；都没有就返回 false（渲染继续，只是中文
+		// 显示不了），不静默假装成功。
+		//
+		// 不传 GlyphRanges：ImGui 1.93 改成按需动态加载字形，
+		// GetGlyphRangesChinese* 已被 IMGUI_DISABLE_OBSOLETE_FUNCTIONS 去掉。
+		// 硬传范围反而会把图集撑到几万个字形。
+		bool LoadCjkFont(ImGuiIO& IO)
+	{
+		static const char* Candidates[] = {
+			"C:\\Windows\\Fonts\\msyh.ttc",		// 微软雅黑
+			"C:\\Windows\\Fonts\\msyhl.ttc",
+			"C:\\Windows\\Fonts\\simhei.ttf",	// 黑体
+			"C:\\Windows\\Fonts\\simsun.ttc",	// 宋体
+			"C:\\Windows\\Fonts\\Deng.ttf",		// 等线
+		};
+		ImFontConfig Cfg;
+		Cfg.PixelSnapH = true;
+		for (const char* Path : Candidates) {
+			if (GetFileAttributesA(Path) == INVALID_FILE_ATTRIBUTES) continue;
+			ImFont* F = IO.Fonts->AddFontFromFileTTF(Path, 16.0f, &Cfg);
+			if (F != nullptr) {
+				fprintf(stderr, "[IMGUI] font: %s%c", Path, 10);
+				fflush(stderr);
+				return true;
+			}
+		}
+		fprintf(stderr, "[IMGUI] font: no CJK font found, Chinese will not render%c", 10);
+		fflush(stderr);
+		return false;
+	}
+
 		// 建 headless 上下文的公共体（Init 与测试共用）：
 		// CreateContext + SetCurrentContext + DisplaySize/DeltaTime +
 		// BackendFlags(RendererHasTextures)。
@@ -159,10 +194,11 @@ namespace Q_A {
 			IO.DisplaySize = ImVec2((float)Width, (float)Height);
 			IO.DeltaTime = 1.0f / 60.0f;
 			IO.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+			LoadCjkFont(IO);
 			return Ctx;
 		}
 
-		// 释放上下文：先摘除当前上下文指针再 DestroyContext，
+	// 释放上下文：先摘除当前上下文指针再 DestroyContext，
 		// 保证多实例交替使用时 GImGui 不指向已释放对象。
 		void DestroyHeadlessContext(ImGuiContext* Ctx)
 		{
@@ -234,17 +270,23 @@ namespace Q_A {
 			Ctx = ImGui::CreateContext();
 			if (Ctx != nullptr) {
 				ImGui::SetCurrentContext(Ctx);
-				// 真窗口：CreateWindowBackend 内部完成 Win32/DX11 后端 Init，
-				// 含 HARDWARE -> WARP 降级；全失败则不接后端、回退 headless。
-				if (!ImGuiCoreBackend::CreateWindowBackend(Width, Height, Title.c_str(), Backend)) {
-					ClearBackendFellBack();
-					Backend.Kind = ImGuiCoreBackend::BackendNone;
-					// 回退 headless（不删上下文，只补基础 IO）
-					ImGuiIO& IO = ImGui::GetIO();
-					IO.DisplaySize = ImVec2((float)Width, (float)Height);
-					IO.DeltaTime = 1.0f / 60.0f;
-					IO.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-				}
+			// 真窗口：CreateWindowBackend 内部完成 Win32/DX11 后端 Init，
+			// 含 HARDWARE -> WARP 降级；全失败则不接后端、回退 headless。
+			if (!ImGuiCoreBackend::CreateWindowBackend(Width, Height, Title.c_str(), Backend)) {
+				ClearBackendFellBack();
+				Backend.Kind = ImGuiCoreBackend::BackendNone;
+				// 回退 headless（不删上下文，只补基础 IO）
+				ImGuiIO& IO = ImGui::GetIO();
+				IO.DisplaySize = ImVec2((float)Width, (float)Height);
+				IO.DeltaTime = 1.0f / 60.0f;
+				IO.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+				LoadCjkFont(IO);
+			}
+			else {
+				// 后端已在 Init 里建过默认图集，这里换成中文字体。
+				// 换字体必须在建纹理之前，由后端下一帧重建图集。
+				LoadCjkFont(ImGui::GetIO());
+			}
 			}
 		}
 		else {
