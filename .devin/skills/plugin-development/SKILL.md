@@ -3169,3 +3169,131 @@ dl->AddText(F, Sz, pos, color, Text.c_str());// 显式传 font + size
 而实际上既有渲染问题（§3.71）也有数据占位问题（本条），两者叠加。
 **先分离再修**：打印节点名列表一眼就能看出「名字是中文还是 `#数字`」，
 据此判断该修渲染还是修数据。
+### 3.73 画布中文空白的**真根因**：参数槽位错位（期七十六·二十七）
+
+> **本条推翻 §3.71 的结论**。§3.71 认为「`AddText` 不触发按需字形加载」
+> 是根因，据此换渲染路径、预热字形、补 ghost 名——**全部无效**。
+> 真正原因是**参数根本没进对槽位**，画出来的是颜色字节。
+> 保留 §3.71 作为「错误归因的样本」：症状吻合不等于因果成立。
+
+**决定性诊断（一条命令定生死）**：在 `ImGuiDrawText` 里打印收到的字符串字节。
+
+```cpp
+fprintf(stderr, "[TXH] len=%d hex=", (int)Text.size());
+for (size_t I = 0; I < Text.size() && I < 24; I++)
+    fprintf(stderr, "%02X ", (unsigned char)Text[I]);
+```
+
+输出：`len=4 hex=DB E4 E8 FF`
+
+**`DB E4 E8 FF` 就是 `0xFFE8E4DB`（默认文字色）的小端字节。**
+「默」的 UTF-8 是 `E9 BB 98`、GBK 是 `DB E4` —— 长度 4 且末字节 `FF`
+既不是 UTF-8 也不是 GBK，是**整数**。所以不是编码问题、不是字体问题、
+不是字形加载问题：**文字槽里装的是颜色，颜色槽里装的是字符串指针**。
+
+**根因**：`UiRender.cpp` 里两条拼域路径约定不同，混用就错位。
+
+| 路径 | 拼出的槽序 |
+| --- | --- |
+| `CallCanvasOp(name, h, {Doubles}, {UInts}, Text)` | `{h, doubles..., uints..., text}` |
+| `ImGuiDrawText` 的读取 | `{h, x, y, **text**, argb}` |
+
+`DrawText` 用 `CallCanvasOp(h, {X,Y}, {Argb}, Title)` → 得到
+`{h,X,Y,argb,text}`，与读取顺序**后两槽相反**。
+
+**修法**：像 `CallDrawLine` 那样**显式按索引拼域**，别用通用 helper。
+
+```cpp
+bool CallDrawText(unsigned int Handle, double X, double Y,
+    const std::string& Text, unsigned int Argb)
+{
+    // 槽位：0=handle 1=x 2=y 3=text 4=argb —— 必须逐槽显式写
+    PutStr(Text, GetEleOrder(D, 3));
+    PU(4, Argb);
+}
+```
+
+**验证判据**（必须是这个，不能是「字体加载成功」）：
+
+```
+[VTX] bytes=34 vtxadded=20 cjk=1 cp=U+9ED8 loaded=1
+```
+- `cp` 必须是**真实汉字码点**（U+9ED8 = 默）
+- `loaded=1` 字形已加载
+- `vtxadded>0` 确实写进了绘制顶点流
+
+三个条件缺一不可。此前几轮只看 `font: msyh.ttc (default)` 就以为修好了。
+
+**教训**：
+1. **先打印数据，再怀疑机制**。「中文不显示」有五种可能（编码/字体/字形加载/
+   槽位/坐标），凭症状猜会一路错下去。打印 20 个字节就能排除前四种。
+2. **形态可疑就怀疑类型**：`len=4` 对中文名是不可能的长度；
+   末字节 `FF` 不是任何文本编码的合法尾字节。这两个信号指向「非字符串」。
+3. **通用 helper 的隐式约定是陷阱**。`CallCanvasOp` 的「Doubles→UInts→Text」
+   对它自己那批同类原语成立，但 `DrawText` 的签名是「text 在 argb 之前」。
+   加新原语时若沿用 helper，必须核对目标函数的**实际读取顺序**。
+
+### 3.74 画布交互全部失效：输入在**帧外**读取（期七十六·二十八）
+
+**症状**：滚轮不缩放、拖动不平移、点击不选中。日志里 `hov=0` 恒成立。
+「逐帧重建树」也没用。
+
+**根因**：UI 是**两段式**执行，绘图原语在渲染阶段跑，而脚本读输入在建树阶段。
+
+```
+每帧顺序：ImGuiNewFrame → UiRenderTree(渲染,创建 InvisibleButton) → ImGuiRender → BuildPage(建树)
+                                                                                    ↑ 脚本在这里调 CanvasInput
+```
+
+`ImGuiCanvasInput` 用 `RequireFrame(handle)` 做前置，但建树阶段
+`E->InFrame == false`（Render 已把它置 false）→ **直接返回 false，
+交互代码一次都没执行过**。这不是频率问题，是时机问题。
+
+**修法**：输入采集放进 `DrawLayer`（`InvisibleButton` 求值之后、帧内），
+缓存到 `ContextEntry`；`CanvasInput` 改为 `RequireOwned`（不要求帧内）只读缓存。
+
+```cpp
+// DrawLayer 内，InvisibleButton 之后
+E->InHovered = ImGui::IsItemHovered();
+E->InDown    = IO.MouseDown[0];
+E->InDragX   = E->InHovered ? IO.MouseDelta.x : 0.0;
+E->InWheel   = E->InHovered ? IO.MouseWheel : 0.0;
+
+// CanvasInput 内
+ContextEntry* E = RequireOwned(DomainHandle(Domain));  // ← 不是 RequireFrame
+```
+
+**顺带必须修的三个手感缺陷**：
+
+| 缺陷 | 原因 | 修法 |
+| --- | --- | --- |
+| 单击导致整图平移 | 只看 `MouseDelta` 非零就当拖拽 | 平移额外要求 `InDown` |
+| 快速点击漏判 | `IsItemClicked` 要求「上帧已 hover」 | 改判 `IsItemHovered() && IsMouseClicked(0)` |
+| 看得见点不中 | 命中半径 8px，节点是 6px 圆 | 提到 `NodeR + 14`，并按缩放放大 |
+
+**坐标系陷阱**：`CanvasInput` 返回的 `MX/MY` 已扣掉画布原点（局部坐标），
+`ToScreen` 输出的**也是**局部坐标（绘制时才由 `DrawCircle/DrawText` 加回原点）。
+两者同域可直接比。混入屏幕坐标会得到恒定等于画布原点的偏差
+（实测 `(874,178)` vs `(602,47)`，差 `(272,131)` = 画布原点），永远命不中。
+
+**自动化验证配方**（新增 `--wheel` / `--drag` 注入参数）：
+
+```bash
+# 缩放：dy@frame@x@y（x,y 必须是画布内的**屏幕**坐标）
+./QaGui.exe --headless --link nav.kbase --link kb.mode.graph --wheel "1.0@2@700@450"
+#   → [GIN] zoom=1.00 → 1.10
+
+# 平移：x1,y1>x2,y2@frame
+./QaGui.exe --headless --link nav.kbase --link kb.mode.graph --drag "700,450>780,530@1"
+#   → [GIN] pan=(0,0) → (80,80)   （正好等于注入位移）
+
+# 点选：同坐标按下松开（屏幕坐标 = 画布局部坐标 + 画布原点）
+./QaGui.exe --headless --link nav.kbase --link kb.mode.graph --drag "1146,309>1146,309@1"
+#   → [GIN] sel=0 → 65536 且 pan 不变（证明单击不误触发平移）
+```
+
+**注入域必须建足槽数**：`UIntNewElementOrderFunction(N, D)` 的 `N` 是**槽数**，
+只建 1 槽然后往 `[1]/[2]` 写是越界（读到 0 / 读瞎值，且不崩）。
+`Element X; GetUIntElement(X)=Handle; UIntNewElementOrderFunction(X, out)`
+这种写法是**错的**（X 变成槽数=handle 的巨型数组）。
+
