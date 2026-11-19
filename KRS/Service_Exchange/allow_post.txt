@@ -24,3 +24,5 @@ UiMinTest3
 UiLifecycleRun
 UiMinTest4
 UiLifecycleRun
+UiLifecycleRunV2
+UiLifecycleRunV3

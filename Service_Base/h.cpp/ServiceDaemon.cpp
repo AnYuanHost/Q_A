@@ -7116,13 +7116,16 @@ else if (Op == "imgui.runscript") {
 									EntryForArchive, EndSI, LI.Folder.c_str());
 								fflush(stderr);
 							}
-							// 默认不断言扩区（Op=5 会触发 merged 快照写盘，而该路径
-							// 仍有未覆盖的截断风险）；需显式参数 isidExtend=1 才启用。
-							unsigned int WantExtend = 0;
+							// 默认**扩区**：不扩尾时归档对象落在 ISID 末端之外，
+							// 盘上有文件但引擎读不到 → 方案归档成功却永远不展开。
+							// 实证：UiLifecycleRun extend=0 -> end=3867238（数据 3867239+ 不可达），
+							//       UiLifecycleRunV2 extend=1 -> end=3867253（覆盖全部，chain=done）。
+							// 仍保留显式关闭能力：isidExtend=0 可回退。
+							unsigned int WantExtend = 1;
 							{
 								Element RePrm2;
 								SvcField(Req, "params", RePrm2);
-								WantExtend = SvcWsUIntParam(RePrm2, "isidExtend", 0);
+								WantExtend = SvcWsUIntParam(RePrm2, "isidExtend", 1);
 								ReleaseElementFunction(EmptyElement, RePrm2);
 							}
 							fprintf(stderr, "[ISE] gate aok=%d end=%u entry=%u extend=%u%c",
