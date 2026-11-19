@@ -353,3 +353,132 @@ SemRel<任务名> String SemRel<任务名> Unlimited Login
   与 `tools/logic_ref.py` 的参考实现交叉比对——**先验证脚本语义正确再提交编译**，
   避免在 32 限制与语义错误之间反复试错。注意 `UIntSub` 无符号：
   求值器要把负中间值记为违例（脚本会下溢），本例实测 0 处。
+
+---
+
+# 分层启发体系设计（期四十六，2026-11-19 实证）
+
+**用例**：用户要「看到成体系的启发关系，通过层层启发到达功能实现」。
+泛用结论下面逐条列，可直接照搬。
+
+## 1. 边从哪里来（决定一切的机制）
+
+前端的启发边**不是**比「子方案图1签名」（那条路已被证伪），而是：
+
+```
+父方案图2 写：  CalcPostKeyedTask ( Engine <键变量> ) <输出槽> <状态>
+父方案 .pi 写：  <键变量> String <子方案名> Unlimited Common
+→ 前端解出的边：   <父方案> -> <子方案>
+```
+
+> 关键：`<键变量>` 必须是 **`.pi` 里声明为 `String` 的变量**，且字面量
+> **精确等于子方案名（不带扩展名）**。写错一个字就没有边，且**不报错**。
+
+## 2. 三层标准形状（已验证可编译可归档可出边）
+
+| 层 | 图1 | 图2 内容 | 例 |
+|---|---|---|---|
+| 应用/组合 | `(参数名…)` | 全是 `CalcPostKeyedTask` + 一个 `CopyElement` 收尾 | `ImGuiAppDashboard`（投 2 个） |
+| 骨架 | `(参数名…)` | 同上，投 2–4 个下层 | `ImGuiShellFrame`（投 3 个阶段） |
+| 阶段/叶子 | `(参数名…)` | **直接写原语映射名**（ImGuiInit / UIntAdd …） | `ImGuiStageInit` |
+
+骨架与应用层的图2 **不要写真干活的原语**——否则层次混乱、且边变少。
+
+## 3. 写作模板（直接复制）
+
+```
+# 应用/骨架层 .lan
+{
+	<SelfName>
+	( Engine )
+	<DoneSig>
+	Pending
+}
+{
+	CalcPostKeyedTask
+	( Engine KeyChildA )
+	PostChildA
+	Tractable
+
+	CalcPostKeyedTask
+	( Engine KeyChildB )
+	PostChildB
+	TraUntractable
+
+	CopyElement
+	DoneS
+	<DoneSig>
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemK<SelfName> )
+	SemRel<SelfName>
+	TraUntractable
+}
+```
+
+```
+# 对应 .pi（注意：键变量的字面量 = 子方案名）
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+KeyChildA String <子方案 A 名> Unlimited Common
+KeyChildB String <子方案 B 名> Unlimited Common
+PostChildA String PostChildA Unlimited Login
+PostChildB String PostChildB Unlimited Login
+DoneS String <DoneSig> Unlimited Common
+<DoneSig> String <DoneSig> Unlimited Login
+SemK<SelfName> String <SelfName> Unlimited Common
+SemRel<SelfName> String SemRel<SelfName> Unlimited Login
+```
+
+## 4. 硬约束（踩过的坑）
+
+- **每个 `{}` 块 ≤ 32 节点**，且**只认前两个块**；第三个块被忽略。
+- **每节点严格 4 行**：映射名 / 参数或 `EmptyElement` / 输出槽 / 状态。
+  漏一行会**吞并后续节点且不报错**。
+- **行尾 LF、无 BOM**。带 BOM 会 `stage_lan` 空 error 批量失败。
+- **`lan`/`pi` 传的是文件路径**（daemon 自己读），相对 `x64/Release`。
+- 需 `context` 参数，否则 `context_not_mounted`。
+
+## 5. 验证配方
+
+```
+# 1) 逐份编译（期望 ok=True, first=1, second=节点数）
+python tools/svc.py ws.sol.compile '{"context":60,"lan":"..\\..\\KRS\\Data\\KRS_Solution\\X.lan",
+  "pi":"..\\..\\KRS\\Data\\KRS_Solution\\X.pi"}'
+# 2) 归档
+python tools/svc.py ws.sol.archive '{...,"name":"X","kbFolder":"..\\..\\KRS\\Monitor_KRS","kbOffset":2752512}'
+# 3) 看边（前端，必须 --noproxy）
+curl -s --noproxy '*' http://127.0.0.1:3789/api/v1/solutions/graphs
+```
+
+**断言**：`edges` 里出现 `<父> -> <子>`，且 `check.ok === true`。
+实测（期四十六）：119 份方案、27 条边，ImGui 8 条、SubAgent 10 条，全部 ok。
+
+## 6. 层次设计示例（ImGui，已落地 6 份）
+
+```
+ImGuiAppDashboard  （应用）
+  ├→ ImGuiShellFrame  （骨架）
+  │    ├→ ImGuiStageInit      （阶段：ImGuiInit）
+  │    ├→ ImGuiStageFrame     （阶段：NewFrame→Begin→Text→End→Render）
+  │    └→ ImGuiStageTeardown （阶段：ImGuiDestroy）
+  └→ ImGuiDemoTrio  （组合）
+       ├→ CounterWindow / FormInput / ListPanel （原有叶子）
+```
+
+## 7. 已知局限：层次「表达」完整，「执行」需另做桥接
+
+尝试把 ImGui/SubAgent 原语加进 `SvcPMapUmsExtras`（ServiceEngine.cpp）让 .lan 节点
+直接调用——**编译通过、`ImGuiInit` 节点实测能变 `done`**，但 `--sandbox` 下
+`sandbox.inspire.start` 后进程崩：
+
+```
+[PMX] ImGuiInit sel=00007FFAE1CD73D0 ksz=24   # 指针在 ImGuiCore_Base.dll 地址空间
+[MF] bad-free kind=FOREIGN(not from new/new[])  # 跨模块堆释放
+```
+
+根因：引擎私有 Map 表持有别的 DLL 的 `Map*`，Map 的析构/释放走发起模块的堆，
+跨模块失败（台账铁律 8）。**不要把别个 DLL 的 Map 挂进引擎表**。
+正确方向是宿主侧桥接（像 `SvcUiUmsBridge` 那样经函数指针转发
+`SvcUMSCall`），而不是把 Map 指针交给引擎。已 revert（3a0bc87）。
