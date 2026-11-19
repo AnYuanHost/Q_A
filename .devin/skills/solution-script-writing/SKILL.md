@@ -1125,16 +1125,95 @@ ctx 61 / offset 0x3C0000）当时 984 槽全空，正好装这批 UI 方案。
 
 ### 页面跑通的判据
 
-5 个页各自成链全部 done：
+5 个页各自成链全部 done（接入 `UiDataFetch` 后的实测，期五十六）：
 
 ```
 UiAppRun       done  24/24
-UiPageDash     done  27/27
-UiPageKbase    done  25/25
-UiPageSols     done  22/22
+UiPageDash     done  28/28
+UiPageKbase    done  26/26   ← 含 UiDataFetch
+UiPageSols     done  23/23   ← 含 UiDataFetch
 UiPageDashOne  done   9/9
-UiPageWork     done  28/28
+UiPageWork     done  29/29   ← 含 UiDataFetch
 ```
+
+`ws.sol.archive` 返回的 `secondNodes` 就是图2 节点数，可直接用来核对这些数字
+（与 `chains()` 里的节点数一致）。
 
 **注意推进速度**：每页 20+ 节点，占位替换还有延迟，`sandbox.step` 单步
 164ms。一轮 60 步只能跑完 1~2 页，验证时要跑到 150+ 步。
+
+## 期五十四·补：归档游标推到段末后必须显式落槽（2026-11-20）
+
+### 症状：段内还有 89 个空槽，却一律报 `archive_si_unavailable`
+
+连续验证几轮后，6 个方案只剩前 2 个能归档，其余全报
+`archive_si_unavailable`。但段内实际占用只有 895/984 —— 还有空槽。
+
+### 根因：自动选槽和游标是两套逻辑
+
+`ws.sol.archive` 里两件事各算各的：
+
+```cpp
+if (Arch == 0)                                  // ① 自动选槽：扫 offset+40..+1023 找第一个空的
+    for (unsigned S = LI.Offset + 40; S <= LI.Offset + 1023; S++)
+        if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) { Arch = S; break; }
+
+unsigned Cursor = SvcWsMaxSI(LI.Folder) + 1;    // ② 数据对象游标：全库最大 SI + 1
+if (Arch != 0 && Cursor <= Arch) Cursor = Arch + 1;
+```
+
+①本该能选到空槽，但**② 的游标一旦被反复归档推到段末之上（本例
+`cursorSI=3934443` > 段上界 3933183），整次归档就不可用了** —— 数据对象
+落到段外，与已归档对象区间重叠，最后按 `BadSI` 判失败。
+
+换句话说：**判断「库满」不能只看段内计数，要看游标是否已越过段末**。
+
+### 修复：显式传 `archiveSI` 落到段内空槽
+
+```python
+# tools/ui_sandbox_drive.py
+def lib_free_slots(folder, offset):     # 段内空闲槽（文件 ∪ merged.txt 都算占用）
+    used = have | merged_sis(lib)
+    return [s for s in range(offset+40, offset+1024) if s not in used]
+
+def archive(..., arch_si=0):
+    if arch_si: p['archiveSI'] = arch_si        # 显式落槽
+```
+
+`archive_retry` 失败时优先改投段内首个空槽，**只有段内真的没有空槽才重启
+daemon** —— 之前的实现是一律重启，为一处可修的选槽失败重启整个沙盒，
+每次多花 13 秒。
+
+### 判据
+
+```
+[archive] UiPageKbase  ok=False err=archive_si_unavailable
+          → 查 cursorSI：> offset+1023 就是游标越界，显式传 archiveSI 即可
+```
+
+修复后 6/6 归档成功（`archiveSI` 依次落到 3932206/3932207/3932238/…）。
+
+### 经验：验证脚本自身也会撒谎
+
+同一轮里还修了 `tools/verify_ui_pages.py` 的 PASS 判据。现象极具误导性：
+
+```
+[verify] 全部完成于第 155 步
+[verify] FINAL {'UiAppRun': (1,1), 'UiPageDash': (1,1), ...}   ← 6 条链全 (1,1)
+[verify] 各页数据字节数 {'DashStatText':229, 'KbDataText':366, ...}  ← 四个值全对
+[verify] FAIL                                                   ← ??
+```
+
+根因：`D.chains()` 返回的是 `{链键: [链状态字符串]}`，判据却写成
+`v[0] == 1 and v[1] == 1` —— 把状态字符串当数字比，且 `v[1]` 根本不存在。
+**「数据全对但判定 FAIL」几乎总是判据写错，先怀疑断言，别怀疑功能。**
+
+改法：
+
+```python
+all_done = lambda ch: (bool(ch) and len(ch) == len(PAGES)
+                       and all(v and v.count('done') == len(v) for v in ch.values()))
+```
+
+顺带把 `ok_all / ok_pages / ok_diff` 三个分量单独打印 —— 下次 FAIL 时能
+一眼看出是哪一项不满足，而不是只知道「FAIL」。

@@ -3081,6 +3081,7 @@ assert 'KBASE_LIST_CACHE' in d and 'kbaseMutating' in d
 | 8 | **双环境都跑过** | 打包后用 `SVC_EXCHANGE_DIR` 指向包内交换目录再跑全套 | 只测开发环境就交付属违规（AGENTS.md 强制） |
 | 9 | **打包内容与源码一致** | `cmp` 逐个比对 DLL / exe / merged.txt | 打包脚本复制的是 `x64/Debug` 的 DLL，改了源码忘重编就打包 |
 | 10 | **工作区干净 / 残留已说明** | `git status --short`；`git stash list` 逐条说明 | stash 里躺着已作废的 WIP，没人知道能不能删 |
+| 11 | **验证脚本本身是绿的** | 故意让它失败一次（改断言/改阈值），确认它真会报 FAIL | 断言写成永真（`v[0]==1 and v[1]==1` 里 `v[1]` 不存在却因短路没炸），功能全对却一直打 FAIL |
 
 ### 报告写作的三条底线
 
@@ -3090,3 +3091,99 @@ assert 'KBASE_LIST_CACHE' in d and 'kbaseMutating' in d
    不写这句，下一个人会以为「挂上了就有对象」，然后在别处排查半天。
 3. **残留要写明「为什么不能这样修」**，不只是「还没修」。前者能让下一个人少走一轮
    （如「深释放会破坏共享视图，实测 daemon 卡死 / 响应变空」），后者等于没信息。
+
+## 案例（期五十六·补 / 2026-11-20）：数据全对、断言全错——「验证脚本撒谎」的两种形态
+
+### 症状
+
+```
+[verify] 全部完成于第 155 步
+[verify] FINAL {'UiAppRun': (1,1), 'UiPageDash': (1,1), 'UiPageKbase': (1,1), ...}
+[verify] 各页数据字节数 {'DashStatText':229, 'KbDataText':366, 'SolsDataText':369, 'WorkDataText':369}
+[verify] FAIL
+```
+
+功能侧一切正常（6 条链全 done、四个页面数据字节完全符合设计），但脚本判 FAIL。
+上一轮就是卡在这一步，一度怀疑是并发/共享槽污染。
+
+### 定位手法
+
+**把复合断言拆成分量分别打印**，再看是哪一项不满足：
+
+```python
+print('[verify] all_done=%s 4pages=%s(=%d) diff=%s' % (ok_all, ok_pages, len(sizes), ok_diff))
+```
+
+拆开立刻看到 `all_done=False`，而 FINAL 打印的 `(1,1)` 全部「看起来对」——
+矛盾点就锁在这一行。
+
+### 根因
+
+`D.chains(pay)` 返回 **`{链键: [链状态字符串]}`**（每个键通常一条链），
+判据却写成：
+
+```python
+ok_all = all(v[0] == 1 and v[1] == 1 for v in (last or {}).values())
+```
+
+`v` 是 `['done']` —— `v[0]` 是字符串 `'done'`（`!= 1`），`v[1]` 根本不存在。
+`and` 短路让第二项从未被求值，所以**不报 IndexError、只是恒为 False**。
+于是「永远 FAIL」。
+
+同一个函数里还有第二处更隐蔽的：先写成
+
+```python
+ok_all = all(n_ > 0 and cnt == n_ for cnt, n_ in (last or {}).values())
+```
+
+把 `sig`（二元组）的解包套用到了 `last`（一元列表）上 → `ValueError`。
+**两处错误的共同点是「把打印用的派生值 sig 和原始值 last 混用了」。**
+
+### 修复
+
+只保留一个谓词，停止条件和 PASS 判定共用它，避免两份逻辑漂移：
+
+```python
+all_done = lambda ch: (bool(ch) and len(ch) == len(PAGES)
+                       and all(v and v.count('done') == len(v) for v in ch.values()))
+...
+if all_done(last): break          # 停止条件
+...
+ok_all = all_done(last)           # 判定
+```
+
+### 验证
+
+```
+[verify] 全部完成于第 154 步
+[verify] all_done=True 4pages=True(=4) diff=True
+[verify] PASS
+```
+
+dist/W5.40 侧第 153 步 PASS，四页字节数与开发侧逐项相同。
+
+### 教训（可复用）
+
+1. **「数据对但判定错」= 先怀疑断言**。功能侧的证据（链状态、输出字节、日志指纹）
+   与断言不一致时，先花五分钟读断言，别去查并发。
+2. **`and` 短路会让越界错误静默**。`a[k] and a[k+1]` 形式的断言，前项为假时
+   后项永不执行——写成 `len(a) > k+1 and ...` 才安全。
+3. **停止条件和 PASS 判定必须同源**。两份独立写的「完成」逻辑，改一处忘另一处
+   就会出现「明明全做完了却 FAIL」或反之（本轮之前还发生过「25 步无变化就停，
+   还剩两条链没跑完」，也是同一类）。
+4. **给验证脚本做反向测试**：故意传一个错值，确认它真会 FAIL。永真的断言比没有
+   断言更危险——它给人「已验证」的错觉。
+
+### 同轮附带的第二个坑：库满的判据不是「槽数」
+
+现象：段内占用只有 895/984（还有 89 空槽），归档却一律报
+`archive_si_unavailable`。
+
+根因：`ws.sol.archive` 里「自动选槽」扫 `offset+40..+1023`，
+但「数据对象游标」取全库 `SvcWsMaxSI+1` —— 反复归档把游标推过段末之后，
+数据对象落到段外，整次归档按 `BadSI` 失败。**判「库满」要看游标是否越过段末，
+不是看段内计数。**
+
+修法：显式传 `archiveSI` 落到段内空槽（`tools/ui_sandbox_drive.py: lib_free_slots`），
+`archive_retry` 失败优先改投空槽，只有段内真空了才重启 daemon。
+细节见 `solution-script-writing` 期五十四·补。
