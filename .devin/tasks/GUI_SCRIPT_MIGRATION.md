@@ -167,3 +167,47 @@ C++ 的 `BuildPage` ≈4000 行，按页拆成独立方案：
 用它做「每帧重复」需要靠自投递，而自投递会持续占用捕获链——
 QaGui 目前是单线程同步循环，改成异步捕获驱动后，帧率与输入延迟可能显著变化。
 **建议步骤 2 先做「每帧一次投递、C++ 侧泵」的混合模式验证可行性，再决定是否完全异步。**
+---
+
+## 六、本轮实证结果（2026-11-19 更新）
+
+### 已跑通：脚本驱动完整生命周期
+
+`UiMinTest4` 整条链 `chain=done`，7 节点全 done：
+
+```
+ImGuiInit → ImGuiNewFrame → ImGuiRender → ImGuiDestroy
+  → CopyElement → BootstrapSemRelease
+sandbox.vars: WinHandle=1  FrameOk=1  Rendered=1（均为成功返回值）
+```
+
+**这证明「图形界面启动/运行/关闭可完全由 .lan 完成」是成立的**，
+不再需要 C++ 直接调用 imgui。
+
+### 四个静默失败坑（详见 solution-script-writing 期四十九）
+
+1. 参数个数必须 = 签名长度（`ImGuiInit "uusu"` 要 4 个）
+2. 输出槽类型必须 = 原语返回类型（写错时 `ante=[]`，前驱建不起来）
+3. 图2 末尾必须有 `BootstrapSemRelease`（否则链停 `waiting`）
+4. `.pi` 字面量不能含空格
+
+### 两个引擎缺陷（已修并提交）
+
+- `SandboxSegFolder` 硬编码段表缺新库 → 加按文件反查兜底
+- `ServiceRouteDomainFunction` 深拷贝抛 SEH，`catch(...)` 接不住 → 加 `__try/__except`
+
+### 未解决：UiLifecycleRun 不展开
+
+```
+UiLifecycleRun: 根 archiveSI=3866984，数据对象 3867224+
+                              ↑ 相隔 240 槽（非连续）
+UiMinTest4:     根 3867208，数据紧随其后（连续）→ 能展开
+```
+
+**当前判断**：根对象与数据对象跨了多个 16 槽段时，展开路径失败。
+需查 `SolutionArchiveReadFromFolder` 对 `ArchiveSI` 与 `Cursor` 间隔的假设，
+或归档时强制让 `Cursor = Arch + 1`（本次尝试因 `archive_si_unavailable`
+和 `archive_unreachable` 未成功，需先清出连续空闲区）。
+
+**下一步建议**：在干净库（上下文 62/UI_Render_KRS，已有备份）上
+先验证「根与数据连续」是否确实是展开的必要条件，再决定改归档侧还是读档侧。
