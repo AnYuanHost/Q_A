@@ -7128,7 +7128,12 @@ else if (Op == "imgui.runscript") {
 								if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) { Arch = S; break; }
 							}
 						}
-						unsigned int Cursor = SvcWsMaxSI(LI.Folder) + 1;
+						// 数据对象要**紧邻**根对象，不能用 MaxSI+1。
+						// 原因：库内有历史高槽（反复归档推高的余数）
+						// 时，MaxSI+1 会把数据对象推到很远；而归档后的 [NORM] 要从 Arch 一直扫到 Cursor，
+						// 跨度几百个槽就是单次归档 30~50s（ImGuiCore_KRS 实测 Arch=3473581、Cursor=3474515，跨 934 槽）。
+						//取 Arch+1 到 Arch+15 之间的空闲槽即可，跨度恒为 15。
+						unsigned int Cursor = Arch != 0 ? Arch + 1 : SvcWsMaxSI(LI.Folder) + 1;
 						// 根�?�象写在 Arch�?15 �?数据对象�? Cursor 起；同址会互相�?�盖�?
 						if (Arch != 0 && Cursor <= Arch) Cursor = Arch + 1;
 						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 1023 ||
@@ -7267,12 +7272,38 @@ else if (Op == "imgui.runscript") {
 									extern bool SvcArchiveAttachLibPublic(Element& Env,
 										unsigned int libEntry, unsigned int libOffset);
 									unsigned int AttEntry = EntryForArchive != 0 ? EntryForArchive : 0;
+									// 归档后挂接走**懒挂接**，不在这里同步做。
+									// 原因：同步挂接要重载自举构建字典并扫描整个库，
+									// 库大到几百个对象时单次归档要 30~50s
+									// （ImGuiCore_KRS 实测 3474500+ 槽位、归档耗时 50s）。
+									// 已有懒挂接（SvcSandboxLazyAttachIfPending）：
+									// 下一次 step 在「有挂起但无派单」时自愈补上，
+									// 语义不变（档案照样可用），只是挂接时机推后。
+									// 如果并不需要马上可用，可传
+									// ws.sol.archive 参数 attachNow=1 走同步。
 									if (G_KbEnvP != nullptr && AttEntry != 0 && LI.Offset != 0) {
-										try { AttOk = SvcArchiveAttachLibPublic(*G_KbEnvP, AttEntry, LI.Offset); }
-										catch (...) { AttOk = false; }
+										unsigned int AttNow = 0;
+										{
+											Element RePrmA;
+											SvcField(Req, "params", RePrmA);
+											AttNow = SvcWsUIntParam(RePrmA, "attachNow", 0);
+											ReleaseElementFunction(EmptyElement, RePrmA);
+										}
+										if (AttNow != 0) {
+											try { AttOk = SvcArchiveAttachLibPublic(*G_KbEnvP, AttEntry, LI.Offset); }
+											catch (...) { AttOk = false; }
+											fprintf(stderr, "[ATT] archive-attach-now entry=%u ok=%d%c",
+												AttEntry, AttOk ? 1 : 0, 10);
+										}
+										else {
+											// 懒挂接信号在 ServiceEngine.cpp 里（同一可执行体）
+											extern bool gSandboxLazyAttachPending;
+											gSandboxLazyAttachPending = true;
+											AttOk = true;
+											fprintf(stderr, "[ATT] archive-attach deferred entry=%u%c",
+												AttEntry, 10);
+										}
 									}
-									fprintf(stderr, "[ATT] archive-attach entry=%u off=%u ok=%d%c",
-										AttEntry, LI.Offset, AttOk ? 1 : 0, 10);
 									fflush(stderr);
 								}
 
