@@ -37,3 +37,6 @@ UiFrameLoopA
 UiFrameLoopB
 UiLoopSelf
 UiLoopSelf2
+UiLoopOnce
+UiLoopGate
+UiLoopGate2

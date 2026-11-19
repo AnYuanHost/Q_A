@@ -1,0 +1,14 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+LoW UInt 320 Unlimited Common
+LoH UInt 200 Unlimited Common
+LoTitle String LoTitle Unlimited Common
+LoFlag UInt 0 Unlimited Common
+LoCtx UInt 0 Unlimited Login
+LoFrameOk Bool 0 Unlimited Login
+LoRendered Bool 0 Unlimited Login
+LoDestroyed Bool 0 Unlimited Login
+DoneS String OnceDone Unlimited Common
+OnceDone String OnceDone Unlimited Login
+SelfKey String UiLoopOnce Unlimited Common
+LoRepost UInt 0 Unlimited Login

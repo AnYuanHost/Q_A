@@ -1,0 +1,37 @@
+{
+	UiLoopOnce
+	( Engine )
+	OnceDone
+	Pending
+}
+{
+	ImGuiInit
+	( LoW LoH LoTitle LoFlag )
+	LoCtx
+	Tractable
+
+	ImGuiNewFrame
+	( LoCtx )
+	LoFrameOk
+	TraUntractable
+
+	ImGuiRender
+	( LoCtx )
+	LoRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( LoCtx )
+	LoDestroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	OnceDone
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine SelfKey )
+	LoRepost
+	TraUntractable
+}

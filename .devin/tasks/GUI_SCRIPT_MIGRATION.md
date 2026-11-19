@@ -492,3 +492,52 @@ r9  A 6条 ['done','done','done','done'] | B 5条 ['done','done','done','done']
    取代 C++ 的 `BuildPage`（~4000 行）。这是工作量最大的一步。
 3. **QaGui 退化**：只保留任务递交 + 泵。
 4. **双端验证 + 打包**。
+
+---
+
+## 十三、链无限增长的根因与退出条件（2026-11-19 定案）
+
+### 先答用户的问题：不是引擎 bug，是我的脚本无条件抛链
+
+```lan
+BootstrapPostInspireQuestion       ← 图2 普通节点，每帧无条件执行
+( Engine NextKeyS ) LsRepost TraUntractable
+```
+
+`grep -cE "If|Bool|Continue" UiLoopSelf.lan` = **0**，没有任何门控。
+每帧构建必然抛一次下一帧 → 无限增长。
+
+### 关键机制发现：`BootstrapPostInspireQuestion` 有同键去重
+
+源码 `SolutionBootstrap.cpp:6215`：
+
+```
+// 同 MapInformation 的挂起节点去重：扫 Pending 链，已有同键节点则直接
+// 返回其地址——防止多轮重复 post 导致同键解法并发部署互踩共享工作槽。
+// Optional Domain[2]=UInt!=0: skip the same-key dedupe（调试用）
+```
+
+**我的双键乒乓（A↔B）恰好绕过了它**——每帧的键都不同，去重永不命中。
+
+### 实证对照
+
+| 写法 | 链数变化 | 结论 |
+|---|---|---|
+| 双键乒乓 `UiLoopSelf ↔ UiLoopSelf2`（PostInspireQuestion） | r0=3 → r9=6，**持续增长** | 绕过同键去重 → 无限抛链 |
+| 单键自投 `UiLoopOnce`（SelfKey=自己） | r0=2 → r2=3 → r9=**3 稳定** | 同键去重生效 → **有界** |
+
+### 退出条件的正确做法（两条路）
+
+1. **单键自投 + 同键去重**（最简单，已验证有界）
+   `<Key> String <SelfName>`，靠引擎同键去重天然限流。
+   缺点：并发度低，一帧一个实例。
+2. **门控版**：需要「条件版 PostInspireQuestion」。
+   现有 `BootstrapPostIf` 是**条件版但占位无前驱、会被 `[CATCH] skip`**
+   （本轮实测 `UiLoopGate` → A done 但 B 永远 idle），**不能用于续链**。
+   → 若要多帧并发 + 可退出，需要**新增原语**
+   `BootstrapPostInspireQuestionIf`（Domain 加 Bool 门），属新功能。
+
+### 建议
+
+帧循环优先用**方案 1（单键自投 + 同键去重）**，已实证有界、无需改引擎。
+真实交互场景每帧一个实例也够用（QaGui 原本就是单线程逐帧）。

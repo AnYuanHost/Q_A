@@ -1,0 +1,37 @@
+{
+	UiLoopGate
+	( Engine )
+	GateDone
+	Pending
+}
+{
+	ImGuiInit
+	( LgW LgH LgTitle LgFlag )
+	LgCtx
+	Tractable
+
+	ImGuiNewFrame
+	( LgCtx )
+	LgFrameOk
+	TraUntractable
+
+	ImGuiRender
+	( LgCtx )
+	LgRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( LgCtx )
+	LgDestroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	GateDone
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine ContinueFlag NextKeyG )
+	LgRepost
+	TraUntractable
+}

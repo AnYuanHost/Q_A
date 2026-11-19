@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+LgW UInt 320 Unlimited Common
+LgH UInt 200 Unlimited Common
+LgTitle String LgTitle Unlimited Common
+LgFlag UInt 0 Unlimited Common
+LgCtx UInt 0 Unlimited Login
+LgFrameOk Bool 0 Unlimited Login
+LgRendered Bool 0 Unlimited Login
+LgDestroyed Bool 0 Unlimited Login
+DoneS String GateDone Unlimited Common
+GateDone String GateDone Unlimited Login
+ContinueFlag Bool 1 Unlimited Common
+NextKeyG String UiLoopGate2 Unlimited Common
+LgRepost UInt 0 Unlimited Login
