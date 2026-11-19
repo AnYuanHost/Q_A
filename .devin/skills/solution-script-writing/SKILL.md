@@ -870,3 +870,58 @@ UiFramePage（MaxFrames=6）跑完：
 
 已完成的链不会被回收，所以判据是「条数不再增长且全部 done」，
 不是「只剩一条」。
+
+
+## 期五十一：双端验证与 QaGui 委托模式（2026-11-19）
+
+### 双端验证的配方（可复制）
+
+帧循环门控必须在**两端各自独立**跑出同样的收敛，才算完成：
+
+```powershell
+# 开发侧
+powershell -File tools/package-service.ps1 -Ver W5.33
+powershell -Command "Start-Process x64\Release\Service_Base.exe -ArgumentList '--sandbox','--daemon' -WorkingDirectory x64\Release -WindowStyle Hidden"
+
+# 打包侧（关键是交换目录也跟着切）
+$env:SVC_EXCHANGE_DIR = "dist\Q_A_Service_W5.33\KRS\Service_Exchange"
+# 脚本目录也要指向 dist，否则测的是仓库里的 .lan 而不是包里的
+```
+
+判据三条：稳态链数一致、`[PQG] gate-stop key=... n=... max=...` 两侧都有、
+exe 的 md5 两侧一致。**只看开发侧通过就交付属违规**——打包侧的 KRS
+是副本，脚本可能是旧的。
+
+### `sandbox.step` 单步 164ms 是硬约束
+
+实测（各 15 次）：min=161 / med=164 / max=168 ms。这意味着：
+
+- 任何「在渲染帧里同步泵一次」的设计都被钉死在 6 FPS；
+- 泵必须独立线程，主线程只读快照（QaGui 的 `--delegate` 就是这么做的）；
+- 长跑验证要给足时间：headless 无 vsync，300 帧不到 200ms 就跑完，
+  泵来不及推进 → 需要 `--frame-sleep`。
+
+### 脚本的 ImGui 窗口在 daemon 进程里，GUI 拿不到
+
+`ImGuiInit` 的 Domain[3] 非 0 时走真窗口分支（`CreateWindowExW` + DX11/WARP），
+但这个窗口属于 **daemon 进程**。脚本每帧 Init→Destroy，窗口也是每帧建销。
+
+所以「QaGui 退化为纯递交+泵」不能理解为「GUI 显示脚本建的窗口」。
+正确切法是：**脚本算「这一屏该有什么」，GUI 在自己进程里用 DSL
+（`UiFrameFromSpec`）画出来**。进程边界不动。
+
+### QaGui 委托模式踩的三个坑
+
+1. **投递早于 Start**：`Post()` 若依赖 `Start()` 设置的成员，dir/key 会是空串，
+   症状是 `elapsed=0ms` 的「立即超时」——不是 daemon 慢，是路径为空。
+   参数必须显式传进 `Post`。
+2. **载荷键带尾 NUL**：`StrPkgN` 打包时 `Size = len+1`，直接 `Stream == "qflow"`
+   永远不相等，`qflow` 被判 nil、链数恒 0。必须剥尾 NUL 再比。
+3. **宏不能加命名空间前缀**：`GetUIntElement` / `GetEleOrder` 是宏，
+   `Q_A::GetEleOrder(...)` 直接编译失败；而 `EmptyElement` 是变量、必须加前缀。
+   宏展开里有裸 `Element`，所以头文件要在 `using namespace Q_A;` 之后 include。
+
+### 仍在的问题（下一步从这继续）
+
+链已解析、`UiFrameFromSpec` 建树成功，但链节点没有全部渲进界面
+（`drawn` 只从 5 增到 6）。快照写回与界面读取之间还有一环没对齐。
