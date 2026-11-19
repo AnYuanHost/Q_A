@@ -146,6 +146,11 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+27. **归档 SI 起点取自「磁盘最大 SI + 1」（`ServiceDaemon.cpp:7003`
+    的 `SvcWsMaxSI(LI.Folder)+1`），不是 SubEES 的 End**。
+    历史残留的高 SI 会让新对象 offset 远离 End（甚至落进 40..47 保留段），
+    制造空洞并逼出「扩页」这个危险操作。要避开扩页，就得让起点接续
+    `LI.Offset + SubEES.End`
 25. **`&=` 是浅绑定，对 `EES` 内的视图做 `&=` 不会写回原结构**：
     扩页时 `GetEleOrder(Range, SEES_SI_Order) &= midEle` 只改视图指向，
     “新页在视图里、EES 里仍是旧页数组” → 页数组长度与 SEES_SI_End 不一致
@@ -291,6 +296,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第十一步：定出回归的确切机理（视图 `&=` 语义）——这是下次能一次做对的关键**。对比两处写操作的本质区别：**安全** = `PutInformationSuperIndexSubEES` 只对**页内槽位**做 `&= SI`（`GetEleOrder(GetEleOrder(页数组, pageIdx), slotIdx) &= SI`），改的是页内容；**危险** = 扩页时 `GetEleOrder(Range, SEES_SI_Order) &= midEle` **替换整个页数组**。当 `Range` 是 `EES` 内的**视图**（`&` 浅绑定）时，`&=` 只改视图指向、不写回 EES 所在结构 —— 结果「新页在视图里、EES 里仍是旧页数组」，页数组长度与 `SEES_SI_End` 不一致，枚举时 `PageIdx >= PageCount` 提前 break 或读到错位槽位，这正是上次 ctx=60 从 18 对象塌成 0 的机理（不是「写入 16 次」本身的问题）。 | 机理已定，代码未改，库数据完好（ctx=60 为 18 对象）。ctx=62 测试库已备份（14 文件，临时目录 krsbak_uir） | **下次实现必须带的一步**：若需扩页，不能直接对 EES 视图做 `&=`。两条正确姿势（择一）：A. **先按对象写入再整对象回读**：用 `WorkshopObjectPut` 把改好的子检索器元素整表写回该语境对象，再让 enumerator 走落盘读（`kbase.objects` 内部本就 `ReadElementEnvironmentSearcher`，所以落盘一致即可）；B. **避开扩页**：把归档 SI 分配到**已有页范围内**的空槽（即让 `NextObjectSI` 从 `SubEES End` 对应的 SI 继续，而不是从 offset 40 起跳），这样只需写现成页槽、无需扩页。**B 更优**：改动面最小、不碰页数组替换。下一步先评估 B 的可行性（`SolutionArchiveWriteObjectsFunction` 的 `NextObjectSI` 起始值由调用方 `CursorSI` 决定，可尝试传入 `LI.Offset + SubEES.End`） |
+
+
+| 2026-11-19 | 归档通道 | **第十二步：定位到方案 B 的确切改动点**。读 `ServiceDaemon.cpp:7003` 确认归档 SI 的分配起点：`unsigned int Cursor = SvcWsMaxSI(LI.Folder) + 1;`—— 用的是**磁盘上最大 SI + 1**，而不是「SubEES 已有槽位对应的 SI」。这就是空洞的来源：磁盘最大 SI 可能是历史测试残留的高值（实测本次 Arch=3866669，offset=45，落在 `NextObjectSI` 的保留段 40..47 里，于是被跳过到 48+），使新对象 offset 远离 SubEES 的 End=18，从而逼出「扩页」这个危险操作。 | 根因链完整：`Cursor 取磁盘最大值` → offset 远离 End → 必须扩页 → 扩页要替换页数组 → 对视图 `&=` 不写回 → 页结构坏。**方案 B 的改动点因此非常明确且只有一行**：把 `SvcWsMaxSI(LI.Folder) + 1` 换成「SubEES 当前 End 对应的 SI」（即 `LI.Offset + SubEES.End`，但要跳过保留段 40..47 与已占用槽）。代码未改，库数据完好 | **下次动手顺序（已无歧义）**：① 在 ctx=62（已备份）上，把 `Cursor` 起点改为 `LI.Offset + SubEES.End`，注意避开 40..47 保留段；② 归档后校验 `Arch - LI.Offset == SubEES.End`（即恰好接续、无空洞）；③ 此时无需扩页，只需用 `PutInformationSuperIndexSubEES` 写现成页槽；④ 验收 `kbase.objects{context:62}` 从当前数量 +15（一份方案 15 个对象） |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
