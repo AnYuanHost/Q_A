@@ -921,7 +921,10 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 }
 
 // 定义见上方前置声明处；此处确保函数指针已绑定
-static Map UiDataFetch(&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, UiDataFetchFunction);
+// 必须导出：UMSO 按名解析原语靠 DLL 导出符号（与 ServiceKBaseList 等同写法）。
+// 只写成 static Map 时，Service_KRS 符号表里有名字也解析不到，节点会空转后标 done。
+__declspec(dllexport) Q_A::Map UiDataFetch(
+	&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::UiDataFetchFunction);
 	static struct { const char* Name; Map* Ptr; } SvcPMapTable[] = {
 		{ "ServicePack", &ServicePack },
 		{ "ServiceEncode", &ServiceEncode },
