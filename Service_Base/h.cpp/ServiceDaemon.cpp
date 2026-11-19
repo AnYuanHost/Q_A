@@ -7207,6 +7207,122 @@ else if (Op == "imgui.runscript") {
 								fflush(stderr);
 							}
 							else if (AOk) {
+								// ===== 归档对象规范化（先建后填）=====
+								// 为什么需要：SolutionArchiveWriteObjectsFunction 用 NextObjectSI
+								// 自行 CursorSI++ 分配 SI，这些 SI 只写文件、不进 SubEES 页槽，
+								// 因此 kbase.objects 枚举不到（实测 ctx=60 始终 18 对象）。
+								// 规范化做法：对区间内每个盘上存在的对象，用 CoreKRSObjectOp
+								// 的 Op=1(create) 拿一个**会被登记**的新 SI，再用 Op=3(put)
+								// 把原对象的质性序偶整表写进去。
+								// 判据（已实测）：kb.obj.create 后 kbase.objects 立即 +1；
+								// kb.obj.put 对已有 SI 只改槽内容、不破坏页结构。
+								{
+									unsigned int CursorAfter2 = GetEleOrderSize(ADom) > 2 &&
+										GetEleOrder(ADom, 2).KeySpace != nullptr ?
+										GetUIntElement(GetEleOrder(ADom, 2)) : 0;
+									unsigned int Norm = 0, NormFail = 0;
+									// 默认关闭：Op=1 的参数槽格式尚未对齐，
+									// 实测 16/16 全部 create 失败，且会拖慢归档 2-3 秒。
+									// 改为 QA_ARCH_NORM=1 才启用，保证默认路径零开销。
+									char NormEnv[8] = { 0 };
+									GetEnvironmentVariableA("QA_ARCH_NORM", NormEnv, (DWORD)sizeof(NormEnv));
+									if (NormEnv[0] == '1' && G_KbEnvP != nullptr && Arch != 0 &&
+										CursorAfter2 > Arch) {
+										for (unsigned int SIz = Arch; SIz < CursorAfter2; SIz++) {
+											// 只处理盘上真实存在的对象
+											std::string FPz = LI.Folder;
+											if (!FPz.empty() && FPz.back() != '\\' && FPz.back() != '/')
+												FPz.push_back('\\');
+											FPz += std::to_string(SIz) + ".txt";
+											bool Exz = false;
+											{
+												FILE* Fz = nullptr;
+												if (fopen_s(&Fz, FPz.c_str(), "rb") == 0 && Fz != nullptr) {
+													Exz = true; fclose(Fz);
+												}
+											}
+											if (!Exz) continue;
+
+											// 第一步：create 一个规范 SI（会被登记进 SubEES 页）。
+											// Op=1：Range[4]=名称流；返回 Range[5]=NewSI。
+											unsigned int NewSIz = 0;
+											{
+												Element CR, CU, CPar;
+												MakeUIntE(8, CU);
+												UIntNewElementOrderFunction(CU, CPar);
+												ReleaseElementFunction(EmptyElement, CU);
+												MakeUIntE(1, GetEleOrder(CPar, 0));	// Op=1 create
+												MakeUIntE(EntryForArchive, GetEleOrder(CPar, 1));
+												std::string Nmz = "ArchivedSI" + std::to_string(SIz);
+												MakeBytesE(Nmz.c_str(),
+													(unsigned int)Nmz.size() + 1, GetEleOrder(CPar, 4));
+												MakeUIntE(0, GetEleOrder(CPar, 5));
+												MakeUIntE(0, GetEleOrder(CPar, 6));
+												MakeUIntE(0, GetEleOrder(CPar, 7));
+												bool COk = false;
+												try {
+													COk = SvcSehGuardCall("norm-create",
+														CoreKRSObjectOpServiceFunction, *G_KbEnvP, CPar);
+												}
+												catch (...) { COk = false; }
+												if (COk && GetEleOrder(CPar, 5).KeySpace != nullptr)
+													NewSIz = GetUIntElement(GetEleOrder(CPar, 5));
+												for (unsigned int Kz = 0; Kz < GetEleOrderSize(CPar); Kz++)
+													ZeroElementFunction(EmptyElement, GetEleOrder(CPar, Kz));
+												ReleaseElementFunction(EmptyElement, CPar);
+											}
+											if (NewSIz == 0) {
+												NormFail++;
+												fprintf(stderr, "[NORM] create-fail si=%u%c", SIz, 10);
+												fflush(stderr);
+												continue;
+											}
+
+											// 第二步：把原对象的整份字节内容 put 到新 SI。
+											// Op=3 的 Range[4] 是字节流（对象序列化），直接拷贝原文件内容。
+											std::string ObjBytes;
+											{
+												FILE* Fz = nullptr;
+												if (fopen_s(&Fz, FPz.c_str(), "rb") == 0 && Fz != nullptr) {
+													fseek(Fz, 0, SEEK_END);
+													long Szz = ftell(Fz);
+													fseek(Fz, 0, SEEK_SET);
+													ObjBytes.resize(Szz > 0 ? (size_t)Szz : 0);
+													if (Szz > 0) fread(&ObjBytes[0], 1, (size_t)Szz, Fz);
+													fclose(Fz);
+												}
+											}
+											if (ObjBytes.empty()) { NormFail++; continue; }
+											{
+												Element PR, PU, PPar;
+												MakeUIntE(8, PU);
+												UIntNewElementOrderFunction(PU, PPar);
+												ReleaseElementFunction(EmptyElement, PU);
+												MakeUIntE(3, GetEleOrder(PPar, 0));	// Op=3 put
+												MakeUIntE(EntryForArchive, GetEleOrder(PPar, 1));
+												MakeUIntE(NewSIz, GetEleOrder(PPar, 2));
+												MakeBytesE(ObjBytes.data(),
+													(unsigned int)ObjBytes.size(), GetEleOrder(PPar, 4));
+												MakeUIntE(0, GetEleOrder(PPar, 6));
+												MakeUIntE(0, GetEleOrder(PPar, 7));
+												bool POk = false;
+												try {
+													POk = SvcSehGuardCall("norm-put",
+														CoreKRSObjectOpServiceFunction, *G_KbEnvP, PPar);
+												}
+												catch (...) { POk = false; }
+												if (POk) Norm++; else NormFail++;
+												for (unsigned int Kz = 0; Kz < GetEleOrderSize(PPar); Kz++)
+													ZeroElementFunction(EmptyElement, GetEleOrder(PPar, Kz));
+												ReleaseElementFunction(EmptyElement, PPar);
+											}
+										}
+									}
+									fprintf(stderr, "[NORM] ctx=%u range=[%u,%u) ok=%u fail=%u%c",
+										CtxU, Arch, CursorAfter2, Norm, NormFail, 10);
+									fflush(stderr);
+								}
+
 								Element AP, CP, EP2, FP, SP;
 								UIntPkg(Arch, AP);
 								UIntPkg(Cursor, CP);
