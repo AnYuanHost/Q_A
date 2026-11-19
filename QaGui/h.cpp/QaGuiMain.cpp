@@ -223,6 +223,9 @@
 
 
 using namespace Q_A;
+// delegate 头用到 Element/GetEleOrder 等 Q_A 名字（宏展开里是裸 Element），
+// 必须在 using namespace Q_A 之后 include。
+#include"QaGuiDelegate.h"
 
 
 
@@ -8679,6 +8682,15 @@ int main(int argc, char** argv)
 
 
 	std::string ExchangeDir = "..\\..\\KRS\\Service_Exchange";
+	// --delegate <key>：界面由内核脚本构造（页面树脚本化后的目标路径）。
+	// 不给则沿用 C++ 建树；--build-cpp 可显式钉住旧路径作回退。
+	std::string DelegateKey;
+	bool ForceCppBuild = false;
+	// 泵的轮数上限与最小间隔：轮数给泵一个确定终止条件（与方案侧帧数门控同构）。
+	unsigned int PumpRounds = 400;
+	unsigned int PumpIntervalMs = 30;
+	// --frames：headless 下的帧数（默认 5）。委托模式要留足泵推进的时间。
+	unsigned int HeadlessFrames = 0;
 
 
 
@@ -8727,6 +8739,11 @@ int main(int argc, char** argv)
 
 
 		if (A == "--exchange" && I + 1 < argc) ExchangeDir = argv[++I];
+		if (A == "--delegate" && I + 1 < argc) DelegateKey = argv[++I];
+		if (A == "--build-cpp") ForceCppBuild = true;
+		if (A == "--pump-rounds" && I + 1 < argc) PumpRounds = (unsigned int)atoi(argv[++I]);
+		if (A == "--pump-interval" && I + 1 < argc) PumpIntervalMs = (unsigned int)atoi(argv[++I]);
+		if (A == "--frames" && I + 1 < argc) HeadlessFrames = (unsigned int)atoi(argv[++I]);
 
 
 
@@ -9023,6 +9040,16 @@ int main(int argc, char** argv)
 
 
 
+	// ===== 内核委托：递交任务 + 后台泵 =====
+	// 页面树脚本化后界面由内核方案构造，QaGui 只递交与渲染。
+	// 泵在后台线程：sandbox.step 单次约 164ms，放进渲染帧会把帧率钉死在 6FPS。
+	bool DelegateOn = !DelegateKey.empty() && !ForceCppBuild;
+	QaGuiDelegate::Pump DelegatePump;
+	unsigned int DelegateRound = 0;
+	// 由泵快照生成界面树；返回 false 表示这一屏还画不出来。
+	auto BuildDelegateTree = [&](Element& Out) -> bool {
+		return QaGuiDelegate::BuildTreeFromSnapshot(CallUi, PutStr, DelegatePump.Get(), DelegateKey, Out);
+	};
 	Element Tree;
 
 
@@ -9295,7 +9322,8 @@ int main(int argc, char** argv)
 
 
 
-			Ok = BuildPage(AppState, ExchangeDir, OpList, R);
+			if (DelegateOn) Ok = BuildDelegateTree(R);
+		else Ok = BuildPage(AppState, ExchangeDir, OpList, R);
 
 
 
@@ -9469,6 +9497,19 @@ int main(int argc, char** argv)
 
 
 
+	// 委托模式：递交任务并起泵。必须早于建首棵树，否则首帧只能显示「等待展开」。
+	if (DelegateOn) {
+		QaGuiSvc::Call(ExchangeDir, "sandbox.inspire.start", {}, 30000);
+		bool Posted = false;
+		if (!DelegatePump.Post(ExchangeDir, DelegateKey, Posted)) {
+			printf("QaGui: 委托投递失败（键未注册？先 sandbox.task.register %s）\n",
+			DelegateKey.c_str());
+			fflush(stdout);
+		}
+		else {
+			DelegatePump.Start(ExchangeDir, DelegateKey, PumpRounds, PumpIntervalMs);
+		}
+	}
 	bool DataMode = false;
 
 
@@ -10245,7 +10286,8 @@ int main(int argc, char** argv)
 
 
 
-	const unsigned int Frames = Headless ? (ClickAt.empty() && ClickId.empty() ? 5u : 10u) : 0u;
+	const unsigned int Frames = Headless
+		? (HeadlessFrames > 0 ? HeadlessFrames : (ClickAt.empty() && ClickId.empty() ? 5u : 10u)) : 0u;
 
 
 
@@ -12169,7 +12211,24 @@ int main(int argc, char** argv)
 			// 画布交互每帧处理：它只改 GraphZoom/Pan/SelSi，开销是
 			// 「读缓存 + 可能的命中测试」，与树大小无关。
 			if (ProcessGraphInput(AppState, CallUi)) Changed = true;
-			if (Changed || GraphLive) {
+			// 委托模式：泵在后台推进，轮次变了就重建这一屏。
+		// 判据取「轮次」而不是逐字段比链：轮次单调，比链内容便宜且不抖动。
+		if (DelegateOn) {
+			QaGuiDelegate::Snapshot S = DelegatePump.Get();
+			if (S.Round != DelegateRound) {
+				DelegateRound = S.Round;
+				Element NewTree;
+				ZeroElementFunction(EmptyElement, NewTree);
+				if (BuildDelegateTree(NewTree)) {
+					ReleaseElementFunction(EmptyElement, Tree);
+					Tree &= NewTree;
+				}
+				else if (NewTree.KeySpace != nullptr) {
+					ReleaseElementFunction(EmptyElement, NewTree);
+				}
+			}
+		}
+		if (Changed || GraphLive) {
 
 				Element NewTree;
 
