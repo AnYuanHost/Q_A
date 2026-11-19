@@ -114,6 +114,28 @@ C++ 的 `BuildPage` ≈4000 行，按页拆成独立方案：
 每页拆成「骨架方案（布局） + 若干控件组方案」，用启发占位串联
 （沿用已确立的 `Pending`（无前置）/ `Untractable`（有前置）规则）。
 
+
+> **2026-11-19 更新：委托通路已打通（`--delegate`）**
+>
+> 已在 `QaGuiMain.cpp` 中实现，`--build-cpp` 保留旧路径作回退：
+>
+> ```
+> QaGui --delegate UiFramePage [--pump-rounds N] [--pump-interval ms]
+> ```
+>
+> 实现要点（与下面「删除 ~4000 行」的原始设想有偏差）：
+> * **不能**让 GUI 直接显示脚本的 ImGui 窗口——脚本的 `ImGuiInit` 跑在
+>   daemon 进程内、每帧建销窗口，QaGui 是另一个进程拿不到。
+> * 正确切法：脚本算「这一屏该有什么」（快照），GUI 在自己进程里用
+>   DSL（`UiFrameFromSpec`）画出来。进程边界不动。
+> * 泵跑后台线程：`sandbox.step` 单步 164ms，放进渲染帧会把帧率钉死在 6FPS。
+>
+> 双端实测一致（`tools/verify_delegate.py`）：
+> 开发侧与 dist/W5.34 均 first=3 → peak=81 → 稳定。
+>
+> 剩余：`BuildPage` 等 ~4000 行尚未删除（作为回退保留）；
+> 页面树脚本化（步骤 3）完成后才能删。
+
 ### 步骤 4：QaGui 退化为「任务递交器」
 
 最终 `QaGuiMain.cpp` 只保留：
