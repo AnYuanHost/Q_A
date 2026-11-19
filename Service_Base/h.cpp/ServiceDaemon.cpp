@@ -792,6 +792,7 @@ namespace {
 	}
 	Map SvcWsCopy(&NullElementSet, &NullElementSet, SvcWsCopyFunction);
 
+
 	// 宿主能力�?：域�?传给插件写原�?�? Map 元素序（WSOP_* 索引�?
 	// Workshop_Base WsDetail 约定�?致）。元�? KeySpace 直持宿主 Map 地址—�??
 	// 插件侧经 GetMapElement 调回宿主函数，使元素分配/释放全部发生在�?�主
@@ -3288,7 +3289,14 @@ extern void SvcSandboxAllotBusyClear();
 		fflush(stderr);
 	}
 
-	int ServiceDaemonMain(bool Sandbox)
+	// 跨编译单元公开中转：SvcUMSCall 在匿名命名空间（内部链接），
+// ServiceEngine.cpp 的转发 Map 需要调它，在文件作用域暴露一层。
+bool SvcUMSCallPublic(const char* Name, Element& Dom, Element& Out)
+{
+	return SvcUMSCall(Name, Dom, Out);
+}
+
+int ServiceDaemonMain(bool Sandbox)
 	{
 		_set_abort_behavior(0, ~0u);
 		std::set_terminate(SvcTerminateThunk);

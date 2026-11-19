@@ -1,0 +1,22 @@
+{
+	UiLifecycleBegin
+	( WinW WinH TitleS )
+	GuiCtx
+	Pending
+}
+{
+	ImGuiInit
+	( WinW WinH TitleS )
+	GuiCtx
+	Tractable
+
+	CopyElement
+	GuiCtx
+	GuiCtxOut
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiLifecycleBegin )
+	SemRelBegin
+	TraUntractable
+}

@@ -1,0 +1,22 @@
+{
+	UiLifecycleEnd
+	( GuiCtx )
+	EndDone
+	Pending
+}
+{
+	ImGuiDestroy
+	EmptyElement
+	Destroyed
+	Tractable
+
+	CopyElement
+	DoneS
+	EndDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiLifecycleEnd )
+	SemRelEnd
+	TraUntractable
+}

@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+GuiCtx String GuiCtx Unlimited Login
+Destroyed String Destroyed Unlimited Login
+DoneS String UiEndDone Unlimited Common
+EndDone String UiEndDone Unlimited Login
+SemKUiLifecycleEnd String UiLifecycleEnd Unlimited Common
+SemRelEnd String SemRelEnd Unlimited Login

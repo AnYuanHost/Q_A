@@ -879,6 +879,520 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		return R != 0;
 	}
 
+// ===== 同模块转发 Map（脚本调用插件原语的唯一安全通道）=====
+// 引擎私有表若直接持有 ImGuiCore_Base.dll 的 Map*，
+// 释放时走发起模块的堆，触发 [MF] bad-free kind=FOREIGN 崩溃。
+// 转发 Map 定义在本模块，堆归属正确；内部经 SvcUMSCall 按名去 UMSO 找真 Map。
+bool SvcUMSCallPublic(const char* Name, Element& Dom, Element& Out);
+
+static bool SvcUmsFwd_ImGuiInit(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInit", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInit(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInit);
+
+static bool SvcUmsFwd_ImGuiDestroy(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiDestroy", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiDestroy(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDestroy);
+
+static bool SvcUmsFwd_ImGuiIsValid(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiIsValid", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiIsValid(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiIsValid);
+
+static bool SvcUmsFwd_ImGuiNewFrame(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiNewFrame", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiNewFrame(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiNewFrame);
+
+static bool SvcUmsFwd_ImGuiRender(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiRender", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiRender(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiRender);
+
+static bool SvcUmsFwd_ImGuiBegin(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiBegin", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiBegin(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiBegin);
+
+static bool SvcUmsFwd_ImGuiEnd(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiEnd", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiEnd(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiEnd);
+
+static bool SvcUmsFwd_ImGuiSetNextSize(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSetNextSize", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSetNextSize(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSetNextSize);
+
+static bool SvcUmsFwd_ImGuiText(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiText", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiText(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiText);
+
+static bool SvcUmsFwd_ImGuiTextFmt(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTextFmt", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTextFmt(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTextFmt);
+
+static bool SvcUmsFwd_ImGuiButton(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiButton", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiButton(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiButton);
+
+static bool SvcUmsFwd_ImGuiInputText(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInputText", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInputText(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInputText);
+
+static bool SvcUmsFwd_ImGuiCheckbox(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiCheckbox", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiCheckbox(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiCheckbox);
+
+static bool SvcUmsFwd_ImGuiSliderInt(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSliderInt", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSliderInt(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSliderInt);
+
+static bool SvcUmsFwd_ImGuiSliderFloat(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSliderFloat", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSliderFloat(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSliderFloat);
+
+static bool SvcUmsFwd_ImGuiSeparator(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSeparator", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSeparator(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSeparator);
+
+static bool SvcUmsFwd_ImGuiSameLine(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSameLine", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSameLine(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSameLine);
+
+static bool SvcUmsFwd_ImGuiIndent(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiIndent", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiIndent(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiIndent);
+
+static bool SvcUmsFwd_ImGuiTree(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTree", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTree(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTree);
+
+static bool SvcUmsFwd_ImGuiTreePop(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTreePop", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTreePop(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTreePop);
+
+static bool SvcUmsFwd_ImGuiFrameStats(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiFrameStats", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiFrameStats(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiFrameStats);
+
+static bool SvcUmsFwd_ImGuiTable(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTable", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTable(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTable);
+
+static bool SvcUmsFwd_ImGuiEndTable(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiEndTable", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiEndTable(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiEndTable);
+
+static bool SvcUmsFwd_ImGuiTableNextRow(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTableNextRow", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTableNextRow(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTableNextRow);
+
+static bool SvcUmsFwd_ImGuiTableNextCol(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTableNextCol", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTableNextCol(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTableNextCol);
+
+static bool SvcUmsFwd_ImGuiBeginTabBar(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiBeginTabBar", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiBeginTabBar(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiBeginTabBar);
+
+static bool SvcUmsFwd_ImGuiEndTabBar(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiEndTabBar", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiEndTabBar(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiEndTabBar);
+
+static bool SvcUmsFwd_ImGuiBeginTabItem(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiBeginTabItem", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiBeginTabItem(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiBeginTabItem);
+
+static bool SvcUmsFwd_ImGuiEndTabItem(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiEndTabItem", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiEndTabItem(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiEndTabItem);
+
+static bool SvcUmsFwd_ImGuiSplitter(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSplitter", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSplitter(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSplitter);
+
+static bool SvcUmsFwd_ImGuiBeginChild(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiBeginChild", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiBeginChild(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiBeginChild);
+
+static bool SvcUmsFwd_ImGuiEndChild(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiEndChild", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiEndChild(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiEndChild);
+
+static bool SvcUmsFwd_ImGuiItemRect(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiItemRect", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiItemRect(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiItemRect);
+
+static bool SvcUmsFwd_ImGuiSetStyleColor(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSetStyleColor", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSetStyleColor(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSetStyleColor);
+
+static bool SvcUmsFwd_ImGuiSetStyleVar(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSetStyleVar", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSetStyleVar(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSetStyleVar);
+
+static bool SvcUmsFwd_ImGuiTextSized(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTextSized", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTextSized(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTextSized);
+
+static bool SvcUmsFwd_ImGuiTextWrapped(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiTextWrapped", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiTextWrapped(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiTextWrapped);
+
+static bool SvcUmsFwd_ImGuiSelectable(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSelectable", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSelectable(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSelectable);
+
+static bool SvcUmsFwd_ImGuiDummy(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiDummy", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiDummy(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDummy);
+
+static bool SvcUmsFwd_ImGuiSeparatorText(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiSeparatorText", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiSeparatorText(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiSeparatorText);
+
+static bool SvcUmsFwd_ImGuiInputTextMultiline(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInputTextMultiline", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInputTextMultiline(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInputTextMultiline);
+
+static bool SvcUmsFwd_ImGuiDrawLayer(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiDrawLayer", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiDrawLayer(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDrawLayer);
+
+static bool SvcUmsFwd_ImGuiDrawLine(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiDrawLine", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiDrawLine(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDrawLine);
+
+static bool SvcUmsFwd_ImGuiDrawCircle(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiDrawCircle", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiDrawCircle(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDrawCircle);
+
+static bool SvcUmsFwd_ImGuiDrawText(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiDrawText", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiDrawText(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDrawText);
+
+static bool SvcUmsFwd_ImGuiDrawTriangle(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiDrawTriangle", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiDrawTriangle(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDrawTriangle);
+
+static bool SvcUmsFwd_ImGuiCanvasInput(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiCanvasInput", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiCanvasInput(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiCanvasInput);
+
+static bool SvcUmsFwd_ImGuiInjectMouse(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInjectMouse", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInjectMouse(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInjectMouse);
+
+static bool SvcUmsFwd_ImGuiInjectChar(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInjectChar", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInjectChar(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInjectChar);
+
+static bool SvcUmsFwd_ImGuiInjectClick(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInjectClick", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInjectClick(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInjectClick);
+
+static bool SvcUmsFwd_ImGuiInjectRelease(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInjectRelease", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInjectRelease(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInjectRelease);
+
+static bool SvcUmsFwd_ImGuiInjectWheel(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiInjectWheel", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiInjectWheel(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInjectWheel);
+
+static bool SvcUmsFwd_ImGuiWidgetVersion(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiWidgetVersion", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiWidgetVersion(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiWidgetVersion);
+
+static bool SvcUmsFwd_WidgetEncodeCmd(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("WidgetEncodeCmd", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_WidgetEncodeCmd(&NullElementSet, &NullElementSet, SvcUmsFwd_WidgetEncodeCmd);
+
+static bool SvcUmsFwd_WidgetDecodeCmd(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("WidgetDecodeCmd", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_WidgetDecodeCmd(&NullElementSet, &NullElementSet, SvcUmsFwd_WidgetDecodeCmd);
+
+static bool SvcUmsFwd_ImGuiThemeVersion(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ImGuiThemeVersion", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ImGuiThemeVersion(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiThemeVersion);
+
+static bool SvcUmsFwd_ThemeBuildPreset(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ThemeBuildPreset", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ThemeBuildPreset(&NullElementSet, &NullElementSet, SvcUmsFwd_ThemeBuildPreset);
+
+static bool SvcUmsFwd_ThemeLookupColor(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("ThemeLookupColor", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_ThemeLookupColor(&NullElementSet, &NullElementSet, SvcUmsFwd_ThemeLookupColor);
+
+static bool SvcUmsFwd_UiRenderBegin(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("UiRenderBegin", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_UiRenderBegin(&NullElementSet, &NullElementSet, SvcUmsFwd_UiRenderBegin);
+
+static bool SvcUmsFwd_UiRenderEnd(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("UiRenderEnd", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_UiRenderEnd(&NullElementSet, &NullElementSet, SvcUmsFwd_UiRenderEnd);
+
+static bool SvcUmsFwd_UiRenderTree(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("UiRenderTree", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_UiRenderTree(&NullElementSet, &NullElementSet, SvcUmsFwd_UiRenderTree);
+
+static bool SvcUmsFwd_UiRenderCommandCount(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("UiRenderCommandCount", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_UiRenderCommandCount(&NullElementSet, &NullElementSet, SvcUmsFwd_UiRenderCommandCount);
+
+static bool SvcUmsFwd_UiRenderLastError(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("UiRenderLastError", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_UiRenderLastError(&NullElementSet, &NullElementSet, SvcUmsFwd_UiRenderLastError);
+
+static bool SvcUmsFwd_SubAgentRegister(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentRegister", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentRegister(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentRegister);
+
+static bool SvcUmsFwd_SubAgentUnregister(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentUnregister", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentUnregister(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentUnregister);
+
+static bool SvcUmsFwd_SubAgentStart(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentStart", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentStart(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentStart);
+
+static bool SvcUmsFwd_SubAgentStop(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentStop", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentStop(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentStop);
+
+static bool SvcUmsFwd_SubAgentPost(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentPost", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentPost(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentPost);
+
+static bool SvcUmsFwd_SubAgentTake(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentTake", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentTake(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentTake);
+
+static bool SvcUmsFwd_SubAgentHeartbeat(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentHeartbeat", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentHeartbeat(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentHeartbeat);
+
+static bool SvcUmsFwd_SubAgentList(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentList", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentList(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentList);
+
+static bool SvcUmsFwd_SubAgentBroadcast(Element& D, Element& R)
+{
+try { return SvcUMSCallPublic("SubAgentBroadcast", D, R); } catch (...) { return false; }
+}
+static Map SvcUmsFwdMap_SubAgentBroadcast(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentBroadcast);
+
+struct SvcUmsFwdEntry { const char* Name; Map* Ptr; };
+static SvcUmsFwdEntry SvcUmsFwdTable[] = {
+{ "ImGuiInit", &SvcUmsFwdMap_ImGuiInit },
+{ "ImGuiDestroy", &SvcUmsFwdMap_ImGuiDestroy },
+{ "ImGuiIsValid", &SvcUmsFwdMap_ImGuiIsValid },
+{ "ImGuiNewFrame", &SvcUmsFwdMap_ImGuiNewFrame },
+{ "ImGuiRender", &SvcUmsFwdMap_ImGuiRender },
+{ "ImGuiBegin", &SvcUmsFwdMap_ImGuiBegin },
+{ "ImGuiEnd", &SvcUmsFwdMap_ImGuiEnd },
+{ "ImGuiSetNextSize", &SvcUmsFwdMap_ImGuiSetNextSize },
+{ "ImGuiText", &SvcUmsFwdMap_ImGuiText },
+{ "ImGuiTextFmt", &SvcUmsFwdMap_ImGuiTextFmt },
+{ "ImGuiButton", &SvcUmsFwdMap_ImGuiButton },
+{ "ImGuiInputText", &SvcUmsFwdMap_ImGuiInputText },
+{ "ImGuiCheckbox", &SvcUmsFwdMap_ImGuiCheckbox },
+{ "ImGuiSliderInt", &SvcUmsFwdMap_ImGuiSliderInt },
+{ "ImGuiSliderFloat", &SvcUmsFwdMap_ImGuiSliderFloat },
+{ "ImGuiSeparator", &SvcUmsFwdMap_ImGuiSeparator },
+{ "ImGuiSameLine", &SvcUmsFwdMap_ImGuiSameLine },
+{ "ImGuiIndent", &SvcUmsFwdMap_ImGuiIndent },
+{ "ImGuiTree", &SvcUmsFwdMap_ImGuiTree },
+{ "ImGuiTreePop", &SvcUmsFwdMap_ImGuiTreePop },
+{ "ImGuiFrameStats", &SvcUmsFwdMap_ImGuiFrameStats },
+{ "ImGuiTable", &SvcUmsFwdMap_ImGuiTable },
+{ "ImGuiEndTable", &SvcUmsFwdMap_ImGuiEndTable },
+{ "ImGuiTableNextRow", &SvcUmsFwdMap_ImGuiTableNextRow },
+{ "ImGuiTableNextCol", &SvcUmsFwdMap_ImGuiTableNextCol },
+{ "ImGuiBeginTabBar", &SvcUmsFwdMap_ImGuiBeginTabBar },
+{ "ImGuiEndTabBar", &SvcUmsFwdMap_ImGuiEndTabBar },
+{ "ImGuiBeginTabItem", &SvcUmsFwdMap_ImGuiBeginTabItem },
+{ "ImGuiEndTabItem", &SvcUmsFwdMap_ImGuiEndTabItem },
+{ "ImGuiSplitter", &SvcUmsFwdMap_ImGuiSplitter },
+{ "ImGuiBeginChild", &SvcUmsFwdMap_ImGuiBeginChild },
+{ "ImGuiEndChild", &SvcUmsFwdMap_ImGuiEndChild },
+{ "ImGuiItemRect", &SvcUmsFwdMap_ImGuiItemRect },
+{ "ImGuiSetStyleColor", &SvcUmsFwdMap_ImGuiSetStyleColor },
+{ "ImGuiSetStyleVar", &SvcUmsFwdMap_ImGuiSetStyleVar },
+{ "ImGuiTextSized", &SvcUmsFwdMap_ImGuiTextSized },
+{ "ImGuiTextWrapped", &SvcUmsFwdMap_ImGuiTextWrapped },
+{ "ImGuiSelectable", &SvcUmsFwdMap_ImGuiSelectable },
+{ "ImGuiDummy", &SvcUmsFwdMap_ImGuiDummy },
+{ "ImGuiSeparatorText", &SvcUmsFwdMap_ImGuiSeparatorText },
+{ "ImGuiInputTextMultiline", &SvcUmsFwdMap_ImGuiInputTextMultiline },
+{ "ImGuiDrawLayer", &SvcUmsFwdMap_ImGuiDrawLayer },
+{ "ImGuiDrawLine", &SvcUmsFwdMap_ImGuiDrawLine },
+{ "ImGuiDrawCircle", &SvcUmsFwdMap_ImGuiDrawCircle },
+{ "ImGuiDrawText", &SvcUmsFwdMap_ImGuiDrawText },
+{ "ImGuiDrawTriangle", &SvcUmsFwdMap_ImGuiDrawTriangle },
+{ "ImGuiCanvasInput", &SvcUmsFwdMap_ImGuiCanvasInput },
+{ "ImGuiInjectMouse", &SvcUmsFwdMap_ImGuiInjectMouse },
+{ "ImGuiInjectChar", &SvcUmsFwdMap_ImGuiInjectChar },
+{ "ImGuiInjectClick", &SvcUmsFwdMap_ImGuiInjectClick },
+{ "ImGuiInjectRelease", &SvcUmsFwdMap_ImGuiInjectRelease },
+{ "ImGuiInjectWheel", &SvcUmsFwdMap_ImGuiInjectWheel },
+{ "ImGuiWidgetVersion", &SvcUmsFwdMap_ImGuiWidgetVersion },
+{ "WidgetEncodeCmd", &SvcUmsFwdMap_WidgetEncodeCmd },
+{ "WidgetDecodeCmd", &SvcUmsFwdMap_WidgetDecodeCmd },
+{ "ImGuiThemeVersion", &SvcUmsFwdMap_ImGuiThemeVersion },
+{ "ThemeBuildPreset", &SvcUmsFwdMap_ThemeBuildPreset },
+{ "ThemeLookupColor", &SvcUmsFwdMap_ThemeLookupColor },
+{ "UiRenderBegin", &SvcUmsFwdMap_UiRenderBegin },
+{ "UiRenderEnd", &SvcUmsFwdMap_UiRenderEnd },
+{ "UiRenderTree", &SvcUmsFwdMap_UiRenderTree },
+{ "UiRenderCommandCount", &SvcUmsFwdMap_UiRenderCommandCount },
+{ "UiRenderLastError", &SvcUmsFwdMap_UiRenderLastError },
+{ "SubAgentRegister", &SvcUmsFwdMap_SubAgentRegister },
+{ "SubAgentUnregister", &SvcUmsFwdMap_SubAgentUnregister },
+{ "SubAgentStart", &SvcUmsFwdMap_SubAgentStart },
+{ "SubAgentStop", &SvcUmsFwdMap_SubAgentStop },
+{ "SubAgentPost", &SvcUmsFwdMap_SubAgentPost },
+{ "SubAgentTake", &SvcUmsFwdMap_SubAgentTake },
+{ "SubAgentHeartbeat", &SvcUmsFwdMap_SubAgentHeartbeat },
+{ "SubAgentList", &SvcUmsFwdMap_SubAgentList },
+{ "SubAgentBroadcast", &SvcUmsFwdMap_SubAgentBroadcast },
+};
+
 	static bool InstallSvcPMapSet(Element& Engine)
 	{
 		SvcHeapChk("install-entry");
@@ -895,10 +1409,11 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	};
 		unsigned int Count = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
 		unsigned int Extra = sizeof(SvcPMapUmsExtras) / sizeof(SvcPMapUmsExtras[0]);
+		unsigned int Fwd = sizeof(SvcUmsFwdTable) / sizeof(SvcUmsFwdTable[0]);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-		GetUIntElement(UIntElement) = (Count + Extra) * 2;
+		GetUIntElement(UIntElement) = (Count + Extra + Fwd) * 2;
 		Element PMapSet;
 		SvcHeapChk("i1-prealloc");
 		UIntNewElementOrderFunction(UIntElement, PMapSet);
@@ -948,7 +1463,20 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			ReleaseElementFunction(EmptyElement, ExtraPair);
 			ReleaseElementFunction(EmptyElement, Sel);
 			ReleaseElementFunction(EmptyElement, NameS);
+		// ===== 转发 Map 登记（同模块，堆归属正确）=====
+		// 不能把 UMSO 里插件 Map* 直接塞进来——那会跨模块释放崩溃。
+			for (unsigned int fI = 0; fI < Fwd; fI++) {
+				Element FName;
+				NewStringFunction(EmptyElement, FName);
+				GetStringElement(FName) = SvcUmsFwdTable[fI].Name;
+				StringToStreamFunction(FName, GetEleOrder(PMapSet, Slot * 2));
+				ReleaseStringFunction(EmptyElement, FName);
+				GetEleOrder(PMapSet, Slot * 2 + 1).KeySpace = (char*)SvcUmsFwdTable[fI].Ptr;
+				GetEleOrder(PMapSet, Slot * 2 + 1).Size = sizeof(Map);
+				Slot++;
+			}
 		}
+
 
 		GetEleOrder(PMapSetMap, KRSPDZ_PMapSet_Select).KeySpace = (char*)&BootstrapScriptMapSelect;
 		GetEleOrder(PMapSetMap, KRSPDZ_PMapSet_Select).Size = sizeof(Map);
@@ -2400,9 +2928,9 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	bool SvcSandboxWaitYield()
 	{
 		unsigned int YieldDepth = QuestionFlowMapHoldDepth();
-		// �=B7=B1=E5=BA=A6=E5=BC=82=E5=B8=B8=EF=BC=88=E8=B4=9F=E8=AE=A1=E6=95=B0=E8=BD=AC=E6=97=A0=E7=AC=A6=E5=8F=B7=E5=B7=A8=E5=80=BC=EF=BC=89=E6=97=B6=E4=B8=8D=E5=81=9A=E9=87=8A=E6=94=BE=EF=BC=9A
-		// �=B8��=BA=BF=E6=AC=A1=E8=A7=A3=E9=94��=AE=A9 SRW �=B0��=BF=9C�=87=8f�=B8=8d�=88=B0 0�=BC=8c�=8F��=80=8c�=99=B7�=85=A5�=95=B0�=8D��=BA=BF�=AC=A1
-		// unlock/lock �=87=AA=E6=97=8B�=80=82=E9=99=8d�=BA=A7=E4=B8=BA=E7=BA=AF Sleep�=BC=8c�=BE=85=E7=9C=8B=E6=8A=A4/E6=8E=92=E6=B0=B4=E4=BF=AE=E5=A4=8D=E8=AE=A1=E6=95=B0=E3=80=82
+		// �=B7=B1=E5=BA=A6=E5=BC=82=E5=B8=B8=EF=BC=88=E8=B4=9F=E8=AE=A1=E6=95=B0=E8=BD=AC=E6=97=A0=E7=AC=A6=E5=8F=B7=E5=B7=A8=E5=80=BC=EF=BC=89=E6=97=B6=E4=B8=8D=E5=81=9A=E9=87=8A=E6=94=BE=EF=BC=9A
+		// �=B8��=BA=BF=E6=AC=A1=E8=A7=A3=E9=94��=AE=A9 SRW �=B0��=BF=9C�=87=8f�=B8=8d�=88=B0 0�=BC=8c�=8F��=80=8c�=99=B7�=85=A5�=95=B0�=8D��=BA=BF�=AC=A1
+		// unlock/lock �=87=AA=E6=97=8B�=80=82=E9=99=8d�=BA=A7=E4=B8=BA=E7=BA=AF Sleep�=BC=8c�=BE=85=E7=9C=8B=E6=8A=A4/E6=8E=92=E6=B0=B4=E4=BF=AE=E5=A4=8D=E8=AE=A1=E6=95=B0=E3=80=82
 		if (YieldDepth == 0 || YieldDepth > 256) { Sleep(10); return gSandboxWaitAbort; }
 		// 任何线程实际持 QFM 即全层让位：非派单线程持锁
 		// 内联执行等待型节点时纯 Sleep 不放锁，

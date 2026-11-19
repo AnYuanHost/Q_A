@@ -1,0 +1,32 @@
+{
+	UiLifecycleFrame
+	( GuiCtx )
+	FrameAlive
+	Pending
+}
+{
+	ImGuiNewFrame
+	EmptyElement
+	FrameOk
+	Tractable
+
+	UiRenderTree
+	GuiCtx
+	TreeDrawn
+	TraUntractable
+
+	ImGuiRender
+	EmptyElement
+	Rendered
+	TraUntractable
+
+	CopyElement
+	FrameOk
+	FrameAlive
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiLifecycleFrame )
+	SemRelFrame
+	TraUntractable
+}
