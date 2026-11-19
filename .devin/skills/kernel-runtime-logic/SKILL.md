@@ -2840,3 +2840,75 @@ n=16                                  ← 只扫到了库根目录
 | dist/W5.36 | 371ms / 42 条 | 468ms / 21 条 |
 
 两侧 `[WARM] src index ready n=286`，二进制 md5 一致。
+
+## 期五十五：给沙盒新增原语的完整链路（未打通，含定位结论）
+
+### 目标
+
+让页面脚本能显示真实数据：新增 `UiDataFetch`，把内核取数原语
+（`ServiceKBaseList` / `ServiceKBaseObjects`）的结果摊平成 DSV 文本，
+直接喂 `ImGuiText`。
+
+### 现状：原语未被解析（节点 done 但函数没执行）
+
+判据：把函数体改成直接写死一个字符串，脚本侧输出槽仍是初值
+`b'pending '`，而节点状态是 `done`。
+→ **节点空转后标 done**，说明 UMSO 按名解析失败，函数从未进入。
+
+**这种失败是静默的**：没有异常、没有日志、状态还是 done。
+唯一可靠的判据是「函数内 fprintf 指纹」或「写死输出」对比。
+
+### 链路上的三个关卡（已查明）
+
+**关卡 1：DLL 导出**
+
+UMSO 按名解析靠 DLL 导出符号：
+```cpp
+__declspec(dllexport) Q_A::Map ServiceKBaseList(
+    &Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceKBaseListFunction);
+```
+只写 `static Map Xxx(...)` 解析不到。新原语必须照这个写法导出。
+
+**关卡 2：Debug / Release 产出不同形态（关键）**
+
+```
+Service_Base.vcxproj:
+  Debug|x64    ConfigurationType = DynamicLibrary → x64/Debug/Service_Base.dll
+  Release|x64  ConfigurationType = Application    → x64/Release/Service_Base.exe
+```
+UMSO 的符号来源是 **Debug 的 DLL**，而 daemon 跑的是 Release 的 exe。
+**只编 Release 时，新增原语的导出永远不会进 DLL**，符号永远解析不到。
+所以改完原语必须 `-p:Configuration=Debug` 也编一遍并部署 DLL。
+
+**关卡 3：Service_KRS 的符号表 524293 只在首次生成**
+
+`ServiceKRSData.cpp` 里：
+```cpp
+if (Registered) { std::cout << "already registered; kernel side skipped.
+"; return true; }
+```
+表已存在就整体跳过，新名字永远进不去。
+必须改成**增量追加**：读旧表 → 比对 `Names[]` → 缺失的补到表尾 →
+`ObjectPutSlot` + `WriteObjectFile(KernelFolder + "65558.txt")`。
+
+注意追加代码要放在 `EntryNumber` / `Map_Type` 那个内层 `{}` 作用域**之内**，
+否则编译报未声明（`Names[]` 已提升为文件级 `SvcKrsSymbolNames[]`）。
+
+### 脚本侧 String 变量的形态（已实证）
+
+`.pi` 里 `X String Y` 的存储是**裸字节流**（`Solution_Language` 用
+`StringToStreamFunction` 收）。原语的 Range 要直接给裸流，
+**不能包成 `Order{Stream}`** —— 包一层读出来还是初值。
+
+### `.pi` 只有 5 种类型，没有 Float
+
+```
+String / UInt / SuperIndex / Bool / EmptyElement
+```
+`ImGuiDraw*` 用 `DomainDouble` 取 8 字节 double，从 `.pi` 变量供不了参。
+写 `Float` 行直接 `stage_pi` 编译失败。页面一律用纯文本表达。
+
+### 下一轮从这里继续
+
+按 1→2→3 顺序补齐三关，然后用「写死输出」判据验证函数确实被调用，
+最后才换成真实取数。
