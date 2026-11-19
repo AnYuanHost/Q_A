@@ -146,6 +146,14 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+22. **`SEES_SI_End` 是「槽位计数」而非 SI，且与 SI 偏移差一个量级**：
+    实测 ctx=60 的 `End`=18，而归档对象 offset=168（需槽位 169）。
+    只改 End 不写页槽、不扩页（PageSize=16，ExpandPage=2）绝无可能可见
+23. **空页槽不会被枚举**：`Service.cpp:1405` 的循环对
+    `!SuperIndexSetTest || KeySpace==nullptr || Size==0` 一律 `continue`。
+    所以必须「写页槽 + 扩页 + 推进 End」三件事一起做，缺一不可
+24. **重启 daemon 也不会补齐页槽**：实测重启后归档对象仍不可见，
+    说明挂载路径不扫目录重建页槽。不能指望「重启就好了」
 21. **`Login`（`WsISMLogin` / `LoginSuperIndexSubEES`）是「分配新 SI」，
     不接收已有 SI 作输入**。归档场景的 15 个 SI 已由 `NextObjectSI`
     的 `CursorSI++` 分配好，只差登记——此时补调 Login 会再分配新 SI、
@@ -269,6 +277,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第九步：决定性事实——`Login` 是「分配新 SI」，不适用于「让已有 SI 可见」**。读 `Workshop_Base/h.cpp/Workshop.cpp:216` 的 `WsISMLogin(ISM, CtxSI, EES, Ops, Range)` 签名确认：它**不接受 SI 作为输入**，而是从 ISM 的空闲屏位**分配一个新 SI** 并通过 `Range` 返回。这解释了此前两次失败的真正原因——方向错了：归档场景下 15 个 SI **已经由 `SolutionArchiveWriteObjectsFunction` 的 `NextObjectSI` 分配好**（`CursorSI++`），只是没登记进检索页；而 `Login` 会再分配新的，与已写盘的文件对不上。所以「补调 Login」这条路从一开始就不可能对（不只是传错视图的问题）。 | 调研结论修正，代码未改。三处已验证修复保持，库数据完好（ctx=60 为 18 对象 / maxSI=3866646） | **正确方向应改为「原地让 SubEES 页覆盖到该 SI 区间」**，两条可行线索：① 对照 Bootstrap 归档的 `RewriteRangeObject`（`BootstrapKRSArchive.cpp:178`）——它改的是 SIID(+3) 与第一存储页(+1) 的 EndSI，说明「让对象可见」在 Bootstrap 走的是**区间对象 EndSI 重写**，不是 SubEES 登录；② `CoreKRSExtendContextObjectEnd`（`Dictionaries_CMD.cpp:5753`）已在 `Op==5` 里被调用，但它只改语境对象的 CannedData 槽，SubEES 页的 `SEES_SI_Order` 页槽仍空。下次要先搞清 `kbase.objects` 枚举的**页槽内容**是怎么来的（`SvcFindSubEES` 拿到 SubEES 后按 `(midI % PageSize) * 3` 取槽），确认「空槽 + End 已扩」是否足以枚举，再决定是补页槽还是改 EndSI |
+
+
+| 2026-11-19 | 归档通道 | **第十步：三个决定性数据到手，修法唯一化**。① 读 `Service.cpp:1405` 的枚举循环确认：`for (midI < Total)` 逐槽检查，`if (!SuperIndexSetTest(ObjSI) || ObjSI.KeySpace == nullptr || ObjSI.Size == 0) continue;` —— **空页槽直接跳过**，所以「只扩 End、不写页槽」永远枚举不到。② `NewSuperIndexSubEESDefaultParameterFunction` 确认 `PageSize=16`、`ExpandPage=2`。③ **决定性差距**：`SEES_SI_End` 实际是 **18**（槽位计数），而归档对象 SI 3866792 相对库偏移 3866624 是 **offset=168**（需槽位 169）—— 相差一个数量级，仅改 End 而不写页槽、不扩页，绝无可能可见。另验证：**重启 daemon 后归档对象仍不可见**（ctx=60 仍 18 对象 / maxSI=3866646），说明挂载时也不会扫目录补齐页槽。 | 三个数据齐全，修法唯一：**写页槽 + 扩页 + 推进 End 三件事必须一起做**（`PutInformationSuperIndexSubEES` 只能写页槽第 0 格，但要求页已存在）。代码未改，库数据完好；已备份 ctx=62 测试库到临时目录（14 文件） | **下次实现（步骤已确定）**：在归档成功后，对 `[Arch, CursorAfter)` 内每个盘上存在的 SI：① `offset = SI - LI.Offset`；② `pageIdx = offset / 16`，若 `pageIdx >= 页数` 则用 `UIntNewElementOrderFunction` 扩页到 `pageIdx+1`（每页 16*3=48 槽，需 `UIntNewElementOrderFunction(48, 页)` 初始化）；③ 写 `页[(offset%16)*3] = SI超索引`（`PutInformationSuperIndexSubEES` 语义）；④ 更新 `SEES_SI_End = max(旧值, offset+1)`；⑤ 调 `WorkshopPersist` 落盘。**先在已备份的 ctx=62 上单个 SI 试**，验收 `kbase.objects{context:62}` 数量 +1 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
