@@ -171,6 +171,12 @@ def vars_of(pay):
             continue
         size = o.get('size')[1] if isinstance(o.get('size'), tuple) and o['size'][0] == 2 else 0
         data = o.get('data')[1] if isinstance(o.get('data'), tuple) and o['data'][0] == 3 else b''
+        # data 是 base64 文本（含尾 NUL），先剥 NUL 再解码
+        if isinstance(data, bytes):
+            try:
+                data = base64.b64decode(data.rstrip(b'\0'))
+            except Exception:
+                pass
         out[name] = (size, data)
     return out
 
@@ -237,7 +243,39 @@ def cmd_archive(name, context=DEFAULT_CTX, folder=IMGUI_FOLDER, offset=IMGUI_OFF
     return ok, si
 
 
-def flow(names, rounds=14, post_key=None):
+def restart_daemon(wait=9):
+    """重启沙盒 daemon（清内存 KRS 状态）。
+
+    为什么必须：归档时 ISID 末端扩展只对**新的**读取路径生效，
+    同一实例内已缓存的 ISID 区间不会再扫——表现就是连着归档第二份时
+    报 archive_unreachable（pairs=0，盘上文件其实已写好）。
+    """
+    import subprocess
+    root = os.path.join(ROOT, 'x64', 'Release')
+    ps = ('Get-Process Service_Base -ErrorAction SilentlyContinue | Stop-Process -Force; '
+          'Start-Sleep -Milliseconds 900; '
+          "Start-Process -FilePath '%s' -ArgumentList '--sandbox','--daemon' "
+          "-WorkingDirectory '%s' -WindowStyle Hidden; Start-Sleep -Seconds %d"
+          % (os.path.join(root, 'Service_Base.exe'), root, wait))
+    subprocess.run(['powershell', '-NoProfile', '-Command', ps], check=False)
+    ok, _, _ = call('service.ping', {}, timeout=30)
+    print('[restart] daemon ping ok=%s' % ok)
+    return ok
+
+
+def archive_retry(name, tries=3, **kw):
+    """归档 + 失败自动重启重试（archive_unreachable 是这个组合的老毛病）。"""
+    for i in range(tries):
+        ok, si = archive(name, **kw)
+        if ok and si:
+            return ok, si
+        if i + 1 < tries:
+            print('[archive] 失败，重启 daemon 重试 %d/%d' % (i + 1, tries))
+            restart_daemon()
+    return False, 0
+
+
+def flow(names, rounds=14, post_key=None, **kw):
     """完整流程：归档 → inspire.start → register → post → 泵步。
 
     顺序强制（踩过的坑）：register 必须在 inspire.start 之后，
@@ -245,7 +283,7 @@ def flow(names, rounds=14, post_key=None):
     """
     sis = {}
     for nm in names:
-        ok, si = archive(nm)
+        ok, si = archive_retry(nm, **kw)
         if not ok:
             raise SystemExit('归档失败: %s' % nm)
         sis[nm] = si
