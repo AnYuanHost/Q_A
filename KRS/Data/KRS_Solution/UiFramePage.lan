@@ -1,0 +1,67 @@
+{
+	UiFramePage
+	( Engine )
+	FramePgDone
+	Pending
+}
+{
+	ImGuiInit
+	( FpW FpH FpTitle FpFlag )
+	FpCtx
+	Tractable
+
+	ImGuiNewFrame
+	( FpCtx )
+	FpFrameOk
+	TraUntractable
+
+	ImGuiBegin
+	( FpCtx FpTitle )
+	FpVisible
+	TraUntractable
+
+	ImGuiText
+	( FpCtx FpLine1 )
+	FpT1
+	TraUntractable
+
+	ImGuiSeparator
+	( FpCtx )
+	FpSep
+	TraUntractable
+
+	ImGuiText
+	( FpCtx FpLine2 )
+	FpT2
+	TraUntractable
+
+	ImGuiEnd
+	( FpCtx )
+	FpEnd
+	TraUntractable
+
+	ImGuiRender
+	( FpCtx )
+	FpRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( FpCtx )
+	FpDestroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	FramePgDone
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine SelfKey FpDup FpMaxFrames )
+	FpRepost
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiFramePage )
+	FpSemRel
+	TraUntractable
+}

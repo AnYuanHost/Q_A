@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Tick2S String UiGateTick2Done Unlimited Common
+Tick2Done String UiGateTick2Done Unlimited Login
+Tick2Out String UiGateTick2Out Unlimited Login
+Tick2Self String UiGateTick2 Unlimited Common
+Tick2Dup UInt 7 Unlimited Common
+Tick2Max UInt 5 Unlimited Common
+Tick2Repost UInt 3 Unlimited Login
+SemKUiGateTick2 String UiGateTick2 Unlimited Common
+Tick2SemRel String Tick2SemRel Unlimited Login

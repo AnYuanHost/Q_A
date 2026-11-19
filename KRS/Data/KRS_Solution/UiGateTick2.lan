@@ -1,0 +1,22 @@
+{
+	UiGateTick2
+	( Engine )
+	Tick2Done
+	Pending
+}
+{
+	CopyElement
+	Tick2S
+	Tick2Out
+	Tractable
+
+	BootstrapPostInspireQuestion
+	( Engine Tick2Self Tick2Dup Tick2Max )
+	Tick2Repost
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiGateTick2 )
+	Tick2SemRel
+	TraUntractable
+}

@@ -1,0 +1,62 @@
+{
+	UiFrameOne
+	( Engine )
+	OneDone
+	Pending
+}
+{
+	ImGuiInit
+	( FoW FoH FoTitle FoFlag )
+	FoCtx
+	Tractable
+
+	ImGuiNewFrame
+	( FoCtx )
+	FoFrameOk
+	TraUntractable
+
+	ImGuiBegin
+	( FoCtx FoTitle )
+	FoVisible
+	TraUntractable
+
+	ImGuiText
+	( FoCtx FoLine1 )
+	FoT1
+	TraUntractable
+
+	ImGuiSeparator
+	( FoCtx )
+	FoSep
+	TraUntractable
+
+	ImGuiText
+	( FoCtx FoLine2 )
+	FoT2
+	TraUntractable
+
+	ImGuiEnd
+	( FoCtx )
+	FoEnd
+	TraUntractable
+
+	ImGuiRender
+	( FoCtx )
+	FoRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( FoCtx )
+	FoDestroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	OneDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiFrameOne )
+	FoSemRel
+	TraUntractable
+}
