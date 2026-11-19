@@ -6,13 +6,35 @@
 互相踩踏——这是引擎侧已知限制。
 
 用法：python tools/verify_ui_pages.py [--dist W5.xx]
+
+--dist 必须换掉**三件**东西才算真的验包（少一件就等于白测）：
+  1. 交换目录 —— svc.EX 在 import 期就定值，故必须在 import 之前设环境变量；
+  2. daemon 二进制与 cwd —— 用包内 x64/Release/Service_Base.exe，cwd 取包根，
+     否则归档会写进开发库（曾漏这一步：包内库一个槽都没动过，却报通过）；
+  3. 脚本源目录 —— 包内 KRS/Data/KRS_Solution。
 """
 import os
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ui_sandbox_drive as D
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+
+DIST = None
+if '--dist' in sys.argv:
+    DIST = sys.argv[sys.argv.index('--dist') + 1]
+BASE = os.path.join(REPO, 'dist', 'Q_A_Service_' + DIST) if DIST else REPO
+if not os.path.isdir(BASE):
+    raise SystemExit('包目录不存在: %s' % BASE)
+# 必须在 import svc（进而 import ui_sandbox_drive）之前设置：
+# svc.EX 是模块级常量，import 之后再改环境变量不生效。
+os.environ['SVC_EXCHANGE_DIR'] = os.path.join(BASE, 'KRS', 'Service_Exchange')
+
+sys.path.insert(0, HERE)
+import ui_sandbox_drive as D  # noqa: E402
+
+D.ROOT = BASE                                   # restart_daemon / lib_free_slots 用
+D.SRC = os.path.join(BASE, 'KRS', 'Data', 'KRS_Solution')
 
 CTX, FOLDER, OFFSET = 61, r'..\..\KRS\UiFrame_KRS', 0x3C0000
 PAGES = ['UiAppRun', 'UiPageDash', 'UiPageKbase', 'UiPageSols', 'UiPageWork', 'UiPageDashOne']
@@ -20,25 +42,26 @@ SLOTS = ['DashStatText', 'KbDataText', 'SolsDataText', 'WorkDataText']
 
 
 def cold_start():
-    root = os.path.join(D.ROOT, 'x64', 'Release')
+    root = os.path.join(BASE, 'x64', 'Release')
+    exe = os.path.join(root, 'Service_Base.exe')
+    if not os.path.exists(exe):
+        raise SystemExit('缺二进制: %s' % exe)
     subprocess.run(['powershell', '-NoProfile', '-Command',
                     "Get-Process Service_Base -ErrorAction SilentlyContinue | Stop-Process -Force; "
                     "Start-Sleep -Milliseconds 2500; $env:QA_MEMPROBE='0'; "
                     "Start-Process -FilePath '%s' -ArgumentList '--sandbox','--daemon' "
                     "-WorkingDirectory '%s' -WindowStyle Hidden; Start-Sleep -Seconds 13"
-                    % (os.path.join(root, 'Service_Base.exe'), root)], check=False)
+                    % (exe, root)], check=False)
     ok, _, _ = D.call('service.ping', {}, timeout=30)
-    print('[cold] ping ok=%s' % ok)
+    # 报出实际验的是哪一份，避免「跑的是开发版却以为验了包」
+    print('[cold] base=%s ping ok=%s' % (BASE, ok))
     return ok
 
 
 def main():
-    if '--dist' in sys.argv:
-        ver = sys.argv[sys.argv.index('--dist') + 1]
-        base = os.path.join(D.ROOT, 'dist', 'Q_A_Service_' + ver)
-        os.environ['SVC_EXCHANGE_DIR'] = os.path.join(base, 'KRS', 'Service_Exchange')
-        D.SRC = os.path.join(base, 'KRS', 'Data', 'KRS_Solution')
-
+    print('[verify] 目标 %s' % ('dist/' + DIST if DIST else '开发环境'))
+    if not os.path.exists(os.path.join(D.SRC, 'UiAppRun.lan')):
+        raise SystemExit('脚本源目录不对: %s' % D.SRC)
     cold_start()
     D.start()
     sis = {}
@@ -50,8 +73,7 @@ def main():
     for nm, si in sis.items():
         D.register(nm, si)
     D.post('UiAppRun')
-    # 泵到「连续 N 轮无变化」为止：6 条链时固定轮次不够
-    # （sandbox.step 单步 164ms，一条 27 节点的链要几十步）。
+
     last, stable, prev = None, 0, None
     all_done = lambda ch: (bool(ch) and len(ch) == len(PAGES)
                            and all(v and v.count('done') == len(v)
