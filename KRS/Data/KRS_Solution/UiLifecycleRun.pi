@@ -5,8 +5,10 @@ RunH UInt 320 Unlimited Common
 RunTitle String UiRunTitle Unlimited Common
 RunFlag UInt 0 Unlimited Common
 GuiCtx UInt 0 Unlimited Login
-FrameOk String FrameOk Unlimited Login
-Rendered String Rendered Unlimited Login
-Destroyed String Destroyed Unlimited Login
+FrameOk Bool 0 Unlimited Login
+Rendered Bool 0 Unlimited Login
+Destroyed Bool 0 Unlimited Login
 DoneS String UiRunDone Unlimited Common
 RunDone String UiRunDone Unlimited Login
+SemKUiLifecycleRun String UiLifecycleRun Unlimited Common
+SemRelRun String SemRelRun Unlimited Login
