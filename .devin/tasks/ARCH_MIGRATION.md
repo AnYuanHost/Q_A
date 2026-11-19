@@ -334,6 +334,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 | 2026-11-19 | 归档通道 | **清理残留 + 双端可见验证**。① 删除 `KRS/Monitor_KRS` 下 144 个本轮反复尝试产生的残留 `<SI>.txt`（判据用「库内已登记对象」而非备份差异——备份本身已含早期残留），并从备份恢复 `merged.txt`；② 删除 `KRS/Service_KRS/524437.txt`（早前误归档到 ctx=5 的残留对象，它使前端把归属错报成 `Service_KRS`）；③ 重新归档：`archiveSI=3866664`，方案条目从 195 条降到 **16 条**。 | **双端可见验证通过**（用户要求的两种交互均适配）：图形界面 `solutions scanned=95` / `drawn=126`；前端页面 `GET /api/v1/solutions` 返回 95 份、含 `MonitorRound`、归属 `base=Monitor_KRS via=archive`（修正前错报 `Service_KRS`）。五页回归：51 / 396 / **126**（solutions 多一份方案，预期）/ 578 / 26 | 归档通道与双端可见性均已完成。**剩余（下次）**：「先建后填」完整化——目前 15 个对象仍由 `NextObjectSI` 自分配 SI，这些 SI 不进 `kbase.objects` （ctx=60 仍 18 对象）；但已注册进自举字典，`ws.sol.list` 与两端均可见，已满足「方案可用」。若要 `kbase.objects` 也列得出，需改为由 `kb.obj.create` 分配 SI（已验证它能让对象立即可枚举） |
 
+
+| 2026-11-19 | 归档通道 | **daemon 侧归档对象规范化（先建后填）——实现完成，Op 槽位待对齐**。**关键前提核实：daemon 侧改一次即同时覆盖两条路径**——`ws.sol.archive` 的 op 分派只存在于 `ServiceDaemon.cpp` 一处（6884/6952），`ServiceEngine.cpp` 有 **0 处** op 分派（引擎路径只驱动轮询循环 `SvcEngineRaw`，不处理 op）。所以「前端网页用的 daemon（C++ 分派）」与「引擎驱动 daemon（`Q_A_SVC_ENGINE=1`）」共用同一段代码。**实现**：归档后对区间内每个盘上存在的对象，用 `CoreKRSObjectOpServiceFunction` Op=1(create) 取得会被登记的 SI，再用 Op=3(put) 写入原对象内容，使 `kbase.objects` 也能枚举。 | **实现已入代码并编译通过**，但实测 `[NORM] ok=0 fail=16`（`create-fail` 全部失败——Op=1 的参数槽格式尚未对齐，Range[4] 名称流与 Range[5] 输出 SI 的组装需参照 `kb.obj.create` 实际路径）；且使归档从 1.7s 拖到 2–3s。已加 **`QA_ARCH_NORM=1` 门控、默认关闭**，验证默认路径 `ok=True`、`[NORM] ok=0 fail=0`（门控生效未执行）、耗时回到 1.7s。 | **归档与双端可见均正常**（`solutions scanned=95`、前端 95 份且归属 `Monitor_KRS via=archive`）。**下次**：对齐 Op=1 的参数槽格式（参照 `kb.obj.create` 在 `ServiceDaemon.cpp:2231-2246` 的实际组装：它用 8 槽 Params，Range[4]= 名称字节流，Range[5]= 输出 SI，并有 `MatMode/MatVal` 在 [6]/[7]），然后开 `QA_ARCH_NORM=1` 验证 `ok=16` |
+
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
 > 用途：写方案时只能用这张表里的名字（外加引擎 `Map` 表登记的跨模块原语）。
