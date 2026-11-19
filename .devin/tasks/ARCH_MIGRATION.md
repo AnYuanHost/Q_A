@@ -336,6 +336,7 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **daemon 侧归档对象规范化（先建后填）——实现完成，Op 槽位待对齐**。**关键前提核实：daemon 侧改一次即同时覆盖两条路径**——`ws.sol.archive` 的 op 分派只存在于 `ServiceDaemon.cpp` 一处（6884/6952），`ServiceEngine.cpp` 有 **0 处** op 分派（引擎路径只驱动轮询循环 `SvcEngineRaw`，不处理 op）。所以「前端网页用的 daemon（C++ 分派）」与「引擎驱动 daemon（`Q_A_SVC_ENGINE=1`）」共用同一段代码。**实现**：归档后对区间内每个盘上存在的对象，用 `CoreKRSObjectOpServiceFunction` Op=1(create) 取得会被登记的 SI，再用 Op=3(put) 写入原对象内容，使 `kbase.objects` 也能枚举。 | **实现已入代码并编译通过**，但实测 `[NORM] ok=0 fail=16`（`create-fail` 全部失败——Op=1 的参数槽格式尚未对齐，Range[4] 名称流与 Range[5] 输出 SI 的组装需参照 `kb.obj.create` 实际路径）；且使归档从 1.7s 拖到 2–3s。已加 **`QA_ARCH_NORM=1` 门控、默认关闭**，验证默认路径 `ok=True`、`[NORM] ok=0 fail=0`（门控生效未执行）、耗时回到 1.7s。 | **归档与双端可见均正常**（`solutions scanned=95`、前端 95 份且归属 `Monitor_KRS via=archive`）。**下次**：对齐 Op=1 的参数槽格式（参照 `kb.obj.create` 在 `ServiceDaemon.cpp:2231-2246` 的实际组装：它用 8 槽 Params，Range[4]= 名称字节流，Range[5]= 输出 SI，并有 `MatMode/MatVal` 在 [6]/[7]），然后开 `QA_ARCH_NORM=1` 验证 `ok=16` |
+| 2026-11-19 | 归档通道 | **✅ 归档对象完整规范化跑通（CoreKRS Op=9 原地登记）**。开始为「先建后填」（Op=1 create 取新 SI + Op=3 put 写内容），实测全路不通，逐一定性否定：① **Op=1 create 全部失败的真因不是槽位顺序，而是空槽触 AV**——`Op == 1` 分支读 `Range[2]/[3]` 时**只判 `GetEleOrderSize(Range) > n`、不判 `KeySpace`**，空槽 `GetUIntElement` 到空指针 → AV 被 `SvcSehGuardCall` 吞掉 → 表现为 `create-fail`（补齐槽 2/3 后立即成功）；② **Op=3(put) 的 `Range[4]` 是「单个质性的质料」，不是整份序列化内容**，无法整对象复制；③ **换新 SI 会打断互引**（归档对象内部以原始 SI 字节互指）。**最终方案**：新增 **CoreKRS Op=9**（`kb.obj.adopt`）——读回盘上完整 `IntentionalityObject`，用 `CoreKRSContextPutElement` 登录**原 SI**（不分配新 SI、不复制内容），ISID 扩尾**只单调前进**（不回缩，否则会把后续已归档对象切出可枚举区间）。daemon 侧归档成功后按 `[Arch, cursorSI)` 遍历、对盘上真实存在的对象逐个 adopt。 | **实测全通**：`ws.sol.archive -> ok=True archiveSI=3866664`；**`[NORM] ctx=60 range=[3866664,3866687) ok=16 fail=0`**；**`kbase.objects 19 → 35（+16）`**；根对象 `3866664` 读出 `name=MonitorRound` + 2 条质性序偶（含 `si` 型互引 `v=3866682`，**互引未断**）；`ws.sol.list` 列出 1 份方案、无残留；重启后对象仍可枚举（持久化生效）；前端 190 份方案，`MonitorRound.lan/.pi` `base={baseName:Monitor_KRS, si:3866664, via:archive}`；GUI `kb=61 obj=5113 drawn=51`（与基线一致）。**开关已改为默认开启**（`QA_ARCH_NORM=0` 可退回） | **已完成**。归档对象现在同时满足：① 注册进自举构建字典（`ws.sol.list` 可见）；② 进入 `kbase.objects` 对象层索引（完整序列化）。两条 daemon 共用同一段 op 分派，改一次双端同步生效 |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
@@ -359,3 +360,21 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 **注**：`Bootstrap_Base` 导出表按源码写法未能自动提取（其 Map 通过 `SvcPMapTable` 等表登记），
 写 Bootstrap 类方案时以 `Service_Base/h.cpp/ServiceEngine.cpp` 的 `SvcPMapTable` 为准。
+
+35. **`CoreKRSObjectOpServiceFunction` 的 Op=1 分支读参数槽只判个数、不判 KeySpace**：
+    `Range[2]/[3]` 若留空，`GetUIntElement` 会取到空指针 → AV，而调用方
+    多数套了 SEH 壳，于是表现为「函数返回 false」而非崩溃。
+    排查时**不要只看返回值**，要按实现逐槽对齐（参照 `ServiceDaemon.cpp` 里
+    `kb.obj.*` 的 8 槽样板：槽 0=Op、1=EntryU、2=ObjU、3=QU、4=字节流、
+    5=输出 SI、6/7=MatMode/MatVal）。补齐槽 2/3 后 `kb.obj.create` 立即成功。
+
+36. **跨库归档对象的名字必须与磁盘脚本文件名一致**：前端 `/solutions` 把
+    `KRS/Data/KRS_Solution` 下的 `.lan/.pi` 按**文件名**与归档对象的 `name` 关联（`base.via=archive`）。
+    归档时若用了别名（实例：清理后重归档用 `MonitorRoundFinal`），前端就归因不上，
+    `base` 变 `null`——此时方案仍可见（目录扫描兜底），但归档归属信息丢失。
+
+37. **ISID 扩尾绝不能回缩**：归档对象依次落盘于 `Arch..cursorSI-1`，若在归档后对中间某个 SI
+    调扩尾函数（`CoreKRSIsidExtendEnd`）会把 ISID 末区间末端**回缩**到该值，
+    把后面已归档的对象切出可枚举区间。正确做法：先读当前末端 `Top`，
+    **仅当 `ObjU > Top` 才扩**（单调前进）。同理，`SEES_SI_End` 是**槽位计数**而非 SI值，
+    不能当作 SI 差值修改。
