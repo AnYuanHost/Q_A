@@ -2569,6 +2569,34 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		return nullptr;
 	}
 
+	// 按磁盘反查库目录：上面的 SandboxSegFolder 是硬编码段表，
+	// 新建库（如 Monitor_KRS 0x3B0000）不在表里，导致归档到新库的
+	// 方案无法被沙盐物化（MaterializeSandboxSLM 返回 false → register 失败）。
+	// 这里直接扫 KRS\*\<SI>.txt，拿到含该归档 SI 的库目录名。
+	static const char* SandboxSegFolderByFile(unsigned int ArchiveSI)
+	{
+		static char Buf[260];
+		WIN32_FIND_DATAA FD;
+		HANDLE H = FindFirstFileA("..\\..\\KRS\\*", &FD);
+		if (H == INVALID_HANDLE_VALUE) return nullptr;
+		std::string Want = std::to_string(ArchiveSI) + ".txt";
+		do {
+			if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) continue;
+			std::string N2(FD.cFileName);
+			if (N2 == "." || N2 == "..") continue;
+			std::string F = "..\\..\\KRS\\" + N2 + "\\" + Want;
+			FILE* Fp = nullptr;
+			if (fopen_s(&Fp, F.c_str(), "rb") == 0 && Fp != nullptr) {
+				fclose(Fp);
+				sprintf_s(Buf, sizeof(Buf), "%s", N2.c_str());
+				FindClose(H);
+				return Buf;
+			}
+		} while (FindNextFileA(H, &FD));
+		FindClose(H);
+		return nullptr;
+	}
+
 	bool ServiceSandboxRunFunction(Element& Domain, Element& Range)
 	{
 		std::cout << "[RUN] ServiceSandboxRunFunction entered" << std::endl;
@@ -2618,6 +2646,7 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		bool Loaded = false;
 		if (ArchiveSI != 0) {
 			const char* Folder = SandboxSegFolder(ArchiveSI & 0xFFFF0000);
+			if (Folder == nullptr) Folder = SandboxSegFolderByFile(ArchiveSI);
 			if (Folder != nullptr) {
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 				try {
@@ -3033,6 +3062,7 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		bool Loaded = false;
 		if (ArchiveSI != 0) {
 			const char* Folder = SandboxSegFolder(ArchiveSI & 0xFFFF0000);
+			if (Folder == nullptr) Folder = SandboxSegFolderByFile(ArchiveSI);
 			if (Folder != nullptr) {
 				try {
 					NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
