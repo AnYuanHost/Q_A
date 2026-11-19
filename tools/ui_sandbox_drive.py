@@ -45,7 +45,28 @@ def read_script(name):
     return open(lan, 'rb').read(), open(pi, 'rb').read()
 
 
-def archive(name, context=DEFAULT_CTX, folder=IMGUI_FOLDER, offset=IMGUI_OFF, extra=None):
+def lib_free_slots(folder=IMGUI_FOLDER, offset=IMGUI_OFF):
+    """库段内空闲槽（offset+40..offset+1023），升序。
+
+    反复归档会不断推高数据对象游标（`SvcWsMaxSI+1`），到段末之后
+    `ws.sol.archive` 自动选槽就失败（archive_si_unavailable），而段内
+    其实还有空槽。显式传 archiveSI 落到空槽即可。
+    """
+    import glob
+    from krs_lib_dedup import merged_sis
+    lib = os.path.normpath(os.path.join(ROOT, 'x64', 'Release', folder))
+    lo, hi = offset + 40, offset + 1023
+    have = set()
+    for f in glob.glob(os.path.join(lib, '[0-9]*.txt')):
+        b = os.path.basename(f)[:-4]
+        if b.isdigit():
+            have.add(int(b))
+    used = have | merged_sis(lib)
+    return [s for s in range(lo, hi + 1) if s not in used]
+
+
+def archive(name, context=DEFAULT_CTX, folder=IMGUI_FOLDER, offset=IMGUI_OFF,
+            arch_si=0, extra=None):
     # ws.sol.archive 内部 fopen_s 打开 lan/pi 路径 —— 传**路径**，不是内容流。
     lan = os.path.join(SRC, name + '.lan')
     pi = os.path.join(SRC, name + '.pi')
@@ -54,6 +75,8 @@ def archive(name, context=DEFAULT_CTX, folder=IMGUI_FOLDER, offset=IMGUI_OFF, ex
             raise SystemExit('缺文件: %s' % p)
     p = {'context': context, 'lan': lan, 'pi': pi, 'name': name,
          'kbFolder': folder, 'kbOffset': offset}
+    if arch_si:
+        p['archiveSI'] = arch_si
     if extra:
         p.update(extra)
     ok, pay, out = call('ws.sol.archive', p)
@@ -268,14 +291,24 @@ def restart_daemon(wait=9):
 
 
 def archive_retry(name, tries=3, **kw):
-    """归档 + 失败自动重启重试（archive_unreachable 是这个组合的老毛病）。"""
+    """归档 + 失败自动重启 / 改投段内空槽（archive_unreachable、
+    archive_si_unavailable 是这个组合的老毛病）。"""
     for i in range(tries):
         ok, si = archive(name, **kw)
         if ok and si:
             return ok, si
         if i + 1 < tries:
-            print('[archive] 失败，重启 daemon 重试 %d/%d' % (i + 1, tries))
-            restart_daemon()
+            kw = dict(kw)
+            free = lib_free_slots(kw.get('folder', IMGUI_FOLDER),
+                                  kw.get('offset', IMGUI_OFF))
+            if free:
+                kw['arch_si'] = free[0]
+                print('[archive] 失败，改投段内空槽 %d 重试 %d/%d'
+                      % (free[0], i + 1, tries))
+            else:
+                print('[archive] 失败且段内无空槽，重启 daemon 重试 %d/%d'
+                      % (i + 1, tries))
+                restart_daemon()
     return False, 0
 
 
