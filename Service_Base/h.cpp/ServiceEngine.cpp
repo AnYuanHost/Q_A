@@ -774,6 +774,154 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 // Service map table for the dedicated engine private map searcher.
 	// Includes every map the ServiceInspireLoop.lan nodes reference, plus the
 	// bootstrap maps used by the loop (post/catch/build).
+static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
+
+// ===== 脚本取数原语 UiDataFetch =====
+//
+// 目的：页面脚本要显示真实数据（库列表 / 库内对象），而内核取数原语
+// （ServiceKBaseList / ServiceKBaseObjects）的 Range 是「序偶数组」，
+// 脚本侧输出槽只有 UInt/Bool/String，接不住也不会遍历。
+//
+// 这层薄封装只做两件事：
+//   1. 组装 KB 域并按 op 选调内核原语；
+//   2. 把结果摊平成每行一条的文本（列之间一个制表符），直接喂 ImGuiText。
+//
+// 为什么是 DSV 而不是通用反射：脚本槽位类型只有三种，复杂结构必须序列化，
+// DSV 是最小且够用的形态，与前端 kernel-adapter 的 ToDsv 同口径。
+
+// 从对象包 Order{Order{Stream,val},...} 取 string 键
+static std::string SvcDataObjStr(const Element& Obj, const char* Key)
+{
+	if (Obj.KeySpace == nullptr) return "";
+	unsigned int N = GetEleOrderSize(Obj) / sizeof(Element);
+	for (unsigned int I = 0; I < N; I++) {
+		Element& KV = GetEleOrder(Obj, I);
+		if (KV.KeySpace == nullptr) continue;
+		if (GetEleOrderSize(KV) / sizeof(Element) < 2) continue;
+		Element& K = GetEleOrder(KV, 0);
+		if (K.KeySpace == nullptr || K.Size == 0) continue;
+		std::string KS(K.KeySpace, K.Size - (K.KeySpace[K.Size - 1] == '\0' ? 1 : 0));
+		if (KS != Key) continue;
+		Element& V = GetEleOrder(KV, 1);
+		if (V.KeySpace == nullptr || V.Size == 0) return "";
+		return std::string(V.KeySpace, V.Size - (V.KeySpace[V.Size - 1] == '\0' ? 1 : 0));
+	}
+	return "";
+}
+
+static unsigned int SvcDataObjUInt(const Element& Obj, const char* Key, unsigned int Def)
+{
+	if (Obj.KeySpace == nullptr) return Def;
+	unsigned int N = GetEleOrderSize(Obj) / sizeof(Element);
+	for (unsigned int I = 0; I < N; I++) {
+		Element& KV = GetEleOrder(Obj, I);
+		if (KV.KeySpace == nullptr) continue;
+		if (GetEleOrderSize(KV) / sizeof(Element) < 2) continue;
+		Element& K = GetEleOrder(KV, 0);
+		if (K.KeySpace == nullptr || K.Size == 0) continue;
+		std::string KS(K.KeySpace, K.Size - (K.KeySpace[K.Size - 1] == '\0' ? 1 : 0));
+		if (KS != Key) continue;
+		Element& V = GetEleOrder(KV, 1);
+		if (V.KeySpace != nullptr && V.Size == sizeof(unsigned int))
+			return GetUIntElement(V);
+		return Def;
+	}
+	return Def;
+}
+
+// Domain = { Env, OpSel, CtxU, Limit }  Range = Order{ 文本 }
+//   OpSel: 0=kbase.list   1=kbase.objects(需 CtxU)
+static bool UiDataFetchFunction(Element& Domain, Element& Range)
+{
+	unsigned int OpSel = 0, CtxU = 0, Limit = 64;
+	for (unsigned int I = 1; I <= 3 && I < GetEleOrderSize(Domain); I++) {
+		Element& A = GetEleOrder(Domain, I);
+		if (A.KeySpace == nullptr || A.Size != sizeof(unsigned int)) continue;
+		unsigned int V = GetUIntElement(A);
+		if (I == 1) OpSel = V;
+		else if (I == 2) CtxU = V;
+		else Limit = V;
+	}
+
+	// KB 域 {Manager, Dictionaries, CoreCtx, EES}：与宿主 MakeKbDomain 同构，
+	// 索引取自 Environment（EES=0 / CoreKRSSuperIndex=2 / CoreKRSDictionaries=6 /
+	// CoreKRSManager=7）。
+	Element KbDom, U;
+	NewUIntElementFunction(EmptyElement, U);
+	GetUIntElement(U) = 4;
+	UIntNewElementOrderFunction(U, KbDom);
+	ReleaseElementFunction(EmptyElement, U);
+	if (GetEleOrderSize(Domain) > 0 && !NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet)) {
+		Element& Env = GetEleOrder(Domain, 0);
+		GetEleOrder(KbDom, 0) |= GetEleOrder(Env, 7);	// CoreKRSManager
+		GetEleOrder(KbDom, 1) |= GetEleOrder(Env, 6);	// CoreKRSDictionaries
+		GetEleOrder(KbDom, 2) |= GetEleOrder(Env, 2);	// CoreKRSSuperIndex
+		GetEleOrder(KbDom, 3) |= GetEleOrder(Env, 0);	// EES
+	}
+
+	Element Out;
+	ZeroElementFunction(EmptyElement, Out);
+	bool Ok = false;
+	std::string Text;
+
+	if (OpSel == 0) {
+		try { Ok = ServiceKBaseListFunction(KbDom, Out); } catch (...) { Ok = false; }
+		if (Ok && Out.KeySpace != nullptr) {
+			Text = "id	name	objects\n";
+			unsigned int N = GetEleOrderSize(Out) / sizeof(Element);
+			for (unsigned int I = 0; I < N && I < Limit; I++) {
+				Element& It = GetEleOrder(Out, I);
+				if (It.KeySpace == nullptr) continue;
+				Text += std::to_string(SvcDataObjUInt(It, "id", 0));
+				Text += '\t';
+				Text += SvcDataObjStr(It, "name");
+				Text += '\t';
+				Text += std::to_string(SvcDataObjUInt(It, "objects", 0));
+				Text += '\n';
+			}
+		}
+	}
+	else if (OpSel == 1 && CtxU != 0) {
+		Element ObDom;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 2;
+		UIntNewElementOrderFunction(U, ObDom);
+		ReleaseElementFunction(EmptyElement, U);
+		{
+			Element C;
+			NewUIntElementFunction(EmptyElement, C);
+			GetUIntElement(C) = CtxU;
+			GetEleOrder(ObDom, 0) &= C;
+		}
+		GetEleOrder(ObDom, 1) |= GetEleOrder(KbDom, 3);
+		try { Ok = ServiceKBaseObjectsFunction(ObDom, Out); } catch (...) { Ok = false; }
+		ReleaseElementFunction(EmptyElement, GetEleOrder(ObDom, 0));
+		ReleaseElementFunction(EmptyElement, ObDom);
+		if (Ok && Out.KeySpace != nullptr) {
+			Text = "si	name\n";
+			unsigned int N = GetEleOrderSize(Out) / sizeof(Element);
+			for (unsigned int I = 0; I < N && I < Limit; I++) {
+				Element& It = GetEleOrder(Out, I);
+				if (It.KeySpace == nullptr) continue;
+				Text += std::to_string(SvcDataObjUInt(It, "si", 0));
+				Text += '\t';
+				Text += SvcDataObjStr(It, "name");
+				Text += '\n';
+			}
+		}
+	}
+	if (Text.empty()) Text = "no-data";
+	ZeroElementFunction(EmptyElement, Out);
+	ReleaseElementFunction(EmptyElement, KbDom);
+
+	// Range 直接给裸字节流：脚本的 String 变量存的就是裸流
+	// （Solution_Language 用 StringToStreamFunction 收），包成 Order 读不出。
+	DbgMakeBytesE(Text.c_str(), (unsigned int)Text.size() + 1, Range);
+	return Ok;
+}
+
+// 定义见上方前置声明处；此处确保函数指针已绑定
+static Map UiDataFetch(&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, UiDataFetchFunction);
 	static struct { const char* Name; Map* Ptr; } SvcPMapTable[] = {
 		{ "ServicePack", &ServicePack },
 		{ "ServiceEncode", &ServiceEncode },
@@ -789,6 +937,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		{ "ServiceNot", &ServiceNot },
 		{ "ServiceAnd", &ServiceAnd },
 		{ "ServiceKBaseList", &ServiceKBaseList },
+		{ "UiDataFetch", &UiDataFetch },
 		{ "ServiceKBaseObjects", &ServiceKBaseObjects },
 		{ "ServiceInspectContexts", &ServiceInspectContexts },
 		{ "ServiceInspectQFlow", &ServiceInspectQFlow },
@@ -6683,6 +6832,10 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		catch (...) {}
 		return N;
 	}
+
+static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
+
+
 
 	bool ServiceSandboxStepFunction(Element& Domain, Element& Range)
 	{
