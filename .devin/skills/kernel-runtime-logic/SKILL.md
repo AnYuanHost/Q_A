@@ -2715,3 +2715,98 @@ UiFramePage（MaxFrames=6，每帧真实跑 ImGui 全生命周期）
 - 门控是**每键**的，不是全局的。多个键各自计数，总链数上限仍是各键上限之和。
 - `Range` 返回 `UINT_MAX` 表示"被门控拦下"，与"去重命中返回既有地址"用不同
   取值区分——脚本若关心这两者必须分开判（`UINT_MAX` vs 有效地址）。
+
+## 期五十二：ws.sol.list 的 O(库数×槽数) 磁盘扫描，与脚本源编码混杂（2026-11-19）
+
+### 症状
+
+QaGui 点「知识库」「方案」页明显卡顿；daemon 侧 `ws.sol.list` 实测 5695ms
+（同机 `kbase.list` 只有 166ms，`inspect.contexts` 286ms）。
+
+### 定位手法
+
+不要猜缓存/渲染，直接逐 op 计时，把「慢」归到具体 op：
+
+```python
+for op,pa in [('service.ping',{}),('kbase.list',{}),
+              ('inspect.contexts',{}),
+              ('ws.sol.list',{'context':54,'kbFolder':r'..\..\KRS\ImGuiCore_KRS',
+                              'kbOffset':0x350000})]:
+    # 每个跑 3 次取中位数
+```
+
+一量就分出快慢：`ws.sol.list` 5695ms 是唯一异常项。
+
+### 根因（可算出来的 O(n)）
+
+`ws.sol.list` 遍历库区间 `offset+40 .. offset+1023`（984 个槽），
+每槽判断「有没有对应的 .lan/.pi 源文件」，而 `SrcExists` 依次探测：
+
+```
+本库 examples/ → 本库根 → 标准归档目录 → 66 个库目录 × 2
+```
+
+即每槽约 271 次 `GetFileAttributes`，全量约 **20 万次磁盘调用**。
+换成索引后同机实测 260ms，**降 21 倍**。
+
+### 修法：目录建索引
+
+`SvcWsSrcNamesCached()` —— 用 `FindFirstFile` 一次性扫
+`KRS/Data/KRS_Solution/` + 全部 `KRS/*/` 与其 `examples/`，
+把「文件名 + 扩展名」收进 `std::set<std::string>`，之后每槽只做两次哈希查询。
+
+注意要**同时收录 `.lan` 与 `.pi`**：只按基名匹配会漏掉 `a.lan.txt` 这类变体。
+
+### 编码问题：同一份数据两种编码
+
+脚本语言把 `.lan/.pi` 里的中文**按字节原样**写进 KRS，不做任何转换。
+实测同一文档字段读出两份不同编码：
+
+```
+name 字段（引擎读档路径，经 SvcGbkToUtf8）  = UTF-8  e8a7a3...
+pairs 里的 bytes 材质（脚本原样落盘）        = GBK    bde2be...
+```
+
+于是读回来**无法判断该按哪种编码解释**，一部分就显示成乱码。
+
+修法：新增 `SvcScriptToUtf8`，归档前对 LanData/PiData 各过一遍：
+
+* 纯 ASCII 直接返回（大多数脚本是这种，零开销）；
+* 严格校验 UTF-8：首字节 `0xC2..0xF4`，续字节 `0x80..0xBF`，且序列完整；
+* 合法则原样返回，**不合法才按 GBK 转**；
+* 转不了就原样返回——不让一个字破掉整串。
+
+判据要记牢：**UTF-8 首字节在 0xC2..0xF4，GBK 首字节在 0x81..0xFE**，
+所以「首字节落在 0xC2..0xF4 但整体解不通」一定是 GBK。
+
+### 控制台乱码与数据乱码要分开判
+
+QaGui 的乱码**不在数据层**：实测 `kbase.list` 返回的 name 是合法 UTF-8
+（`ç³»` = "系"，UTF-8 解通、GBK 解不通）。乱在宿主侧：
+
+* 编译用 `/utf-8`，`printf` 出去的是 UTF-8 字节；
+* Windows 控制台默认代码页 936(GBK)，把这些字节当 GBK 解释。
+
+修法：`main` 第一行 printf **之前** 设 `SetConsoleOutputCP(CP_UTF8)` +
+`SetConsoleCP(CP_UTF8)`。
+
+**验证陷阱**：Git Bash 通过管道读时不受控制台 CP 影响，看到的是原始 UTF-8
+字节，用它判断这个修复会得出错误结论。必须用 PowerShell 且
+`[Console]::OutputEncoding=UTF8` 才算数。
+
+### 顺带查出的既有缺陷（未修，已确认存在）
+
+`MemProbeOn()` 默认开启（`On = (E != nullptr && E[0]=='0') ? 0 : 1`），
+而 `inspect.contexts` 会泄漏内存探测表条目，表满后为
+`[MP] live table FULL n=8388608`，此后每次请求要扫 800 万槽 → **daemon 假死，
+连 ping 都超时**。临时规避：启动时设 `QA_MEMPROBE=0`。
+这件事早在本文件 ServiceTestMain.cpp 的注释里记录过，但默认值仍是开启。
+
+### 双端验证（W5.35）
+
+| | ctx54 | ctx36 | 连续 12 次 |
+|---|---|---|---|
+| 开发环境 | 265ms | 365ms | 稳定 360ms |
+| dist/W5.35 | 265ms | 365ms | — |
+
+两侧二进制 md5 一致，中文显示两侧都正常。
