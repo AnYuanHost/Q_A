@@ -729,7 +729,7 @@ namespace {
 		Loaded = true;
 		const std::vector<std::string>& Dirs = SvcWsKrsLibDirsCached();
 		std::vector<std::string> Scan;
-		Scan.push_back("..\..\KRS\Data\KRS_Solution\\");
+		Scan.push_back("..\\..\\KRS\\Data\\KRS_Solution\\");
 		for (const std::string& D : Dirs) {
 			Scan.push_back(D);
 			Scan.push_back(D + "examples\\");
@@ -3385,6 +3385,22 @@ int ServiceDaemonMain(bool Sandbox)
 		_set_se_translator([](unsigned int, EXCEPTION_POINTERS*) {
 			throw std::runtime_error("SEH in service op");
 		});
+		// 启动暖热：提前把 ws.sol.list 用的两个索引建好。
+		// 前台点「知识库」「方案」页时第一次调用不再付建索引的钱。
+		// 放后台线程：建索引是纯文件系统操作，不该阻挡首次请求；
+		// 两个函数内部业已有 static 一次性保证，多线程再次进入也只是读已建好的结果。
+		std::thread([] {
+			try {
+				SvcWsKrsLibDirsCached();
+				size_t N = SvcWsSrcNamesCached().size();
+				if (N > 0)
+					fprintf(stderr, "[WARM] src index ready n=%zu%c", N, 10);
+				else
+					fprintf(stderr, "[WARM] src index empty%c", 10);
+				fflush(stderr);
+			}
+			catch (...) {}
+		}).detach();
 		// 锁孤儿看护：死线程把 QFM/KRSWrite/SLM 任一递归锁带走时，
 		// 所有等待者永久阻塞而 daemon 假死。看护线程永不取
 		// 这些锁，500ms 巡视一次做 CAS 认领排空。
