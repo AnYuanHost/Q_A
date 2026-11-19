@@ -14,3 +14,4 @@
 # 当前环境：只允许投递计算器案例的启动解决方案。
 
 CalculatorStart
+UiMinTest

@@ -1839,8 +1839,8 @@ void ReleaseOrderDeep(Element& E)
 		bool ScopeOn = false;
 		if (GetEleOrderSize(Domain) > 1 && ElementOrderSetTest(GetEleOrder(Domain, 1), ElementOrderSet)) {
 			Element& SO = GetEleOrder(Domain, 1);
-			// Domain[1] ���ڼ�������ģʽ������ = �ռ����޸��ٶ���ʱ����ʾ�κνڵ㣩��
-			// ��ȱʡ���޸òۣ�ʱ����ȫͼ��inspect �Ⱦɵ�����Ϊ���䡣
+			// Domain[1] ���ڼ�������ģʽ������ = �ռ����޸��ٶ���ʱ����ʾ�κνڵ㣩��
+			// ��ȱʡ���޸òۣ�ʱ����ȫͼ��inspect �Ⱦɵ�����Ϊ���䡣
 			ScopeOn = true;
 			for (unsigned int si = 0; si < GetEleOrderSize(SO); si++) {
 				Element& SE = GetEleOrder(SO, si);
@@ -3320,6 +3320,16 @@ Element ChArr, NArr, EArr, CntArr;
 		return Dbg != 0;
 	}
 
+	// SLM 的异构内部结构深拷贝会 AV（已有 OPAV/RAP 实证）。
+	// DeepCopyElementFunction 碰到这种对象时抛的是 SEH 而不是 C++ 异常，
+	// 所以调用处的 catch(...) 接不住，直接把整个 step 打断。
+	// 这里用 SEH 壳把它包住，失败时由调用方回退到浅绑定。
+	__declspec(noinline) static bool SvcRouteDeepCopyGuarded(Element& Src, Element& Dst)
+	{
+		__try { DeepCopyElementFunction(Src, Dst); return true; }
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
 	bool ServiceRouteDomainFunction(Element& Domain, Element& Range)
 	{
 		Element& Routes = GetEleOrder(Domain, 1);
@@ -3404,10 +3414,10 @@ Element ChArr, NArr, EArr, CntArr;
 			// buffers - they are freed when the leaf checkout is relieved, so
 			// BKDom would hold dangling name/SLM pointers and the build node
 			// AVs on ElementEqual (BootstrapBuildKeyedSolution +compare).
-			try { DeepCopyElementFunction(GetEleOrder(E, 0), GetEleOrder(Range, W)); }
-			catch (...) { fprintf(stderr, "[RTD] dcopy-name-fail w=%u'+nl+b'", W); fflush(stderr); GetEleOrder(Range, W) |= GetEleOrder(E, 0); }
-			try { DeepCopyElementFunction(GetEleOrder(E, 1), GetEleOrder(Range, W + 1)); }
-			catch (...) { fprintf(stderr, "[RTD] dcopy-slm-fail w=%u'+nl+b'", W); fflush(stderr); GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1); }
+			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 0), GetEleOrder(Range, W)))
+				GetEleOrder(Range, W) |= GetEleOrder(E, 0);
+			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 1), GetEleOrder(Range, W + 1)))
+				GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1);
 			W += 2;
 		}
 		GetEleOrder(Range, W) |= GetEleOrder(Domain, 2);
