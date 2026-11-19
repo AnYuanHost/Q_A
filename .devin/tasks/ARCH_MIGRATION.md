@@ -146,6 +146,12 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+31. **`kb.obj.put` 不建立登记，只改槽内容**：对未登记的已写盘 SI 调 put，
+    返回 `ok=True done=1` 但对象仍不出现在 `kbase.objects`（实测 DELTA=0）。
+    所以「补写内容」救不回「未登记」的对象
+32. **SI 必须由 `kb.obj.create` 分配，不能自分配**：
+    `SolutionArchiveWriteObjectsFunction` 用 `NextObjectSI` 自行 `CursorSI++`
+    得到的 SI 永远不会进索引。归档必须改成「先 create 取 SI、再 put 填内容」
 28. **登记对象要用 `kb.obj.create`，不要手拼 SubEES**：实测
     `kb.obj.create {entry, text}` 返回 SI，`kbase.objects` 立即 +1
     （ctx=62: 13→14）。它内部走 `CoreKRSContextPutElement` +
@@ -312,6 +318,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第十三步：找到已验证可用的登记路径（本轮最大进展）**。在已备份的 ctx=62 上做了两个低风险实验，避开手拼 SubEES：① **`kb.obj.create {entry:66196, text:"ArchProbeTest"}`** → 返回 `si=3997760`，`kbase.objects{context:62}` 立刻从 **13 → 14**（DELTA=+1，maxSI 3997715→3997760）。说明 `kb.obj.create` 走 `CoreKRSContextPutElement` + `CoreKRSIsidExtendEnd` + `CoreKRSExtendContextObjectEnd`，**自动完成写页槽/推进 End/扩 ISID/落盘四件事**，对象创建后立即可枚举。② **`kb.obj.put {entry:66196, si:3997760, text:"ArchProbeTestV2"}`** → `done=1`，`kbase.objects{context:62}` 仍为 **14**（数量与 maxSI 都不变），说明对**已有 SI** 写入不破坏页结构（只改槽内容，不替换页数组）。 | 两个实验都成功且无副作用：证明「按规范原语逐对象操作」是安全的，而「手拼 SubEES 登录/扩页」是危险的。**修法由此确定**：归档不再依赖 `SolutionArchiveWriteObjectsFunction` 直写 15 个文件，改为对每个对象调 `kb.obj.create`（拿返回 SI）再 `kb.obj.put` 写内容——登记、扩页、落盘全部由规范路径负责。 | **下次实现（步骤已无歧义）**：① 保留 `SolutionArchiveWriteObjectsFunction` 生成 15 个对象的**内容**（12 个流 + 3 个图/Info/档案结构）；② 改为对每个对象：`kb.obj.create` 取 SI → `kb.obj.put` 写 pairs；③ 档案对象的 ShowStream 与 SolutionInformationManager 槽一并写入；④ 验收：`ws.sol.archive` 返回 ok，`ws.sol.list{context}` 能列出，且 `kbase.objects` 数量 +15。**注意**：ctx=62 现有 14 个对象（含实验创建的 ArchProbeTest），下次开始前需清理该实验对象或直接恢复备份 `krsbak_uir/` |
+
+
+| 2026-11-19 | 归档通道 | **第十四步：关键否定结果——`kb.obj.put` 不能补登记**。先备份 `KRS/Monitor_KRS`（163 文件 → 临时目录 `krsbak_mon`），再对「已写盘但未登记」的 SI 3866761 调 `kb.obj.put {entry:66194, si:3866761, text:"MonitorRoundProbe"}`：返回 `ok=True done=1`，但 `kbase.objects{context:60}` **仍是 18 对象、maxSI 3866646**，目标 SI **仍不在列表**（DELTA=0）。 | **结论明确**：`kb.obj.put` 只改槽内容，**不建立登记**。结合第十三步的正向结果（`kb.obj.create` 能 +1），可推出唯一可行修法：**SI 必须由 `kb.obj.create` 分配**，不能预先用 `NextObjectSI` 自行分配后再写文件——自分配的 SI 永远不会进索引。 | **修法（最终，无歧义）**：改造归档流程为「先建后填」——① 对 15 个对象逐个调 `kb.obj.create`（daemon 侧 op）取得各自 SI（自动登记/扩页/落盘）；② 再用 `kb.obj.put` 把 `SolutionArchiveWriteObjectsFunction` 算好的 pairs 内容写进对应 SI；③ 图/Info/档案三个结构对象的 SI 互相引用需在②之后回填（因为 SI 是①才拿到的）；④ 验收：`ws.sol.archive` ok、`ws.sol.list{context}` 可列、`kbase.objects` +15。**实现位置建议**：在 `Workshop_Base` 或 daemon 侧新增「归档编排」函数，而不是继续改 `SolutionArchiveWriteObjectsFunction`（它已是纯写入器，职责清晰）。**注意**：ctx=60 已被 put 写入 `MonitorRoundProbe` 到 3866761，如需干净状态可恢复备份 `krsbak_mon` |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
