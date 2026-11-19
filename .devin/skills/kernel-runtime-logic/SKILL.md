@@ -2810,3 +2810,33 @@ QaGui 的乱码**不在数据层**：实测 `kbase.list` 返回的 name 是合�
 | dist/W5.35 | 265ms | 365ms | — |
 
 两侧二进制 md5 一致，中文显示两侧都正常。
+
+### 期五十二·补：启动预热 + 一个差点漏掉的回归
+
+按「启动时即完成加载」的要求，在 `ServiceDaemonMain` 起 detached 线程提前
+建好两个索引（`SvcWsKrsLibDirsCached` / `SvcWsSrcNamesCached`）。
+两个函数内部都有 static 一次性保证，多线程再进入只读已建结果。
+
+**自己踩的坑**：索引扫描路径写成 `"..\..\KRS\Data\KRS_Solution\\"`，
+反斜杠在写文件时被吞成 `"..\..\KRS\Data\KRS_Solution\\"` 失效 →
+索引只收到库根目录的 16 个文件，`ws.sol.list` 条目从 42 掉到 **0**。
+
+为什么差点漏掉：预热日志照样打印 `[WARM] src index ready n=16`，
+**「ready」字样 + 非零数字看上去完全正常**。必须核对数量是否符合预期：
+
+```
+n=286 = 143 个 .lan + 143 个 .pi      ← 正确
+n=16                                  ← 只扫到了库根目录
+```
+
+判据：预热日志要连**条目数**一起核对，不能只看「ready」。
+`ws.sol.list` 的返回值也要数条数，不能只看 ok=True。
+
+### 双端验证（W5.36，QA_MEMPROBE=0）
+
+| | ctx54 | ctx36 |
+|---|---|---|
+| 开发环境 | 363ms / 42 条 | 566ms / 21 条 |
+| dist/W5.36 | 371ms / 42 条 | 468ms / 21 条 |
+
+两侧 `[WARM] src index ready n=286`，二进制 md5 一致。
