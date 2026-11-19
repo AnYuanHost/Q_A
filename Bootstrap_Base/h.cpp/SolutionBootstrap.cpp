@@ -6192,6 +6192,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	}
 
 	static void BsDbgScopeNotePost(Element& KeyEl, unsigned int Addr);
+
+	// 帧数上限门控计数表：键 → 已投递次数。文件级（可在
+	// inspire.start 时清空），否则同 daemon 内重跑同键方案会被上轮
+	// 计数立刻拦停。
+	static std::map<std::string, unsigned int> BsPostGateCount;
+	void BootstrapPostGateReset()
+	{
+		std::lock_guard<std::recursive_mutex> Lock(QuestionFlowMapMutex);
+		BsPostGateCount.clear();
+	}
 	bool BootstrapPostInspireQuestionFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> ChainLock(QuestionFlowMapMutex);
@@ -6220,6 +6230,48 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		bool AllowDup = GetEleOrderSize(Domain) > 2 &&
 			GetEleOrder(Domain, 2).Size == sizeof(unsigned int) &&
 			GetUIntElement(GetEleOrder(Domain, 2)) != 0;
+
+		// ===== 帧数上限门控（退出条件）=====
+		// Domain[3] = MaxFrames（UInt，0/缺省 = 不限）。按任务键计数，
+		// 第 MaxFrames 次投递成功后停止再投，链自然收敛。
+		//
+		// 为什么必须在引擎里做：.lan 没有算术，脚本无法自己累加帧号；
+		// 而「无条件抛链」会让自投递帧循环无限增长（实测 r0=3 → r9=6，
+		// 单键同键去重只能限流不能限次）。把次数记在引擎侧，
+		// 脚本只需写死一个上限即可表达「跑 N 帧就退出」。
+		unsigned int MaxFrames = GetEleOrderSize(Domain) > 3 &&
+			GetEleOrder(Domain, 3).Size == sizeof(unsigned int)
+			? GetUIntElement(GetEleOrder(Domain, 3)) : 0;
+		if (MaxFrames != 0) {
+			std::string GateKey;
+			{
+				Element& KN = GetEleOrder(Domain, 1);
+				if (KN.KeySpace != nullptr && KN.Size > 0) {
+					GateKey.assign(KN.KeySpace, KN.Size);
+					while (!GateKey.empty() && GateKey.back() == '\0') GateKey.pop_back();
+				}
+			}
+			unsigned int& N = BsPostGateCount[GateKey];
+			if (N >= MaxFrames) {
+				// 无条件指纹：这是「跑满 N 帧后主动停投」的唯一证据，
+				// 不放在 QA_DIAG 下——排障时常需要确认链是"被门控停住"
+				// 而不是"卡死/漏投"。
+				fprintf(stderr, "[PQG] gate-stop key=%s n=%u max=%u\n",
+					GateKey.c_str(), N, MaxFrames);
+				fflush(stderr);
+				if (NullElementSetTest(Range, NullElementSet)) {
+					NewUIntElementFunction(EmptyElement, Range);
+				}
+				GetUIntElement(Range) = UINT_MAX;
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				ReleaseElementFunction(EmptyElement, ParaPair);
+				ReleaseElementFunction(EmptyElement, ParaOrder);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return true;
+			}
+			N++;
+		}
 		if (!AllowDup) {
 			std::lock_guard<std::recursive_mutex> DupLock(QuestionFlowMapMutex);
 			Element AddrScan;

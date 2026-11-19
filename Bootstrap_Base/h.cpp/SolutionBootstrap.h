@@ -576,6 +576,9 @@ extern Map BootstrapSemRelease;
 	void BootstrapInspireSemGateSet(bool On);
 	bool BootstrapInspireSemGateOn();
 	void BootstrapInspireSemResetAll();
+	// 帧数上限门控计数清零（每次 inspire.start 调用，避免跨轮计数残留
+	// 导致同键方案被上轮计数立刻拦停）。
+	void BootstrapPostGateReset();
 	// 看门狗聚合救援：BsSem/DbgScope/HealBuilt/PosterSLM/PostSLMPrepare 五锁
 	// 的孤儿（持锁线程死）与计数中毒（SEH 跳展开）复位——防分发器冻结。
 	void BootstrapWatchdogRescue();

@@ -7586,6 +7586,8 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			BootstrapWaitYieldHookSet(&SvcSandboxWaitYield);
 			extern void BootstrapResetHealDone();
 			BootstrapResetHealDone();
+			extern void BootstrapPostGateReset();
+			BootstrapPostGateReset();
 		}
 		SvcHeapChk("start-entry");
 		TeardownSandboxStepEngine();
@@ -7953,9 +7955,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		while (std::getline(F, Line)) {
 			size_t H = Line.find('#');
 			if (H != std::string::npos) Line.erase(H);
-			size_t B = Line.find_first_not_of(" 	");
+			size_t B = Line.find_first_not_of(" \t\r");
 			if (B == std::string::npos) continue;
-			size_t E2 = Line.find_last_not_of(" 	");
+			size_t E2 = Line.find_last_not_of(" \t\r");
 			Cached.insert(Line.substr(B, E2 - B + 1));
 		}
 		SvcDiagF("[ALW] allow-list loaded: %u key(s) from %s", (unsigned)Cached.size(), Path.c_str());
