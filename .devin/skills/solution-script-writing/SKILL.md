@@ -482,3 +482,106 @@ ImGuiAppDashboard  （应用）
 跨模块失败（台账铁律 8）。**不要把别个 DLL 的 Map 挂进引擎表**。
 正确方向是宿主侧桥接（像 `SvcUiUmsBridge` 那样经函数指针转发
 `SvcUMSCall`），而不是把 Map 指针交给引擎。已 revert（3a0bc87）。
+
+---
+
+# 期四十七（重要纠错）：启发占位符的正确写法与判据
+
+## 症状
+
+我上一期（期四十六）用 `CalcPostKeyedTask` 投递任务键来表达父子方案关系，
+前端靠 `.pi` 绑定解出连线，**看起来完全正确**（27 条边、check 全绿），
+但后端启发引擎根本不会把这些父子关系当作替换关系——因为那不是替换机制。
+
+用户指正：**启发连接的匹配必须是「一个方案替换后问答流图（图2）中的启发性节点」
+与「另一个方案替换前问答流图（图1）」的匹配**，只有这样后端轮询时才能被
+自举构建捕获、替换成子任务链。
+
+## 正确写法
+
+父方案图2 里的启发节点 = **子方案图1 的逐字复制，仅状态不同**：
+
+```
+子方案图1：  ChildName  ( P1 P2 )  ChildOut  Pending
+父方案图2：  ChildName  ( P1 P2 )  ChildOut  Untractable
+```
+
+三段必须**逐字相同**：方案名 / 参数名列 / 输出槽名。参数名写错一个字就匹配
+不上，且**不报错**。
+
+## 状态是判据（沙盒实证，最容易搞错的地方）
+
+| 状态 | 引擎处理 | 结果 |
+|---|---|---|
+| `Untractable` | 部署即 `QN_Untractable\|QN_Inspire`；前驱全部落定后晋升 `Pending\|0x100` | **`inspire=1`，被捕获-构建-替换** |
+| `TraUntractable` | 普通待前驱节点 | **`inspire=0`，永远不捕获** |
+| `Pending` | 入口节点 | 只用于图1 首行 |
+| `Tractable` | 可执行 | 叶子/工作节点 |
+
+我两次踩错都是这个：先用 `CalcPostKeyedTask`（根本不是占位符），
+再用 `TraUntractable`（状态对但不是占位状态）。
+
+## 图1 必须以方案名开头
+
+另一个隐藏坑：既有 ImGui 叶子脚本的图1 写的是
+`MapSearcher / ImGuiEngine / WinHandle / Pending`——**没有方案名**。
+这样父方案的占位节点根本找不到它。必须改成：
+
+```
+{
+	CounterWindow                      ← 方案名
+	( Engine )                         ← 参数名
+	CounterDone                        ← 输出槽
+	Pending
+}
+```
+
+## 验证配方（必须跑沙箱，不能只看前端）
+
+前端能画出连线**不代表机制正确**——我上一版前端 27 条边全绿
+但后端根本不捕获。必须用沙箱看 `sandbox.step` 的 `inspire` 字段：
+
+```
+Service_Base.exe --sandbox --daemon
+python tools/svc.py sandbox.inspire.start '{}'
+python tools/svc.py sandbox.task.register '{"name":"<Top>","stem":"<Top>"}'
+python tools/svc.py sandbox.task.post '{"name":"<Top>","count":1}'
+python tools/svc.py sandbox.step '{}'   # 看 chains[].nodes[].inspire
+```
+
+期望：占位节点 `inspire=1`，前驱落定后状态从 `untractable`
+→ `done`（已被捕获-构建-替换），`links` 出现 `from=父节点 to=子链头`。
+
+实测（期四十七）：`ImGuiAppDashboard` 的 `ImGuiShellFrame` 占位 →
+`inspire=1` / `done` / links 4 条。
+
+## 前端边判定同步改
+
+`前端网页/app/server/kernel-adapter.js` 的 `_buildSolutionGraphs`：
+
+```js
+// 错误（已删）：POST_OP + .pi 绑定展开任务键
+// 正确：图2 中 label == 另一个方案 stem 的节点 → 连边
+if (n.label && n.label !== it.stem && stems.has(n.label)) {
+  it.placeholders.push({ label: n.label, sig: sig(n) });
+}
+// 建边时校验三段签名一致： ph.sig === 子方案.parentSigs[0]
+```
+
+## 清理归档残留（`kb.obj.remove` 不够）
+
+`kb.obj.remove` 只清活动语境，**不删磁盘文件、也不清 merged.txt 字典槽**。
+`ws.sol.list` 扫的是文件 + 字典槽，所以会继续列出。完整清理三步：
+
+```bash
+# 1) 删散文件
+python -c "按 SI 范围 rm KRS/<lib>/<SI>.txt"
+# 2) 删 merged 字典记录（官方工具）
+python tools/krs_merged_edit.py list KRS/<lib>
+python tools/krs_merged_edit.py drop KRS/<lib> <si>,<si>,...
+# 3) 重启验证
+python tools/svc.py ws.sol.list '{"context":<ctx>}'
+```
+
+**注意**：drop 必须精确给 SI，给大范围会连库自身记录一起删。
+实测：误用 `range(3866664,3866936)` 把 211 条删到 18 条（只剩库自身）。
