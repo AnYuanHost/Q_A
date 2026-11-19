@@ -925,3 +925,53 @@ exe 的 md5 两侧一致。**只看开发侧通过就交付属违规**——打�
 
 链已解析、`UiFrameFromSpec` 建树成功，但链节点没有全部渲进界面
 （`drawn` 只从 5 增到 6）。快照写回与界面读取之间还有一环没对齐。
+
+
+### 期五十一·补：委托模式跑通的最后一环（尾 NUL！）
+
+上一轮卡在「链日志有值，但 BuildDsl 只看到空链」。根因还是尾 NUL，
+只是这次藏在**链键比较**里：
+
+```cpp
+if (const std::string* K = Field(C, "key")) Cs.Key = *K;   // 含尾 NUL
+...
+if (C.Key == Key_) Keep.push_back(C);                      // 恒不成立
+```
+
+`printf("[%s]", C.Key.c_str())` 打到 NUL 就停，所以日志里
+`chainkey=[UiFramePage] want=[UiFramePage]` 看起来完全一致，
+**这个坑靠看日志发现不了**。必须按长度比或先剥 NUL。
+
+修法：统一 `KeyStr(std::string)` 剥尾 NUL，`ParseStep` 取
+key/state/label 三个字段时都过一遍，链键比较用 `SameKey`。
+
+修好后 drawn 立刻从 5→6 变成逐级增长：
+
+```
+3 → 14 → 26 → 37 → 48 → 59 → 70 → 81（稳定）
+```
+
+81 = 3（标题/状态/分隔）+ 7 条链 × 11 节点 + 1，与帧循环收敛的 7 条链吻合。
+**这条「drawn 应该等于多少」的算式是判断画没画全的最快办法。**
+
+### 排查这类问题的顺序（已验证有效）
+
+1. 先确认投递成功（`[DELEG] post ok`）——失败时 `elapsed=0ms` 是参数为空，
+   不是 daemon 慢。
+2. 再确认 `qflow` 拿到了（`FieldNode` 返回非 nil）。
+3. 再确认链被解析（`chains=N`）。
+4. 再确认链**没被过滤掉**（这里是本轮的真凶）。
+5. 最后才怀疑 DSL 解析。
+
+前四步任一失败，表现都是「界面停在等待方案展开」，非常容易误判成
+「UI 层不支持」。**逐层打印，不要跳步**。
+
+### 双端验证已固化为一条命令
+
+```bash
+python tools/verify_delegate.py dev
+python tools/verify_delegate.py dist W5.34
+```
+
+判据：投递成功 + drawn 有增长 + 末段稳定 + daemon 有 gate-stop。
+两侧实测完全一致（first=3 / peak=81 / tail=[81×5]）。
