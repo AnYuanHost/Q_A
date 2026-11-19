@@ -52,3 +52,8 @@ DoneS String UiPageKbaseDone Unlimited Common
 KbasePgDone String UiPageKbaseDone Unlimited Login
 SemKUiPageKbase String UiPageKbase Unlimited Common
 KbSemRel String KbSemRel Unlimited Login
+KbEnvRef SuperIndex 0 Unlimited Common
+KbOpSel UInt 0 Unlimited Common
+KbCtxSel UInt 61 Unlimited Common
+KbLimit UInt 12 Unlimited Common
+KbDataText String loading Unlimited Login

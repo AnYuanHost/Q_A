@@ -780,6 +780,8 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 // 为什么不能用脚本传进来的 Engine：那是引擎对象，不含 Environment 的子项，
 // 取不到 → 原语抛异常 → 节点无限重试（状态停在 tractable）。
 Element* SvcUiDataEnvP = nullptr;
+// daemon 用 MakeKbDomain 建好的 {Manager,Dictionaries,CoreCtx,EES}，直接复用
+Element* SvcUiDataKbDomainP = nullptr;
 
 // ===== 脚本取数原语 UiDataFetch =====
 //
@@ -794,48 +796,72 @@ Element* SvcUiDataEnvP = nullptr;
 // 为什么是 DSV 而不是通用反射：脚本槽位类型只有三种，复杂结构必须序列化，
 // DSV 是最小且够用的形态，与前端 kernel-adapter 的 ToDsv 同口径。
 
-// 从对象包 Order{Order{Stream,val},...} 取 string 键
-static std::string SvcDataObjStr(const Element& Obj, const char* Key)
+// 从「序偶表包」取字段。包的结构是 TLV：
+//   整体 = Order{ 字段包 xN }，每个字段包 = Order{ type, content }
+//   type=3 时 content 是裸流（字符串），type=2 时是 UInt
+// **不能直接拿字段包的 [0] 当键名**——它是类型码。
+static unsigned int SvcTlvType(const Element& Pkg)
 {
-	if (Obj.KeySpace == nullptr) return "";
-	unsigned int N = GetEleOrderSize(Obj) / sizeof(Element);
-	for (unsigned int I = 0; I < N; I++) {
-		Element& KV = GetEleOrder(Obj, I);
-		if (KV.KeySpace == nullptr) continue;
-		if (GetEleOrderSize(KV) / sizeof(Element) < 2) continue;
-		Element& K = GetEleOrder(KV, 0);
-		if (K.KeySpace == nullptr || K.Size == 0) continue;
-		std::string KS(K.KeySpace, K.Size - (K.KeySpace[K.Size - 1] == '\0' ? 1 : 0));
-		if (KS != Key) continue;
-		Element& V = GetEleOrder(KV, 1);
-		if (V.KeySpace == nullptr || V.Size == 0) return "";
-		return std::string(V.KeySpace, V.Size - (V.KeySpace[V.Size - 1] == '\0' ? 1 : 0));
-	}
-	return "";
+	if (Pkg.KeySpace == nullptr || Pkg.Size != 2 * sizeof(Element)) return UINT_MAX;
+	const Element& T = GetEleOrder(Pkg, 0);
+	if (T.KeySpace == nullptr || T.Size != 4) return UINT_MAX;
+	return GetUIntElement(const_cast<Element&>(T));
 }
 
-static unsigned int SvcDataObjUInt(const Element& Obj, const char* Key, unsigned int Def)
+static const Element* SvcTlvContent(const Element& Pkg)
 {
-	if (Obj.KeySpace == nullptr) return Def;
-	unsigned int N = GetEleOrderSize(Obj) / sizeof(Element);
-	for (unsigned int I = 0; I < N; I++) {
-		Element& KV = GetEleOrder(Obj, I);
-		if (KV.KeySpace == nullptr) continue;
-		if (GetEleOrderSize(KV) / sizeof(Element) < 2) continue;
-		Element& K = GetEleOrder(KV, 0);
-		if (K.KeySpace == nullptr || K.Size == 0) continue;
-		std::string KS(K.KeySpace, K.Size - (K.KeySpace[K.Size - 1] == '\0' ? 1 : 0));
-		if (KS != Key) continue;
-		Element& V = GetEleOrder(KV, 1);
-		if (V.KeySpace != nullptr && V.Size == sizeof(unsigned int))
-			return GetUIntElement(V);
-		return Def;
-	}
-	return Def;
+	if (Pkg.KeySpace == nullptr || Pkg.Size != 2 * sizeof(Element)) return nullptr;
+	return &GetEleOrder(const_cast<Element&>(Pkg), 1);
 }
 
-// Domain = { Env, OpSel, CtxU, Limit }  Range = Order{ 文本 }
-//   OpSel: 0=kbase.list   1=kbase.objects(需 CtxU)
+// 序偶表：Order{ Order{keyTlv, valTlv} xN }
+static const Element* SvcPairFind(const Element& Table, const char* Key)
+{
+	if (Table.KeySpace == nullptr) return nullptr;
+	unsigned int N = GetEleOrderSize(const_cast<Element&>(Table));
+	for (unsigned int I = 0; I < N; I++) {
+		Element& KVraw = GetEleOrder(const_cast<Element&>(Table), I);
+		if (KVraw.KeySpace == nullptr) continue;
+		// SvcPackPair 把序偶整体再包一层 TLV{4, Order}，必须先解开
+		const Element* KVu = &KVraw;
+		if (SvcTlvType(KVraw) == 4) {
+			const Element* Kc = SvcTlvContent(KVraw);
+			if (Kc == nullptr) continue;
+			KVu = Kc;
+		}
+		Element& KV = *const_cast<Element*>(KVu);
+		if (GetEleOrderSize(KV) < 2) continue;
+		Element& KP = GetEleOrder(KV, 0);
+		if (SvcTlvType(KP) != 3) continue;
+		const Element* KC = SvcTlvContent(KP);
+		if (KC == nullptr || KC->KeySpace == nullptr || KC->Size == 0) continue;
+		std::string KS(KC->KeySpace,
+			KC->Size - (KC->KeySpace[KC->Size - 1] == '\0' ? 1 : 0));
+		if (KS != Key) continue;
+		return &GetEleOrder(KV, 1);
+	}
+	return nullptr;
+}
+
+static std::string SvcObjStrOf(const Element& Obj, const char* Key)
+{
+	const Element* V = SvcPairFind(Obj, Key);
+	if (V == nullptr) return "";
+	const Element* C = SvcTlvContent(*V);
+	if (C == nullptr || C->KeySpace == nullptr || C->Size == 0) return "";
+	return std::string(C->KeySpace, C->Size - (C->KeySpace[C->Size - 1] == '\0' ? 1 : 0));
+}
+
+static unsigned int SvcObjUIntOf(const Element& Obj, const char* Key, unsigned int Def)
+{
+	const Element* V = SvcPairFind(Obj, Key);
+	if (V == nullptr) return Def;
+	if (SvcTlvType(*V) != 2) return Def;
+	const Element* C = SvcTlvContent(*V);
+	if (C == nullptr || C->KeySpace == nullptr || C->Size != 4) return Def;
+	return GetUIntElement(const_cast<Element&>(*C));
+}
+
 static bool UiDataFetchFunction(Element& Domain, Element& Range)
 {
 	unsigned int OpSel = 0, CtxU = 0, Limit = 64;
@@ -852,6 +878,12 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	// 索引取自 Environment（EES=0 / CoreKRSSuperIndex=2 / CoreKRSDictionaries=6 /
 	// CoreKRSManager=7）。
 	Element KbDom, U;
+	ZeroElementFunction(EmptyElement, KbDom);
+	if (SvcUiDataKbDomainP != nullptr) {
+		// 视图即可：内核原语只读不释放
+		KbDom |= *SvcUiDataKbDomainP;
+	}
+	else {
 	NewUIntElementFunction(EmptyElement, U);
 	GetUIntElement(U) = 4;
 	UIntNewElementOrderFunction(U, KbDom);
@@ -870,6 +902,7 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 		GetEleOrder(KbDom, 2) |= GetEleOrder(Env, 2);	// CoreKRSSuperIndex
 		GetEleOrder(KbDom, 3) |= GetEleOrder(Env, 0);	// EES
 	}
+	}	// else（自己组装）
 
 	Element Out;
 	ZeroElementFunction(EmptyElement, Out);
@@ -877,18 +910,36 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	std::string Text;
 
 	if (OpSel == 0) {
-		try { Ok = ServiceKBaseListFunction(KbDom, Out); } catch (...) { Ok = false; }
+		try {
+			Element& Dom2 = (SvcUiDataKbDomainP != nullptr) ? *SvcUiDataKbDomainP : KbDom;
+			Ok = ServiceKBaseListFunction(Dom2, Out);
+		} catch (...) { Ok = false; }
 		if (Ok && Out.KeySpace != nullptr) {
-			Text = "id	name	objects\n";
-			unsigned int N = GetEleOrderSize(Out) / sizeof(Element);
+			Text = "id\tname\tobjects\n";
+			// SvcArrPkg 把数组包成 TLV{4, Order}，所以**先解一层**才是条目序列。
+			const Element* Top = &Out;
+			if (SvcTlvType(Out) == 4) {
+				const Element* C0 = SvcTlvContent(Out);
+				if (C0 != nullptr) Top = C0;
+			}
+			Element& TopE = *const_cast<Element*>(Top);
+			unsigned int N = GetEleOrderSize(TopE);
 			for (unsigned int I = 0; I < N && I < Limit; I++) {
-				Element& It = GetEleOrder(Out, I);
+				Element& It = GetEleOrder(TopE, I);
 				if (It.KeySpace == nullptr) continue;
-				Text += std::to_string(SvcDataObjUInt(It, "id", 0));
+				// 条目本身可能是 TLV 包（type=4）：先解包再取字段，
+				// 否则把类型码当键名，字段全空。
+				const Element* Real = &It;
+				if (SvcTlvType(It) == 4) {
+					const Element* C = SvcTlvContent(It);
+					if (C == nullptr) continue;
+					Real = C;
+				}
+				Text += std::to_string(SvcObjUIntOf(*Real, "id", 0));
 				Text += '\t';
-				Text += SvcDataObjStr(It, "name");
+				Text += SvcObjStrOf(*Real, "name");
 				Text += '\t';
-				Text += std::to_string(SvcDataObjUInt(It, "objects", 0));
+				Text += std::to_string(SvcObjUIntOf(*Real, "objects", 0));
 				Text += '\n';
 			}
 		}
@@ -910,21 +961,35 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 		ReleaseElementFunction(EmptyElement, GetEleOrder(ObDom, 0));
 		ReleaseElementFunction(EmptyElement, ObDom);
 		if (Ok && Out.KeySpace != nullptr) {
-			Text = "si	name\n";
-			unsigned int N = GetEleOrderSize(Out) / sizeof(Element);
+			Text = "si\tname\n";
+			const Element* TopS = &Out;
+			if (SvcTlvType(Out) == 4) {
+				const Element* C0S = SvcTlvContent(Out);
+				if (C0S != nullptr) TopS = C0S;
+			}
+			Element& TopSE = *const_cast<Element*>(TopS);
+			unsigned int N = GetEleOrderSize(TopSE);
 			for (unsigned int I = 0; I < N && I < Limit; I++) {
-				Element& It = GetEleOrder(Out, I);
+				Element& It = GetEleOrder(TopSE, I);
+				const Element* R2 = &It;
+				if (SvcTlvType(It) == 4) {
+					const Element* C2 = SvcTlvContent(It);
+					if (C2 == nullptr) continue;
+					R2 = C2;
+				}
 				if (It.KeySpace == nullptr) continue;
-				Text += std::to_string(SvcDataObjUInt(It, "si", 0));
+				Text += std::to_string(SvcObjUIntOf(It, "si", 0));
 				Text += '\t';
-				Text += SvcDataObjStr(It, "name");
+				Text += SvcObjStrOf(*R2, "name");
 				Text += '\n';
 			}
 		}
 	}
 	if (Text.empty()) Text = "no-data";
 	ZeroElementFunction(EmptyElement, Out);
-	ReleaseElementFunction(EmptyElement, KbDom);
+	// KbDom 可能是 daemon 那个域的**视图**（|= 浅绑定），只能清不能释放——
+	// 释放会摘掉全局材料，二次调用即 0xC0000005（本仓反复踩过）。
+	ZeroElementFunction(EmptyElement, KbDom);
 
 	// Range 直接给裸字节流：脚本的 String 变量存的就是裸流
 	// （Solution_Language 用 StringToStreamFunction 收），包成 Order 读不出。

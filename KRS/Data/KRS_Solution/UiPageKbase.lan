@@ -5,6 +5,11 @@
 	Pending
 }
 {
+	UiDataFetch
+	( KbEnvRef KbOpSel KbCtxSel KbLimit )
+	KbDataText
+	TraUntractable
+
 	ImGuiBeginChild
 	( KbCtx KbListW KbListH KbListFlags KbListId )
 	KbListOk
@@ -91,7 +96,7 @@
 	TraUntractable
 
 	ImGuiText
-	( KbCtx KbGraphLine1 )
+	( KbCtx KbDataText )
 	KbD1
 	TraUntractable
 

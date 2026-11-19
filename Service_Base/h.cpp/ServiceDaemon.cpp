@@ -3497,6 +3497,10 @@ int ServiceDaemonMain(bool Sandbox)
 
 			MakeKbDomain(Environment, KbDomain);
 			KbDomainP = &KbDomain;
+			// 供脚本取数原语直接用 daemon 建好的 KB 域：
+			// 自己按索引拼容易取错槽（实测 n=0 空列表），复用最稳。
+			extern Element* SvcUiDataKbDomainP;
+			SvcUiDataKbDomainP = &KbDomain;
 			G_KbEnvP = &Environment;
 			extern Element* SvcUiDataEnvP;
 			SvcUiDataEnvP = &Environment;
