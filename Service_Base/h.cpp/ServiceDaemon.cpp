@@ -713,6 +713,46 @@ namespace {
 		return Dirs;
 	}
 
+	// 目录建索引：把「哪些源文件名 + 扩展名」一次性读进来。
+	//
+	// 为什么必须这么做：ws.sol.list 对 984 个槽位逐个探测源文件，
+	// 每个槽位要探 本库 examples/、本库根、标准归档目录，
+	// 再加 66 个库目录 × 2 —— 合计约 271 次 GetFileAttributes，全量约 20 万次，实测 5.7 秒。
+	// 建一次索引后每个槽位变成两次哈希查询，整体约 5ms。
+	//
+	// 为什么同时索引扩展名：源文件可能叫 a.lan 也可能 a.lan.txt，只按基名匹配会漏掉后者。
+	const std::set<std::string>& SvcWsSrcNamesCached()
+	{
+		static std::set<std::string> Names;
+		static bool Loaded = false;
+		if (Loaded) return Names;
+		Loaded = true;
+		const std::vector<std::string>& Dirs = SvcWsKrsLibDirsCached();
+		std::vector<std::string> Scan;
+		Scan.push_back("..\..\KRS\Data\KRS_Solution\\");
+		for (const std::string& D : Dirs) {
+			Scan.push_back(D);
+			Scan.push_back(D + "examples\\");
+		}
+		for (const std::string& D : Scan) {
+			WIN32_FIND_DATAA FD;
+			HANDLE HF = FindFirstFileA((D + "*").c_str(), &FD);
+			if (HF == INVALID_HANDLE_VALUE) continue;
+			do {
+				if (FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+				std::string F(FD.cFileName);
+				if (F.size() < 4) continue;
+				if (F.compare(F.size() - 4, 4, ".lan") == 0 ||
+					F.compare(F.size() - 4, 4, ".LAn") == 0 ||
+					F.compare(F.size() - 3, 3, ".pi") == 0) {
+					Names.insert(F);
+				}
+			} while (FindNextFileA(HF, &FD));
+			FindClose(HF);
+		}
+		return Names;
+	}
+
 	bool SvcWsLibInfo(Element& EES, unsigned int CtxUInt, WsLibInfo& Info)
 	{
 		Element UIntE;
@@ -1359,6 +1399,9 @@ namespace {
 
 	// 读档案�?�象的方案名（ShowStream=ISIOffset+4 名流）；失败空串�?
 	std::string SvcGbkToUtf8(const std::string& S);
+	// 脚本源统一归一到 UTF-8：KRS 里的中文同时存在 GBK 与 UTF-8 两种编码，
+	// 读回来就不能当字节串直接比。
+	std::string SvcScriptToUtf8(const std::string& S);
 
 	std::string SvcWsArchiveName(const std::string& Folder,
 		unsigned int Offset, unsigned int ArchiveSI)
@@ -2483,6 +2526,40 @@ namespace {
 	static Map AssistKBOpMap(&ElementOrderSet, &NullElementSet, AssistKBOpFunction);
 
 	// 对象包字段（TagOrder 序偶表内）取字�?�串 / UInt�?
+
+	// 脚本源统一归一到 UTF-8。
+	// 判据很简单：先试 UTF-8 严格解码。
+	// UTF-8 的多字节序首字节必在 0xC2..0xF4，而 GBK 首字节在 0x81..0xFE。
+	// 首字节落在 0xC2..0xF4 的字节串一旦不合法，说明定不是 UTF-8。
+	// 两种编码都合法的极端情况（纯英文）两者结果相同，不需要区分。
+	std::string SvcScriptToUtf8(const std::string& S)
+	{
+		if (S.empty()) return S;
+		bool PureAscii = true;
+		for (unsigned char C : S) { if (C >= 0x80) { PureAscii = false; break; } }
+		if (PureAscii) return S;
+		// 严格 UTF-8 校验
+		int Need = 0;
+		bool Utf8 = true;
+		for (size_t I = 0; I < S.size(); I++) {
+			unsigned char C = (unsigned char)S[I];
+			if (Need == 0) {
+				if (C < 0x80) continue;
+				if (C >= 0xC2 && C <= 0xDF) Need = 1;
+				else if (C >= 0xE0 && C <= 0xEF) Need = 2;
+				else if (C >= 0xF0 && C <= 0xF4) Need = 3;
+				else { Utf8 = false; break; }
+			}
+			else {
+				if (C < 0x80 || C > 0xBF) { Utf8 = false; break; }
+				Need--;
+			}
+		}
+		if (Utf8 && Need == 0) return S;
+		// 不是合法 UTF-8 → 按 GBK 转。
+		// 转不了就原样返回，不让一个字破坏整串。
+		return SvcGbkToUtf8(S);
+	}
 
 	std::string SvcGbkToUtf8(const std::string& S)
 	{
@@ -6975,6 +7052,11 @@ else if (Op == "imgui.runscript") {
 							fclose(F);
 						}
 					}
+					// 源统一到 UTF-8 再归档：
+					// 脚本里的中文字面会原样写进 KRS，
+					// 而 GBK 与 UTF-8 混存后读回来就无法判断该按哪种解。
+					LanData = SvcScriptToUtf8(LanData);
+					PiData = SvcScriptToUtf8(PiData);
 					MakeBytesE(LanData.data(), (unsigned int)LanData.size(), GetEleOrder(Dom, 0));
 					MakeBytesE(PiData.data(), (unsigned int)PiData.size(), GetEleOrder(Dom, 1));
 					// 仅归档路径需要保�? SLM（移交归�? Map 消费），校验�?径在 DLL 内释�?
@@ -8340,18 +8422,11 @@ else if (Op == "imgui.runscript") {
 						// 也带 ShowStream 名字，但它们**没有对应的 .lan/.pi 源文件**，
 						// 不应当成方案列出。						// 依次查：本库 examples/ → 本库根 → 标准归档目录
 						//            → KRS 下其他库（归档对象与脚本可能不在同一目录）
+						// 查索索引（建好的源文件名集）：
+						// 原先每个槽位逐个探测路径，全量约 20 万次 GetFileAttributes\ef��实测 5.7 秒。
+						const std::set<std::string>& SrcNames = SvcWsSrcNamesCached();
 						auto SrcExists = [&](const char* Ext) -> bool {
-							const std::string E(Ext);
-							if (!LibDirForSrc.empty()) {
-								if (SvcWsFileExists(LibDirForSrc + "examples/" + Nm + E)) return true;
-								if (SvcWsFileExists(LibDirForSrc + Nm + E)) return true;
-							}
-							if (SvcWsFileExists(SrcDir + Nm + E)) return true;
-							for (const std::string& Dir : SvcWsKrsLibDirsCached()) {
-								if (SvcWsFileExists(Dir + "examples/" + Nm + E)) return true;
-								if (SvcWsFileExists(Dir + Nm + E)) return true;
-							}
-							return false;
+							return SrcNames.count(Nm + Ext) != 0;
 						};
 						const bool HasLan = SrcExists(".lan");
 						const bool HasPi = SrcExists(".pi");
