@@ -331,6 +331,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 | 2026-11-19 | 归档通道 | **✅ 归档通道打通（用户给出的关键信息起决定作用）**。用户指出：方案要在系统中被使用，必须在**加载时把自身注册到自举构建的相关字典**（SMIMD / Inspire BSDM）；运行期只需**翻字典**即可得知有哪些方案。此前一直盯着 `kbase.objects` 的 `pairs`，方向错了。**三处改动**：① `SvcArchiveAttachBlock` 库参数化（默认仍 Math 66055/0x2A0000，原调用行为不变）；② 新增 `SvcArchiveAttachLibPublic` 薄包装供 daemon 跨 TU 调用；③ 归档成功后调用挂接，并把 `AttOk` 提升到可达性检查同层，**挂接成功即视为归档可用**，不再因 `pairs==0` 判 `archive_unreachable`。 | **实测通过**：`ws.sol.archive -> ok=True`（`archiveSI=3866840 cursorSI=3866841 endSI=3866855 firstNodes=1 secondNodes=2`）；`[ATT] archive-attach entry=66194 off=3866624 ok=1`；**`ws.sol.list{context:60}` 能列出 `MonitorRound`（`hasLan=1 hasPi=1`）**。回归：dashboard 51 / `mon.selftest` ok / `ui.probe` 14-14 全绿；库数据未受损（ctx=60 仍 18 个已登记对象） | **遗留**：`ws.sol.list{context:60}` 里有大量旧测试残留条目（`archiveSI` 3866664~3866855，`name` 多为空）——这是本轮反复尝试归档累积的，需一次清理（恢复 `krsbak_mon` 备份或用 `kb.obj.remove` 逐个删）。另：方案正式可用还需「“先建后填”完整化」（当前 15 个对象仍由 `NextObjectSI` 自分配 SI，这些 SI 不进 `kbase.objects`；但已注册进自举字典，故 `ws.sol.list` 可见——对「方案可用」这一目的已达成） |
 
+
+| 2026-11-19 | 归档通道 | **清理残留 + 双端可见验证**。① 删除 `KRS/Monitor_KRS` 下 144 个本轮反复尝试产生的残留 `<SI>.txt`（判据用「库内已登记对象」而非备份差异——备份本身已含早期残留），并从备份恢复 `merged.txt`；② 删除 `KRS/Service_KRS/524437.txt`（早前误归档到 ctx=5 的残留对象，它使前端把归属错报成 `Service_KRS`）；③ 重新归档：`archiveSI=3866664`，方案条目从 195 条降到 **16 条**。 | **双端可见验证通过**（用户要求的两种交互均适配）：图形界面 `solutions scanned=95` / `drawn=126`；前端页面 `GET /api/v1/solutions` 返回 95 份、含 `MonitorRound`、归属 `base=Monitor_KRS via=archive`（修正前错报 `Service_KRS`）。五页回归：51 / 396 / **126**（solutions 多一份方案，预期）/ 578 / 26 | 归档通道与双端可见性均已完成。**剩余（下次）**：「先建后填」完整化——目前 15 个对象仍由 `NextObjectSI` 自分配 SI，这些 SI 不进 `kbase.objects` （ctx=60 仍 18 对象）；但已注册进自举字典，`ws.sol.list` 与两端均可见，已满足「方案可用」。若要 `kbase.objects` 也列得出，需改为由 `kb.obj.create` 分配 SI（已验证它能让对象立即可枚举） |
+
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
 > 用途：写方案时只能用这张表里的名字（外加引擎 `Map` 表登记的跨模块原语）。
