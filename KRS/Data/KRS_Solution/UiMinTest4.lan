@@ -1,0 +1,32 @@
+{
+	UiMinTest4
+	( Engine )
+	Min4Done
+	Pending
+}
+{
+	ImGuiInit
+	( MinW MinH MinTitle MinFlag )
+	WinHandle
+	Tractable
+
+	ImGuiNewFrame
+	( WinHandle )
+	FrameOk
+	TraUntractable
+
+	ImGuiRender
+	( WinHandle )
+	Rendered
+	TraUntractable
+
+	ImGuiDestroy
+	( WinHandle )
+	Destroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	Min4Done
+	TraUntractable
+}

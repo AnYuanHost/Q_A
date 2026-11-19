@@ -22,3 +22,4 @@ UiLifecycleEnd
 UiLCX
 UiMinTest3
 UiLifecycleRun
+UiMinTest4
