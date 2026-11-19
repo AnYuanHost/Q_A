@@ -294,7 +294,10 @@ namespace Q_A {
 
 		template<typename F> static void DbgDictEach(Element& BSDM, F&& Fn);
 	static bool DbgFetchBSDM(Element& Env, Element& BSDM);
-	static bool SvcArchiveAttachBlock(Element& Env);
+	// libEntry/libOffset 默认 Math 库（66055 / 0x2A0000），
+	// 保持原有调用行为不变；归档场景可传入目标库参数。
+	static bool SvcArchiveAttachBlock(Element& Env,
+		unsigned int libEntry = 66055, unsigned int libOffset = 0x2A0000);
 static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		Element& CatchOrder, bool& Ok);
 
@@ -6889,7 +6892,8 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	// 直挂 + 字典 reload。inspire.start 在 attach=1 时调用；attach=0 会话
 	// 若引擎停滞（脚本引用了档案里的复合解法），step 侧懒调一次补齐。
 
-	static bool SvcArchiveAttachBlock(Element& Env)
+	static bool SvcArchiveAttachBlock(Element& Env,
+		unsigned int libEntry, unsigned int libOffset)
 	{
 		extern bool BootstrapAttachInspireSolutionsFunction(
 			Element& Domain, Element& Range);
@@ -6919,9 +6923,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		GetUIntElement(ACount) = 4;
 		UIntNewElementOrderFunction(ACount, ADom);
 		NewUIntElementFunction(EmptyElement, AU1);
-		GetUIntElement(AU1) = 66055;
+		GetUIntElement(AU1) = libEntry;
 		NewUIntElementFunction(EmptyElement, AU2);
-		GetUIntElement(AU2) = 0x2A0000;
+		GetUIntElement(AU2) = libOffset;
 		GetEleOrder(ADom, 0) |= Engine;
 		GetEleOrder(ADom, 1) &= AU1;
 		GetEleOrder(ADom, 2) &= AU2;
