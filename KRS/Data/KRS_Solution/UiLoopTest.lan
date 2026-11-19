@@ -1,0 +1,27 @@
+{
+	UiLoopTest
+	( Engine )
+	LoopDone
+	Pending
+}
+{
+	ImGuiIsValid
+	EmptyElement
+	ValidFlag
+	Tractable
+
+	BootstrapPostIf
+	( Engine ContinueFlag SelfKey )
+	RepostAddr
+	TraUntractable
+
+	CopyElement
+	DoneS
+	LoopDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiLoopTest )
+	SemRelLoop
+	TraUntractable
+}

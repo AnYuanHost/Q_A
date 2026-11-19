@@ -211,3 +211,53 @@ UiMinTest4:     根 3867208，数据紧随其后（连续）→ 能展开
 
 **下一步建议**：在干净库（上下文 62/UI_Render_KRS，已有备份）上
 先验证「根与数据连续」是否确实是展开的必要条件，再决定改归档侧还是读档侧。
+
+---
+
+## 七、帧循环可行性验证（2026-11-19）
+
+### 已验证：自投递确实能产生新链
+
+`UiLoopTest.lan`：
+
+```
+ImGuiIsValid      ( EmptyElement )        ValidFlag   Tractable
+BootstrapPostIf   ( Engine ContinueFlag SelfKey ) RepostAddr TraUntractable
+CopyElement       ( DoneS )               LoopDone    TraUntractable
+BootstrapSemRelease ( Engine SemKUiLoopTest ) SemRelLoop TraUntractable
+```
+
+投递后泵若干步，`sandbox.step` 显示：
+
+```
+chains=2  states=['waiting', 'posted']
+```
+
+即 `BootstrapPostIf` 成功挂起了一个**同键的新占位**（state=`posted`），
+循环载体在机制上成立。
+
+### 阻塞：同键自投递不被消费
+
+```
+[CATCH] skip a=6 raw=0x101 key=UiLoopTest
+```
+
+`raw=0x101` = `QN_Pending(0x1) | QN_Inspire(0x100)`，按约定这是**应被捕获的
+投递占位符**，但捕获链跳过了它——因为该键正是**当前存活链的键**，
+同键重捕获会形成自捕获死循环，引擎有保护性跳过。
+
+新链因此停在 `posted`，不再推进。
+
+### 对帧循环设计的影响（重要）
+
+「每帧把同一任务键重投给自己」这条路**走不通**。可选变通：
+
+| 方案 | 做法 | 代价 |
+|---|---|---|
+| A. 键带序号 | 每帧投 `UiFrame_<n>`，n 递增 | 需要帧计数原语 + 键拼装原语，且方案会无限增长 |
+| B. 双键乒乓 | `UiFrameA` / `UiFrameB` 互相投递 | 只需两份方案，键不增长。**推荐** |
+| C. 引擎侧放开 | 允许同键重捕获但加深度上限 | 改引擎核心，风险高 |
+
+**结论**：步骤 2（帧循环）应采用**方案 B（双键乒乓）**。
+这不需要新建 UiOrchestra_KRS 的循环原语，`BootstrapPostIf` 已够用，
+只差一个「帧计数/退出条件」的判定来源。

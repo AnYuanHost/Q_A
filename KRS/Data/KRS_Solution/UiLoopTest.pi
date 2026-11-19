@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ValidFlag String ValidFlag Unlimited Login
+ContinueFlag Bool 1 Unlimited Common
+SelfKey String UiLoopTest Unlimited Common
+RepostAddr UInt 0 Unlimited Login
+DoneS String UiLoopDone Unlimited Common
+LoopDone String UiLoopDone Unlimited Login
+SemKUiLoopTest String UiLoopTest Unlimited Common
+SemRelLoop String SemRelLoop Unlimited Login
