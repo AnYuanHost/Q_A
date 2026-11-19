@@ -585,3 +585,68 @@ python tools/svc.py ws.sol.list '{"context":<ctx>}'
 
 **注意**：drop 必须精确给 SI，给大范围会连库自身记录一起删。
 实测：误用 `range(3866664,3866936)` 把 211 条删到 18 条（只剩库自身）。
+
+## 补充（期四十八）：启发占位符的状态取决于「有无前置」
+
+**前一期只说了「本来就是用 `Untractable`」，不够。完整判据：**
+
+| 图2 启发占位 | 状态 | 理由 |
+|---|---|---|
+| **无前置**（图2 首节点） | **`Pending`** | 部署即进挂起链，立刻可被捕获 |
+| **有前置** | **`Untractable`** | 先等前驱全部 `Processed/Success/Zero`，然后晋升 `Pending\|0x100` |
+
+**为什么无前置写 `Untractable` 会卡死**：晋升条件是「图内前驱全
+落定」。图2 首节点没有前驱，不会有任何事件触发晋升，于是它
+永远停在 `untractable`，后面整条链一步也没走。实测就是「整个链路
+卡死在开头」。
+
+**实测对比（同一份 `ImGuiAppDashboard`，只改首占位状态）**：
+
+```
+# 旧：首占位 Untractable
+ImGuiAppDashboard  pending  inspire=1   ← 卡在这里，links 0
+
+# 新：首占位 Pending
+ImGuiAppDashboard  done     inspire=1   ← 展开完成
+ImGuiShellFrame    done     inspire=1   ← 被捕获并展开
+ImGuiStageFrame    done     inspire=1   ← 再下一层被捕获
+ImGuiStageTeardown untractable          ← 有前置，等前驱（正确）
+links 9
+```
+
+**审阅脚本（建议每次改完都跑）**：扫所有 `.lan` 的图2，对每个
+「label 是另一个方案名」的节点检查状态：
+
+```python
+for gi, node in enumerate(nodes_of_graph2):
+    if node.label in stems and node.label != stem:      # 启发占位
+        want = "Untractable" if gi > 0 else "Pending"    # 有前置 / 无前置
+        assert node.state == want
+```
+
+## 并发归档的环境坑：内存探针表满
+
+反复归档/删除会积累内存探针表，达到上限后 daemon 崩溃：
+
+```
+[MP] live table FULL n=8388608 tomb=0
+[MPS] skip-shrink old=384 new=82 lost=303   ← 丢失 303 个对象
+[FATAL] code=0xC0000005
+```
+
+**规避**：大批量归档时用 `QA_MEMPROBE=0` 启动 daemon：
+
+```bash
+QA_MEMPROBE=0 ./Service_Base.exe --daemon
+```
+
+**归档残留彻底复位**（比逐个 remove 可靠）：
+
+```python
+# 1) 从备份恢复库自身 18 个对象（SI range(3866624,3866647)）
+# 2) 删掉所有非基线散文件
+# 3) krs_merged_edit.py drop 所有非基线 SI（先 list 取全部，再差集）
+# 4) 重启 → ws.sol.list 应为 0 → 一次性归档全部方案
+```
+
+实测：一次性归档 19 份得 19 条无重复，SI 连续。
