@@ -35,3 +35,5 @@ UiLoopQ
 UiLoopQ2
 UiFrameLoopA
 UiFrameLoopB
+UiLoopSelf
+UiLoopSelf2

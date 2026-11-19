@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Ls2W UInt 320 Unlimited Common
+Ls2H UInt 200 Unlimited Common
+Ls2Title String Ls2Title Unlimited Common
+Ls2Flag UInt 0 Unlimited Common
+Ls2Ctx UInt 0 Unlimited Login
+Ls2FrameOk Bool 0 Unlimited Login
+Ls2Rendered Bool 0 Unlimited Login
+Ls2Destroyed Bool 0 Unlimited Login
+DoneS2 String LoopSelf2Done Unlimited Common
+LoopSelf2Done String LoopSelf2Done Unlimited Login
+NextKeyS2 String UiLoopSelf Unlimited Common
+Ls2Repost UInt 0 Unlimited Login
+SemKUiLoopSelf2 String UiLoopSelf2 Unlimited Common
+SemRelS2 String SemRelS2 Unlimited Login

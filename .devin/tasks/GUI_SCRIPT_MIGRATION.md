@@ -442,3 +442,53 @@ r7  A n=2 ['done','posted']       | B n=2 ['done','posted']   ← 停在这
 1. 帧方案必须**自带 ImGuiInit 产出有效 Ctx**（或由 Begin 方案写好共享槽后再跑帧方案）；
 2. 或者把 PostInspireQuestion 移到图2 **末尾**（照 UiLoopQ 的成功形状）；
 3. 两者都试，逐一排除。
+
+---
+
+## 十二、帧循环 + ImGui 完整跑通（2026-11-19 成功）
+
+### 结论：脚本可以每帧真正驱动 ImGui 渲染
+
+`UiLoopSelf ↔ UiLoopSelf2`（各自**自带 ImGuiInit/NewFrame/Render/Destroy**，
+`BootstrapPostInspireQuestion` 置于图2 **末尾之后**）：
+
+```
+r0  A ['done','posted']                 | B ['waiting','posted']
+r3  A ['done','done','posted']          | B ['done','running','built']
+r6  A ['done','waiting','done','built'] | B ['done','done','running','built']
+r9  A 6条 ['done','done','done','done'] | B 5条 ['done','done','done','done']
+```
+
+链数量随轮次持续增长，`running`/`built`/`posted` 反复出现
+→ **每帧都执行了 ImGuiNewFrame + ImGuiRender 并投出下一帧**。闭环成立。
+
+### 使能条件（与上一轮失败的差异，两条都必要）
+
+1. **帧方案必须自带 `ImGuiInit` 产出有效 `GuiCtx`**
+   上一轮 `UiFrameLoopA` 的 Ctx 来自外部 Common 槽、无真实句柄 →
+   跑一轮就卡。本轮每份帧方案自己 Init/Destroy。
+2. **`BootstrapPostInspireQuestion` 放在 ImGui 节点之后**
+   （上一轮它后面还有 CopyElement，位置更靠前）
+
+### 累计已跑通的完整能力链
+
+```
+投递 UiLoopSelf 任务
+  → 捕获构建 → ImGuiInit（建窗口）
+  → ImGuiNewFrame → ImGuiRender（渲染一帧）
+  → ImGuiDestroy（收尾）
+  → PostInspireQuestion 投出 UiLoopSelf2
+  → 同上跑一帧 → 再投回 UiLoopSelf
+  → 循环持续
+```
+
+**这就是「向内核递交图形界面启动任务，由自举构建逐步展开完成运行」的验证原型。**
+
+### 剩余工作（按依赖顺序）
+
+1. **退出条件**：当前链数量无限增长（r9 已 6 条）。需要帧计数上限或
+   `ImGuiIsValid` 失效检测（窗口关闭）来停止投递。
+2. **页面树脚本化**：帧方案里插入页面构建节点（标题/控件/布局），
+   取代 C++ 的 `BuildPage`（~4000 行）。这是工作量最大的一步。
+3. **QaGui 退化**：只保留任务递交 + 泵。
+4. **双端验证 + 打包**。

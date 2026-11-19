@@ -1,0 +1,42 @@
+{
+	UiLoopSelf
+	( Engine )
+	LoopSelfDone
+	Pending
+}
+{
+	ImGuiInit
+	( LsW LsH LsTitle LsFlag )
+	LsCtx
+	Tractable
+
+	ImGuiNewFrame
+	( LsCtx )
+	LsFrameOk
+	TraUntractable
+
+	ImGuiRender
+	( LsCtx )
+	LsRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( LsCtx )
+	LsDestroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	LoopSelfDone
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine NextKeyS )
+	LsRepost
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiLoopSelf )
+	SemRelS
+	TraUntractable
+}
