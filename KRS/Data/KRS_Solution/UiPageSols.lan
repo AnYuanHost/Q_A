@@ -5,6 +5,11 @@
 	Pending
 }
 {
+	UiDataFetch
+	( SolsEnvRef SolsOpSel SolsCtxSel SolsLimit )
+	SolsDataText
+	TraUntractable
+
 	ImGuiBeginChild
 	( SolsCtx SolsListW SolsListH SolsListFlags SolsListId )
 	SolsListOk
@@ -86,7 +91,7 @@
 	TraUntractable
 
 	ImGuiInputTextMultiline
-	( SolsCtx SolsSrcLabel SolsSrcInit SolsSrcCap SolsSrcW SolsSrcH )
+	( SolsCtx SolsSrcLabel SolsDataText SolsSrcCap SolsSrcW SolsSrcH )
 	SolsSrcOk
 	TraUntractable
 

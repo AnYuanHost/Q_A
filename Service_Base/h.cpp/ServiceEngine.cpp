@@ -856,18 +856,38 @@ static unsigned int SvcObjUIntOf(const Element& Obj, const char* Key, unsigned i
 {
 	const Element* V = SvcPairFind(Obj, Key);
 	if (V == nullptr) return Def;
-	if (SvcTlvType(*V) != 2) return Def;
+	// 不限定 type==2：si 字段落的是 SuperIndex（type=2 的是纯 UInt）。
+	// 两者内容都是 4 字节，按裸 uint 读即可；限定类型会把 si 全读成 0。
 	const Element* C = SvcTlvContent(*V);
-	if (C == nullptr || C->KeySpace == nullptr || C->Size != 4) return Def;
-	return GetUIntElement(const_cast<Element&>(*C));
+	if (C == nullptr || C->KeySpace == nullptr || C->Size < 4) {
+		// 兜底：极少数槽会把值再包一层 TLV，解一次再读
+		if (C != nullptr && SvcTlvType(*C) == 2) {
+			const Element* C2 = SvcTlvContent(*C);
+			if (C2 != nullptr && C2->KeySpace != nullptr && C2->Size >= 4)
+				return *(const unsigned int*)C2->KeySpace;
+		}
+		return Def;
+	}
+	return *(const unsigned int*)C->KeySpace;
 }
 
 static bool UiDataFetchFunction(Element& Domain, Element& Range)
 {
 	unsigned int OpSel = 0, CtxU = 0, Limit = 64;
+	// OpSel 也接受 String（"kbase.list" / "kbase.objects"）：
+	// .pi 里同值的 UInt 字面量会**共享同一块存储**，`OpSel UInt 0` 会被同文件
+	// 里别的 `UInt 0` 串掉（实测三页都变成了 objects）。String 用不同字面量
+	// 就不会撞。
 	for (unsigned int I = 1; I <= 3 && I < GetEleOrderSize(Domain); I++) {
 		Element& A = GetEleOrder(Domain, I);
-		if (A.KeySpace == nullptr || A.Size != sizeof(unsigned int)) continue;
+		if (A.KeySpace == nullptr) continue;
+		if (I == 1 && A.Size != sizeof(unsigned int)) {
+			std::string S(A.KeySpace, A.Size - (A.KeySpace[A.Size - 1] == 0 ? 1 : 0));
+			if (S == "kbase.objects") OpSel = 1;
+			else if (S == "kbase.list") OpSel = 0;
+			continue;
+		}
+		if (A.Size != sizeof(unsigned int)) continue;
 		unsigned int V = GetUIntElement(A);
 		if (I == 1) OpSel = V;
 		else if (I == 2) CtxU = V;
@@ -978,7 +998,7 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 					R2 = C2;
 				}
 				if (It.KeySpace == nullptr) continue;
-				Text += std::to_string(SvcObjUIntOf(It, "si", 0));
+				Text += std::to_string(SvcObjUIntOf(*R2, "si", 0));
 				Text += '\t';
 				Text += SvcObjStrOf(*R2, "name");
 				Text += '\n';

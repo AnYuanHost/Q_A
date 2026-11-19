@@ -54,3 +54,8 @@ DoneS String UiPageDashDone Unlimited Common
 DashPgDone String UiPageDashDone Unlimited Login
 SemKUiPageDash String UiPageDash Unlimited Common
 DashSemRel String DashSemRel Unlimited Login
+DashEnvRef SuperIndex 0 Unlimited Common
+DashOpSel String kbase.list Unlimited Common
+DashCtxSel UInt 61 Unlimited Common
+DashLimit UInt 8 Unlimited Common
+DashStatText String pending_dash Unlimited Login

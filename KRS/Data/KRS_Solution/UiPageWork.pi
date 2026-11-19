@@ -60,3 +60,8 @@ DoneS String UiPageWorkDone Unlimited Common
 WorkPgDone String UiPageWorkDone Unlimited Login
 SemKUiPageWork String UiPageWork Unlimited Common
 WorkSemRel String WorkSemRel Unlimited Login
+WorkEnvRef SuperIndex 0 Unlimited Common
+WorkOpSel String kbase.objects Unlimited Common
+WorkCtxSel UInt 61 Unlimited Common
+WorkLimit UInt 10 Unlimited Common
+WorkDataText String pending_work Unlimited Login

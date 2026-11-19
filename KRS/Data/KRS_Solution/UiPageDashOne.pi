@@ -8,13 +8,13 @@ PgLine1 String DashboardLineOne Unlimited Common
 PgLine2 String DashboardLineTwo Unlimited Common
 PgCtx UInt 0 Unlimited Login
 PgFrameOk Bool 0 Unlimited Login
-PgVisible Bool 0 Unlimited Login
+PgVisible Bool 1 Unlimited Login
 PgT1 Bool 0 Unlimited Login
-PgSep Bool 0 Unlimited Login
+PgSep Bool 1 Unlimited Login
 PgT2 Bool 0 Unlimited Login
-PgEnd Bool 0 Unlimited Login
+PgEnd Bool 1 Unlimited Login
 PgRendered Bool 0 Unlimited Login
-PgDestroyed Bool 0 Unlimited Login
+PgDestroyed Bool 1 Unlimited Login
 DoneS String PageDashboardDone Unlimited Common
 PageDashDone String PageDashboardDone Unlimited Login
 SemKUiPageDashboard String UiPageDashboard Unlimited Common

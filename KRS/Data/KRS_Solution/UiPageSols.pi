@@ -48,3 +48,8 @@ DoneS String UiPageSolsDone Unlimited Common
 SolsPgDone String UiPageSolsDone Unlimited Login
 SemKUiPageSols String UiPageSols Unlimited Common
 SolsSemRel String SolsSemRel Unlimited Login
+SolsEnvRef SuperIndex 0 Unlimited Common
+SolsOpSel String kbase.objects Unlimited Common
+SolsCtxSel UInt 61 Unlimited Common
+SolsLimit UInt 10 Unlimited Common
+SolsDataText String pending_sols Unlimited Login

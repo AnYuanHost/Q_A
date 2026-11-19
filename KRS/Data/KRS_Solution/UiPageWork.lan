@@ -5,6 +5,11 @@
 	Pending
 }
 {
+	UiDataFetch
+	( WorkEnvRef WorkOpSel WorkCtxSel WorkLimit )
+	WorkDataText
+	TraUntractable
+
 	ImGuiBeginChild
 	( WorkCtx WorkActW WorkActH WorkActFlags WorkActId )
 	WorkActOk
@@ -126,7 +131,7 @@
 	TraUntractable
 
 	ImGuiText
-	( WorkCtx WorkStatus )
+	( WorkCtx WorkDataText )
 	WorkM8
 	TraUntractable
 

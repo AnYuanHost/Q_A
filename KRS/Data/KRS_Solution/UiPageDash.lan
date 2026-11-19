@@ -5,6 +5,11 @@
 	Pending
 }
 {
+	UiDataFetch
+	( DashEnvRef DashOpSel DashCtxSel DashLimit )
+	DashStatText
+	TraUntractable
+
 	ImGuiBeginChild
 	( DashCtx DashSideW DashSideH DashSideFlags DashSideId )
 	DashSideOk
@@ -96,7 +101,7 @@
 	TraUntractable
 
 	ImGuiText
-	( DashCtx DashStatLine )
+	( DashCtx DashStatText )
 	DashM8
 	TraUntractable
 

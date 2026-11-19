@@ -56,4 +56,4 @@ KbEnvRef SuperIndex 0 Unlimited Common
 KbOpSel UInt 0 Unlimited Common
 KbCtxSel UInt 61 Unlimited Common
 KbLimit UInt 12 Unlimited Common
-KbDataText String loading Unlimited Login
+KbDataText String pending_kbase Unlimited Login
