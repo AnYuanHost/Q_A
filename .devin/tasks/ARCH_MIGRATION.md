@@ -146,6 +146,16 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+28. **登记对象要用 `kb.obj.create`，不要手拼 SubEES**：实测
+    `kb.obj.create {entry, text}` 返回 SI，`kbase.objects` 立即 +1
+    （ctx=62: 13→14）。它内部走 `CoreKRSContextPutElement` +
+    `CoreKRSIsidExtendEnd` + `CoreKRSExtendContextObjectEnd`，
+    自动完成「写页槽 / 推进 End / 扩 ISID / 落盘」四件事
+29. **`kb.obj.put {entry, si, text}` 对已有 SI 安全**：实测只改槽内容、
+    不替换页数组，`kbase.objects` 数量与 maxSI 都不变（ctx=62 保持 14）
+30. **`kbase.objects` 对空页槽不敏感、对页数组替换很敏感**：
+    空槽被 `continue` 跳过（只是看不到），而页数组被替换成视图副本
+    会导致数量塌陷（18→0）。所以「看不到」与「塌陷」是两类故障
 27. **归档 SI 起点取自「磁盘最大 SI + 1」（`ServiceDaemon.cpp:7003`
     的 `SvcWsMaxSI(LI.Folder)+1`），不是 SubEES 的 End**。
     历史残留的高 SI 会让新对象 offset 远离 End（甚至落进 40..47 保留段），
@@ -299,6 +309,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第十二步：定位到方案 B 的确切改动点**。读 `ServiceDaemon.cpp:7003` 确认归档 SI 的分配起点：`unsigned int Cursor = SvcWsMaxSI(LI.Folder) + 1;`—— 用的是**磁盘上最大 SI + 1**，而不是「SubEES 已有槽位对应的 SI」。这就是空洞的来源：磁盘最大 SI 可能是历史测试残留的高值（实测本次 Arch=3866669，offset=45，落在 `NextObjectSI` 的保留段 40..47 里，于是被跳过到 48+），使新对象 offset 远离 SubEES 的 End=18，从而逼出「扩页」这个危险操作。 | 根因链完整：`Cursor 取磁盘最大值` → offset 远离 End → 必须扩页 → 扩页要替换页数组 → 对视图 `&=` 不写回 → 页结构坏。**方案 B 的改动点因此非常明确且只有一行**：把 `SvcWsMaxSI(LI.Folder) + 1` 换成「SubEES 当前 End 对应的 SI」（即 `LI.Offset + SubEES.End`，但要跳过保留段 40..47 与已占用槽）。代码未改，库数据完好 | **下次动手顺序（已无歧义）**：① 在 ctx=62（已备份）上，把 `Cursor` 起点改为 `LI.Offset + SubEES.End`，注意避开 40..47 保留段；② 归档后校验 `Arch - LI.Offset == SubEES.End`（即恰好接续、无空洞）；③ 此时无需扩页，只需用 `PutInformationSuperIndexSubEES` 写现成页槽；④ 验收 `kbase.objects{context:62}` 从当前数量 +15（一份方案 15 个对象） |
+
+
+| 2026-11-19 | 归档通道 | **第十三步：找到已验证可用的登记路径（本轮最大进展）**。在已备份的 ctx=62 上做了两个低风险实验，避开手拼 SubEES：① **`kb.obj.create {entry:66196, text:"ArchProbeTest"}`** → 返回 `si=3997760`，`kbase.objects{context:62}` 立刻从 **13 → 14**（DELTA=+1，maxSI 3997715→3997760）。说明 `kb.obj.create` 走 `CoreKRSContextPutElement` + `CoreKRSIsidExtendEnd` + `CoreKRSExtendContextObjectEnd`，**自动完成写页槽/推进 End/扩 ISID/落盘四件事**，对象创建后立即可枚举。② **`kb.obj.put {entry:66196, si:3997760, text:"ArchProbeTestV2"}`** → `done=1`，`kbase.objects{context:62}` 仍为 **14**（数量与 maxSI 都不变），说明对**已有 SI** 写入不破坏页结构（只改槽内容，不替换页数组）。 | 两个实验都成功且无副作用：证明「按规范原语逐对象操作」是安全的，而「手拼 SubEES 登录/扩页」是危险的。**修法由此确定**：归档不再依赖 `SolutionArchiveWriteObjectsFunction` 直写 15 个文件，改为对每个对象调 `kb.obj.create`（拿返回 SI）再 `kb.obj.put` 写内容——登记、扩页、落盘全部由规范路径负责。 | **下次实现（步骤已无歧义）**：① 保留 `SolutionArchiveWriteObjectsFunction` 生成 15 个对象的**内容**（12 个流 + 3 个图/Info/档案结构）；② 改为对每个对象：`kb.obj.create` 取 SI → `kb.obj.put` 写 pairs；③ 档案对象的 ShowStream 与 SolutionInformationManager 槽一并写入；④ 验收：`ws.sol.archive` 返回 ok，`ws.sol.list{context}` 能列出，且 `kbase.objects` 数量 +15。**注意**：ctx=62 现有 14 个对象（含实验创建的 ArchProbeTest），下次开始前需清理该实验对象或直接恢复备份 `krsbak_uir/` |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
