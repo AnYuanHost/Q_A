@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+LqW UInt 320 Unlimited Common
+LqH UInt 200 Unlimited Common
+LqTitle String LqTitle Unlimited Common
+LqFlag UInt 0 Unlimited Common
+LqCtx UInt 0 Unlimited Login
+LqFrameOk Bool 0 Unlimited Login
+LqRendered Bool 0 Unlimited Login
+LqDestroyed Bool 0 Unlimited Login
+NextKeyQ String UiLoopQ2 Unlimited Common
+LqRepost UInt 0 Unlimited Login
+DoneS String UiLoopQDone Unlimited Common
+LoopQDone String UiLoopQDone Unlimited Login
+SemKUiLoopQ String UiLoopQ Unlimited Common
+SemRelQ String SemRelQ Unlimited Login

@@ -357,3 +357,46 @@ round 0..7: Self=['idle']  Self2=['waiting','posted']
 - 插件原语可被脚本调用（同模块转发桥，72 个）
 - 两个引擎缺陷已修（段基反查、路由深拷贝 SEH）
 - ISID 扩尾默认开启（归档即可见）
+
+---
+
+## 十、帧循环跑通（2026-11-19 成功）
+
+### 结论：`BootstrapPostInspireQuestion` 能循环，`BootstrapPostIf` 不能
+
+| 原语 | 投递结果 | 能否循环 |
+|---|---|---|
+| `BootstrapPostIf` | `[CATCH] skip raw=0x101`，占位无前驱不被消费 | **不能** |
+| `BootstrapPostInspireQuestion` | 占位带链尾前驱语义，正常被捕获构建 | **能** |
+
+### 实测（UiLoopQ ↔ UiLoopQ2 双键乒乓）
+
+```
+r0  Q n=3 ['done','done','posted']       | Q2 n=3 ['done','running','built']
+r3  Q n=4 ['done','done','done','built'] | Q2 n=4 ['done','done','running','built']
+r9  Q n=6 ['done','done','done','done']  | Q2 n=6 ['done','done','done','done']
+```
+
+链数量随轮次持续增长，两键交替 `done`，`running`/`built`/`posted` 反复出现
+→ **投递→捕获→构建→执行→再投递 的闭环成立**。
+
+### 两个必要条件（踩过）
+
+1. **必须用 `BootstrapPostInspireQuestion`**，不是 `PostIf`
+2. **两个键都必须 `sandbox.task.register{archive:SI}`**
+   只注册被投递的发起键不够——Q2 会一直停在 `pending` 永远不展开。
+   （`[AUTO] route+` 只自动登记被 post 的那个键）
+
+### 已知风险
+
+- 链数量无上限增长（r0=3 → r9=6），实际使用必须加**退出条件**，
+  否则无限堆积。退出条件可由 `ContinueFlag`（Bool 共享槽）控制
+  `BootstrapPostIf` 式的条件判断，或用帧计数。
+- 本次未做帧率/延迟测量。
+
+### 至此，步骤 1、2 的机制验证完成
+
+- 步骤 1（编排原语）：`BootstrapPostInspireQuestion` + 双键乒乓已够用，
+  **不需要新建 UiOrchestra_KRS 的循环原语**
+- 步骤 2（帧循环）：机制成立，缺退出条件与帧计数
+- 剩余：步骤 3 页面树脚本化（工作量最大）、步骤 4 QaGui 退化、步骤 5 验证打包

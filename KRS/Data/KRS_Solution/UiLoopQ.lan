@@ -1,0 +1,42 @@
+{
+	UiLoopQ
+	( Engine )
+	LoopQDone
+	Pending
+}
+{
+	ImGuiInit
+	( LqW LqH LqTitle LqFlag )
+	LqCtx
+	Tractable
+
+	ImGuiNewFrame
+	( LqCtx )
+	LqFrameOk
+	TraUntractable
+
+	ImGuiRender
+	( LqCtx )
+	LqRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( LqCtx )
+	LqDestroyed
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine NextKeyQ )
+	LqRepost
+	TraUntractable
+
+	CopyElement
+	DoneS
+	LoopQDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiLoopQ )
+	SemRelQ
+	TraUntractable
+}
