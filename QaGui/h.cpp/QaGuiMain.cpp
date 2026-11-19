@@ -8423,6 +8423,11 @@ int main(int argc, char** argv)
 
 
 {
+	// 控制台按 UTF-8 输出。宿主与应用全程用 UTF-8（源码 /utf-8、KRS 归档已归一化），
+	// 但控制台默认代码页是 936(GBK)，把 UTF-8 字节当 GBK 解释就成了乱码。
+	// 必须在第一行 printf 之前设置，否则首行仍会乱。
+	SetConsoleOutputCP(CP_UTF8);
+	SetConsoleCP(CP_UTF8);
 
 
 
