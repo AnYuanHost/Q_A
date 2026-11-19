@@ -252,8 +252,12 @@ def restart_daemon(wait=9):
     """
     import subprocess
     root = os.path.join(ROOT, 'x64', 'Release')
+    # **必须关 memprobe**：它默认开启，而 inspect.contexts 会泄漏探测表条目，
+    # 表满后每次请求要扫 800 万槽 → daemon 假死，连 ping 都超时
+    # （日志指纹 [MP] live table FULL n=8388608）。
     ps = ('Get-Process Service_Base -ErrorAction SilentlyContinue | Stop-Process -Force; '
           'Start-Sleep -Milliseconds 900; '
+          "$env:QA_MEMPROBE='0'; "
           "Start-Process -FilePath '%s' -ArgumentList '--sandbox','--daemon' "
           "-WorkingDirectory '%s' -WindowStyle Hidden; Start-Sleep -Seconds %d"
           % (os.path.join(root, 'Service_Base.exe'), root, wait))
