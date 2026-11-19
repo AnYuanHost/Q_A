@@ -650,3 +650,118 @@ QA_MEMPROBE=0 ./Service_Base.exe --daemon
 ```
 
 实测：一次性归档 19 份得 19 条无重复，SI 连续。
+
+---
+
+# 脚本驱动 ImGui 图形界面（期四十九，实证跑通）
+
+**结论**：图形界面的启动/运行/关闭可以完全由 `.lan` 完成，不需 C++
+直接调 imgui。已验证完整链：
+
+```
+ImGuiInit → ImGuiNewFrame → ImGuiRender → ImGuiDestroy
+  → CopyElement → BootstrapSemRelease
+chain=done，7 节点全 done；WinHandle=1 FrameOk=1 Rendered=1
+```
+
+## 四个静默失败的坑（不报错、极难察觉，必须背下来）
+
+### 1. 参数个数必须等于签名长度
+
+`ImGuiInit` 签名是 `"uusu"` → **必须 4 个参数**。写 3 个时节点停在 `tractable`
+不动，既不报错也不失败。
+
+```
+ImGuiInit  ( WinW WinH TitleS WinFlag )   ← 对：WinFlag 是第 4 个
+ImGuiInit  ( WinW WinH TitleS )           ← 错：永远 tractable
+```
+
+### 2. 输出槽类型必须等于原语返回类型（最隐蔽）
+
+声错时不仅写出异常尺寸（实测 `size=16843005`），**更还会让前驱依赖建不起来**
+（`ante=[]`），下游节点全被卡。
+
+对照实证（同一份方案，只改 `GameOk/Rendered/Destroyed` 的类型）：
+
+```
+全 UInt  → ImGuiRender=wait   ante=[]    ← 链断
+改 Bool   → ImGuiRender=done   ante=[17]  ← 立刻贯通
+```
+
+已确认的类型对应：
+
+| 原语 | 返回 | .pi 声明 |
+|---|---|---|
+| `ImGuiInit` | 句柄 UInt | `UInt` |
+| `ImGuiNewFrame` / `ImGuiRender` / `ImGuiDestroy` / `ImGuiIsValid` | Bool | `Bool` |
+
+### 3. 图2 末尾必须有 `BootstrapSemRelease` 收尾
+
+缺它时各节点都 `done` 但**链状态停在 `waiting`**，不结束。
+补上后 `chain=done`。
+
+### 4. `.pi` 字面量不能含空格
+
+`TitleS String Q_A GuiTitle` 会让字段错位 → 归档报 `stage_pi`。
+值必须是无空格单 token（用 `GuiTitle` 这样的符号名）。
+
+## 两个阻挡脚本驱动的引擎缺陷（已修）
+
+### A. `SandboxSegFolder` 硬编码段表缺新库
+
+症状：`sandbox.task.register{archive:SI}` 崩溃 `0xC0000005`。
+根因：段表只列 11 个段，`0x3B0000`(Monitor_KRS) 不在→ 返回 nullptr
+→ `MaterializeSandboxSLM` 失败 → 后续对空 SLM 解引用。
+修法：新增 `SandboxSegFolderByFile(ArchiveSI)` 扫 `KRS\*\<SI>.txt` 反查，
+硬表查不到时兜底（**新库自动支持**，不必再手工加段）。
+定位手法：`QA_DIAG=1` 看 `[REG] s1/s2 pre-mat/s3...` 分段，崩溃点在哪两段之间就一目了然。
+
+### B. `ServiceRouteDomainFunction` 深拷贝 AV
+
+症状：任何新方案投递后**永远停在 pending**，不展开。
+根因：它把路由表条目的 name/SLM 深拷贝进 BKDom 时对 SLM 异构
+结构调 `DeepCopyElementFunction` → AV；它抛的是 **SEH 不是 C++ 异常**，
+所以现有 `catch(...)` 接不住，整个 step 被打断。
+定位凭据：`[AMD] av=0xC0000005 ... fn=Q_A::ServiceRouteDomainFunction+0x0`。
+修法：`__declspec(noinline) SvcRouteDeepCopyGuarded` 用 `__try/__except` 包住，
+失败回退浅绑定（`|=`）。
+
+## 5. 插件原语让脚本能调的正确做法
+
+不能把别个 DLL 的 `Map*` 直接挂进引擎私有表（跨模块堆释放
+`[MF] bad-free kind=FOREIGN`）。在 `ServiceEngine.cpp` 定义**同模块转发 Map**：
+
+```cpp
+static bool SvcUmsFwd_ImGuiInit(Element& D, Element& R) {
+    return SvcUMSCallPublic("ImGuiInit", D, R);   // 按名去 UMSO 调真 Map
+}
+static Map SvcUmsFwdMap_ImGuiInit(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInit);
+// 登记进 KRSPDZ_PMapSet（跨模块只发生调用、不发生释放）
+```
+
+已覆盖 72 个（ImGui 上下文/窗口/控件/画布/样式/注入、UiRender 树、SubAgent）。
+注意 `SvcUMSCall` 在 `ServiceDaemon.cpp` 的**匿名命名空间**（内部链接），
+跨 TU 需在文件作用域加 `SvcUMSCallPublic` 薄转发。
+
+## 6. 验证配方（直接复制）
+
+```bash
+# 沙盐启动（必须单实例，多实例会互相干扰制造假崩溃）
+taskkill //F //IM Service_Base.exe; sleep 3
+QA_MEMPROBE=0 ./Service_Base.exe --sandbox --daemon      # 大批归档必加 QA_MEMPROBE=0
+python tools/svc.py service.ping '{}'
+python tools/svc.py sandbox.inspire.start '{}'
+# 归档 + 注册 + 投递 + 泵
+python tools/svc.py ws.sol.archive '{"context":60,"lan":"..\\..\\KRS\\Data\\KRS_Solution\\X.lan",
+  "pi":"...X.pi","name":"X","kbFolder":"..\\..\\KRS\\Monitor_KRS","kbOffset":2752512}'
+python tools/svc.py sandbox.task.register '{"name":"X","archive":<si>}'
+python tools/svc.py sandbox.task.post '{"name":"X","count":1}'
+python tools/svc.py sandbox.step '{}'     # 期望 chains[].state=done
+```
+
+**必看 `sandbox.vars`，不只看节点状态**：节点显示 `wait` 但 vars 里返回值
+已是 1，说明它已执行完，只是前驱依赖没连上（见坑 2）。
+全部变量都是 1 时要怀疑是不是真的写进去了——正常情况下 WinHandle 应为句柄值。
+
+**`allow_post.txt` 是 fail-closed 白名单**：不列入的键一律拒投递，
+新方案调试前先加进去，否则看到的是「投递成功但不展开」的假象。
