@@ -765,3 +765,108 @@ python tools/svc.py sandbox.step '{}'     # 期望 chains[].state=done
 
 **`allow_post.txt` 是 fail-closed 白名单**：不列入的键一律拒投递，
 新方案调试前先加进去，否则看到的是「投递成功但不展开」的假象。
+
+## 期五十：帧循环的退出条件（门控）
+
+### 症状
+
+自投递帧循环的链数**无限增长**，每一轮测试都更慢、判断更模糊：
+
+```
+r0  ['done','posted']                  n=2
+r9  ['done','done','done','done']      n=6     ← 还在涨
+```
+
+### 先分清是脚本问题还是引擎问题
+
+**判据只有一个：`.lan` 里有没有门控**
+
+```bash
+grep -cE "If|Bool|Continue" <方案>.lan     # = 0 就是无条件抛链
+```
+
+`.lan` 没有算术、没有比较原语，脚本**写不出**「第 N 帧后停」。所以
+「链无限增长」既可能是脚本无条件抛链，也可能是引擎不给手段——先确认
+`BootstrapPostInspireQuestion` 有没有条件版。
+
+实测：**只有同键去重（限流），没有次数上限（限次）**。
+
+### 同键去重的边界（容易误判成"已收敛"）
+
+`BootstrapPostInspireQuestion` 扫 Pending 链，同 MI 的 `0x100` 占位符
+≤1。所以**单键自投**链数会稳定：
+
+| 写法 | 链数 | 说明 |
+|---|---|---|
+| 双键乒乓 A↔B | r0=3 → r9=6 持续涨 | 每帧键不同，去重永不命中 |
+| 单键自投 | r0=2 → r9=**3 稳定** | 去重生效，但**一帧只能一个实例** |
+
+单键自投「能用但慢」：一帧一个实例，QaGui 单线程逐帧倒也够用。
+需要多帧并发 + 可退出，就得加引擎门控。
+
+### 修法：`BootstrapPostInspireQuestion` Domain[3] = MaxFrames
+
+```lan
+BootstrapPostInspireQuestion
+( Engine SelfKey DupKey MaxFrames )     ← 4 个 Domain 元素
+Repost
+TraUntractable
+```
+
+```cpp
+// Domain[3]=MaxFrames（UInt，0/缺省 = 不限）。按任务键计数，
+// 第 MaxFrames 次投递后停止再投，Range 回 UINT_MAX。
+unsigned int MaxFrames = GetEleOrderSize(Domain) > 3 &&
+    GetEleOrder(Domain, 3).Size == sizeof(unsigned int)
+    ? GetUIntElement(GetEleOrder(Domain, 3)) : 0;
+```
+
+指纹（**无条件输出**，不走 `QA_DIAG`）：
+
+```
+[PQG] gate-stop key=UiFramePage n=6 max=6
+```
+
+计数表是文件级 `BsPostGateCount`，`sandbox.inspire.start` 时经
+`BootstrapPostGateReset()` 清空——否则同 daemon 内重跑同键方案会被
+上轮计数**立刻拦停**（表现：一投就 `done`，一帧都不跑）。
+
+### 验证配方
+
+`.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
+
+```
+UiGateTick2:  Tick2Dup=7  Tick2Max=5
+→ 链数 2→6 后稳定 50+ 轮，日志 [PQG] gate-stop n=5 max=5
+```
+
+必须这样分离变量：Dup=0 时收敛可能来自去重，看不出门控是否工作。
+
+### 最隐蔽的坑：`.pi` 同值 Login 共享存储会污染 DupKey
+
+```
+FpDup    UInt 0   Login
+FpRepost UInt 0   Login      ← 初值相同 → 指向同一块存储
+```
+
+`FpRepost` 被投递写入 1 后，`FpDup` **跟着变 1** → `Domain[2]` 非零 →
+**同键去重被静默绕过** → 帧循环重新无限抛链。
+
+**所有 `Login` 槽必须给互不相同的初值字面量**（`0`/`3`/`4`/`5`…）。
+这条在 §3「共享槽与所有权」已有记载，但它在**门控/Dup 这种语义槽**上
+最容易漏——因为看起来"只是个开关，0 就行"。
+
+判定手法：`sandbox.step` 看 `vars`，若声明为 `UInt 0` 的开关变量
+运行后变成 1，而它**没被任何节点写过**，就是撞了同值共享。
+
+### 收敛的实际形态
+
+链数不会收敛到 1，而是 **MaxFrames+1 条全 done**：
+
+```
+UiFramePage（MaxFrames=6）跑完：
+7 条链，全部 done，覆盖 6 次 Begin/Text/Separator/Text/End/Render/Destroy
+```
+
+已完成的链不会被回收，所以判据是「条数不再增长且全部 done」，
+不是「只剩一条」。

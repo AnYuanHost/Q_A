@@ -2638,3 +2638,80 @@ curl -s --noproxy '*' "http://127.0.0.1:3789/api/v1/solutions"
 11 条导出），`ws.sol.list` 返回空是**正确结果**，不是登记遗漏。以后遇到
 「某智能体方案看不到」先用 `grep -rl "<keyword>" --include=*.lan --include=*.pi`
 确认脚本是否存在，再去查归档。
+
+## 期五十（2026-11-19）：投递原语的帧数上限门控（退出条件）
+
+### 症状
+
+`.lan` 自投递帧循环的链数**无限增长**（`r0` 2 条 → `r9` 6 条 → 继续涨）。
+每轮测试更慢、判断更模糊；同时看不出是"引擎漏了回收"还是"脚本在无条件抛链"。
+
+### 定位手法（先分离变量，别急着改引擎）
+
+1. **查脚本有没有门控**：`grep -cE "If|Bool|Continue" <方案>.lan` —— `0`
+   说明无条件抛链。`.lan` 没有算术/比较原语，**脚本根本写不出**「第 N 帧停」。
+2. **查引擎给没给手段**：`BootstrapPostInspireQuestion` 原实现只有**同键去重**
+   （扫 Pending 链，同 MI 的 `0x100` 占位符 ≤1），没有次数上限。
+3. **做双键 vs 单键对照**，这一步决定"是否真的绕过"：
+
+   | 写法 | 链数 | 结论 |
+   |---|---|---|
+   | 双键乒乓 A↔B | r0=3 → r9=6 持续涨 | 每帧键不同，去重永不命中 |
+   | 单键自投 | r0=2 → r9=**3 稳定** | 去重生效，但一帧仅一个实例 |
+
+4. **分离验证门控**：`.lan` 的 `Domain[2]`（DupKey）置非零可以绕过去重。
+   Dup=0 时"收敛"可能只是去重，看不出门控是否真的工作。
+
+### 根因
+
+`.lan` 无算术 → 脚本无法自累加帧号 → 「跑 N 帧就退出」必须由引擎侧计数表达。
+
+### 修复（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`）
+
+`BootstrapPostInspireQuestionFunction` 增加 `Domain[3] = MaxFrames`：
+
+```cpp
+// Domain[3]=MaxFrames（UInt，0/缺省 = 不限）。按任务键计数，
+// 第 MaxFrames 次投递后停止再投，Range 回 UINT_MAX。
+unsigned int MaxFrames = GetEleOrderSize(Domain) > 3 &&
+    GetEleOrder(Domain, 3).Size == sizeof(unsigned int)
+    ? GetUIntElement(GetEleOrder(Domain, 3)) : 0;
+if (MaxFrames != 0) {
+    // 键 = Domain[1] 的名流（去尾 NUL）
+    unsigned int& N = BsPostGateCount[GateKey];   // 文件级，非函数内 static
+    if (N >= MaxFrames) { ... Range = UINT_MAX; return true; }
+    N++;
+}
+```
+
+两个必须点：
+
+1. **计数表放文件级**（`BsPostGateCount`）+ 提供 `BootstrapPostGateReset()`，
+   在 `ServiceSandboxInspireStartFunction` 里调用。函数内 `static` 无法重置——
+   同 daemon 内重跑同键方案会被上轮计数**立刻拦停**（表现：一投就 `done`，
+   一帧都不跑）。
+2. **指纹走无条件 `fprintf`**，不要用 `SvcDiagF`（那个受 `QA_DIAG=1` 门控）：
+   `[PQG] gate-stop key=<键> n=<n> max=<max>`。排障时最需要确认的正是
+   "链是被门控停住"而不是"卡死/漏投"。
+
+### 验证
+
+```
+UiGateTick2（Tick2Dup=7 绕过去重，Tick2Max=5）
+→ 链数 2→6 后稳定 50+ 轮
+→ 日志 [PQG] gate-stop key=UiGateTick2 n=5 max=5
+
+UiFramePage（MaxFrames=6，每帧真实跑 ImGui 全生命周期）
+→ 7 条链全部 done，不再增长
+→ 日志 [PQG] gate-stop key=UiFramePage n=6 max=6
+```
+
+**收敛形态不是 1 条**：已完成的链不回收，所以稳定的形态是
+`MaxFrames+1` 条全 `done`。判据是"条数不再增长且全 done"。
+
+### 残留与风险
+
+- 计数只在进程内（`std::map`），daemon 重启归零。跨进程配额需另存 KRS。
+- 门控是**每键**的，不是全局的。多个键各自计数，总链数上限仍是各键上限之和。
+- `Range` 返回 `UINT_MAX` 表示"被门控拦下"，与"去重命中返回既有地址"用不同
+  取值区分——脚本若关心这两者必须分开判（`UINT_MAX` vs 有效地址）。
