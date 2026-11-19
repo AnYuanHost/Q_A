@@ -33,12 +33,22 @@ namespace QaGuiDelegate {
 
 	// 字符串键带尾 NUL（StrPkgN 打包时 Size=len+1），
 	// 直接比 Stream 会永远不相等。
-	inline std::string KeyStr(const Node& N)
+	inline std::string KeyStr(const std::string& Raw)
 	{
-		std::string S = N.Stream;
+		std::string S = Raw;
 		while (!S.empty() && S.back() == 0) S.pop_back();
 		return S;
 	}
+
+	inline std::string KeyStr(const Node& N) { return KeyStr(N.Stream); }
+
+	// 链键比较也必须剥尾 NUL：ParseStep 用 Field() 取到的是含尾 NUL 的原文，
+	// 直接 == Key_ 恒不成立，链会被全部过滤掉（表现为 BuildDsl 只看到空链）。
+	inline bool SameKey(const std::string& A, const std::string& B)
+	{
+		return KeyStr(A) == KeyStr(B);
+	}
+
 
 	// ===== Node 取值小工具（与 QaGuiSvc 的 Tag 约定一致）=====
 	inline const std::string* Field(const Node& Obj, const char* Name)
@@ -131,16 +141,16 @@ namespace QaGuiDelegate {
 		for (const auto& C : Chs->Kids) {
 			if (C.Tag != QaGuiSvc::TagOrder) continue;
 			ChainSnap Cs;
-			if (const std::string* K = Field(C, "key")) Cs.Key = *K;
+			if (const std::string* K = Field(C, "key")) Cs.Key = KeyStr(*K);
 			if (Cs.Key.empty()) continue;
-			if (const std::string* S = Field(C, "state")) Cs.State = *S;
+			if (const std::string* S = Field(C, "state")) Cs.State = KeyStr(*S);
 			if (const Node* Ns = FieldNode(C, "nodes")) {
 				if (Ns->Tag == QaGuiSvc::TagOrder) {
 					for (const auto& N : Ns->Kids) {
 						if (N.Tag != QaGuiSvc::TagOrder) continue;
 						NodeSnap Sn;
-						if (const std::string* L = Field(N, "label")) Sn.Label = *L;
-						if (const std::string* S = Field(N, "state")) Sn.State = *S;
+						if (const std::string* L = Field(N, "label")) Sn.Label = KeyStr(*L);
+						if (const std::string* S = Field(N, "state")) Sn.State = KeyStr(*S);
 						Sn.Inspire = FieldUInt(N, "inspire", 0);
 						// ante 是 UInt 数组：取首项即可表示「有无前驱」
 						if (const Node* A = FieldNode(N, "ante")) {
@@ -238,6 +248,9 @@ namespace QaGuiDelegate {
 				std::vector<Node> P;	// sandbox.step 无参数
 				Result R = Call(ExchangeDir_, "sandbox.step", P, 30000);
 				Round++;
+
+				// 先继承上一轮快照，再按需覆盖：step 失败时保留上一次的链，
+				// 界面不会因为一次抖动就清空。
 				Snapshot S;
 				{
 					std::lock_guard<std::mutex> G(Mtx_);
@@ -247,26 +260,21 @@ namespace QaGuiDelegate {
 				S.Ok = R.Ok;
 				S.Err = R.Err;
 				S.ElapsedMs = R.ElapsedMs;
+
 				if (R.Ok) {
 					Snapshot Parsed;
 					Parsed.Round = Round;
 					Parsed.Ok = true;
 					Parsed.ElapsedMs = R.ElapsedMs;
-					Snapshot Parsed0Tmp;
-				{
-					std::string D0;
-					if (ParseStep(R.Payload, Parsed0Tmp)) D0 = "ok"; else D0 = "fail";
-					fflush(stdout);
-				}
-				if (ParseStep(R.Payload, Parsed)) {
+					if (ParseStep(R.Payload, Parsed)) {
 						// 只保留目标键的链，其它方案的链不干扰这一屏
-						for (const auto& C0 : Parsed.Chains)
-						fflush(stdout);
 						std::vector<ChainSnap> Keep;
 						for (const auto& C : Parsed.Chains)
-							if (C.Key == Key_) Keep.push_back(C);
+							if (SameKey(C.Key, Key_)) Keep.push_back(C);
 						Parsed.Chains.swap(Keep);
-						S = Parsed;
+						S.Chains = Parsed.Chains;
+						S.Code = Parsed.Code;
+						S.Finished = Parsed.Finished;
 					}
 				}
 				{
@@ -298,47 +306,34 @@ namespace QaGuiDelegate {
 		std::string Out;
 		char Buf[512];
 
-		snprintf(Buf, sizeof(Buf), "Panel top %.200s w=980 h=640\n", Title.c_str());
+		// DSL 的行格式是 "<Kind> <Id> [Title] [k=v ...]"：Title 只能是一个词。
+		// 所以动态文本里的空格/冒号统一换成下划线，避免被切词后当成属性。
+		snprintf(Buf, sizeof(Buf), "Panel top %s w=980 h=640\n", Title.c_str());
 		Out += Buf;
-		Out += "  Text top.status 内核委托模式\n";
-		snprintf(Buf, sizeof(Buf),
-			"  Text top.round 轮次=%u 节点=%u/%u 步进=%ums%s\n",
-			S.Round, S.DoneNodes(), S.AllNodes(), S.ElapsedMs,
-			S.Ok ? "" : " STEP-FAILED");
-		Out += Buf;
-		if (!S.Err.empty()) {
-			snprintf(Buf, sizeof(Buf), "  Text top.err %s\n", S.Err.c_str());
-			Out += Buf;
-		}
-		Out += "  Separator top.sep\n";
-
+		Out += "  Text top.status \u5185\u6838\u59d4\u6258\u6a21\u5f0f\n";
 		if (S.Chains.empty()) {
-			Out += "  Text top.wait 等待方案展开…\n";
+			Out += "  Text top.wait \u7b49\u5f85\u5c55\u5f00\n";
 			return Out;
 		}
-
 		for (size_t Ci = 0; Ci < S.Chains.size(); Ci++) {
 			const ChainSnap& C = S.Chains[Ci];
-			snprintf(Buf, sizeof(Buf), "  Panel chain%u %s [%s]\n",
-				(unsigned int)Ci, C.Key.c_str(), C.State.c_str());
-			Out += Buf;
 			for (size_t Ni = 0; Ni < C.Nodes.size(); Ni++) {
 				const NodeSnap& N = C.Nodes[Ni];
-				// 状态即视觉：done 绿、其它灰（本层只用文本，配色由渲染层决定）
-				snprintf(Buf, sizeof(Buf), "    Text chain%u.node%u %s : %s\n",
-					(unsigned int)Ci, (unsigned int)Ni,
-					N.Label.empty() ? "?" : N.Label.c_str(),
-					N.State.empty() ? "?" : N.State.c_str());
+				std::string Lb = N.Label.empty() ? "?" : N.Label;
+				std::string St = N.State.empty() ? "?" : N.State;
+				std::string Txt;
+				for (char Ch : (Lb + "_" + St))
+					Txt += (Ch == 32 || Ch == 58 || Ch == 9) ? 95 : Ch;
+				snprintf(Buf, sizeof(Buf), "  Text n%u_%u %s\n",
+					(unsigned int)Ci, (unsigned int)Ni, Txt.c_str());
 				Out += Buf;
 			}
 		}
-		fflush(stdout);
 		return Out;
 	}
 
-	// 快照 → 界面树（Element）。建树这一步本来散在 QaGuiMain 里，
-	// 收到这里之后 QaGuiMain 的委托分支只剩一行调用。
-	// CallUi 由宿主注入：delegate 不该依赖宿主怎么解析符号。
+	// 宿主注入的两个能力：调原语、写字符串槽。
+	// delegate 不复刻宿主「怎么解析符号 / 怎么建字符串槽」，只声明需要什么。
 	typedef bool (*UiCallFn)(const char*, Q_A::Element&, Q_A::Element&);
 	typedef void (*PutStrFn_t)(const std::string&, Q_A::Element&);
 
