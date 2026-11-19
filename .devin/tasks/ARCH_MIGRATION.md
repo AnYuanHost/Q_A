@@ -146,6 +146,14 @@ Service_Base/h.cpp/ServiceEngine.cpp
 7. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**
 8. **改 `Service.cpp` 要按二进制处理**（该文件含 GBK 字节，`utf-8-sig` 解码会抛错）
 9. **迁移期间保持双路径可跑**：旧路径不删，直到对拍通过
+25. **`&=` 是浅绑定，对 `EES` 内的视图做 `&=` 不会写回原结构**：
+    扩页时 `GetEleOrder(Range, SEES_SI_Order) &= midEle` 只改视图指向，
+    “新页在视图里、EES 里仍是旧页数组” → 页数组长度与 SEES_SI_End 不一致
+    → 枚举错位/提前 break。这是 SubEES 页被写坏的确切机理。
+    安全写法只对**页内槽位** `&=`（PutInformationSuperIndexSubEES 即如此）
+26. **归档 SI 应从 SubEES 已有的槽位继续分配**，而不是从固定 offset 40 起跳：
+    起跳会制造大量空洞、逼出「扩页」这个危险操作。让 `NextObjectSI` 的
+    起始值跟着 `LI.Offset + SubEES.End` 走，就只需写现成页槽
 22. **`SEES_SI_End` 是「槽位计数」而非 SI，且与 SI 偏移差一个量级**：
     实测 ctx=60 的 `End`=18，而归档对象 offset=168（需槽位 169）。
     只改 End 不写页槽、不扩页（PageSize=16，ExpandPage=2）绝无可能可见
@@ -280,6 +288,9 @@ Service_Base/h.cpp/ServiceEngine.cpp
 
 
 | 2026-11-19 | 归档通道 | **第十步：三个决定性数据到手，修法唯一化**。① 读 `Service.cpp:1405` 的枚举循环确认：`for (midI < Total)` 逐槽检查，`if (!SuperIndexSetTest(ObjSI) || ObjSI.KeySpace == nullptr || ObjSI.Size == 0) continue;` —— **空页槽直接跳过**，所以「只扩 End、不写页槽」永远枚举不到。② `NewSuperIndexSubEESDefaultParameterFunction` 确认 `PageSize=16`、`ExpandPage=2`。③ **决定性差距**：`SEES_SI_End` 实际是 **18**（槽位计数），而归档对象 SI 3866792 相对库偏移 3866624 是 **offset=168**（需槽位 169）—— 相差一个数量级，仅改 End 而不写页槽、不扩页，绝无可能可见。另验证：**重启 daemon 后归档对象仍不可见**（ctx=60 仍 18 对象 / maxSI=3866646），说明挂载时也不会扫目录补齐页槽。 | 三个数据齐全，修法唯一：**写页槽 + 扩页 + 推进 End 三件事必须一起做**（`PutInformationSuperIndexSubEES` 只能写页槽第 0 格，但要求页已存在）。代码未改，库数据完好；已备份 ctx=62 测试库到临时目录（14 文件） | **下次实现（步骤已确定）**：在归档成功后，对 `[Arch, CursorAfter)` 内每个盘上存在的 SI：① `offset = SI - LI.Offset`；② `pageIdx = offset / 16`，若 `pageIdx >= 页数` 则用 `UIntNewElementOrderFunction` 扩页到 `pageIdx+1`（每页 16*3=48 槽，需 `UIntNewElementOrderFunction(48, 页)` 初始化）；③ 写 `页[(offset%16)*3] = SI超索引`（`PutInformationSuperIndexSubEES` 语义）；④ 更新 `SEES_SI_End = max(旧值, offset+1)`；⑤ 调 `WorkshopPersist` 落盘。**先在已备份的 ctx=62 上单个 SI 试**，验收 `kbase.objects{context:62}` 数量 +1 |
+
+
+| 2026-11-19 | 归档通道 | **第十一步：定出回归的确切机理（视图 `&=` 语义）——这是下次能一次做对的关键**。对比两处写操作的本质区别：**安全** = `PutInformationSuperIndexSubEES` 只对**页内槽位**做 `&= SI`（`GetEleOrder(GetEleOrder(页数组, pageIdx), slotIdx) &= SI`），改的是页内容；**危险** = 扩页时 `GetEleOrder(Range, SEES_SI_Order) &= midEle` **替换整个页数组**。当 `Range` 是 `EES` 内的**视图**（`&` 浅绑定）时，`&=` 只改视图指向、不写回 EES 所在结构 —— 结果「新页在视图里、EES 里仍是旧页数组」，页数组长度与 `SEES_SI_End` 不一致，枚举时 `PageIdx >= PageCount` 提前 break 或读到错位槽位，这正是上次 ctx=60 从 18 对象塌成 0 的机理（不是「写入 16 次」本身的问题）。 | 机理已定，代码未改，库数据完好（ctx=60 为 18 对象）。ctx=62 测试库已备份（14 文件，临时目录 krsbak_uir） | **下次实现必须带的一步**：若需扩页，不能直接对 EES 视图做 `&=`。两条正确姿势（择一）：A. **先按对象写入再整对象回读**：用 `WorkshopObjectPut` 把改好的子检索器元素整表写回该语境对象，再让 enumerator 走落盘读（`kbase.objects` 内部本就 `ReadElementEnvironmentSearcher`，所以落盘一致即可）；B. **避开扩页**：把归档 SI 分配到**已有页范围内**的空槽（即让 `NextObjectSI` 从 `SubEES End` 对应的 SI 继续，而不是从 offset 40 起跳），这样只需写现成页槽、无需扩页。**B 更优**：改动面最小、不碰页数组替换。下一步先评估 B 的可行性（`SolutionArchiveWriteObjectsFunction` 的 `NextObjectSI` 起始值由调用方 `CursorSI` 决定，可尝试传入 `LI.Offset + SubEES.End`） |
 
 ## 10. 附录 A：已导出原语总表（P0 交付，2026-11-19 自动提取）
 
