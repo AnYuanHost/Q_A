@@ -1,0 +1,20 @@
+{
+SubAgentFetch
+( AgentId TaskId )
+FetchDone
+Pending
+}
+{
+SubAgentTake
+( AgentId TaskId )
+TakeOrder
+Tractable
+CopyElement
+FetchDoneS
+FetchDone
+TraUntractable
+BootstrapSemRelease
+( Engine SemKSubAgentFetch )
+SemRelFetch
+TraUntractable
+}

@@ -1,0 +1,20 @@
+{
+SubAgentEnroll
+( AgentNameS SubZpdHandle )
+EnrollDone
+Pending
+}
+{
+SubAgentRegister
+( AgentNameS SubZpdHandle Capability )
+AgentId
+Tractable
+CopyElement
+EnrollDoneS
+EnrollDone
+TraUntractable
+BootstrapSemRelease
+( Engine SemKSubAgentEnroll )
+SemRelEnroll
+TraUntractable
+}

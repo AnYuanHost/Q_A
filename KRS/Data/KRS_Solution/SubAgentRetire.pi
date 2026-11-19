@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+AgentId UInt 0 Unlimited Common
+StopOk String StopOk Unlimited Login
+UnregOk String UnregOk Unlimited Login
+RetireDoneS String RetireDone Unlimited Common
+RetireDone String RetireDone Unlimited Login
+SemKSubAgentRetire String SubAgentRetire Unlimited Common
+SemRelRetire String SemRelRetire Unlimited Login

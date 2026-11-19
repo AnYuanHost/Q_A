@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+KeyMail String SubAgentMailbox Unlimited Common
+PostMail String PostMail Unlimited Login
+CollectDoneS String CollectDone Unlimited Common
+CollectDone String CollectDone Unlimited Login
+SemKSubAgentCollectResult String SubAgentCollectResult Unlimited Common
+SemRelCollect String SemRelCollect Unlimited Login

@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+WinHandle UInt 0 Unlimited Common
+Destroyed String StageDestroyed Unlimited Common
+TeardownDoneS String StageTeardownDone Unlimited Common
+TeardownDone String StageTeardownDone Unlimited Login
+SemKImGuiStageTeardown String ImGuiStageTeardown Unlimited Common
+SemRelStageTeardown String SemRelStageTeardown Unlimited Login

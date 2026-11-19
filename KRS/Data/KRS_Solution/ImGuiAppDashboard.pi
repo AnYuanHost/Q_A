@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+KeyShell String ImGuiShellFrame Unlimited Common
+KeyTrio String ImGuiDemoTrio Unlimited Common
+PostShell String PostShell Unlimited Login
+PostTrio String PostTrio Unlimited Login
+AppDoneS String AppDone Unlimited Common
+AppDone String AppDone Unlimited Login
+SemKImGuiAppDashboard String ImGuiAppDashboard Unlimited Common
+SemRelApp String SemRelApp Unlimited Login

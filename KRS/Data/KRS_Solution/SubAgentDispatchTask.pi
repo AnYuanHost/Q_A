@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+KeyBoot String SubAgentBootstrap Unlimited Common
+PostBoot String PostBoot Unlimited Login
+DispatchDoneS String DispatchDone Unlimited Common
+DispatchDone String DispatchDone Unlimited Login
+SemKSubAgentDispatchTask String SubAgentDispatchTask Unlimited Common
+SemRelDispatch String SemRelDispatch Unlimited Login

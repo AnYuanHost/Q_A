@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+WinW String ShellW Unlimited Common
+WinH String ShellH Unlimited Common
+TitleS String ShellTitle Unlimited Common
+KeyStageInit String ImGuiStageInit Unlimited Common
+KeyStageFrame String ImGuiStageFrame Unlimited Common
+KeyStageTeardown String ImGuiStageTeardown Unlimited Common
+PostStageInit String PostStageInit Unlimited Login
+PostStageFrame String PostStageFrame Unlimited Login
+PostStageTeardown String PostStageTeardown Unlimited Login
+ShellDoneS String ShellDone Unlimited Common
+ShellDone String ShellDone Unlimited Login
+SemKImGuiShellFrame String ImGuiShellFrame Unlimited Common
+SemRelShell String SemRelShell Unlimited Login

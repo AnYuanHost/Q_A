@@ -1,0 +1,13 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+WinHandle UInt 0 Unlimited Common
+BodyTitleS String BodyTitle Unlimited Common
+FrameA String StageFrameA Unlimited Common
+WinVisible String StageVisible Unlimited Common
+BodyText String StageBody Unlimited Common
+EndA String StageEndA Unlimited Common
+Rendered String StageRendered Unlimited Common
+FrameDoneS String StageFrameDone Unlimited Common
+FrameDone String StageFrameDone Unlimited Login
+SemKImGuiStageFrame String ImGuiStageFrame Unlimited Common
+SemRelStageFrame String SemRelStageFrame Unlimited Login

@@ -1,0 +1,36 @@
+{
+ImGuiStageFrame
+( WinHandle BodyTitleS )
+FrameDone
+Pending
+}
+{
+ImGuiNewFrame
+EmptyElement
+FrameA
+Tractable
+ImGuiBegin
+( WinHandle BodyTitleS )
+WinVisible
+TraUntractable
+ImGuiText
+( WinHandle BodyTitleS )
+BodyText
+TraUntractable
+ImGuiEnd
+EmptyElement
+EndA
+TraUntractable
+ImGuiRender
+EmptyElement
+Rendered
+TraUntractable
+CopyElement
+FrameDoneS
+FrameDone
+TraUntractable
+BootstrapSemRelease
+( Engine SemKImGuiStageFrame )
+SemRelStageFrame
+TraUntractable
+}

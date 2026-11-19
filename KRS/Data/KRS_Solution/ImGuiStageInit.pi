@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+WinW String InitW Unlimited Common
+WinH String InitH Unlimited Common
+TitleS String InitTitle Unlimited Common
+WinHandle UInt 0 Unlimited Common
+InitDoneS String StageInitDone Unlimited Common
+InitDone String StageInitDone Unlimited Login
+SemKImGuiStageInit String ImGuiStageInit Unlimited Common
+SemRelStageInit String SemRelStageInit Unlimited Login

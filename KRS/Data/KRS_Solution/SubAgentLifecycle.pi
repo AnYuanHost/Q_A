@@ -1,0 +1,14 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+KeyBoot String SubAgentBootstrap Unlimited Common
+KeyDispatch String SubAgentDispatchTask Unlimited Common
+KeyCollect String SubAgentCollectResult Unlimited Common
+KeyRetire String SubAgentRetire Unlimited Common
+PostBoot String PostBoot Unlimited Login
+PostDispatch String PostDispatch Unlimited Login
+PostCollect String PostCollect Unlimited Login
+PostRetire String PostRetire Unlimited Login
+LifeDoneS String LifeDone Unlimited Common
+LifeDone String LifeDone Unlimited Login
+SemKSubAgentLifecycle String SubAgentLifecycle Unlimited Common
+SemRelLife String SemRelLife Unlimited Login

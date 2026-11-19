@@ -1,0 +1,28 @@
+{
+ImGuiShellFrame
+( WinW WinH TitleS )
+ShellDone
+Pending
+}
+{
+CalcPostKeyedTask
+( Engine KeyStageInit )
+PostStageInit
+Tractable
+CalcPostKeyedTask
+( Engine KeyStageFrame )
+PostStageFrame
+TraUntractable
+CalcPostKeyedTask
+( Engine KeyStageTeardown )
+PostStageTeardown
+TraUntractable
+CopyElement
+ShellDoneS
+ShellDone
+TraUntractable
+BootstrapSemRelease
+( Engine SemKImGuiShellFrame )
+SemRelShell
+TraUntractable
+}

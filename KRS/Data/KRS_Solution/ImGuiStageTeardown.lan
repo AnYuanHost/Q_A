@@ -1,0 +1,20 @@
+{
+ImGuiStageTeardown
+( WinHandle )
+TeardownDone
+Pending
+}
+{
+ImGuiDestroy
+EmptyElement
+Destroyed
+Tractable
+CopyElement
+TeardownDoneS
+TeardownDone
+TraUntractable
+BootstrapSemRelease
+( Engine SemKImGuiStageTeardown )
+SemRelStageTeardown
+TraUntractable
+}

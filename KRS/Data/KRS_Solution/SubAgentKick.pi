@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+AgentId UInt 0 Unlimited Common
+KickOk String KickOk Unlimited Login
+KickDoneS String KickDone Unlimited Common
+KickDone String KickDone Unlimited Login
+SemKSubAgentKick String SubAgentKick Unlimited Common
+SemRelKick String SemRelKick Unlimited Login

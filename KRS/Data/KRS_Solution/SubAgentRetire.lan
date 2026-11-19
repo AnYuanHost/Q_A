@@ -1,0 +1,24 @@
+{
+SubAgentRetire
+( AgentId )
+RetireDone
+Pending
+}
+{
+SubAgentStop
+( AgentId )
+StopOk
+Tractable
+SubAgentUnregister
+( AgentId )
+UnregOk
+TraUntractable
+CopyElement
+RetireDoneS
+RetireDone
+TraUntractable
+BootstrapSemRelease
+( Engine SemKSubAgentRetire )
+SemRelRetire
+TraUntractable
+}
