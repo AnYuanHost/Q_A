@@ -892,6 +892,27 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		"WorkshopDebugOutput",
 		"MonitorSample", "MonitorEvaluate", "MonitorReport",
 		"MonitorSetPlan", "MonitorGetPlan", "MonitorStatus", "MonitorReset",
+		// ImGui 原语（ImGuiCore_Base.dll）：登录进私有 Map 表，
+		// 让 .lan 节点能直接写 ImGuiInit / ImGuiBegin 等映射名。
+		"ImGuiInit", "ImGuiDestroy", "ImGuiIsValid",
+		"ImGuiNewFrame", "ImGuiRender",
+		"ImGuiBegin", "ImGuiEnd",
+		"ImGuiText", "ImGuiTextFmt",
+		"ImGuiButton", "ImGuiInputText",
+		"ImGuiCheckbox", "ImGuiSliderInt", "ImGuiSliderFloat",
+		"ImGuiSeparator", "ImGuiSameLine", "ImGuiIndent",
+		"ImGuiTree", "ImGuiTreePop",
+		"ImGuiSetNextSize",
+		"ImGuiDrawText", "ImGuiDrawRect", "ImGuiDrawLine",
+		"ImGuiDrawCircle", "ImGuiDrawTriangle",
+		// 子智能体原语（SubAgent_Base.dll）
+		"SubAgentRegister", "SubAgentUnregister",
+		"SubAgentStart", "SubAgentStop",
+		"SubAgentPost", "SubAgentTake", "SubAgentHeartbeat",
+		"SubAgentList", "SubAgentBroadcast",
+		// 零轮询机运行原语（ZeroPolling_Base.dll）
+		"SubZpdCreate", "SubZpdStart", "SubZpdStop",
+		"SubZpdStep", "SubZpdState", "SubZpdDestroy",
 	};
 		unsigned int Count = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
 		unsigned int Extra = sizeof(SvcPMapUmsExtras) / sizeof(SvcPMapUmsExtras[0]);
