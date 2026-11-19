@@ -6,4 +6,4 @@ TakeOrder String TakeOrder Unlimited Login
 FetchDoneS String FetchDone Unlimited Common
 FetchDone String FetchDone Unlimited Login
 SemKSubAgentFetch String SubAgentFetch Unlimited Common
-SemRelFetch String SemRelFetch Unlimited Login
+SemRelSubAgentFetch String SemRelSubAgentFetch Unlimited Login

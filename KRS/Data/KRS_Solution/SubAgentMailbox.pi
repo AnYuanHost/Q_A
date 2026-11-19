@@ -1,10 +1,8 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
-KeyProbe String SubAgentProbe Unlimited Common
-KeyFetch String SubAgentFetch Unlimited Common
-PostProbe String PostProbe Unlimited Login
-PostFetch String PostFetch Unlimited Login
+AgentId UInt 0 Unlimited Common
+TaskId UInt 0 Unlimited Common
 MailDoneS String MailDone Unlimited Common
 MailDone String MailDone Unlimited Login
 SemKSubAgentMailbox String SubAgentMailbox Unlimited Common
-SemRelMail String SemRelMail Unlimited Login
+SemRelSubAgentMailbox String SemRelSubAgentMailbox Unlimited Login

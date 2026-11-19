@@ -1,0 +1,98 @@
+{
+	CheckboxInteract
+	( Engine )
+	CheckboxDone
+	Pending
+}
+{
+
+	ImGuiInit
+	( 640 400 WidgetsTitle )
+	WinHandle
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	Frame1
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible1
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	End1
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Render1
+	TraUntractable
+
+	ImGuiInjectClick
+	( WinHandle 93.0 96.0 )
+	ChkDown
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	Frame2
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible2
+	TraUntractable
+
+	ImGuiCheckbox
+	( WinHandle OptA 0 )
+	ChkDownFrame
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	End2
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Render2
+	TraUntractable
+
+	ImGuiInjectRelease
+	( WinHandle 93.0 96.0 )
+	ChkUp
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	Frame3
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible3
+	TraUntractable
+
+	ImGuiCheckbox
+	( WinHandle OptA 0 )
+	ChkToggled
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	End3
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Render3
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}

@@ -6,4 +6,4 @@ UnregOk String UnregOk Unlimited Login
 RetireDoneS String RetireDone Unlimited Common
 RetireDone String RetireDone Unlimited Login
 SemKSubAgentRetire String SubAgentRetire Unlimited Common
-SemRelRetire String SemRelRetire Unlimited Login
+SemRelSubAgentRetire String SemRelSubAgentRetire Unlimited Login

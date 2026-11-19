@@ -5,20 +5,20 @@ MailDone
 Pending
 }
 {
-CalcPostKeyedTask
-( Engine KeyProbe )
-PostProbe
-Tractable
-CalcPostKeyedTask
-( Engine KeyFetch )
-PostFetch
-TraUntractable
+SubAgentProbe
+( AgentId )
+ProbeDone
+Untractable
+SubAgentFetch
+( AgentId TaskId )
+FetchDone
+Untractable
 CopyElement
 MailDoneS
 MailDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKSubAgentMailbox )
-SemRelMail
+SemRelSubAgentMailbox
 TraUntractable
 }

@@ -15,6 +15,6 @@ KickDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKSubAgentKick )
-SemRelKick
+SemRelSubAgentKick
 TraUntractable
 }

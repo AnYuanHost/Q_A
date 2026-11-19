@@ -15,6 +15,6 @@ TeardownDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKImGuiStageTeardown )
-SemRelStageTeardown
+SemRelImGuiStageTeardown
 TraUntractable
 }

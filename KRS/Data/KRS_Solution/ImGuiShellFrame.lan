@@ -1,28 +1,28 @@
 {
 ImGuiShellFrame
-( WinW WinH TitleS )
+( Engine )
 ShellDone
 Pending
 }
 {
-CalcPostKeyedTask
-( Engine KeyStageInit )
-PostStageInit
-Tractable
-CalcPostKeyedTask
-( Engine KeyStageFrame )
-PostStageFrame
-TraUntractable
-CalcPostKeyedTask
-( Engine KeyStageTeardown )
-PostStageTeardown
-TraUntractable
+ImGuiStageInit
+( WinW WinH TitleS )
+InitDone
+Untractable
+ImGuiStageFrame
+( WinHandle BodyTitleS )
+FrameDone
+Untractable
+ImGuiStageTeardown
+( WinHandle )
+TeardownDone
+Untractable
 CopyElement
 ShellDoneS
 ShellDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKImGuiShellFrame )
-SemRelShell
+SemRelImGuiShellFrame
 TraUntractable
 }

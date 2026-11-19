@@ -13,10 +13,6 @@ ImGuiBegin
 ( WinHandle BodyTitleS )
 WinVisible
 TraUntractable
-ImGuiText
-( WinHandle BodyTitleS )
-BodyText
-TraUntractable
 ImGuiEnd
 EmptyElement
 EndA
@@ -31,6 +27,6 @@ FrameDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKImGuiStageFrame )
-SemRelStageFrame
+SemRelImGuiStageFrame
 TraUntractable
 }

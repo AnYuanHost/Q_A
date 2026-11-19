@@ -1,10 +1,10 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
 AgentNameS String SubAgentWorker Unlimited Common
-SubZpdHandle UInt 0 Unlimited Common
+SubZpdHandleS String SubZpdHandle Unlimited Common
 Capability UInt 3 Unlimited Common
 AgentId UInt 0 Unlimited Login
 EnrollDoneS String EnrollDone Unlimited Common
 EnrollDone String EnrollDone Unlimited Login
 SemKSubAgentEnroll String SubAgentEnroll Unlimited Common
-SemRelEnroll String SemRelEnroll Unlimited Login
+SemRelSubAgentEnroll String SemRelSubAgentEnroll Unlimited Login

@@ -1,10 +1,9 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
-KeyEnroll String SubAgentEnroll Unlimited Common
-KeyKick String SubAgentKick Unlimited Common
-PostEnroll String PostEnroll Unlimited Login
-PostKick String PostKick Unlimited Login
+AgentNameS String SubAgentWorker Unlimited Common
+SubZpdHandleS String SubZpdHandle Unlimited Common
+AgentId UInt 0 Unlimited Common
 BootDoneS String BootDone Unlimited Common
 BootDone String BootDone Unlimited Login
 SemKSubAgentBootstrap String SubAgentBootstrap Unlimited Common
-SemRelBoot String SemRelBoot Unlimited Login
+SemRelSubAgentBootstrap String SemRelSubAgentBootstrap Unlimited Login

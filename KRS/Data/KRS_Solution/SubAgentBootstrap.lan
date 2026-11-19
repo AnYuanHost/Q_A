@@ -5,20 +5,20 @@ BootDone
 Pending
 }
 {
-CalcPostKeyedTask
-( Engine KeyEnroll )
-PostEnroll
-Tractable
-CalcPostKeyedTask
-( Engine KeyKick )
-PostKick
-TraUntractable
+SubAgentEnroll
+( AgentNameS SubZpdHandleS )
+EnrollDone
+Untractable
+SubAgentKick
+( AgentId )
+KickDone
+Untractable
 CopyElement
 BootDoneS
 BootDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKSubAgentBootstrap )
-SemRelBoot
+SemRelSubAgentBootstrap
 TraUntractable
 }

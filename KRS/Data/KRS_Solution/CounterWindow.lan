@@ -1,0 +1,48 @@
+{
+	CounterWindow
+	( Engine )
+	CounterDone
+	Pending
+}
+{
+
+	ImGuiInit
+	( 640 400 Title )
+	WinHandle
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameA
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle Title )
+	WinVisible
+	TraUntractable
+
+	ImGuiText
+	( WinHandle CounterLabel )
+	TextA
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle AddOne 80 24 )
+	Clicked
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndA
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Rendered
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}

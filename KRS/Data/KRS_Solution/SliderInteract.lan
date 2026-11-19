@@ -1,0 +1,123 @@
+{
+	SliderInteract
+	( Engine )
+	SliderDone
+	Pending
+}
+{
+
+	ImGuiInit
+	( 640 400 WidgetsTitle )
+	WinHandle
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	Frame1
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible1
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	End1
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Render1
+	TraUntractable
+
+	ImGuiInjectClick
+	( WinHandle 200.0 97.0 )
+	SliDown
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	Frame2
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible2
+	TraUntractable
+
+	ImGuiSliderInt
+	( WinHandle VolA 30 0 100 )
+	SliDownFrame
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	End2
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Render2
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	Frame3
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible3
+	TraUntractable
+
+	ImGuiSliderInt
+	( WinHandle VolA 30 0 100 )
+	SliDragged
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	End3
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Render3
+	TraUntractable
+
+	ImGuiInjectRelease
+	( WinHandle 200.0 97.0 )
+	SliUp
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	Frame4
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible4
+	TraUntractable
+
+	ImGuiSliderInt
+	( WinHandle VolA 30 0 100 )
+	SliFinal
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	End4
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Render4
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}

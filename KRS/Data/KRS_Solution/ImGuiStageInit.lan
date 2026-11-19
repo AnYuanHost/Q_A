@@ -15,6 +15,6 @@ InitDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKImGuiStageInit )
-SemRelStageInit
+SemRelImGuiStageInit
 TraUntractable
 }

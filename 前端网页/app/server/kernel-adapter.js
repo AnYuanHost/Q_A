@@ -1040,6 +1040,7 @@ const adapter = {
       it.parentSigs = [];
       it.ownSigs = new Set();
       it.postKeys = new Set();
+      it.placeholders = [];   // [{label, dom, rng, sig}]
       it.selfRef = false;
       // 每个方案的投递键解析表：<stem>.pi 的 String 字面量绑定。
       const piBindings = parsePiBindings(it.piSrc);
@@ -1062,7 +1063,28 @@ const adapter = {
             // 曲线，不算向其他方案提出的问题）——不计入承载集，杜绝兄弟
             // 互指成环。与状态无关：占位节点的实现侧复写常为 Tractable。
             if (pToks.has(sigTok(n))) { it.selfRef = true; continue; }
-            // 承载槽 = 投递算子节点。它的「投递目标」才是替换关系的边。
+            // 占位符候选：label 恰好是另一个方案的 stem
+            if (n.label && n.label !== it.stem && stems.has(n.label)) {
+              it.placeholders.push({
+                label: n.label, dom: n.domain, rng: n.range,
+                sig: sig(n), sigTok: sigTok(n),
+              });
+            }
+            // ===== 启发占位符：图2 中 label == 另一个方案名 的节点 =====
+            // 这是**唯一正确**的启发关系载体（用户指正 + 沙盒实证）：
+            //   子方案图1： ChildName ( P1 P2 ) ChildOut Pending
+            //   父方案图2： ChildName ( P1 P2 ) ChildOut Untractable  ← 状态必须是
+            //                                                   Untractable
+            //   引擎侧：部署即 QN_Untractable|QN_Inspire；前驱全部落定后晋升
+            //           Pending|0x100 进捕获链，被「捕获-构建-替换」成子任务链。
+            //   前端侧：这条占位就是父子连线。
+            // 注意 TraUntractable **不是**占位符（实测 inspire=0，当普通节点永远
+            // 不捕获）——这是上一版犯的错（用 CalcPostKeyedTask 投递键代替占位符）。
+            if (POST_OP.has(n.label)) {
+              const keyName = firstDomainName(n.domain);
+              const target = keyName ? piBindings.get(keyName) : null;
+              if (target) it.postKeys.add(target);
+            }
             //
             // 这里走过两条弯路，都记下来避免再犯：
             //   a) 只收 Pending/Untractable 状态 → edges 恒为 0。真实投递
@@ -1097,19 +1119,25 @@ const adapter = {
     // <方案名>|(n)|*，两者永远不等。所以视图里一条连线都画不出来。
     // 正确依据是「父投递了哪个任务键」，即 .pi 绑定表解析出的 postKeys。
     const byStem = new Map(items.map((x) => [x.stem, x]));
-    const edgeMap = new Map(); // "from|to" -> {from,to,nodes:Set}
+    const edgeMap = new Map(); // "from|to" -> {from,to,placeholders:[],sigOk}
     for (const p of items) {
-      if (!p.postKeys.size) continue;
-      for (const key of p.postKeys) {
-        if (key === p.stem) continue;            // 自投递不是方案间关系
-        const c = byStem.get(key);
-        if (!c) continue;                        // 目标不是本目录内的方案
+      for (const ph of (p.placeholders || [])) {
+        const c = byStem.get(ph.label);
+        if (!c) continue;
         const ek = p.stem + '|' + c.stem;
-        if (!edgeMap.has(ek)) edgeMap.set(ek, { from: p.stem, to: c.stem, nodes: new Set() });
-        edgeMap.get(ek).nodes.add(key);
+        if (!edgeMap.has(ek)) edgeMap.set(ek, { from: p.stem, to: c.stem, items: [] });
+        // 签名一致性：占位符的三段应与子方案图1 逐字一致（label/参数名/输出名）。
+        // 不一致说明声明有误（多写/少写参数名），前端据此标红。
+        const cSig = c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null;
+        edgeMap.get(ek).items.push({ sig: ph.sig, childSig: cSig, ok: ph.sig === cSig });
       }
     }
-    const edges = [...edgeMap.values()].map((e) => ({ from: e.from, to: e.to, nodes: [...e.nodes] }));
+    const edges = [...edgeMap.values()].map((e) => ({
+      from: e.from, to: e.to,
+      nodes: e.items.map((x) => x.sig),
+      sigOk: e.items.every((x) => x.ok),
+      sigDetail: e.items,
+    }));
 
     // ④ 指向一致性校验：被指向方案（to）的前置图（graphs[0]）必须与
     //    发起方案（from）后置图（graphs[1:]）中的匹配部分诱导同构——

@@ -5,4 +5,4 @@ HbOrder String HbOrder Unlimited Login
 ProbeDoneS String ProbeDone Unlimited Common
 ProbeDone String ProbeDone Unlimited Login
 SemKSubAgentProbe String SubAgentProbe Unlimited Common
-SemRelProbe String SemRelProbe Unlimited Login
+SemRelSubAgentProbe String SemRelSubAgentProbe Unlimited Login

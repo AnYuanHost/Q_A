@@ -5,4 +5,4 @@ KickOk String KickOk Unlimited Login
 KickDoneS String KickDone Unlimited Common
 KickDone String KickDone Unlimited Login
 SemKSubAgentKick String SubAgentKick Unlimited Common
-SemRelKick String SemRelKick Unlimited Login
+SemRelSubAgentKick String SemRelSubAgentKick Unlimited Login

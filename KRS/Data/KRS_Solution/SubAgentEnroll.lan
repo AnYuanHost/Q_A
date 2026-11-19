@@ -1,12 +1,12 @@
 {
 SubAgentEnroll
-( AgentNameS SubZpdHandle )
+( AgentNameS SubZpdHandleS )
 EnrollDone
 Pending
 }
 {
 SubAgentRegister
-( AgentNameS SubZpdHandle Capability )
+( AgentNameS SubZpdHandleS Capability )
 AgentId
 Tractable
 CopyElement
@@ -15,6 +15,6 @@ EnrollDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKSubAgentEnroll )
-SemRelEnroll
+SemRelSubAgentEnroll
 TraUntractable
 }

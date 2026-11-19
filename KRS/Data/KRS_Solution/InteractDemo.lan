@@ -1,0 +1,98 @@
+{
+	InteractDemo
+	( Engine )
+	InteractDone
+	Pending
+}
+{
+
+	ImGuiInit
+	( 640 400 InteractTitle )
+	WinHandle
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameA
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle InteractTitle )
+	WinVisible
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndA
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Rendered
+	TraUntractable
+
+	ImGuiInjectClick
+	( WinHandle 128.0 102.0 )
+	ClickDown
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameB
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle InteractTitle )
+	WinVisibleB
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle HitMe 120 30 )
+	ButtonDown
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndB
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	RenderedB
+	TraUntractable
+
+	ImGuiInjectRelease
+	( WinHandle 128.0 102.0 )
+	ClickUp
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameC
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle InteractTitle )
+	WinVisibleC
+	TraUntractable
+
+	ImGuiButton
+	( WinHandle HitMe 120 30 )
+	ButtonHit
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndC
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	RenderedC
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}

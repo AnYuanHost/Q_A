@@ -15,6 +15,6 @@ ProbeDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKSubAgentProbe )
-SemRelProbe
+SemRelSubAgentProbe
 TraUntractable
 }

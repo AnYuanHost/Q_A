@@ -19,6 +19,6 @@ RetireDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKSubAgentRetire )
-SemRelRetire
+SemRelSubAgentRetire
 TraUntractable
 }

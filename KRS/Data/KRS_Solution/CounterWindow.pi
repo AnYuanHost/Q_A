@@ -1,0 +1,14 @@
+Engine SuperIndex 2 Unlimited Common
+CounterDone String CounterDone Unlimited Login
+MapSearcher SuperIndex 2 Unlimited Common
+WinHandle UInt 0 Unlimited Common
+Title String Title Unlimited Common
+FrameA String FrameA Unlimited Common
+WinVisible String WinVisible Unlimited Common
+CounterLabel String CounterLabel Unlimited Common
+TextA String TextA Unlimited Common
+AddOne String AddOne Unlimited Common
+Clicked String Clicked Unlimited Common
+EndA String EndA Unlimited Common
+Rendered String Rendered Unlimited Common
+Destroyed String Destroyed Unlimited Common

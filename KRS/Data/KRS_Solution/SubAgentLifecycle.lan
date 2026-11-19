@@ -5,28 +5,28 @@ LifeDone
 Pending
 }
 {
-CalcPostKeyedTask
-( Engine KeyBoot )
-PostBoot
-Tractable
-CalcPostKeyedTask
-( Engine KeyDispatch )
-PostDispatch
-TraUntractable
-CalcPostKeyedTask
-( Engine KeyCollect )
-PostCollect
-TraUntractable
-CalcPostKeyedTask
-( Engine KeyRetire )
-PostRetire
-TraUntractable
+SubAgentBootstrap
+( Engine )
+BootDone
+Untractable
+SubAgentDispatchTask
+( Engine )
+DispatchDone
+Untractable
+SubAgentCollectResult
+( Engine )
+CollectDone
+Untractable
+SubAgentRetire
+( AgentId )
+RetireDone
+Untractable
 CopyElement
 LifeDoneS
 LifeDone
 TraUntractable
 BootstrapSemRelease
 ( Engine SemKSubAgentLifecycle )
-SemRelLife
+SemRelSubAgentLifecycle
 TraUntractable
 }
