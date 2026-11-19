@@ -8445,7 +8445,23 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	{
 		InitSandboxStepRange(Range);
 		SvcDiagF("[REG] s1\n");
-		if (gDbgRoutesEl == nullptr) { SetSandboxCode(Range, 0); return true; }
+		// Range[1] 必须落成 UInt：InitSandboxStepRange 只给 [1] 建了
+		// **空序**（Size=0，KeySpace=nullptr），而宿主侧 ServiceDaemon 无条件
+		// GetUIntElement(GetEleOrder(ROut,1)) 打包回参 → 空指针解引用，
+		// AV 落在 ServiceDaemonMain 内联段（0x605AE 实证）。
+		// 正常路径末尾会 `GetEleOrder(Range,1) &= U` 覆盖成 UInt，只有这条
+		// 提前返回（未 inspire.start 就 register）漏了。
+		if (gDbgRoutesEl == nullptr) {
+			SetSandboxCode(Range, 0);
+			{
+				Element ZU;
+				NewUIntElementFunction(EmptyElement, ZU);
+				GetUIntElement(ZU) = 0;
+				GetEleOrder(Range, 1) &= ZU;
+				ReleaseElementFunction(EmptyElement, ZU);
+			}
+			return true;
+		}
 		unsigned int ArchU = GetEleOrderSize(Domain) > 2 &&
 			GetEleOrder(Domain, 2).Size == sizeof(unsigned int)
 			? GetUIntElement(GetEleOrder(Domain, 2)) : 0;

@@ -1,0 +1,62 @@
+{
+	UiPageDashboard
+	( Engine )
+	PageDashDone
+	Pending
+}
+{
+	ImGuiInit
+	( PgW PgH PgTitle PgFlag )
+	PgCtx
+	Tractable
+
+	ImGuiNewFrame
+	( PgCtx )
+	PgFrameOk
+	TraUntractable
+
+	ImGuiBegin
+	( PgCtx PgTitle )
+	PgVisible
+	TraUntractable
+
+	ImGuiText
+	( PgCtx PgLine1 )
+	PgT1
+	TraUntractable
+
+	ImGuiSeparator
+	( PgCtx )
+	PgSep
+	TraUntractable
+
+	ImGuiText
+	( PgCtx PgLine2 )
+	PgT2
+	TraUntractable
+
+	ImGuiEnd
+	( PgCtx )
+	PgEnd
+	TraUntractable
+
+	ImGuiRender
+	( PgCtx )
+	PgRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( PgCtx )
+	PgDestroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	PageDashDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiPageDashboard )
+	PgSemRel
+	TraUntractable
+}
