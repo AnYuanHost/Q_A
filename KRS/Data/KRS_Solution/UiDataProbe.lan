@@ -6,43 +6,8 @@
 }
 {
 	UiDataFetch
-	( Engine KbOpSel KbCtxSel KbLimit )
+	( KbEnvRef KbOpSel KbCtxSel KbLimit )
 	KbText
-	TraUntractable
-
-	ImGuiInit
-	( Pw Ph Ptitle Pflag )
-	PCtx
-	TraUntractable
-
-	ImGuiNewFrame
-	( PCtx )
-	PFrame
-	TraUntractable
-
-	ImGuiBegin
-	( PCtx Ptitle Pflag Px Py Pw2 Ph2 )
-	PVis
-	TraUntractable
-
-	ImGuiText
-	( PCtx KbText )
-	PTxt
-	TraUntractable
-
-	ImGuiEnd
-	( PCtx )
-	PEnd
-	TraUntractable
-
-	ImGuiRender
-	( PCtx )
-	PRen
-	TraUntractable
-
-	ImGuiDestroy
-	( PCtx )
-	PDestroy
 	TraUntractable
 
 	CopyElement

@@ -299,6 +299,10 @@ namespace {
 	// 才返回�?��?�返回即终�?�，重驱动空�?无效。连�?空转计数到阈值后释放�?
 	// 引擎元素、重�? Prepare（重部署 ServiceInspireLoop+服务项）�?
 	static Element* G_KbEnvP = nullptr;
+	// 供脚本原语（UiDataFetch 等）取真实 Environment：脚本的 Engine 是引擎对象，不是环境域，
+	// 从它取 Environment 的子项取不到，表现为原语无限重试（状态 tractable）。
+	// 上面定义的访问器不再需要（DLL 里链接不到），改由外部全局指针承载。
+
 
 	bool SvcEngineRedeploy(Element& Environment)
 	{
@@ -3494,6 +3498,8 @@ int ServiceDaemonMain(bool Sandbox)
 			MakeKbDomain(Environment, KbDomain);
 			KbDomainP = &KbDomain;
 			G_KbEnvP = &Environment;
+			extern Element* SvcUiDataEnvP;
+			SvcUiDataEnvP = &Environment;
 			std::cout << "kernel dictionaries loaded\n";
 
 // ===== 统一挂接两个插件库的宿主表 =====
@@ -8474,7 +8480,7 @@ else if (Op == "imgui.runscript") {
 						// 不应当成方案列出。						// 依次查：本库 examples/ → 本库根 → 标准归档目录
 						//            → KRS 下其他库（归档对象与脚本可能不在同一目录）
 						// 查索索引（建好的源文件名集）：
-						// 原先每个槽位逐个探测路径，全量约 20 万次 GetFileAttributes\ef��实测 5.7 秒。
+						// 原先每个槽位逐个探测路径，全量约 20 万次 GetFileAttributes\ef��实测 5.7 秒。
 						const std::set<std::string>& SrcNames = SvcWsSrcNamesCached();
 						auto SrcExists = [&](const char* Ext) -> bool {
 							return SrcNames.count(Nm + Ext) != 0;

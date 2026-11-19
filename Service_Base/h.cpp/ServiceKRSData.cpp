@@ -20,6 +20,90 @@
 namespace Q_A {
 	using namespace SvcObjIO;
 
+	// 服务库通用映射符号表的名字集（提到文件级：增量追加需要在另一个作用域用它）
+	static const char* const SvcKrsSymbolNames[] = {
+		"ServicePack",
+		"ServiceEncode",
+		"ServiceDecode",
+		"ServiceRequestNext",
+		"ServiceRespond",
+		"ServiceField",
+		"ServiceOrderItem",
+		"ServiceOrderItemKeep",
+		"ServiceFieldEq",
+		"ServiceResponseMake",
+		"ServiceOr",
+		"ServiceNot",
+		"ServiceAnd",
+		"ServiceKBaseList",
+		"UiDataFetch",
+		"ServiceKBaseObjects",
+		"ServiceInspectContexts",
+		"ServiceInspectQFlow",
+		"ServiceInspectMachine",
+		"ServiceRouteLoad",
+		"ServiceRouteFilter",
+		"ServiceRouteMatch",
+		"ServiceRouteDomain",
+	};
+	constexpr unsigned int SvcKrsSymbolCount =
+		sizeof(SvcKrsSymbolNames) / sizeof(SvcKrsSymbolNames[0]);
+
+	// 符号表已存在时的增量追加。
+	// 为什么必须做：ServiceKRSData 在表已存在时整体 skip，新增原语（如
+	// UiDataFetch）永远进不了 524293，UMSO 就按名解析不到——脚本节点空转后
+	// 标 done，输出槽一动不动（静默失败）。
+	// 返回 true 表示**改写过**表（调用方据此决定是否落盘）。
+	static bool SvcKrsSymbolAppend(Element& Mat, unsigned int MapType)
+	{
+		if (Mat.KeySpace == nullptr || Mat.Size < sizeof(unsigned int) * 4) return false;
+		unsigned int OldCount = *(unsigned int*)Mat.KeySpace;
+		const unsigned int Base2 = sizeof(unsigned int) * 4;
+
+		auto HasName = [&](const char* Nm2) -> bool {
+			unsigned int Cur2 = Base2;
+			for (unsigned int e = 0; e < OldCount; e++) {
+				if (Cur2 + sizeof(unsigned int) > Mat.Size) return false;
+				unsigned int FS2 = *(unsigned int*)(Mat.KeySpace + Cur2);
+				const char* NM2 = Mat.KeySpace + Cur2 + sizeof(unsigned int);
+				if (FS2 == (unsigned int)strlen(Nm2) + 1 && strcmp(NM2, Nm2) == 0)
+					return true;
+				Cur2 += sizeof(unsigned int) + FS2 + sizeof(unsigned int);
+			}
+			return false;
+		};
+
+		unsigned int Missing = 0, AddBytes = 0;
+		for (unsigned int mi = 0; mi < SvcKrsSymbolCount; mi++) {
+			if (HasName(SvcKrsSymbolNames[mi])) continue;
+			Missing++;
+			AddBytes += sizeof(unsigned int) + (unsigned int)strlen(SvcKrsSymbolNames[mi]) + 1
+				+ sizeof(unsigned int);
+		}
+		if (Missing == 0) return false;
+
+		Element Big, UU;
+		NewUIntElementFunction(EmptyElement, UU);
+		GetUIntElement(UU) = Mat.Size + AddBytes;
+		ResizeElementFunction(UU, Big);
+		ReleaseElementFunction(EmptyElement, UU);
+		memcpy_s(Big.KeySpace, (size_t)Mat.Size, Mat.KeySpace, (size_t)Mat.Size);
+
+		char* Wr = Big.KeySpace + Mat.Size;
+		for (unsigned int mi = 0; mi < SvcKrsSymbolCount; mi++) {
+			if (HasName(SvcKrsSymbolNames[mi])) continue;
+			unsigned int NS2 = (unsigned int)strlen(SvcKrsSymbolNames[mi]) + 1;
+			*(unsigned int*)Wr = NS2; Wr += sizeof(unsigned int);
+			memcpy_s(Wr, NS2, SvcKrsSymbolNames[mi], NS2); Wr += NS2;
+			*(unsigned int*)Wr = MapType; Wr += sizeof(unsigned int);
+		}
+		*(unsigned int*)Big.KeySpace = OldCount + Missing;
+		Mat &= Big;
+
+		std::cout << "Service KRS symbol table appended: +" << Missing << " names." << std::endl;
+		return true;
+	}
+
 	bool ServiceGenerateKRSDataFunction(Element& Domain, Element& Range)
 	{
 		using namespace ServiceIntentionalitySuperIndex;
@@ -388,37 +472,13 @@ namespace Q_A {
 			Element Obj;
 			NewIntentionalityObjectFunction(EmptyElement, Obj);
 
-			const char* Names[] = {
-				"ServicePack",
-				"ServiceEncode",
-				"ServiceDecode",
-				"ServiceRequestNext",
-				"ServiceRespond",
-				"ServiceField",
-				"ServiceOrderItem",
-				"ServiceOrderItemKeep",
-				"ServiceFieldEq",
-				"ServiceResponseMake",
-				"ServiceOr",
-				"ServiceNot",
-				"ServiceAnd",
-				"ServiceKBaseList",
-				"UiDataFetch",
-				"ServiceKBaseObjects",
-				"ServiceInspectContexts",
-				"ServiceInspectQFlow",
-				"ServiceInspectMachine",
-				"ServiceRouteLoad",
-				"ServiceRouteFilter",
-				"ServiceRouteMatch",
-				"ServiceRouteDomain",
-			};
-			constexpr unsigned int EntryNumber = sizeof(Names) / sizeof(Names[0]);
+
+			constexpr unsigned int EntryNumber = SvcKrsSymbolCount;
 			constexpr unsigned int Map_Type = 2;
 
 			unsigned int StreamLength = sizeof(unsigned int);
 			for (unsigned int midI = 0; midI < EntryNumber; midI++) {
-				StreamLength += sizeof(unsigned int) * 2 + (unsigned int)strlen(Names[midI]) + 1;
+				StreamLength += sizeof(unsigned int) * 2 + (unsigned int)strlen(SvcKrsSymbolNames[midI]) + 1;
 			}
 			GetUIntElement(U) = StreamLength;
 			Element Mat;
@@ -427,9 +487,9 @@ namespace Q_A {
 			*(unsigned int*)Mat.KeySpace = EntryNumber;
 			char* Cur = Mat.KeySpace + sizeof(unsigned int);
 			for (unsigned int midI = 0; midI < EntryNumber; midI++) {
-				unsigned int NameSize = (unsigned int)strlen(Names[midI]) + 1;
+				unsigned int NameSize = (unsigned int)strlen(SvcKrsSymbolNames[midI]) + 1;
 				*(unsigned int*)Cur = NameSize; Cur += sizeof(unsigned int);
-				memcpy_s(Cur, NameSize, Names[midI], NameSize); Cur += NameSize;
+				memcpy_s(Cur, NameSize, SvcKrsSymbolNames[midI], NameSize); Cur += NameSize;
 				*(unsigned int*)Cur = Map_Type; Cur += sizeof(unsigned int);
 			}
 
@@ -518,6 +578,10 @@ namespace Q_A {
 						}
 					}
 				}
+					// 增量追加暂不启用：实测改写 65558.txt 会把字典写坏，
+					// 内核装载直接 [GV] AV（8023 → 8586 字节）。
+					// 新原语的落地方式改为「删表全量重建」——Names[] 里已有它，
+					// 重建后的表自然带上。
 				ReleaseElementFunction(EmptyElement, EntrySIEle);
 				ZeroElementFunction(EmptyElement, Mat);
 				ReleaseIntentionalityObjectFunction(EmptyElement, Obj);

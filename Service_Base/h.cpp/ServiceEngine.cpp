@@ -776,6 +776,11 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	// bootstrap maps used by the loop (post/catch/build).
 static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 
+// daemon 启动后把真实 Environment 挂到这里，供脚本取数原语使用。
+// 为什么不能用脚本传进来的 Engine：那是引擎对象，不含 Environment 的子项，
+// 取不到 → 原语抛异常 → 节点无限重试（状态停在 tractable）。
+Element* SvcUiDataEnvP = nullptr;
+
 // ===== 脚本取数原语 UiDataFetch =====
 //
 // 目的：页面脚本要显示真实数据（库列表 / 库内对象），而内核取数原语
@@ -851,8 +856,15 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	GetUIntElement(U) = 4;
 	UIntNewElementOrderFunction(U, KbDom);
 	ReleaseElementFunction(EmptyElement, U);
-	if (GetEleOrderSize(Domain) > 0 && !NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet)) {
-		Element& Env = GetEleOrder(Domain, 0);
+	// Environment 必须用 daemon 持有的那个：脚本传进来的是引擎对象（Engine），
+	// 从它取 Environment 的子项取不到 → 原语抛异常 → 节点无限重试（tractable）。
+	Element* EnvP = SvcUiDataEnvP;
+	if (EnvP == nullptr && GetEleOrderSize(Domain) > 0 &&
+		!NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet)) {
+		EnvP = &GetEleOrder(Domain, 0);
+	}
+	if (EnvP != nullptr) {
+		Element& Env = *EnvP;
 		GetEleOrder(KbDom, 0) |= GetEleOrder(Env, 7);	// CoreKRSManager
 		GetEleOrder(KbDom, 1) |= GetEleOrder(Env, 6);	// CoreKRSDictionaries
 		GetEleOrder(KbDom, 2) |= GetEleOrder(Env, 2);	// CoreKRSSuperIndex
