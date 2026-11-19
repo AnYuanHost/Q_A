@@ -1,0 +1,27 @@
+{
+	UiFrameLoopA
+	( Engine )
+	LoopADone
+	Pending
+}
+{
+	ImGuiNewFrame
+	( GuiCtx )
+	FrameOkA
+	Tractable
+
+	ImGuiRender
+	( GuiCtx )
+	RenderedA
+	TraUntractable
+
+	BootstrapPostInspireQuestion
+	( Engine NextKeyB )
+	RepostB
+	TraUntractable
+
+	CopyElement
+	DoneA
+	LoopADone
+	TraUntractable
+}

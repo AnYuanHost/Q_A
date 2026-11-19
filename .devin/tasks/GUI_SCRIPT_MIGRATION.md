@@ -400,3 +400,45 @@ r9  Q n=6 ['done','done','done','done']  | Q2 n=6 ['done','done','done','done']
   **不需要新建 UiOrchestra_KRS 的循环原语**
 - 步骤 2（帧循环）：机制成立，缺退出条件与帧计数
 - 剩余：步骤 3 页面树脚本化（工作量最大）、步骤 4 QaGui 退化、步骤 5 验证打包
+
+---
+
+## 十一、帧循环 + ImGui 合并实测（2026-11-19）
+
+`UiFrameLoopA ↔ UiFrameLoopB`（各含 Init 外置的 NewFrame/Render + PostInspireQuestion）
+
+```
+r0  A n=2 ['pending','idle']      | B n=1 ['idle']
+r2  A n=2 ['done','posted']       | B n=2 ['pending','idle']
+r5  A n=2 ['done','posted']       | B n=2 ['done','posted']
+r7  A n=2 ['done','posted']       | B n=2 ['done','posted']   ← 停在这
+```
+
+**跑通了一轮完整乒乓**（A done → B done），但之后不再推进。
+
+### 卡点日志
+
+```
+[CATCH] skip a=6 raw=0x101 key=UiFrameLoopA
+[CATCH] skip a=0 raw=0x101 key=UiFrameLoopB
+```
+
+两个键的投递占位都被跳过。
+
+### 与 UiLoopQ 成功案例的差异（重要线索）
+
+| | UiLoopQ（成功，链数 3→6） | UiFrameLoopA（卡住） |
+|---|---|---|
+| 节点序 | PostInspireQuestion 在**最后**（CopyElement 之后无） | PostInspireQuestion 之后还有 CopyElement |
+| 图2 节点数 | 7 | 4 |
+| ImGui 节点 | 有 Init/NewFrame/Render/Destroy（自带 Ctx） | **只有 NewFrame/Render，GuiCtx 来自外部 Common 槽（无真实句柄）** |
+
+推断：`UiFrameLoopA` 的 `GuiCtx` 没有真实句柄，`ImGuiNewFrame`/`Render`
+虽然报了 done，但 `PostInspireQuestion` 挂出的占位在**下一轮构建时**
+因为上下文缺失而无法被消费 → 被 skip。
+
+### 下一步（明确）
+
+1. 帧方案必须**自带 ImGuiInit 产出有效 Ctx**（或由 Begin 方案写好共享槽后再跑帧方案）；
+2. 或者把 PostInspireQuestion 移到图2 **末尾**（照 UiLoopQ 的成功形状）；
+3. 两者都试，逐一排除。
