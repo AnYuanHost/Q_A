@@ -8,7 +8,7 @@ Pending
 SubAgentBootstrap
 ( Engine )
 BootDone
-Untractable
+Pending
 SubAgentDispatchTask
 ( Engine )
 DispatchDone
