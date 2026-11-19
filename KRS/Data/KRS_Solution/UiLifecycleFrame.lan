@@ -6,17 +6,12 @@
 }
 {
 	ImGuiNewFrame
-	EmptyElement
+	( GuiCtx )
 	FrameOk
 	Tractable
 
-	UiRenderTree
-	GuiCtx
-	TreeDrawn
-	TraUntractable
-
 	ImGuiRender
-	EmptyElement
+	( GuiCtx )
 	Rendered
 	TraUntractable
 

@@ -1,0 +1,17 @@
+{
+	UiMinTest2
+	( Engine )
+	Min2Done
+	Pending
+}
+{
+	ImGuiInit
+	( MinW MinH MinTitle )
+	WinHandle
+	Tractable
+
+	CopyElement
+	DoneS
+	Min2Done
+	TraUntractable
+}

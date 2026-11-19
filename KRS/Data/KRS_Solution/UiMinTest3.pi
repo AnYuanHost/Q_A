@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+MinW UInt 480 Unlimited Common
+MinH UInt 320 Unlimited Common
+MinTitle String UiMinTitle Unlimited Common
+MinFlag UInt 0 Unlimited Common
+WinHandle UInt 0 Unlimited Login
+DoneS String UiMin3Done Unlimited Common
+Min3Done String UiMin3Done Unlimited Login

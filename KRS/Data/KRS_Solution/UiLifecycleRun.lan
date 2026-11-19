@@ -1,0 +1,32 @@
+{
+	UiLifecycleRun
+	( Engine )
+	RunDone
+	Pending
+}
+{
+	ImGuiInit
+	( RunW RunH RunTitle RunFlag )
+	GuiCtx
+	Tractable
+
+	ImGuiNewFrame
+	( GuiCtx )
+	FrameOk
+	TraUntractable
+
+	ImGuiRender
+	( GuiCtx )
+	Rendered
+	TraUntractable
+
+	ImGuiDestroy
+	( GuiCtx )
+	Destroyed
+	TraUntractable
+
+	CopyElement
+	DoneS
+	RunDone
+	TraUntractable
+}

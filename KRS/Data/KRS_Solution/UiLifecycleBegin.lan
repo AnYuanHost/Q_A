@@ -1,12 +1,12 @@
 {
 	UiLifecycleBegin
-	( WinW WinH TitleS )
+	( WinW WinH TitleS WinFlag )
 	GuiCtx
 	Pending
 }
 {
 	ImGuiInit
-	( WinW WinH TitleS )
+	( WinW WinH TitleS WinFlag )
 	GuiCtx
 	Tractable
 

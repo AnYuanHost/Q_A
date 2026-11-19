@@ -1,9 +1,10 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
-WinW String GuiW Unlimited Common
-WinH String GuiH Unlimited Common
+WinW UInt 1280 Unlimited Common
+WinH UInt 800 Unlimited Common
 TitleS String GuiTitle Unlimited Common
-GuiCtx String GuiCtx Unlimited Login
-GuiCtxOut String GuiCtxOut Unlimited Login
+WinFlag UInt 1 Unlimited Common
+GuiCtx UInt 0 Unlimited Login
+GuiCtxOut UInt 0 Unlimited Login
 SemKUiLifecycleBegin String UiLifecycleBegin Unlimited Common
 SemRelBegin String SemRelBegin Unlimited Login

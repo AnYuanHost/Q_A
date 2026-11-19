@@ -15,3 +15,10 @@
 
 CalculatorStart
 UiMinTest
+UiMinTest2
+UiLifecycleBegin
+UiLifecycleFrame
+UiLifecycleEnd
+UiLCX
+UiMinTest3
+UiLifecycleRun
