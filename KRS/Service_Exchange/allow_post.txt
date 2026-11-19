@@ -29,3 +29,5 @@ UiLifecycleRunV3
 UiLoopTest
 UiFrameA
 UiFrameB
+UiFrameSelf
+UiFrameSelf2

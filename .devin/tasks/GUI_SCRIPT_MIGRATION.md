@@ -310,3 +310,50 @@ round 0..7: A=['waiting','posted']  B=['idle']   （8 轮不变）
 2. 再加投递节点，观察 A 链是否收尾、B 链是否被构建；
 3. 若 A 收尾后 B 仍 idle，则问题在「跨键投递的消费条件」，需查
    `DbgPendingRouteHit` / `DbgCatchScanCore` 对 posted 占位的前驱检查。
+
+---
+
+## 九、跨键投递实测：仍被 CATCH 跳过（2026-11-19 终）
+
+### 实验
+
+`UiFrameSelf` (→ NextKeyB=UiFrameSelf2) 与 `UiFrameSelf2` (→ NextKeyA=UiFrameSelf)
+互投，两份方案都已归档（si=3866993/3866994）。
+
+### 结果
+
+```
+round 0..7: Self=['idle']  Self2=['waiting','posted']
+[CATCH] skip a=6 raw=0x101 key=UiFrameSelf2
+```
+
+投递**确实产生了跨键占位**（Self2 出现 `posted`），但**同样被 CATCH 跳过**。
+
+### 关键结论（本轮最重要的一条）
+
+`[CATCH] skip raw=0x101` **不是"同键保护"，而是一条普遍规则**：
+`DbgCatchScanCore` 只消费满足「前驱全部落定」的投递占位符。
+
+`BootstrapPostIf` 挂出的占位节点**没有前驱**（它是独立挂到特殊问答流图的），
+所以 ante 检查很可能把它判成"前驱未落定"或"无前驱不可捕获"而跳过。
+
+### 对帧循环的最终判断
+
+用 `BootstrapPostIf` 做帧循环**不可行**——它挂出的占位进不了捕获链。
+可行的替代：
+
+1. **`BootstrapPostInspireQuestion`**：看 FilterIterate 的用法，它挂的占位是
+   带前驱语义的（挂在当前链尾），可能能被捕获。**下一步优先试这个**。
+2. 或者由 daemon 侧按帧驱动：C++ 侧每帧 `sandbox.task.post` 一次 ——
+   但这违背"完全脚本驱动"的目标，只能作为过渡。
+3. 或者在引擎侧放开「无前驱的 0x101 占位」的捕获条件（改 `DbgCatchScanCore`），
+   风险中等但一劳永逸。
+
+### 本轮已达成的能力（可交付）
+
+尽管帧循环未成，以下已经完全跑通并验证：
+
+- 脚本驱动 ImGui 完整生命周期：Init→NewFrame→Render→Destroy→收尾，chain=done
+- 插件原语可被脚本调用（同模块转发桥，72 个）
+- 两个引擎缺陷已修（段基反查、路由深拷贝 SEH）
+- ISID 扩尾默认开启（归档即可见）

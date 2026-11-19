@@ -1,0 +1,42 @@
+{
+	UiFrameSelf
+	( Engine )
+	SelfDone
+	Pending
+}
+{
+	ImGuiInit
+	( FsW FsH FsTitle FsFlag )
+	FsCtx
+	Tractable
+
+	ImGuiNewFrame
+	( FsCtx )
+	FsFrameOk
+	TraUntractable
+
+	ImGuiRender
+	( FsCtx )
+	FsRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( FsCtx )
+	FsDestroyed
+	TraUntractable
+
+	BootstrapPostIf
+	( Engine FsContinue NextKeyB )
+	FsRepost
+	TraUntractable
+
+	CopyElement
+	DoneS
+	SelfDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiFrameSelf )
+	SemRelSelf
+	TraUntractable
+}

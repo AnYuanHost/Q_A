@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+FsW UInt 320 Unlimited Common
+FsH UInt 200 Unlimited Common
+FsTitle String FsTitle Unlimited Common
+FsFlag UInt 0 Unlimited Common
+FsCtx UInt 0 Unlimited Login
+FsFrameOk Bool 0 Unlimited Login
+FsRendered Bool 0 Unlimited Login
+FsDestroyed Bool 0 Unlimited Login
+FsContinue Bool 1 Unlimited Common
+NextKeyB String UiFrameSelf2 Unlimited Common
+FsRepost UInt 0 Unlimited Login
+DoneS String UiFrameSelfDone Unlimited Common
+SelfDone String UiFrameSelfDone Unlimited Login
+SemKUiFrameSelf String UiFrameSelf Unlimited Common
+SemRelSelf String SemRelSelf Unlimited Login
