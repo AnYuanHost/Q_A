@@ -3078,7 +3078,7 @@ assert 'KBASE_LIST_CACHE' in d and 'kbaseMutating' in d
 | 5 | **新增测试是否真的进过执行路径** | 看自检输出条数与 `Check(` 数量是否一致 | 断言写了但被 `if` 挡住，实际从未跑 |
 | 6 | **指标数字是否与实际跑出来的一致** | 手工数 `Check\(` 条数，与自检输出的 PASS+FAIL 数比 | 报告写 26 条，实际应为 24 条（早期阶段） |
 | 7 | **告警是否本轮引入** | `git show HEAD~N:<path> > <path>` 编对照版跑同一测试 | 21 条 bad-free 里只有 2 条是本轮新增，其余 19 条是既有 |
-| 8 | **双环境都跑过** | 打包后用 `SVC_EXCHANGE_DIR` 指向包内交换目录再跑全套 | 只测开发环境就交付属违规（AGENTS.md 强制） |
+| 8 | **双环境都跑过** | 打包后用 `SVC_EXCHANGE_DIR` 指向包内交换目录再跑全套；**并用「只属于该环境的状态」证明**：包内库 maxSI / archiveSI 落点 / 包内 exe md5 | 只换 `D.SRC` 和交换目录，daemon 仍启动开发版、归档仍写开发库 → `--dist` 报 PASS 却全在测开发端（期五十六·补二） |
 | 9 | **打包内容与源码一致** | `cmp` 逐个比对 DLL / exe / merged.txt | 打包脚本复制的是 `x64/Debug` 的 DLL，改了源码忘重编就打包 |
 | 10 | **工作区干净 / 残留已说明** | `git status --short`；`git stash list` 逐条说明 | stash 里躺着已作废的 WIP，没人知道能不能删 |
 | 11 | **验证脚本本身是绿的** | 故意让它失败一次（改断言/改阈值），确认它真会报 FAIL | 断言写成永真（`v[0]==1 and v[1]==1` 里 `v[1]` 不存在却因短路没炸），功能全对却一直打 FAIL |
@@ -3187,3 +3187,89 @@ dist/W5.40 侧第 153 步 PASS，四页字节数与开发侧逐项相同。
 修法：显式传 `archiveSI` 落到段内空槽（`tools/ui_sandbox_drive.py: lib_free_slots`），
 `archive_retry` 失败优先改投空槽，只有段内真空了才重启 daemon。
 细节见 `solution-script-writing` 期五十四·补。
+
+## 案例（期五十六·补二 / 2026-11-20）：「双端验证通过」其实只测了开发端
+
+### 症状
+
+`python tools/verify_ui_pages.py --dist W5.40` 输出 PASS，四页字节与开发端
+逐项相同，看起来双端一致。**但它根本没有启动包内 daemon**，
+包内 exe / DLL / KRS 库一次都没被执行过。
+
+### 定位手法
+
+看归档返回的 `archiveSI` 是否**接着上一次在同一棵树里的值递增**：
+
+```
+[开发轮] UiPageDashOne si=3932286  cursorSI=3934518
+[dist轮] UiAppRun      si=3932302  cursorSI=3934533   ← 紧接着开发轮 +16/+15
+```
+
+若 dist 轮的 SI 紧接开发轮，说明写的是同一个库。正确形态是 dist 轮从**包内
+库自己的** `maxSI` 起：
+
+```
+[dist轮] UiAppRun si=3932302 cursorSI=3934533   # 包内库 maxSI 是 3934532
+```
+
+再用两侧 `maxSI` 变化做闭环核对（这一条最有说服力）：
+
+|  | 验证前 maxSI | 验证后 maxSI | 差 |
+| --- | --- | --- | --- |
+| 包内库 | 3934532 | 3934622 | **+90**（6 项 × 15 槽） |
+| 开发库 | 3934712 | 3934712 | 0 |
+
+### 根因（三处叠加，每一处单独都能让验证假通过）
+
+```python
+# 原实现
+if '--dist' in sys.argv:
+    base = os.path.join(D.ROOT, 'dist', 'Q_A_Service_' + ver)
+    os.environ['SVC_EXCHANGE_DIR'] = os.path.join(base, 'KRS', 'Service_Exchange')
+    D.SRC = os.path.join(base, 'KRS', 'Data', 'KRS_Solution')
+
+cold_start()      # ← 启动的仍是 D.ROOT/x64/Release/Service_Base.exe
+```
+
+1. **`svc.EX` 是模块级常量**（`svc.py` 第 9 行 `EX = os.environ.get(...) or ...`），
+   在 import 期就定值。脚本在 `import ui_sandbox_drive` 之后才设环境变量，
+   `svc.EX` 永远指向开发交换目录 → 请求发给了开发 daemon。
+2. **`D.SRC` 换了，`D.ROOT` 没换**。`archive()` 传的是绝对路径，daemon 读得到
+   包内脚本，但归档目标库由 daemon 的 cwd 决定 → 写进开发库。
+3. **`cold_start()` 硬编码 `D.ROOT`** → 启动开发版二进制，包内 exe/DLL 未参与。
+
+三者合起来的表象是「脚本源用了包里的、其余全用开发树的」，
+而**所有可见输出（链状态、数据字节）都来自开发 daemon**，所以完全看不出破绽。
+
+### 修复
+
+```python
+# 1. 环境变量必须在 import 之前设
+DIST = sys.argv[sys.argv.index('--dist') + 1] if '--dist' in sys.argv else None
+BASE = os.path.join(REPO, 'dist', 'Q_A_Service_' + DIST) if DIST else REPO
+os.environ['SVC_EXCHANGE_DIR'] = os.path.join(BASE, 'KRS', 'Service_Exchange')
+import ui_sandbox_drive as D          # 之后才 import
+
+# 2. 二进制、cwd、源目录三件一起换
+D.ROOT = BASE
+D.SRC  = os.path.join(BASE, 'KRS', 'Data', 'KRS_Solution')
+# cold_start() 用 BASE/x64/Release/Service_Base.exe，-WorkingDirectory 取 BASE/x64/Release
+
+# 3. 打印实际验的是哪一份
+print('[cold] base=%s ping ok=%s' % (BASE, ok))
+```
+
+### 验证
+
+修正后 dist 轮 PASS，且包内库 maxSI +90、开发库 +0。
+
+### 教训（可复用）
+
+1. **「双环境验证」要能证明验的是哪一份**。只看 PASS 不够——必须有一个
+   **只属于该环境的状态**作为判据（这里用库内 maxSI / archiveSI 落点）。
+   文档里那句「确保测的是新代码而非旧副本」，落地形式就是这个。
+2. **凡是靠环境变量切换环境，先确认目标模块是 import 期定值还是调用期读取**。
+   `X = os.environ.get(...)` 写在模块顶层 = import 期定值，之后再设无效。
+3. **换环境要换「一棵树的全部」**：二进制、cwd、数据目录、交换目录。
+   只换其中几件，会得到一个「半开发半打包」的混合体，比完全不换更难发现。
+4. 这属于收尾清单第 8 条的失效场景，已同步补充该条判据。
