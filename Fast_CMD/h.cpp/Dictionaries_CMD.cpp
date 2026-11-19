@@ -7062,6 +7062,69 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			GetUIntElement(GetEleOrder(Range, 3)) : 0;
 		UIntToSuperIndexFunction(UIntElement, QualitySIEle);
 
+		// Op=9：按盘上已有对象**原地登记**（不分配新 SI、不改对象内容）。
+		// 为何需要：归档写入器 SolutionArchiveWriteObjectsFunction 用
+		// NextObjectSI 自行 CursorSI++ 分配 SI，这些 SI 只写文件、不进 SubEES
+		// 页槽，因此 kbase.objects 枚举不到。Op=3 只能写**单个质性**
+		// 的质料，无法整对象复制；而改分配新 SI 会打断对象之间
+		// 按原始 SI 编码的互引。故这里读回文件里的完整
+		// IntentionalityObject，按 Op=1 同一登记序列（CoreKRSContextPutElement）
+		// 登录**原 SI**。范围：Range={9,EntryU,ObjSI}。
+		if (Ok && Op == 9 && ObjU != 0) {
+			// Op=9：将「盘上/库内已存在但未登记」的对象登记进语境，
+			// 不分配新 SI、不改对象内容。与 Op=1 的区别：SI 由调用方指定
+			// （而非 Top+1），ISID 扩尾只单调前进（不回缩，否则会把后续
+			// 已归档对象切出可枚举区间）。
+			Element U9;
+			NewUIntElementFunction(EmptyElement, U9);
+			Element ObjSI9;
+			GetUIntElement(U9) = ObjU;
+			UIntToSuperIndexFunction(U9, ObjSI9);
+			Element Object9;
+			bool Have9 = false;
+			CoreKRSContextReadObject(Domain, ContextSI, ObjSI9, Object9);
+			if (!NullElementSetTest(Object9, NullElementSet)) { Have9 = true; }
+			// 库内读不到时回退到盘上文件（非 merged 库的归档对象）
+			if (!Have9 && FolderAddress.KeySpace != nullptr) {
+				Element FS9, Address9;
+				CoreKRSBaseFileAddress(FolderAddress, ObjU, Address9);
+				NewFstreamFunction(EmptyElement, FS9);
+				bool Opened9 = false;
+				try { Opened9 = OpenFstreamFunction(Address9, FS9); }
+				catch (...) { Opened9 = false; }
+				ReleaseElementFunction(EmptyElement, Address9);
+				if (Opened9) {
+					try {
+						FstreamReadIntentionalityObjectFunction(FS9, Object9);
+						Have9 = !NullElementSetTest(Object9, NullElementSet);
+					}
+					catch (...) { Have9 = false; }
+					CloseFstreamFunction(EmptyElement, FS9);
+				}
+				ReleaseFstreamFunction(EmptyElement, FS9);
+			}
+			if (Have9) {
+				CoreKRSContextPutElement(Domain, ContextSI, ObjSI9, Object9);
+				unsigned int Top9 = 0;
+				{
+					Element& Order = GetEleOrder(ISID, ISID_Order);
+					unsigned int Sz9 = GetEleOrderSize(Order);
+					if (Sz9 >= 3) { SuperIndexToUIntFunction(GetEleOrder(Order, Sz9 - 1), U9); Top9 = GetUIntElement(U9); }
+				}
+				if (ObjU > Top9) { CoreKRSIsidExtendEnd(ISID, ObjU); }
+				Ok = true;
+				if (GetEleOrderSize(Range) > 5 && GetEleOrder(Range, 5).KeySpace != nullptr) {
+					GetUIntElement(GetEleOrder(Range, 5)) = ObjU;
+				}
+				fprintf(stderr, "[KO9] si=%u ok top=%u\n", ObjU, Top9); fflush(stderr);
+			}
+			else {
+				Ok = false;
+				fprintf(stderr, "[KO9] si=%u notfound\n", ObjU); fflush(stderr);
+			}
+			ReleaseElementFunction(EmptyElement, ObjSI9);
+			ReleaseElementFunction(EmptyElement, U9);
+		}
 		// Op=6：内核库（无登记项）按语境新建命名对象——kb.obj.create 依赖
 		// entry→context 登记项解析，内核库（entry=2，由系统直接装载）无此路径。
 		if (Op == 6) {

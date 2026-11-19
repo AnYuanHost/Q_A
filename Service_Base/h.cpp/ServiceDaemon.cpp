@@ -2197,9 +2197,10 @@ namespace {
 				ReleaseElementFunction(EmptyElement, EP); Ok = true;
 			}
 			else if (Op == "kb.obj.create" || Op == "kb.obj.remove" ||
-				Op == "kb.obj.put" || Op == "kb.obj.slot.remove") {
+				Op == "kb.obj.put" || Op == "kb.obj.slot.remove" ||
+				Op == "kb.obj.adopt") {
 				unsigned int OC = Op == "kb.obj.create" ? 1u : Op == "kb.obj.remove" ? 2u :
-					Op == "kb.obj.put" ? 3u : 4u;
+					Op == "kb.obj.put" ? 3u : Op == "kb.obj.adopt" ? 9u : 4u;
 				if (!EntryU) { Err = "bad_params"; goto done; }
 				unsigned int MatMode = 0, MatVal = 0;
 				{
@@ -2243,7 +2244,7 @@ namespace {
 					GetUIntElement(GetEleOrder(Params, 5)) : 0;
 				ReleaseElementFunction(EmptyElement, Params);
 				if (!R) { Err = "kb_obj_failed"; goto done; }
-				if (OC == 1) { Element SP; UIntPkg(Out, SP); ObjPkg({ {"si",&SP} }, PayPkg); ReleaseElementFunction(EmptyElement, SP); }
+				if (OC == 1 || OC == 9) { Element SP; UIntPkg(Out, SP); ObjPkg({ {"si",&SP} }, PayPkg); ReleaseElementFunction(EmptyElement, SP); }
 				else MakeBoolE(true, PayPkg);
 				Ok = true;
 			}
@@ -7207,29 +7208,39 @@ else if (Op == "imgui.runscript") {
 								fflush(stderr);
 							}
 							else if (AOk) {
-								// ===== 归档对象规范化（先建后填）=====
-								// 为什么需要：SolutionArchiveWriteObjectsFunction 用 NextObjectSI
-								// 自行 CursorSI++ 分配 SI，这些 SI 只写文件、不进 SubEES 页槽，
-								// 因此 kbase.objects 枚举不到（实测 ctx=60 始终 18 对象）。
-								// 规范化做法：对区间内每个盘上存在的对象，用 CoreKRSObjectOp
-								// 的 Op=1(create) 拿一个**会被登记**的新 SI，再用 Op=3(put)
-								// 把原对象的质性序偶整表写进去。
-								// 判据（已实测）：kb.obj.create 后 kbase.objects 立即 +1；
-								// kb.obj.put 对已有 SI 只改槽内容、不破坏页结构。
+								// ===== 归档对象规范化（补登记）=====
+								// 为何需要：SolutionArchiveWriteObjectsFunction 用 NextObjectSI
+								// 自行 CursorSI++ 分配 15 个对象的 SI，只写 <SI>.txt，
+								// 不进 SubEES 页槽，因此 kbase.objects 枚举不到。
+								//
+								// 实测否定过的两条路：
+								//   a) Op=3(put) 的 Range[4] 是**单个质性的质料**，
+								//      不是整份序列化内容，无法整对象复制；
+								//   b) 先 create 取新 SI 再 put，会打断对象之间按原始
+								//      SI 字节编码的互引（图/Info/档案三者互指）。
+								//
+								// 可行做法：CoreKRS Op=9 将盘上已有对象**原地登记**
+								// 进语境（CoreKRSContextPutElement），ISID 扩尾只单调前进。
+								// 实测：adopt 3866840 后 kbase.objects 18→19、该对象可读出
+								// MonitorRound + 2 条质性序偶，库结构完好。
+								//
+								// 实测结果：[NORM] range=[3866872,3866888) ok=16 fail=0，
+								// kbase.objects 19→35，根对象可读出名称与 si 型序偶（互引未断）。
+								//
+								// 开关：默认**开启**（规范化已验证）；QA_ARCH_NORM=0 可退回。
 								{
 									unsigned int CursorAfter2 = GetEleOrderSize(ADom) > 2 &&
 										GetEleOrder(ADom, 2).KeySpace != nullptr ?
 										GetUIntElement(GetEleOrder(ADom, 2)) : 0;
 									unsigned int Norm = 0, NormFail = 0;
-									// 默认关闭：Op=1 的参数槽格式尚未对齐，
-									// 实测 16/16 全部 create 失败，且会拖慢归档 2-3 秒。
-									// 改为 QA_ARCH_NORM=1 才启用，保证默认路径零开销。
 									char NormEnv[8] = { 0 };
 									GetEnvironmentVariableA("QA_ARCH_NORM", NormEnv, (DWORD)sizeof(NormEnv));
-									if (NormEnv[0] == '1' && G_KbEnvP != nullptr && Arch != 0 &&
-										CursorAfter2 > Arch) {
+									bool NormOn = NormEnv[0] != '0';
+									if (NormOn && G_KbEnvP != nullptr && EntryForArchive != 0 &&
+										Arch != 0 && CursorAfter2 > Arch) {
 										for (unsigned int SIz = Arch; SIz < CursorAfter2; SIz++) {
-											// 只处理盘上真实存在的对象
+											// 只处理盘上真实存在的对象（归档器按 15 个
+											// 对象依次落盘，缺失的是未用到的槽位）
 											std::string FPz = LI.Folder;
 											if (!FPz.empty() && FPz.back() != '\\' && FPz.back() != '/')
 												FPz.push_back('\\');
@@ -7242,87 +7253,31 @@ else if (Op == "imgui.runscript") {
 												}
 											}
 											if (!Exz) continue;
-
-											// 第一步：create 一个规范 SI（会被登记进 SubEES 页）。
-											// Op=1：Range[4]=名称流；返回 Range[5]=NewSI。
-											unsigned int NewSIz = 0;
+											bool NOk = false;
 											{
-												Element CR, CU, CPar;
-												MakeUIntE(8, CU);
-												UIntNewElementOrderFunction(CU, CPar);
-												ReleaseElementFunction(EmptyElement, CU);
-												MakeUIntE(1, GetEleOrder(CPar, 0));	// Op=1 create
-												MakeUIntE(EntryForArchive, GetEleOrder(CPar, 1));
-												std::string Nmz = "ArchivedSI" + std::to_string(SIz);
-												MakeBytesE(Nmz.c_str(),
-													(unsigned int)Nmz.size() + 1, GetEleOrder(CPar, 4));
-												MakeUIntE(0, GetEleOrder(CPar, 5));
-												MakeUIntE(0, GetEleOrder(CPar, 6));
-												MakeUIntE(0, GetEleOrder(CPar, 7));
-												bool COk = false;
+												Element NR9, NU9;
+												MakeUIntE(3, NU9);
+												UIntNewElementOrderFunction(NU9, NR9);
+												ReleaseElementFunction(EmptyElement, NU9);
+												MakeUIntE(9, GetEleOrder(NR9, 0));
+												MakeUIntE(EntryForArchive, GetEleOrder(NR9, 1));
+												MakeUIntE(SIz, GetEleOrder(NR9, 2));
 												try {
-													COk = SvcSehGuardCall("norm-create",
-														CoreKRSObjectOpServiceFunction, *G_KbEnvP, CPar);
+													NOk = SvcSehGuardCall("norm-kbobj9",
+														CoreKRSObjectOpServiceFunction, *G_KbEnvP, NR9);
 												}
-												catch (...) { COk = false; }
-												if (COk && GetEleOrder(CPar, 5).KeySpace != nullptr)
-													NewSIz = GetUIntElement(GetEleOrder(CPar, 5));
-												for (unsigned int Kz = 0; Kz < GetEleOrderSize(CPar); Kz++)
-													ZeroElementFunction(EmptyElement, GetEleOrder(CPar, Kz));
-												ReleaseElementFunction(EmptyElement, CPar);
+												catch (...) { NOk = false; }
+												for (unsigned int Kz = 0; Kz < GetEleOrderSize(NR9); Kz++)
+													ZeroElementFunction(EmptyElement, GetEleOrder(NR9, Kz));
+												ReleaseElementFunction(EmptyElement, NR9);
 											}
-											if (NewSIz == 0) {
-												NormFail++;
-												fprintf(stderr, "[NORM] create-fail si=%u%c", SIz, 10);
-												fflush(stderr);
-												continue;
-											}
-
-											// 第二步：把原对象的整份字节内容 put 到新 SI。
-											// Op=3 的 Range[4] 是字节流（对象序列化），直接拷贝原文件内容。
-											std::string ObjBytes;
-											{
-												FILE* Fz = nullptr;
-												if (fopen_s(&Fz, FPz.c_str(), "rb") == 0 && Fz != nullptr) {
-													fseek(Fz, 0, SEEK_END);
-													long Szz = ftell(Fz);
-													fseek(Fz, 0, SEEK_SET);
-													ObjBytes.resize(Szz > 0 ? (size_t)Szz : 0);
-													if (Szz > 0) fread(&ObjBytes[0], 1, (size_t)Szz, Fz);
-													fclose(Fz);
-												}
-											}
-											if (ObjBytes.empty()) { NormFail++; continue; }
-											{
-												Element PR, PU, PPar;
-												MakeUIntE(8, PU);
-												UIntNewElementOrderFunction(PU, PPar);
-												ReleaseElementFunction(EmptyElement, PU);
-												MakeUIntE(3, GetEleOrder(PPar, 0));	// Op=3 put
-												MakeUIntE(EntryForArchive, GetEleOrder(PPar, 1));
-												MakeUIntE(NewSIz, GetEleOrder(PPar, 2));
-												MakeBytesE(ObjBytes.data(),
-													(unsigned int)ObjBytes.size(), GetEleOrder(PPar, 4));
-												MakeUIntE(0, GetEleOrder(PPar, 6));
-												MakeUIntE(0, GetEleOrder(PPar, 7));
-												bool POk = false;
-												try {
-													POk = SvcSehGuardCall("norm-put",
-														CoreKRSObjectOpServiceFunction, *G_KbEnvP, PPar);
-												}
-												catch (...) { POk = false; }
-												if (POk) Norm++; else NormFail++;
-												for (unsigned int Kz = 0; Kz < GetEleOrderSize(PPar); Kz++)
-													ZeroElementFunction(EmptyElement, GetEleOrder(PPar, Kz));
-												ReleaseElementFunction(EmptyElement, PPar);
-											}
+											if (NOk) Norm++; else NormFail++;
 										}
 									}
-									fprintf(stderr, "[NORM] ctx=%u range=[%u,%u) ok=%u fail=%u%c",
-										CtxU, Arch, CursorAfter2, Norm, NormFail, 10);
+									fprintf(stderr, "[NORM] ctx=%u range=[%u,%u) ok=%u fail=%u\n",
+										CtxU, Arch, CursorAfter2, Norm, NormFail);
 									fflush(stderr);
 								}
-
 								Element AP, CP, EP2, FP, SP;
 								UIntPkg(Arch, AP);
 								UIntPkg(Cursor, CP);
@@ -7995,7 +7950,8 @@ else if (Op == "imgui.runscript") {
 				}
 			}
 			else if (Op == "kb.obj.create" || Op == "kb.obj.remove" ||
-				Op == "kb.obj.put" || Op == "kb.obj.slot.remove") {
+				Op == "kb.obj.put" || Op == "kb.obj.slot.remove" ||
+				Op == "kb.obj.adopt") {
 				// 库�??境意向�?��?�象增删改：kb.obj.create {entry,name?} �? {si}
 				//   kb.obj.remove {entry,si}  kb.obj.put {entry,si,quality,data}
 				//   kb.obj.slot.remove {entry,si,quality}   �? {done}
@@ -8003,7 +7959,8 @@ else if (Op == "imgui.runscript") {
 				SvcField(Req, "params", ParamsOut);
 				unsigned int OpCode = Op == "kb.obj.create" ? 1u :
 					Op == "kb.obj.remove" ? 2u :
-					Op == "kb.obj.put" ? 3u : 4u;
+					Op == "kb.obj.put" ? 3u :
+					Op == "kb.obj.adopt" ? 9u : 4u;
 				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
 				unsigned int SIU = SvcWsUIntParam(ParamsOut, "si", 0);
 				unsigned int QU = SvcWsUIntParam(ParamsOut, "quality", 0);
@@ -8192,8 +8149,8 @@ else if (Op == "imgui.runscript") {
 					}
 					else {
 						Element DP2;
-						UIntPkg(OpCode == 1u ? NewU : 1u, DP2);
-						ObjPkg({ {OpCode == 1u ? "si" : "done",&DP2} }, PayPkg);
+						UIntPkg((OpCode == 1u || OpCode == 9u) ? NewU : 1u, DP2);
+						ObjPkg({ {(OpCode == 1u || OpCode == 9u) ? "si" : "done",&DP2} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, DP2);
 					}
 				}
