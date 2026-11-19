@@ -863,32 +863,73 @@ const adapter = {
       const archives = archiveOwnerMap();
       const owners = solutionOwnerMap();
       const out = [];
-      // **只扫解决方案归档目录**，不要递归整个 KRS。
-      // 递归全 KRS 会把 KRS/ImGui_KRS/examples/*.lan|*.pi（ImGui 控件示例）
-      // 也算成解决方案：实测多出 12 份，列表从 90 变 102，与界面宿主
-      // （QaGui 扫 KRS/Data/KRS_Solution，90 份）不一致。
-      // 判定依据是「是否归档为解决方案」，不是「是否存在 .lan/.pi 文件」。
+      // 扫描范围 = 标准归档目录（历史行为，整目录收）＋ 各库自己的目录
+      // （其中只收**已归档/已登记**的方案）。
+      //
+      // 为什么需要后一半：部分库把方案脚本放在自己目录下，实例是
+      // KRS/ImGui_KRS/examples/ 的 8 份 ImGui 控件示例——它们已被
+      // ws.sol.archive 归档进 ImGuiCore_KRS（hasLan=1/hasPi=1），是真正的
+      // 解决方案；只扫 KRS/Data/KRS_Solution 会把它们漏掉。
+      //
+      // 为什么要用「已归档」当判据：早前递归全 KRS 会把未被任何库收录的
+      // 野生 .lan/.pi 也算成方案（实测多 12 份），所以对非标准目录额外
+      // 要求该 stem 在 archiveOwnerMap / solutionOwnerMap 里有记录。
       const SOLUTION_DIR = path.join(KRS_DIR, 'Data', 'KRS_Solution');
       const hasSolDir = (() => {
         try { return fs.statSync(SOLUTION_DIR).isDirectory(); } catch { return false; }
       })();
-      const scanRoot = hasSolDir ? SOLUTION_DIR : KRS_DIR;
-      for (const f of scanKrs(scanRoot).filter((x) => /\.(lan|pi)$/i.test(x.name))) {
+      const candidates = [];
+      if (hasSolDir) {
+        for (const f of scanKrs(SOLUTION_DIR)) {
+          if (/\.(lan|pi)$/i.test(f.name)) {
+            candidates.push({ f, inStd: true, abs: path.join(SOLUTION_DIR, f.rel), dirTag: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.' });
+          }
+        }
+      }
+      // 各库目录本身、以及它们的 examples 子目录。
+      // 关键：脚本目录会自成一组（实例 ImGui_KRS/examples 的 kind 是 files、
+      // 不是 units），所以这里**不能按 kind==='units' 过滤**，否则取不到。
+      const libDirs = new Set();
+      for (const b of buildKnowledgeBases()) {
+        if (!b.dirRel) continue;
+        libDirs.add(b.dirRel);
+        libDirs.add(b.dirRel + '/examples');
+      }
+      for (const rel of libDirs) {
+        const dir = path.join(KRS_DIR, rel);
+        try {
+          if (!fs.statSync(dir).isDirectory()) continue;
+        } catch { continue; }
+        for (const f of scanKrs(dir)) {
+          if (!/\.(lan|pi)$/i.test(f.name)) continue;
+          candidates.push({
+            f, inStd: false, abs: path.join(dir, f.rel),
+            dirTag: rel,
+          });
+        }
+      }
+      const emitted = new Set();
+      for (const { f, inStd, abs, dirTag } of candidates) {
         const item = {
           file: f.name,
-          dir: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.',
+          dir: dirTag,
           size: f.size,
           modified: f.mtime,
         };
         if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
         if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
-        try { item.source = fs.readFileSync(path.join(scanRoot, f.rel), 'utf8'); } catch { /* 无源码按二进制展示 */ }
+        try { item.source = fs.readFileSync(abs, 'utf8'); } catch { /* 无源码按二进制展示 */ }
         // 归属：库字典中加载的档案对象（ISID 收录的 Solution Archive）优先；
         // 次为描述单元登记（+0xC 脚本源地址对象）。未载入任何库字典的方案
         // （如孤儿脚本）base=null → 归入"未登记归属"，不再按 .pi 空间猜测。
         // 按 stem（去扩展名小写）查找：同名 .lan/.pi 共享同一归属。
         const stemKey = f.name.replace(/\.(lan|pi)$/i, '').toLowerCase();
         item.base = archives.get(stemKey) || owners.get(stemKey) || null;
+        // 非标准目录：只收已归档/已登记的方案（野生脚本不算方案）
+        if (!inStd && !item.base) continue;
+        const dedupKey = f.name.toLowerCase();
+        if (emitted.has(dedupKey)) continue;
+        emitted.add(dedupKey);
         out.push(item);
       }
       return out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));

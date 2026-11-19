@@ -692,6 +692,27 @@ namespace {
 		return Found;
 	}
 
+	// KRS 根下所有库目录（带缓存）。用于定位「归档对象在库 A、脚本文件在库 B」
+	// 这种跨目录情形（实例：归档入 ImGuiCore_KRS，脚本在 ImGui_KRS/examples/）。
+	static const std::vector<std::string>& SvcWsKrsLibDirsCached()
+	{
+		static std::vector<std::string> Dirs;
+		static bool Loaded = false;
+		if (Loaded) return Dirs;
+		Loaded = true;
+		WIN32_FIND_DATAA FD;
+		HANDLE HF = FindFirstFileA("..\\..\\KRS\\*", &FD);
+		if (HF == INVALID_HANDLE_VALUE) return Dirs;
+		do {
+			if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) continue;
+			std::string N2(FD.cFileName);
+			if (N2 == "." || N2 == "..") continue;
+			Dirs.push_back("..\\..\\KRS\\" + N2 + "\\");
+		} while (FindNextFileA(HF, &FD));
+		FindClose(HF);
+		return Dirs;
+	}
+
 	bool SvcWsLibInfo(Element& EES, unsigned int CtxUInt, WsLibInfo& Info)
 	{
 		Element UIntE;
@@ -8284,6 +8305,16 @@ else if (Op == "imgui.runscript") {
 				if (CtxU != 0 && KbDomainP != nullptr &&
 					SvcWsLibInfo(GetEleOrder(*KbDomainP, 3), CtxU, LI)) {
 					const std::string SrcDir = "../../KRS/Data/KRS_Solution/";
+					// 方案脚本不一定都在标准归档目录：部分库把示例脚本放在
+					// 自己目录下（实例：ImGui_KRS/examples/）。原先只认 SrcDir，导致
+					// 这些库的归档 hasLan/hasPi 恒为 0（实测：CounterWindow 归档成功
+					// 但 hasLan=0 / hasPi=0）。改为按库目录与其 examples/ 子目录一并查。
+					std::string LibDirForSrc;
+					if (!LI.Folder.empty()) {
+						LibDirForSrc = LI.Folder;
+						if (LibDirForSrc.back() != '\\' && LibDirForSrc.back() != '/')
+							LibDirForSrc.push_back('/');
+					}
 					std::vector<Element*> Items;
 					std::vector<Element> Store;
 					std::set<unsigned int> MSet;
@@ -8294,8 +8325,35 @@ else if (Op == "imgui.runscript") {
 						Element AI, NP, LP, PP;
 						UIntPkg(S, AI);
 						StrPkgN(Nm, NP);
-						UIntPkg(SvcWsFileExists(SrcDir + Nm + ".lan") ? 1 : 0, LP);
-						UIntPkg(SvcWsFileExists(SrcDir + Nm + ".pi") ? 1 : 0, PP);
+						// 跳过「内部对象」：档案内的前/后问题流图、Info 集合
+						// 也带 ShowStream 名字，但它们**没有对应的 .lan/.pi 源文件**，
+						// 不应当成方案列出。						// 依次查：本库 examples/ → 本库根 → 标准归档目录
+						//            → KRS 下其他库（归档对象与脚本可能不在同一目录）
+						auto SrcExists = [&](const char* Ext) -> bool {
+							const std::string E(Ext);
+							if (!LibDirForSrc.empty()) {
+								if (SvcWsFileExists(LibDirForSrc + "examples/" + Nm + E)) return true;
+								if (SvcWsFileExists(LibDirForSrc + Nm + E)) return true;
+							}
+							if (SvcWsFileExists(SrcDir + Nm + E)) return true;
+							for (const std::string& Dir : SvcWsKrsLibDirsCached()) {
+								if (SvcWsFileExists(Dir + "examples/" + Nm + E)) return true;
+								if (SvcWsFileExists(Dir + Nm + E)) return true;
+							}
+							return false;
+						};
+						const bool HasLan = SrcExists(".lan");
+						const bool HasPi = SrcExists(".pi");
+						UIntPkg(HasLan ? 1 : 0, LP);
+						UIntPkg(HasPi ? 1 : 0, PP);
+						if (!HasLan && !HasPi) {
+							// 无源文件 → 档案内部对象，不是方案条目
+							ReleaseElementFunction(EmptyElement, AI);
+							ReleaseElementFunction(EmptyElement, NP);
+							ReleaseElementFunction(EmptyElement, LP);
+							ReleaseElementFunction(EmptyElement, PP);
+							continue;
+						}
 						Element One;
 						ObjPkg({ {"archiveSI",&AI},{"name",&NP},
 							{"hasLan",&LP},{"hasPi",&PP} }, One);
