@@ -1,0 +1,169 @@
+# GUI 脚本化移植方案（C++ → 脚本语言）
+
+> 目标：图形界面不再由 C++ 直接调用 imgui 库完成呈现，
+> **改为向内核递交一个「图形界面启动任务」，由自举构建逐步展开完成启动/运行/关闭**。
+
+---
+
+## 一、现状盘点（已完成审阅）
+
+### C++ 当前承担的职责（`QaGui/h.cpp/QaGuiMain.cpp`，12462 行）
+
+| 阶段 | C++ 代码位置 | 内容 |
+|---|---|---|
+| 启动 | `8919` `InitGui(1280,800,"Q_A 图形界面")` | `ImGuiInit` 建上下文+真窗口 |
+| 帧循环 | `10264` `for(;;)` | 循环体由 C++ 控制 |
+| 帧开始 | `10412` `CallUi("ImGuiNewFrame")` | 每帧 NewFrame |
+| 交互注入 | `10386`/`11448`/`11512` | 鼠标/滚轮/点击注入（测试用） |
+| 建树 | `9298` `BuildPage(...)` | **~4000 行 C++** 构建整棵 UI 树 |
+| 渲染 | `11765` `CallUi("UiRenderTree")` | 树 → 绘制指令 |
+| 呈现 | `12008` `CallUi("ImGuiRender")` | Render + Present |
+| 关闭 | `12414` `CallUi("ImGuiDestroy")` | 释放后端与上下文 |
+
+**关键观察**：C++ 里其实**已经全是 `CallUi("ImGuiXxx")` 按名调用**（经 UMSO），
+没有直接链接 imgui。所以「不直接调 imgui」这条已经成立；
+真正要移的是**「谁来决定调哪些原语、按什么顺序、循环几次」**——
+即控制流与页面内容，目前硬编码在 C++。
+
+### 已确认的机制事实
+
+1. **ImGui 原语已在 UMSO**：`imgui.probe` 全部 `found=1`；
+   `imgui.runscript` 能按节点序执行 `.lan`（`steps` 全 `ok=1`）。
+2. **`.lan` 节点可以直接写 ImGui 映射名**（上一轮实测 `ImGuiInit` 节点状态变 `done`）。
+3. **循环机制现成**：`FilterIterate.lan` 用 `BootstrapPostInspireQuestion`
+   自我重投递实现迭代。GUI 的每帧循环可照此写。
+4. **`.lan` 硬限制**：每块 ≤32 节点，只认前两块。
+
+---
+
+## 二、本轮已完成的基础设施
+
+### 1. 同模块原语转发桥（关键）
+
+**问题**：把 `ImGuiCore_Base.dll` 的 `Map*` 直接挂进引擎私有表 →
+释放时走 `Service_Base` 的堆 → `[MF] bad-free kind=FOREIGN` → 崩溃。
+
+**解法**（`ServiceEngine.cpp`）：
+```cpp
+static bool SvcUmsFwd_ImGuiInit(Element& D, Element& R) {
+    return SvcUMSCallPublic("ImGuiInit", D, R);   // 按名去 UMSO 调真 Map
+}
+static Map SvcUmsFwdMap_ImGuiInit(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInit);
+// 72 个这样的转发，登记进 KRSPDZ_PMapSet
+```
+跨模块只发生**调用**，不发生**释放** → 堆归属正确。
+
+已覆盖：ImGui 上下文/窗口/控件/画布/样式/输入注入、UiRender 树、SubAgent 共 72 个。
+
+### 2. `SvcUMSCall` 跨 TU 暴露
+原本在匿名命名空间（内部链接），加 `SvcUMSCallPublic` 薄转发。
+
+### 3. 生命周期脚本骨架（3 份，已编译+归档）
+
+| 方案 | 图2 内容 |
+|---|---|
+| `UiLifecycleBegin` | `ImGuiInit (WinW WinH TitleS) → GuiCtx` |
+| `UiLifecycleFrame` | `ImGuiNewFrame → UiRenderTree → ImGuiRender` |
+| `UiLifecycleEnd` | `ImGuiDestroy` |
+
+---
+
+## 三、后续移植方案（分五步，按依赖顺序）
+
+### 步骤 1：UI 编排原语（新建知识库 `UiOrchestra_KRS`）
+
+**为什么新建**：这些原语既不属于 ImGui 库（它们是**编排**，不是绘制），
+也不属于 Bootstrap 库（那是启发机制）。职责是「脚本如何驱动一个持续运行的帧循环」。
+
+所需原语（草案）：
+
+| 原语 | 作用 | 为什么必须 |
+|---|---|---|
+| `UiFrameTick` | 帧计数器 + 退出条件（窗口关闭/帧数上限） | `.lan` 无循环变量 |
+| `UiLoopRepost` | 把当前任务键重新投递给自己（下一帧） | 循环载体（可复用 `BootstrapPostInspireQuestion`，但它需要任务键槽位管理） |
+| `UiPageSelect` | 当前页 ID → 页面方案名 | 页面切换在脚本侧决策 |
+| `UiDataFetch` | 按 op 名取 daemon 数据，结果写入共享槽 | 页面内容需要数据（对应 C++ 的 `FetchTable`） |
+| `UiLayoutBegin/End` | 容器嵌套（Panel/Tabs/Columns） | 对应 C++ 的 `MakeContainer` |
+
+**验收**：每加一个原语，用一份最小 `.lan` 在沙盒里跑到 `done`。
+
+### 步骤 2：帧循环脚本化
+
+```lan
+{  UiAppRun  ( Engine )  AppDone  Pending  }
+{
+    UiFrameTick          ( FrameNo MaxFrames )   TickOk    Tractable
+    UiLifecycleFrame     ( GuiCtx )              FrameAlive TraUntractable
+    UiAppRun             ( Engine )              Repost     Pending   ← 自投递=下一帧
+}
+```
+要点：`UiAppRun` 自投递节点**无前驱之外**还要能终止（靠 `UiFrameTick` 的退出条件）。
+
+### 步骤 3：页面树脚本化（工作量最大）
+
+C++ 的 `BuildPage` ≈4000 行，按页拆成独立方案：
+
+| 页面 | 现有 C++ 函数 | 对应脚本方案 |
+|---|---|---|
+| 仪表盘 | `BuildDashboard` | `UiPageDashboard` |
+| 知识库 | `BuildKbasePage` | `UiPageKbase` |
+| 方案 | `BuildSolutionsPage` | `UiPageSolutions` |
+| 数据面板 | `BuildDataPage` | `UiPageData` |
+| 工作区 | 其他 | `UiPageWorkspace` |
+
+每页拆成「骨架方案（布局） + 若干控件组方案」，用启发占位串联
+（沿用已确立的 `Pending`（无前置）/ `Untractable`（有前置）规则）。
+
+### 步骤 4：QaGui 退化为「任务递交器」
+
+最终 `QaGuiMain.cpp` 只保留：
+1. 解析命令行
+2. 向内核递交 `UiAppRun` 任务（`sandbox.task.post` 或 `ws.route.register`）
+3. 泵轮询（或在引擎线程里跑）
+4. 退出
+
+删除 `BuildPage` / `PageMain` / 各 `BuildXxxPage` 等 ~4000 行。
+
+### 步骤 5：双端验证 + 打包
+
+- 开发环境：`QaGui --headless` 应能画出与现在一致的界面
+- 打包环境：`dist/Q_A_Service_W<x>/` 内同样验证
+- 回归：五页数据不退化
+
+---
+
+## 四、当前阻塞（必须先解决）
+
+**`sandbox.task.register` 带 `archive` 参数会崩溃**：
+```
+[NORM] ctx=60 range=[...] ok=16 fail=0
+[RL] s5
+[GV] av=addr=0000000000000000
+[FATAL] code=0xC0000005
+```
+- 旧版 W5.32 二进制**同样崩溃** → 既有问题，非本轮引入
+- 影响：无法在沙盒里把脚本方案跑到 ImGui 节点，端到端验证被挡住
+
+**不阻塞的部分**：`ws.sol.compile` / `ws.sol.archive` 都正常，
+桥接层已编译通过并已正确接入 `KRSPDZ_PMapSet`。
+
+**下一步应先修这个崩溃**，否则步骤 2 之后都无法验证。
+定位建议：`[RL] s5` 在 `Service.cpp:443`，其后的路由重载链
+（`ServiceRouteAppend` / `SvcRouteLoadSLM`）在注册触发重载时对空元素解引用。
+
+---
+
+## 五、估量与风险
+
+| 步骤 | 相对工作量 | 风险 |
+|---|---|---|
+| 1 编排原语 | 中 | 中（新库+新原语，需逐个验证） |
+| 2 帧循环 | 小 | 高（自投递循环的终止条件、捕获链重入） |
+| 3 页面树 | **大**（4000 行 C++ 改写） | 中（逐页可独立验证） |
+| 4 QaGui 退化 | 小 | 低 |
+| 5 验证打包 | 中 | 低 |
+
+**最关键的风险点**：步骤 2 的帧循环。`.lan` 的启发替换是「一次性展开」语义，
+用它做「每帧重复」需要靠自投递，而自投递会持续占用捕获链——
+QaGui 目前是单线程同步循环，改成异步捕获驱动后，帧率与输入延迟可能显著变化。
+**建议步骤 2 先做「每帧一次投递、C++ 侧泵」的混合模式验证可行性，再决定是否完全异步。**
