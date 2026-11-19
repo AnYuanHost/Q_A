@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+GuiCtx UInt 0 Unlimited Common
+FrameOkB Bool 0 Unlimited Login
+RenderedB Bool 0 Unlimited Login
+ContinueFlag Bool 1 Unlimited Common
+NextKeyA String UiFrameA Unlimited Common
+RepostA UInt 0 Unlimited Login
+DoneB String UiFrameBDone Unlimited Common
+FrameBDone String UiFrameBDone Unlimited Login

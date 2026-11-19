@@ -261,3 +261,52 @@ chains=2  states=['waiting', 'posted']
 **结论**：步骤 2（帧循环）应采用**方案 B（双键乒乓）**。
 这不需要新建 UiOrchestra_KRS 的循环原语，`BootstrapPostIf` 已够用，
 只差一个「帧计数/退出条件」的判定来源。
+
+---
+
+## 八、双键乒乓实测（2026-09-19 续）
+
+### 结果：B 键始终 idle，A 键停在 posted
+
+```
+archive SI: UiFrameA=3866989  UiFrameB=3866990
+register(A) ok / post(A) ok
+round 0..7: A=['waiting','posted']  B=['idle']   （8 轮不变）
+```
+
+### 关键日志
+
+```
+[SCOPE] build key=UiFrameA nodes=[25,29) params=10 snap=4 vars=10
+[CATCH] skip a=6 raw=0x101 key=UiFrameA
+[PIF] 计数 = 0        ← BootstrapPostIf 从未执行
+```
+
+### 根因（两个叠加）
+
+1. **`BootstrapPostIf` 节点根本没跑到**
+   `[PIF]` 日志计数 0。原因是它前面有 `ImGuiNewFrame`，
+   而帧解决方案里 `GuiCtx UInt 0` 没有真实句柄（没有先跑 `ImGuiInit`），
+   `ImGuiNewFrame` 永远推进不了 → 后续节点（含 PostIf）永不执行。
+2. **即使执行了，A 键的自投递仍会被 `[CATCH] skip` 跳过**
+   与第七节同因：该键是当前存活链的键。
+
+### 修正方向
+
+双键乒乓要成立，必须满足：
+- 帧方案**先拿到有效 GuiCtx**（由独立的 UiLifecycleBegin 产出并写入共享槽，
+  或帧方案内含 Init/Destroy）；
+- 投递目标键 `UiFrameB` **不是当前链的键**（这条已满足）；
+- 但 A 自己的 `posted` 占位仍会被跳过 —— 这说明**发起链自身也在被反复扫描**，
+  它停在 posted 而不是结束，是 `CopyElement→FrameADone` 没有落定。
+
+**结论**：帧循环的障碍不是「投递」本身，而是
+**发起链没能正常收尾**（停在 waiting/posted），
+导致后续帧的投递占位堆积而不被消费。
+
+### 下一步（明确）
+
+1. 先让帧方案能在**有效 GuiCtx** 下跑完一次（不含投递），确认 `chain=done`；
+2. 再加投递节点，观察 A 链是否收尾、B 链是否被构建；
+3. 若 A 收尾后 B 仍 idle，则问题在「跨键投递的消费条件」，需查
+   `DbgPendingRouteHit` / `DbgCatchScanCore` 对 posted 占位的前驱检查。

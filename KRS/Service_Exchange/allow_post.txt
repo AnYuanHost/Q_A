@@ -27,3 +27,5 @@ UiLifecycleRun
 UiLifecycleRunV2
 UiLifecycleRunV3
 UiLoopTest
+UiFrameA
+UiFrameB
