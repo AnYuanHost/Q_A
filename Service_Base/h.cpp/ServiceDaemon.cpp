@@ -7044,6 +7044,9 @@ else if (Op == "imgui.runscript") {
 							// 复用已成熟的 CoreKRSIsidExtendEnd + merged 快照落盘。
 							// EntryForArchive：优先用显式 entry 参数（按文件夹 basename
 							// 反查在新建库上常失败得到 0，见 [ISE] entry=0）。
+							// 挂接结果：用户指出可见性来源是
+							// 自举构建字典，挂接成功即视为归档可用。
+							bool AttOk = false;
 							unsigned int EntryForArchive = 0;
 							if (AOk && EndSI != 0) {
 								{
@@ -7124,6 +7127,24 @@ else if (Op == "imgui.runscript") {
 								}
 							}
 
+								// ===== 归档后挂接进自举构建字典 =====
+								// 用户指出：方案要在系统中被使用，必须在加载时把自身
+								// 注册到自举构建的相关字典（SMIMD / Inspire BSDM）；
+								// 运行期只需翻字典即可得知有哪些方案。不挂接则档案在盘
+								// 上但不可用——这是此前反复查不到方案的真正原因。
+								{
+									extern bool SvcArchiveAttachLibPublic(Element& Env,
+										unsigned int libEntry, unsigned int libOffset);
+									unsigned int AttEntry = EntryForArchive != 0 ? EntryForArchive : 0;
+									if (G_KbEnvP != nullptr && AttEntry != 0 && LI.Offset != 0) {
+										try { AttOk = SvcArchiveAttachLibPublic(*G_KbEnvP, AttEntry, LI.Offset); }
+										catch (...) { AttOk = false; }
+									}
+									fprintf(stderr, "[ATT] archive-attach entry=%u off=%u ok=%d%c",
+										AttEntry, LI.Offset, AttOk ? 1 : 0, 10);
+									fflush(stderr);
+								}
+
 							// 归档可达性校验：归档对象已按 <SI>.txt 落盘，但若本实例
 							// 的库 ISID 区间末端未覆盖 endSI（如 merged 库、跨实例），
 							// 对象存在却不可达——必须显式报错，不能静默返回成功。
@@ -7171,7 +7192,9 @@ else if (Op == "imgui.runscript") {
 								Reachable = ArchivePairs > 0;
 							}
 
-							if (AOk && !Reachable) {
+							// 用户指出的可见性来源是自举构建字典，
+							// 不是 kbase.objects 的 pairs。挂接成功即可用。
+							if (AOk && !Reachable && !AttOk) {
 								Ok = false;
 								Err = "archive_unreachable";
 								Element EmptyP;

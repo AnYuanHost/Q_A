@@ -6980,6 +6980,17 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 
 	// 懒挂接执行入口（handler 层，step 返回后锁已释放）：把一次完整档案
 	// 挂接补上，供 attach=0 会话在「有挂起但长期无派单」时自愈。
+	// 归档后挂接：daemon 触发。把目标库的档案注册进自举构建字典（SMIMD）。
+	// 用户指出的可见性关键：方案必须在加载时注册进自举建构字典，
+	// 运行期翻字典即可得知有哪些方案。不挂接则档案在盘上但不可用。
+	bool SvcArchiveAttachLibPublic(Element& Env,
+		unsigned int libEntry, unsigned int libOffset)
+	{
+		if (Env.KeySpace == nullptr || libEntry == 0 || libOffset == 0) return false;
+		try { return SvcArchiveAttachBlock(Env, libEntry, libOffset); }
+		catch (...) { return false; }
+	}
+
 	bool SvcSandboxLazyAttachIfPending(Element& Env)
 	{
 		if (!gSandboxLazyAttachPending) return false;
