@@ -7133,7 +7133,9 @@ else if (Op == "imgui.runscript") {
 						// 时，MaxSI+1 会把数据对象推到很远；而归档后的 [NORM] 要从 Arch 一直扫到 Cursor，
 						// 跨度几百个槽就是单次归档 30~50s（ImGuiCore_KRS 实测 Arch=3473581、Cursor=3474515，跨 934 槽）。
 						//取 Arch+1 到 Arch+15 之间的空闲槽即可，跨度恒为 15。
-						unsigned int Cursor = Arch != 0 ? Arch + 1 : SvcWsMaxSI(LI.Folder) + 1;
+						// 数据对象必须落在**库内已用 SI 之后**：Arch+1 会与后一个方案的根冲突（实测 UiFrame_KRS 连归档 6 个方案后，6 个根对象全指向同一批数据对象 3932218）。
+						// 性能问题改由 [NORM] 的扫描窗口解决（见下方），不在游标上做文章。
+						unsigned int Cursor = SvcWsMaxSI(LI.Folder) + 1;
 						// 根�?�象写在 Arch�?15 �?数据对象�? Cursor 起；同址会互相�?�盖�?
 						if (Arch != 0 && Cursor <= Arch) Cursor = Arch + 1;
 						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 1023 ||
@@ -7399,7 +7401,9 @@ else if (Op == "imgui.runscript") {
 									bool NormOn = NormEnv[0] != '0';
 									if (NormOn && G_KbEnvP != nullptr && EntryForArchive != 0 &&
 										Arch != 0 && CursorAfter2 > Arch) {
-										for (unsigned int SIz = Arch; SIz < CursorAfter2; SIz++) {
+										// 只扫**本次写入的数据对象**（Cursor 起），不从 Arch 扫起：
+										// 跨度 = 数据对象个数（约 15），与库内历史高槽无关。
+										for (unsigned int SIz = Cursor; SIz < CursorAfter2; SIz++) {
 											// 只处理盘上真实存在的对象（归档器按 15 个
 											// 对象依次落盘，缺失的是未用到的槽位）
 											std::string FPz = LI.Folder;
