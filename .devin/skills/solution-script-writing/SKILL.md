@@ -1053,3 +1053,88 @@ unsigned int Cursor = Arch != 0 ? Arch + 1 : SvcWsMaxSI(Folder) + 1;
 `/solutions` 与 `/solutions/graphs`，输出方案数、缺 .lan/.pi、无流图、
 每条边的 check、以及「运行界面所需方案」的图1/图2+/出入边。
 **只有跑同一段代码，审阅结论才等于用户看到的东西。**
+
+## 期五十四：把整页拆成「页片段」串进总入口（2026-11-19）
+
+### 页片段的分工
+
+每页只画自己的内容，**不建窗口、不做 Render/Destroy**，由总入口统一驱动：
+
+```
+UiAppRun
+  ImGuiInit → ImGuiNewFrame → ImGuiBegin
+  BeginChild → UiPageDash   (占位) → EndChild
+  BeginChild → UiPageKbase  (占位) → EndChild
+  ... ×5
+  ImGuiEnd → ImGuiRender → ImGuiDestroy → CopyElement → BootstrapSemRelease
+```
+
+否则每页各开一个窗口，会各自叠加在同一处（ImGui 的 Panel 就是窗口）。
+
+### 两个硬约束（都是踩出来的）
+
+**1. `.pi` 只有 5 种类型，没有 Float**
+
+```
+String / UInt / SuperIndex / Bool / EmptyElement
+```
+而 `ImGuiDrawLine` / `DrawCircle` / `DrawTriangle` / `DrawText` 都用
+`DomainDouble` 取 **8 字节 double**（`E.Size != sizeof(double)` 就回落默认值）。
+所以**从 `.pi` 变量根本供不了绘制参数**——页面一律用纯文本表达，
+不要试图用 Canvas 绘制。写 `Float` 行会直接 `stage_pi` 编译失败。
+
+**2. `ImGuiBeginTabItem` 不能当页容器**
+
+TabItem 未选中时整棵子树被跳过。把它写成普通工作节点会导致
+`ImGuiBeginTabItem` 永远停在 `TraUntractable`、下游全部不推进。
+页容器用 `ImGuiBeginChild`（配 `ImGuiEndChild` + `ImGuiSameLine` 做并排）。
+
+### 页内两栏布局
+
+```lan
+ImGuiBeginChild  ( Ctx SideW SideH SideFlags SideId )  SideOk  TraUntractable
+...侧栏内容...
+ImGuiEndChild    ( Ctx )  SideEnd  TraUntractable
+ImGuiSameLine    ( Ctx )  Same     TraUntractable
+ImGuiBeginChild  ( Ctx MainW MainH MainFlags MainId )  MainOk  TraUntractable
+...主区内容...
+ImGuiEndChild    ( Ctx )  MainEnd  TraUntractable
+```
+`ImGuiBeginChild` 的 Domain：`[1]=宽 [2]=高 [3]=标志(bit0横滚/bit1边框) [4]=子区ID`。
+**子区 ID 必须唯一**，否则同窗口两个子区被 ImGui 认成同一个。
+
+### 库容量：984 槽只够约 65 个方案
+
+每方案归档占 1 根 + 14 伴随对象。`ImGuiCore_KRS` 984 槽 ÷ 15 ≈ 65，
+而 `KRS_Solution` 有 148 个方案——反复归档必然用满，报
+`archive_si_unavailable`（区间满）或 `archive_unreachable`。
+
+**给一批方案单独开库**：`UiFrame_KRS`（界面框架知识库，entry 66195 /
+ctx 61 / offset 0x3C0000）当时 984 槽全空，正好装这批 UI 方案。
+`tools/archive_ui_pages.py` 把 ctx/folder/offset 固化下来。
+
+### 归档游标：性能与正确性不能一箭双雕
+
+上一轮为缩短 `[NORM]` 跨度把 `Cursor` 改成 `Arch+1`，结果是**多个方案共用
+同一批伴随对象**（实测 UiFrame_KRS 连归档 6 个方案后，6 个根对象全指向
+3932218），链完全展不开。
+
+正确切法：游标仍取 `MaxSI+1`（数据对象必须在已用 SI 之后），
+性能改在 `[NORM]` 侧——扫描起点从 `Arch` 改为 `Cursor`，
+跨度就是本次写入的数据对象个数（约 15）。
+
+### 页面跑通的判据
+
+5 个页各自成链全部 done：
+
+```
+UiAppRun       done  24/24
+UiPageDash     done  27/27
+UiPageKbase    done  25/25
+UiPageSols     done  22/22
+UiPageDashOne  done   9/9
+UiPageWork     done  28/28
+```
+
+**注意推进速度**：每页 20+ 节点，占位替换还有延迟，`sandbox.step` 单步
+164ms。一轮 60 步只能跑完 1~2 页，验证时要跑到 150+ 步。
