@@ -2600,3 +2600,41 @@ python tools/svc.py kbase.object '{"context":60,"si":<archiveSI>}'  # 期望 nam
 **归档名必须等于磁盘脚本文件名**：前端 `/solutions` 把
 `KRS/Data/KRS_Solution` 下的 `.lan/.pi` 按**文件名**与归档对象 `name` 关联（`base.via=archive`）。
 若归档用了别名，前端归因不上、`base` 变 `null`（方案仍可见，但归属信息丢失）。
+
+#### 归档可见性三层坑：从「未归档」到「两端可见」（期四十五，2026-11-19）
+
+**典型症状**：用户说「前端看不到 ImGui 方案」。实际有**三层独立原因**叠在一起，
+只修一层会得到「修了但还是看不到」的假象。排查时要**逐层验证**，
+不要看到一个像是原因的就停。
+
+| 层 | 现象 | 根因 | 修法 |
+|---|---|---|---|
+| 1 归档 | `ws.sol.list` 该库返回空 | 脚本一直在 `KRS/<X>_KRS/examples/`，没走过 `ws.sol.archive` | 逐份归档（`lan`/`pi` 是**文件路径**） |
+| 2 源文件探测 | 归档成功但 `hasLan=0 hasPi=0` | `hasLan/hasPi` 硬编码只认 `KRS/Data/KRS_Solution` | 改为依次查：本库 `examples/` → 本库根 → 标准目录 → KRS 下所有库 |
+| 3 列表过滤 | 8 份方案列成 32 条 | 扫 `+40..+1023`，档案内部的前/后图、Info 也带 ShowStream 名字 | 跳过「无对应 `.lan`/`.pi` 源文件」的槽 |
+
+**前端侧另有一层**：`listSolutions` 原先只扫 `KRS/Data/KRS_Solution`，注释里
+明写「故意排除 `ImGui_KRS/examples`，因为会多出 12 份」。但那些方案**已经归档且
+hasLan=1**，是真正的解决方案，不该排除。正确判据是「该 stem 是否在
+`archiveOwnerMap`/`solutionOwnerMap` 里登记」，而不是「是否在某个目录下」。
+
+**改前端时的一个坑（第一次改失败的原因）**：`buildKnowledgeBases()` 把
+每个目录独立分组，`KRS/ImGui_KRS/examples` 会自成一组且 `kind='files'`（因为该目录
+直属文件没有 `*.txt` 对象单元）。所以想通过「`filter(kind === 'units')`
+再去拼 `<libDir>/examples`」根本取不到——要直接枚举**所有分组的 dirRel**。
+
+**验证配方**：
+
+```
+# daemon 侧：应返回真实方案数（不含内部对象），且 lan/pi 均为 1
+python tools/svc.py ws.sol.list '{"context":54}'
+# 前端侧（必须 --noproxy，否则被系统代理拦成 404 文本）
+curl -s --noproxy '*' "http://127.0.0.1:3789/api/v1/solutions"
+# 断言：新归档方案的 base.via 应为 archive，baseName 为实际归档库
+```
+
+**关于子智能体（避免重复排查）**：全仓库确认**不存在**任何 SubAgent
+相关 `.lan`/`.pi`。`SubAgent_KRS`（ctx=59，entry=66193）是**原语库**（`SubAgent_Base.dll`
+11 条导出），`ws.sol.list` 返回空是**正确结果**，不是登记遗漏。以后遇到
+「某智能体方案看不到」先用 `grep -rl "<keyword>" --include=*.lan --include=*.pi`
+确认脚本是否存在，再去查归档。
