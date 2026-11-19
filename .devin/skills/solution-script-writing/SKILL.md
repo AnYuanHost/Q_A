@@ -975,3 +975,81 @@ python tools/verify_delegate.py dist W5.34
 
 判据：投递成功 + drawn 有增长 + 末段稳定 + daemon 有 gate-stop。
 两侧实测完全一致（first=3 / peak=81 / tail=[81×5]）。
+
+## 期五十三：方案连接关系的两套机制，与归档性能的两个坑（2026-11-19）
+
+### 连接关系有两类，必须分开算
+
+审阅「前端拿到的方案是否涵盖运行界面所需」时，最容易只查一类：
+
+| 类型 | 载体 | 时机 | 语义 |
+|---|---|---|---|
+| 占位 placeholder | 图2 里放一个 **label == 子方案名** 的节点 | 构建期 | 被「捕获-构建-替换」成子任务链 |
+| 投递 post | 图2 里的 `POST_OP` 算子，其 `.pi` 绑定字面量 == 子方案名 | 运行时 | 抛任务键，捕获链另起一条链 |
+
+只算占位的话，所有用投递组装的方案（Ui* / Calc* / Bootstrap*）在图里全是孤岛。
+实测：147 个方案只有 18 条边、128 个孤立，而运行界面真正用的 29 个 Ui* 方案
+出边入边全为 0。
+
+**占位节点的输出名必须与子方案图1 的输出名逐字相同**，否则不替换、
+链停 `waiting`：
+```
+UiFramePage   图1 -> FramePgDone      （不是 PageDone）
+UiPageDashOne 图1 -> PageDashDone     （不是 DashDone）
+```
+
+### `POST_OP` 的任务键不在同一个参数位次
+
+```js
+CalcPostKeyedTask ( Engine Key )                // 第 2 位
+BootstrapPostIf  ( Engine Cond Key )            // 第 3 位
+CalcPostKeyedIf  ( Engine CondA CondB Key )     // 第 4 位
+BootstrapPostInspireQuestion ( Engine K D M )   // 第 2 位
+```
+一律取「第一个非 Engine 参数」会取到**条件变量名**
+（`CalcIntDiv` 的 `BNotZero` → `BNotZeroD`），画出一堆指向不存在方案的边。
+
+### 前端已有字段名冲突
+
+`e.kind` 在 `solution-overview.js` 里表示**路径走向**（`'down'` / `'arch'`）。
+服务端若也用 `kind` 表示关系类型，会被覆盖。用 `rel`。
+
+### 自指不能 `continue` 跳过
+
+自指节点原本 `continue`，连它的投递键一起丢了 → 自指方案 postKeys 恒空。
+顺序必须是「先收投递键，再判自指」。
+
+### 归档性能两个坑（单次 45.7s → 1.5s）
+
+**1. 数据对象游标不能用 `MaxSI + 1`**
+
+库里被反复归档推高过（残留高槽）时，`MaxSI+1` 会离根对象很远：
+实测 `arch=3473582` 而 `cursor=3474515`，差 934 个槽。归档后有 `[NORM]`
+规范化，要**从 Arch 一直扫到 Cursor**，跨度就是耗时。
+
+```cpp
+// 改为紧随根对象：15 个数据对象，跨度恒 16
+unsigned int Cursor = Arch != 0 ? Arch + 1 : SvcWsMaxSI(Folder) + 1;
+```
+实测 `[NORM] range=[3473582,3473598) ok=16`，45687ms → 1465ms。
+
+**2. 归档后的库挂接改惰性**
+
+`SvcArchiveAttachLibPublic` 每次重建自举构建字典 + 扫全库。已有
+`SvcSandboxLazyAttachIfPending`（step 内「有挂起无派单」时补齐），
+归档默认置 `gSandboxLazyAttachPending = true`，需要立即可用时传 `attachNow=1`。
+
+### 库槽位会被测试耗尽
+
+反复归档同名方案会不断吃新槽。`ImGuiCore_KRS` 的 984 个槽用满后归档直接
+报 `archive_si_unavailable` / `archive_unreachable`。
+`tools/krs_reclaim_scan.py` 按名字分组、每个名字保留最新、排除 merged 仍引用的，
+列出可回收对象；`krs_reclaim_apply.py --apply` 移到仓库外（不直删）。
+本轮回收 187 个。
+
+### 审阅配方
+
+`tools/audit_solution_edges.js`：直接实例化 server 侧 adapter，跑前端同款
+`/solutions` 与 `/solutions/graphs`，输出方案数、缺 .lan/.pi、无流图、
+每条边的 check、以及「运行界面所需方案」的图1/图2+/出入边。
+**只有跑同一段代码，审阅结论才等于用户看到的东西。**
