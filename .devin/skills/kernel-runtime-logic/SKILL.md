@@ -2912,3 +2912,72 @@ String / UInt / SuperIndex / Bool / EmptyElement
 
 按 1→2→3 顺序补齐三关，然后用「写死输出」判据验证函数确实被调用，
 最后才换成真实取数。
+
+## 期五十六：脚本原语读取内核数据的三个陷阱（已打通）
+
+目标：页面脚本显示真实数据。新增 `UiDataFetch`，把 `ServiceKBaseList` /
+`ServiceKBaseObjects` 的结果转成 DSV 文本喂 `ImGuiText`。实测输出
+366 字节、12 个知识库，与 `kbase.list` 一致。
+
+### 坑 1：脚本传进来的不是 Environment
+
+脚本节点 Domain[0] 绑的是 `Engine SuperIndex 2`，那是**引擎对象**，
+不含 Environment 的子项。从它取 Manager/EES 取不到 → 原语抛异常 →
+节点无限重试，状态停在 **`tractable`**（不是 done，也不报错）。
+
+正确做法：daemon 初始化完成后把真实 Environment / KbDomain 挂到全局：
+
+```cpp
+G_KbEnvP = &Environment;          // 已有
+SvcUiDataEnvP = &Environment;     // 新增
+SvcUiDataKbDomainP = &KbDomain;   // 新增（推荐直接用这个，别自己拼）
+```
+
+**判据**：节点状态 `tractable` + 无函数内指纹 = 原语抛异常在重试；
+节点 `done` + 输出没变 = 原语没解析到（导出/符号表问题）。
+
+### 坑 2：TLV 要解三层
+
+```
+Out           = TLV{4, Order{ 条目 xN }}      ← SvcArrPkg 包的一层
+条目          = TLV{4, Order{ 序偶 xM }}      ← SvcPackPair 又包的一层
+序偶          = Order{ keyTlv, valTlv }
+keyTlv/valTlv = TLV{tag, content}
+```
+
+所以读一个字段要**解三层**。漏解一层的症状很有辨识度：
+**行数正确、每行值全为 0 或空**（把类型码当键名去比，永远匹配不上）。
+
+```cpp
+unsigned int SvcTlvType(const Element& Pkg);        // Pkg.Size == 2*sizeof(Element)
+const Element* SvcTlvContent(const Element& Pkg);   // = GetEleOrder(Pkg, 1)
+```
+
+### 坑 3：`GetEleOrderSize` 已经除过 sizeof(Element)
+
+```cpp
+#define GetEleOrderSize(Ele) ((Ele).Size / sizeof(Element))
+```
+
+再写 `/ sizeof(Element)` 就是双重缩放 → N 恒为 0 → 一条都遍历不到。
+**诊断代码里犯这个错更危险**：会把自己的 bug 误判成「内核返回空列表」。
+
+### 其它约束（一并记下）
+
+* `.pi` 的 `Bool` 只能写 `0`/`1`，写别的值直接 `stage_pi` 编译失败。
+  想避免「同值字面量共享存储」不能用改初值，得靠给槽不同**名字**
+  或让每个槽真正独立。
+* Range 必须给**裸字节流**（`DbgMakeBytesE`），脚本 String 变量存的就是裸流；
+  包成 `Order{Stream}` 读出来还是初值。
+* daemon 挂的是 **Release exe**，但 UMSO 符号来自 **Debug DLL**（见期五十五）。
+
+### 验证配方
+
+```
+[UDF] kb-list ok=1 → KbDataText 366 字节 → 链 done
+id	name	objects
+2	系统内核知识库	124
+65595	自举构建知识库	289
+```
+
+双端一致：开发侧与 dist/W5.39 均为 366 字节、同样 12 行。
