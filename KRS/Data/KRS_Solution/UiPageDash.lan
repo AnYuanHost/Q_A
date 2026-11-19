@@ -1,0 +1,142 @@
+{
+	UiPageDash
+	( Engine )
+	DashPgDone
+	Pending
+}
+{
+	ImGuiBeginChild
+	( DashCtx DashSideW DashSideH DashSideFlags DashSideId )
+	DashSideOk
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashSideTitle )
+	DashS1
+	TraUntractable
+
+	ImGuiSeparator
+	( DashCtx )
+	DashS2
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashSideItem1 )
+	DashS3
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashSideItem2 )
+	DashS4
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashSideItem3 )
+	DashS5
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashSideItem4 )
+	DashS6
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashSideItem5 )
+	DashS7
+	TraUntractable
+
+	ImGuiEndChild
+	( DashCtx )
+	DashSideEnd
+	TraUntractable
+
+	ImGuiSameLine
+	( DashCtx )
+	DashSame
+	TraUntractable
+
+	ImGuiBeginChild
+	( DashCtx DashMainW DashMainH DashMainFlags DashMainId )
+	DashMainOk
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashCrumb )
+	DashM1
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashPill )
+	DashM2
+	TraUntractable
+
+	ImGuiSeparator
+	( DashCtx )
+	DashM3
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashKicker )
+	DashM4
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashHeroA )
+	DashM5
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashHeroB )
+	DashM6
+	TraUntractable
+
+	ImGuiSeparator
+	( DashCtx )
+	DashM7
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashStatLine )
+	DashM8
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashStatKb )
+	DashM9
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashStatObj )
+	DashM10
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashStatSol )
+	DashM11
+	TraUntractable
+
+	ImGuiSeparator
+	( DashCtx )
+	DashM12
+	TraUntractable
+
+	ImGuiText
+	( DashCtx DashFoot )
+	DashM13
+	TraUntractable
+
+	ImGuiEndChild
+	( DashCtx )
+	DashMainEnd
+	TraUntractable
+
+	CopyElement
+	DoneS
+	DashPgDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiPageDash )
+	DashSemRel
+	TraUntractable
+}

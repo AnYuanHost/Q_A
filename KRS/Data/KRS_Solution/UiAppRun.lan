@@ -1,72 +1,122 @@
 {
-UiAppRun
-( Engine )
-AppRunDone
-Pending
+	UiAppRun
+	( Engine )
+	AppRunDone
+	Pending
 }
 {
-ImGuiInit
-( RunW RunH RunTitle RunFlag )
-RunCtx
-Tractable
+	ImGuiInit
+	( RunW RunH RunTitle RunFlag )
+	RunCtx
+	Tractable
 
-ImGuiNewFrame
-( RunCtx )
-RunFrameOk
-TraUntractable
+	ImGuiNewFrame
+	( RunCtx )
+	RunFrameOk
+	TraUntractable
 
-UiFramePage
-( Engine )
-FramePgDone
-Untractable
+	ImGuiBegin
+	( RunCtx RunWinTitle RunWinFlags RunWinX RunWinY RunWinW RunWinH )
+	RunWinOk
+	TraUntractable
 
-ImGuiBegin
-( RunCtx RunBodyTitle )
-RunBodyOk
-TraUntractable
+	ImGuiBeginChild
+	( RunCtx RunPage1W RunPage1H RunPage1Flags RunPage1Id )
+	RunPage1Ok
+	TraUntractable
 
-ImGuiText
-( RunCtx RunLineStatus )
-RunT1
-TraUntractable
+	UiPageDash
+	( Engine )
+	DashPgDone
+	Untractable
 
-ImGuiSeparator
-( RunCtx )
-RunSep
-TraUntractable
+	ImGuiEndChild
+	( RunCtx )
+	RunPage1End
+	TraUntractable
 
-UiPageDashOne
-( Engine )
-PageDashDone
-Untractable
+	ImGuiBeginChild
+	( RunCtx RunPage2W RunPage2H RunPage2Flags RunPage2Id )
+	RunPage2Ok
+	TraUntractable
 
-ImGuiText
-( RunCtx RunLineFoot )
-RunT2
-TraUntractable
+	UiPageKbase
+	( Engine )
+	KbasePgDone
+	Untractable
 
-ImGuiEnd
-( RunCtx )
-RunEndOk
-TraUntractable
+	ImGuiEndChild
+	( RunCtx )
+	RunPage2End
+	TraUntractable
 
-ImGuiRender
-( RunCtx )
-RunRendered
-TraUntractable
+	ImGuiBeginChild
+	( RunCtx RunPage3W RunPage3H RunPage3Flags RunPage3Id )
+	RunPage3Ok
+	TraUntractable
 
-ImGuiDestroy
-( RunCtx )
-RunDestroyed
-TraUntractable
+	UiPageSols
+	( Engine )
+	SolsPgDone
+	Untractable
 
-CopyElement
-AppRunDoneS
-AppRunDone
-TraUntractable
+	ImGuiEndChild
+	( RunCtx )
+	RunPage3End
+	TraUntractable
 
-BootstrapSemRelease
-( Engine SemKUiAppRun )
-RunSemRel
-TraUntractable
+	ImGuiBeginChild
+	( RunCtx RunPage4W RunPage4H RunPage4Flags RunPage4Id )
+	RunPage4Ok
+	TraUntractable
+
+	UiPageDashOne
+	( Engine )
+	PageDashDone
+	Untractable
+
+	ImGuiEndChild
+	( RunCtx )
+	RunPage4End
+	TraUntractable
+
+	ImGuiBeginChild
+	( RunCtx RunPage5W RunPage5H RunPage5Flags RunPage5Id )
+	RunPage5Ok
+	TraUntractable
+
+	UiPageWork
+	( Engine )
+	WorkPgDone
+	Untractable
+
+	ImGuiEndChild
+	( RunCtx )
+	RunPage5End
+	TraUntractable
+
+	ImGuiEnd
+	( RunCtx )
+	RunWinEnd
+	TraUntractable
+
+	ImGuiRender
+	( RunCtx )
+	RunRendered
+	TraUntractable
+
+	ImGuiDestroy
+	( RunCtx )
+	RunDestroyed
+	TraUntractable
+
+	CopyElement
+	AppRunDoneS
+	AppRunDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiAppRun )
+	RunSemRel
+	TraUntractable
 }

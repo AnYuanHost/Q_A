@@ -1,0 +1,117 @@
+{
+	UiPageSols
+	( Engine )
+	SolsPgDone
+	Pending
+}
+{
+	ImGuiBeginChild
+	( SolsCtx SolsListW SolsListH SolsListFlags SolsListId )
+	SolsListOk
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsTitle )
+	SolsL1
+	TraUntractable
+
+	ImGuiSeparator
+	( SolsCtx )
+	SolsL2
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsItem1 )
+	SolsL3
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsItem2 )
+	SolsL4
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsItem3 )
+	SolsL5
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsItem4 )
+	SolsL6
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsItem5 )
+	SolsL7
+	TraUntractable
+
+	ImGuiEndChild
+	( SolsCtx )
+	SolsListEnd
+	TraUntractable
+
+	ImGuiSameLine
+	( SolsCtx )
+	SolsSame
+	TraUntractable
+
+	ImGuiBeginChild
+	( SolsCtx SolsMainW SolsMainH SolsMainFlags SolsMainId )
+	SolsMainOk
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsCrumb )
+	SolsM1
+	TraUntractable
+
+	ImGuiSeparator
+	( SolsCtx )
+	SolsM2
+	TraUntractable
+
+	ImGuiTextSized
+	( SolsCtx SolsHero )
+	SolsM3
+	TraUntractable
+
+	ImGuiTextWrapped
+	( SolsCtx SolsDesc )
+	SolsM4
+	TraUntractable
+
+	ImGuiSeparatorText
+	( SolsCtx SolsSrcLabel )
+	SolsM5
+	TraUntractable
+
+	ImGuiInputTextMultiline
+	( SolsCtx SolsSrcLabel SolsSrcInit SolsSrcCap SolsSrcW SolsSrcH )
+	SolsSrcOk
+	TraUntractable
+
+	ImGuiSeparator
+	( SolsCtx )
+	SolsM6
+	TraUntractable
+
+	ImGuiText
+	( SolsCtx SolsFoot )
+	SolsM7
+	TraUntractable
+
+	ImGuiEndChild
+	( SolsCtx )
+	SolsMainEnd
+	TraUntractable
+
+	CopyElement
+	DoneS
+	SolsPgDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiPageSols )
+	SolsSemRel
+	TraUntractable
+}

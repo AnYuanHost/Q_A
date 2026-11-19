@@ -1,0 +1,147 @@
+{
+	UiPageWork
+	( Engine )
+	WorkPgDone
+	Pending
+}
+{
+	ImGuiBeginChild
+	( WorkCtx WorkActW WorkActH WorkActFlags WorkActId )
+	WorkActOk
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkActItem1 )
+	WorkA1
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkActItem2 )
+	WorkA2
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkActItem3 )
+	WorkA3
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkActItem4 )
+	WorkA4
+	TraUntractable
+
+	ImGuiEndChild
+	( WorkCtx )
+	WorkActEnd
+	TraUntractable
+
+	ImGuiSameLine
+	( WorkCtx )
+	WorkSame1
+	TraUntractable
+
+	ImGuiBeginChild
+	( WorkCtx WorkSideW WorkSideH WorkSideFlags WorkSideId )
+	WorkSideOk
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkSideTitle )
+	WorkS1
+	TraUntractable
+
+	ImGuiSeparator
+	( WorkCtx )
+	WorkS2
+	TraUntractable
+
+	ImGuiSelectable
+	( WorkCtx WorkSideSel1 WorkSideOn1 )
+	WorkS3
+	TraUntractable
+
+	ImGuiSelectable
+	( WorkCtx WorkSideSel2 WorkSideOff1 )
+	WorkS4
+	TraUntractable
+
+	ImGuiSelectable
+	( WorkCtx WorkSideSel3 WorkSideOff2 )
+	WorkS5
+	TraUntractable
+
+	ImGuiEndChild
+	( WorkCtx )
+	WorkSideEnd
+	TraUntractable
+
+	ImGuiSameLine
+	( WorkCtx )
+	WorkSame2
+	TraUntractable
+
+	ImGuiBeginChild
+	( WorkCtx WorkMainW WorkMainH WorkMainFlags WorkMainId )
+	WorkMainOk
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkCrumb )
+	WorkM1
+	TraUntractable
+
+	ImGuiSeparator
+	( WorkCtx )
+	WorkM2
+	TraUntractable
+
+	ImGuiTextSized
+	( WorkCtx WorkHero )
+	WorkM3
+	TraUntractable
+
+	ImGuiTextWrapped
+	( WorkCtx WorkDesc )
+	WorkM4
+	TraUntractable
+
+	ImGuiSeparatorText
+	( WorkCtx WorkPaneLabel )
+	WorkM5
+	TraUntractable
+
+	ImGuiSeparator
+	( WorkCtx )
+	WorkM6
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkHint )
+	WorkM7
+	TraUntractable
+
+	ImGuiSeparator
+	( WorkCtx )
+	WorkGap
+	TraUntractable
+
+	ImGuiText
+	( WorkCtx WorkStatus )
+	WorkM8
+	TraUntractable
+
+	ImGuiEndChild
+	( WorkCtx )
+	WorkMainEnd
+	TraUntractable
+
+	CopyElement
+	DoneS
+	WorkPgDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiPageWork )
+	WorkSemRel
+	TraUntractable
+}

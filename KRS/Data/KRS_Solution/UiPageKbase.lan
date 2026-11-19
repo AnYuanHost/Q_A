@@ -1,0 +1,134 @@
+{
+	UiPageKbase
+	( Engine )
+	KbasePgDone
+	Pending
+}
+{
+	ImGuiBeginChild
+	( KbCtx KbListW KbListH KbListFlags KbListId )
+	KbListOk
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbTitle )
+	KbL1
+	TraUntractable
+
+	ImGuiSeparator
+	( KbCtx )
+	KbL2
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbItem1 )
+	KbL3
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbItem2 )
+	KbL4
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbItem3 )
+	KbL5
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbItem4 )
+	KbL6
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbItem5 )
+	KbL7
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbItem6 )
+	KbL8
+	TraUntractable
+
+	ImGuiEndChild
+	( KbCtx )
+	KbListEnd
+	TraUntractable
+
+	ImGuiSameLine
+	( KbCtx )
+	KbSame
+	TraUntractable
+
+	ImGuiBeginChild
+	( KbCtx KbMainW KbMainH KbMainFlags KbMainId )
+	KbMainOk
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbCrumb )
+	KbM1
+	TraUntractable
+
+	ImGuiSeparator
+	( KbCtx )
+	KbM2
+	TraUntractable
+
+	ImGuiTextSized
+	( KbCtx KbHero )
+	KbM3
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbDesc )
+	KbM4
+	TraUntractable
+
+	ImGuiSeparator
+	( KbCtx )
+	KbM5
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbGraphLine1 )
+	KbD1
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbGraphLine2 )
+	KbD2
+	TraUntractable
+
+	ImGuiText
+	( KbCtx KbGraphLine3 )
+	KbD3
+	TraUntractable
+
+	ImGuiSeparator
+	( KbCtx )
+	KbD4
+	TraUntractable
+
+
+
+	ImGuiText
+	( KbCtx KbFoot )
+	KbM7
+	TraUntractable
+
+	ImGuiEndChild
+	( KbCtx )
+	KbMainEnd
+	TraUntractable
+
+	CopyElement
+	DoneS
+	KbasePgDone
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKUiPageKbase )
+	KbSemRel
+	TraUntractable
+}
