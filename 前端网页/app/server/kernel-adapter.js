@@ -1012,12 +1012,32 @@ const adapter = {
     ]);
     // 投递算子 domain 的首个参数名，如 "( Engine InitKeyA )" → "InitKeyA"。
     // 首参是 Engine（语境句柄），第二个才是任务键参数名。
-    const firstDomainName = (domain) => {
-      const inner = String(domain || '').replace(/^\s*\(/, '').replace(/\)\s*$/, '');
-      const ws = inner.split(/\s+/).filter(Boolean);
-      for (const w of ws) if (w !== 'Engine' && !/^\(/.test(w) && !/\)$/.test(w)) return w;
-      return ws.length > 1 ? ws[1] : null;
+    // 投递算子的 domain 参数位次——任务键**不在同一个位置**：
+    //   CalcPostKeyedTask ( Engine KeyName )               键在第 2 位
+    //   BootstrapPostIf  ( Engine Cond KeyName )           键在第 3 位
+    //   CalcPostKeyedIf  ( Engine CondA CondB KeyName )    键在第 4 位
+    //   BootstrapPostInspireQuestion ( Engine K Dup Max )  键在第 2 位
+    // 早先一律取「第一个非 Engine 参数」，对带条件的算子会取到**条件变量名**
+    // （CalcIntDiv 的 BNotZero → BNotZeroD），于是画出一堆指向不存在方案的边。
+    const POST_KEY_ARG = {
+      CalcPostKeyedTask: 1,
+      BootstrapPostIf: 2,
+      CalcPostKeyedIf: 3,
+      BootstrapPostInspireQuestion: 1,
     };
+    const domainArgs = (domain) => String(domain || '')
+      .replace(/^\s*\(/, '').replace(/\)\s*$/, '')
+      .split(/\s+/).filter(Boolean)
+      .filter((w) => !/^\(/.test(w) && !/\)$/.test(w));
+    const keyParamName = (label, domain) => {
+      const args = domainArgs(domain);
+      const idx = POST_KEY_ARG[label];
+      if (idx != null) return args.length > idx ? args[idx] : null;
+      // 未登记的算子：退回「第一个非 Engine 参数」
+      for (const w of args) if (w !== 'Engine') return w;
+      return args.length > 1 ? args[1] : null;
+    };
+
     // <stem>.pi 的 String 行 → 绑定表 {参数名: 字面量}。
     // 行格式：名字 类型 绑定 数量 登录方式
     //   InitKeyA String CalcIntInit Unlimited Common
@@ -1041,6 +1061,7 @@ const adapter = {
       it.ownSigs = new Set();
       it.postKeys = new Set();
       it.placeholders = [];   // [{label, dom, rng, sig}]
+      it.postRefs = [];       // [{key,label,dom,rng,sig,self}] 投递型关系
       it.selfRef = false;
       // 每个方案的投递键解析表：<stem>.pi 的 String 字面量绑定。
       const piBindings = parsePiBindings(it.piSrc);
@@ -1059,15 +1080,15 @@ const adapter = {
           for (const gr of g.graphs.slice(1)) for (const id of nodeIdsOf(gr)) {
             const n = byId.get(id);
             if (!n) continue;
-            // 自问自答：实现图中命中自身图1问题的节点 = 自指（在框上画自指
-            // 曲线，不算向其他方案提出的问题）——不计入承载集，杜绝兄弟
-            // 互指成环。与状态无关：占位节点的实现侧复写常为 Tractable。
-            if (pToks.has(sigTok(n))) { it.selfRef = true; continue; }
+            const nSigTok = sigTok(n);
+            const selfHit = pToks.has(nSigTok);
             // 占位符候选：label 恰好是另一个方案的 stem
-            if (n.label && n.label !== it.stem && stems.has(n.label)) {
+            // （自指不能 continue 跳过——它的投递键仍要收，否则自指方案
+            //  的 postKeys 恒空，投递型关系就永远算不出来。）
+            if (!selfHit && n.label && n.label !== it.stem && stems.has(n.label)) {
               it.placeholders.push({
                 label: n.label, dom: n.domain, rng: n.range,
-                sig: sig(n), sigTok: sigTok(n),
+                sig: sig(n), sigTok: nSigTok,
               });
             }
             // ===== 启发占位符：图2 中 label == 另一个方案名 的节点 =====
@@ -1080,11 +1101,32 @@ const adapter = {
             //   前端侧：这条占位就是父子连线。
             // 注意 TraUntractable **不是**占位符（实测 inspire=0，当普通节点永远
             // 不捕获）——这是上一版犯的错（用 CalcPostKeyedTask 投递键代替占位符）。
+            //
+            // ===== 第二类关系：任务投递（与占位并列，不是它的替代） =====
+            // 投递算子（POST_OP）的第一个 domain 参数名在 <stem>.pi 里绑定的
+            // 字面量就是被投递的任务键。它和占位是两种不同的机制：
+            //   占位 = 图2 里放一个「子方案名」节点，构建期替换
+            //   投递 = 运行时抛一个任务键出去，由捕获链另起一条链
+            // 两条都要算，否则用投递组装的方案（Ui* / Bootstrap*）永远是孤岛。
             if (POST_OP.has(n.label)) {
-              const keyName = firstDomainName(n.domain);
+              const keyName = keyParamName(n.label, n.domain);
               const target = keyName ? piBindings.get(keyName) : null;
-              if (target) it.postKeys.add(target);
+              if (target) {
+                it.postKeys.add(target);
+                const selfPost = (target === it.stem);
+                if (selfPost) it.selfRef = true;
+                it.postRefs.push({
+                  key: target, label: n.label,
+                  dom: n.domain, rng: n.range,
+                  sig: sig(n), sigTok: nSigTok,
+                  self: selfPost,
+                });
+              }
             }
+            // 自问自答：实现图命中自身图1问题的节点 = 自指（在框上画自指
+            // 曲线，不算向其他方案提出的问题）。放在投递收集之后判定，
+            // 以免自指节点的投递键被一起吞掉。
+            if (selfHit) { it.selfRef = true; continue; }
             //
             // 这里走过两条弯路，都记下来避免再犯：
             //   a) 只收 Pending/Untractable 状态 → edges 恒为 0。真实投递
@@ -1101,63 +1143,81 @@ const adapter = {
             // 真正的关系在参数绑定里：投递算子的第一个 domain 参数名
             // （如 InitKeyA）在 <stem>.pi 中绑定的字面量就是任务键名
             // （CalcIntInit）。用它匹配子方案 stem 才是正确的边。
-            if (POST_OP.has(n.label)) {
-              const keyName = firstDomainName(n.domain);
-              const target = keyName ? piBindings.get(keyName) : null;
-              if (target) it.postKeys.add(target);
-            }
           }
         } catch { /* 解析失败按无图处理 */ }
       }
       items.push(it);
     }
 
-    // ③ 替换关系匹配：父方案投递的任务键 == 子方案名（排除自身）。
+    // ③ 关系匹配：两类边，都算
     //
-    // 旧实现比的是「子的图1签名 ∈ 父的实现图签名集」，这在真实 .lan 上
-    // 恒不成立——投递节点签名是 CalcPostKeyedTask|(2)|*，子方案图1签名是
-    // <方案名>|(n)|*，两者永远不等。所以视图里一条连线都画不出来。
-    // 正确依据是「父投递了哪个任务键」，即 .pi 绑定表解析出的 postKeys。
+    //   kind='placeholder' —— 图2 里 label==子方案名 的占位节点（构建期替换）。
+    //   kind='post'        —— 图2 里的投递算子，其 .pi 绑定字面量 == 子方案名
+    //                         （运行时抛任务键，捕获链另起一条链）。
+    //
+    // 历史上只算了第一类，导致「用投递组装」的方案（Ui* / Bootstrap* /
+    // Calc*）在图里全是孤岛——而它们恰恰是运行界面真正跑的那批。
+    // 反过来，早先也有人试图只靠投递算子签名去连边（见上面弯路 c），
+    // 那是拿签名当键比，必然不等；正确键在 .pi 绑定表里。
     const byStem = new Map(items.map((x) => [x.stem, x]));
-    const edgeMap = new Map(); // "from|to" -> {from,to,placeholders:[],sigOk}
+    const edgeMap = new Map(); // "from|to|kind" -> edge
+    const addEdge = (from, to, kind, item) => {
+      const ek = from + '|' + to + '|' + kind;
+      if (!edgeMap.has(ek)) edgeMap.set(ek, { from, to, rel: kind, items: [] });
+      edgeMap.get(ek).items.push(item);
+    };
     for (const p of items) {
       for (const ph of (p.placeholders || [])) {
         const c = byStem.get(ph.label);
         if (!c) continue;
-        const ek = p.stem + '|' + c.stem;
-        if (!edgeMap.has(ek)) edgeMap.set(ek, { from: p.stem, to: c.stem, items: [] });
         // 签名一致性：占位符的三段应与子方案图1 逐字一致（label/参数名/输出名）。
         // 不一致说明声明有误（多写/少写参数名），前端据此标红。
         const cSig = c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null;
-        edgeMap.get(ek).items.push({ sig: ph.sig, childSig: cSig, ok: ph.sig === cSig });
+        addEdge(p.stem, c.stem, 'placeholder',
+          { sig: ph.sig, childSig: cSig, ok: ph.sig === cSig, key: ph.label });
+      }
+      for (const pr of (p.postRefs || [])) {
+        const c = byStem.get(pr.key);
+        // 自指不产出边（自己指自己只能画环，由 selfRef 单独呈现）；
+        // 指向不存在的方案要留痕——那是真实的声明错误，不能静默丢弃。
+        if (!c) {
+          addEdge(p.stem, pr.key, 'post',
+            { sig: pr.sig, childSig: null, ok: false, key: pr.key, missing: true });
+          continue;
+        }
+        if (pr.self) continue;
+        addEdge(p.stem, c.stem, 'post',
+          { sig: pr.sig, childSig: c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null,
+            ok: true, key: pr.key });
       }
     }
     const edges = [...edgeMap.values()].map((e) => ({
-      from: e.from, to: e.to,
+      from: e.from, to: e.to, rel: e.rel,
       nodes: e.items.map((x) => x.sig),
-      sigOk: e.items.every((x) => x.ok),
+      // 投递型没有「签名必须逐字相同」这条约束（投递节点签名是
+      // BootstrapPostIf|* 之类，与子方案图1 签名本就不同），
+      // 只按 missing 判定；占位型才比签名。
+      sigOk: e.items.every((x) => (e.rel === 'post' ? !x.missing : x.ok)),
       sigDetail: e.items,
+      // items 留一份原文：checkMatch 要从这里取 key/missing。
+      // 之前只写了 sigDetail，e.items 在构造后就拿不到了——
+      // 于是 checkMatch 收到 undefined，key 恒空，
+      // 把 33 条本来正确的边全判成「投递键未解析出来」。
+      items: e.items,
     }));
 
-    // ④ 指向一致性校验：被指向方案（to）的前置图（graphs[0]）必须与
-    //    发起方案（from）后置图（graphs[1:]）中的匹配部分诱导同构——
-    //    逐节点映射名相同、参数结构一致（只看参数数量不看名）。
-    //    失配边照样返回，由前端标红提示，便于发现声明级不一致。
+    // ④ 指向一致性校验
     //
-    //    这里不再限制节点状态：③ 的承载集已放开到全状态（投递节点实际是
-    //    TraUntractable），若校验仍坚持 Pending/Untractable，所有边都会
-    //    被判成"状态违规"而全部标红——等于用一个过时前提否定真实数据。
-    //    MATCH_STATES 保留给 strict 回溯使用（作为更强的可选约束），
-    //    但不再参与边的成立判定。
-    const MATCH_STATES = new Set(['Pending', 'Untractable']);
-    const idsOf = (gr) => gr.layers.reduce((a, l) => a.concat(l), []);
-    // 边成立依据是「父投递的任务键 == 子方案名」。校验因此只做三件事：
+    // 边成立与否只做三件事：
     //   1) 子方案确有图1（前置图非空）——空图1意味着它不接受任何触发；
-    //   2) 投递键确实解析自 .pi 的字面量绑定（不是猜的名字）；
+    //   2) 投递键/占位名确实解析出来了（不是猜的）；
     //   3) 子方案确有实现图（后置图非空）。
-    // 不再比对签名/状态：那套判据已经证明与真实 .lan 结构不符（见 ③），
-    // 继续用它只会把 9 条正确边全部标红。
-    const checkMatch = (p, c, key) => {
+    //
+    // **曾经的 bug**：这里传的是 `e.nodes[0]`，而 e.nodes 装的是签名串
+    // （"ImGuiStageInit|(3)|*"），永远非空 —— 于是「投递键未解析出来」
+    // 这条检查从未生效。现在改传 e.items[].key（真实的键/占位名）。
+    const idsOf = (gr) => gr.layers.reduce((a, l) => a.concat(l), []);
+    const checkMatch = (p, c, items4) => {
       const problems = [];
       if (!p || !p.g) problems.push('发起方案缺少流图数据');
       if (!c || !c.g) problems.push('被指向方案缺少流图数据');
@@ -1167,20 +1227,28 @@ const adapter = {
       if (!cG0N) problems.push(`${c.stem}：前置图为空，无法被任务键触发`);
       const postG = c.g.graphs.slice(1).reduce((a, gr) => a + idsOf(gr).length, 0);
       if (!postG) problems.push(`${c.stem}：后置图无节点`);
-      if (!key) problems.push('投递键未解析出来');
-      return { ok: problems.length === 0, problems, matched: [key || null] };
+      const keys = (items4 || []).map((x) => x.key).filter(Boolean);
+      if (!keys.length) problems.push('投递键/占位名未解析出来');
+      const missing = (items4 || []).filter((x) => x.missing).map((x) => x.key);
+      if (missing.length) problems.push(`目标方案不存在：${missing.join(',')}`);
+      return { ok: problems.length === 0, problems, matched: keys };
     };
     for (const e of edges) {
-      const key = e.nodes && e.nodes[0];
-      e.check = checkMatch(byStem.get(e.from), byStem.get(e.to), key);
+      e.check = checkMatch(byStem.get(e.from), byStem.get(e.to), e.items);
     }
     for (const it of items) {
       if (!it.selfRef) continue;
       const g0 = it.g && it.g.graphs[0];
-      it.selfRefCheck = { ok: !!(g0 && idsOf(g0).length), problems: [] };
+      const problems = [];
+      if (!(g0 && idsOf(g0).length)) problems.push('自指但前置图为空：没有任何任务键能触发它');
+      // 自指的落点要能看见：把投递给自己的键列出来，前端据此画自环标记。
+      it.selfRefCheck = {
+        ok: problems.length === 0, problems,
+        keys: (it.postRefs || []).filter((x) => x.self).map((x) => x.key),
+      };
     }
 
-    for (const it of items) { delete it.lanSrc; delete it.piSrc; delete it.ownSigs; delete it.postKeys; }
+    for (const it of items) { delete it.lanSrc; delete it.piSrc; delete it.ownSigs; delete it.postKeys; delete it.postRefs; }
     return { items, edges };
   },
 

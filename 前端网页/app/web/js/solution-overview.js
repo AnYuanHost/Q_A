@@ -200,7 +200,9 @@
     const dedupEdges = [];
     const seen = new Set();
     for (const e of edges) {
-      const k = e.from + '|' + e.to;
+      // 去重键要带 rel：同一对方案可能同时存在占位边与投递边，
+      // 只按 from|to 去重会把其中一条吞掉（两类关系语义不同，都要画）。
+      const k = e.from + '|' + e.to + '|' + (e.rel || 'placeholder');
       if (seen.has(k) || !byStem.has(e.from) || !byStem.has(e.to)) continue;
       seen.add(k); dedupEdges.push(e);
       if (!parentsOf.has(e.to)) parentsOf.set(e.to, []);
@@ -379,11 +381,16 @@
       const ly = e.kind === 'down' ? e.chanY : e.archY;
       // 结构失配边（服务端 check.ok===false）：红色虚线 + ⚠ 标签
       const bad = e.check && e.check.ok === false;
+      // 两类关系视觉分开：占位边=蓝实线（构建期替换），
+      // 投递边=青虚线（运行时抛任务键，捕获链另起一条链）。
+      const isPost = e.rel === 'post';
       ctx.beginPath();
-      ctx.strokeStyle = strong ? 'rgba(160,205,255,0.95)'
-        : bad ? 'rgba(255,96,96,0.8)' : 'rgba(110,168,255,0.4)';
+      ctx.strokeStyle = strong ? (isPost ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)')
+        : bad ? 'rgba(255,96,96,0.8)'
+          : isPost ? 'rgba(90,220,190,0.5)' : 'rgba(110,168,255,0.4)';
       ctx.lineWidth = strong ? 2.4 : 1.5;
       if (bad && !strong) ctx.setLineDash([7, 4]);
+      else if (isPost && !strong) ctx.setLineDash([2, 5]);
       const y0 = e.kind === 'down' ? a.y + a.boxH / 2 : a.y - a.boxH / 2;
       const y3 = b.y - b.boxH / 2;
       pcbPath(ctx, [
@@ -397,8 +404,9 @@
       ctx.lineTo(x2 - 4.4, y3 - 9);
       ctx.lineTo(x2 + 4.4, y3 - 9);
       ctx.closePath();
-      ctx.fillStyle = strong ? 'rgba(160,205,255,0.95)'
-        : bad ? 'rgba(255,96,96,0.8)' : 'rgba(110,168,255,0.6)';
+      ctx.fillStyle = strong ? (isPost ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)')
+        : bad ? 'rgba(255,96,96,0.8)'
+          : isPost ? 'rgba(90,220,190,0.7)' : 'rgba(110,168,255,0.6)';
       ctx.fill();
       // 边标签：命中的启发性父节点名（挂在横走段上方，缩放足够时才画）
       if (view.s >= LOD_LABEL && e.nodes && e.nodes.length) {
@@ -406,7 +414,7 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = strong ? 'rgba(175,215,255,0.95)'
           : bad ? 'rgba(255,120,120,0.9)' : 'rgba(110,168,255,0.75)';
-        ctx.fillText((bad ? '\u26a0 ' : '') + e.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
+        ctx.fillText((bad ? '\u26a0 ' : '') + (isPost ? '\u293b ' : '') + e.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
         if (strong && bad && e.check.problems && e.check.problems.length) {
           ctx.fillStyle = 'rgba(255,140,140,0.95)';
           ctx.fillText('\u26a0 ' + String(e.check.problems[0]).slice(0, 60), (x1 + x2) / 2, ly - 16);
@@ -475,6 +483,15 @@
         ctx.closePath();
         ctx.fillStyle = selfBad ? 'rgba(255,96,96,0.8)' : 'rgba(110,168,255,0.6)';
         ctx.fill();
+        // 自指投递键：让"它投递给谁"看得见（否则自指只是一个无信息的回环）
+        const selfKeys = (it.selfRefCheck && it.selfRefCheck.keys) || [];
+        if (selfKeys.length && view.s >= LOD_LABEL) {
+          ctx.font = '10px Consolas, monospace';
+          ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+          ctx.fillStyle = selfBad ? 'rgba(255,140,140,0.95)' : 'rgba(140,200,255,0.85)';
+          ctx.fillText('↺ ' + selfKeys.join('、'), ex - 4, hy - 3);
+          ctx.textAlign = 'left';
+        }
       }
       // 框内流图：无图 → 说明文字；低缩放 → 缩略图贴图；细节缩放 → 实时绘制
       if (!it.lay) {
