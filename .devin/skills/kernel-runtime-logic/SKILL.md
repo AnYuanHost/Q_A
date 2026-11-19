@@ -2545,3 +2545,58 @@ daemon_err.log 里，查 daemon.log 会误以为「没有指纹」。
   改动前该场景**静默返回 ok=True**。
 - **诊断动作**：`kbase.objects {context}` 取 `max(si)` 看是否 `>= archiveSI`；
   `ls KRS/<lib>/ | grep -E '^(<Off+1>|<Off+3>)\.txt$'` 判是否 merged 库。
+
+#### 归档对象完整规范化：CoreKRS Op=9 原地登记（期四十四，2026-11-19）
+
+**目标**：让归档对象同时满足① 注册进自举构建字典（`ws.sol.list` 可见）与
+② 进入 `kbase.objects` 对象层索引。归档写入器 
+`SolutionArchiveWriteObjectsFunction` 用 `NextObjectSI` 自行 `CursorSI++` 分配 15 个
+对象的 SI，只写 `<SI>.txt`、不登录语境 → `kbase.objects` 枚举不到。
+
+**三条被实测否定的路**（都试过，都不行，别再试）：
+
+| 路 | 现象 | 真因 |
+|---|---|---|
+| Op=1 create 取新 SI | `[NORM] create-fail` 全部失败 | `Op == 1` 分支读 `Range[2]/[3]` 时**只判个数、不判 KeySpace**，空槽 `GetUIntElement` 取空指针 → AV 被 SEH 壳吞掉。补齐槽 2/3 后立即成功 |
+| Op=3 put 写整份内容 | `done=1` 但内容不对 | `Range[4]` 是**单个质性的质料**，不是整份序列化内容 |
+| 换新 SI 再写 | 对象可列但引用断 | 归档对象内部以**原始 SI 字节**互指（图/Info/档案三者互指） |
+
+**可行做法**：新增 `CoreKRSObjectOpServiceFunction` **Op=9**（`kb.obj.adopt`，
+`Range={9,EntryU,ObjSI}`）——读回盘上/库内完整 `IntentionalityObject`，
+用 `CoreKRSContextPutElement` 登录**原 SI**（不分配新 SI、不复制内容、不动引用）。
+
+**两个必须遵守的细节**：
+
+1. **ISID 扩尾只单调前进**——先读当前末端 `Top`，**仅当 `ObjU > Top` 才扩**。
+   `CoreKRSIsidExtendEnd` 会把 ISID 末区间末端**回缩**到传入值，对中间某个 SI
+   调用会把后面已归档的对象全部切出可枚举区间。
+2. **daemon 侧按盘上文件存在性过滤**——归档器按 15 个对象依次落盘，
+   应遍历 `[Arch, cursorSI)` 并只对 `<SI>.txt` 存在的项 adopt。
+
+**验证配方**：
+
+```
+# 1. 记录基线
+python tools/svc.py kbase.objects '{"context":60}'    # 记数 N0
+# 2. 归档（lan/pi 是**文件路径**，不是内容！）
+python tools/svc.py ws.sol.archive '{"context":60,"lan":"..\\..\\KRS\\Data\\KRS_Solution\\X.lan",
+  "pi":"..\\..\\KRS\\Data\\KRS_Solution\\X.pi","name":"X",
+  "kbFolder":"..\\..\\KRS\\Monitor_KRS","kbOffset":2752512}'
+# 3. 断言
+grep NORM x64/Release/daemon_err.log | tail -1   # 期望 ok=16 fail=0
+python tools/svc.py kbase.objects '{"context":60}'   # 期望 N0+16
+python tools/svc.py kbase.object '{"context":60,"si":<archiveSI>}'  # 期望 name 与 si 型序偶
+# 4. 重启后再查一次（持久化才算真生效）
+```
+
+**实测**（ctx=60 Monitor_KRS）：`ws.sol.archive ok=True archiveSI=3866664`；
+`[NORM] range=[3866664,3866687) ok=16 fail=0`；`kbase.objects 19 → 35 (+​16)`；
+根对象读出 `name=MonitorRound` + `si` 型庒偶（互引未断）；重启后仍可枚举。
+
+**开关**：默认**开启**；`QA_ARCH_NORM=0` 可退回。注意环境变量要设在
+**daemon 进程**上——只设在 `svc.py` 调用端是无效的（实测遇到过，
+`ok=0 fail=0` 就是门控没进）。
+
+**归档名必须等于磁盘脚本文件名**：前端 `/solutions` 把
+`KRS/Data/KRS_Solution` 下的 `.lan/.pi` 按**文件名**与归档对象 `name` 关联（`base.via=archive`）。
+若归档用了别名，前端归因不上、`base` 变 `null`（方案仍可见，但归属信息丢失）。
