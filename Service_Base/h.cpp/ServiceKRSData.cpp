@@ -403,6 +403,7 @@ namespace Q_A {
 				"ServiceNot",
 				"ServiceAnd",
 				"ServiceKBaseList",
+				"UiDataFetch",
 				"ServiceKBaseObjects",
 				"ServiceInspectContexts",
 				"ServiceInspectQFlow",
