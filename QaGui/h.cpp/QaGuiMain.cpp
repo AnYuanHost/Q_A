@@ -8691,6 +8691,9 @@ int main(int argc, char** argv)
 	unsigned int PumpIntervalMs = 30;
 	// --frames：headless 下的帧数（默认 5）。委托模式要留足泵推进的时间。
 	unsigned int HeadlessFrames = 0;
+	// --frame-sleep：headless 每帧后的休眠毫秒数。headless 没有 vsync，
+	// 不给间隔时 300 帧不到 200ms 就跑完，后台泵根本来不及推进。
+	unsigned int HeadlessFrameSleepMs = 0;
 
 
 
@@ -8744,6 +8747,7 @@ int main(int argc, char** argv)
 		if (A == "--pump-rounds" && I + 1 < argc) PumpRounds = (unsigned int)atoi(argv[++I]);
 		if (A == "--pump-interval" && I + 1 < argc) PumpIntervalMs = (unsigned int)atoi(argv[++I]);
 		if (A == "--frames" && I + 1 < argc) HeadlessFrames = (unsigned int)atoi(argv[++I]);
+		if (A == "--frame-sleep" && I + 1 < argc) HeadlessFrameSleepMs = (unsigned int)atoi(argv[++I]);
 
 
 
@@ -9045,7 +9049,9 @@ int main(int argc, char** argv)
 	// 泵在后台线程：sandbox.step 单次约 164ms，放进渲染帧会把帧率钉死在 6FPS。
 	bool DelegateOn = !DelegateKey.empty() && !ForceCppBuild;
 	QaGuiDelegate::Pump DelegatePump;
-	unsigned int DelegateRound = 0;
+	// 初值取 0xFFFFFFFF：泵的第一轮是 1，用 0 做初值会让「首帧不重建」，
+	// 界面停在「等待方案展开」直到第二轮（实测就是这个：drawn=5 恒定）。
+	unsigned int DelegateRound = 0xFFFFFFFFu;
 	// 由泵快照生成界面树；返回 false 表示这一屏还画不出来。
 	auto BuildDelegateTree = [&](Element& Out) -> bool {
 		return QaGuiDelegate::BuildTreeFromSnapshot(CallUi, PutStr, DelegatePump.Get(), DelegateKey, Out);
@@ -12271,6 +12277,7 @@ int main(int argc, char** argv)
 
 
 		if (Headless && N >= Frames) break;
+		if (DelegateOn && HeadlessFrameSleepMs > 0) Sleep(HeadlessFrameSleepMs);
 
 
 

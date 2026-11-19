@@ -210,14 +210,12 @@ namespace QaGuiDelegate {
 			if (!R.Ok) {
 				printf("[DELEG] post failed: err=%s elapsed=%ums\n",
 					R.Err.empty() ? "(none)" : R.Err.c_str(), R.ElapsedMs);
-				fflush(stdout);
 				std::lock_guard<std::mutex> G(Mtx_);
 				Snap_.Ok = false;
 				Snap_.Err = R.Err;
 				return false;
 			}
 			printf("[DELEG] post ok elapsed=%ums\n", R.ElapsedMs);
-			fflush(stdout);
 			AlreadyPosted = true;
 			return true;
 		}
@@ -254,28 +252,16 @@ namespace QaGuiDelegate {
 					Parsed.Round = Round;
 					Parsed.Ok = true;
 					Parsed.ElapsedMs = R.ElapsedMs;
-					{
-					int KC = (int)R.Payload.Kids.size();
-					const Node* QF = FieldNode(R.Payload, "qflow");
-					const Node* ST = FieldNode(R.Payload, "solution");
-					printf("[DELEG] step r=%u kids=%d qflow=%s sol=%s\n",
-						Round, KC, (QF && QF->Tag == QaGuiSvc::TagOrder) ? "order" : "nil",
-						(ST && ST->Tag == QaGuiSvc::TagStream) ? ST->Stream.c_str() : "nil");
-					for (int KI = 0; KI < KC; KI++) {
-						const Node& KP = R.Payload.Kids[KI];
-						if (KP.Tag != QaGuiSvc::TagOrder || KP.Kids.size() < 2) continue;
-						printf("[DELEG]   kid%d key='%s' tag=%d\n", KI,
-							KP.Kids[0].Stream.c_str(), (int)KP.Kids[1].Tag);
-					}
-					fflush(stdout);
-				}
+					Snapshot Parsed0Tmp;
 				{
-					Snapshot T; ParseStep(R.Payload, T);
-					printf("[DELEG]   chains=%d\n", (int)T.Chains.size());
+					std::string D0;
+					if (ParseStep(R.Payload, Parsed0Tmp)) D0 = "ok"; else D0 = "fail";
 					fflush(stdout);
 				}
 				if (ParseStep(R.Payload, Parsed)) {
 						// 只保留目标键的链，其它方案的链不干扰这一屏
+						for (const auto& C0 : Parsed.Chains)
+						fflush(stdout);
 						std::vector<ChainSnap> Keep;
 						for (const auto& C : Parsed.Chains)
 							if (C.Key == Key_) Keep.push_back(C);
@@ -346,6 +332,7 @@ namespace QaGuiDelegate {
 				Out += Buf;
 			}
 		}
+		fflush(stdout);
 		return Out;
 	}
 
@@ -380,6 +367,7 @@ namespace QaGuiDelegate {
 		Q_A::ZeroElementFunction(Q_A::EmptyElement, GetEleOrder(SD, 0));
 		Q_A::ReleaseElementFunction(Q_A::EmptyElement, SD);
 
+		fflush(stdout);
 		bool Ok = (R.KeySpace != nullptr);
 		if (Ok) Out &= R;
 		if (R.KeySpace != nullptr) Q_A::ReleaseElementFunction(Q_A::EmptyElement, R);
