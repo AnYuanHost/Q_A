@@ -1463,8 +1463,14 @@ const adapter = {
         const c = byStem.get(pr.key);
         // 自指不产出边（自己指自己只能画环，由 selfRef 单独呈现）；
         // 指向不存在的方案要留痕——那是真实的声明错误，不能静默丢弃。
+        // 但其中一类根本不是方案关系：任务字典键（assist.task 走点号命名、
+        // RouteKey/TaskKey/SvcLoopKey 走 Key 后缀）。它们由
+        // BootstrapPostInspireQuestion 投给任务注册表，下游不是子图替换——
+        // 归为 rel='task' 单独一类，别再画成"目标缺失"的红告警（实测 4 条
+        // 假红边全来自这一类）。
         if (!c) {
-          addEdge(p.stem, pr.key, 'post',
+          const isTaskKey = /[.]/.test(pr.key) || /Key$/.test(pr.key);
+          addEdge(p.stem, pr.key, isTaskKey ? 'task' : 'post',
             { sig: pr.sig, childSig: null, ok: false, key: pr.key, missing: true });
           continue;
         }

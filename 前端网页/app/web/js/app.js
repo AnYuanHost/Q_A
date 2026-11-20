@@ -1102,7 +1102,8 @@ async function openSolOverview() {
     });
     const nItems = (d.items || []).length;
     const nEdges = (d.edges || []).length;
-    const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false).length;
+    const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false
+      && e.rel !== 'task').length;
     const alone = (inst.scene && inst.scene.core && inst.scene.core.aloneCount) || 0;
     stat.textContent = `${nItems} 方案 · ${nEdges} 条关系`
       + (alone ? ` · ${alone} 个未连接` : '')

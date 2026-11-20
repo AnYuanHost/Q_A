@@ -1144,6 +1144,7 @@ code {
 .sol-lg { display: inline-block; width: 22px; height: 0; border-top-width: 2px; border-top-style: solid; }
 .sol-lg-place { border-top-color: rgba(110,168,255,0.9); }
 .sol-lg-post { border-top-color: rgba(90,220,190,0.9); border-top-style: dashed; }
+.sol-lg-task { border-top-color: rgba(150,160,180,0.9); border-top-style: dashed; }
 .sol-lg-bad { border-top-color: rgba(255,96,96,0.9); border-top-style: dashed; }
 .sol-lg-hint { margin-left: auto; color: var(--ink-faint); }
 #sol-ov-canvas { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; }

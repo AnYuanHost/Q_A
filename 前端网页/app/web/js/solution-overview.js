@@ -259,7 +259,7 @@
       if (e.from === e.to) continue;          // 自环由 selfRef 曲线单独呈现
       edges.push(e);
     }
-    for (const e of stubs) byStem.get(e.from).badCount++;
+    for (const e of stubs) if (e.rel !== 'task') byStem.get(e.from).badCount++;
     for (const e of edges) {
       if (e.check && e.check.ok === false) {
         byStem.get(e.from).badCount++;
@@ -512,12 +512,17 @@
       const base = bad ? [255, 96, 96] : isPost ? [90, 220, 190] : [110, 168, 255];
       const glow = bad ? 'rgba(255,96,96,0.8)' : isPost ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)';
 
-      // 断头边：目标方案不存在——短红杆 + ⚠ 目标名（不静默丢弃）
+      // 断头边：目标方案不存在——短杆 + ⚠ 目标名（不静默丢弃）。
+      // 其中 rel='task' 是任务字典键投递（assist.task / RouteKey），本来就是
+      // 非方案目标，画灰杆 + 键名，不当错误。
       if (sg.kind === 'stub') {
         if (!a) return;
+        const isTask = sg.edge && sg.edge.rel === 'task';
         const x = a.x, y0 = a.y + a.boxH / 2, y1 = y0 + 26;
         ctx.beginPath();
-        ctx.strokeStyle = strong ? 'rgba(255,140,140,0.98)' : 'rgba(255,96,96,0.75)';
+        ctx.strokeStyle = isTask
+          ? (strong ? 'rgba(176,186,206,0.95)' : 'rgba(150,160,180,0.7)')
+          : (strong ? 'rgba(255,140,140,0.98)' : 'rgba(255,96,96,0.75)');
         ctx.lineWidth = strong ? 2.2 : 1.5;
         ctx.setLineDash([7, 4]);
         pcbPath(ctx, [{ x, y: y0 }, { x, y: y1 }], 5);
@@ -528,13 +533,13 @@
         ctx.lineTo(x - 4.4, y1 - 9);
         ctx.lineTo(x + 4.4, y1 - 9);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(255,96,96,0.85)';
+        ctx.fillStyle = isTask ? 'rgba(160,170,190,0.8)' : 'rgba(255,96,96,0.85)';
         ctx.fill();
         if (view.s >= LOD_LABEL) {
           ctx.font = '11px Consolas, monospace';
           ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-          ctx.fillStyle = 'rgba(255,140,140,0.95)';
-          ctx.fillText('\u26a0 缺失目标 ' + (sg.edge.to || '?'), x, y1 + 6);
+          ctx.fillStyle = isTask ? 'rgba(176,186,206,0.9)' : 'rgba(255,140,140,0.95)';
+          ctx.fillText((isTask ? '\u2192 任务键 ' : '\u26a0 缺失目标 ') + (sg.edge.to || '?'), x, y1 + 6);
         }
         return;
       }
