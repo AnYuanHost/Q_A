@@ -408,6 +408,14 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			if (RF) { fputs(RB, RF); fclose(RF); }
 			fputs(RB, stderr); fflush(stderr);
 		}
+		// CatchOrder 必须在扫描前就有有效键空间：空序在本框架里物理上等于
+		// null 元素（KeySpace=null），对 null 序 Push 会静默丢弃——首次扫描
+		// 捕获到的 BCR 项全部丢失，BK 只能看到兜底的两个 null 项
+		// （[BCR] push a=N ordks=0 + [BK] it=0/1 null-item 实证）。
+		// 用一对 null 子元素垫底：BK/SRD 的项测试会跳过它们。
+		if (NullElementSetTest(CatchOrder, NullElementSet)) {
+			NewOrderedPairFunction(EmptyElement, CatchOrder);
+		}
 		FirstPendingQuestionFlowMapFunction(QFMap, Addr);
 		while (GetUIntElement(Addr) != UINT_MAX) {
 			GetEleOrder(Pair, 0) |= Addr;
