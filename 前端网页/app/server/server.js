@@ -303,9 +303,14 @@ server.once('listening', () => {
   console.log(`[Q_A Console] kernel mode: ${adapter.mode}${LOG ? ' · request log on' : ''}`);
   try { fs.mkdirSync(path.dirname(PORT_FILE), { recursive: true }); fs.writeFileSync(PORT_FILE, String(bound)); } catch { }
   try { fs.writeFileSync(PID_FILE, String(process.pid)); } catch { }
-  // 沙盒插件惰性激活——此处主动激活，使其内部的 dbg daemon
-  // 预热/保活定时器在服务启动时即开始跑，而非等用户首次调用。
-  try { host.activate('sandbox'); } catch (e) { console.log('[Q_A Console] sandbox prewarm unavailable:', e.message); }
+  // 沙盒插件惰性激活——此处主动激活，使其内部的 dbg daemon 预热/保活定时器
+  // 在服务启动时即开始跑，而非等用户首次调用。
+  // 必须 setImmediate：activate 会 require 插件、读沙盒元数据（同步 fs），
+  // 放在 listening 回调里执行会把「端口已可连」到「真能应答」之间拉出空窗，
+  // 前端探活正好落进去就判 OFFLINE。让 HTTP 先能服务，再激活。
+  setImmediate(() => {
+    try { host.activate('sandbox'); } catch (e) { console.log('[Q_A Console] sandbox prewarm unavailable:', e.message); }
+  });
 });
 function listen() {
   const p = PORT + attempt;

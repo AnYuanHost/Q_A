@@ -207,12 +207,94 @@ function toJs(pkg) {
  *   沙盒    —— 进程级副本（app/data/sandbox/<id>/ 同构布局），由 sandbox 插件 createClient 创建
  * daemon 按 exe 绝对路径区分，多实例可并存、互不认领对方交换目录。 */
 
-/** 列出在跑的 Service_Base.exe：[{pid, path}]。
- *  每次调用要同步起 powershell 进程枚举（实测 ~300-800ms）——模块级短缓存
- *  供全部 client 共享；spawn/stop 后 invalidateDaemonList() 主动失效。 */
+/** 列出在跑的 Service_Base.exe：[{pid, path, startMs}]。
+ *
+ * 性能约束（不是优化项，是可用性红线）：进程枚举要起 powershell，**同步**调用
+ * 会阻塞整个事件循环。实测空闲 1.4-1.7s，stop-all 刚杀掉一批进程、磁盘繁忙时
+ * 可达 20s；这段时间内 HTTP 一律无响应，后端自带的 /api/v1/health 也答不出，
+ * 前端 2s 探活必然超时 → 页面判 OFFLINE（症状是"前端连不上后端"，实际后端
+ * 正常，只是没机会回话）。
+ *
+ * 因此分两条路：
+ *   - 异步刷新（主路）：execFile 后台枚举，结果写缓存，模块加载后立即刷一次，
+ *     之后每 DAEMON_LIST_REFRESH_MS 一次。零阻塞。
+ *   - 同步兜底（冷启动首次/缓存空）：execFileSync + 3s 超时。宁可"不知道"，
+ *     也不能无限期堵住事件循环。超时置 _enumDegraded，让存活判定取保守值。 */
 let _daemonListCache = { at: 0, list: [] };
 const DAEMON_LIST_TTL_MS = 800;
+const DAEMON_LIST_REFRESH_MS = 8000;
+const DAEMON_ENUM_TIMEOUT_MS = 3000;
+/* 枚举超时/失败：存活判定必须取"在跑"这一侧。误判"没在跑"会让 ensureDaemon
+ * 重复拉起，双 daemon 竞争同一交换目录（请求被随机认领、串包）——比漏判严重得多。 */
+let _enumDegraded = false;
+let _enumDegradedAt = 0;
 function invalidateDaemonList() { _daemonListCache.at = 0; }
+
+/** 枚举在跑的 Service_Base（同步，带超时）。返回 null 表示"没拿到答案"。 */
+function _enumerateDaemonsSync() {
+  try {
+    // execFileSync 直接调 powershell（不经 cmd.exe，避免 $()/引号被 cmd 改写）。
+    // OutputEncoding 切 UTF-8：进程路径含非 ASCII（前端网页）时按系统 GBK 输出
+    // 会让 node utf8 解码乱码，路径比较失配 → daemonPids 漏报、stopDaemon 失效。
+    // 第三列带进程启动时间（.NET ticks）：外部拉起的 daemon（start-kernel.cmd
+    // 窗口）也纳入 60s 启动宽限——否则内核初始化期请求超时，hungStrikes
+    // 会误杀正在装载字典的健康 daemon 并重置初始化时钟。
+    const out = require('child_process').execFileSync('powershell', ['-NoProfile', '-Command',
+      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
+      "Get-Process -Name Service_Base -ErrorAction SilentlyContinue | " +
+      "ForEach-Object { '{0}|{1}|{2}' -f $_.Id, $_.Path, $_.StartTime.Ticks }"],
+    { encoding: 'utf8', windowsHide: true, timeout: DAEMON_ENUM_TIMEOUT_MS, killSignal: 'SIGKILL' });
+    const list = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+      const parts = l.split('|');
+      // ticks(ms since 0001) → unix ms
+      const ticks = Number(parts[2] || 0);
+      return {
+        pid: Number(parts[0]), path: parts[1] || '',
+        startMs: ticks ? Math.round((ticks - 621355968000000000) / 10000) : 0,
+      };
+    });
+    _enumDegraded = false;
+    _daemonListCache = { at: Date.now(), list };
+    return list;
+  } catch {
+    _enumDegraded = true;
+    _enumDegradedAt = Date.now();
+    return null;
+  }
+}
+
+let _enumInFlight = false;
+/** 异步刷新（主路）：不阻塞事件循环，完成后写缓存。 */
+function refreshDaemonList() {
+  if (_enumInFlight) return;
+  _enumInFlight = true;
+  const done = (err, stdout) => {
+    _enumInFlight = false;
+    if (err) {
+      // 超时同样视为"不知道"：不覆盖既有缓存，标记降级供存活判定取保守值
+      _enumDegraded = true;
+      _enumDegradedAt = Date.now();
+      return;
+    }
+    const list = String(stdout || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+      const parts = l.split('|');
+      const ticks = Number(parts[2] || 0);
+      return {
+        pid: Number(parts[0]), path: parts[1] || '',
+        startMs: ticks ? Math.round((ticks - 621355968000000000) / 10000) : 0,
+      };
+    });
+    _enumDegraded = false;
+    _daemonListCache = { at: Date.now(), list };
+  };
+  try {
+    require('child_process').execFile('powershell', ['-NoProfile', '-Command',
+      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
+      "Get-Process -Name Service_Base -ErrorAction SilentlyContinue | " +
+      "ForEach-Object { '{0}|{1}|{2}' -f $_.Id, $_.Path, $_.StartTime.Ticks }"],
+    { encoding: 'utf8', windowsHide: true, timeout: DAEMON_ENUM_TIMEOUT_MS, killSignal: 'SIGKILL' }, done);
+  } catch { _enumInFlight = false; }
+}
 
 /** 本进程拉起的 daemon：exePath.toLowerCase() -> Set<pid>。
  *  已知 pid 用 kill(pid,0) 探活（微秒级），免每次 PowerShell 进程枚举；
@@ -243,30 +325,16 @@ function _liveKnownPids(exePath) {
 
 function listDaemons() {
   if (Date.now() - _daemonListCache.at < DAEMON_LIST_TTL_MS) return _daemonListCache.list;
-  try {
-    // execFileSync 直接调 powershell（不经 cmd.exe，避免 $()/引号被 cmd 改写）。
-    // OutputEncoding 切 UTF-8：进程路径含非 ASCII（前端网页）时按系统 GBK 输出
-    // 会让 node utf8 解码乱码，路径比较失配 → daemonPids 漏报、stopDaemon 失效。
-    // 第三列带进程启动时间（.NET ticks）：外部拉起的 daemon（start-kernel.cmd
-    // 窗口）也纳入 60s 启动宽限——否则内核初始化期请求超时，hungStrikes
-    // 会误杀正在装载字典的健康 daemon 并重置初始化时钟。
-    const out = require('child_process').execFileSync('powershell', ['-NoProfile', '-Command',
-      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
-      "Get-Process -Name Service_Base -ErrorAction SilentlyContinue | " +
-      "ForEach-Object { '{0}|{1}|{2}' -f $_.Id, $_.Path, $_.StartTime.Ticks }"],
-    { encoding: 'utf8', windowsHide: true });
-    const list = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
-      const parts = l.split('|');
-      // ticks(ms since 0001) → unix ms
-      const ticks = Number(parts[2] || 0);
-      return {
-        pid: Number(parts[0]), path: parts[1] || '',
-        startMs: ticks ? Math.round((ticks - 621355968000000000) / 10000) : 0,
-      };
-    });
-    _daemonListCache = { at: Date.now(), list };
-    return list;
-  } catch { return _daemonListCache.list; }
+  // 缓存已过期：先让异步刷新接手，同时做一次带上限的同步枚举兜底。
+  // 同步那次有 3s 上限（见 DAEMON_ENUM_TIMEOUT_MS），不会再出现 20s 级阻塞。
+  refreshDaemonList();
+  const r = _enumerateDaemonsSync();
+  return r === null ? _daemonListCache.list : r;
+}
+
+/** 枚举是否处于"没拿到答案"的降级态（近期超时/失败）。 */
+function enumDegraded() {
+  return _enumDegraded && Date.now() - _enumDegradedAt < DAEMON_LIST_REFRESH_MS * 2;
 }
 
 function createClient(opts = {}) {
@@ -280,12 +348,18 @@ function createClient(opts = {}) {
 
   function gcStale(dir) {
     const cut = Date.now() - 60000;
+    // 沙盒的 svcFor 每次调用都新建 client，也就每次都走这里；交换目录若积压
+    // 上万条陈旧 .req/.rsp，逐个 statSync/unlinkSync 同样会堵事件循环。
+    // 封顶一批，剩下的留给下次——回收不追求一次清空。
+    let budget = 400;
     for (const sub of ['requests', 'responses']) {
       const d = path.join(dir, sub);
       let names;
       try { names = fs.readdirSync(d); } catch { continue; }
       for (const n of names) {
+        if (budget <= 0) return;
         if (!/^\d+\.(req|rsp)$/.test(n)) continue;
+        budget--;
         const p = path.join(d, n);
         try { if (fs.statSync(p).mtimeMs < cut) fs.unlinkSync(p); } catch { }
       }
@@ -301,8 +375,8 @@ function createClient(opts = {}) {
 
   /* 枚举发现的 pid 同样回填 _knownDaemonPids：否则外部拉起的 daemon
    * （start-kernel.cmd 窗口）永远不在已知集里，daemonRunning 每次都
-   * 同步起 powershell 枚举（300-800ms 阻塞事件循环）——看门狗 8s、
-   * warmDbg 10s、/status、daemonAlive 层层叠加是页面卡顿主因。
+   * 同步起 powershell 枚举——看门狗 8s、warmDbg 10s、/status、daemonAlive
+   * 层层叠加是页面卡顿主因。
    * 已知 pid 存活时用 kill(0) 探活（µs）；兜底每 30s 枚举一次，
    * 保留外来 daemon/双 daemon 竞争的发现能力。 */
   function daemonPids() {
@@ -318,7 +392,11 @@ function createClient(opts = {}) {
     for (const p of found) noteDaemonPid(want, p);
     return found.length ? found : known;
   }
-  const daemonRunning = () => daemonPids().length > 0;
+  /* 存活判定：真实 pid 优先；枚举降级（超时/失败）时保守取 true。
+   * 误判"没在跑"会诱使 ensureDaemon 重复拉起 → 双 daemon 抢同一交换目录，
+   * 比漏判（请求超时、用户重试）严重得多。注意不要给 daemonPids 造哨兵 pid：
+   * 它的返回值会被 stopDaemon 拿去 kill。 */
+  const daemonRunning = () => daemonPids().length > 0 || enumDegraded();
   // 存活判定缓存：listDaemons 每次要起 powershell（~300ms），等待中的
   // 并发请求共享 1s 内的同一结果，防 N 个等待请求各起一次进程枚举。
   let liveCache = { at: 0, alive: true };
@@ -343,6 +421,9 @@ function createClient(opts = {}) {
       return false;
     }
     if (pids.length === 1) return false;
+    // 枚举降级（powershell 超时）时看不见 ≠ 不存在：宁可让本次请求失败，
+    // 也不重复拉起第二个 daemon 去抢同一交换目录。
+    if (enumDegraded()) return false;
     if (!fs.existsSync(exe)) return false;
     try {
       const { spawn } = require('child_process');
@@ -563,10 +644,17 @@ const main = createClient({
 // 主 daemon 默认开启看门狗（SERVICE_WATCHDOG=off 关闭；沙盒客户端不随主看门狗）
 if (process.env.SERVICE_WATCHDOG !== 'off') main.startWatchdog();
 
+/* 进程枚举的异步刷新节拍：模块加载即刷一次（把冷启动首次枚举从请求路径上
+ * 挪走），此后每 DAEMON_LIST_REFRESH_MS 刷新。同步路径只在缓存过期时兜底
+ * 一次，且被 3s 超时封顶——事件循环不再出现 20s 级空窗。 */
+refreshDaemonList();
+setInterval(refreshDaemonList, DAEMON_LIST_REFRESH_MS).unref();
+
 module.exports = {
   call: main.call,
   configure: main.configure,
   exchangeDir: () => main.exchangeDir,
   main, createClient, listDaemons, invalidateDaemonList, noteDaemonPid,
+  refreshDaemonList, enumDegraded,
   encodeRequest, decodeResponse, kbaseObjectToWire, MAGIC_REQ, MAGIC_RSP,
 };

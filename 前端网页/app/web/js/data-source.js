@@ -32,13 +32,30 @@ const DataSource = (() => {
     for (const fn of modeListeners) { try { fn(m); } catch { } }
   }
 
-  /** 探活超时（毫秒） */
-  const PROBE_TIMEOUT_MS = 2000;
+  /** 探活超时（毫秒）。
+   * 不能设成 1-2s：后端启动瞬间可能正在做同步磁盘/进程枚举（实测空闲 1.4s、
+   * 系统繁忙时可达数秒），这段时间后端进程活着但答不出话。超时太紧会把
+   * 「忙」误判成「没在跑」，页面直接掉进离线快照。 */
+  const PROBE_TIMEOUT_MS = 6000;
+
+  /** 首次探活的重试退避（毫秒）：冷启动空窗几乎都在前几秒，退避重试比
+   * 直接降级更贴近真实状态。全部失败才认定离线。 */
+  const PROBE_RETRY_DELAYS = [400, 1200];
 
   /** offline 状态下后台重探活的节流间隔（毫秒） */
-  const REPROBE_INTERVAL_MS = 5000;
+  const REPROBE_INTERVAL_MS = 3000;
   let lastProbeAt = 0;
   let probeInFlight = false;
+
+  /** 带退避重试的探活：任意一次成功即算在线 */
+  async function probeWithRetry() {
+    if (await probe(API_BASE + '/health', PROBE_TIMEOUT_MS)) return true;
+    for (const d of PROBE_RETRY_DELAYS) {
+      await new Promise((r) => setTimeout(r, d));
+      if (await probe(API_BASE + '/health', PROBE_TIMEOUT_MS)) return true;
+    }
+    return false;
+  }
 
   /** 后台重探活：不阻塞当前离线取数，探活成功即回升 live */
   function maybeReprobe() {
@@ -146,8 +163,8 @@ const DataSource = (() => {
         setMode('offline');
         return mode;
       }
-      // 探活用轻量 /health（不扫盘）；失败则降级离线
-      setMode((await probe(API_BASE + '/health', PROBE_TIMEOUT_MS)) ? 'live' : 'offline');
+      // 探活用轻量 /health（不扫盘）：冷启动空窗期带退避重试，避免一次抖动锁死离线
+      setMode((await probeWithRetry()) ? 'live' : 'offline');
       return mode;
     },
 
