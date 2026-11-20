@@ -193,9 +193,27 @@
     });
     // catalog：把「可投递但本轮未投递」的方案也画出来（灰色 idle 节点），
     // 每个方案单独一条带，独占一格图例，避免被误读成"该方案不存在"。
+    //
+    // 但「单独一条带」会让候选节点变成无父孤岛——分支控制的语义是
+    // 「一个（或一组固定）节点有多个匹配任务，候选的父任务与该节点同构」，
+    // 所以候选必须挂到它声明/被推导出的父任务带里，否则调试图上就只剩
+    // 一堆「没人指向的节点」。catalog[].parent 由后端投递归属解析给出。
     const cat = (q && Array.isArray(q.catalog)) ? q.catalog : [];
     if (cat.length) {
-      const shown = new Set(graphs.map((g) => String(g.label || '').replace(/ \[(完成|等待启发|挂起)\]$/, '')));
+      const cleanKey = (s) => String(s == null ? '' : s)
+        .replace(/ \[(完成|等待启发|挂起|未投递|posted|built|idle)\]$/, '');
+      const keyOfGraph = new Map();
+      graphs.forEach((g, gi) => { keyOfGraph.set(cleanKey(g.label), gi); });
+      const shown = new Set(Array.from(keyOfGraph.keys()));
+      // 分支锚点：首选投递器节点（真正的派生发生处），否则取该带末层末节点。
+      const anchorOf = (gi) => {
+        const ns = chainNs[gi] || [];
+        const poster = ns.find((n) => /PostKeyed|PostInspire|Poster/i.test(String(n.label || '')));
+        if (poster) return poster.id;
+        const ls = graphs[gi].layers || [];
+        const last = ls.length ? ls[ls.length - 1] : [];
+        return last.length ? last[last.length - 1] : (ns.length ? ns[ns.length - 1].id : null);
+      };
       cat.forEach((c) => {
         if (!c || !c.key) return;
         if (shown.has(String(c.key))) return;
@@ -207,11 +225,21 @@
           stateText: stt === 'idle' ? '未投递' : stt,
           addr: null, inspire: false, catalog: true,
         }];
+        nodes.push(...nodes2);
+        const pi = c.parent ? keyOfGraph.get(String(c.parent)) : null;
+        if (pi != null && graphs[pi] && graphs[pi].layers) {
+          // 归入父任务带：追加一层，并从分支锚点引一条 replace 边。
+          graphs[pi].layers.push([nid]);
+          const a = anchorOf(pi);
+          if (a) edges.push({ from: a, to: nid, kind: 'replace' });
+          graphs[pi].candidates = (graphs[pi].candidates || 0) + 1;
+          return;
+        }
         graphs.push({
-          label: c.key + (stt === 'idle' ? ' [未投递]' : ' [' + stt + ']'),
+          label: c.key + (stt === 'idle' ? ' [未投递]' : ' [' + stt + ']') +
+            (c.parent ? ' ←' + c.parent : ' ←无父任务'),
           layers: [nodes2], parent: null, anchor: null,
         });
-        nodes.push(...nodes2);
       });
     }
     return { nodes, edges, graphs };

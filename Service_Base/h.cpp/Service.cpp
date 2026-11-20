@@ -2066,6 +2066,10 @@ void ReleaseOrderDeep(Element& E)
 			std::set<unsigned int> Live;
 			std::vector<SnapN> Snaps;
 			unsigned int PostAddr = 0; bool HasPost = false;
+			// 父任务键：由投递者归属（Poster 所在链）解析。catalog 的
+			// parent 字段与 chains 之间的父→子边都必须由它派生——否则
+			// 调试图上每条链都是无父孤岛，看不出「谁指向这个父任务」。
+			std::string ParentKey;
 		};
 		struct PostR {
 			std::string Key; unsigned int Addr = 0;
@@ -2662,6 +2666,7 @@ void ReleaseOrderDeep(Element& E)
 					ReleaseElementFunction(EmptyElement, FP);
 					ReleaseElementFunction(EmptyElement, TP);
 					ReleaseElementFunction(EmptyElement, KP2);
+					Builds[cj].ParentKey = Builds[Pj2].Key;
 					continue;
 				}
 			}
@@ -2680,6 +2685,7 @@ void ReleaseOrderDeep(Element& E)
 					ReleaseElementFunction(EmptyElement, FP);
 					ReleaseElementFunction(EmptyElement, TP);
 					ReleaseElementFunction(EmptyElement, KP2);
+					Builds[cj].ParentKey = Builds[pj].Key;
 					Hit2 = true;
 					break;
 				}
@@ -2734,7 +2740,11 @@ Element ChArr, NArr, EArr, CntArr;
 		Element CatArr;
 		{
 			std::map<std::string, std::string> Live;
-			for (auto& B : Builds) Live[B.Key] = B.HasPost ? "posted" : "built";
+			std::map<std::string, std::string> ParentOf;
+			for (auto& B : Builds) {
+				Live[B.Key] = B.HasPost ? "posted" : "built";
+				if (!B.ParentKey.empty()) ParentOf[B.Key] = B.ParentKey;
+			}
 			std::vector<std::string> Keys;
 			for (auto& KV : Live) Keys.push_back(KV.first);
 			for (auto& K : SvcPostCatalogKeys()) {
@@ -2749,7 +2759,11 @@ Element ChArr, NArr, EArr, CntArr;
 				auto IT = Live.find(Keys[KI]);
 				SvcStrPkgN(IT == Live.end() ? "idle" : IT->second.c_str(),
 					Store[KI * 3 + 1]);
-				SvcStrPkgN("", Store[KI * 3 + 2]);
+				// parent：投递它的父任务键（根任务/未投递项为空）。前端用
+				// 这一列画「谁指向这个父任务」，空值等价于「悬空父任务」。
+				auto PT = ParentOf.find(Keys[KI]);
+				SvcStrPkgN(PT == ParentOf.end() ? "" : PT->second.c_str(),
+					Store[KI * 3 + 2]);
 				SvcObjPkg({ {"key",&Store[KI * 3]},
 					{"state",&Store[KI * 3 + 1]},
 					{"parent",&Store[KI * 3 + 2]} }, Objs[KI]);
