@@ -5,10 +5,10 @@
 	Pending
 }
 {
-	CalcPostKeyedTask
-	( Engine ResultErrorKeyS )
-	PostRE
-	TraUntractable
+	CalcResultError
+	( Engine )
+	ResultDone
+	Pending
 
 	BootstrapSemRelease
 	( Engine SemKCalcIntEmpty )

@@ -10,10 +10,10 @@
 	OperandResult
 	Tractable
 
-	CalcPostKeyedTask
-	( Engine ResultFormKeyS )
-	PostR
-	TraUntractable
+	CalcResultForm
+	( Engine )
+	ResultDone
+	Untractable
 
 	BootstrapSemRelease
 	( Engine SemKCalcIntAdd )
