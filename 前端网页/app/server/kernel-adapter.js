@@ -378,8 +378,18 @@ async function ensureKrsScan() {
  *  只有「全新解包首跑」才会超过（冷文件系统 + 杀毒扫描，实测 60s+），
  *  那时退回缓存里已有的条目，别让页面空转一分钟。 */
 const SOLS_SCAN_WAIT_MS = Number(process.env.QA_SOLS_SCAN_WAIT_MS || 8000);
-/** 归属映射的等待上限：要读遍各库全部 .txt，冷启动首次 40s+。超时先出清单。 */
-const SOLS_OWNER_WAIT_MS = Number(process.env.QA_SOLS_OWNER_WAIT_MS || 5000);
+/** 归属图的后台预热延迟：错开首屏与目录树预热，避免三批 IO 叠在一起
+ *  把事件循环淹没（那会连带把前端探活的 6s 超时拖爆）。 */
+const OWNER_WARM_DELAY_MS = Number(process.env.QA_OWNER_WARM_DELAY_MS || 8000);
+let _ownerWarmTimer = null;
+function ownerMapsWarm() {
+  if (_ownerWarmTimer) return;
+  _ownerWarmTimer = setTimeout(() => {
+    _ownerWarmTimer = null;
+    Promise.all([archiveOwnerMap(), solutionOwnerMap()]).catch(() => { });
+  }, OWNER_WARM_DELAY_MS);
+  if (_ownerWarmTimer.unref) _ownerWarmTimer.unref();
+}
 
 /** 只列 KRS/Data/KRS_Solution（目录树未就绪时的降级路径）。
  *  只读已有缓存，**不发起任何扫描、不读源码**：这条路是在"冷启动还没扫完"
@@ -1021,16 +1031,19 @@ const adapter = {
     if (!scanned.length) return [];
     let ownerDegraded = false;
     const rows = await asyncTtlCache('solutions', async () => {
-      // 两个归属图互相独立，并行建；unitObjects 有缓存，实际只解析一遍。
-      // 但它们要读遍每个库的全部 .txt（UiFrame_KRS 一个库就 2363 个对象文件），
-      // 冷启动首次实测 46s——首屏不能陪跑这么久。给个上限：超时先出「不带归属」
-      // 的清单，两个图在后台继续建，下次请求自然带上（base 为 null 时前端显示
-      // "未登记归属"，功能不缺失）。
-      const EMPTY = { a: new Map(), o: new Map() };
-      const [archives, owners] = await Promise.race([
-        Promise.all([archiveOwnerMap(), solutionOwnerMap()]).then(([a, o]) => ({ a, o })),
-        new Promise((r) => setTimeout(() => { ownerDegraded = true; r(EMPTY); }, SOLS_OWNER_WAIT_MS).unref()),
-      ]).then((x) => [x.a, x.o]);
+      // 归属图要读遍各库全部 .txt（UiFrame_KRS 一个库 2363 个对象文件），
+      // 冷启动首次 40s+。**没建好就不发起**：`Promise.race` 兜不住——定时器
+      // 在完成回调洪水里同样被延迟（实测 8s 上限被拖到 90s）。首屏先出
+      // 「无归属」清单，图由 ownerMapsWarm() 在启动 8s 后于后台建。
+      // base=null 时前端显示"未登记归属"，功能不缺失。
+      let archives = new Map();
+      let owners = new Map();
+      if (_asyncCache.has('solArchives') && _asyncCache.has('solOwners')) {
+        [archives, owners] = await Promise.all([archiveOwnerMap(), solutionOwnerMap()]);
+      } else {
+        ownerDegraded = true;
+        ownerMapsWarm();
+      }
       const out = [];
       // 扫描范围 = 标准归档目录（历史行为，整目录收）＋ 各库自己的目录
       // （其中只收**已归档/已登记**的方案）。
@@ -1091,24 +1104,26 @@ const adapter = {
         emitted.add(dedupKey);
         picked.push(Object.assign({ base }, c));
       }
-      for (const { f, abs, dirTag, base } of picked) {
-        const st = await statOne(abs);
-        const item = {
-          file: f.name,
-          dir: dirTag,
-          size: st.size,
-          modified: st.mtime,
-        };
-        if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
-        if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
-        try { item.source = await fsp.readFile(abs, 'utf8'); } catch { /* 无源码按二进制展示 */ }
-        // 归属：库字典中加载的档案对象（ISID 收录的 Solution Archive）优先；
-        // 次为描述单元登记（+0xC 脚本源地址对象）。未载入任何库字典的方案
-        // （如孤儿脚本）base=null → 归入"未登记归属"，不再按 .pi 空间猜测。
-        // 按 stem（去扩展名小写）查找：同名 .lan/.pi 共享同一归属。
-        item.base = base;
-        out.push(item);
-      }
+      // 源码读盘并发（原来逐个 await，冷启动 306 份 × 20ms 串成 6s）
+      let pickIdx = 0;
+      const readWorker = async () => {
+        while (pickIdx < picked.length) {
+          const { f, abs, dirTag, base } = picked[pickIdx++];
+          const st = await statOne(abs);
+          const item = {
+            file: f.name,
+            dir: dirTag,
+            size: st.size,
+            modified: st.mtime,
+          };
+          if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
+          if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
+          try { item.source = await fsp.readFile(abs, 'utf8'); } catch { /* 无源码按二进制展示 */ }
+          item.base = base;
+          out.push(item);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(8, picked.length || 1) }, readWorker));
       out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));
       return out;
     });
