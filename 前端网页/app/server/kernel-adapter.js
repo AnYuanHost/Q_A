@@ -292,13 +292,12 @@ const _scanCache = new Map();
  * 缓存永远在"刚填好就过期"，同步路径于是无休止地整扫，把事件循环按死。
  * 文件树变化用 invalidateScanCache() 显式失效，不靠 TTL 收敛。 */
 const SCAN_TTL_MS = Number(process.env.QA_SCAN_TTL_MS || 10 * 60 * 1000);
+/** 同步入口：**只读缓存**，绝不自己扫盘（同进程枚举那条铁律）。
+ *  缓存没有/过期就踢一次异步预热，先返回手里的（可能陈旧、可能为空）。
+ *  所有对外入口都在 async 侧 await 过 ensureKrsScan()，首次不会读到空。 */
 function scanKrs(baseDir) {
-  const now = Date.now();
   const hit = _scanCache.get(baseDir);
-  if (hit && now - hit.at < SCAN_TTL_MS) return hit.value;
-  /* 同步路径**绝不**触发全量重扫（同进程枚举那条铁律）：只踢一次异步预热，
-   * 先把手里那份（可能陈旧、可能为空）返回。所有对外入口都在 async 侧
-   * await 过 ensureKrsScan()，因此真正的首次会有预热结果，不会读到空。 */
+  if (hit && Date.now() - hit.at < SCAN_TTL_MS) return hit.value;
   warmScanKrs(baseDir).catch(() => { });
   return hit ? hit.value : [];
 }
@@ -321,36 +320,33 @@ async function _walkAsync(baseDir) {
     let entries = [];
     try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return; }
     const subdirs = [];
-    const files = [];
     for (const e of entries) {
-      if (e.isDirectory()) subdirs.push(path.join(dir, e.name));
-      else files.push({ p: path.join(dir, e.name), name: e.name });
+      if (e.isDirectory()) { subdirs.push(path.join(dir, e.name)); continue; }
+      /* 不 stat。这是关键取舍：readdir 已经给出名字，size/mtime 只在个别接口
+       * 用得上；而逐个 stat 是冷启动把机器拖垮的元凶——5682 次 stat 在全新解包
+       * （文件不在系统缓存、杀毒要实时扫）时单次可达 40ms，合起来 60s+，
+       * 期间事件循环被完成回调淹没，连 8s 的定时器和 6s 的探活都被饿到超时。
+       * 要 size/mtime 的调用方按需对少量文件再 stat（见 statOne）。 */
+      const p = path.join(dir, e.name);
+      out.push({
+        rel: path.relative(baseDir, p).replace(/\\/g, '/'),
+        name: e.name,
+        size: 0,
+        mtime: null,
+      });
     }
-    // 逐文件 stat 并发；目录递归串行，避免句柄爆掉
-    let idx = 0;
-    let processed = 0;
-    const workers = Array.from({ length: Math.min(SCAN_WALK_CONCURRENCY, files.length || 1) }, async () => {
-      while (idx < files.length) {
-        const f = files[idx++];
-        let st = null;
-        try { st = await fsp.stat(f.p); } catch { /* ignore */ }
-        out.push({
-          rel: path.relative(baseDir, f.p).replace(/\\/g, '/'),
-          name: f.name,
-          size: st ? st.size : 0,
-          mtime: st ? st.mtime.toISOString() : null,
-        });
-        // 主动让路：冷启动时这轮扫描要让系统把 6000 个文件过一遍杀毒扫描，
-        // 一路全速会把 CPU/磁盘占满，把前端首屏探活饿死在 6s 之外。
-        // 每 64 个文件歇 10ms，扫描总时长变化不大，但留出了响应时间片。
-        if (++processed % 64 === 0) await new Promise((r) => setTimeout(r, 10));
-      }
-    });
-    await Promise.all(workers);
     for (const d of subdirs) await walk(d, depth + 1);
   };
   await walk(baseDir, 0);
   return out;
+}
+
+/** 按需补 size/mtime（只对真正要展示的少量文件调用）。 */
+async function statOne(absPath) {
+  try {
+    const st = await fs.promises.stat(absPath);
+    return { size: st.size, mtime: st.mtime.toISOString() };
+  } catch { return { size: 0, mtime: null }; }
 }
 
 const _scanWarm = new Map();
@@ -1085,11 +1081,12 @@ const adapter = {
         picked.push(Object.assign({ base }, c));
       }
       for (const { f, abs, dirTag, base } of picked) {
+        const st = await statOne(abs);
         const item = {
           file: f.name,
           dir: dirTag,
-          size: f.size,
-          modified: f.mtime,
+          size: st.size,
+          modified: st.mtime,
         };
         if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
         if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
