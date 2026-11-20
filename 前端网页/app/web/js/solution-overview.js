@@ -1,12 +1,25 @@
 /**
  * 全部解决方案视图演示 —— 单画布世界坐标渲染
  *
- * 数据：GET /api/v1/solutions/graphs → {items:[{stem,base,g,parentSigs}], edges:[{from,to,nodes}]}
- * 布局（按"替换关系"分层）：
- *   - 图1为空（无启发性父节点）的方案置于最顶层；
- *   - 逐层下放：图1签名命中已布置方案实现图的 → 置于父层之下，
- *     层深 = max(已定位父层) + 1（多父只画一次，各父各自引线）；
- *   - 父任务非空但始终未被启发的 → 最底部行（超宽自动换行）。
+ * 数据：GET /api/v1/solutions/graphs → {items:[{stem,base,g,parentSigs}], edges:[{from,to,nodes,rel,check}]}
+ *
+ * 连接关系（谁启发了谁）来自两类边，都由服务端按语义解析：
+ *   rel='placeholder' —— 父方案实现图里 label==子方案名 的占位节点（构建期替换）
+ *   rel='post'        —— 父方案里投递算子，其 .pi 绑定字面量 == 子方案名（运行时抛任务键）
+ *
+ * 布局（依赖分层，Sugiyama 式）：
+ *   1) 先把强连通分量折叠（UiFrameA↔B 这类互指对），分量图层 = max(父分量层)+1，
+ *      迭代松弛到不动点——保证**每条边都从第 t 层指向第 t+1 层**（同分量内的互指边
+ *      走同层拱线）。
+ *   2) 跨多层的边在中间层插入**哑节点**（窄条），把长边拆成逐层短段。
+ *      这是"连线不再穿过别人的框"的关键：逐层段只在行间隙里横走，
+ *      垂直段落在哑节点的窄槽里。
+ *   3) 层内顺序用重心法（barycenter）上下各扫若干轮，减少交叉。
+ *   4) 没有任何边的方案（孤岛）不参与分层，统一放在底部的网格带里，
+ *      与依赖图明确分开。
+ *   5) 指向不存在方案的边**不丢弃**：画成红色断头 + ⚠ 缺失目标名（服务端刻意保留，
+ *      那是真实的 .pi 绑定错误）。
+ *
  * 边样式：电路板式正交走线——出入点沿框缘散开、垂直出框 →
  *   间隙通道内横走 → 垂直入框；行间隙按过线数动态预留通道空间。
  * 渲染优化：
@@ -14,6 +27,7 @@
  *   - LOD：缩放 < LOD_DETAIL 时框内改贴一次性栅格化的缩略图位图
  *     （懒生成缓存于 it.thumb，drawImage 按 scrollY 取源矩形），
  *     缩放 < LOD_LABEL 时不画边标签；
+ *   - 初始适配只看**依赖图部分**（scene.core），孤岛带在下方，不拉低初始缩放；
  *   - 按需重绘（交互事件驱动，无轮询）。
  */
 (function () {
@@ -62,6 +76,10 @@
   const LOD_LABEL = 0.6;   // 低于此缩放不画边标签
   const THUMB_W = 340;     // 缩略图位图宽上限（px）
   const THUMB_H = 480;     // 缩略图位图高上限（px）
+  const DUMMY_W = 16;      // 哑节点（跨层边的中间承载体）窄槽宽
+  const DUMMY_GAP = 14;    // 哑节点与相邻框的间距
+  const LANE = 11;         // 走线通道间距
+  const BARY_PASSES = 4;   // 重心法上下扫描轮数
 
   function textWidth(s, asciiPx) {
     let w = 0;
@@ -174,16 +192,48 @@
     return cv;
   }
 
-  /** 场景构建：分层 + 定位 + 边表 */
-  function buildScene(data) {
-    const items = (data && data.items) || [];
-    const edges = (data && data.edges) || [];
-    const byStem = new Map();
+  const cellW = (c) => c.boxW;
+  const gapBetween = (a, b) => (a.dummy || b.dummy ? DUMMY_GAP : COL_GAP);
+  const rowWidth = (cells) => {
+    let w = 0;
+    for (let i = 0; i < cells.length; i++) w += cellW(cells[i]) + (i ? gapBetween(cells[i - 1], cells[i]) : 0);
+    return w;
+  };
 
-    // ① 框尺寸（按各方案流图大小）
+  /** 强连通分量（Tarjan）。返回 {compOf:Map, comps:[[]]} */
+  function scc(nodes, edges) {
+    const adj = new Map(nodes.map((n) => [n, []]));
+    for (const e of edges) if (adj.has(e.from) && adj.has(e.to)) adj.get(e.from).push(e.to);
+    let idx = 0;
+    const index = new Map(), low = new Map(), on = new Set(), stk = [], compOf = new Map(), comps = [];
+    const strong = (v) => {
+      index.set(v, idx); low.set(v, idx); idx++;
+      stk.push(v); on.add(v);
+      for (const w of adj.get(v) || []) {
+        if (!index.has(w)) { strong(w); low.set(v, Math.min(low.get(v), low.get(w))); }
+        else if (on.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
+      }
+      if (low.get(v) === index.get(v)) {
+        const c = []; let w;
+        do { w = stk.pop(); on.delete(w); compOf.set(w, comps.length); c.push(w); } while (w !== v);
+        comps.push(c);
+      }
+    };
+    for (const n of nodes) if (!index.has(n)) strong(n);
+    return { compOf, comps };
+  }
+
+  /** 场景构建：分层 + 哑节点 + 层内排序 + 定位 + 走线段表 */
+  function buildScene(data) {
+    const items = (((data && data.items) || [])).map((x) => Object.assign({}, x));
+    const rawEdges = (data && data.edges) || [];
+    const byStem = new Map(items.map((it) => [it.stem, it]));
+
+    // ── ① 框尺寸 ──
     for (const it of items) {
-      byStem.set(it.stem, it);
-      if (it.g && it.g.nodes.length) {
+      it.badCount = 0;
+      it.dummy = false;
+      if (it.g && it.g.nodes && it.g.nodes.length) {
         it.lay = layoutInner(it.g);
         it.boxW = Math.max(200, it.lay.w + BOX_PAD * 2);
         it.boxH = Math.min(BOX_MAX_H, TITLE_H + it.lay.h + 24);
@@ -195,151 +245,226 @@
       }
     }
 
-    // ② 分层：图1为空 → 层0；启发性父节点命中已定位方案 → max(父层)+1
-    const parentsOf = new Map(); // stem -> [parentStem]
-    const dedupEdges = [];
+    // ── ② 边分类：逻辑边 / 断头边（目标方案不存在，保留可见）／自环 ──
+    const edges = [];
+    const stubs = [];
     const seen = new Set();
-    for (const e of edges) {
-      // 去重键要带 rel：同一对方案可能同时存在占位边与投递边，
-      // 只按 from|to 去重会把其中一条吞掉（两类关系语义不同，都要画）。
+    for (const e of rawEdges) {
+      // 去重键带 rel：同一对方案可能同时有占位边与投递边，语义不同，都要画
       const k = e.from + '|' + e.to + '|' + (e.rel || 'placeholder');
-      if (seen.has(k) || !byStem.has(e.from) || !byStem.has(e.to)) continue;
-      seen.add(k); dedupEdges.push(e);
-      if (!parentsOf.has(e.to)) parentsOf.set(e.to, []);
-      parentsOf.get(e.to).push(e.from);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (!byStem.has(e.from)) continue;
+      if (!byStem.has(e.to)) { stubs.push(e); continue; }
+      if (e.from === e.to) continue;          // 自环由 selfRef 曲线单独呈现
+      edges.push(e);
     }
-    // 结构失配计数：服务端 check.ok===false 的边，两端方案框标题各计一次
-    for (const it of items) it.badCount = 0;
-    for (const e of dedupEdges) {
+    for (const e of stubs) byStem.get(e.from).badCount++;
+    for (const e of edges) {
       if (e.check && e.check.ok === false) {
         byStem.get(e.from).badCount++;
         byStem.get(e.to).badCount++;
       }
     }
-    const tierOf = new Map();
-    for (const it of items) if (!(it.parentSigs && it.parentSigs.length)) tierOf.set(it.stem, 0);
-    let guard = 0, changed = true;
-    while (changed && guard++ < items.length + 2) {
-      changed = false;
-      for (const it of items) {
-        if (tierOf.has(it.stem)) continue;
-        const ps = (parentsOf.get(it.stem) || []).filter((p) => tierOf.has(p));
-        if (ps.length) {
-          tierOf.set(it.stem, Math.max.apply(null, ps.map((p) => tierOf.get(p))) + 1);
-          changed = true;
-        }
+
+    // ── ③ 连通度：孤岛不参与分层（否则一堆无边方案会被摊成几十个"层"） ──
+    const degree = new Map(items.map((it) => [it.stem, 0]));
+    for (const e of edges) { degree.set(e.from, degree.get(e.from) + 1); degree.set(e.to, degree.get(e.to) + 1); }
+    if (stubs.length) for (const e of stubs) degree.set(e.from, degree.get(e.from) + 1);
+    const linked = items.filter((it) => degree.get(it.stem) > 0);
+    const alone = items.filter((it) => degree.get(it.stem) === 0);
+
+    // ── ④ 分量折叠 + 分量图层 = max(父层)+1（分量图是 DAG，松弛必收敛） ──
+    const linkedStems = linked.map((it) => it.stem);
+    const { compOf } = scc(linkedStems, edges);
+    const compLayer = new Map();
+    const cEdges = [];
+    const cSeen = new Set();
+    for (const e of edges) {
+      const f = compOf.get(e.from), t = compOf.get(e.to);
+      if (f == null || t == null || f === t) { cEdges.push({ f, t, same: true }); continue; }
+      if (!cSeen.has(f + '>' + t)) { cSeen.add(f + '>' + t); cEdges.push({ f, t, same: false }); }
+    }
+    for (let pass = 0; pass < linkedStems.length + 2; pass++) {
+      let changed = false;
+      for (const ce of cEdges) {
+        if (ce.same) continue;
+        const need = (compLayer.get(ce.f) || 0) + 1;
+        if ((compLayer.get(ce.t) || 0) < need) { compLayer.set(ce.t, need); changed = true; }
       }
+      if (!changed) break;
     }
-    const maxTier = tierOf.size ? Math.max.apply(null, [...tierOf.values()]) : 0;
-    const tiers = [];
-    for (let t = 0; t <= maxTier; t++) tiers.push(items.filter((it) => tierOf.get(it.stem) === t));
-    const orphans = items.filter((it) => !tierOf.has(it.stem));
+    const layerOf = (stem) => compLayer.get(compOf.get(stem)) || 0;
+    let maxLayer = 0;
+    for (const it of linked) maxLayer = Math.max(maxLayer, layerOf(it.stem));
 
-    // ③ 层内排序：按已定位父框的平均 x（barycenter）减少跨线
-    for (let t = 1; t < tiers.length; t++) {
-      tiers[t].sort((a, b) => {
-        const avg = (it) => {
-          const ps = (parentsOf.get(it.stem) || []).filter((p) => byStem.get(p) && byStem.get(p).x != null);
-          return ps.length ? ps.reduce((s, p) => s + byStem.get(p).x, 0) / ps.length : 0;
-        };
-        return avg(a) - avg(b) || a.stem.localeCompare(b.stem);
-      });
-    }
-
-    // ④ 底部带：父任务非空但未被启发（含兄弟互指环）的方案。
-    //    孤儿内部再分深度：被其他孤儿引用的排在上面、其下的被推后——
-    //    兄弟簇保持"承载者在上、被启发者在下"的读序；无父孤儿列首行。
-    const oDepth = new Map(orphans.map((it) => [it.stem, 0]));
-    for (let pass = 0; pass < 6; pass++) {
-      for (const it of orphans) {
-        const ps = (parentsOf.get(it.stem) || []).filter((p) => oDepth.has(p));
-        if (!ps.length) continue;
-        const d = Math.max.apply(null, ps.map((p) => oDepth.get(p))) + 1;
-        if (d > oDepth.get(it.stem)) oDepth.set(it.stem, d);
-      }
-    }
-    const oTiers = [];
-    for (const it of orphans) {
-      const d = oDepth.get(it.stem);
-      (oTiers[d] = oTiers[d] || []).push(it);
-    }
-
-    // 底部行宽上限 = 上层最宽行；每个孤儿深度段按上限自动换行
-    const upperWidths = tiers.map((r) => r.reduce((s, it) => s + it.boxW, 0) + COL_GAP * Math.max(0, r.length - 1));
-    const limit = Math.max(600, Math.max.apply(null, upperWidths.concat([0])));
-    const bottomRows = [];
-    for (const seg of oTiers) {
-      if (!seg) continue;
-      let cur = [], curW = 0;
-      for (const it of seg) {
-        if (cur.length && curW + COL_GAP + it.boxW > limit) { bottomRows.push(cur); cur = []; curW = 0; }
-        cur.push(it); curW += it.boxW + COL_GAP;
-      }
-      if (cur.length) bottomRows.push(cur);
-    }
-    for (const r of bottomRows) {
-      upperWidths.push(r.reduce((s, it) => s + it.boxW, 0) + COL_GAP * Math.max(0, r.length - 1));
-    }
-    const sceneW = Math.max.apply(null, upperWidths.concat([400]));
-
-    // ⑤ 逐行定位 + 电路板式正交走线规划
-    const rows = tiers.concat(bottomRows);
-    rows.forEach((row, ri) => row.forEach((it) => { it.row = ri; }));
-    const LANE = 11;                       // 走线通道间距
-    const gapsCross = new Array(rows.length).fill(0); // 间隙 i（row i-1 与 row i 之间）穿过的线数
-    const archCount = new Map();           // row -> 拱线数（同级/回指边绕顶）
-    for (const e of dedupEdges) {
+    // ── ⑤ 承载单元：第 L 层的框 + 跨层边在中间层插入的哑节点 ──
+    const layers = [];
+    for (let L = 0; L <= maxLayer; L++) layers.push([]);
+    for (const it of linked) { it.layer = layerOf(it.stem); layers[it.layer].push(it); }
+    const dummies = [];
+    // 逻辑边 → 承载单元链；跨多层的边在每层插一个哑节点，把长边拆成逐层短段
+    const links = [];   // {edge, chain:[cell...]}
+    let dummySeq = 0;
+    for (const e of edges) {
       const a = byStem.get(e.from), b = byStem.get(e.to);
-      e.ar = a.row; e.br = b.row;
-      if (e.br > e.ar) {
-        e.kind = 'down';
-        for (let i = e.ar + 1; i <= e.br; i++) gapsCross[i]++;
+      const la = layerOf(e.from), lb = layerOf(e.to);
+      if (lb <= la) { links.push({ edge: e, chain: [a, b], arch: true }); continue; }
+      const chain = [a];
+      for (let L = la + 1; L < lb; L++) {
+        const d = {
+          stem: '\u200b#' + (++dummySeq), dummy: true, g: null, lay: null,
+          boxW: DUMMY_W, boxH: 0, scrollY: 0, maxScrollY: 0, badCount: 0,
+          rel: e.rel, bad: !!(e.check && e.check.ok === false),
+          layer: L, base: null, selfRef: false,
+        };
+        layers[L].push(d);
+        dummies.push(d);
+        chain.push(d);
+      }
+      chain.push(b);
+      links.push({ edge: e, chain, arch: false });
+    }
+
+    // ── ⑥ 层内排序：重心法上下扫描（哑节点参与，长边自然被拉直） ──
+    for (const L of layers) L.sort((a, b) => String(a.stem).localeCompare(String(b.stem), 'zh'));
+    const idxOf = new Map();
+    const reindex = () => layers.forEach((L) => L.forEach((c, i) => idxOf.set(c, i)));
+    reindex();
+    // 相邻层邻居（由承载链自然给出：链上相邻两单元互为邻居）
+    const prevOf = new Map(), nextOf = new Map();
+    for (const lk of links) {
+      for (let i = 0; i < lk.chain.length - 1; i++) {
+        const a = lk.chain[i], b = lk.chain[i + 1];
+        if (a.layer === b.layer) continue;
+        if (!nextOf.has(a)) nextOf.set(a, []);
+        if (!prevOf.has(b)) prevOf.set(b, []);
+        nextOf.get(a).push(b); prevOf.get(b).push(a);
+      }
+    }
+    const meanIdx = (cell, nb) => {
+      const arr = nb.get(cell);
+      if (!arr || !arr.length) return idxOf.has(cell) ? idxOf.get(cell) : 0;
+      let s = 0, n = 0;
+      for (const x of arr) { if (idxOf.has(x)) { s += idxOf.get(x); n++; } }
+      return n ? s / n : (idxOf.get(cell) || 0);
+    };
+    for (let pass = 0; pass < BARY_PASSES; pass++) {
+      for (let L = 1; L < layers.length; L++) {
+        layers[L].sort((a, b) => meanIdx(a, prevOf) - meanIdx(b, prevOf) || String(a.stem).localeCompare(String(b.stem), 'zh'));
+        reindex();
+      }
+      for (let L = layers.length - 2; L >= 0; L--) {
+        layers[L].sort((a, b) => meanIdx(a, nextOf) - meanIdx(b, nextOf) || String(a.stem).localeCompare(String(b.stem), 'zh'));
+        reindex();
+      }
+    }
+
+    // ── ⑦ 行：依赖层逐行 + 孤岛网格带 ──
+    const rows = layers.map((cells, L) => ({ cells, layer: L, kind: 'layer' }));
+    const coreRows = rows.length;
+    if (alone.length) {
+      // 底部带宽度上限：与依赖图最宽行同宽（保持整体接近正方，便于 fit）
+      const limit = Math.max(900, Math.max.apply(null, rows.map((r) => rowWidth(r.cells)).concat([0])) || 900);
+      let cur = [], curW = 0;
+      for (const it of alone) {
+        const add = rowWidth(cur.concat([it]));
+        if (cur.length && add > limit) { rows.push({ cells: cur, kind: 'alone' }); cur = []; curW = 0; }
+        cur.push(it); curW = add;
+      }
+      if (cur.length) rows.push({ cells: cur, kind: 'alone' });
+    }
+    const sceneW = Math.max(400, Math.max.apply(null, rows.map((r) => rowWidth(r.cells)).concat([0])));
+
+    // ── ⑧ 走线段：承载链相邻两单元之间一段；同层（分量内互指）走拱线 ──
+    const segs = [];
+    const stubSegs = [];
+    for (const lk of links) {
+      const { chain, edge } = lk;
+      for (let i = 0; i < chain.length - 1; i++) {
+        const a = chain[i], b = chain[i + 1];
+        segs.push({
+          a, b, edge,
+          kind: a.row === b.row ? 'arch' : 'down',
+          last: i === chain.length - 2,
+        });
+      }
+    }
+    for (const e of stubs) stubSegs.push({ a: byStem.get(e.from), edge: e, kind: 'stub' });
+
+    // ── ⑨ 定位 ──
+    const gapLanes = new Map();   // gapIndex -> 已分配通道数
+    const archLanes = new Map();  // row -> 已分配拱线数
+    for (const sg of segs) {
+      if (sg.kind === 'down') {
+        const g = sg.a.row + 1;
+        sg.lane = gapLanes.get(g) || 0;
+        gapLanes.set(g, sg.lane + 1);
       } else {
-        e.kind = 'arch';
-        archCount.set(e.ar, (archCount.get(e.ar) || 0) + 1);
-        if (e.ar > 0) gapsCross[e.ar]++;   // 拱线借用该行之上间隙的通道
+        sg.lane = archLanes.get(sg.a.row) || 0;
+        archLanes.set(sg.a.row, sg.lane + 1);
       }
     }
-    // 通道号：down 边在父行下侧首条间隙内分配；arch 边在行内分配
-    const gapLane = new Array(rows.length).fill(0);
-    const archLaneIdx = new Map();
-    for (const e of dedupEdges) {
-      if (e.kind === 'down') e.lane = gapLane[e.ar + 1]++;
-      else { const k = e.ar; e.lane = archLaneIdx.get(k) || 0; archLaneIdx.set(k, e.lane + 1); }
-    }
-    // 出入点在框缘散开（出点底缘 / 入点顶缘），避免多线重叠一处
-    for (const it of items) { it.outN = 0; it.inN = 0; }
-    for (const e of dedupEdges) { byStem.get(e.from).outN++; byStem.get(e.to).inN++; }
-    {
-      const o = new Map(), i2 = new Map();
-      for (const e of dedupEdges) {
-        e.ox = o.get(e.from) || 0; o.set(e.from, e.ox + 1);
-        e.ix = i2.get(e.to) || 0; i2.set(e.to, e.ix + 1);
-      }
-    }
-    // 间隙高度：基础行距 + 按过线数预留走线通道空间
-    const gapH = (i) => ROW_GAP + Math.min(260, gapsCross[i] * LANE);
-    const topPad = (archCount.get(0) || 0) * LANE + 30; // row0 拱线占用场景顶缘外空间
-    let y = topPad;
+    const gapH = (g) => ROW_GAP + Math.min(300, (gapLanes.get(g) || 0) * LANE);
+    const archPad = (L) => (archLanes.get(L) || 0) * LANE + ((archLanes.get(L) || 0) ? 22 : 0);
+
+    let y = 0;
     for (let ri = 0; ri < rows.length; ri++) {
       const row = rows[ri];
-      const rowH = Math.max.apply(null, row.map((it) => it.boxH));
-      const rowW = row.reduce((s, it) => s + it.boxW, 0) + COL_GAP * Math.max(0, row.length - 1);
-      let x = (sceneW - rowW) / 2;
-      for (const it of row) {
-        it.x = x + it.boxW / 2; it.y = y + rowH / 2;
-        x += it.boxW + COL_GAP;
+      const cells = row.cells;
+      let rowH = TITLE_H + 40;
+      for (const c of cells) if (!c.dummy) rowH = Math.max(rowH, c.boxH);
+      for (const c of cells) {
+        c.row = ri;
+        if (c.dummy) c.boxH = rowH;
       }
-      y += rowH + (ri + 1 < rows.length ? gapH(ri + 1) : 0);
-    }
-    // 边走线锚点（通道纵坐标在行定位后才能确定）
-    for (const e of dedupEdges) {
-      const a = byStem.get(e.from), b = byStem.get(e.to);
-      e.chanY = a.y + a.boxH / 2 + 16 + e.lane * LANE;
-      e.archY = Math.min(a.y - a.boxH / 2, b.y - b.boxH / 2) - 14 - e.lane * LANE;
+      const pad = archPad(ri) + (ri === 0 ? 30 : 0);
+      row.top = y + pad;
+      row.h = rowH;
+      row.bottom = row.top + rowH;
+      const rw = rowWidth(cells);
+      let x = (sceneW - rw) / 2;
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        if (i) x += gapBetween(cells[i - 1], c);
+        c.x = x + c.boxW / 2;
+        c.y = row.top + rowH / 2;
+        x += c.boxW;
+      }
+      y = row.bottom + (ri + 1 < rows.length ? gapH(ri + 1) : 0);
     }
 
-    return { items, edges: dedupEdges, byStem, parentsOf, w: sceneW, h: Math.max(120, y) };
+    // 各单元出/入边数：出入点沿框缘散开，避免多线叠在一点
+    for (const sg of segs) {
+      sg.a.outN = (sg.a.outN || 0) + 1;
+      sg.b.inN = (sg.b.inN || 0) + 1;
+    }
+    // ox/ix：同一条框上的第几个出/入点（按图上从左到右出线的顺序编号）
+    {
+      const o = new Map(), i2 = new Map();
+      for (const sg of segs) {
+        sg.ox = o.get(sg.a) || 0; o.set(sg.a, sg.ox + 1);
+        sg.ix = i2.get(sg.b) || 0; i2.set(sg.b, sg.ix + 1);
+      }
+    }
+    // 走线锚点（行定位后才能确定通道纵坐标）
+    for (const sg of segs) {
+      if (sg.kind === 'down') {
+        sg.chanY = rows[sg.a.row].bottom + 18 + sg.lane * LANE;
+      } else {
+        sg.archY = rows[sg.a.row].top - 16 - sg.lane * LANE;
+      }
+    }
+
+    const coreBottom = coreRows > 0 ? rows[Math.min(coreRows, rows.length) - 1].bottom : Math.max(120, y);
+    return {
+      items, cells: items.concat(dummies), edges, stubs, segs, stubSegs, byStem,
+      w: sceneW, h: Math.max(120, y),
+      // 初始适配范围：只框住依赖图（层行）；孤岛带在下方，不参与 fit
+      core: { w: sceneW, h: Math.max(120, coreBottom), aloneCount: alone.length, coreRows },
+      // 孤岛带分界线：把"没有任何连接关系"的方案和依赖图明确分开
+      dividerY: coreRows > 0 && alone.length ? coreBottom + 30 : null,
+    };
   }
 
   /** 挂载到 canvas：data=服务端 /solutions/graphs，opts.onPick(stem) 点击框回调 */
@@ -358,10 +483,12 @@
     const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
 
     function fit() {
-      const s = Math.min(1, (vw() - 30) / scene.w, (vh() - 30) / scene.h);
+      const fw = scene.core ? scene.core.w : scene.w;
+      const fh = scene.core ? scene.core.h : scene.h;
+      const s = Math.min(1, (vw() - 30) / fw, (vh() - 30) / fh);
       view.s = Math.max(0.06, s);
-      view.tx = (vw() - scene.w * view.s) / 2;
-      view.ty = (vh() - scene.h * view.s) / 2;
+      view.tx = (vw() - fw * view.s) / 2;
+      view.ty = (vh() - fh * view.s) / 2;
     }
     function visible(it) {
       const x0 = -view.tx / view.s, y0 = -view.ty / view.s;
@@ -370,60 +497,108 @@
              it.y + it.boxH / 2 > y0 && it.y - it.boxH / 2 < y1;
     }
 
-    /** 电路板式正交启发边：出入点沿框缘散开、垂直出框 → 通道横走 →
-        垂直入框，拐角圆角；strong=悬停关联高亮 */
-    function paintEdge(e, strong) {
-      const a = scene.byStem.get(e.from), b = scene.byStem.get(e.to);
-      if (!a || !b) return;
+    /** 走线锚点：沿框缘散开并钳制在框内 */
+    function anchorX(c, idx, count) {
       const spread = 14;
-      const x1 = Math.max(a.x - a.boxW / 2 + 14, Math.min(a.x + a.boxW / 2 - 14, a.x + (e.ox - (a.outN - 1) / 2) * spread));
-      const x2 = Math.max(b.x - b.boxW / 2 + 14, Math.min(b.x + b.boxW / 2 - 14, b.x + (e.ix - (b.inN - 1) / 2) * spread));
-      const ly = e.kind === 'down' ? e.chanY : e.archY;
-      // 结构失配边（服务端 check.ok===false）：红色虚线 + ⚠ 标签
-      const bad = e.check && e.check.ok === false;
-      // 两类关系视觉分开：占位边=蓝实线（构建期替换），
-      // 投递边=青虚线（运行时抛任务键，捕获链另起一条链）。
-      const isPost = e.rel === 'post';
+      return Math.max(c.x - c.boxW / 2 + 14, Math.min(c.x + c.boxW / 2 - 14,
+        c.x + ((idx || 0) - ((count || 1) - 1) / 2) * spread));
+    }
+
+    /** 电路板式正交逐层段：垂直出框 → 通道横走 → 垂直入框，拐角圆角 */
+    function paintSeg(sg, strong) {
+      const a = sg.a, b = sg.b;
+      const isPost = sg.edge && sg.edge.rel === 'post';
+      const bad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
+      const base = bad ? [255, 96, 96] : isPost ? [90, 220, 190] : [110, 168, 255];
+      const glow = bad ? 'rgba(255,96,96,0.8)' : isPost ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)';
+
+      // 断头边：目标方案不存在——短红杆 + ⚠ 目标名（不静默丢弃）
+      if (sg.kind === 'stub') {
+        if (!a) return;
+        const x = a.x, y0 = a.y + a.boxH / 2, y1 = y0 + 26;
+        ctx.beginPath();
+        ctx.strokeStyle = strong ? 'rgba(255,140,140,0.98)' : 'rgba(255,96,96,0.75)';
+        ctx.lineWidth = strong ? 2.2 : 1.5;
+        ctx.setLineDash([7, 4]);
+        pcbPath(ctx, [{ x, y: y0 }, { x, y: y1 }], 5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x, y1 + 1);
+        ctx.lineTo(x - 4.4, y1 - 9);
+        ctx.lineTo(x + 4.4, y1 - 9);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255,96,96,0.85)';
+        ctx.fill();
+        if (view.s >= LOD_LABEL) {
+          ctx.font = '11px Consolas, monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.fillStyle = 'rgba(255,140,140,0.95)';
+          ctx.fillText('\u26a0 缺失目标 ' + (sg.edge.to || '?'), x, y1 + 6);
+        }
+        return;
+      }
+
+      const x1 = anchorX(a, sg.ox, a.outN);
+      const x2 = anchorX(b, sg.ix, b.inN);
+      const ly = sg.kind === 'down' ? sg.chanY : sg.archY;
       ctx.beginPath();
-      ctx.strokeStyle = strong ? (isPost ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)')
-        : bad ? 'rgba(255,96,96,0.8)'
-          : isPost ? 'rgba(90,220,190,0.5)' : 'rgba(110,168,255,0.4)';
+      ctx.strokeStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
+        : isPost ? 'rgba(90,220,190,0.5)' : 'rgba(110,168,255,0.4)';
       ctx.lineWidth = strong ? 2.4 : 1.5;
       if (bad && !strong) ctx.setLineDash([7, 4]);
       else if (isPost && !strong) ctx.setLineDash([2, 5]);
-      const y0 = e.kind === 'down' ? a.y + a.boxH / 2 : a.y - a.boxH / 2;
+      const y0 = sg.kind === 'down' ? a.y + a.boxH / 2 : a.y - a.boxH / 2;
       const y3 = b.y - b.boxH / 2;
       pcbPath(ctx, [
         { x: x1, y: y0 }, { x: x1, y: ly }, { x: x2, y: ly }, { x: x2, y: y3 },
       ], 7);
       ctx.stroke();
       ctx.setLineDash([]);
-      // 箭头：垂直指入目标顶缘
-      ctx.beginPath();
-      ctx.moveTo(x2, y3 + 1);
-      ctx.lineTo(x2 - 4.4, y3 - 9);
-      ctx.lineTo(x2 + 4.4, y3 - 9);
-      ctx.closePath();
-      ctx.fillStyle = strong ? (isPost ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)')
-        : bad ? 'rgba(255,96,96,0.8)'
+      // 箭头只画在最后一段（进入真实方案框）；进入哑节点的那段不画
+      if (sg.last) {
+        ctx.beginPath();
+        ctx.moveTo(x2, y3 + 1);
+        ctx.lineTo(x2 - 4.4, y3 - 9);
+        ctx.lineTo(x2 + 4.4, y3 - 9);
+        ctx.closePath();
+        ctx.fillStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
           : isPost ? 'rgba(90,220,190,0.7)' : 'rgba(110,168,255,0.6)';
-      ctx.fill();
-      // 边标签：命中的启发性父节点名（挂在横走段上方，缩放足够时才画）
-      if (view.s >= LOD_LABEL && e.nodes && e.nodes.length) {
+        ctx.fill();
+      }
+      // 边标签：命中的启发性父节点名（挂在最后一段横走段上方）
+      if (sg.last && view.s >= LOD_LABEL && sg.edge && sg.edge.nodes && sg.edge.nodes.length) {
         ctx.font = '11px Consolas, monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = strong ? 'rgba(175,215,255,0.95)'
           : bad ? 'rgba(255,120,120,0.9)' : 'rgba(110,168,255,0.75)';
-        ctx.fillText((bad ? '\u26a0 ' : '') + (isPost ? '\u293b ' : '') + e.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
-        if (strong && bad && e.check.problems && e.check.problems.length) {
+        ctx.fillText((bad ? '\u26a0 ' : '') + (isPost ? '\u293b ' : '') + sg.edge.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
+        if (strong && bad && sg.edge.check && sg.edge.check.problems && sg.edge.check.problems.length) {
           ctx.fillStyle = 'rgba(255,140,140,0.95)';
-          ctx.fillText('\u26a0 ' + String(e.check.problems[0]).slice(0, 60), (x1 + x2) / 2, ly - 16);
+          ctx.fillText('\u26a0 ' + String(sg.edge.check.problems[0]).slice(0, 60), (x1 + x2) / 2, ly - 16);
         }
       }
     }
 
+    /** 哑节点：跨层边的中间承载体——只在窄槽里画一条竖线，把上下两段连起来 */
+    function paintDummy(it) {
+      if (!visible(it)) return;
+      ctx.beginPath();
+      ctx.strokeStyle = it.bad ? 'rgba(255,96,96,0.6)'
+        : it.rel === 'post' ? 'rgba(90,220,190,0.45)' : 'rgba(110,168,255,0.38)';
+      ctx.lineWidth = 1.6;
+      ctx.moveTo(it.x, it.y - it.boxH / 2);
+      ctx.lineTo(it.x, it.y + it.boxH / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(110,168,255,0.5)';
+      ctx.arc(it.x, it.y, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     /** 方案框 + 框内流图；spotlight=蒙版之上重绘（附加辉光外廓） */
     function paintBox(it, spotlight) {
+      if (it.dummy) { paintDummy(it); return; }
       const on = spotlight || hover.it === it || selStem === it.stem;
       const detail = view.s >= LOD_DETAIL;
       const x = it.x - it.boxW / 2, y = it.y - it.boxH / 2;
@@ -448,7 +623,7 @@
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.font = 'bold 13px Consolas, monospace';
       ctx.fillStyle = '#f2a93b';
-      ctx.fillText(it.stem + (it.badCount ? '  ⚠' + it.badCount : ''), x + 14, y + TITLE_H / 2);
+      ctx.fillText(it.stem + (it.badCount ? '  \u26a0' + it.badCount : ''), x + 14, y + TITLE_H / 2);
       if (it.base && it.base.baseName) {
         ctx.font = '10.5px Consolas, monospace';
         ctx.fillStyle = 'rgba(154,163,173,0.75)';
@@ -489,7 +664,7 @@
           ctx.font = '10px Consolas, monospace';
           ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
           ctx.fillStyle = selfBad ? 'rgba(255,140,140,0.95)' : 'rgba(140,200,255,0.85)';
-          ctx.fillText('↺ ' + selfKeys.join('、'), ex - 4, hy - 3);
+          ctx.fillText('\u21ba ' + selfKeys.join('\u3001'), ex - 4, hy - 3);
           ctx.textAlign = 'left';
         }
       }
@@ -543,17 +718,39 @@
       ctx.setTransform(dpr() * view.s, 0, 0, dpr() * view.s, dpr() * view.tx, dpr() * view.ty);
       const detail = view.s >= LOD_DETAIL;
 
-      // ── 跨方案边 ──
+      // ── 跨方案走线（逐层段）──
       ctx.lineJoin = 'round';
-      for (const e of scene.edges) {
-        const a = scene.byStem.get(e.from), b = scene.byStem.get(e.to);
-        if (!a || !b) continue;
-        if (!visible(a) && !visible(b)) continue;
-        paintEdge(e, false);
+      for (const sg of scene.segs) {
+        if (sg.kind === 'down') {
+          if (!visible(sg.a) && !visible(sg.b)) continue;
+        } else if (!visible(sg.a) && !visible(sg.b)) continue;
+        paintSeg(sg, false);
+      }
+      for (const sg of scene.stubSegs) {
+        if (sg.a && visible(sg.a)) paintSeg(sg, false);
       }
 
-      // ── 方案框 + 框内流图 ──
-      for (const it of scene.items) {
+      // ── 依赖图 / 未连接方案 的分界标记 ──
+      if (scene.dividerY != null) {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(120,132,148,0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([10, 8]);
+        ctx.moveTo(0, scene.dividerY);
+        ctx.lineTo(scene.w, scene.dividerY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (view.s >= LOD_LABEL * 0.7) {
+          ctx.font = 'bold 13px Consolas, monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          ctx.fillStyle = 'rgba(154,163,173,0.85)';
+          ctx.fillText('未与其他方案连接（' + scene.core.aloneCount + ' 个）', scene.w / 2, scene.dividerY - 8);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // ── 方案框 + 框内流图（哑节点画成窄槽竖线）──
+      for (const it of scene.cells) {
         if (!visible(it)) continue;
         paintBox(it, false);
       }
@@ -590,10 +787,13 @@
         ctx.drawImage(maskCv, 0, 0);
         ctx.restore();
         // 关联边与相关框重绘于蒙版之上
-        for (const e of scene.edges) {
-          if (e.from !== hover.it.stem && e.to !== hover.it.stem) continue;
-          const a = scene.byStem.get(e.from), b = scene.byStem.get(e.to);
-          if (a && b && (visible(a) || visible(b))) paintEdge(e, true);
+        for (const sg of scene.segs) {
+          const e = sg.edge;
+          if (!e || (e.from !== hover.it.stem && e.to !== hover.it.stem)) continue;
+          if (visible(sg.a) || visible(sg.b)) paintSeg(sg, true);
+        }
+        for (const sg of scene.stubSegs) {
+          if (sg.edge && sg.edge.from === hover.it.stem && sg.a) paintSeg(sg, true);
         }
         for (const st of relSet) {
           const it = scene.byStem.get(st);
@@ -615,10 +815,11 @@
         mx: e.clientX - r.left, my: e.clientY - r.top,
       };
     };
-    const hitBox = (wx, wy) => scene.items.find((it) =>
+    const pickable = scene.items.filter((it) => !it.dummy);
+    const hitBox = (wx, wy) => pickable.find((it) =>
       Math.abs(wx - it.x) <= it.boxW / 2 && Math.abs(wy - it.y) <= it.boxH / 2) || null;
     // 命中框内滚动条轨道（右缘）→ 返回 {it} 供拖拽滚动
-    const hitScroll = (wx, wy) => scene.items.find((it) => {
+    const hitScroll = (wx, wy) => pickable.find((it) => {
       if (!(it.maxScrollY > 0)) return false;
       const x = it.x - it.boxW / 2, y = it.y - it.boxH / 2;
       return wx >= x + it.boxW - SCROLL_W - 8 && wx <= x + it.boxW &&
@@ -724,9 +925,33 @@
     window.addEventListener('resize', schedule);
 
     fit();
+    if (opts && opts.view) {
+      view.s = opts.view.s || view.s;
+      if (opts.view.tx != null) view.tx = opts.view.tx;
+      if (opts.view.ty != null) view.ty = opts.view.ty;
+    }
     draw();
     return {
       scene, refit() { fit(); schedule(); },
+      /** 直接设置视口（世界→输出）：深链/定位到某个方案框时用得上 */
+      setView(s, tx, ty) {
+        if (s) view.s = s;
+        if (tx != null) view.tx = tx;
+        if (ty != null) view.ty = ty;
+        schedule();
+      },
+      /** 居中到某个方案框并按 maxScale 放大 */
+      focus(stem, maxScale) {
+        const it = scene.byStem.get(stem);
+        if (!it) return false;
+        const s2 = Math.max(0.06, Math.min(maxScale || 1, (vw() - 60) / it.boxW, (vh() - 60) / it.boxH));
+        view.s = s2;
+        view.tx = vw() / 2 - it.x * s2;
+        view.ty = vh() / 2 - it.y * s2;
+        selStem = stem;
+        schedule();
+        return true;
+      },
       dispose() {
         window.removeEventListener('resize', schedule);
         window.removeEventListener('mousemove', onWinMove);

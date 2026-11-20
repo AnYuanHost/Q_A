@@ -404,6 +404,10 @@ let _ownerWarmTimer = null;
  * 都要过杀毒），会连带把探活拖爆。列表先给 file/size/modified，源码由后台
  * 预热填进来；详情面板拿到的 source 为 null 时刷新一次即可。 */
 const _srcCache = new Map();
+/* stem(小写) → {lan, pi} 的绝对路径。listSolutions 扫描时顺手登记，
+ * 「全部方案视图」需要按 stem 直接读盘（不能等后台源码预热——那份预热
+ * 要 8s 后才开始，而视图往往在那之前就被点开了）。 */
+const _solAbs = new Map();
 let _srcWarmTimer = null;
 function warmSourcesAtomically(entries) {
   if (_srcWarmTimer || !entries || !entries.length) return;
@@ -419,6 +423,9 @@ function warmSourcesAtomically(entries) {
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, entries.length) }, worker)).catch(() => { });
+    // 源码补齐后要让名单缓存失效一次：首屏那份是 source=null 的降级结果，
+    // 不失效的话「方案详情 / 问答流图抽屉」会十分钟都拿不到源码。
+    _asyncCache.delete('solutions');
   }, OWNER_WARM_DELAY_MS);
   if (_srcWarmTimer.unref) _srcWarmTimer.unref();
 }
@@ -1141,6 +1148,10 @@ const adapter = {
         const dedupKey = c.f.name.toLowerCase();
         if (emitted.has(dedupKey)) continue;
         emitted.add(dedupKey);
+        // 登记绝对路径：全部方案视图要自己读源码（见 _solAbs 注释）
+        const reg = _solAbs.get(stemKey) || {};
+        if (/\.lan$/i.test(c.f.name)) reg.lan = c.abs; else reg.pi = c.abs;
+        _solAbs.set(stemKey, reg);
         picked.push(Object.assign({ base }, c));
       }
       // 源码读盘并发（原来逐个 await，冷启动 306 份 × 20ms 串成 6s）
@@ -1197,7 +1208,11 @@ const adapter = {
     // **必须缓存**：这里要解析全部 .lan（94 份）、算结构签名、做诱导子图
     // 同构校验，实测单次 26~32 秒。不缓存时前端每次打开「全部方案视图」
     // 都要重新算一遍，用户看到的就是「点了没反应」。
-    return asyncTtlCache('solutionGraphs', () => this._buildSolutionGraphs());
+    const g = await asyncTtlCache('solutionGraphs', () => this._buildSolutionGraphs());
+    // 残缺结果（有 .lan 读不到 → 边全丢）不能钉在缓存里十分钟：
+    // 删除要放在 asyncTtlCache 返回之后——缓存是在 producer 返回后才写入的。
+    if (g && g.degraded) _asyncCache.delete('solutionGraphs');
+    return g;
   },
 
   /** 实际构建（内部用；外部请走 listSolutionGraphs 以命中缓存）。 */
@@ -1235,6 +1250,33 @@ const adapter = {
       else if (ext === 'pi') { it.pi = true; it.piSrc = s.source; }
       if (!it.base && s.base) it.base = s.base;
     }
+
+    // ①b 补齐源码。listSolutions 的 source 来自后台预热缓存，首屏往往是 null
+    //     —— 而本视图就是靠 .lan 源码解析连接关系的，缺源码等于整张图没有边。
+    //     这里按 _solAbs 里的绝对路径自己并发读（限 8 路），只补缺的那部分；
+    //     读不到的记进 missing，并让上层**不要把残缺结果缓存十分钟**。
+    {
+      // .lan 决定节点/占位边，.pi 决定投递键——**两者缺一都会丢边**，
+      // 只补 .lan 会静默丢掉全部 rel='post'（实测 25 条）。
+      const need = [];
+      for (const it of stems.values()) {
+        const reg = _solAbs.get(it.stem.toLowerCase()) || {};
+        if (it.lan && it.lanSrc == null && reg.lan) need.push({ it, key: 'lanSrc', abs: reg.lan });
+        if (it.pi && it.piSrc == null && reg.pi) need.push({ it, key: 'piSrc', abs: reg.pi });
+      }
+      let i = 0;
+      const worker = async () => {
+        const fsp = fs.promises;
+        while (i < need.length) {
+          const { it, key, abs } = need[i++];
+          if (it[key] != null) continue;
+          try { it[key] = await fsp.readFile(abs, 'utf8'); } catch { /* 读不到就留 null */ }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(8, need.length || 1) }, worker));
+    }
+    const missingSources = [...stems.values()]
+      .filter((it) => (it.lan && it.lanSrc == null) || (it.pi && it.piSrc == null)).length;
 
     // ② 逐方案解析问答流图，提取图1签名与实现图签名集
     // 自指签名走 token 级精确比对（映射名+参数名全同）——实现图节点与图1
@@ -1490,7 +1532,9 @@ const adapter = {
     }
 
     for (const it of items) { delete it.lanSrc; delete it.piSrc; delete it.ownSigs; delete it.postKeys; delete it.postRefs; }
-    return { items, edges };
+    // 源码没补齐就如实上报：前端据此提示并自动重取，
+    // 上层也不要把它当成"可缓存十分钟"的成品（见 listSolutionGraphs）。
+    return { items, edges, degraded: missingSources > 0, missingSources };
   },
 
   /* ---- 知识库（按目录分组 + 引用图） ---- */

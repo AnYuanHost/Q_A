@@ -1081,6 +1081,7 @@ function selectSolution(li, si) {
 }
 
 /** 全部解决方案视图演示：拉取 /solutions/graphs，覆盖层平铺全部流图+替换关系 */
+let _ovRetry = 0;
 async function openSolOverview() {
   const ov = $('#sol-ov');
   const stat = $('#sol-ov-stat');
@@ -1100,10 +1101,26 @@ async function openSolOverview() {
       },
     });
     const nItems = (d.items || []).length;
+    const nEdges = (d.edges || []).length;
     const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false).length;
-    stat.textContent = `${nItems} 方案 · ${(d.edges || []).length} 条启发边`
+    const alone = (inst.scene && inst.scene.core && inst.scene.core.aloneCount) || 0;
+    stat.textContent = `${nItems} 方案 · ${nEdges} 条关系`
+      + (alone ? ` · ${alone} 个未连接` : '')
       + (nBad ? ` · ${nBad} 处结构不符` : '');
     ov._inst = inst;
+    // 源码还没预热完 → 服务端会如实标 degraded（边会缺），稍后自动重取一次；
+    // 连试 3 次仍缺就停手，避免拿不到源码时无限自我刷新。
+    if (d.degraded) {
+      _ovRetry++;
+      if (_ovRetry <= 3) {
+        stat.textContent += ` · 源码预热中，${_ovRetry} 次重试…`;
+        setTimeout(() => { if (!ov.hidden) openSolOverview(); }, 3000);
+      } else {
+        stat.textContent += ' · 源码读取失败，请稍后刷新';
+      }
+    } else {
+      _ovRetry = 0;
+    }
   } catch (e) {
     stat.textContent = '加载失败：' + e.message;
   }
