@@ -3998,3 +3998,146 @@ async function asyncTtlCache(key, producer) {
 实测 `/solutions/graphs`（解析 94 份 .lan + 子图同构校验）：
 **29.1s 冷 → 329ms → 106ms**（约 100~270 倍）。不缓存时前端每次
 打开「全部方案视图」都要重算，用户看到的就是「点了没反应」。
+
+---
+
+# 期七十：前端控制台「连不上后端」——其实是后端答不出话
+
+## 症状
+
+`scripts\start-all.cmd` 起完，浏览器打开页面，左下角与顶栏显示
+`OFFLINE SNAPSHOT` / `MODE: OFFLINE`，数据是内嵌快照而非内核实时数据。
+可 `curl /api/v1/status` 却返回 `kernelAlive: true`、`kernelReply: pong`。
+
+**这句「后端是好的」最容易把人带偏**：后端进程确实活着，但它在关键时刻
+**答不出话**，对前端来说与宕机没有区别。
+
+## 定位手法（按此顺序，别跳）
+
+1. **先分清「没在跑」和「答不出」**
+   ```bash
+   netstat -ano | grep :3789            # 有没有 LISTENING
+   curl -s --noproxy '*' -m 5 http://127.0.0.1:3789/api/v1/health
+   ```
+   ⚠️ 本机若设了 `HTTP_PROXY=http://localhost:7450`（AnyBridge 之类），
+   `curl localhost:3789` 会被代理截走并返回 `response 404 (backend NotFound)`。
+   **必须加 `--noproxy '*'`**，否则会把代理的 404 误判成后端故障。
+
+2. **量探活本身的耗时分布，而不是看单次成败**
+   `tools/probe_eventloop_lag.js <port> <秒数>`：高频打 `/api/v1/health`，
+   统计 `>=2s` 的样本。前端探活超时就是判离线，所以「health 有没有超过
+   探活阈值」是唯一有意义的判据。
+   ```bash
+   node tools/probe_eventloop_lag.js 3789 45
+   # 修前：45 样本里 2 次 20021ms；修后：514 样本 0 次 >=2s
+   ```
+
+3. **对重接口单独计时**（不设超时，看它到底多久）
+   ```bash
+   curl -s -o /dev/null -m 180 --noproxy '*' -w "%{http_code} %{time_total}s\n" \
+        http://127.0.0.1:3789/api/v1/solutions
+   # 修前 149s，期间 health 10s 无响应
+   ```
+
+4. **CPU profile 指认到函数**（比猜快十倍）
+   ```bash
+   node --cpu-prof --cpu-prof-dir="$TEMP/prof" -e "
+     require('./server/kernel-adapter.js').listSolutions().then(r=>{console.log(r.length);process.exit(0)})"
+   node tools/cpuprofile_top.js "$TEMP/prof"     # self time 排序
+   node tools/cpuprofile_tree.js "$TEMP/prof"    # 累计时间 + 调用链回溯
+   ```
+   本例一眼看出：`stat` 占 ~70s、`open` ~12s，全在 `scanKrs` 的 `walk` 里。
+
+5. **区分「主线程被堵」与「系统 IO 饱和」**
+   `tools/diag_scan_block.js <appDir>`：同一进程内测事件循环延迟。
+   最大延迟个位数毫秒 → 不是同步阻塞，是**完成回调洪水把 timer/IO 饿死**
+   （`setTimeout` 的 3s 上限被拖到 60s，探活的 6s 同样被拖掉）。
+
+## 根因（四条，互相叠加）
+
+| # | 位置 | 问题 | 实测代价 |
+|---|---|---|---|
+| 1 | `service-exchange.js` `listDaemons()` | `execFileSync('powershell', Get-Process)` 枚举进程，**同步**堵住事件循环 | 空闲 1.4-1.7s；`stop-all` 刚杀完一批进程时 **20s** |
+| 2 | `kernel-adapter.js` `kbaseFiles()` | 为取「某库直属文件」每次 `scanKrs(KRS_DIR)` 全树扫；`unitObjects` 对每个库各调一次，`archiveOwnerMap`/`solutionOwnerMap` 又各遍历全部库 → O(库数×文件数) 次全量 stat | `/solutions` **149s** → 加缓存后 18.6s |
+| 3 | 同上 | 仍用 `readFileSync` 逐个 `.txt`（`UiFrame_KRS` 一个库 2363 个对象文件） | 冷启动 46s |
+| 4 | `data-source.js` | offline 后重探挂在 `get()` 里，用户停在页面上不操作就**永不重探** | 一旦掉离线就永久离线 |
+
+**为什么「加缓存」反而更糟（踩过的坑）**：第一版把 `scanKrs` 加了 30s TTL，
+但一次冷扫描本身要 80s —— 缓存「刚填好就过期」，同步路径于是**每个调用方
+各重扫一次**，60s 内出 11 次 `>=2s` 尖峰。**TTL 必须远大于单次构建耗时**，
+文件树变化要靠显式 `invalidateScanCache()`，不能靠 TTL 收敛。
+
+## 修复要点（可复用规则）
+
+1. **同步路径绝不触发重扫/重新枚举**（铁律）
+   ```js
+   function scanKrs(baseDir) {
+     const hit = _scanCache.get(baseDir);
+     if (hit && Date.now() - hit.at < SCAN_TTL_MS) return hit.value;
+     warmScanKrs(baseDir).catch(() => { });   // 只踢异步预热
+     return hit ? hit.value : [];             // 先给手里的
+   }
+   ```
+   同理进程枚举：`listDaemons()` 恒读缓存，过期只触发 `refreshDaemonList()`
+   （`execFile` 异步），模块加载即刷一次、之后 45s 一次。
+
+2. **「看不见」≠「不存在」**：枚举降级时存活判定取保守侧
+   ```js
+   const daemonRunning = () => daemonPids().length > 0 || enumDegraded();
+   // ensureDaemon 在 enumDegraded 时拒绝 spawn
+   ```
+   误判「没在跑」会重复拉起 daemon，两个进程抢同一交换目录（请求随机认领、
+   串包），比漏判严重得多。注意**不要给 `daemonPids()` 造哨兵 pid** ——
+   它的返回值会被 `stopDaemon()` 拿去 kill。
+
+3. **扫描不做 stat**：`readdir(withFileTypes)` 已给出名字，size/mtime 只有
+   个别接口要；需要时用 `statOne()` 对少量文件按需补。5682 次 stat 是冷启动
+   60s 的元凶，去掉后只 readdir。
+
+4. **首屏等待必须有上限**（`Promise.race`），超时降级
+   ```js
+   const scanned = await Promise.race([ensureKrsScan(), sleep(SOLS_SCAN_WAIT_MS, null)]);
+   if (!scanned) return listSolutionsFromStandardDirOnly();   // 零新增 IO
+   ```
+   降级路径**自己不能再做 IO**（第一版在降级里又 `_walkAsync`，等于没降级）。
+
+5. **降级结果不许进长 TTL 缓存**：否则「空/无归属」被钉住十分钟。
+   删除必须放在 `asyncTtlCache` 返回**之后**（它是在 producer 返回后才写缓存的）。
+
+6. **前端必须有独立重探器**（不依赖 `get()` 被调用）
+   ```js
+   function setMode(m) { ...; if (m === 'offline') startOfflineWatch(); }
+   // 每 REPROBE_INTERVAL_MS 探一次，探到即 setMode('live')；UI 侧 onModeChange 重渲
+   ```
+   探活超时也要放宽到 6s 并带退避重试（`[400, 1200]`）：1-2s 会把「后端在忙」
+   误判成「后端没了」。
+
+## 验证配方
+
+```bash
+# 双环境都跑（AGENTS.md 强制），且要覆盖「全新解压」这个最冷的状态
+node tools/verify_frontend_backend.js 3789
+```
+
+判据分两类，**不能混**：
+- **硬失败**：连不上 / 非 200 / 载荷 `ok !== true` → 前端真拿不到数据
+- **慢**：只记 WARN。前端对数据接口没有超时，慢只是转圈；**只有探活有超时**
+
+核心场景是脚本第二段「重活期间探活」：并发打最重的 `/api/v1/solutions`，
+同时按**前端真实逻辑**探活（6s × 重试）。W5.45 全新解压冷启动结果：
+
+```
+重活耗时 427ms；期间前端式探活 5 轮，最差单次 12ms，判 OFFLINE 的轮次 0/5
+11 项首屏接口全 PASS（health 1ms / kbases 138ms / solutions 1ms / names 1ms）
+```
+
+对照修复前：`/solutions` 149s、health 20s 无响应、冷启动首开必 OFFLINE。
+
+## 残留与风险
+
+- 扫描缓存 10 分钟，期间新增/删除的方案文件不会立刻出现在列表里；
+  写操作后应调用 `invalidateScanCache()`（目前已导出，尚未在 `ws.commit`
+  等路径全部接上）。
+- `/api/v1/solutions` 的归属列在冷启动首屏可能为空（走 5s 上限降级），
+  刷新一次即齐。`/api/v1/names` 冷启动首屏返回 stale 空表，同理。
+- `kbaseFiles` 仍是全树缓存 + 过滤，未改成局部扫描；库数量继续增长时应改。

@@ -3273,3 +3273,77 @@ print('[cold] base=%s ping ok=%s' % (BASE, ok))
 3. **换环境要换「一棵树的全部」**：二进制、cwd、数据目录、交换目录。
    只换其中几件，会得到一个「半开发半打包」的混合体，比完全不换更难发现。
 4. 这属于收尾清单第 8 条的失效场景，已同步补充该条判据。
+
+---
+
+## 案例（期七十 / 2026-11-20）：页面显示 OFFLINE，可后端明明活着
+
+### 症状
+
+`start-all.cmd` 起完，前端显示 `MODE: OFFLINE`（离线快照）。但
+`curl /api/v1/status` 返回 `kernelAlive: true, kernelReply: pong`。
+「后端是好的」这句话把人带偏——它活着，但**答不出话**。
+
+### 定位手法
+
+1. 先分清「没在跑」与「答不出」：`netstat` 看监听 + `curl /api/v1/health`。
+   ⚠️ 本机有 `HTTP_PROXY=http://localhost:7450`（AnyBridge）时，`curl localhost`
+   会被代理截走并返回 `response 404 (backend NotFound)` —— **必须 `--noproxy '*'`**，
+   否则把代理的 404 当成后端故障。
+2. **量探活的耗时分布**，不看单次成败：`tools/probe_eventloop_lag.js <port> 45`。
+   前端探活超时即判离线，所以「health 是否超过探活阈值」是唯一有意义的判据。
+3. **对重接口单独计时**：`curl -m 180 -w '%{time_total}'` →
+   `/api/v1/solutions` 实测 **149s**，期间 health 10s 无响应。
+4. **CPU profile 指认函数**：`node --cpu-prof -e "require(...).listSolutions()"` +
+   `tools/cpuprofile_top.js` / `cpuprofile_tree.js` → `stat` 70s、`open` 12s，
+   全在 `scanKrs` 的 `walk` 里。
+5. **区分「主线程被堵」与「IO 饱和」**：`tools/diag_scan_block.js` 同进程测
+   事件循环延迟，个位数 ms → 不是同步阻塞，是**完成回调洪水把 timer/IO 饿死**
+   （8s 的等待上限被拖到 60s，6s 的探活同样被拖掉）。
+
+### 根因（四条叠加）
+
+1. `listDaemons()` 用 `execFileSync('powershell', Get-Process)` **同步**枚举进程，
+   空闲 1.4-1.7s，`stop-all` 刚杀完进程时 **20s**。
+2. `kbaseFiles()` 每次 `scanKrs(KRS_DIR)` 全树扫，`unitObjects` 每库一次、
+   两个归属图各遍历全部库 → O(库数×文件数) 次全量 stat。
+3. 逐个 `readFileSync` `.txt`（`UiFrame_KRS` 一个库 2363 个对象文件），冷启动 46s。
+4. 前端 offline 后的重探挂在 `get()` 里，用户不操作就**永不重探** → 永久离线。
+
+### 修复（可复用规则）
+
+- **同步路径绝不重扫/重新枚举**，只读缓存 + 踢异步预热。
+- **TTL 必须远大于单次构建耗时**：第一版 TTL 30s 而单次扫描 80s，缓存
+  「刚填好就过期」，每个调用方各重扫一次，反而更糟（60s 内 11 次尖峰）。
+  变化靠显式 `invalidate()` 收敛，不靠 TTL。
+- **扫描不做 stat**：`readdir(withFileTypes)` 已给名字，size/mtime 按需补。
+- **首屏等待必须有上限**（`Promise.race`），超时走**零新增 IO** 的降级路径
+  （第一版在降级里又扫了一遍，等于没降级）；降级结果不进长 TTL 缓存，
+  且删除要在 `asyncTtlCache` 返回之后（它在 producer 返回后才写缓存）。
+- **「看不见」≠「不存在」**：枚举降级时存活判定取保守侧（宁可漏判也不重复
+  拉起 daemon 抢同一交换目录）；别给 pid 列表造哨兵（会被 `stopDaemon` 杀掉）。
+- **前端必须有独立重探器**（不依赖 `get()` 被调用），探活超时放宽到 6s 并带
+  退避重试——1-2s 会把「后端在忙」误判成「后端没了」。
+
+### 验证
+
+`tools/verify_frontend_backend.js <port>`，判据分两类：**硬失败**（连不上/
+非 200/载荷 `ok!==true`）与**慢**（只 WARN——数据接口前端没有超时，只有探活有）。
+核心段是「重活期间按前端真实逻辑探活」。
+
+W5.45 全新解压冷启动结果：
+
+```
+重活耗时 427ms；前端式探活 5 轮，最差单次 12ms，OFFLINE 轮次 0/5
+11 项首屏接口全 PASS（health 1ms / kbases 138ms / solutions 1ms / names 1ms）
+```
+
+修复前同一场景：`/solutions` 149s、health 20s 无响应、冷启动首开必 OFFLINE。
+
+### 教训
+
+1. **「服务活着」不等于「服务能答」**。判定要用**用户实际走的那条路径**
+   （探活的超时阈值），不是 `curl -v` 看到 200 就完事。
+2. **性能退化的方向会被缓存掩盖**，也会被「加缓存」放大。先量分布，再改。
+3. **降级路径本身不能是重活**，否则等于没降级——这条在两次尝试里都踩到。
+4. 详细版（含代码模板）见 `plugin-development` 的「期七十」。
