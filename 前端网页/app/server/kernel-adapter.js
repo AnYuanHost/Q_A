@@ -207,11 +207,12 @@ function snapRow(b, stale) {
 const sandboxClients = new Map();   // sandboxId -> service-exchange 客户端
 const CACHE_TTL_MS = Number(process.env.QA_CACHE_TTL_MS || 3000);
 const CACHE_OFF = process.env.QA_NO_CACHE === '1';
-function ttlCache(key, producer) {
+function ttlCache(key, producer, ttlMs) {
   if (CACHE_OFF) return producer();
   const now = Date.now();
+  const ttl = ttlMs || CACHE_TTL_MS;
   const hit = _cache.get(key);
-  if (hit && now - hit.at < CACHE_TTL_MS) return hit.value;
+  if (hit && now - hit.at < ttl) return hit.value;
   const value = producer();
   _cache.set(key, { at: now, value });
   return value;
@@ -228,11 +229,12 @@ function ttlCache(key, producer) {
 const _asyncCache = new Map();
 const _asyncInflight = new Map();
 const GRAPHS_TTL_MS = Number(process.env.QA_GRAPHS_TTL_MS || 10 * 60 * 1000);
-async function asyncTtlCache(key, producer) {
+async function asyncTtlCache(key, producer, ttlMs) {
   if (CACHE_OFF) return producer();
   const now = Date.now();
+  const ttl = ttlMs || GRAPHS_TTL_MS;
   const hit = _asyncCache.get(key);
-  if (hit && now - hit.at < GRAPHS_TTL_MS) return hit.value;
+  if (hit && now - hit.at < ttl) return hit.value;
   const fly = _asyncInflight.get(key);
   if (fly) return fly;
   const p = (async () => {
@@ -272,7 +274,24 @@ async function kernelCall(pathname, init) {
 }
 
 /** ---- mock 模式工具：扫描真实 KRS 目录 ---- */
+/* 目录树扫描缓存：★ 这是后端假死的根源，不是优化项。
+ *
+ * scanKrs 每次调用都完整递归 + 逐文件 statSync。kbaseFiles() 为了取「某个库
+ * 目录直属的文件」，每次都调 scanKrs(KRS_DIR) 全量扫一遍；而 unitObjects()
+ * 对每个知识库各调一次 kbaseFiles，archiveOwnerMap / solutionOwnerMap 又各
+ * 遍历全部知识库——于是 O(库数 × 文件数) 次全量 stat。
+ *
+ * 实测 /api/v1/solutions 单次 114s（CPU profile：stat 占 ~70s、open ~12s，
+ * 全在 walk 里），期间 Node 事件循环被占死，连 /api/v1/health 都答不出——
+ * 前端探活超时即判 OFFLINE，表现就是「前端无法访问后端」。
+ *
+ * 文件树不需要秒级新鲜度：缓存 30s，把 12×N 次扫描压回 1 次。 */
+const _scanCache = new Map();
+const SCAN_TTL_MS = Number(process.env.QA_SCAN_TTL_MS || 30000);
 function scanKrs(baseDir) {
+  const now = Date.now();
+  const hit = _scanCache.get(baseDir);
+  if (hit && now - hit.at < SCAN_TTL_MS) return hit.value;
   const out = [];
   const walk = (dir, depth) => {
     if (depth > 8) return;
@@ -294,8 +313,12 @@ function scanKrs(baseDir) {
     }
   };
   walk(baseDir, 0);
+  _scanCache.set(baseDir, { at: now, value: out });
   return out;
 }
+
+/** 目录树缓存失效（写入类操作后主动调用，避免读到旧树）。 */
+function invalidateScanCache() { _scanCache.clear(); }
 
 function listTxtUnits() {
   return ttlCache('units', () => {
@@ -495,30 +518,57 @@ function parseUnitDetail(buf, nameOf) {
  *    <SI>.txt   —— 单对象元素流 [u32对数][{质性,质料}×n]
  *    merged.txt —— 平铺元素流，对象块 = [对象SI 元素][u32对数][{质性,质料}×n]
  *  此前只按单对象解析，merged 库中的档案/描述单元完全扫不到。 */
-function unitObjects(dirRel) {
+async function unitObjects(dirRel) {
+  // 同一库的对象要被 solutionOwnerMap 和 archiveOwnerMap 各遍历一遍，
+  // 每次都要读盘 + 解析全部 .txt（merged.txt 尤其大）。不缓存就是双倍。
+  // TTL 取 SCAN_TTL_MS：两次建图之间可能隔着十几秒，3s 的默认值命中不了。
+  return asyncTtlCache('unitObjects:' + dirRel, () => _unitObjectsUncachedAsync(dirRel), SCAN_TTL_MS);
+}
+
+/** 单文件 → 对象数组（同步解析部分，供异步读取复用） */
+function parseObjectFile(name, buf) {
   const out = [];
-  for (const f of kbaseFiles(dirRel).filter((x) => x.name.endsWith('.txt'))) {
-    let buf;
-    try { buf = fs.readFileSync(path.join(KRS_DIR, f.rel)); } catch { continue; }
-    if (f.name === 'merged.txt') {
-      const elems = splitElems(buf);
-      let i = 0;
-      while (i + 1 < elems.length) {
-        const siElem = elems[i], cntElem = elems[i + 1];
-        if (cntElem.length !== 4 || siElem.length < 1 || siElem.length > 4) { i++; continue; }
-        const n = cntElem.readUInt32LE(0);
-        if (!n || n > 100000 || i + 2 + n * 2 > elems.length) { i++; continue; }
-        const pairs = [];
-        for (let k = 0; k < n * 2; k += 2) pairs.push({ q: elems[i + 2 + k], m: elems[i + 3 + k] });
-        out.push({ si: decodeSIBytes(siElem), pairs });
-        i += 2 + n * 2;
-      }
-    } else {
-      const si = Number(path.basename(f.name, '.txt'));
-      if (!Number.isFinite(si)) continue;
-      out.push({ si, pairs: parseUnitPairs(buf) });
+  if (name === 'merged.txt') {
+    const elems = splitElems(buf);
+    let i = 0;
+    while (i + 1 < elems.length) {
+      const siElem = elems[i], cntElem = elems[i + 1];
+      if (cntElem.length !== 4 || siElem.length < 1 || siElem.length > 4) { i++; continue; }
+      const n = cntElem.readUInt32LE(0);
+      if (!n || n > 100000 || i + 2 + n * 2 > elems.length) { i++; continue; }
+      const pairs = [];
+      for (let k = 0; k < n * 2; k += 2) pairs.push({ q: elems[i + 2 + k], m: elems[i + 3 + k] });
+      out.push({ si: decodeSIBytes(siElem), pairs });
+      i += 2 + n * 2;
     }
+  } else {
+    const si = Number(path.basename(name, '.txt'));
+    if (Number.isFinite(si)) out.push({ si, pairs: parseUnitPairs(buf) });
   }
+  return out;
+}
+
+/** 异步版：读盘走 fs.promises + 限流并发。
+ *  这是「后端假死」的最后一环——同步 readFileSync 每个 .txt 都要 open/stat，
+ *  杀毒实时扫描下单个 open 实测 2.5ms，一个库几百个对象就是秒级，而
+ *  listSolutions 要遍历全部知识库两遍。改成异步后事件循环始终可答 health，
+ *  前端探活不再因为「后端在忙」而判离线。 */
+const OBJ_READ_CONCURRENCY = Number(process.env.QA_OBJ_READ_CONCURRENCY || 16);
+async function _unitObjectsUncachedAsync(dirRel) {
+  const files = kbaseFiles(dirRel).filter((x) => x.name.endsWith('.txt'));
+  const out = [];
+  const fsp = fs.promises;
+  let idx = 0;
+  const worker = async () => {
+    while (idx < files.length) {
+      const f = files[idx++];
+      let buf;
+      try { buf = await fsp.readFile(path.join(KRS_DIR, f.rel)); } catch { continue; }
+      const objs = parseObjectFile(f.name, buf);
+      for (const o of objs) out.push(o);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(OBJ_READ_CONCURRENCY, files.length || 1) }, worker));
   return out;
 }
 
@@ -526,10 +576,10 @@ function unitObjects(dirRel) {
  *  归属由知识库单元自行声明：描述单元（"…脚本文件/参数表文件"）中
  *  质性低字 0xC（解决方案替换后参数信息，各空间同槽）的质料 = 方案文件路径。 */
 function solutionOwnerMap() {
-  return ttlCache('solOwners', () => {
+  return asyncTtlCache('solOwners', async () => {
     const map = new Map(); // stem小写 -> {baseId, baseName, si, via}
     for (const b of buildKnowledgeBases().filter((x) => x.kind === 'units')) {
-      for (const o of unitObjects(b.dirRel)) {
+      for (const o of await unitObjects(b.dirRel)) {
         for (const p of o.pairs) {
           const qsi = decodeSIBytes(p.q);
           if (qsi === null || (qsi & 0xffff) !== 0x0c) continue;
@@ -551,10 +601,10 @@ function solutionOwnerMap() {
  *  其 ShowStream（低字=4）质料为方案名 → 同名 stem 的方案归属该库。
  *  键为 stem 小写：同名 .lan/.pi 共享一条归属，两文件不会分裂到不同库。 */
 function archiveOwnerMap() {
-  return ttlCache('solArchives', () => {
+  return asyncTtlCache('solArchives', async () => {
     const map = new Map(); // stem小写 -> {baseId, baseName, si, via}
     for (const b of buildKnowledgeBases().filter((x) => x.kind === 'units')) {
-      for (const o of unitObjects(b.dirRel)) {
+      for (const o of await unitObjects(b.dirRel)) {
         let isArchive = false, name = null;
         for (const p of o.pairs) {
           const qsi = decodeSIBytes(p.q);
@@ -859,9 +909,9 @@ const adapter = {
 
   async listSolutions() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/solutions');
-    return ttlCache('solutions', () => {
-      const archives = archiveOwnerMap();
-      const owners = solutionOwnerMap();
+    return asyncTtlCache('solutions', async () => {
+      // 两个归属图互相独立，并行建；unitObjects 有缓存，实际只解析一遍。
+      const [archives, owners] = await Promise.all([archiveOwnerMap(), solutionOwnerMap()]);
       const out = [];
       // 扫描范围 = 标准归档目录（历史行为，整目录收）＋ 各库自己的目录
       // （其中只收**已归档/已登记**的方案）。
@@ -909,7 +959,20 @@ const adapter = {
         }
       }
       const emitted = new Set();
-      for (const { f, inStd, abs, dirTag } of candidates) {
+      const fsp = fs.promises;
+      // 源码读盘同样走异步：每份 .lan 都要 open，同步读会把事件循环按在盘上
+      const picked = [];
+      for (const c of candidates) {
+        const stemKey = c.f.name.replace(/\.(lan|pi)$/i, '').toLowerCase();
+        const base = archives.get(stemKey) || owners.get(stemKey) || null;
+        // 非标准目录：只收已归档/已登记的方案（野生脚本不算方案）
+        if (!c.inStd && !base) continue;
+        const dedupKey = c.f.name.toLowerCase();
+        if (emitted.has(dedupKey)) continue;
+        emitted.add(dedupKey);
+        picked.push(Object.assign({ base }, c));
+      }
+      for (const { f, abs, dirTag, base } of picked) {
         const item = {
           file: f.name,
           dir: dirTag,
@@ -918,21 +981,16 @@ const adapter = {
         };
         if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
         if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
-        try { item.source = fs.readFileSync(abs, 'utf8'); } catch { /* 无源码按二进制展示 */ }
+        try { item.source = await fsp.readFile(abs, 'utf8'); } catch { /* 无源码按二进制展示 */ }
         // 归属：库字典中加载的档案对象（ISID 收录的 Solution Archive）优先；
         // 次为描述单元登记（+0xC 脚本源地址对象）。未载入任何库字典的方案
         // （如孤儿脚本）base=null → 归入"未登记归属"，不再按 .pi 空间猜测。
         // 按 stem（去扩展名小写）查找：同名 .lan/.pi 共享同一归属。
-        const stemKey = f.name.replace(/\.(lan|pi)$/i, '').toLowerCase();
-        item.base = archives.get(stemKey) || owners.get(stemKey) || null;
-        // 非标准目录：只收已归档/已登记的方案（野生脚本不算方案）
-        if (!inStd && !item.base) continue;
-        const dedupKey = f.name.toLowerCase();
-        if (emitted.has(dedupKey)) continue;
-        emitted.add(dedupKey);
+        item.base = base;
         out.push(item);
       }
-      return out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));
+      out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));
+      return out;
     });
   },
 
@@ -1263,6 +1321,23 @@ const adapter = {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/kbases');
     // ① 真实内核服务：kbase.list op 返回内核已装载知识库登记项
     //    {id:登记SI, name:ShowStream, kind, mounted, context:语境SI, depends:[SI]}
+    //
+    // 只取清单就用 kbase.list（毫秒级），**不要**为了几行元数据先等全量快照：
+    // kbSnapshot 要逐库拉 kbase.objects（daemon 串行，12 库累积实测 63s），
+    // 首屏为此转一分钟。清单本身不含 entries，用登记行足够；快照在后台预热，
+    // 详情接口（/kbases/:id）自然会用到它。
+    try {
+      const svc = require('./service-exchange');
+      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+      const payload = lr && lr.ok ? lr.payload : null;
+      if (Array.isArray(payload) && payload.length) {
+        const rows = payload.map((b) => snapRow(b, false));
+        KB_LIVE.list = rows; KB_LIVE.listAt = Date.now();
+        // 预热：不 await，失败静默（详情接口有自己的陈旧兜底）
+        kbSnapshot().catch(() => { });
+        return rows;
+      }
+    } catch { /* 落到快照/陈旧/静态兜底 */ }
     try {
       const s = await kbSnapshot();
       const rows = s.bases.map(({ row }) => snapRow(row, false));
