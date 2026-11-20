@@ -382,6 +382,28 @@ const SOLS_SCAN_WAIT_MS = Number(process.env.QA_SOLS_SCAN_WAIT_MS || 8000);
  *  把事件循环淹没（那会连带把前端探活的 6s 超时拖爆）。 */
 const OWNER_WARM_DELAY_MS = Number(process.env.QA_OWNER_WARM_DELAY_MS || 8000);
 let _ownerWarmTimer = null;
+/* 方案源码内存缓存：冷启动时读 300 份 .lan/.pi 同样是 IO 洪水（每次 open
+ * 都要过杀毒），会连带把探活拖爆。列表先给 file/size/modified，源码由后台
+ * 预热填进来；详情面板拿到的 source 为 null 时刷新一次即可。 */
+const _srcCache = new Map();
+let _srcWarmTimer = null;
+function warmSourcesAtomically(entries) {
+  if (_srcWarmTimer || !entries || !entries.length) return;
+  _srcWarmTimer = setTimeout(async () => {
+    _srcWarmTimer = null;
+    const fsp = fs.promises;
+    let i = 0;
+    const worker = async () => {
+      while (i < entries.length) {
+        const { abs } = entries[i++];
+        if (_srcCache.has(abs)) continue;
+        try { _srcCache.set(abs, await fsp.readFile(abs, 'utf8')); } catch { /* 读不到就不缓存 */ }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, entries.length) }, worker)).catch(() => { });
+  }, OWNER_WARM_DELAY_MS);
+  if (_srcWarmTimer.unref) _srcWarmTimer.unref();
+}
 function ownerMapsWarm() {
   if (_ownerWarmTimer) return;
   _ownerWarmTimer = setTimeout(() => {
@@ -1091,7 +1113,6 @@ const adapter = {
         }
       }
       const emitted = new Set();
-      const fsp = fs.promises;
       // 源码读盘同样走异步：每份 .lan 都要 open，同步读会把事件循环按在盘上
       const picked = [];
       for (const c of candidates) {
@@ -1106,6 +1127,8 @@ const adapter = {
       }
       // 源码读盘并发（原来逐个 await，冷启动 306 份 × 20ms 串成 6s）
       let pickIdx = 0;
+      // 源码预热：与归属图同一批后台任务，错开首屏
+      warmSourcesAtomically(picked);
       const readWorker = async () => {
         while (pickIdx < picked.length) {
           const { f, abs, dirTag, base } = picked[pickIdx++];
@@ -1118,7 +1141,9 @@ const adapter = {
           };
           if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
           if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
-          try { item.source = await fsp.readFile(abs, 'utf8'); } catch { /* 无源码按二进制展示 */ }
+          // 源码只从后台预热的缓存里取：缓存没有就给 null（详情面板刷新即见），
+          // 绝不在这里现场 readFile —— 冷启动 300 份 open 是一次 IO 洪水。
+          item.source = _srcCache.get(abs) ?? null;
           item.base = base;
           out.push(item);
         }
