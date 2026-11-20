@@ -298,6 +298,24 @@ const SCAN_TTL_MS = Number(process.env.QA_SCAN_TTL_MS || 10 * 60 * 1000);
 function scanKrs(baseDir) {
   const hit = _scanCache.get(baseDir);
   if (hit && Date.now() - hit.at < SCAN_TTL_MS) return hit.value;
+  /* 子目录不要单独预热：KRS_DIR 的全树缓存里本来就有这些文件，直接筛子集。
+   * 否则 listSolutions 会对「标准归档目录 + 每个库目录 + examples」各踢一次
+   * 扫描（几十次并发 _walkAsync），冷启动时自己又造出一轮 IO 洪水——实测
+   * 干掉了别的瓶颈后仍要 46s，来源就是这里。 */
+  if (baseDir !== KRS_DIR && baseDir.startsWith(KRS_DIR + path.sep)) {
+    const all = _scanCache.get(KRS_DIR);
+    if (all && Date.now() - all.at < SCAN_TTL_MS) {
+      const relBase = path.relative(KRS_DIR, baseDir).replace(/\\/g, '/');
+      const prefix = relBase ? relBase + '/' : '';
+      const sub = all.value
+        .filter((f) => f.rel.startsWith(prefix))
+        .map((f) => ({ rel: f.rel.slice(prefix.length), name: f.name, size: f.size, mtime: f.mtime }));
+      _scanCache.set(baseDir, { at: Date.now(), value: sub });
+      return sub;
+    }
+    warmScanKrs(KRS_DIR).catch(() => { });
+    return hit ? hit.value : [];
+  }
   warmScanKrs(baseDir).catch(() => { });
   return hit ? hit.value : [];
 }
