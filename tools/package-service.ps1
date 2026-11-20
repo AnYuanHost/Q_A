@@ -18,7 +18,11 @@ New-Item -ItemType Directory -Force -Path $Pkg | Out-Null
 function Copy-Tree($Src, $Dst) {
     $s = Join-Path $Root $Src; $d = Join-Path $Pkg $Dst
     New-Item -ItemType Directory -Force -Path $d | Out-Null
-    Copy-Item "$s\*" $d -Recurse -Force
+    # 不要用 Copy-Item "$s\*"：目录里上千个文件时 PowerShell 会把通配展开成
+    # 超长参数列表，抛 IOException（Device not ready）——实测 ImGuiCore_KRS
+    # （1090 个文件）必失败，而 robocopy 一次就好。
+    robocopy $s $d /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE): $Src" }
     Write-Host "  + $Src -> $Dst"
 }
 Write-Host "== Kernel binaries =="
