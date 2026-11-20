@@ -1217,3 +1217,151 @@ all_done = lambda ch: (bool(ch) and len(ch) == len(PAGES)
 
 顺带把 `ok_all / ok_pages / ok_diff` 三个分量单独打印 —— 下次 FAIL 时能
 一眼看出是哪一项不满足，而不是只知道「FAIL」。
+
+---
+
+## 期五十五：把「投递型」方案改写成「子图替换型」——判据、流程与六个坑（2026-11-20）
+
+### 症状：脚本里看不见「谁是谁的子图」
+
+用 `CalcPostKeyedTask` + `.pi` 键绑定表达父子关系（期四十六的错误做法），
+现象是「三处都对，但哪一处都不可信」：
+
+1. **脚本不可见**：父方案图2 里只有 `CalcPostKeyedTask ( Engine ResultFormKeyS )`，
+   子方案名藏进 `<stem>.pi` 的 `ResultFormKeyS String CalcResultForm`；
+2. **前端靠猜**：`kernel-adapter.js` 要解 `.pi` 的 String 字面量才知道连谁，
+   解不出就静默丢边；
+3. **部署易错**：运行时靠路由注册（`ws.route.register` / `sandbox.task.register`）
+   把键映射到 SLM，少注册一个就整条链静默不工作，没有任何报错。
+
+改写成「图2 里直接写子方案图1 的逐字复制」后，关系是**编译期静态可见**的，
+前端只解析 `.lan` 即可，也不再依赖键注册（占位携带的 `MapInformation` 就是方案名）。
+
+### 判据：五类投递，只有一类能改成占位
+
+全量盘点（本仓 149 份 `.lan`、**59 个投递节点**）的实测分布：
+
+| 类 | 数量 | 特征 | 能否改占位 |
+|---|---|---|---|
+| A 静态键 → 已知方案 | 9 | `.pi` 里 `Key String <某个 stem>`，图2 里一条无条件 poster | **能**（本次全部改掉） |
+| B 自指/互指帧循环 | 17 | `NextKeyB -> UiFrameB`、`SelfKey -> 自己` | **不能**：替换是静态子图，循环会无限展开 |
+| C 条件分派 | 4 | `CalcPostKeyedIf ( Engine BNotZero BodyKeyS )` | **不能**：占位没有条件语义 |
+| D 动态键 | 11 | 键参数是 `SuperIndex`/运行时槽（`OpInS`） | **不能**：只能靠捕获-构建-替换 |
+| E 任务字典键 | 4 | `assist.task` / `RouteKey` / `TaskKey` | **不是方案关系**（见下） |
+
+改写判据一句话：**静态字面量键 ∧ 无前驱条件 ∧ 非自指 ∧ 目标是方案名**。
+
+本次改掉的 9 处：
+
+```
+CalcInt{Add,Sub,Mul,DivBody,ModBody}  -> CalcResultForm
+CalcIntEmpty                          -> CalcResultError
+CalculatorStart -> CalcIntInit / CalcIntInitB / CalcCompute
+```
+
+### 流程（脚本化，别手改 4 行块）
+
+```python
+# 1) 解析：按 4 行一组取图2 节点；**必须跳过块内空行**（节点之间有空行，
+#    不跳会让 4 行对齐错位，整份 .lan 一个投递节点都扫不到）
+# 2) 取子方案图1 首节点 (label, dom, rng)，状态按位置定：
+#      图2 首节点 -> Pending（期四十八）；有前置 -> Untractable
+# 3) 原地替换那 4 行，其余字节不动；写回用**原文件的换行符**
+```
+
+### 六个坑（都实测踩过）
+
+**① 父 `.pi` 不用补子方案的参数/输出槽名。**
+占位 `CalcResultForm ( Engine ) ResultDone` 里的 `ResultDone` 父 `.pi` 根本没有，
+`ws.sol.compile` 照样 `ok=True, firstNodes=1, secondNodes=3`，端到端也能跑通——
+参数绑定来自**子方案自己的 `.pi`**，父方案这三段只是「匹配签名」。
+（实测对照：补了 `.pi` 与不补，编译与运行结果一致。）
+
+**② `.lan` 换行不统一。** 仓库里 CRLF 与 LF 混着（`CalcIntAdd.lan` 是 CRLF，
+`CalcResultForm.lan` 是 LF）。改写脚本若统一成一种，整文件 diff 就废了。
+按 `'\r\n' if '\r\n' in raw else '\n'` 分块、按同一种 join 回写。
+
+**③ 占位可以放在图2 中间。** 常见顾虑是「占位后面还有 `BootstrapSemRelease`
+会不会断链」——实测 `TwoIntAdd → 占位(CalcResultForm) → SemRelease` 正常，
+3+4 在**第 81 步**出结果表单（原来靠投递是 87 步）。
+
+**④ 首节点占位写 `Pending`。** `CalcIntEmpty` 图2 只有
+`CalcResultError` 占位 + `SemRelease`，占位是首节点 → `Pending`（期四十八）。
+写 `Untractable` 会永久卡在等前驱。
+
+**⑤ 沙盒验证必须每轮重启 daemon，并**轮询 ping 通**再 `inspire.start`。**
+不重启时 `inspire.start` 会返回 `ok=False`（上一轮引擎还占着），
+接着 `task.register` 全 FAIL、`post` 落空、`step` 空转到步数上限。
+三次「验证失败」里有两次是这条，不是方案的问题。
+重启后等 ping（最多 40 次 × 1s）再继续，能稳定复现。
+
+**⑥ 判定答案要按名字取，不要按位置深挖。**
+结果表单形如 `['CalcResult', ['result', ['Answer', '15']]]`，
+按位置写 `v[1][1][1][1][1][1][1]` 有时会取到 UInt 壳
+（实测拿到 `1919250511` = `0x7265704f` = 字符串 `"Oper"` 的前 4 字节），
+看起来像「算错了」，其实是解包错位。用递归找 `['Answer', x]`。
+
+### 对照实验：先分清「改造引入」还是「本来就坏」
+
+`6*7` 与 `5/0` 改造后失败。先把**原版**从 git 导出到临时目录、归档、再跑：
+
+```bash
+git show HEAD:KRS/Data/KRS_Solution/CalcIntMul.lan > $TEMP/qa_base/CalcIntMul.lan
+git show HEAD:KRS/Data/KRS_Solution/CalcIntMul.pi  > $TEMP/qa_base/CalcIntMul.pi
+# 用同一套沙盒驱动跑 6*7 / 5/0 —— 原版同样 NO_RESULT / IDLE_FINISHED
+```
+
+结论：**原版 poster 写法也不通**，属既有问题（`TwoIntMul` 原语已注册、
+`CalcIntEmpty` 的 ErrText 链未打通），与本次改造无关。
+没有这个对照，很容易把既有缺陷算到改造头上，或者反过来把改造的回归当成既有问题。
+
+### 归档与清理（同名重归档会留脏记录）
+
+- 反复归档把数据对象游标推过段末 → `archive_si_unavailable`（见期五十四·补）；
+- **同名方案重归档**会在 `merged.txt` 里留下旧记录，而旧散文件已被替换掉
+  （实测 `KRS/Calc_KRS/917545.txt` 不存在，但 merged 里有 `si=917545`，
+  且它的数据对象区间已被后来者复用）。清理：
+
+```bash
+python tools/krs_merged_edit.py drop KRS/Calc_KRS 917545   # 534 -> 533
+python tools/svc.py ws.sol.list '{"context":48}'           # 15 条 -> 14 条，hasLan/hasPi 全 1
+```
+
+### 验证配方
+
+```bash
+# 开发侧：沙盒 daemon（每轮由脚本重启）
+python $TEMP/qa_calc_final.py "3+4" "7+8" "12-5" "12/3" "7%4"
+#   3+4=7(75步) 7+8=15(82) 12-5=7(82) 12/3=4(85) 7%4=3(88)  全 PASS
+
+# 包内：复制包内 KRS 到 data/sandbox/dbg 后（前端 warm 会自动起 daemon）
+QA_SB=<pkg>/webapp/app/data/sandbox/dbg QA_NO_RESTART=1 python $TEMP/qa_calc_final.py "3+4"
+#   3+4=7(130步) PASS
+
+# 前端边关系（两端一致）
+curl -s --noproxy '*' http://127.0.0.1:<port>/api/v1/solutions/graphs
+#   edges 48 = placeholder 32 + post 12 + task 4；Calc 家族 9 条全 placeholder 且 ok=True
+```
+
+### 前端边判定同步（两处）
+
+1. 占位边自动出现（`label ∈ stems` 且签名三段一致 → `kind='placeholder'`），
+   投递边自动减少——**不需要改前端规则**；
+2. 「目标不是方案名」的投递要单独分类，否则一直被当成「目标缺失」红告警：
+
+```js
+const isTaskKey = /[.]/.test(pr.key) || /Key$/.test(pr.key);   // assist.task / RouteKey
+addEdge(p.stem, pr.key, isTaskKey ? 'task' : 'post', {...});
+```
+
+配套：`stub` 画灰色短杆 +「→ 任务键」，不计 `badCount`，也不计入
+「结构不符」统计。改前 4 条假红边，改后 0 条。
+
+### 残留
+
+- `CalcCompute`（运算符分派）、`CalcIntDiv/Mod`（除零条件）仍是投递——
+  这两类语义无法用占位表达，属于「自举构建」该管的地方，不要硬改；
+- 17 个自指/帧循环（`UiFrameA↔B`、`UiLoopGate↔2`…）仍是投递，
+  前端把它们画成 `post` 虚线对，语义上不是父子关系；
+- `6*7`（`TwoIntMul`）与 `5/0`（`CalcIntEmpty`→`CalcResultError`）
+  端到端仍不出结果表单，原版同样，属既有问题，未在本轮修复。
