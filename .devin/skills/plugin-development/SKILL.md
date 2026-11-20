@@ -4213,3 +4213,116 @@ if (baseDir !== KRS_DIR && baseDir.startsWith(KRS_DIR + path.sep)) {
 5. 把「首屏要算的」挪到后台预热，且**没就绪就不发起**（race 兜不住）
 6. 检查缓存键粒度，避免细粒度键各自预热
 7. 最后才考虑降级（会牺牲功能）
+
+## 期七十一：全部方案视图——连接关系与布局的四个「代码看着对、结果全错」
+
+入口：解决方案页右上一个「视图」按钮 → `#sol-ov` 覆盖层 → `GET /api/v1/solutions/graphs`
+→ `solution-overview.js:buildScene()` 分层 → canvas 世界坐标绘制。
+
+### 症状
+
+- 打开视图经常是 **153 个空框、0 条边**；刷新几次偶尔正常。
+- 正常时也能看出：子方案被排到父方案下方很远（中间隔两三行），
+  连线在半路"断掉"（其实是被中间那行的方案框盖住了）。
+- 控制台无报错，接口 HTTP 200。
+
+### 定位手法（顺序别跳）
+
+1. **先看接口原始 JSON，不要先看图**。`curl -s /api/v1/solutions/graphs | node -e ...`
+   打印 `items.length / edges.length / items.filter(i=>!i.g).length`。
+   `g:null` 说明是**没数据**，`g` 齐而边为 0 才是**算错**——两者修法完全不同。
+2. **把布局当纯函数测**。`solution-overview.js` 只依赖 `window`，Node 里可直接跑：
+
+   ```js
+   global.window = {};
+   eval(fs.readFileSync('web/js/solution-overview.js', 'utf8'));
+   const sc = window.SolutionOverview._buildScene(data);
+   ```
+
+   然后用它算指标（这比截图可靠得多，也能量化回归）：
+   - 每行成员数 / 行宽 / 最大 `boxH`
+   - 同层框重叠：`s[i].x - s[i-1].x < (w1+w2)/2`
+   - **垂直段穿框**：对每条 `kind==='down'` 的段，取其 `x1`，看它是否落在
+     中间各行的任一框的 `[x-w/2, x+w/2]` 内
+   - **层级违规**：`byStem.get(e.from).row > byStem.get(e.to).row`
+   - **交叉数**：同一 gap 内两条段 `(x1a-x1b)*(x2a-x2b) < 0`
+3. **父子对照表**：打印每个方案的 `[行号, 全部父方案及其行号]`。
+   只要出现「5 个父都在第 1 行、子在第 4 行」，就是分层错了，不用再猜。
+4. 需要看图时，headless Chrome 截图对**深色画布**几乎不可判读
+   （PNG 有内容、缩略图看着全黑）；用像素统计（`getImageData` 数非背景像素）
+   或字符图代替"肉眼验收"。
+
+### 根因
+
+1. **源码拿不到 ⇒ 整张图没有关系**。关系是从 `.lan`（节点/占位）和 `.pi`
+   （投递键）里解析出来的，而 `listSolutions` 的 `source` 来自**后台预热缓存**
+   （启动 8s 后才开始读）；视图在这个窗口内打开就全是 `null`。
+   更糟：`asyncTtlCache('solutionGraphs')` 把它缓存 10 分钟，预热完成后也不自愈。
+   **只补 `.lan` 会丢掉全部 `rel='post'`（实测 25 条）**——`.pi` 才是投递键的来源。
+2. **孤儿带把层级和父子关系拆开了**。旧算法只给「图1 为空」的方案定层，
+   「图1 非空但没有父边」的一律丢进底部带再按**带内**的边分深度。
+   153 个方案里 92 个落在这条带里 → `CalcResultForm` 的 5 个父都在第 1 行，
+   它自己却在第 4 行。
+3. **长边穿框**。跨 3 行的边，垂直段直接穿过中间两行的方案框（实测 48 处），
+   而绘制顺序是「先边后框」⇒ 线段被框挡住，看上去是断的。
+4. **重心法排序是空转**。`tiers[t].sort(avg)` 里 `avg` 读 `byStem.get(p).x`，
+   但 `x` 要到第 ⑤ 步定位才赋值 ⇒ 全是 `undefined` ⇒ 全部返回 0 ⇒
+   排序退化成 `localeCompare`（字母序），父子根本不落在一起。
+5. **断头边被前端吞掉**。服务端刻意保留「投递键指向不存在的方案」
+   （`check.ok=false`，注释写明"不能静默丢弃"），前端 `if (!byStem.has(e.to)) continue`
+   把它扔了——用户看不到这条真实的声明错误。
+
+### 修复要点（可复用规则）
+
+- **图布局写成纯函数** `buildScene(data) → {items, cells, segs, ...}`，
+  坐标/通道只在里面算，渲染回调只负责画。否则任何布局问题都只能靠眼睛。
+- **分层按边做，不按语义条件做**：
+  1) Tarjan 求强连通分量（`UiFrameA↔UiFrameB` 这类互指对合成一个分量，
+     否则环上松弛不收敛）；
+  2) 分量层 = `max(父分量层)+1`，迭代到不动点（分量图是 DAG，必收敛）；
+  3) 这样**每条边要么同层（分量内互指）、要么正好下一层**。
+- **跨层边一律插哑节点**：在每一中间层放一个 16px 窄槽（`dummy:true`），
+  把长边拆成逐层短段。逐层段只会走"行间隙 + 窄槽"，**穿框数必然为 0**。
+- **层内排序用邻居序号，不用坐标**（重心法：down-sweep 取前驱序号均值，
+  up-sweep 取后继序号均值，各 3~4 轮）；每轮排序后立即重建 `idxOf`。
+- **孤岛单独成带**：完全没有边的方案不参与分层（否则 100 个独立方案
+  会摊成几十层/一条超宽行），放底部网格带 + 虚线分界 + 数量标注。
+- **缺失目标的边要画出来**：短红虚线 + ⚠ + 目标名，别 `continue`。
+- **残缺结果不要进长 TTL 缓存**：`degraded` 结果在 `asyncTtlCache` 返回后
+  `_asyncCache.delete(key)`（缓存是在 producer 返回后才写入的，删早了没用）。
+
+### 验证配方
+
+```bash
+# 1) 冷启动首个请求就有关系（改前 153/0，改后 153/48）
+curl -s --noproxy '*' -o /tmp/g.json -w '%{http_code} %{time_total}s\n' \
+  http://127.0.0.1:3789/api/v1/solutions/graphs
+node -e "const d=require('/tmp/g.json').data;console.log(d.degraded,d.items.length,d.edges.length,d.items.filter(i=>!i.g).length)"
+```
+
+```js
+// 2) 布局量化（Node 里跑，见"定位手法 2"）
+//    期望：overlaps=0  through=0  layerViolations=0  crossings=0
+```
+
+实测（W5.50，开发环境与包内 webapp 各一次，JS md5 相同）：
+
+```
+items 153 · edges 48（post 25 / placeholder 23）· stubs 4 · g=null 0
+scene 7311x4712 · coreH 2208 · rows 26/16/8/4 + 孤岛带 24/27/26/23
+overlaps 0 · 垂直段穿框 0 · 层级违规 0 · 交叉 0 · 未连接 100
+```
+
+改前同一条路径：`153 方案 / 0 边 / 153 个 g:null`，孤儿带 92 个，
+垂直段穿框 48 处。
+
+### 残留与风险
+
+- 单方案「问答流图」抽屉仍取 `listSolutions().source`：页面加载后 8~14s 内
+  打开还是空（已让预热完成时失效一次 `solutions` 缓存，刷新即好）。
+- `solutionGraphs` 缓存 10 分钟：改完某个 `.lan` 后视图不会立刻变，
+  需等 TTL 或重启后端（`QA_NO_CACHE=1` 可在开发时关掉）。
+- 依赖图最宽层 26 个框（≈6000px），初始 fit ≈0.21，低于 `LOD_DETAIL(0.42)`
+  ⇒ 一进来是缩略图，读文字要放大；这是密度问题，不是 bug。
+- 分层只看「有没有边」：语义上「图1 为空」的方案如果被谁投递了，
+  现在会跟着边落到下层（旧算法硬放顶层）。改动方向是"跟关系走"，已确认。
