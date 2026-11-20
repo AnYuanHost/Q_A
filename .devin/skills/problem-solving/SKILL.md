@@ -3347,3 +3347,95 @@ W5.45 全新解压冷启动结果：
 2. **性能退化的方向会被缓存掩盖**，也会被「加缓存」放大。先量分布，再改。
 3. **降级路径本身不能是重活**，否则等于没降级——这条在两次尝试里都踩到。
 4. 详细版（含代码模板）见 `plugin-development` 的「期七十」。
+
+## 案例（期七十二 / 2026-11-20）：调试图上「有个挂起的父任务，却没有任何任务指向他」
+
+### 症状
+
+前端「系统调试」流图里，一个**挂起（pending）的父任务节点**孤零零悬着，图上没有任何
+节点/边指向它；子任务（`CalcIntInit` / `CalcIntInitB` / `CalcCompute`）全部停在
+`untractable`，链永远不推进。
+
+### 定位手法（按顺序，每步都能否掉一半假设）
+
+1. **先看 qflow 的原始 JSON，不要先读渲染代码**。`sandbox.step` 返回
+   `{step, finished, solution, flow, qflow}`；`qflow` 才是流图数据源，形如
+   `{source, chains:[{key,state,nodes:[{id,label,state,addr,ante,inspire}],edges}],
+   nodes, edges, links, counts, catalog:[{key,state,parent}]}`。
+   **`chains` 是每条任务链单独成图**，跨链关系在 `links[]`（`{from,to,kind}`），
+   不是 `edges[]`。只数顶层 `nodes/edges` 会误判成「空图」。
+2. **判「没数据」还是「算错」**：`chains[].nodes` 有内容但 `edges=0` → 是关系没算/没记；
+   连 `nodes` 都空 → 是没构建。本例是后者：整条链只有 1 个 pending 节点。
+3. **量「pending 窗口」有多长**：连泵 N 步打印 `nodes/edges` 曲线。若 `n=1 e=0`
+   一直不变 → 占位从未被捕获；若几拍就长到 30+ 节点 → 只是正常等待窗口。
+4. **抓捕获链指纹**：`[SCN] routes n=…`、`[BCR] push a=N ordks=…`、
+   `[BK] it=i null-item`。`ordks=0` 或连续 null-item 就是「捕获到了但没交付给 BK」。
+5. **区分「捕获不到」与「构建不出」**：前者 `routes` 里没有匹配键；后者 `[BCR]`
+   有项但 `[BK]` 全是 null 项。
+
+### 根因（两条独立缺陷叠加）
+
+1. **空序 ≠ 空容器**。本框架里 0 长度 `Element` 物理上就是 null 元素
+   （`KeySpace == nullptr`），对 null 序 `PushElementOrderFunction` **静默无效**。
+   `DbgCatchScanCore` 的 `CatchOrder` 起始为空序 → 首次扫描捕获到的占位项全部丢失
+   → 下游 `BootstrapBuildKeyedSolution` 只看得到兜底的两个 null 项 → 一个子任务也不建
+   → 挂起父任务永远没人指向。
+   修法：扫描开始前先 `NewOrderedPairFunction(EmptyElement, CatchOrder)` 垫一对 null
+   子元素（BK/SRD 的项测试会跳过它们）。
+2. **`catalog[].parent` 写死成 `""`**。链与链之间的「谁投递了谁」只存在于 `links[]`，
+   一旦候选还没被构建（`idle`）或只存在 catalog 内，它就是**一个没有任何东西指向的
+   节点**——视觉上正是「有个挂起的父任务却没人指向他」。
+   修法：`ChainBuild` 增加 `ParentKey`，在既有的 Poster 归属（`Posts[].Poster` →
+   `OwnerOf` → 同键启发节点兜底）两条路径上回填，`catalog` 输出真实 parent；
+   前端把 catalog 候选按 parent 并回父任务带，从分支锚点（投递器节点，缺失时取带
+   末层末节点）引一条 `replace` 边。
+
+### 「分支控制」的正确判据（用户语义）
+
+- 分支控制针对**一个节点或一组固定节点**，有**多个匹配任务**；
+- 这些匹配方案的**父任务必须与抛出的父问题同构**。
+- 因此「候选父任务与抛出父问题同构」不是可选项，而是**分支成立的前提**：
+  只要同构成立，被抛出的父问题身上就必然存在一个能匹配的候选，
+  「挂起父任务无人指向」在语义上就是不可能的——出现即说明匹配/构建链坏了，
+  要往捕获扫描与构建交付上看，而不是去怀疑候选集合写错。
+
+### 验证配方
+
+```python
+# 投递 → 泵步 → 自动答表单 → 断链图
+python %TEMP%/qa_branch_e2e.py "3+4"        # 打印 catalog[].parent / links / chains
+python %TEMP%/qa_chain_pump.py 30           # 逐步打印节点状态，找停滞点
+python %TEMP%/qa_sbx_up.py                  # 启动期 AV 是既有偶发：反复拉起直到 ping 通
+```
+
+离线验前端布局（不依赖浏览器）：
+
+```bash
+node qa_sysdebug_check.js <qflow.json>      # 抽出 flowGraph 在 Node 里算，断言候选都有父可指
+```
+
+`qa_sysdebug_check.js` 的关键手法：把 `sys-debug.js` 里
+`function layersOf(` … `/* 节点/边总量` 这段源码切出来 `new Function` 求值，
+拿到纯函数 `flowGraph`；再把交换载荷里的 `[[键,值],…]` 递归还原成对象。
+
+实测（W5.54 包内，投 `CalculatorStart`，3+4=7）：
+
+```
+CalculatorStart posted parent=""
+CalcCompute     built  parent=CalculatorStart
+CalcIntInit/B   built  parent=CalculatorStart
+CalcIntAdd      posted parent=CalcCompute
+CalcResultForm  built  parent=CalcIntAdd
+chains 6 条 · nodes 107 · edges 85 · 候选无父可指 0
+```
+
+### 教训
+
+1. **「图上没人指向他」先怀疑数据里根本没这条关系**，再怀疑绘制。
+   `parent` 这种字段写死成 `""` 时，前端永远画不出父子边，而代码看着「完全正常」。
+2. **空容器在这个框架里可能退化成 null 元素**：`Push` 静默丢、`Get` 抛异常。
+   凡是要 `Push` 的序，先确认它有有效键空间。
+3 **`chains` 与 `links` 是两个口径**（链内边 vs 跨链派生边），统计/断言必须分开；
+   只对 `edges` 做断言会漏掉全部父子关系。
+4. **沙盒 `.lan/.pi` 与仓库会漂移**：调试图一片空时，先比文件大小/时间戳，
+   把仓库方案同步进 `前端网页/app/data/sandbox/dbg/KRS/Data/KRS_Solution/` 再断言。
