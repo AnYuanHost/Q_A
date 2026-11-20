@@ -4172,3 +4172,44 @@ if (_asyncCache.has('solArchives') && _asyncCache.has('solOwners')) {
 最终：全新解压冷启动 `/solutions` **66ms**、重活期间探活最差 **11ms**、
 11 项首屏接口全 PASS；后台预热 45s 后归属图补齐（306 条里 254 条带 base），
 刷新即见。
+
+## 期七十·再续：缓存键粒度太细 = 自己造 IO 洪水
+
+干掉了进程枚举、全树 stat、归属图、源码读取之后，冷启动仍要 **46s**。
+查到最后一处：`listSolutions` 对「标准归档目录 + 每个库目录 + 各自 examples」
+分别调 `scanKrs(dir)`，而每个子目录都是**独立的缓存键** → 各自踢一次
+`_walkAsync`，几十个并发扫描同时开跑。
+
+**规则**：子目录的条目本来就在全树缓存里，按前缀筛子集即可（顺带落一份
+子集缓存），零额外 IO。
+
+```js
+if (baseDir !== KRS_DIR && baseDir.startsWith(KRS_DIR + path.sep)) {
+  const all = _scanCache.get(KRS_DIR);
+  if (all && Date.now() - all.at < SCAN_TTL_MS) {
+    const prefix = path.relative(KRS_DIR, baseDir).replace(/\/g, '/') + '/';
+    const sub = all.value.filter(f => f.rel.startsWith(prefix))
+      .map(f => ({ rel: f.rel.slice(prefix.length), name: f.name, size: f.size, mtime: f.mtime }));
+    _scanCache.set(baseDir, { at: Date.now(), value: sub });
+    return sub;
+  }
+  ...
+}
+```
+
+**最终指标（W5.48，两份全新解压各测一次）**：
+
+```
+重活 77ms / 63ms；前端式探活 5 轮最差 8ms / 9ms；OFFLINE 轮次 0/5
+11 项首屏接口全 PASS（health 1-3ms、solutions 25ms、names 1ms）
+后台预热 50s 后：306 条方案，254 条带归属，293 条带源码
+```
+
+**排查这类问题的顺序总结**（从「改代码」到「改数据流」）：
+1. 先量分布（探活耗时分位），别信单次成败
+2. profile 指认函数，别猜
+3. 把「同步 → 异步」
+4. 把「重复计算 → 缓存」，但 TTL 必须远大于单次构建耗时
+5. 把「首屏要算的」挪到后台预热，且**没就绪就不发起**（race 兜不住）
+6. 检查缓存键粒度，避免细粒度键各自预热
+7. 最后才考虑降级（会牺牲功能）
