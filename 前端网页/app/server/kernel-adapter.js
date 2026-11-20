@@ -378,6 +378,8 @@ async function ensureKrsScan() {
  *  只有「全新解包首跑」才会超过（冷文件系统 + 杀毒扫描，实测 60s+），
  *  那时退回缓存里已有的条目，别让页面空转一分钟。 */
 const SOLS_SCAN_WAIT_MS = Number(process.env.QA_SOLS_SCAN_WAIT_MS || 8000);
+/** 归属映射的等待上限：要读遍各库全部 .txt，冷启动首次 40s+。超时先出清单。 */
+const SOLS_OWNER_WAIT_MS = Number(process.env.QA_SOLS_OWNER_WAIT_MS || 5000);
 
 /** 只列 KRS/Data/KRS_Solution（目录树未就绪时的降级路径）。
  *  只读已有缓存，**不发起任何扫描、不读源码**：这条路是在"冷启动还没扫完"
@@ -1017,9 +1019,18 @@ const adapter = {
       return listSolutionsFromStandardDirOnly();
     }
     if (!scanned.length) return [];
-    return asyncTtlCache('solutions', async () => {
+    let ownerDegraded = false;
+    const rows = await asyncTtlCache('solutions', async () => {
       // 两个归属图互相独立，并行建；unitObjects 有缓存，实际只解析一遍。
-      const [archives, owners] = await Promise.all([archiveOwnerMap(), solutionOwnerMap()]);
+      // 但它们要读遍每个库的全部 .txt（UiFrame_KRS 一个库就 2363 个对象文件），
+      // 冷启动首次实测 46s——首屏不能陪跑这么久。给个上限：超时先出「不带归属」
+      // 的清单，两个图在后台继续建，下次请求自然带上（base 为 null 时前端显示
+      // "未登记归属"，功能不缺失）。
+      const EMPTY = { a: new Map(), o: new Map() };
+      const [archives, owners] = await Promise.race([
+        Promise.all([archiveOwnerMap(), solutionOwnerMap()]).then(([a, o]) => ({ a, o })),
+        new Promise((r) => setTimeout(() => { ownerDegraded = true; r(EMPTY); }, SOLS_OWNER_WAIT_MS).unref()),
+      ]).then((x) => [x.a, x.o]);
       const out = [];
       // 扫描范围 = 标准归档目录（历史行为，整目录收）＋ 各库自己的目录
       // （其中只收**已归档/已登记**的方案）。
@@ -1101,6 +1112,10 @@ const adapter = {
       out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));
       return out;
     });
+    // 降级出来的「无归属」结果不能留在缓存里，否则归属列会空十分钟；
+    // 删除必须放在 asyncTtlCache 返回之后——它是在 producer 返回后才写缓存的。
+    if (ownerDegraded) _asyncCache.delete('solutions');
+    return rows;
   },
 
   /**
@@ -1533,13 +1548,15 @@ const adapter = {
   /** 全库名表：{names:{si:name}, count, at} —— 快照内取，前端跨库解析一次取全 */
   async getGlobalNames() {
     if (adapter.mode === 'kernel') return { names: {}, count: 0 };
-    try {
-      const s = await kbSnapshot();
-      return { names: s.names, count: Object.keys(s.names).length, at: s.at };
-    } catch {
-      const map = KB_SNAP.snap ? KB_SNAP.snap.names : {};
-      return { names: map, count: Object.keys(map).length, at: KB_SNAP.at, stale: true };
+    // 快照新鲜就直接给；不新鲜也**不要等它**——kbSnapshot 要逐库向内核要
+    // kbase.objects，冷启动首次实测 56s，而名表只是用来跨库解 ghost 节点。
+    // 先给已知的（可能空/stale），同时后台预热，下次请求就齐了。
+    if (KB_SNAP.snap && Date.now() - KB_SNAP.at < 60000) {
+      return { names: KB_SNAP.snap.names, count: Object.keys(KB_SNAP.snap.names).length, at: KB_SNAP.at };
     }
+    kbSnapshot().catch(() => { });
+    const map = (KB_SNAP.snap && KB_SNAP.snap.names) || KB_LIVE.names || {};
+    return { names: map, count: Object.keys(map).length, at: KB_SNAP.at, stale: true };
   },
 
   /* ---- 内核插件桥（独立于 mock/kernel 模式，只要配置了 KERNEL_ENDPOINT 即可） ---- */
