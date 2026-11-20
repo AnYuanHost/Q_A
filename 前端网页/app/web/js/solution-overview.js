@@ -566,8 +566,12 @@
           : isPost ? 'rgba(90,220,190,0.7)' : 'rgba(110,168,255,0.6)';
         ctx.fill();
       }
-      // 边标签：命中的启发性父节点名（挂在最后一段横走段上方）
-      if (sg.last && view.s >= LOD_LABEL && sg.edge && sg.edge.nodes && sg.edge.nodes.length) {
+      // 边标签：命中的启发性父节点名（挂在最后一段横走段上方）。
+      // 同层互指边（SCC 内 A↔B）的拱线只隔 11px，非悬停时不画标签——
+      // 否则十几个标签会叠成一团；悬停高亮时再补上，信息不丢。
+      const showLabel = sg.last && view.s >= LOD_LABEL
+        && (sg.kind !== 'arch' || strong);
+      if (showLabel && sg.edge && sg.edge.nodes && sg.edge.nodes.length) {
         ctx.font = '11px Consolas, monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = strong ? 'rgba(175,215,255,0.95)'
