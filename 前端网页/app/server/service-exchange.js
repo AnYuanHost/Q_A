@@ -222,46 +222,17 @@ function toJs(pkg) {
  *     也不能无限期堵住事件循环。超时置 _enumDegraded，让存活判定取保守值。 */
 let _daemonListCache = { at: 0, list: [] };
 const DAEMON_LIST_TTL_MS = 800;
-const DAEMON_LIST_REFRESH_MS = 8000;
+/* 异步刷新间隔。别调太小：powershell 启动本身就要 1.4-1.8s，即使不阻塞事件
+ * 循环也会占满一个核，在繁忙机器上把 HTTP 响应拖到同量级。主路径已由
+ * _liveKnownPids 的 kill(pid,0)（微秒级）覆盖，这个枚举只是"外来 daemon/
+ * 多布局共存"的兜底发现，慢一点没有实际损失。 */
+const DAEMON_LIST_REFRESH_MS = 45000;
 const DAEMON_ENUM_TIMEOUT_MS = 3000;
 /* 枚举超时/失败：存活判定必须取"在跑"这一侧。误判"没在跑"会让 ensureDaemon
  * 重复拉起，双 daemon 竞争同一交换目录（请求被随机认领、串包）——比漏判严重得多。 */
 let _enumDegraded = false;
 let _enumDegradedAt = 0;
 function invalidateDaemonList() { _daemonListCache.at = 0; }
-
-/** 枚举在跑的 Service_Base（同步，带超时）。返回 null 表示"没拿到答案"。 */
-function _enumerateDaemonsSync() {
-  try {
-    // execFileSync 直接调 powershell（不经 cmd.exe，避免 $()/引号被 cmd 改写）。
-    // OutputEncoding 切 UTF-8：进程路径含非 ASCII（前端网页）时按系统 GBK 输出
-    // 会让 node utf8 解码乱码，路径比较失配 → daemonPids 漏报、stopDaemon 失效。
-    // 第三列带进程启动时间（.NET ticks）：外部拉起的 daemon（start-kernel.cmd
-    // 窗口）也纳入 60s 启动宽限——否则内核初始化期请求超时，hungStrikes
-    // 会误杀正在装载字典的健康 daemon 并重置初始化时钟。
-    const out = require('child_process').execFileSync('powershell', ['-NoProfile', '-Command',
-      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
-      "Get-Process -Name Service_Base -ErrorAction SilentlyContinue | " +
-      "ForEach-Object { '{0}|{1}|{2}' -f $_.Id, $_.Path, $_.StartTime.Ticks }"],
-    { encoding: 'utf8', windowsHide: true, timeout: DAEMON_ENUM_TIMEOUT_MS, killSignal: 'SIGKILL' });
-    const list = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
-      const parts = l.split('|');
-      // ticks(ms since 0001) → unix ms
-      const ticks = Number(parts[2] || 0);
-      return {
-        pid: Number(parts[0]), path: parts[1] || '',
-        startMs: ticks ? Math.round((ticks - 621355968000000000) / 10000) : 0,
-      };
-    });
-    _enumDegraded = false;
-    _daemonListCache = { at: Date.now(), list };
-    return list;
-  } catch {
-    _enumDegraded = true;
-    _enumDegradedAt = Date.now();
-    return null;
-  }
-}
 
 let _enumInFlight = false;
 /** 异步刷新（主路）：不阻塞事件循环，完成后写缓存。 */
@@ -303,7 +274,7 @@ const _knownDaemonPids = new Map();
 /* 每 exePath 的全量枚举节流：已知 pid 存活时 30s 内不重复起 powershell。
  * 模块级（非 client 闭包）——svcFor 每次新建 client 也共享节流。 */
 const _lastEnumAt = new Map();
-const ENUM_INTERVAL_MS = 30000;
+const ENUM_INTERVAL_MS = 180000;
 /* exePath.toLowerCase() -> 外部 daemon 最早启动时刻（unix ms）。
  * spawnedAt 只覆盖本进程拉起的实例；外部 daemon 的启动宽限靠它补。 */
 const _exeStartMs = new Map();
@@ -325,15 +296,18 @@ function _liveKnownPids(exePath) {
 
 function listDaemons() {
   if (Date.now() - _daemonListCache.at < DAEMON_LIST_TTL_MS) return _daemonListCache.list;
-  // 缓存已过期：先让异步刷新接手，同时做一次带上限的同步枚举兜底。
-  // 同步那次有 3s 上限（见 DAEMON_ENUM_TIMEOUT_MS），不会再出现 20s 级阻塞。
+  // 缓存过期：只触发异步刷新，同步路径**绝不**起子进程。
+  // 早期版本这里同步枚举兜底，代价是每次过期都把事件循环堵 1.4-20s；
+  // 而枚举失败时缓存时间戳不前进，于是每个调用方各堵一次，叠加成页面级假死。
+  // 现在同步路径恒为「读缓存」，缓存空则返回空，由 enumDegraded 兜住语义。
   refreshDaemonList();
-  const r = _enumerateDaemonsSync();
-  return r === null ? _daemonListCache.list : r;
+  return _daemonListCache.list;
 }
 
-/** 枚举是否处于"没拿到答案"的降级态（近期超时/失败）。 */
+/** 枚举是否处于"不知道"的状态：近期超时/失败，或从未成功枚举过。
+ *  调用方据此把存活判定取保守侧，而不是把"看不见"当成"不存在"。 */
 function enumDegraded() {
+  if (_daemonListCache.at === 0) return true;
   return _enumDegraded && Date.now() - _enumDegradedAt < DAEMON_LIST_REFRESH_MS * 2;
 }
 
@@ -375,16 +349,21 @@ function createClient(opts = {}) {
 
   /* 枚举发现的 pid 同样回填 _knownDaemonPids：否则外部拉起的 daemon
    * （start-kernel.cmd 窗口）永远不在已知集里，daemonRunning 每次都
-   * 同步起 powershell 枚举——看门狗 8s、warmDbg 10s、/status、daemonAlive
-   * 层层叠加是页面卡顿主因。
-   * 已知 pid 存活时用 kill(0) 探活（µs）；兜底每 30s 枚举一次，
-   * 保留外来 daemon/双 daemon 竞争的发现能力。 */
+   * 起进程枚举——看门狗 8s、warmDbg 10s、/status、daemonAlive 层层叠加
+   * 是页面卡顿主因。
+   * 已知 pid 存活时用 kill(0) 探活（µs）；兜底每 ENUM_INTERVAL_MS 枚举一次，
+   * 保留外来 daemon/多布局共存的发现能力。 */
   function daemonPids() {
     const want = exePath();
     const known = _liveKnownPids(want);
     const ek = want.toLowerCase();
     if (known.length && Date.now() - (_lastEnumAt.get(ek) || 0) < ENUM_INTERVAL_MS) return known;
-    const foundD = listDaemons().filter((d) => d.path.toLowerCase() === ek);
+    // 枚举缓存可能比 daemon 的生命长（刷新已降到 45s），逐个 kill(0) 复核，
+    // 免得把已退出的 pid 当成在跑（那会让 ensureDaemon 放弃拉起）。
+    const alive = (p) => {
+      try { process.kill(p, 0); return true; } catch (e) { return !!e && e.code === 'EPERM'; }
+    };
+    const foundD = listDaemons().filter((d) => d.path.toLowerCase() === ek && alive(d.pid));
     _lastEnumAt.set(ek, Date.now());
     const starts = foundD.map((d) => d.startMs).filter(Boolean);
     if (starts.length) _exeStartMs.set(ek, Math.min(...starts));
