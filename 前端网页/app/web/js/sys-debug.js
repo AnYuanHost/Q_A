@@ -235,9 +235,12 @@
           graphs[pi].candidates = (graphs[pi].candidates || 0) + 1;
           return;
         }
+        // idle = 本轮从未投递，本来就不可能有父任务；只有真跑过（posted/built）
+        // 却没有父的才是值得报警的「悬空父任务」。
+        const tail = c.parent ? ' ←' + c.parent
+          : (stt === 'idle' ? '' : ' ←无父任务');
         graphs.push({
-          label: c.key + (stt === 'idle' ? ' [未投递]' : ' [' + stt + ']') +
-            (c.parent ? ' ←' + c.parent : ' ←无父任务'),
+          label: c.key + (stt === 'idle' ? ' [未投递]' : ' [' + stt + ']') + tail,
           layers: [nodes2], parent: null, anchor: null,
         });
       });
