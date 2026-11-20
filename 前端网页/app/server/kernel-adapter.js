@@ -378,9 +378,10 @@ async function ensureKrsScan() {
   return warmScanKrs(KRS_DIR);
 }
 
-/** 首屏的扫描等待上限：冷启动首次全树扫描要 60s+，超过这个时长就先
- *  退化成「只列标准归档目录」，别让页面空转。 */
-const SOLS_SCAN_WAIT_MS = Number(process.env.QA_SOLS_SCAN_WAIT_MS || 3000);
+/** 首屏的扫描等待上限：正常重启后预热只要 1-2 秒，这里给 8 秒足够覆盖；
+ *  只有「全新解包首跑」才会超过（冷文件系统 + 杀毒扫描，实测 60s+），
+ *  那时退回缓存里已有的条目，别让页面空转一分钟。 */
+const SOLS_SCAN_WAIT_MS = Number(process.env.QA_SOLS_SCAN_WAIT_MS || 8000);
 
 /** 只列 KRS/Data/KRS_Solution（目录树未就绪时的降级路径）。
  *  只读已有缓存，**不发起任何扫描、不读源码**：这条路是在"冷启动还没扫完"
