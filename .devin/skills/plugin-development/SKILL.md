@@ -4141,3 +4141,34 @@ node tools/verify_frontend_backend.js 3789
 - `/api/v1/solutions` 的归属列在冷启动首屏可能为空（走 5s 上限降级），
   刷新一次即齐。`/api/v1/names` 冷启动首屏返回 stale 空表，同理。
 - `kbaseFiles` 仍是全树缓存 + 过滤，未改成局部扫描；库数量继续增长时应改。
+
+## 期七十·续：`Promise.race` 的超时上限兜不住 IO 洪水
+
+修完前面四条后，全新解包冷启动仍有 91s（探活 4/5 轮失败）。以为是
+「上限设太大」，从 3s 调到 8s 无效；单独 `curl` 却是 0.47s 返回。
+
+**关键认识**：`setTimeout` 的触发同样依赖事件循环。当几万个 IO 完成回调
+排在同一队列里时，8s 的定时器会被拖到 90s 才跑——**上限本身也被饿死**。
+所以「先发起再 race」这条路在冷启动场景根本不成立。
+
+**正确形态：没就绪就不发起。**
+
+```js
+let archives = new Map(), owners = new Map();
+if (_asyncCache.has('solArchives') && _asyncCache.has('solOwners')) {
+  [archives, owners] = await Promise.all([archiveOwnerMap(), solutionOwnerMap()]);
+} else {
+  ownerDegraded = true;
+  ownerMapsWarm();          // setTimeout(8000) 后台建，错开目录树预热
+}
+```
+
+配套三条：
+- 后台预热要**错开**别的预热批次（目录树 3s、归属图 8s），别三批 IO 叠一起。
+- 降级结果不进长 TTL 缓存；删除放在 `asyncTtlCache` 返回**之后**
+  （它在 producer 返回后才写缓存，producer 内部 delete 无效）。
+- 剩下的小批量 IO 也要并发：306 份源码从逐个 `await` 改成 8 路并发。
+
+最终：全新解压冷启动 `/solutions` **66ms**、重活期间探活最差 **11ms**、
+11 项首屏接口全 PASS；后台预热 45s 后归属图补齐（306 条里 254 条带 base），
+刷新即见。
