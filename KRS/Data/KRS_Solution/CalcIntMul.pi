@@ -3,7 +3,5 @@ Engine SuperIndex 2 Unlimited Common
 OperandA String OperandA Unlimited Login
 OperandB String OperandB Unlimited Login
 OperandResult String OperandResult Unlimited Login
-ResultFormKeyS String CalcResultForm Unlimited Common
-PostR String PostRCalcIntMul Unlimited Login
 SemKCalcIntMul String CalcIntMul Unlimited Common
 SemRelCalcIntMul String SemRelCalcIntMul Unlimited Login

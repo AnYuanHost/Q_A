@@ -13,9 +13,6 @@ OpOutS SuperIndex 917522 Unlimited Login
 TitleExpr String Calculator Unlimited Common
 ExprNameS String expr Unlimited Common
 ExprLabelS String Expression Unlimited Common
-InitKeyA String CalcIntInit Unlimited Common
-InitKeyB String CalcIntInitB Unlimited Common
-ComputeKeyS String CalcCompute Unlimited Common
 DoneS String Done Unlimited Common
 TitlePkg String TitlePkg Unlimited Login
 NamePkg String NamePkg Unlimited Login
@@ -44,7 +41,5 @@ SemKCalculatorStart String CalculatorStart Unlimited Common
 SemRelCalculatorStart String SemRelCalculatorStart Unlimited Login
 OperandA String OperandA Unlimited Login
 OperandB String OperandB Unlimited Login
-PostI1 String PostI1 Unlimited Login
-PostI2 String PostI2 Unlimited Login
 PostAdd String PostAdd Unlimited Login
 PostR String PostR Unlimited Login
