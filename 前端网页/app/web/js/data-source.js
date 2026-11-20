@@ -29,7 +29,26 @@ const DataSource = (() => {
   function setMode(m) {
     if (mode === m) return;
     mode = m;
+    // 掉到离线就开一条独立的重探通道：此前只有「恰好又有取数动作」才会重探
+    // （maybeReprobe 挂在 get() 里），用户停在页面上不动就永远停在 OFFLINE。
+    // 后端冷启动（首次解包要过一遍杀毒扫描，可达一分钟）或重启，都会正好
+    // 撞上这个坑——页面必须能自己爬回来，而不是等用户点一下。
+    if (m === 'offline') startOfflineWatch();
     for (const fn of modeListeners) { try { fn(m); } catch { } }
+  }
+
+  /** 离线期的独立重探器：探到即回升 LIVE，交给 onModeChange 订阅者刷新数据 */
+  let offlineTimer = null;
+  function startOfflineWatch() {
+    if (offlineTimer || location.protocol === 'file:') return;
+    offlineTimer = setInterval(async () => {
+      if (mode === 'live') { clearInterval(offlineTimer); offlineTimer = null; return; }
+      if (probeInFlight) return;
+      probeInFlight = true;
+      try {
+        if (await probe(API_BASE + '/health', PROBE_TIMEOUT_MS)) setMode('live');
+      } finally { probeInFlight = false; }
+    }, REPROBE_INTERVAL_MS);
   }
 
   /** 探活超时（毫秒）。

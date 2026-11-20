@@ -287,35 +287,133 @@ async function kernelCall(pathname, init) {
  *
  * 文件树不需要秒级新鲜度：缓存 30s，把 12×N 次扫描压回 1 次。 */
 const _scanCache = new Map();
-const SCAN_TTL_MS = Number(process.env.QA_SCAN_TTL_MS || 30000);
+/* 目录树 TTL 要**远大于一次扫描耗时**：全新解包首次扫描实测 77-81s
+ * （文件不在系统/杀毒缓存里，单次 stat 可到 10ms 量级），若 TTL 只有 30s，
+ * 缓存永远在"刚填好就过期"，同步路径于是无休止地整扫，把事件循环按死。
+ * 文件树变化用 invalidateScanCache() 显式失效，不靠 TTL 收敛。 */
+const SCAN_TTL_MS = Number(process.env.QA_SCAN_TTL_MS || 10 * 60 * 1000);
 function scanKrs(baseDir) {
   const now = Date.now();
   const hit = _scanCache.get(baseDir);
   if (hit && now - hit.at < SCAN_TTL_MS) return hit.value;
+  /* 同步路径**绝不**触发全量重扫（同进程枚举那条铁律）：只踢一次异步预热，
+   * 先把手里那份（可能陈旧、可能为空）返回。所有对外入口都在 async 侧
+   * await 过 ensureKrsScan()，因此真正的首次会有预热结果，不会读到空。 */
+  warmScanKrs(baseDir).catch(() => { });
+  return hit ? hit.value : [];
+}
+
+/* 异步扫描 + 启动预热。
+ *
+ * 同步 scanKrs 有个致命的第一次：全新解包的文件不在系统缓存/杀毒白名单里，
+ * statSync 单个可到 10ms 量级，5682 个文件 → 实测 77 秒。这 77 秒里事件循环
+ * 完全死住，/api/v1/health 也答不出，前端探活 6s 超时 → OFFLINE。缓存虽能把
+ * 后续请求降到毫秒，但「第一次」必须挪出请求路径。
+ *
+ * 做法：启动即异步预热（fs.promises，不阻塞），请求入口 await 这份预热。
+ * 预热完成后同步 scanKrs 读到的就是热缓存。 */
+const SCAN_WALK_CONCURRENCY = Number(process.env.QA_SCAN_CONCURRENCY || 4);
+async function _walkAsync(baseDir) {
   const out = [];
-  const walk = (dir, depth) => {
+  const fsp = fs.promises;
+  const walk = async (dir, depth) => {
     if (depth > 8) return;
     let entries = [];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return; }
+    const subdirs = [];
+    const files = [];
     for (const e of entries) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p, depth + 1);
-      else {
+      if (e.isDirectory()) subdirs.push(path.join(dir, e.name));
+      else files.push({ p: path.join(dir, e.name), name: e.name });
+    }
+    // 逐文件 stat 并发；目录递归串行，避免句柄爆掉
+    let idx = 0;
+    let processed = 0;
+    const workers = Array.from({ length: Math.min(SCAN_WALK_CONCURRENCY, files.length || 1) }, async () => {
+      while (idx < files.length) {
+        const f = files[idx++];
         let st = null;
-        try { st = fs.statSync(p); } catch { /* ignore */ }
+        try { st = await fsp.stat(f.p); } catch { /* ignore */ }
         out.push({
-          rel: path.relative(baseDir, p).replace(/\\/g, '/'),
-          name: e.name,
+          rel: path.relative(baseDir, f.p).replace(/\\/g, '/'),
+          name: f.name,
           size: st ? st.size : 0,
           mtime: st ? st.mtime.toISOString() : null,
         });
+        // 主动让路：冷启动时这轮扫描要让系统把 6000 个文件过一遍杀毒扫描，
+        // 一路全速会把 CPU/磁盘占满，把前端首屏探活饿死在 6s 之外。
+        // 每 64 个文件歇 10ms，扫描总时长变化不大，但留出了响应时间片。
+        if (++processed % 64 === 0) await new Promise((r) => setTimeout(r, 10));
       }
-    }
+    });
+    await Promise.all(workers);
+    for (const d of subdirs) await walk(d, depth + 1);
   };
-  walk(baseDir, 0);
-  _scanCache.set(baseDir, { at: now, value: out });
+  await walk(baseDir, 0);
   return out;
 }
+
+const _scanWarm = new Map();
+/** 预热某目录树（幂等，在飞共享）。完成后写入同步缓存。 */
+function warmScanKrs(baseDir) {
+  const hit = _scanCache.get(baseDir);
+  if (hit && Date.now() - hit.at < SCAN_TTL_MS) return Promise.resolve(hit.value);
+  const fly = _scanWarm.get(baseDir);
+  if (fly) return fly;
+  const p = (async () => {
+    try {
+      const out = await _walkAsync(baseDir);
+      _scanCache.set(baseDir, { at: Date.now(), value: out });
+      return out;
+    } finally { _scanWarm.delete(baseDir); }
+  })();
+  _scanWarm.set(baseDir, p);
+  return p;
+}
+
+/** 请求入口用：确保 KRS 目录树已就绪（异步等待，不阻塞事件循环）。
+ *  返回扫描结果；调用方可据此判断"目录确实为空"还是"扫描没拿到"，
+ *  避免把空结果写进带长 TTL 的缓存。 */
+async function ensureKrsScan() {
+  return warmScanKrs(KRS_DIR);
+}
+
+/** 首屏的扫描等待上限：冷启动首次全树扫描要 60s+，超过这个时长就先
+ *  退化成「只列标准归档目录」，别让页面空转。 */
+const SOLS_SCAN_WAIT_MS = Number(process.env.QA_SOLS_SCAN_WAIT_MS || 3000);
+
+/** 只列 KRS/Data/KRS_Solution（目录树未就绪时的降级路径）。
+ *  只读已有缓存，**不发起任何扫描、不读源码**：这条路是在"冷启动还没扫完"
+ *  时走的，再去做 IO 就失去了降级的意义。列表字段够前端渲染，源码等下次
+ *  刷新（缓存已就绪）再补。 */
+function listSolutionsFromStandardDirOnly() {
+  const dir = path.join(KRS_DIR, 'Data', 'KRS_Solution');
+  const out = [];
+  for (const f of scanKrs(dir)) {
+    if (!/\.(lan|pi)$/i.test(f.name)) continue;
+    const item = {
+      file: f.name,
+      dir: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.',
+      size: f.size,
+      modified: f.mtime,
+      base: null,
+    };
+    if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
+    if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
+    out.push(item);
+  }
+  out.sort((a, b) => (a.dir + a.file).localeCompare(b.dir + b.file, 'zh'));
+  return out;
+}
+
+/** 启动预热：让首个请求不必承担全量扫描。
+ *  延后 3s 再开始：全新解包时这轮扫描要把 6000 个文件过一遍杀毒，CPU/磁盘
+ *  会饱和，抢走前端首屏探活的时间片。先让 server 空转几秒把 listen 后的
+ *  首批请求服务掉，再开始预热。 */
+function warmOnBoot() {
+  setTimeout(() => { warmScanKrs(KRS_DIR).catch(() => { }); }, 3000).unref();
+}
+warmOnBoot();
 
 /** 目录树缓存失效（写入类操作后主动调用，避免读到旧树）。 */
 function invalidateScanCache() { _scanCache.clear(); }
@@ -521,8 +619,8 @@ function parseUnitDetail(buf, nameOf) {
 async function unitObjects(dirRel) {
   // 同一库的对象要被 solutionOwnerMap 和 archiveOwnerMap 各遍历一遍，
   // 每次都要读盘 + 解析全部 .txt（merged.txt 尤其大）。不缓存就是双倍。
-  // TTL 取 SCAN_TTL_MS：两次建图之间可能隔着十几秒，3s 的默认值命中不了。
-  return asyncTtlCache('unitObjects:' + dirRel, () => _unitObjectsUncachedAsync(dirRel), SCAN_TTL_MS);
+  // TTL 取 60s：目录树可以缓存十分钟，对象内容不行（用户会改对象）。
+  return asyncTtlCache('unitObjects:' + dirRel, () => _unitObjectsUncachedAsync(dirRel), 60000);
 }
 
 /** 单文件 → 对象数组（同步解析部分，供异步读取复用） */
@@ -887,6 +985,7 @@ const adapter = {
 
   async listSuperIndex(limit = 50) {
     if (adapter.mode === 'kernel') return kernelCall(`/api/v1/superindex?limit=${limit}`);
+    await ensureKrsScan();
     return listTxtUnits().slice(0, Math.max(1, Math.min(limit, 500)));
   },
 
@@ -909,6 +1008,18 @@ const adapter = {
 
   async listSolutions() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/solutions');
+    // 首屏的等待上限：全新解包首次要读 6000 个文件（冷文件系统 + 杀毒实时扫描，
+    // 实测 60-80s）。这段时间不该让方案页空转，更不该让探活陪着一起等。
+    // 超时就先给「不带归属」的清单，归属列在缓存建好后自然补上。
+    const scanned = await Promise.race([
+      ensureKrsScan(),
+      new Promise((r) => setTimeout(() => r(null), SOLS_SCAN_WAIT_MS).unref()),
+    ]);
+    if (!scanned) {
+      // 目录树还没就绪：只出缓存里已有的标准归档目录条目（零 IO）
+      return listSolutionsFromStandardDirOnly();
+    }
+    if (!scanned.length) return [];
     return asyncTtlCache('solutions', async () => {
       // 两个归属图互相独立，并行建；unitObjects 有缓存，实际只解析一遍。
       const [archives, owners] = await Promise.all([archiveOwnerMap(), solutionOwnerMap()]);
@@ -1011,6 +1122,7 @@ const adapter = {
    */
   async listSolutionGraphs() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/solutions/graphs');
+    await ensureKrsScan();
     // **必须缓存**：这里要解析全部 .lan（94 份）、算结构签名、做诱导子图
     // 同构校验，实测单次 26~32 秒。不缓存时前端每次打开「全部方案视图」
     // 都要重新算一遍，用户看到的就是「点了没反应」。
@@ -1319,6 +1431,7 @@ const adapter = {
    */
   async listKnowledgeBases() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/kbases');
+    await ensureKrsScan();
     // ① 真实内核服务：kbase.list op 返回内核已装载知识库登记项
     //    {id:登记SI, name:ShowStream, kind, mounted, context:语境SI, depends:[SI]}
     //
@@ -1360,6 +1473,7 @@ const adapter = {
    */
   async getKnowledgeBase(id) {
     if (adapter.mode === 'kernel') return kernelCall(`/api/v1/kbases/${encodeURIComponent(id)}`);
+    await ensureKrsScan();
     // ① 内核服务：全量快照取详情——entries/名表全部快照内解决，零额外请求
     try {
       const s = await kbSnapshot();
