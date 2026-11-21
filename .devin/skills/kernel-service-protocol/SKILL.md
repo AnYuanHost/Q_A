@@ -2573,3 +2573,84 @@ gDbgRoutesCount++;
 3. **复制一条注册/初始化路径时，必须连带复制它的副作用**
    （表条目 + `.pi` Common 播种 + Login 槽播种 + 信号量项 + EES 回写），
    否则会得到"日志显示成功、实际什么都不发生"的假象。
+
+## 期七十四：启动与连通性——「杀不掉内核」和「没人验证连接」（2026-11-21）
+
+### 症状
+
+1. `start-all` 反复打印 `[stop-all] WARNING: could not kill pid ...` /
+   `Service_Base.exe still running`，有时 `start-all` 起完页面照样 OFFLINE。
+2. 前后端连接**从来没被验证过**：脚本只等 `data/server-port.txt` 出现就开浏览器。
+
+### 定位手法
+
+1. **先分清「杀不掉」还是「杀了又活」**：杀完立刻 `tasklist /FI "IMAGENAME eq Service_Base.exe"`
+   连看 3 次、每次隔 1s。每次都换新 pid = **保活重生**，不是杀不掉。
+   web 服务的 sandbox 保活每 ~10s 重新拉起 daemon，所以"杀一次 + 补扫一次"必然不够。
+   旧脚本的补扫还带 `if ($serverSeen)` 门控——而"没认出 web 服务"正是漏扫的场景，
+   门控把自己关了。
+2. **`Stop-Process` 会静默失败**（detach / 跨会话 / suspended）。判定必须复查：
+   `Get-Process -Id` 还在 → `taskkill /F /T` → 还在 → `Invoke-CimMethod Terminate`。
+3. **别用 curl / Invoke-WebRequest 判后端**：它们吃 `HTTP(S)_PROXY` / 系统代理。
+   本机 `localhost:7450` 的代理对 `/api/v1/*` 回
+   `404 (backend NotFound), service rules for the path non-existent`，
+   而 `netstat` 明明显示自己的 node 在听 3789 —— 一度误判成"后端坏了"。
+   诊断用 `curl --noproxy '*'`，脚本用 `HttpWebRequest` + `Proxy = $null`。
+4. **`/api/v1/*` 的载荷是 `{ok, data}` 两层**。读顶层 `body.mode` / `body.kernelAlive`
+   永远读到空 → 判据全变成 false，看起来像"连不上"。
+
+### 根因
+
+- 「杀不掉」是**收敛判据错**：一次 kill + 一次条件补扫，敌不过 10s 周期的保活重生。
+- 「没人验证连接」是**判据错**：端口文件只证明 server 写了文件，不证明：
+  (a) 监听的是**我们的** server；(b) 这条路能走到内核。
+  内核初始化 10-40s 期间 `/health` 一直 200（它只答"我在"），
+  `/status` 的 `kernelAlive` 才是真话。
+
+### 修复（已落码）
+
+`tools/launch/`（唯一源头，打包按字节复制到 `scripts\`）：
+
+| 文件 | 职责 |
+| --- | --- |
+| `qa-common.ps1` | 向上探测根目录；`Stop-QAProcess` 三级兜底+复查；`Stop-QAKernel` 连续 2s 无新增才收工；`Get-QAListeners`（netstat 解析 3789..3809）；`Invoke-QAHttpGet`（Proxy=$null）；`Get-QAData`（拆 `{ok,data}`）；`Test-QAConnection` |
+| `stop-all.ps1` | 先 web 后内核；杀不干净 → 退出码 1 + 存活 pid 的 name/ppid/owner |
+| `start-all.ps1` | stop-all 未 0 就中止 → 起内核 → 起 web → 等端口文件 → **verify-conn**，FAIL 中止且不开浏览器 |
+| `verify-conn.ps1` | 独立闸门，退出码 0/1 |
+
+`verify-conn` 四项判据（全过才算「连接成功」）：
+
+1. `server-port.txt` 的端口真有监听；
+2. `GET /api/v1/health` → 200 且 `data.ok`，且载荷是 JSON（别的程序的 404 会在此被拦）；
+3. `GET /api/v1/status` → `data.mode == "service"`、`data.system` 含 `Q_A`
+   （**身份校验**：同端口的外来进程也会回 200）、`data.kernelAlive == true`、
+   `data.kernelReply == "pong"`；
+4. `Service_Base.exe` 进程在。
+
+### 验证配方
+
+```bat
+:: 开发树
+start-all.cmd -NoBrowser      → 退出码 0，末行 verify-conn PASS
+verify-conn.cmd               → 退出码 0，"PASS port=3789 mode=service kernelAlive=True ... ping=pong"
+stop-all.cmd                  → 退出码 0
+verify-conn.cmd --TimeoutSec 6→ 必须退出码 1（负向验证，证明闸门真的在拦）
+:: 包内
+cd dist\Q_A_Service_<Ver>
+scripts\start-all.cmd -NoBrowser
+:: 证明跑的是包内实例：/api/v1/status 的 data.kernelLink 必须指向包内 KRS\Service_Exchange
+```
+
+实测（W5.55）：开发树冷启动 PASS 0.2s；**紧接着再跑一次 start-all 也是 PASS、0 条警告**
+（这正是旧脚本必然刷警告的场景）；stop-all 后 verify 正确 FAIL 且退出码 1；
+包内 PASS 且 `kernelLink` 指向包内交换目录。
+
+### 教训
+
+1. **「杀不干净」先怀疑收敛判据，不是权限**：有周期重生的东西，必须要求
+   「连续一段时间无新增」才能判定收敛。
+2. **门控条件要用在"最该执行"的分支上**：旧脚本把补扫只在"认出了 server"时执行，
+   恰好把最需要补扫的情况排除掉。
+3. **「连接成功」必须有一次真实往返**，不是端口、不是进程、不是 `/health`。
+   判据里还必须有**身份校验**（这端口上的是不是我们的服务）。
+4. **本机代理会伪造后端故障**：任何脚本里的 HTTP 探测都要显式绕代理。
