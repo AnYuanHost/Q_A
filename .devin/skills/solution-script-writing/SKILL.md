@@ -2173,7 +2173,19 @@ node tools/…（或直接 node -e 调 listSolutionGraphs）
 
 # ③ 前端
 tools/launch/start-all.ps1 -Port 3790 -NoBrowser && tools/launch/verify-conn.ps1 -Port 3790
+
+# ④ 打包侧（强制双环境）：重新打包 → 起包 → 同一份口径
+tools/package-service.ps1 -Ver W5.63
+dist/Q_A_Service_W5.63/scripts/start-all.ps1 -Port 3792 -NoBrowser
+# 实测两侧完全一致：items=166 / placeholder=42 / 顶层 12（7 源头 + 5 候选入口）
+# / poster=RealCalc / 结构不符 0，替换边集合逐条相同。
 ```
+
+> 踩坑：`dist/Q_A_Service_W5.6x` 里的 `KRS\Data\KRS_Solution` 是**打包时**的
+> 快照，历史上漏过 `RealCalc*` 等 12 个文件，导致两侧图数据不同（打包侧多出
+> `CalculatorStart → CalcInt*` 这类旧版占位边）。判定方法是两侧各拉一次
+> `/api/v1/solutions/graphs` 做边集合差；修法只有"重新打包"，手工往旧包里
+> 拷文件只能临时对齐。
 
 ### 残留
 
