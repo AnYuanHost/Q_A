@@ -1005,6 +1005,28 @@ BSDM 的 `KeySpace/End/PageSize`——三行日志就能判定是"页没了"还�
 **本轮状态**：改动已 `git checkout` 完整回退，沙盒 `3+4=7` 复测通过；
 规则「自己提出的下轮动作必须本轮执行」已写入 AGENTS.md 并生效。
 
+### 期六十三·更正：投递轮的 BSDM 取得到，失败点不在这里
+
+期六十三的推断已用实测推翻，更正如下（避免下轮按错误结论走）：
+
+```
+[CBY] key=CalcIntAdd engks=000002181E1F9F40 engsz=160
+      eeks=000002181716EA20 bsdm=1 bsdmks=000002181E61CEE0
+```
+
+投递轮 `Eng` 的 `KRSPDZ_EES` 非空、`DbgFetchBSDM` **返回成功**、BSDM 键空间非空。
+所以 `SvcCalcBranchEnsurePage` 的失败**不是取不到 BSDM**，只剩两种可能：
+
+1. `SvcCalcBranchBEPD()` 静态在投递轮为 null（Init 里建的那个没活到这一轮，
+   或 Init 走的是另一个模块实例）；
+2. 取到了 BSDM 但 `SvcCalcBranchLocatePage` + `Login` 六次尝试都没拿到页，
+   而"gave up"那行没打出来（说明在此之前就 return 了）。
+
+**下轮第一行断点**（已确认取 BSDM 没问题，所以直接打这两个）：
+在 `EnsurePage` 里 `Element& BEPD = SvcCalcBranchBEPD();` 之后立刻打印
+`BEPD.KeySpace / BEPD.Size / 是否 BEPD 类型`，以及 `SvcCalcBranchLocatePage`
+返回的 Address——两行就能判定是 (1) 还是 (2)。
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
