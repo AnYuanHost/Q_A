@@ -27,9 +27,12 @@ if ($LASTEXITCODE -ne 0) {
 Remove-Item -Force -ErrorAction SilentlyContinue $cfg.PortFile, $cfg.PidFile
 
 # --- 2. kernel window -----------------------------------------------------
+# No -NoExit: the spawned host ends together with the last statement of the
+# script, i.e. the window closes by itself the moment the daemon exits. The
+# exit code is logged to data\kernel-run.log instead of being left on screen.
 $kernelPs1 = Join-Path $PSScriptRoot 'start-kernel.ps1'
 Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', "`"$kernelPs1`""
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$kernelPs1`""
 ) | Out-Null
 Write-Host '[start-all] kernel window spawned, waiting for Service_Base.exe ...'
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -43,9 +46,10 @@ if (@(Get-Process -Name Service_Base -ErrorAction SilentlyContinue).Count -eq 0)
 }
 
 # --- 3. web window --------------------------------------------------------
+# Same rule: no -NoExit, the window dies with the server process.
 $webPs1 = Join-Path $PSScriptRoot 'start-web.ps1'
 Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', "`"$webPs1`"", '-Port', "$Port"
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$webPs1`"", '-Port', "$Port"
 ) | Out-Null
 Write-Host '[start-all] web window spawned, waiting for the bound port ...'
 $bound = 0
