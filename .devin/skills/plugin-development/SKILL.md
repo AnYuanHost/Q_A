@@ -4423,4 +4423,22 @@ overlaps 0 · 垂直段穿框 0 · 层级违规 0 · 交叉 0 · 未连接 100
   海报方案（`RealCalc` 这种图1 空、图2 只声明内建算子的）**允许被指向**，
   不得按"源头不该被指向"判错。细节与验证配方见
   `solution-script-writing` 期七十二。
+- **前置/后置分界横线（2026-11-22 追加）**：`.lan` 图1 = 前置问答流图（本方案
+  移除的父问题节点）、图2 = 后置问答流图（本方案新增的子任务链），两段在画布上
+  纵向堆叠、极易读成一条连续链，因此必须在两者之间画一条**虚线横线**并标
+  「前置 ↑ / 后置 ↓」：
+  - 全部解决方案视图：`solution-overview.js` 的 `paintInner`（在 clip 区域、
+    画边之前），缩略图 `makeThumb` 复用同函数，自动带上；
+  - 单方案问答流图：`flow-draw.js` 的 `render`，**仅 `dir!=='tb'` 时画**
+    ——`tb` 是系统调试的多链带，没有前置/后置语义，不能画；
+  - 判据：`graphs[0].layers.length && graphs[1].layers.length` 且
+    `postTop > preBottom`（前置段确实在后置段之上）；前置图为空的方案
+    （`<Stem>Source` 源头方案、`RealCalc` 海报方案）只有后置段，不画。
+  - 实测（166 方案真实数据）：129 个画线、37 个无前置图不画、次序异常 0。
 - 新增任何流图入口（插件面板、工作区标签页、导出图）都要先遵守本节再谈样式。
+- **打包坑（2026-11-22）**：`tools/package-service.ps1` 会先 `rmdir /s /q` 旧包目录，
+  若上一轮从 `dist/Q_A_Service_*/scripts/start-all.ps1` 起过实例（含
+  `webapp/app/data/sandbox/{dbg,script}` 的沙盒 daemon），`Service_Base.exe`/`*.dll`
+  被占用 → 打包报一串"拒绝访问/系统找不到指定的文件"。**先跑该包的 `stop-all.ps1`
+  确认 `Get-Process Service_Base` 为空再打包**；注意 dist 的 stop-all 向上探测到的是
+  **仓库根**，会把开发树的实例一起停掉。
