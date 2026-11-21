@@ -1365,3 +1365,91 @@ addEdge(p.stem, pr.key, isTaskKey ? 'task' : 'post', {...});
   前端把它们画成 `post` 虚线对，语义上不是父子关系；
 - `6*7`（`TwoIntMul`）与 `5/0`（`CalcIntEmpty`→`CalcResultError`）
   端到端仍不出结果表单，原版同样，属既有问题，未在本轮修复。
+## 期五十七：投递/分支关系必须写进脚本，否则视图上是孤岛（2026-11-21）
+
+### 症状
+
+「全部解决方案」视图里 `CalculatorStart → CalcCompute` 有边（占位替换），
+但 **`CalcCompute → CalcIntAdd` 完全不可见，CalcIntAdd/Sub/Mul/Div/Mod 五个
+方案的入边全是 0**。用户语义上认定「CalcIntAdd 的启发父任务是主逻辑抛出的」，
+可图上就是没人指向它。
+
+### 定位手法
+
+1. **直接查 `/api/v1/solutions/graphs`，别先看画布**。判据只有一条：
+   `edges.filter(e => e.to === 'CalcIntAdd')` 的条数。为 0 就是"关系没算出来"，
+   不是"画太淡看不见"。
+2. **按 rel 分布分类**：`{placeholder:32, post:12, task:4}` —— 没有 `branch`，
+   说明"按符号选路"这层关系**根本没有被建模**。
+3. **反查适配器的键解析**：`POST_OP` 命中 `CalcPostKeyedTask`，但
+   `keyParamName` 用固定位次 `POST_KEY_ARG[op]` 取 domain 参数名，而脚本里
+   这些算子的形状是「Engine 打头 + 中间若干条件 + 任务键收尾」，
+   位次表一不符就取到 null → 边静默消失（`CalcIntDiv` 就是这样丢了 4 条边）。
+4. **看投递键是字面量还是运行期值**：`.pi` 里 `XxxKeyS String CalcIntAdd` 是
+   字面量（能连边）；`OpInS SuperIndex 917522` 是运行期槽（连不出边）。
+   `CalcParseExpr` 在 C++ 里把 `+ - * / %` 映射成 `CalcInt*` 名字——这张表
+   既不在脚本里也不在视图里，所以整层关系是"存在的但看不见"。
+
+### 根因
+
+关系有三类来源，脚本只写出了两类：
+
+| 关系 | 载体 | 可见性 |
+| --- | --- | --- |
+| 子图替换（构建期） | 图2 里 label==子方案名 的占位节点 | ✓ 一直可见 |
+| 任务投递（运行期字面量键） | `.pi` 的 `XxxKeyS String <方案名>` | ✓ 可见 |
+| **分支候选（运行期按符号选路）** | 只有 `OpInS` 这种运行期槽 | ✗ **完全不可见** |
+
+### 修复（两边都要动）
+
+**脚本侧**——把分支表写进 `.pi`，名字里带符号，值是被抛出的方案：
+
+```
+OpPlusKeyS    String CalcIntAdd Unlimited Common
+OpMinusKeyS   String CalcIntSub Unlimited Common
+OpStarKeyS    String CalcIntMul Unlimited Common
+OpSlashKeyS   String CalcIntDiv Unlimited Common
+OpPercentKeyS String CalcIntMod Unlimited Common
+```
+
+这些槽**不参与运行期**（投递仍由 `OpInS` 决定），只作声明。
+实测：加完五行后沙盒端到端完全不变（3+4=7 / 12/3=4 / 7%4=3），
+说明"补声明"不会破坏已跑通的链——这是可以放心采用的低风险手法。
+
+**适配器侧**：
+- 新增 `rel='branch'`：扫 `.pi` 里 `/^Op(Plus|Minus|Star|Slash|Percent)KeyS$/`，
+  产出带 `symbol` 的边；
+- `keyParamName` 越界时退回「最后一个非 Engine 参数」（修掉静默丢边）。
+
+**前端**：`branch` 用琥珀色虚线 + `◇+` 标签（悬停显示目标），图例加一行。
+
+### 验证配方
+
+```bash
+node <temp>/qa_graph_edges.js          # 打印 rel 分布 + 每个候选的入边来源
+# 期望：
+#   rel 分布 {branch:5, placeholder:32, post:16, task:4}  edges=57
+#   CalcCompute -[+]-> CalcIntAdd … -[%]-> CalcIntMod   五条 sigOk/check.ok 全 true
+#   CalcIntAdd in=1 ["CalcCompute(branch)"]
+```
+
+运行期链（沙盒 `qa_branch_e2e.py`）应能看到完整三级抛出：
+
+```
+catalog: CalcCompute(父=CalculatorStart) / CalcIntAdd(父=CalcCompute)
+         / CalcResultForm(父=CalcIntAdd)
+LINK:    c0_n43(CalcCompute 占位) -> c3_n9(CalcPostKeyedTask)
+         c3_n9 -> c4_n0(CalcIntAdd 链头)      ← 分支控制抛出
+         c4_n13(CalcResultForm 占位) -> c5_n9  ← CalcIntAdd 再次启发
+```
+
+### 教训
+
+1. **"关系存在"和"关系被声明"是两件事**：运行期能跑通不代表视图能画出来；
+   凡是想在图上看见的关系，脚本里必须有一个**可被静态解析的落点**（字面量键 /
+   占位节点 / 显式分支表）。
+2. **运行期槽（SuperIndex）是关系图的盲区**：看到某个方案入边为 0，先查它的
+   父方案是不是只用了运行期键投递。
+3. **固定位次解析 domain 参数是脆的**：算子形状会随着"要不要带条件"变化，
+   取参数该用"语义位次（Engine 之后、条件之后）+ 越界回落末尾"，
+   不要写死下标——写死的代价是四条边静默消失，而且没有任何报错。
