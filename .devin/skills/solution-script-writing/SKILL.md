@@ -1510,12 +1510,62 @@ LINK:    c0_n43(CalcCompute 占位) -> c3_n9(CalcPostKeyedTask)
 4. 捕获后先筛选、再构建，只放行一条；
 5. 回归：原逻辑的结果必须不变（同一个表达式仍然得到同一个答案）。
 
-### 待补功能（筛选服务的缺口）
+### 筛选段已落地（2026-11-21，期五十八）
 
-`FilterApplyAllowLoad` 需要扩展为"匹配式筛选"：
-- Domain 增一维**目标父问题**（挂起节点的 MapInformation/签名）；
-- 逐条比较 `BEPD.KeyInformation`：为空视为无条件兜底，
-  非空则要求与父问题**同构**（签名逐字一致或按声明规则匹配）才 `AllowLoad=true`；
-- 返回**被选中的那条**（`SuperIndex`/`SolutionInformation`），
-  让构建段不必自己再匹配；
-- 多条命中时按确定规则收敛（如 :序号最小），并打指纹便于回放核对。
+`FilterApplyAllowLoad` 现在有三种可用形态（脚本按 Map 名直接调）：
+
+```
+Domain = {BSDM, 字典页键SI | BEPD元素, Mode[, ...]}
+```
+
+| Mode | 语义 | 额外 Domain |
+| --- | --- | --- |
+| 0 / 1 / 2 | 只放行首条 / 全部放行 / 全关（老语义） | 无 |
+| 3 | **同构筛选**：按 `KeyInformation` 与目标父问题逐条比，只放行最早一条 | `[3]`=目标父问题，`[4]`（输出）=选中 SI |
+| 4 | **符号式筛选**：一页内多候选，父问题 + 符号双条件，只放行最早一条 | `[3]`=目标父问题，`[4]`=选路符号，`[5]`（输出）=选中 SI |
+
+Mode 4 的判据（候选 `KeyInformation` = **它服务的问题键/符号集合**）：
+
+```
+序形态（2+ 元素）  → 必须"同时含"父问题 与（给了符号时的）符号
+单值形态          → 必须等于父问题；给了符号时单值候选不参与
+空                → 兜底候选，仅当没有任何声明候选命中时放行最早一条
+```
+
+指纹（回放核对锚点，只在异常形态打）：`[FLT] mode4 hits=声明命中数
+fallback=兜底候选数 pick=选中的条目序号`；`hits==1` 不打印。
+构建段另有 `[SEG] pick n=候选数 si=选中SI`（`n==1` 不打印）。
+
+### 三个必须知道的实现事实（踩过才知道）
+
+1. **序元素的尺寸口径**：一个序的 `Size == sizeof(Element) * N`，
+   所以 `ElementOrderSetTest` 是 `Size % sizeof(Element) == 0`；
+   而"空序"物理上就是 null 元素（`Size==0 && KeySpace==nullptr`）。
+   `ElementEqual` 只比 `Size` 与按其字节，**序与单值永不相等**——
+   拿序去和单值键比，得到的是"不符"，不是异常。
+2. **`CopyElement` 对序只拷子描述符**（浅持有）。BEPD 登录写
+   `KeyInformation` 若用 `CopyElement`，调用方（脚本槽）一释放，
+   字典条目的键域就悬空，筛选段会读到垃圾 → 随机 0 命中/多命中。
+   登录已改 `DeepCopyElement`；**但实测登录路径仍不能可靠携带序形态
+   键域**，迁移时请"登录后自己把键域铺进条目槽"（单测即这么做的）。
+3. **选中 SI 不能按 `Size == sizeof(unsigned int)` 读**：超索引元素的
+   物理尺寸不保证是 4 字节，必须 `SuperIndexToUInt`。按尺寸读会让
+   "选中了哪一条"永远写不出去（表现为 `[FLT] pick=0` 但输出 SI=UINT_MAX）。
+
+### 验证配方
+
+```bash
+# 筛选段单测（不依赖引擎/知识库，秒级）
+Bootstrap_Base/x64/Release/Bootstrap_Base.exe filter
+#   → FilterAllowLoad: PASS（九项：休眠起点 / 唯一符号 / 重复符号收敛 /
+#     未知符号兜底 / 未知父问题兜底）
+
+# 沙盒回归（每个算式用"新起的 daemon"，否则同进程多轮共享槽会串答案）
+taskkill /F /IM Service_Base.exe; python %TEMP%/qa_sbx_restart.py
+python %TEMP%/qa_ready.py            # inspire.start + 注册 CalculatorStart
+python tools/calc_e2e_run.py "3+4"   # 7 / 12/3→4 / 7%4→3 / 12-5→7
+```
+
+> 注意：整包 `Bootstrap_Base.exe`（无参）自检里 `BootstrapKRSLoad` 与
+> `BootstrapInspireCycle` 两条历史用例依赖工作目录且会崩，所以给筛选段
+> 单测单独开了 `filter` 入口——不要用整包退出码判断筛选段好坏。
