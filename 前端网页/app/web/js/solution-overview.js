@@ -926,6 +926,23 @@
 
       // ── 悬停关联高亮：羽化蒙版压暗其余，相关框/边重绘 ──
       if (hover.it && relSet && typeof document !== 'undefined') {
+        // 高亮口径（严格，先算好给蒙版与重绘共用）：
+        //   框   = 焦点方案 + 直接指向它/被它指向的方案；
+        //   连线 = **只画与焦点方案直连的那几条**（不把邻居再连出去的线点亮）。
+        const focusStems = new Set();
+        if (hover.it) focusStems.add(hover.it.stem);
+        if (selStem) focusStems.add(selStem);
+        const hiBoxes = new Set(relSet || []);
+        focusStems.forEach((st) => hiBoxes.add(st));
+        if (selStem) {
+          for (const e of scene.edges) {
+            if (e.from === selStem) hiBoxes.add(e.to);
+            if (e.to === selStem) hiBoxes.add(e.from);
+          }
+        }
+        const isFocusEdge = (e) => !!e && (
+          (focusStems.has(e.from) && hiBoxes.has(e.to)) ||
+          (focusStems.has(e.to) && hiBoxes.has(e.from)));
         if (!maskCv) maskCv = document.createElement('canvas');
         const mw = canvas.width, mh = canvas.height, d = dpr();
         if (maskCv.width !== mw) maskCv.width = mw;
@@ -941,7 +958,7 @@
         mc.shadowColor = 'rgba(0,0,0,1)';
         mc.shadowBlur = 22 * d;
         const pad = 14 * view.s * d;
-        for (const st of relSet) {
+        for (const st of hiBoxes) {
           const it = scene.byStem.get(st);
           if (!it || !visible(it)) continue;
           const sx = (it.x - it.boxW / 2) * view.s + view.tx;
@@ -955,23 +972,17 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(maskCv, 0, 0);
         ctx.restore();
-        // 蒙版之上重绘"高亮集合"：**悬停相关 ∪ 选中相关**。
-        // 之前只重绘 hover 相关——当某个框处于选中态时，它的连线（尤其
-        // 跨多层的那种，中段要穿过别的层）会被羽化蒙版压暗，看起来像被
-        // 遮罩截断。这里把选中方案也并入同一集合，先框后边整条重绘。
-        const hiStems = new Set(relSet || []);
-        if (selStem) hiStems.add(selStem);
-        for (const st of hiStems) {
+        // 蒙版之上：先框后边，整条重绘（跨多层的线不会被蒙版截断）
+        for (const st of hiBoxes) {
           const it = scene.byStem.get(st);
           if (it && visible(it)) paintBox(it, true);
         }
         for (const sg of scene.segs) {
-          const e = sg.edge;
-          if (!e || (!hiStems.has(e.from) && !hiStems.has(e.to))) continue;
+          if (!isFocusEdge(sg.edge)) continue;
           if (visible(sg.a) || visible(sg.b)) paintSeg(sg, true);
         }
         for (const sg of scene.stubSegs) {
-          if (sg.edge && hiStems.has(sg.edge.from) && sg.a) paintSeg(sg, true);
+          if (sg.edge && focusStems.has(sg.edge.from) && sg.a) paintSeg(sg, true);
         }
       }
     }
