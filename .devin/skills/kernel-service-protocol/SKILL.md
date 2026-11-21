@@ -2669,3 +2669,76 @@ scripts\start-all.cmd -NoBrowser
   `CommandLine -match 'start-(kernel|web)\.ps1'` 统计宿主数；
   kill 掉 node → web 宿主数减 1；再 kill 掉 Service_Base → kernel 宿主数归 0。
   两个 log 里应各有一条 `exit code=…`。
+
+## 期七十六：日志停在某条 served op 之后不再前进 —— 多个 daemon 抢同一队列（2026-11-21）
+
+### 症状
+
+```
+service engine prepare: 1
+served op=service.ping (total 1)
+served op=service.ping (total 2)
+served op=kbase.list  (total 3)
+        ← 长时间没有下文，前端取不到数据
+```
+
+登录/初始化都正常，前三条 op 也都"服务完了"。
+
+### 定位手法
+
+1. **`served op=` 是在 `SvcRespond` 之后打印的**（ServiceDaemon.cpp）。日志停在这行
+   之后，说明这条请求**已经答完**了，卡的是"下一条请求没人认领/被别的进程吃了"。
+   ——这个判定把排查方向从"kbase.list 太慢"直接翻到"谁在抢队列"。
+2. **第一件事：数 daemon 实例**。
+   ```powershell
+   Get-CimInstance Win32_Process -Filter "Name='Service_Base.exe'" |
+     Select ProcessId,ParentProcessId,@{n='mb';e={[math]::Round($_.WorkingSetSize/1MB)}},CommandLine
+   ```
+   实测出现过 3 个（260MB / 332MB / 430MB）指向**同一个** `KRS\Service_Exchange`。
+   交换目录是**串行认领**的：请求被"另一个正在内核初始化 / 正在跑大 op"的实例
+   吃掉，这个实例的日志就断在那里。
+3. **量一遍单实例下的真实耗时**，排除"接口本身慢"：冷启动后
+   `kbase.list` 0.16s、紧接着 `service.ping` 0.16s；`/api/v1/kbases` 99~106ms。
+   单实例干净得很 → 瓶颈就是重复实例。
+
+### 根因
+
+宿主侧 `service-exchange.js` 的 `ensureDaemon()` 已经有单实例判断，但它依赖
+**powershell 进程枚举**：枚举降级、或 `spawn` 之后进程可见性滞后数秒，
+都会漏判（源码注释自己也写着"误判没在跑会诱使重复拉起"）。
+`spawnedAt < 10000` 那个锁只挡"自己刚拉起过"，挡不住别的拉起者。
+
+### 修复
+
+在 daemon 自己这一层做最后拦截——`ServiceDaemonMain` 一开始按**交换目录全路径**
+创建命名互斥量：
+
+```cpp
+sprintf_s(MutexName, sizeof(MutexName), "Local\Q_A_Service_Base_%s%s",
+          Sandbox ? "sandbox_" : "", ExchDir);   // 路径里的 \ : 换成 | ;
+HANDLE InstMutex = CreateMutexA(nullptr, FALSE, MutexName);
+if (GetLastError() == ERROR_ALREADY_EXISTS) { fprintf(stderr, "[INST] another daemon ..."); return 0; }
+```
+
+互斥量随进程退出由系统回收，不会残留。不同树（开发树 / 包内 / 两个沙盒）
+交换目录不同 → 名字不同 → 照常共存。
+
+### 验证
+
+```bat
+start-all.cmd -NoBrowser                     :: 起好一个
+cd x64\Release && Service_Base.exe --daemon  :: 手工再起一个
+:: 期望：进程数不变，daemon_err.log 出现
+::   [INST] another daemon already owns …\KRS\Service_Exchange -- exit
+```
+
+包内同样验证通过（`…\W5.59\KRS\Service_Exchange`）。
+
+### 教训
+
+1. **`served op=` 是"已答完"的证据，不是"处理中"**：日志断在这行之后要去查
+   **认领侧**，不要继续怀疑被点名的那条 op。
+2. **串行队列的故障常常不是"慢"，而是"多了个消费者"**：多实例不会报错，
+   只会让每个实例的日志各自停在不同地方，看起来像随机卡死。
+3. **单实例必须由被保护的进程自己保证**：宿主侧靠进程枚举判断永远有时序窗口，
+   命名互斥量是唯一无窗口的做法。
