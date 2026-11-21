@@ -831,6 +831,46 @@ unsigned int MaxFrames = GetEleOrderSize(Domain) > 3 &&
 `BootstrapPostGateReset()` 清空——否则同 daemon 内重跑同键方案会被
 上轮计数**立刻拦停**（表现：一投就 `done`，一帧都不跑）。
 
+### 构建段如何"只吃筛选结果"（2026-11-21，期五十九）
+
+三段中最后接通的一环：**投递给的是问题，构建段要的却是解法管理器（SLM）**。
+
+`BootstrapBranchCandidateSelect`（Domain = `{BEPD, 问题键}`，Range = 条目序号
+或 `UINT_MAX`）把"问题键 → 候选条目"做成了语义明确的判定：
+
+| 条目状态 | 结果 |
+| --- | --- |
+| `AllowLoad == false` | 跳过（休眠候选只有筛选段能唤醒） |
+| `KeyInformation` 为空 | 跳过（恒通条目不能参与构建，否则抢走所有按名查找） |
+| 键域（序） | 任一元素与问题键相等即命中 |
+| 单值 | 相等即命中 |
+| 多命中 | 取序号最小的一条（确定性收敛） |
+
+宿主侧接线：`SvcBSDMFindSLMInner` 在按名（SMIMD）失败后回退到候选字典，
+命中即把该条目的 `SolutionInformation` 当 SLM 交回自举层，并打
+`[BEPD] branch hit cand=<序号>`。
+
+**关键设计取舍**：空键域条目在**构建路径**上一律不参与。已有两张恒通页
+（服务自举循环页）键域为空，靠这条"排除"它们才不会被问题键抢走，
+新路径对旧行为因此完全惰性——可以放心先接线，再逐个迁移投递。
+
+### 迁移一条投递的最小形态（已验证的判定，脚本侧待做）
+
+```
+CalcParseExpr  →  只产出**符号**（不再把符号翻译成方案名）
+分支控制节点   →  FilterApplyAllowLoad ( BSDM 候选页SI Mode3 符号 )
+投递节点       →  BootstrapPostInspireQuestion ( Engine 符号 )      ← 给问题
+构建段         →  按键查 SMIMD 失败 → 回退候选字典 → 命中条目即建该候选
+```
+
+节点自检：
+
+```bash
+Bootstrap_Base/x64/Release/Bootstrap_Base.exe filter
+#   FilterAllowLoad: PASS（9 项）
+#   BranchCandidateSelect: PASS（5 项）
+```
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
