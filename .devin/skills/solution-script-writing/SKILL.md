@@ -1027,6 +1027,29 @@ BSDM 的 `KeySpace/End/PageSize`——三行日志就能判定是"页没了"还�
 `BEPD.KeySpace / BEPD.Size / 是否 BEPD 类型`，以及 `SvcCalcBranchLocatePage`
 返回的 Address——两行就能判定是 (1) 还是 (2)。
 
+### 期六十四：诊断打不出来 = 跑的不是刚编的二进制（本轮最重要的一条）
+
+本轮连续 6 次"改 → 编译 → 沙盒实测"，最后一步加了 `[CKW]` 打印（无条件执行），
+**一行都没出现**，但同一函数的 else 分支 `[FLT] ... no-candidate` 正常打印。
+这说明：**正在运行的 Service_Base.exe 不是刚编译出来的那个**。此后所有"改了没效果"
+的结论（含我前面几轮的推断）都要打折扣。
+
+下次做迁移前，先做这条**二进制一致性预检**（30 秒，能省掉几小时）：
+
+```bash
+md5sum Service_Base/x64/Release/Service_Base.exe        前端网页/app/data/sandbox/dbg/x64/Release/Service_Base.exe        前端网页/app/data/sandbox/dbg/Service_Base.exe 2>/dev/null
+tasklist | grep -i service_base      # 有几个实例？父进程是谁？
+grep -a "start:" 前端网页/app/data/sandbox/dbg/qa_out.log | tail -3
+```
+已知的两个坑：
+1. 沙盒根目录 **也有一份** `Service_Base.exe`（2.7MB，旧），`x64/Release` 下另一份
+   （3.0MB）——守护进程被 web 服 keepalive 重新拉起时，用哪一份取决于它的启动参数；
+2. `LINK : fatal error LNK1201` 说明有进程占着 pdb，此时**链接没成功**，
+   后面拷的仍是旧 exe——必须 `taskkill /IM Service_Base.exe` 后再编。
+
+**纪律**：每次实测前先比 md5 + 确认唯一实例（`[INST] another daemon already owns`
+是单实例互斥的提示），再谈"改了没用"。
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
