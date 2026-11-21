@@ -8301,6 +8301,27 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, Routes);
 		}
 		ProbeBSDM("post-routes");
+		// 计算链的键在路由表建立之后登记：改走自举字典通道后，未被"按名
+		// 投递"过的键（CalcCompute 等静态占位）必须有路由可解析，否则
+		// BuildKeyed 拿不到 SLM，链停在部署点（实测：只有表单、无结果）。
+		{
+			static const char* CalcChainKeys[] = {
+				"CalcCompute", "CalcIntInit", "CalcIntInitB",
+				"CalcIntAdd", "CalcIntSub", "CalcIntMul",
+				"CalcIntDiv", "CalcIntMod",
+				"CalcIntDivBody", "CalcIntModBody", "CalcIntEmpty",
+				"CalcResultForm", "CalcResultError", "RealCalc" };
+			unsigned int Rk = 0;
+			for (unsigned int midK = 0;
+				midK < sizeof(CalcChainKeys) / sizeof(CalcChainKeys[0]); midK++) {
+				try {
+					if (SvcAutoRegisterRouteKey(Env, CalcChainKeys[midK])) Rk++;
+				}
+				catch (...) {}
+			}
+			fprintf(stderr, "[CAND] calc chain routes=%u%c", Rk, 10);
+			fflush(stderr);
+		}
 		// Shared leaf items for DbgInspireLoop Range/slot names - without
 		// these the BCR/BKDom/Produced leaves throw on resolve and the
 		// catch chain reverts to Tractable forever.

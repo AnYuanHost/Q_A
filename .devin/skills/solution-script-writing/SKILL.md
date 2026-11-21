@@ -1949,3 +1949,27 @@ CalcCompute/…`）。新键不加进白名单 → 叶片解析为空 → 同样
 ### 验证
 
 `Bootstrap_Base.exe filter` 21 项全 PASS；沙盒 `3+4=7`（step=82）。
+
+## 期六十八：把字典捕获塞进循环 = 整链不部署（隔离结论 + 正确验证序列）
+
+**隔离实验**：`DbgInspireLoop` 图2 改成
+`BootstrapCatchInspire → BootstrapConstructSolution → DbgCatchKeyedPending →
+ServiceRouteDomain → BootstrapBuildKeyedSolution` 后，**连输入表单都不再出现**、
+`flow.nodes` 为空、`[MAP] PostKeyed` 一条没有——整条链根本没部署。
+撤掉这两个节点立刻恢复（`3+4=7`，step=93）。即：**不要在同一条串行链里
+并行放两套捕获-构建**；一个节点不落定，后面的路由捕获与构建全部不执行。
+
+**正确验证序列（本次实测有效）**
+
+```bash
+tools/dbg_start.ps1                     # 新起 daemon（QA_DIAG=1）
+svc.py sandbox.task.register {"name":"CalculatorStart","stem":"CalculatorStart"}  # 必须第一个 op：157ms 成功
+svc.py sandbox.inspire.start {}         # 之后路由表建好，[CAND] calc chain routes=14
+python tools/calc_e2e_run.py 3+4        # step≈90 出 7
+```
+> 反例：在已经泵过几百步的实例上再 `register` 会把分发器卡死（`requests/` 积压、
+> 无响应），只能重启。**register 一定要在重启后的第一个 op 做。**
+
+**新增供给（惰性、不影响原链）**：`RealCalc.lan/.pi` 海报方案（图1 空、图2
+`BootstrapInspireTask` 单节点），用于"按名投递父问题 RealCalc"时的解析；
+候选解法 `RealCalcToInt*` 与候选页登记已在库中，等投递端切换后即可生效。
