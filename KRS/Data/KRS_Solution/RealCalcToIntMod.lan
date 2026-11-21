@@ -1,0 +1,22 @@
+{
+	RealCalc
+	( AInS BInS OpInS )
+	ComputeDone
+	Pending
+}
+{
+	BootstrapSemRelease
+	( Engine SemKRealCalcIntMod )
+	SemRelRealCalcIntMod
+	Tractable
+
+	CopyElement
+	DoneS
+	ComputeDone
+	TraUntractable
+
+	CalcIntMod
+	( OperandA OperandB )
+	OperandResult
+	Untractable
+}

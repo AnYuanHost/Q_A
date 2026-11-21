@@ -2115,6 +2115,12 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 	// 单源防双轨漂移；RouteLoad �?更新时同步刷新�??
 	std::string gSvcRouteOps;
 
+	// 前置声明：按需登记路由键（定义在文件后段；候选登记用它在引擎装配期
+	// 把下一级启发任务的键先登记好）。
+	__declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::string& Nm);
+	__declspec(noinline) static void InitSandboxCommonVarsGuarded(Element& Env, Element& SLM);
+	__declspec(noinline) static void SeedSandboxLoginVarsGuarded(Element& Env, Element& SLM);
+
 	bool ServiceEnginePrepareFunction(Element& Domain, Element& Range)
 	{
 		using namespace EES_Base_Struct;
@@ -2722,6 +2728,195 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 			catch (...) {
 				Registered = false;
 			}
+		}
+
+		// 3.6) 分支候选页：同一个父问题（启发任务）的多个可选方案。
+		//
+		// 候选条目的键域 = {父问题键, {参数名, 期望值}}：
+		//   ① 父问题键让条目"成为该问题的候选"（匹配的第一步）；
+		//   ② 判据让匹配阶段按父任务节点的**实际参数**把不适配的候选筛掉。
+		// 于是"选哪一个方案"发生在自举流程的匹配里，投递端只给问题键与参数，
+		// 不认识任何方案名。下一级启发任务的键同时登记，静态占位符晋升后
+		// 才可能有解法可建。
+		{
+			struct BranchCandidateRow {
+				const char* Problem; const char* Param; const char* Value;
+				const char* Candidate; const char* NextKey;
+			};
+			static const BranchCandidateRow Rows[] = {
+				{ "RealCalc", "OpInS", "+", "RealCalcToIntAdd", "CalcIntAdd" },
+				{ "RealCalc", "OpInS", "-", "RealCalcToIntSub", "CalcIntSub" },
+				{ "RealCalc", "OpInS", "*", "RealCalcToIntMul", "CalcIntMul" },
+				{ "RealCalc", "OpInS", "/", "RealCalcToIntDiv", "CalcIntDiv" },
+				{ "RealCalc", "OpInS", "%", "RealCalcToIntMod", "CalcIntMod" },
+			};
+			const unsigned int RowCount = sizeof(Rows) / sizeof(Rows[0]);
+			unsigned int CandLogged = 0;
+			try {
+				Element CandDict;
+				NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
+
+				for (unsigned int midR = 0; midR < RowCount; midR++) {
+					Element CandSLM;
+					if (!LoadPlanSLM(Rows[midR].Candidate, 0, CandSLM)) {
+						ReleaseElementFunction(EmptyElement, CandSLM);
+						continue;
+					}
+					try { InitSandboxCommonVarsGuarded(Env, CandSLM); } catch (...) {}
+					try { SeedSandboxLoginVarsGuarded(Env, CandSLM); } catch (...) {}
+					try { SvcAutoRegisterRouteKey(Env, Rows[midR].NextKey); } catch (...) {}
+
+					// 键域 = 序 { 父问题键, 序偶{参数名, 期望值} }
+					Element KI, Pair, ProbE, ParamE, ValueE, StrE;
+					NewUIntElementFunction(EmptyElement, UIntElement);
+					GetUIntElement(UIntElement) = 2;
+					UIntNewElementOrderFunction(UIntElement, KI);
+					NewOrderedPairFunction(EmptyElement, Pair);
+					NewStringFunction(EmptyElement, StrE);
+					GetStringElement(StrE) = Rows[midR].Problem;
+					StringToStreamFunction(StrE, ProbE);
+					GetStringElement(StrE) = Rows[midR].Param;
+					StringToStreamFunction(StrE, ParamE);
+					GetStringElement(StrE) = Rows[midR].Value;
+					StringToStreamFunction(StrE, ValueE);
+					GetEleOrder(Pair, 0) &= ParamE;
+					GetEleOrder(Pair, 1) &= ValueE;
+					GetEleOrder(KI, 0) &= ProbE;
+					GetEleOrder(KI, 1) &= Pair;
+
+					Element Entry, EntrySI, SLMMove;
+					GetUIntElement(UIntElement) = 3;
+					UIntNewElementOrderFunction(UIntElement, Entry);
+					GetUIntElement(UIntElement) = 0x28300u + midR;
+					UIntToSuperIndexFunction(UIntElement, EntrySI);
+					GetEleOrder(Entry, 0) |= EntrySI;
+					CopyElementFunction(CandSLM, SLMMove);
+					GetEleOrder(Entry, 1) &= SLMMove;
+					GetEleOrder(Entry, 2) |= KI;
+					bool LoggedOk = false;
+					try {
+						LoginBootstrapEmptyParentDictionariesFunction(Entry, CandDict);
+						LoggedOk = true;
+					}
+					catch (...) { LoggedOk = false; }
+
+					ZeroElementFunction(EmptyElement, GetEleOrder(Entry, 2));
+					ReleaseElementFunction(EmptyElement, Entry);
+					ReleaseElementFunction(EmptyElement, EntrySI);
+					ReleaseElementFunction(EmptyElement, KI);
+					ReleaseElementFunction(EmptyElement, CandSLM);
+					if (LoggedOk) CandLogged++;
+				}
+
+				// 候选登录即休眠（AllowLoad=false）——这里按超索引回查条目
+				// 地址（登录会重排序），只放开我们自己登记的这几条。
+				if (CandLogged > 0) {
+					unsigned int EPg = GetUIntElement(GetEleOrder(
+						GetEleOrder(CandDict,
+							BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter),
+						BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
+					unsigned int EEnd = GetUIntElement(GetEleOrder(
+						GetEleOrder(CandDict,
+							BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter),
+						BootstrapEmptyParentDictionaries_Struct::BEPD_End));
+					for (unsigned int midI = 0; EPg != 0 && midI < EEnd; midI++) {
+						Element& SlotSI = GetEleOrder(GetEleOrder(GetEleOrder(
+							CandDict,
+							BootstrapEmptyParentDictionaries_Struct::BEPD_Order),
+							midI / EPg),
+							(midI % EPg) * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize
+								+ BootstrapEmptyParentDictionaries_Struct::BEPD_SuperIndex);
+						unsigned int SIVal = 0;
+						try {
+							Element SIU;
+							NewUIntElementFunction(EmptyElement, SIU);
+							SuperIndexToUIntFunction(SlotSI, SIU);
+							SIVal = GetUIntElement(SIU);
+							ReleaseElementFunction(EmptyElement, SIU);
+						}
+						catch (...) { SIVal = 0; }
+						if (SIVal < 0x28300u || SIVal >= 0x28300u + RowCount) continue;
+						Element EnableDom;
+						NewOrderedPairFunction(EmptyElement, EnableDom);
+						NewUIntElementFunction(EmptyElement, GetEleOrder(EnableDom, 0));
+						GetUIntElement(GetEleOrder(EnableDom, 0)) = midI;
+						NewBoolElementFunction(EmptyElement, GetEleOrder(EnableDom, 1));
+						GetBoolElement(GetEleOrder(EnableDom, 1)) = true;
+						SetBootstrapEmptyParentAllowLoadFunction(EnableDom, CandDict);
+						ReleaseElementFunction(EmptyElement, EnableDom);
+					}
+
+					// 页登记：候选页与循环页并存，捕获时按页分派。
+					Element PageSI, PageAddress, ParaOrder2;
+					NewUIntElementFunction(EmptyElement, PageAddress);
+					GetUIntElement(UIntElement) = 164162;
+					UIntToSuperIndexFunction(UIntElement, PageSI);
+					GetUIntElement(UIntElement) = 3;
+					UIntNewElementOrderFunction(UIntElement, ParaOrder2);
+					ReleaseElementFunction(EmptyElement, UIntElement);
+					GetEleOrder(ParaOrder2, 0) |= PageSI;
+					GetEleOrder(ParaOrder2, 1) |= BSDM;
+					SelectBootstrapSolutionDictionariesManagerFunction(
+						ParaOrder2, PageAddress);
+					if (GetUIntElement(PageAddress) == UINT_MAX) {
+						LoginBootstrapSolutionDictionariesManagerFunction(
+							PageSI, BSDM);
+						SelectBootstrapSolutionDictionariesManagerFunction(
+							ParaOrder2, PageAddress);
+					}
+					if (GetUIntElement(PageAddress) != UINT_MAX) {
+						Element DictMove;
+						// 登记前先把可回放指纹打出来（move 之后本地视图即失效）。
+						{
+							using namespace BootstrapEmptyParentDictionaries_Struct;
+							unsigned int Epg2 = GetUIntElement(GetEleOrder(
+								GetEleOrder(CandDict, BEPD_Parameter), BEPD_PageSize));
+							unsigned int Eend2 = GetUIntElement(GetEleOrder(
+								GetEleOrder(CandDict, BEPD_Parameter), BEPD_End));
+							unsigned int KI0 = 0, AL0 = 0;
+							if (Epg2 != 0 && Eend2 > 0) {
+								Element& KIe = GetEleOrder(GetEleOrder(GetEleOrder(
+									CandDict, BEPD_Order), 0), BEPD_KeyInformation);
+								KI0 = KIe.KeySpace != nullptr ? KIe.Size : 0;
+								Element& ALe = GetEleOrder(GetEleOrder(GetEleOrder(
+									CandDict, BEPD_Order), 0), BEPD_AllowLoad);
+								try { AL0 = GetBoolElement(ALe) ? 1u : 0u; } catch (...) { AL0 = 9u; }
+							}
+							fprintf(stderr,
+								"[CAND] page si=164162 addr=%u end=%u ki0sz=%u allow0=%u%c",
+								GetUIntElement(PageAddress), Eend2, KI0, AL0, 10);
+							fflush(stderr);
+						}
+						GetEleOrder(ParaOrder2, 0) |= PageAddress;
+						DictMove &= CandDict;
+						GetEleOrder(ParaOrder2, 1) &= DictMove;
+						SetBootstrapSolutionDictionariesManagerDictionariesFunction(
+							ParaOrder2, BSDM);
+						Element DictMap;
+						GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
+						GetEleOrder(ParaOrder2, 1) &= DictMap;
+						SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(
+							ParaOrder2, BSDM);
+					}
+					else {
+						ReleaseElementFunction(EmptyElement, CandDict);
+					}
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
+					ReleaseElementFunction(EmptyElement, PageAddress);
+					ReleaseElementFunction(EmptyElement, PageSI);
+					ReleaseElementFunction(EmptyElement, ParaOrder2);
+				}
+				else {
+					ReleaseElementFunction(EmptyElement, CandDict);
+				}
+			}
+			catch (...) {
+				fprintf(stderr, "[CAND] register-abort%c", 10); fflush(stderr);
+			}
+			fprintf(stderr, "[CAND] branch candidates logged=%u next-routes=registered%c",
+				CandLogged, 10);
+			fflush(stderr);
 		}
 
 		fprintf(stderr, "[PREP] s%d\n", 11); fflush(stderr);

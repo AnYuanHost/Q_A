@@ -1,0 +1,12 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+AInS SuperIndex 917520 Unlimited Login
+BInS SuperIndex 917521 Unlimited Login
+OpInS SuperIndex 917522 Unlimited Login
+OperandA SuperIndex 917520 Unlimited Login
+OperandB SuperIndex 917521 Unlimited Login
+OperandResult String OperandResult Unlimited Login
+DoneS String Done Unlimited Common
+ComputeDone String ComputeDoneIntMul Unlimited Login
+SemKRealCalcIntMul String RealCalcIntMul Unlimited Common
+SemRelRealCalcIntMul String SemRelRealCalcIntMul Unlimited Login
