@@ -115,6 +115,13 @@ A listening port or a live process is NOT a connection: the kernel needs
 10-40s to initialise before it answers, and the server answers `/health` the
 whole time. Exit code 0 = PASS, 1 = FAIL.
 
+## 2c. windows close by themselves
+The kernel and web windows started by `start-all` do **not** use `-NoExit`:
+the moment the daemon / server process exits, that window disappears. Because
+the console message would vanish with it, both scripts append the command line
+and the exit code to `webapp\app\data\kernel-run.log` and `server-run.log`.
+Read those two files first when a window closed "for no reason".
+
 ## 3. Stop
 - `scripts\stop-all.cmd` stops **every** Q_A web server (pid file, any node server.js, anything listening on 3789..3809) **and** all kernel daemons, then proves they are gone (exit 0) or lists what survived (exit 1) - use this for a full shutdown.
 `scripts\stop-kernel.cmd` stops kernel daemons only; NOTE: while the web server is running, its sandbox keepalive may respawn a daemon within seconds - use stop-all for a real shutdown.

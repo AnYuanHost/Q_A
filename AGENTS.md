@@ -195,6 +195,10 @@ MSBuild 路径（Visual Studio 18 Community）：
     `Invoke-CimMethod Terminate` 三级兜底并复查存活。
   - 扫端口用 `netstat -ano` 解析 3789..3809；`Get-NetTCPConnection` 每次快照整张
     表，忙机器上要几秒。
+  - start-all 起的 kernel / web 窗口**不带 `-NoExit`**：进程一退窗口自动消失。
+    代价是错误信息会跟着窗口没，所以两边都把「命令行 + 退出码」追加到
+    `webapp\app\data\kernel-run.log` / `server-run.log`——排障先看这两个文件，
+    不要去等一个已经不存在的控制台。
 
 
 

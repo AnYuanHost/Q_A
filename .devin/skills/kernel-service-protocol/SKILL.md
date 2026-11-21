@@ -2654,3 +2654,18 @@ scripts\start-all.cmd -NoBrowser
 3. **「连接成功」必须有一次真实往返**，不是端口、不是进程、不是 `/health`。
    判据里还必须有**身份校验**（这端口上的是不是我们的服务）。
 4. **本机代理会伪造后端故障**：任何脚本里的 HTTP 探测都要显式绕代理。
+
+### 补：子窗口要跟着进程一起消失（2026-11-21）
+
+`start-all` 用 `Start-Process powershell -NoExit -File start-kernel.ps1` 起子窗口，
+`-NoExit` 让宿主**不随最后一条语句退出**：内核/服务进程已经死了，窗口却留在屏幕上，
+只能靠 stop-all 清或手工关——这正是"启动脚本总在出问题"的观感来源之一。
+
+- 去掉 `-NoExit` 即可：脚本最后一条语句就是宿主终点，进程一退窗口自动关闭。
+- 代价是**错误信息跟着窗口一起没**。两个脚本因此都把
+  「命令行 + 退出码」追加到 `webapp\app\data\kernel-run.log` / `server-run.log`；
+  排障先看这两个文件，不要去等一个已经不存在的控制台。
+- 验证手法：`Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"` 里筛
+  `CommandLine -match 'start-(kernel|web)\.ps1'` 统计宿主数；
+  kill 掉 node → web 宿主数减 1；再 kill 掉 Service_Base → kernel 宿主数归 0。
+  两个 log 里应各有一条 `exit code=…`。
