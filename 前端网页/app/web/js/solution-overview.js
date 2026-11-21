@@ -572,6 +572,22 @@
              it.y + it.boxH / 2 > y0 && it.y - it.boxH / 2 < y1;
     }
 
+    /** 线段可见性：按**走线包围盒**判断。
+     *  旧实现用 `visible(a) || visible(b)`——长边两端框都在视口外时整条边被剔掉，
+     *  但它中段明明横穿屏幕（放大/平移后尤其明显），表现为"该亮的线没亮/没画"。 */
+    function segVisible(sg) {
+      const x0 = -view.tx / view.s, y0 = -view.ty / view.s;
+      const x1 = (vw() - view.tx) / view.s, y1 = (vh() - view.ty) / view.s;
+      const ax = sg.px1 != null ? sg.px1 : sg.a.x;
+      const bx = sg.px2 != null ? sg.px2 : sg.b.x;
+      const ay = sg.kind === 'down' ? sg.a.y + sg.a.boxH / 2 : sg.a.y - sg.a.boxH / 2;
+      const by = sg.b.y - sg.b.boxH / 2;
+      const ly = sg.kind === 'down' ? sg.chanY : sg.archY;
+      const minX = Math.min(ax, bx), maxX = Math.max(ax, bx);
+      const minY = Math.min(ay, by, ly), maxY = Math.max(ay, by, ly);
+      return maxX > x0 && minX < x1 && maxY > y0 && minY < y1;
+    }
+
     /** 走线锚点：沿框缘散开并钳制在框内 */
     function anchorX(c, idx, count) {
       const spread = 14;
@@ -843,6 +859,23 @@
       //     所有后代方案 + 子树内的全部连线（沿 from→to 传递闭包）；
       //   · 否则只高亮一圈直连（焦点 + 直接邻居 + 直连的线）。
       // 顶层 = 没有入边：这棵树就是"从它开始能替换出的全部内容"。
+      // 悬停顶层节点 → 整棵向下树的连线也一起点亮（与选中同口径）
+      let hoverTreeEdges = null;
+      if (hover.it) {
+        const hRoot = !scene.edges.some((e) => e.to === hover.it.stem);
+        if (hRoot) {
+          const boxes = new Set([hover.it.stem]);
+          const q = [hover.it.stem];
+          while (q.length) {
+            const cur = q.shift();
+            for (const e of scene.edges) {
+              if (e.from !== cur) continue;
+              if (!boxes.has(e.to)) { boxes.add(e.to); q.push(e.to); }
+            }
+          }
+          hoverTreeEdges = new Set(scene.edges.filter((e) => boxes.has(e.from) && boxes.has(e.to)));
+        }
+      }
       let selBoxes = null, selEdges = null, selIsRoot = false;
       if (selStem) {
         const isRoot = !scene.edges.some((e) => e.to === selStem);
@@ -870,9 +903,7 @@
       //      让它在任何框之上可见（见下方的 top 一遍）。
       ctx.lineJoin = 'round';
       for (const sg of scene.segs) {
-        if (sg.kind === 'down') {
-          if (!visible(sg.a) && !visible(sg.b)) continue;
-        } else if (!visible(sg.a) && !visible(sg.b)) continue;
+        if (!segVisible(sg)) continue;
         paintSeg(sg, false);
       }
       for (const sg of scene.stubSegs) {
@@ -944,7 +975,7 @@
           : (e.from === selStem || e.to === selStem));
         for (const sg of scene.segs) {
           if (!wantSel(sg.edge)) continue;
-          if (visible(sg.a) || visible(sg.b)) paintSeg(sg, true);
+          if (segVisible(sg)) paintSeg(sg, true);
         }
         for (const sg of scene.stubSegs) {
           if (sg.edge && (selEdges ? selEdges.has(sg.edge) : sg.edge.from === selStem) && sg.a) {
@@ -979,7 +1010,8 @@
         }
         const isFocusEdge = (e) => {
           if (!e) return false;
-          if (selEdges && selEdges.has(e)) return true;   // 顶层选中的整树连线
+          if (hoverTreeEdges && hoverTreeEdges.has(e)) return true;  // 悬停顶层的整树连线
+          if (selEdges && selEdges.has(e)) return true;              // 选中顶层的整树连线
           return (focusStems.has(e.from) && hiBoxes.has(e.to)) ||
                  (focusStems.has(e.to) && hiBoxes.has(e.from));
         };
@@ -1032,7 +1064,7 @@
         }
         for (const sg of scene.segs) {
           if (!isFocusEdge(sg.edge)) continue;
-          if (visible(sg.a) || visible(sg.b)) paintSeg(sg, true);
+          if (segVisible(sg)) paintSeg(sg, true);
         }
         for (const sg of scene.stubSegs) {
           if (sg.edge && focusStems.has(sg.edge.from) && sg.a) paintSeg(sg, true);
@@ -1115,6 +1147,19 @@
         for (const e of scene.edges) {
           if (e.from === it.stem) relSet.add(e.to);   // 指向
           if (e.to === it.stem) relSet.add(e.from);   // 被指向
+        }
+        // 悬停**顶层节点**（无入边）时，与"选中"同口径：把整棵向下替换树
+        // 都算进高亮集合——否则只亮一圈直连，用户会觉得"没有高亮所有"。
+        const isRoot = !scene.edges.some((e) => e.to === it.stem);
+        if (isRoot) {
+          const q = [it.stem];
+          while (q.length) {
+            const cur = q.shift();
+            for (const e of scene.edges) {
+              if (e.from !== cur) continue;
+              if (!relSet.has(e.to)) { relSet.add(e.to); q.push(e.to); }
+            }
+          }
         }
       }
       canvas.style.cursor = it ? 'pointer' : 'grab';
