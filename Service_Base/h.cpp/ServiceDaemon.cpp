@@ -3384,6 +3384,42 @@ int ServiceDaemonMain(bool Sandbox)
 		_set_purecall_handler(SvcPurecallThunk);
 		_set_invalid_parameter_handler(SvcInvParamThunk);
 		SetUnhandledExceptionFilter(SvcUnhandledLog);
+
+		// ===== 单实例闸门（按交换目录命名）=====
+		// 同一个 KRS\Service_Exchange 上跑两个 daemon 会互相抢认领请求：
+		// 请求被"另一个还在做内核初始化/大 op"的实例吃掉，日志于是停在
+		// 某条 served op 之后长时间没有下文，前端表现为「后端卡住、取不到数据」。
+		// 实测出现过 3 个实例（start-all 起的 + 看门狗 ensureDaemon 起的 +
+		// 手工起的），各占 260~430MB。
+		//
+		// 宿主侧的单实例判断依赖进程枚举（powershell），枚举降级/时序滞后都会
+		// 漏判，所以必须在 daemon 自己这一层做最后一次拦截：命名互斥量按
+		// 交换目录命名，已存在同名互斥量说明同目录已有实例 → 直接退出。
+		{
+			char ExchDir[MAX_PATH] = { 0 };
+			GetFullPathNameA("..\\..\\KRS\\Service_Exchange", MAX_PATH, ExchDir, nullptr);
+			char MutexName[MAX_PATH + 64];
+			sprintf_s(MutexName, sizeof(MutexName), "Local\\Q_A_Service_Base_%s%s",
+				Sandbox ? "sandbox_" : "", ExchDir);
+			// 交换目录路径里的反斜杠/冒号不能进互斥量名（合法字符里没有它们）
+			for (char* p = MutexName; *p; p++) {
+				if (*p == '\\') *p = '|';
+				if (*p == ':') *p = ';';
+			}
+			HANDLE InstMutex = CreateMutexA(nullptr, FALSE, MutexName);
+			if (InstMutex == nullptr) {
+				fprintf(stderr, "[INST] mutex-create-failed err=%lu (continuing)%c",
+					GetLastError(), 10);
+				fflush(stderr);
+			}
+			else if (GetLastError() == ERROR_ALREADY_EXISTS) {
+				fprintf(stderr, "[INST] another daemon already owns %s -- exit%c",
+					ExchDir, 10);
+				fflush(stderr);
+				return 0;
+			}
+			// 故意不释放：互斥量随进程退出由系统回收，句柄泄漏一个无妨。
+		}
 		// SEH→C++ 异常翻译：插�?/对象读路径的访问冲突收敛到既�? catch(...)�?
 		// 不再穿�?�杀进程。引擎线程自�? SEH 钩子不受影响（线程局部优先）�?
 		_set_se_translator([](unsigned int, EXCEPTION_POINTERS*) {
