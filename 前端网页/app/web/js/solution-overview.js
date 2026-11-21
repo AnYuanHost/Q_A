@@ -174,7 +174,9 @@
         sep = (preBottom + postTop) / 2;
         label = '\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193';
       } else if (!hasPre && Number.isFinite(postTop)) {
-        sep = Math.max(9, postTop - 9);
+        // 源头框的内容顶部只有 PAD_Y+GRAPH_GAP 的空白：线贴到后置段上方 14px、
+        // 标签紧贴线下 9px，既不压到首行节点卡，也不会被 clip 裁掉。
+        sep = Math.max(6, postTop - 14);
         label = '\u524d\u7f6e\u95ee\u7b54\u6d41\u56fe\u4e3a\u7a7a';
         labelBelow = true;
       }
@@ -191,7 +193,7 @@
         c2.font = '9.5px Consolas, monospace';
         c2.textAlign = 'left';
         c2.fillStyle = hasPre ? 'rgba(126,178,255,0.8)' : 'rgba(120,220,170,0.9)';
-        c2.fillText(label, ox - halfW + 4, oy + sep + (labelBelow ? 11 : -4));
+        c2.fillText(label, ox - halfW + 4, oy + sep + (labelBelow ? 9 : -4));
       }
     }
     // 内边

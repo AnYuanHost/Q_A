@@ -331,7 +331,7 @@
         sep = (r0.hi + r1.lo) / 2;
         label = '\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193';
       } else if (!hasPre && r1) {
-        sep = r1.lo - 12;
+        sep = r1.lo - 14;
         label = '\u524d\u7f6e\u95ee\u7b54\u6d41\u56fe\u4e3a\u7a7a';
         below = true;
       }
@@ -348,7 +348,7 @@
         ctx.font = '10px Consolas, monospace';
         ctx.textAlign = 'left';
         ctx.fillStyle = hasPre ? 'rgba(126,178,255,0.8)' : 'rgba(120,220,170,0.9)';
-        ctx.fillText(label, x0 + 4, sep + (below ? 12 : -5));
+        ctx.fillText(label, x0 + 4, sep + (below ? 11 : -5));
       }
     }
 
