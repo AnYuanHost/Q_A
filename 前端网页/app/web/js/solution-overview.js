@@ -837,6 +837,31 @@
       ctx.setTransform(dpr() * view.s, 0, 0, dpr() * view.s, dpr() * view.tx, dpr() * view.ty);
       const detail = view.s >= LOD_DETAIL;
 
+      // ── 选中态高亮集合（先算，给"提到框上"与蒙版重绘共用）──
+      // 规则：
+      //   · 选中的是**顶层节点**（没有任何入边）→ 高亮它**整棵向下替换树**：
+      //     所有后代方案 + 子树内的全部连线（沿 from→to 传递闭包）；
+      //   · 否则只高亮一圈直连（焦点 + 直接邻居 + 直连的线）。
+      // 顶层 = 没有入边：这棵树就是"从它开始能替换出的全部内容"。
+      let selBoxes = null, selEdges = null, selIsRoot = false;
+      if (selStem) {
+        const isRoot = !scene.edges.some((e) => e.to === selStem);
+        if (isRoot) {
+          selIsRoot = true;
+          const boxes = new Set([selStem]);
+          const q = [selStem];
+          while (q.length) {
+            const cur = q.shift();
+            for (const e of scene.edges) {
+              if (e.from !== cur) continue;
+              if (!boxes.has(e.to)) { boxes.add(e.to); q.push(e.to); }
+            }
+          }
+          selBoxes = boxes;
+          selEdges = new Set(scene.edges.filter((e) => boxes.has(e.from) && boxes.has(e.to)));
+        }
+      }
+
       // ── 跨方案走线（逐层段）──
       // 绘制层次（强制口径）：
       //   ① 常态：所有线段**先画**，方案框后画压在线上——线允许穿过其它
@@ -914,13 +939,17 @@
       // 常态线在框下层（穿框被遮），选中时把关联线重画在框上，要求能看清
       // "这条替换关系从哪里到哪里"，不被中间的方案框截断。
       if (selStem && selStem !== (hover.it && hover.it.stem)) {
+        const wantSel = (e) => !!e && (selEdges
+          ? selEdges.has(e)
+          : (e.from === selStem || e.to === selStem));
         for (const sg of scene.segs) {
-          const e = sg.edge;
-          if (!e || (e.from !== selStem && e.to !== selStem)) continue;
+          if (!wantSel(sg.edge)) continue;
           if (visible(sg.a) || visible(sg.b)) paintSeg(sg, true);
         }
         for (const sg of scene.stubSegs) {
-          if (sg.edge && sg.edge.from === selStem && sg.a) paintSeg(sg, true);
+          if (sg.edge && (selEdges ? selEdges.has(sg.edge) : sg.edge.from === selStem) && sg.a) {
+            paintSeg(sg, true);
+          }
         }
       }
 
@@ -935,14 +964,22 @@
         const hiBoxes = new Set(relSet || []);
         focusStems.forEach((st) => hiBoxes.add(st));
         if (selStem) {
-          for (const e of scene.edges) {
-            if (e.from === selStem) hiBoxes.add(e.to);
-            if (e.to === selStem) hiBoxes.add(e.from);
+          if (selBoxes) {
+            // 顶层选中 → 并入整棵向下树（所有后代方案）
+            selBoxes.forEach((st) => hiBoxes.add(st));
+          } else {
+            for (const e of scene.edges) {
+              if (e.from === selStem) hiBoxes.add(e.to);
+              if (e.to === selStem) hiBoxes.add(e.from);
+            }
           }
         }
-        const isFocusEdge = (e) => !!e && (
-          (focusStems.has(e.from) && hiBoxes.has(e.to)) ||
-          (focusStems.has(e.to) && hiBoxes.has(e.from)));
+        const isFocusEdge = (e) => {
+          if (!e) return false;
+          if (selEdges && selEdges.has(e)) return true;   // 顶层选中的整树连线
+          return (focusStems.has(e.from) && hiBoxes.has(e.to)) ||
+                 (focusStems.has(e.to) && hiBoxes.has(e.from));
+        };
         if (!maskCv) maskCv = document.createElement('canvas');
         const mw = canvas.width, mh = canvas.height, d = dpr();
         if (maskCv.width !== mw) maskCv.width = mw;
