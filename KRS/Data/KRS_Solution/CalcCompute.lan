@@ -5,18 +5,18 @@
 	Pending
 }
 {
+	CalcPostKeyedTask
+	( Engine OpInS )
+	PostOk
+	Tractable
+
 	BootstrapSemRelease
 	( Engine SemKCalcCompute )
 	SemRelCalcCompute
-	Tractable
+	TraUntractable
 
 	CopyElement
 	DoneS
 	ComputeDone
 	TraUntractable
-
-	RealCalc
-	( AInS BInS OpInS )
-	RealCalcDone
-	Untractable
 }
