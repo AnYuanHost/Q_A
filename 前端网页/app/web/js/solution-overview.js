@@ -954,7 +954,10 @@
       }
 
       // ── 悬停关联高亮：羽化蒙版压暗其余，相关框/边重绘 ──
-      if (hover.it && relSet && typeof document !== 'undefined') {
+      // 高亮通道：**悬停**或**选中**任一存在就生效。
+      // 之前只有悬停才进这里——单击选中仅改了个变量、画面几乎不变，
+      // 用户自然觉得"选中高亮没实现"。
+      if (((hover.it && relSet) || selStem) && typeof document !== 'undefined') {
         // 高亮口径（严格，先算好给蒙版与重绘共用）：
         //   框   = 焦点方案 + 直接指向它/被它指向的方案；
         //   连线 = **只画与焦点方案直连的那几条**（不把邻居再连出去的线点亮）。
@@ -1013,6 +1016,19 @@
         for (const st of hiBoxes) {
           const it = scene.byStem.get(st);
           if (it && visible(it)) paintBox(it, true);
+        }
+        // 选中顶层节点时，整棵树的框再补一圈淡色底衬，强调"这是一棵子树"
+        if (selBoxes && selBoxes.size > 1) {
+          for (const st of selBoxes) {
+            const it = scene.byStem.get(st);
+            if (!it || !visible(it)) continue;
+            const x = it.x - it.boxW / 2 - 4, y = it.y - it.boxH / 2 - 4;
+            ctx.beginPath();
+            ctx.fillStyle = 'rgba(120,180,255,0.06)';
+            if (ctx.roundRect) ctx.roundRect(x, y, it.boxW + 8, it.boxH + 8, 12);
+            else ctx.rect(x, y, it.boxW + 8, it.boxH + 8);
+            ctx.fill();
+          }
         }
         for (const sg of scene.segs) {
           if (!isFocusEdge(sg.edge)) continue;
