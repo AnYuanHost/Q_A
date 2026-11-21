@@ -1867,3 +1867,27 @@ python tools/calc_e2e_run.py "3+4"   # 7 / 12/3→4 / 7%4→3 / 12-5→7
 - **判据是否生效，靠一行计数区分**：`kis=32,32,32,32,32` 说明键域在页里；
   `scoped=0` 说明循环没走到键域比对（NodeMI 空 = 扫到的是别的挂起节点，
   不是目标父任务节点）。不要凭"看起来改了"下结论。
+
+## 期六十六·补：捕获口径（0x103 vs 0x104）与投递化改造
+
+**实测结论（本轮拿到的硬事实）**
+
+| 观察 | 含义 |
+|---|---|
+| 静态 图2 `Untractable` 占位符快照长期 `f=0x104` | `QN_Untractable|QN_Inspire` 未被晋升 |
+| `BootstrapCatchInspire` 只认 `(state&0x107)==0x103` | 标准捕获**不消费** `0x104`；旧沙盒 `DbgCatchKeyedPending` 才消费（所以旧链能跑） |
+| 换成 `BootstrapCatchInspire` 后 `[CT]` 有输出、`CalcCompute` 仍不部署 | 链上所有静态占位符（CalcIntInit/CalcIntInitB/CalcCompute）都停在 0x104，必须全部改为**投递**（0x103） |
+| `[CAND] calc chain routes=13`（在 `sandbox.inspire.start` 建表之后登记） | 路由表在**装配期还不存在**，`SvcAutoRegisterRouteKey` 在 prep 里必然 `routes=0`；必须在建表之后调用 |
+| 把 CalculatorStart 的三个静态占位符改成 `CalcPostKeyedTask` 投递后，`sandbox.task.register/post` 双双 TIMEOUT，`requests/*.req` 积压 4 条 | 分发器卡在某个 op 处理器内部（引擎在自旋）；换脚本后必须**完全重启 daemon 并清空交换队列**再验 |
+
+**下一轮的正确顺序（不要再走静态占位符）**
+
+1. 父链全部改成投递：`CalcPostKeyedTask`/`CalcPostProblem` 产 `0x103`；
+2. 分支层用 `CalcPostProblem`（本轮已实现并编译通过，但随回退未保留）：
+   Domain `{Engine, 问题键, 操作符值}`，内部用 `BootstrapPostInspireQuestionFunction`
+   挂 `spec={DomainTree 叶片 {值,"OpInS"}, 空 RangeTree}`，让候选判据在匹配期生效；
+3. 循环用 `BootstrapCatchInspire → BootstrapConstructSolution → ServiceRouteDomain →
+   BootstrapBuildKeyedSolution`；
+4. 每次改脚本后：kill daemon → 清 `requests/responses` → 起 daemon（QA_DIAG=1）→
+   `sandbox.inspire.start` → `register(stem)` → `post` → `step`；
+   若 `register` 超时，先看 `requests/*.req` 是否积压（分发器卡住），直接重启。
