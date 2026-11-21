@@ -1,0 +1,8 @@
+{
+}
+{
+	CalcIntModBody
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}

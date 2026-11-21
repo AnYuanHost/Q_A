@@ -1,0 +1,8 @@
+{
+}
+{
+	CalcIntDivBody
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}

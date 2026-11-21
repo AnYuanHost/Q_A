@@ -1,0 +1,8 @@
+{
+}
+{
+	CalcCompute
+	( AInS BInS OpInS )
+	ComputeDone
+	Pending
+}

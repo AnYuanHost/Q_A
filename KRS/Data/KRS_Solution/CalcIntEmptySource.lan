@@ -1,0 +1,8 @@
+{
+}
+{
+	CalcIntEmpty
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
