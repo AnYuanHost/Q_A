@@ -310,6 +310,17 @@ server.once('listening', () => {
   // 前端探活正好落进去就判 OFFLINE。让 HTTP 先能服务，再激活。
   setImmediate(() => {
     try { host.activate('sandbox'); } catch (e) { console.log('[Q_A Console] sandbox prewarm unavailable:', e.message); }
+    // 内核预热：kbase.list 是首屏唯一要被内核"真算"一次的清单接口（冷实例
+    // 上要扫全部 KRS 单元）。以前它由用户第一次点「知识库」触发，于是首屏
+    // 那一跳承担了全部冷成本，看起来就是「后端卡住、取不到数据」。
+    // 这里在端口已可连之后延迟 2s 发一次：既不影响首屏自己的请求（交换目录
+    // 是串行认领的），又能让后续轮询命中已热的缓存。失败静默。
+    setTimeout(() => {
+      const svc = require('./service-exchange');
+      svc.call('kbase.list', {}, { timeoutMs: 60000 })
+        .then((r) => console.log('[Q_A Console] kbase.list warm: ok=%s', !!(r && r.ok)))
+        .catch(() => { });
+    }, 2000);
   });
 });
 function listen() {
