@@ -4026,6 +4026,32 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			BSDM, BSDM_Parameter), BSDM_PageSize));
 
 		unsigned int Touched = 0;
+		// ===== Mode 3：匹配式筛选（铁律的第二段）=====
+		// Domain[3]（可选）= 目标父问题（挂起节点的 MapInformation/签名）。
+		// Domain[4]（可选，输出）= 被选中的 SuperIndex（UInt）。
+		//
+		// 判据：逐条比 KeyInformation——
+		//   为空/空元素 = 无条件兜底，放行；
+		//   非空 = 必须与目标父问题 ElementEqual（同构）才放行。
+		// 只放行**一条**（最早一条命中），其余置 false；多条命中时
+		// 打指纹便于回放核对。Mode 0/1/2 的旧语义完全不变。
+		Element* MatchTarget = nullptr;
+		Element* MatchChosen = nullptr;
+		if (Mode == 3 && GetEleOrderSize(Domain) > 3) {
+			Element& T = GetEleOrder(Domain, 3);
+			if (!NullElementSetTest(T, NullElementSet)) {
+				MatchTarget = &T;
+				if (GetEleOrderSize(Domain) > 4) {
+					Element& C = GetEleOrder(Domain, 4);
+					if (!NullElementSetTest(C, NullElementSet)) MatchChosen = &C;
+				}
+			}
+		}
+		bool Picked = false;
+		unsigned int Hits = 0;
+		Element MatchBool;
+		NewBoolElementFunction(EmptyElement, MatchBool);
+
 		for (unsigned int P = 0; P < PageEnd; P++) {
 			Element& Page = GetEleOrder(GetEleOrder(
 				BSDM, BSDM_Order), P / PageSize);
@@ -4056,6 +4082,50 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					Flag.Size == 0) {
 					continue;
 				}
+				if (MatchTarget != nullptr) {
+					Element& KI = GetEleOrder(EPage,
+						(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation);
+					bool KIEmpty = NullElementSetTest(KI, NullElementSet) ||
+						KI.KeySpace == nullptr ||
+						(ElementOrderSetTest(KI, ElementOrderSet) &&
+							GetEleOrderSize(KI) == 0);
+					bool Same = true;
+					if (!KIEmpty) {
+						// KI 非空（序或单值都算非空）：要求与目标同构
+						Same = false;
+						try {
+							GetEleOrder(ParaPair, 0) |= KI;
+							GetEleOrder(ParaPair, 1) |= *MatchTarget;
+							ElementEqualFunction(ParaPair, MatchBool);
+							Same = GetBoolElement(MatchBool);
+						}
+						catch (...) { Same = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					}
+					if (!Same) {
+						GetBoolElement(Flag) = false;
+						continue;
+					}
+					Hits++;
+					if (Picked) {
+						// 多条命中：只留最早一条，其余休眠（确定性收敛）
+						GetBoolElement(Flag) = false;
+						continue;
+					}
+					GetBoolElement(Flag) = true;
+					Picked = true;
+					Touched++;
+					if (MatchChosen != nullptr) {
+						Element& SEL = GetEleOrder(EPage,
+							(I % EPg) * BEPD_OrderSize + BEPD_SuperIndex);
+						if (!NullElementSetTest(SEL, NullElementSet) &&
+							SEL.Size == sizeof(unsigned int)) {
+							GetUIntElement(*MatchChosen) = GetUIntElement(SEL);
+						}
+					}
+					continue;
+				}
 				bool On = (Mode == 1) || (Mode == 0 && Touched == 0);
 				GetBoolElement(Flag) = On;
 				Touched++;
@@ -4063,7 +4133,15 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			break;
 		}
 
+		if (MatchTarget != nullptr && Hits != 1) {
+			// 0 命中=没有任何候选与父问题同构；多命中=判据不够严。
+			// 低频指纹，回放核对时靠它定位是哪一批候选出了问题。
+			fprintf(stderr, "[FLT] match hits=%u touched=%u%s",
+				Hits, Touched, (char)10);
+			fflush(stderr);
+		}
 		GetUIntElement(Range) = Touched;
+		ReleaseElementFunction(EmptyElement, MatchBool);
 		ReleaseElementFunction(EmptyElement, BoolE);
 		ReleaseElementFunction(EmptyElement, ParaPair);
 		ReleaseElementFunction(EmptyElement, UIntElement);
