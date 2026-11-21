@@ -1108,9 +1108,12 @@ async function openSolOverview() {
     const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false
       && e.rel !== 'task').length;
     const alone = (inst.scene && inst.scene.core && inst.scene.core.aloneCount) || 0;
-    stat.textContent = `${nItems} 方案 · ${nEdges} 条替换关系`
-      + (nHidden ? ` · 已隐藏 ${nHidden} 条投递/分支` : '')
-      + (alone ? ` · ${alone} 个未连接` : '')
+    // 同口径：只画替换关系（上层→下层）；投递/分支边与其相关方案都不画，
+    // 因此这里如实报"显示了几个方案、隐藏了多少"，避免与画面不一致。
+    const shown = Math.max(0, nItems - alone);
+    stat.textContent = `${shown} 方案 · ${nEdges} 条替换关系`
+      + (nHidden ? ` · 隐藏 ${nHidden} 条投递/分支` : '')
+      + (alone ? ` · 隐藏 ${alone} 个无替换关系的方案` : '')
       + (nBad ? ` · ${nBad} 处结构不符` : '');
     ov._inst = inst;
     // 源码还没预热完 → 服务端会如实标 degraded（边会缺），稍后自动重取一次；

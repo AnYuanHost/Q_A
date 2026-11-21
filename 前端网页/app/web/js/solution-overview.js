@@ -371,20 +371,12 @@
       }
     }
 
-    // ── ⑦ 行：依赖层逐行 + 孤岛网格带 ──
+    // ── ⑦ 行：只按替换关系的依赖层逐行（强制口径）──
+    // 不参与任何替换关系的方案**不渲染**：它们不构成"匹配替换"，画出来
+    // 只会摊成一堵与层次无关的墙、把上→下的层级读法冲淡。只把条数带出去
+    // 供统计（scene.core.aloneCount / hiddenCount）。
     const rows = layers.map((cells, L) => ({ cells, layer: L, kind: 'layer' }));
     const coreRows = rows.length;
-    if (alone.length) {
-      // 底部带宽度上限：与依赖图最宽行同宽（保持整体接近正方，便于 fit）
-      const limit = Math.max(900, Math.max.apply(null, rows.map((r) => rowWidth(r.cells)).concat([0])) || 900);
-      let cur = [], curW = 0;
-      for (const it of alone) {
-        const add = rowWidth(cur.concat([it]));
-        if (cur.length && add > limit) { rows.push({ cells: cur, kind: 'alone' }); cur = []; curW = 0; }
-        cur.push(it); curW = add;
-      }
-      if (cur.length) rows.push({ cells: cur, kind: 'alone' });
-    }
     const sceneW = Math.max(400, Math.max.apply(null, rows.map((r) => rowWidth(r.cells)).concat([0])));
 
     // ── ⑧ 走线段：承载链相邻两单元之间一段；同层（分量内互指）走拱线 ──
@@ -472,9 +464,11 @@
       items, cells: items.concat(dummies), edges, stubs, segs, stubSegs, byStem,
       w: sceneW, h: Math.max(120, y),
       // 初始适配范围：只框住依赖图（层行）；孤岛带在下方，不参与 fit
+      rows,
       core: { w: sceneW, h: Math.max(120, coreBottom), aloneCount: alone.length, coreRows },
-      // 孤岛带分界线：把"没有任何连接关系"的方案和依赖图明确分开
-      dividerY: coreRows > 0 && alone.length ? coreBottom + 30 : null,
+      // 孤岛（无替换关系）不渲染，因此没有分界线
+      dividerY: null,
+      hiddenCount: alone.length,
     };
   }
 
@@ -788,6 +782,37 @@
           ctx.fillText('未与其他方案连接（' + scene.core.aloneCount + ' 个）', scene.w / 2, scene.dividerY - 8);
           ctx.textAlign = 'left';
         }
+      }
+
+      // ── 层级标注：强制口径"上层→下层"，让层次在画面上显式可读 ──
+      // 每层左侧写"第 N 层"，层与层之间画一条向下的箭头（父在上、子在下）。
+      if (view.s >= LOD_LABEL * 0.55 && scene.rows && scene.rows.length > 1) {
+        ctx.save();
+        ctx.font = 'bold 12px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (let ri = 0; ri < scene.rows.length; ri++) {
+          const row = scene.rows[ri];
+          if (!row || row.kind !== 'layer') continue;
+          const label = '第 ' + ri + ' 层' + (ri === 0 ? ' · 上层' : '');
+          ctx.fillStyle = 'rgba(126,178,255,0.9)';
+          ctx.fillText(label, 8, row.top - 10);
+          if (ri + 1 < scene.rows.length) {
+            const nxt = scene.rows[ri + 1];
+            const yA = row.top + row.h + 6;
+            const yB = (nxt && nxt.top ? nxt.top : row.bottom + 24) - 8;
+            if (yB > yA + 8) {
+              const ax = 14;
+              ctx.strokeStyle = 'rgba(126,178,255,0.55)';
+              ctx.beginPath();
+              ctx.moveTo(ax, yA); ctx.lineTo(ax, yB);
+              ctx.lineTo(ax - 5, yB - 7); ctx.moveTo(ax, yB);
+              ctx.lineTo(ax + 5, yB - 7);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
       }
 
       // ── 方案框 + 框内流图（哑节点画成窄槽竖线）──
