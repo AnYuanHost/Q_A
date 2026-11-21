@@ -1108,10 +1108,20 @@ async function openSolOverview() {
     const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false
       && e.rel !== 'task').length;
     const alone = (inst.scene && inst.scene.core && inst.scene.core.aloneCount) || 0;
+    // 生产-消费口径：顶层（无入边）必须同时是"源头方案"（图1 空）。
+    // 无入边但图1 非空的是候选入口（前置由投递/分支供给，本视图不画那两类边）。
+    const core = (inst.scene && inst.scene.core) || {};
+    const topAll = core.topCount || 0;
+    const topSrc = core.topSourceCount || 0;
+    const topEntry = core.topEntryCount || 0;
+    const poster = core.posterCount || 0;
     // 同口径：只画替换关系（上层→下层）；投递/分支边与其相关方案都不画，
     // 因此这里如实报"显示了几个方案、隐藏了多少"，避免与画面不一致。
     const shown = Math.max(0, nItems - alone);
     stat.textContent = `${shown} 方案 · ${nEdges} 条替换关系`
+      + (topAll ? ` · 顶层 ${topSrc}/${topAll} 为源头` : '')
+      + (topEntry ? ` · ${topEntry} 个候选入口` : '')
+      + (poster ? ` · ${poster} 个问题键海报` : '')
       + (nHidden ? ` · 隐藏 ${nHidden} 条投递/分支` : '')
       + (alone ? ` · 隐藏 ${alone} 个无替换关系的方案` : '')
       + (nBad ? ` · ${nBad} 处结构不符` : '');

@@ -1462,6 +1462,23 @@ const adapter = {
         }
         it.branchRefs.forEach((b) => it.postKeys.add(b.key));
       }
+      // ===== 生产-消费面（方案的不变式） =====
+      // 一个解决方案 = 消费（图1 前置问答流图的节点，运行时被移除）
+      //            + 生产（图2 后置问答流图的节点，运行时被加入）。
+      // `consumes` 空 = 没有前置可消费 → 它是**纯生产者（源头）**，
+      // 负责抛出"最开始那个启发性问题"；反过来，非空却没有生产者指向它，
+      // 就是断链（消费了没人生产的问题）。
+      const gn = (it.g && it.g.nodes) || [];
+      it.consumes = gn.filter((n) => n.graph === 0).map((n) => n.label);
+      it.produces = gn.filter((n) => n.graph > 0).map((n) => n.label);
+      // 海报方案（poster）：图1 空、后置图只声明"内建算子"（如
+      // BootstrapInspireTask）而不声明任何方案名。它不是替换链的一环，而是
+      // "按名投递/解析某个父问题键"的入口（如 RealCalc.lan）。
+      // 它**允许被指向**（父方案抛出的就是这个问题的名字），因此不能按
+      // "源头方案不该被指向"来判错，也不能在视图上标成源头。
+      it.isPoster = it.consumes.length === 0 && it.produces.length > 0 &&
+        !it.produces.some((l) => stems.has(l));
+      it.isSource = !it.isPoster && it.consumes.length === 0 && it.produces.length > 0;
       items.push(it);
     }
 
@@ -1565,7 +1582,9 @@ const adapter = {
       if (problems.length) return { ok: false, problems };
       const cG0 = c.g.graphs[0];
       const cG0N = cG0 ? idsOf(cG0).length : 0;
-      if (!cG0N) problems.push(`${c.stem}：前置图为空，无法被任务键触发`);
+      if (!cG0N && !c.isPoster) problems.push(c.isSource
+        ? `${c.stem}：源头方案（图1 空）不应被指向`
+        : `${c.stem}：前置图为空，无法被任务键触发`);
       const postG = c.g.graphs.slice(1).reduce((a, gr) => a + idsOf(gr).length, 0);
       if (!postG) problems.push(`${c.stem}：后置图无节点`);
       const keys = (items4 || []).map((x) => x.key).filter(Boolean);

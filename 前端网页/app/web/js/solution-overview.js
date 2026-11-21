@@ -283,6 +283,24 @@
     const linked = items.filter((it) => degree.get(it.stem) > 0);
     const alone = items.filter((it) => degree.get(it.stem) === 0);
 
+    // ── ③b 顶层合规（生产-消费不变式） ──
+    // 顶层 = 没有任何替换关系指向它。顶层必须同时满足"前置流图为空"：
+    //   · 图1 空（isSource）= **纯生产者**，它抛出的后置节点就是"最开始那个
+    //     启发性问题"，不存在凭空消费；
+    //   · 无入边但图1 非空 = "候选入口"：它的前置问题由投递/分支候选供给，
+    //     而这两类关系本视图**按强制口径不画**，所以它在画面上看起来也没有
+    //     上游。单独计数并标注，避免被误读成合法顶层。
+    const indegOf = new Map(items.map((it) => [it.stem, 0]));
+    for (const e of edges) indegOf.set(e.to, (indegOf.get(e.to) || 0) + 1);
+    // 海报方案（图1 空 + 后置图只声明内建算子）不是替换链的一环，它是
+    // "按名解析某个父问题键"的入口，**允许**被指向（父方案抛出的就是这个问题
+    // 的名字）。它不参与"顶层"判定，也不该被标成源头。
+    const tops = linked.filter((it) => (indegOf.get(it.stem) || 0) === 0 && !it.isPoster);
+    const topSources = tops.filter((it) => it.isSource);
+    const topEntries = tops.filter((it) => !it.isSource);
+    for (const it of tops) it.topEntry = !it.isSource;
+    const posterCount = linked.filter((it) => it.isPoster).length;
+
     // ── ④ 分量折叠 + 分量图层 = max(父层)+1（分量图是 DAG，松弛必收敛） ──
     const linkedStems = linked.map((it) => it.stem);
     const { compOf } = scc(linkedStems, edges);
@@ -535,7 +553,15 @@
       w: sceneW, h: Math.max(120, y),
       // 初始适配范围：只框住依赖图（层行）；孤岛带在下方，不参与 fit
       rows,
-      core: { w: sceneW, h: Math.max(120, coreBottom), aloneCount: alone.length, coreRows },
+      core: {
+        w: sceneW, h: Math.max(120, coreBottom), aloneCount: alone.length, coreRows,
+        // 顶层合规计数（供标题栏统计与自检）：顶层总数 / 合法源头 / 候选入口
+        topCount: tops.length,
+        topSourceCount: topSources.length,
+        topEntryCount: topEntries.length,
+        sourceCount: items.filter((it) => it.isSource).length,
+        posterCount,
+      },
       // 孤岛（无替换关系）不渲染，因此没有分界线
       dividerY: null,
       hiddenCount: alone.length,
@@ -762,6 +788,18 @@
         ctx.fillStyle = 'rgba(154,163,173,0.75)';
         ctx.textAlign = 'right';
         ctx.fillText(it.base.baseName, x + it.boxW - 12, y + TITLE_H / 2);
+        ctx.textAlign = 'left';
+      }
+      // 生产-消费角标（标题栏右缘）：源头方案 = 图1 空、只抛出后置问题；
+      // 候选入口 = 无入边但图1 非空（前置由投递/分支供给，本视图不画那两类边）。
+      if (it.isSource || it.topEntry || it.isPoster) {
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = it.isSource ? 'rgba(120,220,170,0.9)'
+          : it.isPoster ? 'rgba(150,178,214,0.85)' : 'rgba(214,178,110,0.85)';
+        ctx.fillText(it.isSource ? '\u25c9 源头'
+          : it.isPoster ? '\u25c7 问题键海报' : '\u25c7 候选入口',
+          x + it.boxW - 12, y + TITLE_H / 2 + (it.base && it.base.baseName ? 11 : 0));
         ctx.textAlign = 'left';
       }
       ctx.strokeStyle = 'rgba(92,102,112,0.35)';
