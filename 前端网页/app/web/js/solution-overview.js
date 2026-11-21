@@ -550,7 +550,6 @@
     const hover = { it: null };
     let selStem = null; // 单击选中的方案框（高亮，不关闭视图）
     let relSet = null;   // 悬停关联方案集合（指向与被指向邻居）
-    let maskCv = null;   // 蒙版离屏画布（懒建，复用）
     let raf = 0;
 
     const vw = () => canvas.clientWidth || 800;
@@ -988,10 +987,13 @@
       // 高亮通道：**悬停**或**选中**任一存在就生效。
       // 之前只有悬停才进这里——单击选中仅改了个变量、画面几乎不变，
       // 用户自然觉得"选中高亮没实现"。
-      if (((hover.it && relSet) || selStem) && typeof document !== 'undefined') {
-        // 高亮口径（严格，先算好给蒙版与重绘共用）：
-        //   框   = 焦点方案 + 直接指向它/被它指向的方案；
-        //   连线 = **只画与焦点方案直连的那几条**（不把邻居再连出去的线点亮）。
+      // ── 高亮：**逐框压暗**（不再用全局羽化蒙版）──
+      //
+      // 旧实现是"整屏压暗 → 开孔 → 局部重绘"。任何一处漏绘（叶子框、
+      // 跨层长线、视口边缘的框）都会表现为"该亮的被遮罩/没高亮"。
+      // 现在改成：只把**非高亮**的框逐个压暗，然后把高亮框与高亮连线
+      // 最后画上去 —— 画序保证高亮内容不可能被盖住。
+      if ((hover.it && relSet) || selStem) {
         const focusStems = new Set();
         if (hover.it) focusStems.add(hover.it.stem);
         if (selStem) focusStems.add(selStem);
@@ -999,8 +1001,7 @@
         focusStems.forEach((st) => hiBoxes.add(st));
         if (selStem) {
           if (selBoxes) {
-            // 顶层选中 → 并入整棵向下树（所有后代方案）
-            selBoxes.forEach((st) => hiBoxes.add(st));
+            selBoxes.forEach((st) => hiBoxes.add(st));      // 顶层选中 → 整棵子树
           } else {
             for (const e of scene.edges) {
               if (e.from === selStem) hiBoxes.add(e.to);
@@ -1008,48 +1009,33 @@
             }
           }
         }
+        // 高亮连线：与焦点直连的线 +（顶层时）整棵树的线
         const isFocusEdge = (e) => {
           if (!e) return false;
-          if (hoverTreeEdges && hoverTreeEdges.has(e)) return true;  // 悬停顶层的整树连线
-          if (selEdges && selEdges.has(e)) return true;              // 选中顶层的整树连线
+          if (hoverTreeEdges && hoverTreeEdges.has(e)) return true;
+          if (selEdges && selEdges.has(e)) return true;
           return (focusStems.has(e.from) && hiBoxes.has(e.to)) ||
                  (focusStems.has(e.to) && hiBoxes.has(e.from));
         };
-        if (!maskCv) maskCv = document.createElement('canvas');
-        const mw = canvas.width, mh = canvas.height, d = dpr();
-        if (maskCv.width !== mw) maskCv.width = mw;
-        if (maskCv.height !== mh) maskCv.height = mh;
-        const mc = maskCv.getContext('2d');
-        mc.setTransform(1, 0, 0, 1, 0, 0);
-        mc.clearRect(0, 0, mw, mh);
-        mc.fillStyle = 'rgba(5,7,11,0.60)';
-        mc.fillRect(0, 0, mw, mh);
-        // destination-out 开孔 + shadowBlur 羽化孔缘 → 模糊蒙版观感
-        mc.globalCompositeOperation = 'destination-out';
-        mc.fillStyle = '#000';
-        mc.shadowColor = 'rgba(0,0,0,1)';
-        mc.shadowBlur = 22 * d;
-        const pad = 14 * view.s * d;
-        for (const st of hiBoxes) {
-          const it = scene.byStem.get(st);
-          if (!it || !visible(it)) continue;
-          const sx = (it.x - it.boxW / 2) * view.s + view.tx;
-          const sy = (it.y - it.boxH / 2) * view.s + view.ty;
-          mc.fillRect(sx * d - pad, sy * d - pad,
-            it.boxW * view.s * d + pad * 2, it.boxH * view.s * d + pad * 2);
+
+        // ① 压暗非高亮框（逐框矩形：只压框，不动连线与标签）
+        for (const it of scene.cells) {
+          if (it.dummy || !visible(it)) continue;
+          if (hiBoxes.has(it.stem)) continue;
+          const x = it.x - it.boxW / 2, y = it.y - it.boxH / 2;
+          ctx.beginPath();
+          ctx.fillStyle = 'rgba(5,7,11,0.68)';
+          if (ctx.roundRect) ctx.roundRect(x, y, it.boxW, it.boxH, 10);
+          else ctx.rect(x, y, it.boxW, it.boxH);
+          ctx.fill();
         }
-        mc.globalCompositeOperation = 'source-over';
-        mc.shadowBlur = 0;
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(maskCv, 0, 0);
-        ctx.restore();
-        // 蒙版之上：先框后边，整条重绘（跨多层的线不会被蒙版截断）
+
+        // ② 高亮框重绘（在压暗之上，带辉光描边）
         for (const st of hiBoxes) {
           const it = scene.byStem.get(st);
           if (it && visible(it)) paintBox(it, true);
         }
-        // 选中顶层节点时，整棵树的框再补一圈淡色底衬，强调"这是一棵子树"
+        // 整棵子树底衬：强调"这是一棵被点亮的树"
         if (selBoxes && selBoxes.size > 1) {
           for (const st of selBoxes) {
             const it = scene.byStem.get(st);
@@ -1062,6 +1048,8 @@
             ctx.fill();
           }
         }
+
+        // ③ 高亮连线最后画（压在框之上，跨层不截断）
         for (const sg of scene.segs) {
           if (!isFocusEdge(sg.edge)) continue;
           if (segVisible(sg)) paintSeg(sg, true);
