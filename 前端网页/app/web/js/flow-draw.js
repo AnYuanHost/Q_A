@@ -305,9 +305,10 @@
     // ── 前置 / 后置问答流图的分界横线 ──
     // `.lan` 图1 = 前置问答流图（被本方案移除的父问题节点），图2 = 后置
     // 问答流图（本方案新增的子任务链）。两段在画布上纵向堆叠，这里画一条
-    // 横线分开，避免整块读成一条连续链。前置图为空的方案（源头方案、
-    // 海报方案）只有后置段，不画；链式调试带（dir='tb'）没有前置/后置
-    // 语义，同样不画。
+    // 横线分开，避免整块读成一条连续链。
+    // **前置图为空也要画并标注**：源头方案（图1 空）没有可分割的两段，线画在
+    // 后置段顶部之上、写"前置问答流图为空"，让这件事在画面上一目了然。
+    // 链式调试带（dir='tb'）没有前置/后置语义，不画。
     if (!tb && g.graphs && g.graphs.length > 1) {
       const rangeOf = (gi) => {
         const gr = g.graphs[gi];
@@ -324,11 +325,20 @@
         return Number.isFinite(lo) ? { lo, hi } : null;
       };
       const r0 = rangeOf(0), r1 = rangeOf(1);
-      if (r0 && r1 && r1.lo > r0.hi) {
-        const sep = (r0.hi + r1.lo) / 2;
+      const hasPre = !!(g.graphs[0] && g.graphs[0].layers && g.graphs[0].layers.length);
+      let sep = null, label = '', below = false;
+      if (hasPre && r0 && r1 && r1.lo > r0.hi) {
+        sep = (r0.hi + r1.lo) / 2;
+        label = '\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193';
+      } else if (!hasPre && r1) {
+        sep = r1.lo - 12;
+        label = '\u524d\u7f6e\u95ee\u7b54\u6d41\u56fe\u4e3a\u7a7a';
+        below = true;
+      }
+      if (sep != null) {
         const x0 = view.bbox.minX + 10, x1 = view.bbox.maxX - 10;
         ctx.beginPath();
-        ctx.strokeStyle = 'rgba(126,178,255,0.55)';
+        ctx.strokeStyle = hasPre ? 'rgba(126,178,255,0.55)' : 'rgba(120,220,170,0.6)';
         ctx.lineWidth = 1.2;
         ctx.setLineDash([7, 4]);
         ctx.moveTo(x0, sep);
@@ -337,8 +347,8 @@
         ctx.setLineDash([]);
         ctx.font = '10px Consolas, monospace';
         ctx.textAlign = 'left';
-        ctx.fillStyle = 'rgba(126,178,255,0.8)';
-        ctx.fillText('\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193', x0 + 4, sep - 5);
+        ctx.fillStyle = hasPre ? 'rgba(126,178,255,0.8)' : 'rgba(120,220,170,0.9)';
+        ctx.fillText(label, x0 + 4, sep + (below ? 12 : -5));
       }
     }
 

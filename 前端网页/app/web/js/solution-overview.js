@@ -153,10 +153,15 @@
     // `.lan` 第一个 `{}` = 前置问答流图（被本方案移除的父问题节点），
     // 第二个 `{}` = 后置问答流图（本方案新增的子任务链）。两段在图里
     // 纵向堆叠，这里用一条横线把它们分开，避免"整块图"读成一条连续链。
-    // 前置图为空的源头方案（`<Stem>Source`）只有后置段，不画分界线。
+    //
+    // **前置图为空也要画线并明确标注**：源头方案（`<Stem>Source`）图1 是空的，
+    // 它没有可分割的两段——这条线画在后置段顶部之上，文字写明"前置问答流图为空"，
+    // 让"没有前置可移除"成为画面上的一等事实，而不是靠读者猜。
     const preG = it.g.graphs && it.g.graphs[0];
     const postG = it.g.graphs && it.g.graphs[1];
-    if (preG && postG && preG.layers.length && postG.layers.length) {
+    const hasPre = !!(preG && preG.layers.length);
+    const hasPost = !!(postG && postG.layers.length);
+    if (hasPost) {
       let preBottom = -Infinity, postTop = Infinity;
       for (const n of it.g.nodes) {
         const p = it.lay.pos.get(n.id);
@@ -164,11 +169,19 @@
         if (n.graph === 0) preBottom = Math.max(preBottom, p.y + nodeSize(n).h / 2);
         else if (n.graph === 1) postTop = Math.min(postTop, p.y - nodeSize(n).h / 2);
       }
-      if (Number.isFinite(preBottom) && Number.isFinite(postTop) && postTop > preBottom) {
-        const sep = (preBottom + postTop) / 2;
+      let sep = null, label = '', labelBelow = false;
+      if (hasPre && Number.isFinite(preBottom) && Number.isFinite(postTop) && postTop > preBottom) {
+        sep = (preBottom + postTop) / 2;
+        label = '\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193';
+      } else if (!hasPre && Number.isFinite(postTop)) {
+        sep = Math.max(9, postTop - 9);
+        label = '\u524d\u7f6e\u95ee\u7b54\u6d41\u56fe\u4e3a\u7a7a';
+        labelBelow = true;
+      }
+      if (sep != null) {
         const halfW = it.boxW / 2 - 10;
         c2.beginPath();
-        c2.strokeStyle = 'rgba(126,178,255,0.55)';
+        c2.strokeStyle = hasPre ? 'rgba(126,178,255,0.55)' : 'rgba(120,220,170,0.6)';
         c2.lineWidth = 1.2;
         c2.setLineDash([7, 4]);
         c2.moveTo(ox - halfW, oy + sep);
@@ -177,8 +190,8 @@
         c2.setLineDash([]);
         c2.font = '9.5px Consolas, monospace';
         c2.textAlign = 'left';
-        c2.fillStyle = 'rgba(126,178,255,0.8)';
-        c2.fillText('\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193', ox - halfW + 4, oy + sep - 4);
+        c2.fillStyle = hasPre ? 'rgba(126,178,255,0.8)' : 'rgba(120,220,170,0.9)';
+        c2.fillText(label, ox - halfW + 4, oy + sep + (labelBelow ? 11 : -4));
       }
     }
     // 内边
@@ -297,7 +310,6 @@
     //           以及断头边（目标方案不存在，无法构成任何关系）。
     const REL_SHOWN = new Set(['placeholder', 'branch']);
     const edges = [];
-    const stubs = [];
     const seen = new Set();
     for (const e of rawEdges) {
       const rel = e.rel || 'placeholder';
@@ -310,7 +322,6 @@
       if (e.from === e.to) continue;          // 自环不画
       edges.push(e);
     }
-    for (const e of stubs) if (e.rel !== 'task') byStem.get(e.from).badCount++;
     for (const e of edges) {
       if (e.check && e.check.ok === false) {
         byStem.get(e.from).badCount++;
@@ -321,7 +332,6 @@
     // ── ③ 连通度：孤岛不参与分层（否则一堆无边方案会被摊成几十个"层"） ──
     const degree = new Map(items.map((it) => [it.stem, 0]));
     for (const e of edges) { degree.set(e.from, degree.get(e.from) + 1); degree.set(e.to, degree.get(e.to) + 1); }
-    if (stubs.length) for (const e of stubs) degree.set(e.from, degree.get(e.from) + 1);
     const linked = items.filter((it) => degree.get(it.stem) > 0);
     const alone = items.filter((it) => degree.get(it.stem) === 0);
 
@@ -433,7 +443,6 @@
 
     // ── ⑧ 走线段：承载链相邻两单元之间一段；同层（分量内互指）走拱线 ──
     const segs = [];
-    const stubSegs = [];
     for (const lk of links) {
       const { chain, edge } = lk;
       for (let i = 0; i < chain.length - 1; i++) {
@@ -445,7 +454,6 @@
         });
       }
     }
-    for (const e of stubs) stubSegs.push({ a: byStem.get(e.from), edge: e, kind: 'stub' });
 
     // ── ⑨ 定位（走线重写：几何端口 + 左边缘通道复用）──
     //
@@ -591,7 +599,7 @@
 
     const coreBottom = coreRows > 0 ? rows[Math.min(coreRows, rows.length) - 1].bottom : Math.max(120, y);
     return {
-      items, cells: items.concat(dummies), edges, stubs, segs, stubSegs, byStem,
+      items, cells: items.concat(dummies), edges, segs, byStem,
       w: sceneW, h: Math.max(120, y),
       // 初始适配范围：只框住依赖图（层行）；孤岛带在下方，不参与 fit
       rows,
@@ -661,50 +669,21 @@
         c.x + ((idx || 0) - ((count || 1) - 1) / 2) * spread));
     }
 
-    /** 电路板式正交逐层段：垂直出框 → 通道横走 → 垂直入框，拐角圆角 */
+    /** 电路板式正交逐层段：垂直出框 → 通道横走 → 垂直入框，拐角圆角
+     *
+     * 本视图只有两种关系线（2026-11-22 口径）：
+     *   · 占位替换（`placeholder`）—— 蓝色实线；
+     *   · 分支候选（`branch`）—— 琥珀色虚线 + 符号（+ - * / %）。
+     * 任务投递（`post`）与任务键投递（`task`）**连渲染路径都已删除**：
+     * 它们在数据侧仍真实存在，但本视图只用"占位替换 + 分支候选"表达问答
+     * 流图结构，不画投递线、也不画断头短杆。 */
     function paintSeg(sg, strong) {
       const a = sg.a, b = sg.b;
-      const isPost = sg.edge && sg.edge.rel === 'post';
-      // 分支候选边：父节点按「表达式里的运算符」选出候选之一。
-      // 与投递边分开配色，否则看不出「这一条是运行期按符号二选一/五选一」。
       const isBranch = sg.edge && sg.edge.rel === 'branch';
       const bad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
-      const base = bad ? [255, 96, 96] : isPost ? [90, 220, 190]
-        : isBranch ? [255, 196, 90] : [110, 168, 255];
-      const glow = bad ? 'rgba(255,96,96,0.8)' : isPost ? 'rgba(140,240,220,0.98)'
+      const base = bad ? [255, 96, 96] : isBranch ? [255, 196, 90] : [110, 168, 255];
+      const glow = bad ? 'rgba(255,96,96,0.8)'
         : isBranch ? 'rgba(255,214,140,0.98)' : 'rgba(160,205,255,0.95)';
-
-      // 断头边：目标方案不存在——短杆 + ⚠ 目标名（不静默丢弃）。
-      // 其中 rel='task' 是任务字典键投递（assist.task / RouteKey），本来就是
-      // 非方案目标，画灰杆 + 键名，不当错误。
-      if (sg.kind === 'stub') {
-        if (!a) return;
-        const isTask = sg.edge && sg.edge.rel === 'task';
-        const x = a.x, y0 = a.y + a.boxH / 2, y1 = y0 + 26;
-        ctx.beginPath();
-        ctx.strokeStyle = isTask
-          ? (strong ? 'rgba(176,186,206,0.95)' : 'rgba(150,160,180,0.7)')
-          : (strong ? 'rgba(255,140,140,0.98)' : 'rgba(255,96,96,0.75)');
-        ctx.lineWidth = strong ? 2.2 : 1.5;
-        ctx.setLineDash([7, 4]);
-        pcbPath(ctx, [{ x, y: y0 }, { x, y: y1 }], 5);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(x, y1 + 1);
-        ctx.lineTo(x - 4.4, y1 - 9);
-        ctx.lineTo(x + 4.4, y1 - 9);
-        ctx.closePath();
-        ctx.fillStyle = isTask ? 'rgba(160,170,190,0.8)' : 'rgba(255,96,96,0.85)';
-        ctx.fill();
-        if (view.s >= LOD_LABEL) {
-          ctx.font = '11px Consolas, monospace';
-          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-          ctx.fillStyle = isTask ? 'rgba(176,186,206,0.9)' : 'rgba(255,140,140,0.95)';
-          ctx.fillText((isTask ? '\u2192 任务键 ' : '\u26a0 缺失目标 ') + (sg.edge.to || '?'), x, y1 + 6);
-        }
-        return;
-      }
 
       // 端口坐标已在布局阶段按"对端几何位置"算好（sg.px1/px2）：
       // 同框多线出/入顺序与去向左右一致，框缘不再互相穿插。
@@ -713,11 +692,9 @@
       const ly = sg.kind === 'down' ? sg.chanY : sg.archY;
       ctx.beginPath();
       ctx.strokeStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
-        : isPost ? 'rgba(90,220,190,0.5)'
         : isBranch ? 'rgba(255,196,90,0.55)' : 'rgba(110,168,255,0.4)';
       ctx.lineWidth = strong ? 2.4 : 1.5;
       if (bad && !strong) ctx.setLineDash([7, 4]);
-      else if (isPost && !strong) ctx.setLineDash([2, 5]);
       else if (isBranch && !strong) ctx.setLineDash([9, 3]);
       // 拐点最少的走线：父框**底部**出 → 子框**顶部**入。
       // 端口 x 相同（或几乎相同）时直接一条竖线，零拐点；否则
@@ -744,7 +721,6 @@
         ctx.lineTo(x2 + 4.4, y3 - 9);
         ctx.closePath();
         ctx.fillStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
-          : isPost ? 'rgba(90,220,190,0.7)'
           : isBranch ? 'rgba(255,196,90,0.75)' : 'rgba(110,168,255,0.6)';
         ctx.fill();
       }
@@ -770,7 +746,7 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = strong ? 'rgba(175,215,255,0.95)'
           : bad ? 'rgba(255,120,120,0.9)' : 'rgba(110,168,255,0.75)';
-        ctx.fillText((bad ? '\u26a0 ' : '') + (isPost ? '\u293b ' : '') + sg.edge.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
+        ctx.fillText((bad ? '\u26a0 ' : '') + sg.edge.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
         if (strong && bad && sg.edge.check && sg.edge.check.problems && sg.edge.check.problems.length) {
           ctx.fillStyle = 'rgba(255,140,140,0.95)';
           ctx.fillText('\u26a0 ' + String(sg.edge.check.problems[0]).slice(0, 60), (x1 + x2) / 2, ly - 16);
@@ -936,11 +912,12 @@
       // 不做任何缓存：集合由 hover.it / selStem 与 scene 现场推导，因此
       // 数据、视图、选中/悬停任一变化都会在同一帧反映到画面上。
       //
-      // 口径：
-      //   · 焦点（悬停或选中）= 起点；
-      //   · **向下**取整棵子树（任意深度，直到没有后继的叶子）；
-      //   · **向上**只取一跳直接父节点（谁替换了它）。
-      // 这样"最终指向的叶子方案框"必然在集合里，不会再漏。
+      // 口径（2026-11-22 修订）：
+      //   · **顶层焦点**（没有任何关系指向它）→ 沿替换关系向下取整棵子树
+      //     （任意深度，直到叶子）——这样"最终指向的叶子方案框"必然在内；
+      //   · **中间层焦点** → 只取一圈直连：焦点 + 直接父 + 直接子 + 直连边，
+      //     **不再向下扩散**。向整棵树扩散会把兄弟分支、下游无关方案一起点亮，
+      //     表现为"悬停 SubAgentDispatchTask 却亮到别的方案"。
       const focusStems = new Set();
       if (hover.it) focusStems.add(hover.it.stem);
       if (selStem) focusStems.add(selStem);
@@ -949,13 +926,23 @@
       const hiEdges = new Set();
       if (focusStems.size) {
         const byFrom = new Map();
+        const hasIn = new Set();
         for (const e of scene.edges) {
           if (!byFrom.has(e.from)) byFrom.set(e.from, []);
           byFrom.get(e.from).push(e);
+          hasIn.add(e.to);
         }
         focusStems.forEach((st) => {
           hiBoxes.add(st);
-          // 向下：整棵子树（BFS，任意深度）
+          if (hasIn.has(st)) {
+            // 中间层：只点亮这一圈直连关系（父 / 子 / 直连边）
+            for (const e of scene.edges) {
+              if (e.from === st) { hiEdges.add(e); hiBoxes.add(e.to); }
+              else if (e.to === st) { hiEdges.add(e); hiBoxes.add(e.from); }
+            }
+            return;
+          }
+          // 顶层：向下整棵子树（BFS，任意深度）
           const q = [st];
           const seen = new Set([st]);
           while (q.length) {
@@ -964,10 +951,6 @@
               hiEdges.add(e);
               if (!seen.has(e.to)) { seen.add(e.to); hiBoxes.add(e.to); q.push(e.to); }
             }
-          }
-          // 向上：一跳直接父节点
-          for (const e of scene.edges) {
-            if (e.to === st) { hiBoxes.add(e.from); hiEdges.add(e); }
           }
         });
       }
@@ -985,9 +968,6 @@
       for (const sg of scene.segs) {
         if (!segVisible(sg)) continue;
         paintSeg(sg, false);
-      }
-      for (const sg of scene.stubSegs) {
-        if (sg.a && visible(sg.a)) paintSeg(sg, false);
       }
 
       // ── 依赖图 / 未连接方案 的分界标记 ──
@@ -1083,9 +1063,6 @@
         for (const sg of scene.segs) {
           if (!sg.edge || !hiEdges.has(sg.edge)) continue;
           if (segVisible(sg)) paintSeg(sg, true);
-        }
-        for (const sg of scene.stubSegs) {
-          if (sg.edge && hiEdges.has(sg.edge) && sg.a) paintSeg(sg, true);
         }
       }
     }
