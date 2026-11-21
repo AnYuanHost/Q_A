@@ -476,6 +476,8 @@
     {
       const byGap = new Map();
       for (const sg of segs) {
+        // 行号在 placeRows 之后才有值——这里重判 kind，避免"全是拱线"的死症。
+        sg.kind = (sg.a.row === sg.b.row) ? 'arch' : 'down';
         if (sg.kind !== 'down') continue;
         const g = sg.a.row + 1;
         if (!byGap.has(g)) byGap.set(g, []);
@@ -498,6 +500,17 @@
           laneEnd[lane] = sg.spanR;
           sg.lane = lane;
         });
+        // 按跨度宽度重排通道号：lane 0 贴子层（窄跨度），宽跨度往上叠。
+        // 这样"宽跨度的竖线"不会横穿一堆窄跨度的横线。
+        const widthOf = new Map();
+        arr.forEach((sg) => {
+          const w = sg.spanR - sg.spanL;
+          widthOf.set(sg.lane, Math.max(widthOf.get(sg.lane) || 0, w));
+        });
+        const order = [...widthOf.keys()].sort((p, q) => widthOf.get(p) - widthOf.get(q));
+        const remap = new Map();
+        order.forEach((ln, idx) => remap.set(ln, idx));
+        arr.forEach((sg) => { sg.lane = remap.get(sg.lane); });
         gapLanes.set(g, laneEnd.length);
       });
       // 同层拱线（若将来出现同层边）保持旧口径
@@ -516,7 +529,9 @@
     // 走线锚点（行定位后才能确定通道纵坐标）
     for (const sg of segs) {
       if (sg.kind === 'down') {
-        sg.chanY = rows[sg.a.row].bottom + 16 + (sg.lane || 0) * LANE;
+        // 横走段放在子层顶部之上：父框底部垂直下行 → 通道内横走 → 子框顶入，
+        // 且离子层越远通道号越大（宽跨度在上），竖线不横穿他人横线。
+        sg.chanY = rows[sg.b.row].top - 20 - (sg.lane || 0) * LANE;
       } else {
         sg.archY = rows[sg.a.row].top - 16 - (sg.lane || 0) * LANE;
       }
@@ -630,12 +645,22 @@
       if (bad && !strong) ctx.setLineDash([7, 4]);
       else if (isPost && !strong) ctx.setLineDash([2, 5]);
       else if (isBranch && !strong) ctx.setLineDash([9, 3]);
+      // 拐点最少的走线：父框**底部**出 → 子框**顶部**入。
+      // 端口 x 相同（或几乎相同）时直接一条竖线，零拐点；否则
+      // 「下行 → 通道内横走 → 下行」两个圆角拐点（pcbPath 出圆角）。
       const y0 = sg.kind === 'down' ? a.y + a.boxH / 2 : a.y - a.boxH / 2;
       const y3 = b.y - b.boxH / 2;
-      pcbPath(ctx, [
-        { x: x1, y: y0 }, { x: x1, y: ly }, { x: x2, y: ly }, { x: x2, y: y3 },
-      ], 7);
-      ctx.stroke();
+      if (Math.abs(x1 - x2) < 1.5) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y0);
+        ctx.lineTo(x1, y3);
+        ctx.stroke();
+      } else {
+        pcbPath(ctx, [
+          { x: x1, y: y0 }, { x: x1, y: ly }, { x: x2, y: ly }, { x: x2, y: y3 },
+        ], 8);
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
       // 箭头只画在最后一段（进入真实方案框）；进入哑节点的那段不画
       if (sg.last) {
