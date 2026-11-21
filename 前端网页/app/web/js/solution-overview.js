@@ -145,6 +145,38 @@
     c2.beginPath();
     c2.rect(x, y + TITLE_H, it.boxW, clipH);
     c2.clip();
+    // ── 前置 / 后置问答流图的分界横线 ──
+    // `.lan` 第一个 `{}` = 前置问答流图（被本方案移除的父问题节点），
+    // 第二个 `{}` = 后置问答流图（本方案新增的子任务链）。两段在图里
+    // 纵向堆叠，这里用一条横线把它们分开，避免"整块图"读成一条连续链。
+    // 前置图为空的源头方案（`<Stem>Source`）只有后置段，不画分界线。
+    const preG = it.g.graphs && it.g.graphs[0];
+    const postG = it.g.graphs && it.g.graphs[1];
+    if (preG && postG && preG.layers.length && postG.layers.length) {
+      let preBottom = -Infinity, postTop = Infinity;
+      for (const n of it.g.nodes) {
+        const p = it.lay.pos.get(n.id);
+        if (!p) continue;
+        if (n.graph === 0) preBottom = Math.max(preBottom, p.y + nodeSize(n).h / 2);
+        else if (n.graph === 1) postTop = Math.min(postTop, p.y - nodeSize(n).h / 2);
+      }
+      if (Number.isFinite(preBottom) && Number.isFinite(postTop) && postTop > preBottom) {
+        const sep = (preBottom + postTop) / 2;
+        const halfW = it.boxW / 2 - 10;
+        c2.beginPath();
+        c2.strokeStyle = 'rgba(126,178,255,0.55)';
+        c2.lineWidth = 1.2;
+        c2.setLineDash([7, 4]);
+        c2.moveTo(ox - halfW, oy + sep);
+        c2.lineTo(ox + halfW, oy + sep);
+        c2.stroke();
+        c2.setLineDash([]);
+        c2.font = '9.5px Consolas, monospace';
+        c2.textAlign = 'left';
+        c2.fillStyle = 'rgba(126,178,255,0.8)';
+        c2.fillText('\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193', ox - halfW + 4, oy + sep - 4);
+      }
+    }
     // 内边
     c2.strokeStyle = 'rgba(242,169,59,0.22)';
     c2.lineWidth = 1;

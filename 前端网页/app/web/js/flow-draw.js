@@ -302,6 +302,46 @@
     const highlightId = view.highlightId;
     const highlightIds = view.highlightIds;
 
+    // ── 前置 / 后置问答流图的分界横线 ──
+    // `.lan` 图1 = 前置问答流图（被本方案移除的父问题节点），图2 = 后置
+    // 问答流图（本方案新增的子任务链）。两段在画布上纵向堆叠，这里画一条
+    // 横线分开，避免整块读成一条连续链。前置图为空的方案（源头方案、
+    // 海报方案）只有后置段，不画；链式调试带（dir='tb'）没有前置/后置
+    // 语义，同样不画。
+    if (!tb && g.graphs && g.graphs.length > 1) {
+      const rangeOf = (gi) => {
+        const gr = g.graphs[gi];
+        if (!gr || !gr.layers) return null;
+        let lo = Infinity, hi = -Infinity;
+        for (const ids of gr.layers) for (const id of ids) {
+          const p = pos.get(id);
+          if (!p) continue;
+          const n = nodeById.get(id);
+          const hh = (n ? nodeSize(n).h : 20) / 2;
+          lo = Math.min(lo, p.y - hh);
+          hi = Math.max(hi, p.y + hh);
+        }
+        return Number.isFinite(lo) ? { lo, hi } : null;
+      };
+      const r0 = rangeOf(0), r1 = rangeOf(1);
+      if (r0 && r1 && r1.lo > r0.hi) {
+        const sep = (r0.hi + r1.lo) / 2;
+        const x0 = view.bbox.minX + 10, x1 = view.bbox.maxX - 10;
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(126,178,255,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([7, 4]);
+        ctx.moveTo(x0, sep);
+        ctx.lineTo(x1, sep);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '10px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(126,178,255,0.8)';
+        ctx.fillText('\u524d\u7f6e \u2191 / \u540e\u7f6e \u2193', x0 + 4, sep - 5);
+      }
+    }
+
     // 边：kind==='replace' 为跨链派生边（父链首节点→子链入口），
     // 画「垂直下落→水平向右」紫色虚折线，直观呈现启发派生关系；
     // 普通图内边维持琥珀色贝塞尔。
