@@ -1315,10 +1315,17 @@ const adapter = {
     const keyParamName = (label, domain) => {
       const args = domainArgs(domain);
       const idx = POST_KEY_ARG[label];
-      if (idx != null) return args.length > idx ? args[idx] : null;
-      // 未登记的算子：退回「第一个非 Engine 参数」
-      for (const w of args) if (w !== 'Engine') return w;
-      return args.length > 1 ? args[1] : null;
+      if (idx != null && args.length > idx) return args[idx];
+      // 位次表只是「这条路常见写法」的提示，不是硬约定：CalcIntDiv 里
+      // CalcPostKeyedIf 写成 ( Engine BNotZero BodyKeyS ) 只有 3 个参数，
+      // 按 idx=3 取会越界 → 返回 null → CalcIntDiv→CalcIntDivBody/CalcIntEmpty
+      // 两条边直接消失（实测正是这个原因）。
+      // 这些算子的形状恒为「Engine 打头，条件是中间若干 Bool，任务键收尾」，
+      // 所以越界时取**最后一个非 Engine 参数**。
+      for (let i = args.length - 1; i >= 0; i--) {
+        if (args[i] !== 'Engine') return args[i];
+      }
+      return null;
     };
 
     // <stem>.pi 的 String 行 → 绑定表 {参数名: 字面量}。
@@ -1428,6 +1435,32 @@ const adapter = {
             // （CalcIntInit）。用它匹配子方案 stem 才是正确的边。
           }
         } catch { /* 解析失败按无图处理 */ }
+
+        // ===== 第三类关系：分支候选（rel='branch'） =====
+        //
+        // 分支控制的语义：**一个节点（或一组固定节点）有多个匹配任务，
+        // 候选的父任务必须与抛出的父问题同构**。CalcCompute 就是这种节点：
+        // 它的投递键 OpInS 是运行期值（CalcParseExpr 把表达式里的运算符
+        // 解析成 CalcIntAdd/Sub/Mul/Div/Mod 之一），所以 .pi 里没有任何字面量
+        // 可以拿去连边——视图上它就成了孤岛，看不到它抛出 CalcIntAdd。
+        //
+        // 修法：脚本把这张「符号 → 候选方案」的表**显式写进 .pi**：
+        //   OpPlusKeyS    String CalcIntAdd  Unlimited Common
+        //   OpMinusKeyS   String CalcIntSub  Unlimited Common
+        //   ...
+        // 名字里的符号就是分支控制的输入（+ - * / %），值就是它要抛出的方案。
+        // 这样既不改变运行期（这些槽只作声明，投递仍走 OpInS），
+        // 又让「谁抛出谁」在脚本里可读、在视图里可见。
+        const BRANCH_SYMBOL = {
+          Plus: '+', Minus: '-', Star: '*', Slash: '/', Percent: '%',
+        };
+        it.branchRefs = [];
+        for (const [bn, bv] of piBindings) {
+          const m = /^Op(Plus|Minus|Star|Slash|Percent)KeyS$/.exec(bn);
+          if (!m) continue;
+          it.branchRefs.push({ key: bv, symbol: BRANCH_SYMBOL[m[1]], binding: bn });
+        }
+        it.branchRefs.forEach((b) => it.postKeys.add(b.key));
       }
       items.push(it);
     }
@@ -1479,14 +1512,33 @@ const adapter = {
           { sig: pr.sig, childSig: c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null,
             ok: true, key: pr.key });
       }
+      // 分支候选边：符号 → 候选方案。与投递边分开一类，因为它的成立条件
+      // 不是「签名逐字一致」而是「候选的父任务与该节点的父问题同构」。
+      for (const br of (p.branchRefs || [])) {
+        const c = byStem.get(br.key);
+        if (!c) {
+          addEdge(p.stem, br.key, 'branch',
+            { sig: '', childSig: null, ok: false, key: br.key, missing: true,
+              symbol: br.symbol, binding: br.binding });
+          continue;
+        }
+        if (br.key === p.stem) continue;
+        addEdge(p.stem, c.stem, 'branch',
+          { sig: '', childSig: c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null,
+            ok: true, key: br.key, symbol: br.symbol, binding: br.binding });
+      }
     }
     const edges = [...edgeMap.values()].map((e) => ({
       from: e.from, to: e.to, rel: e.rel,
       nodes: e.items.map((x) => x.sig),
       // 投递型没有「签名必须逐字相同」这条约束（投递节点签名是
       // BootstrapPostIf|* 之类，与子方案图1 签名本就不同），
-      // 只按 missing 判定；占位型才比签名。
-      sigOk: e.items.every((x) => (e.rel === 'post' ? !x.missing : x.ok)),
+      // 只按 missing 判定；占位型才比签名。分支型同理（它的成立条件是
+      // 父任务同构，不是签名逐字相等）。
+      sigOk: e.items.every((x) => (e.rel === 'post' || e.rel === 'branch'
+        ? !x.missing : x.ok)),
+      // 分支边的输入符号（+ - * / %），前端画在连线上
+      symbol: e.rel === 'branch' ? (e.items[0] || {}).symbol : undefined,
       sigDetail: e.items,
       // items 留一份原文：checkMatch 要从这里取 key/missing。
       // 之前只写了 sigDetail，e.items 在构造后就拿不到了——

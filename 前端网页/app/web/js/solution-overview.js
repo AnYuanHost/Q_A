@@ -6,6 +6,7 @@
  * 连接关系（谁启发了谁）来自两类边，都由服务端按语义解析：
  *   rel='placeholder' —— 父方案实现图里 label==子方案名 的占位节点（构建期替换）
  *   rel='post'        —— 父方案里投递算子，其 .pi 绑定字面量 == 子方案名（运行时抛任务键）
+ *   rel='branch'      —— 父方案 .pi 里 Op<符号>KeyS 声明的分支候选（符号 + - * / % 决定选哪个）
  *
  * 布局（依赖分层，Sugiyama 式）：
  *   1) 先把强连通分量折叠（UiFrameA↔B 这类互指对），分量图层 = max(父分量层)+1，
@@ -508,9 +509,14 @@
     function paintSeg(sg, strong) {
       const a = sg.a, b = sg.b;
       const isPost = sg.edge && sg.edge.rel === 'post';
+      // 分支候选边：父节点按「表达式里的运算符」选出候选之一。
+      // 与投递边分开配色，否则看不出「这一条是运行期按符号二选一/五选一」。
+      const isBranch = sg.edge && sg.edge.rel === 'branch';
       const bad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
-      const base = bad ? [255, 96, 96] : isPost ? [90, 220, 190] : [110, 168, 255];
-      const glow = bad ? 'rgba(255,96,96,0.8)' : isPost ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)';
+      const base = bad ? [255, 96, 96] : isPost ? [90, 220, 190]
+        : isBranch ? [255, 196, 90] : [110, 168, 255];
+      const glow = bad ? 'rgba(255,96,96,0.8)' : isPost ? 'rgba(140,240,220,0.98)'
+        : isBranch ? 'rgba(255,214,140,0.98)' : 'rgba(160,205,255,0.95)';
 
       // 断头边：目标方案不存在——短杆 + ⚠ 目标名（不静默丢弃）。
       // 其中 rel='task' 是任务字典键投递（assist.task / RouteKey），本来就是
@@ -549,10 +555,12 @@
       const ly = sg.kind === 'down' ? sg.chanY : sg.archY;
       ctx.beginPath();
       ctx.strokeStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
-        : isPost ? 'rgba(90,220,190,0.5)' : 'rgba(110,168,255,0.4)';
+        : isPost ? 'rgba(90,220,190,0.5)'
+        : isBranch ? 'rgba(255,196,90,0.55)' : 'rgba(110,168,255,0.4)';
       ctx.lineWidth = strong ? 2.4 : 1.5;
       if (bad && !strong) ctx.setLineDash([7, 4]);
       else if (isPost && !strong) ctx.setLineDash([2, 5]);
+      else if (isBranch && !strong) ctx.setLineDash([9, 3]);
       const y0 = sg.kind === 'down' ? a.y + a.boxH / 2 : a.y - a.boxH / 2;
       const y3 = b.y - b.boxH / 2;
       pcbPath(ctx, [
@@ -568,7 +576,8 @@
         ctx.lineTo(x2 + 4.4, y3 - 9);
         ctx.closePath();
         ctx.fillStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
-          : isPost ? 'rgba(90,220,190,0.7)' : 'rgba(110,168,255,0.6)';
+          : isPost ? 'rgba(90,220,190,0.7)'
+          : isBranch ? 'rgba(255,196,90,0.75)' : 'rgba(110,168,255,0.6)';
         ctx.fill();
       }
       // 边标签：命中的启发性父节点名（挂在最后一段横走段上方）。
@@ -576,7 +585,19 @@
       // 否则十几个标签会叠成一团；悬停高亮时再补上，信息不丢。
       const showLabel = sg.last && view.s >= LOD_LABEL
         && (sg.kind !== 'arch' || strong);
-      if (showLabel && sg.edge && sg.edge.nodes && sg.edge.nodes.length) {
+      if (showLabel && sg.edge && sg.edge.rel === 'branch') {
+        // 分支边的标签就是它的输入符号（+ - * / %）——分支控制靠它选路。
+        ctx.font = '11px Consolas, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillStyle = bad ? 'rgba(255,120,120,0.9)'
+          : strong ? 'rgba(255,222,160,0.98)' : 'rgba(255,196,90,0.85)';
+        ctx.fillText((bad ? '\u26a0 ' : '\u25c7 ') + (sg.edge.symbol || '?')
+          + (strong ? ' \u2192 ' + (sg.edge.to || '?') : ''), (x1 + x2) / 2, ly - 3);
+        if (strong && bad && sg.edge.check && sg.edge.check.problems && sg.edge.check.problems.length) {
+          ctx.fillStyle = 'rgba(255,140,140,0.95)';
+          ctx.fillText('\u26a0 ' + String(sg.edge.check.problems[0]).slice(0, 60), (x1 + x2) / 2, ly - 16);
+        }
+      } else if (showLabel && sg.edge && sg.edge.nodes && sg.edge.nodes.length) {
         ctx.font = '11px Consolas, monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = strong ? 'rgba(175,215,255,0.95)'
@@ -594,7 +615,8 @@
       if (!visible(it)) return;
       ctx.beginPath();
       ctx.strokeStyle = it.bad ? 'rgba(255,96,96,0.6)'
-        : it.rel === 'post' ? 'rgba(90,220,190,0.45)' : 'rgba(110,168,255,0.38)';
+        : it.rel === 'post' ? 'rgba(90,220,190,0.45)'
+        : it.rel === 'branch' ? 'rgba(255,196,90,0.5)' : 'rgba(110,168,255,0.38)';
       ctx.lineWidth = 1.6;
       ctx.moveTo(it.x, it.y - it.boxH / 2);
       ctx.lineTo(it.x, it.y + it.boxH / 2);
