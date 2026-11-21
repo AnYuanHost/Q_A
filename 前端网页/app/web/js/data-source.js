@@ -63,6 +63,10 @@ const DataSource = (() => {
 
   /** offline 状态下后台重探活的节流间隔（毫秒） */
   const REPROBE_INTERVAL_MS = 3000;
+  /** 数据接口上限：超过即按网络层失败降级。
+   *  要远大于最慢的合法路径（冷启动首次 /solutions 曾经 60s+），
+   *  否则「慢」会被误判成「断」，反而把可用数据换成快照。 */
+  const API_TIMEOUT_MS = 90000;
   let lastProbeAt = 0;
   let probeInFlight = false;
 
@@ -106,16 +110,37 @@ const DataSource = (() => {
   /** live 模式统一请求：返回 data 字段。
    *  fetch 抛错 = 网络层失败（后端不可达/连接中断）→ 触发降级；
    *  服务端已应答但 !r.ok/!j.ok = 业务错误（超时/参数错误）→ 带 apiError
-   *  标记上抛，连接未断不降级。 */
+   *  标记上抛，连接未断不降级。
+   *
+   *  **必须有超时**：探活有 6s 上限，数据接口以前没有——后端「活着但答不出」
+   *  （事件循环被占、daemon 卡住、内核初始化）时 fetch 会一直挂着，
+   *  get() 永远等不到 reject，也就永远没机会降级到离线快照：
+   *  页面一直转圈，徽标却还是 LIVE，用户看到的就是「无法从后端获取服务」。
+   *  超时按网络层失败处理（非 apiError），交给 get() 降级。 */
   async function apiGet(pathname, init) {
-    const r = await fetch(API_BASE + pathname, init);
-    const j = await r.json().catch(() => ({ ok: false, error: 'bad json' }));
-    if (!r.ok || !j.ok) {
-      const e = new Error(j.error || `HTTP ${r.status}`);
-      e.apiError = true;
-      throw e;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), API_TIMEOUT_MS);
+    let r;
+    try {
+      r = await fetch(API_BASE + pathname, Object.assign({ signal: ctrl.signal }, init || {}));
+      // 头已回、体卡住时 abort 会在读体阶段抛错——这里不能把它当成「坏 JSON」
+      // 吞掉（那会被标成 apiError 从而不降级），必须原样上抛走网络层失败。
+      let j;
+      try {
+        j = await r.json();
+      } catch (e2) {
+        if (e2 && e2.name === 'AbortError') throw e2;
+        j = { ok: false, error: 'bad json' };
+      }
+      if (!r.ok || !j.ok) {
+        const e = new Error(j.error || `HTTP ${r.status}`);
+        e.apiError = true;
+        throw e;
+      }
+      return j.data;
+    } finally {
+      clearTimeout(timer);
     }
-    return j.data;
   }
 
   /** ---------- offline 模式：离线快照的字段映射 ---------- */
