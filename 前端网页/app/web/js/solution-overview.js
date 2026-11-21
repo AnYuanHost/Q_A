@@ -549,7 +549,6 @@
     const view = { s: 1, tx: 0, ty: 0 };
     const hover = { it: null };
     let selStem = null; // 单击选中的方案框（高亮，不关闭视图）
-    let relSet = null;   // 悬停关联方案集合（指向与被指向邻居）
     let raf = 0;
 
     const vw = () => canvas.clientWidth || 800;
@@ -852,47 +851,49 @@
       ctx.setTransform(dpr() * view.s, 0, 0, dpr() * view.s, dpr() * view.tx, dpr() * view.ty);
       const detail = view.s >= LOD_DETAIL;
 
-      // ── 选中态高亮集合（先算，给"提到框上"与蒙版重绘共用）──
-      // 规则：
-      //   · 选中的是**顶层节点**（没有任何入边）→ 高亮它**整棵向下替换树**：
-      //     所有后代方案 + 子树内的全部连线（沿 from→to 传递闭包）；
-      //   · 否则只高亮一圈直连（焦点 + 直接邻居 + 直连的线）。
-      // 顶层 = 没有入边：这棵树就是"从它开始能替换出的全部内容"。
-      // 悬停顶层节点 → 整棵向下树的连线也一起点亮（与选中同口径）
-      let hoverTreeEdges = null;
-      if (hover.it) {
-        const hRoot = !scene.edges.some((e) => e.to === hover.it.stem);
-        if (hRoot) {
-          const boxes = new Set([hover.it.stem]);
-          const q = [hover.it.stem];
+      // ── 高亮集合：**渲染期动态计算**（每帧按当前 hover/选中与场景重算）──
+      //
+      // 不做任何缓存：集合由 hover.it / selStem 与 scene 现场推导，因此
+      // 数据、视图、选中/悬停任一变化都会在同一帧反映到画面上。
+      //
+      // 口径：
+      //   · 焦点（悬停或选中）= 起点；
+      //   · **向下**取整棵子树（任意深度，直到没有后继的叶子）；
+      //   · **向上**只取一跳直接父节点（谁替换了它）。
+      // 这样"最终指向的叶子方案框"必然在集合里，不会再漏。
+      const focusStems = new Set();
+      if (hover.it) focusStems.add(hover.it.stem);
+      if (selStem) focusStems.add(selStem);
+
+      const hiBoxes = new Set();
+      const hiEdges = new Set();
+      if (focusStems.size) {
+        const byFrom = new Map();
+        for (const e of scene.edges) {
+          if (!byFrom.has(e.from)) byFrom.set(e.from, []);
+          byFrom.get(e.from).push(e);
+        }
+        focusStems.forEach((st) => {
+          hiBoxes.add(st);
+          // 向下：整棵子树（BFS，任意深度）
+          const q = [st];
+          const seen = new Set([st]);
           while (q.length) {
             const cur = q.shift();
-            for (const e of scene.edges) {
-              if (e.from !== cur) continue;
-              if (!boxes.has(e.to)) { boxes.add(e.to); q.push(e.to); }
+            for (const e of (byFrom.get(cur) || [])) {
+              hiEdges.add(e);
+              if (!seen.has(e.to)) { seen.add(e.to); hiBoxes.add(e.to); q.push(e.to); }
             }
           }
-          hoverTreeEdges = new Set(scene.edges.filter((e) => boxes.has(e.from) && boxes.has(e.to)));
-        }
-      }
-      let selBoxes = null, selEdges = null, selIsRoot = false;
-      if (selStem) {
-        const isRoot = !scene.edges.some((e) => e.to === selStem);
-        if (isRoot) {
-          selIsRoot = true;
-          const boxes = new Set([selStem]);
-          const q = [selStem];
-          while (q.length) {
-            const cur = q.shift();
-            for (const e of scene.edges) {
-              if (e.from !== cur) continue;
-              if (!boxes.has(e.to)) { boxes.add(e.to); q.push(e.to); }
-            }
+          // 向上：一跳直接父节点
+          for (const e of scene.edges) {
+            if (e.to === st) { hiBoxes.add(e.from); hiEdges.add(e); }
           }
-          selBoxes = boxes;
-          selEdges = new Set(scene.edges.filter((e) => boxes.has(e.from) && boxes.has(e.to)));
-        }
+        });
       }
+      // 焦点是否为顶层（无入边）：顶层时整棵树额外加底衬，便于识别范围
+      const focusIsRoot = focusStems.size > 0 &&
+        [...focusStems].every((st) => !scene.edges.some((e) => e.to === st));
 
       // ── 跨方案走线（逐层段）──
       // 绘制层次（强制口径）：
@@ -965,60 +966,11 @@
         paintBox(it, false);
       }
 
-      // ── 选中态：该方案的关联线提到框**之上** ──
-      // 常态线在框下层（穿框被遮），选中时把关联线重画在框上，要求能看清
-      // "这条替换关系从哪里到哪里"，不被中间的方案框截断。
-      if (selStem && selStem !== (hover.it && hover.it.stem)) {
-        const wantSel = (e) => !!e && (selEdges
-          ? selEdges.has(e)
-          : (e.from === selStem || e.to === selStem));
-        for (const sg of scene.segs) {
-          if (!wantSel(sg.edge)) continue;
-          if (segVisible(sg)) paintSeg(sg, true);
-        }
-        for (const sg of scene.stubSegs) {
-          if (sg.edge && (selEdges ? selEdges.has(sg.edge) : sg.edge.from === selStem) && sg.a) {
-            paintSeg(sg, true);
-          }
-        }
-      }
-
-      // ── 悬停关联高亮：羽化蒙版压暗其余，相关框/边重绘 ──
-      // 高亮通道：**悬停**或**选中**任一存在就生效。
-      // 之前只有悬停才进这里——单击选中仅改了个变量、画面几乎不变，
-      // 用户自然觉得"选中高亮没实现"。
-      // ── 高亮：**逐框压暗**（不再用全局羽化蒙版）──
-      //
-      // 旧实现是"整屏压暗 → 开孔 → 局部重绘"。任何一处漏绘（叶子框、
-      // 跨层长线、视口边缘的框）都会表现为"该亮的被遮罩/没高亮"。
-      // 现在改成：只把**非高亮**的框逐个压暗，然后把高亮框与高亮连线
-      // 最后画上去 —— 画序保证高亮内容不可能被盖住。
-      if ((hover.it && relSet) || selStem) {
-        const focusStems = new Set();
-        if (hover.it) focusStems.add(hover.it.stem);
-        if (selStem) focusStems.add(selStem);
-        const hiBoxes = new Set(relSet || []);
-        focusStems.forEach((st) => hiBoxes.add(st));
-        if (selStem) {
-          if (selBoxes) {
-            selBoxes.forEach((st) => hiBoxes.add(st));      // 顶层选中 → 整棵子树
-          } else {
-            for (const e of scene.edges) {
-              if (e.from === selStem) hiBoxes.add(e.to);
-              if (e.to === selStem) hiBoxes.add(e.from);
-            }
-          }
-        }
-        // 高亮连线：与焦点直连的线 +（顶层时）整棵树的线
-        const isFocusEdge = (e) => {
-          if (!e) return false;
-          if (hoverTreeEdges && hoverTreeEdges.has(e)) return true;
-          if (selEdges && selEdges.has(e)) return true;
-          return (focusStems.has(e.from) && hiBoxes.has(e.to)) ||
-                 (focusStems.has(e.to) && hiBoxes.has(e.from));
-        };
-
-        // ① 压暗非高亮框（逐框矩形：只压框，不动连线与标签）
+      // ── 高亮渲染（逐框压暗 + 画序保证）──
+      // 集合 hiBoxes / hiEdges 已在本次 draw 开头按当前 hover/选中动态算出，
+      // 因此任何改动（数据、选中、悬停、视图）在同一帧即生效。
+      if (focusStems.size) {
+        // ① 压暗非高亮框（只压框，不动连线与标签）
         for (const it of scene.cells) {
           if (it.dummy || !visible(it)) continue;
           if (hiBoxes.has(it.stem)) continue;
@@ -1029,15 +981,14 @@
           else ctx.rect(x, y, it.boxW, it.boxH);
           ctx.fill();
         }
-
-        // ② 高亮框重绘（在压暗之上，带辉光描边）
+        // ② 高亮框重绘（压暗之上，辉光描边）——叶子框同样在这里重绘
         for (const st of hiBoxes) {
           const it = scene.byStem.get(st);
           if (it && visible(it)) paintBox(it, true);
         }
-        // 整棵子树底衬：强调"这是一棵被点亮的树"
-        if (selBoxes && selBoxes.size > 1) {
-          for (const st of selBoxes) {
+        // 顶层焦点：整棵子树加一层淡蓝底衬，标明高亮范围
+        if (focusIsRoot && hiBoxes.size > 1) {
+          for (const st of hiBoxes) {
             const it = scene.byStem.get(st);
             if (!it || !visible(it)) continue;
             const x = it.x - it.boxW / 2 - 4, y = it.y - it.boxH / 2 - 4;
@@ -1048,14 +999,13 @@
             ctx.fill();
           }
         }
-
         // ③ 高亮连线最后画（压在框之上，跨层不截断）
         for (const sg of scene.segs) {
-          if (!isFocusEdge(sg.edge)) continue;
+          if (!sg.edge || !hiEdges.has(sg.edge)) continue;
           if (segVisible(sg)) paintSeg(sg, true);
         }
         for (const sg of scene.stubSegs) {
-          if (sg.edge && focusStems.has(sg.edge.from) && sg.a) paintSeg(sg, true);
+          if (sg.edge && hiEdges.has(sg.edge) && sg.a) paintSeg(sg, true);
         }
       }
     }
@@ -1126,30 +1076,11 @@
     canvas.addEventListener('mousedown', onDown);
     window.addEventListener('mousemove', onWinMove);
     window.addEventListener('mouseup', onWinUp);
+    // 悬停只记录"当前指向哪个框"；高亮集合一律在 draw() 里按当前状态
+    // 动态推导（不在事件里缓存），保证任何改动都即时反映到画面。
     const setHover = (it) => {
       if (hover.it === it) return;
       hover.it = it;
-      if (!it) { relSet = null; }
-      else {
-        relSet = new Set([it.stem]);
-        for (const e of scene.edges) {
-          if (e.from === it.stem) relSet.add(e.to);   // 指向
-          if (e.to === it.stem) relSet.add(e.from);   // 被指向
-        }
-        // 悬停**顶层节点**（无入边）时，与"选中"同口径：把整棵向下替换树
-        // 都算进高亮集合——否则只亮一圈直连，用户会觉得"没有高亮所有"。
-        const isRoot = !scene.edges.some((e) => e.to === it.stem);
-        if (isRoot) {
-          const q = [it.stem];
-          while (q.length) {
-            const cur = q.shift();
-            for (const e of scene.edges) {
-              if (e.from !== cur) continue;
-              if (!relSet.has(e.to)) { relSet.add(e.to); q.push(e.to); }
-            }
-          }
-        }
-      }
       canvas.style.cursor = it ? 'pointer' : 'grab';
       schedule();
     };
