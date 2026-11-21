@@ -948,6 +948,34 @@ Bootstrap_Base/x64/Release/Bootstrap_Base.exe filter
 - 「能力已备、尚未启用」「下轮从这里接」不算交付；
 - 优先把**一条投递**的"捕获→筛选→构建"端到端打通，而不是横向铺一半。
 
+### 期六十二：筛选段读字典页的两个硬结论
+
+本次继续迁移时把诊断打细了，得到两条确定的结论（都留了指纹）：
+
+**1. 域元素数是对的，问题不在域**
+
+```
+[CBX] domsz=3     ← 三元素域 {候选字典, 符号, 1=筛选语义} 没退化
+```
+
+**2. 缓存的字典页视图会悬空，必须每次重查**
+
+```
+[CBX] domsz=3  [GV] av=addr=FFFFFFFFFFFFFFFF write=0     ← 读缓存视图直接 AV
+```
+把"注册时缓存 BEPD 视图"换成"每次调用 `SvcCalcBranchFetchBSDM` +
+`SvcCalcBranchFindPage` 重新定位"之后，AV 消失，但出现：
+```
+[FLT] calc-branch sym=+ no-page
+```
+即**注册时能扫到页、投递时扫不到**。说明该轮 BSDM 里那张 BEPD 页已经不在
+（页数组被整理/重建，或投递所处轮次的 BSDM 与 inspire.start 轮次不是同一个实例）。
+
+**下轮唯一动作**：在 `SvcCalcBranchFindPage` 里逐页打印
+`P / PEnd / PgSize / Dict 是否 BEPD / DictSI 是否空`，并在注册末尾与投递首轮各打一次
+BSDM 的 `KeySpace/End/PageSize`——三行日志就能判定是"页没了"还是"扫的是另一个 BSDM"。
+在此之前不要再用静态视图缓存字典页。
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
