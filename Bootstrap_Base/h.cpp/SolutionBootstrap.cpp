@@ -2012,6 +2012,98 @@ namespace Q_A {
 		GetEleOrder(Collector, OldSize) &= NewEle;
 	}
 
+	// ==== 候选适配判据（"匹配再筛选"里的筛选，发生在匹配阶段）====
+	// 前置声明：深拷贝（SEH 壳，定义在文件靠后的构建段内）。
+	static bool BsDeepCopyGuarded(Element& Src, Element& Dst);
+	// 空父任务字典条目的 KeyInformation 有两种形态：
+	//   ① 单值 / 纯值序（键域）：与节点 MapInformation 相等才成为候选（既有语义）。
+	//   ② 序，首元素为父问题键，其后的序偶 {参数名, 期望值} 为适配判据：
+	//      父任务节点该参数的实际值必须相等，否则本候选在匹配阶段即被筛除。
+	// 于是"同一父任务的多个可选方案"完全由字典条目表达：匹配把所有候选过一遍，
+	// 判据把不适配的筛掉，投递端只给父问题键与参数，不写死任何方案名。
+	static std::string BsJudgeTrimNul(const std::string& S)
+	{
+		std::string R = S;
+		while (!R.empty() && R.back() == 0) R.pop_back();
+		return R;
+	}
+
+	static std::string BsJudgeBytes(Element& E)
+	{
+		if (E.KeySpace == nullptr || E.Size == 0) return std::string();
+		return std::string(E.KeySpace, E.Size);
+	}
+
+	// 在节点参数树里按参数名找叶值（叶 = Size==0 的序偶，[0]=绑定值、[1]=参数名流）。
+	static bool BsJudgeParameterValue(Element& Tree, const std::string& Name,
+		std::string& OutBytes)
+	{
+		if (Tree.KeySpace == nullptr || Tree.Size == 0) return false;
+		if (!ElementOrderSetTest(Tree, ElementOrderSet)) return false;
+		unsigned int N = GetEleOrderSize(Tree);
+		for (unsigned int midI = 0; midI < N; midI++) {
+			Element& Leaf = GetEleOrder(Tree, midI);
+			if (NullElementSetTest(Leaf, NullElementSet)) continue;
+			if (Leaf.Size == 0) {
+				std::string LeafName = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(Leaf, 1)));
+				if (!LeafName.empty() && LeafName == Name) {
+					OutBytes = BsJudgeBytes(GetEleOrder(Leaf, 0));
+					return true;
+				}
+				continue;
+			}
+			if (BsJudgeParameterValue(Leaf, Name, OutBytes)) return true;
+		}
+		return false;
+	}
+
+	static bool BsJudgeIsPair(Element& E)
+	{
+		if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
+		if (GetEleOrderSize(E) != 2) return false;
+		if (NullElementSetTest(GetEleOrder(E, 0), NullElementSet)) return false;
+		if (NullElementSetTest(GetEleOrder(E, 1), NullElementSet)) return false;
+		return true;
+	}
+
+	// 逐条判据过滤。Judged 返回实际判定条数（0 = 该候选没有声明判据）。
+	static bool BsJudgePass(Element& KeyInfo, Element& NodeTree, unsigned int& Judged)
+	{
+		Judged = 0;
+		if (NullElementSetTest(KeyInfo, NullElementSet)) return true;
+		if (!ElementOrderSetTest(KeyInfo, ElementOrderSet)) return true;
+		unsigned int N = GetEleOrderSize(KeyInfo);
+		for (unsigned int midI = 1; midI < N; midI++) {
+			Element& E = GetEleOrder(KeyInfo, midI);
+			if (NullElementSetTest(E, NullElementSet)) continue;
+			if (!BsJudgeIsPair(E)) continue;
+			std::string Name = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(E, 0)));
+			std::string Want = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(E, 1)));
+			if (Name.empty()) continue;
+
+			std::string Have;
+			if (!BsJudgeParameterValue(NodeTree, Name, Have)) {
+				SvcDiagF("[JUD] miss-param %s\n", Name.c_str()); fflush(stderr);
+				return false;
+			}
+			if (BsJudgeTrimNul(Have) != Want) {
+				SvcDiagF("[JUD] reject %s have=%s want=%s\n",
+					Name.c_str(), BsJudgeTrimNul(Have).c_str(), Want.c_str());
+				fflush(stderr);
+				return false;
+			}
+			Judged++;
+		}
+		return true;
+	}
+
+	// 判据判定的对外开放口（单元测试/诊断用；引擎内部走上面的静态实现）。
+	bool BootstrapCandidateJudgeTestFunction(Element& KeyInfo, Element& NodeTree,
+		unsigned int& Judged)
+	{
+		return BsJudgePass(KeyInfo, NodeTree, Judged);
+	}
+
 	bool BootstrapMatchInspireFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -2036,6 +2128,8 @@ namespace Q_A {
 			// 键域门控：读节点 MapInformation 一次——非空键域条目仅命中
 			// 与之相等（键域为序则任一元素命中）的节点；空键域无条件兜底。
 			Element NodeMI;
+			// 节点参数树深拷贝：判据比对用（节点视图随 Put/替换失效，不能持视图）。
+			Element NodeTree;
 			{
 				Element ParaPairMI, NodeMIHolder;
 				NewOrderedPairFunction(EmptyElement, ParaPairMI);
@@ -2045,6 +2139,12 @@ namespace Q_A {
 				catch (...) { ZeroElementFunction(EmptyElement, NodeMIHolder); }
 				if (!NullElementSetTest(NodeMIHolder, NullElementSet)) {
 					CopyElementFunction(GetEleOrder(NodeMIHolder, MapInformation), NodeMI);
+					try {
+						if (!BsDeepCopyGuarded(GetEleOrder(NodeMIHolder, DomainTree), NodeTree)) {
+							ZeroElementFunction(EmptyElement, NodeTree);
+						}
+					}
+					catch (...) { ZeroElementFunction(EmptyElement, NodeTree); }
 				}
 				ZeroElementFunction(EmptyElement, NodeMIHolder);
 				ReleaseElementFunction(EmptyElement, ParaPairMI);
@@ -2090,6 +2190,20 @@ namespace Q_A {
 					Scoped = true;
 				}
 
+				// 适配判据：父问题键命中只是"成为候选"，
+				// 是否适配本节点由条目自带的 {参数名, 期望值} 判据在
+				// 匹配阶段裁定——不适配的候选在此被筛除，不进入 BCR。
+				if (Scoped) {
+					unsigned int Judged = 0;
+					if (!BsJudgePass(KeyInfo, NodeTree, Judged)) {
+						continue;
+					}
+					if (Judged != 0) {
+						SvcDiagF("[JUD] pass e=%u judged=%u%c", midI, Judged, 10);
+						fflush(stderr);
+					}
+				}
+
 				Element Result;
 				Element UIntElement;
 				NewUIntElementFunction(EmptyElement, UIntElement);
@@ -2110,6 +2224,7 @@ namespace Q_A {
 				BootstrapResultOrderPushBack(Result, ResultOrder);
 			}
 			ReleaseElementFunction(EmptyElement, NodeMI);
+			ReleaseElementFunction(EmptyElement, NodeTree);
 			ReleaseElementFunction(EmptyElement, BoolMI);
 			ReleaseElementFunction(EmptyElement, PairMI);
 		}

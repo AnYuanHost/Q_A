@@ -198,6 +198,11 @@ namespace Q_A {
 
 	extern Map BootstrapBranchCandidateSelect;
 
+	// 候选适配判据判定（匹配阶段的"筛选"）：KeyInfo 序 = {父问题键, {参数名, 期望值}…}。
+	// 命中返回 true 并回填 Judged=实际判定条数；缺参数或值不等返回 false。
+	bool BootstrapCandidateJudgeTestFunction(Element& KeyInfo, Element& NodeTree,
+		unsigned int& Judged);
+
 	bool ReleaseBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseBootstrapEmptyParentDictionaries;

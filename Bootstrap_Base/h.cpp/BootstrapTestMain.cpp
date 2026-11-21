@@ -11,6 +11,7 @@
 #include"KRS_Lib/h.cpp/CoreKRS_Manager.h"
 #include"KRS_Base/h.cpp/KRS_PollingDrivenZero.h"
 #include"Polling_Base/h.cpp/QuestionNode_Base.h"
+#include"Language/h.cpp/Stream_Base.h"
 
 #include<iostream>
 #include<cstdio>
@@ -696,6 +697,110 @@ namespace Q_A {
 
 namespace Q_A {
 
+// ===== 候选适配判据（匹配阶段的筛选）单元测试 =====
+	// 一个父任务多个可选方案：条目 KeyInformation = {父问题键, {参数名, 期望值}…}。
+	// 匹配时先按父问题键成为候选，再按父任务节点的实际参数剔除不适配的候选——
+	// 这就是"匹配再筛选"，投递端不认识任何方案名。
+	static bool BootstrapCandidateJudgeTestFunction()
+	{
+		bool Result = true;
+		std::cout << "---- CandidateJudge ----\n";
+		auto Report = [&](const char* What, bool Ok) {
+			std::cout << "  [" << (Ok ? "PASS" : "FAIL") << "] " << What << "\n";
+			Result = Result && Ok;
+		};
+
+		auto FillBytes = [&](Element& Dst, const char* S) {
+			Element Str, St;
+			NewStringFunction(EmptyElement, Str);
+			GetStringElement(Str) = S;
+			StringToStreamFunction(Str, St);
+			CopyElementFunction(St, Dst);
+			ReleaseElementFunction(EmptyElement, St);
+			ReleaseStringFunction(EmptyElement, Str);
+		};
+
+		// 节点参数树：逐片追加叶 {值, 参数名}（叶 = Size 0 的序偶）。
+		auto AddLeaf = [&](Element& Tree, const char* Val, const char* Name) {
+			unsigned int N = (Tree.KeySpace != nullptr &&
+				ElementOrderSetTest(Tree, ElementOrderSet)) ? GetEleOrderSize(Tree) : 0;
+			Element UIntE, NewOrder;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = N + 1;
+			UIntNewElementOrderFunction(UIntE, NewOrder);
+			for (unsigned int I = 0; I < N; I++) {
+				GetEleOrder(NewOrder, I) &= GetEleOrder(Tree, I);
+			}
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(NewOrder, N));
+			GetEleOrder(NewOrder, N).Size = 0;
+			FillBytes(GetEleOrder(GetEleOrder(NewOrder, N), 0), Val);
+			FillBytes(GetEleOrder(GetEleOrder(NewOrder, N), 1), Name);
+			ReleaseElementFunction(EmptyElement, Tree);
+			Tree &= NewOrder;
+			ReleaseElementFunction(EmptyElement, UIntE);
+		};
+
+		// 判据条目：{父问题键, {参数名, 期望值}} 或 {父问题键}。
+		auto MkJudge = [&](Element& Out, const char* Problem,
+			const char* Name, const char* Want) {
+			Element UIntE, Order;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = (Name != nullptr) ? 2u : 1u;
+			UIntNewElementOrderFunction(UIntE, Order);
+			FillBytes(GetEleOrder(Order, 0), Problem);
+			if (Name != nullptr) {
+				NewOrderedPairFunction(EmptyElement, GetEleOrder(Order, 1));
+				FillBytes(GetEleOrder(GetEleOrder(Order, 1), 0), Name);
+				FillBytes(GetEleOrder(GetEleOrder(Order, 1), 1), Want);
+			}
+			ReleaseElementFunction(EmptyElement, Out);
+			Out &= Order;
+			ReleaseElementFunction(EmptyElement, UIntE);
+		};
+
+		Element Tree;
+		AddLeaf(Tree, "6", "AInS");
+		AddLeaf(Tree, "+", "OpInS");
+		AddLeaf(Tree, "4", "BInS");
+
+		auto Judge = [&](const char* Problem, const char* Name, const char* Want,
+			unsigned int& Judged) {
+			Element KI;
+			MkJudge(KI, Problem, Name, Want);
+			unsigned int J = 0;
+			bool Ok = BootstrapCandidateJudgeTestFunction(KI, Tree, J);
+			Judged = J;
+			ReleaseElementFunction(EmptyElement, KI);
+			return Ok;
+		};
+
+		unsigned int J = 0;
+		Report("operator matching the parent's actual value passes",
+			Judge("RealCalc", "OpInS", "+", J) && J == 1u);
+		Report("operator mismatch is filtered out at match time",
+			!Judge("RealCalc", "OpInS", "-", J));
+		Report("missing parameter is filtered out (no silent pass)",
+			!Judge("RealCalc", "OpMul", "*", J));
+		Report("parent key without judgement still passes",
+			Judge("RealCalc", nullptr, nullptr, J) && J == 0u);
+
+		// 单值键域（旧形态）不该被判据误伤。
+		{
+			Element KI, Str;
+			NewStringFunction(EmptyElement, Str);
+			GetStringElement(Str) = "RealCalc";
+			StringToStreamFunction(Str, KI);
+			unsigned int J1 = 0;
+			bool Ok = BootstrapCandidateJudgeTestFunction(KI, Tree, J1);
+			Report("single-value key domain keeps old semantics", Ok && J1 == 0u);
+			ReleaseElementFunction(EmptyElement, KI);
+			ReleaseStringFunction(EmptyElement, Str);
+		}
+
+		ReleaseElementFunction(EmptyElement, Tree);
+		return Result;
+	}
+
 // ===== 候选字典求解（BootstrapBranchCandidateSelect）单元测试 =====
 	// 铁律第一/二段与构建段的衔接点：投递的是**问题**，构建段要的是候选
 	// 的解法管理器。这里只验判定：放行/休眠、单值/键域、空键域不参与。
@@ -1043,7 +1148,9 @@ int main(int argc, char** argv)
 		std::cout << "FilterAllowLoad: " << (O1 ? "PASS" : "FAIL") << "\n";
 		bool O2 = Q_A::BootstrapBranchCandidateSelectTestFunction();
 		std::cout << "BranchCandidateSelect: " << (O2 ? "PASS" : "FAIL") << "\n";
-		return (O1 && O2) ? 0 : 1;
+		bool O3 = Q_A::BootstrapCandidateJudgeTestFunction();
+		std::cout << "CandidateJudge: " << (O3 ? "PASS" : "FAIL") << "\n";
+		return (O1 && O2 && O3) ? 0 : 1;
 	}
 	// gen-krs：自举知识库解决方案知识化——把 8 个自举脚本编译为
 	// Solution Archive 意向性对象组写入 Bootstrap_KRS 并扩展 SIID 区间。
