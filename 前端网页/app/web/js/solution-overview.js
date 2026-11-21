@@ -738,7 +738,9 @@
       }
       // 框体
       ctx.beginPath();
-      ctx.fillStyle = spotlight ? 'rgba(110,168,255,0.10)' : on ? 'rgba(242,169,59,0.10)' : 'rgba(16,20,26,0.92)';
+      // 框体不透明度要足够高：常态线画在框下层（穿框即被遮住），
+      // 0.92 会让线透出来像"压在框上"，改成 0.985 才读得出层次。
+      ctx.fillStyle = spotlight ? 'rgba(30,44,66,0.985)' : on ? 'rgba(46,38,20,0.985)' : 'rgba(16,20,26,0.985)';
       ctx.strokeStyle = spotlight ? '#9cc8ff' : selStem === it.stem ? '#ffc76b' : on ? '#ffc76b' : it.lay ? 'rgba(242,169,59,0.45)' : 'rgba(92,102,112,0.6)';
       ctx.lineWidth = on ? 2.2 : 1.4;
       if (ctx.roundRect) ctx.roundRect(x, y, it.boxW, it.boxH, 10);
@@ -844,6 +846,11 @@
       const detail = view.s >= LOD_DETAIL;
 
       // ── 跨方案走线（逐层段）──
+      // 绘制层次（强制口径）：
+      //   ① 常态：所有线段**先画**，方案框后画压在线上——线允许穿过其它
+      //      方案框，但穿入时被框遮住，视觉上"从框后面过"；
+      //   ② 选中/悬停：把与该方案相关的线段**再画一遍在框之上**，
+      //      让它在任何框之上可见（见下方的 top 一遍）。
       ctx.lineJoin = 'round';
       for (const sg of scene.segs) {
         if (sg.kind === 'down') {
@@ -911,6 +918,20 @@
         paintBox(it, false);
       }
 
+      // ── 选中态：该方案的关联线提到框**之上** ──
+      // 常态线在框下层（穿框被遮），选中时把关联线重画在框上，要求能看清
+      // "这条替换关系从哪里到哪里"，不被中间的方案框截断。
+      if (selStem && selStem !== (hover.it && hover.it.stem)) {
+        for (const sg of scene.segs) {
+          const e = sg.edge;
+          if (!e || (e.from !== selStem && e.to !== selStem)) continue;
+          if (visible(sg.a) || visible(sg.b)) paintSeg(sg, true);
+        }
+        for (const sg of scene.stubSegs) {
+          if (sg.edge && sg.edge.from === selStem && sg.a) paintSeg(sg, true);
+        }
+      }
+
       // ── 悬停关联高亮：羽化蒙版压暗其余，相关框/边重绘 ──
       if (hover.it && relSet && typeof document !== 'undefined') {
         if (!maskCv) maskCv = document.createElement('canvas');
@@ -942,7 +963,11 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(maskCv, 0, 0);
         ctx.restore();
-        // 关联边与相关框重绘于蒙版之上
+        // 关联边与相关框重绘于蒙版之上——**先框后边**：关联边压在盒子上
+        for (const st of relSet) {
+          const it = scene.byStem.get(st);
+          if (it && visible(it)) paintBox(it, true);
+        }
         for (const sg of scene.segs) {
           const e = sg.edge;
           if (!e || (e.from !== hover.it.stem && e.to !== hover.it.stem)) continue;
@@ -950,10 +975,6 @@
         }
         for (const sg of scene.stubSegs) {
           if (sg.edge && sg.edge.from === hover.it.stem && sg.a) paintSeg(sg, true);
-        }
-        for (const st of relSet) {
-          const it = scene.byStem.get(st);
-          if (it && visible(it)) paintBox(it, true);
         }
       }
     }
