@@ -1812,3 +1812,58 @@ python tools/calc_e2e_run.py "3+4"   # 7 / 12/3→4 / 7%4→3 / 12-5→7
 > 注意：整包 `Bootstrap_Base.exe`（无参）自检里 `BootstrapKRSLoad` 与
 > `BootstrapInspireCycle` 两条历史用例依赖工作目录且会崩，所以给筛选段
 > 单测单独开了 `filter` 入口——不要用整包退出码判断筛选段好坏。
+
+---
+
+# 期六十六：多可选方案的"正确形状"——候选自带适配判据，筛选发生在匹配里
+
+**用户订正的设计（必须按这个形状写）**：分支候选不是"投递端按符号选一条方案名再抛给
+自举构建"，而是——
+
+```
+父方案（如 CalcCompute）抛一个**问题**（如 RealCalc，带 AInS/BInS/OpInS 参数）
+        ↓ 自举流程捕获（BootstrapCatchInspire × BSDM 各页）
+候选方案系列（RealCalcToIntAdd/Sub/Mul/Div/Mod）：图1 都是同一个父问题
+        图2 各自抛**下一级启发父任务**（CalcIntAdd/…，静态 Untractable 占位）
+        ↓ 匹配 = 全部候选按父问题键成为候选；筛选 = 条目自带的 {参数名,期望值}
+          判据按父任务节点**实际参数**剔除不适配者
+被选中的那条构建/替换 → 其子图抛出 CalcIntAdd 节点
+        ↓ 再捕获 CalcIntAdd → 替换为可执行计算（TwoIntAdd + CalcResultForm）
+```
+
+要点（已成码）：
+- 空父任务字典条目 `KeyInformation` 支持序形态 `{父问题键, {参数名, 期望值}…}`；
+  `BootstrapMatchInspire` 在**匹配阶段**用节点 `DomainTree` 的叶值比对判据，
+  不适配直接不产生 BMIR（`[JUD] pass=/screen-out=` 是可回放指纹，
+  `[JUD] page mi=… entries=… scoped=… hit=…` 用来区分"页没取到/键不符"）。
+- `BootstrapConstructSolution` 现在跳过 `BMIR_KeyScoped=false` 的条目
+  （无键域 = 无条件兜底，例如主循环自举页，不能参与业务构建）。
+- 候选登记是**数据表驱动**（ServiceEngine 装配期 `[CAND] branch candidates
+  logged=5 … ki0sz=32 allow0=1`），页面独立（页 SI 164162），不混进循环页。
+
+## 本次卡住的三条实测（下次从这里接，别重复试）
+
+1. **沙盒跑的是 `DbgInspireLoop`，不是 `ServiceInspireLoop`**。前者原本用
+   `DbgCatchKeyedPending`（只按路由名捕获）→ `BootstrapCatchInspire` 一次都不会执行，
+   `[CT]` 恒 0。要验字典候选，沙盒循环也必须换成
+   `BootstrapCatchInspire → BootstrapConstructSolution → ServiceRouteDomain →
+   BootstrapBuildKeyedSolution`。
+2. **静态 图2 占位符（`Untractable|Inspire` = 0x104）在沙盒里不晋升**：
+   抓到的快照里 CalcIntInit/CalcIntInitB/RealCalc 三个占位符连续数百轮停在 0x104，
+   后继 `BootstrapSemRelease/CopyElement` 停在 0x7；晋升依赖前驱 `Processed`，
+   而前驱本身也是占位符——**串行链里的多个静态占位符会互相卡死**。
+   旧链能跑是因为 `CalcPostKeyedTask`（运行期投递，0x103）绕开了静态占位符。
+   解法方向：分支层用 `BootstrapPostIf`/投递映射产生 0x103 挂起节点，而不是静态占位符。
+3. **给循环插入 `BootstrapConstructSolution` 会带来停滞**：输出槽若不被需要，
+   该节点仍会占用串行链；实测循环内部停摆（`[PROM] blk … AllotPD → RecyclePD`
+   反复、链头长期 0x2 Tractable）。插节点前先确认真有 BCR 候选可建，并确认
+   输出槽在 `.pi` 里有 `Login/Common` 占位。
+
+### 定位手法（本次真正有效的两条）
+
+- **诊断被 `QA_DIAG` 门控**：`SvcDiagF` 全部静默，而 `[RTD] bcr-in` 这类裸
+  `fprintf` 照打——看到"有裸日志、无 SvcDiagF 日志"就是 QA_DIAG 没进进程。
+  用无门槛的低频指纹（`[JUD]`、`[BCS]`）代替开开关。
+- **判据是否生效，靠一行计数区分**：`kis=32,32,32,32,32` 说明键域在页里；
+  `scoped=0` 说明循环没走到键域比对（NodeMI 空 = 扫到的是别的挂起节点，
+  不是目标父任务节点）。不要凭"看起来改了"下结论。
