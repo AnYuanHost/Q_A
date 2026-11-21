@@ -902,6 +902,40 @@ Bootstrap_Base/x64/Release/Bootstrap_Base.exe filter
 **回退方法**（本次用过，可靠）：`git checkout -- Service_Base/h.cpp/ServiceEngine.cpp`
 后重编，沙盒 `3+4=7` 立即恢复。
 
+### 迁移卡点的三个实证（2026-11-21，期六十一）
+
+**1. 自举 BSDM 新建页登记不进去，但"追加到已有 BEPD 页"可行**
+
+```
+新建页：Login(PageSI=0x28154) → Select 恒 UINT_MAX      [CB] page addr=4294967295 end=6
+追加：  找到 BSDM 里已有的 BEPD 页 → 逐条 Login        [CB] login i=0..4 ok=1 end=2..6
+```
+结论：**别新建页**，用 `SvcCalcBranchFindPage` 那种"扫 BSDM 找第一张 BEPD 页再追加"
+的方式，并记下 `base = 登录前的 End`，筛选段只动 `[base, base+N)`，
+页里原有条目（如自举循环页的恒通条目）一律不碰。
+
+**2. "选择要先放行、放行又要先选择"的死锁**
+
+选择原语原本只认 `AllowLoad == true`，而候选登录即休眠 → 全被跳过：
+
+```
+[FLT] calc-branch sym=+ no-candidate hit=4294967295    ← 5 条候选全休眠
+```
+修法：`BootstrapBranchCandidateSelect` 的 `Domain[2]`（可选）=1 → 忽略 AllowLoad
+（筛选语义）；不传/0 = 只认放行（构建语义）。已落码并有单测。
+
+**3. 改运行时行为时，别只拷 exe**
+
+本轮排查里我一度只复制 `Service_Base.exe`，而改动在 Bootstrap 层——虽然全树
+不存在 `Bootstrap_Base.dll`（说明是静态链接，exe 里已含），但**只拷 exe 会漏掉
+其他工程产物**（如 `QaGui.exe`、`Workshop_Base.dll`）。改完一律按
+`x64/Release` 全量同步，或直接打包再测。
+
+**仍未完成**：补上筛选语义后，engine 侧按符号仍查不到候选（`[FLT] ... no-candidate`），
+下轮先在筛选段里逐条打印 `KI.Size/KI 字节/AllowLoad/End`，确认传进选择原语的
+`Domain` 是不是三元素（历史教训：`NewOrderedPair` 与 `UIntNewElementOrder` 顺序
+写反会让域退化成两元素，`Domain[2]` 读不到，表现正好是"筛选模式不生效"）。
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
