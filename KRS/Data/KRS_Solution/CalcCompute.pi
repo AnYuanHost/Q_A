@@ -3,7 +3,7 @@ Engine SuperIndex 2 Unlimited Common
 AInS SuperIndex 917520 Unlimited Login
 BInS SuperIndex 917521 Unlimited Login
 OpInS SuperIndex 917522 Unlimited Login
-RealCalcKeyS String RealCalc Unlimited Common
+RealCalcDone String RealCalcDone Unlimited Login
 OpPlusKeyS String RealCalcToIntAdd Unlimited Common
 OpMinusKeyS String RealCalcToIntSub Unlimited Common
 OpStarKeyS String RealCalcToIntMul Unlimited Common

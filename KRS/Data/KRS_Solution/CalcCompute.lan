@@ -5,8 +5,8 @@
 	Pending
 }
 {
-	CalcPostKeyedTask
-	( Engine RealCalcKeyS OpInS )
+	CopyElement
+	DoneS
 	PostOk
 	Tractable
 
@@ -19,4 +19,9 @@
 	DoneS
 	ComputeDone
 	TraUntractable
+
+	RealCalc
+	( AInS BInS OpInS )
+	RealCalcDone
+	Untractable
 }

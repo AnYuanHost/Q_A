@@ -1101,11 +1101,15 @@ async function openSolOverview() {
       },
     });
     const nItems = (d.items || []).length;
-    const nEdges = (d.edges || []).length;
+    // 口径：视图只画"经匹配启发性节点达成的替换关系"（rel='placeholder'），
+    // 统计与提示都必须同口径，避免"显示 63 条关系却只画了十几条"的误导。
+    const nEdges = (d.edges || []).filter((e) => (e.rel || 'placeholder') === 'placeholder').length;
+    const nHidden = (d.edges || []).length - nEdges;
     const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false
       && e.rel !== 'task').length;
     const alone = (inst.scene && inst.scene.core && inst.scene.core.aloneCount) || 0;
-    stat.textContent = `${nItems} 方案 · ${nEdges} 条关系`
+    stat.textContent = `${nItems} 方案 · ${nEdges} 条替换关系`
+      + (nHidden ? ` · 已隐藏 ${nHidden} 条投递/分支` : '')
       + (alone ? ` · ${alone} 个未连接` : '')
       + (nBad ? ` · ${nBad} 处结构不符` : '');
     ov._inst = inst;

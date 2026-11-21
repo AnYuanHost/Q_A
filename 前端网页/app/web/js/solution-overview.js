@@ -3,10 +3,14 @@
  *
  * 数据：GET /api/v1/solutions/graphs → {items:[{stem,base,g,parentSigs}], edges:[{from,to,nodes,rel,check}]}
  *
- * 连接关系（谁启发了谁）来自两类边，都由服务端按语义解析：
- *   rel='placeholder' —— 父方案实现图里 label==子方案名 的占位节点（构建期替换）
- *   rel='post'        —— 父方案里投递算子，其 .pi 绑定字面量 == 子方案名（运行时抛任务键）
- *   rel='branch'      —— 父方案 .pi 里 Op<符号>KeyS 声明的分支候选（符号 + - * / % 决定选哪个）
+ * 连接关系（强制口径，禁止违反）：
+ *   本视图**只渲染"经匹配启发性节点达成的替换关系"**（服务端 rel='placeholder'：
+ *   父方案实现图里 label==子方案名 的启发占位节点，构建期由匹配替换）。
+ *   以下两类**一律不渲染**，也不得在此视图中恢复：
+ *     rel='post'   —— 任务投递（运行时抛任务键，不是替换关系）
+ *     rel='branch' —— 分支候选（.pi 的 Op<符号>KeyS 候选集，不是替换关系）
+ *   且所有替换关系必须**上层指向下层**（layer(t) -> layer(t+1)），
+ *   反层/同层的关系一律不进入布局。
  *
  * 布局（依赖分层，Sugiyama 式）：
  *   1) 先把强连通分量折叠（UiFrameA↔B 这类互指对），分量图层 = max(父分量层)+1，
@@ -246,18 +250,22 @@
       }
     }
 
-    // ── ② 边分类：逻辑边 / 断头边（目标方案不存在，保留可见）／自环 ──
+    // ── ② 边分类：**只保留"匹配启发性节点的替换关系"**（rel='placeholder'） ──
+    // 强制口径：任务投递（post）、分支候选（branch）、任务键（task）都不是
+    // 替换关系，一律不进入本视图；指向不存在方案的边同样不画——它无法构成
+    // "匹配替换"，留在图上只会被误读成一条关系。
     const edges = [];
     const stubs = [];
     const seen = new Set();
     for (const e of rawEdges) {
-      // 去重键带 rel：同一对方案可能同时有占位边与投递边，语义不同，都要画
-      const k = e.from + '|' + e.to + '|' + (e.rel || 'placeholder');
+      const rel = e.rel || 'placeholder';
+      if (rel !== 'placeholder') continue;
+      const k = e.from + '|' + e.to + '|' + rel;
       if (seen.has(k)) continue;
       seen.add(k);
       if (!byStem.has(e.from)) continue;
-      if (!byStem.has(e.to)) { stubs.push(e); continue; }
-      if (e.from === e.to) continue;          // 自环由 selfRef 曲线单独呈现
+      if (!byStem.has(e.to)) continue;        // 断头边不画（非替换关系）
+      if (e.from === e.to) continue;          // 自环不画
       edges.push(e);
     }
     for (const e of stubs) if (e.rel !== 'task') byStem.get(e.from).badCount++;
@@ -310,7 +318,9 @@
     for (const e of edges) {
       const a = byStem.get(e.from), b = byStem.get(e.to);
       const la = layerOf(e.from), lb = layerOf(e.to);
-      if (lb <= la) { links.push({ edge: e, chain: [a, b], arch: true }); continue; }
+      // 强制口径：替换关系只能上层→下层。同层/反层一律不画，
+      // 避免出现"平级替换"或"下层指回上层"的视觉误导。
+      if (lb <= la) continue;
       const chain = [a];
       for (let L = la + 1; L < lb; L++) {
         const d = {
