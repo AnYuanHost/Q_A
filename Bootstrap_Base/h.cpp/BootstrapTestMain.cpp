@@ -815,6 +815,34 @@ namespace Q_A {
 		Report("unconditional entry never serves build", Select(9u) == UINT_MAX);
 		Report("key-domain entry matches any element", Select(11u) == 4u);
 
+		// 筛选语义（Domain[2]=1）：必须能看到休眠候选，否则"选择要放行、
+		// 放行又要选择"死锁——Calc 分支就卡在这里过。
+		auto SelectAny = [&](unsigned int Key) {
+			Element Dom, Out, U1, U3;
+			NewUIntElementFunction(EmptyElement, U1);
+			GetUIntElement(U1) = 1;
+			NewUIntElementFunction(EmptyElement, U3);
+			GetUIntElement(U3) = 3;
+			UIntNewElementOrderFunction(U3, Dom);
+			GetEleOrder(Dom, 0) |= BEPD;
+			Element K = MakeUInt(Key);
+			GetEleOrder(Dom, 1) |= K;
+			GetEleOrder(Dom, 2) |= U1;
+			NewUIntElementFunction(EmptyElement, Out);
+			GetUIntElement(Out) = UINT_MAX;
+			BootstrapBranchCandidateSelectFunction(Dom, Out);
+			unsigned int R = GetUIntElement(Out);
+			ReleaseElementFunction(EmptyElement, Out);
+			ReleaseElementFunction(EmptyElement, K);
+			ReleaseElementFunction(EmptyElement, U3);
+			ReleaseElementFunction(EmptyElement, U1);
+			ReleaseElementFunction(EmptyElement, Dom);
+			return R;
+		};
+		Report("screen mode sees sleeping candidate (C at index 2)", SelectAny(7u) == 0u);
+		Report("screen mode picks sleeping entry when only it matches",
+			(GetEleOrderSize(BEPD) > 0) && SelectAny(7u) != UINT_MAX);
+
 		ReleaseElementFunction(EmptyElement, BEPD);
 		ReleaseElementFunction(EmptyElement, UIntE);
 		return Result;

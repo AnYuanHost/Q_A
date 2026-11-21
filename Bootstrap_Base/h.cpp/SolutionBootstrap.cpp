@@ -1485,12 +1485,22 @@ namespace Q_A {
 			BEPD, BEPD_Parameter), BEPD_End));
 		if (EPg == 0) EEnd = 0;
 
+		// Domain[2]（可选）= 1 → 不看 AllowLoad（筛选段语义：候选登录即休眠，
+		// 必须由筛选段自己从全部候选里挑，否则"选择要放行、放行又要选择"。
+		// 不传 / 传 0 = 只认已放行条目（构建段语义）。
+		bool IgnoreAllow = false;
+		if (GetEleOrderSize(Domain) > 2 &&
+			!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
+			try { IgnoreAllow = GetUIntElement(GetEleOrder(Domain, 2)) != 0; }
+			catch (...) { IgnoreAllow = false; }
+		}
+
 		for (unsigned int I = 0; I < EEnd; I++) {
 			Element& Page = GetEleOrder(GetEleOrder(BEPD, BEPD_Order), I / EPg);
 			Element& Flag = GetEleOrder(Page,
 				(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
 			if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) continue;
-			if (!GetBoolElement(Flag)) continue;
+			if (!IgnoreAllow && !GetBoolElement(Flag)) continue;
 			Element& KI = GetEleOrder(Page,
 				(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation);
 			if (NullElementSetTest(KI, NullElementSet) || KI.KeySpace == nullptr) continue;
