@@ -1891,3 +1891,31 @@ python tools/calc_e2e_run.py "3+4"   # 7 / 12/3→4 / 7%4→3 / 12-5→7
 4. 每次改脚本后：kill daemon → 清 `requests/responses` → 起 daemon（QA_DIAG=1）→
    `sandbox.inspire.start` → `register(stem)` → `post` → `step`；
    若 `register` 超时，先看 `requests/*.req` 是否积压（分发器卡住），直接重启。
+
+## 期六十六·再补：新映射名不是"加进表里就能用"
+
+**症状**：`.lan` 里使用新映射名（`CalcPostProblem`），节点**没有任何报错**、
+`[PDM] construct-throw` 也不打、链停在部署点，该映射内部的无门槛日志
+（`[MAP] PostProblem …`）一次都不出现。
+
+**定位依据（两条）**
+1. `SvcPMapTable` 上方注释写明：**"只写成 static Map 时，Service_KRS 符号表里
+   有名字也解析不到，节点会空转后标 done"**——按名解析依赖的是**导出符号**
+   （`__declspec(dllexport)`）+ `ESM_Lib_NameOrder` 名序，不只是私域表一行。
+2. 同一轮把候选页与判据换成"静态占位符"验证时，同族日志（`[CAND]`）照常出现，
+   说明不是环境问题，是新名字本身不可达。
+
+**另一条同源风险**：新 `.pi` 里 `Common` 参数的值是**语境项键**——
+`RealCalcKeyS String RealCalc` 要求语境里已存在名为 `RealCalc` 的项；
+沙盒只在 `LitNames` 白名单里 `DbgCtxEnsureItem` 建项（`BCR/BKDom/Produced/
+CalcCompute/…`）。新键不加进白名单 → 叶片解析为空 → 同样静默停摆。
+**新增 `Common` 常量或新槽位名时，必须同步 `LitNames`/`DbgCtxEnsureItem`。**
+
+**下一轮的最小可判定实验（二选一）**
+- 若 `[PDM] construct-throw` 出现 → 是叶片解析（`Common` 项缺失）问题 →
+  补 `LitNames`；
+- 若什么日志都没有 → 是映射名不可达 → 给新映射加 `__declspec(dllexport)` 并
+  登记 `ESM_Lib_NameOrder`，或**复用已有可达映射**（避免动导出层）。
+
+**已验证的收尾口径**：每次改动后 `git checkout` 回退 → 重编 → 沙盒
+`3+4=7` 通过（本次实测 step=90 出结果），才算回到可工作态。
