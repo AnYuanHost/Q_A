@@ -131,25 +131,11 @@
     // （镜像实时 state/inspire：挂起期即呈蓝色 Pending 卡），
     // 使每条衍生链都显示自己的挂起头节点。
     const kidsOf = new Map(); // 父链下标 -> [子链下标]
-    const keepChain = new Set();   // 参与"匹配替换"的链（端点）
-    const keptLinks = [];
-    // 强制口径：只有"父侧节点是**启发占位节点**（inspire）"的派生才算
-    // 匹配替换关系；投递器（PostKeyed/PostInspire/Poster）与任务键投递
-    // 产生的派生一律不画，也不参与分层。
-    const isReplaceLink = (l) => {
-      if (!(l && l.from && l.to)) return false;
-      const pi = gIdxOf.get(l.from);
-      if (pi == null) return false;
-      const P = (chainNs[pi] || []).find((n) => n.id === l.from);
-      return !!(P && P.inspire);
-    };
     (q.links || []).forEach((l) => {
       if (!(l && l.from && l.to)) return;
-      if (!isReplaceLink(l)) return;
       const pi = gIdxOf.get(l.from), ci = gIdxOf.get(l.to);
       if (pi == null || ci == null || pi === ci) return;
       if (graphs[ci].parent == null) graphs[ci].parent = pi;
-      keepChain.add(pi); keepChain.add(ci); keptLinks.push(l);
       if (!kidsOf.has(pi)) kidsOf.set(pi, []);
       if (!kidsOf.get(pi).includes(ci)) kidsOf.get(pi).push(ci);
       graphs[ci].anchor = l.from; // 布局锚：子带从占位所在行向右展开
@@ -166,16 +152,7 @@
       // 不再从父链首节点出发（那是视觉近似，替换点其实在占位处）。
       edges.push({ from: l.from, to: headId || l.to, kind: 'replace' });
     });
-    // 强制口径：只保留"参与匹配替换"的链——替换链的两端，或自身持有
-    // 启发占位节点的链（那是替换发生的上层）。**纯投递链一律不画**。
-    const hasInspire = (ci) => (chainNs[ci] || []).some((n) => n.inspire);
-    const keepAll = new Set();
     chains.forEach((ch, ci) => {
-      if (keepChain.has(ci) || hasInspire(ci)) keepAll.add(ci);
-    });
-    let hiddenChains = 0;
-    chains.forEach((ch, ci) => {
-      if (!keepAll.has(ci)) { hiddenChains++; return; }
       graphs[ci].layers = layersOf(chainNs[ci], chainEs[ci]);
       nodes.push(...chainNs[ci]);
       edges.push(...chainEs[ci]);
@@ -193,10 +170,7 @@
       return out;
     };
     const joinSeen = new Set();
-    // 强制口径：汇聚边是"子图结果闸住父链后继"，方向由下回上，
-    // 不属于"上层→下层"的替换关系，一律不画。
-    const SHOW_JOIN = false;
-    (SHOW_JOIN ? (q.links || []) : []).forEach((l) => {
+    (q.links || []).forEach((l) => {
       if (!(l && l.from && l.to)) return;
       const pi = gIdxOf.get(l.from), ci = gIdxOf.get(l.to);
       if (pi == null || ci == null || pi === ci) return;
@@ -224,12 +198,7 @@
     // 「一个（或一组固定）节点有多个匹配任务，候选的父任务与该节点同构」，
     // 所以候选必须挂到它声明/被推导出的父任务带里，否则调试图上就只剩
     // 一堆「没人指向的节点」。catalog[].parent 由后端投递归属解析给出。
-    // 强制口径：**不画分支候选**。catalog 里那些"可投递但本轮未投递"的
-    // 候选（含 Op<符号>KeyS 声明的候选集）是分支/投递语义，不是匹配替换
-    // 关系，本视图一律不呈现，只把条数记进图注以便排查。
-    const allCat = (q && Array.isArray(q.catalog)) ? q.catalog : [];
-    let hiddenCandidates = allCat.length;
-    const cat = [];
+    const cat = (q && Array.isArray(q.catalog)) ? q.catalog : [];
     if (cat.length) {
       const cleanKey = (s) => String(s == null ? '' : s)
         .replace(/ \[(完成|等待启发|挂起|未投递|posted|built|idle)\]$/, '');
@@ -246,9 +215,6 @@
         return last.length ? last[last.length - 1] : (ns.length ? ns[ns.length - 1].id : null);
       };
       cat.forEach((c) => {
-        // 强制口径：分支候选不渲染（见上），这里只保留计数，不再产出节点。
-        if (c && c.state !== 'idle') hiddenCandidates++;
-        return;
         if (!c || !c.key) return;
         if (shown.has(String(c.key))) return;
         shown.add(String(c.key));
@@ -279,11 +245,7 @@
         });
       });
     }
-    // 被隐藏链的带剔除（保留顺序与 parent 下标引用不受影响：parent 只引用保留者）
-    for (let i = 0; i < graphs.length; i++) {
-      if (!keepAll.has(i)) graphs[i].hidden = true;
-    }
-    return { nodes, edges, graphs, hiddenChains, hiddenCandidates };
+    return { nodes, edges, graphs };
   }
 
   /* 节点/边总量：后端新格式把存活节点放在 chains[] 内，顶层 nodes/edges
@@ -319,20 +281,11 @@
     // 结构增长重适配：链纵向追加、派生链向右缩进，视野只在首次
     // 绘制时按当时小图定标——不随图增长重适配的话，新链、派生
     // 折线和底部链的节点会落到视口外（看似新渲染未生效）。
-    // 强制口径：被隐藏的带（纯投递链）不进入绘制数据
-    const shownGraphs = g.graphs.filter((x) => !x.hidden);
-    const shownIds = new Set();
-    shownGraphs.forEach((x) => (x.layers || []).forEach((L) => L.forEach((id) => shownIds.add(id))));
-    const drawG = {
-      nodes: g.nodes.filter((n) => shownIds.has(n.id)),
-      edges: g.edges.filter((e) => shownIds.has(e.from) && shownIds.has(e.to)),
-      graphs: shownGraphs,
-    };
-    const repN = drawG.edges.reduce((n, e) => n + (e.kind === 'replace' ? 1 : 0), 0);
-    const sig = drawG.graphs.length + ':' + drawG.nodes.length + ':' + repN;
+    const repN = g.edges.reduce((n, e) => n + (e.kind === 'replace' || e.kind === 'join' ? 1 : 0), 0);
+    const sig = g.graphs.length + ':' + g.nodes.length + ':' + repN;
     const refit = !!st._refit || sig !== st._flowSig;
     st._flowSig = sig;
-    window.FlowDraw.draw(cv, drawG, { dir: 'tb', height: '100%', refit });
+    window.FlowDraw.draw(cv, g, { dir: 'tb', height: '100%', refit });
     st._refit = false;
   }
 
@@ -429,16 +382,8 @@
     const el = $('#sysdbg-stat');
     if (!el) return;
     const c = qflowCounts(st.qflow);
-    // 绘制口径：只画"经匹配启发性节点达成的替换关系"，其余（投递链/分支候选）
-    // 一律隐藏并在此如实计数——避免"统计说很多条、图上只有几条"的误读。
-    const g = flowGraph(st.qflow);
-    const shownChains = g.graphs.filter((x) => !x.hidden).length;
-    const shownRepl = g.edges.filter((e) => e.kind === 'replace').length;
     el.textContent = `sandbox=${st.sandboxId} · ${st.started ? '循环已启动' : '循环未启动'} · 第 ${st.step} 轮` +
-      `${st.finished ? ' · 本轮已收敛' : ''} · ${c.chains} 链 · 节点 ${c.nodes} · 边 ${c.edges}` +
-      ` · 替换关系 ${shownRepl}（显示 ${shownChains} 链` +
-      (g.hiddenChains ? ` · 隐藏 ${g.hiddenChains} 条投递链` : '') +
-      (g.hiddenCandidates ? ` · 隐藏 ${g.hiddenCandidates} 条分支候选` : '') + '）';
+      `${st.finished ? ' · 本轮已收敛' : ''} · ${c.chains} 链 · 节点 ${c.nodes} · 边 ${c.edges}`;
     const pb = $('#sysdbg-play');
     if (pb) pb.textContent = st.playing ? '停止' : '自动步进';
   }

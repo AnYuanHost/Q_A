@@ -189,53 +189,51 @@
         cursorY += maxCol * gapY + 30;
       });
     } else if (tb) {
-      // 链模式·纵向派生（强制口径：替换关系一律上层→下层）
-      //   层=行（链向下展开）；派生链带**排在父带下方**，并水平对齐到
-      //   父带里那个启发占位节点——于是「占位 → 子链头」的替换线是竖直
-      //   向下的一段，不会出现"平级并排/向右衍生"的读法。
+      // 链模式·纵向主轴：层=行（链向下展开），层内节点横排；
+      // 各链带按追加顺序向右排（派生=向右衍生新链带）。
       const padY = 40, gapY = 84, gapX = 46;
-      const BAND_GAP = 70;
-      const headX = (gr) => {
-        const ls = gr.layers || [];
-        if (!ls.length || !ls[0].length) return null;
-        return ls[0][0];
-      };
-      const bandOf = new Array(g.graphs.length).fill(null); // {y0, y1}
-      let cursorY = padY;
-      g.graphs.forEach((gr, gi) => {
-        // 子带 y0：父带整体之下（父在上、子在下）
-        let y0 = null;
-        const p = gr.parent;
-        if (p != null && p >= 0 && p < gi && bandOf[p]) y0 = bandOf[p].y1 + BAND_GAP;
-        if (y0 == null) y0 = cursorY;
-        // 水平：把本带首层节点对齐到父带里锚点节点的 x（无锚则居中于 0）
-        let cx = null;
-        if (p != null && p >= 0 && p < gi && gr.anchor != null) {
-          const pa = pos.get(gr.anchor);
-          if (pa) cx = pa.x;
+      const indent = 48; // 无锚信息时按派生深度的纵向错位
+      const depthOf = g.graphs.map((gr, i) => {
+        let d = 0, p = gr.parent;
+        const seen = new Set([i]);
+        while (p != null && p >= 0 && p < g.graphs.length && !seen.has(p)) {
+          d++; seen.add(p); p = g.graphs[p].parent;
         }
-        // 先测本带宽度
+        return d;
+      });
+      // 锚点行定位：gr.anchor 为启发它的父链占位节点 id——
+      // 子带从该占位所在行向右展开（子链头与占位同行）。
+      const anchorRow = (gr) => {
+        if (gr.anchor == null || gr.parent == null) return -1;
+        const pg = g.graphs[gr.parent];
+        if (!pg || !pg.layers) return -1;
+        for (let li = 0; li < pg.layers.length; li++) {
+          if (pg.layers[li].indexOf(gr.anchor) >= 0) return li;
+        }
+        return -1;
+      };
+      const y0Of = new Array(g.graphs.length).fill(null);
+      let cursorX = 40;
+      g.graphs.forEach((gr, gi) => {
+        const row = anchorRow(gr);
+        const y0 = (row >= 0 && y0Of[gr.parent] != null)
+          ? y0Of[gr.parent] + row * gapY
+          : padY + depthOf[gi] * indent;
+        y0Of[gi] = y0;
         let bandW = 0;
-        gr.layers.forEach((ids) => {
-          let w = 0;
-          ids.forEach((id) => { w += nodeSize(nodeById.get(id)).w + gapX; });
-          bandW = Math.max(bandW, w - gapX);
-        });
-        let x0 = cx == null ? -bandW / 2 : cx - bandW / 2;
-        let maxRowBottom = y0;
         gr.layers.forEach((ids, li) => {
           const y = y0 + li * gapY;
-          let x = x0;
+          // 并行层横排：左对齐，卡宽自适应累计、相邻卡留 gapX 缝。
+          let x = cursorX;
           ids.forEach((id) => {
             const w = nodeSize(nodeById.get(id)).w;
             x += w / 2;
             pos.set(id, { x, y });
             x += w / 2 + gapX;
           });
-          maxRowBottom = Math.max(maxRowBottom, y + 28);
+          bandW = Math.max(bandW, x - gapX - cursorX);
         });
-        bandOf[gi] = { y0, y1: maxRowBottom };
-        cursorY = Math.max(cursorY, maxRowBottom + BAND_GAP);
+        cursorX += Math.max(bandW, 110) + 40;
       });
     } else {
       const padY = 30, gapY = 58, gapX = 40;
