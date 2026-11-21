@@ -48,6 +48,25 @@
   Q_A_Service_<Ver>`）两处都实测通过**才算完成——只测一侧即交付属违规。
   打包侧验证前先同步文件/重打包，确保测的是新代码而非旧副本。
 
+- **启动必须走 `start-all` 且 `verify-conn` 必须 PASS（强制）**：不许再手搓
+  `Service_Base.exe --daemon` + `node server\server.js` 拼一个"能开页面"的
+  环境。唯一入口是仓库根 `start-all.cmd`（= `tools\launch\start-all.ps1`，
+  打包时整目录复制为包内 `scripts\`）。它的硬性语义：
+  1. 先 `stop-all` 把 web 服务与内核 daemon **全部**杀掉，**并且证明杀干净**
+     （退出码 0=真的没了，1=还有存活并列出 pid/端口）——杀不干净就中止启动，
+     不允许"带着旧实例往下走"；
+  2. 起内核 → 起 web → **跑 `verify-conn`**，PASS 才开浏览器；
+     FAIL 直接中止并给出定位提示，绝不打开一个必然显示 OFFLINE 的页面。
+  `verify-conn` 是"连接成功"的唯一判据（详见下文「启动与连通性」节），
+  **端口在听、进程活着都不算连接成功**。任何改动后端/启动脚本的工作，
+  收尾必须两棵树各 `verify-conn` PASS。
+
+- **启动脚本只有一个来源（强制）**：`tools\launch\` 是唯一源头，
+  `tools\package-service.ps1` 整目录按字节复制到 `scripts\`，并在打包校验里
+  做逐文件 MD5 比对。**禁止再把启动脚本写成 here-string 内嵌进打包脚本**
+  （历史事故：`Out-File -Encoding ascii` 把中文注释全变成 `?`，开发树里也无法
+  试跑）。启动脚本一律 **ASCII-only**，不要往里写中文。
+
 
 
 
@@ -143,6 +162,40 @@ MSBuild 路径（Visual Studio 18 Community）：
 
 
 - 链接失败多半是运行中的 `Service_Base.exe` 占用，先 `Stop-Process`。
+
+## 启动与连通性（start-all / verify-conn）
+
+
+- **入口**：仓库根 `start-all.cmd` / `stop-all.cmd` / `verify-conn.cmd`
+  → `tools\launch\*.ps1`（唯一源头；打包成 `dist/Q_A_Service_<Ver>/scripts/`）。
+  布局自动探测：脚本从自身目录向上找同时含 `KRS\` 与 `x64\Release\Service_Base.exe`
+  的目录当根，web 目录优先 `webapp\app`，回退开发树的 `前端网页\app`——同一套脚本
+  在两棵树都能直接跑。
+
+- **`verify-conn` 的判据（三项全过才算连接成功）**：
+  1. `data/server-port.txt` 里的端口真有监听；
+  2. `GET /api/v1/health` → 200 且 `ok:true`（且载荷是 JSON，不是别的程序回的 404）；
+  3. `GET /api/v1/status` → `mode:"service"`、`system` 含 `Q_A`、`kernelAlive:true`、
+     `kernelReply:pong`，且 `Service_Base.exe` 进程在。
+  第 3 项是一次真正的 `service.ping`：
+  `HTTP → node server → KRS\Service_Exchange → Service_Base → 回程`。
+  **端口在听、进程活着都不等于连上了**：内核初始化要 10-40s，这期间
+  `/health` 一直是 200、`/status` 的 `kernelAlive` 还是 false。
+
+- **踩过的坑（都已落在脚本里）**：
+  - `Invoke-WebRequest` / `curl` 会走 `HTTP(S)_PROXY` 或系统代理；本机
+    `localhost:7450` 的代理对 `/api/v1/*` 回 `404 (backend NotFound)`，
+    看起来像"后端坏了"。脚本统一用 `HttpWebRequest` + `Proxy=$null`。
+  - `/api/v1/*` 的载荷外包一层 `{ok, data}`，判据要读 `data.mode` /
+    `data.kernelAlive`，读顶层永远读到空。
+  - web 服务的 sandbox 保活每 ~10s 会**重启 Service_Base**，所以"杀一次"永远不
+    够：`stop-all` 按「先 web 后内核 + 杀掉后连续 2s 无新增」的死线收敛，杀不干净
+    返回 1 并打印存活 pid（`Win32_Process` 的 name/ppid/owner），不是刷一堆警告。
+  - `Stop-Process` 对 detach/跨会话进程会**静默失败**，必须 `taskkill /F /T` →
+    `Invoke-CimMethod Terminate` 三级兜底并复查存活。
+  - 扫端口用 `netstat -ano` 解析 3789..3809；`Get-NetTCPConnection` 每次快照整张
+    表，忙机器上要几秒。
+
 
 
 

@@ -1,0 +1,83 @@
+# start-all.ps1 - one click: clean slate -> kernel -> web -> MANDATORY verify -> browser.
+# This is the only supported startup path. It refuses to open the browser
+# unless verify-conn passes, so "page shows OFFLINE" can no longer happen
+# silently on a fresh start.
+param(
+    [int]$Port = 0,
+    [switch]$NoBrowser,
+    [int]$VerifyTimeoutSec = 120
+)
+. (Join-Path $PSScriptRoot 'qa-common.ps1')
+
+$cfg = Get-QAConfig
+if (-not $Port) {
+    if ($env:PORT) { $Port = [int]$env:PORT } else { $Port = 3789 }
+}
+Write-Host "[start-all] root=$($cfg.Root)"
+Write-Host "[start-all] port=$Port"
+
+# --- 1. clean slate -------------------------------------------------------
+Write-Host '[start-all] stopping every prior Q_A instance ...'
+& (Join-Path $PSScriptRoot 'stop-all.ps1') -Quiet
+if ($LASTEXITCODE -ne 0) {
+    Write-Host '[start-all] ABORT: could not stop the previous Q_A instance.'
+    Write-Host '[start-all] Rerun scripts\stop-all.cmd to see which pid/port survives.'
+    exit 1
+}
+Remove-Item -Force -ErrorAction SilentlyContinue $cfg.PortFile, $cfg.PidFile
+
+# --- 2. kernel window -----------------------------------------------------
+$kernelPs1 = Join-Path $PSScriptRoot 'start-kernel.ps1'
+Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList @(
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', "`"$kernelPs1`""
+) | Out-Null
+Write-Host '[start-all] kernel window spawned, waiting for Service_Base.exe ...'
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+while ($sw.Elapsed.TotalSeconds -lt 30) {
+    if (@(Get-Process -Name Service_Base -ErrorAction SilentlyContinue).Count -gt 0) { break }
+    Start-Sleep -Milliseconds 400
+}
+if (@(Get-Process -Name Service_Base -ErrorAction SilentlyContinue).Count -eq 0) {
+    Write-Host '[start-all] ABORT: Service_Base.exe did not stay alive (see the kernel window).'
+    exit 1
+}
+
+# --- 3. web window --------------------------------------------------------
+$webPs1 = Join-Path $PSScriptRoot 'start-web.ps1'
+Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList @(
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', "`"$webPs1`"", '-Port', "$Port"
+) | Out-Null
+Write-Host '[start-all] web window spawned, waiting for the bound port ...'
+$bound = 0
+$sw.Restart()
+while ($sw.Elapsed.TotalSeconds -lt 60) {
+    $bound = Get-QAPortFromFiles $cfg
+    if ($bound) { break }
+    Start-Sleep -Milliseconds 500
+}
+if (-not $bound) {
+    Write-Host '[start-all] ABORT: the web server wrote no port file within 60s.'
+    Write-Host '[start-all] Check the "Q_A Web Server" window; EADDRINUSE means the port is still held.'
+    exit 1
+}
+
+# --- 4. MANDATORY connectivity gate --------------------------------------
+Write-Host "[start-all] verifying connectivity (port $bound) ..."
+$r = Test-QAConnection -Port $bound -TimeoutSec $VerifyTimeoutSec
+if (-not $r.Pass) {
+    Write-Host ("[start-all] FAIL: frontend cannot reach the kernel - port={0} reason={1}" -f $r.Port, $r.Reason)
+    Write-Host '[start-all] the browser is NOT opened on purpose: a page loaded without a'
+    Write-Host '[start-all] verified kernel link only shows OFFLINE and hides the real fault.'
+    Write-Host '[start-all] look at the two windows; then: stop-all.cmd, start-all.cmd'
+    exit 1
+}
+
+Write-Host ("[start-all] verify-conn PASS  mode={0} kernelPid={1} ping={2} ({3}s)" -f `
+    $r.Mode, $r.KernelPid, $r.Reply, $r.ElapsedSec)
+if (-not $NoBrowser) {
+    Start-Process "http://localhost:$bound" | Out-Null
+    Write-Host "[start-all] browser opened: http://localhost:$bound"
+} else {
+    Write-Host "[start-all] (browser skipped) open http://localhost:$bound"
+}
+exit 0
