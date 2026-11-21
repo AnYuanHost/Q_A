@@ -395,67 +395,130 @@
     }
     for (const e of stubs) stubSegs.push({ a: byStem.get(e.from), edge: e, kind: 'stub' });
 
-    // ── ⑨ 定位 ──
-    const gapLanes = new Map();   // gapIndex -> 已分配通道数
-    const archLanes = new Map();  // row -> 已分配拱线数
-    for (const sg of segs) {
-      if (sg.kind === 'down') {
+    // ── ⑨ 定位（走线重写：几何端口 + 左边缘通道复用）──
+    //
+    // 旧实现的两个硬伤：
+    //   ① 每条跨层段独占一条通道（lane 只增不复用）→ 层间被撑成巨缝、
+    //      几十条长平行线，视觉上全是交叉；
+    //   ② 出/入点按"插入顺序"编号（不按对端几何位置）→ 同框多线在框缘
+    //      就互相穿插；端口间距固定 14px 且被钳制后还会重叠。
+    // 现在：
+    //   A. 端口按**对端中心 x** 升序编号（左侧边去左边、右侧边去右边），
+    //      间距按可用宽度自适应，绝不重叠、出框不交叉；
+    //   B. 每个层间隙用**左边缘算法**（按横向跨度左端点排序、复用最早空闲
+    //      通道）做区间着色 —— 不重叠的跨度共用一条通道，通道数与"最大
+    //      同时在跑的线数"同阶，且同通道内必不重叠。
+    //   C. 先按基准行距摆一遍拿到 x，再算端口/通道，最后按通道数确定行距
+    //      重摆 y —— x 与 y 互不影响，两遍收敛且结果确定。
+
+    const archLanes = new Map();  // 同层拱线（当前无同层边，保留兼容）
+
+    const placeRows = (gapFn) => {
+      let yy = 0;
+      for (let ri = 0; ri < rows.length; ri++) {
+        const row = rows[ri];
+        const cells = row.cells;
+        let rowH = TITLE_H + 40;
+        for (const c of cells) if (!c.dummy) rowH = Math.max(rowH, c.boxH);
+        for (const c of cells) {
+          c.row = ri;
+          if (c.dummy) c.boxH = rowH;
+        }
+        const pad = archPad(ri) + (ri === 0 ? 30 : 0);
+        row.top = yy + pad;
+        row.h = rowH;
+        row.bottom = row.top + rowH;
+        const rw = rowWidth(cells);
+        let x = (sceneW - rw) / 2;
+        for (let i = 0; i < cells.length; i++) {
+          const c = cells[i];
+          if (i) x += gapBetween(cells[i - 1], c);
+          c.x = x + c.boxW / 2;
+          c.y = row.top + rowH / 2;
+          x += c.boxW;
+        }
+        yy = row.bottom + (ri + 1 < rows.length ? gapFn(ri + 1) : 0);
+      }
+      return yy;
+    };
+    const archPad = (L) => (archLanes.get(L) || 0) * LANE + ((archLanes.get(L) || 0) ? 22 : 0);
+
+    // 第一遍：基准行距（只为拿到确定的 x）
+    placeRows(() => ROW_GAP);
+
+    // A. 端口：按对端中心 x 排序后编号（保证出框顺序与去向顺序一致）
+    {
+      const outs = new Map(), ins = new Map();
+      for (const sg of segs) {
+        if (!outs.has(sg.a)) outs.set(sg.a, []);
+        if (!ins.has(sg.b)) ins.set(sg.b, []);
+        outs.get(sg.a).push(sg);
+        ins.get(sg.b).push(sg);
+      }
+      const portX = (c, i, n) => {
+        if (n <= 1) return c.x;
+        const usable = Math.max(24, c.boxW - 28);
+        const step = Math.min(18, usable / (n - 1));
+        return c.x - (n - 1) * step / 2 + i * step;
+      };
+      outs.forEach((arr, c) => {
+        arr.sort((p, q) => (p.b.x - q.b.x) || (p.b.y - q.b.y) || 0);
+        arr.forEach((sg, i) => { sg.px1 = portX(c, i, arr.length); });
+      });
+      ins.forEach((arr, c) => {
+        arr.sort((p, q) => (p.a.x - q.a.x) || (p.a.y - q.a.y) || 0);
+        arr.forEach((sg, i) => { sg.px2 = portX(c, i, arr.length); });
+      });
+    }
+
+    // B. 每个层间隙：左边缘通道着色（跨度不重叠即可复用同一通道）
+    const gapLanes = new Map();   // gapIndex -> 通道数
+    {
+      const byGap = new Map();
+      for (const sg of segs) {
+        if (sg.kind !== 'down') continue;
         const g = sg.a.row + 1;
-        sg.lane = gapLanes.get(g) || 0;
-        gapLanes.set(g, sg.lane + 1);
-      } else {
+        if (!byGap.has(g)) byGap.set(g, []);
+        const x1 = sg.px1 == null ? sg.a.x : sg.px1;
+        const x2 = sg.px2 == null ? sg.b.x : sg.px2;
+        sg.spanL = Math.min(x1, x2);
+        sg.spanR = Math.max(x1, x2);
+        byGap.get(g).push(sg);
+      }
+      const CLEAR = 8;
+      byGap.forEach((arr, g) => {
+        arr.sort((p, q) => (p.spanL - q.spanL) || (p.spanR - q.spanR) || 0);
+        const laneEnd = [];   // lane -> 该通道已占用到的最右 x
+        arr.forEach((sg) => {
+          let lane = -1;
+          for (let i = 0; i < laneEnd.length; i++) {
+            if (laneEnd[i] + CLEAR <= sg.spanL) { lane = i; break; }
+          }
+          if (lane < 0) { lane = laneEnd.length; laneEnd.push(-Infinity); }
+          laneEnd[lane] = sg.spanR;
+          sg.lane = lane;
+        });
+        gapLanes.set(g, laneEnd.length);
+      });
+      // 同层拱线（若将来出现同层边）保持旧口径
+      for (const sg of segs) {
+        if (sg.kind === 'down') continue;
         sg.lane = archLanes.get(sg.a.row) || 0;
         archLanes.set(sg.a.row, sg.lane + 1);
       }
     }
-    const gapH = (g) => ROW_GAP + Math.min(300, (gapLanes.get(g) || 0) * LANE);
-    const archPad = (L) => (archLanes.get(L) || 0) * LANE + ((archLanes.get(L) || 0) ? 22 : 0);
 
-    let y = 0;
-    for (let ri = 0; ri < rows.length; ri++) {
-      const row = rows[ri];
-      const cells = row.cells;
-      let rowH = TITLE_H + 40;
-      for (const c of cells) if (!c.dummy) rowH = Math.max(rowH, c.boxH);
-      for (const c of cells) {
-        c.row = ri;
-        if (c.dummy) c.boxH = rowH;
-      }
-      const pad = archPad(ri) + (ri === 0 ? 30 : 0);
-      row.top = y + pad;
-      row.h = rowH;
-      row.bottom = row.top + rowH;
-      const rw = rowWidth(cells);
-      let x = (sceneW - rw) / 2;
-      for (let i = 0; i < cells.length; i++) {
-        const c = cells[i];
-        if (i) x += gapBetween(cells[i - 1], c);
-        c.x = x + c.boxW / 2;
-        c.y = row.top + rowH / 2;
-        x += c.boxW;
-      }
-      y = row.bottom + (ri + 1 < rows.length ? gapH(ri + 1) : 0);
-    }
+    const gapH = (g) => ROW_GAP + Math.min(600, (gapLanes.get(g) || 0) * LANE);
 
-    // 各单元出/入边数：出入点沿框缘散开，避免多线叠在一点
-    for (const sg of segs) {
-      sg.a.outN = (sg.a.outN || 0) + 1;
-      sg.b.inN = (sg.b.inN || 0) + 1;
-    }
-    // ox/ix：同一条框上的第几个出/入点（按图上从左到右出线的顺序编号）
-    {
-      const o = new Map(), i2 = new Map();
-      for (const sg of segs) {
-        sg.ox = o.get(sg.a) || 0; o.set(sg.a, sg.ox + 1);
-        sg.ix = i2.get(sg.b) || 0; i2.set(sg.b, sg.ix + 1);
-      }
-    }
+    // 第二遍：按真实通道数确定行距重摆（x 不变，y 重算）
+    const y = placeRows(gapH);
+
     // 走线锚点（行定位后才能确定通道纵坐标）
     for (const sg of segs) {
       if (sg.kind === 'down') {
-        sg.chanY = rows[sg.a.row].bottom + 18 + sg.lane * LANE;
+        sg.chanY = rows[sg.a.row].bottom + 16 + (sg.lane || 0) * LANE;
       } else {
-        sg.archY = rows[sg.a.row].top - 16 - sg.lane * LANE;
+        sg.archY = rows[sg.a.row].top - 16 - (sg.lane || 0) * LANE;
       }
     }
 
@@ -554,8 +617,10 @@
         return;
       }
 
-      const x1 = anchorX(a, sg.ox, a.outN);
-      const x2 = anchorX(b, sg.ix, b.inN);
+      // 端口坐标已在布局阶段按"对端几何位置"算好（sg.px1/px2）：
+      // 同框多线出/入顺序与去向左右一致，框缘不再互相穿插。
+      const x1 = sg.px1 != null ? sg.px1 : a.x;
+      const x2 = sg.px2 != null ? sg.px2 : b.x;
       const ly = sg.kind === 'down' ? sg.chanY : sg.archY;
       ctx.beginPath();
       ctx.strokeStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
