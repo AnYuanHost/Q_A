@@ -976,6 +976,35 @@ Bootstrap_Base/x64/Release/Bootstrap_Base.exe filter
 BSDM 的 `KeySpace/End/PageSize`——三行日志就能判定是"页没了"还是"扫的是另一个 BSDM"。
 在此之前不要再用静态视图缓存字典页。
 
+### 期六十三：候选字典页在投递轮取不到 BSDM（本轮已定位到这一步）
+
+本轮按"自己提的动作必须本轮做完"把诊断全部执行完，结论层层收窄到**一个点**：
+
+```
+[CB] branch candidates logged=5 base=0 page=1      ← 注册轮：字典建成、页也挂上了
+[FLT] calc-branch sym=+ no-page                    ← 投递轮：EnsurePage 返回 false
+```
+
+排查顺序与每一步的结论（都已实测）：
+
+1. **域元素数**正确（`[CBX] domsz=3`），排除"域退化"；
+2. **缓存的页视图悬空**：读它直接 `[GV] av=addr=FFFFFFFFFFFFFFFF`，改为每次重查；
+3. **二分定位不可靠**：`Login` 之后 `Select` 恒 `UINT_MAX`（页数组顺序不是排序态），
+   改为**线性扫描** `BSDM_DictionariesSuperIndex`，页能定位到了（`page=1`）；
+4. **投递轮 `DbgFetchBSDM(Eng)` 取不到 BSDM**：注册轮同一个调用是成功的，
+   投递轮的 `Eng`（`CalcPostKeyedTask` 的 `Domain[0]`）上取不到 EES/BSDM，
+   而 EnsurePage 的第一个失败返回就在这里（日志里既没有 `ensure-page gave up`、
+   也没有 `no candidate dictionary page`，说明还没走到定位就返回了）。
+
+**下轮第一条断点**（一行就够）：在 `SvcCalcBranchEnsurePage` 入口打印
+`Eng.KeySpace / Eng.Size / EES.KeySpace / BSDM.KeySpace`，并在
+`CalcPostKeyedTaskFn` 里对照打印它自己构建 Env 时用的那套值——
+两条一比就知道投递轮的 `Eng` 是不是缺 `KRSPDZ_EES`（若是，改用
+`gSandboxStepEngine`/注册轮存下的 Env 作为取 BSDM 的来源）。
+
+**本轮状态**：改动已 `git checkout` 完整回退，沙盒 `3+4=7` 复测通过；
+规则「自己提出的下轮动作必须本轮执行」已写入 AGENTS.md 并生效。
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
