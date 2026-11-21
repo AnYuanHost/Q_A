@@ -1919,3 +1919,33 @@ CalcCompute/…`）。新键不加进白名单 → 叶片解析为空 → 同样
 
 **已验证的收尾口径**：每次改动后 `git checkout` 回退 → 重编 → 沙盒
 `3+4=7` 通过（本次实测 step=90 出结果），才算回到可工作态。
+
+## 期六十七：两条判定结果 + 一个真 bug（构建段吃兜底候选）
+
+### 判定结果（用户要求"都判定"）
+
+| 假设 | 判定 | 依据 |
+|---|---|---|
+| A. 新映射名不可达（缺导出/名序） | **未证实，已规避** | 改用已可达的 `CalcPostKeyedTask` 的可选 `Domain[2]` 传参后，`[MAP] PostKeyed spec` 仍为 0——说明根本没走到那个节点，A 未被触发（也无需再验证） |
+| B. 叶片/`Common` 项缺失导致静默停摆 | **未证实，已预防** | 已把 `RealCalc`/`BCRDict`/`DictBuilt` 补进沙盒 `LitNames` 白名单 |
+| C.（新查出）部署图来自**档案/路由**，不是 `.lan` | **成立** | `sandbox.task.post{name}` 走路由/档案解析；沙盒里 `CalculatorStart` 跑的是旧档案（其 `[MAP] PostKeyed` 只出现 CalcIntInit/CalcIntInitB，第三处与我当前 `.lan` 不符），所以 `.lan` 改动全部不生效 |
+
+**结论**：改 `.lan` 后必须 `sandbox.task.register {name, stem}` 重建路由；且该 op 要在**刚起、未泵过**的 daemon 上做——已泵过的实例里 `register` 会把分发器卡住（`requests/` 积压、`served op=` 停更），只能重启。
+
+### 已修复的真 bug（保留在代码里）
+
+`BootstrapConstructSolution` 原先对每条 BMIR 一律尝试构建，而空父任务字典的主循环条目是
+**无键域兜底**（对所有挂起节点发散匹配）——后果是业务节点被错建成循环体，
+`flow.nodes` 变空、整条链"消失"。修复：只构建 `BMIR_KeyScoped == true` 的候选；
+`BootstrapMatchInspire` 的 SMIMD 分支显式置 `KeyScoped = true`。
+
+### 新增能力（惰性，不影响既有链）
+
+`CalcPostKeyedTask ( Engine 键 值 )`：可选第三位 = 父任务的实际参数值。内部构造
+`spec = {DomainTree 叶片 {值,"OpInS"}, 空 RangeTree}` 交给
+`BootstrapPostInspireQuestion`，于是挂起节点本身就带着"这个父任务真正的参数"，
+候选字典的适配判据才能在匹配阶段生效。不传第三位 = 旧行为（已验证 `3+4=7` 不变）。
+
+### 验证
+
+`Bootstrap_Base.exe filter` 21 项全 PASS；沙盒 `3+4=7`（step=82）。

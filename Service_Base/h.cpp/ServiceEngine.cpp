@@ -8311,6 +8311,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			{
 				const char* LitNames[] = {
 					"Calculator", "expr", "Expression", "CalcCompute",
+					"RealCalc", "BCRDict", "DictBuilt",
 					"Done", "MathUIntInit", "MathUIntInitB",
 					"InitSource",
 					"InitSourceB", "CalcResultForm", "DoneC",
@@ -9584,6 +9585,50 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 		return false;
 	}
 	SvcDiagF("[MAP] PostKeyed key=%s hit=%d\n", Nm.c_str(), (int)Hit);
+	// Domain[2]（可选）= 父任务的实际参数值（如算子符号）。做成 spec 叶片
+	// {值, "OpInS"} 随挂起节点下发，于是候选条目的适配判据能在匹配阶段按
+	// 这个父任务真正的参数把不适配的候选筛掉。复用已可达的映射名（不新增
+	// 导出符号），绕开"新映射名解析不到"的静默停摆。
+	bool OpSpecOn = GetEleOrderSize(Domain) > 2 &&
+		!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet);
+	if (OpSpecOn) {
+		try {
+			std::string OpVal = CalcStreamStr(GetEleOrder(Domain, 2));
+			Element OpValE, OpNameE, OpLeaf, OpDomTree, OpRangeTree, OpSpec;
+			DbgMakeBytesE(OpVal.c_str(), (unsigned int)OpVal.size() + 1, OpValE);
+			DbgMakeBytesE("OpInS", 6, OpNameE);
+			NewOrderedPairFunction(EmptyElement, OpLeaf);
+			OpLeaf.Size = 0;
+			CopyElementFunction(OpValE, GetEleOrder(OpLeaf, 0));
+			CopyElementFunction(OpNameE, GetEleOrder(OpLeaf, 1));
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 1;
+			UIntNewElementOrderFunction(U, OpDomTree);
+			GetEleOrder(OpDomTree, 0) |= OpLeaf;
+			GetUIntElement(U) = 0;
+			UIntNewElementOrderFunction(U, OpRangeTree);
+			GetUIntElement(U) = 2;
+			UIntNewElementOrderFunction(U, OpSpec);
+			GetEleOrder(OpSpec, 0) |= OpDomTree;
+			GetEleOrder(OpSpec, 1) |= OpRangeTree;
+			ReleaseElementFunction(EmptyElement, U);
+			ZeroElementFunction(EmptyElement, SpecPair);
+			ReleaseElementFunction(EmptyElement, SpecPair);
+			SpecPair |= OpSpec;
+			fprintf(stderr, "[MAP] PostKeyed spec key=%s op=%s%c", Nm.c_str(),
+				OpVal.c_str(), 10);
+			fflush(stderr);
+			ReleaseElementFunction(EmptyElement, OpDomTree);
+			ReleaseElementFunction(EmptyElement, OpRangeTree);
+			ReleaseElementFunction(EmptyElement, OpLeaf);
+			ReleaseElementFunction(EmptyElement, OpNameE);
+			ReleaseElementFunction(EmptyElement, OpValE);
+		}
+		catch (...) {
+			fprintf(stderr, "[MAP] PostKeyed spec-fail key=%s%c", Nm.c_str(), 10);
+			fflush(stderr);
+		}
+	}
 	if (Hit) {
 		NewUIntElementFunction(EmptyElement, U);
 		GetUIntElement(U) = 4;

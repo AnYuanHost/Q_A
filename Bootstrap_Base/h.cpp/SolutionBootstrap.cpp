@@ -2310,6 +2310,9 @@ namespace Q_A {
 						// EES 读库装解法，沙盒对象读不可用；SLM 视图随字典存活。
 						GetEleOrder(Result, BMIR_MatchPackage) |= GetEleOrder(
 							GetEleOrder(SMF, SMF_MatchInformation), SMIM_SolutionManager);
+						// SMIMD 复杂匹配本身就是按父任务图匹配的，天然带键域。
+						NewBoolElementFunction(EmptyElement, GetEleOrder(Result, BMIR_KeyScoped));
+						GetBoolElement(GetEleOrder(Result, BMIR_KeyScoped)) = true;
 						BMICallGuarded(ReleaseSolutionMatchResultPackageFunction,
 							EmptyElement, GetEleOrder(SMF, SMF_Result));
 
@@ -5462,6 +5465,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				Element BMIR;
 				BMIR |= GetEleOrder(MatchOrder, midJ);
 				if (NullElementSetTest(BMIR, NullElementSet)) {
+					ZeroElementFunction(EmptyElement, BMIR);
+					continue;
+				}
+
+				// 构建只吃"按父问题键限定"的候选：空父任务字典里的无键域条目
+				// （主循环自举页）对所有挂起节点发散匹配，若允许构建会把业务
+				// 节点错建成兜底解法（实测整条链被替换成循环体、flow 变空）。
+				bool ScopedBM = true;
+				try { ScopedBM = GetBoolElement(GetEleOrder(BMIR, BMIR_KeyScoped)); }
+				catch (...) { ScopedBM = true; }
+				if (!ScopedBM) {
 					ZeroElementFunction(EmptyElement, BMIR);
 					continue;
 				}
