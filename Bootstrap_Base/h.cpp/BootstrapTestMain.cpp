@@ -15,6 +15,7 @@
 #include<iostream>
 #include<cstdio>
 #include<cstring>
+#include<vector>
 
 namespace Q_A {
 
@@ -693,8 +694,203 @@ namespace Q_A {
 	}
 }
 
+namespace Q_A {
+
+// ===== 筛选段（FilterApplyAllowLoad Mode 4）单元测试 =====
+	// 铁律第二段：一个父方案页里同时登录全部候选（AllowLoad 恒 false），
+	// 分支控制给父问题+符号，筛选段放行唯一一条，构建段只可能建这一条。
+	// 候选条目的键域（KeyInformation）直接铺进条目槽——登录路径对序形态
+	// 的键域是浅持有，这里不走它，避免把"调用方释放"混进筛选段的判定。
+	static bool BootstrapFilterAllowLoadTestFunction()
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+		using namespace BootstrapSolutionDictionariesManager_Struct;
+
+		bool Result = true;
+		std::cout << "---- FilterAllowLoad Mode4 ----\n";
+
+		auto Report = [&](const char* What, bool Ok) {
+			std::cout << "  [" << (Ok ? "PASS" : "FAIL") << "] " << What << "\n";
+			Result = Result && Ok;
+		};
+
+		Element UIntE;
+		NewUIntElementFunction(EmptyElement, UIntE);
+
+		auto MakeSI = [&](unsigned int V) {
+			Element SI;
+			GetUIntElement(UIntE) = V;
+			UIntToSuperIndexFunction(UIntE, SI);
+			return SI;
+		};
+		auto MakeUInt = [&](unsigned int V) {
+			Element E;
+			NewUIntElementFunction(EmptyElement, E);
+			GetUIntElement(E) = V;
+			return E;
+		};
+
+		Element BSDM;
+		NewBootstrapSolutionDictionariesManagerFunction(EmptyElement, BSDM);
+		Element BEPD;
+		NewBootstrapEmptyParentDictionariesFunction(EmptyElement, BEPD);
+
+		// 候选：{SI, 父问题, 符号}；SI 递增即条目序（登录后按 SI 排序）。
+		struct Cand { unsigned int SI; unsigned int Parent; unsigned int Symbol; bool Unscoped; };
+		const Cand Cands[] = {
+			{ 0x28101u, 1000u, 1u, false },	// A/C 命中；C 里与 0x28104 同符号
+			{ 0x28102u, 1000u, 2u, false },	// A 命中
+			{ 0x28103u, 1000u, 3u, false },
+			{ 0x28104u, 1000u, 1u, false },	// C 次条同符号
+			{ 0x28105u,    0u, 0u, true  },	// D 无条件兜底（键域空）
+		};
+		for (const Cand& C : Cands) {
+			Element CandSI = MakeSI(C.SI);
+			Element LoginDomain;
+			GetUIntElement(UIntE) = 2;
+			UIntNewElementOrderFunction(UIntE, LoginDomain);
+			GetEleOrder(LoginDomain, 0) |= CandSI;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(LoginDomain, 1));
+			GetUIntElement(GetEleOrder(LoginDomain, 1)) = C.SI;
+			LoginBootstrapEmptyParentDictionariesFunction(LoginDomain, BEPD);
+			for (unsigned int K = 0; K < GetEleOrderSize(LoginDomain); K++) {
+				ZeroElementFunction(EmptyElement, GetEleOrder(LoginDomain, K));
+			}
+			ReleaseElementFunction(EmptyElement, LoginDomain);
+			ReleaseElementFunction(EmptyElement, CandSI);
+		}
+
+		unsigned int EPg = GetUIntElement(GetEleOrder(
+			GetEleOrder(BEPD, BEPD_Parameter), BEPD_PageSize));
+		unsigned int EEnd = GetUIntElement(GetEleOrder(
+			GetEleOrder(BEPD, BEPD_Parameter), BEPD_End));
+
+		auto Slot = [&](unsigned int I, unsigned int Field) -> Element& {
+			return GetEleOrder(GetEleOrder(GetEleOrder(BEPD, BEPD_Order), I / EPg),
+				(I % EPg) * BEPD_OrderSize + Field);
+		};
+
+		// 登录对键域是浅持有：这里把键域重铺成字典自有的对象。
+		for (unsigned int I = 0; I < EEnd && I < 5; I++) {
+			Element& KI = Slot(I, BEPD_KeyInformation);
+			ReleaseElementFunction(EmptyElement, KI);
+			if (Cands[I].Unscoped) continue;
+			Element Order;
+			GetUIntElement(UIntE) = 2;
+			UIntNewElementOrderFunction(UIntE, Order);
+			Element PEl = MakeUInt(Cands[I].Parent);
+			Element SEl = MakeUInt(Cands[I].Symbol);
+			GetEleOrder(Order, 0) |= PEl;
+			GetEleOrder(Order, 1) |= SEl;
+			DeepCopyElementFunction(Order, KI);
+			ReleaseElementFunction(EmptyElement, PEl);
+			ReleaseElementFunction(EmptyElement, SEl);
+			ReleaseElementFunction(EmptyElement, Order);
+		}
+
+		auto CountAllowed = [&]() {
+			unsigned int On = 0;
+			for (unsigned int I = 0; I < EEnd; I++) {
+				Element& F = Slot(I, BEPD_AllowLoad);
+				if (!NullElementSetTest(F, NullElementSet) && GetBoolElement(F)) On++;
+			}
+			return On;
+		};
+
+		// 登录完成时全部休眠——筛选段之前不允许有任何候选可用。
+		Report("all candidates slept after login", CountAllowed() == 0);
+
+		// 页登记：筛选段按页键定位 BEPD。
+		Element PageSI = MakeSI(0x28190u);
+		LoginBootstrapSolutionDictionariesManagerFunction(PageSI, BSDM);
+		Element PageIndex;
+		NewUIntElementFunction(EmptyElement, PageIndex);
+		GetUIntElement(PageIndex) = GetUIntElement(GetEleOrder(
+			GetEleOrder(BSDM, BSDM_Parameter), BSDM_End)) - 1;
+		Element SetDomain;
+		GetUIntElement(UIntE) = 2;
+		UIntNewElementOrderFunction(UIntE, SetDomain);
+		GetEleOrder(SetDomain, 0) |= PageIndex;
+		GetEleOrder(SetDomain, 1) |= BEPD;
+		SetBootstrapSolutionDictionariesManagerDictionariesFunction(SetDomain, BSDM);
+		ZeroElementFunction(EmptyElement, GetEleOrder(SetDomain, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(SetDomain, 1));
+		Element DictMap;
+		GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
+		GetEleOrder(SetDomain, 0) |= PageIndex;
+		GetEleOrder(SetDomain, 1) |= DictMap;
+		SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(SetDomain, BSDM);
+		ZeroElementFunction(EmptyElement, GetEleOrder(SetDomain, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(SetDomain, 1));
+		ReleaseElementFunction(EmptyElement, SetDomain);
+		ReleaseElementFunction(EmptyElement, PageIndex);
+
+		auto RunFilter = [&](unsigned int Parent, unsigned int Symbol,
+			unsigned int& Chosen) {
+			Element Domain;
+			GetUIntElement(UIntE) = 6;
+			UIntNewElementOrderFunction(UIntE, Domain);
+			GetEleOrder(Domain, 0) |= BSDM;
+			GetEleOrder(Domain, 1) |= PageSI;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Domain, 2));
+			GetUIntElement(GetEleOrder(Domain, 2)) = 4;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Domain, 3));
+			GetUIntElement(GetEleOrder(Domain, 3)) = Parent;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Domain, 4));
+			GetUIntElement(GetEleOrder(Domain, 4)) = Symbol;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Domain, 5));
+			GetUIntElement(GetEleOrder(Domain, 5)) = UINT_MAX;
+			Element Touched;
+			NewUIntElementFunction(EmptyElement, Touched);
+			FilterApplyAllowLoadFunction(Domain, Touched);
+			Chosen = GetUIntElement(GetEleOrder(Domain, 5));
+			ReleaseElementFunction(EmptyElement, Touched);
+			for (unsigned int K = 0; K < GetEleOrderSize(Domain); K++) {
+				if (!NullElementSetTest(GetEleOrder(Domain, K), NullElementSet)) {
+					ZeroElementFunction(EmptyElement, GetEleOrder(Domain, K));
+				}
+			}
+			ReleaseElementFunction(EmptyElement, Domain);
+		};
+
+		unsigned int Chosen = UINT_MAX;
+		RunFilter(1000u, 2u, Chosen);
+		Report("A: unique symbol opens exactly one", CountAllowed() == 1);
+		Report("A: chosen SI is the symbol owner", Chosen == 0x28102u);
+
+		// 未知符号：没有声明候选命中，只剩无条件候选可兜底——兜底必须唯一。
+		RunFilter(1000u, 9u, Chosen);
+		Report("B: unknown symbol falls back to unscoped", CountAllowed() == 1);
+		Report("B: fallback SI is the unscoped entry", Chosen == 0x28105u);
+
+		RunFilter(1000u, 1u, Chosen);
+		Report("C: duplicate symbol opens exactly one", CountAllowed() == 1);
+		Report("C: earliest candidate wins", Chosen == 0x28101u);
+
+		// 父问题完全不匹配任何声明候选：同样只能走兜底，不能多开。
+		RunFilter(7777u, 5u, Chosen);
+		Report("D: unknown parent opens only the fallback", CountAllowed() == 1);
+		Report("D: unknown parent fallback SI", Chosen == 0x28105u);
+
+		ReleaseElementFunction(EmptyElement, DictMap);
+		ReleaseElementFunction(EmptyElement, PageSI);
+		ReleaseElementFunction(EmptyElement, BSDM);
+		ReleaseElementFunction(EmptyElement, BEPD);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return Result;
+	}
+}
+
 int main(int argc, char** argv)
 {
+	// filter：只跑筛选段（Mode 4）单测——整包自检里 BootstrapKRSLoad /
+	// BootstrapInspireCycle 两条历史用例依赖工作目录且会崩，单独入口才能
+	// 让筛选段的通过/失败有干净的退出码。
+	if (argc > 1 && strcmp(argv[1], "filter") == 0) {
+		bool Ok = Q_A::BootstrapFilterAllowLoadTestFunction();
+		std::cout << "FilterAllowLoad: " << (Ok ? "PASS" : "FAIL") << "\n";
+		return Ok ? 0 : 1;
+	}
 	// gen-krs：自举知识库解决方案知识化——把 8 个自举脚本编译为
 	// Solution Archive 意向性对象组写入 Bootstrap_KRS 并扩展 SIID 区间。
 	if (argc > 1 && strcmp(argv[1], "gen-krs") == 0) {
@@ -745,7 +941,11 @@ int main(int argc, char** argv)
 	std::cout << "BootstrapInspireCycle: " << (CycleResult ? "PASS" : "FAIL") << "\n";
 	std::cout.flush();
 
-	bool All = DispatchResult && Result && SingleResult && ClassifyResult && KRSResult && InspireResult && CycleResult;
+	bool FilterResult = Q_A::BootstrapFilterAllowLoadTestFunction();
+	std::cout << "FilterAllowLoad: " << (FilterResult ? "PASS" : "FAIL") << "\n";
+	std::cout.flush();
+
+	bool All = DispatchResult && Result && SingleResult && ClassifyResult && KRSResult && InspireResult && CycleResult && FilterResult;
 	std::cout << (All ? "Result: PASS\n" : "Result: FAIL\n");
 	return All ? 0 : 1;
 }

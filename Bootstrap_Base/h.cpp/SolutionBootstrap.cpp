@@ -1318,7 +1318,10 @@ namespace Q_A {
 				!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
 				try {
 					ReleaseElementFunction(EmptyElement, KISlot);
-					CopyElementFunction(GetEleOrder(Domain, 2), KISlot);
+					// 深拷贝：CopyElement 对序只是"子描述符的浅字节拷贝"，
+					// 调用方（脚本槽）随后释放心跳即让字典条目悬空——筛选段
+					// 会拿悬空键域做同构判定，产出随机的 0/多命中。
+					DeepCopyElementFunction(GetEleOrder(Domain, 2), KISlot);
 				}
 				catch (...) { }
 			}
@@ -4070,6 +4073,191 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		Element MatchBool;
 		NewBoolElementFunction(EmptyElement, MatchBool);
 
+		// ===== Mode 4：符号式筛选（同一页内多候选，按符号放行唯一一条）=====
+		// 铁律第二段的"分支控制"形态：一个父方案页里同时登录它的全部候选
+		// （CalcIntAdd/Sub/Mul/Div/Mod 一类），投递端只给父问题，符号由
+		// 分支控制给出，本原语放行唯一一条，构建段于是只可能建这一条。
+		//
+		// Domain[3] = 目标父问题（挂起节点 MapInformation）
+		// Domain[4]（可选）= 选路符号（分支控制产出的符号键）
+		// Domain[5]（可选，输出）= 被选中的 SuperIndex
+		// Domain[1] 可以是 BSDM 里的页键（老用法），也可以直接给 BEPD 元素
+		// ——后者让分支控制能在字典页登记之前先筛选。
+		//
+		// 判据（候选条目的 KeyInformation = "它服务的问题键/符号集合"）：
+		//   序形态   = 必须同时含目标父问题 与（给出符号时的）符号；
+		//   单值形态 = 必须等于目标父问题；给符号时单值候选不参与
+		//              （单值无法声明符号，参与即等于无条件放行）；
+		//   空       = 兜底候选：仅当没有任何声明候选命中时放行最早一条。
+		// 只放行最早一条命中，其余一律置 false（确定性收敛，可回放）。
+		if (Mode == 4 && GetEleOrderSize(Domain) > 3 &&
+			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet)) {
+			Element& Parent = GetEleOrder(Domain, 3);
+			Element* Symbol = nullptr;
+			Element* Chosen = nullptr;
+			if (GetEleOrderSize(Domain) > 4 &&
+				!NullElementSetTest(GetEleOrder(Domain, 4), NullElementSet)) {
+				Symbol = &GetEleOrder(Domain, 4);
+			}
+			if (GetEleOrderSize(Domain) > 5 &&
+				!NullElementSetTest(GetEleOrder(Domain, 5), NullElementSet)) {
+				Chosen = &GetEleOrder(Domain, 5);
+			}
+
+			auto Same = [&](Element& A, Element& B) -> bool {
+				bool R = false;
+				GetEleOrder(ParaPair, 0) |= A;
+				GetEleOrder(ParaPair, 1) |= B;
+				try { ElementEqualFunction(ParaPair, MatchBool); R = GetBoolElement(MatchBool); }
+				catch (...) { R = false; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				return R;
+			};
+			// 0=无条件兜底候选，1=声明命中，2=声明不符
+			auto Verdict = [&](Element& KI) -> int {
+				bool KIEmpty = NullElementSetTest(KI, NullElementSet) ||
+					KI.KeySpace == nullptr ||
+					(ElementOrderSetTest(KI, ElementOrderSet) &&
+						GetEleOrderSize(KI) == 0);
+				if (KIEmpty) return 0;
+				bool HasParent = false;
+				bool HasSymbol = (Symbol == nullptr);
+				if (ElementOrderSetTest(KI, ElementOrderSet)) {
+					for (unsigned int K = 0; K < GetEleOrderSize(KI); K++) {
+						Element& KE = GetEleOrder(KI, K);
+						if (NullElementSetTest(KE, NullElementSet)) continue;
+						if (!HasParent && Same(KE, Parent)) HasParent = true;
+						if (!HasSymbol && Same(KE, *Symbol)) HasSymbol = true;
+					}
+				}
+				else {
+					HasParent = Same(KI, Parent);
+				}
+				return (HasParent && HasSymbol) ? 1 : 2;
+			};
+
+			Element* BEPD = nullptr;
+			Element& DictRef = GetEleOrder(Domain, 1);
+			if (BootstrapEmptyParentDictionariesTest(DictRef,
+				BootstrapEmptyParentDictionaries)) {
+				BEPD = &DictRef;
+			}
+			else {
+				for (unsigned int P = 0; P < PageEnd; P++) {
+					Element& Page = GetEleOrder(GetEleOrder(
+						BSDM, BSDM_Order), P / PageSize);
+					Element& PgDict = GetEleOrder(Page,
+						(P % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
+					Element& PgKey = GetEleOrder(Page,
+						(P % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+					if (NullElementSetTest(PgKey, NullElementSet)) continue;
+					GetEleOrder(ParaPair, 0) |= PgKey;
+					GetEleOrder(ParaPair, 1) |= DictRef;
+					ElementEqualFunction(ParaPair, BoolE);
+					bool Eq = GetBoolElement(BoolE);
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					if (!Eq) continue;
+					if (BootstrapEmptyParentDictionariesTest(PgDict,
+						BootstrapEmptyParentDictionaries)) {
+						BEPD = &PgDict;
+					}
+					break;
+				}
+			}
+
+			if (BEPD != nullptr) {
+				unsigned int EEnd = GetUIntElement(GetEleOrder(GetEleOrder(
+					*BEPD, BEPD_Parameter), BEPD_End));
+				unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
+					*BEPD, BEPD_Parameter), BEPD_PageSize));
+				if (EPg == 0) EEnd = 0;
+				unsigned int Declared = 0, Fallbacks = 0, Best = UINT_MAX;
+				for (unsigned int I = 0; I < EEnd; I++) {
+					Element& Flag = GetEleOrder(GetEleOrder(
+						GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+						(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
+						continue;
+					}
+					int V = Verdict(GetEleOrder(GetEleOrder(
+						GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+						(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation));
+					if (V == 1) {
+						Declared++;
+						if (Best == UINT_MAX) Best = I;
+					}
+					else if (V == 0) {
+						Fallbacks++;
+					}
+				}
+				if (Best == UINT_MAX && Fallbacks > 0) {
+					for (unsigned int I = 0; I < EEnd && Best == UINT_MAX; I++) {
+						Element& Flag = GetEleOrder(GetEleOrder(
+							GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+							(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+						if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
+							continue;
+						}
+						if (Verdict(GetEleOrder(GetEleOrder(
+							GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+							(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation)) == 0) {
+							Best = I;
+						}
+					}
+				}
+				for (unsigned int I = 0; I < EEnd; I++) {
+					Element& Flag = GetEleOrder(GetEleOrder(
+						GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+						(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
+						continue;
+					}
+					GetBoolElement(Flag) = (I == Best);
+				}
+				if (Best != UINT_MAX) {
+					Touched = 1;
+					if (Chosen != nullptr) {
+						Element& SEL = GetEleOrder(GetEleOrder(
+							GetEleOrder(*BEPD, BEPD_Order), Best / EPg),
+							(Best % EPg) * BEPD_OrderSize + BEPD_SuperIndex);
+						if (!NullElementSetTest(SEL, NullElementSet)) {
+							// 超索引元素的物理尺寸不保证等于 sizeof(unsigned
+							// int)（有序映射/打包形态都可能），统一经
+							// SuperIndexToUInt 解，否则选中的 SI 永远写不出去。
+							unsigned int SIU = 0;
+							bool Got = false;
+							try {
+								Element UU;
+								NewUIntElementFunction(EmptyElement, UU);
+								if (SuperIndexToUIntFunction(SEL, UU)) {
+									SIU = GetUIntElement(UU);
+									Got = true;
+								}
+								ReleaseElementFunction(EmptyElement, UU);
+							}
+							catch (...) { Got = false; }
+							if (!Got && SEL.Size == sizeof(unsigned int)) {
+								SIU = GetUIntElement(SEL);
+								Got = true;
+							}
+							if (Got) GetUIntElement(*Chosen) = SIU;
+						}
+					}
+				}
+				if (Declared != 1 || Best == UINT_MAX) {
+					// 0 命中=没有候选服务这个父问题/符号；多命中=候选声明不够严；
+					// 兜底=靠无条件候选收的尾。三种都要能在回放里看到。
+					fprintf(stderr, "[FLT] mode4 hits=%u fallback=%u pick=%d%c",
+						Declared, Fallbacks, (Best == UINT_MAX) ? -1 : (int)Best, 10);
+					fflush(stderr);
+				}
+			}
+			// Mode 4 已自行处理页与条目：跳过下面的通用页扫描。
+			PageEnd = 0;
+		}
+
 		for (unsigned int P = 0; P < PageEnd; P++) {
 			Element& Page = GetEleOrder(GetEleOrder(
 				BSDM, BSDM_Order), P / PageSize);
@@ -4154,7 +4342,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		if (MatchTarget != nullptr && Hits != 1) {
 			// 0 命中=没有任何候选与父问题同构；多命中=判据不够严。
 			// 低频指纹，回放核对时靠它定位是哪一批候选出了问题。
-			fprintf(stderr, "[FLT] match hits=%u touched=%u%s",
+			fprintf(stderr, "[FLT] match hits=%u touched=%u%c",
 				Hits, Touched, (char)10);
 			fflush(stderr);
 		}
@@ -6040,6 +6228,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		Element& Package = GetEleOrder(*BMIR, BMIR_MatchPackage);
 		Element& SolutionSI = GetEleOrder(*BMIR, BMIR_SolutionSuperIndex);
+
+		// 筛选可回放指纹：构建段只吃筛选段的产出，因此"这一节点有几个候选、
+		// 最终挑了哪一条"必须能在日志里对上。候选数==1 是常态（键控投递
+		// 经字典唯一命中），不打印；0 或多于 1 才是需要解释的形态。
+		if (BMIRCount != 1) {
+			unsigned int PickSI = 0;
+			try {
+				Element UU;
+				NewUIntElementFunction(EmptyElement, UU);
+				if (SuperIndexToUIntFunction(SolutionSI, UU)) {
+					PickSI = GetUIntElement(UU);
+				}
+				ReleaseElementFunction(EmptyElement, UU);
+			}
+			catch (...) {}
+			fprintf(stderr, "[SEG] pick n=%u si=%u%c", BMIRCount, PickSI, 10);
+			fflush(stderr);
+		}
 
 		// 物化 SLM：SLM 包直用副本；其余经语境探测+档案装载。
 		Element SLM;

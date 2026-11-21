@@ -341,6 +341,10 @@ namespace Q_A {
 	extern Map BootstrapAttachInspireSolutions;
 	extern Map FilterApplyAllowLoad;
 
+	// 筛选段实现本体：单元测试与内部调用直接走它（脚本侧走 Map 名）。
+	// Domain = {BSDM, 字典页键|BEPD, Mode, 目标父问题[, 选路符号[, 选中SI]]}
+	bool FilterApplyAllowLoadFunction(Element& Domain, Element& Range);
+
 	namespace BootstrapSDMLoginoutDictionaries_Struct {
 		constexpr unsigned int BSDMLD_Order			= 0;
 		constexpr unsigned int BSDMLD_Parameter		= 1;
