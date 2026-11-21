@@ -871,6 +871,37 @@ Bootstrap_Base/x64/Release/Bootstrap_Base.exe filter
 #   BranchCandidateSelect: PASS（5 项）
 ```
 
+### 迁移实战记录：一次未完成的 Calc 迁移（2026-11-21，期六十）
+
+按"投递只给问题"改 Calc 分支时，前三步都跑通、第四步卡住，**已回退到工作态**。
+记录在此，避免下轮重踩。
+
+**跑通的部分**
+- `CalcParseExprFn` 改为只产出符号（`K = std::string(1, OC)`），不再把符号翻译成方案名；
+- 5 个算符候选（`CalcIntAdd/Sub/Mul/Div/Mod`）通过 `MaterializeSandboxSLM` **全部物化成功**，
+  按 `{SI, SolutionInformation=SLM, KeyInformation=符号}` 登录进 BEPD（`[CB] branch
+  candidates logged=5`），登录后全休眠；
+- 候选 SLM 记进进程内表 `符号 → SLM`，配合"当前放行符号"可由 `SvcBSDMFindSLM` 回给构建段。
+
+**卡住的部分**
+- 把 BEPD 挂成 **自举 BSDM 的一页**失败：`LoginBootstrapSolutionDictionariesManagerFunction`
+  之后 `SelectBootstrapSolutionDictionariesManagerFunction` 恒返回 `UINT_MAX`
+  （`[CB] page addr=4294967295 end=6`）。同一个自举 BSDM 上，服务自举循环页
+  （SI 164161）是能登记的，说明不是"BSDM 不可页方式登记"的普遍问题，
+  而是**页超索引的合法性/段约束**（自举语境 0xFF00 的页键有取值范围或需先 defragment）。
+  下轮先用 `BootstrapAdoptSolutionKeys`/`DefragmentBootstrapSolutionDictionariesManager`
+  或换一个"已存在页的 SI"再试，并打印 `Select` 前后的 `End/EmptyNumber`。
+- 因为页登记失败，`CalcPostKeyedTask` 的按名解析（`DbgDictFindKey` 只遍历 BSDM 页）
+  也找不到符号 → 返回 false → 链停在投递点（e2e 卡到 700 步）。
+
+**结论与下轮起点**
+- 先解决"自举 BSDM 页键登记"，再谈候选字典进字典；
+- 临时替代方案（可先验证语义）：筛选段把选中的 SLM 交给进程内表，构建段按
+  "放行符号"取 SLM —— 这条路已写好并编译通过，只差投递节点不再要求按名解析。
+
+**回退方法**（本次用过，可靠）：`git checkout -- Service_Base/h.cpp/ServiceEngine.cpp`
+后重编，沙盒 `3+4=7` 立即恢复。
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
