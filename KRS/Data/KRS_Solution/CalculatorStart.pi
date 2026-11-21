@@ -37,6 +37,12 @@ OpKeyS String OpKeyS Unlimited Login
 BStr String BStr Unlimited Login
 PostOk String PostOk Unlimited Login
 CalcDone String CalcDone Unlimited Login
+CalcIntInitKeyS String CalcIntInit Unlimited Common
+CalcIntInitBKeyS String CalcIntInitB Unlimited Common
+CalcComputeKeyS String CalcCompute Unlimited Common
+PostInitA String PostInitA Unlimited Login
+PostInitB String PostInitB Unlimited Login
+PostCompute String PostCompute Unlimited Login
 SemKCalculatorStart String CalculatorStart Unlimited Common
 SemRelCalculatorStart String SemRelCalculatorStart Unlimited Login
 OperandA String OperandA Unlimited Login

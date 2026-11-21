@@ -130,20 +130,20 @@
 	BOutS
 	TraUntractable
 
-	CalcIntInit
-	( InitSource )
-	InitResult
-	Untractable
+	CalcPostKeyedTask
+	( Engine CalcIntInitKeyS )
+	PostInitA
+	TraUntractable
 
-	CalcIntInitB
-	( InitSource )
-	InitResult
-	Untractable
+	CalcPostKeyedTask
+	( Engine CalcIntInitBKeyS )
+	PostInitB
+	TraUntractable
 
-	CalcCompute
-	( AInS BInS OpInS )
-	ComputeDone
-	Untractable
+	CalcPostKeyedTask
+	( Engine CalcComputeKeyS )
+	PostCompute
+	TraUntractable
 
 	BootstrapSemRelease
 	( Engine SemKCalculatorStart )
