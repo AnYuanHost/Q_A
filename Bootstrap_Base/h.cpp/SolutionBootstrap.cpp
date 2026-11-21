@@ -2152,6 +2152,25 @@ namespace Q_A {
 			Element BoolMI, PairMI;
 			NewBoolElementFunction(EmptyElement, BoolMI);
 			NewOrderedPairFunction(EmptyElement, PairMI);
+			// 诊断探针：前 24 次候选页扫描打印"这次匹配的是哪个挂起节点"。
+			// 有它才能区分"节点没进挂起链"与"键域/判据没命中"。
+			{
+				static unsigned int BsProbeN = 0;
+				if (BsProbeN < 24) {
+					BsProbeN++;
+					char MB2[48]; unsigned int ML2 = 0;
+					if (NodeMI.KeySpace != nullptr && NodeMI.Size > 0) {
+						ML2 = NodeMI.Size < 40u ? NodeMI.Size : 40u;
+						for (unsigned int q = 0; q < ML2; q++) {
+							char c = NodeMI.KeySpace[q];
+							MB2[q] = (c >= 32 && c < 127) ? c : '.';
+						}
+					}
+					MB2[ML2] = 0;
+					fprintf(stderr, "[JUD] catch mi=%s end=%u%c", MB2, End, 10);
+					fflush(stderr);
+				}
+			}
 
 			for (unsigned int midI = 0; midI < End; midI++) {
 				if (!BEPDEntryValidTest(Dictionaries, midI)) {

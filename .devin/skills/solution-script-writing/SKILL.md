@@ -2004,3 +2004,31 @@ python tools/calc_e2e_run.py 3+4        # step≈90 出 7
 **下一步（唯一）**：让候选构建接上——判据入口已就绪
 （`BootstrapCandidateJudgeTestFunction` / `[JUD] pass/screen-out`），缺的是让
 `RealCalc` 节点进入 `BootstrapMatchInspire` 的 BEPD 分支并产出 BMIR。
+
+## 期七十：探针定性——`RealCalc` 根本没进挂起链（判据无罪）
+
+**探针**（`BootstrapMatchInspire` 的 BEPD 分支，前 24 次扫描各打一行）：
+
+```
+[JUD] catch mi=CalculatorStart. end=1     # 主循环自举页
+[JUD] catch mi=CalculatorStart. end=5     # 候选页（5 条 RealCalc 候选）
+```
+
+**结论**：候选页确实被扫到了（`end=5`），但**被匹配的节点永远是 `CalculatorStart`**，
+`RealCalc` 一次都没出现。所以 `[JUD] pass/screen-out` 为 0 不是判据不生效，
+而是：
+
+> `CalcCompute` 图2 抛出的 `RealCalc` 占位节点**没有进入 Pending 链**
+> （要么 `CalcCompute` 没被构建、要么该占位符停在 `Untractable|Inspire(0x104)` 未晋升）。
+
+**排除了什么**：不是候选页没登记、不是键域/判据写错、不是页面没被扫描。
+
+**下一步的两个判定点（都不必再猜）**
+1. 在 `BootstrapBuildKeyedSolution` 加 `[BK] key=<节点名> slm=<长度>` 指纹——
+   确认 `CalcCompute` 是否被构建；没有 = 卡在解析，有 = 卡在图2 部署。
+2. 在 `SolutionFactorySecoundNodeOrder` 末尾加 `[SNO] n=<节点数> mi=<各节点名>`——
+   确认 `RealCalc` 节点是否被创建、以及它的状态字是否 `0x104`。
+   若创建了但一直 `0x104`，说明前驱（`BootstrapSemRelease`/`CopyElement`）没落定。
+
+**纪律**：这类"改了没效果"的问题，先用一行确定性指纹把"节点在不在"定死，
+再谈匹配——否则会在判据/键域上白改。
