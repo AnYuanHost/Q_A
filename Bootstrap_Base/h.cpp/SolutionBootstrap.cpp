@@ -1306,6 +1306,24 @@ namespace Q_A {
 			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_SolutionInformation)
 			&= GetEleOrder(Domain, 1);
 
+		// Domain[2]（可选）= 该候选的父问题签名（写进 BEPD_KeyInformation）。
+		// 不传 = 保持旧的两字段登录行为（KeyInformation 留空，筛选时按
+		// 无条件兜底放行）。筛选用 Mode 3 时必须传，否则同一父方案下
+		// 的多个候选无法区分"哪个候选对应哪类父问题"。
+		{
+			Element& KISlot = GetEleOrder(GetEleOrder(GetEleOrder(
+				Range, BEPD_Order), End / PageSize),
+				(End % PageSize) * BEPD_OrderSize + BEPD_KeyInformation);
+			if (GetEleOrderSize(Domain) > 2 &&
+				!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
+				try {
+					ReleaseElementFunction(EmptyElement, KISlot);
+					CopyElementFunction(GetEleOrder(Domain, 2), KISlot);
+				}
+				catch (...) { }
+			}
+		}
+
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End))++;
 
 		SortBootstrapEmptyParentDictionariesFunction(EmptyElement, Range);
