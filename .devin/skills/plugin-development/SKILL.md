@@ -4435,11 +4435,20 @@ overlaps 0 · 垂直段穿框 0 · 层级违规 0 · 交叉 0 · 未连接 100
     画边之前），缩略图 `makeThumb` 复用同函数，自动带上；
   - 单方案问答流图：`flow-draw.js` 的 `render`，**仅 `dir!=='tb'` 时画**
     ——`tb` 是系统调试的多链带，没有前置/后置语义，不能画；
-  - 判据：`graphs[0].layers.length && graphs[1].layers.length` 且
-    `postTop > preBottom`（前置段确实在后置段之上）；前置图为空的方案
-    （`<Stem>Source` 源头方案、`RealCalc` 海报方案）只有后置段，不画。
-  - 实测（166 方案真实数据）：129 个画线、37 个无前置图不画、次序异常 0。
+  - 判据：**有后置段就画**。前置段存在 → 线在两段之间、标「前置 ↑ / 后置 ↓」；
+    前置段为空（`<Stem>Source` 源头方案、`RealCalc` 海报方案）→ 线画在后置段
+    顶部之上（绿色虚线）、标「前置问答流图为空」——不要因为"没有前置"就不画，
+    否则读者无法区分"前置为空"和"渲染漏了"。
+  - 实测（166 方案真实数据）：129 个画两段分界、37 个标"前置为空"、次序异常 0。
 - 新增任何流图入口（插件面板、工作区标签页、导出图）都要先遵守本节再谈样式。
+- **投递线的渲染路径已删除（2026-11-22）**：`paintSeg` 里不再有 `isPost`/`isTask`
+  配色分支，也不再画断头短杆（stub）；`scene` 不构建 `stubSegs`。视图只剩
+  占位替换（蓝实线）与分支候选（琥珀虚线 + 符号）两种线。
+- **高亮口径（2026-11-22 修订）**：焦点是**顶层**（无入边）→ 向下整棵子树
+  （叶子必然在内）；焦点是**中间层** → 只一圈直连（焦点 + 直接父 + 直接子 +
+  直连边），不得向下 BFS 扩散。实证：`SubAgentDispatchTask` 旧口径会连带点亮
+  `SubAgentEnroll`/`SubAgentKick`（经兄弟 `SubAgentBootstrap` 的后代），
+  收敛后为 3 框/2 边。真实数据里 42 个中间层焦点有 8 个受此影响。
 - **打包坑（2026-11-22）**：`tools/package-service.ps1` 会先 `rmdir /s /q` 旧包目录，
   若上一轮从 `dist/Q_A_Service_*/scripts/start-all.ps1` 起过实例（含
   `webapp/app/data/sandbox/{dbg,script}` 的沙盒 daemon），`Service_Base.exe`/`*.dll`
