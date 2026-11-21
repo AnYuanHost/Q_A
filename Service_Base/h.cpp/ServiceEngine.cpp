@@ -8310,7 +8310,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				"CalcIntAdd", "CalcIntSub", "CalcIntMul",
 				"CalcIntDiv", "CalcIntMod",
 				"CalcIntDivBody", "CalcIntModBody", "CalcIntEmpty",
-				"CalcResultForm", "CalcResultError", "RealCalc" };
+				"CalcResultForm", "CalcResultError" };
+			// 注意：RealCalc 故意不登记路由——它必须由候选字典在匹配阶段
+			// 选出一条方案来构建，登记成路由就等于又回到"按名直连自举构建"。
 			unsigned int Rk = 0;
 			for (unsigned int midK = 0;
 				midK < sizeof(CalcChainKeys) / sizeof(CalcChainKeys[0]); midK++) {

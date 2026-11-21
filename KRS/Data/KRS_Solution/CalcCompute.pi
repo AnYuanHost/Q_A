@@ -5,6 +5,7 @@ BInS SuperIndex 917521 Unlimited Login
 OpInS SuperIndex 917522 Unlimited Login
 DoneS String DoneC Unlimited Common
 PostOk String PostOkC Unlimited Login
+RealCalcDone String RealCalcDone Unlimited Login
 ComputeDone String ComputeDone Unlimited Login
 SemKCalcCompute String CalcCompute Unlimited Common
 SemRelCalcCompute String SemRelCalcCompute Unlimited Login

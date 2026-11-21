@@ -1973,3 +1973,34 @@ python tools/calc_e2e_run.py 3+4        # step≈90 出 7
 **新增供给（惰性、不影响原链）**：`RealCalc.lan/.pi` 海报方案（图1 空、图2
 `BootstrapInspireTask` 单节点），用于"按名投递父问题 RealCalc"时的解析；
 候选解法 `RealCalcToInt*` 与候选页登记已在库中，等投递端切换后即可生效。
+
+## 期六十九：把 CalcCompute 的"直连投递"改成抛 RealCalc 节点
+
+**改法（本题要求）**：`CalcCompute.lan` 图2 不再调用 `CalcPostKeyedTask ( Engine OpInS )`
+（那等于直接操作自举构建、按名直连方案），改为在**链尾声明一个启发占位节点**：
+
+```lan
+	BootstrapSemRelease ( Engine SemKCalcCompute ) SemRelCalcCompute Tractable
+	CopyElement DoneS ComputeDone TraUntractable
+	RealCalc ( AInS BInS OpInS ) RealCalcDone Untractable     # 抛出的启发性节点
+```
+`.pi` 增加 `RealCalcDone String RealCalcDone Unlimited Login`。
+占位节点必须**放在链尾**（有前驱才按"前驱落定→晋升 Pending|0x103"的规则生效）；
+`RealCalc` **不要登记成路由**——登记成路由等于又按名直连自举构建，
+它必须由候选字典在匹配阶段选一条方案来构建。
+
+**实测（本轮）**
+- 循环保持原来的路由捕获（`DbgCatchKeyedPending`）时：链能跑到输入表单并停在
+  `RealCalc`（等待候选构建），符合预期；
+- 循环换成"单次 `BootstrapCatchInspire` + `BootstrapConstructSolution` + 路由解析"
+  时：`[CT]/[RTD]/[BK]` 都在跑、表单也能出，但整体显著变慢（表单到 step≈630）
+  且仍无结果、`[JUD]` 为 0——**候选判据没有被触发**，说明匹配阶段没看到该节点
+  （或候选页未进入该 BSDM）。
+
+**环境纪律（重要）**：沙盒 daemon 启动期要编译候选方案（prep 里 5 个 + 路由 14 条），
+启动后**先等 45~60 秒**再发第一个 op；否则 `register`/`inspire.start` 会 TIMEOUT
+（分发器仍在 prep 里，请求被排队但不消费）。
+
+**下一步（唯一）**：让候选构建接上——判据入口已就绪
+（`BootstrapCandidateJudgeTestFunction` / `[JUD] pass/screen-out`），缺的是让
+`RealCalc` 节点进入 `BootstrapMatchInspire` 的 BEPD 分支并产出 BMIR。
