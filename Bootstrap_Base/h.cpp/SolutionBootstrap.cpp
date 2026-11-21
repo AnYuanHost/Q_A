@@ -1430,6 +1430,96 @@ namespace Q_A {
 
 	Map SetBootstrapEmptyParentKeyInformation(&OrderedPairSet, &BootstrapEmptyParentDictionaries, SetBootstrapEmptyParentKeyInformationFunction);
 
+	// ===== 候选字典求解：按问题键取"被放行的唯一候选" =====
+	// 铁律第一/二段的落地点：投递端给的是**问题**，构建段要的却是切片的
+	// 解法管理器（SLM）。这里把"问题键 → 候选条目"这一段做成语义明确的
+	// 原语，宿主（Service_Base）在按名查不到解法时回退到它。
+	//
+	// Domain = {BEPD, 问题键}
+	// Range = UInt，命中条目序号；UINT_MAX = 未命中
+	//
+	// 判定：
+	//   AllowLoad == false → 跳过（候选休眠，只有筛选段能唤醒）
+	//   KeyInformation 为空 → 跳过（这是"无条件条目"，用在构建路径上会
+	//                        抢走所有按名查找，必须在筛选段里另行处理）
+	//   KeyInformation 为序 → 任一元素与问题键相等即命中
+	//   KeyInformation 单值 → 等于问题键即命中
+	// 多个命中取序号最小的一条（确定性收敛）。
+	bool BootstrapBranchCandidateSelectFunction(Element& Domain, Element& Range)
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+
+		if (NullElementSetTest(Range, NullElementSet)) {
+			NewUIntElementFunction(EmptyElement, Range);
+		}
+		GetUIntElement(Range) = UINT_MAX;
+
+		Element& BEPD = GetEleOrder(Domain, 0);
+		Element& Key = GetEleOrder(Domain, 1);
+		if (NullElementSetTest(BEPD, NullElementSet) ||
+			!BootstrapEmptyParentDictionariesTest(BEPD,
+				BootstrapEmptyParentDictionaries) ||
+			NullElementSetTest(Key, NullElementSet)) {
+			return true;
+		}
+
+		Element Pair;
+		NewOrderedPairFunction(EmptyElement, Pair);
+		Element BoolE;
+		NewBoolElementFunction(EmptyElement, BoolE);
+
+		auto Same = [&](Element& A, Element& B) -> bool {
+			bool R = false;
+			GetEleOrder(Pair, 0) |= A;
+			GetEleOrder(Pair, 1) |= B;
+			try { ElementEqualFunction(Pair, BoolE); R = GetBoolElement(BoolE); }
+			catch (...) { R = false; }
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			return R;
+		};
+
+		unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
+			BEPD, BEPD_Parameter), BEPD_PageSize));
+		unsigned int EEnd = GetUIntElement(GetEleOrder(GetEleOrder(
+			BEPD, BEPD_Parameter), BEPD_End));
+		if (EPg == 0) EEnd = 0;
+
+		for (unsigned int I = 0; I < EEnd; I++) {
+			Element& Page = GetEleOrder(GetEleOrder(BEPD, BEPD_Order), I / EPg);
+			Element& Flag = GetEleOrder(Page,
+				(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+			if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) continue;
+			if (!GetBoolElement(Flag)) continue;
+			Element& KI = GetEleOrder(Page,
+				(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation);
+			if (NullElementSetTest(KI, NullElementSet) || KI.KeySpace == nullptr) continue;
+			if (ElementOrderSetTest(KI, ElementOrderSet) && GetEleOrderSize(KI) == 0) continue;
+
+			bool Hit = false;
+			if (ElementOrderSetTest(KI, ElementOrderSet)) {
+				for (unsigned int K = 0; K < GetEleOrderSize(KI) && !Hit; K++) {
+					Element& KE = GetEleOrder(KI, K);
+					if (NullElementSetTest(KE, NullElementSet)) continue;
+					Hit = Same(KE, Key);
+				}
+			}
+			else {
+				Hit = Same(KI, Key);
+			}
+			if (Hit) {
+				GetUIntElement(Range) = I;
+				break;
+			}
+		}
+
+		ReleaseElementFunction(EmptyElement, BoolE);
+		ReleaseElementFunction(EmptyElement, Pair);
+		return true;
+	}
+
+	Map BootstrapBranchCandidateSelect(&OrderedPairSet, &UIntSet, BootstrapBranchCandidateSelectFunction);
+
 	bool ReleaseBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
@@ -8588,6 +8678,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		{ "GetSMIMDDictionariesMap", &GetSMIMDDictionariesMap },
 	{ "BootstrapAttachInspireSolutions", &BootstrapAttachInspireSolutions },
 	{ "FilterApplyAllowLoad", &FilterApplyAllowLoad },
+	{ "BootstrapBranchCandidateSelect", &BootstrapBranchCandidateSelect },
 		{ "BootstrapInspireWindDown", &BootstrapInspireWindDown },
 		{ "BootstrapWaitInspireDrain", &BootstrapWaitInspireDrain },
 		{ "BootstrapSetEngineExit", &BootstrapSetEngineExit },

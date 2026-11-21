@@ -192,6 +192,12 @@ namespace Q_A {
 
 	extern Map SetBootstrapEmptyParentKeyInformation;
 
+	// 候选字典求解：Domain = {BEPD, 问题键}; Range = 命中条目序号（UINT_MAX=未命中）。
+	// 只认 AllowLoad=true 且 KeyInformation 非空并等于问题键的条目。
+	bool BootstrapBranchCandidateSelectFunction(Element& Domain, Element& Range);
+
+	extern Map BootstrapBranchCandidateSelect;
+
 	bool ReleaseBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseBootstrapEmptyParentDictionaries;

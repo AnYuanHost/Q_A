@@ -696,6 +696,130 @@ namespace Q_A {
 
 namespace Q_A {
 
+// ===== 候选字典求解（BootstrapBranchCandidateSelect）单元测试 =====
+	// 铁律第一/二段与构建段的衔接点：投递的是**问题**，构建段要的是候选
+	// 的解法管理器。这里只验判定：放行/休眠、单值/键域、空键域不参与。
+	static bool BootstrapBranchCandidateSelectTestFunction()
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+
+		bool Result = true;
+		std::cout << "---- BranchCandidateSelect ----\n";
+		auto Report = [&](const char* What, bool Ok) {
+			std::cout << "  [" << (Ok ? "PASS" : "FAIL") << "] " << What << "\n";
+			Result = Result && Ok;
+		};
+
+		Element UIntE;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		auto MakeSI = [&](unsigned int V) {
+			Element SI;
+			GetUIntElement(UIntE) = V;
+			UIntToSuperIndexFunction(UIntE, SI);
+			return SI;
+		};
+		auto MakeUInt = [&](unsigned int V) {
+			Element E;
+			NewUIntElementFunction(EmptyElement, E);
+			GetUIntElement(E) = V;
+			return E;
+		};
+
+		Element BEPD;
+		NewBootstrapEmptyParentDictionariesFunction(EmptyElement, BEPD);
+
+		// 5 条候选；SI 递增即条目序。
+		//   A(..01 键7 放行) B(..02 键8 放行) C(..03 键7 休眠)
+		//   D(..04 空键 放行) E(..05 键域{7,11} 放行)
+		struct C { unsigned int SI; unsigned int Key; bool On; int Kind; };
+		const C Cand[] = {
+			{ 0x28201u, 7u,  true,  0 },
+			{ 0x28202u, 8u,  true,  0 },
+			{ 0x28203u, 7u,  false, 0 },
+			{ 0x28204u, 0u,  true,  1 },
+			{ 0x28205u, 0u,  true,  2 },
+		};
+		for (const C& X : Cand) {
+			Element SI = MakeSI(X.SI);
+			Element Dom;
+			GetUIntElement(UIntE) = 2;
+			UIntNewElementOrderFunction(UIntE, Dom);
+			GetEleOrder(Dom, 0) |= SI;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(Dom, 1));
+			GetUIntElement(GetEleOrder(Dom, 1)) = X.SI;
+			LoginBootstrapEmptyParentDictionariesFunction(Dom, BEPD);
+			for (unsigned int K = 0; K < GetEleOrderSize(Dom); K++) {
+				ZeroElementFunction(EmptyElement, GetEleOrder(Dom, K));
+			}
+			ReleaseElementFunction(EmptyElement, Dom);
+			ReleaseElementFunction(EmptyElement, SI);
+		}
+
+		unsigned int EPg = GetUIntElement(GetEleOrder(
+			GetEleOrder(BEPD, BEPD_Parameter), BEPD_PageSize));
+		unsigned int EEnd = GetUIntElement(GetEleOrder(
+			GetEleOrder(BEPD, BEPD_Parameter), BEPD_End));
+		auto Slot = [&](unsigned int I, unsigned int F) -> Element& {
+			return GetEleOrder(GetEleOrder(GetEleOrder(BEPD, BEPD_Order), I / EPg),
+				(I % EPg) * BEPD_OrderSize + F);
+		};
+
+		// 键域与放行位直接铺进条目槽（登录对序形态键域是浅持有）。
+		for (unsigned int I = 0; I < EEnd && I < 5; I++) {
+			Element& KI = Slot(I, BEPD_KeyInformation);
+			ReleaseElementFunction(EmptyElement, KI);
+			if (Cand[I].Kind == 1) continue;
+			if (Cand[I].Kind == 0) {
+				Element K = MakeUInt(Cand[I].Key);
+				CopyElementFunction(K, KI);
+				ReleaseElementFunction(EmptyElement, K);
+			}
+			else {
+				Element Order;
+				GetUIntElement(UIntE) = 2;
+				UIntNewElementOrderFunction(UIntE, Order);
+				Element K1 = MakeUInt(7);
+				Element K2 = MakeUInt(11);
+				GetEleOrder(Order, 0) |= K1;
+				GetEleOrder(Order, 1) |= K2;
+				DeepCopyElementFunction(Order, KI);
+				ReleaseElementFunction(EmptyElement, K1);
+				ReleaseElementFunction(EmptyElement, K2);
+				ReleaseElementFunction(EmptyElement, Order);
+			}
+			Element& F = Slot(I, BEPD_AllowLoad);
+			if (!NullElementSetTest(F, NullElementSet) && F.Size > 0) {
+				GetBoolElement(F) = Cand[I].On;
+			}
+		}
+
+		auto Select = [&](unsigned int Key) {
+			Element Dom, Out;
+			NewOrderedPairFunction(EmptyElement, Dom);
+			GetEleOrder(Dom, 0) |= BEPD;
+			Element K = MakeUInt(Key);
+			GetEleOrder(Dom, 1) |= K;
+			NewUIntElementFunction(EmptyElement, Out);
+			GetUIntElement(Out) = UINT_MAX;
+			BootstrapBranchCandidateSelectFunction(Dom, Out);
+			unsigned int R = GetUIntElement(Out);
+			ReleaseElementFunction(EmptyElement, Out);
+			ReleaseElementFunction(EmptyElement, K);
+			ReleaseElementFunction(EmptyElement, Dom);
+			return R;
+		};
+
+		Report("key 7 hits the awake single-value candidate", Select(7u) == 0u);
+		Report("key 8 hits its own candidate", Select(8u) == 1u);
+		Report("sleeping candidate is not selectable", Select(7u) != 2u);
+		Report("unconditional entry never serves build", Select(9u) == UINT_MAX);
+		Report("key-domain entry matches any element", Select(11u) == 4u);
+
+		ReleaseElementFunction(EmptyElement, BEPD);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return Result;
+	}
+
 // ===== 筛选段（FilterApplyAllowLoad Mode 4）单元测试 =====
 	// 铁律第二段：一个父方案页里同时登录全部候选（AllowLoad 恒 false），
 	// 分支控制给父问题+符号，筛选段放行唯一一条，构建段只可能建这一条。
@@ -887,9 +1011,11 @@ int main(int argc, char** argv)
 	// BootstrapInspireCycle 两条历史用例依赖工作目录且会崩，单独入口才能
 	// 让筛选段的通过/失败有干净的退出码。
 	if (argc > 1 && strcmp(argv[1], "filter") == 0) {
-		bool Ok = Q_A::BootstrapFilterAllowLoadTestFunction();
-		std::cout << "FilterAllowLoad: " << (Ok ? "PASS" : "FAIL") << "\n";
-		return Ok ? 0 : 1;
+		bool O1 = Q_A::BootstrapFilterAllowLoadTestFunction();
+		std::cout << "FilterAllowLoad: " << (O1 ? "PASS" : "FAIL") << "\n";
+		bool O2 = Q_A::BootstrapBranchCandidateSelectTestFunction();
+		std::cout << "BranchCandidateSelect: " << (O2 ? "PASS" : "FAIL") << "\n";
+		return (O1 && O2) ? 0 : 1;
 	}
 	// gen-krs：自举知识库解决方案知识化——把 8 个自举脚本编译为
 	// Solution Archive 意向性对象组写入 Bootstrap_KRS 并扩展 SIID 区间。

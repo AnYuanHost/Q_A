@@ -5588,6 +5588,59 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			});
 		}
 		catch (...) {}
+		// ===== 候选字典回退：问题键 → 被筛选段放行的候选 SLM =====
+		// 按名查找只解决"键就是解法名"的老形态。铁律要求投递给的是
+		// **问题**：候选字典（BEPD）里挂着该父方案的全部候选，筛选段放行
+		// 唯一一条，构建段再按键取到它。这里在按名（SMIMD）失败后回退。
+		// 只认 AllowLoad=true 且键域**显式声明并等于**问题键的条目——
+		// 空键域条目（恒通页）一律不参与，否则会抢走所有按名查找。
+		if (!Found) {
+			try {
+				using namespace BootstrapSolutionDictionariesManager_Struct;
+				using namespace BootstrapEmptyParentDictionaries_Struct;
+				unsigned int PgSize = GetUIntElement(GetEleOrder(
+					GetEleOrder(BSDM, BSDM_Parameter), BSDM_PageSize));
+				unsigned int PEnd = GetUIntElement(GetEleOrder(
+					GetEleOrder(BSDM, BSDM_Parameter), BSDM_End));
+				for (unsigned int P = 0; P < PEnd && PgSize != 0 && !Found; P++) {
+					Element& PgDict = GetEleOrder(GetEleOrder(
+						GetEleOrder(BSDM, BSDM_Order), P / PgSize),
+						(P % PgSize) * BSDM_OrderSize + BSDM_Dictionaries);
+					if (NullElementSetTest(PgDict, NullElementSet)) continue;
+					if (!BootstrapEmptyParentDictionariesTest(PgDict,
+						BootstrapEmptyParentDictionaries)) continue;
+					Element SD, SI;
+					NewUIntElementFunction(EmptyElement, SI);
+					NewOrderedPairFunction(EmptyElement, SD);
+					GetEleOrder(SD, 0) |= PgDict;
+					GetEleOrder(SD, 1) |= MI;
+					GetUIntElement(SI) = UINT_MAX;
+					try { BootstrapBranchCandidateSelectFunction(SD, SI); }
+					catch (...) { GetUIntElement(SI) = UINT_MAX; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(SD, 1));
+					unsigned int Hit = GetUIntElement(SI);
+					unsigned int EPg = GetUIntElement(GetEleOrder(
+						GetEleOrder(PgDict, BEPD_Parameter), BEPD_PageSize));
+					if (Hit != UINT_MAX && EPg != 0) {
+						Element& Cand = GetEleOrder(GetEleOrder(
+							GetEleOrder(PgDict, BEPD_Order), Hit / EPg),
+							(Hit % EPg) * BEPD_OrderSize + BEPD_SolutionInformation);
+						if (!NullElementSetTest(Cand, NullElementSet) &&
+							SolutionLanguageExplainManagerSetTest(Cand,
+								SolutionLanguageExplainManager)) {
+							SLMOut |= Cand;
+							Found = true;
+							fprintf(stderr, "[BEPD] branch hit cand=%u%c", Hit, 10);
+							fflush(stderr);
+						}
+					}
+					ReleaseElementFunction(EmptyElement, SI);
+					ReleaseElementFunction(EmptyElement, SD);
+				}
+			}
+			catch (...) {}
+		}
 		ReleaseElementFunction(EmptyElement, PP);
 		ReleaseElementFunction(EmptyElement, BB);
 		ZeroElementFunction(EmptyElement, BSDM);
