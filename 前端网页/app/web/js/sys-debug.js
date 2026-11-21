@@ -457,7 +457,12 @@
     const count = Number($('#sysdbg-count').value) || 1;
     const dupEl = $('#sysdbg-dup');
     const dup = (dupEl && dupEl.checked) || count > 1 ? 1 : 0;
-    const p = await op('taskPost', { name, count, dup });
+    // 可选方案模板：留空 = 与任务键同名（旧行为）；
+    // 填 <Stem>Source = 由"源头方案"（图1 空、图2 单节点）抛出该问题，
+    // 即生产-消费不变式里的纯生产者。
+    const stemEl = $('#sysdbg-stem');
+    const stem = stemEl && stemEl.value ? stemEl.value.trim() : '';
+    const p = await op('taskPost', { name, count, dup, stem });
     if (!p) return false;
     st.finished = false;
     await doStep();
@@ -481,6 +486,8 @@
       '      <label>启发任务<select class="ide-input" id="sysdbg-task"></select></label>' +
       '      <label>投递数<input class="ide-input" id="sysdbg-count" type="number" min="1" value="1"></label>' +
       '      <label class="sysdbg-dup"><input id="sysdbg-dup" type="checkbox">重复投递</label>' +
+      '      <label title="留空=用与任务同名的方案；填 &lt;Stem&gt;Source 则由源头方案（图1 空）抛出该问题">' +
+      '        方案模板<input class="ide-input" id="sysdbg-stem" placeholder="（默认同名）" style="width:150px"></label>' +
       '      <div class="plug-row">' +
       '        <button class="ws-btn ws-btn-small" id="sysdbg-refresh">刷新任务</button>' +
       '        <button class="ws-btn ws-btn-small ws-btn-accent" id="sysdbg-post">投递 Pending</button>' +

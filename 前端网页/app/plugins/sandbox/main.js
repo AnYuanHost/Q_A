@@ -342,14 +342,17 @@ module.exports = {
          *  执行流水线，取代 sandbox.load 的专用步进引擎（该路径引擎形态
          *  与启发循环不兼容，衍生启发链无法接续）。
          *  重复调用幂等：inspire.start 每次完整重臂，等同重置。 */
-        async loadTask({ id, lan, pi, name, attach } = {}) {
+        async loadTask({ id, lan, pi, name, stem, attach } = {}) {
           const dir = sandDir(appDir, String(id));
           const solName = name ? String(name) : '_debug_draft';
+          // stem 可与任务键不同：用"源头方案"当模板抛父问题
+          // （name=父问题键、stem=<Stem>Source，图1 空）。
+          const stemName = stem ? String(stem) : solName;
           if (lan != null || pi != null) {
             const solDir = path.join(dir, 'KRS', 'Data', 'KRS_Solution');
             fs.mkdirSync(solDir, { recursive: true });
-            fs.writeFileSync(path.join(solDir, solName + '.lan'), String(lan || ''), 'utf8');
-            fs.writeFileSync(path.join(solDir, solName + '.pi'), String(pi || ''), 'utf8');
+            fs.writeFileSync(path.join(solDir, stemName + '.lan'), String(lan || ''), 'utf8');
+            fs.writeFileSync(path.join(solDir, stemName + '.pi'), String(pi || ''), 'utf8');
           }
           const client = svcFor(id);
           // attach=0：跳过解法档案字典挂接（每次重臂 ~2.8s → ~0.05s）。
@@ -359,7 +362,7 @@ module.exports = {
           // 新内核单 op 合并（inspire.start+register+post+step 一次交换，
           // ~290ms → ~160ms）。旧内核回 unknown_op → 回退下方四步序列。
           const merged = await client.call('sandbox.loadTask',
-            { name: solName, stem: solName, attach: AttachU, count: 1 }, { timeoutMs: 150000 });
+            { name: solName, stem: stemName, attach: AttachU, count: 1 }, { timeoutMs: 150000 });
           if (merged && merged.ok && merged.payload && Number(merged.payload.code) === 1) {
             return { ok: true, payload: Object.assign({ name: solName }, merged.payload) };
           }
@@ -375,7 +378,7 @@ module.exports = {
             return { ok: false, payload: insp && insp.payload, err: (insp && insp.err) || ('inspire_start_failed code=' + icode) };
           }
           const reg = await client.call('sandbox.task.register',
-            { name: solName, stem: solName }, { timeoutMs: 30000 });
+            { name: solName, stem: stemName }, { timeoutMs: 30000 });
           const rcode = reg && reg.payload ? Number(reg.payload.code) : 0;
           if (!reg.ok || rcode !== 1) {
             return { ok: false, payload: reg && reg.payload, err: (reg && reg.err) || ('task_register_failed code=' + rcode) };
@@ -438,13 +441,19 @@ module.exports = {
          *      节点驻留 Tractable 反复重试，表现为"启发任务无法完成替换"。
          *  注册幂等（同名 stem 重复注册只是重建条目），失败不阻断投递，
          *  以便真正缺失的服务仍按原样报错。 */
-        async taskPost({ id, name, count, dup } = {}) {
+        async taskPost({ id, name, count, dup, stem } = {}) {
           const client = svcFor(id);
           const key = String(name || '');
+          // stem：用哪个方案当"投递模板"（缺省=与任务键同名）。
+          // 生产-消费口径下，源头方案（图1 空、图2 单节点）就是"抛出最开始
+          // 那个启发性问题"的模板：register {name:父问题键, stem:<Stem>Source}
+          // 之后内核深拷贝该方案、把后图唯一节点 MI 改成任务键并置
+          // Pending|Inspire，再 Replace 拼入图（[MAT]…[PQ] built=1 指纹）。
+          const template = String(stem || key);
           if (key) {
             try {
               await client.call('sandbox.task.register',
-                { name: key, stem: key }, { timeoutMs: 30000 });
+                { name: key, stem: template }, { timeoutMs: 30000 });
             } catch { /* 注册失败交给 post 的既有错误路径 */ }
           }
           const params = { name: key };
