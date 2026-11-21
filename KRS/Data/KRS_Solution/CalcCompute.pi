@@ -8,3 +8,8 @@ PostOk String PostOkC Unlimited Login
 ComputeDone String ComputeDone Unlimited Login
 SemKCalcCompute String CalcCompute Unlimited Common
 SemRelCalcCompute String SemRelCalcCompute Unlimited Login
+OpPlusKeyS String CalcIntAdd Unlimited Common
+OpMinusKeyS String CalcIntSub Unlimited Common
+OpStarKeyS String CalcIntMul Unlimited Common
+OpSlashKeyS String CalcIntDiv Unlimited Common
+OpPercentKeyS String CalcIntMod Unlimited Common
