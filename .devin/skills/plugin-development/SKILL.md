@@ -4410,6 +4410,17 @@ overlaps 0 · 垂直段穿框 0 · 层级违规 0 · 交叉 0 · 未连接 100
 - 渲染侧：`js/solution-overview.js` 在边分类处过滤；分层为"分量折叠 + 层号松弛"，
   强制 `layer(from) < layer(to)`，同层/反层关系直接不进入布局。
 - 统计侧：`js/app.js` 的"N 条替换关系 · 已隐藏 M 条投递/分支"必须与画面同口径。
-- 实测口径：当前 35 条替换关系、0 条违反方向；链为
-  `CalcCompute → RealCalc`、`RealCalcToInt* → CalcInt*`、`CalcInt* → CalcResultForm`。
+- 实测口径：当前 42 条替换关系（166 方案）、0 条违反方向；链为
+  `CalcComputeSource → CalcCompute → RealCalc(问题键海报)`、
+  `RealCalcToInt* → CalcInt* → CalcResultForm`、`UiAppRunSource → UiAppRun → …`。
+- **生产-消费不变式（2026-11-21 追加）**：任何方案都是"移除图1 前置节点
+  （消费）+ 增加图2 后置节点（生产）"。因此**顶层（无入边）必须同时图1 为空**
+  —— 那是"源头方案"，抛最开始那个启发性问题；顶层图1 非空 = 断链，必须补
+  `<Stem>Source`（图1 空、图2 单节点 = 目标方案图1 的逐字复制）。
+  数据侧 `items[]` 已带 `consumes / produces / isSource / isPoster`：
+  `solution-overview.js` 依此标「◉ 源头」「◇ 候选入口」「◇ 问题键海报」，
+  `app.js` 统计显示「顶层 X/Y 为源头 · N 个候选入口 · M 个问题键海报」。
+  海报方案（`RealCalc` 这种图1 空、图2 只声明内建算子的）**允许被指向**，
+  不得按"源头不该被指向"判错。细节与验证配方见
+  `solution-script-writing` 期七十二。
 - 新增任何流图入口（插件面板、工作区标签页、导出图）都要先遵守本节再谈样式。

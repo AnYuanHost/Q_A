@@ -2048,3 +2048,137 @@ RealCalc 多候选分支要落地，先得解决"挂起节点进链"这一层（
 **当前交付状态**：算术链已验证 `3+4=7`（step=118）；`RealCalcToInt*` 候选、
 候选页登记、匹配期判据（`[JUD]`）、`CalcPostKeyedTask` 可选参数（spec）都在，
 属于"能力已备、投递端未接通"。
+
+## 期七十二：生产-消费不变式——顶层方案必须有生产者，否则补「源头方案」（2026-11-21）
+
+### 概念（用户提出的口径，已写进 AGENTS.md）
+
+> 任何一个解决方案都意味着**移除图1 前置问答流图节点（消费）+ 增加图2 后置
+> 问答流图节点（生产）**，两头必须各有归属。
+
+由此得到一条可机器校验的不变式：
+
+| 分类 | 判据 | 含义 |
+|---|---|---|
+| **源头方案** | 图1 为空（`{}\n{}` 两块，第一块空）+ 图2 节点里出现方案名 | 纯生产者，抛出"最开始那个启发性问题"；**画面上必须无入边** |
+| **普通方案** | 图1 非空（`Child ( P… ) Out Pending`） | 消费一个前置问题；必须存在**在它图2 里抛出这个名字**的父方案 |
+| **海报方案 (poster)** | 图1 空 + 图2 只声明内建算子（`BootstrapInspireTask` 等，不出现方案名） | "按名解析某个父问题键"的解析入口（如 `RealCalc`），**允许被指向** |
+| **候选族** | 图1 消费父问题，而父关系只能由投递/分支表达（`RealCalcToInt*`） | 纯替换视图里必然表现为无入边的「候选入口」，如实标注即可 |
+
+### 症状
+
+前端「全部解决方案」按"只画替换关系 + 上层→下层"口径重排后，顶层出现三类
+不合法节点：
+
+1. `CalcCompute / CalcIntDivBody / CalcIntEmpty / CalcIntModBody`：图1 非空，
+   生产者只有**投递**（`CalculatorStart` / `CalcIntDiv` / `CalcIntMod` 用
+   `CalcPostKeyedTask`/`CalcPostKeyedIf` 抛键）——而投递边按口径不渲染；
+2. `UiAppRun / ImGuiAppDashboard / SubAgentLifecycle`：完全没有任何方案抛它们；
+3. `RealCalcToInt*`：候选族，父关系是 branch 边（也不渲染）。
+
+即"顶层的前置节点只有消费、没有生产"。
+
+### 定位手法
+
+用 `前端网页/app/server/kernel-adapter.js` 的 `listSolutionGraphs()` 直接算
+（KERNEL_MODE=mock 走源码扫描，不必起 daemon）：
+
+```js
+// 生产者索引 = 所有方案图2（graph>=1）里的节点 label
+// 顶层 = placeholder 入边为 0；图1 = graph===0 的节点
+for (const t of tops) for (const n of t._pre)
+  console.log(t.stem, n.label, producers.get(n.label) || '*** 无 ***');
+```
+
+实测（166 方案）：仅投递供给 4 个、完全无生产者 3 个、候选族 5 个。
+
+### 修复
+
+**源头方案模板**（`KRS/Data/KRS_Solution/<Stem>Source.{lan,pi}`）：
+
+```lan
+{
+}
+{
+	<Stem>
+	( <目标方案图1 的参数名，逐字复制> )
+	<目标方案图1 的输出名，逐字复制>
+	Pending
+}
+```
+
+```pi
+EmptyElement EmptyElement Null Unlimited Common
+<每个参数名> SuperIndex/String … Unlimited Login
+<输出名> String <输出名> Unlimited Common
+```
+
+要点：
+- 图1 **必须真空**（`{\n}` 后面才是图2），不要写任何节点——写了就变成"消费"；
+- 图2 单节点必须是**目标方案图1 的逐字复制**（label/参数名/输出名全同），
+  否则前端 `sigOk` 判红、内核替换也对不上；
+- 状态词 `Pending`：无前置的图2 首节点只能用 Pending（写 `Untractable` 会永驻）；
+- `.pi` 参数用 `Login`（值来自全局参数槽/投递上下文），输出名用 `Common`；
+- 命名统一 `<Stem>Source`，前端会按 `isSource` 标「◉ 源头」。
+
+已补 7 个：`CalcComputeSource`、`CalcIntDivBodySource`、`CalcIntEmptySource`、
+`CalcIntModBodySource`、`ImGuiAppDashboardSource`、`SubAgentLifecycleSource`、
+`UiAppRunSource`。
+
+**数据/视图侧**（`kernel-adapter.js` + `solution-overview.js`）：
+- 每项补 `consumes`（图1 label）、`produces`（图2 label）、`isSource`、`isPoster`；
+- 顶层判定改为"无入边 **且** 非海报"；顶层里图1 非空的标「◇ 候选入口」，
+  海报标「◇ 问题键海报」，杜绝把候选入口当成合法顶层；
+- `checkMatch` 对"图1 空的目标"只在**非海报**时判错，海报边界（
+  `CalcCompute → RealCalc`）不再误报结构不符。
+
+### 系统调试如何调用源头方案抛问题
+
+```bash
+tools/dbg_start.ps1                       # 干净 daemon
+# 等 45~60s（启动期要编译候选与路由，太早发 op 会 TIMEOUT）
+SVC_EXCHANGE_DIR=…/sandbox/dbg/KRS/Service_Exchange \
+  python tools/svc.py sandbox.inspire.start '{}'
+python tools/svc.py sandbox.task.register '{"name":"CalcCompute","stem":"CalcComputeSource"}'
+python tools/svc.py sandbox.task.post    '{"name":"CalcCompute","count":1}'
+python tools/svc.py sandbox.step '{}'
+```
+
+实测日志指纹（本轮）：
+
+```
+[MAT] name=CalcComputeSource lan-ok=1 pi-ok=1 loaded=1   ← 从源码材化（不需要先归档）
+[POST] name=CalcCompute solsi=917545 keysz=16            ← 投递
+[PQ] acm=1 / built=1 solview=1 / wb-pre addr=8 / wb-done  ← 实例化 + Replace 拼入图
+```
+
+**纪律**：`register` 必须在**刚重启且未步进过**的 daemon 上、紧接
+`inspire.start` 之后发；在已泵过几百步的实例上再 register 会把分发器卡死
+（`requests/` 无响应，只能重启）。`register` 的 stem 走
+`MaterializeSandboxSLM(0, Stem, …)` 直接编译
+`KRS\Data\KRS_Solution\<stem>.lan/.pi`，**不必先 `ws.sol.archive`**；
+沙盒要拷一份到 `前端网页/app/data/sandbox/dbg/KRS/Data/KRS_Solution/`。
+
+### 验证配方
+
+```bash
+# ① 脚本可编译（图1 空是否被编译器接受）
+python tools/svc.py ws.sol.compile '{"context":36,"lan":"…/<Stem>Source.lan","pi":"…/<Stem>Source.pi"}'
+# → ok=True firstNodes=0 secondNodes=1
+
+# ② 图数据口径
+node tools/…（或直接 node -e 调 listSolutionGraphs）
+# → items=166 placeholder=42 方向违反=0 顶层 7 个全部 isSource=true
+#    poster=RealCalc，候选入口=RealCalcToInt*（5 个），结构不符=0
+
+# ③ 前端
+tools/launch/start-all.ps1 -Port 3790 -NoBrowser && tools/launch/verify-conn.ps1 -Port 3790
+```
+
+### 残留
+
+- 候选族（`RealCalcToInt*`）在纯替换视图里仍是「候选入口」：它们与父链的关系
+  只能由 `branch` 边表达，而 branch 按强制口径不渲染。要连起来只能改口径或改
+  运行链，属未决项。
+- 源头方案目前只解决"抛出问题节点"（`[PQ] built=1` 已实证），后续
+  "捕获 → 候选筛选 → 构建"仍受期七十/七十一的挂起链问题限制。
