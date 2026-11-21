@@ -3,13 +3,17 @@
  *
  * 数据：GET /api/v1/solutions/graphs → {items:[{stem,base,g,parentSigs}], edges:[{from,to,nodes,rel,check}]}
  *
- * 连接关系（强制口径，禁止违反）：
- *   本视图**只渲染"经匹配启发性节点达成的替换关系"**（服务端 rel='placeholder'：
- *   父方案实现图里 label==子方案名 的启发占位节点，构建期由匹配替换）。
+ * 连接关系（强制口径，禁止违反；2026-11-22 修订）：
+ *   本视图渲染两类关系：
+ *     ① `rel='branch'` —— 分支候选：候选方案图1 的启发性节点与父方案待消费的
+ *        占位节点**同构**（如 RealCalcToInt* 的图1 都是同一个 `RealCalc`），
+ *        运行时按符号择一构建，因此候选必须被父方案指向，不能当成孤立顶层；
+ *     ② `rel='placeholder'` —— 父方案实现图里 label==子方案名 的启发占位节点，
+ *        构建期由匹配替换。
  *   以下两类**一律不渲染**，也不得在此视图中恢复：
- *     rel='post'   —— 任务投递（运行时抛任务键，不是替换关系）
- *     rel='branch' —— 分支候选（.pi 的 Op<符号>KeyS 候选集，不是替换关系）
- *   且所有替换关系必须**上层指向下层**（layer(t) -> layer(t+1)），
+ *     `rel='post'`   —— 任务投递（运行时抛任务键另起一条链，不是子图关系）
+ *     `rel='task'`   —— 任务字典键投递（目标不是方案）
+ *   且所有关系必须**上层指向下层**（layer(t) -> layer(t+1)），
  *   反层/同层的关系一律不进入布局。
  *
  * 布局（依赖分层，Sugiyama 式）：
@@ -282,16 +286,22 @@
       }
     }
 
-    // ── ② 边分类：**只保留"匹配启发性节点的替换关系"**（rel='placeholder'） ──
-    // 强制口径：任务投递（post）、分支候选（branch）、任务键（task）都不是
-    // 替换关系，一律不进入本视图；指向不存在方案的边同样不画——它无法构成
-    // "匹配替换"，留在图上只会被误读成一条关系。
+    // ── ② 边分类：**替换关系 + 分支候选**（其余一律不进入本视图） ──
+    // 强制口径（2026-11-22 修订，用户明确覆盖旧口径）：
+    //   允许 `placeholder` —— 图2 里 label==子方案名 的启发占位节点，构建期匹配替换；
+    //   允许 `branch`      —— 分支候选：候选方案图1 的**启发性节点与父方案待消费的
+    //                         占位节点同构**（如 RealCalcToInt* 的图1 全是
+    //                         `RealCalc ( AInS BInS OpInS ) ComputeDone Pending`），
+    //                         运行时按符号择一构建，所以这些候选应当被父方案指向。
+    //   仍禁止：`post`（任务投递，运行期抛键另起一条链）、`task`（任务字典键）、
+    //           以及断头边（目标方案不存在，无法构成任何关系）。
+    const REL_SHOWN = new Set(['placeholder', 'branch']);
     const edges = [];
     const stubs = [];
     const seen = new Set();
     for (const e of rawEdges) {
       const rel = e.rel || 'placeholder';
-      if (rel !== 'placeholder') continue;
+      if (!REL_SHOWN.has(rel)) continue;
       const k = e.from + '|' + e.to + '|' + rel;
       if (seen.has(k)) continue;
       seen.add(k);

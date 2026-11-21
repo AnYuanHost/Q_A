@@ -1101,12 +1101,16 @@ async function openSolOverview() {
       },
     });
     const nItems = (d.items || []).length;
-    // 口径：视图只画"经匹配启发性节点达成的替换关系"（rel='placeholder'），
-    // 统计与提示都必须同口径，避免"显示 63 条关系却只画了十几条"的误导。
-    const nEdges = (d.edges || []).filter((e) => (e.rel || 'placeholder') === 'placeholder').length;
-    const nHidden = (d.edges || []).length - nEdges;
-    const nBad = (d.edges || []).filter((e) => e.check && e.check.ok === false
-      && e.rel !== 'task').length;
+    // 口径：视图画"匹配启发性节点的替换关系"（rel='placeholder'）**与**
+    // 分支候选（rel='branch'）——候选方案的前置启发性节点与父方案待消费的
+    // 占位节点同构，所以它们应当被父方案指向（2026-11-22 用户口径）。
+    // 仍不画：post（任务投递）、task（任务键），统计必须与画面同口径。
+    const allEdges = d.edges || [];
+    const nEdges = allEdges.filter((e) => (e.rel || 'placeholder') === 'placeholder').length;
+    const nBranch = allEdges.filter((e) => e.rel === 'branch').length;
+    const nHidden = allEdges.length - nEdges - nBranch;
+    const nBad = allEdges.filter((e) => e.check && e.check.ok === false
+      && e.rel !== 'task' && e.rel !== 'branch').length;
     const alone = (inst.scene && inst.scene.core && inst.scene.core.aloneCount) || 0;
     // 生产-消费口径：顶层（无入边）必须同时是"源头方案"（图1 空）。
     // 无入边但图1 非空的是候选入口（前置由投递/分支供给，本视图不画那两类边）。
@@ -1119,11 +1123,12 @@ async function openSolOverview() {
     // 因此这里如实报"显示了几个方案、隐藏了多少"，避免与画面不一致。
     const shown = Math.max(0, nItems - alone);
     stat.textContent = `${shown} 方案 · ${nEdges} 条替换关系`
+      + (nBranch ? ` · ${nBranch} 条分支候选` : '')
       + (topAll ? ` · 顶层 ${topSrc}/${topAll} 为源头` : '')
       + (topEntry ? ` · ${topEntry} 个候选入口` : '')
       + (poster ? ` · ${poster} 个问题键海报` : '')
-      + (nHidden ? ` · 隐藏 ${nHidden} 条投递/分支` : '')
-      + (alone ? ` · 隐藏 ${alone} 个无替换关系的方案` : '')
+      + (nHidden ? ` · 隐藏 ${nHidden} 条任务投递` : '')
+      + (alone ? ` · 隐藏 ${alone} 个无关系的方案` : '')
       + (nBad ? ` · ${nBad} 处结构不符` : '');
     ov._inst = inst;
     // 源码还没预热完 → 服务端会如实标 degraded（边会缺），稍后自动重取一次；
