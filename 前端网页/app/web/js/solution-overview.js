@@ -321,19 +321,11 @@
       // 强制口径：替换关系只能上层→下层。同层/反层一律不画，
       // 避免出现"平级替换"或"下层指回上层"的视觉误导。
       if (lb <= la) continue;
-      const chain = [a];
-      for (let L = la + 1; L < lb; L++) {
-        const d = {
-          stem: '\u200b#' + (++dummySeq), dummy: true, g: null, lay: null,
-          boxW: DUMMY_W, boxH: 0, scrollY: 0, maxScrollY: 0, badCount: 0,
-          rel: e.rel, bad: !!(e.check && e.check.ok === false),
-          layer: L, base: null, selfRef: false,
-        };
-        layers[L].push(d);
-        dummies.push(d);
-        chain.push(d);
-      }
-      chain.push(b);
+      // 最小拐点：**不再插哑节点**。跨多层时整条边只用"子层上方那一个通道"
+      // 横走一次——父框底部下行（可穿过中间层的框；按分层口径它在框后面）
+      // → 通道内横走 → 子框顶部进入。拐点数恒为 0（端口对齐）或 2。
+      // 旧做法每层插一个哑节点、每层两个拐点，长边会绕成一串折线。
+      const chain = [a, b];
       links.push({ edge: e, chain, arch: false });
     }
 
@@ -479,7 +471,7 @@
         // 行号在 placeRows 之后才有值——这里重判 kind，避免"全是拱线"的死症。
         sg.kind = (sg.a.row === sg.b.row) ? 'arch' : 'down';
         if (sg.kind !== 'down') continue;
-        const g = sg.a.row + 1;
+        const g = sg.b.row;   // 横走通道落在"子层上方"这一间隙
         if (!byGap.has(g)) byGap.set(g, []);
         const x1 = sg.px1 == null ? sg.a.x : sg.px1;
         const x2 = sg.px2 == null ? sg.b.x : sg.px2;
@@ -963,18 +955,23 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(maskCv, 0, 0);
         ctx.restore();
-        // 关联边与相关框重绘于蒙版之上——**先框后边**：关联边压在盒子上
-        for (const st of relSet) {
+        // 蒙版之上重绘"高亮集合"：**悬停相关 ∪ 选中相关**。
+        // 之前只重绘 hover 相关——当某个框处于选中态时，它的连线（尤其
+        // 跨多层的那种，中段要穿过别的层）会被羽化蒙版压暗，看起来像被
+        // 遮罩截断。这里把选中方案也并入同一集合，先框后边整条重绘。
+        const hiStems = new Set(relSet || []);
+        if (selStem) hiStems.add(selStem);
+        for (const st of hiStems) {
           const it = scene.byStem.get(st);
           if (it && visible(it)) paintBox(it, true);
         }
         for (const sg of scene.segs) {
           const e = sg.edge;
-          if (!e || (e.from !== hover.it.stem && e.to !== hover.it.stem)) continue;
+          if (!e || (!hiStems.has(e.from) && !hiStems.has(e.to))) continue;
           if (visible(sg.a) || visible(sg.b)) paintSeg(sg, true);
         }
         for (const sg of scene.stubSegs) {
-          if (sg.edge && sg.edge.from === hover.it.stem && sg.a) paintSeg(sg, true);
+          if (sg.edge && hiStems.has(sg.edge.from) && sg.a) paintSeg(sg, true);
         }
       }
     }
