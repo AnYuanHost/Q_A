@@ -1478,6 +1478,16 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
 			return R;
 		};
+		// 键域匹配统一走"去尾 NUL 的字节比较"：脚本槽里的符号常带 NUL，
+		// 与字典键域的 Size 不一定逐字节相同，ElementEqual 会直接判不等。
+		auto SameNorm = [&](Element& A, Element& B) -> bool {
+			std::string X, Y;
+			if (A.KeySpace != nullptr && A.Size > 0) X.assign(A.KeySpace, A.Size);
+			if (B.KeySpace != nullptr && B.Size > 0) Y.assign(B.KeySpace, B.Size);
+			while (!X.empty() && X.back() == 0) X.pop_back();
+			while (!Y.empty() && Y.back() == 0) Y.pop_back();
+			return !X.empty() && X == Y;
+		};
 
 		unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
 			BEPD, BEPD_Parameter), BEPD_PageSize));
@@ -1511,11 +1521,11 @@ namespace Q_A {
 				for (unsigned int K = 0; K < GetEleOrderSize(KI) && !Hit; K++) {
 					Element& KE = GetEleOrder(KI, K);
 					if (NullElementSetTest(KE, NullElementSet)) continue;
-					Hit = Same(KE, Key);
+					Hit = SameNorm(KE, Key);
 				}
 			}
 			else {
-				Hit = Same(KI, Key);
+				Hit = SameNorm(KI, Key);
 			}
 			if (Hit) {
 				GetUIntElement(Range) = I;
