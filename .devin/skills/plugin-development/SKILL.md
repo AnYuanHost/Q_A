@@ -4406,11 +4406,15 @@ overlaps 0 · 垂直段穿框 0 · 层级违规 0 · 交叉 0 · 未连接 100
   `placeholder`（父方案图2 里 label==子方案名的启发占位节点 → 构建期匹配替换）、
   `post`（`CalcPostKeyedTask` 一类投递，`.pi` 绑定的字面量==子方案名）、
   `branch`（`.pi` 的 `Op<符号>KeyS` 分支候选集）、`task`（任务字典键投递）。
-  **视图只画 `placeholder`**，其余三类与断头边一律不画。
+  **视图画 `placeholder` + `branch`**（2026-11-22 用户放开分支：候选方案图1 的
+  启发性节点与父方案待消费的占位节点同构，如 `RealCalcToInt*` 的图1 全是同一个
+  `RealCalc`，所以候选必须被父方案指向）；`post` / `task` 与断头边仍然不画。
+  分支边用琥珀色 + 符号（`+ - * / %`）标注，统计里单列「N 条分支候选」。
 - 渲染侧：`js/solution-overview.js` 在边分类处过滤；分层为"分量折叠 + 层号松弛"，
   强制 `layer(from) < layer(to)`，同层/反层关系直接不进入布局。
 - 统计侧：`js/app.js` 的"N 条替换关系 · 已隐藏 M 条投递/分支"必须与画面同口径。
-- 实测口径：当前 42 条替换关系（166 方案）、0 条违反方向；链为
+- 实测口径：42 条替换关系 + 5 条分支候选（166 方案）、0 条违反方向；放开分支后
+  顶层 = 7 个且全部是源头（候选入口归零），链为
   `CalcComputeSource → CalcCompute → RealCalc(问题键海报)`、
   `RealCalcToInt* → CalcInt* → CalcResultForm`、`UiAppRunSource → UiAppRun → …`。
 - **生产-消费不变式（2026-11-21 追加）**：任何方案都是"移除图1 前置节点

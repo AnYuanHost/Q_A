@@ -2187,10 +2187,25 @@ dist/Q_A_Service_W5.63/scripts/start-all.ps1 -Port 3792 -NoBrowser
 > `/api/v1/solutions/graphs` 做边集合差；修法只有"重新打包"，手工往旧包里
 > 拷文件只能临时对齐。
 
+### 后续（2026-11-22 已解决）：候选族放开分支
+
+候选方案图1 的启发性节点与父方案待消费的占位节点**同构**
+（`RealCalcToInt*` 的图1 全是 `RealCalc ( AInS BInS OpInS ) ComputeDone Pending`），
+用户据此确认可以把 `branch` 边纳入视图。放开后：
+
+```
+边 = 42 placeholder + 5 branch（CalcCompute --(+ - * / %)--> RealCalcToInt*）
+方向违反 0 · 顶层 = 7 个且全部为源头（候选入口归零）· 层级 5 层
+RealCalcToInt* 各 1 条入边，与海报方案 RealCalc 同层并列
+```
+
+实现：`solution-overview.js` 的 `REL_SHOWN = new Set(['placeholder','branch'])`；
+`post` / `task` / 断头边仍不画；分支边沿用琥珀色 + 符号标注，统计单列
+「N 条分支候选」。口径已同步到 `AGENTS.md` 第 1 条与 `plugin-development`。
+
 ### 残留
 
-- 候选族（`RealCalcToInt*`）在纯替换视图里仍是「候选入口」：它们与父链的关系
-  只能由 `branch` 边表达，而 branch 按强制口径不渲染。要连起来只能改口径或改
-  运行链，属未决项。
+- 运行期"候选筛选 → 构建"仍未打通（受期七十/七十一的挂起链问题限制）；
+  本轮只解决**视图口径**：候选族在图上被父方案正常指向。
 - 源头方案目前只解决"抛出问题节点"（`[PQ] built=1` 已实证），后续
   "捕获 → 候选筛选 → 构建"仍受期七十/七十一的挂起链问题限制。
