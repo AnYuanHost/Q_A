@@ -84,6 +84,8 @@ const routes = {
       return adapter.getSuperIndex(Number(rest[1]));
     }
     if (rest[0] === 'solutions' && rest[1] === 'graphs') return adapter.listSolutionGraphs();
+    // 归属审阅：每个方案在哪些库被声明/归档、最终裁决与冲突（维护用）
+    if (rest[0] === 'solutions' && rest[1] === 'owners') return adapter.auditSolutionOwners();
     if (rest[0] === 'solutions') return adapter.listSolutions();
     if (rest[0] === 'domains') return adapter.listDomains();
     if (rest[0] === 'kbases' && rest[1] === 'object') {

@@ -433,7 +433,15 @@ function ownerMapsWarm() {
   if (_ownerWarmTimer) return;
   _ownerWarmTimer = setTimeout(() => {
     _ownerWarmTimer = null;
-    Promise.all([archiveOwnerMap(), solutionOwnerMap()]).catch(() => { });
+    solutionOwnerTable()
+      // 归属表就绪 → 立刻让「方案清单」缓存失效：否则首屏那份
+      // ownerState='pending' 的结果会带着空归属留在缓存里十分钟，
+      // 用户看到的归属就会"一会儿有一会儿没有"。
+      .then(() => {
+        _asyncCache.delete('solutions');
+        _asyncCache.delete('solArchives');
+      })
+      .catch(() => { });
   }, OWNER_WARM_DELAY_MS);
   if (_ownerWarmTimer.unref) _ownerWarmTimer.unref();
 }
@@ -453,6 +461,8 @@ function listSolutionsFromStandardDirOnly() {
       size: f.size,
       modified: f.mtime,
       base: null,
+      // 这条降级路径还没算归属（目录树都没扫完），状态是"待定"而不是"没有"
+      ownerState: 'pending',
     };
     if (/\.lan$/i.test(f.name)) item.language = '解决方案语言（Solution Language）';
     if (/\.pi$/i.test(f.name)) item.language = '解决方案参数（Parameter Info）';
@@ -525,6 +535,11 @@ function buildKnowledgeBases() {
   const KIND_ORDER = { units: 0, solution: 1, obsidian: 2, files: 3 };
   const bases = [];
   for (const [dirRel, fs_] of groups) {
+    // `KRS/Data` 是数据根，不是知识库：它下面的子目录是各库的数据副本
+    // （`KRS/Data/KRS_Base` 与 `KRS/KRS_Base` 装的是同一批对象）。当成独立
+    // 知识库会让归属表出现 "krs-base / data-krs-base" 这种同名双份，
+    // 方案的归属就会在两个同号库里摇摆。
+    if (dirRel === 'Data' || dirRel.startsWith('Data/')) continue;
     // units 判定看"是否存在对象单元"（数值 SI 名单元或 merged.txt 合并存储），
     // 不能用 every(.txt)——库目录的附属文件（意向性对象手册.md 等）会把整个库误判为 files
     const kind = /obsidian/i.test(dirRel) ? 'obsidian'
@@ -726,56 +741,156 @@ async function _unitObjectsUncachedAsync(dirRel) {
   return out;
 }
 
-/** 方案 stem（去扩展名小写）→ 归属知识库映射。
- *  归属由知识库单元自行声明：描述单元（"…脚本文件/参数表文件"）中
- *  质性低字 0xC（解决方案替换后参数信息，各空间同槽）的质料 = 方案文件路径。 */
-function solutionOwnerMap() {
-  return asyncTtlCache('solOwners', async () => {
-    const map = new Map(); // stem小写 -> {baseId, baseName, si, via}
-    for (const b of buildKnowledgeBases().filter((x) => x.kind === 'units')) {
-      for (const o of await unitObjects(b.dirRel)) {
-        for (const p of o.pairs) {
-          const qsi = decodeSIBytes(p.q);
-          if (qsi === null || (qsi & 0xffff) !== 0x0c) continue;
-          const txt = decodeText(p.m).replace(/\0+$/, '').trim();
-          if (!/\.(lan|pi|con)$/i.test(txt)) continue;
-          const stem = path.basename(txt.replace(/\\/g, '/')).replace(/\.(lan|pi|con)$/i, '').toLowerCase();
-          if (stem && !map.has(stem)) {
-            map.set(stem, { baseId: b.id, baseName: b.name, si: o.si, via: 'descriptor' });
-          }
-        }
-      }
-    }
-    return map;
-  });
+/** ===== 方案归属：一次遍历、确定性裁决 =====
+ *
+ * 归属不稳定的三个来源（都已修）：
+ *  ① 两套扫描各走一遍、各自 `if (!map.has())` **先到先得** —— 命中顺序取决于
+ *     `buildKnowledgeBases()` 的排序（按 unitCount 降序，文件数一变顺序就变），
+ *     同名方案在多个库出现时归属会随之漂移；
+ *  ② 描述单元（低字 0xC）与档案对象（低字 0x27 + ShowStream）被混在一起比，
+ *     谁先被扫到谁赢，档案（权威）可能被描述单元盖住；
+ *  ③ 前端按 `.pi` 优先取 base，若同名两文件落在不同库，显示还会再变一次。
+ *
+ * 现在的口径：**先收集全部命中，再按固定优先级裁决**：
+ *      via：archive（库字典里真正加载的档案对象） > descriptor（描述单元声明）
+ *      同级多库：按库目录名字典序（`dirRel`）取第一个 —— 与扫描顺序无关。
+ *    多命中的情况保留在 `conflicts` 里，随方案一起返回，界面上可见。
+ */
+/** 这个"名字"像不像一个方案（而不是一段正文）？
+ *  0x0C（描述单元）与 ShowStream 槽在别的对象里也放普通文本，实测混进过
+ *  `translation, macmillan 1929 nidditch edition, oxford`、
+ *  `问题·主体当时相信什么、依据什…`、`笛卡尔《第一哲学沉思集》第一沉思`
+ *  这类。它们被当成方案名会污染归属表，甚至和真方案撞名。
+ *  方案名/路径：无空白、长度可控、主体只含字母数字下划线连字符中文与点。 */
+function looksLikeSolutionName(raw) {
+  const t = String(raw || '').trim();
+  if (!t || /\s/.test(t) || t.length > 96) return false;
+  const stem = t.replace(/\\/g, '/').split('/').pop().replace(/\.(lan|pi|con)$/i, '');
+  return /^[\w\u4e00-\u9fa5.\-]+$/.test(stem);
 }
 
-/** 方案档案对象 → 归属知识库映射（权威：库字典（ISID）中实际加载的档案）。
- *  档案对象识别：含 SolutionInformationManager 质性槽（各库偏移+39，低字=0x27）；
- *  其 ShowStream（低字=4）质料为方案名 → 同名 stem 的方案归属该库。
- *  键为 stem 小写：同名 .lan/.pi 共享一条归属，两文件不会分裂到不同库。 */
-function archiveOwnerMap() {
-  return asyncTtlCache('solArchives', async () => {
-    const map = new Map(); // stem小写 -> {baseId, baseName, si, via}
+async function solutionOwnerHits() {
+  return asyncTtlCache('solOwnerHits', async () => {
+    const hits = new Map(); // stem小写 -> [{baseId, baseName, dirRel, si, via}]
+    const push = (b, si, rawName, via) => {
+      if (!looksLikeSolutionName(rawName)) return;
+      const stem = path.basename(String(rawName).replace(/\\/g, '/'))
+        .replace(/\.(lan|pi|con)$/i, '').toLowerCase();
+      if (!stem) return;
+      if (!hits.has(stem)) hits.set(stem, []);
+      const list = hits.get(stem);
+      // 同一库、同一来源只记一次（同一对象里可能重复出现同一路径）
+      if (list.some((h) => h.baseId === b.id && h.via === via && h.si === si)) return;
+      list.push({ baseId: b.id, baseName: b.name, dirRel: b.dirRel || '', si, via });
+    };
     for (const b of buildKnowledgeBases().filter((x) => x.kind === 'units')) {
       for (const o of await unitObjects(b.dirRel)) {
-        let isArchive = false, name = null;
+        let isArchive = false;
+        let archName = null;
         for (const p of o.pairs) {
           const qsi = decodeSIBytes(p.q);
           if (qsi === null) continue;
           const low = qsi & 0xffff;
-          if (low === 0x27) isArchive = true;                     // SolutionInformationManager
-          else if (low === 4) name = decodeText(p.m).replace(/\0+$/, '').trim() || name; // ShowStream
+          if (low === 0x27) isArchive = true;                       // SolutionInformationManager
+          else if (low === 4) {                                     // ShowStream
+            const t = decodeText(p.m).replace(/\0+$/, '').trim();
+            if (t) archName = t;
+          } else if (low === 0x0c) {                                // 解决方案替换后参数信息
+            const t = decodeText(p.m).replace(/\0+$/, '').trim();
+            // 形状校验统一在 push 里做（looksLikeSolutionName）
+            if (/\.(lan|pi|con)$/i.test(t)) push(b, o.si, t, 'descriptor');
+          }
         }
-        if (!isArchive || !name) continue;
-        const key = name.toLowerCase();
-        if (!map.has(key)) {
-          map.set(key, { baseId: b.id, baseName: b.name, si: o.si, via: 'archive' });
-        }
+        if (isArchive && archName) push(b, o.si, archName, 'archive');
       }
     }
-    return map;
+    return hits;
   });
+}
+
+/** 命中列表 → 唯一归属（确定性：archive 优先 → 库角色优先级 → 目录名字典序）
+ *
+ *  库角色优先级解决的是"同一个方案被归档进多个库"这类历史重复：
+ *  · 页面/应用方案（UiAppRun、UiPage*）同时归档在 `UiFrame_KRS`（页面库）
+ *    与 `ImGuiCore_KRS`（控件库）—— 归属应是页面库；
+ *  · ImGui 控件示例（CounterWindow/FormInput/ListPanel）同时归档在
+ *    `ImGuiCore_KRS` 与 `Monitor_KRS`（监控示例）—— 归属应是控件库；
+ *  · Calc 家族同时归档在 `Calc_KRS` 与 `Calc_Service_KRS`（服务路由）；
+ *  · AssistRegister 同时归档在 `Assist_KRS` 与 `Workshop_KRS`。
+ *  数字越小越"专用"。未列出的库排在已列出之后，仍按目录名字典序，保证
+ *  同一份数据每次得到同一结果。 */
+const OWNER_LIB_RANK = {
+  UiFrame_KRS: 10, UiRender_KRS: 11, ImGuiWidget_KRS: 12,
+  Calc_KRS: 10, SubAgent_KRS: 10, Assist_KRS: 10, Filter_KRS: 10,
+  ImGuiCore_KRS: 20, Bootstrap_KRS: 20, KRS_Base: 25,
+  Workshop_KRS: 40, Calc_Service_KRS: 40,
+  // 监控/示例库排在最后：ImGui 控件示例（CounterWindow/FormInput/ListPanel）
+  // 同时归档在 ImGuiCore_KRS 与 Monitor_KRS，归属必须是控件库而不是监控示例。
+  Monitor_KRS: 45,
+};
+function ownerLibRank(dirRel) {
+  const name = String(dirRel || '').split('/').pop();
+  const r = OWNER_LIB_RANK[name];
+  return r == null ? 30 : r;
+}
+
+function pickOwner(list) {
+  return [...list].sort((a, b) => {
+    const pa = a.via === 'archive' ? 0 : 1;
+    const pb = b.via === 'archive' ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    const ra = ownerLibRank(a.dirRel), rb = ownerLibRank(b.dirRel);
+    if (ra !== rb) return ra - rb;
+    const da = String(a.dirRel || '');
+    const db = String(b.dirRel || '');
+    if (da !== db) return da < db ? -1 : 1;
+    return (a.baseId || '') < (b.baseId || '') ? -1 : 1;
+  })[0];
+}
+
+/** stem → 归属（含冲突明细）。冲突 = 同一 stem 在多个库有声明/归档。 */
+async function solutionOwnerTable() {
+  return asyncTtlCache('solOwners', async () => {
+    const hits = await solutionOwnerHits();
+    const map = new Map();       // stem -> {baseId, baseName, dirRel, si, via, conflicts}
+    const conflicts = new Map(); // stem -> [{baseName, via, si}]
+    for (const [stem, list] of hits) {
+      const best = pickOwner(list);
+      // 冲突 = **跨库**的多重登记。同一个库里出现多个描述单元（历史重复归档）
+      // 不是冲突，不能算进来——否则 SolutionBootstrap 会被标成"冲突"却只有
+      // 一个库名。
+      const others = list.filter((h) => h.baseId !== best.baseId);
+      if (others.length) {
+        const seen = new Set();
+        const uniq = [];
+        for (const h of others) {
+          if (seen.has(h.baseId)) continue;
+          seen.add(h.baseId);
+          // 同库里若能同时给出 archive/descriptor，优先展示 archive
+          const same = others.filter((x) => x.baseId === h.baseId);
+          const pick = same.find((x) => x.via === 'archive') || h;
+          uniq.push({ baseId: pick.baseId, baseName: pick.baseName, via: pick.via, si: pick.si });
+        }
+        conflicts.set(stem, uniq);
+      }
+      map.set(stem, Object.assign({}, best, {
+        conflictCount: 1 + (conflicts.has(stem) ? conflicts.get(stem).length : 0),
+      }));
+    }
+    return { map, conflicts };
+  });
+}
+
+/** 兼容旧接口：描述单元视角的归属表（已并入 solutionOwnerTable） */
+async function solutionOwnerMap() {
+  const { map } = await solutionOwnerTable();
+  return map;
+}
+
+/** 兼容旧接口：档案对象视角的归属表（已并入 solutionOwnerTable） */
+async function archiveOwnerMap() {
+  const { map } = await solutionOwnerTable();
+  return map;
 }
 
 /* ---- 内核检视数据（语境 / 问答流图 / 轮询机） ---- */
@@ -1062,6 +1177,38 @@ const adapter = {
     return hit;
   },
 
+  /** 归属审阅：逐个方案给出「在哪些库被声明/归档」与「最终裁决 + 冲突」。
+   *  用于发现三类问题：① 脚本存在但没有任何库登记（无归属）；
+   *  ② 同一方案在多个库都有档案（冲突）；③ 归属表里指向已不存在的脚本。 */
+  async auditSolutionOwners() {
+    const { map, conflicts } = await solutionOwnerTable();
+    const hits = await solutionOwnerHits();
+    const dir = path.join(KRS_DIR, 'Data', 'KRS_Solution');
+    const diskStems = new Set(
+      scanKrs(dir).filter((f) => /\.(lan|pi)$/i.test(f.name))
+        .map((f) => f.name.replace(/\.(lan|pi)$/i, '').toLowerCase())
+    );
+    const rows = [...hits.keys()].sort().map((stem) => ({
+      stem,
+      onDisk: diskStems.has(stem),
+      owner: map.get(stem) || null,
+      hits: hits.get(stem) || [],
+      conflicts: conflicts.get(stem) || [],
+    }));
+    const missing = [...diskStems].filter((s) => !map.has(s)).sort();
+    const orphanOwners = [...map.keys()].filter((s) => !diskStems.has(s)).sort();
+    const conflictRows = rows.filter((r) => r.conflicts.length > 0);
+    return {
+      total: diskStems.size,
+      owned: diskStems.size - missing.length,
+      missing,
+      conflictCount: conflictRows.length,
+      conflicts: conflictRows,
+      orphanOwners,
+      rows,
+    };
+  },
+
   async listSolutions() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/solutions');
     // 首屏的等待上限：全新解包首次要读 6000 个文件（冷文件系统 + 杀毒实时扫描，
@@ -1081,12 +1228,15 @@ const adapter = {
       // 归属图要读遍各库全部 .txt（UiFrame_KRS 一个库 2363 个对象文件），
       // 冷启动首次 40s+。**没建好就不发起**：`Promise.race` 兜不住——定时器
       // 在完成回调洪水里同样被延迟（实测 8s 上限被拖到 90s）。首屏先出
-      // 「无归属」清单，图由 ownerMapsWarm() 在启动 8s 后于后台建。
-      // base=null 时前端显示"未登记归属"，功能不缺失。
-      let archives = new Map();
-      let owners = new Map();
-      if (_asyncCache.has('solArchives') && _asyncCache.has('solOwners')) {
-        [archives, owners] = await Promise.all([archiveOwnerMap(), solutionOwnerMap()]);
+      // 「归属待定」清单，表由 ownerMapsWarm() 在后台建，建好后立即让本缓存
+      // 失效（见 ownerMapsWarm），下一次请求就带归属——不会空十分钟。
+      //
+      // 归属裁决只走一张表（solutionOwnerTable）：一次遍历、archive 优先、
+      // 同级按库目录字典序 —— 与扫描顺序无关，重复请求结果恒等。
+      let ownerMap = null;
+      let ownerConflicts = null;
+      if (_asyncCache.has('solOwners')) {
+        ({ map: ownerMap, conflicts: ownerConflicts } = await solutionOwnerTable());
       } else {
         ownerDegraded = true;
         ownerMapsWarm();
@@ -1142,7 +1292,7 @@ const adapter = {
       const picked = [];
       for (const c of candidates) {
         const stemKey = c.f.name.replace(/\.(lan|pi)$/i, '').toLowerCase();
-        const base = archives.get(stemKey) || owners.get(stemKey) || null;
+        const base = ownerMap ? (ownerMap.get(stemKey) || null) : null;
         // 非标准目录：只收已归档/已登记的方案（野生脚本不算方案）
         if (!c.inStd && !base) continue;
         const dedupKey = c.f.name.toLowerCase();
@@ -1152,7 +1302,7 @@ const adapter = {
         const reg = _solAbs.get(stemKey) || {};
         if (/\.lan$/i.test(c.f.name)) reg.lan = c.abs; else reg.pi = c.abs;
         _solAbs.set(stemKey, reg);
-        picked.push(Object.assign({ base }, c));
+        picked.push(Object.assign({ base, stemKey }, c));
       }
       // 源码读盘并发（原来逐个 await，冷启动 306 份 × 20ms 串成 6s）
       let pickIdx = 0;
@@ -1160,7 +1310,7 @@ const adapter = {
       warmSourcesAtomically(picked);
       const readWorker = async () => {
         while (pickIdx < picked.length) {
-          const { f, abs, dirTag, base } = picked[pickIdx++];
+          const { f, abs, dirTag, base, stemKey } = picked[pickIdx++];
           const st = await statOne(abs);
           const item = {
             file: f.name,
@@ -1174,6 +1324,12 @@ const adapter = {
           // 绝不在这里现场 readFile —— 冷启动 300 份 open 是一次 IO 洪水。
           item.source = _srcCache.get(abs) ?? null;
           item.base = base;
+          // 归属状态显式区分「还没算出来」与「确实没有登记」：
+          // 前者前端显示"归属加载中…"，后者才显示"未登记归属"。
+          item.ownerState = ownerMap ? 'ok' : 'pending';
+          if (base && ownerConflicts && ownerConflicts.has(stemKey)) {
+            item.ownerConflicts = ownerConflicts.get(stemKey);
+          }
           out.push(item);
         }
       };

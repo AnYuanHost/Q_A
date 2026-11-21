@@ -969,22 +969,31 @@ async function renderSolutions() {
       else if (ext === 'pi') g.pi = s;
       if (s.modified) g.modified = s.modified;
     }
-    // ② 按归属知识库分组（库字典档案对象优先，描述单元登记兜底）
+    // ② 按归属知识库分组（后端一次性裁决：档案对象优先，同级按库目录字典序）
     const libs = new Map();
     for (const g of stems.values()) {
+      const src = (g.pi && g.pi.base ? g.pi : g.lan) || null;
       const base = (g.pi && g.pi.base) || (g.lan && g.lan.base) || null;
-      const id = base ? base.baseId : '_none';
+      // ownerState：'pending' = 后端归属表还在建（不是"没有归属"）。
+      // 两者在界面上必须分开显示，否则冷启动那几十秒会被误读成"未登记"。
+      const ownerState = (src && src.ownerState) || 'ok';
+      const id = base ? base.baseId : (ownerState === 'pending' ? '_pending' : '_none');
       if (!libs.has(id)) {
         libs.set(id, {
-          id, name: base ? base.baseName : '未登记归属',
-          open: SOL.open.has(id) ? SOL.open.get(id) : true, stems: [],
+          id,
+          name: base ? base.baseName
+            : ownerState === 'pending' ? '归属加载中…' : '未登记归属',
+          open: SOL.open.has(id) ? SOL.open.get(id) : true,
+          stems: [],
         });
       }
       libs.get(id).stems.push(g);
     }
-    // 已登记归属的库按知识库口径在前，未登记兜底在最后
+    // 已登记归属的库按知识库口径在前，未登记/加载中兜底在最后
     SOL.libs = [...libs.values()]
-      .sort((a, b) => (a.id === '_none') - (b.id === '_none') || a.name.localeCompare(b.name, 'zh'));
+      .sort((a, b) => ((a.id === '_none' || a.id === '_pending') ? 1 : 0)
+        - ((b.id === '_none' || b.id === '_pending') ? 1 : 0)
+        || a.name.localeCompare(b.name, 'zh'));
     if (!SOL.libs.length) {
       list.innerHTML = '<p class="flow-note" style="padding:14px">未发现解决方案脚本</p>';
       return;
@@ -1012,8 +1021,13 @@ function paintSolList() {
     const items = lib.open ? lib.stems.map((g, si) => {
       const tags = [g.lan ? '.lan' : null, g.pi ? '.pi' : null].filter(Boolean).join('+') || '文件';
       const on = SOL.current && SOL.current.libId === lib.id && SOL.current.stem === g.stem;
+      // 多库冲突：同一方案在别的库也有声明/归档 → 角标标出，避免"看着像归属错"。
+      const conf = (g.pi && g.pi.ownerConflicts) || (g.lan && g.lan.ownerConflicts) || null;
+      const warn = conf && conf.length
+        ? `<i style="color:var(--warn,#e8890c);font-style:normal;margin-left:4px" title="另有 ${conf.map((c) => `${c.baseName}（${c.via === 'archive' ? '档案' : '描述'}）`).join('、')} 也登记了该方案">⚠${conf.length}</i>`
+        : '';
       return `<div class="sol-item${on ? ' is-active' : ''}" data-li="${li}" data-si="${si}">` +
-        `<b>${esc(g.stem)}</b><span>${tags}</span></div>`;
+        `<b>${esc(g.stem)}</b>${warn}<span>${tags}</span></div>`;
     }).join('') : '';
     return `<div class="sol-lib">` +
       `<div class="sol-lib-head" data-li="${li}">` +
