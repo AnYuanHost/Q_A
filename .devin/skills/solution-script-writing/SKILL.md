@@ -1050,6 +1050,30 @@ grep -a "start:" 前端网页/app/data/sandbox/dbg/qa_out.log | tail -3
 **纪律**：每次实测前先比 md5 + 确认唯一实例（`[INST] another daemon already owns`
 是单实例互斥的提示），再谈"改了没用"。
 
+### 期六十五：`Bootstrap_Lib.lib` 有两份，一份陈旧
+
+```
+Bootstrap_Lib/x64/Release/Bootstrap_Lib.lib    ← 构建产物（新）
+x64/Release/Bootstrap_Lib.lib                  ← 仓库根的副本（陈旧，Nov 16）
+```
+`Service_Base` 通过 ProjectReference 拿前者，但**打包/其它工程可能按 `x64/Release`
+里的副本链接**。凡改 `SolutionBootstrap.cpp`（筛选/候选字典/log 全在这里）之后，
+务必：
+
+```bash
+cp Bootstrap_Lib/x64/Release/Bootstrap_Lib.lib x64/Release/Bootstrap_Lib.lib
+md5sum Bootstrap_Lib/x64/Release/Bootstrap_Lib.lib x64/Release/Bootstrap_Lib.lib
+```
+否则会出现"单测（Bootstrap_Base.exe 静态链新库）全 PASS、服务端行为却是旧的"
+的诡异组合。
+
+### 期六十五·补：诊断打不出来的第二种可能——插到了别处
+
+`[CKW]` 这类诊断加进去却不打印，除了"跑的是旧进程"（期六十四），还有第二种：
+`python` 按字符串替换时命中了**同名代码的另一处**（同一文件里 `unsigned int Hit =
+GetUIntElement(Out);` 不止一处）。加完必须 `grep -an` 确认落在目标函数里，
+并顺手打印一个**只在目标分支才会出现的**标识（如 `[CKW] f=%s`，带函数名）。
+
 ### 验证配方
 
 `.lan` 里的 `Domain[2]`（DupKey）置非零可以**绕过去重**，单独验门控：
