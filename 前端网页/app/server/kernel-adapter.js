@@ -1800,6 +1800,21 @@ const adapter = {
       items: e.items,
     }));
 
+    // 去重防线：**已被占位边同向覆盖的启发声明不再输出**。
+    // 历史遗留的 .pi 里可能还留着 `InspireNext*KeyS`，它指向的目标已经由
+    // 占位节点（图2 label==目标方案名）表达；两条都画就会变成"蓝色占位 +
+    // 绿色启发"两根线（用户反馈的 UiLoopSelf→UiLoopSelf2 正是这种）。
+    // 这里按 (from,to) 把与占位边重复的 inspire 全部丢掉，只保留"占位替代
+    // 不了"的部分（自举家族、FilterSelectPost 这类唯一表达）。
+    {
+      const phPairs = new Set(edges.filter((e) => e.rel === 'placeholder')
+        .map((e) => e.from + '>' + e.to));
+      for (let i = edges.length - 1; i >= 0; i--) {
+        const e = edges[i];
+        if (e.rel === 'inspire' && phPairs.has(e.from + '>' + e.to)) edges.splice(i, 1);
+      }
+    }
+
     // ④ 指向一致性校验
     //
     // 边成立与否只做三件事：
