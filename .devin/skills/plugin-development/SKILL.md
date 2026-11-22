@@ -4768,3 +4768,80 @@ node -e '...g.edges.filter(e=>e.from==="UiLoopSelf")...'
 "先源码 → 编译 16/16 → 归档 `UiFrame_KRS`(ctx61/entry66195/offset 0x3C0000) →
 重打包 → 双环境核对关系分布"四步走完才算完成。归档配方与槽位/超时坑见上文
 「归档补齐（数据侧）」。
+
+## 知识库依赖图：两类判定分色 + 多条件间隔双色（2026-11-22 第八轮）
+
+### 症状
+
+依赖视图（知识库侧栏「视图」按钮）只有一种灰线——它画的是登记项 `DependOrder`
+（`kbase.list` 的 `depends`），看不出"为什么"依赖；而依赖判定早在期四十六就按
+**两类条件**落位（每库 `ConnInfo` 的 `66170` 意向性 / `66171` 脚本语言 布尔槽），
+视图完全没体现。
+
+### 两类条件与数据源（关键：两类不能同源取数）
+
+| 条件 | 语义 | 数据源 | 时效 |
+|---|---|---|---|
+| `intent` 意向性依赖 | 本库意向性对象引用的 SI **精确归属**其他库 | `kbSnapshot()` 已缓存的每库对象 `refs`（= `kbase.objects` 的 refs） | 实时（60s TTL） |
+| `script` 脚本语言依赖 | 本库已归档方案的 `.lan` 映射名命中其他库已归档方案名 | `tools/_kb_depend_result.json` 判定快照（audit 产物）+ 本地档案扫描补充 | 快照时间 |
+| `registered` 仅登记 | 登记项声明了依赖，两类判定都没命中 | `kbase.list` 的 `depends` | 实时 |
+
+**为什么 script 不能现算**（本轮最重要的实测）：`ws.sol.list {context: 内核文档管理知识库}`
+**单次 >15s 并把 daemon 卡死**（之后 `service.ping` 超时、audit 跑 15 分钟无输出）。
+`kbase.objects` 反而很快——61 库遍历实测约 15s，而且为了详情视图本来就已拉过。
+本地档案扫描（`archiveOwnerMap`）只认得出 14 个库的档案对象（merged 存储的档案不全），
+覆盖太窄，只能当补充。
+
+### 渲染口径（颜色只有一个出口）
+
+```js
+const KB_DEP_COLOR = { intent:'#5aa9ff', script:'#ffb454', registered:'#8a97a8' };
+```
+
+- 单条件边 → 各自颜色；**多条件边（`kinds` 长度 ≥2）→ 同一条 path 画两遍、
+  `stroke-dasharray="8 8"` + 第二遍 `stroke-dashoffset="8"`（错开半周期）**，
+  得到严格交替的双色，而不是中间混色；
+- 库本身两类都满足 → 双色**间隔描边**（与边的语言一致）；仅判定一类 → 单色描边；
+- 仅登记边 → 灰虚线（`3 4`），并保留语义"未判定/仅登记"；
+- 悬停高亮时按每条 path 自己存的 `data-c` 恢复原色（双色边有两条，不能统一按灰恢复）；
+- 图例与连线**同源取色**，多条件示例用 `repeating-linear-gradient` 画真实间隔条。
+
+### 打包侧坑（必须遵守）
+
+打包脚本只复制 `KRS/`、`webapp/`、`scripts/`，**不复制 `tools/`**——判定快照放在
+`tools/_kb_depend_result.json` 时，包内 script 类恒为 0（W5.73 实测：开发树 4 库、
+包内 0 库）。修法：快照随前端放 `app/server/data/kb_depend.json`（入 git、随 webapp 打包），
+adapter 按「随包那份 → 工具产物」顺序读；`tools/kb_depend_audit.py` 输出时同步写两份。
+
+### 其它踩到的
+
+- `kbase.list` 行**没有 `dir` 字段**：目录名只有 `kbase.dirs` 与 `kbSnapshot()` 补过；
+  按目录名匹配归属（档案例）时必须用快照里的 `row.dir`，否则全部匹配失败。
+- `kbase.objects` 的 `refs` 是内核语义引用；本地按字节扫 SI（`inferUnitRefsFromBuf`）
+  会误报，不能拿来替代。
+- 边级"多条件"在真实数据里可能为 0（两类依赖恰好指向不同库）：本轮 61 库中
+  `both` 库 2 个、`both` 边 0 条。**别把"没看到间隔双色"当成没实现**——库级双色描边
+  同样需要能看出来。
+
+### 验证配方
+
+```bash
+# 纯函数断言（不依赖浏览器，避免旧 JS 缓存误判）
+node 前端网页/app/tools/tests/kb-dep-graph.test.js --live 3790
+# 期望：合成用例全 PASS；真实接口 edges==path 数、相位错开数 == both边+both库
+
+curl -s --noproxy '*' localhost:3790/api/v1/kbases/depend | python -X utf8 -m json.tool | head -40
+# 基线（2026-11-22 开发树）：judged 61 / intent 36 / script 4 / both 2 /
+#   registeredEdges 116 / edges 126 / basis.mode=live
+# 双环境：W5.74 包内同一组数字；md5 比对 kernel-adapter.js / app.js / kb_depend.json
+
+# 打包前必看：包内是否带上判定快照
+md5sum tools/_kb_depend_result.json dist/Q_A_Service_W5.74/webapp/app/server/data/kb_depend.json
+```
+
+### 大文件编辑的教训（本轮踩过）
+
+用 Python 按"首锚点 + 尾锚点"替换函数时，尾锚点若匹配到**另一段落**的注释，
+会把中间上千行（对象字面量里的方法）整段删掉——`node --check` 报的是后面某个方法的
+`Unexpected identifier`，很容易误判成新代码语法错。规则：**文件级函数与对象方法
+分两次替换，锚点必须同段**；每次替换后立刻 `node --check` + `grep` 关键方法是否还在。

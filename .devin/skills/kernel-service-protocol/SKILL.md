@@ -460,6 +460,29 @@ node -e 'const g=require(process.env.TEMP+"/g.json");
 **注意**：`kernel-adapter.js` 被 Node 进程 `require` 缓存，改完必须重启 web 服务器；
 dist 侧还要 `tools/package-service.ps1` 重打包，否则包内是旧接口。
 
+## 知识库依赖图接口（`GET /api/v1/kbases/depend`，2026-11-22）
+
+判定口径见 `plugin-development`「知识库依赖图：两类判定分色」。这里只记**协议与成本**：
+
+```
+GET /api/v1/kbases/depend
+→ { available, basis:{mode:'live'|'snapshot', intent, script, at, snapshotAt, file, error},
+    kinds:[{key,label,desc}], items:[...], edges:[...], stats:{...} }
+```
+
+- `items[]`：`{id, name, context, mounted, system, depends, intent:[{to,toName,count}],
+  script:[{to,toName,count}], hasIntent, hasScript, judged}`；
+- `edges[]`：`{from, to, kinds:['intent'|'script'…], intentCount, scriptCount,
+  registered, registeredOnly}` —— **kinds 为空 = 仅登记依赖**，前端据此画灰虚线；
+- 该接口**不做实时 audit**：`ws.sol.list` 对个别库（实测「内核文档管理知识库」）
+  单次 >15s 并会把 daemon 卡死（随后 `service.ping` 超时）。`intent` 走
+  `kbSnapshot()` 的 `refs`（60s TTL），`script` 读
+  `app/server/data/kb_depend.json`（随前端打包）→ 回退 `tools/_kb_depend_result.json`。
+
+**成本**：首次请求若 `KB_SNAP` 未就绪，`listKnowledgeBases()` 已触发后台预热，
+接口先返回 `mode:snapshot`；预热完成后自动 `mode:live`（61 库）。不要在这个
+接口里同步等待 `kbase.objects`。
+
 ## 7.5 脚本库获取与打包 op（ws.sol.list / ws.sol.pack）
 
 | op | 契约 | 说明 |
