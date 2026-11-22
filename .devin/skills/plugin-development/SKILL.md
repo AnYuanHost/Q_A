@@ -4895,3 +4895,51 @@ hover 提示加「⇄ 相互依赖」。合并后一条边的 `data-f/data-t` �
 path 数 == 边数 - 相互依赖对数 + 多条件附加条
 data-mutual="1" 的 path 同时含 marker-end 与 marker-start
 ```
+
+### 高亮：只叠加视觉强调，绝不改动依赖语义（2026-11-22 第十轮）
+
+**症状**：悬停某个知识库时，该库的连线虽然"高亮"了，但画面上出现了与静态图不一致的关系——
+单向依赖看着像双向、多条件交错双色变单色、相互依赖那一对只剩一端箭头、未命中的线被统一成
+同一宽度后原本的"粗细差异"信息丢失。
+
+**定位手法**（三个自问，逐条对着代码读）：
+1. 高亮函数有没有写 `stroke` / `fill` / `d` / `marker-*` / `dasharray`？写了就是在改语义。
+2. 它对**没命中的线**做了什么？如果统一改写宽度/颜色，等于把"非焦点区"重新编码。
+3. 恢复时依据什么？`data-c`（每条线自己存的原始色）能还原颜色，但还原不了
+   "这条线本来有几个箭头、由谁画的"——凡是高亮时没改过的属性，恢复就不需要管，
+   这是判断"是否越界"的最快办法。
+
+**根因**：高亮被实现成"重染 + 归一化"——`stroke` 按命中与否重写、`stroke-width` 整体改 1.2。
+依赖图的语义信息**编码在属性里**（`marker-start`/`marker-end` 表达方向与相互依赖、
+两条 dash 交错表达多条件、`data-mutual` 标记配对关系），任何一次属性重写都可能让
+"强调态"和"静态态"表达出不同的图。
+
+**修复**：
+- 把高亮抽成顶层纯函数 `kbDepHighlight(svg, nid, on)`（`前端网页/app/web/js/app.js`，
+  `bindKbDepView` 的 `setHl` 只做转发），便于单测与生产同源。
+- 允许改的只有三类：**尺寸类**（`stroke-width` 按 `data-sw` 乘系数、节点 `opacity`）、
+  **滤色类**（`filter: drop-shadow` 光晕）、**未命中降级**（`opacity`）。
+  `stroke` / `d` / `marker-*` / `dasharray` / `data-*` 一律禁止触碰。
+- 恢复严格对称：宽度回到 `data-sw`（`Number(p.dataset.sw) || 1.4`），`opacity` 回 `1`，
+  `filter` 清空；节点 `opacity` 回到 `mounted==='1' ? 1 : 0.45`（与渲染时同一口径，
+  不要一律回 `1`，否则未挂载节点会被"点亮"）。
+- 邻居集合只取**直连**（`data-f`/`data-t` 命中即双方入集），不做 BFS 扩散。
+
+**验证**（断言比肉眼可靠，`node 前端网页/app/tools/tests/kb-dep-graph.test.js --live <port>`）：
+- 高亮前后 `marker-start`/`marker-end` 计数不变、每条 path 的 `d` 逐字不变；
+- 相互依赖那条（`data-mutual`）两端箭头仍在；
+- 多条件边仍是两条交错 path，颜色没被合并；
+- 单向边高亮后仍无 `marker-start`；
+- 恢复后所有 `stroke-width` 等于各自 `data-sw`；
+- 生产路径确实调用 `kbDepHighlight`（`grep` 转发点，避免"改了但没接上"）。
+- 双环境各跑一次（开发树 + `dist/Q_A_Service_<Ver>/webapp`），断言数应逐项相同。
+
+**测试坑（本轮踩过）**：假 SVG 里 `<defs>` 内箭头 marker 也是 `<path>`，若选择器写成
+`svg.querySelectorAll('path')` 会把箭头定义当成依赖线，导致"相互依赖多出 3 条线"的假失败。
+选择器必须限定 `path.kb-de`。
+
+**顺带修的工具坑**：回归脚本连本地服务时要处理 Node 17+ 的 IPv4/IPv6 解析回退
+（服务只监听 IPv4 时 `localhost` 可能先解析到 `::1`），否则报 `ECONNREFUSED`。
+
+**边界**：高亮是纯视觉层，不参与任何判定。若出现"高亮时关系看着不对"，先按上面三条
+自问查渲染，再查数据——**不要**为了修视觉去改 `data-*` 或重排 path。

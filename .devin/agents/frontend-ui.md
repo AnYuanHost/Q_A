@@ -82,6 +82,7 @@ node app/tools/serve-static.js 3790
 - **收尾沉淀**：任务结束后把经验写进 `D:\AGI\Q_A\AI0001\Q_A\.devin\skills\plugin-development\SKILL.md`（前端/UI/插件类问题的归属 Skill），按「症状 → 定位手法 → 根因 → 修复 → 验证」结构；同类问题更新既有条目，不要重复新增。
 - **问答流图的形状问题先查数据、再动渲染**：「全部解决方案视图」的每一种线都对应 `/api/v1/solutions/graphs` 的 `edges[].rel`（`placeholder` / `branch` / `inspire` / `self`）。出现"两根线 / 颜色不对 / 抛出无人接 / 环消失"时，先拉数据按 `from` 打印出边定位来源，**不要**先在 `solution-overview.js` 加特判；配色口径：自指恒占位蓝（不跟随 `rel`）、条件占位加「⧖」、图例只列真会渲染的类型。口径与审阅命令见 `plugin-development`「从全部解决方案视图倒推方案改进」。
 - **改完看旧包**：用户报"改了没效果"时，先比对源码与 `dist/Q_A_Service_*/web/js/*.js` 的 md5，再让人 `Ctrl+F5`——本项目曾连续两次是旧包/缓存导致的误判。
+- **高亮只叠加视觉层，不改语义**：依赖图高亮统一由 `kbDepHighlight`（`kb-dep-view.js` 顶层纯函数）实现，禁止回到「命中线整体重染 + 非命中线统一线宽」的写法——那会改掉相互依赖的双箭头、两类条件的间隔双色、原路由与 marker。允许改的只有：未命中边的透明度/线宽降级、命中边的宽度与描边光晕、以及一条与本边几何完全一致的强调副本；`stroke`/`data-c`/`marker-*`/`d` 一律不动。回归：`node 前端网页/app/tools/tests/kb-dep-graph.test.js --live <port>`（含「单向不反向」「marker 保留」断言）。
 
 ## 五、报告格式（回给父代理）
 
