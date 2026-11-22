@@ -511,21 +511,31 @@ async function kbEnrichPairs(pairs) {
   await Promise.all(jobs);
 }
 
-/** 依赖关系配色：两类判定各一色；两者兼有 → 间隔双色；仅登记 → 灰虚线。
- *  颜色只在这里定义一次：连线、图例、悬停高亮三处都从它取，避免三处漂移。 */
+/** 依赖关系配色：两类判定各一色；两者兼有 → 间隔双色。
+ *  颜色只在这里定义一次：连线、图例、悬停高亮三处都从它取，避免三处漂移。
+ *  `registered`（仅登记依赖）**已从语义里移除**：登记表只是行政声明，两类判定
+ *  都没命中就不构成依赖，服务端也不再下发这类边（见 kernel-adapter.kbDependGraph）。 */
 const KB_DEP_COLOR = {
   intent: '#5aa9ff',      // 意向性依赖（对象引用）
   script: '#ffb454',      // 脚本语言依赖（方案映射）
-  registered: '#8a97a8',  // 仅登记依赖（两类判定均未命中）
 };
-const KB_DEP_LABEL = { intent: '意向性依赖', script: '脚本语言依赖', registered: '仅登记依赖' };
+const KB_DEP_LABEL = { intent: '意向性依赖', script: '脚本语言依赖' };
+
+/** 知识库节点的绿色系配色：**统一色**，不随依赖类型/判定结果/高亮变化。
+ *  依赖信息只由连线表达（单条件一色、多条件间隔双色），节点不再承担分类职责——
+ *  以前按 hasIntent/hasScript 给框描蓝/琥珀，同一张图上"框的颜色"和"线的关系"
+ *  两套语言混着用，看图的人会把框色误读成依赖类型。 */
+const KB_NODE_FILL = '#25463a';        // 普通库：深绿
+const KB_NODE_FILL_SYS = '#1d3a2f';    // 系统库：同色系更深一档（只区别类别，不看依赖）
+const KB_NODE_STROKE = '#4aa578';      // 绿色系描边（所有库一致）
 
 /** 依赖视图：SVG 分层图（拓扑深度；贝塞尔曲线边；箭头指向被依赖库；
  *  悬停高亮依赖与被依赖邻居；拖拽平移 / 滚轮缩放 / 双击复位）。
  *  边的颜色按判定条件取：单条件各自一色，**同时满足两类条件的边画成间隔
  *  双色**（同路径画两遍、dash 相位错开半个周期，严格交替）。
- *  入参为新接口 {items,edges,basis}；传 kbase.list 行数组时按旧口径（仅登记）
- *  降级渲染，保证旧服务端下视图不空。 */
+ *  「仅登记依赖」不再画：登记表只是行政声明，两类判定都没命中就不是依赖。
+ *  入参为新接口 {items,edges,basis}；传 kbase.list 行数组时只画节点（旧服务端
+ *  没有判定能力，画不出任何判定边，宁可不画也不画"仅登记"的灰线）。 */
 function kbDepGraphSVG(data) {
   const payload = Array.isArray(data) ? null : (data || {});
   const items = Array.isArray(data) ? data : (payload.items || []);
@@ -533,10 +543,8 @@ function kbDepGraphSVG(data) {
   const key = (x) => String(x.id);
   const byKey = new Map(items.map((b) => [key(b), b]));
 
-// 边：新接口给 {from,to,kinds}；旧数据只有 depends（登记依赖 → 灰虚线）
-  const rawEdges = Array.isArray(data)
-    ? items.flatMap((b) => (b.depends || []).map((d) => ({ from: key(b), to: String(d), kinds: [] })))
-    : (payload.edges || []);
+// 边：只有判定边（intent / script）。旧接口只有 depends（登记声明），不画。
+  const rawEdges = Array.isArray(data) ? [] : (payload.edges || []);
 
   // 双向依赖合并：A→B 与 B→A 同时存在时，两条曲线会横跨整幅图互相压线
   //（一条从左指右、一条从右指左，跨度都在两层以上，视觉上非常难看）。
@@ -555,12 +563,11 @@ function kbDepGraphSVG(data) {
     taken.add(i); taken.add(j);
     const kinds = ['intent', 'script'].filter((k) =>
       (e.kinds || []).includes(k) || (r.kinds || []).includes(k));
+    if (!kinds.length) return;
     edges.push({
       from: e.from, to: e.to, kinds, mutual: true,
       intentCount: (e.intentCount || 0) + (r.intentCount || 0),
       scriptCount: (e.scriptCount || 0) + (r.scriptCount || 0),
-      registered: !!(e.registered || r.registered),
-      registeredOnly: kinds.length === 0,
     });
   });
   const outAdj = new Map();
@@ -606,7 +613,7 @@ function kbDepGraphSVG(data) {
   let out = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}"` +
     ' style="display:block;cursor:grab;touch-action:none">' +
     '<defs>' + marker('kb-arw-i', KB_DEP_COLOR.intent) +
-    marker('kb-arw-s', KB_DEP_COLOR.script) + marker('kb-arw-r', KB_DEP_COLOR.registered) +
+    marker('kb-arw-s', KB_DEP_COLOR.script) +
     '</defs><g id="kb-dv-vp">';
 
   // 边：水平三次贝塞尔（出/入控制点同 X 偏移，弧度随纵向落差自然变化）
@@ -614,20 +621,35 @@ function kbDepGraphSVG(data) {
     const pf = pos.get(String(e.from)), pt = pos.get(String(e.to));
     if (!pf || !pt) return;
     const kinds = (e.kinds || []).filter((k) => KB_DEP_COLOR[k]);
-    const cond = kinds.length
-      ? kinds.map((k) => KB_DEP_LABEL[k] +
-        (k === 'intent' && e.intentCount ? ` ×${e.intentCount}` : '') +
-        (k === 'script' && e.scriptCount ? ` ×${e.scriptCount}` : '')).join(' · ')
-      : '仅登记依赖（两类判定均未命中）';
+    // 没有判定条件就不是依赖：登记声明不再是一条线（服务端也不下发这类边，
+    // 这里再挡一次，避免旧接口/手工构造的数据画出"仅登记"的灰线）。
+    if (!kinds.length) return;
+    const cond = kinds.map((k) => KB_DEP_LABEL[k] +
+      (k === 'intent' && e.intentCount ? ` ×${e.intentCount}` : '') +
+      (k === 'script' && e.scriptCount ? ` ×${e.scriptCount}` : '')).join(' · ');
     const title = (e.mutual ? '⇄ 相互依赖 · ' : '') + cond;
     const attrs = `class="kb-de" data-f="${e.from}" data-t="${e.to}"` +
       ` data-kinds="${kinds.join(',')}"${e.mutual ? ' data-mutual="1"' : ''}`;
     // data-sw = 该 path 的基础线宽。悬停高亮只在这个宽度上放大、复原时按它还原，
-    // 不得对全图写死一个宽度（否则第一次悬停之后"仅登记(1.1)/单条件(1.4)/相互依赖(1.6)"
+    // 不得对全图写死一个宽度（否则第一次悬停之后"单条件(1.4)/多条件(1.8)/相互依赖(1.6)"
     // 的粗细差别就被抹平，线宽这一层语义丢失）。
-    const mk = (k) => (k === 'intent' ? 'kb-arw-i' : k === 'script' ? 'kb-arw-s' : 'kb-arw-r');
+    const mk = (k) => (k === 'intent' ? 'kb-arw-i' : 'kb-arw-s');
     const arrowEnd = (k) => ` marker-end="url(#${mk(k)})"`;
     const arrowStart = (k) => ` marker-start="url(#${mk(k)})"`;
+
+    // 多条件（两类判定同时成立）：**同一条路径画多遍**，每遍只画自己的颜色，
+    // dash 相位依次错开一个周期 → 视觉上严格交替的多色，而不是混色/覆盖色。
+    // 每条 path 各带自己的 data-c 与 data-both（悬停按自己的原色复原）。
+    // 箭头落点分两种：
+    //   相互依赖 → 首条 marker-end + 次条 marker-start（一端一色，仍是双向箭头）；
+    //   单向依赖 → 只有首条 marker-end（**第二条绝不加 marker-start**，
+    //   否则会被读成"反向也依赖"，那是把语义画错了）。
+    const paintMulti = (d, w, mutual) => kinds.map((k, i) =>
+      `<path ${attrs} data-c="${KB_DEP_COLOR[k]}" data-sw="${w}" data-both="1" d="${d}"` +
+      ` fill="none" stroke="${KB_DEP_COLOR[k]}" stroke-width="${w}" stroke-dasharray="9 9"` +
+      (i ? ` stroke-dashoffset="${i * 9}"` : '') +
+      (i === 0 ? arrowEnd(k) : (mutual && i === 1 ? arrowStart(k) : '')) +
+      `><title>${esc(title)}</title></path>`).join('');
 
     // 相互依赖单独走一种几何：**只在这一对之间**画一条「左库右缘 → 右库左缘」
     // 的短连线，两端各一个箭头。其余依赖一律保持原有画法（左缘出、右缘进、
@@ -639,26 +661,12 @@ function kbDepGraphSVG(data) {
       const c = Math.min(34, Math.max(12, Math.abs(x2 - x1) * 0.45));
       const d = `M${x1} ${y1} C ${x1 + c} ${y1}, ${x2 - c} ${y2}, ${x2} ${y2}`;
       if (kinds.length >= 2) {
-        // 两类条件各成立一个方向：一端一色（与间隔双色同一套语言）
-        out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" data-sw="1.6" d="${d}"` +
-          ` fill="none" stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6"` +
-          ` stroke-dasharray="8 8"${arrowEnd(kinds[0])}>` +
-          `<title>${esc(title)}</title></path>` +
-          `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" data-sw="1.6" d="${d}"` +
-          ` fill="none" stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6"` +
-          ` stroke-dasharray="8 8" stroke-dashoffset="8"${arrowStart(kinds[1])}>` +
-          `<title>${esc(title)}</title></path>`;
-      } else if (kinds.length === 1) {
+        out += paintMulti(d, 1.8, true);
+      } else {
         const col = KB_DEP_COLOR[kinds[0]];
         out += `<path ${attrs} data-c="${col}" data-sw="1.6" d="${d}" fill="none"` +
           ` stroke="${col}" stroke-width="1.6"` +
           `${arrowStart(kinds[0])}${arrowEnd(kinds[0])}>` +
-          `<title>${esc(title)}</title></path>`;
-      } else {
-        const col = KB_DEP_COLOR.registered;
-        out += `<path ${attrs} data-c="${col}" data-sw="1.1" d="${d}" fill="none"` +
-          ` stroke="${col}" stroke-width="1.1" stroke-dasharray="3 4"` +
-          `${arrowStart('registered')}${arrowEnd('registered')}>` +
           `<title>${esc(title)}</title></path>`;
       }
       return;
@@ -669,25 +677,12 @@ function kbDepGraphSVG(data) {
     const c = Math.max(30, Math.abs(x2 - x1) * 0.45);
     const d = `M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}`;
     if (kinds.length >= 2) {
-      // 多条件：同一条路径画两遍、dash 相位错开半个周期 → 严格交替的两色
-      out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" data-sw="1.6" d="${d}"` +
-        ` fill="none" stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6"` +
-        ` stroke-dasharray="8 8"${arrowEnd(kinds[0])}>` +
-        `<title>${esc(title)}</title></path>` +
-        `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" data-sw="1.6" d="${d}"` +
-        ` fill="none" stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6"` +
-        ` stroke-dasharray="8 8" stroke-dashoffset="8">` +
-        `<title>${esc(title)}</title></path>`;
-    } else if (kinds.length === 1) {
+      out += paintMulti(d, 1.8, false);
+    } else {
       const col = KB_DEP_COLOR[kinds[0]];
       out += `<path ${attrs} data-c="${col}" data-sw="1.4" d="${d}" fill="none"` +
         ` stroke="${col}" stroke-width="1.4"${arrowEnd(kinds[0])}>` +
         `<title>${esc(title)}</title></path>`;
-    } else {
-      const col = KB_DEP_COLOR.registered;
-      out += `<path ${attrs} data-c="${col}" data-sw="1.1" d="${d}" fill="none"` +
-        ` stroke="${col}" stroke-width="1.1" stroke-dasharray="3 4"` +
-        `${arrowEnd('registered')}><title>${esc(title)}</title></path>`;
     }
   });
 
@@ -701,53 +696,48 @@ function kbDepGraphSVG(data) {
     const tip = nm + ' (entry ' + b.id + (b.mounted ? '' : '，未挂载') + ')' +
       (tags.length ? '\n' + tags.join(' + ')
         : (b.judged === false ? '\n未判定（判定快照未覆盖）' : ''));
-    // 库本身的条件也要能看出来：两类只有一类满足 → 单色描边；
-    // 两类都满足 → 双色间隔描边（与"边"的间隔双色同一套语言）。
-    const conds = [];
-    if (b.hasIntent) conds.push(KB_DEP_COLOR.intent);
-    if (b.hasScript) conds.push(KB_DEP_COLOR.script);
+    // 节点：**统一绿色系**，不描依赖色、不按依赖类型/判定结果改颜色。
+    // 依赖只由连线表达——这样"框的颜色"永远只说明"这是一个知识库"，
+    // 不会和"线的关系"混成两套语言（以前框上还叠过蓝/琥珀双色描边）。
     const box = `x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"`;
-    const ring = conds.length >= 2
-      ? `<rect ${box} fill="none" stroke="${conds[1]}" stroke-width="1.6"` +
-        ` stroke-dasharray="8 8" stroke-dashoffset="8" data-c="${conds[1]}" data-sw="1.6"/>` +
-        `<rect ${box} fill="none" stroke="${conds[0]}" stroke-width="1.6"` +
-        ` stroke-dasharray="8 8" data-c="${conds[0]}" data-sw="1.6"/>`
-      : conds.length === 1
-        ? `<rect ${box} fill="none" stroke="${conds[0]}" stroke-width="1.6"` +
-          ` data-c="${conds[0]}" data-sw="1.6"/>`
-        : '';
     out += `<g class="kb-dn" data-n="${b.id}" data-mounted="${b.mounted ? 1 : 0}" opacity="${op}" style="cursor:pointer">` +
-      `<rect ${box} fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567" data-c="#567" data-sw="1"/>` +
-      `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#dfe7ee" font-size="11"` +
+      `<rect ${box} fill="${b.system ? KB_NODE_FILL_SYS : KB_NODE_FILL}"` +
+      ` stroke="${KB_NODE_STROKE}" stroke-width="1.2" data-c="${KB_NODE_STROKE}" data-sw="1.2"/>` +
+      `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#e6f2ea" font-size="11"` +
       ` text-anchor="middle" pointer-events="none">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}` +
-      `<title>${esc(tip)}</title></text>${ring}</g>`;
+      `<title>${esc(tip)}</title></text></g>`;
   });
   return out + '</g></svg>';
 }
 
 /** 依赖图图例：与连线同源取色（KB_DEP_COLOR），并附判定覆盖统计。
- *  多条件示例用 repeating-linear-gradient 画成真实"间隔双色"，不是单一混合色。 */
+ *  多条件示例用 repeating-linear-gradient 画成真实"间隔双色"，不是单一混合色。
+ *  兼有边数写进图例：若为 0，图上没有双色线是**数据事实**（没有一条边同时满足
+ *  两类判定），不是渲染失效——把这件事显式化，免得再被当成 bug 排查一遍。 */
 function paintKbDepLegend(data) {
   const el = $('#kb-dep-legend');
   if (!el) return;
   const sw = (bg) => `<i class="kb-dep-sw" style="background:${bg}"></i>`;
   const alt = `repeating-linear-gradient(90deg, ${KB_DEP_COLOR.intent} 0 5px,` +
     ` ${KB_DEP_COLOR.script} 5px 10px)`;
+  const st = (data && data.stats) || null;
+  const at = (data && data.basis && data.basis.at) || null;
+  const bothEdges = st && st.bothEdges != null ? st.bothEdges : null;
+  const bothLibs = st && st.both != null ? st.both : null;
   const parts = [
     `<span class="kb-dep-lg">${sw(KB_DEP_COLOR.intent)}${KB_DEP_LABEL.intent}</span>`,
     `<span class="kb-dep-lg">${sw(KB_DEP_COLOR.script)}${KB_DEP_LABEL.script}</span>`,
-    `<span class="kb-dep-lg">${sw(alt)}两类兼有（边=间隔双色 / 库=双色描边）</span>`,
-    `<span class="kb-dep-lg">${sw(KB_DEP_COLOR.registered)}${KB_DEP_LABEL.registered}</span>`,
+    `<span class="kb-dep-lg">${sw(alt)}两类兼有 → 间隔双色` +
+    (bothEdges != null ? `（边 ${bothEdges} / 库 ${bothLibs == null ? '-' : bothLibs}）` : '') +
+    `</span>`,
   ];
-  const st = (data && data.stats) || null;
-  const at = (data && data.basis && data.basis.at) || null;
   if (st) {
     parts.push(`<span class="kb-dep-stat">判定 ${st.judged}/${st.libs} 库 · 意向性 ${st.intent}` +
-      ` · 脚本 ${st.script} · 兼有 ${st.both}` +
+      ` · 脚本 ${st.script} · 兼有 ${st.both} · 依赖边 ${st.edges}` +
       (at ? ' · ' + at.slice(0, 16).replace('T', ' ') : '') + '</span>');
   }
   if (data && data.available === false) {
-    parts.push(`<span class="kb-dep-stat" style="color:var(--danger)">判定快照缺失：仅显示登记依赖` +
+    parts.push(`<span class="kb-dep-stat" style="color:var(--danger)">判定快照缺失：暂无可画的依赖边` +
       `${data.basis && data.basis.error ? '（' + esc(data.basis.error) + '）' : ''}</span>`);
   }
   el.innerHTML = parts.join('');
@@ -755,15 +745,15 @@ function paintKbDepLegend(data) {
 
 /** 依赖图悬停高亮：只叠加"强调"，绝不改动依赖语义。
  *
- *  语义在渲染期就定死了——stroke 颜色（意向性蓝 / 脚本语言琥珀 / 仅登记灰）、
+ *  语义在渲染期就定死了——stroke 颜色（意向性蓝 / 脚本语言琥珀）、
  *  `marker-start`（只有相互依赖才有反向箭头）、`marker-end`、`stroke-dasharray`
- *  （多条件间隔双色、仅登记虚线）、`data-c/data-sw/data-mutual`。这些一律不碰，
+ *  （多条件间隔双色的相位）、`data-c/data-sw/data-mutual/data-both`。这些一律不碰，
  *  否则会出现"双向线被染成单向""双色被压成一色""单箭头被加上反向箭头"这类
  *  语义丢失（本项目返工过一次：把命中线整体重染、把非命中线统一线宽）。
  *
  *  这里允许动的只有 presentation-only 的三样：
  *    - `opacity`（焦点/邻居 1，无关 0.3 的弱化，仍看得见箭头方向）
- *    - `stroke-width`（在渲染期记下的 `data-sw` 上等比放大，保留 1.1/1.4/1.6 的粗细差别）
+ *    - `stroke-width`（在渲染期记下的 `data-sw` 上等比放大，保留 1.4/1.6/1.8 的粗细差别）
  *    - `filter: drop-shadow` 光晕（不改自身颜色）
  *
  *  焦点邻居取"双向"：出边目标与被依赖的入边来源都算，相互依赖的另一端自然在内。
@@ -845,7 +835,7 @@ async function paintKbDepView() {
       if (!j || !j.ok || !j.data) throw new Error((j && j.error) || 'HTTP error');
       KB.depRows = j.data;
     } catch (e) {
-      // 旧服务端没有该接口：退回登记依赖（kbase.list），灰虚线保底可见
+      // 旧服务端没有该接口：只剩库清单，画节点、不画线（登记声明不是依赖）
       try {
         const r = await kbSvcCall('kbase.list', {});
         KB.depRows = (r.payload || []).filter((x) => typeof x === 'object' && x.id != null);

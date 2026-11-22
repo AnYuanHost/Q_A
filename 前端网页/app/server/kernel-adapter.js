@@ -913,6 +913,9 @@ async function archiveOwnerMap() {
  *     14 个库的档案对象，覆盖太窄，仅作补充。
  */
 const KB_DEP_SNAP = { key: '', value: null };
+/** 依赖类型白名单：只有两类**判定**。登记声明（`depends`/DependOrder）不是依赖，
+ *  不进 kinds、不建边、不计入统计与图例。前端 KB_DEP_COLOR 与之逐字对应。 */
+const KB_DEP_KINDS = ['intent', 'script'];
 
 /** 判定快照的候选路径（按顺序取第一个存在的）：
  *  ① `server/data/kb_depend.json` —— 随前端一起发布，打包后也读得到；
@@ -2215,15 +2218,18 @@ const adapter = {
   },
 
 /**
-   * 知识库依赖图：两类判定 + 登记依赖，供前端分色渲染。
+   * 知识库依赖图：只保留两类**判定**依赖，供前端分色渲染。
    *
    * 两类条件（满足其一即依赖，两者都满足 → 前端画间隔双色）：
    *   intent —— 意向性依赖：意向性对象引用了其他库的对象（精确 SI 归属）；
    *   script —— 脚本语言依赖：解决方案使用了其他库提供的映射。
    * 判定口径见文件级注释（intent 实时 / script 用判定快照）。
    *
-   * 每条边带 kinds（['intent'] / ['script'] / 两者）与 counts；没有 kinds 的边
-   * 是"仅登记依赖"（登记项 DependOrder 声明了，但两类判定都没命中），前端画灰虚线。
+   * **「仅登记依赖」已移除**（2026-11-22 用户要求）：登记项 `DependOrder` 只是
+   * 行政声明，不属于"依赖"语义——两类判定都没命中就不该出现在依赖图上。
+   * 因此在**建边阶段**就丢掉这类边（不是前端隐藏）：edges/stats/图例/SVG 里
+   * 都不会再有它，`kinds` 里也不会出现 `registered`。登记的原始声明仍留在
+   * `listKnowledgeBases()` 的 `depends` 字段里供其他视图使用。
    */
   async kbDependGraph() {
     const rows = await this.listKnowledgeBases();
@@ -2252,16 +2258,16 @@ const adapter = {
 
     const edges = new Map();   // "from>to" -> 聚合：同一条边可能两类条件都满足
     const bump = (from, to, kind, n) => {
-      if (String(from) === String(to)) return;      // 自指不画（登记表里出现过）
+      if (String(from) === String(to)) return;      // 自指不画
+      if (!KB_DEP_KINDS.includes(kind)) return;     // 只认两类判定，登记声明不算依赖
       const k = String(from) + '>' + String(to);
       if (!edges.has(k)) {
-        edges.set(k, { from, to, kinds: [], intentCount: 0, scriptCount: 0, registered: false });
+        edges.set(k, { from, to, kinds: [], intentCount: 0, scriptCount: 0 });
       }
       const e = edges.get(k);
       if (!e.kinds.includes(kind)) e.kinds.push(kind);
       if (kind === 'intent') e.intentCount += (n || 1);
-      else if (kind === 'script') e.scriptCount += (n || 1);
-      else e.registered = true;
+      else e.scriptCount += (n || 1);
     };
 
     // ① 两类判定 → 条目明细 + 边
@@ -2288,19 +2294,11 @@ const adapter = {
       it.hasScript = it.script.length > 0;
     }
 
-    // ② 登记依赖（登记项 DependOrder）：判定覆盖不到的库靠它保底可见（灰虚线）
-    for (const r of rows) {
-      for (const dep of (r.depends || [])) {
-        const t = itemById.get(String(Number(dep)));
-        if (t) bump(r.id, t.id, 'registered');
-      }
-    }
-
-    // ③ 边收口：kinds 固定顺序（前端按顺序取色），registeredOnly 供图例/统计
-    const list = [...edges.values()].map((e) => {
-      const kinds = ['intent', 'script'].filter((k) => e.kinds.includes(k));
-      return { ...e, kinds, registeredOnly: kinds.length === 0 };
-    }).sort((a, b) => (a.from - b.from) || (a.to - b.to));
+    // ② 边收口：kinds 固定顺序（前端按顺序取色）；此时留下的每条边至少命中
+    //    一类判定（登记声明在建边阶段已被 bump 滤掉）
+    const list = [...edges.values()].map((e) => ({
+      ...e, kinds: KB_DEP_KINDS.filter((k) => e.kinds.includes(k)),
+    })).filter((e) => e.kinds.length > 0).sort((a, b) => (a.from - b.from) || (a.to - b.to));
 
     const judged = items.filter((it) => it.judged);
     return {
@@ -2320,7 +2318,6 @@ const adapter = {
       kinds: [
         { key: 'intent', label: '意向性依赖', desc: '意向性对象引用了其他库的对象' },
         { key: 'script', label: '脚本语言依赖', desc: '解决方案使用了其他库提供的映射' },
-        { key: 'registered', label: '仅登记依赖', desc: '登记项声明依赖，两类判定均未命中' },
       ],
       items, edges: list,
       stats: {
@@ -2328,8 +2325,9 @@ const adapter = {
         intent: judged.filter((x) => x.hasIntent).length,
         script: judged.filter((x) => x.hasScript).length,
         both: judged.filter((x) => x.hasIntent && x.hasScript).length,
-        registeredOnly: list.filter((e) => e.registeredOnly).length,
-        registeredEdges: list.filter((e) => e.registered).length,
+        // bothEdges = 同时命中两类判定的依赖边条数（前端画成间隔双色）。
+        // 图例直接显示它：为 0 说明"图上没有双色线"是数据事实，不是渲染失效。
+        bothEdges: list.filter((e) => e.kinds.length >= 2).length,
         edges: list.length, unmatched: snapDeps.unmatched,
       },
     };
