@@ -2305,3 +2305,69 @@ ws.sol.compile：8/8 OK（firstNodes=1；Initialize 保持 0）
   实例化它 → 补节点不改运行；
 - 没有重新归档（Bootstrap_KRS 档案仍是旧版），运行期继续用旧档案，
   视图立刻反映新脚本；确认无误后再归档即可生效。
+
+## 期七十四：非自举家族去自举依赖——投递改启发占位（2026-11-22）
+
+### 新规范
+
+除自举构建（`BootstrapInspire*`）与其辅助组件（`*Post` 海报、
+`BootstrapCatch/Construct/Build/Rearm` 链）之外，**其他知识库的解决方案
+不得用 `BootstrapPostInspireQuestion` / `BootstrapPostIf` / `CalcPostKeyed*`
+直接投递任务**，应优先用**启发占位节点**推进。
+
+理由：投递依赖自举的键表（164100..164132）与 C++ 按键部署，跨库耦合、
+脚本/图上都不可见；占位替换才是"父抛出 → 子消费"的通用机制。
+
+**例外**：带条件的投递（`CalcPostKeyedIf` / `BootstrapPostIf` 由 Bool 决定
+抛不抛）无法用占位表达——保留条件节点，改用 `.pi` 的
+`InspireNextNKeyS String <目标方案>` 声明推进关系。
+
+### 审阅手法
+
+```python
+# 扫 .lan 找投递算子节点 → 取 domain 里的键参数 → 查 .pi 的 String 绑定 → 目标方案
+POST_OPS = ['CalcPostKeyedTask','CalcPostKeyedIf','BootstrapPostIf','BootstrapPostInspireQuestion']
+KEY_ARG  = {'CalcPostKeyedTask':1,'BootstrapPostIf':2,'CalcPostKeyedIf':3,'BootstrapPostInspireQuestion':1}
+```
+
+实测三家族：CalcStart 7 处（3 无条件 + 4 条件）、ImGui 17 处（13 无条件 +
+4 条件）、WorkshopDebug **0 处**（它们的自指本来就是占位型，无需改）。
+
+### 改法（无条件投递 → 占位）
+
+把投递节点四元组整行替换成目标方案的图1 首节点签名 + `Untractable`：
+
+```
+# 原
+CalcPostKeyedTask
+( Engine CalcIntInitKeyS )
+PostInitA
+TraUntractable
+# 改
+CalcIntInit
+( InitSource )
+InitResult
+Untractable
+```
+
+要点：
+- 签名必须**逐字复制目标 `.lan` 图1 首节点**（label/domain/range），否则
+  `sigOk=false`、视图标红、构建期也对不上；
+- 状态用 `Untractable`（有前置，前驱落定后晋升 `Pending|0x100`）；
+- 原 `.pi` 的键绑定（`CalcIntInitKeyS` 等）**保留不动**——不再被节点引用，
+  运行期只是多一个未用常量；
+- 自指型投递改成占位后，`via` 从 `post` 变 `placeholder`，视图环色由青绿变蓝
+  （真实来源变了，配色必须跟着变）。
+
+### 检验与结果
+
+```
+ws.sol.compile   11/11 PASS
+图数据           placeholder 42 → 51（+9）、post 19 → 10（-9）
+自指 via         post 5 → 1（只剩 UiLoopTest 这个条件型）、placeholder 4 → 8
+```
+
+### 风险控制
+
+本轮**不重新归档**：`KRS/Calc_KRS`、`UiFrame_KRS` 等库里的档案仍是旧版，
+运行期继续走旧档案；改动只在源码层，视图/审阅立刻反映。确认运行无碍后再归档。
