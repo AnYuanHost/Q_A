@@ -4860,15 +4860,26 @@ md5sum tools/_kb_depend_result.json dist/Q_A_Service_W5.74/webapp/app/server/dat
 1. **合并**：同一无序对若两个方向都存在，只保留一条，`mutual: true`；
    `kinds` 取并集、`intentCount/scriptCount` 相加、`registered` 取或。
    合并后反向边消失，顺带减少环、分层更稳。
-2. **方向规范化**：所有边一律按「左 → 右」绘制（`p.x > t.x` 就交换端点），
-   方向改由**箭头所在端**表达——`marker-start` + `orient="auto-start-reverse"`
-   会自动把箭头指出去。相互依赖 → 两端都有箭头；环内回边也因此不再往左拉。
+2. **只给相互依赖这一对换几何**：`A⇄B` 画「左库右缘 → 右库左缘」的短连线
+   （`x1 = L.x + W`、`x2 = R.x`，控制点各外扩 ≤34），两端各一个箭头
+   （`marker-start` + `orient="auto-start-reverse"` 自动反向）。
+   **其余依赖一律保持原画法**（左缘出、右缘进、只在末端一个箭头），环内回边也不改。
 
 ```js
-const flipped = p.x > t.x;  if (flipped) swap(p, t);
-const needEnd = e.mutual || !flipped;    // 右端箭头
-const needStart = e.mutual || flipped;   // 左端箭头
+if (e.mutual) {
+  const L = pf.x <= pt.x ? pf : pt, R = L === pf ? pt : pf;
+  const d = `M${L.x + W} ${L.y + H / 2} C ${L.x + W + c} ..., ${R.x} ${R.y + H / 2}`;
+  // 一根线 + marker-start + marker-end
+}
+// 单向：x1 = pf.x, x2 = pt.x + W，只有 marker-end（原样）
 ```
+
+> **返工教训（本轮真实发生）**：第一版把「一律左→右 + 方向由箭头所在端表达」
+> 当成了通用规则，结果单向依赖的线也变成"从右侧发出、箭头落在左侧"——用户要的
+> 只是**相互依赖那一对**改成双向箭头。**"修一个特殊形状"时，改动必须收在产生
+> 该形状的分支里**（这里就是 `if (e.mutual)`），不要把规范化提到所有分支之上；
+> 一旦提出通用规则，就会顺带改掉一堆没人要求改的线。对应的断言也要能抓住这一点：
+> 单向依赖的 path **不得**出现 `marker-start`。
 
 多条件 + 相互依赖 → 两条 dash 交错的 path，**一端一色**（哪个方向由哪个条件成立），
 hover 提示加「⇄ 相互依赖」。合并后一条边的 `data-f/data-t` 已是两端节点，
