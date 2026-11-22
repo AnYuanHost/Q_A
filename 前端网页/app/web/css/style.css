@@ -1234,3 +1234,15 @@ code {
 .fm-btn-primary { background: var(--amber); border-color: var(--amber); color: #14100a; font-weight: 600; }
 .fm-btn-primary:hover { background: var(--amber-hot); color: #14100a; }
 .fm-btn-primary:disabled { opacity: .55; cursor: default; }
+
+/* ── 知识库依赖图图例（与连线同源取色：app.js 的 KB_DEP_COLOR） ── */
+.kb-dep-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  padding: 0 0 6px; font-size: 11px; color: var(--ink-dim, #9fb0c0);
+}
+.kb-dep-lg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.kb-dep-sw { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.kb-dep-stat {
+  font-family: var(--mono); font-size: 10px; color: var(--ink-faint, #7b8a99);
+  border-left: 1px solid var(--line); padding-left: 12px;
+}

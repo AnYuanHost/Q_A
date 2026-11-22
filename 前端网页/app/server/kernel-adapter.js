@@ -896,6 +896,183 @@ async function archiveOwnerMap() {
   return map;
 }
 
+/* ===== 知识库依赖判定（两类）=====
+ * 判定口径与 tools/kb_depend_audit.py 一致：
+ *   intent —— 意向性依赖：本库意向性对象引用的 SI **精确归属**其他库；
+ *   script —— 脚本语言依赖：本库已归档方案的 .lan 映射名命中其他库已归档方案名。
+ * 两者的数据源不同，时效性也不同，所以分开取：
+ *
+ *   intent：实时。复用 kbSnapshot() 已缓存的每库对象 `refs`（就是 kbase.objects
+ *     的 refs，与 audit 同源），零额外 svc。61 库一次 kbase.objects 约 15s，
+ *     而这个快照为了详情视图本来就要建（60s TTL），不必额外付。
+ *   script：判定快照。**不能用 ws.sol.list 现算**——实测
+ *     `ws.sol.list {context: 内核文档管理知识库}` 单次 >15s 并把 daemon 卡死
+ *     （之后 service.ping 超时），全量判定跑不完。快照由
+ *     `python tools/kb_depend_audit.py` 产出并已被 kb_depend_verify.py 校验过
+ *     与每库 ConnInfo 的布尔槽一致；本地档案扫描（archiveOwnerMap）只认得出
+ *     14 个库的档案对象，覆盖太窄，仅作补充。
+ */
+const KB_DEP_SNAP = { key: '', value: null };
+
+function kbDependSnapshotPath() {
+  return path.join(path.dirname(KRS_DIR), 'tools', '_kb_depend_result.json');
+}
+
+/** 判定快照（按 mtime 缓存）。返回 {items|null, file, at, error}。 */
+function readKbDependSnapshot() {
+  const file = kbDependSnapshotPath();
+  let st;
+  try { st = fs.statSync(file); } catch {
+    KB_DEP_SNAP.key = '';
+    KB_DEP_SNAP.value = { items: null, file, at: null, error: 'snapshot-missing' };
+    return KB_DEP_SNAP.value;
+  }
+  const key = file + '@' + st.mtimeMs;
+  if (KB_DEP_SNAP.key === key) return KB_DEP_SNAP.value;
+  let items = null, error = null;
+  try {
+    const arr = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (Array.isArray(arr)) items = arr; else error = 'snapshot-not-array';
+  } catch (e) { error = 'snapshot-bad-json: ' + e.message; }
+  KB_DEP_SNAP.key = key;
+  KB_DEP_SNAP.value = { items, file, at: st.mtimeMs, error };
+  return KB_DEP_SNAP.value;
+}
+
+/** 判定快照 → Map<库id, Map<目标库id, 次数>>（intent / script 各一份）。
+ *  快照按库名给结果，这里按 name 解析回登记 id；解析不到记入 unmatched。 */
+function snapshotDeps(snap, rows) {
+  const byEntry = new Map(rows.map((r) => [String(r.id), r]));
+  const byName = new Map(rows.map((r) => [String(r.name || ''), r]));
+  const intent = new Map(), script = new Map(), unmatched = [];
+  for (const d of ((snap && snap.items) || [])) {
+    const r = byEntry.get(String(d.entry)) || byName.get(String(d.lib));
+    if (!r) { unmatched.push(d.lib || d.entry); continue; }
+    const conv = (obj) => {
+      const m = new Map();
+      for (const [nm, cnt] of Object.entries(obj || {})) {
+        const t = byName.get(String(nm));
+        if (t) m.set(String(t.id), cnt);
+      }
+      return m;
+    };
+    intent.set(String(r.id), conv(d.intent));
+    script.set(String(r.id), conv(d.script));
+  }
+  return { intent, script, unmatched };
+}
+
+const LAN_MAPS = { key: '', map: null };
+const LAN_STATES = new Set(['Tractable', 'Untractable', 'TraUntractable', 'Pending', 'Wait']);
+const LAN_MAP_RE = /^([A-Z][A-Za-z0-9_]+)$/;
+
+/** 方案源 .lan → 该方案用到的映射名集合（stem 小写为键） */
+function sourceLanMaps() {
+  const dir = path.join(KRS_DIR, 'Data', 'KRS_Solution');
+  let files = [], key = '';
+  try {
+    files = scanKrs(dir).filter((f) => /\.lan$/i.test(f.name));
+    key = fs.statSync(dir).mtimeMs + ':' + files.length;
+  } catch { return new Map(); }
+  if (LAN_MAPS.key === key && LAN_MAPS.map) return LAN_MAPS.map;
+  const map = new Map();
+  for (const f of files) {
+    const stem = path.basename(f.name, path.extname(f.name)).toLowerCase();
+    const set = new Set();
+    let txt = '';
+    try { txt = fs.readFileSync(path.join(KRS_DIR, f.rel), 'utf8'); } catch { /* 读不到当无映射 */ }
+    for (const raw of txt.split('\n')) {
+      const s = raw.trim();
+      if (!s || s === '{' || s === '}' || s === '[' || s === ']' || s === '][' || s.startsWith('(')) continue;
+      if (LAN_STATES.has(s)) continue;
+      if (LAN_MAP_RE.test(s)) set.add(s);
+    }
+    if (set.size) map.set(stem, set);
+  }
+  LAN_MAPS.key = key; LAN_MAPS.map = map;
+  return map;
+}
+
+/** 意向性依赖（实时）：KB_SNAP 里每库对象 refs 做精确 SI 归属。
+ *  KB_SNAP 未就绪返回 null（调用方回退快照）。 */
+async function computeIntentDeps(rows) {
+  const snap = KB_SNAP.snap;
+  if (!snap || !snap.bases || !snap.bases.length) return null;
+  const siOwn = new Map();            // si -> [{id, size}]
+  const entriesById = new Map();      // 库 id -> entries
+  for (const { row, entries } of snap.bases) {
+    const id = String(row.id);
+    entriesById.set(id, entries);
+    for (const e of entries) {
+      if (e.si == null) continue;
+      if (!siOwn.has(e.si)) siOwn.set(e.si, []);
+      siOwn.get(e.si).push({ id, size: e.size || 0 });
+    }
+  }
+  // 段重叠共占时取"该 SI 有内容"的一方；仍并列 → 判歧义不计（与 audit 同口径）
+  const ownersOf = (si) => {
+    const c = siOwn.get(si);
+    if (!c) return [];
+    const withContent = c.filter((x) => x.size > 0);
+    return [...new Set((withContent.length ? withContent : c).map((x) => x.id))];
+  };
+  const out = new Map();
+  for (const r of rows) {
+    const id = String(r.id);
+    const ih = new Map();
+    for (const e of (entriesById.get(id) || [])) {
+      for (const ref of (e.refs || [])) {
+        const own = ownersOf(Number(ref));
+        if (own.length === 1 && own[0] !== id) ih.set(own[0], (ih.get(own[0]) || 0) + 1);
+      }
+    }
+    out.set(id, ih);
+  }
+  return out;
+}
+
+/** 脚本语言依赖（本地弱口径，仅作快照补充）：档案扫描 + 源 .lan 映射 */
+async function computeScriptDepsLocal(rows) {
+  const out = new Map();
+  const snap = KB_SNAP.snap;
+  if (!snap || !snap.bases || !snap.bases.length) return out;
+  let ownerMap;
+  try { ownerMap = await archiveOwnerMap(); } catch { return out; }
+  const dirById = new Map();
+  for (const { row } of snap.bases) if (row.dir) dirById.set(String(row.id), String(row.dir));
+  for (const r of rows) if (r.dir) dirById.set(String(r.id), String(r.dir));
+  const idByDir = new Map();
+  for (const [id, dir] of dirById) if (!idByDir.has(dir)) idByDir.set(dir, id);
+
+  const prov = new Map();             // stem -> Set<库目录名>
+  const libStems = new Map();         // 库目录名 -> [stem]
+  for (const [stem, hit] of ownerMap) {
+    const dir = String(hit.baseName || '');
+    if (!dir) continue;
+    if (!prov.has(stem)) prov.set(stem, new Set());
+    prov.get(stem).add(dir);
+    if (!libStems.has(dir)) libStems.set(dir, []);
+    libStems.get(dir).push(stem);
+  }
+  const lanMaps = sourceLanMaps();
+  for (const r of rows) {
+    const id = String(r.id);
+    const dir = dirById.get(id) || '';
+    const sh = new Map();
+    for (const stem of (libStems.get(dir) || [])) {
+      for (const mp of (lanMaps.get(stem) || [])) {
+        for (const pdir of (prov.get(mp.toLowerCase()) || [])) {
+          if (pdir === dir) continue;
+          const pid = idByDir.get(pdir);
+          if (pid != null) sh.set(pid, (sh.get(pid) || 0) + 1);
+        }
+      }
+    }
+    out.set(id, sh);
+  }
+  return out;
+}
+
 /* ---- 内核检视数据（语境 / 问答流图 / 轮询机） ---- */
 
 /** .pi 参数表行解析：名 类型 值 语境 登录态 */
@@ -2026,6 +2203,127 @@ const adapter = {
     kbSnapshot().catch(() => { });
     const map = (KB_SNAP.snap && KB_SNAP.snap.names) || KB_LIVE.names || {};
     return { names: map, count: Object.keys(map).length, at: KB_SNAP.at, stale: true };
+  },
+
+/**
+   * 知识库依赖图：两类判定 + 登记依赖，供前端分色渲染。
+   *
+   * 两类条件（满足其一即依赖，两者都满足 → 前端画间隔双色）：
+   *   intent —— 意向性依赖：意向性对象引用了其他库的对象（精确 SI 归属）；
+   *   script —— 脚本语言依赖：解决方案使用了其他库提供的映射。
+   * 判定口径见文件级注释（intent 实时 / script 用判定快照）。
+   *
+   * 每条边带 kinds（['intent'] / ['script'] / 两者）与 counts；没有 kinds 的边
+   * 是"仅登记依赖"（登记项 DependOrder 声明了，但两类判定都没命中），前端画灰虚线。
+   */
+  async kbDependGraph() {
+    const rows = await this.listKnowledgeBases();
+    const snap = readKbDependSnapshot();
+    const liveIntent = await computeIntentDeps(rows);
+    const snapDeps = snapshotDeps(snap, rows);
+    const localScript = await computeScriptDepsLocal(rows);
+
+    // intent：实时优先；script：快照为主 + 本地补充（按 (from,to) 累加次数）
+    const intentSrc = liveIntent || snapDeps.intent;
+    const scriptSrc = new Map();
+    for (const src of [snapDeps.script, localScript]) {
+      for (const [from, tos] of (src || new Map())) {
+        if (!scriptSrc.has(from)) scriptSrc.set(from, new Map());
+        const m = scriptSrc.get(from);
+        for (const [to, n] of tos) m.set(to, (m.get(to) || 0) + n);
+      }
+    }
+
+    const items = rows.map((r) => ({
+      id: r.id, name: r.name, context: r.context != null ? r.context : null,
+      mounted: !!r.mounted, system: !!r.system, depends: r.depends || [],
+      intent: [], script: [], hasIntent: false, hasScript: false, judged: false,
+    }));
+    const itemById = new Map(items.map((it) => [String(it.id), it]));
+
+    const edges = new Map();   // "from>to" -> 聚合：同一条边可能两类条件都满足
+    const bump = (from, to, kind, n) => {
+      if (String(from) === String(to)) return;      // 自指不画（登记表里出现过）
+      const k = String(from) + '>' + String(to);
+      if (!edges.has(k)) {
+        edges.set(k, { from, to, kinds: [], intentCount: 0, scriptCount: 0, registered: false });
+      }
+      const e = edges.get(k);
+      if (!e.kinds.includes(kind)) e.kinds.push(kind);
+      if (kind === 'intent') e.intentCount += (n || 1);
+      else if (kind === 'script') e.scriptCount += (n || 1);
+      else e.registered = true;
+    };
+
+    // ① 两类判定 → 条目明细 + 边
+    const apply = (src, kind) => {
+      for (const [from, tos] of (src || new Map())) {
+        const it = itemById.get(String(from));
+        if (!it) continue;
+        it.judged = true;
+        for (const [to, cnt] of tos) {
+          const t = itemById.get(String(to));
+          if (!t) continue;
+          if (kind === 'intent') it.intent.push({ to: t.id, toName: t.name, count: cnt });
+          else it.script.push({ to: t.id, toName: t.name, count: cnt });
+          bump(it.id, t.id, kind, cnt);
+        }
+      }
+    };
+    apply(intentSrc, 'intent');
+    apply(scriptSrc, 'script');
+    for (const it of items) {
+      it.intent.sort((a, b) => b.count - a.count);
+      it.script.sort((a, b) => b.count - a.count);
+      it.hasIntent = it.intent.length > 0;
+      it.hasScript = it.script.length > 0;
+    }
+
+    // ② 登记依赖（登记项 DependOrder）：判定覆盖不到的库靠它保底可见（灰虚线）
+    for (const r of rows) {
+      for (const dep of (r.depends || [])) {
+        const t = itemById.get(String(Number(dep)));
+        if (t) bump(r.id, t.id, 'registered');
+      }
+    }
+
+    // ③ 边收口：kinds 固定顺序（前端按顺序取色），registeredOnly 供图例/统计
+    const list = [...edges.values()].map((e) => {
+      const kinds = ['intent', 'script'].filter((k) => e.kinds.includes(k));
+      return { ...e, kinds, registeredOnly: kinds.length === 0 };
+    }).sort((a, b) => (a.from - b.from) || (a.to - b.to));
+
+    const judged = items.filter((it) => it.judged);
+    return {
+      available: judged.length > 0,
+      basis: {
+        mode: liveIntent ? 'live' : 'snapshot',
+        intent: liveIntent ? 'KB_SNAP refs（实时）' : 'tools/_kb_depend_result.json',
+        script: snap.items ? 'tools/_kb_depend_result.json + 本地档案扫描'
+          : '本地档案扫描（弱口径）',
+        at: liveIntent ? new Date().toISOString()
+          : (snap.at ? new Date(snap.at).toISOString() : null),
+        snapshotAt: snap.at ? new Date(snap.at).toISOString() : null,
+        file: snap.file
+          ? path.relative(path.dirname(KRS_DIR), snap.file).replace(/\\/g, '/') : null,
+        error: snap.error || null,
+      },
+      kinds: [
+        { key: 'intent', label: '意向性依赖', desc: '意向性对象引用了其他库的对象' },
+        { key: 'script', label: '脚本语言依赖', desc: '解决方案使用了其他库提供的映射' },
+        { key: 'registered', label: '仅登记依赖', desc: '登记项声明依赖，两类判定均未命中' },
+      ],
+      items, edges: list,
+      stats: {
+        libs: items.length, judged: judged.length,
+        intent: judged.filter((x) => x.hasIntent).length,
+        script: judged.filter((x) => x.hasScript).length,
+        both: judged.filter((x) => x.hasIntent && x.hasScript).length,
+        registeredOnly: list.filter((e) => e.registeredOnly).length,
+        registeredEdges: list.filter((e) => e.registered).length,
+        edges: list.length, unmatched: snapDeps.unmatched,
+      },
+    };
   },
 
   /* ---- 内核插件桥（独立于 mock/kernel 模式，只要配置了 KERNEL_ENDPOINT 即可） ---- */

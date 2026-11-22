@@ -92,6 +92,8 @@ const routes = {
       const q = new URLSearchParams(search);
       return adapter.getKBaseObject(q.get('context'), q.get('si'));
     }
+    // 依赖图（两类判定 + 登记依赖）——必须在 kbases/:id 之前，否则被当成库 id
+    if (rest[0] === 'kbases' && rest[1] === 'depend' && rest.length === 2) return adapter.kbDependGraph();
     if (rest[0] === 'kbases' && rest.length === 1) return adapter.listKnowledgeBases();
     if (rest[0] === 'kbases' && rest.length === 2) return adapter.getKnowledgeBase(decodeURIComponent(rest[1]));
     if (rest[0] === 'names') return adapter.getGlobalNames();

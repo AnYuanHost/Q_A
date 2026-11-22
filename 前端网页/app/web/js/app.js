@@ -393,7 +393,7 @@ const KB = {
   mode: 'graph',      // 'graph' 图谱 | 'table' 单元表
   cache: new Map(),   // id -> Promise<detail>
   depView: false,     // 依赖视图开关（侧栏标题栏「视图」按钮开合）
-  depRows: null,      // kbase.list 行缓存（依赖图数据源）
+  depRows: null,      // 依赖图数据：/kbases/depend（两类判定）或降级的 kbase.list 行
 };
 
 /** 服务 op 桥（与 workspace-browse 同协议）：POST /api/v1/svc
@@ -511,25 +511,54 @@ async function kbEnrichPairs(pairs) {
   await Promise.all(jobs);
 }
 
+/** 依赖关系配色：两类判定各一色；两者兼有 → 间隔双色；仅登记 → 灰虚线。
+ *  颜色只在这里定义一次：连线、图例、悬停高亮三处都从它取，避免三处漂移。 */
+const KB_DEP_COLOR = {
+  intent: '#5aa9ff',      // 意向性依赖（对象引用）
+  script: '#ffb454',      // 脚本语言依赖（方案映射）
+  registered: '#8a97a8',  // 仅登记依赖（两类判定均未命中）
+};
+const KB_DEP_LABEL = { intent: '意向性依赖', script: '脚本语言依赖', registered: '仅登记依赖' };
+
 /** 依赖视图：SVG 分层图（拓扑深度；贝塞尔曲线边；箭头指向被依赖库；
- *  悬停高亮依赖与被依赖邻居；拖拽平移 / 滚轮缩放 / 双击复位） */
-function kbDepGraphSVG(rows) {
-  if (!rows.length) return '<p class="flow-note" style="padding:14px">无已登记知识库</p>';
-  const byId = new Map(rows.map((b) => [Number(b.id), b]));
+ *  悬停高亮依赖与被依赖邻居；拖拽平移 / 滚轮缩放 / 双击复位）。
+ *  边的颜色按判定条件取：单条件各自一色，**同时满足两类条件的边画成间隔
+ *  双色**（同路径画两遍、dash 相位错开半个周期，严格交替）。
+ *  入参为新接口 {items,edges,basis}；传 kbase.list 行数组时按旧口径（仅登记）
+ *  降级渲染，保证旧服务端下视图不空。 */
+function kbDepGraphSVG(data) {
+  const payload = Array.isArray(data) ? null : (data || {});
+  const items = Array.isArray(data) ? data : (payload.items || []);
+  if (!items.length) return '<p class="flow-note" style="padding:14px">无已登记知识库</p>';
+  const key = (x) => String(x.id);
+  const byKey = new Map(items.map((b) => [key(b), b]));
+
+  // 边：新接口给 {from,to,kinds}；旧数据只有 depends（登记依赖 → 灰虚线）
+  const edges = Array.isArray(data)
+    ? items.flatMap((b) => (b.depends || []).map((d) => ({ from: key(b), to: String(d), kinds: [] })))
+    : (payload.edges || []);
+  const outAdj = new Map();
+  edges.forEach((e) => {
+    if (!outAdj.has(String(e.from))) outAdj.set(String(e.from), []);
+    outAdj.get(String(e.from)).push(String(e.to));
+  });
+
   const memo = new Map();
-  const depth = (b) => {
-    const id = Number(b.id);
+  const depth = (id, path) => {
     if (memo.has(id)) return memo.get(id);
-    memo.set(id, 0);
-    const deps = (b.depends || []).map(Number).filter((x) => byId.has(x));
-    const d = deps.length ? 1 + Math.max(...deps.map((x) => depth(byId.get(x)))) : 0;
+    if (path.has(id)) return 0;               // 依赖图允许成环：就地截断
+    path.add(id);
+    const outs = (outAdj.get(id) || []).filter((x) => byKey.has(x));
+    const d = outs.length ? 1 + Math.max(...outs.map((x) => depth(x, path))) : 0;
+    path.delete(id);
     memo.set(id, d);
     return d;
   };
-  rows.forEach(depth);
+  items.forEach((b) => depth(key(b), new Set()));
+
   const layers = new Map();
-  rows.forEach((b) => {
-    const d = memo.get(Number(b.id));
+  items.forEach((b) => {
+    const d = memo.get(key(b));
     if (!layers.has(d)) layers.set(d, []);
     layers.get(d).push(b);
   });
@@ -539,41 +568,114 @@ function kbDepGraphSVG(rows) {
   const pos = new Map();
   [...layers.entries()].forEach(([d, arr]) => {
     arr.sort((a, b2) => String(a.name || '').localeCompare(String(b2.name || ''), 'zh'));
-    arr.forEach((b, i) => pos.set(Number(b.id), {
+    arr.forEach((b, i) => pos.set(key(b), {
       x: PAD + d * (W + GX), y: PAD + i * (H + GY) + (maxRows - arr.length) * (H + GY) / 2 }));
   });
   const svgW = PAD * 2 + (maxDepth + 1) * (W + GX);
   const svgH = PAD * 2 + maxRows * (H + GY);
+
+  const marker = (id, color) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5"` +
+    ` markerWidth="7" markerHeight="7" orient="auto-start-reverse">` +
+    `<path d="M0,0 L10,5 L0,10 z" fill="${color}"/></marker>`;
   let out = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}"` +
     ' style="display:block;cursor:grab;touch-action:none">' +
-    '<defs><marker id="kb-arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
-    '<path d="M0,0 L10,5 L0,10 z" fill="#8a97a8"/></marker></defs>' +
-    '<g id="kb-dv-vp">';
+    '<defs>' + marker('kb-arw-i', KB_DEP_COLOR.intent) +
+    marker('kb-arw-s', KB_DEP_COLOR.script) + marker('kb-arw-r', KB_DEP_COLOR.registered) +
+    '</defs><g id="kb-dv-vp">';
+
   // 边：水平三次贝塞尔（出/入控制点同 X 偏移，弧度随纵向落差自然变化）
-  rows.forEach((b) => {
-    const p = pos.get(Number(b.id));
-    (b.depends || []).map(Number).forEach((dep) => {
-      const t = pos.get(dep);
-      if (!t) return;
-      const x1 = p.x, y1 = p.y + H / 2, x2 = t.x + W, y2 = t.y + H / 2;
-      const c = Math.max(30, Math.abs(x2 - x1) * 0.45);
-      out += `<path class="kb-de" data-f="${b.id}" data-t="${dep}"` +
-        ` d="M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}"` +
-        ' fill="none" stroke="#8a97a8" stroke-width="1.2" marker-end="url(#kb-arw)"/>';
-    });
+  edges.forEach((e) => {
+    const p = pos.get(String(e.from)), t = pos.get(String(e.to));
+    if (!p || !t) return;
+    const x1 = p.x, y1 = p.y + H / 2, x2 = t.x + W, y2 = t.y + H / 2;
+    const c = Math.max(30, Math.abs(x2 - x1) * 0.45);
+    const d = `M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}`;
+    const kinds = (e.kinds || []).filter((k) => KB_DEP_COLOR[k]);
+    const title = kinds.length
+      ? kinds.map((k) => KB_DEP_LABEL[k] +
+        (k === 'intent' && e.intentCount ? ` ×${e.intentCount}` : '') +
+        (k === 'script' && e.scriptCount ? ` ×${e.scriptCount}` : '')).join(' · ')
+      : '仅登记依赖（两类判定均未命中）';
+    const attrs = `class="kb-de" data-f="${e.from}" data-t="${e.to}" data-kinds="${kinds.join(',')}"`;
+    if (kinds.length >= 2) {
+      // 多条件：同一条路径画两遍、dash 相位错开半个周期 → 严格交替的两色
+      out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" d="${d}" fill="none"` +
+        ` stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
+        ` marker-end="url(#kb-arw-i)"><title>${esc(title)}</title></path>` +
+        `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" d="${d}" fill="none"` +
+        ` stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
+        ` stroke-dashoffset="8"><title>${esc(title)}</title></path>`;
+    } else if (kinds.length === 1) {
+      const col = KB_DEP_COLOR[kinds[0]];
+      const mk = kinds[0] === 'intent' ? 'kb-arw-i' : 'kb-arw-s';
+      out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
+        ` stroke-width="1.4" marker-end="url(#${mk})"><title>${esc(title)}</title></path>`;
+    } else {
+      out += `<path ${attrs} data-c="${KB_DEP_COLOR.registered}" d="${d}" fill="none"` +
+        ` stroke="${KB_DEP_COLOR.registered}" stroke-width="1.1" stroke-dasharray="3 4"` +
+        ` marker-end="url(#kb-arw-r)"><title>${esc(title)}</title></path>`;
+    }
   });
-  rows.forEach((b) => {
-    const p = pos.get(Number(b.id));
+
+  items.forEach((b) => {
+    const p = pos.get(key(b));
     const op = b.mounted ? '1' : '0.45';
     const nm = String(b.name || b.id);
+    const tags = [];
+    if (b.hasIntent) tags.push(KB_DEP_LABEL.intent);
+    if (b.hasScript) tags.push(KB_DEP_LABEL.script);
+    const tip = nm + ' (entry ' + b.id + (b.mounted ? '' : '，未挂载') + ')' +
+      (tags.length ? '\n' + tags.join(' + ')
+        : (b.judged === false ? '\n未判定（判定快照未覆盖）' : ''));
+    // 库本身的条件也要能看出来：两类只有一类满足 → 单色描边；
+    // 两类都满足 → 双色间隔描边（与"边"的间隔双色同一套语言）。
+    const conds = [];
+    if (b.hasIntent) conds.push(KB_DEP_COLOR.intent);
+    if (b.hasScript) conds.push(KB_DEP_COLOR.script);
+    const box = `x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"`;
+    const ring = conds.length >= 2
+      ? `<rect ${box} fill="none" stroke="${conds[1]}" stroke-width="1.6"` +
+        ` stroke-dasharray="8 8" stroke-dashoffset="8" data-c="${conds[1]}"/>` +
+        `<rect ${box} fill="none" stroke="${conds[0]}" stroke-width="1.6"` +
+        ` stroke-dasharray="8 8" data-c="${conds[0]}"/>`
+      : conds.length === 1
+        ? `<rect ${box} fill="none" stroke="${conds[0]}" stroke-width="1.6" data-c="${conds[0]}"/>`
+        : '';
     out += `<g class="kb-dn" data-n="${b.id}" data-mounted="${b.mounted ? 1 : 0}" opacity="${op}" style="cursor:pointer">` +
-      `<rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"` +
-      ` fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567"/>` +
+      `<rect ${box} fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567" data-c="#567"/>` +
       `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#dfe7ee" font-size="11"` +
       ` text-anchor="middle" pointer-events="none">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}` +
-      `<title>${esc(nm)} (entry ${b.id}${b.mounted ? '' : '，未挂载'})</title></text></g>`;
+      `<title>${esc(tip)}</title></text>${ring}</g>`;
   });
   return out + '</g></svg>';
+}
+
+/** 依赖图图例：与连线同源取色（KB_DEP_COLOR），并附判定覆盖统计。
+ *  多条件示例用 repeating-linear-gradient 画成真实"间隔双色"，不是单一混合色。 */
+function paintKbDepLegend(data) {
+  const el = $('#kb-dep-legend');
+  if (!el) return;
+  const sw = (bg) => `<i class="kb-dep-sw" style="background:${bg}"></i>`;
+  const alt = `repeating-linear-gradient(90deg, ${KB_DEP_COLOR.intent} 0 5px,` +
+    ` ${KB_DEP_COLOR.script} 5px 10px)`;
+  const parts = [
+    `<span class="kb-dep-lg">${sw(KB_DEP_COLOR.intent)}${KB_DEP_LABEL.intent}</span>`,
+    `<span class="kb-dep-lg">${sw(KB_DEP_COLOR.script)}${KB_DEP_LABEL.script}</span>`,
+    `<span class="kb-dep-lg">${sw(alt)}两类兼有（边=间隔双色 / 库=双色描边）</span>`,
+    `<span class="kb-dep-lg">${sw(KB_DEP_COLOR.registered)}${KB_DEP_LABEL.registered}</span>`,
+  ];
+  const st = (data && data.stats) || null;
+  const at = (data && data.basis && data.basis.at) || null;
+  if (st) {
+    parts.push(`<span class="kb-dep-stat">判定 ${st.judged}/${st.libs} 库 · 意向性 ${st.intent}` +
+      ` · 脚本 ${st.script} · 兼有 ${st.both}` +
+      (at ? ' · ' + at.slice(0, 16).replace('T', ' ') : '') + '</span>');
+  }
+  if (data && data.available === false) {
+    parts.push(`<span class="kb-dep-stat" style="color:var(--danger)">判定快照缺失：仅显示登记依赖` +
+      `${data.basis && data.basis.error ? '（' + esc(data.basis.error) + '）' : ''}</span>`);
+  }
+  el.innerHTML = parts.join('');
 }
 
 /** 依赖图交互绑定：拖拽平移 / 滚轮缩放 / 双击复位 / 悬停高亮上下游 */
@@ -619,15 +721,18 @@ function bindKbDepView(body) {
     edges.forEach((p) => {
       const hit = p.dataset.f === nid || p.dataset.t === nid;
       if (hit) { nb.add(p.dataset.f); nb.add(p.dataset.t); }
-      p.setAttribute('stroke', on ? (hit ? '#f2a93b' : '#3a4552') : '#8a97a8');
+      p.setAttribute('stroke', on ? (hit ? '#f2a93b' : '#3a4552')
+        : (p.getAttribute('data-c') || '#8a97a8'));
       p.setAttribute('stroke-width', on && hit ? '2' : '1.2');
       p.setAttribute('opacity', on ? (hit ? '1' : '0.22') : '1');
     });
     nodes.forEach((g) => {
       const hit = nb.has(g.dataset.n);
       g.setAttribute('opacity', on ? (hit ? '1' : '0.22') : (g.dataset.mounted === '1' ? '1' : '0.45'));
-      const r = g.querySelector('rect');
-      if (r) r.setAttribute('stroke', on && hit ? '#f2a93b' : '#567');
+      // 可能有 2 条描边（两类兼有）：各自恢复原色，不能只按 #567 还原
+      g.querySelectorAll('rect').forEach((r) => {
+        r.setAttribute('stroke', on && hit ? '#f2a93b' : (r.getAttribute('data-c') || '#567'));
+      });
     });
   };
   nodes.forEach((g) => {
@@ -640,15 +745,24 @@ async function paintKbDepView() {
   const body = $('#kb-depview-body');
   if (!body) return;
   if (!KB.depRows) {
-    body.innerHTML = '<p class="flow-note" style="padding:14px">依赖数据加载中……</p>';
+    body.innerHTML = '<p class="flow-note" style="padding:14px">依赖判定加载中……</p>';
     try {
-      const r = await kbSvcCall('kbase.list', {});
-      KB.depRows = (r.payload || []).filter((x) => typeof x === 'object' && x.id != null);
+      // 判定在服务端读快照（与 tools/kb_depend_audit.py 同口径），毫秒级返回
+      const j = await fetch('/api/v1/kbases/depend').then((x) => x.json());
+      if (!j || !j.ok || !j.data) throw new Error((j && j.error) || 'HTTP error');
+      KB.depRows = j.data;
     } catch (e) {
-      body.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">依赖数据加载失败：${esc(e.message)}</p>`;
-      return;
+      // 旧服务端没有该接口：退回登记依赖（kbase.list），灰虚线保底可见
+      try {
+        const r = await kbSvcCall('kbase.list', {});
+        KB.depRows = (r.payload || []).filter((x) => typeof x === 'object' && x.id != null);
+      } catch (e2) {
+        body.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">依赖数据加载失败：${esc(e2.message)}</p>`;
+        return;
+      }
     }
   }
+  paintKbDepLegend(KB.depRows);
   body.innerHTML = kbDepGraphSVG(KB.depRows);
   bindKbDepView(body);
 }
