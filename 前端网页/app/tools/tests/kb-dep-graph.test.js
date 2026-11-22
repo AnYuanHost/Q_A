@@ -28,8 +28,8 @@ const end = src.indexOf('/** 加载知识库详情');
 if (start < 0 || end < 0) throw new Error('app.js 结构变了：找不到依赖图函数块');
 const esc = (s) => String(s == null ? '' : s)
   .replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const { kbDepGraphSVG, KB_DEP_COLOR } = new Function('esc',
-  `${src.slice(start, end)}; return { kbDepGraphSVG, KB_DEP_COLOR };`)(esc);
+const { kbDepGraphSVG, KB_DEP_COLOR, kbDepHighlight } = new Function('esc',
+  `${src.slice(start, end)}; return { kbDepGraphSVG, KB_DEP_COLOR, kbDepHighlight };`)(esc);
 
 let fail = 0;
 const ok = (cond, msg) => {
@@ -77,6 +77,92 @@ ok(svg.includes(`stroke="${KB_DEP_COLOR.intent}"`) && svg.includes(`stroke="${KB
 ok(count(/stroke-dasharray="3 4"/g) === 1, '仅登记依赖 → 灰虚线（1 条）');
 ok(svg.includes(`data-c="${KB_DEP_COLOR.registered}"`), '仅登记边带原色标记（悬停可恢复）');
 ok(count(/kb-arw-[isr]\b/g) >= 3, '三种箭头 marker 均已定义并被引用');
+
+// ---- 悬停高亮：只叠加视觉强调，不得改动任何依赖语义 ----
+// 为什么要测这段：高亮是唯一会在“已画好的图”上二次修改属性的地方，
+// 一旦它按全局宽度/统一颜色改写，相互依赖的双向箭头、多条件的交替色、
+// 仅登记的灰虚线就会在悬停后失效——画面看起来还在，语义已经错了。
+const fakeSVG = (markup) => {
+  const mkEl = (tag) => {
+    const el = { tag, dataset: {}, style: {}, attrs: {} };
+    const re = /([\w-]+)="([^"]*)"/g;
+    let m;
+    while ((m = re.exec(tag))) {
+      el.attrs[m[1]] = m[2];
+      if (m[1].startsWith('data-')) {
+        el.dataset[m[1].slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = m[2];
+      }
+    }
+    el.setAttribute = (k, v) => { el.attrs[k] = String(v); };
+    el.getAttribute = (k) => (k in el.attrs ? el.attrs[k] : null);
+    return el;
+  };
+  const openTag = (chunk) => chunk.slice(0, chunk.indexOf('>'));
+  // 只收依赖线：`<defs>` 里箭头 marker 也是 <path>，误收会让"非命中线"断言拿到
+  // 没有 opacity/stroke-width 的元素（曾在 3 条断言上误报）。
+  const paths = markup.split('<path ').slice(1).map((x) => mkEl(openTag(x)))
+    .filter((el) => el.attrs.class === 'kb-de');
+  const nodes = markup.split('<g class="kb-dn"').slice(1).map((x) => mkEl(openTag(x)));
+  return {
+    paths,
+    nodes,
+    querySelectorAll(sel) {
+      if (sel === 'path.kb-de') return paths.filter((p) => p.attrs.class === 'kb-de');
+      if (sel === 'g.kb-dn') return nodes;
+      return [];
+    },
+  };
+};
+const semantic = (el) => ['stroke', 'marker-start', 'marker-end', 'stroke-dasharray',
+  'stroke-dashoffset', 'data-c', 'data-kinds', 'data-sw', 'data-mutual', 'data-f', 'data-t']
+  .map((k) => `${k}=${el.getAttribute(k)}`).join('|');
+
+const dom = fakeSVG(svg);
+const base = new Map(dom.paths.map((p) => [p, semantic(p)]));
+const before = new Map(dom.paths.map((p) => [p, p.getAttribute('stroke-width')]));
+const mutDom = dom.paths.filter((p) => p.dataset.mutual === '1');
+
+console.log('悬停高亮（语义不变，只叠加强调）');
+kbDepHighlight(dom, '5', true);
+ok(mutDom.length === 2 && mutDom.every((p) => p.getAttribute('opacity') === '1'),
+  '悬停相互依赖的一端 → 整条双向连线都高亮（两条 path 全部命中）');
+// 双色相互依赖是"一条 marker-end、一条 marker-start"（一端一色），
+// 两端箭头按**整对**保证，不能要求单条 path 同时具备两端箭头。
+ok(mutDom.some((p) => p.getAttribute('marker-end')) &&
+  mutDom.some((p) => p.getAttribute('marker-start')), '高亮后相互依赖仍保留两端箭头');
+ok(mutDom.every((p) => p.getAttribute('stroke-width') === '2.88'),
+  '高亮宽度按各自 data-sw 放大（1.6×1.8=2.88），不是全局统一值');
+const mutColors = new Set(mutDom.map((p) => p.getAttribute('stroke')));
+ok(mutColors.size === 2, '高亮后两条 path 仍各是各的颜色（双色未被重染成一色）');
+ok([...dom.paths].every((p) => semantic(p) === base.get(p)),
+  '路径语义属性逐项未变：stroke / 箭头 / dash / data-c / data-kinds / data-sw / data-mutual / 端点');
+const others = dom.paths.filter((p) => p.dataset.f !== '5' && p.dataset.t !== '5' && !mutDom.includes(p));
+ok(others.length > 0 && others.every((p) => p.getAttribute('stroke-width') === before.get(p)),
+  '非命中线宽度保持各自基线（不是统一成 1.2）');
+ok(others.every((p) => p.getAttribute('opacity') === '0.3'), '非命中线只降透明度做弱化');
+const nodeOf = (id) => dom.nodes.find((g) => g.dataset.n === id);
+ok(nodeOf('5').getAttribute('opacity') === '1' && nodeOf('6').getAttribute('opacity') === '1',
+  '相互依赖的两端库都被点亮（不在焦点上的另一端也算命中）');
+ok(nodeOf('3').getAttribute('opacity') === '0.3' && nodeOf('4').getAttribute('opacity') === '0.3',
+  '无直连关系的库被弱化');
+kbDepHighlight(dom, '5', false);
+ok([...dom.paths].every((p) => p.getAttribute('stroke-width') === p.dataset.sw),
+  '取消高亮后每条线回到自己的 data-sw（反复悬停不会抹掉线宽差异）');
+ok([...dom.paths].every((p) => p.getAttribute('opacity') === '1'), '取消高亮后线条透明度复位');
+ok(nodeOf('4').getAttribute('opacity') === '0.45' && nodeOf('1').getAttribute('opacity') === '1',
+  '取消高亮后节点回到各自的挂载态（未挂载仍 0.45）');
+kbDepHighlight(dom, '2', true);
+const both = dom.paths.filter((p) => p.dataset.f === '2' || p.dataset.t === '2');
+ok(both.some((p) => p.dataset.f === '2') && both.some((p) => p.dataset.t === '2') &&
+  both.every((p) => p.getAttribute('opacity') === '1'),
+  '悬停中间库 → 入边与出边同时高亮（上游、下游各一轮，不向下扩散）');
+ok(nodeOf('1').getAttribute('opacity') === '1' && nodeOf('3').getAttribute('opacity') === '1' &&
+  nodeOf('5').getAttribute('opacity') === '0.3',
+  '命中的只有直连邻居，无关库保持弱化');
+kbDepHighlight(dom, '2', false);
+ok(dom.paths.every((p) => !p.dataset.mutual && !p.getAttribute('marker-start'))
+  || dom.paths.filter((p) => !p.dataset.mutual).every((p) => !p.getAttribute('marker-start')),
+  '单向依赖在任何高亮状态下都不会凭空长出 marker-start');
 
 // ---- 真实接口（可选）----
 const argv = process.argv.slice(2);

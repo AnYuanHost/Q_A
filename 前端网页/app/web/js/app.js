@@ -622,6 +622,9 @@ function kbDepGraphSVG(data) {
     const title = (e.mutual ? '⇄ 相互依赖 · ' : '') + cond;
     const attrs = `class="kb-de" data-f="${e.from}" data-t="${e.to}"` +
       ` data-kinds="${kinds.join(',')}"${e.mutual ? ' data-mutual="1"' : ''}`;
+    // data-sw = 该 path 的基础线宽。悬停高亮只在这个宽度上放大、复原时按它还原，
+    // 不得对全图写死一个宽度（否则第一次悬停之后"仅登记(1.1)/单条件(1.4)/相互依赖(1.6)"
+    // 的粗细差别就被抹平，线宽这一层语义丢失）。
     const mk = (k) => (k === 'intent' ? 'kb-arw-i' : k === 'script' ? 'kb-arw-s' : 'kb-arw-r');
     const arrowEnd = (k) => ` marker-end="url(#${mk(k)})"`;
     const arrowStart = (k) => ` marker-start="url(#${mk(k)})"`;
@@ -637,22 +640,24 @@ function kbDepGraphSVG(data) {
       const d = `M${x1} ${y1} C ${x1 + c} ${y1}, ${x2 - c} ${y2}, ${x2} ${y2}`;
       if (kinds.length >= 2) {
         // 两类条件各成立一个方向：一端一色（与间隔双色同一套语言）
-        out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" d="${d}" fill="none"` +
-          ` stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
-          `${arrowEnd(kinds[0])}><title>${esc(title)}</title></path>` +
-          `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" d="${d}" fill="none"` +
-          ` stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
-          ` stroke-dashoffset="8"${arrowStart(kinds[1])}>` +
+        out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" data-sw="1.6" d="${d}"` +
+          ` fill="none" stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6"` +
+          ` stroke-dasharray="8 8"${arrowEnd(kinds[0])}>` +
+          `<title>${esc(title)}</title></path>` +
+          `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" data-sw="1.6" d="${d}"` +
+          ` fill="none" stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6"` +
+          ` stroke-dasharray="8 8" stroke-dashoffset="8"${arrowStart(kinds[1])}>` +
           `<title>${esc(title)}</title></path>`;
       } else if (kinds.length === 1) {
         const col = KB_DEP_COLOR[kinds[0]];
-        out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
-          ` stroke-width="1.6"${arrowStart(kinds[0])}${arrowEnd(kinds[0])}>` +
+        out += `<path ${attrs} data-c="${col}" data-sw="1.6" d="${d}" fill="none"` +
+          ` stroke="${col}" stroke-width="1.6"` +
+          `${arrowStart(kinds[0])}${arrowEnd(kinds[0])}>` +
           `<title>${esc(title)}</title></path>`;
       } else {
         const col = KB_DEP_COLOR.registered;
-        out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
-          ` stroke-width="1.1" stroke-dasharray="3 4"` +
+        out += `<path ${attrs} data-c="${col}" data-sw="1.1" d="${d}" fill="none"` +
+          ` stroke="${col}" stroke-width="1.1" stroke-dasharray="3 4"` +
           `${arrowStart('registered')}${arrowEnd('registered')}>` +
           `<title>${esc(title)}</title></path>`;
       }
@@ -665,21 +670,24 @@ function kbDepGraphSVG(data) {
     const d = `M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}`;
     if (kinds.length >= 2) {
       // 多条件：同一条路径画两遍、dash 相位错开半个周期 → 严格交替的两色
-      out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" d="${d}" fill="none"` +
-        ` stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
-        `${arrowEnd(kinds[0])}><title>${esc(title)}</title></path>` +
-        `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" d="${d}" fill="none"` +
-        ` stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
-        ` stroke-dashoffset="8"><title>${esc(title)}</title></path>`;
+      out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" data-sw="1.6" d="${d}"` +
+        ` fill="none" stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6"` +
+        ` stroke-dasharray="8 8"${arrowEnd(kinds[0])}>` +
+        `<title>${esc(title)}</title></path>` +
+        `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" data-sw="1.6" d="${d}"` +
+        ` fill="none" stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6"` +
+        ` stroke-dasharray="8 8" stroke-dashoffset="8">` +
+        `<title>${esc(title)}</title></path>`;
     } else if (kinds.length === 1) {
       const col = KB_DEP_COLOR[kinds[0]];
-      out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
-        ` stroke-width="1.4"${arrowEnd(kinds[0])}><title>${esc(title)}</title></path>`;
+      out += `<path ${attrs} data-c="${col}" data-sw="1.4" d="${d}" fill="none"` +
+        ` stroke="${col}" stroke-width="1.4"${arrowEnd(kinds[0])}>` +
+        `<title>${esc(title)}</title></path>`;
     } else {
       const col = KB_DEP_COLOR.registered;
-      out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
-        ` stroke-width="1.1" stroke-dasharray="3 4"${arrowEnd('registered')}>` +
-        `<title>${esc(title)}</title></path>`;
+      out += `<path ${attrs} data-c="${col}" data-sw="1.1" d="${d}" fill="none"` +
+        ` stroke="${col}" stroke-width="1.1" stroke-dasharray="3 4"` +
+        `${arrowEnd('registered')}><title>${esc(title)}</title></path>`;
     }
   });
 
@@ -701,14 +709,15 @@ function kbDepGraphSVG(data) {
     const box = `x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="6"`;
     const ring = conds.length >= 2
       ? `<rect ${box} fill="none" stroke="${conds[1]}" stroke-width="1.6"` +
-        ` stroke-dasharray="8 8" stroke-dashoffset="8" data-c="${conds[1]}"/>` +
+        ` stroke-dasharray="8 8" stroke-dashoffset="8" data-c="${conds[1]}" data-sw="1.6"/>` +
         `<rect ${box} fill="none" stroke="${conds[0]}" stroke-width="1.6"` +
-        ` stroke-dasharray="8 8" data-c="${conds[0]}"/>`
+        ` stroke-dasharray="8 8" data-c="${conds[0]}" data-sw="1.6"/>`
       : conds.length === 1
-        ? `<rect ${box} fill="none" stroke="${conds[0]}" stroke-width="1.6" data-c="${conds[0]}"/>`
+        ? `<rect ${box} fill="none" stroke="${conds[0]}" stroke-width="1.6"` +
+          ` data-c="${conds[0]}" data-sw="1.6"/>`
         : '';
     out += `<g class="kb-dn" data-n="${b.id}" data-mounted="${b.mounted ? 1 : 0}" opacity="${op}" style="cursor:pointer">` +
-      `<rect ${box} fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567" data-c="#567"/>` +
+      `<rect ${box} fill="${b.system ? '#2b3a4d' : '#274a3a'}" stroke="#567" data-c="#567" data-sw="1"/>` +
       `<text x="${p.x + W / 2}" y="${p.y + H / 2 + 4}" fill="#dfe7ee" font-size="11"` +
       ` text-anchor="middle" pointer-events="none">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}` +
       `<title>${esc(tip)}</title></text>${ring}</g>`;
@@ -742,6 +751,43 @@ function paintKbDepLegend(data) {
       `${data.basis && data.basis.error ? '（' + esc(data.basis.error) + '）' : ''}</span>`);
   }
   el.innerHTML = parts.join('');
+}
+
+/** 依赖图悬停高亮：只叠加"强调"，绝不改动依赖语义。
+ *
+ *  语义在渲染期就定死了——stroke 颜色（意向性蓝 / 脚本语言琥珀 / 仅登记灰）、
+ *  `marker-start`（只有相互依赖才有反向箭头）、`marker-end`、`stroke-dasharray`
+ *  （多条件间隔双色、仅登记虚线）、`data-c/data-sw/data-mutual`。这些一律不碰，
+ *  否则会出现"双向线被染成单向""双色被压成一色""单箭头被加上反向箭头"这类
+ *  语义丢失（本项目返工过一次：把命中线整体重染、把非命中线统一线宽）。
+ *
+ *  这里允许动的只有 presentation-only 的三样：
+ *    - `opacity`（焦点/邻居 1，无关 0.3 的弱化，仍看得见箭头方向）
+ *    - `stroke-width`（在渲染期记下的 `data-sw` 上等比放大，保留 1.1/1.4/1.6 的粗细差别）
+ *    - `filter: drop-shadow` 光晕（不改自身颜色）
+ *
+ *  焦点邻居取"双向"：出边目标与被依赖的入边来源都算，相互依赖的另一端自然在内。
+ *  提成顶层纯函数是为了能在 Node 里用假 SVG 断言（tools/tests/kb-dep-graph.test.js）。 */
+function kbDepHighlight(svg, nid, on) {
+  if (!svg) return;
+  const glow = 'drop-shadow(0 0 3px rgba(242,169,59,.95))';
+  const dim = '0.3';
+  const nb = new Set([nid]);
+  [...svg.querySelectorAll('path.kb-de')].forEach((p) => {
+    const hit = p.dataset.f === nid || p.dataset.t === nid;
+    if (hit) { nb.add(p.dataset.f); nb.add(p.dataset.t); }
+    const sw = Number(p.dataset.sw) || 1.4;
+    p.setAttribute('stroke-width', String(on && hit ? +(sw * 1.8).toFixed(2) : sw));
+    p.setAttribute('opacity', on ? (hit ? '1' : dim) : '1');
+    p.style.filter = on && hit ? glow : '';
+  });
+  [...svg.querySelectorAll('g.kb-dn')].forEach((g) => {
+    const hit = nb.has(g.dataset.n);
+    g.setAttribute('opacity', on
+      ? (hit ? '1' : dim)
+      : (g.dataset.mounted === '1' ? '1' : '0.45'));
+    g.style.filter = on && hit ? glow : '';
+  });
 }
 
 /** 依赖图交互绑定：拖拽平移 / 滚轮缩放 / 双击复位 / 悬停高亮上下游 */
@@ -779,29 +825,10 @@ function bindKbDepView(body) {
   svg.addEventListener('pointercancel', endDrag);
   svg.addEventListener('dblclick', () => { scale = 1; tx = 0; ty = 0; apply(); });
 
-  // 悬停高亮：该库的依赖（出边目标）与被依赖（入边来源）双向邻居
-  const edges = [...svg.querySelectorAll('path.kb-de')];
-  const nodes = [...svg.querySelectorAll('g.kb-dn')];
-  const setHl = (nid, on) => {
-    const nb = new Set([nid]);
-    edges.forEach((p) => {
-      const hit = p.dataset.f === nid || p.dataset.t === nid;
-      if (hit) { nb.add(p.dataset.f); nb.add(p.dataset.t); }
-      p.setAttribute('stroke', on ? (hit ? '#f2a93b' : '#3a4552')
-        : (p.getAttribute('data-c') || '#8a97a8'));
-      p.setAttribute('stroke-width', on && hit ? '2' : '1.2');
-      p.setAttribute('opacity', on ? (hit ? '1' : '0.22') : '1');
-    });
-    nodes.forEach((g) => {
-      const hit = nb.has(g.dataset.n);
-      g.setAttribute('opacity', on ? (hit ? '1' : '0.22') : (g.dataset.mounted === '1' ? '1' : '0.45'));
-      // 可能有 2 条描边（两类兼有）：各自恢复原色，不能只按 #567 还原
-      g.querySelectorAll('rect').forEach((r) => {
-        r.setAttribute('stroke', on && hit ? '#f2a93b' : (r.getAttribute('data-c') || '#567'));
-      });
-    });
-  };
-  nodes.forEach((g) => {
+  // 悬停高亮：该库的依赖（出边目标）与被依赖（入边来源）双向邻居。
+  // 语义（颜色/箭头/虚线/双色）一律不动，只叠加强调，实现见 kbDepHighlight。
+  const setHl = (nid, on) => kbDepHighlight(svg, nid, on);
+  [...svg.querySelectorAll('g.kb-dn')].forEach((g) => {
     g.addEventListener('pointerenter', () => setHl(g.dataset.n, true));
     g.addEventListener('pointerleave', () => setHl(g.dataset.n, false));
   });
