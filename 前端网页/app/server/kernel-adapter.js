@@ -1774,6 +1774,28 @@ const adapter = {
             ok: true, key: ir.key, binding: ir.binding });
       }
     }
+    // ===== 启发父任务本体（BootstrapInspireTask）的消费边 =====
+    // 海报方案（*Post）的图2 只有一个节点 `BootstrapInspireTask` —— 它代表
+    // "一个启发父任务的本体"，运行期会被改写成具体键（HeuristicA 等）后由
+    // 捕获链消费。但它的 label 不是方案名，普通的占位匹配规则接不住，
+    // 图上就成了"抛出问题却无人消费"的断口。
+    // 这里按**签名**连边：图2 含 `BootstrapInspireTask` 的方案（生产者）
+    // → 图1 以同名签名为入口的方案（消费者，如 InspireTaskConsumer）。
+    {
+      const TASK_SIG = 'BootstrapInspireTask';
+      const consumers = items.filter((it) => (it.g && it.g.nodes || [])
+        .some((n) => n.graph === 0 && n.label === TASK_SIG));
+      const producers = items.filter((it) => (it.g && it.g.nodes || [])
+        .some((n) => n.graph > 0 && n.label === TASK_SIG));
+      for (const pr of producers) {
+        for (const c of consumers) {
+          if (pr.stem === c.stem) continue;
+          addEdge(pr.stem, c.stem, 'placeholder',
+            { sig: TASK_SIG, childSig: TASK_SIG, ok: true, key: TASK_SIG });
+        }
+      }
+    }
+
     const edges = [...edgeMap.values()].map((e) => ({
       from: e.from, to: e.to, rel: e.rel,
       nodes: e.items.map((x) => x.sig),
