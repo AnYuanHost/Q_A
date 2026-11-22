@@ -977,12 +977,19 @@ async function renderSolutions() {
       // ownerState：'pending' = 后端归属表还在建（不是"没有归属"）。
       // 两者在界面上必须分开显示，否则冷启动那几十秒会被误读成"未登记"。
       const ownerState = (src && src.ownerState) || 'ok';
-      const id = base ? base.baseId : (ownerState === 'pending' ? '_pending' : '_none');
+      // 用例脚本（KRS/Data/KRS_Solution/cases/）不是库成员，本来就不归档；
+      // 归到「用例脚本」组，别和真正"未登记"的混在一起。
+      const dirTag = (g.lan && g.lan.dir) || (g.pi && g.pi.dir) || '.';
+      const isCase = dirTag === 'cases' || dirTag.startsWith('cases/');
+      const id = base ? base.baseId
+        : isCase ? '_cases'
+          : ownerState === 'pending' ? '_pending' : '_none';
       if (!libs.has(id)) {
         libs.set(id, {
           id,
           name: base ? base.baseName
-            : ownerState === 'pending' ? '归属加载中…' : '未登记归属',
+            : isCase ? '用例脚本（未入库）'
+              : ownerState === 'pending' ? '归属加载中…' : '未登记归属',
           open: SOL.open.has(id) ? SOL.open.get(id) : true,
           stems: [],
         });
