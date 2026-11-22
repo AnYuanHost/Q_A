@@ -7,3 +7,4 @@ NextKeyB String UiFrameLoopB Unlimited Common
 RepostB UInt 0 Unlimited Login
 DoneA String LoopADone Unlimited Common
 LoopADone String LoopADone Unlimited Login
+InspireNext101KeyS String UiFrameLoopB Unlimited Common
