@@ -83,6 +83,19 @@
 
 
 
+- **非自举家族不得依赖自举投递（强制）**：除自举构建（`BootstrapInspire*`）
+  与其辅助组件（`*Post` 海报方案、`BootstrapCatch/Construct/Build/Rearm` 链）
+  之外，**其他知识库的解决方案不得用 `BootstrapPostInspireQuestion` /
+  `BootstrapPostIf` / `CalcPostKeyed*` 直接投递任务**，应优先用**启发占位节点**
+  （图2 里 label==目标方案名、签名逐字复制目标图1 的节点）完成推进。
+  理由：投递依赖自举的键表与 C++ 按键部署，跨库耦合、图上不可见；
+  占位替换是"父抛出 → 子消费"的通用机制。
+  例外：**带条件的投递**（`CalcPostKeyedIf`/`BootstrapPostIf` 由 Bool 决定抛不抛）
+  无法用占位表达——保留条件节点，用 `.pi` 的 `InspireNext*KeyS` 声明其推进关系。
+  落地实例（2026-11-22）：`CalculatorStart`、10 个 `Ui*` 回环方案共 13 处无条件
+  投递改为占位；`CalcIntDiv/Mod`、`UiFrameA/B`、`UiLoopGate*`、`UiLoopTest` 等
+  6 处条件投递保留并声明。
+
 - **方案归属（强制口径）**：方案的"归属知识库"只由一张表裁决——
   `solutionOwnerTable()`，规则 `archive（库字典实际加载的档案对象）>
   descriptor（描述单元声明）→ 库角色优先级（OWNER_LIB_RANK）→ 库目录字典序`。
