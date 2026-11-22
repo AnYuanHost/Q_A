@@ -4771,6 +4771,10 @@ node -e '...g.edges.filter(e=>e.from==="UiLoopSelf")...'
 
 ## 知识库依赖图：两类判定分色 + 多条件间隔双色（2026-11-22 第八轮）
 
+> **第十一轮已修订本节三处口径**（见文末「登记依赖移除 / 节点统一绿色」）：
+> ① `registered` 整类移除，不再有"仅登记"边；② 库节点不再按依赖类型描边，
+> 统一绿色系；③ 多条件边的 dash 改为 `9 9`、相位差 `9`，并新增 `data-both`。
+
 ### 症状
 
 依赖视图（知识库侧栏「视图」按钮）只有一种灰线——它画的是登记项 `DependOrder`
@@ -4784,7 +4788,7 @@ node -e '...g.edges.filter(e=>e.from==="UiLoopSelf")...'
 |---|---|---|---|
 | `intent` 意向性依赖 | 本库意向性对象引用的 SI **精确归属**其他库 | `kbSnapshot()` 已缓存的每库对象 `refs`（= `kbase.objects` 的 refs） | 实时（60s TTL） |
 | `script` 脚本语言依赖 | 本库已归档方案的 `.lan` 映射名命中其他库已归档方案名 | `tools/_kb_depend_result.json` 判定快照（audit 产物）+ 本地档案扫描补充 | 快照时间 |
-| `registered` 仅登记 | 登记项声明了依赖，两类判定都没命中 | `kbase.list` 的 `depends` | 实时 |
+| `registered` 仅登记 ~~登记项声明了依赖，两类判定都没命中~~ | **第十一轮已整类移除**（登记声明不是依赖） | — | — |
 
 **为什么 script 不能现算**（本轮最重要的实测）：`ws.sol.list {context: 内核文档管理知识库}`
 **单次 >15s 并把 daemon 卡死**（之后 `service.ping` 超时、audit 跑 15 分钟无输出）。
@@ -4795,16 +4799,19 @@ node -e '...g.edges.filter(e=>e.from==="UiLoopSelf")...'
 ### 渲染口径（颜色只有一个出口）
 
 ```js
-const KB_DEP_COLOR = { intent:'#5aa9ff', script:'#ffb454', registered:'#8a97a8' };
+// 第十一轮起只有两类（registered 已移除）
+const KB_DEP_COLOR = { intent:'#5aa9ff', script:'#ffb454' };
 ```
 
-- 单条件边 → 各自颜色；**多条件边（`kinds` 长度 ≥2）→ 同一条 path 画两遍、
-  `stroke-dasharray="8 8"` + 第二遍 `stroke-dashoffset="8"`（错开半周期）**，
-  得到严格交替的双色，而不是中间混色；
-- 库本身两类都满足 → 双色**间隔描边**（与边的语言一致）；仅判定一类 → 单色描边；
-- 仅登记边 → 灰虚线（`3 4`），并保留语义"未判定/仅登记"；
+- 单条件边 → 各自颜色；**多条件边（`kinds` 长度 ≥2）→ 同一条 path 画多遍、
+  `stroke-dasharray="9 9"` + 第 n 遍 `stroke-dashoffset="${n*9}"`（错开一个整周期）**，
+  得到严格交替的多色，而不是中间混色；每条 path 各带 `data-c` 与 `data-both="1"`；
+- ~~库本身两类都满足 → 双色间隔描边~~（**第十一轮废止**：库节点统一绿色系，
+  依赖信息只由连线表达）；
+- ~~仅登记边 → 灰虚线~~（**第十一轮废止**：建边阶段就丢弃，见文末）；
 - 悬停高亮时按每条 path 自己存的 `data-c` 恢复原色（双色边有两条，不能统一按灰恢复）；
-- 图例与连线**同源取色**，多条件示例用 `repeating-linear-gradient` 画真实间隔条。
+- 图例与连线**同源取色**，多条件示例用 `repeating-linear-gradient` 画真实间隔条，
+  并显示 `bothEdges`（兼有边数）——**为 0 说明图上没有双色线是数据事实，不是渲染坏了**。
 
 ### 打包侧坑（必须遵守）
 
@@ -4819,24 +4826,26 @@ adapter 按「随包那份 → 工具产物」顺序读；`tools/kb_depend_audit
   按目录名匹配归属（档案例）时必须用快照里的 `row.dir`，否则全部匹配失败。
 - `kbase.objects` 的 `refs` 是内核语义引用；本地按字节扫 SI（`inferUnitRefsFromBuf`）
   会误报，不能拿来替代。
-- 边级"多条件"在真实数据里可能为 0（两类依赖恰好指向不同库）：本轮 61 库中
-  `both` 库 2 个、`both` 边 0 条。**别把"没看到间隔双色"当成没实现**——库级双色描边
-  同样需要能看出来。
+- 边级"多条件"在真实数据里可能为 0（两类依赖恰好指向不同库）：61 库实测
+  `both` 库 2 个（`认识论来源知识库`、`认识论概念知识库`）、**`bothEdges` 0 条**。
+  **别把"没看到间隔双色"当成没实现**：先看图例里的 `兼有（边 N / 库 M）`，
+  N=0 就是数据事实；渲染正确性由合成用例断言（两条 path 相位互补 + 各带 `data-c`）。
 
 ### 验证配方
 
 ```bash
 # 纯函数断言（不依赖浏览器，避免旧 JS 缓存误判）
-node 前端网页/app/tools/tests/kb-dep-graph.test.js --live 3790
-# 期望：合成用例全 PASS；真实接口 edges==path 数、相位错开数 == both边+both库
+node 前端网页/app/tools/tests/kb-dep-graph.test.js --live 3789
+# 期望：合成用例全 PASS；真实接口 path 数 == 边数-相互依赖对数+多条件附加条；
+#       相位错开数 == bothEdges（每条 both 边一条互补相位 path）
 
-curl -s --noproxy '*' localhost:3790/api/v1/kbases/depend | python -X utf8 -m json.tool | head -40
-# 基线（2026-11-22 开发树）：judged 61 / intent 36 / script 4 / both 2 /
-#   registeredEdges 116 / edges 126 / basis.mode=live
-# 双环境：W5.74 包内同一组数字；md5 比对 kernel-adapter.js / app.js / kb_depend.json
+curl -s --noproxy '*' localhost:3789/api/v1/kbases/depend | python -X utf8 -m json.tool | head -40
+# 基线（2026-11-22 第十一轮，开发树）：judged 61 / intent 36 / script 4 / both 2 /
+#   bothEdges 0 / edges 98（94 intent + 4 script）/ basis.mode=live
+# 双环境：包内同一组数字；md5 比对 kernel-adapter.js / app.js / kb_depend.json
 
 # 打包前必看：包内是否带上判定快照
-md5sum tools/_kb_depend_result.json dist/Q_A_Service_W5.74/webapp/app/server/data/kb_depend.json
+md5sum 前端网页/app/server/data/kb_depend.json dist/Q_A_Service_W5.78/webapp/app/server/data/kb_depend.json
 ```
 
 ### 大文件编辑的教训（本轮踩过）
@@ -4858,7 +4867,8 @@ md5sum tools/_kb_depend_result.json dist/Q_A_Service_W5.74/webapp/app/server/dat
 **修复**（`kbDepGraphSVG`，两处）：
 
 1. **合并**：同一无序对若两个方向都存在，只保留一条，`mutual: true`；
-   `kinds` 取并集、`intentCount/scriptCount` 相加、`registered` 取或。
+   `kinds` 取并集、`intentCount/scriptCount` 相加（第十一轮起这两条是唯一字段，
+   没有 `registered`；合并前后 kinds 为空的边直接丢弃）。
    合并后反向边消失，顺带减少环、分层更稳。
 2. **只给相互依赖这一对换几何**：`A⇄B` 画「左库右缘 → 右库左缘」的短连线
    （`x1 = L.x + W`、`x2 = R.x`，控制点各外扩 ≤34），两端各一个箭头
@@ -4943,3 +4953,43 @@ data-mutual="1" 的 path 同时含 marker-end 与 marker-start
 
 **边界**：高亮是纯视觉层，不参与任何判定。若出现"高亮时关系看着不对"，先按上面三条
 自问查渲染，再查数据——**不要**为了修视觉去改 `data-*` 或重排 path。
+
+### 登记依赖移除 / 节点统一绿色 / 双色相位互补（2026-11-22 第十一轮）
+
+**用户的三个诉求**（一句话版）：① 双条件边要**看得见**交替双色；② 库节点一律绿色系，
+不再跟依赖关系变色；③ 把「登记依赖」这类连线**移除**。
+
+**改动位置与口径**
+
+| 诉求 | 落点 | 口径 |
+|---|---|---|
+| 移除登记依赖 | `kernel-adapter.kbDependGraph` 的 `bump` + 建边循环 | 不是前端隐藏：`KB_DEP_KINDS=['intent','script']` 白名单，登记声明根本不建边 → edges/kinds/stats/图例/SVG 全都没有 |
+| 双条件交替双色 | `kbDepGraphSVG` 的 `paintMulti` | 同一 `d` 画 N 遍，`dasharray="9 9"`、第 i 遍 `dashoffset=i*9`；每条 path 各带 `data-c` 与 `data-both="1"` |
+| 节点统一绿色 | 同函数节点循环 | 删除 `hasIntent/hasScript` 描边环；填充 `KB_NODE_FILL #25463a` / 系统库 `#1d3a2f`、描边 `#4aa578`，与依赖无关 |
+
+**双条件边为什么以前"看着没变化"**：两条 path 用 `8 8` + `offset 8` 本身是对的，但
+真实数据里 **`bothEdges` 恒为 0**（61 库：`both` 库 2 个、边 0 条）——两种判定恰好
+指向不同库（`认识论来源知识库` 意向性→`认识论模式知识库`、脚本→`MathInit_KRS`）。
+所以"看不见双色"是数据事实，不是渲染失效。**修法不是造数据，而是把事实显式化**：
+`stats.bothEdges` 进图例（`兼有（边 0 / 库 2）`），并用合成用例锁住渲染正确性。
+
+> 判定覆盖也顺手复核过（避免"覆盖不足"被当成原因）：`KRS/Data/KRS_Solution` 有 163 个
+> `.lan`，167 个已归属方案里 163 个有源码 → 脚本判定不是"漏扫"，就是只有 4 条跨库命中。
+
+**节点不再编码依赖之后的信息去处**：`<title>` 提示里仍保留
+`意向性依赖 + 脚本语言依赖` 两行（`tags`），颜色只表达"这是知识库"。
+**不要让颜色同时承担分类与依赖两种语义**——这正是本轮返工的起点。
+
+**新断言（合成用例必须能抓住回归）**
+
+```
+无 kinds 的边 → 一条 path 都不画（不是画灰虚线）
+data-both 数 == both 边 × 2；dashoffset 数 == both 边数
+单向 both 边：两条 path 都不得有 marker-start（否则读成反向依赖）
+节点：每库恰好 1 个 <rect>，fill ∈ {普通绿, 系统绿}，stroke 恒为 KB_NODE_STROKE
+真实接口：edges 全部至少命中一类；kinds 元数据无 registered；stats 无 registered*
+```
+
+**实测基线（第十一轮）**：`judged 61 / intent 36 / script 4 / both 2 / bothEdges 0 /
+edges 98（94 intent + 4 script）/ 3 对相互依赖 → 95 条 path`；开发树与包内逐项一致。
+
