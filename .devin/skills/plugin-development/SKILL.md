@@ -4999,3 +4999,54 @@ edges 98（94 intent + 4 script）/ 3 对相互依赖 → 95 条 path`；开发�
 也不为凑出双色去放宽脚本判定语义。兼有信息保留在节点 `<title>`（`意向性依赖 + 脚本语言依赖`）
 与图例计数里。
 
+
+### 新建知识库群：能建、能挂、能归档的完整顺序（2026-11-22 范式库）
+
+需求是"从零新增一组成员知识库"，本条给出**已验证一次的完整顺序**与四个坑。
+
+**顺序**（每步都可回读验收）：
+
+```
+1) 设计：偏移段 / 对象清单 / 依赖 / 脚本契约 → Doc/项目资料/<群>-设计方案.md
+2) spec 生成器：tools/<群>_kb_gen.py（幂等，逻辑 id → SI 走 manifest）
+3) 建库：tools/epi_lib.py <spec>.json   （内部 assist.kb.create + kb.obj.create/put）
+   多库有依赖时按序建：P02 的 depends 要 P01 的真实 entry，写脚本串起来
+4) 补依赖：tools/kb_depend_set.py --entry <SI> --deps a,b,c   （见坑 1）
+5) 手册：python tools/krs_manual_gen.py --lib <dir>
+6) 脚本：KRS/Data/KRS_Solution/<Name>.{lan,pi} → ws.sol.compile
+7) 归档：ws.sol.archive（见坑 3/4）→ 重启内核 → ws.sol.list --check
+8) 双环境：dist/Q_A_Service_<Ver> 侧同样 kbase.list / ws.sol.list
+```
+
+**坑 1 —— `assist.kb.create` 吃不到 `depends`**：它把 Params 构造成 5 槽，
+而 `CoreKRSRegisterServiceFunction` 从 **Range[5]** 读依赖序；`mk_calc_service_krs.py`
+里传 `depends` 之所以"看起来生效"，是因为旧库早先由对象链迁移进 KRIR。
+新库必走 `tools/kb_depend_set.py`：停 daemon → 改 `KRS/KRS_Base/65558.txt` 的
+KRIR `0x06` → 起 daemon。编码 `V = BE(bytes,n) + off(n)`，`off(1..4)=0,255,65790,16843005`
+（与 `Math_Base.cpp` 的 `SuperIndexToUIntFunction` 同式）；工具带 `--check` 先解码
+现有 63 条登记项自证。
+
+**坑 2 —— `.pi` 的 Bool 值必须写数字**：`Ok Bool false Unlimited Login` 会让
+`ws.sol.compile` 在 `stage_pi` 失败，回包只有 `compile_failed` + `firstNodes:0,
+secondNodes:0`（看不出哪一行）。写 `Bool 0` / `Bool 1`。
+
+**坑 3 —— 归档必须显式 `entry`，且不要传 `attachNow`**：
+- `ws.sol.archive` 的 ISID 扩尾依赖 `params.entry`；缺省退化成按文件夹 basename
+  反查（新建库恒为 0）→ `archive_unreachable`；
+- merged 库的 `LI.Offset` 实测为 0，`attachNow=1` 直接必失败；
+  不传则走"挂接延后"分支返回 ok，归档对象按 `<SI>.txt` 落盘。
+
+**坑 4 —— `ws.sol.list` 的源名索引是启动时预热的**：新建 `.lan/.pi` 后不重启，
+`hasLan/hasPi` 恒 0，方案会被当"内部对象"过滤掉；反复归档还会在归档区留下
+**同名多组**对象（`ws.sol.list` 出现同名多条）。收尾固定为：
+清归档区（`tools/paradigm_kb_reset_archive.py`）→ 每方案归档一次 → 重启 → `--check`。
+
+**对象质料的另一个坑**：`kb.obj.put` 的 `dataUInt` 会被 `SvcWsStrParam("data")`
+按前 4 字符命中，导致 MatMode 恒 0——落盘是**4 字节小端流**（读回 `m.t='bytes'`）。
+值仍可被 `GetUIntElement` 正确读取，只是类型标注不是 UInt；需要严格标注时
+只能改宿主侧匹配逻辑，不要在前端猜。
+
+**验收口径**（本组实测）：3 库 entry 66197/66198/66199、offset 0x3E0000/0x3F0000/0x400000、
+对象 52/42/33、depends 逐级叠加；8 个解法 in-lib 1/3/4 且 hasLan/hasPi=1；
+开发树与 W5.79 包内同一组数字。
+
