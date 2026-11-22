@@ -910,7 +910,8 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         ctx.fillStyle = strong ? 'rgba(175,215,255,0.95)'
           : bad ? 'rgba(255,120,120,0.9)' : 'rgba(110,168,255,0.75)';
-        ctx.fillText((bad ? '\u26a0 ' : '') + sg.edge.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
+        const condTag = sg.edge.cond ? '\u29d6 ' : '';
+        ctx.fillText((bad ? '\u26a0 ' : '') + condTag + sg.edge.nodes.join('\u3001'), (x1 + x2) / 2, ly - 3);
         if (strong && bad && sg.edge.check && sg.edge.check.problems && sg.edge.check.problems.length) {
           ctx.fillStyle = 'rgba(255,140,140,0.95)';
           ctx.fillText('\u26a0 ' + String(sg.edge.check.problems[0]).slice(0, 60), (x1 + x2) / 2, ly - 16);

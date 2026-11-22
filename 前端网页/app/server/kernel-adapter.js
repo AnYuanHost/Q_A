@@ -1724,9 +1724,13 @@ const adapter = {
           continue;
         }
         if (pr.self) continue;
-        addEdge(p.stem, c.stem, 'post',
+        // 条件算子（CalcPostKeyedIf / BootstrapPostIf）投递到**方案名**时，
+        // 语义是"条件成立才把这个方案作为占位抛出"，与占位替换同构，只是多了
+        // 一个 Bool 守卫 —— 按 placeholder 建模，并标 cond:true（视图加「条件」）。
+        const isCond = pr.label === 'CalcPostKeyedIf' || pr.label === 'BootstrapPostIf';
+        addEdge(p.stem, c.stem, isCond ? 'placeholder' : 'post',
           { sig: pr.sig, childSig: c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null,
-            ok: true, key: pr.key });
+            ok: true, key: pr.key, cond: isCond });
       }
       // 自指（自我投递 / 图2 抛出与自身图1 同名节点）：输出成 from===to 的自环，
       // 视图画成一个"回到自己"的环。它不是"没有关系"，而是"把任务再抛给自己一次"。
@@ -1785,6 +1789,8 @@ const adapter = {
       symbol: e.rel === 'branch' ? (e.items[0] || {}).symbol : undefined,
       // 自指来源（post/placeholder）——自指环按它选配色
       via: e.rel === 'self' ? (e.items[0] || {}).via : undefined,
+      // 条件占位：多了一个 Bool 守卫（CalcPostKeyedIf / BootstrapPostIf）
+      cond: (e.items || []).some((x) => x.cond) || undefined,
       sigDetail: e.items,
       // items 留一份原文：checkMatch 要从这里取 key/missing。
       // 之前只写了 sigDetail，e.items 在构造后就拿不到了——
