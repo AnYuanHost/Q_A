@@ -4845,3 +4845,42 @@ md5sum tools/_kb_depend_result.json dist/Q_A_Service_W5.74/webapp/app/server/dat
 会把中间上千行（对象字面量里的方法）整段删掉——`node --check` 报的是后面某个方法的
 `Unexpected identifier`，很容易误判成新代码语法错。规则：**文件级函数与对象方法
 分两次替换，锚点必须同段**；每次替换后立刻 `node --check` + `grep` 关键方法是否还在。
+
+### 相互依赖（A⇄B）：合并成一条双向箭头边（2026-11-22 第九轮）
+
+**症状**：两个库互为依赖时（如 `认识论来源知识库 ⇄ MathInit_KRS`、`基础集合论 ⇄
+庞杂系统集合论`），图上出现两条曲线——一条从左指右、一条从右指左，跨度都在两层以上、
+互相压线，视觉上极难读。
+
+**根因**：边是按"有向"画的（`from` 库右缘 → `to` 库左缘），反向边自然从左库的右侧
+画到右库的左侧，横跨整幅图。
+
+**修复**（`kbDepGraphSVG`，两处）：
+
+1. **合并**：同一无序对若两个方向都存在，只保留一条，`mutual: true`；
+   `kinds` 取并集、`intentCount/scriptCount` 相加、`registered` 取或。
+   合并后反向边消失，顺带减少环、分层更稳。
+2. **方向规范化**：所有边一律按「左 → 右」绘制（`p.x > t.x` 就交换端点），
+   方向改由**箭头所在端**表达——`marker-start` + `orient="auto-start-reverse"`
+   会自动把箭头指出去。相互依赖 → 两端都有箭头；环内回边也因此不再往左拉。
+
+```js
+const flipped = p.x > t.x;  if (flipped) swap(p, t);
+const needEnd = e.mutual || !flipped;    // 右端箭头
+const needStart = e.mutual || flipped;   // 左端箭头
+```
+
+多条件 + 相互依赖 → 两条 dash 交错的 path，**一端一色**（哪个方向由哪个条件成立），
+hover 提示加「⇄ 相互依赖」。合并后一条边的 `data-f/data-t` 已是两端节点，
+悬停高亮的邻居判定无需额外改动。
+
+**实测**（61 库）：3 对相互依赖 —— `基础集合论 ↔ 庞杂系统集合论`（均意向性）、
+`认识论来源 ↔ MathInit_KRS`、`认识论概念 ↔ Calc_KRS`（均脚本语言）；
+126 条边渲染成 123 条 path。
+
+**验证断言**（`tools/tests/kb-dep-graph.test.js`）：
+
+```
+path 数 == 边数 - 相互依赖对数 + 多条件附加条
+data-mutual="1" 的 path 同时含 marker-end 与 marker-start
+```
