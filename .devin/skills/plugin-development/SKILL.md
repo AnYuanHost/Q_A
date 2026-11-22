@@ -4455,3 +4455,88 @@ overlaps 0 · 垂直段穿框 0 · 层级违规 0 · 交叉 0 · 未连接 100
   被占用 → 打包报一串"拒绝访问/系统找不到指定的文件"。**先跑该包的 `stop-all.ps1`
   确认 `Get-Process Service_Base` 为空再打包**；注意 dist 的 stop-all 向上探测到的是
   **仓库根**，会把开发树的实例一起停掉。
+
+## 方案归属：为什么"归属"会飘，以及怎么把它钉死（2026-11-22）
+
+### 症状
+
+前端「解决方案」列表里的**归属知识库**不稳定：同一份方案，刷新前在
+`ImGuiCore_KRS`，刷新后在 `UiFrame_KRS`；冷启动那几十秒整列显示"未登记归属"，
+过一会儿又都有了；同名方案在两个库里各出现一次。
+
+### 定位手法
+
+1. 拉 `/api/v1/solutions` 三次（间隔 > 缓存 TTL），逐文件比对 `base.baseId`
+   —— 差异恒为 0 才叫稳；
+2. 直接看归属表：`solutionOwnerMap` / `archiveOwnerMap` 的键是 stem，
+   在 `unitObjects` 缓存（60s）与 `solOwners`（10min）之上；
+3. 审阅接口 `GET /api/v1/solutions/owners`（本轮新增）：给每个 stem 的
+   **全部命中**（哪个库、archive 还是 descriptor、SI）、裁决结果、跨库冲突、
+   无归属清单与"指向已删脚本"的孤儿归属。
+
+### 根因（四条，都是"顺序决定结果"）
+
+| # | 根因 | 表现 |
+|---|---|---|
+| 1 | 描述单元（0x0C）与档案对象（0x27+ShowStream）**两套扫描各自先到先得** | 权威的档案被描述单元盖住 |
+| 2 | 命中顺序取决于 `buildKnowledgeBases()` 的排序（按 unitCount 降序） | 库文件数一变，归属就变 |
+| 3 | `KRS/Data` 被当成独立知识库 | `krs-base` 与 `data-krs-base` 同名双份，归属在两个同号库间摇摆 |
+| 4 | 0x0C / ShowStream 槽在别的对象里也放正文 | 书名、问题描述被当成方案名，污染归属表 |
+
+### 修复
+
+- **一次遍历 → 一张表 → 固定裁决**：
+  `solutionOwnerHits()` 收集全部命中；`solutionOwnerTable()` 按
+  `archive > descriptor` → **库角色优先级** → 目录名字典序 选一个。
+  结果与扫描顺序无关，重复请求恒等。
+- **库角色优先级**（`OWNER_LIB_RANK`）解决历史重复归档：
+  `UiFrame_KRS`(10) > `ImGuiCore_KRS`(20) > `Monitor_KRS`(45) ——
+  `UiPage*`/`UiAppRun` 归页面库、`CounterWindow/FormInput/ListPanel` 归控件库；
+  `Calc_KRS`(10) > `Calc_Service_KRS`(40)；`Assist_KRS` > `Workshop_KRS`。
+- `buildKnowledgeBases()` 跳过 `Data` 及其子目录（数据根不是知识库）。
+- `looksLikeSolutionName()`：无空白、长度 ≤96、主体只含字母数字下划线连字符
+  中文与点 —— 剔除混进槽里的正文，孤儿归属 19 → 7。
+- 归属表建好后**立刻**让 `solutions` 缓存失效；每项带
+  `ownerState: 'pending' | 'ok'`，前端把"归属加载中…"与"未登记归属"分开；
+  跨库登记带 `⚠N` 角标（title 列出库名与来源）。
+- `cases/` 下的用例脚本单独成组「用例脚本（未入库）」，不混进未登记。
+
+### 归档补齐（数据侧）
+
+`ws.sol.archive` 只给 `kbFolder`+`kbOffset` 时，内核会尝试用 folder basename
+反查库登记 SI，**常得 0** → 归档对象落在 ISID 末端之外、读回 0 条序偶 →
+`archive_unreachable`。**必须显式给 `context` 与 `entry`**：
+
+```bash
+python tools/svc.py ws.sol.archive '{
+  "lan":"...\KRS\Data\KRS_Solution\<Stem>.lan",
+  "pi":"...\KRS\Data\KRS_Solution\<Stem>.pi",
+  "name":"<Stem>", "context":48, "entry":66139,
+  "kbFolder":"..\\..\\KRS\\Calc_KRS", "kbOffset":917504 }'
+```
+
+- `context`/`entry` 从 `kbase.list` 取（`context` 是库语境号，`entry` 是登记 SI）；
+- `kbOffset` 用目标库现有对象的 `SI & 0xFFFF0000` 推断；
+- 验算：`ws.sol.list {context}` 里能列到新方案，且 `archiveSI` 落在段内。
+
+实测段基：Calc_KRS 0xE0000 / Bootstrap_KRS 0x20000 / Service_KRS 0x80000 /
+Assist_KRS 0xB0000 / ImGuiCore_KRS 0x350000 / SubAgent_KRS 0x3A0000 /
+Monitor_KRS 0x3B0000 / UiFrame_KRS 0x3C0000 / UiRender_KRS 0x3D0000。
+
+**槽位上限**：自动选槽只在 `offset+40 .. offset+1023`。`ImGuiCore_KRS` 已用
+1088 个对象，**没有空槽**（连显式 `archiveSI` 也报 `archive_si_unavailable`），
+此时只能换到语义相邻的库（如 `Monitor_KRS`，该库里本来就有这批方案）。
+
+**连续归档会把 daemon 拖死**：本轮连做 ~19 次 archive 后 `service.ping` 超时、
+`requests/` 积压（op 处理器内卡住）。**分批 + 中途 ping**，卡了就 `stop-all` →
+`start-all` 重启再继续（重启后同一命令立刻成功）。
+
+### 验证
+
+```
+GET /api/v1/solutions/owners
+→ total 166 / owned 162 / missing 4（全是 cases 用例）/ conflicts 14 /
+  orphanOwners 7（历史遗留：库里有登记、脚本已删）
+连续三次 GET /api/v1/solutions → 归属差异 0
+打包侧（W5.63 重打包）同一份口径：166 / 162 / 4 / 14 / 7
+```
