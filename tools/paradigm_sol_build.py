@@ -34,6 +34,9 @@ JOBS = [
     ('ParadigmTrace', 'p03'),
     ('ParadigmInspire', 'p03'),
     ('ParadigmArithStep', 'p03'),
+    # 默认空方案（兜底）：外部占位无人接时由它们收尾，见 paradigm_fallback_gen.py
+    ('ParadigmEmptyClose', 'p03'),
+    ('ParadigmEmptyMathUIntAdd', 'p03'),
 ]
 
 
@@ -63,6 +66,21 @@ def archive_one(name, lib):
 
 def check():
     bad = 0
+    # 兜底配对检查：范式图2 的每个外部占位都必须有同签名空方案
+    try:
+        import paradigm_fallback_gen as FB
+        import contextlib as _c
+        with _c.redirect_stdout(io.StringIO()):
+            miss = [1 for label, _p, _o in FB.want_pairs()
+                    if not os.path.exists(os.path.join('KRS', 'Data', 'KRS_Solution',
+                                                       'ParadigmEmpty' + label + '.lan'))]
+        if miss:
+            print('兜底缺失 %d 个：跑 tools/paradigm_fallback_gen.py --gen' % len(miss))
+            bad += len(miss)
+        else:
+            print('兜底配对：全部占位都有同签名空方案')
+    except Exception as e:
+        print('兜底检查跳过：%s' % e)
     for lib, (entry, folder, off, ctx) in LIBS.items():
         ok, pay, err = call_quiet('ws.sol.list', {'context': ctx})
         sols = {}

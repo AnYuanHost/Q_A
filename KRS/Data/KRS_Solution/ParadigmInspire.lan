@@ -5,10 +5,17 @@
 	Pending
 }
 {
-	UIntGE
-	( StepCount One )
-	Ready
-	Tractable
+	[
+		UIntGE
+		( StepCount One )
+		Ready
+		Tractable
+	][
+		ParadigmEmptyTask
+		( StepCount )
+		Closed
+		Pending
+	]
 
 	BootstrapSemRelease
 	( Engine SemKParadigmInspire )

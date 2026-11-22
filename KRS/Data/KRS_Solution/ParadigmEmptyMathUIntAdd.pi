@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+OperandA UInt 0 Unlimited Common
+OperandB UInt 1 Unlimited Common
+OperandResult UInt 2 Unlimited Login
+SemKParadigmEmptyMathUIntAdd String ParadigmEmptyMathUIntAdd Unlimited Common
+SemRelParadigmEmptyMathUIntAdd String SemRelParadigmEmptyMathUIntAdd Unlimited Login

@@ -1,0 +1,17 @@
+{
+	ParadigmEmptyTask
+	( EmptyReason )
+	Closed
+	Pending
+}
+{
+	CopyElement
+	( EmptyElement )
+	Closed
+	Tractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmEmptyClose )
+	SemRelParadigmEmptyClose
+	TraUntractable
+}
