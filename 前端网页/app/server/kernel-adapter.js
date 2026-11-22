@@ -869,7 +869,10 @@ async function solutionOwnerTable() {
           // 同库里若能同时给出 archive/descriptor，优先展示 archive
           const same = others.filter((x) => x.baseId === h.baseId);
           const pick = same.find((x) => x.via === 'archive') || h;
-          uniq.push({ baseId: pick.baseId, baseName: pick.baseName, via: pick.via, si: pick.si });
+          uniq.push({
+            baseId: pick.baseId, baseName: pick.baseName,
+            dirRel: pick.dirRel || '', via: pick.via, si: pick.si,
+          });
         }
         conflicts.set(stem, uniq);
       }
@@ -1059,6 +1062,22 @@ function buildKbEntries(base) {
 }
 
 /** ---- 对外契约 ---- */
+  /** 该库「合并存储」里承载的对象 SI 集合（merged.txt 记录级）。
+ *  用来区分"散文件副本"（可以直接移走）与"合并存储副本"
+ *  （删它要重建库的 merged，属高风险操作，建议只靠裁决忽略）。 */
+function mergedObjectSis(dirRel) {
+  return ttlCache('mergedSis:' + dirRel, () => {
+    const out = new Set();
+    if (!dirRel) return out;
+    let buf;
+    try { buf = fs.readFileSync(path.join(KRS_DIR, dirRel, 'merged.txt')); } catch { return out; }
+    for (const o of parseObjectFile('merged.txt', buf)) {
+      if (o.si != null) out.add(o.si);
+    }
+    return out;
+  }, 60000);
+}
+
 const adapter = {
   mode: MODE === 'kernel' ? 'kernel' : (serviceExchange ? 'service' : 'mock'),
 
@@ -1177,7 +1196,7 @@ const adapter = {
     return hit;
   },
 
-  /** 归属审阅：逐个方案给出「在哪些库被声明/归档」与「最终裁决 + 冲突」。
+/** 归属审阅：逐个方案给出「在哪些库被声明/归档」与「最终裁决 + 冲突」。
    *  用于发现三类问题：① 脚本存在但没有任何库登记（无归属）；
    *  ② 同一方案在多个库都有档案（冲突）；③ 归属表里指向已不存在的脚本。 */
   async auditSolutionOwners() {
@@ -1188,12 +1207,15 @@ const adapter = {
       scanKrs(dir).filter((f) => /\.(lan|pi)$/i.test(f.name))
         .map((f) => f.name.replace(/\.(lan|pi)$/i, '').toLowerCase())
     );
+    const withMerged = (list) => (list || []).map((c) => Object.assign({}, c, {
+      inMerged: mergedObjectSis(c.dirRel).has(c.si),
+    }));
     const rows = [...hits.keys()].sort().map((stem) => ({
       stem,
       onDisk: diskStems.has(stem),
       owner: map.get(stem) || null,
       hits: hits.get(stem) || [],
-      conflicts: conflicts.get(stem) || [],
+      conflicts: withMerged(conflicts.get(stem)),
     }));
     const missing = [...diskStems].filter((s) => !map.has(s)).sort();
     const orphanOwners = [...map.keys()].filter((s) => !diskStems.has(s)).sort();

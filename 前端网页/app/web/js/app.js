@@ -1031,7 +1031,7 @@ function paintSolList() {
       // 多库冲突：同一方案在别的库也有声明/归档 → 角标标出，避免"看着像归属错"。
       const conf = (g.pi && g.pi.ownerConflicts) || (g.lan && g.lan.ownerConflicts) || null;
       const warn = conf && conf.length
-        ? `<i style="color:var(--warn,#e8890c);font-style:normal;margin-left:4px" title="另有 ${conf.map((c) => `${c.baseName}（${c.via === 'archive' ? '档案' : '描述'}）`).join('、')} 也登记了该方案">⚠${conf.length}</i>`
+        ? `<i style="color:var(--warn,#e8890c);font-style:normal;margin-left:4px" title="另有 ${conf.map((c) => `${c.baseName}（${c.via === 'archive' ? '档案' : '描述'}${c.inMerged ? '·合并存储' : ''}）`).join('、')} 也登记了该方案；归属按 archive > 描述 > 库角色优先级裁决">⚠${conf.length}</i>`
         : '';
       return `<div class="sol-item${on ? ' is-active' : ''}" data-li="${li}" data-si="${si}">` +
         `<b>${esc(g.stem)}</b>${warn}<span>${tags}</span></div>`;
