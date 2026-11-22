@@ -68,6 +68,10 @@ ok(mutPaths.some((x) => x.includes('marker-end=')), '相互依赖边有正向箭
 ok(mutPaths.some((x) => x.includes('marker-start=')), '相互依赖边有反向箭头（双向箭头）');
 ok(!mutPaths.some((x) => x.includes('data-t="1" data-kinds="intent,script" data-mutual')),
   '合并后的相互依赖边只画一条，不再有反向的第二条');
+const singlePaths = svg.split('<path ').filter((x) => x.includes('data-kinds') &&
+  !x.includes('data-mutual'));
+ok(singlePaths.length > 0 && singlePaths.every((x) => !x.includes('marker-start=')),
+  '单向依赖仍按原画法：只有末端箭头，不反向绘制');
 ok(svg.includes(`stroke="${KB_DEP_COLOR.intent}"`) && svg.includes(`stroke="${KB_DEP_COLOR.script}"`),
   '两类条件各用自己的颜色');
 ok(count(/stroke-dasharray="3 4"/g) === 1, '仅登记依赖 → 灰虚线（1 条）');

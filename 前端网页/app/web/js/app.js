@@ -609,20 +609,10 @@ function kbDepGraphSVG(data) {
     marker('kb-arw-s', KB_DEP_COLOR.script) + marker('kb-arw-r', KB_DEP_COLOR.registered) +
     '</defs><g id="kb-dv-vp">';
 
-// 边：水平三次贝塞尔（出/入控制点同 X 偏移，弧度随纵向落差自然变化）
+  // 边：水平三次贝塞尔（出/入控制点同 X 偏移，弧度随纵向落差自然变化）
   edges.forEach((e) => {
-    let p = pos.get(String(e.from)), t = pos.get(String(e.to));
-    if (!p || !t) return;
-    // 一律按「左 → 右」绘制：跨度最小、弧线方向一致。反向关系（环内回边、
-    // 相互依赖的返程）不再把曲线拉回左边，方向改由**箭头所在端**表达
-    //（marker-start 用 orient="auto-start-reverse" 会自动反向）。
-    const flipped = p.x > t.x;
-    if (flipped) { const tmp = p; p = t; t = tmp; }
-    const needEnd = e.mutual || !flipped;
-    const needStart = e.mutual || flipped;
-    const x1 = p.x, y1 = p.y + H / 2, x2 = t.x + W, y2 = t.y + H / 2;
-    const c = Math.max(30, Math.abs(x2 - x1) * 0.45);
-    const d = `M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}`;
+    const pf = pos.get(String(e.from)), pt = pos.get(String(e.to));
+    if (!pf || !pt) return;
     const kinds = (e.kinds || []).filter((k) => KB_DEP_COLOR[k]);
     const cond = kinds.length
       ? kinds.map((k) => KB_DEP_LABEL[k] +
@@ -633,29 +623,63 @@ function kbDepGraphSVG(data) {
     const attrs = `class="kb-de" data-f="${e.from}" data-t="${e.to}"` +
       ` data-kinds="${kinds.join(',')}"${e.mutual ? ' data-mutual="1"' : ''}`;
     const mk = (k) => (k === 'intent' ? 'kb-arw-i' : k === 'script' ? 'kb-arw-s' : 'kb-arw-r');
-    const arrows = (k) => (needEnd ? ` marker-end="url(#${mk(k)})"` : '') +
-      (needStart ? ` marker-start="url(#${mk(k)})"` : '');
+    const arrowEnd = (k) => ` marker-end="url(#${mk(k)})"`;
+    const arrowStart = (k) => ` marker-start="url(#${mk(k)})"`;
+
+    // 相互依赖单独走一种几何：**只在这一对之间**画一条「左库右缘 → 右库左缘」
+    // 的短连线，两端各一个箭头。其余依赖一律保持原有画法（左缘出、右缘进、
+    // 只在末端一个箭头），不因为存在相互依赖就把整张图的连线方向改掉。
+    if (e.mutual) {
+      const L = pf.x <= pt.x ? pf : pt;
+      const R = L === pf ? pt : pf;
+      const x1 = L.x + W, y1 = L.y + H / 2, x2 = R.x, y2 = R.y + H / 2;
+      const c = Math.min(34, Math.max(12, Math.abs(x2 - x1) * 0.45));
+      const d = `M${x1} ${y1} C ${x1 + c} ${y1}, ${x2 - c} ${y2}, ${x2} ${y2}`;
+      if (kinds.length >= 2) {
+        // 两类条件各成立一个方向：一端一色（与间隔双色同一套语言）
+        out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" d="${d}" fill="none"` +
+          ` stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
+          `${arrowEnd(kinds[0])}><title>${esc(title)}</title></path>` +
+          `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" d="${d}" fill="none"` +
+          ` stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
+          ` stroke-dashoffset="8"${arrowStart(kinds[1])}>` +
+          `<title>${esc(title)}</title></path>`;
+      } else if (kinds.length === 1) {
+        const col = KB_DEP_COLOR[kinds[0]];
+        out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
+          ` stroke-width="1.6"${arrowStart(kinds[0])}${arrowEnd(kinds[0])}>` +
+          `<title>${esc(title)}</title></path>`;
+      } else {
+        const col = KB_DEP_COLOR.registered;
+        out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
+          ` stroke-width="1.1" stroke-dasharray="3 4"` +
+          `${arrowStart('registered')}${arrowEnd('registered')}>` +
+          `<title>${esc(title)}</title></path>`;
+      }
+      return;
+    }
+
+    // 单向依赖：保持原画法（跨度大也照旧，箭头只在末端）
+    const x1 = pf.x, y1 = pf.y + H / 2, x2 = pt.x + W, y2 = pt.y + H / 2;
+    const c = Math.max(30, Math.abs(x2 - x1) * 0.45);
+    const d = `M${x1} ${y1} C ${x1 - c} ${y1}, ${x2 + c} ${y2}, ${x2} ${y2}`;
     if (kinds.length >= 2) {
-      // 多条件：同一条路径画两遍、dash 相位错开半个周期 → 严格交替的两色。
-      // 相互依赖时两端各一个箭头、一端一色（哪个方向由哪个条件成立）。
+      // 多条件：同一条路径画两遍、dash 相位错开半个周期 → 严格交替的两色
       out += `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[0]]}" d="${d}" fill="none"` +
         ` stroke="${KB_DEP_COLOR[kinds[0]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
-        (needEnd ? ` marker-end="url(#${mk(kinds[0])})"` : '') +
-        (needStart && !e.mutual ? ` marker-start="url(#${mk(kinds[0])})"` : '') +
-        `><title>${esc(title)}</title></path>` +
+        `${arrowEnd(kinds[0])}><title>${esc(title)}</title></path>` +
         `<path ${attrs} data-c="${KB_DEP_COLOR[kinds[1]]}" d="${d}" fill="none"` +
         ` stroke="${KB_DEP_COLOR[kinds[1]]}" stroke-width="1.6" stroke-dasharray="8 8"` +
-        ` stroke-dashoffset="8"` +
-        ((e.mutual || (needStart && !needEnd)) ? ` marker-start="url(#${mk(kinds[1])})"` : '') +
-        `><title>${esc(title)}</title></path>`;
+        ` stroke-dashoffset="8"><title>${esc(title)}</title></path>`;
     } else if (kinds.length === 1) {
       const col = KB_DEP_COLOR[kinds[0]];
       out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
-        ` stroke-width="1.4"${arrows(kinds[0])}><title>${esc(title)}</title></path>`;
+        ` stroke-width="1.4"${arrowEnd(kinds[0])}><title>${esc(title)}</title></path>`;
     } else {
-      out += `<path ${attrs} data-c="${KB_DEP_COLOR.registered}" d="${d}" fill="none"` +
-        ` stroke="${KB_DEP_COLOR.registered}" stroke-width="1.1" stroke-dasharray="3 4"` +
-        `${arrows('registered')}><title>${esc(title)}</title></path>`;
+      const col = KB_DEP_COLOR.registered;
+      out += `<path ${attrs} data-c="${col}" d="${d}" fill="none" stroke="${col}"` +
+        ` stroke-width="1.1" stroke-dasharray="3 4"${arrowEnd('registered')}>` +
+        `<title>${esc(title)}</title></path>`;
     }
   });
 
