@@ -1,0 +1,643 @@
+[
+ {
+  "lib": "系统内核知识库",
+  "entry": 2,
+  "ctx": 2,
+  "base": 65536,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "自举构建知识库",
+  "entry": 65595,
+  "ctx": 3,
+  "base": 131072,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "MaterialType",
+  "entry": 65756,
+  "ctx": 9,
+  "base": 196608,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "常量知识库",
+  "entry": 65618,
+  "ctx": 4,
+  "base": 458752,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "服务知识库",
+  "entry": 65623,
+  "ctx": 5,
+  "base": 524288,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "语境知识库",
+  "entry": 65628,
+  "ctx": 6,
+  "base": 589824,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "工作坊知识库",
+  "entry": 65633,
+  "ctx": 7,
+  "base": 655360,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "辅助知识库",
+  "entry": 65638,
+  "ctx": 8,
+  "base": 720896,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "认识论模式知识库",
+  "entry": 65791,
+  "ctx": 10,
+  "base": 786432,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "Form_KRS",
+  "entry": 66135,
+  "ctx": 46,
+  "base": 786432,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "认识论来源知识库",
+  "entry": 65796,
+  "ctx": 11,
+  "base": 851968,
+  "intent": {
+   "认识论模式知识库": 34
+  },
+  "script": {
+   "MathInit_KRS": 4
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "MathInit_KRS",
+  "entry": 66136,
+  "ctx": 47,
+  "base": 851968,
+  "intent": {},
+  "script": {
+   "认识论来源知识库": 4
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "认识论概念知识库",
+  "entry": 65913,
+  "ctx": 13,
+  "base": 917504,
+  "intent": {
+   "认识论模式知识库": 56
+  },
+  "script": {
+   "Calc_KRS": 4
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "Calc_KRS",
+  "entry": 66139,
+  "ctx": 48,
+  "base": 917504,
+  "intent": {},
+  "script": {
+   "认识论概念知识库": 4
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "认识论论证知识库",
+  "entry": 65807,
+  "ctx": 12,
+  "base": 983040,
+  "intent": {
+   "认识论模式知识库": 22,
+   "认识论来源知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论问题知识库",
+  "entry": 65997,
+  "ctx": 20,
+  "base": 1048576,
+  "intent": {
+   "认识论模式知识库": 22
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论理性主义知识库",
+  "entry": 65919,
+  "ctx": 14,
+  "base": 1114112,
+  "intent": {
+   "认识论模式知识库": 39,
+   "认识论来源知识库": 5,
+   "认识论概念知识库": 3,
+   "认识论论证知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论经验主义知识库",
+  "entry": 65925,
+  "ctx": 15,
+  "base": 1179648,
+  "intent": {
+   "认识论模式知识库": 44,
+   "认识论来源知识库": 7,
+   "认识论概念知识库": 4
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论康德知识库",
+  "entry": 65931,
+  "ctx": 16,
+  "base": 1245184,
+  "intent": {
+   "认识论模式知识库": 34,
+   "认识论来源知识库": 6
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论先秦知识库",
+  "entry": 65937,
+  "ctx": 17,
+  "base": 1310720,
+  "intent": {
+   "认识论模式知识库": 43,
+   "认识论概念知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论正理知识库",
+  "entry": 65943,
+  "ctx": 18,
+  "base": 1376256,
+  "intent": {
+   "认识论模式知识库": 46,
+   "认识论来源知识库": 4,
+   "认识论概念知识库": 4,
+   "认识论论证知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论佛教知识库",
+  "entry": 65949,
+  "ctx": 19,
+  "base": 1441792,
+  "intent": {
+   "认识论模式知识库": 43,
+   "认识论概念知识库": 3
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论知识分析知识库",
+  "entry": 65955,
+  "ctx": 21,
+  "base": 1507328,
+  "intent": {
+   "认识论模式知识库": 37,
+   "认识论概念知识库": 6,
+   "认识论论证知识库": 1,
+   "认识论问题知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论证成知识库",
+  "entry": 65961,
+  "ctx": 22,
+  "base": 1572864,
+  "intent": {
+   "认识论模式知识库": 43,
+   "认识论概念知识库": 8,
+   "认识论论证知识库": 1,
+   "认识论问题知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论认识来源知识库",
+  "entry": 65967,
+  "ctx": 23,
+  "base": 1638400,
+  "intent": {
+   "认识论模式知识库": 25,
+   "认识论概念知识库": 5,
+   "认识论问题知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论自然化知识库",
+  "entry": 65973,
+  "ctx": 24,
+  "base": 1703936,
+  "intent": {
+   "认识论模式知识库": 22,
+   "认识论概念知识库": 5,
+   "认识论问题知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论证成比较知识库",
+  "entry": 65979,
+  "ctx": 25,
+  "base": 1769472,
+  "intent": {
+   "认识论模式知识库": 18,
+   "认识论知识分析知识库": 2,
+   "认识论证成知识库": 2,
+   "认识论理性主义知识库": 3,
+   "认识论经验主义知识库": 3,
+   "认识论康德知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论来源比较知识库",
+  "entry": 65985,
+  "ctx": 26,
+  "base": 1835008,
+  "intent": {
+   "认识论模式知识库": 11,
+   "认识论正理知识库": 2,
+   "认识论佛教知识库": 1,
+   "认识论先秦知识库": 1,
+   "认识论认识来源知识库": 4,
+   "认识论自然化知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "认识论探索知识库",
+  "entry": 65991,
+  "ctx": 27,
+  "base": 1900544,
+  "intent": {
+   "认识论模式知识库": 16,
+   "认识论问题知识库": 9
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "意向性模式知识库",
+  "entry": 66003,
+  "ctx": 28,
+  "base": 1966080,
+  "intent": {
+   "认识论模式知识库": 90,
+   "认识论概念知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "意向性认识活动知识库",
+  "entry": 66009,
+  "ctx": 29,
+  "base": 2031616,
+  "intent": {
+   "意向性模式知识库": 11,
+   "认识论模式知识库": 15,
+   "认识论概念知识库": 4
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "意向性证据判断知识库",
+  "entry": 66015,
+  "ctx": 30,
+  "base": 2097152,
+  "intent": {
+   "意向性模式知识库": 13,
+   "意向性认识活动知识库": 7,
+   "认识论模式知识库": 11,
+   "认识论概念知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "意向性信念修正知识库",
+  "entry": 66021,
+  "ctx": 31,
+  "base": 2162688,
+  "intent": {
+   "意向性模式知识库": 5,
+   "意向性证据判断知识库": 10,
+   "认识论模式知识库": 5,
+   "意向性认识活动知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "意向性探究方法知识库",
+  "entry": 66027,
+  "ctx": 32,
+  "base": 2228224,
+  "intent": {
+   "意向性模式知识库": 21,
+   "认识论问题知识库": 6,
+   "认识论模式知识库": 35,
+   "意向性信念修正知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "意向性探究案例知识库",
+  "entry": 66033,
+  "ctx": 33,
+  "base": 2293760,
+  "intent": {
+   "认识论模式知识库": 22,
+   "意向性模式知识库": 6,
+   "意向性认识活动知识库": 1,
+   "意向性信念修正知识库": 1,
+   "意向性探究方法知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "意向性模型比较知识库",
+  "entry": 66039,
+  "ctx": 34,
+  "base": 2359296,
+  "intent": {
+   "认识论模式知识库": 10,
+   "意向性模式知识库": 5,
+   "认识论自然化知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "筛选辅助知识库",
+  "entry": 66050,
+  "ctx": 35,
+  "base": 2424832,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "基础集合论知识库",
+  "entry": 66080,
+  "ctx": 38,
+  "base": 2490368,
+  "intent": {
+   "庞杂系统集合论知识库": 16
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "庞杂系统集合论知识库",
+  "entry": 66085,
+  "ctx": 37,
+  "base": 2555904,
+  "intent": {
+   "基础集合论知识库": 38
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "文档管理知识库",
+  "entry": 66092,
+  "ctx": 39,
+  "base": 2621440,
+  "intent": {
+   "基础集合论知识库": 11
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "内核文档管理知识库",
+  "entry": 66098,
+  "ctx": 40,
+  "base": 2686976,
+  "intent": {
+   "文档管理知识库": 2522,
+   "自举构建知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "数学知识库",
+  "entry": 66055,
+  "ctx": 36,
+  "base": 2752512,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "手册文档管理知识库",
+  "entry": 66104,
+  "ctx": 41,
+  "base": 2818048,
+  "intent": {
+   "文档管理知识库": 113
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "笔记文档管理知识库",
+  "entry": 66110,
+  "ctx": 42,
+  "base": 2883584,
+  "intent": {
+   "文档管理知识库": 281
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "生态文档管理知识库",
+  "entry": 66116,
+  "ctx": 43,
+  "base": 2949120,
+  "intent": {
+   "文档管理知识库": 128
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "项目文档管理知识库",
+  "entry": 66122,
+  "ctx": 44,
+  "base": 3014656,
+  "intent": {
+   "文档管理知识库": 65
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "知识条目管理知识库",
+  "entry": 66128,
+  "ctx": 45,
+  "base": 3080192,
+  "intent": {
+   "文档管理知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "词项逻辑知识库",
+  "entry": 66166,
+  "ctx": 49,
+  "base": 3145728,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "直言命题逻辑知识库",
+  "entry": 66167,
+  "ctx": 50,
+  "base": 3211264,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "三段论逻辑知识库",
+  "entry": 66168,
+  "ctx": 51,
+  "base": 3276800,
+  "intent": {
+   "认识论模式知识库": 32
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "演绎推理知识库",
+  "entry": 66169,
+  "ctx": 52,
+  "base": 3342336,
+  "intent": {
+   "认识论证成知识库": 1,
+   "认识论论证知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ }
+]

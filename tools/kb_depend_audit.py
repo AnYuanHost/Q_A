@@ -182,6 +182,12 @@ def main():
     out = os.path.join(ROOT, 'tools', '_kb_depend_result.json')
     json.dump(results, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('结果 -> ' + out)
+    # 随前端发布的那一份：打包只复制 webapp/，不复制 tools/，
+    # 所以必须同步到 app/server/data，否则包内依赖图看不到 script 类判定。
+    pub = os.path.join(ROOT, '前端网页', 'app', 'server', 'data', 'kb_depend.json')
+    if os.path.isdir(os.path.dirname(pub)):
+        json.dump(results, open(pub, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('结果 -> ' + pub)
 
     if apply_:
         print('\n== 写入连接信息对象 ==')

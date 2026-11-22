@@ -914,17 +914,26 @@ async function archiveOwnerMap() {
  */
 const KB_DEP_SNAP = { key: '', value: null };
 
-function kbDependSnapshotPath() {
-  return path.join(path.dirname(KRS_DIR), 'tools', '_kb_depend_result.json');
+/** 判定快照的候选路径（按顺序取第一个存在的）：
+ *  ① `server/data/kb_depend.json` —— 随前端一起发布，打包后也读得到；
+ *  ② `tools/_kb_depend_result.json` —— audit 工具产物（仅源码树里有）。
+ *  打包只复制 KRS/webapp/scripts，②在包里不存在，所以必须把①入 git。 */
+function kbDependSnapshotPaths() {
+  return [
+    path.join(__dirname, 'data', 'kb_depend.json'),
+    path.join(path.dirname(KRS_DIR), 'tools', '_kb_depend_result.json'),
+  ];
 }
 
 /** 判定快照（按 mtime 缓存）。返回 {items|null, file, at, error}。 */
 function readKbDependSnapshot() {
-  const file = kbDependSnapshotPath();
-  let st;
-  try { st = fs.statSync(file); } catch {
+  let file = null, st = null;
+  for (const f of kbDependSnapshotPaths()) {
+    try { st = fs.statSync(f); file = f; break; } catch { /* 试下一个 */ }
+  }
+  if (!file) {
     KB_DEP_SNAP.key = '';
-    KB_DEP_SNAP.value = { items: null, file, at: null, error: 'snapshot-missing' };
+    KB_DEP_SNAP.value = { items: null, file: null, at: null, error: 'snapshot-missing' };
     return KB_DEP_SNAP.value;
   }
   const key = file + '@' + st.mtimeMs;
