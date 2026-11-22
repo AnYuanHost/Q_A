@@ -1154,7 +1154,6 @@ code {
 .sol-lg-branch { border-top-color: rgba(255,196,90,0.95); border-top-style: dashed; }
 .sol-lg-inspire { border-top-color: rgba(110,226,170,0.9); border-top-style: dashed; }
 .sol-lg-self { border-top-color: rgba(110,168,255,0.6); border-top-style: dashed; }
-.sol-lg-selfpost { border-top-color: rgba(90,220,190,0.9); border-top-style: dashed; }
 .sol-lg-loop { border-top-color: rgba(110,168,255,0.45); border-top-style: dashed; }
 .sol-lg-bad { border-top-color: rgba(255,96,96,0.9); border-top-style: dashed; }
 .sol-lg-hint { margin-left: auto; color: var(--ink-faint); }

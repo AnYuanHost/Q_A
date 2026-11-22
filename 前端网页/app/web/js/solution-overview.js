@@ -786,18 +786,14 @@
         const relK = sg.edge ? sg.edge.rel : '';
         const isBr = relK === 'branch';
         const isIns = relK === 'inspire';
-        // 自指的**来源**决定配色：投递型（BootstrapPostIf/PostInspireQuestion
-        // 键绑定 == 自身）用投递色（青绿），占位型（图2 命中自身图1 签名）用
-        // 替换色（蓝）—— 与占位替换 / 任务投递 / 分支候选三套配色一致。
-        const isPostSelf = relK === 'self' && sg.edge && sg.edge.via === 'post';
+        // 自指已全部改为占位替换，配色统一用替换色（蓝）——不再有"投递型
+        // 自指"这一类别，也就没有绿色自指环。
         const isBad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
         const col = strong
           ? (isBad ? 'rgba(255,96,96,0.95)' : isBr ? 'rgba(255,214,140,0.98)'
-            : isIns ? 'rgba(150,240,200,0.98)'
-              : isPostSelf ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)')
+            : isIns ? 'rgba(150,240,200,0.98)' : 'rgba(160,205,255,0.95)')
           : (isBad ? 'rgba(255,96,96,0.6)' : isBr ? 'rgba(255,196,90,0.5)'
-            : isIns ? 'rgba(110,226,170,0.5)'
-              : isPostSelf ? 'rgba(90,220,190,0.55)' : 'rgba(110,168,255,0.4)');
+            : isIns ? 'rgba(110,226,170,0.5)' : 'rgba(110,168,255,0.4)');
         ctx.beginPath();
         ctx.strokeStyle = col;
         ctx.lineWidth = strong ? 2.4 : 1.5;
@@ -821,9 +817,7 @@
           ctx.font = '11px Consolas, monospace';
           ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
           ctx.fillStyle = col;
-          const tag = sg.kind === 'self'
-            ? (isPostSelf ? '\u21ba \u81ea\u6307\u00b7\u6295\u9012' : '\u21ba \u81ea\u6307\u00b7\u5360\u4f4d')
-            : '\u21ba \u56de\u8def';
+          const tag = sg.kind === 'self' ? '\u21ba \u81ea\u6307' : '\u21ba \u56de\u8def';
           ctx.fillText(tag, sg.pts[1].x, sg.pts[1].y - 4);
         }
         return;

@@ -1739,8 +1739,9 @@ const adapter = {
           sig: '', childSig: p.parentSigs && p.parentSigs[0] ? p.parentSigs[0] : null,
           ok: !(p.selfRefCheck && p.selfRefCheck.ok === false),
           key: p.stem,
-          // 自指来源决定环的配色：post → 投递色（青绿）、placeholder → 替换色（蓝）
-          via: p.selfVia || 'placeholder',
+          // 自指已全部改为占位替换（投递算子清零），来源统一按占位标记；
+          // selfVia 仅作诊断字段保留，不再驱动配色。
+          via: 'placeholder',
         });
       }
       // 分支候选边：符号 → 候选方案。与投递边分开一类，因为它的成立条件
