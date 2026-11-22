@@ -19,24 +19,25 @@
 	( LsCtx )
 	LsRendered
 	TraUntractable
-
-	ImGuiDestroy
-	( LsCtx )
-	LsDestroyed
-	TraUntractable
-
-	CopyElement
-	DoneS
-	LoopSelfDone
-	TraUntractable
-
-	UiLoopSelf2
-	( Engine )
-	LoopSelf2Done
-	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKUiLoopSelf )
-	SemRelS
-	TraUntractable
+	[
+			UiLoopSelf2
+			( Engine )
+			LoopSelf2Done
+			Untractable
+	][
+			ImGuiDestroy
+			( LsCtx )
+			LsDestroyed
+			TraUntractable
+		
+			CopyElement
+			DoneS
+			LoopSelfDone
+			TraUntractable
+		
+			BootstrapSemRelease
+			( Engine SemKUiLoopSelf )
+			SemRelS
+			TraUntractable
+	]
 }

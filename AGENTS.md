@@ -96,6 +96,20 @@
   投递改为占位；`CalcIntDiv/Mod`、`UiFrameA/B`、`UiLoopGate*`、`UiLoopTest` 等
   6 处条件投递保留并声明。
 
+- **循环方案：启发占位必须与收尾步骤并行（强制）**：非自举家族的循环方案
+  （`UiLoopSelf`、`UiLoopGate`、`UiLoopQ`、`UiFrameA/B`、`UiFrameSelf*`、
+  `UiFrameLoop*`、`UiGateTick*`、`UiLoopOnce/Test` 等）图2 里"抛下一轮"的
+  启发占位节点**不得排在收尾链之后**。串行写法会让占位的图内前驱包含
+  `ImGuiDestroy/CopyElement/BootstrapSemRelease`，而对方又在等它 → 每轮新建的
+  占位长期 `Untractable`（待前驱）堆积、阻断循环推进。
+  正确形态：把「占位」与「本轮剩余步骤」放进同一个 `[ ]` 并行构造：
+  ```
+  ... ImGuiRender
+  [ <占位：下一轮方案名> ][ ImGuiDestroy → CopyElement → BootstrapSemRelease ]
+  ```
+  占位只等真正必须先完成的前置（如 Render），收尾在另一分支并行收场。
+  自指型（占位 label == 自身）同样适用。落地：16 个循环方案（2026-11-22）。
+
 - **方案归属（强制口径）**：方案的"归属知识库"只由一张表裁决——
   `solutionOwnerTable()`，规则 `archive（库字典实际加载的档案对象）>
   descriptor（描述单元声明）→ 库角色优先级（OWNER_LIB_RANK）→ 库目录字典序`。

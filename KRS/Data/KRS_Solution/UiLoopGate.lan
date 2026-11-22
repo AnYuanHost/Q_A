@@ -19,19 +19,20 @@
 	( LgCtx )
 	LgRendered
 	TraUntractable
-
-	ImGuiDestroy
-	( LgCtx )
-	LgDestroyed
-	TraUntractable
-
-	CopyElement
-	DoneS
-	GateDone
-	TraUntractable
-
-	UiLoopGate2
-	( Engine )
-	Gate2Done
-	Untractable
+	[
+			UiLoopGate2
+			( Engine )
+			Gate2Done
+			Untractable
+	][
+			ImGuiDestroy
+			( LgCtx )
+			LgDestroyed
+			TraUntractable
+		
+			CopyElement
+			DoneS
+			GateDone
+			TraUntractable
+	]
 }

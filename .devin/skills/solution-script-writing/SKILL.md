@@ -2371,3 +2371,82 @@ ws.sol.compile   11/11 PASS
 
 本轮**不重新归档**：`KRS/Calc_KRS`、`UiFrame_KRS` 等库里的档案仍是旧版，
 运行期继续走旧档案；改动只在源码层，视图/审阅立刻反映。确认运行无碍后再归档。
+
+## 期七十五：循环方案的「启发占位 ∥ 收尾步骤」并行化（2026-11-22）
+
+### 症状
+
+把循环里的投递改成占位替换后，图能连起来了，但**循环一跑就堆积大量不可执行
+节点**：每一轮新建的占位节点长期停在 `Untractable`（"待前驱"），循环推进越来
+越慢甚至卡死。
+
+### 根因
+
+`.lan` 图2 是**串行链**，占位节点排在收尾步骤之后：
+
+```
+ImGuiInit → ImGuiNewFrame → ImGuiRender → ImGuiDestroy → CopyElement → [占位] → SemRelease
+```
+
+占位的"图内前驱"因此包含 `ImGuiDestroy` / `CopyElement` / `BootstrapSemRelease`；
+而占位指向的下一轮方案又在等本轮的东西 → **循环依赖 + 串行前驱 = 永久待前驱**，
+每轮新增一个悬空节点。
+
+### 修复：并行构造
+
+把「抛下一轮」与「本轮剩余步骤」放进同一个 `[ ]`：
+
+```
+	ImGuiRender
+	( LsCtx )
+	LsRendered
+	TraUntractable
+	[
+		UiLoopSelf2
+		( Engine )
+		LoopSelf2Done
+		Untractable
+	][
+		ImGuiDestroy
+		( LsCtx )
+		LsDestroyed
+		TraUntractable
+
+		CopyElement
+		DoneS
+		LoopSelfDone
+		TraUntractable
+
+		BootstrapSemRelease
+		( Engine SemKUiLoopSelf )
+		SemRelS
+		TraUntractable
+	]
+```
+
+- 分支 1 = 占位（只等 `ImGuiRender` 落定就抛，不再等收尾）；
+- 分支 2 = 收尾链（Destroy → CopyElement → SemRelease），并行收场；
+- 解析器规则：`][` 是同一并行构造的兄弟分支，各分支首节点共享输入链，尾节点合并。
+
+### 判定「哪些算收尾步骤」
+
+按算子族归类，不按位置猜：
+`ImGuiDestroy` / `CopyElement`（写完成标记的那一个）/ `BootstrapSemRelease` /
+`BootstrapWaitInspireDrain` → 归入并行分支 2；其余（Init/NewFrame/Render/业务节点）
+留在前置。
+
+### 落地与验证
+
+16 个循环方案（`UiLoopSelf{,2}`、`UiLoopGate{,2}`、`UiLoopQ{,2}`、`UiFrameA/B`、
+`UiFrameSelf{,2}`、`UiFrameLoopA/B`、`UiGateTick{,2}`、`UiLoopOnce`、`UiLoopTest`）：
+- `ws.sol.compile` **16/16 PASS**（`secondNodes` 由 5~7 保持，并行构造被正确解析）；
+- 图数据关系不变（`placeholder 76 / self 9 / inspire 16 / branch 5 / task 4`）；
+- `UiLoopSelf` 图2 变为 `… ImGuiRender → [占位 UiLoopSelf2 ∥ Destroy→Copy→SemRelease]`。
+
+### 注意
+
+- 自指型（占位 label == 自身，如 `UiGateTick2`）同样适用：占位与收尾并行后，
+  "下一轮的自己"不必等本轮收尾；
+- 并行**不改变**替换语义（占位仍是 `Untractable`，前驱落定后晋升），只是把
+  前置范围从"整条收尾链"缩到"真正必要的那一步"；
+- 改动未重新归档，运行期仍用旧档案；归档后生效。

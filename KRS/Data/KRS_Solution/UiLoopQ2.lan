@@ -19,24 +19,25 @@
 	( Lq2Ctx )
 	Lq2Rendered
 	TraUntractable
-
-	ImGuiDestroy
-	( Lq2Ctx )
-	Lq2Destroyed
-	TraUntractable
-
-	UiLoopQ
-	( Engine )
-	LoopQDone
-	Untractable
-
-	CopyElement
-	DoneS2
-	LoopQ2Done
-	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiLoopQ2 )
-	SemRelQ2
-	TraUntractable
+	[
+			UiLoopQ
+			( Engine )
+			LoopQDone
+			Untractable
+	][
+			ImGuiDestroy
+			( Lq2Ctx )
+			Lq2Destroyed
+			TraUntractable
+		
+			CopyElement
+			DoneS2
+			LoopQ2Done
+			TraUntractable
+		
+			BootstrapSemRelease
+			( Engine SemKUiLoopQ2 )
+			SemRelQ2
+			TraUntractable
+	]
 }

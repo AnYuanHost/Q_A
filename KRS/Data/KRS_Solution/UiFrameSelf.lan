@@ -19,24 +19,25 @@
 	( FsCtx )
 	FsRendered
 	TraUntractable
-
-	ImGuiDestroy
-	( FsCtx )
-	FsDestroyed
-	TraUntractable
-
-	UiFrameSelf2
-	( Engine )
-	Self2Done
-	Untractable
-
-	CopyElement
-	DoneS
-	SelfDone
-	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiFrameSelf )
-	SemRelSelf
-	TraUntractable
+	[
+			UiFrameSelf2
+			( Engine )
+			Self2Done
+			Untractable
+	][
+			ImGuiDestroy
+			( FsCtx )
+			FsDestroyed
+			TraUntractable
+		
+			CopyElement
+			DoneS
+			SelfDone
+			TraUntractable
+		
+			BootstrapSemRelease
+			( Engine SemKUiFrameSelf )
+			SemRelSelf
+			TraUntractable
+	]
 }

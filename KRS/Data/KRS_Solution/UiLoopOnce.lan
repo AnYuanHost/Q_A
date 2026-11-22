@@ -19,19 +19,20 @@
 	( LoCtx )
 	LoRendered
 	TraUntractable
-
-	ImGuiDestroy
-	( LoCtx )
-	LoDestroyed
-	TraUntractable
-
-	CopyElement
-	DoneS
-	OnceDone
-	TraUntractable
-
-	UiLoopOnce
-	( Engine )
-	OnceDone
-	Untractable
+	[
+			UiLoopOnce
+			( Engine )
+			OnceDone
+			Untractable
+	][
+			ImGuiDestroy
+			( LoCtx )
+			LoDestroyed
+			TraUntractable
+		
+			CopyElement
+			DoneS
+			OnceDone
+			TraUntractable
+	]
 }

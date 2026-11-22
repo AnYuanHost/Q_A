@@ -14,14 +14,15 @@
 	( GuiCtx )
 	RenderedA
 	TraUntractable
-
-	UiFrameB
-	( Engine )
-	FrameBDone
-	Untractable
-
-	CopyElement
-	DoneA
-	FrameADone
-	TraUntractable
+	[
+			UiFrameB
+			( Engine )
+			FrameBDone
+			Untractable
+	][
+			CopyElement
+			DoneA
+			FrameADone
+			TraUntractable
+	]
 }

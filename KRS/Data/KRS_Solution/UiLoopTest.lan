@@ -9,19 +9,20 @@
 	EmptyElement
 	ValidFlag
 	Tractable
-
-	UiLoopTest
-	( Engine )
-	LoopDone
-	Untractable
-
-	CopyElement
-	DoneS
-	LoopDone
-	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiLoopTest )
-	SemRelLoop
-	TraUntractable
+	[
+			UiLoopTest
+			( Engine )
+			LoopDone
+			Untractable
+	][
+			CopyElement
+			DoneS
+			LoopDone
+			TraUntractable
+		
+			BootstrapSemRelease
+			( Engine SemKUiLoopTest )
+			SemRelLoop
+			TraUntractable
+	]
 }
