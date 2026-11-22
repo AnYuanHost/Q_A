@@ -2819,3 +2819,53 @@ cd x64\Release && Service_Base.exe --daemon  :: 手工再起一个
    只会让每个实例的日志各自停在不同地方，看起来像随机卡死。
 3. **单实例必须由被保护的进程自己保证**：宿主侧靠进程枚举判断永远有时序窗口，
    命名互斥量是唯一无窗口的做法。
+
+## 期七十七：`GET /api/v1/kbases/depend` 字段口径与「依赖」白名单（2026-11-22）
+
+**定位**：知识库依赖图（前端「知识库 → 侧栏视图」）的唯一数据源。两类判定与
+`tools/kb_depend_audit.py` 同口径。响应体只写 `data` 部分：
+
+```
+items[]  id / name / context / mounted / system     库标识（id = 登记 entry）
+         depends[]                                 登记声明（DependOrder）原样保留，
+                                                   **不参与画线**（见下文白名单）
+         intent[] / script[]                       明细 {to, toName, count}
+         hasIntent / hasScript                     条目级是否命中（只用于 tooltip）
+         judged                                    false = 判定快照未覆盖该库
+
+edges[]  {from, to, kinds, intentCount, scriptCount}
+         kinds 是 {'intent','script'} 的非空子集，**顺序固定**（前端按序取色）
+         自指（from == to）不建边
+         **每条边至少命中一类判定**（无 kinds 的边不会出现）
+
+kinds[]  {key,label,desc} 元数据，只剩 intent / script 两项
+stats    {libs, judged, intent, script, both, bothEdges, edges, unmatched}
+         both      = 库级兼有（该类库同时有 intent 与 script 明细）
+         bothEdges = 边级兼有（同一条边同时命中两类）——前端据此画交替双色
+basis    {mode:'live'|'snapshot', intent, script, at, snapshotAt, file, error}
+```
+
+**白名单（2026-11-22 变更）**：`registered`（仅登记依赖）**整类移除**。adapter 里
+`KB_DEP_KINDS = ['intent','script']`，`bump()` 对非法 kind 直接 `return` —— 登记声明
+**在建边阶段**就被丢掉，所以 `edges` / `kinds` / `stats` 里都拿不到它，前端 SVG 也不会有
+灰虚线。`items[].depends` 仍保留（登记信息本身有用），只是不再驱动画线。
+
+**为什么必须建边处删**：前端隐藏只让它"看不见"，接口消费方（审阅脚本、第二套前端、
+外部工具）仍会把它算进依赖——"边数"一旦分叉，排查时对不上账。
+
+**实测基线**（61 库，2026-11-22 开发树，`mode=live`）：
+
+```
+judged 61 / intent 36 / script 4 / both 2 / bothEdges 0 / edges 98（94 + 4）
+path 数 = edges - 相互依赖对数 + 多条件附加条 = 98 - 3 + 0 = 95
+```
+
+**取数两个坑**：
+
+1. **`mode` 先确认再比对数字**：进程刚起时 `KB_SNAP` 未预热 → `mode=snapshot`、
+   `judged 51`、`edges 92`；60s 内自动转 `live`。把预热差异当成回归会白查一轮。
+2. **本机有 HTTP 代理**：`curl http://127.0.0.1:3789/api/v1/...` 会被代理拦成
+   `404 response 404 (backend NotFound), service rules for the path non-existent`
+   （看着像路由没注册，实际请求根本没到本机）。必须 `curl --noproxy '*'`，
+   或用 node `http.get`（不走代理）。
+
