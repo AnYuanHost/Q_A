@@ -1720,6 +1720,15 @@ const adapter = {
           { sig: pr.sig, childSig: c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null,
             ok: true, key: pr.key });
       }
+      // 自指（自我投递 / 图2 抛出与自身图1 同名节点）：输出成 from===to 的自环，
+      // 视图画成一个"回到自己"的环。它不是"没有关系"，而是"把任务再抛给自己一次"。
+      if (p.selfRef) {
+        addEdge(p.stem, p.stem, 'self', {
+          sig: '', childSig: p.parentSigs && p.parentSigs[0] ? p.parentSigs[0] : null,
+          ok: !(p.selfRefCheck && p.selfRefCheck.ok === false),
+          key: p.stem,
+        });
+      }
       // 分支候选边：符号 → 候选方案。与投递边分开一类，因为它的成立条件
       // 不是「签名逐字一致」而是「候选的父任务与该节点的父问题同构」。
       for (const br of (p.branchRefs || [])) {
@@ -1759,7 +1768,8 @@ const adapter = {
       // 父任务同构，不是签名逐字相等）。
       // 投递/分支/启发声明都没有「签名必须逐字相同」这条约束，
       // 只按"目标是否存在"判定（missing）。
-      sigOk: e.items.every((x) => (e.rel === 'post' || e.rel === 'branch' || e.rel === 'inspire'
+      sigOk: e.items.every((x) => (e.rel === 'post' || e.rel === 'branch'
+        || e.rel === 'inspire' || e.rel === 'self'
         ? !x.missing : x.ok)),
       // 分支边的输入符号（+ - * / %），前端画在连线上
       symbol: e.rel === 'branch' ? (e.items[0] || {}).symbol : undefined,
@@ -1801,6 +1811,14 @@ const adapter = {
       return { ok: problems.length === 0, problems, matched: keys };
     };
     for (const e of edges) {
+      // 自指边：目标就是自己，不走图1/签名校验（那套是给"父指向子"用的）。
+      if (e.rel === 'self') {
+        const bad = (e.items || []).filter((x) => x.ok === false);
+        e.check = bad.length
+          ? { ok: false, problems: [`自指结构失配：${e.from}`], matched: [e.from] }
+          : { ok: true, problems: [], matched: [e.from] };
+        continue;
+      }
       // 启发声明只是"本方案会推进到 <方案>"的静态声明，不参与图1/签名校验
       // （目标可能是海报方案或循环体）；只检查目标是否存在。
       if (e.rel === 'inspire') {

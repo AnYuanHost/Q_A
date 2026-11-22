@@ -256,6 +256,33 @@
     return w;
   };
 
+  /** DFS 三色法找出"指向栈中祖先"的边（回边）。
+   *  真实循环（自举 Loop↔Build 这类）不能靠 SCC 折叠成一层——那样"底出→顶入"
+   *  的回环就没有高低差可画。回边单独摘出来走外圈，其余边构成 DAG 用于分层。
+   *  自环（from===to）由调用方单独处理，这里跳过。 */
+  function findBackEdges(stems, edges) {
+    const adj = new Map(stems.map((s) => [s, []]));
+    for (const e of edges) {
+      if (e.from === e.to) continue;
+      if (adj.has(e.from)) adj.get(e.from).push(e);
+    }
+    const state = new Map(); // 1=栈中 2=完成
+    const back = new Set();
+    const dfs = (v) => {
+      state.set(v, 1);
+      for (const e of adj.get(v) || []) {
+        const w = e.to;
+        if (!adj.has(w)) continue;
+        const st = state.get(w) || 0;
+        if (st === 1) back.add(e);
+        else if (st === 0) dfs(w);
+      }
+      state.set(v, 2);
+    };
+    for (const st of stems) if (!(state.get(st) || 0)) dfs(st);
+    return back;
+  }
+
   /** 强连通分量（Tarjan）。返回 {compOf:Map, comps:[[]]} */
   function scc(nodes, edges) {
     const adj = new Map(nodes.map((n) => [n, []]));
@@ -314,7 +341,7 @@
     //                         语境键里，脚本层看不见；现在它是脚本声明，可画。
     //   仍禁止：`post`（任务投递，运行期抛键另起一条链）、`task`（任务字典键）、
     //           以及断头边（目标方案不存在，无法构成任何关系）。
-    const REL_SHOWN = new Set(['placeholder', 'branch', 'inspire']);
+    const REL_SHOWN = new Set(['placeholder', 'branch', 'inspire', 'self']);
     const edges = [];
     const seen = new Set();
     for (const e of rawEdges) {
@@ -325,7 +352,8 @@
       seen.add(k);
       if (!byStem.has(e.from)) continue;
       if (!byStem.has(e.to)) continue;        // 断头边不画（非替换关系）
-      if (e.from === e.to) continue;          // 自环不画
+      // 自环（自我投递 / 自指）**保留**：它不是"没有关系"，而是
+      // "把任务再抛给自己一次"，视图上要画成一个自指环（见 ⑧c）。
       edges.push(e);
     }
     for (const e of edges) {
@@ -359,27 +387,25 @@
     for (const it of tops) it.topEntry = !it.isSource;
     const posterCount = linked.filter((it) => it.isPoster).length;
 
-    // ── ④ 分量折叠 + 分量图层 = max(父层)+1（分量图是 DAG，松弛必收敛） ──
+    // ── ④ 回边分离 + 节点级分层 ──
+    // 真实循环保留分层：不把整个环折叠成一层（否则"底出→顶入"没有高低差），
+    // 而是把"指向栈中祖先"的边标成回边，其余边跑最长路径分层。回边在 ⑩ 里
+    // 单独走"底出 → 外圈 → 顶入"的大圈，仍然按最小拐点数走线。
     const linkedStems = linked.map((it) => it.stem);
-    const { compOf } = scc(linkedStems, edges);
-    const compLayer = new Map();
-    const cEdges = [];
-    const cSeen = new Set();
-    for (const e of edges) {
-      const f = compOf.get(e.from), t = compOf.get(e.to);
-      if (f == null || t == null || f === t) { cEdges.push({ f, t, same: true }); continue; }
-      if (!cSeen.has(f + '>' + t)) { cSeen.add(f + '>' + t); cEdges.push({ f, t, same: false }); }
-    }
+    const selfEdges = edges.filter((e) => e.from === e.to);
+    const backEdges = findBackEdges(linkedStems, edges);
+    for (const e of selfEdges) backEdges.delete(e);
+    const dagEdges = edges.filter((e) => !backEdges.has(e) && e.from !== e.to);
+    const layerOfMap = new Map(linkedStems.map((st) => [st, 0]));
     for (let pass = 0; pass < linkedStems.length + 2; pass++) {
       let changed = false;
-      for (const ce of cEdges) {
-        if (ce.same) continue;
-        const need = (compLayer.get(ce.f) || 0) + 1;
-        if ((compLayer.get(ce.t) || 0) < need) { compLayer.set(ce.t, need); changed = true; }
+      for (const e of dagEdges) {
+        const need = (layerOfMap.get(e.from) || 0) + 1;
+        if ((layerOfMap.get(e.to) || 0) < need) { layerOfMap.set(e.to, need); changed = true; }
       }
       if (!changed) break;
     }
-    const layerOf = (stem) => compLayer.get(compOf.get(stem)) || 0;
+    const layerOf = (stem) => layerOfMap.get(stem) || 0;
     let maxLayer = 0;
     for (const it of linked) maxLayer = Math.max(maxLayer, layerOf(it.stem));
 
@@ -391,11 +417,10 @@
     // 逻辑边 → 承载单元链；跨多层的边在每层插一个哑节点，把长边拆成逐层短段
     const links = [];   // {edge, chain:[cell...]}
     let dummySeq = 0;
-    for (const e of edges) {
+    for (const e of dagEdges) {
       const a = byStem.get(e.from), b = byStem.get(e.to);
       const la = layerOf(e.from), lb = layerOf(e.to);
-      // 强制口径：替换关系只能上层→下层。同层/反层一律不画，
-      // 避免出现"平级替换"或"下层指回上层"的视觉误导。
+      // 回边已被摘走；DAG 上按最长路径分层后必然 lb > la
       if (lb <= la) continue;
       // 最小拐点：**不再插哑节点**。跨多层时整条边只用"子层上方那一个通道"
       // 横走一次——父框底部下行（可穿过中间层的框；按分层口径它在框后面）
@@ -445,7 +470,7 @@
     // 供统计（scene.core.aloneCount / hiddenCount）。
     const rows = layers.map((cells, L) => ({ cells, layer: L, kind: 'layer' }));
     const coreRows = rows.length;
-    const sceneW = Math.max(400, Math.max.apply(null, rows.map((r) => rowWidth(r.cells)).concat([0])));
+    let sceneW = Math.max(400, Math.max.apply(null, rows.map((r) => rowWidth(r.cells)).concat([0])));
 
     // ── ⑧ 走线段：承载链相邻两单元之间一段；同层（分量内互指）走拱线 ──
     const segs = [];
@@ -603,9 +628,71 @@
       }
     }
 
+    // ── ⑩ 回边与自指环的走线 ──
+    // 真实循环仍分层，但允许"最底层节点向上指"：必须从该框**底部**指出，
+    // 绕到循环顶部节点的**顶部**向下指入；允许绕大圈，拐点仍取最小
+    // （底出 → 下 → 侧向 → 上 → 回横 → 下入 = 4 个圆角拐点）。
+    // 自指环（自我投递）走框右侧的小环，同样 4 个圆角拐点。
+    let boxL = Infinity, boxR = -Infinity;
+    for (const c of linked) {
+      if (c.dummy) continue;
+      boxL = Math.min(boxL, c.x - c.boxW / 2);
+      boxR = Math.max(boxR, c.x + c.boxW / 2);
+    }
+    if (!Number.isFinite(boxL)) { boxL = 0; boxR = 0; }
+    const backSegs = [];
+    let loopSeq = 0;
+    for (const e of backEdges) {
+      const a = byStem.get(e.from), b = byStem.get(e.to);
+      if (!a || !b || a.row == null || b.row == null) continue;
+      const below = rows[Math.max(a.row, b.row)].bottom + 18 + loopSeq * 10;
+      const above = rows[Math.min(a.row, b.row)].top - 18 - loopSeq * 10;
+      const useRight = (a.x + b.x) / 2 > (boxL + boxR) / 2;
+      const edgeR = Math.max(a.x + a.boxW / 2, b.x + b.boxW / 2);
+      const edgeL = Math.min(a.x - a.boxW / 2, b.x - b.boxW / 2);
+      const sideX = useRight ? edgeR + 26 + loopSeq * 12 : edgeL - 26 - loopSeq * 12;
+      backSegs.push({
+        edge: e, a, b, kind: 'loop',
+        pts: [
+          { x: a.x, y: a.y + a.boxH / 2 },
+          { x: a.x, y: below },
+          { x: sideX, y: below },
+          { x: sideX, y: above },
+          { x: b.x, y: above },
+          { x: b.x, y: b.y - b.boxH / 2 },
+        ],
+      });
+      loopSeq++;
+    }
+    const selfSegs = [];
+    let selfSeq = 0;
+    for (const e of selfEdges) {
+      const a = byStem.get(e.from);
+      if (!a || a.row == null) continue;
+      const r = a.x + a.boxW / 2;
+      const outY = a.y + 10;
+      const w = 24 + selfSeq * 11;
+      selfSegs.push({
+        edge: e, a, b: a, kind: 'self',
+        pts: [
+          { x: r, y: outY },
+          { x: r + w, y: outY },
+          { x: r + w, y: a.y - a.boxH / 2 - 20 },
+          { x: a.x + 18, y: a.y - a.boxH / 2 - 20 },
+          { x: a.x + 18, y: a.y - a.boxH / 2 },
+        ],
+      });
+      selfSeq++;
+    }
+    // 回边/自环会绕到方案框外侧（右/左外圈），场景宽度与高度要把它们包进来，
+    // 否则 fit() 之后外圈被裁在视口外。
+    for (const sg of backSegs.concat(selfSegs)) {
+      for (const p of sg.pts) sceneW = Math.max(sceneW, p.x + 140);
+    }
+
     const coreBottom = coreRows > 0 ? rows[Math.min(coreRows, rows.length) - 1].bottom : Math.max(120, y);
     return {
-      items, cells: items.concat(dummies), edges, segs, byStem,
+      items, cells: items.concat(dummies), edges, segs, backSegs, selfSegs, byStem,
       w: sceneW, h: Math.max(120, y),
       // 初始适配范围：只框住依赖图（层行）；孤岛带在下方，不参与 fit
       rows,
@@ -658,6 +745,14 @@
     function segVisible(sg) {
       const x0 = -view.tx / view.s, y0 = -view.ty / view.s;
       const x1 = (vw() - view.tx) / view.s, y1 = (vh() - view.ty) / view.s;
+      if ((sg.kind === 'loop' || sg.kind === 'self') && sg.pts) {
+        let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+        for (const p of sg.pts) {
+          l = Math.min(l, p.x); r = Math.max(r, p.x);
+          t = Math.min(t, p.y); b = Math.max(b, p.y);
+        }
+        return r > x0 && l < x1 && b > y0 && t < y1;
+      }
       const ax = sg.px1 != null ? sg.px1 : sg.a.x;
       const bx = sg.px2 != null ? sg.px2 : sg.b.x;
       const ay = sg.kind === 'down' ? sg.a.y + sg.a.boxH / 2 : sg.a.y - sg.a.boxH / 2;
@@ -685,6 +780,46 @@
      * 流图结构，不画投递线、也不画断头短杆。 */
     function paintSeg(sg, strong) {
       const a = sg.a, b = sg.b;
+      // 回边 / 自指环：按预计算点序列画（底出 → 外圈 → 顶入），
+      // 配色与普通段一致（按 rel），箭头落到框顶缘，拐点由 pcbPath 圆角化。
+      if ((sg.kind === 'loop' || sg.kind === 'self') && sg.pts) {
+        const relK = sg.edge ? sg.edge.rel : '';
+        const isBr = relK === 'branch';
+        const isIns = relK === 'inspire';
+        const isBad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
+        const col = strong
+          ? (isBad ? 'rgba(255,96,96,0.95)' : isBr ? 'rgba(255,214,140,0.98)'
+            : isIns ? 'rgba(150,240,200,0.98)' : 'rgba(160,205,255,0.95)')
+          : (isBad ? 'rgba(255,96,96,0.6)' : isBr ? 'rgba(255,196,90,0.5)'
+            : isIns ? 'rgba(110,226,170,0.5)' : 'rgba(110,168,255,0.4)');
+        ctx.beginPath();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = strong ? 2.4 : 1.5;
+        if (!strong) ctx.setLineDash([5, 4]);
+        pcbPath(ctx, sg.pts, 10);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const lastP = sg.pts[sg.pts.length - 1];
+        const prevP = sg.pts[sg.pts.length - 2];
+        const dx = lastP.x - prevP.x, dy = lastP.y - prevP.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+        ctx.beginPath();
+        ctx.moveTo(lastP.x, lastP.y);
+        ctx.lineTo(lastP.x - ux * 10 + px * 4.6, lastP.y - uy * 10 + py * 4.6);
+        ctx.lineTo(lastP.x - ux * 10 - px * 4.6, lastP.y - uy * 10 - py * 4.6);
+        ctx.closePath();
+        ctx.fillStyle = col;
+        ctx.fill();
+        if (view.s >= LOD_LABEL) {
+          ctx.font = '11px Consolas, monospace';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          ctx.fillStyle = col;
+          ctx.fillText(sg.kind === 'self' ? '\u21ba \u81ea\u6307' : '\u21ba \u56de\u8def',
+            sg.pts[1].x, sg.pts[1].y - 4);
+        }
+        return;
+      }
       const isBranch = sg.edge && sg.edge.rel === 'branch';
       // 启发声明：自举构建流水线"本方案推进到下一阶段"的静态声明
       const isInspire = sg.edge && sg.edge.rel === 'inspire';
@@ -990,6 +1125,13 @@
         if (!segVisible(sg)) continue;
         paintSeg(sg, false);
       }
+      // 回边（真实循环的底出→顶入大圈）与自指环：常态与普通线同层（在框下）
+      for (const sg of (scene.backSegs || [])) {
+        if (segVisible(sg)) paintSeg(sg, false);
+      }
+      for (const sg of (scene.selfSegs || [])) {
+        if (segVisible(sg)) paintSeg(sg, false);
+      }
 
       // ── 依赖图 / 未连接方案 的分界标记 ──
       if (scene.dividerY != null) {
@@ -1082,6 +1224,14 @@
         }
         // ③ 高亮连线最后画（压在框之上，跨层不截断）
         for (const sg of scene.segs) {
+          if (!sg.edge || !hiEdges.has(sg.edge)) continue;
+          if (segVisible(sg)) paintSeg(sg, true);
+        }
+        for (const sg of (scene.backSegs || [])) {
+          if (!sg.edge || !hiEdges.has(sg.edge)) continue;
+          if (segVisible(sg)) paintSeg(sg, true);
+        }
+        for (const sg of (scene.selfSegs || [])) {
           if (!sg.edge || !hiEdges.has(sg.edge)) continue;
           if (segVisible(sg)) paintSeg(sg, true);
         }
