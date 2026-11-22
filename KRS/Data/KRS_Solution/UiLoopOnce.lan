@@ -30,8 +30,8 @@
 	OnceDone
 	TraUntractable
 
-	BootstrapPostInspireQuestion
-	( Engine SelfKey )
-	LoRepost
-	TraUntractable
+	UiLoopOnce
+	( Engine )
+	OnceDone
+	Untractable
 }

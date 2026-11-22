@@ -10,10 +10,10 @@
 	Tick2Out
 	Tractable
 
-	BootstrapPostInspireQuestion
-	( Engine Tick2Self Tick2Dup Tick2Max )
-	Tick2Repost
-	TraUntractable
+	UiGateTick2
+	( Engine )
+	Tick2Done
+	Untractable
 
 	BootstrapSemRelease
 	( Engine SemKUiGateTick2 )

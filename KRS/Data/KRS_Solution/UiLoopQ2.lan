@@ -25,10 +25,10 @@
 	Lq2Destroyed
 	TraUntractable
 
-	BootstrapPostInspireQuestion
-	( Engine NextKeyQ2 )
-	Lq2Repost
-	TraUntractable
+	UiLoopQ
+	( Engine )
+	LoopQDone
+	Untractable
 
 	CopyElement
 	DoneS2

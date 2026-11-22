@@ -15,10 +15,10 @@
 	RenderedB
 	TraUntractable
 
-	BootstrapPostInspireQuestion
-	( Engine NextKeyA )
-	RepostA
-	TraUntractable
+	UiFrameLoopA
+	( Engine )
+	LoopADone
+	Untractable
 
 	CopyElement
 	DoneB

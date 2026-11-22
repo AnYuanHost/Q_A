@@ -10,10 +10,10 @@
 	TickOut
 	Tractable
 
-	BootstrapPostInspireQuestion
-	( Engine TickSelf TickDup TickMax )
-	TickRepost
-	TraUntractable
+	UiGateTick
+	( Engine )
+	TickDone
+	Untractable
 
 	BootstrapSemRelease
 	( Engine SemKUiGateTick )

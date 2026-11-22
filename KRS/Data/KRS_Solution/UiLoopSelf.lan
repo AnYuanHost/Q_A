@@ -30,10 +30,10 @@
 	LoopSelfDone
 	TraUntractable
 
-	BootstrapPostInspireQuestion
-	( Engine NextKeyS )
-	LsRepost
-	TraUntractable
+	UiLoopSelf2
+	( Engine )
+	LoopSelf2Done
+	Untractable
 
 	BootstrapSemRelease
 	( Engine SemKUiLoopSelf )

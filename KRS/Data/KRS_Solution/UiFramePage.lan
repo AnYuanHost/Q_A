@@ -55,10 +55,10 @@
 	FramePgDone
 	TraUntractable
 
-	BootstrapPostInspireQuestion
-	( Engine SelfKey FpDup FpMaxFrames )
-	FpRepost
-	TraUntractable
+	UiFramePage
+	( Engine )
+	FramePgDone
+	Untractable
 
 	BootstrapSemRelease
 	( Engine SemKUiFramePage )
