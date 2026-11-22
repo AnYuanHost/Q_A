@@ -1639,6 +1639,20 @@ const adapter = {
           it.branchRefs.push({ key: bv, symbol: BRANCH_SYMBOL[m[1]], binding: bn });
         }
         it.branchRefs.forEach((b) => it.postKeys.add(b.key));
+
+        // ===== 第四类关系：启发声明（rel='inspire'）=====
+        // 自举构建流水线的阶段推进过去只写在 C++ 与语境键里（
+        // `BootstrapPostInspireQuestion ( Engine LogoutAKey )` + Startup 的键↔SLM 表），
+        // 脚本层看不见"谁启发谁"，图上整条自举链是孤岛。
+        // 新规范要求关系必须落在脚本里，故用 `.pi` 的显式声明表达：
+        //   InspireNextKeyS String <下一阶段方案名> Unlimited Common
+        // 一条声明 = "本方案会启发/推进到 <方案>"，可多条（按捕获项择一的分支）。
+        // **只是声明**：没有任何 `.lan` 节点引用它，运行期零影响。
+        it.inspireRefs = [];
+        for (const [bn, bv] of piBindings) {
+          if (!/^InspireNext\w*KeyS$/.test(bn)) continue;
+          it.inspireRefs.push({ key: bv, binding: bn });
+        }
       }
       // ===== 生产-消费面（方案的不变式） =====
       // 一个解决方案 = 消费（图1 前置问答流图的节点，运行时被移除）
@@ -1649,12 +1663,11 @@ const adapter = {
       const gn = (it.g && it.g.nodes) || [];
       it.consumes = gn.filter((n) => n.graph === 0).map((n) => n.label);
       it.produces = gn.filter((n) => n.graph > 0).map((n) => n.label);
-      // 海报方案（poster）：图1 空、后置图只声明"内建算子"（如
-      // BootstrapInspireTask）而不声明任何方案名。它不是替换链的一环，而是
-      // "按名投递/解析某个父问题键"的入口（如 RealCalc.lan）。
-      // 它**允许被指向**（父方案抛出的就是这个问题的名字），因此不能按
-      // "源头方案不该被指向"来判错，也不能在视图上标成源头。
-      it.isPoster = it.consumes.length === 0 && it.produces.length > 0 &&
+      // 海报方案（poster）：图1 空、后置图**只有一个节点**且那不是方案名
+// （如 `BootstrapInspireTask`）。它是"按名投递/解析某个父问题键"的入口，
+// 不是替换链的一环；**多节点的图1 空方案是源头**（如 BootstrapInspireInitialize，
+// 它的推进关系写在 .pi 的 InspireNext*KeyS 声明里，图2 里自然没有方案名）。
+      it.isPoster = it.consumes.length === 0 && it.produces.length === 1 &&
         !it.produces.some((l) => stems.has(l));
       it.isSource = !it.isPoster && it.consumes.length === 0 && it.produces.length > 0;
       items.push(it);
@@ -1722,6 +1735,20 @@ const adapter = {
           { sig: '', childSig: c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null,
             ok: true, key: br.key, symbol: br.symbol, binding: br.binding });
       }
+      // 启发声明边（rel='inspire'）：`.pi` 的 `InspireNext*KeyS` 声明。
+      // 目标必须是存在的方案；指向不存在的名字按"声明错误"留痕（视图不画）。
+      for (const ir of (p.inspireRefs || [])) {
+        const c = byStem.get(ir.key);
+        if (!c) {
+          addEdge(p.stem, ir.key, 'inspire',
+            { sig: '', childSig: null, ok: false, key: ir.key, missing: true, binding: ir.binding });
+          continue;
+        }
+        if (ir.key === p.stem) continue;
+        addEdge(p.stem, c.stem, 'inspire',
+          { sig: '', childSig: c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null,
+            ok: true, key: ir.key, binding: ir.binding });
+      }
     }
     const edges = [...edgeMap.values()].map((e) => ({
       from: e.from, to: e.to, rel: e.rel,
@@ -1730,7 +1757,9 @@ const adapter = {
       // BootstrapPostIf|* 之类，与子方案图1 签名本就不同），
       // 只按 missing 判定；占位型才比签名。分支型同理（它的成立条件是
       // 父任务同构，不是签名逐字相等）。
-      sigOk: e.items.every((x) => (e.rel === 'post' || e.rel === 'branch'
+      // 投递/分支/启发声明都没有「签名必须逐字相同」这条约束，
+      // 只按"目标是否存在"判定（missing）。
+      sigOk: e.items.every((x) => (e.rel === 'post' || e.rel === 'branch' || e.rel === 'inspire'
         ? !x.missing : x.ok)),
       // 分支边的输入符号（+ - * / %），前端画在连线上
       symbol: e.rel === 'branch' ? (e.items[0] || {}).symbol : undefined,
@@ -1772,6 +1801,15 @@ const adapter = {
       return { ok: problems.length === 0, problems, matched: keys };
     };
     for (const e of edges) {
+      // 启发声明只是"本方案会推进到 <方案>"的静态声明，不参与图1/签名校验
+      // （目标可能是海报方案或循环体）；只检查目标是否存在。
+      if (e.rel === 'inspire') {
+        const missing = (e.items || []).filter((x) => x.missing).map((x) => x.key);
+        e.check = missing.length
+          ? { ok: false, problems: [`目标方案不存在：${missing.join(',')}`], matched: [] }
+          : { ok: true, problems: [], matched: (e.items || []).map((x) => x.key).filter(Boolean) };
+        continue;
+      }
       e.check = checkMatch(byStem.get(e.from), byStem.get(e.to), e.items);
     }
     for (const it of items) {

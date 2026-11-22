@@ -308,9 +308,13 @@
     //                         占位节点同构**（如 RealCalcToInt* 的图1 全是
     //                         `RealCalc ( AInS BInS OpInS ) ComputeDone Pending`），
     //                         运行时按符号择一构建，所以这些候选应当被父方案指向。
+    //   允许 `inspire`      —— **启发声明**：`.pi` 的 `InspireNext*KeyS` 里写明的
+    //                         "本方案推进到 <下一阶段方案>"。自举构建流水线
+    //                         （BootstrapInspire*）过去只把阶段推进藏在 C++ 与
+    //                         语境键里，脚本层看不见；现在它是脚本声明，可画。
     //   仍禁止：`post`（任务投递，运行期抛键另起一条链）、`task`（任务字典键）、
     //           以及断头边（目标方案不存在，无法构成任何关系）。
-    const REL_SHOWN = new Set(['placeholder', 'branch']);
+    const REL_SHOWN = new Set(['placeholder', 'branch', 'inspire']);
     const edges = [];
     const seen = new Set();
     for (const e of rawEdges) {
@@ -682,10 +686,14 @@
     function paintSeg(sg, strong) {
       const a = sg.a, b = sg.b;
       const isBranch = sg.edge && sg.edge.rel === 'branch';
+      // 启发声明：自举构建流水线"本方案推进到下一阶段"的静态声明
+      const isInspire = sg.edge && sg.edge.rel === 'inspire';
       const bad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
-      const base = bad ? [255, 96, 96] : isBranch ? [255, 196, 90] : [110, 168, 255];
+      const base = bad ? [255, 96, 96] : isBranch ? [255, 196, 90]
+        : isInspire ? [110, 226, 170] : [110, 168, 255];
       const glow = bad ? 'rgba(255,96,96,0.8)'
-        : isBranch ? 'rgba(255,214,140,0.98)' : 'rgba(160,205,255,0.95)';
+        : isBranch ? 'rgba(255,214,140,0.98)'
+          : isInspire ? 'rgba(150,240,200,0.98)' : 'rgba(160,205,255,0.95)';
 
       // 端口坐标已在布局阶段按"对端几何位置"算好（sg.px1/px2）：
       // 同框多线出/入顺序与去向左右一致，框缘不再互相穿插。
@@ -694,10 +702,12 @@
       const ly = sg.kind === 'down' ? sg.chanY : sg.archY;
       ctx.beginPath();
       ctx.strokeStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
-        : isBranch ? 'rgba(255,196,90,0.55)' : 'rgba(110,168,255,0.4)';
+        : isBranch ? 'rgba(255,196,90,0.55)'
+          : isInspire ? 'rgba(110,226,170,0.5)' : 'rgba(110,168,255,0.4)';
       ctx.lineWidth = strong ? 2.4 : 1.5;
       if (bad && !strong) ctx.setLineDash([7, 4]);
       else if (isBranch && !strong) ctx.setLineDash([9, 3]);
+      else if (isInspire && !strong) ctx.setLineDash([3, 4]);
       // 拐点最少的走线：父框**底部**出 → 子框**顶部**入。
       // 端口 x 相同（或几乎相同）时直接一条竖线，零拐点；否则
       // 「下行 → 通道内横走 → 下行」两个圆角拐点（pcbPath 出圆角）。
@@ -723,7 +733,8 @@
         ctx.lineTo(x2 + 4.4, y3 - 9);
         ctx.closePath();
         ctx.fillStyle = strong ? glow : bad ? 'rgba(255,96,96,0.8)'
-          : isBranch ? 'rgba(255,196,90,0.75)' : 'rgba(110,168,255,0.6)';
+          : isBranch ? 'rgba(255,196,90,0.75)'
+            : isInspire ? 'rgba(110,226,170,0.8)' : 'rgba(110,168,255,0.6)';
         ctx.fill();
       }
       // 边标签：命中的启发性父节点名（挂在最后一段横走段上方）。
@@ -731,7 +742,15 @@
       // 否则十几个标签会叠成一团；悬停高亮时再补上，信息不丢。
       const showLabel = sg.last && view.s >= LOD_LABEL
         && (sg.kind !== 'arch' || strong);
-      if (showLabel && sg.edge && sg.edge.rel === 'branch') {
+      if (showLabel && sg.edge && sg.edge.rel === 'inspire') {
+        // 启发声明：标出"这一步推进到哪个阶段"，比只有一条线更能读懂自举流水线
+        ctx.font = '11px Consolas, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillStyle = bad ? 'rgba(255,120,120,0.9)'
+          : strong ? 'rgba(160,245,205,0.98)' : 'rgba(110,226,170,0.85)';
+        ctx.fillText('⇢ 启发' + (strong ? ' ' + (sg.edge.to || '') : ''),
+          (x1 + x2) / 2, ly - 3);
+      } else if (showLabel && sg.edge && sg.edge.rel === 'branch') {
         // 分支边的标签就是它的输入符号（+ - * / %）——分支控制靠它选路。
         ctx.font = '11px Consolas, monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';

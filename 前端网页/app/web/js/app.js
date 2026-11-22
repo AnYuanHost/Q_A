@@ -1129,7 +1129,9 @@ async function openSolOverview() {
     const allEdges = d.edges || [];
     const nEdges = allEdges.filter((e) => (e.rel || 'placeholder') === 'placeholder').length;
     const nBranch = allEdges.filter((e) => e.rel === 'branch').length;
-    const nHidden = allEdges.length - nEdges - nBranch;
+    // 启发声明（自举流水线的阶段推进）：脚本里显式声明，视图可画
+    const nInspire = allEdges.filter((e) => e.rel === 'inspire').length;
+    const nHidden = allEdges.length - nEdges - nBranch - nInspire;
     const nBad = allEdges.filter((e) => e.check && e.check.ok === false
       && e.rel !== 'task' && e.rel !== 'branch').length;
     const alone = (inst.scene && inst.scene.core && inst.scene.core.aloneCount) || 0;
@@ -1145,6 +1147,7 @@ async function openSolOverview() {
     const shown = Math.max(0, nItems - alone);
     stat.textContent = `${shown} 方案 · ${nEdges} 条替换关系`
       + (nBranch ? ` · ${nBranch} 条分支候选` : '')
+      + (nInspire ? ` · ${nInspire} 条启发声明` : '')
       + (topAll ? ` · 顶层 ${topSrc}/${topAll} 为源头` : '')
       + (topEntry ? ` · ${topEntry} 个候选入口` : '')
       + (poster ? ` · ${poster} 个问题键海报` : '')
