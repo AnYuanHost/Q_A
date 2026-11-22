@@ -1154,6 +1154,8 @@ async function openSolOverview() {
       + (nHidden ? ` · 隐藏 ${nHidden} 条任务投递` : '')
       + (alone ? ` · 隐藏 ${alone} 个无关系的方案` : '')
       + (nBad ? ` · ${nBad} 处结构不符` : '');
+    // 标题栏只显示一行（超长省略），完整口径挂在 title 上
+    stat.title = stat.textContent;
     ov._inst = inst;
     // 源码还没预热完 → 服务端会如实标 degraded（边会缺），稍后自动重取一次；
     // 连试 3 次仍缺就停手，避免拿不到源码时无限自我刷新。

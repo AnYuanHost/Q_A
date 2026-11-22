@@ -786,12 +786,18 @@
         const relK = sg.edge ? sg.edge.rel : '';
         const isBr = relK === 'branch';
         const isIns = relK === 'inspire';
+        // 自指的**来源**决定配色：投递型（BootstrapPostIf/PostInspireQuestion
+        // 键绑定 == 自身）用投递色（青绿），占位型（图2 命中自身图1 签名）用
+        // 替换色（蓝）—— 与占位替换 / 任务投递 / 分支候选三套配色一致。
+        const isPostSelf = relK === 'self' && sg.edge && sg.edge.via === 'post';
         const isBad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
         const col = strong
           ? (isBad ? 'rgba(255,96,96,0.95)' : isBr ? 'rgba(255,214,140,0.98)'
-            : isIns ? 'rgba(150,240,200,0.98)' : 'rgba(160,205,255,0.95)')
+            : isIns ? 'rgba(150,240,200,0.98)'
+              : isPostSelf ? 'rgba(140,240,220,0.98)' : 'rgba(160,205,255,0.95)')
           : (isBad ? 'rgba(255,96,96,0.6)' : isBr ? 'rgba(255,196,90,0.5)'
-            : isIns ? 'rgba(110,226,170,0.5)' : 'rgba(110,168,255,0.4)');
+            : isIns ? 'rgba(110,226,170,0.5)'
+              : isPostSelf ? 'rgba(90,220,190,0.55)' : 'rgba(110,168,255,0.4)');
         ctx.beginPath();
         ctx.strokeStyle = col;
         ctx.lineWidth = strong ? 2.4 : 1.5;
@@ -815,8 +821,10 @@
           ctx.font = '11px Consolas, monospace';
           ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
           ctx.fillStyle = col;
-          ctx.fillText(sg.kind === 'self' ? '\u21ba \u81ea\u6307' : '\u21ba \u56de\u8def',
-            sg.pts[1].x, sg.pts[1].y - 4);
+          const tag = sg.kind === 'self'
+            ? (isPostSelf ? '\u21ba \u81ea\u6307\u00b7\u6295\u9012' : '\u21ba \u81ea\u6307\u00b7\u5360\u4f4d')
+            : '\u21ba \u56de\u8def';
+          ctx.fillText(tag, sg.pts[1].x, sg.pts[1].y - 4);
         }
         return;
       }
@@ -981,38 +989,10 @@
       ctx.beginPath(); ctx.moveTo(x, y + TITLE_H); ctx.lineTo(x + it.boxW, y + TITLE_H); ctx.stroke();
       // 自指标记：实现图含自身图1问题（自问自答）——电路板式自指回路：
       // 右缘横出 → 上拐贴框上行 → 顶缘外横走 → 下拐垂入顶缘，拐角圆角。
-      if (it.selfRef) {
-        // 自指结构失配：红色虚线回路
-        const selfBad = it.selfRefCheck && it.selfRefCheck.ok === false;
-        const rx = x + it.boxW, ty = y;
-        const ex = rx - 50, hy = ty - 22;
-        ctx.beginPath();
-        ctx.strokeStyle = selfBad ? 'rgba(255,96,96,0.8)' : 'rgba(110,168,255,0.6)';
-        ctx.lineWidth = 1.4;
-        if (selfBad) ctx.setLineDash([7, 4]);
-        pcbPath(ctx, [
-          { x: rx, y: y + TITLE_H + 10 }, { x: rx + 22, y: y + TITLE_H + 10 },
-          { x: rx + 22, y: hy }, { x: ex, y: hy }, { x: ex, y: ty },
-        ], 8);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(ex, ty + 1);
-        ctx.lineTo(ex - 4.4, ty - 9);
-        ctx.lineTo(ex + 4.4, ty - 9);
-        ctx.closePath();
-        ctx.fillStyle = selfBad ? 'rgba(255,96,96,0.8)' : 'rgba(110,168,255,0.6)';
-        ctx.fill();
-        // 自指投递键：让"它投递给谁"看得见（否则自指只是一个无信息的回环）
-        const selfKeys = (it.selfRefCheck && it.selfRefCheck.keys) || [];
-        if (selfKeys.length && view.s >= LOD_LABEL) {
-          ctx.font = '10px Consolas, monospace';
-          ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-          ctx.fillStyle = selfBad ? 'rgba(255,140,140,0.95)' : 'rgba(140,200,255,0.85)';
-          ctx.fillText('\u21ba ' + selfKeys.join('\u3001'), ex - 4, hy - 3);
-          ctx.textAlign = 'left';
-        }
-      }
+      // 自指不再在这里画：历史实现是"框上方绕一个小回路"，加上 ⑧c 的
+      // selfSegs 会**重复成两个环**。现在统一由 selfSegs 画（框右侧、按
+      // via 配色、带「↺ 自指」标注），此处只保留"失配红框"的提示能力——
+      // 失配时 selfSegs 的 edge.check.ok=false 会让环画成红色。
       // 框内流图：无图 → 说明文字；低缩放 → 缩略图贴图；细节缩放 → 实时绘制
       if (!it.lay) {
         ctx.font = '11px Consolas, monospace';

@@ -1130,22 +1130,32 @@ code {
 .sol-ov[hidden] { display: none; }
 .sol-ov-head {
   display: flex; align-items: center; gap: 12px; flex-shrink: 0;
-  padding: 10px 16px; border-bottom: 1px solid var(--line);
+  padding: 8px 16px; border-bottom: 1px solid var(--line);
+  /* 标题栏必须恒为一行：统计文本再长也只省略，绝不换行撑高（否则会吃掉
+     画布几十像素——这是"标题栏挤占大量空间"的根因）。 */
+  min-height: 34px; flex-wrap: nowrap;
 }
-.sol-ov-head b { font-family: var(--mono); font-size: 14px; color: var(--amber-hot); flex: 1; }
-.sol-ov-head .pill { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
+.sol-ov-head b { font-family: var(--mono); font-size: 14px; color: var(--amber-hot); flex: 0 0 auto; white-space: nowrap; }
+.sol-ov-head .pill {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-faint);
+  flex: 1 1 auto; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
+}
+.sol-ov-head .ws-btn { flex: 0 0 auto; }
 /* 关系图例：与 solution-overview.js 的线样式一一对应，改色两边一起改 */
 .sol-ov-legend {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 18px; flex-shrink: 0;
-  padding: 6px 16px 8px; border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; flex-shrink: 0;
+  padding: 4px 16px 6px; border-bottom: 1px solid var(--line);
   font-size: 11px; color: var(--ink-dim);
 }
 .sol-ov-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sol-lg { display: inline-block; width: 22px; height: 0; border-top-width: 2px; border-top-style: solid; }
 .sol-lg-place { border-top-color: rgba(110,168,255,0.9); }
-.sol-lg-post { border-top-color: rgba(90,220,190,0.9); border-top-style: dashed; }
 .sol-lg-branch { border-top-color: rgba(255,196,90,0.95); border-top-style: dashed; }
-.sol-lg-task { border-top-color: rgba(150,160,180,0.9); border-top-style: dashed; }
+.sol-lg-inspire { border-top-color: rgba(110,226,170,0.9); border-top-style: dashed; }
+.sol-lg-self { border-top-color: rgba(110,168,255,0.6); border-top-style: dashed; }
+.sol-lg-selfpost { border-top-color: rgba(90,220,190,0.9); border-top-style: dashed; }
+.sol-lg-loop { border-top-color: rgba(110,168,255,0.45); border-top-style: dashed; }
 .sol-lg-bad { border-top-color: rgba(255,96,96,0.9); border-top-style: dashed; }
 .sol-lg-hint { margin-left: auto; color: var(--ink-faint); }
 #sol-ov-canvas { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; }

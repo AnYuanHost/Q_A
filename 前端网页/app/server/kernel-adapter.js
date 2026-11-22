@@ -1531,6 +1531,10 @@ const adapter = {
       it.placeholders = [];   // [{label, dom, rng, sig}]
       it.postRefs = [];       // [{key,label,dom,rng,sig,self}] 投递型关系
       it.selfRef = false;
+      // 自指的来源：'post' = 投递算子投回了自己（BootstrapPostIf/PostInspireQuestion
+      // 的键绑定 == 自身），'placeholder' = 图2 节点与自身图1 的启发占位逐字相同。
+      // 视图按来源给自指环配色（投递型用投递色、占位型用替换色）。
+      it.selfVia = null;
       // 每个方案的投递键解析表：<stem>.pi 的 String 字面量绑定。
       const piBindings = parsePiBindings(it.piSrc);
       if (it.lan && it.lanSrc != null) {
@@ -1582,7 +1586,7 @@ const adapter = {
               if (target) {
                 it.postKeys.add(target);
                 const selfPost = (target === it.stem);
-                if (selfPost) it.selfRef = true;
+                if (selfPost) { it.selfRef = true; it.selfVia = 'post'; }
                 it.postRefs.push({
                   key: target, label: n.label,
                   dom: n.domain, rng: n.range,
@@ -1594,7 +1598,11 @@ const adapter = {
             // 自问自答：实现图命中自身图1问题的节点 = 自指（在框上画自指
             // 曲线，不算向其他方案提出的问题）。放在投递收集之后判定，
             // 以免自指节点的投递键被一起吞掉。
-            if (selfHit) { it.selfRef = true; continue; }
+            if (selfHit) {
+              it.selfRef = true;
+              if (!it.selfVia) it.selfVia = 'placeholder';
+              continue;
+            }
             //
             // 这里走过两条弯路，都记下来避免再犯：
             //   a) 只收 Pending/Untractable 状态 → edges 恒为 0。真实投递
@@ -1727,6 +1735,8 @@ const adapter = {
           sig: '', childSig: p.parentSigs && p.parentSigs[0] ? p.parentSigs[0] : null,
           ok: !(p.selfRefCheck && p.selfRefCheck.ok === false),
           key: p.stem,
+          // 自指来源决定环的配色：post → 投递色（青绿）、placeholder → 替换色（蓝）
+          via: p.selfVia || 'placeholder',
         });
       }
       // 分支候选边：符号 → 候选方案。与投递边分开一类，因为它的成立条件
@@ -1773,6 +1783,8 @@ const adapter = {
         ? !x.missing : x.ok)),
       // 分支边的输入符号（+ - * / %），前端画在连线上
       symbol: e.rel === 'branch' ? (e.items[0] || {}).symbol : undefined,
+      // 自指来源（post/placeholder）——自指环按它选配色
+      via: e.rel === 'self' ? (e.items[0] || {}).via : undefined,
       sigDetail: e.items,
       // items 留一份原文：checkMatch 要从这里取 key/missing。
       // 之前只写了 sigDetail，e.items 在构造后就拿不到了——
