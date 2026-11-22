@@ -13,4 +13,3 @@ GateDone String GateDone Unlimited Login
 ContinueFlag Bool 1 Unlimited Common
 NextKeyG String UiLoopGate2 Unlimited Common
 LgRepost UInt 0 Unlimited Login
-InspireNext101KeyS String UiLoopGate2 Unlimited Common

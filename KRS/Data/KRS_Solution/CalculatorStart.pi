@@ -49,6 +49,3 @@ OperandA String OperandA Unlimited Login
 OperandB String OperandB Unlimited Login
 PostAdd String PostAdd Unlimited Login
 PostR String PostR Unlimited Login
-InspireNext101KeyS String CalcIntInit Unlimited Common
-InspireNext102KeyS String CalcIntInitB Unlimited Common
-InspireNext103KeyS String CalcCompute Unlimited Common

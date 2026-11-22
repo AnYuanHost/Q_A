@@ -784,10 +784,12 @@
       // 配色与普通段一致（按 rel），箭头落到框顶缘，拐点由 pcbPath 圆角化。
       if ((sg.kind === 'loop' || sg.kind === 'self') && sg.pts) {
         const relK = sg.edge ? sg.edge.rel : '';
-        const isBr = relK === 'branch';
-        const isIns = relK === 'inspire';
-        // 自指已全部改为占位替换，配色统一用替换色（蓝）——不再有"投递型
-        // 自指"这一类别，也就没有绿色自指环。
+        const isSelf = sg.kind === 'self';
+        // **自指环一律占位蓝**（不看 rel/via）：自指已全部改为占位替换，
+        // 颜色不跟随关系类型——否则任何残留的 inspire/post 自指都会画成绿色，
+        // 与"用占位替换代替投递"的口径冲突。
+        const isBr = !isSelf && relK === 'branch';
+        const isIns = !isSelf && relK === 'inspire';
         const isBad = sg.edge && sg.edge.check && sg.edge.check.ok === false;
         const col = strong
           ? (isBad ? 'rgba(255,96,96,0.95)' : isBr ? 'rgba(255,214,140,0.98)'
