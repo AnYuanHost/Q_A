@@ -4638,3 +4638,51 @@ node <诊断脚本> graphs.json
 
 双环境（W5.63 重打包）：`{self 9, inspire 35, placeholder 42, branch 5, post 19}`
 两侧一致，方案/边/回边/不可达计数完全相同。
+
+## 标题栏挤压与自指双环（2026-11-22 第四轮）
+
+### 一、"全部解决方案 · 视图演示"标题栏吃掉画布
+
+**症状**：打开全部方案视图，标题栏高得离谱，画布被压掉几十像素。
+
+**根因**：`.sol-ov-head` 里统计 pill 是一长串文本（方案数 · 替换 · 分支 ·
+启发声明 · 顶层 · 海报 · 隐藏 …），它是 flex item、默认 `white-space: normal`
+——窄容器下换行成 2~3 行，把 head 撑高（`flex-shrink:0` 的标题与图例也跟着占位）。
+
+**改法**（`css/style.css`）：
+
+```css
+.sol-ov-head { min-height: 34px; flex-wrap: nowrap; }
+.sol-ov-head b { flex: 0 0 auto; white-space: nowrap; }
+.sol-ov-head .pill { flex: 1 1 auto; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.sol-ov-head .ws-btn { flex: 0 0 auto; }
+```
+
+配套：`app.js` 里 `stat.title = stat.textContent`（省略后仍可悬停看全）；
+图例删掉**已不渲染**的「任务投递 / 任务键投递」，补「启发声明 / 自指·占位 /
+自指·投递 / 回路」，gap 18→14、padding 收紧。
+
+### 二、自指画了两个环 = 历史残留
+
+**症状**：9 个自指方案每个框上有**两个**回环。
+
+**根因**：`paintBox` 里还留着早期"框上方绕小回路"的 `it.selfRef` 绘制块
+（含 `selfRefCheck` 失配红虚线），与新的 `selfSegs`（框右侧环）叠加。
+
+**改法**：删除 `paintBox` 里整个 `if (it.selfRef) { … }` 块，统一由 `selfSegs`
+画一个环；失配仍靠 `edge.check.ok === false` → 环变红。改完 `grep selfRef
+web/js/` 应为 0 命中（只剩服务端数据字段）。
+
+### 三、自指按来源配色（UiGateTick2 / UiLoopOnce / UiLoopTest）
+
+**判据**（`kernel-adapter`）：
+
+| 来源 | 判定 | 例子 | 环色 |
+|---|---|---|---|
+| `post` | 投递算子的键绑定 == 自身（`BootstrapPostIf` / `BootstrapPostInspireQuestion` 的 `SelfKey`/`Tick2Self`） | UiFramePage、UiGateTick、UiGateTick2、UiLoopOnce、UiLoopTest | 青绿（与任务投递同色） |
+| `placeholder` | 图2 节点与自身图1 的启发占位**逐字相同**（签名命中） | AssistRegister、AssistUnregister、WorkshopDebugDemo/Solo | 蓝（与占位替换同色） |
+
+实现：`it.selfVia`（先 post 后 placeholder，不覆盖）→ `rel='self'` 边带
+`via` → 前端自指环按 `sg.edge.via` 取色，标注「↺ 自指·投递」/「↺ 自指·占位」。
+实测 9 条：post 5、placeholder 4（双环境一致）。
