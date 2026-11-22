@@ -1,0 +1,918 @@
+{
+ "lib": {
+  "name": "范式调度知识库",
+  "folder": "..\\..\\KRS\\Paradigm_Dispatch_KRS",
+  "offset": 4194304,
+  "depends": [
+   65791,
+   66197,
+   66198
+  ]
+ },
+ "objects": [
+  {
+   "id": "dispatch-type",
+   "name": "p03:type:dispatch-type"
+  },
+  {
+   "id": "heuristic-type",
+   "name": "p03:type:heuristic-type"
+  },
+  {
+   "id": "trace-type",
+   "name": "p03:type:trace-type"
+  },
+  {
+   "id": "step-run-type",
+   "name": "p03:type:step-run-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "p03:type:quality-type"
+  },
+  {
+   "id": "contract-type",
+   "name": "p03:type:contract-type"
+  },
+  {
+   "id": "inspires",
+   "name": "p03:q:inspires"
+  },
+  {
+   "id": "dispatched-to",
+   "name": "p03:q:dispatched-to"
+  },
+  {
+   "id": "step-index",
+   "name": "p03:q:step-index"
+  },
+  {
+   "id": "step-state",
+   "name": "p03:q:step-state"
+  },
+  {
+   "id": "trace-of",
+   "name": "p03:q:trace-of"
+  },
+  {
+   "id": "parallel-with",
+   "name": "p03:q:parallel-with"
+  },
+  {
+   "id": "completes-at",
+   "name": "p03:q:completes-at"
+  },
+  {
+   "id": "uses-contract",
+   "name": "p03:q:uses-contract"
+  },
+  {
+   "id": "contract-io",
+   "name": "p03:q:contract-io"
+  },
+  {
+   "id": "example",
+   "name": "p03:q:example"
+  },
+  {
+   "id": "note",
+   "name": "p03:q:note"
+  },
+  {
+   "id": "heuristic-contract",
+   "name": "p03:c:heuristic-contract"
+  },
+  {
+   "id": "heuristic-state",
+   "name": "p03:c:heuristic-state"
+  },
+  {
+   "id": "dispatch-chain",
+   "name": "p03:c:dispatch-chain"
+  },
+  {
+   "id": "dispatch-procedure",
+   "name": "p03:c:dispatch-procedure"
+  },
+  {
+   "id": "step-advance",
+   "name": "p03:c:step-advance"
+  },
+  {
+   "id": "parallel-block",
+   "name": "p03:c:parallel-block"
+  },
+  {
+   "id": "completion-report",
+   "name": "p03:c:completion-report"
+  },
+  {
+   "id": "trace-record",
+   "name": "p03:c:trace-record"
+  },
+  {
+   "id": "trace-field",
+   "name": "p03:c:trace-field"
+  },
+  {
+   "id": "trace-procedure",
+   "name": "p03:c:trace-procedure"
+  },
+  {
+   "id": "trace-query",
+   "name": "p03:c:trace-query"
+  },
+  {
+   "id": "ex-inspire",
+   "name": "p03:c:ex-inspire"
+  },
+  {
+   "id": "ex-parallel",
+   "name": "p03:c:ex-parallel"
+  },
+  {
+   "id": "contract-paradigm-inspire",
+   "name": "p03:c:contract-paradigm-inspire"
+  },
+  {
+   "id": "contract-paradigm-step",
+   "name": "p03:c:contract-paradigm-step"
+  },
+  {
+   "id": "contract-paradigm-trace",
+   "name": "p03:c:contract-paradigm-trace"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "p03:type:dispatch-type",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:type:dispatch-type",
+   "q": 786464,
+   "data": "调度类型"
+  },
+  {
+   "obj": "p03:type:dispatch-type",
+   "q": 786466,
+   "data": "调度链与调度流程的类型。"
+  },
+  {
+   "obj": "p03:type:dispatch-type",
+   "q": 786463,
+   "data": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:type:heuristic-type",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:type:heuristic-type",
+   "q": 786464,
+   "data": "启发类型"
+  },
+  {
+   "obj": "p03:type:heuristic-type",
+   "q": 786466,
+   "data": "启发占位契约与占位状态的类型。"
+  },
+  {
+   "obj": "p03:type:heuristic-type",
+   "q": 786463,
+   "data": "p03:type:heuristic-type"
+  },
+  {
+   "obj": "p03:type:trace-type",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:type:trace-type",
+   "q": 786464,
+   "data": "轨迹类型"
+  },
+  {
+   "obj": "p03:type:trace-type",
+   "q": 786466,
+   "data": "轨迹记录、字段与查询的类型。"
+  },
+  {
+   "obj": "p03:type:trace-type",
+   "q": 786463,
+   "data": "p03:type:trace-type"
+  },
+  {
+   "obj": "p03:type:step-run-type",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:type:step-run-type",
+   "q": 786464,
+   "data": "步骤运行类型"
+  },
+  {
+   "obj": "p03:type:step-run-type",
+   "q": 786466,
+   "data": "步骤推进与并行构造的类型。"
+  },
+  {
+   "obj": "p03:type:step-run-type",
+   "q": 786463,
+   "data": "p03:type:step-run-type"
+  },
+  {
+   "obj": "p03:type:quality-type",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "p03:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "p03:type:quality-type",
+   "q": 786463,
+   "data": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:type:contract-type",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:type:contract-type",
+   "q": 786464,
+   "data": "方法解法契约类型"
+  },
+  {
+   "obj": "p03:type:contract-type",
+   "q": 786466,
+   "data": "方法解法契约对象的类型（对应 Epi_Schema 786451）。"
+  },
+  {
+   "obj": "p03:type:contract-type",
+   "q": 786463,
+   "data": "p03:type:contract-type"
+  },
+  {
+   "obj": "p03:q:inspires",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:inspires",
+   "q": 786464,
+   "data": "启发"
+  },
+  {
+   "obj": "p03:q:inspires",
+   "q": 786466,
+   "data": "范式通过启发占位节点把任务交给具体方案。"
+  },
+  {
+   "obj": "p03:q:inspires",
+   "q": 786463,
+   "data": "p03:q:inspires"
+  },
+  {
+   "obj": "p03:q:dispatched-to",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:dispatched-to",
+   "q": 786464,
+   "data": "调度到"
+  },
+  {
+   "obj": "p03:q:dispatched-to",
+   "q": 786466,
+   "data": "调度链的下一段（占位所在库/方案）。"
+  },
+  {
+   "obj": "p03:q:dispatched-to",
+   "q": 786463,
+   "data": "p03:q:dispatched-to"
+  },
+  {
+   "obj": "p03:q:step-index",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:step-index",
+   "q": 786464,
+   "data": "步骤序号"
+  },
+  {
+   "obj": "p03:q:step-index",
+   "q": 786466,
+   "data": "推进到第几步（从 1 起）。"
+  },
+  {
+   "obj": "p03:q:step-index",
+   "q": 786463,
+   "data": "p03:q:step-index"
+  },
+  {
+   "obj": "p03:q:step-state",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:step-state",
+   "q": 786464,
+   "data": "步骤状态"
+  },
+  {
+   "obj": "p03:q:step-state",
+   "q": 786466,
+   "data": "0=完成 1=继续 2=挂起。"
+  },
+  {
+   "obj": "p03:q:step-state",
+   "q": 786463,
+   "data": "p03:q:step-state"
+  },
+  {
+   "obj": "p03:q:trace-of",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:trace-of",
+   "q": 786464,
+   "data": "轨迹属于实例"
+  },
+  {
+   "obj": "p03:q:trace-of",
+   "q": 786466,
+   "data": "轨迹记录与范式实例的对应。"
+  },
+  {
+   "obj": "p03:q:trace-of",
+   "q": 786463,
+   "data": "p03:q:trace-of"
+  },
+  {
+   "obj": "p03:q:parallel-with",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:parallel-with",
+   "q": 786464,
+   "data": "并行于"
+  },
+  {
+   "obj": "p03:q:parallel-with",
+   "q": 786466,
+   "data": "占位节点与收尾链并行，互不抢前置。"
+  },
+  {
+   "obj": "p03:q:parallel-with",
+   "q": 786463,
+   "data": "p03:q:parallel-with"
+  },
+  {
+   "obj": "p03:q:completes-at",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:completes-at",
+   "q": 786464,
+   "data": "完成于"
+  },
+  {
+   "obj": "p03:q:completes-at",
+   "q": 786466,
+   "data": "范式的完成判定点（最后一步/收尾返回）。"
+  },
+  {
+   "obj": "p03:q:completes-at",
+   "q": 786463,
+   "data": "p03:q:completes-at"
+  },
+  {
+   "obj": "p03:q:uses-contract",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:uses-contract",
+   "q": 786464,
+   "data": "使用契约"
+  },
+  {
+   "obj": "p03:q:uses-contract",
+   "q": 786466,
+   "data": "调度使用哪份启发契约。"
+  },
+  {
+   "obj": "p03:q:uses-contract",
+   "q": 786463,
+   "data": "p03:q:uses-contract"
+  },
+  {
+   "obj": "p03:q:contract-io",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:contract-io",
+   "q": 786464,
+   "data": "接口约定"
+  },
+  {
+   "obj": "p03:q:contract-io",
+   "q": 786466,
+   "data": "方法解法契约的输入输出编码。"
+  },
+  {
+   "obj": "p03:q:contract-io",
+   "q": 786463,
+   "data": "p03:q:contract-io"
+  },
+  {
+   "obj": "p03:q:example",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "p03:q:example",
+   "q": 786466,
+   "data": "典型实例。"
+  },
+  {
+   "obj": "p03:q:example",
+   "q": 786463,
+   "data": "p03:q:example"
+  },
+  {
+   "obj": "p03:q:note",
+   "q": 786462,
+   "dataSI": "p03:type:quality-type"
+  },
+  {
+   "obj": "p03:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "p03:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "p03:q:note",
+   "q": 786463,
+   "data": "p03:q:note"
+  },
+  {
+   "obj": "p03:c:heuristic-contract",
+   "q": 786462,
+   "dataSI": "p03:type:heuristic-type"
+  },
+  {
+   "obj": "p03:c:heuristic-contract",
+   "q": 786464,
+   "data": "启发占位契约"
+  },
+  {
+   "obj": "p03:c:heuristic-contract",
+   "q": 786466,
+   "data": "占位节点 = （目标方案名 参数名… 输出名 Untractable），label 与参数逐字复制目标图1 头节点。"
+  },
+  {
+   "obj": "p03:c:heuristic-contract",
+   "q": 786463,
+   "data": "p03:c:heuristic-contract"
+  },
+  {
+   "obj": "p03:c:heuristic-contract",
+   "q": "p03:q:uses-contract",
+   "dataSI": "p03:c:heuristic-state"
+  },
+  {
+   "obj": "p03:c:heuristic-state",
+   "q": 786462,
+   "dataSI": "p03:type:heuristic-type"
+  },
+  {
+   "obj": "p03:c:heuristic-state",
+   "q": 786464,
+   "data": "占位状态规定"
+  },
+  {
+   "obj": "p03:c:heuristic-state",
+   "q": 786466,
+   "data": "成为图2 首节点且待他库消费时写 Untractable；poster 单节点写 Pending；链中静态挂起不被捕获。"
+  },
+  {
+   "obj": "p03:c:heuristic-state",
+   "q": 786463,
+   "data": "p03:c:heuristic-state"
+  },
+  {
+   "obj": "p03:c:heuristic-state",
+   "q": "p03:q:note",
+   "data": "0x100（Pending|Inspire）只能由投递映射产生，.lan 写不出。"
+  },
+  {
+   "obj": "p03:c:dispatch-chain",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:c:dispatch-chain",
+   "q": 786464,
+   "data": "调度链"
+  },
+  {
+   "obj": "p03:c:dispatch-chain",
+   "q": 786466,
+   "data": "匹配（P02）→ 摆占位 → 捕获 → 构建 → 步骤推进 → 收尾；每段一件，不合并。"
+  },
+  {
+   "obj": "p03:c:dispatch-chain",
+   "q": 786463,
+   "data": "p03:c:dispatch-chain"
+  },
+  {
+   "obj": "p03:c:dispatch-chain",
+   "q": "p03:q:dispatched-to",
+   "data": "ParadigmInspire"
+  },
+  {
+   "obj": "p03:c:dispatch-procedure",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:c:dispatch-procedure",
+   "q": 786464,
+   "data": "调度流程"
+  },
+  {
+   "obj": "p03:c:dispatch-procedure",
+   "q": 786466,
+   "data": "按范式五段取参数：目标键入匹配、前置图入占位、步骤链入推进、后置图入产出、收尾入并行块。"
+  },
+  {
+   "obj": "p03:c:dispatch-procedure",
+   "q": 786463,
+   "data": "p03:c:dispatch-procedure"
+  },
+  {
+   "obj": "p03:c:dispatch-procedure",
+   "q": "p03:q:note",
+   "data": "调度不写死实现：占位 label 由范式给出，不由调度器发明。"
+  },
+  {
+   "obj": "p03:c:step-advance",
+   "q": 786462,
+   "dataSI": "p03:type:step-run-type"
+  },
+  {
+   "obj": "p03:c:step-advance",
+   "q": 786464,
+   "data": "步骤推进"
+  },
+  {
+   "obj": "p03:c:step-advance",
+   "q": 786466,
+   "data": "读 StepIdx 与步骤表 → 取下一步输入 → 输出 Next 与 State（0 完成/1 继续/2 挂起）。"
+  },
+  {
+   "obj": "p03:c:step-advance",
+   "q": 786463,
+   "data": "p03:c:step-advance"
+  },
+  {
+   "obj": "p03:c:step-advance",
+   "q": "p03:q:step-index",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p03:c:parallel-block",
+   "q": 786462,
+   "dataSI": "p03:type:step-run-type"
+  },
+  {
+   "obj": "p03:c:parallel-block",
+   "q": 786464,
+   "data": "并行块"
+  },
+  {
+   "obj": "p03:c:parallel-block",
+   "q": 786466,
+   "data": "[ 占位 ][ 收尾链 ] 同一构造内两分支：占位只等真正前置，收尾并行收场。"
+  },
+  {
+   "obj": "p03:c:parallel-block",
+   "q": 786463,
+   "data": "p03:c:parallel-block"
+  },
+  {
+   "obj": "p03:c:parallel-block",
+   "q": "p03:q:parallel-with",
+   "data": "closeout"
+  },
+  {
+   "obj": "p03:c:parallel-block",
+   "q": "p03:q:note",
+   "data": "串行写法会让占位前驱包含整条收尾链，循环里堆积 Untractable。"
+  },
+  {
+   "obj": "p03:c:completion-report",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:c:completion-report",
+   "q": 786464,
+   "data": "完成汇总"
+  },
+  {
+   "obj": "p03:c:completion-report",
+   "q": 786466,
+   "data": "范式完成时汇总产出槽与轨迹条数，作为上一层的返回。"
+  },
+  {
+   "obj": "p03:c:completion-report",
+   "q": 786463,
+   "data": "p03:c:completion-report"
+  },
+  {
+   "obj": "p03:c:completion-report",
+   "q": "p03:q:completes-at",
+   "data": "last-step"
+  },
+  {
+   "obj": "p03:c:trace-record",
+   "q": 786462,
+   "dataSI": "p03:type:trace-type"
+  },
+  {
+   "obj": "p03:c:trace-record",
+   "q": 786464,
+   "data": "轨迹记录"
+  },
+  {
+   "obj": "p03:c:trace-record",
+   "q": 786466,
+   "data": "一条轨迹 = {范式键, 实例键, 步骤序号, 状态, 产出槽}；追加写，不改历史。"
+  },
+  {
+   "obj": "p03:c:trace-record",
+   "q": 786463,
+   "data": "p03:c:trace-record"
+  },
+  {
+   "obj": "p03:c:trace-record",
+   "q": "p03:q:trace-of",
+   "data": "paradigm-instance"
+  },
+  {
+   "obj": "p03:c:trace-field",
+   "q": 786462,
+   "dataSI": "p03:type:trace-type"
+  },
+  {
+   "obj": "p03:c:trace-field",
+   "q": 786464,
+   "data": "轨迹字段"
+  },
+  {
+   "obj": "p03:c:trace-field",
+   "q": 786466,
+   "data": "五个字段固定顺序：paradiagmKey/instKey/stepIndex/state/outSlot。"
+  },
+  {
+   "obj": "p03:c:trace-field",
+   "q": 786463,
+   "data": "p03:c:trace-field"
+  },
+  {
+   "obj": "p03:c:trace-field",
+   "q": "p03:q:step-index",
+   "dataUInt": 5
+  },
+  {
+   "obj": "p03:c:trace-procedure",
+   "q": 786462,
+   "dataSI": "p03:type:trace-type"
+  },
+  {
+   "obj": "p03:c:trace-procedure",
+   "q": 786464,
+   "data": "轨迹记录流程"
+  },
+  {
+   "obj": "p03:c:trace-procedure",
+   "q": 786466,
+   "data": "按实例键追加一条记录 → 返回该实例轨迹条数；条数单调递增。"
+  },
+  {
+   "obj": "p03:c:trace-procedure",
+   "q": 786463,
+   "data": "p03:c:trace-procedure"
+  },
+  {
+   "obj": "p03:c:trace-procedure",
+   "q": "p03:q:note",
+   "data": "轨迹是\"推理过程可管理\"的证据链，不许覆盖。"
+  },
+  {
+   "obj": "p03:c:trace-query",
+   "q": 786462,
+   "dataSI": "p03:type:trace-type"
+  },
+  {
+   "obj": "p03:c:trace-query",
+   "q": 786464,
+   "data": "轨迹回放"
+  },
+  {
+   "obj": "p03:c:trace-query",
+   "q": 786466,
+   "data": "按实例键取全部轨迹，按步骤序号升序回放：走过哪些范式、卡在哪一步。"
+  },
+  {
+   "obj": "p03:c:trace-query",
+   "q": 786463,
+   "data": "p03:c:trace-query"
+  },
+  {
+   "obj": "p03:c:trace-query",
+   "q": "p03:q:trace-of",
+   "data": "paradigm-instance"
+  },
+  {
+   "obj": "p03:c:ex-inspire",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:c:ex-inspire",
+   "q": 786464,
+   "data": "启发示例（三段论判定范式）"
+  },
+  {
+   "obj": "p03:c:ex-inspire",
+   "q": 786466,
+   "data": "范式 ParadigmSyllogismCheck 的目标键=LogicSyllogismCheck，占位 label 与参数逐字复制该方案图1。"
+  },
+  {
+   "obj": "p03:c:ex-inspire",
+   "q": 786463,
+   "data": "p03:c:ex-inspire"
+  },
+  {
+   "obj": "p03:c:ex-inspire",
+   "q": "p03:q:example",
+   "data": "label=LogicSyllogismCheck"
+  },
+  {
+   "obj": "p03:c:ex-inspire",
+   "q": "p03:q:inspires",
+   "data": "LogicSyllogismCheck"
+  },
+  {
+   "obj": "p03:c:ex-parallel",
+   "q": 786462,
+   "dataSI": "p03:type:dispatch-type"
+  },
+  {
+   "obj": "p03:c:ex-parallel",
+   "q": 786464,
+   "data": "并行示例"
+  },
+  {
+   "obj": "p03:c:ex-parallel",
+   "q": 786466,
+   "data": "ImGuiRender 之后 [占位][Destroy→CopyElement→SemRelease]：占位只等 Render。"
+  },
+  {
+   "obj": "p03:c:ex-parallel",
+   "q": 786463,
+   "data": "p03:c:ex-parallel"
+  },
+  {
+   "obj": "p03:c:ex-parallel",
+   "q": "p03:q:example",
+   "data": "[占位][收尾]"
+  },
+  {
+   "obj": "p03:c:ex-parallel",
+   "q": "p03:q:parallel-with",
+   "data": "closeout"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-inspire",
+   "q": 786462,
+   "dataSI": "p03:type:contract-type"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-inspire",
+   "q": 786464,
+   "data": "启发契约"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-inspire",
+   "q": 786466,
+   "data": "接口：ParadigmInspire {ParadigmKey, GoalKey} → {InspireSI, StepCount}。占位签名逐字复制目标图1；返回占位对象 SI 与步骤数。"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-inspire",
+   "q": 786463,
+   "data": "p03:c:contract-paradigm-inspire"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-inspire",
+   "q": "p03:q:contract-io",
+   "data": "ParadigmInspire {ParadigmKey, GoalKey} → {InspireSI, StepCount}"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-inspire",
+   "q": "p03:q:note",
+   "data": "占位签名逐字复制目标图1；返回占位对象 SI 与步骤数。"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-step",
+   "q": 786462,
+   "dataSI": "p03:type:contract-type"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-step",
+   "q": 786464,
+   "data": "推进契约"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-step",
+   "q": 786466,
+   "data": "接口：ParadigmStep {InstKey, StepIdx} → {Next, State}。State：0=完成 1=继续 2=挂起。"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-step",
+   "q": 786463,
+   "data": "p03:c:contract-paradigm-step"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-step",
+   "q": "p03:q:contract-io",
+   "data": "ParadigmStep {InstKey, StepIdx} → {Next, State}"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-step",
+   "q": "p03:q:note",
+   "data": "State：0=完成 1=继续 2=挂起。"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-trace",
+   "q": 786462,
+   "dataSI": "p03:type:contract-type"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-trace",
+   "q": 786464,
+   "data": "轨迹契约"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-trace",
+   "q": 786466,
+   "data": "接口：ParadigmTrace {InstKey, StepIdx, State} → {Count}。按实例键追加，Count 单调递增。"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-trace",
+   "q": 786463,
+   "data": "p03:c:contract-paradigm-trace"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-trace",
+   "q": "p03:q:contract-io",
+   "data": "ParadigmTrace {InstKey, StepIdx, State} → {Count}"
+  },
+  {
+   "obj": "p03:c:contract-paradigm-trace",
+   "q": "p03:q:note",
+   "data": "按实例键追加，Count 单调递增。"
+  }
+ ]
+}

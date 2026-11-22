@@ -1,0 +1,12 @@
+{
+	ParadigmArithStep
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	MathUIntAdd
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}

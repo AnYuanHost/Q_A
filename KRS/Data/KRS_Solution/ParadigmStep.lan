@@ -1,0 +1,22 @@
+{
+	ParadigmStep
+	( StepIdx StepCount )
+	Next
+	Pending
+}
+{
+	UIntAdd
+	( StepIdx One )
+	Next
+	Tractable
+
+	UIntLE
+	( Next StepCount )
+	Continue
+	Untractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmStep )
+	SemRelParadigmStep
+	TraUntractable
+}

@@ -1,0 +1,67 @@
+{
+	ParadigmWellFormed
+	( W1 W2 W3 W4 W5 W6 )
+	Mask
+	Pending
+}
+{
+	UIntMul
+	( W2 Two )
+	M2
+	Tractable
+
+	UIntMul
+	( W3 Four )
+	M3
+	Untractable
+
+	UIntMul
+	( W4 Eight )
+	M4
+	Untractable
+
+	UIntMul
+	( W5 Sixteen )
+	M5
+	Untractable
+
+	UIntMul
+	( W6 ThirtyTwo )
+	M6
+	Untractable
+
+	UIntAdd
+	( M2 W1 )
+	A1
+	Untractable
+
+	UIntAdd
+	( A1 M3 )
+	A2
+	Untractable
+
+	UIntAdd
+	( A2 M4 )
+	A3
+	Untractable
+
+	UIntAdd
+	( A3 M5 )
+	A4
+	Untractable
+
+	UIntAdd
+	( A4 M6 )
+	Mask
+	Untractable
+
+	UIntLess
+	( Mask One )
+	Ok
+	Untractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmWellFormed )
+	SemRelParadigmWellFormed
+	TraUntractable
+}

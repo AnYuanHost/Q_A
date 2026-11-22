@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+OperandA String OperandA Unlimited Login
+OperandB String OperandB Unlimited Login
+OperandResult String OperandResult Unlimited Login
+SemKParadigmArithStep String ParadigmArithStep Unlimited Common
+SemRelParadigmArithStep String SemRelParadigmArithStep Unlimited Login

@@ -1,0 +1,22 @@
+{
+	ParadigmMatch
+	( ActiveCount BestKey )
+	Miss
+	Pending
+}
+{
+	UIntLess
+	( ActiveCount One )
+	Miss
+	Tractable
+
+	CopyElement
+	( BestKey )
+	ParadigmKey
+	Untractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmMatch )
+	SemRelParadigmMatch
+	TraUntractable
+}

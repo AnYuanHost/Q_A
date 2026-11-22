@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+StepIdx UInt 0 Unlimited Common
+StepCount UInt 1 Unlimited Common
+One UInt 1 Unlimited Common
+Next UInt 2 Unlimited Login
+Continue Bool 1 Unlimited Login
+SemKParadigmStep String ParadigmStep Unlimited Common
+SemRelParadigmStep String SemRelParadigmStep Unlimited Login

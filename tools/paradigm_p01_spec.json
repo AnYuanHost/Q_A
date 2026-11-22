@@ -1,0 +1,1377 @@
+{
+ "lib": {
+  "name": "范式本体知识库",
+  "folder": "..\\..\\KRS\\Paradigm_Core_KRS",
+  "offset": 4063232,
+  "depends": [
+   65791
+  ]
+ },
+ "objects": [
+  {
+   "id": "paradigm-type",
+   "name": "p01:type:paradigm-type"
+  },
+  {
+   "id": "part-type",
+   "name": "p01:type:part-type"
+  },
+  {
+   "id": "step-type",
+   "name": "p01:type:step-type"
+  },
+  {
+   "id": "criterion-type",
+   "name": "p01:type:criterion-type"
+  },
+  {
+   "id": "slot-type",
+   "name": "p01:type:slot-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "p01:type:quality-type"
+  },
+  {
+   "id": "contract-type",
+   "name": "p01:type:contract-type"
+  },
+  {
+   "id": "has-part",
+   "name": "p01:q:has-part"
+  },
+  {
+   "id": "has-step",
+   "name": "p01:q:has-step"
+  },
+  {
+   "id": "step-order",
+   "name": "p01:q:step-order"
+  },
+  {
+   "id": "step-uses",
+   "name": "p01:q:step-uses"
+  },
+  {
+   "id": "step-from",
+   "name": "p01:q:step-from"
+  },
+  {
+   "id": "step-to",
+   "name": "p01:q:step-to"
+  },
+  {
+   "id": "slot-kind",
+   "name": "p01:q:slot-kind"
+  },
+  {
+   "id": "satisfies",
+   "name": "p01:q:satisfies"
+  },
+  {
+   "id": "violates",
+   "name": "p01:q:violates"
+  },
+  {
+   "id": "bit-weight",
+   "name": "p01:q:bit-weight"
+  },
+  {
+   "id": "instance-of",
+   "name": "p01:q:instance-of"
+  },
+  {
+   "id": "wellformed-by",
+   "name": "p01:q:wellformed-by"
+  },
+  {
+   "id": "belongs-to-family",
+   "name": "p01:q:belongs-to-family"
+  },
+  {
+   "id": "contract-io",
+   "name": "p01:q:contract-io"
+  },
+  {
+   "id": "example",
+   "name": "p01:q:example"
+  },
+  {
+   "id": "note",
+   "name": "p01:q:note"
+  },
+  {
+   "id": "part-goal",
+   "name": "p01:c:part-goal"
+  },
+  {
+   "id": "part-preflow",
+   "name": "p01:c:part-preflow"
+  },
+  {
+   "id": "part-steps",
+   "name": "p01:c:part-steps"
+  },
+  {
+   "id": "part-postflow",
+   "name": "p01:c:part-postflow"
+  },
+  {
+   "id": "part-closeout",
+   "name": "p01:c:part-closeout"
+  },
+  {
+   "id": "step-bind",
+   "name": "p01:c:step-bind"
+  },
+  {
+   "id": "step-invoke",
+   "name": "p01:c:step-invoke"
+  },
+  {
+   "id": "step-branch",
+   "name": "p01:c:step-branch"
+  },
+  {
+   "id": "step-emit",
+   "name": "p01:c:step-emit"
+  },
+  {
+   "id": "step-close",
+   "name": "p01:c:step-close"
+  },
+  {
+   "id": "slot-input",
+   "name": "p01:c:slot-input"
+  },
+  {
+   "id": "slot-output",
+   "name": "p01:c:slot-output"
+  },
+  {
+   "id": "slot-context",
+   "name": "p01:c:slot-context"
+  },
+  {
+   "id": "slot-shared",
+   "name": "p01:c:slot-shared"
+  },
+  {
+   "id": "slot-occupied",
+   "name": "p01:c:slot-occupied"
+  },
+  {
+   "id": "criterion-w1",
+   "name": "p01:c:criterion-w1"
+  },
+  {
+   "id": "criterion-w2",
+   "name": "p01:c:criterion-w2"
+  },
+  {
+   "id": "criterion-w3",
+   "name": "p01:c:criterion-w3"
+  },
+  {
+   "id": "criterion-w4",
+   "name": "p01:c:criterion-w4"
+  },
+  {
+   "id": "criterion-w5",
+   "name": "p01:c:criterion-w5"
+  },
+  {
+   "id": "criterion-w6",
+   "name": "p01:c:criterion-w6"
+  },
+  {
+   "id": "paradigm",
+   "name": "p01:c:paradigm"
+  },
+  {
+   "id": "paradigm-family",
+   "name": "p01:c:paradigm-family"
+  },
+  {
+   "id": "paradigm-instance",
+   "name": "p01:c:paradigm-instance"
+  },
+  {
+   "id": "paradigm-source",
+   "name": "p01:c:paradigm-source"
+  },
+  {
+   "id": "wellformed-procedure",
+   "name": "p01:c:wellformed-procedure"
+  },
+  {
+   "id": "ex-wellformed-ok",
+   "name": "p01:c:ex-wellformed-ok"
+  },
+  {
+   "id": "ex-wellformed-bad",
+   "name": "p01:c:ex-wellformed-bad"
+  },
+  {
+   "id": "contract-paradigm-wellformed",
+   "name": "p01:c:contract-paradigm-wellformed"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "p01:type:paradigm-type",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:paradigm-type",
+   "q": 786464,
+   "data": "范式类型"
+  },
+  {
+   "obj": "p01:type:paradigm-type",
+   "q": 786466,
+   "data": "范式相关对象的元类型：范式、范式族、实例、源头范式。"
+  },
+  {
+   "obj": "p01:type:paradigm-type",
+   "q": 786463,
+   "data": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:part-type",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:part-type",
+   "q": 786464,
+   "data": "范式部件类型"
+  },
+  {
+   "obj": "p01:type:part-type",
+   "q": 786466,
+   "data": "范式五段部件的类型：目标、前置图、步骤链、后置图、收尾。"
+  },
+  {
+   "obj": "p01:type:part-type",
+   "q": 786463,
+   "data": "p01:type:part-type"
+  },
+  {
+   "obj": "p01:type:step-type",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:step-type",
+   "q": 786464,
+   "data": "步骤类型"
+  },
+  {
+   "obj": "p01:type:step-type",
+   "q": 786466,
+   "data": "步骤算子的类型：绑定、调用、分支、产出、收尾。"
+  },
+  {
+   "obj": "p01:type:step-type",
+   "q": 786463,
+   "data": "p01:type:step-type"
+  },
+  {
+   "obj": "p01:type:criterion-type",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:criterion-type",
+   "q": 786464,
+   "data": "判据类型"
+  },
+  {
+   "obj": "p01:type:criterion-type",
+   "q": 786466,
+   "data": "良构判据对象的类型，每位对应一个位权。"
+  },
+  {
+   "obj": "p01:type:criterion-type",
+   "q": 786463,
+   "data": "p01:type:criterion-type"
+  },
+  {
+   "obj": "p01:type:slot-type",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:slot-type",
+   "q": 786464,
+   "data": "槽类型"
+  },
+  {
+   "obj": "p01:type:slot-type",
+   "q": 786466,
+   "data": "范式槽类别的类型：输入、输出、语境、共享、占用。"
+  },
+  {
+   "obj": "p01:type:slot-type",
+   "q": 786463,
+   "data": "p01:type:slot-type"
+  },
+  {
+   "obj": "p01:type:quality-type",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "p01:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "p01:type:quality-type",
+   "q": 786463,
+   "data": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:type:contract-type",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:type:contract-type",
+   "q": 786464,
+   "data": "方法解法契约类型"
+  },
+  {
+   "obj": "p01:type:contract-type",
+   "q": 786466,
+   "data": "方法解法契约对象的类型（对应 Epi_Schema 786451）。"
+  },
+  {
+   "obj": "p01:type:contract-type",
+   "q": 786463,
+   "data": "p01:type:contract-type"
+  },
+  {
+   "obj": "p01:q:has-part",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:has-part",
+   "q": 786464,
+   "data": "具有部件"
+  },
+  {
+   "obj": "p01:q:has-part",
+   "q": 786466,
+   "data": "范式与其五段部件之一的关系。"
+  },
+  {
+   "obj": "p01:q:has-part",
+   "q": 786463,
+   "data": "p01:q:has-part"
+  },
+  {
+   "obj": "p01:q:has-step",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:has-step",
+   "q": 786464,
+   "data": "具有步骤"
+  },
+  {
+   "obj": "p01:q:has-step",
+   "q": 786466,
+   "data": "范式族/范式与其步骤序列的关系。"
+  },
+  {
+   "obj": "p01:q:has-step",
+   "q": 786463,
+   "data": "p01:q:has-step"
+  },
+  {
+   "obj": "p01:q:step-order",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:step-order",
+   "q": 786464,
+   "data": "步骤序号"
+  },
+  {
+   "obj": "p01:q:step-order",
+   "q": 786466,
+   "data": "步骤在链中的序位（从 1 起）。"
+  },
+  {
+   "obj": "p01:q:step-order",
+   "q": 786463,
+   "data": "p01:q:step-order"
+  },
+  {
+   "obj": "p01:q:step-uses",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:step-uses",
+   "q": 786464,
+   "data": "步骤使用映射"
+  },
+  {
+   "obj": "p01:q:step-uses",
+   "q": 786466,
+   "data": "该步骤调用的映射名或子范式名。"
+  },
+  {
+   "obj": "p01:q:step-uses",
+   "q": 786463,
+   "data": "p01:q:step-uses"
+  },
+  {
+   "obj": "p01:q:step-from",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:step-from",
+   "q": 786464,
+   "data": "步骤取用槽"
+  },
+  {
+   "obj": "p01:q:step-from",
+   "q": 786466,
+   "data": "该步骤读取的输入槽名（须由前步/前置图/语境提供）。"
+  },
+  {
+   "obj": "p01:q:step-from",
+   "q": 786463,
+   "data": "p01:q:step-from"
+  },
+  {
+   "obj": "p01:q:step-to",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:step-to",
+   "q": 786464,
+   "data": "步骤写入槽"
+  },
+  {
+   "obj": "p01:q:step-to",
+   "q": 786466,
+   "data": "该步骤写出的输出槽名。"
+  },
+  {
+   "obj": "p01:q:step-to",
+   "q": 786463,
+   "data": "p01:q:step-to"
+  },
+  {
+   "obj": "p01:q:slot-kind",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:slot-kind",
+   "q": 786464,
+   "data": "槽类别"
+  },
+  {
+   "obj": "p01:q:slot-kind",
+   "q": 786466,
+   "data": "槽属于输入/输出/语境/共享/被占用写。"
+  },
+  {
+   "obj": "p01:q:slot-kind",
+   "q": 786463,
+   "data": "p01:q:slot-kind"
+  },
+  {
+   "obj": "p01:q:satisfies",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:satisfies",
+   "q": 786464,
+   "data": "满足判据"
+  },
+  {
+   "obj": "p01:q:satisfies",
+   "q": 786466,
+   "data": "对象满足某条良构判据。"
+  },
+  {
+   "obj": "p01:q:satisfies",
+   "q": 786463,
+   "data": "p01:q:satisfies"
+  },
+  {
+   "obj": "p01:q:violates",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:violates",
+   "q": 786464,
+   "data": "违反判据"
+  },
+  {
+   "obj": "p01:q:violates",
+   "q": 786466,
+   "data": "对象违反某条良构判据，及其后果说明。"
+  },
+  {
+   "obj": "p01:q:violates",
+   "q": 786463,
+   "data": "p01:q:violates"
+  },
+  {
+   "obj": "p01:q:bit-weight",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:bit-weight",
+   "q": 786464,
+   "data": "位权"
+  },
+  {
+   "obj": "p01:q:bit-weight",
+   "q": 786466,
+   "data": "判据位在 Mask 中的权值（1/2/4/8/16/32）。"
+  },
+  {
+   "obj": "p01:q:bit-weight",
+   "q": 786463,
+   "data": "p01:q:bit-weight"
+  },
+  {
+   "obj": "p01:q:instance-of",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:instance-of",
+   "q": 786464,
+   "data": "实例属于范式"
+  },
+  {
+   "obj": "p01:q:instance-of",
+   "q": 786466,
+   "data": "实例与范式的对应关系。"
+  },
+  {
+   "obj": "p01:q:instance-of",
+   "q": 786463,
+   "data": "p01:q:instance-of"
+  },
+  {
+   "obj": "p01:q:wellformed-by",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:wellformed-by",
+   "q": 786464,
+   "data": "按此流程判良构"
+  },
+  {
+   "obj": "p01:q:wellformed-by",
+   "q": 786466,
+   "data": "范式按哪条流程判定良构性。"
+  },
+  {
+   "obj": "p01:q:wellformed-by",
+   "q": 786463,
+   "data": "p01:q:wellformed-by"
+  },
+  {
+   "obj": "p01:q:belongs-to-family",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:belongs-to-family",
+   "q": 786464,
+   "data": "属于范式族"
+  },
+  {
+   "obj": "p01:q:belongs-to-family",
+   "q": 786466,
+   "data": "范式归属的范式族。"
+  },
+  {
+   "obj": "p01:q:belongs-to-family",
+   "q": 786463,
+   "data": "p01:q:belongs-to-family"
+  },
+  {
+   "obj": "p01:q:contract-io",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:contract-io",
+   "q": 786464,
+   "data": "接口约定"
+  },
+  {
+   "obj": "p01:q:contract-io",
+   "q": 786466,
+   "data": "方法解法契约的输入输出编码。"
+  },
+  {
+   "obj": "p01:q:contract-io",
+   "q": 786463,
+   "data": "p01:q:contract-io"
+  },
+  {
+   "obj": "p01:q:example",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "p01:q:example",
+   "q": 786466,
+   "data": "典型实例。"
+  },
+  {
+   "obj": "p01:q:example",
+   "q": 786463,
+   "data": "p01:q:example"
+  },
+  {
+   "obj": "p01:q:note",
+   "q": 786462,
+   "dataSI": "p01:type:quality-type"
+  },
+  {
+   "obj": "p01:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "p01:q:note",
+   "q": 786466,
+   "data": "补充说明与解释学提示。"
+  },
+  {
+   "obj": "p01:q:note",
+   "q": 786463,
+   "data": "p01:q:note"
+  },
+  {
+   "obj": "p01:c:part-goal",
+   "q": 786462,
+   "dataSI": "p01:type:part-type"
+  },
+  {
+   "obj": "p01:c:part-goal",
+   "q": 786464,
+   "data": "目标槽"
+  },
+  {
+   "obj": "p01:c:part-goal",
+   "q": 786466,
+   "data": "范式回答什么问题：图1 头节点 MI 与适用条件。缺 W1 即无法被匹配。"
+  },
+  {
+   "obj": "p01:c:part-goal",
+   "q": 786463,
+   "data": "p01:c:part-goal"
+  },
+  {
+   "obj": "p01:c:part-preflow",
+   "q": 786462,
+   "dataSI": "p01:type:part-type"
+  },
+  {
+   "obj": "p01:c:part-preflow",
+   "q": 786464,
+   "data": "前置图"
+  },
+  {
+   "obj": "p01:c:part-preflow",
+   "q": 786466,
+   "data": "进入范式时必须被消费的问答流图节点，对应 .lan 第一个 {} 块。"
+  },
+  {
+   "obj": "p01:c:part-preflow",
+   "q": 786463,
+   "data": "p01:c:part-preflow"
+  },
+  {
+   "obj": "p01:c:part-steps",
+   "q": 786462,
+   "dataSI": "p01:type:part-type"
+  },
+  {
+   "obj": "p01:c:part-steps",
+   "q": 786464,
+   "data": "步骤链"
+  },
+  {
+   "obj": "p01:c:part-steps",
+   "q": 786466,
+   "data": "有序推理步骤，对应 .lan 第二个 {} 块（串行/并行构造）。"
+  },
+  {
+   "obj": "p01:c:part-steps",
+   "q": 786463,
+   "data": "p01:c:part-steps"
+  },
+  {
+   "obj": "p01:c:part-postflow",
+   "q": 786462,
+   "dataSI": "p01:type:part-type"
+  },
+  {
+   "obj": "p01:c:part-postflow",
+   "q": 786464,
+   "data": "后置图"
+  },
+  {
+   "obj": "p01:c:part-postflow",
+   "q": 786466,
+   "data": "范式完成时生产的节点；需他人执行的写为启发占位节点。"
+  },
+  {
+   "obj": "p01:c:part-postflow",
+   "q": 786463,
+   "data": "p01:c:part-postflow"
+  },
+  {
+   "obj": "p01:c:part-closeout",
+   "q": 786462,
+   "dataSI": "p01:type:part-type"
+  },
+  {
+   "obj": "p01:c:part-closeout",
+   "q": 786464,
+   "data": "收尾"
+  },
+  {
+   "obj": "p01:c:part-closeout",
+   "q": 786466,
+   "data": "释放、写回、记账；必须与占位并行，不得抢前置。"
+  },
+  {
+   "obj": "p01:c:part-closeout",
+   "q": 786463,
+   "data": "p01:c:part-closeout"
+  },
+  {
+   "obj": "p01:c:step-bind",
+   "q": 786462,
+   "dataSI": "p01:type:step-type"
+  },
+  {
+   "obj": "p01:c:step-bind",
+   "q": 786464,
+   "data": "步骤·绑定"
+  },
+  {
+   "obj": "p01:c:step-bind",
+   "q": 786466,
+   "data": "把输入槽绑定到语境项（不产生新节点）。"
+  },
+  {
+   "obj": "p01:c:step-bind",
+   "q": 786463,
+   "data": "p01:c:step-bind"
+  },
+  {
+   "obj": "p01:c:step-invoke",
+   "q": 786462,
+   "dataSI": "p01:type:step-type"
+  },
+  {
+   "obj": "p01:c:step-invoke",
+   "q": 786464,
+   "data": "步骤·调用"
+  },
+  {
+   "obj": "p01:c:step-invoke",
+   "q": 786466,
+   "data": "调用一个映射或子范式，读输入槽写输出槽。"
+  },
+  {
+   "obj": "p01:c:step-invoke",
+   "q": 786463,
+   "data": "p01:c:step-invoke"
+  },
+  {
+   "obj": "p01:c:step-branch",
+   "q": 786462,
+   "dataSI": "p01:type:step-type"
+  },
+  {
+   "obj": "p01:c:step-branch",
+   "q": 786464,
+   "data": "步骤·分支"
+  },
+  {
+   "obj": "p01:c:step-branch",
+   "q": 786466,
+   "data": "按 Bool 条件择一继续，两支互斥。"
+  },
+  {
+   "obj": "p01:c:step-branch",
+   "q": 786463,
+   "data": "p01:c:step-branch"
+  },
+  {
+   "obj": "p01:c:step-emit",
+   "q": 786462,
+   "dataSI": "p01:type:step-type"
+  },
+  {
+   "obj": "p01:c:step-emit",
+   "q": 786464,
+   "data": "步骤·产出"
+  },
+  {
+   "obj": "p01:c:step-emit",
+   "q": 786466,
+   "data": "在图2 产出一个节点（含启发占位）。"
+  },
+  {
+   "obj": "p01:c:step-emit",
+   "q": 786463,
+   "data": "p01:c:step-emit"
+  },
+  {
+   "obj": "p01:c:step-close",
+   "q": 786462,
+   "dataSI": "p01:type:step-type"
+  },
+  {
+   "obj": "p01:c:step-close",
+   "q": 786464,
+   "data": "步骤·收尾"
+  },
+  {
+   "obj": "p01:c:step-close",
+   "q": 786466,
+   "data": "释放/写回/记账，作为并行分支的收尾端。"
+  },
+  {
+   "obj": "p01:c:step-close",
+   "q": 786463,
+   "data": "p01:c:step-close"
+  },
+  {
+   "obj": "p01:c:slot-input",
+   "q": 786462,
+   "dataSI": "p01:type:slot-type"
+  },
+  {
+   "obj": "p01:c:slot-input",
+   "q": 786464,
+   "data": "输入槽"
+  },
+  {
+   "obj": "p01:c:slot-input",
+   "q": 786466,
+   "data": "本范式从图1/语境读取的槽。"
+  },
+  {
+   "obj": "p01:c:slot-input",
+   "q": 786463,
+   "data": "p01:c:slot-input"
+  },
+  {
+   "obj": "p01:c:slot-input",
+   "q": "p01:q:slot-kind",
+   "data": "input"
+  },
+  {
+   "obj": "p01:c:slot-output",
+   "q": 786462,
+   "dataSI": "p01:type:slot-type"
+  },
+  {
+   "obj": "p01:c:slot-output",
+   "q": 786464,
+   "data": "输出槽"
+  },
+  {
+   "obj": "p01:c:slot-output",
+   "q": 786466,
+   "data": "本范式写出的槽；被 Map Occupy 写入者须在 .pi 登录。"
+  },
+  {
+   "obj": "p01:c:slot-output",
+   "q": 786463,
+   "data": "p01:c:slot-output"
+  },
+  {
+   "obj": "p01:c:slot-output",
+   "q": "p01:q:slot-kind",
+   "data": "output"
+  },
+  {
+   "obj": "p01:c:slot-context",
+   "q": 786462,
+   "dataSI": "p01:type:slot-type"
+  },
+  {
+   "obj": "p01:c:slot-context",
+   "q": 786464,
+   "data": "语境槽"
+  },
+  {
+   "obj": "p01:c:slot-context",
+   "q": 786466,
+   "data": "由父任务继承或语境构造填写的槽。"
+  },
+  {
+   "obj": "p01:c:slot-context",
+   "q": 786463,
+   "data": "p01:c:slot-context"
+  },
+  {
+   "obj": "p01:c:slot-context",
+   "q": "p01:q:slot-kind",
+   "data": "context"
+  },
+  {
+   "obj": "p01:c:slot-shared",
+   "q": 786462,
+   "dataSI": "p01:type:slot-type"
+  },
+  {
+   "obj": "p01:c:slot-shared",
+   "q": 786464,
+   "data": "共享槽"
+  },
+  {
+   "obj": "p01:c:slot-shared",
+   "q": 786466,
+   "data": "跨方案复用的槽，须声明所有权，不得双写。"
+  },
+  {
+   "obj": "p01:c:slot-shared",
+   "q": 786463,
+   "data": "p01:c:slot-shared"
+  },
+  {
+   "obj": "p01:c:slot-shared",
+   "q": "p01:q:slot-kind",
+   "data": "shared"
+  },
+  {
+   "obj": "p01:c:slot-occupied",
+   "q": 786462,
+   "dataSI": "p01:type:slot-type"
+  },
+  {
+   "obj": "p01:c:slot-occupied",
+   "q": 786464,
+   "data": "占用写槽"
+  },
+  {
+   "obj": "p01:c:slot-occupied",
+   "q": 786466,
+   "data": "被 Occupy 写入的输出槽，未登录即越界。"
+  },
+  {
+   "obj": "p01:c:slot-occupied",
+   "q": 786463,
+   "data": "p01:c:slot-occupied"
+  },
+  {
+   "obj": "p01:c:slot-occupied",
+   "q": "p01:q:slot-kind",
+   "data": "occupied"
+  },
+  {
+   "obj": "p01:c:criterion-w1",
+   "q": 786462,
+   "dataSI": "p01:type:criterion-type"
+  },
+  {
+   "obj": "p01:c:criterion-w1",
+   "q": 786464,
+   "data": "W1 目标明确"
+  },
+  {
+   "obj": "p01:c:criterion-w1",
+   "q": 786466,
+   "data": "goal 非空且等于图1 头节点 MI；违规则无法匹配、永远待前驱。"
+  },
+  {
+   "obj": "p01:c:criterion-w1",
+   "q": 786463,
+   "data": "p01:c:criterion-w1"
+  },
+  {
+   "obj": "p01:c:criterion-w1",
+   "q": "p01:q:bit-weight",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p01:c:criterion-w2",
+   "q": 786462,
+   "dataSI": "p01:type:criterion-type"
+  },
+  {
+   "obj": "p01:c:criterion-w2",
+   "q": 786464,
+   "data": "W2 前置有据"
+  },
+  {
+   "obj": "p01:c:criterion-w2",
+   "q": 786466,
+   "data": "preflow 非空，或显式标记源头范式（图1 空 + 图2 单节点）；违规即断链。"
+  },
+  {
+   "obj": "p01:c:criterion-w2",
+   "q": 786463,
+   "data": "p01:c:criterion-w2"
+  },
+  {
+   "obj": "p01:c:criterion-w2",
+   "q": "p01:q:bit-weight",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p01:c:criterion-w3",
+   "q": 786462,
+   "dataSI": "p01:type:criterion-type"
+  },
+  {
+   "obj": "p01:c:criterion-w3",
+   "q": 786464,
+   "data": "W3 步骤有序"
+  },
+  {
+   "obj": "p01:c:criterion-w3",
+   "q": 786466,
+   "data": "steps 非空且每步输入由前步输出/前置图/语境提供；违规即 SubEES miss 或错槽。"
+  },
+  {
+   "obj": "p01:c:criterion-w3",
+   "q": 786463,
+   "data": "p01:c:criterion-w3"
+  },
+  {
+   "obj": "p01:c:criterion-w3",
+   "q": "p01:q:bit-weight",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p01:c:criterion-w4",
+   "q": 786462,
+   "dataSI": "p01:type:criterion-type"
+  },
+  {
+   "obj": "p01:c:criterion-w4",
+   "q": 786464,
+   "data": "W4 产消守恒"
+  },
+  {
+   "obj": "p01:c:criterion-w4",
+   "q": 786466,
+   "data": "postflow 非空且每个占位都有生产方；违规即抛出的任务无人接。"
+  },
+  {
+   "obj": "p01:c:criterion-w4",
+   "q": 786463,
+   "data": "p01:c:criterion-w4"
+  },
+  {
+   "obj": "p01:c:criterion-w4",
+   "q": "p01:q:bit-weight",
+   "dataUInt": 8
+  },
+  {
+   "obj": "p01:c:criterion-w5",
+   "q": 786462,
+   "dataSI": "p01:type:criterion-type"
+  },
+  {
+   "obj": "p01:c:criterion-w5",
+   "q": 786464,
+   "data": "W5 收尾唯一"
+  },
+  {
+   "obj": "p01:c:criterion-w5",
+   "q": 786466,
+   "data": "closeout 恰好一处且与占位并行；违规即循环里 Untractable 堆积。"
+  },
+  {
+   "obj": "p01:c:criterion-w5",
+   "q": 786463,
+   "data": "p01:c:criterion-w5"
+  },
+  {
+   "obj": "p01:c:criterion-w5",
+   "q": "p01:q:bit-weight",
+   "dataUInt": 16
+  },
+  {
+   "obj": "p01:c:criterion-w6",
+   "q": 786462,
+   "dataSI": "p01:type:criterion-type"
+  },
+  {
+   "obj": "p01:c:criterion-w6",
+   "q": 786464,
+   "data": "W6 状态词合法"
+  },
+  {
+   "obj": "p01:c:criterion-w6",
+   "q": 786466,
+   "data": "无前置→Tractable（工作）/Pending（占位）；有前置→Untractable 或 TraUntractable。"
+  },
+  {
+   "obj": "p01:c:criterion-w6",
+   "q": 786463,
+   "data": "p01:c:criterion-w6"
+  },
+  {
+   "obj": "p01:c:criterion-w6",
+   "q": "p01:q:bit-weight",
+   "dataUInt": 32
+  },
+  {
+   "obj": "p01:c:paradigm",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:c:paradigm",
+   "q": 786464,
+   "data": "范式"
+  },
+  {
+   "obj": "p01:c:paradigm",
+   "q": 786466,
+   "data": "可复用、可追踪的理性推理结构：目标/前置图/步骤链/后置图/收尾五段齐全。"
+  },
+  {
+   "obj": "p01:c:paradigm",
+   "q": 786463,
+   "data": "p01:c:paradigm"
+  },
+  {
+   "obj": "p01:c:paradigm",
+   "q": "p01:q:has-part",
+   "dataSI": "p01:c:part-goal"
+  },
+  {
+   "obj": "p01:c:paradigm",
+   "q": "p01:q:note",
+   "data": "五段部件逐个登记为独立对象；同一对象不得重复 has-part（E0 契约）。"
+  },
+  {
+   "obj": "p01:c:paradigm-family",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:c:paradigm-family",
+   "q": 786464,
+   "data": "范式族"
+  },
+  {
+   "obj": "p01:c:paradigm-family",
+   "q": 786466,
+   "data": "同一目标问题类型下的一组范式，按适用条件与优先级排序。"
+  },
+  {
+   "obj": "p01:c:paradigm-family",
+   "q": 786463,
+   "data": "p01:c:paradigm-family"
+  },
+  {
+   "obj": "p01:c:paradigm-family",
+   "q": "p01:q:note",
+   "data": "范式族是匹配的检索单位；族内范式共享目标键。"
+  },
+  {
+   "obj": "p01:c:paradigm-instance",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:c:paradigm-instance",
+   "q": 786464,
+   "data": "范式实例"
+  },
+  {
+   "obj": "p01:c:paradigm-instance",
+   "q": 786466,
+   "data": "一次具体执行：范式键 + 实例键 + 已走步骤 + 轨迹。"
+  },
+  {
+   "obj": "p01:c:paradigm-instance",
+   "q": 786463,
+   "data": "p01:c:paradigm-instance"
+  },
+  {
+   "obj": "p01:c:paradigm-instance",
+   "q": "p01:q:note",
+   "data": "实例键用于按实例回放轨迹。"
+  },
+  {
+   "obj": "p01:c:paradigm-source",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:c:paradigm-source",
+   "q": 786464,
+   "data": "源头范式"
+  },
+  {
+   "obj": "p01:c:paradigm-source",
+   "q": 786466,
+   "data": "图1 为空、图2 单节点的范式：职责是抛出最开始那个问题。"
+  },
+  {
+   "obj": "p01:c:paradigm-source",
+   "q": 786463,
+   "data": "p01:c:paradigm-source"
+  },
+  {
+   "obj": "p01:c:paradigm-source",
+   "q": "p01:q:note",
+   "data": "源头范式允许被指向，不按\"凭空消费\"判错。"
+  },
+  {
+   "obj": "p01:c:wellformed-procedure",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:c:wellformed-procedure",
+   "q": 786464,
+   "data": "良构判定流程"
+  },
+  {
+   "obj": "p01:c:wellformed-procedure",
+   "q": 786466,
+   "data": "逐条核验 W1–W6，把违规位累加成 Mask，Mask==0 即良构。"
+  },
+  {
+   "obj": "p01:c:wellformed-procedure",
+   "q": 786463,
+   "data": "p01:c:wellformed-procedure"
+  },
+  {
+   "obj": "p01:c:wellformed-procedure",
+   "q": "p01:q:wellformed-by",
+   "dataSI": "p01:c:criterion-w1"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-ok",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-ok",
+   "q": 786464,
+   "data": "良构范式示例（三段论判定）"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-ok",
+   "q": 786466,
+   "data": "W1–W6 全满足：目标=LogicSyllogismCheck、前置=该任务键占位、步骤=3 步、后置=结论占位、收尾=释放。"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-ok",
+   "q": 786463,
+   "data": "p01:c:ex-wellformed-ok"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-ok",
+   "q": "p01:q:example",
+   "data": "Mask=0"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-ok",
+   "q": "p01:q:satisfies",
+   "dataSI": "p01:c:criterion-w1"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-bad",
+   "q": 786462,
+   "dataSI": "p01:type:paradigm-type"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-bad",
+   "q": 786464,
+   "data": "非良构范式示例（收尾抢前置）"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-bad",
+   "q": 786466,
+   "data": "占位节点排在收尾链之后：占位的前驱包含 ImGuiDestroy/CopyElement/SemRelease，循环里必然堆积。"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-bad",
+   "q": 786463,
+   "data": "p01:c:ex-wellformed-bad"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-bad",
+   "q": "p01:q:example",
+   "data": "Mask=16"
+  },
+  {
+   "obj": "p01:c:ex-wellformed-bad",
+   "q": "p01:q:violates",
+   "dataSI": "p01:c:criterion-w5"
+  },
+  {
+   "obj": "p01:c:contract-paradigm-wellformed",
+   "q": 786462,
+   "dataSI": "p01:type:contract-type"
+  },
+  {
+   "obj": "p01:c:contract-paradigm-wellformed",
+   "q": 786464,
+   "data": "良构判定契约"
+  },
+  {
+   "obj": "p01:c:contract-paradigm-wellformed",
+   "q": 786466,
+   "data": "接口：ParadigmWellFormed {W1..W6} → {Mask, Ok}。Mask = W1*1 + W2*2 + W3*4 + W4*8 + W5*16 + W6*32；Ok = (Mask==0)。"
+  },
+  {
+   "obj": "p01:c:contract-paradigm-wellformed",
+   "q": 786463,
+   "data": "p01:c:contract-paradigm-wellformed"
+  },
+  {
+   "obj": "p01:c:contract-paradigm-wellformed",
+   "q": "p01:q:contract-io",
+   "data": "ParadigmWellFormed {W1..W6} → {Mask, Ok}"
+  },
+  {
+   "obj": "p01:c:contract-paradigm-wellformed",
+   "q": "p01:q:note",
+   "data": "Mask = W1*1 + W2*2 + W3*4 + W4*8 + W5*16 + W6*32；Ok = (Mask==0)。"
+  }
+ ]
+}

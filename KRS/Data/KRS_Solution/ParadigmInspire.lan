@@ -1,0 +1,17 @@
+{
+	ParadigmInspire
+	( StepCount )
+	Ready
+	Pending
+}
+{
+	UIntGE
+	( StepCount One )
+	Ready
+	Tractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmInspire )
+	SemRelParadigmInspire
+	TraUntractable
+}
