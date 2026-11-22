@@ -4540,3 +4540,40 @@ GET /api/v1/solutions/owners
 连续三次 GET /api/v1/solutions → 归属差异 0
 打包侧（W5.63 重打包）同一份口径：166 / 162 / 4 / 14 / 7
 ```
+
+### 清理重复归档（2026-11-22 续）
+
+审阅把头两件事做完后，剩下的清理要非常小心：
+
+**不要用 `tools/krs_lib_dedup.py` 清归档**。它靠"文件里最长的可打印 ASCII 段"
+猜方案名，伴随数据对象里也可能含方案名字节 → 把**唯一一份根**当成"同名旧版本"
+移走。实测在 `Calc_KRS` 上把 `RealCalc`（917792）当成旧版本删掉，整库方案
+从 24 掉到 9。回滚方式：把备份目录整个拷回 + 重启内核。
+
+用 `tools/sol_owner_prune.py`（本轮新增），判据是**对象槽**：
+
+```python
+# 归档根 = 同时含 SolutionInformationManager(低字 0x27) 与 ShowStream(低字 4)
+# 名字取 ShowStream 质料；单对象文件首元素是"对数"，pairs 从 es[1] 起。
+python -X utf8 tools/sol_owner_prune.py ls    Calc_KRS
+python -X utf8 tools/sol_owner_prune.py dup   ImGuiCore_KRS --apply     # 同库旧版本
+python -X utf8 tools/sol_owner_prune.py drop  Monitor_KRS --names UiPageDashboard --apply
+```
+
+- 只移动散文件 `.txt` 到 `%TEMP%/krs_prune_trash`（可回滚）；`merged.txt` 里的
+  记录不动；
+- **清理前后都要复核 `ws.sol.list {context}` 的方案名单**，少一个就整库回滚；
+- 本轮实测可清：ImGuiCore_KRS 37、Monitor_KRS 7、Calc_KRS 4、UiFrame_KRS 20
+  （更早）、跨库散副本 7，共 75 个；清完各库方案数不变（24/63/48/7）。
+
+**清理边界（重要）**：审阅里剩下的冲突副本分两类，`inMerged` 标记区分：
+
+| 类型 | 能否清理 | 原因 |
+|---|---|---|
+| 散文件副本 | 可（工具移走） | 只是副本，删了不影响库 |
+| **合并存储副本**（`inMerged: true`） | **不建议** | 要改库的 `merged.txt`，重建风险高；裁决层已忽略 |
+| 服务侧库副本（`Calc_Service_KRS` 等） | **不建议** | 服务运行期可能按该库加载，删了可能断运行链 |
+| 孤儿归属（库里有登记、脚本已删） | 不建议 | 要改对象内容里的 0x0C 质料，收益为零（前端不显示） |
+
+实测收口：166 方案 / 有归属 162 / 用例 4 / 冲突 13（合并存储 6 + 散文件 7）/
+孤儿 7；连续三次请求归属差异 0；双环境（W5.63）口径一致。
