@@ -43,19 +43,31 @@ const items = [
   { id: 2, name: 'B_lib', mounted: true, system: false, hasIntent: false, hasScript: false, judged: true, depends: [] },
   { id: 3, name: 'C_lib', mounted: true, system: false, hasIntent: false, hasScript: false, judged: true, depends: [] },
   { id: 4, name: 'D_lib', mounted: false, system: false, hasIntent: false, hasScript: false, judged: false, depends: [] },
+  { id: 5, name: 'E_lib', mounted: true, system: false, hasIntent: false, hasScript: false, judged: true, depends: [] },
+  { id: 6, name: 'F_lib', mounted: true, system: false, hasIntent: false, hasScript: false, judged: true, depends: [] },
 ];
 const edges = [
   { from: 1, to: 2, kinds: ['intent', 'script'], intentCount: 3, scriptCount: 2, registered: true },
   { from: 2, to: 3, kinds: ['intent'], intentCount: 5, scriptCount: 0, registered: false },
   { from: 3, to: 3, kinds: ['script'], intentCount: 0, scriptCount: 1, registered: false },
   { from: 4, to: 2, kinds: [], intentCount: 0, scriptCount: 0, registered: true },
+  // 相互依赖：E→F 意向性、F→E 脚本语言 → 合并成一条、两端各一个箭头、间隔双色
+  { from: 5, to: 6, kinds: ['intent'], intentCount: 2, scriptCount: 0, registered: false },
+  { from: 6, to: 5, kinds: ['script'], intentCount: 0, scriptCount: 1, registered: false },
 ];
 const svg = kbDepGraphSVG({ items, edges, available: true, stats: {}, basis: {} });
 const count = (re) => (svg.match(re) || []).length;
 
 console.log('合成用例');
-ok(count(/class="kb-de"/g) === 5, 'both 边画两条 path，其余各一条（共 5）');
-ok(count(/stroke-dashoffset="8"/g) === 2, 'both 边 + both 库 各有 1 处相位错开（共 2）');
+ok(count(/class="kb-de"/g) === 7, 'both 边两条 path + 其余各一条 + 相互依赖边两条（共 7）');
+ok(count(/stroke-dashoffset="8"/g) === 3,
+  '相位错开：both 边 1 + 相互依赖边 1 + both 库描边 1（共 3）');
+const mutPaths = svg.split('<path ').filter((x) => x.includes('data-mutual="1"'));
+ok(mutPaths.length === 2, '相互依赖合并成一条边（双色两条 path 共享 data-mutual）');
+ok(mutPaths.some((x) => x.includes('marker-end=')), '相互依赖边有正向箭头');
+ok(mutPaths.some((x) => x.includes('marker-start=')), '相互依赖边有反向箭头（双向箭头）');
+ok(!mutPaths.some((x) => x.includes('data-t="1" data-kinds="intent,script" data-mutual')),
+  '合并后的相互依赖边只画一条，不再有反向的第二条');
 ok(svg.includes(`stroke="${KB_DEP_COLOR.intent}"`) && svg.includes(`stroke="${KB_DEP_COLOR.script}"`),
   '两类条件各用自己的颜色');
 ok(count(/stroke-dasharray="3 4"/g) === 1, '仅登记依赖 → 灰虚线（1 条）');
@@ -79,8 +91,19 @@ if (li >= 0) {
       const d = j.data;
       const out = kbDepGraphSVG(d);
       const c2 = (re) => (out.match(re) || []).length;
-      ok(c2(/class="kb-de"/g) === d.edges.length,
-        `每条边各一条 path（${d.edges.length}）`);
+      // 互为反向的边会被合并成一条（双向箭头），path 数因此少于 edges 数
+      const seen = new Set(), mutPairs = new Set();
+      for (const e of d.edges) {
+        const k = [String(e.from), String(e.to)].sort().join('<>');
+        if (seen.has(k)) mutPairs.add(k); else seen.add(k);
+      }
+      const multi = d.edges.filter((e) => e.kinds.length >= 2).length;
+      ok(c2(/class="kb-de"/g) === d.edges.length - mutPairs.size + multi,
+        `path 数 = 边数 - 相互依赖对数 + 多条件附加条（${d.edges.length} - ${mutPairs.size} + ${multi}）`);
+      ok(c2(/data-mutual="1"/g) > 0 ? true : mutPairs.size === 0,
+        '相互依赖边带 data-mutual');
+      ok(c2(/marker-start="url\(#kb-arw-/g) >= mutPairs.size,
+        `相互依赖各自带反向箭头（≥${mutPairs.size}）`);
       ok(c2(/class="kb-dn"/g) === d.items.length,
         `每个库各一个节点（${d.items.length}）`);
       const bothEdges = d.edges.filter((e) => e.kinds.length >= 2).length;
