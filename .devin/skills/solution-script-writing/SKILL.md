@@ -2217,3 +2217,91 @@ RealCalcToInt* 各 1 条入边，与海报方案 RealCalc 同层并列
   本轮只解决**视图口径**：候选族在图上被父方案正常指向。
 - 源头方案目前只解决"抛出问题节点"（`[PQ] built=1` 已实证），后续
   "捕获 → 候选筛选 → 构建"仍受期七十/七十一的挂起链问题限制。
+
+## 期七十三：自举构建流水线的「启发特征」重构（2026-11-22）
+
+### 症状
+
+「全部解决方案」视图里，自举构建家族（29 个 `BootstrapInspire*` / `*Post` /
+`SolutionBootstrap` / `DbgInspireLoop`）**除了 1 个（SubAgentBootstrap）全是孤岛**：
+没有替换边、没有分支边，图上是一堆互不相连的框。
+
+### 定位手法
+
+1. 拉 `/api/v1/solutions/graphs`，按 `from` 过滤这些 stem → 出边为空；
+2. 读 `.lan`：图1 全是空 `{}`、图2 是一条算子链，**没有 label==方案名 的节点**；
+3. 读 `Q_A_Start/h.cpp/Startup.cpp` 的键表才知道阶段怎么推进：
+   ```
+   164100 HeuristicA          164101 HeuristicB
+   164102 BootstrapContextConstruct
+
+   164103 BootstrapConstructTask   164104 BootstrapConstructBuild
+   164125 CleanupA  164126 LogoutA  164127 CleanupB  164128 LogoutB
+   ```
+   以及 `LoadBootstrapSLM` 的 7 个流水线解法
+   （`BootstrapInspireDispatch/Build/CleanupA/LogoutA/CleanupB/LogoutB` +
+   `ContextConstructAssign`，档案槽 131114..131119）。
+4. 结论：**关系是"投递键 + C++ 按键部署"**，脚本层完全不可见 —— 而视图只画
+   placeholder/branch/inspire，所以整条链消失。
+
+### 根因
+
+自举早期实现把"阶段推进"塞进了 C++（`BootstrapPostInspireQuestion ( Engine XxxKey )`
+投键、`BootstrapBuildKeyedSolution` 按 `Key→SLM` 查表部署），`.lan/.pi` 只描述
+单阶段内部算子。新规范要求「关系必须写进脚本」，旧写法不达标。
+
+### 修复：三层同改
+
+1. **脚本（关系显式化）**
+   - 每个阶段方案补**图1**（它消费的启发节点，状态 `Pending`）：
+     `Loop( Engine )`、`Dispatch( Engine )`、`Build( Engine ACM )`、
+     `CleanupA/B( Engine )`、`LogoutA/B( Engine )`；
+   - `.pi` 追加**启发声明**（纯声明，无节点引用 → 运行零影响）：
+     ```
+     InspireNext1KeyS String BootstrapInspireDispatch Unlimited Common
+     ```
+     映射（真实阶段流）：
+     ```
+     Initialize → HeuristicAPost / HeuristicBPost / ConstructPost
+     Loop       → Dispatch / Build / CleanupA / LogoutA   （按捕获项择一）
+     Dispatch   → ContextConstructPost                    （Buildable 条件）
+     Build      → Loop                                    （Rearm 再武装）
+     CleanupA   → LogoutA → CleanupB → LogoutB            （LogoutB 之后引擎退出）
+     ```
+   - `BootstrapInspireInitialize` **保持图1 空**：它是整条自举链的唯一源头
+     （Startup 直接部署它），符合"顶层 = 无入边 + 图1 空"。
+2. **服务端（kernel-adapter）**
+   - 解析 `/^InspireNext\w*KeyS$/` → `rel='inspire'` 边；
+   - 该关系不做图1/签名校验（目标可能是海报方案或循环体），只查目标存在；
+   - **海报判定收紧**：图1 空 **且只有一个后置节点** 且那不是方案名才算海报。
+     多节点的图1 空方案是**源头**——否则 `BootstrapInspireInitialize` 会被
+     误判成海报（它的推进关系在 `.pi` 里，图2 自然没有方案名）。
+3. **前端（solution-overview / app.js）**
+   - `REL_SHOWN` 加 `'inspire'`；青色虚线 `[3,4]` + 线标「⇢ 启发」（悬停带目标名）；
+   - 统计单列「N 条启发声明」，`nHidden` 相应扣除。
+
+### 验证
+
+```
+ws.sol.compile：8/8 OK（firstNodes=1；Initialize 保持 0）
+图数据：inspire 12 条、check 全 true；可渲染 10 条
+层级：Initialize L0 → Heuristic*/ConstructPost L1
+      Loop L0 → Dispatch L1 → ContextConstruct L2
+      CleanupA L1 → LogoutA L2 → CleanupB L3 → LogoutB L4
+双环境（W5.63 重打包）：边类型 {inspire 12, placeholder 42, branch 5, post 19} 两侧一致
+```
+
+### 注意（口径冲突）
+
+`Loop ↔ Build` 是**真实循环**（Build 的 Rearm 回到 Loop），SCC 折叠后两者同层，
+按"上层→下层"强制口径这 2 条边不画。**循环语义保留在 `.pi` 声明里**，视图上
+表现为同一层（这是口径的必然结果，不是丢数据）。
+
+### 风险控制（为什么敢改）
+
+- 声明行只在 `.pi`，**没有任何 `.lan` 节点引用它** → 部署期只是多登录一个
+  Common 常量，运行期零影响；
+- 图1 只作匹配/A-P 边界模板，`SolutionFactoryConstructSecoundNodeOrder` 不会
+  实例化它 → 补节点不改运行；
+- 没有重新归档（Bootstrap_KRS 档案仍是旧版），运行期继续用旧档案，
+  视图立刻反映新脚本；确认无误后再归档即可生效。
