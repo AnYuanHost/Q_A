@@ -4577,3 +4577,64 @@ python -X utf8 tools/sol_owner_prune.py drop  Monitor_KRS --names UiPageDashboar
 
 实测收口：166 方案 / 有归属 162 / 用例 4 / 冲突 13（合并存储 6 + 散文件 7）/
 孤儿 7；连续三次请求归属差异 0；双环境（W5.63）口径一致。
+
+## 真实循环、自指环与断联审阅（2026-11-22 第三轮）
+
+### 一、真实循环不再折叠：回边摘出 → DAG 分层 → 外圈走线
+
+**症状**：自举 `BootstrapInspireLoop ↔ BootstrapInspireBuild`、UI 家族
+`UiFrameA ↔ UiFrameB` 这类真实循环，此前被 SCC 折叠成一层，随后
+`if (lb <= la) continue` 把环上的边**整条丢掉**——图上循环消失，看起来断联。
+
+**改法**（`solution-overview.js`）：
+
+1. `findBackEdges()`：DFS 三色法把"指向栈中祖先"的边摘成回边集合；
+2. 其余边构成 DAG，做**节点级最长路径分层**（不再按 SCC 折叠）——
+   不强制哪个节点在顶层，环内节点照常分布在各层；
+3. 回边走 ⑩ 的外圈路径：
+   ```
+   底部方案框底缘出 → 下方通道 → 侧向(左右取近) → 上到顶部行之上
+   → 回横 → 顶部方案框顶缘向下指入
+   ```
+   固定 4 个圆角拐点（`pcbPath`，r=10），满足"底出顶入 + 最小拐点"；
+4. `sceneW` 要把外圈算进去（`p.x + 140`），否则 fit 之后绕行被裁。
+
+实测：7 条回边（自举 1 + UI 6），DAG 层异常 0。
+
+### 二、自指（自我投递）画环
+
+- adapter 输出 `rel='self'` 边（`from === to`）；原来过滤里
+  `if (e.from === e.to) continue` 直接丢弃，现在保留并进 `selfEdges`；
+- 视图在框右侧画小环：**右缘出 → 外 → 上 → 回框顶**，4 个圆角拐点，标「↺ 自指」；
+- 实测 9 个自指方案（AssistRegister、UiFramePage、UiGateTick*、UiLoop*、
+  WorkshopDebug*）；自指边不参与 DAG 分层（避免自己把自己顶上去）。
+
+### 三、断联审阅：三类，只有前两类是真断联
+
+诊断脚本口径：图1 节点名 → (a) 是否有同名方案，(b) 是否有方案在图2 里产出它，
+(c) 是否被某个 `.pi` 的 `InspireNext*KeyS` 声明指向。
+
+| 类 | 现象 | 处理 |
+|---|---|---|
+| **A 命名错误** | 图1 引用了**不存在的方案名**（Filter* 写 `FilterSelect`、SyllogismStage1 写 `SyllogismCheck1`、MonitorRound 写 `MonitorSample`） | 改图1 为自身名，或让真实投递者声明指向它 |
+| **B 投递未显式化** | 运行期靠 `CalcPostKeyedTask`/`BootstrapPostInspireQuestion` 推进，脚本里没有关系（19 条 post 边） | 在 `.pi` 加 `InspireNextNKeyS String <目标方案>`（无节点引用，运行零影响） |
+| **C 合法外部入口** | 图1 是自身入口模板，由服务/字典/演示脚本触发（Math 18 条按名挂接、Calc 服务的 CalculatorStart、UI 演示、Syllogism 算法） | **不改**：它们本来就是源头，只是"图1 非空" |
+
+实测：断联 66 → 48，其中 A 类清零，剩余 48 全是 C 类。
+关系覆盖从 70 个方案 / 68 条边提升到 **90 个方案 / 91 条边**
+（自环 9、回边 7、DAG 75），从根不可达的方案 **0**。
+
+### 验证配方
+
+```bash
+# 回边/分层/连通性：复刻前端 findBackEdges + 最长路径分层
+node <脚本> graphs.json
+# → 边 91（自环 9 / 回边 7 / DAG 75）、DAG 层异常 0、从根不可达 0
+
+# 断联：
+node <诊断脚本> graphs.json
+# → [A] 0；[B] 48（全部为外部入口）
+```
+
+双环境（W5.63 重打包）：`{self 9, inspire 35, placeholder 42, branch 5, post 19}`
+两侧一致，方案/边/回边/不可达计数完全相同。
