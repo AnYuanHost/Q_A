@@ -3545,3 +3545,37 @@ UiLoopSelf 出边：仅 placeholder → UiLoopSelf2
 `edges.every(e => e.kinds.length > 0)`；SVG 里 `stroke-dasharray="3 4"` 计数为 0；
 开发树与包内两侧数字一致。
 
+
+## 案例 022（期七十九 / 2026-11-22）：沙盒"跑通"不等于"数值对"——三条不同结论要分清
+
+**背景**：新建三库（范式本体/登记/调度）+ 8 个脚本解法，需要证明"能被执行"。
+
+**第一步（有效）：把库同步进沙盒**
+`POST /api/v1/plugins/sandbox/command {command:"reset", args:{id:"dbg"}}`
+＝停 → 整份重拷仓库 KRS → 起。实测沙盒 `kbase.list` 51 → **64 库**，
+三库 entry/偏移/depends/归档 SI 与开发树逐项一致。**这一步是可验证的真结论。**
+
+**第二步（部分有效）：投递确实产生了挂起链**
+`sandbox.task.post` 后 `qflow.chains` 出现 `key=ParadigmArithStep`、`state=pending`、
+节点 `inspire=1` —— 说明 `.lan` 被解析、poster 语义生效。
+
+**第三步（失败，且不能算通过）：三种"看起来成功"要分开**
+1. `sandbox.task.register {name, stem}` 对新 stem 返回 `code=1`，
+   但 `task.list` 里 `si=0/dict=0`（对照 `MathUIntAdd` 的 `si=2752552`）；
+   于是节点**永远 pending**，`step` 多次 `vars` 为空。→ 注册"返回成功"≠"拿到 SLM"。
+2. `sandbox.run {name, archive}` 能跑（ticks=4/5、`timeout=False`），
+   但**这些 op 不支持参数绑定**：`OperandA/B` 是未绑定的 `SuperIndex` 参数，
+   转储读到的其实是参数名字符串（`0x7265704F` = "Oper"）。
+   连已存在的 `MathUIntAdd` 也一样 —— 所以"跑起来了"≠"数值对"。
+3. 按 archive 注册后再 `inspire.start` 会 **HTTP 504**（重臂 + attach 长操作），
+   此后 `inspect` 也拿不到 status。→ 长操作要用插件 `loadTask`（它内部串好顺序），
+   不要手工拼 inspire.start/register/post。
+
+**教训**
+
+- **验收要写死"哪一层"**：数据层（可枚举/依赖/归档 SI）、执行层（能注册/能投递/引擎
+  能泵）、语义层（数值正确）是三个不同结论，前两层通过**不能推出**第三层。
+- 判定"注册成功"要看 `task.list` 的 `si/dict`，不要看 `code`。
+- 想验数值，必须有一条**能带参投递**的通道（`imgui.runscript` 或给宿主加
+  `sandbox.task.post {params}`）；否则只能验结构。
+
