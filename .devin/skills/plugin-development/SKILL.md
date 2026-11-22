@@ -4686,3 +4686,85 @@ web/js/` 应为 0 命中（只剩服务端数据字段）。
 实现：`it.selfVia`（先 post 后 placeholder，不覆盖）→ `rel='self'` 边带
 `via` → 前端自指环按 `sg.edge.via` 取色，标注「↺ 自指·投递」/「↺ 自指·占位」。
 实测 9 条：post 5、placeholder 4（双环境一致）。
+
+> **已废止（同日更晚的「投递清零」轮次）**：自指不再按 `via` 配色。原因：
+> 9 条自指全部迁成占位后 `via` 恒为 `placeholder`，"按来源配色"就成了死代码；
+> 更关键的是**只要残留一条 `rel='inspire'` 的自指，环立刻变青绿**——与"用占位
+> 替换代替投递"的口径冲突（用户实测 `UiFramePage` 见到绿环）。现行口径：
+> `kind==='self'` **恒占位蓝**，颜色不跟随 `rel`/`via`，`via` 只留作诊断字段。
+> 详见下文「第五轮」。**教训：配色规则一旦依赖"数据当前恰好是什么"，就会在
+> 数据迁移后变成第二个 bug 源**——凡是"某类形状只有一种合法来源"，颜色就写死。
+
+## 从「全部解决方案视图」倒推方案改进（2026-11-22 第五~七轮收口）
+
+### 方法论：视图形状只是关系的副产品
+
+前端不创造关系，它只把 `edges[].rel` 画出来。所以"视图里某个形状不对"
+恒等于"数据层的某类关系要么缺、要么重"。**排查顺序永远是：
+形状 → 关系来源（adapter 的哪条判定）→ 脚本/数据**，不要先去改渲染。
+
+本轮（方案从"自举投递"整体迁到"启发占位"）在视图上暴露的问题，按这个顺序
+五处收口，全部改动都在 `.lan/.pi` + `kernel-adapter`，`solution-overview` 只动了
+两处配色/标注：
+
+| 视图形状 | 真实来源 | 改法 | 落点 |
+|---|---|---|---|
+| 方案是孤岛（无入/出边） | 关系只存在于运行期投递（`post`/`task`）里 | 把投递节点整行换成目标方案图1 的占位签名 | `.lan` 图2 |
+| 同向"蓝 + 绿"两根线 | 占位节点 + `.pi` 残留的 `InspireNext*KeyS` 指向同一目标 | adapter 按 `(from,to)` 丢掉与占位同向的 `inspire` | `kernel-adapter` |
+| 自指环是青绿 | 自指来自投递键；或残留 `inspire` 自指 | 投递改占位 + **自指恒占位蓝**（不看 rel） | `.lan` + `solution-overview` |
+| 抛出问题"无人接"（断口） | 图2 的 label 不是方案名（`BootstrapInspireTask` 这类语义签名），普通占位匹配接不住 | 补消费者方案 + 按签名连边 | `.lan` + adapter |
+| 条件分派完全没有线 | 条件投递归 `post`，被视图白名单排除 | 条件算子按 `placeholder` + `cond:true` 建模 | adapter |
+| 循环方案越跑越慢、节点堆积 | 占位排在图2 收尾链之后，前置深陷循环 | 图内把「占位 ∥ 收尾」拆成并行分支 | `.lan`（见 `solution-script-writing` 期七十五） |
+
+### 数据层四条判定（要改就一起改，漏一条就会出现"双线/绿环"）
+
+1. **占位**：图2 节点 label 命中方案名 → `rel='placeholder'`；签名（label/参数名/
+   输出名）与子方案图1 **逐字相同**才 `ok`，否则前端标红、构建期也对不上。
+2. **条件占位**：`CalcPostKeyedIf` / `BootstrapPostIf` 的键绑定若是**方案名**，
+   语义是"Bool 成立才把这个方案作为占位抛出"——与占位同构，只多一个守卫。
+   归成 `post` 就会被视图排除（用户看到的"条件分派没有线"就是这么来的）。
+3. **启发声明**：`.pi` 的 `InspireNext*KeyS` → `rel='inspire'`；
+   **与占位边同向重复的全部丢弃**。留下的只应是占位替代不了的两类：
+   自举阶段推进（12 条）+ `FilterSelectPost`（4 条，目标图1 是问题键不是方案名）。
+4. **签名消费者**：图2 出现非方案名的语义签名（`BootstrapInspireTask`）时，
+   显式两段扫描连边：生产者 = 图2 含该签名，消费者 = 图1 以它为入口。
+
+### 前端两条硬约束
+
+- 自指颜色**不跟随** `rel`/`via`，`kind==='self'` 恒占位蓝；
+- 条件占位线加「⧖」；图例只列**真会渲染**的类型——"图例里有、画面上永远没有"
+  会让人以为渲染坏了（本轮就删掉了「自指·投递」与「任务投递」两项）。
+
+### 回归口径（每次改完必跑，比肉眼看图可靠）
+
+```bash
+# ① 关系分布：改前改后总量要对得上（并行化类改动尤其重要——它不该改变关系）
+curl -s localhost:3790/api/v1/solutions/graphs > "$TEMP/g.json"
+node -e 'const g=require(process.env.TEMP+"/g.json");
+  const c={};for(const e of g.edges)c[e.rel]=(c[e.rel]||0)+1;
+  console.log(g.items.length,c)'
+# 期望：items 167（含新增的 InspireTaskConsumer）
+#       {placeholder 76, self 9, inspire 16, branch 5, task 4}，post 必须为 0
+#       inspire 16 = 自举阶段推进 12（8 个 BootstrapInspire* 出边）+ FilterSelectPost 4
+
+# ② 单方案出边：确认"只剩一种关系"（本轮用户反复看到的都是"多一根线"）
+node -e '...g.edges.filter(e=>e.from==="UiLoopSelf")...'
+# 期望：仅 placeholder → UiLoopSelf2；无 inspire 同向边
+
+# ③ 自指来源：9 条必须全是 placeholder（出现 post/inspire 自指即回归）
+# ④ 包内一致：md5 比对源码与 dist 包内的 solution-overview.js / kernel-adapter.js
+```
+
+### 迁移类改动的三段生效（必须分清，否则会误判"改了没用"）
+
+| 段 | 触发 | 谁能看到 |
+|---|---|---|
+| 源码 `.lan/.pi` | 保存即生效 | 视图/审阅（adapter 直读源码） |
+| **归档**（`ws.sol.archive`） | 需要显式执行 | 运行期（内核从库档案实例化） |
+| 打包（`tools/package-service.ps1`） | 需要重新打包 | 交付包 |
+
+**最容易踩的坑**：脚本改完、视图已经正确，就以为运行期也变了——实际内核仍在
+用旧档案。反过来，**只归档不打包**则包内还是旧脚本。本轮 16 个循环方案就是
+"先源码 → 编译 16/16 → 归档 `UiFrame_KRS`(ctx61/entry66195/offset 0x3C0000) →
+重打包 → 双环境核对关系分布"四步走完才算完成。归档配方与槽位/超时坑见上文
+「归档补齐（数据侧）」。

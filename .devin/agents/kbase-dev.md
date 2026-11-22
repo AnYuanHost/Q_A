@@ -85,6 +85,20 @@ print('max',ids[-1],'next free',ids[-1]+1)"
 8. **归档时 `ArchiveSI` 与 `CursorSI` 不能同址**，否则根覆盖前图数据。
 9. **`ReleaseFstream` 后 fstream 元素 KeySpace 悬空不可复用**，每文件须重新 `NewFstream`。
 10. **向后兼容**：新库不得改动既有库的偏移、登记槽、字典条目语义。
+11. **非自举库的方案不得用自举投递算子**（`BootstrapPostInspireQuestion` /
+    `BootstrapPostIf` / `CalcPostKeyed*`）推进任务——跨库耦合、图上看不见。
+    应改为图2 的**启发占位节点**（label/参数名/输出名逐字复制目标方案图1 首节点，
+    状态 `Untractable`；成为图2 首节点时写 `Pending`）。决策表与三类迁移的做法见
+    `solution-script-writing` 期七十四/七十五/七十六。
+12. **方案改动分三段生效，缺一段就是"改了没用"**：源码 →（视图/审阅立即生效）
+    → `ws.sol.archive`（运行期才用新档案）→ `tools/package-service.ps1`
+    （交付包）。归档必须显式给 `context`/`entry`/`kbOffset`，只给 folder 会
+    `archive_unreachable`；连续归档十几次后 daemon 会卡，分批 + 中途 ping。
+13. **视图口径不属于前端**：`/api/v1/solutions/graphs` 的 `rel` 分类由
+    `kernel-adapter.js` 决定（`placeholder`/`branch`/`inspire`/`self`；
+    `post` 迁移完成后应为 0）。改关系先确认视图形状是不是"数据重复/缺失"，
+    不要直接改渲染——口径与审阅命令见 `plugin-development`「从全部解决方案视图
+    倒推方案改进」。
 
 ## 四、imgui 子任务的额外约束
 

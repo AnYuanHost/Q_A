@@ -2981,3 +2981,78 @@ id	name	objects
 ```
 
 双端一致：开发侧与 dist/W5.39 均为 366 字节、同样 12 行。
+
+## 期七十七：启发占位替换投递后的运行期状态机与可观测指纹（2026-11-22）
+
+背景：非自举家族（Calc / ImGui / WorkshopDebug）已把「投递算子抛任务」整体
+改成「图2 静态占位节点」。脚本写法见 `solution-script-writing` 期七十四/七十五，
+本节只记**运行期**这部分：它靠什么推进、失败时停在哪个状态、怎么证明它真的跑了。
+
+### 一、状态机（占位节点的一生）
+
+```
+部署（SolutionFactorySecoundNodeStateConstruct）
+  图2 首节点（无前置）→ QN_Pending|QN_Inspire(0x100)      立刻可被捕获
+  图2 其余节点       → QN_Untractable|QN_Inspire           先入不可行链
+        │ 图内前驱全部 Processed/Success/Zero
+        ↓ BackPushQuestionFlowMap（晋升保 0x100）
+  QN_Pending|QN_Inspire  → 捕获链扫描（0x100 过滤）→ 构建 → SolutionReplace
+        ↓
+  子任务链入图，占位节点被 RemoveNode 物理移除
+```
+
+三条硬结论：
+
+1. **0x100 是唯一门票**。捕获/去重/heal/rearm 只认 `Pending|0x100`；普通
+   `Pending`（部署产物、`TraUntractable` 迁移产物）永不被捕获。
+2. **晋升条件只看"图内前驱"**，所以**改图结构 = 改它何时抛**：这正是并行化
+   （占位 ∥ 收尾）能解决"循环里占位永久 Untractable 堆积"的原因——前驱集合从
+   `ImGuiRender + ImGuiDestroy + CopyElement + BootstrapSemRelease` 缩成
+   `ImGuiRender`。
+3. **占位节点本身不执行映射**。被捕获链消费后按 Replace 移除，所以日志里看到的是
+   `Untractable (unsigned, skipped)` —— 这是**正确行为**，不是"节点没跑"。
+
+### 二、四个指纹与判读
+
+| 指纹 | 含义 | 误判风险 |
+|---|---|---|
+| `Untractable (unsigned, skipped)`（`imgui.runscript` 返回） | 占位节点不执行映射、交捕获链处理 | 误判成"执行失败" |
+| `[BIZ] ... raw=0x103 ante=[]` | `Pending|Inspire` 入图、无图内前驱 | — |
+| `[MAT] name=X lan-ok=1 pi-ok=1 loaded=1` → `[PQ] built=1` | 源码材化 + 实例化成功 | — |
+| `flow/qflow = 0`（沙盒 step 快照） | 该调试作用域只跟踪注册键的构建区间 | **最常见的假故障**：不等于方案没构建 |
+
+`flow/qflow=0` 的正确判据是**看别处**：`post` 返回节点地址、`[BIZ]` 有业务项、
+`[CHF] post key=` 出现 → 链路已跑，只是没进这个视图。
+
+### 三、验证路径（按代价从低到高）
+
+```bash
+# ① 结构：直接读 `.lan` 算"占位节点的图内前驱集合"，不用起服务
+#    改前 ante = [ImGuiInit, ImGuiNewFrame, ImGuiRender, ImGuiDestroy,
+#                 CopyElement, BootstrapSemRelease]
+#    改后 ante = [ImGuiRender]                      ← 并行化生效的直接证据
+
+# ② 链路：沙盒投递（不依赖窗口，可重复）
+tools/launch/start-all.ps1 -Port 3790
+python tools/svc.py sandbox.inspire.start '{}'
+python tools/svc.py sandbox.task.register '{"name":"UiLoopSelf","stem":"UiLoopSelf"}'
+python tools/svc.py sandbox.task.post    '{"name":"UiLoopSelf","count":1}'
+python tools/svc.py sandbox.step '{}'
+# 期望：MAT loaded=1 → [PQ] built=1 → [BIZ] raw=0x103 → [CHF] post key=…
+
+# ③ 运行：真 GUI 帧循环（沙盒无窗口时唯一能验运行期的手段）
+python tools/svc.py imgui.runscript '{"name":"UiLoopSelf","frames":3}'
+# 期望步骤序：ImGuiInit ok=1 → ImGuiNewFrame ok=1 → ImGuiRender ok=1
+#            → Untractable (unsigned, skipped)（占位，不阻塞）
+#            → LsDestroyed / 收尾链继续
+```
+
+### 四、边界（必须写进汇报，别当成已验证）
+
+- **沙盒 daemon 没有图形窗口**：`ImGuiInit` 一类真 GUI 算子不会推进，所以
+  "循环多轮稳定性"在沙盒里验不出来，只能用 `imgui.runscript` 或真实客户端；
+- **结构论证 ≠ 运行实测**：并行化后"不再堆积"目前是"前驱集合缩小"的推论 +
+  单次 3 帧实测，**没有**长时间多轮压力运行（残留风险，后续补）；
+- **归档才改运行期**：源码改了视图立刻变，但内核仍用旧档案，直到
+  `ws.sol.archive` 写入对应库（本轮 16 个循环方案归档在 `UiFrame_KRS`
+  ctx61 / entry66195 / offset 0x3C0000）。

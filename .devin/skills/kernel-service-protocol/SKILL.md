@@ -406,6 +406,60 @@ Context_Base.dll，KRS 含 Context_KRS）。注意 dist 前端与仓库前端**�
 - 页面端 Node 进程缓存 require——改了 kernel-adapter.js 必须**重启 web 服务器**才生效；dist 包另需重跑 tools/package-service.ps1（先停 dist web，目录被锁会打包失败）。
 - 现况（18 个 .lan）：Bootstrap_KRS 8 个（131112-131119）、Context_KRS 1 个（589864）、Service_KRS 7 个（524328-524334）、KRS_Base 1 个（65587）；ServiceInspectContexts 未登记（孤儿脚本，C++ Map 直连实现）。
 
+## 解决方案关系图接口（`GET /api/v1/solutions/graphs`）字段口径（2026-11-22）
+
+前端「全部解决方案视图」的全部信息都来自这一个接口，**它只做关系归类，不做渲染决策**。
+字段收敛如下（`kernel-adapter.js` 的 `listSolutionGraphs()`）：
+
+### `items[]`（每方案一条）
+
+| 字段 | 含义 |
+|---|---|
+| `stem` / `g.nodes[{graph,label,sig}]` | 方案名 / 两段图节点（`graph:0` 前置、`>=1` 后置） |
+| `parentSigs` | 图1 首节点签名（占位边成立性的比对基准） |
+| `placeholders / postRefs / branchRefs / selfRef` | 从 `.lan` 抽出的四类"可能成为边"的引用 |
+| `consumes / produces` | 图1 / 图2 的 label 集合（生产-消费不变式判据） |
+| `isSource / isPoster` | 源头（图1 空且图2 有方案名）/ 海报（图1 空且图2 只有一个非方案名签名） |
+
+### `edges[]` 的 `rel` 取值（**这就是视图白名单**）
+
+| rel | 来源 | 何时成立 | 备注 |
+|---|---|---|---|
+| `placeholder` | 图2 节点 label 命中方案名 | 签名与子方案 `parentSigs[0]` **逐字相同** → `check.ok` | 条件算子投递到方案名也归此类，额外带 `cond:true` |
+| `branch` | `.pi` 的 `Op<符号>KeyS` | 目标存在；成立条件是"候选图1 与父问题同构"，不比签名 | 带 `symbol`（`+ - * / %`） |
+| `inspire` | `.pi` 的 `InspireNext\w*KeyS` | 目标存在 | **与同向 placeholder 重复的一律剔除**；只留自举阶段推进与目标非方案名的声明 |
+| `self` | 图2 抛自己 / 投递键 == 自身 | — | `via` 仅诊断字段，**不再驱动配色**（前端恒占位蓝） |
+| `post` | 非条件的投递算子且目标是方案名 | 目标存在 | 迁移完成后应为 **0**；不为 0 说明还有方案没改成占位 |
+| `task` | 投递键是任务字典键（含 `.` 或 `Key` 后缀） | — | 不是方案替换关系，视图不渲染 |
+
+### 三条实现约定（改动时别漏）
+
+1. **条件投递按占位建模**：`CalcPostKeyedIf` / `BootstrapPostIf` 的键绑定若是方案名，
+   语义等价于"Bool 成立才抛出该占位"，输出 `rel='placeholder'` + `cond:true`；
+   归成 `post` 就会被视图排除（用户看到的"条件分派完全没有线"正是此因）。
+2. **去重顺序**：先建完所有边，再按 `(from,to)` 删掉与 `placeholder` 同向的
+   `inspire`；否则"蓝+绿双线"必现。
+3. **语义签名要显式连边**：`BootstrapInspireTask` 这类 label 不是方案名，普通匹配
+   接不住 → 生产者（图2 含它）/ 消费者（图1 以它为入口）两段扫描连 `placeholder`。
+
+### 审阅命令
+
+```bash
+curl -s localhost:3790/api/v1/solutions/graphs > "$TEMP/g.json"
+node -e 'const g=require(process.env.TEMP+"/g.json");
+  const c={};for(const e of g.edges)c[e.rel]=(c[e.rel]||0)+1;
+  console.log("items",g.items.length,c);
+  console.log("self",g.edges.filter(e=>e.rel==="self").map(e=>e.from+":"+(e.via||"")));
+  console.log("UiLoopSelf",g.edges.filter(e=>e.from==="UiLoopSelf"));
+'
+# 基线（2026-11-22 已归档版）：items 167
+#   {placeholder 76, self 9, inspire 16, branch 5, task 4}，post 0
+#   inspire 16 = 自举阶段推进 12 + FilterSelectPost 4（目标图1 是问题键，占位替代不了）
+```
+
+**注意**：`kernel-adapter.js` 被 Node 进程 `require` 缓存，改完必须重启 web 服务器；
+dist 侧还要 `tools/package-service.ps1` 重打包，否则包内是旧接口。
+
 ## 7.5 脚本库获取与打包 op（ws.sol.list / ws.sol.pack）
 
 | op | 契约 | 说明 |

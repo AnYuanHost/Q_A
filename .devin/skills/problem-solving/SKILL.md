@@ -3439,3 +3439,60 @@ chains 6 条 · nodes 107 · edges 85 · 候选无父可指 0
    只对 `edges` 做断言会漏掉全部父子关系。
 4. **沙盒 `.lan/.pi` 与仓库会漂移**：调试图一片空时，先比文件大小/时间戳，
    把仓库方案同步进 `前端网页/app/data/sandbox/dbg/KRS/Data/KRS_Solution/` 再断言。
+
+## 案例 019（期七十七 / 2026-11-22）：视图里的「双线 / 绿环 / 断口」——三种假故障，根因都在关系建模
+
+### 症状（用户三次报障，形状不同、根因同源）
+
+1. `UiLoopSelf → UiLoopSelf2` 同时有**蓝色占位线**和**绿色「⇢ 启发」线**；
+2. `UiFramePage` 等 9 个自指方案，环是**青绿色**（应为占位蓝）；
+3. 所有 `*Post` 海报方案抛出的 `BootstrapInspireTask` **没有任何方案接住**，
+   图上是"抛出却无人消费"的断口。
+
+### 定位手法（先分层，再二分）
+
+1. **先证伪"渲染问题"**：拉 `/api/v1/solutions/graphs`，按 `from` 过滤该方案
+   打印全部出边（`rel` / `key` / `cond` / `via`）。
+   - 若数据里只有一条 `placeholder` → 渲染层或旧包；
+   - 若数据里有 `placeholder` **和** `inspire` 两条同向边 → 数据层重复。
+2. **查旧包**：`md5sum` 比对源码与 `dist/Q_A_Service_*/web/js/*.js`，
+   并核对 `KRS/Data/KRS_Solution/<Stem>.pi` 是否残留 `InspireNext*KeyS`。
+   本轮实锤：源码与 W5.68 的 `.pi` 都是 0 条，**报障者打开的是 W5.67**。
+3. **断口反过来查"谁该消费"**：把所有方案图2 的 label 收成集合，再筛
+   「不是方案名」的那些 —— 它们天然不会出现在任何方案的图1 匹配里。
+
+### 根因（三条，都是"同一关系被表达了两次/一次都没表达"）
+
+| 现象 | 根因 |
+|---|---|
+| 蓝+绿双线 | 投递改占位时补过 `InspireNext*KeyS`，改完占位后声明成了重复关系 |
+| 绿环 | 自指环按 `rel` 取色；只要残留一条 `inspire` 自指就变绿；`via` 字段也在误导 |
+| 断口 | `BootstrapInspireTask` 是**语义签名**不是方案名，普通占位匹配接不住 |
+
+### 修复
+
+- adapter：按 `(from,to)` 丢弃与占位同向的 `inspire`；
+- 前端：`kind==='self'` **恒占位蓝**，不跟随 `rel`/`via`；
+- 补消费者方案 `InspireTaskConsumer`（图1 = `BootstrapInspireTask` 单节点），
+  adapter 按签名两段扫描连边（生产者：图2 含该签名；消费者：图1 以它为入口）。
+
+### 验证
+
+```
+graphs.json → {placeholder 76, self 9, inspire 16, branch 5, task 4}，post 0
+UiLoopSelf 出边：仅 placeholder → UiLoopSelf2
+9 条自指：全部 rel='self'，无 inspire/post 型
+断口：InspireTaskConsumer 入边 15 条（AssistTaskPost…SvcLoopPost）
+双环境（W5.70/W5.72）逐项一致，包内 JS md5 与源码相同
+```
+
+### 教训
+
+1. **"我修好了"和"用户看到了"之间还隔着旧包与缓存**——汇报时必须给包号，
+   并主动提供 `md5` 对照；三次报障里有两次是旧包。
+2. **凡"某形状只有一种合法来源"，颜色/样式就写死**，别让它随 `rel` 漂——
+   数据一迁移，配色就成了第二个 bug 源（`via` 字段最终只留作诊断）。
+3. **关系重复是脚本迁移的高频副作用**：迁移一个投递节点时，"节点改占位"
+   与"删声明的 `InspireNext`"必须成对做，否则视图永远多一根线。
+4. **语义签名 ≠ 方案名**：这类节点不会出现在方案名匹配里，必须在适配层显式
+   建边，否则图上表现为"抛出无人接"，而运行期其实工作正常。
