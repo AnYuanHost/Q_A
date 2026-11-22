@@ -169,7 +169,9 @@ const argv = process.argv.slice(2);
 const li = argv.indexOf('--live');
 if (li >= 0) {
   const port = Number(argv[li + 1] || 3790);
-  http.get({ host: 'localhost', port, path: '/api/v1/kbases/depend' }, (res) => {
+  // Node 17+ 把 localhost 优先解析成 ::1，而服务只监听 IPv4 时会 ECONNREFUSED，
+  // 因此先试 127.0.0.1，失败再回退 ::1。
+  const live = (host, retry) => http.get({ host, port, path: '/api/v1/kbases/depend' }, (res) => {
     let buf = '';
     res.on('data', (d) => { buf += d; });
     res.on('end', () => {
@@ -209,7 +211,11 @@ if (li >= 0) {
       console.log(`  判定时间：${(d.basis && d.basis.at) || '-'}  快照：${(d.basis && d.basis.file) || '-'}`);
       finish();
     });
-  }).on('error', (e) => { ok(false, '接口不可达：' + e.message); finish(); });
+  }).on('error', (e) => {
+    if (retry) return live('::1', false);
+    ok(false, '接口不可达：' + e.message); finish();
+  });
+  live('127.0.0.1', true);
 } else {
   finish();
 }
