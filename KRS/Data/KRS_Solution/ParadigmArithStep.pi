@@ -1,7 +1,7 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
-OperandA String OperandA Unlimited Login
-OperandB String OperandB Unlimited Login
-OperandResult String OperandResult Unlimited Login
+OperandA UInt 3 Unlimited Common
+OperandB UInt 4 Unlimited Common
+OperandResult UInt 0 Unlimited Login
 SemKParadigmArithStep String ParadigmArithStep Unlimited Common
 SemRelParadigmArithStep String SemRelParadigmArithStep Unlimited Login

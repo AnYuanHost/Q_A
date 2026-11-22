@@ -1,11 +1,11 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
-W1 UInt 0 Unlimited Common
-W2 UInt 1 Unlimited Common
-W3 UInt 2 Unlimited Common
-W4 UInt 3 Unlimited Common
-W5 UInt 4 Unlimited Common
-W6 UInt 5 Unlimited Common
+W1 UInt 1 Unlimited Common
+W2 UInt 0 Unlimited Common
+W3 UInt 1 Unlimited Common
+W4 UInt 0 Unlimited Common
+W5 UInt 0 Unlimited Common
+W6 UInt 0 Unlimited Common
 Two UInt 2 Unlimited Common
 Four UInt 4 Unlimited Common
 Eight UInt 8 Unlimited Common
