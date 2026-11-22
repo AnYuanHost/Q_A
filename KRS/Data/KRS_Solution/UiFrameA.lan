@@ -15,10 +15,10 @@
 	RenderedA
 	TraUntractable
 
-	BootstrapPostIf
-	( Engine ContinueFlag NextKeyB )
-	RepostB
-	TraUntractable
+	UiFrameB
+	( Engine )
+	FrameBDone
+	Untractable
 
 	CopyElement
 	DoneA

@@ -10,10 +10,10 @@
 	ValidFlag
 	Tractable
 
-	BootstrapPostIf
-	( Engine ContinueFlag SelfKey )
-	RepostAddr
-	TraUntractable
+	UiLoopTest
+	( Engine )
+	LoopDone
+	Untractable
 
 	CopyElement
 	DoneS

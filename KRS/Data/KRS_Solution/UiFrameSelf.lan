@@ -25,10 +25,10 @@
 	FsDestroyed
 	TraUntractable
 
-	BootstrapPostIf
-	( Engine FsContinue NextKeyB )
-	FsRepost
-	TraUntractable
+	UiFrameSelf2
+	( Engine )
+	Self2Done
+	Untractable
 
 	CopyElement
 	DoneS

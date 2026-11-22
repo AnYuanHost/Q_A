@@ -30,8 +30,8 @@
 	Gate2Done
 	TraUntractable
 
-	BootstrapPostIf
-	( Engine ContinueFlag NextKeyG2 )
-	Lg2Repost
-	TraUntractable
+	UiLoopGate
+	( Engine )
+	GateDone
+	Untractable
 }
