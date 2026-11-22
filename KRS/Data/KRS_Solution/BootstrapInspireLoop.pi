@@ -28,3 +28,7 @@ LogoutBSLM SuperIndex 164124 Unlimited Common
 BCR String BCR Unlimited Common
 Produced String Produced Unlimited Common
 Rearmed String Rearmed Unlimited Common
+InspireNext1KeyS String BootstrapInspireDispatch Unlimited Common
+InspireNext2KeyS String BootstrapInspireBuild Unlimited Common
+InspireNext3KeyS String BootstrapInspireCleanupA Unlimited Common
+InspireNext4KeyS String BootstrapInspireLogoutA Unlimited Common

@@ -1,4 +1,8 @@
 {
+	BootstrapInspireBuild
+	( Engine ACM )
+	Rearmed
+	Pending
 }
 {
     SolutionLanguageExplainManagerConstructAPNodeOrder

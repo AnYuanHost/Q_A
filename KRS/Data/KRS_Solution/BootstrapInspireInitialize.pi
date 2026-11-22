@@ -89,3 +89,6 @@ RST20B String RST20B Unlimited Login
 RST0C String RST0C Unlimited Login
 RST1C String RST1C Unlimited Login
 RSTDA String RSTDA Unlimited Login
+InspireNext1KeyS String HeuristicAPost Unlimited Common
+InspireNext2KeyS String HeuristicBPost Unlimited Common
+InspireNext3KeyS String ConstructPost Unlimited Common
