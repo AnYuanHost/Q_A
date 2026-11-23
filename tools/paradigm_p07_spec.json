@@ -1,0 +1,873 @@
+{
+ "lib": {
+  "name": "范式三段论案例展示知识库",
+  "folder": "..\\..\\KRS\\Paradigm_SyllogismView_KRS",
+  "offset": 4456448,
+  "depends": [
+   65791,
+   66197,
+   66200,
+   66201,
+   66202
+  ]
+ },
+ "objects": [
+  {
+   "id": "view-type",
+   "name": "p07:type:view-type"
+  },
+  {
+   "id": "field-type",
+   "name": "p07:type:field-type"
+  },
+  {
+   "id": "form-type",
+   "name": "p07:type:form-type"
+  },
+  {
+   "id": "criterion-type",
+   "name": "p07:type:criterion-type"
+  },
+  {
+   "id": "contract-type",
+   "name": "p07:type:contract-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "p07:type:quality-type"
+  },
+  {
+   "id": "field-slot",
+   "name": "p07:q:field-slot"
+  },
+  {
+   "id": "field-order",
+   "name": "p07:q:field-order"
+  },
+  {
+   "id": "field-source",
+   "name": "p07:q:field-source"
+  },
+  {
+   "id": "field-present",
+   "name": "p07:q:field-present"
+  },
+  {
+   "id": "bit-weight",
+   "name": "p07:q:bit-weight"
+  },
+  {
+   "id": "form-layout",
+   "name": "p07:q:form-layout"
+  },
+  {
+   "id": "contract-io",
+   "name": "p07:q:contract-io"
+  },
+  {
+   "id": "note",
+   "name": "p07:q:note"
+  },
+  {
+   "id": "example",
+   "name": "p07:q:example"
+  },
+  {
+   "id": "criterion-v1",
+   "name": "p07:c:criterion-v1"
+  },
+  {
+   "id": "criterion-v2",
+   "name": "p07:c:criterion-v2"
+  },
+  {
+   "id": "criterion-v3",
+   "name": "p07:c:criterion-v3"
+  },
+  {
+   "id": "criterion-v4",
+   "name": "p07:c:criterion-v4"
+  },
+  {
+   "id": "field-index",
+   "name": "p07:c:field-index"
+  },
+  {
+   "id": "field-figure",
+   "name": "p07:c:field-figure"
+  },
+  {
+   "id": "field-mood",
+   "name": "p07:c:field-mood"
+  },
+  {
+   "id": "field-verdict",
+   "name": "p07:c:field-verdict"
+  },
+  {
+   "id": "field-derivable",
+   "name": "p07:c:field-derivable"
+  },
+  {
+   "id": "field-match",
+   "name": "p07:c:field-match"
+  },
+  {
+   "id": "form-case-report",
+   "name": "p07:c:form-case-report"
+  },
+  {
+   "id": "form-receipt",
+   "name": "p07:c:form-receipt"
+  },
+  {
+   "id": "view-scene",
+   "name": "p07:c:view-scene"
+  },
+  {
+   "id": "contract-view",
+   "name": "p07:c:contract-view"
+  },
+  {
+   "id": "contract-form",
+   "name": "p07:c:contract-form"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "p07:type:view-type",
+   "q": 786462,
+   "dataSI": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:type:view-type",
+   "q": 786464,
+   "data": "展示类型"
+  },
+  {
+   "obj": "p07:type:view-type",
+   "q": 786466,
+   "data": "展示字段、表单布局与渲染入口的类型。"
+  },
+  {
+   "obj": "p07:type:view-type",
+   "q": 786463,
+   "data": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:type:field-type",
+   "q": 786462,
+   "dataSI": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:type:field-type",
+   "q": 786464,
+   "data": "字段类型"
+  },
+  {
+   "obj": "p07:type:field-type",
+   "q": 786466,
+   "data": "展示字段（名称/来源槽/取值口径）。"
+  },
+  {
+   "obj": "p07:type:field-type",
+   "q": 786463,
+   "data": "p07:type:field-type"
+  },
+  {
+   "obj": "p07:type:form-type",
+   "q": 786462,
+   "dataSI": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:type:form-type",
+   "q": 786464,
+   "data": "表单类型"
+  },
+  {
+   "obj": "p07:type:form-type",
+   "q": 786466,
+   "data": "表单契约与回执。"
+  },
+  {
+   "obj": "p07:type:form-type",
+   "q": 786463,
+   "data": "p07:type:form-type"
+  },
+  {
+   "obj": "p07:type:criterion-type",
+   "q": 786462,
+   "dataSI": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:type:criterion-type",
+   "q": 786464,
+   "data": "判据类型"
+  },
+  {
+   "obj": "p07:type:criterion-type",
+   "q": 786466,
+   "data": "展示判据 V1–V4（位权 1/2/4/8）。"
+  },
+  {
+   "obj": "p07:type:criterion-type",
+   "q": 786463,
+   "data": "p07:type:criterion-type"
+  },
+  {
+   "obj": "p07:type:contract-type",
+   "q": 786462,
+   "dataSI": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:type:contract-type",
+   "q": 786464,
+   "data": "契约类型"
+  },
+  {
+   "obj": "p07:type:contract-type",
+   "q": 786466,
+   "data": "展示层对外接口。"
+  },
+  {
+   "obj": "p07:type:contract-type",
+   "q": 786463,
+   "data": "p07:type:contract-type"
+  },
+  {
+   "obj": "p07:type:quality-type",
+   "q": 786462,
+   "dataSI": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "p07:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "p07:type:quality-type",
+   "q": 786463,
+   "data": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:field-slot",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:field-slot",
+   "q": 786464,
+   "data": "取值槽"
+  },
+  {
+   "obj": "p07:q:field-slot",
+   "q": 786466,
+   "data": "该展示字段从哪个共享槽取值。"
+  },
+  {
+   "obj": "p07:q:field-slot",
+   "q": 786463,
+   "data": "p07:q:field-slot"
+  },
+  {
+   "obj": "p07:q:field-order",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:field-order",
+   "q": 786464,
+   "data": "字段序"
+  },
+  {
+   "obj": "p07:q:field-order",
+   "q": 786466,
+   "data": "表单中的显示顺序。"
+  },
+  {
+   "obj": "p07:q:field-order",
+   "q": 786463,
+   "data": "p07:q:field-order"
+  },
+  {
+   "obj": "p07:q:field-source",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:field-source",
+   "q": 786464,
+   "data": "来源层"
+  },
+  {
+   "obj": "p07:q:field-source",
+   "q": 786466,
+   "data": "该字段由哪一层产生（P04/P05/P06）。"
+  },
+  {
+   "obj": "p07:q:field-source",
+   "q": 786463,
+   "data": "p07:q:field-source"
+  },
+  {
+   "obj": "p07:q:field-present",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:field-present",
+   "q": 786464,
+   "data": "字段存在"
+  },
+  {
+   "obj": "p07:q:field-present",
+   "q": 786466,
+   "data": "该字段是否已取到值（0/1）。"
+  },
+  {
+   "obj": "p07:q:field-present",
+   "q": 786463,
+   "data": "p07:q:field-present"
+  },
+  {
+   "obj": "p07:q:bit-weight",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:bit-weight",
+   "q": 786464,
+   "data": "位权"
+  },
+  {
+   "obj": "p07:q:bit-weight",
+   "q": 786466,
+   "data": "判据位权。"
+  },
+  {
+   "obj": "p07:q:bit-weight",
+   "q": 786463,
+   "data": "p07:q:bit-weight"
+  },
+  {
+   "obj": "p07:q:form-layout",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:form-layout",
+   "q": 786464,
+   "data": "表单布局"
+  },
+  {
+   "obj": "p07:q:form-layout",
+   "q": 786466,
+   "data": "一行一字段，序按 field-order。"
+  },
+  {
+   "obj": "p07:q:form-layout",
+   "q": 786463,
+   "data": "p07:q:form-layout"
+  },
+  {
+   "obj": "p07:q:contract-io",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:contract-io",
+   "q": 786464,
+   "data": "接口约定"
+  },
+  {
+   "obj": "p07:q:contract-io",
+   "q": 786466,
+   "data": "契约输入输出。"
+  },
+  {
+   "obj": "p07:q:contract-io",
+   "q": 786463,
+   "data": "p07:q:contract-io"
+  },
+  {
+   "obj": "p07:q:note",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "p07:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "p07:q:note",
+   "q": 786463,
+   "data": "p07:q:note"
+  },
+  {
+   "obj": "p07:q:example",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "p07:q:example",
+   "q": 786466,
+   "data": "典型实例。"
+  },
+  {
+   "obj": "p07:q:example",
+   "q": 786463,
+   "data": "p07:q:example"
+  },
+  {
+   "obj": "p07:c:criterion-v1",
+   "q": 786462,
+   "dataSI": "p07:type:criterion-type"
+  },
+  {
+   "obj": "p07:c:criterion-v1",
+   "q": 786464,
+   "data": "V1 字段齐全"
+  },
+  {
+   "obj": "p07:c:criterion-v1",
+   "q": 786466,
+   "data": "编码/判定/合法性三类字段都取到值。"
+  },
+  {
+   "obj": "p07:c:criterion-v1",
+   "q": 786463,
+   "data": "p07:c:criterion-v1"
+  },
+  {
+   "obj": "p07:c:criterion-v1",
+   "q": "p07:q:bit-weight",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:criterion-v2",
+   "q": 786462,
+   "dataSI": "p07:type:criterion-type"
+  },
+  {
+   "obj": "p07:c:criterion-v2",
+   "q": 786464,
+   "data": "V2 取值有源"
+  },
+  {
+   "obj": "p07:c:criterion-v2",
+   "q": 786466,
+   "data": "每个字段都能追到产生它的那一层（P04/P05/P06）。"
+  },
+  {
+   "obj": "p07:c:criterion-v2",
+   "q": 786463,
+   "data": "p07:c:criterion-v2"
+  },
+  {
+   "obj": "p07:c:criterion-v2",
+   "q": "p07:q:bit-weight",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p07:c:criterion-v3",
+   "q": 786462,
+   "dataSI": "p07:type:criterion-type"
+  },
+  {
+   "obj": "p07:c:criterion-v3",
+   "q": 786464,
+   "data": "V3 顺序稳定"
+  },
+  {
+   "obj": "p07:c:criterion-v3",
+   "q": 786466,
+   "data": "字段序固定，同一案例两次渲染顺序一致。"
+  },
+  {
+   "obj": "p07:c:criterion-v3",
+   "q": 786463,
+   "data": "p07:c:criterion-v3"
+  },
+  {
+   "obj": "p07:c:criterion-v3",
+   "q": "p07:q:bit-weight",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p07:c:criterion-v4",
+   "q": 786462,
+   "dataSI": "p07:type:criterion-type"
+  },
+  {
+   "obj": "p07:c:criterion-v4",
+   "q": 786464,
+   "data": "V4 只读不写"
+  },
+  {
+   "obj": "p07:c:criterion-v4",
+   "q": 786466,
+   "data": "展示层不得改写被展示的槽（只 CopyElement 读）。"
+  },
+  {
+   "obj": "p07:c:criterion-v4",
+   "q": 786463,
+   "data": "p07:c:criterion-v4"
+  },
+  {
+   "obj": "p07:c:criterion-v4",
+   "q": "p07:q:bit-weight",
+   "dataUInt": 8
+  },
+  {
+   "obj": "p07:c:field-index",
+   "q": 786462,
+   "dataSI": "p07:type:field-type"
+  },
+  {
+   "obj": "p07:c:field-index",
+   "q": 786464,
+   "data": "字段·案例序号"
+  },
+  {
+   "obj": "p07:c:field-index",
+   "q": 786466,
+   "data": "来源槽 Index；来源层 P06。"
+  },
+  {
+   "obj": "p07:c:field-index",
+   "q": 786463,
+   "data": "p07:c:field-index"
+  },
+  {
+   "obj": "p07:c:field-index",
+   "q": "p07:q:field-slot",
+   "data": "Index"
+  },
+  {
+   "obj": "p07:c:field-index",
+   "q": "p07:q:field-order",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:field-index",
+   "q": "p07:q:field-source",
+   "data": "P06"
+  },
+  {
+   "obj": "p07:c:field-figure",
+   "q": 786462,
+   "dataSI": "p07:type:field-type"
+  },
+  {
+   "obj": "p07:c:field-figure",
+   "q": 786464,
+   "data": "字段·格"
+  },
+  {
+   "obj": "p07:c:field-figure",
+   "q": 786466,
+   "data": "来源槽 FigureCode；来源层 P06（生成器）。"
+  },
+  {
+   "obj": "p07:c:field-figure",
+   "q": 786463,
+   "data": "p07:c:field-figure"
+  },
+  {
+   "obj": "p07:c:field-figure",
+   "q": "p07:q:field-slot",
+   "data": "FigureCode"
+  },
+  {
+   "obj": "p07:c:field-figure",
+   "q": "p07:q:field-order",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p07:c:field-figure",
+   "q": "p07:q:field-source",
+   "data": "P06"
+  },
+  {
+   "obj": "p07:c:field-mood",
+   "q": 786462,
+   "dataSI": "p07:type:field-type"
+  },
+  {
+   "obj": "p07:c:field-mood",
+   "q": 786464,
+   "data": "字段·式"
+  },
+  {
+   "obj": "p07:c:field-mood",
+   "q": 786466,
+   "data": "来源槽 MoodCode；来源层 P06（生成器）。"
+  },
+  {
+   "obj": "p07:c:field-mood",
+   "q": 786463,
+   "data": "p07:c:field-mood"
+  },
+  {
+   "obj": "p07:c:field-mood",
+   "q": "p07:q:field-slot",
+   "data": "MoodCode"
+  },
+  {
+   "obj": "p07:c:field-mood",
+   "q": "p07:q:field-order",
+   "dataUInt": 3
+  },
+  {
+   "obj": "p07:c:field-mood",
+   "q": "p07:q:field-source",
+   "data": "P06"
+  },
+  {
+   "obj": "p07:c:field-verdict",
+   "q": 786462,
+   "dataSI": "p07:type:field-type"
+  },
+  {
+   "obj": "p07:c:field-verdict",
+   "q": 786464,
+   "data": "字段·判定"
+  },
+  {
+   "obj": "p07:c:field-verdict",
+   "q": 786466,
+   "data": "来源槽 Verdict；来源层 P04（三段论范式链）。"
+  },
+  {
+   "obj": "p07:c:field-verdict",
+   "q": 786463,
+   "data": "p07:c:field-verdict"
+  },
+  {
+   "obj": "p07:c:field-verdict",
+   "q": "p07:q:field-slot",
+   "data": "Verdict"
+  },
+  {
+   "obj": "p07:c:field-verdict",
+   "q": "p07:q:field-order",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p07:c:field-verdict",
+   "q": "p07:q:field-source",
+   "data": "P04"
+  },
+  {
+   "obj": "p07:c:field-derivable",
+   "q": 786462,
+   "dataSI": "p07:type:field-type"
+  },
+  {
+   "obj": "p07:c:field-derivable",
+   "q": 786464,
+   "data": "字段·结论合法性"
+  },
+  {
+   "obj": "p07:c:field-derivable",
+   "q": 786466,
+   "data": "来源槽 Derivable；来源层 P05（结论层传递）。"
+  },
+  {
+   "obj": "p07:c:field-derivable",
+   "q": 786463,
+   "data": "p07:c:field-derivable"
+  },
+  {
+   "obj": "p07:c:field-derivable",
+   "q": "p07:q:field-slot",
+   "data": "Derivable"
+  },
+  {
+   "obj": "p07:c:field-derivable",
+   "q": "p07:q:field-order",
+   "dataUInt": 5
+  },
+  {
+   "obj": "p07:c:field-derivable",
+   "q": "p07:q:field-source",
+   "data": "P05"
+  },
+  {
+   "obj": "p07:c:field-match",
+   "q": 786462,
+   "dataSI": "p07:type:field-type"
+  },
+  {
+   "obj": "p07:c:field-match",
+   "q": 786464,
+   "data": "字段·检验结果"
+  },
+  {
+   "obj": "p07:c:field-match",
+   "q": 786466,
+   "data": "来源槽 Match；来源层 P06（检验器）。"
+  },
+  {
+   "obj": "p07:c:field-match",
+   "q": 786463,
+   "data": "p07:c:field-match"
+  },
+  {
+   "obj": "p07:c:field-match",
+   "q": "p07:q:field-slot",
+   "data": "Match"
+  },
+  {
+   "obj": "p07:c:field-match",
+   "q": "p07:q:field-order",
+   "dataUInt": 6
+  },
+  {
+   "obj": "p07:c:field-match",
+   "q": "p07:q:field-source",
+   "data": "P06"
+  },
+  {
+   "obj": "p07:c:form-case-report",
+   "q": 786462,
+   "dataSI": "p07:type:form-type"
+  },
+  {
+   "obj": "p07:c:form-case-report",
+   "q": 786464,
+   "data": "表单·案例检验报告"
+  },
+  {
+   "obj": "p07:c:form-case-report",
+   "q": 786466,
+   "data": "六字段一表：序号/格/式/判定/合法性/检验结果；一行一字段，序按 field-order。只读渲染，不回写。"
+  },
+  {
+   "obj": "p07:c:form-case-report",
+   "q": 786463,
+   "data": "p07:c:form-case-report"
+  },
+  {
+   "obj": "p07:c:form-case-report",
+   "q": "p07:q:form-layout",
+   "data": "index|figure|mood|verdict|derivable|match"
+  },
+  {
+   "obj": "p07:c:form-receipt",
+   "q": 786462,
+   "dataSI": "p07:type:form-type"
+  },
+  {
+   "obj": "p07:c:form-receipt",
+   "q": 786464,
+   "data": "表单回执"
+  },
+  {
+   "obj": "p07:c:form-receipt",
+   "q": 786466,
+   "data": "{FormFields, FormReady}：FormFields 是字段位掩码（按 field-order 置位），FormReady=(FormFields≥1)。"
+  },
+  {
+   "obj": "p07:c:form-receipt",
+   "q": 786463,
+   "data": "p07:c:form-receipt"
+  },
+  {
+   "obj": "p07:c:form-receipt",
+   "q": "p07:q:note",
+   "data": "回执只说明\"表单可渲染\"，不解释内容"
+  },
+  {
+   "obj": "p07:c:view-scene",
+   "q": 786462,
+   "dataSI": "p07:type:view-type"
+  },
+  {
+   "obj": "p07:c:view-scene",
+   "q": 786464,
+   "data": "展示场景"
+  },
+  {
+   "obj": "p07:c:view-scene",
+   "q": 786466,
+   "data": "系统调试界面投递 ParadigmSyllogismCaseView 后，右键抽屉显示\"案例检验报告\"表单；字段来源跨 P04/P05/P06 三层，展示层只读。"
+  },
+  {
+   "obj": "p07:c:view-scene",
+   "q": 786463,
+   "data": "p07:c:view-scene"
+  },
+  {
+   "obj": "p07:c:view-scene",
+   "q": "p07:q:note",
+   "data": "投递入口：sandbox.task.post {name:\"ParadigmSyllogismCaseView\"}"
+  },
+  {
+   "obj": "p07:c:contract-view",
+   "q": 786462,
+   "dataSI": "p07:type:contract-type"
+  },
+  {
+   "obj": "p07:c:contract-view",
+   "q": 786464,
+   "data": "展示契约"
+  },
+  {
+   "obj": "p07:c:contract-view",
+   "q": 786466,
+   "data": "ParadigmSyllogismCaseView {Index, ExpectedValid} → {Match, FieldMask}；先跑案例（P06 CaseRun），再把六字段按序置位。"
+  },
+  {
+   "obj": "p07:c:contract-view",
+   "q": 786463,
+   "data": "p07:c:contract-view"
+  },
+  {
+   "obj": "p07:c:contract-view",
+   "q": "p07:q:contract-io",
+   "data": "CaseView {Index,Exp} -> {Match,FieldMask}"
+  },
+  {
+   "obj": "p07:c:contract-form",
+   "q": 786462,
+   "dataSI": "p07:type:contract-type"
+  },
+  {
+   "obj": "p07:c:contract-form",
+   "q": 786464,
+   "data": "表单契约"
+  },
+  {
+   "obj": "p07:c:contract-form",
+   "q": 786466,
+   "data": "ParadigmSyllogismCaseForm {Verdict, Derivable, Match} → {FormFields, FormReady}；FormFields = Verdict*16 + Derivable*8 + Match*4（按 field-order 置位）。"
+  },
+  {
+   "obj": "p07:c:contract-form",
+   "q": 786463,
+   "data": "p07:c:contract-form"
+  },
+  {
+   "obj": "p07:c:contract-form",
+   "q": "p07:q:contract-io",
+   "data": "CaseForm {V,D,M} -> {FormFields,FormReady}"
+  }
+ ]
+}

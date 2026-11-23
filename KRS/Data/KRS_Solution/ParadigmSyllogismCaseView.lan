@@ -1,0 +1,27 @@
+{
+	ParadigmSyllogismCaseView
+	( Index ExpectedValid )
+	FieldMask
+	Pending
+}
+{
+	ParadigmSyllogismCaseRun
+	( Index ExpectedValid )
+	Match
+	TraUntractable
+
+	ParadigmSyllogismCaseForm
+	( Verdict ExpectedValid One )
+	FormFields
+	TraUntractable
+
+	CopyElement
+	( FormFields )
+	FieldMask
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmSyllogismCaseView )
+	SemRelParadigmSyllogismCaseView
+	TraUntractable
+}

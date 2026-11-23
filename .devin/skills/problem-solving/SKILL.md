@@ -3602,3 +3602,30 @@ start-all
 **顺带记一个稳定坑**：知识库的 `context` **每次重启会变**（本轮 63/64/65/66/67 都挪过）。
 工具、脚本、验证命令一律按 `kbase.list` 的 `id → context` 现查，硬编码 ctx 必然错位。
 
+
+## 案例 024（期八十一 / 2026-11-23）：沙盒 daemon 起不来 / 反复 respawn——先查布局里的 exe 版本
+
+**症状**：`sandbox start` 返回 500「沙盒 daemon 启动超时」；`daemon.log` 每 10 秒一条
+`[warm] respawn dbg daemon pid=...`（崩溃-重启循环）；`inspect` 报 `sandbox.status` 超时。
+早前还有一个更迷惑的表象：`sandbox.task.register {stem}` 返回 `code=1`，
+但 `task.list` 里 `si=0/dict=0`、投递出的链永远 pending。
+
+**定位**：插件 `spawnDaemon()` 固定 spawn `dir/x64/Release/Service_Base.exe`。
+查看该文件时间戳 —— **11-13 的旧 exe**，而仓库 `x64/Release` 已是新构建。
+旧 daemon 读不了含新库（68 条登记项）的 KRS → 初始化失败退出 → warm 定时器再拉起。
+
+**修复**：
+```
+stop-all                                   # 先释放占用（否则 copy 报 Device busy）
+cp x64/Release/Service_Base.exe <sandbox>/x64/Release/
+cp x64/Debug/*.dll              <sandbox>/x64/Debug/
+start-all；sandbox start；inspect → running=true
+```
+**注意**：复制到沙盒**根目录无效**——必须进 `x64/Release/`，那是插件的 spawn 路径。
+
+**教训**：
+- 沙盒是"KRS 副本 + exe 副本"两层版本，两者会各自过期；排查先比 exe 时间戳，
+  再看 KRS。
+- `code=1` 只代表 op 被接受，不代表物化成功；判据是 `task.list` 的 `si/dict`。
+- 物化成功 ≠ 捕获/构建成功：这两个要分开验（本轮把前者修好，后者仍待收口）。
+
