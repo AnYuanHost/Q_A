@@ -3277,3 +3277,24 @@ post/step 全部失败。
   —— 宁可泄漏，也不制造 use-after-free。
 
 **验证**：连续两次 `inspire.start` 都必须 `code=1`（修复前第二次 90s 超时）。
+
+### 补：`inspire.start` 在"已经跑过链"之后再重臂会失败（code=3）
+
+实测：同一沙盒第二轮 `sandbox.inspire.start` 返回 `code=3`
+（DbgInspireLoop 部署失败），日志停在
+
+```
+[TDN] stage=0..3          ← teardown 正常
+[IST] s2 pre-fetch
+[IST] qmap-reset pages=3  ← 之后没有 s3
+```
+
+而前端把它显示成"投递失败"，用户完全看不出是重臂失败。
+
+因此口径定为：**引擎已就绪（`gSandboxInspireReady`）时 `inspire.start`
+直接返回 code=1 并保链**（`[IST] already-ready -> keep engine (no rearm)`）。
+真正清场走 `sandbox.exit` 或重启沙盒。
+
+代价（必须知道）：保链意味着**同一个任务键不能重复投递**——同键已有活跃链
+会被信号量挡成 `[SEM] bk-skip busy`，表现为"再投一次没反应"。要重投同一键，
+先 exit/重启沙盒。
