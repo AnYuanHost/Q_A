@@ -3724,3 +3724,34 @@ vars 出现业务槽         ← 构建+执行完成（未达成）
 **教训**：自愈只能修"状态丢失"，修不了"循环没起"。报告进度时必须说清
 到哪一层，不要把 `register code=1` 说成"能用了"。
 
+
+## 案例 028（期八十五 / 2026-11-23）：`step` 恒 0 的根因是"步进引擎没绑定"，绑上后暴露下一层（BSDM 空）
+
+**链路**：系统调试走 `inspire.start → task.register → task.post → step`。
+
+**第一层（已修）**：`ServiceSandboxStepFunction` 第一句
+`if (gSandboxStepEngine == nullptr) return code=0;`，而这个指针**只有
+`sandbox.load/loadTask` 会赋值**。所以调试流程里 `step` 从来没泵过。
+修法：`inspire.start` 部署 `DbgInspireLoop` 成功后，按与 load 相同的复位方式把
+`Engine/ACM` 绑到 `gSandboxStepEngine/gSandboxStepACM`，打 `[IST] step-engine bound`。
+
+**验证到什么**：新实例 `case1` 的 `daemon_err.log` 里出现了 `[IST] step-engine bound`
+与 `[AUTO] route+ ... [CAND] calc chain routes=13`；`task.register → code=1,value=15`；
+`step` 不再直接返回，而是进入泵并打 `[STPF] exit crumb=3(step-init) allot=0(idle)`。
+
+**第二层（新暴露）**：`task.list → items=0`（BSDM 空）、`task.post → 空回包`、
+`loadTask attach=1 → inspire_start_failed`。日志里有一条具体失败：
+
+```
+[SvcRoute] math.attach si=2752830 LOAD-FAILED folder=..\..\KRS\Math_KRS[FAT] s6 attach begin attached=18 / attach end
+```
+
+即**档案挂接部分失败**（Math_KRS 那条），BSDM 缺条目 → post 解析不到 → 链仍然搭不起来。
+下一步就在这条 LOAD-FAILED 上：对比 case1 与开发树里 Math_KRS 的目录/文件、以及
+`math.attach` 的路径拼接（尾随反斜杠 vs 实际目录名）。
+
+**教训**：
+- 修好一层**必须重测下一层的判据**，否则会把"进入泵"误报成"跑通"。
+- 沙盒实例用**新建**（`sandbox.create`）比在老实例上修补可靠：老实例会混入
+  旧 exe/旧 KRS/残留 exchange，日志里全是历史噪声。
+
