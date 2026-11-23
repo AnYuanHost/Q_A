@@ -2922,3 +2922,32 @@ sandbox.task.post {name: CalculatorStart}            → code=1，链正常长�
 一起生成，`--spec` 只写 spec 不落库。改条目后必须重跑它，否则
 `inspire_entries.txt`（内核实际读的东西）不会变——**改了 KB 却没重跑产物 =
 什么都没改**。
+
+### 补：下拉"看起来没生效"的三层原因（2026-11-23 二次修订）
+
+改完字典后下拉仍是旧内容，逐层排查（每层都有独立指纹）：
+
+1. **`sandbox.task.list` 用任务键当显示名**
+   字典登记 `XSource → X` 之后，任务键 `X` 仍会通过门控（都放行是必须的），
+   于是它作为一项出现在列表里 → 下拉并集里同时有 `X` 和 `XSource`。
+   修法：命中的键先 `SvcInspireEntryStemOf(key)` 映射回入口名再入表，
+   **去重要基于显示名**（否则两个键各推一项、映射后重复）。
+
+2. **沙盒里的字典是创建时的副本**
+   `inspire_entries.txt` 是构建产物，`copyLayout` 只在 create/reset 时复制。
+   已有沙盒永远读旧副本。修法：`startSandbox` 时覆盖同步这一份单文件
+   （`syncEntryRegistry`）。别指望"改仓库文件"能影响运行中的沙盒。
+
+3. **沙盒跑的是旧内核 exe**
+   `reset` 的语义是"停止 → 重拷 KRS（不动 exe/dll）→ 启动"，所以老沙盒
+   一直用旧 exe；改源码、重编、重启服务都看不到效果。修法：`startSandbox`
+   在"未在跑"分支里比较 size/mtime 并复制 `Service_Base.exe`
+   （`syncKernelBinary`）。复制前必须确认 daemon 已退，否则 `Device or
+   resource busy`。
+
+配套坑：卡死在锁里的 daemon 持有按交换目录命名的单实例互斥量，之后每次
+spawn 都 `[INST] another daemon already owns` 直接退出；而 `taskkill /F` 与
+PowerShell `Stop-Process -Force` 对内核态阻塞的进程**返回成功却杀不掉**
+（进程仍在进程表里）。只有 WMI `Invoke-CimMethod -MethodName Terminate`
+实测有效。所以 `stop` 要按 `owner.txt` 的 pid 走一次 WMI 兜底，否则沙盒
+永久不可用、而且日志只会反复说"another daemon already owns"。
