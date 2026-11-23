@@ -418,6 +418,13 @@ module.exports = {
     // 正常创建/启动路径兜底。重拉在 daemon.log 落 [warm] 痕迹供计数。
     const warmTargets = ['dbg', 'script'];
     const warmState = {};
+    /** 用户主动操作过 → 本 daemon 生命周期内 warm 不再重臂（重臂会清链）。 */
+    function markUserEngaged(id) {
+      const k = String(id);
+      const st = warmState[k] || (warmState[k] = { inspired: false, pid: 0, nextTry: 0 });
+      st.engaged = true;
+      st.inspired = true;
+    }
     const warmSandbox = (id) => {
       try {
         const dir = sandDir(appDir, id);
@@ -438,11 +445,19 @@ module.exports = {
           } catch { }
           return;
         }
-        // 预部署启发循环：loadTask/inspireStart 每次调用都会重臂（teardown
-        // + 再部署），此处把首次冷部署的字典/SLM 物化开销前置到服务启动，
-        // 用户侧只见重臂成本。失败后下轮重试。
-        const st = warmState[id] || (warmState[id] = { inspired: false });
-        if (!st.inspired) {
+        // 预部署启发循环：inspire.start 会 **teardown + 再部署**（等于清空
+        // 用户当前的链）。因此这里必须严格自律：
+        //   · 只在"该 daemon 还没部署过"时做一次（按 pid 跟踪，换代才重做）；
+        //   · 失败后退避 60s，不要每 10s 重臂一次（实测重臂风暴会把用户
+        //     刚投递的链反复拆掉：日志里 step-engine bound 出现 133 次，
+        //     最后引擎为空、post/step 全部失败）；
+        //   · 用户一旦自己操作过（投递/步进），本次 daemon 生命周期内不再插手。
+        const curPid = readOwnerPid(dir) || 0;
+        const st = warmState[id] || (warmState[id] = { inspired: false, pid: 0, nextTry: 0 });
+        if (curPid !== st.pid) { st.pid = curPid; st.inspired = false; st.nextTry = 0; }
+        if (st.engaged) return;
+        if (st.inspired || Date.now() < st.nextTry) return;
+        {
           st.inspired = true;
           // script 沙盒走 attach=0（脚本调试不需要档案解法挂接，省 ~2.8s）；
           // dbg（系统调试）保留完整挂接。
@@ -450,9 +465,12 @@ module.exports = {
             { timeoutMs: 60000, noSpawn: true })
             .then((r) => {
               const code = r && r.payload ? Number(r.payload.code) : 0;
-              if (!r.ok || code !== 1) st.inspired = false;
+              if (!r.ok || code !== 1) {
+                st.inspired = false;
+                st.nextTry = Date.now() + 60000;
+              }
             })
-            .catch(() => { st.inspired = false; });
+            .catch(() => { st.inspired = false; st.nextTry = Date.now() + 60000; });
         }
       } catch { }
     };
@@ -556,6 +574,7 @@ module.exports = {
          *  与启发循环不兼容，衍生启发链无法接续）。
          *  重复调用幂等：inspire.start 每次完整重臂，等同重置。 */
         async loadTask({ id, lan, pi, name, stem, attach } = {}) {
+          markUserEngaged(id);
           const dir = sandDir(appDir, String(id));
           const solName = name ? String(name) : '_debug_draft';
           // stem 可与任务键不同：用"源头方案"当模板抛父问题
@@ -613,6 +632,7 @@ module.exports = {
         /** 步进：sandbox.step → 驻留引擎泵一轮四相位 + 变量活值转储 */
         async step({ id } = {}) {
           const client = svcFor(id);
+          markUserEngaged(id);
           // 顺带登记一条"被引用方案"（见 refQueue）：放在 step 前，链上占位
           // 在下一轮就能被捕获；成本被摊薄到每次步进，不会堵满串行 op 队列。
           await drainOneRef(id);
@@ -625,6 +645,7 @@ module.exports = {
         /** 系统调试：启动专用启发循环（DbgInspireLoop + DbgRoutes） */
         async inspireStart({ id } = {}) {
           const client = svcFor(id);
+          markUserEngaged(id);
           // 冷启动（daemon 刚拉起来、KRS 1.1G 还在装字典）时重臂要几十秒：
           // 30s 会让一次正常启动被报成 504，然后用户以为"沙盒起不来"。
           const r = await client.call('sandbox.inspire.start', {}, { timeoutMs: 90000 });
@@ -675,6 +696,8 @@ module.exports = {
          *  以便真正缺失的服务仍按原样报错。 */
         async taskPost({ id, name, count, dup, stem } = {}) {
           const client = svcFor(id);
+          // 用户投递后，warm 不得再重臂（重臂 teardown 会清掉这条链）。
+          markUserEngaged(id);
           const key = String(name || '');
           // stem：用哪个方案物化进 DbgRoutes（= 谁回答这个问题）。
           // 注意不能用 `<key>Source` 当默认值：源头方案（图1 空、图2 单

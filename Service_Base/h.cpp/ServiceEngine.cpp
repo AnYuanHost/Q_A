@@ -3532,7 +3532,23 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 	// （同 run 超时堆移交�??义）�? use-after-free�?
 	static void TeardownSandboxStepEngine()
 	{
-		std::lock_guard<std::mutex> GL(gSandboxStepMtx);
+		// 拆解入口必须**有界**：gSandboxStepMtx 被某个卡住的 step 持有时，
+		// 无界 lock_guard 会让 sandbox.inspire.start 直接挂到前端超时
+		//（实测第二次重臂 90s 无回包，随后引擎为空、投递全失败）。
+		// 拿不到锁就放弃本次清理并如实留痕——引擎会泄漏一次，
+		// 但比"整条调试链不可用"代价小得多。
+		fprintf(stderr, "[TDN] stage=0 pre-mtx%c", 10); fflush(stderr);
+		std::unique_lock<std::mutex> GL(gSandboxStepMtx, std::defer_lock);
+		bool GotMtx = false;
+		for (int I = 0; I < 60 && !GotMtx; I++) {
+			GotMtx = GL.try_lock();
+			if (!GotMtx) Sleep(50);
+		}
+		if (!GotMtx) {
+			fprintf(stderr, "[TDN] mtx-timeout(3000ms) abandon-teardown%c", 10);
+			fflush(stderr);
+			return;
+		}
 		// 引擎拆除即在飞链终结——信号量表清空防陈旧锁死。
 		fprintf(stderr, "[TDN] stage=1 sem-reset\n"); fflush(stderr);
 		BootstrapInspireSemResetAll();
@@ -3551,10 +3567,19 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		}
 		gSandboxWaitAbort = true;
 		// 派单工作线程排空：AllotPD 在飞期间释放引擎会让工作线程
-		// 悬空解引用引擎派生视图（FATAL 实证）。有界等待 busy 落零。
-		for (int W = 0; W < 400 && gSandboxAllotBusy.load(); W++) Sleep(5);
+		// 悬空解引用引擎派生视图（FATAL 实证）。有界等待 busy 落零；
+		// 仍不落零时**不释放**（宁可泄漏也不制造 use-after-free）。
+		for (int W = 0; W < 600 && gSandboxAllotBusy.load(); W++) Sleep(5);
 		if (gSandboxAllotBusy.load()) {
-			fprintf(stderr, "[TDN] allot-busy-timeout\n"); fflush(stderr);
+			fprintf(stderr, "[TDN] allot-busy-timeout -> leak engine (no free)%c", 10);
+			fflush(stderr);
+			gSandboxStepEngine = nullptr;
+			gSandboxStepACM = nullptr;
+			gSandboxStepEngineOwned = false;
+			gSandboxStepCount = 0;
+			gSandboxStepFinished = false;
+			gSandboxStepIdle = 0;
+			return;
 		}
 		Element* Eng = gSandboxStepEngine;
 		Element* Acm = gSandboxStepACM;
