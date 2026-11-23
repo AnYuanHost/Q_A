@@ -1302,6 +1302,7 @@ async function selectSolution(li, si) {
   // 底部浮动参数表：默认收起，展开小按钮控制（.pi 同样按需补读）
   const f = $('#sol-pi-float');
   const piSrc = await solSourceOf(g, '.pi');
+  if (!SOL.current || SOL.current.stem !== g.stem) return;   // 期间切走则不落笔
   if (piSrc != null) {
     f.hidden = false;
     SOL.curPi = { file: g.pi.file, rows: parsePiRows(piSrc) };
