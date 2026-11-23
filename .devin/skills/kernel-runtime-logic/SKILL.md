@@ -3244,3 +3244,36 @@ python -X utf8 tools/sandbox_exchange.py seq --name ParadigmSyllogismCaseView --
 
 **判据**：修好后同一条深链在 step5 就长出 6 个节点、`vars` 到 25，之后逐段
 推进；修复前 step 1..10 全是 `[1]:pending`。
+
+## 期八十四：`inspire.start` 的两条硬约束（重臂会拆链 / 拆解必须是有界等待）2026-11-23
+
+`inspire.start` 是 **teardown + 再部署**，不是"确保就绪"。因此：
+
+### 一、任何后台预热都不许随便调它
+
+实测日志里 `[IST] step-engine bound` 出现 **133 次**：前端"沙盒预热"每 10s
+探活一次，只要上次失败就重试，而每次成功/失败都会 teardown → 用户刚投递
+的链被反复清空。症状是"投递成功但链不动 / 投递直接失败"，从日志上看不出
+"是谁在重臂"。
+
+约束（写进插件实现）：
+1. 按 **daemon pid** 跟踪预热状态（换代才需要重新预热）；
+2. 失败**退避 60s**，不要按探活周期重试；
+3. **用户一旦操作过**（taskPost / step / 手动 inspireStart / loadTask），
+   本 daemon 生命周期内后台不再重臂（`markUserEngaged`）。
+
+### 二、拆解路径必须处处有界
+
+`TeardownSandboxStepEngine` 原来用无界 `lock_guard(gSandboxStepMtx)`：
+只要有一个 step 调用卡在持锁状态，`inspire.start` 就永远等不到锁 →
+前端 90s 超时 → 引擎为空 → 之后 `[STPF] exit crumb=3(step-init) allot=0(idle)`，
+post/step 全部失败。
+
+改为：
+- 抢锁 3s（60×50ms）超时就**放弃本次清理**并打 `[TDN] mtx-timeout(3000ms)
+  abandon-teardown`（引擎泄漏一次，但调试链可用）；
+- 派单线程仍 `allotBusy` 时不释放引擎，打
+  `[TDN] allot-busy-timeout -> leak engine (no free)`
+  —— 宁可泄漏，也不制造 use-after-free。
+
+**验证**：连续两次 `inspire.start` 都必须 `code=1`（修复前第二次 90s 超时）。
