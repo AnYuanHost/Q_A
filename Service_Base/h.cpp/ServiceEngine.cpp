@@ -1,6 +1,7 @@
 ﻿#include"Service.h"
 #include <set>
 #include <map>
+#include <atomic>
 #include <algorithm>
 #include <fstream>
 
@@ -7194,9 +7195,114 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 
 
 
+	// 停顿归因指纹：一次 step 超过阈值时打印"卡在哪个相位、卡在哪个节点、
+	// 这个节点是宿主原生算子还是脚本占位"。
+	// 判读口径：native=1 且 crumb 在 wait/拿锁相位 → 系统层；native=0（MI 不在
+	// SvcPMapTable）→ 脚本层（占位未被替换，或 .lan 签名/参数不匹配）。
+	static void SvcStallFingerprint(unsigned long long Ms, Element* EngP)
+	{
+		unsigned int Inf = 0, Live = 0, A = UINT_MAX, MIsz = 0;
+		char MI[64] = { 0 };
+		bool Native = false;
+		if (EngP != nullptr) {
+			try { Inf = QuestionFlowExecInFlight(*EngP); } catch (...) {}
+			try { Live = SandboxBusinessLive(*EngP) ? 1 : 0; } catch (...) {}
+			try {
+				extern unsigned int PDZDiagLastAllotNode();
+				A = PDZDiagLastAllotNode();
+			}
+			catch (...) { A = UINT_MAX; }
+			if (A != UINT_MAX) {
+				try {
+					using namespace KRSPollingDrivenZero_Struct;
+					Element& QFM = GetEleOrder(*EngP, KRSPDZ_QuestionMap);
+					Element Pair, Node, AU;
+					NewOrderedPairFunction(EmptyElement, Pair);
+					NewUIntElementFunction(EmptyElement, AU);
+					GetUIntElement(AU) = A;
+					GetEleOrder(Pair, 0) |= AU;
+					GetEleOrder(Pair, 1) |= QFM;
+					try { ReadQuestionFlowMapFunction(Pair, Node); }
+					catch (...) { ZeroElementFunction(EmptyElement, Node); }
+					Element& M = GetEleOrder(Node,
+						QuestionNode_Struct::MapInformation);
+					MIsz = M.Size;
+					if (M.KeySpace != nullptr && M.Size > 0) {
+						unsigned int N = M.Size < 63 ? M.Size : 63;
+						for (unsigned int I = 0; I < N; I++) {
+							char C = M.KeySpace[I];
+							MI[I] = (C >= 32 && C < 127) ? C : '.';
+						}
+						MI[N] = 0;
+					}
+					ZeroElementFunction(EmptyElement, Node);
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+					ReleaseElementFunction(EmptyElement, Pair);
+					ReleaseElementFunction(EmptyElement, AU);
+				}
+				catch (...) {}
+			}
+		}
+		if (MI[0] != 0) {
+			unsigned int CN = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
+			for (unsigned int I = 0; I < CN; I++) {
+				if (SvcPMapTable[I].Name != nullptr &&
+					strcmp(SvcPMapTable[I].Name, MI) == 0) { Native = true; break; }
+			}
+		}
+		fprintf(stderr,
+			"[STALL] ms=%llu crumb=%lu(%s) allot=%lu(%s) node=%u mi=%s misz=%u"
+			" native=%d inflight=%u live=%u%c",
+			Ms, gSvcPumpCrumb, SvcPumpCrumbText(),
+			gSvcAllotCrumb, SvcAllotCrumbText(), A, MI, MIsz,
+			Native ? 1 : 0, Inf, Live, 10);
+		fflush(stderr);
+	}
+
+	// 步进看门狗：硬阻塞时函数不返回，泵内探针也到不了（实测卡在
+	// SandboxPhaseSafe 的某个相位里）。起一个只看计时的线程，到点就抓指纹，
+	// 这样"卡住"也能归因：crumb/allot-crumb 指出相位，native 指出是宿主
+	// 算子还是脚本占位。
+	static std::atomic<int> gStepInflight{ 0 };
+	static std::atomic<int> gStepStallLogged{ 0 };
+	static volatile unsigned long long gStepStartMs = 0;
+	static volatile LONG gStepWatchdogStarted = 0;
+
+	static DWORD WINAPI SvcStepWatchdogProc(LPVOID)
+	{
+		for (;;) {
+			Sleep(2000);
+			if (gStepInflight.load() == 0) continue;
+			if (gStepStartMs == 0) continue;
+			unsigned long long El = GetTickCount64() - gStepStartMs;
+			if (El < 20000ull) continue;
+			if (gStepStallLogged.exchange(1) != 0) continue;
+			// 先打**无锁**指纹：泵卡住时通常正持 QFM 锁，带锁的详细探针会
+			// 跟着一起阻塞（实测一条都打不出来）。这里只读 volatile 全局。
+			fprintf(stderr, "[STALL-RAW] ms=%llu crumb=%lu(%s) allot=%lu(%s)%c",
+				El, gSvcPumpCrumb, SvcPumpCrumbText(),
+				gSvcAllotCrumb, SvcAllotCrumbText(), 10);
+			fflush(stderr);
+			__try { SvcStallFingerprint(El, gSandboxStepEngine); }
+			__except (EXCEPTION_EXECUTE_HANDLER) {}
+		}
+		return 0;
+	}
+
+	static void SvcStepWatchdogEnsure()
+	{
+		if (InterlockedCompareExchange(&gStepWatchdogStarted, 1, 0) != 0) return;
+		HANDLE H = CreateThread(nullptr, 0, SvcStepWatchdogProc, nullptr, 0, nullptr);
+		if (H != nullptr) CloseHandle(H);
+	}
+
 	bool ServiceSandboxStepFunction(Element& Domain, Element& Range)
 	{
 		struct StepCrumbDump {
+			unsigned long long T0;
+			Element* EngP;
+			StepCrumbDump() : T0(GetTickCount64()), EngP(nullptr) {}
 			~StepCrumbDump() {
 				if (gSvcPumpCrumb != 35) {
 					fprintf(stderr, "[STPF] exit crumb=%lu(%s) allot=%lu(%s)",
@@ -7204,8 +7310,17 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						gSvcAllotCrumb, SvcAllotCrumbText());
 					fputc(10, stderr); fflush(stderr);
 				}
+				unsigned long long Ms = GetTickCount64() - T0;
+				if (Ms >= 15000ull) SvcStallFingerprint(Ms, EngP);
 			}
 		} StepCrumbGuard;
+		SvcStepWatchdogEnsure();
+		gStepStallLogged.store(0);
+		gStepStartMs = GetTickCount64();
+		gStepInflight.store(1);
+		struct StepInflightGuard {
+			~StepInflightGuard() { gStepInflight.store(0); gStepStartMs = 0; }
+		} StepInflightGuardObj;
 
 		// 泵线程入口：QFM 半程持锁孤儿会让本函数在下方相位内永久阻塞。
 		gSvcPumpCrumb = 1;
@@ -7220,6 +7335,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			return true;
 		}
 		Element& Eng = *gSandboxStepEngine;
+		StepCrumbGuard.EngP = &Eng;
 		auto GuardEnd = [&Eng]() -> bool {
 			using namespace KRSPollingDrivenZero_Struct;
 			try {
@@ -7294,6 +7410,9 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				} PumpTLSGuard;
 				unsigned long long Baseline = PDZAllotSeq;
 				unsigned int Rearms = 0;
+				// 硬阻塞时函数不会返回，析构里的指纹永远打不出来——在泵循环
+				// 内部按时间兜一次，保证"卡住"也有可判读的证据。
+				bool StallLogged = false;
 				for (unsigned int R = 0; R < 512; R++) {
 					gSvcPumpCrumb = 5;
 					if (R == 0) {
@@ -7307,6 +7426,13 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					}
 					if (R == 0 && SvcDiagOn()) SandboxFinChkLog(Eng, Domain, gSandboxStepCount);
 					gSvcPumpCrumb = 63;
+					if (!StallLogged) {
+						unsigned long long El = GetTickCount64() - StepCrumbGuard.T0;
+						if (El >= 15000ull) {
+							StallLogged = true;
+							SvcStallFingerprint(El, &Eng);
+						}
+					}
 					gSvcPumpCrumb = 11;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Eng);
 					gSvcPumpCrumb = 12;

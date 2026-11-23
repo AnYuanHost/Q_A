@@ -101,12 +101,21 @@ def main():
         base = ow.get('baseName') or ''
         # owners 的 baseId 就是库 entry（baseName 是目录/中文名，不一定等于
         # kbase.list 里的 name，别拿它反查）
-        entry = ow.get('baseId') or id_by_name.get(norm(base))
+        # baseId 可能是 slug（"calc-krs"），必须落成数字 entry，否则
+        # ws.sol.archive 的 ISID 扩尾被跳过 → archive_unreachable（实测
+        # [ISE] gate ... entry=0）。数字优先，其次按 baseName/dirRel 反查。
+        raw = ow.get('baseId')
+        entry = raw if isinstance(raw, int) else None
+        if entry is None:
+            try:
+                entry = int(str(raw))
+            except (TypeError, ValueError):
+                entry = id_by_name.get(norm(base)) or id_by_name.get(norm(ow.get('dirRel')))
         si = ow.get('si') or 0
         if not entry:
             skip.append((st, 'no-lib'))
             continue
-        ctx = ctx_by_id.get(entry)
+        ctx = ctx_by_id.get(entry) or ctx_by_id.get(int(entry)) if entry else None
         # DictObjSI = OffU + 0x8100 → 掩掉低 16 位即段基址（0x8100 不进位到高位）
         off = (si & 0xFFFF0000) if si else 0
         prm = {'lan': SRC + '\\' + st + '.lan', 'pi': SRC + '\\' + st + '.pi',

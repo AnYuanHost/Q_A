@@ -8478,6 +8478,22 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 	// 泵尾扫描：一次遍历判定所有在册链是否已全部落定，落定即 Release。
 	// 终态口径：Zero(0)/Processed(1)/Success(6)，或节点已被移除（读不到）。
+	// 原生算子判定（链尾释放用）：KRS_Solution 下**没有**同名 .lan 的是宿主
+	// 原生算子；有的就是方案占位（占位不会进终态，判定里要忽略）。
+	static bool BsSemIsNativeOp(const std::string& Name)
+	{
+		static std::map<std::string, int> Cache;
+		auto It = Cache.find(Name);
+		if (It != Cache.end()) return It->second != 0;
+		std::string P = std::string("..") + "\..\KRS\Data\KRS_Solution\\"
+			+ Name + ".lan";
+		FILE* F = nullptr;
+		bool IsSol = (fopen_s(&F, P.c_str(), "rb") == 0 && F != nullptr);
+		if (F != nullptr) fclose(F);
+		Cache[Name] = IsSol ? 0 : 1;
+		return !IsSol;
+	}
+
 	__declspec(noinline) static void BsSemSweepCore(Element& Engine)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
@@ -8524,9 +8540,31 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					}
 					catch (...) { St = 0xFFFF; }
 					ZeroElementFunction(EmptyElement, Node);
+					// 占位节点（MI 不是宿主原生算子）永远停在 Untractable/Pending，
+					// 不会进入终态；把它算进"未完成"会让该键的信号量永不释放，
+					// 同键后续构建被 `bk-skip busy` 挡住 —— 表现就是"链走到某个
+					// 占位就不动了"（实测 CaseView→Query 之后 Run 再也建不起来）。
+					{
+						Element& MI3 = GetEleOrder(Node,
+							QuestionNode_Struct::MapInformation);
+						if (MI3.KeySpace != nullptr && MI3.Size > 0) {
+							std::string Mn(MI3.KeySpace, MI3.Size);
+							while (!Mn.empty() && Mn.back() == 0) Mn.pop_back();
+							if (Mn == "BootstrapSemRelease" || Mn.empty()) continue;
+							if (!BsSemIsNativeOp(Mn)) continue;   // 占位：不计入
+						}
+					}
+					// 终态：Zero/Processed/Success。
+					// 惰性态（Untractable/TraUntractable）：本链里"上游没产出、
+					// 永远轮不到执行"的下游节点就是这种状态——把它算成"未完成"
+					// 会让该键永不释放（实测 CaseView 键一直被 acquire，后续
+					// 投递全被 `bk-skip busy` 挡掉，链看起来“走到某处就不动了”）。
+					// 只有活跃态（Tractable/Pending/Wait）才算"还在飞"。
 					if (St == QuestionNode_StateCode::QN_Zero ||
 						St == QuestionNode_StateCode::QN_Processed ||
-						St == QuestionNode_StateCode::QN_Success) continue;
+						St == QuestionNode_StateCode::QN_Success ||
+						St == QuestionNode_StateCode::QN_Untractable ||
+						St == QuestionNode_StateCode::QN_TraUntractable) continue;
 					AllDone = false;
 					break;
 				}
