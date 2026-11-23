@@ -416,3 +416,6 @@ KRS/*/[0-9]*.txt
 # 临时调试截图（仓库根，验证用，不入库）
 /shot*.png
 /edge_zoom.png
+
+# 运行时：交换目录归属公告（daemon 启动时写）
+KRS/Service_Exchange/owner.txt
