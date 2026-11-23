@@ -8987,15 +8987,24 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		// 正常路径末尾会 `GetEleOrder(Range,1) &= U` 覆盖成 UInt，只有这条
 		// 提前返回（未 inspire.start 就 register）漏了。
 		if (gDbgRoutesEl == nullptr) {
-			SetSandboxCode(Range, 0);
-			{
-				Element ZU;
-				NewUIntElementFunction(EmptyElement, ZU);
-				GetUIntElement(ZU) = 0;
-				GetEleOrder(Range, 1) &= ZU;
-				ReleaseElementFunction(EmptyElement, ZU);
-			}
-			return true;
+			// 自愈：inspire.start 与 register 之间 daemon 换代（崩溃重启）会把
+			// 全局路由表清掉，旧行为直接回 code=0，界面看到"注册成功但链不动"。
+			// 这里就地重建一张空表并继续登记——表只是键→SLM 的容器，
+			// 启发循环的 DbgLoop 项缺失由后续 inspire.start/懒挂接补齐。
+			Element Routes, U2;
+			NewUIntElementFunction(EmptyElement, U2);
+			GetUIntElement(U2) = 64 * sizeof(Element);
+			UIntNewElementOrderFunction(U2, Routes);
+			ReleaseElementFunction(EmptyElement, U2);
+			ZeroElementFunction(EmptyElement, Routes);
+			gDbgRoutesEl = new Element();
+			*gDbgRoutesEl &= Routes;
+			gDbgRoutesCount = 0;
+			try { DbgCtxPutItem(GetEleOrder(Domain, 0), "DbgRoutes", *gDbgRoutesEl); }
+			catch (...) {}
+			ReleaseElementFunction(EmptyElement, Routes);
+			fprintf(stderr, "[REG] self-heal routes table (was null)%c", 10);
+			fflush(stderr);
 		}
 		unsigned int ArchU = GetEleOrderSize(Domain) > 2 &&
 			GetEleOrder(Domain, 2).Size == sizeof(unsigned int)

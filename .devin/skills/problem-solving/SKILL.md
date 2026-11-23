@@ -3699,3 +3699,28 @@ pid 活但异地     → exchange hijacked by foreign kernel pid=7560: <pkg>d\Re
 - 这类问题的现场特征是"日志停在某条 op 之后、窗口还开着"——先把
   `Service_Exchange/owner.txt` 的 pid/exe 与本树 exe 路径对一遍，再谈内核逻辑。
 
+
+## 案例 027（期八十四 / 2026-11-23）：`register` 返回 0 的自愈——表丢了就重建，但"建表"不等于"能跑"
+
+**症状**：`inspire.start` 回 `code=1`，紧接着 `task.register` 回 `code=0`（= `gDbgRoutesEl==nullptr`）。
+两者之间 daemon 换代（崩溃/重启）会把进程级全局路由表清空。
+
+**自愈改法**（`ServiceSandboxTaskRegisterFunction` 开头）：检测到 `gDbgRoutesEl==nullptr`
+不再回 0，而是就地重建 64 槽空表、写回语境项 `DbgRoutes`、`gDbgRoutesCount=0`，
+打印 `[REG] self-heal routes table (was null)`，然后**继续登记**。
+
+**实测**：改前 `register → {code:0}`；改后 `register → {code:1, value:15}`，`post → code:1`。
+
+**但仍有下一层**：投递出的链依旧是 `pending`、`vars` 为空——说明"表在、键在，
+**启发循环没在泵**"（`inspect.engine=false`）。所以判据必须分层：
+
+```
+register code=1        ← 表/键就绪（本轮已达成）
+task.list si/dict≠0    ← 字典侧（BSDM）就绪（未达成）
+qflow 迁 tractable     ← 循环在泵（未达成）
+vars 出现业务槽         ← 构建+执行完成（未达成）
+```
+
+**教训**：自愈只能修"状态丢失"，修不了"循环没起"。报告进度时必须说清
+到哪一层，不要把 `register code=1` 说成"能用了"。
+
