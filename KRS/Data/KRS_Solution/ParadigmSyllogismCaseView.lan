@@ -8,22 +8,27 @@
 	ParadigmSyllogismCaseQuery
 	( Index )
 	FigureCode
-	Pending
+	Untractable
 
 	ParadigmSyllogismCaseRun
 	( Index ExpectedValid )
 	Match
-	TraUntractable
+	Untractable
 
 	ParadigmSyllogismCaseForm
-	( Verdict ExpectedValid One )
+	( Verdict ExpectedValid IndexPresent )
 	FormFields
-	TraUntractable
+	Untractable
+
+	CopyElement
+	( FormFields )
+	FieldMask
+	Untractable
 
 	ParadigmSyllogismCaseReport
-	( FormFields ExpectedValid Verdict )
+	( FieldMask ExpectedValid Verdict )
 	Report
-	TraUntractable
+	Untractable
 
 	BootstrapSemRelease
 	( Engine SemKParadigmSyllogismCaseView )

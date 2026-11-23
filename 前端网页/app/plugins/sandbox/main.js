@@ -62,6 +62,9 @@ function repoRoot(appDir) {
 /** 需复制的最小布局：daemon exe + 插件 dll + KRS 运行必需目录。
  *  排除 Obsidian（文档图谱）、Adam/Eve（测试数据）、Test_KRS——
  *  沙盒 daemon 不消费，全量约省 240M → ~55M。 */
+/* 已排队的"被引用方案"登记（模块级去重，避免每次投递重复物化 SLM） */
+const refsDone = new Set();
+
 const KRS_EXCLUDE = new Set(['Obsidian', 'KRS_Base_Adam', 'KRS_Base_Eve', 'Test_KRS']);
 const COPY_ITEMS = [
   { src: ['x64', 'Release', 'Service_Base.exe'], dst: ['x64', 'Release', 'Service_Base.exe'] },
@@ -210,6 +213,69 @@ module.exports = {
       const client = mkClient(sandDir(appDir, String(id)));
       adapter.registerSandboxClient(String(id), client);
       return client;
+    }
+
+    /** 方案源码图2 里被引用的方案名（只保留 KRS_Solution 里真有同名 .lan 的）。
+     *  节点形态：缩进的 OpName 行，下一行 "( … )"：据此把节点名与参数/状态行分开。 */
+    function referencedSolutions(solDir, stem) {
+      let txt;
+      try { txt = fs.readFileSync(path.join(solDir, stem + '.lan'), 'utf8'); }
+      catch { return []; }
+      const blocks = [];
+      let depth = 0, cur = '';
+      for (const ch of txt) {
+        if (ch === '{') { depth++; if (depth === 1) { cur = ''; continue; } }
+        else if (ch === '}') { depth--; if (depth === 0) { blocks.push(cur); continue; } }
+        if (depth > 0) cur += ch;
+      }
+      const lines = String(blocks[1] || '')
+        .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const out = [];
+      for (let i = 0; i < lines.length - 1; i++) {
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(lines[i])) continue;
+        if (!lines[i + 1].startsWith('(')) continue;
+        if (lines[i] !== stem) out.push(lines[i]);
+      }
+      return out;
+    }
+
+    /** 收集"图2 里被引用、且磁盘上确有其 .lan"的方案名（含子方案自身的引用，
+     *  最多两层）。这是一次纯文件读取，**不**逐条走 sandbox.task.register：
+     *  每条 register 都是一次交换（~1.5s），一级链就会拖到二十秒并触发 504。
+     *  refs 随 register 一起交给内核，由它在进程内批量补登记路由。 */
+    function collectRefs(solDir, stem, depth, acc) {
+      const out = acc || [];
+      if (depth > 2) return out;
+      for (const nm of referencedSolutions(solDir, stem)) {
+        if (out.includes(nm)) continue;
+        if (!fs.existsSync(path.join(solDir, nm + '.lan'))) continue;
+        out.push(nm);
+        collectRefs(solDir, nm, depth + 1, out);
+      }
+      return out;
+    }
+
+    /* 待登记的被引用方案队列（按沙盒 id 分组）。不要一次性排空：daemon 的 op
+     * 是串行的，20 条 register × 0.2~1.5s 会把队列堵满，后续 post/step 直接超时。
+     * 这里每次 step 顺带登记一条，成本摊到用户的步进操作里。 */
+    const refQueue = new Map();
+    async function drainOneRef(id) {
+      const q = refQueue.get(String(id));
+      if (!q || !q.length) return;
+      const nm = q.shift();
+      try {
+        await svcFor(id).call('sandbox.task.register',
+          { name: nm, stem: nm }, { timeoutMs: 20000 });
+      } catch { /* 单条失败不影响后续 */ }
+    }
+    function enqueueRefs(id, names) {
+      const k = String(id);
+      const q = refQueue.get(k) || [];
+      for (const nm of names || []) {
+        if (!refsDone.has(nm)) { refsDone.add(nm); q.push(nm); }
+      }
+      refQueue.set(k, q);
+      return q.length;
     }
 
     async function stopSandbox(id) {
@@ -433,6 +499,9 @@ module.exports = {
         /** 步进：sandbox.step → 驻留引擎泵一轮四相位 + 变量活值转储 */
         async step({ id } = {}) {
           const client = svcFor(id);
+          // 顺带登记一条"被引用方案"（见 refQueue）：放在 step 前，链上占位
+          // 在下一轮就能被捕获；成本被摊薄到每次步进，不会堵满串行 op 队列。
+          await drainOneRef(id);
           // 表单回执等待是泵内长轮询（引擎常量 164195 = 60s）：
           // step 超时必须大于该等待，否则等待表单时会被误报为超时失败。
           const r = await client.call('sandbox.step', {}, { timeoutMs: 75000 });
@@ -455,6 +524,13 @@ module.exports = {
           if (archive != null && archive !== '') params.archive = Number(archive);
           if (stem != null && stem !== '') params.stem = String(stem);
           const r = await client.call('sandbox.task.register', params, { timeoutMs: 30000 });
+          // 被引用方案的路由登记**不阻塞**本次调用：每条 register 都要物化一次
+          // SLM（0.2~1.5s），放在同一次 HTTP 里必超时（实测 36s → 504）。
+          // 后台补齐即可——链上的占位在补到之前停在 pending，补齐后自动被捕获。
+          if (r && r.ok && Number((r.payload || {}).code) === 1) {
+            const solDir = path.join(sandDir(appDir, String(id)), 'KRS', 'Data', 'KRS_Solution');
+            enqueueRefs(id, collectRefs(solDir, params.stem || params.name, 0, []));
+          }
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
@@ -479,16 +555,19 @@ module.exports = {
         async taskPost({ id, name, count, dup, stem } = {}) {
           const client = svcFor(id);
           const key = String(name || '');
-          // stem：用哪个方案当"投递模板"（缺省=与任务键同名）。
-          // 生产-消费口径下，源头方案（图1 空、图2 单节点）就是"抛出最开始
-          // 那个启发性问题"的模板：register {name:父问题键, stem:<Stem>Source}
-          // 之后内核深拷贝该方案、把后图唯一节点 MI 改成任务键并置
-          // Pending|Inspire，再 Replace 拼入图（[MAT]…[PQ] built=1 指纹）。
+          // stem：用哪个方案物化进 DbgRoutes（= 谁回答这个问题）。
+          // 注意不能用 `<key>Source` 当默认值：源头方案（图1 空、图2 单
+          // Pending 节点）只**声明问题**，它把问题键注册成自己的 SLM 后，
+          // 路由驱动捕获会把这条源码方案当成答案反复构建同一条单节点链
+          // （实测链停在 2 节点、vars 只有 4 项）。正确答案是**签名相同的
+          // 那条真方案**，所以默认用同名方案；需要显式改模板时再传 stem。
           const template = String(stem || key);
           if (key) {
+            const solDir = path.join(sandDir(appDir, String(id)), 'KRS', 'Data', 'KRS_Solution');
             try {
               await client.call('sandbox.task.register',
                 { name: key, stem: template }, { timeoutMs: 30000 });
+              enqueueRefs(id, collectRefs(solDir, template, 0, []));
             } catch { /* 注册失败交给 post 的既有错误路径 */ }
           }
           const params = { name: key };

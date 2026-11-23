@@ -3,6 +3,7 @@ Engine SuperIndex 2 Unlimited Common
 Index UInt 0 Unlimited Common
 ExpectedValid UInt 1 Unlimited Common
 One UInt 1 Unlimited Common
+IndexPresent UInt 1 Unlimited Common
 Code4 UInt 4 Unlimited Common
 Code8 UInt 8 Unlimited Common
 Code64 UInt 64 Unlimited Common
