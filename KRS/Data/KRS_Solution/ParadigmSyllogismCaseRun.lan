@@ -8,15 +8,15 @@
 	ParadigmSyllogismCaseGenerate
 	( Index )
 	FigureCode
-	TraUntractable
+	Untractable
 
 	ParadigmSyllogismRun
 	( MoodCode FigureCode )
 	Verdict
-	TraUntractable
+	Untractable
 
 	ParadigmSyllogismCaseCheck
 	( ExpectedValid Verdict )
 	Match
-	TraUntractable
+	Untractable
 }

@@ -9092,57 +9092,10 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	bool ServiceSandboxTaskRegisterFunction(Element& Domain, Element& Range)
 	{
 		InitSandboxStepRange(Range);
-		// 系统调试投递门：只接受工作坊知识库里登记过的顶层启发任务入口。
-		{
-			std::string Nm0;
-			if (GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr &&
-				GetEleOrder(Domain, 1).Size > 0) {
-				unsigned int N0 = GetEleOrder(Domain, 1).Size;
-				while (N0 > 0 && GetEleOrder(Domain, 1).KeySpace[N0 - 1] == 0) N0--;
-				Nm0.assign(GetEleOrder(Domain, 1).KeySpace, N0);
-			}
-			if (!SvcInspireEntryAllowed(Nm0)) {
-				fprintf(stderr, "[ENTRY] register rejected key=%s%c", Nm0.c_str(), 10);
-				fflush(stderr);
-				SetSandboxCode(Range, 6);
-				// Range[1] 必须落成 UInt：InitSandboxStepRange 只给它建了空序，
-				// 宿主无条件 GetUIntElement(Range[1]) 打包回参 → 空指针 AV。
-				{
-					Element ZU;
-					NewUIntElementFunction(EmptyElement, ZU);
-					GetEleOrder(Range, 1) &= ZU;
-					ReleaseElementFunction(EmptyElement, ZU);
-				}
-				return true;
-			}
-		}
-		SvcDiagF("[REG] s1\n");
-		// Range[1] 必须落成 UInt：InitSandboxStepRange 只给 [1] 建了
-		// **空序**（Size=0，KeySpace=nullptr），而宿主侧 ServiceDaemon 无条件
-		// GetUIntElement(GetEleOrder(ROut,1)) 打包回参 → 空指针解引用，
-		// AV 落在 ServiceDaemonMain 内联段（0x605AE 实证）。
-		// 正常路径末尾会 `GetEleOrder(Range,1) &= U` 覆盖成 UInt，只有这条
-		// 提前返回（未 inspire.start 就 register）漏了。
-		if (gDbgRoutesEl == nullptr) {
-			// 自愈：inspire.start 与 register 之间 daemon 换代（崩溃重启）会把
-			// 全局路由表清掉，旧行为直接回 code=0，界面看到"注册成功但链不动"。
-			// 这里就地重建一张空表并继续登记——表只是键→SLM 的容器，
-			// 启发循环的 DbgLoop 项缺失由后续 inspire.start/懒挂接补齐。
-			Element Routes, U2;
-			NewUIntElementFunction(EmptyElement, U2);
-			GetUIntElement(U2) = 64 * sizeof(Element);
-			UIntNewElementOrderFunction(U2, Routes);
-			ReleaseElementFunction(EmptyElement, U2);
-			ZeroElementFunction(EmptyElement, Routes);
-			gDbgRoutesEl = new Element();
-			*gDbgRoutesEl &= Routes;
-			gDbgRoutesCount = 0;
-			try { DbgCtxPutItem(GetEleOrder(Domain, 0), "DbgRoutes", *gDbgRoutesEl); }
-			catch (...) {}
-			ReleaseElementFunction(EmptyElement, Routes);
-			fprintf(stderr, "[REG] self-heal routes table (was null)%c", 10);
-			fflush(stderr);
-		}
+		// 注意：register 不做入口门控。它登记的是"某键的 SLM"（构建子链要用），
+		// 属于内部机制；入口限制只作用在投递（sandbox.task.post）上。
+		// 曾经在这里也加门控，结果子方案（CaseQuery/CaseRun/…）注册被拒，
+		// 占位没有路由可解析 → 子链永远不构建（实测链停在 Query:pending）。
 		unsigned int ArchU = GetEleOrderSize(Domain) > 2 &&
 			GetEleOrder(Domain, 2).Size == sizeof(unsigned int)
 			? GetUIntElement(GetEleOrder(Domain, 2)) : 0;
