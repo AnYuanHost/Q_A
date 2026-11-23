@@ -1,0 +1,42 @@
+{
+	ParadigmSyllogismRun
+	( MoodCode FigureCode )
+	Verdict
+	Pending
+}
+{
+	SyllogismDecode
+	( MoodCode FigureCode )
+	DecC1
+	Pending
+
+	SyllogismStage1
+	( MoodCode FigureCode )
+	C1
+	TraUntractable
+
+	SyllogismStage2
+	( DistMSum Mid1Pos Mid2Pos Q1 Q2 Q3 CoNeg1 CoNeg2 CoNeg3 )
+	RuleValid
+	TraUntractable
+
+	ParadigmStep
+	( One Five )
+	Next
+	TraUntractable
+
+	ParadigmTrace
+	( Zero )
+	TraceCount
+	TraUntractable
+
+	CopyElement
+	( RuleValid )
+	Verdict
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmSyllogismRun )
+	SemRelParadigmSyllogismRun
+	TraUntractable
+}

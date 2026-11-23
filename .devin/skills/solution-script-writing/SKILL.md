@@ -2587,3 +2587,32 @@ KRS/Data/KRS_Solution/*.lan            163 个（另有 cases/ 4 个 = 源文件
 **边界**：占位状态词仍按 §1 的硬性规则——无前置的占位/模板节点写 `Pending`；
 有前置的写 `Untractable`/`TraUntractable`。空方案图1 头节点属于"占位/模板"，写 `Pending`。
 
+
+## 期七十九：把已有方案编排成「范式」——五步链的写法（2026-11-23）
+
+**场景**：某个知识已经有成熟方案（例：三段论库的 `SyllogismDecode/Stage1/Stage2`），
+现在要把它作为一个**范式**接进范式管理生态，让它以问题身份被执行，而不是"另写一份算法"。
+
+**写法（已验证编译/归档/登记）**：
+
+1. 图1 = 范式问题签名（`ParadigmSyllogismRun ( MoodCode FigureCode ) Verdict`）。
+2. 图2 = **同签名占位链**，逐个接住已有方案：
+   ```
+   SyllogismDecode ( MoodCode FigureCode ) DecC1     Pending        ← 占位首节点写 Pending
+   SyllogismStage1 ( MoodCode FigureCode ) C1        TraUntractable
+   SyllogismStage2 ( DistMSum Mid1Pos … )  RuleValid TraUntractable
+   ParadigmStep    ( One Five )            Next      TraUntractable ← 走范式机制
+   ParadigmTrace   ( Zero )                TraceCount TraUntractable
+   CopyElement     ( RuleValid )           Verdict   TraUntractable
+   BootstrapSemRelease ( Engine SemK… )    SemRel…   TraUntractable
+   ```
+3. `.pi` 关键：**被调用方案写入的中间槽，本方案要用同样槽名以 `Login` 声明**
+   （`DistMSum/Mid1Pos/Q1..Q3/CoNeg1..3` 等），否则 SubEES miss；常量输入用 `Common`；
+   每个 Login 槽给**互不相同的初值**（同值会共享存储）。
+
+**踩过的坑**：`ws.sol.archive` 一定要带 `entry`（否则 `archive_unreachable`）；
+首次归档若失败留下半个组，`ws.sol.list` 会出现同名两条 —— 清归档区后重归档一次、
+**重启内核**再验（源名索引是启动时预热的）。
+
+**边界**：范式链只做编排与追踪，**不复制算法**；算法实现永远留在原库（跨库 xref 引用）。
+
