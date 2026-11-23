@@ -1257,8 +1257,29 @@ function parsePiRows(src) {
     .map((l) => l.split(/\s+/));
 }
 
-/** 选中方案：右侧显示 .lan 源码（引擎高亮），.pi 收进底部浮动参数表 */
-function selectSolution(li, si) {
+/** 选中方案：右侧显示 .lan 源码（引擎高亮），.pi 收进底部浮动参数表。
+ *
+ *  源码按需拉取：`/solutions` 里的 `source` 只来自后端后台预热的缓存，
+ *  冷启动首次一定为 null（后端刻意不在清单里现场读盘，避免 300 份 open 的
+ *  IO 洪水）。以前这里直接判 `source != null`，于是首屏点任何条目都显示
+ *  "该方案无 .lan 脚本源码" —— 看起来像点不开，其实是缓存还没热。
+ *  现在缺失时用 `/files/read?scope=krs` 单文件补读（一次一个，不构成洪水），
+ *  并把结果回填到 g.lan/g.pi，二次点击不再请求。
+ */
+async function solSourceOf(g, ext) {
+  const part = ext === '.lan' ? g && g.lan : g && g.pi;
+  if (!part) return null;
+  if (part.source != null) return part.source;
+  const dir = part.dir && part.dir !== '.' ? String(part.dir).replace(/\\/g, '/') + '/' : '';
+  const rel = 'Data/KRS_Solution/' + dir + part.file;
+  try {
+    const d = await DataSource.get('/files/read?scope=krs&path=' + encodeURIComponent(rel));
+    if (d && d.text != null) { part.source = d.text; return part.source; }
+  } catch { /* 读不到按无源码处理 */ }
+  return null;
+}
+
+async function selectSolution(li, si) {
   const lib = SOL.libs[li];
   const g = lib && lib.stems[si];
   if (!g) return;
@@ -1270,15 +1291,20 @@ function selectSolution(li, si) {
   $('#sol-title').textContent = `${g.stem} — ${tags} · ${fmtTime(g.modified)}`;
 
   const pane = $('#sol-pane');
-  pane.innerHTML = g.lan && g.lan.source != null
-    ? `<div class="sol-source hl">${LanToolkit.highlight(g.lan.source)}</div>`
+  pane.innerHTML = '<p class="flow-note" style="padding:14px">加载脚本源码…</p>';
+  const lanSrc = await solSourceOf(g, '.lan');
+  // 异步期间用户可能已经切走：只在仍是当前项时才落笔
+  if (!SOL.current || SOL.current.stem !== g.stem) return;
+  pane.innerHTML = lanSrc != null
+    ? `<div class="sol-source hl">${LanToolkit.highlight(lanSrc)}</div>`
     : '<p class="flow-note" style="padding:14px">该方案无 .lan 脚本源码。</p>';
 
-  // 底部浮动参数表：默认收起，展开小按钮控制
+  // 底部浮动参数表：默认收起，展开小按钮控制（.pi 同样按需补读）
   const f = $('#sol-pi-float');
-  if (g.pi && g.pi.source != null) {
+  const piSrc = await solSourceOf(g, '.pi');
+  if (piSrc != null) {
     f.hidden = false;
-    SOL.curPi = { file: g.pi.file, rows: parsePiRows(g.pi.source) };
+    SOL.curPi = { file: g.pi.file, rows: parsePiRows(piSrc) };
     SOL.piOpen = false;
     paintPiFloat();
     $('#sol-pi-toggle').onclick = () => { SOL.piOpen = !SOL.piOpen; paintPiFloat(); };
@@ -1290,8 +1316,8 @@ function selectSolution(li, si) {
   // 流图按钮：选中带 .lan 的方案后显示，点击展开/收起右侧流图抽屉
   const fb = $('#sol-flow-btn');
   if (fb) {
-    fb.hidden = !(g.lan && g.lan.source != null);
-    fb.onclick = () => toggleSolFlow(g.stem, g.lan && g.lan.source);
+    fb.hidden = !(g.lan && lanSrc != null);
+    fb.onclick = () => toggleSolFlow(g.stem, lanSrc);
   }
 
   const fc = $('#sol-flow-close');
@@ -1390,6 +1416,23 @@ async function toggleSolFlow(stem, lan) {
   const opening = side.hidden;
   side.hidden = !side.hidden;
   if (!opening || !lan) return;
+  await drawSolFlow(stem, lan);
+}
+
+/** 按 stem 跨库定位方案 → [li, si]；找不到返回 null。
+ *  流图节点 label 是映射名，只有等同某个方案名时才有源码可看。 */
+function findSolution(stem) {
+  const k = String(stem || '').toLowerCase();
+  if (!k) return null;
+  for (let li = 0; li < SOL.libs.length; li++) {
+    const si = SOL.libs[li].stems.findIndex((x) => String(x.stem).toLowerCase() === k);
+    if (si >= 0) return [li, si];
+  }
+  return null;
+}
+
+/** 渲染流图（可重入：点击节点跳过去后这里再画一次） */
+async function drawSolFlow(stem, lan) {
   $('#sol-flow-title').textContent = stem + ' 问答流图';
   const stat = $('#sol-flow-stat');
   stat.textContent = '解析中…';
@@ -1398,9 +1441,27 @@ async function toggleSolFlow(stem, lan) {
     const canvas = $('#sol-flow-canvas');
     const layers = g.graphs.reduce((s, x) => s + x.layers.length, 0);
     canvas.height = Math.max(300, 60 + layers * 58);
-    FlowDraw.draw(canvas, g);
+    FlowDraw.draw(canvas, g, {
+      // 点击节点 → 若该映射名就是一个方案，直接跳到它的源码（并重画它的流图）；
+      // 否则只提示"引擎映射，无对应方案源码"，不改当前选中项。
+      onNodeClick(node) { onFlowNodePick(node, stat); },
+    });
     stat.textContent = `${g.graphs.length}图·${g.nodeCount}节点·${g.edgeCount}边`;
   } catch (e) { stat.textContent = '解析失败：' + e.message; }
+}
+
+/** 流图节点点击：label 命中方案则选中并展示源码 */
+async function onFlowNodePick(node, stat) {
+  const label = node && node.label;
+  const hit = findSolution(label);
+  if (!hit) {
+    if (stat) stat.textContent = `${label}：引擎映射，无对应方案源码`;
+    return;
+  }
+  const g = SOL.libs[hit[0]].stems[hit[1]];
+  await selectSolution(hit[0], hit[1]);
+  const lan = await solSourceOf(g, '.lan');
+  if (lan != null) await drawSolFlow(g.stem, lan);
 }
 
 /** 浮动参数表：展开时渲染为参数表（名/类型/值/语境/登录态），非原始文本 */

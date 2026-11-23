@@ -82,6 +82,8 @@ node app/tools/serve-static.js 3790
 - **收尾沉淀**：任务结束后把经验写进 `D:\AGI\Q_A\AI0001\Q_A\.devin\skills\plugin-development\SKILL.md`（前端/UI/插件类问题的归属 Skill），按「症状 → 定位手法 → 根因 → 修复 → 验证」结构；同类问题更新既有条目，不要重复新增。
 - **问答流图的形状问题先查数据、再动渲染**：「全部解决方案视图」的每一种线都对应 `/api/v1/solutions/graphs` 的 `edges[].rel`（`placeholder` / `branch` / `inspire` / `self`）。出现"两根线 / 颜色不对 / 抛出无人接 / 环消失"时，先拉数据按 `from` 打印出边定位来源，**不要**先在 `solution-overview.js` 加特判；配色口径：自指恒占位蓝（不跟随 `rel`）、条件占位加「⧖」、图例只列真会渲染的类型。口径与审阅命令见 `plugin-development`「从全部解决方案视图倒推方案改进」。
 - **改完看旧包**：用户报"改了没效果"时，先比对源码与 `dist/Q_A_Service_*/web/js/*.js` 的 md5，再让人 `Ctrl+F5`——本项目曾连续两次是旧包/缓存导致的误判。
+- **清单接口里的 `source` 只是预热缓存，不能当"有没有源码"的判据**：`/solutions` 的 `source` 来自后台预热（`_srcCache`），冷启动首次必为 `null`（后端刻意不在清单里读盘，避免 300 份 open 的 IO 洪水）。点击查看源码时必须**按需补读**：`/api/v1/files/read?scope=krs&path=Data/KRS_Solution/<dir>/<file>`，结果回填到同一对象，二次点击不再请求。历史 bug：直接判 `source != null` → 首屏点任何方案都显示"该方案无 .lan 脚本源码"。
+- **画布节点要能点开对应方案**：`FlowDraw.draw(canvas, g, {onNodeClick})` 已在 `bind()` 里做命中测试（`view.pos` + `nodeSize`，屏幕坐标经 `scale/tx/ty` 反算），只在"没拖动过"的 mouseup 上触发。调用方按 `node.label` 去方案清单里找同名 stem，找不到就提示"引擎映射，无对应方案源码"，不要静默无响应。
 - **颜色不能同时承担两种语义**：知识库依赖图里库节点一律绿色系（`KB_NODE_FILL` / `KB_NODE_STROKE`），**不得**按依赖类型/判定结果/高亮改节点颜色；依赖只能由连线表达（单条件一色、多条件 `9 9` 相位互补的间隔双色）。要让"某库两类兼有"可见，用 `<title>` 文本，别动颜色。"仅登记依赖"在建边阶段就丢弃（`KB_DEP_KINDS` 白名单），前端也不得再画灰虚线。
 - **高亮只叠加视觉层，不改语义**：依赖图高亮统一由 `kbDepHighlight`（`kb-dep-view.js` 顶层纯函数）实现，禁止回到「命中线整体重染 + 非命中线统一线宽」的写法——那会改掉相互依赖的双箭头、两类条件的间隔双色、原路由与 marker。允许改的只有：未命中边的透明度/线宽降级、命中边的宽度与描边光晕、以及一条与本边几何完全一致的强调副本；`stroke`/`data-c`/`marker-*`/`d` 一律不动。回归：`node 前端网页/app/tools/tests/kb-dep-graph.test.js --live <port>`（含「单向不反向」「marker 保留」断言）。
 

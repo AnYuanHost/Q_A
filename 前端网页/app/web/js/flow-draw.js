@@ -599,20 +599,46 @@
   let activeDrag = null;
   let globalBound = false;
 
-  /** 绑定拖动 / 滚轮缩放 / 双击复位（每 canvas 一次） */
+  /** 屏幕坐标 → 命中节点（世界坐标由 view.scale/tx/ty 反算）。
+   *  布局结果（view.pos）与节点尺寸（nodeSize）在 draw() 里已存好，
+   *  这里只做矩形包含判断，不重新布局。 */
+  function nodeAt(view, canvas, clientX, clientY) {
+    if (!view || !view.pos || !view.nodeById) return null;
+    const r = canvas.getBoundingClientRect();
+    const wx = (clientX - r.left - view.tx) / view.scale;
+    const wy = (clientY - r.top - view.ty) / view.scale;
+    for (const [id, p] of view.pos) {
+      const n = view.nodeById.get(id);
+      if (!n) continue;
+      const { w, h } = nodeSize(n);
+      if (Math.abs(wx - p.x) <= w / 2 && Math.abs(wy - p.y) <= h / 2) return n;
+    }
+    return null;
+  }
+
+  /** 绑定拖动 / 滚轮缩放 / 双击复位 / 节点点击（每 canvas 一次） */
   function bind(canvas, view) {
     if (!globalBound) {
       globalBound = true;
       window.addEventListener('mousemove', (e) => {
         if (!activeDrag) return;
-        activeDrag.view.tx = activeDrag.tx + (e.clientX - activeDrag.x);
-        activeDrag.view.ty = activeDrag.ty + (e.clientY - activeDrag.y);
+        const dx = e.clientX - activeDrag.x, dy = e.clientY - activeDrag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 6) activeDrag.moved = true;
+        activeDrag.view.tx = activeDrag.tx + dx;
+        activeDrag.view.ty = activeDrag.ty + dy;
         render(activeDrag.canvas, activeDrag.view);
       });
-      window.addEventListener('mouseup', () => {
+      window.addEventListener('mouseup', (e) => {
         if (!activeDrag) return;
-        activeDrag.canvas.style.cursor = 'grab';
+        const drag = activeDrag;
         activeDrag = null;
+        drag.canvas.style.cursor = 'grab';
+        // 拖动过就不算点选（否则拖完松手会误跳到某个节点的源码）
+        if (drag.moved) { drag.canvas.__dragMoved = true; return; }
+        const cb = drag.view.onNodeClick;
+        if (typeof cb !== 'function') return;
+        const n = nodeAt(drag.view, drag.canvas, e.clientX, e.clientY);
+        if (n) cb(n);
       });
     }
     if (view.bound) return;
@@ -620,7 +646,7 @@
     canvas.style.cursor = 'grab';
     canvas.style.touchAction = 'none';
     canvas.addEventListener('mousedown', (e) => {
-      activeDrag = { canvas, view, x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
+      activeDrag = { canvas, view, x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
       canvas.style.cursor = 'grabbing';
       e.preventDefault();
     });
@@ -636,6 +662,11 @@
       view.scale = s2;
       render(canvas, view);
     }, { passive: false });
+    // 悬停提示可点：命中节点时手型，否则保持抓手（不影响拖动）
+    canvas.addEventListener('mousemove', (e) => {
+      if (activeDrag || typeof view.onNodeClick !== 'function') return;
+      canvas.style.cursor = nodeAt(view, canvas, e.clientX, e.clientY) ? 'pointer' : 'grab';
+    });
     canvas.addEventListener('dblclick', () => {
       fitView(canvas, view);
       render(canvas, view);
@@ -674,6 +705,8 @@
     // highlightId 并存——任一命中即高亮。
     view.highlightIds = (opts && opts.highlightIds)
       ? new Set(opts.highlightIds) : null;
+    // 节点点击回调挂在 view 上：bind() 只在首次绑定，回调却可能每次 draw 变
+    view.onNodeClick = opts && opts.onNodeClick;
     if (!canvas.style.width) canvas.style.width = '100%';
     if (!canvas.style.height) canvas.style.height = (opts && opts.height) || '480px';
     bind(canvas, view);
