@@ -375,7 +375,31 @@ function createClient(opts = {}) {
    * 误判"没在跑"会诱使 ensureDaemon 重复拉起 → 双 daemon 抢同一交换目录，
    * 比漏判（请求超时、用户重试）严重得多。注意不要给 daemonPids 造哨兵 pid：
    * 它的返回值会被 stopDaemon 拿去 kill。 */
-  const daemonRunning = () => daemonPids().length > 0 || enumDegraded();
+  /* 归属公告探活：daemon 启动时把 {pid, exe, sandbox} 写进交换目录的
+   * owner.txt（见 ServiceDaemonMain）。进程枚举有缓存滞后，慢 op 期间
+   * 会把「刚拉起、还没进枚举缓存」的 daemon 误判成已退出——实测
+   * inspire.start（每次重臂数秒）被报成 `daemon exited`，于是 start 报
+   * 超时、沙盒看起来"起不来"，其实内核正在正常初始化。owner.txt 是
+   * daemon 自己写的，比枚举可靠，且只需一次文件读。 */
+  const ownerAlive = () => {
+    try {
+      const txt = fs.readFileSync(path.join(exchangeDir, 'owner.txt'), 'utf8');
+      const lines = String(txt).split(/\r?\n/);
+      const pid = parseInt(lines[0], 10);
+      if (!pid) return false;
+      // 归属必须指向**本布局**的 exe：沙盒 reset/首次拷贝会把仓库 KRS 整份复制
+      // 进来，连 owner.txt 一起带过来；只按 pid 存活判定会把「开发树 daemon
+      // 的归属公告」当成「沙盒 daemon 在跑」，于是 start 不再拉起实例、所有
+      // op 干等到超时（实测 start ok 之后 inspire.start 恒 504）。
+      const want = path.resolve(exePath());
+      const got = path.resolve(String(lines[1] || '').replace(/\//g, path.sep));
+      if (got.toLowerCase() !== want.toLowerCase()) return false;
+      try { process.kill(pid, 0); return true; }
+      catch (e) { return !!e && e.code === 'EPERM'; }
+    } catch { return false; }
+  };
+
+  const daemonRunning = () => daemonPids().length > 0 || enumDegraded() || ownerAlive();
   // 存活判定缓存：listDaemons 每次要起 powershell（~300ms），等待中的
   // 并发请求共享 1s 内的同一结果，防 N 个等待请求各起一次进程枚举。
   let liveCache = { at: 0, alive: true };
@@ -525,6 +549,7 @@ function createClient(opts = {}) {
 
     const deadline = Date.now() + timeout;
     const startAt = Date.now();
+    let claimed = false;   // 请求文件已被 daemon 认领（先读后删）
     while (Date.now() < deadline) {
       if (fs.existsSync(rspPath)) {
         const buf = fs.readFileSync(rspPath);
@@ -535,7 +560,10 @@ function createClient(opts = {}) {
       // 进程已死 → 立即失败而非陪跑完整超时。首次探测推迟 ~2.5s：
       // daemonAlive 要同步起 powershell（~300ms），快 op 不应为存活
       // 探测付出一个往返级的尖刺延迟；慢 op 2.5s 后才需要死检测。
-      if (Date.now() - startAt > 2500 && !daemonAlive()) {
+      // 「已认领」是强证据：daemon 取请求是「先读后删」，请求文件消失说明
+      // 它正在处理（只是慢），此时任何存活判定都不许打断。
+      if (!fs.existsSync(reqPath)) claimed = true;
+      if (!claimed && Date.now() - startAt > 2500 && !daemonAlive()) {
         try { fs.unlinkSync(reqPath); } catch { }
         const e = new Error(`daemon exited during ${op} (seq=${seq})`);
         e.code = 502;

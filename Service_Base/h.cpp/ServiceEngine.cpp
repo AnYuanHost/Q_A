@@ -8148,7 +8148,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 
 		SvcHeapChk("post-load");
 		BootstrapEngWatchPoll("post-load");
-		SvcDiagF("[IST] s2 pre-fetch%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s2 pre-fetch%c", 10); fflush(stderr);
 		Element Engine, BSDM, ACM;
 		ElementViewGuard GEngine(Engine), GBSDM(BSDM), GACM(ACM);
 		if (DbgInspireFetch(Env, Engine, BSDM, ACM) &&
@@ -8221,9 +8221,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		// live traffic then (service op dispatch), not a zombie chain.
 		try { if (!SvcEngineDrivenFlag()) SandboxPurgeServiceLoop(Engine); }
 		catch (...) {}
-		SvcDiagF("[IST] s3 pre-install%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s3 pre-install%c", 10); fflush(stderr);
 		InstallSvcPMapSet(Engine);
-		SvcDiagF("[IST] s4 pre-slm%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s4 pre-slm%c", 10); fflush(stderr);
 
 		Element SLM, VarBind;
 		if (!MaterializeSandboxSLM(0, "DbgInspireLoop", SLM)) {
@@ -8233,11 +8233,11 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ZeroElementFunction(EmptyElement, ACM);
 			return true;
 		}
-		SvcDiagF("[IST] s5 pre-deploy%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s5 pre-deploy%c", 10); fflush(stderr);
 		bool Deployed = false;
 		try { Deployed = DeployLoopSolution(Env, Engine, ACM, SLM, &VarBind); }
 		catch (...) { Deployed = false; }
-		SvcDiagF("[IST] s6 post-deploy%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s6 post-deploy%c", 10); fflush(stderr);
 		ProbeBSDM("post-deploy");
 		if (!Deployed) {
 			SetSandboxCode(Range, 4);
@@ -8247,28 +8247,11 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, VarBind);
 			return true;
 		}
-		// 步进引擎绑定（关键）：sandbox.step 只泵 gSandboxStepEngine，而这个指针
-		// 旧代码只在 sandbox.load 里赋值。系统调试走的是
-		// inspire.start -> task.register -> task.post -> step，从不经过 load，
-		// 于是 step 一进来就 return code=0 —— 表在、键在、投递在，链永远 pending。
-		// 这里把刚部署好启发循环的引擎交给步进侧（与 load 同一套线程/计数复位）。
-		{
-			std::lock_guard<std::mutex> GL(gSandboxStepMtx);
-			if (gSandboxStepEngine != nullptr && gSandboxStepEngineOwned) {
-				delete gSandboxStepEngine;
-			}
-			gSandboxStepEngine = new Element();
-			*gSandboxStepEngine &= Engine;
-			if (gSandboxStepACM != nullptr) { delete gSandboxStepACM; }
-			gSandboxStepACM = new Element();
-			*gSandboxStepACM &= ACM;
-			gSandboxStepEngineOwned = true;
-			gSandboxStepCount = 0;
-			gSandboxStepFinished = false;
-			gSandboxStepIdle = 0;
-			fprintf(stderr, "[IST] step-engine bound%c", 10);
-			fflush(stderr);
-		}
+		// 步进引擎的唯一发布点在函数末尾（s9 pre-publish 块）。
+		// 这里曾经并存过两次绑定：先 `&=`（转移所有权，源置空）再 `|=`
+		// （别名），后者别名到已被搬空的 Engine → gSandboxStepEngine 变成
+		// Size=0 的空元素，step 进来 GuardEnd() 立即为真、allot=0(idle)，
+		// 表现为「能泵但不派单、链永远 pending」。一处绑定才不会自相覆盖。
 		{
 			std::lock_guard<std::recursive_mutex> GL(gSandboxVarBindMtx);
 			if (gSandboxVarBind != nullptr) {
@@ -8280,13 +8263,13 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				gSandboxVarBindTag = "DbgInspireLoop";
 			}
 		}
-		SvcDiagF("[IST] s7 pre-vars%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s7 pre-vars%c", 10); fflush(stderr);
 		InitSandboxCommonVarsGuarded(Env, SLM);
 		// 机件解法同代重播种：跨代共享语境项被释放节点清空后
 		// 同样 empty-get 驻留（MathCase_UIntAdd 二代实证的对称修复）。
 		SeedSandboxLoginVarsGuarded(Env, SLM);
 		try { CollectSandboxLoginKeys(Env, SLM); } catch (...) {}
-		SvcDiagF("[IST] s8 post-vars%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s8 post-vars%c", 10); fflush(stderr);
 		ProbeBSDM("post-vars");
 
 		// DbgRoutes �ۣ����� = ѭ��������DbgLoop����SLM ���������Ͷ����
@@ -8323,6 +8306,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, Routes);
 		}
 		ProbeBSDM("post-routes");
+		fprintf(stderr, "[IST] s8b pre-calc-routes%c", 10); fflush(stderr);
 		// 计算链的键在路由表建立之后登记：改走自举字典通道后，未被"按名
 		// 投递"过的键（CalcCompute 等静态占位）必须有路由可解析，否则
 		// BuildKeyed 拿不到 SLM，链停在部署点（实测：只有表单、无结果）。
@@ -8346,6 +8330,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			fprintf(stderr, "[CAND] calc chain routes=%u%c", Rk, 10);
 			fflush(stderr);
 		}
+		fprintf(stderr, "[IST] s8b2 post-calc-routes%c", 10); fflush(stderr);
 		// Shared leaf items for DbgInspireLoop Range/slot names - without
 		// these the BCR/BKDom/Produced leaves throw on resolve and the
 		// catch chain reverts to Tractable forever.
@@ -8416,18 +8401,32 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		catch (...) {}
 		ReleaseElementFunction(EmptyElement, SLM);
 		ProbeBSDM("post-siconsts");
-		SvcDiagF("[IST] s9 pre-publish%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s8c post-siconsts%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s9 pre-publish%c", 10); fflush(stderr);
 
+		// 步进引擎的唯一发布点（全函数只此一处把 Engine 交给 step 侧）。
+		// 语义必须是 `&=`（所有权转移）：`|=` 只是别名，源被 Zero 之后
+		// 步进侧就指向空缓冲；而两次绑定（先 &= 再 |=）会让后一次别名到
+		// 已被搬空的 Engine —— 两种写法都导致 step 泵空转 allot=0(idle)。
 		{
 			std::lock_guard<std::mutex> GL(gSandboxStepMtx);
+			// 上一代残留：本函数开头已 Teardown，这里只清理本地指针。
+			if (gSandboxStepEngine != nullptr && gSandboxStepEngineOwned) {
+				ReleaseElementFunction(EmptyElement, *gSandboxStepEngine);
+				delete gSandboxStepEngine;
+			}
+			if (gSandboxStepACM != nullptr && gSandboxStepEngineOwned) {
+				ReleaseElementFunction(EmptyElement, *gSandboxStepACM);
+				delete gSandboxStepACM;
+			}
 			gSandboxStepEngine = new Element();
-			*gSandboxStepEngine |= Engine;
+			*gSandboxStepEngine &= Engine;      // 转移：Engine 变 {0,null}
 			gSandboxStepACM = new Element();
-			*gSandboxStepACM |= ACM;
+			*gSandboxStepACM &= ACM;
 			gSandboxStepCount = 0;
 			gSandboxStepFinished = false;
 			gSandboxStepIdle = 0;
-			gSandboxStepEngineOwned = false;
+			gSandboxStepEngineOwned = true;
 			// The shared context engine is reused across sessions: a
 			// previous generation may leave RecursionState=PDZ_End or
 			// Exit set, which would latch GuardEnd on the first step
@@ -8449,13 +8448,20 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 					GetBoolElement(XS) = false;
 			}
 			catch (...) {}
+			fprintf(stderr, "[IST] step-engine bound sz=%u ordsz=%u%c",
+				(unsigned int)gSandboxStepEngine->Size,
+				ElementOrderSetTest(*gSandboxStepEngine, ElementOrderSet)
+					? GetEleOrderSize(*gSandboxStepEngine) : 0u, 10);
+			fflush(stderr);
 		}
+		// Engine/ACM 已在上面被搬走（Size=0），这里只需收掉引用，
+		// 不再对已转移的缓冲做任何假设。
 		ZeroElementFunction(EmptyElement, Engine);
 		ZeroElementFunction(EmptyElement, BSDM);
 		ZeroElementFunction(EmptyElement, ACM);
 		SetSandboxCode(Range, 1);
 		ProbeBSDM("pre-return");
-		SvcDiagF("[IST] s10 done%c", 10); fflush(stderr);
+		fprintf(stderr, "[IST] s10 done code=1%c", 10); fflush(stderr);
 		return true;
 	}
 	// ---- Sandbox post whitelist ------------------------------------------
@@ -10322,8 +10328,9 @@ static bool ConstantLoginUIntFnBody(Element& Domain, Element& Range)
 		GetEleOrder(Domain, 1).Size == 0 ||
 		GetEleOrder(Domain, 2).Size != sizeof(unsigned int)) {
 		fprintf(stderr, "[CLU] malformed n=%u ctxsz=%u keysz=%u valsz=%u",
-			GetEleOrderSize(Domain), GetEleOrder(Domain, 0).Size,
-			GetEleOrder(Domain, 1).Size, GetEleOrder(Domain, 2).Size);
+			GetEleOrderSize(Domain), (unsigned int)GetEleOrder(Domain, 0).Size,
+			(unsigned int)GetEleOrder(Domain, 1).Size,
+			(unsigned int)GetEleOrder(Domain, 2).Size);
 		fputc(10, stderr); fflush(stderr);
 		return false;
 	}

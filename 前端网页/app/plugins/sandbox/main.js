@@ -25,6 +25,10 @@ function sandboxesDir(appDir) { return path.join(appDir, 'data', 'sandbox'); }
 function sandDir(appDir, id) { return path.join(sandboxesDir(appDir), String(id)); }
 function metaPath(dir) { return path.join(dir, 'sandbox.json'); }
 function logPath(dir) { return path.join(dir, 'daemon.log'); }
+/** 内核真正的日志：daemon 自己 freopen 到 x64/Release/daemon_err.log，
+ *  插件 spawn 时给的 daemon.log 几乎恒为空——两者都要能读，否则
+ *  「见 daemon.log」等于让用户看空白。 */
+function errLogPath(dir) { return path.join(dir, 'x64', 'Release', 'daemon_err.log'); }
 function readMeta(dir) { try { return JSON.parse(fs.readFileSync(metaPath(dir), 'utf8')); } catch { return null; } }
 function writeMeta(dir, m) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(metaPath(dir), JSON.stringify(m, null, 2), 'utf8'); }
 
@@ -96,6 +100,10 @@ function copyLayout(repo, dst) {
     fs.mkdirSync(ex, { recursive: true });
     for (const n of fs.readdirSync(ex)) { try { fs.unlinkSync(path.join(ex, n)); } catch { } }
   }
+  // 归属公告是运行时产物：整份复制 KRS 会把源树的 owner.txt 带进来，
+  // 于是沙盒的交换目录"公告"着另一棵树的内核，存活判定与 verify-conn
+  // 都会认错宿主。必须删掉，让沙盒 daemon 自己重写。
+  try { fs.unlinkSync(path.join(dst, 'KRS', 'Service_Exchange', 'owner.txt')); } catch { }
 }
 
 function mkClient(dir) {
@@ -105,6 +113,18 @@ function mkClient(dir) {
     spawnArgs: ['--daemon', '--sandbox'],
     timeoutMs: 25000,
   });
+}
+
+/** 读日志尾部（诊断信息随错误一起返回，避免"见 daemon.log"却无从下手） */
+function readTail(p, n) {
+  try {
+    const sz = fs.statSync(p).size;
+    const fd = fs.openSync(p, 'r');
+    const buf = Buffer.alloc(Math.min(n, sz));
+    fs.readSync(fd, buf, 0, buf.length, Math.max(0, sz - buf.length));
+    fs.closeSync(fd);
+    return buf.toString('utf8');
+  } catch { return ''; }
 }
 
 /** spawn 沙盒 daemon：stdout/stderr 落 daemon.log（detached + unref） */
@@ -153,14 +173,21 @@ module.exports = {
       const client = mkClient(dir);
       if (!client.daemonRunning()) {
         spawnDaemon(dir);
-        // 等内核初始化（~8-20s）：轮 ping 直到通
-        const deadline = Date.now() + 45000;
+        // 等内核初始化（~8-20s）：轮 ping 直到通。
+        // 绝不因 daemonRunning()==false 提前放弃——进程枚举有缓存滞后，
+        // 刚 spawn 的实例不在缓存里，旧实现因此在第一次 ping 失败（内核还在
+        // 装字典）就 break，把一次正常启动报成「启动超时」。
+        const deadline = Date.now() + 60000;
         let up = false;
+        let lastErr = '';
         while (Date.now() < deadline) {
           try { await client.call('service.ping', {}, { timeoutMs: 3000, noSpawn: true }); up = true; break; }
-          catch { if (!client.daemonRunning()) break; await new Promise(r => setTimeout(r, 200)); }
+          catch (e) { lastErr = String((e && e.message) || e); await new Promise(r => setTimeout(r, 300)); }
         }
-        if (!up) throw new Error('沙盒 daemon 启动超时——见 ' + logPath(dir));
+        if (!up) {
+          const tail = readTail(errLogPath(dir), 1500) || readTail(logPath(dir), 1500);
+          throw new Error('沙盒 daemon 启动超时（' + lastErr + '）——内核日志尾部:\n' + tail);
+        }
       }
       adapter.registerSandboxClient(String(id), client);
       const meta = readMeta(dir) || { id };
@@ -488,15 +515,16 @@ module.exports = {
 
         /** 沙盒 daemon 日志尾部 */
         async log({ id, tail } = {}) {
-          const lp = logPath(sandDir(appDir, String(id)));
-          if (!fs.existsSync(lp)) return { log: '', path: lp };
-          const sz = fs.statSync(lp).size;
+          const dir = sandDir(appDir, String(id));
+          const lp = logPath(dir);
+          const ep = errLogPath(dir);
           const n = Number(tail) || 8192;
-          const fd = fs.openSync(lp, 'r');
-          const buf = Buffer.alloc(Math.min(n, sz));
-          fs.readSync(fd, buf, 0, buf.length, Math.max(0, sz - buf.length));
-          fs.closeSync(fd);
-          return { log: buf.toString('utf8'), path: lp, size: sz };
+          // 内核把自身 stderr 重定向到 daemon_err.log，daemon.log 通常为空；
+          // 两份合并返回，调用方不必猜该看哪个。
+          const a = readTail(lp, n);
+          const b = readTail(ep, n);
+          return { log: (a + b).slice(-n), path: fs.existsSync(ep) ? ep : lp,
+            size: (a.length + b.length) };
         },
       },
     };
