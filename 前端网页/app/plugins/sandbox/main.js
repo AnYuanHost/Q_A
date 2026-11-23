@@ -276,13 +276,12 @@ module.exports = {
         catch { return false; }
       };
       let up = await pingOnce(2000);
-      if (!up) {
-        // 未在跑：先把仓库侧的"构建输入"同步进来。
-        //  1) 内核二进制（老沙盒默认一直跑旧 exe）
-        //  2) 方案源码目录（老沙盒的 DbgInspireLoop.lan 可能是档案驱动旧版，
-        //     会让系统调试投递后 builds=0、链不推进）
+      {
+        // 方案源码是"构建输入"，**.lan 只在 materialize 时读**，所以即使
+        // daemon 已经在跑也要同步——否则"start 是空操作"就等于永远用旧机件
+        //（实测：包内老沙盒 DbgInspireLoop.lan 还是档案驱动旧版，
+        //  表现为投递成功但 builds=0、链只有 1 个节点）。
         const repo = repoRoot(appDir);
-        syncKernelBinary(repo, dir);
         const synced = syncSolutionSources(repo, dir);
         if (synced > 0) {
           try {
@@ -290,6 +289,10 @@ module.exports = {
               '[sync] solution sources refreshed n=' + synced + '\n');
           } catch { }
         }
+      }
+      if (!up) {
+        // 未在跑：内核二进制只能这时同步（运行中的 exe 被占用，覆盖必失败）。
+        syncKernelBinary(repoRoot(appDir), dir);
         // 已有 daemon 时重复 spawn 是安全的：内核单实例闸门会让新进程直接退出。
         try { spawnDaemon(dir); } catch (e) { /* 交给下面的等待与日志报错 */ }
         // 等内核初始化（冷启动 8~40s）：轮 ping 直到通，绝不中途放弃。

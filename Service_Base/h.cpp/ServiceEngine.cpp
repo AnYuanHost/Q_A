@@ -3488,6 +3488,10 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 	static bool gSandboxAttachDone = false;
 	static unsigned int gSandboxAttachStall = 0;
 	bool gSandboxLazyAttachPending = false;
+	// inspire.start 幂等短路用：本次部署是否已完成、以及当时用的 attach 值。
+	// 引擎被 Teardown（exit/load/下一次真正重臂）时置 false。
+	static bool gSandboxInspireReady = false;
+	static bool gSandboxInviteAttachDone = true;
 
 	// å¼æ­¥æ´¾åï¼AllotPD æ¾å·¥ä½çº¿ç¨ï¼è¡¨å/ç­å¾èç¹ï¼å¯è¾¾ 60sï¼
 	// ä¸åå µ sandbox.step è¯·æ±çº¿ç¨ãbusy é²å¤å®ä¾å¹¶åæ´¾åã
@@ -3590,6 +3594,7 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		gSandboxStepCount = 0;
 		gSandboxStepFinished = false;
 		gSandboxStepIdle = 0;
+		gSandboxInspireReady = false;
 		if (Eng != nullptr) {
 			if (!Owned) {
 				ZeroElementFunction(EmptyElement, *Eng);
@@ -8553,6 +8558,38 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 
 	bool ServiceSandboxInspireStartFunction(Element& Domain, Element& Range)
 	{
+		// ===== 幂等短路：已就绪就不再重臂 =====
+		// inspire.start 是 teardown + 再部署，**会清空用户当前的链**，而且
+		// 在"上一轮引擎刚跑过链"的状态下重臂有概率卡在部署的 fetch 阶段
+		//（实测第二次调用 90s 无回包 -> 前端报投递失败）。系统调试的正常
+		// 用法是"准备好之后一直投递/步进"，不需要每次都重建。
+		// 因此：引擎已绑定且未请求退出时，直接返回成功。
+		// 需要真正重置时走 sandbox.exit（会拆引擎，把 ready 清掉）。
+		{
+			bool AttachU = true;
+			if (GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr)
+				AttachU = GetUIntElement(GetEleOrder(Domain, 1)) != 0;
+			if (gSandboxInspireReady && gSandboxStepEngine != nullptr &&
+				gSandboxInviteAttachDone == AttachU) {
+				bool Exiting = false;
+				try {
+					using namespace KRSPollingDrivenZero_Struct;
+					Element& X = GetEleOrder(*gSandboxStepEngine, KRSPDZ_Exit);
+					Exiting = !NullElementSetTest(X, NullElementSet) &&
+						X.KeySpace != nullptr && X.Size > 0 && GetBoolElement(X);
+				}
+				catch (...) { Exiting = false; }
+				if (!Exiting) {
+					InitSandboxStepRange(Range);
+					SetSandboxCode(Range, 1);
+					fprintf(stderr,
+						"[IST] already-ready -> skip rearm (engine kept, chain preserved)%c",
+						10);
+					fflush(stderr);
+					return true;
+				}
+			}
+		}
 		// BSDM 字典 SLM 查找注入给自举层
 		// （Bootstrap_Base 无 BSDM 实现，需宿主注入）。
 		{
@@ -8935,6 +8972,8 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		ZeroElementFunction(EmptyElement, BSDM);
 		ZeroElementFunction(EmptyElement, ACM);
 		SetSandboxCode(Range, 1);
+		gSandboxInspireReady = true;
+		gSandboxInviteAttachDone = DoAttach;
 		ProbeBSDM("pre-return");
 		fprintf(stderr, "[IST] s10 done code=1%c", 10); fflush(stderr);
 		return true;
