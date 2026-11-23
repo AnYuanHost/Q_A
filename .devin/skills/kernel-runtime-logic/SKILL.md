@@ -3298,3 +3298,59 @@ post/step 全部失败。
 代价（必须知道）：保链意味着**同一个任务键不能重复投递**——同键已有活跃链
 会被信号量挡成 `[SEM] bk-skip busy`，表现为"再投一次没反应"。要重投同一键，
 先 exit/重启沙盒。
+
+## 自举构建"逐层原地等"：六处根因与修法（2026-11-24）
+
+### 症状
+
+投递 `ParadigmSyllogismCaseViewSource` / `CalculatorStart` 后，链推进到某一层
+（`ParadigmSyllogismRun`、`CalcIntInit`、`ParadigmConclusionDerive` …）就静止，
+要么几十轮 step 才挪一步，要么再也回不来；`step` 每轮 158ms（泵在跑）但
+qflow 不变；上游层 `done` 的节点在日志里却是 `0x104`。
+
+### 定位手法（按顺序，每步都能独立给出结论）
+
+1. **真日志在 `x64/Release/daemon_err.log`**，不是 `daemon.log`。
+   daemon 自己 freopen 到前者，插件写的那份只有 `[sync]`/`served op=`。
+   没有这一步会得出"内核什么指纹都没有"的错误结论。
+2. 开 `QA_DIAG=1`（内核环境变量，spawn 继承）才有 `[BCR]/[BK]/[SCN]/[PRE]`。
+3. 关键指纹链：
+   `[SCN] pend=/untra=`（扫到谁）→ `[BCR] pack hits/out`（捕获交付形状）→
+   `[RTD] bcr-in sz/ks`（下游读到的形状，**ks 必须与 pack 的 ks 相同**）→
+   `[BK] enter bcr=` / `item=… claimed=`（认领）→ `[BKC]/[BKF]`（构建/摘除）。
+4. `[SCN] ante-wait a=…(mi) blk=…(mi) bst=0x…` 是"占位不动"的第一现场：
+   它直接给出被哪个前驱、以什么状态挡住。
+
+### 六处根因（都实测过）
+
+| # | 指纹 | 根因 | 修法 |
+|---|---|---|---|
+| 1 | `[BCR] pack out=2` 但 `[RTD] bcr-in sz=1`，`ks` 两次不同 | BCR 每轮 `Range &= Packed` move 新 KeySpace；下游在派单时**按值绑定**，永远读上一轮的表 | BCR 输出改**固定容量 KeySpace（8 项）+ 就地写槽**，永不再 realloc |
+| 2 | `[SCN]` 里永远只有 `pend=`，看不到深层占位 | 捕获只遍历 Pending 链（0x103），而图2 声明 `Untractable` 的占位是 **0x104**，在不可执行链上 | `DbgCatchScanCore` / `DbgCollectPendingInspireMI` 两条链都扫，第二链只收 0x104 |
+| 3 | `[BK] item=0 claimed=0` 逐轮重复 | 认领（`BootstrapSettleCatchItem`）、消费补偿、墓碑判据都只认 0x103 | 统一按 `BsIsCapturePlaceholderState()`：0x103 或 0x104 |
+| 4 | `[SCN] ante-wait … bst=0x2/0x3/0x5` | 图2 首节点是 Ask（Tractable/Pending/Wait 间摆动、永不落定），把它算未满足 → 后面占位全冻死 | 只有 `Untractable(4)`/`TraUntractable(7)` 才算"未产出"（两处同改：scan + `SolutionBootstrap` 的 HA 门控） |
+| 5 | `ante-wait blk=5 bst=0x4`，而 5 已是**别的节点** | `RemoveQuestionFlowMapNodeFunction` 只改链指针，不清理别处 Ante/Post 序里的地址引用；地址复用后占位在等陌生节点 | 删除前扫全图，把指向该地址的引用置 `UINT_MAX`（等价死前驱，判定侧按已满足处理） |
+| 6 | 每步只前进一个节点，30 节点链要 30 次调用 | 泵在 `PDZAllotSeq != Baseline` 时**立刻 break**（一次 step 一节点）；另有 `R>=6 && InFlight>0 → break` | 有进展就继续泵（48 节点 / 4s 双封顶）；在飞 PD 只要 1.5s 内有新进展就等它完成 |
+
+### 修后验证
+
+开发树 dbg 沙盒，冷启动后一次跑完：
+
+```
+ParadigmSyllogismCaseViewSource → 17 步 / 4.7s，7 条链 28 节点，finished=true
+  关键指纹：[BKC] a=18 built=1 alive=1 st=0x104 added=3 → [BKF] reap a=18 ok=1
+CalculatorStart → 19 步出表单，提交回执后 52 步 finished，
+  NumVal=3 OperandA=3 CalcDone="Done"，Parsed/Report 均有值
+```
+
+### 残留（下次直接从这些指纹接着打）
+
+- 推进深度仍不稳定：同样输入有时全链完成，有时停在某一层。包 W6.11 稳定
+  推进到 10 链 95 节点但未 `finished`，卡点指纹是
+  `[SCN] ante-wait a=30(ParadigmTrace) blk=29(ParadigmStep) bst=0x104` 成串出现
+  ——即整层占位都在等前一层的 0x104，而那一层在 qflow 里已显示 done
+  （qflow 状态与内部 `0x104` 口径不一致，值得单独收口）。
+- `[CATCH] nomatch a=16 key=UIntLE`（`[PRE] miss key=UIntLE`）：attach=0 的会话里
+  Math 原生算子不在 BSDM，占位两路都不命中。已加
+  `gDbgCatchNomatchCount` 计数指纹；**不要**直接把它接到懒挂接上——实测会让
+  每一步都触发一次完整档案挂接（~2.8s）并重臂，链反而更容易丢。

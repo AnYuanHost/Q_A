@@ -4243,3 +4243,57 @@ st=0x103`，于是同一层被反复重建。凡是"构建/替换/释放"三步�
 真正的两个原因分别是"后台预热每 10s 重臂"和"拆解路径无界等锁"，都属于
 "谁在动引擎"这一类问题。查这类问题先数日志：
 `grep -c "step-engine bound"` 超过 2 位数就是重臂风暴。
+
+## 排查环境陷阱：本机代理、pid 文件复用、沙盒内核换代（2026-11-24）
+
+这三条都会伪装成"服务端坏了/修复没生效"，不先排除就会在错误方向上查很久。
+
+### 一、`HTTP_PROXY` 会让"127.0.0.1 上的服务"返回别人的 404
+
+本机装了本地代理（`HTTP_PROXY=http://localhost:7450`）时：
+
+```
+curl http://127.0.0.1:3789/api/v1/status
+→ response 404 (backend NotFound), service rules for the path non-existent
+```
+
+这**不是**"3789 被别的程序占了"，而是 curl / urllib 走了代理。判据：
+`curl --noproxy '*' …` 一次就正常。
+
+纪律：所有本机探针都要**显式禁用代理**
+（PowerShell 用 `HttpWebRequest` + `Proxy=$null`，Python 用
+`build_opener(ProxyHandler({}))`），否则会把代理的 404 当成服务故障。
+
+### 二、`stop-all` 不能按"pid 文件里的号"直接杀
+
+`data/server-pid.txt` 跨重启残留，pid 号会被任何程序复用（实测：代理的
+`node.exe server\server.js` 继承了旧 web pid，stop-all 直接把它杀了）。
+
+归属判定要两条**证据**之一：
+1. 该 pid 监听的端口能返回 Q_A `/api/v1/health` 的 JSON（带 `mode` 字段）；
+2. 进程启动时间落在 pid 文件 mtime 的 ±120s 窗口内（复用 pid 的进程启动得早得多）。
+
+端口同理：`3789..3809` 上的外来监听者**只提示不杀**，`start-all` 发现目标端口
+被外来程序占用时顺延到区间内空闲端口（否则 EADDRINUSE 变成"web 起不来"）。
+
+### 三、沙盒跑的是**副本**：内核 exe 与方案源码都可能落后
+
+三层副本都要跟仓库走，缺一层就表现为"改了没效果"：
+
+| 层 | 何时同步 | 失效表现 |
+|---|---|---|
+| `KRS/Data/KRS_Solution` 的 `.lan/.pi` | 每次 `start`（materialize 才读，运行中也安全） | 投递成功但 `builds=0`，链只有 1 个节点 |
+| `x64/Release/Service_Base.exe` | **只能在 daemon 未运行时**拷 | 内核修复全部无效（沙盒仍跑上一版） |
+| `Workshop_KRS/inspire_entries.txt` | 每次 `start` | 系统调试下拉是旧入口 |
+
+坑：预热（每 10s `warmSandbox`）常抢先 `spawn` 旧 exe，于是 `start` 走
+"ping 成功"分支、整段跳过二进制同步。修法：
+- `spawnDaemon()` 里**spawn 前无条件同步一次**；
+- `start` 时若 `kernelBinaryStale()` 就 `stop → sync → spawn`；
+- 落后判据用**内容哈希**（size+mtime 在增量编译后经常相同，判不出来）。
+
+### 四、验证前先确认"你测的是哪棵树"
+
+`verify-conn` 只证明"端口上有一个能 ping 通内核的 Q_A 服务"，不证明它是
+**你要测的那棵树**。切换开发树/包之前先 `stop-all`，必要时核对
+`Get-Process Service_Base | Select Path` 与 `sandbox/dbg/x64/Release` 的 exe 哈希。
