@@ -2869,3 +2869,56 @@ path 数 = edges - 相互依赖对数 + 多条件附加条 = 98 - 3 + 0 = 95
    （看着像路由没注册，实际请求根本没到本机）。必须 `curl --noproxy '*'`，
    或用 node `http.get`（不走代理）。
 
+
+## 系统调试入口字典：入口名 ≠ 任务键（2026-11-23 修订）
+
+### 症状
+
+要么下拉里出现"真方案名"（投递它等于绕过源头方案、直接从图中间切入），
+要么把顶层源头方案名登记进去之后**投递成功但链不推进**（qflow 里出现一个
+没有任何占位能匹配的节点）。两者都不是"字典写错一个字"，而是同一个坑：
+**入口名与它抛出的任务键是两个名字**。
+
+### 字典口径（`KRS/Workshop_KRS/inspire_entries.txt`，权威在工作坊知识库）
+
+```
+# stem<TAB>target<TAB>allow
+CalculatorStart                  CalculatorStart              1
+ParadigmSyllogismCaseViewSource  ParadigmSyllogismCaseView    1
+```
+
+- 第一列 **stem = 入口名**：下拉显示它、门控认它。应当是**问答流图顶层**
+  的那个节点所属方案的实名（源头方案 `XSource`，图1 为空、图2 单 Pending 节点）。
+- 第二列 **target = 实际投递键**：链里等待的那个占位名（`X`）。
+- 两列不同时，内核按 target 抛出；相同时（`CalculatorStart`）等价于旧行为。
+
+### 内核实现要点
+
+- `SvcInspireEntryAllowed(name)`：**入口名与任务键都放行**。只放行入口名会让
+  解析出的任务键在第二道门控（`SvcPostKeyAllowed`）被拒；只放行任务键又会让
+  下拉里的名字投不出去。
+- `SvcInspireEntryTargetOf(name)`：入口名 → 任务键（返回空表示同名）。
+- `sandbox.task.post`：门控通过后把 MI 换成解析结果，指纹
+  `[POST] entry X -> key Y`。**不要**在改 MI 之前做字典键查找，否则
+  `DbgDictFindKey` 命中后会把 `PostMI` 覆盖回入口名。
+- `sandbox.entry.list`：每项 `{name, target}`——前端要拿 target 去做
+  `register` 的模板，否则注册的是"源头方案作为回答者"，会被反复构建成单节点链。
+- `allow=0` 只登记不放行；文件缺失时内核打 `[ENTRY] registry missing:
+  all sandbox posts blocked` 并**拒绝一切投递**（不是静默放行）。
+
+### 验证序列（双环境各跑一遍）
+
+```
+sandbox.entry.list                                   → 恰好两条，name/target 如上
+sandbox.task.post {name: 未登记键}                    → code=6
+sandbox.task.post {name: ParadigmSyllogismCaseViewSource} → code=1，
+    qflow 首节点必须是 ParadigmSyllogismCaseView:pending（证明键被解析）
+sandbox.task.post {name: CalculatorStart}            → code=1，链正常长大
+```
+
+### 生成器
+
+`tools/inspire_entry_gen.py`：KB 对象（类型/质性/功能 + 入口）+ 同步产物
+一起生成，`--spec` 只写 spec 不落库。改条目后必须重跑它，否则
+`inspire_entries.txt`（内核实际读的东西）不会变——**改了 KB 却没重跑产物 =
+什么都没改**。
