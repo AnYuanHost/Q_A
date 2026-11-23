@@ -1,10 +1,15 @@
 {
 	ParadigmSyllogismCaseView
 	( Index ExpectedValid )
-	FieldMask
+	Report
 	Pending
 }
 {
+	ParadigmSyllogismCaseQuery
+	( Index )
+	FigureCode
+	Pending
+
 	ParadigmSyllogismCaseRun
 	( Index ExpectedValid )
 	Match
@@ -15,9 +20,9 @@
 	FormFields
 	TraUntractable
 
-	CopyElement
-	( FormFields )
-	FieldMask
+	ParadigmSyllogismCaseReport
+	( FormFields ExpectedValid Verdict )
+	Report
 	TraUntractable
 
 	BootstrapSemRelease

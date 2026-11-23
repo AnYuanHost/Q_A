@@ -1,0 +1,27 @@
+{
+	ParadigmSyllogismCaseQuery
+	( Index )
+	FigureCode
+	Pending
+}
+{
+	UIntDiv
+	( Index Code64 )
+	FigM1
+	Tractable
+
+	UIntAdd
+	( FigM1 One )
+	FigureCode
+	TraUntractable
+
+	UIntMod
+	( Index Code64 )
+	MoodCode
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmSyllogismCaseQuery )
+	SemRelParadigmSyllogismCaseQuery
+	TraUntractable
+}

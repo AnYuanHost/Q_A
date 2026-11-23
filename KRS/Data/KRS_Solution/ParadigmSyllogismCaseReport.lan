@@ -1,0 +1,32 @@
+{
+	ParadigmSyllogismCaseReport
+	( FieldMask ExpectedValid Verdict )
+	Report
+	Pending
+}
+{
+	UIntMul
+	( ExpectedValid Code8 )
+	RV
+	Tractable
+
+	UIntMul
+	( Verdict Code4 )
+	RC
+	TraUntractable
+
+	UIntAdd
+	( RV RC )
+	S1
+	TraUntractable
+
+	UIntAdd
+	( S1 FieldMask )
+	Report
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmSyllogismCaseReport )
+	SemRelParadigmSyllogismCaseReport
+	TraUntractable
+}

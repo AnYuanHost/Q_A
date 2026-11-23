@@ -3629,3 +3629,30 @@ start-all；sandbox start；inspect → running=true
 - `code=1` 只代表 op 被接受，不代表物化成功；判据是 `task.list` 的 `si/dict`。
 - 物化成功 ≠ 捕获/构建成功：这两个要分开验（本轮把前者修好，后者仍待收口）。
 
+
+## 案例 025（期八十二 / 2026-11-23）：`task.register` 返回 0——先看返回码定义，别猜"物化失败"
+
+**症状**：沙盒里 `sandbox.inspire.start` 返回 `code=1`，紧接着
+`sandbox.task.register {stem}` 返回 `{"code":0,"value":0}`，`task.list` 空，
+投递出的链永远 `pending`。
+
+**定位（一次读完返回码定义，省掉多轮试探）**：`ServiceSandboxTaskRegisterFunction`
+的 `SetSandboxCode` 只有四处：
+
+| code | 条件 |
+|---|---|
+| 0 | `gDbgRoutesEl == nullptr`（路由表未建） |
+| 1 | 成功，`value` = 槽号 |
+| 3 | `MaterializeSandboxSLM` 失败 |
+| 4 | 路由表满（64 槽） |
+
+实测是 **0**，即"表没建"，与物化无关。再看 `sandbox.inspect` → `engine:false`；
+而 `sandbox.run`（走归档 SI）能 `ticks=5`。结论：`inspire.start` 回 1 但引擎没起。
+
+**教训**
+
+1. **先查码表，再猜原因**：`code` 是分层判据（表/物化/容量），一眼分清。
+2. **"返回成功"要看它的成功条件**：`inspire.start` 只报"op 完成"，不保证引擎运行；
+   这类 op 要用 `inspect.engine` 复验。
+3. 物化 ≠ 注册 ≠ 捕获，三段各有独立判据：`si/dict`（注册）、`qflow` 状态迁移（捕获）。
+

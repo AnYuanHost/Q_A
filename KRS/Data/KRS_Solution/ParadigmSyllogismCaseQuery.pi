@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Index UInt 0 Unlimited Common
+One UInt 1 Unlimited Common
+Code64 UInt 64 Unlimited Common
+FigM1 UInt 2 Unlimited Login
+FigureCode UInt 3 Unlimited Login
+MoodCode UInt 4 Unlimited Login
+SemKParadigmSyllogismCaseQuery String ParadigmSyllogismCaseQuery Unlimited Common
+SemRelParadigmSyllogismCaseQuery String SemRelParadigmSyllogismCaseQuery Unlimited Login

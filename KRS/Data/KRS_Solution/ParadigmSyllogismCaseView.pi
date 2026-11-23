@@ -4,7 +4,7 @@ Index UInt 0 Unlimited Common
 ExpectedValid UInt 1 Unlimited Common
 One UInt 1 Unlimited Common
 Code4 UInt 4 Unlimited Common
-Code2 UInt 2 Unlimited Common
+Code8 UInt 8 Unlimited Common
 Code64 UInt 64 Unlimited Common
 FigM1 UInt 2 Unlimited Login
 FigureCode UInt 3 Unlimited Login
@@ -17,8 +17,10 @@ FI UInt 9 Unlimited Login
 S1 UInt 10 Unlimited Login
 FormFields UInt 11 Unlimited Login
 FormReady Bool 0 Unlimited Login
-FieldMask UInt 12 Unlimited Login
-NotLess Bool 0 Unlimited Login
-NotMore Bool 1 Unlimited Login
+RV UInt 12 Unlimited Login
+RC UInt 13 Unlimited Login
+S2 UInt 14 Unlimited Login
+FieldMask UInt 15 Unlimited Login
+Report UInt 16 Unlimited Login
 SemKParadigmSyllogismCaseView String ParadigmSyllogismCaseView Unlimited Common
 SemRelParadigmSyllogismCaseView String SemRelParadigmSyllogismCaseView Unlimited Login
