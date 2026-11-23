@@ -2642,3 +2642,54 @@ ParadigmSyllogismCaseRun ( Index ExpectedValid ) → Match
 **边界**：案例库只描述"跑什么、期望什么"，**绝不解释原因**；原因去看轨迹（P03）
 与依据链（P05）——三者的职责不能混。
 
+
+## 期八十一：沙盒循环方案（DbgInspireLoop）的链头必须用路由驱动原语（2026-11-23）
+
+**症状**：系统调试投递的键在 `qflow` 里永远是 `pending`；`[CHF] keys=1 builds=0`；
+`QA_DIAG=1` 下看到 `[CT] pending=N` → `[BCI] pre-match mi=0..` → `[JUD] catch mi=<键>`
+→ 没有任何匹配产物。
+
+**根因**：`KRS/Data/KRS_Solution/DbgInspireLoop.lan` 链头是
+`BootstrapCatchInspire ( Engine BSDM )`——它要求先在**档案字典（BSDM/SMIMD）**里
+匹配出候选方案；而沙盒这条路是**路由驱动**的（`DbgRoutes`），
+`ServiceRouteDomain` / `BootstrapBuildKeyedSolution` / `DbgCatchGenLive` 全按
+`DbgCatchKeyedPending` 写。
+
+**正确写法**：
+
+```
+{
+}
+{
+	DbgCatchKeyedPending
+	( Engine DbgRoutes )
+	BCR
+	Tractable
+
+	BootstrapConstructSolution
+	( BCR Engine ACM )
+	DictBuilt
+	TraUntractable
+
+	ServiceRouteDomain
+	( BCR DbgRoutes Engine ACM )
+	BKDom
+	TraUntractable
+
+	BootstrapBuildKeyedSolution
+	BKDom
+	Produced
+	TraUntractable
+}
+```
+
+`.pi` 不需要新增参数（`DbgRoutes String DbgRoutes Unlimited Common` 已在）。
+
+**验证**：投递某键后链节点数从 1 长到 N（实测 `CalculatorStart` → 31、
+`ParadigmSyllogismCaseView` → 6），`vars` 从 0 涨到 26+。
+
+**踩坑记录**：
+- 该改动只有在**全新 daemon** 上才部署成功；在"上一轮部署失败过"的实例上会
+  `code=4` 并把服务线程卡死（之后任何 op 超时）。改脚本后一律 `sandbox.reset`。
+- 顶层 `{}`（前置图）为空是这类循环方案的前提：`DeployLoopSolution` 用它区分
+  "被抛出的问题（Ask）"与"要部署的链（第二图）"。

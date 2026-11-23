@@ -3076,3 +3076,46 @@ python tools/svc.py imgui.runscript '{"name":"UiLoopSelf","frames":3}'
 `solution-script-writing`「期七十七」），数据源是判定快照、不是 `refs`。
 两者可以同时成立，但在实测数据里恰好指向不同库（边级兼有 0 条）。
 
+
+## 期八十一：步进引擎的「唯一发布点」与 Element 三套赋值语义（2026-11-23）
+
+**`Element` 的赋值语义（`E_S_M/h.cpp/E_S_M.cpp`，必须记牢）**
+
+| 写法 | 语义 | 源是否被清空 | 谁负责释放 |
+|---|---|---|---|
+| `A &= B` | **转移**（move） | 是（`B.Size=0; B.KeySpace=0`） | 接收方 |
+| `A \|= B` | **别名**（borrow） | 否 | 原持有方（接收方只许读） |
+| `A = B`  | 深拷贝 | 否 | 各自 |
+| `ZeroElementFunction(E)` | 只把 `Size/KeySpace` 置 0，**不 free** | — | 泄漏（有意为之） |
+| `ReleaseElementFunction(E)` | 真 `delete[]` | — | — |
+
+**沙盒步进的引擎归属**：`gSandboxStepEngine` / `gSandboxStepACM` /
+`gSandboxStepEngineOwned`。`sandbox.load` 与 `sandbox.inspire.start` **都**要把
+引擎交给 step 侧，但一个函数里只允许**一处**发布：
+
+```
+*gSandboxStepEngine &= Engine;   // 转移，Engine 变空
+gSandboxStepEngineOwned = true;  // 由 step 的 Teardown 负责释放
+```
+
+若在同一函数里再写一次 `|= Engine`，第二次别名的是**已被搬空**的 Engine，
+`gSandboxStepEngine` 就成了 `Size=0` 的空元素：`step` 的 `GuardEnd()` 立刻为真，
+表现为「进入泵但 `allot=0(idle)`、链永远 pending」。
+
+**自检指纹**：`[IST] step-engine bound sz=<非0> ordsz=<非0>`。
+`sz=0` 就是空元素，不必再往下查。
+
+**沙盒循环的链头与机件必须同构**：`DbgInspireLoop` 的机件
+（`DbgCatchGenLive` / `ServiceRouteDomain` / `BootstrapBuildKeyedSolution`）
+全部按 **路由驱动** 写；链头必须是
+
+```
+DbgCatchKeyedPending ( Engine DbgRoutes ) → BCR
+```
+
+若写成 `BootstrapCatchInspire ( Engine BSDM )`（档案字典驱动），在只注册了
+`DbgRoutes` 的沙盒里永远匹配不到候选，`[CHF] builds=0`、链停在 pending。
+
+**诊断开关**：`QA_DIAG=1` 打开 `SvcDiagF`（`[CT]/[BCI]/[JUD]/[FLT]/[SCN]/[ALOTH]/[WB]`
+全部在它后面）。用 `Popen` 拉起 daemon 时要**不带** `DETACHED_PROCESS`，
+否则子进程可能拿不到该环境变量。

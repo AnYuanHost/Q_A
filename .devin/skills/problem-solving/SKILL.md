@@ -3755,3 +3755,136 @@ vars 出现业务槽         ← 构建+执行完成（未达成）
 - 沙盒实例用**新建**（`sandbox.create`）比在老实例上修补可靠：老实例会混入
   旧 exe/旧 KRS/残留 exchange，日志里全是历史噪声。
 
+
+## 案例 029（期八十六 / 2026-11-23）：`allot=0(idle)` 的真因是**步进引擎被绑定两次**（后一次别名到已被搬空的引擎）
+
+**症状**：`inspire.start → code=1`、`register/post → code=1`，`step` 也进入泵，
+但永远 `[STPF] exit crumb=3(step-init) allot=0(idle)`，`qflow` 链一直 `pending`。
+
+**定位手法**：
+1. 读 `Element` 的三套赋值语义（`E_S_M/h.cpp/E_S_M.cpp`）：
+   `&=` = **转移**（搬走后源置空）、`|=` = **别名**、`=` = 深拷贝。
+2. `grep -n gSandboxStepEngine` 看到 `inspire.start` 末尾**有两处发布**：
+   先 `*gSandboxStepEngine &= Engine`（转移），再
+   `*gSandboxStepEngine |= Engine`（别名）——第二次别名的是**已被搬空**的 Engine。
+3. 于是 `gSandboxStepEngine` 是一个 `Size=0` 的空元素：`step` 一进来
+   `GuardEnd()` 立刻为真 → 闩停、零派单。**不是**"引擎没绑定"。
+
+**根因**：两个改动各自"补绑定"，叠加后互相覆盖。
+
+**修复**：一个函数只留**一处**发布点，且必须是 `&=` + `Owned=true`：
+```
+gSandboxStepEngine = new Element();
+*gSandboxStepEngine &= Engine;   // 转移
+gSandboxStepACM    = new Element();
+*gSandboxStepACM    &= ACM;
+gSandboxStepEngineOwned = true;
+fprintf(stderr, "[IST] step-engine bound sz=%u ordsz=%u\n",
+        gSandboxStepEngine->Size, GetEleOrderSize(*gSandboxStepEngine));
+```
+验证判据就印在上面：`sz=160 ordsz=10`（非 0 才是真绑上）。
+
+**教训**：
+- 看到 `allot=0(idle)` 先怀疑"泵的对象是空元素"，而不是"没驱动者"。
+- 给同一个全局指针补第二个赋值点之前，先 `grep` 还有谁写它。
+
+## 案例 030（期八十六 / 2026-11-23）：捕获链头用错原语 —— 路由驱动的沙盒却挂了"档案匹配"的捕获器
+
+**症状**：`step` 泵起来了，`qflow` 里投递键一直 `pending`；`[CHF] keys=1 builds=0 posts=1`；
+开 `QA_DIAG=1` 后看到 `[CT] pending=8` → `[BCI] pre-match mi=0..5` → `[JUD] catch mi=<键> end=1/5`
+→ 然后**没有任何匹配结果**，`BuildKeyed` 从未执行。
+
+**定位手法**：把链路里每个节点的 `mi=` 与实现对齐：
+- `[BIZ] a=0 raw=0x2 mi=BootstrapCatchInspire` → 链头是 `BootstrapCatchInspire`；
+- 该函数（`SolutionBootstrap.cpp`）是**档案字典驱动**：必须先在 BSDM 的 SMIM 里
+  匹配出候选方案才会产出 `BCR`；
+- 而整个沙盒机件（`DbgCatchGenLive`、`ServiceRouteDomain`、`BootstrapBuildKeyedSolution`、
+  `DbgCatchScanGuarded`）全部是按 **`DbgCatchKeyedPending`（路由驱动）** 写的——
+  `ServiceEngine.cpp` 的注释直接写着
+  `(DbgCatchKeyedPending->ServiceRouteDomain->BootstrapBuildKeyedSolution)`。
+
+**根因**：`KRS/Data/KRS_Solution/DbgInspireLoop.lan` 的链头与机件语义不一致，
+于是"路由里明明有这个键"却永远匹配不上。
+
+**修复**（脚本，无需重编）：
+```
+DbgCatchKeyedPending
+( Engine DbgRoutes )     # 原来是 BootstrapCatchInspire ( Engine BSDM )
+BCR
+Tractable
+```
+**验证**：投递 `CalculatorStart` 后链从 1 个 pending 节点长到 **31 节点**、
+`ParadigmSyllogismCaseView` 长到 **6 节点**，`vars` 从 0 涨到 26~80；`[SCN] routes n=..`
+能看到路由表内容。
+
+**教训**：
+- `.lan` 里"链头用哪个原语"必须与机件注释对齐，改脚本前先读那段注释。
+- `QA_DIAG=1` 是沙盒排查的**总开关**（`SvcDiagF` 全在它后面）；没有它时
+  `[CT]/[BCI]/[JUD]/[FLT]` 一条都看不到，只能靠猜。
+  注意：用 `Popen(..., creationflags=DETACHED_PROCESS)` 拉起 daemon 时环境变量
+  可能不生效；改用不带 creationflags 的 `Popen` 就能拿到诊断日志。
+
+## 案例 031（期八十六 / 2026-11-23）：前端把"慢 op"当"daemon 退出"，`start` 又拿"枚举降级"当"在跑"——两个方向都错
+
+**症状 A**：`sandbox.inspire.start` 回 `502 daemon exited during sandbox.inspire.start`，
+而进程明明活着；`start` 报「沙盒 daemon 启动超时」却只等 3 秒。
+
+**症状 B**：`stop-all` 之后 `start` 立刻 `ok`（35ms），随后每个 op 干等到 504。
+
+**定位手法**：
+- 症状 A 在 `service-exchange.js:requestOnce`：超过 2.5s 后用 `daemonAlive()` 定罪，
+  而它依赖**进程枚举缓存**（45000ms 刷新）——刚 spawn 的沙盒 pid 还没进缓存 →
+  判死 → 抛 502。**daemon 是"慢"，不是"死"**。
+- 症状 B 在 `daemonRunning()`：`daemonPids().length > 0 || enumDegraded()`，
+  而 `invalidateDaemonList()` 会把缓存时间戳置 0 → `enumDegraded()` 恒真 →
+  保守判"在跑" → `startSandbox` 跳过 spawn。
+
+**修复**：
+1. `requestOnce` 加**认领证据**：daemon 取请求是"先读后删"，请求文件消失即证明它
+   正在处理，此时任何存活判定都不许打断。
+2. `daemonRunning()` 增加 `ownerAlive()`：读交换目录的 `owner.txt`，**pid 存活且
+   exe 路径等于本布局的 exe** 才算在跑（与 `verify-conn` 同口径）。
+3. `startSandbox` 改成**一律先 ping**，ping 不通才 spawn（内核有单实例闸门，
+   重复 spawn 安全），再轮询到 90s；失败时把 `daemon_err.log` 尾部带回错误里。
+4. `inspireStart` 超时 30s→90s（冷启动装 1.1G KRS 字典 + 重臂会超过 30s）。
+
+**教训**：
+- "进程在不在"和"能不能应答"是两件事；判活优先用**应答证据**（pong、请求被认领），
+  进程枚举只当辅助。
+- 任何"保守判活"的分支都会让 `start` 变空操作，必须有一条 `ping` 兜住。
+
+## 案例 032（期八十六 / 2026-11-23）：`reset`/首次拷贝把源树的 `owner.txt` 带进沙盒 → 归属认错宿主
+
+**症状**：`sandbox.create/reset` 之后 `start` 成功，但 `inspire.start` 恒 504；
+`inspect` 里 exchange 指向沙盒，ping 却谁都不答。
+
+**定位手法**：读**沙盒目录里**的 `KRS/Service_Exchange/owner.txt`，第一行 pid 是
+**开发树 daemon** 的 pid，第二行 exe 是开发树路径 —— 沙盒"公告"着别人的内核。
+
+**根因**：`copyLayout` 整份复制 `KRS`（只清 `requests/responses`），`owner.txt`
+是运行时产物被一起带过来；而存活判定只看 pid 存活 → 误判"沙盒在跑"。
+
+**修复**：
+1. `copyLayout` 末尾 `unlink KRS/Service_Exchange/owner.txt`（让沙盒 daemon 自己写）；
+2. 存活/归属判定同时校验 exe 路径（`path.resolve` 后小写比对）。
+
+**教训**：交换目录里的运行时产物（`owner.txt`、`requests/`、`responses/`）一律
+**不许随布局复制**；凡是"归属/身份"文件，判定时必须核对**路径**而不只是 pid。
+
+## 案例 033（期八十六 / 2026-11-23）：沙盒内核对"失败部署"会永久毒化实例——验证前先重置
+
+**症状**：`inspire.start` 一次 `code=4`（部署失败）之后，随后任意 op（含
+`sandbox.task.register`）开始 120s+ 超时；再 `inspire.start` 也超时，只能杀进程。
+
+**定位手法**：`daemon_err.log` 里部署失败后不再有任何 `[IST]` 进展，`service.ping`
+（宿主直答 op）也不回 —— 说明**服务线程**被卡住，不是某一个 op 的问题。
+把同一份 `.lan` 放到**全新 daemon** 上跑，部署立刻 `code=1` —— 证明是状态中毒，
+不是脚本错误。
+
+**处置纪律**：
+- 每次改动 `.lan`/`.pi` 或内核后，验证前先 `sandbox.reset`（停 + 重拷 KRS + 起），
+  不要在"上一轮失败过"的实例上继续；
+- 失败后先 `kill` 掉沙盒 daemon 再重启，避免单实例互斥把新实例挡在门外
+  （日志指纹 `[INST] another daemon already owns ... -- exit`）；
+- 判断 daemon 是真死还是僵尸，用进程快照/toolhelp 而不是 `OpenProcess`：父进程
+  仍持有句柄时 pid 会"看得见但杀不掉"（`taskkill` 报"没有此进程的实例"）。
