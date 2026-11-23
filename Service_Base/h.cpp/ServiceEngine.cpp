@@ -8558,37 +8558,26 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 
 	bool ServiceSandboxInspireStartFunction(Element& Domain, Element& Range)
 	{
-		// ===== 幂等短路：已就绪就不再重臂 =====
-		// inspire.start 是 teardown + 再部署，**会清空用户当前的链**，而且
-		// 在"上一轮引擎刚跑过链"的状态下重臂有概率卡在部署的 fetch 阶段
-		//（实测第二次调用 90s 无回包 -> 前端报投递失败）。系统调试的正常
-		// 用法是"准备好之后一直投递/步进"，不需要每次都重建。
-		// 因此：引擎已绑定且未请求退出时，直接返回成功。
-		// 需要真正重置时走 sandbox.exit（会拆引擎，把 ready 清掉）。
-		{
-			bool AttachU = true;
-			if (GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr)
-				AttachU = GetUIntElement(GetEleOrder(Domain, 1)) != 0;
-			if (gSandboxInspireReady && gSandboxStepEngine != nullptr &&
-				gSandboxInviteAttachDone == AttachU) {
-				bool Exiting = false;
-				try {
-					using namespace KRSPollingDrivenZero_Struct;
-					Element& X = GetEleOrder(*gSandboxStepEngine, KRSPDZ_Exit);
-					Exiting = !NullElementSetTest(X, NullElementSet) &&
-						X.KeySpace != nullptr && X.Size > 0 && GetBoolElement(X);
-				}
-				catch (...) { Exiting = false; }
-				if (!Exiting) {
-					InitSandboxStepRange(Range);
-					SetSandboxCode(Range, 1);
-					fprintf(stderr,
-						"[IST] already-ready -> skip rearm (engine kept, chain preserved)%c",
-						10);
-					fflush(stderr);
-					return true;
-				}
-			}
+		// 语义说明：inspire.start 就是「重置 + 再部署」。不要在这里做
+		// 幂等短路——短路会让上一轮的链留在图里，同键再投递被信号量
+		// 判为 busy（[SEM] bk-skip busy），用户看到的是「投递没反应」。
+		// 真正需要避免的是「后台每 10s 自动重臂」，那在插件侧已按
+		// pid + 用户介入锁定解决。
+		//
+		// 但**有活跃链时不重臂**：这时重臂等于把用户正在跑的链清掉，而且
+		// 实测重臂在"上一轮刚跑过链"的状态下有概率失败（返回 code=3）或
+		// 卡在部署的 fetch 阶段。系统调试的语义是"准备好之后一路投递/步进"，
+		// 链在飞时再点"启动"只应保证就绪。
+		// 已就绪直接成功，**不做重臂**：实测"上一轮跑过链之后再重臂"会在
+		// 部署的 fetch 阶段失败（返回 code=3），用户看到的却是「投递失败」。
+		// 需要真正重置时走 sandbox.exit（拆引擎会把 gSandboxInspireReady 清掉）。
+		if (gSandboxStepEngine != nullptr && gSandboxInspireReady) {
+			InitSandboxStepRange(Range);
+			SetSandboxCode(Range, 1);
+			fprintf(stderr,
+				"[IST] already-ready -> keep engine (no rearm)%c", 10);
+			fflush(stderr);
+			return true;
 		}
 		// BSDM 字典 SLM 查找注入给自举层
 		// （Bootstrap_Base 无 BSDM 实现，需宿主注入）。
