@@ -273,6 +273,11 @@
   function draw() {
     const cv = $('#sysdbg-canvas');
     if (!cv || !window.FlowDraw) return;
+    // 面板默认 hidden（#sysdbg-root 在 data-tab="sysdbg" 的隐藏容器里）。
+    // 隐藏时 clientWidth=0，绘制会落到 0 宽画布上——切到面板后看起来就是
+    // "什么都没有"。这里记一个待绘标记，由 ResizeObserver 在面板首次可见
+    // （尺寸从 0 变为非 0）时补绘一次。
+    if (!cv.clientWidth || !cv.clientHeight) { st._needDraw = true; return; }
     const cnt = qflowCounts(st.qflow);
     if (!cnt.nodes) {
       const ctx = cv.getContext('2d');
@@ -503,6 +508,21 @@
     const r = root();
     if (!r || st.ready) return;
     st.ready = true;
+    // 面板可见性观察：canvas 尺寸从 0 变非 0（切到"系统调试"页签）时补绘，
+    // 否则隐藏期间的绘制结果不可见，用户会以为"视图里没有问答流图"。
+    try {
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          const cv = $('#sysdbg-canvas');
+          if (cv && cv.clientWidth > 0 && cv.clientHeight > 0 && st._needDraw) {
+            st._needDraw = false;
+            st._refit = true;
+            draw();
+          }
+        });
+        ro.observe(r);
+      }
+    } catch (_) { /* ignore */ }
     r.innerHTML =
       '<div class="plug-row sysdbg-toolbar">' +
       '  <input class="ide-input" id="sysdbg-id" value="dbg" title="沙盒ID" style="width:80px">' +
