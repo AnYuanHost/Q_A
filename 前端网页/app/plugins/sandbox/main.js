@@ -171,14 +171,20 @@ module.exports = {
         const e = new Error('沙盒不存在：' + id); e.code = 404; throw e;
       }
       const client = mkClient(dir);
-      if (!client.daemonRunning()) {
-        spawnDaemon(dir);
-        // 等内核初始化（~8-20s）：轮 ping 直到通。
-        // 绝不因 daemonRunning()==false 提前放弃——进程枚举有缓存滞后，
-        // 刚 spawn 的实例不在缓存里，旧实现因此在第一次 ping 失败（内核还在
-        // 装字典）就 break，把一次正常启动报成「启动超时」。
-        const deadline = Date.now() + 60000;
-        let up = false;
+      // 探活优先，进程枚举只当提示：枚举有缓存/降级两态，降级时
+      // daemonRunning() 会保守返回 true（为防重复拉起），于是 stop-all 之后
+      // start 变成空操作、后续每个 op 干等到超时。真正的判据只有一个——
+      // ping 得到 pong。
+      const pingOnce = async (ms) => {
+        try { await client.call('service.ping', {}, { timeoutMs: ms, noSpawn: true }); return true; }
+        catch { return false; }
+      };
+      let up = await pingOnce(2000);
+      if (!up) {
+        // 已有 daemon 时重复 spawn 是安全的：内核单实例闸门会让新进程直接退出。
+        try { spawnDaemon(dir); } catch (e) { /* 交给下面的等待与日志报错 */ }
+        // 等内核初始化（冷启动 8~40s）：轮 ping 直到通，绝不中途放弃。
+        const deadline = Date.now() + 90000;
         let lastErr = '';
         while (Date.now() < deadline) {
           try { await client.call('service.ping', {}, { timeoutMs: 3000, noSpawn: true }); up = true; break; }
@@ -436,7 +442,9 @@ module.exports = {
         /** 系统调试：启动专用启发循环（DbgInspireLoop + DbgRoutes） */
         async inspireStart({ id } = {}) {
           const client = svcFor(id);
-          const r = await client.call('sandbox.inspire.start', {}, { timeoutMs: 30000 });
+          // 冷启动（daemon 刚拉起来、KRS 1.1G 还在装字典）时重臂要几十秒：
+          // 30s 会让一次正常启动被报成 504，然后用户以为"沙盒起不来"。
+          const r = await client.call('sandbox.inspire.start', {}, { timeoutMs: 90000 });
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
