@@ -1,0 +1,32 @@
+{
+	ParadigmConclusionDerive
+	( PremiseLegal PremiseTotal RuleValid )
+	Derivable
+	Pending
+}
+{
+	UIntGE
+	( PremiseLegal PremiseTotal )
+	AllLegal
+	Tractable
+
+	UIntLE
+	( PremiseLegal PremiseTotal )
+	NotOver
+	TraUntractable
+
+	BoolAnd
+	( AllLegal NotOver )
+	PremisesOk
+	TraUntractable
+
+	BoolAnd
+	( PremisesOk RuleValid )
+	Derivable
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmConclusionDerive )
+	SemRelParadigmConclusionDerive
+	TraUntractable
+}

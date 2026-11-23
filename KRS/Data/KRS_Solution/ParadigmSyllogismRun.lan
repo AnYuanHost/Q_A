@@ -20,6 +20,16 @@
 	RuleValid
 	TraUntractable
 
+	ParadigmConclusionDerive
+	( Two Two RuleValid )
+	Derivable
+	TraUntractable
+
+	ParadigmConclusionTrace
+	( Zero )
+	ChainCount
+	TraUntractable
+
 	ParadigmStep
 	( One Five )
 	Next

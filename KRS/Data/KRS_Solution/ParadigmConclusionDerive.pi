@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+PremiseLegal UInt 2 Unlimited Common
+PremiseTotal UInt 2 Unlimited Common
+RuleValid Bool 1 Unlimited Common
+AllLegal Bool 0 Unlimited Login
+NotOver Bool 1 Unlimited Login
+PremisesOk Bool 0 Unlimited Login
+Derivable Bool 0 Unlimited Login
+SemKParadigmConclusionDerive String ParadigmConclusionDerive Unlimited Common
+SemRelParadigmConclusionDerive String SemRelParadigmConclusionDerive Unlimited Login

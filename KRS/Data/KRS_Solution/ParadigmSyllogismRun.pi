@@ -42,6 +42,8 @@ DistMSum UInt 35 Unlimited Login
 RuleValid UInt 36 Unlimited Login
 Next UInt 37 Unlimited Login
 TraceCount UInt 38 Unlimited Login
+Derivable Bool 0 Unlimited Login
+ChainCount UInt 40 Unlimited Login
 Verdict UInt 39 Unlimited Login
 SemKParadigmSyllogismRun String ParadigmSyllogismRun Unlimited Common
 SemRelParadigmSyllogismRun String SemRelParadigmSyllogismRun Unlimited Login

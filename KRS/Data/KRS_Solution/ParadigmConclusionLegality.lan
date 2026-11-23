@@ -1,0 +1,47 @@
+{
+	ParadigmConclusionLegality
+	( L1 L2 L3 L4 )
+	Mask
+	Pending
+}
+{
+	UIntMul
+	( L2 Two )
+	M2
+	Tractable
+
+	UIntMul
+	( L3 Four )
+	M3
+	TraUntractable
+
+	UIntMul
+	( L4 Eight )
+	M4
+	TraUntractable
+
+	UIntAdd
+	( L1 M2 )
+	A1
+	TraUntractable
+
+	UIntAdd
+	( A1 M3 )
+	A2
+	TraUntractable
+
+	UIntAdd
+	( A2 M4 )
+	Mask
+	TraUntractable
+
+	UIntLess
+	( Mask One )
+	Legal
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmConclusionLegality )
+	SemRelParadigmConclusionLegality
+	TraUntractable
+}

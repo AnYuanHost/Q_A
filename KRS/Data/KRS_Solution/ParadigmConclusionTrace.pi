@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ChainCount UInt 0 Unlimited Common
+One UInt 1 Unlimited Common
+ChainCount2 UInt 2 Unlimited Login
+SemKParadigmConclusionTrace String ParadigmConclusionTrace Unlimited Common
+SemRelParadigmConclusionTrace String SemRelParadigmConclusionTrace Unlimited Login

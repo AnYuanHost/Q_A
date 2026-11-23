@@ -3579,3 +3579,26 @@ UiLoopSelf 出边：仅 placeholder → UiLoopSelf2
 - 想验数值，必须有一条**能带参投递**的通道（`imgui.runscript` 或给宿主加
   `sandbox.task.post {params}`）；否则只能验结构。
 
+
+## 案例 023（期八十 / 2026-11-23）：`kbase.list` 一直超时——交换队列里的残留请求把 daemon 卡住
+
+**症状**：连续归档/写入若干次后，`kbase.list`、`assist.kb.create` 全部 timeout，
+`verify-conn` 报 `service.ping` 超时（但端口在听、进程活着）。
+
+**定位**：`KRS/Service_Exchange/requests` 里躺着**上一轮超时没被取走**的请求文件。
+daemon 按文件顺序处理，一个长请求卡住，后面全排队；客户端早已超时退出，请求还留着。
+清空 requests/responses 后重启，立刻恢复（`ping pong`、`kbase.list` 65 库 0.2s）。
+
+**处置**：
+```
+stop-all
+mv KRS/Service_Exchange/requests/*  /tmp/qstale/
+mv KRS/Service_Exchange/responses/* /tmp/qstale/
+start-all
+```
+**预防**：批量写（几百次 `kb.obj.put`）之后先 `service.ping` 探一下；确认 daemon 有余量
+再继续下一批；归档/建库这类长操作不要和 `kbase.list` 抢同一个队列。
+
+**顺带记一个稳定坑**：知识库的 `context` **每次重启会变**（本轮 63/64/65/66/67 都挪过）。
+工具、脚本、验证命令一律按 `kbase.list` 的 `id → context` 现查，硬编码 ctx 必然错位。
+

@@ -1,0 +1,1148 @@
+{
+ "lib": {
+  "name": "范式结论知识库",
+  "folder": "..\\..\\KRS\\Paradigm_Conclusion_KRS",
+  "offset": 4325376,
+  "depends": [
+   65791,
+   66197,
+   66199,
+   65961
+  ]
+ },
+ "objects": [
+  {
+   "id": "conclusion-type",
+   "name": "p05:type:conclusion-type"
+  },
+  {
+   "id": "criterion-type",
+   "name": "p05:type:criterion-type"
+  },
+  {
+   "id": "state-type",
+   "name": "p05:type:state-type"
+  },
+  {
+   "id": "trace-type",
+   "name": "p05:type:trace-type"
+  },
+  {
+   "id": "schema-type",
+   "name": "p05:type:schema-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "p05:type:quality-type"
+  },
+  {
+   "id": "contract-type",
+   "name": "p05:type:contract-type"
+  },
+  {
+   "id": "claim",
+   "name": "p05:q:claim"
+  },
+  {
+   "id": "has-premise",
+   "name": "p05:q:has-premise"
+  },
+  {
+   "id": "has-warrant",
+   "name": "p05:q:has-warrant"
+  },
+  {
+   "id": "legality-mask",
+   "name": "p05:q:legality-mask"
+  },
+  {
+   "id": "legality-state",
+   "name": "p05:q:legality-state"
+  },
+  {
+   "id": "derived-from",
+   "name": "p05:q:derived-from"
+  },
+  {
+   "id": "transmits-to",
+   "name": "p05:q:transmits-to"
+  },
+  {
+   "id": "judged-by",
+   "name": "p05:q:judged-by"
+  },
+  {
+   "id": "trace-of",
+   "name": "p05:q:trace-of"
+  },
+  {
+   "id": "chain-index",
+   "name": "p05:q:chain-index"
+  },
+  {
+   "id": "bit-weight",
+   "name": "p05:q:bit-weight"
+  },
+  {
+   "id": "transition-to",
+   "name": "p05:q:transition-to"
+  },
+  {
+   "id": "contract-io",
+   "name": "p05:q:contract-io"
+  },
+  {
+   "id": "example",
+   "name": "p05:q:example"
+  },
+  {
+   "id": "note",
+   "name": "p05:q:note"
+  },
+  {
+   "id": "legality-l1",
+   "name": "p05:c:legality-l1"
+  },
+  {
+   "id": "legality-l2",
+   "name": "p05:c:legality-l2"
+  },
+  {
+   "id": "legality-l3",
+   "name": "p05:c:legality-l3"
+  },
+  {
+   "id": "legality-l4",
+   "name": "p05:c:legality-l4"
+  },
+  {
+   "id": "state-asserted",
+   "name": "p05:c:state-asserted"
+  },
+  {
+   "id": "state-derived",
+   "name": "p05:c:state-derived"
+  },
+  {
+   "id": "state-verified",
+   "name": "p05:c:state-verified"
+  },
+  {
+   "id": "state-refuted",
+   "name": "p05:c:state-refuted"
+  },
+  {
+   "id": "conclusion-record",
+   "name": "p05:c:conclusion-record"
+  },
+  {
+   "id": "premise-item",
+   "name": "p05:c:premise-item"
+  },
+  {
+   "id": "warrant",
+   "name": "p05:c:warrant"
+  },
+  {
+   "id": "transmission-schema",
+   "name": "p05:c:transmission-schema"
+  },
+  {
+   "id": "transmission-failure",
+   "name": "p05:c:transmission-failure"
+  },
+  {
+   "id": "trace-link",
+   "name": "p05:c:trace-link"
+  },
+  {
+   "id": "trace-procedure",
+   "name": "p05:c:trace-procedure"
+  },
+  {
+   "id": "trace-query",
+   "name": "p05:c:trace-query"
+  },
+  {
+   "id": "state-transition-table",
+   "name": "p05:c:state-transition-table"
+  },
+  {
+   "id": "case-barbara",
+   "name": "p05:c:case-barbara"
+  },
+  {
+   "id": "case-aaa2-failure",
+   "name": "p05:c:case-aaa2-failure"
+  },
+  {
+   "id": "contract-conclusion-legality",
+   "name": "p05:c:contract-conclusion-legality"
+  },
+  {
+   "id": "contract-conclusion-derive",
+   "name": "p05:c:contract-conclusion-derive"
+  },
+  {
+   "id": "contract-conclusion-trace",
+   "name": "p05:c:contract-conclusion-trace"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "p05:type:conclusion-type",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:conclusion-type",
+   "q": 786464,
+   "data": "结论类型"
+  },
+  {
+   "obj": "p05:type:conclusion-type",
+   "q": 786466,
+   "data": "结论记录、前提项、推理依据（warrant）的元类型。"
+  },
+  {
+   "obj": "p05:type:conclusion-type",
+   "q": 786463,
+   "data": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:criterion-type",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:criterion-type",
+   "q": 786464,
+   "data": "合法性判据类型"
+  },
+  {
+   "obj": "p05:type:criterion-type",
+   "q": 786466,
+   "data": "结论合法性判据 L1–L4，每位一个位权。"
+  },
+  {
+   "obj": "p05:type:criterion-type",
+   "q": 786463,
+   "data": "p05:type:criterion-type"
+  },
+  {
+   "obj": "p05:type:state-type",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:state-type",
+   "q": 786464,
+   "data": "结论状态类型"
+  },
+  {
+   "obj": "p05:type:state-type",
+   "q": 786466,
+   "data": "结论的生命周期状态：断言/推出/证实/被驳。"
+  },
+  {
+   "obj": "p05:type:state-type",
+   "q": 786463,
+   "data": "p05:type:state-type"
+  },
+  {
+   "obj": "p05:type:trace-type",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:trace-type",
+   "q": 786464,
+   "data": "追踪类型"
+  },
+  {
+   "obj": "p05:type:trace-type",
+   "q": 786466,
+   "data": "结论依据链的追踪对象与流程。"
+  },
+  {
+   "obj": "p05:type:trace-type",
+   "q": 786463,
+   "data": "p05:type:trace-type"
+  },
+  {
+   "obj": "p05:type:schema-type",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:schema-type",
+   "q": 786464,
+   "data": "传递范式类型"
+  },
+  {
+   "obj": "p05:type:schema-type",
+   "q": 786466,
+   "data": "合法性传递范式（前提合法 ∧ warrant 合法 ⇒ 结论合法）。"
+  },
+  {
+   "obj": "p05:type:schema-type",
+   "q": 786463,
+   "data": "p05:type:schema-type"
+  },
+  {
+   "obj": "p05:type:quality-type",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "p05:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "p05:type:quality-type",
+   "q": 786463,
+   "data": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:type:contract-type",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:type:contract-type",
+   "q": 786464,
+   "data": "方法解法契约类型"
+  },
+  {
+   "obj": "p05:type:contract-type",
+   "q": 786466,
+   "data": "结论层对外接口契约。"
+  },
+  {
+   "obj": "p05:type:contract-type",
+   "q": 786463,
+   "data": "p05:type:contract-type"
+  },
+  {
+   "obj": "p05:q:claim",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:claim",
+   "q": 786464,
+   "data": "结论内容"
+  },
+  {
+   "obj": "p05:q:claim",
+   "q": 786466,
+   "data": "被断定的命题（编码或引用）。"
+  },
+  {
+   "obj": "p05:q:claim",
+   "q": 786463,
+   "data": "p05:q:claim"
+  },
+  {
+   "obj": "p05:q:has-premise",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:has-premise",
+   "q": 786464,
+   "data": "前提为"
+  },
+  {
+   "obj": "p05:q:has-premise",
+   "q": 786466,
+   "data": "支撑该结论的前提项。"
+  },
+  {
+   "obj": "p05:q:has-premise",
+   "q": 786463,
+   "data": "p05:q:has-premise"
+  },
+  {
+   "obj": "p05:q:has-warrant",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:has-warrant",
+   "q": 786464,
+   "data": "依据为"
+  },
+  {
+   "obj": "p05:q:has-warrant",
+   "q": 786466,
+   "data": "该结论所依据的推理规则/范式（跨库引用三段论有效式）。"
+  },
+  {
+   "obj": "p05:q:has-warrant",
+   "q": 786463,
+   "data": "p05:q:has-warrant"
+  },
+  {
+   "obj": "p05:q:legality-mask",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:legality-mask",
+   "q": 786464,
+   "data": "合法性掩码"
+  },
+  {
+   "obj": "p05:q:legality-mask",
+   "q": 786466,
+   "data": "按 L1–L4 位权累加的违规掩码，0=合法。"
+  },
+  {
+   "obj": "p05:q:legality-mask",
+   "q": 786463,
+   "data": "p05:q:legality-mask"
+  },
+  {
+   "obj": "p05:q:legality-state",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:legality-state",
+   "q": 786464,
+   "data": "结论状态"
+  },
+  {
+   "obj": "p05:q:legality-state",
+   "q": 786466,
+   "data": "0 断言 / 1 推出 / 2 证实 / 3 被驳。"
+  },
+  {
+   "obj": "p05:q:legality-state",
+   "q": 786463,
+   "data": "p05:q:legality-state"
+  },
+  {
+   "obj": "p05:q:derived-from",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:derived-from",
+   "q": 786464,
+   "data": "由之推出"
+  },
+  {
+   "obj": "p05:q:derived-from",
+   "q": 786466,
+   "data": "结论由哪条推理实例推出（实例键）。"
+  },
+  {
+   "obj": "p05:q:derived-from",
+   "q": 786463,
+   "data": "p05:q:derived-from"
+  },
+  {
+   "obj": "p05:q:transmits-to",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:transmits-to",
+   "q": 786464,
+   "data": "传递到"
+  },
+  {
+   "obj": "p05:q:transmits-to",
+   "q": 786466,
+   "data": "合法性能否以及如何传给下游结论。"
+  },
+  {
+   "obj": "p05:q:transmits-to",
+   "q": 786463,
+   "data": "p05:q:transmits-to"
+  },
+  {
+   "obj": "p05:q:judged-by",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:judged-by",
+   "q": 786464,
+   "data": "据以判定"
+  },
+  {
+   "obj": "p05:q:judged-by",
+   "q": 786466,
+   "data": "判定所依据的判据对象。"
+  },
+  {
+   "obj": "p05:q:judged-by",
+   "q": 786463,
+   "data": "p05:q:judged-by"
+  },
+  {
+   "obj": "p05:q:trace-of",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:trace-of",
+   "q": 786464,
+   "data": "追踪属于"
+  },
+  {
+   "obj": "p05:q:trace-of",
+   "q": 786466,
+   "data": "依据链追踪记录所属结论。"
+  },
+  {
+   "obj": "p05:q:trace-of",
+   "q": 786463,
+   "data": "p05:q:trace-of"
+  },
+  {
+   "obj": "p05:q:chain-index",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:chain-index",
+   "q": 786464,
+   "data": "链序号"
+  },
+  {
+   "obj": "p05:q:chain-index",
+   "q": 786466,
+   "data": "依据链中该跳的序号。"
+  },
+  {
+   "obj": "p05:q:chain-index",
+   "q": 786463,
+   "data": "p05:q:chain-index"
+  },
+  {
+   "obj": "p05:q:bit-weight",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:bit-weight",
+   "q": 786464,
+   "data": "位权"
+  },
+  {
+   "obj": "p05:q:bit-weight",
+   "q": 786466,
+   "data": "判据位在掩码中的权值。"
+  },
+  {
+   "obj": "p05:q:bit-weight",
+   "q": 786463,
+   "data": "p05:q:bit-weight"
+  },
+  {
+   "obj": "p05:q:transition-to",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:transition-to",
+   "q": 786464,
+   "data": "可迁移到"
+  },
+  {
+   "obj": "p05:q:transition-to",
+   "q": 786466,
+   "data": "状态允许迁移到的目标状态。"
+  },
+  {
+   "obj": "p05:q:transition-to",
+   "q": 786463,
+   "data": "p05:q:transition-to"
+  },
+  {
+   "obj": "p05:q:contract-io",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:contract-io",
+   "q": 786464,
+   "data": "接口约定"
+  },
+  {
+   "obj": "p05:q:contract-io",
+   "q": 786466,
+   "data": "契约的输入输出编码。"
+  },
+  {
+   "obj": "p05:q:contract-io",
+   "q": 786463,
+   "data": "p05:q:contract-io"
+  },
+  {
+   "obj": "p05:q:example",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "p05:q:example",
+   "q": 786466,
+   "data": "典型实例。"
+  },
+  {
+   "obj": "p05:q:example",
+   "q": 786463,
+   "data": "p05:q:example"
+  },
+  {
+   "obj": "p05:q:note",
+   "q": 786462,
+   "dataSI": "p05:type:quality-type"
+  },
+  {
+   "obj": "p05:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "p05:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "p05:q:note",
+   "q": 786463,
+   "data": "p05:q:note"
+  },
+  {
+   "obj": "p05:c:legality-l1",
+   "q": 786462,
+   "dataSI": "p05:type:criterion-type"
+  },
+  {
+   "obj": "p05:c:legality-l1",
+   "q": 786464,
+   "data": "L1 前提有据"
+  },
+  {
+   "obj": "p05:c:legality-l1",
+   "q": 786466,
+   "data": "每条前提都必须是\"已登记且状态≥推出\"的结论或显式假设。"
+  },
+  {
+   "obj": "p05:c:legality-l1",
+   "q": 786463,
+   "data": "p05:c:legality-l1"
+  },
+  {
+   "obj": "p05:c:legality-l1",
+   "q": "p05:q:bit-weight",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p05:c:legality-l1",
+   "q": "p05:q:note",
+   "data": "位权 1；与 ParadigmConclusionLegality 的输入位一一对应"
+  },
+  {
+   "obj": "p05:c:legality-l2",
+   "q": 786462,
+   "dataSI": "p05:type:criterion-type"
+  },
+  {
+   "obj": "p05:c:legality-l2",
+   "q": 786464,
+   "data": "L2 warrant 合法"
+  },
+  {
+   "obj": "p05:c:legality-l2",
+   "q": 786466,
+   "data": "推理依据必须指向一条合法规则或有效范式（跨库引用）。"
+  },
+  {
+   "obj": "p05:c:legality-l2",
+   "q": 786463,
+   "data": "p05:c:legality-l2"
+  },
+  {
+   "obj": "p05:c:legality-l2",
+   "q": "p05:q:bit-weight",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p05:c:legality-l2",
+   "q": "p05:q:note",
+   "data": "位权 2；与 ParadigmConclusionLegality 的输入位一一对应"
+  },
+  {
+   "obj": "p05:c:legality-l3",
+   "q": 786462,
+   "dataSI": "p05:type:criterion-type"
+  },
+  {
+   "obj": "p05:c:legality-l3",
+   "q": 786464,
+   "data": "L3 传递成立"
+  },
+  {
+   "obj": "p05:c:legality-l3",
+   "q": 786466,
+   "data": "依据所声明的传递范式必须覆盖本例的输入形状（前提数/结构）。"
+  },
+  {
+   "obj": "p05:c:legality-l3",
+   "q": 786463,
+   "data": "p05:c:legality-l3"
+  },
+  {
+   "obj": "p05:c:legality-l3",
+   "q": "p05:q:bit-weight",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p05:c:legality-l3",
+   "q": "p05:q:note",
+   "data": "位权 4；与 ParadigmConclusionLegality 的输入位一一对应"
+  },
+  {
+   "obj": "p05:c:legality-l4",
+   "q": 786462,
+   "dataSI": "p05:type:criterion-type"
+  },
+  {
+   "obj": "p05:c:legality-l4",
+   "q": 786464,
+   "data": "L4 无冲突"
+  },
+  {
+   "obj": "p05:c:legality-l4",
+   "q": 786466,
+   "data": "同一结论不得同时存在\"证实\"与\"被驳\"两条记录。"
+  },
+  {
+   "obj": "p05:c:legality-l4",
+   "q": 786463,
+   "data": "p05:c:legality-l4"
+  },
+  {
+   "obj": "p05:c:legality-l4",
+   "q": "p05:q:bit-weight",
+   "dataUInt": 8
+  },
+  {
+   "obj": "p05:c:legality-l4",
+   "q": "p05:q:note",
+   "data": "位权 8；与 ParadigmConclusionLegality 的输入位一一对应"
+  },
+  {
+   "obj": "p05:c:state-asserted",
+   "q": 786462,
+   "dataSI": "p05:type:state-type"
+  },
+  {
+   "obj": "p05:c:state-asserted",
+   "q": 786464,
+   "data": "状态·断言"
+  },
+  {
+   "obj": "p05:c:state-asserted",
+   "q": 786466,
+   "data": "有人提出，尚未给出依据；不参与下游引用。"
+  },
+  {
+   "obj": "p05:c:state-asserted",
+   "q": 786463,
+   "data": "p05:c:state-asserted"
+  },
+  {
+   "obj": "p05:c:state-asserted",
+   "q": "p05:q:legality-state",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p05:c:state-derived",
+   "q": 786462,
+   "dataSI": "p05:type:state-type"
+  },
+  {
+   "obj": "p05:c:state-derived",
+   "q": 786464,
+   "data": "状态·推出"
+  },
+  {
+   "obj": "p05:c:state-derived",
+   "q": 786466,
+   "data": "有依据链（前提+warrant+传递）但尚未独立复核。"
+  },
+  {
+   "obj": "p05:c:state-derived",
+   "q": 786463,
+   "data": "p05:c:state-derived"
+  },
+  {
+   "obj": "p05:c:state-derived",
+   "q": "p05:q:legality-state",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p05:c:state-verified",
+   "q": 786462,
+   "dataSI": "p05:type:state-type"
+  },
+  {
+   "obj": "p05:c:state-verified",
+   "q": 786464,
+   "data": "状态·证实"
+  },
+  {
+   "obj": "p05:c:state-verified",
+   "q": 786466,
+   "data": "依据链完整且通过复核，可被下游当作知识使用。"
+  },
+  {
+   "obj": "p05:c:state-verified",
+   "q": 786463,
+   "data": "p05:c:state-verified"
+  },
+  {
+   "obj": "p05:c:state-verified",
+   "q": "p05:q:legality-state",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p05:c:state-refuted",
+   "q": 786462,
+   "dataSI": "p05:type:state-type"
+  },
+  {
+   "obj": "p05:c:state-refuted",
+   "q": 786464,
+   "data": "状态·被驳"
+  },
+  {
+   "obj": "p05:c:state-refuted",
+   "q": 786466,
+   "data": "存在反例或被推翻；保留记录，不再传递。"
+  },
+  {
+   "obj": "p05:c:state-refuted",
+   "q": 786463,
+   "data": "p05:c:state-refuted"
+  },
+  {
+   "obj": "p05:c:state-refuted",
+   "q": "p05:q:legality-state",
+   "dataUInt": 3
+  },
+  {
+   "obj": "p05:c:conclusion-record",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:c:conclusion-record",
+   "q": 786464,
+   "data": "结论记录"
+  },
+  {
+   "obj": "p05:c:conclusion-record",
+   "q": 786466,
+   "data": "一条结论的完整记录：{内容, 前提集, warrant, 传递范式, 掩码, 状态, 实例键}。记录只追加不覆盖，状态变更另立记录，便于回放。"
+  },
+  {
+   "obj": "p05:c:conclusion-record",
+   "q": 786463,
+   "data": "p05:c:conclusion-record"
+  },
+  {
+   "obj": "p05:c:premise-item",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:c:premise-item",
+   "q": 786464,
+   "data": "前提项"
+  },
+  {
+   "obj": "p05:c:premise-item",
+   "q": 786466,
+   "data": "结论的一条前提：指向另一条结论（或显式假设），并标注该前提当前状态。"
+  },
+  {
+   "obj": "p05:c:premise-item",
+   "q": 786463,
+   "data": "p05:c:premise-item"
+  },
+  {
+   "obj": "p05:c:warrant",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:c:warrant",
+   "q": 786464,
+   "data": "推理依据"
+  },
+  {
+   "obj": "p05:c:warrant",
+   "q": 786466,
+   "data": "结论所依据的推理规则或范式；必须跨库指向具体对象（如三段论有效式 AAA-1）。"
+  },
+  {
+   "obj": "p05:c:warrant",
+   "q": 786463,
+   "data": "p05:c:warrant"
+  },
+  {
+   "obj": "p05:c:transmission-schema",
+   "q": 786462,
+   "dataSI": "p05:type:schema-type"
+  },
+  {
+   "obj": "p05:c:transmission-schema",
+   "q": 786464,
+   "data": "合法性传递范式"
+  },
+  {
+   "obj": "p05:c:transmission-schema",
+   "q": 786466,
+   "data": "若 前提全部合法 ∧ warrant 合法 ∧ 传递成立，则结论合法（状态可进\"推出\"）。这是\"前提合法性传递到结论\"的显式契约，不允许隐式假定。"
+  },
+  {
+   "obj": "p05:c:transmission-schema",
+   "q": 786463,
+   "data": "p05:c:transmission-schema"
+  },
+  {
+   "obj": "p05:c:transmission-failure",
+   "q": 786462,
+   "dataSI": "p05:type:schema-type"
+  },
+  {
+   "obj": "p05:c:transmission-failure",
+   "q": 786464,
+   "data": "传递失败情形"
+  },
+  {
+   "obj": "p05:c:transmission-failure",
+   "q": 786466,
+   "data": "无效式 / 中项不周延 / 前提含未证实项 / 形状不匹配 —— 结论**不得**继承合法性，只能停在\"断言\"或被驳。"
+  },
+  {
+   "obj": "p05:c:transmission-failure",
+   "q": 786463,
+   "data": "p05:c:transmission-failure"
+  },
+  {
+   "obj": "p05:c:trace-link",
+   "q": 786462,
+   "dataSI": "p05:type:trace-type"
+  },
+  {
+   "obj": "p05:c:trace-link",
+   "q": 786464,
+   "data": "依据链追踪记录"
+  },
+  {
+   "obj": "p05:c:trace-link",
+   "q": 786466,
+   "data": "一跳到一跳地记录：结论 ← 前提/依据/warrant；序号单调，允许按实例键回放。"
+  },
+  {
+   "obj": "p05:c:trace-link",
+   "q": 786463,
+   "data": "p05:c:trace-link"
+  },
+  {
+   "obj": "p05:c:trace-procedure",
+   "q": 786462,
+   "dataSI": "p05:type:trace-type"
+  },
+  {
+   "obj": "p05:c:trace-procedure",
+   "q": 786464,
+   "data": "追踪流程"
+  },
+  {
+   "obj": "p05:c:trace-procedure",
+   "q": 786466,
+   "data": "按实例键取全部 link → 按 chain-index 升序 → 逐跳核对状态与掩码 → 产出\"为何合法/为何不合法\"。"
+  },
+  {
+   "obj": "p05:c:trace-procedure",
+   "q": 786463,
+   "data": "p05:c:trace-procedure"
+  },
+  {
+   "obj": "p05:c:trace-query",
+   "q": 786462,
+   "dataSI": "p05:type:trace-type"
+  },
+  {
+   "obj": "p05:c:trace-query",
+   "q": 786464,
+   "data": "追踪查询"
+  },
+  {
+   "obj": "p05:c:trace-query",
+   "q": 786466,
+   "data": "给定结论键 → 返回依据链与每跳状态；缺链则明确报\"无依据\"。"
+  },
+  {
+   "obj": "p05:c:trace-query",
+   "q": 786463,
+   "data": "p05:c:trace-query"
+  },
+  {
+   "obj": "p05:c:state-transition-table",
+   "q": 786462,
+   "dataSI": "p05:type:state-type"
+  },
+  {
+   "obj": "p05:c:state-transition-table",
+   "q": 786464,
+   "data": "状态迁移表"
+  },
+  {
+   "obj": "p05:c:state-transition-table",
+   "q": 786466,
+   "data": "断言→推出→证实；断言|推出→被驳；被驳→（仅新实例重开）。禁止 证实→推出 回退。"
+  },
+  {
+   "obj": "p05:c:state-transition-table",
+   "q": 786463,
+   "data": "p05:c:state-transition-table"
+  },
+  {
+   "obj": "p05:c:case-barbara",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:c:case-barbara",
+   "q": 786464,
+   "data": "案例·Barbara 的结论合法性"
+  },
+  {
+   "obj": "p05:c:case-barbara",
+   "q": 786466,
+   "data": "前提1 全称肯定合法 + 前提2 全称肯定合法 + warrant AAA-1 有效 + 形状匹配 → 结论\"所有 S 是 P\"合法（Mask=0，状态=推出）。"
+  },
+  {
+   "obj": "p05:c:case-barbara",
+   "q": 786463,
+   "data": "p05:c:case-barbara"
+  },
+  {
+   "obj": "p05:c:case-aaa2-failure",
+   "q": 786462,
+   "dataSI": "p05:type:conclusion-type"
+  },
+  {
+   "obj": "p05:c:case-aaa2-failure",
+   "q": 786464,
+   "data": "案例·AAA-2 的传递失败"
+  },
+  {
+   "obj": "p05:c:case-aaa2-failure",
+   "q": 786466,
+   "data": "warrant AAA-2 无效（中项不周延）→ L2 违规（Mask=2）→ 结论不得继承合法性，停在断言。"
+  },
+  {
+   "obj": "p05:c:case-aaa2-failure",
+   "q": 786463,
+   "data": "p05:c:case-aaa2-failure"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-legality",
+   "q": 786462,
+   "dataSI": "p05:type:contract-type"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-legality",
+   "q": 786464,
+   "data": "合法性判定契约"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-legality",
+   "q": 786466,
+   "data": "ParadigmConclusionLegality {L1,L2,L3,L4} → {Mask, Legal}；Mask=Σ位权，Legal=(Mask==0)。"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-legality",
+   "q": 786463,
+   "data": "p05:c:contract-conclusion-legality"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-legality",
+   "q": "p05:q:contract-io",
+   "data": "ParadigmConclusionLegality {L1..L4} -> {Mask,Legal}"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-derive",
+   "q": 786462,
+   "dataSI": "p05:type:contract-type"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-derive",
+   "q": 786464,
+   "data": "结论推出契约"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-derive",
+   "q": 786466,
+   "data": "ParadigmConclusionDerive {PremiseLegal, PremiseTotal, RuleValid} → {Derivable}；Derivable = (PremiseLegal ≥ PremiseTotal) ∧ (PremiseLegal ≤ PremiseTotal) ∧ RuleValid；调用方按 Derivable 映射状态（1→推出，0→停留断言）。"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-derive",
+   "q": 786463,
+   "data": "p05:c:contract-conclusion-derive"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-derive",
+   "q": "p05:q:contract-io",
+   "data": "ParadigmConclusionDerive {P,T,R} -> {Derivable}"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-trace",
+   "q": 786462,
+   "dataSI": "p05:type:contract-type"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-trace",
+   "q": 786464,
+   "data": "结论追踪契约"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-trace",
+   "q": 786466,
+   "data": "ParadigmConclusionTrace {ChainCount} → {ChainCount2}；按实例键追加一跳并返回链长。"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-trace",
+   "q": 786463,
+   "data": "p05:c:contract-conclusion-trace"
+  },
+  {
+   "obj": "p05:c:contract-conclusion-trace",
+   "q": "p05:q:contract-io",
+   "data": "ParadigmConclusionTrace {N} -> {N+1}"
+  }
+ ]
+}
