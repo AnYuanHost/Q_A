@@ -3,6 +3,24 @@
  "context": 7,
  "offset": 0,
  "si": {
+  "entry": 65633,
+  "context": 7,
+  "offset": 0,
+  "si": {
+   "inspire-entry-type": 655693,
+   "inspire-gate-type": 655693,
+   "quality-type": 655693,
+   "entry-stem": 655693,
+   "entry-target": 655693,
+   "entry-poster": 655693,
+   "entry-signature": 655693,
+   "entry-allow": 655693,
+   "entry-top": 655693,
+   "entry-note": 655693,
+   "gate-sandbox-task": 655693,
+   "entry-calculatorstart": 655693,
+   "entry-paradigmcaseview": 655693
+  },
   "inspire-entry-type": 655693,
   "inspire-gate-type": 655693,
   "quality-type": 655693,
@@ -15,6 +33,6 @@
   "entry-note": 655693,
   "gate-sandbox-task": 655693,
   "entry-calculatorstart": 655693,
-  "entry-paradigmcaseview": 655693
+  "entry-paradigmcaseviewsource": 655693
  }
 }

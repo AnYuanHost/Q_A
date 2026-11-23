@@ -27,6 +27,13 @@
     log: [],
   };
 
+  // 入口名 → 实际投递键。下拉里显示的是**顶层方案名**（例如
+  // `ParadigmSyllogismCaseViewSource`），它抛出的问句键是另一个名字
+  // （`ParadigmSyllogismCaseView`）。投递必须用后者：链里等待的是那个占位，
+  // 用方案名当键会抛出一个没人认领的节点。内核侧同样按字典做这层解析，
+  // 这里是让 register 的模板也指向真方案。
+  const entryTargets = new Map();
+
   const $ = (s, r = document) => r.querySelector(s);
   const call = (cmd, args) => window.QAPluginHost.call('sandbox', cmd, args || {});
   const status = (msg) => window.QAPluginHost.status(msg);
@@ -447,7 +454,14 @@
     // 入口也要出现在下拉里；两者取并集，去重后排序。
     try {
       const ep = await op('entryList', {});
-      const extra = ((ep && ep.items) || []).map((t) => String(t.name || '')).filter(Boolean);
+      const rows = (ep && ep.items) || [];
+      const extra = rows.map((t) => String(t.name || '')).filter(Boolean);
+      entryTargets.clear();
+      for (const t of rows) {
+        const n = String(t.name || '');
+        const g = String(t.target || '');
+        if (n && g && g !== n) entryTargets.set(n, g);
+      }
       names = [...new Set(names.concat(extra))].sort((a, b) => a.localeCompare(b, 'en'));
     } catch { /* 字典读不到就只用 taskList */ }
     const fallback = false;
@@ -476,7 +490,9 @@
     // 即生产-消费不变式里的纯生产者。
     const stemEl = $('#sysdbg-stem');
     const stem = stemEl && stemEl.value ? stemEl.value.trim() : '';
-    const p = await op('taskPost', { name, count, dup, stem });
+    // 入口名 → 投递键：下拉显示顶层方案名，实际投递用字典里的 target。
+    const key = entryTargets.get(name) || name;
+    const p = await op('taskPost', { name: key, count, dup, stem: stem || key });
     if (!p) return false;
     st.finished = false;
     await doStep();

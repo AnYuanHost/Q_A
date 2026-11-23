@@ -9048,7 +9048,48 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	bool SvcInspireEntryAllowed(const std::string& Stem)
 	{
 		std::map<std::string, std::string>* T = SvcInspireEntryMap();
-		return T->find(Stem) != T->end();
+		if (T->find(Stem) != T->end()) return true;
+		// 入口名与任务键可以不同：`ParadigmSyllogismCaseViewSource` 是顶层
+		// 源头方案（系统调试里看到的名字），它抛出的问句键是
+		// `ParadigmSyllogismCaseView`。两者都算"已登记"，否则要么下拉里
+		// 的名字投递不了、要么真正的任务键投递不了。
+		for (auto& Kv : *T) {
+			const std::string& Rest = Kv.second;
+			size_t Tab = Rest.find((char)9);
+			std::string Tgt = Tab == std::string::npos ? Rest : Rest.substr(0, Tab);
+			while (!Tgt.empty() && (Tgt.back() == 13 || Tgt.back() == 32)) Tgt.pop_back();
+			if (!Tgt.empty() && Tgt == Stem) return true;
+		}
+		return false;
+	}
+
+	// 入口名 → 实际投递键（字典第二列；空则与入口名相同）。系统调试按顶层
+	// 方案名投递，但链里等待的是它抛出的问句键，投递必须用后者作 MI，
+	// 否则没有占位能被捕获。
+	std::string SvcInspireEntryTargetOf(const std::string& Stem)
+	{
+		std::map<std::string, std::string>* T = SvcInspireEntryMap();
+		auto It = T->find(Stem);
+		if (It == T->end()) return std::string();
+		const std::string& Rest = It->second;
+		size_t Tab = Rest.find((char)9);
+		std::string Tgt = Tab == std::string::npos ? Rest : Rest.substr(0, Tab);
+		while (!Tgt.empty() && (Tgt.back() == 13 || Tgt.back() == 32)) Tgt.pop_back();
+		if (Tgt == Stem) return std::string();
+		return Tgt;
+	}
+
+	// 入口名与它的投递键成对导出（entry.list 用）。
+	void SvcInspireEntryPairs(std::vector<std::pair<std::string, std::string> >& Out)
+	{
+		Out.clear();
+		std::map<std::string, std::string>* T = SvcInspireEntryMap();
+		for (auto& Kv : *T) {
+			std::string Tgt = SvcInspireEntryTargetOf(Kv.first);
+			if (Tgt.empty()) Tgt = Kv.first;
+			Out.push_back(std::make_pair(Kv.first, Tgt));
+		}
+		std::sort(Out.begin(), Out.end());
 	}
 
 	// 入口字典全量（系统调试下拉的数据源：字典为准，不依赖 BSDM 是否装载）
@@ -9457,6 +9498,12 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		// 缺形深匹配参数测试必失。查无此名回退裸字符串 MI。
 		Element PostKey;
 		Element SpecPair;
+		// 入口名与实际投递键可以不同：下拉里登记的是**顶层源头方案名**
+		// （ParadigmSyllogismCaseViewSource），而链里等待的是它抛出的问句键
+		// （ParadigmSyllogismCaseView）。用入口名直接当 MI 会抛出一个没有任何
+		// 占位能匹配的节点，链永远不推进。这里按字典把 name 解析成投递键。
+		Element UseKeyEl;
+		std::string UseNm;
 		Element* PostMI = &GetEleOrder(Domain, 1);
 		{
 			Element& NmE = GetEleOrder(Domain, 1);
@@ -9475,10 +9522,24 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				ReleaseElementFunction(EmptyElement, Addr);
 				return true;
 			}
+			{
+				std::string Tgt = SvcInspireEntryTargetOf(Nm);
+				if (!Tgt.empty()) {
+					DbgMakeBytesE(Tgt.c_str(), (unsigned int)Tgt.size() + 1, UseKeyEl);
+					PostMI = &UseKeyEl;
+					UseNm = Tgt;
+					fprintf(stderr, "[POST] entry %s -> key %s%c",
+						Nm.c_str(), Tgt.c_str(), 10);
+					fflush(stderr);
+				}
+				else {
+					UseNm = Nm;
+				}
+			}
 
 			SvcDiagF("[POST] findkey begin\n"); fflush(stderr);
 			try {
-				if (DbgDictFindKey(GetEleOrder(Domain, 0), Nm, PostKey, &SpecPair)) {
+				if (DbgDictFindKey(GetEleOrder(Domain, 0), UseNm, PostKey, &SpecPair)) {
 					PostMI = &PostKey;
 					SvcDiagF("[POST] key-hit spec=%d\n",
 						(int)!NullElementSetTest(SpecPair, NullElementSet)); fflush(stderr);
@@ -9487,7 +9548,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 						try {
 							DbgSeedSandboxTaskVars(Eng, SpecPair,
 								GetEleOrderSize(Domain) > 4 ? &GetEleOrder(Domain, 4) : nullptr,
-								Nm);
+								UseNm);
 						}
 						catch (...) {}
 					}
@@ -9509,6 +9570,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		ReleaseElementFunction(EmptyElement, PostDom);
 		ReleaseElementFunction(EmptyElement, PostKey);
 		ReleaseElementFunction(EmptyElement, SpecPair);
+		ReleaseElementFunction(EmptyElement, UseKeyEl);
 		NewUIntElementFunction(EmptyElement, U);
 		GetUIntElement(U) = Last;
 		GetEleOrder(Range, 1) &= U;

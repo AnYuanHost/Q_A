@@ -54,8 +54,8 @@
    "name": "wi:c:entry-calculatorstart"
   },
   {
-   "id": "entry-paradigmcaseview",
-   "name": "wi:c:entry-paradigmcaseview"
+   "id": "entry-paradigmcaseviewsource",
+   "name": "wi:c:entry-paradigmcaseviewsource"
   }
  ],
  "puts": [
@@ -340,59 +340,59 @@
    "data": "顶层 poster：图1 单节点即问句，图2 是答题链。"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": 786462,
    "dataSI": "wi:type:inspire-entry-type"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": 786464,
-   "data": "入口·ParadigmSyllogismCaseView"
+   "data": "入口·ParadigmSyllogismCaseViewSource"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": 786466,
-   "data": "键 ParadigmSyllogismCaseView：由 ParadigmSyllogismCaseViewSource 抛出、ParadigmSyllogismCaseView 回答；签名 Index;ExpectedValid。"
+   "data": "键 ParadigmSyllogismCaseViewSource：由 ParadigmSyllogismCaseViewSource 抛出、ParadigmSyllogismCaseView 回答；签名 Index;ExpectedValid。"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": 786463,
-   "data": "wi:c:entry-paradigmcaseview"
+   "data": "wi:c:entry-paradigmcaseviewsource"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": "wi:q:entry-stem",
-   "data": "ParadigmSyllogismCaseView"
+   "data": "ParadigmSyllogismCaseViewSource"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": "wi:q:entry-target",
    "data": "ParadigmSyllogismCaseView"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": "wi:q:entry-poster",
    "data": "ParadigmSyllogismCaseViewSource"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": "wi:q:entry-signature",
    "data": "Index;ExpectedValid"
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": "wi:q:entry-allow",
    "dataUInt": 1
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": "wi:q:entry-top",
    "dataUInt": 1
   },
   {
-   "obj": "wi:c:entry-paradigmcaseview",
+   "obj": "wi:c:entry-paradigmcaseviewsource",
    "q": "wi:q:entry-note",
-   "data": "源头方案 Source 抛出问句，签名与真方案图1 一致。"
+   "data": "顶层源头方案：图1 为空，图2 单节点抛出 ParadigmSyllogismCaseView 问句；系统调试按源头名投递，内核解析成它抛出的问句键。"
   }
  ]
 }

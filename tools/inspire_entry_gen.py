@@ -32,13 +32,19 @@ LIB_FOLDER = '..\\..\\KRS\\Workshop_KRS'
 PFX = 'wi'
 ARTIFACT = os.path.join(HERE, '..', 'KRS', 'Workshop_KRS', 'inspire_entries.txt')
 
-# 已登记的两条入口（"完成设计后把这两个案例加入"）
+# 已登记的两条入口（系统调试只允许投递"问答流图视图顶层的启发任务"）
+# 字段：id, 入口名(下拉/在册名), target(实际投递的任务键), poster(抛出者), 签名, allow, 说明
+# 入口名 = 顶层**方案**名；target = 它抛出的**问句键**。两者可以不同：
+# 源头方案 `XSource` 图1 为空、图2 只有一个 `X ... Pending` 节点，
+# 系统调试下拉里应看到 `XSource`（顶层方案），而链里等待的是 `X`。
 ENTRIES = [
     ('entry-calculatorstart', 'CalculatorStart', 'CalculatorStart', 'CalculatorStart',
      'Engine', '1', '顶层 poster：图1 单节点即问句，图2 是答题链。'),
-    ('entry-paradigmcaseview', 'ParadigmSyllogismCaseView', 'ParadigmSyllogismCaseView',
-     'ParadigmSyllogismCaseViewSource', 'Index;ExpectedValid', '1',
-     '源头方案 Source 抛出问句，签名与真方案图1 一致。'),
+    ('entry-paradigmcaseviewsource', 'ParadigmSyllogismCaseViewSource',
+     'ParadigmSyllogismCaseView', 'ParadigmSyllogismCaseViewSource',
+     'Index;ExpectedValid', '1',
+     '顶层源头方案：图1 为空，图2 单节点抛出 ParadigmSyllogismCaseView 问句；'
+     '系统调试按源头名投递，内核解析成它抛出的问句键。'),
 ]
 
 TYPES = [

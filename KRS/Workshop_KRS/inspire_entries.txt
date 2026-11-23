@@ -1,4 +1,4 @@
 # 系统调试启发任务入口（由 KB 对象生成，勿手改）
 # stem	target	allow
 CalculatorStart	CalculatorStart	1
-ParadigmSyllogismCaseView	ParadigmSyllogismCaseView	1
+ParadigmSyllogismCaseViewSource	ParadigmSyllogismCaseView	1

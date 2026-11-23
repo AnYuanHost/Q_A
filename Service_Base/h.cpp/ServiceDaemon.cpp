@@ -8917,19 +8917,23 @@ else if (Op == "imgui.runscript") {
 				// 系统调试入口字典（工作坊知识库的同步产物）——下拉以它为准，
 				// 与 BSDM 是否装载无关。
 				extern void SvcInspireEntryNames(std::vector<std::string>&);
+				extern void SvcInspireEntryPairs(
+					std::vector<std::pair<std::string, std::string> >&);
 				if (!Sandbox) {
 					Ok = false; Err = "unknown_op"; Pack(3, OpOut, PayPkg);
 				}
 				else {
-					std::vector<std::string> Names;
-					try { SvcInspireEntryNames(Names); } catch (...) { Names.clear(); }
+					std::vector<std::pair<std::string, std::string> > Pairs;
+					try { SvcInspireEntryPairs(Pairs); } catch (...) { Pairs.clear(); }
 					Element CP, Arr;
 					MakeUIntE(1, CP);
-					std::vector<Element> Store(Names.size()), Objs(Names.size());
+					std::vector<Element> Store(Pairs.size() * 2), Objs(Pairs.size());
 					std::vector<Element*> Ptrs;
-					for (size_t I = 0; I < Names.size(); I++) {
-						StrPkgN(Names[I], Store[I]);
-						ObjPkg({ {"name",&Store[I]} }, Objs[I]);
+					for (size_t I = 0; I < Pairs.size(); I++) {
+						// items: {name=入口名（下拉显示/在册名）, target=实际投递键}
+						StrPkgN(Pairs[I].first, Store[I * 2]);
+						StrPkgN(Pairs[I].second, Store[I * 2 + 1]);
+						ObjPkg({ {"name",&Store[I * 2]}, {"target",&Store[I * 2 + 1]} }, Objs[I]);
 						Ptrs.push_back(&Objs[I]);
 					}
 					ArrPkg(Ptrs, Arr);
