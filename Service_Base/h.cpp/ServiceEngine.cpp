@@ -8247,6 +8247,28 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, VarBind);
 			return true;
 		}
+		// 步进引擎绑定（关键）：sandbox.step 只泵 gSandboxStepEngine，而这个指针
+		// 旧代码只在 sandbox.load 里赋值。系统调试走的是
+		// inspire.start -> task.register -> task.post -> step，从不经过 load，
+		// 于是 step 一进来就 return code=0 —— 表在、键在、投递在，链永远 pending。
+		// 这里把刚部署好启发循环的引擎交给步进侧（与 load 同一套线程/计数复位）。
+		{
+			std::lock_guard<std::mutex> GL(gSandboxStepMtx);
+			if (gSandboxStepEngine != nullptr && gSandboxStepEngineOwned) {
+				delete gSandboxStepEngine;
+			}
+			gSandboxStepEngine = new Element();
+			*gSandboxStepEngine &= Engine;
+			if (gSandboxStepACM != nullptr) { delete gSandboxStepACM; }
+			gSandboxStepACM = new Element();
+			*gSandboxStepACM &= ACM;
+			gSandboxStepEngineOwned = true;
+			gSandboxStepCount = 0;
+			gSandboxStepFinished = false;
+			gSandboxStepIdle = 0;
+			fprintf(stderr, "[IST] step-engine bound%c", 10);
+			fflush(stderr);
+		}
 		{
 			std::lock_guard<std::recursive_mutex> GL(gSandboxVarBindMtx);
 			if (gSandboxVarBind != nullptr) {
