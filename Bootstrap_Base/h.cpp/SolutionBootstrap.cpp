@@ -5490,6 +5490,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		Element CatchResult;
 		CatchResult |= GetEleOrder(Domain, BCS_CatchResult);
+		SvcDiagF("[BCS] in bcr sz=%u ks=%p%c",
+			ElementOrderSetTest(CatchResult, ElementOrderSet) ?
+				GetEleOrderSize(CatchResult) : 0,
+			(void*)CatchResult.KeySpace, 10);
+		fflush(stderr);
 
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
 		for (unsigned int midI = 0; midI < BCRCount; midI++) {
@@ -5653,6 +5658,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}
 
+	// 可替换占位的状态判据：0x103（Pending|Inspire，投递占位）与
+	// 0x104（Untractable|Inspire，图2 声明 Untractable 的图内占位）。
+	// 早期只认 0x103，于是第二层起的占位（Untractable）即使被捕获构建，
+	// 也永远不会被判定为"已消费"而摘除——同一占位被反复重建，
+	// 表现为 ParadigmSyllogismRun / CalcIntInit 要等很多轮才挪一步。
+	static inline bool BsIsCapturePlaceholderState(unsigned int Raw)
+	{
+		unsigned int S = Raw & 0x107u;
+		return S == 0x103u || S == 0x104u;
+	}
+
 	// 构建失败预算：同键连续 >=3 次 Built=false（含 SEH 归一化
 	// 的 AV）就把挂起占位符按"已消费"打墓碑（0x103->0x101）——
 	// 确定性失败键不再无限重试，业务图得以排空收敛。
@@ -5676,7 +5692,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			Element& Node = GetEleOrder(Page, Addr % PS);
 			Element& MS = GetEleOrder(Node, MapActiveState);
 			unsigned int Raw = GetUIntElement(MS);
-			if ((Raw & 0x107u) != 0x103u) return false;
+			if (!BsIsCapturePlaceholderState(Raw)) return false;
 			GetUIntElement(MS) = (Raw & ~0x7u) | 1u;
 			return true;
 		}
@@ -6004,7 +6020,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						// 实测存在遗漏（alive=1 且仍是 0x103 Pending|Inspire）——
 						// 于是同一层占位被反复捕获、反复重建，QFM 持续膨胀直到
 						// 整条链停摆。这里补一次移除（对已消费占位幂等）。
-						if (Built && BcAlive && (StNow & 0x107) == 0x103) {
+						if (Built && BcAlive && BsIsCapturePlaceholderState(StNow)) {
 							bool ROk = false;
 							try {
 								Element RA;
@@ -6308,10 +6324,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 								}
 								catch (...) { HSt = 0; }
 								ZeroElementFunction(EmptyElement, HNode);
-								if (HSt != 1 && HSt != 6 && HSt != 0) {
-									DH2 = false;
-									break;
+								// 与 DbgCatchScanCore 同口径：只有 Untractable(4)
+								// 与 TraUntractable(7) 才算"前驱未产出"。Ask 型
+								// 首节点在 Tractable/Pending/Wait 间摆动且永不
+								// 落定，把它算作未满足会把后续占位全部冻死。
+								if (HSt != 4 && HSt != 7) {
+									continue;
 								}
+								DH2 = false;
+								break;
 							}
 						}
 						if (DH2 && BootstrapHealBuiltHit(Engine, CurAddr,
@@ -8929,16 +8950,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			return true;
 		}
 
-		// 已不在挂起链（已被认领/替换）→ 写回原样，放弃。
-		if ((GetUIntElement(GetEleOrder(Node, MapActiveState)) & 0x7) != QN_Pending) {
-			GetEleOrder(ParaOrder, 0) |= NodeAddrEle;
-			GetEleOrder(ParaOrder, 1) &= Node;
-			PutQuestionFlowMapFunction(ParaOrder, QFMap);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
-			ReleaseElementFunction(EmptyElement, ParaOrder);
-			ReleaseElementFunction(EmptyElement, UIntElement);
-			return true;
+		// 已不在可捕获链（已被认领/替换）→ 写回原样，放弃。
+		// 可认领的两类：挂起链上的投递占位（0x103）与不可执行链上的
+		// 图内可替换占位（0x104）。只认 Pending 时，第二层起的占位
+		// 全部认领失败（[BK] item=0 claimed=0 逐轮重复、链停在那一层）。
+		{
+			unsigned int StNow = GetUIntElement(GetEleOrder(Node, MapActiveState));
+			bool Claimable = ((StNow & 0x7) == QN_Pending) ||
+				((StNow & 0x107) == 0x104);
+			if (!Claimable) {
+				GetEleOrder(ParaOrder, 0) |= NodeAddrEle;
+				GetEleOrder(ParaOrder, 1) &= Node;
+				PutQuestionFlowMapFunction(ParaOrder, QFMap);
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				ReleaseElementFunction(EmptyElement, ParaOrder);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return true;
+			}
 		}
 
 		// heuristic parent invariant: settle does NOT modify the node at

@@ -1703,6 +1703,42 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_FirstEmpty)) = Address;
 		}
 
+		// 悬挂引用清理：本地址被回收后会立刻被新节点复用，而别的节点
+		// 的前驱/后继序里还记着这个地址——复用后就指向一个完全陌生的
+		// 节点（实测：占位 ParadigmConclusionDerive 的前驱记着 5，
+		// 5 回收后分给了 UIntDiv，于是它永远等一个"不是 Stage2"的节点：
+		// [SCN] ante-wait a=6(ParadigmConclusionDerive) blk=5 bst=0x4 逐轮重复，
+		// 链不再推进）。这里把指向本地址的引用置为 UINT_MAX（等价死前驱，
+		// 判定侧已按"已满足"处理）。
+		try {
+			Element& AllOrder = GetEleOrder(Range, QFM_Order);
+			for (unsigned int AP = 0; AP < GetEleOrderSize(AllOrder); AP++) {
+				Element& APg = GetEleOrder(AllOrder, AP);
+				if (NullElementSetTest(APg, NullElementSet) ||
+					!ElementOrderSetTest(APg, ElementOrderSet)) continue;
+				for (unsigned int AS = 0; AS < GetEleOrderSize(APg); AS++) {
+					Element& ANd = GetEleOrder(APg, AS);
+					if (NullElementSetTest(ANd, NullElementSet) ||
+						!ElementOrderSetTest(ANd, ElementOrderSet)) continue;
+					for (int Which = 0; Which < 2; Which++) {
+						Element& Lnk = GetEleOrder(ANd,
+							Which == 0 ? AntecedentQuestionOrder : PostQuestionOrder);
+						if (NullElementSetTest(Lnk, NullElementSet) ||
+							!ElementOrderSetTest(Lnk, ElementOrderSet)) continue;
+						for (unsigned int LK = 0; LK + 1 < GetEleOrderSize(Lnk); LK += 2) {
+							Element& LE = GetEleOrder(Lnk, LK);
+							if (LE.KeySpace == nullptr ||
+								LE.Size < sizeof(unsigned int)) continue;
+							if (GetUIntElement(LE) == Address) {
+								GetUIntElement(LE) = UINT_MAX;
+							}
+						}
+					}
+				}
+			}
+		}
+		catch (...) {}
+
 
 		// 脱链按链头实际指向而不按节点当前状态字：消费/墓碑路径
 		// 会先改写状态再摘除（0x103 占位符被写成 0x101 后 RemoveNode

@@ -169,10 +169,30 @@ function syncKernelBinary(repo, dir) {
     const s = path.join(repo, ...rel);
     const d = path.join(dir, ...rel);
     if (!fs.existsSync(s) || !fs.existsSync(d)) return false;
-    const ss = fs.statSync(s), ds = fs.statSync(d);
-    if (ss.size === ds.size && ss.mtimeMs <= ds.mtimeMs) return false;
+    if (fileMd5(s) === fileMd5(d)) return false;
     fs.copyFileSync(s, d);
     return true;
+  } catch { return false; }
+}
+
+/** 沙盒内核是否落后于仓库产物。用于"daemon 已经被预热拉起"的情形：
+ *  start 走 ping 成功分支时不会同步 exe（运行中覆盖必失败），于是沙盒
+ *  一直跑旧内核，内核侧修复看起来全部无效（实测：BCR 压缩与
+ *  Untractable 链捕获两处修复都没生效，因为沙盒 exe 停在上一版）。
+ *  判据用**内容哈希**：size+mtime 在增量编译后经常一样（同样的体积、
+ *  甚至秒级同 mtime），于是"以为已经同步"而继续跑旧进程。 */
+function fileMd5(p) {
+  const crypto = require('crypto');
+  return crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
+}
+
+function kernelBinaryStale(repo, dir) {
+  try {
+    const rel = ['x64', 'Release', 'Service_Base.exe'];
+    const s = path.join(repo, ...rel);
+    const d = path.join(dir, ...rel);
+    if (!fs.existsSync(s) || !fs.existsSync(d)) return false;
+    return fileMd5(s) !== fileMd5(d);
   } catch { return false; }
 }
 
@@ -221,6 +241,11 @@ function readTail(p, n) {
 
 /** spawn 沙盒 daemon：stdout/stderr 落 daemon.log（detached + unref） */
 function spawnDaemon(dir) {
+  // 预热（每 10s 的 warmSandbox）与 start 都会走到这里。预热常常先于
+  // 用户的 start 跑，先前的实现只在 "ping 失败" 分支里同步 exe，
+  // 于是预热拉起的永远是旧内核副本，内核侧修复全部不生效。
+  // spawn 前无条件同步一次（此时还没有 daemon 占用该文件）。
+  try { syncKernelBinary(repoRoot(path.resolve(dir, '..', '..', '..')), dir); } catch { }
   const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
   if (!fs.existsSync(exe)) throw new Error('沙盒布局缺少 Service_Base.exe：' + dir);
   const out = fs.openSync(logPath(dir), 'a');
@@ -289,6 +314,16 @@ module.exports = {
               '[sync] solution sources refreshed n=' + synced + '\n');
           } catch { }
         }
+      }
+      if (up && kernelBinaryStale(repoRoot(appDir), dir)) {
+        // 内核换代：预热可能已经把旧 daemon 拉起来，ping 成功会让下面的
+        // 同步分支整段跳过。这里先停掉旧 daemon，让 !up 分支完成换代。
+        try {
+          await stopSandbox(id);
+          fs.appendFileSync(logPath(dir),
+            '[sync] kernel binary refreshed (daemon stopped for upgrade)\n');
+        } catch { }
+        up = false;
       }
       if (!up) {
         // 未在跑：内核二进制只能这时同步（运行中的 exe 被占用，覆盖必失败）。

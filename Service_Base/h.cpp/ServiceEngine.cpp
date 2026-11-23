@@ -387,33 +387,74 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			}
 		}
 		if (AnyHit) {
-			ZeroElementFunction(EmptyElement, Range);
-			Range &= CatchOrder;
+			// 交付形状必须"稳定"：下游（BootstrapConstructSolution /
+			// ServiceRouteDomain / BootstrapBuildKeyedSolution）在派单时
+			// 按值绑定 BCR 槽——BCR 每轮 move 一个新 KeySpace 的话，它们
+			// 读到的是上一轮的旧表：pack=2 而 [RTD] bcr-in sz=1、
+			// BK 的 item addr 指着已被消费的旧节点（[BK] it=0 null-node a=23），
+			// 于是新占位永远建不出来，链看起来"卡在某个占位一动不动"。
+			// 这里给 BCR 槽一个固定容量的 KeySpace（首次分配后不再变），
+			// 每轮就地写槽位，下游拿到的指针长期有效且内容实时。
+			const unsigned int BcrCap = 8;
+			if (Range.KeySpace == nullptr || Range.Size < BcrCap * sizeof(Element)) {
+				Element CapU;
+				NewUIntElementFunction(EmptyElement, CapU);
+				GetUIntElement(CapU) = BcrCap;
+				ZeroElementFunction(EmptyElement, Range);
+				UIntNewElementOrderFunction(CapU, Range);
+				ReleaseElementFunction(EmptyElement, CapU);
+			}
+			for (unsigned int CI = 0; CI < BcrCap; CI++) {
+				ZeroElementFunction(EmptyElement, GetEleOrder(Range, CI));
+			}
+			unsigned int PW = 0;
+			for (unsigned int HN = 0; HN < GetEleOrderSize(CatchOrder) && PW < BcrCap; HN++) {
+				Element& HS = GetEleOrder(CatchOrder, HN);
+				if (NullElementSetTest(HS, NullElementSet)) continue;
+				GetEleOrder(Range, PW++) &= HS;   // move：项的所有权搬进固定槽
+			}
+			ZeroElementFunction(EmptyElement, CatchOrder);
+			if (SvcDiagOn()) {
+				fprintf(stderr, "[BCR] pack hits=%u out=%u ks=%p%c", PW,
+					ElementOrderSetTest(Range, ElementOrderSet) ?
+						GetEleOrderSize(Range) : 0,
+					(void*)Range.KeySpace, 10);
+				fflush(stderr);
+			}
 		}
 		else if (Range.KeySpace == nullptr) {
-			// 首次且零命中：给下游一个形状合法的空捕获表。
-			NewOrderedPairFunction(EmptyElement, Range);
+			// 首次且零命中：给下游一个形状合法、容量固定的空捕获表。
+			Element CapU;
+			NewUIntElementFunction(EmptyElement, CapU);
+			GetUIntElement(CapU) = 8;
+			UIntNewElementOrderFunction(CapU, Range);
+			ReleaseElementFunction(EmptyElement, CapU);
+			for (unsigned int CI = 0; CI < GetEleOrderSize(Range); CI++) {
+				ZeroElementFunction(EmptyElement, GetEleOrder(Range, CI));
+			}
 			ZeroElementFunction(EmptyElement, CatchOrder);
 		}
 		else {
-			// 保留前先校验：anchor 必须仍在挂起链上且仍是 0x103
-			// （Pending|Inspire）才算"待消费的有效捕获"。陈旧项（节点已被
-			// 替换/移除，例如捕获链自己的首节点 a=0 以 0x103 残留在挂起链）
-			// 保留下来只会让 BK 每轮重试一个死项
-			// （[BK] nomatch a=0 mi=DbgCatchKeyedPending 实证：每轮刷屏且
-			// 拖慢每一步）。校验不过即丢弃整份旧表。
+			// 保留前先校验：anchor 必须仍在挂起链上且仍是可替换占位状态
+			// 才算"待消费的有效捕获"。陈旧项（节点已被替换/移除，例如捕获
+			// 链自己的首节点 a=0 以 0x103 残留在挂起链）保留下来只会让 BK
+			// 每轮重试一个死项（[BK] nomatch a=0 mi=DbgCatchKeyedPending
+			// 实证：每轮刷屏且拖慢每一步）。校验不过即清空整份旧表——
+			// 但**保持 KeySpace 不变**（换指针会让下游重新落后一轮）。
 			bool Keep = false;
 			try {
 				using namespace KRSPollingDrivenZero_Struct;
 				using namespace QuestionFlowMap_Struct;
 				using namespace QuestionNode_Struct;
 				using namespace BootstrapCatchResult_Struct;
+				// 表里只剩有效项，所以从第 0 项开始校验；
+				// 旧的 ">2 / 从 2 起" 口径会让压缩后的单表永远判成陈旧而丢弃。
 				if (ElementOrderSetTest(Range, ElementOrderSet) &&
-					GetEleOrderSize(Range) > 2) {
+					GetEleOrderSize(Range) >= 1) {
 					Element& RQ = GetEleOrder(Engine, KRSPDZ_QuestionMap);
 					Element P3, N3;
 					NewOrderedPairFunction(EmptyElement, P3);
-					for (unsigned int RI = 2; RI < GetEleOrderSize(Range); RI++) {
+					for (unsigned int RI = 0; RI < GetEleOrderSize(Range); RI++) {
 						Element& It3 = GetEleOrder(Range, RI);
 						if (NullElementSetTest(It3, NullElementSet)) continue;
 						GetEleOrder(P3, 0) |= GetEleOrder(It3, BCR_NodeAddress);
@@ -430,7 +471,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 								S3 = GetUIntElement(GetEleOrder(N3, MapActiveState));
 							}
 							catch (...) { S3 = 0; }
-							if ((S3 & 0x107) == 0x103) Keep = true;
+							if ((S3 & 0x107) == 0x103 || (S3 & 0x107) == 0x104) Keep = true;
 						}
 						ZeroElementFunction(EmptyElement, N3);
 						if (Keep) break;
@@ -440,8 +481,9 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			}
 			catch (...) { Keep = false; }
 			if (!Keep && Range.KeySpace != nullptr) {
-				ZeroElementFunction(EmptyElement, Range);
-				NewOrderedPairFunction(EmptyElement, Range);
+				for (unsigned int CI = 0; CI < GetEleOrderSize(Range); CI++) {
+					ZeroElementFunction(EmptyElement, GetEleOrder(Range, CI));
+				}
 			}
 			ZeroElementFunction(EmptyElement, CatchOrder);
 		}
@@ -499,8 +541,18 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		if (NullElementSetTest(CatchOrder, NullElementSet)) {
 			NewOrderedPairFunction(EmptyElement, CatchOrder);
 		}
-		FirstPendingQuestionFlowMapFunction(QFMap, Addr);
+		// 两条链都要扫：帖子（Pending|Inspire = 0x103）落在挂起链，
+		// 而图2 里声明 Untractable 的可替换占位落在**不可执行链**上，
+		// 状态是 0x104（Untractable|Inspire）。只扫挂起链时，第二层及更
+		// 深的占位永远不被捕获——实测 ParadigmSyllogismRun / CalcIntInit
+		// 就停在这里（节点 0x104，捕获扫不到，链只能靠外部逐条 register
+		// 或重建撞运气推进，表现为"要等很多轮才动一下"）。
+		for (unsigned int ChainSel = 0; ChainSel < 2; ChainSel++) {
+			if (ChainSel == 0) FirstPendingQuestionFlowMapFunction(QFMap, Addr);
+			else FirstUntractableQuestionFlowMapFunction(QFMap, Addr);
+			unsigned int ChainWalk = 0;
 		while (GetUIntElement(Addr) != UINT_MAX) {
+			if (ChainWalk++ > 8192) break;
 			GetEleOrder(Pair, 0) |= Addr;
 			GetEleOrder(Pair, 1) |= QFMap;
 			NextQuestionFlowMapAddressFunction(Pair, Next);
@@ -510,7 +562,8 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
 			if (SvcDiagOn()) {
 				char PB[96]; unsigned int PP = 0;
-				PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP, "[SCN] pend=%u mi=", GetUIntElement(Addr));
+				PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP, "[SCN] %s=%u mi=",
+					ChainSel == 0 ? "pend" : "untra", GetUIntElement(Addr));
 				if (!NullElementSetTest(Node, NullElementSet)) {
 					Element& MIE = GetEleOrder(Node, MapInformation);
 					if (MIE.KeySpace != nullptr)
@@ -532,7 +585,11 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			if (!NullElementSetTest(Node, NullElementSet)) {
 				bool IsInspire = false;
 				try {
-					IsInspire = (GetUIntElement(GetEleOrder(Node, MapActiveState)) & 0x107) == 0x103;
+					unsigned int RSt = GetUIntElement(GetEleOrder(Node, MapActiveState));
+					unsigned int K = RSt & 0x107;
+					// 0x103 = 挂起链上的投递占位；0x104 = 不可执行链上的
+					// 图内可替换占位。两者都"等人来替换"，都能被捕获。
+					IsInspire = (K == 0x103) || (ChainSel == 1 && K == 0x104);
 				}
 				catch (...) { IsInspire = false; }
 				if (!IsInspire) {
@@ -614,6 +671,51 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					catch (...) { ASt = QN_Zero; }
 					ZeroElementFunction(EmptyElement, ANode);
 					if (ASt != QN_Processed && ASt != QN_Success && ASt != QN_Zero) {
+						// 只有"确实还没产出"的两态才拦：Untractable（本地不可执行）
+						// 与 TraUntractable（等前驱，含图内未替换的占位）。
+						// Ask 型节点（图2 首节点）在 Tractable/Pending/Wait 之间
+						// 摆动且永远不会落定；旧口径把这三态也算未满足，于是
+						// 图2 里排在首节点后面的全部占位被永久冻死
+						// （实证 [SCN] ante-wait a=14(SyllogismStage1)
+						//  blk=12(SyllogismDecode) bst=0x2 逐轮重复）。
+						if (ASt != QN_Untractable && ASt != QN_TraUntractable) {
+							continue;
+						}
+						// 常开指纹：被哪个前驱挡住、该前驱处于什么状态。
+						// 没有这一条，"占位不动"只能靠猜（捕获命中与门控
+						// 早退都不打日志，两者外观完全一样）。
+						{
+							char BMB[40] = { 0 }, AMB[40] = { 0 };
+							try {
+								Element& BM = GetEleOrder(Node, MapInformation);
+								if (BM.KeySpace != nullptr && BM.Size > 0)
+									memcpy(BMB, BM.KeySpace, BM.Size < 39 ? BM.Size : 39);
+							} catch (...) {}
+							try {
+								GetEleOrder(Pair, 0) |= AE;
+								GetEleOrder(Pair, 1) |= QFMap;
+								Element AN3;
+								ZeroElementFunction(EmptyElement, AN3);
+								try { ReadQuestionFlowMapFunction(Pair, AN3); } catch (...) {}
+								ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+								ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+								Element& AM = GetEleOrder(AN3, MapInformation);
+								if (AM.KeySpace != nullptr && AM.Size > 0)
+									memcpy(AMB, AM.KeySpace, AM.Size < 39 ? AM.Size : 39);
+								ZeroElementFunction(EmptyElement, AN3);
+							} catch (...) {}
+							// 限流：每个地址只打一次（否则每轮刷屏，日志几十 MB）。
+							static std::set<unsigned int> AnteWaitSeen;
+							if (AnteWaitSeen.size() < 512 &&
+								AnteWaitSeen.insert(GetUIntElement(Addr)).second) {
+								unsigned int BlkRaw = ASt;
+								try { BlkRaw = GetUIntElement(GetEleOrder(Node, MapActiveState)); } catch (...) {}
+								fprintf(stderr, "[SCN] ante-wait a=%u(%s) blk=%u(%s) bst=0x%X%c",
+									GetUIntElement(Addr), BMB, GetUIntElement(AE), AMB,
+									(unsigned int)(BlkRaw), 10);
+							}
+						}
+						fflush(stderr);
 						AnteDone = false;
 						break;
 					}
@@ -759,6 +861,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			ZeroElementFunction(EmptyElement, Node);
 			GetUIntElement(Addr) = GetUIntElement(Next);
 		}
+		}   // ChainSel: 0 = Pending 链, 1 = Untractable 链
 		// Scan summary: dump the pending chain head/tail plus every entry the
 		// scan actually walked. The decisive question for a lost post is
 		// "was the placeholder ON the chain at all" -- if it is absent here
@@ -7555,8 +7658,12 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			NewUIntElementFunction(EmptyElement, Addr);
 			NewUIntElementFunction(EmptyElement, Next);
 			NewOrderedPairFunction(EmptyElement, Pair);
-			FirstPendingQuestionFlowMapFunction(QF, Addr);
+			for (unsigned int ChainSel = 0; ChainSel < 2; ChainSel++) {
+				if (ChainSel == 0) FirstPendingQuestionFlowMapFunction(QF, Addr);
+				else FirstUntractableQuestionFlowMapFunction(QF, Addr);
+				unsigned int Walk = 0;
 			while (GetUIntElement(Addr) != UINT_MAX && N < Cap) {
+				if (Walk++ > 8192) break;
 				GetEleOrder(Pair, 0) |= Addr;
 				GetEleOrder(Pair, 1) |= QF;
 				NextQuestionFlowMapAddressFunction(Pair, Next);
@@ -7573,7 +7680,13 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						StOk = true;
 					}
 					catch (...) { StOk = false; }
-					if (StOk && (St & 0x107) == 0x103) {
+					// 0x103 = 投递占位；0x104 = 图2 声明 Untractable 的
+					// 图内占位（深层子方案的常态形态）。只收 0x103 会漏掉
+					// 第二层起的全部占位，它们既不在路由表也不在字典，
+					// 于是永远等不到替换（ParadigmConclusionDerive /
+					// ParadigmStep 这类深层卡点）。
+					if (StOk && ((St & 0x107) == 0x103 ||
+						(ChainSel == 1 && (St & 0x107) == 0x104))) {
 						std::string MI;
 						try {
 							Element& MIE = GetEleOrder(Node, MapInformation);
@@ -7589,6 +7702,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				ZeroElementFunction(EmptyElement, Node);
 				GetUIntElement(Addr) = GetUIntElement(Next);
 			}
+			}
 			ReleaseElementFunction(EmptyElement, Addr);
 			ReleaseElementFunction(EmptyElement, Next);
 			ReleaseElementFunction(EmptyElement, Pair);
@@ -7598,8 +7712,10 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	}
 
 	// 每轮最多物化 MaxAdd 个（单次 .lan 编译是毫秒级，逐个摊薄不拖慢一步）。
+	// 2 → 6：深层子链一层可能同时露出 4~6 个占位，限 2 会让"每轮只补两条路由"
+	// 成为新瓶颈，链在每层又多等 2~3 轮。
 	static unsigned int SandboxPrefetchRoutes(Element& Eng, Element& Env,
-		unsigned int MaxAdd = 2)
+		unsigned int MaxAdd = 6)
 	{
 		extern bool SvcAutoRegisterRouteKey(Element&, const std::string&);
 		if (gDbgRoutesEl == nullptr) return 0;
@@ -7744,6 +7860,9 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				} PumpTLSGuard;
 				unsigned long long Baseline = PDZAllotSeq;
 				unsigned int Rearms = 0;
+				bool MadeProgress = false;
+				unsigned int Progress = 0;
+				unsigned long long LastProgressTick = 0;
 				// 硬阻塞时函数不会返回，析构里的指纹永远打不出来——在泵循环
 				// 内部按时间兜一次，保证"卡住"也有可判读的证据。
 				bool StallLogged = false;
@@ -7906,16 +8025,42 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						break;
 					}
 					gSvcPumpCrumb = 19;
-					if (PDZAllotSeq != Baseline) break;
+					if (PDZAllotSeq != Baseline) {
+						// 有派单进展：在同一 step 内继续泵，而不是立刻返回。
+						// 旧口径"一次 step = 一个节点"，一条 30 节点的子链要 30 次
+						// 调用、每次还带一份全量快照（真值/变量/流图打包 ~160ms），
+						// 用户看到的就是"要等很多轮才动一下"。再叠加下游派单绑定
+						// 的是上一轮发布的元素（派单时快照语义），一部分节点还要
+						// 多等一轮才就绪，实际轮次再翻 2~3 倍。
+						// 上限与时间预算双层封顶：既不无限连泵，也不让一次调用
+						// 拖到几十秒（前端 step 超时 75s，快照打包还要占时间）。
+						Baseline = PDZAllotSeq;
+						MadeProgress = true;
+						LastProgressTick = GetTickCount64();
+						Progress++;
+						if (Progress >= 48) break;
+						if (GetTickCount64() - StepCrumbGuard.T0 > 4000ull) break;
+					}
 					// PD å¨é£ï¼å¤ä¸ºç­å¾èç¹ï¼ä¸æ¬è½®æ æ°æ´¾åï¼
 					// ä¸åç©ºè½¬å° 512ï¼æ©éè®©ä½ï¼ä¸è½®åæ¶å²ã
 					if (R >= 6) {
 						unsigned int InF3 = 0;
 						try { InF3 = QuestionFlowExecInFlight(Eng); } catch (...) { InF3 = 0; }
-						if (InF3 > 0) break;
+						if (InF3 > 0) {
+							// 在飞 PD 未完成：刚派过单就短暂让出、继续收，
+							// 别把整条子链摊成"每步一个节点"（旧口径下
+							// 2 秒内能跑完的链要几十次 step）。1.5s 内没有
+							// 新进展就认定为等待型节点（表单/回执），照旧早退。
+							if (LastProgressTick != 0 &&
+								GetTickCount64() - LastProgressTick < 1500ull) {
+								Sleep(2);
+								continue;
+							}
+							break;
+						}
 					}
 				}
-				if (!gSandboxStepFinished && PDZAllotSeq == Baseline) {
+				if (!gSandboxStepFinished && PDZAllotSeq == Baseline && !MadeProgress) {
 					// 本轮没推进但仍有可匹配字典的挂起：捕获链实例已耗尽
 					// （上一个任务排空后全部退出），此处补部署一个，否则后续
 					// 投递的挂起永远无人认领（链路卡在输入表单之后）。

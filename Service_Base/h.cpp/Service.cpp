@@ -3369,9 +3369,10 @@ Element ChArr, NArr, EArr, CntArr;
 		ReleaseElementFunction(EmptyElement, U);
 		{
 			Element& BC = GetEleOrder(Domain, 0);
-			fprintf(stderr, "[RTD] bcr-in sz=%u isord=%d\n",
+			fprintf(stderr, "[RTD] bcr-in sz=%u isord=%d ks=%p dsz=%u\n",
 				ElementOrderSetTest(BC, ElementOrderSet) ? GetEleOrderSize(BC) : 0,
-				(int)ElementOrderSetTest(BC, ElementOrderSet));
+				(int)ElementOrderSetTest(BC, ElementOrderSet), (void*)BC.KeySpace,
+				(unsigned)BC.Size);
 			fflush(stderr);
 		}
 		try { DeepCopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0)); }
