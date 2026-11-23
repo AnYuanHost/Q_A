@@ -7,5 +7,3 @@ TickSelf String UiGateTick Unlimited Common
 TickDup UInt 0 Unlimited Common
 TickMax UInt 5 Unlimited Common
 TickRepost UInt 3 Unlimited Login
-SemKUiGateTick String UiGateTick Unlimited Common
-TickSemRel String TickSemRel Unlimited Login

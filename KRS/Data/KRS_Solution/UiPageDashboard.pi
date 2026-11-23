@@ -17,5 +17,3 @@ PgRendered Bool 0 Unlimited Login
 PgDestroyed Bool 0 Unlimited Login
 DoneS String PageDashboardDone Unlimited Common
 PageDashDone String PageDashboardDone Unlimited Login
-SemKUiPageDashboard String UiPageDashboard Unlimited Common
-PgSemRel String PgSemRel Unlimited Login

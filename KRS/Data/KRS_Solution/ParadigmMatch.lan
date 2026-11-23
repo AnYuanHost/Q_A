@@ -14,9 +14,4 @@
 	( BestKey )
 	ParadigmKey
 	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmMatch )
-	SemRelParadigmMatch
-	TraUntractable
 }

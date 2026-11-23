@@ -5,5 +5,3 @@ StopOk String StopOk Unlimited Login
 UnregOk String UnregOk Unlimited Login
 RetireDoneS String RetireDone Unlimited Common
 RetireDone String RetireDone Unlimited Login
-SemKSubAgentRetire String SubAgentRetire Unlimited Common
-SemRelSubAgentRetire String SemRelSubAgentRetire Unlimited Login

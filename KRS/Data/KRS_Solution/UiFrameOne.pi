@@ -17,5 +17,3 @@ FoRendered Bool 0 Unlimited Login
 FoDestroyed Bool 0 Unlimited Login
 DoneS String UiFrameOneDone Unlimited Common
 OneDone String UiFrameOneDone Unlimited Login
-SemKUiFrameOne String UiFrameOne Unlimited Common
-FoSemRel String FoSemRel Unlimited Login

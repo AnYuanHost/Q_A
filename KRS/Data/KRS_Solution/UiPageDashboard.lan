@@ -54,9 +54,4 @@
 	DoneS
 	PageDashDone
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiPageDashboard )
-	PgSemRel
-	TraUntractable
 }

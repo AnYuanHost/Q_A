@@ -5202,7 +5202,8 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 	static bool BootstrapBuildInspireSolution(Element& NodeAddress, Element& SolutionSI,
 		Element& MatchPackage, Element& Engine, Element& QuestionFlowMap,
 		Element& SolutionManager, Element& AddressCreater, Element& EES,
-		bool ConstructAP, Element* SolutionOut = nullptr)
+		bool ConstructAP, Element* SolutionOut = nullptr,
+		const std::string* WatchKey = nullptr)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace SolutionFactory_Struct;
@@ -5417,6 +5418,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 
 			// 登录系统解决方案管理（移交所有权）。
+			// 移交前先把"本链节点集合"登记给链尾释放跟踪（自举负责释放，
+			// 方案脚本不再自带 BootstrapSemRelease）。键由调用方传入：
+			// 在这里回读父节点 MI 会走 QFM 读取，在 SEH 壳里一次 AV 就把
+			// 整个构建判成失败（实测 builds=0、链停在 pending）。
+			if (WatchKey != nullptr && !WatchKey->empty()) {
+				try {
+					Element& AddN = GetEleOrder(SolutionElement, Solution_AddNode);
+					if (ElementOrderSetTest(AddN, ElementOrderSet) &&
+						GetEleOrderSize(AddN) > 0) {
+						BootstrapSemWatchChain(*WatchKey, AddN);
+					}
+				}
+				catch (...) {}
+			}
 			if (SolutionOut != nullptr) {
 				*SolutionOut |= SolutionElement;
 			}
@@ -5500,13 +5515,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				}
 
 				bool Built = false;
+				// 父问题键（BCR 项携带）：链尾释放按它登记，见 BootstrapSemWatchChain。
+				std::string WatchKey;
+				try {
+					Element& KME = GetEleOrder(BCRItem, BCR_MapInformation);
+					if (KME.KeySpace != nullptr && KME.Size > 0) {
+						unsigned int KN = KME.Size;
+						while (KN > 0 && KME.KeySpace[KN - 1] == 0) KN--;
+						WatchKey.assign(KME.KeySpace, KN);
+					}
+				}
+				catch (...) {}
 				try {
 					Built = BootstrapBuildInspireSolution(
 						GetEleOrder(BCRItem, BCR_NodeAddress),
 						GetEleOrder(BMIR, BMIR_SolutionSuperIndex),
 						GetEleOrder(BMIR, BMIR_MatchPackage),
 						Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
-						true);
+						true, nullptr, &WatchKey);
 				}
 				catch (Element&) {
 					Built = false;
@@ -5942,6 +5968,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							GetEleOrder(Node, MapInformation));
 						BsBuildFailBump(GetEleOrder(Node, MapInformation),
 							Engine, GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+					}
+					if (Built && !Added1.empty()) {
+						// 链尾释放登记（自举负责）：本链新增节点全部落定即释放该键。
+						try {
+							Element& KME3 = GetEleOrder(Node,
+								QuestionNode_Struct::MapInformation);
+							if (KME3.KeySpace != nullptr && KME3.Size > 0) {
+								unsigned int KN3 = KME3.Size;
+								while (KN3 > 0 && KME3.KeySpace[KN3 - 1] == 0) KN3--;
+								BootstrapSemWatchChain(
+									std::string(KME3.KeySpace, KN3), Added1);
+							}
+						}
+						catch (...) {}
 					}
 					if (Built) BsBuildFailReset(GetEleOrder(Node, MapInformation));
 					if (Built) {
@@ -8295,10 +8335,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 	}
 
+	void BootstrapSemWatchClear();   // 定义在后面（链尾释放跟踪表）
 	void BootstrapInspireSemResetAll()
 	{
-		std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
-		BsSemTable.clear();
+		{
+			std::lock_guard<std::recursive_mutex> Lock(BsSemMutex);
+			BsSemTable.clear();
+		}
+		// 重臂即新的一代：上一代残留的"待释放链"记录一并作废，
+		// 否则旧键会在新图里被扫到"节点都不存在"而立刻释放（无害但误导日志）。
+		BootstrapSemWatchClear();
 	}
 
 	// 看门狗聚合救援：节点线程可达的静态互斥量——持锁线程死亡
@@ -8377,6 +8423,141 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		BsSemLog( "[SEM] acquire key=%s\n", Key.c_str());
 		fflush(stderr);
 		return true;
+	}
+
+	// ── 链尾释放：由自举统一负责（脚本不再写 BootstrapSemRelease）──────────
+	// 构建成功时登记"这条链包含哪些节点地址"，引擎每轮泵尾扫描：全部落定即
+	// 释放该键的信号量。原来这段收尾写在各方案图2 末尾（103 个文件重复一遍
+	// 同样的四行），既把生命周期耦合进脚本，又要求每个方案声明 SemK/SemRel
+	// 两个参数；迭代出的方案很容易漏写，漏了就一直 busy 到看门狗（180s）。
+	struct BsRelEnt { std::vector<unsigned int> Nodes; unsigned long long Tick; };
+	static std::map<std::string, BsRelEnt> BsRelTable;
+	static std::recursive_mutex BsRelMutex;
+
+	void BootstrapSemWatchClear()
+	{
+		std::lock_guard<std::recursive_mutex> L(BsRelMutex);
+		BsRelTable.clear();
+	}
+
+	// AddNodes：本次构建部署的节点地址序（Solution_AddNode）。空则忽略。
+	void BootstrapSemWatchChain(const std::string& Key,
+		const std::vector<unsigned int>& Nodes)
+	{
+		if (Key.empty() || Nodes.empty()) return;
+		std::lock_guard<std::recursive_mutex> L(BsRelMutex);
+		BsRelEnt& E = BsRelTable[Key];
+		E.Nodes = Nodes;
+		E.Tick = GetTickCount64();
+		fprintf(stderr, "[REL] watch key=%s nodes=%u tbl=%u%c",
+			Key.c_str(), (unsigned int)E.Nodes.size(),
+			(unsigned int)BsRelTable.size(), 10);
+		fflush(stderr);
+	}
+
+	void BootstrapSemWatchChain(const std::string& Key, Element& AddNodes)
+	{
+		if (Key.empty()) return;
+		std::lock_guard<std::recursive_mutex> L(BsRelMutex);
+		BsRelEnt& E = BsRelTable[Key];
+		E.Nodes.clear();
+		E.Tick = GetTickCount64();
+		unsigned int N = ElementOrderSetTest(AddNodes, ElementOrderSet)
+			? GetEleOrderSize(AddNodes) : 0;
+		for (unsigned int I = 0; I < N; I++) {
+			Element& A = GetEleOrder(AddNodes, I);
+			if (A.KeySpace != nullptr && A.Size >= sizeof(unsigned int))
+				E.Nodes.push_back(GetUIntElement(A));
+		}
+		if (E.Nodes.empty()) BsRelTable.erase(Key);
+		fprintf(stderr, "[REL] watch key=%s nodes=%u tbl=%u%c",
+			Key.c_str(), (unsigned int)E.Nodes.size(),
+			(unsigned int)BsRelTable.size(), 10);
+		fflush(stderr);
+	}
+
+	// 泵尾扫描：一次遍历判定所有在册链是否已全部落定，落定即 Release。
+	// 终态口径：Zero(0)/Processed(1)/Success(6)，或节点已被移除（读不到）。
+	__declspec(noinline) static void BsSemSweepCore(Element& Engine)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionNode_Struct;
+		using namespace QuestionFlowMap_Struct;
+		std::vector<std::string> Done;
+		{
+			std::lock_guard<std::recursive_mutex> L(BsRelMutex);
+			if (BsRelTable.empty()) return;
+			Element& QFM = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+			if (NullElementSetTest(QFM, NullElementSet)) return;
+			Element Pair, Node, AU;
+			NewOrderedPairFunction(EmptyElement, Pair);
+			NewUIntElementFunction(EmptyElement, AU);
+			unsigned int QEnd = 0, QPg = 0;
+			try {
+				Element& Param = GetEleOrder(QFM, QFM_Parameter);
+				QEnd = GetUIntElement(GetEleOrder(Param, QFM_End));
+				QPg = GetUIntElement(GetEleOrder(Param, QFM_PageSize));
+			}
+			catch (...) { return; }
+			for (auto& Kv : BsRelTable) {
+				bool AllDone = true;
+				for (unsigned int A : Kv.second.Nodes) {
+					// 越界地址不读：链节点被回收/页收缩后，读已释放地址会撞硬件看门狗段。
+					if (A >= QEnd || QPg == 0) continue;
+					GetUIntElement(AU) = A;
+					GetEleOrder(Pair, 0) &= AU;
+					GetEleOrder(Pair, 1) |= QFM;
+					ZeroElementFunction(EmptyElement, Node);
+					try { ReadQuestionFlowMapFunction(Pair, Node); }
+					catch (...) { ZeroElementFunction(EmptyElement, Node); }
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+					if (NullElementSetTest(Node, NullElementSet)) {
+						ZeroElementFunction(EmptyElement, Node);
+						continue;   // 节点已移除：该节点不再拖住链
+					}
+					unsigned int St = 0xFFFF;
+					try {
+						Element& SE = GetEleOrder(Node, MapActiveState);
+						if (SE.KeySpace != nullptr && SE.Size >= sizeof(unsigned int))
+							St = GetUIntElement(SE) & 0x7;
+					}
+					catch (...) { St = 0xFFFF; }
+					ZeroElementFunction(EmptyElement, Node);
+					if (St == QuestionNode_StateCode::QN_Zero ||
+						St == QuestionNode_StateCode::QN_Processed ||
+						St == QuestionNode_StateCode::QN_Success) continue;
+					AllDone = false;
+					break;
+				}
+				if (AllDone) Done.push_back(Kv.first);
+			}
+			ReleaseElementFunction(EmptyElement, Pair);
+			ReleaseElementFunction(EmptyElement, AU);
+			for (auto& K : Done) BsRelTable.erase(K);
+		}
+		for (auto& K : Done) {
+			Element KeyEl;
+			unsigned int N = (unsigned int)K.size() + 1;
+			char* Buf = new char[N];
+			memcpy(Buf, K.data(), K.size());
+			Buf[K.size()] = 0;
+			KeyEl.Size = N;
+			KeyEl.KeySpace = Buf;
+			BootstrapInspireSemReleaseEl(KeyEl);
+			ReleaseElementFunction(EmptyElement, KeyEl);
+			BsSemLog("[SEM] chain-done release key=%s\n", K.c_str());
+			fflush(stderr);
+		}
+	}
+
+	// SEH 壳：链节点地址在替换/回收后可能已失效，读取会撞硬件 AV
+	//（catch(...) 捕不到，会直接把 sandbox.step 判成失败）。归一化为
+	// "本轮跳过"，下一轮再看。
+	void BootstrapSemSweepReleases(Element& Engine)
+	{
+		__try { BsSemSweepCore(Engine); }
+		__except (EXCEPTION_EXECUTE_HANDLER) {}
 	}
 
 	// 信号量键项播种：SemK 为 Common 参数，PD 构造时按【键值】（=任务键字节）

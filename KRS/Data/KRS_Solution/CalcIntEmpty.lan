@@ -9,9 +9,4 @@
 	( Engine )
 	ResultDone
 	Pending
-
-	BootstrapSemRelease
-	( Engine SemKCalcIntEmpty )
-	SemRelCalcIntEmpty
-	TraUntractable
 }

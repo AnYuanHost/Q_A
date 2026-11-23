@@ -30,10 +30,4 @@
 	OperandA
 	TraUntractable
 
-
-	BootstrapSemRelease
-	( Engine SemKMathUIntInit )
-	SemRelMathUIntInit
-	TraUntractable
-
 }

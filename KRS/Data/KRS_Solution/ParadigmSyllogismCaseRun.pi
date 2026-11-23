@@ -11,5 +11,3 @@ Verdict UInt 5 Unlimited Login
 Match UInt 6 Unlimited Login
 NotLess Bool 0 Unlimited Login
 NotMore Bool 1 Unlimited Login
-SemKParadigmSyllogismCaseRun String ParadigmSyllogismCaseRun Unlimited Common
-SemRelParadigmSyllogismCaseRun String SemRelParadigmSyllogismCaseRun Unlimited Login

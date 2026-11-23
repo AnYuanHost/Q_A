@@ -600,6 +600,13 @@ extern Map BootstrapSemRelease;
 	bool BootstrapInspireSemBusyEl(Element& KeyEl);
 	bool BootstrapInspireSemAcquireEl(Element& KeyEl);
 	void BootstrapInspireSemReleaseEl(Element& KeyEl);
+	// 链尾释放（自举负责）：构建成功登记本链节点集合，引擎泵尾统一判定
+	// 「全部落定」后释放该键——方案脚本不再自带 BootstrapSemRelease 收尾。
+	void BootstrapSemWatchChain(const std::string& Key, Element& AddNodes);
+	void BootstrapSemWatchChain(const std::string& Key,
+		const std::vector<unsigned int>& Nodes);
+	void BootstrapSemSweepReleases(Element& Engine);
+	void BootstrapSemWatchClear();
 	// ===== 调试作用域（系统调试只关注投递任务链及其启发出的新链）=====
 	// 任务键集合 + 每次构建的节点区间与参数名；sandbox.step 据此过滤
 	// qflow（问答流图）与 vars（参数快照），只看本次投递任务的链。

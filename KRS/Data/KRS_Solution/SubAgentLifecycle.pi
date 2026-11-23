@@ -7,5 +7,3 @@ CollectDone String CollectDone Unlimited Common
 RetireDone String RetireDone Unlimited Common
 LifeDoneS String LifeDone Unlimited Common
 LifeDone String LifeDone Unlimited Login
-SemKSubAgentLifecycle String SubAgentLifecycle Unlimited Common
-SemRelSubAgentLifecycle String SemRelSubAgentLifecycle Unlimited Login

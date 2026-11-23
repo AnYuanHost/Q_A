@@ -9,5 +9,3 @@ NumVal String NumValA Unlimited Login
 RegOk String RegOkA Unlimited Login
 EESEle String EESEleA Unlimited Login
 OperandA String OperandA Unlimited Login
-SemKCalcIntInit String CalcIntInit Unlimited Common
-SemRelCalcIntInit String SemRelCalcIntInit Unlimited Login

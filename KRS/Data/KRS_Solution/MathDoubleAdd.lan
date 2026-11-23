@@ -9,9 +9,4 @@
 	( OperandA OperandB )
 	OperandResult
 	Tractable
-
-	BootstrapSemRelease
-	( Engine SemKMathDoubleAdd )
-	SemRelMathDoubleAdd
-	TraUntractable
 }

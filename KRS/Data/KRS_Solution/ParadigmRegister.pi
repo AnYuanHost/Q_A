@@ -4,5 +4,3 @@ Count UInt 0 Unlimited Common
 One UInt 1 Unlimited Common
 Slot UInt 2 Unlimited Login
 Count2 UInt 3 Unlimited Login
-SemKParadigmRegister String ParadigmRegister Unlimited Common
-SemRelParadigmRegister String SemRelParadigmRegister Unlimited Login

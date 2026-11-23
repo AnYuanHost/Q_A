@@ -29,9 +29,4 @@
 	DoneS
 	Min4Done
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiMinTest4 )
-	SemRelMin4
-	TraUntractable
 }

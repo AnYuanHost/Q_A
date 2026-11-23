@@ -34,10 +34,5 @@
 			DoneS2
 			LoopSelf2Done
 			TraUntractable
-		
-			BootstrapSemRelease
-			( Engine SemKUiLoopSelf2 )
-			SemRelS2
-			TraUntractable
 	]
 }

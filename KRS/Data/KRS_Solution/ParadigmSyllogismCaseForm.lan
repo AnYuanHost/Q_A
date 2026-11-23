@@ -34,9 +34,4 @@
 	( FormFields One )
 	FormReady
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmSyllogismCaseForm )
-	SemRelParadigmSyllogismCaseForm
-	TraUntractable
 }

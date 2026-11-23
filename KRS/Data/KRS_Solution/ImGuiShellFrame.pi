@@ -7,5 +7,3 @@ WinHandle String WinHandle Unlimited Common
 BodyTitleS String BodyTitle Unlimited Common
 ShellDoneS String ShellDone Unlimited Common
 ShellDone String ShellDone Unlimited Login
-SemKImGuiShellFrame String ImGuiShellFrame Unlimited Common
-SemRelImGuiShellFrame String SemRelImGuiShellFrame Unlimited Login

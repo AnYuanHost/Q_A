@@ -14,9 +14,4 @@
 	( Retired )
 	Allowed
 	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmRetire )
-	SemRelParadigmRetire
-	TraUntractable
 }

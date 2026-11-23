@@ -5,5 +5,3 @@ One UInt 1 Unlimited Common
 BestKey UInt 2 Unlimited Common
 Miss Bool 0 Unlimited Login
 ParadigmKey UInt 3 Unlimited Login
-SemKParadigmMatch String ParadigmMatch Unlimited Common
-SemRelParadigmMatch String SemRelParadigmMatch Unlimited Login

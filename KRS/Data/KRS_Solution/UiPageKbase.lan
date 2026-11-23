@@ -131,9 +131,4 @@
 	DoneS
 	KbasePgDone
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiPageKbase )
-	KbSemRel
-	TraUntractable
 }

@@ -18,5 +18,3 @@ Built String Built Unlimited Login
 PayPkg String PayPkg Unlimited Login
 RespOrder String RespOrder Unlimited Login
 ResultKeyS String CalcResultForm Unlimited Common
-SemKMathUIntAdd String MathUIntAdd Unlimited Common
-SemRelMathUIntAdd String SemRelMathUIntAdd Unlimited Login

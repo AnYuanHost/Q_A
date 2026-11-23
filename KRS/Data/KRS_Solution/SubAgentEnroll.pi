@@ -6,5 +6,3 @@ Capability UInt 3 Unlimited Common
 AgentId UInt 0 Unlimited Login
 EnrollDoneS String EnrollDone Unlimited Common
 EnrollDone String EnrollDone Unlimited Login
-SemKSubAgentEnroll String SubAgentEnroll Unlimited Common
-SemRelSubAgentEnroll String SemRelSubAgentEnroll Unlimited Login

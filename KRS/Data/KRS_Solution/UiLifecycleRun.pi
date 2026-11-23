@@ -10,5 +10,3 @@ Rendered Bool 0 Unlimited Login
 Destroyed Bool 0 Unlimited Login
 DoneS String UiRunDone Unlimited Common
 RunDone String UiRunDone Unlimited Login
-SemKUiLifecycleRun String UiLifecycleRun Unlimited Common
-SemRelRun String SemRelRun Unlimited Login

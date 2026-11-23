@@ -14,9 +14,4 @@
 	DoneS
 	EndDone
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiLifecycleEnd )
-	SemRelEnd
-	TraUntractable
 }

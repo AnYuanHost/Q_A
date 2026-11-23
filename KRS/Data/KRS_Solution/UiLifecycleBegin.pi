@@ -6,5 +6,3 @@ TitleS String GuiTitle Unlimited Common
 WinFlag UInt 1 Unlimited Common
 GuiCtx UInt 0 Unlimited Login
 GuiCtxOut UInt 0 Unlimited Login
-SemKUiLifecycleBegin String UiLifecycleBegin Unlimited Common
-SemRelBegin String SemRelBegin Unlimited Login

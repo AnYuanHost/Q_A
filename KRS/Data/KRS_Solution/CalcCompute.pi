@@ -12,5 +12,3 @@ OpPercentKeyS String RealCalcToIntMod Unlimited Common
 DoneS String DoneC Unlimited Common
 PostOk String PostOkC Unlimited Login
 ComputeDone String ComputeDone Unlimited Login
-SemKCalcCompute String CalcCompute Unlimited Common
-SemRelCalcCompute String SemRelCalcCompute Unlimited Login

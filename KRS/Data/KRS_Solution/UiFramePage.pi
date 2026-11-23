@@ -21,5 +21,3 @@ SelfKey String UiFramePage Unlimited Common
 FpDup UInt 0 Unlimited Common
 FpMaxFrames UInt 6 Unlimited Common
 FpRepost UInt 3 Unlimited Login
-SemKUiFramePage String UiFramePage Unlimited Common
-FpSemRel String FpSemRel Unlimited Login

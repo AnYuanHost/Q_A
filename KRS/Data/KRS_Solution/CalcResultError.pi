@@ -26,5 +26,3 @@ RFC String RFCE Unlimited Login
 RFormPkg String RFormPkgE Unlimited Login
 SeqR String SeqRE Unlimited Login
 ResultDone String ResultDoneE Unlimited Login
-SemKCalcResultError String CalcResultError Unlimited Common
-SemRelCalcResultError String SemRelCalcResultError Unlimited Login

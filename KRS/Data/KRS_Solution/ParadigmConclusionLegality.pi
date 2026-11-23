@@ -15,5 +15,3 @@ A1 UInt 7 Unlimited Login
 A2 UInt 9 Unlimited Login
 Mask UInt 10 Unlimited Login
 Legal Bool 0 Unlimited Login
-SemKParadigmConclusionLegality String ParadigmConclusionLegality Unlimited Common
-SemRelParadigmConclusionLegality String SemRelParadigmConclusionLegality Unlimited Login

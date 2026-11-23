@@ -4,5 +4,3 @@ State UInt 0 Unlimited Common
 Three UInt 3 Unlimited Common
 Retired Bool 0 Unlimited Login
 Allowed Bool 1 Unlimited Login
-SemKParadigmRetire String ParadigmRetire Unlimited Common
-SemRelParadigmRetire String SemRelParadigmRetire Unlimited Login

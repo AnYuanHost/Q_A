@@ -43,8 +43,6 @@ CalcComputeKeyS String CalcCompute Unlimited Common
 PostInitA String PostInitA Unlimited Login
 PostInitB String PostInitB Unlimited Login
 PostCompute String PostCompute Unlimited Login
-SemKCalculatorStart String CalculatorStart Unlimited Common
-SemRelCalculatorStart String SemRelCalculatorStart Unlimited Login
 OperandA String OperandA Unlimited Login
 OperandB String OperandB Unlimited Login
 PostAdd String PostAdd Unlimited Login

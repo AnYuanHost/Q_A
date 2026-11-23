@@ -9,9 +9,4 @@
 	EmptyElement
 	Consumed
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKInspireTaskConsumer )
-	SemRelInspireTaskConsumer
-	TraUntractable
 }

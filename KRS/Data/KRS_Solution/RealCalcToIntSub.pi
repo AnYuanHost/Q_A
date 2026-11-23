@@ -8,5 +8,3 @@ OperandB SuperIndex 917521 Unlimited Login
 OperandResult String OperandResult Unlimited Login
 DoneS String Done Unlimited Common
 ComputeDone String ComputeDoneIntSub Unlimited Login
-SemKRealCalcIntSub String RealCalcIntSub Unlimited Common
-SemRelRealCalcIntSub String SemRelRealCalcIntSub Unlimited Login

@@ -4,5 +4,3 @@ WinHandle String WinHandle Unlimited Common
 Destroyed String StageDestroyed Unlimited Login
 TeardownDoneS String StageTeardownDone Unlimited Common
 TeardownDone String StageTeardownDone Unlimited Login
-SemKImGuiStageTeardown String ImGuiStageTeardown Unlimited Common
-SemRelImGuiStageTeardown String SemRelImGuiStageTeardown Unlimited Login

@@ -21,12 +21,6 @@
 	TraUntractable
 
 
-	BootstrapSemRelease
-	( Engine SemKMathDoubleInit )
-	SemRelMathDoubleInit
-	TraUntractable
-
-
 
 	CopyElement
 	( NumVal )

@@ -23,5 +23,3 @@ A3 UInt 13 Unlimited Login
 A4 UInt 14 Unlimited Login
 Mask UInt 15 Unlimited Login
 Ok Bool 0 Unlimited Login
-SemKParadigmWellFormed String ParadigmWellFormed Unlimited Common
-SemRelParadigmWellFormed String SemRelParadigmWellFormed Unlimited Login

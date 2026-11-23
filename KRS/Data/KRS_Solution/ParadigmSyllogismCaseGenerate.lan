@@ -19,9 +19,4 @@
 	( Index Code64 )
 	MoodCode
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmSyllogismCaseGenerate )
-	SemRelParadigmSyllogismCaseGenerate
-	TraUntractable
 }

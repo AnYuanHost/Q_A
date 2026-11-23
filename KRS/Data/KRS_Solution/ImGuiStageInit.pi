@@ -6,5 +6,3 @@ TitleS String InitTitle Unlimited Common
 WinHandle UInt 0 Unlimited Login
 InitDoneS String StageInitDone Unlimited Common
 InitDone String StageInitDone Unlimited Login
-SemKImGuiStageInit String ImGuiStageInit Unlimited Common
-SemRelImGuiStageInit String SemRelImGuiStageInit Unlimited Login

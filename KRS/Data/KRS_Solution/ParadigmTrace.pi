@@ -3,5 +3,3 @@ Engine SuperIndex 2 Unlimited Common
 Count UInt 0 Unlimited Common
 One UInt 1 Unlimited Common
 Count2 UInt 2 Unlimited Login
-SemKParadigmTrace String ParadigmTrace Unlimited Common
-SemRelParadigmTrace String SemRelParadigmTrace Unlimited Login

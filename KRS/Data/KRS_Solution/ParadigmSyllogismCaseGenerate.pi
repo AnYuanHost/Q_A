@@ -6,5 +6,3 @@ Code64 UInt 64 Unlimited Common
 FigM1 UInt 2 Unlimited Login
 FigureCode UInt 3 Unlimited Login
 MoodCode UInt 4 Unlimited Login
-SemKParadigmSyllogismCaseGenerate String ParadigmSyllogismCaseGenerate Unlimited Common
-SemRelParadigmSyllogismCaseGenerate String SemRelParadigmSyllogismCaseGenerate Unlimited Login

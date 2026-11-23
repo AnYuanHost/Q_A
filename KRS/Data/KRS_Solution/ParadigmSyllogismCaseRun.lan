@@ -19,9 +19,4 @@
 	( ExpectedValid Verdict )
 	Match
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmSyllogismCaseRun )
-	SemRelParadigmSyllogismCaseRun
-	TraUntractable
 }

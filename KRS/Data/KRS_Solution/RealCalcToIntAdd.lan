@@ -5,10 +5,6 @@
 	Pending
 }
 {
-	BootstrapSemRelease
-	( Engine SemKRealCalcIntAdd )
-	SemRelRealCalcIntAdd
-	Tractable
 
 	CopyElement
 	DoneS

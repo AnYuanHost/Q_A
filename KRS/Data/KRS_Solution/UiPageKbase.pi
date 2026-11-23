@@ -50,8 +50,6 @@ KbMainEnd Bool 1 Unlimited Login
 KbFoot String Linked_By_SuperIndex Unlimited Common
 DoneS String UiPageKbaseDone Unlimited Common
 KbasePgDone String UiPageKbaseDone Unlimited Login
-SemKUiPageKbase String UiPageKbase Unlimited Common
-KbSemRel String KbSemRel Unlimited Login
 KbEnvRef SuperIndex 0 Unlimited Common
 KbOpSel UInt 0 Unlimited Common
 KbCtxSel UInt 61 Unlimited Common

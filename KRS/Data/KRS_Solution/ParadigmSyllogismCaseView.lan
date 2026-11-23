@@ -29,9 +29,4 @@
 	( FieldMask ExpectedValid Verdict )
 	Report
 	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmSyllogismCaseView )
-	SemRelParadigmSyllogismCaseView
-	TraUntractable
 }

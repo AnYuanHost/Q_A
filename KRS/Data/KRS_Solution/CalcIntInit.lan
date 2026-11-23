@@ -29,9 +29,4 @@
 	NumVal
 	InitResult
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKCalcIntInit )
-	SemRelCalcIntInit
-	TraUntractable
 }

@@ -2,5 +2,3 @@ EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
 EmptyReason UInt 0 Unlimited Common
 Closed UInt 1 Unlimited Login
-SemKParadigmEmptyClose String ParadigmEmptyClose Unlimited Common
-SemRelParadigmEmptyClose String SemRelParadigmEmptyClose Unlimited Login

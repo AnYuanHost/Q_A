@@ -52,8 +52,6 @@ DashM13 Bool 0 Unlimited Login
 DashMainEnd Bool 1 Unlimited Login
 DoneS String UiPageDashDone Unlimited Common
 DashPgDone String UiPageDashDone Unlimited Login
-SemKUiPageDash String UiPageDash Unlimited Common
-DashSemRel String DashSemRel Unlimited Login
 DashEnvRef SuperIndex 0 Unlimited Common
 DashOpSel String kbase.list Unlimited Common
 DashCtxSel UInt 61 Unlimited Common

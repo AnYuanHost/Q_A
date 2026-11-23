@@ -19,10 +19,5 @@
 			DoneS
 			LoopDone
 			TraUntractable
-		
-			BootstrapSemRelease
-			( Engine SemKUiLoopTest )
-			SemRelLoop
-			TraUntractable
 	]
 }

@@ -3,5 +3,3 @@ Engine SuperIndex 2 Unlimited Common
 MailDone String MailDone Unlimited Common
 CollectDoneS String CollectDone Unlimited Common
 CollectDone String CollectDone Unlimited Login
-SemKSubAgentCollectResult String SubAgentCollectResult Unlimited Common
-SemRelSubAgentCollectResult String SemRelSubAgentCollectResult Unlimited Login

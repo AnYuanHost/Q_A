@@ -9,5 +9,3 @@ BIsZero String BIsZeroD Unlimited Login
 BNotZero String BNotZeroD Unlimited Login
 PostB String PostBD Unlimited Login
 PostE String PostED Unlimited Login
-SemKCalcIntDiv String CalcIntDiv Unlimited Common
-SemRelCalcIntDiv String SemRelCalcIntDiv Unlimited Login

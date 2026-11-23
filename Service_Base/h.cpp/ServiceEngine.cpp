@@ -7327,6 +7327,14 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					// 语义等价且幂等（未完成 PD 跳过、坏槽防护内置）。
 					gSvcPumpCrumb = 17;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecyclePDFunction, Eng);
+					// 链尾释放（自举负责）：方案脚本不再自带 BootstrapSemRelease，
+					// 由构建期登记的"本链节点集合"在这里统一判定——全部落定即
+					// 释放该键，同键任务才可再抛。放在 recycle 之后，保证本轮
+					// 刚跑完的节点已被计数为终态。
+					gSvcPumpCrumb = 20;
+					try { BootstrapSemSweepReleases(Eng); }
+					catch (...) {}
+					gSvcPumpCrumb = 17;
 					// 每 16 轮补链一次：替换期间新孤儿当轮即可见，
 					// 不等下个 step——排空/闩停判定前必须先补，
 					// 否则孤儿导致的假排空会提前闩停整个引擎。

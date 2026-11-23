@@ -14,9 +14,4 @@
 	( Next StepCount )
 	Continue
 	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmStep )
-	SemRelParadigmStep
-	TraUntractable
 }

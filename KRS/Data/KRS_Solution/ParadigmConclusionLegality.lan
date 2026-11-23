@@ -39,9 +39,4 @@
 	( Mask One )
 	Legal
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmConclusionLegality )
-	SemRelParadigmConclusionLegality
-	TraUntractable
 }

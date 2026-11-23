@@ -7,5 +7,3 @@ InitResult String InitResultD Unlimited Login
 NumVal String NumValD Unlimited Login
 RegOk String RegOkD Unlimited Login
 EESEle String EESEleD Unlimited Login
-SemKMathDoubleInit String MathDoubleInit Unlimited Common
-SemRelMathDoubleInit String SemRelMathDoubleInit Unlimited Login

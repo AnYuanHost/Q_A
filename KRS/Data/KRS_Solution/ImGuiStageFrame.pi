@@ -8,5 +8,3 @@ EndA String StageEndA Unlimited Login
 Rendered String StageRendered Unlimited Login
 FrameDoneS String StageFrameDone Unlimited Common
 FrameDone String StageFrameDone Unlimited Login
-SemKImGuiStageFrame String ImGuiStageFrame Unlimited Common
-SemRelImGuiStageFrame String SemRelImGuiStageFrame Unlimited Login

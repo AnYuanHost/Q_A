@@ -59,9 +59,4 @@
 	( Mask One )
 	Ok
 	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmWellFormed )
-	SemRelParadigmWellFormed
-	TraUntractable
 }

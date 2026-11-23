@@ -3,5 +3,3 @@ Engine SuperIndex 2 Unlimited Common
 BootDone String BootDone Unlimited Common
 DispatchDoneS String DispatchDone Unlimited Common
 DispatchDone String DispatchDone Unlimited Login
-SemKSubAgentDispatchTask String SubAgentDispatchTask Unlimited Common
-SemRelSubAgentDispatchTask String SemRelSubAgentDispatchTask Unlimited Login

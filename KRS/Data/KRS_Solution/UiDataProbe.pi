@@ -7,5 +7,3 @@ KbLimit UInt 10 Unlimited Common
 KbText String pending Unlimited Login
 DoneS String UiDataProbeDone Unlimited Common
 ProbeDone String UiDataProbeDone Unlimited Login
-SemKUiDataProbe String UiDataProbe Unlimited Common
-ProbeSemRel String ProbeSemRel Unlimited Login

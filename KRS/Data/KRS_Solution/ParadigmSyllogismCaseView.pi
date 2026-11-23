@@ -23,5 +23,3 @@ RC UInt 13 Unlimited Login
 S2 UInt 14 Unlimited Login
 FieldMask UInt 15 Unlimited Login
 Report UInt 16 Unlimited Login
-SemKParadigmSyllogismCaseView String ParadigmSyllogismCaseView Unlimited Common
-SemRelParadigmSyllogismCaseView String SemRelParadigmSyllogismCaseView Unlimited Login

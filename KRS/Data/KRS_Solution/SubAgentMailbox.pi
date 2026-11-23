@@ -4,5 +4,3 @@ AgentId UInt 0 Unlimited Common
 TaskId UInt 0 Unlimited Common
 MailDoneS String MailDone Unlimited Common
 MailDone String MailDone Unlimited Login
-SemKSubAgentMailbox String SubAgentMailbox Unlimited Common
-SemRelSubAgentMailbox String SemRelSubAgentMailbox Unlimited Login

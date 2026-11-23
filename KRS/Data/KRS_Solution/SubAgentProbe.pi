@@ -4,5 +4,3 @@ AgentId UInt 0 Unlimited Common
 HbOrder String HbOrder Unlimited Login
 ProbeDoneS String ProbeDone Unlimited Common
 ProbeDone String ProbeDone Unlimited Login
-SemKSubAgentProbe String SubAgentProbe Unlimited Common
-SemRelSubAgentProbe String SemRelSubAgentProbe Unlimited Login

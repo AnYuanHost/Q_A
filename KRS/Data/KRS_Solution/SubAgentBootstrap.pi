@@ -5,5 +5,3 @@ SubZpdHandleS String SubZpdHandle Unlimited Common
 AgentId UInt 0 Unlimited Common
 BootDoneS String BootDone Unlimited Common
 BootDone String BootDone Unlimited Login
-SemKSubAgentBootstrap String SubAgentBootstrap Unlimited Common
-SemRelSubAgentBootstrap String SemRelSubAgentBootstrap Unlimited Login

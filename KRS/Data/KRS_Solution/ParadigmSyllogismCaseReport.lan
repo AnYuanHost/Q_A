@@ -24,9 +24,4 @@
 	( S1 FieldMask )
 	Report
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmSyllogismCaseReport )
-	SemRelParadigmSyllogismCaseReport
-	TraUntractable
 }

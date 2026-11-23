@@ -10,5 +10,3 @@ RegOk String RegOk Unlimited Login
 EESEle String EESEle Unlimited Login
 OperandA String OperandA Unlimited Login
 InitKeySB String MathUIntInitB Unlimited Common
-SemKMathUIntInit String MathUIntInit Unlimited Common
-SemRelMathUIntInit String SemRelMathUIntInit Unlimited Login

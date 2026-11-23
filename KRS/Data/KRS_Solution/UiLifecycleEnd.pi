@@ -4,5 +4,3 @@ GuiCtx UInt 0 Unlimited Common
 Destroyed String Destroyed Unlimited Login
 DoneS String UiEndDone Unlimited Common
 EndDone String UiEndDone Unlimited Login
-SemKUiLifecycleEnd String UiLifecycleEnd Unlimited Common
-SemRelEnd String SemRelEnd Unlimited Login

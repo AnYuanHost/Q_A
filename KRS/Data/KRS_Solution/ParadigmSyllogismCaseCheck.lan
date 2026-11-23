@@ -19,9 +19,4 @@
 	( NotLess NotMore )
 	Match
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmSyllogismCaseCheck )
-	SemRelParadigmSyllogismCaseCheck
-	TraUntractable
 }

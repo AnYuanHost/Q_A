@@ -23,8 +23,6 @@ DashPgDone String UiPageDashDone Unlimited Common
 KbasePgDone String UiPageKbaseDone Unlimited Common
 SolsPgDone String UiPageSolsDone Unlimited Common
 WorkPgDone String UiPageWorkDone Unlimited Common
-SemKUiAppRun String UiAppRun Unlimited Common
-RunSemRel String RunSemRel Unlimited Login
 RunPage1W UInt 1240 Unlimited Common
 RunPage1H UInt 720 Unlimited Common
 RunPage1Flags UInt 0 Unlimited Common

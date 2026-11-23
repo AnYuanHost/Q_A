@@ -16,10 +16,5 @@
 			TickS
 			TickOut
 			Tractable
-		
-			BootstrapSemRelease
-			( Engine SemKUiGateTick )
-			TickSemRel
-			TraUntractable
 	]
 }

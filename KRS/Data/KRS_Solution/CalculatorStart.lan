@@ -145,11 +145,6 @@
 	ComputeDone
 	Untractable
 
-	BootstrapSemRelease
-	( Engine SemKCalculatorStart )
-	SemRelCalculatorStart
-	TraUntractable
-
 	CopyElement
 	DoneS
 	CalcDone

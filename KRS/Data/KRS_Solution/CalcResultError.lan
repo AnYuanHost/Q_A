@@ -120,11 +120,6 @@
 	SeqR
 	TraUntractable
 
-	BootstrapSemRelease
-	( Engine SemKCalcResultError )
-	SemRelCalcResultError
-	TraUntractable
-
 	CopyElement
 	DoneS
 	ResultDone

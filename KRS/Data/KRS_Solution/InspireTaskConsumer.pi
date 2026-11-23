@@ -1,5 +1,3 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
 Consumed String Consumed Unlimited Login
-SemKInspireTaskConsumer String InspireTaskConsumer Unlimited Common
-SemRelInspireTaskConsumer String SemRelInspireTaskConsumer Unlimited Login

@@ -14,9 +14,4 @@
 	( Slot )
 	Count2
 	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmRegister )
-	SemRelParadigmRegister
-	TraUntractable
 }

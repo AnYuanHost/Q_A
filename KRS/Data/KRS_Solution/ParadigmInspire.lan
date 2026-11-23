@@ -16,9 +16,4 @@
 		Closed
 		Pending
 	]
-
-	BootstrapSemRelease
-	( Engine SemKParadigmInspire )
-	SemRelParadigmInspire
-	TraUntractable
 }

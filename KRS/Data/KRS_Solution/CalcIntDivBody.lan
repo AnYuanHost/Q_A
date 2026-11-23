@@ -14,9 +14,4 @@
 	( Engine )
 	ResultDone
 	Untractable
-
-	BootstrapSemRelease
-	( Engine SemKCalcIntDivBody )
-	SemRelCalcIntDivBody
-	TraUntractable
 }

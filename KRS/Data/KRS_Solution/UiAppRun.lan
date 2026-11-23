@@ -114,9 +114,4 @@
 	AppRunDoneS
 	AppRunDone
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKUiAppRun )
-	RunSemRel
-	TraUntractable
 }

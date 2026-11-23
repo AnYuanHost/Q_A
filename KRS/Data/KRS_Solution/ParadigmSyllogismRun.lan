@@ -44,9 +44,4 @@
 	( RuleValid )
 	Verdict
 	TraUntractable
-
-	BootstrapSemRelease
-	( Engine SemKParadigmSyllogismRun )
-	SemRelParadigmSyllogismRun
-	TraUntractable
 }
