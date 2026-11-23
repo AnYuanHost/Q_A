@@ -120,10 +120,14 @@
     const gIdxOf = new Map(); // node.id -> 所属链(graph)下标，供 links 解析父子
     const chainNs = [], chainEs = [];
     chains.forEach((ch, ci) => {
-      const ns = (ch.nodes || []).map((n) => ({
-        id: n.id, label: n.label, state: n.state, stateText: n.stateText,
-        addr: n.addr, inspire: !!n.inspire,
-      }));
+      // 过滤掉 id 缺失的脏节点：它们会进 layers 却查不到 nodes 表，
+      // 布局阶段 nodeSize(undefined) 直接抛错，把整张图和自动步进一起打断。
+      const ns = (ch.nodes || [])
+        .filter((n) => n && n.id != null && n.id !== '')
+        .map((n) => ({
+          id: n.id, label: n.label, state: n.state, stateText: n.stateText,
+          addr: n.addr, inspire: !!n.inspire,
+        }));
       chainNs.push(ns);
       chainEs.push((ch.edges || []).slice());
       ns.forEach((n) => gIdxOf.set(n.id, ci));
@@ -297,7 +301,12 @@
     const sig = g.graphs.length + ':' + g.nodes.length + ':' + repN;
     const refit = !!st._refit || sig !== st._flowSig;
     st._flowSig = sig;
-    window.FlowDraw.draw(cv, g, { dir: 'tb', height: '100%', refit });
+    try {
+      window.FlowDraw.draw(cv, g, { dir: 'tb', height: '100%', refit });
+    } catch (e) {
+      // 单次绘制失败不许打断调用方（自动步进循环/变量刷新都走这里）。
+      console.error('[sysdbg] FlowDraw.draw failed:', e);
+    }
     st._refit = false;
   }
 
@@ -571,11 +580,17 @@
     $('#sysdbg-play').addEventListener('click', async () => {
       if (st.playing) { st.playing = false; renderStat(); return; }
       st.playing = true; renderStat();
-      while (st.playing && !st.finished) {
-        if (!(await doStep())) break;
-        await new Promise((r2) => setTimeout(r2, 80));
+      try {
+        while (st.playing && !st.finished) {
+          if (!(await doStep())) break;
+          await new Promise((r2) => setTimeout(r2, 80));
+        }
+      } catch (e) {
+        console.error('[sysdbg] auto-step stopped:', e);
+        note('自动步进中断：' + (e && e.message ? e.message : String(e)));
+      } finally {
+        st.playing = false; renderStat();
       }
-      st.playing = false; renderStat();
     });
     $('#sysdbg-exit').addEventListener('click', async () => {
       st.playing = false;
@@ -591,6 +606,11 @@
     if (e.detail !== 'sysdbg') return;
     bindOnce();
     autoStart();
+    // 页签刚显示：容器尺寸此刻才非 0，强制重适配 + 补绘一次
+    //（否则隐藏期间那次绘制落在 0 宽画布上，看起来"视图里没有流图"）。
+    st._refit = true;
+    st._needDraw = false;
+    setTimeout(() => { try { draw(); } catch (_) { /* ignore */ } }, 0);
   });
 
   /* 前端启动即连接 dbg 沙盒——不再等进入系统调试页签：live 模式就绪后

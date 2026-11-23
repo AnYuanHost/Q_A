@@ -96,6 +96,11 @@
   /** 节点卡尺寸：宽度按映射名自适应（不截断），高两行（名 + 状态）；
    *  已分配轮询机的节点加一行机况（三行卡，为轮询机预留显示空间） */
   function nodeSize(node) {
+    // 容错：布局层可能拿到 layers 里存在、但 nodes 表里已被剔除的 id
+    //（后端把某些状态过滤掉时会这样）。这里返回默认卡宽，而不是抛
+    // "Cannot read properties of undefined (reading 'label')" 把整个
+    // 渲染（以及自动步进循环）一起打断。
+    if (!node) return { w: 110, h: 40 };
     const w = Math.max(110, Math.min(300, textWidth(node.label, 7) + 28));
     return { w, h: node.machine ? 56 : 40 };
   }
@@ -226,6 +231,7 @@
           // 并行层横排：左对齐，卡宽自适应累计、相邻卡留 gapX 缝。
           let x = cursorX;
           ids.forEach((id) => {
+            if (!nodeById.has(id)) return;       // 缺失节点不参与布局
             const w = nodeSize(nodeById.get(id)).w;
             x += w / 2;
             pos.set(id, { x, y });
@@ -244,7 +250,7 @@
           const n = ids.length;
           // 并行层横排：按各节点卡实际宽度居中铺开（原固定 150px
           // 中心距在长标签下重叠），相邻卡间留 gapX 缝隙。
-          const ws = ids.map((id) => nodeSize(nodeById.get(id)).w);
+          const ws = ids.map((id) => (nodeById.has(id) ? nodeSize(nodeById.get(id)).w : 0));
           const total = ws.reduce((s, w) => s + w, 0) + gapX * (n - 1);
           let x = -total / 2;
           ids.forEach((id, i) => {
