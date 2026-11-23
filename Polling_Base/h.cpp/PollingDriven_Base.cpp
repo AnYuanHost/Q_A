@@ -801,10 +801,19 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 
 	Map RecursionQuestionNodeDestructMapDomainPollingDriven(&ElementOrderSet, &ElementOrderSet, RecursionQuestionNodeDestructMapDomainPollingDrivenFunction);
 
+	// 派单执行（PDMain）内部阶段：1=enter 2=pre-construct 3=construct-done
+	// 4=pre-active 5=active-done 6=return。无锁可读，供停摆归因。
+	static volatile unsigned int gPDMainStage = 0;
+	void PollingDrivenMainStageSet(unsigned int S) { gPDMainStage = S; }
+	unsigned int PollingDrivenMainStageGet() { return gPDMainStage; }
+
 	bool PollingDrivenMainFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_Struct;
 		Element& MIDbg = GetEleOrder(GetEleOrder(Range, PD_QuestionNode), MapInformation);
+		// 阶段指纹（无锁可读）：AllotPD 派单后整进程可能停摆，外部唯一
+		// 能区分"卡在构造参数 / 卡在算子执行"的就是这个 volatile。
+		PollingDrivenMainStageSet(1);
 
 		if (PDProbeOn()) {
 			char PDTxt[80] = {0};
@@ -832,7 +841,9 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Wait;
 
 		try {
+			PollingDrivenMainStageSet(2);
 			QuestionNodeConstructMapPollingDrivenFunction(EmptyElement, Range);
+			PollingDrivenMainStageSet(3);
 			if (PDProbeOn()) { printf("[PDM] construct-ok\n"); fflush(stdout); }
 		}
 		catch (std::exception& Ex) {
@@ -877,15 +888,18 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 		GetUIntElement(GetEleOrder(Range, PD_State)) = PD_Active;
 
 		try {
+			PollingDrivenMainStageSet(4);
 			GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, PD_Map), PD_Thread_Map), PD_Thread_Active)).MapActive(
 				GetEleOrder(Range, PD_MapElement),
 				GetEleOrder(Range, PD_Thread)
 			);
+			PollingDrivenMainStageSet(5);
 		}
 		catch (...) {
 			throw;
 		}
 
+		PollingDrivenMainStageSet(6);
 		return true;
 	}
 

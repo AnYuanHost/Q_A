@@ -34,6 +34,14 @@
 namespace Q_A {
 
 
+	// 构建期阶段指纹（无锁可读）：BootstrapBuildKeyedSolution 成功建出解法后
+	// 还要做链尾登记/失败计数复位/自愈记账/状态改写，任一步骤卡住都会让
+	// 整条链停摆且不留日志。外部看门狗只能靠这个 volatile 判断停在哪一步。
+	static volatile unsigned int gBsDiagStage = 0;
+	void BsDiagStageSet(unsigned int S) { gBsDiagStage = S; }
+	unsigned int BsDiagStageGet() { return gBsDiagStage; }
+
+
 	// 例行诊断开关：QA_DIAG=1 时输出 [BK]/[CT]/[PIQ]/[WD]/[RPL]/[CHN] 等
 	// 周期探针；崩溃/AV 指纹（fprintf 直写）不受控。
 	static void SvcDiagF(const char* Fmt, ...)
@@ -5958,6 +5966,59 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 只摘视图引用；失败才整体释放。
 					SvcDiagF("[BK] item=%u built=%d\n", midI, (int)Built);
 					fflush(stderr);
+					// 占位消费指纹：构建前后 anchor 节点的状态字。若构建后
+					// 它仍是 0x103（Pending|Inspire），说明"建了子链但没消费
+					// 占位"，下一轮会再次捕获同一个占位——链看起来在推进，
+					// 实际是同一层无限重建（QFM_End 缓慢增长、节点泄漏）。
+					{
+						unsigned int BcA = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
+						unsigned int StNow = 0xFFFFFFFFu;
+						bool BcAlive = false;
+						try {
+							Element P2, A2, N2;
+							NewOrderedPairFunction(EmptyElement, P2);
+							NewUIntElementFunction(EmptyElement, A2);
+							GetUIntElement(A2) = BcA;
+							GetEleOrder(P2, 0) |= A2;
+							GetEleOrder(P2, 1) |= QuestionFlowMap;
+							try {
+								ReadQuestionFlowMapFunction(P2, N2);
+								BcAlive = !NullElementSetTest(N2, NullElementSet);
+								if (BcAlive)
+									StNow = GetUIntElement(GetEleOrder(N2, QuestionNode_Struct::MapActiveState));
+							}
+							catch (...) {}
+							ZeroElementFunction(EmptyElement, N2);
+							ZeroElementFunction(EmptyElement, GetEleOrder(P2, 0));
+							ZeroElementFunction(EmptyElement, GetEleOrder(P2, 1));
+							ReleaseElementFunction(EmptyElement, P2);
+							ReleaseElementFunction(EmptyElement, A2);
+						}
+						catch (...) {}
+						fprintf(stderr, "[BKC] a=%u built=%d alive=%d st=0x%X added=%u%c",
+							BcA, (int)Built, (int)BcAlive, StNow,
+							(unsigned int)Added1.size(), 10);
+						fflush(stderr);
+						// 占位消费兜底：构建成功即"图1 占位已被消费"，它必须从
+						// 图里消失。约定由 SolutionReplace 的 RemoveNode 负责，
+						// 实测存在遗漏（alive=1 且仍是 0x103 Pending|Inspire）——
+						// 于是同一层占位被反复捕获、反复重建，QFM 持续膨胀直到
+						// 整条链停摆。这里补一次移除（对已消费占位幂等）。
+						if (Built && BcAlive && (StNow & 0x107) == 0x103) {
+							bool ROk = false;
+							try {
+								Element RA;
+								NewUIntElementFunction(EmptyElement, RA);
+								GetUIntElement(RA) = BcA;
+								ROk = RemoveQuestionFlowMapNodeFunction(RA, QuestionFlowMap);
+								ReleaseElementFunction(EmptyElement, RA);
+							}
+							catch (...) { ROk = false; }
+							fprintf(stderr, "[BKF] reap a=%u ok=%d%c", BcA,
+								(int)ROk, 10);
+							fflush(stderr);
+						}
+					}
 					if (Built) {
 						ZeroElementFunction(EmptyElement, SLMCopy);
 					}
@@ -5970,6 +6031,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							Engine, GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
 					}
 					if (Built && !Added1.empty()) {
+						BsDiagStageSet(1);
 						// 链尾释放登记（自举负责）：本链新增节点全部落定即释放该键。
 						try {
 							Element& KME3 = GetEleOrder(Node,
@@ -5982,17 +6044,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							}
 						}
 						catch (...) {}
+						BsDiagStageSet(2);
 					}
 					if (Built) BsBuildFailReset(GetEleOrder(Node, MapInformation));
+					BsDiagStageSet(3);
 					if (Built) {
 						BootstrapHealBuiltNote(
 							GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
 							Node);
+						BsDiagStageSet(4);
 						try {
 							Element& MS8 = GetEleOrder(Node, MapActiveState);
 							GetUIntElement(MS8) = (GetUIntElement(MS8) & ~0x7u) | 1u;
 						}
 						catch (...) {}
+						BsDiagStageSet(5);
 						GetUIntElement(Range)++;
 						if (midK == 1 && FlagCount >= 3 &&
 							!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount + 2), NullElementSet)) {
@@ -6002,6 +6068,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount + 3), NullElementSet)) {
 							GetBoolElement(GetEleOrder(Domain, DomainSize - FlagCount + 3)) = true;
 						}
+						BsDiagStageSet(6);
 					}
 				}
 				break;

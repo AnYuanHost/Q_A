@@ -154,6 +154,16 @@ namespace Q_A {
 		catch (...) { return 0; }
 	}
 	inline unsigned int QuestionFlowMapHoldDepth() { return RecursiveMutexHoldDepth(QuestionFlowMapMutex); }
+	// 无锁原始快照：卡死归因时读"谁持锁、深度多少"。不能 try_lock——
+	// 看门狗若也要拿锁，就会和被卡的线程一起堵死（实测带锁探针零输出）。
+	// 这里只读 SRW 簿记两个字段，异常一律归零。
+	inline void RecursiveMutexRawSnap(std::recursive_mutex& Mtx, long& Id, long& Cnt)
+	{
+		Id = -1; Cnt = 0;
+		_Mtx_internal_imp_t* M = reinterpret_cast<_Mtx_internal_imp_t*>(&Mtx);
+		if (M != nullptr) { Id = M->_Thread_id; Cnt = M->_Count; }
+	}
+	inline void QuestionFlowMapRawSnap(long& Id, long& Cnt) { RecursiveMutexRawSnap(QuestionFlowMapMutex, Id, Cnt); }
 	// 栈余量探针：递归派单（AllotPD -> PDMain -> 节点函数 -> 嵌套泵）会把 1MB 线程栈用完，
 	// 栈溢出是 fastfail（无 [FATAL]、进程直接消失）。返回当前 SP 到栈最低预留区的字节数。
 	inline unsigned long long RecursiveStackRemain()

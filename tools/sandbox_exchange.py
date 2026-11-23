@@ -128,10 +128,22 @@ def call(op, params=None, timeout=120.0):
     os.replace(tmp, os.path.join(reqd, '%d.req' % seq))
     rsp = os.path.join(rspd, '%d.rsp' % seq)
     t0 = time.time()
+    buf = None
     while time.time() - t0 < timeout:
         if os.path.exists(rsp):
-            with open(rsp, 'rb') as f:
-                buf = f.read()
+            # 内核用 rename 落盘，但杀软/索引器会在极短窗口内持有句柄——
+            # 直接 open 会随机 PermissionError（实测 step 序列偶发中断，
+            # 看起来像内核超时）。重试若干次再放弃。
+            for _try in range(20):
+                try:
+                    with open(rsp, 'rb') as f:
+                        buf = f.read()
+                    break
+                except (PermissionError, OSError):
+                    time.sleep(0.05)
+            if buf is None:
+                time.sleep(0.05)
+                continue
             try:
                 os.unlink(rsp)
             except OSError:

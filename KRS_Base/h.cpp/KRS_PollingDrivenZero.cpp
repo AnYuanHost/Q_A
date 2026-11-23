@@ -858,6 +858,13 @@ namespace Q_A {
 
 	// diag accessors for cross-TU probes (unbound-leaf attribution).
 	unsigned int PDZDiagLastAllotNode() { return PDZLastActiveNode; }
+	// 派单相位内部阶段（无锁可读）：AllotPD 持 QFM 锁期间进程可能整体
+	// 停摆，外部只能靠这个 volatile 判断"卡在哪一步"。201/204 只有
+	// "进入/返回"两档，区分不了"等链头/读节点/建参/派单/补链扫描"。
+	unsigned int PDZDiagAllotStage() { return PDZLastActiveStage; }
+	// 当前派单节点的 MI（无锁可读的静态副本）：卡死时唯一能回答
+	// "卡在哪个节点的执行里"的信息。KeySpace 可能已回收，用副本。
+	const char* PDZDiagAllotMI() { return PDZLastActiveMIText; }
 	unsigned int PDZDiagLastStage() { return PDZLastActiveStage; }
 	const char* PDZDiagLastAllotMI() { return PDZLastActiveMIText; }
 	// 单调派单序号：AllotPD 每派单一个问答流图节点 +1——沙盒
@@ -1895,7 +1902,9 @@ static unsigned int SLMSlotBorn[8192];
 			PDZAllotReentryGuard() { ++PDZAllotReentry; }
 			~PDZAllotReentryGuard() { --PDZAllotReentry; }
 		} AllotReentryGuard;
+		PDZLastActiveStage = 20;
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
+		PDZLastActiveStage = 21;
 		PDZAllotActive = 1;
 		// 栈余量：递归派单把 1MB 线程栈吃完会 fastfail（进程静默消失、
 		// 无 [FATAL]、无退出码），本趟必须放弃嵌套派单而不是继续下探。
@@ -2074,12 +2083,15 @@ static unsigned int SLMSlotBorn[8192];
 				// 簿记一旦被 SEH 路径污染成天文数字，按 _Count 重锁
 				// 会把中毒放大成永久饥饿（[WD] qfm=<tid>/528046628 实证）。
 				if (HoldDepth > 0) HoldDepth = QuestionFlowMapDrainSelfCount();
+				PDZLastActiveStage = 17;
 				try {
 					PDMOk = PDMainGuarded(PDElement);
 				}
 				catch (...) { PDMOk = 0; }
+				PDZLastActiveStage = 18;
 				for (unsigned int Lk = 0; Lk < HoldDepth; Lk++)
 					QuestionFlowMapMutex.lock();
+				PDZLastActiveStage = 19;
 
 				if (PDMOk) {
 					PDRetryMap.erase(PDRetryKey(PDZQFMMap->KeySpace, GetUIntElement(CycleAddress)));
@@ -2127,6 +2139,7 @@ static unsigned int SLMSlotBorn[8192];
 		// = 链中死链/孤儿（死节点卡在链上、活节点够不着）——按地址序
 		// 重建整条 Tractable 链，死态槽自动脱链留待回收。
 		if (PDZAllotted == 0) {
+			PDZLastActiveStage = 24;
 			Element& FEOrd = GetEleOrder(*PDZQFMMap, QFM_FEAddress);
 			Element& QOrd = GetEleOrder(*PDZQFMMap, QFM_Order);
 			Element& QP = GetEleOrder(*PDZQFMMap, QFM_Parameter);
@@ -2195,6 +2208,7 @@ static unsigned int SLMSlotBorn[8192];
 		}
 
 		PDZAllotActive = 0;
+		PDZLastActiveStage = 25;
 		return true;
 	}
 

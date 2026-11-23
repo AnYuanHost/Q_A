@@ -362,8 +362,80 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					GetEleOrderSize(CatchOrder) : 0xFFFFFFFFu, (int)ScanOk);
 			fflush(stderr);
 		}
-		ZeroElementFunction(EmptyElement, Range);
-		Range &= CatchOrder;
+		// 零命中不覆盖：本代扫描没找到任何可捕获占位时保留上一代写入的
+		// BCR 内容。否则"两个 null 垫底"的空结果会把刚命中、尚未被 BK
+		// 消费的项抹掉——实测表现是 [BCR] pending=N 与 [RTD] bcr-in sz=2
+		// 交替出现、BK 永远看不到命中项，链在占位处静止（Query 命中后
+		// 一直不建子链）。重复消费是安全的：BK 认领（SettleCatchItem）
+		// 失败即跳过，不会重复替换同一节点。
+		bool AnyHit = false;
+		if (ElementOrderSetTest(CatchOrder, ElementOrderSet)) {
+			for (unsigned int HI = 2; HI < GetEleOrderSize(CatchOrder); HI++) {
+				if (!NullElementSetTest(GetEleOrder(CatchOrder, HI), NullElementSet)) {
+					AnyHit = true;
+					break;
+				}
+			}
+		}
+		if (AnyHit) {
+			ZeroElementFunction(EmptyElement, Range);
+			Range &= CatchOrder;
+		}
+		else if (Range.KeySpace == nullptr) {
+			// 首次且零命中：给下游一个形状合法的空捕获表。
+			NewOrderedPairFunction(EmptyElement, Range);
+			ZeroElementFunction(EmptyElement, CatchOrder);
+		}
+		else {
+			// 保留前先校验：anchor 必须仍在挂起链上且仍是 0x103
+			// （Pending|Inspire）才算"待消费的有效捕获"。陈旧项（节点已被
+			// 替换/移除，例如捕获链自己的首节点 a=0 以 0x103 残留在挂起链）
+			// 保留下来只会让 BK 每轮重试一个死项
+			// （[BK] nomatch a=0 mi=DbgCatchKeyedPending 实证：每轮刷屏且
+			// 拖慢每一步）。校验不过即丢弃整份旧表。
+			bool Keep = false;
+			try {
+				using namespace KRSPollingDrivenZero_Struct;
+				using namespace QuestionFlowMap_Struct;
+				using namespace QuestionNode_Struct;
+				using namespace BootstrapCatchResult_Struct;
+				if (ElementOrderSetTest(Range, ElementOrderSet) &&
+					GetEleOrderSize(Range) > 2) {
+					Element& RQ = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+					Element P3, N3;
+					NewOrderedPairFunction(EmptyElement, P3);
+					for (unsigned int RI = 2; RI < GetEleOrderSize(Range); RI++) {
+						Element& It3 = GetEleOrder(Range, RI);
+						if (NullElementSetTest(It3, NullElementSet)) continue;
+						GetEleOrder(P3, 0) |= GetEleOrder(It3, BCR_NodeAddress);
+						GetEleOrder(P3, 1) |= RQ;
+						ZeroElementFunction(EmptyElement, N3);
+						bool Got3 = false;
+						try { ReadQuestionFlowMapFunction(P3, N3); Got3 = true; }
+						catch (...) { Got3 = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(P3, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(P3, 1));
+						if (Got3 && !NullElementSetTest(N3, NullElementSet)) {
+							unsigned int S3 = 0;
+							try {
+								S3 = GetUIntElement(GetEleOrder(N3, MapActiveState));
+							}
+							catch (...) { S3 = 0; }
+							if ((S3 & 0x107) == 0x103) Keep = true;
+						}
+						ZeroElementFunction(EmptyElement, N3);
+						if (Keep) break;
+					}
+					ZeroElementFunction(EmptyElement, P3);
+				}
+			}
+			catch (...) { Keep = false; }
+			if (!Keep && Range.KeySpace != nullptr) {
+				ZeroElementFunction(EmptyElement, Range);
+				NewOrderedPairFunction(EmptyElement, Range);
+			}
+			ZeroElementFunction(EmptyElement, CatchOrder);
+		}
 		return true;
 	}
 
@@ -623,6 +695,23 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					GetUIntElement(Addr));
 				fflush(stderr);
 				Hit = false;
+			}
+			// 两路都未命中的启发占位：路由表没有、字典也没有。这是"链在占位
+			// 处静止"最常见的静默原因（既不 skip 也不 push），必须留一条指纹，
+			// 否则只能靠外部猜。每地址只打一次。
+			if (!Hit && !NullElementSetTest(Node, NullElementSet)) {
+				static std::set<unsigned int> NoMatchSeen;
+				unsigned int NMA = GetUIntElement(Addr);
+				if (NoMatchSeen.size() < 512 && NoMatchSeen.insert(NMA).second) {
+					std::string NK;
+					try { NK = CalcStreamStr(GetEleOrder(Node, MapInformation)); }
+					catch (...) {}
+					unsigned int NRS = ElementOrderSetTest(Routes, ElementOrderSet)
+						? GetEleOrderSize(Routes) : 0;
+					fprintf(stderr, "[CATCH] nomatch a=%u key=%s routes=%u",
+						NMA, NK.c_str(), NRS);
+					fputc(10, stderr); fflush(stderr);
+				}
 			}
 			if (Hit) {
 				unsigned int PendAddr = GetUIntElement(Addr);
@@ -3803,6 +3892,44 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		GetEleOrder(IDom, 1) &= ScopeOrd;
 	}
 
+	// 实时节点状态：scope 快照里记的是"构建当时"的 MapActiveState，链推进后
+	// 前端仍显示 pending（实测：占位已被替换、子链已建好，流图却一直挂在
+	// pending，看起来就像"链不动"）。这里按地址回读实时值；节点已被移除
+	// 或读不到锁时保留快照值。
+	__declspec(noinline) static unsigned int DbgLiveNodeState(Element& Eng,
+		unsigned int Addr, unsigned int Fallback)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+		std::unique_lock<std::recursive_mutex> LK(QuestionFlowMapMutex, std::try_to_lock);
+		if (!LK.owns_lock()) return Fallback;
+		unsigned int St = Fallback;
+		try {
+			Element& QF = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			Element P, N, A;
+			NewOrderedPairFunction(EmptyElement, P);
+			NewUIntElementFunction(EmptyElement, A);
+			GetUIntElement(A) = Addr;
+			GetEleOrder(P, 0) |= A;
+			GetEleOrder(P, 1) |= QF;
+			bool Got = false;
+			try { ReadQuestionFlowMapFunction(P, N); Got = true; }
+			catch (...) { Got = false; }
+			if (Got && !NullElementSetTest(N, NullElementSet)) {
+				try { St = GetUIntElement(GetEleOrder(N, MapActiveState)); }
+				catch (...) {}
+			}
+			ZeroElementFunction(EmptyElement, N);
+			ZeroElementFunction(EmptyElement, GetEleOrder(P, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(P, 1));
+			ReleaseElementFunction(EmptyElement, P);
+			ReleaseElementFunction(EmptyElement, A);
+		}
+		catch (...) {}
+		return St;
+	}
+
 	static void FillSandboxSnap(Element& Eng, Element& Range)
 	{
 		Element IDom, IU, Snap, FakeEng;
@@ -3904,7 +4031,8 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 							UIntNewElementOrderFunction(RU, NR);
 							GetUIntElement(RU) = Bs[bi].Nodes[ni].Addr;
 							CopyElementFunction(RU, GetEleOrder(NR, 0));
-							GetUIntElement(RU) = Bs[bi].Nodes[ni].Flags;
+							GetUIntElement(RU) = DbgLiveNodeState(Eng,
+								Bs[bi].Nodes[ni].Addr, Bs[bi].Nodes[ni].Flags);
 							CopyElementFunction(RU, GetEleOrder(NR, 3));
 							Element MiB;
 							DbgMakeBytesE(Bs[bi].Nodes[ni].MI.c_str(),
@@ -4432,6 +4560,7 @@ static bool SandboxBusinessLive(Element& Eng)
 		case 33: return "fill-snap";
 		case 34: return "fill-qmap";
 		case 35: return "step-ret";
+		case 40: return "prefetch";
 		case 50: return "main-loop";
 		case 51: return "main-read";
 		case 52: return "op-pre";
@@ -5857,13 +5986,10 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 	// posted an unrelated task and dropped the whole arithmetic chain.
 	// Route ownership wins: when the name is in the route table the dictionary
 	// must not answer for it.
-	static bool SvcRouteOwnsKey(Element& MI)
+	static bool SvcRouteOwnsName(const std::string& Key)
 	{
 		if (gDbgRoutesEl == nullptr) return false;
 		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
-		if (MI.KeySpace == nullptr || MI.Size == 0) return false;
-		std::string Key(MI.KeySpace, MI.Size);
-		while (!Key.empty() && Key.back() == '\0') Key.pop_back();
 		if (Key.empty()) return false;
 		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
 		for (unsigned int R = 1; R < RN; R++) {
@@ -5877,6 +6003,14 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			if (N == Key) return true;
 		}
 		return false;
+	}
+
+	static bool SvcRouteOwnsKey(Element& MI)
+	{
+		if (MI.KeySpace == nullptr || MI.Size == 0) return false;
+		std::string Key(MI.KeySpace, MI.Size);
+		while (!Key.empty() && Key.back() == '\0') Key.pop_back();
+		return SvcRouteOwnsName(Key);
 	}
 
 	__declspec(noinline) bool SvcBSDMFindSLM(Element& Engine,
@@ -7269,6 +7403,50 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	static volatile unsigned long long gStepStartMs = 0;
 	static volatile LONG gStepWatchdogStarted = 0;
 
+	// 看门狗的附加读数单独成函数：本文件里含 __try 的函数不允许混入
+	// 需要 C++ 展开的局部对象（C2712/C2713），所以 try/catch 挪到这里。
+	__declspec(noinline) static void SvcStallRawExtra(long& QId, long& QCnt,
+		unsigned long& ATid, int& ABusy, unsigned int& AStage,
+		char* AMI, size_t AMICap)
+	{
+		QId = -1; QCnt = 0; ATid = 0; ABusy = 0; AStage = 0;
+		if (AMI != nullptr && AMICap > 0) AMI[0] = 0;
+		try { QuestionFlowMapRawSnap(QId, QCnt); } catch (...) {}
+		try {
+			extern unsigned long SvcSandboxAllotWorkerTid();
+			extern bool SvcSandboxAllotBusyFlag();
+			ATid = SvcSandboxAllotWorkerTid();
+			ABusy = SvcSandboxAllotBusyFlag() ? 1 : 0;
+		}
+		catch (...) {}
+		try {
+			extern unsigned int PDZDiagAllotStage();
+			AStage = PDZDiagAllotStage();
+		}
+		catch (...) {}
+		try {
+			extern const char* PDZDiagAllotMI();
+			const char* S = PDZDiagAllotMI();
+			if (S != nullptr && AMI != nullptr && AMICap > 1) {
+				size_t I = 0;
+				for (; S[I] != 0 && I + 1 < AMICap; I++)
+					AMI[I] = (S[I] >= 32 && S[I] < 127) ? S[I] : '?';
+				AMI[I] = 0;
+			}
+		}
+		catch (...) {}
+		try {
+			extern unsigned int PollingDrivenMainStageGet();
+			AStage = (AStage << 8) | (PollingDrivenMainStageGet() & 0xFFu);
+		}
+		catch (...) {}
+		try {
+			extern unsigned int BsDiagStageGet();
+			AStage = (AStage << 8) | (BsDiagStageGet() & 0xFFu);
+		}
+		catch (...) {}
+	}
+
 	static DWORD WINAPI SvcStepWatchdogProc(LPVOID)
 	{
 		for (;;) {
@@ -7279,10 +7457,21 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			if (El < 20000ull) continue;
 			if (gStepStallLogged.exchange(1) != 0) continue;
 			// 先打**无锁**指纹：泵卡住时通常正持 QFM 锁，带锁的详细探针会
-			// 跟着一起阻塞（实测一条都打不出来）。这里只读 volatile 全局。
-			fprintf(stderr, "[STALL-RAW] ms=%llu crumb=%lu(%s) allot=%lu(%s)%c",
+			// 跟着一起阻塞（实测一条都打不出来）。这里只读 volatile 全局
+			// 与 SRW 簿记字段（qfm=<持有 tid>/<深度>）。
+			long QId = -1, QCnt = 0;
+			unsigned long ATid = 0;
+			int ABusy = 0;
+			unsigned int AStage = 0;
+			char AMI[64];
+			SvcStallRawExtra(QId, QCnt, ATid, ABusy, AStage, AMI, sizeof(AMI));
+			fprintf(stderr,
+				"[STALL-RAW] ms=%llu crumb=%lu(%s) allot=%lu(%s)"
+				" qfm=%ld/%ld pump=%lu allotTid=%lu allotBusy=%d stg=%u/%u/%u mi=%s%c",
 				El, gSvcPumpCrumb, SvcPumpCrumbText(),
-				gSvcAllotCrumb, SvcAllotCrumbText(), 10);
+				gSvcAllotCrumb, SvcAllotCrumbText(),
+				QId, QCnt, gSvcPumpTid, ATid, ABusy,
+				AStage >> 16, (AStage >> 8) & 0xFFu, AStage & 0xFFu, AMI, 10);
 			fflush(stderr);
 			__try { SvcStallFingerprint(El, gSandboxStepEngine); }
 			__except (EXCEPTION_EXECUTE_HANDLER) {}
@@ -7295,6 +7484,112 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		if (InterlockedCompareExchange(&gStepWatchdogStarted, 1, 0) != 0) return;
 		HANDLE H = CreateThread(nullptr, 0, SvcStepWatchdogProc, nullptr, 0, nullptr);
 		if (H != nullptr) CloseHandle(H);
+	}
+
+	// ===== 图2 占位的运行期自解析 =====
+	// 症状：深层子方案的占位节点（MI = 另一个方案名）既不在路由表、也不在
+	// BSDM 字典里 —— 捕获器两路都无命中，于是整条链在第一个占位处静止，
+	// 表现为"step 有回包但 qflow 不再变化"，而不是任何一条错误日志。
+	// 以前靠系统调试前端每步 register 一条来补路由，既慢（每次一趟交换 +
+	// 一次 .lan 编译）又不稳（重复登记/容量满/与泵竞争）。
+	// 这里把"占位 MI 就是方案名"这一句话变成运行期事实：泵短暂持锁收集
+	// Pending 且 0x103 的节点名，解锁后按名物化（编译 .lan/.pi）并写回路由表。
+	// 未命中的名字进黑名单，避免每轮重复 IO。
+	static std::set<std::string>& DbgPrefetchMissSet()
+	{
+		static std::set<std::string> S;
+		return S;
+	}
+
+	static unsigned int DbgCollectPendingInspireMI(Element& Eng,
+		std::vector<std::string>& Out, unsigned int Cap)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionFlowMap_Struct;
+		using namespace QuestionNode_Struct;
+		std::unique_lock<std::recursive_mutex> LK(QuestionFlowMapMutex, std::try_to_lock);
+		if (!LK.owns_lock()) return 0;
+		unsigned int N = 0;
+		try {
+			Element& QF = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			Element Addr, Next, Pair, Node;
+			NewUIntElementFunction(EmptyElement, Addr);
+			NewUIntElementFunction(EmptyElement, Next);
+			NewOrderedPairFunction(EmptyElement, Pair);
+			FirstPendingQuestionFlowMapFunction(QF, Addr);
+			while (GetUIntElement(Addr) != UINT_MAX && N < Cap) {
+				GetEleOrder(Pair, 0) |= Addr;
+				GetEleOrder(Pair, 1) |= QF;
+				NextQuestionFlowMapAddressFunction(Pair, Next);
+				ZeroElementFunction(EmptyElement, Node);
+				try { ReadQuestionFlowMapFunction(Pair, Node); }
+				catch (...) { ZeroElementFunction(EmptyElement, Node); }
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+				if (!NullElementSetTest(Node, NullElementSet)) {
+					unsigned int St = 0;
+					bool StOk = false;
+					try {
+						St = GetUIntElement(GetEleOrder(Node, MapActiveState));
+						StOk = true;
+					}
+					catch (...) { StOk = false; }
+					if (StOk && (St & 0x107) == 0x103) {
+						std::string MI;
+						try {
+							Element& MIE = GetEleOrder(Node, MapInformation);
+							if (MIE.KeySpace != nullptr && MIE.Size > 0) {
+								MI.assign(MIE.KeySpace, MIE.Size);
+								while (!MI.empty() && MI.back() == '\0') MI.pop_back();
+							}
+						}
+						catch (...) {}
+						if (!MI.empty()) { Out.push_back(MI); N++; }
+					}
+				}
+				ZeroElementFunction(EmptyElement, Node);
+				GetUIntElement(Addr) = GetUIntElement(Next);
+			}
+			ReleaseElementFunction(EmptyElement, Addr);
+			ReleaseElementFunction(EmptyElement, Next);
+			ReleaseElementFunction(EmptyElement, Pair);
+		}
+		catch (...) {}
+		return N;
+	}
+
+	// 每轮最多物化 MaxAdd 个（单次 .lan 编译是毫秒级，逐个摊薄不拖慢一步）。
+	static unsigned int SandboxPrefetchRoutes(Element& Eng, Element& Env,
+		unsigned int MaxAdd = 2)
+	{
+		extern bool SvcAutoRegisterRouteKey(Element&, const std::string&);
+		if (gDbgRoutesEl == nullptr) return 0;
+		if (MaxAdd == 0) return 0;
+		std::vector<std::string> MIs;
+		try { DbgCollectPendingInspireMI(Eng, MIs, 32); }
+		catch (...) { return 0; }
+		unsigned int Added = 0;
+		for (unsigned int I = 0; I < MIs.size() && Added < MaxAdd; I++) {
+			const std::string& Nm = MIs[I];
+			if (Nm.empty()) continue;
+			if (SvcRouteOwnsName(Nm)) continue;
+			if (DbgPrefetchMissSet().count(Nm) != 0) continue;
+			bool Ok = false;
+			try { Ok = SvcAutoRegisterRouteKey(Env, Nm); }
+			catch (...) { Ok = false; }
+			if (Ok) {
+				Added++;
+				fprintf(stderr, "[PRE] route+ key=%s n=%u", Nm.c_str(),
+					gDbgRoutesCount);
+				fputc(10, stderr); fflush(stderr);
+			}
+			else {
+				DbgPrefetchMissSet().insert(Nm);
+				fprintf(stderr, "[PRE] miss key=%s", Nm.c_str());
+				fputc(10, stderr); fflush(stderr);
+			}
+		}
+		return Added;
 	}
 
 	bool ServiceSandboxStepFunction(Element& Domain, Element& Range)
@@ -7437,6 +7732,15 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Eng);
 					gSvcPumpCrumb = 12;
 					SandboxPhaseSafe(KRSPollingDrivenZeroReplaceFunction, Eng);
+					// 占位自解析：把本轮 Pending 里的启发占位名落到路由表，
+					// 让下一轮捕获就能命中（不再依赖外部逐条 register）。
+					// 放在 Replace 之后：本轮刚展开的占位当轮即可被试解析。
+					gSvcPumpCrumb = 40;
+					try {
+						if (GetEleOrderSize(Domain) > 0)
+							SandboxPrefetchRoutes(Eng, GetEleOrder(Domain, 0));
+					}
+					catch (...) {}
 					// æ´¾åä¸å·¥ä½çº¿ç¨ï¼è¡¨å/ç­å¾ PD ä¸åå µ stepï¼
 					// å·¥ä½çº¿ç¨å¿æ¶æ¬è½®è·³è¿ï¼å·²æä¸è¶æ´¾åå¨é£ï¼ã
 					gSvcPumpCrumb = 13;
@@ -8412,10 +8716,12 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		{
 			Element Routes, U;
 			NewUIntElementFunction(EmptyElement, U);
-			// 容量按字节数：64 槽 × sizeof(Element)。写 64 只会得到
+			// 容量按字节数：256 槽 × sizeof(Element)。写 64 只会得到
 			// 4 个槽——第 5 个 task.register 起 SetSandboxCode(4) 容量满，
 			// 后续键全部注册失败（CalcIntInit/CalcCompute 实证）。
-			GetUIntElement(U) = 64 * sizeof(Element);
+			// 深链（案例展示 → 三段论运行 → 结论推导/追踪）一条链要解析
+			// 十余个方案名，64 槽在深层递归时必然耗尽，故放到 256。
+			GetUIntElement(U) = 256 * sizeof(Element);
 			UIntNewElementOrderFunction(U, Routes);
 			ReleaseElementFunction(EmptyElement, U);
 			Element Nm, Cp, Fl, Ent;
