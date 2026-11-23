@@ -99,7 +99,9 @@ def main():
             skip.append((st, 'no-owner'))
             continue
         base = ow.get('baseName') or ''
-        entry = id_by_name.get(norm(base))
+        # owners 的 baseId 就是库 entry（baseName 是目录/中文名，不一定等于
+        # kbase.list 里的 name，别拿它反查）
+        entry = ow.get('baseId') or id_by_name.get(norm(base))
         si = ow.get('si') or 0
         if not entry:
             skip.append((st, 'no-lib'))

@@ -1349,6 +1349,27 @@ namespace {
 	}
 
 	// <SI>.txt / merged.txt dual-store object existence.
+
+	// 根对象槽窗口（每个库的可归档槽范围）。
+	// 历史实现硬编码 `LI.Offset + 40 .. LI.Offset + 1023`——只有 984 个槽，
+	// 一个库归档满 984 个方案后永久 `archive_si_unavailable`，与磁盘/内存都
+	// 无关，纯窗口设置问题。库段本身是 0x10000 宽（相邻库 off 差 0x10000），
+	// 因此窗口可以放到段尾，只留 16 个槽给"紧邻的 15 个数据对象"。
+	// QA_SOL_ROOT_SPAN 可收紧（调试/兼容），单位=槽。
+	static unsigned int SvcWsRootSpan()
+	{
+		static unsigned int Span = 0;
+		if (Span != 0) return Span;
+		char* E = nullptr; size_t L = 0;
+		_dupenv_s(&E, &L, "QA_SOL_ROOT_SPAN");
+		unsigned int V = (E != nullptr) ? (unsigned int)strtoul(E, nullptr, 0) : 0;
+		if (E != nullptr) free(E);
+		Span = (V >= 64 && V <= 0xFFC0u) ? V : 0xFFC0u;
+		fprintf(stderr, "[ARCH] root span=%u slots%c", Span, 10);
+		fflush(stderr);
+		return Span;
+	}
+
 	bool SvcWsLibHasObject(const std::string& Folder, unsigned int SI,
 		const std::set<unsigned int>* MergedSet)
 	{
@@ -7198,7 +7219,8 @@ else if (Op == "imgui.runscript") {
 						std::set<unsigned int> MSet;
 						SvcWsMergedSISet(LI.Folder, MSet);
 						if (Arch == 0) {
-							for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 1023; S++) {
+							for (unsigned int S = LI.Offset + 40;
+							S <= LI.Offset + SvcWsRootSpan(); S++) {
 								if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) { Arch = S; break; }
 							}
 						}
@@ -7212,7 +7234,7 @@ else if (Op == "imgui.runscript") {
 						unsigned int Cursor = SvcWsMaxSI(LI.Folder) + 1;
 						// 根�?�象写在 Arch�?15 �?数据对象�? Cursor 起；同址会互相�?�盖�?
 						if (Arch != 0 && Cursor <= Arch) Cursor = Arch + 1;
-						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 1023 ||
+						bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + SvcWsRootSpan() ||
 							SvcWsLibHasObject(LI.Folder, Arch, &MSet);
 						if (Arch == 0 || BadSI) {
 							Ok = false; Err = "archive_si_unavailable";
@@ -8537,7 +8559,8 @@ else if (Op == "imgui.runscript") {
 					std::vector<Element> Store;
 					std::set<unsigned int> MSet;
 					SvcWsMergedSISet(LI.Folder, MSet);
-					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 1023; S++) {
+					for (unsigned int S = LI.Offset + 40;
+							S <= LI.Offset + SvcWsRootSpan(); S++) {
 						if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) continue;
 						std::string Nm = SvcWsArchiveName(LI.Folder, LI.Offset, S);
 						Element AI, NP, LP, PP;
@@ -8653,7 +8676,8 @@ else if (Op == "imgui.runscript") {
 					std::string PackName = "solutions";
 					std::set<unsigned int> MSet;
 					SvcWsMergedSISet(LI.Folder, MSet);
-					for (unsigned int S = LI.Offset + 40; S <= LI.Offset + 1023; S++) {
+					for (unsigned int S = LI.Offset + 40;
+							S <= LI.Offset + SvcWsRootSpan(); S++) {
 						if (ArchReq != 0 && S != ArchReq) continue;
 						if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) continue;
 						std::string Nm = SvcWsArchiveName(LI.Folder, LI.Offset, S);
