@@ -3888,3 +3888,61 @@ Tractable
   （日志指纹 `[INST] another daemon already owns ... -- exit`）；
 - 判断 daemon 是真死还是僵尸，用进程快照/toolhelp 而不是 `OpenProcess`：父进程
   仍持有句柄时 pid 会"看得见但杀不掉"（`taskkill` 报"没有此进程的实例"）。
+
+## 案例 034（期八十七 / 2026-11-23）：占位节点写成 `TraUntractable` 会被当成本地算子执行——链因此永不推进
+
+**症状**：`ParadigmSyllogismCaseView` 的链能建出来（6~7 节点），但第一个占位
+（`ParadigmSyllogismCaseQuery`）在 `tractable` / `wait` 之间反复跳，`bend` 不变、
+`vars` 不涨。
+
+**根因**：图2 里"label == 另一个方案名"的节点是**启发占位**，不能执行；
+写成 `TraUntractable`（待前驱）会让引擎在前驱就绪后把它提升为 `Tractable`，
+再按算子名去找实现——找不到就退回重试，形成活锁。
+
+**修复**：这类节点一律 `Untractable`（惰性、可被捕获），只有真正的本地算子
+（如尾部的 `BootstrapSemRelease`）才用 `TraUntractable`。
+
+**验证（关键指纹）**：改完后再步进，链的状态序列变成
+```
+CaseView:done  Query:pending  Run:untractable  Form:untractable  ...  SemRelease:tra-untractable
+```
+即"根已答、首个占位待捕获、其余惰性"。随后 Query 被捕获 → 子链
+`UIntDiv/UIntAdd/UIntMod` 全 `done` → `Run` 转 `pending` → 子链
+`CaseGenerate/ParadigmSyllogismRun/CaseCheck` 建出并执行，`vars` 0→33。
+
+**顺带发现**：占位签名必须**逐字复制**目标方案图1。此文件里两处写错
+（`One` 应为 `IndexPresent`、`FormFields` 应为 `FieldMask`），签名不一致的
+占位永远匹配不上，表现为该占位恒为 `untractable`。
+
+## 案例 035（期八十七 / 2026-11-23）：一次 HTTP 里补齐所有"被引用方案"会 504——daemon 的 op 是串行的
+
+**症状**：在 `taskRegister` 里顺手把所有被引用方案逐个 `sandbox.task.register`，
+整条命令 36s 后 504，随后 `post` 也 502。
+
+**根因**：每条 register 都要物化一个 SLM（0.2~1.5s），而 daemon **串行**处理 op；
+一次调用排 20 条就把队列堵满，后续请求全部超时。直连交换单独发同样的
+register 只要 0.1s——所以不是"register 慢"，是"一次排太多"。
+
+**修法**：register 只把名单**入队**，每次 `step` 顺带登记一条（成本摊到用户
+的步进操作上）。判据：`register` 命令的耗时回到百毫秒级，链上占位随步进
+逐个转为 `done`。
+
+**教训**：给"串行 op 队列"设计的接口，任何"批量补齐"都必须摊薄或分页。
+另外，`sandbox.task.post` 内部也会先 register 一次（走 `SvcAutoRegisterRouteKey`，
+进程内、毫秒级），所以 post 通常比单独 register 更快更可靠。
+
+## 案例 036（期八十七 / 2026-11-23）：补了源头方案仍要"路由驱动"——注册 Source 到问题键会自环
+
+**症状**：新增 `ParadigmSyllogismCaseViewSource`（图1 空、图2 单 Pending 节点）后，
+用 `register {name: CaseView, stem: CaseViewSource}` + `post` 投递，链只长到
+2 节点就停（两个同名节点，一个 done 一个 tractable），`vars` 只有 4 项。
+
+**根因**：`sandbox.task.*` 的 SLM 是**按问题键**取（路由优先），把 Source
+注册到问题键上之后，捕获器（路由驱动）把 Source 当成答案反复构建同一条
+单节点链——问题与答案同名自环。
+
+**正确口径**：
+- 路由里放**回答者**（签名与问题相同的真方案）：`register {name: key, stem: key}`；
+- Source 方案的作用是**声明问题**（图1 空、图2 单 Pending 节点），供人/前端
+  知道"这个问题的入口长什么样"；不要把它注册到问题键上。
+- 要让父链里的占位被替换，**每个占位名都要有自己的路由**（见案例 035 的摊薄办法）。
