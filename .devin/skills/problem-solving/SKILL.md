@@ -4209,3 +4209,17 @@ st=0x103`，于是同一层被反复重建。凡是"构建/替换/释放"三步�
 `taskkill /F` 与 `Stop-Process -Force` 成功返回 ≠ 进程消失；
 内核态阻塞（死在锁/IO 上）的进程只有 WMI `Terminate` 实测能杀。
 判据不要看命令回包，要看进程表里还在不在。
+
+### 补：第四类运行副本——方案源码目录
+
+| 层 | 副本 | 判据 |
+|---|---|---|
+| 方案源码 `KRS/Data/KRS_Solution` | 沙盒创建时复制 | 直接 `diff` 沙盒与仓库的同名 `.lan`；老副本会让"机件版本对不上" |
+
+实测形态：沙盒里 `DbgInspireLoop.lan` 还是 `BootstrapCatchInspire (Engine BSDM)`，
+仓库已是 `DbgCatchKeyedPending (Engine DbgRoutes)`。于是系统调试能投递
+（`code=1`）、但 `[CHF] builds=0`、链只有 1 个 pending 节点。
+
+**一条通用判读**：投递类功能"返回成功但看不出效果"时，先按
+`[ALOTH] ... mi=<机件名>` 确认跑的是不是当前那代机件 —— 名字对不上就是副本问题，
+不必去翻渲染代码。

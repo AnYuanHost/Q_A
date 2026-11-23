@@ -3211,3 +3211,36 @@ python -X utf8 tools/sandbox_exchange.py seq --name ParadigmSyllogismCaseView --
 判据（逐段，缺一不可）：父链 done → `Query:pending` → `Query:done` →
 `Run:pending` → … → `Report:done`，且 `vars` 出现 `Match/Verdict/Report/FieldMask`
 （实测 `Match=18 / Verdict=25 / Report=16`）。3×60 步零超时 = 不再随机停摆。
+
+## 期八十三：系统调试「投递成功但链不动」= 沙盒的机件源码是旧版（2026-11-23）
+
+症状：系统调试投递任何键都返回 `code=1`，但 qflow 里永远只有 **1 个 pending
+节点**，`step` 每轮都一样，`vars=0`；`svc_engine_crash.log` 干净。
+
+判读指纹（按顺序看这三条就能定罪）：
+
+```
+[ALOTH] a=0 raw=0x2 mi=BootstrapCatchInspire     ← 链头跑的是「档案驱动」旧机件
+[CHF] keys=1 builds=0 posts=1                    ← post 成功，但从未构建
+[RTD] bcr-in sz=0 isord=0                        ← 捕获表恒空
+```
+
+`builds=0` + `bcr-in sz=0` 说明捕获链根本没在扫 pending。而 `mi=` 那一栏直接
+指出**跑的是哪一代机件**：`BootstrapCatchInspire (Engine BSDM)` 只认档案字典，
+路由表里注册的键一律匹配不上；正确机件是
+`DbgCatchKeyedPending (Engine DbgRoutes)`。
+
+根因：沙盒的 `KRS/Data/KRS_Solution` 是**创建时的副本**。老沙盒里的
+`DbgInspireLoop.lan` 还是旧版，而 `reset` 之外没有任何机制会让它跟随仓库
+（`reset` 要重拷整个 KRS，约 100s，也不该是日常操作）。
+
+修复：`startSandbox` 在 daemon 未启动时镜像同步 `KRS/Data/KRS_Solution` 的
+`.lan/.pi`（只覆盖仓库里存在的同名文件，不删沙盒侧草稿），条数写
+`[sync] solution sources refreshed n=N`。
+
+配套补一条常开指纹：捕获器早退时打
+`[CATCH] bad-domain domsz=.. eng-ok=..`
+—— 引擎引用失效时函数直接返回空表，下游只看到 `bcr-in sz=0`，以前毫无线索。
+
+**判据**：修好后同一条深链在 step5 就长出 6 个节点、`vars` 到 25，之后逐段
+推进；修复前 step 1..10 全是 `[1]:pending`。
