@@ -3119,3 +3119,95 @@ DbgCatchKeyedPending ( Engine DbgRoutes ) → BCR
 **诊断开关**：`QA_DIAG=1` 打开 `SvcDiagF`（`[CT]/[BCI]/[JUD]/[FLT]/[SCN]/[ALOTH]/[WB]`
 全部在它后面）。用 `Popen` 拉起 daemon 时要**不带** `DETACHED_PROCESS`，
 否则子进程可能拿不到该环境变量。
+
+## 期八十二：深链「随机卡死」的完整归因与三处必修（2026-11-23）
+
+症状：`ParadigmSyllogismCaseView` 建出父链后就静止（占位永远 `pending`），
+且 `sandbox.step` 在第 2~14 步之间随机 20s+ 不返回，`svc_engine_crash.log` 无 AV。
+
+### 一、无锁三连指纹（先建证据，再动代码）
+
+停摆时**不能**用带锁探针（卡住的线程通常正持 `QuestionFlowMapMutex`，
+探针会跟着阻塞，实测一条都打不出来）。看门狗线程只读 volatile 与 SRW 簿记：
+
+```
+[STALL-RAW] ms=.. crumb=62(zombie-done) allot=201(allot-enter)
+            qfm=<持锁tid>/<深度> pump=<相位线程> allotTid=<派单tid> allotBusy=1
+            stg=<AllotPD阶段>/<PDMain阶段>/<BK阶段> mi=<当前派单节点>
+```
+
+三个 `stg` 分量分别来自：
+- `PDZDiagAllotStage()`（KRS_Base）：1=入口 20/21=取锁 7~19=链遍历/派单前后
+  24=补链扫描 25=返回；
+- `PollingDrivenMainStageGet()`（Polling_Base）：1=enter 2/3=构造参数
+  4/5=算子执行 6=return；
+- `BsDiagStageGet()`（Bootstrap_Base）：BK 构建成功后的收尾步骤。
+
+判读：`stg=?/4/?` 且 `mi=BootstrapBuildKeyedSolution` = **卡在 BK 的算子执行里**；
+`qfm=<tid>/1` 且该 tid == `allotTid` = 派单线程自己持锁（不是锁冲突，是内部阻塞）。
+
+### 二、根因 A：构建成功但占位没被消费（最致命）
+
+`BootstrapBuildKeyedSolution` 里对 anchor 的"置 Processed"改的是
+`ReadQuestionFlowMapFunction` 拿到的**局部副本**，写不回 QFM；
+真正删除占位依赖 `SolutionReplace` 的 RemoveNode，实测存在遗漏。
+
+自检指纹（构建后立刻打）：
+
+```
+[BKC] a=8 built=1 alive=1 st=0x103 added=5
+```
+
+`alive=1` 且 `st & 0x107 == 0x103`（Pending|Inspire）= 占位还在且仍待捕获 →
+下一轮会**再建一遍同一层**，QFM 持续膨胀，最终在派单/回收处停摆。
+
+修法（`Built` 后补一次移除，对已消费占位幂等）：
+
+```cpp
+if (Built && alive && (st & 0x107) == 0x103) RemoveQuestionFlowMapNodeFunction(addr, QFM);
+```
+
+指纹 `[BKF] reap a=N ok=1`。修好后链才真的逐段递归推进。
+
+### 三、根因 B：空捕获结果覆盖了刚命中的 BCR
+
+捕获器零命中时会写"两个 null 垫底"的空序，把上一代刚命中、尚未被 BK 消费的
+BCR 抹掉。表现：`[BCR] pending=N` 与 `[RTD] bcr-in sz=2` 交替出现，BK 永远看不到
+命中项。
+
+修法：**零命中不覆盖**，但保留前必须校验——anchor 仍在挂起链上且仍是 `0x103`
+才算有效；陈旧项（如捕获链自己的首节点 `a=0` 以 0x103 残留）直接丢弃，
+否则 BK 每轮重试死项（`[BK] nomatch a=0 mi=DbgCatchKeyedPending` 刷屏）。
+
+### 四、根因 C：深层占位无人解析（架构缺口）
+
+图2 里的占位 MI 就是子方案名，但构建器只在"路由表"和"BSDM 字典"里找。
+深层子方案两边都没有 → 捕获两路无命中 → 链在占位处静止，且**没有任何错误日志**。
+以前靠系统调试前端每步 `register` 一条补齐，既慢（每步一趟交换 + 一次 .lan 编译）
+又与泵竞争。
+
+修法（泵内占位自解析 `SandboxPrefetchRoutes`）：
+1. **短暂持锁**收集 Pending 且 `0x103` 的节点 MI（`try_lock`，拿不到就跳过本轮）；
+2. **解锁后**按名 `MaterializeSandboxSLM(0, MI)` + `SvcAutoRegisterRouteKey`；
+3. 每轮限流 2 个，失败进黑名单；路由表容量 64 → 256 槽（深链要解析十余个名字）。
+
+指纹 `[PRE] route+ key=<名> n=<槽数>` / `[PRE] miss key=<名>`。
+
+### 五、显示口径：qflow 的节点状态必须是实时的
+
+`FillSandboxQMap` 原来把 `BootstrapDbgScopeNodeSnap::Flags`（**构建当时**的状态字）
+直接给前端，链推进后仍显示 `pending`——看起来像"链不动"，把排查引向错误方向
+（本轮就因为看快照状态误判了两轮）。改成按地址回读实时 `MapActiveState`
+（`DbgLiveNodeState`，`try_lock` 保护），节点已移除则保留快照值。
+
+### 六、验证配方
+
+```
+python -X utf8 tools/sandbox_exchange.py boot --kill
+python -X utf8 tools/sandbox_exchange.py inspire --attach 1     # code=1
+python -X utf8 tools/sandbox_exchange.py seq --name ParadigmSyllogismCaseView --rounds 60
+```
+
+判据（逐段，缺一不可）：父链 done → `Query:pending` → `Query:done` →
+`Run:pending` → … → `Report:done`，且 `vars` 出现 `Match/Verdict/Report/FieldMask`
+（实测 `Match=18 / Verdict=25 / Report=16`）。3×60 步零超时 = 不再随机停摆。

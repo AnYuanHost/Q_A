@@ -2693,3 +2693,28 @@ ParadigmSyllogismCaseRun ( Index ExpectedValid ) → Match
   `code=4` 并把服务线程卡死（之后任何 op 超时）。改脚本后一律 `sandbox.reset`。
 - 顶层 `{}`（前置图）为空是这类循环方案的前提：`DeployLoopSolution` 用它区分
   "被抛出的问题（Ask）"与"要部署的链（第二图）"。
+
+## 占位状态的三分法：`Pending` / `Untractable` / `TraUntractable`（2026-11-23 补强）
+
+同一句话"这个节点不是本地能算的"，在引擎里是三种完全不同的语义，写错就活锁：
+
+| 写法 | 语义 | 用在哪 |
+|---|---|---|
+| `Pending` | Ask：节点本身就是对外抛出的问题 | 方案图1 的首节点（源头/消费声明） |
+| `Untractable` | 惰性：本地不可执行，**只等替换** | 图2 里 label==另一个方案名 的**方案占位** |
+| `TraUntractable` | 待前驱：前驱一就绪即提升为 `Tractable`，再**按 MI 找宿主算子**执行 | 宿主原生算子（`UIntAdd`/`CopyElement`/…）与机件节点 |
+
+两条硬结论（都踩过）：
+
+1. **方案占位必须是 `Untractable`**。写成 `TraUntractable` 会被提升后按算子名执行，
+   找不到实现就原地重试 → 链不推进（`ParadigmSyllogismRun` 六个占位实证）。
+2. **原生算子必须是 `TraUntractable`**。写成 `Untractable` 永远等不到提升，
+   卡在 `pending/untractable` 不动（`ParadigmSyllogismCaseView` 的
+   `CopyElement ( FormFields ) FieldMask` 实证：整条链一路推进到它前面就停住，
+   改成 `TraUntractable` 后立刻变 `tractable → done`）。
+
+判据可机械执行：`tools/normalize_placeholder_state.py` —— 图2 节点名在
+`KRS/Data/KRS_Solution` 下**有同名 .lan** 才算占位；若该名同时出现在宿主
+`SvcPMapTable`（`{ "X", &X }`）里，按原生算子处理不改（反例
+`ServiceInspectContexts` 既是方案名又是原生路由算子）。
+改完 `.lan` 之后**必须重新归档**，否则执行侧（沙盒/stem 物化）与归档侧不一致。
