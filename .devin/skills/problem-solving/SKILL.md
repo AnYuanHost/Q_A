@@ -3656,3 +3656,46 @@ start-all；sandbox start；inspect → running=true
    这类 op 要用 `inspect.engine` 复验。
 3. 物化 ≠ 注册 ≠ 捕获，三段各有独立判据：`si/dict`（注册）、`qflow` 状态迁移（捕获）。
 
+
+## 案例 026（期八十三 / 2026-11-23）：内核"被劫持"——进程名枚举 PASS，交换目录却属于别人家的 daemon
+
+**症状**：打包版 `start-all` 之后，内核窗口日志停在
+`served op=kbase.list (total 4)` 不再前进；页面数据时有时无；但 `verify-conn` 仍 PASS。
+
+**根因（两层）**：
+
+1. daemon 的单实例闸门用的是**按交换目录命名的互斥量**，它只保证"同一目录只有一个
+   daemon"，**丝毫不说明是谁占了目录**。开发树（或旧实例、误指的 KRS）先起，
+   打包树的 daemon 就会静默 `return 0` —— 窗口里只剩启动横幅，看起来"启动了"。
+2. `verify-conn` 的 `KernelPid` 来自 `Get-Process -Name Service_Base`，
+   **只要系统里还有任何一个 Service_Base.exe 就 PASS**。于是"别的树的内核"替它
+   通过了体检，真实请求却发给了不在这棵树上的内核 → 表现为"后端卡住/答不出"。
+
+**修复（双向）**：
+
+- daemon 启动时把宿主身份写入交换目录 `owner.txt`：`<pid>
+<exe 全路径>
+<是否沙盒>
+`
+  （`[OWN] exchange owner pid=... sandbox=...` 指纹）；
+- `verify-conn` 新增 `Test-QAExchangeOwner`：owner 必须①pid 存活 ②exe 路径等于本树
+  `x64/Release/Service_Base.exe` ③不是沙盒 daemon；任一不满足即 FAIL 并说明是谁占了目录。
+
+**实测三种拒绝**（都带原因，不再是"看起来正常"）：
+
+```
+pid 已死        → exchange owner.txt points to pid=999999 which is not alive (stale owner)
+pid 活但异地     → exchange hijacked by foreign kernel pid=7560: <pkg>d\Release\Service_Base.exe
+                  (this tree expects <repo>d\Release\Service_Base.exe)
+沙盒 daemon 占着 → exchange is owned by a SANDBOX daemon pid=...; run scripts\stop-all.cmd
+真实状态        → PASS kernelPid=7560
+```
+
+**教训**
+
+- **"单实例"不等于"归属正确"**：互斥量解决并发，归属要靠**身份公告 + 路径比对**。
+- **体检指标要能被冒名顶替就别用**：按进程名枚举 = 任何同名进程都能替你过关；
+  要按"它是不是持有这个交换目录的那一个"来判。
+- 这类问题的现场特征是"日志停在某条 op 之后、窗口还开着"——先把
+  `Service_Exchange/owner.txt` 的 pid/exe 与本树 exe 路径对一遍，再谈内核逻辑。
+

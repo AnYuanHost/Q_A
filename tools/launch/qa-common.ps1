@@ -233,6 +233,51 @@ function Get-QAData($Body) {
     return $Body
 }
 
+# Exchange owner: the daemon publishes <pid>, <exe full path>, <sandbox flag> into
+# KRS\Service_Exchange\owner.txt at startup. The single-instance mutex only
+# guarantees "one daemon per exchange dir" -- it cannot tell WHICH tree owns it.
+# Without this check a foreign kernel (dev tree, stale instance, copied KRS) can
+# hold the exchange while this tree's daemon exits silently, yet verify-conn still
+# passes because it only enumerates processes named Service_Base.exe. That is the
+# "hijack" symptom: page answers hang while a kernel window looks healthy.
+function Get-QAExchangeOwner {
+    param([Parameter(Mandatory=$true)]$Cfg)
+    $f = Join-Path $Cfg.Exchange 'owner.txt'
+    if (-not (Test-Path -LiteralPath $f)) { return $null }
+    $lines = @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)
+    if ($lines.Count -lt 2) { return $null }
+    $pidNum = 0
+    if (-not [int]::TryParse($lines[0].Trim(), [ref]$pidNum)) { return $null }
+    return [pscustomobject]@{
+        Pid = $pidNum
+        Exe = $lines[1].Trim()
+        Sandbox = ($lines.Count -ge 3 -and $lines[2].Trim() -eq '1')
+    }
+}
+
+# Owner must be alive AND be this tree's kernel; otherwise requests go elsewhere.
+function Test-QAExchangeOwner {
+    param([Parameter(Mandatory=$true)]$Cfg)
+    $o = Get-QAExchangeOwner -Cfg $Cfg
+    if ($null -eq $o) { return [pscustomobject]@{ Ok = $true; Reason = ''; Owner = $null } }
+    $proc = Get-Process -Id $o.Pid -ErrorAction SilentlyContinue
+    if ($null -eq $proc) {
+        return [pscustomobject]@{ Ok = $false; Owner = $o
+            Reason = ("exchange owner.txt points to pid={0} which is not alive (stale owner)" -f $o.Pid) }
+    }
+    $want = [System.IO.Path]::GetFullPath($Cfg.Kernel)
+    $got = [System.IO.Path]::GetFullPath($o.Exe)
+    if ($o.Sandbox) {
+        return [pscustomobject]@{ Ok = $false; Owner = $o
+            Reason = ("exchange is owned by a SANDBOX daemon pid={0} ({1}); run scripts\stop-all.cmd" -f $o.Pid, $got) }
+    }
+    if ($got -ne $want) {
+        return [pscustomobject]@{ Ok = $false; Owner = $o
+            Reason = ("exchange hijacked by foreign kernel pid={0}: {1} (this tree expects {2})" -f $o.Pid, $got, $want) }
+    }
+    return [pscustomobject]@{ Ok = $true; Reason = ''; Owner = $o }
+}
+
 function Test-QAConnection {
     param(
         [int]$Port = 0,
@@ -316,7 +361,13 @@ function Test-QAConnection {
         } elseif (-not $result.KernelPid) {
             $result.Reason = 'Service_Base.exe is not running'
         } else {
-            $result.Pass = $true
+            $own = Test-QAExchangeOwner -Cfg $cfg
+            if ($null -ne $own.Owner) { $result.KernelPid = [int]$own.Owner.Pid }
+            if (-not $own.Ok) {
+                $result.Reason = $own.Reason
+            } else {
+                $result.Pass = $true
+            }
         }
     }
     return $result

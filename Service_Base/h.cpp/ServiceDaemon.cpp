@@ -3420,6 +3420,34 @@ int ServiceDaemonMain(bool Sandbox)
 			}
 			// 故意不释放：互斥量随进程退出由系统回收，句柄泄漏一个无妨。
 		}
+
+		// ===== 交换目录所有权公告（owner.txt）=====
+		// 互斥量只保证"同一交换目录只有一个 daemon"，但**谁**占了目录仍然不可见：
+		// 开发树与打包树误指同一份 KRS、或旧实例残留时，先起的那棵会占住目录，
+		// 后起的 daemon 直接 return 0 —— 而 verify-conn 只按进程名枚举
+		// Service_Base.exe，依旧 PASS；前端请求却发给了"别人家的"内核，
+		// 表现为"后端卡住/答不出"。把宿主身份写进交换目录，供启动脚本核对。
+		{
+			char ExePath[MAX_PATH] = { 0 };
+			GetModuleFileNameA(nullptr, ExePath, MAX_PATH);
+			char OwnerPath[MAX_PATH] = { 0 };
+			GetFullPathNameA("..\\..\\KRS\\Service_Exchange\\owner.txt",
+				MAX_PATH, OwnerPath, nullptr);
+			HANDLE OwnerH = CreateFileA(OwnerPath, GENERIC_WRITE, FILE_SHARE_READ,
+				nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+			if (OwnerH != INVALID_HANDLE_VALUE) {
+				char Buf[MAX_PATH * 2 + 32];
+				int N = sprintf_s(Buf, sizeof(Buf), "%lu\r\n%s\r\n%u\r\n",
+					(unsigned long)GetCurrentProcessId(), ExePath,
+					Sandbox ? 1u : 0u);
+				DWORD Written = 0;
+				WriteFile(OwnerH, Buf, (DWORD)N, &Written, nullptr);
+				CloseHandle(OwnerH);
+				fprintf(stderr, "[OWN] exchange owner pid=%lu sandbox=%u%c",
+					(unsigned long)GetCurrentProcessId(), Sandbox ? 1u : 0u, 10);
+				fflush(stderr);
+			}
+		}
 		// SEH→C++ 异常翻译：插�?/对象读路径的访问冲突收敛到既�? catch(...)�?
 		// 不再穿�?�杀进程。引擎线程自�? SEH 钩子不受影响（线程局部优先）�?
 		_set_se_translator([](unsigned int, EXCEPTION_POINTERS*) {
