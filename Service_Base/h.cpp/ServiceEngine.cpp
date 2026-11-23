@@ -9092,6 +9092,19 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		std::sort(Out.begin(), Out.end());
 	}
 
+	// 任务键 → 入口名（task.list 的显示名）：系统调试下拉里必须看到**顶层
+	// 方案名**，而不是它抛出的问句键。字典里若某条的 target 等于这个键，
+	// 就显示该条的入口名；否则原样返回。
+	std::string SvcInspireEntryStemOf(const std::string& Key)
+	{
+		std::map<std::string, std::string>* T = SvcInspireEntryMap();
+		for (auto& Kv : *T) {
+			std::string Tgt = SvcInspireEntryTargetOf(Kv.first);
+			if (!Tgt.empty() && Tgt == Key) return Kv.first;
+		}
+		return std::string();
+	}
+
 	// 入口字典全量（系统调试下拉的数据源：字典为准，不依赖 BSDM 是否装载）
 	void SvcInspireEntryNames(std::vector<std::string>& Out)
 	{
@@ -9194,6 +9207,13 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			// a dict key is reachable by definition, so only the explicit
 			// allow-list remains.
 			if (!SvcPostKeyAllowed(N)) return true;
+			// 显示名换成入口名：字典里把"顶层方案名 → 问句键"登记成一条时，
+			// 下拉里必须看到顶层方案名，不能把问句键也列出来（否则"只登记
+			// XSource"在界面上看起来完全没生效）。
+			{
+				std::string St = SvcInspireEntryStemOf(N);
+				if (!St.empty()) N = St;
+			}
 			Element Item, NmE, SU, DU, UU;
 			NewUIntElementFunction(EmptyElement, UU);
 			GetUIntElement(UU) = 3;
@@ -9236,8 +9256,14 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 					if (KN.KeySpace == nullptr || KN.Size == 0) continue;
 					std::string RS(KN.KeySpace,
 						KN.KeySpace[KN.Size - 1] == 0 ? KN.Size - 1 : KN.Size);
-					if (RS.empty() || !Seen.insert(RS).second) continue;
+					if (RS.empty()) continue;
 					if (!SvcPostKeyAllowed(RS)) continue;
+					// 路由键 → 入口名（同 BSDM 分支：下拉只显示顶层方案名）。
+					{
+						std::string St = SvcInspireEntryStemOf(RS);
+						if (!St.empty()) RS = St;
+					}
+					if (!Seen.insert(RS).second) continue;
 					Element Item, NmE, SU, DU, UU;
 					NewUIntElementFunction(EmptyElement, UU);
 					GetUIntElement(UU) = 3;

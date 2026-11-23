@@ -118,6 +118,64 @@ function mkClient(dir) {
   });
 }
 
+/** 同步"系统调试入口字典"这一份管理面数据（构建产物）。
+ *  沙盒里的 KRS 是创建时复制的，仓库侧改字典后已有沙盒不会跟随，
+ *  表现为"字典改了但系统调试下拉没变"。启动时覆盖即可（单文件、幂等）。 */
+function syncEntryRegistry(repo, dir) {
+  try {
+    if (!repo || !dir) return false;
+    if (!fs.existsSync(path.join(dir, 'x64', 'Release'))) return false;
+    const rel = ['KRS', 'Workshop_KRS', 'inspire_entries.txt'];
+    const s = path.join(repo, ...rel);
+    if (!fs.existsSync(s)) return false;
+    const d = path.join(dir, ...rel);
+    fs.mkdirSync(path.dirname(d), { recursive: true });
+    fs.copyFileSync(s, d);
+    return true;
+  } catch { return false; }
+}
+
+/** 读归属公告里的 pid（沙盒 KRS\Service_Exchange\owner.txt 第一行）。 */
+function readOwnerPid(dir) {
+  try {
+    const p = path.join(dir, 'KRS', 'Service_Exchange', 'owner.txt');
+    if (!fs.existsSync(p)) return 0;
+    const first = fs.readFileSync(p, 'utf8').split(/\r?\n/)[0] || '';
+    const pid = Number(String(first).trim());
+    return Number.isFinite(pid) && pid > 0 ? pid : 0;
+  } catch { return 0; }
+}
+
+/** WMI 强杀：对内核态阻塞（卡死在锁/IO）的 daemon 有效；taskkill 与
+ *  Stop-Process 在这种进程上会返回成功但进程仍在，于是互斥量继续被占。 */
+function forceTerminatePid(pid) {
+  if (!pid) return false;
+  try {
+    const { execFileSync } = require('child_process');
+    execFileSync('powershell', ['-NoProfile', '-Command',
+      '$p = Get-CimInstance Win32_Process -Filter "ProcessId=' + pid + '";' +
+      ' if ($p) { Invoke-CimMethod -InputObject $p -MethodName Terminate | Out-Null }'],
+      { timeout: 15000, stdio: 'ignore' });
+    return true;
+  } catch { return false; }
+}
+
+/** 同步沙盒内核二进制：reset 只重拷 KRS（不动 exe/dll），于是老沙盒会一直
+ *  跑旧内核——表现为"源码改了、沙盒行为没变"，比日志缺失更难察觉。
+ *  只在 daemon 未启动时调用（运行中的 exe 被占用，覆盖必失败）。 */
+function syncKernelBinary(repo, dir) {
+  try {
+    const rel = ['x64', 'Release', 'Service_Base.exe'];
+    const s = path.join(repo, ...rel);
+    const d = path.join(dir, ...rel);
+    if (!fs.existsSync(s) || !fs.existsSync(d)) return false;
+    const ss = fs.statSync(s), ds = fs.statSync(d);
+    if (ss.size === ds.size && ss.mtimeMs <= ds.mtimeMs) return false;
+    fs.copyFileSync(s, d);
+    return true;
+  } catch { return false; }
+}
+
 /** 读日志尾部（诊断信息随错误一起返回，避免"见 daemon.log"却无从下手） */
 function readTail(p, n) {
   try {
@@ -174,6 +232,10 @@ module.exports = {
         const e = new Error('沙盒不存在：' + id); e.code = 404; throw e;
       }
       const client = mkClient(dir);
+      // 入口字典是"管理面数据"：它是构建产物（由 inspire_entry_gen.py 生成），
+      // 沙盒里的那份是创建时的副本。仓库侧改过之后，已有沙盒不会自动跟随，
+      // 表现为"改了字典、系统调试下拉还是旧的"。每次启动同步这一份小文件。
+      syncEntryRegistry(repoRoot(appDir), dir);
       // 探活优先，进程枚举只当提示：枚举有缓存/降级两态，降级时
       // daemonRunning() 会保守返回 true（为防重复拉起），于是 stop-all 之后
       // start 变成空操作、后续每个 op 干等到超时。真正的判据只有一个——
@@ -184,6 +246,9 @@ module.exports = {
       };
       let up = await pingOnce(2000);
       if (!up) {
+        // 未在跑：先把仓库侧的内核二进制同步进来（老沙盒默认一直跑旧 exe，
+        // 会让"源码改了、行为没变"看起来像内核 bug）。
+        syncKernelBinary(repoRoot(appDir), dir);
         // 已有 daemon 时重复 spawn 是安全的：内核单实例闸门会让新进程直接退出。
         try { spawnDaemon(dir); } catch (e) { /* 交给下面的等待与日志报错 */ }
         // 等内核初始化（冷启动 8~40s）：轮 ping 直到通，绝不中途放弃。
@@ -281,12 +346,20 @@ module.exports = {
     async function stopSandbox(id) {
       const dir = sandDir(appDir, id);
       const client = mkClient(dir);
+      // 先记下归属 pid：shutdown 成功后 owner.txt 会被内核删掉，而"卡死的
+      // daemon"根本不会响应 shutdown，只能靠这个 pid 强杀。
+      const ownerPid = readOwnerPid(dir);
       // shutdown ×2：第一次引擎退出，第二次宿主退进程
       for (let i = 0; i < 2; i++) {
         try { await client.call('service.shutdown', {}, { timeoutMs: 4000, noSpawn: true }); } catch { }
         await new Promise(r => setTimeout(r, 300));
       }
       const killed = client.stopDaemon();
+      // 卡死内核兜底：它持有按交换目录命名的单实例互斥量，不杀掉的话之后
+      // 每次 spawn 都会 [INST] another daemon already owns -> 沙盒永久起不来。
+      // taskkill/Stop-Process 对内核态阻塞的进程无效（实测返回成功但进程仍在），
+      // WMI Terminate 走另一条路径，实测能杀掉。
+      if (ownerPid) forceTerminatePid(ownerPid);
       adapter.unregisterSandboxClient(String(id));
       const meta = readMeta(dir) || { id };
       meta.status = 'stopped';
