@@ -4074,3 +4074,35 @@ bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 1023 || SvcWsLibHasObje
 
 **教训**：`archive_si_unavailable` 先看窗口边界，不要先怀疑"名字不合法/库满了"；
 `[NORM]` 只扫 `Cursor..CursorAfter`（15 个数据对象），放宽根槽窗口不会拖慢归档。
+
+## 案例 042（期九十一 / 2026-11-23）：占位节点的判据要"同名 .lan 且不是原生算子"
+
+**症状**：`ParadigmSyllogismRun` 图2 的 6 个跨方案占位写成 `TraUntractable`，
+链走到该子链就停；改成 `Untractable` 后同样的链路逐段推进。
+
+**为什么**：`TraUntractable` = "待前驱"，前驱一满足引擎就提升为 `Tractable`
+并按**算子名**找实现；占位没有实现 → 原地重试。`Untractable` = 本地不可执行，
+只等占位替换。
+
+**可机械判定的判据（写成了 `tools/normalize_placeholder_state.py`）**：
+1. 图2 节点的名字在 `KRS/Data/KRS_Solution/` 下有**同名 .lan** → 方案占位；
+2. **但要盖过例外**：该名字同时出现在宿主原生算子表（`ServiceEngine.cpp` 的
+   `SvcPMapTable`，形如 `{ "X", &X }`）时按**算子**处理，不改状态。
+   反例：`ServiceInspectContexts` 既是方案名又是原生路由算子。
+3. 首节点（图2 第一个）通常是 `Pending`（Ask），不要动；原生算子保持原状。
+
+全库扫描结果：只有 2 个方案 / 9 个节点违规（`ParadigmSyllogismRun`、
+`ParadigmSyllogismCaseRun`），其余早已合规。
+
+## 案例 043（期九十一 / 2026-11-23）：入口字典门控只能加在"投递"，不能加在"登记"
+
+**症状**：给"入口字典"加门控后，`CaseView` 链停在 `Query:pending` 不动，
+且给子方案（CaseQuery/CaseRun/…）`register` 全部返回 code=6。
+
+**根因**：`sandbox.task.register` 是**内部机制**——它把"某键的 SLM"放进
+`DbgRoutes`，父链里的占位要靠这条路由才能被捕获并替换。把入口门控也加在
+register 上，等于把子链的路由全掐了：占位永远没有可解析的 SLM。
+
+**口径**：入口限制只作用在 `sandbox.task.post`（外部投递）；
+`register` 放行任意键；`sandbox.task.list` 仍按字典过滤（下拉只显示可投递入口）。
+判据：子方案 register 返回 code=1，父链占位能由 `untractable→pending→done` 推进。
