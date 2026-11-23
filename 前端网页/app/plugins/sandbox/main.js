@@ -176,6 +176,37 @@ function syncKernelBinary(repo, dir) {
   } catch { return false; }
 }
 
+/** 同步方案源码目录 `KRS/Data/KRS_Solution`（.lan/.pi）。
+ *  这是"构建输入"，改动最频繁；沙盒里的副本一旦落后，部署出来的机件就是
+ *  旧版——实证：老沙盒的 `DbgInspireLoop.lan` 还写着
+ *  `BootstrapCatchInspire (Engine BSDM)`（档案驱动），而仓库早已改成
+ *  `DbgCatchKeyedPending (Engine DbgRoutes)`（路由驱动）。于是系统调试里
+ *  投递任何键都 builds=0、链只有 1 个 pending 节点，看起来"投递成功但不显示、
+ *  不步进"。只覆盖仓库里存在的同名文件，不删除沙盒侧的草稿（_debug_draft）。 */
+function syncSolutionSources(repo, dir) {
+  let n = 0;
+  try {
+    const rel = ['KRS', 'Data', 'KRS_Solution'];
+    const src = path.join(repo, ...rel);
+    const dst = path.join(dir, ...rel);
+    if (!fs.existsSync(src) || !fs.existsSync(dst)) return 0;
+    for (const name of fs.readdirSync(src)) {
+      if (!/\.(lan|pi)$/i.test(name)) continue;
+      const s = path.join(src, name), d = path.join(dst, name);
+      try {
+        const ss = fs.statSync(s);
+        if (fs.existsSync(d)) {
+          const ds = fs.statSync(d);
+          if (ds.size === ss.size && ds.mtimeMs === ss.mtimeMs) continue;
+        }
+        fs.copyFileSync(s, d);
+        n++;
+      } catch { /* 单文件失败不阻断启动 */ }
+    }
+  } catch { /* ignore */ }
+  return n;
+}
+
 /** 读日志尾部（诊断信息随错误一起返回，避免"见 daemon.log"却无从下手） */
 function readTail(p, n) {
   try {
@@ -246,9 +277,19 @@ module.exports = {
       };
       let up = await pingOnce(2000);
       if (!up) {
-        // 未在跑：先把仓库侧的内核二进制同步进来（老沙盒默认一直跑旧 exe，
-        // 会让"源码改了、行为没变"看起来像内核 bug）。
-        syncKernelBinary(repoRoot(appDir), dir);
+        // 未在跑：先把仓库侧的"构建输入"同步进来。
+        //  1) 内核二进制（老沙盒默认一直跑旧 exe）
+        //  2) 方案源码目录（老沙盒的 DbgInspireLoop.lan 可能是档案驱动旧版，
+        //     会让系统调试投递后 builds=0、链不推进）
+        const repo = repoRoot(appDir);
+        syncKernelBinary(repo, dir);
+        const synced = syncSolutionSources(repo, dir);
+        if (synced > 0) {
+          try {
+            fs.appendFileSync(logPath(dir),
+              '[sync] solution sources refreshed n=' + synced + '\n');
+          } catch { }
+        }
         // 已有 daemon 时重复 spawn 是安全的：内核单实例闸门会让新进程直接退出。
         try { spawnDaemon(dir); } catch (e) { /* 交给下面的等待与日志报错 */ }
         // 等内核初始化（冷启动 8~40s）：轮 ping 直到通，绝不中途放弃。

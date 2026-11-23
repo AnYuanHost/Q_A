@@ -324,6 +324,15 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		}
 		if (GetEleOrderSize(Domain) < 2 ||
 			!KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero)) {
+			// 早退原因常开指纹：捕获链停摆时最容易被忽略的一种是
+			// "传进来的 Engine 引用已不合法"（语境项被改写/释放），
+			// 此时函数立刻返回空表，下游 SRD/BK 只看到 bcr-in sz=0。
+			fprintf(stderr, "[CATCH] bad-domain domsz=%u eng-ok=%d%c",
+				GetEleOrderSize(Domain),
+				(int)(GetEleOrderSize(Domain) > 0 &&
+					KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero)),
+				10);
+			fflush(stderr);
 			Element EmptyU;
 			NewUIntElementFunction(EmptyElement, EmptyU);
 			GetUIntElement(EmptyU) = 0;

@@ -105,7 +105,7 @@ def as_obj(val):
 
 
 # ---------- 交换 ----------
-_seq = int(time.time()) % 60000
+_seq = (int(time.time() * 1000) % 100000000) * 16
 
 
 def exchange_dir():
