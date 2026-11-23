@@ -1,0 +1,1076 @@
+{
+ "lib": {
+  "name": "范式三段论案例知识库",
+  "folder": "..\\..\\KRS\\Paradigm_SyllogismCase_KRS",
+  "offset": 4390912,
+  "depends": [
+   65791,
+   66197,
+   66198,
+   66200,
+   66201
+  ]
+ },
+ "objects": [
+  {
+   "id": "case-type",
+   "name": "p06:type:case-type"
+  },
+  {
+   "id": "encoding-type",
+   "name": "p06:type:encoding-type"
+  },
+  {
+   "id": "generator-type",
+   "name": "p06:type:generator-type"
+  },
+  {
+   "id": "checker-type",
+   "name": "p06:type:checker-type"
+  },
+  {
+   "id": "criterion-type",
+   "name": "p06:type:criterion-type"
+  },
+  {
+   "id": "contract-type",
+   "name": "p06:type:contract-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "p06:type:quality-type"
+  },
+  {
+   "id": "case-index",
+   "name": "p06:q:case-index"
+  },
+  {
+   "id": "mood-code",
+   "name": "p06:q:mood-code"
+  },
+  {
+   "id": "figure-code",
+   "name": "p06:q:figure-code"
+  },
+  {
+   "id": "expected-verdict",
+   "name": "p06:q:expected-verdict"
+  },
+  {
+   "id": "actual-verdict",
+   "name": "p06:q:actual-verdict"
+  },
+  {
+   "id": "match-result",
+   "name": "p06:q:match-result"
+  },
+  {
+   "id": "check-count",
+   "name": "p06:q:check-count"
+  },
+  {
+   "id": "pass-count",
+   "name": "p06:q:pass-count"
+  },
+  {
+   "id": "bit-weight",
+   "name": "p06:q:bit-weight"
+  },
+  {
+   "id": "contract-io",
+   "name": "p06:q:contract-io"
+  },
+  {
+   "id": "note",
+   "name": "p06:q:note"
+  },
+  {
+   "id": "example",
+   "name": "p06:q:example"
+  },
+  {
+   "id": "criterion-g1",
+   "name": "p06:c:criterion-g1"
+  },
+  {
+   "id": "criterion-g2",
+   "name": "p06:c:criterion-g2"
+  },
+  {
+   "id": "criterion-g3",
+   "name": "p06:c:criterion-g3"
+  },
+  {
+   "id": "criterion-g4",
+   "name": "p06:c:criterion-g4"
+  },
+  {
+   "id": "case-spec",
+   "name": "p06:c:case-spec"
+  },
+  {
+   "id": "encoding-scheme",
+   "name": "p06:c:encoding-scheme"
+  },
+  {
+   "id": "generator",
+   "name": "p06:c:generator"
+  },
+  {
+   "id": "checker",
+   "name": "p06:c:checker"
+  },
+  {
+   "id": "expectation-table",
+   "name": "p06:c:expectation-table"
+  },
+  {
+   "id": "sweep-plan",
+   "name": "p06:c:sweep-plan"
+  },
+  {
+   "id": "report",
+   "name": "p06:c:report"
+  },
+  {
+   "id": "case-barbara",
+   "name": "p06:c:case-barbara"
+  },
+  {
+   "id": "case-celarent",
+   "name": "p06:c:case-celarent"
+  },
+  {
+   "id": "case-aaa2",
+   "name": "p06:c:case-aaa2"
+  },
+  {
+   "id": "case-bocardo",
+   "name": "p06:c:case-bocardo"
+  },
+  {
+   "id": "contract-case-generate",
+   "name": "p06:c:contract-case-generate"
+  },
+  {
+   "id": "contract-case-check",
+   "name": "p06:c:contract-case-check"
+  },
+  {
+   "id": "contract-case-run",
+   "name": "p06:c:contract-case-run"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "p06:type:case-type",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:case-type",
+   "q": 786464,
+   "data": "案例类型"
+  },
+  {
+   "obj": "p06:type:case-type",
+   "q": 786466,
+   "data": "一条案例：编码、期望判定与来源。"
+  },
+  {
+   "obj": "p06:type:case-type",
+   "q": 786463,
+   "data": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:encoding-type",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:encoding-type",
+   "q": 786464,
+   "data": "编码类型"
+  },
+  {
+   "obj": "p06:type:encoding-type",
+   "q": 786466,
+   "data": "案例编码方案（Index/MoodCode/Figure 的换算）。"
+  },
+  {
+   "obj": "p06:type:encoding-type",
+   "q": 786463,
+   "data": "p06:type:encoding-type"
+  },
+  {
+   "obj": "p06:type:generator-type",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:generator-type",
+   "q": 786464,
+   "data": "生成类型"
+  },
+  {
+   "obj": "p06:type:generator-type",
+   "q": 786466,
+   "data": "由 Index 生成 (MoodCode, FigureCode) 的生成器。"
+  },
+  {
+   "obj": "p06:type:generator-type",
+   "q": 786463,
+   "data": "p06:type:generator-type"
+  },
+  {
+   "obj": "p06:type:checker-type",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:checker-type",
+   "q": 786464,
+   "data": "检验类型"
+  },
+  {
+   "obj": "p06:type:checker-type",
+   "q": 786466,
+   "data": "把实际判定与期望判定比对并给结论的检验器。"
+  },
+  {
+   "obj": "p06:type:checker-type",
+   "q": 786463,
+   "data": "p06:type:checker-type"
+  },
+  {
+   "obj": "p06:type:criterion-type",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:criterion-type",
+   "q": 786464,
+   "data": "判据类型"
+  },
+  {
+   "obj": "p06:type:criterion-type",
+   "q": 786466,
+   "data": "检验判据 G1–G4（位权 1/2/4/8）。"
+  },
+  {
+   "obj": "p06:type:criterion-type",
+   "q": 786463,
+   "data": "p06:type:criterion-type"
+  },
+  {
+   "obj": "p06:type:contract-type",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:contract-type",
+   "q": 786464,
+   "data": "契约类型"
+  },
+  {
+   "obj": "p06:type:contract-type",
+   "q": 786466,
+   "data": "案例库对外接口契约。"
+  },
+  {
+   "obj": "p06:type:contract-type",
+   "q": 786463,
+   "data": "p06:type:contract-type"
+  },
+  {
+   "obj": "p06:type:quality-type",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "p06:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "p06:type:quality-type",
+   "q": 786463,
+   "data": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:case-index",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:case-index",
+   "q": 786464,
+   "data": "案例序号"
+  },
+  {
+   "obj": "p06:q:case-index",
+   "q": 786466,
+   "data": "Index = (Figure-1)*64 + MoodCode。"
+  },
+  {
+   "obj": "p06:q:case-index",
+   "q": 786463,
+   "data": "p06:q:case-index"
+  },
+  {
+   "obj": "p06:q:mood-code",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:mood-code",
+   "q": 786464,
+   "data": "式编码"
+  },
+  {
+   "obj": "p06:q:mood-code",
+   "q": 786466,
+   "data": "MoodCode = C1*16 + C2*4 + C3（A/E/I/O=0/1/2/3）。"
+  },
+  {
+   "obj": "p06:q:mood-code",
+   "q": 786463,
+   "data": "p06:q:mood-code"
+  },
+  {
+   "obj": "p06:q:figure-code",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:figure-code",
+   "q": 786464,
+   "data": "格编码"
+  },
+  {
+   "obj": "p06:q:figure-code",
+   "q": 786466,
+   "data": "FigureCode = 1..4。"
+  },
+  {
+   "obj": "p06:q:figure-code",
+   "q": 786463,
+   "data": "p06:q:figure-code"
+  },
+  {
+   "obj": "p06:q:expected-verdict",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:expected-verdict",
+   "q": 786464,
+   "data": "期望判定"
+  },
+  {
+   "obj": "p06:q:expected-verdict",
+   "q": 786466,
+   "data": "该案例应当得到的 RuleValid（1 有效 / 0 无效）。"
+  },
+  {
+   "obj": "p06:q:expected-verdict",
+   "q": 786463,
+   "data": "p06:q:expected-verdict"
+  },
+  {
+   "obj": "p06:q:actual-verdict",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:actual-verdict",
+   "q": 786464,
+   "data": "实际判定"
+  },
+  {
+   "obj": "p06:q:actual-verdict",
+   "q": 786466,
+   "data": "范式链实际算出的 RuleValid。"
+  },
+  {
+   "obj": "p06:q:actual-verdict",
+   "q": 786463,
+   "data": "p06:q:actual-verdict"
+  },
+  {
+   "obj": "p06:q:match-result",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:match-result",
+   "q": 786464,
+   "data": "比对结果"
+  },
+  {
+   "obj": "p06:q:match-result",
+   "q": 786466,
+   "data": "期望与实际是否一致（1/0）。"
+  },
+  {
+   "obj": "p06:q:match-result",
+   "q": 786463,
+   "data": "p06:q:match-result"
+  },
+  {
+   "obj": "p06:q:check-count",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:check-count",
+   "q": 786464,
+   "data": "检验数"
+  },
+  {
+   "obj": "p06:q:check-count",
+   "q": 786466,
+   "data": "本次检验覆盖的案例条数。"
+  },
+  {
+   "obj": "p06:q:check-count",
+   "q": 786463,
+   "data": "p06:q:check-count"
+  },
+  {
+   "obj": "p06:q:pass-count",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:pass-count",
+   "q": 786464,
+   "data": "通过数"
+  },
+  {
+   "obj": "p06:q:pass-count",
+   "q": 786466,
+   "data": "比对一致的条数。"
+  },
+  {
+   "obj": "p06:q:pass-count",
+   "q": 786463,
+   "data": "p06:q:pass-count"
+  },
+  {
+   "obj": "p06:q:bit-weight",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:bit-weight",
+   "q": 786464,
+   "data": "位权"
+  },
+  {
+   "obj": "p06:q:bit-weight",
+   "q": 786466,
+   "data": "判据位的权值。"
+  },
+  {
+   "obj": "p06:q:bit-weight",
+   "q": 786463,
+   "data": "p06:q:bit-weight"
+  },
+  {
+   "obj": "p06:q:contract-io",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:contract-io",
+   "q": 786464,
+   "data": "接口约定"
+  },
+  {
+   "obj": "p06:q:contract-io",
+   "q": 786466,
+   "data": "契约输入输出编码。"
+  },
+  {
+   "obj": "p06:q:contract-io",
+   "q": 786463,
+   "data": "p06:q:contract-io"
+  },
+  {
+   "obj": "p06:q:note",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "p06:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "p06:q:note",
+   "q": 786463,
+   "data": "p06:q:note"
+  },
+  {
+   "obj": "p06:q:example",
+   "q": 786462,
+   "dataSI": "p06:type:quality-type"
+  },
+  {
+   "obj": "p06:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "p06:q:example",
+   "q": 786466,
+   "data": "典型实例。"
+  },
+  {
+   "obj": "p06:q:example",
+   "q": 786463,
+   "data": "p06:q:example"
+  },
+  {
+   "obj": "p06:c:criterion-g1",
+   "q": 786462,
+   "dataSI": "p06:type:criterion-type"
+  },
+  {
+   "obj": "p06:c:criterion-g1",
+   "q": 786464,
+   "data": "G1 编码合法"
+  },
+  {
+   "obj": "p06:c:criterion-g1",
+   "q": 786466,
+   "data": "Index 落在 0..255、Figure 在 1..4、MoodCode 在 0..63。"
+  },
+  {
+   "obj": "p06:c:criterion-g1",
+   "q": 786463,
+   "data": "p06:c:criterion-g1"
+  },
+  {
+   "obj": "p06:c:criterion-g1",
+   "q": "p06:q:bit-weight",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p06:c:criterion-g1",
+   "q": "p06:q:note",
+   "data": "位权 1"
+  },
+  {
+   "obj": "p06:c:criterion-g2",
+   "q": 786462,
+   "dataSI": "p06:type:criterion-type"
+  },
+  {
+   "obj": "p06:c:criterion-g2",
+   "q": 786464,
+   "data": "G2 期望有据"
+  },
+  {
+   "obj": "p06:c:criterion-g2",
+   "q": 786466,
+   "data": "期望判定必须来自有效式清单（24 式）或显式反例，不得凭空填。"
+  },
+  {
+   "obj": "p06:c:criterion-g2",
+   "q": 786463,
+   "data": "p06:c:criterion-g2"
+  },
+  {
+   "obj": "p06:c:criterion-g2",
+   "q": "p06:q:bit-weight",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p06:c:criterion-g2",
+   "q": "p06:q:note",
+   "data": "位权 2"
+  },
+  {
+   "obj": "p06:c:criterion-g3",
+   "q": 786462,
+   "dataSI": "p06:type:criterion-type"
+  },
+  {
+   "obj": "p06:c:criterion-g3",
+   "q": 786464,
+   "data": "G3 生成可复现"
+  },
+  {
+   "obj": "p06:c:criterion-g3",
+   "q": 786466,
+   "data": "同一 Index 必须每次生成同一 (MoodCode, FigureCode)——纯算术，无随机。"
+  },
+  {
+   "obj": "p06:c:criterion-g3",
+   "q": 786463,
+   "data": "p06:c:criterion-g3"
+  },
+  {
+   "obj": "p06:c:criterion-g3",
+   "q": "p06:q:bit-weight",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p06:c:criterion-g3",
+   "q": "p06:q:note",
+   "data": "位权 4"
+  },
+  {
+   "obj": "p06:c:criterion-g4",
+   "q": 786462,
+   "dataSI": "p06:type:criterion-type"
+  },
+  {
+   "obj": "p06:c:criterion-g4",
+   "q": 786464,
+   "data": "G4 比对闭环"
+  },
+  {
+   "obj": "p06:c:criterion-g4",
+   "q": 786466,
+   "data": "实际判定必须来自范式链（P04→P05），不得由案例库自填。"
+  },
+  {
+   "obj": "p06:c:criterion-g4",
+   "q": 786463,
+   "data": "p06:c:criterion-g4"
+  },
+  {
+   "obj": "p06:c:criterion-g4",
+   "q": "p06:q:bit-weight",
+   "dataUInt": 8
+  },
+  {
+   "obj": "p06:c:criterion-g4",
+   "q": "p06:q:note",
+   "data": "位权 8"
+  },
+  {
+   "obj": "p06:c:case-spec",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:case-spec",
+   "q": 786464,
+   "data": "案例规格"
+  },
+  {
+   "obj": "p06:c:case-spec",
+   "q": 786466,
+   "data": "一条案例的完整描述：{Index, MoodCode, FigureCode, ExpectedValid, 来源依据}。案例库只描述\"该跑什么、期望什么\"，不描述\"怎么算\"。"
+  },
+  {
+   "obj": "p06:c:case-spec",
+   "q": 786463,
+   "data": "p06:c:case-spec"
+  },
+  {
+   "obj": "p06:c:case-spec",
+   "q": "p06:q:example",
+   "data": "{Index, Mood, Fig, Expected}"
+  },
+  {
+   "obj": "p06:c:encoding-scheme",
+   "q": 786462,
+   "dataSI": "p06:type:encoding-type"
+  },
+  {
+   "obj": "p06:c:encoding-scheme",
+   "q": 786464,
+   "data": "编码方案"
+  },
+  {
+   "obj": "p06:c:encoding-scheme",
+   "q": 786466,
+   "data": "Index = (Figure-1)*64 + MoodCode；MoodCode = C1*16 + C2*4 + C3；Figure = Index/64 + 1；反解 MoodCode = Index%64。"
+  },
+  {
+   "obj": "p06:c:encoding-scheme",
+   "q": 786463,
+   "data": "p06:c:encoding-scheme"
+  },
+  {
+   "obj": "p06:c:encoding-scheme",
+   "q": "p06:q:note",
+   "data": "A/E/I/O = 0/1/2/3；0..255 覆盖 4 格 × 64 式"
+  },
+  {
+   "obj": "p06:c:generator",
+   "q": 786462,
+   "dataSI": "p06:type:generator-type"
+  },
+  {
+   "obj": "p06:c:generator",
+   "q": 786464,
+   "data": "案例生成器"
+  },
+  {
+   "obj": "p06:c:generator",
+   "q": 786466,
+   "data": "由 Index 用整数除模反解出 Figure 与 MoodCode，再由 MoodCode 反解 C1/C2/C3。纯算术、可复现，不依赖随机与外部输入。"
+  },
+  {
+   "obj": "p06:c:generator",
+   "q": 786463,
+   "data": "p06:c:generator"
+  },
+  {
+   "obj": "p06:c:generator",
+   "q": "p06:q:note",
+   "data": "实现：ParadigmSyllogismCaseGenerate"
+  },
+  {
+   "obj": "p06:c:checker",
+   "q": 786462,
+   "dataSI": "p06:type:checker-type"
+  },
+  {
+   "obj": "p06:c:checker",
+   "q": 786464,
+   "data": "案例检验器"
+  },
+  {
+   "obj": "p06:c:checker",
+   "q": 786466,
+   "data": "把范式链实际算出的 Verdict 与案例的 ExpectedValid 比对：一致记通过，否则记失败；同时给出掩码（G1–G4 位权）便于定位是哪一条判据不成立。"
+  },
+  {
+   "obj": "p06:c:checker",
+   "q": 786463,
+   "data": "p06:c:checker"
+  },
+  {
+   "obj": "p06:c:checker",
+   "q": "p06:q:note",
+   "data": "实现：ParadigmSyllogismCaseCheck"
+  },
+  {
+   "obj": "p06:c:expectation-table",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:expectation-table",
+   "q": 786464,
+   "data": "有效式期望表"
+  },
+  {
+   "obj": "p06:c:expectation-table",
+   "q": 786466,
+   "data": "24 个有效式（14 原生 + 5 弱式 + 4 第四格 + 1 第四格弱化）为期望有效，其余 232 式期望无效；表按 (Figure, C1C2C3) 登记，供 G2 核对。"
+  },
+  {
+   "obj": "p06:c:expectation-table",
+   "q": 786463,
+   "data": "p06:c:expectation-table"
+  },
+  {
+   "obj": "p06:c:expectation-table",
+   "q": "p06:q:note",
+   "data": "来源：Logic_Syllogism 的 24 有效式对象与 rule-check 流程"
+  },
+  {
+   "obj": "p06:c:sweep-plan",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:sweep-plan",
+   "q": 786464,
+   "data": "抽样计划"
+  },
+  {
+   "obj": "p06:c:sweep-plan",
+   "q": 786466,
+   "data": "最小覆盖 4 例：AAA-1（有效/图1）、EAE-1（有效/图1 两全称）、AAA-2（无效/中项不周延）、OAO-3（有效/含特称否定）。"
+  },
+  {
+   "obj": "p06:c:sweep-plan",
+   "q": 786463,
+   "data": "p06:c:sweep-plan"
+  },
+  {
+   "obj": "p06:c:sweep-plan",
+   "q": "p06:q:check-count",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p06:c:report",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:report",
+   "q": 786464,
+   "data": "检验报告"
+  },
+  {
+   "obj": "p06:c:report",
+   "q": 786466,
+   "data": "{CheckCount, PassCount, FailCount, Mask}；FailCount>0 时按案例序号回看期望表与范式链轨迹。"
+  },
+  {
+   "obj": "p06:c:report",
+   "q": 786463,
+   "data": "p06:c:report"
+  },
+  {
+   "obj": "p06:c:report",
+   "q": "p06:q:note",
+   "data": "报告只记录结果，不解释原因；原因看 P03 轨迹与 P05 依据链"
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": 786464,
+   "data": "案例·Barbara（AAA-1）"
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": 786466,
+   "data": "Index=0（Figure=1, Mood=0）；期望有效=1。"
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": 786463,
+   "data": "p06:c:case-barbara"
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": "p06:q:case-index",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": "p06:q:mood-code",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": "p06:q:figure-code",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p06:c:case-barbara",
+   "q": "p06:q:expected-verdict",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": 786464,
+   "data": "案例·Celarent（EAE-1）"
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": 786466,
+   "data": "Index=17（Figure=1, Mood=17=EAE）；期望有效=1。"
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": 786463,
+   "data": "p06:c:case-celarent"
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": "p06:q:case-index",
+   "dataUInt": 17
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": "p06:q:mood-code",
+   "dataUInt": 17
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": "p06:q:figure-code",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p06:c:case-celarent",
+   "q": "p06:q:expected-verdict",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": 786464,
+   "data": "案例·AAA-2（无效）"
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": 786466,
+   "data": "Index=64（Figure=2, Mood=0=AAA）；中项不周延，期望有效=0。"
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": 786463,
+   "data": "p06:c:case-aaa2"
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": "p06:q:case-index",
+   "dataUInt": 64
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": "p06:q:mood-code",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": "p06:q:figure-code",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p06:c:case-aaa2",
+   "q": "p06:q:expected-verdict",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": 786462,
+   "dataSI": "p06:type:case-type"
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": 786464,
+   "data": "案例·Bocardo（OAO-3）"
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": 786466,
+   "data": "Index=179（Figure=3, Mood=51=OAO）；期望有效=1。"
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": 786463,
+   "data": "p06:c:case-bocardo"
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": "p06:q:case-index",
+   "dataUInt": 179
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": "p06:q:mood-code",
+   "dataUInt": 51
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": "p06:q:figure-code",
+   "dataUInt": 3
+  },
+  {
+   "obj": "p06:c:case-bocardo",
+   "q": "p06:q:expected-verdict",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p06:c:contract-case-generate",
+   "q": 786462,
+   "dataSI": "p06:type:contract-type"
+  },
+  {
+   "obj": "p06:c:contract-case-generate",
+   "q": 786464,
+   "data": "生成契约"
+  },
+  {
+   "obj": "p06:c:contract-case-generate",
+   "q": 786466,
+   "data": "ParadigmSyllogismCaseGenerate {Index} → {FigureCode, MoodCode}；Figure = Index/64 + 1，MoodCode = Index%64。"
+  },
+  {
+   "obj": "p06:c:contract-case-generate",
+   "q": 786463,
+   "data": "p06:c:contract-case-generate"
+  },
+  {
+   "obj": "p06:c:contract-case-generate",
+   "q": "p06:q:contract-io",
+   "data": "CaseGenerate {Index} -> {Figure,Mood}"
+  },
+  {
+   "obj": "p06:c:contract-case-check",
+   "q": 786462,
+   "dataSI": "p06:type:contract-type"
+  },
+  {
+   "obj": "p06:c:contract-case-check",
+   "q": 786464,
+   "data": "检验契约"
+  },
+  {
+   "obj": "p06:c:contract-case-check",
+   "q": 786466,
+   "data": "ParadigmSyllogismCaseCheck {ExpectedValid, ActualValid} → {Match}；Match = (Expected == Actual)。"
+  },
+  {
+   "obj": "p06:c:contract-case-check",
+   "q": 786463,
+   "data": "p06:c:contract-case-check"
+  },
+  {
+   "obj": "p06:c:contract-case-check",
+   "q": "p06:q:contract-io",
+   "data": "CaseCheck {Exp,Act} -> {Match}"
+  },
+  {
+   "obj": "p06:c:contract-case-run",
+   "q": 786462,
+   "dataSI": "p06:type:contract-type"
+  },
+  {
+   "obj": "p06:c:contract-case-run",
+   "q": 786464,
+   "data": "端到端契约"
+  },
+  {
+   "obj": "p06:c:contract-case-run",
+   "q": 786466,
+   "data": "ParadigmSyllogismCaseRun {Index, ExpectedValid} → {Match, Verdict}；生成 → 调范式链（P04→P05）→ 比对，全部在库内完成，外部只读 Match。"
+  },
+  {
+   "obj": "p06:c:contract-case-run",
+   "q": 786463,
+   "data": "p06:c:contract-case-run"
+  },
+  {
+   "obj": "p06:c:contract-case-run",
+   "q": "p06:q:contract-io",
+   "data": "CaseRun {Index,Exp} -> {Match,Verdict}"
+  }
+ ]
+}

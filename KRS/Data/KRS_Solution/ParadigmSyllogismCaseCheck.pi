@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ExpectedValid UInt 1 Unlimited Common
+ActualValid UInt 0 Unlimited Common
+NotLess Bool 0 Unlimited Login
+NotMore Bool 1 Unlimited Login
+Match Bool 0 Unlimited Login
+SemKParadigmSyllogismCaseCheck String ParadigmSyllogismCaseCheck Unlimited Common
+SemRelParadigmSyllogismCaseCheck String SemRelParadigmSyllogismCaseCheck Unlimited Login

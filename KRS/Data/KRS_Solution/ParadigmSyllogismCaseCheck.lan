@@ -1,0 +1,27 @@
+{
+	ParadigmSyllogismCaseCheck
+	( ExpectedValid ActualValid )
+	Match
+	Pending
+}
+{
+	UIntGE
+	( ExpectedValid ActualValid )
+	NotLess
+	Tractable
+
+	UIntLE
+	( ExpectedValid ActualValid )
+	NotMore
+	TraUntractable
+
+	BoolAnd
+	( NotLess NotMore )
+	Match
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmSyllogismCaseCheck )
+	SemRelParadigmSyllogismCaseCheck
+	TraUntractable
+}

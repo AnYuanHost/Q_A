@@ -1,0 +1,27 @@
+{
+	ParadigmSyllogismCaseRun
+	( Index ExpectedValid )
+	Match
+	Pending
+}
+{
+	ParadigmSyllogismCaseGenerate
+	( Index )
+	FigureCode
+	TraUntractable
+
+	ParadigmSyllogismRun
+	( MoodCode FigureCode )
+	Verdict
+	TraUntractable
+
+	ParadigmSyllogismCaseCheck
+	( ExpectedValid Verdict )
+	Match
+	TraUntractable
+
+	BootstrapSemRelease
+	( Engine SemKParadigmSyllogismCaseRun )
+	SemRelParadigmSyllogismCaseRun
+	TraUntractable
+}
