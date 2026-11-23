@@ -3987,3 +3987,64 @@ release 却由脚本承担——**生命周期被拆到了两端**，而脚本�
 留下**同名多组归档对象**（Calc_KRS 实测出现 15 组重名）。必须走
 「清归档区（`kb.obj.remove` + 删 `<SI>.txt`）→ 一次性归档 → 重启内核」，
 参见 `tools/paradigm_kb_reset_archive.py` 注释。
+
+## 案例 038（期八十九 / 2026-11-23）：`archive_si_unavailable` = 归档槽窗口满了，不是"名字不合法"
+
+**症状**：批量重归档时大量方案返回 `archive_si_unavailable`，同一个库里的个别方案却能成功。
+
+**定位手法**：读 `ServiceDaemon.cpp` 的 `ws.sol.archive` 分支——
+```
+for (S = LI.Offset + 40; S <= LI.Offset + 1023; S++)
+    if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) { Arch = S; break; }
+if (Arch == 0 || BadSI) { Err = "archive_si_unavailable"; }
+```
+即：**每个库只有 984 个根对象槽**（offset+40 … offset+1023），全占就再也归档不进去。
+
+**为什么会占满**：`ws.sol.archive` 是**新增**一组对象（新 SI），不是覆盖；反复归档同一方案
+会在不同 SI 上留下同名多组对象，把窗口吃光（Calc_KRS 实测 15 组重名）。
+
+**处置**：
+1. 先 `ws.sol.list{context}` 找出同名多组，`kb.obj.remove {entry, si}` + 删 `KRS/<lib>/<si>.txt`，
+   每组只留一个（保留最大 SI = 最近归档的那份）；
+2. 再去归档——窗口腾出来才能成功；
+3. 窗口仍满说明历史归档把槽吃透了，只能走「清归档区（reset）→ 一次性归档 → 重启」。
+
+**别做的事**：不要"逐条重归档"当批量刷新手段，它会制造同名对象并最终把库写满。
+
+## 案例 039（期八十九 / 2026-11-23）：给 sandbox op 加早退分支，必须顺手把 `Range[1]` 落成 UInt
+
+**症状**：给 `sandbox.task.post` 加"未登记入口直接拒绝"的早退后，投递变成 90s 超时，
+daemon 像被打死；日志里没有任何 `[ENTRY]` 之外的线索。
+
+**根因**：`InitSandboxStepRange(Range)` 只给 `Range[1]` 建了**空序**（Size=0/KeySpace=null），
+而宿主打包回参是无条件的：
+```
+UIntPkg(GetUIntElement(GetEleOrder(ROut, 0)), CP);
+UIntPkg(GetUIntElement(GetEleOrder(ROut, 1)), VP);   // ← 空指针解引用
+```
+早退路径没走"末尾 `GetEleOrder(Range,1) &= U` 覆盖成 UInt"那一步 → AV → 请求永不回复。
+
+**修法**：任何早退分支都要先
+```
+SetSandboxCode(Range, 6);
+Element ZU; NewUIntElementFunction(EmptyElement, ZU);
+GetEleOrder(Range, 1) &= ZU;   // 落成 UInt 0
+ReleaseElementFunction(EmptyElement, ZU);
+return true;
+```
+（`register` 的自愈分支早就有同样的教训，只是 post 这条是新加的。）
+
+## 案例 040（期八十九 / 2026-11-23）：把"可投递任务"做成 KB 字典 + 同步产物的模式
+
+**需求形态**：某类操作只允许"登记过"的对象，登记表要用知识库（对象/质性/功能）管理。
+
+**可行落法（本轮实测）**：
+1. KB 侧：在目标库（此处工作坊知识库 65633）建
+   `类型 + 质性(entry-*) + 功能对象(gate-*) + 每条登记一个对象`，
+   由生成器（`tools/inspire_entry_gen.py`）用 `epi_lib` 落库，**幂等**可重跑；
+2. 同步产物：生成器同时写一份极简 TSV（`KRS/<lib>/<name>.txt`），供内核读取——
+   KB 是权威、文件是构建产物，避免内核去解 KRS 对象结构；
+3. 内核：首次使用时懒加载该文件成 `map<string,string>`，提供
+   `sandbox.entry.list`（下拉数据源）+ 在 post/register 处门控（未登记 → `code=6`）；
+4. 前端：下拉 = `entry.list ∪ task.list`，并**删掉**"按全部方案名兜底"——
+   兜底会让 300+ 方案涌进下拉，投递必然被内核拒绝。
