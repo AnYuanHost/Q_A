@@ -442,12 +442,33 @@
       p = await op('taskList', {});
       items = (p && Array.isArray(p.items)) ? p.items : [];
     }
+    let names = items.map((t) => String(t.name || '')).filter(Boolean);
+    let fallback = false;
+    // 字典兜底：BSDM 只在 inspire.start 真正装起引擎时才有内容；引擎没起时
+    // taskList 恒空，界面就变成"没有可投递的任务"。而投递入口
+    // sandbox.task.post {name} 是按 stem 物化源码的（不经字典），
+    // 所以这里用"已归档方案名"兜底列出可投递键，至少让入口可用。
+    if (!names.length) {
+      try {
+        const r = await fetch('/api/v1/solutions', { cache: 'no-store' });
+        const j = await r.json();
+        const arr = (j && j.data) || [];
+        const set = new Set();
+        for (const it of arr) {
+          const f = String(it && it.file || '');
+          if (/\.lan$/i.test(f)) set.add(f.replace(/\.lan$/i, ''));
+        }
+        names = [...set].sort((a, b) => a.localeCompare(b, 'en'));
+        fallback = names.length > 0;
+      } catch { /* 兜底失败就保持空 */ }
+    }
     const prev = sel.value;
-    sel.innerHTML = items.length
-      ? items.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')
-      : '<option value="">（字典无可用任务）</option>';
-    if (items.some((t) => t.name === prev)) sel.value = prev;
-    note('taskList → ' + items.length + ' 个任务键');
+    sel.innerHTML = names.length
+      ? names.map((n) => `<option value="${esc(n)}">${esc(n)}${fallback ? '（按方案名）' : ''}</option>`).join('')
+      : '<option value="">（字典无可用任务，且方案清单不可读）</option>';
+    if (names.includes(prev)) sel.value = prev;
+    note('taskList → ' + items.length + ' 个任务键' +
+      (fallback ? '；字典未装载，按方案名兜底 ' + names.length + ' 个' : ''));
   }
 
   async function doPost() {
