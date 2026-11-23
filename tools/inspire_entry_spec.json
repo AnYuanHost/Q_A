@@ -1,0 +1,398 @@
+{
+ "lib": {
+  "name": "工作坊知识库",
+  "folder": "..\\..\\KRS\\Workshop_KRS",
+  "offset": 0
+ },
+ "objects": [
+  {
+   "id": "inspire-entry-type",
+   "name": "wi:type:inspire-entry-type"
+  },
+  {
+   "id": "inspire-gate-type",
+   "name": "wi:type:inspire-gate-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "wi:type:quality-type"
+  },
+  {
+   "id": "entry-stem",
+   "name": "wi:q:entry-stem"
+  },
+  {
+   "id": "entry-target",
+   "name": "wi:q:entry-target"
+  },
+  {
+   "id": "entry-poster",
+   "name": "wi:q:entry-poster"
+  },
+  {
+   "id": "entry-signature",
+   "name": "wi:q:entry-signature"
+  },
+  {
+   "id": "entry-allow",
+   "name": "wi:q:entry-allow"
+  },
+  {
+   "id": "entry-top",
+   "name": "wi:q:entry-top"
+  },
+  {
+   "id": "entry-note",
+   "name": "wi:q:entry-note"
+  },
+  {
+   "id": "gate-sandbox-task",
+   "name": "wi:c:gate-sandbox-task"
+  },
+  {
+   "id": "entry-calculatorstart",
+   "name": "wi:c:entry-calculatorstart"
+  },
+  {
+   "id": "entry-paradigmcaseview",
+   "name": "wi:c:entry-paradigmcaseview"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "wi:type:inspire-entry-type",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:type:inspire-entry-type",
+   "q": 786464,
+   "data": "启发任务入口"
+  },
+  {
+   "obj": "wi:type:inspire-entry-type",
+   "q": 786466,
+   "data": "系统调试可投递的一条入口：任务键 + 回答者 + 抛出者 + 签名 + 是否放行。"
+  },
+  {
+   "obj": "wi:type:inspire-entry-type",
+   "q": 786463,
+   "data": "wi:type:inspire-entry-type"
+  },
+  {
+   "obj": "wi:type:inspire-gate-type",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:type:inspire-gate-type",
+   "q": 786464,
+   "data": "启发任务闸门"
+  },
+  {
+   "obj": "wi:type:inspire-gate-type",
+   "q": 786466,
+   "data": "裁决\"某任务键是否允许从系统调试投递\"的功能对象。"
+  },
+  {
+   "obj": "wi:type:inspire-gate-type",
+   "q": 786463,
+   "data": "wi:type:inspire-gate-type"
+  },
+  {
+   "obj": "wi:type:quality-type",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "wi:type:quality-type",
+   "q": 786466,
+   "data": "本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "wi:type:quality-type",
+   "q": 786463,
+   "data": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-stem",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-stem",
+   "q": 786464,
+   "data": "任务键"
+  },
+  {
+   "obj": "wi:q:entry-stem",
+   "q": 786466,
+   "data": "系统调试投递时使用的键（= 问答流图顶层节点的 MI）。"
+  },
+  {
+   "obj": "wi:q:entry-stem",
+   "q": 786463,
+   "data": "wi:q:entry-stem"
+  },
+  {
+   "obj": "wi:q:entry-target",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-target",
+   "q": 786464,
+   "data": "回答者"
+  },
+  {
+   "obj": "wi:q:entry-target",
+   "q": 786466,
+   "data": "真正回答该问句的方案名（图1 与问句同签名）。"
+  },
+  {
+   "obj": "wi:q:entry-target",
+   "q": 786463,
+   "data": "wi:q:entry-target"
+  },
+  {
+   "obj": "wi:q:entry-poster",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-poster",
+   "q": 786464,
+   "data": "抛出者"
+  },
+  {
+   "obj": "wi:q:entry-poster",
+   "q": 786466,
+   "data": "抛出该问句的方案（图1 为空时是 Source 方案）。"
+  },
+  {
+   "obj": "wi:q:entry-poster",
+   "q": 786463,
+   "data": "wi:q:entry-poster"
+  },
+  {
+   "obj": "wi:q:entry-signature",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-signature",
+   "q": 786464,
+   "data": "签名"
+  },
+  {
+   "obj": "wi:q:entry-signature",
+   "q": 786466,
+   "data": "图1 参数名序（分号分隔），占位必须逐字一致。"
+  },
+  {
+   "obj": "wi:q:entry-signature",
+   "q": 786463,
+   "data": "wi:q:entry-signature"
+  },
+  {
+   "obj": "wi:q:entry-allow",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-allow",
+   "q": 786464,
+   "data": "放行"
+  },
+  {
+   "obj": "wi:q:entry-allow",
+   "q": 786466,
+   "data": "1=允许从系统调试投递；0=仅登记不放行。"
+  },
+  {
+   "obj": "wi:q:entry-allow",
+   "q": 786463,
+   "data": "wi:q:entry-allow"
+  },
+  {
+   "obj": "wi:q:entry-top",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-top",
+   "q": 786464,
+   "data": "顶层"
+  },
+  {
+   "obj": "wi:q:entry-top",
+   "q": 786466,
+   "data": "该入口是否位于问答流图视图的顶层（无替换边指向）。"
+  },
+  {
+   "obj": "wi:q:entry-top",
+   "q": 786463,
+   "data": "wi:q:entry-top"
+  },
+  {
+   "obj": "wi:q:entry-note",
+   "q": 786462,
+   "dataSI": "wi:type:quality-type"
+  },
+  {
+   "obj": "wi:q:entry-note",
+   "q": 786464,
+   "data": "说明"
+  },
+  {
+   "obj": "wi:q:entry-note",
+   "q": 786466,
+   "data": "人读备注：为什么它算顶层、边界在哪里。"
+  },
+  {
+   "obj": "wi:q:entry-note",
+   "q": 786463,
+   "data": "wi:q:entry-note"
+  },
+  {
+   "obj": "wi:c:gate-sandbox-task",
+   "q": 786462,
+   "dataSI": "wi:type:inspire-gate-type"
+  },
+  {
+   "obj": "wi:c:gate-sandbox-task",
+   "q": 786464,
+   "data": "闸门·系统调试投递"
+  },
+  {
+   "obj": "wi:c:gate-sandbox-task",
+   "q": 786466,
+   "data": "系统调试的启发任务只接受\"问答流图顶层且在册\"的键；未登记一律拒绝（sandbox.task.post / register 返回 entry_not_registered）。"
+  },
+  {
+   "obj": "wi:c:gate-sandbox-task",
+   "q": 786463,
+   "data": "wi:c:gate-sandbox-task"
+  },
+  {
+   "obj": "wi:c:gate-sandbox-task",
+   "q": "wi:q:entry-note",
+   "data": "内核按 KRS/Workshop_KRS/inspire_entries.txt 裁决"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": 786462,
+   "dataSI": "wi:type:inspire-entry-type"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": 786464,
+   "data": "入口·CalculatorStart"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": 786466,
+   "data": "键 CalculatorStart：由 CalculatorStart 抛出、CalculatorStart 回答；签名 Engine。"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": 786463,
+   "data": "wi:c:entry-calculatorstart"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": "wi:q:entry-stem",
+   "data": "CalculatorStart"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": "wi:q:entry-target",
+   "data": "CalculatorStart"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": "wi:q:entry-poster",
+   "data": "CalculatorStart"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": "wi:q:entry-signature",
+   "data": "Engine"
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": "wi:q:entry-allow",
+   "dataUInt": 1
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": "wi:q:entry-top",
+   "dataUInt": 1
+  },
+  {
+   "obj": "wi:c:entry-calculatorstart",
+   "q": "wi:q:entry-note",
+   "data": "顶层 poster：图1 单节点即问句，图2 是答题链。"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": 786462,
+   "dataSI": "wi:type:inspire-entry-type"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": 786464,
+   "data": "入口·ParadigmSyllogismCaseView"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": 786466,
+   "data": "键 ParadigmSyllogismCaseView：由 ParadigmSyllogismCaseViewSource 抛出、ParadigmSyllogismCaseView 回答；签名 Index;ExpectedValid。"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": 786463,
+   "data": "wi:c:entry-paradigmcaseview"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": "wi:q:entry-stem",
+   "data": "ParadigmSyllogismCaseView"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": "wi:q:entry-target",
+   "data": "ParadigmSyllogismCaseView"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": "wi:q:entry-poster",
+   "data": "ParadigmSyllogismCaseViewSource"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": "wi:q:entry-signature",
+   "data": "Index;ExpectedValid"
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": "wi:q:entry-allow",
+   "dataUInt": 1
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": "wi:q:entry-top",
+   "dataUInt": 1
+  },
+  {
+   "obj": "wi:c:entry-paradigmcaseview",
+   "q": "wi:q:entry-note",
+   "data": "源头方案 Source 抛出问句，签名与真方案图1 一致。"
+  }
+ ]
+}

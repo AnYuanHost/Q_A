@@ -534,7 +534,14 @@ module.exports = {
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
-        /** 系统调试：枚举解法字典中可投递的任务键（统一调度，无需注册） */
+        /** 系统调试：入口字典（工作坊知识库登记过的顶层启发任务入口） */
+        async entryList({ id } = {}) {
+          const client = svcFor(id);
+          const r = await client.call('sandbox.entry.list', {}, { timeoutMs: 20000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 系统调试：枚举可投递的任务键（内核已按入口字典过滤） */
         async taskList({ id } = {}) {
           const client = svcFor(id);
           const r = await client.call('sandbox.task.list', {}, { timeoutMs: 30000 });

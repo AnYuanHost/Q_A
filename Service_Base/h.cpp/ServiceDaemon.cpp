@@ -8889,7 +8889,34 @@ else if (Op == "imgui.runscript") {
 					ReleaseElementFunction(EmptyElement, ROut);
 				}
 			}
+			else if (Op == "sandbox.entry.list") {
+				// 系统调试入口字典（工作坊知识库的同步产物）——下拉以它为准，
+				// 与 BSDM 是否装载无关。
+				extern void SvcInspireEntryNames(std::vector<std::string>&);
+				if (!Sandbox) {
+					Ok = false; Err = "unknown_op"; Pack(3, OpOut, PayPkg);
+				}
+				else {
+					std::vector<std::string> Names;
+					try { SvcInspireEntryNames(Names); } catch (...) { Names.clear(); }
+					Element CP, Arr;
+					MakeUIntE(1, CP);
+					std::vector<Element> Store(Names.size()), Objs(Names.size());
+					std::vector<Element*> Ptrs;
+					for (size_t I = 0; I < Names.size(); I++) {
+						StrPkgN(Names[I], Store[I]);
+						ObjPkg({ {"name",&Store[I]} }, Objs[I]);
+						Ptrs.push_back(&Objs[I]);
+					}
+					ArrPkg(Ptrs, Arr);
+					ObjPkg({ {"code",&CP},{"items",&Arr} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, Arr);
+					for (auto& E2 : Store) ReleaseElementFunction(EmptyElement, E2);
+					for (auto& E2 : Objs) ReleaseElementFunction(EmptyElement, E2);
+				}
+			}
 			else if (Op == "sandbox.task.list") {
+				extern bool SvcInspireEntryAllowed(const std::string&);
 				if (!Sandbox || KbDomainP == nullptr) {
 					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
 					Pack(3, OpOut, PayPkg);
@@ -8930,6 +8957,9 @@ else if (Op == "imgui.runscript") {
 								if (GetEleOrder(It, 2).KeySpace != nullptr)
 									DV = GetUIntElement(GetEleOrder(It, 2));
 							}
+							// 系统调试只列出"问答流图顶层且在册"的入口
+							// （字典见工作坊知识库；未在册的键不显示也不允许投递）
+							if (!SvcInspireEntryAllowed(Nm)) continue;
 							StrPkgN(Nm, Store[I * 4]);
 							UIntPkg(SV, Store[I * 4 + 1]);
 							UIntPkg(DV, Store[I * 4 + 2]);

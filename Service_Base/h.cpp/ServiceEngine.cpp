@@ -1,6 +1,7 @@
 ﻿#include"Service.h"
 #include <set>
 #include <map>
+#include <algorithm>
 #include <fstream>
 
 #include"Solution/h.cpp/All_Solution.h"
@@ -8574,6 +8575,59 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	// sandbox.task.list：Domain={Env}；Range[0]=code，Range[1]=
 	// 条目序 {名, solSI(UInt), dictSI(UInt)}。解法取自 BSDM 各
 	// 解法字典——统一调度下 Pending 键由字典决定，不再登记。
+	// ── 系统调试启发任务入口表（权威在工作坊知识库，这里是同步产物）─────────
+	// 只允许投递"问答流图视图顶层、且在册"的启发任务。KB 对象由
+	// tools/inspire_entry_gen.py 维护并生成同步产物；内核首次使用时读取。
+	// 文件格式：stem<TAB>target<TAB>allow（# 开头为注释）。
+	static std::map<std::string, std::string>* SvcInspireEntryMap()
+	{
+		static std::map<std::string, std::string> Table;
+		static bool Loaded = false;
+		if (Loaded) return &Table;
+		Loaded = true;
+		FILE* F = nullptr;
+		if (fopen_s(&F, "../../KRS/Workshop_KRS/inspire_entries.txt", "r") != 0 ||
+			F == nullptr) {
+			fprintf(stderr, "[ENTRY] registry missing: all sandbox posts blocked%c", 10);
+			fflush(stderr);
+			return &Table;
+		}
+		char Line[512];
+		while (fgets(Line, sizeof(Line), F) != nullptr) {
+			if (Line[0] == '#' || Line[0] == 0 || Line[0] == 10 || Line[0] == 13) continue;
+			std::string S(Line);
+			while (!S.empty() && ((unsigned char)S.back() == 10 ||
+				(unsigned char)S.back() == 13)) S.pop_back();
+			size_t T1 = S.find((char)9);
+			if (T1 == std::string::npos) continue;
+			size_t T2 = S.find((char)9, T1 + 1);
+			std::string Stem = S.substr(0, T1);
+			std::string Rest = S.substr(T1 + 1,
+				(T2 == std::string::npos ? S.size() : T2) - T1 - 1);
+			if (!Stem.empty()) Table[Stem] = Rest;
+		}
+		fclose(F);
+		fprintf(stderr, "[ENTRY] registry loaded n=%u%c",
+			(unsigned int)Table.size(), 10);
+		fflush(stderr);
+		return &Table;
+	}
+
+	bool SvcInspireEntryAllowed(const std::string& Stem)
+	{
+		std::map<std::string, std::string>* T = SvcInspireEntryMap();
+		return T->find(Stem) != T->end();
+	}
+
+	// 入口字典全量（系统调试下拉的数据源：字典为准，不依赖 BSDM 是否装载）
+	void SvcInspireEntryNames(std::vector<std::string>& Out)
+	{
+		Out.clear();
+		std::map<std::string, std::string>* T = SvcInspireEntryMap();
+		for (auto& Kv : *T) Out.push_back(Kv.first);
+		std::sort(Out.begin(), Out.end());
+	}
+
 	bool ServiceSandboxTaskListFunction(Element& Domain, Element& Range)
 	{
 		SvcDiagF("[TLS] s1 enter domsz=%u%c", GetEleOrderSize(Domain), 10);
@@ -8876,6 +8930,29 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	bool ServiceSandboxTaskPostFunction(Element& Domain, Element& Range)
 	{
 		InitSandboxStepRange(Range);
+		{
+			std::string Nm0;
+			if (GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr &&
+				GetEleOrder(Domain, 1).Size > 0) {
+				unsigned int N1 = GetEleOrder(Domain, 1).Size;
+				while (N1 > 0 && GetEleOrder(Domain, 1).KeySpace[N1 - 1] == 0) N1--;
+				Nm0.assign(GetEleOrder(Domain, 1).KeySpace, N1);
+			}
+			if (!SvcInspireEntryAllowed(Nm0)) {
+				fprintf(stderr, "[ENTRY] post rejected key=%s%c", Nm0.c_str(), 10);
+				fflush(stderr);
+				SetSandboxCode(Range, 6);
+				// Range[1] 必须落成 UInt：InitSandboxStepRange 只给它建了空序，
+				// 宿主无条件 GetUIntElement(Range[1]) 打包回参 → 空指针 AV。
+				{
+					Element ZU;
+					NewUIntElementFunction(EmptyElement, ZU);
+					GetEleOrder(Range, 1) &= ZU;
+					ReleaseElementFunction(EmptyElement, ZU);
+				}
+				return true;
+			}
+		}
 		std::lock_guard<std::mutex> GL(gSandboxStepMtx);
 		if (gSandboxStepEngine == nullptr) { SetSandboxCode(Range, 0); return true; }
 		Element& Eng = *gSandboxStepEngine;
@@ -9015,6 +9092,30 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	bool ServiceSandboxTaskRegisterFunction(Element& Domain, Element& Range)
 	{
 		InitSandboxStepRange(Range);
+		// 系统调试投递门：只接受工作坊知识库里登记过的顶层启发任务入口。
+		{
+			std::string Nm0;
+			if (GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr &&
+				GetEleOrder(Domain, 1).Size > 0) {
+				unsigned int N0 = GetEleOrder(Domain, 1).Size;
+				while (N0 > 0 && GetEleOrder(Domain, 1).KeySpace[N0 - 1] == 0) N0--;
+				Nm0.assign(GetEleOrder(Domain, 1).KeySpace, N0);
+			}
+			if (!SvcInspireEntryAllowed(Nm0)) {
+				fprintf(stderr, "[ENTRY] register rejected key=%s%c", Nm0.c_str(), 10);
+				fflush(stderr);
+				SetSandboxCode(Range, 6);
+				// Range[1] 必须落成 UInt：InitSandboxStepRange 只给它建了空序，
+				// 宿主无条件 GetUIntElement(Range[1]) 打包回参 → 空指针 AV。
+				{
+					Element ZU;
+					NewUIntElementFunction(EmptyElement, ZU);
+					GetEleOrder(Range, 1) &= ZU;
+					ReleaseElementFunction(EmptyElement, ZU);
+				}
+				return true;
+			}
+		}
 		SvcDiagF("[REG] s1\n");
 		// Range[1] 必须落成 UInt：InitSandboxStepRange 只给 [1] 建了
 		// **空序**（Size=0，KeySpace=nullptr），而宿主侧 ServiceDaemon 无条件

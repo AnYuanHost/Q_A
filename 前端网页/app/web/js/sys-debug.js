@@ -443,32 +443,25 @@
       items = (p && Array.isArray(p.items)) ? p.items : [];
     }
     let names = items.map((t) => String(t.name || '')).filter(Boolean);
-    let fallback = false;
-    // 字典兜底：BSDM 只在 inspire.start 真正装起引擎时才有内容；引擎没起时
-    // taskList 恒空，界面就变成"没有可投递的任务"。而投递入口
-    // sandbox.task.post {name} 是按 stem 物化源码的（不经字典），
-    // 所以这里用"已归档方案名"兜底列出可投递键，至少让入口可用。
-    if (!names.length) {
-      try {
-        const r = await fetch('/api/v1/solutions', { cache: 'no-store' });
-        const j = await r.json();
-        const arr = (j && j.data) || [];
-        const set = new Set();
-        for (const it of arr) {
-          const f = String(it && it.file || '');
-          if (/\.lan$/i.test(f)) set.add(f.replace(/\.lan$/i, ''));
-        }
-        names = [...set].sort((a, b) => a.localeCompare(b, 'en'));
-        fallback = names.length > 0;
-      } catch { /* 兜底失败就保持空 */ }
-    }
+    // 入口字典（工作坊知识库）为准：即使引擎刚起、BSDM 还没装载，字典里的
+    // 入口也要出现在下拉里；两者取并集，去重后排序。
+    try {
+      const ep = await op('entryList', {});
+      const extra = ((ep && ep.items) || []).map((t) => String(t.name || '')).filter(Boolean);
+      names = [...new Set(names.concat(extra))].sort((a, b) => a.localeCompare(b, 'en'));
+    } catch { /* 字典读不到就只用 taskList */ }
+    const fallback = false;
+    // 不再按"全部方案名"兜底：系统调试的启发任务必须是**问答流图视图顶层的
+    // 入口节点**，且登记在工作坊知识库的入口字典里；task.list 已按该字典
+    // 过滤。列表为空说明"还没登记任何入口"，应当如实显示，而不是把 300+
+    // 个方案名铺进下拉（那样投递必然被内核以 entry_not_registered 拒绝）。
     const prev = sel.value;
     sel.innerHTML = names.length
-      ? names.map((n) => `<option value="${esc(n)}">${esc(n)}${fallback ? '（按方案名）' : ''}</option>`).join('')
-      : '<option value="">（字典无可用任务，且方案清单不可读）</option>';
+      ? names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+      : '<option value="">（入口字典为空：未登记任何顶层启发任务）</option>';
     if (names.includes(prev)) sel.value = prev;
-    note('taskList → ' + items.length + ' 个任务键' +
-      (fallback ? '；字典未装载，按方案名兜底 ' + names.length + ' 个' : ''));
+    note('taskList → ' + items.length + ' 个已登记入口' +
+      (names.length ? '' : '；请到工作坊知识库登记入口（inspire.entry）'));
   }
 
   async function doPost() {
