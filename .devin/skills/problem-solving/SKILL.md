@@ -4048,3 +4048,29 @@ return true;
    `sandbox.entry.list`（下拉数据源）+ 在 post/register 处门控（未登记 → `code=6`）；
 4. 前端：下拉 = `entry.list ∪ task.list`，并**删掉**"按全部方案名兜底"——
    兜底会让 300+ 方案涌进下拉，投递必然被内核拒绝。
+
+## 案例 041（期九十 / 2026-11-23）：每库 984 个归档槽是**硬编码窗口**，不是容量
+
+**症状**：某库归档到一定数量后，所有新归档永久 `archive_si_unavailable`；重启、清缓存都无效。
+
+**定位手法**：读 `ws.sol.archive` 分支，槽位搜索是
+```cpp
+for (S = LI.Offset + 40; S <= LI.Offset + 1023; S++)
+    if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) { Arch = S; break; }
+bool BadSI = Arch < LI.Offset + 40 || Arch > LI.Offset + 1023 || SvcWsLibHasObject(...);
+```
+`1023 - 40 + 1 = 984`。三处相同窗口：归档选槽 / `ws.sol.list` / `ws.sol.pack`。
+
+**根因**：库段本身宽 **0x10000**（相邻库 offset 相差 0x10000），窗口 984 纯属历史保守值；
+再叠加 `ws.sol.archive` 是"新增一组对象"而非覆盖，反复归档会在不同 SI 上留下同名对象，
+把窗口吃满 → 新归档无处可放（并表现为库里同名多条）。
+
+**修复**：窗口按库段计算（`SvcWsRootSpan()`）——默认 `0xFFC0`（段尾，留 16 槽给紧邻的
+15 个数据对象），`QA_SOL_ROOT_SPAN` 可收紧，启动打 `[ARCH] root span=N slots`；
+三处扫描与 `BadSI` 共用同一窗口。
+
+**验证**：此前必失败的 Calc 家族归档 3/3 成功；`ws.sol.list{ctx48}` 24 条、重名 0；
+全量 103 个方案失败 0。
+
+**教训**：`archive_si_unavailable` 先看窗口边界，不要先怀疑"名字不合法/库满了"；
+`[NORM]` 只扫 `Cursor..CursorAfter`（15 个数据对象），放宽根槽窗口不会拖慢归档。
