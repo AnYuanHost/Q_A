@@ -4106,3 +4106,36 @@ register 上，等于把子链的路由全掐了：占位永远没有可解析�
 **口径**：入口限制只作用在 `sandbox.task.post`（外部投递）；
 `register` 放行任意键；`sandbox.task.list` 仍按字典过滤（下拉只显示可投递入口）。
 判据：子方案 register 返回 code=1，父链占位能由 `untractable→pending→done` 推进。
+
+## 案例 044（期九十二 / 2026-11-23）：沙盒深链"随机卡死"——先分清是语言层还是系统层
+
+**症状**：系统调试跑深链，前几步正常，随后 `sandbox.step` 突然 40~240s 超时；
+换一次运行，卡住的步数又不同（所以看起来"随机不稳定"）。
+
+**定位手法（关键）**：
+1. 加**无锁**看门狗指纹，`[STALL-RAW] ms=.. crumb=..(相位名) allot=..(派单相位)`。
+   为什么必须无锁：卡住时泵通常正持 `QuestionFlowMapMutex`，任何"读 QFM 取节点 MI"
+   的探针都会跟着阻塞——实测带锁探针一条都打不出来；只读 volatile 全局才落得了盘。
+2. 再补带锁详细版 `[STALL] node=.. mi=.. native=0/1`：
+   `native=1`（MI 在 `SvcPMapTable`）= 宿主原生算子 → 系统层；
+   `native=0` = 方案占位/脚本层。
+3. 归因三问：
+   - 脚本层异常？看 `ws.sol.compile` 是否通过、`[BK] item=.. built=1`、`[PD]`/异常日志；
+   - 进程崩溃？看 `svc_engine_crash.log`（AV 会有 `[FATAL] 0xC0000005`）；
+   - 都没问题 → 通道/锁/信号量。
+
+**本轮实测指纹**：`[STALL-RAW] ms=20375 crumb=62(zombie-done) allot=201(allot-enter)`
+—— 卡在**派单入口 AllotPD**，不是脚本解释。同时 `[SEM] acquire key=...` 反复出现、
+`chain-done release` 一条都没有、`[SEM] bk-skip busy` 持续 → 信号量永不释放。
+
+**根因（自举层，已修一处）**：`BootstrapSemSweepReleases` 原来要求"本链所有节点终态"，
+但链里有两类永远到不了终态的节点：
+  · 占位（MI 非原生算子，等替换）；
+  · 下游原生节点（上游没产出，永远停在 `Untractable`）。
+于是键永久 busy，同键后续构建全被 `bk-skip busy` 跳过——表现就是"链走到某个占位就不动"。
+判据改为：**只有活跃态（Tractable/Pending/Wait）算"还在飞"**；占位判定用
+"`KRS_Solution` 下有无同名 `.lan`"（原生算子没有 `.lan`）。
+
+**结论口径**：这类"不稳定"不等于脚本语言错误。判定顺序是
+① 编译/构建是否成功 → ② 有没有崩溃指纹 → ③ 有没有卡在锁/派单相位。
+本轮结论：**语言层无异常证据，落在自举构建/沙盒泵层**。
