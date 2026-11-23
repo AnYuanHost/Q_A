@@ -26,6 +26,21 @@ if ($LASTEXITCODE -ne 0) {
 }
 Remove-Item -Force -ErrorAction SilentlyContinue $cfg.PortFile, $cfg.PidFile
 
+# --- 1b. port arbitration -------------------------------------------------
+# A foreign program (proxy / unrelated dev server) may squat on the requested
+# port. Binding it would die with EADDRINUSE and look like "the web server
+# refuses to start", so move to the first free port in the Q_A range instead.
+if (Test-QAPortListening $Port) {
+    $why = if (Test-QAOwnedEndpoint $Port) { 'a Q_A server that survived stop-all' } else { 'a NON-Q_A program' }
+    $free = Find-QAFreePort
+    if (-not $free) {
+        Write-Host "[start-all] ABORT: port $Port is held by $why and the whole Q_A range is busy."
+        exit 1
+    }
+    Write-Host "[start-all] port $Port is held by $why - using $free instead"
+    $Port = $free
+}
+
 # --- 2. kernel window -----------------------------------------------------
 # No -NoExit: the spawned host ends together with the last statement of the
 # script, i.e. the window closes by itself the moment the daemon exits. The

@@ -25,7 +25,15 @@ if ($web.ServerSeen -and $kernelGone) {
 }
 
 $busy = @()
-try { $busy = @(Get-QAListeners | ForEach-Object { $_.Port } | Sort-Object -Unique) } catch { }
+$foreign = @()
+try {
+    $busy = @(Get-QAOwnedListeners | ForEach-Object { $_.Port } | Sort-Object -Unique)
+    $all = @(Get-QAListeners | ForEach-Object { $_.Port } | Sort-Object -Unique)
+    $foreign = @($all | Where-Object { $busy -notcontains $_ })
+} catch { }
+if ($foreign.Count -gt 0 -and -not $Quiet) {
+    Write-Host "[stop] note: port(s) $($foreign -join ', ') are held by a NON-Q_A program (left alone)"
+}
 
 $survivors = @(Get-Process -Name Service_Base -ErrorAction SilentlyContinue)
 $ok = $kernelGone -and ($survivors.Count -eq 0) -and ($busy.Count -eq 0)

@@ -64,6 +64,54 @@ function Test-QAPortListening([int]$Port) {
     return [bool](Get-QAListeners | Where-Object { $_.Port -eq $Port } | Select-Object -First 1)
 }
 
+# Ownership probe: is the listener on this port one of OURS?
+# A foreign program (proxy, dev server, anything else) may sit on 3789 and
+# answer 200 to unknown paths. Killing it or counting it as "Q_A survived"
+# both lie, so decide by the one thing only our server returns:
+# GET /api/v1/health -> {"ok":true,"data":{"mode":"service"|"mock"|"kernel",...}}.
+function Test-QAOwnedEndpoint([int]$Port) {
+    if (-not $Port) { return $false }
+    $h = Invoke-QAHttpGet "http://127.0.0.1:$Port/api/v1/health" 3
+    if (-not $h.Ok) { return $false }
+    $d = Get-QAData $h.Body
+    if ($null -eq $d) { return $false }
+    if ($d.PSObject.Properties.Name -notcontains 'mode') { return $false }
+    return $true
+}
+
+# Listeners that we can PROVE belong to Q_A (kernel daemon process, or a
+# server answering the Q_A health shape). Everything else on the port range
+# is foreign and must never be killed by stop-all.
+function Get-QAOwnedListeners {
+    $own = @()
+    foreach ($l in @(Get-QAListeners)) {
+        $pn = ''
+        try { $pn = [string](Get-Process -Id $l.Pid -ErrorAction SilentlyContinue).ProcessName } catch { $pn = '' }
+        if ($pn -eq 'Service_Base') { $own += $l; continue }
+        if (Test-QAOwnedEndpoint $l.Port) { $own += $l }
+    }
+    return $own
+}
+
+# Does this pid own a port that answers the Q_A health shape?
+function Test-QAProcessOwnsPort([int]$procId) {
+    if (-not $procId) { return $false }
+    foreach ($l in @(Get-QAListeners | Where-Object { $_.Pid -eq $procId })) {
+        if (Test-QAOwnedEndpoint $l.Port) { return $true }
+    }
+    return $false
+}
+
+# First free port in the Q_A range (no listener at all) - lets start-all pick
+# another port when a foreign program squats on 3789 instead of aborting.
+function Find-QAFreePort {
+    $r = Get-QAPortRange
+    $busy = @()
+    try { $busy = @(Get-QAListeners | ForEach-Object { $_.Port } | Sort-Object -Unique) } catch { }
+    for ($p = $r[0]; $p -le $r[1]; $p++) { if (-not ($busy -contains $p)) { return $p } }
+    return 0
+}
+
 function Get-QAProcInfo([int]$procId) {
     try {
         $c = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
@@ -132,16 +180,40 @@ function Stop-QAKernel([int]$DeadlineSec = 12, [switch]$Quiet) {
 function Stop-QAWebServers([string]$WebDir, [switch]$Quiet) {
     $killed = 0
     $serverSeen = $false
+    $knownPids = @()
     if ($WebDir) {
         $pf = Join-Path $WebDir 'data\server-pid.txt'
         if (Test-Path $pf) {
             $wpid = 0
             try { $wpid = [int](([System.IO.File]::ReadAllText($pf)).Trim()) } catch { $wpid = 0 }
             if ($wpid) {
+                $knownPids += $wpid
                 $p = Get-Process -Id $wpid -ErrorAction SilentlyContinue
+                # The pid file survives restarts, so the number may already be
+                # recycled by a FOREIGN process (measured: a proxy's node.exe
+                # inherited a stale web pid and got killed). Prove ownership by
+                # the Q_A health shape first; if the server is wedged (no HTTP
+                # answer) fall back to the pid-file timestamp window, which a
+                # recycled pid started long before cannot satisfy.
+                $owned = $false
                 if ($p -and $p.ProcessName -eq 'node') {
+                    if (Test-QAProcessOwnsPort $wpid) { $owned = $true }
+                    else {
+                        try {
+                            $ft = (Get-Item $pf).LastWriteTime
+                            if ([math]::Abs(($ft - $p.StartTime).TotalSeconds) -le 120) { $owned = $true }
+                        } catch { }
+                    }
+                }
+                if ($owned) {
                     $serverSeen = $true
                     if (Stop-QAProcess $wpid 'web server' -Quiet:$Quiet) { $killed++ }
+                }
+                elseif ($p) {
+                    if (-not $Quiet) {
+                        Write-Host "[stop] skip stale pid $wpid ($($p.ProcessName)): not a Q_A server"
+                    }
+                    $knownPids = @($knownPids | Where-Object { $_ -ne $wpid })
                 }
             }
             try { [System.IO.File]::Delete($pf) } catch { }
@@ -154,11 +226,11 @@ function Stop-QAWebServers([string]$WebDir, [switch]$Quiet) {
             Where-Object {
                 if ($_.ProcessId -eq $PID) { return $false }
                 $cl = [string]$_.CommandLine
-                if ($cl -match 'server[\\/]server\.js') { return $true }
-                if ($cl -match '(^|[\s"])server\.js(\s|"|$)') {
-                    return ($listenerPids -contains [int]$_.ProcessId)
-                }
-                return $false
+                if ($cl -notmatch 'server[\\/]server\.js' -and $cl -notmatch '(^|[\s"])server\.js(\s|"|$)') { return $false }
+                if ($knownPids -contains [int]$_.ProcessId) { return $true }
+                # Foreign node process with the same relative cmdline is NOT ours:
+                # only a listener that answers the Q_A health shape counts.
+                return (Test-QAProcessOwnsPort ([int]$_.ProcessId))
             } |
             ForEach-Object {
                 $serverSeen = $true
@@ -173,9 +245,12 @@ function Stop-QAWebServers([string]$WebDir, [switch]$Quiet) {
             } |
             ForEach-Object { Stop-QAProcess ([int]$_.ProcessId) 'start window' -Quiet:$Quiet | Out-Null }
     } catch { }
-    # Universal catch: anything still LISTENING on the Q_A range.
+    # Universal catch: anything of OURS still LISTENING on the Q_A range.
+    # Owned-only on purpose: an unrelated program on 3789 (proxy, some other
+    # dev server) must survive - killing it breaks the user's machine and
+    # still leaves this tree unable to bind the port.
     try {
-        Get-QAListeners | ForEach-Object { $_.Pid } | Sort-Object -Unique | ForEach-Object {
+        Get-QAOwnedListeners | ForEach-Object { $_.Pid } | Sort-Object -Unique | ForEach-Object {
             $serverSeen = $true
             if (Stop-QAProcess ([int]$_) 'listener on Q_A port' -Quiet:$Quiet) { $killed++ }
         }
