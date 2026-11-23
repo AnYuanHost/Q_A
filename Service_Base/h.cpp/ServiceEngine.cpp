@@ -496,6 +496,12 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	// Forward decl: defined near the Map helpers further down; used by the catch-scan diagnostics above it.
 	static std::string CalcStreamStr(Element& E);
 
+	// "两路都未命中"的累计计数（诊断用）：出现即表示有占位既不在路由表、
+	// 也不在当前 BSDM 字典里。attach=0 的会话里这通常意味着档案字典没挂，
+	// Math 原生算子（UIntLE 等）因而查不到——包内实测链会停在某一层
+	// （[PRE] miss key=UIntLE → [CATCH] nomatch a=16）。
+	static unsigned int gDbgCatchNomatchCount = 0;
+
 	static bool DbgCatchScanCore(Element& Engine, Element& Routes,
 		Element& CatchOrder)
 	{
@@ -822,6 +828,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					fprintf(stderr, "[CATCH] nomatch a=%u key=%s routes=%u",
 						NMA, NK.c_str(), NRS);
 					fputc(10, stderr); fflush(stderr);
+					gDbgCatchNomatchCount++;
 				}
 			}
 			if (Hit) {
