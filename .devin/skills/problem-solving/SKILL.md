@@ -3946,3 +3946,44 @@ register 只要 0.1s——所以不是"register 慢"，是"一次排太多"。
 - Source 方案的作用是**声明问题**（图1 空、图2 单 Pending 节点），供人/前端
   知道"这个问题的入口长什么样"；不要把它注册到问题键上。
 - 要让父链里的占位被替换，**每个占位名都要有自己的路由**（见案例 035 的摊薄办法）。
+
+## 案例 037（期八十八 / 2026-11-23）：链尾释放属于"生命周期"，不该写进被迭代的方案里
+
+**症状**：103 个方案的图2 末尾都重复同样四行
+`BootstrapSemRelease ( Engine SemK<Stem> ) SemRel<Stem> TraUntractable`，
+外加 `.pi` 里两个专用参数（`SemK<Stem>` / `SemRel<Stem>`）。
+- 漏写 → 该键一直 busy，直到看门狗（180s）才清；
+- 参数名/槽序写错 → 构造期抛异常、节点僵尸 Wait，链永远不结束；
+- 每个新方案还要记得抄这段样板。
+
+**根因**：信号量是「同键只允许一条活跃链」的在飞闸门，acquire 在自举构建里，
+release 却由脚本承担——**生命周期被拆到了两端**，而脚本并不知道"我的链什么时候算完"。
+
+**修法（逻辑转移）**：
+1. 构建成功即登记"本链节点地址表 + 父问题键"（`BootstrapSemWatchChain`）；
+   两条构建路径都要接：捕获路径用 `BCR_MapInformation` 当键，
+   路由路径用节点 MI 当键（并复用它已收集的 `Added1`）。
+2. 引擎每轮泵尾（recycle 之后）扫一遍：**全部节点落定**（Zero/Processed/Success
+   或已移除）→ 释放该键（`BootstrapSemSweepReleases`）。
+3. `inspire.start` 重臂时清空在册链。
+4. 脚本侧用 `tools/strip_semrelease_tail.py` 批量剥离节点与专用参数（103 个，
+   带括号配平与"无残留"自检）。
+
+**两个必须记住的坑**：
+- **不要在构建函数里回读父节点 MI 来取键**：那是 QFM 读，处在 `BsBuildInspireGuarded`
+  的 SEH 壳里，一次 AV 就被归一化成 `Built=false`（实测 builds=0、链停在 pending）。
+  键必须由调用方传进去。
+- 扫描会碰到已回收地址，必须 `__try/__except` 包住 + `Addr < QFM_End` 校验；
+  否则 AV 让 `sandbox.step` 直接返回失败。
+
+**验证指纹**：
+```
+[REL] watch key=MathUIntAdd nodes=1 tbl=1
+[SEM] chain-done release key=MathUIntAdd     ← 链 done 的同一轮释放
+```
+`CalculatorStart`（29 节点，含表单等待）保持 busy 不释放 —— 语义正确：任务确实还在飞。
+
+**顺带记一条归档纪律**：想"批量重归档"这批改动时，逐条 `ws.sol.archive` 会在不同 SI 上
+留下**同名多组归档对象**（Calc_KRS 实测出现 15 组重名）。必须走
+「清归档区（`kb.obj.remove` + 删 `<SI>.txt`）→ 一次性归档 → 重启内核」，
+参见 `tools/paradigm_kb_reset_archive.py` 注释。
