@@ -491,6 +491,32 @@ namespace Q_A {
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_End)) = 0;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SLNO_Parameter), SLNO_ExpandSize)) = 2;
 
+		// 页数组必须预建，且容量要覆盖"扩容判据成立之前"的整个区间。
+		//
+		// 崩溃机理（实测）：扩容只在 End % PageSize == 0 时判定，也就是每
+		// PageSize 个节点才检查一次。若预建 2 页（= 2*16 = 32 槽）而判据放
+		// 在 End/PageSize >= 页数，则 End=32 才会扩到 3 页；但 End=32 之前
+		// 每一步都要写 Order[End/16][End%16]，End=32 正好落在第 2 页边界——
+		// 写的是下一页的第 0 槽，而那一页此时还不存在 → 空 KeySpace 解引用
+		// → 进程内 SEH → ws.sol.compile 整体 compile_failed，且不带任何
+		// 阶段名（异常出在 Map 内部，宿主 catch(...) 拿不到线索）。
+		// 现象就是"32 个节点通过、33 个失败"，与节点形态完全无关。
+		//
+		// 修法：一次性预建足够宽的页数组（PRESET_PAGES 页），让常见规模的方案
+		// 永远走不到扩容分支；同时把扩容判据收紧为 >=（见 Login...），
+		// 使超过预建容量的超大方案仍能继续线性扩容。
+		{
+			const unsigned int PresetPages = 64;	// 64 * 16 = 1024 个节点
+			Element NewOrder;
+			GetUIntElement(UIntElement) = PresetPages;
+			UIntNewElementOrderFunction(UIntElement, NewOrder);
+			GetUIntElement(UIntElement) = 16;
+			for (unsigned int pi = 0; pi < PresetPages; pi++) {
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, pi));
+			}
+			GetEleOrder(Range, SLNO_Order) &= NewOrder;
+		}
+
 		return true;
 	}
 
@@ -504,7 +530,7 @@ namespace Q_A {
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_End));
 		
 		if (End % PageSize == 0 &&
-			End / PageSize == GetEleOrderSize(GetEleOrder(Domain, SLNO_Order))) {
+			End / PageSize >= GetEleOrderSize(GetEleOrder(Domain, SLNO_Order))) {
 			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLNO_Parameter), SLNO_ExpandSize));
 
 			Element UIntElement;
@@ -518,17 +544,43 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = AimLength;
 			UIntNewElementOrderFunction(UIntElement, NewOrder);
 
-			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, SLNO_Order)); midI++) {
+			unsigned int OldPages = GetEleOrderSize(GetEleOrder(Domain, SLNO_Order));
+			for (midI = 0; midI < OldPages; midI++) {
 				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI);
 			}
 
+			// 只新建新增的那几页：对**已有页**再调一次
+			// UIntNewElementOrderFunction 会把整页重置，已写入的节点全丢
+			// （扩容时机恰好落在页边界上，重置的正是刚写满的整页）。
 			GetUIntElement(UIntElement) = PageSize;
-			for (midI = 0; midI < GetEleOrderSize(NewOrder); midI++) {
+			for (midI = OldPages; midI < AimLength; midI++) {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
 			}
 
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, SLNO_Order));
 			GetEleOrder(Domain, SLNO_Order) &= NewOrder;
+		}
+		else if (End / PageSize >= GetEleOrderSize(GetEleOrder(Domain, SLNO_Order))) {
+			// 兜底：End 已经越过已有页（PageSize 被改小、或页数组被别处重建过）。
+			// 直接把页补齐，绝不能让下面那句写到不存在的页上——那是一次
+			// 空指针解引用，表现为整个 ws.sol.compile 静默失败。
+			Element NewOrder, UIntEl;
+			NewUIntElementFunction(EmptyElement, UIntEl);
+			unsigned int OldPages = GetEleOrderSize(GetEleOrder(Domain, SLNO_Order));
+			unsigned int Need = End / PageSize + 1;
+			GetUIntElement(UIntEl) = Need;
+			UIntNewElementOrderFunction(UIntEl, NewOrder);
+			unsigned int midI;
+			for (midI = 0; midI < OldPages; midI++) {
+				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Domain, SLNO_Order), midI);
+			}
+			GetUIntElement(UIntEl) = PageSize;
+			for (midI = OldPages; midI < Need; midI++) {
+				UIntNewElementOrderFunction(UIntEl, GetEleOrder(NewOrder, midI));
+			}
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, SLNO_Order));
+			GetEleOrder(Domain, SLNO_Order) &= NewOrder;
+			ReleaseElementFunction(EmptyElement, UIntEl);
 		}
 
 		NewQuestionNodeFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, SLNO_Order), End / PageSize), End % PageSize));

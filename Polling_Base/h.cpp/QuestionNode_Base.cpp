@@ -2936,6 +2936,29 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_RetainSize)) = 4;
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize)) = 0;
 
+		// 页数组必须预建，且容量要覆盖"扩容判据成立之前"的整个区间。
+		//
+		// 崩溃机理（实测）：扩容只在 QNOSize % PageSize == 0 时判定，即每
+		// PageSize 个节点才检查一次。若预建 1 页（32 槽）而判据是
+		// QNOSize/PageSize == 页数，则 QNOSize=32 才会扩到 2 页；但写第 33
+		// 个节点时 QNOSize 已经是 32，写的正是第 2 页第 0 槽——那一页此时
+		// 还不存在 → 空 KeySpace 解引用 → 整个使用方静默失败。
+		// 现象就是"32 个节点通过、33 个失败"，与节点形态无关。
+		//
+		// 修法：一次性预建足够宽的页数组，让常规规模走不到扩容分支；
+		// 扩容判据同步收紧为 >= 并只新建新增页（见 ExpandQuestionNodeOrder）。
+		{
+			const unsigned int PresetPages = 64;	// 64 * 32 = 2048 个节点
+			Element NewOrder;
+			GetUIntElement(UIntElement) = PresetPages;
+			UIntNewElementOrderFunction(UIntElement, NewOrder);
+			GetUIntElement(UIntElement) = 32;
+			for (unsigned int pi = 0; pi < PresetPages; pi++) {
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, pi));
+			}
+			GetEleOrder(Range, QNO_Order) &= NewOrder;
+		}
+
 		return true;
 	}
 
@@ -2948,7 +2971,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		unsigned int QNOSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_OrderSize));
 		unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Range, QNO_Order));
 
-		if (QNOSize / PageSize == OrderSize) {
+		if (QNOSize / PageSize >= OrderSize) {
 			unsigned int midI;
 			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QNO_Parameter), QNO_ExpandSize));
 			Element UIntElement;
@@ -2959,8 +2982,9 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			for (midI = 0; midI < OrderSize; midI++) {
 				GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Range, QNO_Order), midI);
 			}
+			// 只新建新增页：对已有页再调一次会整页重置、丢掉已写入的节点。
 			GetUIntElement(UIntElement) = PageSize;
-			for (midI; midI < OrderSize + ExpandSize; midI++) {
+			for (midI = OrderSize; midI < OrderSize + ExpandSize; midI++) {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(EleOrder, midI));
 			}
 
