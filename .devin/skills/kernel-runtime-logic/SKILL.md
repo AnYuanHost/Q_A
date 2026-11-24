@@ -3354,3 +3354,52 @@ CalculatorStart → 19 步出表单，提交回执后 52 步 finished，
   Math 原生算子不在 BSDM，占位两路都不命中。已加
   `gDbgCatchNomatchCount` 计数指纹；**不要**直接把它接到懒挂接上——实测会让
   每一步都触发一次完整档案挂接（~2.8s）并重臂，链反而更容易丢。
+
+## 轮次语义：一次 step = 一层（2026-11-24）
+
+### 口径（用户明确要求）
+
+- 只有**节点被执行完成**才算推进一轮；
+- **并行**节点可以在同一轮内一起完成；
+- **串行**的两个节点不得在同一轮完成。
+
+### 落地位置（关键：派单不在 Polling_Base）
+
+业务图的派单真正发生在 `KRS_Base/h.cpp/KRS_PollingDrivenZero.cpp` 的
+`KRSPollingDrivenZeroAllotPDFunction`（指纹 `[ALOTH]`/`[ALOV]` 就在那里），
+`Polling_Base/.../PollingDrivenZeroAllotPD` 是另一条路径。改轮次语义必须
+落在前者，否则"闸门写了但没有任何效果"。
+
+四处改动：
+
+1. **派单闸门**：本轮已完成地址放进无锁固定数组
+   （`gPDZRoundDoneN` / `gPDZRoundDoneAddr[128]` / `PdZRoundHit` /
+   `PdZRoundAddDone`，写者是派单线程、读者是 step 线程，不能用 STL 容器）。
+   候选节点的 `AntecedentQuestionOrder` 命中即**本轮不派发**（留 Tractable 链）。
+2. **派生即登记**：`PDMain` 返回成功（`PDMOk=1`）立即 `PdZRoundAddDone(addr)`，
+   使**同一次遍历**里的串行后继也被挡住（只靠"遍历结束再登记"会漏）。
+   不要按回读状态判定（异步路径下派发瞬间状态仍是 `Wait`，永远登记不上）。
+3. **一步一批**：step 泵检测到"业务节点新落定"就 `break`；判定前先等
+   `gSandboxAllotBusy` 清零（派单是异步线程，不等就会把下一批也算进本步）。
+4. **完成检测**：`SandboxCollectNewDone(Eng, Seen)` 扫业务图
+   `Processed(1)/Success(6)` 差分，**排除引导机件**
+   （`Bootstrap*` / `Dbg*` / `Service*` / `KRSPollingDriven*`）——否则机件每轮
+   都落定，"轮次"会飞涨而业务一个节点没动。`gSandboxStepCount` 只在
+   `StepRoundAdvanced` 为真时 +1，空转（捕获未命中、等表单回执）不再虚增。
+
+### 验收脚本（`tools/_round_check.py`）
+
+对比相邻两次 step 的 qflow：统计本次新变 `done` 的节点，并检查这些节点之间
+是否存在直接依赖（链内 `edges` + 跨链 `links`，**必须用 node id，不是 label**）。
+`violations=0` 才算通过。
+
+实测（开发树 + 包 W6.12，dbg 沙盒）：
+
+```
+ParadigmSyllogismCaseViewSource → finished，20 次 step / 18~19 轮，violations=0
+  同轮并行示例：UIntAdd 与 UIntMod 同一轮落定（round 相同）
+CalculatorStart → 33 步出表单、提交 3+4 回执后 59 步 finished
+```
+
+注意：改"一层一步"后，之前那种"一次 step 连泵 48 个节点"的加速被撤销，
+所以同样的链需要的 step 数变多（17 步 → 20 步），这是语义要求，不是退化。
