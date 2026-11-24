@@ -154,6 +154,15 @@ namespace Q_A {
 		HealSkipCnt().erase(A);
 		fflush(stderr);
 	}
+	// 同上，但指纹已由调用方算好：节点可能刚被 RemoveQuestionFlowMapNode
+	// 摘除，副本里指向槽位存储的 KeySpace 已悬空，此时再算指纹就是一次 AV。
+	static void BootstrapHealBuiltNoteFp(unsigned int A, unsigned long long Fp)
+	{
+		std::lock_guard<std::recursive_mutex> G(HealBuiltMutex());
+		HealBuiltFp()[A] = Fp;
+		HealSkipCnt().erase(A);
+		fflush(stderr);
+	}
 	// 遗忘：新 Pending 节点落到某地址时，清掉该槽位的陈旧 heal 记录。
 	// 否则槽位复用 + 同模板指纹会让新挂起被误判"已构建"heal-skip，
 	// 任务被移除却从不构建（衍生任务链静默消失）。
@@ -6005,10 +6014,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 它仍是 0x103（Pending|Inspire），说明"建了子链但没消费
 					// 占位"，下一轮会再次捕获同一个占位——链看起来在推进，
 					// 实际是同一层无限重建（QFM_End 缓慢增长、节点泄漏）。
+					// 这三个值是"摘除判据"，作用域必须覆盖到下面的 reap 块。
+					unsigned int BcA = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
+					unsigned int StNow = 0xFFFFFFFFu;
+					bool BcAlive = false;
 					{
-						unsigned int BcA = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
-						unsigned int StNow = 0xFFFFFFFFu;
-						bool BcAlive = false;
 						try {
 							Element P2, A2, N2;
 							NewOrderedPairFunction(EmptyElement, P2);
@@ -6034,25 +6044,6 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							BcA, (int)Built, (int)BcAlive, StNow,
 							(unsigned int)Added1.size(), 10);
 						fflush(stderr);
-						// 占位消费兜底：构建成功即"图1 占位已被消费"，它必须从
-						// 图里消失。约定由 SolutionReplace 的 RemoveNode 负责，
-						// 实测存在遗漏（alive=1 且仍是 0x103 Pending|Inspire）——
-						// 于是同一层占位被反复捕获、反复重建，QFM 持续膨胀直到
-						// 整条链停摆。这里补一次移除（对已消费占位幂等）。
-						if (Built && BcAlive && BsIsCapturePlaceholderState(StNow)) {
-							bool ROk = false;
-							try {
-								Element RA;
-								NewUIntElementFunction(EmptyElement, RA);
-								GetUIntElement(RA) = BcA;
-								ROk = RemoveQuestionFlowMapNodeFunction(RA, QuestionFlowMap);
-								ReleaseElementFunction(EmptyElement, RA);
-							}
-							catch (...) { ROk = false; }
-							fprintf(stderr, "[BKF] reap a=%u ok=%d%c", BcA,
-								(int)ROk, 10);
-							fflush(stderr);
-						}
 					}
 					if (Built) {
 						ZeroElementFunction(EmptyElement, SLMCopy);
@@ -6083,16 +6074,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					}
 					if (Built) BsBuildFailReset(GetEleOrder(Node, MapInformation));
 					BsDiagStageSet(3);
+					// 摘除放在所有"读 Node 副本"的代码之后：
+					// RemoveQuestionFlowMapNode 会释放该槽位的存储，副本里
+					// 指向它的 KeySpace 随之悬空，再读就是一次 AV（实测：
+					// [BKF] reap ok=1 之后紧跟 [AMD] av=0xC0000005）。
+					// 因此先把副本里还要用到的值取干净，摘除之后一律只用
+					// 标量（地址/哈希），不再解引用 Node 的任何子元素。
+					unsigned int ReapAddr = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
+					unsigned long long ReapFp = BootstrapNodeFingerprint(Node);
 					if (Built) {
-						BootstrapHealBuiltNote(
-							GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
-							Node);
+						BootstrapHealBuiltNoteFp(ReapAddr, ReapFp);
 						BsDiagStageSet(4);
-						try {
-							Element& MS8 = GetEleOrder(Node, MapActiveState);
-							GetUIntElement(MS8) = (GetUIntElement(MS8) & ~0x7u) | 1u;
-						}
-						catch (...) {}
+						// 这里已不再写 Node 副本（下面 reap 会摘除槽位，副本
+						// 的 KeySpace 随之悬空）。节点状态由写回路径自行落定，
+						// 副本上的状态位没有语义作用——原实现写它只是为了
+						// 让后续 heal 判据看到"已构建"，现已改用指纹。
 						BsDiagStageSet(5);
 						GetUIntElement(Range)++;
 						if (midK == 1 && FlagCount >= 3 &&
@@ -6102,6 +6098,25 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						if (midK == 2 && FlagCount >= 4 &&
 							!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount + 3), NullElementSet)) {
 							GetBoolElement(GetEleOrder(Domain, DomainSize - FlagCount + 3)) = true;
+						}
+						// 占位消费兜底：构建成功即"图1 占位已被消费"，它必须从
+						// 图里消失。约定由 SolutionReplace 的 RemoveNode 负责，
+						// 实测存在遗漏（alive=1 且仍是 0x103 Pending|Inspire）——
+						// 于是同一层占位被反复捕获、反复重建，QFM 持续膨胀直到
+						// 整条链停摆。这里补一次移除（对已消费占位幂等）。
+						if (Built && BcAlive && BsIsCapturePlaceholderState(StNow)) {
+							bool ROk = false;
+							try {
+								Element RA;
+								NewUIntElementFunction(EmptyElement, RA);
+								GetUIntElement(RA) = BcA;
+								ROk = RemoveQuestionFlowMapNodeFunction(RA, QuestionFlowMap);
+								ReleaseElementFunction(EmptyElement, RA);
+							}
+							catch (...) { ROk = false; }
+							fprintf(stderr, "[BKF] reap a=%u ok=%d%c", BcA,
+								(int)ROk, 10);
+							fflush(stderr);
 						}
 						BsDiagStageSet(6);
 					}

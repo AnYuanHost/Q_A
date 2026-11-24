@@ -15,8 +15,18 @@
 	Match
 	Untractable
 
+	CopyElement
+	( Match )
+	MatchCopy
+	TraUntractable
+
+	ParadigmStageForm
+	( StageCheck StageCheckTitle StageCheckBody )
+	CheckAck
+	Untractable
+
 	ParadigmSyllogismCaseForm
-	( Verdict ExpectedValid IndexPresent )
+	( MatchCopy ExpectedValid IndexPresent )
 	FormFields
 	Untractable
 
@@ -26,7 +36,7 @@
 	TraUntractable
 
 	ParadigmSyllogismCaseReport
-	( FieldMask ExpectedValid Verdict )
+	( FieldMask ExpectedValid MatchCopy )
 	Report
 	Untractable
 }

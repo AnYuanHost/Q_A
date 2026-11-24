@@ -1,0 +1,187 @@
+{
+	ParadigmStageForm
+	( Stage Title Body )
+	Done
+	Pending
+}
+{
+	ServicePack
+	( TagStrC Title )
+	PkTitle
+	Tractable
+
+	ServicePack
+	( TagStrC Body )
+	PkBody
+	TraUntractable
+
+	ServicePack
+	( TagStrC Stage )
+	PkStage
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Meta
+	TraUntractable
+
+	CopyElement
+	PkStage
+	StageC
+	TraUntractable
+
+	PutPairFirstElement
+	StageC
+	Meta
+	TraUntractable
+
+	CopyElement
+	PkBody
+	BodyC
+	TraUntractable
+
+	PutPairSecoundElement
+	BodyC
+	Meta
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Meta )
+	MetaPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	StageField
+	TraUntractable
+
+	CopyElement
+	PkStage
+	SFNameC
+	TraUntractable
+
+	PutPairFirstElement
+	SFNameC
+	StageField
+	TraUntractable
+
+	CopyElement
+	MetaPkg
+	SFMetaC
+	TraUntractable
+
+	PutPairSecoundElement
+	SFMetaC
+	StageField
+	TraUntractable
+
+	ServicePack
+	( TagOrdC StageField )
+	StageFieldPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	BodyField
+	TraUntractable
+
+	CopyElement
+	PkBody
+	BFNameC
+	TraUntractable
+
+	PutPairFirstElement
+	BFNameC
+	BodyField
+	TraUntractable
+
+	CopyElement
+	MetaPkg
+	BFMetaC
+	TraUntractable
+
+	PutPairSecoundElement
+	BFMetaC
+	BodyField
+	TraUntractable
+
+	ServicePack
+	( TagOrdC BodyField )
+	BodyFieldPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Fields
+	TraUntractable
+
+	CopyElement
+	StageFieldPkg
+	FFirst
+	TraUntractable
+
+	PutPairFirstElement
+	FFirst
+	Fields
+	TraUntractable
+
+	CopyElement
+	BodyFieldPkg
+	FSecond
+	TraUntractable
+
+	PutPairSecoundElement
+	FSecond
+	Fields
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Fields )
+	FieldsPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	FormBody
+	TraUntractable
+
+	CopyElement
+	PkTitle
+	FTitleC
+	TraUntractable
+
+	PutPairFirstElement
+	FTitleC
+	FormBody
+	TraUntractable
+
+	CopyElement
+	FieldsPkg
+	FFieldsC
+	TraUntractable
+
+	PutPairSecoundElement
+	FFieldsC
+	FormBody
+	TraUntractable
+
+	ServicePack
+	( TagOrdC FormBody )
+	FormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir FormPkg )
+	SeqR
+	TraUntractable
+
+	ServiceFormReceipt
+	( SvcDir WaitMs SeqR )
+	Receipt
+	TraUntractable
+
+	CopyElement
+	Stage
+	Done
+	TraUntractable
+}

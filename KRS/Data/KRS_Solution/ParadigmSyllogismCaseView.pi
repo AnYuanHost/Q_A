@@ -7,6 +7,9 @@ IndexPresent UInt 1 Unlimited Common
 Code4 UInt 4 Unlimited Common
 Code8 UInt 8 Unlimited Common
 Code64 UInt 64 Unlimited Common
+StageCheck UInt 2 Unlimited Common
+StageCheckTitle String 范式案例·判断 Unlimited Common
+StageCheckBody String 三段论判定已完成，请确认推进到结果生成 Unlimited Common
 FigM1 UInt 2 Unlimited Login
 FigureCode UInt 3 Unlimited Login
 MoodCode UInt 4 Unlimited Login
@@ -23,3 +26,5 @@ RC UInt 13 Unlimited Login
 S2 UInt 14 Unlimited Login
 FieldMask UInt 15 Unlimited Login
 Report UInt 16 Unlimited Login
+MatchCopy UInt 17 Unlimited Login
+CheckAck UInt 18 Unlimited Login
