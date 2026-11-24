@@ -6000,6 +6000,39 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						&SolV1);
 					std::vector<unsigned int> Added1;
 					if (Built) BsDbgCollectAddedAddrs(SolV1, Added1);
+					// 常开指纹：Built 为真但 Added 为空 = "解法登记成功却没建出
+					// 任何节点"。此时占位被消费（0x103→已处理）、子图却没有落地，
+					// 后继全部 TraUntractable，业务图既不排空也不推进——表现为
+					// sandbox.step 卡在派单等待、allotBusy 长期不复位。
+					// 这是最容易被误判成"链卡住"的不一致态，必须显式留痕。
+					{
+						unsigned int FMapEnd = 0, SMapEnd = 0;
+						try {
+							using namespace SolutionLanguageExplainManager_Struct;
+							using namespace SolutionLanguageNodeOrder_Struct;
+							Element& FM = GetEleOrder(SLM, SL_FirstMap);
+							Element& SM = GetEleOrder(SLM, SL_SecoundMap);
+							FMapEnd = GetUIntElement(GetEleOrder(GetEleOrder(FM, SLNO_Parameter), SLNO_End));
+							SMapEnd = GetUIntElement(GetEleOrder(GetEleOrder(SM, SLNO_Parameter), SLNO_End));
+						}
+						catch (...) {}
+						if (Built && Added1.empty()) {
+							std::string Ks;
+							try {
+								Element& MIE = GetEleOrder(Node, QuestionNode_Struct::MapInformation);
+								if (MIE.KeySpace != nullptr && MIE.Size > 0) {
+									unsigned int KL = MIE.Size;
+									while (KL > 0 && MIE.KeySpace[KL - 1] == 0) KL--;
+									Ks.assign(MIE.KeySpace, KL);
+								}
+							}
+							catch (...) {}
+							fprintf(stderr, "[BKE] empty-build key=%s fend=%u send=%u q0=%u q1=%u%c",
+								Ks.c_str(), FMapEnd, SMapEnd, ScopeE0,
+								BsDbgQfmEnd(QuestionFlowMap), 10);
+							fflush(stderr);
+						}
+					}
 					ZeroElementFunction(EmptyElement, SolV1);
 					if (Built) {
 						BootstrapDbgScopeNoteBuild(
