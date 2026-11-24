@@ -1,0 +1,871 @@
+{
+ "lib": {
+  "name": "问答流图维护知识库",
+  "folder": "..\\..\\KRS\\QuestionFlowMaintain_KRS",
+  "offset": 4259840,
+  "depends": [
+   65791
+  ]
+ },
+ "objects": [
+  {
+   "id": "method-type",
+   "name": "q01:type:method-type"
+  },
+  {
+   "id": "quality-type",
+   "name": "q01:type:quality-type"
+  },
+  {
+   "id": "contract-type",
+   "name": "q01:type:contract-type"
+  },
+  {
+   "id": "gate-type",
+   "name": "q01:type:gate-type"
+  },
+  {
+   "id": "gate-kind",
+   "name": "q01:q:gate-kind"
+  },
+  {
+   "id": "gate-reason",
+   "name": "q01:q:gate-reason"
+  },
+  {
+   "id": "gate-window",
+   "name": "q01:q:gate-window"
+  },
+  {
+   "id": "addr-safe",
+   "name": "q01:q:addr-safe"
+  },
+  {
+   "id": "trigger",
+   "name": "q01:q:trigger"
+  },
+  {
+   "id": "step-order",
+   "name": "q01:q:step-order"
+  },
+  {
+   "id": "step-uses",
+   "name": "q01:q:step-uses"
+  },
+  {
+   "id": "invariant",
+   "name": "q01:q:invariant"
+  },
+  {
+   "id": "contract-io",
+   "name": "q01:q:contract-io"
+  },
+  {
+   "id": "note",
+   "name": "q01:q:note"
+  },
+  {
+   "id": "example",
+   "name": "q01:q:example"
+  },
+  {
+   "id": "m-qfm-reclaim",
+   "name": "q01:c:m-qfm-reclaim"
+  },
+  {
+   "id": "m-qfm-compact",
+   "name": "q01:c:m-qfm-compact"
+  },
+  {
+   "id": "m-qfm-addr-safety",
+   "name": "q01:c:m-qfm-addr-safety"
+  },
+  {
+   "id": "g-pushback",
+   "name": "q01:c:g-pushback"
+  },
+  {
+   "id": "g-bootstrap",
+   "name": "q01:c:g-bootstrap"
+  },
+  {
+   "id": "g-window",
+   "name": "q01:c:g-window"
+  },
+  {
+   "id": "t-trigger",
+   "name": "q01:c:t-trigger"
+  },
+  {
+   "id": "t-unlock",
+   "name": "q01:c:t-unlock"
+  },
+  {
+   "id": "step-halt",
+   "name": "q01:c:step-halt"
+  },
+  {
+   "id": "step-lock",
+   "name": "q01:c:step-lock"
+  },
+  {
+   "id": "step-compact",
+   "name": "q01:c:step-compact"
+  },
+  {
+   "id": "step-resume",
+   "name": "q01:c:step-resume"
+  },
+  {
+   "id": "r-gate-pushback",
+   "name": "q01:c:r-gate-pushback"
+  },
+  {
+   "id": "r-gate-bootstrap",
+   "name": "q01:c:r-gate-bootstrap"
+  },
+  {
+   "id": "r-polling-safe",
+   "name": "q01:c:r-polling-safe"
+  },
+  {
+   "id": "r-invariant-window",
+   "name": "q01:c:r-invariant-window"
+  },
+  {
+   "id": "c-maintain",
+   "name": "q01:c:c-maintain"
+  },
+  {
+   "id": "ex-maintain",
+   "name": "q01:c:ex-maintain"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "q01:type:method-type",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:type:method-type",
+   "q": 786464,
+   "data": "维护方法类型"
+  },
+  {
+   "obj": "q01:type:method-type",
+   "q": 786466,
+   "data": "问答流图维护动作的元类型：回收、压实、地址安全约定。"
+  },
+  {
+   "obj": "q01:type:method-type",
+   "q": 786463,
+   "data": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:type:quality-type",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:type:quality-type",
+   "q": 786464,
+   "data": "质性类型"
+  },
+  {
+   "obj": "q01:type:quality-type",
+   "q": 786466,
+   "data": "以本库模式登记的质性对象所归属的类型。"
+  },
+  {
+   "obj": "q01:type:quality-type",
+   "q": 786463,
+   "data": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:type:contract-type",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:type:contract-type",
+   "q": 786464,
+   "data": "方法解法契约类型"
+  },
+  {
+   "obj": "q01:type:contract-type",
+   "q": 786466,
+   "data": "方法解法契约对象的类型（对应 Epi_Schema 786451）。"
+  },
+  {
+   "obj": "q01:type:contract-type",
+   "q": 786463,
+   "data": "q01:type:contract-type"
+  },
+  {
+   "obj": "q01:type:gate-type",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:type:gate-type",
+   "q": 786464,
+   "data": "闸门类型"
+  },
+  {
+   "obj": "q01:type:gate-type",
+   "q": 786466,
+   "data": "维护期间需要悬停的流程闸门：后推、自举构建。"
+  },
+  {
+   "obj": "q01:type:gate-type",
+   "q": 786463,
+   "data": "q01:type:gate-type"
+  },
+  {
+   "obj": "q01:q:gate-kind",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:gate-kind",
+   "q": 786464,
+   "data": "闸门对象"
+  },
+  {
+   "obj": "q01:q:gate-kind",
+   "q": 786466,
+   "data": "该闸门悬停的是哪个流程（后推 / 自举构建）。"
+  },
+  {
+   "obj": "q01:q:gate-kind",
+   "q": 786463,
+   "data": "q01:q:gate-kind"
+  },
+  {
+   "obj": "q01:q:gate-reason",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:gate-reason",
+   "q": 786464,
+   "data": "悬停理由"
+  },
+  {
+   "obj": "q01:q:gate-reason",
+   "q": 786466,
+   "data": "为什么该流程必须悬停：它按问答流图地址工作。"
+  },
+  {
+   "obj": "q01:q:gate-reason",
+   "q": 786463,
+   "data": "q01:q:gate-reason"
+  },
+  {
+   "obj": "q01:q:gate-window",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:gate-window",
+   "q": 786464,
+   "data": "悬停窗口"
+  },
+  {
+   "obj": "q01:q:gate-window",
+   "q": 786466,
+   "data": "闸门从哪条语句开始、到哪条语句结束（必须同一语句）。"
+  },
+  {
+   "obj": "q01:q:gate-window",
+   "q": 786463,
+   "data": "q01:q:gate-window"
+  },
+  {
+   "obj": "q01:q:addr-safe",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:addr-safe",
+   "q": 786464,
+   "data": "地址无关性"
+  },
+  {
+   "obj": "q01:q:addr-safe",
+   "q": 786466,
+   "data": "该流程不使用问答流图地址（传节点引用），因此无需悬停。"
+  },
+  {
+   "obj": "q01:q:addr-safe",
+   "q": 786463,
+   "data": "q01:q:addr-safe"
+  },
+  {
+   "obj": "q01:q:trigger",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:trigger",
+   "q": 786464,
+   "data": "触发条件"
+  },
+  {
+   "obj": "q01:q:trigger",
+   "q": 786466,
+   "data": "判定应当维护的前置条件。"
+  },
+  {
+   "obj": "q01:q:trigger",
+   "q": 786463,
+   "data": "q01:q:trigger"
+  },
+  {
+   "obj": "q01:q:step-order",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:step-order",
+   "q": 786464,
+   "data": "步骤序号"
+  },
+  {
+   "obj": "q01:q:step-order",
+   "q": 786466,
+   "data": "维护流程内部的执行序位。"
+  },
+  {
+   "obj": "q01:q:step-order",
+   "q": 786463,
+   "data": "q01:q:step-order"
+  },
+  {
+   "obj": "q01:q:step-uses",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:step-uses",
+   "q": 786464,
+   "data": "步骤使用映射"
+  },
+  {
+   "obj": "q01:q:step-uses",
+   "q": 786466,
+   "data": "该步骤调用的映射名。"
+  },
+  {
+   "obj": "q01:q:step-uses",
+   "q": 786463,
+   "data": "q01:q:step-uses"
+  },
+  {
+   "obj": "q01:q:invariant",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:invariant",
+   "q": 786464,
+   "data": "不变式"
+  },
+  {
+   "obj": "q01:q:invariant",
+   "q": 786466,
+   "data": "维护过程中必须恒成立的约束。"
+  },
+  {
+   "obj": "q01:q:invariant",
+   "q": 786463,
+   "data": "q01:q:invariant"
+  },
+  {
+   "obj": "q01:q:contract-io",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:contract-io",
+   "q": 786464,
+   "data": "接口约定"
+  },
+  {
+   "obj": "q01:q:contract-io",
+   "q": 786466,
+   "data": "方法解法契约的输入输出编码。"
+  },
+  {
+   "obj": "q01:q:contract-io",
+   "q": 786463,
+   "data": "q01:q:contract-io"
+  },
+  {
+   "obj": "q01:q:note",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:note",
+   "q": 786464,
+   "data": "注释"
+  },
+  {
+   "obj": "q01:q:note",
+   "q": 786466,
+   "data": "补充说明。"
+  },
+  {
+   "obj": "q01:q:note",
+   "q": 786463,
+   "data": "q01:q:note"
+  },
+  {
+   "obj": "q01:q:example",
+   "q": 786462,
+   "dataSI": "q01:type:quality-type"
+  },
+  {
+   "obj": "q01:q:example",
+   "q": 786464,
+   "data": "例"
+  },
+  {
+   "obj": "q01:q:example",
+   "q": 786466,
+   "data": "实测样例与指纹。"
+  },
+  {
+   "obj": "q01:q:example",
+   "q": 786463,
+   "data": "q01:q:example"
+  },
+  {
+   "obj": "q01:c:m-qfm-reclaim",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:m-qfm-reclaim",
+   "q": 786464,
+   "data": "回收已完成节点"
+  },
+  {
+   "obj": "q01:c:m-qfm-reclaim",
+   "q": 786466,
+   "data": "删除问答流图中已落定（Processed/Success）且不再被引用的节点；删除后槽位置空并累加 QFM_LazyNumber，是压实的输入。"
+  },
+  {
+   "obj": "q01:c:m-qfm-reclaim",
+   "q": 786463,
+   "data": "q01:c:m-qfm-reclaim"
+  },
+  {
+   "obj": "q01:c:m-qfm-compact",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:m-qfm-compact",
+   "q": 786464,
+   "data": "压实问答流图地址空间"
+  },
+  {
+   "obj": "q01:c:m-qfm-compact",
+   "q": 786466,
+   "data": "调 DefragmentQuestionFlowMap：把高地址的活节点搬到低地址空槽并截断 QFM_End。实测 [DFG] lazy=16 end=58->42 / [QFM] maintain end=26->19 reclaimed=7。"
+  },
+  {
+   "obj": "q01:c:m-qfm-compact",
+   "q": 786463,
+   "data": "q01:c:m-qfm-compact"
+  },
+  {
+   "obj": "q01:c:m-qfm-addr-safety",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:m-qfm-addr-safety",
+   "q": 786464,
+   "data": "地址安全约定"
+  },
+  {
+   "obj": "q01:c:m-qfm-addr-safety",
+   "q": 786466,
+   "data": "需要地址的流程才受压实影响：后推（按地址追写链指针）、自举构建（投入新解法立刻改写地址空间）。零轮询机的分配与执行传节点引用，不使用问答流图地址，因此无需悬停。"
+  },
+  {
+   "obj": "q01:c:m-qfm-addr-safety",
+   "q": 786463,
+   "data": "q01:c:m-qfm-addr-safety"
+  },
+  {
+   "obj": "q01:c:g-pushback",
+   "q": 786462,
+   "dataSI": "q01:type:gate-type"
+  },
+  {
+   "obj": "q01:c:g-pushback",
+   "q": 786464,
+   "data": "后推闸门"
+  },
+  {
+   "obj": "q01:c:g-pushback",
+   "q": 786466,
+   "data": "主流程的后推相位（KRSPollingDrivenZeroPushBack）在压实期间短路：它按地址改写 Next/Last 链指针，地址一变就会把链追到错误位置。"
+  },
+  {
+   "obj": "q01:c:g-pushback",
+   "q": 786463,
+   "data": "q01:c:g-pushback"
+  },
+  {
+   "obj": "q01:c:g-bootstrap",
+   "q": 786462,
+   "dataSI": "q01:type:gate-type"
+  },
+  {
+   "obj": "q01:c:g-bootstrap",
+   "q": 786464,
+   "data": "自举构建闸门"
+  },
+  {
+   "obj": "q01:c:g-bootstrap",
+   "q": 786466,
+   "data": "BootstrapBuildKeyedSolution / BootstrapConstructSolution 在压实期间入口返回：新解法会新建节点并扩 End，等于在搬动过程中改写地址空间。"
+  },
+  {
+   "obj": "q01:c:g-bootstrap",
+   "q": 786463,
+   "data": "q01:c:g-bootstrap"
+  },
+  {
+   "obj": "q01:c:g-window",
+   "q": 786462,
+   "dataSI": "q01:type:gate-type"
+  },
+  {
+   "obj": "q01:c:g-window",
+   "q": 786464,
+   "data": "同一语句窗口"
+  },
+  {
+   "obj": "q01:c:g-window",
+   "q": 786466,
+   "data": "加锁、压实、解锁必须发生在一条解决语言语句（一次 Map 调用）内。若跨语句，禁用后推后主流程再也推不动下一个问题，维护完成后无法恢复。"
+  },
+  {
+   "obj": "q01:c:g-window",
+   "q": 786463,
+   "data": "q01:c:g-window"
+  },
+  {
+   "obj": "q01:c:t-trigger",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:t-trigger",
+   "q": 786464,
+   "data": "维护触发条件"
+  },
+  {
+   "obj": "q01:c:t-trigger",
+   "q": 786466,
+   "data": "无在飞 PD（QuestionFlowExecInFlight==0）+ 空洞数 QFM_LazyNumber>=16 + QFM_End>=48 + 业务图静默（Tractable/Pending/Untractable 三链全空，即已注册的解决方案全部替换完）。"
+  },
+  {
+   "obj": "q01:c:t-trigger",
+   "q": 786463,
+   "data": "q01:c:t-trigger"
+  },
+  {
+   "obj": "q01:c:t-unlock",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:t-unlock",
+   "q": 786464,
+   "data": "维护后恢复"
+  },
+  {
+   "obj": "q01:c:t-unlock",
+   "q": 786466,
+   "data": "压实完成即在同一条语句内解除两道闸门并释放问答流图；此后智能体恢复产生新解决方案、继续执行任务。"
+  },
+  {
+   "obj": "q01:c:t-unlock",
+   "q": 786463,
+   "data": "q01:c:t-unlock"
+  },
+  {
+   "obj": "q01:c:step-halt",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:step-halt",
+   "q": 786464,
+   "data": "悬停后推与构建"
+  },
+  {
+   "obj": "q01:c:step-halt",
+   "q": 786466,
+   "data": "ServiceQuestionFlowMaintain"
+  },
+  {
+   "obj": "q01:c:step-halt",
+   "q": 786463,
+   "data": "q01:c:step-halt"
+  },
+  {
+   "obj": "q01:c:step-lock",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:step-lock",
+   "q": 786464,
+   "data": "持 QFM 互斥锁"
+  },
+  {
+   "obj": "q01:c:step-lock",
+   "q": 786466,
+   "data": "QuestionFlowMapMutex（原语内部 recursive_mutex）"
+  },
+  {
+   "obj": "q01:c:step-lock",
+   "q": 786463,
+   "data": "q01:c:step-lock"
+  },
+  {
+   "obj": "q01:c:step-compact",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:step-compact",
+   "q": 786464,
+   "data": "压实地址空间"
+  },
+  {
+   "obj": "q01:c:step-compact",
+   "q": 786466,
+   "data": "DefragmentQuestionFlowMap"
+  },
+  {
+   "obj": "q01:c:step-compact",
+   "q": 786463,
+   "data": "q01:c:step-compact"
+  },
+  {
+   "obj": "q01:c:step-resume",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:step-resume",
+   "q": 786464,
+   "data": "解除闸门并归还流图"
+  },
+  {
+   "obj": "q01:c:step-resume",
+   "q": 786466,
+   "data": "ServiceQuestionFlowMaintain"
+  },
+  {
+   "obj": "q01:c:step-resume",
+   "q": 786463,
+   "data": "q01:c:step-resume"
+  },
+  {
+   "obj": "q01:c:r-gate-pushback",
+   "q": 786462,
+   "dataSI": "q01:type:gate-type"
+  },
+  {
+   "obj": "q01:c:r-gate-pushback",
+   "q": 786464,
+   "data": "后推闸门登记"
+  },
+  {
+   "obj": "q01:c:r-gate-pushback",
+   "q": 786466,
+   "data": "后推按地址工作，压实期间必须悬停。"
+  },
+  {
+   "obj": "q01:c:r-gate-pushback",
+   "q": 786463,
+   "data": "q01:c:r-gate-pushback"
+  },
+  {
+   "obj": "q01:c:r-gate-pushback",
+   "q": "q01:q:gate-kind",
+   "data": "pushback"
+  },
+  {
+   "obj": "q01:c:r-gate-pushback",
+   "q": "q01:q:gate-reason",
+   "data": "按地址追写 Next/Last 链指针"
+  },
+  {
+   "obj": "q01:c:r-gate-pushback",
+   "q": "q01:q:gate-window",
+   "data": "同一语句：gPDZPushBackSuspend 置位→压实→复位"
+  },
+  {
+   "obj": "q01:c:r-gate-bootstrap",
+   "q": 786462,
+   "dataSI": "q01:type:gate-type"
+  },
+  {
+   "obj": "q01:c:r-gate-bootstrap",
+   "q": 786464,
+   "data": "自举构建闸门登记"
+  },
+  {
+   "obj": "q01:c:r-gate-bootstrap",
+   "q": 786466,
+   "data": "构建会投入新解法并改写地址空间，压实期间必须阻断。"
+  },
+  {
+   "obj": "q01:c:r-gate-bootstrap",
+   "q": 786463,
+   "data": "q01:c:r-gate-bootstrap"
+  },
+  {
+   "obj": "q01:c:r-gate-bootstrap",
+   "q": "q01:q:gate-kind",
+   "data": "bootstrap"
+  },
+  {
+   "obj": "q01:c:r-gate-bootstrap",
+   "q": "q01:q:gate-reason",
+   "data": "新建节点/扩 End，等于在搬动中改写地址"
+  },
+  {
+   "obj": "q01:c:r-gate-bootstrap",
+   "q": "q01:q:gate-window",
+   "data": "同一语句：gBootstrapBuildBlock 置位→压实→复位"
+  },
+  {
+   "obj": "q01:c:r-polling-safe",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:r-polling-safe",
+   "q": 786464,
+   "data": "轮询机地址无关性登记"
+  },
+  {
+   "obj": "q01:c:r-polling-safe",
+   "q": 786466,
+   "data": "分配与执行不改问答流图地址，传节点引用即可安全并行。"
+  },
+  {
+   "obj": "q01:c:r-polling-safe",
+   "q": 786463,
+   "data": "q01:c:r-polling-safe"
+  },
+  {
+   "obj": "q01:c:r-polling-safe",
+   "q": "q01:q:addr-safe",
+   "data": "true"
+  },
+  {
+   "obj": "q01:c:r-polling-safe",
+   "q": "q01:q:note",
+   "data": "轮询机 AllotPD/PDMain 均以节点引用工作"
+  },
+  {
+   "obj": "q01:c:r-invariant-window",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:r-invariant-window",
+   "q": 786464,
+   "data": "同一语句不变式"
+  },
+  {
+   "obj": "q01:c:r-invariant-window",
+   "q": 786466,
+   "data": "加锁/压实/解锁三段不得跨语句。"
+  },
+  {
+   "obj": "q01:c:r-invariant-window",
+   "q": 786463,
+   "data": "q01:c:r-invariant-window"
+  },
+  {
+   "obj": "q01:c:r-invariant-window",
+   "q": "q01:q:invariant",
+   "data": "同一条解决语言语句内完成"
+  },
+  {
+   "obj": "q01:c:r-invariant-window",
+   "q": "q01:q:note",
+   "data": "否则禁用后推后无法恢复，主流程永久停摆"
+  },
+  {
+   "obj": "q01:c:c-maintain",
+   "q": 786462,
+   "dataSI": "q01:type:contract-type"
+  },
+  {
+   "obj": "q01:c:c-maintain",
+   "q": 786464,
+   "data": "维护原语契约"
+  },
+  {
+   "obj": "q01:c:c-maintain",
+   "q": 786466,
+   "data": "接口：ServiceQuestionFlowMaintain( ) → Order{did,endBefore,endAfter,reclaimed,lazy}。一条语句内完成悬停→压实→恢复；返回是否压实与前后 End。"
+  },
+  {
+   "obj": "q01:c:c-maintain",
+   "q": 786463,
+   "data": "q01:c:c-maintain"
+  },
+  {
+   "obj": "q01:c:c-maintain",
+   "q": "q01:q:contract-io",
+   "data": "ServiceQuestionFlowMaintain( ) → Order{did,endBefore,endAfter,reclaimed,lazy}"
+  },
+  {
+   "obj": "q01:c:c-maintain",
+   "q": "q01:q:note",
+   "data": "一条语句内完成悬停→压实→恢复；返回是否压实与前后 End。"
+  },
+  {
+   "obj": "q01:c:ex-maintain",
+   "q": 786462,
+   "dataSI": "q01:type:method-type"
+  },
+  {
+   "obj": "q01:c:ex-maintain",
+   "q": 786464,
+   "data": "例：维护指纹"
+  },
+  {
+   "obj": "q01:c:ex-maintain",
+   "q": 786466,
+   "data": "实测 [QFM] maintain did=1 end=22->17 reclaimed=5 lazy=5。"
+  },
+  {
+   "obj": "q01:c:ex-maintain",
+   "q": 786463,
+   "data": "q01:c:ex-maintain"
+  },
+  {
+   "obj": "q01:c:ex-maintain",
+   "q": "q01:q:example",
+   "data": "[QFM] maintain did=1 end=26->19 reclaimed=7 lazy=7"
+  }
+ ]
+}
