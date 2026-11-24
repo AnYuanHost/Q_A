@@ -111,6 +111,11 @@ namespace Q_A {
 		catch (...) { return false; }
 	}
 	// 排干本线程残余深度，返回实际解锁层数（供"全释再重锁"精确配平）。
+	// **只排本线程**：不能用 RescueOrphan 收尾——那个函数会给"疑似孤儿"
+	// 的**其它线程**认领所有权并 unlock，等于替别人放锁；随后别人的
+	// lock_guard 再 unlock 一次就把 _Count 打成负数、SRW 永占
+	// （[STALL-RAW] qfm=<allotTid>/1 + allotBusy=1 实证）。
+	// 孤儿/中毒回收统一交给看护线程（RecursiveMutexRescueOrphan/Poisoned）。
 	inline unsigned int RecursiveMutexDrainSelfCount(std::recursive_mutex& Mtx)
 	{
 		unsigned int N = 0;
@@ -122,9 +127,6 @@ namespace Q_A {
 				Mtx.unlock();
 				N++;
 			}
-			// 本线程若死于加锁半程，_id 未写入即为 -1：认领后排空，
-			// 避免 SRW 孤儿化永久堵死所有等待者。
-			RecursiveMutexRescueOrphan(Mtx);
 		}
 		catch (...) {}
 		return N;

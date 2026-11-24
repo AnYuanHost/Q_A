@@ -1,6 +1,7 @@
 # 取指定进程所有线程的 RIP，并按 .map 反查符号（无调试器时的挂起定位工具）
 # 用法: powershell -File tools/thread_rip.ps1 -Exe Service_Base -Map Service_Base/x64/Release/Service_Base.map
 param(
+    [int]$ProcId = 0,
     [string]$Exe = 'Service_Base',
     [string]$Map = 'Service_Base/x64/Release/Service_Base.map'
 )
@@ -121,6 +122,6 @@ public static class ThreadRip
 }
 '@
 Add-Type -TypeDefinition $src -Language CSharp
-$p = Get-Process $Exe -ErrorAction SilentlyContinue
+if ($ProcId -ne 0) { $p = Get-Process -Id $ProcId -ErrorAction SilentlyContinue } else { $p = @(Get-Process $Exe -ErrorAction SilentlyContinue)[0] }
 if (-not $p) { Write-Output "process not running"; exit 1 }
 [ThreadRip]::Dump($p.Id, (Resolve-Path $Map).Path) | ForEach-Object { Write-Output $_ }

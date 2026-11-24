@@ -1884,6 +1884,12 @@ static unsigned int SLMSlotBorn[8192];
 		__except (EXCEPTION_EXECUTE_HANDLER) {}
 	}
 
+	// PDMain 的 SEH 外壳。
+	// **不得在此清空 QFM 锁**：调用方（AllotPD）在进入前已把锁排干到 0 层，
+	// PDMain 体内即使有 try_lock/临时 lock_guard 被 SEH 跳过，其残留深度
+	// 也属于"调用方即将按 DrainN 配平"的范畴；这里再 DrainSelf 一次会额外
+	// 解掉不属于本相位的层，使调用方重锁与 _Count 脱钩（实证 [WD] qfm=<tid>/-1）。
+	// 残留深度由调用方统一的「重锁 + 精确配平」收口。
 	__declspec(noinline) static int PDMainGuarded(Element& PDElement)
 	{
 		__try {
@@ -1891,9 +1897,8 @@ static unsigned int SLMSlotBorn[8192];
 			return 1;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
-		QuestionFlowMapDrainSelf();
-		return 0;
-	}
+			return 0;
+		}
 	}
 
 	bool KRSPollingDrivenZeroAllotPDFunction(Element& Domain, Element& Range)
@@ -2113,18 +2118,37 @@ static unsigned int SLMSlotBorn[8192];
 				// then re-lock to the original depth (outer lock_guard stays
 				// balanced; same semantics as SvcSandboxWaitYield).
 				PDZLastActiveStage = 16;
-				unsigned int HoldDepth = QuestionFlowMapHoldDepth();
-				// 重锁层数必须取"实际解锁层数"而不是读出的 _Count：
-				// 簿记一旦被 SEH 路径污染成天文数字，按 _Count 重锁
-				// 会把中毒放大成永久饥饿（[WD] qfm=<tid>/528046628 实证）。
-				if (HoldDepth > 0) HoldDepth = QuestionFlowMapDrainSelfCount();
+				// DrainN = 实际解掉的层数。随后无论 PDMain 走正常返回、
+				// C++ 异常还是 SEH 跳过局部 lock_guard，都统一按
+				//   while (实际深度 > DrainN) unlock;  then  重锁 DrainN 层
+				// 收口：残留层归零再逐层重锁回去。
+				// 旧写法只补 lock DrainN 次、不清理残留，一旦 PDMain 体内
+				// 有 lock_guard 被 SEH 跳过，_Count 就逐轮漂高
+				// （[WD] qfm=<tid>/528046628 实证）；而若某次 DrainSelfCount
+				// 读到的深度偏小，重锁层数又会少于外层 lock_guard 的层数，
+				// 后续 unlock 把 _Count 打成负数、SRW 永占、全体线程饿死
+				// （[STALL-RAW] qfm=<allotTid>/1 + allotBusy=1 实证：
+				// 派单线程自己持锁却停在 allot-enter 再也出不来）。
+				unsigned int DrainN = 0;
+				{
+					unsigned int HoldDepth = QuestionFlowMapHoldDepth();
+					if (HoldDepth > 0) DrainN = QuestionFlowMapDrainSelfCount();
+				}
 				PDZLastActiveStage = 17;
 				try {
 					PDMOk = PDMainGuarded(PDElement);
 				}
 				catch (...) { PDMOk = 0; }
 				PDZLastActiveStage = 18;
-				for (unsigned int Lk = 0; Lk < HoldDepth; Lk++)
+				// 收口：先把 PDMain 遗留的层全部清掉（最多 64 层保险），
+				// 再精确重锁 DrainN 层回去，使本帧外层 lock_guard 的
+				// 簿记与进入时一致。
+				for (unsigned int Cl = 0; Cl < 64; Cl++) {
+					unsigned int Now = QuestionFlowMapHoldDepth();
+					if (Now <= DrainN) break;
+					QuestionFlowMapMutex.unlock();
+				}
+				for (unsigned int Lk = 0; Lk < DrainN; Lk++)
 					QuestionFlowMapMutex.lock();
 				PDZLastActiveStage = 19;
 

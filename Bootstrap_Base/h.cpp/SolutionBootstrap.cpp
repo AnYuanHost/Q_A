@@ -8655,9 +8655,26 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace QuestionNode_Struct;
 		using namespace QuestionFlowMap_Struct;
 		std::vector<std::string> Done;
+		// ★ ABBA 死锁修复（锁序统一为 QFM → BsRelMutex）：
+		// 原实现在 **持 BsRelMutex** 的情况下遍历 BsRelTable 并逐个
+		// ReadQuestionFlowMapFunction 读图；而派单线程的路径正好相反——
+		//   AllotPD 持 QFM → BootstrapBuildKeyedSolution → BootstrapSemWatchChain 取 BsRelMutex
+		// 两条路径获取顺序相反，一旦并发就互相等死：
+		//   [STALL-RAW] qfm=<allotTid>/1 allot=201(allot-enter) stg=17/4/1
+		//   （派单线程持 QFM、卡在 SemWatchChain；泵线程持 BsRelMutex、卡在读图）
+		// 修法：**先把每个在册键的节点状态快照到局部表**（只做一次遍历，
+		// 期间持 QFM 保证读图安全），彻底释放 QFM 后再拿 BsRelMutex 处理
+		// BsRelTable。这样任何时刻都只有"先 QFM 后 Rel"一种顺序。
+		// 顺带修掉原实现"不持 QFM 读图"的未定义行为。
+		std::vector<std::pair<std::string, bool>> Snap;   // 键 → 是否全部落定
 		{
-			std::lock_guard<std::recursive_mutex> L(BsRelMutex);
-			if (BsRelTable.empty()) return;
+			std::lock_guard<std::recursive_mutex> Q(QuestionFlowMapMutex);
+			std::vector<std::string> Keys;
+			{
+				std::lock_guard<std::recursive_mutex> L(BsRelMutex);
+				if (BsRelTable.empty()) return;
+				for (auto& Kv : BsRelTable) Keys.push_back(Kv.first);
+			}
 			Element& QFM = GetEleOrder(Engine, KRSPDZ_QuestionMap);
 			if (NullElementSetTest(QFM, NullElementSet)) return;
 			Element Pair, Node, AU;
@@ -8670,9 +8687,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				QPg = GetUIntElement(GetEleOrder(Param, QFM_PageSize));
 			}
 			catch (...) { return; }
-			for (auto& Kv : BsRelTable) {
+			for (auto& Key : Keys) {
+				std::vector<unsigned int> Nodes;
+				{
+					std::lock_guard<std::recursive_mutex> L(BsRelMutex);
+					auto It = BsRelTable.find(Key);
+					if (It == BsRelTable.end()) continue;   // 期间已被释放
+					Nodes = It->second.Nodes;
+				}
 				bool AllDone = true;
-				for (unsigned int A : Kv.second.Nodes) {
+				for (unsigned int A : Nodes) {
 					// 越界地址不读：链节点被回收/页收缩后，读已释放地址会撞硬件看门狗段。
 					if (A >= QEnd || QPg == 0) continue;
 					GetUIntElement(AU) = A;
@@ -8723,11 +8747,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					AllDone = false;
 					break;
 				}
-				if (AllDone) Done.push_back(Kv.first);
+				Snap.push_back(std::make_pair(Key, AllDone));
 			}
 			ReleaseElementFunction(EmptyElement, Pair);
 			ReleaseElementFunction(EmptyElement, AU);
-			for (auto& K : Done) BsRelTable.erase(K);
+		}
+		// 到这里 QFM 已彻底释放，才碰 BsRelTable（锁序恒为 QFM → Rel）。
+		{
+			std::lock_guard<std::recursive_mutex> L(BsRelMutex);
+			for (auto& SK : Snap) {
+				if (!SK.second) continue;
+				if (BsRelTable.erase(SK.first) != 0) Done.push_back(SK.first);
+			}
 		}
 		for (auto& K : Done) {
 			Element KeyEl;
@@ -8747,10 +8778,25 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	// SEH 壳：链节点地址在替换/回收后可能已失效，读取会撞硬件 AV
 	//（catch(...) 捕不到，会直接把 sandbox.step 判成失败）。归一化为
 	// "本轮跳过"，下一轮再看。
+	// ★ 必须按"进入时深度"补解锁：BsSemSweepCore 内部有 QFM 的
+	// std::lock_guard，而 SEH 不展开 C++ 栈——__except 一旦命中，那个
+	// lock_guard 的析构就被跳过，QFM 层数永久 +1。泵每轮都调本函数，
+	// 于是逐轮泄漏：qfm=<pump>/8 → 派单线程在 AllotPD 入口永久排队
+	// （[STALL-RAW] allot=201 allotBusy=1，现场 [QPH] from=17 to=20 0->1）。
+	// 与 SandboxPhaseSafe / PDZPhaseSafe 同构：只解到 EntryDepth，
+	// 全解会把调用者自己的层一起解掉，其 lock_guard 随后 unlock
+	// 又让 _Count 变负、SRW 永占。
 	void BootstrapSemSweepReleases(Element& Engine)
 	{
+		unsigned int EntryDepth = QuestionFlowMapHoldDepth();
 		__try { BsSemSweepCore(Engine); }
-		__except (EXCEPTION_EXECUTE_HANDLER) {}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			unsigned int Now = QuestionFlowMapHoldDepth();
+			while (Now > EntryDepth) {
+				QuestionFlowMapMutex.unlock();
+				Now--;
+			}
+		}
 	}
 
 	// 信号量键项播种：SemK 为 Common 参数，PD 构造时按【键值】（=任务键字节）
