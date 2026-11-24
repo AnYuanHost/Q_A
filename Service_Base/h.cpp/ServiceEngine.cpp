@@ -7858,6 +7858,105 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		return New;
 	}
 
+	// 尾部空槽截断：只把 QFM_End 往下收，**不搬任何节点**。
+	// 尾部是空的（Null 或 Zero）就说明这一段地址空间完全没用，
+	// 收掉它对任何链/引用都没有影响——这是最安全的一档缩容，
+	// 可以每泵轮都做。整表压实（搬活节点）留给收敛时刻的 SandboxMaybeDefrag。
+	static bool SandboxTrimTail(Element& Eng)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionFlowMap_Struct;
+		try {
+			Element& QFM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			if (NullElementSetTest(QFM, NullElementSet)) return false;
+			Element& Prm = GetEleOrder(QFM, QFM_Parameter);
+			unsigned int End = GetUIntElement(GetEleOrder(Prm, QFM_End));
+			unsigned int PageSize = GetUIntElement(GetEleOrder(Prm, QFM_PageSize));
+			if (End == 0 || PageSize == 0) return false;
+			Element& Order = GetEleOrder(QFM, QFM_Order);
+			unsigned int NewEnd = End;
+			while (NewEnd > 0) {
+				unsigned int PI = (NewEnd - 1) / PageSize, Slot = (NewEnd - 1) % PageSize;
+				if (PI >= GetEleOrderSize(Order)) { NewEnd--; continue; }
+				Element& Pg = GetEleOrder(Order, PI);
+				if (NullElementSetTest(Pg, NullElementSet) ||
+					!ElementOrderSetTest(Pg, ElementOrderSet)) { NewEnd--; continue; }
+				if (Slot >= GetEleOrderSize(Pg)) { NewEnd--; continue; }
+				Element& Nd = GetEleOrder(Pg, Slot);
+				if (!NullElementSetTest(Nd, NullElementSet)) break;   // 有节点（含 Wait）就停
+				NewEnd--;
+			}
+			if (NewEnd >= End) return false;
+			// 安全护栏：任何链头/链尾指针（含 FirstEmpty）若落在被砍掉的区间，
+			// 截断会把它们变成越界地址，BadAddr 判定随即把整条链判成死链
+			// （实测 [DFT] end=73->13 之后链直接停摆）。所以 NewEnd 必须
+			// 严格大于所有仍然有效的指针。
+			{
+				unsigned int MaxPtr = 0;
+				Element& FEOrd2 = GetEleOrder(QFM, QFM_FEAddress);
+				const unsigned int PtrFields[9] = {
+					QFM_TractableF, QFM_TractableE, QFM_PendingF, QFM_PendingE,
+					QFM_UntractableF, QFM_UntractableE, QFM_ProcessedF, QFM_ProcessedE,
+					QFM_FirstEmpty
+				};
+				for (int fi = 0; fi < 9; fi++) {
+					Element& PE = (PtrFields[fi] == QFM_FirstEmpty)
+						? GetEleOrder(Prm, QFM_FirstEmpty)
+						: GetEleOrder(FEOrd2, PtrFields[fi]);
+					unsigned int V = UINT_MAX;
+					try { V = GetUIntElement(PE); } catch (...) { V = UINT_MAX; }
+					if (V != UINT_MAX && V > MaxPtr) MaxPtr = V;
+				}
+				if (NewEnd <= MaxPtr) NewEnd = MaxPtr + 1;
+				if (NewEnd >= End) return false;
+			}
+			GetUIntElement(GetEleOrder(Prm, QFM_End)) = NewEnd;
+			unsigned int FE = GetUIntElement(GetEleOrder(Prm, QFM_FirstEmpty));
+			if (FE != UINT_MAX && FE >= NewEnd) {
+				GetUIntElement(GetEleOrder(Prm, QFM_FirstEmpty)) = NewEnd;   // 空槽指针收回
+			}
+			if (SvcDiagOn()) {
+				fprintf(stderr, "[DFT] end=%u->%u%c", End, NewEnd, 10);
+				fflush(stderr);
+			}
+			return true;
+		}
+		catch (...) { return false; }
+	}
+
+	// 业务图地址空间缩容：`DefragmentQuestionFlowMap` 一直只被注册成算子、
+	// 没有任何调用方，于是 QFM_End 只增不减（实测一条 30 层链 bend=72 且
+	// 之后不再回落）。每条相位、每次捕获、每轮快照都是 O(End) 走查，
+	// 长线任务里"节点数只涨不落 → 越跑越慢"就是这条路径。
+	// 这里按空洞数（QFM_LazyNumber）触发：无在飞 PD 时压一次，
+	// 把 End 收回到真实节点数附近。
+	static bool SandboxMaybeDefrag(Element& Eng)
+	{
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionFlowMap_Struct;
+		try {
+			if (QuestionFlowExecInFlight(Eng) != 0) return false;
+			Element& QFM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			if (NullElementSetTest(QFM, NullElementSet)) return false;
+			Element& Prm = GetEleOrder(QFM, QFM_Parameter);
+			unsigned int Lazy = GetUIntElement(GetEleOrder(Prm, QFM_LazyNumber));
+			unsigned int End = GetUIntElement(GetEleOrder(Prm, QFM_End));
+			unsigned int FE = GetUIntElement(GetEleOrder(Prm, QFM_FirstEmpty));
+			if (Lazy < 16u || FE == UINT_MAX || End < 48u) return false;
+			Element NullDom;   // Defrag 不使用 Domain，给一个空元素即可
+			try { DefragmentQuestionFlowMapFunction(NullDom, QFM); }
+			catch (...) { return false; }
+			unsigned int End2 = 0;
+			try { End2 = GetUIntElement(GetEleOrder(Prm, QFM_End)); } catch (...) {}
+			if (SvcDiagOn()) {
+				fprintf(stderr, "[DFG] lazy=%u end=%u->%u%c", Lazy, End, End2, 10);
+				fflush(stderr);
+			}
+			return true;
+		}
+		catch (...) { return false; }
+	}
+
 	// 轮次闸门（定义在 PollingDriven_Zero_Base.cpp）：本轮已完成地址计数、
 	// 被闸门挡下的派单数、本轮新完成的节点数（均为原子量，跨线程可见）。
 	extern std::atomic<unsigned int> gPDZRoundDoneN;
@@ -8058,6 +8157,21 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					// 语义等价且幂等（未完成 PD 跳过、坏槽防护内置）。
 					gSvcPumpCrumb = 17;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecyclePDFunction, Eng);
+					// 地址空间缩容只在**收敛时刻**做整表压实（见下方
+					// SandboxMaybeDefrag）。泵内的尾部截断默认关闭：实测它会把
+					// End 砍到 3/4 而业务图尚未收敛（[DFT] end=72->4），
+					// 之后 finished 判定拿不到收敛信号，前端会一直空转。
+					// 需要时用 QA_TRIMTAIL=1 打开做实验。
+					{
+						static int TrimOn = -1;
+						if (TrimOn < 0) {
+							char* TE = nullptr; size_t TL = 0;
+							_dupenv_s(&TE, &TL, "QA_TRIMTAIL");
+							TrimOn = (TE != nullptr) ? 1 : 0;
+							if (TE) free(TE);
+						}
+						if (TrimOn) SandboxTrimTail(Eng);
+					}
 					// 链尾释放（自举负责）：方案脚本不再自带 BootstrapSemRelease，
 					// 由构建期登记的"本链节点集合"在这里统一判定——全部落定即
 					// 释放该键，同键任务才可再抛。放在 recycle 之后，保证本轮
@@ -8320,6 +8434,11 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			fprintf(stderr, "[QN] step=%u bend=%u bpgs=%u rend=%u rpgs=%u\n",
 				gSandboxStepCount, BEnd, BPgs, REnd, RPgs);
 			fflush(stderr);
+		}
+		// 收敛时刻（本轮闩停）才做整表压实：此时没有在飞链，搬活节点不会
+		// 破坏进行中的状态。搬完地址全变，轮次表按新地址重建。
+		if (gSandboxStepFinished) {
+			if (SandboxMaybeDefrag(Eng)) gNodeRound.clear();
 		}
 		gSvcPumpCrumb = 31;
 		unsigned long long TSnap0 = GetTickCount64();
