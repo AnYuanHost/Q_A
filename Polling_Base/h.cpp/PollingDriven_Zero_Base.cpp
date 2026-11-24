@@ -1,5 +1,7 @@
 ﻿#include"PollingDriven_Zero_Base.h"
 
+#include<atomic>
+
 #include"E_S_M/h.cpp/All_E_S_M.h"
 #include"PollingDriven_Base.h"
 #include"QuestionNode_Base.h"
@@ -11,6 +13,42 @@
 namespace Q_A {
 
 	using namespace PollingDriven_Struct;
+
+	// ── 轮次闸门：一次 step = 一层（2026-11-24）──────────────────────────
+	// 语义要求（用户口径）：
+	//   · 只有节点被执行完成才算推进一轮；
+	//   · 并行节点可以在同一轮内一起完成；
+	//   · 串行的两个节点不得在同一轮完成（后继必须留给下一轮）。
+	// 实现：step 开始时把"本轮已完成地址"清零；AllotPD（派单工作线程）
+	// 派单前检查候选节点的图内前驱是否已在本轮完成——是则本轮跳过
+	// （节点留在 Tractable 链，下一次 step 再派）。派发执行完若节点已落定
+	// （Processed/Success）立刻登记，使同一次遍历里的串行后继也被挡住。
+	// 用固定数组 + 原子计数（不用 STL 容器）：写者是派单线程、读者是 step
+	// 线程，容器无法无锁共享；"先写槽位再发布计数"保证读者看到计数时槽位已就绪。
+	constexpr unsigned int PDZ_ROUND_CAP = 128;
+	std::atomic<unsigned int> gPDZRoundDoneN{ 0 };
+	unsigned int gPDZRoundDoneAddr[PDZ_ROUND_CAP] = { 0 };
+	std::atomic<unsigned int> gPDZRoundHeld{ 0 };
+	std::atomic<unsigned int> gPDZRoundDoneNow{ 0 };
+
+	bool PdZRoundAddDone(unsigned int Addr)
+	{
+		unsigned int Idx = gPDZRoundDoneN.load();
+		if (Idx >= PDZ_ROUND_CAP) return false;
+		gPDZRoundDoneAddr[Idx] = Addr;
+		gPDZRoundDoneN.store(Idx + 1);
+		gPDZRoundDoneNow.fetch_add(1);
+		return true;
+	}
+
+	bool PdZRoundHit(unsigned int Addr)
+	{
+		unsigned int N = gPDZRoundDoneN.load();
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundDoneAddr[I] == Addr) return true;
+		}
+		return false;
+	}
 
 	Element PollingDrivenZero_MapSearcher;
 
@@ -1322,11 +1360,38 @@ namespace Q_A {
 
 			if ((GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7) == QN_Tractable) {
 
+				// ── 轮次闸门 ──────────────────────────────────────────────
+				// 本轮已经完成的节点若出现在本节点的图内前驱里，说明它是
+				// 串行后继：本轮不许执行，留在 Tractable 链等下一轮
+				// （并行节点前驱不在集合里，照常同轮完成）。
+				if (gPDZRoundDoneN.load() != 0 &&
+					ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
+						ElementOrderSet)) {
+					Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+					bool RBlocked = false;
+					for (unsigned int RA = 0; RA + 1 < GetEleOrderSize(RAnte); RA += 2) {
+						Element& RAE = GetEleOrder(RAnte, RA);
+						if (NullElementSetTest(RAE, NullElementSet)) continue;
+						if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
+						if (PdZRoundHit(GetUIntElement(RAE))) {
+							RBlocked = true;
+							break;
+						}
+					}
+					if (RBlocked) {
+						gPDZRoundHeld.fetch_add(1);
+						ZeroElementFunction(EmptyElement, TractableNode);
+						GetUIntElement(TractableAddress) = GetUIntElement(CycleNextAddress);
+						continue;
+					}
+				}
+
 				// 静默栅：与 KRS 版一致——静默后仅白名单基础设施节点派发。
 				if (QuestionFlowQuiesced(Range) &&
 					!QuestionFlowQuiesceBypass(GetEleOrder(TractableNode, MapInformation))) {
 					QuestionFlowQuiesceClear(Range);
 				}
+				unsigned int DAddr = GetUIntElement(TractableAddress);
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, TractableNode);
 
@@ -1351,6 +1416,12 @@ namespace Q_A {
 				GetEleOrder(ZeroElement, midI) &= PDElement;
 				ReleaseElementFunction(EmptyElement, GetEleOrder(Range, PDZ_PDOrder));
 				GetEleOrder(Range, PDZ_PDOrder) &= ZeroElement;
+
+				// 派发即"本节点在本轮执行完"（AllotPD 是内联执行：
+				// PollingDrivenMain 返回时节点已完成、后继已被推为 Tractable）。
+				// 不按回读状态判定：异步派单路径下派发瞬间状态可能仍是 Wait，
+				// 用状态判会永远登记不上（实测 round 恒为 0）。
+				if (DAddr != UINT_MAX) PdZRoundAddDone(DAddr);
 			}
 
 			ZeroElementFunction(EmptyElement, TractableNode);

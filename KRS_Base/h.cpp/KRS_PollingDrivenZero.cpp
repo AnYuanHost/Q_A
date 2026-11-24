@@ -2030,6 +2030,33 @@ static unsigned int SLMSlotBorn[8192];
 				fflush(stderr);
 			}
 			if (ANStateOk && ANState == QN_Tractable) {
+				// ── 轮次闸门（一次 step = 一层）──────────────────────────
+				// 本轮已完成的节点若出现在本候选的图内前驱里，说明它是串行
+				// 后继：本轮不派发，留在 Tractable 链等下一次 step。
+				// 并行节点（前驱都不在本轮完成集合里）照常同轮完成。
+				{
+					extern bool PdZRoundHit(unsigned int Addr);
+					extern std::atomic<unsigned int> gPDZRoundDoneN;
+					extern std::atomic<unsigned int> gPDZRoundHeld;
+					if (gPDZRoundDoneN.load() != 0 &&
+						ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
+							ElementOrderSet)) {
+						Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						bool RBlocked = false;
+						for (unsigned int RA = 0; RA + 1 < GetEleOrderSize(RAnte); RA += 2) {
+							Element& RAE = GetEleOrder(RAnte, RA);
+							if (NullElementSetTest(RAE, NullElementSet)) continue;
+							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
+							if (PdZRoundHit(GetUIntElement(RAE))) { RBlocked = true; break; }
+						}
+						if (RBlocked) {
+							gPDZRoundHeld.fetch_add(1);
+							ZeroElementFunction(EmptyElement, TractableNode);
+							GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+							continue;
+						}
+					}
+				}
 				if (AllotStackRem < 262144ull) {
 					SvcDiagF("[STK] skip-dispatch rem=%llu a=%u\n", AllotStackRem,
 						GetUIntElement(CycleAddress));
@@ -2098,6 +2125,12 @@ static unsigned int SLMSlotBorn[8192];
 					PDZLastActiveStage = 14;
 					AddPollingDrivenManagerFunction(PDElement, GetEleOrder(Range, KRSPDZ_PDManager));
 					PDZLastActiveStage = 15;
+					// PDMain 内联执行完（PDMOk=1）即本节点在本轮完成：
+					// 登记后，同一次遍历里的串行后继会被上面的闸门挡住。
+					{
+						extern bool PdZRoundAddDone(unsigned int Addr);
+						PdZRoundAddDone(GetUIntElement(CycleAddress));
+					}
 				}
 				else {
 					// param not ready / construct failed (context item

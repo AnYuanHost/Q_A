@@ -7754,6 +7754,71 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		return Added;
 	}
 
+	// 业务图"已落定"快照差分：把当前 Processed/Success 的地址并入 Seen，
+	// 返回本次新增数量。轮次语义靠它落地——
+	//   · 一次 step 里只要有新节点落定就算推进一轮；
+	//   · 同一次泵轮内落定的并行节点算同一轮（一起并入）；
+	//   · 一旦检测到新增就结束本步，串行后继留给下一次 step。
+	static unsigned int SandboxCollectNewDone(Element& Eng, std::set<unsigned int>& Seen)
+	{
+		unsigned int New = 0;
+		try {
+			using namespace KRSPollingDrivenZero_Struct;
+			using namespace QuestionFlowMap_Struct;
+			using namespace QuestionNode_Struct;
+			Element& QFM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			if (NullElementSetTest(QFM, NullElementSet)) return 0;
+			if (QFM.KeySpace == nullptr || QFM.Size != 3 * sizeof(Element)) return 0;
+			Element& Order = GetEleOrder(QFM, QFM_Order);
+			unsigned int PageSize = GetUIntElement(
+				GetEleOrder(GetEleOrder(QFM, QFM_Parameter), QFM_PageSize));
+			if (PageSize == 0) return 0;
+			unsigned int Pages = GetEleOrderSize(Order);
+			for (unsigned int P = 0; P < Pages; P++) {
+				Element& Pg = GetEleOrder(Order, P);
+				if (NullElementSetTest(Pg, NullElementSet) ||
+					!ElementOrderSetTest(Pg, ElementOrderSet)) continue;
+				for (unsigned int S = 0; S < GetEleOrderSize(Pg); S++) {
+					Element& Nd = GetEleOrder(Pg, S);
+					if (NullElementSetTest(Nd, NullElementSet) ||
+						!ElementOrderSetTest(Nd, ElementOrderSet)) continue;
+					unsigned int St = 0xFFFFFFFFu;
+					try { St = GetUIntElement(GetEleOrder(Nd, MapActiveState)) & 0x7; }
+					catch (...) { continue; }
+					if (St != 1 && St != 6) continue;   // Processed / Success
+					// 只统计业务节点：引导机件（Bootstrap*/Dbg*/Service*/KRSPollingDriven*）
+					// 每个泵轮都会落定，把它们算进来会让"轮次"与业务推进脱钩
+					// （实测轮次飞涨而 qflow 一个业务节点都没动）。
+					{
+						std::string MI;
+						try {
+							Element& MIE = GetEleOrder(Nd, MapInformation);
+							if (MIE.KeySpace != nullptr && MIE.Size > 0) {
+								MI.assign(MIE.KeySpace, MIE.Size);
+								while (!MI.empty() && MI.back() == '\0') MI.pop_back();
+							}
+						}
+						catch (...) {}
+						if (MI.empty()) continue;
+						if (MI.compare(0, 9, "Bootstrap") == 0) continue;
+						if (MI.compare(0, 3, "Dbg") == 0) continue;
+						if (MI.compare(0, 7, "Service") == 0) continue;
+						if (MI.compare(0, 15, "KRSPollingDriven") == 0) continue;
+					}
+					if (Seen.insert(P * PageSize + S).second) New++;
+				}
+			}
+		}
+		catch (...) {}
+		return New;
+	}
+
+	// 轮次闸门（定义在 PollingDriven_Zero_Base.cpp）：本轮已完成地址计数、
+	// 被闸门挡下的派单数、本轮新完成的节点数（均为原子量，跨线程可见）。
+	extern std::atomic<unsigned int> gPDZRoundDoneN;
+	extern std::atomic<unsigned int> gPDZRoundHeld;
+	extern std::atomic<unsigned int> gPDZRoundDoneNow;
+
 	bool ServiceSandboxStepFunction(Element& Domain, Element& Range)
 	{
 		struct StepCrumbDump {
@@ -7781,6 +7846,11 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 
 		// 泵线程入口：QFM 半程持锁孤儿会让本函数在下方相位内永久阻塞。
 		gSvcPumpCrumb = 1;
+		// 本轮口径从零开始：只有本步内真有节点落定，轮次才 +1。
+		gPDZRoundDoneNow.store(0);
+		gPDZRoundHeld.store(0);
+		gPDZRoundDoneN.store(0);
+		bool StepRoundAdvanced = false;
 		QuestionFlowMapRescueOrphan();
 		RecursiveMutexRescueOrphan(KRSWriteMutex);
 		gSvcPumpCrumb = 2;
@@ -7870,6 +7940,14 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				bool MadeProgress = false;
 				unsigned int Progress = 0;
 				unsigned long long LastProgressTick = 0;
+				// 轮次计数在 step 入口已清零；这里只保证进入泵时也是 0。
+				gPDZRoundDoneN.store(0);
+				gPDZRoundHeld.store(0);
+				gPDZRoundDoneNow.store(0);
+				// 本步开始时的"已落定"基线 + 本步是否推进过一轮。
+				std::set<unsigned int> DoneSeen;
+				SandboxCollectNewDone(Eng, DoneSeen);
+				StepRoundAdvanced = false;
 				// 硬阻塞时函数不会返回，析构里的指纹永远打不出来——在泵循环
 				// 内部按时间兜一次，保证"卡住"也有可判读的证据。
 				bool StallLogged = false;
@@ -8032,21 +8110,59 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						break;
 					}
 					gSvcPumpCrumb = 19;
+					// 一层一 step（轮次口径）：本泵轮只要有新的业务节点落定，
+					// 就构成"一轮"，随即结束本步。同一轮内并行落定的节点一起
+					// 计入这一轮；串行后继必然出现在后续泵轮 → 下一次 step。
+					{
+						// 派单是异步线程：先等本批跑完再判定，这样"这一次派发
+						// 产生的全部落定"都算同一轮，且本步只消费这一批。
+						{
+							unsigned long long BatchEnd = GetTickCount64() + 2500ull;
+							while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(2);
+						}
+						unsigned int NewDone = SandboxCollectNewDone(Eng, DoneSeen);
+						if (NewDone != 0) {
+							StepRoundAdvanced = true;
+							if (SvcDiagOn()) {
+								fprintf(stderr, "[RD] round done+%u step=%u%c",
+									NewDone, gSandboxStepCount, 10);
+								fflush(stderr);
+							}
+							break;
+						}
+					}
+					// 一层一 step：本轮已有节点完成，并且有串行后继被闸门挡下
+					// → 本步到此为止，下一层的派发留到下一次 step。
+					// 并行节点（前驱都不在本轮完成集合里）不会触发这里的退出，
+					// 因此同一层可以在一轮内一起完成。
+					if (gPDZRoundDoneN.load() != 0 && gPDZRoundHeld.load() > 0) {
+						if (SvcDiagOn()) {
+							fprintf(stderr, "[RD] layer-done done=%u held=%u round=%u%c",
+								gPDZRoundDoneN.load(), gPDZRoundHeld.load(),
+								gSandboxStepCount, 10);
+							fflush(stderr);
+						}
+						break;
+					}
 					if (PDZAllotSeq != Baseline) {
-						// 有派单进展：在同一 step 内继续泵，而不是立刻返回。
-						// 旧口径"一次 step = 一个节点"，一条 30 节点的子链要 30 次
-						// 调用、每次还带一份全量快照（真值/变量/流图打包 ~160ms），
-						// 用户看到的就是"要等很多轮才动一下"。再叠加下游派单绑定
-						// 的是上一轮发布的元素（派单时快照语义），一部分节点还要
-						// 多等一轮才就绪，实际轮次再翻 2~3 倍。
-						// 上限与时间预算双层封顶：既不无限连泵，也不让一次调用
-						// 拖到几十秒（前端 step 超时 75s，快照打包还要占时间）。
+						// 轮次口径（用户要求）：一次 step = 一层。
+						// 本遍历里被派发的节点（含同层并行的一批）就是"本轮
+						// 完成的节点"；串行后继必须留给下一次 step——所以这里
+						// 等这一批派单执行完就结束本步，不再继续泵。
+						// 有界等待：等待型节点（表单/回执）超时后照旧返回，
+						// 由后续 step 收割。
+						unsigned long long BatchEnd = GetTickCount64() + 2500ull;
+						while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(2);
 						Baseline = PDZAllotSeq;
 						MadeProgress = true;
 						LastProgressTick = GetTickCount64();
 						Progress++;
-						if (Progress >= 48) break;
-						if (GetTickCount64() - StepCrumbGuard.T0 > 4000ull) break;
+						if (SvcDiagOn()) {
+							fprintf(stderr, "[RD] round-batch dispatched=%u step=%u%c",
+								Progress, gSandboxStepCount, 10);
+							fflush(stderr);
+						}
+						break;
 					}
 					// PD å¨é£ï¼å¤ä¸ºç­å¾èç¹ï¼ä¸æ¬è½®æ æ°æ´¾åï¼
 					// ä¸åç©ºè½¬å° 512ï¼æ©éè®©ä½ï¼ä¸è½®åæ¶å²ã
@@ -8115,7 +8231,9 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				FillSandboxAllotted(Baseline, Range);
 			}
 		}
-		gSandboxStepCount++;
+		// 轮次口径：只有"本轮有节点被执行完成"才算推进一轮。
+		// 空转（捕获未命中/等表单回执）不增加轮次，避免前端看到虚增的轮数。
+		if (StepRoundAdvanced || gPDZRoundDoneNow.load() != 0) gSandboxStepCount++;
 		SetSandboxCode(Range, 1);
 		Element StepE, InfE;
 		NewUIntElementFunction(EmptyElement, StepE);
