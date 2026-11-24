@@ -4297,3 +4297,116 @@ curl http://127.0.0.1:3789/api/v1/status
 `verify-conn` 只证明"端口上有一个能 ping 通内核的 Q_A 服务"，不证明它是
 **你要测的那棵树**。切换开发树/包之前先 `stop-all`，必要时核对
 `Get-Process Service_Base | Select Path` 与 `sandbox/dbg/x64/Release` 的 exe 哈希。
+
+---
+
+## 案例 010：sandbox.step 稳定 20s 超时——SEH 外壳跳过 lock_guard 析构，泵每轮泄漏一层 QFM 锁
+
+### 症状（可复现的指纹）
+
+```
+[STALL-RAW] ms=20000 crumb=19(drained-calc) allot=201(allot-enter)
+            qfm=<pump_tid>/8 allotTid=<allot_tid> allotBusy=1 stg=22/6/6
+            mi=KRSPollingDrivenZeroAllotPD
+```
+
+- `sandbox.step` 稳定 20s 超时，`sandbox.inspect` 也卡住；
+- **全新沙盒 + 任何方案**都复现（有无阶段表单、是否回退内核修复都一样）；
+- `qfm` 的持有者是**泵线程**而非 `allotTid` → 派单线程不是在等自己，而是在等泵；
+- 深度恒为 **8**，且换一次运行还是 8（不是随机值，是"跑满了"）。
+
+### 定位手法（三步，缺一不可）
+
+**第一步：区分"阻塞在锁"和"每轮泄漏"**
+
+不要一上来就怀疑 ABBA。先看 `qfm` 的持有者：
+- `qfm == allotTid` → 派单线程自己持锁走不出去（ABBA 或锁序反转）；
+- `qfm != allotTid` 且深度是个**稳定的小整数** → 另一方在**累积**持锁层数。
+
+**第二步：给泵循环加"逐段深度采样"，把泄漏钉到某一段**
+
+在每轮泵开头记 `RoundBaseDepth = QuestionFlowMapHoldDepth()`，然后在每个
+`gSvcPumpCrumb = N` 之后调一次 `QMARK()`（比较前后深度，涨了就打印
+`[QPH] from=<旧crumb> to=<新crumb> a->b`）。一次就能定位到具体那一段——本例：
+`[QPH] from=17(rearm-deploy) to=20 0->1`，即 `BootstrapSemSweepReleases`。
+
+**注**：`crumb` 文本是反查表，19 显示成 `drained-calc` 是历史命名，
+不代表实际位置——**只信数值与 `[QPH]` 的段标对应关系**，不要按文本判断。
+
+**第三步：查这一段里有没有"`__try` 内持有 C++ RAII 锁"**
+
+```cpp
+void BootstrapSemSweepReleases(Element& Engine)
+{
+    __try { BsSemSweepCore(Engine); }     // ← 内部 std::lock_guard QFM
+    __except (EXCEPTION_EXECUTE_HANDLER) {}   // ← 命中也什么都不做
+}
+```
+
+**这就是根因**：SEH 不展开 C++ 栈，`__except` 一旦命中，`lock_guard` 的析构
+被跳过，QFM 层数永久 +1。泵每轮都调 → 逐轮累积 → 到 8 层后 `_Count` 再也
+归不了零 → `SRW` 永占 → 所有等待 QFM 的线程（派单线程）饿死。
+
+### 根因（三条同族缺陷，缺一条都修不好）
+
+| # | 缺陷 | 后果 |
+|---|---|---|
+| 1 | `__try` 内的 `lock_guard` 在 `__except` 路径不解锁 | 泵每轮 +1 层，累积后全进程饿死 |
+| 2 | `BsSemSweepCore` 持 `BsRelMutex` 去 `ReadQuestionFlowMapFunction` 读图；派单线程却是 `QFM → BsRelMutex` | ABBA 死锁（修好 #1 后暴露出来） |
+| 3 | `PDMainGuarded` 的 `__except` 里额外 `DrainSelf`；`AllotPD` 的 drain/relock 只补 lock 不清理残留 | `_Count` 单向漂高 / 变负 |
+
+### 修复
+
+1. **SEH 外壳按"进入深度"补解**（与 `SandboxPhaseSafe`/`PDZPhaseSafe` 同构）：
+   ```cpp
+   unsigned int EntryDepth = QuestionFlowMapHoldDepth();
+   __try { BsSemSweepCore(Engine); }
+   __except (EXCEPTION_EXECUTE_HANDLER) {
+       unsigned int Now = QuestionFlowMapHoldDepth();
+       while (Now > EntryDepth) { QuestionFlowMapMutex.unlock(); Now--; }
+   }
+   ```
+   只能解到 `EntryDepth`——**全解会把调用者自己的层一起解掉**，其 `lock_guard`
+   随后 `unlock` 一次就让 `_Count` 变负、`SRW` 永占（[WD] qfm=<tid>/-1 实证）。
+
+2. **锁序统一为 `QFM → BsRelMutex`**：`BsSemSweepCore` 先把每个在册键的节点
+   状态快照到局部 `vector<pair<string,bool>>`（此时持 QFM，保证读图安全），
+   彻底释放 QFM 后再拿 `BsRelMutex` 处理 `BsRelTable`。顺带修掉"不持 QFM 读图"
+   的未定义行为。
+
+3. **drain/relock 精确配平**：
+   ```cpp
+   unsigned int DrainN = 0;
+   { unsigned int H = QuestionFlowMapHoldDepth();
+     if (H > 0) DrainN = QuestionFlowMapDrainSelfCount(); }
+   try { PDMOk = PDMainGuarded(PDElement); } catch (...) { PDMOk = 0; }
+   // 先清 PDMain 遗留层（最多 64 层保险），再精确重锁 DrainN 层
+   for (unsigned int Cl = 0; Cl < 64; Cl++) {
+       if (QuestionFlowMapHoldDepth() <= DrainN) break;
+       QuestionFlowMapMutex.unlock();
+   }
+   for (unsigned int Lk = 0; Lk < DrainN; Lk++) QuestionFlowMapMutex.lock();
+   ```
+   并且 `RecursiveMutexDrainSelfCount` **不得**再调 `RescueOrphan`——那个函数
+   会给"疑似孤儿"的**其它线程**认领所有权并 unlock，等于替别人放锁；别人的
+   `lock_guard` 再 unlock 一次就把 `_Count` 打成负数。孤儿/中毒回收只交给看护线程。
+
+### 验证
+
+- `Bootstrap_Base.exe filter` 全 PASS；
+- 全新沙盒 `CaseView` 链 **20/20 步成功**，单步 178–1428ms（原 45s 超时）；
+- 链完整推进 `CaseView(36) → CaseQuery(8) → Run(8) → CaseForm(6)
+  → CaseCheck(3) → CaseReport(4)`，每层占位都 `built=1 … [BKF] reap ok=1`；
+- `AMD=0`、`FATAL=0`、最近一次运行零 `STALL-RAW`、零锁泄漏。
+
+### 教训（可迁移）
+
+- **凡是 `__try` 里出现 `lock_guard`/`unique_lock` 的地方，都必须视为缺陷**，
+  除非 `__except` 按 `EntryDepth` 补解。全仓有 63 处 `__try`，改动后要扫一遍：
+  用脚本找"`__try` 块内含 `lock_guard` 且 `__except` 尾部没有 `EntryDepth`"的组合。
+- **`crumb` 是数值，不是语义**。反查表的文本名会误导判断；定位用"数值 + 段标
+  对应的深度采样"，不要靠字符串。
+- **"稳定 8 层"是泄漏的典型特征**：不是竞争，是确定性的单向前进。
+  一旦看到恒定的非 1 深度，直接去找"每轮都执行且加了锁的路径"。
+- 修完 #1 之后 #2 才暴露——**死锁常常是分层的**，第一层挡住第二层。
+  每修一层就重新取一次 `[STALL-RAW]`，不要假设"修好就完事"。

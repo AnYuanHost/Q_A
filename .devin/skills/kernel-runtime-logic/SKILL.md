@@ -3617,3 +3617,54 @@ python -c "b=open('x64/Release/Service_Base.exe','rb').read(); print(b.count(b'<
 - `tools/step_bench.py`：reset → start → inspire → post → 逐步计时，
   自动清理僵尸 daemon，只读日志新增部分（避免把上一版的指纹当本次结果）。
 - `tools/scan_probe.py`：逐轮打印 `[SCAN]`/`[STEPT]` 规模指纹，用来量的就是这两个值。
+
+---
+
+## QFM 递归锁的持有纪律（2026-11-24，案例 problem-solving#010 的落地版）
+
+`QuestionFlowMapMutex` 是全进程最热的递归锁。任何加密它的路径都必须满足：
+
+1. **`__try` 内不得持有 C++ RAII 锁**——SEH 不展开 C++ 栈，`__except` 命中时
+   `lock_guard` 的析构被跳过，`_Count` 永久 +1。必须在 `__except` 里按
+   `EntryDepth` 补解：
+   ```cpp
+   unsigned int EntryDepth = QuestionFlowMapHoldDepth();
+   __try { Core(...); }
+   __except (EXCEPTION_EXECUTE_HANDLER) {
+       unsigned int Now = QuestionFlowMapHoldDepth();
+       while (Now > EntryDepth) { QuestionFlowMapMutex.unlock(); Now--; }
+   }
+   ```
+   现存同构正确实现：`SandboxPhaseSafe`、`PDZPhaseSafe`、`BootstrapSemSweepReleases`、
+   `ZeroPollingRun::PhaseSafe`。**注意只能解到 `EntryDepth`**——全解会把调用者
+   自己的层一起解掉，后续 `unlock` 让 `_Count` 变负、`SRW` 永占。
+
+2. **锁序固定为 `QFM → 其它锁`**。当前已登记的从属锁：`BsRelMutex`、
+   `BsSemMutex`、`HealBuiltMutex`、`PosterSLMMutex`、`PostSLMPrepareMutex`、
+   `BsDbgScopeMutex`。禁止在持从属锁时读图（`ReadQuestionFlowMapFunction`）——
+   要么先把节点状态快照到局部表，要么就不读。
+   实证反面：`BsSemSweepCore` 曾持 `BsRelMutex` 读图，而派单线程是
+   `AllotPD(QFM) → BootstrapSemWatchChain(BsRelMutex)`，构成 ABBA 死锁。
+
+3. **drain 与 relock 必须精确配平**：
+   ```cpp
+   unsigned int DrainN = 0;
+   { unsigned int H = QuestionFlowMapHoldDepth();
+     if (H > 0) DrainN = QuestionFlowMapDrainSelfCount(); }
+   try { ... PDMainGuarded ... } catch (...) {}
+   for (unsigned int Cl = 0; Cl < 64; Cl++) {     // 先清遗留
+       if (QuestionFlowMapHoldDepth() <= DrainN) break;
+       QuestionFlowMapMutex.unlock();
+   }
+   for (unsigned int Lk = 0; Lk < DrainN; Lk++) QuestionFlowMapMutex.lock();
+   ```
+   `RecursiveMutexDrainSelfCount` **只排本线程**，不得调 `RescueOrphan`
+   （那会给别的线程认领所有权并放锁）。
+
+4. **诊断口径**：
+   - `[STALL-RAW]` 的 `qfm=<tid>/<cnt>`：`tid == allotTid` 说明派单线程自己持锁；
+     `tid == pump` 且 `cnt` 是稳定小整数（如 8）说明**泵在累积泄漏**，不是竞争。
+   - 定位泄漏：泵每轮记 `RoundBaseDepth`，在每个 `crumb` 之后比深度，涨了就打印
+     `[QPH] from=<旧> to=<新> a->b`。
+   - **`crumb` 反查表的文本名不可信**（19 显示 `drained-calc` 是历史命名），
+     只用数值。
