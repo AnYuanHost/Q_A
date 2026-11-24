@@ -1368,6 +1368,39 @@ bool WorkshopSolutionArchiveFunction(Element& Domain, Element& Range)
 	// Domain[2] 是 in/out：SolutionArchiveWriteObjects 会把推进后的
 	// 游标写回（最后占用 SI = 写回值-1）。Begin 须取调用前原值。
 	unsigned int BeginSI = GetUIntElement(GetEleOrder(Domain, 2));
+	{
+		// 归档失败的两种形态必须可区分：
+		//   f=s=0  → 序列化器抛异常（SLM 的序表长度与 End 不一致）
+		//   end>0  → 序列化成功但 ok=0（写盘/blob 复制失败）
+		// 没有这行时宿主只能看到 archive_failed。
+		unsigned int FNq = 0, SNq = 0, FPq = 0, SPq = 0;
+		unsigned int FOr = 0, SOr = 0, FOz = 0, SOz = 0;
+		try {
+			Element& FMq = GetEleOrder(GetEleOrder(Domain, 3), 0);
+			Element& SMq = GetEleOrder(GetEleOrder(Domain, 3), 1);
+			Element& FP = GetEleOrder(FMq, 1);
+			Element& SP = GetEleOrder(SMq, 1);
+			FPq = GetUIntElement(GetEleOrder(FP, 0));
+			FNq = GetUIntElement(GetEleOrder(FP, 1));
+			Element& FOrE = GetEleOrder(FMq, 0);
+			Element& SOrE = GetEleOrder(SMq, 0);
+			FOr = GetEleOrderSize(FOrE);
+			SOr = GetEleOrderSize(SOrE);
+			for (unsigned int i = 0; i < FOr; i++)
+				FOz += GetEleOrderSize(GetEleOrder(FOrE, i)) > 1 ? GetEleOrderSize(GetEleOrder(FOrE, i)) : 0;
+			for (unsigned int i = 0; i < SOr; i++)
+				SOz += GetEleOrderSize(GetEleOrder(SOrE, i)) > 1 ? GetEleOrderSize(GetEleOrder(SOrE, i)) : 0;
+			(void)FPq;
+			unsigned int SPq0 = GetUIntElement(GetEleOrder(SP, 0));
+			SPq = SPq0;
+		}
+		catch (...) {}
+		fprintf(stderr, "[ARCW] in begin=%u arch=%u off=%u F(end=%u pages=%u items=%u) S(end=%u pages=%u pagesz=%u items=%u)%c",
+			BeginSI, GetUIntElement(GetEleOrder(Domain, 1)),
+			GetUIntElement(GetEleOrder(Domain, 0)),
+			FNq, FOr, FOz, SNq, SOr, SPq, SOz, 10);
+		fflush(stderr);
+	}
 
 	Element ADom, BOut, U6;
 	NewUIntElementFunction(EmptyElement, U6);
@@ -1392,7 +1425,20 @@ bool WorkshopSolutionArchiveFunction(Element& Domain, Element& Range)
 		SolutionArchiveWriteObjectsFunction(ADom, BOut);
 		Ok = BOut.KeySpace != nullptr && BOut.Size == 1 && GetBoolElement(BOut);
 	}
-	catch (...) { Ok = false; }
+	catch (...) {
+		// 序列化器在 ReadSolutionLanguageNodeOrder 越界时 throw Element。
+		// 不把阶段写出去，宿主只会看到 archive_failed，无法区分
+		// "SLM 结构不一致（序表长度不等于 End）" 与 "写盘失败"。
+		// 实测：新建知识库 + 图1 为空的方案，走 arch2 分支时
+		// 序表长度与 End 不一致，每节点都抛，最终 end=0 aok=0。
+		Ok = false;
+		fprintf(stderr, "[ARCW] %s catch (cursor=%u arch=%u off=%u) -> archive_failed%c",
+			WsStage,
+			GetEleOrderSize(Domain) > 2 ? GetUIntElement(GetEleOrder(Domain, 2)) : 0u,
+			GetEleOrderSize(Domain) > 1 ? GetUIntElement(GetEleOrder(Domain, 1)) : 0u,
+			GetEleOrderSize(Domain) > 0 ? GetUIntElement(GetEleOrder(Domain, 0)) : 0u, 10);
+		fflush(stderr);
+	}
 	ReleaseElementFunction(EmptyElement, BOut);
 	ReleaseElementFunction(EmptyElement, ADom);
 

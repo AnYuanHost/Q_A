@@ -3099,8 +3099,21 @@ namespace Q_A {
 
 		unsigned int midI;
 
-		if (Domain.Size == 0) {
-			GetUIntElement(Range) += GetEleOrder(Domain, 1).Size + sizeof(unsigned int);
+		// 叶子判据必须是**子键个数为 0**，不能是 Domain.Size == 0。
+		// 本元素是「序表（0..n-1）+ 叶子键值（下标 1）」的杂合体：
+		// 叶片形（裸名）由 NewOrderedPairFunction 建出 Size=sizeof(Element)*2，
+		// 而 `( )` 空参数组 / 单元素组由 UIntNewElementOrderFunction 建出
+		// Size=0（0 元素）或 sizeof(Element)（1 元素）—— 后者 Size!=0 却不是序表，
+		// 旧判据会走进 for 循环、对叶子键值做 ElementOrderSetTest 而 throw，
+		// 于是「显式写出 `( )` 的空参数节点」在 ws.sol.archive 里整体失败（实测）。
+		if (GetEleOrderSize(Domain) == 0) {
+			// KeySpace 为空说明这是一棵**未初始化的空树**（后图的 RangeTree 常见）：
+			// 此时不存在下标 1 的叶子键值，直接按"空叶子"计长——
+			// 不加这层判断会解引用 nullptr（GetEleOrder 是裸指针运算），
+			// 表现是 stage_lan 抛异常且日志里毫无线索。
+			unsigned int KeySize = Domain.KeySpace != nullptr ?
+				GetEleOrder(Domain, 1).Size : 0;
+			GetUIntElement(Range) += KeySize + sizeof(unsigned int);
 			return true;
 		}
 
@@ -3126,11 +3139,28 @@ namespace Q_A {
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
+		// 空树（Domain[0].KeySpace == 空）没有叶子键值可写：
+		// 与长度计算同口径按"空叶子"处理（写一个长度 0 的槽，不碰 Domain[0] 下标 1）。
+		if (GetEleOrder(Domain, 0).KeySpace == nullptr) {
+			*((unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = 0;
+
+			GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
+
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			StreamPutElementFunction(ParaPair, Range);
+
+			GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
+
+			return true;
+		}
+
 		*((unsigned int*)(Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1)))) = GetEleOrderSize(GetEleOrder(Domain, 0));
 
 		GetUIntElement(GetEleOrder(Domain, 1)) += sizeof(unsigned int);
 
-		if (GetEleOrder(Domain, 0).Size == 0) {
+		// 与长度计算同口径：叶子 = 子键个数为 0（见 DataLengthCalculate 的说明）。
+		if (GetEleOrderSize(GetEleOrder(Domain, 0)) == 0) {
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Domain, 0), 1);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
 			StreamPutElementFunction(ParaPair, Range);
