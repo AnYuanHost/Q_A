@@ -1252,6 +1252,9 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 // 只写成 static Map 时，Service_KRS 符号表里有名字也解析不到，节点会空转后标 done。
 __declspec(dllexport) Q_A::Map UiDataFetch(
 	&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::UiDataFetchFunction);
+	// 维护原语在表之后定义，这里先声明（表里要用到它的 Map 对象）。
+	extern Map ServiceQuestionFlowMaintain;
+
 	static struct { const char* Name; Map* Ptr; } SvcPMapTable[] = {
 		{ "ServicePack", &ServicePack },
 		{ "ServiceEncode", &ServiceEncode },
@@ -1306,7 +1309,9 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		{ "TwoIntDiv", &TwoIntDiv }, { "IntMod", &IntMod }, { "IntPow", &IntPow },
 		{ "DoubleAdd", &DoubleAdd }, { "DoubleSub", &DoubleSub },
 		{ "DoubleMul", &DoubleMul }, { "DoubleDiv", &DoubleDiv },
+
 		{ "ServiceFormSubmit", &ServiceFormSubmit },
+		{ "ServiceQuestionFlowMaintain", &ServiceQuestionFlowMaintain },
 		{ "ServiceFormReceipt", &ServiceFormReceipt },
 		{ "CalcParseExpr", &CalcParseExpr },
 		{ "CalcPostKeyedTask", &CalcPostKeyedTask },
@@ -1320,6 +1325,81 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		{ "CalcWaitItem", &CalcWaitItem },
 	{ "ConstantLoginUInt", &ConstantLoginUInt },
 	};
+
+	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────
+	// 一条语句内完成三件事，避免"禁用后推"跨越语句边界导致主流程再也推不动：
+	//   1) 悬停后推（gPDZPushBackSuspend）+ 阻断自举构建（gBootstrapBuildBlock）
+	//      —— 压实时地址会变，任何按地址追写链指针/新建节点的流程都会踩空；
+	//   2) 持 QuestionFlowMapMutex 做 Defragment（回收已完成节点、缩小 End）；
+	//   3) 解除 1) 的两道闸门，把问答流图还给主流程。
+	// 轮询机的分配/执行不使用问答流图地址（它们传节点引用），因此不需要停；
+	// 唯一会被地址影响的是"后推"与"构建"，正好是这里悬停的两项。
+	// Domain = {} 或 {Engine}；Range = Order{ did:UInt, endBefore:UInt,
+	//   endAfter:UInt, reclaimed:UInt, lazy:UInt }
+	bool ServiceQuestionFlowMaintainFunction(Element& Domain, Element& Range)
+	{
+		extern std::atomic<bool> gPDZPushBackSuspend;
+		extern std::atomic<bool> gBootstrapBuildBlock;
+		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionFlowMap_Struct;
+
+		extern Element* SvcMaintainEngineRef();   // 见文件后部：返回沙盒驻留引擎
+		Element* Eng = SvcMaintainEngineRef();
+		if (Eng == nullptr && GetEleOrderSize(Domain) > 0) {
+			Element& D0 = GetEleOrder(Domain, 0);
+			if (!NullElementSetTest(D0, NullElementSet)) Eng = &D0;
+		}
+		unsigned int EndB = 0, EndA = 0, Lazy = 0, Reclaimed = 0;
+		bool Did = false;
+
+		gPDZPushBackSuspend.store(true);
+		gBootstrapBuildBlock.store(true);
+		try {
+			if (Eng != nullptr) {
+				Element& QFM = GetEleOrder(*Eng, KRSPDZ_QuestionMap);
+				if (!NullElementSetTest(QFM, NullElementSet) &&
+					QFM.KeySpace != nullptr && QFM.Size == 3 * sizeof(Element)) {
+					Element& Prm = GetEleOrder(QFM, QFM_Parameter);
+					try { EndB = GetUIntElement(GetEleOrder(Prm, QFM_End)); } catch (...) {}
+					try { Lazy = GetUIntElement(GetEleOrder(Prm, QFM_LazyNumber)); } catch (...) {}
+					Element NullDom;
+					try { DefragmentQuestionFlowMapFunction(NullDom, QFM); }
+					catch (...) {}
+					try { EndA = GetUIntElement(GetEleOrder(Prm, QFM_End)); } catch (...) {}
+					Reclaimed = (EndB > EndA) ? (EndB - EndA) : 0;
+					Did = (EndA != 0 && EndA < EndB);
+				}
+			}
+		}
+		catch (...) {}
+		gBootstrapBuildBlock.store(false);
+		gPDZPushBackSuspend.store(false);
+
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 5;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Did ? 1u : 0u;
+		CopyElementFunction(U, GetEleOrder(Range, 0));
+		GetUIntElement(U) = EndB;
+		CopyElementFunction(U, GetEleOrder(Range, 1));
+		GetUIntElement(U) = EndA;
+		CopyElementFunction(U, GetEleOrder(Range, 2));
+		GetUIntElement(U) = Reclaimed;
+		CopyElementFunction(U, GetEleOrder(Range, 3));
+		GetUIntElement(U) = Lazy;
+		CopyElementFunction(U, GetEleOrder(Range, 4));
+		ReleaseElementFunction(EmptyElement, U);
+		if (SvcDiagOn()) {
+			fprintf(stderr, "[QFM] maintain did=%d end=%u->%u reclaimed=%u lazy=%u%c",
+				(int)Did, EndB, EndA, Reclaimed, Lazy, 10);
+			fflush(stderr);
+		}
+		return true;
+	}
+
+	Map ServiceQuestionFlowMaintain(&NullElementSet, &ElementOrderSet,
+		ServiceQuestionFlowMaintainFunction);
 
 	// Flat name->Map lookup over SvcPMapTable (engine-slot independent).
 	bool ServicePrivateMapFindFunction(Element& Domain, Element& Range)
@@ -3598,6 +3678,9 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		unsigned int* Addrs, unsigned long long* Seqs, char* Labels,
 		unsigned int Max, unsigned int LabelCap);
 	static Element* gSandboxStepEngine = nullptr;
+
+	// 维护原语定义在引擎指针之前，给它一个稳定的访问入口。
+	Element* SvcMaintainEngineRef() { return gSandboxStepEngine; }
 	static Element* gSandboxStepACM = nullptr;
 	static bool gSandboxStepEngineOwned = false;
 	static std::mutex gSandboxStepMtx;
@@ -7942,10 +8025,44 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			unsigned int Lazy = GetUIntElement(GetEleOrder(Prm, QFM_LazyNumber));
 			unsigned int End = GetUIntElement(GetEleOrder(Prm, QFM_End));
 			unsigned int FE = GetUIntElement(GetEleOrder(Prm, QFM_FirstEmpty));
-			if (Lazy < 16u || FE == UINT_MAX || End < 48u) return false;
-			Element NullDom;   // Defrag 不使用 Domain，给一个空元素即可
-			try { DefragmentQuestionFlowMapFunction(NullDom, QFM); }
-			catch (...) { return false; }
+			// 验证期阈值（QA_QF_MAINTAIN=1 时放宽，便于确认原语与闸门工作）
+			static int QfMOn = -1;
+			if (QfMOn < 0) {
+				char* ME = nullptr; size_t ML = 0;
+				_dupenv_s(&ME, &ML, "QA_QF_MAINTAIN");
+				QfMOn = (ME != nullptr) ? 1 : 0;
+				if (ME) free(ME);
+			}
+			if (QfMOn) {
+				if (Lazy < 4u || FE == UINT_MAX || End < 16u) return false;
+			}
+			else if (Lazy < 16u || FE == UINT_MAX || End < 48u) return false;
+			// 业务图静默判定：Tractable/Pending/Untractable 三条链都空，
+			// 说明"已注册的解决方案全部替换完、没有待执行/待替换的节点"，
+			// 此刻只剩后推步骤会碰问答流图（维护原语内部会把它悬停）。
+			if (!QfMOn) {
+				Element& FEo = GetEleOrder(QFM, QFM_FEAddress);
+				unsigned int TF = GetUIntElement(GetEleOrder(FEo, QFM_TractableF));
+				unsigned int PF = GetUIntElement(GetEleOrder(FEo, QFM_PendingF));
+				unsigned int UF = GetUIntElement(GetEleOrder(FEo, QFM_UntractableF));
+				if (TF != UINT_MAX || PF != UINT_MAX || UF != UINT_MAX) return false;
+			}
+			// 统一走维护原语：它在**同一条语句**里完成
+			// "悬停后推 + 阻断构建 → 压实 → 恢复"，避免压实期间
+			// 后推按旧地址追写链指针、以及新解法注入改写地址空间。
+			{
+				Element Dom, Rng;
+				NewOrderedPairFunction(EmptyElement, Dom);
+				try { ServiceQuestionFlowMaintainFunction(Dom, Rng); }
+				catch (...) {
+					ZeroElementFunction(EmptyElement, Dom);
+					return false;
+				}
+				ZeroElementFunction(EmptyElement, Rng);
+				ReleaseElementFunction(EmptyElement, Rng);
+				ZeroElementFunction(EmptyElement, Dom);
+				ReleaseElementFunction(EmptyElement, Dom);
+			}
 			unsigned int End2 = 0;
 			try { End2 = GetUIntElement(GetEleOrder(Prm, QFM_End)); } catch (...) {}
 			if (SvcDiagOn()) {
@@ -8437,9 +8554,10 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		}
 		// 收敛时刻（本轮闩停）才做整表压实：此时没有在飞链，搬活节点不会
 		// 破坏进行中的状态。搬完地址全变，轮次表按新地址重建。
-		if (gSandboxStepFinished) {
-			if (SandboxMaybeDefrag(Eng)) gNodeRound.clear();
-		}
+		// 每步末尾都尝试一次维护：内部会判定"是否可以安全压实"
+		// （无在飞 PD + 业务图静默 + 空洞足够）。收敛时刻必然满足，
+		// 业务图静默的中间态也满足——这正是维护知识库的合法时机。
+		if (SandboxMaybeDefrag(Eng)) gNodeRound.clear();
 		gSvcPumpCrumb = 31;
 		unsigned long long TSnap0 = GetTickCount64();
 		std::set<unsigned int> ScopeAddrs;

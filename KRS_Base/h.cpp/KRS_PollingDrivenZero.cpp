@@ -22,6 +22,14 @@
 namespace Q_A {
 	Element KRSPollingDrivenZero_MapSearcher;
 
+	// ── 问答流图维护闸门（2026-11-24）────────────────────────────────────
+	// 维护知识库（QuestionFlowMaintain）在**同一条语句**里完成
+	// "悬停后推 → 压实/缩容 → 恢复后推"：
+	//   gPDZPushBackSuspend：后推相位短路。压实时地址会变，后推按地址追写
+	//     链指针会踩空；同时也保证压实期间没有新问题被推入。
+	//   gBootstrapBuildBlock 定义在 Bootstrap_Base（阻断新解决方案投入）。
+	std::atomic<bool> gPDZPushBackSuspend{ false };
+
 	// 例行诊断开关：QA_DIAG=1 时输出 [BK]/[CT]/[PIQ]/[WD]/[RPL]/[CHN] 等
 	// 周期探针；崩溃/AV 指纹（fprintf 直写）不受控。
 	static void SvcDiagF(const char* Fmt, ...)
@@ -2249,6 +2257,8 @@ static unsigned int SLMSlotBorn[8192];
 
 	bool KRSPollingDrivenZeroPushBackFunction(Element& Domain, Element& Range)
 	{
+		// 维护动作进行中：禁止后推（地址正在被压实改写）。
+		if (gPDZPushBackSuspend.load()) return true;
 		// QFM 槽结构校验：引擎/QuestionMap 槽损坏时按空链返回。
 		if (Range.KeySpace == nullptr || GetEleOrderSize(Range) <= KRSPDZ_QuestionMap) { return true; }
 		Element& QFMRefBP = GetEleOrder(Range, KRSPDZ_QuestionMap);

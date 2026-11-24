@@ -32,6 +32,12 @@
 #include<Windows.h>
 
 namespace Q_A {
+	// ── 自举构建阻断闸门（问答流图维护期间）─────────────────────────────
+	// 维护知识库压实问答流图时不能有新解法被投入：新建节点会立刻改写
+	// 地址空间，把正在被搬动的链/引用指向错误位置。维护完成后由维护原语
+	// 在同一条语句里解除，智能体随即恢复产生新解决方案。
+	std::atomic<bool> gBootstrapBuildBlock{ false };
+
 
 
 	// 构建期阶段指纹（无锁可读）：BootstrapBuildKeyedSolution 成功建出解法后
@@ -5467,6 +5473,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 	bool BootstrapConstructSolutionFunction(Element& Domain, Element& Range)
 	{
+		if (gBootstrapBuildBlock.load()) {
+			if (NullElementSetTest(Range, NullElementSet)) NewUIntElementFunction(EmptyElement, Range);
+			GetUIntElement(Range) = 0;
+			return true;
+		}
+	
 		using namespace BootstrapConstructSolution_Struct;
 		using namespace BootstrapCatchResult_Struct;
 		using namespace BootstrapMatchInspireResult_Struct;
@@ -5720,6 +5732,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 	bool BootstrapBuildKeyedSolutionFunction(Element& Domain, Element& Range)
 	{
+		if (gBootstrapBuildBlock.load()) {
+			// 维护进行中：不投入新解法（Range 是 UInt，写 0 表示本轮未构建）。
+			if (NullElementSetTest(Range, NullElementSet)) NewUIntElementFunction(EmptyElement, Range);
+			GetUIntElement(Range) = 0;
+			return true;
+		}
+	
 		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
 		// {BCR, 键,SLM ×N, Engine, ACM}）时解包一层。常规多参域
 		// 恒 >=5 元素且 [0]=BCR 非裸序，不会误判。
