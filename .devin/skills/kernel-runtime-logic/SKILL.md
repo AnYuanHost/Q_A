@@ -3490,3 +3490,66 @@ payload.step = 已完成节点的最大轮次
 把完成检测从"全图扫 Processed 槽"改成"遍历 Processed 链 + 尾指针快路径"：
 看似 O(1)，实测单步从 ~100ms 涨到 **5~7.5s**（Processed 链会累积上百节点，
 每节点一次 `ReadQuestionFlowMap`）。**全图扫 End 个槽反而更快**，别再改。
+
+## 问答流图维护知识库：一条语句内完成「悬停后推 → 压实 → 恢复」（2026-11-24）
+
+### 为什么必须"一条语句"
+
+压实会改写地址。受地址影响的只有两类流程：
+
+| 流程 | 是否受影响 | 原因 |
+|---|---|---|
+| 零轮询机的分配/执行（AllotPD/PDMain） | **否** | 传节点引用，不拿问答流图地址 |
+| 后推（`KRSPollingDrivenZeroPushBack`） | **是** | 按地址改写 Next/Last 链指针 |
+| 自举构建（`BootstrapBuildKeyedSolution`/`BootstrapConstructSolution`） | **是** | 新建节点、扩 End，等于在搬动中改写地址空间 |
+
+所以维护只需悬停后两项。但"悬停后推"有个致命副作用：**后推被禁 → 维护语句
+返回后主流程也推不动下一个问题**。因此「置闸门 → 压实 → 解闸门」必须在
+**同一条解决语言语句（一次 Map 调用）**内完成，不能拆成三步脚本。
+
+### 落地
+
+内核原语 `ServiceQuestionFlowMaintain`（注册名同名）：
+
+```
+置 gPDZPushBackSuspend=true, gBootstrapBuildBlock=true
+  → 持 QuestionFlowMapMutex 调 DefragmentQuestionFlowMap
+  → 恢复两个闸门
+Range = { did, endBefore, endAfter, reclaimed, lazy }
+```
+
+加锁/解锁在**同一次调用**内 → 语义上等价"一条语句"，脚本侧只写一个节点。
+
+闸门短路点：
+- `KRSPollingDrivenZeroPushBackFunction` 入口 `if (gPDZPushBackSuspend) return true;`
+- `BootstrapBuildKeyedSolutionFunction` / `BootstrapConstructSolutionFunction`
+  入口直接返回（Range 写 0/false）
+
+触发判定（`SandboxMaybeDefrag`，每步末尾）：无在飞 PD + `LazyNumber>=16` +
+`End>=48` + **业务图静默**（Tractable/Pending/Untractable 三链全空 = 已注册
+解决方案全部替换完）。验证开关 `QA_QF_MAINTAIN=1` 放宽阈值（不等静默）。
+
+实测指纹：
+
+```
+[QFM] maintain did=1 end=22->17 reclaimed=5 lazy=5
+[QFM] maintain did=1 end=26->19 reclaimed=7 lazy=7
+[QFM] maintain did=1 end=18->13 reclaimed=5 lazy=5
+```
+
+### 知识库与方案
+
+- 库：`问答流图维护知识库`（entry 66204，33 对象，offset 0x410000），
+  生成器 `tools/qfm_kb_gen.py`（`python -X utf8`），建库用 `epi_lib.run(spec)`。
+- 方案：`QuestionFlowMaintain.lan/.pi`（图2 = 维护原语）+
+  `QuestionFlowMaintainSource.lan/.pi`（源头方案，图1 空）。
+- **已知未完成**：`ws.sol.archive` 归档到该库返回 `archive_failed`（无细分码）。
+  库对象、`KRS/KRS_Base` 登记、方案源码都在，缺的是 archive 这一环；
+  排查顺序建议：`kbase.list` 里该库的 `context` 是否真是 67（Paradigm 系列
+  也用过 67）、`kbOffset` 是否应为库内下一个空段基址。
+
+### 踩过的坑
+
+`SandboxMaybeDefrag` 早期版本"只在 finished 收敛时"触发，实测链停在 50+ 轮
+不收敛 → 维护永不发生。正确判据是"业务图静默"而不是"finished"：
+后者要求整条链跑完，而前者只要求"这一波替换做完了"。
