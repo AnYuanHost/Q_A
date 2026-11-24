@@ -344,7 +344,19 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		Element& Routes = GetEleOrder(Domain, 1);
 		Element CatchOrder;
 		bool ScanOk = false;
+		unsigned long long TCatch0 = GetTickCount64();
 		DbgCatchScanGuarded(Engine, Routes, CatchOrder, ScanOk);
+		if (SvcDiagOn()) {
+			unsigned long long TCatchMs = GetTickCount64() - TCatch0;
+			if (TCatchMs >= 3ull) {
+				unsigned int RN2 = ElementOrderSetTest(Routes, ElementOrderSet) ?
+					GetEleOrderSize(Routes) : 0;
+				fprintf(stderr, "[CATCHT] scan=%llums routes=%u items=%u%c", TCatchMs, RN2,
+					ElementOrderSetTest(CatchOrder, ElementOrderSet) ?
+						GetEleOrderSize(CatchOrder) : 0, 10);
+				fflush(stderr);
+			}
+		}
 		if (NullElementSetTest(CatchOrder, NullElementSet)) {
 			// A 0-size order is physically a null element here
 			// (KeySpace=null) - writing it back bricks the BCR
@@ -3862,6 +3874,17 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 			Element& Order = GetEleOrder(QFM, QFM_Order);
 			unsigned int PageCount = GetEleOrderSize(Order);
 			if (PageSize == 0 || PageCount == 0 || End > 0x100000u) return;
+			// 命中判定预构建：原实现每个地址都线性扫一遍所有构建的 Nodes
+			// 列表，链一多是 O(End × Builds × Nodes) × 6 遍，实测吃掉
+			// 百毫秒级（[STEPT] scope=281）。这里摊平：节点地址进集合、
+			// 构建区间进小表（只保留 Keys 命中的构建）。
+			std::set<unsigned int> BuildAddrSet;
+			std::vector<std::pair<unsigned int, unsigned int>> BuildSpans;
+			for (auto& B : Builds) {
+				if (!Keys.count(B.Key)) continue;
+				BuildSpans.push_back({ B.Start, B.End });
+				for (auto& S : B.Nodes) BuildAddrSet.insert(S.Addr);
+			}
 			for (int Pass = 0; Pass < 6; Pass++) {
 				bool Changed = false;
 				for (unsigned int A = 0; A < End; A++) {
@@ -3883,14 +3906,11 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 						MI == "BootstrapBuildKeyedSolution" || MI == "BootstrapInspireRearm" ||
 						MI == "BootstrapPostInspireQuestion" || MI == "BootstrapInspireWindDown" ||
 						MI == "BootstrapWaitInspireDrain" || MI == "BootstrapCatchInspire")) continue;
-					bool Hit = false;
-					for (auto& B : Builds) {
-						if (!Keys.count(B.Key)) continue;
-						if (A >= B.Start && A < B.End) { Hit = true; break; }
-						for (auto& S : B.Nodes) {
-							if (S.Addr == A) { Hit = true; break; }
+					bool Hit = (BuildAddrSet.count(A) != 0);
+					if (!Hit) {
+						for (auto& SP : BuildSpans) {
+							if (A >= SP.first && A < SP.second) { Hit = true; break; }
 						}
-						if (Hit) break;
 					}
 					if (!Hit && HasMI && Keys.count(MI)) Hit = true;
 					if (!Hit) {
@@ -7759,6 +7779,10 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	//   · 一次 step 里只要有新节点落定就算推进一轮；
 	//   · 同一次泵轮内落定的并行节点算同一轮（一起并入）；
 	//   · 一旦检测到新增就结束本步，串行后继留给下一次 step。
+	// 节点地址 → 轮次（拓扑深度）。一次会话内累积；重臂/拆解时清空。
+	static std::map<unsigned int, unsigned int> gNodeRound;
+	static unsigned int gNodeRoundMax = 0;
+
 	static unsigned int SandboxCollectNewDone(Element& Eng, std::set<unsigned int>& Seen)
 	{
 		unsigned int New = 0;
@@ -7805,7 +7829,28 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						if (MI.compare(0, 7, "Service") == 0) continue;
 						if (MI.compare(0, 15, "KRSPollingDriven") == 0) continue;
 					}
-					if (Seen.insert(P * PageSize + S).second) New++;
+					unsigned int Addr = P * PageSize + S;
+					if (!Seen.insert(Addr).second) continue;
+					New++;
+					// 轮次按拓扑深度算：轮次(n) = 1 + max(轮次(前驱))。
+					// 这样"并行同轮 / 串行不同轮"由完成关系本身决定，
+					// 与 step 调度、派发批次都无关（一次 step 内推进多层时，
+					// 各层的轮次仍然递增，串行节点绝不会落在同一轮）。
+					unsigned int R = 1;
+					try {
+						Element& AnteOrd = GetEleOrder(Nd, AntecedentQuestionOrder);
+						if (ElementOrderSetTest(AnteOrd, ElementOrderSet)) {
+							for (unsigned int K = 0; K + 1 < GetEleOrderSize(AnteOrd); K += 2) {
+								Element& AE = GetEleOrder(AnteOrd, K);
+								if (AE.KeySpace == nullptr || AE.Size < sizeof(unsigned int)) continue;
+								auto It = gNodeRound.find(GetUIntElement(AE));
+								if (It != gNodeRound.end() && It->second + 1 > R) R = It->second + 1;
+							}
+						}
+					}
+					catch (...) {}
+					gNodeRound[Addr] = R;
+					if (R > gNodeRoundMax) gNodeRoundMax = R;
 				}
 			}
 		}
@@ -7851,6 +7896,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		gPDZRoundHeld.store(0);
 		gPDZRoundDoneN.store(0);
 		bool StepRoundAdvanced = false;
+		unsigned int RoundsDone = 0;
 		QuestionFlowMapRescueOrphan();
 		RecursiveMutexRescueOrphan(KRSWriteMutex);
 		gSvcPumpCrumb = 2;
@@ -7863,6 +7909,17 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		}
 		Element& Eng = *gSandboxStepEngine;
 		StepCrumbGuard.EngP = &Eng;
+		// 引擎换代（inspire.start/重臂/exit 后再部署）→ 轮次表与计数从头开始，
+		// 否则上一次会话的地址复用会把新链的轮次抬到旧值上。
+		{
+			static Element* SeenEngine = nullptr;
+			if (SeenEngine != gSandboxStepEngine) {
+				SeenEngine = gSandboxStepEngine;
+				gNodeRound.clear();
+				gNodeRoundMax = 0;
+				gSandboxStepCount = 0;
+			}
+		}
 		auto GuardEnd = [&Eng]() -> bool {
 			using namespace KRSPollingDrivenZero_Struct;
 			try {
@@ -7947,7 +8004,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				// 本步开始时的"已落定"基线 + 本步是否推进过一轮。
 				std::set<unsigned int> DoneSeen;
 				SandboxCollectNewDone(Eng, DoneSeen);
-				StepRoundAdvanced = false;
+
 				// 硬阻塞时函数不会返回，析构里的指纹永远打不出来——在泵循环
 				// 内部按时间兜一次，保证"卡住"也有可判读的证据。
 				bool StallLogged = false;
@@ -8115,54 +8172,44 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					// 计入这一轮；串行后继必然出现在后续泵轮 → 下一次 step。
 					{
 						// 派单是异步线程：先等本批跑完再判定，这样"这一次派发
-						// 产生的全部落定"都算同一轮，且本步只消费这一批。
+						// 产生的全部落定"都算同一轮。
 						{
 							unsigned long long BatchEnd = GetTickCount64() + 2500ull;
 							while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(2);
 						}
 						unsigned int NewDone = SandboxCollectNewDone(Eng, DoneSeen);
 						if (NewDone != 0) {
+							// 一层已完成 = 推进一轮（并行落定的节点已一并计入本层）。
+							// 随后清空本轮闸门集合，让串行后继在**下一轮**被派发：
+							// 一次 step 内可以连续推进多层，但每层各计一轮，
+							// 串行的两个节点仍分属不同轮次。
+							gSandboxStepCount++;
 							StepRoundAdvanced = true;
+							(void)RoundsDone;
+							gPDZRoundDoneN.store(0);
+							gPDZRoundHeld.store(0);
+							RoundsDone++;
 							if (SvcDiagOn()) {
-								fprintf(stderr, "[RD] round done+%u step=%u%c",
+								fprintf(stderr, "[RD] round done+%u round=%u%c",
 									NewDone, gSandboxStepCount, 10);
 								fflush(stderr);
 							}
+							// 一步一层：本层落定后结束本次调用。轮次已按拓扑
+							// 深度结算（gNodeRoundMax），串行后继必然在下一轮，
+							// 因此这里 break 不会破坏轮次语义，只控制单次调用
+							// 的耗时（连泵会让一步变成 10s 级的长尾）。
 							break;
 						}
 					}
-					// 一层一 step：本轮已有节点完成，并且有串行后继被闸门挡下
-					// → 本步到此为止，下一层的派发留到下一次 step。
-					// 并行节点（前驱都不在本轮完成集合里）不会触发这里的退出，
-					// 因此同一层可以在一轮内一起完成。
-					if (gPDZRoundDoneN.load() != 0 && gPDZRoundHeld.load() > 0) {
-						if (SvcDiagOn()) {
-							fprintf(stderr, "[RD] layer-done done=%u held=%u round=%u%c",
-								gPDZRoundDoneN.load(), gPDZRoundHeld.load(),
-								gSandboxStepCount, 10);
-							fflush(stderr);
-						}
-						break;
-					}
 					if (PDZAllotSeq != Baseline) {
-						// 轮次口径（用户要求）：一次 step = 一层。
-						// 本遍历里被派发的节点（含同层并行的一批）就是"本轮
-						// 完成的节点"；串行后继必须留给下一次 step——所以这里
-						// 等这一批派单执行完就结束本步，不再继续泵。
-						// 有界等待：等待型节点（表单/回执）超时后照旧返回，
-						// 由后续 step 收割。
+						// 有派单进展：等这批执行完，继续泵下一层。
+						// 轮次由上面的"新落定检测"逐层结算，不在这里退出。
 						unsigned long long BatchEnd = GetTickCount64() + 2500ull;
 						while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(2);
 						Baseline = PDZAllotSeq;
 						MadeProgress = true;
 						LastProgressTick = GetTickCount64();
 						Progress++;
-						if (SvcDiagOn()) {
-							fprintf(stderr, "[RD] round-batch dispatched=%u step=%u%c",
-								Progress, gSandboxStepCount, 10);
-							fflush(stderr);
-						}
-						break;
 					}
 					// PD å¨é£ï¼å¤ä¸ºç­å¾èç¹ï¼ä¸æ¬è½®æ æ°æ´¾åï¼
 					// ä¸åç©ºè½¬å° 512ï¼æ©éè®©ä½ï¼ä¸è½®åæ¶å²ã
@@ -8233,7 +8280,11 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		}
 		// 轮次口径：只有"本轮有节点被执行完成"才算推进一轮。
 		// 空转（捕获未命中/等表单回执）不增加轮次，避免前端看到虚增的轮数。
-		if (StepRoundAdvanced || gPDZRoundDoneNow.load() != 0) gSandboxStepCount++;
+		// 轮次口径：payload.step = 业务图已完成节点的最大拓扑轮次。
+		// 与"节点执行完成"严格绑定：没有新节点落定就不涨；并行节点落在
+		// 同一轮；串行后继必然比前驱晚一轮。
+		if (gNodeRoundMax > gSandboxStepCount) gSandboxStepCount = gNodeRoundMax;
+		(void)StepRoundAdvanced;
 		SetSandboxCode(Range, 1);
 		Element StepE, InfE;
 		NewUIntElementFunction(EmptyElement, StepE);
@@ -8271,15 +8322,27 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			fflush(stderr);
 		}
 		gSvcPumpCrumb = 31;
+		unsigned long long TSnap0 = GetTickCount64();
 		std::set<unsigned int> ScopeAddrs;
 		try { DbgScopeCollectForSnap(Eng, ScopeAddrs); } catch (...) {}
+		unsigned long long TSnap1 = GetTickCount64();
 		gSvcPumpCrumb = 32;
 		if (GetEleOrderSize(Domain) > 0) FillSandboxVars(GetEleOrder(Domain, 0), Range);
+		unsigned long long TSnap2 = GetTickCount64();
 		gSvcPumpCrumb = 33;
 		FillSandboxSnap(Eng, Range);
+		unsigned long long TSnap3 = GetTickCount64();
 		gSvcPumpCrumb = 34;
 		FillSandboxQMap(Eng, Range);
+		unsigned long long TSnap4 = GetTickCount64();
 		gSvcPumpCrumb = 35;
+		if (SvcDiagOn()) {
+			// 快照开销指纹：scope=前驱闭包 vars=变量绑定 snap=状态快照 qmap=链流图
+			fprintf(stderr, "[STEPT] scope=%llu vars=%llu snap=%llu qmap=%llu pump=%llu%c",
+				TSnap1 - TSnap0, TSnap2 - TSnap1, TSnap3 - TSnap2, TSnap4 - TSnap3,
+				TSnap0 - StepCrumbGuard.T0, 10);
+			fflush(stderr);
+		}
 		return true;
 	}
 
