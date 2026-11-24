@@ -61,8 +61,14 @@ def check(path):
             break
         rng_no, rng = body[j]
         if rng in STATES:
-            problems.append((no, tok, '缺 Domain 行（3 行简写）：%r 会被读成 Range' % rng))
-            i = j
+            # 三行简写：算子 / 输出 / 状态。范例里 NewOrderedPair、CopyElement X、
+            # PutPairFirstElement a b 都是这种形态（解析器把输出读成 Domain、
+            # 状态读成 Range，再读下一个词作状态词）——合法，不是错误。
+            if j + 1 < len(body) and body[j + 1][1] in STATES:
+                i = j + 2
+            else:
+                problems.append((no, tok, '三行简写但下一行不是状态词'))
+                i = j
             continue
         if j + 1 >= len(body) or body[j + 1][1] not in STATES:
             nxt = body[j + 1][1] if j + 1 < len(body) else 'EOF'
