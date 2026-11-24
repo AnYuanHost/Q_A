@@ -3453,3 +3453,40 @@ payload.step = 已完成节点的最大轮次
 注意仍有边界：SolutionReplace 一次注入的图2 节点（Decode/Stage1/Stage2 等）
 可能在注入当轮一起落定，它们的 `AntecedentQuestionOrder` 在注入瞬间还不完整，
 拓扑轮次会把它们算成同一轮。这属于"注入原子性"，不是执行顺序错误。
+
+## 回收与缩容：`DefragmentQuestionFlowMap` 没有调用方（2026-11-24）
+
+### 症状
+
+"越运行越慢"：QFM_End（`[QN] bend=`）只增不减，每条相位 / 每次捕获 /
+每轮快照都是 O(End) 走查，长线任务里越跑越慢。
+
+### 根因
+
+`DefragmentQuestionFlowMapFunction` 只被注册成算子（`ESM_Manage_Lib` 里
+`GetEleOrder(ESM_Lib_Manage, 102)`），**全仓库没有任何调用点**——缩容从来没
+发生过。删除节点只把槽置空并累加 `QFM_LazyNumber`，End 不动。
+
+### 修法（已落地）
+
+`SandboxMaybeDefrag`：无在飞 PD（`QuestionFlowExecInFlight==0`）、
+`LazyNumber>=16`、`End>=48` 时调用一次 Defragment，把 End 压回真实节点数附近。
+
+- **只在收敛时刻（`gSandboxStepFinished`）调用**：搬动活节点会改地址，
+  `BootstrapSemWatch`、`gNodeRound`、调试 scope 全是按地址记的，链进行中
+  搬动等于把它们全部打乱（实测链直接停摆）。
+- 压实后清空 `gNodeRound`（地址变了，轮次表作废）。
+- 指纹 `[DFG] lazy=… end=…->…`（实测 58→42 / 73→56 / 58→39）。
+
+### 试过但否决的"泵内尾部截断"（`QA_TRIMTAIL=1` 仍可实验）
+
+只把 End 往下收、不搬节点，本来最安全。但实测 `[DFT] end=72->4`：
+业务图尚有活节点时 End 被砍到个位数，之后 `finished` 判定拿不到收敛信号，
+前端一直空转。即便加了"不得越过任何链指针（含 FirstEmpty）"的护栏也不够——
+悬空链头/待补链地址同样会被切到范围外。**默认关闭**。
+
+### 另一条被否决的"优化"
+
+把完成检测从"全图扫 Processed 槽"改成"遍历 Processed 链 + 尾指针快路径"：
+看似 O(1)，实测单步从 ~100ms 涨到 **5~7.5s**（Processed 链会累积上百节点，
+每节点一次 `ReadQuestionFlowMap`）。**全图扫 End 个槽反而更快**，别再改。
