@@ -2718,3 +2718,56 @@ ParadigmSyllogismCaseRun ( Index ExpectedValid ) → Match
 `SvcPMapTable`（`{ "X", &X }`）里，按原生算子处理不改（反例
 `ServiceInspectContexts` 既是方案名又是原生路由算子）。
 改完 `.lan` 之后**必须重新归档**，否则执行侧（沙盒/stem 物化）与归档侧不一致。
+
+## 期七十四：`ws.sol.archive` 的 archive_failed 三处根因（2026-11-24）
+
+### 症状
+
+方案能通过 `ws.sol.compile`（`firstNodes/secondNodes` 都正常），但 `ws.sol.archive`
+一律 `ok=False err=archive_failed`，payload 为空列表；库文件夹里没有新增对象，
+`daemon_err.log` 里连 `stage_*` 都没有（`[ARCW] in … f=1 s=1` 之后直接
+`[ISE] gate aok=0 end=0 entry=0`）。
+
+### 三处根因（逐条实测定位）
+
+| # | 位置 | 根因 | 修法 |
+|---|---|---|---|
+| 1 | `Solution/h.cpp/Solution_Language.cpp`<br>`Recursion…ParameterDataLengthCalculate` / `…ParameterToData` | 叶子判据写成 `Domain.Size == 0`。这个元素是「序表(0..n-1) + 叶子键值(下标1)」的杂合体：裸名叶子由 `NewOrderedPairFunction` 建出 `Size=sizeof(Element)*2`；`( )` 空参数组由 `UIntNewElementOrderFunction` 建出 `Size=0`；单元素组 `Size=sizeof(Element)`。后两者 `Size!=0` 却不是序表，旧判据走进 for 循环对叶子键值做 `ElementOrderSetTest` → throw | 两侧都改成按**子键个数为 0** 判定 |
+| 2 | 同上两侧 | 后图的 `RangeTree` 可能是**未初始化的空树**（`KeySpace=nullptr`）。`GetEleOrder` 是裸指针运算 `((Element*)Order.KeySpace)[Index]`，读下标 1 直接 AV | 两侧加空树分支（按空叶子计长 / 写长度 0 的槽） |
+| 3 | `Workshop_Base/Workshop_Base.vcxproj` | `Release\|x64` 的 `ConfigurationType` 是 **Application**（`Debug\|x64` 才是 `DynamicLibrary`）。Release 从不出 DLL，只产一个 3984 字节的空导入库，而 KRS 字典与运行时加载的是 `Workshop_Base.dll`。**于是对 `Workshop.cpp` 的任何改动都不会进入实际运行的 DLL** | 改成 `DynamicLibrary`，与 Debug 一致 |
+
+### 定位手法（值得复用）
+
+1. **别信 exe 存在就以为代码进去了**：先 `python -c "b=open(f,'rb').read(); print(b.count(b'<新增字符串>'))"`
+   确认新字符串真的在二进制里。`Service_Base.exe` 有 `_arcw2.log` 但没有
+   `workshop-archive`，一眼看出 Workshop 的改动没进链接。
+2. **找出真正被加载的那一份**：KRS 字典（`KRS/KRS_Base/65558.txt`）里的 Dll 记录
+   写的是 `..\..\x64\Debug\Workshop_Base.dll` —— 服务加载的是 **Debug** DLL，
+   改 Release 完全无效。
+3. **`stderr` 不可靠时用绝对路径写文件**：`--daemon` 以相对路径 `freopen`
+   `daemon_err.log`，进程工作目录一变就写去别处。诊断改成
+   `fopen_s(&F, "D:/…/_diag.log", "a")` 才稳定可见；且共享读要等进程退出。
+4. **双 obj 目录陷阱**：`Service_Base/x64/Release/*.obj` 与
+   `Service_Base/Service_Base/x64/Release/*.obj` 同时存在，前者是旧的，
+   看错就会误判"没重编"。
+5. **`Rebuild` 也会被占用的 exe 挡住**：先 `stop-all` 再编，否则
+   `LNK1104: 无法打开 Service_Base.exe`。
+
+### 验证口径
+
+```
+同一份 .lan，有无 ( ) 两种写法都应 archive=True；
+归档后 kbase.objects 应出现完整对象链：
+  档案(ShowStream+SolutionInformationManager) → Info(SBRQAFM/SARQAFM + 4 参数字典)
+  → 前图/后图(SBRQAFM 四件套) → 4 个 CannedData 数据流
+ws.sol.list {context} 里能看到方案名与 archiveSI。
+```
+
+### 附带工具
+
+- `tools/lan_check.py`：按解析器**固定顺序**核对 `.lan` 节点行
+  （算子 / 域 / 输出 / 状态词）。三行简写（算子+输出+状态）会被读成
+  算子/域=输出名/Range=状态词/**状态词=下一行**，在任何位置都失败
+  （文件末尾同样）——这也是 `stage_lan` 的常见成因，跑一遍就能定位。
+- `tools/qfm_archive.py`：带基线自检的归档工具（先编译一个已知方案验证
+  `ws.sol.compile` 通路，再归档目标），避免"总线坏了却在猜方案"。
