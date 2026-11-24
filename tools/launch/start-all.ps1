@@ -5,7 +5,10 @@
 param(
     [int]$Port = 0,
     [switch]$NoBrowser,
-    [int]$VerifyTimeoutSec = 120
+    [int]$VerifyTimeoutSec = 120,
+    # SandboxDiag: pass QA_SB_DIAG to the web process so sandbox daemons inherit
+    # QA_DIAG. Only for measuring step cost - it makes the kernel ~100x slower.
+    [switch]$SandboxDiag
 )
 . (Join-Path $PSScriptRoot 'qa-common.ps1')
 
@@ -63,9 +66,9 @@ if (@(Get-Process -Name Service_Base -ErrorAction SilentlyContinue).Count -eq 0)
 # --- 3. web window --------------------------------------------------------
 # Same rule: no -NoExit, the window dies with the server process.
 $webPs1 = Join-Path $PSScriptRoot 'start-web.ps1'
-Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList @(
-    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$webPs1`"", '-Port', "$Port"
-) | Out-Null
+$webArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$webPs1`"", '-Port', "$Port")
+if ($SandboxDiag) { $webArgs += '-SandboxDiag' }
+Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList $webArgs | Out-Null
 Write-Host '[start-all] web window spawned, waiting for the bound port ...'
 $bound = 0
 $sw.Restart()

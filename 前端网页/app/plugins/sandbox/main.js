@@ -249,8 +249,15 @@ function spawnDaemon(dir) {
   const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
   if (!fs.existsSync(exe)) throw new Error('沙盒布局缺少 Service_Base.exe：' + dir);
   const out = fs.openSync(logPath(dir), 'a');
+  // 诊断开关透传：QA_SB_DIAG=1 时给沙盒内核加 QA_PERF（只输出 [STEPT]/[SCAN]/[QN]
+  // 三行开销指纹）。**默认不开**，且只加窄开关 QA_PERF 而不是 QA_DIAG——
+  // 后者让内核每相位都 fprintf，实测单步从 200ms 涨到 23s，沙盒会超时自行退出。
+  const dbgEnv = Object.assign({}, process.env);
+  if (dbgEnv.QA_SB_DIAG) { dbgEnv.QA_PERF = '1'; delete dbgEnv.QA_DIAG; }
+  else { delete dbgEnv.QA_PERF; delete dbgEnv.QA_DIAG; }
   const p = spawn(exe, ['--daemon', '--sandbox'], {
     cwd: path.dirname(exe), detached: true, stdio: ['ignore', out, out],
+    env: dbgEnv,
   });
   p.unref();
   fs.closeSync(out);

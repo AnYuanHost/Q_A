@@ -46,6 +46,24 @@ namespace Q_A {
 		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A);
 	}
 
+	// 性能指纹专用开关：QA_PERF=1 或 QA_DIAG=1。
+	// 与 SvcDiagOn 分开是因为 QA_DIAG 会让每个相位都 fprintf（实测单步从
+	// 200ms 涨到 23s，步进会超时），而"量单步各阶段耗时"只需要 [STEPT]/[SCAN]
+	// 这两行——单独开它就能在接受的成本内量真账。
+	static bool SvcDiagOn();
+	static bool SvcPerfOn()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_PERF");
+			On = (E != nullptr && E[0] != '0') ? 1 : 0;
+			free(E);
+			if (!On) On = SvcDiagOn() ? 1 : 0;
+		}
+		return On != 0;
+	}
+
 	// same switch exposed for bare fprintf/fputs sites (the crash.log
 	// mirror writes must be gated too - scan functions run every round).
 	static bool SvcDiagOn()
@@ -3968,14 +3986,56 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 				BuildSpans.push_back({ B.Start, B.End });
 				for (auto& S : B.Nodes) BuildAddrSet.insert(S.Addr);
 			}
+			// ===== 候选地址集合（只访问可能有疑点的槽位）=====
+			// 原来六遍闭包每遍都扫 [0,End) 全部槽位，每槽还要 ReadQuestionFlowMap
+			// 级别的字段访问——链越长越慢，而绝大多数槽位既不命中任何构建、
+			// 也不是挂起占位，扫它们纯属浪费。这里先按"便宜判据"（集合命中 +
+			// 页槽非空）挑出候选：构建区间内、已知构建节点、Poster 地址、以及
+			// 状态为 Pending 的节点（挂起占位只会是 Pending）。
+			// 前驱闭包仍完全保留——后继节点必在某个候选的前驱序里被发现，
+			// 所以"只收在飞节点及其前驱/后驱"的语义不变。
+			std::set<unsigned int> Cand;
+			for (unsigned int A = 0; A < End; A++) {
+				if (BuildAddrSet.count(A)) { Cand.insert(A); continue; }
+				for (auto& SP : BuildSpans) {
+					if (A >= SP.first && A < SP.second) { Cand.insert(A); break; }
+				}
+			}
+			for (auto& P : Ps) {
+				if (P.Addr != UINT_MAX && P.Addr < End) Cand.insert(P.Addr);
+			}
+			// 挂起占位扫描：只认 Pending（0x3）——其它状态的节点不可能成为
+			// 新链的入口，把它们带进候选只会重新退化成全图扫描。
+			unsigned int CandByState = 0;
+			for (unsigned int A = 0; A < End; A++) {
+				if (Cand.count(A)) continue;
+				unsigned int PI = A / PageSize, Slot = A % PageSize;
+				if (PI >= PageCount) break;
+				Element& Page = GetEleOrder(Order, PI);
+				if (!ElementOrderSetTest(Page, ElementOrderSet) ||
+					Slot >= GetEleOrderSize(Page)) break;
+				Element& Node = GetEleOrder(Page, Slot);
+				if (NullElementSetTest(Node, NullElementSet) ||
+					!ElementOrderSetTest(Node, ElementOrderSet) ||
+					GetEleOrderSize(Node) <= SuperIndex) continue;
+				Element& SE = GetEleOrder(Node, MapActiveState);
+				if (SE.KeySpace == nullptr || SE.Size != sizeof(unsigned int)) continue;
+				if ((GetUIntElement(SE) & 0x7u) != 3u) continue;
+				Cand.insert(A);
+				CandByState++;
+			}
+			std::vector<unsigned int> CandVec(Cand.begin(), Cand.end());
+			unsigned int Scanned = 0;
 			for (int Pass = 0; Pass < 6; Pass++) {
 				bool Changed = false;
-				for (unsigned int A = 0; A < End; A++) {
+				for (unsigned int ci = 0; ci < CandVec.size(); ci++) {
+					Scanned++;
+					unsigned int A = CandVec[ci];
 					unsigned int PI = A / PageSize, Slot = A % PageSize;
-					if (PI >= PageCount) break;
+					if (PI >= PageCount) continue;
 					Element& Page = GetEleOrder(Order, PI);
 					if (!ElementOrderSetTest(Page, ElementOrderSet) ||
-						Slot >= GetEleOrderSize(Page)) break;
+						Slot >= GetEleOrderSize(Page)) continue;
 					Element& Node = GetEleOrder(Page, Slot);
 					if (NullElementSetTest(Node, NullElementSet) ||
 						!ElementOrderSetTest(Node, ElementOrderSet) ||
@@ -3996,6 +4056,7 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 						}
 					}
 					if (!Hit && HasMI && Keys.count(MI)) Hit = true;
+					bool NewAnte = false;
 					if (!Hit) {
 						Element& AnteOrd = GetEleOrder(Node, AntecedentQuestionOrder);
 						if (ElementOrderSetTest(AnteOrd, ElementOrderSet)) {
@@ -4005,16 +4066,33 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 								Element& T = GetEleOrder(AnteOrd, k);
 								if (T.KeySpace == nullptr || T.Size != sizeof(unsigned int)) continue;
 								Seen++;
-								if (Addrs.count(GetUIntElement(T))) In++;
+								unsigned int AV = GetUIntElement(T);
+								if (Addrs.count(AV)) In++;
+								// 候选本身可能是"前驱在作用域内"的新节点：
+								// 把它带进扫描（闭包扩张），不再扫整图。
+								else if (Cand.find(AV) == Cand.end() && AV < End) {
+									Cand.insert(AV);
+									CandVec.push_back(AV);
+									NewAnte = true;
+								}
 							}
 							if (Seen > 0 && In == Seen) Hit = true;
 						}
 					}
+					if (NewAnte) Changed = true;
 					if (!Hit) continue;
 					if (Addrs.insert(A).second) Changed = true;
 					if (HasMI && Keys.insert(MI).second) Changed = true;
 				}
 				if (!Changed) break;
+			}
+			if (SvcPerfOn()) {
+				// 作用域扫描规模指纹：End=全图槽位数 候选=按便宜判据挑出的槽位数
+				//（待定状态贡献 cand）+ 闭包扩张新增的候选（inflight 的前驱）。
+				fprintf(stderr, "[SCAN] end=%u cand=%u state=%u inflight=%u scanned=%u%c",
+					End, (unsigned int)CandVec.size(), CandByState,
+					(unsigned int)Addrs.size(), Scanned, 10);
+				fflush(stderr);
 			}
 			// ������ֻȡ���д��ڵ����������ʽ��Ⱦһ�¡������޳��������ٹ��Σ���
 			std::vector<char> BLive(Builds.size(), 0);
@@ -8573,7 +8651,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		FillSandboxQMap(Eng, Range);
 		unsigned long long TSnap4 = GetTickCount64();
 		gSvcPumpCrumb = 35;
-		if (SvcDiagOn()) {
+		if (SvcPerfOn()) {
 			// 快照开销指纹：scope=前驱闭包 vars=变量绑定 snap=状态快照 qmap=链流图
 			fprintf(stderr, "[STEPT] scope=%llu vars=%llu snap=%llu qmap=%llu pump=%llu%c",
 				TSnap1 - TSnap0, TSnap2 - TSnap1, TSnap3 - TSnap2, TSnap4 - TSnap3,
