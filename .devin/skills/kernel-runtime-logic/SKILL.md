@@ -3553,3 +3553,67 @@ Range = { did, endBefore, endAfter, reclaimed, lazy }
 `SandboxMaybeDefrag` 早期版本"只在 finished 收敛时"触发，实测链停在 50+ 轮
 不收敛 → 维护永不发生。正确判据是"业务图静默"而不是"finished"：
 后者要求整条链跑完，而前者只要求"这一波替换做完了"。
+
+## 期中：每轮状态捕获的作用域剪枝（2026-11-24）
+
+### 症状
+
+系统调试每步都要"捕获运行状况"。链越长越慢，但真正在飞的只有个位数节点——
+每步都在为整张问答流图的空槽付钱（O(End) 走查）。
+
+### 结构（改前）
+
+```
+sandbox.step 末尾
+  DbgScopeCollectForSnap → DbgScopeCollect      六遍不动点闭包，每遍扫 [0,End)
+  FillSandboxVars        （按 scope 变量名过滤）
+  FillSandboxSnap        （递归机件图，全图——它是 RecursionMap，保持原样）
+  FillSandboxQMap        → ServiceSandboxChainFlowFunction（按 id 索引取节点）
+```
+
+`[STEPT] scope=.. vars=.. snap=.. qmap=.. pump=..` 是这四段的耗时指纹。
+
+### 修复：只扫"可能有疑点"的槽位
+
+候选集 = ①命中构建区间/构建节点集 ②Poster 地址 ③状态为 `Pending(0x3)` 的节点。
+再从候选跑闭包；闭包中发现某候选的前驱不在候选里，就把该前驱补进候选
+（等价于原来的整图重扫）。**语义不变**：后继节点必然在某个候选的前驱序里被发现。
+
+实测（bend=73、100 节点/12 链）：
+
+```
+[SCAN] end=73 cand=7 state=1 inflight=2 scanned=14    ← 只碰 14 个槽位
+[STEPT] scope=0 vars=0 snap=0 qmap=0                  ← 两段都降到 0ms
+```
+
+改前同位置 `scope/qmap` 为 16ms 量级并随 End 线性增长。
+
+### 三个让"量不准"的坑（比优化本身更费时间）
+
+1. **`[STEPT]` 挂在 QA_DIAG 下，而 QA_DIAG 让内核每相位 fprintf**：单步从
+   200ms 涨到 **23s**，步进超时、沙盒自己退出。为此加了窄开关 **`QA_PERF`**
+   （只放 `[STEPT]/[SCAN]/[QN]` 三行），`start-all -SandboxDiag` →
+   `start-web -SandboxDiag` → `QA_SB_DIAG` → 沙盒内核 `QA_PERF`。
+2. **`Service_Base.vcxproj` 的输出落 `Service_Base/x64/Release/`，运行时读
+   `x64/Release/`**：改了代码、编译成功、`verify-conn PASS`，跑的却是旧 exe。
+   多轮"改了没效果"都栽在这里。**每次编译后必须比对两份 exe**，或直接
+   `cp Service_Base/x64/Release/Service_Base.exe x64/Release/`。
+3. **`dbg` 沙盒的僵尸 daemon**：内核态阻塞时 `taskkill /F` 返回成功却杀不掉，
+   下一次 spawn 立刻被 `[INST] another daemon already owns` 挡回，重置还会
+   `EBUSY: copyfile`。只能用 WMI `Invoke-CimMethod -MethodName Terminate`。
+   `tools/step_bench.py` / `tools/scan_probe.py` 已内置这一手。
+
+### 改代码前先确认识别符真的进了二进制
+
+```
+python -c "b=open('x64/Release/Service_Base.exe','rb').read(); print(b.count(b'<新增字符串>'))"
+```
+
+这一步能在 1 秒内排除"编译到了别处 / 跑的是旧 exe / 改动没进链接"三类误判，
+比读日志找线索快得多。
+
+### 工具
+
+- `tools/step_bench.py`：reset → start → inspire → post → 逐步计时，
+  自动清理僵尸 daemon，只读日志新增部分（避免把上一版的指纹当本次结果）。
+- `tools/scan_probe.py`：逐轮打印 `[SCAN]`/`[STEPT]` 规模指纹，用来量的就是这两个值。
