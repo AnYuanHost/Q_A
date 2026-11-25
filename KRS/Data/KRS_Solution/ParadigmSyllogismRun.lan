@@ -8,7 +8,7 @@
 	SyllogismDecode
 	( MoodCode FigureCode )
 	DecC1
-	Pending
+	Untractable
 
 	SyllogismStage1
 	( MoodCode FigureCode )

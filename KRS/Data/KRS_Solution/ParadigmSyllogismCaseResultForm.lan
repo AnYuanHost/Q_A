@@ -1,0 +1,122 @@
+{
+	ParadigmSyllogismCaseResultForm
+	( CaseIndex MoodCode FigureCode Verdict ExpectedValid Match )
+	FormDone
+	Pending
+}
+{
+	ServiceUIntStr
+	( CaseIndex )
+	CaseS
+	Tractable
+
+	ServiceUIntStr
+	( MoodCode )
+	MoodS
+	TraUntractable
+
+	ServiceUIntStr
+	( FigureCode )
+	FigS
+	TraUntractable
+
+	ServiceUIntStr
+	( Verdict )
+	VerdictS
+	TraUntractable
+
+	ServiceUIntStr
+	( ExpectedValid )
+	ExpectedS
+	TraUntractable
+
+	ServiceUIntStr
+	( Match )
+	MatchS
+	TraUntractable
+
+	ParadigmCaseField
+	( LblCase CaseS )
+	F0
+	Untractable
+
+	ParadigmCaseField
+	( LblMood MoodS )
+	F1
+	Untractable
+
+	ParadigmCaseField
+	( LblFig FigS )
+	F2
+	Untractable
+
+	ParadigmCaseField
+	( LblVerdict VerdictS )
+	F3
+	Untractable
+
+	ParadigmCaseField
+	( LblExpected ExpectedS )
+	F4
+	Untractable
+
+	ParadigmCaseField
+	( LblMatch MatchS )
+	F5
+	Untractable
+
+	ServiceFieldSeq
+	( F0 F1 F2 F3 F4 F5 )
+	Fields
+	TraUntractable
+
+	ServicePack
+	( TagSeqC Fields )
+	FieldsPkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC FormTitleS )
+	TitlePkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Body
+	TraUntractable
+
+	CopyElement
+	TitlePkg
+	BTC
+	TraUntractable
+
+	PutPairFirstElement
+	BTC
+	Body
+	TraUntractable
+
+	CopyElement
+	FieldsPkg
+	BFC
+	TraUntractable
+
+	PutPairSecoundElement
+	BFC
+	Body
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Body )
+	FormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir FormPkg )
+	SeqR
+	TraUntractable
+
+	CopyElement
+	One
+	FormDone
+	TraUntractable
+}

@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TagStrC SuperIndex 164180 Unlimited Common
+TagOrdC SuperIndex 164181 Unlimited Common
+LabelField String LabelField Unlimited Common
+ClassName String value Unlimited Common
+LabelSlot String LabelSlot Unlimited Login
+PkLabel String PkLabelF Unlimited Login
+PkName String PkNameF Unlimited Login
+Meta String MetaF Unlimited Login
+MLC String MLCF Unlimited Login
+MVC String MVCF Unlimited Login
+MetaPkg String MetaPkgF Unlimited Login
+ValueField String ValueFieldF Unlimited Login
+FNC String FNCF Unlimited Login
+FMC String FMCF Unlimited Login

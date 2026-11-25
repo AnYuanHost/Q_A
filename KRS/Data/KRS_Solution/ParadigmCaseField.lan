@@ -1,0 +1,77 @@
+{
+	ParadigmCaseField
+	( LabelField ClassName )
+	ValueField
+	Pending
+}
+{
+	CopyElement
+	( LabelField )
+	LabelSlot
+	Tractable
+
+	ServicePack
+	( TagStrC LabelSlot )
+	PkLabel
+	TraUntractable
+
+	ServicePack
+	( TagStrC ClassName )
+	PkName
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Meta
+	TraUntractable
+
+	CopyElement
+	PkLabel
+	MLC
+	TraUntractable
+
+	PutPairFirstElement
+	MLC
+	Meta
+	TraUntractable
+
+	CopyElement
+	PkName
+	MVC
+	TraUntractable
+
+	PutPairSecoundElement
+	MVC
+	Meta
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Meta )
+	MetaPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	ValueField
+	TraUntractable
+
+	CopyElement
+	PkName
+	FNC
+	TraUntractable
+
+	PutPairFirstElement
+	FNC
+	ValueField
+	TraUntractable
+
+	CopyElement
+	MetaPkg
+	FMC
+	TraUntractable
+
+	PutPairSecoundElement
+	FMC
+	ValueField
+	TraUntractable
+}

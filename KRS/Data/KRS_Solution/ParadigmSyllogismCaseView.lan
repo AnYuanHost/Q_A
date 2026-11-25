@@ -1,42 +1,27 @@
 {
 	ParadigmSyllogismCaseView
-	( Index ExpectedValid )
+	( CaseIndex ExpectedValid )
 	Report
 	Pending
 }
 {
 	ParadigmSyllogismCaseQuery
-	( Index )
+	( CaseIndex )
 	FigureCode
 	Untractable
 
 	ParadigmSyllogismCaseRun
-	( Index ExpectedValid )
+	( CaseIndex ExpectedValid )
 	Match
 	Untractable
 
-	CopyElement
-	( Match )
-	MatchCopy
-	TraUntractable
-
-	ParadigmStageForm
-	( StageCheck StageCheckTitle StageCheckBody )
-	CheckAck
+	ParadigmSyllogismCaseResultForm
+	( CaseIndex MoodCode FigureCode Verdict ExpectedValid Match )
+	FormDone
 	Untractable
-
-	ParadigmSyllogismCaseForm
-	( MatchCopy ExpectedValid IndexPresent )
-	FormFields
-	Untractable
-
-	CopyElement
-	( FormFields )
-	FieldMask
-	TraUntractable
 
 	ParadigmSyllogismCaseReport
-	( FieldMask ExpectedValid MatchCopy )
+	( FormDone ExpectedValid Verdict )
 	Report
 	Untractable
 }

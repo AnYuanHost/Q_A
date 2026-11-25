@@ -10,13 +10,13 @@
 	FigM1
 	Tractable
 
-	UIntAdd
-	( FigM1 One )
-	FigureCode
-	TraUntractable
-
 	UIntMod
 	( Index Code64 )
 	MoodCode
+	TraUntractable
+
+	UIntAdd
+	( FigM1 One )
+	FigureCode
 	TraUntractable
 }
