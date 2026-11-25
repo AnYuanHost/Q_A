@@ -5191,3 +5191,80 @@ scene.items.filter(it => !Number.isFinite(it.x)).map(it => it.stem)
 **验证**：`tools/test_sol_overview_isolated.mjs`（15 项）。要点是
 **逐一**断言每个孤岛都能命中（`for (const it of aloneItems)`），
 而不是只测 `ServiceInspectContexts` 一个——只测一个容易漏掉部分失败的实现。
+
+---
+
+## 沙盒投递超时：两个「用文件系统暴力探测」的性能陷阱（2026-11-25）
+
+### 症状
+
+前端系统调试界面点投递没反应 / 报超时。实测冷路径：
+
+```
+start 6179ms   inspireStart 22510ms   taskPost 370ms
+```
+
+`inspireStart` 吃掉插件 25s 总超时的 90%，后面自然全挂。
+
+### 定位手法：先分层，再逐段打点
+
+**第一步：分清冷/热路径**。杀沙盒 daemon 再跑一遍，如果只有冷路径慢，
+问题就在「daemon 重启后必须重建的那批结构」里，与业务逻辑无关。
+
+**第二步：在部署函数里插毫秒阶段链**（`[ISTS]` 风格），一条就够：
+
+```
+[ISTS] start      d=0ms
+[ISTS] s2-fetch   d=21547ms   ← 100% 在这一段
+[ISTS] s3-install d=0ms
+[ISTS] s5-deploy  d=31ms
+```
+
+**第三步：在慢的那段里继续下钻**（`[ATB]` / `[NLB]`），钉到具体子步骤：
+
+```
+[ATB] math-attach   d=3359ms
+[NLB] attach 66136  d=4594ms   MathInit_KRS
+[NLB] attach 66139  d=12328ms  Calc_KRS      ← 最大单项
+```
+
+### 陷阱一：984 次失败的文件打开
+
+`BootstrapAttachInspireSolutionsFunction` 的 `HasArchiveRoot` 对 slot
+40..1023 逐个 `fopen("<SI>.txt")`。这些库里大部分 slot 没有档案文件，
+于是产生 **984 次失败的文件打开**——Windows 上每次约 12ms，
+984×12ms≈12s，与 `Calc_KRS` 实测 12328ms 完全吻合。
+只有 18~52 个 slot 真正命中，其余全是白付。
+
+**修法**：进循环前用一次 `FindFirstFileA` 枚举目录建 `std::set<unsigned int>`，
+之后查集合。文件不在集合里就直接走原有的 `merged.txt` 兜底路径，
+**语义不变**（原本文件不存在时也是落兜底，现在只是不再碰文件系统去确认
+"不存在"）。实测 `Calc_KRS` 12328ms → 4640ms。
+
+> 通则：**用 O(n) 次文件打开去回答"哪些文件存在"是反模式**，
+> 一次目录枚举永远更快。这类代码在 Windows 上尤其贵，因为失败打开也不便宜。
+
+### 陷阱二：删了再拷的全量复制
+
+`sandbox.reset` 先 `rmSync(KRS)` 再 `cpSync` 1.3GB。删了再拷等于每次
+全新复制，而其中绝大多数档案段文件在两次 reset 之间根本没变。
+实测 71263ms / 73672ms。
+
+**修法两处，缺一不可**：
+1. `cpSync` 的 filter 加增量判断——目标已存在且**大小相同**即返回 false 跳过。
+   ⚠ 只比大小不比 mtime：KRS 档案是写一次不再改的段文件，大小相同即内容相同；
+   用 mtime 会因为复制保留时间戳而永远命中不了。
+2. `reset` 不再整目录删除，只清运行期产物（`Service_Exchange` /
+   `Service_Exchange_Test` / `_snapshots` + KRS 根下的裸 `<数字>.txt`）。
+   ⚠ 只改 (1) 不做 (2) 是无效的——目录删了，目标文件永远不存在，
+   增量过滤 100% miss。
+
+实测 reset 71263ms → 22157ms / 15654ms。
+
+### 验证口径
+
+- 冷路径：杀 daemon → `start` → `inspireStart` → `taskList` → `taskPost`，
+  总耗时要留足 25s 上限的余量（修复后 4927ms，余量 20s）
+- 功能不许退化：投递后连续 step 必须全部成功且链正确推进（15/15）
+- 中途发现过 `inspireStart` 的 `already-ready` 短路会掩盖问题：
+  热路径 100ms 不代表冷路径没问题，**必须杀 daemon 测**。
