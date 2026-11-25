@@ -85,12 +85,27 @@ function copyLayout(repo, dst) {
       const base = it.src.join('/');
       fs.cpSync(s, d, {
         recursive: true,
-        filter: it.filter ? (src) => {
+        // 增量同步：目标已存在且**大小相同**的文件跳过不拷。
+        // 全量枚举+复制 1.3GB 的 KRS 一次要 60s 量级（实测 sandbox.reset
+        // 69523ms），而其中 99% 的档案文件在两次 reset 之间根本没变。
+        // 只比大小不比 mtime：KRS 档案是"写一次不再改"的段文件，
+        // 大小相同即内容相同；用 mtime 反而会因为复制保留时间戳而永远命中。
+        // 需要强制全量时先删目标目录（reset 的语义若要求彻底干净，调用方
+        // 应显式 rmSync 而不是依赖这里）。
+        filter: (src) => {
           const n = path.basename(src);
           const isDir = fs.statSync(src).isDirectory();
           const rel = path.relative(s, src);
-          return it.filter(n, isDir, rel === '' ? n : rel);
-        } : undefined,
+          if (it.filter && !it.filter(n, isDir, rel === '' ? n : rel)) return false;
+          if (isDir) return true;
+          try {
+            const tgt = path.join(d, rel);
+            const ts = fs.statSync(tgt);
+            const ss = fs.statSync(src);
+            if (ts.size === ss.size) return false;   // 已同步，跳过
+          } catch { /* 目标不存在 -> 复制 */ }
+          return true;
+        },
       });
     } else {
       fs.mkdirSync(path.dirname(d), { recursive: true });
@@ -554,8 +569,23 @@ module.exports = {
           await stopSandbox(id);
           const repo = repoRoot(appDir);
           const krs = path.join(dir, 'KRS');
-          fs.rmSync(krs, { recursive: true, force: true });
-          // 与 copyLayout 同规则的 KRS 过滤复制
+          // reset 的目标是"运行期状态归零"，不是"把 1.3GB 档案重写一遍"。
+          // 早期实现整目录 rmSync 再全量 cpSync：实测 71263ms/73672ms，
+          // 而其中绝大多数字段文件在两次 reset 之间根本没变。
+          // 现在先只清运行期产物（交换目录、快照、沙盒内嵌副本），
+          // 其余交给 copyLayout 的增量同步（同大小即跳过）。
+          // 需要真正全量重灌时先 destroy 再 create（语义上等价于全新沙盒）。
+          for (const sub of ['Service_Exchange', 'Service_Exchange_Test', '_snapshots']) {
+            try { fs.rmSync(path.join(krs, sub), { recursive: true, force: true }); } catch { }
+          }
+          if (fs.existsSync(krs)) {
+            for (const n of fs.readdirSync(krs)) {
+              if (/^\d+\.(txt|req|resp)$/i.test(n)) {
+                try { fs.unlinkSync(path.join(krs, n)); } catch { }
+              }
+            }
+          }
+          // 与 copyLayout 同规则的 KRS 过滤复制（增量）
           copyLayout(repo, dir);
           return startSandbox(id);
         },
