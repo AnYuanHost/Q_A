@@ -2909,3 +2909,87 @@ const sample = aloneItems[0];   // 或按需筛选
 - `/solutions/graphs` 方案数如预期减少、不再含该名；
 - **全量方案编译**：循环跑 `ws.sol.compile`，`failed=0`；
 - 前端四项测试 `search/locate/viewport/isolated` 全 PASS。
+
+---
+
+# 附：子图替换链的四条硬约束（2026-11 实证）
+
+这四条都是「[SCOPE] build 报 added=N、但子图节点全部停在 0x7 / 0x104、
+后继一片 [SCN] ante-wait」这一**同一个症状**的不同成因。按顺序排查。
+
+## 1. 占位节点必须写 `Untractable`，不能写 `TraUntractable`
+
+`SolutionFactorySecoundNodeStateConstructFunction` 只给
+`QN_Untractable` 加 `QN_Inspire` 位（→ `0x104`）。捕获扫描
+（`DbgCatchScanCore` 的 `ChainSel=1`）**只认 `0x103/0x104`**。
+
+- 写 `TraUntractable` → 实例化成纯 `0x7`，任何捕获器都不认领，
+  `[CATCH] skip a=N raw=0x7` 每轮重复，子链永远不建；
+- 写 `Untractable` → `0x104`，被认领后正常构建。
+
+判定：`[BKC] nodes key=<父方案>: ... (st=0x104)` 是健康形态，
+`st=0x7` 说明这张占位根本不会被替换。
+
+## 2. 图2 首节点要「有输入」，否则实例化后孤立
+
+`st=0x5`（Wait）且 `ante=[]` = 该节点既没有图内前驱、也没被
+`SolutionReplace` 接到父图。首节点只用**纯参数**（`( Index )`）时
+在某些写法下不产生前驱边；把首节点改成消费一个上游槽（或让图1
+声明两个参数、首节点用「输入 → 常量」形状）即可。
+
+判据：`inspect.flow` 里首节点 `ante` 为空且 `state=wait` 就是这类。
+
+## 3. `SolutionReplace` 的两套下标语义不可混用（已修）
+
+父节点后置序里的每次命中同时需要两样东西：
+
+| 变量 | 语义 | 用途 |
+|---|---|---|
+| `RemoveAddress[n]` | `Solution_AddNode` 序号 | 取 `AAdd[k]` 的值 |
+| `RemoveSlot[n]` | 父节点后置序的**槽下标** | 定位写入、压缩移位 |
+
+`ExpandQFMImpl` 在 `LazyNumber>0` 时**逐页复用空槽**，一次只给一个
+地址，N 个节点拿到的地址**不保证连续**。旧代码把 `midJ/2` 当 AddNode
+序号用，于是：
+- 父节点后置序被写成另一个新节点的地址；
+- 或在 1 元素序上算出 `(PAddNumber-RemoveNumber)*2 = 4294967294` 抛出，
+  整轮替换被 `ProcessSlotSafe` 的 SEH 吞掉，子图节点全部悬空
+  （`inspect.flow` 里高地址段整段消失，只剩低地址的控制面节点）。
+
+压缩循环还有两个附带坑（同样已修）：
+
+```cpp
+// ① 循环变量必须重新从 0 起（裸 `for (midJ; ...)` 拿上一个循环的残留值当下标）
+for (midJ = 0; midJ < GetEleOrderSize(NewOrder) / 2; midJ++) { ... }
+// ② 终点必须是「槽数」（序长是槽数的 2 倍，原来多跑一倍写越界）
+unsigned int Slots = GetEleOrderSize(PostQuestionOrder) / 2;
+```
+
+## 4. `ws.sol.archive` 不幂等——反复归档会留下同名多组档案
+
+每归档一次就在归档区新占一组（档案槽 + 伴随对象），`ws.sol.list`
+会出现多条同名。**路由解析会挑到旧的那一组**，表现为「源码改了、
+沙盒行为没变」。清理只能删 `<SI>.txt` 文件（`kb.obj.remove` 清不掉
+列表，列表直接扫档案槽文件）。
+
+⚠ **不要整段清空归档区**：那会连库自己的 ISID 结构一起删掉，
+`merged.txt` 会被截断（实测 25843 → 9751 字节），库直接坏掉。
+误删时的恢复源：`前端网页/app/data/sandbox/<id>/KRS/<库名>/`
+（沙盒是仓库的完整副本，`merged.txt` 与 `.txt` 都在）。
+
+正确做法：只删同名条目里**较旧**的那几条槽文件，保留最新一组。
+
+## 5. 诊断指纹（都已常开）
+
+| 指纹 | 含义 |
+|---|---|
+| `[BKC] addnode-none key=` | 构建返回成功但 `Solution_AddNode` 为空 |
+| `[BKC] dead-early key= nodes=` | 新增节点没有一个进可执行链 |
+| `[BKC] nodes key=... N(ante=,st=)` | 逐节点的前驱数 + 状态字 |
+| `[RPLS] ap i= rn= an=: s→a` | 替换期命中槽 ↔ AddNode 序号对照 |
+| `[RPLX] seh-stage=` | 替换期硬件异常（被 SEH 吞掉，不再崩进程） |
+| `[BKC] FormSubmit dir=` | 表单写入的解析目录与当前工作目录 |
+
+`[BKC] nodes` 里 `ante=2` 正常（前驱表是 `{地址, 槽号}` 成对存储，
+2 个元素 = 1 个前驱）；`ante=0` 才是孤儿。前驱值是 `4294967295`
+说明该槽从未被写入。
