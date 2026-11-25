@@ -5154,3 +5154,40 @@ node tools/test_sol_overview_locate.mjs   # search/nextHit/gotoHit/clearSearch�
 **注意**：`requestAnimationFrame` 桩要同步执行回调，否则 `schedule()`
 排的帧不跑，读不到 `setTransform`，`rec.s/tx/ty` 全是 null，
 断言会以"视口没变"的形式假通过。测试里务必先断言"初始视口已渲染"。
+
+### 坑：孤岛方案从未获得坐标——"检索命中却定位不了"（2026-11-25）
+
+**症状**：搜索框输入 `ServiceInspectContexts`，计数显示 `1/1`（确实命中了），
+但视图纹丝不动。看起来像"检索不到"，实际是**命中但没坐标可定位**。
+全量 192 个方案里 70 个（36%）都这样，全是"无替换关系"的孤岛，
+包括自指方案——恰恰是最需要被审阅的那批。
+
+**定位手法**（别只看计数，要看坐标）：
+
+```js
+const scene = SO._buildScene(data);
+scene.items.filter(it => !Number.isFinite(it.x)).map(it => it.stem)
+// → 70 个；修复前 ServiceInspectContexts 的 x/y 都是 undefined
+```
+
+**根因**：`buildScene` 的「③ 连通度」把 `degree===0` 的方案归入 `alone`，
+但之后**只记了 `hiddenCount`，从不给坐标**，返回时还写着
+`dividerY: null` + 注释"孤岛不渲染，因此没有分界线"。
+于是 `scene.cells` 里有它们（`items.concat(dummies)`），
+`paintBox` 拿 undefined 坐标画不出来，`gotoHit` 也算不出视口变换。
+
+**教训**：「检索命中集合」与「可定位集合」是两个集合，前者取自
+`scene.items`，后者要求 `x/y` 有限。任何"某类对象不渲染"的分支，
+都要回头检查它是否同时导致该类对象**不可定位**。
+
+**修法**（⑪ 孤岛带）：在依赖图下方排网格带——
+列宽取带内最宽框、按可用宽度算每行个数、逐行下排；
+`it.row=null`、`it.alone=true`；真实绘制 + 可点 + 可检索定位；
+`dividerY = coreBottom + 56`，`scene.h` 延伸到带底；
+`core.h` 仍只框依赖图（初始 fit 不被拉低）；
+`hiddenCount` 置 0 且标题栏文案改成"未连接（下方网格带）"，与画面同口径。
+强制口径不变：孤岛不参与任何关系线。
+
+**验证**：`tools/test_sol_overview_isolated.mjs`（15 项）。要点是
+**逐一**断言每个孤岛都能命中（`for (const it of aloneItems)`），
+而不是只测 `ServiceInspectContexts` 一个——只测一个容易漏掉部分失败的实现。
