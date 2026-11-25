@@ -5050,3 +5050,77 @@ secondNodes:0`（看不出哪一行）。写 `Bool 0` / `Bool 1`。
 对象 52/42/33、depends 逐级叠加；8 个解法 in-lib 1/3/4 且 hasLan/hasPi=1；
 开发树与 W5.79 包内同一组数字。
 
+
+---
+
+## 前端「全部解决方案视图」加检索定位（2026-11-25）
+
+### 需求形态
+
+在 `#sol-ov`（全部解决方案 · 视图演示）上方加搜索框，按方案名检索并
+**在问答流图上直接定位到那个框**。
+
+### 落点（三个文件，缺一不可）
+
+| 文件 | 改什么 |
+|---|---|
+| `web/index.html` | `#sol-ov-head` 下方插一行 `.sol-ov-search`（输入框 + 计数 pill + ↑/↓ + ✕ + 快捷键提示） |
+| `web/css/style.css` | `.sol-ov-search` 系列；**必须与 `.sol-ov-head` 一样 `flex-wrap: nowrap` 且定 `min-height`**，否则换行会吃掉画布高度 |
+| `web/js/solution-overview.js` | `mount()` 新增 `search/gotoHit/nextHit/searchState/clearSearch` |
+| `web/js/app.js` | `bindSolOverviewSearch(inst)` 绑事件；在 `openSolOverview` 里 `mount` 之后调用 |
+
+### 关键设计点
+
+1. **检索状态必须与 `selStem` 分开**。`selStem` 只亮一个框；检索要
+   **同时亮所有命中**，另起 `{query, hits, hitList, cur}`。
+   `paintBox` 里分三档：命中（青色细外廓）< 当前定位项（金色粗外廓 +
+   更亮框体）< hover/选中（复用原有金色）。
+2. **排序口径决定"下一个"能否预期**：
+   完全相等 → 前缀命中 → 词首命中（`_` 或大写边界）→ 一般子串；
+   同级按长度升序再按字典序。这样输入全名时该框必是第 0 个。
+3. **定位复用既有 `focus` 的数学**：`s = clamp(maxS, (vw-120)/boxW, (vh-120)/boxH)`，
+   `tx = vw/2 - it.x*s`，`ty = vh/2 - it.y*s`。缩放取 0.75 而非 1：
+   太小看不清框内流图，太大丢失周边上下文。
+4. **交互**：150ms 防抖边输边搜；回车/↓ 下一个、Shift+回车/↑ 上一个（循环）；
+   Esc 清空并 `refit()` 复原全图；每次打开视图重置（视图重建后旧命中集失效）。
+5. **不改渲染内容**。检索只动高亮与视口，"只画占位替换 + 分支候选、
+   不画 post/task" 的强制口径必须保持——改完要实测 `scene.edges` 的
+   `rel` 集合仍是 `self/inspire/placeholder/branch`。
+
+### 无头验证手法（本仓没有 puppeteer）
+
+用 `node:vm` 直接跑前台脚本，给 canvas/document 打最小桩：
+
+```js
+const rec = { s: [], tx: [], ty: [] };
+function mkCtx() {
+  return new Proxy({}, {
+    get(_t, k) {
+      // 唯一要读回的就是 setTransform —— 视口全在这里
+      if (k === 'setTransform') return (a, b, c, d, e, f) => { rec.s.push(a); rec.tx.push(e); rec.ty.push(f); };
+      if (k === 'measureText') return () => ({ width: 40 });
+      return () => {};
+    },
+    set() { return true; },
+  });
+}
+// ⚠ requestAnimationFrame 桩必须**同步执行回调**，
+//   否则 schedule() 排的帧永远不跑，setTransform 一次都读不到。
+requestAnimationFrame: (fn) => { fn(0); return 0 },
+// ⚠ 缩略图栅格化会 document.createElement('canvas')，桩里要提供
+document: { createElement: () => ({ width: 0, height: 0, getContext: () => mkCtx() }) },
+```
+
+断言定位精度：`it.x*s + tx ≈ vw/2 且 it.y*s + ty ≈ vh/2`
+（实测 600.0/400.0 vs 期望 600/400）。
+
+数据取 `GET /api/v1/solutions/graphs`，返回体是 **`{ok, data:{items,edges}}`**
+包装——直接 `JSON.parse` 外层会得到 `items=0`，必须先取 `.data`。
+
+### 可复用测试
+
+```
+node tools/test_sol_overview_search.mjs   # 排序/命中口径（9 项）
+node tools/test_sol_overview_locate.mjs   # search/nextHit/gotoHit/clearSearch（11 项）
+```
+两者默认实时拉服务端，可用 `OV_URL` 改地址、`OV_SNAPSHOT=<file>` 读快照。
