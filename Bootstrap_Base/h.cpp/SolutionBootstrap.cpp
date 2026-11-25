@@ -1,5 +1,7 @@
 ﻿#include <cstdarg>
 #include<excpt.h>
+#include <set>
+#include <windows.h>
 #include"SolutionBootstrap.h"
 #include"SolutionMatch.h"
 #include"SolutionMatchTest.h"
@@ -3936,9 +3938,41 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, Q);
 			return Hit;
 		};
+		// ★ 目录预枚举：原实现对 40..1023 每个 slot 都 fopen 一次 <SI>.txt，
+		// 984 次**失败的文件打开**在 Windows 上每次 ~12ms，单库就要 ~12s
+		// （实测 Calc_KRS 12328ms / MathInit_KRS 4594ms，占 inspire.start
+		// 冷路径 84%，把插件 25s 超时吃光 → 前端投递超时）。
+		// 改成一次 FindFirstFile 枚举目录，建"存在的 <SI>.txt"集合，之后
+		// 命中查询是 O(log n) 的内存查找。缺失项直接跳过，不再碰文件系统
+		// （merged.txt 兜底路径保持不变）。
+		std::set<unsigned int> ExistingArchSI;
+		{
+			std::string Pat = Folder + "*.txt";
+			WIN32_FIND_DATAA FD;
+			HANDLE HF = FindFirstFileA(Pat.c_str(), &FD);
+			if (HF != INVALID_HANDLE_VALUE) {
+				do {
+					if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) continue;
+					const char* Nm = FD.cFileName;
+					unsigned int V = 0;
+					bool AllDigit = true;
+					size_t L = 0;
+					for (; Nm[L] != 0 && Nm[L] != '.'; L++) {
+						if (Nm[L] < '0' || Nm[L] > '9') { AllDigit = false; break; }
+						if (V > 100000000u) { AllDigit = false; break; }
+						V = V * 10u + (unsigned int)(Nm[L] - '0');
+					}
+					// 只收 "<数字>.txt"：数字后必须紧跟 '.'，且扩展名恰为 txt
+					if (AllDigit && L > 0 && strcmp(Nm + L, ".txt") == 0) {
+						ExistingArchSI.insert(V);
+					}
+				} while (FindNextFileA(HF, &FD));
+				FindClose(HF);
+			}
+		}
 		auto HasArchiveRoot = [&](unsigned int ArchSI) -> bool {
 			std::vector<char> Buf;
-			{
+			if (ExistingArchSI.find(ArchSI) != ExistingArchSI.end()) {
 				std::string Path = Folder + std::to_string(ArchSI) + ".txt";
 				FILE* F = nullptr;
 				fopen_s(&F, Path.c_str(), "rb");
