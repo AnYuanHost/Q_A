@@ -2,97 +2,100 @@
 
 ## 需求
 
-三段论范式案例**不应通过前端网页填写**，而应：
-1. 自动生成案例数据与测试样例进行演示；
-2. 关键节点把应展示的信息打包到前端表单显示——**案例测试数据、中间计算结果、最终结果全面展示**；
-3. 按此实际要求调整案例的脚本语言（`.lan`/`.pi`）。
+三段论范式案例**不应通过前端网页填写**，而应自动生成案例数据与测试样例，
+关键节点把「案例测试数据 + 中间计算结果 + 最终结果」打包到前端表单做只读展示。
 
 ---
 
-## 当前状态（本轮结束）
+## 本轮成果：链已经真的在跑
 
-链已能**实际执行**：`inspect.flow` 的 `processed` 从 2 稳定增长到 46+，
-`SyllogismStage2` 的 `BoolOr/BoolNot` 进入可执行链——三段论判定在真跑。
-剩下最后一步：`ParadigmSyllogismCaseResultForm` 里的表单链仍未触发，
-因为第一个 `ParadigmCaseField` 占位（低地址 `a=24` 附近）的前驱值仍是
-`4294967295`（哨兵），它不进入执行链，下游 `ServiceFormSubmit` 就一直等。
+`inspect.flow` 状态统计从最初的「全部 0x7 / 0x104 卡死」推进到：
 
-## 本轮攻克的四个根因（都已提交）
+```
+{processed: N, success: 3, tractable: 1, tra-untractable: 18, ...}
+```
 
-### 1. 占位状态字：必须 `Untractable`，不能 `TraUntractable`
+- `SyllogismStage2` 的 `BoolOr/BoolNot/UIntGreater` 进入可执行链——三段论规则判定在真跑；
+- `ParadigmCaseField` 子链能被捕获并构建（`added=14`）；
+- `[RPLS] bounds` 从 `rmv=57005` 变为 `fan=1 fpn=1 rmv=1 add=14`（边界表与移除表都正常）。
 
-`SolutionFactorySecoundNodeStateConstructFunction` 只给 `QN_Untractable`
-加 `QN_Inspire` → `0x104`；捕获扫描只认 `0x103/0x104`。
-写 `TraUntractable` 得到纯 `0x7`，**永远不会被任何捕获器认领**。
+## 本轮修掉的 6 个根因（全部已提交）
 
-判定指纹：`[BKC] nodes key=<父方案>: ... (st=0x104)` 健康；
-`st=0x7` 说明这张占位根本不会被替换。
+1. **占位状态字**：必须 `Untractable`（→`0x104`），写 `TraUntractable`
+   得到 `0x7`，捕获扫描永远不认领。
+2. **`SolutionReplace` 双下标**：`RemoveAddress`（AddNode 序号）与
+   `RemoveSlot`（槽下标）必须分表存放；地址在 `LazyNumber>0` 时
+   **不连续**。
+3. **`DbgCatchScanCore` 二次释放**：读失败时 `Node` 绑定的是异常对象，
+   再 `ZeroElementFunction` 就是二次释放，daemon 直接踩 `0xFFFFFFFFFFFFFFFF`。
+4. **`LoginKRSSolutionManager` 浅拷贝**：`&=` 移交后 `SolutionElement`
+   随工厂一起被释放，管理器里只剩描述符空壳 → `RemoveNode/AddNode`
+   读作 null → 替换退化成"只加不减"。
+5. **`DeepCopyElement` 叶值判定**：`KeySpace!=nullptr && Size==0`
+   会把 `{uint}` 短缓冲误认成 `{ctx,key}` 叶对。
+6. **`0x104` 不得被根提升**：`APNumber==0` 的根提升会把 `Inspire` 位
+   清掉，占位从此无人认领。
 
-**这一条让 `ParadigmCaseField` 子链从「从未构建过」变成能被构建。**
+## 当前唯一卡点
 
-### 2. `SolutionReplace` 的双下标语义（最深的坑，已修）
+`a=24 ServicePack`（`ParadigmCaseField` 子图的**首节点**）停在
+`wait` 且 `ante=[]`——子图首节点没被接到父图上游。
 
-父节点后置序的每次命中同时需要：
-- `RemoveAddress[n]` = `Solution_AddNode` **序号**（取 `AAdd[k]` 的值）
-- `RemoveSlot[n]` = 父节点后置序的**槽下标**（定位写入 / 压缩移位）
+判据：`inspect.flow` 里 `state=wait && ante==[]` 的非控制面节点。
 
-`ExpandQFMImpl` 在 `LazyNumber>0` 时**逐页复用空槽**，一次只给一个地址，
-N 个节点地址**不保证连续**。旧代码把 `midJ/2` 当 AddNode 序号用 → 写错位置，
-或在 1 元素序上算出 `4294967294` 抛出 → 整轮替换被 SEH 吞掉 → 子图悬空。
+同一现象先前在 `ParadigmCaseField` 自己身上出现过（改成"首节点消费
+上游槽"后消失），说明是**子图首节点与父图占位的接线**还没完全对齐。
 
-附带两坑（同已修）：`for (midJ; ...)` 没从 0 起；压缩终点用了「序长」
-而非「槽数」（序长是槽数 2 倍，多跑一倍写越界 → `[RPLX] seh-stage=4`）。
+排查方向：
+1. `SolutionReplaceKRSQuestionFlowMapFunction` 的 `ap-post` 段里，
+   `RemoveSlot[AAddNumber-1]` 之后压缩时是否把父节点后置序的
+   **新增段起点**算对了（`NewOrder` 长度 = 原长 + (新增−移除)×2）；
+2. `AAddNode[0].AntecedentQuestionOrder` 在 `APNumber>0` 时是否真的
+   写入了 `AP[0]`（`[RPLS] bounds fan=1` 说明边界表有值，但
+   `APNumber` 可能仍是 0——`AP` 只在 `ap-post` 命中时增长）；
+3. 若 `APNumber==0` 而 `fan>0`，说明父占位的前驱来自**更上游**，
+   应当接该上游而不是清空。
 
-### 3. `DbgCatchScanCore` 读失败二次释放（已修）
+## 环境与命令
 
-`ReadQuestionFlowMapFunction` 抛出的正是 `Q_A::Element` 异常对象，
-catch 里再 `ZeroElementFunction(Node)` = 二次释放，
-实测 `[MF] bad-free kind=DOUBLE-FREE(ours)` 后整条 daemon 踩
-`0xFFFFFFFFFFFFFFFF` 退出。改为把描述符抹成 null 并跳过该节点。
+```bash
+cmd //c start-all.cmd -NoBrowser      # 唯一启动入口，末尾 verify-conn PASS
+/tmp/sb.sh inspireStart '{"id":"dbg"}'
+/tmp/sb.sh taskRegister '{"id":"dbg","name":"ParadigmSyllogismCaseView","stem":"ParadigmSyllogismCaseView"}'
+/tmp/sb.sh taskPost '{"id":"dbg","name":"ParadigmSyllogismCaseView","count":1}'
+/tmp/sb.sh step '{"id":"dbg"}'        # 每次跑 30~60 轮
+```
 
-### 4. `ws.sol.archive` 不幂等
+curl 必须带 `--noproxy '*'`（本机 `HTTP_PROXY` 指向 AnyBridge，
+会把 localhost 请求劫持成 404）。
 
-反复归档留下同名多组档案，**路由会挑到旧的那一组**——"源码改了、
-沙盒行为没变"。清理只能删 `<SI>.txt` 槽文件（`kb.obj.remove` 清不掉列表）。
+沙盒互斥量被旧进程占住时，只能用 WMI 强杀：
 
-⚠ 不要整段清空归档区：会连库自身 ISID 一起删掉、`merged.txt` 被截断
-（实测 25843 → 9751 字节），库直接坏。恢复源：
-`前端网页/app/data/sandbox/dbg/KRS/<库名>/`（沙盒是仓库完整副本）。
+```powershell
+$p = Get-CimInstance Win32_Process -Filter "ProcessId=<pid>"
+Invoke-CimMethod -InputObject $p -MethodName Terminate
+```
 
----
+## 诊断指纹速查
 
-## 下一步（唯一待解）
-
-**问题**：`[RPLS] ap i=0 rn=0 an=1: adds: 1`
-——父节点（`ParadigmSyllogismCaseResultForm`）的后置序里没有可替换槽
-（`rn=0`），但有 1 个新增节点。于是该新增节点的前驱被写成哨兵 `4294967295`。
-
-**判据**：`inspect.flow` 里 `ante=[4294967295]` 且 `state=pending` 的节点
-就是它。出现即代表"父节点后置序没有被 `SolutionReplace` 改写过"。
-
-**排查方向**（按序）：
-1. 打印该父节点的 `Solution_RemoveNode` / `Solution_AddNode` 实际内容
-   （`[RPLX] st=` 已带 rmv/add 计数，看是不是 9999=null）；
-2. 若 `RemoveNode` 为 null，说明 `SolutionLanguageExplainManagerConstructAPNodeOrder`
-   没把图1 的占位登记为"待移除"——检查 `SL_FirstMapPNode` 是否为空
-   （图1 只有一个节点时它是 PNode，应计入）；
-3. 确认 `AAddNode[midJ]` 的回连写入用的是 `RemoveSlot`（已改）。
-
-## 环境状态
-
-- 开发树 `verify-conn PASS`
-- 沙盒 `dbg` 可正常起停；卡住时用
-  `Invoke-CimMethod -InputObject (Get-CimInstance Win32_Process -Filter "ProcessId=<pid>") -MethodName Terminate`
-  强杀（`Stop-Process` 对内核态阻塞进程无效）
-- 最近提交：`4fa6f09`（双下标）、`ca428cc`（二次释放 + 指纹）、
-  `f8e7cae`（表单链路首次跑通）
+| 指纹 | 含义 |
+|---|---|
+| `[RPLS] bounds fpn/fan/apb/rmv/add` | 边界表与 Remove/Add 表实况 |
+| `[RPLS] ap i= rn= an=: s→a` | 命中槽 ↔ AddNode 序号对照 |
+| `[RPS] slot st= rmv= add=` | 管理器里那份解法的状态与形状 |
+| `[BBI] remnode pk= first=` | 构建期收到的待移除地址 |
+| `[BKI] owned rmv= add=` | 深拷贝后的形状 |
+| `[BKC] addnode-none / dead-early / nodes` | 子图落地情况 |
+| `[RPLX] seh-stage=` | 替换期硬件异常（被 SEH 吞） |
 
 ## 方法论备忘
 
-- `[PROM] blk` **只打印被阻塞的节点**，能推进的不打印；
-  业务图节点总数看 `[QN] step= bend=`。
-- `[GV]` 只在 `QA_MEMGUARD` 打开时报告；符号化必须带模块基址（ASLR）。
-- grep 到关键行**先确认它属于本次运行**（看行号是否在本次区间内）。
-- 沙盒 KRS 是仓库副本，改了仓库脚本要 `sandbox.reset` 才会同步。
+- `[PROM] blk` 只打印**被阻塞**的节点；业务图规模看 `[QN] step= bend=`。
+- `ante=2` 正常（前驱表 `{地址, 槽号}` 成对）；`ante=0` 才是孤儿；
+  `ante=[4294967295]` 说明该槽从未被写入。
+- `ws.sol.archive` **不幂等**，反复归档会留下同名多组档案，路由会挑到
+  旧版本（"源码改了行为没变"）。清理只能删 `<SI>.txt` 槽文件。
+- ⚠ 不要整段清空归档区：会删掉库自身 ISID、`merged.txt` 被截断。
+  恢复源：`前端网页/app/data/sandbox/<id>/KRS/<库名>/`。
 - `ws.sol.compile` 的 `lan`/`pi` **必须绝对路径**；文件末尾要有 CRLF。
-- 改"部署期播种"类函数后第一件事是看 `bend` 有没有掉（掉了立刻回退）。
+- 沙盒 KRS 是仓库副本，改脚本后要 `sandbox.reset` 才同步。
