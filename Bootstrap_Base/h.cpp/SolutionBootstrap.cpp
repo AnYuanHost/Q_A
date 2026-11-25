@@ -5528,6 +5528,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 
 			// 匹配路径：RemoveNode = {节点地址}（单节点父任务）。
+			fprintf(stderr, "[BBI] remnode pk=%d sz=%u first=%u add=%d%c",
+				NodeAddress.KeySpace != nullptr, (unsigned int)NodeAddress.Size,
+				NodeAddress.Size >= sizeof(unsigned int) ? GetUIntElement(NodeAddress) : 0xDEADu,
+				NullElementSetTest(GetEleOrder(SolutionElement, Solution_AddNode), NullElementSet)
+					? -1 : (int)GetEleOrderSize(GetEleOrder(SolutionElement, Solution_AddNode)), 10);
+			fflush(stderr);
 			if (!NullElementSetTest(NodeAddress, NullElementSet)) {
 				GetUIntElement(UIntElement) = 1;
 				UIntNewElementOrderFunction(UIntElement,

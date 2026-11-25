@@ -238,6 +238,19 @@ namespace Q_A {
 			BoundarySize(SL_SecoundMapANode), BoundarySize(SL_SecoundMapPNode),
 			(int)HasAPBoundary); fflush(stderr);
 
+		{
+			// 边界与 Remove/Add 表实况：ap i=0 rn=0 an=1 这类异常必须先看清
+			// "图1 有没有 PNode"、"RemoveNode 是 null 还是空"，再决定改哪一侧。
+			unsigned int RN = NullElementSetTest(GetEleOrder(Domain, Solution_RemoveNode), NullElementSet)
+				? 0xDEADu : GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode));
+			unsigned int AN = NullElementSetTest(GetEleOrder(Domain, Solution_AddNode), NullElementSet)
+				? 0xDEADu : GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode));
+			fprintf(stderr, "[RPLS] bounds fan=%u fpn=%u san=%u spn=%u apb=%d rmv=%u add=%u sz=%u%c",
+				BoundarySize(SL_FirstMapANode), BoundarySize(SL_FirstMapPNode),
+				BoundarySize(SL_SecoundMapANode), BoundarySize(SL_SecoundMapPNode),
+				(int)HasAPBoundary, RN, AN, (unsigned int)Domain.Size, 10);
+			fflush(stderr);
+		}
 for (midI = 0; midI < BoundarySize(SL_FirstMapANode); midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
@@ -450,12 +463,24 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
             // 它必须保持 Untractable|Inspire，由 BackPush 推进 Pending 链再由捕获链构建。
             // 否则该节点被 AllotPD 当可执行节点派单，解法未安装 → PD 构造失败
             // → 回退 Tractable → 无限重试（[ALOTH] a=10 raw=0x2 mi=CalcResultError 实证）。
+            // â 0x104(Untractable|Inspire) 是合法的图内可替换占位：它不执行、
+            // 只等被捕获替换成另一条子链。若在此被强设 Tractable，Inspire 位
+            // 被清掉 -> 捕获扫描再也不认领它 -> 子链永不展开，下游
+            // （含 ServiceFormSubmit）永久 ante-wait。只对真正的可执行工作
+            // 节点（无 Inspire 位）做根提升。
             if (APNumber == 0 &&
                 (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & QN_Inspire) == 0) {
                 GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) =
                     (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & ~0x7u) | QN_Tractable;
             }
             
+            if (APNumber == 0) {
+                // 无上游可接：把前驱表整体清空。留着旧槽会让前驱读到
+                // 未初始化的 0xFFFFFFFF 哨兵，节点永远"等一个不存在的地址"。
+                ZeroElementFunction(EmptyElement, GetEleOrder(AAddNode[midI], AntecedentQuestionOrder));
+                UIntNewElementOrderFunction(UIntElement, GetEleOrder(AAddNode[midI], AntecedentQuestionOrder));
+                continue;
+            }
             for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder)); midJ += 2) {
                 NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ));
                 NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ + 1));
