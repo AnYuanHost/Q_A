@@ -1366,9 +1366,11 @@ async function openSolOverview() {
     const topSrc = core.topSourceCount || 0;
     const topEntry = core.topEntryCount || 0;
     const poster = core.posterCount || 0;
-    // 同口径：只画替换关系（上层→下层）；投递/分支边与其相关方案都不画，
-    // 因此这里如实报"显示了几个方案、隐藏了多少"，避免与画面不一致。
-    const shown = Math.max(0, nItems - alone);
+    // 同口径：只画替换关系（上层→下层）+ 分支候选 + 启发声明；
+    // 投递/任务边不画，因此如实报"隐藏了多少条投递"。
+    // 无替换关系的方案（孤岛）现在**也画**——在依赖图下方的网格带里
+    // 真实绘制、可点击、可检索定位，所以不再计入"隐藏"，改报"未连接"。
+    const shown = nItems;
     stat.textContent = `${shown} 方案 · ${nEdges} 条替换关系`
       + (nBranch ? ` · ${nBranch} 条分支候选` : '')
       + (nInspire ? ` · ${nInspire} 条启发声明` : '')
@@ -1376,7 +1378,7 @@ async function openSolOverview() {
       + (topEntry ? ` · ${topEntry} 个候选入口` : '')
       + (poster ? ` · ${poster} 个问题键海报` : '')
       + (nHidden ? ` · 隐藏 ${nHidden} 条任务投递` : '')
-      + (alone ? ` · 隐藏 ${alone} 个无关系的方案` : '')
+      + (alone ? ` · ${alone} 个未连接（下方网格带）` : '')
       + (nBad ? ` · ${nBad} 处结构不符` : '');
     // 标题栏只显示一行（超长省略），完整口径挂在 title 上
     stat.title = stat.textContent;

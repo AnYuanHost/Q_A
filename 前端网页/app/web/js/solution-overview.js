@@ -691,9 +691,45 @@
     }
 
     const coreBottom = coreRows > 0 ? rows[Math.min(coreRows, rows.length) - 1].bottom : Math.max(120, y);
+
+    // ── ⑪ 孤岛带：无替换关系的方案也要有坐标 ──
+    // 早期实现把孤岛只计入 hiddenCount 而**从不给坐标**，于是它们：
+    //   · 检索能命中（在 scene.items 里）却定位不了（x/y 是 undefined）；
+    //   · 画面上完全不存在，用户不知道该方案去哪了。
+    // 实测 192 个方案里有 70 个落在这类（36%），包括自指的
+    // ServiceInspectContexts —— 正是需要审阅的那一批。
+    // 现在在依赖图下方排一条网格带：不参与分层、不画任何关系线，
+    // 但真实绘制、可点击、可检索定位，并保留分界线与计数标注。
+    const maxBoxHIn = (arr) => arr.reduce((m, it) => Math.max(m, it.boxH), 0);
+    const ALONE_GAP_X = 18;     // 孤岛网格列间距
+    const ALONE_GAP_Y = 18;     // 孤岛网格行间距
+    const ALONE_BAND_TOP_GAP = 56;  // 依赖图底 → 分界线的距离（留出标注文字）
+    let dividerY = null;
+    let aloneBottom = coreBottom;
+    if (alone.length > 0) {
+      dividerY = coreBottom + ALONE_BAND_TOP_GAP;
+      // 列宽取该带里最宽的框，保证网格整齐不重叠
+      let colW = 0;
+      for (const it of alone) colW = Math.max(colW, it.boxW);
+      // 以视口宽度为一行能放几个：sceneW 至少覆盖依赖图宽度
+      const availW = Math.max(sceneW, 900);
+      const perRow = Math.max(1, Math.floor((availW + ALONE_GAP_X) / (colW + ALONE_GAP_X)));
+      const rowH = maxBoxHIn(alone) + ALONE_GAP_Y;
+      for (let i = 0; i < alone.length; i++) {
+        const it = alone[i];
+        const col = i % perRow, row = Math.floor(i / perRow);
+        it.x = col * (colW + ALONE_GAP_X) + colW / 2;
+        it.y = dividerY + 24 + row * rowH + it.boxH / 2;
+        it.row = null;          // 不属于任何依赖层
+        it.alone = true;        // 标记：孤岛带成员（不画关系线）
+        aloneBottom = Math.max(aloneBottom, it.y + it.boxH / 2);
+      }
+      sceneW = Math.max(sceneW, perRow * colW + (perRow - 1) * ALONE_GAP_X);
+    }
+
     return {
       items, cells: items.concat(dummies), edges, segs, backSegs, selfSegs, byStem,
-      w: sceneW, h: Math.max(120, y),
+      w: sceneW, h: Math.max(120, aloneBottom + 20),
       // 初始适配范围：只框住依赖图（层行）；孤岛带在下方，不参与 fit
       rows,
       core: {
@@ -705,9 +741,11 @@
         sourceCount: items.filter((it) => it.isSource).length,
         posterCount,
       },
-      // 孤岛（无替换关系）不渲染，因此没有分界线
-      dividerY: null,
-      hiddenCount: alone.length,
+      // 孤岛带分界线（孤岛 >0 时才有；见 ⑪）
+      dividerY,
+      // 口径：孤岛现在**也画出来**（在下方网格带里），所以不再算"隐藏"；
+      // 保留字段供旧调用方读取，值恒为 0，避免文案与画面不一致。
+      hiddenCount: 0,
     };
   }
 
@@ -1156,7 +1194,8 @@
           ctx.font = 'bold 13px Consolas, monospace';
           ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
           ctx.fillStyle = 'rgba(154,163,173,0.85)';
-          ctx.fillText('未与其他方案连接（' + scene.core.aloneCount + ' 个）', scene.w / 2, scene.dividerY - 8);
+          ctx.fillText('未与其他方案连接（' + scene.core.aloneCount
+            + ' 个 · 下方网格，无替换关系）', scene.w / 2, scene.dividerY - 8);
           ctx.textAlign = 'left';
         }
       }
