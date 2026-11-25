@@ -1300,6 +1300,17 @@
         schedule();
       }
     };
+
+    /** 框是否已完整落在可视区内（含少量边距）。
+     *  检索"下一个"用它判断要不要动视口——已经看得见就别抢用户的浏览位置。 */
+    const isBoxVisible = (it) => {
+      const m = 24;
+      const x0 = it.x * view.s + view.tx;
+      const y0 = it.y * view.s + view.ty;
+      const hw = it.boxW * view.s / 2, hh = it.boxH * view.s / 2;
+      return x0 - hw >= m && y0 - hh >= m &&
+        x0 + hw <= vw() - m && y0 + hh <= vh() - m;
+    };
     const onDown = (e) => {
       const { x: wx, y: wy } = worldPos(e);
       // 低缩放下滚动条在屏幕上近乎不可见——不拦截，保证拖动一律为平移
@@ -1393,21 +1404,23 @@
       },
       /**
        * 检索：按关键子在方案名里做子串匹配（不区分大小写）。
-       * 命中项全部常亮青色外廓，并把当前项居中放大。
-       * 返回 {total, hits:[stem…]}，供调用方显示计数与上下跳转。
        *
-       * 排序口径（便于"下一个"有确定顺序）：
-       *   ① 完全相等 → ② 前缀命中 → ③ 词首命中（_ 或大写字母边界）
-       *   → ④ 一般子串；同级按 stem 字典序。
-       * 这样输入 `Step` 时 `ParadigmStep` 排在 `ParadigmStepSource` 之前，
-       * 输入全名时该框立即成为第 0 个。
+       * **口径：检索默认只改高亮，绝不移动视口。**
+       * 早期实现每次 search 都 `gotoHit(0)` 并把 scale 钉成 0.75，于是
+       * 用户正在拖动/缩放时只要继续键入、改词、甚至清空，视口就被强行
+       * 拉回第一个命中——表现为"搜索后下方视图无法自由活动"。
+       * 现在改为：
+       *   · 单纯输入（opt.reveal 不为真）→ 只更新命中集合与高亮；
+       *   · opt.reveal 为真（回车/↑↓/按钮）→ 才定位到当前项。
+       * 返回 {total, hits, matched}，matched 表示命中集合是否变化
+       * （调用方据此决定是否把命中下标重置到 0）。
        */
       search(raw, opt) {
         const q = String(raw == null ? '' : raw).trim();
         search.query = q.toLowerCase();
+        const prevKey = search.hitList.join('\u0000');
         search.hits = new Set();
         search.hitList = [];
-        search.cur = -1;
         if (search.query) {
           const ql = search.query;
           const scored = [];
@@ -1429,16 +1442,17 @@
           search.hitList = scored.map((x) => x.stem);
           search.hits = new Set(search.hitList);
         }
-        // 有命中即定位到第一个；无命中回到全图适配
-        if (search.hitList.length > 0) {
-          this.gotoHit(0, opt);
+        const matched = prevKey !== search.hitList.join('\u0000');
+        // 命中集合变了才重置下标；沿用同一批命中时保留用户已选的位置
+        if (matched) search.cur = search.hitList.length > 0 ? 0 : -1;
+        // 只有显式要求定位时才动视口
+        if (opt && opt.reveal && search.hitList.length > 0) {
+          this.gotoHit(search.cur < 0 ? 0 : search.cur, opt);
         }
         else {
-          selStem = null;
-          if (!(opt && opt.keepView)) fit();
+          schedule();
         }
-        schedule();
-        return { total: search.hitList.length, hits: search.hitList.slice() };
+        return { total: search.hitList.length, hits: search.hitList.slice(), matched };
       },
       /** 定位到第 idx 个命中项（循环）。返回该 stem 或 null */
       gotoHit(idx, opt) {
@@ -1450,13 +1464,16 @@
         const stem = search.hitList[k];
         const it = scene.byStem.get(stem);
         if (it) {
-          // 检索定位用中等缩放：太小看不清框内流图，太大会丢失周边上下文
-          const maxS = (opt && opt.maxScale) || 0.75;
-          const s2 = Math.max(0.06, Math.min(maxS, (vw() - 120) / it.boxW, (vh() - 120) / it.boxH));
-          view.s = s2;
-          view.tx = vw() / 2 - it.x * s2;
-          view.ty = vh() / 2 - it.y * s2;
           selStem = stem;
+          // 已在视口内可见就不动视口——避免"翻到下一个"把用户的浏览位置
+          // 整个抹掉。只有当前框跑出可视区（或太小时）才重新居中。
+          if (!(opt && opt.onlyIfOffscreen) || !isBoxVisible(it)) {
+            const maxS = (opt && opt.maxScale) || 0.75;
+            const s2 = Math.max(0.06, Math.min(maxS, (vw() - 120) / it.boxW, (vh() - 120) / it.boxH));
+            view.s = s2;
+            view.tx = vw() / 2 - it.x * s2;
+            view.ty = vh() / 2 - it.y * s2;
+          }
         }
         schedule();
         return stem;

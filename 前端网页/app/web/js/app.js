@@ -1414,12 +1414,15 @@ function bindSolOverview() {
 /**
  * 全部解决方案视图的检索框：在问答流图上直接定位方案框。
  *
- * 口径：
- *   · 边输边搜（150ms 防抖），命中项全部常亮，当前项居中放大；
- *   · 回车 / ↓ = 下一个命中，Shift+回车 / ↑ = 上一个（循环）；
- *   · Esc 清除关键词并复原全图适配；
- *   · 检索只影响高亮与视口，**不改动任何图的渲染内容**——
- *     "只画占位替换 + 分支候选、不画投递/任务"的强制口径不受影响。
+ * 口径（**检索不得妨碍视图自由活动**）：
+ *   · 单纯键入 / 删除 / 改词 → **只更新命中高亮**，视口一律不动。
+ *     早期实现每次 search 都 gotoHit(0) 并把 scale 钉成 0.75，用户正在
+ *     拖动或缩放时继续输入就会把视图强行拉回第一个命中，表现成"搜索后
+ *     下方视图不能自由活动"。
+ *   · 只有显式动作才定位：回车/↓ 下一个、Shift+回车/↑ 上一个、点 ↑↓。
+ *     且定位前先判"当前框是否已完整可见"——看得见就不动视口。
+ *   · Esc / ✕ 清空关键词并**只清高亮**，不 refit（保留用户当前视角）。
+ *   · 无匹配时不清空输入框、不动视口，只把计数标红。
  */
 function bindSolOverviewSearch(inst) {
   const q = $('#sol-ov-q');
@@ -1441,64 +1444,60 @@ function bindSolOverviewSearch(inst) {
     st.title = s.current ? `${s.total} 个匹配 · 当前 ${s.current}` : `${s.total} 个匹配`;
   };
 
-  // 防抖：连续输入只在停顿后定位，避免每键都把视口甩到远处
+  // 防抖：连续输入只在停顿后重算命中集合（**不移动视口**）
   let timer = 0;
-  const run = (keepView) => {
-    const r = inst.search(q.value, { keepView });
+  const recompute = (reveal) => {
+    const r = inst.search(q.value, reveal ? { reveal: true } : {});
     paintStat();
-    // 无命中时不要清空输入框——用户还在改；只把状态标红
     return r;
   };
+  /** 跳到相邻命中：先确保命中集合是最新的，再定位 */
+  const jump = (step) => {
+    const cur = inst.searchState();
+    if (cur.query !== q.value.trim().toLowerCase() || cur.total === 0) {
+      inst.search(q.value, {});
+    }
+    if (inst.searchState().total === 0) { paintStat(); return; }
+    inst.nextHit(step, { onlyIfOffscreen: true });
+    paintStat();
+  };
+
   q.addEventListener('input', () => {
     clearTimeout(timer);
-    timer = setTimeout(() => run(false), 150);
+    timer = setTimeout(() => recompute(false), 150);
   });
   q.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       clearTimeout(timer);
-      // 关键词变了就先重算，再按方向跳
-      const cur = inst.searchState();
-      if (cur.query !== q.value.trim().toLowerCase()) { run(false); }
-      if (e.shiftKey) inst.nextHit(-1);
-      else inst.nextHit(1);
-      paintStat();
+      jump(e.shiftKey ? -1 : 1);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (inst.searchState().total === 0) run(false);
-      inst.nextHit(1);
-      paintStat();
+      clearTimeout(timer);
+      jump(1);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (inst.searchState().total === 0) run(false);
-      inst.nextHit(-1);
-      paintStat();
+      clearTimeout(timer);
+      jump(-1);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       clearTimeout(timer);
       q.value = '';
       inst.clearSearch();
-      inst.refit();
+      // 只清高亮，不 refit——用户可能正看着某处细节
       paintStat();
     }
   });
 
   const prev = $('#sol-ov-qprev');
-  if (prev) prev.onclick = () => {
-    if (inst.searchState().total === 0) run(false);
-    inst.nextHit(-1); paintStat(); q.focus();
-  };
+  if (prev) prev.onclick = () => { jump(-1); q.focus(); };
   const next = $('#sol-ov-qnext');
-  if (next) next.onclick = () => {
-    if (inst.searchState().total === 0) run(false);
-    inst.nextHit(1); paintStat(); q.focus();
-  };
+  if (next) next.onclick = () => { jump(1); q.focus(); };
   const clr = $('#sol-ov-qclear');
   if (clr) clr.onclick = () => {
     clearTimeout(timer);
     q.value = '';
     inst.clearSearch();
-    inst.refit();
     paintStat();
     q.focus();
   };
