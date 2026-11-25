@@ -13,5 +13,5 @@
 	UIntLE
 	( Next StepCount )
 	Continue
-	Untractable
+	TraUntractable
 }

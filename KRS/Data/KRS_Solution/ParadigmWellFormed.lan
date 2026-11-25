@@ -13,50 +13,50 @@
 	UIntMul
 	( W3 Four )
 	M3
-	Untractable
+	TraUntractable
 
 	UIntMul
 	( W4 Eight )
 	M4
-	Untractable
+	TraUntractable
 
 	UIntMul
 	( W5 Sixteen )
 	M5
-	Untractable
+	TraUntractable
 
 	UIntMul
 	( W6 ThirtyTwo )
 	M6
-	Untractable
+	TraUntractable
 
 	UIntAdd
 	( M2 W1 )
 	A1
-	Untractable
+	TraUntractable
 
 	UIntAdd
 	( A1 M3 )
 	A2
-	Untractable
+	TraUntractable
 
 	UIntAdd
 	( A2 M4 )
 	A3
-	Untractable
+	TraUntractable
 
 	UIntAdd
 	( A3 M5 )
 	A4
-	Untractable
+	TraUntractable
 
 	UIntAdd
 	( A4 M6 )
 	Mask
-	Untractable
+	TraUntractable
 
 	UIntLess
 	( Mask One )
 	Ok
-	Untractable
+	TraUntractable
 }

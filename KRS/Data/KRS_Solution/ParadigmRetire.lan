@@ -13,5 +13,5 @@
 	BoolNot
 	( Retired )
 	Allowed
-	Untractable
+	TraUntractable
 }
