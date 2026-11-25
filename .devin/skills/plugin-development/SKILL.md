@@ -5124,3 +5124,33 @@ node tools/test_sol_overview_search.mjs   # 排序/命中口径（9 项）
 node tools/test_sol_overview_locate.mjs   # search/nextHit/gotoHit/clearSearch（11 项）
 ```
 两者默认实时拉服务端，可用 `OV_URL` 改地址、`OV_SNAPSHOT=<file>` 读快照。
+
+### 坑：检索劫持视口——"搜索后下方视图不能自由活动"（2026-11-25）
+
+**症状**：搜索框里一输入，下方问答流图就被拉回第一个命中并钉死缩放，
+用户正在看的细节没了；清空或无匹配时还会整图 fit 重置。
+
+**根因**：`search()` 每调用一次都无条件 `gotoHit(0)` 并改写
+`view.s/view.tx/view.ty`（目标居中 @0.75），无命中还调 `fit()`。
+而输入是**边输边搜**（防抖 150ms），于是每敲几个字就重定位一次，
+手动平移/缩放没有任何存活机会。
+
+**修法（三条，缺一条就还会被劫持）**：
+
+1. `search(raw, opt)` 默认**只更新命中集合与高亮，完全不碰视口**；
+   只有 `opt.reveal`（回车/↑↓/按钮）才定位。
+2. `gotoHit` 加 `opt.onlyIfOffscreen`：用 `isBoxVisible(it)`（含 24px 边距，
+   按 `it.x*s+tx` 换算到屏幕坐标）判断目标是否已完整可见，已可见就不重新居中。
+3. 无匹配 / `clearSearch` **不调 `fit()`**，只清高亮，保留当前视角。
+
+另外：命中集合内容未变时不要重置 `search.cur`，否则用户选到第 3 个、
+继续敲一个不改变结果的字符就被打回第 0 个。
+
+**验证脚本**：`node tools/test_sol_overview_viewport.mjs`（16 项）。
+关键手法——用 `setView(0.42,-130,-270)` 模拟用户视角，再 `search()`
+断言视口 `(s,tx,ty)` **一字不变**；同时必须保留一条反向断言
+"目标原本不可见 → 仍然移动"，否则容易把定位能力一起改没。
+
+**注意**：`requestAnimationFrame` 桩要同步执行回调，否则 `schedule()`
+排的帧不跑，读不到 `setTransform`，`rec.s/tx/ty` 全是 null，
+断言会以"视口没变"的形式假通过。测试里务必先断言"初始视口已渲染"。
