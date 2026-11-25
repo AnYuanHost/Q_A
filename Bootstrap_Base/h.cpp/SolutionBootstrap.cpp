@@ -106,6 +106,7 @@ namespace Q_A {
 	// 供看门狗救援（节点线程死于持锁 -> SRW 孤儿 -> 全体阻塞）。
 	static std::recursive_mutex PosterSLMMutex;
 	static std::recursive_mutex PostSLMPrepareMutex;
+	static std::map<unsigned int, unsigned long long>& BuiltBlacklist();
 	static std::map<unsigned int, unsigned long long>& HealBuiltFp()
 	{
 		static std::map<unsigned int, unsigned long long> M;
@@ -154,6 +155,64 @@ namespace Q_A {
 		HealSkipCnt().erase(A);
 		fflush(stderr);
 	}
+	// ── 已开工黑名单（consume-once） ────────────────────────────────
+	// 用户强制口径：一旦某个占位「匹配通过并开始用解决方案管理构造解法」，
+	// 该节点就进入黑名单，永远不再被第二次选用——「每次开始生成具体方案时，
+	// 旧节点都会被处理掉，不会被使用第二次」。
+	//
+	// 为什么不能只靠 HealBuiltFp（构建成功后才登记）：那本质上是事后记录，
+	// 中间有一段窗口——
+	//   · 匹配通过 → 正在构造（可能耗时、可能抛异常/SEH）
+	//   · 构造成功但 reap 失败（占位还活着、仍是 0x103/0x104）
+	// 窗口期内同一节点会被本轮后续 Pass、或下一轮泵重新捕获并再构造一次，
+	// 于是同一占位堆出多份完全相同的子图（实证 ParadigmSyllogismRun 被
+	// 构建 8 次、地址 54..63 被反复复用给不同算子）。多个副本彼此互为前驱，
+	// 谁都无法落定 —— 这就是「卡顿」的机制。
+	//
+	// 因此这里在构建开始之前就登记，按「地址 + 节点实例指纹」双键：
+	//   · 先查：命中则跳过该项（本轮、下轮都不再选它）；
+	//   · 登记：地址 → 指纹快照。节点被摘除后地址可能被新占位复用，届时
+	//     指纹不同即自动失效，不会误杀新节点。
+	static std::map<unsigned int, unsigned long long>& BuiltBlacklist()
+	{
+		static std::map<unsigned int, unsigned long long> M;
+		return M;
+	}
+	static const size_t kBootstrapBlacklistCap = 8192;
+
+	// 开工登记：在「匹配通过、即将构造」的那一刻调用。
+	// **纯地址键**：一旦某地址开工，就永久封禁该地址，不再看指纹。
+	// 用指纹做二次判据是错的——节点被 reap 后槽位被新占位接管，KeySpace
+	// 指针随之变化，指纹必然不同，于是旧记录全部失效、同一地址反复开工
+	// （实证 a=8 被构建 11 次、[BKF] reap ok=1 之后又被重新分配构建）。
+	// 用户口径：判据只认「这个地址已经用过」，不认「这是不是同一个节点」。
+	// 地址被合法复用时由 BootstrapHealBuiltForget（新挂起落到该地址）清除，
+	// 那条路径是唯一的解封出口。
+	static void BootstrapMarkConstructing(unsigned int A)
+	{
+		std::lock_guard<std::recursive_mutex> G(HealBuiltMutex());
+		if (BuiltBlacklist().size() >= kBootstrapBlacklistCap) {
+			BuiltBlacklist().clear();
+			fprintf(stderr, "[BKB] blacklist-reset cap=%u\n",
+				(unsigned int)kBootstrapBlacklistCap);
+			fflush(stderr);
+		}
+		BuiltBlacklist()[A] = 1ull;
+	}
+
+	static bool BootstrapIsConstructing(unsigned int A)
+	{
+		std::lock_guard<std::recursive_mutex> G(HealBuiltMutex());
+		return BuiltBlacklist().find(A) != BuiltBlacklist().end();
+	}
+
+	// 地址被新占位接管时清除黑名单条目。
+	static void BootstrapBuiltBlacklistForget(unsigned int A)
+	{
+		std::lock_guard<std::recursive_mutex> G(HealBuiltMutex());
+		BuiltBlacklist().erase(A);
+	}
+
 	// 同上，但指纹已由调用方算好：节点可能刚被 RemoveQuestionFlowMapNode
 	// 摘除，副本里指向槽位存储的 KeySpace 已悬空，此时再算指纹就是一次 AV。
 	static void BootstrapHealBuiltNoteFp(unsigned int A, unsigned long long Fp)
@@ -171,6 +230,9 @@ namespace Q_A {
 		std::lock_guard<std::recursive_mutex> G(HealBuiltMutex());
 		HealBuiltFp().erase(A);
 		HealSkipCnt().erase(A);
+		// 开工黑名单**不在这里**清：本函数也被“子图首节点落地”的路径
+		// 调用（BootstrapInspire* 投递收尾），而那恰恰是占位“已被用掉”的证据。
+		// 在那里解封会让同一占位被反复重用、堆出多份相同子图。
 		fflush(stderr);
 	}
 	// 跳过次数上限：挂起若因替换/消费失败长期滞留 Pending 链（解法已 GC
@@ -5874,6 +5936,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				SvcDiagF("[BK] it=%u null-node a=%u\n", midI, GetUIntElement(GetEleOrder(Item, BCR_NodeAddress))); fflush(stderr);
 				continue;
 			}
+			// 已开工黑名单（consume-once）：同一实例只允许启动一次构造。
+			// 匹配通过的占位即使还在图里（reap 尚未生效，或本轮 Pass1 又扫到）
+			// 也不得重复选用——否则堆出多份相同子图、彼此互为前驱，谁也落不定。
+			{
+				unsigned int BkA = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
+				if (BootstrapIsConstructing(BkA)) {
+					static std::set<unsigned int> BkSeen;
+					if (BkSeen.size() < 128 && BkSeen.insert(BkA).second) {
+						fprintf(stderr, "[BKB] skip-built a=%u\n", BkA);
+						fflush(stderr);
+					}
+					ZeroElementFunction(EmptyElement, Node);
+					continue;
+				}
+			}
 			// BCR 项里的 MI 是捕获时写入的浅绑定视图，捕获链并发轮次下会被
 			// 后续挂起覆写（滞后一拍），直接按它匹配会构建出上一个挂起的
 			// 解法（例如 MathUIntInit 挂起被建成 CalcCompute 实例）。与实时
@@ -5991,6 +6068,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// slots (KRS refs/leaf pairs) and AVs on route SLMs.
 					Element SLMCopy;
 					CopyElementFunction(SLM, SLMCopy);
+					// 开工登记（黑名单）：匹配已通过、即将用解决方案管理构造解法。
+					// 必须在调用前落账——构造期间可能耗时/抛异常/SEH，事后登记
+					// 会留下"构造过但没记账"的窗口，下轮再选中就堆第二份子图。
+					BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
 					bool Built = false;
 					unsigned int ScopeE0 = BsDbgQfmEnd(QuestionFlowMap);
 					Element SolV1;
@@ -6253,6 +6334,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					else if (Claimed) {
 						Element SLMCopy;
 						CopyElementFunction(DSLM, SLMCopy);
+						// 开工登记（黑名单）：见 Pass0 处说明——构造前落账。
+						BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
 						bool Built = false;
 						unsigned int ScopeE1 = BsDbgQfmEnd(QuestionFlowMap);
 						Element SolV2;
@@ -7357,6 +7440,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				GetUIntElement(Range) = GetUIntElement(GetEleOrder(
 					GetEleOrder(SolView, Solution_Struct::Solution_AddNode), 0));
 				BootstrapHealBuiltForget(GetUIntElement(Range));
+				// 注意：这里**不能**连带清开工黑名单。Range 此刻是新建子图的
+				// 首个节点地址（AddNode[0]），它落地说明"子图已经生产出来了"，
+				// 恰恰是占位"已被用掉"的证据；若在这里解封，同一个占位会被
+				// 反复重用，堆出多份相同子图（实证 a=8 被构建 9 次）。
+				// 唯一的解封出口是"新挂起确实落到了该地址"（见 catch 捕获路径）。
 				BsDbgScopeNotePost(GetEleOrder(Domain, 1), GetUIntElement(Range));
 			}
 			// spec 参数树写回：工厂将叶转成部署形态 {语境SI,信息}，
