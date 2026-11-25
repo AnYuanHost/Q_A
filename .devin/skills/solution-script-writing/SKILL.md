@@ -2993,3 +2993,36 @@ unsigned int Slots = GetEleOrderSize(PostQuestionOrder) / 2;
 `[BKC] nodes` 里 `ante=2` 正常（前驱表是 `{地址, 槽号}` 成对存储，
 2 个元素 = 1 个前驱）；`ante=0` 才是孤儿。前驱值是 `4294967295`
 说明该槽从未被写入。
+
+## 6. 解法登录管理器是**浅拷贝**——交出去的对象会留下空壳
+
+`LoginKRSSolutionManagerFunction` 用 `&=` 把解法放进管理器，而
+`SolutionElement` 往往与工厂的 `SF_Solution` 共用同一块缓冲区。
+紧随其后的 `ReleaseSolutionFactoryFunction` 会把两者一起释放：
+
+```text
+管理器里留下「描述符还在、KeySpace 已释」的空壳
+  → 索引 0（SolutionState）侥幸还能读
+  → 索引 1/2（RemoveNode/AddNode）已经读作 null
+  → 替换期 [RPLS] bounds 恒 rmv=57005，整段「移除父占位」被跳过
+  → 替换退化成「只加不减」，父占位永不移除
+  → 新增节点前驱被写成 4294967295 哨兵，子链死等一个不存在的地址
+```
+
+修法：登录前先 `DeepCopyElement` 到独立元素再移交。
+
+### 连带坑：`DeepCopyElement` 的叶值判定
+
+原判据 `KeySpace != nullptr && Size == 0` 会把 `{uint}` 这类短缓冲
+误认成 `{ctx,key}` 叶对，拷贝出来形同空元素。必须补上
+`!ElementOrderSetTest(Src, ElementOrderSet)`。
+
+### 判据速查
+
+| 观测 | 含义 |
+|---|---|
+| `[RPLS] bounds ... rmv=57005` | 管理器里那份解法的 RemoveNode 是 null |
+| `[RPS] slot st=1 rmv=57005` | 状态正常但形状是空壳 → 浅拷贝问题 |
+| `[BBI] owned rmv=<真值>` | 深拷贝后形状正确 |
+| `inspect.flow` 的 `ante=[4294967295]` | 该节点等一个不存在的地址 |
+| `[SEM] catch-skip busy a=N` | 该占位的信号量没被释放（链尾没跑到 release） |
