@@ -1381,6 +1381,7 @@ async function openSolOverview() {
     // 标题栏只显示一行（超长省略），完整口径挂在 title 上
     stat.title = stat.textContent;
     ov._inst = inst;
+    bindSolOverviewSearch(inst);
     // 源码还没预热完 → 服务端会如实标 degraded（边会缺），稍后自动重取一次；
     // 连试 3 次仍缺就停手，避免拿不到源码时无限自我刷新。
     if (d.degraded) {
@@ -1408,6 +1409,104 @@ function bindSolOverview() {
     ov.hidden = true;
     if (ov._inst) { ov._inst.dispose(); ov._inst = null; }
   };
+}
+
+/**
+ * 全部解决方案视图的检索框：在问答流图上直接定位方案框。
+ *
+ * 口径：
+ *   · 边输边搜（150ms 防抖），命中项全部常亮，当前项居中放大；
+ *   · 回车 / ↓ = 下一个命中，Shift+回车 / ↑ = 上一个（循环）；
+ *   · Esc 清除关键词并复原全图适配；
+ *   · 检索只影响高亮与视口，**不改动任何图的渲染内容**——
+ *     "只画占位替换 + 分支候选、不画投递/任务"的强制口径不受影响。
+ */
+function bindSolOverviewSearch(inst) {
+  const q = $('#sol-ov-q');
+  const st = $('#sol-ov-qstat');
+  if (!q || !st || !inst) return;
+
+  const paintStat = () => {
+    const s = inst.searchState();
+    st.classList.remove('hit', 'miss');
+    if (!s.query) { st.textContent = '—'; st.title = '输入方案名子串进行检索'; return; }
+    if (s.total === 0) {
+      st.textContent = '无匹配';
+      st.classList.add('miss');
+      st.title = `没有方案名包含「${s.query}」`;
+      return;
+    }
+    st.textContent = `${s.index + 1}/${s.total}`;
+    st.classList.add('hit');
+    st.title = s.current ? `${s.total} 个匹配 · 当前 ${s.current}` : `${s.total} 个匹配`;
+  };
+
+  // 防抖：连续输入只在停顿后定位，避免每键都把视口甩到远处
+  let timer = 0;
+  const run = (keepView) => {
+    const r = inst.search(q.value, { keepView });
+    paintStat();
+    // 无命中时不要清空输入框——用户还在改；只把状态标红
+    return r;
+  };
+  q.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => run(false), 150);
+  });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(timer);
+      // 关键词变了就先重算，再按方向跳
+      const cur = inst.searchState();
+      if (cur.query !== q.value.trim().toLowerCase()) { run(false); }
+      if (e.shiftKey) inst.nextHit(-1);
+      else inst.nextHit(1);
+      paintStat();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (inst.searchState().total === 0) run(false);
+      inst.nextHit(1);
+      paintStat();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (inst.searchState().total === 0) run(false);
+      inst.nextHit(-1);
+      paintStat();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      clearTimeout(timer);
+      q.value = '';
+      inst.clearSearch();
+      inst.refit();
+      paintStat();
+    }
+  });
+
+  const prev = $('#sol-ov-qprev');
+  if (prev) prev.onclick = () => {
+    if (inst.searchState().total === 0) run(false);
+    inst.nextHit(-1); paintStat(); q.focus();
+  };
+  const next = $('#sol-ov-qnext');
+  if (next) next.onclick = () => {
+    if (inst.searchState().total === 0) run(false);
+    inst.nextHit(1); paintStat(); q.focus();
+  };
+  const clr = $('#sol-ov-qclear');
+  if (clr) clr.onclick = () => {
+    clearTimeout(timer);
+    q.value = '';
+    inst.clearSearch();
+    inst.refit();
+    paintStat();
+    q.focus();
+  };
+
+  // 每次打开视图都重置检索状态（视图重建后旧命中集已失效）
+  q.value = '';
+  inst.clearSearch();
+  paintStat();
 }
 
 /** 问答流图抽屉：选中 .lan 方案后可展开/收起，右侧侧栏渲染流图 */

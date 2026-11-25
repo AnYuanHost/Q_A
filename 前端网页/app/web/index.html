@@ -136,6 +136,15 @@
               <div class="sol-ov-head"><b>全部解决方案 · 视图演示</b>
                 <span class="pill" id="sol-ov-stat"></span>
                 <button class="ws-btn ws-btn-small" id="sol-ov-close" type="button">返回</button></div>
+              <div class="sol-ov-search">
+                <input type="search" id="sol-ov-q" placeholder="检索方案名（支持子串，回车定位，↑↓ 切换）"
+                       autocomplete="off" spellcheck="false">
+                <span class="pill" id="sol-ov-qstat">—</span>
+                <button class="ws-btn ws-btn-small" id="sol-ov-qprev" type="button" title="上一个命中（Shift+回车）">↑</button>
+                <button class="ws-btn ws-btn-small" id="sol-ov-qnext" type="button" title="下一个命中（回车）">↓</button>
+                <button class="ws-btn ws-btn-small" id="sol-ov-qclear" type="button" title="清除检索">✕</button>
+                <span class="sol-ov-qhint">回车/↓ 下一个 · Shift+回车/↑ 上一个 · Esc 清除并复原</span>
+              </div>
               <div class="sol-ov-legend">
                 <span><i class="sol-lg sol-lg-place"></i>占位替换</span>
                 <span><i class="sol-lg sol-lg-branch"></i>分支候选</span>

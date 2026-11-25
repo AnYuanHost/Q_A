@@ -719,6 +719,11 @@
     const hover = { it: null };
     let selStem = null; // 单击选中的方案框（高亮，不关闭视图）
     let raf = 0;
+    /* 检索状态：query 为已提交的关键词（小写化），hits 为命中的方案 stem 集合，
+     * hitList 为按匹配优先级排好序的列表（供上一个/下一个跳转），
+     * cur 为当前定位到 hitList 的下标。
+     * 与 selStem 分开：检索高亮要**同时亮多个**，而 selStem 只亮一个。 */
+    const search = { query: '', hits: new Set(), hitList: [], cur: -1 };
 
     const vw = () => canvas.clientWidth || 800;
     const vh = () => canvas.clientHeight || 480;
@@ -935,7 +940,10 @@
     /** 方案框 + 框内流图；spotlight=蒙版之上重绘（附加辉光外廓） */
     function paintBox(it, spotlight) {
       if (it.dummy) { paintDummy(it); return; }
-      const on = spotlight || hover.it === it || selStem === it.stem;
+      // 检索命中：所有命中项常亮青色描边；当前定位项再加一层金色外廓。
+      const isHit = search.hits.size > 0 && search.hits.has(it.stem);
+      const isCur = isHit && search.cur >= 0 && search.hitList[search.cur] === it.stem;
+      const on = spotlight || hover.it === it || selStem === it.stem || isHit;
       const detail = view.s >= LOD_DETAIL;
       const x = it.x - it.boxW / 2, y = it.y - it.boxH / 2;
       // spotlight 辉光外廓
@@ -947,13 +955,37 @@
         else ctx.rect(x - 3, y - 3, it.boxW + 6, it.boxH + 6);
         ctx.stroke();
       }
+      // 检索当前定位项：金色外廓 + 脉冲感（用固定宽度双描边，无动画开销）
+      if (isCur) {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(255,199,107,0.95)';
+        ctx.lineWidth = 3.4;
+        if (ctx.roundRect) ctx.roundRect(x - 5, y - 5, it.boxW + 10, it.boxH + 10, 14);
+        else ctx.rect(x - 5, y - 5, it.boxW + 10, it.boxH + 10);
+        ctx.stroke();
+      }
+      // 检索命中（非当前）：青色细外廓，保证"全部命中一眼可见"
+      if (isHit && !isCur) {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(120,210,255,0.55)';
+        ctx.lineWidth = 2;
+        if (ctx.roundRect) ctx.roundRect(x - 3, y - 3, it.boxW + 6, it.boxH + 6, 12);
+        else ctx.rect(x - 3, y - 3, it.boxW + 6, it.boxH + 6);
+        ctx.stroke();
+      }
       // 框体
       ctx.beginPath();
       // 框体不透明度要足够高：常态线画在框下层（穿框即被遮住），
       // 0.92 会让线透出来像"压在框上"，改成 0.985 才读得出层次。
-      ctx.fillStyle = spotlight ? 'rgba(30,44,66,0.985)' : on ? 'rgba(46,38,20,0.985)' : 'rgba(16,20,26,0.985)';
-      ctx.strokeStyle = spotlight ? '#9cc8ff' : selStem === it.stem ? '#ffc76b' : on ? '#ffc76b' : it.lay ? 'rgba(242,169,59,0.45)' : 'rgba(92,102,112,0.6)';
-      ctx.lineWidth = on ? 2.2 : 1.4;
+      ctx.fillStyle = spotlight ? 'rgba(30,44,66,0.985)'
+        : isCur ? 'rgba(52,44,20,0.985)'
+        : isHit ? 'rgba(26,40,52,0.985)'
+        : on ? 'rgba(46,38,20,0.985)' : 'rgba(16,20,26,0.985)';
+      ctx.strokeStyle = spotlight ? '#9cc8ff'
+        : isCur ? '#ffc76b'
+        : isHit ? '#78d2ff'
+        : selStem === it.stem ? '#ffc76b' : on ? '#ffc76b' : it.lay ? 'rgba(242,169,59,0.45)' : 'rgba(92,102,112,0.6)';
+      ctx.lineWidth = isCur ? 2.8 : on ? 2.2 : 1.4;
       if (ctx.roundRect) ctx.roundRect(x, y, it.boxW, it.boxH, 10);
       else ctx.rect(x, y, it.boxW, it.boxH);
       ctx.fill(); ctx.stroke();
@@ -1358,6 +1390,94 @@
         selStem = stem;
         schedule();
         return true;
+      },
+      /**
+       * 检索：按关键子在方案名里做子串匹配（不区分大小写）。
+       * 命中项全部常亮青色外廓，并把当前项居中放大。
+       * 返回 {total, hits:[stem…]}，供调用方显示计数与上下跳转。
+       *
+       * 排序口径（便于"下一个"有确定顺序）：
+       *   ① 完全相等 → ② 前缀命中 → ③ 词首命中（_ 或大写字母边界）
+       *   → ④ 一般子串；同级按 stem 字典序。
+       * 这样输入 `Step` 时 `ParadigmStep` 排在 `ParadigmStepSource` 之前，
+       * 输入全名时该框立即成为第 0 个。
+       */
+      search(raw, opt) {
+        const q = String(raw == null ? '' : raw).trim();
+        search.query = q.toLowerCase();
+        search.hits = new Set();
+        search.hitList = [];
+        search.cur = -1;
+        if (search.query) {
+          const ql = search.query;
+          const scored = [];
+          for (const it of scene.items) {
+            if (it.dummy || !it.stem) continue;
+            const s = it.stem;
+            const sl = s.toLowerCase();
+            const i = sl.indexOf(ql);
+            if (i < 0) continue;
+            let rank;
+            if (sl === ql) rank = 0;
+            else if (i === 0) rank = 1;
+            else if (s[i] === '_' || (s[i] >= 'A' && s[i] <= 'Z')) rank = 2;
+            else rank = 3;
+            scored.push({ stem: s, rank, len: s.length });
+          }
+          scored.sort((a, b) => a.rank - b.rank || a.len - b.len ||
+            (a.stem < b.stem ? -1 : a.stem > b.stem ? 1 : 0));
+          search.hitList = scored.map((x) => x.stem);
+          search.hits = new Set(search.hitList);
+        }
+        // 有命中即定位到第一个；无命中回到全图适配
+        if (search.hitList.length > 0) {
+          this.gotoHit(0, opt);
+        }
+        else {
+          selStem = null;
+          if (!(opt && opt.keepView)) fit();
+        }
+        schedule();
+        return { total: search.hitList.length, hits: search.hitList.slice() };
+      },
+      /** 定位到第 idx 个命中项（循环）。返回该 stem 或 null */
+      gotoHit(idx, opt) {
+        const n = search.hitList.length;
+        if (n === 0) return null;
+        let k = Number(idx);
+        k = isFinite(k) ? ((k % n) + n) % n : 0;
+        search.cur = k;
+        const stem = search.hitList[k];
+        const it = scene.byStem.get(stem);
+        if (it) {
+          // 检索定位用中等缩放：太小看不清框内流图，太大会丢失周边上下文
+          const maxS = (opt && opt.maxScale) || 0.75;
+          const s2 = Math.max(0.06, Math.min(maxS, (vw() - 120) / it.boxW, (vh() - 120) / it.boxH));
+          view.s = s2;
+          view.tx = vw() / 2 - it.x * s2;
+          view.ty = vh() / 2 - it.y * s2;
+          selStem = stem;
+        }
+        schedule();
+        return stem;
+      },
+      /** 下一个/上一个命中项 */
+      nextHit(step, opt) {
+        const n = search.hitList.length;
+        if (n === 0) return null;
+        return this.gotoHit((search.cur + (step || 1) + n) % n, opt);
+      },
+      /** 当前检索状态快照（计数显示用） */
+      searchState() {
+        return {
+          query: search.query, total: search.hitList.length,
+          index: search.cur, current: search.cur >= 0 ? search.hitList[search.cur] : null,
+        };
+      },
+      /** 清空检索高亮（不改变视口） */
+      clearSearch() {
+        search.query = ''; search.hits = new Set(); search.hitList = []; search.cur = -1;
+        schedule();
       },
       dispose() {
         window.removeEventListener('resize', schedule);
