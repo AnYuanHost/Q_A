@@ -444,6 +444,37 @@ namespace Q_A {
         if ((State & 0x7) == QN_Untractable) {
             State = QN_Untractable | QN_Inspire;
         }
+        // ★ 非根 Pending 归一为 Untractable（不加 Inspire 位）：
+        // 图2 里写 Pending 的本意是「等图内前驱落定后再执行」，但 Pending
+        // 在这套状态机里**只对图2 首节点有意义**——替换时由
+        // SolutionReplaceKRSQuestionFlowMap 按 A-P 边界把它接上上游。
+        // 一旦这个 Pending 节点带图内前驱不是"无"，它就成了死状态：
+        //   · 不在 Tractable 链 → 不被 AllotPD 派单执行；
+        //   · BackPush 的兜底晋升只扫 Untractable/TraUntractable 链 → 够不着它；
+        //   · 没有 Inspire 位 → 捕获器不认领（只认 0x103/0x104）。
+        // 三个出口全断，整条下游子图（含共享槽的等待者）永久冻结。
+        // 归一成 Untractable 后走的正是设计好的那条路：BackPush 在前驱
+        // 全部 Processed/Success 时把它提升到 Tractable，再由 AllotPD 执行。
+        // 实证：ParadigmSyllogismRun.lan 图2 的非根首节点 SyllogismDecode
+        // 写 Pending，其下游 SyllogismStage1..ParadigmTrace 全部 0x104 恒不变，
+        // [SCN] ante-wait 每轮重复打同一组 a=54..59，step 持续空转。
+        if ((State & 0x7) == QN_Pending) {
+            bool HasAntecedent = false;
+            try {
+                // 判据读 **Domain**（.lan 节点语言序的 AntecedentQuestionOrder），
+                // 不能读 Range：本函数在 Same-Order-InlinkConstruct **之前**
+                // 被调用，此刻 Range 里还没有把图内前驱写进去。
+                Element& Ante = GetEleOrder(Domain, AntecedentQuestionOrder);
+                if (!NullElementSetTest(Ante, NullElementSet) &&
+                    ElementOrderSetTest(Ante, ElementOrderSet)) {
+                    HasAntecedent = GetEleOrderSize(Ante) >= 2;
+                }
+            }
+            catch (...) { HasAntecedent = false; }
+            if (HasAntecedent) {
+                State = (State & ~0x7u) | QN_Untractable;
+            }
+        }
         GetUIntElement(GetEleOrder(Range, MapActiveState)) = State;
 
 

@@ -8343,6 +8343,22 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Eng);
 					gSvcPumpCrumb = 15;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Eng);
+					// ★ 业务图 PushBack（缺它则部署后的业务链永久卡死）：
+					// Recursion* 变体全部只作用于 KRSPDZ_RecursionMap（机件图，
+					// End≈6），业务图 QuestionMap（End 可到上百）从来没有被
+					// PushBack 扫描过。后果是：业务图里任何 .lan 图2 声明为
+					// Untractable / TraUntractable 的节点永远留在不可执行链，
+					// 即使全部图内前驱都已 Processed 也不会被提升，整条下游
+					// 子图（连同共享槽的等待者）就此冻结。
+					// 实证：ParadigmStep 图2 的 UIntLE 写 Untractable、其上游
+					// ParadigmSyllogismRun 图2 的 SyllogismStage1..ParadigmTrace
+					// 全链 0x104 恒不变，[SCN] ante-wait 每轮重复打同一组
+					// （a=54..59），而 [PROM] blk 里从未出现过它们 —— 说明根本
+					// 没进晋升评估。sandbox.load 初始化路径（见上文本文件
+					// 「Business-graph PushBack」段）早已补了这一相，主泵循环
+					// 漏掉了，两处必须同时存在。
+					gSvcPumpCrumb = 15;
+					SandboxPhaseSafe(KRSPollingDrivenZeroPushBackFunction, Eng);
 					gSvcPumpCrumb = 16;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Eng);
 					// PD 完成收割兜底：KRSPollingDrivenZeroRecyclePD 正常
