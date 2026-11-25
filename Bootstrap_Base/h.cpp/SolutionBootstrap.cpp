@@ -6114,7 +6114,99 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
 						&SolV1);
 					std::vector<unsigned int> Added1;
-					if (Built) BsDbgCollectAddedAddrs(SolV1, Added1);
+					if (Built) {
+						BsDbgCollectAddedAddrs(SolV1, Added1);
+						// 地址收集失败 = 解法"建了但一个节点都没落地"，
+						// 这是后继全部 TraUntractable 的最隐蔽来源（构建返回
+						// 成功、占位被消费、子图却空）。两种情况必须分辨：
+						//   addnode-none  —— Solution_AddNode 为空（工厂没建出节点）
+						//   dead-early    —— 节点**建了**但不在 Tractable 链上：
+						//                    静态 .lan 工作节点本该 Tractable，
+						//                    被写成/归一成别的状态就永远不派单，
+						//                    下游全部 [SCN] ante-wait 卡住。
+						std::string Ks2;
+						try {
+							Element& MIE2 = GetEleOrder(Node, QuestionNode_Struct::MapInformation);
+							if (MIE2.KeySpace != nullptr && MIE2.Size > 0) {
+								unsigned int KL2 = MIE2.Size;
+								while (KL2 > 0 && MIE2.KeySpace[KL2 - 1] == 0) KL2--;
+								Ks2.assign(MIE2.KeySpace, KL2);
+							}
+						}
+						catch (...) {}
+						if (Added1.empty()) {
+							fprintf(stderr, "[BKC] addnode-none key=%s solks=%d solsz=%u%c",
+								Ks2.c_str(), SolV1.KeySpace != nullptr,
+								(unsigned int)SolV1.Size, 10);
+							fflush(stderr);
+						}
+						else {
+							unsigned int Dead = 0, Cnt = 0;
+							for (unsigned int AA : Added1) {
+								try {
+									Element P3, A3, N3;
+									NewOrderedPairFunction(EmptyElement, P3);
+									NewUIntElementFunction(EmptyElement, A3);
+									GetUIntElement(A3) = AA;
+									GetEleOrder(P3, 0) |= A3;
+									GetEleOrder(P3, 1) |= QuestionFlowMap;
+									ReadQuestionFlowMapFunction(P3, N3);
+									if (!NullElementSetTest(N3, NullElementSet)) {
+										Cnt++;
+										unsigned int ST = GetUIntElement(
+											GetEleOrder(N3, QuestionNode_Struct::MapActiveState));
+										// 0x2 = Tractable（可执行）；0x100 位是启发占位，
+										// 它们本就该停在不可执行链上，不计入。
+										// 只有 0x2(Tractable) 是"已进执行链"；0x104/0x103 是设计上的
+										// 启发占位（Untractable|Inspire / Pending|Inspire），
+										// 它们本就停在不可执行链等前驱或等替换，不算死。
+										unsigned int SK = ST & 0x107;
+										if (SK != 0x002 && SK != 0x003 && SK != 0x004) Dead++;
+									}
+									ZeroElementFunction(EmptyElement, N3);
+									ZeroElementFunction(EmptyElement, GetEleOrder(P3, 0));
+									ZeroElementFunction(EmptyElement, GetEleOrder(P3, 1));
+								}
+								catch (...) {}
+							}
+							if (Cnt > 0 && Dead == Cnt) {
+								fprintf(stderr, "[BKC] dead-early key=%s nodes=%u%c",
+									Ks2.c_str(), Cnt, 10);
+								fflush(stderr);
+							}
+							// 逐节点前驱指纹：子图节点"建了却没人接"时，唯一能
+							// 分辨的是每个节点实例化后的 AntecedentQuestionOrder
+							// 到底有没有值。空 = 该节点在图2 里没有图内前驱，
+							// 也未被 SolutionReplace 接到父图 —— 永远不进执行链。
+							{
+								fprintf(stderr, "[BKC] nodes key=%s:", Ks2.c_str());
+								for (unsigned int AA : Added1) {
+									try {
+										Element P3, A3, N3;
+										NewOrderedPairFunction(EmptyElement, P3);
+										NewUIntElementFunction(EmptyElement, A3);
+										GetUIntElement(A3) = AA;
+										GetEleOrder(P3, 0) |= A3;
+										GetEleOrder(P3, 1) |= QuestionFlowMap;
+										ReadQuestionFlowMapFunction(P3, N3);
+										unsigned int AnteN = 0, St9 = 0xFFFF;
+										if (!NullElementSetTest(N3, NullElementSet)) {
+											AnteN = GetEleOrderSize(GetEleOrder(N3,
+												QuestionNode_Struct::AntecedentQuestionOrder));
+											St9 = GetUIntElement(GetEleOrder(N3,
+												QuestionNode_Struct::MapActiveState));
+										}
+										fprintf(stderr, " %u(ante=%u,st=0x%X)", AA, AnteN, St9);
+										ZeroElementFunction(EmptyElement, N3);
+										ZeroElementFunction(EmptyElement, GetEleOrder(P3, 0));
+										ZeroElementFunction(EmptyElement, GetEleOrder(P3, 1));
+									}
+									catch (...) {}
+								}
+								fputc(10, stderr); fflush(stderr);
+							}
+						}
+					}
 					// 常开指纹：Built 为真但 Added 为空 = "解法登记成功却没建出
 					// 任何节点"。此时占位被消费（0x103→已处理）、子图却没有落地，
 					// 后继全部 TraUntractable，业务图既不排空也不推进——表现为

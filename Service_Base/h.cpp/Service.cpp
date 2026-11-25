@@ -3669,6 +3669,16 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, Out);
 		std::string Target = FDir + "\\" + std::to_string(Seq) + ".form";
 		std::string Tmp = Target + ".tmp";
+		{
+			// 目录必须每次打出来：SvcDir 是 .pi 的字面量，解析成相对路径后
+			// 由内核的当前工作目录决定落点——写成功却"找不到文件"时，
+			// 唯一能分辨的就是这一行。
+			char Cwd[MAX_PATH] = { 0 };
+			GetCurrentDirectoryA(MAX_PATH, Cwd);
+			fprintf(stderr, "[MAP] FormSubmit dir=%s target=%s cwd=%s%c",
+				Dir.c_str(), Target.c_str(), Cwd, 10);
+			fflush(stderr);
+		}
 		// 常开指纹：写失败原实现静默 return，前端只看到"没弹窗"而无法归因。
 		if (!WriteWholeFile(Tmp, Bytes)) {
 			fprintf(stderr, "[MAP] FormSubmit write-fail tmp=%s err=%lu%c",
@@ -3792,10 +3802,52 @@ namespace Q_A {
 		}
 	}
 
+	// 数值 -> 十进制字符串。表单字段的 val 必须是流元素，而方案算出来的
+	// 都是 UInt，没有这一步就只能靠 .pi 里写死字面量。
+	bool ServiceUIntStrFunction(Element& Domain, Element& Range)
+	{
+		char Buf[32];
+		unsigned int V = 0;
+		Element& D0 = GetEleOrder(Domain, 0);
+		try { V = GetUIntElement(D0); } catch (...) { V = 0; }
+		int N = snprintf(Buf, sizeof(Buf), "%u", V);
+		if (N < 0) N = 0;
+		MakeBytes(Buf, (unsigned int)N, Range);
+		return true;
+	}
+
+	// 字段序：把若干「单个字段包」串成一个可分页的序。
+	// 表单契约 body[1] = Order[N]{ field }，N 个字段要拼成一个序，
+	// 而脚本只有二元 PutPair，所以由原语做这段机械拼接。
+	// Domain = Order[N]{ field(可空) }，Range = Order[M]{ field }（跳过空槽）。
+	bool ServiceFieldSeqFunction(Element& Domain, Element& Range)
+	{
+		unsigned int N = ElementOrderSetTest(Domain, ElementOrderSet) ?
+			GetEleOrderSize(Domain) : 0;
+		unsigned int K = 0;
+		for (unsigned int I = 0; I < N; I++)
+			if (!NullElementSetTest(GetEleOrder(Domain, I), NullElementSet)) K++;
+		Element U;
+		MakeUInt(K, U);
+		UIntNewElementOrderFunction(U, Range);
+		ReleaseElementFunction(EmptyElement, U);
+		unsigned int W = 0;
+		for (unsigned int I = 0; I < N; I++) {
+			Element& S = GetEleOrder(Domain, I);
+			if (NullElementSetTest(S, NullElementSet)) continue;
+			CopyElementFunction(S, GetEleOrder(Range, W++));
+		}
+		return true;
+	}
+
 	Map ServiceFormSubmit(&ElementOrderSet, &ElementOrderSet,
 		ServiceFormSubmitFunction);
 	Map ServiceFormReceipt(&ElementOrderSet, &ElementOrderSet,
 		ServiceFormReceiptFunction);
+	Map ServiceUIntStr(&ElementOrderSet, &NullElementSet,
+		ServiceUIntStrFunction);
+	Map ServiceFieldSeq(&ElementOrderSet, &NullElementSet,
+		ServiceFieldSeqFunction);
 
 }
 

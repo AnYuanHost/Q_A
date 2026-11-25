@@ -487,16 +487,22 @@ for (midI = 0; midI < APNumber; midI++) {
                     continue;
                 }
 
+                // 记录的是**槽下标 → 对应的 Solution_AddNode 序号**，
+                // 不是 midJ/2：分配地址**不再保证连续**。
+                // 地址创建器在 LazyNumber>0 时先按页复用空槽（ExpandQFMImpl），
+                // 一次只给出一个地址、逐页找第一个空位，于是 N 个节点可能拿到
+                // 跨页不连续的地址。早期这里用 midJ/2 直接当 AAdd 下标，
+                // 只在该页洞数 == 新增数时才碰巧对齐——否则把父节点后置序里的
+                // 引用写成另一个新节点的地址，或者中途 break 让循环变量越过
+                // 提前退出的 PAddNumber，再在 1 元素序上算出长度 4294967294
+                // 抛异常，整轮替换被丢弃、子图节点全部悬空
+                // （实证：[BKC] dead-early key=ParadigmSyllogismCaseRun nodes=3）。
                 for (midK = 0; midK < ARemoveNumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ)) == ARemove[midK]) {
-                        if (RemoveNumber >= 64) {
-                        	Element ExcElement;
-                        	throw ExcElement;
+                        if (RemoveNumber < 64) {
+                            RemoveAddress[RemoveNumber] = midK;
+                            RemoveNumber++;
                         }
-                        RemoveAddress[RemoveNumber] = midJ / 2;
-
-                        RemoveNumber++;
-
                         break;
                     }
                 }
@@ -530,7 +536,12 @@ for (midI = 0; midI < APNumber; midI++) {
                     }
                 }
 
-                for (midJ = RemoveAddress[AAddNumber - 1] + 1, midK = RemoveAddress[AAddNumber - 1] + 1, midL = AAddNumber; midJ < GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) / 2; midJ++) {
+                // 压缩剩余槽。两处下标语义已改为**槽下标**（原来混用 midJ/2），
+                // 且终点必须是「槽数」= 序长/2；原来拿序长（=2×槽数）当终点，
+                // 多跑一倍，把 midK 推过容量后写入越界
+                // （实测 [RPLX] seh-stage=4 code=0xC0000005）。
+                unsigned int Slots = GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) / 2;
+                for (midJ = RemoveAddress[AAddNumber - 1] + 1, midK = RemoveAddress[AAddNumber - 1] + 1, midL = AAddNumber; midJ < Slots; midJ++) {
                     if (midL < RemoveNumber && midJ == RemoveAddress[midL]) {
                         midL++;
                         continue;
@@ -568,7 +579,14 @@ for (midI = 0; midI < APNumber; midI++) {
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)); midJ++) {
                     GetEleOrder(NewOrder, midJ) &= GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ);
                 }
-                for (midJ; midJ < GetEleOrderSize(NewOrder); midJ++) {
+                // ★ 必须是 midJ = 0，不能是裸 `for (midJ; ...)`：
+                // 上面的循环结束后 midJ == 旧长度，这里若沿用它会拿"旧长度"
+                // 当**下标**去初始化新序的前旧长度个槽——直接越界写，
+                // 抛 AV 被 ProcessSlotSafe 的 SEH 吞掉（[RPLX] seh-stage=4
+                // code=0xC0000005 addr=SolutionReplaceKRSQuestionFlowMapFunction+0x126D）。
+                // 表象是"构建成功但节点永远不执行、链在第 2 步就断"，
+                // 极难归因：没有这条路径的日志，只能看到子图节点停在 0x7。
+                for (midJ = 0; midJ < GetEleOrderSize(NewOrder) / 2; midJ++) {
                     NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
                 }
 
@@ -601,14 +619,12 @@ for (midI = 0; midI < PANumber; midI++) {
 
                 for (midK = 0; midK < PRemoveNumber; midK++) {
                     if (GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)) == PRemove[midK]) {
-                        if (RemoveNumber >= 64) {
-                        	Element ExcElement;
-                        	throw ExcElement;
+                        // 同为**槽下标 → Solution_AddNode 序号**（P 侧镜像）。
+                        // 地址不连续，不能用 midJ/2。
+                        if (RemoveNumber < 64) {
+                            RemoveAddress[RemoveNumber] = midK;
+                            RemoveNumber++;
                         }
-                        RemoveAddress[RemoveNumber] = midJ / 2;
-
-                        RemoveNumber++;
-
                         break;
                     }
                 }
@@ -642,7 +658,9 @@ for (midI = 0; midI < PANumber; midI++) {
                     }
                 }
 
-                for (midJ = RemoveAddress[PAddNumber - 1] + 1, midK = RemoveAddress[PAddNumber - 1] + 1, midL = PAddNumber; midJ < GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)) / 2; midJ++) {
+                // 同 AP 段：终点必须取「槽数」，不是序长（见上）。
+                unsigned int PSlots = GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)) / 2;
+                for (midJ = RemoveAddress[PAddNumber - 1] + 1, midK = RemoveAddress[PAddNumber - 1] + 1, midL = PAddNumber; midJ < PSlots; midJ++) {
                     if (midL < RemoveNumber && midJ == RemoveAddress[midL]) {
                         midL++;
                         continue;
@@ -680,7 +698,9 @@ for (midI = 0; midI < PANumber; midI++) {
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)); midJ++) {
                     GetEleOrder(NewOrder, midJ) &= GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ);
                 }
-                for (midJ; midJ < GetEleOrderSize(NewOrder); midJ++) {
+                // ★ 同 AP 段：循环变量必须重新从 0 起（裸 `for (midJ; ...)`
+                // 拿旧长度当下标，越界写 -> AV -> 被 SEH 吞 -> 子图永不执行）。
+                for (midJ = 0; midJ < GetEleOrderSize(NewOrder) / 2; midJ++) {
                     NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
                 }
 

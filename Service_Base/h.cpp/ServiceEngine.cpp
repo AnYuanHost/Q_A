@@ -593,9 +593,27 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			GetEleOrder(Pair, 1) |= QFMap;
 			NextQuestionFlowMapAddressFunction(Pair, Next);
 			ZeroElementFunction(EmptyElement, Node);
-			try { ReadQuestionFlowMapFunction(Pair, Node); } catch (...) { ZeroElementFunction(EmptyElement, Node); }
+			// ★ 读失败时 **绝不能** 再 ZeroElementFunction(Node)：
+			// ReadQuestionFlowMapFunction 抛出的正是 Q_A::Element 异常对象，
+			// 它按返回值语义把异常临时对象绑到 Node 上，此刻 Node 持有的
+			// 是一块由异常机制掌管的缓冲。再 Zero 一次 = 二次释放，
+			// 随即整条 daemon 在扫描里踩到 0xFFFFFFFFFFFFFFFF 并退出
+			// （实证 [MF] bad-free kind=DOUBLE-FREE(ours) n=12，
+			// 栈 DbgCatchScanCore+0x9E5 连 4 帧，[GV] av=addr=FFFFFFFFFFFFFFFF）。
+			// 正确做法：指针悬空就把 Node 描述符整体抹成 null（不释放），
+			// 让后面所有 NullElementSetTest / GetEleOrder 走空元素分支。
+			try { ReadQuestionFlowMapFunction(Pair, Node); }
+			catch (...) { Node.KeySpace = nullptr; Node.Size = 0; }
 			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
 			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			// 读失败（Node 已抹成 null）若继续往下走，命中判定会走
+			// "EmptyElementSetTest 出真" 的捕获路径，把一条读不到的地址
+			// 当占位抛出去；宁可跳过这一项，下一轮再读。
+			if (Node.KeySpace == nullptr) {
+				ZeroElementFunction(EmptyElement, Node);
+				GetUIntElement(Addr) = GetUIntElement(Next);
+				continue;
+			}
 			if (SvcDiagOn()) {
 				char PB[96]; unsigned int PP = 0;
 				PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP, "[SCN] %s=%u mi=",
@@ -998,6 +1016,8 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	
 	extern Q_A::Map ServiceFormSubmit;
 	extern Q_A::Map ServiceFormReceipt;
+	extern Q_A::Map ServiceUIntStr;
+	extern Q_A::Map ServiceFieldSeq;
 
 	static std::string CalcStreamStr(Element& E)
 	{
@@ -1329,6 +1349,8 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		{ "DoubleMul", &DoubleMul }, { "DoubleDiv", &DoubleDiv },
 
 		{ "ServiceFormSubmit", &ServiceFormSubmit },
+		{ "ServiceUIntStr", &ServiceUIntStr },
+		{ "ServiceFieldSeq", &ServiceFieldSeq },
 		{ "ServiceQuestionFlowMaintain", &ServiceQuestionFlowMaintain },
 		{ "ServiceFormReceipt", &ServiceFormReceipt },
 		{ "CalcParseExpr", &CalcParseExpr },
