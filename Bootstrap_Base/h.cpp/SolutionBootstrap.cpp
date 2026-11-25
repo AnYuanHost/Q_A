@@ -5560,7 +5560,28 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			if (SolutionOut != nullptr) {
 				*SolutionOut |= SolutionElement;
 			}
-			LoginKRSSolutionManagerFunction(SolutionElement, SolutionManager);
+			// â 必须先深拷贝再登录：LoginKRSSolutionManager 用 `&=` 把
+			// Domain **浅拷贝**进管理器，而 SolutionElement 与工厂的
+			// SF_Solution 共享同一块缓冲区；紧随其后的
+			// ReleaseSolutionFactoryFunction 会把它连同子序一起释放。
+			// 结果管理器里留下一份"描述符还在、KeySpace 已释"的空壳：
+			// Solution_RemoveNode / Solution_AddNode 读出来是 null，
+			// ProcessSlotSafe 的 [RPLX] st= 只看到 rmv=9999，
+			// 替换退化成"只加不减"，父占位永不移除、新增节点前驱被写成
+			// 4294967295 哨兵，整条子链不执行（实测死等不存在的地址）。
+			{
+				Element SolOwned;
+				DeepCopyElement(SolutionElement, SolOwned);
+				fprintf(stderr, "[BBI] owned rmv=%u add=%u sz=%u st=%u%c",
+					NullElementSetTest(GetEleOrder(SolOwned, Solution_RemoveNode), NullElementSet)
+						? 0xDEADu : GetEleOrderSize(GetEleOrder(SolOwned, Solution_RemoveNode)),
+					NullElementSetTest(GetEleOrder(SolOwned, Solution_AddNode), NullElementSet)
+						? 0xDEADu : GetEleOrderSize(GetEleOrder(SolOwned, Solution_AddNode)),
+					(unsigned int)SolOwned.Size,
+					GetUIntElement(GetEleOrder(SolOwned, SolutionState)), 10);
+				fflush(stderr);
+				LoginKRSSolutionManagerFunction(SolOwned, SolutionManager);
+			}
 
 			ReleaseSolutionFactoryFunction(EmptyElement, Factory);
 			Built = true;
@@ -5709,7 +5730,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	// on the first build, producing torn solutions afterwards.)
 	static void DeepCopyElement(Element& Src, Element& Dst)
 	{
-		if (Src.KeySpace != nullptr && Src.Size == 0) {
+		// 只有真正的 {ctx,key} 叶才走这条：Size==0 且 KeySpace 恰好是两个 Element。
+		if (Src.KeySpace != nullptr && Src.Size == 0 &&
+			!ElementOrderSetTest(Src, ElementOrderSet)) {
 			// leaf descriptor: Size==0 marks the leaf while KeySpace
 			// carries the {ctx, key} slot pair. Order-copying it as an
 			// empty order drops the pair -> deployed nodes get

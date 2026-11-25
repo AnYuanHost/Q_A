@@ -1577,6 +1577,19 @@ static unsigned int SLMSlotBorn[8192];
 			ReadKRSSolutionManagerFunction(Para, Sol);
 			if (NullElementSetTest(Sol, NullElementSet)) { RPLStage = 0; return 2; }
 			RPLStage = 2;
+			{
+				// 状态与形状同时打印：只看到 return 3 无法区分
+				// "被别的流程改成 Replacing" 与 "读到的根本不是解法"。
+				// __try 内不允许 C++ 异常处理，这里只做形状读取。
+				unsigned int St9 = GetUIntElement(GetEleOrder(Sol, SolutionState));
+				unsigned int RN9 = NullElementSetTest(GetEleOrder(Sol, Solution_RemoveNode), NullElementSet)
+					? 0xDEADu : GetEleOrderSize(GetEleOrder(Sol, Solution_RemoveNode));
+				unsigned int AN9 = NullElementSetTest(GetEleOrder(Sol, Solution_AddNode), NullElementSet)
+					? 0xDEADu : GetEleOrderSize(GetEleOrder(Sol, Solution_AddNode));
+				fprintf(stderr, "[RPS] slot st=%u rmv=%u add=%u slotsz=%u%c",
+					St9, RN9, AN9, (unsigned int)Sol.Size, 10);
+				fflush(stderr);
+			}
 			if (GetUIntElement(GetEleOrder(Sol, SolutionState)) != Solution_Pending) { RPLStage = 0; return 3; }
 			RPLStage = 3;
 			SvcDiagF( "[RPLX] st=%u rmv=%u add=%u\n",

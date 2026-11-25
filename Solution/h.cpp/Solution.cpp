@@ -485,7 +485,15 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
                 NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ));
                 NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ + 1));
 
-                GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ)) = AP[midJ / 2];
+                // â 上位引用只在前驱序与 AP 数量一致时才一一对应；
+                // 数量不足时越界读 AP[] 会拿到未初始化的 0xFFFFFFFF，
+                // 节点从此死等一个不存在的地址（实证 ante=[4294967295]）。
+                if (midJ / 2 < APNumber) {
+                    GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ)) = AP[midJ / 2];
+                }
+                else {
+                    ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(AAddNode[midI], AntecedentQuestionOrder), midJ));
+                }
             }
         }
 
