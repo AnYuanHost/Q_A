@@ -2829,3 +2829,83 @@ n = 32 / 33 / 64 / 300 / 1024 / 1100   全 OK（跨预建边界的扩容路径�
 - **改 PageSize 做对照实验**。把 16 改成 4096，如果 33 立刻通过，
   就锁定是容量；如果仍然失败，才该去查别处。（本轮就是靠这一手
   在"预建页数组"和"另有上限"之间做了一次干净的分叉。）
+
+---
+
+## 同名歧义：方案名与内建算子同名（2026-11-25 审阅）
+
+### 症状
+
+某个 `.lan` 的图2 里有一个节点 label 与**方案自身同名**，看起来像自指递归，
+但它其实是在调用同名内建算子。这种点最容易出两类错：
+
+1. 被误当成自指占位 → 方案替换自己，静默自噬；
+2. 写 `Untractable` 时被 `SolutionFactory` 打上 `Inspire` 位，变成"等构建
+   同名方案"的占位，而它真正要的是执行算子。
+
+### 判定流程（按顺序，任一不满足就不该做占位替换）
+
+**① 比签名**。占位替换的硬性前提是「占位节点签名逐字复制目标方案图1」。
+把图1 签名和图2 里那个同名节点的签名并排放：
+
+```
+图1            ( SvcPackage )        → PkgCopy
+图2 同名节点    ( EESEle CoreSI )    → PayPkg        ← 完全不同的签名
+```
+
+签名不同构就一定不是占位，是**调用同名算子**。
+
+**② 查这个名字是不是算子**。三个来源都要查，只看一个会漏：
+
+| 来源 | 位置 | 说明 |
+|---|---|---|
+| ESM 名字表 | `ESM_Manage_Lib.cpp` 的 `ESM_Lib_NameOrder` | 1030 个，纯 C++ 内建 |
+| KRS 库算子名表 | `KRS/<X>_KRS/524*.txt` | **DLL 导出的算子**，不在 ESM 表里 |
+| 前端静态映射 | `web/app/server/static-maps.json` 的 `kind:"Map"` | 与方案无关 |
+
+⚠ 只看 ESM 表会误判：`ServiceInspectContexts` 在 `Service_KRS/524293.txt` 里，
+ESM 表查不到（实测 `overlap=0`），但它确实是内建算子。
+
+**③ 查它有没有真的被归档为方案**。`GET /api/v1/solutions/owners`，
+返回 `{total, owned, missing, rows}`，`rows` 才是方案记录。
+实测 192 个 `.lan` 里 187 个有归属、5 个 missing；**不在 rows 里的就不是方案**
+——那是"孤儿脚本"（磁盘上有文件，但从没登记部署）。
+
+### 结论口径
+
+- 同名且签名同构 → 是占位，写 `Untractable`；
+- 同名但签名不同构 / 该名是算子 / 未归档 → **写 `TraUntractable`**
+  （执行型通道：等前驱 → 晋升 Tractable → AllotPD 直接执行算子）；
+- 若确认是孤儿脚本（功能已有 C++ Map 直连实现）→ **删掉整个 .lan/.pi**，
+  根除歧义，比留一份错误示范更干净。
+
+### 实例：ServiceInspectContexts（已删除）
+
+三条证据齐备后删除。删除前必须确认：
+
+1. 没有别的 `.lan` 引用它（`grep -rn "名字" KRS/Data/KRS_Solution/*.lan`，
+   只有自引用才可删）；
+2. `static-maps.json` 里那条是 `kind:"Map"`（算子），删方案不影响；
+3. 对应能力实测仍可用：`inspect.contexts` 返回 `ok=True` 且
+   `si=2 / name=内核语境 / system=true`。
+
+顺带发现的真实设计错误：原 `.lan` 把 `CoreSI` 声明成 `SuperIndex 2`，
+而 `Engine` 也是 SI 2 —— 等于把**引擎本体**当「内核语境 SI」传，
+`CoreUInt` 恒为 2，`system` 标记永远不可能命中。daemon 的正确实现从
+`KbDomain[3]/KbDomain[2]` 取参数，所以删掉这份 `.lan` 是净收益。
+
+### 删除后必须同步的测试
+
+测试里**不要写死具体方案名**。`test_sol_overview_isolated.mjs` 原本断言
+`ServiceInspectContexts` 存在，删除后立刻误报。改为从场景动态取：
+
+```js
+const sample = aloneItems[0];   // 或按需筛选
+```
+
+### 验证清单
+
+- `inspect.contexts` 实测可用；
+- `/solutions/graphs` 方案数如预期减少、不再含该名；
+- **全量方案编译**：循环跑 `ws.sol.compile`，`failed=0`；
+- 前端四项测试 `search/locate/viewport/isolated` 全 PASS。
