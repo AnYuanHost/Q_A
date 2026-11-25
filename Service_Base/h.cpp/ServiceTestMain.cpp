@@ -362,11 +362,16 @@ static LONG CALLBACK MemGuardVeh(EXCEPTION_POINTERS* EP)
 		Reports++;
 		void* Frames[32];
 		unsigned short N = CaptureStackBackTrace(0, 32, Frames, nullptr);
-		fprintf(stderr, "[GV] av=addr=%p write=%llu n=%u\n",
+		// 模块基址必须一起打：沙盒 daemon 每次 ASLR 基址不同，只留帧地址
+		// 事后无法还原到 .map（实测用"相邻帧差"反推会得到上万候选、全是误报）。
+		HMODULE HMod = GetModuleHandleA(nullptr);
+		fprintf(stderr, "[GV] av=addr=%p write=%llu n=%u base=%p\n",
 			(void*)EP->ExceptionRecord->ExceptionInformation[1],
-			(unsigned long long)EP->ExceptionRecord->ExceptionInformation[0], (unsigned int)N);
+			(unsigned long long)EP->ExceptionRecord->ExceptionInformation[0],
+			(unsigned int)N, (void*)HMod);
 		for (unsigned short I = 0; I < N; I++)
-			fprintf(stderr, "[GV]   #%u %p\n", (unsigned int)I, Frames[I]);
+			fprintf(stderr, "[GV]   #%u %p rva=%llX\n", (unsigned int)I, Frames[I],
+				(unsigned long long)((char*)Frames[I] - (char*)HMod));
 		fflush(stderr);
 	}
 	return EXCEPTION_CONTINUE_SEARCH;

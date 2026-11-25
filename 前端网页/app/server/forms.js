@@ -97,9 +97,26 @@ function parseFormFile(buf) {
   const body = root.content;
   const form = { title: '', fields: [], kind: '' };
   if (body[0] && body[0].tag === T_STREAM) form.title = strip(body[0].content);
+  // body[1] 兼容两种形态：
+  //   ① 单个 field —— {4,{name,label}} 或 {4,{name,{4,{label,val}}}}（CalcResultForm 等）
+  //   ② field 的序 —— {4,{ {4,{name,label}}, {4,{name,{4,{label,val}}}}, ... }}
+  //      方案图2 用 NewOrderedPair+PutPairFirst/Second 拼多字段时就是这种
+  //      （ParadigmStageForm 的 Fields = {StageFieldPkg, BodyFieldPkg}）。
+  // 判别：field 的 c[0] 一定是 STREAM（name）；若 c[0] 是 ORDER，说明
+  // body[1] 是字段序，需逐项解析。
   if (body[1]) {
-    const f = parseField(body[1]);
-    if (f) form.fields.push(f);
+    const one = body[1];
+    const isFieldSeq = one.tag === T_ORDER && one.content &&
+      one.content[0] && one.content[0].tag === T_ORDER;
+    if (isFieldSeq) {
+      for (const fp of one.content) {
+        const f = parseField(fp);
+        if (f) form.fields.push(f);
+      }
+    } else {
+      const f = parseField(one);
+      if (f) form.fields.push(f);
+    }
   }
   if (body[2] && body[2].tag === T_STREAM) form.kind = strip(body[2].content).toLowerCase();
   if (!form.kind) {

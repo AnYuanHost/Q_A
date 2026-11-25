@@ -5071,10 +5071,33 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 
 		Element& MP = GetEleOrder(SLM, SL_MapParameter);
 		Element& PD = GetEleOrder(MP, SLPD_Parameter);
-		if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order), ElementOrderSet)) return;
-		unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
-		unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+		// ★ 页槽健康度探测（**只降 End，不 return**）：
+		// SL_MapParameter.Order 的某页可能是空序/叶子元素（KeySpace 非空但
+		// GetEleOrderSize()==0）。此时 GetEleOrder(E, O+k) 会按 Element* 语义
+		// 解引 KeySpace 取到脏偏移 -> AV（实测 [GV] av=addr=0x28 = 空基址+40 字节，
+		// 40 = SLPD_OrderSize(7)*5+5，即第 5 槽 SLPD_Information；栈为
+		// InitSandboxCommonVarsInner+0x53 / SeedSandboxLoginVarsInner+0x37
+		// <- SvcAutoRegisterRouteKey <- ServiceSandboxInspireStart）。
+		// 教训：此处**不能**直接 return —— 本函数参与部署期变量播种，提前返回会
+		// 让后续流程拿到未初始化绑定而抛异常（实测 bend 从 69 掉到 20、
+		// [FATAL] std::terminate、qfm 计数打成 -1）。
+		// 正确做法：形状不良时把 End 归零，让下面已有的
+		// "if (Page == 0 || End == 0) return;" 自然生效 —— 语义等价于
+		// "没有可播种项"，但函数体前半段的正常副作用照旧完成。
+		Element& MPOrdE = GetEleOrder(MP, SLPD_Order);
+		bool MPOrdOk = ElementOrderSetTest(MPOrdE, ElementOrderSet);
+		unsigned int MPOPages = MPOrdOk ? GetEleOrderSize(MPOrdE) : 0;
+		unsigned int End = MPOrdOk
+			? GetUIntElement(GetEleOrder(PD, SLPD_End)) : 0;
+		unsigned int Page = MPOrdOk
+			? GetUIntElement(GetEleOrder(PD, SLPD_PageSize)) : 0;
 		if (Page == 0 || End == 0) return;
+		// 页数上限：End/Page 超过实际页序长度即视为形状不良。
+		// **只把 End 归零、不 return** —— 归零后本函数后段的所有循环
+		// (for I < End) 自然不执行，等价于"没有可处理的项"，
+		// 但函数体前半段的正常副作用（CtxSI 建立、gSandboxVarBind 读取等）
+		// 照旧完成，不会让后续流程拿到未初始化绑定。
+		if ((End + Page - 1) / Page > MPOPages) End = 0;
 
 		Element& EES = GetEleOrder(Env, Environment::EES);
 		// 沙盒部署�?义：FillInspireContextDictionaries 把一切�??境重定向�?
@@ -5394,10 +5417,33 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 
 		Element& MP = GetEleOrder(SLM, SL_MapParameter);
 		Element& PD = GetEleOrder(MP, SLPD_Parameter);
-		if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order), ElementOrderSet)) return;
-		unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
-		unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+		// ★ 页槽健康度探测（**只降 End，不 return**）：
+		// SL_MapParameter.Order 的某页可能是空序/叶子元素（KeySpace 非空但
+		// GetEleOrderSize()==0）。此时 GetEleOrder(E, O+k) 会按 Element* 语义
+		// 解引 KeySpace 取到脏偏移 -> AV（实测 [GV] av=addr=0x28 = 空基址+40 字节，
+		// 40 = SLPD_OrderSize(7)*5+5，即第 5 槽 SLPD_Information；栈为
+		// InitSandboxCommonVarsInner+0x53 / SeedSandboxLoginVarsInner+0x37
+		// <- SvcAutoRegisterRouteKey <- ServiceSandboxInspireStart）。
+		// 教训：此处**不能**直接 return —— 本函数参与部署期变量播种，提前返回会
+		// 让后续流程拿到未初始化绑定而抛异常（实测 bend 从 69 掉到 20、
+		// [FATAL] std::terminate、qfm 计数打成 -1）。
+		// 正确做法：形状不良时把 End 归零，让下面已有的
+		// "if (Page == 0 || End == 0) return;" 自然生效 —— 语义等价于
+		// "没有可播种项"，但函数体前半段的正常副作用照旧完成。
+		Element& MPOrdE = GetEleOrder(MP, SLPD_Order);
+		bool MPOrdOk = ElementOrderSetTest(MPOrdE, ElementOrderSet);
+		unsigned int MPOPages = MPOrdOk ? GetEleOrderSize(MPOrdE) : 0;
+		unsigned int End = MPOrdOk
+			? GetUIntElement(GetEleOrder(PD, SLPD_End)) : 0;
+		unsigned int Page = MPOrdOk
+			? GetUIntElement(GetEleOrder(PD, SLPD_PageSize)) : 0;
 		if (Page == 0 || End == 0) return;
+		// 页数上限：End/Page 超过实际页序长度即视为形状不良。
+		// **只把 End 归零、不 return** —— 归零后本函数后段的所有循环
+		// (for I < End) 自然不执行，等价于"没有可处理的项"，
+		// 但函数体前半段的正常副作用（CtxSI 建立、gSandboxVarBind 读取等）
+		// 照旧完成，不会让后续流程拿到未初始化绑定。
+		if ((End + Page - 1) / Page > MPOPages) End = 0;
 
 		// ctxSI �? InitSandboxCommonVars 同解析：复用已部署绑定�??
 		Element CtxSI;
@@ -5529,10 +5575,33 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 
 		Element& MP = GetEleOrder(SLM, SL_MapParameter);
 		Element& PD = GetEleOrder(MP, SLPD_Parameter);
-		if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order), ElementOrderSet)) return;
-		unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
-		unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+		// ★ 页槽健康度探测（**只降 End，不 return**）：
+		// SL_MapParameter.Order 的某页可能是空序/叶子元素（KeySpace 非空但
+		// GetEleOrderSize()==0）。此时 GetEleOrder(E, O+k) 会按 Element* 语义
+		// 解引 KeySpace 取到脏偏移 -> AV（实测 [GV] av=addr=0x28 = 空基址+40 字节，
+		// 40 = SLPD_OrderSize(7)*5+5，即第 5 槽 SLPD_Information；栈为
+		// InitSandboxCommonVarsInner+0x53 / SeedSandboxLoginVarsInner+0x37
+		// <- SvcAutoRegisterRouteKey <- ServiceSandboxInspireStart）。
+		// 教训：此处**不能**直接 return —— 本函数参与部署期变量播种，提前返回会
+		// 让后续流程拿到未初始化绑定而抛异常（实测 bend 从 69 掉到 20、
+		// [FATAL] std::terminate、qfm 计数打成 -1）。
+		// 正确做法：形状不良时把 End 归零，让下面已有的
+		// "if (Page == 0 || End == 0) return;" 自然生效 —— 语义等价于
+		// "没有可播种项"，但函数体前半段的正常副作用照旧完成。
+		Element& MPOrdE = GetEleOrder(MP, SLPD_Order);
+		bool MPOrdOk = ElementOrderSetTest(MPOrdE, ElementOrderSet);
+		unsigned int MPOPages = MPOrdOk ? GetEleOrderSize(MPOrdE) : 0;
+		unsigned int End = MPOrdOk
+			? GetUIntElement(GetEleOrder(PD, SLPD_End)) : 0;
+		unsigned int Page = MPOrdOk
+			? GetUIntElement(GetEleOrder(PD, SLPD_PageSize)) : 0;
 		if (Page == 0 || End == 0) return;
+		// 页数上限：End/Page 超过实际页序长度即视为形状不良。
+		// **只把 End 归零、不 return** —— 归零后本函数后段的所有循环
+		// (for I < End) 自然不执行，等价于"没有可处理的项"，
+		// 但函数体前半段的正常副作用（CtxSI 建立、gSandboxVarBind 读取等）
+		// 照旧完成，不会让后续流程拿到未初始化绑定。
+		if ((End + Page - 1) / Page > MPOPages) End = 0;
 
 		Element& EES = GetEleOrder(Env, Environment::EES);
 		Element CtxSI;

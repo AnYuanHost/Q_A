@@ -3669,8 +3669,23 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, Out);
 		std::string Target = FDir + "\\" + std::to_string(Seq) + ".form";
 		std::string Tmp = Target + ".tmp";
-		if (!WriteWholeFile(Tmp, Bytes)) return true;
-		MoveFileExA(Tmp.c_str(), Target.c_str(), MOVEFILE_REPLACE_EXISTING);
+		// 常开指纹：写失败原实现静默 return，前端只看到"没弹窗"而无法归因。
+		if (!WriteWholeFile(Tmp, Bytes)) {
+			fprintf(stderr, "[MAP] FormSubmit write-fail tmp=%s err=%lu%c",
+				Tmp.c_str(), (unsigned long)GetLastError(), 10);
+			fflush(stderr);
+			return true;
+		}
+		if (!MoveFileExA(Tmp.c_str(), Target.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+			fprintf(stderr, "[MAP] FormSubmit move-fail dst=%s err=%lu%c",
+				Target.c_str(), (unsigned long)GetLastError(), 10);
+			fflush(stderr);
+		}
+		else {
+			fprintf(stderr, "[MAP] FormSubmit wrote seq=%u bytes=%u%c",
+				Seq, (unsigned int)Bytes.size(), 10);
+			fflush(stderr);
+		}
 		return true;
 	}
 
