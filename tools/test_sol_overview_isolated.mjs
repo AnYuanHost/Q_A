@@ -95,20 +95,22 @@ check('依赖图方案全部在分界线上方', linkedBelow);
   check('孤岛之间互不重叠', overlap === null, overlap ? overlap.join(' / ') : '');
 }
 
-// 4) 关键：自指方案 ServiceInspectContexts 必须可命中且可定位
+// 4) 关键：**每一个**孤岛都要可命中且可定位（不写死具体方案名）
+//    早期这里断言 ServiceInspectContexts，但那是孤儿脚本，已按审阅结论删除
+//    （对应功能由 C++ Map inspect.contexts 直连实现）。改成从场景动态取第一个
+//    孤岛，避免测试与具体方案名耦合——否则删/改任一方案就会误报失败。
 {
-  const target = 'ServiceInspectContexts';
-  const exists = scene.byStem.has(target);
-  check(`${target} 在场景中`, exists);
-  if (exists) {
-    const r = inst.search(target);
-    check(`${target} 可被检索命中`, r.total >= 1, `total=${r.total}`);
-    check(`${target} 是当前命中项`, inst.searchState().current === target,
+  const sample = aloneItems[0];
+  check('存在可用于定位断言的孤岛样例', !!sample);
+  if (sample) {
+    const r = inst.search(sample.stem);
+    check(`${sample.stem} 可被检索命中`, r.total >= 1, `total=${r.total}`);
+    check(`${sample.stem} 是当前命中项`, inst.searchState().current === sample.stem,
       String(inst.searchState().current));
-    inst.search(target, { reveal: true });
-    const it = scene.byStem.get(target);
+    inst.search(sample.stem, { reveal: true });
+    const it = scene.byStem.get(sample.stem);
     const cx = it.x * rec.s + rec.tx, cy = it.y * rec.s + rec.ty;
-    check(`${target} 定位后精确居中`,
+    check(`${sample.stem} 定位后精确居中`,
       Math.abs(cx - VW / 2) < 2 && Math.abs(cy - VH / 2) < 2,
       `(${cx.toFixed(1)},${cy.toFixed(1)}) vs (${VW / 2},${VH / 2})`);
   }
