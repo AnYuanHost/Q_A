@@ -4003,3 +4003,64 @@ inspireStart          # 重臂 = 清路由表 + 清信号量
 排查"父链里子方案不展开"的第一步，就是**把子方案加进入口花名册单独跑**，
 能跑通才能排除它自身的图结构问题。改完 `inspire_entries.txt` 必须重启
 内核——这张表在进程内只加载一次。
+
+---
+
+## 定位方法论：先补看不见的那一段，再谈假设（2026-11-26 定稿）
+
+这一轮之前连续多轮"试探式排查"失败，原因是**每条假设都没有可观测点**。
+最终一次解决的路径是：把怀疑链条上每个环节的**中间状态**变成一行常开日志，
+一次运行读出全部断点。重复了十几次的教训记在这里，避免再犯。
+
+### 一、先确认诊断开关是否真的生效
+
+`SvcDiagF` 只在 `QA_DIAG` 下输出，而**沙盒内核不继承 host 环境变量**
+（`qa-common.ps1` 只透传 `QA_SB_DIAG` → `QA_PERF`）。所以：
+
+- `[BK]` `[BKD]` `[MAT]` `[RAP]` `[SCP]` 一类都是瞎子
+- 排查期必须把关键探针改成 `fprintf(stderr, ...)` 常开
+
+判据：**怀疑某条日志时，先 `grep -c` 它在整份日志里的**总**出现次数**。
+为 0 先怀疑开关，不要急着推理。
+
+### 二、"已注册但不构建"的三段断点，各自一行字
+
+| 环节 | 常开指纹 | 形状 |
+|---|---|---|
+| 物化 | `[MAT] name=<k> lan-ok= pi-ok= loaded=` | `loaded=0` → 源文件缺失/编译失败 |
+| 入路由槽 | `[RAPX] slot=N key=<k> mslm=s sslm=s` | **`mslm=1 sslm=0` = 致命**（见下） |
+| 进构建域 | `[RT] valid=N: k1[s?/k?] k2[...]` | 名字在不在、SLM 空不空，一眼看完 |
+| 键比对 | `[BKD] matched/nomatch it= k= node= domain=` | 目标的 k 位是否出现 |
+| 链操作 | `[LINKX] addr= qfend= ok=` / `[TAILX] tail= end=` | 地址是否在 arena 内 |
+
+### 三、本轮真正的根因（一个，不是一串）
+
+```
+[RAPX] slot=17 key=KBOpFetchSlot mslm=1 sslm=0     ← 所有槽都是 sslm=0
+[RT]   valid=5: ... KBOpFetchSlot[s0/k1] ...       ← 于是全被踢出构建域
+[BKD]  nomatch it=0 k=14 node=KBOpFetchSlot domain=CaseFixturePick
+```
+
+`DbgRoutesItemAppend` 把条目从全局表 `gDbgRoutesEl` 浅拷贝进 EES 槽；同一槽
+再次 register 时槽被重建，**子槽 1（SLM）留空**。而 `ServiceRouteDomain`
+恰恰只用子槽 1 判定有效性：
+
+```cpp
+if (GetEleOrder(E, 1).KeySpace == nullptr) continue;   // 整对丢弃
+```
+
+于是键在路由表里看得见（`[RT]` 有名字）、`task.post` 返 1、`[BCR]` 每轮在推，
+但**构建域里永远没有它**——所有下游症状（"原语不执行""方案不展开"）
+都是这一个缺陷的不同投影。
+
+修法：子槽 1 为空而全局表非空时重新指回（别名，不能深拷贝：SLM 异构会 AV）。
+效果 `[RT] valid 5 → 20`，`KBOpFetchSlot` 首次
+`[SCOPE] build ... nodes=[21,36) snap=15` 全量构建。
+
+### 四、纪律
+
+1. **一次运行读全部断点**，不要一轮加一个探针——每轮沙盒重臂成本很高。
+2. **一个现象先问"哪一行日志能一票否决它"**，写出那行再跑。
+3. **别在没有可观测点的情况下继续猜**。连续两轮猜错就停下来补日志。
+4. 修复要落在**数据产生的源头**（这里是写入槽），不要在消费端绕过
+   （在 `ServiceRouteDomain` 里回退全局表会把一个数据缺陷变成两处依赖）。
