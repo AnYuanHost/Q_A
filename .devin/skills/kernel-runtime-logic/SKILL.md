@@ -3853,3 +3853,66 @@ Domain/Range 已放宽到 `NullElementSet`，节点仍不执行。下一步应�
 查到的 `Range.KeySpace` 是否只在**本翻译单元**有效——我的 Map 定义在
 `KBOp_Base.cpp`，而能工作的服务原语都定义在 `Service.cpp`，把三个 Map 的
 定义搬进 `Service.cpp` 是最省事的验证。
+
+---
+
+## 排查"方案投递成功但链不动"的完整判读顺序（2026-11-26 续）
+
+上一节记了孪生对照法，这一节补上**逐层判读顺序**与两个新确证的事实。
+
+### 判读顺序（每层都有可查指纹，别跳步）
+
+1. `[AUTO] route+ key=<名> slot=N` —— 路由已登记，捕获看得到它。
+2. `[ENTRY] registry loaded n=N` + `[BBS] pre-factory` —— 构建真的**启动了**。
+   （上一轮我一度以为构建没启动，其实 `[BBS]` 系列在，只是被 `[RPS]` 噪声淹没。）
+3. `[BBI] remnode pk=0 sz=0 first=57005 add=N` —— `add` 是源网2 的节点数。
+   若 `add` 与 `.lan` 里写的节点数不符，说明**图2 解析时丢了节点**。
+4. `[RPLS] bounds ... apb=1 rmv=57005 add=N` —— 替换期的边界表。
+5. `[ADDQ] a=X st=0x103` —— 占位节点以 `Pending|Inspire` 入链，这是正确的。
+6. `[LINK] newhead a=X` / `head-now=X` —— 链头写入成功。
+7. 真正的执行要走 `[SEM] acquire key=<名>`；**没有这一行 = 从未进入执行**。
+
+### 新确证一：`[GV] av=` 是内存探针，不是崩溃点
+
+`ServiceTestMain.cpp` 里的 `MemGuardVeh` / `MemProbe*` 把每一次 AV 都记成
+`[GV] av=addr=... write=...` 并打印栈，**进程不退出**。所以看到成千上万条
+`[GV]` 不代表崩溃，只代表某处反复访问空指针。
+
+判读要点：`rva` 落在 `main` 之后同一片区间、多条**间距相等**（本例 0xD0），
+说明是同一编译单元里几个同构 static 函数，往往与你要查的链路无关。
+测「AV 是不是我的代码引起的」用**增量法**，不要用总数：
+
+```bash
+B=$(grep -ac "GV\] av=" daemon_err.log)
+# 投递一个纯算术对照方案并跑几轮
+A=$(grep -ac "GV\] av=" daemon_err.log); echo $((A-B))
+```
+
+纯算术方案增量为 0、含新原语的方案增量为 N>0 → 才能断定是自己的代码。
+
+### 新确证二：输出槽必须独占存储
+
+`[GV] av=addr=0 write=1` 的一个确定来源是**给已被释放的输出元素写值**：
+
+```cpp
+// 错的：Out.KeySpace 可能已是 nullptr
+if (NullElementSetTest(Out, NullElementSet)) NewUIntElementFunction(EmptyElement, Out);
+GetUIntElement(Out) = V;
+
+// 对的：不属于自己的存储一律先释放再新建
+if (Out.KeySpace == nullptr || Out.Size != sizeof(unsigned int) ||
+    NullElementSetTest(Out, NullElementSet)) {
+    if (Out.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Out);
+    NewUIntElementFunction(EmptyElement, Out);
+}
+GetUIntElement(Out) = V;
+```
+
+改后同一复现的 AV 从 2522 → 16。
+
+### 尚未闭合
+
+`KBOpProbeLibrary` 仍不执行，且**把首节点的 `KBOpFindLibrary` 换成已注册的
+`ServiceUIntStr` 后依然不执行** —— 说明还叠加了"新方案在同一会话里要先有
+一条成功捕获链"的会话级条件。下一次验证的正确姿势：**先投递并跑完一个
+已知可用的方案，再投递目标方案**，否则会一直误判成原语的问题。
