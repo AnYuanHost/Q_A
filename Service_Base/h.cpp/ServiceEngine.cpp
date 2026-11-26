@@ -8885,6 +8885,30 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	// freshly materialized SLM (item-owned, release-safe).
 	static bool MaterializeSandboxSLM(unsigned int ArchiveSI,
 		const std::string& Name, Element& SLM);
+	__declspec(noinline) static void DbgRoutesOwnKeyInner(Element& Src, Element& Dst)
+	{
+		Element KeyCopy;
+		DeepCopyElement(Src, KeyCopy);
+		ZeroElementFunction(EmptyElement, Dst);
+		Dst |= KeyCopy;
+		ZeroElementFunction(EmptyElement, KeyCopy);
+	}
+
+	// SEH must live in its own noinline function: the caller body has C++
+	// exception handling and the two cannot share a frame.
+	__declspec(noinline) static void DbgRoutesOwnKeyGuarded(Element& Src, Element& Dst,
+		unsigned int Slot)
+	{
+		__try {
+			DbgRoutesOwnKeyInner(Src, Dst);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[RAP] keycopy seh slot=%u code=0x%08X%c",
+				Slot, GetExceptionCode(), 10);
+			fflush(stderr);
+		}
+	}
+
 	static void DbgRoutesItemAppend(Element& Env, Element& NameEl,
 		unsigned int ArchU, const std::string& Stem, unsigned int Slot)
 	{
@@ -8955,9 +8979,15 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			// register ä¸æ¬¡ï¼æ¶ï¼ISlot å°±æåè¢«éæ¾çæ§ç¼å²åº
 			// ââ æè·æ«æè¯» EES éç DbgRoutes é¡¹æ¶ï¼åå­å­èçèµ·æ¥å®å¨
 			// æ­£ç¡®ï¼ElementEqual å´ä¸å¾å¤ä¸ç­ã
-			CopyElementFunction(GetEleOrder(MEnt, 0), GetEleOrder(ISlot, 0));
-			CopyElementFunction(GetEleOrder(MEnt, 1), GetEleOrder(ISlot, 1));
-			CopyElementFunction(GetEleOrder(MEnt, 2), GetEleOrder(ISlot, 2));
+			// CopyElementFunction is a SHALLOW copy: both ISlot and MEnt then
+			// share one KeySpace. When this same slot is re-registered the
+			// global table rewrites its buffer, and every EES slot that was
+			// shallow-bound to it starts pointing at the freed block - the
+			// name bytes still look perfect but ElementEqual says "not equal",
+			// which is exactly the nomatch-with-foundAt-and-eq=1 signature.
+			// The key (child 0) is small and always safe to own; deep-copy it
+			// so the route slot keeps its own storage.
+			DbgRoutesOwnKeyGuarded(GetEleOrder(MEnt, 0), GetEleOrder(ISlot, 0), Slot);
 			// 校验到位置：EES 页槽的子槽可能是释放后的残留描述符，
 			// 此刻 |= 不一定生效（名字看似正确、ElementEqual 却判不等）。
 			if (GetEleOrder(ISlot, 0).KeySpace == nullptr &&

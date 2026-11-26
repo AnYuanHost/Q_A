@@ -5868,7 +5868,29 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		ReleaseElementFunction(EmptyElement, U);
 		unsigned int Bad = 0;
 		for (unsigned int I = 0; I < GetEleOrderSize(Src); I++) {
-			if (!BsDeepCopySlotGuarded(GetEleOrder(Src, I), GetEleOrder(Dst, I))) Bad++;
+			// Solution_Information is the compiled SLM (SolutionLanguageExplain
+			// Manager). Its sub-elements are Read views into the language
+			// dictionary, so a deep copy walks dangling KeySpace pointers and
+			// dies. It must NOT be deep-copied: the build path re-derives every
+			// node/parameter from the .lan/.pi source anyway, and all it needs
+			// here is the descriptor. Copying it shallowly is both correct and
+			// what keeps the node count intact - treating the failure as
+			// "one optional slot lost" silently dropped 3 of 5 nodes.
+			if (I == Solution_Struct::Solution_Information) {
+				GetEleOrder(Dst, I) |= GetEleOrder(Src, I);
+				continue;
+			}
+			if (!BsDeepCopySlotGuarded(GetEleOrder(Src, I), GetEleOrder(Dst, I))) {
+				// Which slot died, and what did it look like? Without this the
+				// only visible trace is a lower node count, which reads exactly
+				// like "the script has fewer nodes than expected".
+				Element& BS = GetEleOrder(Src, I);
+				fprintf(stderr, "[BBS] bad-slot i=%u sz=%u ks=%u ord=%u%c", I,
+					(unsigned int)BS.Size, (unsigned int)(BS.KeySpace != nullptr),
+					(unsigned int)ElementOrderSetTest(BS, ElementOrderSet), 10);
+				fflush(stderr);
+				Bad++;
+			}
 		}
 		if (Bad > 0) {
 			fprintf(stderr, "[BBS] deepcopy-bad slots=%u/%u%c", Bad,
