@@ -4064,3 +4064,48 @@ if (GetEleOrder(E, 1).KeySpace == nullptr) continue;   // 整对丢弃
 3. **别在没有可观测点的情况下继续猜**。连续两轮猜错就停下来补日志。
 4. 修复要落在**数据产生的源头**（这里是写入槽），不要在消费端绕过
    （在 `ServiceRouteDomain` 里回退全局表会把一个数据缺陷变成两处依赖）。
+
+---
+
+## 未解决档案：表单落盘但内容为空（2026-11-26）
+
+完整档案：**`.devin/tasks/FORM_EMPTY_ISSUE.md`**（问题陈述、全部观测、
+已尝试方案清单、复现步骤、下一步判据）。这里只留结论摘要，便于检索。
+
+### 症状
+
+`[MAP] FormSubmit wrote seq=1 bytes=15` 但解码出来
+`{title:"表单", fields:[], kind:"confirm"}`；`FormPkg[0] tag=4294967295`。
+
+### 已排除
+
+- **不是** `SuperIndex` 叶子解不出来：别的链上 `[PACKIN] t=2/3/4` 正常
+- **不是**两个 QFM 对象：`[PB] rebind` 计数 0，`RecGraph.KeySpace == LiveGraph.KeySpace` 恒成立
+- **不是** 物化失败：`[MAT] loaded=1`
+- **不是** 归档槽污染：清 `>= 4456488` 只影响物化
+
+### 卡点（最小复现 `KBOpFormMin`，10 节点全内建原语）
+
+```
+[ADDQ] a=25 st=0x2 ok=1     ← 首节点入可执行链且报成功
+[ADDSKIP] 计数 = 0          ← Expand 没失败
+[HEADSX] trF=8 trE=21 unF=22 unE=30 end=31   ← 但链头是 8，链从 22 起
+```
+
+节点报"入链成功"却不在链头可达范围内。`[HEADSX]` 还在 `end=6` 与 `end=31`
+两套值之间交替 → 地图被换过或原地重建过，但 **不是**换了对象。
+
+### 下一步判据（未做）
+
+在 `NewQuestionFlowMapFunction` 入口/出口与 `PollingDrivenZeroRecursionPushFunction`
+入口各打一条 `KeySpace + QFM_End`：
+- 同 `KeySpace`、`end` 在变 → 原地重建，去找重建点并让写入与重建串行化
+- `KeySpace` 不同 → 回到两对象，但 rebind 的比较要往下探一层
+
+### 本轮从这条链上修掉的 3 个真实缺陷（都可独立成立）
+
+1. 路由槽 SLM 子槽从不填充 → `ServiceRouteDomain` 整对丢弃（`[RT] valid` 5→20）
+2. 链拼接前不校验 `LinkNode` → `0xC0000005` 被 SEH 吞成 `ok=0`，节点静默丢弃
+3. `FEAddress` 序在单次调用内被反复重解析 → 并发 recycle 后 `0xC0000005`
+
+修复 3 之后表单**首次能落盘**（此前从未达到）。
