@@ -9,6 +9,9 @@
 
 
 #include<Windows.h>
+#include<cstdarg>
+#include<map>
+#include<mutex>
 #include<string>
 #include<unordered_set>
 #include<vector>
@@ -177,97 +180,209 @@ namespace Q_A {
 		if (E.Size <= 4) return KBOp_Kind_Intent;
 		return KBOp_Kind_Text;
 	}
-	}	// end anonymous helpers
 
-	bool KBOpDumpDomain(const char* Tag, Element& Domain, Element* EES)
+	// Collect the SuperIndexes that the sandbox deployment has registered as
+	// context items. Every item key is a solution parameter's BaseInformation,
+	// i.e. "the object this value came from", so the set of keys describes the
+	// libraries the currently loaded solutions were read out of.
+	void KBOpInspectSolutionBags(Element& EES, std::vector<unsigned int>& Out)
 	{
-		FILE* F = nullptr;
-		if (fopen_s(&F, "daemon_err.log", "ab") != 0 || F == nullptr) return false;
-		fprintf(F, "[KBO] %s dsz=%u ees=%d ord=%d", Tag, GetEleOrderSize(Domain),
-			EES != nullptr ? 1 : 0, ElementOrderSetTest(Domain, ElementOrderSet) ? 1 : 0);
-		for (unsigned int I = 0; I <= GetEleOrderSize(Domain); I++) {
-			Element* C = KBOpChild(Domain, I);
-			if (C == nullptr) { fprintf(F, " [%u:nil]", I); continue; }
-			fprintf(F, " [%u:sz=%u ord=%d ks=%d", I, C->Size,
-				ElementOrderSetTest(*C, ElementOrderSet) ? 1 : 0,
-				C->KeySpace != nullptr ? 1 : 0);
-			if (C->Size == 4 && C->KeySpace != nullptr) {
-				fprintf(F, " u=%u", GetUIntElement(*C));
+		Out.clear();
+		std::vector<KBOpSubEES> All;
+		KBOpCollectSubEES(EES, All);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		for (size_t I = 0; I < All.size(); I++) {
+			Element& Sub = *All[I].Ele;
+			Element& Param = GetEleOrder(Sub, SuperIndexSubEES_Struct::SEES_SI_Parameter);
+			if (Param.KeySpace == nullptr) continue;
+			unsigned int PS = 0, End = 0;
+			if (GetEleOrderSize(Param) > SuperIndexSubEES_Struct::SEES_SI_End) {
+				Element& PSE = GetEleOrder(Param, SuperIndexSubEES_Struct::SEES_SI_PageSize);
+				Element& EndE = GetEleOrder(Param, SuperIndexSubEES_Struct::SEES_SI_End);
+				if (PSE.KeySpace != nullptr && EndE.KeySpace != nullptr) {
+					PS = GetUIntElement(PSE);
+					End = GetUIntElement(EndE);
+				}
 			}
-			fprintf(F, "]");
+			if (PS == 0 || End == 0 || End > 0x10000) continue;
+			Element& Pages = GetEleOrder(Sub, SuperIndexSubEES_Struct::SEES_SI_Order);
+			if (!ElementOrderSetTest(Pages, ElementOrderSet)) continue;
+			for (unsigned int Obj = 0; Obj < End; Obj++) {
+				unsigned int PgI = Obj / PS;
+				if (PgI >= GetEleOrderSize(Pages)) break;
+				Element& Page = GetEleOrder(Pages, PgI);
+				unsigned int Slot = (Obj % PS) * 3;
+				if (Slot >= GetEleOrderSize(Page)) break;
+				Element& SIE = GetEleOrder(Page, Slot);
+				if (SIE.KeySpace == nullptr || SIE.Size == 0 || SIE.Size > 4) continue;
+				try {
+					if (SuperIndexToUIntFunction(SIE, U)) {
+						unsigned int V = GetUIntElement(U);
+						if (V != 0) Out.push_back(V);
+					}
+				}
+				catch (...) {}
+			}
 		}
-		fprintf(F, "\n");
-		fclose(F);
-		return true;
+		ReleaseElementFunction(EmptyElement, U);
 	}
 
-	// KBOpFindLibrary {Engine, folder} -> {CtxSI}
+	}	// end anonymous helpers
+
+	// Always-on tracer.
 	//
-	// The SubEES parameter block of each mounted library carries the folder
-	// string the daemon used at mount time ("..\..\KRS\X_KRS"). Matching on a
-	// normalised suffix keeps solutions independent of the sandbox root, which
-	// differs between the repo tree and the packaged layout.
+	// SvcDiagF is gated on QA_DIAG, and the sandbox spawner actively DELETES
+	// that variable before starting the kernel (it strips both QA_DIAG and
+	// QA_PERF unless the caller opted in). So a diagnostic written through
+	// SvcDiagF is guaranteed silent inside a sandbox, and "the log line is
+	// absent" then means nothing about whether the code ran - which is exactly
+	// how the wrong conclusions got drawn here before.
+	//
+	// This writes straight to stderr, which the spawner redirects to
+	// daemon_err.log, and it names the channel and pid so a reader can tell
+	// which of the three kernels produced the line.
+	void KBOTrace(const char* Fmt, ...)
+	{
+		static std::mutex TraceLock;
+		std::lock_guard<std::mutex> G(TraceLock);
+		fprintf(stderr, "[KBO:%lu] ", (unsigned long)GetCurrentProcessId());
+		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A);
+		fputc(10, stderr);
+		fflush(stderr);
+	}
+
+	void KBODumpDomain(const char* Tag, Element& Domain, Element* EES)
+	{
+		std::string S;
+		char Buf[128];
+		sprintf_s(Buf, "dsz=%u ees=%d ord=%d", GetEleOrderSize(Domain),
+			EES != nullptr ? 1 : 0, ElementOrderSetTest(Domain, ElementOrderSet) ? 1 : 0);
+		S += Buf;
+		for (unsigned int I = 0; I < GetEleOrderSize(Domain); I++) {
+			Element* C = KBOpChild(Domain, I);
+			if (C == nullptr) { sprintf_s(Buf, " [%u:nil]", I); S += Buf; continue; }
+			sprintf_s(Buf, " [%u:sz=%u ord=%d ks=%d", I, C->Size,
+				ElementOrderSetTest(*C, ElementOrderSet) ? 1 : 0,
+				C->KeySpace != nullptr ? 1 : 0);
+			S += Buf;
+			if (C->Size == 4 && C->KeySpace != nullptr) {
+				sprintf_s(Buf, " u=%u", GetUIntElement(*C));
+				S += Buf;
+			}
+			if (ElementOrderSetTest(*C, ElementOrderSet) && C->KeySpace != nullptr &&
+				GetEleOrderSize(*C) > 0 && GetEleOrderSize(*C) <= 8) {
+				// An order that should have been a text constant. Show each
+				// child's shape: a seeded string shows up as one stream child,
+				// a stale/aliased item as uint children.
+				S += " kids=";
+				for (unsigned int K = 0; K < GetEleOrderSize(*C); K++) {
+					Element* Ch = KBOpChild(*C, K);
+					if (Ch == nullptr) { S += "(nil)"; continue; }
+					sprintf_s(Buf, "(%u:sz=%u ord=%d ks=%d)", K, Ch->Size,
+						ElementOrderSetTest(*Ch, ElementOrderSet) ? 1 : 0,
+						Ch->KeySpace != nullptr ? 1 : 0);
+					S += Buf;
+					if (!ElementOrderSetTest(*Ch, ElementOrderSet) &&
+						Ch->KeySpace != nullptr && Ch->Size > 0 && Ch->Size <= 48) {
+						S += "=";
+						for (unsigned int B = 0; B < Ch->Size; B++) {
+							char Ch2 = Ch->KeySpace[B];
+							if (Ch2 >= 32 && Ch2 < 127) S += Ch2;
+							else if (Ch2 == 0) S += ".";
+							else { sprintf_s(Buf, "\\x%02X", (unsigned char)Ch2); S += Buf; }
+						}
+					}
+				}
+			}
+			else if (!ElementOrderSetTest(*C, ElementOrderSet) && C->KeySpace != nullptr &&
+				C->Size > 0 && C->Size <= 64) {
+				// Non-order payload: show the raw bytes. A name slot that
+				// resolves to a 16-byte order instead of "CaseFixture_KRS" is
+				// the difference between "the argument did not arrive" and
+				// "the argument arrived as the wrong kind".
+				S += " t=";
+				for (unsigned int B = 0; B < C->Size && B < 32; B++) {
+					char Ch = C->KeySpace[B];
+					if (Ch >= 32 && Ch < 127) S += Ch;
+					else if (Ch == 0) S += ".";
+					else { sprintf_s(Buf, "\\x%02X", (unsigned char)Ch); S += Buf; }
+				}
+			}
+			S += "]";
+		}
+		KBOTrace("%s %s", Tag, S.c_str());
+	}
+
+	// KBOpFindLibrary {Engine, scope} -> {CtxSI}
+	//
+	// scope == 0  : the library THIS solution belongs to.
+	// scope != 0  : that SuperIndex directly.
+	//
+	// "Belongs to" is found through the deployment context item that carries
+	// the solution's own library offset. The sandbox seeds every Common
+	// parameter's BaseInformation with the SI of the object the value came
+	// from, so an instantiated solution already holds a key from its library -
+	// reading any one of them and masking to the 64K segment yields the
+	// library context. That is why this is safe to derive at call time instead
+	// of pinning a folder name in the .pi: a renamed or relocated library still
+	// resolves, and no string is shared with the kernel's dictionary.
+	//
+	// Empty / unseeded items are skipped: the deployment writes its literals by
+	// aliasing ownership, and a slot that was already released reads back as a
+	// stale 4- or 16-byte order. Treating those as "the answer" would return a
+	// bogus context that happens to look plausible.
 	bool KBOpFindLibraryFunction(Element& Domain, Element& Range)
 	{
 		KBOpMakeUInt(UINT_MAX, Range);
 		Element* EES = KBOpEES(Domain);
-		{
-			// A primitive that returns "not found" and a primitive that never
-			// ran look identical from the script side, so report the resolved
-			// argument shape on every call. Change-only printing would hide the
-			// first call, which is the one that matters.
-			FILE* F = nullptr;
-			if (fopen_s(&F, "daemon_err.log", "ab") == 0 && F) {
-				Element* FE = KBOpChild(Domain, KBOp_FindLibrary_Folder);
-				std::string W = FE ? KBOpStream(*FE) : std::string("<none>");
-				fprintf(F, "[KBO] FindLibrary ees=%d dsz=%u want=%s\n",
-					EES != nullptr ? 1 : 0, GetEleOrderSize(Domain), W.c_str());
-				fclose(F);
-			}
-		}
-		if (EES == nullptr) return true;
+		if (EES == nullptr) { KBOTrace("FindLibrary no-ees"); return true; }
 
-		KBOpDumpDomain("FindLibrary", Domain, EES);
-		Element* Folder = KBOpChild(Domain, KBOp_FindLibrary_Folder);
-		if (Folder == nullptr) return true;
-		std::string Want = KBOpStream(*Folder);
-		if (Want.empty()) return true;
-		for (size_t I = 0; I < Want.size(); I++) if (Want[I] == '/') Want[I] = '\\';
-
-		std::vector<KBOpSubEES> All;
-		KBOpCollectSubEES(*EES, All);
-		unsigned int BestCtx = UINT_MAX;
-		for (size_t I = 0; I < All.size(); I++) {
-			Element& P = GetEleOrder(*All[I].Ele, SuperIndexSubEES_Struct::SEES_SI_Parameter);
-			if (P.KeySpace == nullptr) continue;
-			for (unsigned int K = 0; K < GetEleOrderSize(P); K++) {
-				std::string S = KBOpStream(GetEleOrder(P, K));
-				if (S.empty()) continue;
-				for (size_t J = 0; J < S.size(); J++) if (S[J] == '/') S[J] = static_cast<char>(0x5C);
-				// Accept three spellings, most specific first: the exact folder,
-				// a path ending in it, or the bare directory name. Scripts pass
-				// the bare name because a .pi literal cannot carry backslashes
-				// reliably (the reader treats them as escapes).
-				bool Hit = (S == Want);
-				if (!Hit && S.size() > Want.size()) {
-					size_t Cut = S.size() - Want.size();
-					Hit = S.compare(Cut, Want.size(), Want) == 0 &&
-						(S[Cut - 1] == static_cast<char>(0x5C));
-				}
-				if (!Hit) {
-					// Bare name: compare the last path component.
-					size_t Slash = S.find_last_of(static_cast<char>(0x5C));
-					std::string Leaf = Slash == std::string::npos ? S : S.substr(Slash + 1);
-					Hit = (Leaf == Want);
-				}
-				if (Hit) {
-					KBOpMakeUInt(All[I].SuperIndex, Range);
+		if (GetEleOrderSize(Domain) > KBOp_FindLibrary_Scope) {
+			Element* SE = KBOpChild(Domain, KBOp_FindLibrary_Scope);
+			if (SE != nullptr && SE->KeySpace != nullptr &&
+				SE->Size == sizeof(unsigned int)) {
+				unsigned int S = GetUIntElement(*SE);
+				if (S != 0 && S != UINT_MAX) {
+					KBOpMakeUInt(S, Range);
+					KBOTrace("FindLibrary explicit=%u", S);
 					return true;
 				}
-				(void)BestCtx;
 			}
 		}
-		if (BestCtx != UINT_MAX) KBOpMakeUInt(BestCtx, Range);
+
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		std::vector<unsigned int> Bags;
+		KBOpInspectSolutionBags(*EES, Bags);
+
+		// Cluster the keys at 256 granularity and take the largest cluster.
+		//
+		// Masking to the 64K segment is too coarse: the deployment also
+		// registers a few dozen items in the fixed sandbox context, and those
+		// can sit inside a segment that shares a 64K boundary with nothing.
+		// A library owns thousands of objects spaced 0x100 apart, so the
+		// densest 256-aligned cluster is the library, and the cluster's base
+		// IS its object region start (a library's first object is always
+		// page-aligned, offset 0 within its own address range).
+		std::map<unsigned int, unsigned int> Hist;
+		for (size_t I = 0; I < Bags.size(); I++) {
+			if ((Bags[I] & 0xFFFF0000u) == 0xFFFF0000u) continue;
+			Hist[Bags[I] & 0xFFFFFF00u]++;
+		}
+		unsigned int Best = UINT_MAX;
+		unsigned int BestN = 0;
+		for (std::map<unsigned int, unsigned int>::iterator It = Hist.begin();
+			It != Hist.end(); ++It) {
+			if (It->second > BestN) { BestN = It->second; Best = It->first; }
+		}
+		if (Best == UINT_MAX) { KBOTrace("FindLibrary no-cluster"); return true; }
+		KBOpMakeUInt(Best, Range);
+		{
+			char B[64];
+			sprintf_s(B, "FindLibrary cluster=0x%06X n=%u bags=%u",
+				Best, BestN, (unsigned int)Bags.size());
+			KBOTrace("%s", B);
+		}
 		return true;
 	}
 
@@ -280,20 +395,8 @@ namespace Q_A {
 	{
 		KBOpMakeUInt(UINT_MAX, Range);
 		Element* EES = KBOpEES(Domain);
-		{
-			FILE* F = nullptr;
-			if (fopen_s(&F, "daemon_err.log", "ab") == 0 && F) {
-				Element* CE = KBOpChild(Domain, KBOp_FindObject_Ctx);
-				Element* NE = KBOpChild(Domain, KBOp_FindObject_Name);
-				std::string N = NE ? KBOpStream(*NE) : std::string("<none>");
-				fprintf(F, "[KBO] FindObject ees=%d dsz=%u ctxsz=%u ctx=%u name=%s\n",
-					EES != nullptr ? 1 : 0, GetEleOrderSize(Domain),
-					CE ? CE->Size : 0u,
-					(CE && CE->Size == 4) ? GetUIntElement(*CE) : 0u, N.c_str());
-				fclose(F);
-			}
-		}
 		if (EES == nullptr) return true;
+		KBODumpDomain("FindObject", Domain, EES);
 		Element* CtxE = KBOpChild(Domain, KBOp_FindObject_Ctx);
 		Element* NameE = KBOpChild(Domain, KBOp_FindObject_Name);
 		if (CtxE == nullptr || NameE == nullptr) return true;
@@ -309,15 +412,18 @@ namespace Q_A {
 		for (size_t I = 0; I < All.size(); I++) {
 			if (All[I].SuperIndex == Ctx) { Sub = All[I].Ele; break; }
 		}
-		if (Sub == nullptr) return true;
+		if (Sub == nullptr) { KBOTrace("FindObject no-sub for ctx=%u", Ctx); return true; }
 
 		Element& Order = GetEleOrder(*Sub, SuperIndexSubEES_Struct::SEES_SI_Order);
-		if (Order.KeySpace == nullptr) return true;
+		if (Order.KeySpace == nullptr) { KBOTrace("FindObject no-order ctx=%u", Ctx); return true; }
+		KBOTrace("FindObject scan ctx=%u pages=%u name=%s", Ctx,
+			GetEleOrderSize(Order), Want.c_str());
 
 		// The symbol table is paged: each page is a flat order of entries laid
 		// out as {SuperIndex, name} pairs. Walk every page and compare names;
 		// this avoids depending on the page-size field, which is not part of
 		// the public SubEES parameter layout.
+		static unsigned int s_NmProbe = 0;
 		Element U;
 		NewUIntElementFunction(EmptyElement, U);
 		for (unsigned int Pg = 0; Pg < GetEleOrderSize(Order); Pg++) {
@@ -328,7 +434,12 @@ namespace Q_A {
 				Element& SIE = GetEleOrder(Page, I);
 				Element& NameE = GetEleOrder(Page, I + 1);
 				if (NameE.KeySpace == nullptr) continue;
-				if (KBOpStream(NameE) != Want) continue;
+				std::string Cand = KBOpStream(NameE);
+				if (s_NmProbe < 40 && !Cand.empty()) {
+					s_NmProbe++;
+					KBOTrace("   cand %.48s", Cand.c_str());
+				}
+				if (Cand != Want) continue;
 				try {
 					SuperIndexToUIntFunction(SIE, U);
 					KBOpMakeUInt(GetUIntElement(U), Range);

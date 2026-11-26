@@ -1,10 +1,10 @@
 Engine SuperIndex 2 Unlimited Common
-LibFolder String CaseFixture_KRS Unlimited Common
 ObjName String p07:c:sample-0 Unlimited Common
 QIndex UInt 4456747 Unlimited Common
 QExpect UInt 4456750 Unlimited Common
 QNote UInt 4456758 Unlimited Common
 Ctx UInt 65535 Unlimited Login
+ZeroC UInt 0 Unlimited Common
 ObjSI UInt 65534 Unlimited Login
 KindIndex UInt 21 Unlimited Login
 KindExpect UInt 22 Unlimited Login

@@ -1,12 +1,12 @@
 {
 	KBOpCaseFetch
-	( LibFolder ObjName QIndex QExpect QNote )
+	( ObjName QIndex QExpect QNote )
 	CaseIndex
 	Pending
 }
 {
 	KBOpFindLibrary
-	( Engine LibFolder )
+	( Engine ZeroC )
 	Ctx
 	Tractable
 

@@ -6,7 +6,7 @@
 // fixture library" could describe its samples but never hand them to a
 // solution. The three Maps below close that loop with plain values only:
 //
-//   KBOpFindLibrary {Engine, folder}             -> {CtxSI}
+//   KBOpFindLibrary {Engine, scope}              -> {CtxSI}
 //   KBOpFindObject  {Engine, CtxSI, objectName}  -> {ObjSI}
 //   KBOpFetch       {Engine, CtxSI, ObjSI, qualitySI} -> {Kind, Size, UInt, Text, Src}
 //
@@ -35,9 +35,24 @@
 
 namespace Q_A {
 	namespace KBOp_Struct {
-		// KBOpFindLibrary {Engine, folder}
+		// KBOpFindLibrary {Engine, scope}
+		//
+		// scope = 0 asks for "the library this solution belongs to"; any other
+		// value is the library's SuperIndex to resolve directly.
+		//
+		// Resolving by FOLDER NAME does not work and must not be reintroduced.
+		// The folder string lives in the kernel's registration dictionary
+		// (KRS/KRS_Base, KRIR field 0x02), not in the SubEES parameter block -
+		// tracing every parameter slot of every mounted library shows only
+		// counters and page geometry there, no path text at all. Worse, the
+		// strings a solution declares as `String <folder>` and the dictionary's
+		// own copy share one buffer, and placing that constant carves the
+		// buffer into the two SuperIndex pieces the CoreKRS layer needs - so
+		// the solution's literal is released and reads back as a 16-byte order
+		// whose only surviving bytes are the first four ("Case"). Both halves
+		// of that story cost a full debugging cycle each.
 		constexpr unsigned int KBOp_FindLibrary_Engine	= 0;
-		constexpr unsigned int KBOp_FindLibrary_Folder	= 1;
+		constexpr unsigned int KBOp_FindLibrary_Scope	= 1;
 
 		// KBOpFindObject {Engine, CtxSI, objectName}
 		constexpr unsigned int KBOp_FindObject_Engine	= 0;
