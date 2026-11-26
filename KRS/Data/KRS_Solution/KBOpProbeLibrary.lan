@@ -1,17 +1,17 @@
 {
 	KBOpProbeLibrary
 	( KBOpLibFolder )
-	CtxEcho
+	Index
 	Pending
 }
 {
-	ServiceUIntStr
-	( Zero )
+	KBOpFindLibrary
+	( Engine KBOpLibFolder )
 	CtxSI
 	Tractable
 
-	UIntAdd
-	( CtxSI Zero )
-	CtxEcho
+	CopyElement
+	( CtxSI )
+	Index
 	TraUntractable
 }

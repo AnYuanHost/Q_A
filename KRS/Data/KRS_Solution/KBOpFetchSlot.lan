@@ -1,0 +1,82 @@
+{
+	KBOpFetchSlot
+	( LibFolder ObjName QName )
+	FormSeq
+	Pending
+}
+{
+	KBOpFindLibrary
+	( Engine LibFolder )
+	Ctx
+	Tractable
+
+	KBOpFindObject
+	( Engine Ctx ObjName )
+	ObjSI
+	TraUntractable
+
+	KBOpFetch
+	( Engine Ctx ObjSI QName QKind )
+	SlotValue
+	TraUntractable
+
+	ServiceUIntStr
+	( SlotValue )
+	SlotS
+	TraUntractable
+
+	ParadigmCaseField
+	( LblValue SlotS )
+	F0
+	Untractable
+
+	ServiceFieldSeq
+	( F0 )
+	Fields
+	TraUntractable
+
+	ServicePack
+	( TagSeqC Fields )
+	FieldsPkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC FormTitleS )
+	TitlePkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Body
+	TraUntractable
+
+	CopyElement
+	( TitlePkg )
+	BTC
+	TraUntractable
+
+	PutPairFirstElement
+	( BTC )
+	Body
+	TraUntractable
+
+	CopyElement
+	( FieldsPkg )
+	BFC
+	TraUntractable
+
+	PutPairSecoundElement
+	( BFC )
+	Body
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Body )
+	FormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir FormPkg )
+	FormSeq
+	TraUntractable
+}
