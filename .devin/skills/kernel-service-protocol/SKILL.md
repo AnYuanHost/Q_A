@@ -2989,3 +2989,41 @@ daemon 侧 `SvcCollectMountedSIs` 是这条判据的权威实现，`KBOp_Base` �
 "输出序"（`outOrder`）传。但 `NewOrderedPair` 只能放两个元素，5 个输出槽必须用
 `NewUIntElement(5)` + `UIntNewElementOrderFunction` 预建，不能拼嵌套序偶。
 
+---
+
+## 不要在 .pi 里用文件夹名定位知识库（期七十八）
+
+**症状**：`KBOpFindLibrary` 返回 `UINT_MAX`；把 Domain dump 出来，该字符串槽是
+`sz=16 ord=1`（一个 16 字节序），唯一子项的 4 字节是 `b'Case'`。
+
+**定位手法（三步，每步都可独立证伪）**：
+
+1. **先怀疑探针本身**。`SvcDiagF` 受 `QA_DIAG` 控制，而
+   `plugins/sandbox/main.js` 的 `spawnDaemon` 会**主动 `delete dbgEnv.QA_DIAG`**。
+   所以沙盒里的 `SvcDiagF` 恒静默，"日志里没有这行"完全不能说明"没执行"。
+   诊断要直接 `fprintf(stderr)` 并自己加锁、带 pid——三个内核写同一类日志，
+   不带 pid 的通道无法区分来源。
+2. **最小差分**：把该字符串换成一个别的值（`ZZZNOTOBJ`），同一位置就正常。
+   这一步把"槽是不是被释放"和"参数名/顺序/连线"彻底分开——顺序调整没有用。
+3. **逐槽 trace 参数块**：`SuperIndexSubEES` 的 `SEES_SI_Parameter` 只有 7 槽，
+   内容是 `Occupied/Asc/PageSize/ExpandPage/RetainPage/End/LazySize`，
+   **逐库全量 dump 里没有任何一处出现 `X_KRS` 文本**。
+
+**根因（两条，都成立）**：
+
+- 库文件夹路径只存在于内核登记字典 `KRS/KRS_Base/<dict>` 的 KRIR `0x02` 字段，
+  不在 SubEES 参数块里。按名字匹配等于在错误的数据结构里找。
+- `.pi` 里声明的 `String <folder>` 与登记字典里那份**共享同一缓冲区**。放置该
+  常量会把缓冲区拆成 CoreKRS 需要的两段超索引，于是方案自己的字面量被释放，
+  读回来是"只剩前四字节"的陈旧序。换值就正常，正是共享缓冲被拆的指纹。
+
+**修复**：`KBOpFindLibrary {Engine, scope}`——`scope=0` = 本方案所属库，
+非 0 直接当库超索引。归属库由**部署期已注册的语境项键**反推：`.pi` 字面量的
+`BaseInformation` 就是它的来源对象，所以已实例化的方案本来就握有本库的键；
+把这些键按 256 粒度聚类取最大簇，簇基址即库对象区间起点。实测
+`cluster=0x440000`，正是测试样例库的偏移。
+
+**为什么不用 64K 段**：部署期还会在固定沙盒语境注册几十项，簇落在独立段里，
+用 `value & 0xFFFF0000` 会选到一个段内偏移为 0、与任何库都不对应的值
+（实测 `0x3C0000`）。库对象按 0x100 间隔排布，256 粒度聚类才是正确分辨率。
+
