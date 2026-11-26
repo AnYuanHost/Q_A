@@ -1,7 +1,7 @@
 {
 	KBOpFetchSlot
 	( LibFolder ObjName QName )
-	FormSeq
+	Result
 	Pending
 }
 {
@@ -77,6 +77,6 @@
 
 	ServiceFormSubmit
 	( SvcDir FormPkg )
-	FormSeq
+	Result
 	TraUntractable
 }
