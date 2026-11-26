@@ -62,8 +62,17 @@ function repoRoot(appDir) {
 /** 需复制的最小布局：daemon exe + 插件 dll + KRS 运行必需目录。
  *  排除 Obsidian（文档图谱）、Adam/Eve（测试数据）、Test_KRS——
  *  沙盒 daemon 不消费，全量约省 240M → ~55M。 */
-/* 已排队的"被引用方案"登记（模块级去重，避免每次投递重复物化 SLM） */
-const refsDone = new Set();
+/* Referenced-solution registration: dedupe state must be scoped to one sandbox
+ * lifecycle. A module-level set survives reset/destroy/inspire.start, and the
+ * kernel-side route table does not - so the second run silently skips every
+ * reference and their placeholders never get captured. Keyed by the
+ * sandbox-lifecycle token (see refsEpoch). */
+const refsDoneByEpoch = new Map();
+function refsDone(epoch) {
+  let s = refsDoneByEpoch.get(epoch);
+  if (!s) { s = new Set(); refsDoneByEpoch.set(epoch, s); }
+  return s;
+}
 
 const KRS_EXCLUDE = new Set(['Obsidian', 'KRS_Base_Adam', 'KRS_Base_Eve', 'Test_KRS']);
 const COPY_ITEMS = [
@@ -430,8 +439,22 @@ module.exports = {
      * 是串行的，20 条 register × 0.2~1.5s 会把队列堵满，后续 post/step 直接超时。
      * 这里每次 step 顺带登记一条，成本摊到用户的步进操作里。 */
     const refQueue = new Map();
+    /* Lifecycle token: any operation that wipes the kernel-side route table
+     * (inspire.start / reset / create / destroy / start-after-stop) must also
+     * bump this, otherwise the "already registered" set keeps suppressing
+     * registration while the kernel has nothing. */
+    const refEpochCounter = new Map();
+    function bumpRefEpoch(id) {
+      const k = String(id);
+      refEpochCounter.set(k, (refEpochCounter.get(k) || 0) + 1);
+      refQueue.delete(k);
+    }
+    function refEpochKey(id) {
+      const k = String(id);
+      return k + '#' + (refEpochCounter.get(k) || 0);
+    }
     async function drainOneRef(id) {
-      const q = refQueue.get(String(id));
+      const q = refQueue.get(refEpochKey(id));
       if (!q || !q.length) return;
       const nm = q.shift();
       try {
@@ -440,10 +463,11 @@ module.exports = {
       } catch { /* 单条失败不影响后续 */ }
     }
     function enqueueRefs(id, names) {
-      const k = String(id);
+      const k = refEpochKey(id);
+      const done = refsDone(k);
       const q = refQueue.get(k) || [];
       for (const nm of names || []) {
-        if (!refsDone.has(nm)) { refsDone.add(nm); q.push(nm); }
+        if (!done.has(nm)) { done.add(nm); q.push(nm); }
       }
       refQueue.set(k, q);
       return q.length;
@@ -564,13 +588,14 @@ module.exports = {
           return { ok: true, id: sid, dir };
         },
 
-        async start({ id } = {}) { return startSandbox(id); },
-        async stop({ id } = {}) { return stopSandbox(id); },
+        async start({ id } = {}) { bumpRefEpoch(id); return startSandbox(id); },
+        async stop({ id } = {}) { bumpRefEpoch(id); return stopSandbox(id); },
 
         /** 重置：停止 → 重拷 KRS（不动 exe/dll）→ 启动 */
         async reset({ id } = {}) {
           const dir = sandDir(appDir, String(id));
           if (!fs.existsSync(dir)) { const e = new Error('沙盒不存在：' + id); e.code = 404; throw e; }
+          bumpRefEpoch(id);
           await stopSandbox(id);
           const repo = repoRoot(appDir);
           const krs = path.join(dir, 'KRS');
@@ -726,6 +751,9 @@ module.exports = {
         async inspireStart({ id } = {}) {
           const client = svcFor(id);
           markUserEngaged(id);
+          // Re-arm wipes the kernel-side route table: the client-side
+          // "already registered" set must be wiped with it.
+          bumpRefEpoch(id);
           // 冷启动（daemon 刚拉起来、KRS 1.1G 还在装字典）时重臂要几十秒：
           // 30s 会让一次正常启动被报成 504，然后用户以为"沙盒起不来"。
           const r = await client.call('sandbox.inspire.start', {}, { timeoutMs: 90000 });
