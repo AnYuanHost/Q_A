@@ -5801,7 +5801,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				Engine, QuestionFlowMap, SolutionManager, AddressCreater,
 				EES, true, SolOut);
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+		__except ((fprintf(stderr, "[BBI] guarded-fail code=0x%08X%c",
+			(unsigned int)GetExceptionCode(), 10), fflush(stderr)),
+			EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
 	}
 
 	// 可替换占位的状态判据：0x103（Pending|Inspire，投递占位）与
@@ -5945,11 +5949,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		try {
 			using namespace AddressCreaterManager_Struct;
 			Element& ACMQ = GetEleOrder(AddressCreater, ACM_QuestionFlowMap);
-			if (ACMQ.KeySpace != QuestionFlowMap.KeySpace) {
-				SvcDiagF("[ACM] rebind old=%p new=%p%c", (void*)ACMQ.KeySpace,
-					(void*)QuestionFlowMap.KeySpace, 10);
+			// 形状不对时必须重绑：地址分配器若仍指向旧的 QFM 对象，扩展会把
+			// 页加到另一个地图上，再用那些地址去 NewQuestionNode 就是 AV
+			// （实证 0xC0000005 @ BootstrapBuildKeyedSolution+0xE86 ->
+			//  NewQuestionNode+0x165，表现为 [BKC] built=0 且不报错）。
+			bool SameObj = ElementOrderSetTest(ACMQ, ElementOrderSet) &&
+				ElementOrderSetTest(QuestionFlowMap, ElementOrderSet) &&
+				ACMQ.KeySpace == QuestionFlowMap.KeySpace;
+			if (!SameObj) {
+				SvcDiagF("[ACM] rebind old=%p new=%p oldok=%d newok=%d%c",
+					(void*)ACMQ.KeySpace, (void*)QuestionFlowMap.KeySpace,
+					(int)ElementOrderSetTest(ACMQ, ElementOrderSet),
+					(int)ElementOrderSetTest(QuestionFlowMap, ElementOrderSet), 10);
 				fflush(stderr);
-				ACMQ |= QuestionFlowMap;
+				ZeroElementFunction(EmptyElement, ACMQ);
+				CopyElementFunction(QuestionFlowMap, ACMQ);
 			}
 		}
 		catch (...) {}
@@ -9052,6 +9066,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace KRSPollingDrivenZero_Struct;
 		Element& EES = GetEleOrder(Eng, KRSPDZ_EES);
 		if (NullElementSetTest(EES, NullElementSet)) return false;
+		// â EES æ¬ä½å¿é¡»æ¯ç»æå®æ´çåºãå®çé¡µæ§½å½¢ç¶ä¸å¯¹æ¶ï¼
+		// EnvironmentSearcher ä¼æ Element* è§£å¼ç©ºåºåï¼å¨ 0x28
+		// ï¼= SL_Parameter ç¬¬ 5 æ§½çåç§»ï¼ä¸è¸© AVï¼åè¢«
+		// BsBuildInspireGuarded åæ ââ å¤è§åªæ¯ "[BKC] built=0"ï¼æ´æ¡é¾
+		// æ²¡æå¥å£ä¹ä¸æ¥éã
+		if (!ElementOrderSetTest(EES, ElementOrderSet) ||
+			GetEleOrderSize(EES) < 2) return false;
 		Element CU, CtxSI;
 		NewUIntElementFunction(EmptyElement, CU);
 		GetUIntElement(CU) = BootstrapInspireContext::ContextSI;

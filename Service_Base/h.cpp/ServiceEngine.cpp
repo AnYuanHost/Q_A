@@ -873,8 +873,42 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					catch (...) {}
 					unsigned int NRS = ElementOrderSetTest(Routes, ElementOrderSet)
 						? GetEleOrderSize(Routes) : 0;
-					fprintf(stderr, "[CATCH] nomatch a=%u key=%s routes=%u",
-						NMA, NK.c_str(), NRS);
+					Element& NMIE = GetEleOrder(Node, MapInformation);
+					fprintf(stderr, " MIB=");
+					if (NMIE.KeySpace != nullptr)
+						for (unsigned int bi3 = 0; bi3 < NMIE.Size && bi3 < 32; bi3++)
+							fprintf(stderr, "%02X", (unsigned char)NMIE.KeySpace[bi3]);
+					fputc(10, stderr);
+					fprintf(stderr, "[CATCH] nomatch a=%u key=%s misz=%u MIB=",
+						NMA, NK.c_str(), (unsigned int)NMIE.Size);
+					if (NMIE.KeySpace != nullptr)
+						for (unsigned int bi3 = 0; bi3 < NMIE.Size && bi3 < 32; bi3++)
+							fprintf(stderr, "%02X", (unsigned char)NMIE.KeySpace[bi3]);
+					fprintf(stderr, " routes=%u", NRS);
+					// 路由表实况：routes 数字异常（如 4096）说明 Routes 元素本身
+					// 已不可信，必须把每个条目名打出来才能判断是"缺条目"还是"表坏了"。
+					if (ElementOrderSetTest(Routes, ElementOrderSet)) {
+						unsigned int MV = GetEleOrderSize(Routes);
+						if (MV > 64) MV = 64;
+						fprintf(stderr, " [RT] n=%u", MV);
+						for (unsigned int R2 = 0; R2 < MV; R2++) {
+							Element& RE2 = GetEleOrder(Routes, R2);
+							if (!ElementOrderSetTest(RE2, ElementOrderSet) || GetEleOrderSize(RE2) < 1) {
+								fprintf(stderr, " [%u:bad]", R2);
+								continue;
+							}
+							std::string R2N;
+							try { R2N = CalcStreamStr(GetEleOrder(RE2, 0)); } catch (...) {}
+							fprintf(stderr, " [%u(%u):", R2, (unsigned int)GetEleOrder(RE2, 0).Size);
+							Element& R2E = GetEleOrder(RE2, 0);
+							if (R2E.KeySpace != nullptr)
+								for (unsigned int bi2 = 0; bi2 < R2E.Size && bi2 < 24; bi2++) {
+									unsigned char c2 = (unsigned char)R2E.KeySpace[bi2];
+									fprintf(stderr, "%02X", c2);
+								}
+							fprintf(stderr, "]");
+						}
+					}
 					fputc(10, stderr); fflush(stderr);
 					gDbgCatchNomatchCount++;
 				}
@@ -2459,7 +2493,26 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 
 	// 前置声明：按需登记路由键（定义在文件后段；候选登记用它在引擎装配期
 	// 把下一级启发任务的键先登记好）。
-	__declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::string& Nm);
+	// 信号量种子项的 SEH 壳。
+//
+// 为什么必须独立成函数：EES 的页槽形状不对时，EnvironmentSearcher 会按
+// Element* 语义解引空基址，在 addr=0x28 上抛 AV；而 SvcAutoRegisterRouteKey
+// 体内有 C++ 异常处理，__try 不能与它共存（C2712/C2713）。把可能 AV 的
+// 两次播种单独关进这个 noinline 壳，单次失败只损失一个信号量项，不会把
+// register 整条吞掉（症状是 [BKC] built=0、整条链没有入口且不报错）。
+__declspec(noinline) static void SvcSeedSemGuarded(Element& Env, Element& KeyEl)
+{
+	__try {
+		SeedInspireSemKeyItem(Env, KeyEl);
+		SeedInspireSemRelItem(Env, KeyEl);
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER) {
+		fprintf(stderr, "[AUTO] semseed-av%c", 10);
+		fflush(stderr);
+	}
+}
+
+__declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::string& Nm);
 	__declspec(noinline) static void InitSandboxCommonVarsGuarded(Element& Env, Element& SLM);
 	__declspec(noinline) static void SeedSandboxLoginVarsGuarded(Element& Env, Element& SLM);
 
@@ -10912,10 +10965,15 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 		GetUIntElement(U) = 3;
 		UIntNewElementOrderFunction(U, Ent);
 		NewUIntElementFunction(EmptyElement, Fl);
-		GetEleOrder(Ent, 0) &= NmE;
-		GetEleOrder(Ent, 1) &= SLM;
-		GetEleOrder(Ent, 2) &= Fl;
-		GetEleOrder(*gDbgRoutesEl, gDbgRoutesCount) &= Ent;
+		// â 必须以 **深拷贝** 写进路由表：`&=` 只搬运描述符指针，
+		// 而 NmE / Ent / Fl 都是本函数的局部元素——返回时析构会把缓冲区
+		// 一起释放，路由条目里留下悬空 KeySpace。表象极具误导性：
+		// [RT] 打出来的名字字节完全正确（释放前的内容还没被复用），
+		// 但 [CATCH] 的 ElementEqual 一律判不等 -> 占位永远 nomatch。
+		CopyElementFunction(NmE, GetEleOrder(Ent, 0));
+		CopyElementFunction(SLM, GetEleOrder(Ent, 1));
+		CopyElementFunction(Fl, GetEleOrder(Ent, 2));
+		CopyElementFunction(Ent, GetEleOrder(*gDbgRoutesEl, gDbgRoutesCount));
 		gDbgRoutesCount++;
 		// task.register seeds three things alongside the table entry; a
 		// route entry alone is not enough for the chain to build:
@@ -10927,11 +10985,10 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 		DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NameEl);
 		try { InitSandboxCommonVarsGuarded(Env, SLM); } catch (...) {}
 		try { SeedSandboxLoginVarsGuarded(Env, SLM); } catch (...) {}
-		try {
-			SeedInspireSemKeyItem(Env, NameEl);
-			SeedInspireSemRelItem(Env, NameEl);
-		}
-		catch (...) {}
+		// ä¿¡å·éç§å­ä¼å¨ EES éè¯»é¡µæ§½ï¼EES å½¢ç¶ä¸å¯¹æ¶è¿éä¼ AV
+		// ï¼0xC0000005 @ addr=0x28ï¼ãå®ä¸è½æ register æ´ä¸ªåæï¼ä½
+		// ä¹ä¸è¯¥æè¿ç¨å¸¦ä¸å»ââç¨ SEH å£³åä½ï¼åé¡¹å¤±è´¥ç®éã
+		SvcSeedSemGuarded(Env, NameEl);
 		ReleaseElementFunction(EmptyElement, NameEl);
 		// The table above is process-local. The catch chain resolves routes
 		// out of the EES "DbgRoutes" ITEM, so the entry must also be written

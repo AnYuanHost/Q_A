@@ -453,6 +453,24 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
             PAddNumber++;
         }
 
+        // AP 只在对父节点后置序的命中中增长。若"图1 有尾节点边界"却一个
+        // 命中都没有，子图首节点就会成为孤儿（state=wait, ante=[]），
+        // 永远不被派单。这里按图1 尾边界（SL_FirstMapPNode）回落一次：
+        // 边界下标 -> ARemove 里登记过的父节点地址 -> 作为上游接上。
+        if (APNumber == 0 && ARemoveNumber > 0) {
+            unsigned int FanP = BoundarySize(SL_FirstMapPNode);
+            for (unsigned int ai = 0; ai < FanP && ai < ARemoveNumber; ai++) {
+                AP[APNumber] = ARemove[ai];
+                GetUIntElement(UIntElement) = AP[APNumber];
+                GetEleOrder(ParaPair, 0) |= UIntElement;
+                GetEleOrder(ParaPair, 1) |= Range;
+                ReadQuestionFlowMapFunction(ParaPair, APNode[APNumber]);
+                APNumber++;
+            }
+            fprintf(stderr, "[RPLS] ap-fallback fanp=%u ap=%u%c", FanP, APNumber, 10);
+            fflush(stderr);
+        }
+
         for (midI = 0; midI < AAddNumber; midI++) {
             GetUIntElement(UIntElement) = APNumber * 2;
             if (NullElementSetTest(AAddNode[midI], NullElementSet)) { continue; }
@@ -474,9 +492,6 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
                     (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & ~0x7u) | QN_Tractable;
             }
             
-            // 边界表里有 PNode（图1 尾部）却没有命中父槽时，按边界表直连上游：
-            // 子图首节点前驱表被清空会变成孤儿（state=wait, ante=[]），
-            // 永远不被派单。
             if (APNumber == 0) {
                 unsigned int Fan = BoundarySize(SL_FirstMapPNode);
                 for (unsigned int ai = 0; ai < Fan; ai++) {
