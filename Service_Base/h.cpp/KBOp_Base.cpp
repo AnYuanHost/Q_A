@@ -58,9 +58,17 @@ namespace Q_A {
 		return S;
 	}
 
+	// Write a UInt result. The output slot arrives either empty or holding the
+	// declaration's Login literal; in both cases we must OWN the storage before
+	// writing. A node whose output element was released earlier in the same
+	// pass hands us KeySpace == nullptr, and an unconditional
+	// GetUIntElement(Out) = V is then a null write (the [GV] av=addr=0 write=1
+	// signature).
 	void KBOpMakeUInt(unsigned int V, Element& Out)
 	{
-		if (NullElementSetTest(Out, NullElementSet)) {
+		if (Out.KeySpace == nullptr || Out.Size != sizeof(unsigned int) ||
+			NullElementSetTest(Out, NullElementSet)) {
+			if (Out.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, Out);
 			NewUIntElementFunction(EmptyElement, Out);
 		}
 		GetUIntElement(Out) = V;
@@ -94,13 +102,31 @@ namespace Q_A {
 		return GetUIntElement(*C);
 	}
 
+	// Returns the EES hanging off the engine, or nullptr when the domain is not
+	// shaped like an engine. A node whose `Engine` parameter failed to resolve
+	// hands us a domain with fewer children than expected, so every index below
+	// must be range-checked before GetEleOrder - that read walks the order and
+	// an out-of-range index is an AV, which the build path turns into a silent
+	// "solution did not build" (no log line, node stays pending).
 	Element* KBOpEES(Element& Domain)
 	{
+		if (Domain.KeySpace == nullptr || GetEleOrderSize(Domain) < 1) return nullptr;
+		if (!ElementOrderSetTest(Domain, ElementOrderSet)) return nullptr;
 		Element& Engine = GetEleOrder(Domain, 0);
 		if (Engine.KeySpace == nullptr || GetEleOrderSize(Engine) <= KRSPDZ_EES) {
 			return nullptr;
 		}
-		return &GetEleOrder(Engine, KRSPDZ_EES);
+		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
+		if (EES.KeySpace == nullptr) return nullptr;
+		return &EES;
+	}
+
+	// Safe child accessor: nullptr instead of an out-of-range walk.
+	Element* KBOpChild(Element& Ord, unsigned int Index)
+	{
+		if (Ord.KeySpace == nullptr || !ElementOrderSetTest(Ord, ElementOrderSet)) return nullptr;
+		if (GetEleOrderSize(Ord) <= Index) return nullptr;
+		return &GetEleOrder(Ord, Index);
 	}
 
 	struct KBOpSubEES {
@@ -151,7 +177,9 @@ namespace Q_A {
 		Element* EES = KBOpEES(Domain);
 		if (EES == nullptr) return true;
 
-		std::string Want = KBOpStream(GetEleOrder(Domain, KBOp_FindLibrary_Folder));
+		Element* Folder = KBOpChild(Domain, KBOp_FindLibrary_Folder);
+		if (Folder == nullptr) return true;
+		std::string Want = KBOpStream(*Folder);
 		if (Want.empty()) return true;
 		for (size_t I = 0; I < Want.size(); I++) if (Want[I] == '/') Want[I] = '\\';
 
@@ -182,13 +210,13 @@ namespace Q_A {
 					Hit = (Leaf == Want);
 				}
 				if (Hit) {
-					GetUIntElement(Range) = All[I].SuperIndex;
+					KBOpMakeUInt(All[I].SuperIndex, Range);
 					return true;
 				}
 				(void)BestCtx;
 			}
 		}
-		if (BestCtx != UINT_MAX) GetUIntElement(Range) = BestCtx;
+		if (BestCtx != UINT_MAX) KBOpMakeUInt(BestCtx, Range);
 		return true;
 	}
 
@@ -202,10 +230,13 @@ namespace Q_A {
 		KBOpMakeUInt(UINT_MAX, Range);
 		Element* EES = KBOpEES(Domain);
 		if (EES == nullptr) return true;
-		if (GetEleOrder(Domain, KBOp_FindObject_Ctx).Size != sizeof(unsigned int)) return true;
+		Element* CtxE = KBOpChild(Domain, KBOp_FindObject_Ctx);
+		Element* NameE = KBOpChild(Domain, KBOp_FindObject_Name);
+		if (CtxE == nullptr || NameE == nullptr) return true;
+		if (CtxE->Size != sizeof(unsigned int)) return true;
 
-		unsigned int Ctx = GetUIntElement(GetEleOrder(Domain, KBOp_FindObject_Ctx));
-		std::string Want = KBOpStream(GetEleOrder(Domain, KBOp_FindObject_Name));
+		unsigned int Ctx = GetUIntElement(*CtxE);
+		std::string Want = KBOpStream(*NameE);
 		if (Want.empty()) return true;
 
 		std::vector<KBOpSubEES> All;
@@ -236,7 +267,7 @@ namespace Q_A {
 				if (KBOpStream(NameE) != Want) continue;
 				try {
 					SuperIndexToUIntFunction(SIE, U);
-					GetUIntElement(Range) = GetUIntElement(U);
+					KBOpMakeUInt(GetUIntElement(U), Range);
 				}
 				catch (...) {}
 				ReleaseElementFunction(EmptyElement, U);
