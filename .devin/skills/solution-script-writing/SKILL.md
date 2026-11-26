@@ -3026,3 +3026,48 @@ unsigned int Slots = GetEleOrderSize(PostQuestionOrder) / 2;
 | `[BBI] owned rmv=<真值>` | 深拷贝后形状正确 |
 | `inspect.flow` 的 `ante=[4294967295]` | 该节点等一个不存在的地址 |
 | `[SEM] catch-skip busy a=N` | 该占位的信号量没被释放（链尾没跑到 release） |
+
+## 7. 路由表条目必须深拷贝——浅绑定让 `ElementEqual` 永远判不等
+
+**症状是这一轮最难识别的坑**：
+
+```
+[RT] 路由条目 35(18):506172616469676D436173654669656C6400   ← 完全正确
+[CATCH] nomatch a=17 key=ParadigmCaseField misz=18 MIB=506172616469676D436173654669656C6400  ← 完全相同
+```
+
+**字节一模一样，却判不相等。**
+
+根因：`SvcAutoRegisterRouteKey` 用 `&=` 把 `NmE / SLM / Fl / Ent`
+写进路由表——`&=` 只搬运描述符指针。这些元素都是本函数的局部变量，
+返回时析构会把 `KeySpace` 一起释放。释放前的内存还没被复用，所以
+**诊断读出来"看起来完全正确"**，一旦 `ElementEqual` 真正比对就走垃圾。
+
+修法：路由条目的每个槽都用 `CopyElementFunction` 深拷贝。
+
+### 判据
+
+| 观测 | 含义 |
+|---|---|
+| `[RT]` 字节正确 + `nomatch` 仍报同 key | 路由条目悬空（浅绑定） |
+| `[CATCH] nomatch ... routes=4096` | `Routes` 元素本身已被破坏 |
+| `[BBI] guarded-fail code=0xC0000005` | 构建期 AV（以前纯静默，只有 `built=0`） |
+
+### 连带：`__try` 不能与 C++ 异常处理共存
+
+想给"可能 AV 的两次调用"加保护时，若外层函数体内有 `try/catch`，
+直接写 `__try` 会 C2712/C2713（"每个函数只允许一种异常处理方式"）。
+必须把受保护区抽成独立的 `__declspec(noinline)` 函数，在里面单独开
+`__try/__except`：
+
+```cpp
+__declspec(noinline) static void SvcSeedSemGuard(Element& Env, Element& KeyEl)
+{
+    __try { SeedInspireSemKeyItem(Env, KeyEl); SeedInspireSemRelItem(Env, KeyEl); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { /* 单项失败只记一行指纹 */ }
+}
+```
+
+同样，`__except` 里不能用 `GetExceptionInformation()` 之类只能在
+`__except` 表达式中求值的内建量——把它们放进 `__except(...)` 的表达式
+部分，别放 `{}` 体里。
