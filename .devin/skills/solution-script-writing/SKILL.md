@@ -3071,3 +3071,86 @@ __declspec(noinline) static void SvcSeedSemGuard(Element& Env, Element& KeyEl)
 同样，`__except` 里不能用 `GetExceptionInformation()` 之类只能在
 `__except` 表达式中求值的内建量——把它们放进 `__except(...)` 的表达式
 部分，别放 `{}` 体里。
+
+---
+
+## 从知识库产出测试样例：能不能"直接产生数据"取决于图形态（2026-11-26）
+
+需求形态是「不要再让前端手填，让测试样例知识库直接产生测试数据，并且
+在正式解题前先弹表单显示待测案例、答完再弹表单显示比对结果」。这条记下
+做这件事时实测到的**四条硬约束**与一条**未解卡点**。
+
+### 一、样例数据放哪：知识库登记 + 生成器转 `.pi`
+
+`.lan` 节点**不能在运行期读意向性对象**（Read 视图的生命周期过不了沙盒
+那一层），所以仓库里既有的做法是：数据放知识库对象里，由工具生成
+`.pi` 字面量给脚本消费（`CalculatorStart`、`Ui*` 家族都是这个形态）。
+本案例的实现是 `tools/case_fixture_kb_gen.py`（建库）+
+`tools/fixture_table_gen.py`（把样例表写成 `.pi`）。两边数字必须同源，
+改样例时两个工具一起跑。
+
+### 二、方案图只有一个输出名
+
+`{\n 名\n ( 入参 )\n 出参\n Pending\n}` 里出参位置**写多个名字会被截断**：
+`Index MoodCode FigCode` 只认第一个，整张图缩成 `snap=1`，表现为
+「方案有二三十个节点却只建出 1 个」。需要多个结果时，让下游各自再解。
+
+### 三、首节点必须是运算原语，不能是子方案名
+
+子方案名写在没有前驱的位置、状态再写 `Tractable`，会先被按原语名解析
+（找不到），或被当成占位。正确形态照 `SyllogismDecode`：
+
+```
+{
+	UIntMod        ← 首节点：原语
+	( MoodCode Code4 )
+	DecC3
+	Tractable
+	...
+	SyllogismStage2   ← 子方案调用：有前驱位置，写 Untractable（=0x104 占位）
+```
+
+### 四、归档三件套 + 归档不幂等
+
+`ws.sol.compile` 对新库一律 `context_not_mounted`（`kbase.list` 里明明
+`mounted:true`）——因为新库的 SubEES 解析出 `Offset=0`。必须显式给
+`kbFolder` / `kbOffset` / `entry` 三件套走 direct folder 分支。
+
+`ws.sol.archive` 不幂等：反复归档会在 `offset+40..` 的高位段留下同名多组
+槽。批量重归档前的固定动作是「停内核 → 删掉 `>= 4456488` 那批 `.txt` →
+起内核 → 一次归档完」。
+
+### 五、未解卡点：参数被两个节点消费时，图2 不展开
+
+最小复现（已删，形态如下）——三个节点，`CaseNo` 同时喂 `UIntLE` 和 `UIntGE`，
+两者结果进 `UIntAdd`：
+
+```
+UIntLE ( CaseNo One ) Le  Tractable
+UIntGE ( CaseNo One ) Ge  TraUntractable
+UIntAdd ( Le Ge ) Index   TraUntractable
+```
+
+编译通过（`secondNodes=3`），归档 ok，`task.post` 返回 `code=1`，
+`[BCR] pending=8 mi=<方案名>?` 每轮都在推，但**永远没有
+`[SEM] acquire key=<方案名>`、没有 `[BKC] nodes`、`inspect.flow` 空图**。
+把同样内容改成 `CaseNo` 只被一个节点消费（`CaseFixturePick`，5 节点单链），
+立刻能跑完。
+
+对照实测：本仓库所有能跑通的方案，图2 里每个中间值**恰好一个消费者**。
+所以写新方案时先按这个约束设计；需要扇出时改成流水线（每步只转交一个
+"剩余值"）。
+
+`ParaOrder` 逐槽清零（`SolutionFactoryConstructSecoundNodeOrderFunction`）
+已修，但**没有解决这条卡点**——说明问题不在那个复用序，下一步应从
+`SolutionFactorySecoundNodeOrderInlinkConstructFunction` 的地址反查
+（`GetEleOrder(AddressOrder, <前驱序号>)`）入手，确认同一序被两次引用时
+`SLNO_End` 与实际地址表长度是否一致。
+
+### 六、结果表单怎么变成「只读」
+
+`forms.js` 的 `kind` 推断规则：字段带 `val` → `result`（前端只读）。
+所以结果表单不需要额外的 kind 子槽（`form body` 只能放 `[title, fields]`
+两元素，塞第三个会被忽略）——只要每个字段的元数据序是
+`{标签, {标签, 值}}` 两个子元素，就成了静态只读字段。预告表单则用
+`{标签, 标签}`（无值），推断为 `input`。

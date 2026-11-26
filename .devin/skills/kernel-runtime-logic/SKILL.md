@@ -3728,3 +3728,60 @@ grep -a  'BKF\] reap a='                 # 摘除是否成功
 | `[BKC]` 总数 | 单地址 9 次 | 8 条（与 8 个占位一一对应） |
 | 单步耗时 | 400–900ms | 112–427ms |
 | `STALL` / `AMD` | 有 | 0 / 0 |
+
+---
+
+## 两个"扫到却用不上"的静默件：路由槽悬空键 + SLM 槽深拷贝（2026-11-26）
+
+### 症状 A：`nomatch` 里 `foundAt` 命中且 `eq=1`
+
+```
+[CATCH] nomatch a=18 key=X misz=16 foundAt=14 fsz=16 fks=1 msz=16 eq=1
+```
+
+路由表里名字字节与目标完全一致、`ElementEqual` 却判不等。
+
+**根因**：`DbgRoutesItemAppend` 用 `CopyElementFunction`（浅拷贝）把键写进
+EES 槽，槽与全局 `gDbgRoutesEl` 共用一块 `KeySpace`。同一槽再注册一次，
+全局表重写缓冲，EES 槽就指向已释放的块——字节还"看着对"，比对时已是垃圾。
+
+**修法**：键子槽单独 `DeepCopyElement`，抽成 `noinline` SEH 壳
+`DbgRoutesOwnKeyGuarded`（外层有 C++ 异常处理，`__try` 必须独立成函数）。
+
+**验证**：同一条链的图规模从 100+ 节点（反复重建）降到 8 节点。
+
+### 症状 B：构建成功但节点不全（`add` 值比源码少）
+
+`[BBS] deepcopy-bad slots=1/6` 之后 `[BBI] owned rmv=1 add=2`，而 `.lan`
+里明明有 5 个节点。
+
+**根因**：`BsDeepCopySolutionGuarded` 把 `Solution_Information` 槽（编译后
+的 SLM，子元素是语言字典的 Read 视图）整体深拷贝，必然走悬空指针被 SEH
+兜成空元素。当时的策略是"丢一个可选槽继续"，但 SLM 描述符一空，
+`SolutionReplace` 的 add 计数跟着缩水。
+
+**修法**：该槽改为浅拷贝描述符（构建路径本来就从 `.lan/.pi` 重新解出全部
+节点与参数），其余槽保留逐槽 SEH 保护，并补 `[BBS] bad-slot i= sz= ks= ord=`
+指纹——只有它能把"节点数变少"与"脚本本来就这么少"区分开。
+
+**判据**：排查"建出来的节点不全"时，先看有没有 `bad-slot`；没有的话，
+去看源码是不是真的少写了。
+
+### 症状 C：方案图 2 源码完整，运行期却永不展开
+
+`task.post` 返回 1、`[BCR] pending=N mi=<名>?` 每轮都在推，但没有
+`[SEM] acquire key=<名>`、没有 `[BKC] nodes`、`inspect.flow` 是空图。
+
+**已排除**：路由（`[AUTO] route+ key=<名> slot=N` 有记录）、注册
+（`task.register` 返 1）、入口白名单（`entry.list` 里有）。
+
+**当前证据指向**：图 2 里某个值被**两个节点同时消费**。最小复现是
+3 个节点、`X` 同时喂 `UIntLE`/`UIntGE`；把同一内容改成单消费者立刻能跑。
+仓库里所有能跑通的方案，图 2 的每个中间值都恰好一个消费者。
+
+**已试无效**：`SolutionFactoryConstructSecoundNodeOrderFunction` 里复用的
+`ParaOrder` 逐槽清零（已提交，但那不是这条卡点的根因）。
+
+**下一步入口**：`SolutionFactorySecoundNodeOrderInlinkConstructFunction`
+的地址反查 `GetEleOrder(AddressOrder, <前驱序号>)`，核同一序被两次引用时
+`SLNO_End` 与实际地址表长度是否一致。
