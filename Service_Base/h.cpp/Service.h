@@ -80,6 +80,12 @@ namespace Q_A {
 	void SvcCollectMountedSIs(Element& EES, Element& UIntE,
 		std::unordered_set<unsigned int>& Out);
 
+	// ServiceSandboxVarBindElement：沙盒变量绑定表 {name, ctxSI, 项键}×N。
+	// 这是"该方案参数的值来自哪个对象"的唯一权威记录——库语境并不注册成
+	// 引擎 EES 的 SubEES（实测表里只有内核的 71 个语境加固定语境），所以
+	// 从 EES 里读不到库；但部署期写下的绑定就在这张表里。
+	Element* ServiceSandboxVarBindElement();
+
 	// ServiceInspectContexts：Domain = {EES 元素, 内核语境SI元素}；
 	// 遍历 EES[EESSubEES] 子检索器登记表 → 语境注册表
 	// [{si, type, name, objects, totalSize}]

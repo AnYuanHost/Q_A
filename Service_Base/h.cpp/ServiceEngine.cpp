@@ -2241,6 +2241,18 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 	static std::recursive_mutex gSandboxVarBindMtx;
 	static std::string gSandboxVarBindTag;		// �?近成�? run 的方案名（绑定来源标识）
 
+	// Exported for KBOp_Base: the sandbox variable-binding table is the only
+	// place that records "this solution parameter's value came from object X".
+	// KBOp needs it to resolve the solution's own library; reading it out of
+	// the engine EES is impossible because library contexts are not registered
+	// as SubEESs there.
+	Element* ServiceSandboxVarBindElement()
+	{
+		std::lock_guard<std::recursive_mutex> GL(gSandboxVarBindMtx);
+		return gSandboxVarBind;
+	}
+
+
 	// 步进引擎拆解（定义在 sandbox.load/step 区，run 入口前置调用）�??
 	static void TeardownSandboxStepEngine();
 

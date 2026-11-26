@@ -6,6 +6,7 @@
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"ESM_Manage/h.cpp/SubEES_SuperIndex.h"
 #include"Math/h.cpp/All_Math.h"
+#include"Solution/h.cpp/Solution_Language.h"
 
 
 #include<Windows.h>
@@ -229,6 +230,7 @@ namespace Q_A {
 	}
 
 
+
 	}	// end anonymous helpers
 
 	// Always-on tracer.
@@ -300,6 +302,92 @@ namespace Q_A {
 		return UINT_MAX;
 	}
 
+
+	// Dump every SLPD_ContextInformation and BaseInformation found in the
+	// solution's parameter dictionaries.
+	//
+	// The deployment writes each parameter's origin SI there, so this is the
+	// only place a solution can learn "which library did my literals come
+	// from". Printing both fields side by side separates "the binding names a
+	// library segment" from "the binding names an object inside a sandbox
+	// context", which are very different facts.
+	void KBOpDumpSLMBindings(Element& SLC)
+	{
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		Element& PDs = GetEleOrder(SLC, SL_MapParameter);
+		unsigned int N = GetEleOrderSize(PDs);
+		KBOTrace("SLM params n=%u", N);
+		for (unsigned int D = 0; D < N && D < 2; D++) {
+			Element& PD = GetEleOrder(PDs, D);
+			Element& PDo = GetEleOrder(PD, SLPD_Order);
+			Element& PDp = GetEleOrder(PD, SLPD_Parameter);
+			if (!ElementOrderSetTest(PDo, ElementOrderSet) ||
+				!ElementOrderSetTest(PDp, ElementOrderSet)) {
+				continue;
+			}
+			unsigned int PS = GetUIntElement(GetEleOrder(PDp, SLPD_PageSize));
+			unsigned int End = GetUIntElement(GetEleOrder(PDp, SLPD_End));
+			if (PS == 0 || PS > 4096 || End > 4096) continue;
+			for (unsigned int I = 0; I < End; I++) {
+				Element& Pg = GetEleOrder(PDo, I / PS);
+				if (!ElementOrderSetTest(Pg, ElementOrderSet)) break;
+				unsigned int O = (I % PS) * SLPD_OrderSize;
+				if (O + SLPD_OrderSize > GetEleOrderSize(Pg)) break;
+				Element& NmE = GetEleOrder(Pg, O + SLPD_ParameterName);
+				Element& BtE = GetEleOrder(Pg, O + SLPD_BIType);
+				Element& BaE = GetEleOrder(Pg, O + SLPD_BaseInformation);
+				Element& CiE = GetEleOrder(Pg, O + SLPD_ContextInformation);
+				Element& StE = GetEleOrder(Pg, O + SLPD_LoginOutState);
+				std::string Nm = KBOpStream(NmE);
+				unsigned int Bt = BtE.KeySpace != nullptr && BtE.Size == 4 ? GetUIntElement(BtE) : 999u;
+				unsigned int St = StE.KeySpace != nullptr && StE.Size == 4 ? GetUIntElement(StE) : 999u;
+				KBOTrace("  p i=%u nm=%.24s bt=%u st=%u bsz=%u csz=%u blen=%u clen=%u",
+					I, Nm.c_str(), Bt, St, BaE.Size, CiE.Size,
+					BaE.KeySpace != nullptr ? BaE.Size : 0u,
+					CiE.KeySpace != nullptr ? CiE.Size : 0u);
+			}
+		}
+	}
+
+	// Dump the sandbox binding table: one row per deployed parameter, each
+	// {name, ctxSI, itemKey}. The ctxSI column is what tells a library context
+	// (large SI, library segment) apart from a sandbox fixed context.
+	void KBOpDumpBindings(const char* Tag)
+	{
+		Element* B = ServiceSandboxVarBindElement();
+		if (B == nullptr || !ElementOrderSetTest(*B, ElementOrderSet)) {
+			KBOTrace("%s bindings=none", Tag);
+			return;
+		}
+		KBOTrace("%s bindings=%u", Tag, GetEleOrderSize(*B));
+		for (unsigned int I = 0; I < GetEleOrderSize(*B) && I < 40; I++) {
+			Element& It = GetEleOrder(*B, I);
+			if (!ElementOrderSetTest(It, ElementOrderSet) || GetEleOrderSize(It) < 3) continue;
+			Element& NmE = GetEleOrder(It, 0);
+			Element& CtE = GetEleOrder(It, 1);
+			Element& KyE = GetEleOrder(It, 2);
+			std::string Nm = KBOpStream(NmE);
+			unsigned int Ct = UINT_MAX;
+			if (CtE.KeySpace != nullptr) {
+				Element U;
+				NewUIntElementFunction(EmptyElement, U);
+				try {
+					if (SuperIndexSetTest(CtE, SuperIndexSet)) {
+						SuperIndexToUIntFunction(CtE, U);
+						Ct = GetUIntElement(U);
+					}
+					else if (CtE.Size == 4) {
+						Ct = GetUIntElement(CtE);
+					}
+				}
+				catch (...) {}
+				ReleaseElementFunction(EmptyElement, U);
+			}
+			KBOTrace("  b i=%u nm=%.24s ctx=%u ctsz=%u ksz=%u", I, Nm.c_str(), Ct,
+				CtE.Size, KyE.Size);
+		}
+	}
 
 	void KBODumpDomain(const char* Tag, Element& Domain, Element* EES)
 	{
@@ -401,6 +489,14 @@ namespace Q_A {
 		}
 
 		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		{
+			// The solution's own SLM, if the engine still exposes it. Its
+			// parameter bindings are the authoritative "where did my literals
+			// come from" record, and dumping them once per distinct SLM is
+			// enough - this path runs on every node that resolves a library.
+			static unsigned int s_Once = 0;
+			if (s_Once++ < 1) KBOpDumpBindings("FindLibrary");
+		}
 		std::vector<unsigned int> Bags;
 		KBOpInspectSolutionBags(*EES, Bags);
 
