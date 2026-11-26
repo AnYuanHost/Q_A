@@ -1937,9 +1937,31 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		case QN_Untractable:
 
 			if (GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) == UINT_MAX) {
-				
+				// Trace the first-link path: a head that stays UINT_MAX after
+				// this branch ran means the write itself never took effect.
+				{
+					static unsigned int s_Link = 0;
+					if (s_Link < 8) {
+						s_Link++;
+						fprintf(stderr, "[LINK] newhead a=%u ordsz=%u fk=%d%c",
+							GetUIntElement(Domain),
+							GetEleOrderSize(GetEleOrder(Range, QFM_Order)),
+							GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF).KeySpace != nullptr,
+							10);
+						fflush(stderr);
+					}
+				}
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(Domain);
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = GetUIntElement(Domain);
+				{
+					static unsigned int s_Link2 = 0;
+					if (s_Link2 < 8) {
+						s_Link2++;
+						fprintf(stderr, "[LINK] head-now=%u%c",
+							GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)), 10);
+						fflush(stderr);
+					}
+				}
 
 				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
 				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
