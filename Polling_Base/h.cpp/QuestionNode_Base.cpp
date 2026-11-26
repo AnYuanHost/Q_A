@@ -1245,10 +1245,26 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					UIntNewElementOrderFunction(PageU, HolePage);
 				}
 				else if (GetEleOrderSize(HolePage) < PageSize) {
+					// 迁移必须深拷贝：`&=` 只搬描述符指针，随后的
+					// ReleaseElementFunction(HolePage) 会把那些子元素一起释放，
+					// 新页里全是悬空描述符——后续 NewQuestionNode 往那些槽位写
+					// 就是 AV（实证 addr=0xFFFFFFFFFFFFFFFF / 0x1A）。
 					Element NewPage;
 					UIntNewElementOrderFunction(PageU, NewPage);
-					for (unsigned int Pi = 0; Pi < GetEleOrderSize(HolePage); Pi++) {
-						GetEleOrder(NewPage, Pi) &= GetEleOrder(HolePage, Pi);
+					unsigned int OldN = GetEleOrderSize(HolePage);
+					for (unsigned int Pi = 0; Pi < OldN; Pi++) {
+						Element& SrcEl = GetEleOrder(HolePage, Pi);
+						Element& DstEl = GetEleOrder(NewPage, Pi);
+						if (NullElementSetTest(SrcEl, NullElementSet)) {
+							NewQuestionNodeFunction(EmptyElement, DstEl);
+							continue;
+						}
+						CopyElementFunction(SrcEl, DstEl);
+					}
+					// 补齐：短页剩下的槽位也要是合法节点，否则后续按 PageSize
+					// 访问会读到未初始化的槽。
+					for (unsigned int Pi = OldN; Pi < PageSize; Pi++) {
+						NewQuestionNodeFunction(EmptyElement, GetEleOrder(NewPage, Pi));
 					}
 					ReleaseElementFunction(EmptyElement, HolePage);
 					HolePage &= NewPage;
