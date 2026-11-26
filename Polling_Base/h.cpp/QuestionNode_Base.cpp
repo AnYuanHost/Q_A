@@ -1918,6 +1918,12 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		return N;
 	}
 
+	static unsigned int& ACoreDbgTailCount()
+	{
+		static unsigned int N = 0;
+		return N;
+	}
+
 	bool OrderAddQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -1990,6 +1996,27 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			}
 			else {
 				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE));
+				// FINGERPRINT: the tail address we are about to splice onto.
+				// A tail outside the arena makes the ReadQuestionFlowMap below
+				// walk past the page table and fault (0xC0000005), which the
+				// repair pass reports only as ok=0 - so a node that exists is
+				// silently dropped from the chain and freezes forever.
+				{
+					Element& PP0 = GetEleOrder(Range, QFM_Parameter);
+					unsigned int E0 = PP0.KeySpace != nullptr ?
+						GetUIntElement(GetEleOrder(PP0, QFM_End)) : 0u;
+					unsigned int PS0 = PP0.KeySpace != nullptr ?
+						GetUIntElement(GetEleOrder(PP0, QFM_PageSize)) : 0u;
+					unsigned int PG0 = GetEleOrderSize(GetEleOrder(Range, QFM_Order));
+					unsigned int TAIL = GetUIntElement(UIntElement);
+					if (ACoreDbgTailCount() < 16) {
+						ACoreDbgTailCount()++;
+						fprintf(stderr, "[TAILX] tail=%u end=%u ps=%u pgs=%u ok=%d%c",
+							TAIL, E0, PS0, PG0,
+							(int)(TAIL < E0 && PS0 != 0 && TAIL / PS0 < PG0), 10);
+						fflush(stderr);
+					}
+				}
 				GetEleOrder(ParaPair, 0) |= UIntElement;
 				GetEleOrder(ParaPair, 1) |= Range;
 				ReadQuestionFlowMapFunction(ParaPair, LinkNode);
@@ -2002,8 +2029,22 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
 				}
 				else {
-
-
+				// LinkNode is a fresh local: when ReadQFMInner bails out on a
+				// shape check it returns an element with KeySpace == nullptr
+				// WITHOUT throwing, so NullElementSetTest is the only signal
+				// that the tail slot is unusable. Writing NextAddress through a
+				// null KeySpace here is the 0xC0000005 the repair pass sees as
+				// "ok=0" - the node then never rejoins the chain and freezes.
+				if (LinkNode.KeySpace == nullptr ||
+					!ElementOrderSetTest(LinkNode, ElementOrderSet) ||
+					GetEleOrderSize(LinkNode) <= NextAddress) {
+					ZeroElementFunction(EmptyElement, LinkNode);
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+					goto utra_done;
+				}
 				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
 
 				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE));
@@ -2014,6 +2055,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = GetUIntElement(Domain);
 
 				}
+			utra_done:;
 			}
 
 			break;
@@ -2267,6 +2309,16 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 	// Append one off-chain TraUntractable node back onto the Untractable
 	// chain.  Used by the repair pass: state and chain position must agree,
 	// otherwise neither the head-walk nor the successor scan can reach it.
+	// GetExceptionInformation() may only be evaluated inside the __except
+	// expression, so the report is raised from a filter function.
+	static int ACoreLinkFault(unsigned int Code, void* Info, unsigned int Addr)
+	{
+		fprintf(stderr, "[LINKEX] addr=%u code=0x%08X info=%p%c",
+			Addr, Code, Info, 10);
+		fflush(stderr);
+		return 1;	// EXCEPTION_EXECUTE_HANDLER
+	}
+
 	__declspec(noinline) static bool SafeLinkOffChainNode(Element& Addr,
 		Element& QF, Element& Ok)
 	{
@@ -2275,7 +2327,9 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			GetBoolElement(Ok) = true;
 			return true;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) {
+		__except (ACoreLinkFault(GetExceptionCode(),
+			GetExceptionInformation(), GetUIntElement(Addr)),
+			EXCEPTION_EXECUTE_HANDLER) {
 			return false;
 		}
 	}
