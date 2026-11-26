@@ -2358,6 +2358,79 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		}
 	}
 
+	// Relink a node that holds an untractable-family state but is not reachable
+	// from the chain head.
+	//
+	// Why this cannot go through OrderAddQuestionFlowMapFunction: that function
+	// re-reads the node's state and dispatches on it, so a node already marked
+	// Untractable/TraUntractable takes the SPLICE branch, which appends it to
+	// the tail - and if the node is the tail itself (a one-node chain, or a
+	// chain whose tail is this node) the splice writes NextAddress into the
+	// node being linked and then faults on the stale tail. The symptom is
+	// `[LINKEX] addr=N code=0xC0000005` followed by the node staying off-chain
+	// forever, which from the solution side reads as "the primitive never ran".
+	//
+	// The repair pass knows the chain it wants (by the node's own state), so it
+	// links directly: tail.Next = addr, addr.Next = UINT_MAX, tail = addr.
+	// Returns false when the tail slot itself is unusable - the caller then
+	// restarts the chain at this node instead of dropping it.
+	__declspec(noinline) static bool SafeRepairLinkNode(unsigned int AddrU,
+		unsigned int Front, unsigned int Back, Element& QF)
+	{
+		__try {
+			using namespace QuestionFlowMap_Struct;
+			using namespace QuestionNode_Struct;
+			Element& Param = GetEleOrder(QF, QFM_Parameter);
+			if (Param.KeySpace == nullptr) return false;
+			unsigned int PS = GetUIntElement(GetEleOrder(Param, QFM_PageSize));
+			unsigned int End = GetUIntElement(GetEleOrder(Param, QFM_End));
+			if (PS == 0 || AddrU >= End) return false;
+			Element& Ord = GetEleOrder(QF, QFM_Order);
+			if (!ElementOrderSetTest(Ord, ElementOrderSet)) return false;
+			if (AddrU / PS >= GetEleOrderSize(Ord)) return false;
+			Element& Page = GetEleOrder(Ord, AddrU / PS);
+			if (Page.KeySpace == nullptr || AddrU % PS >= GetEleOrderSize(Page)) return false;
+			Element& Node = GetEleOrder(Page, AddrU % PS);
+			if (NullElementSetTest(Node, NullElementSet)) return false;
+			if (!ElementOrderSetTest(Node, ElementOrderSet) ||
+				GetEleOrderSize(Node) <= NextAddress) return false;
+			Element& FE = GetEleOrder(QF, QFM_FEAddress);
+			if (FE.KeySpace == nullptr || GetEleOrderSize(FE) <= Back) return false;
+
+			GetUIntElement(GetEleOrder(Node, NextAddress)) = UINT_MAX;
+
+			unsigned int Tail = GetUIntElement(GetEleOrder(FE, Back));
+			bool Head = (Tail == UINT_MAX || Tail == AddrU);
+			if (!Head && Tail < End) {
+				Element& TP = GetEleOrder(Ord, Tail / PS);
+				if (TP.KeySpace != nullptr && Tail % PS < GetEleOrderSize(TP)) {
+					Element& TN = GetEleOrder(TP, Tail % PS);
+					if (!NullElementSetTest(TN, NullElementSet) &&
+						ElementOrderSetTest(TN, ElementOrderSet) &&
+						GetEleOrderSize(TN) > NextAddress) {
+						GetUIntElement(GetEleOrder(TN, NextAddress)) = AddrU;
+					}
+					else {
+						Head = true;
+					}
+				}
+				else {
+					Head = true;
+				}
+			}
+			GetUIntElement(GetEleOrder(FE, Back)) = AddrU;
+			if (Head || GetUIntElement(GetEleOrder(FE, Front)) == UINT_MAX) {
+				GetUIntElement(GetEleOrder(FE, Front)) = AddrU;
+			}
+			return true;
+		}
+		__except (ACoreLinkFault(GetExceptionCode(),
+			GetExceptionInformation(), AddrU),
+			EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
 	bool BackPushQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -2648,7 +2721,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						ai2 / PS2), ai2 % PS2);
 					if (NullElementSetTest(PN2, NullElementSet)) continue;
 					unsigned int ST2 = GetUIntElement(GetEleOrder(PN2, MapActiveState)) & 0x7;
-					if (ST2 != QN_TraUntractable && ST2 != QN_Untractable) continue;
+					if (ST2 != QN_TraUntractable && ST2 != QN_Untractable && ST2 != QN_Tractable) continue;
 					// Already reachable from the chain head? Skip.
 					unsigned int UH = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
 					unsigned int CI2 = 0;
@@ -2662,11 +2735,10 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					}
 					if (OnChain) continue;
 					// Off-chain but non-terminal: put it back on the chain.
-					Element RU2, RC2;
-					NewUIntElementFunction(EmptyElement, RU2);
-					GetUIntElement(RU2) = ai2;
-					Element RU3, RC3;
-					bool Relinked = SafeLinkOffChainNode(RU2, Range, RC3);
+					bool Relinked = SafeRepairLinkNode(ai2,
+						ST2 == QN_Tractable ? QFM_TractableF : QFM_UntractableF,
+						ST2 == QN_Tractable ? QFM_TractableE : QFM_UntractableE,
+						Range);
 					if (s_Repair < 12) {
 						s_Repair++;
 						// Report BOTH outcomes: a silent failure here means the
@@ -2677,7 +2749,6 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 							ai2, ST2, (int)Relinked, 10);
 						fflush(stderr);
 					}
-					ReleaseElementFunction(EmptyElement, RU2);
 				}
 			}
 		}

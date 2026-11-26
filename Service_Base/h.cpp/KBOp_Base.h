@@ -8,16 +8,28 @@
 //
 //   KBOpFindLibrary {Engine, folder}             -> {CtxSI}
 //   KBOpFindObject  {Engine, CtxSI, objectName}  -> {ObjSI}
-//   KBOpFetch       {Engine, CtxSI, ObjSI, quality, kind} -> {value}
+//   KBOpFetch       {Engine, CtxSI, ObjSI, qualitySI} -> {Kind, Size, UInt, Text, Src}
 //
 // Together they let a solution do init -> compute -> retrieve: locate the
 // library once, compute which object it needs, then pull the slot. Every step
-// is one node with exactly one output, so no value ever gets two consumers.
+// is one node, and each result slot has exactly one consumer.
 //
-// The heavy lifting is delegated to ServiceKBaseObjectFunction, which already
-// walks the object, resolves each quality SuperIndex to its display name and
-// tags the payload. Re-implementing that here would duplicate the reference
-// detection rules and drift from the daemon's /api kbase.object output.
+// Two rules decide the shape of this module, both learned the hard way:
+//
+//  1. Every script-visible value is either a UInt or a text stream. A slot
+//     that sometimes holds a 1-2 byte intent and sometimes a SuperIndex cannot
+//     be consumed by UIntNumericCode/ServiceUIntStr without guessing, so the
+//     quality argument is a NUMBER (the SI itself, which a .pi can carry as
+//     `SuperIndex <SI>` or as a computed UInt) and the payload is flattened
+//     into Kind/Size/UInt/Text.
+//  2. Read the element the kernel actually stores. Going through
+//     ServiceKBaseObjectFunction works but re-encodes each payload as a TLV
+//     package, which loses the distinguished element kinds (UInt vs stream vs
+//     SuperIndex vs nested order) the caller needs to interpret. KBOpFetch
+//     reads the mounted SubEES directly instead, and mirrors the library's
+//     reference rule so `Src` reports whether a small payload is an intent or
+//     a SuperIndex (the daemon's /api kbase.object infers this from width and
+//     gets it wrong for values < 0x10000 - see FetchNote in KBOp_Base.cpp).
 #pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
 
@@ -32,12 +44,35 @@ namespace Q_A {
 		constexpr unsigned int KBOp_FindObject_Ctx		= 1;
 		constexpr unsigned int KBOp_FindObject_Name		= 2;
 
-		// KBOpFetch {Engine, CtxSI, ObjSI, qualityName[, kind]}
+		// KBOpFetch {Engine, CtxSI, ObjSI, qualitySI[, outOrder]}
+		//
+		// qualitySI is the quality's SuperIndex as a plain UInt. outOrder, when
+		// present, is a 5-slot order the caller pre-allocated with
+		// NewUIntElement x4 + NewTextElement: the outputs are written THROUGH
+		// it, which is the only way a single node can produce more than one
+		// value without racing the engine's one-slot Range assignment.
 		constexpr unsigned int KBOp_Fetch_Engine		= 0;
 		constexpr unsigned int KBOp_Fetch_Ctx			= 1;
 		constexpr unsigned int KBOp_Fetch_Object		= 2;
 		constexpr unsigned int KBOp_Fetch_Quality		= 3;
-		constexpr unsigned int KBOp_Fetch_Kind			= 4;
+		constexpr unsigned int KBOp_Fetch_Out			= 4;
+
+		// Layout of the out order (also the layout of the Range when outOrder
+		// is omitted, in which case only Kind is meaningful).
+		constexpr unsigned int KBOp_Out_Kind	= 0;	// 1 intent 2 uint 3 text 4 order 5 si 6 empty
+		constexpr unsigned int KBOp_Out_Size	= 1;	// payload width in bytes
+		constexpr unsigned int KBOp_Out_UInt	= 2;	// value for kind 1/2/5
+		constexpr unsigned int KBOp_Out_Text	= 3;	// payload text for kind 3
+		constexpr unsigned int KBOp_Out_Src		= 4;	// 1 = the UInt is a SuperIndex, 0 = plain value
+
+		// Kind codes.
+		constexpr unsigned int KBOp_Kind_Intent		= 1;
+		constexpr unsigned int KBOp_Kind_UInt		= 2;
+		constexpr unsigned int KBOp_Kind_Text		= 3;
+		constexpr unsigned int KBOp_Kind_Order		= 4;
+		constexpr unsigned int KBOp_Kind_SI			= 5;
+		constexpr unsigned int KBOp_Kind_Empty		= 6;
+
 	}
 
 	bool KBOpFindLibraryFunction(Element& Domain, Element& Range);

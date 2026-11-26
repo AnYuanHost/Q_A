@@ -2,6 +2,7 @@
 #include"E_S_M/h.cpp/E_S_M.h"
 #include"ServiceIntentionalitySuperIndex.h"
 #include<string>
+#include<unordered_set>
 #include<vector>
 
 namespace Q_A {
@@ -71,6 +72,13 @@ namespace Q_A {
 	// ServiceKBaseObject：Domain = {语境SI UInt元素, 对象SI UInt元素, EES 元素}；
 	// Range = TagOrder 对象包 {si,name,size,pairs:[{q,t,v}]}——单对象全表读。
 	bool ServiceKBaseObjectFunction(Element& Domain, Element& Range);
+
+	// SvcCollectMountedSIs：把 EES 中全部已挂载对象超索引填进 Out 集合。
+	// 质料的"是不是引用"判定以此为准——双射解码对任意 2–4 字节都能产出数值，
+	// 只有目标对象真实挂载时才算指针。导出给 KBOp_Base 的 KBOpFetch 复用，
+	// 免得两处各写一份挂载表遍历而逐渐走偏。
+	void SvcCollectMountedSIs(Element& EES, Element& UIntE,
+		std::unordered_set<unsigned int>& Out);
 
 	// ServiceInspectContexts：Domain = {EES 元素, 内核语境SI元素}；
 	// 遍历 EES[EESSubEES] 子检索器登记表 → 语境注册表

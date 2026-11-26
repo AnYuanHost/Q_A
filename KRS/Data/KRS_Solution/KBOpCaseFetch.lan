@@ -1,0 +1,42 @@
+{
+	KBOpCaseFetch
+	( LibFolder ObjName QIndex QExpect QNote )
+	CaseIndex
+	Pending
+}
+{
+	KBOpFindLibrary
+	( Engine LibFolder )
+	Ctx
+	Tractable
+
+	KBOpFindObject
+	( Engine Ctx ObjName )
+	ObjSI
+	TraUntractable
+
+	KBOpFetch
+	( Engine Ctx ObjSI QIndex Out1 )
+	KindIndex
+	TraUntractable
+
+	KBOpFetch
+	( Engine Ctx ObjSI QExpect Out2 )
+	KindExpect
+	TraUntractable
+
+	KBOpFetch
+	( Engine Ctx ObjSI QNote Out3 )
+	KindNote
+	TraUntractable
+
+	CopyElement
+	( Out1_2 )
+	CaseIndex
+	TraUntractable
+
+	CopyElement
+	( Out2_2 )
+	ExpectOut
+	TraUntractable
+}

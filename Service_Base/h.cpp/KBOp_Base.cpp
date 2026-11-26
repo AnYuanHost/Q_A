@@ -10,6 +10,7 @@
 
 #include<Windows.h>
 #include<string>
+#include<unordered_set>
 #include<vector>
 
 namespace Q_A {
@@ -163,7 +164,42 @@ namespace Q_A {
 		}
 		ReleaseElementFunction(EmptyElement, U);
 	}
+
+	unsigned int KBOpClassify(Element& E)
+	{
+		if (E.KeySpace == nullptr || NullElementSetTest(E, NullElementSet)) {
+			return KBOp_Kind_Empty;
+		}
+		if (E.Size == 0) return KBOp_Kind_Empty;
+		if (SuperIndexSetTest(E, SuperIndexSet)) return KBOp_Kind_SI;
+		if (ElementOrderSetTest(E, ElementOrderSet)) return KBOp_Kind_Order;
+		if (E.Size == sizeof(unsigned int)) return KBOp_Kind_UInt;
+		if (E.Size <= 4) return KBOp_Kind_Intent;
+		return KBOp_Kind_Text;
+	}
 	}	// end anonymous helpers
+
+	bool KBOpDumpDomain(const char* Tag, Element& Domain, Element* EES)
+	{
+		FILE* F = nullptr;
+		if (fopen_s(&F, "daemon_err.log", "ab") != 0 || F == nullptr) return false;
+		fprintf(F, "[KBO] %s dsz=%u ees=%d ord=%d", Tag, GetEleOrderSize(Domain),
+			EES != nullptr ? 1 : 0, ElementOrderSetTest(Domain, ElementOrderSet) ? 1 : 0);
+		for (unsigned int I = 0; I <= GetEleOrderSize(Domain); I++) {
+			Element* C = KBOpChild(Domain, I);
+			if (C == nullptr) { fprintf(F, " [%u:nil]", I); continue; }
+			fprintf(F, " [%u:sz=%u ord=%d ks=%d", I, C->Size,
+				ElementOrderSetTest(*C, ElementOrderSet) ? 1 : 0,
+				C->KeySpace != nullptr ? 1 : 0);
+			if (C->Size == 4 && C->KeySpace != nullptr) {
+				fprintf(F, " u=%u", GetUIntElement(*C));
+			}
+			fprintf(F, "]");
+		}
+		fprintf(F, "\n");
+		fclose(F);
+		return true;
+	}
 
 	// KBOpFindLibrary {Engine, folder} -> {CtxSI}
 	//
@@ -175,8 +211,23 @@ namespace Q_A {
 	{
 		KBOpMakeUInt(UINT_MAX, Range);
 		Element* EES = KBOpEES(Domain);
+		{
+			// A primitive that returns "not found" and a primitive that never
+			// ran look identical from the script side, so report the resolved
+			// argument shape on every call. Change-only printing would hide the
+			// first call, which is the one that matters.
+			FILE* F = nullptr;
+			if (fopen_s(&F, "daemon_err.log", "ab") == 0 && F) {
+				Element* FE = KBOpChild(Domain, KBOp_FindLibrary_Folder);
+				std::string W = FE ? KBOpStream(*FE) : std::string("<none>");
+				fprintf(F, "[KBO] FindLibrary ees=%d dsz=%u want=%s\n",
+					EES != nullptr ? 1 : 0, GetEleOrderSize(Domain), W.c_str());
+				fclose(F);
+			}
+		}
 		if (EES == nullptr) return true;
 
+		KBOpDumpDomain("FindLibrary", Domain, EES);
 		Element* Folder = KBOpChild(Domain, KBOp_FindLibrary_Folder);
 		if (Folder == nullptr) return true;
 		std::string Want = KBOpStream(*Folder);
@@ -229,6 +280,19 @@ namespace Q_A {
 	{
 		KBOpMakeUInt(UINT_MAX, Range);
 		Element* EES = KBOpEES(Domain);
+		{
+			FILE* F = nullptr;
+			if (fopen_s(&F, "daemon_err.log", "ab") == 0 && F) {
+				Element* CE = KBOpChild(Domain, KBOp_FindObject_Ctx);
+				Element* NE = KBOpChild(Domain, KBOp_FindObject_Name);
+				std::string N = NE ? KBOpStream(*NE) : std::string("<none>");
+				fprintf(F, "[KBO] FindObject ees=%d dsz=%u ctxsz=%u ctx=%u name=%s\n",
+					EES != nullptr ? 1 : 0, GetEleOrderSize(Domain),
+					CE ? CE->Size : 0u,
+					(CE && CE->Size == 4) ? GetUIntElement(*CE) : 0u, N.c_str());
+				fclose(F);
+			}
+		}
 		if (EES == nullptr) return true;
 		Element* CtxE = KBOpChild(Domain, KBOp_FindObject_Ctx);
 		Element* NameE = KBOpChild(Domain, KBOp_FindObject_Name);
@@ -278,111 +342,183 @@ namespace Q_A {
 		return true;
 	}
 
-	// KBOpFetch {Engine, CtxSI, ObjSI, qualityName[, kind]} -> {value}
+// KBOpFetch {Engine, CtxSI, ObjSI, qualitySI[, outOrder]} -> {Kind}
 	//
-	// kind: 0 = raw payload element, 1 = as text stream (default), 2 = as UInt.
-	// Delegates to ServiceKBaseObjectFunction so the quality-name resolution and
-	// the payload classification stay identical to what the daemon reports.
+	// Reads one quality of one mounted object and reports it as five plain
+	// slots so a solution can branch on the shape before using the value.
+	//
+	// The read goes through ReadElementEnvironmentSearcherFunction exactly the
+	// way ServiceKBaseObjectFunction does, but stops before the TLV re-encoding:
+	// that encoding turns every payload into either a stream or a uint package,
+	// which erases the distinction a caller needs. A quality holding SuperIndex
+	// 0x1C0003 and one holding the three bytes "AAA" both come back as
+	// {t:"bytes"}; KBOpClassify separates them by element shape.
+	//
+	// FetchNote (the reference rule): a payload of 2..4 bytes whose decoded
+	// SuperIndex names a mounted object is a REFERENCE, not a value. The daemon
+	// applies the same rule in /api kbase.object. The width-only heuristic that
+	// precedes it (1 byte = intent) is what mislabels nothing for ordinary
+	// numbers but everything for SuperIndexes below 0x10000 - the kernel
+	// segment itself starts at 0x10000, which is why 65540 encodes to two bytes
+	// and still means "quality 4 of the kernel segment".
 	bool KBOpFetchFunction(Element& Domain, Element& Range)
 	{
-		unsigned int Kind = 1;
-		if (GetEleOrderSize(Domain) > KBOp_Fetch_Kind &&
-			GetEleOrder(Domain, KBOp_Fetch_Kind).Size == sizeof(unsigned int)) {
-			Kind = GetUIntElement(GetEleOrder(Domain, KBOp_Fetch_Kind));
-		}
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		const unsigned int KindSlot = KBOp_Out_Kind;
+		auto WriteOne = [&](unsigned int Kind) {
+			Element* Out = KBOpChild(Range, KindSlot);
+			KBOpMakeUInt(Kind, Out ? *Out : Range);
+		};
+
 		Element* EES = KBOpEES(Domain);
-		if (EES == nullptr) return true;
-		if (GetEleOrder(Domain, KBOp_Fetch_Ctx).Size != sizeof(unsigned int) ||
-			GetEleOrder(Domain, KBOp_Fetch_Object).Size != sizeof(unsigned int)) {
+		Element* CtxE = KBOpChild(Domain, KBOp_Fetch_Ctx);
+		Element* ObjE = KBOpChild(Domain, KBOp_Fetch_Object);
+		Element* QE   = KBOpChild(Domain, KBOp_Fetch_Quality);
+		if (EES == nullptr || CtxE == nullptr || ObjE == nullptr || QE == nullptr) {
+			WriteOne(KBOp_Kind_Empty);
 			return true;
 		}
-		unsigned int Ctx = GetUIntElement(GetEleOrder(Domain, KBOp_Fetch_Ctx));
-		unsigned int Obj = GetUIntElement(GetEleOrder(Domain, KBOp_Fetch_Object));
-		std::string Want = KBOpStream(GetEleOrder(Domain, KBOp_Fetch_Quality));
-		if (Want.empty() || Ctx == UINT_MAX || Obj == UINT_MAX) return true;
-
-		Element Dom, ObjPkg;
-		{
-			Element U;
-			NewUIntElementFunction(EmptyElement, U);
-			GetUIntElement(U) = 3;
-			UIntNewElementOrderFunction(U, Dom);
-			ReleaseElementFunction(EmptyElement, U);
+		if (CtxE->Size != sizeof(unsigned int) || ObjE->Size != sizeof(unsigned int) ||
+			QE->Size != sizeof(unsigned int)) {
+			WriteOne(KBOp_Kind_Empty);
+			return true;
 		}
-		KBOpMakeUInt(Ctx, GetEleOrder(Dom, 0));
-		KBOpMakeUInt(Obj, GetEleOrder(Dom, 1));
-		GetEleOrder(Dom, 2) |= *EES;
-		bool Ok = false;
-		try { Ok = ServiceKBaseObjectFunction(Dom, ObjPkg); }
-		catch (...) { Ok = false; }
-		ZeroElementFunction(EmptyElement, GetEleOrder(Dom, 2));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Dom, 0));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Dom, 1));
-		ReleaseElementFunction(EmptyElement, Dom);
-		if (!Ok) return true;
+		unsigned int Ctx = GetUIntElement(*CtxE);
+		unsigned int Obj = GetUIntElement(*ObjE);
+		unsigned int Q   = GetUIntElement(*QE);
+		if (Ctx == UINT_MAX || Obj == UINT_MAX || Q == UINT_MAX) {
+			WriteOne(KBOp_Kind_Empty);
+			return true;
+		}
 
-		// SvcObjPkg produces an ARRAY of pairs [{name textPkg, value pkg}, ...],
-        // not a dictionary - so each child is a 2-element order whose [0] is the
-        // key package and [1] the value package.
-        Element* Pairs = nullptr;
-        for (unsigned int I = 0; I < GetEleOrderSize(ObjPkg); I++) {
-            Element& KV = GetEleOrder(ObjPkg, I);
-            if (!ElementOrderSetTest(KV, ElementOrderSet) || GetEleOrderSize(KV) < 2) continue;
-            if (KBOpPkgText(GetEleOrder(KV, 0)) == "pairs") {
-                Pairs = &GetEleOrder(KV, 1);
-                break;
-            }
-        }
-        if (Pairs == nullptr || KBOpPkgType(*Pairs) != KBOp_TagOrder) {
-            ZeroElementFunction(EmptyElement, ObjPkg);
-            return true;
-        }
-        Element& PairArr = *KBOpPkgContent(*Pairs);
+		// Resolve object -> {pair table, size}. Same three-step walk as the
+		// daemon path: UInt -> SuperIndex, dot the EES in, read.
+		Element U, CtxSI, ObjSI, Para;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = Ctx;
+		UIntToSuperIndexFunction(U, CtxSI);
+		GetUIntElement(U) = Obj;
+		UIntToSuperIndexFunction(U, ObjSI);
+		GetUIntElement(U) = 3;
+		UIntNewElementOrderFunction(U, Para);
+		GetEleOrder(Para, 0) |= CtxSI;
+		GetEleOrder(Para, 1) |= ObjSI;
+		GetEleOrder(Para, 2) |= *EES;
 
-        for (unsigned int I = 0; I < GetEleOrderSize(PairArr); I++) {
-            Element& It = GetEleOrder(PairArr, I);
-            if (!ElementOrderSetTest(It, ElementOrderSet) || GetEleOrderSize(It) < 2) continue;
-            // It = {"q" -> UIntPkg, "m" -> {"t" -> textPkg, "v" -> valuePkg}}
-            unsigned int Q = UINT_MAX;
-            Element* Meta = nullptr;
-            for (unsigned int K = 0; K < GetEleOrderSize(It); K++) {
-                Element& KV = GetEleOrder(It, K);
-                if (!ElementOrderSetTest(KV, ElementOrderSet) || GetEleOrderSize(KV) < 2) continue;
-                std::string Key = KBOpPkgText(GetEleOrder(KV, 0));
-                if (Key == "q") Q = KBOpPkgUInt(GetEleOrder(KV, 1));
-                else if (Key == "m") Meta = &GetEleOrder(KV, 1);
-            }
-            if (Meta == nullptr) continue;
-            for (unsigned int K = 0; K < GetEleOrderSize(*Meta); K++) {
-                Element& KV = GetEleOrder(*Meta, K);
-                if (!ElementOrderSetTest(KV, ElementOrderSet) || GetEleOrderSize(KV) < 2) continue;
-                if (KBOpPkgText(GetEleOrder(KV, 0)) != "v") continue;
-                Element& ValPkg = GetEleOrder(KV, 1);
-                (void)Q;
-                // The caller names the quality; the kernel reports its number.
-                // Match on the slot's own value payload only when a name map is
-                // unavailable, so this path is the "positional" variant: the
-                // caller passes the quality NUMBER as text.
-                if (Kind == 1) {
-                    std::string S = KBOpPkgText(ValPkg);
-                    if (!S.empty()) {
-                        MakeText(S.c_str(), (unsigned int)S.size(), Range);
-                    }
-                }
-                else if (Kind == 2) {
-                    KBOpMakeUInt(KBOpPkgUInt(ValPkg), Range);
-                }
-                else {
-                    CopyElementFunction(ValPkg, Range);
-                }
-                ZeroElementFunction(EmptyElement, ObjPkg);
-                return true;
-            }
-        }
-        ZeroElementFunction(EmptyElement, ObjPkg);
-        return true;
-	}
-	// Domain is declared as NullElementSet (no shape check) on purpose: the
+		Element ObjEle;
+		ZeroElementFunction(EmptyElement, ObjEle);
+		try {
+			ReadElementEnvironmentSearcherFunction(Para, ObjEle);
+		}
+		catch (Element&) {
+			ZeroElementFunction(EmptyElement, ObjEle);
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Para, 2));
+		ReleaseElementFunction(EmptyElement, Para);
+		ReleaseElementFunction(EmptyElement, CtxSI);
+		ReleaseElementFunction(EmptyElement, ObjSI);
+		ReleaseElementFunction(EmptyElement, U);
+
+		// Output slots, resolved once. Range itself carries only Kind; the rest
+		// of the values go through the caller-allocated out order.
+		Element* Out = KBOpChild(Domain, KBOp_Fetch_Out);
+		Element* OutKind = Out ? KBOpChild(*Out, KBOp_Out_Kind) : nullptr;
+		Element* OutSize = Out ? KBOpChild(*Out, KBOp_Out_Size) : nullptr;
+		Element* OutUInt = Out ? KBOpChild(*Out, KBOp_Out_UInt) : nullptr;
+		Element* OutText = Out ? KBOpChild(*Out, KBOp_Out_Text) : nullptr;
+		Element* OutSrc  = Out ? KBOpChild(*Out, KBOp_Out_Src)  : nullptr;
+		Element* OutKindAny = OutKind != nullptr ? OutKind : &Range;
+		// Defaults: nothing found yet.
+		KBOpMakeUInt(KBOp_Kind_Empty, *OutKindAny);
+		if (OutSize) KBOpMakeUInt(0, *OutSize);
+		if (OutUInt) KBOpMakeUInt(0, *OutUInt);
+		if (OutText) MakeText("", 0, *OutText);
+		if (OutSrc)  KBOpMakeUInt(0, *OutSrc);
+
+		bool Found = false;
+		Element Payload;
+		ZeroElementFunction(EmptyElement, Payload);
+		if (ObjEle.KeySpace != nullptr &&
+			ElementOrderSetTest(ObjEle, ElementOrderSet) &&
+			GetEleOrderSize(ObjEle) >= 1 &&
+			ElementOrderSetTest(GetEleOrder(ObjEle, 0), ElementOrderSet)) {
+			Element& PairTable = GetEleOrder(ObjEle, 0);
+			for (unsigned int P = 0; P < GetEleOrderSize(PairTable) && !Found; P++) {
+				Element& Pr = GetEleOrder(PairTable, P);
+				if (!ElementOrderSetTest(Pr, ElementOrderSet) ||
+					GetEleOrderSize(Pr) < 2) {
+					continue;
+				}
+				Element& QS = GetEleOrder(Pr, 0);
+				// 1..4 bytes is the full SuperIndex encoding range: the kernel
+				// segment (0x10000+) is two bytes wide, so a 3-byte filter
+				// silently drops every kernel-segment quality.
+				if (QS.KeySpace == nullptr || QS.Size == 0 || QS.Size > 4) continue;
+				Element UQ;
+				NewUIntElementFunction(EmptyElement, UQ);
+				bool Ok = false;
+				try { Ok = SuperIndexToUIntFunction(QS, UQ); }
+				catch (...) { Ok = false; }
+				unsigned int QV = Ok ? GetUIntElement(UQ) : UINT_MAX;
+				ReleaseElementFunction(EmptyElement, UQ);
+				if (QV != Q) continue;
+				CopyElementFunction(GetEleOrder(Pr, 1), Payload);
+				Found = true;
+			}
+		}
+		ZeroElementFunction(EmptyElement, ObjEle);
+
+		if (!Found) return true;
+
+		unsigned int Kind = KBOpClassify(Payload);
+		// A small payload that decodes to a mounted SuperIndex is a reference.
+		bool IsRef = false;
+		unsigned int RefV = 0;
+		if (Payload.KeySpace != nullptr && Payload.Size >= 2 && Payload.Size <= 4) {
+			Element TU;
+			NewUIntElementFunction(EmptyElement, TU);
+			bool Ok = false;
+			try { Ok = SuperIndexToUIntFunction(Payload, TU); }
+			catch (...) { Ok = false; }
+			if (Ok) {
+				unsigned int V = GetUIntElement(TU);
+				if (V != 0 && V != Obj) {
+					// Mounted-set check: the same walk the daemon does. Doing it
+					// here keeps `Src` honest for ordinary numbers, which must
+					// NOT be reported as references.
+					std::unordered_set<unsigned int> Mounted;
+					Element MU;
+					NewUIntElementFunction(EmptyElement, MU);
+					SvcCollectMountedSIs(*EES, MU, Mounted);
+					ReleaseElementFunction(EmptyElement, MU);
+					if (Mounted.find(V) != Mounted.end()) { IsRef = true; RefV = V; }
+				}
+			}
+			ReleaseElementFunction(EmptyElement, TU);
+		}
+		if (IsRef && Kind != KBOp_Kind_SI) Kind = KBOp_Kind_SI;
+
+		KBOpMakeUInt(Kind, *OutKindAny);
+		if (OutSize) KBOpMakeUInt(Payload.Size, *OutSize);
+		if (OutSrc)  KBOpMakeUInt(IsRef ? 1 : 0, *OutSrc);
+		if (Kind == KBOp_Kind_Text) {
+			if (OutText) MakeText(Payload.KeySpace, Payload.Size, *OutText);
+		}
+		else if (Kind == KBOp_Kind_Order) {
+			if (OutUInt) KBOpMakeUInt(GetEleOrderSize(Payload), *OutUInt);
+		}
+		else if (IsRef) {
+			if (OutUInt) KBOpMakeUInt(RefV, *OutUInt);
+		}
+		else if (Payload.KeySpace != nullptr && Payload.Size <= sizeof(unsigned int)) {
+			unsigned int V = 0;
+			memcpy_s(&V, sizeof(V), Payload.KeySpace, Payload.Size);
+			if (OutUInt) KBOpMakeUInt(V, *OutUInt);
+		}
+		ZeroElementFunction(EmptyElement, Payload);
+		return true;
+	}	// Domain is declared as NullElementSet (no shape check) on purpose: the
 	// argument count differs per op (2 for library lookup, 3 for object
 	// lookup, 4-5 for fetch) and a strict ElementOrderSet domain would make
 	// the map unreachable for every node that passes fewer slots. The node
