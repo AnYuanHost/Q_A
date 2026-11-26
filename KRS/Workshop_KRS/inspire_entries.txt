@@ -8,4 +8,3 @@ CaseFixtureCase	CaseFixtureCase	1
 ParadigmCaseRun	ParadigmCaseRun	1
 ParadigmCaseAnnounce	ParadigmCaseAnnounce	1
 ParadigmCaseVerdict	ParadigmCaseVerdict	1
-CaseFixtureExpect	CaseFixtureExpect	1

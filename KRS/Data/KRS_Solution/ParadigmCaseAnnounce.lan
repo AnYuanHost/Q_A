@@ -5,10 +5,15 @@
 	Pending
 }
 {
-	CaseFixtureCase
-	( CaseNo )
+	UIntMod
+	( CaseNo Eight )
+	Slot
+	Tractable
+
+	UIntMul
+	( Slot Code64 )
 	Index
-	Untractable
+	TraUntractable
 
 	UIntDiv
 	( Index Code64 )

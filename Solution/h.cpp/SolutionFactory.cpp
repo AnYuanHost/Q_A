@@ -354,6 +354,17 @@ namespace Q_A {
             CopyElementFunction(GetEleOrder(GetEleOrder(Range, SF_AddressOrder), midI), 
                 GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI));
 
+            // ParaOrder is one order reused by every iteration of this loop and
+            // every slot write below is `|=`, which only fills an EMPTY child.
+            // Without clearing, iteration N reads whatever iteration N-1 left
+            // behind - and when a graph slot is consumed more than once the
+            // extra iteration resolves to the previous node's dictionary. The
+            // measured symptom is a solution whose second graph is complete in
+            // the source but never expands at runtime (a 3-node script with one
+            // parameter read by two nodes stays a single pending node).
+            for (unsigned int ClearI = 0; ClearI < GetEleOrderSize(ParaOrder); ClearI++) {
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, ClearI));
+            }
             GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
             ReadQuestionFlowMapFunction(ParaOrder, AimNode);

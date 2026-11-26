@@ -5,18 +5,43 @@
 	Pending
 }
 {
-	CaseFixtureCase
+	CaseFixtureTable
 	( CaseNo )
 	Index
-	Untractable
+	Tractable
+
+	UIntDiv
+	( Index Code64 )
+	FigZero
+	TraUntractable
+
+	UIntAdd
+	( FigZero One )
+	FigureCode
+	TraUntractable
+
+	UIntDiv
+	( Index Code64 )
+	MoodBase
+	TraUntractable
+
+	UIntMul
+	( MoodBase Code64 )
+	MoodBack
+	TraUntractable
+
+	UIntSub
+	( Index MoodBack )
+	MoodCode
+	TraUntractable
 
 	ParadigmCaseAnnounce
-	( CaseNo MoodCode FigureCode Expected )
+	( CaseNo Expected )
 	CaseLabel
 	Untractable
 
 	ParadigmSyllogismRun
-	( Index FigureCode )
+	( MoodCode FigureCode )
 	Verdict
 	Untractable
 
