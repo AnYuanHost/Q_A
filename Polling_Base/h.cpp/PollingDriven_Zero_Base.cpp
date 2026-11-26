@@ -1095,11 +1095,18 @@ namespace Q_A {
 		Element& LiveGraph = GetEleOrder(Range, PDZ_QuestionMap);
 		if (ElementOrderSetTest(LiveGraph, ElementOrderSet) &&
 			LiveGraph.KeySpace != RecGraph.KeySpace) {
+			// Print on CHANGE of the (rec, live) pair, not a fixed budget:
+			// with a budget the two-object flip-flop looks like "rebind never
+			// fires" simply because the first 8 lines were consumed earlier.
+			static const void* pRec = nullptr;
+			static const void* pLive = nullptr;
 			static unsigned int s_Rebind = 0;
-			if (s_Rebind < 8) {
+			if ((RecGraph.KeySpace != pRec || LiveGraph.KeySpace != pLive) &&
+				s_Rebind < 60) {
+				pRec = RecGraph.KeySpace; pLive = LiveGraph.KeySpace;
 				s_Rebind++;
-				fprintf(stderr, "[PB] rebind rec=%p live=%p%c",
-					(void*)RecGraph.KeySpace, (void*)LiveGraph.KeySpace, 10);
+				fprintf(stderr, "[PB] rebind n=%u rec=%p live=%p%c",
+					s_Rebind, (void*)RecGraph.KeySpace, (void*)LiveGraph.KeySpace, 10);
 				fflush(stderr);
 			}
 			GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph) &= LiveGraph;
