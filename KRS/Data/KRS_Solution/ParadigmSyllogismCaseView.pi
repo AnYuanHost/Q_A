@@ -16,3 +16,7 @@ Report UInt 16 Unlimited Login
 RV UInt 17 Unlimited Login
 RC UInt 18 Unlimited Login
 S1 UInt 19 Unlimited Login
+MoodIn UInt 12 Unlimited Login
+MoodIn2 UInt 13 Unlimited Login
+FigIn2 UInt 14 Unlimited Login
+VerdictIn2 UInt 15 Unlimited Login

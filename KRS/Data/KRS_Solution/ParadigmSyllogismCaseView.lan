@@ -10,13 +10,33 @@
 	FigureCode
 	Untractable
 
+	CopyElement
+	( MoodCodeOut )
+	MoodIn
+	TraUntractable
+
 	ParadigmSyllogismCaseRun
 	( CaseIndex ExpectedValid )
 	Match
 	Untractable
 
+	CopyElement
+	( MoodCode )
+	MoodIn2
+	TraUntractable
+
+	CopyElement
+	( FigureCode )
+	FigIn2
+	TraUntractable
+
+	CopyElement
+	( Verdict )
+	VerdictIn2
+	TraUntractable
+
 	ParadigmSyllogismCaseResultForm
-	( CaseIndex MoodCode FigureCode Verdict ExpectedValid Match )
+	( CaseIndex MoodIn2 FigIn2 VerdictIn2 ExpectedValid Match )
 	FormDone
 	Untractable
 

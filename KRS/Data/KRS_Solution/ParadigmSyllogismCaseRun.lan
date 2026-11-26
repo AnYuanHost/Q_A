@@ -15,6 +15,36 @@
 	Verdict
 	Untractable
 
+	CopyElement
+	( MoodCode )
+	MoodSlot
+	TraUntractable
+
+	CopyElement
+	( FigureCode )
+	FigSlot
+	TraUntractable
+
+	CopyElement
+	( Verdict )
+	VerdictSlot
+	TraUntractable
+
+	CopyElement
+	( MoodSlot )
+	MoodCode
+	TraUntractable
+
+	CopyElement
+	( FigSlot )
+	FigureCode
+	TraUntractable
+
+	CopyElement
+	( VerdictSlot )
+	Verdict
+	TraUntractable
+
 	ParadigmSyllogismCaseCheck
 	( ExpectedValid Verdict )
 	Match

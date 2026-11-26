@@ -19,4 +19,9 @@
 	( FigM1 One )
 	FigureCode
 	TraUntractable
+
+	CopyElement
+	( MoodCode )
+	MoodCodeOut
+	TraUntractable
 }

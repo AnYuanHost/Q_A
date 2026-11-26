@@ -1086,7 +1086,26 @@ namespace Q_A {
 	bool PollingDrivenZeroRecursionPushFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		return BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph));
+		// The recursion graph was bound once at engine construction and can
+		// go stale after a rearm. Enqueue (OrderAddQuestionFlowMap) writes
+		// the Untractable chain head into the *live* map, so back-push must
+		// read that same object - otherwise the chain looks empty here while
+		// the enqueue side reports success and successors are never visited.
+		Element& RecGraph = GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph);
+		Element& LiveGraph = GetEleOrder(Range, PDZ_QuestionMap);
+		if (ElementOrderSetTest(LiveGraph, ElementOrderSet) &&
+			LiveGraph.KeySpace != RecGraph.KeySpace) {
+			static unsigned int s_Rebind = 0;
+			if (s_Rebind < 8) {
+				s_Rebind++;
+				fprintf(stderr, "[PB] rebind rec=%p live=%p%c",
+					(void*)RecGraph.KeySpace, (void*)LiveGraph.KeySpace, 10);
+				fflush(stderr);
+			}
+			GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph) &= LiveGraph;
+		}
+		return BackPushQuestionFlowMapFunction(EmptyElement,
+			GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph));
 	}
 
 	Map PollingDrivenZeroRecursionPush(&NullElementSet, &PollingDrivenZero, PollingDrivenZeroRecursionPushFunction);

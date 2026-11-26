@@ -11,3 +11,6 @@ Verdict UInt 3 Unlimited Login
 Match UInt 4 Unlimited Login
 NotLess Bool 0 Unlimited Login
 NotMore Bool 1 Unlimited Login
+MoodSlot UInt 17 Unlimited Login
+FigSlot UInt 18 Unlimited Login
+VerdictSlot UInt 19 Unlimited Login
