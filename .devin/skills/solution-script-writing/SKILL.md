@@ -3154,3 +3154,25 @@ UIntAdd ( Le Ge ) Index   TraUntractable
 两元素，塞第三个会被忽略）——只要每个字段的元数据序是
 `{标签, {标签, 值}}` 两个子元素，就成了静态只读字段。预告表单则用
 `{标签, 标签}`（无值），推断为 `input`。
+
+---
+
+## 新方案不能投递的两种静默失败（期七十七）
+
+**① `sandbox.task.post` 返回 `code=6`**：任务键不在入口白名单
+`KRS/Workshop_KRS/inspire_entries.txt`。register 会成功（路由表里有它、`[RAPX]`
+显示 `mslm=1 sslm=1`），但 post 被拒，链根本不会起。
+
+**根因**：入口字典在内核启动时**只读一次并永久缓存**。往文件里加了行也必须重启
+沙盒，否则读到的是旧表。
+
+**纪律**：新增入口一律用 `python -X utf8 tools/entry_registry.py <Stem>` 整表重写
+（它会同时同步 `sandbox/dbg` 与 `sandbox/script` 两份），再 `start-all` 重启，最后
+用 `post_code == 1` 作为判据。不要用 `printf >>`，末行缺换行会把两行焊成一行、
+两条入口一起失效。
+
+**② 方案建出来了但原语一次都没执行**：先查 `[SCOPE] build key=<Key> ... snap=N`
+确认节点数，再查 `[PROM] blk a=... ast=0x..` 看节点卡在哪个前驱。若都没有，说明
+构建本身没走到——此时看 `[RAPX] ... sslm=`，`sslm=0` 表示路由条目的 SLM 子槽为空，
+`ServiceRouteDomain` 会整对丢弃（见 `kernel-runtime-logic` 期七十六）。
+

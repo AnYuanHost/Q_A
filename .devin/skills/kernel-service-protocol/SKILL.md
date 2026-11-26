@@ -2951,3 +2951,41 @@ PowerShell `Stop-Process -Force` 对内核态阻塞的进程**返回成功却杀
 （进程仍在进程表里）。只有 WMI `Invoke-CimMethod -MethodName Terminate`
 实测有效。所以 `stop` 要按 `owner.txt` 的 pid 走一次 WMI 兜底，否则沙盒
 永久不可用、而且日志只会反复说"another daemon already owns"。
+
+---
+
+## 脚本侧读知识库质料：KBOp* 原语的形状约定（期七十七）
+
+`ServiceKBaseObjectFunction` 返回的是 TLV 重编码后的
+`{si,name,size,pairs:[{q,m:{t,v}}]}`，适合 `/api kbase.object` 展示，**不适合脚本
+消费**：每个载荷都被压成"流"或"uint 包"，`t` 只有 `bytes`/`si` 两种。超索引
+`0x1C0003` 与三字节文本 `"AAA"` 在这里长得一样。
+
+因此脚本侧取值走 `KBOpFindLibrary / KBOpFindObject / KBOpFetch`（`Service_Base/
+h.cpp/KBOp_Base.cpp`），它们直接读挂载的 SubEES：
+
+- `KBOpFindLibrary {Engine, folder} -> {CtxSI}`：folder 三种拼法都认——精确、路径
+  后缀、末段目录名（`.pi` 字面量里的反斜杠会被当转义，所以脚本只传末段名）。
+- `KBOpFindObject {Engine, CtxSI, name} -> {ObjSI}`：按 SubEES 页内 `{SI, name}`
+  对逐页比对。
+- `KBOpFetch {Engine, CtxSI, ObjSI, qualitySI[, outOrder]} -> {Kind}`：
+  质性参数是 **SI 数值**，不是名字。`outOrder` 由调用方预建（4 个
+  `NewUIntElement` + 1 个 `NewTextElement`），输出写穿它：
+
+  | 槽 | 含义 |
+  | --- | --- |
+  | 0 | Kind：1 intent / 2 uint / 3 text / 4 order / 5 si / 6 empty |
+  | 1 | 载荷字节数 |
+  | 2 | 数值（kind 1/2/5 有效；order 时为元素数） |
+  | 3 | 文本（kind 3） |
+  | 4 | Src：1 = 槽 2 是超索引，0 = 普通数值 |
+
+**为什么必须带 Src**：库里的"引用"判据是「2..4 字节且解码值在已挂载集合内」。
+只看宽度会把短文本、小整数误标成引用，只看解码值又会把任何 2 字节数字当成指针。
+daemon 侧 `SvcCollectMountedSIs` 是这条判据的权威实现，`KBOp_Base` 直接复用同一
+函数，避免两处各写一份挂载表遍历。
+
+**为什么单节点要写穿一个序**：节点的 Range 只对应一个输出槽，多值输出只能靠
+"输出序"（`outOrder`）传。但 `NewOrderedPair` 只能放两个元素，5 个输出槽必须用
+`NewUIntElement(5)` + `UIntNewElementOrderFunction` 预建，不能拼嵌套序偶。
+

@@ -4109,3 +4109,36 @@ if (GetEleOrder(E, 1).KeySpace == nullptr) continue;   // 整对丢弃
 3. `FEAddress` 序在单次调用内被反复重解析 → 并发 recycle 后 `0xC0000005`
 
 修复 3 之后表单**首次能落盘**（此前从未达到）。
+
+---
+
+## 修复 pass 不能经 OrderAdd 重挂载节点（期七十七）
+
+**症状**：`[PB] relink a=N st=0x7 ok=0` 反复出现且 `end` 不变；节点已建出、状态
+正确，但从外部看不到任何执行痕迹——像是原语根本没注册或没被调用。
+
+**定位手法**：
+1. 先看 `[PB] relink` 的 `ok`：0 表示 `SafeLinkOffChainNode` 里的 SEH 吞了异常。
+2. 这时 `[LINKEX] addr=N code=0xC0000005` 与 `[TAILX] tail=... ok=1` 会同时出现，
+   组合含义是"地址在范围内、链尾也在范围内，仍然是 AV"——排除了越界与读页。
+3. 注意 `[TAILX] tail=X` 后紧跟 `[LINKEX] addr=X` 且 `tail == addr`：
+   这是"要把节点接到它自己身上"的指纹。
+
+**根因**：修复 pass 用 `OrderAddQuestionFlowMapFunction(addr, qfm)` 重新挂载，而该
+函数**按节点自身状态分派**。节点已经是 `Untractable/TraUntractable` 时走 splice
+分支 → 把 `NextAddress` 写进 `tail`（此时 `tail` 就是 `addr` 自己）→ 再用已改写的
+尾地址解引用 → `0xC0000005`。换句话说：**用"新节点入链"的接口去修"已在链外的旧
+节点"，状态语义是错的**。
+
+**修复**：`SafeRepairLinkNode(addr, frontSlot, backSlot, qfm)` 直接拼接：
+`tail.Next = addr`、`addr.Next = UINT_MAX`、`tail = addr`；`tail` 不可用时把链重启
+在该节点上（`front = back = addr`）而不是丢弃。调用方按节点状态选链
+（`QN_Tractable → QFM_Tractable*`，否则 `QFM_Untractable*`），并把
+`QN_Tractable` 也纳入修复扫描。
+
+**验证**：`[PB] relink a=N ok=1`，随后 `[HEADSX] trE` 递增、`unF/unE` 变
+`4294967295`（不可执行链排空）、`trF` 转过首节点——即该批节点真的跑完了。
+
+**教训**：凡是"按状态分派"的函数都不能当幂等的重试接口用。修链的入口必须接受
+"节点已在某状态、只是不在链上"这个前提，而不是再问一次状态。
+
