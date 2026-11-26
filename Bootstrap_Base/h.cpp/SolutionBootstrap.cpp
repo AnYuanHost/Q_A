@@ -5976,6 +5976,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		BsBuildFailTable.erase(BsSemKeyOf(KeyEl.KeySpace, KeyEl.Size));
 	}
 
+	// Decode a key element as text for the [BKD] fingerprint. Local to this
+	// translation unit: the engine's CalcStreamStr is static over there.
+	static std::string BsKeyText(Element& E)
+	{
+		std::string S;
+		if (E.KeySpace != nullptr && E.Size > 0) {
+			S.assign(E.KeySpace, E.Size);
+			while (!S.empty() && (S.back() == 0 || S.back() == 10 || S.back() == 13)) S.pop_back();
+		}
+		return S;
+	}
+
 	bool BootstrapBuildKeyedSolutionFunction(Element& Domain, Element& Range)
 	{
 		if (gBootstrapBuildBlock.load()) {
@@ -6184,9 +6196,28 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				SvcDiagF("[BK] it=%u cmp k=%u zdone\n", midI, midK); fflush(stderr);
 
 				if (!GetBoolElement(BoolElement)) {
+					// Which pair did NOT match, and what did each side look
+					// like? Without this the only visible trace is "the loop
+					// ran and nothing got built", which is indistinguishable
+					// from "the key was never in the domain".
+					{
+						std::string NK, DK;
+						try { NK = BsKeyText(GetEleOrder(Node, MapInformation)); } catch (...) {}
+						try { DK = BsKeyText(GetEleOrder(Domain, 1 + midK * 2)); } catch (...) {}
+						fprintf(stderr, "[BKD] nomatch it=%u k=%u node=%s domain=%s%c",
+							midI, midK, NK.c_str(), DK.c_str(), 10);
+						fflush(stderr);
+					}
 					continue;
 				}
 				MatchedAny = true;
+				{
+					std::string MK;
+					try { MK = BsKeyText(GetEleOrder(Node, MapInformation)); } catch (...) {}
+					fprintf(stderr, "[BKD] matched it=%u k=%u key=%s%c",
+						midI, midK, MK.c_str(), 10);
+					fflush(stderr);
+				}
 
 				
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。

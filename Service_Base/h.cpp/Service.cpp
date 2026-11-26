@@ -3382,6 +3382,29 @@ Element ChArr, NArr, EArr, CntArr;
 			GetEleOrder(Range, 0).Size,
 			(void*)GetEleOrder(Domain, 0).KeySpace);
 		fflush(stderr);
+		// Always-on: the route table is the single source of build pairs, so
+		// "the key is registered but the domain does not carry it" must be
+		// visible without an env switch (the sandbox does not inherit QA_DIAG).
+		{
+			char PB[512]; unsigned int PP = 0;
+			PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP, "[RT] valid=%u:", Valid);
+			for (unsigned int ri = 0; ri < N && PP < sizeof(PB) - 40; ri++) {
+				Element& RE = GetEleOrder(Routes, ri);
+				if (!ElementOrderSetTest(RE, ElementOrderSet) || GetEleOrderSize(RE) < 2) continue;
+				Element& RK = GetEleOrder(RE, 0);
+				if (RK.KeySpace == nullptr) continue;
+				unsigned int KL = RK.Size;
+				while (KL > 0 && (RK.KeySpace[KL - 1] == 0 || RK.KeySpace[KL - 1] == 10)) KL--;
+				if (KL == 0) continue;
+				Element& RS = GetEleOrder(RE, 1);
+				PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP,
+					" %.*s[s%d/k%d]", (int)KL, RK.KeySpace,
+					(int)(RS.KeySpace != nullptr),
+					(int)(GetEleOrderSize(RE) >= 2));
+			}
+			fprintf(stderr, "%s%c", PB, 10);
+			fflush(stderr);
+		}
 		if (SvcRouteDiagOn()) {
 			// Route-table fingerprint: a key the caller registered but that is
 			// ABSENT here means ServiceRouteDomain dropped it, and

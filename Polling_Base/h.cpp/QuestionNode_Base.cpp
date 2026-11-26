@@ -1912,6 +1912,12 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 
 	Map TurnOrderToActiveQuestionFlowMap(&UIntSet, &QuestionFlowMap, TurnOrderToActiveQuestionFlowMapFunction);
 
+	static unsigned int& ACoreDbgLinkCount()
+	{
+		static unsigned int N = 0;
+		return N;
+	}
+
 	bool OrderAddQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -1930,6 +1936,22 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 
 		GetEleOrder(ParaPair, 0) |= Domain;
 		GetEleOrder(ParaPair, 1) |= Range;
+		// FINGERPRINT: Domain is the node address. When it is out of the arena
+		// (>= QFM_End) the read below walks past the page table and faults, and
+		// the SEH wrapper in SafeLinkOffChainNode reports only "ok=0" - the
+		// repair pass then silently gives up on a node that does exist.
+		{
+			Element& AP = GetEleOrder(Range, QFM_Parameter);
+			unsigned int AE = AP.KeySpace != nullptr ?
+				GetUIntElement(GetEleOrder(AP, QFM_End)) : 0xFFFFFFFFu;
+			unsigned int AD = GetUIntElement(Domain);
+			if (ACoreDbgLinkCount() < 12) {
+				ACoreDbgLinkCount()++;
+				fprintf(stderr, "[LINKX] addr=%u qfend=%u ok=%d%c", AD, AE,
+					(int)(AD < AE), 10);
+				fflush(stderr);
+			}
+		}
 		ReadQuestionFlowMapFunction(ParaPair, KeyNode);
 
 		switch (GetUIntElement(GetEleOrder(KeyNode, MapActiveState)) & 0x7) {
@@ -2545,12 +2567,16 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					NewUIntElementFunction(EmptyElement, RU2);
 					GetUIntElement(RU2) = ai2;
 					Element RU3, RC3;
-					if (SafeLinkOffChainNode(RU2, Range, RC3)) {
-						if (s_Repair < 8) {
-							s_Repair++;
-							fprintf(stderr, "[PB] relink a=%u st=0x%X%c", ai2, ST2, 10);
-							fflush(stderr);
-						}
+					bool Relinked = SafeLinkOffChainNode(RU2, Range, RC3);
+					if (s_Repair < 12) {
+						s_Repair++;
+						// Report BOTH outcomes: a silent failure here means the
+						// repair pass walks the arena, sees the node, and still
+						// leaves it off-chain - the node then freezes forever
+						// with no fingerprint at all.
+						fprintf(stderr, "[PB] relink a=%u st=0x%X ok=%d%c",
+							ai2, ST2, (int)Relinked, 10);
+						fflush(stderr);
 					}
 					ReleaseElementFunction(EmptyElement, RU2);
 				}

@@ -4021,8 +4021,14 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				}
 				catch (...) { Loaded = false; }
 			}
-			SvcDiagF("[MAT] name=%.64s lan-ok=%d pi-ok=%d loaded=%d" "\n",
-				Name.c_str(), LF != nullptr ? 1 : 0, PF != nullptr ? 1 : 0, (int)Loaded);
+			// Always-on: a failed materialization leaves a route entry with an
+			// EMPTY SLM, and ServiceRouteDomain then silently drops the pair from
+			// the build domain - the solution looks registered (the key IS in the
+			// route table) but never builds, which reads exactly like "not
+			// registered" without this line.
+			fprintf(stderr, "[MAT] name=%.64s lan-ok=%d pi-ok=%d loaded=%d%c",
+				Name.c_str(), LF != nullptr ? 1 : 0, PF != nullptr ? 1 : 0, (int)Loaded, 10);
+			fflush(stderr);
 		}
 		return Loaded;
 	}
@@ -8997,6 +9003,43 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			// The key (child 0) is small and always safe to own; deep-copy it
 			// so the route slot keeps its own storage.
 			DbgRoutesOwnKeyGuarded(GetEleOrder(MEnt, 0), GetEleOrder(ISlot, 0), Slot);
+			// The SLM child (index 1) is the ONLY thing ServiceRouteDomain
+			// accepts a pair by, and it is never populated above: the code set
+			// ISlot from the global table with CopyElementFunction (shallow),
+			// then a re-registration rebuilt the slot and left child 1 empty.
+			// Result: mslm=1 but sslm=0 on EVERY slot - the route table shows
+			// the key, the domain drops the pair, and the solution never builds.
+			// Re-point child 1 at the global table's SLM (alias, not deep copy:
+			// the SLM is heterogeneous and DeepCopyElement AVs on it).
+			{
+				Element& MG = GetEleOrder(MEnt, 1);
+				Element& SG = GetEleOrder(ISlot, 1);
+				if (SG.KeySpace == nullptr && MG.KeySpace != nullptr) {
+					SG |= MG;
+					fprintf(stderr, "[RAPX] repointer slot=%u%c", Slot, 10);
+					fflush(stderr);
+				}
+			}
+			// Always-on: report whether the SLM child actually landed in the
+			// route slot. ServiceRouteDomain drops any pair whose SLM is null,
+			// so a registration that "succeeds" (code=1) but stores an empty
+			// SLM makes the solution invisible to the build domain even though
+			// its key is present in the route table.
+			{
+				Element& MS = GetEleOrder(MEnt, 1);
+				Element& SS = GetEleOrder(ISlot, 1);
+				char KB[64]; unsigned int KP = 0;
+				Element& MK = GetEleOrder(MEnt, 0);
+				if (MK.KeySpace != nullptr) {
+					unsigned int KL = MK.Size;
+					while (KL > 0 && (MK.KeySpace[KL-1] == 0 || MK.KeySpace[KL-1] == 10)) KL--;
+					KP = (unsigned int)sprintf_s(KB, sizeof(KB), "%.*s", (int)KL, MK.KeySpace);
+				} else KB[0] = 0;
+				fprintf(stderr, "[RAPX] slot=%u key=%s mslm=%d sslm=%d%c",
+					Slot, KB, (int)(MS.KeySpace != nullptr),
+					(int)(SS.KeySpace != nullptr), 10);
+				fflush(stderr);
+			}
 			// 校验到位置：EES 页槽的子槽可能是释放后的残留描述符，
 			// 此刻 |= 不一定生效（名字看似正确、ElementEqual 却判不等）。
 			if (GetEleOrder(ISlot, 0).KeySpace == nullptr &&
