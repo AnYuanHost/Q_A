@@ -907,6 +907,18 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 							}
 						}
 						fprintf(stderr, " foundAt=%d", FoundAt);
+						if (FoundAt >= 0) {
+							Element& FE = GetEleOrder(GetEleOrder(Routes, FoundAt), 0);
+							fprintf(stderr, " fsz=%u fks=%d msz=%u",
+								(unsigned int)FE.Size, FE.KeySpace != nullptr,
+								(unsigned int)NMIE.Size);
+							bool Eq2 = true;
+							if (FE.Size != NMIE.Size) Eq2 = false;
+							else for (unsigned int bx2 = 0; bx2 < FE.Size; bx2++)
+								if (FE.KeySpace[bx2] != NMIE.KeySpace[bx2]) { Eq2 = false; break; }
+							fprintf(stderr, " eq=%d", (int)Eq2);
+						}
+
 					}
 
 					// 路由表实况：routes 数字异常（如 4096）说明 Routes 元素本身

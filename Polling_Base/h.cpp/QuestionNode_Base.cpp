@@ -2242,6 +2242,22 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 	Map NextQuestionFlowMapAddress(&OrderedPairSet, &UIntSet, NextQuestionFlowMapAddressFunction);
 
 
+	// Append one off-chain TraUntractable node back onto the Untractable
+	// chain.  Used by the repair pass: state and chain position must agree,
+	// otherwise neither the head-walk nor the successor scan can reach it.
+	__declspec(noinline) static bool SafeLinkOffChainNode(Element& Addr,
+		Element& QF, Element& Ok)
+	{
+		__try {
+			OrderAddQuestionFlowMapFunction(Addr, QF);
+			GetBoolElement(Ok) = true;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
 	bool BackPushQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -2494,6 +2510,52 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		// 兜底提升：前驱被 SolutionReplace/Recycle 先行摘除时，后继不
 		// 在本轮 PostAddressArray——把整条不可执行链追加进评估集，
 		// 死前驱（空/越界/QN_Zero）已满足的节点可被兜底晋升。
+		// Repair pass: a node whose state no longer matches the chain it
+		// sits on is invisible to both the head-walk above and the head
+		// scan below, so its successors freeze forever.  Walk the whole
+		// QFM arena instead of the chain and re-enqueue any TraUntractable
+		// node that is not reachable from the Untractable head.
+		{
+			unsigned int QFMEnd2 = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
+			unsigned int PS2 = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
+			unsigned int PageN2 = GetEleOrderSize(GetEleOrder(Range, QFM_Order));
+			if (PS2 != 0 && QFMEnd2 != 0) {
+				static unsigned int s_Repair = 0;
+				for (unsigned int ai2 = 0; ai2 < QFMEnd2; ai2++) {
+					if (ai2 / PS2 >= PageN2) break;
+					Element& PN2 = GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order),
+						ai2 / PS2), ai2 % PS2);
+					if (NullElementSetTest(PN2, NullElementSet)) continue;
+					unsigned int ST2 = GetUIntElement(GetEleOrder(PN2, MapActiveState)) & 0x7;
+					if (ST2 != QN_TraUntractable && ST2 != QN_Untractable) continue;
+					// Already reachable from the chain head? Skip.
+					unsigned int UH = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
+					unsigned int CI2 = 0;
+					bool OnChain = false;
+					while (UH != UINT_MAX && CI2++ < ChainCap) {
+						if (UH == ai2) { OnChain = true; break; }
+						if (BadAddr(UH)) break;
+						Element& CN2 = GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order),
+							UH / PS2), UH % PS2);
+						UH = GetUIntElement(GetEleOrder(CN2, NextAddress));
+					}
+					if (OnChain) continue;
+					// Off-chain but non-terminal: put it back on the chain.
+					Element RU2, RC2;
+					NewUIntElementFunction(EmptyElement, RU2);
+					GetUIntElement(RU2) = ai2;
+					Element RU3, RC3;
+					if (SafeLinkOffChainNode(RU2, Range, RC3)) {
+						if (s_Repair < 8) {
+							s_Repair++;
+							fprintf(stderr, "[PB] relink a=%u st=0x%X%c", ai2, ST2, 10);
+							fflush(stderr);
+						}
+					}
+					ReleaseElementFunction(EmptyElement, RU2);
+				}
+			}
+		}
 		{
 			unsigned int UAddr = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
 			unsigned int UIter = 0;
