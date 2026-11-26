@@ -1591,6 +1591,25 @@ static unsigned int SLMSlotBorn[8192];
 				fflush(stderr);
 			}
 			if (GetUIntElement(GetEleOrder(Sol, SolutionState)) != Solution_Pending) { RPLStage = 0; return 3; }
+			// â æ å¾ç§»é¤èç¹ä¸æ æ°å¢èç¹çè§£æ³ä¸è½è¿å¥æ¿æ¢ã
+			// èªä¸¾æµæ°´çº¿èªèº«çå æ¯è§£æ³æ¯ RemoveNode ä¸ºç©ºççº¯æ³¨å¥åï¼
+			// å®ä»¬æ°¸è¿åå¨ Pendingï¼æ¯è½®é½è¢«æ«ä¸éå´ä»ä¹ä¹ä¸å
+			// ï¼å®è¯ [RPS] slot st=1 rmv=57005 add=4 æ éå·å±ï¼æ³µè¢«å æ»¡å
+			// ä¸å¡èç¹æ¨ä¸å¨ï¼ãè¿ç§ãä»ä¹é½ä¸åãçæ¿æ¢ç´æ¥æ è®°å®æã
+			{
+				bool RmNull = NullElementSetTest(GetEleOrder(Sol, Solution_RemoveNode), NullElementSet);
+				unsigned int AnN = NullElementSetTest(GetEleOrder(Sol, Solution_AddNode), NullElementSet)
+					? 0u : GetEleOrderSize(GetEleOrder(Sol, Solution_AddNode));
+				// åªè¦ RemoveNode ä¸ºç©ºå°±æ²¡æ"è¦æ¶è´¹çç¶é®é¢"ï¼æ¿æ¢
+				// å¯¹å®æ²¡ææä¹ãè¿ç±»è§£æ³ï¼å«å¼å¯¼æµæ°´çº¿èªèº«ï¼å¿é¡»
+				// ç´æ¥æ è®°å®æââå¦åæ¯è½®é½è¢«æ«ä¸éï¼
+				// ä»ä¹ä¹ä¸åï¼ææ³µå æ»¡ã
+				if (RmNull) {
+					GetUIntElement(GetEleOrder(Sol, SolutionState)) = Solution_Complate;
+					RPLStage = 0;
+					return 4;
+				}
+			}
 			RPLStage = 3;
 			SvcDiagF( "[RPLX] st=%u rmv=%u add=%u\n",
 				GetUIntElement(GetEleOrder(Sol, SolutionState)),

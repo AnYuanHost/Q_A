@@ -5318,6 +5318,8 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		__except (EXCEPTION_EXECUTE_HANDLER) {}
 	}
 
+	static void BsDeepCopySolutionGuarded(Element& Src, Element& Dst);
+	__declspec(noinline) static bool BsDeepCopySlotGuarded(Element& Src, Element& Dst);
 	static bool BootstrapBuildInspireSolution(Element& NodeAddress, Element& SolutionSI,
 		Element& MatchPackage, Element& Engine, Element& QuestionFlowMap,
 		Element& SolutionManager, Element& AddressCreater, Element& EES,
@@ -5334,29 +5336,35 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
+		fprintf(stderr, "[BBS] t0-entry%c", 10); fflush(stderr);
 		bool UseSMRP = SolutionMatchResultPackageTest(MatchPackage, SolutionMatchResultPackage);
 
 		// 1. 解释管理器。
 		Element ExplainManager;
+		fprintf(stderr, "[BBS] t1-newmgr%c", 10); fflush(stderr);
 		NewSolutionLanguageExplainManagerFunction(EmptyElement, ExplainManager);
 		Element SLMView;
 		bool OwnSLM = false;
 
 		if (!UseSMRP && SolutionLanguageExplainManagerSetTest(MatchPackage, SolutionLanguageExplainManager)) {
+			fprintf(stderr, "[BBS] t2-direct%c", 10); fflush(stderr);
 			SLMView |= MatchPackage;
 			SvcDiagF("[BBI] slm-direct\n"); fflush(stderr);
 		}
 		else {
 			Element ContextSI;
 			SvcDiagF("[BBI] slm-load path smrp=%d\n", (int)UseSMRP); fflush(stderr);
+			fprintf(stderr, "[BBS] t3-loadpath%c", 10); fflush(stderr);
 			if (!BootstrapProbeContextForSI(SolutionSI, EES, ContextSI) ||
 				!BootstrapLoadInspireSolutionSLM(ContextSI, SolutionSI, EES, ExplainManager)) {
 				SvcDiagF("[BBI] load-fail\n"); fflush(stderr);
+				fprintf(stderr, "[BBS] t4-loaded%c", 10); fflush(stderr);
 				ReleaseElementFunction(EmptyElement, ContextSI);
 				ReleaseElementFunction(EmptyElement, ExplainManager);
 				ReleaseElementFunction(EmptyElement, UIntElement);
 				return false;
 			}
+			fprintf(stderr, "[BBS] t4-loaded%c", 10); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, ContextSI);
 			SLMView |= ExplainManager;
 			OwnSLM = true;
@@ -5376,16 +5384,23 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					APView &= APOwned;
 				}
 			}
+			fprintf(stderr, "[BBS] t5-constructap%c", 10); fflush(stderr);
 			SolutionLanguageExplainManagerConstructAPNodeOrderFunction(EmptyElement, SLMView);
 		}
+		fprintf(stderr, "[BBS] lit%c", 10); fflush(stderr);
+		fprintf(stderr, "[BBS] t6-lit%c", 10); fflush(stderr);
 		BsSeedCommonLitGuarded(Engine, SLMView);
 
+		fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 		bool Built = false;
 		try {
+			fprintf(stderr, "[BBS] t7-factory%c", 10); fflush(stderr);
 			Element Factory;
 			NewSolutionFactoryFunction(EmptyElement, Factory);
 
+			fprintf(stderr, "[BBS] si%c", 10); fflush(stderr);
 			SetSolutionFactorySolutionInformationFunction(SLMView, Factory);
+			fprintf(stderr, "[BBS] qfm%c", 10); fflush(stderr);
 			SetSolutionFactoryQuestionFlowMapFunction(QuestionFlowMap, Factory);
 
 			if (UseSMRP) {
@@ -5400,6 +5415,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					GetEleOrder(SMPP, SMPP_ParameterNumber));
 			}
 			else {
+				fprintf(stderr, "[BBS] parm%c", 10); fflush(stderr);
 				SolutionFactoryCopyParameterInformationFunction(EmptyElement, Factory);
 				SolutionLanguageParameterDictionariesNormalInformationFunction(
 					EmptyElement, GetEleOrder(Factory, SF_ParameterDictionaries));
@@ -5472,14 +5488,19 @@ SolutionFactoryNewSolutionFunction(EmptyElement, Factory);
 						SvcDiagF("[BBI] set-acm-pre\n"); fflush(stderr);
 SetSolutionFactoryAddressManagerFunction(AddressCreater, Factory);
 						SvcDiagF("[BBI] askaddr-pre\n"); fflush(stderr);
+fprintf(stderr, "[BBS] askaddr%c", 10); fflush(stderr);
 SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			SvcDiagF("[BBI] askaddr-ok\n"); fflush(stderr);
+			fprintf(stderr, "[BBS] c2nd%c", 10); fflush(stderr);
 			SolutionFactoryConstructSecoundNodeOrderFunction(EmptyElement, Factory);
 			SvcDiagF("[BBI] sec-ok\n"); fflush(stderr);
+			fprintf(stderr, "[BBS] setinfo%c", 10); fflush(stderr);
 			SolutionFactorySetSolutionInformationFunction(EmptyElement, Factory);
+			fprintf(stderr, "[BBS] loginout%c", 10); fflush(stderr);
 			SolutionFactoryConstructLoginOutFunction(EmptyElement, Factory);
 
 			Element SolutionElement;
+			fprintf(stderr, "[BBS] getsol%c", 10); fflush(stderr);
 			SolutionFactoryGetSolutionFunction(Factory, SolutionElement);
 
 			// Solution 必须独立持有登录/登出键：ConstructLoginOut 的
@@ -5491,6 +5512,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				unsigned int Slots[2] = { Solution_LoginElement, Solution_LogoutElement };
 				bool CopyBad = false;
 				for (unsigned int si = 0; si < 2; si++) {
+					fprintf(stderr, "[BBS] slot si=%u solks=%d solsz=%u%c", si,
+						SolutionElement.KeySpace != nullptr, (unsigned int)SolutionElement.Size, 10);
+					fflush(stderr);
 					Element& Pairs = GetEleOrder(SolutionElement, Slots[si]);
 					for (PI = 0; PI < GetEleOrderSize(Pairs); PI++) {
 						Element Copy;
@@ -5571,7 +5595,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			// 4294967295 哨兵，整条子链不执行（实测死等不存在的地址）。
 			{
 				Element SolOwned;
-				DeepCopyElement(SolutionElement, SolOwned);
+				// SolutionElement 里的登录/登出键是字典视图，可能已悬空：
+				// 直接深拷贝会解引用野 KeySpace（0xC0000005）。逐槽拷贝，
+				// 不可读的槽按空元素处理——不能因为一个坏槽毁掉整次构建。
+				BsDeepCopySolutionGuarded(SolutionElement, SolOwned);
 				fprintf(stderr, "[BBI] owned rmv=%u add=%u sz=%u st=%u%c",
 					NullElementSetTest(GetEleOrder(SolOwned, Solution_RemoveNode), NullElementSet)
 						? 0xDEADu : GetEleOrderSize(GetEleOrder(SolOwned, Solution_RemoveNode)),
@@ -5580,9 +5607,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					(unsigned int)SolOwned.Size,
 					GetUIntElement(GetEleOrder(SolOwned, SolutionState)), 10);
 				fflush(stderr);
+				fprintf(stderr, "[BBS] login-mgr%c", 10); fflush(stderr);
 				LoginKRSSolutionManagerFunction(SolOwned, SolutionManager);
 			}
 
+			fprintf(stderr, "[BBS] rel-factory%c", 10); fflush(stderr);
 			ReleaseSolutionFactoryFunction(EmptyElement, Factory);
 			Built = true;
 		}
@@ -5641,6 +5670,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		fflush(stderr);
 
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
+		// â BCR éå¯è½æç©ºæ§½ï¼ææåçæä½ï¼ï¼ç´æ¥ç¨åºé¿å½å¾ªç¯ä¸ç
+		// ä¼æ null é¡¹å½æ"æé¡¹ä½æ åå®¹"èè·³è¿ï¼æåè¿æ¥æ
+		// çå®é¡¹è¯¯å¤æç©ºé¡¹ãåææææ¡ç®æ¶ç´§æç´§ååºåï¼åéåã
+		{
+			unsigned int Valid = 0;
+			for (unsigned int ci = 0; ci < BCRCount; ci++)
+				if (!NullElementSetTest(GetEleOrder(CatchResult, ci), NullElementSet)) Valid++;
+			fprintf(stderr, "[BKC] bcr n=%u valid=%u%c", BCRCount, Valid, 10);
+			fflush(stderr);
+		}
 		for (unsigned int midI = 0; midI < BCRCount; midI++) {
 			Element BCRItem;
 			BCRItem |= GetEleOrder(CatchResult, midI);
@@ -5671,6 +5710,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					continue;
 				}
 
+				fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 				bool Built = false;
 				// 父问题键（BCR 项携带）：链尾释放按它登记，见 BootstrapSemWatchChain。
 				std::string WatchKey;
@@ -5791,6 +5831,52 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	// （CalculatorStart 实证：acquire 后 TailPop AV、release 永
 	// 不执行）。AV 归一化为 Built=false，走既有"失败归还信号量"
 	// 路径。
+	// 解法元素的"逐槽安全深拷贝"。
+	//
+	// SolutionElement 的 LoginElement / LogoutElement 是语境字典的 Read 视图，
+	// 字典被改写后这些视图会悬空。DeepCopyElement 会顺着 KeySpace 递归，一次
+	// 野指针就把整次构建判成失败（外层只有 [BBI] guarded-fail code=0xC0000005，
+	// 表现为 [BKC] built=0、整条链没有入口且不报错）。
+	//
+	// 策略：外层仍然整体深拷贝；某槽读崩就把它按空元素处理继续——损失一个
+	// 可选的登录/登出键，好过整个解法不落地。__try 必须在独立 noinline 函数里
+	// （调用方体内有 C++ 异常处理，两者不能共存）。
+	__declspec(noinline) static bool BsDeepCopySlotGuarded(Element& Src, Element& Dst)
+	{
+		__try {
+			DeepCopyElement(Src, Dst);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			Dst.KeySpace = nullptr;
+			Dst.Size = 0;
+			return false;
+		}
+	}
+
+	__declspec(noinline) static void BsDeepCopySolutionGuarded(Element& Src, Element& Dst)
+	{
+		using namespace Solution_Struct;
+		if (!ElementOrderSetTest(Src, ElementOrderSet)) {
+			BsDeepCopySlotGuarded(Src, Dst);
+			return;
+		}
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = GetEleOrderSize(Src);
+		UIntNewElementOrderFunction(U, Dst);
+		ReleaseElementFunction(EmptyElement, U);
+		unsigned int Bad = 0;
+		for (unsigned int I = 0; I < GetEleOrderSize(Src); I++) {
+			if (!BsDeepCopySlotGuarded(GetEleOrder(Src, I), GetEleOrder(Dst, I))) Bad++;
+		}
+		if (Bad > 0) {
+			fprintf(stderr, "[BBS] deepcopy-bad slots=%u/%u%c", Bad,
+				(unsigned int)GetEleOrderSize(Src), 10);
+			fflush(stderr);
+		}
+	}
+
 	__declspec(noinline) static bool BsBuildInspireGuarded(
 		Element& NodeAddr, Element& SLMCopy, Element& Engine,
 		Element& QuestionFlowMap, Element& SolutionManager,
@@ -5886,9 +5972,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			return BootstrapBuildKeyedSolutionFunction(
 				GetEleOrder(Domain, 0), Range);
 		}
-		SvcDiagF("[BKA] s1 domsz=%u\n", GetEleOrderSize(Domain)); fflush(stderr);
+		fprintf(stderr, "[BKA] s1 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		SvcDiagF("[BKA] s2\n"); fflush(stderr);
+		fprintf(stderr, "[BKA] s2%c", 10); fflush(stderr);
 		using namespace BootstrapCatchResult_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_Struct;
@@ -6154,6 +6240,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 必须在调用前落账——构造期间可能耗时/抛异常/SEH，事后登记
 					// 会留下"构造过但没记账"的窗口，下轮再选中就堆第二份子图。
 					BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+					fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 					bool Built = false;
 					unsigned int ScopeE0 = BsDbgQfmEnd(QuestionFlowMap);
 					Element SolV1;
@@ -6510,6 +6597,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						CopyElementFunction(DSLM, SLMCopy);
 						// 开工登记（黑名单）：见 Pass0 处说明——构造前落账。
 						BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+						fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 						bool Built = false;
 						unsigned int ScopeE1 = BsDbgQfmEnd(QuestionFlowMap);
 						Element SolV2;
@@ -6974,11 +7062,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				Loaded = false;
 			}
 			if (!Loaded) {
+				fprintf(stderr, "[BBS] t4-loaded%c", 10); fflush(stderr);
 				ReleaseElementFunction(EmptyElement, ContextSI);
 				ReleaseElementFunction(EmptyElement, SLM);
 				ReleaseElementFunction(EmptyElement, UIntElement);
 				return true;
 			}
+			fprintf(stderr, "[BBS] t4-loaded%c", 10); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, ContextSI);
 		}
 
@@ -7572,6 +7662,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		// 4) 实例化海报方案入内核（RemoveNode 空——根级挂载）。
 		Element EmptyNodeAddress, EmptySI, SolView;
+		fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 		bool Built = false;
 		SvcDiagF("[PQ] acm=%d\n", (int)!NullElementSetTest(ACM, NullElementSet));
 		fflush(stderr);
@@ -9398,6 +9489,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Element EmptyNodeAddress;
 		Element EmptyPackage;
 
+		fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 		bool Built = false;
 		try {
 			Built = BootstrapBuildInspireSolution(EmptyNodeAddress, SolutionSI,
@@ -9457,6 +9549,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Element EmptyNodeAddress;
 		Element EmptySI;
 
+		fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 		bool Built = false;
 		try {
 			Built = BootstrapBuildInspireSolution(EmptyNodeAddress, EmptySI,

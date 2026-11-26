@@ -790,6 +790,11 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					Element& RE = GetEleOrder(Routes, R);
 					if (!ElementOrderSetTest(RE, ElementOrderSet) ||
 						GetEleOrderSize(RE) < 1) continue;
+					// â å¿é¡»å Zero å |= ：Pair æ¯æ¬å½æ°å±äº«çä¸´æ¶åç´ ï¼
+					// ä¸ä¸æ¬¡å¾ªç¯çæ®çå¼ä¼è®© |= å¨å·²éç©ºçå­æ§½ä¸ç´æ¥
+					// è¦åå¤±è´¥ï¼äºæ¯æ¯å¯¹çä¸¤è¾¹è·ä¸æ¯æ¬æ¬¡ç MI / RE[0]ã
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
 					GetEleOrder(Pair, 0) |= MI;
 					GetEleOrder(Pair, 1) |= GetEleOrder(RE, 0);
 					try { ElementEqualFunction(Pair, BoolE); } catch (...) { GetBoolElement(BoolE) = false; }
@@ -884,7 +889,26 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					if (NMIE.KeySpace != nullptr)
 						for (unsigned int bi3 = 0; bi3 < NMIE.Size && bi3 < 32; bi3++)
 							fprintf(stderr, "%02X", (unsigned char)NMIE.KeySpace[bi3]);
-					fprintf(stderr, " routes=%u", NRS);
+					// ç´æ¥å¨è·¯ç±è¡¨éæ¾ç®æ  keyï¼æ¾å°äºä½ ElementEqual ä»ä¸ç­ï¼
+					// åæ ¹æ¬æ²¡æè¿ä¸ª keyï¼æ¯ä¸¤ç§å®å¨ä¸åçéã
+					{
+						int FoundAt = -1;
+						if (ElementOrderSetTest(Routes, ElementOrderSet)) {
+							unsigned int RN3 = GetEleOrderSize(Routes);
+							for (unsigned int R4 = 0; R4 < RN3; R4++) {
+								Element& RE4 = GetEleOrder(Routes, R4);
+								if (!ElementOrderSetTest(RE4, ElementOrderSet) || GetEleOrderSize(RE4) < 1) continue;
+								Element& R4E = GetEleOrder(RE4, 0);
+								if (R4E.KeySpace == nullptr || R4E.Size != NMIE.Size) continue;
+								bool Eq = true;
+								for (unsigned int bx = 0; bx < R4E.Size && bx < 32; bx++)
+									if (R4E.KeySpace[bx] != NMIE.KeySpace[bx]) { Eq = false; break; }
+								if (Eq) { FoundAt = (int)R4; break; }
+							}
+						}
+						fprintf(stderr, " foundAt=%d", FoundAt);
+					}
+
 					// 路由表实况：routes 数字异常（如 4096）说明 Routes 元素本身
 					// 已不可信，必须把每个条目名打出来才能判断是"缺条目"还是"表坏了"。
 					if (ElementOrderSetTest(Routes, ElementOrderSet)) {
@@ -8886,11 +8910,15 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		SvcDiagF("[RAP] s2 ks=%p sz=%u\n", (void*)ISlot.KeySpace, ISlot.Size);
 		if (!ElementOrderSetTest(ISlot, ElementOrderSet) ||
 			GetEleOrderSize(ISlot) < 3) {
+			// å¿é¡»å¾æå­æ§½åéå»ºï¼ç´æ¥ `&= NO` ä¼ææ§ ISlot
+			// æè¿°ç¬¦ä¸¢æï¼èå®èåè¿æç EES é¡µæ§½çå­å¨ï¼
+			// ä¸ä¸æ¬¡è¯»åå°±æ¯æ¬ç©ºã
 			Element NU, NO;
 			NewUIntElementFunction(EmptyElement, NU);
 			GetUIntElement(NU) = 3;
 			UIntNewElementOrderFunction(NU, NO);
 			ReleaseElementFunction(EmptyElement, NU);
+			ReleaseElementFunction(EmptyElement, ISlot);
 			ISlot &= NO;
 		}
 		// slot aliases into the process-lifetime gDbgRoutesEl table:
@@ -8910,9 +8938,30 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		}
 		try {
 			Element& MEnt = GetEleOrder(*gDbgRoutesEl, Slot);
-			GetEleOrder(ISlot, 0) |= GetEleOrder(MEnt, 0);
-			GetEleOrder(ISlot, 1) |= GetEleOrder(MEnt, 1);
-			GetEleOrder(ISlot, 2) |= GetEleOrder(MEnt, 2);
+			// â å¿é¡»æ·±æ·è´åå¥ã`|=` åªæ ISlot çå­æ§½å«å
+			// å°å¨å±è¡¨ MEnt ä¸ï¼MEnt ä¸ä¸æ¬¡éåï¼åä¸ Slot è¢«å
+			// register ä¸æ¬¡ï¼æ¶ï¼ISlot å°±æåè¢«éæ¾çæ§ç¼å²åº
+			// ââ æè·æ«æè¯» EES éç DbgRoutes é¡¹æ¶ï¼åå­å­èçèµ·æ¥å®å¨
+			// æ­£ç¡®ï¼ElementEqual å´ä¸å¾å¤ä¸ç­ã
+			CopyElementFunction(GetEleOrder(MEnt, 0), GetEleOrder(ISlot, 0));
+			CopyElementFunction(GetEleOrder(MEnt, 1), GetEleOrder(ISlot, 1));
+			CopyElementFunction(GetEleOrder(MEnt, 2), GetEleOrder(ISlot, 2));
+			// 校验到位置：EES 页槽的子槽可能是释放后的残留描述符，
+			// 此刻 |= 不一定生效（名字看似正确、ElementEqual 却判不等）。
+			if (GetEleOrder(ISlot, 0).KeySpace == nullptr &&
+				GetEleOrder(MEnt, 0).KeySpace != nullptr) {
+				ZeroElementFunction(EmptyElement, ISlot);
+				Element NU2, NO2;
+				NewUIntElementFunction(EmptyElement, NU2);
+				GetUIntElement(NU2) = 3;
+				UIntNewElementOrderFunction(NU2, NO2);
+				ReleaseElementFunction(EmptyElement, NU2);
+				ISlot &= NO2;
+				CopyElementFunction(GetEleOrder(MEnt, 0), GetEleOrder(ISlot, 0));
+				CopyElementFunction(GetEleOrder(MEnt, 1), GetEleOrder(ISlot, 1));
+				CopyElementFunction(GetEleOrder(MEnt, 2), GetEleOrder(ISlot, 2));
+				fprintf(stderr, "[RAP] reissue slot=%u%c", Slot, 10); fflush(stderr);
+			}
 		}
 		catch (...) {}
 		ZeroElementFunction(EmptyElement, IV);
