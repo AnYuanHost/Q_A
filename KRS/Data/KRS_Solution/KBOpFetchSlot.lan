@@ -1,7 +1,7 @@
 {
 	KBOpFetchSlot
-	( LibFolder ObjName QName )
-	Result
+	( LibFolder ObjName QName Expected )
+	FormSeq
 	Pending
 }
 {
@@ -22,16 +22,16 @@
 
 	ServiceUIntStr
 	( SlotValue )
-	SlotS
+	ValueS
 	TraUntractable
 
-	ParadigmCaseField
-	( LblValue SlotS )
-	F0
-	Untractable
+	ServiceUIntStr
+	( Expected )
+	ExpectS
+	TraUntractable
 
 	ServiceFieldSeq
-	( F0 )
+	( FA FB )
 	Fields
 	TraUntractable
 
@@ -77,6 +77,6 @@
 
 	ServiceFormSubmit
 	( SvcDir FormPkg )
-	Result
+	FormSeq
 	TraUntractable
 }

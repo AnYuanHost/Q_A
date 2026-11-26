@@ -1,0 +1,72 @@
+{
+	KBOpFieldA
+	( Lbl Val )
+	Fld
+	Pending
+}
+{
+	ServicePack
+	( TagStrC Lbl )
+	PkLbl
+	Tractable
+
+	ServicePack
+	( TagStrC Val )
+	PkVal
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Meta
+	TraUntractable
+
+	CopyElement
+	( PkLbl )
+	MLC
+	TraUntractable
+
+	PutPairFirstElement
+	( MLC )
+	Meta
+	TraUntractable
+
+	CopyElement
+	( PkVal )
+	MVC
+	TraUntractable
+
+	PutPairSecoundElement
+	( MVC )
+	Meta
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Meta )
+	MetaPkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Fld
+	TraUntractable
+
+	CopyElement
+	( PkLbl )
+	FNC
+	TraUntractable
+
+	PutPairFirstElement
+	( FNC )
+	Fld
+	TraUntractable
+
+	CopyElement
+	( MetaPkg )
+	FMC
+	TraUntractable
+
+	PutPairSecoundElement
+	( FMC )
+	Fld
+	TraUntractable
+}

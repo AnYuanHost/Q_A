@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TagStrC SuperIndex 164180 Unlimited Common
+TagOrdC SuperIndex 164181 Unlimited Common
+Lbl String LblA Unlimited Common
+Val String ValA Unlimited Common
+PkLbl String PkLblA Unlimited Login
+PkVal String PkValA Unlimited Login
+Meta String MetaA Unlimited Login
+MLC String MLCA Unlimited Login
+MVC String MVCA Unlimited Login
+MetaPkg String MetaPkgA Unlimited Login
+Fld String FldA Unlimited Login
+FNC String FNCA Unlimited Login
+FMC String FMCA Unlimited Login
