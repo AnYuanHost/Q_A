@@ -1381,14 +1381,14 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		{ "ServiceNot", &ServiceNot },
 		{ "ServiceAnd", &ServiceAnd },
 		{ "ServiceKBaseList", &ServiceKBaseList },
-		{ "UiDataFetch", &UiDataFetch },
-		{ "ServiceKBaseObjects", &ServiceKBaseObjects },
-		// Knowledge-base access for scripts: a solution locates a library,
-		// resolves an object by name and pulls one quality slot, without
-		// any domain number being known at authoring time.
+		// Knowledge-base access for scripts. SvcPMapTable is the table the
+		// node resolver actually reads; registering a Map only in the other
+		// dictionaries makes the node spin to done without ever running.
 		{ "KBOpFindLibrary", &KBOpFindLibrary },
 		{ "KBOpFindObject", &KBOpFindObject },
 		{ "KBOpFetch", &KBOpFetch },
+		{ "UiDataFetch", &UiDataFetch },
+		{ "ServiceKBaseObjects", &ServiceKBaseObjects },
 		{ "ServiceInspectContexts", &ServiceInspectContexts },
 		{ "ServiceInspectQFlow", &ServiceInspectQFlow },
 		{ "ServiceInspectMachine", &ServiceInspectMachine },
