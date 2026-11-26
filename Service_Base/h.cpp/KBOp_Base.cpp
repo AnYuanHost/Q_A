@@ -228,6 +228,7 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, U);
 	}
 
+
 	}	// end anonymous helpers
 
 	// Always-on tracer.
@@ -251,6 +252,54 @@ namespace Q_A {
 		fputc(10, stderr);
 		fflush(stderr);
 	}
+
+	// Does the EES environment layer carry the library context?
+	//
+	// Returns the object's SI when the environment can resolve the quality the
+	// caller is after, UINT_MAX otherwise. This is a probe, not a result: the
+	// two EES layers (environment vs SubEES) hold different things, and a
+	// lookup that silently resolves against the wrong one produces plausible
+	// wrong answers rather than a visible failure.
+	unsigned int KBOpProbeEnvPath(Element& EES, unsigned int Ctx, unsigned int Obj,
+		const std::string& Want)
+	{
+		(void)Want;
+		Element& Env = GetEleOrder(EES, EES_Base_Struct::EESEnvironment);
+		KBOTrace("  env ord=%d sz=%u ks=%d",
+			ElementOrderSetTest(Env, ElementOrderSet) ? 1 : 0, Env.Size,
+			Env.KeySpace != nullptr ? 1 : 0);
+		// Try the same three-step read the daemon uses, but through the object
+		// table directly: Ctx is already a SuperIndex so only the object needs
+		// encoding.
+		Element U, ObjSI, Para, Out;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = Obj;
+		UIntToSuperIndexFunction(U, ObjSI);
+		GetUIntElement(U) = 3;
+		UIntNewElementOrderFunction(U, Para);
+		{
+			Element CtxSI;
+			GetUIntElement(U) = Ctx;
+			UIntToSuperIndexFunction(U, CtxSI);
+			GetEleOrder(Para, 0) |= CtxSI;
+			ReleaseElementFunction(EmptyElement, CtxSI);
+		}
+		GetEleOrder(Para, 1) |= ObjSI;
+		GetEleOrder(Para, 2) |= EES;
+		bool Ok = false;
+		try { Ok = ReadElementEnvironmentSearcherFunction(Para, Out); }
+		catch (...) { Ok = false; }
+		ZeroElementFunction(EmptyElement, GetEleOrder(Para, 2));
+		KBOTrace("  env-read ctx=%u obj=%u ok=%d sz=%u ord=%d", Ctx, Obj,
+			Ok ? 1 : 0, Out.Size,
+			ElementOrderSetTest(Out, ElementOrderSet) ? 1 : 0);
+		ZeroElementFunction(EmptyElement, Out);
+		ReleaseElementFunction(EmptyElement, Para);
+		ReleaseElementFunction(EmptyElement, ObjSI);
+		ReleaseElementFunction(EmptyElement, U);
+		return UINT_MAX;
+	}
+
 
 	void KBODumpDomain(const char* Tag, Element& Domain, Element* EES)
 	{
@@ -412,10 +461,43 @@ namespace Q_A {
 		for (size_t I = 0; I < All.size(); I++) {
 			if (All[I].SuperIndex == Ctx) { Sub = All[I].Ele; break; }
 		}
-		if (Sub == nullptr) { KBOTrace("FindObject no-sub for ctx=%u", Ctx); return true; }
+		if (Sub == nullptr) {
+			// The library context is not a SubEES of this EES. Before giving up,
+			// probe whether the object is reachable through the EES *environment*
+			// layer instead: KRS objects live in their own CoreKRS page tables,
+			// and only the sandbox's fixed contexts are registered as SubEESs.
+			KBOTrace("FindObject no-sub for ctx=%u (subees=%u) - probing env path",
+				Ctx, (unsigned int)All.size());
+			unsigned int EnvHit = KBOpProbeEnvPath(*EES, Ctx, 4456764u, Want);
+			if (EnvHit != UINT_MAX) {
+				KBOpMakeUInt(EnvHit, Range);
+				KBOTrace("FindObject env-hit obj=%u", EnvHit);
+			}
+			return true;
+		}
 
 		Element& Order = GetEleOrder(*Sub, SuperIndexSubEES_Struct::SEES_SI_Order);
 		if (Order.KeySpace == nullptr) { KBOTrace("FindObject no-order ctx=%u", Ctx); return true; }
+		// Show what the page table actually holds: an order of pages (each page
+		// an order of {SI, Object, Flag} triples), or a flat SI/name pair list.
+		// The two layouts need different walkers, and guessing between them is
+		// how "the name is not found" turns into a wrong conclusion.
+		{
+			unsigned int NPg = GetEleOrderSize(Order);
+			for (unsigned int P = 0; P < NPg && P < 2; P++) {
+				Element& Pg = GetEleOrder(Order, P);
+				KBOTrace("  page %u sz=%u ord=%d ks=%d children=%u", P, Pg.Size,
+					ElementOrderSetTest(Pg, ElementOrderSet) ? 1 : 0,
+					Pg.KeySpace != nullptr ? 1 : 0, GetEleOrderSize(Pg));
+				for (unsigned int C2 = 0; C2 < 6 && C2 < GetEleOrderSize(Pg); C2++) {
+					Element& Ch = GetEleOrder(Pg, C2);
+					std::string T = KBOpStream(Ch);
+					KBOTrace("    [%u] sz=%u ord=%d ks=%d s=\"%.32s\"", C2, Ch.Size,
+						ElementOrderSetTest(Ch, ElementOrderSet) ? 1 : 0,
+						Ch.KeySpace != nullptr ? 1 : 0, T.c_str());
+				}
+			}
+		}
 		KBOTrace("FindObject scan ctx=%u pages=%u name=%s", Ctx,
 			GetEleOrderSize(Order), Want.c_str());
 

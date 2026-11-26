@@ -1,0 +1,17 @@
+{
+	KBProbe2
+	( )
+	R71
+	Pending
+}
+{
+	KBOpFindLibrary
+	( Engine ZeroC )
+	Ctx
+	Tractable
+
+	KBOpFindObject
+	( Engine Ctx ObjName )
+	ObjSI
+	TraUntractable
+}
