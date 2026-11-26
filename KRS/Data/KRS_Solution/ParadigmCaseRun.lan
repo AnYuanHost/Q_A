@@ -1,0 +1,32 @@
+{
+	ParadigmCaseRun
+	( CaseNo )
+	Done
+	Pending
+}
+{
+	CaseFixtureCase
+	( CaseNo )
+	Index
+	Untractable
+
+	ParadigmCaseAnnounce
+	( CaseNo MoodCode FigureCode Expected )
+	CaseLabel
+	Untractable
+
+	ParadigmSyllogismRun
+	( Index FigureCode )
+	Verdict
+	Untractable
+
+	ParadigmCaseVerdict
+	( CaseNo MoodCode FigureCode Verdict Expected )
+	Match
+	Untractable
+
+	CopyElement
+	( Match )
+	Done
+	TraUntractable
+}

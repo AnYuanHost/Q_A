@@ -5,3 +5,7 @@ ParadigmSyllogismCaseViewSource	ParadigmSyllogismCaseView	1
 CaseFixtureInit	CaseFixtureInit	1
 CaseFixturePick	CaseFixturePick	1
 CaseFixtureCase	CaseFixtureCase	1
+ParadigmCaseRun	ParadigmCaseRun	1
+ParadigmCaseAnnounce	ParadigmCaseAnnounce	1
+ParadigmCaseVerdict	ParadigmCaseVerdict	1
+CaseFixtureExpect	CaseFixtureExpect	1

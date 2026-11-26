@@ -1,0 +1,17 @@
+{
+	ParadigmCaseFlow
+	( CaseNo )
+	Verdict
+	Pending
+}
+{
+	CaseFixtureCase
+	( CaseNo )
+	Index
+	Untractable
+
+	ParadigmSyllogismRun
+	( Index FigureCode )
+	Verdict
+	Untractable
+}

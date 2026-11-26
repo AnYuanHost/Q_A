@@ -1,0 +1,67 @@
+{
+	CaseFixtureExpect
+	( CaseNo )
+	Expected
+	Pending
+}
+{
+	UIntMod
+	( CaseNo Eight )
+	Slot
+	Tractable
+
+	UIntLE
+	( Slot One )
+	IsLowTwo
+	TraUntractable
+
+	UIntGE
+	( Slot Seven )
+	IsSeven
+	TraUntractable
+
+	UIntGE
+	( Slot Two )
+	AtLeastTwo
+	TraUntractable
+
+	UIntLE
+	( Slot Two )
+	AtMostTwo
+	TraUntractable
+
+	BoolAnd
+	( AtLeastTwo AtMostTwo )
+	IsTwo
+	TraUntractable
+
+	UIntGE
+	( Slot Four )
+	AtLeastFour
+	TraUntractable
+
+	UIntLE
+	( Slot Four )
+	AtMostFour
+	TraUntractable
+
+	BoolAnd
+	( AtLeastFour AtMostFour )
+	IsFour
+	TraUntractable
+
+	BoolOr
+	( IsLowTwo IsSeven )
+	ValidA
+	TraUntractable
+
+	BoolOr
+	( IsTwo IsFour )
+	ValidB
+	TraUntractable
+
+	BoolOr
+	( ValidA ValidB )
+	Expected
+	TraUntractable
+}

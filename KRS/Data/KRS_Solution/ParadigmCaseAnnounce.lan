@@ -1,0 +1,137 @@
+{
+	ParadigmCaseAnnounce
+	( CaseNo Expected )
+	CaseLabel
+	Pending
+}
+{
+	CaseFixtureCase
+	( CaseNo )
+	Index
+	Untractable
+
+	UIntDiv
+	( Index Code64 )
+	FigZero
+	TraUntractable
+
+	UIntAdd
+	( FigZero One )
+	FigCode
+	TraUntractable
+
+	UIntDiv
+	( Index Eight )
+	MoodCode
+	TraUntractable
+
+	ServiceUIntStr
+	( CaseNo )
+	CaseNoS
+	TraUntractable
+
+	ServiceUIntStr
+	( Index )
+	IndexS
+	TraUntractable
+
+	ServiceUIntStr
+	( MoodCode )
+	MoodS
+	TraUntractable
+
+	ServiceUIntStr
+	( FigCode )
+	FigS
+	TraUntractable
+
+	ServiceUIntStr
+	( Expected )
+	ExpectS
+	TraUntractable
+
+	ParadigmCaseField
+	( LblCase CaseNoS )
+	F0
+	Untractable
+
+	ParadigmCaseField
+	( LblIndex IndexS )
+	F1
+	Untractable
+
+	ParadigmCaseField
+	( LblMood MoodS )
+	F2
+	Untractable
+
+	ParadigmCaseField
+	( LblFig FigS )
+	F3
+	Untractable
+
+	ParadigmCaseField
+	( LblExpect ExpectS )
+	F4
+	Untractable
+
+	ParadigmCaseField
+	( LblPlan PlanS )
+	F5
+	Untractable
+
+	ServiceFieldSeq
+	( F0 F1 F2 F3 F4 F5 )
+	Fields
+	TraUntractable
+
+	ServicePack
+	( TagSeqC Fields )
+	FieldsPkg
+	TraUntractable
+
+	ServicePack
+	( TagStrC FormTitleS )
+	TitlePkg
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Body
+	TraUntractable
+
+	CopyElement
+	( TitlePkg )
+	BTC
+	TraUntractable
+
+	PutPairFirstElement
+	( BTC )
+	Body
+	TraUntractable
+
+	CopyElement
+	( FieldsPkg )
+	BFC
+	TraUntractable
+
+	PutPairSecoundElement
+	( BFC )
+	Body
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Body )
+	FormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir FormPkg )
+	SeqR
+	TraUntractable
+
+	CopyElement
+	( Index )
+	CaseLabel
+	TraUntractable
+}

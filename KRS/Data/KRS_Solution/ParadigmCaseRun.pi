@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+CaseNo UInt 0 Unlimited Common
+Index UInt 1 Unlimited Login
+MoodCode UInt 2 Unlimited Login
+FigureCode UInt 3 Unlimited Login
+Expected UInt 4 Unlimited Login
+Verdict UInt 5 Unlimited Login
+Match UInt 6 Unlimited Login
+CaseLabel UInt 7 Unlimited Login
+Done UInt 8 Unlimited Login
