@@ -6060,7 +6060,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					(void*)GetEleOrder(Node, MapInformation).KeySpace,
 					GetEleOrderSize(GetEleOrder(Domain, 1 + midK * 2)),
 					(void*)GetEleOrder(Domain, 1 + midK * 2).KeySpace); fflush(stderr);
+				fprintf(stderr, "[BKT] it=%u k=%u pre nk=%d dk=%d%c", midI, midK,
+					GetEleOrder(Node, MapInformation).KeySpace != nullptr,
+					GetEleOrder(Domain, 1 + midK * 2).KeySpace != nullptr, 10);
+				fflush(stderr);
 				CopyElementFunction( GetEleOrder(Node, MapInformation), GetEleOrder(ParaPair, 0));
+				fprintf(stderr, "[BKT] it=%u k=%u copied%c", midI, midK, 10); fflush(stderr);
 				SvcDiagF("[BK] it=%u cmp k=%u copied\n", midI, midK); fflush(stderr);
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1 + midK * 2);
 				SvcDiagF("[BK] it=%u cmp k=%u eq\n", midI, midK); fflush(stderr);
