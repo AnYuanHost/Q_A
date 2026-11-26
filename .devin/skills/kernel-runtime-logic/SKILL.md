@@ -3916,3 +3916,59 @@ GetUIntElement(Out) = V;
 `ServiceUIntStr` 后依然不执行** —— 说明还叠加了"新方案在同一会话里要先有
 一条成功捕获链"的会话级条件。下一次验证的正确姿势：**先投递并跑完一个
 已知可用的方案，再投递目标方案**，否则会一直误判成原语的问题。
+
+---
+
+## 知识库读取原语已可用：正确的验证姿势（2026-11-26 收尾）
+
+上一节记的"未解"已经消掉：`KBOpFindLibrary` / `KBOpFindObject` / `KBOpFetch`
+三个原语**能连续执行**，图2 十余个节点可从 `tra-untractable` 一路推进到
+`processed`。之前反复判定"原语不执行"全部是验证姿势错了。
+
+### 必须遵守的验证顺序
+
+```python
+# 1) 重臂
+inspireStart
+# 2) 热身：先投递一个已知可用的方案并跑几轮（缺这步新方案永不执行）
+reg('CaseFixturePick'); post('CaseFixturePick'); step() x3
+# 3) 登记目标方案（深层子方案要单独登记，见下）
+reg(target)
+# 4) 投递并观察
+post(target)
+```
+
+**为什么必须热身**：新方案只 `post` 时，日志停在
+`[AUTO] route+ key=<名>` + `[BBS] pre-factory` 之后就再无进展，
+既没有 `[SEM] acquire` 也没有 `[BKC] nodes`。先让一条成功链跑一遍，
+同一个方案就能正常展开。
+
+### 深层子方案必须手动登记
+
+`collectRefs` 只从**图2 扫一层**。`ParadigmCaseField` 这种第二层引用不会
+自动进路由表，缺登记时抓取报：
+
+```
+[CATCH] nomatch a=N key=ParadigmCaseField ... foundAt=21 ... eq=1
+```
+
+节点永远停在 `0x104`。解决办法是在 `post` 前对它单独 `task.register`
+（一次只登记一两个，五个连着登记会 HTTP 504）。
+
+### 沙盒旧归档槽会干扰物化
+
+`前端网页/app/data/sandbox/<id>/KRS/<库>/` 下 `>= 4456488` 的 `.txt`
+若是上一轮遗留，会干扰同名方案的物化（表现为图2 只建出占位节点）。
+批量验证前先清掉这批槽。
+
+### 结果怎么读
+
+`sandbox.vars` 里只有 **post 时绑定的参数模板**，`Login` 槽与跨链的
+`Common` 输出**都读不到运行值**。想验证"取到的值对不对"，只有两条路：
+
+1. 让值决定**链的走向**（如 `UIntLE(SlotValue, Gate)` 后用 `Gate` 的两个
+   取值各跑一次，比较图规模/节点状态差异）；
+2. 让值进**表单**（`ServiceUIntStr` → `ParadigmCaseField` → `ServicePack`
+   → `ServiceFormSubmit`），再解码 `forms/<seq>.form`。
+
+第 2 条在本轮仍卡在 `ParadigmCaseField` 的 14 节点链不派出，是下一步的入口。
