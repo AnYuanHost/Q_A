@@ -9031,6 +9031,17 @@ else if (Op == "imgui.runscript") {
 									ArgVec.push_back(GetUIntElement(TPContent(AE)));
 							}
 						}
+						// [ARGS] is the only place that can tell "the caller sent
+						// nothing" apart from "the caller sent a value that lost
+						// its UInt tag on the way in" - both look identical from
+						// the outside (the slot keeps its Login default).
+						fprintf(stderr, "[ARGS] name=%s n=%u tp=%u%c", Nm.c_str(),
+							(unsigned int)ArgVec.size(), TPType(*AV), 10);
+						fflush(stderr);
+					}
+					else {
+						fprintf(stderr, "[ARGS] name=%s absent%c", Nm.c_str(), 10);
+						fflush(stderr);
 					}
 					ReleaseElementFunction(EmptyElement, ParamsOut);
 					Element RDom, ROut, RU;

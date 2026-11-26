@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+One UInt 1 Unlimited Common
+Eight UInt 8 Unlimited Common
+Code64 UInt 64 Unlimited Common
+Seq UInt 0 Unlimited Common
+Slot UInt 11 Unlimited Login
+Index UInt 12 Unlimited Login
+MoodCode UInt 13 Unlimited Login
+FigBase UInt 14 Unlimited Login
+FigCode UInt 15 Unlimited Login

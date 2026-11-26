@@ -1,0 +1,1323 @@
+{
+ "lib": {
+  "name": "测试样例知识库",
+  "folder": "..\\..\\KRS\\CaseFixture_KRS",
+  "offset": 4456448,
+  "depends": [
+   65791,
+   66197,
+   66198,
+   66200,
+   66202
+  ]
+ },
+ "objects": [
+  {
+   "id": "fixture-type",
+   "name": "p07:type:fixture-type"
+  },
+  {
+   "id": "suite-type",
+   "name": "p07:type:suite-type"
+  },
+  {
+   "id": "step-type",
+   "name": "p07:type:step-type"
+  },
+  {
+   "id": "expect-type",
+   "name": "p07:type:expect-type"
+  },
+  {
+   "id": "issue-type",
+   "name": "p07:type:issue-type"
+  },
+  {
+   "id": "quick-type",
+   "name": "p07:type:quick-type"
+  },
+  {
+   "id": "fixture-seq",
+   "name": "p07:q:fixture-seq"
+  },
+  {
+   "id": "fixture-index",
+   "name": "p07:q:fixture-index"
+  },
+  {
+   "id": "fixture-mood",
+   "name": "p07:q:fixture-mood"
+  },
+  {
+   "id": "fixture-figure",
+   "name": "p07:q:fixture-figure"
+  },
+  {
+   "id": "fixture-expect",
+   "name": "p07:q:fixture-expect"
+  },
+  {
+   "id": "fixture-total",
+   "name": "p07:q:fixture-total"
+  },
+  {
+   "id": "fixture-mask",
+   "name": "p07:q:fixture-mask"
+  },
+  {
+   "id": "fixture-note",
+   "name": "p07:q:fixture-note"
+  },
+  {
+   "id": "fixture-moodstr",
+   "name": "p07:q:fixture-moodstr"
+  },
+  {
+   "id": "fixture-major",
+   "name": "p07:q:fixture-major"
+  },
+  {
+   "id": "fixture-minor",
+   "name": "p07:q:fixture-minor"
+  },
+  {
+   "id": "fixture-concl",
+   "name": "p07:q:fixture-concl"
+  },
+  {
+   "id": "fixture-reason",
+   "name": "p07:q:fixture-reason"
+  },
+  {
+   "id": "suite",
+   "name": "p07:type:suite"
+  },
+  {
+   "id": "suite-case",
+   "name": "p07:q:suite-case"
+  },
+  {
+   "id": "suite-total",
+   "name": "p07:q:suite-total"
+  },
+  {
+   "id": "suite-syllogism",
+   "name": "p07:c:suite-syllogism"
+  },
+  {
+   "id": "suite-global",
+   "name": "p07:c:suite-global"
+  },
+  {
+   "id": "sample-0",
+   "name": "p07:c:sample-0"
+  },
+  {
+   "id": "sample-1",
+   "name": "p07:c:sample-1"
+  },
+  {
+   "id": "sample-2",
+   "name": "p07:c:sample-2"
+  },
+  {
+   "id": "sample-3",
+   "name": "p07:c:sample-3"
+  },
+  {
+   "id": "sample-4",
+   "name": "p07:c:sample-4"
+  },
+  {
+   "id": "sample-5",
+   "name": "p07:c:sample-5"
+  },
+  {
+   "id": "sample-6",
+   "name": "p07:c:sample-6"
+  },
+  {
+   "id": "sample-7",
+   "name": "p07:c:sample-7"
+  },
+  {
+   "id": "init",
+   "name": "p07:c:init"
+  },
+  {
+   "id": "contract-init",
+   "name": "p07:c:contract-init"
+  },
+  {
+   "id": "next",
+   "name": "p07:c:next"
+  },
+  {
+   "id": "batch",
+   "name": "p07:c:batch"
+  },
+  {
+   "id": "verdict",
+   "name": "p07:c:verdict"
+  },
+  {
+   "id": "ask-series",
+   "name": "p07:c:ask-series"
+  },
+  {
+   "id": "ask-case",
+   "name": "p07:c:ask-case"
+  },
+  {
+   "id": "ask-expect",
+   "name": "p07:c:ask-expect"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "p07:type:fixture-type",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:fixture-type",
+   "q": 786464,
+   "data": "样例类型"
+  },
+  {
+   "obj": "p07:type:fixture-type",
+   "q": 786466,
+   "data": "测试样例对象的顶层类型：本库所有条目都归属它。"
+  },
+  {
+   "obj": "p07:type:fixture-type",
+   "q": 786463,
+   "data": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:suite-type",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:suite-type",
+   "q": 786464,
+   "data": "样例集类型"
+  },
+  {
+   "obj": "p07:type:suite-type",
+   "q": 786466,
+   "data": "一组有序测试样例：给定序号范围与覆盖率口径。"
+  },
+  {
+   "obj": "p07:type:suite-type",
+   "q": 786463,
+   "data": "p07:type:suite-type"
+  },
+  {
+   "obj": "p07:type:step-type",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:step-type",
+   "q": 786464,
+   "data": "步进类型"
+  },
+  {
+   "obj": "p07:type:step-type",
+   "q": 786466,
+   "data": "样例之间的推进：下一序、批量推进、跨格推进。"
+  },
+  {
+   "obj": "p07:type:step-type",
+   "q": 786463,
+   "data": "p07:type:step-type"
+  },
+  {
+   "obj": "p07:type:expect-type",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:expect-type",
+   "q": 786464,
+   "data": "期望类型"
+  },
+  {
+   "obj": "p07:type:expect-type",
+   "q": 786466,
+   "data": "期望判定及其依据：有效式清单来源与反例说明。"
+  },
+  {
+   "obj": "p07:type:expect-type",
+   "q": 786463,
+   "data": "p07:type:expect-type"
+  },
+  {
+   "obj": "p07:type:issue-type",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:issue-type",
+   "q": 786464,
+   "data": "启发性问题类型"
+  },
+  {
+   "obj": "p07:type:issue-type",
+   "q": 786466,
+   "data": "把\"怎么跑这批样例\"抛成可追溯的问答节点。"
+  },
+  {
+   "obj": "p07:type:issue-type",
+   "q": 786463,
+   "data": "p07:type:issue-type"
+  },
+  {
+   "obj": "p07:type:quick-type",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:quick-type",
+   "q": 786464,
+   "data": "快捷类型"
+  },
+  {
+   "obj": "p07:type:quick-type",
+   "q": 786466,
+   "data": "一步到位的常用组合：取样例并直接给出判定。"
+  },
+  {
+   "obj": "p07:type:quick-type",
+   "q": 786463,
+   "data": "p07:type:quick-type"
+  },
+  {
+   "obj": "p07:q:fixture-seq",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-seq",
+   "q": 786464,
+   "data": "样例序号"
+  },
+  {
+   "obj": "p07:q:fixture-seq",
+   "q": 786466,
+   "data": "本样例在样例集中的序号（0 起）。"
+  },
+  {
+   "obj": "p07:q:fixture-seq",
+   "q": 786463,
+   "data": "p07:q:fixture-seq"
+  },
+  {
+   "obj": "p07:q:fixture-index",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-index",
+   "q": 786464,
+   "data": "样例编码"
+  },
+  {
+   "obj": "p07:q:fixture-index",
+   "q": 786466,
+   "data": "Index = (Figure-1)*64 + MoodCode。"
+  },
+  {
+   "obj": "p07:q:fixture-index",
+   "q": 786463,
+   "data": "p07:q:fixture-index"
+  },
+  {
+   "obj": "p07:q:fixture-mood",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-mood",
+   "q": 786464,
+   "data": "样例式编码"
+  },
+  {
+   "obj": "p07:q:fixture-mood",
+   "q": 786466,
+   "data": "MoodCode = C1*16 + C2*4 + C3。"
+  },
+  {
+   "obj": "p07:q:fixture-mood",
+   "q": 786463,
+   "data": "p07:q:fixture-mood"
+  },
+  {
+   "obj": "p07:q:fixture-figure",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-figure",
+   "q": 786464,
+   "data": "样例格编码"
+  },
+  {
+   "obj": "p07:q:fixture-figure",
+   "q": 786466,
+   "data": "FigureCode = Index/64 + 1。"
+  },
+  {
+   "obj": "p07:q:fixture-figure",
+   "q": 786463,
+   "data": "p07:q:fixture-figure"
+  },
+  {
+   "obj": "p07:q:fixture-expect",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-expect",
+   "q": 786464,
+   "data": "样例期望"
+  },
+  {
+   "obj": "p07:q:fixture-expect",
+   "q": 786466,
+   "data": "该样例期望得到的 RuleValid（1 有效 / 0 无效）。"
+  },
+  {
+   "obj": "p07:q:fixture-expect",
+   "q": 786463,
+   "data": "p07:q:fixture-expect"
+  },
+  {
+   "obj": "p07:q:fixture-total",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-total",
+   "q": 786464,
+   "data": "样例总数"
+  },
+  {
+   "obj": "p07:q:fixture-total",
+   "q": 786466,
+   "data": "样例集中预先登记的样例条数。"
+  },
+  {
+   "obj": "p07:q:fixture-total",
+   "q": 786463,
+   "data": "p07:q:fixture-total"
+  },
+  {
+   "obj": "p07:q:fixture-mask",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-mask",
+   "q": 786464,
+   "data": "样例判据掩码"
+  },
+  {
+   "obj": "p07:q:fixture-mask",
+   "q": 786466,
+   "data": "G1–G4 位权之和，用于一次报出全部不成立条目。"
+  },
+  {
+   "obj": "p07:q:fixture-mask",
+   "q": 786463,
+   "data": "p07:q:fixture-mask"
+  },
+  {
+   "obj": "p07:q:fixture-note",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-note",
+   "q": 786464,
+   "data": "样例说明"
+  },
+  {
+   "obj": "p07:q:fixture-note",
+   "q": 786466,
+   "data": "面向人的一句说明，进入表单标题下方。"
+  },
+  {
+   "obj": "p07:q:fixture-note",
+   "q": 786463,
+   "data": "p07:q:fixture-note"
+  },
+  {
+   "obj": "p07:q:fixture-moodstr",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-moodstr",
+   "q": 786464,
+   "data": "样例式名"
+  },
+  {
+   "obj": "p07:q:fixture-moodstr",
+   "q": 786466,
+   "data": "式编码的助记名（AAA/EAE/…）。"
+  },
+  {
+   "obj": "p07:q:fixture-moodstr",
+   "q": 786463,
+   "data": "p07:q:fixture-moodstr"
+  },
+  {
+   "obj": "p07:q:fixture-major",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-major",
+   "q": 786464,
+   "data": "大前提式"
+  },
+  {
+   "obj": "p07:q:fixture-major",
+   "q": 786466,
+   "data": "第一格大前提的质（A/E/I/O → 0/1/2/3）。"
+  },
+  {
+   "obj": "p07:q:fixture-major",
+   "q": 786463,
+   "data": "p07:q:fixture-major"
+  },
+  {
+   "obj": "p07:q:fixture-minor",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-minor",
+   "q": 786464,
+   "data": "小前提式"
+  },
+  {
+   "obj": "p07:q:fixture-minor",
+   "q": 786466,
+   "data": "小前提的质。"
+  },
+  {
+   "obj": "p07:q:fixture-minor",
+   "q": 786463,
+   "data": "p07:q:fixture-minor"
+  },
+  {
+   "obj": "p07:q:fixture-concl",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-concl",
+   "q": 786464,
+   "data": "结论式"
+  },
+  {
+   "obj": "p07:q:fixture-concl",
+   "q": 786466,
+   "data": "结论的质。"
+  },
+  {
+   "obj": "p07:q:fixture-concl",
+   "q": 786463,
+   "data": "p07:q:fixture-concl"
+  },
+  {
+   "obj": "p07:q:fixture-reason",
+   "q": 786462,
+   "dataSI": "p07:type:quality-type"
+  },
+  {
+   "obj": "p07:q:fixture-reason",
+   "q": 786464,
+   "data": "依据说明"
+  },
+  {
+   "obj": "p07:q:fixture-reason",
+   "q": 786466,
+   "data": "该样例为什么期望有效/无效。"
+  },
+  {
+   "obj": "p07:q:fixture-reason",
+   "q": 786463,
+   "data": "p07:q:fixture-reason"
+  },
+  {
+   "obj": "p07:type:suite",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:type:suite",
+   "q": 786464,
+   "data": "样例集"
+  },
+  {
+   "obj": "p07:type:suite",
+   "q": 786466,
+   "data": "预先登记好的有序样例外壳。"
+  },
+  {
+   "obj": "p07:type:suite",
+   "q": 786463,
+   "data": "p07:type:suite"
+  },
+  {
+   "obj": "p07:q:suite-case",
+   "q": 786462,
+   "dataSI": "p07:type:suite-type"
+  },
+  {
+   "obj": "p07:q:suite-case",
+   "q": 786464,
+   "data": "样例集条目"
+  },
+  {
+   "obj": "p07:q:suite-case",
+   "q": 786466,
+   "data": "样例集里的一条成员，指向具体样例。"
+  },
+  {
+   "obj": "p07:q:suite-case",
+   "q": 786463,
+   "data": "p07:q:suite-case"
+  },
+  {
+   "obj": "p07:q:suite-total",
+   "q": 786462,
+   "dataSI": "p07:type:suite-type"
+  },
+  {
+   "obj": "p07:q:suite-total",
+   "q": 786464,
+   "data": "样例集规模"
+  },
+  {
+   "obj": "p07:q:suite-total",
+   "q": 786466,
+   "data": "样例集条目数。"
+  },
+  {
+   "obj": "p07:q:suite-total",
+   "q": 786463,
+   "data": "p07:q:suite-total"
+  },
+  {
+   "obj": "p07:c:suite-syllogism",
+   "q": 786462,
+   "dataSI": "p07:type:suite-type"
+  },
+  {
+   "obj": "p07:c:suite-syllogism",
+   "q": 786464,
+   "data": "三段论样例集"
+  },
+  {
+   "obj": "p07:c:suite-syllogism",
+   "q": 786466,
+   "data": "8 条样例：覆盖第 1/2/3/4 格，含 5 条有效式（含 1 条弱式）与 3 条典型反例（中项不周延、大项不当周延、两特称否定前提）。序号 0..7 与 CaseFixtureInit 的序号一一对应。"
+  },
+  {
+   "obj": "p07:c:suite-syllogism",
+   "q": 786463,
+   "data": "p07:c:suite-syllogism"
+  },
+  {
+   "obj": "p07:c:suite-syllogism",
+   "q": "p07:q:fixture-total",
+   "dataUInt": 8
+  },
+  {
+   "obj": "p07:c:suite-syllogism",
+   "q": "p07:q:fixture-note",
+   "data": "覆盖 4 格；有效 5 / 无效 3"
+  },
+  {
+   "obj": "p07:c:suite-global",
+   "q": 786462,
+   "dataSI": "p07:type:suite-type"
+  },
+  {
+   "obj": "p07:c:suite-global",
+   "q": 786464,
+   "data": "全库规模"
+  },
+  {
+   "obj": "p07:c:suite-global",
+   "q": 786466,
+   "data": "全库 256 个式的期望分布：24 个有效式，其余 232 式为无效。用于批量检验时给出\"应通过多少条\"的期望值。"
+  },
+  {
+   "obj": "p07:c:suite-global",
+   "q": 786463,
+   "data": "p07:c:suite-global"
+  },
+  {
+   "obj": "p07:c:suite-global",
+   "q": "p07:q:fixture-total",
+   "dataUInt": 256
+  },
+  {
+   "obj": "p07:c:suite-global",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 24
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": 786464,
+   "data": "样例 0 · AAA-1"
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": 786466,
+   "data": "Index=0 → Figure=1, MoodCode=0；期望 RuleValid=1。Barbara：全称肯定三段论的典范，24 有效式之首。"
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": 786463,
+   "data": "p07:c:sample-0"
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": "p07:q:fixture-moodstr",
+   "data": "AAA-1"
+  },
+  {
+   "obj": "p07:c:sample-0",
+   "q": "p07:q:fixture-reason",
+   "data": "Barbara：全称肯定三段论的典范，24 有效式之首。"
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": 786464,
+   "data": "样例 1 · EAE-1"
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": 786466,
+   "data": "Index=17 → Figure=1, MoodCode=17；期望 RuleValid=1。Celarent：大前提全称否定、小前提全称肯定，结论全称否定。"
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": 786463,
+   "data": "p07:c:sample-1"
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 17
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 17
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": "p07:q:fixture-moodstr",
+   "data": "EAE-1"
+  },
+  {
+   "obj": "p07:c:sample-1",
+   "q": "p07:q:fixture-reason",
+   "data": "Celarent：大前提全称否定、小前提全称肯定，结论全称否定。"
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": 786464,
+   "data": "样例 2 · AII-1"
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": 786466,
+   "data": "Index=2 → Figure=1, MoodCode=2；期望 RuleValid=1。Darii：全称肯定 + 特称肯定，结论特称肯定。"
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": 786463,
+   "data": "p07:c:sample-2"
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": "p07:q:fixture-moodstr",
+   "data": "AII-1"
+  },
+  {
+   "obj": "p07:c:sample-2",
+   "q": "p07:q:fixture-reason",
+   "data": "Darii：全称肯定 + 特称肯定，结论特称肯定。"
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": 786464,
+   "data": "样例 3 · AAA-2"
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": 786466,
+   "data": "Index=64 → Figure=2, MoodCode=0；期望 RuleValid=0。反例：第二格 AAA 中项两次都不周延，属中项不周延谬误。"
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": 786463,
+   "data": "p07:c:sample-3"
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 3
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 64
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": "p07:q:fixture-moodstr",
+   "data": "AAA-2"
+  },
+  {
+   "obj": "p07:c:sample-3",
+   "q": "p07:q:fixture-reason",
+   "data": "反例：第二格 AAA 中项两次都不周延，属中项不周延谬误。"
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": 786464,
+   "data": "样例 4 · OAO-3"
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": 786466,
+   "data": "Index=179 → Figure=3, MoodCode=51；期望 RuleValid=1。Bocardo：特称否定 + 全称肯定，结论特称否定。"
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": 786463,
+   "data": "p07:c:sample-4"
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 179
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 51
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": "p07:q:fixture-moodstr",
+   "data": "OAO-3"
+  },
+  {
+   "obj": "p07:c:sample-4",
+   "q": "p07:q:fixture-reason",
+   "data": "Bocardo：特称否定 + 全称肯定，结论特称否定。"
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": 786464,
+   "data": "样例 5 · AAA-4"
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": 786466,
+   "data": "Index=128 → Figure=3, MoodCode=0；期望 RuleValid=0。反例：第四格 AAA 违反\"小项不得在结论中周延\"。"
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": 786463,
+   "data": "p07:c:sample-5"
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 5
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 128
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 3
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": "p07:q:fixture-moodstr",
+   "data": "AAA-4"
+  },
+  {
+   "obj": "p07:c:sample-5",
+   "q": "p07:q:fixture-reason",
+   "data": "反例：第四格 AAA 违反\"小项不得在结论中周延\"。"
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": 786464,
+   "data": "样例 6 · OOO-4"
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": 786466,
+   "data": "Index=255 → Figure=4, MoodCode=63；期望 RuleValid=0。反例：两个特称否定前提推不出任何结论（规则 5）。"
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": 786463,
+   "data": "p07:c:sample-6"
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 6
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 255
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 63
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": "p07:q:fixture-moodstr",
+   "data": "OOO-4"
+  },
+  {
+   "obj": "p07:c:sample-6",
+   "q": "p07:q:fixture-reason",
+   "data": "反例：两个特称否定前提推不出任何结论（规则 5）。"
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": 786464,
+   "data": "样例 7 · AEO-1"
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": 786466,
+   "data": "Index=51 → Figure=1, MoodCode=51；期望 RuleValid=1。弱式：由 AAA-1 直接弱化得到，仍属有效推理。"
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": 786463,
+   "data": "p07:c:sample-7"
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": "p07:q:fixture-seq",
+   "dataUInt": 7
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": "p07:q:fixture-index",
+   "dataUInt": 51
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": "p07:q:fixture-mood",
+   "dataUInt": 51
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": "p07:q:fixture-figure",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": "p07:q:fixture-expect",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": "p07:q:fixture-moodstr",
+   "data": "AEO-1"
+  },
+  {
+   "obj": "p07:c:sample-7",
+   "q": "p07:q:fixture-reason",
+   "data": "弱式：由 AAA-1 直接弱化得到，仍属有效推理。"
+  },
+  {
+   "obj": "p07:c:init",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:init",
+   "q": 786464,
+   "data": "样例初始化器"
+  },
+  {
+   "obj": "p07:c:init",
+   "q": 786466,
+   "data": "给定样例序号 seq，返回该样例的全部基础参数：Index / MoodCode / FigureCode / ExpectedValid / 式名。纯算术反解，无随机、无外部输入——这正是\"直接产生测试数据\"的入口。实现：CaseFixtureInit。"
+  },
+  {
+   "obj": "p07:c:init",
+   "q": 786463,
+   "data": "p07:c:init"
+  },
+  {
+   "obj": "p07:c:init",
+   "q": "p07:q:fixture-note",
+   "data": "CaseFixtureInit {Seq} -> {Index,Mood,Fig,Expect}"
+  },
+  {
+   "obj": "p07:c:contract-init",
+   "q": 786462,
+   "dataSI": "p07:type:fixture-type"
+  },
+  {
+   "obj": "p07:c:contract-init",
+   "q": 786464,
+   "data": "初始化契约"
+  },
+  {
+   "obj": "p07:c:contract-init",
+   "q": 786466,
+   "data": "CaseFixtureInit 的入出约定：{Seq} → {Index, MoodCode, FigureCode, ExpectedValid, MoodName}。Seq 越界时按 8 取模，保证总能给出样例。"
+  },
+  {
+   "obj": "p07:c:contract-init",
+   "q": 786463,
+   "data": "p07:c:contract-init"
+  },
+  {
+   "obj": "p07:c:contract-init",
+   "q": "p07:q:fixture-note",
+   "data": "Seq mod 8；越界不报错，取模后仍可执行"
+  },
+  {
+   "obj": "p07:c:next",
+   "q": 786462,
+   "dataSI": "p07:type:quick-type"
+  },
+  {
+   "obj": "p07:c:next",
+   "q": 786464,
+   "data": "快捷·取下一例"
+  },
+  {
+   "obj": "p07:c:next",
+   "q": 786466,
+   "data": "把序号推进一格并按取模回绕，用于串行遍历样例集。实现：CaseFixtureNext。"
+  },
+  {
+   "obj": "p07:c:next",
+   "q": 786463,
+   "data": "p07:c:next"
+  },
+  {
+   "obj": "p07:c:next",
+   "q": "p07:q:fixture-note",
+   "data": "CaseFixtureNext {Seq} -> {Seq2}"
+  },
+  {
+   "obj": "p07:c:batch",
+   "q": 786462,
+   "dataSI": "p07:type:quick-type"
+  },
+  {
+   "obj": "p07:c:batch",
+   "q": 786464,
+   "data": "快捷·批量推进"
+  },
+  {
+   "obj": "p07:c:batch",
+   "q": 786466,
+   "data": "一次推进多格（步长为 1..7），用于按格抽样式遍历。实现：CaseFixtureBatch。"
+  },
+  {
+   "obj": "p07:c:batch",
+   "q": 786463,
+   "data": "p07:c:batch"
+  },
+  {
+   "obj": "p07:c:batch",
+   "q": "p07:q:fixture-note",
+   "data": "CaseFixtureBatch {Seq, Step} -> {Seq2}"
+  },
+  {
+   "obj": "p07:c:verdict",
+   "q": 786462,
+   "dataSI": "p07:type:quick-type"
+  },
+  {
+   "obj": "p07:c:verdict",
+   "q": 786464,
+   "data": "快捷·合成判定"
+  },
+  {
+   "obj": "p07:c:verdict",
+   "q": 786466,
+   "data": "把 ExpectedValid 与 ActualValid 合成一条结论：Match = (Expected == Actual)，Mask 按 G1–G4 位权给出。上层案例链只读这一个结论即可收尾。实现：CaseFixtureVerdict。"
+  },
+  {
+   "obj": "p07:c:verdict",
+   "q": 786463,
+   "data": "p07:c:verdict"
+  },
+  {
+   "obj": "p07:c:verdict",
+   "q": "p07:q:fixture-mask",
+   "dataUInt": 15
+  },
+  {
+   "obj": "p07:c:verdict",
+   "q": "p07:q:fixture-note",
+   "data": "CaseFixtureVerdict {Exp, Act} -> {Match, Mask}"
+  },
+  {
+   "obj": "p07:c:ask-series",
+   "q": 786462,
+   "dataSI": "p07:type:issue-type"
+  },
+  {
+   "obj": "p07:c:ask-series",
+   "q": 786464,
+   "data": "启发·这批样例怎么跑"
+  },
+  {
+   "obj": "p07:c:ask-series",
+   "q": 786466,
+   "data": "抛出的问题：应以哪一批样例、按什么顺序跑？答案由样例集对象给出，而不是写死在调用方脚本里。对应图2 占位 CaseFixtureAskSeries。"
+  },
+  {
+   "obj": "p07:c:ask-series",
+   "q": 786463,
+   "data": "p07:c:ask-series"
+  },
+  {
+   "obj": "p07:c:ask-series",
+   "q": "p07:q:fixture-note",
+   "data": "问题键：测试样例->样例集"
+  },
+  {
+   "obj": "p07:c:ask-case",
+   "q": 786462,
+   "dataSI": "p07:type:issue-type"
+  },
+  {
+   "obj": "p07:c:ask-case",
+   "q": 786464,
+   "data": "启发·这一条样例是什么"
+  },
+  {
+   "obj": "p07:c:ask-case",
+   "q": 786466,
+   "data": "抛出的问题：第 seq 条样例的编码与期望判定是什么？答案由 CaseFixtureInit 反解给出。对应图2 占位 CaseFixtureAskCase。"
+  },
+  {
+   "obj": "p07:c:ask-case",
+   "q": 786463,
+   "data": "p07:c:ask-case"
+  },
+  {
+   "obj": "p07:c:ask-case",
+   "q": "p07:q:fixture-note",
+   "data": "问题键：测试样例->样例参数"
+  },
+  {
+   "obj": "p07:c:ask-expect",
+   "q": 786462,
+   "dataSI": "p07:type:issue-type"
+  },
+  {
+   "obj": "p07:c:ask-expect",
+   "q": 786464,
+   "data": "启发·这条样例的依据在哪"
+  },
+  {
+   "obj": "p07:c:ask-expect",
+   "q": 786466,
+   "data": "抛出的问题：该期望判定的依据是有效式清单还是显式反例？答案由样例对象的 fixture-reason 槽给出，可在前端只读展示。"
+  },
+  {
+   "obj": "p07:c:ask-expect",
+   "q": 786463,
+   "data": "p07:c:ask-expect"
+  },
+  {
+   "obj": "p07:c:ask-expect",
+   "q": "p07:q:fixture-note",
+   "data": "问题键：测试样例->期望依据"
+  }
+ ]
+}

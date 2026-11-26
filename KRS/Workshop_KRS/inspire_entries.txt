@@ -2,3 +2,6 @@
 # stem	target	allow
 CalculatorStart	CalculatorStart	1
 ParadigmSyllogismCaseViewSource	ParadigmSyllogismCaseView	1
+CaseFixtureInit	CaseFixtureInit	1
+CaseFixturePick	CaseFixturePick	1
+CaseFixtureCase	CaseFixtureCase	1

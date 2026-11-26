@@ -802,7 +802,7 @@ module.exports = {
          *      节点驻留 Tractable 反复重试，表现为"启发任务无法完成替换"。
          *  注册幂等（同名 stem 重复注册只是重建条目），失败不阻断投递，
          *  以便真正缺失的服务仍按原样报错。 */
-        async taskPost({ id, name, count, dup, stem } = {}) {
+        async taskPost({ id, name, count, dup, stem, args } = {}) {
           const client = svcFor(id);
           // 用户投递后，warm 不得再重臂（重臂 teardown 会清掉这条链）。
           markUserEngaged(id);
@@ -825,6 +825,15 @@ module.exports = {
           const params = { name: key };
           if (count != null && count !== '') params.count = Number(count);
           if (dup != null && dup !== '') params.dup = Number(dup);
+          // args: UInt sequence seeded into the sandbox context in .pi leaf
+          // order (Domain first, then Range). Without forwarding it, a posted
+          // task can only ever run with its Login literal defaults - which is
+          // exactly why a fixture sequence could never be selected from the
+          // outside. Array.isArray keeps a single arg from being read as a
+          // count-like scalar.
+          if (Array.isArray(args) && args.length) {
+            params.args = args.map((x) => Number(x) >>> 0);
+          }
           const r = await client.call('sandbox.task.post', params, { timeoutMs: 30000 });
           return { ok: r.ok, payload: r.payload, err: r.err };
         },

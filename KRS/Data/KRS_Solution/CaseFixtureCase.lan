@@ -1,0 +1,32 @@
+{
+	CaseFixtureCase
+	( CaseNo )
+	Index
+	Pending
+}
+{
+	UIntMod
+	( CaseNo Eight )
+	Slot
+	Tractable
+
+	UIntMul
+	( Slot Code64 )
+	Index
+	TraUntractable
+
+	UIntMod
+	( Slot Eight )
+	MoodCode
+	TraUntractable
+
+	UIntDiv
+	( Slot Eight )
+	FigBase
+	TraUntractable
+
+	UIntAdd
+	( FigBase One )
+	FigCode
+	TraUntractable
+}

@@ -1,0 +1,32 @@
+{
+	CaseFixturePick
+	( BatchSeq )
+	Index
+	Pending
+}
+{
+	UIntMod
+	( BatchSeq Eight )
+	Slot
+	Tractable
+
+	UIntMul
+	( Slot Code64 )
+	Index
+	TraUntractable
+
+	UIntMod
+	( Slot Eight )
+	MoodCode
+	TraUntractable
+
+	UIntDiv
+	( Slot Eight )
+	FigBase
+	TraUntractable
+
+	UIntAdd
+	( FigBase One )
+	FigCode
+	TraUntractable
+}
