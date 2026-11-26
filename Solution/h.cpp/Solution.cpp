@@ -149,7 +149,9 @@ namespace Q_A {
     __declspec(noinline) static bool SafeOrderAddQFM(Element& Addr, Element& QF)
     {
         __try { OrderAddQuestionFlowMapFunction(Addr, QF); return true; }
-        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        __except ((fprintf(stderr, "[ADDQ] av code=0x%08X%c",
+            (unsigned int)GetExceptionCode(), 10), fflush(stderr)),
+            EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
     bool SolutionReplaceKRSQuestionFlowMapFunction(Element& Domain, Element& Range)
@@ -858,7 +860,26 @@ fprintf(stderr, "[RMV] n=%zu end=%u\n",
             if (!ChkOk) {
                 continue;
             }
-            if (!SafeOrderAddQFM(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), Range)) {
+            // Trace every AddNode enqueue attempt.
+            {
+                Element& AE = GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI);
+                Element PN;
+                GetEleOrder(ParaPair, 0) |= AE;
+                GetEleOrder(ParaPair, 1) |= Range;
+                ReadQuestionFlowMapFunction(ParaPair, PN);
+                unsigned int AS = NullElementSetTest(PN, NullElementSet) ? 0xFFFFu
+                    : (GetUIntElement(GetEleOrder(PN, QuestionNode_Struct::MapActiveState)) & 0x107);
+                bool AOk = SafeOrderAddQFM(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI), Range);
+                ZeroElementFunction(EmptyElement, PN);
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                static unsigned int s_AddDbg = 0;
+                if (s_AddDbg < 12) {
+                    s_AddDbg++;
+                    fprintf(stderr, "[ADDQ] a=%u st=0x%X ok=%d%c",
+                        GetUIntElement(AE), AS, (int)AOk, 10);
+                    fflush(stderr);
+                }
             }
           }
           catch (...) {

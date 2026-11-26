@@ -2359,6 +2359,79 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 
 				PostQuestionOrderSize = ElementOrderSetTest(GetEleOrder(TractableNode, PostQuestionOrder), ElementOrderSet)
 					? GetEleOrderSize(GetEleOrder(TractableNode, PostQuestionOrder)) : 0;
+                // A node that just settled but has no successors is the
+                // direct evidence of a chain break.  Filter out the control
+                // plane (bootstrap / route / polling) so only business maps
+                // are reported.
+                {
+                    static unsigned int s_NoPost = 0;
+                    if (PostQuestionOrderSize == 0 && s_NoPost < 8) {
+                        char NMI2[48] = { 0 };
+                        try {
+                            Element& MI2 = GetEleOrder(TractableNode, MapInformation);
+                            if (MI2.KeySpace != nullptr && MI2.Size > 0) {
+                                unsigned int ML2 = MI2.Size - 1 < 47 ? MI2.Size - 1 : 47;
+                                memcpy(NMI2, MI2.KeySpace, ML2);
+                            }
+                        }
+                        catch (...) {}
+                        bool Infra = false;
+                        const char* SKIP2[5] = { "Bootstrap", "ServiceRoute",
+                            "KRSPolling", "Dbg", "Service" };
+                        for (unsigned int si2 = 0; si2 < 5; si2++) {
+                            if (strncmp(NMI2, SKIP2[si2], strlen(SKIP2[si2])) == 0) {
+                                Infra = true; break;
+                            }
+                        }
+                        if (!Infra) {
+                            s_NoPost++;
+                            fprintf(stderr, "[PB] no-post a=%u mi=%s%c",
+                                NodeAddress, NMI2, 10);
+                            fflush(stderr);
+                        }
+                        // Dump the Untractable chain head and the first
+                        // few members: a node that never shows up in
+                        // [PROM] blk is simply not reachable from here.
+                        {
+                            static unsigned int s_ChainDump = 0;
+                            if (!Infra && s_ChainDump < 3) {
+                                s_ChainDump++;
+                                unsigned int UF = GetUIntElement(GetEleOrder(
+                                    GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
+                                fprintf(stderr, "[PB] utraF=%u chain:", UF);
+                                unsigned int CA = UF, CI = 0;
+                                while (CA != UINT_MAX && CI < 16 && !BadAddr(CA)) {
+                                    Element& CN = GetEleOrder(GetEleOrder(
+                                        GetEleOrder(Range, QFM_Order), CA / PageSize),
+                                        CA % PageSize);
+                                    unsigned int CS = GetUIntElement(
+                                        GetEleOrder(CN, MapActiveState)) & 0x7;
+                                    fprintf(stderr, " %u:0x%X", CA, CS);
+                                    CA = GetUIntElement(GetEleOrder(CN, NextAddress));
+                                    CI++;
+                                }
+                                fputc(10, stderr);
+                                fflush(stderr);
+                            }
+                        }
+                        // Trace business maps that just settled: shows
+                        // whether SolutionFactory actually wired the
+                        // graph-2 edges into PostQuestionOrder.
+                        static unsigned int s_Settle = 0;
+                        if (!Infra && s_Settle < 24) {
+                            s_Settle++;
+                            fprintf(stderr, "[PB] settle a=%u mi=%s post=%u:",
+                                NodeAddress, NMI2, PostQuestionOrderSize);
+                            for (unsigned int pi2 = 0;
+                                 pi2 < PostQuestionOrderSize && pi2 < 16; pi2 += 2) {
+                                fprintf(stderr, " %u", GetUIntElement(GetEleOrder(
+                                    GetEleOrder(TractableNode, PostQuestionOrder), pi2)));
+                            }
+                            fputc(10, stderr);
+                            fflush(stderr);
+                        }
+                    }
+                }
 
 				for (midI = 0; midI < PostQuestionOrderSize; midI+=2) {
 
