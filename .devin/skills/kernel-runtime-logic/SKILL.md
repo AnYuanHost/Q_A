@@ -3972,3 +3972,34 @@ post(target)
    → `ServiceFormSubmit`），再解码 `forms/<seq>.form`。
 
 第 2 条在本轮仍卡在 `ParadigmCaseField` 的 14 节点链不派出，是下一步的入口。
+
+### 补充：引擎"跑不动了"的判据与处置
+
+一条链跑完之后再次投递，可能整轮 `done` 恒增但 `processed` 不动。判据：
+
+```
+[SEM] catch-skip busy a=N        # 反复出现，且 a=N 指向一次既往投递的占位
+[SEM] stale-reset key=<X>        # 只复位它自己那条链，不复位 a=N 那个键
+[QN] step=...                     # 在推进，但业务节点不派单
+```
+
+实测：热身用 `CaseFixturePick` 跑完后，它的占位 `a=9` 仍被 `catch-skip
+busy` 挡着；等超过 stale 阈值（`QA_SEM_WATCHDOG_MS`）也不复位。此时引擎
+实际上已经空闲，**只能重臂**：
+
+```python
+inspireStart          # 重臂 = 清路由表 + 清信号量
+# 然后重新走一遍：热身 -> 只登记目标 -> 投递
+```
+
+教训：**每个验证回合都以 `inspireStart` 开始**，不要在同一引擎上连续做
+多组投递，否则后一组会被前一组的残留占位锁住，误判成"目标方案不可用"。
+
+### 第二层子方案要能单独投递
+
+`ParadigmCaseField`、`ServiceFieldSeq` 这类子方案不在
+`KRS/Workshop_KRS/inspire_entries.txt` 里时，`task.post` 直接返回
+`code=6`（入口白名单拒绝，日志 `[ENTRY] post rejected key=<名>`）。
+排查"父链里子方案不展开"的第一步，就是**把子方案加进入口花名册单独跑**，
+能跑通才能排除它自身的图结构问题。改完 `inspire_entries.txt` 必须重启
+内核——这张表在进程内只加载一次。
