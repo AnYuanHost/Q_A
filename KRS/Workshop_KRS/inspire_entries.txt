@@ -7,4 +7,6 @@ CaseFixturePick	CaseFixturePick	1
 CaseFixtureCase	CaseFixtureCase	1
 KBOpProbeLibrary	KBOpProbeLibrary	1
 KBOpFetchSlot	KBOpFetchSlot	1
+ServiceFieldSeq	ServiceFieldSeq	1
+ParadigmCaseField	ParadigmCaseField	1
 KBOpProbeEngine	KBOpProbeEngine	1

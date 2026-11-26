@@ -39,6 +39,8 @@ BASE = [
     ('CaseFixtureCase', 'CaseFixtureCase'),
     ('KBOpProbeLibrary', 'KBOpProbeLibrary'),
     ('KBOpFetchSlot', 'KBOpFetchSlot'),
+    ('ServiceFieldSeq', 'ServiceFieldSeq'),
+    ('ParadigmCaseField', 'ParadigmCaseField'),
     ('KBOpProbeEngine', 'KBOpProbeEngine'),
 ]
 
