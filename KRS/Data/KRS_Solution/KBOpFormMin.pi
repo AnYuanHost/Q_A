@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+SvcDir SuperIndex 164170 Unlimited Common
+TagStrC SuperIndex 164180 Unlimited Common
+TagOrdC SuperIndex 164181 Unlimited Common
+FormTitleS String KBOpFormMinProbe Unlimited Common
+Val UInt 7 Unlimited Common
+Lbl String ProbeValue Unlimited Common
+ValS String ValSx Unlimited Login
+PkVal String PkValx Unlimited Login
+PkTitle String PkTitlex Unlimited Login
+Body String Bodyx Unlimited Login
+BTC String BTCx Unlimited Login
+BFC String BFCx Unlimited Login
+FormPkg String FormPkgx Unlimited Login
+Seq UInt 12 Unlimited Login

@@ -1609,6 +1609,15 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 
 	Map PutQuestionFlowMap(&OrderedPairSet, &QuestionFlowMap, PutQuestionFlowMapFunction);
 
+	// GetExceptionInformation() may only be evaluated inside the __except
+	// expression; this filter raises the report.
+	static int ACoreReadFault(unsigned int Code, void* Info)
+	{
+		fprintf(stderr, "[CYCX] code=0x%08X info=%p%c", Code, Info, 10);
+		fflush(stderr);
+		return 1;
+	}
+
 	__declspec(noinline) static bool ReadQFMInner(Element& Domain, Element& Range)
 	{
 		__try {
@@ -1648,7 +1657,8 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 
 		return true;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) {
+		__except (ACoreReadFault(GetExceptionCode(), GetExceptionInformation()),
+			EXCEPTION_EXECUTE_HANDLER) {
 			fprintf(stderr, "[CYC] read-av\n");
 			fflush(stderr);
 			ZeroElementFunction(EmptyElement, Range);

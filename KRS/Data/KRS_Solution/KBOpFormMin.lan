@@ -1,0 +1,57 @@
+{
+	KBOpFormMin
+	( Lbl Val )
+	Seq
+	Pending
+}
+{
+	ServiceUIntStr
+	( Val )
+	ValS
+	Tractable
+
+	ServicePack
+	( TagStrC ValS )
+	PkVal
+	TraUntractable
+
+	ServicePack
+	( TagStrC FormTitleS )
+	PkTitle
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Body
+	TraUntractable
+
+	CopyElement
+	( PkTitle )
+	BTC
+	TraUntractable
+
+	PutPairFirstElement
+	( BTC )
+	Body
+	TraUntractable
+
+	CopyElement
+	( PkVal )
+	BFC
+	TraUntractable
+
+	PutPairSecoundElement
+	( BFC )
+	Body
+	TraUntractable
+
+	ServicePack
+	( TagOrdC Body )
+	FormPkg
+	TraUntractable
+
+	ServiceFormSubmit
+	( SvcDir FormPkg )
+	Seq
+	TraUntractable
+}

@@ -474,6 +474,30 @@ void ReleaseOrderDeep(Element& E)
 	bool ServicePackFunction(Element& Domain, Element& Range)
 	{
 		// Domain = {类型码 UInt, 内容元素}——内容深拷贝移交（类型包自持）。
+		// Always-on: the type code is the single thing the whole form chain
+		// hangs on. When a .pi SuperIndex leaf fails to resolve, Domain[0]
+		// arrives as UINT_MAX and every produced package silently degrades
+		// (the form still writes, but with an empty title/field list).
+		{
+			// Print only the anomalous calls: a healthy type code is 0..4, so
+			// anything else means the SuperIndex leaf behind Domain[0] did not
+			// resolve. Printing every call buries the one that matters.
+			Element& T0 = GetEleOrder(Domain, 0);
+			Element& C0 = GetEleOrder(Domain, 1);
+			long TV = (T0.KeySpace != nullptr && T0.Size == sizeof(unsigned int)) ?
+				(long)GetUIntElement(T0) : -1;
+			if (TV < 0 || TV > 4) {
+				static unsigned int s_Bad = 0;
+				if (s_Bad < 16) {
+					s_Bad++;
+					fprintf(stderr, "[PACKBAD] dn=%u d0sz=%u d0ks=%d t=%ld csz=%u cks=%d%c",
+						GetEleOrderSize(Domain), (unsigned int)T0.Size,
+						(int)(T0.KeySpace != nullptr), TV,
+						(unsigned int)C0.Size, (int)(C0.KeySpace != nullptr), 10);
+					fflush(stderr);
+				}
+			}
+		}
 		NewOrderedPairFunction(EmptyElement, Range);
 		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0));
 		CopyElementFunction(GetEleOrder(Domain, 1), GetEleOrder(Range, 1));
