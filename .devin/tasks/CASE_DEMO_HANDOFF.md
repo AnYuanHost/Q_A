@@ -99,3 +99,47 @@ Invoke-CimMethod -InputObject $p -MethodName Terminate
   恢复源：`前端网页/app/data/sandbox/<id>/KRS/<库名>/`。
 - `ws.sol.compile` 的 `lan`/`pi` **必须绝对路径**；文件末尾要有 CRLF。
 - 沙盒 KRS 是仓库副本，改脚本后要 `sandbox.reset` 才同步。
+
+---
+
+## 本轮追加修复（第 7~9 条）
+
+7. **`SolutionReplace` 的 `AAdd` 前驱写回要按 `APNumber` 边界保护**：
+   越界读 `AP[]` 拿到的是未初始化的 `0xFFFFFFFF` —— 哨兵的另一来源。
+8. **路由表条目必须深拷贝**（`d778648`）：`SvcAutoRegisterRouteKey`
+   用 `&=` 写进 `NmE/SLM/Fl/Ent`，这些局部元素析构后路由条目留下悬空
+   `KeySpace`。**诊断字节看起来完全正确，`ElementEqual` 却永远判不等**。
+   修好后 `nomatch` 归零，一次 45 步的运行里 `success` 从 3 涨到 68。
+9. **`__try` 与 C++ 异常处理不能共存**：可能 AV 的两次信号量播种抽成
+   独立 `noinline` SEH 壳 `SvcSeedSemGuard`。
+
+## 仍然卡住的最后一环
+
+`ParadigmSyllogismCaseView`（投递入口）构建时报
+`[BBI] guarded-fail code=0xC0000005`，`[BKC] a=8 built=0`。
+
+栈（已符号化）：
+
+```
+#4  BootstrapBuildKeyedSolution +0xC34
+#5-#12 (同一地址重复)  BootstrapBuildKeyedSolution +0xD06
+#13 BsBuildInspireGuarded +0x1F
+#14 BootstrapBuildKeyedSolution +0xE86
+#15 BootstrapBuildKeyedSolution +0x22F5
+#16 NewQuestionNodeFunction +0x165
+#17 QuestionNodeConstructMapMapPollingDrivenFunction +0x... 
+#19 RecursionPollingDrivenNodeOccupyFunction +0x148
+```
+
+AV 地址有两种形态：`addr=0x1A`（空基址+26 字节读）与
+`addr=0xFFFFFFFFFFFFFFFF`（-1 指针，典型数组越界索引）。
+
+**已排除**：QFM 容量（`bend=124` / `bpgs=9`，容量 144 没满）；
+地址分配器 QFM 重绑（`[ACM] rebind` 从不打印，说明指针相同）；
+堆损坏（无 `[MF]` 记录）。
+
+**下一步**：`#16 NewQuestionNodeFunction+0x165` 是 `ExpandQFMImpl` 里
+`NewQuestionNodeFunction(EmptyElement, GetEleOrder(HolePage, HoleAddr % PageSize))`
+那一行——顺着 `+0x1A`/`-1` 两个地址形态去核 `HolePage` 的
+`GetEleOrderSize` 是否可能小于 `PageSize`（短页只在 `KeySpace == nullptr`
+时重建，`Size` 非零但短的分支走"迁移保留可读槽"，可能留下不足容量的页）。
