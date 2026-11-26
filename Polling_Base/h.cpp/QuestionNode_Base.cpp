@@ -2385,6 +2385,27 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		// PageSize/End 取合理域外值即视为坏 QFM 直接返回。
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_PageSize));
 		unsigned int QFMEnd = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_Parameter), QFM_End));
+		// Always-on: the three chain heads are the only entry points the pump
+		// dispatches from. A node that is on the Tractable chain but whose
+		// head pointer is UINT_MAX is unreachable and will never run - which
+		// looks identical to "the primitive is broken" from the outside.
+		{
+			// Print on CHANGE only: a fixed budget of N lines runs out long
+			// before the interesting round, which is exactly how the earlier
+			// "probe shows nothing" conclusions went wrong.
+			Element& FEH = GetEleOrder(Range, QFM_FEAddress);
+			unsigned int T1 = GetUIntElement(GetEleOrder(FEH, QFM_TractableF));
+			unsigned int T2 = GetUIntElement(GetEleOrder(FEH, QFM_TractableE));
+			unsigned int T3 = GetUIntElement(GetEleOrder(FEH, QFM_UntractableF));
+			unsigned int T4 = GetUIntElement(GetEleOrder(FEH, QFM_UntractableE));
+			static unsigned int p1 = UINT_MAX, p2 = UINT_MAX, p3 = UINT_MAX, p4 = UINT_MAX;
+			if (T1 != p1 || T2 != p2 || T3 != p3 || T4 != p4) {
+				p1 = T1; p2 = T2; p3 = T3; p4 = T4;
+				fprintf(stderr, "[HEADSX] trF=%u trE=%u unF=%u unE=%u end=%u%c",
+					T1, T2, T3, T4, QFMEnd, 10);
+				fflush(stderr);
+			}
+		}
 		if (PageSize == 0 || PageSize > 65536 || QFMEnd > 0x10000000) {
 			return true;
 		}
@@ -2992,6 +3013,14 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			// Expand 失败哨兵：分不到地址即弃置该节点——
 			// UINT_MAX 落链/落槽都会制造二次损坏。
 			if (GetUIntElement(ExpandAddress) == UINT_MAX) {
+				// Always-on: dropping the node here is silent, yet the caller
+				// shows [ADDQ] ok=1 because the map itself returned normally.
+				// The node then exists in the arena but is on NO chain, so the
+				// pump never dispatches it - the exact "built but never runs"
+				// signature.
+				fprintf(stderr, "[ADDSKIP] node=0x%X expand=MAX%c",
+					GetUIntElement(GetEleOrder(QFMNode, MapActiveState)), 10);
+				fflush(stderr);
 				ReleaseElementFunction(EmptyElement, QFMNode);
 				continue;
 			}

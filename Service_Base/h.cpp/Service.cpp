@@ -3853,6 +3853,19 @@ namespace Q_A {
 	// 都是 UInt，没有这一步就只能靠 .pi 里写死字面量。
 	bool ServiceUIntStrFunction(Element& Domain, Element& Range)
 	{
+		// Always-on: this is the first node of every form chain, so "did it
+		// run at all" decides whether the stall is in dispatch or in settle.
+		{
+			static unsigned int s_UStr = 0;
+			if (s_UStr < 12) {
+				s_UStr++;
+				Element& D0 = GetEleOrder(Domain, 0);
+				fprintf(stderr, "[USTR] dn=%u d0ks=%d d0sz=%u%c",
+					GetEleOrderSize(Domain), (int)(D0.KeySpace != nullptr),
+					(unsigned int)D0.Size, 10);
+				fflush(stderr);
+			}
+		}
 		char Buf[32];
 		unsigned int V = 0;
 		Element& D0 = GetEleOrder(Domain, 0);
