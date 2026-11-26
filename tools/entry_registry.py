@@ -37,6 +37,8 @@ BASE = [
     ('CaseFixtureInit', 'CaseFixtureInit'),
     ('CaseFixturePick', 'CaseFixturePick'),
     ('CaseFixtureCase', 'CaseFixtureCase'),
+    ('KBOpProbeLibrary', 'KBOpProbeLibrary'),
+    ('KBOpProbeEngine', 'KBOpProbeEngine'),
 ]
 
 

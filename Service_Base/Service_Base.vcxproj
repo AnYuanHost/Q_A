@@ -146,6 +146,7 @@
     <ClInclude Include="h.cpp\All_Service_Base.h" />
     <ClInclude Include="h.cpp\ServiceIntentionalitySuperIndex.h" />
     <ClInclude Include="h.cpp\Service.h" />
+    <ClInclude Include="h.cpp\KBOp_Base.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Service.cpp" />
@@ -154,6 +155,7 @@
     </ClCompile>
     <ClCompile Include="h.cpp\ServiceEngine.cpp" />
     <ClCompile Include="h.cpp\ServiceKRSData.cpp" />
+    <ClCompile Include="h.cpp\KBOp_Base.cpp" />
     <ClCompile Include="h.cpp\ServiceTestMain.cpp" />
   </ItemGroup>
   <ItemGroup>

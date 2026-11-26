@@ -1088,6 +1088,9 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	extern Q_A::Map ServiceFormReceipt;
 	extern Q_A::Map ServiceUIntStr;
 	extern Q_A::Map ServiceFieldSeq;
+	extern Q_A::Map KBOpFindLibrary;
+	extern Q_A::Map KBOpFindObject;
+	extern Q_A::Map KBOpFetch;
 
 	static std::string CalcStreamStr(Element& E)
 	{
@@ -1380,6 +1383,12 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		{ "ServiceKBaseList", &ServiceKBaseList },
 		{ "UiDataFetch", &UiDataFetch },
 		{ "ServiceKBaseObjects", &ServiceKBaseObjects },
+		// Knowledge-base access for scripts: a solution locates a library,
+		// resolves an object by name and pulls one quality slot, without
+		// any domain number being known at authoring time.
+		{ "KBOpFindLibrary", &KBOpFindLibrary },
+		{ "KBOpFindObject", &KBOpFindObject },
+		{ "KBOpFetch", &KBOpFetch },
 		{ "ServiceInspectContexts", &ServiceInspectContexts },
 		{ "ServiceInspectQFlow", &ServiceInspectQFlow },
 		{ "ServiceInspectMachine", &ServiceInspectMachine },
