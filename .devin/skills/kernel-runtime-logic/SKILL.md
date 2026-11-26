@@ -3785,3 +3785,71 @@ EES 槽，槽与全局 `gDbgRoutesEl` 共用一块 `KeySpace`。同一槽再注�
 **下一步入口**：`SolutionFactorySecoundNodeOrderInlinkConstructFunction`
 的地址反查 `GetEleOrder(AddressOrder, <前驱序号>)`，核同一序被两次引用时
 `SLNO_End` 与实际地址表长度是否一致。
+
+---
+
+## 知识库质料的解析链：q 回查 + 两张原语表（2026-11-26）
+
+### 一、质性编号 `q` 是可解析的（本轮的正面结论）
+
+`kbase.object` 返回的每个 pair 里 `q` 是**质性对象的超索引编号**，不是名字。
+想按名字取值，必须回查：
+
+```
+kbase.objects {context}         -> [{si, name, size, refs}]
+kbase.object  {context, si}     -> {si, name, size, pairs:[{q, m:{t, v}}]}
+```
+
+把 `q` 拿到 `kbase.objects` 的 si→name 表里一查就得到质性名。实测（样例对象
+`样例 0 · AAA-1`）：
+
+```
+q=4456749 -> 样例格编码     t=bytes  v=0x01
+q=4456750 -> 样例期望       t=bytes  v=0x01
+q=4456754 -> 样例式名       t=bytes  'AAA-1'
+```
+
+**这就是「方案通过初始化-计算-检索拿质料」的可行路径**，且不需要把数据
+烘进 `.pi`。注意 `q` 的取值区间是**发号库自己的编号段**（样例库 4456xxx、
+Form 库 44564xx），跨库按 `q` 直接查会错，必须用**同一个 context**的名单。
+
+### 二、内核知识库（id=2, context=2）里有整套结构描述对象
+
+`65541..65551` 是问答流图的元信息：映射信息流 / 节点状态信息流 /
+内连接信息流 / 节点域信息流 / 替换前后问答流图 / 前置参数信息 / 语境信息；
+`65617 内核用知识库基础信息` 配上每库的 `启动信息 / 文件夹地址 / 相对地址 /
+字典意向性对象超索引` 是库定位的官方结构。想按库定位，优先读这些，
+不要再靠 folder 字符串后缀匹配。
+
+### 三、原语解析有两张表，加错就不生效
+
+`ServiceEngine.cpp` 里有两处名字表：
+
+- 一处只供诊断/列表（`{ "Name", &Map }` 那一组）
+- **`SvcPMapTable`** —— 节点按名解析时真正查的是它
+
+只加前者，节点解析不到原语后**直接标 done**，日志只剩
+`[BCR] pending=N mi=<名>?`，永远没有 `[SEM] acquire`。排查这类
+「投递成功但链不动」时，先确认名字在 `SvcPMapTable` 里。
+
+### 四、诊断"链不展开"的可复现对照法
+
+不要一上来就读 QEM/信号量。先做**孪生对照**：
+
+1. 复制一个已知能跑的方案，只改名字 → 若也跑不动，说明是「新方案需要先
+   有一条成功捕获链热身」的会话级现象，不是方案问题。
+2. 热身（先 post 那个能跑的）之后再跑孪生 → 能跑则问题回到「方案内容」。
+3. 把可疑原语从首节点挪到**非首节点** → 若整条链（含纯算术首节点）都不
+   展开，落点就是该原语的可调用性。
+
+实测结论：`KBOpFindLibrary` 只要出现在图2 里，同图的 `UIntMod/UIntMul`
+也不展开——说明是**解析阶段**失败，不是执行失败。
+
+### 五、未解
+
+`KBOpFindLibrary` 已进 `SvcPMapTable`、已加 `__declspec(dllexport)`、
+Domain/Range 已放宽到 `NullElementSet`，节点仍不执行。下一步应从
+`SvcPMapTable` 的消费侧（`SvcPrivateMapLookup` 之类的按名查表函数）确认：
+查到的 `Range.KeySpace` 是否只在**本翻译单元**有效——我的 Map 定义在
+`KBOp_Base.cpp`，而能工作的服务原语都定义在 `Service.cpp`，把三个 Map 的
+定义搬进 `Service.cpp` 是最省事的验证。
