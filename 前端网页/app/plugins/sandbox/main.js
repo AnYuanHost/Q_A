@@ -411,7 +411,12 @@ module.exports = {
      *  refs 随 register 一起交给内核，由它在进程内批量补登记路由。 */
     function collectRefs(solDir, stem, depth, acc) {
       const out = acc || [];
-      if (depth > 2) return out;
+      // 深度上限决定"第几层子方案的子方案"能被登记。范式案例链是
+      // View→CaseRun→ParadigmSyllogismRun→SyllogismDecode→Stage1→Stage2，
+      // 深度 2 只覆盖到第三层，第四层以后的占位永远 nomatch（捕获扫到却
+      // 认不出、也不报错）。放宽到 6：链路再深几层也不会静默断掉，
+      // 而方案数量有限，多登记几次的代价可忽略。
+      if (depth > 6) return out;
       for (const nm of referencedSolutions(solDir, stem)) {
         if (out.includes(nm)) continue;
         if (!fs.existsSync(path.join(solDir, nm + '.lan'))) continue;
