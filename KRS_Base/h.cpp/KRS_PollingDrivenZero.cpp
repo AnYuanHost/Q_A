@@ -1992,7 +1992,14 @@ static unsigned int SLMSlotBorn[8192];
 		// 链头指纹：head 恒定且零派单时，唯一能区分"链头空槽/状态不符/
 		// 派发后回退"的信息就是链头节点的原始状态字与 MI。
 		static int ALotHeadDiag = -1;
-		if (ALotHeadDiag < 0) { char* DE = nullptr; size_t DL = 0; ALotHeadDiag = (_dupenv_s(&DE, &DL, "QA_DIAG") == 0 && DE != nullptr) ? 1 : 0; free(DE); }
+		// 沙盒插件 spawn daemon 时会删掉 QA_DIAG，链头指纹改用独立开关，
+		// 否则"业务图有可执行节点却零派单"这件事在沙盒里永远看不见。
+		if (ALotHeadDiag < 0) {
+			char* DE = nullptr; size_t DL = 0;
+			ALotHeadDiag = ((_dupenv_s(&DE, &DL, "QA_DIAG") == 0 && DE != nullptr) ||
+				(_dupenv_s(&DE, &DL, "QA_QFMDIAG") == 0 && DE != nullptr)) ? 1 : 0;
+			free(DE);
+		}
 		if (ALotHeadDiag && GetUIntElement(CycleAddress) != UINT_MAX) {
 			Element HNode;
 			GetEleOrder(ParaPair, 0) |= CycleAddress;

@@ -4555,6 +4555,50 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		}
 		catch (...) {}
 		if (ElementOrderSetTest(Snap, ElementOrderSet)) {
+			// 业务图链头指纹：必须与本函数组装的 Snapshot 同源，才能把
+			// "前端看到的空图" 与 "后端某一相把链清掉" 对起来。
+			{
+				static int QMOn = -1;
+				if (QMOn < 0) { char* E2 = nullptr; size_t L2 = 0; _dupenv_s(&E2, &L2, "QA_QFMDIAG"); QMOn = (E2 != nullptr) ? 1 : 0; free(E2); }
+				if (QMOn) {
+					using namespace KRSPollingDrivenZero_Struct;
+					using namespace QuestionFlowMap_Struct;
+					using namespace QuestionNode_Struct;
+					try {
+						Element& Q = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+						Element& FE = GetEleOrder(Q, QFM_FEAddress);
+						fprintf(stderr, "[QMSTATE] ks=%p end=%u trF=%u trE=%u unF=%u unE=%u peF=%u peE=%u sn=%u%c",
+							(void*)Q.KeySpace,
+							GetUIntElement(GetEleOrder(GetEleOrder(Q, QFM_Parameter), QFM_End)),
+							GetUIntElement(GetEleOrder(FE, QFM_TractableF)),
+							GetUIntElement(GetEleOrder(FE, QFM_TractableE)),
+							GetUIntElement(GetEleOrder(FE, QFM_UntractableF)),
+							GetUIntElement(GetEleOrder(FE, QFM_UntractableE)),
+							GetUIntElement(GetEleOrder(FE, QFM_PendingF)),
+							GetUIntElement(GetEleOrder(FE, QFM_PendingE)),
+							GetEleOrderSize(Snap), 10);
+						fflush(stderr);
+						Element& S1 = GetEleOrder(Snap, 0);
+						Element& S2 = GetEleOrder(Snap, 1);
+						Element& S3 = GetEleOrder(Snap, 2);
+						for (unsigned int SI = 0; SI < GetEleOrderSize(S3); SI++) {
+							Element& Row = GetEleOrder(S3, SI);
+							Element& Nodes = GetEleOrder(Row, 3);
+							for (unsigned int NI = 0; NI < GetEleOrderSize(Nodes); NI++) {
+								Element& NR = GetEleOrder(Nodes, NI);
+								const char* MI = GetEleOrder(NR, 1).KeySpace;
+								fprintf(stderr, "[QMNODE] key=%s a=%u st=%u mi=%s%c",
+									GetEleOrder(Row, 0).KeySpace ? GetEleOrder(Row, 0).KeySpace : "",
+									GetUIntElement(GetEleOrder(NR, 0)),
+									GetUIntElement(GetEleOrder(NR, 3)),
+									MI ? MI : "", 10);
+							}
+						}
+						fflush(stderr);
+					}
+					catch (...) {}
+				}
+			}
 			ZeroElementFunction(EmptyElement, GetEleOrder(Range, 6));
 			GetEleOrder(Range, 6) &= Snap;
 		}
@@ -4712,6 +4756,28 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 						}
 					}
 					if (!HDead) continue;
+					// 链头"不是本家族状态"不等于链坏：机件节点与业务节点
+					// 共用同一张四链语义，一条链上完全可以混居两个家族
+					// （实证：[HEADSX] end=14 trF=4294967295 trE=2、unF/unE
+					// 全 MAX，而 [SCOPE] 同一时刻仍报 3 个活节点）。旧口径
+					// 在这里全图重建，把整个业务图按"链态"重排，节点被挪到
+					// 另一条链、前驱判定随之失效，链从此不再推进。
+					// 正确口径与链重建扫描一致：只有链头真的走不通（越界/
+					// 空槽/非序槽）才算损坏，状态不符一律留给正常晋升。
+					{
+						bool HWalkable = false;
+						if (HAddr / PageSize < GetEleOrderSize(Order)) {
+							Element& HPg = GetEleOrder(Order, HAddr / PageSize);
+							if (ElementOrderSetTest(HPg, ElementOrderSet) &&
+								HAddr % PageSize < GetEleOrderSize(HPg)) {
+								Element& HN = GetEleOrder(HPg, HAddr % PageSize);
+								HWalkable = !NullElementSetTest(HN, NullElementSet) &&
+									ElementOrderSetTest(HN, ElementOrderSet) &&
+									GetEleOrderSize(HN) > NextAddress;
+							}
+						}
+						if (HWalkable) continue;
+					}
 					unsigned int Prev = UINT_MAX, First = UINT_MAX, Cnt = 0;
 					for (unsigned int PI2 = 0; PI2 < GetEleOrderSize(Order); PI2++) {
 						Element& Pg2 = GetEleOrder(Order, PI2);

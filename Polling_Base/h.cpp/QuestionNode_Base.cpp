@@ -30,6 +30,20 @@ namespace Q_A {
 		return On != 0;
 	}
 
+	// 回收链指纹开关：沙盒插件起 daemon 时会删掉 QA_DIAG，改用独立变量，
+	// 使"整条业务图在一次回收里被清空"可被单独打开观察。
+	static bool QuestionFlowMapDiagOn()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_QFMDIAG");
+			On = (E != nullptr) ? 1 : 0;
+			free(E);
+		}
+		return On != 0;
+	}
+
 	// ===== 期二：SEH 安全元素读（野 KeySpace 下"查描述符"自身会 AV）=====
 	// noinline + 无对象展开——此类函数体内方可 __try（C2712）。
 #ifndef EXCEPTION_EXECUTE_HANDLER
@@ -1799,6 +1813,19 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				GetUIntElement(GetEleOrder(FEOrd, QFM_PendingE)) = RmL;
 			}
 			if (GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedF)) == RmA) {
+				// Fingerprint: the business (QuestionMap) chains are only
+				// reachable two ways -- a node's own completion (PushBack
+				// moves Tractable->Processed) or this recycle sweep. When a
+				// whole live graph collapses in one sweep, the only way to
+				// tell "those nodes really finished" from "this Range is not
+				// the map those addresses live in" is to print both the
+				// recycled address and the map it was recycled from.
+				if (QuestionFlowMapDiagOn()) {
+					fprintf(stderr, "[RMP] rm=%u next=%u last=%u trF=%u ks=%p%c", RmA, RmN, RmL,
+						GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)),
+						(void*)Range.KeySpace, 10);
+					fflush(stderr);
+				}
 				GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedF)) = RmN;
 			}
 			if (GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedE)) == RmA) {

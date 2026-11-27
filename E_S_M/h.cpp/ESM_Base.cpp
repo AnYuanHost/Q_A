@@ -182,6 +182,13 @@ namespace Q_A {
 		// reaches the declared output slot depends entirely on what the engine
 		// passed as Range. Printing both shapes is the only way to tell "the
 		// copy did not run" from "the copy ran into a detached element".
+		//
+		// 结论（2026-11-27 实测）：域是 {ctx|node|param} 序时，ESM 在调用算子前
+		// 已把它解析成一层"值元素"，本函数再按 Element 结构逐字节复制，输出槽
+		// 拿到的是 {Size, 指针, 引用计数} —— "元素的元素"。实测 KBProbeE：
+		// Mid=UInt(2) 4 字节 → Cp 得 Size 字段=4 → Out 得 Size 字段=16。
+		// 这与链/调度无关，是语义：CopyElement 复制元素本身，取值该用
+		// UIntCopy 或先物化成 UInt。
 		{
 			static unsigned int s_CopyProbe = 0;
 			if (s_CopyProbe < 40) {

@@ -1,0 +1,22 @@
+{
+	KBSuccProbe
+	( )
+	Out
+	Pending
+}
+{
+	UIntAdd
+	( One One )
+	Mid
+	Tractable
+
+	UIntSuccessor
+	( Mid )
+	Mid2
+	TraUntractable
+
+	UIntSuccessor
+	( Mid2 )
+	Out
+	TraUntractable
+}
