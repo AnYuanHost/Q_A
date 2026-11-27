@@ -1,0 +1,32 @@
+{
+	ContextMaintainSelfTest
+	( CtxUInt NameS CtxSI Value )
+	Verdict
+	Pending
+}
+{
+	ContextMaintainEnsure
+	( CtxUInt CtxSI )
+	Ready
+	Tractable
+
+	ContextMaintainPut
+	( CtxUInt NameS CtxSI Value )
+	PutDone
+	TraUntractable
+
+	ContextMaintainGet
+	( CtxUInt NameS CtxSI )
+	Got
+	TraUntractable
+
+	UIntSub
+	( Got Value )
+	Diff
+	TraUntractable
+
+	UIntSub
+	( One Diff )
+	Verdict
+	TraUntractable
+}

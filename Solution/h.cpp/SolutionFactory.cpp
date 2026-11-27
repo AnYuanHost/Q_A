@@ -368,6 +368,11 @@ namespace Q_A {
 
         unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Parameter), SLNO_End));
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Parameter), SLNO_PageSize));
+        // 第二图节点数指纹：构建只产出 1 个节点（[BBI] add=1）而脚本写着 4 个时，
+        // 唯一能区分"解析未读到"与"工厂循环提前退出"的就是这里的 End/PageSize。
+        fprintf(stderr, "[C2ND] end=%u page=%u addn=%u%c", End, PageSize,
+            (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)), 10);
+        fflush(stderr);
 
         GetUIntElement(UIntElement) = End;
         UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode));
@@ -392,10 +397,12 @@ namespace Q_A {
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
             ReadQuestionFlowMapFunction(ParaOrder, AimNode);
 
+            fprintf(stderr, "[C2ND] it=%u%c", midI, 10); fflush(stderr);
             GetUIntElement(UIntElement) = midI;
             GetEleOrder(ParaOrder, 0) |= UIntElement;
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
             ReadSolutionLanguageNodeOrderFunction(ParaOrder, OneNode);
+            fprintf(stderr, "[C2ND] it=%u read-ok%c", midI, 10); fflush(stderr);
 
             SolutionFactoryConstructRealityMapInformationFunction(OneNode, AimNode);
 

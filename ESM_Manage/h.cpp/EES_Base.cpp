@@ -2662,4 +2662,229 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 		Map EESTotalTest(&NullElementSet, &NullElementSet, EESTotalTestFunction);
 	}
+
+	// ===== 语境槽操作（A 方案）=====
+	// 为什么需要：脚本 .pi 的每一行是 `名字 类型 槽号 生命周期 语境`。槽号
+	// 是该语境（SuperIndex）内部的项地址，语境本身由 EES 的 SubEES 表
+	// （SuperIndex → 子检索器）解析。过去两者之间没有显式联系：SubEES 表
+	// 只用来判"这个语境登不登录"，槽号在编译期被彻底忽略（参数只按名字
+	// 建项），于是 `One UInt 1` 与 `MoodCode UInt 1` 落到同一个项上互相
+	// 覆盖（实测 One 读到 33、FigOut 读到 33，正确值是 1）。
+	// 这一组操作把"语境 → 子检索器 → 槽"的对应在构建期显式确定下来。
+	static bool ContextSubEESLookup(Element& EES, Element& ContextSI, Element** OutSub)
+	{
+		*OutSub = nullptr;
+		Element& SubOrder = GetEleOrder(EES, EESSubEES);
+		if (!ElementOrderSetTest(SubOrder, ElementOrderSet) || SubOrder.KeySpace == nullptr) {
+			return false;
+		}
+		Element Pair;
+		NewOrderedPairFunction(EmptyElement, Pair);
+		Element Bool;
+		NewBoolElementFunction(EmptyElement, Bool);
+		unsigned int N = GetEleOrderSize(SubOrder) / sizeof(Element);
+		bool Hit = false;
+		for (unsigned int I = 0; I < N; I++) {
+			Element& Entry = GetEleOrder(SubOrder, I);
+			if (Entry.KeySpace == nullptr || GetEleOrderSize(Entry) <= SubEESEle) continue;
+			GetEleOrder(Pair, 0) |= ContextSI;
+			GetEleOrder(Pair, 1) |= GetEleOrder(Entry, SubEESSuperIndex);
+			ElementEqualFunction(Pair, Bool);
+			if (GetBoolElement(Bool)) {
+				*OutSub = &GetEleOrder(Entry, SubEESEle);
+				Hit = true;
+				break;
+			}
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, Bool);
+		return Hit;
+	}
+
+	bool SelectContextSubEESFunction(Element& Domain, Element& Range)
+	{
+		using namespace ContextSlot_Struct;
+		using namespace EES_Base_Struct;
+		Element* Sub = nullptr;
+		if (GetEleOrderSize(Domain) <= CS_Slot) {
+			throw Element(ExceptionCode::OrderOut, nullptr);
+		}
+		if (!ContextSubEESLookup(GetEleOrder(Domain, CS_EES),
+			GetEleOrder(Domain, CS_ContextSI), &Sub) || Sub == nullptr) {
+			// 语境未登记：调用方必须先登录（LoginSubEESEES），
+			// 否则这里没有"槽对应哪个检索器"可言。
+			throw Element(ExceptionCode::SelectFailException, nullptr);
+		}
+		Range.KeySpace = (char*)Sub;
+		Range.Size = sizeof(Element);
+		return true;
+	}
+
+	Map SelectContextSubEES(&ElementOrderSet, &NullElementSet, SelectContextSubEESFunction);
+
+	bool ReadContextSlotCapacityFunction(Element& Domain, Element& Range)
+	{
+		using namespace ContextSlot_Struct;
+		using namespace SuperIndexSubEES_Struct;
+		Element* Sub = nullptr;
+		if (!ContextSubEESLookup(GetEleOrder(Domain, CS_EES),
+			GetEleOrder(Domain, CS_ContextSI), &Sub) || Sub == nullptr) {
+			GetUIntElement(Range) = 0;
+			return true;
+		}
+		// 槽容量 = 子检索器的项区容量（每页 PageSize 项 × 页数）。
+		unsigned int PageSize = 0, End = 0;
+		unsigned int PgCnt = GetEleOrderSize(GetEleOrder(*Sub, SEES_SI_Order)) / sizeof(Element);
+		Element& Prm = GetEleOrder(*Sub, SEES_SI_Parameter);
+		if (GetEleOrderSize(Prm) > SEES_SI_End) {
+			PageSize = GetUIntElement(GetEleOrder(Prm, SEES_SI_PageSize));
+			End = GetUIntElement(GetEleOrder(Prm, SEES_SI_End));
+		}
+		GetUIntElement(Range) = PageSize == 0 ? 0 : (unsigned int)(End * PgCnt);
+		return true;
+	}
+
+	Map ReadContextSlotCapacity(&ElementOrderSet, &NullElementSet, ReadContextSlotCapacityFunction);
+
+	bool TestContextSlotOccupiedFunction(Element& Domain, Element& Range)
+	{
+		using namespace ContextSlot_Struct;
+		using namespace SuperIndexSubEES_Struct;
+		Element* Sub = nullptr;
+		GetBoolElement(Range) = false;
+		if (!ContextSubEESLookup(GetEleOrder(Domain, CS_EES),
+			GetEleOrder(Domain, CS_ContextSI), &Sub) || Sub == nullptr) {
+			return true;
+		}
+		unsigned int Slot = GetUIntElement(GetEleOrder(Domain, CS_Slot));
+		unsigned int PageSize = 0;
+		Element& Prm = GetEleOrder(*Sub, SEES_SI_Parameter);
+		if (GetEleOrderSize(Prm) > SEES_SI_End) {
+			PageSize = GetUIntElement(GetEleOrder(Prm, SEES_SI_PageSize));
+		}
+		if (PageSize == 0) return true;
+		Element& Order = GetEleOrder(*Sub, SEES_SI_Order);
+		if (Slot / PageSize >= GetEleOrderSize(Order) / sizeof(Element)) return true;
+		Element& Page = GetEleOrder(Order, Slot / PageSize);
+		if (Page.KeySpace == nullptr || (Slot % PageSize) * 3 >= GetEleOrderSize(Page)) return true;
+		Element& Info = GetEleOrder(Page, (Slot % PageSize) * 3);
+		GetBoolElement(Range) = !NullElementSetTest(Info, NullElementSet);
+		return true;
+	}
+
+	Map TestContextSlotOccupied(&ElementOrderSet, &BoolSet, TestContextSlotOccupiedFunction);
+
+	// Read the value stored at a context slot.
+	bool ReadContextSlotFunction(Element& Domain, Element& Range)
+	{
+		using namespace ContextSlot_Struct;
+		using namespace SuperIndexSubEES_Struct;
+		Element* Sub = nullptr;
+		if (!ContextSubEESLookup(GetEleOrder(Domain, CS_EES),
+			GetEleOrder(Domain, CS_ContextSI), &Sub) || Sub == nullptr) {
+			throw Element(ExceptionCode::SelectFailException, nullptr);
+		}
+		Element& Mgr = *Sub;
+		Element& MgrMap = GetEleOrder(Mgr, SubEESMap);
+		Element& SlotE = GetEleOrder(Domain, CS_Slot);
+		Element Pair;
+		NewOrderedPairFunction(EmptyElement, Pair);
+		Element Addr;
+		NewUIntElementFunction(EmptyElement, Addr);
+		Element Miss;
+		NewBoolElementFunction(EmptyElement, Miss);
+		GetEleOrder(Pair, 0) |= SlotE;
+		GetEleOrder(Pair, 1) |= GetEleOrder(Mgr, SubEESEle);
+		GetMapElement(GetEleOrder(MgrMap, SubEESSelect)).MapActive(Pair, Addr);
+		GetEleOrder(Pair, 0) |= Addr;
+		GetMapElement(GetEleOrder(MgrMap, SubEESOutTest)).MapActive(Pair, Miss);
+		bool Empty = GetBoolElement(Miss);
+		if (!Empty) {
+			GetMapElement(GetEleOrder(MgrMap, SubEESReadInf)).MapActive(Pair, Range);
+		}
+		GetMapElement(GetEleOrder(MgrMap, ReleaseSubEESAddress)).MapActive(EmptyElement, Addr);
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, Addr);
+		ReleaseElementFunction(EmptyElement, Miss);
+		if (Empty) throw Element(ExceptionCode::OrderOut, nullptr);
+		return true;
+	}
+
+	Map ReadContextSlot(&ElementOrderSet, &NullElementSet, ReadContextSlotFunction);
+
+	// Enumerate occupied slots of one context as {UInt slot, name}.
+	bool ListContextSlotsFunction(Element& Domain, Element& Range)
+	{
+		using namespace ContextSlot_Struct;
+		using namespace SuperIndexSubEES_Struct;
+		Element U0;
+		NewUIntElementFunction(EmptyElement, U0);
+		GetUIntElement(U0) = 0;
+		UIntNewElementOrderFunction(U0, Range);
+		Element* Sub = nullptr;
+		if (!ContextSubEESLookup(GetEleOrder(Domain, CS_EES),
+			GetEleOrder(Domain, CS_ContextSI), &Sub) || Sub == nullptr) {
+			ReleaseElementFunction(EmptyElement, U0);
+			return true;
+		}
+		Element& Mgr = *Sub;
+		Element& MgrMap = GetEleOrder(Mgr, SubEESMap);
+		Element Pair;
+		NewOrderedPairFunction(EmptyElement, Pair);
+		Element Cur;
+		NewUIntElementFunction(EmptyElement, Cur);
+		Element Next;
+		NewUIntElementFunction(EmptyElement, Next);
+		Element NameE;
+		GetMapElement(GetEleOrder(MgrMap, FirstSubEESAddress)).MapActive(EmptyElement, Cur);
+		unsigned int Count = 0, Guard = 0;
+		while (GetUIntElement(Cur) != UINT_MAX && Guard++ < 65536) {
+			Count++;
+			GetMapElement(GetEleOrder(MgrMap, NextSubEESAddress)).MapActive(EmptyElement, Next);
+			GetUIntElement(Cur) = GetUIntElement(Next);
+		}
+		Element Num;
+		NewUIntElementFunction(EmptyElement, Num);
+		GetUIntElement(Num) = Count;
+		ReleaseElementFunction(EmptyElement, Range);
+		UIntNewElementOrderFunction(Num, Range);
+		GetMapElement(GetEleOrder(MgrMap, FirstSubEESAddress)).MapActive(EmptyElement, Cur);
+		unsigned int Idx = 0;
+		Guard = 0;
+		while (GetUIntElement(Cur) != UINT_MAX && Idx < Count && Guard++ < 65536) {
+			Element Row;
+			Element Two;
+			NewUIntElementFunction(EmptyElement, Two);
+			GetUIntElement(Two) = 2;
+			UIntNewElementOrderFunction(Two, Row);
+			ReleaseElementFunction(EmptyElement, Two);
+			Element SlotE;
+			NewUIntElementFunction(EmptyElement, SlotE);
+			GetUIntElement(SlotE) = GetUIntElement(Cur);
+			GetEleOrder(Row, 0) &= SlotE;
+			GetEleOrder(Pair, 0) |= Cur;
+			GetEleOrder(Pair, 1) |= GetEleOrder(Mgr, SubEESEle);
+			GetMapElement(GetEleOrder(MgrMap, SubEESReadInf)).MapActive(Pair, NameE);
+			GetEleOrder(Row, 1) = NameE;
+			ZeroElementFunction(EmptyElement, NameE);
+			GetEleOrder(Range, Idx) &= Row;
+			Idx++;
+			GetMapElement(GetEleOrder(MgrMap, NextSubEESAddress)).MapActive(EmptyElement, Next);
+			GetUIntElement(Cur) = GetUIntElement(Next);
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, Cur);
+		ReleaseElementFunction(EmptyElement, Next);
+		ReleaseElementFunction(EmptyElement, Num);
+		ReleaseElementFunction(EmptyElement, U0);
+		return true;
+	}
+
+	Map ListContextSlots(&ElementOrderSet, &NullElementSet, ListContextSlotsFunction);
 }

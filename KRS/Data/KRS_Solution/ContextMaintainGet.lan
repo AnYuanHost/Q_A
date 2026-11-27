@@ -1,0 +1,17 @@
+{
+	ContextMaintainGet
+	( CtxUInt NameS CtxSI )
+	Value
+	Pending
+}
+{
+	UIntToSuperIndex
+	( CtxUInt )
+	CtxSI
+	Tractable
+
+	ReadElementEnvironmentSearcher
+	( CtxSI NameS )
+	Value
+	TraUntractable
+}

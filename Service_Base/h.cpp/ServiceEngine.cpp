@@ -238,7 +238,11 @@ namespace Q_A {
 			GetStringElement(StringElement) = PiPath;
 			StringToStreamFunction(StringElement, Address);
 			OpenFstreamFunction(Address, FstreamElement);
+			fprintf(stderr, "[MAT] step=pi begin%c", 10);
+			fflush(stderr);
 			FstreamConstructSolutionParameterInformationFunction(FstreamElement, SLM);
+			fprintf(stderr, "[MAT] step=pi done%c", 10);
+			fflush(stderr);
 			CloseFstreamFunction(EmptyElement, FstreamElement);
 			ReleaseElementFunction(EmptyElement, Address);
 
@@ -4030,6 +4034,14 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		}
 	}
 
+	// 同一护装的对外入口，供 `--slmprobe` 直接复用：探针必须走与 register
+	// 完全相同的编译序列，否则测出来的结论不能代表真实路径。
+	bool CompileSolutionSLMGuardedForProbe(const char* LanPath, const char* PiPath,
+		Element& SLM, unsigned int& AvCode)
+	{
+		return CompileSolutionSLMGuarded(LanPath, PiPath, SLM, AvCode);
+	}
+
 
 	static bool MaterializeSandboxSLM(unsigned int ArchiveSI,
 		const std::string& Name, Element& SLM)
@@ -4059,6 +4071,8 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			std::string Pi = "..\\..\\KRS\\Data\\KRS_Solution\\" + Name + ".pi";
 			// probe both files first: the compile path AVs on a missing
 			// file; a bad stem must fail materialization, not kill the host.
+			fprintf(stderr, "[MAT] name=%.64s probe lan=%s%c", Name.c_str(), Lan.c_str(), 10);
+			fflush(stderr);
 			FILE* LF = nullptr; fopen_s(&LF, Lan.c_str(), "rb");
 			FILE* PF = nullptr; fopen_s(&PF, Pi.c_str(), "rb");
 			bool BothOk = LF != nullptr && PF != nullptr;
@@ -10756,6 +10770,8 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			? std::string(GetEleOrder(Domain, 3).KeySpace,
 				GetEleOrder(Domain, 3).Size - 1) : "";
 		Element SLM;
+		fprintf(stderr, "[REG] enter stem=%s arch=%u%c", Stem.c_str(), ArchU, 10);
+		fflush(stderr);
 		SvcDiagF("[REG] s2 pre-mat\n");
 		if (!MaterializeSandboxSLM(ArchU, Stem, SLM)) {
 			SetSandboxCode(Range, 3);

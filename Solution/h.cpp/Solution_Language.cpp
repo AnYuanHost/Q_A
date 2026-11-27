@@ -889,8 +889,12 @@ namespace Q_A {
 		}
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLPD_Parameter), SLPD_PageSize));
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, SLPD_Order), Address / PageSize), ((Address % PageSize) * SLPD_OrderSize) + SLPD_BaseInformation)
-			&= GetEleOrder(Domain, 1);
+		// 写入前先按"页内偏移 + 子槽 2"定位；旧写法把整槽地址算成
+		// (Address%PageSize)*7+2，但 &= 会整体替换该子元素——正确做法是
+		// 停在"第几行"上再取 BaseInformation 子槽，否则整行被名字流覆盖。
+		Element& Page = GetEleOrder(GetEleOrder(Range, SLPD_Order), Address / PageSize);
+		Element& Row = GetEleOrder(Page, (Address % PageSize) * SLPD_OrderSize);
+		GetEleOrder(Row, SLPD_BaseInformation) &= GetEleOrder(Domain, 1);
 
 		return true;
 	}
@@ -1717,6 +1721,30 @@ namespace Q_A {
 
 	Map FstreamConstructSolutionInformation(&ElementOrderSet, &NullElementSet, FstreamConstructSolutionInformationFunction);
 
+	// 前瞻：下一个词是否为节点状态字（Tractable/Pending/Untractable/
+	// TraUntractable）。首图只有 DomainTree 一个输出位置，必须靠这个判断
+	// "输出名已读完"，否则状态字会被当成第二个输出名消费掉。
+	bool FstreamSolutionLanguageStateWordTestFunction(Element& Domain, Element& Range)
+	{
+		using namespace Node_State_Stream;
+		GetBoolElement(Range) = false;
+		std::istream& IS = GetFstreamElement(Domain);
+		std::streampos Pos = IS.tellg();
+		Element StringElement;
+		NewStringFunction(EmptyElement, StringElement);
+		try { IS >> GetStringElement(StringElement); }
+		catch (...) {}
+		const std::string& W = GetStringElement(StringElement);
+		if (W == NE_Tractable_Name || W == NE_Pending_Name ||
+			W == NE_Untractable_Name || W == NE_TraUntractable_Name) {
+			GetBoolElement(Range) = true;
+		}
+		IS.clear();
+		if (Pos != std::streampos(-1)) IS.seekg(Pos);
+		ReleaseStringFunction(EmptyElement, StringElement);
+		return true;
+	}
+
 	bool FstreamConstructSolutionNodeStateFunction(Element& Domain, Element& Range)
 	{
 		using namespace QuestionNode_Struct;
@@ -2375,7 +2403,136 @@ namespace Q_A {
 		const char* LoginOut_TypeName = "LoginOut";
 	}
 
-	bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Element& Range)
+		// 语境槽号分配（A 方案）。.pi 第三列是语境内的项地址，而不是注释用的
+	// 序号：`One UInt 1` 与 `MoodCode UInt 1` 过去都落到语境槽 1 上互相覆盖
+	// （实测 One 读到 33、FigOut 读到 33，正确值为 1）。这里按名字分配复用
+	// 槽号：同名必同槽（求值器要求字面量与引用可互换），异名必异槽。
+	// 独立成函数并自带异常边界：本函数在 fstream 主循环里，任何抛出都会
+	// 让整个 .pi 解析中断（实测 AV）。失败即回退旧语义（按名字建项）。
+	// 按名字在参数字典里选中记录并读回它的 BaseInformation（槽号）。
+	// 登录会 Sort，所以只能用名字做键，不能用声明顺序当行号。
+	static bool SelectSolutionParameter(Element& Dict, Element& NmSlot,
+		unsigned int SlotNumber, unsigned int& BaseInfo)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		BaseInfo = 0;
+		Element& Nm = GetEleOrder(NmSlot, SlotNumber);
+		if (Nm.KeySpace == nullptr) return false;
+		Element Pair;
+		NewOrderedPairFunction(EmptyElement, Pair);
+		GetEleOrder(Pair, 0) |= Nm;
+		GetEleOrder(Pair, 1) |= Dict;
+		Element Addr;
+		NewUIntElementFunction(EmptyElement, Addr);
+		bool Ok = false;
+		try {
+			SelectSolutionLanguageParameterDictionariesFunction(Pair, Addr);
+			if (GetUIntElement(Addr) != UINT_MAX) {
+				Element& Pg = GetEleOrder(GetEleOrder(Dict, SLPD_Order),
+					GetUIntElement(Addr) / GetUIntElement(GetEleOrder(GetEleOrder(Dict, SLPD_Parameter), SLPD_PageSize)));
+				unsigned int Off = (GetUIntElement(Addr) %
+					GetUIntElement(GetEleOrder(GetEleOrder(Dict, SLPD_Parameter), SLPD_PageSize))) * SLPD_OrderSize;
+				Element& Row = GetEleOrder(Pg, Off);
+				Element& BI = GetEleOrder(Row, SLPD_BaseInformation);
+				if (BI.KeySpace != nullptr && BI.Size >= sizeof(unsigned int)) {
+					BaseInfo = GetUIntElement(BI);
+					Ok = true;
+				}
+			}
+		}
+		catch (...) {}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, Addr);
+		return Ok;
+	}
+
+	__declspec(noinline) static bool AssignSolutionParameterSlotInner(
+		Element& SlotOrder, Element& NameE, unsigned int& SlotNumber)
+	{
+		// SlotOrder 可能是空元素（KeySpace==nullptr）：GetEleOrder 是裸下标
+		// 宏，对空元素取子项就是 [GV] av=addr=0。槽名字表按"元素个数"维护，
+		// 容量与已用个数分开记，杜绝空基址下标。
+		if (SlotOrder.KeySpace == nullptr || SlotOrder.Size % sizeof(Element) != 0) {
+			ZeroElementFunction(EmptyElement, SlotOrder);
+			Element SlotU0;
+			NewUIntElementFunction(EmptyElement, SlotU0);
+			GetUIntElement(SlotU0) = 1;
+			UIntNewElementOrderFunction(SlotU0, SlotOrder);
+			ReleaseElementFunction(EmptyElement, SlotU0);
+		}
+		// 槽名表本身就是"名字 → 槽号"的全表：第 i 项的名字就占槽 i。
+		// 新名字取"已登记个数"，与 .pi 的声明顺序一一对应，不再扫描空项
+		// （扫描空项会让槽号整体错位一格，实测 Index 拿到 0 而不是 0 号位
+		// 的正确参数，One 落到 2）。
+		unsigned int Used = 0;
+		while (Used < GetEleOrderSize(SlotOrder) &&
+			!NullElementSetTest(GetEleOrder(SlotOrder, Used), NullElementSet)) {
+			Used++;
+		}
+		SlotNumber = Used;
+		for (unsigned int SlotI = 0; SlotI < GetEleOrderSize(SlotOrder); SlotI++) {
+			Element& Known = GetEleOrder(SlotOrder, SlotI);
+			if (Known.KeySpace == nullptr || NameE.KeySpace == nullptr) continue;
+			unsigned int MinL = Known.Size < NameE.Size ? Known.Size : NameE.Size;
+			if (Known.Size == NameE.Size && memcmp(Known.KeySpace, NameE.KeySpace, MinL) == 0) {
+				SlotNumber = SlotI;
+				return true;
+			}
+		}
+		Element NewSlot;
+		Element SlotU;
+		NewUIntElementFunction(EmptyElement, SlotU);
+		GetUIntElement(SlotU) = SlotNumber + 1;
+		UIntNewElementOrderFunction(SlotU, NewSlot);
+		ReleaseElementFunction(EmptyElement, SlotU);
+		for (unsigned int SlotI = 0; SlotI < GetEleOrderSize(SlotOrder); SlotI++) {
+			GetEleOrder(NewSlot, SlotI) &= GetEleOrder(SlotOrder, SlotI);
+		}
+		ReleaseElementFunction(EmptyElement, SlotOrder);
+		SlotOrder &= NewSlot;
+		Element NameCopy;
+		DeepCopyElementFunction(NameE, NameCopy);
+		GetEleOrder(SlotOrder, SlotNumber) &= NameCopy;
+		ReleaseElementFunction(EmptyElement, NameCopy);
+		return true;
+	}
+
+	// AV 是 SEH 而不是 C++ 异常：catch(...) 接不住，整个 .pi 解析会被打断
+	// （实测 [GV] av=addr=0 落在本函数内）。只把真 AV 降级成"沿用旧语义"，
+	// C++ 异常原样续搜交给上层主循环（那里本来就有异常契约）。
+	__declspec(noinline) static int AssignSlotPassthrough(EXCEPTION_POINTERS* EP)
+	{
+		return EP->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION
+			? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH;
+	}
+
+	__declspec(noinline) static bool AssignSolutionParameterSlotGuarded(
+		Element& SlotOrder, Element& NameE, unsigned int& SlotNumber, unsigned int& AvCode)
+	{
+		AvCode = 0;
+		__try { return AssignSolutionParameterSlotInner(SlotOrder, NameE, SlotNumber); }
+		__except (AssignSlotPassthrough(GetExceptionInformation())) {
+			AvCode = (unsigned int)GetExceptionCode();
+			return false;
+		}
+	}
+
+	static bool AssignSolutionParameterSlot(
+		Element& SlotOrder, Element& NameE, unsigned int& SlotNumber)
+	{
+		unsigned int AvCode = 0;
+		bool Ok = AssignSolutionParameterSlotGuarded(SlotOrder, NameE, SlotNumber, AvCode);
+		if (AvCode != 0) {
+			fprintf(stderr, "[PISLOT] av=0x%X name=%.24s%c", AvCode,
+				NameE.KeySpace != nullptr ? NameE.KeySpace : "", 10);
+			fflush(stderr);
+		}
+		return Ok;
+	}
+
+bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Element& Range)
 	{
 		using namespace DomainInformationTypeName;
 		using namespace DomainInformationLoginoutTypeName;
@@ -2409,6 +2566,30 @@ namespace Q_A {
 		unsigned int midUInt;
 
 		bool ParameterEmptyState;
+
+		// 语境槽名字表（A 方案）：.pi 第三列是语境内的**槽号**，而不是任意
+		// 注释用的序号。旧口径把它当装饰、只按参数名建项，于是
+		// `One UInt 1` 与 `MoodCode UInt 1` 落到同一个语境槽 1 上互相覆盖
+		// （实测 One 读到 33、FigOut 读到 33 而正确值是 1）。这里按名字分配
+		// 复用槽号：同名必同槽（求值器需要字面量与引用可互换），异名必异槽。
+		Element SlotOrder;
+		// 生命周期在语境之后才解析，而槽号分配在其之前——缓存一次供纠偏用。
+		unsigned int LifecycleState = 0;
+		unsigned int RowLiteral = 0;
+		unsigned int RowLiteralSlot = 0;
+		bool RowLiteralSlotSet = false;
+		{
+			using namespace DomainInformationLoginoutTypeName;
+			(void)LifecycleState;
+		}
+		{
+			Element SlotU, SlotN;
+			NewUIntElementFunction(EmptyElement, SlotU);
+			GetUIntElement(SlotU) = 1;
+			UIntNewElementOrderFunction(SlotU, SlotN);
+			ReleaseElementFunction(EmptyElement, SlotU);
+			UIntNewElementOrderFunction(SlotN, SlotOrder);
+		}
 
 		while (1) {
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
@@ -2503,9 +2684,44 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= UIntElement;
 			PutBITypeSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
 
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) &= Information;
+			// &= 是就地移动（会把 Information 清空），所以字面量必须先缓存。
+			RowLiteral = (midUInt == UInt_Type && Information.KeySpace != nullptr &&
+				Information.Size >= sizeof(unsigned int)) ? GetUIntElement(Information) : 0;
+			{
+				Element InfoCopy;
+				InfoCopy |= Information;	// 移动：写进字典后原对象为空
+				GetEleOrder(ParaPair, 0) |= Address;
+				GetEleOrder(ParaPair, 1) &= InfoCopy;
+			}
 			PutBaseInformationSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range, SL_MapParameter));
+
+			// 槽号分配：第三列只在 UInt 类型上构成槽号（String/SuperIndex/Bool
+			// 的第三列是取值，沿用旧语义，不参与槽）。同名取已分配的槽，
+			// 异名取新槽。
+			if (midUInt == UInt_Type) {
+				unsigned int SlotNumber = 0;
+				RowLiteralSlotSet = false;
+				if (AssignSolutionParameterSlot(SlotOrder, LoginStream, SlotNumber)) {
+					RowLiteralSlot = SlotNumber;
+					RowLiteralSlotSet = true;
+					// Empty 类型行的 BaseInformation 是空元素（KeySpace==nullptr），
+					// GetUIntElement 会直接解引用空基址（实测 [GV] av=addr=0，
+					// 整个 .pi 解析被吞）。必须现建一个 UInt 再写槽号。
+					if (Information.KeySpace == nullptr || Information.Size < sizeof(unsigned int)) {
+						ZeroElementFunction(EmptyElement, Information);
+						NewUIntElementFunction(EmptyElement, Information);
+					}
+					GetUIntElement(Information) = SlotNumber;
+					GetEleOrder(ParaPair, 0) |= Address;
+					GetEleOrder(ParaPair, 1) |= Information;
+					PutBaseInformationSolutionLanguageParameterDictionariesFunction(
+						ParaPair, GetEleOrder(Range, SL_MapParameter));
+					fprintf(stderr, "[PISLOT] name=%.*s slot=%u%c",
+						(int)(LoginStream.Size > 24 ? 24 : LoginStream.Size),
+						LoginStream.KeySpace != nullptr ? LoginStream.KeySpace : "", SlotNumber, 10);
+					fflush(stderr);
+				}
+			}
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
@@ -2554,15 +2770,19 @@ namespace Q_A {
 
 			if (GetStringElement(StringElement) == Login_TypeName) {
 				GetUIntElement(UIntElement) = Login_Type;
+				LifecycleState = Login_Type;
 			}
 			else if (GetStringElement(StringElement) == Logout_TypeName) {
 				GetUIntElement(UIntElement) = Logout_Type;
+				LifecycleState = Logout_Type;
 			}
 			else if (GetStringElement(StringElement) == Common_TypeName) {
 				GetUIntElement(UIntElement) = Common_Type;
+				LifecycleState = Common_Type;
 			}
 			else if (GetStringElement(StringElement) == LoginOut_TypeName) {
 				GetUIntElement(UIntElement) = LoginOut_Type;
+				LifecycleState = LoginOut_Type;
 			}
 			else {
 				Element ExcElement;
@@ -2588,7 +2808,6 @@ namespace Q_A {
 	bool RecursionTransformSolutionParameterInformationFunction(Element& Domain, Element& Range)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
-
 		unsigned int midI;
 
 		Element UIntElement;
@@ -2597,9 +2816,44 @@ namespace Q_A {
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 		Element Information;
 
+		if (Range.KeySpace == nullptr || Range.Size % sizeof(Element) != 0) {
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			return true;	// 空树/非序：无可物化项
+		}
+
 		for (midI = 0; midI < GetEleOrderSize(Range); midI++) {
-			if (GetEleOrder(Range, midI).Size == 0) {
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, midI), 1);
+			// 叶子判据不能只看 Size==0：工厂叶子是 {语境键, 参数名} 对偶，
+			// 但槽号分配会把 slot1 覆写成 UInt 槽号（Size==4），此时按旧判据
+			// 会把它当成"还有子层"递归下去，对 UInt 缓冲取子项即 AV
+			// （实测 [GV] av=addr=0 落在 +0x1BC，整个 .pi 解析被吞）。
+			// 真正的判据是"子项数 > 0"，与 RecursionSolutionLanguageNodeOrder
+			// ParameterDataLengthCalculate 的叶子判据保持一致。
+			// 槽号写入后叶子 slot1 是 UInt（无子项），而真正"未物化"的叶子
+			// slot1 可能是空元素（Size==0 且 KeySpace==nullptr）。后者按名字
+			// 查字典必然 UINT_MAX，旧代码就地 throw；改成整棵跳过，交给
+			// 调用方按"无可物化项"处理（槽号叶子由运行期语境解析）。
+			// GetEleOrder 是裸下标宏（无边界检查），KeySpace 为空或在空序上
+			// 取子项都是直接的 [GV] av=addr=0。判据必须先用 Size 守住。
+			Element& Leaf = GetEleOrder(Range, midI);
+			unsigned int LeafN = GetEleOrderSize(Leaf);
+			if (LeafN == 0 && Leaf.KeySpace == nullptr) {
+				continue;	// 无内容：交给调用方按"无可物化项"处理
+			}
+			if (LeafN <= 1) {
+				continue;	// 槽号叶子（slot1 已被覆写）/ 不完整对偶
+			}
+			if (LeafN == 2 && Leaf.Size % sizeof(Element) != 0) {
+				// 非序结构（UInt 等）：不是 {语境键, 参数名} 叶，跳过
+				continue;
+			}
+			if (LeafN > 2) {
+				RecursionTransformSolutionParameterInformationFunction(Domain, Leaf);
+				continue;
+			}
+			{
+				Element& LeafSlot1 = GetEleOrder(Leaf, 1);
+				GetEleOrder(ParaPair, 0) |= LeafSlot1;
 				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, SL_MapParameter);
 				SelectSolutionLanguageParameterDictionariesFunction(ParaPair, UIntElement);
 
@@ -2620,9 +2874,6 @@ namespace Q_A {
 					Element ExcElement;
 					throw ExcElement;
 				}
-			}
-			else {
-				RecursionTransformSolutionParameterInformationFunction(Domain, GetEleOrder(Range, midI));
 			}
 		}
 

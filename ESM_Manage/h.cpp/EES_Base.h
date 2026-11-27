@@ -266,6 +266,68 @@ constexpr unsigned int		EESGetMap		= 4;
 	
 	//*/
 
+	// ===== Context slot operations (scheme A) =====
+	// One context (SuperIndex) owns one sub environment searcher (SubEES).
+	// In a .pi line `Name UInt <slot>` the slot number is the item address
+	// inside that context. Registration used to ignore the slot entirely
+	// (items were keyed by parameter name only), so `One UInt 1` and
+	// `MoodCode UInt 1` landed on the same item and overwrote each other
+	// (measured: One read back 33, FigOut read 33 instead of 1).
+	// These operations make "context -> sub searcher -> slot" explicit so the
+	// solution factory and bootstrap can fix it at build time.
+	// NOTE: this header is compiled under code page 936; non-ASCII comments
+	// here swallow the following byte and break declarations. Keep it ASCII.
+	// SubEES (sub element environment searcher) layout. It used to live only
+	// in SubEES_SuperIndex.h, but the context-slot operations resolve
+	// "context -> sub searcher -> slot" at the EES level and EES_Base.cpp only
+	// includes EES_Base.h (no reverse dependency on SubEES headers).
+	namespace SuperIndexSubEES_Struct {
+		constexpr unsigned int SEES_SI_SuperIndex = 0;
+		constexpr unsigned int SEES_SI_Order = 1;
+		constexpr unsigned int SEES_SI_Parameter = 2;
+			constexpr unsigned int SEES_SI_Occupied = 0;
+			constexpr unsigned int SEES_SI_Asc = 1;
+			constexpr unsigned int SEES_SI_PageSize = 2;
+			constexpr unsigned int SEES_SI_ExpandPage = 3;
+			constexpr unsigned int SEES_SI_RetainPage = 4;
+			constexpr unsigned int SEES_SI_End = 5;
+			constexpr unsigned int SEES_SI_LazySize = 6;
+	}
+
+	namespace ContextSlot_Struct {
+		constexpr unsigned int CS_EES = 0;        // element environment searcher
+		constexpr unsigned int CS_ContextSI = 1;  // SuperIndex of the context
+		constexpr unsigned int CS_Slot = 2;       // slot number (UInt)
+	}
+
+	// {EES, ContextSI, UInt slot} -> SubEES descriptor pointer (throws if absent)
+	bool SelectContextSubEESFunction(Element& Domain, Element& Range);
+
+	extern Map SelectContextSubEES;
+
+	// {EES, ContextSI} -> UInt slot capacity of that context
+	bool ReadContextSlotCapacityFunction(Element& Domain, Element& Range);
+
+	extern Map ReadContextSlotCapacity;
+
+	// {EES, ContextSI, UInt slot} -> the item stored at that slot.
+	// Throws OrderOut when the slot is empty: callers use this to tell
+	// "maintained value" apart from "not written yet".
+	bool ReadContextSlotFunction(Element& Domain, Element& Range);
+
+	extern Map ReadContextSlot;
+
+	// {EES, ContextSI} -> Order of {UInt slot, name} for every occupied slot.
+	// This is what a maintenance solution uses to report/inspect a context.
+	bool ListContextSlotsFunction(Element& Domain, Element& Range);
+
+	extern Map ListContextSlots;
+
+	// {EES, ContextSI, UInt slot} -> Bool already occupied
+	bool TestContextSlotOccupiedFunction(Element& Domain, Element& Range);
+
+	extern Map TestContextSlotOccupied;
+
 	namespace Code_Test {
 		bool EESTotalTestFunction(Element& Domain, Element& Range);
 

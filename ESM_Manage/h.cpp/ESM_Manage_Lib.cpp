@@ -1677,6 +1677,14 @@ namespace Q_A {
 			GetEleOrder(ESM_Lib_Manage, 1037).KeySpace = (char*)&DoublePow;
 			GetEleOrder(ESM_Lib_Manage, 1038).Size =	/*       */MapSize;
 			GetEleOrder(ESM_Lib_Manage, 1038).KeySpace = (char*)&DoubleMod;
+			GetEleOrder(ESM_Lib_Manage, 1039).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1039).KeySpace = (char*)&ListContextSlots;
+			GetEleOrder(ESM_Lib_Manage, 1040).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1040).KeySpace = (char*)&ReadContextSlot;
+			GetEleOrder(ESM_Lib_Manage, 1041).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1041).KeySpace = (char*)&SelectContextSubEES;
+			GetEleOrder(ESM_Lib_Manage, 1042).Size =	/*       */MapSize;
+			GetEleOrder(ESM_Lib_Manage, 1042).KeySpace = (char*)&TestContextSlotOccupied;
 
 		}
 
@@ -4797,6 +4805,14 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = 10;
 			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1038));
 			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1038).KeySpace, 10, (char*)"DoubleMod", 10);
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1039));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1039).KeySpace, 17, (char*)"ListContextSlots", 17);
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1040));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1040).KeySpace, 16, (char*)"ReadContextSlot", 16);
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1041));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1041).KeySpace, 20, (char*)"SelectContextSubEES", 20);
+			ResizeElementFunction(UIntElement, GetEleOrder(ESM_Lib_NameOrder, 1042));
+			memcpy_s(GetEleOrder(ESM_Lib_NameOrder, 1042).KeySpace, 23, (char*)"TestContextSlotOccupied", 23);
 		}
 
 		return true;

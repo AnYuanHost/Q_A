@@ -1,0 +1,22 @@
+{
+	ContextMaintainBootstrap
+	( )
+	Report
+	Pending
+}
+{
+	ContextMaintainEnsure
+	( CtxUInt CtxSI )
+	Ready
+	Tractable
+
+	ContextMaintainPut
+	( CtxUInt NameS CtxSI Value )
+	PutDone
+	TraUntractable
+
+	ContextMaintainGet
+	( CtxUInt NameS CtxSI )
+	Got
+	TraUntractable
+}

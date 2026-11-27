@@ -1,11 +1,12 @@
 #pragma once
 
 #include"E_S_M/h.cpp/All_E_S_M.h"
+#include"ESM_Manage/h.cpp/EES_Base.h"
 
 
 namespace Q_A {
 
-	constexpr auto LibElementNumber = 1039;
+	constexpr auto LibElementNumber = 1043;
 
 	extern Element ESM_Lib_Manage;
 

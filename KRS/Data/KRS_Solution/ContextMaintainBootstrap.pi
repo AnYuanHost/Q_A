@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+CtxUInt UInt 65280 Unlimited Common
+NameS String CtxSlot Unlimited Common
+CtxSI SuperIndex 0 Unlimited Common
+Value UInt 0 Unlimited Common
+Ready UInt 0 Unlimited Login
+PutDone UInt 0 Unlimited Login
+Got UInt 0 Unlimited Login
+Report UInt 0 Unlimited Login

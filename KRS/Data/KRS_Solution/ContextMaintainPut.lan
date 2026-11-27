@@ -1,0 +1,17 @@
+{
+	ContextMaintainPut
+	( CtxUInt NameS CtxSI Value )
+	Done
+	Pending
+}
+{
+	UIntToSuperIndex
+	( CtxUInt )
+	CtxSI
+	Tractable
+
+	PutElementEnvironmentSearcher
+	( CtxSI NameS Value )
+	Done
+	TraUntractable
+}
