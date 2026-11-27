@@ -186,9 +186,11 @@ namespace Q_A {
 			static unsigned int s_CopyProbe = 0;
 			if (s_CopyProbe < 40) {
 				s_CopyProbe++;
-				fprintf(stderr, "[COPYN] dom sz=%u ks=%d rng sz=%u ks=%d%c",
+				fprintf(stderr, "[COPYN] dom sz=%u ks=%d rng sz=%u ks=%d&rng=%p&dom=%p empty=%d%c",
 					Domain.Size, Domain.KeySpace != nullptr ? 1 : 0,
-					Range.Size, Range.KeySpace != nullptr ? 1 : 0, 10);
+					Range.Size, Range.KeySpace != nullptr ? 1 : 0,
+					(void*)&Range, (void*)&Domain,
+					(&Range == &EmptyElement) ? 1 : 0, 10);
 				fflush(stderr);
 			}
 		}

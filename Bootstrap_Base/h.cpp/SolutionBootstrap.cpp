@@ -6395,6 +6395,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 										// where a 4-byte UInt was expected.
 										fprintf(stderr, "[BKCP] a=%u", AA);
 										if (!NullElementSetTest(N3, NullElementSet)) {
+											Element& DT = GetEleOrder(N3,
+												QuestionNode_Struct::DomainTree);
+											Element& RT = GetEleOrder(N3,
+												QuestionNode_Struct::RangeTree);
+											fprintf(stderr, " dt(sz=%u ord=%d n=%u) rt(sz=%u ord=%d n=%u)",
+												DT.Size, ElementOrderSetTest(DT, ElementOrderSet) ? 1 : 0,
+												GetEleOrderSize(DT),
+												RT.Size, ElementOrderSetTest(RT, ElementOrderSet) ? 1 : 0,
+												GetEleOrderSize(RT));
+										}
+										if (!NullElementSetTest(N3, NullElementSet)) {
 											Element& AO2 = GetEleOrder(N3,
 												QuestionNode_Struct::AntecedentQuestionOrder);
 											fprintf(stderr, " aonull=%d aoord=%d aosz=%u:",

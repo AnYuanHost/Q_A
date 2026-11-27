@@ -540,6 +540,22 @@ namespace Q_A {
 				Element& _s1 = GetEleOrder(_t, 1);
 				extern unsigned int PDZDiagLastAllotNode();
 				extern const char* PDZDiagLastAllotMI();
+				// Mirror the unbound-leaf fingerprint to stderr: the crash log is
+				// opened exclusively by the kernel and cannot be read from
+				// outside, so a fingerprint only written there is unreadable
+				// when it matters.
+				{
+					static unsigned int s_Pdl = 0;
+					if (s_Pdl < 30) {
+						s_Pdl++;
+						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0null=%d l1null=%d l1sz=%u%c",
+							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
+							(int)NullElementSetTest(_s0, NullElementSet),
+							(int)NullElementSetTest(_s1, NullElementSet),
+							_s1.Size, 10);
+						fflush(stderr);
+					}
+				}
 				FILE* LF = nullptr; fopen_s(&LF, "svc_engine_crash.log", "a");
 				if (LF) {
 					fprintf(LF, "[PDL] unbound-leaf node=%u mi=%s l0null=%d l1null=%d l1sz=%u l1=",
