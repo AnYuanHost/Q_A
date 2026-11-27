@@ -1122,6 +1122,10 @@ namespace Q_A {
 
 	bool PollingDrivenZeroRecursionPushFunction(Element& Domain, Element& Range)
 	{
+		{
+			static unsigned int s = 0;
+			if (s < 8) { s++; fprintf(stderr, "[ENTRY3] RecursionPush%c", 10); fflush(stderr); }
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		// The recursion graph was bound once at engine construction and can
 		// go stale after a rearm. Enqueue (OrderAddQuestionFlowMap) writes
@@ -1510,6 +1514,10 @@ namespace Q_A {
 
 	bool PollingDrivenZeroPushFunction(Element& Domain, Element& Range)
 	{
+		{
+			static unsigned int s = 0;
+			if (s < 8) { s++; fprintf(stderr, "[ENTRY2] ZeroPush%c", 10); fflush(stderr); }
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		return BackPushQuestionFlowMapFunction(EmptyElement, GetEleOrder(Range, PDZ_QuestionMap));
 	}

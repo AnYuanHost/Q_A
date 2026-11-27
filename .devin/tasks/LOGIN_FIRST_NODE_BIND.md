@@ -137,3 +137,39 @@ Pair
   否则 obj 落在 `Bootstrap_Lib/Bootstrap_Lib/x64/Release/`，改动进不了 exe。
 - `daemon_err.log` 的 mtime 在追加数 KB 后**可以不变**，判断"这次有没有输出"
   必须按字节偏移读（`tools/kb_log_tail.py` / `tools/kb_log_grep.py`）。
+
+---
+
+## 期八十：两个 QFM 并存（已确证）
+
+### 直接读数
+
+在 `BackPushQuestionFlowMapFunction` 里按 `QFM_Order` 的 KeySpace 给链头指纹
+分键，一次运行就分出了两个对象：
+
+```
+[HEADSX] ks=...437260 trF=1 trE=1  unF=2  unE=0  end=6      ← DbgInspireLoop 引擎自己的地图
+[HEADSX] ks=...E54F10 trF=0 trE=4  unF=1  unE=7  end=9      ← 业务方案的地图
+```
+
+之后 `ks=...E54F10` 这一条自己走完了：
+
+```
+trF=1 trE=6 → trF=0 trE=6 → trF=0 trE=0 → trF=0 trE=10 → trF=6 trE=10
+```
+
+`trF` 从 1 跳到 0、再跳到 6，正好解释了"节点 2 状态是 Tractable 但链头是 6"。
+
+### 关键结论
+
+之前几轮反复出现的"链头在两套值之间跳"，原因是**两个 QFM 对象在交替被观察**，
+而不是同一个地图被原地重建。我此前用"`[PB] rebind` 计数为 0"否定过两对象假设，
+那个推断是错的：`rebind` 比较的是 `RecGraph` 与 `LiveGraph` 的 KeySpace，
+与 `BackPush` 收到的那个 `Range` 是不是同一个对象，是两件事。
+
+### 下一步判据
+
+`trF` 从 1 跳 0 再跳 6 是本轮唯一还没解释的跃变。要在
+`NextQuestionFlowMapAddressFunction` 与 `SetQuestionNodeStateFunction` 两处
+各打一条"改的是哪个 ks、把谁的 trF 从什么改成什么"，一次运行即可定位
+是哪一步把链头推过了节点 2。

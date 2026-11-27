@@ -2471,13 +2471,27 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			unsigned int T2 = GetUIntElement(GetEleOrder(FEH, QFM_TractableE));
 			unsigned int T3 = GetUIntElement(GetEleOrder(FEH, QFM_UntractableF));
 			unsigned int T4 = GetUIntElement(GetEleOrder(FEH, QFM_UntractableE));
+			// Keyed by the map's own KeySpace: two live QFMs alternate here, and
+			// a single shared "previous value" set makes them look like one map
+			// toggling, which sends the reader after the wrong object.
+			static void* pKs = nullptr, *pKs2 = nullptr;
 			static unsigned int p1 = UINT_MAX, p2 = UINT_MAX, p3 = UINT_MAX, p4 = UINT_MAX;
-			if (T1 != p1 || T2 != p2 || T3 != p3 || T4 != p4) {
-				p1 = T1; p2 = T2; p3 = T3; p4 = T4;
-				fprintf(stderr, "[HEADSX] trF=%u trE=%u unF=%u unE=%u end=%u%c",
-					T1, T2, T3, T4, QFMEnd, 10);
-				fflush(stderr);
+			static unsigned int p1b = UINT_MAX, p2b = UINT_MAX, p3b = UINT_MAX, p4b = UINT_MAX;
+			Element& KsE = GetEleOrder(Range, QFM_Order);
+			void* ThisKs = KsE.KeySpace;
+			bool First = (pKs == nullptr || pKs == ThisKs);
+			if (First) {
+				if (T1 == p1 && T2 == p2 && T3 == p3 && T4 == p4) goto heads_done;
+				pKs = ThisKs; p1 = T1; p2 = T2; p3 = T3; p4 = T4;
 			}
+			else {
+				if (T1 == p1b && T2 == p2b && T3 == p3b && T4 == p4b) goto heads_done;
+				pKs2 = ThisKs; p1b = T1; p2b = T2; p3b = T3; p4b = T4;
+			}
+			fprintf(stderr, "[HEADSX] ks=%p trF=%u trE=%u unF=%u unE=%u end=%u%c",
+				ThisKs, T1, T2, T3, T4, QFMEnd, 10);
+			fflush(stderr);
+			heads_done:;
 		}
 		if (PageSize == 0 || PageSize > 65536 || QFMEnd > 0x10000000) {
 			return true;
