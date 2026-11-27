@@ -173,3 +173,47 @@ trF=1 trE=6 → trF=0 trE=6 → trF=0 trE=0 → trF=0 trE=10 → trF=6 trE=10
 `NextQuestionFlowMapAddressFunction` 与 `SetQuestionNodeStateFunction` 两处
 各打一条"改的是哪个 ks、把谁的 trF 从什么改成什么"，一次运行即可定位
 是哪一步把链头推过了节点 2。
+
+---
+
+## 期八十一：业务图被整条清空的直接证据
+
+### 现象序列（业务图 end=14）
+
+```
+trF=1 trE=10 → trF=MAX trE=10 → trF=0 → trF=0 trE=11 unF=MAX → ... → trF=MAX trE=MAX unF=MAX
+```
+
+链头先被摘成空、再被重建为 0、最后整张图没有任何链头。
+
+### 直接原因（[RMHEAD] 序列）
+
+```
+[RMHEAD] rm=1 head-now=3 next=3 last=4294967295
+[RMHEAD] rm=3 head-now=7 next=7 last=4294967295
+[RMHEAD] rm=7 head-now=MAX next=MAX last=4294967295
+```
+
+`rm=7` 打印 `next=MAX`，于是把链头写成 `MAX`，同时 `last=MAX`，所以把链尾也写成
+`MAX` —— 一张还有 12 个节点的图被判成空链。
+
+**`rm=7` 的 `next/last` 不可能真的都是 `MAX`**，因为它之前 `rm=3` 时才把链头接到
+7 上。也就是说 7 号节点在两次摘除之间被改写成了"单节点"形态。
+
+### 与空指针写的对应关系
+
+就在 `rm=1` 之前有一处：
+
+```
+[GV] av=addr=0000000000000028 write=0 n=12
+```
+
+`0x28 = 40 = 5 * sizeof(Element)`，正是 `Element` 第 5 槽（`PostQuestionOrder`）
+的偏移。即某处对一个 `KeySpace == nullptr` 的元素取了第 5 个子项，读到的不是
+`next/last`，于是 `rm=7` 读到 `MAX/MAX`。
+
+### 下一步判据
+
+把 `[GV]` 的写点按调用栈对齐到具体函数（`rva=18E700` 落在 KRS_PollingDrivenZero
+区间），同时给 `RemoveQuestionFlowMapNodeFunction` 入口加一条 `Address` 与
+`Node.KeySpace` 是否为空的前置判断，一次运行即可确认是不是"对已释放节点做摘除"。
