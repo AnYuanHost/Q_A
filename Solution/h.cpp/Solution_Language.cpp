@@ -1230,6 +1230,24 @@ namespace Q_A {
 
 				if (GetUIntElement(Depth) != 0) {
 					GetUIntElement(UIntElement) = (GetUIntElement(Depth) + 1) * sizeof(unsigned int);
+				{
+					Element& NmE2 = GetEleOrder(GetEleOrder(GetEleOrder(
+						Range, SLPD_Order), midI / PageSize),
+						(midI % PageSize) * SLPD_OrderSize + SLPD_ParameterName);
+					char Nm2[40] = { 0 };
+					if (NmE2.KeySpace != nullptr && NmE2.Size > 0) {
+						unsigned int L2 = NmE2.Size - 1 < 39 ? NmE2.Size - 1 : 39;
+						memcpy(Nm2, NmE2.KeySpace, L2);
+					}
+					fprintf(stderr, "[FADDR] p=%s node=%u tree=%u depth=%u path=",
+						Nm2, midK, midK * 2, GetUIntElement(Depth));
+					for (unsigned int DJ = 0; DJ < GetUIntElement(Depth); DJ++) {
+						fprintf(stderr, "%u,", ((unsigned int*)UIntArray.KeySpace)[DJ]);
+					}
+					fprintf(stderr, "\n");
+					fflush(stderr);
+				}
+					GetUIntElement(UIntElement) = (GetUIntElement(Depth) + 1) * sizeof(unsigned int);
 					ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI));
 
 					((unsigned int*)GetEleOrder(GetEleOrder(Range, SLPD_FirstAddress), midI).KeySpace)[0] = midK * 2;

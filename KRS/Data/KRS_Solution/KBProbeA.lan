@@ -1,0 +1,17 @@
+{
+	KBProbeA
+	( ObjS )
+	Out
+	Pending
+}
+{
+	NewUIntElement
+	EmptyElement
+	Slot
+	Tractable
+
+	UIntFromStream
+	( ObjS )
+	Slot
+	TraUntractable
+}

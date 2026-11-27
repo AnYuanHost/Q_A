@@ -1,0 +1,22 @@
+{
+	KBProbeD
+	( )
+	Out
+	Pending
+}
+{
+	UIntAdd
+	( One One )
+	Mid
+	Tractable
+
+	CopyElement
+	( Mid )
+	Ds
+	TraUntractable
+
+	UIntFromStream
+	( N1 )
+	O2
+	TraUntractable
+}

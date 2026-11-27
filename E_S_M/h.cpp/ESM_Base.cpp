@@ -178,6 +178,21 @@ namespace Q_A {
 
 	bool CopyElementFunction(Element& Domain, Element& Range)
 	{
+		// Diagnostic: CopyElement writes Range in place, so whether the result
+		// reaches the declared output slot depends entirely on what the engine
+		// passed as Range. Printing both shapes is the only way to tell "the
+		// copy did not run" from "the copy ran into a detached element".
+		{
+			static unsigned int s_CopyProbe = 0;
+			if (s_CopyProbe < 40) {
+				s_CopyProbe++;
+				fprintf(stderr, "[COPYN] dom sz=%u ks=%d rng sz=%u ks=%d%c",
+					Domain.Size, Domain.KeySpace != nullptr ? 1 : 0,
+					Range.Size, Range.KeySpace != nullptr ? 1 : 0, 10);
+				fflush(stderr);
+			}
+		}
+
 		Range.Size = Domain.Size;
 		if (Domain.Size == 0) {
 			Range.KeySpace = nullptr;

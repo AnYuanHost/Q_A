@@ -6009,6 +6009,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		fprintf(stderr, "[BKA] s1 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		fprintf(stderr, "[BKA] s2%c", 10); fflush(stderr);
+		fprintf(stderr, "[PROBEALIVE7788]%c", 10); fflush(stderr);
 		using namespace BootstrapCatchResult_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_Struct;
@@ -6385,6 +6386,34 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 												QuestionNode_Struct::MapActiveState));
 										}
 										fprintf(stderr, " %u(ante=%u,st=0x%X)", AA, AnteN, St9);
+										// AntecedentQuestionOrder is an order of
+										// {parameter slot, value} pairs. Printing each
+										// value's shape is what separates "the value
+										// did not arrive" from "the value arrived as
+										// the parameter-order element itself" - the
+										// latter is a 16-byte {Size, KeySpace} order
+										// where a 4-byte UInt was expected.
+										fprintf(stderr, "[BKCP] a=%u", AA);
+										if (!NullElementSetTest(N3, NullElementSet)) {
+											Element& AO2 = GetEleOrder(N3,
+												QuestionNode_Struct::AntecedentQuestionOrder);
+											fprintf(stderr, " aonull=%d aoord=%d aosz=%u:",
+												NullElementSetTest(AO2, NullElementSet) ? 1 : 0,
+												ElementOrderSetTest(AO2, ElementOrderSet) ? 1 : 0,
+												GetEleOrderSize(AO2));
+											for (unsigned int AV = 0;
+												AV < GetEleOrderSize(AO2); AV++) {
+												Element& VE = GetEleOrder(AO2, AV);
+												unsigned int VV = (VE.KeySpace != nullptr &&
+													VE.Size == 4) ? GetUIntElement(VE) : 0xFFFFFFFFu;
+												fprintf(stderr, " [%u sz=%u ord=%d u=%u]",
+													AV, VE.Size,
+													ElementOrderSetTest(VE, ElementOrderSet) ? 1 : 0,
+													VV);
+											}
+										}
+										fputc(10, stderr);
+										fflush(stderr);
 										ZeroElementFunction(EmptyElement, N3);
 										ZeroElementFunction(EmptyElement, GetEleOrder(P3, 0));
 										ZeroElementFunction(EmptyElement, GetEleOrder(P3, 1));
