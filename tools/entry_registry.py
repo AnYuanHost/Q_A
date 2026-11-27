@@ -39,6 +39,11 @@ BASE = [
     ('CaseFixtureCase', 'CaseFixtureCase'),
     ('KBOpCaseFetch', 'KBOpCaseFetch'),
     ('ParadigmCaseField', 'ParadigmCaseField'),
+    # 内核/方案语言的最小验证探针：`--extra` 方式登记会被下一次重写冲掉，
+    # 而探针本身是回归判据的一部分，必须常驻。
+    ('KBValueProbe', 'KBValueProbe'),
+    ('KBSuccProbe', 'KBSuccProbe'),
+    ('KBProbeE', 'KBProbeE'),
 ]
 
 

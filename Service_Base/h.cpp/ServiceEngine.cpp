@@ -25,6 +25,7 @@
 #include<atomic>
 #include<vector>
 #include<cstdarg>
+#include<exception>
 #include<iostream>
 
 // Workshop_Base.dll exports
@@ -244,7 +245,14 @@ namespace Q_A {
 			ReleaseStringFunction(EmptyElement, StringElement);
 			ReleaseFstreamFunction(EmptyElement, FstreamElement);
 
+			// 编译期三段里任意一段抛错，外面只看到 Element{Size=0}，无法分辨。
+			// 这里按步骤留指纹：先打"走到登录字典"，再打"登录字典完成"，
+			// 中间缺失即定位到该段。
+			fprintf(stderr, "[MAT] step=logindict begin%c", 10);
+			fflush(stderr);
 			SolutionLanguageExplainManagerConstructLoginOutDictionariesFunction(EmptyElement, SLM);
+			fprintf(stderr, "[MAT] step=logindict done%c", 10);
+			fflush(stderr);
 			return true;
 		}
 	}
@@ -3993,6 +4001,36 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 	}
 
 	// 物化 SLM（档�? SI �? KRS_Solution 相�?�名）�?��?�load �? run 共用�?径�??
+	// SEH 包装：CompileSolutionSLM 的部分步骤（HASH 表登录等）没有异常出口，
+	// 坏输入直接 AV。AV 是 SEH 而非 C++ 异常，外层 catch 接不住，进程直接
+	// FATAL —— 实测 [GV] av=addr=0 + [FATAL] 0xC0000005：进程之后照常存活，
+	// 但该键的 SLM 永久缺失，表现为"路由表里有键、永不构建"。
+	// 编译只读 lan/pi 并在本地建 SLM，包一层 SEH 把它降级成"未加载"。
+	// 必须独立成 noinline 函数：带对象展开的函数体内不允许混用 __try。
+	// 注意：C++ 异常（MSVC 0xE06D7363）也会进 __except，必须原样续搜交给
+	// C++ 层处理——这里只拦真 AV。用 Catch 异常器而不是 EXECUTE_HANDLER，
+	// 否则 .lan/.pi 的语法错误会被当成"编译 AV"，误导定位。
+	__declspec(noinline) static int CompileSolutionSLMPassthrough(
+		EXCEPTION_POINTERS* EP)
+	{
+		return EP->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION
+			? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH;
+	}
+
+	__declspec(noinline) static bool CompileSolutionSLMGuarded(
+		const char* LanPath, const char* PiPath, Element& SLM, unsigned int& AvCode)
+	{
+		AvCode = 0;
+		__try {
+			return ServiceEngine::CompileSolutionSLM(LanPath, PiPath, SLM);
+		}
+		__except (CompileSolutionSLMPassthrough(GetExceptionInformation())) {
+			AvCode = (unsigned int)GetExceptionCode();
+			return false;
+		}
+	}
+
+
 	static bool MaterializeSandboxSLM(unsigned int ArchiveSI,
 		const std::string& Name, Element& SLM)
 	{
@@ -4027,11 +4065,13 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			if (LF) fclose(LF);
 			if (PF) fclose(PF);
 			if (BothOk) {
-				try {
-					Loaded = ServiceEngine::CompileSolutionSLM(
-						Lan.c_str(), Pi.c_str(), SLM);
+				unsigned int AvCode = 0;
+				Loaded = CompileSolutionSLMGuarded(Lan.c_str(), Pi.c_str(), SLM, AvCode);
+				if (AvCode != 0) {
+					fprintf(stderr, "[MAT] name=%.64s compile-av code=0x%X%c",
+						Name.c_str(), AvCode, 10);
+					fflush(stderr);
 				}
-				catch (...) { Loaded = false; }
 			}
 			// Always-on: a failed materialization leaves a route entry with an
 			// EMPTY SLM, and ServiceRouteDomain then silently drops the pair from

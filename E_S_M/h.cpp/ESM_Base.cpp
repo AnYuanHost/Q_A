@@ -191,7 +191,7 @@ namespace Q_A {
 		// UIntCopy 或先物化成 UInt。
 		{
 			static unsigned int s_CopyProbe = 0;
-			if (s_CopyProbe < 40) {
+			if (s_CopyProbe < 200) {
 				s_CopyProbe++;
 				fprintf(stderr, "[COPYN] dom sz=%u ks=%d rng sz=%u ks=%d&rng=%p&dom=%p empty=%d%c",
 					Domain.Size, Domain.KeySpace != nullptr ? 1 : 0,
