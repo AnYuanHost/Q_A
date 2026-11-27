@@ -489,21 +489,44 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
 		Element ZeroElement;
-
-		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, IA_SubEES_SuperIndex);
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Domain, IA_Order), GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) << 1);
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, IA_EES);
-
-		ReadElementEnvironmentSearcherFunction(ParaOrder, ZeroElement);
+		// The ascender's step is the only place that can say which of the three
+		// stages failed: reading the node object, selecting the quality, or
+		// reading the quality's material. Without this the caller sees only
+		// "the output did not change", which is indistinguishable from "the
+		// node never ran".
+		{
+			unsigned int Idx = GetUIntElement(GetEleOrder(Domain, IA_Order_Index));
+			unsigned int NodeSI = GetUIntElement(GetEleOrder(
+				GetEleOrder(Domain, IA_Order), Idx << 1));
+			try {
+				ReadElementEnvironmentSearcherFunction(ParaOrder, ZeroElement);
+				fprintf(stderr, "[ASC] step idx=%u node=%u ok=1 sz=%u ord=%d\n",
+					Idx, NodeSI, ZeroElement.Size,
+					ElementOrderSetTest(ZeroElement, ElementOrderSet) ? 1 : 0);
+				fflush(stderr);
+			}
+			catch (Element&) {
+				fprintf(stderr, "[ASC] step idx=%u node=%u read-EXCEPTION\n",
+					Idx, NodeSI);
+				fflush(stderr);
+				throw;
+			}
+		}
 
 		GetEleOrder(ParaOrder, 0) |= GetEleOrder(GetEleOrder(Domain, IA_Order), (GetUIntElement(GetEleOrder(Domain, IA_Order_Index)) << 1) | 0x1);
 		GetEleOrder(ParaOrder, 1) |= ZeroElement;
 		SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
+		fprintf(stderr, "[ASC]   select pos=%u\n", GetUIntElement(UIntElement));
+		fflush(stderr);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) |= ZeroElement;
 
 		ReadIntentionalityObjectFunction(ParaOrder, Range);
+		fprintf(stderr, "[ASC]   read sz=%u ord=%d ks=%d\n", Range.Size,
+			ElementOrderSetTest(Range, ElementOrderSet) ? 1 : 0,
+			Range.KeySpace != nullptr ? 1 : 0);
+		fflush(stderr);
 
 		ZeroElementFunction(EmptyElement, ZeroElement);
 

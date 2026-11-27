@@ -1,0 +1,57 @@
+{
+	KBProbe6
+	( )
+	Out
+	Pending
+}
+{
+	NewIntentionalityAscender
+	EmptyElement
+	Asc
+	Tractable
+
+	SetIntentionalityAscenderEES
+	( Engine )
+	Asc
+	TraUntractable
+
+	UIntToSuperIndex
+	( CtxUInt )
+	CtxSI
+	TraUntractable
+
+	SetIntentionalityAscenderSubEESSuperIndex
+	( CtxSI )
+	Asc
+	TraUntractable
+
+	CopyElement
+	( ObjU )
+	O0
+	TraUntractable
+
+	CopyElement
+	( Q1U )
+	O1
+	TraUntractable
+
+	NewOrderedPair
+	( O0 O1 )
+	Ord
+	TraUntractable
+
+	CopyElement
+	( Ord )
+	AscOrd
+	TraUntractable
+
+	SetIntentionalityAscenderOrder
+	( AscOrd )
+	Asc
+	TraUntractable
+
+	NextIntentionalityAscender
+	( Asc )
+	Out
+	TraUntractable
+}

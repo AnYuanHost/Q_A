@@ -1,0 +1,17 @@
+{
+	KBProbe8
+	( )
+	Out
+	Pending
+}
+{
+	CopyElement
+	( ObjU )
+	O0
+	Tractable
+
+	CopyElement
+	( ObjU )
+	O2
+	TraUntractable
+}
