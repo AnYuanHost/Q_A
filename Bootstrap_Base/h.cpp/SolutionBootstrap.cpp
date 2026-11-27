@@ -6399,6 +6399,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 												QuestionNode_Struct::DomainTree);
 											Element& RT = GetEleOrder(N3,
 												QuestionNode_Struct::RangeTree);
+											Element& PO = GetEleOrder(N3,
+												QuestionNode_Struct::PostQuestionOrder);
+											fprintf(stderr, " po(sz=%u ord=%d n=%u)", PO.Size,
+												ElementOrderSetTest(PO, ElementOrderSet) ? 1 : 0,
+												GetEleOrderSize(PO));
 											fprintf(stderr, " dt(sz=%u ord=%d n=%u) rt(sz=%u ord=%d n=%u)",
 												DT.Size, ElementOrderSetTest(DT, ElementOrderSet) ? 1 : 0,
 												GetEleOrderSize(DT),

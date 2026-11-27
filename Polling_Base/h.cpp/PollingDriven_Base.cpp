@@ -471,6 +471,35 @@ namespace Q_A {
 					);
 					// 签出成功即登记本 PD 持有权（以叶对缓冲地址为键）。
 					PDHeldMark(GetEleOrder(Domain, QuestionTreeNode).KeySpace);
+					// Fingerprint: which {context, name} leaf produced this value,
+					// and what came back. Two leaves resolving to the same buffer
+					// is what makes a primitive read an element instead of its
+					// content - so the leaf identity, not just the result size,
+					// has to be on the record.
+					{
+						static unsigned int s_Pdg = 0;
+						if (s_Pdg < 60) {
+							s_Pdg++;
+							Element& TN = GetEleOrder(Domain, QuestionTreeNode);
+							Element& K0 = GetEleOrder(TN, 0);
+							Element& K1 = GetEleOrder(TN, 1);
+							char H0[32] = { 0 }, H1[48] = { 0 };
+							unsigned int P0 = 0, P1 = 0;
+							if (K0.KeySpace != nullptr)
+								for (unsigned int bi = 0; bi < K0.Size && bi < 8; bi++)
+									P0 += (unsigned int)sprintf_s(H0 + P0, sizeof(H0) - P0,
+										"%02X", (unsigned char)K0.KeySpace[bi]);
+							if (K1.KeySpace != nullptr)
+								for (unsigned int bi = 0; bi < K1.Size && bi < 20; bi++)
+									P1 += (unsigned int)sprintf_s(H1 + P1, sizeof(H1) - P1,
+										"%02X", (unsigned char)K1.KeySpace[bi]);
+							fprintf(stderr, "[PDG] node=%u mi=%s k0=%s k1=%s got sz=%u ord=%d%c",
+								PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), H0, H1,
+								Range.Size,
+								ElementOrderSetTest(Range, ElementOrderSet) ? 1 : 0, 10);
+							fflush(stderr);
+						}
+					}
 					if (PDProbeOn()) {
 						printf("[PDD] got sz=%u ord=%d", Range.Size,
 							(int)ElementOrderSetTest(Range, ElementOrderSet));

@@ -313,6 +313,29 @@ namespace Q_A {
 
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, DomainTree));
 
+        // Fingerprint: the node's own Domain/Range trees as the factory sees
+        // them. A node whose RangeTree is empty here ends up with no output
+        // slot at all, and any primitive that writes through the engine's
+        // Range (CopyElement) then writes into a detached element - the value
+        // never reaches the declared output.
+        {
+            static unsigned int s_F = 0;
+            if (s_F < 60) {
+                s_F++;
+                Element& DT9 = GetEleOrder(GetEleOrder(Domain, 0), DomainTree);
+                Element& RT9 = GetEleOrder(GetEleOrder(Domain, 0), RangeTree);
+                char MI9[40] = { 0 };
+                Element& MIE = GetEleOrder(GetEleOrder(Domain, 0), MapInformation);
+                if (MIE.KeySpace != nullptr && MIE.Size > 0) {
+                    unsigned int L9 = MIE.Size - 1 < 39 ? MIE.Size - 1 : 39;
+                    memcpy(MI9, MIE.KeySpace, L9);
+                }
+                fprintf(stderr, "[RFI] mi=%s dt(sz=%u n=%u) rt(sz=%u n=%u)%c",
+                    MI9, DT9.Size, GetEleOrderSize(DT9),
+                    RT9.Size, GetEleOrderSize(RT9), 10);
+                fflush(stderr);
+            }
+        }
         GetEleOrder(ParaOrder, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(Domain, 0), RangeTree);
 
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, RangeTree));
