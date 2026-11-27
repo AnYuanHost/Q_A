@@ -35,7 +35,16 @@ O2   UInt 4  Unlimited Login
 方案**只有一个工作节点**时也会错（见 KBProbe1 的 Library 探针），所以与
 ascender、与后续节点都无关。
 
-## 根因（读代码定位，尚未改）
+## 已尝试的修复（无效，已回退）
+
+把 `Solution_Language.cpp:1213` 的 `midK` 遍历起点从 0 改为 1，重编译后
+`O0` 仍是 `size=16`。说明 `FirstAddress` 不是这条坏绑定的产生路径——
+绑定阶段用别的依据定位输入槽。**该改动已 `git checkout` 回退。**
+
+结论：定位必须从"绑定阶段把输入槽指向哪里"入手，而不是从
+`FirstAddress` 的计算入手。
+
+## 待验证的定位方向
 
 `Solution/Language/Solution_Language.cpp:1176`
 `SolutionLanguageParameterDictionariesCalculateFirstAddressFunction`
@@ -61,8 +70,22 @@ ascender、与后续节点都无关。
   的真正原因之一——我当时把它归因为"`.pi` 字面量与内核字典共享缓冲区"，
   那一半结论（换值就好了）是观察正确、归因错误。
 
-## 待办
+1. **节点序第 0 项到底是什么。** 打印 `SLNO_Order[0]` 的 `DomainTree` 与
+   `RangeTree`，看它是否就是"名字+输出"的头节点。若是，则"输入槽从 1 起"
+   这条推论成立，问题在别处（绑定写入端）。
+2. **绑定写入端。** 找到把 `.pi` 的 Common 项写进节点 `AntecedentQuestionOrder`
+   的地方，打印它算出的槽号与目标元素形状。这是唯一能直接看到"写错槽"的位置。
+3. **判据**：修好后 `KBProbe8` 的 `O0` 必须是 `size=4`、hex `04000000` 的
+   前四字节为 `3c014400`（= 4456764）。
 
-把 `midK` 的遍历起点从 0 改为 1（或在比对时用 `midK+1`），
-并使 `midK < NodeEnd` 的上界随之调整。改前先用 KBProbe8 取基线，
-改后 `O0` 必须变成 `size=4`。
+## 附带发现（已独立记录）
+
+`NewOrderedPair` 的 Domain **必须为空**。传两个元素进去不会报错，但 Range
+会变成 2 元素序而不是序对，后续 `PutPair*` 会静默失败、`CopyElement` 覆盖后
+得到 `size=0`。这是构造序对的唯一正确写法：
+```
+NewOrderedPair
+EmptyElement
+Pair
+```
+再用 `PutPairFirstElement` / `PutPairSecoundElement` 填两个元素。

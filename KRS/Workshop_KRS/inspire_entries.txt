@@ -7,4 +7,4 @@ CaseFixturePick	CaseFixturePick	1
 CaseFixtureCase	CaseFixtureCase	1
 KBOpCaseFetch	KBOpCaseFetch	1
 ParadigmCaseField	ParadigmCaseField	1
-KBProbe8	KBProbe8	1
+KBProbe9	KBProbe9	1
