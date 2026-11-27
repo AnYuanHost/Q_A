@@ -1127,31 +1127,17 @@ namespace Q_A {
 			if (s < 8) { s++; fprintf(stderr, "[ENTRY3] RecursionPush%c", 10); fflush(stderr); }
 		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		// The recursion graph was bound once at engine construction and can
-		// go stale after a rearm. Enqueue (OrderAddQuestionFlowMap) writes
-		// the Untractable chain head into the *live* map, so back-push must
-		// read that same object - otherwise the chain looks empty here while
-		// the enqueue side reports success and successors are never visited.
-		Element& RecGraph = GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph);
-		Element& LiveGraph = GetEleOrder(Range, PDZ_QuestionMap);
-		if (ElementOrderSetTest(LiveGraph, ElementOrderSet) &&
-			LiveGraph.KeySpace != RecGraph.KeySpace) {
-			// Print on CHANGE of the (rec, live) pair, not a fixed budget:
-			// with a budget the two-object flip-flop looks like "rebind never
-			// fires" simply because the first 8 lines were consumed earlier.
-			static const void* pRec = nullptr;
-			static const void* pLive = nullptr;
-			static unsigned int s_Rebind = 0;
-			if ((RecGraph.KeySpace != pRec || LiveGraph.KeySpace != pLive) &&
-				s_Rebind < 60) {
-				pRec = RecGraph.KeySpace; pLive = LiveGraph.KeySpace;
-				s_Rebind++;
-				fprintf(stderr, "[PB] rebind n=%u rec=%p live=%p%c",
-					s_Rebind, (void*)RecGraph.KeySpace, (void*)LiveGraph.KeySpace, 10);
-				fflush(stderr);
-			}
-			GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph) &= LiveGraph;
-		}
+		// Push back-pushes the RECURSION graph and nothing else. That graph is
+		// the zero-polling machine's own working map: its sub-image replacement
+		// is driven entirely by the machine's main loop, and no caller is
+		// supposed to move it onto another map. An earlier change rebind-ed it
+		// to PDZ_QuestionMap whenever the two pointers differed, which made the
+		// pump back-push the business graph and left the recursion graph stale -
+		// the machine then never re-entered its own phases.
+		//
+		// The business graph is reached through PDZ_QuestionMap (AllotPD /
+		// PushBack read it directly); the recursion graph stays where the engine
+		// construction put it.
 		return BackPushQuestionFlowMapFunction(EmptyElement,
 			GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder), PDZ_RecursionGraph));
 	}
