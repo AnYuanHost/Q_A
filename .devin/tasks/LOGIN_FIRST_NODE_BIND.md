@@ -89,3 +89,51 @@ EmptyElement
 Pair
 ```
 再用 `PutPairFirstElement` / `PutPairSecoundElement` 填两个元素。
+
+---
+
+## 期七十九：不被派发的原因（进行中，未收敛）
+
+### 已确认的事实（都是直接读数）
+
+1. **`CopyElement` 节点在可执行链上，但链头越过它**
+   ```
+   [PROM] blk a=2 ante=0 ast=0x2 mi=CopyElement ami=UIntAdd qend=14
+   [HEADSX] trF=6 trE=10 ... end=14      ← 链头 6，不含 2
+   ```
+   `a=2` 状态一直是 `0x2`（Tractable），前驱 `a=0` 也是 Tractable。
+
+2. **修复 pass 报成功但链头没变**
+   ```
+   [PB] relink a=2 st=0x7 ok=1      ← 说 0x7，实际该节点是 0x2
+   ```
+   修复 pass 看到的节点状态与实际不符，这是它"修了什么"和"链头为何不动"
+   对不上的直接原因。
+
+3. **派发相位从未进入**
+   `PollingDrivenZeroActiveFunction` 入口探针 `[PDENT]` 0 次，
+   `PollingDrivenZeroMainFunction` 入口探针 `[PDTRN]` 0 次。
+   但 `[HEADSX]` 持续输出 → `BackPushQuestionFlowMap` 在被调用。
+   所以消费可执行链的是**另一条循环**，不是 `PollingDrivenZeroMainFunction`。
+
+4. **`UIntAdd` 的 `[PDG]` 有记录，`CopyElement` 的一次都没有**
+   ```
+   [PDG] node=0 mi=UIntAdd k0=FE01 k1=01000000 got sz=4 ord=0   ← 参数序号叶子
+   ```
+   说明 `UIntAdd` 的叶子解析走通了，`CopyElement` 的没走。
+
+### 下一步判据
+
+`PollingDrivenZeroPush`（ESM_Lib 529）与 `PollingDrivenZeroRecursionPush`
+（531）都会调 `BackPush`。要确认**哪一个被调用**：在这两个函数入口各加一条
+唯一标记，一次运行即可分清。找到真正的循环后，才能解释
+"节点 Tractable 却不在链头可达路径上"。
+
+### 构建环境备忘（本轮踩到）
+
+- `Workshop_Base.ipdb (corrupt ipdb)` → 删 `Workshop_Base/x64/Release/*.ipdb|*.iobj`
+  后 `-t:Rebuild`。
+- `Bootstrap_Lib` 必须 `-p:IntDir=<repo>\Bootstrap_Lib\x64\Release\ -t:Rebuild`，
+  否则 obj 落在 `Bootstrap_Lib/Bootstrap_Lib/x64/Release/`，改动进不了 exe。
+- `daemon_err.log` 的 mtime 在追加数 KB 后**可以不变**，判断"这次有没有输出"
+  必须按字节偏移读（`tools/kb_log_tail.py` / `tools/kb_log_grep.py`）。

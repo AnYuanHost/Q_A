@@ -418,6 +418,16 @@ namespace Q_A {
 
 	bool PollingDrivenZeroActiveFunction(Element& Domain, Element& Range)
 	{
+		// Entry fingerprint: with this the difference between "the dispatch
+		// phase never ran" and "it ran and skipped every node" is one line.
+		{
+			static unsigned int s_Ent = 0;
+			if (s_Ent < 20) {
+				s_Ent++;
+				fprintf(stderr, "[PDENT] active enter%c", 10);
+				fflush(stderr);
+			}
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
@@ -442,6 +452,20 @@ namespace Q_A {
 
 		FirstTractableQuestionFlowMapFunction(*PDZQFMMap, NodeAddress);
 
+		// Fingerprint: a node can sit on the tractable chain for ever while the
+		// head pointer keeps naming it. That happens when the loop reads the
+		// node, sees a state other than QN_Tractable, and advances - so both
+		// the head address and the state actually observed have to be logged.
+		{
+			static unsigned int s_Disp = 0;
+			unsigned int Head0 = GetUIntElement(NodeAddress);
+			if (s_Disp < 40) {
+				s_Disp++;
+				fprintf(stderr, "[DISP] head=%u%c", Head0, 10);
+				fflush(stderr);
+			}
+		}
+
 		while(1){
 			if (GetUIntElement(NodeAddress) == UINT_MAX) {
 				break;
@@ -455,6 +479,19 @@ namespace Q_A {
 			GetEleOrder(ParaPair, 1) |= *PDZQFMMap;
 			ReadQuestionFlowMapFunction(ParaPair, ActiveNode);
 
+			{
+				static unsigned int s_Disp2 = 0;
+				if (s_Disp2 < 40) {
+					s_Disp2++;
+					unsigned int St0 = NullElementSetTest(ActiveNode, NullElementSet) ?
+						0xDEAD : GetUIntElement(GetEleOrder(ActiveNode, MapActiveState));
+					fprintf(stderr, "[DISP] cur=%u st=0x%X null=%d next=%u%c",
+						GetUIntElement(NodeAddress), St0,
+						NullElementSetTest(ActiveNode, NullElementSet) ? 1 : 0,
+						GetUIntElement(CycleNextAddress), 10);
+					fflush(stderr);
+				}
+			}
 			if ((GetUIntElement(GetEleOrder(ActiveNode, MapActiveState)) & 0x7) == QN_Tractable) {
 				GetUIntElement(UIntElement) = QN_Wait;
 				SetQuestionNodeStateFunction(UIntElement, ActiveNode);
@@ -1211,6 +1248,18 @@ namespace Q_A {
 		unsigned int TurnNumber = 0;
 
 		while (1) {
+			{
+				static unsigned int s_Trn = 0;
+				if (s_Trn < 12) {
+					s_Trn++;
+					fprintf(stderr, "[PDTRN] turn=%u end=%u trF=%u%c", TurnNumber,
+						GetUIntElement(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder),
+							PDZ_RecursionGraph).KeySpace != nullptr ?
+							GetEleOrder(GetEleOrder(GetEleOrder(Range, PDZ_RecursionOrder),
+								PDZ_RecursionGraph), 1) : EmptyElement), 0u, 10);
+					fflush(stderr);
+				}
+			}
 			PollingDrivenZeroRecursionReplaceFunction(EmptyElement, Range);
 			PollingDrivenZeroActiveFunction(EmptyElement, Range);
 			PollingDrivenZeroRecursionPushFunction(EmptyElement, Range);
