@@ -1805,6 +1805,13 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedE)) = RmL;
 			}
 			if (GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) == RmA) {
+				// Fingerprint: this is the only other place the tractable head
+				// is reseated. Without it, a head jump from 1 to 0 cannot be
+				// attributed to "removal" vs "dead-tail restart".
+				fprintf(stderr, "[RMHEAD] rm=%u head-now=%u next=%u last=%u%c", RmA, RmN,
+					GetUIntElement(GetEleOrder(Node, NextAddress)),
+					GetUIntElement(GetEleOrder(Node, LastAddress)), 10);
+				fflush(stderr);
 				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) = RmN;
 			}
 			if (GetUIntElement(GetEleOrder(FEOrd, QFM_TractableE)) == RmA) {
@@ -2183,8 +2190,21 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
 				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
 				if (NullElementSetTest(LinkNode, NullElementSet)) {
+					// Dead-tail restart. Only the TAIL may be reseated here.
+					//
+					// The head is a different fact: if the tail slot was
+					// removed while the head still names a live node, that
+					// head is correct and overwriting it silently drops every
+					// node between it and this new one - measured as trF
+					// jumping 1 -> 0 while node 1 was still pending.
+					fprintf(stderr, "[DEADTAIL] a=%u head=%u tail=%u%c", GetUIntElement(Domain),
+						GetUIntElement(GetEleOrder(FE, QFM_TractableF)),
+						GetUIntElement(GetEleOrder(FE, QFM_TractableE)), 10);
+					fflush(stderr);
 					GetUIntElement(GetEleOrder(FE, QFM_TractableE)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(FE, QFM_TractableF)) = GetUIntElement(Domain);
+					if (GetUIntElement(GetEleOrder(FE, QFM_TractableF)) == UINT_MAX) {
+						GetUIntElement(GetEleOrder(FE, QFM_TractableF)) = GetUIntElement(Domain);
+					}
 					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
 					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
 				}
@@ -2573,6 +2593,8 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						NodeNextAddress;
 				}
 				else {
+					fprintf(stderr, "[SUCCHEAD] last=MAX next=%u%c", NodeNextAddress, 10);
+					fflush(stderr);
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = NodeNextAddress;
 				}
 

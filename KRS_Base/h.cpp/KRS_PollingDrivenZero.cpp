@@ -2290,18 +2290,57 @@ static unsigned int SLMSlotBorn[8192];
 				FoundCnt++;
 			}
 			if (FoundCnt != 0) {
+				// Rebuild only when the chain is genuinely unreachable.
+				//
+				// This scan runs in every round that dispatched nothing, and
+				// reseats the head from a whole-arena state scan in address
+				// order. That is exactly what a busy queue looks like: node 1
+				// waits on its predecessor, nothing dispatches this round, and
+				// the scan rewrites the head to the lowest-address state match
+				// - measured as trF jumping 1 -> 0 while no node had run.
+				//
+				// A live head is authoritative: if the slot names a node whose
+				// state is still on the tractable chain, there is nothing to
+				// repair. Only an empty head (UINT_MAX) means the chain was
+				// really lost.
+				unsigned int OldF = GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF));
+				bool HeadLost = (OldF == UINT_MAX);
+				if (!HeadLost) {
+					unsigned int HState = 0;
+					unsigned int HPg = OldF / QPSize;
+					if (HPg < GetEleOrderSize(QOrd)) {
+						Element& HPage = GetEleOrder(QOrd, HPg);
+						if (ElementOrderSetTest(HPage, ElementOrderSet) &&
+							OldF % QPSize < GetEleOrderSize(HPage)) {
+							Element& HNode = GetEleOrder(HPage, OldF % QPSize);
+							if (!NullElementSetTest(HNode, NullElementSet) &&
+								SafeReadQuestionNodeState(HNode, HState) &&
+								(HState == QN_Tractable || HState == QN_Wait ||
+									HState == QN_Success)) {
+								HeadLost = false;
+								goto chain_fix_done;
+							}
+						}
+					}
+				}
+				fprintf(stderr, "[CHNREB] qfm=%p n=%u first=%u last=%u oldF=%u%c",
+					(void*)PDZQFMMap->KeySpace, FoundCnt, FirstAddr, PrevAddr,
+					OldF, 10);
+				fflush(stderr);
 				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) = FirstAddr;
 				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableE)) = PrevAddr;
-				SvcDiagF( "[CHN] tractable rebuild n=%u first=%u last=%u\n",
+				SvcDiagF("[CHN] tractable rebuild n=%u first=%u last=%u\n",
 					FoundCnt, FirstAddr, PrevAddr);
 				fflush(stdout);
 			}
+
 			else {
 				SvcDiagF("[CHN] scan eng=%p qfm=%p end=%u pgs=%u found=0\n",
 					(void*)Range.KeySpace, (void*)PDZQFMMap->KeySpace, QEnd,
 					GetEleOrderSize(QOrd));
 				fflush(stdout);
 			}
+			chain_fix_done:;
 		}
 
 		PDZAllotActive = 0;
