@@ -1,0 +1,27 @@
+{
+	KBProbe4
+	( )
+	Out
+	Pending
+}
+{
+	NewIntentionalityAscender
+	EmptyElement
+	Asc
+	Tractable
+
+	SetIntentionalityAscenderEES
+	( Engine )
+	Asc
+	TraUntractable
+
+	UIntToSuperIndex
+	( CtxUInt )
+	CtxSI
+	TraUntractable
+
+	SetIntentionalityAscenderSubEESSuperIndex
+	( CtxSI )
+	Asc
+	TraUntractable
+}

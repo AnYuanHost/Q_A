@@ -6,6 +6,7 @@
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"ESM_Manage/h.cpp/SubEES_SuperIndex.h"
 #include"Math/h.cpp/All_Math.h"
+#include"Intentionality/h.cpp/All_Intentionality.h"
 #include"Solution/h.cpp/Solution_Language.h"
 
 
@@ -387,6 +388,36 @@ namespace Q_A {
 			KBOTrace("  b i=%u nm=%.24s ctx=%u ctsz=%u ksz=%u", I, Nm.c_str(), Ct,
 				CtE.Size, KyE.Size);
 		}
+	}
+
+	// Ascender probe: report what NewIntentionalityAscender produced and whether
+	// it can walk the requested quality path. Kept separate from KBOpFetch so a
+	// failing walk is distinguishable from "the primitive never ran".
+	void KBOpProbeAscender(const char* Tag, Element& Asc, Element& Out)
+	{
+		using namespace IntentionalityAscender_Struct;
+		unsigned int Idx = 0, Sz = 0;
+		if (GetEleOrderSize(Asc) > IA_Order_Index &&
+			GetEleOrder(Asc, IA_Order_Index).KeySpace != nullptr) {
+			Idx = GetUIntElement(GetEleOrder(Asc, IA_Order_Index));
+		}
+		if (GetEleOrderSize(Asc) > IA_Order_Size &&
+			GetEleOrder(Asc, IA_Order_Size).KeySpace != nullptr) {
+			Sz = GetUIntElement(GetEleOrder(Asc, IA_Order_Size));
+		}
+		unsigned int Kind = KBOpClassify(Out);
+		char Hex[48] = { 0 };
+		if (Out.KeySpace != nullptr && Out.Size > 0) {
+			unsigned int P = 0;
+			for (unsigned int I = 0; I < Out.Size && I < 12; I++) {
+				P += (unsigned int)sprintf_s(Hex + P, sizeof(Hex) - P, "%02X",
+					(unsigned char)Out.KeySpace[I]);
+			}
+			Hex[P] = 0;
+		}
+		KBOTrace("%s asc idx=%u size=%u out kind=%u sz=%u hex=%s ord=%d",
+			Tag, Idx, Sz, Kind, Out.Size, Hex,
+			ElementOrderSetTest(Out, ElementOrderSet) ? 1 : 0);
 	}
 
 	void KBODumpDomain(const char* Tag, Element& Domain, Element* EES)

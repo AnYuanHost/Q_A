@@ -1,0 +1,32 @@
+{
+	KBProbe3
+	( )
+	Out
+	Pending
+}
+{
+	NewIntentionalityAscender
+	EmptyElement
+	Asc
+	Tractable
+
+	SetIntentionalityAscenderEES
+	( EngineEES )
+	Asc
+	TraUntractable
+
+	SetIntentionalityAscenderSubEESSuperIndex
+	( CtxSI )
+	Asc
+	TraUntractable
+
+	CopyElement
+	( OrderA )
+	Asc
+	TraUntractable
+
+	NextIntentionalityAscender
+	( Asc )
+	Out
+	TraUntractable
+}

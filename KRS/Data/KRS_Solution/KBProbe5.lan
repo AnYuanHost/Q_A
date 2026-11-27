@@ -1,0 +1,92 @@
+{
+	KBProbe5
+	( Q1 Q2 )
+	Out
+	Pending
+}
+{
+	NewIntentionalityAscender
+	EmptyElement
+	Asc
+	Tractable
+
+	SetIntentionalityAscenderEES
+	( Engine )
+	Asc
+	TraUntractable
+
+	UIntToSuperIndex
+	( CtxUInt )
+	CtxSI
+	TraUntractable
+
+	SetIntentionalityAscenderSubEESSuperIndex
+	( CtxSI )
+	Asc
+	TraUntractable
+
+	NewUIntElement
+	EmptyElement
+	Two
+	TraUntractable
+
+	UIntFromStream
+	( Q2 )
+	Q2U
+	TraUntractable
+
+	NewOrderedPair
+	EmptyElement
+	Ord
+	TraUntractable
+
+	CopyElement
+	( ObjSI )
+	O0
+	TraUntractable
+
+	PutPairFirstElement
+	( O0 )
+	Ord
+	TraUntractable
+
+	CopyElement
+	( Q1U )
+	O1
+	TraUntractable
+
+	PutPairSecoundElement
+	( O1 )
+	Ord
+	TraUntractable
+
+	CopyElement
+	( Ord )
+	AscOrd
+	TraUntractable
+
+	SetIntentionalityAscenderOrder
+	( AscOrd )
+	Asc
+	TraUntractable
+
+	NextIntentionalityAscender
+	( Asc )
+	Mid
+	TraUntractable
+
+	CopyElement
+	( Mid )
+	AscOrd2
+	TraUntractable
+
+	SetIntentionalityAscenderOrder
+	( AscOrd2 )
+	Asc
+	TraUntractable
+
+	NextIntentionalityAscender
+	( Asc )
+	Out
+	TraUntractable
+}
