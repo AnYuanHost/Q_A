@@ -4274,3 +4274,68 @@ Untractable"就是为它写的，但**只覆盖 `(State & 0x7) == QN_Pending` �
 
 `QFM_PendingF` 全仓库只被 `KRSPollingDrivenZeroConstructRecursionFlowMap` 写过，
 业务图的普通 Pending 节点没有任何推进路径——这是需要单独设计的缺口。
+
+---
+
+## 叶子节点的权威定义（乙策略）
+
+**叶子 = `Size == 0` 且 `KeySpace != nullptr` 的序偶特例**（不是空元素，也不是普通序）。
+`KeySpace` 指向恰好两个 `Element`。它只承载两种内容：
+
+| 形态 | `[0]` | `[1]` |
+|---|---|---|
+| 未绑定参数（名字叶） | `EmptyElement` | 参数名流 |
+| 已绑定（检索信息叶） | **语境超索引**（如 `0xFF00`） | **实际检索信息**（`SLPD_BaseInformation`） |
+
+把它读成 `{名, 值}` 是错的，会导出错误结论。
+
+### 三处消费点的口径必须一致
+
+1. **EES `ReadElementEnvironmentSearcher`**：`Domain[0]` 与 `SubEESSuperIndex`
+   比对（选语境子 EES），`Domain[1]` 交 `SubEESSelect` 选条目，`Domain[2]` 是 EES。
+   → `[0]` **必须是语境超索引**。
+2. **PD `RecursionQuestionNodeConstructMapDomainPollingDriven`**：把
+   `leaf[0]`、`leaf[1]` 原样拼成 `EESParameter{0,1,EES}` 交给 EES。
+   → 叶子两半必须已按上面口径填好，否则被判未绑定叶。
+3. **工厂 `RecursionSolutionFactoryConstructRealityInformation`**：产出叶子。
+
+### 两个实测踩过的坑
+
+**坑一：`SLPD_Information` 恒空。** 工厂原本用它当"实际检索信息"。但沙盒
+`CompileSolutionSLM` 路径做 NormalInformation 之外的简化，**从不写这个槽**
+（`ServiceEngine` 里 `InitSandboxCommonVarsInner` 的注释就明说了这一点），
+所以每个参数叶的第二半都是空。规范值在 **`SLPD_BaseInformation`**：
+
+```
+PD0 = { CtxSI, SLPD_BaseInformation, EES }
+ReadElementEnvironmentSearcherFunction(PD0, PV)   // 这才是正解
+```
+
+注意 `SLPD_Order` 是把 7 个子槽**摊平**的一维序，定位要写
+`(Index % PageSize) * SLPD_OrderSize + 子槽号`，与 `ReadContext…` 同口径。
+
+**坑二：补第二半必须深拷贝。** 用 `CopyElementFunction` 补会让两个位置
+共用同一块 `KeySpace`，之后任一侧释放就二次释放——实测
+`[MF] bad-free … size=4294967296`，daemon 直接崩在 `.pi` 解析阶段。
+正确做法是 `new char[Src.Size]` + `memcpy`，写入前先 `ZeroElementFunction` 解绑目标槽。
+
+---
+
+## `QN_Pending` 的晋升出口（本次补齐）
+
+图内节点被判成 `QN_Pending`（`0x3`）时三个出口全断：不在 Tractable 链
+（AllotPD 不派单）、BackPush 兜底扫不认、无 `0x100` 位（捕获器只认
+`0x103/0x104`）。补法是在 BackPush 的 repair pass 里：
+
+1. **候选集合要包含 `QN_Pending`**——原来那行是
+   `if (ST2 != QN_TraUntractable && ST2 != QN_Untractable && ST2 != QN_Tractable) continue;`
+   不加 `QN_Pending` 的话，后面写的晋升逻辑一次都跑不到。
+2. 前驱全部落定（`Processed/Success/Zero/Tractable`）即改状态为 `QN_Tractable`
+   并 `SafeRepairLinkNode` 重连到 Tractable 链。
+
+**读前驱时要认叶描述符特例**：`AntecedentQuestionOrder` 常见形态是
+`KeySpace != nullptr && Size == 0` 的叶子，此时 `GetEleOrderSize()` 得 0，
+按序遍历会一个前驱都读不到，从而把"有前驱"误判成"无前驱"。
+叶子按 `((Element*)KeySpace)[0]` 取地址单独判，序仍逐 `Address+Index` 对判。
+
+验证指纹：`[PB] pend-promote a=<addr> ok=1`，节点状态由 `0x3` 变 `0x2`。
