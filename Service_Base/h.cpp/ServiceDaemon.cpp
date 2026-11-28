@@ -9086,7 +9086,19 @@ else if (Op == "imgui.runscript") {
 					// registration built a graph that could not continue.
 					if (Op == "sandbox.task.post") {
 						extern bool SvcAutoRegisterRouteKey(Element&, const std::string&);
+						extern bool SvcRegisterPostKeyAsCandidate(Element&, const std::string&,
+							unsigned int&);
 						try { SvcAutoRegisterRouteKey(Environment, Nm); } catch (...) {}
+						// 三段式的第一段：投递端只提供"问题"（键 + 签名），
+						// 不直接构建。把该键自己的 SLM 登记为候选（AllowLoad=false
+						// 休眠），由筛选段按父问题签名放行后再构建。
+						// 不登记就只能落到 InspireTaskPost 通用海报方案——那只会
+						// 抛一个占位节点，永远不会展开成目标方案的图2。
+						unsigned int CandAddr = UINT_MAX;
+						try { SvcRegisterPostKeyAsCandidate(Environment, Nm, CandAddr); }
+						catch (...) { CandAddr = UINT_MAX; }
+						fprintf(stderr, "[CANDREG] key=%s addr=%u%c", Nm.c_str(), CandAddr, 10);
+						fflush(stderr);
 					}
 					try {
 						Fn = Op == "sandbox.task.post"

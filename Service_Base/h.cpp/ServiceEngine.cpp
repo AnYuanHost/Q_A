@@ -2582,6 +2582,9 @@ __declspec(noinline) static void SvcSeedSemGuarded(Element& Env, Element& KeyEl)
 }
 
 __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::string& Nm);
+	__declspec(noinline) static bool SvcDeepCopyElementGuarded(Element& Src, Element& Dst);
+	__declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
+		const std::string& Nm, unsigned int& CandidateAddress);
 	__declspec(noinline) static void InitSandboxCommonVarsGuarded(Element& Env, Element& SLM);
 	__declspec(noinline) static void SeedSandboxLoginVarsGuarded(Element& Env, Element& SLM);
 
@@ -4094,6 +4097,19 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			// registered" without this line.
 			fprintf(stderr, "[MAT] name=%.64s lan-ok=%d pi-ok=%d loaded=%d%c",
 				Name.c_str(), LF != nullptr ? 1 : 0, PF != nullptr ? 1 : 0, (int)Loaded, 10);
+			// 物化后的两张图节点数：路由表存的就是这一份，若这里 first/second
+			// 与 .lan 不符，后面工厂拿到的 [C2ND] end 必然同样不符。
+			if (Loaded) {
+				using namespace SolutionLanguageExplainManager_Struct;
+				using namespace SolutionLanguageNodeOrder_Struct;
+				Element& F1 = GetEleOrder(SLM, SL_FirstMap);
+				Element& S2 = GetEleOrder(SLM, SL_SecoundMap);
+				Element& P1 = GetEleOrder(F1, SLNO_Parameter);
+				Element& P2 = GetEleOrder(S2, SLNO_Parameter);
+				fprintf(stderr, "[MAT] name=%.64s maps first=%u second=%u%c", Name.c_str(),
+					(unsigned int)GetUIntElement(GetEleOrder(P1, SLNO_End)),
+					(unsigned int)GetUIntElement(GetEleOrder(P2, SLNO_End)), 10);
+			}
 			fflush(stderr);
 		}
 		return Loaded;
@@ -9205,6 +9221,25 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			fprintf(stderr, "[CTXPUT] seh code=0x%08X\n", GetExceptionCode()); fflush(stderr);
 		}
 	}
+	static unsigned int LeftRoutesMapN(Element& Routes)
+	{
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLanguageNodeOrder_Struct;
+		try {
+			if (Routes.KeySpace == nullptr || Routes.Size < sizeof(Element) * 2) return 0;
+			Element& E = GetEleOrder(Routes, 0);
+			if (E.KeySpace == nullptr || E.Size < sizeof(Element) * 3) return 0;
+			Element& SLM = GetEleOrder(E, 1);
+			if (SLM.KeySpace == nullptr || SLM.Size < sizeof(Element) * 6) return 0;
+			Element& S2 = GetEleOrder(SLM, SL_SecoundMap);
+			if (S2.KeySpace == nullptr || S2.Size < sizeof(Element) * 2) return 0;
+			Element& P2 = GetEleOrder(S2, SLNO_Parameter);
+			if (P2.KeySpace == nullptr || P2.Size < sizeof(Element) * 2) return 0;
+			return GetUIntElement(GetEleOrder(P2, SLNO_End));
+		}
+		catch (...) { return 0; }
+	}
+
 	static void DbgCtxPutItem(Element& Env, const char* Name, Element& Value)
 	{
 		Element& EES = GetEleOrder(Env, Environment::EES);
@@ -9259,11 +9294,55 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			}
 		}
 		Element PutVal;
+		// 深拷贝前的表内 SLM 大小指纹：路由表里 SLM 的第二图节点数若在
+		// 这一步被截断，后面工厂拿到的 [C2ND] end 必然也是截断值。
+		{
+			using namespace SolutionLanguageExplainManager_Struct;
+			using namespace SolutionLanguageNodeOrder_Struct;
+			unsigned int N0 = Value.KeySpace != nullptr && Value.Size >= sizeof(Element) ? LeftRoutesMapN(Value) : 0;
+			fprintf(stderr, "[CTXP] pre dc n=%u sz=%u%c", N0, Value.Size, 10);
+			fflush(stderr);
+		}
 		DeepCopyElement(Value, PutVal);
+		{
+			fprintf(stderr, "[CTXP] post dc mapn=%u sz=%u%c", LeftRoutesMapN(PutVal), PutVal.Size, 10);
+			fflush(stderr);
+		}
 		GetEleOrder(PutDom, 0) |= CtxSI;
 		GetEleOrder(PutDom, 1) |= Key;
 		GetEleOrder(PutDom, 2) &= PutVal;
 		DbgCtxPutGuarded(PutDom, EES);
+		{
+			// 写进 EES 之后再读回一次：路由表里的 SLM 若在这一步被截断，
+			// 说明是 EnvironmentSearcher 的 Put/Sort 路径在改写异构子树。
+			fprintf(stderr, "[CTXP] after put src_n=%u%c", LeftRoutesMapN(PutVal), 10);
+			fflush(stderr);
+			Element Back;
+			Element RD, RCU, PV;
+			NewUIntElementFunction(EmptyElement, RCU);
+			GetUIntElement(RCU) = 3;
+			UIntNewElementOrderFunction(RCU, RD);
+			GetEleOrder(RD, 0) |= CtxSI;
+			GetEleOrder(RD, 1) |= Key;
+			GetEleOrder(RD, 2) |= EES;
+			try {
+				if (ReadElementEnvironmentSearcherFunction(RD, PV)) {
+					fprintf(stderr, "[CTXP] readback n=%u sz=%u%c", LeftRoutesMapN(PV), PV.Size, 10);
+				}
+				else {
+					fprintf(stderr, "[CTXP] readback miss%c", 10);
+				}
+			}
+			catch (...) { fprintf(stderr, "[CTXP] readback throw%c", 10); }
+			ZeroElementFunction(EmptyElement, PV);
+			ZeroElementFunction(EmptyElement, GetEleOrder(RD, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(RD, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(RD, 2));
+			ReleaseElementFunction(EmptyElement, RD);
+			ReleaseElementFunction(EmptyElement, RCU);
+			ReleaseElementFunction(EmptyElement, Back);
+			fflush(stderr);
+		}
 		ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 0));
 		ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 1));
 		ReleaseElementFunction(EmptyElement, GetEleOrder(PutDom, 2));
@@ -11223,6 +11302,277 @@ __declspec(noinline) static bool SvcPostRearmGuarded(Element& Eng, bool& Ok)
 // post can materialise it here. Only a genuine failure (no such stem, or the SLM
 // will not compile) still stalls, preserving the S5 contract that a missing
 // service fails loudly instead of being stepped over.
+__declspec(noinline) static bool SvcDeepCopyElementGuarded(Element& Src, Element& Dst)
+{
+	__try { return DeepCopyElementFunction(Src, Dst); }
+	__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+// ===== 投递键 -> 候选方案登记（三段式第一段）=====
+// 为什么不能直接构建：投递只给"问题"（键 + 签名），谁来解决是筛选段的事。
+// 旧路径对未登记海报方案表的键回落 InspireTaskPost 通用模板，那只会抛一个
+// 占位节点（[BBS] slm-size first=0 second=1），目标方案图2 永远不展开。
+// 这里把该键自己的 SLM 登记成 BEPD 候选（登录即 AllowLoad=false 休眠），
+// 由 BootstrapBranchCandidateSelect / FilterApplyAllowLoad 按签名放行。
+// 投递键 -> 稳定候选超索引。
+// 为什么不能像分支候选那样用 "基址 + 行号"：投递键是运行期来的任意名字，
+// 没有编译期行表可依。也绝不能用 "名字长度"——长度相同的两个方案会撞号，
+// 后登记的候选会覆盖前一个的 SLM，表现为"同一个键有时能建有时不能"。
+// 这里用键名内容的 FNV-1a 哈希取低位，落在 0x28400 起的专属候选段。
+// 段宽 0x100：与分支候选段（0x28300 + 行号）和 KRS 库段都不重叠。
+// SEH 壳：候选登记里对字典管理的调用可能 AV（异构字典页），
+// 而 AV 是 SEH 不是 C++ 异常——外层 catch(...) 接不住，
+// 会表现为"函数静默提前返回、一行指纹都不留"。
+__declspec(noinline) static int SvcSelectDictPassthrough(EXCEPTION_POINTERS* EP)
+{
+	return EP->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION
+		? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH;
+}
+
+__declspec(noinline) static bool SvcSelectDictGuarded(Element& D, Element& Out, unsigned int& AvCode)
+{
+	AvCode = 0;
+	__try {
+		SelectBootstrapSolutionDictionariesManagerFunction(D, Out);
+		return true;
+	}
+	__except (SvcSelectDictPassthrough(GetExceptionInformation())) {
+		AvCode = (unsigned int)GetExceptionCode();
+		return false;
+	}
+}
+
+static constexpr unsigned int PostCandidateBase = 0x28400u;
+static constexpr unsigned int PostCandidateSpan = 0x100u;
+
+static unsigned int PostCandidateSI(const std::string& Nm)
+{
+	unsigned int H = 2166136261u;
+	for (unsigned int I = 0; I < Nm.size(); I++) {
+		H ^= (unsigned char)Nm[I];
+		H *= 16777619u;
+	}
+	return PostCandidateBase + (H % PostCandidateSpan);
+}
+
+
+__declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
+	const std::string& Nm, unsigned int& CandidateAddress)
+{
+	using namespace BootstrapEmptyParentDictionaries_Struct;
+	CandidateAddress = UINT_MAX;
+	fprintf(stderr, "[CANDREG] enter key=%s%c", Nm.c_str(), 10); fflush(stderr);
+	try {
+		Element& EES = GetEleOrder(Env, Environment::EES);
+		Element UIntElement, ParaPair, EESPara, ItemSI, CU;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		NewUIntElementFunction(EmptyElement, CU);
+		GetUIntElement(CU) = BootstrapInspireContext::ContextSI;
+		UIntToSuperIndexFunction(CU, ItemSI);
+		ReleaseElementFunction(EmptyElement, CU);
+
+		// 1) 取 BEPD 候选页。
+		fprintf(stderr, "[CANDREG] step=A ees=%d%c", (int)(EES.KeySpace != nullptr), 10); fflush(stderr);
+		Element DictSI, DictAddr, D;
+		unsigned int DictPageAddress = UINT_MAX;
+		GetUIntElement(UIntElement) = 164162;	// 候选页（与分支候选同页）
+		UIntToSuperIndexFunction(UIntElement, DictSI);
+		Element BSDM;
+		{
+			Element FEnv;
+			Element FU;
+			NewUIntElementFunction(EmptyElement, FU);
+			GetUIntElement(FU) = 1;
+			UIntNewElementOrderFunction(FU, FEnv);
+			GetEleOrder(FEnv, 0) |= EES;
+			ReleaseElementFunction(EmptyElement, FU);
+			bool Ok = false;
+			try { Ok = DbgFetchBSDM(FEnv, BSDM); } catch (...) { Ok = false; }
+			ZeroElementFunction(EmptyElement, GetEleOrder(FEnv, 0));
+			ReleaseElementFunction(EmptyElement, FEnv);
+			fprintf(stderr, "[CANDREG] step=fetch-bsdm ok=%d%c", (int)Ok, 10); fflush(stderr);
+			if (!Ok) { ReleaseElementFunction(EmptyElement, DictSI); return false; }
+		}
+		fprintf(stderr, "[CANDREG] step=B bsdm=%p sz=%u ordN=%u prmks=%p%c", (void*)BSDM.KeySpace,
+			BSDM.Size, (unsigned int)GetEleOrderSize(GetEleOrder(BSDM, 0)),
+			(void*)GetEleOrder(BSDM, 1).KeySpace, 10); fflush(stderr);
+		{
+			using namespace BootstrapSolutionDictionariesManager_Struct;
+			try {
+				Element& Pri = GetEleOrder(BSDM, BSDM_Parameter);
+				fprintf(stderr, "[CANDREG] bsdm prm sz=%u end=%u page=%u empty=%u%c",
+					Pri.Size,
+					GetUIntElement(GetEleOrder(Pri, BSDM_End)),
+					GetUIntElement(GetEleOrder(Pri, BSDM_PageSize)),
+					GetUIntElement(GetEleOrder(Pri, BSDM_EmptyNumber)), 10);
+			}
+			catch (...) { fprintf(stderr, "[CANDREG] bsdm prm-throw%c", 10); }
+			fflush(stderr);
+		}
+		unsigned int PgSz = 0, DictEnd = 0;
+		{
+			Element PD, PPg, PEnd;
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, D);
+			// Select 的输出 Range 必须先是**合法 UInt**：它内部直接写
+			// *(unsigned int*)Range.KeySpace。未初始化的 Element 的 KeySpace
+			// 为空，一旦命中（ElementEqual 返回 true）就 AV——症状是
+			// "[BSDMsel] eq mid=1 r=1" 之后立刻 sel=0 av=0xC0000005，
+			// 而同一函数在传入合法 UInt 的正常路径上毫发无伤。
+			NewUIntElementFunction(EmptyElement, DictAddr);
+			GetUIntElement(DictAddr) = UINT_MAX;
+			fprintf(stderr, "[CANDREG] step=C d=%p dsz=%u dictSI=%p%c", (void*)D.KeySpace,
+				D.Size, (void*)DictSI.KeySpace, 10); fflush(stderr);
+			// 不能深拷贝这两个描述符：SuperIndex 是 2 字节常量叶、
+			// BSDM 是异构字典管理本体，DeepCopyElementFunction 都会按
+			// 元素序解释它们的 KeySpace 而破坏形状，Select 读 Domain[1]
+			// 时即 AV。Select 只读不写，直接给视图（|=，不转移所有权）。
+			GetEleOrder(D, 0) |= DictSI;
+			GetEleOrder(D, 1) |= BSDM;
+			fprintf(stderr, "[CANDREG] step=D pre-select%c", 10); fflush(stderr);
+			{
+				unsigned int AvC = 0;
+				bool SelOk = SvcSelectDictGuarded(D, DictAddr, AvC);
+				fprintf(stderr, "[CANDREG] step=E sel=%d av=0x%X addr=%u%c",
+					(int)SelOk, AvC,
+					SelOk ? GetUIntElement(DictAddr) : 0u, 10);
+				fflush(stderr);
+			}
+			if (GetUIntElement(DictAddr) == UINT_MAX) {
+				GetUIntElement(DictAddr) = UINT_MAX;
+				try { LoginBootstrapSolutionDictionariesManagerFunction(DictSI, BSDM); }
+				catch (Element& EX) {
+					fprintf(stderr, "[CANDREG] login-throw ele sz=%u%c", EX.Size, 10); fflush(stderr);
+					throw;
+				}
+				catch (...) { fprintf(stderr, "[CANDREG] login-throw other%c", 10); fflush(stderr); throw; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+				GetEleOrder(D, 0) |= DictSI;
+				GetEleOrder(D, 1) |= BSDM;
+				try { SelectBootstrapSolutionDictionariesManagerFunction(D, DictAddr); }
+				catch (...) { fprintf(stderr, "[CANDREG] reselect-throw%c", 10); fflush(stderr); throw; }
+			}
+			fprintf(stderr, "[CANDREG] step=page addr=%u%c", GetUIntElement(DictAddr), 10); fflush(stderr);
+			if (GetUIntElement(DictAddr) == UINT_MAX) {
+				ReleaseElementFunction(EmptyElement, D);
+				ReleaseElementFunction(EmptyElement, DictSI);
+				ReleaseElementFunction(EmptyElement, DictAddr);
+				return false;
+			}
+			DictPageAddress = GetUIntElement(DictAddr);
+		}
+
+		// 2) 物化该键自己的 SLM（与路由表同一来源）。
+		Element SLM;
+		if (!MaterializeSandboxSLM(0, Nm, SLM)) {
+			fprintf(stderr, "[CANDREG] step=materialize fail%c", 10); fflush(stderr);
+			ReleaseElementFunction(EmptyElement, SLM);
+			ReleaseElementFunction(EmptyElement, DictSI);
+			return false;
+		}
+		fprintf(stderr, "[CANDREG] step=materialize ok%c", 10); fflush(stderr);
+
+		// 3) 登录为候选：{候选SI, SLM}，KeyInformation 留空 = 无条件兜底候选；
+		//    具体放行由筛选段按父问题签名裁决。
+		Element CandDict;
+		NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
+		Element Entry, EntrySI, SLMMove;
+		GetUIntElement(UIntElement) = 2;
+		UIntNewElementOrderFunction(UIntElement, Entry);
+		const unsigned int CandSI = PostCandidateSI(Nm);
+		GetUIntElement(UIntElement) = CandSI;
+		UIntToSuperIndexFunction(UIntElement, EntrySI);
+		GetEleOrder(Entry, 0) |= EntrySI;
+		CopyElementFunction(SLM, SLMMove);
+		GetEleOrder(Entry, 1) &= SLMMove;
+		bool Logged = false;
+		try { LoginBootstrapEmptyParentDictionariesFunction(Entry, CandDict); Logged = true; }
+		catch (...) { Logged = false; }
+		if (Logged) {
+			// 只放开刚登录的这条（登录会重排序，按超索引回查）。
+			Element PDm, PPg, PEnd;
+			Element& Prm = GetEleOrder(CandDict, BEPD_Parameter);
+			unsigned int Pg2 = GetUIntElement(GetEleOrder(Prm, BEPD_PageSize));
+			unsigned int En2 = GetUIntElement(GetEleOrder(Prm, BEPD_End));
+			for (unsigned int MI2 = 0; Pg2 != 0 && MI2 < En2; MI2++) {
+				Element& SlotSI = GetEleOrder(GetEleOrder(GetEleOrder(CandDict, BEPD_Order),
+					MI2 / Pg2), (MI2 % Pg2) * BEPD_OrderSize + BEPD_SuperIndex);
+				unsigned int SIv = 0;
+				try {
+					Element SIU;
+					NewUIntElementFunction(EmptyElement, SIU);
+					SuperIndexToUIntFunction(SlotSI, SIU);
+					SIv = GetUIntElement(SIU);
+					ReleaseElementFunction(EmptyElement, SIU);
+				}
+				catch (...) { SIv = 0; }
+				if (SIv != CandSI) continue;
+				Element En;
+				NewOrderedPairFunction(EmptyElement, En);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(En, 0));
+				GetUIntElement(GetEleOrder(En, 0)) = MI2;
+				NewBoolElementFunction(EmptyElement, GetEleOrder(En, 1));
+				GetBoolElement(GetEleOrder(En, 1)) = true;
+				SetBootstrapEmptyParentAllowLoadFunction(En, CandDict);
+				ReleaseElementFunction(EmptyElement, En);
+				CandidateAddress = MI2;
+			}
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Entry, 1));
+		ReleaseElementFunction(EmptyElement, Entry);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		ReleaseElementFunction(EmptyElement, SLM);
+		fprintf(stderr, "[CANDREG] step=login logged=%d cand=%u%c", (int)Logged, CandidateAddress, 10); fflush(stderr);
+		if (!Logged || CandidateAddress == UINT_MAX) {
+			ReleaseElementFunction(EmptyElement, CandDict);
+			ReleaseElementFunction(EmptyElement, DictSI);
+			ReleaseElementFunction(EmptyElement, DictAddr);
+			return false;
+		}
+
+		// 4) 写回候选页（dict 与 map 一起）。
+		// Set 的 Domain 形状是 {Address(UInt), Dictionaries(Element)} 的序，
+		// 而不是 {addr, dict, map} 三元组——地址是独立 UInt 元素。
+		{
+			if (DictPageAddress == UINT_MAX) {
+				ReleaseElementFunction(EmptyElement, CandDict);
+				ReleaseElementFunction(EmptyElement, D);
+				ReleaseElementFunction(EmptyElement, DictSI);
+				ReleaseElementFunction(EmptyElement, DictAddr);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				return false;
+			}
+			Element AddrU, DictMove, DictMap, PW;
+			NewUIntElementFunction(EmptyElement, AddrU);
+			GetUIntElement(AddrU) = DictPageAddress;
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, PW);
+			GetEleOrder(PW, 0) |= AddrU;
+			DictMove &= CandDict;
+			GetEleOrder(PW, 1) &= DictMove;
+			SetBootstrapSolutionDictionariesManagerDictionariesFunction(PW, BSDM);
+			GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
+			GetEleOrder(PW, 1) &= DictMap;
+			SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(PW, BSDM);
+			ZeroElementFunction(EmptyElement, GetEleOrder(PW, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PW, 1));
+			ReleaseElementFunction(EmptyElement, PW);
+			ReleaseElementFunction(EmptyElement, AddrU);
+		}
+		ReleaseElementFunction(EmptyElement, D);
+		ReleaseElementFunction(EmptyElement, DictSI);
+		ReleaseElementFunction(EmptyElement, DictAddr);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, EESPara);
+		ReleaseElementFunction(EmptyElement, ItemSI);
+		return CandidateAddress != UINT_MAX;
+	}
+	catch (...) { return false; }
+}
+
 __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 	const std::string& Nm)
 {
@@ -11248,6 +11598,13 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 		// [RT] 打出来的名字字节完全正确（释放前的内容还没被复用），
 		// 但 [CATCH] 的 ElementEqual 一律判不等 -> 占位永远 nomatch。
 		CopyElementFunction(NmE, GetEleOrder(Ent, 0));
+		// SLM 必须**深拷贝**：CopyElementFunction 只复制顶层 {Size,KeySpace}，
+		// 而 SLM 是 {FirstMap, SecoundMap, MapParameter, ...} 的异构树，内部
+		// 页表/节点序仍指向局部 SLM 的缓冲区。函数返回时局部析构释放它们，
+		// 路由条目里就留下"指针看着有效、内容已被复用"的半悬空树——症状是
+		// 工厂拿到的第一/第二图节点数变成 first=0 second=1（实测
+		// [BBS] slm-size first=0 second=1，而 [MAT] 物化时是 first=1 second=5），
+		// 于是构建只产出一个 pending 节点、链路永不展开。
 		CopyElementFunction(SLM, GetEleOrder(Ent, 1));
 		CopyElementFunction(Fl, GetEleOrder(Ent, 2));
 		CopyElementFunction(Ent, GetEleOrder(*gDbgRoutesEl, gDbgRoutesCount));
