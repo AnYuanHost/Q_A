@@ -4656,3 +4656,69 @@ PD 的循环门）。以后凡是见到 `Size == 0` / `Size != 0` 参与“有�
 print 时机要放在 `SolutionFactoryConstructRealityInformationFunction` 内部
 （`Recursion...` 调完立刻读 `Range`），而不是在 `SolutionFactoryConstructSecoundNodeOrder`
 的循环末尾。
+
+
+---
+
+## 期 N+4：`Size = 0` 不是"空"——三种 Element 形态必须分开判
+
+### 症状
+
+```
+[CI]  srcsz=32 srcks=1 N=2 s0sz=0 s0k=1 s1sz=0 s1k=1   <- 源叶子内容齐全
+[BN]  npN=2 npks=1 leaf=1 n0sz=0 n0k=0 n1sz=0 n1k=0    <- 拷完两个槽都没了
+[RR]  dtN=1 leafsz=0 a0sz=0 a0k=0 a1sz=0 a1k=0         <- 递归产出同样空
+```
+
+拷贝函数一看就"跑过了"，但目标叶子永远是空的。
+
+### 根因：`UIntNewElementOrderFunction` 把 Size 设成实体长度
+
+```cpp
+Range.Size = sizeof(Element) * GetUIntElement(Domain);   // N=2 -> 32
+```
+
+叶子对偶的实体就是那两个槽。所以在叶子分支末尾写 `Dst.Size = 0`，
+等于把刚建好的两个槽整体作废，得到一个**非法描述符**：
+`Size == 0 && 子项数 == 0 && KeySpace != nullptr`。
+下游 `GetEleOrderSize` 得 0，`GetEleOrder(Dst, i)` 直接越过缓冲读野槽。
+
+这个非法描述符还会回灌给拷贝函数本身（第二次进入时
+`srcsz=0 srcks=1 N=0`），所以叶子分支必须把它当空处理，**不能**去索引两个
+根本没分配的槽。
+
+### 判据表（Element 只有三种形态）
+
+| 条件 | 形态 | 处理 |
+|---|---|---|
+| `Size != 0 && 子项数 > 0` | 序 | 逐项递归 |
+| `Size != 0 && 子项数 == 0` 或裸缓冲 | 值元素（UInt/SuperIndex/流） | `new char[Size]` + memcpy |
+| `Size == 0` 且**曾按叶子建过**（`Size == sizeof(Element)*N`） | 叶子对偶 | 递归两槽，**不要改 Size** |
+| `Size == 0 && 子项数 == 0 && KeySpace != nullptr` | **非法** | 当空处理 |
+
+**不要用 `ElementOrderSetTest` 判序**：它就是
+`Size % sizeof(Element) == 0`，`Size == 0` 恒真，叶子会被判成"零项的序"。
+
+**也不要"顺手把 Size 清零让它看起来像叶子"**：叶子对的 Size 承载的是
+"两个槽的实体长度"，清零即毁。字面上的 `Size == 0` 只发生在**尚未重建**
+的旧式描述符上。
+
+### 定位手法
+
+在拷贝函数**入口**打印 `srcsz / srcks / N / s0sz / s0k / s1sz / s1k`
+七元组，同时在调用方递归返回后打印同样七元组。两组一对比立刻分清：
+
+- 入口就 `N=0` → 源是非法描述符（前一轮被清零过）
+- 入口正常、返回变空 → 拷贝里某一步把它清了
+
+### 验证
+
+`register` 对 `KBProbeE` / `KBValueProbe` / `ParadigmSyllogismCaseQuery`
+均 `code=1`。
+
+### 仍未打通
+
+`ContextMaintainSelfTest` 仍 `post ok=False`，业务叶子两半仍空。
+下一步要在**写回图槽之前**确认 `DomainTree` 已带内容——打印点必须放在
+`SolutionFactoryConstructRealityInformationFunction` 内部、递归调用刚返回处，
+放 `ConstructSecoundNodeOrder` 的循环末尾已经太晚（那里读的是图槽）。
