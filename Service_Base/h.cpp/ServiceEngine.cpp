@@ -11450,6 +11450,16 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 					GetUIntElement(GetEleOrder(Pri, BSDM_EmptyNumber)), 10);
 			}
 			catch (...) { fprintf(stderr, "[CANDREG] bsdm prm-throw%c", 10); }
+			// 三子槽形状常开指纹：BSDM 本体被写坏时 Order/Parameter 的
+			// KeySpace 会变成野值甚至非指针量（实证 ordN=84227364），
+			// 与"BSDM 完好、只是键选不中"（三槽都在、ordN 正常）必须能区分。
+			try {
+				fprintf(stderr, "[CANDREG] bsdm slt=%u ordks=%p prmks=%p par=%u%c",
+					GetEleOrderSize(BSDM), (void*)GetEleOrder(BSDM, 0).KeySpace,
+					(void*)GetEleOrder(BSDM, 1).KeySpace,
+					GetEleOrderSize(GetEleOrder(BSDM, 2)), 10);
+			}
+			catch (...) { fprintf(stderr, "[CANDREG] bsdm slt-throw%c", 10); }
 			fflush(stderr);
 		}
 		unsigned int PgSz = 0, DictEnd = 0;
