@@ -26,7 +26,12 @@ RUN_ROOT = os.environ.get('QA_DRIVE_ROOT') or ROOT
 SANDBOX = os.path.join(RUN_ROOT, '前端网页', 'app', 'data', 'sandbox', 'dbg')
 if not os.path.isdir(os.path.join(RUN_ROOT, '前端网页')):
     SANDBOX = os.path.join(RUN_ROOT, 'webapp', 'app', 'data', 'sandbox', 'dbg')
-os.environ['SVC_EXCHANGE_DIR'] = os.path.join(SANDBOX, 'KRS', 'Service_Exchange')
+# QA_DRIVE_EXCHANGE：直接指定交换目录。打包实例的交换目录在**包根**的
+# KRS\Service_Exchange（不是 sandbox/dbg 下那份，那份只在系统调试启动器
+# 拉起沙盒时才有），所以打包验证必须显式给这个变量，靠猜路径会落到一个
+# 不存在的目录上，表现为 register 直接报 No such file or directory。
+_EXPLICIT_EX = os.environ.get('QA_DRIVE_EXCHANGE')
+os.environ['SVC_EXCHANGE_DIR'] = _EXPLICIT_EX or os.path.join(SANDBOX, 'KRS', 'Service_Exchange')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import svc  # noqa: E402
 
@@ -106,6 +111,9 @@ def main():
         print(json.dumps(pay, ensure_ascii=False)[:4000], flush=True)
 
     log = os.path.join(SANDBOX, 'x64', 'Release', 'daemon_err.log')
+    if _EXPLICIT_EX:
+        log = os.path.join(os.path.dirname(_EXPLICIT_EX), '..', 'x64',
+                           'Release', 'daemon_err.log')
     if os.path.exists(log):
         print('--- daemon_err tail (%s) ---' % log, flush=True)
         with open(log, 'rb') as f:
