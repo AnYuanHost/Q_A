@@ -9073,7 +9073,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		}
 	}
 
-	static void DbgRoutesItemAppend(Element& Env, Element& NameEl,
+	static bool DbgRoutesItemAppend(Element& Env, Element& NameEl,
 		unsigned int ArchU, const std::string& Stem, unsigned int Slot)
 	{
 		Element& EES = GetEleOrder(Env, Environment::EES);
@@ -9113,7 +9113,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				gDbgRoutesEl != nullptr && ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)
 					? GetEleOrderSize(*gDbgRoutesEl) : 0, 10);
 			fflush(stderr);
-			ZeroElementFunction(EmptyElement, IV); return;
+			ZeroElementFunction(EmptyElement, IV); return false;
 		}
 		SvcDiagF("[RAP] s1 slot=%u isz=%u\n", Slot, GetEleOrderSize(IV));
 		Element& ISlot = GetEleOrder(IV, Slot);
@@ -9144,10 +9144,24 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			Slot >= GetEleOrderSize(*gDbgRoutesEl)) {
 			fprintf(stderr, "[RAP] skip-oob slot=%u\n", Slot); fflush(stderr);
 			ZeroElementFunction(EmptyElement, IV);
-			return;
+			return false;
 		}
 		try {
 			Element& MEnt = GetEleOrder(*gDbgRoutesEl, Slot);
+			// 槽内可能残留同一块缓冲：早期 MEnt 与 ISlot 浅绑定时，下次
+			// 循环再写就是 AV；而 [RAP] reissue 又从 MEnt 拷回同一份旧内容，
+			// 永远修不好。EES 页槽自身已坏时只能就地重建，不从全局表回读。
+			if (ISlot.KeySpace != nullptr && MEnt.KeySpace == ISlot.KeySpace) {
+				ZeroElementFunction(EmptyElement, ISlot);
+				Element NU3, NO3;
+				NewUIntElementFunction(EmptyElement, NU3);
+				GetUIntElement(NU3) = 3;
+				UIntNewElementOrderFunction(NU3, NO3);
+				ReleaseElementFunction(EmptyElement, NU3);
+				ISlot &= NO3;
+				fprintf(stderr, "[RAP] alias-rebuild slot=%u%c", Slot, 10);
+				fflush(stderr);
+			}
 			// â å¿é¡»æ·±æ·è´åå¥ã`|=` åªæ ISlot çå­æ§½å«å
 			// å°å¨å±è¡¨ MEnt ä¸ï¼MEnt ä¸ä¸æ¬¡éåï¼åä¸ Slot è¢«å
 			// register ä¸æ¬¡ï¼æ¶ï¼ISlot å°±æåè¢«éæ¾çæ§ç¼å²åº
@@ -9215,9 +9229,25 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				CopyElementFunction(GetEleOrder(MEnt, 2), GetEleOrder(ISlot, 2));
 				fprintf(stderr, "[RAP] reissue slot=%u%c", Slot, 10); fflush(stderr);
 			}
+			// ★ 拒绝损坏槽：MEnt 与 ISlot 别名时上面那条 reissue 拷回的就是
+			// 同一份坏内容。语境项一旦是坏的视图，后续每次迭代都在它上面
+			// AV（[RAP] keycopy seh 每次 register 一条），捕获/构建永远拿不到
+			// 合法路由。这里只接受"刚按 3 个子槽建好的算子槽"，其余一律
+			// 当登记失败如实报出，让上层知道路由没进去。
+			if (ISlot.KeySpace == nullptr || ISlot.Size != 3 * sizeof(Element) ||
+				GetEleOrder(ISlot, 0).KeySpace == nullptr ||
+				GetEleOrder(ISlot, 1).KeySpace == nullptr) {
+				fprintf(stderr, "[RAP] bad-slot slot=%u sz=%u k0=%d k1=%d%c", Slot,
+					(unsigned int)ISlot.Size,
+					(int)(GetEleOrder(ISlot, 0).KeySpace != nullptr),
+					(int)(GetEleOrder(ISlot, 1).KeySpace != nullptr), 10);
+				fflush(stderr);
+				Ok = false;
+			}
 		}
-		catch (...) {}
+		catch (...) { Ok = false; }
 		ZeroElementFunction(EmptyElement, IV);
+		return Ok;
 	}
 
 static void DbgCtxPutInner(Element& PutDom, Element& EES)
