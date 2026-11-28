@@ -206,10 +206,15 @@ namespace Q_A {
 
     Map SolutionFactoryConstructRealityMapInformation(&QuestionNodeSet, &QuestionNodeSet, SolutionFactoryConstructRealityMapInformationFunction);
 
-    // 取参数行的**规范值**（SLPD_BaseInformation）作为叶子对偶的第二半。
-    // 不能用 SLPD_Information：沙盒 CompileSolutionSLM 路径从不写它（恒空），
-    // 拿它当"实际检索信息"等于每个参数都绑不上。权威口径见
-    // ServiceEngine 的 InitSandboxCommonVarsInner。
+    // 取参数行的**叶子键**，按键族分流。
+    // 键族判据：SLPD_ContextInformation 非空 == 部署期会把该行种成语境项
+    // （Common 字面量或 Login 态），此时行内 SLPD_BaseInformation 已被
+    // FstreamConstructSolutionParameterInformation 覆写成**槽号**——那正是
+    // InitSandboxCommonVars / SeedSandboxLoginVars 播种时用的项键。
+    // 其余行（.pi 里直接写 SuperIndex n 的固定语境键）BaseInformation 保持
+    // 规范值，部署期走 FillInspireContextDictionaries 的同一条路。
+    //
+    // 不能用 SLPD_Information：沙盒 CompileSolutionSLM 路径从不写该槽（恒空）。
     static bool ReadParamBaseInformation(Element& ParamDict,
         unsigned int Index, Element& Out)
     {
@@ -223,8 +228,35 @@ namespace Q_A {
             if (!ElementOrderSetTest(Page, ElementOrderSet)) return false;
             Element& Row = GetEleOrder(Page, (Index % PageSize) * SLPD_OrderSize);
             if (!ElementOrderSetTest(Row, ElementOrderSet) ||
-                GetEleOrderSize(Row) <= SLPD_BaseInformation) return false;
-            CopyElementFunction(GetEleOrder(Row, SLPD_BaseInformation), Out);
+                GetEleOrderSize(Row) <= SLPD_ContextInformation) return false;
+            Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
+            if (BaseE.KeySpace == nullptr || BaseE.Size == 0) return false;
+            CopyElementFunction(BaseE, Out);
+            return Out.KeySpace != nullptr;
+        }
+        catch (...) { return false; }
+    }
+
+    // 取参数行的**语境键**（SLPD_ContextInformation）。该槽是部署期播种
+    // 实际使用的键族指纹：非空即"这一行会被种进语境"，空即"预先存在的
+    // 固定语境键"。工厂用它在"槽号"与"规范值"之间选择叶对偶的第二半。
+    static bool ReadParamContextKey(Element& ParamDict,
+        unsigned int Index, Element& Out)
+    {
+        using namespace SolutionLanguageParameterDictionaries_Struct;
+        try {
+            Element& PD = GetEleOrder(ParamDict, SLPD_Parameter);
+            unsigned int PageSize = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+            unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
+            if (PageSize == 0 || Index >= End) return false;
+            Element& Page = GetEleOrder(GetEleOrder(ParamDict, SLPD_Order), Index / PageSize);
+            if (!ElementOrderSetTest(Page, ElementOrderSet)) return false;
+            Element& Row = GetEleOrder(Page, (Index % PageSize) * SLPD_OrderSize);
+            if (!ElementOrderSetTest(Row, ElementOrderSet) ||
+                GetEleOrderSize(Row) <= SLPD_ContextInformation) return false;
+            Element& CtxE = GetEleOrder(Row, SLPD_ContextInformation);
+            if (CtxE.KeySpace == nullptr || CtxE.Size == 0) return false;
+            CopyElementFunction(CtxE, Out);
             return Out.KeySpace != nullptr;
         }
         catch (...) { return false; }
@@ -237,17 +269,25 @@ namespace Q_A {
         using namespace DomainInformationTypeName;
         using namespace RSFCRIF_Parameter;
 
-        if (GetEleOrder(Domain, Domain_NodeParameter).Size == 0) {
+        // 三路分支的判据必须是 KeySpace/子项数，**不能**是 Size：
+        // 叶子对偶自身的 Size 恒为 0（{Size=0, KeySpace=双槽}），与"完全没有
+        // 参数树"的 {Size=0, KeySpace=nullptr} 在 Size 上无从区分。旧实现
+        // 只用 Size==0 分流，于是每个合法参数叶都掉进"无参数树"分支，产出
+        // {空, EmptyElement}，下游 UIntSub 等裸取元素的原语拿到空域即 AV。
+        Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
+        unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
+        if (NodeParameter.KeySpace == nullptr ||
+            NullElementSetTest(NodeParameter, NullElementSet) ||
+            NodeParameterN == 0) {
+            // 真·无参数树（空 DomainTree/RangeTree——合法脚本构造）。
+            // 产空叶子直接返回，避免对空 KeySpace 读槽 1 越界。
             NewOrderedPairFunction(EmptyElement, Range);
             Range.Size = 0;
-
-            // 无参数树（空 DomainTree/RangeTree——合法脚本构造）：
-            // 产空叶子直接返回，避免对空 KeySpace 读槽 1 越界。
-            if (NullElementSetTest(GetEleOrder(Domain, Domain_NodeParameter), NullElementSet)) {
-                return true;
-            }
-
-
+            return true;
+        }
+        if (NodeParameterN >= 2) {
+            // 叶子对偶 {_, 参数名}：落到单参数分支按名解析。
+            // 这里**不能**因为 Size==0 走空元素分支。
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= EmptyElementName;
             ElementEqualFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_Bool));
@@ -284,56 +324,68 @@ namespace Q_A {
 
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
-                // 叶子对偶第二半 = 参数规范值（SLPD_BaseInformation）。
-                // 原来读 SLPD_Information，而沙盒编译路径从不写该槽（恒空），
-                // 于是每个参数叶的第二半都是空，参数永远绑不上。
-                if (!ReadParamBaseInformation(GetEleOrder(Domain, Domain_ParameterDictionaries),
-                    GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
-                    GetEleOrder(Domain, Domain_ZeroElement))) {
-                    ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
+                // 叶子对偶第二半 = 该参数**在语境里的键**。两族并存：
+                //   · SLPD_ContextInformation 非空 —— 部署期会把这个参数种进
+                //     语境（Common 字面量或 Login 态）。此时 .pi 解析已把
+                //     SLPD_BaseInformation 覆写成**槽号**，播种用的项键就是它，
+                //     叶子必须读槽号，否则 {ctxSI, 字面量} 会落到另一个变量的
+                //     槽上（223 个 .pi 里 40 个存在这种字面量撞槽号的情形，
+                //     如 ContextMaintainSelfTest 的 One=1 撞 Code64 的槽 1）。
+                //   · ContextInformation 为空 —— .pi 直接写 SuperIndex n 的
+                //     固定语境键，BaseInformation 保持规范值，部署期走
+                //     FillInspireContextDictionaries 的同一条路。
+                {
+                    unsigned int ParamIndex = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                    Element& ParamDict = GetEleOrder(Domain, Domain_ParameterDictionaries);
+                    Element& LeafKey = GetEleOrder(Domain, Domain_ZeroElement);
+                    Element CtxKeyProbe;
+                    ReadParamContextKey(ParamDict, ParamIndex, CtxKeyProbe);
+                    ZeroElementFunction(EmptyElement, CtxKeyProbe);
+                    (void)ReadParamBaseInformation(ParamDict, ParamIndex, LeafKey);
                 }
 
                 CopyElementFunction(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 1));
 
                 ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
             }
+            return true;
         }
-        else {
-            GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = GetEleOrderSize(GetEleOrder(Domain, Domain_NodeParameter));
-            UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
 
-            Element NodeParameter;
-            NodeParameter |= GetEleOrder(Domain, Domain_NodeParameter);
+        // 普通参数序：逐项递归，产同长子序。
+        GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = GetEleOrderSize(GetEleOrder(Domain, Domain_NodeParameter));
+        UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
 
-            for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
-                GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(NodeParameter, midI);
-                RecursionSolutionFactoryConstructRealityInformationFunction(Domain, GetEleOrder(Range, midI));
-                // 递归只产出叶子对偶的第一半（语境超索引），第二半（检索
-                // 信息）必须在这里补上，否则叶子是 {超索引, 空}，PD 侧取值
-                // 必然拿空。
-                {
-                    Element& Lf = GetEleOrder(Range, midI);
-                    Element& NPm = GetEleOrder(Domain, Domain_NodeParameter);
-                    if (Lf.KeySpace != nullptr && Lf.Size == 0 &&
-                        NPm.KeySpace != nullptr && NPm.Size == 0) {
-                        // 必须真正拷一份：CopyElementFunction 是浅拷贝，
-                        // 两个位置会共用同一块 KeySpace，之后任一侧释放
-                        // 就是二次释放（实测 [MF] bad-free size=4294967296
-                        // 直接把 daemon 打崩在 .pi 解析阶段）。
-                        Element& Src = ((Element*)NPm.KeySpace)[0];
-                        Element& Dst = ((Element*)Lf.KeySpace)[1];
-                        if (Src.KeySpace != nullptr && Src.Size > 0) {
-                            ZeroElementFunction(EmptyElement, Dst);
-                            Dst.KeySpace = new char[Src.Size];
-                            Dst.Size = Src.Size;
-                            memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
-                        }
+        Element NodeParameterCopy;
+        NodeParameterCopy |= GetEleOrder(Domain, Domain_NodeParameter);
+
+        for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
+            GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(NodeParameterCopy, midI);
+            RecursionSolutionFactoryConstructRealityInformationFunction(Domain, GetEleOrder(Range, midI));
+            // 递归只产出叶子对偶的第一半（语境超索引），第二半（检索
+            // 信息）必须在这里补上，否则叶子是 {超索引, 空}，PD 侧取值
+            // 必然拿空。
+            {
+                Element& Lf = GetEleOrder(Range, midI);
+                Element& NPm = GetEleOrder(Domain, Domain_NodeParameter);
+                if (Lf.KeySpace != nullptr && Lf.Size == 0 &&
+                    NPm.KeySpace != nullptr && NPm.Size == 0) {
+                    // 必须真正拷一份：CopyElementFunction 是浅拷贝，
+                    // 两个位置会共用同一块 KeySpace，之后任一侧释放
+                    // 就是二次释放（实测 [MF] bad-free size=4294967296
+                    // 直接把 daemon 打崩在 .pi 解析阶段）。
+                    Element& Src = ((Element*)NPm.KeySpace)[0];
+                    Element& Dst = ((Element*)Lf.KeySpace)[1];
+                    if (Src.KeySpace != nullptr && Src.Size > 0) {
+                        ZeroElementFunction(EmptyElement, Dst);
+                        Dst.KeySpace = new char[Src.Size];
+                        Dst.Size = Src.Size;
+                        memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
                     }
                 }
             }
-            
-            ZeroElementFunction(EmptyElement, NodeParameter);
         }
+
+        ZeroElementFunction(EmptyElement, NodeParameterCopy);
 
         return true;
     }
@@ -367,29 +419,6 @@ namespace Q_A {
 
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, DomainTree));
 
-        // Fingerprint: the node's own Domain/Range trees as the factory sees
-        // them. A node whose RangeTree is empty here ends up with no output
-        // slot at all, and any primitive that writes through the engine's
-        // Range (CopyElement) then writes into a detached element - the value
-        // never reaches the declared output.
-        {
-            static unsigned int s_F = 0;
-            if (s_F < 60) {
-                s_F++;
-                Element& DT9 = GetEleOrder(GetEleOrder(Domain, 0), DomainTree);
-                Element& RT9 = GetEleOrder(GetEleOrder(Domain, 0), RangeTree);
-                char MI9[40] = { 0 };
-                Element& MIE = GetEleOrder(GetEleOrder(Domain, 0), MapInformation);
-                if (MIE.KeySpace != nullptr && MIE.Size > 0) {
-                    unsigned int L9 = MIE.Size - 1 < 39 ? MIE.Size - 1 : 39;
-                    memcpy(MI9, MIE.KeySpace, L9);
-                }
-                fprintf(stderr, "[RFI] mi=%s dt(sz=%u n=%u) rt(sz=%u n=%u)%c",
-                    MI9, DT9.Size, GetEleOrderSize(DT9),
-                    RT9.Size, GetEleOrderSize(RT9), 10);
-                fflush(stderr);
-            }
-        }
         GetEleOrder(ParaOrder, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(Domain, 0), RangeTree);
 
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, RangeTree));

@@ -2408,6 +2408,8 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 
 	// SEH probe wrapper: __try/__except cannot live in a function with C++
 	// object unwinding, so the login call is isolated here (no C++ locals).
+	// 诊断块也必须只做 POD 操作：SvcDiagF 带 std::string/析构，一旦与 __try
+	// 共存就会触发 C2712（"在要求对象展开的函数中不能使用 __try"）。
 	__declspec(noinline) static bool SlmLoginGuarded(Element& SolutionElement,
 		Element& SLM)
 	{
@@ -2415,9 +2417,15 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 			LoginKRSSolutionManagerFunction(SolutionElement, SLM);
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
-			SvcDiagF("[IST] s5l login-seh code=0x%08lX%c",
-				GetExceptionCode(), 10);
+			fprintf(stderr, "[IST] s5l login-seh code=0x%08X%c",
+				(unsigned int)GetExceptionCode(), 10);
 			fflush(stderr);
+			FILE* LF = nullptr; fopen_s(&LF, "svc_engine_crash.log", "a");
+			if (LF) {
+				fprintf(LF, "[IST] s5l login-seh code=0x%08X\n",
+					(unsigned int)GetExceptionCode());
+				fclose(LF);
+			}
 			return false;
 		}
 		return true;
