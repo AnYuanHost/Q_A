@@ -4519,3 +4519,80 @@ if (GetUIntElement(...) == UINT_MAX) { Element ExcElement; throw ExcElement; }
 而一行有 `SLPD_OrderSize(7)` 个槽，`SLPD_Information(5)` 与
 `SLPD_FirstAddress(6)` 从不跟着排序走。把它们一起改会导致
 `CalcIntDiv` / `CalcIntAdd` 的 `.pi` 解析 AV，必须**逐项改、逐项验**。
+
+
+---
+
+## 期 N+2：`&=` 是"搬移"，不是"赋值"——四处描述符悬空的统一模式
+
+### 症状
+
+```
+[LP2] mi=CalcIntEmpty dtN=2 dtsz=32 z0sz=0 z0k=1 z0a1sz=9 z0a1k=1   <- 解析产物好
+[PB]  a=9 dtN=3 e0sz=0 e1sz=0                                       <- 写回图槽后内容全 0
+[P0]  npN=2 np0sz=0 np0k=1 np1sz=0 np1k=0                            <- 工厂拿到的参数名空
+[PDLS] unbound node=11 mi=UIntSub l0(0B) l1(0B) leafsz=0
+```
+
+结构（`Size`/`n 项数`/`KeySpace != nullptr`）都对，**只有内容长度是 0**。
+
+### 根因：同一个模式重复了四次
+
+`Element` 的 `&=` 与 `CopyElementFunction` 都只处理**描述符**
+`{Size, KeySpace}`，不复制 `KeySpace` 指向的缓冲区。于是：
+
+```cpp
+GetEleOrder(Range, 1) &= NewStream;   // 接收方拿到指针
+                                      // NewStream 被源置空、但仍持有那块缓冲
+                                      // 函数返回时 NewStream 析构 -> 释放
+                                      // Range[1].KeySpace 悬空
+```
+
+四处都踩了它，只是接收方不同：
+
+| 位置 | 接收方 | 谁释放了它 |
+|---|---|---|
+| `FstreamConstructSolutionInformationFunction` | 叶子 `[1]`（参数名） | `NewStream` 析构 |
+| 信息递归的追加路径 | 新序的元素 | `ReleaseElementFunction(Range)` 递归释放 |
+| `PutQuestionFlowMap` | 图槽里的节点 | 调用方随后 `ZeroElementFunction(临时节点)` |
+| `LoginSolutionLanguageParameterDictionaries` | 参数字典的行 | 调用方的临时流 |
+
+### 修复口径
+
+**凡是"把内容交给一个活得更久的对象"，都必须自己 new 一块拷过去。**
+用不到 `DeepCopyElementFunction`（它对异构树会 AV），手写即可：
+
+```cpp
+Element& Dst = ...;
+ZeroElementFunction(EmptyElement, Dst);
+if (Src.KeySpace != nullptr && Src.Size > 0) {
+    Dst.KeySpace = new char[Src.Size];
+    Dst.Size = Src.Size;
+    memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+}
+```
+
+### 定位手法（这次最好用的是"结构 vs 内容"分组打印）
+
+一个探针同时打四个量，就能一眼分出"结构没了"和"内容没了"：
+
+```
+[LP2] dtN=2 dtsz=32 z0sz=0 z0k=1 z0a1sz=9 z0a1k=1
+      ^序项数 ^序字节 ^元素Size ^元素KeySpace ^leaf[1].Size ^leaf[1].KeySpace
+```
+
+`z0a1sz=9 && z0a1k=1` = 名字在；`z0a1sz=0 && z0a1k=1` = 描述符在、缓冲已空；
+`z0a1k=0` = 描述符都没了。这三种状态对应的根因完全不同，混着看就会瞎改。
+
+### 验证
+
+修复后解析器产出 `z0a1sz=9 z0a1k=1`（此前恒 0），`register` 仍 `code=1`，
+`KBProbeE` / `ParadigmSyllogismCaseQuery` 回归通过。
+
+### 仍未打通的一环
+
+`SolutionFactoryConstructRealityInformationFunction` 把 `AimNode.DomainTree`
+搬进 `ParaOrder` 时同样用 `|=`（浅绑），递归里对 `Domain_ZeroElement` 的
+`ZeroElementFunction` 会顺着共享链把名字清掉（`[P0] np1sz=0`）。
+按上面的口径改成深拷即可，但**必须单独一轮改+验**：与排序、字典行持有
+一起改会让 `CalcIntDiv` / `CalcIntAdd` 的 `.pi` 解析直接 AV。
