@@ -4596,3 +4596,63 @@ if (Src.KeySpace != nullptr && Src.Size > 0) {
 `ZeroElementFunction` 会顺着共享链把名字清掉（`[P0] np1sz=0`）。
 按上面的口径改成深拷即可，但**必须单独一轮改+验**：与排序、字典行持有
 一起改会让 `CalcIntDiv` / `CalcIntAdd` 的 `.pi` 解析直接 AV。
+
+
+---
+
+## 期 N+3：`Size != 0` 判“有没有参数” + 参数树浅绑
+
+### 症状
+
+```
+[DT1] nodeN=9 dtOrd=1 dtN=0 dtsz=0     <- 节点有 9 个子槽，但 DomainTree 是零项的序
+[D9]  leafsz=0 a0sz=0 a0k=0 a1sz=0 a1k=0
+```
+
+### 根因一：同一个 `Size` 陷阱第三次出现
+
+`RecursionQuestionNodeConstructMapDomainPollingDrivenFunction` 用
+`if (GetEleOrder(Domain, QuestionTreeNode).Size != 0)` 判断“有没有参数树”。
+叶子对偶自身的 `Size` 恒为 0，**所以参数树是单个叶子的节点直接走空叶子分支**，
+一个域元素都不构造。工厂侧此前是同一个错，本轮一起改成
+`GetEleOrderSize(...) > 0`（有子项才是序）。
+
+**统计口径**：这个坑在本项目已出现三次（工厂分流、`CopyTreeOwning` 的序判定、
+PD 的循环门）。以后凡是见到 `Size == 0` / `Size != 0` 参与“有没有内容”的
+判定，一律先怀疑它。
+
+### 根因二：`ParaOrder` 与节点共用 DomainTree 缓冲
+
+工厂把 `AimNode.DomainTree` 用 `|=` 绑进 `ParaOrder`（浅绑），递归里对
+`Domain_ZeroElement` 的 `ZeroElementFunction` 顺着这条共享缓冲把参数名清空。
+改用 `CopyTreeOwning` 让 `ParaOrder` 自己持有。
+
+`CopyTreeOwning` 必须显式区分三类节点，**不能**只看 `ElementOrderSetTest`
+（它只是 `Size % sizeof(Element) == 0`，叶子也满足）：
+
+```
+有子项              -> 序，逐项递归
+无子项 + Size == 0  -> 叶子对偶，递归拷它的两个槽（逐字节拷 Size 一个字节都拷不到）
+无子项 + Size > 0   -> 裸缓冲元素，逐字节拷
+```
+
+### 定位手法
+
+在 PD 拿到节点的那一刻打
+`nodeN`（节点槽数）/ `dtOrd` / `dtN` / `dtsz` 四个量，就能分清是
+“节点根本没带参数树”还是“带了但是空的”。只打 `DomainTree` 的字节数不够——
+`NodeConstructMapPollingDrivenFunction` 把节点**本身**当成 `Domain[0]` 往下传，
+`dtN=0` 而 `nodeN=9` 就是“挂在节点上、但是空的”。
+
+### 验证
+
+`register` 对 `KBProbeE` / `KBValueProbe` / `ParadigmSyllogismCaseQuery`
+均 `code=1`。
+
+### 仍未打通
+
+`ContextMaintainSelfTest` 仍然 `post ok=False`，叶子两半依旧空。
+下一刀应确认 `DomainTree` 在**写回图槽前**是否已经带叶子内容：
+print 时机要放在 `SolutionFactoryConstructRealityInformationFunction` 内部
+（`Recursion...` 调完立刻读 `Range`），而不是在 `SolutionFactoryConstructSecoundNodeOrder`
+的循环末尾。
