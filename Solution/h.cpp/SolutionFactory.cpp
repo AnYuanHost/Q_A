@@ -316,8 +316,18 @@ namespace Q_A {
                     Element& NPm = GetEleOrder(Domain, Domain_NodeParameter);
                     if (Lf.KeySpace != nullptr && Lf.Size == 0 &&
                         NPm.KeySpace != nullptr && NPm.Size == 0) {
-                        CopyElementFunction(((Element*)NPm.KeySpace)[0],
-                            ((Element*)Lf.KeySpace)[1]);
+                        // 必须真正拷一份：CopyElementFunction 是浅拷贝，
+                        // 两个位置会共用同一块 KeySpace，之后任一侧释放
+                        // 就是二次释放（实测 [MF] bad-free size=4294967296
+                        // 直接把 daemon 打崩在 .pi 解析阶段）。
+                        Element& Src = ((Element*)NPm.KeySpace)[0];
+                        Element& Dst = ((Element*)Lf.KeySpace)[1];
+                        if (Src.KeySpace != nullptr && Src.Size > 0) {
+                            ZeroElementFunction(EmptyElement, Dst);
+                            Dst.KeySpace = new char[Src.Size];
+                            Dst.Size = Src.Size;
+                            memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+                        }
                     }
                 }
             }
