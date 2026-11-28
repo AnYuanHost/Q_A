@@ -2682,7 +2682,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		NewOrderedPairFunction(EmptyElement, Pair);
 		Element Bool;
 		NewBoolElementFunction(EmptyElement, Bool);
-		unsigned int N = GetEleOrderSize(SubOrder) / sizeof(Element);
+		unsigned int N = GetEleOrderSize(SubOrder);
 		bool Hit = false;
 		for (unsigned int I = 0; I < N; I++) {
 			Element& Entry = GetEleOrder(SubOrder, I);
@@ -2736,7 +2736,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		}
 		// 槽容量 = 子检索器的项区容量（每页 PageSize 项 × 页数）。
 		unsigned int PageSize = 0, End = 0;
-		unsigned int PgCnt = GetEleOrderSize(GetEleOrder(*Sub, SEES_SI_Order)) / sizeof(Element);
+		unsigned int PgCnt = GetEleOrderSize(GetEleOrder(*Sub, SEES_SI_Order));
 		Element& Prm = GetEleOrder(*Sub, SEES_SI_Parameter);
 		if (GetEleOrderSize(Prm) > SEES_SI_End) {
 			PageSize = GetUIntElement(GetEleOrder(Prm, SEES_SI_PageSize));
@@ -2766,7 +2766,7 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		}
 		if (PageSize == 0) return true;
 		Element& Order = GetEleOrder(*Sub, SEES_SI_Order);
-		if (Slot / PageSize >= GetEleOrderSize(Order) / sizeof(Element)) return true;
+		if (Slot / PageSize >= GetEleOrderSize(Order)) return true;
 		Element& Page = GetEleOrder(Order, Slot / PageSize);
 		if (Page.KeySpace == nullptr || (Slot % PageSize) * 3 >= GetEleOrderSize(Page)) return true;
 		Element& Info = GetEleOrder(Page, (Slot % PageSize) * 3);

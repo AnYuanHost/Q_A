@@ -6664,7 +6664,8 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		if (gDbgRoutesEl == nullptr) return false;
 		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
 		if (Key.empty()) return false;
-		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
+		// 容量 = 元素个数（GetEleOrderSize 已除过 sizeof(Element)）
+		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl);
 		for (unsigned int R = 1; R < RN; R++) {
 			Element& RE = GetEleOrder(*gDbgRoutesEl, R);
 			if (!ElementOrderSetTest(RE, ElementOrderSet)) continue;
@@ -9089,12 +9090,14 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		GetEleOrder(Dom, 2) |= EES;
 		bool Ok = false;
 		try {
-			// GetEleOrderSize 返回字节数，Slot 是元素索引——必须换算，
-			// 否则越界 GetEleOrder 直接 AV（[RAP] s1 isz=64 + slot=10 实证，
-			// 4 个键 register 失败）。
+			// GetEleOrderSize 返回的是**元素个数**（= Size/sizeof(Element)），
+			// 不能再除 sizeof(Element)——那会把容量算成 0，`(cap) > Slot`
+			// 恒为假，本函数每次都在这里 return，EES 里的 DbgRoutes 从不更新，
+			// ServiceRouteDomain 于是拿到空 Routes、[RT] valid=0、
+			// 捕获阶段没有任何键可匹配，整条链停在占位处。
 			Ok = ReadElementEnvironmentSearcherFunction(Dom, IV) &&
 				ElementOrderSetTest(IV, ElementOrderSet) &&
-				(GetEleOrderSize(IV) / sizeof(Element)) > Slot;
+				GetEleOrderSize(IV) > Slot;
 		}
 		catch (...) { Ok = false; }
 		ZeroElementFunction(EmptyElement, GetEleOrder(Dom, 0));
@@ -9103,7 +9106,15 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		ReleaseElementFunction(EmptyElement, Dom);
 		ReleaseElementFunction(EmptyElement, Key);
 		ReleaseElementFunction(EmptyElement, CtxSI);
-		if (!Ok) { ZeroElementFunction(EmptyElement, IV); return; }
+		if (!Ok) {
+			fprintf(stderr, "[RAP] miss slot=%u ivks=%p ivn=%u gN=%u%c", Slot,
+				(void*)IV.KeySpace,
+				ElementOrderSetTest(IV, ElementOrderSet) ? GetEleOrderSize(IV) : 0,
+				gDbgRoutesEl != nullptr && ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)
+					? GetEleOrderSize(*gDbgRoutesEl) : 0, 10);
+			fflush(stderr);
+			ZeroElementFunction(EmptyElement, IV); return;
+		}
 		SvcDiagF("[RAP] s1 slot=%u isz=%u\n", Slot, GetEleOrderSize(IV));
 		Element& ISlot = GetEleOrder(IV, Slot);
 		SvcDiagF("[RAP] s2 ks=%p sz=%u\n", (void*)ISlot.KeySpace, ISlot.Size);
@@ -9125,12 +9136,12 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		// heterogeneous SLM internals (DeepCopyElement on those AVs -
 		// OPAV/RAP evidence) and no dangling after local release.
 		SvcDiagF("[RAP] s3 slot=%u gN=%u ivN=%u\n", Slot,
-			gDbgRoutesEl ? (GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element)) : 0u,
-			GetEleOrderSize(IV) / sizeof(Element));
+			gDbgRoutesEl ? GetEleOrderSize(*gDbgRoutesEl) : 0u,
+			GetEleOrderSize(IV));
 		// Indexing past the table end reads a null KeySpace and faults:
-		// gDbgRoutesEl is allocated with 64 slots, so refuse Slot >= that.
+		// gDbgRoutesEl 的容量就是元素个数。
 		if (gDbgRoutesEl == nullptr ||
-			Slot >= GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element)) {
+			Slot >= GetEleOrderSize(*gDbgRoutesEl)) {
 			fprintf(stderr, "[RAP] skip-oob slot=%u\n", Slot); fflush(stderr);
 			ZeroElementFunction(EmptyElement, IV);
 			return;
@@ -10206,7 +10217,8 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	{
 		if (gDbgRoutesEl == nullptr) return false;
 		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
-		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
+		// 容量 = 元素个数（GetEleOrderSize 已除过 sizeof(Element)）
+		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl);
 		for (unsigned int R = 1; R < RN; R++) {
 			Element& RE = GetEleOrder(*gDbgRoutesEl, R);
 			if (!ElementOrderSetTest(RE, ElementOrderSet)) continue;
@@ -11597,7 +11609,13 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 	try {
 		if (gDbgRoutesEl == nullptr) return false;
 		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
-		unsigned int Cap = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
+		if (gDbgRoutesEl->KeySpace == nullptr) return false;
+		// 容量就是**元素个数**：GetEleOrderSize 已经是 Size/sizeof(Element)，
+		// 再除一次 sizeof(Element) 会把容量算成 0（或 1/16），于是
+		// `gDbgRoutesCount >= Cap` 恒真，本函数每次都直接 return false ——
+		// 路由表永远只有 inspire.start 种下的那一条，[RT] valid=0、
+		// 捕获阶段拿不到任何键，整条链停在占位处。
+		unsigned int Cap = GetEleOrderSize(*gDbgRoutesEl);
 		if (gDbgRoutesCount >= Cap) return false;
 		Element SLM;
 		if (!MaterializeSandboxSLM(0, Nm, SLM)) {
