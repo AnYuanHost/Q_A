@@ -2224,7 +2224,20 @@ static unsigned int SLMSlotBorn[8192];
 							// 回退只改 3 位状态码，保留启发位 0x100：
 							// 整字覆写会把启发节点洗成普通可执行节点，
 							// 捕获链永远无法认领它。
-							unsigned int RetryState = QN_Tractable;
+							// ★ 回退目标必须按**原状态**决定，不能一律写 Tractable：
+							// TraUntractable(0x7)/Untractable(0x4) 的语义是"等图内
+							// 前驱落定"，它们本来就不该被派单。一律改写成
+							// QN_Tractable 会让节点脱离等待语义、直接挂到可执行链
+							// 上（实证 ContextMaintainPut 声明 0x7、部署后恒 0x2，
+							// 下游 ContextMaintainGet 永远等不到前驱结算）。
+							// 只有原本就可执行（Tractable/Wait）的才回 Tractable。
+							unsigned int RetryOrig = QN_Tractable;
+							try { RetryOrig = GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7u; }
+							catch (...) {}
+							unsigned int RetryState =
+								(RetryOrig == QN_TraUntractable) ? QN_TraUntractable :
+								(RetryOrig == QN_Untractable) ? QN_Untractable :
+								(RetryOrig == QN_Pending) ? QN_Pending : QN_Tractable;
 							try { RetryState |= GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & ~0x7u; }
 							catch (...) {}
 							GetUIntElement(UIntElement) = RetryState;

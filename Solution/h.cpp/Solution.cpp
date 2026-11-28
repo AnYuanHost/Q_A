@@ -488,8 +488,15 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
             // 被清掉 -> 捕获扫描再也不认领它 -> 子链永不展开，下游
             // （含 ServiceFormSubmit）永久 ante-wait。只对真正的可执行工作
             // 节点（无 Inspire 位）做根提升。
+            // ★ 根提升必须尊重 .lan 声明：只有**声明为 Pending** 的局部根才
+            // 需要"等前驱落定后执行 → 直接可执行"的兜底。声明 TraUntractable
+            // 的节点语义是"等图内前驱结算"，它在图1/图2 边界上本就没有局部
+            // 前驱（靠 Replace 的 AP 接上游），一律提成 Tractable 会把它从
+            // 等待链摘下来直接派单，下游于是永远等不到前驱结算
+            // （实证 ContextMaintainPut 声明 0x7、Replace 后变 0x2，
             if (APNumber == 0 &&
-                (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & QN_Inspire) == 0) {
+                (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & QN_Inspire) == 0 &&
+                (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & 0x7u) == QN_Pending) {
                 GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) =
                     (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & ~0x7u) | QN_Tractable;
             }
