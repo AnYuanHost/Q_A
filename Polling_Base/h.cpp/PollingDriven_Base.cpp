@@ -380,7 +380,11 @@ namespace Q_A {
 		GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
 		GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
 
-		if (GetEleOrder(Domain, QuestionTreeNode).Size != 0) {
+		// 判据**不能**用 Size：叶子对偶自身的 Size 恒为 0（内容是 KeySpace
+		// 指向的两个槽），一个只有一个参数的节点其参数树就是一个叶子，
+		// 用 Size != 0 会把这种节点整株跳过 —— 一个叶子都不构造，下游原语
+		// 拿到空域。正确判据是"有子项"。
+		if (GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode)) > 0) {
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
 			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = OrderSize;
 			UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), Range);

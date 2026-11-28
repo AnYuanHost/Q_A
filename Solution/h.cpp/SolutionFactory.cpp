@@ -206,6 +206,57 @@ namespace Q_A {
 
     Map SolutionFactoryConstructRealityMapInformation(&QuestionNodeSet, &QuestionNodeSet, SolutionFactoryConstructRealityMapInformationFunction);
 
+    // 递归复制一棵参数树，让接收方**自己持有**缓冲区。
+    //
+    // 不能用 `|=`：它只搬描述符，接收方与源共用同一块缓冲，源一旦被
+    // `ZeroElementFunction` 清理，接收方内容就跟着变空。
+    // 也不能用 `DeepCopyElementFunction`：它在异构节点树上会 AV。
+    //
+    // 三类节点必须分开处理，判据**不能**只看 `ElementOrderSetTest`：
+    // 它的实现是 `Size % sizeof(Element) == 0`，而叶子对偶的 Size 恒为 0，
+    // 于是叶子会被判成"零项的序"整个丢掉。正确判据是：
+    //   · 有子项           -> 序，按子项递归
+    //   · 无子项 + 非空缓冲 -> 裸缓冲元素（UInt/SuperIndex/流），逐字节拷
+    //   · 无子项 + 空缓冲   -> 叶子对偶，递归拷它的两个槽
+    static void CopyTreeOwning(Element& Src, Element& Dst)
+    {
+        ZeroElementFunction(EmptyElement, Dst);
+        if (Src.KeySpace == nullptr) return;
+
+        if (Src.Size != 0 && GetEleOrderSize(Src) > 0) {
+            unsigned int N = GetEleOrderSize(Src);
+            Element U;
+            NewUIntElementFunction(EmptyElement, U);
+            GetUIntElement(U) = N;
+            UIntNewElementOrderFunction(U, Dst);
+            ReleaseElementFunction(EmptyElement, U);
+            for (unsigned int I = 0; I < N; I++) {
+                CopyTreeOwning(GetEleOrder(Src, I), GetEleOrder(Dst, I));
+            }
+            return;
+        }
+
+        if (Src.Size == 0) {
+            // 叶子对偶：内容在 KeySpace 指向的两个槽里，逐字节拷 Size
+            // 一个字节都拷不到，必须把两个槽递归拷出来再重建形态。
+            unsigned int N = GetEleOrderSize(Src);
+            if (N < 2) return;
+            Element U;
+            NewUIntElementFunction(EmptyElement, U);
+            GetUIntElement(U) = 2;
+            UIntNewElementOrderFunction(U, Dst);
+            ReleaseElementFunction(EmptyElement, U);
+            CopyTreeOwning(GetEleOrder(Src, 0), GetEleOrder(Dst, 0));
+            CopyTreeOwning(GetEleOrder(Src, 1), GetEleOrder(Dst, 1));
+            Dst.Size = 0;
+            return;
+        }
+
+        Dst.KeySpace = new char[Src.Size];
+        Dst.Size = Src.Size;
+        memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+    }
+
     // 取参数行的**叶子键**，按键族分流。
     // 键族判据：SLPD_ContextInformation 非空 == 部署期会把该行种成语境项
     // （Common 字面量或 Login 态），此时行内 SLPD_BaseInformation 已被
@@ -432,11 +483,16 @@ namespace Q_A {
         GetEleOrder(ParaOrder, Domain_ParameterDictionaries) |= GetEleOrder(Domain, 1);
         GetEleOrder(ParaOrder, Domain_ContextDictionaries) |= GetEleOrder(Domain, 2);
 
-        GetEleOrder(ParaOrder, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(Domain, 0), DomainTree);
+        // `|=` 只做浅绑定：ParaOrder 与 AimNode 共用同一块 DomainTree 缓冲，
+        // 而递归里对 `Domain_ZeroElement` 的 ZeroElementFunction 会顺着这条
+        // 共享链把名字清空（实测 [P0] 两个槽都在、但参数名长度 np1sz=0）。
+        CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
+            GetEleOrder(ParaOrder, Domain_NodeParameter));
 
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, DomainTree));
 
-        GetEleOrder(ParaOrder, Domain_NodeParameter) |= GetEleOrder(GetEleOrder(Domain, 0), RangeTree);
+        CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), RangeTree),
+            GetEleOrder(ParaOrder, Domain_NodeParameter));
 
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, RangeTree));
 
