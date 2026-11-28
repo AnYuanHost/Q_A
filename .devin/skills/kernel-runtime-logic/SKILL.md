@@ -4448,3 +4448,74 @@ if (GetUIntElement(...) == UINT_MAX) { Element ExcElement; throw ExcElement; }
 只做链指针（`OrderAddQuestionFlowMap` 不搬节点内容），所以下一刀要查
 **工厂写回路径**（`SolutionFactoryConstructSecoundNodeOrder` 里
 `AimNode` 的落盘时机，与 `Solution_AddNode` 的取值来源）。
+
+
+---
+
+## 期 N+1：工厂从来没把节点写回问答流图（本轮已修）
+
+### 症状
+
+```
+[ONE2] it=1 mi=ContextMaintainPut sz=144 dtsz=64 n=4   <- 解析出的节点是完整的
+[AIM2] it=1 a=9 mi= sz=144 dtsz=0 n=0                  <- 从图槽读回的是空模板
+[PDLS] tree node=9 mi=ContextMaintainPut i=0 it(0B) l0(0B) l1(0B)
+```
+
+`SolutionFactoryConstructSecoundNodeOrder` 一切看起来都在跑：`[C2ND] it=N read-ok`、
+`[RFI]` 都有，但每个节点从图里读回来都是 144 字节的空壳
+（`MapInformation` 空、`DomainTree` 0 子项）。
+
+### 定位手法
+
+1. **分别打印"解析产物"与"图槽读回"**。这是本节最关键的一步：
+   `OneNode`（`ReadSolutionLanguageNodeOrder` 的输出）带完整参数树，
+   `AimNode`（`ReadQuestionFlowMap` 的输出）是空壳。两者一对比，
+   "构造逻辑错"还是"写回落空"立刻分开。
+2. **回头看那个循环有没有"写"**。整段只有
+   `ReadQuestionFlowMapFunction(...) -> 填充 -> ZeroElementFunction(AimNode)`，
+   没有任何 `PutQuestionFlowMap`。没有写，才是根因。
+3. **`SF_QuestionFlowMap` 的赋值方式也是线索**：
+   `SetSolutionFactoryQuestionFlowMap` 用 `|=`，对一个空描述符根本不生效；
+   可是工厂从来没报错——因为工厂并不真读图，它读的只是一块可分配地址上的
+   空壳。**"某个字段恒为默认值"往往意味着没人真正使用它**。
+   `|=` 只填"空子槽"，对空描述符本身无效；要接管得用 `&=`（搬移）
+   或复制描述符（本轮试过 `&=` 会把引擎的图搬空，`inspire.start` 直接失败）。
+
+### 根因
+
+工厂构造的是**节点快照**，不是图里的槽位。快照填完就被
+`ZeroElementFunction` 丢弃，图里始终是 `NewQuestionFlowMap` 建的空模板。
+于是不论 `.lan` 声明什么，图永远是空的：PD 构造出空叶子，
+`UIntSub`/`TwoIntSub` 这类裸取操作数的原语访问冲突，业务链一条也跑不起来。
+
+### 修复
+
+在 `SolutionFactoryConstructSecoundNodeOrder` 的每轮末尾加：
+`PutQuestionFlowMap({Solution_AddNode[midI], AimNode}, SF_QuestionFlowMap)`。
+**不能用 `OrderAddQuestionFlowMap`**——那个只维护链指针，不搬节点内容。
+
+### 验证
+
+```
+[PWRT] a=2 back(mi=ServiceRequestNext sz=144 dtsz=48) aim(dtsz=48)
+[PWRT] a=3 back(mi=ServiceOrderItem sz=144 dtsz=32) aim(dtsz=32)
+```
+
+写回后再读，图槽内容与快照一致。回归 `KBProbeE` / `KBValueProbe` /
+`ParadigmSyllogismCaseQuery` 仍是 `register code=1`。
+
+### 仍缺的一环（下一刀）
+
+叶子两半仍为空，根因在 **`.lan` 解析器**而不是工厂：
+`FstreamConstructSolutionInformationFunction` 用
+`GetEleOrder(Range, 1) &= NewStream;` 写参数名——`&=` 只搬指针，
+`NewStream` 随即被置空却在函数返回时析构，`Range[1].KeySpace` 就是悬空的。
+同理 `LoginSolutionLanguageParameterDictionariesFunction` 用
+`CopyElementFunction(Domain, 行首槽)` 把参数行浅绑到调用方的临时流上。
+
+修这两处时要注意**排序**也依赖行内容：
+`SortSolutionLanguageParameterDictionariesFunction` 只交换了 0..4 五个槽，
+而一行有 `SLPD_OrderSize(7)` 个槽，`SLPD_Information(5)` 与
+`SLPD_FirstAddress(6)` 从不跟着排序走。把它们一起改会导致
+`CalcIntDiv` / `CalcIntAdd` 的 `.pi` 解析 AV，必须**逐项改、逐项验**。
