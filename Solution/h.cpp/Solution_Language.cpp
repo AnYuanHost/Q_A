@@ -1653,12 +1653,19 @@ namespace Q_A {
 					GetUIntElement(UIntElement) = IndexAddress + 1;
 					UIntNewElementOrderFunction(UIntElement, NewOrder);
 
+					// 顺序必须是"搬移 -> 只释放外层"，不能先整包 Release：
+					// `ReleaseElementFunction(Range)` 会递归释放旧序的每个子元素
+					// （它们的 KeySpace 已经不归 Range 了，搬移只移动描述符），
+					// 于是刚搬进 NewOrder 的叶子缓冲被释放，新序里全是悬空描述符
+					// —— 实测叶子的 {[0],[1]} 两个槽读出来 Size/KeySpace 全为 0。
 					unsigned int midI;
 					for (midI = 0; midI < IndexAddress; midI++) {
 						GetEleOrder(NewOrder, midI) &= GetEleOrder(Range, midI);
 					}
 
-					ReleaseElementFunction(EmptyElement, Range);
+					// 旧序的缓冲已被逐个搬走，这里只清外层，不能再递归释放。
+					Range.KeySpace = nullptr;
+					Range.Size = 0;
 					Range &= NewOrder;
 
 					if (InChar == '(') {
@@ -1711,7 +1718,21 @@ namespace Q_A {
 			NewOrderedPairFunction(EmptyElement, Range);
 			Range.Size = 0;
 
-			GetEleOrder(Range, 1) &= NewStream;
+			// 必须**拥有**自己的缓冲区，不能 `&=` 搬走 NewStream。
+			// `&=` 只搬描述符 {Size, KeySpace}，NewStream 随即被源置空，
+			// 但函数返回时 NewStream 析构会把它指向的那块缓冲释放 ——
+			// `Range[1].KeySpace` 于是悬空。叶子的第二项（参数名）一离开
+			// 本函数就读不到内容，整份 .lan 的参数名全部丢失，工厂再无从
+			// 按名查字典，业务节点的域叶子一律为空。
+			{
+				Element& Dst = GetEleOrder(Range, 1);
+				ZeroElementFunction(EmptyElement, Dst);
+				if (NewStream.KeySpace != nullptr && NewStream.Size > 0) {
+					Dst.KeySpace = new char[NewStream.Size];
+					Dst.Size = NewStream.Size;
+					memcpy(Dst.KeySpace, NewStream.KeySpace, NewStream.Size);
+				}
+			}
 
 			ReleaseStringFunction(EmptyElement, StringElement);
 		}

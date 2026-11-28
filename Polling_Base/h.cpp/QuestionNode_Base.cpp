@@ -1616,7 +1616,22 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			}
 		}
 
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order), Address / PageSize), Address % PageSize) &= GetEleOrder(Domain, 1);
+		// 写回必须**深拷**：`&=` 只搬节点外层的 {Size, KeySpace} 描述符，
+		// 槽位于是与调用方的临时节点共用同一块缓冲。调用方随后
+		// `ZeroElementFunction(临时节点)` 一清，槽里的 MapInformation /
+		// DomainTree / RangeTree 全部跟着变空（实测写回后立刻回读，
+		// 结构在、内容全 0）。节点是长生命周期的图资产，必须自己持有。
+		{
+			Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order),
+				Address / PageSize), Address % PageSize);
+			Element& Src = GetEleOrder(Domain, 1);
+			ZeroElementFunction(EmptyElement, Slot);
+			if (Src.KeySpace != nullptr && Src.Size > 0) {
+				Slot.KeySpace = new char[Src.Size];
+				Slot.Size = Src.Size;
+				memcpy(Slot.KeySpace, Src.KeySpace, Src.Size);
+			}
+		}
 
 		return true;
 	}
