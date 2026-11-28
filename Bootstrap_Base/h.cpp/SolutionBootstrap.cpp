@@ -3371,6 +3371,18 @@ namespace Q_A {
 		gESMWatchedBuf = P;
 	}
 
+	// 解除监视：ReadElementEnvironmentSearcher 给的是借用视图，Zero 之后
+	// 缓冲就还回去了，指针随时可能被同一分配器复用。监视指针留着不清，
+	// 后来落在同一地址的对象（BSDM 页表等）一被改写就会被记成
+	// ENGCORRUPT/ENGVIEW 假警，ESMWatchAlias 还会把那些对象的构造/析构
+	// 当成引擎缓冲别名。视图生命周期一结束就立刻解登记。
+	void BootstrapEngWatchDisarm()
+	{
+		gEngBufWatch = nullptr;
+		gEngBufW0 = 0;
+		gESMWatchedBuf = nullptr;
+	}
+
 	bool BootstrapLoadInspireDictionariesFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -3706,6 +3718,7 @@ namespace Q_A {
 					(void*)EngRB.KeySpace, 10);
 				fflush(stderr);
 				ZeroElementFunction(EmptyElement, EngRB);
+				BootstrapEngWatchDisarm();
 			}
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
 
