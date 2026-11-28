@@ -206,6 +206,31 @@ namespace Q_A {
 
     Map SolutionFactoryConstructRealityMapInformation(&QuestionNodeSet, &QuestionNodeSet, SolutionFactoryConstructRealityMapInformationFunction);
 
+    // 取参数行的**规范值**（SLPD_BaseInformation）作为叶子对偶的第二半。
+    // 不能用 SLPD_Information：沙盒 CompileSolutionSLM 路径从不写它（恒空），
+    // 拿它当"实际检索信息"等于每个参数都绑不上。权威口径见
+    // ServiceEngine 的 InitSandboxCommonVarsInner。
+    static bool ReadParamBaseInformation(Element& ParamDict,
+        unsigned int Index, Element& Out)
+    {
+        using namespace SolutionLanguageParameterDictionaries_Struct;
+        try {
+            Element& PD = GetEleOrder(ParamDict, SLPD_Parameter);
+            unsigned int PageSize = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+            unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
+            if (PageSize == 0 || Index >= End) return false;
+            Element& Page = GetEleOrder(GetEleOrder(ParamDict, SLPD_Order), Index / PageSize);
+            if (!ElementOrderSetTest(Page, ElementOrderSet)) return false;
+            Element& Row = GetEleOrder(Page, (Index % PageSize) * SLPD_OrderSize);
+            if (!ElementOrderSetTest(Row, ElementOrderSet) ||
+                GetEleOrderSize(Row) <= SLPD_BaseInformation) return false;
+            CopyElementFunction(GetEleOrder(Row, SLPD_BaseInformation), Out);
+            return Out.KeySpace != nullptr;
+        }
+        catch (...) { return false; }
+    }
+
+
     bool RecursionSolutionFactoryConstructRealityInformationFunction(Element& Domain, Element& Range)
     {
         using namespace SolutionLanguageParameterDictionaries_Struct;
@@ -259,7 +284,14 @@ namespace Q_A {
 
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
-                ReadSolutionLanguageParameterDictionariesInformationFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_ZeroElement));
+                // 叶子对偶第二半 = 参数规范值（SLPD_BaseInformation）。
+                // 原来读 SLPD_Information，而沙盒编译路径从不写该槽（恒空），
+                // 于是每个参数叶的第二半都是空，参数永远绑不上。
+                if (!ReadParamBaseInformation(GetEleOrder(Domain, Domain_ParameterDictionaries),
+                    GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
+                    GetEleOrder(Domain, Domain_ZeroElement))) {
+                    ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
+                }
 
                 CopyElementFunction(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 1));
 
@@ -276,6 +308,18 @@ namespace Q_A {
             for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
                 GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(NodeParameter, midI);
                 RecursionSolutionFactoryConstructRealityInformationFunction(Domain, GetEleOrder(Range, midI));
+                // 递归只产出叶子对偶的第一半（语境超索引），第二半（检索
+                // 信息）必须在这里补上，否则叶子是 {超索引, 空}，PD 侧取值
+                // 必然拿空。
+                {
+                    Element& Lf = GetEleOrder(Range, midI);
+                    Element& NPm = GetEleOrder(Domain, Domain_NodeParameter);
+                    if (Lf.KeySpace != nullptr && Lf.Size == 0 &&
+                        NPm.KeySpace != nullptr && NPm.Size == 0) {
+                        CopyElementFunction(((Element*)NPm.KeySpace)[0],
+                            ((Element*)Lf.KeySpace)[1]);
+                    }
+                }
             }
             
             ZeroElementFunction(EmptyElement, NodeParameter);

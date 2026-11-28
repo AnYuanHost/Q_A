@@ -2784,7 +2784,8 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						ai2 / PS2), ai2 % PS2);
 					if (NullElementSetTest(PN2, NullElementSet)) continue;
 					unsigned int ST2 = GetUIntElement(GetEleOrder(PN2, MapActiveState)) & 0x7;
-					if (ST2 != QN_TraUntractable && ST2 != QN_Untractable && ST2 != QN_Tractable) continue;
+					if (ST2 != QN_TraUntractable && ST2 != QN_Untractable &&
+						ST2 != QN_Tractable && ST2 != QN_Pending) continue;
 					// Already reachable from the chain head? Skip.
 					unsigned int UH = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
 					unsigned int CI2 = 0;
@@ -2797,6 +2798,71 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						UH = GetUIntElement(GetEleOrder(CN2, NextAddress));
 					}
 					if (OnChain) continue;
+					// ★ Pending 不是链成员，也不是"可派单"状态：AllotPD 只沿
+					// Tractable 链派单，BackPush 兜底扫只认 Untractable/
+					// TraUntractable/Tractable，捕获器只认 0x103/0x104。于是
+					// 图内被判成 Pending 的业务节点三个出口全断，永久冻结
+					// （实证 ContextMaintainPut 恒 0x3，下游 Get/UIntSub 全部
+					// 0x7 待前驱）。这里给它补一条出口：前驱全部落定即提升为
+					// Tractable，等价于 Untractable 走的那条路。
+					if (ST2 == QN_Pending) {
+						// ★ AntecedentQuestionOrder 常见形态是**叶子**：
+						// KeySpace 非空、Size==0（框架的叶描述符特例），此时
+						// GetEleOrderSize 得 0，按序读会把"有前驱"误判成"无前驱"。
+						// 叶子与序必须分开处理：
+						//   序   → 逐 Address+Index 对判状态
+						//   叶子 → 内容是 {Address, Index} 单对，按对判状态
+						bool Ready = true;
+						try {
+							Element& AOrd = GetEleOrder(PN2, AntecedentQuestionOrder);
+							if (AOrd.KeySpace != nullptr && AOrd.Size == 0) {
+								Element* AP = (Element*)AOrd.KeySpace;
+								if (AP[0].KeySpace != nullptr &&
+									AP[0].Size >= sizeof(unsigned int)) {
+									unsigned int AAddr = GetUIntElement(AP[0]);
+									if (AAddr != UINT_MAX && !BadAddr(AAddr)) {
+										Element& AN = GetEleOrder(GetEleOrder(GetEleOrder(
+											Range, QFM_Order), AAddr / PS2), AAddr % PS2);
+										unsigned int AS = GetUIntElement(
+											GetEleOrder(AN, MapActiveState)) & 0x7;
+										if (AS != QN_Processed && AS != QN_Success &&
+											AS != QN_Zero && AS != QN_Tractable) {
+											Ready = false;
+										}
+									}
+								}
+							}
+							else if (ElementOrderSetTest(AOrd, ElementOrderSet)) {
+								for (unsigned int ai3 = 0;
+									ai3 + 1 < GetEleOrderSize(AOrd) && ai3 < 64; ai3 += 2) {
+									unsigned int APx = GetUIntElement(GetEleOrder(AOrd, ai3));
+									if (APx == UINT_MAX || BadAddr(APx)) continue;
+									Element& AN = GetEleOrder(GetEleOrder(GetEleOrder(
+										Range, QFM_Order), APx / PS2), APx % PS2);
+									unsigned int AS = GetUIntElement(GetEleOrder(AN, MapActiveState)) & 0x7;
+									if (AS != QN_Processed && AS != QN_Success &&
+										AS != QN_Zero && AS != QN_Tractable) {
+										Ready = false;
+										break;
+									}
+								}
+							}
+						}
+						catch (...) { Ready = false; }
+						if (Ready) {
+							GetUIntElement(GetEleOrder(PN2, MapActiveState)) = QN_Tractable;
+							bool RelinkedP = SafeRepairLinkNode(ai2,
+								QFM_TractableF, QFM_TractableE, Range);
+							static unsigned int s_Pend = 0;
+							if (s_Pend < 12) {
+								s_Pend++;
+								fprintf(stderr, "[PB] pend-promote a=%u ok=%d%c",
+									ai2, (int)RelinkedP, 10);
+								fflush(stderr);
+							}
+						}
+						continue;
+					}
 					// Off-chain but non-terminal: put it back on the chain.
 					bool Relinked = SafeRepairLinkNode(ai2,
 						ST2 == QN_Tractable ? QFM_TractableF : QFM_UntractableF,
