@@ -300,9 +300,17 @@ namespace Q_A {
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
                 SelectSolutionLanguageContextDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_UInt));
 
+                // 名不经两个字典（语境表、参数表）== 这不是参数引用。典型
+                // 就是脚本里"无参数"的节点：它的参数树是 `( EmptyElement )`，
+                // 工厂把默认节点名当作参数名送进来。整棵树不该因此抛异常
+                // —— 那会让整份方案部署失败、整条链一条节点都不进图。
+                // 正确形态是**真空叶子**（{Size=0, KeySpace=nullptr}），
+                // 与"无参数树"分支产出的形状一致。
                 if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
-                    Element ExcElement;
-                    throw ExcElement;
+                    ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ParaPair));
+                    NewOrderedPairFunction(EmptyElement, Range);
+                    Range.Size = 0;
+                    return true;
                 }
 
                 GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
@@ -499,7 +507,6 @@ namespace Q_A {
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SF_ContextDictionaries);
             SolutionFactoryConstructRealityInformationFunction(ParaOrder, AimNode);
-
 
             ZeroElementFunction(EmptyElement, OneNode);
             ZeroElementFunction(EmptyElement, AimNode);
