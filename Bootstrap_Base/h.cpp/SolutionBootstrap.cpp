@@ -5363,9 +5363,16 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 	// 的 TailPopElementOrder 取尾节点即 [GV] av=addr=FFFFFFFFFFFFFFFF。
 	__declspec(noinline) static bool BsSlmDeepCopy(Element& Src, Element& Dst)
 	{
+		// 一律走框架的 DeepCopyElementFunction：它比本文件的 DeepCopyElement
+		// 多一道 SafeOrderChildrenPlausible(Src) 子指针可解性校验，是防 AV
+		// 的关键。本文件那份没有这道校验，遇到坏槽直接 AV —— 被 SEH 捕获后
+		// 表现为深拷贝失败（[PQcand] dc=0），候选 SLM 拿不到，
+		// post 退回 InspireTaskPost 模板 (0,1)。
+		//
+		// 叶子"值复制"的需求由 BsSlmRebindLeafBuffers 在拷贝完成后补齐
+		// （只对有独立缓冲的叶子重开缓冲，不动结构）。
 		__try {
-			DeepCopyElement(Src, Dst);
-			return true;
+			return DeepCopyElementFunction(Src, Dst);
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}
@@ -5988,7 +5995,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			DeepCopyElement(((Element*)Src.KeySpace)[1], DP[1]);
 			return;
 		}
-		if (ElementOrderSetTest(Src, ElementOrderSet)) {
+		if (ElementOrderSetTest(Src, ElementOrderSet) && GetEleOrderSize(Src) > 0) {
 			Element UIntE;
 			NewUIntElementFunction(EmptyElement, UIntE);
 			GetUIntElement(UIntE) = GetEleOrderSize(Src);
@@ -5999,19 +6006,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 		}
 		else {
-			// 叶子必须按"值"复制，不能只 CopyElementFunction：
-			// CopyElement 复制的是元素头 {Size, KeySpace}，KeySpace 指针与源
-			// 共享。SLM 里的 UInt/Bool 叶子各占 4/1 字节缓冲，源被
-			// ZeroElement/Release 之后副本即悬空——症状是紧跟候选绑定的
-			// 构建阶段 [GV] av=addr=FFFFFFFFFFFFFFFF（KeySpace 读成 -1）。
-			// 这里对已知标量类型单独开缓冲复制字节；其余类型保持原语义。
-			if (UIntSetTest(Src, UIntSet)) {
-				NewUIntElementFunction(EmptyElement, Dst);
-				GetUIntElement(Dst) = GetUIntElement(Src);
-			}
-			else if (BoolSetTest(Src, BoolSet)) {
-				NewBoolElementFunction(EmptyElement, Dst);
-				GetBoolElement(Dst) = GetBoolElement(Src);
+			// 叶子按"值"复制，不能只 CopyElementFunction：后者复制的是元素头
+			// {Size, KeySpace}，KeySpace 指针与源共享，源被 Zero/Release 之后
+			// 副本读到 -1（症状 [GV] av=addr=FFFFFFFFFFFFFFFF）。
+			//
+			// 但**不能**用 UIntSetTest/BoolSetTest 判类型：UIntSetTest 只是
+			// "Size==4"，会把任意 4 字节叶子（包括 {ctx,key} 描述符里的
+			// 引用块）误当 UInt 并用 NewUIntElementFunction 覆盖掉原内容，
+			// 结果是结构错乱、深拷贝整体失败（实测 [PQcand] dc=0，
+			// 候选 SLM 拿不到，退回 InspireTaskPost 模板 (0,1)）。
+			//
+			// 安全做法：只要源有独立缓冲就**按原 Size 新开同长缓冲并逐字节
+			// 复制**。这保留了所有约定的形状（含 {ctx,key} 对、字符串、
+			// 二进制叶），只是把缓冲变成自己所有。
+			if (Src.KeySpace != nullptr && Src.Size > 0) {
+				Dst.Size = Src.Size;
+				Dst.KeySpace = new char[Src.Size];
+				memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
 			}
 			else {
 				CopyElementFunction(Src, Dst);
