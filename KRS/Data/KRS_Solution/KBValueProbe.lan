@@ -1,0 +1,27 @@
+{
+	KBValueProbe
+	( Index Code64 One )
+	FigOut
+	Pending
+}
+{
+	UIntDiv
+	( Index Code64 )
+	FigM1
+	Tractable
+
+	UIntMod
+	( Index Code64 )
+	MoodCode
+	TraUntractable
+
+	UIntAdd
+	( FigM1 One )
+	FigOut
+	TraUntractable
+
+	UIntAdd
+	( MoodCode One )
+	MoodOut2
+	TraUntractable
+}

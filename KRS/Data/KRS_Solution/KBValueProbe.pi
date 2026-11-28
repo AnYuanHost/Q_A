@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Index UInt 33 Unlimited Common
+Code64 UInt 64 Unlimited Common
+One UInt 1 Unlimited Common
+FigM1 UInt 0 Unlimited Login
+MoodCode UInt 1 Unlimited Login
+FigOut UInt 2 Unlimited Login
+MoodOut2 UInt 7 Unlimited Login
