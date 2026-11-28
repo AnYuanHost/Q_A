@@ -67,6 +67,12 @@ def sync(stem):
     return n
 
 
+def _jbytes(o):
+    if isinstance(o, (bytes, bytearray)):
+        return o.decode('utf-8', 'replace').replace(chr(0), '')
+    return str(o)
+
+
 def pump(key, steps, name=None):
     ok, pay = call('sandbox.inspire.start', {}, timeout=120)
     print('inspire.start ok=%s' % ok, flush=True)
@@ -104,11 +110,14 @@ def main():
     if a.vars:
         ok2, pay = call('sandbox.vars', {}, timeout=60)
         print('--- vars ---', flush=True)
-        print(json.dumps(pay, ensure_ascii=False)[:6000], flush=True)
+        # 变量值里带 bytes（流的原始字节），json 默认不能序列化——
+        # 之前直接把整个 --vars 输出打崩，看不到任何变量。
+        print(json.dumps(pay, ensure_ascii=False, default=_jbytes)[:6000],
+              flush=True)
     if a.flow:
         ok2, pay = call('inspect.flow', {}, timeout=60)
         print('--- flow ---', flush=True)
-        print(json.dumps(pay, ensure_ascii=False)[:4000], flush=True)
+        print(json.dumps(pay, ensure_ascii=False, default=_jbytes)[:4000], flush=True)
 
     log = os.path.join(SANDBOX, 'x64', 'Release', 'daemon_err.log')
     if _EXPLICIT_EX:
