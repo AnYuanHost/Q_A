@@ -2956,7 +2956,14 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				if (AntState == QN_Zero) {
 					continue;
 				}
-				if (AntState != QN_Processed && AntState != QN_Success) {
+				// QN_Tractable 也算"前驱已满足"：前驱被晋升/重连成 Tractable 后
+				// 正要被 AllotPD 执行；这里只认 Processed/Success 会让后继一直
+				// 等前驱变 Success，而前驱自身往往正因后继未推进才迟迟不结算
+				// （实测 ContextMaintainPut 前驱 ContextMaintainSelfTest 已是
+				// 0x2 且在链头，Put 仍恒 0x7 待前驱）。Tractable 表示"已可执行"，
+				// 在"不再阻塞后继"这一点上与 Success 等价。
+				if (AntState != QN_Processed && AntState != QN_Success &&
+					AntState != QN_Tractable) {
 					PendingState = false;
 					// [PROM] blk: ante not satisfied -> node cannot promote.
 					// rate-limited; shows which ante addr blocks and its raw state.
