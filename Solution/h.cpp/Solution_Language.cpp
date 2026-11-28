@@ -2750,7 +2750,12 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 						// 采信时**不再叠加语境界区**——显式槽号就是最终槽号，
 						// 叠加会把 Index 声明的 12 变成 4108。
 						bool Explicit = false;
-						if (RowLiteral != 0 && RowLiteral < 0x10000u) {
+						// 上限必须收紧：第三列既可能是"槽号"也可能是"取值"，
+						// .pi 里 `CtxUInt UInt 65280` 那种把常量写在第三列的行
+						// 一旦被当成槽号，就会拿到 0xFF00 —— 与固定语境超索引
+						// BootstrapInspireContext::ContextSI 撞值，语境项被覆盖。
+						// 真实槽号远小于 256，据此划线最稳妥。
+						if (RowLiteral != 0 && RowLiteral < 256u) {
 							bool Occupied = false;
 							for (unsigned int SlotI = 0; SlotI < GetEleOrderSize(SlotOrder); SlotI++) {
 								Element& Known = GetEleOrder(SlotOrder, SlotI);
