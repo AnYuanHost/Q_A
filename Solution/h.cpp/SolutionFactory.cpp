@@ -239,6 +239,10 @@ namespace Q_A {
         if (Src.Size == 0) {
             // 叶子对偶：内容在 KeySpace 指向的两个槽里，逐字节拷 Size
             // 一个字节都拷不到，必须把两个槽递归拷出来再重建形态。
+            //
+            // `Size == 0 && 子项数 == 0 && KeySpace != nullptr` 是**非法**
+            // 描述符（既不是叶子也不是裸缓冲），按空处理，绝不能拿它去
+            // `GetEleOrder(Src, 0)`——那是越界读野槽。
             unsigned int N = GetEleOrderSize(Src);
             if (N < 2) return;
             Element U;
@@ -248,7 +252,6 @@ namespace Q_A {
             ReleaseElementFunction(EmptyElement, U);
             CopyTreeOwning(GetEleOrder(Src, 0), GetEleOrder(Dst, 0));
             CopyTreeOwning(GetEleOrder(Src, 1), GetEleOrder(Dst, 1));
-            Dst.Size = 0;
             return;
         }
 
@@ -490,7 +493,6 @@ namespace Q_A {
             GetEleOrder(ParaOrder, Domain_NodeParameter));
 
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, DomainTree));
-
         CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), RangeTree),
             GetEleOrder(ParaOrder, Domain_NodeParameter));
 
