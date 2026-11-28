@@ -274,8 +274,17 @@ namespace Q_A {
         // 参数树"的 {Size=0, KeySpace=nullptr} 在 Size 上无从区分。旧实现
         // 只用 Size==0 分流，于是每个合法参数叶都掉进"无参数树"分支，产出
         // {空, EmptyElement}，下游 UIntSub 等裸取元素的原语拿到空域即 AV。
+        //
+        // 但"子项数 >= 2"也不等于叶子：`( Got Value )` 这种两个参数的树
+        // 同样是 2 个子项。真正的叶子判据是**第一子项为 EmptyElement**——
+        // `.lan` 解析器 `FstreamConstructSolutionRecursionInformationFunction`
+        // 一律以空元素起头，`( EmptyElement )` 于是产出 {空, 参数名}。
         Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
         unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
+        bool IsLeafPair = false;
+        if (NodeParameterN >= 2 && ElementOrderSetTest(NodeParameter, ElementOrderSet)) {
+            IsLeafPair = NullElementSetTest(GetEleOrder(NodeParameter, 0), NullElementSet);
+        }
         if (NodeParameter.KeySpace == nullptr ||
             NullElementSetTest(NodeParameter, NullElementSet) ||
             NodeParameterN == 0) {
@@ -285,8 +294,8 @@ namespace Q_A {
             Range.Size = 0;
             return true;
         }
-        if (NodeParameterN >= 2) {
-            // 叶子对偶 {_, 参数名}：落到单参数分支按名解析。
+        if (IsLeafPair) {
+            // 叶子对偶 {空, 参数名}：落到单参数分支按名解析。
             // 这里**不能**因为 Size==0 走空元素分支。
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
             GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= EmptyElementName;
