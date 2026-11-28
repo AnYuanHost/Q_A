@@ -517,6 +517,33 @@ namespace Q_A {
             GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SF_ContextDictionaries);
             SolutionFactoryConstructRealityInformationFunction(ParaOrder, AimNode);
 
+            // ★ 把构造好的节点**写回问答流图**。
+            //
+            // 这一句此前根本不存在：整段循环只在从图里读出来的 AimNode 快照上
+            // 做填充，随后 `ZeroElementFunction(AimNode)` 把它丢掉 —— 图里的
+            // 槽位始终是 `NewQuestionFlowMap` 建出来的空节点模板，工厂构造的
+            // 参数树（DomainTree/RangeTree/State/Inlink）从来没有落盘。
+            // 这也是 `SetSolutionFactoryQuestionFlowMap` 用 `|=` 就够的原因：
+            // 工厂并不真读图，它读的是一个可分配地址上的空壳。
+            //
+            // 写回走 `PutQuestionFlowMap`（`{地址, 节点}` 序偶），地址取自
+            // `Solution_AddNode[midI]`；不能靠 `OrderAddQuestionFlowMap`——
+            // 那个只维护链指针，不搬节点内容。
+            {
+                Element PutDom;
+                NewOrderedPairFunction(EmptyElement, PutDom);
+                GetEleOrder(PutDom, 0) |= GetEleOrder(GetEleOrder(
+                    GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
+                GetEleOrder(PutDom, 1) |= AimNode;
+                try {
+                    PutQuestionFlowMapFunction(PutDom, GetEleOrder(Range, SF_QuestionFlowMap));
+                }
+                catch (...) {}
+                ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 1));
+                ReleaseElementFunction(EmptyElement, PutDom);
+            }
+
             ZeroElementFunction(EmptyElement, OneNode);
             ZeroElementFunction(EmptyElement, AimNode);
         }
