@@ -5356,6 +5356,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}
 
+	// SLM 专用深拷贝壳：内部走本文件的 DeepCopyElement（叶子按值复制），
+	// 而不是框架的 DeepCopyElementFunction（叶子只 CopyElementFunction，
+	// 会让 UInt/Bool 叶子的 KeySpace 与源共享）。共享叶子在源被
+	// ZeroElement/Release 之后变成 -1 或悬垂，随后 BootstrapBuildKeyedSolution
+	// 的 TailPopElementOrder 取尾节点即 [GV] av=addr=FFFFFFFFFFFFFFFF。
+	__declspec(noinline) static bool BsSlmDeepCopy(Element& Src, Element& Dst)
+	{
+		__try {
+			DeepCopyElement(Src, Dst);
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
 	// 键控构建的语境项播种：字典/路由/heal 构建的 SLM 不经
 	// task.register 的 InitSandboxCommonVars——Common 字面量项
 	// （CalcInitIntA 等）缺失会让节点 PD 构造 Get 空项无限重试
@@ -5985,7 +5999,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 		}
 		else {
-			CopyElementFunction(Src, Dst);
+			// 叶子必须按"值"复制，不能只 CopyElementFunction：
+			// CopyElement 复制的是元素头 {Size, KeySpace}，KeySpace 指针与源
+			// 共享。SLM 里的 UInt/Bool 叶子各占 4/1 字节缓冲，源被
+			// ZeroElement/Release 之后副本即悬空——症状是紧跟候选绑定的
+			// 构建阶段 [GV] av=addr=FFFFFFFFFFFFFFFF（KeySpace 读成 -1）。
+			// 这里对已知标量类型单独开缓冲复制字节；其余类型保持原语义。
+			if (UIntSetTest(Src, UIntSet)) {
+				NewUIntElementFunction(EmptyElement, Dst);
+				GetUIntElement(Dst) = GetUIntElement(Src);
+			}
+			else if (BoolSetTest(Src, BoolSet)) {
+				NewBoolElementFunction(EmptyElement, Dst);
+				GetBoolElement(Dst) = GetBoolElement(Src);
+			}
+			else {
+				CopyElementFunction(Src, Dst);
+			}
 		}
 	}
 
@@ -6213,11 +6243,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
 		// {BCR, 键,SLM ×N, Engine, ACM}）时解包一层。常规多参域
 		// 恒 >=5 元素且 [0]=BCR 非裸序，不会误判。
+		//
+		// 必须限深：解包是"若 Domain 只有 1 个元素且它是序、且它 >=5 项，
+		// 就再往下解一层"。当 Domain[0] 恰好又是长度 1 的序、其 [0] 仍满足
+		// 条件时，这一行会无限自递归——实测栈里同一地址
+		// (SolutionBootstrap +0x8E6) 连续出现 6 层，随后在 +0x95A 解引用
+		// 越界 KeySpace → [GV] av=addr=FFFFFFFFFFFFFFFF，post 直接返回失败。
+		// 解包本意只有"剥一层包装"，因此只允许 1 次。
+		static thread_local unsigned int s_UnwrapDepth = 0;
 		if (GetEleOrderSize(Domain) == 1 &&
 			ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
-			GetEleOrderSize(GetEleOrder(Domain, 0)) >= 5) {
-			return BootstrapBuildKeyedSolutionFunction(
+			GetEleOrderSize(GetEleOrder(Domain, 0)) >= 5 &&
+			s_UnwrapDepth < 1) {
+			s_UnwrapDepth++;
+			bool R = BootstrapBuildKeyedSolutionFunction(
 				GetEleOrder(Domain, 0), Range);
+			s_UnwrapDepth--;
+			return R;
 		}
 		fprintf(stderr, "[BKA] s1 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
@@ -7901,6 +7943,146 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				}
 			}
 			ReleaseElementFunction(EmptyElement, BoolHit);
+		}
+
+		// ===== 候选优先（三段式的第二/三段）=====
+		// 投递键不是固定海报键时，**不得**径直回落到 InspireTaskPost 通用
+		// 模板——那个模板前置图为空、后置图只有一个占位节点（形状 0/1），
+		// 目标方案的图2 永远不会被构建（实测工厂读数恒为 (0,1)，
+		// 而同一键物化出的 SLM 是 (1,5)）。
+		//
+		// 正确路径：Service_Base 在 post 时已把该键登记为 BEPD 候选
+		// （AllowLoad=false 休眠，KeyInformation=本键名）。这里按"本键"
+		// 从候选字典挑出**被放行的唯一一条**，用它的 SLM 作为 ChosenSLM；
+		// 候选里没有该键时才回落海报模板。
+		//
+		// 判据可回放：同一父问题 + 同一批候选 → 每次都选同一条
+		// （BootstrapBranchCandidateSelect 取序号最小的命中）。
+		Element CandidateSLM;
+		ElementViewGuard GCandidateSLM(CandidateSLM);
+		static const unsigned int PostCandidatePageSI = 164162;
+		if (ChosenSLM == nullptr) {
+			Element CtxSI, BSDMSI, FetchOrder, BSDM;
+			ElementViewGuard GBSDM(BSDM);
+			GetUIntElement(UIntElement) = BootstrapInspireContext::ContextSI;
+			UIntToSuperIndexFunction(UIntElement, CtxSI);
+			GetUIntElement(UIntElement) = BootstrapInspireContext::DictionariesManagerSI;
+			UIntToSuperIndexFunction(UIntElement, BSDMSI);
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, FetchOrder);
+			GetEleOrder(FetchOrder, 0) |= CtxSI;
+			GetEleOrder(FetchOrder, 1) |= BSDMSI;
+			GetEleOrder(FetchOrder, 2) |= GetEleOrder(Engine, KRSPDZ_EES);
+			bool HaveBsdm = false;
+			try {
+				ReadElementEnvironmentSearcherFunction(FetchOrder, BSDM);
+				HaveBsdm = !NullElementSetTest(BSDM, NullElementSet);
+			}
+			catch (...) { HaveBsdm = false; }
+			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 2));
+			ReleaseElementFunction(EmptyElement, FetchOrder);
+			ReleaseElementFunction(EmptyElement, CtxSI);
+			ReleaseElementFunction(EmptyElement, BSDMSI);
+
+			if (HaveBsdm) {
+				Element PageKey, PageSIEl, Addr;
+				GetUIntElement(UIntElement) = PostCandidatePageSI;
+				UIntToSuperIndexFunction(UIntElement, PageKey);
+				// 页键 → 页地址（未登记则 UINT_MAX，退化为"无候选"）。
+				GetEleOrder(ParaPair, 0) |= PageKey;
+				GetEleOrder(ParaPair, 1) |= BSDM;
+				NewUIntElementFunction(EmptyElement, Addr);
+				GetUIntElement(Addr) = UINT_MAX;
+				try { SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Addr); }
+				catch (...) { GetUIntElement(Addr) = UINT_MAX; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+
+				if (GetUIntElement(Addr) != UINT_MAX) {
+					Element Page, SelIdx;
+					NewUIntElementFunction(EmptyElement, SelIdx);
+					GetUIntElement(SelIdx) = UINT_MAX;
+					// Read 的 Domain 是 {Address, BSDM} 两项
+					Element PgDomain;
+					GetUIntElement(UIntElement) = 2;
+					UIntNewElementOrderFunction(UIntElement, PgDomain);
+					GetEleOrder(PgDomain, 0) |= Addr;
+					GetEleOrder(PgDomain, 1) |= BSDM;
+					try {
+						ReadBootstrapSolutionDictionariesManagerDictionariesFunction(
+							PgDomain, Page);
+						// 筛选：Domain = {BEPD, 问题键}，内部按 KeyInformation
+						// 与 AllowLoad 挑唯一一条；此时 Page 就是 BEPD。
+						Element PickDomain;
+						GetUIntElement(UIntElement) = 2;
+						UIntNewElementOrderFunction(UIntElement, PickDomain);
+						GetEleOrder(PickDomain, 0) |= Page;
+						GetEleOrder(PickDomain, 1) |= GetEleOrder(Domain, 1);
+						BootstrapBranchCandidateSelectFunction(PickDomain, SelIdx);
+						ZeroElementFunction(EmptyElement, GetEleOrder(PickDomain, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PickDomain, 1));
+						ReleaseElementFunction(EmptyElement, PickDomain);
+					}
+					catch (...) { GetUIntElement(SelIdx) = UINT_MAX; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(PgDomain, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PgDomain, 1));
+					ReleaseElementFunction(EmptyElement, PgDomain);
+
+					fprintf(stderr, "[PQcand] page=%u sel=%u%c",
+						GetUIntElement(Addr), GetUIntElement(SelIdx), 10); fflush(stderr);
+
+					if (GetUIntElement(SelIdx) != UINT_MAX &&
+						!NullElementSetTest(Page, NullElementSet)) {
+						unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
+							Page, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter),
+							BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
+						unsigned int I2 = GetUIntElement(SelIdx);
+						if (EPg != 0) {
+							Element& SolSlot = GetEleOrder(GetEleOrder(
+								GetEleOrder(Page, BootstrapEmptyParentDictionaries_Struct::BEPD_Order),
+								I2 / EPg), (I2 % EPg) *
+								BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize +
+								BootstrapEmptyParentDictionaries_Struct::BEPD_SolutionInformation);
+							if (!NullElementSetTest(SolSlot, NullElementSet)) {
+								// SLM 是 {FirstMap, SecoundMap, MapParameter...}
+								// 的异构树，必须走带 SEH 的深拷贝：裸
+								// DeepCopyElement 会在某些分支留下哨兵
+								// KeySpace(-1)，随后 BootstrapBuildKeyedSolution
+								// 里的 TailPopElementOrder 解引用即
+								// [GV] av=addr=FFFFFFFFFFFFFFFF。
+								bool DcOk = BsSlmDeepCopy(SolSlot, CandidateSLM);
+								{
+									using namespace SolutionLanguageExplainManager_Struct;
+									using namespace SolutionLanguageNodeOrder_Struct;
+									fprintf(stderr, "[PQcand] dc=%d slotks=%p slotsz=%u%c",
+										(int)DcOk, (void*)SolSlot.KeySpace, SolSlot.Size, 10);
+									fflush(stderr);
+									if (!NullElementSetTest(CandidateSLM, NullElementSet)) {
+										Element& F1 = GetEleOrder(CandidateSLM, SL_FirstMap);
+										Element& S2 = GetEleOrder(CandidateSLM, SL_SecoundMap);
+										fprintf(stderr, "[PQcand] slm first=%u second=%u%c",
+											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(F1, SLNO_Parameter), SLNO_End)),
+											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(S2, SLNO_Parameter), SLNO_End)), 10);
+										fflush(stderr);
+									}
+								}
+								if (!DcOk) {
+									ZeroElementFunction(EmptyElement, CandidateSLM);
+								}
+								if (!NullElementSetTest(CandidateSLM, NullElementSet)) {
+									ChosenSLM = &CandidateSLM;
+								}
+							}
+						}
+					}
+					ZeroElementFunction(EmptyElement, Page);
+					ReleaseElementFunction(EmptyElement, SelIdx);
+				}
+				ReleaseElementFunction(EmptyElement, Addr);
+				ReleaseElementFunction(EmptyElement, PageKey);
+			}
 		}
 
 		// ===== 规范抛出链：海报方案实例化 + 同步 Replace =====

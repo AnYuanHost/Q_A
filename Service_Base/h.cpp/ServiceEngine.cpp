@@ -11474,8 +11474,14 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 		}
 		fprintf(stderr, "[CANDREG] step=materialize ok%c", 10); fflush(stderr);
 
-		// 3) 登录为候选：{候选SI, SLM}，KeyInformation 留空 = 无条件兜底候选；
-		//    具体放行由筛选段按父问题签名裁决。
+		// 3) 登录为候选：BEPD 条目形状是
+		//      {SuperIndex, AllowLoad, SolutionInformation, KeyInformation}
+		//    通过 LoginBootstrapEmptyParentDictionaries 写入时，Domain 是
+		//    {SuperIndex, SolutionInformation} 两项序——AllowLoad 登录即 false
+		//    （休眠），KeyInformation 留空；随后由筛选段/构建段按 KeyInformation
+		//    放行。这里**必须**把 KeyInformation 写成"本候选服务的问题键"
+		//    （即 Nm 本身），否则 BootstrapBranchCandidateSelect 会因
+		//    "KeyInformation 为空 = 无条件条目，构建段应跳过" 而永远不命中。
 		Element CandDict;
 		NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
 		Element Entry, EntrySI, SLMMove;
@@ -11492,10 +11498,13 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 		catch (...) { Logged = false; }
 		if (Logged) {
 			// 只放开刚登录的这条（登录会重排序，按超索引回查）。
+			// 同时写入 KeyInformation = 本键名，让筛选段能按父问题命中。
 			Element PDm, PPg, PEnd;
 			Element& Prm = GetEleOrder(CandDict, BEPD_Parameter);
 			unsigned int Pg2 = GetUIntElement(GetEleOrder(Prm, BEPD_PageSize));
 			unsigned int En2 = GetUIntElement(GetEleOrder(Prm, BEPD_End));
+			Element KeyBytes;
+			DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size(), KeyBytes);
 			for (unsigned int MI2 = 0; Pg2 != 0 && MI2 < En2; MI2++) {
 				Element& SlotSI = GetEleOrder(GetEleOrder(GetEleOrder(CandDict, BEPD_Order),
 					MI2 / Pg2), (MI2 % Pg2) * BEPD_OrderSize + BEPD_SuperIndex);
@@ -11517,6 +11526,15 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				GetBoolElement(GetEleOrder(En, 1)) = true;
 				SetBootstrapEmptyParentAllowLoadFunction(En, CandDict);
 				ReleaseElementFunction(EmptyElement, En);
+				// KeyInformation = 本键名（构建段/筛选段据此认定"服务哪个问题"）
+				Element KIEn;
+				NewOrderedPairFunction(EmptyElement, KIEn);
+				NewUIntElementFunction(EmptyElement, GetEleOrder(KIEn, 0));
+				GetUIntElement(GetEleOrder(KIEn, 0)) = MI2;
+				GetEleOrder(KIEn, 1) |= KeyBytes;
+				try { SetBootstrapEmptyParentKeyInformationFunction(KIEn, CandDict); }
+				catch (...) {}
+				ReleaseElementFunction(EmptyElement, KIEn);
 				CandidateAddress = MI2;
 			}
 		}

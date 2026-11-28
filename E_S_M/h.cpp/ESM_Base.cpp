@@ -529,6 +529,17 @@ namespace Q_A {
 
 	bool TailPopElementOrderFunction(Element& Domain, Element& Range)
 	{
+		// 空序/空槽必须先挡住：Number = Size/8 - 1 在 Size==0 时下溢成
+		// UINT_MAX，随后 DomainEleOrder[midI+1] 直接解引用空（或 -1）的
+		// KeySpace —— 表现为 [GV] av=addr=FFFFFFFFFFFFFFFF，栈顶落在本函数。
+		// 这不是"数据有问题"，而是"对空序取了尾元素"。
+		// 注意 KeySpace 也可能是 -1 这类哨兵值（UINT_MAX 被当指针写入），
+		// 只判 nullptr 不够，必须同时挡掉明显不可解的地址。
+		if (Domain.KeySpace == nullptr ||
+			(size_t)Domain.KeySpace < (size_t)0x10000 ||
+			Domain.Size < sizeof(Element)) {
+			throw Element(ExceptionCode::OrderEmpty, nullptr);
+		}
 		unsigned int Number = Domain.Size / sizeof(Element) - 1;
 		Element* midEleOrder = new Element[Number];
 		if (midEleOrder == nullptr) {
