@@ -11457,7 +11457,7 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				fprintf(stderr, "[CANDREG] bsdm slt=%u ordks=%p prmks=%p par=%u%c",
 					GetEleOrderSize(BSDM), (void*)GetEleOrder(BSDM, 0).KeySpace,
 					(void*)GetEleOrder(BSDM, 1).KeySpace,
-					GetEleOrderSize(GetEleOrder(BSDM, 2)), 10);
+					(unsigned int)GetEleOrder(BSDM, 2).Size, 10);
 			}
 			catch (...) { fprintf(stderr, "[CANDREG] bsdm slt-throw%c", 10); }
 			fflush(stderr);
@@ -12417,7 +12417,15 @@ static bool CalcWaitItemFn(Element& Domain, Element& Range)
 		SandboxPhaseSafe(KRSPollingDrivenZeroAllotPDFunction, Eng);
 		SandboxPhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Eng);
 		SandboxPhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Eng);
+		// 业务图变体必须与 Recursion* 并列：Recursion* 只动机制图
+		// (KRSPDZ_RecursionMap, End~6)，被部署的业务链在 QuestionMap 上
+		// 一直停在 QN_TraUntractable，没人把它推进 Pending。嵌套泵缺这两
+		// 行时等待中的 PD 一轮轮空转、step 再也回不来（实证：打包树里
+		// sandbox.step 180s 不返回，而 [STALL-RAW] stg=25 说明 AllotPD
+		// 早已返回，堵住的是这里）。
+		SandboxPhaseSafe(KRSPollingDrivenZeroPushBackFunction, Eng);
 		SandboxPhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Eng);
+		SandboxPhaseSafe(KRSPollingDrivenZeroRecycleFunction, Eng);
 		SandboxPhaseSafe(KRSPollingDrivenZeroRecyclePDFunction, Eng);
 		// 排空�=97��=A1��=83=A8�=BD=B2�=8D=95�=8E=B7�=AE��=BE��=9a�=BE=85=E6=8D=95=E6=8C=82=E8=B5=B7=E5=AD=98=E5=9C=A8=E4=BD=86
 		if (++WaitIdle >= 4) {

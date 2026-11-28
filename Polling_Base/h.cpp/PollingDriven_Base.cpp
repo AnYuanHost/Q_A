@@ -393,6 +393,19 @@ namespace Q_A {
 						It.Size, GetEleOrderSize(It));
 					fflush(stdout);
 				}
+				// 逐元素域指纹：多元素域走的是"每个元素一个叶子"的分支，
+				// 这里能看到工厂产出被读回后究竟是不是空叶子（0B）。
+				{
+					static unsigned int s_Pdm = 0;
+					if (s_Pdm < 24) {
+						s_Pdm++;
+						Element& _It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
+						fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB)%c",
+							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), midI,
+							_It.Size, GetEleOrder(_It, 0).Size, GetEleOrder(_It, 1).Size, 10);
+						fflush(stderr);
+					}
+				}
 				GetEleOrder(DomainElement, QuestionTreeNode) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
 				RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(DomainElement, GetEleOrder(Range, midI));
 			}
@@ -577,11 +590,12 @@ namespace Q_A {
 					static unsigned int s_Pdl = 0;
 					if (s_Pdl < 30) {
 						s_Pdl++;
-						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0null=%d l1null=%d l1sz=%u%c",
+						// 叶子内字节：l0 是语境段、l1 是绑定信息名。只报"空/非空"
+						// 无法区分"l1 根本没建"与"l1 建了但内容是空的"——后者在
+						// 每个节点上都复现，指向工厂赋值而不是某个方案。
+						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0(%uB) l1(%uB) leafsz=%u%c",
 							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
-							(int)NullElementSetTest(_s0, NullElementSet),
-							(int)NullElementSetTest(_s1, NullElementSet),
-							_s1.Size, 10);
+							_s0.Size, _s1.Size, _t.Size, 10);
 						fflush(stderr);
 					}
 				}

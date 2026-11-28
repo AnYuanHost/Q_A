@@ -19,7 +19,13 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SANDBOX = os.path.join(ROOT, '前端网页', 'app', 'data', 'sandbox', 'dbg')
+# QA_DRIVE_ROOT：双环境验证用。打包树里跑同一套驱动时，方案源文件、沙盒
+# 目录、交换目录都在这棵树内；指错根就拿不到打包副本的真实回归
+# （实测用仓库根驱动打包实例：交换目录对不上，inspire.start 直接超时）。
+RUN_ROOT = os.environ.get('QA_DRIVE_ROOT') or ROOT
+SANDBOX = os.path.join(RUN_ROOT, '前端网页', 'app', 'data', 'sandbox', 'dbg')
+if not os.path.isdir(os.path.join(RUN_ROOT, '前端网页')):
+    SANDBOX = os.path.join(RUN_ROOT, 'webapp', 'app', 'data', 'sandbox', 'dbg')
 os.environ['SVC_EXCHANGE_DIR'] = os.path.join(SANDBOX, 'KRS', 'Service_Exchange')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import svc  # noqa: E402
@@ -27,7 +33,7 @@ import svc  # noqa: E402
 svc.REQD = os.path.join(svc.EX, 'requests')
 svc.RSPD = os.path.join(svc.EX, 'responses')
 
-SRC = os.path.join(ROOT, 'KRS', 'Data', 'KRS_Solution')
+SRC = os.path.join(RUN_ROOT, 'KRS', 'Data', 'KRS_Solution')
 
 
 def call(op, params=None, timeout=60):
