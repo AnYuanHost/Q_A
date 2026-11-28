@@ -4216,3 +4216,61 @@ false，让 `[AUTO] route+` 不打印——坏槽不许悄悄进路由表。
 **工厂侧对照口径**：`[RFI] mi=X dt(sz=S n=N)` 报的是
 `SolutionFactory` 交付的 `DomainTree` 形状，与 `[PDLS] tree` 逐项对齐后
 "工厂产出是否真的为空"可以一句话判定。
+
+---
+
+## 语境字典能查到名字，但工厂仍报 `ctx-miss`——先查"拿什么去查"
+
+**症状**：目标方案的每个带参节点，`DomainTree` 的叶子都是空的
+（`[RFI] dt(sz=32 n=2)` 看起来正常，但逐叶子 dump 全是 `name=(0B)`），
+节点入图后 `[PDLS] l1null=1`，链永远进不了下一相位。
+
+**定位手法（按这个顺序，别跳步）**：
+
+1. **先证"字典里有没有这个名字"**。把语境字典 `SLCD_Information` 逐项
+   dump 出来（每次 register 只打一次，别放进循环，否则会把 `register`
+   拖到超时——实测在热路径里枚举 25 项 × 每轮直接把 register 打爆）。
+   实测字典里确实有 `[Engine] [BCR] [ACM] [BKDom] [BSDM] …`。
+2. **再证"查询流程本身有没有坏"**：拿字典里第 0 项的名字**原样**再查一次，
+   命中即说明 `Select + StreamLexicographicalOrderBefore` 是好的。
+   实测 `[RQ] selflookup k=ACM sz=4 -> idx=0`。
+3. **最后才怀疑工厂给的名字**。打印叶子对偶的两半：
+
+   ```
+   [LFI] mi=ServiceRouteDomain i=0 sz=0 name=(0B) val=BCR(4B)
+   ```
+
+   名字 0B、值是 `BCR` —— **工厂把"值"写进了 `[0]`，名字落到了 `[1]`**，
+   顺序反了。于是 `SelectSolutionLanguageContextDictionaries(叶子[1], 字典)`
+   拿到的是值不是名字，必然 miss。
+
+**口径澄清（很容易误判的一条）**：叶子是 `Size==0` 的**描述符**，
+`KeySpace` 指向 `{名, 值}` 两元素对。判断"名字在不在"必须按对偶取
+（`((Element*)L.KeySpace)[0]`），**不能**用
+`if (NP.Size >= 2*sizeof(Element))` 去守——叶子 `Size` 恒为 0，
+那个条件会把每一次都跳过，诊断里就只能看到空名字，反而把根因藏起来。
+
+**另一条已排除的假设**：`LoginUnlimitedSolutionLanguageContextDictionariesFunction`
+只把**语境列为空（Unlimited）**的参数名登记进语境字典，`Common`/`Login`
+两列有值的参数不在其中。但字典里那 25 项来自
+`BootstrapFillUnboundParameterInformation` 的兜底登记，`Engine`/`BCR`/`ACM`
+都在里面——所以"没登记"不成立，问题在**取值顺序**，不在登记范围。
+
+## 状态机：`QN_Pending` 的业务节点没有任何派单入口
+
+**读数**：`[PROM] blk a=9 ante=8 ast=0x3 mi=ContextMaintainPut`
+（`0x3` = `QN_Pending`），而它在 `.lan` 里声明的是 `TraUntractable`。
+`QN_Pending` 在本套状态机里是**死状态**：
+
+- 不在 Tractable 链 → AllotPD 不派单；
+- `BackPush` 主走 Tractable 链，兜底扫只认 `TraUntractable/Untractable/Tractable`；
+- 没有 `QN_Inspire`（`0x100`）位 → 捕获器只认 `0x103/0x104`，也不认领。
+
+`SolutionFactorySecoundNodeStateConstructFunction` 里那段"非根 Pending 归一为
+Untractable"就是为它写的，但**只覆盖 `(State & 0x7) == QN_Pending` 且带前驱**，
+`QN_Untractable` 才加 `|QN_Inspire`，`QN_TraUntractable` 原样保留。
+所以看到 `ast=0x3` 时，要去查**它为什么变成了 0x3**（工厂侧实测 `[STC] src=0x7`
+是对的），不要在这里改状态机。
+
+`QFM_PendingF` 全仓库只被 `KRSPollingDrivenZeroConstructRecursionFlowMap` 写过，
+业务图的普通 Pending 节点没有任何推进路径——这是需要单独设计的缺口。
