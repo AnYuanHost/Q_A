@@ -11623,7 +11623,15 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 		// 工厂拿到的第一/第二图节点数变成 first=0 second=1（实测
 		// [BBS] slm-size first=0 second=1，而 [MAT] 物化时是 first=1 second=5），
 		// 于是构建只产出一个 pending 节点、链路永不展开。
-		CopyElementFunction(SLM, GetEleOrder(Ent, 1));
+		//
+		// 这里原先写的是 CopyElementFunction（浅拷贝），与上面这段注释直接
+		// 矛盾：路由条目在函数返回后 KeySpace 悬空，ServiceRouteDomain 的
+		// "SLM 非空" 校验判为无效，于是 [RT] valid=0、构建域里没有任何
+		// {key,SLM} 对，BootstrapBuildKeyedSolution 只能建出 0 个节点。
+		if (!SvcDeepCopyElementGuarded(SLM, GetEleOrder(Ent, 1))) {
+			ZeroElementFunction(EmptyElement, GetEleOrder(Ent, 1));
+			CopyElementFunction(SLM, GetEleOrder(Ent, 1));
+		}
 		CopyElementFunction(Fl, GetEleOrder(Ent, 2));
 		CopyElementFunction(Ent, GetEleOrder(*gDbgRoutesEl, gDbgRoutesCount));
 		gDbgRoutesCount++;

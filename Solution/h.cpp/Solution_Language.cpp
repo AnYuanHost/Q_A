@@ -2701,7 +2701,94 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			if (midUInt == UInt_Type) {
 				unsigned int SlotNumber = 0;
 				RowLiteralSlotSet = false;
-				if (AssignSolutionParameterSlot(SlotOrder, LoginStream, SlotNumber)) {
+				// 槽号必须按语境分段：.pi 的 Common 行与 Login 行此前共用同一段
+				// 连续槽（实测 CaseFixtureInit：One=0 Eight=1 Code64=2 Seq=3
+				// 后面紧接 Slot=4 Index=5 MoodCode=6 FigBase=7 FigCode=8），
+				// 于是两个语境的变量首尾相接、互占槽位；一旦登录时机错开，
+				// 同名槽就被对方写入的值覆盖（One 被读成 33 即此机制）。
+				//
+				// 这里让 Login/Logout 语境整体平移到各自区间，Common 保持
+				// 从 0 起的原语义（绝大多数既有 .lan/.pi 只依赖 Common 段，
+				// 不受影响）。区间宽度取 0x1000，远大于单份 .pi 的变量数。
+				// 注意：偏移只作用在**新分配**上——同名复用必须返回同一个
+				// 槽（含偏移），否则同一变量每行都会换槽。
+				if (SlotOrder.KeySpace == nullptr) {
+					Element SlotU0;
+					NewUIntElementFunction(EmptyElement, SlotU0);
+					GetUIntElement(SlotU0) = 1;
+					UIntNewElementOrderFunction(SlotU0, SlotOrder);
+					ReleaseElementFunction(EmptyElement, SlotU0);
+				}
+				{
+					const unsigned int LifecycleSlotBase =
+						LifecycleState == Login_Type ? 0x1000u :
+						LifecycleState == Logout_Type ? 0x2000u : 0u;
+					// 命中已有：直接沿用登记好的槽号（不再加偏移）。
+					bool Hit = false;
+					for (unsigned int SlotI = 0; SlotI < GetEleOrderSize(SlotOrder); SlotI++) {
+						Element& Known = GetEleOrder(SlotOrder, SlotI);
+						if (Known.KeySpace == nullptr || LoginStream.KeySpace == nullptr) continue;
+						if (Known.Size != LoginStream.Size) continue;
+						if (memcmp(Known.KeySpace, LoginStream.KeySpace, Known.Size) != 0) continue;
+						SlotNumber = SlotI;
+						Hit = true;
+						break;
+					}
+					if (!Hit) {
+						unsigned int Used = 0;
+						while (Used < GetEleOrderSize(SlotOrder) &&
+							!NullElementSetTest(GetEleOrder(SlotOrder, Used), NullElementSet)) {
+							Used++;
+						}
+						SlotNumber = Used;
+						// .pi 第三列显式槽号优先：用户口径是"由自举构建/解决方案
+						// 工厂明确确定每个语境对应哪个槽"，不能再依赖"按出现顺序
+						// 递增"这套隐式约定（那正是 One 与 MoodCode 撞同一槽、
+						// 造成语境界值串扰的根源）。
+						// 仅当该列给出了一个**尚未被别的名字占用**的正槽号时才采信；
+						// 0 与冲突值一律退回顺序分配，保证既有 .pi 不被破坏。
+						// 采信时**不再叠加语境界区**——显式槽号就是最终槽号，
+						// 叠加会把 Index 声明的 12 变成 4108。
+						bool Explicit = false;
+						if (RowLiteral != 0 && RowLiteral < 0x10000u) {
+							bool Occupied = false;
+							for (unsigned int SlotI = 0; SlotI < GetEleOrderSize(SlotOrder); SlotI++) {
+								Element& Known = GetEleOrder(SlotOrder, SlotI);
+								if (Known.KeySpace == nullptr) continue;
+								if (SlotI == RowLiteral) { Occupied = true; break; }
+							}
+							if (!Occupied) {
+								if (RowLiteral >= GetEleOrderSize(SlotOrder)) {
+									Element GrowU, Grow;
+									NewUIntElementFunction(EmptyElement, GrowU);
+									GetUIntElement(GrowU) = RowLiteral + 1;
+									UIntNewElementOrderFunction(GrowU, Grow);
+									ReleaseElementFunction(EmptyElement, GrowU);
+									for (unsigned int SlotI = 0; SlotI < GetEleOrderSize(SlotOrder); SlotI++) {
+										GetEleOrder(Grow, SlotI) &= GetEleOrder(SlotOrder, SlotI);
+									}
+									ZeroElementFunction(EmptyElement, SlotOrder);
+									SlotOrder &= Grow;
+								}
+								SlotNumber = RowLiteral;
+								Explicit = true;
+							}
+						}
+						Element NewSlot, SlotU;
+						NewUIntElementFunction(EmptyElement, SlotU);
+						GetUIntElement(SlotU) = GetEleOrderSize(SlotOrder) + 1;
+						UIntNewElementOrderFunction(SlotU, NewSlot);
+						ReleaseElementFunction(EmptyElement, SlotU);
+						for (unsigned int SlotI = 0; SlotI < GetEleOrderSize(SlotOrder); SlotI++) {
+							GetEleOrder(NewSlot, SlotI) &= GetEleOrder(SlotOrder, SlotI);
+						}
+						CopyElementFunction(LoginStream, GetEleOrder(NewSlot, SlotNumber));
+						ZeroElementFunction(EmptyElement, SlotOrder);
+						SlotOrder &= NewSlot;
+						if (!Explicit) SlotNumber += LifecycleSlotBase;
+					}
+				}
+				{
 					RowLiteralSlot = SlotNumber;
 					RowLiteralSlotSet = true;
 					// Empty 类型行的 BaseInformation 是空元素（KeySpace==nullptr），
