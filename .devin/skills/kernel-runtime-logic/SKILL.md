@@ -145,7 +145,7 @@ ReadElementEnvironmentSearcherFunction(ParaOrder, Target);   // 读
   最高位为 v2 标记，DataTo 兼容 v0 纯 SI 列表。
   KRIR 布局（小端）：`'K''R''I''R'` + `u8 ver=1` + `u8 flags` + `u16 字段数`
   + 逐字段 `u8 tag | u32 len | payload`：
-  `0x01 名(GBK ) 0x02 文件夹 0x03 相对地址 0x04 字典对象SI
+  `0x01 名(GBK) 0x02 文件夹 0x03 相对地址 0x04 字典对象SI
    0x05 Dll 0x06 依赖流(同旧依赖实例 CannedData 布局)
    0x07 附属实例链 [u32 n]{u32 质性SI,u32 len,SI字节}*`（符号表等，
    其对象文件保留、记录存链接）。
@@ -2852,7 +2852,7 @@ n=16                                  ← 只扫到了库根目录
 ### 现状：原语未被解析（节点 done 但函数没执行）
 
 判据：把函数体改成直接写死一个字符串，脚本侧输出槽仍是初值
-`b'pending '`，而节点状态是 `done`。
+`b'pending'`，而节点状态是 `done`。
 → **节点空转后标 done**，说明 UMSO 按名解析失败，函数从未进入。
 
 **这种失败是静默的**：没有异常、没有日志、状态还是 done。
@@ -4339,3 +4339,112 @@ ReadElementEnvironmentSearcherFunction(PD0, PV)   // 这才是正解
 叶子按 `((Element*)KeySpace)[0]` 取地址单独判，序仍逐 `Address+Index` 对判。
 
 验证指纹：`[PB] pend-promote a=<addr> ok=1`，节点状态由 `0x3` 变 `0x2`。
+
+
+---
+
+## 期 N：叶子两半全空的三层根因（`Range -> DomainTree` 全部打通前的实测记录）
+
+### 症状
+
+```
+[RFI]  mi=UIntSub dt(sz=32 n=2)            <- 工厂产出了两个元素
+[PDLS] tree node=11 mi=UIntSub i=0 it(0B) l0(0B) l1(0B)   <- 元素内两半全空
+[AMD]  dom[0] sz=0 ks=nullptr / dom[1] sz=0 ks=nullptr
+[AMD]  av=0xC0000005 fn=Q_A::UIntSubFunction
+```
+
+`UIntSub`/`TwoIntSub` 是**裸取操作数**的原语（`GetUIntElement(GetEleOrder(Domain,0))`），
+拿到空元素即 AV。整条 `ContextMaintainSelfTest` 链因此停在最后一个节点。
+
+### 根因一：`Size == 0` 被当成"没有参数树"
+
+`RecursionSolutionFactoryConstructRealityInformationFunction` 的入口写的是
+
+```cpp
+if (GetEleOrder(Domain, Domain_NodeParameter).Size == 0) { ... 空元素分支 ... }
+```
+
+而**合法的叶子对偶自身 `Size` 也恒为 0**。于是每个参数叶都掉进"无参数树"
+分支，产出 `{空, EmptyElement}`。正确判据必须按 `KeySpace` + 子项数三分：
+
+```cpp
+Element& NP = GetEleOrder(Domain, Domain_NodeParameter);
+unsigned int N = GetEleOrderSize(NP);
+if (NP.KeySpace == nullptr || NullElementSetTest(NP, NullElementSet) || N == 0)
+    { /* 真·无参数树：产 {Size=0,KeySpace=nullptr} 空叶 */ }
+else if (N >= 2)
+    { /* 叶子对偶 {_, 参数名}：按名解析 */ }
+else
+    { /* 普通参数序：逐项递归 */ }
+```
+
+### 根因二：`SLPD_BaseInformation` 是**两族**，不是单一的"规范值"
+
+`.pi` 解析 `FstreamConstructSolutionParameterInformation` 会把 **UInt 行的
+`SLPD_BaseInformation` 覆写成槽号**（`PISLOT` 日志就是这一步）。而部署期播种
+（`InitSandboxCommonVars` / `SeedSandboxLoginVars`）用的项键正是那个槽号。
+剩下那些 `.pi` 直接写 `SuperIndex n` 的行，`BaseInformation` 保持规范值。
+
+判据是 **`SLPD_ContextInformation` 是否非空**：非空 == 这一行会被种进语境
+（Common 字面量或 Login 态）== 读槽号；空 == 固定语境键 == 读规范值。
+
+为什么必须分流：`ContextMaintainSelfTest.pi` 里 `One UInt 1` 的
+`BaseInformation` 是 `1`，而槽 1 属于 `Code64`。拿 `{ctxSI, 1}` 去查项，
+拿到的根本不是 `One`。全库扫描 **223 个 `.pi` 里 40 个存在这种"字面量撞槽号"**：
+
+```
+ContextMaintainSelfTest  One  slot=1  BI=1  -> Code64 的槽
+ParadigmConclusionLegality L2 slot=2  BI=1  -> L1 的槽
+KBValueProbe             FigOut slot=4101 BI=2 -> One 的槽
+```
+
+### 根因三：参数名不在字典里时整份方案部署失败
+
+脚本里"无参数"的节点参数树写成 `( EmptyElement )`，工厂把默认节点名
+（= 节点自己的 MI）当参数名送进语境表查，查不到就
+
+```cpp
+if (GetUIntElement(...) == UINT_MAX) { Element ExcElement; throw ExcElement; }
+```
+
+这个异常一路抛到 `DeployLoopSolution` 被记成 `[IST] s5x catch-element`，
+于是**整份方案（连 DbgInspireLoop 机件）一个节点都没进图**，`loop deploy-failed`。
+
+### 定位手法（这次有效的几条）
+
+1. **`[GV]` 帧 + `.map` 反查**：`[GV] #N rva=XXXX` 减去首选基址
+   `0x140000000` 得到 RVA，再用 `x64/Release/Service_Base.map` 的
+   `Rva+Base` 列二分找最近符号（`[GV]` 打出 `base=`，用它换算更稳）。
+2. **线程采样**：本沙盒里 `GetThreadContext` 对非当前运行线程返回 RIP=0，
+   `CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD)` 只剩 1 条线程，都不可用。
+   可用的是 `NtQuerySystemInformation(SystemProcessInformation)`——
+   `ThreadState`/`WaitReason`/`KernelTime` 增量足以分辨"卡在等待"与"在烧 CPU"，
+   且 `NtGetNextThread` 必须用 `PROCESS_ALL_ACCESS(0x1F0FFF)` 打开才拿得到线程。
+3. **逐段 try/catch 灰盒**：在 `SolutionFactoryConstructSecoundNodeOrder` 的
+   每步之间埋 `StepMark`，`catch (...) { print mark; throw; }`，
+   一步定位到是哪一段抛的。
+4. **诊断必须打 `stderr` 且 `fflush`**：`printf` 走的是被 web 拉起的
+   daemon 的 stdout，拿不到。
+
+### 沙盒实例与主内核不是一回事（踩了整轮）
+
+- 沙盒 daemon 是 **`x64/Release` 的可执行文件被复制到**
+  `前端网页/app/data/sandbox/dbg/x64/Release/Service_Base.exe` 后运行的
+  **独立进程**，并且必须带 **`--sandbox`** 参数，否则所有
+  `sandbox.*` op 都返回 `unknown_op`。
+- 重新编译后**必须把新 exe 复制过去并重启该进程**。否则你看到的
+  `daemon_err.log` 是旧二进制的输出，日志里根本没有新加的探针——
+  这一条本轮浪费了多次构建-验证循环。
+
+### 验证现状
+
+已达成：`[IST] s5h nodes-done` -> `s5j loginout-done` -> `s5l login-ret`
+-> `loop deployed`，`sandbox.task.register` 返回 `code=1`。
+
+未达成：业务链节点的 `DomainTree` 在**部署进图后仍为 0**
+（`[PDSM] mi=... dtsz=0`），即工厂在 `AimNode`（已入图的节点快照）
+上填好的内容没有被写回问答流图槽位。`SolutionReplaceKRSQuestionFlowMap`
+只做链指针（`OrderAddQuestionFlowMap` 不搬节点内容），所以下一刀要查
+**工厂写回路径**（`SolutionFactoryConstructSecoundNodeOrder` 里
+`AimNode` 的落盘时机，与 `Solution_AddNode` 的取值来源）。
