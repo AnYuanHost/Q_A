@@ -4142,3 +4142,77 @@ if (GetEleOrder(E, 1).KeySpace == nullptr) continue;   // 整对丢弃
 **教训**：凡是"按状态分派"的函数都不能当幂等的重试接口用。修链的入口必须接受
 "节点已在某状态、只是不在链上"这个前提，而不是再问一次状态。
 
+
+---
+
+## `GetEleOrderSize` 已返回元素个数——再除一次 `sizeof(Element)` 是本仓库的高频 bug
+
+**症状**：凡是用"元素个数 vs 容量"做判据的地方全部静默失效，而且各不相同：
+路由表只留得下一条、EES 语境项从不更新、"键在表里但永远不构建"、
+候选登记 `sel=0 addr=UINT_MAX`、BSDM 页索引校验失效取到越界页。
+
+**定位手法**：全局扫 `GetEleOrderSize(...) / sizeof(Element)`。宏定义是
+`((Ele).Size / sizeof(Element))`，返回值已经是元素个数；再除一次得到 0 或
+极小值，于是 `count >= Cap` 恒真、`count > Slot` 恒假。
+
+**修复**：直接比较元素个数。本轮修掉 5 处（`SvcAutoRegisterRouteKey`、
+`DbgRoutesItemAppend`、`SvcRouteOwnsName`、`Select…DictionariesManager`
+两处、`EES_Base` 语境槽查询三处）。
+
+**验证**：`[AUTO] route+` 能连续登记多条、`[RAPX]` 看到 EES 里的路由项、
+`[CANDREG] step=E sel=1 addr=0`。
+
+## 借用视图用完必须解登记（引擎缓冲监视 `ENGVIEW` / `ENGREL` 假警）
+
+**症状**：`[ENGVIEW]`/`[ENGREL-dtor]` 在**每个 register** 都出现，指着同一块
+"引擎缓冲"，随后紧跟 `[PDLS] unbound` 和 `[GV] av=addr=0x8`——看起来像
+"引擎缓冲被释放后又写入"，一路把人往引擎生命周期上带。
+
+**定位手法**：注意这些报警的 **KeySpace 地址相同但对象不同**。
+`BootstrapEngWatchArm` 登记的是 `ReadElementEnvironmentSearcher` 的借用视图
+`KeySpace`，视图 `ZeroElementFunction` 之后缓冲就归还给分配器，
+它被后续对象（BSDM 页表等）复用，于是一次次命中同一个地址。
+
+**根因**：监视指针只 Arm 不 Disarm，借用视图的寿命被当成了"存储对象"的寿命。
+
+**修复**：新增 `BootstrapEngWatchDisarm`，视图 `Zero` 之后立即清
+`gEngBufWatch/gEngBufW0/gESMWatchedBuf`。
+
+**验证**：同一用例 `ENGVIEW/ENGREL/ENGCORRUPT` 计数从"每次 register 一组"降到 0。
+
+## 路由槽与全局表同地址残留 → 就地重建，别从坏源回读
+
+**症状**：`[RAP] keycopy seh slot=N code=0xC0000005` 每次 register 一条，
+紧随 `[RAP] reissue slot=N`；下游 `[CANDREG] step=B ordN=84227364
+prmks=0004029A00656C63`（BSDM 被打花）、`[RTD] bcr-in sz=0`、`[RT] valid=0`，
+捕获永远空、候选永远登记不上。
+
+**定位手法**：`keycopy seh` 和 `reissue` **成对**出现就是本 bug 的指纹。
+`reissue` 从 `MEnt`（全局表条目）拷回 `ISlot`，而当二者 `KeySpace` 相同时，
+拷回去的正是同一份坏内容——所以"重试一次就好"在这里永远不成立。
+
+**修复**（`Service_Base/h.cpp/ServiceEngine.cpp`）：写入前检测
+`MEnt.KeySpace == ISlot.KeySpace`，相等就**就地重建** 3 子槽，不从全局表回读；
+写完校验槽形状（3 个子槽、键与 SLM 都在），不合格则 `[RAP] bad-slot` 并返回
+false，让 `[AUTO] route+` 不打印——坏槽不许悄悄进路由表。
+
+**验证**：`ordN` 从 84227364 回到 3，`[BSDMsel] eq mid=1 r=1`，
+`[CANDREG] step=E sel=1 addr=0`，`ContextMaintainSelfTest post ok=True`。
+
+## `[PDLS] unbound` 的真实含义：参数叶子没绑定，且它往往是"本来就空"
+
+**症状**：`[PDLS] unbound node=0 mi=X l1null=1` 遍地都是，看起来像"所有节点都丢参数"。
+
+**定位手法**：把指纹从"空/非空"改成**报字节数**（`l0(NB) l1(NB) leafsz=N`），
+再把多元素域的**逐元素形状**也打出来。实测得到
+`[PDLS] tree ... it(0B) l0(2B) l1(0B)`：
+`it(0B)` = 叶子元素 `Size==0`（叶子描述符本来就是 0 字节序），
+`l0(2B)` = 语境段，`l1(0B)` = 绑定信息为空。**`it(0B)` 不是丢数据**。
+
+**结论**：只有 `l0/l1` 同时为 0 且节点本身带参数时才是真未绑定；
+判断前必须把"叶子描述符 `Size==0`"这条口径先想清楚，否则会把大量正常叶子
+误判成缺陷，进而往错误的层（部署/深拷贝）去改。
+
+**工厂侧对照口径**：`[RFI] mi=X dt(sz=S n=N)` 报的是
+`SolutionFactory` 交付的 `DomainTree` 形状，与 `[PDLS] tree` 逐项对齐后
+"工厂产出是否真的为空"可以一句话判定。

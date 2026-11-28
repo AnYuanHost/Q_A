@@ -3027,3 +3027,87 @@ daemon 侧 `SvcCollectMountedSIs` 是这条判据的权威实现，`KBOp_Base` �
 用 `value & 0xFFFF0000` 会选到一个段内偏移为 0、与任何库都不对应的值
 （实测 `0x3C0000`）。库对象按 0x100 间隔排布，256 粒度聚类才是正确分辨率。
 
+
+---
+
+## 嵌套泵缺业务图相位 → `sandbox.step` 永不返回（打包树实测 180s）
+
+**症状**：打包实例里 `sandbox.step` 一直不返回；`register`/`post` 有的成功有的失败，
+表现为"整个实例时快时慢、越跑越慢"，很容易被误读成"打包树性能差"或"需要重打包"。
+
+**定位手法**（这套读数顺序可以整套照抄）：
+
+1. **先判"卡死"还是"慢"**：不要靠重复调用猜。用带超时上限的执行封装，
+   把 `EXIT=0 / 124 / 139` 和输出文件字节数打成一行；再取两次
+   `wc -l daemon_err.log` 看增量为 0 持续多久。增量 0 且 rpc 超时 = 真卡死。
+2. **看 HTTP 还活着没有**：`netstat -ano | grep :<port>` 有 LISTEN 且换一个
+   不相关的 op 能返回（哪怕是 `unknown_op`）= daemon 进程和 HTTP 线程都好好的，
+   卡住的是**工作线程内部**，不是进程死锁。
+3. **读 `[STALL-RAW]` 的 `stg=`**：`stg=25/3/0` 里第一段是
+   `PDZLastActiveStage`，25 就是 `AllotPD` 的**返回行**。它已经是 25，
+   说明派单早就返回了，堵点在**调用它的那段泵**，不在派单函数里。
+   `mi=BootstrapBuildKeyedSolution`、`allot=204(allot-ret)` 同理都是"已完成"读数。
+
+**根因**：宿主里有多处"沙盒相位泵"，每处都必须成对驱动
+**机制图变体（`Recursion*`）** 与 **业务图变体**：
+
+```
+RecursionPushBack  / PushBack        ← 机制图 QN_TraUntractable → Pending
+RecursionRecycle   / Recycle
+RecursionReplace   / Replace
+```
+
+`CalcWaitItemFn` 的嵌套泵只写了 `Recursion*`，`Recursion*` 只动
+`KRSPDZ_RecursionMap`（End~6），而**被部署的业务链在 `QuestionMap` 上**，
+没人把它推进 Pending，等待中的 PD 一轮轮空转，`step` 就再也回不来。
+`[IST]` 四相位与 `[IST] s9` 两处本来就成对调用，只有这一处漏了。
+
+**修复**：在该嵌套泵里补齐 `KRSPollingDrivenZeroPushBackFunction` 与
+`KRSPollingDrivenZeroRecycleFunction`（`Service_Base/h.cpp/ServiceEngine.cpp`）。
+
+**验证**：修复后同一用例 `step` 每次都返回（9.6–28 s），`[STALL]` 不再出现；
+打包树与开发树行为一致。
+
+**顺带教训**：编译 `Service_Base.vcxproj` **不等于**更新了 `x64/Release` 里的
+可执行文件（根目录那份是全量构建产物，时间戳能一眼看出来）。改了子项目
+（尤其 `Polling_Base`、`Solution` 这些 DLL/lib）必须
+`MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m`，
+且**先 `stop-all`**，否则 LNK1104 打不开正被 daemon 占用的 exe。
+指纹没变化时先查时间戳，不要怀疑指纹本身没生效。
+
+---
+
+## 样例方案必须归档到 `KRS/Data/KRS_Solution`，否则打包树跑不动
+
+**症状**：开发树里某用例一切正常，打包树里 `register` 直接失败，daemon 报
+`[MAT] name=X lan-ok=0 pi-ok=0 loaded=0` 随后 `FATAL code=0xC0000005`，
+看起来像"打包引入的回归"。
+
+**定位手法**：`[MAT]` 那一行已经把三件事说全了——`lan-ok/pi-ok` 是
+`fopen` 探测结果，`loaded` 是编译结果。二者都为 0 = **文件不在编译目录**。
+再 `find . -name "<Stem>.lan"` 对比：如果只出现在
+`前端网页/app/data/sandbox/dbg/KRS/Data/KRS_Solution`，说明它从未归档。
+
+**根因**：打包只复制 `KRS/Data/KRS_Solution`；sandbox 下的那份是运行时副本，
+不进包。只在 sandbox 里存在过的样例（本轮是 `KBValueProbe`）永远带不走。
+
+**修复**：把 `.lan/.pi` 从 sandbox 复制到 `KRS/Data/KRS_Solution` 并提交。
+
+**验证**：打包树 `register/post` 与开发树一致。
+
+## 打包树做回归时，驱动要指对交换目录
+
+打包实例的连接通道有两个，**不能靠猜路径**：
+
+- `scripts\start-all` 拉起的包根 daemon → `KRS\Service_Exchange`（`owner.txt` 在
+  这里，内容是 daemon 的 pid 与 exe 绝对路径，可用来确认到底连的是哪个实例）；
+- 系统调试沙盒 → `webapp\app\data\sandbox\dbg\KRS\Service_Exchange`，
+  **只在调试器首次打开时创建**，`dist` 里通常不存在。
+
+指错的表现有两种：目录不存在 → `register` 报 `No such file or directory`；
+连到包根通道 → `unknown_op`。驱动已支持 `QA_DRIVE_ROOT` + `QA_DRIVE_EXCHANGE`
+显式指定，别再用"根目录推导"去碰运气。
+
+**另一个坑**：手工 `mkdir` 出 `sandbox\dbg\KRS\Service_Exchange` 会让两个 daemon
+抢所有权，日志刷 `[INST] another daemon already owns ... -- exit`，实例直接不可用。
+要清理就 `stop-all` 后把整个 `webapp\app\data\sandbox` 删掉，重新 `start-all`。
