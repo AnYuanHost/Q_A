@@ -335,17 +335,35 @@ namespace Q_A {
         // 一律以空元素起头，`( EmptyElement )` 于是产出 {空, 参数名}。
         Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
         unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
+        // 叶子对偶**恰好**是 `{空元素, 参数名}` 两项。`N == 2` 这条必须
+        // 写死：`.lan` 解析器建多参数树时首项同样是空元素（`( a b c )`
+        // 的第 0 槽就是占位的空），只用"首项为空"判叶子会把含 3 项的序
+        // 也当叶子，只解析第 1 项、其余全部丢弃（实测 [BR] N=3 leaf=1）。
         bool IsLeafPair = false;
-        if (NodeParameterN >= 2 && ElementOrderSetTest(NodeParameter, ElementOrderSet)) {
-            IsLeafPair = NullElementSetTest(GetEleOrder(NodeParameter, 0), NullElementSet);
+        if (NodeParameterN == 2 && ElementOrderSetTest(NodeParameter, ElementOrderSet)) {
+            IsLeafPair = NullElementSetTest(GetEleOrder(NodeParameter, 0), NullElementSet) &&
+                !NullElementSetTest(GetEleOrder(NodeParameter, 1), NullElementSet);
         }
         if (NodeParameter.KeySpace == nullptr ||
             NullElementSetTest(NodeParameter, NullElementSet) ||
             NodeParameterN == 0) {
             // 真·无参数树（空 DomainTree/RangeTree——合法脚本构造）。
             // 产空叶子直接返回，避免对空 KeySpace 读槽 1 越界。
-            NewOrderedPairFunction(EmptyElement, Range);
-            Range.Size = 0;
+            //
+            // ⚠ 这里**不能**用 `NewOrderedPairFunction` + `Range.Size = 0`：
+            // 那会立刻留下一个 `{Size=0, KeySpace=新建的 32 字节, 子项=2}`
+            // 的序，紧接着被清零成 `{Size=0, KeySpace=非空, 子项=0}` —— 一个
+            // 非法描述符。上层看到"KeySpace 非空"就以为有内容，实际一项都没有
+            // （实测 [PO] rgN=0 rgsz=0 rgks=1）。真空叶子的正确形态是
+            // `{Size=0, KeySpace=nullptr}`。
+            ZeroElementFunction(EmptyElement, Range);
+            return true;
+        }
+        if (NodeParameterN < 2) {
+            // 单项"序"不是合法形态：参数树要么是叶子对偶 {空, 名字}，
+            // 要么是一个带子项的序，单项的只可能是上游被写坏的残留。
+            // 同样必须产出 `{Size=0, KeySpace=nullptr}`，不能留半个序。
+            ZeroElementFunction(EmptyElement, Range);
             return true;
         }
         if (IsLeafPair) {
@@ -371,8 +389,11 @@ namespace Q_A {
                 // 与"无参数树"分支产出的形状一致。
                 if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
                     ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ParaPair));
-                    NewOrderedPairFunction(EmptyElement, Range);
-                    Range.Size = 0;
+                    // 同上：真空叶子必须是 `{Size=0, KeySpace=nullptr}`。
+                    // `NewOrderedPairFunction` + `Size = 0` 会留下一个
+                    // "Size=0 / KeySpace 非空 / 2 个空槽" 的残骸，上层看到
+                    // KeySpace 非空就当有内容，实际一项都没有。
+                    ZeroElementFunction(EmptyElement, Range);
                     return true;
                 }
 
@@ -427,9 +448,17 @@ namespace Q_A {
         UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
 
         Element NodeParameterCopy;
-        NodeParameterCopy |= GetEleOrder(Domain, Domain_NodeParameter);
+        CopyTreeOwning(GetEleOrder(Domain, Domain_NodeParameter), NodeParameterCopy);
 
         for (unsigned int midI = 0; midI < GetEleOrderSize(Range); midI++) {
+            // 必须先清空再赋值。
+            //
+            // `|=` 只在**子槽为空**时才赋值：`Domain_NodeParameter` 在上一次
+            // 循环/上一层递归结束时可能残留着一个非空描述符（尤其 Size==0 的
+            // 叶子对偶），此时 `|= 子项` 静默不生效，递归拿到的是空元素，
+            // 整个序分支逐项产出空 —— 实测 [RC] npN=0 npks=0、
+            // [SD] src(N=2 a1sz=7 a1k=1) dst(N=0)。
+            ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_NodeParameter));
             GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(NodeParameterCopy, midI);
             RecursionSolutionFactoryConstructRealityInformationFunction(Domain, GetEleOrder(Range, midI));
             // 递归只产出叶子对偶的第一半（语境超索引），第二半（检索
@@ -438,8 +467,13 @@ namespace Q_A {
             {
                 Element& Lf = GetEleOrder(Range, midI);
                 Element& NPm = GetEleOrder(Domain, Domain_NodeParameter);
+                // 判据必须连带"确实有两个槽"：`KeySpace != nullptr && Size == 0`
+                // 也会命中**非法描述符**（子项为 0），此时 `((Element*)KeySpace)[0]`
+                // 越界读野槽（实测 [PO] rgks=1 rgN=0 就是这种残骸）。
                 if (Lf.KeySpace != nullptr && Lf.Size == 0 &&
-                    NPm.KeySpace != nullptr && NPm.Size == 0) {
+                    GetEleOrderSize(Lf) >= 2 &&
+                    NPm.KeySpace != nullptr && NPm.Size == 0 &&
+                    GetEleOrderSize(NPm) >= 2) {
                     // 必须真正拷一份：CopyElementFunction 是浅拷贝，
                     // 两个位置会共用同一块 KeySpace，之后任一侧释放
                     // 就是二次释放（实测 [MF] bad-free size=4294967296
@@ -489,10 +523,21 @@ namespace Q_A {
         // `|=` 只做浅绑定：ParaOrder 与 AimNode 共用同一块 DomainTree 缓冲，
         // 而递归里对 `Domain_ZeroElement` 的 ZeroElementFunction 会顺着这条
         // 共享链把名字清空（实测 [P0] 两个槽都在、但参数名长度 np1sz=0）。
+        // AimNode.DomainTree 是图节点的**浅视图**，ParaOrder 若与它共享缓冲，
+        // 递归里对 Domain_ZeroElement 的写入会顺着这条链改写图节点本身。
+        // 先把它深拷进 ParaOrder，递归操作的是这份私有副本。
         CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
             GetEleOrder(ParaOrder, Domain_NodeParameter));
 
+        {
+            // Range 侧必须先清成空元素：`AimNode.DomainTree` 读进来时是一个
+            // `{Size=0, KeySpace=非空, 子项=0}` 的**非法描述符**（图槽里的空模板），
+            // 递归的 `NewOrderedPairFunction(Range)` 在这种既有描述符上 `|=`
+            // 不生效，产出依旧是 0 项（实测 [PO] rgN=0 rgks=1）。
+            ZeroElementFunction(EmptyElement, GetEleOrder(Range, DomainTree));
+        }
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, DomainTree));
+
         CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), RangeTree),
             GetEleOrder(ParaOrder, Domain_NodeParameter));
 
