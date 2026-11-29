@@ -4410,3 +4410,73 @@ void BootstrapSemSweepReleases(Element& Engine)
   一旦看到恒定的非 1 深度，直接去找"每轮都执行且加了锁的路径"。
 - 修完 #1 之后 #2 才暴露——**死锁常常是分层的**，第一层挡住第二层。
   每修一层就重新取一次 `[STALL-RAW]`，不要假设"修好就完事"。
+
+---
+
+## 长链路"永远卡在同一个症状"时：先用独立探针把基础层钉死
+
+### 症状
+
+同一个故障（例如"叶子两半全空"）连续修了四轮都不动。
+每轮都是"改一处 → 起内核 → sandbox.step → 读日志 → 再改"。
+
+### 为什么这条路走不通
+
+- 一次 daemon 往返 20~60s（`step` 超时按 60s 设计），一个下午只够试十几次；
+- 链路有 6~7 层（解析 → 拷贝 → 工厂 → 写回 → PD → EES），
+  **任何一层出错都表现为同一个"空"**，日志分不清是哪层；
+- 诊断探针插在业务代码里，容易自己踩到同一批坏数据而 AV，
+  于是"探针崩了"和"业务崩了"混在一起；
+- 崩溃默认只有一行 `std::terminate`，连地址都没有。
+
+### 有效的分析方案（本轮实测可复用）
+
+**第一步：把"数据形态"从"执行行为"里切出来。**
+
+建一个**独立探针工程**，直接链接已构建的静态库，不碰 daemon：
+
+```
+call "…\VC\Auxiliary\Build\vcvars64.bat"
+cl /nologo /EHsc /std:c++17 /MD /O2 /I "<repo root>" probe.cpp ^
+   /link /LIBPATH:"<repo>\x64\Release" E_S_M.lib Language.lib I_O.lib Math.lib
+```
+
+在探针里只做一件事：**构造出解析器真实会产出的元素，然后逐条验证假设**。
+例如：
+
+```
+leaf(parser)  Size=0 KeySpace=1 Size/sizeof(Element)=0
+slot0 null=1  slot1 stream='Engine' sz=7
+=> 叶子对偶的槽数不是从 Size 推出来的（恒为 0），任何
+   "GetEleOrderSize(...) >= 2" 形式的判据都永远不会成立
+```
+
+一次 3 秒，可以把"判据对不对""拷贝有没有丢""别名还是独占"全部证完。
+本轮正是靠它一次否掉了三个错误判据。
+
+**第二步：让崩溃自己说话。**
+
+给所有"静默死亡"的出口加**故障地址 + 符号化栈**：
+
+- `_set_se_translator`：打印 `code / addr / tid`，再
+  `SymInitialize` + `SymFromAddr` 打出 24 帧；
+- `std::set_terminate`：打印 `std::current_exception()->what()` + 同样的栈；
+- 自建 dump（`[AMD]` 之类）：打印**结构体各槽的 Size/KeySpace**，不只是指针。
+
+没有这一步，AV 会被包成 `std::runtime_error("SEH in service op")`，
+最后只剩一行 `std::terminate`，回头查是纯猜。
+
+**第三步：只拿"行为"回 daemon 验证。**
+
+拿探针确认过的结论回去改代码，daemon 只跑一次，看**业务指纹**是否变化
+（`[PDLS]` 条数、`row0 sz/n/namesz`、`post code`）。不再用 daemon 做二分。
+
+### 教训
+
+- **诊断探针必须自己校验边界**。本轮有两次是探针自己 AV：
+  一次 `%.*s` 打流缓冲、一次按"行号"索引页。探针崩了会污染结论。
+- **`.log` 是追加且被进程独占的**。旧实例不退，你看到的是上一轮的数据。
+  每次测量前 `stop-all` + 删日志 + 确认 `daemon_err.log` 时间戳是新的。
+- **符号化栈是性价比最高的一次性投入**：加上之后，一个 `std::terminate`
+  直接把根因指到 `RecursionSolutionFactoryConstructRealityInformation`
+  的具体分支，省掉一整轮猜测。

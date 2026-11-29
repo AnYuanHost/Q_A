@@ -4802,3 +4802,87 @@ register KBProbeE / KBValueProbe / ParadigmSyllogismCaseQuery -> code=1
 `[PDG]`（PD 实际取到的 `{语境, 名字}` 与返回值）。注意
 `NodeConstructMapPollingDrivenFunction` 是把**节点本身**当 `Domain[0]`
 往下传的，所以 `[PDLS]` 读的是节点的 `DomainTree` 元信息，不等于 PD 执行域。
+
+---
+
+## 期 N+6：真正的根因是"字典按页步长编址"，不是叶子判据
+
+### 症状
+
+`[PDLS] unbound-leaf l0(0B) l1(0B)` 铺满日志、`post` 恒 `ok=False`、
+daemon 在 `task.post` 里 AV。修好叶子判据后症状不变，说明判据不是根因。
+
+### 定位手法（本轮真正有效的做法）
+
+**不要再靠 daemon 日志试错**。建一个**独立探针工程**：直接链接
+`x64/Release/*.lib`（`E_S_M.lib Language.lib I_O.lib Math.lib`），
+用 `cl /EHsc /std:c++17 /MD /I <repo>` 编译，单独跑元素形态实验。
+元素形态（`Size`/`KeySpace`/子项数/两槽内容）全部可以离线确证，
+一轮秒级，不用起内核、不用等 20s 的 step 超时。
+
+第二个关键动作：**给 SEH 翻译器和 terminate 处理加符号化栈**。
+`_set_se_translator` 里打印 `code/addr/tid` + `SymFromAddr` 栈，
+`SvcTerminateThunk` 里打印 `std::current_exception()->what()` + 栈。
+没有这一步，`std::terminate` 只是一行字，什么也定位不了。
+
+### 根因（三个独立缺陷，全部是"把页步长当行偏移"）
+
+1. **`CopyTreeOwning` 用 `GetEleOrderSize` 判叶子**。叶子对偶 `Size == 0`，
+   `GetEleOrderSize` 恒为 0，`if (N < 2) return;` 把**每个**叶子丢空。
+   正确判据只有一条：`Size == 0 && KeySpace != nullptr`；
+   槽数恒为 2，**不能**从 `Size` 推。
+2. **工厂分类器写死 `NodeParameterN == 2`**。叶子 `N` 恒为 0，这条永远不成立，
+   每个参数叶都掉进"普通参数序"分支被递归成空壳。
+3. **参数/语境字典的每个访问器都算错行地址**：
+   `GetEleOrder(Page, (Address % PageSize) * OrderSize + Slot)` 是"从页里取第几个槽"，
+   而行起点是 `GetEleOrder(Page, (Address % PageSize) * OrderSize)`，
+   再由 `GetEleOrder(Row, Slot)` 取槽。旧写法让除第一行外每一行都偏移
+   `(Address % PageSize) * (OrderSize - 1)`。
+
+### 连带修掉的（同源错误）
+
+- **名字写入覆盖整行**：`CopyElementFunction(Domain, Row)` 把参数名流直接拷到
+  **行**上，整行被换成 `{Size = 名字长度, KeySpace = 名字缓冲}`，
+  行内所有槽全丢。指纹：`[CPD] row0 sz=4 n=0 namesz=0`。
+  必须写到 `GetEleOrder(Row, SLPD_ParameterName)`。
+- **页数组没预建**：`Login...` 的扩容判据是
+  `Address / PageSize == GetEleOrderSize(SLPD_Order)`，页数组为空时
+  `GetEleOrderSize` 恒 0，只有 `Address == 0` 能扩出页。
+  与 `NewSolutionLanguageNodeOrderFunction` 一样"先建 2 页"即可。
+- **排序只交换 5 个槽**（`SLPD_OrderSize = 7`），尾部两槽留在别的参数名下。
+- **`ParaPair` / `Information` 等临时槽被复用却不先清空**，
+  `|=` 只在空槽上才真的赋值，于是读到上一轮残留。
+- **`DeepCopyElement` 的序分支只看 `Size % sizeof(Element) == 0`**，
+  流型名字缓冲/裸指针会被继续下钻，递归六层后 AV。
+  递归前逐子项判"可读"（`BsReadable` / `SafeIsHeapBlockStart`）。
+
+### 修复判据（可直接照抄）
+
+```cpp
+// 叶子对偶的唯一判据
+static constexpr unsigned int LeafPairSlots = 2;
+static bool IsLeafPairElement(Element& E) {
+    return E.Size == 0 && E.KeySpace != nullptr;
+}
+// 建槽后必须把 Size 压回 0，否则得到 {Size=32, KS=两槽} 的"普通序"
+Dst.Size = 0;
+```
+
+### 验证
+
+```
+register KBProbeE / KBValueProbe / ParadigmSyllogismCaseQuery
+        CalculatorStart / ContextMaintainSelfTest   -> 全部 code=1
+post     CalculatorStart / ContextMaintainSelfTest   -> 全部 code=1
+[PDLS] / [PDL] unbound-leaf                          -> 0 条（此前铺满日志）
+[CPD] src pages=2 row0 sz=112 n=7 namesz=4 typesz=4 ctxsz=4   （此前 sz=4 n=0）
+[LF]  l1=LoopSem / l1=SemRel                          （叶子第二半真的绑上了）
+```
+
+### 教训
+
+**"改一处、跑一次 daemon、看日志"在深链路里几乎必然失败**——
+一次 daemon 往返 20~60s，链路有 6 层，且每层都可能把错误伪装成"空"。
+正确顺序是：① 独立探针把**元素形态**这一层彻底钉死；
+② 给崩溃点加符号化栈；③ 再进 daemon 只验证**行为**。
+本轮前四轮都在①之前就开始改 daemon，全部打回。
