@@ -136,13 +136,13 @@ namespace Q_A {
 	static unsigned long long BootstrapNodeFingerprint(Element& Node)
 	{
 		using namespace QuestionNode_Struct;
-		unsigned long long H = BootstrapMIFingerprint(GetEleOrder(Node, MapInformation));
+		unsigned long long H = BootstrapMIFingerprint(GetEleOrder(Node,  MapInformation));
 		H ^= (unsigned long long)(size_t)Node.KeySpace;
 		H *= 1099511628211ull;
 		H ^= (unsigned long long)(unsigned int)Node.Size;
 		H *= 1099511628211ull;
 		try {
-			Element& Ante = GetEleOrder(Node, AntecedentQuestionOrder);
+			Element& Ante = GetEleOrder(Node,  AntecedentQuestionOrder);
 			H ^= (unsigned long long)(size_t)Ante.KeySpace;
 			H *= 1099511628211ull;
 			H ^= (unsigned long long)(unsigned int)Ante.Size;
@@ -252,34 +252,34 @@ namespace Q_A {
 		bool Found = false;
 		try {
 			if (GetEleOrderSize(Engine) <= KRSPDZ_SolutionManager) return false;
-			Element& Mgr = GetEleOrder(Engine, KRSPDZ_SolutionManager);
+			Element& Mgr = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
 			if (!ElementOrderSetTest(Mgr, ElementOrderSet) ||
 				GetEleOrderSize(Mgr) <= KRSSolutionParameter) return false;
-			Element& Prm = GetEleOrder(Mgr, KRSSolutionParameter);
+			Element& Prm = GetEleOrder(Mgr,  KRSSolutionParameter);
 			if (!ElementOrderSetTest(Prm, ElementOrderSet) ||
 				GetEleOrderSize(Prm) <= KRSSolutionOrderEnd) return false;
-			unsigned int End = GetUIntElement(GetEleOrder(Prm, KRSSolutionOrderEnd));
+			unsigned int End = GetUIntElement(GetEleOrder(Prm,  KRSSolutionOrderEnd));
 			Element U, Pair, Sol;
 			NewUIntElementFunction(EmptyElement, U);
 			NewOrderedPairFunction(EmptyElement, Pair);
 			for (unsigned int i = 0; i < End && !Found; i++) {
 				GetUIntElement(U) = i;
-				GetEleOrder(Pair, 0) |= U;
-				GetEleOrder(Pair, 1) |= Mgr;
+				GetEleOrder(Pair,  0) |= U;
+				GetEleOrder(Pair,  1) |= Mgr;
 				try { ReadKRSSolutionManagerFunction(Pair, Sol); }
 				catch (...) { ZeroElementFunction(EmptyElement, Sol); }
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair,  1));
 				if (NullElementSetTest(Sol, NullElementSet)) {
 					ZeroElementFunction(EmptyElement, Sol);
 					continue;
 				}
-				unsigned int St = GetUIntElement(GetEleOrder(Sol, SolutionState));
+				unsigned int St = GetUIntElement(GetEleOrder(Sol,  SolutionState));
 				if (St != Solution_Complate) {
-					Element& RN = GetEleOrder(Sol, Solution_RemoveNode);
+					Element& RN = GetEleOrder(Sol,  Solution_RemoveNode);
 					if (ElementOrderSetTest(RN, ElementOrderSet)) {
 						for (unsigned int k = 0; k < GetEleOrderSize(RN); k++) {
-							Element& E = GetEleOrder(RN, k);
+							Element& E = GetEleOrder(RN,  k);
 							if (E.KeySpace != nullptr && E.Size == sizeof(unsigned int) &&
 								GetUIntElement(E) == Addr) { Found = true; break; }
 						}
@@ -350,10 +350,10 @@ namespace Q_A {
 	{
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
-				if (ElementOrderSetTest(GetEleOrder(Ele, BootstrapCapture_Order), ElementOrderSet) &&
-					ElementOrderSetTest(GetEleOrder(Ele, BootstrapCapture_Parameter), ElementOrderSet)) {
-					if (GetEleOrderSize(GetEleOrder(Ele, BootstrapCapture_Parameter)) == 1) {
-						if (!UIntSetTest(GetEleOrder(GetEleOrder(Ele, BootstrapCapture_Parameter), BootstrapCapture_Number), UIntSet)) {
+				if (ElementOrderSetTest(GetEleOrder(Ele,  BootstrapCapture_Order), ElementOrderSet) &&
+					ElementOrderSetTest(GetEleOrder(Ele,  BootstrapCapture_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele,  BootstrapCapture_Parameter)) == 1) {
+						if (!UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BootstrapCapture_Parameter),  BootstrapCapture_Number), UIntSet)) {
 							return false;
 						}
 						return true;
@@ -376,11 +376,11 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		GetUIntElement(UIntElement) = 1;
-		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, BootstrapCapture_Parameter));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range,  BootstrapCapture_Parameter));
 
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  BootstrapCapture_Number));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  BootstrapCapture_Number)) = 0;
 
 		return true;
 	}
@@ -394,12 +394,12 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  BootstrapCapture_Number));
 
 		unsigned int midI;
 		for (midI = 0; midI < OrderSize; midI++) {
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), midI), BootstrapCapture_SuperIndex);
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  midI),  BootstrapCapture_SuperIndex);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				Element ExcElement;
@@ -416,17 +416,17 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, EleOrder);
 
 		for (midI = 0; midI < OrderSize; midI++) {
-			GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI);
+			GetEleOrder(EleOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI);
 		}
 
-		NewOrderedPairFunction(EmptyElement, GetEleOrder(EleOrder, OrderSize));
-		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(EleOrder, OrderSize), BootstrapCapture_SuperIndex));
-		GetEleOrder(GetEleOrder(EleOrder, OrderSize), BootstrapCapture_Dictionaries) &= GetEleOrder(Domain, 1);
+		NewOrderedPairFunction(EmptyElement, GetEleOrder(EleOrder,  OrderSize));
+		CopyElementFunction(GetEleOrder(Domain,  0), GetEleOrder(GetEleOrder(EleOrder,  OrderSize),  BootstrapCapture_SuperIndex));
+		GetEleOrder(GetEleOrder(EleOrder,  OrderSize),  BootstrapCapture_Dictionaries) &= GetEleOrder(Domain,  1);
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BootstrapCapture_Order));
-		GetEleOrder(Range, BootstrapCapture_Order) &= EleOrder;
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BootstrapCapture_Order));
+		GetEleOrder(Range,  BootstrapCapture_Order) &= EleOrder;
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  BootstrapCapture_Number))++;
 
 		return true;
 	}
@@ -440,12 +440,12 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+		unsigned int OrderSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  BootstrapCapture_Number));
 
 		unsigned int midI;
 		for (midI = 0; midI < OrderSize; midI++) {
-			GetEleOrder(ParaPair, 0) |= Domain;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_SuperIndex);
+			GetEleOrder(ParaPair,  0) |= Domain;
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI),  BootstrapCapture_SuperIndex);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				break;
@@ -466,26 +466,26 @@ namespace Q_A {
 
 		unsigned int Index = midI;
 		for (midI = 0; midI < Index; midI++) {
-			GetEleOrder(EleOrder, midI) &= GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI);
+			GetEleOrder(EleOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI);
 		}
 
 		unsigned int midJ;
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_SuperIndex));
-		for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries)); midJ++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries), midJ));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI),  BootstrapCapture_SuperIndex));
+		for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI),  BootstrapCapture_Dictionaries)); midJ++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI),  BootstrapCapture_Dictionaries),  midJ));
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI),  BootstrapCapture_Dictionaries));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI));
 
 		for (midI++; midI < OrderSize; midI++) {
-			GetEleOrder(EleOrder, midI - 1) &= GetEleOrder(GetEleOrder(Range, BootstrapCapture_Order), midI);
+			GetEleOrder(EleOrder,  midI - 1) &= GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Order),  midI);
 		}
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BootstrapCapture_Order));
-		GetEleOrder(Range, BootstrapCapture_Order) &= EleOrder;
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BootstrapCapture_Order));
+		GetEleOrder(Range,  BootstrapCapture_Order) &= EleOrder;
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number))--;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  BootstrapCapture_Number))--;
 
 		return true;
 	}
@@ -500,13 +500,13 @@ namespace Q_A {
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
 		unsigned int midI, midJ;
-		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Parameter), BootstrapCapture_Number)); midI++) {
-			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries)); midJ+=2){
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries), midJ);
+		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BootstrapCapture_Parameter),  BootstrapCapture_Number)); midI++) {
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BootstrapCapture_Order),  midI),  BootstrapCapture_Dictionaries)); midJ+=2){
+				GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
+				GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BootstrapCapture_Order),  midI),  BootstrapCapture_Dictionaries),  midJ);
 				ElementEqualFunction(ParaPair, BoolElement);
 				if (GetBoolElement(BoolElement)) {
-					CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BootstrapCapture_Order), midI), BootstrapCapture_Dictionaries), midJ | 0x1),
+					CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BootstrapCapture_Order),  midI),  BootstrapCapture_Dictionaries),  midJ | 0x1),
 						Range);
 					break;
 				}
@@ -536,7 +536,7 @@ namespace Q_A {
 		Element CycleNextAddress;
 		NewUIntElementFunction(EmptyElement, CycleNextAddress);
 
-		FirstProcessedQuestionFlowMapFunction(GetEleOrder(Domain, 0), CycleAddress);
+		FirstProcessedQuestionFlowMapFunction(GetEleOrder(Domain,  0), CycleAddress);
 
 		unsigned int PendingNumber = 0;
 
@@ -545,8 +545,8 @@ namespace Q_A {
 				break;
 			}
 
-			GetEleOrder(ParaPair, 0) |= CycleAddress;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair,  0) |= CycleAddress;
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  0);
 			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
 
 			GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
@@ -563,7 +563,7 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = PendingNumber;
 		UIntNewElementOrderFunction(UIntElement, PendingOrder);
 
-		FirstProcessedQuestionFlowMapFunction(GetEleOrder(Domain, 0), CycleAddress);
+		FirstProcessedQuestionFlowMapFunction(GetEleOrder(Domain,  0), CycleAddress);
 
 		PendingNumber = 0;
 
@@ -575,22 +575,22 @@ namespace Q_A {
 				break;
 			}
 
-			GetEleOrder(ParaPair, 0) |= CycleAddress;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair,  0) |= CycleAddress;
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  0);
 			NextQuestionFlowMapAddressFunction(ParaPair, CycleNextAddress);
 
-			GetEleOrder(ParaPair, 0) |= CycleAddress;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 0);
+			GetEleOrder(ParaPair,  0) |= CycleAddress;
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  0);
 			ReadQuestionFlowMapFunction(ParaPair, ZeroElement);
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(ZeroElement, MapInformation);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(ZeroElement,  MapInformation);
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  1);
 			SelectBootstrapCaptureDictionariesFunction(ParaPair, SuperIndex);
 
 			if (!NullElementSetTest(SuperIndex, NullElementSet)) {
-				NewOrderedPairFunction(EmptyElement, GetEleOrder(PendingOrder, PendingNumber));
-				CopyElementFunction(CycleAddress, GetEleOrder(GetEleOrder(PendingOrder, PendingNumber), 0));
-				GetEleOrder(GetEleOrder(PendingOrder, PendingNumber), 1) &= SuperIndex;
+				NewOrderedPairFunction(EmptyElement, GetEleOrder(PendingOrder,  PendingNumber));
+				CopyElementFunction(CycleAddress, GetEleOrder(GetEleOrder(PendingOrder,  PendingNumber),  0));
+				GetEleOrder(GetEleOrder(PendingOrder,  PendingNumber),  1) &= SuperIndex;
 				
 				PendingNumber++;
 			}
@@ -603,7 +603,7 @@ namespace Q_A {
 
 		unsigned int midI;
 		for (midI = 0; midI < PendingNumber; midI++) {
-			GetEleOrder(Range, midI) &= GetEleOrder(PendingOrder, midI);
+			GetEleOrder(Range,  midI) &= GetEleOrder(PendingOrder,  midI);
 		}
 
 		return true;
@@ -613,9 +613,9 @@ namespace Q_A {
 
 	bool ReleaseBootstrapCaptureDictionariesFunction(Element& Domain, Element& Range)
 	{
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BootstrapCapture_Parameter), BootstrapCapture_Number));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BootstrapCapture_Parameter),  BootstrapCapture_Number));
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BootstrapCapture_Parameter));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BootstrapCapture_Parameter));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -626,7 +626,7 @@ namespace Q_A {
 
 	bool BootstrapCaptureOutTestFunction(Element& Domain, Element& Range)
 	{
-		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) > (GetEleOrderSize(GetEleOrder(Domain, 1)) / 2);
+		GetBoolElement(Range) = GetUIntElement(GetEleOrder(Domain,  0)) > (GetEleOrderSize(GetEleOrder(Domain,  1)) / 2);
 
 		return true;
 	}
@@ -641,12 +641,12 @@ namespace Q_A {
 
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
-				if (ElementOrderSetTest(GetEleOrder(Ele, BSDM_Parameter), ElementOrderSet)) {
-					if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDM_Parameter), BSDM_End), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDM_Parameter), BSDM_PageSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDM_Parameter), BSDM_ExpandSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDM_Parameter), BSDM_RetainSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDM_Parameter), BSDM_EmptyNumber), UIntSet)) {
+				if (ElementOrderSetTest(GetEleOrder(Ele,  BSDM_Parameter), ElementOrderSet)) {
+					if (UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDM_Parameter),  BSDM_End), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDM_Parameter),  BSDM_PageSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDM_Parameter),  BSDM_ExpandSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDM_Parameter),  BSDM_RetainSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDM_Parameter),  BSDM_EmptyNumber), UIntSet)) {
 						return true;
 					}
 				}
@@ -669,19 +669,19 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		GetUIntElement(UIntElement) = BSDM_ParameterSize;
-		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, BSDM_Parameter));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range,  BSDM_Parameter));
 
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_ExpandSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_RetainSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_EmptyNumber));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_ExpandSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_RetainSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_EmptyNumber));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End)) = 0;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize)) = 16;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_ExpandSize)) = 2;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_RetainSize)) = 3;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_EmptyNumber)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize)) = 16;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_ExpandSize)) = 2;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_RetainSize)) = 3;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_EmptyNumber)) = 0;
 
 		return true;
 	}
@@ -700,17 +700,17 @@ namespace Q_A {
 
 		// 空表判定必须防下溢：EmptyNumber 在未建页时可能大于 End，
 		// 无符号相减会得到巨大值 → 下面把 End 当非零继续走页表索引，
-		// 而页表本身是空序 → GetEleOrder(空页, 偏移) 直接 AV
+		// 而页表本身是空序 → GetEleOrder(空页,  偏移) 直接 AV
 		// （实测 [CANDREG] step=E sel=0 av=0xC0000005）。
-		unsigned int ProbeEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_End));
-		unsigned int ProbeEmpty = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_EmptyNumber));
+		unsigned int ProbeEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_End));
+		unsigned int ProbeEmpty = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_EmptyNumber));
 		if (ProbeEmpty >= ProbeEnd) {
 			GetUIntElement(Range) = UINT_MAX;
 			return true;
 		}
 		// 页表为空序时同样无从二分：直接判未命中，而不是解引空 KeySpace。
 		{
-			Element& Ord = GetEleOrder(GetEleOrder(Domain, 1), BSDM_Order);
+			Element& Ord = GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Order);
 			if (Ord.KeySpace == nullptr || GetEleOrderSize(Ord) == 0) {
 				GetUIntElement(Range) = UINT_MAX;
 				return true;
@@ -723,18 +723,18 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_End));
 
 		unsigned int midAddress;
 		unsigned int Start = 0;
 
 		{
-			Element& O = GetEleOrder(GetEleOrder(Domain, 1), BSDM_Order);
-			Element& O0 = GetEleOrder(O, 0);
+			Element& O = GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Order);
+			Element& O0 = GetEleOrder(O,  0);
 			fprintf(stderr, "[BSDMsel] d0ks=%p d1ks=%p ordn=%u pg0=%p pg0sz=%u end=%u page=%u%c",
-				(void*)GetEleOrder(Domain, 0).KeySpace,
-				(void*)GetEleOrder(Domain, 1).KeySpace,
+				(void*)GetEleOrder(Domain,  0).KeySpace,
+				(void*)GetEleOrder(Domain,  1).KeySpace,
 				(unsigned int)GetEleOrderSize(O), (void*)O0.KeySpace, O0.Size,
 				End, PageSize, 10);
 			fflush(stderr);
@@ -751,16 +751,16 @@ namespace Q_A {
 			// （压实/截断后的旧字典）偏移会越界，取到空 KeySpace 再比较即 AV。
 			// 注意 GetEleOrderSize 返回的已经是**元素数**（= Size/sizeof(Element)），
 			// 不能再除 sizeof(Element)——那会把容量算成 0，让判据永远成立而
-			// 在 "GetEleOrder(OrdC, 巨大下标)" 处直接 AV（实测 chk-a 后就没了）。
+			// 在 "GetEleOrder(OrdC,  巨大下标)" 处直接 AV（实测 chk-a 后就没了）。
 			{
-				Element& OrdC = GetEleOrder(GetEleOrder(Domain, 1), BSDM_Order);
+				Element& OrdC = GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Order);
 				unsigned int PageCount = GetEleOrderSize(OrdC);
 				unsigned int PageIdx = midAddress / PageSize;
 				if (PageSize == 0 || OrdC.KeySpace == nullptr || PageIdx >= PageCount) {
 					GetUIntElement(Range) = UINT_MAX;
 					return true;
 				}
-				Element& PgC = GetEleOrder(OrdC, PageIdx);
+				Element& PgC = GetEleOrder(OrdC,  PageIdx);
 				if (PgC.KeySpace == nullptr ||
 					(midAddress % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex >= GetEleOrderSize(PgC)) {
 					GetUIntElement(Range) = UINT_MAX;
@@ -768,19 +768,19 @@ namespace Q_A {
 				}
 			}
 			fprintf(stderr, "[BSDMsel] chk-c d0ks=%p%c",
-				(void*)GetEleOrder(Domain, 0).KeySpace, 10); fflush(stderr);
+				(void*)GetEleOrder(Domain,  0).KeySpace, 10); fflush(stderr);
 			// `ParaPair` 在二分循环里被反复复用，而 `|=` 只在空槽上才真的赋值：
 			// 上一轮残留的描述符会让下一轮静默沿用旧值，比较结果随上一轮漂移
 			// （实测同一 key 一轮 eq=1、下一轮 eq=0）。
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, 1), BSDM_Order), midAddress / PageSize), (midAddress % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain,  1),  BSDM_Order),  midAddress / PageSize),  (midAddress % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 			fprintf(stderr, "[BSDMsel] loop mid=%u p0ks=%p p1ks=%p dsz=%u%c", midAddress,
-				(void*)GetEleOrder(ParaPair, 0).KeySpace,
-				(void*)GetEleOrder(ParaPair, 1).KeySpace,
-				GetEleOrder(ParaPair, 0).Size, 10);
+				(void*)GetEleOrder(ParaPair,  0).KeySpace,
+				(void*)GetEleOrder(ParaPair,  1).KeySpace,
+				GetEleOrder(ParaPair,  0).Size, 10);
 			fflush(stderr);
 			ElementEqualFunction(ParaPair, BoolElement);
 			fprintf(stderr, "[BSDMsel] eq mid=%u r=%d%c", midAddress,
@@ -817,8 +817,8 @@ namespace Q_A {
 		Element Address;
 		NewUIntElementFunction(EmptyElement, Address);
 
-		GetEleOrder(ParaPair, 0) |= Domain;
-		GetEleOrder(ParaPair, 1) |= Range;
+		GetEleOrder(ParaPair,  0) |= Domain;
+		GetEleOrder(ParaPair,  1) |= Range;
 		SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Address);
 
 		if (GetUIntElement(Address) != UINT_MAX) {
@@ -826,8 +826,8 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End));
 
 		// 扩容判据必须按"需要的页数"算，而不是 End%PageSize==0：
 		// End=6/PageSize=16 时 6%16!=0，旧判据认为不必扩容，
@@ -838,10 +838,10 @@ namespace Q_A {
 		// 需要的页数 = 写入地址所在页 + 1（End 是下一条记录序号）。
 		unsigned int NeedPages = PageSize == 0 ? 0 : (End / PageSize) + 1;
 		if (PageSize != 0 &&
-			GetEleOrderSize(GetEleOrder(Range, BSDM_Order)) < NeedPages) {
+			GetEleOrderSize(GetEleOrder(Range,  BSDM_Order)) < NeedPages) {
 
-			unsigned int PageEnd = GetEleOrderSize(GetEleOrder(Range, BSDM_Order));
-			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_ExpandSize));
+			unsigned int PageEnd = GetEleOrderSize(GetEleOrder(Range,  BSDM_Order));
+			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_ExpandSize));
 			
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
@@ -854,24 +854,24 @@ namespace Q_A {
 
 			unsigned int midI;
 			for (midI = 0; midI < PageEnd; midI++) {
-				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, BSDM_Order), midI);
+				GetEleOrder(NewOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  BSDM_Order),  midI);
 			}
 
 			GetUIntElement(UIntElement) = PageSize * BSDM_OrderSize;
 			for (midI = PageEnd; midI < TgtPages; midI++) {
-				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder,  midI));
 			}
 
 			fprintf(stderr, "[BSDMw] login-rebuild oldN=%u newN=%u end=%u page=%u%c",
 				PageEnd, TgtPages, End, PageSize, 10); fflush(stderr);
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDM_Order));
-			GetEleOrder(Range, BSDM_Order) &= NewOrder;
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BSDM_Order));
+			GetEleOrder(Range,  BSDM_Order) &= NewOrder;
 		}
 
 		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BSDM_Order), End / PageSize), (End % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
+			Range,  BSDM_Order),  End / PageSize),  (End % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End))++;
 
 		SortBootstrapSolutionDictionariesManagerFunction(EmptyElement, Range);
 
@@ -890,8 +890,8 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		GetEleOrder(ParaPair, 0) |= Domain;
-		GetEleOrder(ParaPair, 1) |= Range;
+		GetEleOrder(ParaPair,  0) |= Domain;
+		GetEleOrder(ParaPair,  1) |= Range;
 		SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, UIntElement);
 
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
@@ -899,20 +899,20 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
 		unsigned int Address = GetUIntElement(UIntElement);
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
 
 		GetMapElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap), BSDMDM_Release)).MapActive(
+			Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap),  BSDMDM_Release)).MapActive(
 				EmptyElement,
-				GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries)
+				GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries)
 			);
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_EmptyNumber))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_EmptyNumber))++;
 
 		return true;
 	}
@@ -923,17 +923,17 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Parameter), BSDM_End))) {
+		if (GetUIntElement(GetEleOrder(Domain,  0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain,  1),  BSDM_Parameter),  BSDM_End))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Order), Address / PageSize), (Address % PageSize)* BSDM_OrderSize + BSDM_Dictionaries);
+			Domain,  1),  BSDM_Order),  Address / PageSize),  (Address % PageSize)* BSDM_OrderSize + BSDM_Dictionaries);
 
 		return true;
 	}
@@ -944,17 +944,17 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(GetEleOrder(
-			Range, BSDM_Parameter), BSDM_End))) {
+		if (GetUIntElement(GetEleOrder(Domain,  0)) >= GetUIntElement(GetEleOrder(GetEleOrder(
+			Range,  BSDM_Parameter),  BSDM_End))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries)
-			&= GetEleOrder(Domain, 1);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries)
+			&= GetEleOrder(Domain,  1);
 
 		return true;
 	}
@@ -965,17 +965,17 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Parameter), BSDM_End))) {
+		if (GetUIntElement(GetEleOrder(Domain,  0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain,  1),  BSDM_Parameter),  BSDM_End))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
+			Domain,  1),  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
 
 		return true;
 	}
@@ -986,17 +986,17 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Parameter), BSDM_End))) {
+		if (GetUIntElement(GetEleOrder(Domain,  0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain,  1),  BSDM_Parameter),  BSDM_End))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap);
+			Domain,  1),  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap);
 
 		return true;
 	}
@@ -1007,17 +1007,17 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(GetEleOrder(
-			Range, BSDM_Parameter), BSDM_End))) {
+		if (GetUIntElement(GetEleOrder(Domain,  0)) >= GetUIntElement(GetEleOrder(GetEleOrder(
+			Range,  BSDM_Parameter),  BSDM_End))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap)
-			&= GetEleOrder(Domain, 1);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap)
+			&= GetEleOrder(Domain,  1);
 
 		return true;
 	}
@@ -1028,17 +1028,17 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		if (GetUIntElement(GetEleOrder(Domain, 0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Parameter), BSDM_End))) {
+		if (GetUIntElement(GetEleOrder(Domain,  0)) >= GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
+			Domain,  1),  BSDM_Parameter),  BSDM_End))) {
 			Element ExcElement;
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain, 1), BSDM_Order), Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap);
+			Domain,  1),  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap);
 
 		return true;
 	}
@@ -1049,8 +1049,8 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End));
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
@@ -1063,7 +1063,7 @@ namespace Q_A {
 
 		for (midI = 0; midI < End; midI++) {
 			if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-				Range, BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
+				Range,  BSDM_Order),  midI / PageSize),  (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
 				break;
 			}
 		}
@@ -1079,7 +1079,7 @@ namespace Q_A {
 
 		for (midI = End - 1; midI > Start; midI--) {
 			if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-				Range, BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
+				Range,  BSDM_Order),  midI / PageSize),  (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
 				continue;
 			}
 
@@ -1088,7 +1088,7 @@ namespace Q_A {
 			for (midJ = Start; midJ < midI;) {
 				for (midK = midJ + 1; midK < midI; midK++) {
 					if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), midK / PageSize), (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
+						Range,  BSDM_Order),  midK / PageSize),  (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
 						break;
 					}
 				}
@@ -1097,10 +1097,10 @@ namespace Q_A {
 					break;
 				}
 				else {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), midK / PageSize), (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(GetEleOrder(GetEleOrder(
+						Range,  BSDM_Order),  midK / PageSize),  (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+					GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(
+						Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 
 					SuperIndexLessFunction(ParaPair, BoolElement);
 
@@ -1108,19 +1108,19 @@ namespace Q_A {
 						SwapState = false;
 
 						SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex),
+							Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex),
 							GetEleOrder(GetEleOrder(GetEleOrder(
-								Range, BSDM_Order), midK / PageSize), (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
+								Range,  BSDM_Order),  midK / PageSize),  (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
 
 						SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_Dictionaries),
+							Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_Dictionaries),
 							GetEleOrder(GetEleOrder(GetEleOrder(
-								Range, BSDM_Order), midK / PageSize), (midK % PageSize) * BSDM_OrderSize + BSDM_Dictionaries));
+								Range,  BSDM_Order),  midK / PageSize),  (midK % PageSize) * BSDM_OrderSize + BSDM_Dictionaries));
 
 						SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap),
+							Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap),
 							GetEleOrder(GetEleOrder(GetEleOrder(
-								Range, BSDM_Order), midK / PageSize), (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap));
+								Range,  BSDM_Order),  midK / PageSize),  (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap));
 					}
 
 					midJ = midK;
@@ -1147,8 +1147,8 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End));
 
 		unsigned int midI, midJ;
 
@@ -1159,25 +1159,25 @@ namespace Q_A {
 
 			for (midJ = 0; midJ < midI; midJ++) {
 				if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet) &&
+					Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet) &&
 					!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), (midJ + 1) / PageSize), ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
+						Range,  BSDM_Order),  (midJ + 1) / PageSize),  ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
 					SwapState = false;
 
 					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex),
+						Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex),
 						GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BSDM_Order), (midJ + 1) / PageSize), ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
+							Range,  BSDM_Order),  (midJ + 1) / PageSize),  ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
 
 					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_Dictionaries),
+						Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_Dictionaries),
 						GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BSDM_Order), (midJ + 1) / PageSize), ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_Dictionaries));
+							Range,  BSDM_Order),  (midJ + 1) / PageSize),  ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_Dictionaries));
 
 					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BSDM_Order), midJ / PageSize), (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap),
+						Range,  BSDM_Order),  midJ / PageSize),  (midJ % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap),
 						GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BSDM_Order), (midJ + 1) / PageSize), ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap));
+							Range,  BSDM_Order),  (midJ + 1) / PageSize),  ((midJ + 1) % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap));
 				}
 			}
 
@@ -1195,10 +1195,10 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End));
-		unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_RetainSize));
-		unsigned int EmptyNumber = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_EmptyNumber));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End));
+		unsigned int RetainSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_RetainSize));
+		unsigned int EmptyNumber = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_EmptyNumber));
 
 		// 必须防下溢：EmptyNumber 可能大于 End（未建页/登出计数超前），
 		// 无符号相减会得到巨大值，随后 AimPageSize 也巨大 —— 页表被"扩"到
@@ -1208,7 +1208,7 @@ namespace Q_A {
 		unsigned int AimSize = End - EmptyNumber;
 		unsigned int AimPageSize = (AimSize + PageSize - 1) / PageSize;
 
-		if (GetEleOrderSize(GetEleOrder(Range, BSDM_Order)) > (AimPageSize + RetainSize)) {
+		if (GetEleOrderSize(GetEleOrder(Range,  BSDM_Order)) > (AimPageSize + RetainSize)) {
 			Element UIntElement;
 			NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -1218,20 +1218,20 @@ namespace Q_A {
 
 			unsigned int midI;
 			for (midI = 0; midI < AimPageSize + RetainSize; midI++) {
-				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, BSDM_Order), midI);
+				GetEleOrder(NewOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  BSDM_Order),  midI);
 			}
 
-			for (midI; midI < GetEleOrderSize(GetEleOrder(Range, BSDM_Order)); midI++) {
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Order), midI));
+			for (midI; midI < GetEleOrderSize(GetEleOrder(Range,  BSDM_Order)); midI++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Order),  midI));
 			}
 
 			fprintf(stderr, "[BSDMw] retain-cut aim=%u retain=%u curN=%u end=%u empty=%u%c",
 				AimPageSize, RetainSize,
-				(unsigned int)GetEleOrderSize(GetEleOrder(Range, BSDM_Order)),
+				(unsigned int)GetEleOrderSize(GetEleOrder(Range,  BSDM_Order)),
 				End, EmptyNumber, 10); fflush(stderr);
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDM_Order));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BSDM_Order));
 
-			GetEleOrder(Range, BSDM_Order) &= NewOrder;
+			GetEleOrder(Range,  BSDM_Order) &= NewOrder;
 		}
 
 		return true;
@@ -1243,13 +1243,13 @@ namespace Q_A {
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_End));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_PageSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_ExpandSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_RetainSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDM_Parameter), BSDM_EmptyNumber));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_ExpandSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_RetainSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_EmptyNumber));
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDM_Parameter));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BSDM_Parameter));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -1266,12 +1266,12 @@ namespace Q_A {
 
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
-				if (ElementOrderSetTest(GetEleOrder(Ele, BEPD_Parameter), ElementOrderSet)) {
-					if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, BEPD_Parameter), BEPD_PageSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BEPD_Parameter), BEPD_End), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BEPD_Parameter), BEPD_ExpandSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BEPD_Parameter), BEPD_RetainSize), UIntSet) &&
-						UIntSetTest(GetEleOrder(GetEleOrder(Ele, BEPD_Parameter), BEPD_EmptyNumber), UIntSet)) {
+				if (ElementOrderSetTest(GetEleOrder(Ele,  BEPD_Parameter), ElementOrderSet)) {
+					if (UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BEPD_Parameter),  BEPD_PageSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BEPD_Parameter),  BEPD_End), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BEPD_Parameter),  BEPD_ExpandSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BEPD_Parameter),  BEPD_RetainSize), UIntSet) &&
+						UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BEPD_Parameter),  BEPD_EmptyNumber), UIntSet)) {
 						return true;
 					}
 				}
@@ -1293,19 +1293,19 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		GetUIntElement(UIntElement) = 5;
-		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, BEPD_Parameter));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range,  BEPD_Parameter));
 
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_ExpandSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_RetainSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_EmptyNumber));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_ExpandSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_RetainSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_EmptyNumber));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize)) = 16;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)) = 0;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_ExpandSize)) = 2;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_RetainSize)) = 3;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_EmptyNumber)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize)) = 16;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_ExpandSize)) = 2;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_RetainSize)) = 3;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_EmptyNumber)) = 0;
 
 		return true;
 	}
@@ -1321,18 +1321,18 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BEPD_Parameter), BEPD_PageSize));
-		unsigned int AimEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BEPD_Parameter), BEPD_End))
-			- GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BEPD_Parameter), BEPD_EmptyNumber));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BEPD_Parameter),  BEPD_PageSize));
+		unsigned int AimEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BEPD_Parameter),  BEPD_End))
+			- GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BEPD_Parameter),  BEPD_EmptyNumber));
 
 		unsigned int Start = 0, End = AimEnd, MidAddress;
 
 		while (Start < End) {
 			MidAddress = (Start + End) / 2;
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, 1), BEPD_Order), MidAddress / PageSize), (MidAddress % PageSize) * BEPD_OrderSize + BEPD_SuperIndex);
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain,  1),  BEPD_Order),  MidAddress / PageSize), (MidAddress / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex);
 
 			ElementEqualFunction(ParaPair, BoolElement);
 
@@ -1367,8 +1367,8 @@ namespace Q_A {
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End));
 
 		unsigned int midI, midJ;
 		bool SwapState, SwapActive;
@@ -1379,9 +1379,9 @@ namespace Q_A {
 				SwapActive = false;
 
 				bool FrontNull = NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range, BEPD_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * BEPD_OrderSize + BEPD_SuperIndex), NullElementSet);
-				bool BackNull = NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range, BEPD_Order), midJ / PageSize), (midJ % PageSize) * BEPD_OrderSize + BEPD_SuperIndex), NullElementSet);
+					Range,  BEPD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * BEPD_OrderSize + BEPD_SuperIndex), NullElementSet);
+				bool BackNull = NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Range,  BEPD_Order),  midJ / PageSize), (midJ / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex), NullElementSet);
 
 				if (FrontNull) {
 					if (!BackNull) {
@@ -1389,10 +1389,10 @@ namespace Q_A {
 					}
 				}
 				else if (!BackNull) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BEPD_Order), midJ / PageSize), (midJ % PageSize) * BEPD_OrderSize + BEPD_SuperIndex);
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
-						Range, BEPD_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * BEPD_OrderSize + BEPD_SuperIndex);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+						Range,  BEPD_Order),  midJ / PageSize), (midJ / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex);
+					GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(
+						Range,  BEPD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * BEPD_OrderSize + BEPD_SuperIndex);
 
 					SuperIndexLessFunction(ParaPair, BoolElement);
 
@@ -1405,9 +1405,9 @@ namespace Q_A {
 					SwapState = false;
 					for (unsigned int midK = 0; midK < BEPD_OrderSize; midK++) {
 						SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BEPD_Order), (midJ - 1) / PageSize), ((midJ - 1) % PageSize) * BEPD_OrderSize + midK),
+							Range,  BEPD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * BEPD_OrderSize + midK),
 							GetEleOrder(GetEleOrder(GetEleOrder(
-							Range, BEPD_Order), midJ / PageSize), (midJ % PageSize) * BEPD_OrderSize + midK));
+							Range,  BEPD_Order),  midJ / PageSize),  (midJ % PageSize) * BEPD_OrderSize + midK));
 					}
 				}
 			}
@@ -1435,8 +1435,8 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= Range;
+		GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
+		GetEleOrder(ParaPair,  1) |= Range;
 		SelectBootstrapEmptyParentDictionariesFunction(ParaPair, UIntElement);
 
 		if (GetUIntElement(UIntElement) != UINT_MAX) {
@@ -1444,64 +1444,72 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End));
-		unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_ExpandSize));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End));
+		unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_ExpandSize));
 
-		if (End % PageSize == 0 && End / PageSize == GetEleOrderSize(GetEleOrder(Range, BEPD_Order))) {
+		// 入口形状校验：`Domain[0]` 必须是可拷的裸缓冲，PageSize 必须非零。
+		// 两者缺一，下面 `CopyElementFunction` 和 `End / PageSize` 就是未定义
+		// 行为（实测 AV 在 CopyElementFunction+0xE1）。
+		if (PageSize == 0) PageSize = 16;
+		if (GetEleOrder(Domain, 0).KeySpace == nullptr) {
+			Element ExcElement;
+			throw ExcElement;
+		}
+
+		if (End % PageSize == 0 && End / PageSize == GetEleOrderSize(GetEleOrder(Range,  BEPD_Order))) {
 			Element NewOrder;
 
-			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range, BEPD_Order)) + ExpandSize;
+			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range,  BEPD_Order)) + ExpandSize;
 			UIntNewElementOrderFunction(UIntElement, NewOrder);
 
 			unsigned int midI;
-			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, BEPD_Order)); midI++) {
-				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, BEPD_Order), midI);
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range,  BEPD_Order)); midI++) {
+				GetEleOrder(NewOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI);
 			}
 
 			GetUIntElement(UIntElement) = PageSize * BEPD_OrderSize;
 			for (midI; midI < GetEleOrderSize(NewOrder); midI++) {
-				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder,  midI));
 			}
 
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BEPD_Order));
-			GetEleOrder(Range, BEPD_Order) &= NewOrder;
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BEPD_Order));
+			GetEleOrder(Range,  BEPD_Order) &= NewOrder;
 		}
 
-		CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_SuperIndex));
+		CopyElementFunction(GetEleOrder(Domain,  0), GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex));
 
-		NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_AllowLoad));
-		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_AllowLoad)) = false;
+		NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad));
+		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad)) = false;
 
-		GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BEPD_Order), End / PageSize), (End % PageSize) * BEPD_OrderSize + BEPD_SolutionInformation)
-			&= GetEleOrder(Domain, 1);
+		GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SolutionInformation)
+			&= GetEleOrder(Domain,  1);
 
 		// Domain[2]（可选）= 该候选的父问题签名（写进 BEPD_KeyInformation）。
 		// 不传 = 保持旧的两字段登录行为（KeyInformation 留空，筛选时按
 		// 无条件兜底放行）。筛选用 Mode 3 时必须传，否则同一父方案下
 		// 的多个候选无法区分"哪个候选对应哪类父问题"。
 		{
-			Element& KISlot = GetEleOrder(GetEleOrder(GetEleOrder(
-				Range, BEPD_Order), End / PageSize),
-				(End % PageSize) * BEPD_OrderSize + BEPD_KeyInformation);
+			Element& KISlot = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
 			if (GetEleOrderSize(Domain) > 2 &&
-				!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
+				!NullElementSetTest(GetEleOrder(Domain,  2), NullElementSet)) {
 				try {
 					ReleaseElementFunction(EmptyElement, KISlot);
 					// 深拷贝：CopyElement 对序只是"子描述符的浅字节拷贝"，
 					// 调用方（脚本槽）随后释放心跳即让字典条目悬空——筛选段
 					// 会拿悬空键域做同构判定，产出随机的 0/多命中。
-					DeepCopyElementFunction(GetEleOrder(Domain, 2), KISlot);
+					DeepCopyElementFunction(GetEleOrder(Domain,  2), KISlot);
 				}
 				catch (...) { }
 			}
 		}
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End))++;
 
 		SortBootstrapEmptyParentDictionariesFunction(EmptyElement, Range);
 
@@ -1519,8 +1527,8 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		GetEleOrder(ParaPair, 0) |= Domain;
-		GetEleOrder(ParaPair, 1) |= Range;
+		GetEleOrder(ParaPair,  0) |= Domain;
+		GetEleOrder(ParaPair,  1) |= Range;
 		SelectBootstrapEmptyParentDictionariesFunction(ParaPair, UIntElement);
 
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
@@ -1528,15 +1536,15 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int Address = GetUIntElement(UIntElement);
 
 		for (unsigned int midI = 0; midI < BEPD_OrderSize; midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-				Range, BEPD_Order), Address / PageSize), (Address % PageSize) * BEPD_OrderSize + midI));
+				Range,  BEPD_Order),  Address / PageSize),  (Address % PageSize) * BEPD_OrderSize + midI));
 		}
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_EmptyNumber))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_EmptyNumber))++;
 
 		return true;
 	}
@@ -1548,8 +1556,8 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BEPD_Parameter), BEPD_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BEPD_Parameter),  BEPD_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -1558,8 +1566,8 @@ namespace Q_A {
 
 		for (unsigned int midI = 0; midI < BEPD_OrderSize; midI++) {
 			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, 1), BEPD_Order), Address / PageSize), (Address % PageSize) * BEPD_OrderSize + midI),
-				GetEleOrder(Range, midI));
+				Domain,  1),  BEPD_Order),  Address / PageSize),  (Address % PageSize) * BEPD_OrderSize + midI),
+				GetEleOrder(Range,  midI));
 		}
 
 		return true;
@@ -1572,12 +1580,12 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
-		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BEPD_Order), Address / PageSize), (Address % PageSize) * BEPD_OrderSize + BEPD_AllowLoad))
-			= GetBoolElement(GetEleOrder(Domain, 1));
+		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range,  BEPD_Order),  Address / PageSize), (Address / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad))
+			= GetBoolElement(GetEleOrder(Domain,  1));
 
 		return true;
 	}
@@ -1591,13 +1599,13 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
-		Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(
-			Range, BEPD_Order), Address / PageSize), (Address % PageSize) * BEPD_OrderSize + BEPD_KeyInformation);
+		Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			Range,  BEPD_Order),  Address / PageSize), (Address / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
 		ReleaseElementFunction(EmptyElement, Slot);
-		CopyElementFunction(GetEleOrder(Domain, 1), Slot);
+		CopyElementFunction(GetEleOrder(Domain,  1), Slot);
 
 		return true;
 	}
@@ -1628,8 +1636,8 @@ namespace Q_A {
 		}
 		GetUIntElement(Range) = UINT_MAX;
 
-		Element& BEPD = GetEleOrder(Domain, 0);
-		Element& Key = GetEleOrder(Domain, 1);
+		Element& BEPD = GetEleOrder(Domain,  0);
+		Element& Key = GetEleOrder(Domain,  1);
 		if (NullElementSetTest(BEPD, NullElementSet) ||
 			!BootstrapEmptyParentDictionariesTest(BEPD,
 				BootstrapEmptyParentDictionaries) ||
@@ -1644,12 +1652,12 @@ namespace Q_A {
 
 		auto Same = [&](Element& A, Element& B) -> bool {
 			bool R = false;
-			GetEleOrder(Pair, 0) |= A;
-			GetEleOrder(Pair, 1) |= B;
+			GetEleOrder(Pair,  0) |= A;
+			GetEleOrder(Pair,  1) |= B;
 			try { ElementEqualFunction(Pair, BoolE); R = GetBoolElement(BoolE); }
 			catch (...) { R = false; }
-			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair,  1));
 			return R;
 		};
 		// 键域匹配统一走"去尾 NUL 的字节比较"：脚本槽里的符号常带 NUL，
@@ -1664,9 +1672,9 @@ namespace Q_A {
 		};
 
 		unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
-			BEPD, BEPD_Parameter), BEPD_PageSize));
+			BEPD,  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int EEnd = GetUIntElement(GetEleOrder(GetEleOrder(
-			BEPD, BEPD_Parameter), BEPD_End));
+			BEPD,  BEPD_Parameter),  BEPD_End));
 		if (EPg == 0) EEnd = 0;
 
 		// Domain[2]（可选）= 1 → 不看 AllowLoad（筛选段语义：候选登录即休眠，
@@ -1674,18 +1682,18 @@ namespace Q_A {
 		// 不传 / 传 0 = 只认已放行条目（构建段语义）。
 		bool IgnoreAllow = false;
 		if (GetEleOrderSize(Domain) > 2 &&
-			!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
-			try { IgnoreAllow = GetUIntElement(GetEleOrder(Domain, 2)) != 0; }
+			!NullElementSetTest(GetEleOrder(Domain,  2), NullElementSet)) {
+			try { IgnoreAllow = GetUIntElement(GetEleOrder(Domain,  2)) != 0; }
 			catch (...) { IgnoreAllow = false; }
 		}
 
 		for (unsigned int I = 0; I < EEnd; I++) {
-			Element& Page = GetEleOrder(GetEleOrder(BEPD, BEPD_Order), I / EPg);
-			Element& Flag = GetEleOrder(Page,
+			Element& Page = GetEleOrder(GetEleOrder(BEPD,  BEPD_Order),  I / EPg);
+			Element& Flag = GetEleOrder(Page, 
 				(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
 			if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) continue;
 			if (!IgnoreAllow && !GetBoolElement(Flag)) continue;
-			Element& KI = GetEleOrder(Page,
+			Element& KI = GetEleOrder(Page, 
 				(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation);
 			if (NullElementSetTest(KI, NullElementSet) || KI.KeySpace == nullptr) continue;
 			if (ElementOrderSetTest(KI, ElementOrderSet) && GetEleOrderSize(KI) == 0) continue;
@@ -1693,7 +1701,7 @@ namespace Q_A {
 			bool Hit = false;
 			if (ElementOrderSetTest(KI, ElementOrderSet)) {
 				for (unsigned int K = 0; K < GetEleOrderSize(KI) && !Hit; K++) {
-					Element& KE = GetEleOrder(KI, K);
+					Element& KE = GetEleOrder(KI,  K);
 					if (NullElementSetTest(KE, NullElementSet)) continue;
 					Hit = SameNorm(KE, Key);
 				}
@@ -1719,21 +1727,21 @@ namespace Q_A {
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
 		unsigned int midI, midJ;
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, BEPD_Order)); midI++) {
-			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(Range, BEPD_Order), midI)); midJ++) {
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range, BEPD_Order), midI), midJ));
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range,  BEPD_Order)); midI++) {
+			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI)); midJ++) {
+				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI),  midJ));
 			}
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Order), midI));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI));
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BEPD_Order));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BEPD_Order));
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_PageSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_ExpandSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_RetainSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_EmptyNumber));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_ExpandSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_RetainSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_EmptyNumber));
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BEPD_Parameter));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BEPD_Parameter));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -1755,28 +1763,28 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(BEPD, BEPD_Parameter), BEPD_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(BEPD, BEPD_Parameter), BEPD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(BEPD,  BEPD_Parameter),  BEPD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(BEPD,  BEPD_Parameter),  BEPD_End));
 
 		if (Address >= End) {
 			return false;
 		}
-		return !NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-			BEPD, BEPD_Order), Address / PageSize), (Address % PageSize) * BEPD_OrderSize + BEPD_SuperIndex), NullElementSet);
+		return !NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+			BEPD,  BEPD_Order),  Address / PageSize), (Address / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex), NullElementSet);
 	}
 
 	static bool SMIMDEntryValidTest(Element& SMIMD, unsigned int Address)
 	{
 		using namespace SolutionMatchInformationManagerDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(SMIMD, SMIMD_Parameter), SMIMD_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(SMIMD, SMIMD_Parameter), SMIMD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(SMIMD,  SMIMD_Parameter),  SMIMD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(SMIMD,  SMIMD_Parameter),  SMIMD_End));
 
 		if (Address >= End) {
 			return false;
 		}
 		return !NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-			SMIMD, SMIMD_Order), Address / PageSize), (Address % PageSize) * SMIMD_OrderSize + SMIMD_SuperIndex), NullElementSet);
+			SMIMD,  SMIMD_Order),  Address / PageSize),  (Address % PageSize) * SMIMD_OrderSize + SMIMD_SuperIndex), NullElementSet);
 	}
 
 	bool BEPDDMReadFunction(Element& Domain, Element& Range)
@@ -1791,7 +1799,7 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End));
 
 		unsigned int midI;
 		for (midI = 0; midI < End; midI++) {
@@ -1814,11 +1822,11 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BEPD_Parameter), BEPD_End));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0)) + 1;
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BEPD_Parameter),  BEPD_End));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0)) + 1;
 
 		for (; Address < End; Address++) {
-			if (BEPDEntryValidTest(GetEleOrder(Domain, 1), Address)) {
+			if (BEPDEntryValidTest(GetEleOrder(Domain,  1), Address)) {
 				break;
 			}
 		}
@@ -1841,10 +1849,10 @@ namespace Q_A {
 
 	bool BEPDDMOutTestFunction(Element& Domain, Element& Range)
 	{
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		GetBoolElement(Range) = (Address == UINT_MAX) ||
-			!BEPDEntryValidTest(GetEleOrder(Domain, 1), Address);
+			!BEPDEntryValidTest(GetEleOrder(Domain,  1), Address);
 
 		return true;
 	}
@@ -1864,8 +1872,8 @@ namespace Q_A {
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		GetUIntElement(UIntElement) = sizeof(Map);
-		ResizeElementFunction(UIntElement, GetEleOrder(Range, Index));
-		GetMapElement(GetEleOrder(Range, Index)) = M;
+		ResizeElementFunction(UIntElement, GetEleOrder(Range,  Index));
+		GetMapElement(GetEleOrder(Range,  Index)) = M;
 	}
 
 	bool GetBEPDDictionariesMapFunction(Element& Domain, Element& Range)
@@ -1911,7 +1919,7 @@ namespace Q_A {
 	{
 		using namespace SolutionMatchInformationManagerDictionaries_Struct;
 
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SMIMD_Parameter), SMIMD_End));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  SMIMD_Parameter),  SMIMD_End));
 
 		unsigned int midI;
 		for (midI = 0; midI < End; midI++) {
@@ -1934,11 +1942,11 @@ namespace Q_A {
 	{
 		using namespace SolutionMatchInformationManagerDictionaries_Struct;
 
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SMIMD_Parameter), SMIMD_End));
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0)) + 1;
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SMIMD_Parameter),  SMIMD_End));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0)) + 1;
 
 		for (; Address < End; Address++) {
-			if (SMIMDEntryValidTest(GetEleOrder(Domain, 1), Address)) {
+			if (SMIMDEntryValidTest(GetEleOrder(Domain,  1), Address)) {
 				break;
 			}
 		}
@@ -1961,10 +1969,10 @@ namespace Q_A {
 
 	bool SMIMDDMOutTestFunction(Element& Domain, Element& Range)
 	{
-		unsigned int Address = GetUIntElement(GetEleOrder(Domain, 0));
+		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		GetBoolElement(Range) = (Address == UINT_MAX) ||
-			!SMIMDEntryValidTest(GetEleOrder(Domain, 1), Address);
+			!SMIMDEntryValidTest(GetEleOrder(Domain,  1), Address);
 
 		return true;
 	}
@@ -2021,47 +2029,47 @@ namespace Q_A {
 			return false;
 		}
 
-		GetEleOrder(ParaPair, 0) |= NodeMapInformation;
-		GetEleOrder(ParaPair, 1) |= FirstSMIO;
+		GetEleOrder(ParaPair,  0) |= NodeMapInformation;
+		GetEleOrder(ParaPair,  1) |= FirstSMIO;
 		SelectSolutionMatchInformationOrderFunction(ParaPair, UIntElement);
 
 		unsigned int AimGroup = GetUIntElement(UIntElement);
 
 		NewSolutionMapMatchAddressOrderFunction(EmptyElement, SMMAO);
 
-		unsigned int GroupEnd = GetUIntElement(GetEleOrder(FirstSMIO, SMIO_End));
+		unsigned int GroupEnd = GetUIntElement(GetEleOrder(FirstSMIO,  SMIO_End));
 
-		GetUIntElement(GetEleOrder(SMMAO, SMMAO_End)) = GroupEnd;
+		GetUIntElement(GetEleOrder(SMMAO,  SMMAO_End)) = GroupEnd;
 
 		GetUIntElement(UIntElement) = GroupEnd * SMMAO_OrderSize;
-		UIntNewElementOrderFunction(UIntElement, GetEleOrder(SMMAO, SMMAO_Order));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(SMMAO,  SMMAO_Order));
 
 		for (unsigned int midI = 0; midI < GroupEnd; midI++) {
 			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(
-				SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_Number));
+				SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_Number));
 
 			GetUIntElement(UIntElement) = 0;
 			UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(
-				SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder));
+				SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_AddressOrder));
 
 			if (midI == AimGroup) {
 				GetUIntElement(GetEleOrder(GetEleOrder(
-					SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_Number)) = 1;
+					SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_Number)) = 1;
 
 				GetUIntElement(UIntElement) = SMMAO_OffsetOrderSize;
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(
-					SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder));
+					SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_AddressOrder));
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(
-					SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder));
+					SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_AddressOrder));
 
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-					SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), SMMAO_Offset));
+					SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_AddressOrder),  SMMAO_Offset));
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-					SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), SMMAO_SOffset));
+					SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_AddressOrder),  SMMAO_SOffset));
 				NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-					SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), SMMAO_Address));
+					SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_AddressOrder),  SMMAO_Address));
 				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-					SMMAO, SMMAO_Order), midI * SMMAO_OrderSize + SMMAO_AddressOrder), SMMAO_Address)) = NodeAddress;
+					SMMAO,  SMMAO_Order),  midI * SMMAO_OrderSize + SMMAO_AddressOrder),  SMMAO_Address)) = NodeAddress;
 			}
 		}
 
@@ -2088,8 +2096,8 @@ namespace Q_A {
 	{
 		using namespace SolutionMatchInformationManagerDictionaries_Struct;
 		__try {
-			PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SMIMD_Parameter), SMIMD_PageSize));
-			End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SMIMD_Parameter), SMIMD_End));
+			PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries,  SMIMD_Parameter),  SMIMD_PageSize));
+			End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries,  SMIMD_Parameter),  SMIMD_End));
 			return true;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
@@ -2115,7 +2123,7 @@ namespace Q_A {
 		using namespace SolutionMatchInformationManagerDictionaries_Struct;
 		__try {
 			SMIM |= GetEleOrder(GetEleOrder(GetEleOrder(
-				Dictionaries, SMIMD_Order), midI / PageSize), (midI % PageSize) * SMIMD_OrderSize + SMIMD_Manager);
+				Dictionaries,  SMIMD_Order),  midI / PageSize),  (midI % PageSize) * SMIMD_OrderSize + SMIMD_Manager);
 			return true;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
@@ -2175,7 +2183,7 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, NewOrder);
 
 		for (unsigned int midI = 0; midI < OldSize; midI++) {
-			GetEleOrder(NewOrder, midI) &= GetEleOrder(Collector, midI);
+			GetEleOrder(NewOrder,  midI) &= GetEleOrder(Collector,  midI);
 		}
 
 		if (!NullElementSetTest(Collector, NullElementSet)) {
@@ -2183,7 +2191,7 @@ namespace Q_A {
 		}
 		Collector &= NewOrder;
 
-		GetEleOrder(Collector, OldSize) &= NewEle;
+		GetEleOrder(Collector,  OldSize) &= NewEle;
 	}
 
 	// ==== 候选适配判据（"匹配再筛选"里的筛选，发生在匹配阶段）====
@@ -2216,12 +2224,12 @@ namespace Q_A {
 		if (!ElementOrderSetTest(Tree, ElementOrderSet)) return false;
 		unsigned int N = GetEleOrderSize(Tree);
 		for (unsigned int midI = 0; midI < N; midI++) {
-			Element& Leaf = GetEleOrder(Tree, midI);
+			Element& Leaf = GetEleOrder(Tree,  midI);
 			if (NullElementSetTest(Leaf, NullElementSet)) continue;
 			if (Leaf.Size == 0) {
-				std::string LeafName = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(Leaf, 1)));
+				std::string LeafName = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(Leaf,  1)));
 				if (!LeafName.empty() && LeafName == Name) {
-					OutBytes = BsJudgeBytes(GetEleOrder(Leaf, 0));
+					OutBytes = BsJudgeBytes(GetEleOrder(Leaf,  0));
 					return true;
 				}
 				continue;
@@ -2235,8 +2243,8 @@ namespace Q_A {
 	{
 		if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
 		if (GetEleOrderSize(E) != 2) return false;
-		if (NullElementSetTest(GetEleOrder(E, 0), NullElementSet)) return false;
-		if (NullElementSetTest(GetEleOrder(E, 1), NullElementSet)) return false;
+		if (NullElementSetTest(GetEleOrder(E,  0), NullElementSet)) return false;
+		if (NullElementSetTest(GetEleOrder(E,  1), NullElementSet)) return false;
 		return true;
 	}
 
@@ -2248,11 +2256,11 @@ namespace Q_A {
 		if (!ElementOrderSetTest(KeyInfo, ElementOrderSet)) return true;
 		unsigned int N = GetEleOrderSize(KeyInfo);
 		for (unsigned int midI = 1; midI < N; midI++) {
-			Element& E = GetEleOrder(KeyInfo, midI);
+			Element& E = GetEleOrder(KeyInfo,  midI);
 			if (NullElementSetTest(E, NullElementSet)) continue;
 			if (!BsJudgeIsPair(E)) continue;
-			std::string Name = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(E, 0)));
-			std::string Want = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(E, 1)));
+			std::string Name = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(E,  0)));
+			std::string Want = BsJudgeTrimNul(BsJudgeBytes(GetEleOrder(E,  1)));
 			if (Name.empty()) continue;
 
 			std::string Have;
@@ -2291,13 +2299,13 @@ namespace Q_A {
 		using namespace QuestionNode_Struct;
 
 		Element Dictionaries;
-		Dictionaries |= GetEleOrder(Domain, BMID_Dictionaries);
+		Dictionaries |= GetEleOrder(Domain,  BMID_Dictionaries);
 
 		Element ResultOrder;
 
 		if (BootstrapEmptyParentDictionariesTest(Dictionaries, BootstrapEmptyParentDictionaries)) {
-			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, BEPD_Parameter), BEPD_PageSize));
-			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, BEPD_Parameter), BEPD_End));
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries,  BEPD_Parameter),  BEPD_PageSize));
+			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries,  BEPD_Parameter),  BEPD_End));
 
 			// 键域门控：读节点 MapInformation 一次——非空键域条目仅命中
 			// 与之相等（键域为序则任一元素命中）的节点；空键域无条件兜底。
@@ -2307,14 +2315,14 @@ namespace Q_A {
 			{
 				Element ParaPairMI, NodeMIHolder;
 				NewOrderedPairFunction(EmptyElement, ParaPairMI);
-				GetEleOrder(ParaPairMI, 0) |= GetEleOrder(Domain, BMID_NodeAddress);
-				GetEleOrder(ParaPairMI, 1) |= GetEleOrder(Domain, BMID_QuestionFlowMap);
+				GetEleOrder(ParaPairMI,  0) |= GetEleOrder(Domain,  BMID_NodeAddress);
+				GetEleOrder(ParaPairMI,  1) |= GetEleOrder(Domain,  BMID_QuestionFlowMap);
 				try { ReadQuestionFlowMapFunction(ParaPairMI, NodeMIHolder); }
 				catch (...) { ZeroElementFunction(EmptyElement, NodeMIHolder); }
 				if (!NullElementSetTest(NodeMIHolder, NullElementSet)) {
-					CopyElementFunction(GetEleOrder(NodeMIHolder, MapInformation), NodeMI);
+					CopyElementFunction(GetEleOrder(NodeMIHolder,  MapInformation), NodeMI);
 					try {
-						if (!BsDeepCopyGuarded(GetEleOrder(NodeMIHolder, DomainTree), NodeTree)) {
+						if (!BsDeepCopyGuarded(GetEleOrder(NodeMIHolder,  DomainTree), NodeTree)) {
 							ZeroElementFunction(EmptyElement, NodeTree);
 						}
 					}
@@ -2350,13 +2358,13 @@ namespace Q_A {
 				if (!BEPDEntryValidTest(Dictionaries, midI)) {
 					continue;
 				}
-				if (!GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries, BEPD_Order), midI / PageSize), (midI % PageSize) * BEPD_OrderSize + BEPD_AllowLoad))) {
+				if (!GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad))) {
 					continue;
 				}
 
-				Element& KeyInfo = GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries, BEPD_Order), midI / PageSize), (midI % PageSize) * BEPD_OrderSize + BEPD_KeyInformation);
+				Element& KeyInfo = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
 				bool Scoped = false;
 				if (!NullElementSetTest(KeyInfo, NullElementSet)) {
 					if (NullElementSetTest(NodeMI, NullElementSet)) {
@@ -2365,15 +2373,15 @@ namespace Q_A {
 					bool Hit = false;
 					if (ElementOrderSetTest(KeyInfo, ElementOrderSet)) {
 						for (unsigned int midK = 0; midK < GetEleOrderSize(KeyInfo) && !Hit; midK++) {
-							GetEleOrder(PairMI, 0) |= NodeMI;
-							GetEleOrder(PairMI, 1) |= GetEleOrder(KeyInfo, midK);
+							GetEleOrder(PairMI,  0) |= NodeMI;
+							GetEleOrder(PairMI,  1) |= GetEleOrder(KeyInfo,  midK);
 							ElementEqualFunction(PairMI, BoolMI);
 							Hit = GetBoolElement(BoolMI);
 						}
 					}
 					else {
-						GetEleOrder(PairMI, 0) |= NodeMI;
-						GetEleOrder(PairMI, 1) |= KeyInfo;
+						GetEleOrder(PairMI,  0) |= NodeMI;
+						GetEleOrder(PairMI,  1) |= KeyInfo;
 						ElementEqualFunction(PairMI, BoolMI);
 						Hit = GetBoolElement(BoolMI);
 					}
@@ -2403,16 +2411,16 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = BMIR_OrderSize;
 				UIntNewElementOrderFunction(UIntElement, Result);
 
-				CopyElementFunction(GetEleOrder(Domain, BMID_DictionariesSuperIndex),
-					GetEleOrder(Result, BMIR_DictionariesSuperIndex));
-				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries, BEPD_Order), midI / PageSize), (midI % PageSize) * BEPD_OrderSize + BEPD_SuperIndex),
-					GetEleOrder(Result, BMIR_SolutionSuperIndex));
-				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries, BEPD_Order), midI / PageSize), (midI % PageSize) * BEPD_OrderSize + BEPD_SolutionInformation),
-					GetEleOrder(Result, BMIR_MatchPackage));
-				NewBoolElementFunction(EmptyElement, GetEleOrder(Result, BMIR_KeyScoped));
-				GetBoolElement(GetEleOrder(Result, BMIR_KeyScoped)) = Scoped;
+				CopyElementFunction(GetEleOrder(Domain,  BMID_DictionariesSuperIndex),
+					GetEleOrder(Result,  BMIR_DictionariesSuperIndex));
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex),
+					GetEleOrder(Result,  BMIR_SolutionSuperIndex));
+				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SolutionInformation),
+					GetEleOrder(Result,  BMIR_MatchPackage));
+				NewBoolElementFunction(EmptyElement, GetEleOrder(Result,  BMIR_KeyScoped));
+				GetBoolElement(GetEleOrder(Result,  BMIR_KeyScoped)) = Scoped;
 
 				BootstrapResultOrderPushBack(Result, ResultOrder);
 			}
@@ -2428,8 +2436,8 @@ namespace Q_A {
 			NewUIntElementFunction(EmptyElement, UIntElement);
 
 			Element Node;
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, BMID_NodeAddress);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, BMID_QuestionFlowMap);
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  BMID_NodeAddress);
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  BMID_QuestionFlowMap);
 			bool NodeOk = BMIReadNodeGuarded(ParaPair, Node);
 			SvcDiagF("[BMI] node-read ok=%d\n", (int)NodeOk); fflush(stderr);
 
@@ -2455,9 +2463,9 @@ namespace Q_A {
 				Element FirstSMMAO;
 				SvcDiagF("[BMI] pfl-pre e=%u\n", midI); fflush(stderr);
 				bool Constructed = BMIPFLGuarded(
-					GetEleOrder(Node, MapInformation),
-					GetEleOrder(SMIM, SMIM_FirstLevelInformation),
-					GetUIntElement(GetEleOrder(Domain, BMID_NodeAddress)),
+					GetEleOrder(Node,  MapInformation),
+					GetEleOrder(SMIM,  SMIM_FirstLevelInformation),
+					GetUIntElement(GetEleOrder(Domain,  BMID_NodeAddress)),
 					FirstSMMAO);
 				SvcDiagF("[BMI] pfl-post e=%u c=%d\n", midI, (int)Constructed); fflush(stderr);
 				if (!Constructed) {
@@ -2468,7 +2476,7 @@ namespace Q_A {
 					Element SMF;
 					NewSolutionMatchFactoryFunction(EmptyElement, SMF);
 
-					SetSolutionMatchFactoryQuestionFlowMapFunction(GetEleOrder(Domain, BMID_QuestionFlowMap), SMF);
+					SetSolutionMatchFactoryQuestionFlowMapFunction(GetEleOrder(Domain,  BMID_QuestionFlowMap), SMF);
 					SetSolutionMatchFactoryMatchInformationFunction(SMIM, SMF);
 					SetSolutionMatchFactoryFirstLevelFunction(FirstSMMAO, SMF);
 
@@ -2494,30 +2502,30 @@ namespace Q_A {
 						GetUIntElement(UIntElement2) = BMIR_OrderSize;
 						UIntNewElementOrderFunction(UIntElement2, Result);
 
-						CopyElementFunction(GetEleOrder(Domain, BMID_DictionariesSuperIndex),
-							GetEleOrder(Result, BMIR_DictionariesSuperIndex));
+						CopyElementFunction(GetEleOrder(Domain,  BMID_DictionariesSuperIndex),
+							GetEleOrder(Result,  BMIR_DictionariesSuperIndex));
 						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Dictionaries, SMIMD_Order), midI / PageSize), (midI % PageSize) * SMIMD_OrderSize + SMIMD_SuperIndex),
-							GetEleOrder(Result, BMIR_SolutionSuperIndex));
+							Dictionaries,  SMIMD_Order),  midI / PageSize),  (midI % PageSize) * SMIMD_OrderSize + SMIMD_SuperIndex),
+							GetEleOrder(Result,  BMIR_SolutionSuperIndex));
 						// 直挂路径：SMIM 内嵌 SLM 直接作匹配包——SMRP 需经
 						// EES 读库装解法，沙盒对象读不可用；SLM 视图随字典存活。
-						GetEleOrder(Result, BMIR_MatchPackage) |= GetEleOrder(
-							GetEleOrder(SMF, SMF_MatchInformation), SMIM_SolutionManager);
+						GetEleOrder(Result,  BMIR_MatchPackage) |= GetEleOrder(
+							GetEleOrder(SMF,  SMF_MatchInformation),  SMIM_SolutionManager);
 						// SMIMD 复杂匹配本身就是按父任务图匹配的，天然带键域。
-						NewBoolElementFunction(EmptyElement, GetEleOrder(Result, BMIR_KeyScoped));
-						GetBoolElement(GetEleOrder(Result, BMIR_KeyScoped)) = true;
+						NewBoolElementFunction(EmptyElement, GetEleOrder(Result,  BMIR_KeyScoped));
+						GetBoolElement(GetEleOrder(Result,  BMIR_KeyScoped)) = true;
 						BMICallGuarded(ReleaseSolutionMatchResultPackageFunction,
-							EmptyElement, GetEleOrder(SMF, SMF_Result));
+							EmptyElement, GetEleOrder(SMF,  SMF_Result));
 
 						BootstrapResultOrderPushBack(Result, ResultOrder);
 					}
-					else if (!NullElementSetTest(GetEleOrder(SMF, SMF_Result), NullElementSet)) {
-						BMICallGuarded(ReleaseSolutionMatchResultPackageFunction, EmptyElement, GetEleOrder(SMF, SMF_Result));
+					else if (!NullElementSetTest(GetEleOrder(SMF,  SMF_Result), NullElementSet)) {
+						BMICallGuarded(ReleaseSolutionMatchResultPackageFunction, EmptyElement, GetEleOrder(SMF,  SMF_Result));
 					}
 
-					ZeroElementFunction(EmptyElement, GetEleOrder(SMF, SMF_QuestionFlowMap));
-					ZeroElementFunction(EmptyElement, GetEleOrder(SMF, SMF_MatchInformation));
-					ZeroElementFunction(EmptyElement, GetEleOrder(SMF, SMF_FirstLevel));
+					ZeroElementFunction(EmptyElement, GetEleOrder(SMF,  SMF_QuestionFlowMap));
+					ZeroElementFunction(EmptyElement, GetEleOrder(SMF,  SMF_MatchInformation));
+					ZeroElementFunction(EmptyElement, GetEleOrder(SMF,  SMF_FirstLevel));
 					ReleaseElementFunction(EmptyElement, SMF);
 				}
 
@@ -2552,11 +2560,11 @@ namespace Q_A {
 
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			if (GetEleOrderSize(Ele) == 2) {
-				if (ElementOrderSetTest(GetEleOrder(Ele, BSDMLD_Parameter), ElementOrderSet)) {
-					if (GetEleOrderSize(GetEleOrder(Ele, BSDMLD_Parameter)) == 3) {
-						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDMLD_Parameter), BSDMLD_PageSize), UIntSet) &&
-							UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDMLD_Parameter), BSDMLD_ExpandSize), UIntSet) &&
-							UIntSetTest(GetEleOrder(GetEleOrder(Ele, BSDMLD_Parameter), BSDMLD_End), UIntSet)) {
+				if (ElementOrderSetTest(GetEleOrder(Ele,  BSDMLD_Parameter), ElementOrderSet)) {
+					if (GetEleOrderSize(GetEleOrder(Ele,  BSDMLD_Parameter)) == 3) {
+						if (UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDMLD_Parameter),  BSDMLD_PageSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDMLD_Parameter),  BSDMLD_ExpandSize), UIntSet) &&
+							UIntSetTest(GetEleOrder(GetEleOrder(Ele,  BSDMLD_Parameter),  BSDMLD_End), UIntSet)) {
 							return true;
 						}
 					}
@@ -2579,15 +2587,15 @@ namespace Q_A {
 		UIntNewElementOrderFunction(UIntElement, Range);
 
 		GetUIntElement(UIntElement) = 3;
-		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range, BSDMLD_Parameter));
+		UIntNewElementOrderFunction(UIntElement, GetEleOrder(Range,  BSDMLD_Parameter));
 
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize));
-		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_PageSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_ExpandSize));
+		NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_End));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize)) = 16;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize)) = 2;
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_PageSize)) = 16;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_ExpandSize)) = 2;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_End)) = 0;
 
 		return true;
 	}
@@ -2598,12 +2606,12 @@ namespace Q_A {
 	{
 		using namespace BootstrapSDMLoginoutDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_End));
 
 		if (End % PageSize == 0 &&
-			GetEleOrderSize(GetEleOrder(Range, BSDMLD_Order)) == End / PageSize) {
-			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize));
+			GetEleOrderSize(GetEleOrder(Range,  BSDMLD_Order)) == End / PageSize) {
+			unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_ExpandSize));
 			
 			unsigned int midI;
 
@@ -2615,27 +2623,27 @@ namespace Q_A {
 			GetUIntElement(UIntElement) = (End / PageSize) + ExpandSize;
 			UIntNewElementOrderFunction(UIntElement, NewOrder);
 
-			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, BSDMLD_Order)); midI++) {
-				GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, BSDMLD_Order), midI);
+			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range,  BSDMLD_Order)); midI++) {
+				GetEleOrder(NewOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  BSDMLD_Order),  midI);
 			}
 
 			GetUIntElement(UIntElement) = BSDMLD_OrderSize * PageSize;
 			for (midI; midI < (End / PageSize) + ExpandSize; midI++) {
-				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder, midI));
+				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder,  midI));
 			}
 
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDMLD_Order));
-			GetEleOrder(Range, BSDMLD_Order) &= NewOrder;
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BSDMLD_Order));
+			GetEleOrder(Range,  BSDMLD_Order) &= NewOrder;
 		}
 
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), End / PageSize), (End % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex)
-			&= GetEleOrder(Domain, 0);
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), End / PageSize), (End % PageSize) * BSDMLD_OrderSize + BSDMLD_Dictionaries)
-			&= GetEleOrder(Domain, 1);
-		GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), End / PageSize), (End % PageSize) * BSDMLD_OrderSize + BSDMLD_DictionariesMap)
-			&= GetEleOrder(Domain, 2);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDMLD_Order),  End / PageSize),  (End % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex)
+			&= GetEleOrder(Domain,  0);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDMLD_Order),  End / PageSize),  (End % PageSize) * BSDMLD_OrderSize + BSDMLD_Dictionaries)
+			&= GetEleOrder(Domain,  1);
+		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDMLD_Order),  End / PageSize),  (End % PageSize) * BSDMLD_OrderSize + BSDMLD_DictionariesMap)
+			&= GetEleOrder(Domain,  2);
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Order), BSDMLD_End))++;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Order),  BSDMLD_End))++;
 
 		return true;
 	}
@@ -2648,12 +2656,12 @@ namespace Q_A {
 
 		unsigned int midI;
 
-		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, BSDMLD_Order)); midI++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Order), midI));
+		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range,  BSDMLD_Order)); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDMLD_Order),  midI));
 		}
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDMLD_Order));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BSDMLD_Order));
 
-		GetUIntElement(GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End)) = 0;
+		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_End)) = 0;
 
 		return true;
 	}
@@ -2664,11 +2672,11 @@ namespace Q_A {
 	{
 		using namespace BootstrapSDMLoginoutDictionaries_Struct;
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_PageSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_ExpandSize));
-		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range, BSDMLD_Parameter), BSDMLD_End));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_PageSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_ExpandSize));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BSDMLD_Parameter),  BSDMLD_End));
 
-		ReleaseElementFunction(EmptyElement, GetEleOrder(Range, BSDMLD_Parameter));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BSDMLD_Parameter));
 
 		ReleaseElementFunction(EmptyElement, Range);
 
@@ -2682,8 +2690,8 @@ namespace Q_A {
 		using namespace BootstrapSDMLoginoutDictionaries_Struct;
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Parameter),  BSDMLD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Parameter),  BSDMLD_End));
 
 		unsigned int midI;
 
@@ -2696,27 +2704,27 @@ namespace Q_A {
 		for (midI = 0; midI < End; midI++) {
 
 			LoginBootstrapSolutionDictionariesManagerFunction(
-				GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Order),  midI / PageSize),  (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
 					Range
 				);
 
 			SortBootstrapSolutionDictionariesManagerFunction(EmptyElement, Range);
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex);
-			GetEleOrder(ParaPair, 1) |= Range;
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain,  BSDMLD_Order),  midI / PageSize),  (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex);
+			GetEleOrder(ParaPair,  1) |= Range;
 
 			SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Address);
 
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) &= GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_Dictionaries);
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) &= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain,  BSDMLD_Order),  midI / PageSize),  (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_Dictionaries);
 
 			SetBootstrapSolutionDictionariesManagerDictionariesFunction(ParaPair, Range);
 
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) &= GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_DictionariesMap);
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) &= GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain,  BSDMLD_Order),  midI / PageSize),  (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_DictionariesMap);
 
 			SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(ParaPair, Range);
 		}
@@ -2733,8 +2741,8 @@ namespace Q_A {
 		using namespace BootstrapSDMLoginoutDictionaries_Struct;
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Parameter),  BSDMLD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Parameter),  BSDMLD_End));
 
 		unsigned int midI;
 
@@ -2750,11 +2758,11 @@ namespace Q_A {
 		for (midI = 0; midI < End; midI++) {
 
 			LogoutBootstrapSolutionDictionariesManagerFunction(
-				GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
+				GetEleOrder(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Order),  midI / PageSize),  (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex),
 				Range
 			);
 
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain, BSDMLD_Order), midI / PageSize), (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex));
+			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Order),  midI / PageSize),  (midI % PageSize) * BSDMLD_OrderSize + BSDMLD_SuperIndex));
 		}
 
 		return true;
@@ -2778,7 +2786,7 @@ namespace Q_A {
 		using namespace BootstrapBranchControl_Code;
 		using namespace BootstrapSDMLoginoutDictionaries_Struct;
 
-		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDMLD_Parameter), BSDMLD_End)) == 0) {
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDMLD_Parameter),  BSDMLD_End)) == 0) {
 			return true;
 		}
 
@@ -2799,7 +2807,7 @@ namespace Q_A {
 			return true;
 		}
 
-		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 0), BSDMLD_Parameter), BSDMLD_End)) != 0) {
+		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  0),  BSDMLD_Parameter),  BSDMLD_End)) != 0) {
 			GetUIntElement(Range) = BBC_Logout;
 		}
 
@@ -2817,12 +2825,12 @@ namespace Q_A {
 			return true;
 		}
 
-		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDM_Parameter), BSDM_EmptyNumber)) == 0) {
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDM_Parameter),  BSDM_EmptyNumber)) == 0) {
 			return true;
 		}
 
-		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDM_Parameter), BSDM_End)) /
-			GetUIntElement(GetEleOrder(GetEleOrder(Domain, BSDM_Parameter), BSDM_EmptyNumber)) < 4) {
+		if (GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDM_Parameter),  BSDM_End)) /
+			GetUIntElement(GetEleOrder(GetEleOrder(Domain,  BSDM_Parameter),  BSDM_EmptyNumber)) < 4) {
 			GetUIntElement(Range) = BBC_Defragment;
 		}
 
@@ -2888,8 +2896,8 @@ namespace Q_A {
 		using namespace KRSPollingDrivenZero_Struct;
 
 		if (GetEleOrderSize(Domain) < 2 ||
-			NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet) ||
-			NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet)) {
+			NullElementSetTest(GetEleOrder(Domain,  0), NullElementSet) ||
+			NullElementSetTest(GetEleOrder(Domain,  1), NullElementSet)) {
 			return true;
 			}
 
@@ -2909,16 +2917,16 @@ namespace Q_A {
 
 		// Domain[0] 兼容引擎元素（脚本侧经 EES 只能拿到引擎）——统一解析出问答流图。
 		Element* QFMap;
-		if (KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero)) {
-			QFMap = &GetEleOrder(GetEleOrder(Domain, 0), KRSPDZ_QuestionMap);
+		if (KRSPollingDrivenZeroTest(GetEleOrder(Domain,  0), KRSPollingDrivenZero)) {
+			QFMap = &GetEleOrder(GetEleOrder(Domain,  0),  KRSPDZ_QuestionMap);
 		}
 		else {
-			QFMap = &GetEleOrder(Domain, 0);
+			QFMap = &GetEleOrder(Domain,  0);
 		}
-		GetEleOrder(MatchDomain, BMID_QuestionFlowMap) |= *QFMap;
+		GetEleOrder(MatchDomain,  BMID_QuestionFlowMap) |= *QFMap;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_PageSize));
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), BSDM_Parameter), BSDM_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Parameter),  BSDM_End));
 
 		Element CatchOrder;
 
@@ -2927,8 +2935,8 @@ namespace Q_A {
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
 			bool TargetNode = false;
 			SvcDiagF( "[CT] pending=%u\n", GetUIntElement(NodeAddress)); fflush(stderr);
-			GetEleOrder(ParaPair, 0) |= NodeAddress;
-			GetEleOrder(ParaPair, 1) |= *QFMap;
+			GetEleOrder(ParaPair,  0) |= NodeAddress;
+			GetEleOrder(ParaPair,  1) |= *QFMap;
 			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
 
 			// Only posted placeholders (QN_Inspire|0x100) are
@@ -2938,19 +2946,19 @@ namespace Q_A {
 			{
 				Element PendN;
 				bool IsInspire = false;
-				GetEleOrder(ParaPair, 0) |= NodeAddress;
-				GetEleOrder(ParaPair, 1) |= *QFMap;
+				GetEleOrder(ParaPair,  0) |= NodeAddress;
+				GetEleOrder(ParaPair,  1) |= *QFMap;
 				try { ReadQuestionFlowMapFunction(ParaPair, PendN); }
 				catch (...) { ZeroElementFunction(EmptyElement, PendN); }
 				if (!NullElementSetTest(PendN, NullElementSet)) {
 					try {
-						IsInspire = (GetUIntElement(GetEleOrder(PendN, MapActiveState)) & 0x107) == 0x103;
+						IsInspire = (GetUIntElement(GetEleOrder(PendN,  MapActiveState)) & 0x107) == 0x103;
 					}
 					catch (...) { IsInspire = false; }
 				}
 				ZeroElementFunction(EmptyElement, PendN);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				if (!IsInspire) {
 					GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
 					continue;
@@ -2962,7 +2970,7 @@ namespace Q_A {
 			// probe solutions from matching/consuming infrastructure
 			// nodes such as the ServiceLoop self-repost.
 			if (GetEleOrderSize(Domain) > 2 &&
-				!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
+				!NullElementSetTest(GetEleOrder(Domain,  2), NullElementSet)) {
 				Element PendingNode;
 				try {
 					ReadQuestionFlowMapFunction(ParaPair, PendingNode);
@@ -2974,14 +2982,14 @@ namespace Q_A {
 				Element BoolTarget;
 				NewBoolElementFunction(EmptyElement, BoolTarget);
 				if (!NullElementSetTest(PendingNode, NullElementSet)) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(PendingNode, MapInformation);
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 2);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(PendingNode,  MapInformation);
+					GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  2);
 					ElementEqualFunction(ParaPair, BoolTarget);
 					UseNode = GetBoolElement(BoolTarget);
 				}
 				ZeroElementFunction(EmptyElement, PendingNode);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				ReleaseElementFunction(EmptyElement, BoolTarget);
 				if (!UseNode) {
 					GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
@@ -2990,14 +2998,14 @@ namespace Q_A {
 				TargetNode = true;
 				SvcDiagF( "[CT] target=%u\n", GetUIntElement(NodeAddress)); fflush(stderr);
 			}
-			GetEleOrder(MatchDomain, BMID_NodeAddress) |= NodeAddress;
+			GetEleOrder(MatchDomain,  BMID_NodeAddress) |= NodeAddress;
 
 			Element MatchOrder;
 
 			for (unsigned int midI = 0; midI < End; midI++) {
 				Element Dictionaries;
 				Dictionaries |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
+					Domain,  1),  BSDM_Order),  midI / PageSize),  (midI % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
 
 				if (NullElementSetTest(Dictionaries, NullElementSet)) {
 					ZeroElementFunction(EmptyElement, Dictionaries);
@@ -3010,9 +3018,9 @@ namespace Q_A {
 					continue;
 				}
 
-				GetEleOrder(MatchDomain, BMID_Dictionaries) |= Dictionaries;
-				GetEleOrder(MatchDomain, BMID_DictionariesSuperIndex) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Domain, 1), BSDM_Order), midI / PageSize), (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+				GetEleOrder(MatchDomain,  BMID_Dictionaries) |= Dictionaries;
+				GetEleOrder(MatchDomain,  BMID_DictionariesSuperIndex) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+					Domain,  1),  BSDM_Order),  midI / PageSize),  (midI % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 
 				Element SubOrder;
 				SvcDiagF("[BCI] pre-match mi=%u%c", midI, 10); fflush(stderr);
@@ -3024,8 +3032,8 @@ namespace Q_A {
 					ZeroElementFunction(EmptyElement, SubOrder);
 				}
 
-				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_Dictionaries));
-				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_DictionariesSuperIndex));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_Dictionaries));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_DictionariesSuperIndex));
 				ZeroElementFunction(EmptyElement, Dictionaries);
 
 				if (NullElementSetTest(SubOrder, NullElementSet)) {
@@ -3034,7 +3042,7 @@ namespace Q_A {
 
 				for (unsigned int midJ = 0; midJ < GetEleOrderSize(SubOrder); midJ++) {
 					Element One;
-					One &= GetEleOrder(SubOrder, midJ);
+					One &= GetEleOrder(SubOrder,  midJ);
 					BootstrapResultOrderPushBack(One, MatchOrder);
 				}
 				ReleaseElementFunction(EmptyElement, SubOrder);
@@ -3045,14 +3053,14 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = BCR_OrderSize;
 				UIntNewElementOrderFunction(UIntElement, CatchResult);
 
-				CopyElementFunction(NodeAddress, GetEleOrder(CatchResult, BCR_NodeAddress));
-				GetEleOrder(CatchResult, BCR_MatchOrder) &= MatchOrder;
+				CopyElementFunction(NodeAddress, GetEleOrder(CatchResult,  BCR_NodeAddress));
+				GetEleOrder(CatchResult,  BCR_MatchOrder) &= MatchOrder;
 
 				// MapInformation 深拷贝随项携带——后续轮次不再回读节点
 				// （节点可能被引擎回收/替换搬移，回读视图会悬空）。
 				Element MIEle;
-				GetEleOrder(ParaPair, 0) |= NodeAddress;
-				GetEleOrder(ParaPair, 1) |= *QFMap;
+				GetEleOrder(ParaPair,  0) |= NodeAddress;
+				GetEleOrder(ParaPair,  1) |= *QFMap;
 				try {
 					ReadQuestionFlowMapFunction(ParaPair, MIEle);
 				}
@@ -3060,17 +3068,17 @@ namespace Q_A {
 					ZeroElementFunction(EmptyElement, MIEle);
 				}
 				if (!NullElementSetTest(MIEle, NullElementSet)) {
-					CopyElementFunction(GetEleOrder(MIEle, MapInformation),
-						GetEleOrder(CatchResult, BCR_MapInformation));
+					CopyElementFunction(GetEleOrder(MIEle,  MapInformation),
+						GetEleOrder(CatchResult,  BCR_MapInformation));
 				}
 				ZeroElementFunction(EmptyElement, MIEle);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 
 				BootstrapResultOrderPushBack(CatchResult, CatchOrder);
 			}
 
-			ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_NodeAddress));
+			ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_NodeAddress));
 
 			if (TargetNode) {
 				break;
@@ -3078,7 +3086,7 @@ namespace Q_A {
 			GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
 		}
 
-		ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_QuestionFlowMap));
+		ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_QuestionFlowMap));
 		ReleaseElementFunction(EmptyElement, MatchDomain);
 
 		if (NullElementSetTest(CatchOrder, NullElementSet)) {
@@ -3122,17 +3130,17 @@ namespace Q_A {
 		GetUIntElement(Range) = 0;
 
 		// 空槽防御：无语境/无基础信息实例即视为未挂接。
-		if (NullElementSetTest(GetEleOrder(Domain, BRID_ContextSuperIndex), NullElementSet) ||
-			NullElementSetTest(GetEleOrder(Domain, BRID_BaseInformationSI), NullElementSet)) {
+		if (NullElementSetTest(GetEleOrder(Domain,  BRID_ContextSuperIndex), NullElementSet) ||
+			NullElementSetTest(GetEleOrder(Domain,  BRID_BaseInformationSI), NullElementSet)) {
 			SvcDiagF("[BRID] bail L21%c", 10); fflush(stderr);
 			return true;
 		}
 
 		// 读基础信息实例（视图，用毕 Zero）。
 		Element BaseInfoObject;
-		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, BRID_ContextSuperIndex);
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, BRID_BaseInformationSI);
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, BRID_EES);
+		GetEleOrder(ParaOrder,  0) |= GetEleOrder(Domain,  BRID_ContextSuperIndex);
+		GetEleOrder(ParaOrder,  1) |= GetEleOrder(Domain,  BRID_BaseInformationSI);
+		GetEleOrder(ParaOrder,  2) |= GetEleOrder(Domain,  BRID_EES);
 		try {
 			ReadElementEnvironmentSearcherFunction(ParaOrder, BaseInfoObject);
 		}
@@ -3150,8 +3158,8 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = ISIOffset + BootstrapInspireSolution;
 		UIntToSuperIndexFunction(UIntElement, QualitySuperIndex);
 
-		GetEleOrder(ParaPair, 0) |= QualitySuperIndex;
-		GetEleOrder(ParaPair, 1) |= BaseInfoObject;
+		GetEleOrder(ParaPair,  0) |= QualitySuperIndex;
+		GetEleOrder(ParaPair,  1) |= BaseInfoObject;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 			ReleaseElementFunction(EmptyElement, QualitySuperIndex);
@@ -3162,8 +3170,8 @@ namespace Q_A {
 
 		// 质性质料 = 字典意向性对象超索引。
 		Element DictionariesObjectSI;
-		GetEleOrder(ParaPair, 0) |= UIntElement;
-		GetEleOrder(ParaPair, 1) |= BaseInfoObject;
+		GetEleOrder(ParaPair,  0) |= UIntElement;
+		GetEleOrder(ParaPair,  1) |= BaseInfoObject;
 		ReadIntentionalityObjectFunction(ParaPair, DictionariesObjectSI);
 		ZeroElementFunction(EmptyElement, BaseInfoObject);
 		ReleaseElementFunction(EmptyElement, QualitySuperIndex);
@@ -3171,8 +3179,8 @@ namespace Q_A {
 		// 已登录为页 → 跳过（幂等）。
 		Element Address;
 		NewUIntElementFunction(EmptyElement, Address);
-		GetEleOrder(ParaPair, 0) |= DictionariesObjectSI;
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, BRID_InspireDictionaries);
+		GetEleOrder(ParaPair,  0) |= DictionariesObjectSI;
+		GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  BRID_InspireDictionaries);
 		SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Address);
 		if (GetUIntElement(Address) != UINT_MAX) {
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
@@ -3183,7 +3191,7 @@ namespace Q_A {
 
 		// 读字典意向性对象 → CannedData 槽（提交方 offset+CannedData）。
 		Element DictionariesObject;
-		GetEleOrder(ParaOrder, 1) |= DictionariesObjectSI;
+		GetEleOrder(ParaOrder,  1) |= DictionariesObjectSI;
 		try {
 			ReadElementEnvironmentSearcherFunction(ParaOrder, DictionariesObject);
 		}
@@ -3206,8 +3214,8 @@ namespace Q_A {
 			IntentionalitySuperIndex::CannedData;
 		UIntToSuperIndexFunction(UIntElement, CannedSuperIndex);
 
-		GetEleOrder(ParaPair, 0) |= CannedSuperIndex;
-		GetEleOrder(ParaPair, 1) |= DictionariesObject;
+		GetEleOrder(ParaPair,  0) |= CannedSuperIndex;
+		GetEleOrder(ParaPair,  1) |= DictionariesObject;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 			ReleaseElementFunction(EmptyElement, CannedSuperIndex);
@@ -3219,8 +3227,8 @@ namespace Q_A {
 		}
 
 		Element StreamInformation;
-		GetEleOrder(ParaPair, 0) |= UIntElement;
-		GetEleOrder(ParaPair, 1) |= DictionariesObject;
+		GetEleOrder(ParaPair,  0) |= UIntElement;
+		GetEleOrder(ParaPair,  1) |= DictionariesObject;
 		ReadIntentionalityObjectFunction(ParaPair, StreamInformation);
 
 		// CannedData 流 → SMIMD（自举专用单节点父任务字典）。
@@ -3234,11 +3242,11 @@ namespace Q_A {
 
 		// 登录为自举专用 BSDM 一页：页键 = 字典对象超索引。
 		LoginBootstrapSolutionDictionariesManagerFunction(DictionariesObjectSI,
-			GetEleOrder(Domain, BRID_InspireDictionaries));
+			GetEleOrder(Domain,  BRID_InspireDictionaries));
 
 		// Login 不回写地址，重新 Select 取页地址。
-		GetEleOrder(ParaPair, 0) |= DictionariesObjectSI;
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, BRID_InspireDictionaries);
+		GetEleOrder(ParaPair,  0) |= DictionariesObjectSI;
+		GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  BRID_InspireDictionaries);
 		SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Address);
 		if (GetUIntElement(Address) == UINT_MAX) {
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
@@ -3247,16 +3255,16 @@ namespace Q_A {
 			return false;
 		}
 
-		GetEleOrder(ParaPair, 0) |= Address;
-		GetEleOrder(ParaPair, 1) &= Dictionaries;
+		GetEleOrder(ParaPair,  0) |= Address;
+		GetEleOrder(ParaPair,  1) &= Dictionaries;
 		SetBootstrapSolutionDictionariesManagerDictionariesFunction(ParaPair,
-			GetEleOrder(Domain, BRID_InspireDictionaries));
+			GetEleOrder(Domain,  BRID_InspireDictionaries));
 
 		Element DictionariesMap;
 		GetSMIMDDictionariesMapFunction(EmptyElement, DictionariesMap);
-		GetEleOrder(ParaPair, 1) &= DictionariesMap;
+		GetEleOrder(ParaPair,  1) &= DictionariesMap;
 		SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(ParaPair,
-			GetEleOrder(Domain, BRID_InspireDictionaries));
+			GetEleOrder(Domain,  BRID_InspireDictionaries));
 
 		ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 		ReleaseElementFunction(EmptyElement, Address);
@@ -3287,27 +3295,27 @@ namespace Q_A {
 		UIntToSuperIndexFunction(UIntElement, ItemSIEl);
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
-		GetEleOrder(ParaOrder, 0) |= CtxSIEl;
-		GetEleOrder(ParaOrder, 1) |= ItemSIEl;
-		GetEleOrder(ParaOrder, 2) |= EES;
+		GetEleOrder(ParaOrder,  0) |= CtxSIEl;
+		GetEleOrder(ParaOrder,  1) |= ItemSIEl;
+		GetEleOrder(ParaOrder,  2) |= EES;
 		try {
 			ReadElementEnvironmentSearcherFunction(ParaOrder, Slot);
-			Element& Prm = GetEleOrder(Slot, BSDM_Parameter);
+			Element& Prm = GetEleOrder(Slot,  BSDM_Parameter);
 			fprintf(stderr, "[BSDMprobe] %s sz=%u ordN=%u ordks=%p prmks=%p end=%u page=%u empty=%u%c",
-				Tag, Slot.Size, (unsigned int)GetEleOrderSize(GetEleOrder(Slot, BSDM_Order)),
-				(void*)GetEleOrder(Slot, BSDM_Order).KeySpace, (void*)Prm.KeySpace,
-				(unsigned int)GetUIntElement(GetEleOrder(Prm, BSDM_End)),
-				(unsigned int)GetUIntElement(GetEleOrder(Prm, BSDM_PageSize)),
-				(unsigned int)GetUIntElement(GetEleOrder(Prm, BSDM_EmptyNumber)), 10);
+				Tag, Slot.Size, (unsigned int)GetEleOrderSize(GetEleOrder(Slot,  BSDM_Order)),
+				(void*)GetEleOrder(Slot,  BSDM_Order).KeySpace, (void*)Prm.KeySpace,
+				(unsigned int)GetUIntElement(GetEleOrder(Prm,  BSDM_End)),
+				(unsigned int)GetUIntElement(GetEleOrder(Prm,  BSDM_PageSize)),
+				(unsigned int)GetUIntElement(GetEleOrder(Prm,  BSDM_EmptyNumber)), 10);
 		}
 		catch (...) {
 			fprintf(stderr, "[BSDMprobe] %s miss%c", Tag, 10);
 		}
 		fflush(stderr);
 		ZeroElementFunction(EmptyElement, Slot);
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  2));
 		ReleaseElementFunction(EmptyElement, ParaOrder);
 		ReleaseElementFunction(EmptyElement, CtxSIEl);
 		ReleaseElementFunction(EmptyElement, ItemSIEl);
@@ -3346,14 +3354,14 @@ namespace Q_A {
 			KRSPDZ_UMapSet, KRSPDZ_RecursionOrder, KRSPDZ_SolutionManager,
 			KRSPDZ_Map };
 		for (unsigned int S = 0; S < 8; S++) {
-			if (!ElementOrderSetTest(GetEleOrder(E, Slots[S]), ElementOrderSet)) {
+			if (!ElementOrderSetTest(GetEleOrder(E,  Slots[S]), ElementOrderSet)) {
 				fprintf(stderr, "[ENGSHAPE] fail slot=%u sz=%u ks=%p%c", Slots[S],
-					GetEleOrder(E, Slots[S]).Size, (void*)GetEleOrder(E, Slots[S]).KeySpace, 10);
+					GetEleOrder(E,  Slots[S]).Size, (void*)GetEleOrder(E,  Slots[S]).KeySpace, 10);
 				fflush(stderr);
 				return false;
 			}
 		}
-		Element& X = GetEleOrder(E, KRSPDZ_Exit);
+		Element& X = GetEleOrder(E,  KRSPDZ_Exit);
 		return X.KeySpace != nullptr && X.Size > 0;
 	}
 
@@ -3404,9 +3412,9 @@ namespace Q_A {
 		// 逐登记项检查：语境槽与基础信息槽均非空才尝试装载；
 		// 单项失败（异常/读空）不中断其余项。
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(
-			GetEleOrder(Domain, BLID_CoreKRSDictionaries), CoreKRSD_Parameter), CoreKRSD_PageSize));
+			GetEleOrder(Domain,  BLID_CoreKRSDictionaries),  CoreKRSD_Parameter),  CoreKRSD_PageSize));
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(
-			GetEleOrder(Domain, BLID_CoreKRSDictionaries), CoreKRSD_Parameter), CoreKRSD_End));
+			GetEleOrder(Domain,  BLID_CoreKRSDictionaries),  CoreKRSD_Parameter),  CoreKRSD_End));
 
 		if (NullElementSetTest(Range, NullElementSet)) {
 			NewUIntElementFunction(EmptyElement, Range);
@@ -3417,7 +3425,7 @@ namespace Q_A {
 		Element InspireDictionaries;
 		ElementViewGuard GInspDict(InspireDictionaries);
 		SvcDiagF("[PREP-L] s1a ensure-ctx\n"); fflush(stderr);
-		BootstrapEnsureInspireContext(GetEleOrder(Domain, BLID_EES),
+		BootstrapEnsureInspireContext(GetEleOrder(Domain,  BLID_EES),
 			InspireDictionaries);
 		SvcDiagF("[PREP-L] s1b ctx-done null=%d\n",
 			NullElementSetTest(InspireDictionaries, NullElementSet)?1:0); fflush(stderr);
@@ -3425,7 +3433,7 @@ namespace Q_A {
 		Element ReadDomain;
 		GetUIntElement(UIntElement) = BRID_OrderSize;
 		UIntNewElementOrderFunction(UIntElement, ReadDomain);
-		GetEleOrder(ReadDomain, BRID_EES) |= GetEleOrder(Domain, BLID_EES);
+		GetEleOrder(ReadDomain,  BRID_EES) |= GetEleOrder(Domain,  BLID_EES);
 		// InspireDictionaries 是 EES 里 BSDM 的**借用视图**。BootstrapReadInspire
 		// DictionariesFunction 会在它上面做 Login，而 Login 扩容时的做法是
 		// "Release(BSDM_Order) 再换新序"——若直接写在视图上，等于原地改写 EES
@@ -3444,30 +3452,30 @@ namespace Q_A {
 			ZeroElementFunction(EmptyElement, InspireDictionaries);
 			InspireDictionaries |= BSDMWork;
 		}
-		GetEleOrder(ReadDomain, BRID_InspireDictionaries) |= BSDMWork;
+		GetEleOrder(ReadDomain,  BRID_InspireDictionaries) |= BSDMWork;
 
 		for (unsigned int midI = 0; midI < End; midI++) {
 			Element& Entry = GetEleOrder(GetEleOrder(GetEleOrder(
-				GetEleOrder(Domain, BLID_CoreKRSDictionaries), CoreKRSD_Order), midI / PageSize),
+				GetEleOrder(Domain,  BLID_CoreKRSDictionaries),  CoreKRSD_Order),  midI / PageSize), 
 				(midI % PageSize) * CoreKRSD_OrderSize);
 
-			Element& ContextSI = GetEleOrder(Entry, CoreKRSD_Context);
-			Element& BaseInfoSI = GetEleOrder(Entry, CoreKRSD_BaseInformation);
+			Element& ContextSI = GetEleOrder(Entry,  CoreKRSD_Context);
+			Element& BaseInfoSI = GetEleOrder(Entry,  CoreKRSD_BaseInformation);
 			if (NullElementSetTest(ContextSI, NullElementSet) ||
 				NullElementSetTest(BaseInfoSI, NullElementSet)) {
 				continue;
 			}
 
-			GetEleOrder(ReadDomain, BRID_ContextSuperIndex) |= ContextSI;
-			GetEleOrder(ReadDomain, BRID_BaseInformationSI) |= BaseInfoSI;
+			GetEleOrder(ReadDomain,  BRID_ContextSuperIndex) |= ContextSI;
+			GetEleOrder(ReadDomain,  BRID_BaseInformationSI) |= BaseInfoSI;
 
 			SvcDiagF("[PREP-L] entry=%u ctx-null=%d base-null=%d\n", midI,
 				NullElementSetTest(ContextSI, NullElementSet)?1:0,
 				NullElementSetTest(BaseInfoSI, NullElementSet)?1:0); fflush(stderr);
 			try {
 				if (!BootstrapReadInspireDictionariesSEH(ReadDomain, LoadCount)) {
-					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_ContextSuperIndex));
-					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_BaseInformationSI));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_ContextSuperIndex));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_BaseInformationSI));
 					continue;
 				}
 				if (gEngBufWatch != nullptr && *(unsigned int*)gEngBufWatch != gEngBufW0) {
@@ -3478,18 +3486,18 @@ namespace Q_A {
 				}
 			}
 			catch (Element&) {
-				ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_ContextSuperIndex));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_BaseInformationSI));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_ContextSuperIndex));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_BaseInformationSI));
 				continue;
 			}
 			GetUIntElement(Range) += GetUIntElement(LoadCount);
 
-			ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_ContextSuperIndex));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_BaseInformationSI));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_ContextSuperIndex));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_BaseInformationSI));
 		}
 
-		ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_EES));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain, BRID_InspireDictionaries));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_EES));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_InspireDictionaries));
 		ZeroElementFunction(EmptyElement, InspireDictionaries);
 		ReleaseElementFunction(EmptyElement, ReadDomain);
 		ReleaseElementFunction(EmptyElement, LoadCount);
@@ -3529,12 +3537,12 @@ namespace Q_A {
 
 		// 语境存在性：遍历 EES 的 SubEES 序比对语境超索引。
 		unsigned int SubEESNumber =
-			GetEleOrderSize(GetEleOrder(EES, EESSubEES));
+			GetEleOrderSize(GetEleOrder(EES,  EESSubEES));
 		unsigned int midI;
 		for (midI = 0; midI < SubEESNumber; midI++) {
-			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(
-				EES, EESSubEES), midI), SubEESSuperIndex);
+			GetEleOrder(ParaPair,  0) |= ContextSuperIndex;
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(
+				EES,  EESSubEES),  midI),  SubEESSuperIndex);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
 				break;
@@ -3553,10 +3561,10 @@ namespace Q_A {
 			Element LoginOrder;
 			GetUIntElement(UIntElement) = 3;
 			UIntNewElementOrderFunction(UIntElement, LoginOrder);
-			GetEleOrder(LoginOrder, SubEESSuperIndex) |= ContextSuperIndex;
-			GetEleOrder(LoginOrder, SubEESEle) &= SubEESElement;
+			GetEleOrder(LoginOrder,  SubEESSuperIndex) |= ContextSuperIndex;
+			GetEleOrder(LoginOrder,  SubEESEle) &= SubEESElement;
 			LoginSuperIndexSubEESMapSetFunction(EmptyElement,
-				GetEleOrder(LoginOrder, SubEESMap));
+				GetEleOrder(LoginOrder,  SubEESMap));
 			LoginSubEESEESFunction(LoginOrder, EES);
 			ReleaseElementFunction(EmptyElement, LoginOrder);
 		}
@@ -3565,9 +3573,9 @@ namespace Q_A {
 		Element ParaOrder;
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
-		GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
-		GetEleOrder(ParaOrder, 1) |= ItemSuperIndex;
-		GetEleOrder(ParaOrder, 2) |= EES;
+		GetEleOrder(ParaOrder,  0) |= ContextSuperIndex;
+		GetEleOrder(ParaOrder,  1) |= ItemSuperIndex;
+		GetEleOrder(ParaOrder,  2) |= EES;
 
 		// 项存在性不能只看"非空"：一个被清空的 BSDM 外壳（页表 0 项、
 		// 参数表 KeySpace 为空）同样"非空"，但它的每一次 Login 都会在
@@ -3575,9 +3583,9 @@ namespace Q_A {
 		auto BsdmShapeOk = [](Element& D) -> bool {
 			using namespace BootstrapSolutionDictionariesManager_Struct;
 			if (D.KeySpace == nullptr || D.Size < sizeof(Element) * 2) return false;
-			Element& Prm = GetEleOrder(D, BSDM_Parameter);
+			Element& Prm = GetEleOrder(D,  BSDM_Parameter);
 			if (Prm.KeySpace == nullptr || GetEleOrderSize(Prm) <= BSDM_EmptyNumber) return false;
-			Element& Ord = GetEleOrder(D, BSDM_Order);
+			Element& Ord = GetEleOrder(D,  BSDM_Order);
 			if (Ord.KeySpace == nullptr) return false;
 			return true;
 		};
@@ -3590,17 +3598,17 @@ namespace Q_A {
 			if (!ItemRegistered && !NullElementSetTest(InspireDictionaries, NullElementSet)) {
 				fprintf(stderr, "[BDM] shape-bad sz=%u ordN=%u -> rebuild%c",
 					InspireDictionaries.Size,
-					(unsigned int)GetEleOrderSize(GetEleOrder(InspireDictionaries, 0)), 10);
+					(unsigned int)GetEleOrderSize(GetEleOrder(InspireDictionaries,  0)), 10);
 				fflush(stderr);
 				// 槽位里是坏壳：先注销，让下面的 Login 走"新建"路径。
 				Element LOut;
 				NewOrderedPairFunction(EmptyElement, LOut);
-				GetEleOrder(LOut, 0) |= ContextSuperIndex;
-				GetEleOrder(LOut, 1) |= ItemSuperIndex;
+				GetEleOrder(LOut,  0) |= ContextSuperIndex;
+				GetEleOrder(LOut,  1) |= ItemSuperIndex;
 				try { LogoutElementEnvironmentSearcherFunction(LOut, EES); }
 				catch (...) {}
-				ZeroElementFunction(EmptyElement, GetEleOrder(LOut, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(LOut, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(LOut,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(LOut,  1));
 				ReleaseElementFunction(EmptyElement, LOut);
 				ZeroElementFunction(EmptyElement, InspireDictionaries);
 			}
@@ -3615,16 +3623,16 @@ namespace Q_A {
 			NewBootstrapSolutionDictionariesManagerFunction(EmptyElement,
 				DictionariesManager);
 
-			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
-			GetEleOrder(ParaPair, 1) |= ItemSuperIndex;
+			GetEleOrder(ParaPair,  0) |= ContextSuperIndex;
+			GetEleOrder(ParaPair,  1) |= ItemSuperIndex;
 			LoginElementEnvironmentSearcherFunction(ParaPair, EES);
 			SortElementEnvironmentSearcherFunction(EmptyElement, EES);
 
-			GetEleOrder(ParaOrder, 2) &= DictionariesManager;
+			GetEleOrder(ParaOrder,  2) &= DictionariesManager;
 			PutElementEnvironmentSearcherFunction(ParaOrder, EES);
 
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
-			GetEleOrder(ParaOrder, 2) |= EES;
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  2));
+			GetEleOrder(ParaOrder,  2) |= EES;
 			ReadElementEnvironmentSearcherFunction(ParaOrder, InspireDictionaries);
 		}
 
@@ -3641,9 +3649,9 @@ namespace Q_A {
 		{
 			Element Probe;
 			ElementViewGuard GProbe(Probe);
-			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= KRSPDZItemSI;
-			GetEleOrder(ParaOrder, 2) |= EES;
+			GetEleOrder(ParaOrder,  0) |= ContextSuperIndex;
+			GetEleOrder(ParaOrder,  1) |= KRSPDZItemSI;
+			GetEleOrder(ParaOrder,  2) |= EES;
 			try {
 				ReadElementEnvironmentSearcherFunction(ParaOrder, Probe);
 				EngineRegistered = !NullElementSetTest(Probe, NullElementSet)
@@ -3661,9 +3669,9 @@ namespace Q_A {
 			catch (Element&) {
 			}
 			ZeroElementFunction(EmptyElement, Probe);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  2));
 		}
 
 		if (!EngineRegistered) {
@@ -3682,16 +3690,16 @@ namespace Q_A {
 
 			KRSPollingDrivenZeroConstructRecursionFlowMapFunction(EmptyElement, Engine);
 
-			GetEleOrder(ParaOrder, 0) |= EES;
+			GetEleOrder(ParaOrder,  0) |= EES;
 			ConstructKRSPollingDrivenZeroEESMapFunction(EmptyElement,
-				GetEleOrder(ParaOrder, 1));
+				GetEleOrder(ParaOrder,  1));
 			SetKRSPollingDrivenZeroEESFunction(ParaOrder, Engine);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 
 			// 登录引擎本体。
-			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
-			GetEleOrder(ParaPair, 1) |= KRSPDZItemSI;
+			GetEleOrder(ParaPair,  0) |= ContextSuperIndex;
+			GetEleOrder(ParaPair,  1) |= KRSPDZItemSI;
 			try {
 				LoginElementEnvironmentSearcherFunction(ParaPair, EES);
 				BootstrapProbeBsdmSlot(EES, ContextSI, DictionariesManagerSI, "pre-sort");
@@ -3703,17 +3711,17 @@ namespace Q_A {
 				// (failed the shape probe): the Put below overwrites it.
 			}
 
-			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= KRSPDZItemSI;
+			GetEleOrder(ParaOrder,  0) |= ContextSuperIndex;
+			GetEleOrder(ParaOrder,  1) |= KRSPDZItemSI;
 			Element EnginePut;
 			CopyElementFunction(Engine, EnginePut);
-			GetEleOrder(ParaOrder, 2) &= EnginePut;
+			GetEleOrder(ParaOrder,  2) &= EnginePut;
 			PutElementEnvironmentSearcherFunction(ParaOrder, EES);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  2));
 
 			// Arm the free-watch on the actually stored buffer: read the
 			// item back so the watch tracks the record's KeySpace exactly.
-			GetEleOrder(ParaOrder, 2) |= EES;
+			GetEleOrder(ParaOrder,  2) |= EES;
 			{
 				Element EngRB;
 				ElementViewGuard GEngRB(EngRB);
@@ -3725,7 +3733,7 @@ namespace Q_A {
 				ZeroElementFunction(EmptyElement, EngRB);
 				BootstrapEngWatchDisarm();
 			}
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  2));
 
 			// 地址生成器绑定特殊图（专属工厂 AskAddress 向特殊图展开新节点）。
 			Element ACMItemSI;
@@ -3735,10 +3743,10 @@ namespace Q_A {
 			Element AddressCreater;
 			NewAddressCreaterManagerFunction(EmptyElement, AddressCreater);
 			SetAddressCreaterManagerMapFunction(
-				GetEleOrder(Engine, KRSPDZ_QuestionMap), AddressCreater);
+				GetEleOrder(Engine,  KRSPDZ_QuestionMap), AddressCreater);
 
-			GetEleOrder(ParaPair, 0) |= ContextSuperIndex;
-			GetEleOrder(ParaPair, 1) |= ACMItemSI;
+			GetEleOrder(ParaPair,  0) |= ContextSuperIndex;
+			GetEleOrder(ParaPair,  1) |= ACMItemSI;
 			try {
 				LoginElementEnvironmentSearcherFunction(ParaPair, EES);
 				SortElementEnvironmentSearcherFunction(EmptyElement, EES);
@@ -3747,20 +3755,20 @@ namespace Q_A {
 				// existing slot kept: the Put below overwrites it
 			}
 
-			GetEleOrder(ParaOrder, 0) |= ContextSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= ACMItemSI;
-			GetEleOrder(ParaOrder, 2) &= AddressCreater;
+			GetEleOrder(ParaOrder,  0) |= ContextSuperIndex;
+			GetEleOrder(ParaOrder,  1) |= ACMItemSI;
+			GetEleOrder(ParaOrder,  2) &= AddressCreater;
 			PutElementEnvironmentSearcherFunction(ParaOrder, EES);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  2));
 
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 			ReleaseElementFunction(EmptyElement, ACMItemSI);
 		}
 
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  2));
 		ReleaseElementFunction(EmptyElement, ParaOrder);
 		ReleaseElementFunction(EmptyElement, ContextSuperIndex);
 		ReleaseElementFunction(EmptyElement, ItemSuperIndex);
@@ -3788,13 +3796,13 @@ namespace Q_A {
 
 		// 提交方基址 = 字典对象 SI 的段（对象属本库）。
 		unsigned int KRSOffset;
-		SuperIndexToUIntFunction(GetEleOrder(Domain, BAID_DictionariesObjectSI), UIntElement);
+		SuperIndexToUIntFunction(GetEleOrder(Domain,  BAID_DictionariesObjectSI), UIntElement);
 		KRSOffset = GetUIntElement(UIntElement) & 0xFFFF0000;
 
 		// 1) SMIMD → CannedData 流；构造字典意向性对象并写入语境。
 		Element StreamInformation;
 		SolutionMatchInformationManagerDictionariesToInformationFunction(
-			GetEleOrder(Domain, BAID_Dictionaries), StreamInformation);
+			GetEleOrder(Domain,  BAID_Dictionaries), StreamInformation);
 
 		Element DictionariesObject;
 		NewIntentionalityObjectFunction(EmptyElement, DictionariesObject);
@@ -3804,24 +3812,24 @@ namespace Q_A {
 		UIntToSuperIndexFunction(UIntElement, CannedSuperIndex);
 		AddIntentionalityObjectFunction(CannedSuperIndex, DictionariesObject);
 
-		GetEleOrder(ParaPair, 0) |= CannedSuperIndex;
-		GetEleOrder(ParaPair, 1) |= DictionariesObject;
+		GetEleOrder(ParaPair,  0) |= CannedSuperIndex;
+		GetEleOrder(ParaPair,  1) |= DictionariesObject;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
-		GetEleOrder(ParaPair, 0) |= UIntElement;
-		GetEleOrder(ParaPair, 1) &= StreamInformation;
+		GetEleOrder(ParaPair,  0) |= UIntElement;
+		GetEleOrder(ParaPair,  1) &= StreamInformation;
 		PutIntentionalityObjectFunction(ParaPair, DictionariesObject);
 		ReleaseElementFunction(EmptyElement, CannedSuperIndex);
 
-		GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, BAID_ContextSuperIndex);
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, BAID_DictionariesObjectSI);
-		GetEleOrder(ParaOrder, 2) &= DictionariesObject;
-		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, BAID_EES));
+		GetEleOrder(ParaOrder,  0) |= GetEleOrder(Domain,  BAID_ContextSuperIndex);
+		GetEleOrder(ParaOrder,  1) |= GetEleOrder(Domain,  BAID_DictionariesObjectSI);
+		GetEleOrder(ParaOrder,  2) &= DictionariesObject;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain,  BAID_EES));
 
 		// 2) 基础信息实例挂接质性序偶 {BootstrapInspireSolution → DictObjSI}：
 		//    对象移出（Get）→ 加/换序偶 → 写回（Put）。
 		Element BaseInfoObject;
-		GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, BAID_BaseInformationSI);
-		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, BAID_EES);
+		GetEleOrder(ParaOrder,  1) |= GetEleOrder(Domain,  BAID_BaseInformationSI);
+		GetEleOrder(ParaOrder,  2) |= GetEleOrder(Domain,  BAID_EES);
 		try {
 			GetElementEnvironmentSearcherFunction(ParaOrder, BaseInfoObject);
 		}
@@ -3836,24 +3844,24 @@ namespace Q_A {
 		GetUIntElement(UIntElement) = ISIOffset + BootstrapInspireSolution;
 		UIntToSuperIndexFunction(UIntElement, QualitySuperIndex);
 
-		GetEleOrder(ParaPair, 0) |= QualitySuperIndex;
-		GetEleOrder(ParaPair, 1) |= BaseInfoObject;
+		GetEleOrder(ParaPair,  0) |= QualitySuperIndex;
+		GetEleOrder(ParaPair,  1) |= BaseInfoObject;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
 			AddIntentionalityObjectFunction(QualitySuperIndex, BaseInfoObject);
-			GetEleOrder(ParaPair, 1) |= BaseInfoObject;
+			GetEleOrder(ParaPair,  1) |= BaseInfoObject;
 			SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 		}
 
 		Element MaterialCopy;
-		CopyElementFunction(GetEleOrder(Domain, BAID_DictionariesObjectSI), MaterialCopy);
-		GetEleOrder(ParaPair, 0) |= UIntElement;
-		GetEleOrder(ParaPair, 1) &= MaterialCopy;
+		CopyElementFunction(GetEleOrder(Domain,  BAID_DictionariesObjectSI), MaterialCopy);
+		GetEleOrder(ParaPair,  0) |= UIntElement;
+		GetEleOrder(ParaPair,  1) &= MaterialCopy;
 		PutIntentionalityObjectFunction(ParaPair, BaseInfoObject);
 		ReleaseElementFunction(EmptyElement, QualitySuperIndex);
 
-		GetEleOrder(ParaOrder, 2) &= BaseInfoObject;
-		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain, BAID_EES));
+		GetEleOrder(ParaOrder,  2) &= BaseInfoObject;
+		PutElementEnvironmentSearcherFunction(ParaOrder, GetEleOrder(Domain,  BAID_EES));
 
 		ReleaseElementFunction(EmptyElement, ParaOrder);
 		ReleaseElementFunction(EmptyElement, ParaPair);
@@ -3935,14 +3943,14 @@ namespace Q_A {
 		GetUIntElement(Range) = 0;
 
 		using namespace KRSPollingDrivenZero_Struct;
-		Element& Engine = GetEleOrder(Domain, 0);
+		Element& Engine = GetEleOrder(Domain,  0);
 		if (NullElementSetTest(Engine, NullElementSet)) {
 			AttachTrace("[FAT] s1b Engine null, abort\n"); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, ParaPair);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
 		}
-		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
+		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
 		if (NullElementSetTest(EES, NullElementSet)) {
 			AttachTrace("[FAT] s1c EES null, abort\n"); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, ParaPair);
@@ -3960,9 +3968,9 @@ namespace Q_A {
 			Element P3;
 			GetUIntElement(UIntElement) = 3;
 			UIntNewElementOrderFunction(UIntElement, P3);
-			GetEleOrder(P3, 0) |= Ctx0;
-			GetEleOrder(P3, 1) |= _8b;
-			GetEleOrder(P3, 2) |= EES;
+			GetEleOrder(P3,  0) |= Ctx0;
+			GetEleOrder(P3,  1) |= _8b;
+			GetEleOrder(P3,  2) |= EES;
 			ZeroElementFunction(EmptyElement, CoreKRSD);
 			try {
 				ReadElementEnvironmentSearcherFunction(P3, CoreKRSD);
@@ -3982,17 +3990,17 @@ namespace Q_A {
 		unsigned int EntryU = 66050;
 		unsigned int OffU = 0x250000;
 		if (GetEleOrderSize(Domain) > 1 &&
-			GetEleOrder(Domain, 1).KeySpace != nullptr) {
-			EntryU = GetUIntElement(GetEleOrder(Domain, 1));
+			GetEleOrder(Domain,  1).KeySpace != nullptr) {
+			EntryU = GetUIntElement(GetEleOrder(Domain,  1));
 		}
 		if (GetEleOrderSize(Domain) > 2 &&
-			GetEleOrder(Domain, 2).KeySpace != nullptr) {
-			OffU = GetUIntElement(GetEleOrder(Domain, 2));
+			GetEleOrder(Domain,  2).KeySpace != nullptr) {
+			OffU = GetUIntElement(GetEleOrder(Domain,  2));
 		}
 		AttachTrace("[FAT] s3d dom=%u e1=%d e2=%d entry=%u off=0x%X\n",
 			GetEleOrderSize(Domain),
-			GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr ? 1 : 0,
-			GetEleOrderSize(Domain) > 2 && GetEleOrder(Domain, 2).KeySpace != nullptr ? 1 : 0,
+			GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain,  1).KeySpace != nullptr ? 1 : 0,
+			GetEleOrderSize(Domain) > 2 && GetEleOrder(Domain,  2).KeySpace != nullptr ? 1 : 0,
 			EntryU, OffU);
 		GetUIntElement(UIntElement) = EntryU;
 		UIntToSuperIndexFunction(UIntElement, EntrySI);
@@ -4018,12 +4026,12 @@ namespace Q_A {
 		Element CtxSI, BaseInfoSI;
 		ZeroElementFunction(EmptyElement, CtxSI);
 		ZeroElementFunction(EmptyElement, BaseInfoSI);
-		GetEleOrder(ParaPair, 0) |= EntrySI;
-		GetEleOrder(ParaPair, 1) |= CoreKRSD;
+		GetEleOrder(ParaPair,  0) |= EntrySI;
+		GetEleOrder(ParaPair,  1) |= CoreKRSD;
 		AttachTrace("[FAT] s3e dict end=%u psz=%u ordsz=%u\n",
-			GetUIntElement(GetEleOrder(GetEleOrder(CoreKRSD, CoreKRSDictionaries_Struct::CoreKRSD_Parameter), CoreKRSDictionaries_Struct::CoreKRSD_End)),
-			GetUIntElement(GetEleOrder(GetEleOrder(CoreKRSD, CoreKRSDictionaries_Struct::CoreKRSD_Parameter), CoreKRSDictionaries_Struct::CoreKRSD_PageSize)),
-			GetEleOrderSize(GetEleOrder(CoreKRSD, CoreKRSDictionaries_Struct::CoreKRSD_Order))); fflush(stderr);
+			GetUIntElement(GetEleOrder(GetEleOrder(CoreKRSD,  CoreKRSDictionaries_Struct::CoreKRSD_Parameter),  CoreKRSDictionaries_Struct::CoreKRSD_End)),
+			GetUIntElement(GetEleOrder(GetEleOrder(CoreKRSD,  CoreKRSDictionaries_Struct::CoreKRSD_Parameter),  CoreKRSDictionaries_Struct::CoreKRSD_PageSize)),
+			GetEleOrderSize(GetEleOrder(CoreKRSD,  CoreKRSDictionaries_Struct::CoreKRSD_Order))); fflush(stderr);
 		try { ReadCoreKRSDictionariesContextFunction(ParaPair, CtxSI); }
 		catch (...) { AttachTrace("[FAT] s3e ctx-exc\n"); }
 		AttachTrace("[FAT] s3f ctx done null=%d\n",
@@ -4036,7 +4044,7 @@ namespace Q_A {
 			NullElementSetTest(CtxSI, NullElementSet)?0:1,
 			NullElementSetTest(BaseInfoSI, NullElementSet)?0:1); fflush(stderr);
 		const bool HaveBSDM = GetEleOrderSize(Domain) > 3 &&
-			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet);
+			!NullElementSetTest(GetEleOrder(Domain,  3), NullElementSet);
 		if (!DirectArchiveAttach && !HaveBSDM &&
 			(NullElementSetTest(CtxSI, NullElementSet) ||
 			NullElementSetTest(BaseInfoSI, NullElementSet))) {
@@ -4241,11 +4249,11 @@ namespace Q_A {
 			}
 
 			fprintf(stderr, "[FAT] s5slm slot=%u fend=%u send=%u\n", Slot,
-				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(SLM, SL_FirstMap), SLNO_Parameter), SLNO_End)),
-				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(SLM, SL_SecoundMap), SLNO_Parameter), SLNO_End))); fflush(stderr);
-			Element& FirstMap = GetEleOrder(SLM, SL_FirstMap);
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(SLM,  SL_FirstMap),  SLNO_Parameter),  SLNO_End)),
+				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(SLM,  SL_SecoundMap),  SLNO_Parameter),  SLNO_End))); fflush(stderr);
+			Element& FirstMap = GetEleOrder(SLM,  SL_FirstMap);
 			if (GetUIntElement(GetEleOrder(GetEleOrder(
-				FirstMap, SLNO_Parameter), SLNO_End)) != 1) {
+				FirstMap,  SLNO_Parameter),  SLNO_End)) != 1) {
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 				continue;
 			}
@@ -4261,8 +4269,8 @@ namespace Q_A {
 				GetUIntElement(UIntElement) = 2;
 				UIntNewElementOrderFunction(UIntElement, ParaN);
 				GetUIntElement(UIntElement) = 0;
-				GetEleOrder(ParaN, 0) |= UIntElement;
-				GetEleOrder(ParaN, 1) |= FirstMap;
+				GetEleOrder(ParaN,  0) |= UIntElement;
+				GetEleOrder(ParaN,  1) |= FirstMap;
 				ReadSolutionLanguageNodeOrderFunction(ParaN, Node0);
 				ReleaseElementFunction(EmptyElement, ParaN);
 				if (Node0.KeySpace == nullptr ||
@@ -4280,7 +4288,7 @@ namespace Q_A {
 				// 直挂只收 Math* 叶子解法；服务型包装（首节点 CopyElement）留给路由脚本。
 				if (DirectArchiveAttach) {
 					Element LeafKey;
-					bool IsMathLeaf = MathKeyForMI(GetEleOrder(Node0, MapInformation), LeafKey);
+					bool IsMathLeaf = MathKeyForMI(GetEleOrder(Node0,  MapInformation), LeafKey);
 					ReleaseElementFunction(EmptyElement, LeafKey);
 					if (!IsMathLeaf) {
 						ZeroElementFunction(EmptyElement, Node0);
@@ -4289,22 +4297,22 @@ namespace Q_A {
 						continue;
 					}
 				}
-				CopyElementFunction(GetEleOrder(Node0, MapInformation), GetEleOrder(G, SMIO_MapInformation));
-				NewUIntElementFunction(EmptyElement, GetEleOrder(G, SMIO_Number));
-				GetUIntElement(GetEleOrder(G, SMIO_Number)) = 1;
+				CopyElementFunction(GetEleOrder(Node0,  MapInformation), GetEleOrder(G,  SMIO_MapInformation));
+				NewUIntElementFunction(EmptyElement, GetEleOrder(G,  SMIO_Number));
+				GetUIntElement(GetEleOrder(G,  SMIO_Number)) = 1;
 				GetUIntElement(UIntElement) = 1;
 				UIntNewElementOrderFunction(UIntElement, AO);
-				NewUIntElementFunction(EmptyElement, GetEleOrder(AO, 0));
-				GetUIntElement(GetEleOrder(AO, 0)) = 0;
-				GetEleOrder(G, SMIO_AddressOrder) &= AO;
+				NewUIntElementFunction(EmptyElement, GetEleOrder(AO,  0));
+				GetUIntElement(GetEleOrder(AO,  0)) = 0;
+				GetEleOrder(G,  SMIO_AddressOrder) &= AO;
 				ReleaseElementFunction(EmptyElement, AO);
 				ZeroElementFunction(EmptyElement, Node0);
 				GetUIntElement(UIntElement) = 2;
 				UIntNewElementOrderFunction(UIntElement, SMIO);
-				GetEleOrder(SMIO, SMIO_Order) &= G;
+				GetEleOrder(SMIO,  SMIO_Order) &= G;
 				ReleaseElementFunction(EmptyElement, G);
-				NewUIntElementFunction(EmptyElement, GetEleOrder(SMIO, SMIO_End));
-				GetUIntElement(GetEleOrder(SMIO, SMIO_End)) = 1;
+				NewUIntElementFunction(EmptyElement, GetEleOrder(SMIO,  SMIO_End));
+				GetUIntElement(GetEleOrder(SMIO,  SMIO_End)) = 1;
 			}
 			fprintf(stderr, "[FAT] s5o smio built slot=%u\n", Slot); fflush(stderr);
 						{
@@ -4312,7 +4320,7 @@ namespace Q_A {
 				// LevelInformation 保持 End=0 空层序——递归匹配按
 				// Floor>=End 早退命中，不消费伪造的首层副本。
 				NewSolutionLevelMatchInformationOrderFunction(EmptyElement, Lvl);
-				GetEleOrder(SMIM, SMIM_LevelInformation) &= Lvl;
+				GetEleOrder(SMIM,  SMIM_LevelInformation) &= Lvl;
 			}
 fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			SetSMIMFirstLevelInformationFunction(SMIO, SMIM);
@@ -4325,19 +4333,19 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			try {
 				fprintf(stderr, "[FAT] s5c login slot=%u\n", Slot); fflush(stderr);
 				LoginSolutionMatchInformationManagerDictionariesFunction(ArchSIEle, SMIMD);
-				GetUIntElement(GetEleOrder(GetEleOrder(SMIMD, SMIMD_Parameter), SMIMD_End)) += 1;
+				GetUIntElement(GetEleOrder(GetEleOrder(SMIMD,  SMIMD_Parameter),  SMIMD_End)) += 1;
 				fprintf(stderr, "[FAT] s5d select slot=%u\n", Slot); fflush(stderr);
 				Element AddrE;
 				NewUIntElementFunction(EmptyElement, AddrE);
-				GetEleOrder(ParaPair, 0) |= ArchSIEle;
-				GetEleOrder(ParaPair, 1) |= SMIMD;
+				GetEleOrder(ParaPair,  0) |= ArchSIEle;
+				GetEleOrder(ParaPair,  1) |= SMIMD;
 				SelectSolutionMatchInformationManagerDictionariesFunction(ParaPair, AddrE);
 				fprintf(stderr, "[FAT] s5e addr=%u slot=%u\n", GetUIntElement(AddrE), Slot); fflush(stderr);
 				Element PutDom;
 				GetUIntElement(UIntElement) = 2;
 				UIntNewElementOrderFunction(UIntElement, PutDom);
-				GetEleOrder(PutDom, 0) &= AddrE;
-				GetEleOrder(PutDom, 1) &= SMIM;
+				GetEleOrder(PutDom,  0) &= AddrE;
+				GetEleOrder(PutDom,  1) &= SMIM;
 				PutSolutionMatchInformationManagerDictionariesFunction(PutDom, SMIMD);
 				ReleaseElementFunction(EmptyElement, PutDom);
 				fprintf(stderr, "[FAT] s5f put done slot=%u\n", Slot); fflush(stderr);
@@ -4352,7 +4360,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				// 所有权移交到存活容器（push_back 拷贝的是字节副本，
 				// 原 buffer 随局部 SLM 析构释放会让字典内视图悬空）。
 				if (GetEleOrderSize(Domain) > 3 &&
-					!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet)) {
+					!NullElementSetTest(GetEleOrder(Domain,  3), NullElementSet)) {
 					// BSDM 活字典路径：静态 deque 进程寿命+引用稳定
 					// （vector 重定位同样会让 SMIM 视图悬空）。
 					static std::deque<Element> LiveSLMStore;
@@ -4377,11 +4385,11 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			Element AttachDom, NullR;
 			GetUIntElement(UIntElement) = 5;
 			UIntNewElementOrderFunction(UIntElement, AttachDom);
-			GetEleOrder(AttachDom, 0) |= CtxSI;
-			GetEleOrder(AttachDom, 1) |= BaseInfoSI;
-			GetEleOrder(AttachDom, 2) |= DictObjSI;
-			GetEleOrder(AttachDom, 3) |= SMIMD;
-			GetEleOrder(AttachDom, 4) |= EES;
+			GetEleOrder(AttachDom,  0) |= CtxSI;
+			GetEleOrder(AttachDom,  1) |= BaseInfoSI;
+			GetEleOrder(AttachDom,  2) |= DictObjSI;
+			GetEleOrder(AttachDom,  3) |= SMIMD;
+			GetEleOrder(AttachDom,  4) |= EES;
 			ZeroElementFunction(EmptyElement, NullR);
 			fprintf(stderr, "[FAT] s6 attach begin attached=%u\n", Attached); fflush(stderr);
 			try {
@@ -4398,8 +4406,8 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			GetUIntElement(UIntElement) = 65595;
 			UIntToSuperIndexFunction(UIntElement, BootSI);
 			try {
-				GetEleOrder(ParaPair, 0) |= EntrySI;
-				GetEleOrder(ParaPair, 1) |= BootSI;
+				GetEleOrder(ParaPair,  0) |= EntrySI;
+				GetEleOrder(ParaPair,  1) |= BootSI;
 				LoginCoreKRSDependFunction(ParaPair, CoreKRSD);
 			}
 			catch (...) {}
@@ -4428,16 +4436,16 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				}
 				GetUIntElement(UIntElement) = 3;
 				UIntNewElementOrderFunction(UIntElement, PostDom);
-				GetEleOrder(PostDom, 0) |= CtxFF;
-				GetEleOrder(PostDom, 1) |= KeySI;
-				GetEleOrder(PostDom, 2) |= KeyStream;
+				GetEleOrder(PostDom,  0) |= CtxFF;
+				GetEleOrder(PostDom,  1) |= KeySI;
+				GetEleOrder(PostDom,  2) |= KeyStream;
 				fprintf(stderr, "[FAT] s7b key built\n"); fflush(stderr);
 				try {
 					PutElementEnvironmentSearcherFunction(PostDom, EES);
 				}
 				catch (...) {}
 				fprintf(stderr, "[FAT] s7c put-ees done\n"); fflush(stderr);
-				ZeroElementFunction(EmptyElement, GetEleOrder(PostDom, 2));
+				ZeroElementFunction(EmptyElement, GetEleOrder(PostDom,  2));
 				ReleaseElementFunction(EmptyElement, PostDom);
 				ReleaseElementFunction(EmptyElement, KeySI);
 				ReleaseElementFunction(EmptyElement, CtxFF);
@@ -4450,24 +4458,24 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		auto FindBSDMPage = [&](Element& KeySI, Element& B) -> unsigned int {
 			using namespace BootstrapSolutionDictionariesManager_Struct;
 			unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(
-				B, BSDM_Parameter), BSDM_PageSize));
+				B,  BSDM_Parameter),  BSDM_PageSize));
 			unsigned int E = GetUIntElement(GetEleOrder(GetEleOrder(
-				B, BSDM_Parameter), BSDM_End));
+				B,  BSDM_Parameter),  BSDM_End));
 			Element BP, BB;
 			NewOrderedPairFunction(EmptyElement, BP);
 			NewBoolElementFunction(EmptyElement, BB);
 			unsigned int Hit = UINT_MAX;
 			for (unsigned int D = 0; D < E; D++) {
 				Element& K = GetEleOrder(GetEleOrder(GetEleOrder(
-					B, BSDM_Order), D / Pg),
+					B,  BSDM_Order),  D / Pg), 
 					(D % Pg) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 				if (NullElementSetTest(K, NullElementSet)) continue;
-				GetEleOrder(BP, 0) |= KeySI;
-				GetEleOrder(BP, 1) |= K;
+				GetEleOrder(BP,  0) |= KeySI;
+				GetEleOrder(BP,  1) |= K;
 				try { ElementEqualFunction(BP, BB); }
 				catch (...) { GetBoolElement(BB) = false; }
-				ZeroElementFunction(EmptyElement, GetEleOrder(BP, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(BP, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(BP,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(BP,  1));
 				if (GetBoolElement(BB)) { Hit = D; break; }
 			}
 			ReleaseElementFunction(EmptyElement, BP);
@@ -4478,9 +4486,9 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		// assembled SMIMD as one page (key = DictObjSI) so catch/
 		// construct read it in memory - no base-info reload chain.
 		if (Attached != 0 && GetEleOrderSize(Domain) > 3 &&
-			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet)) {
+			!NullElementSetTest(GetEleOrder(Domain,  3), NullElementSet)) {
 			using namespace BootstrapSolutionDictionariesManager_Struct;
-			Element& LBSDM = GetEleOrder(Domain, 3);
+			Element& LBSDM = GetEleOrder(Domain,  3);
 			Element Addr2, SICopy;
 			NewUIntElementFunction(EmptyElement, Addr2);
 			CopyElementFunction(DictObjSI, SICopy);
@@ -4491,8 +4499,8 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			}
 			catch (...) { Have2 = false; }
 			SvcDiagF("[BDL] have=%d%c", Have2?1:0, 10); fflush(stderr);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 			if (!Have2) {
 				bool Ok2 = false;
 				try {
@@ -4511,14 +4519,14 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					}
 					catch (...) { GetUIntElement(Addr2) = UINT_MAX; }
 					ZeroElementFunction(EmptyElement,
-						GetEleOrder(ParaPair, 0));
+						GetEleOrder(ParaPair,  0));
 					ZeroElementFunction(EmptyElement,
-						GetEleOrder(ParaPair, 1));
+						GetEleOrder(ParaPair,  1));
 					SvcDiagF("[BDL] addr2=%u%c",
 						GetUIntElement(Addr2), 10); fflush(stderr);
 					if (GetUIntElement(Addr2) != UINT_MAX) {
-						GetEleOrder(ParaPair, 0) |= Addr2;
-						GetEleOrder(ParaPair, 1) &= SMIMD;
+						GetEleOrder(ParaPair,  0) |= Addr2;
+						GetEleOrder(ParaPair,  1) &= SMIMD;
 						// moved-from SMIMD: re-init so the tail release stays safe
 						NewSolutionMatchInformationManagerDictionariesFunction(
 							EmptyElement, SMIMD);
@@ -4528,18 +4536,18 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 						}
 						catch (...) {}
 						ZeroElementFunction(EmptyElement,
-							GetEleOrder(ParaPair, 0));
+							GetEleOrder(ParaPair,  0));
 						Element DMap;
 						GetSMIMDDictionariesMapFunction(EmptyElement, DMap);
-						GetEleOrder(ParaPair, 0) |= Addr2;
-						GetEleOrder(ParaPair, 1) &= DMap;
+						GetEleOrder(ParaPair,  0) |= Addr2;
+						GetEleOrder(ParaPair,  1) &= DMap;
 						try {
 							SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(
 								ParaPair, LBSDM);
 						}
 						catch (...) {}
 						ZeroElementFunction(EmptyElement,
-							GetEleOrder(ParaPair, 0));
+							GetEleOrder(ParaPair,  0));
 					}
 				}
 			}
@@ -4554,7 +4562,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		// Live-bound dict path (Domain[3]=BSDM): SMIMs hold SLM views
 		// (|=bind) that must outlive the dict - skip the release.
 		if (!(GetEleOrderSize(Domain) > 3 &&
-			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet))) {
+			!NullElementSetTest(GetEleOrder(Domain,  3), NullElementSet))) {
 			for (auto& S : KeepSLM) {
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, S);
 			}
@@ -4596,14 +4604,14 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		}
 		GetUIntElement(Range) = 0;
 
-		Element& BSDM = GetEleOrder(Domain, 0);
-		Element& DictSI = GetEleOrder(Domain, 1);
-		unsigned int Mode = GetUIntElement(GetEleOrder(Domain, 2));
+		Element& BSDM = GetEleOrder(Domain,  0);
+		Element& DictSI = GetEleOrder(Domain,  1);
+		unsigned int Mode = GetUIntElement(GetEleOrder(Domain,  2));
 
 		unsigned int PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(
-			BSDM, BSDM_Parameter), BSDM_End));
+			BSDM,  BSDM_Parameter),  BSDM_End));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(
-			BSDM, BSDM_Parameter), BSDM_PageSize));
+			BSDM,  BSDM_Parameter),  BSDM_PageSize));
 
 		unsigned int Touched = 0;
 		// ===== Mode 3：匹配式筛选（铁律的第二段）=====
@@ -4618,11 +4626,11 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		Element* MatchTarget = nullptr;
 		Element* MatchChosen = nullptr;
 		if (Mode == 3 && GetEleOrderSize(Domain) > 3) {
-			Element& T = GetEleOrder(Domain, 3);
+			Element& T = GetEleOrder(Domain,  3);
 			if (!NullElementSetTest(T, NullElementSet)) {
 				MatchTarget = &T;
 				if (GetEleOrderSize(Domain) > 4) {
-					Element& C = GetEleOrder(Domain, 4);
+					Element& C = GetEleOrder(Domain,  4);
 					if (!NullElementSetTest(C, NullElementSet)) MatchChosen = &C;
 				}
 			}
@@ -4650,27 +4658,27 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		//   空       = 兜底候选：仅当没有任何声明候选命中时放行最早一条。
 		// 只放行最早一条命中，其余一律置 false（确定性收敛，可回放）。
 		if (Mode == 4 && GetEleOrderSize(Domain) > 3 &&
-			!NullElementSetTest(GetEleOrder(Domain, 3), NullElementSet)) {
-			Element& Parent = GetEleOrder(Domain, 3);
+			!NullElementSetTest(GetEleOrder(Domain,  3), NullElementSet)) {
+			Element& Parent = GetEleOrder(Domain,  3);
 			Element* Symbol = nullptr;
 			Element* Chosen = nullptr;
 			if (GetEleOrderSize(Domain) > 4 &&
-				!NullElementSetTest(GetEleOrder(Domain, 4), NullElementSet)) {
-				Symbol = &GetEleOrder(Domain, 4);
+				!NullElementSetTest(GetEleOrder(Domain,  4), NullElementSet)) {
+				Symbol = &GetEleOrder(Domain,  4);
 			}
 			if (GetEleOrderSize(Domain) > 5 &&
-				!NullElementSetTest(GetEleOrder(Domain, 5), NullElementSet)) {
-				Chosen = &GetEleOrder(Domain, 5);
+				!NullElementSetTest(GetEleOrder(Domain,  5), NullElementSet)) {
+				Chosen = &GetEleOrder(Domain,  5);
 			}
 
 			auto Same = [&](Element& A, Element& B) -> bool {
 				bool R = false;
-				GetEleOrder(ParaPair, 0) |= A;
-				GetEleOrder(ParaPair, 1) |= B;
+				GetEleOrder(ParaPair,  0) |= A;
+				GetEleOrder(ParaPair,  1) |= B;
 				try { ElementEqualFunction(ParaPair, MatchBool); R = GetBoolElement(MatchBool); }
 				catch (...) { R = false; }
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				return R;
 			};
 			// 0=无条件兜底候选，1=声明命中，2=声明不符
@@ -4684,7 +4692,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				bool HasSymbol = (Symbol == nullptr);
 				if (ElementOrderSetTest(KI, ElementOrderSet)) {
 					for (unsigned int K = 0; K < GetEleOrderSize(KI); K++) {
-						Element& KE = GetEleOrder(KI, K);
+						Element& KE = GetEleOrder(KI,  K);
 						if (NullElementSetTest(KE, NullElementSet)) continue;
 						if (!HasParent && Same(KE, Parent)) HasParent = true;
 						if (!HasSymbol && Same(KE, *Symbol)) HasSymbol = true;
@@ -4697,7 +4705,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			};
 
 			Element* BEPD = nullptr;
-			Element& DictRef = GetEleOrder(Domain, 1);
+			Element& DictRef = GetEleOrder(Domain,  1);
 			if (BootstrapEmptyParentDictionariesTest(DictRef,
 				BootstrapEmptyParentDictionaries)) {
 				BEPD = &DictRef;
@@ -4705,18 +4713,18 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			else {
 				for (unsigned int P = 0; P < PageEnd; P++) {
 					Element& Page = GetEleOrder(GetEleOrder(
-						BSDM, BSDM_Order), P / PageSize);
-					Element& PgDict = GetEleOrder(Page,
+						BSDM,  BSDM_Order),  P / PageSize);
+					Element& PgDict = GetEleOrder(Page, 
 						(P % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
-					Element& PgKey = GetEleOrder(Page,
+					Element& PgKey = GetEleOrder(Page, 
 						(P % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 					if (NullElementSetTest(PgKey, NullElementSet)) continue;
-					GetEleOrder(ParaPair, 0) |= PgKey;
-					GetEleOrder(ParaPair, 1) |= DictRef;
+					GetEleOrder(ParaPair,  0) |= PgKey;
+					GetEleOrder(ParaPair,  1) |= DictRef;
 					ElementEqualFunction(ParaPair, BoolE);
 					bool Eq = GetBoolElement(BoolE);
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 					if (!Eq) continue;
 					if (BootstrapEmptyParentDictionariesTest(PgDict,
 						BootstrapEmptyParentDictionaries)) {
@@ -4728,20 +4736,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 
 			if (BEPD != nullptr) {
 				unsigned int EEnd = GetUIntElement(GetEleOrder(GetEleOrder(
-					*BEPD, BEPD_Parameter), BEPD_End));
+					*BEPD,  BEPD_Parameter),  BEPD_End));
 				unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
-					*BEPD, BEPD_Parameter), BEPD_PageSize));
+					*BEPD,  BEPD_Parameter),  BEPD_PageSize));
 				if (EPg == 0) EEnd = 0;
 				unsigned int Declared = 0, Fallbacks = 0, Best = UINT_MAX;
 				for (unsigned int I = 0; I < EEnd; I++) {
 					Element& Flag = GetEleOrder(GetEleOrder(
-						GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
 						(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
 					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
 						continue;
 					}
 					int V = Verdict(GetEleOrder(GetEleOrder(
-						GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
 						(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation));
 					if (V == 1) {
 						Declared++;
@@ -4754,13 +4762,13 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				if (Best == UINT_MAX && Fallbacks > 0) {
 					for (unsigned int I = 0; I < EEnd && Best == UINT_MAX; I++) {
 						Element& Flag = GetEleOrder(GetEleOrder(
-							GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+							GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
 							(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
 						if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
 							continue;
 						}
 						if (Verdict(GetEleOrder(GetEleOrder(
-							GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+							GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
 							(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation)) == 0) {
 							Best = I;
 						}
@@ -4768,7 +4776,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				}
 				for (unsigned int I = 0; I < EEnd; I++) {
 					Element& Flag = GetEleOrder(GetEleOrder(
-						GetEleOrder(*BEPD, BEPD_Order), I / EPg),
+						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
 						(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
 					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
 						continue;
@@ -4779,7 +4787,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					Touched = 1;
 					if (Chosen != nullptr) {
 						Element& SEL = GetEleOrder(GetEleOrder(
-							GetEleOrder(*BEPD, BEPD_Order), Best / EPg),
+							GetEleOrder(*BEPD,  BEPD_Order),  Best / EPg), 
 							(Best % EPg) * BEPD_OrderSize + BEPD_SuperIndex);
 						if (!NullElementSetTest(SEL, NullElementSet)) {
 							// 超索引元素的物理尺寸不保证等于 sizeof(unsigned
@@ -4819,14 +4827,14 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 
 		for (unsigned int P = 0; P < PageEnd; P++) {
 			Element& Page = GetEleOrder(GetEleOrder(
-				BSDM, BSDM_Order), P / PageSize);
-			Element& PgDict = GetEleOrder(Page,
+				BSDM,  BSDM_Order),  P / PageSize);
+			Element& PgDict = GetEleOrder(Page, 
 				(P % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
-			Element& PgKey = GetEleOrder(Page,
+			Element& PgKey = GetEleOrder(Page, 
 				(P % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
 			if (NullElementSetTest(PgKey, NullElementSet)) continue;
-			GetEleOrder(ParaPair, 0) |= PgKey;
-			GetEleOrder(ParaPair, 1) |= DictSI;
+			GetEleOrder(ParaPair,  0) |= PgKey;
+			GetEleOrder(ParaPair,  1) |= DictSI;
 			ElementEqualFunction(ParaPair, BoolE);
 			if (!GetBoolElement(BoolE)) continue;
 			if (!BootstrapEmptyParentDictionariesTest(PgDict,
@@ -4835,20 +4843,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			}
 			// BEPD_Order 平铺：End 条目 × {SI, AllowLoad, Info}。
 			unsigned int EEnd = GetUIntElement(GetEleOrder(GetEleOrder(
-				PgDict, BEPD_Parameter), BEPD_End));
+				PgDict,  BEPD_Parameter),  BEPD_End));
 			unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
-				PgDict, BEPD_Parameter), BEPD_PageSize));
+				PgDict,  BEPD_Parameter),  BEPD_PageSize));
 			for (unsigned int I = 0; I < EEnd; I++) {
 				Element& EPage = GetEleOrder(GetEleOrder(
-					PgDict, BEPD_Order), I / EPg);
-				Element& Flag = GetEleOrder(EPage,
+					PgDict,  BEPD_Order),  I / EPg);
+				Element& Flag = GetEleOrder(EPage, 
 					(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
 				if (NullElementSetTest(Flag, NullElementSet) ||
 					Flag.Size == 0) {
 					continue;
 				}
 				if (MatchTarget != nullptr) {
-					Element& KI = GetEleOrder(EPage,
+					Element& KI = GetEleOrder(EPage, 
 						(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation);
 					bool KIEmpty = NullElementSetTest(KI, NullElementSet) ||
 						KI.KeySpace == nullptr ||
@@ -4859,14 +4867,14 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 						// KI 非空（序或单值都算非空）：要求与目标同构
 						Same = false;
 						try {
-							GetEleOrder(ParaPair, 0) |= KI;
-							GetEleOrder(ParaPair, 1) |= *MatchTarget;
+							GetEleOrder(ParaPair,  0) |= KI;
+							GetEleOrder(ParaPair,  1) |= *MatchTarget;
 							ElementEqualFunction(ParaPair, MatchBool);
 							Same = GetBoolElement(MatchBool);
 						}
 						catch (...) { Same = false; }
-						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 					}
 					if (!Same) {
 						GetBoolElement(Flag) = false;
@@ -4882,7 +4890,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					Picked = true;
 					Touched++;
 					if (MatchChosen != nullptr) {
-						Element& SEL = GetEleOrder(EPage,
+						Element& SEL = GetEleOrder(EPage, 
 							(I % EPg) * BEPD_OrderSize + BEPD_SuperIndex);
 						if (!NullElementSetTest(SEL, NullElementSet) &&
 							SEL.Size == sizeof(unsigned int)) {
@@ -4929,27 +4937,27 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		Element SelectResult;
 		NewUIntElementFunction(EmptyElement, SelectResult);
 
-		unsigned int SubEESNumber = GetEleOrderSize(GetEleOrder(EES, EESSubEES));
+		unsigned int SubEESNumber = GetEleOrderSize(GetEleOrder(EES,  EESSubEES));
 		bool Found = false;
 
 		for (unsigned int midI = 0; midI < SubEESNumber && !Found; midI++) {
-			Element& SubEESEntry = GetEleOrder(GetEleOrder(EES, EESSubEES), midI);
+			Element& SubEESEntry = GetEleOrder(GetEleOrder(EES,  EESSubEES),  midI);
 
-			if (GetUIntElement(GetEleOrder(SubEESEntry, SubEESSuperIndex)) == 0) {
+			if (GetUIntElement(GetEleOrder(SubEESEntry,  SubEESSuperIndex)) == 0) {
 				continue;
 			}
 
 			Element SearcherEle;
-			SearcherEle |= GetEleOrder(SubEESEntry, SubEESEle);
+			SearcherEle |= GetEleOrder(SubEESEntry,  SubEESEle);
 
-			GetEleOrder(ParaPair, 0) |= TargetSuperIndex;
-			GetEleOrder(ParaPair, 1) |= SearcherEle;
+			GetEleOrder(ParaPair,  0) |= TargetSuperIndex;
+			GetEleOrder(ParaPair,  1) |= SearcherEle;
 			SelectSuperIndexSubEESFunction(ParaPair, SelectResult);
 
 			ZeroElementFunction(EmptyElement, SearcherEle);
 
 			if (GetUIntElement(SelectResult) != UINT_MAX) {
-				CopyElementFunction(GetEleOrder(SubEESEntry, SubEESSuperIndex), ContextSI);
+				CopyElementFunction(GetEleOrder(SubEESEntry,  SubEESSuperIndex), ContextSI);
 				Found = true;
 			}
 		}
@@ -5014,9 +5022,9 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 
 		try {
 			// 解法档案对象。
-			GetEleOrder(ParaOrder, 0) |= ContextSI;
-			GetEleOrder(ParaOrder, 1) |= SolutionSI;
-			GetEleOrder(ParaOrder, 2) |= EES;
+			GetEleOrder(ParaOrder,  0) |= ContextSI;
+			GetEleOrder(ParaOrder,  1) |= SolutionSI;
+			GetEleOrder(ParaOrder,  2) |= EES;
 			ReadElementEnvironmentSearcherFunction(ParaOrder, SolutionIntentionality);
 			if (!IntentionalityObjectSetTest(SolutionIntentionality, IntentionalityObjectSet)) {
 				Failed = true;
@@ -5027,15 +5035,15 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				ReleaseElementFunction(EmptyElement, SuperIndexElement);
 				GetUIntElement(UIntElement) = KRSOffset + IntentionalitySuperIndex::SolutionInformationManager;
 				UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
-				GetEleOrder(ParaPair, 0) |= SuperIndexElement;
-				GetEleOrder(ParaPair, 1) |= SolutionIntentionality;
+				GetEleOrder(ParaPair,  0) |= SuperIndexElement;
+				GetEleOrder(ParaPair,  1) |= SolutionIntentionality;
 				SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 				if (GetUIntElement(UIntElement) == UINT_MAX) {
 					Failed = true;
 				}
 				else {
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= SolutionIntentionality;
+					GetEleOrder(ParaPair,  0) |= UIntElement;
+					GetEleOrder(ParaPair,  1) |= SolutionIntentionality;
 					ReadIntentionalityObjectFunction(ParaPair, SolutionInformationSI);
 				}
 			}
@@ -5043,9 +5051,9 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 
 			if (!Failed) {
 				// 信息对象。
-				GetEleOrder(ParaOrder, 0) |= ContextSI;
-				GetEleOrder(ParaOrder, 1) |= SolutionInformationSI;
-				GetEleOrder(ParaOrder, 2) |= EES;
+				GetEleOrder(ParaOrder,  0) |= ContextSI;
+				GetEleOrder(ParaOrder,  1) |= SolutionInformationSI;
+				GetEleOrder(ParaOrder,  2) |= EES;
 				ReadElementEnvironmentSearcherFunction(ParaOrder, SolutionInformationElement);
 				if (!IntentionalityObjectSetTest(SolutionInformationElement, IntentionalityObjectSet)) {
 					Failed = true;
@@ -5098,20 +5106,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					ReleaseElementFunction(EmptyElement, SuperIndexElement);
 					GetUIntElement(UIntElement) = KRSOffset + MapSuperIndex[midM];
 					UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
-					GetEleOrder(ParaPair, 0) |= SuperIndexElement;
-					GetEleOrder(ParaPair, 1) |= SolutionInformationElement;
+					GetEleOrder(ParaPair,  0) |= SuperIndexElement;
+					GetEleOrder(ParaPair,  1) |= SolutionInformationElement;
 					SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 					if (GetUIntElement(UIntElement) == UINT_MAX) {
 						Failed = true;
 						break;
 					}
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= SolutionInformationElement;
+					GetEleOrder(ParaPair,  0) |= UIntElement;
+					GetEleOrder(ParaPair,  1) |= SolutionInformationElement;
 					ReadIntentionalityObjectFunction(ParaPair, IntentionalitySI);
 
-					GetEleOrder(ParaOrder, 0) |= ContextSI;
-					GetEleOrder(ParaOrder, 1) |= IntentionalitySI;
-					GetEleOrder(ParaOrder, 2) |= EES;
+					GetEleOrder(ParaOrder,  0) |= ContextSI;
+					GetEleOrder(ParaOrder,  1) |= IntentionalitySI;
+					GetEleOrder(ParaOrder,  2) |= EES;
 					ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement);
 					if (!IntentionalityObjectSetTest(IntentionalityElement, IntentionalityObjectSet)) {
 						Failed = true;
@@ -5123,20 +5131,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 						ReleaseElementFunction(EmptyElement, SuperIndexElement);
 						GetUIntElement(UIntElement) = KRSOffset + MISuperIndex[midI];
 						UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
-						GetEleOrder(ParaPair, 0) |= SuperIndexElement;
-						GetEleOrder(ParaPair, 1) |= IntentionalityElement;
+						GetEleOrder(ParaPair,  0) |= SuperIndexElement;
+						GetEleOrder(ParaPair,  1) |= IntentionalityElement;
 						SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 						if (GetUIntElement(UIntElement) == UINT_MAX) {
 							Failed = true;
 							break;
 						}
-						GetEleOrder(ParaPair, 0) |= UIntElement;
-						GetEleOrder(ParaPair, 1) |= IntentionalityElement;
+						GetEleOrder(ParaPair,  0) |= UIntElement;
+						GetEleOrder(ParaPair,  1) |= IntentionalityElement;
 						ReadIntentionalityObjectFunction(ParaPair, IntentionalitySI);
 
-						GetEleOrder(ParaOrder, 0) |= ContextSI;
-						GetEleOrder(ParaOrder, 1) |= IntentionalitySI;
-						GetEleOrder(ParaOrder, 2) |= EES;
+						GetEleOrder(ParaOrder,  0) |= ContextSI;
+						GetEleOrder(ParaOrder,  1) |= IntentionalitySI;
+						GetEleOrder(ParaOrder,  2) |= EES;
 						ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement1);
 						ZeroElementFunction(EmptyElement, IntentionalitySI);
 						if (!IntentionalityObjectSetTest(IntentionalityElement1, IntentionalityObjectSet)) {
@@ -5147,19 +5155,19 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 						ReleaseElementFunction(EmptyElement, SuperIndexElement);
 						GetUIntElement(UIntElement) = KRSOffset + IntentionalitySuperIndex::CannedData;
 						UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
-						GetEleOrder(ParaPair, 0) |= SuperIndexElement;
-						GetEleOrder(ParaPair, 1) |= IntentionalityElement1;
+						GetEleOrder(ParaPair,  0) |= SuperIndexElement;
+						GetEleOrder(ParaPair,  1) |= IntentionalityElement1;
 						SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 						if (GetUIntElement(UIntElement) == UINT_MAX) {
 							Failed = true;
 							break;
 						}
-						GetEleOrder(ParaPair, 0) |= UIntElement;
-						GetEleOrder(ParaPair, 1) |= IntentionalityElement1;
+						GetEleOrder(ParaPair,  0) |= UIntElement;
+						GetEleOrder(ParaPair,  1) |= IntentionalityElement1;
 						ReadIntentionalityObjectFunction(ParaPair, StreamElement);
 
 						MIMap[midI]->MapActive(StreamElement,
-							GetEleOrder(ExplainManager, MapIndex[midM]));
+							GetEleOrder(ExplainManager,  MapIndex[midM]));
 						ZeroElementFunction(EmptyElement, StreamElement);
 						ZeroElementFunction(EmptyElement, IntentionalityElement1);
 					}
@@ -5171,20 +5179,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					ReleaseElementFunction(EmptyElement, SuperIndexElement);
 					GetUIntElement(UIntElement) = KRSOffset + MISuperIndex1[midI];
 					UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
-					GetEleOrder(ParaPair, 0) |= SuperIndexElement;
-					GetEleOrder(ParaPair, 1) |= SolutionInformationElement;
+					GetEleOrder(ParaPair,  0) |= SuperIndexElement;
+					GetEleOrder(ParaPair,  1) |= SolutionInformationElement;
 					SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 					if (GetUIntElement(UIntElement) == UINT_MAX) {
 						Failed = true;
 						break;
 					}
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= SolutionInformationElement;
+					GetEleOrder(ParaPair,  0) |= UIntElement;
+					GetEleOrder(ParaPair,  1) |= SolutionInformationElement;
 					ReadIntentionalityObjectFunction(ParaPair, IntentionalitySI);
 
-					GetEleOrder(ParaOrder, 0) |= ContextSI;
-					GetEleOrder(ParaOrder, 1) |= IntentionalitySI;
-					GetEleOrder(ParaOrder, 2) |= EES;
+					GetEleOrder(ParaOrder,  0) |= ContextSI;
+					GetEleOrder(ParaOrder,  1) |= IntentionalitySI;
+					GetEleOrder(ParaOrder,  2) |= EES;
 					ReadElementEnvironmentSearcherFunction(ParaOrder, IntentionalityElement1);
 					ZeroElementFunction(EmptyElement, IntentionalitySI);
 					if (!IntentionalityObjectSetTest(IntentionalityElement1, IntentionalityObjectSet)) {
@@ -5195,19 +5203,19 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					ReleaseElementFunction(EmptyElement, SuperIndexElement);
 					GetUIntElement(UIntElement) = KRSOffset + IntentionalitySuperIndex::CannedData;
 					UIntToSuperIndexFunction(UIntElement, SuperIndexElement);
-					GetEleOrder(ParaPair, 0) |= SuperIndexElement;
-					GetEleOrder(ParaPair, 1) |= IntentionalityElement1;
+					GetEleOrder(ParaPair,  0) |= SuperIndexElement;
+					GetEleOrder(ParaPair,  1) |= IntentionalityElement1;
 					SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 					if (GetUIntElement(UIntElement) == UINT_MAX) {
 						Failed = true;
 						break;
 					}
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) |= IntentionalityElement1;
+					GetEleOrder(ParaPair,  0) |= UIntElement;
+					GetEleOrder(ParaPair,  1) |= IntentionalityElement1;
 					ReadIntentionalityObjectFunction(ParaPair, StreamElement);
 
 					MIMap1[midI]->MapActive(StreamElement,
-						GetEleOrder(ExplainManager, MIIndex[midI]));
+						GetEleOrder(ExplainManager,  MIIndex[midI]));
 					ZeroElementFunction(EmptyElement, StreamElement);
 					ZeroElementFunction(EmptyElement, IntentionalityElement1);
 				}
@@ -5235,23 +5243,23 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 		using namespace DomainInformationTypeName;
 
-		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SLPD_Parameter), SLPD_End));
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, SLPD_Parameter), SLPD_PageSize));
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries,  SLPD_Parameter),  SLPD_End));
+		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries,  SLPD_Parameter),  SLPD_PageSize));
 
 		for (unsigned int midI = 0; midI < End; midI++) {
-			Element& Entry = GetEleOrder(GetEleOrder(GetEleOrder(Dictionaries, SLPD_Order), midI / PageSize),
+			Element& Entry = GetEleOrder(GetEleOrder(GetEleOrder(Dictionaries,  SLPD_Order),  midI / PageSize), 
 				(midI % PageSize) * SLPD_OrderSize);
 
-			if (GetUIntElement(GetEleOrder(Entry, SLPD_BIType)) == Empty_Type) {
+			if (GetUIntElement(GetEleOrder(Entry,  SLPD_BIType)) == Empty_Type) {
 				continue;
 			}
 			if (!NullElementSetTest(BindNumber, NullElementSet) &&
-				GetUIntElement(GetEleOrder(BindNumber, midI)) != 0) {
+				GetUIntElement(GetEleOrder(BindNumber,  midI)) != 0) {
 				continue;
 			}
-			if (NullElementSetTest(GetEleOrder(Entry, SLPD_Information), NullElementSet)) {
-				CopyElementFunction(GetEleOrder(Entry, SLPD_BaseInformation),
-					GetEleOrder(Entry, SLPD_Information));
+			if (NullElementSetTest(GetEleOrder(Entry,  SLPD_Information), NullElementSet)) {
+				CopyElementFunction(GetEleOrder(Entry,  SLPD_BaseInformation),
+					GetEleOrder(Entry,  SLPD_Information));
 			}
 		}
 	}
@@ -5284,24 +5292,24 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		UIntToSuperIndexFunction(UIntElement, InspireContextSI);
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(
-			ParameterDictionaries, SLPD_Parameter), SLPD_PageSize));
+			ParameterDictionaries,  SLPD_Parameter),  SLPD_PageSize));
 		unsigned int PDEnd = GetUIntElement(GetEleOrder(GetEleOrder(
-			ParameterDictionaries, SLPD_Parameter), SLPD_End));
+			ParameterDictionaries,  SLPD_Parameter),  SLPD_End));
 
 		for (unsigned int midI = 0; midI < PDEnd; midI++) {
 			Element& ContextInformation = GetEleOrder(GetEleOrder(GetEleOrder(
-				ParameterDictionaries, SLPD_Order), midI / PageSize),
+				ParameterDictionaries,  SLPD_Order),  midI / PageSize), 
 				(midI % PageSize) * SLPD_OrderSize + SLPD_ContextInformation);
 
 			if (NullElementSetTest(ContextInformation, NullElementSet)) {
 				continue;
 			}
 
-			GetEleOrder(ParaPair, 0) |= ContextInformation;
-			GetEleOrder(ParaPair, 1) |= Dictionaries;
+			GetEleOrder(ParaPair,  0) |= ContextInformation;
+			GetEleOrder(ParaPair,  1) |= Dictionaries;
 			SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 
 			if (GetUIntElement(UIntElement) == UINT_MAX) {
 				continue;
@@ -5310,26 +5318,26 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			// Context-assigned entries (ContextInherit/ContextAssign) are
 			// authoritative; this pass only fills entries still unassigned.
 			{
-				GetEleOrder(ParaOrder, 0) |= UIntElement;
-				GetEleOrder(ParaOrder, 1) |= Dictionaries;
+				GetEleOrder(ParaOrder,  0) |= UIntElement;
+				GetEleOrder(ParaOrder,  1) |= Dictionaries;
 				// Read returns a view of the entry SI slot.
 				Element CurSI;
 				ReadSolutionLanguageContextDictionariesFunction(
 					ParaOrder, CurSI);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 				bool Assigned = !NullElementSetTest(CurSI, NullElementSet);
 				ZeroElementFunction(EmptyElement, CurSI);
 				if (Assigned) {
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
 					continue;
 				}
 			}
 
 			Element Copy;
 			CopyElementFunction(InspireContextSI, Copy);
-			GetEleOrder(ParaOrder, 1) &= Copy;
+			GetEleOrder(ParaOrder,  1) &= Copy;
 			PutSolutionLanguageContextDictionariesFunction(ParaOrder, Dictionaries);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
 		}
 
 		ReleaseElementFunction(EmptyElement, InspireContextSI);
@@ -5406,7 +5414,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		if (Ele.Size == 0) {
 			if (!ElementOrderSetTest(Ele, ElementOrderSet) ||
 				GetEleOrderSize(Ele) < 2) return false;
-			Element& Leaf = GetEleOrder(Ele, 1);
+			Element& Leaf = GetEleOrder(Ele,  1);
 			if (Leaf.KeySpace == nullptr || Leaf.Size == 0) return false;
 			if (Leaf.Size == Aim.Size &&
 				memcmp(Leaf.KeySpace, Aim.KeySpace, Aim.Size) == 0) return true;
@@ -5415,12 +5423,12 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				Element Pair2, BoolE;
 				NewOrderedPairFunction(EmptyElement, Pair2);
 				NewBoolElementFunction(EmptyElement, BoolE);
-				GetEleOrder(Pair2, 0) |= Leaf;
-				GetEleOrder(Pair2, 1) |= Aim;
+				GetEleOrder(Pair2,  0) |= Leaf;
+				GetEleOrder(Pair2,  1) |= Aim;
 				ElementEqualFunction(Pair2, BoolE);
 				Eq = GetBoolElement(BoolE);
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair2, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair2, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair2,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair2,  1));
 				ReleaseElementFunction(EmptyElement, Pair2);
 				ReleaseElementFunction(EmptyElement, BoolE);
 			}
@@ -5429,7 +5437,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		}
 		if (ElementOrderSetTest(Ele, ElementOrderSet)) {
 			for (unsigned int I = 0; I < GetEleOrderSize(Ele); I++) {
-				if (BsTreeHasElement(GetEleOrder(Ele, I), Aim)) return true;
+				if (BsTreeHasElement(GetEleOrder(Ele,  I), Aim)) return true;
 			}
 		}
 		return false;
@@ -5454,20 +5462,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		using namespace DomainInformationLoginoutTypeName;
 		using namespace DomainInformationTypeName;
 		try {
-			Element& MP = GetEleOrder(SLM, SL_MapParameter);
-			Element& PD = GetEleOrder(MP, SLPD_Parameter);
-			if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order),
+			Element& MP = GetEleOrder(SLM,  SL_MapParameter);
+			Element& PD = GetEleOrder(MP,  SLPD_Parameter);
+			if (!ElementOrderSetTest(GetEleOrder(MP,  SLPD_Order),
 				ElementOrderSet)) return;
-			unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
-			unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+			unsigned int End = GetUIntElement(GetEleOrder(PD,  SLPD_End));
+			unsigned int Page = GetUIntElement(GetEleOrder(PD,  SLPD_PageSize));
 			if (Page == 0 || End == 0) return;
 			for (unsigned int I = 0; I < End; I++) {
-				Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
+				Element& E = GetEleOrder(GetEleOrder(MP,  SLPD_Order),  I / Page);
 				unsigned int O = (I % Page) * SLPD_OrderSize;
-				Element& StateE = GetEleOrder(E, O + SLPD_LoginOutState);
-				Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
-				Element& BITypeE = GetEleOrder(E, O + SLPD_BIType);
-				Element& BaseE = GetEleOrder(E, O + SLPD_BaseInformation);
+				Element& StateE = GetEleOrder(E,  O + SLPD_LoginOutState);
+				Element& NameE = GetEleOrder(E,  O + SLPD_ParameterName);
+				Element& BITypeE = GetEleOrder(E,  O + SLPD_BIType);
+				Element& BaseE = GetEleOrder(E,  O + SLPD_BaseInformation);
 				{
 					char NM[64] = { 0 };
 					if (NameE.KeySpace != nullptr && NameE.Size > 0) {
@@ -5504,8 +5512,8 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					KU == BootstrapInspireContext::AddressCreaterSI) continue;
 				bool InFM = false;
 				try {
-					InFM = BsTreeHasElement(GetEleOrder(SLM, SL_FirstMap), NameE) ||
-						BsTreeHasElement(GetEleOrder(SLM, SL_FirstMap), BaseE);
+					InFM = BsTreeHasElement(GetEleOrder(SLM,  SL_FirstMap), NameE) ||
+						BsTreeHasElement(GetEleOrder(SLM,  SL_FirstMap), BaseE);
 				}
 				catch (...) { InFM = false; }
 				{
@@ -5567,13 +5575,13 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				// 直挂路径用的是路由表里的 SLM 副本。它与 MaterializeSandboxSLM
 				// 物化出的第二图节点数可能不一致：构建只产出 1 个节点
 				// （[BBI] add=1）且 [C2ND] end=1 时，这里就是唯一判据。
-				Element& F1 = GetEleOrder(SLMView, SolutionLanguageExplainManager_Struct::SL_FirstMap);
-				Element& S2 = GetEleOrder(SLMView, SolutionLanguageExplainManager_Struct::SL_SecoundMap);
-				Element& P1 = GetEleOrder(F1, SolutionLanguageNodeOrder_Struct::SLNO_Parameter);
-				Element& P2 = GetEleOrder(S2, SolutionLanguageNodeOrder_Struct::SLNO_Parameter);
+				Element& F1 = GetEleOrder(SLMView,  SolutionLanguageExplainManager_Struct::SL_FirstMap);
+				Element& S2 = GetEleOrder(SLMView,  SolutionLanguageExplainManager_Struct::SL_SecoundMap);
+				Element& P1 = GetEleOrder(F1,  SolutionLanguageNodeOrder_Struct::SLNO_Parameter);
+				Element& P2 = GetEleOrder(S2,  SolutionLanguageNodeOrder_Struct::SLNO_Parameter);
 				fprintf(stderr, "[BBS] slm-size first=%u second=%u%c",
-					(unsigned int)GetUIntElement(GetEleOrder(P1, SolutionLanguageNodeOrder_Struct::SLNO_End)),
-					(unsigned int)GetUIntElement(GetEleOrder(P2, SolutionLanguageNodeOrder_Struct::SLNO_End)), 10);
+					(unsigned int)GetUIntElement(GetEleOrder(P1,  SolutionLanguageNodeOrder_Struct::SLNO_End)),
+					(unsigned int)GetUIntElement(GetEleOrder(P2,  SolutionLanguageNodeOrder_Struct::SLNO_End)), 10);
 				fflush(stderr);
 			}
 			SvcDiagF("[BBI] slm-direct\n"); fflush(stderr);
@@ -5603,7 +5611,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			// deep-copy that subtree alone so caller views of the
 			// stored SLM keep their original boundary tables.
 			{
-				Element& APView = GetEleOrder(SLMView,
+				Element& APView = GetEleOrder(SLMView, 
 					SolutionLanguageExplainManager_Struct::SL_APNode);
 				if (!NullElementSetTest(APView, NullElementSet)) {
 					Element APOwned;
@@ -5633,82 +5641,82 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			if (UseSMRP) {
 				// 绑定包并入参数字典（Information 已含匹配期绑定值——
 				// 专属工厂路径不再调 NormalInformation 二次加工）。
-				Element& SMPP = GetEleOrder(MatchPackage, SMRP_ParameterPackage);
+				Element& SMPP = GetEleOrder(MatchPackage,  SMRP_ParameterPackage);
 				CopySolutionLanguageParameterDictionariesFunction(
-					GetEleOrder(SMPP, SMPP_Dictionaries),
-					GetEleOrder(Factory, SF_ParameterDictionaries));
+					GetEleOrder(SMPP,  SMPP_Dictionaries),
+					GetEleOrder(Factory,  SF_ParameterDictionaries));
 				BootstrapFillUnboundParameterInformation(
-					GetEleOrder(Factory, SF_ParameterDictionaries),
-					GetEleOrder(SMPP, SMPP_ParameterNumber));
+					GetEleOrder(Factory,  SF_ParameterDictionaries),
+					GetEleOrder(SMPP,  SMPP_ParameterNumber));
 			}
 			else {
 				fprintf(stderr, "[BBS] parm%c", 10); fflush(stderr);
 				SolutionFactoryCopyParameterInformationFunction(EmptyElement, Factory);
 				SolutionLanguageParameterDictionariesNormalInformationFunction(
-					EmptyElement, GetEleOrder(Factory, SF_ParameterDictionaries));
+					EmptyElement, GetEleOrder(Factory,  SF_ParameterDictionaries));
 			}
 
 			SvcDiagF("[BBI] params-ok\n"); fflush(stderr);
 			// 上下文：SL_MPContext 拷贝 + 按参数名填语境。
 						SvcDiagF("[BBI] ctx-copy-pre\n"); fflush(stderr);
 CopySolutionLanguageContextDictionariesFunction(
-				GetEleOrder(SLMView, SL_MPContext),
-				GetEleOrder(Factory, SF_ContextDictionaries));
+				GetEleOrder(SLMView,  SL_MPContext),
+				GetEleOrder(Factory,  SF_ContextDictionaries));
 			if (UseSMRP) {
 				// Source-1 inherit: SMPP_Context entries assigned during
 				// matching carry the parent context; merge into the
 				// factory dictionaries (assigned entries only).
-				Element& SMPP2 = GetEleOrder(MatchPackage, SMRP_ParameterPackage);
-				Element& SMPCtx = GetEleOrder(SMPP2, SMPP_Context);
+				Element& SMPP2 = GetEleOrder(MatchPackage,  SMRP_ParameterPackage);
+				Element& SMPCtx = GetEleOrder(SMPP2,  SMPP_Context);
 				if (SolutionLanguageContextDictionariesTest(
 					SMPCtx, SolutionLanguageContextDictionaries)) {
 					using namespace SolutionLanguageContextDictionaries_Struct;
-					Element& Par = GetEleOrder(SMPCtx, SLCD_Parameter);
-					unsigned int PgSize = GetUIntElement(GetEleOrder(Par, SLCD_PageSize));
-					unsigned int CEnd = GetUIntElement(GetEleOrder(Par, SLCD_End));
-					Element& COrd = GetEleOrder(SMPCtx, SLCD_Order);
+					Element& Par = GetEleOrder(SMPCtx,  SLCD_Parameter);
+					unsigned int PgSize = GetUIntElement(GetEleOrder(Par,  SLCD_PageSize));
+					unsigned int CEnd = GetUIntElement(GetEleOrder(Par,  SLCD_End));
+					Element& COrd = GetEleOrder(SMPCtx,  SLCD_Order);
 					Element AddrPair;
 					NewOrderedPairFunction(EmptyElement, AddrPair);
 					for (unsigned int ci = 0; ci < CEnd; ci++) {
 						Element& En = GetEleOrder(GetEleOrder(
-							COrd, ci / PgSize), (ci % PgSize) * SLCD_OrderSize);
-						if (NullElementSetTest(GetEleOrder(En, SLCD_Information),
+							COrd,  ci / PgSize),  (ci % PgSize) * SLCD_OrderSize);
+						if (NullElementSetTest(GetEleOrder(En,  SLCD_Information),
 							NullElementSet) || NullElementSetTest(
-							GetEleOrder(En, SLCD_SuperIndex), NullElementSet)) {
+							GetEleOrder(En,  SLCD_SuperIndex), NullElementSet)) {
 							continue;
 						}
 						// Login(info, dict) is idempotent; then Select for
 						// the entry index and Put the inherited SI copy.
 						LoginSolutionLanguageContextDictionariesFunction(
-							GetEleOrder(En, SLCD_Information),
-							GetEleOrder(Factory, SF_ContextDictionaries));
-						GetEleOrder(AddrPair, 0) |= GetEleOrder(En, SLCD_Information);
-						GetEleOrder(AddrPair, 1) |= GetEleOrder(
-							Factory, SF_ContextDictionaries);
+							GetEleOrder(En,  SLCD_Information),
+							GetEleOrder(Factory,  SF_ContextDictionaries));
+						GetEleOrder(AddrPair,  0) |= GetEleOrder(En,  SLCD_Information);
+						GetEleOrder(AddrPair,  1) |= GetEleOrder(
+							Factory,  SF_ContextDictionaries);
 						Element IdxEle;
 						NewUIntElementFunction(EmptyElement, IdxEle);
 						SelectSolutionLanguageContextDictionariesFunction(
 							AddrPair, IdxEle);
-						ZeroElementFunction(EmptyElement, GetEleOrder(AddrPair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(AddrPair,  0));
 						if (GetUIntElement(IdxEle) == UINT_MAX) {
-							ZeroElementFunction(EmptyElement, GetEleOrder(AddrPair, 1));
+							ZeroElementFunction(EmptyElement, GetEleOrder(AddrPair,  1));
 							ReleaseElementFunction(EmptyElement, IdxEle);
 							continue;
 						}
 						Element SICopy;
-						CopyElementFunction(GetEleOrder(En, SLCD_SuperIndex), SICopy);
-						GetEleOrder(AddrPair, 0) &= IdxEle;
-						GetEleOrder(AddrPair, 1) &= SICopy;
+						CopyElementFunction(GetEleOrder(En,  SLCD_SuperIndex), SICopy);
+						GetEleOrder(AddrPair,  0) &= IdxEle;
+						GetEleOrder(AddrPair,  1) &= SICopy;
 						PutSolutionLanguageContextDictionariesFunction(
-							AddrPair, GetEleOrder(Factory, SF_ContextDictionaries));
+							AddrPair, GetEleOrder(Factory,  SF_ContextDictionaries));
 					}
 					ReleaseElementFunction(EmptyElement, AddrPair);
 				}
 			}
 						SvcDiagF("[BBI] fill-ctx-pre\n"); fflush(stderr);
 BootstrapFillInspireContextDictionaries(
-				GetEleOrder(Factory, SF_ParameterDictionaries),
-				GetEleOrder(Factory, SF_ContextDictionaries));
+				GetEleOrder(Factory,  SF_ParameterDictionaries),
+				GetEleOrder(Factory,  SF_ContextDictionaries));
 
 						SvcDiagF("[BBI] newsol-pre\n"); fflush(stderr);
 SolutionFactoryNewSolutionFunction(EmptyElement, Factory);
@@ -5742,10 +5750,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					fprintf(stderr, "[BBS] slot si=%u solks=%d solsz=%u%c", si,
 						SolutionElement.KeySpace != nullptr, (unsigned int)SolutionElement.Size, 10);
 					fflush(stderr);
-					Element& Pairs = GetEleOrder(SolutionElement, Slots[si]);
+					Element& Pairs = GetEleOrder(SolutionElement,  Slots[si]);
 					for (PI = 0; PI < GetEleOrderSize(Pairs); PI++) {
 						Element Copy;
-						Element& SrcPair = GetEleOrder(Pairs, PI);
+						Element& SrcPair = GetEleOrder(Pairs,  PI);
 						unsigned long long Need = SrcPair.Size ? (unsigned long long)SrcPair.Size
 							: (unsigned long long)(2 * sizeof(Element));
 						// KeySpace==nullptr 是合法空元素（DeepCopy 会 Zero 目标），
@@ -5782,15 +5790,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			fprintf(stderr, "[BBI] remnode pk=%d sz=%u first=%u add=%d%c",
 				NodeAddress.KeySpace != nullptr, (unsigned int)NodeAddress.Size,
 				NodeAddress.Size >= sizeof(unsigned int) ? GetUIntElement(NodeAddress) : 0xDEADu,
-				NullElementSetTest(GetEleOrder(SolutionElement, Solution_AddNode), NullElementSet)
-					? -1 : (int)GetEleOrderSize(GetEleOrder(SolutionElement, Solution_AddNode)), 10);
+				NullElementSetTest(GetEleOrder(SolutionElement,  Solution_AddNode), NullElementSet)
+					? -1 : (int)GetEleOrderSize(GetEleOrder(SolutionElement,  Solution_AddNode)), 10);
 			fflush(stderr);
 			if (!NullElementSetTest(NodeAddress, NullElementSet)) {
 				GetUIntElement(UIntElement) = 1;
 				UIntNewElementOrderFunction(UIntElement,
-					GetEleOrder(SolutionElement, Solution_RemoveNode));
+					GetEleOrder(SolutionElement,  Solution_RemoveNode));
 				CopyElementFunction(NodeAddress,
-					GetEleOrder(GetEleOrder(SolutionElement, Solution_RemoveNode), 0));
+					GetEleOrder(GetEleOrder(SolutionElement,  Solution_RemoveNode),  0));
 			}
 
 			// 登录系统解决方案管理（移交所有权）。
@@ -5800,7 +5808,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			// 整个构建判成失败（实测 builds=0、链停在 pending）。
 			if (WatchKey != nullptr && !WatchKey->empty()) {
 				try {
-					Element& AddN = GetEleOrder(SolutionElement, Solution_AddNode);
+					Element& AddN = GetEleOrder(SolutionElement,  Solution_AddNode);
 					if (ElementOrderSetTest(AddN, ElementOrderSet) &&
 						GetEleOrderSize(AddN) > 0) {
 						BootstrapSemWatchChain(*WatchKey, AddN);
@@ -5827,12 +5835,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// 不可读的槽按空元素处理——不能因为一个坏槽毁掉整次构建。
 				BsDeepCopySolutionGuarded(SolutionElement, SolOwned);
 				fprintf(stderr, "[BBI] owned rmv=%u add=%u sz=%u st=%u%c",
-					NullElementSetTest(GetEleOrder(SolOwned, Solution_RemoveNode), NullElementSet)
-						? 0xDEADu : GetEleOrderSize(GetEleOrder(SolOwned, Solution_RemoveNode)),
-					NullElementSetTest(GetEleOrder(SolOwned, Solution_AddNode), NullElementSet)
-						? 0xDEADu : GetEleOrderSize(GetEleOrder(SolOwned, Solution_AddNode)),
+					NullElementSetTest(GetEleOrder(SolOwned,  Solution_RemoveNode), NullElementSet)
+						? 0xDEADu : GetEleOrderSize(GetEleOrder(SolOwned,  Solution_RemoveNode)),
+					NullElementSetTest(GetEleOrder(SolOwned,  Solution_AddNode), NullElementSet)
+						? 0xDEADu : GetEleOrderSize(GetEleOrder(SolOwned,  Solution_AddNode)),
 					(unsigned int)SolOwned.Size,
-					GetUIntElement(GetEleOrder(SolOwned, SolutionState)), 10);
+					GetUIntElement(GetEleOrder(SolOwned,  SolutionState)), 10);
 				fflush(stderr);
 				fprintf(stderr, "[BBS] login-mgr%c", 10); fflush(stderr);
 				LoginKRSSolutionManagerFunction(SolOwned, SolutionManager);
@@ -5882,14 +5890,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		GetUIntElement(Range) = 0;
 
-		Element& Engine = GetEleOrder(Domain, BCS_KRSPDZ);
-		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
-		Element& QuestionFlowMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
-		Element& SolutionManager = GetEleOrder(Engine, KRSPDZ_SolutionManager);
-		Element& AddressCreater = GetEleOrder(Domain, BCS_AddressCreater);
+		Element& Engine = GetEleOrder(Domain,  BCS_KRSPDZ);
+		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
+		Element& QuestionFlowMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
+		Element& SolutionManager = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
+		Element& AddressCreater = GetEleOrder(Domain,  BCS_AddressCreater);
 
 		Element CatchResult;
-		CatchResult |= GetEleOrder(Domain, BCS_CatchResult);
+		CatchResult |= GetEleOrder(Domain,  BCS_CatchResult);
 		SvcDiagF("[BCS] in bcr sz=%u ks=%p%c",
 			ElementOrderSetTest(CatchResult, ElementOrderSet) ?
 				GetEleOrderSize(CatchResult) : 0,
@@ -5903,24 +5911,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		{
 			unsigned int Valid = 0;
 			for (unsigned int ci = 0; ci < BCRCount; ci++)
-				if (!NullElementSetTest(GetEleOrder(CatchResult, ci), NullElementSet)) Valid++;
+				if (!NullElementSetTest(GetEleOrder(CatchResult,  ci), NullElementSet)) Valid++;
 			fprintf(stderr, "[BKC] bcr n=%u valid=%u%c", BCRCount, Valid, 10);
 			fflush(stderr);
 		}
 		for (unsigned int midI = 0; midI < BCRCount; midI++) {
 			Element BCRItem;
-			BCRItem |= GetEleOrder(CatchResult, midI);
+			BCRItem |= GetEleOrder(CatchResult,  midI);
 			if (NullElementSetTest(BCRItem, NullElementSet)) {
 				ZeroElementFunction(EmptyElement, BCRItem);
 				continue;
 			}
 
 			Element MatchOrder;
-			CopyElementFunction(GetEleOrder(BCRItem, BCR_MatchOrder), MatchOrder);
+			CopyElementFunction(GetEleOrder(BCRItem,  BCR_MatchOrder), MatchOrder);
 			unsigned int BMIRCount = GetEleOrderSize(MatchOrder);
 			for (unsigned int midJ = 0; midJ < BMIRCount; midJ++) {
 				Element BMIR;
-				BMIR |= GetEleOrder(MatchOrder, midJ);
+				BMIR |= GetEleOrder(MatchOrder,  midJ);
 				if (NullElementSetTest(BMIR, NullElementSet)) {
 					ZeroElementFunction(EmptyElement, BMIR);
 					continue;
@@ -5930,7 +5938,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// （主循环自举页）对所有挂起节点发散匹配，若允许构建会把业务
 				// 节点错建成兜底解法（实测整条链被替换成循环体、flow 变空）。
 				bool ScopedBM = true;
-				try { ScopedBM = GetBoolElement(GetEleOrder(BMIR, BMIR_KeyScoped)); }
+				try { ScopedBM = GetBoolElement(GetEleOrder(BMIR,  BMIR_KeyScoped)); }
 				catch (...) { ScopedBM = true; }
 				if (!ScopedBM) {
 					ZeroElementFunction(EmptyElement, BMIR);
@@ -5942,7 +5950,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// 父问题键（BCR 项携带）：链尾释放按它登记，见 BootstrapSemWatchChain。
 				std::string WatchKey;
 				try {
-					Element& KME = GetEleOrder(BCRItem, BCR_MapInformation);
+					Element& KME = GetEleOrder(BCRItem,  BCR_MapInformation);
 					if (KME.KeySpace != nullptr && KME.Size > 0) {
 						unsigned int KN = KME.Size;
 						while (KN > 0 && KME.KeySpace[KN - 1] == 0) KN--;
@@ -5952,9 +5960,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				catch (...) {}
 				try {
 					Built = BootstrapBuildInspireSolution(
-						GetEleOrder(BCRItem, BCR_NodeAddress),
-						GetEleOrder(BMIR, BMIR_SolutionSuperIndex),
-						GetEleOrder(BMIR, BMIR_MatchPackage),
+						GetEleOrder(BCRItem,  BCR_NodeAddress),
+						GetEleOrder(BMIR,  BMIR_SolutionSuperIndex),
+						GetEleOrder(BMIR,  BMIR_MatchPackage),
 						Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
 						true, nullptr, &WatchKey);
 				}
@@ -6023,11 +6031,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// 子项形态必须先验：只看"Size % 16 == 0"会把流型名字缓冲或
 				// 指向结构体的裸指针当成序继续下钻，几层后解引用野描述符
 				//（实测 DeepCopyElement+0x144 连续 6 帧后 AV 在 task.post）。
-				Element& S = GetEleOrder(Src, midI);
+				Element& S = GetEleOrder(Src,  midI);
 				if (S.KeySpace != nullptr && !BsReadable(S.KeySpace, S.Size)) {
 					continue;
 				}
-				DeepCopyElement(S, GetEleOrder(Dst, midI));
+				DeepCopyElement(S, GetEleOrder(Dst,  midI));
 			}
 		}
 		else {
@@ -6066,10 +6074,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Out.clear();
 		if (NullElementSetTest(SolV, NullElementSet)) return;
 		try {
-			Element& AN = GetEleOrder(SolV, Solution_Struct::Solution_AddNode);
+			Element& AN = GetEleOrder(SolV,  Solution_Struct::Solution_AddNode);
 			if (!ElementOrderSetTest(AN, ElementOrderSet)) return;
 			for (unsigned int i = 0; i < GetEleOrderSize(AN); i++) {
-				Element& A = GetEleOrder(AN, i);
+				Element& A = GetEleOrder(AN,  i);
 				if (A.KeySpace != nullptr && A.Size == sizeof(unsigned int))
 					Out.push_back(GetUIntElement(A));
 			}
@@ -6131,14 +6139,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			// what keeps the node count intact - treating the failure as
 			// "one optional slot lost" silently dropped 3 of 5 nodes.
 			if (I == Solution_Struct::Solution_Information) {
-				GetEleOrder(Dst, I) |= GetEleOrder(Src, I);
+				GetEleOrder(Dst,  I) |= GetEleOrder(Src,  I);
 				continue;
 			}
-			if (!BsDeepCopySlotGuarded(GetEleOrder(Src, I), GetEleOrder(Dst, I))) {
+			if (!BsDeepCopySlotGuarded(GetEleOrder(Src,  I), GetEleOrder(Dst,  I))) {
 				// Which slot died, and what did it look like? Without this the
 				// only visible trace is a lower node count, which reads exactly
 				// like "the script has fewer nodes than expected".
-				Element& BS = GetEleOrder(Src, I);
+				Element& BS = GetEleOrder(Src,  I);
 				fprintf(stderr, "[BBS] bad-slot i=%u sz=%u ks=%u ord=%u%c", I,
 					(unsigned int)BS.Size, (unsigned int)(BS.KeySpace != nullptr),
 					(unsigned int)ElementOrderSetTest(BS, ElementOrderSet), 10);
@@ -6193,16 +6201,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			using namespace KRSPollingDrivenZero_Struct;
 			using namespace QuestionFlowMap_Struct;
 			using namespace QuestionNode_Struct;
-			Element& QFM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
-			Element& Param = GetEleOrder(QFM, QFM_Parameter);
-			unsigned int End = GetUIntElement(GetEleOrder(Param, QFM_End));
-			unsigned int PS = GetUIntElement(GetEleOrder(Param, QFM_PageSize));
+			Element& QFM = GetEleOrder(Eng,  KRSPDZ_QuestionMap);
+			Element& Param = GetEleOrder(QFM,  QFM_Parameter);
+			unsigned int End = GetUIntElement(GetEleOrder(Param,  QFM_End));
+			unsigned int PS = GetUIntElement(GetEleOrder(Param,  QFM_PageSize));
 			if (PS == 0 || Addr >= End) return false;
-			Element& Page = GetEleOrder(GetEleOrder(QFM, QFM_Order), Addr / PS);
+			Element& Page = GetEleOrder(GetEleOrder(QFM,  QFM_Order),  Addr / PS);
 			if (!ElementOrderSetTest(Page, ElementOrderSet) ||
 				Addr % PS >= GetEleOrderSize(Page)) return false;
-			Element& Node = GetEleOrder(Page, Addr % PS);
-			Element& MS = GetEleOrder(Node, MapActiveState);
+			Element& Node = GetEleOrder(Page,  Addr % PS);
+			Element& MS = GetEleOrder(Node,  MapActiveState);
 			unsigned int Raw = GetUIntElement(MS);
 			if (!BsIsCapturePlaceholderState(Raw)) return false;
 			GetUIntElement(MS) = (Raw & ~0x7u) | 1u;
@@ -6250,16 +6258,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			unsigned int DS = GetEleOrderSize(Domain);
 			fprintf(stderr, "[BKA] enter domsz=%u%c", DS, 10); fflush(stderr);
 			for (unsigned int DI = 0; DI + 1 < DS && DI < 12; DI += 2) {
-				Element& KE = GetEleOrder(Domain, DI);
-				Element& SE = GetEleOrder(Domain, DI + 1);
+				Element& KE = GetEleOrder(Domain,  DI);
+				Element& SE = GetEleOrder(Domain,  DI + 1);
 				unsigned int S = 0;
 				try {
 					if (ElementOrderSetTest(SE, ElementOrderSet) && GetEleOrderSize(SE) > SL_SecoundMap) {
-						Element& S2 = GetEleOrder(SE, SL_SecoundMap);
+						Element& S2 = GetEleOrder(SE,  SL_SecoundMap);
 						if (ElementOrderSetTest(S2, ElementOrderSet) && GetEleOrderSize(S2) > SLNO_Parameter) {
-							Element& P2 = GetEleOrder(S2, SLNO_Parameter);
+							Element& P2 = GetEleOrder(S2,  SLNO_Parameter);
 							if (ElementOrderSetTest(P2, ElementOrderSet) && GetEleOrderSize(P2) > SLNO_End)
-								S = GetUIntElement(GetEleOrder(P2, SLNO_End));
+								S = GetUIntElement(GetEleOrder(P2,  SLNO_End));
 						}
 					}
 				}
@@ -6288,12 +6296,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 解包本意只有"剥一层包装"，因此只允许 1 次。
 		static thread_local unsigned int s_UnwrapDepth = 0;
 		if (GetEleOrderSize(Domain) == 1 &&
-			ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
-			GetEleOrderSize(GetEleOrder(Domain, 0)) >= 5 &&
+			ElementOrderSetTest(GetEleOrder(Domain,  0), ElementOrderSet) &&
+			GetEleOrderSize(GetEleOrder(Domain,  0)) >= 5 &&
 			s_UnwrapDepth < 1) {
 			s_UnwrapDepth++;
 			bool R = BootstrapBuildKeyedSolutionFunction(
-				GetEleOrder(Domain, 0), Range);
+				GetEleOrder(Domain,  0), Range);
 			s_UnwrapDepth--;
 			return R;
 		}
@@ -6335,23 +6343,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// inserted between build and cleanup), so count flags by type.
 		unsigned int FlagCount = 0;
 		while (FlagCount + 3 <= DomainSize &&
-			BoolSetTest(GetEleOrder(Domain, DomainSize - 1 - FlagCount), BoolSet)) {
+			BoolSetTest(GetEleOrder(Domain,  DomainSize - 1 - FlagCount), BoolSet)) {
 			FlagCount++;
 		}
 		SvcDiagF("[BKA] s5 flags=%u\n", FlagCount); fflush(stderr);
 		unsigned int PairNumber = (DomainSize - 2 - FlagCount - 1) / 2;
 		bool CleanupStarted = FlagCount >= 1 &&
-			!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount), NullElementSet) &&
-			GetBoolElement(GetEleOrder(Domain, DomainSize - FlagCount));
+			!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount), NullElementSet) &&
+			GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount));
 		bool CleanupFinal = FlagCount >= 2 &&
-			!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount + 1), NullElementSet) &&
-			GetBoolElement(GetEleOrder(Domain, DomainSize - FlagCount + 1));
-		Element& Engine = GetEleOrder(Domain, DomainSize - 2 - FlagCount);
-		Element& QuestionFlowMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
-		Element& SolutionManager = GetEleOrder(Engine, KRSPDZ_SolutionManager);
-		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
-		Element& AddressCreater = GetEleOrder(Domain, DomainSize - 1 - FlagCount);
-		Element& CatchResult = GetEleOrder(Domain, 0);
+			!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount + 1), NullElementSet) &&
+			GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount + 1));
+		Element& Engine = GetEleOrder(Domain,  DomainSize - 2 - FlagCount);
+		Element& QuestionFlowMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
+		Element& SolutionManager = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
+		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
+		Element& AddressCreater = GetEleOrder(Domain,  DomainSize - 1 - FlagCount);
+		Element& CatchResult = GetEleOrder(Domain,  0);
 		// The address allocator is bound once, at inspire.start, to the QFM that
 		// existed then. On a re-armed engine that stored QFM can be a different
 		// object from the live one, so ExpandQuestionFlowMap bumps the wrong map:
@@ -6361,7 +6369,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// Rebind before each build so allocation and replacement share one map.
 		try {
 			using namespace AddressCreaterManager_Struct;
-			Element& ACMQ = GetEleOrder(AddressCreater, ACM_QuestionFlowMap);
+			Element& ACMQ = GetEleOrder(AddressCreater,  ACM_QuestionFlowMap);
 			// 形状不对时必须重绑：地址分配器若仍指向旧的 QFM 对象，扩展会把
 			// 页加到另一个地图上，再用那些地址去 NewQuestionNode 就是 AV
 			// （实证 0xC0000005 @ BootstrapBuildKeyedSolution+0xE86 ->
@@ -6396,41 +6404,41 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		fflush(stderr);
 		for (unsigned int Pass = 0; Pass < 2; Pass++)
 		for (unsigned int midI = 0; midI < BCRCount; midI++) {
-			Element& Item = GetEleOrder(CatchResult, midI);
+			Element& Item = GetEleOrder(CatchResult,  midI);
 			if (NullElementSetTest(Item, NullElementSet)) {
 				SvcDiagF("[BK] it=%u null-item\n", midI); fflush(stderr);
 				continue;
 			}
 			{
-				Element& mi = GetEleOrder(Item, BCR_MapInformation);
+				Element& mi = GetEleOrder(Item,  BCR_MapInformation);
 			}
 
 			Element Node;
-			CopyElementFunction( GetEleOrder(Item, BCR_NodeAddress), GetEleOrder(ParaPair, 0));
-			GetEleOrder(ParaPair, 1) |= QuestionFlowMap;
+			CopyElementFunction( GetEleOrder(Item,  BCR_NodeAddress), GetEleOrder(ParaPair,  0));
+			GetEleOrder(ParaPair,  1) |= QuestionFlowMap;
 			try {
 				ReadQuestionFlowMapFunction(ParaPair, Node);
 			}
 			catch (Element&) {
 				SvcDiagF("[BK] it=%u read-throw\n", midI); fflush(stderr);
 				ZeroElementFunction(EmptyElement, Node);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				continue;
 			}
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 
 			// 捕获与执行之间节点可能已被引擎并发移除——失配条目跳过。
 			if (NullElementSetTest(Node, NullElementSet)) {
-				SvcDiagF("[BK] it=%u null-node a=%u\n", midI, GetUIntElement(GetEleOrder(Item, BCR_NodeAddress))); fflush(stderr);
+				SvcDiagF("[BK] it=%u null-node a=%u\n", midI, GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress))); fflush(stderr);
 				continue;
 			}
 			// 已开工黑名单（consume-once）：同一实例只允许启动一次构造。
 			// 匹配通过的占位即使还在图里（reap 尚未生效，或本轮 Pass1 又扫到）
 			// 也不得重复选用——否则堆出多份相同子图、彼此互为前驱，谁也落不定。
 			{
-				unsigned int BkA = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
+				unsigned int BkA = GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress));
 				if (BootstrapIsConstructing(BkA)) {
 					static std::set<unsigned int> BkSeen;
 					if (BkSeen.size() < 128 && BkSeen.insert(BkA).second) {
@@ -6451,7 +6459,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			// 挂起被建成 CalcCompute 实例）。
 			SvcDiagF("[BK] item=%u addr=%u pairs=%u\n",
 				midI,
-				GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
+				GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)),
 				PairNumber);
 			fflush(stderr);
 			bool MatchedAny = false;
@@ -6469,23 +6477,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					continue;
 				}
 				SvcDiagF("[BK] it=%u cmp k=%u pre mi=%u/%p dk=%u/%p\n", midI, midK,
-					GetEleOrderSize(GetEleOrder(Node, MapInformation)),
-					(void*)GetEleOrder(Node, MapInformation).KeySpace,
-					GetEleOrderSize(GetEleOrder(Domain, 1 + midK * 2)),
-					(void*)GetEleOrder(Domain, 1 + midK * 2).KeySpace); fflush(stderr);
+					GetEleOrderSize(GetEleOrder(Node,  MapInformation)),
+					(void*)GetEleOrder(Node,  MapInformation).KeySpace,
+					GetEleOrderSize(GetEleOrder(Domain,  1 + midK * 2)),
+					(void*)GetEleOrder(Domain,  1 + midK * 2).KeySpace); fflush(stderr);
 				fprintf(stderr, "[BKT] it=%u k=%u pre nk=%d dk=%d%c", midI, midK,
-					GetEleOrder(Node, MapInformation).KeySpace != nullptr,
-					GetEleOrder(Domain, 1 + midK * 2).KeySpace != nullptr, 10);
+					GetEleOrder(Node,  MapInformation).KeySpace != nullptr,
+					GetEleOrder(Domain,  1 + midK * 2).KeySpace != nullptr, 10);
 				fflush(stderr);
-				CopyElementFunction( GetEleOrder(Node, MapInformation), GetEleOrder(ParaPair, 0));
+				CopyElementFunction( GetEleOrder(Node,  MapInformation), GetEleOrder(ParaPair,  0));
 				fprintf(stderr, "[BKT] it=%u k=%u copied%c", midI, midK, 10); fflush(stderr);
 				SvcDiagF("[BK] it=%u cmp k=%u copied\n", midI, midK); fflush(stderr);
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1 + midK * 2);
+				GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  1 + midK * 2);
 				SvcDiagF("[BK] it=%u cmp k=%u eq\n", midI, midK); fflush(stderr);
 				ElementEqualFunction(ParaPair, BoolElement);
 				SvcDiagF("[BK] it=%u cmp k=%u eqdone\n", midI, midK); fflush(stderr);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				SvcDiagF("[BK] it=%u cmp k=%u zdone\n", midI, midK); fflush(stderr);
 
 				if (!GetBoolElement(BoolElement)) {
@@ -6495,8 +6503,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// from "the key was never in the domain".
 					{
 						std::string NK, DK;
-						try { NK = BsKeyText(GetEleOrder(Node, MapInformation)); } catch (...) {}
-						try { DK = BsKeyText(GetEleOrder(Domain, 1 + midK * 2)); } catch (...) {}
+						try { NK = BsKeyText(GetEleOrder(Node,  MapInformation)); } catch (...) {}
+						try { DK = BsKeyText(GetEleOrder(Domain,  1 + midK * 2)); } catch (...) {}
 						fprintf(stderr, "[BKD] nomatch it=%u k=%u node=%s domain=%s%c",
 							midI, midK, NK.c_str(), DK.c_str(), 10);
 						fflush(stderr);
@@ -6506,7 +6514,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				MatchedAny = true;
 				{
 					std::string MK;
-					try { MK = BsKeyText(GetEleOrder(Node, MapInformation)); } catch (...) {}
+					try { MK = BsKeyText(GetEleOrder(Node,  MapInformation)); } catch (...) {}
 					fprintf(stderr, "[BKD] matched it=%u k=%u key=%s%c",
 						midI, midK, MK.c_str(), 10);
 					fflush(stderr);
@@ -6514,7 +6522,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 				
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。
-				Element& SLM = GetEleOrder(Domain, 2 + midK * 2);
+				Element& SLM = GetEleOrder(Domain,  2 + midK * 2);
 				{
 					// 逐段指纹：SLM 从 Domain 取出时的形状。若这里已是
 					// first=0 second=1，说明截断发生在"进工厂之前"，
@@ -6524,17 +6532,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					unsigned int SF = 0, SS = 0;
 					try {
 						if (ElementOrderSetTest(SLM, ElementOrderSet) && GetEleOrderSize(SLM) > SL_SecoundMap) {
-							Element& F2 = GetEleOrder(SLM, SL_FirstMap);
+							Element& F2 = GetEleOrder(SLM,  SL_FirstMap);
 							if (ElementOrderSetTest(F2, ElementOrderSet) && GetEleOrderSize(F2) > SLNO_Parameter) {
-								Element& PF = GetEleOrder(F2, SLNO_Parameter);
+								Element& PF = GetEleOrder(F2,  SLNO_Parameter);
 								if (ElementOrderSetTest(PF, ElementOrderSet) && GetEleOrderSize(PF) > SLNO_End)
-									SF = GetUIntElement(GetEleOrder(PF, SLNO_End));
+									SF = GetUIntElement(GetEleOrder(PF,  SLNO_End));
 							}
-							Element& S3 = GetEleOrder(SLM, SL_SecoundMap);
+							Element& S3 = GetEleOrder(SLM,  SL_SecoundMap);
 							if (ElementOrderSetTest(S3, ElementOrderSet) && GetEleOrderSize(S3) > SLNO_Parameter) {
-								Element& PS = GetEleOrder(S3, SLNO_Parameter);
+								Element& PS = GetEleOrder(S3,  SLNO_Parameter);
 								if (ElementOrderSetTest(PS, ElementOrderSet) && GetEleOrderSize(PS) > SLNO_End)
-									SS = GetUIntElement(GetEleOrder(PS, SLNO_End));
+									SS = GetUIntElement(GetEleOrder(PS,  SLNO_End));
 							}
 						}
 					}
@@ -6554,7 +6562,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 后轮捕获再抛出。原子试取即"抛链置忙"决定点。
 					if (BootstrapInspireSemGateOn() &&
 						!BootstrapInspireSemAcquireEl(
-							GetEleOrder(Node, MapInformation))) {
+							GetEleOrder(Node,  MapInformation))) {
 						BsSemLog( "[SEM] bk-skip busy it=%u\n", midI);
 						fflush(stderr);
 						break;
@@ -6568,16 +6576,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						GetUIntElement(UIntElement) = 3;
 						UIntNewElementOrderFunction(UIntElement, SettleDomain);
 						GetBoolElement(BoolElement) = false;
-						GetEleOrder(SettleDomain, 0) |= Engine;
-						GetEleOrder(SettleDomain, 1) |= BoolElement;
-						GetEleOrder(SettleDomain, 2) |= GetEleOrder(Item, BCR_NodeAddress);
+						GetEleOrder(SettleDomain,  0) |= Engine;
+						GetEleOrder(SettleDomain,  1) |= BoolElement;
+						GetEleOrder(SettleDomain,  2) |= GetEleOrder(Item,  BCR_NodeAddress);
 						Element SettleRange;
 						BootstrapSettleCatchItemFunction(SettleDomain, SettleRange);
 						Claimed = GetBoolElement(SettleRange);
 						ReleaseElementFunction(EmptyElement, SettleRange);
-						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 0));
-						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 1));
-						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 2));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain,  0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain,  1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain,  2));
 						ReleaseElementFunction(EmptyElement, SettleDomain);
 					}
 					SvcDiagF("[BK] item=%u claimed=%d\n", midI, (int)Claimed);
@@ -6587,15 +6595,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						// break dropped this request's own key further down
 						// the catch list and starved every later call.
 						BootstrapInspireSemReleaseEl(
-							GetEleOrder(Node, MapInformation));
+							GetEleOrder(Node,  MapInformation));
 						continue;
 					}
 					if (BootstrapHealBuiltHit(Engine,
-						GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)), Node)) {
+						GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)), Node)) {
 						BootstrapInspireSemReleaseEl(
-							GetEleOrder(Node, MapInformation));
+							GetEleOrder(Node,  MapInformation));
 						SvcDiagF("[BK] item=%u already-built a=%u\n", midI,
-							GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+							GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 						fflush(stderr);
 						break;
 					}
@@ -6612,13 +6620,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 开工登记（黑名单）：匹配已通过、即将用解决方案管理构造解法。
 					// 必须在调用前落账——构造期间可能耗时/抛异常/SEH，事后登记
 					// 会留下"构造过但没记账"的窗口，下轮再选中就堆第二份子图。
-					BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+					BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 					fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 					bool Built = false;
 					unsigned int ScopeE0 = BsDbgQfmEnd(QuestionFlowMap);
 					Element SolV1;
 					Built = BsBuildInspireGuarded(
-						GetEleOrder(Item, BCR_NodeAddress), SLMCopy,
+						GetEleOrder(Item,  BCR_NodeAddress), SLMCopy,
 						Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
 						&SolV1);
 					std::vector<unsigned int> Added1;
@@ -6634,7 +6642,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						//                    下游全部 [SCN] ante-wait 卡住。
 						std::string Ks2;
 						try {
-							Element& MIE2 = GetEleOrder(Node, QuestionNode_Struct::MapInformation);
+							Element& MIE2 = GetEleOrder(Node,  QuestionNode_Struct::MapInformation);
 							if (MIE2.KeySpace != nullptr && MIE2.Size > 0) {
 								unsigned int KL2 = MIE2.Size;
 								while (KL2 > 0 && MIE2.KeySpace[KL2 - 1] == 0) KL2--;
@@ -6656,13 +6664,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 									NewOrderedPairFunction(EmptyElement, P3);
 									NewUIntElementFunction(EmptyElement, A3);
 									GetUIntElement(A3) = AA;
-									GetEleOrder(P3, 0) |= A3;
-									GetEleOrder(P3, 1) |= QuestionFlowMap;
+									GetEleOrder(P3,  0) |= A3;
+									GetEleOrder(P3,  1) |= QuestionFlowMap;
 									ReadQuestionFlowMapFunction(P3, N3);
 									if (!NullElementSetTest(N3, NullElementSet)) {
 										Cnt++;
 										unsigned int ST = GetUIntElement(
-											GetEleOrder(N3, QuestionNode_Struct::MapActiveState));
+											GetEleOrder(N3,  QuestionNode_Struct::MapActiveState));
 										// 0x2 = Tractable（可执行）；0x100 位是启发占位，
 										// 它们本就该停在不可执行链上，不计入。
 										// 只有 0x2(Tractable) 是"已进执行链"；0x104/0x103 是设计上的
@@ -6672,8 +6680,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 										if (SK != 0x002 && SK != 0x003 && SK != 0x004) Dead++;
 									}
 									ZeroElementFunction(EmptyElement, N3);
-									ZeroElementFunction(EmptyElement, GetEleOrder(P3, 0));
-									ZeroElementFunction(EmptyElement, GetEleOrder(P3, 1));
+									ZeroElementFunction(EmptyElement, GetEleOrder(P3,  0));
+									ZeroElementFunction(EmptyElement, GetEleOrder(P3,  1));
 								}
 								catch (...) {}
 							}
@@ -6694,14 +6702,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 										NewOrderedPairFunction(EmptyElement, P3);
 										NewUIntElementFunction(EmptyElement, A3);
 										GetUIntElement(A3) = AA;
-										GetEleOrder(P3, 0) |= A3;
-										GetEleOrder(P3, 1) |= QuestionFlowMap;
+										GetEleOrder(P3,  0) |= A3;
+										GetEleOrder(P3,  1) |= QuestionFlowMap;
 										ReadQuestionFlowMapFunction(P3, N3);
 										unsigned int AnteN = 0, St9 = 0xFFFF;
 										if (!NullElementSetTest(N3, NullElementSet)) {
-											AnteN = GetEleOrderSize(GetEleOrder(N3,
+											AnteN = GetEleOrderSize(GetEleOrder(N3, 
 												QuestionNode_Struct::AntecedentQuestionOrder));
-											St9 = GetUIntElement(GetEleOrder(N3,
+											St9 = GetUIntElement(GetEleOrder(N3, 
 												QuestionNode_Struct::MapActiveState));
 										}
 										fprintf(stderr, " %u(ante=%u,st=0x%X)", AA, AnteN, St9);
@@ -6714,11 +6722,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 										// where a 4-byte UInt was expected.
 										fprintf(stderr, "[BKCP] a=%u", AA);
 										if (!NullElementSetTest(N3, NullElementSet)) {
-											Element& DT = GetEleOrder(N3,
+											Element& DT = GetEleOrder(N3, 
 												QuestionNode_Struct::DomainTree);
-											Element& RT = GetEleOrder(N3,
+											Element& RT = GetEleOrder(N3, 
 												QuestionNode_Struct::RangeTree);
-											Element& PO = GetEleOrder(N3,
+											Element& PO = GetEleOrder(N3, 
 												QuestionNode_Struct::PostQuestionOrder);
 											fprintf(stderr, " po(sz=%u ord=%d n=%u)", PO.Size,
 												ElementOrderSetTest(PO, ElementOrderSet) ? 1 : 0,
@@ -6730,7 +6738,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 												GetEleOrderSize(RT));
 										}
 										if (!NullElementSetTest(N3, NullElementSet)) {
-											Element& AO2 = GetEleOrder(N3,
+											Element& AO2 = GetEleOrder(N3, 
 												QuestionNode_Struct::AntecedentQuestionOrder);
 											fprintf(stderr, " aonull=%d aoord=%d aosz=%u:",
 												NullElementSetTest(AO2, NullElementSet) ? 1 : 0,
@@ -6738,7 +6746,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 												GetEleOrderSize(AO2));
 											for (unsigned int AV = 0;
 												AV < GetEleOrderSize(AO2); AV++) {
-												Element& VE = GetEleOrder(AO2, AV);
+												Element& VE = GetEleOrder(AO2,  AV);
 												unsigned int VV = (VE.KeySpace != nullptr &&
 													VE.Size == 4) ? GetUIntElement(VE) : 0xFFFFFFFFu;
 												fprintf(stderr, " [%u sz=%u ord=%d u=%u]",
@@ -6750,8 +6758,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 										fputc(10, stderr);
 										fflush(stderr);
 										ZeroElementFunction(EmptyElement, N3);
-										ZeroElementFunction(EmptyElement, GetEleOrder(P3, 0));
-										ZeroElementFunction(EmptyElement, GetEleOrder(P3, 1));
+										ZeroElementFunction(EmptyElement, GetEleOrder(P3,  0));
+										ZeroElementFunction(EmptyElement, GetEleOrder(P3,  1));
 									}
 									catch (...) {}
 								}
@@ -6769,16 +6777,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						try {
 							using namespace SolutionLanguageExplainManager_Struct;
 							using namespace SolutionLanguageNodeOrder_Struct;
-							Element& FM = GetEleOrder(SLM, SL_FirstMap);
-							Element& SM = GetEleOrder(SLM, SL_SecoundMap);
-							FMapEnd = GetUIntElement(GetEleOrder(GetEleOrder(FM, SLNO_Parameter), SLNO_End));
-							SMapEnd = GetUIntElement(GetEleOrder(GetEleOrder(SM, SLNO_Parameter), SLNO_End));
+							Element& FM = GetEleOrder(SLM,  SL_FirstMap);
+							Element& SM = GetEleOrder(SLM,  SL_SecoundMap);
+							FMapEnd = GetUIntElement(GetEleOrder(GetEleOrder(FM,  SLNO_Parameter),  SLNO_End));
+							SMapEnd = GetUIntElement(GetEleOrder(GetEleOrder(SM,  SLNO_Parameter),  SLNO_End));
 						}
 						catch (...) {}
 						if (Built && Added1.empty()) {
 							std::string Ks;
 							try {
-								Element& MIE = GetEleOrder(Node, QuestionNode_Struct::MapInformation);
+								Element& MIE = GetEleOrder(Node,  QuestionNode_Struct::MapInformation);
 								if (MIE.KeySpace != nullptr && MIE.Size > 0) {
 									unsigned int KL = MIE.Size;
 									while (KL > 0 && MIE.KeySpace[KL - 1] == 0) KL--;
@@ -6795,7 +6803,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					ZeroElementFunction(EmptyElement, SolV1);
 					if (Built) {
 						BootstrapDbgScopeNoteBuild(
-							GetEleOrder(Node, MapInformation), ScopeE0,
+							GetEleOrder(Node,  MapInformation), ScopeE0,
 							BsDbgQfmEnd(QuestionFlowMap), SLM, QuestionFlowMap, Added1);
 					}
 					// 构建成功：解法经 SLMView 共享 SLMCopy 子树——所有权移交，
@@ -6807,7 +6815,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 占位"，下一轮会再次捕获同一个占位——链看起来在推进，
 					// 实际是同一层无限重建（QFM_End 缓慢增长、节点泄漏）。
 					// 这三个值是"摘除判据"，作用域必须覆盖到下面的 reap 块。
-					unsigned int BcA = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
+					unsigned int BcA = GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress));
 					unsigned int StNow = 0xFFFFFFFFu;
 					bool BcAlive = false;
 					{
@@ -6816,18 +6824,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							NewOrderedPairFunction(EmptyElement, P2);
 							NewUIntElementFunction(EmptyElement, A2);
 							GetUIntElement(A2) = BcA;
-							GetEleOrder(P2, 0) |= A2;
-							GetEleOrder(P2, 1) |= QuestionFlowMap;
+							GetEleOrder(P2,  0) |= A2;
+							GetEleOrder(P2,  1) |= QuestionFlowMap;
 							try {
 								ReadQuestionFlowMapFunction(P2, N2);
 								BcAlive = !NullElementSetTest(N2, NullElementSet);
 								if (BcAlive)
-									StNow = GetUIntElement(GetEleOrder(N2, QuestionNode_Struct::MapActiveState));
+									StNow = GetUIntElement(GetEleOrder(N2,  QuestionNode_Struct::MapActiveState));
 							}
 							catch (...) {}
 							ZeroElementFunction(EmptyElement, N2);
-							ZeroElementFunction(EmptyElement, GetEleOrder(P2, 0));
-							ZeroElementFunction(EmptyElement, GetEleOrder(P2, 1));
+							ZeroElementFunction(EmptyElement, GetEleOrder(P2,  0));
+							ZeroElementFunction(EmptyElement, GetEleOrder(P2,  1));
 							ReleaseElementFunction(EmptyElement, P2);
 							ReleaseElementFunction(EmptyElement, A2);
 						}
@@ -6844,15 +6852,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						ReleaseElementFunction(EmptyElement, SLMCopy);
 						// 构建未成即未抛链——信号量退回。
 						BootstrapInspireSemReleaseEl(
-							GetEleOrder(Node, MapInformation));
-						BsBuildFailBump(GetEleOrder(Node, MapInformation),
-							Engine, GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+							GetEleOrder(Node,  MapInformation));
+						BsBuildFailBump(GetEleOrder(Node,  MapInformation),
+							Engine, GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 					}
 					if (Built && !Added1.empty()) {
 						BsDiagStageSet(1);
 						// 链尾释放登记（自举负责）：本链新增节点全部落定即释放该键。
 						try {
-							Element& KME3 = GetEleOrder(Node,
+							Element& KME3 = GetEleOrder(Node, 
 								QuestionNode_Struct::MapInformation);
 							if (KME3.KeySpace != nullptr && KME3.Size > 0) {
 								unsigned int KN3 = KME3.Size;
@@ -6864,7 +6872,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						catch (...) {}
 						BsDiagStageSet(2);
 					}
-					if (Built) BsBuildFailReset(GetEleOrder(Node, MapInformation));
+					if (Built) BsBuildFailReset(GetEleOrder(Node,  MapInformation));
 					BsDiagStageSet(3);
 					// 摘除放在所有"读 Node 副本"的代码之后：
 					// RemoveQuestionFlowMapNode 会释放该槽位的存储，副本里
@@ -6872,7 +6880,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// [BKF] reap ok=1 之后紧跟 [AMD] av=0xC0000005）。
 					// 因此先把副本里还要用到的值取干净，摘除之后一律只用
 					// 标量（地址/哈希），不再解引用 Node 的任何子元素。
-					unsigned int ReapAddr = GetUIntElement(GetEleOrder(Item, BCR_NodeAddress));
+					unsigned int ReapAddr = GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress));
 					unsigned long long ReapFp = BootstrapNodeFingerprint(Node);
 					if (Built) {
 						BootstrapHealBuiltNoteFp(ReapAddr, ReapFp);
@@ -6884,12 +6892,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						BsDiagStageSet(5);
 						GetUIntElement(Range)++;
 						if (midK == 1 && FlagCount >= 3 &&
-							!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount + 2), NullElementSet)) {
-							GetBoolElement(GetEleOrder(Domain, DomainSize - FlagCount + 2)) = true;
+							!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount + 2), NullElementSet)) {
+							GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount + 2)) = true;
 						}
 						if (midK == 2 && FlagCount >= 4 &&
-							!NullElementSetTest(GetEleOrder(Domain, DomainSize - FlagCount + 3), NullElementSet)) {
-							GetBoolElement(GetEleOrder(Domain, DomainSize - FlagCount + 3)) = true;
+							!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount + 3), NullElementSet)) {
+							GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount + 3)) = true;
 						}
 						// 占位消费兜底：构建成功即"图1 占位已被消费"，它必须从
 						// 图里消失。约定由 SolutionReplace 的 RemoveNode 负责，
@@ -6923,10 +6931,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// exactly why ElementEqual rejected them.
 				if (SvcDiagFOn()) {
 					char MB[640]; unsigned int MP = 0;
-					Element& MIE = GetEleOrder(Node, MapInformation);
+					Element& MIE = GetEleOrder(Node,  MapInformation);
 					MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP,
 						"[BK] nomatch a=%u misz=%u mi=",
-						GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)), MIE.Size);
+						GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)), MIE.Size);
 					if (MIE.KeySpace != nullptr) {
 						for (unsigned int mc = 0; mc < MIE.Size && MP < sizeof(MB) - 48; mc++) {
 							unsigned char ch = (unsigned char)MIE.KeySpace[mc];
@@ -6936,7 +6944,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					}
 					MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, " keys=");
 					for (unsigned int mk = 0; mk < PairNumber && MP < sizeof(MB) - 48; mk++) {
-						Element& KE = GetEleOrder(Domain, 1 + mk * 2);
+						Element& KE = GetEleOrder(Domain,  1 + mk * 2);
 						unsigned int KL = KE.Size;
 						MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, "[%u/%u:", mk, KL);
 						if (KE.KeySpace != nullptr) {
@@ -6961,7 +6969,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				bool DHit = false;
 				try {
 					DHit = SvcBSDMFindSLM(Engine,
-						GetEleOrder(Node, MapInformation), DSLM);
+						GetEleOrder(Node,  MapInformation), DSLM);
 				}
 				catch (...) { DHit = false; }
 				SvcDiagF("[BK] item=%u dictslm=%d\n", midI, (int)DHit);
@@ -6971,7 +6979,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 挂起节点保留，待链尾释放后再捕获。
 					bool SemHeld = !BootstrapInspireSemGateOn() ||
 						BootstrapInspireSemAcquireEl(
-							GetEleOrder(Node, MapInformation));
+							GetEleOrder(Node,  MapInformation));
 					if (!SemHeld) {
 						BsSemLog( "[SEM] bk-dict-skip busy it=%u\n", midI);
 						fflush(stderr);
@@ -6984,9 +6992,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						GetUIntElement(UIntElement) = 3;
 						UIntNewElementOrderFunction(UIntElement, SettleDomain);
 						GetBoolElement(BoolElement) = false;
-						GetEleOrder(SettleDomain, 0) |= Engine;
-						GetEleOrder(SettleDomain, 1) |= BoolElement;
-						GetEleOrder(SettleDomain, 2) |= GetEleOrder(Item, BCR_NodeAddress);
+						GetEleOrder(SettleDomain,  0) |= Engine;
+						GetEleOrder(SettleDomain,  1) |= BoolElement;
+						GetEleOrder(SettleDomain,  2) |= GetEleOrder(Item,  BCR_NodeAddress);
 						Element SettleRange;
 						try {
 							BootstrapSettleCatchItemFunction(SettleDomain, SettleRange);
@@ -6994,32 +7002,32 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						}
 						catch (...) {}
 						ReleaseElementFunction(EmptyElement, SettleRange);
-						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 0));
-						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 1));
-						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain, 2));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain,  0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain,  1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain,  2));
 						ReleaseElementFunction(EmptyElement, SettleDomain);
 						SvcDiagF("[BK] item=%u dclaimed=%d\n", midI, (int)Claimed);
 						fflush(stderr);
 					}
 					if (Claimed && BootstrapHealBuiltHit(Engine,
-						GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)), Node)) {
+						GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)), Node)) {
 						BootstrapInspireSemReleaseEl(
-							GetEleOrder(Node, MapInformation));
+							GetEleOrder(Node,  MapInformation));
 						SvcDiagF("[BK] item=%u already-built a=%u\n", midI,
-							GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+							GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 						fflush(stderr);
 					}
 					else if (Claimed) {
 						Element SLMCopy;
 						CopyElementFunction(DSLM, SLMCopy);
 						// 开工登记（黑名单）：见 Pass0 处说明——构造前落账。
-						BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+						BootstrapMarkConstructing(GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 						fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 						bool Built = false;
 						unsigned int ScopeE1 = BsDbgQfmEnd(QuestionFlowMap);
 						Element SolV2;
 						Built = BsBuildInspireGuarded(
-							GetEleOrder(Item, BCR_NodeAddress), SLMCopy,
+							GetEleOrder(Item,  BCR_NodeAddress), SLMCopy,
 							Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
 							&SolV2);
 						SvcDiagF("[BK] item=%u dbuilt=%d\n", midI, (int)Built);
@@ -7029,15 +7037,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						ZeroElementFunction(EmptyElement, SolV2);
 						if (Built) {
 							BootstrapDbgScopeNoteBuild(
-								GetEleOrder(Node, MapInformation), ScopeE1,
+								GetEleOrder(Node,  MapInformation), ScopeE1,
 								BsDbgQfmEnd(QuestionFlowMap), DSLM, QuestionFlowMap, Added2);
 						}
 						if (Built) {
 							BootstrapHealBuiltNote(
-								GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)),
+								GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)),
 								Node);
 							try {
-								Element& MS10 = GetEleOrder(Node, MapActiveState);
+								Element& MS10 = GetEleOrder(Node,  MapActiveState);
 								GetUIntElement(MS10) = (GetUIntElement(MS10) & ~0x7u) | 1u;
 							}
 							catch (...) {}
@@ -7047,16 +7055,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						else {
 							ReleaseElementFunction(EmptyElement, SLMCopy);
 							BootstrapInspireSemReleaseEl(
-								GetEleOrder(Node, MapInformation));
-							BsBuildFailBump(GetEleOrder(Node, MapInformation),
-								Engine, GetUIntElement(GetEleOrder(Item, BCR_NodeAddress)));
+								GetEleOrder(Node,  MapInformation));
+							BsBuildFailBump(GetEleOrder(Node,  MapInformation),
+								Engine, GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 						}
-						if (Built) BsBuildFailReset(GetEleOrder(Node, MapInformation));
+						if (Built) BsBuildFailReset(GetEleOrder(Node,  MapInformation));
 					}
 					else if (SemHeld) {
 						// 认领失败未抛链——退回试探取得的信号量。
 						BootstrapInspireSemReleaseEl(
-							GetEleOrder(Node, MapInformation));
+							GetEleOrder(Node,  MapInformation));
 					}
 				}
 				}
@@ -7087,8 +7095,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// （[WD] allot=1 stage=16 mi=BootstrapBuildKeyedSolution 实证）。
 				unsigned int SCap = 0x400000u, SIter = 0;
 				try {
-					SCap = GetUIntElement(GetEleOrder(GetEleOrder(QuestionFlowMap,
-						QuestionFlowMap_Struct::QFM_Parameter),
+					SCap = GetUIntElement(GetEleOrder(GetEleOrder(QuestionFlowMap, 
+						QuestionFlowMap_Struct::QFM_Parameter), 
 						QuestionFlowMap_Struct::QFM_End)) + 64u;
 					if (SCap > 0x400000u) SCap = 0x400000u;
 				}
@@ -7105,51 +7113,51 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 否则后续去重/构建全用 0（heal-skip a=0 会把新挂起误判已构建）。
 					unsigned int CurAddr = GetUIntElement(SAddr);
 					Alive.insert(CurAddr);
-					GetEleOrder(SPair, 0) |= SAddr;
-					GetEleOrder(SPair, 1) |= QuestionFlowMap;
+					GetEleOrder(SPair,  0) |= SAddr;
+					GetEleOrder(SPair,  1) |= QuestionFlowMap;
 					NextQuestionFlowMapAddressFunction(SPair, SNext);
 					ZeroElementFunction(EmptyElement, SNode);
 					try { ReadQuestionFlowMapFunction(SPair, SNode); }
 					catch (...) { ZeroElementFunction(EmptyElement, SNode); }
-					ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(SPair,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(SPair,  1));
 					if (!NullElementSetTest(SNode, NullElementSet)) {
 						bool DH2 = false;
 						bool IsInspire = false;
 						try {
-							IsInspire = (GetUIntElement(GetEleOrder(SNode, MapActiveState)) & 0x107) == 0x103;
+							IsInspire = (GetUIntElement(GetEleOrder(SNode,  MapActiveState)) & 0x107) == 0x103;
 						}
 						catch (...) { IsInspire = false; }
 						if (IsInspire) try {
 							DH2 = SvcBSDMFindSLM(Engine,
-								GetEleOrder(SNode, MapInformation), SSLM);
+								GetEleOrder(SNode,  MapInformation), SSLM);
 						}
 						catch (...) { DH2 = false; }
 						// 图内启发节点前驱门控（与 DbgCatchScanCore 同义）：
 						// 前驱未落定的启发节点不构建——防提前抛链
 						// 读到共享项的 Login 初值键叶。投递占位符无前驱直接放行。
 						if (DH2 && ElementOrderSetTest(
-							GetEleOrder(SNode, AntecedentQuestionOrder), ElementOrderSet)) {
-							Element& HAnte = GetEleOrder(SNode, AntecedentQuestionOrder);
+							GetEleOrder(SNode,  AntecedentQuestionOrder), ElementOrderSet)) {
+							Element& HAnte = GetEleOrder(SNode,  AntecedentQuestionOrder);
 							for (unsigned int HA = 0; HA + 1 < GetEleOrderSize(HAnte); HA += 2) {
-								Element& HAE = GetEleOrder(HAnte, HA);
+								Element& HAE = GetEleOrder(HAnte,  HA);
 								if (NullElementSetTest(HAE, NullElementSet)) {
 									continue;
 								}
 								Element HNode;
 								ZeroElementFunction(EmptyElement, HNode);
-								GetEleOrder(SPair, 0) |= HAE;
-								GetEleOrder(SPair, 1) |= QuestionFlowMap;
+								GetEleOrder(SPair,  0) |= HAE;
+								GetEleOrder(SPair,  1) |= QuestionFlowMap;
 								try { ReadQuestionFlowMapFunction(SPair, HNode); }
 								catch (...) { ZeroElementFunction(EmptyElement, HNode); }
-								ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 0));
-								ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 1));
+								ZeroElementFunction(EmptyElement, GetEleOrder(SPair,  0));
+								ZeroElementFunction(EmptyElement, GetEleOrder(SPair,  1));
 								if (NullElementSetTest(HNode, NullElementSet)) {
 									continue;
 								}
 								unsigned int HSt = 0;
 								try {
-									HSt = GetUIntElement(GetEleOrder(HNode, MapActiveState)) & 0x7;
+									HSt = GetUIntElement(GetEleOrder(HNode,  MapActiveState)) & 0x7;
 								}
 								catch (...) { HSt = 0; }
 								ZeroElementFunction(EmptyElement, HNode);
@@ -7174,7 +7182,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							// 在飞门控（自愈直扫路径）同上。
 							bool SemHeld2 = !BootstrapInspireSemGateOn() ||
 								BootstrapInspireSemAcquireEl(
-									GetEleOrder(SNode, MapInformation));
+									GetEleOrder(SNode,  MapInformation));
 							SvcDiagF("[BK] heal-scan a=%u sem=%d\n",
 								CurAddr, (int)SemHeld2);
 							fflush(stderr);
@@ -7186,10 +7194,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							GetUIntElement(UIntElement) = 3;
 							UIntNewElementOrderFunction(UIntElement, SettleDomain2);
 							GetBoolElement(BoolElement) = false;
-							GetEleOrder(SettleDomain2, 0) |= Engine;
-							GetEleOrder(SettleDomain2, 1) |= BoolElement;
+							GetEleOrder(SettleDomain2,  0) |= Engine;
+							GetEleOrder(SettleDomain2,  1) |= BoolElement;
 							GetUIntElement(SCurU) = CurAddr;
-							GetEleOrder(SettleDomain2, 2) |= SCurU;
+							GetEleOrder(SettleDomain2,  2) |= SCurU;
 							Element SettleRange2;
 							try {
 								BootstrapSettleCatchItemFunction(SettleDomain2, SettleRange2);
@@ -7197,9 +7205,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							}
 							catch (...) {}
 							ReleaseElementFunction(EmptyElement, SettleRange2);
-							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2, 0));
-							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2, 1));
-							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2, 2));
+							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2,  0));
+							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2,  1));
+							ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain2,  2));
 							ReleaseElementFunction(EmptyElement, SettleDomain2);
 							if (Cl2) {
 								ZeroElementFunction(EmptyElement, SCurU);
@@ -7218,7 +7226,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 								ZeroElementFunction(EmptyElement, SolV3);
 								if (Built2) {
 									BootstrapDbgScopeNoteBuild(
-										GetEleOrder(SNode, MapInformation), ScopeE2,
+										GetEleOrder(SNode,  MapInformation), ScopeE2,
 										BsDbgQfmEnd(QuestionFlowMap), SSLM, QuestionFlowMap, Added3);
 								}
 								SvcDiagF("[BK] heal-built a=%u ok=%d\n",
@@ -7228,7 +7236,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 									BootstrapHealBuiltNote(CurAddr,
 										SNode);
 									try {
-										Element& MS9 = GetEleOrder(SNode, MapActiveState);
+										Element& MS9 = GetEleOrder(SNode,  MapActiveState);
 										GetUIntElement(MS9) = (GetUIntElement(MS9) & ~0x7u) | 1u;
 									}
 									catch (...) {}
@@ -7242,11 +7250,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							}
 							if (SemHeld2 && !Built2) {
 								BootstrapInspireSemReleaseEl(
-									GetEleOrder(SNode, MapInformation));
-								BsBuildFailBump(GetEleOrder(SNode, MapInformation),
+									GetEleOrder(SNode,  MapInformation));
+								BsBuildFailBump(GetEleOrder(SNode,  MapInformation),
 									Engine, CurAddr);
 							}
-							if (Built2) BsBuildFailReset(GetEleOrder(SNode, MapInformation));
+							if (Built2) BsBuildFailReset(GetEleOrder(SNode,  MapInformation));
 						}
 						ZeroElementFunction(EmptyElement, SSLM);
 					}
@@ -7304,39 +7312,39 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			UIntNewElementOrderFunction(UIntElement, Range);
 		}
 		else {
-			ZeroElementFunction(EmptyElement, GetEleOrder(Range, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Range,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Range,  1));
 		}
-		if (NullElementSetTest(GetEleOrder(Range, 1), NullElementSet)) {
-			NewBoolElementFunction(EmptyElement, GetEleOrder(Range, 1));
+		if (NullElementSetTest(GetEleOrder(Range,  1), NullElementSet)) {
+			NewBoolElementFunction(EmptyElement, GetEleOrder(Range,  1));
 		}
-		GetBoolElement(GetEleOrder(Range, 1)) = false;
+		GetBoolElement(GetEleOrder(Range,  1)) = false;
 
-		Element& QuestionFlowMap = GetEleOrder(GetEleOrder(Domain, 2), KRSPDZ_QuestionMap);
-		Element& CatchResult = GetEleOrder(Domain, 0);
-		Element& SkipOrder = GetEleOrder(Domain, 1);
+		Element& QuestionFlowMap = GetEleOrder(GetEleOrder(Domain,  2),  KRSPDZ_QuestionMap);
+		Element& CatchResult = GetEleOrder(Domain,  0);
+		Element& SkipOrder = GetEleOrder(Domain,  1);
 
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
 		for (unsigned int midI = 0; midI < BCRCount; midI++) {
-			Element& Item = GetEleOrder(CatchResult, midI);
+			Element& Item = GetEleOrder(CatchResult,  midI);
 			if (NullElementSetTest(Item, NullElementSet)) {
 				continue;
 			}
 
 			Element Node;
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Item, BCR_NodeAddress);
-			GetEleOrder(ParaPair, 1) |= QuestionFlowMap;
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(Item,  BCR_NodeAddress);
+			GetEleOrder(ParaPair,  1) |= QuestionFlowMap;
 			try {
 				ReadQuestionFlowMapFunction(ParaPair, Node);
 			}
 			catch (Element&) {
 				ZeroElementFunction(EmptyElement, Node);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				continue;
 			}
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 
 			// 节点可能已被并发移除。
 			if (NullElementSetTest(Node, NullElementSet)) {
@@ -7346,11 +7354,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			bool Skip = false;
 			unsigned int SkipCount = GetEleOrderSize(SkipOrder);
 			for (unsigned int midK = 0; midK < SkipCount; midK++) {
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(Item, BCR_MapInformation);
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(SkipOrder, midK);
+				GetEleOrder(ParaPair,  0) |= GetEleOrder(Item,  BCR_MapInformation);
+				GetEleOrder(ParaPair,  1) |= GetEleOrder(SkipOrder,  midK);
 				ElementEqualFunction(ParaPair, BoolElement);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				if (GetBoolElement(BoolElement)) {
 					Skip = true;
 					break;
@@ -7363,8 +7371,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				continue;
 			}
 
-			CopyElementFunction(Item, GetEleOrder(Range, 0));
-			GetBoolElement(GetEleOrder(Range, 1)) = true;
+			CopyElementFunction(Item, GetEleOrder(Range,  0));
+			GetBoolElement(GetEleOrder(Range,  1)) = true;
 			break;
 		}
 
@@ -7397,41 +7405,41 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		else {
 			for (unsigned int midI = 0; midI < 5 && midI < GetEleOrderSize(Range); midI++) {
-				if (!NullElementSetTest(GetEleOrder(Range, midI), NullElementSet)) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(Range, midI));
+				if (!NullElementSetTest(GetEleOrder(Range,  midI), NullElementSet)) {
+					ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  midI));
 				}
 			}
 		}
-		if (NullElementSetTest(GetEleOrder(Range, 4), NullElementSet)) {
-			NewBoolElementFunction(EmptyElement, GetEleOrder(Range, 4));
+		if (NullElementSetTest(GetEleOrder(Range,  4), NullElementSet)) {
+			NewBoolElementFunction(EmptyElement, GetEleOrder(Range,  4));
 		}
-		GetBoolElement(GetEleOrder(Range, 4)) = false;
+		GetBoolElement(GetEleOrder(Range,  4)) = false;
 
-		Element& Item = GetEleOrder(Domain, 0);
-		Element& EES = GetEleOrder(GetEleOrder(Domain, 1), KRSPDZ_EES);
+		Element& Item = GetEleOrder(Domain,  0);
+		Element& EES = GetEleOrder(GetEleOrder(Domain,  1),  KRSPDZ_EES);
 
 		if (NullElementSetTest(Item, NullElementSet)) {
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
 		}
 
-		Element& MatchOrder = GetEleOrder(Item, BCR_MatchOrder);
+		Element& MatchOrder = GetEleOrder(Item,  BCR_MatchOrder);
 
 		// 判定：SMRP 包（SMIMD 复杂匹配）优先，SLM 包（BEPD 直给）兜底。
 		Element* BMIR = nullptr;
 		unsigned int BMIRCount = GetEleOrderSize(MatchOrder);
 		for (unsigned int midJ = 0; midJ < BMIRCount && BMIR == nullptr; midJ++) {
-			Element& One = GetEleOrder(MatchOrder, midJ);
+			Element& One = GetEleOrder(MatchOrder,  midJ);
 			if (!NullElementSetTest(One, NullElementSet) &&
-				SolutionMatchResultPackageTest(GetEleOrder(One, BMIR_MatchPackage), SolutionMatchResultPackage)) {
+				SolutionMatchResultPackageTest(GetEleOrder(One,  BMIR_MatchPackage), SolutionMatchResultPackage)) {
 				BMIR = &One;
 			}
 		}
 		if (BMIR == nullptr) {
 			for (unsigned int midJ = 0; midJ < BMIRCount && BMIR == nullptr; midJ++) {
-				Element& One = GetEleOrder(MatchOrder, midJ);
+				Element& One = GetEleOrder(MatchOrder,  midJ);
 				if (!NullElementSetTest(One, NullElementSet) &&
-					SolutionLanguageExplainManagerSetTest(GetEleOrder(One, BMIR_MatchPackage), SolutionLanguageExplainManager)) {
+					SolutionLanguageExplainManagerSetTest(GetEleOrder(One,  BMIR_MatchPackage), SolutionLanguageExplainManager)) {
 					BMIR = &One;
 				}
 			}
@@ -7441,8 +7449,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			return true;
 		}
 
-		Element& Package = GetEleOrder(*BMIR, BMIR_MatchPackage);
-		Element& SolutionSI = GetEleOrder(*BMIR, BMIR_SolutionSuperIndex);
+		Element& Package = GetEleOrder(*BMIR,  BMIR_MatchPackage);
+		Element& SolutionSI = GetEleOrder(*BMIR,  BMIR_SolutionSuperIndex);
 
 		// 筛选可回放指纹：构建段只吃筛选段的产出，因此"这一节点有几个候选、
 		// 最终挑了哪一条"必须能在日志里对上。候选数==1 是常态（键控投递
@@ -7489,20 +7497,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			ReleaseElementFunction(EmptyElement, ContextSI);
 		}
 
-		CopyElementFunction(GetEleOrder(Item, BCR_NodeAddress), GetEleOrder(Range, 0));
+		CopyElementFunction(GetEleOrder(Item,  BCR_NodeAddress), GetEleOrder(Range,  0));
 		if (SolutionMatchResultPackageTest(Package, SolutionMatchResultPackage)) {
-			CopyElementFunction(Package, GetEleOrder(Range, 1));
+			CopyElementFunction(Package, GetEleOrder(Range,  1));
 		}
 		// CurCtxDict: SLM declared context entries copy — the context
 		// construct heuristic assigns them (inherit/default/policy).
 		// Copy writes into an existing SLCD; allocate Range[3] first.
 		NewSolutionLanguageContextDictionariesFunction(
-			EmptyElement, GetEleOrder(Range, 3));
+			EmptyElement, GetEleOrder(Range,  3));
 		CopySolutionLanguageContextDictionariesFunction(GetEleOrder(
-			SLM, SolutionLanguageExplainManager_Struct::SL_MPContext),
-			GetEleOrder(Range, 3));
-		GetEleOrder(Range, 2) &= SLM;
-		GetBoolElement(GetEleOrder(Range, 4)) = true;
+			SLM,  SolutionLanguageExplainManager_Struct::SL_MPContext),
+			GetEleOrder(Range,  3));
+		GetEleOrder(Range,  2) &= SLM;
+		GetBoolElement(GetEleOrder(Range,  4)) = true;
 
 		ReleaseElementFunction(EmptyElement, UIntElement);
 		return true;
@@ -7519,18 +7527,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace SolutionMatchParameterPackage_Struct;
 
 		if (SolutionMatchResultPackageTest(Domain, SolutionMatchResultPackage)) {
-			Element& SMPP = GetEleOrder(Domain, SMRP_ParameterPackage);
+			Element& SMPP = GetEleOrder(Domain,  SMRP_ParameterPackage);
 			CopySolutionLanguageParameterDictionariesFunction(
-				GetEleOrder(SMPP, SMPP_Dictionaries),
-				GetEleOrder(Range, SF_ParameterDictionaries));
+				GetEleOrder(SMPP,  SMPP_Dictionaries),
+				GetEleOrder(Range,  SF_ParameterDictionaries));
 			BootstrapFillUnboundParameterInformation(
-				GetEleOrder(Range, SF_ParameterDictionaries),
-				GetEleOrder(SMPP, SMPP_ParameterNumber));
+				GetEleOrder(Range,  SF_ParameterDictionaries),
+				GetEleOrder(SMPP,  SMPP_ParameterNumber));
 		}
 		else {
 			SolutionFactoryCopyParameterInformationFunction(EmptyElement, Range);
 			SolutionLanguageParameterDictionariesNormalInformationFunction(
-				EmptyElement, GetEleOrder(Range, SF_ParameterDictionaries));
+				EmptyElement, GetEleOrder(Range,  SF_ParameterDictionaries));
 		}
 
 		return true;
@@ -7554,21 +7562,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// not a valid pair discriminator.
 		if (SolutionLanguageExplainManagerSetTest(
 			Domain, SolutionLanguageExplainManager)) {
-			Source = &GetEleOrder(Domain, SL_MPContext);
+			Source = &GetEleOrder(Domain,  SL_MPContext);
 		}
 		else if (GetEleOrderSize(Domain) >= 2 &&
 			SolutionLanguageContextDictionariesTest(
-				GetEleOrder(Domain, 1), SolutionLanguageContextDictionaries)) {
-			Source = &GetEleOrder(Domain, 1);
+				GetEleOrder(Domain,  1), SolutionLanguageContextDictionaries)) {
+			Source = &GetEleOrder(Domain,  1);
 		}
 		else {
-			Source = &GetEleOrder(GetEleOrder(Domain, 0), SL_MPContext);
+			Source = &GetEleOrder(GetEleOrder(Domain,  0),  SL_MPContext);
 		}
 		CopySolutionLanguageContextDictionariesFunction(
-			*Source, GetEleOrder(Range, SF_ContextDictionaries));
+			*Source, GetEleOrder(Range,  SF_ContextDictionaries));
 		BootstrapFillInspireContextDictionaries(
-			GetEleOrder(Range, SF_ParameterDictionaries),
-			GetEleOrder(Range, SF_ContextDictionaries));
+			GetEleOrder(Range,  SF_ParameterDictionaries),
+			GetEleOrder(Range,  SF_ContextDictionaries));
 
 		return true;
 	}
@@ -7584,12 +7592,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		unsigned int Slots[2] = { Solution_LoginElement, Solution_LogoutElement };
 		for (unsigned int si = 0; si < 2; si++) {
-			Element& Pairs = GetEleOrder(Range, Slots[si]);
+			Element& Pairs = GetEleOrder(Range,  Slots[si]);
 			for (unsigned int PI = 0; PI < GetEleOrderSize(Pairs); PI++) {
 				Element Copy;
-				CopyElementFunction(GetEleOrder(Pairs, PI), Copy);
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pairs, PI));
-				GetEleOrder(Pairs, PI) &= Copy;
+				CopyElementFunction(GetEleOrder(Pairs,  PI), Copy);
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pairs,  PI));
+				GetEleOrder(Pairs,  PI) &= Copy;
 			}
 		}
 
@@ -7612,23 +7620,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		SvcDiagF("[PIF] dom=%zu b0=%d b1null=%d b1=%u ksz=%u\n",
 			GetEleOrderSize(Domain),
-			(int)!NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet),
-			(int)NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet),
-			GetEleOrderSize(Domain) > 1 && !NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet)
-				? (unsigned int)GetBoolElement(GetEleOrder(Domain, 1)) : 999u,
-			GetEleOrderSize(Domain) > 2 ? GetEleOrder(Domain, 2).Size : 0u);
+			(int)!NullElementSetTest(GetEleOrder(Domain,  0), NullElementSet),
+			(int)NullElementSetTest(GetEleOrder(Domain,  1), NullElementSet),
+			GetEleOrderSize(Domain) > 1 && !NullElementSetTest(GetEleOrder(Domain,  1), NullElementSet)
+				? (unsigned int)GetBoolElement(GetEleOrder(Domain,  1)) : 999u,
+			GetEleOrderSize(Domain) > 2 ? GetEleOrder(Domain,  2).Size : 0u);
 		fflush(stderr);
 		if (GetEleOrderSize(Domain) < 3 ||
-			NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet) ||
-			NullElementSetTest(GetEleOrder(Domain, 0), NullElementSet) ||
-			!GetBoolElement(GetEleOrder(Domain, 1))) {
+			NullElementSetTest(GetEleOrder(Domain,  1), NullElementSet) ||
+			NullElementSetTest(GetEleOrder(Domain,  0), NullElementSet) ||
+			!GetBoolElement(GetEleOrder(Domain,  1))) {
 			return true;
 		}
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
-		GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-		GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 2);
+		GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
+		GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  2);
 		BootstrapPostInspireQuestionFunction(ParaPair, Range);
 		ReleaseElementFunction(EmptyElement, ParaPair);
 
@@ -7694,7 +7702,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		if (NullElementSetTest(Tree, NullElementSet) ||
 			Tree.KeySpace == nullptr) return;
 		if (Tree.Size == 0) {
-			Element& Nm = GetEleOrder(Tree, 1);
+			Element& Nm = GetEleOrder(Tree,  1);
 			if (Nm.KeySpace != nullptr && Nm.Size > 0) {
 				Element Cp;
 				CopyElementFunction(Nm, Cp);
@@ -7707,7 +7715,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			return;
 		}
 		for (unsigned int RI = 0; RI < GetEleOrderSize(Tree); RI++)
-			BootstrapRegSpecParamNames(GetEleOrder(Tree, RI), Dict);
+			BootstrapRegSpecParamNames(GetEleOrder(Tree,  RI), Dict);
 	}
 
 	static void BsDbgScopeNotePost(Element& KeyEl, unsigned int Addr);
@@ -7738,8 +7746,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
-		Element& Engine = GetEleOrder(Domain, 0);
-		Element& QFMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+		Element& Engine = GetEleOrder(Domain,  0);
+		Element& QFMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
 
 		// 同 MapInformation 的挂起节点去重：扫 Pending 链，已有同键
 		// 节点则直接返回其地址——防止多轮重复 post 导致同键解法
@@ -7747,8 +7755,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// Optional Domain[2]=UInt!=0: skip the same-key dedupe so debug
 		// sandboxes can post duplicate pending parents intentionally.
 		bool AllowDup = GetEleOrderSize(Domain) > 2 &&
-			GetEleOrder(Domain, 2).Size == sizeof(unsigned int) &&
-			GetUIntElement(GetEleOrder(Domain, 2)) != 0;
+			GetEleOrder(Domain,  2).Size == sizeof(unsigned int) &&
+			GetUIntElement(GetEleOrder(Domain,  2)) != 0;
 
 		// ===== 帧数上限门控（退出条件）=====
 		// Domain[3] = MaxFrames（UInt，0/缺省 = 不限）。按任务键计数，
@@ -7759,12 +7767,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 单键同键去重只能限流不能限次）。把次数记在引擎侧，
 		// 脚本只需写死一个上限即可表达「跑 N 帧就退出」。
 		unsigned int MaxFrames = GetEleOrderSize(Domain) > 3 &&
-			GetEleOrder(Domain, 3).Size == sizeof(unsigned int)
-			? GetUIntElement(GetEleOrder(Domain, 3)) : 0;
+			GetEleOrder(Domain,  3).Size == sizeof(unsigned int)
+			? GetUIntElement(GetEleOrder(Domain,  3)) : 0;
 		if (MaxFrames != 0) {
 			std::string GateKey;
 			{
-				Element& KN = GetEleOrder(Domain, 1);
+				Element& KN = GetEleOrder(Domain,  1);
 				if (KN.KeySpace != nullptr && KN.Size > 0) {
 					GateKey.assign(KN.KeySpace, KN.Size);
 					while (!GateKey.empty() && GateKey.back() == '\0') GateKey.pop_back();
@@ -7782,8 +7790,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					NewUIntElementFunction(EmptyElement, Range);
 				}
 				GetUIntElement(Range) = UINT_MAX;
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 				ReleaseElementFunction(EmptyElement, ParaPair);
 				ReleaseElementFunction(EmptyElement, ParaOrder);
 				ReleaseElementFunction(EmptyElement, UIntElement);
@@ -7803,8 +7811,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewOrderedPairFunction(EmptyElement, PairScan);
 			FirstPendingQuestionFlowMapFunction(QFMap, AddrScan);
 			while (GetUIntElement(AddrScan) != UINT_MAX) {
-				GetEleOrder(PairScan, 0) |= AddrScan;
-				GetEleOrder(PairScan, 1) |= QFMap;
+				GetEleOrder(PairScan,  0) |= AddrScan;
+				GetEleOrder(PairScan,  1) |= QFMap;
 				NextQuestionFlowMapAddressFunction(PairScan, NextScan);
 				Element NodeScan;
 				ReadQuestionFlowMapFunction(PairScan, NodeScan);
@@ -7814,20 +7822,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// swallow a fresh post of the same key.
 					bool IsInspire = false;
 					try {
-						IsInspire = (GetUIntElement(GetEleOrder(NodeScan, MapActiveState)) & 0x107) == 0x103;
+						IsInspire = (GetUIntElement(GetEleOrder(NodeScan,  MapActiveState)) & 0x107) == 0x103;
 					}
 					catch (...) { IsInspire = false; }
 					if (!IsInspire) {
 						ZeroElementFunction(EmptyElement, NodeScan);
-						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 0));
-						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan,  0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan,  1));
 						GetUIntElement(AddrScan) = GetUIntElement(NextScan);
 						continue;
 					}
-					GetEleOrder(PairScan, 0) |= GetEleOrder(NodeScan, MapInformation);
-					GetEleOrder(PairScan, 1) |= GetEleOrder(Domain, 1);
+					GetEleOrder(PairScan,  0) |= GetEleOrder(NodeScan,  MapInformation);
+					GetEleOrder(PairScan,  1) |= GetEleOrder(Domain,  1);
 					ElementEqualFunction(PairScan, BoolScan);
-					ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PairScan,  0));
 					if (GetBoolElement(BoolScan)) {
 						// 同键占位命中：不再复用旧挂起——其绑定语境属于上一次投递，
 						// 陈旧占位会让子链吃到上一代参数（实证：11+22 被构建成
@@ -7844,9 +7852,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 								NewUIntElementFunction(EmptyElement, Range);
 							}
 							GetUIntElement(Range) = GetUIntElement(AddrScan);
-							BsDbgScopeNotePost(GetEleOrder(Domain, 1), GetUIntElement(Range));
+							BsDbgScopeNotePost(GetEleOrder(Domain,  1), GetUIntElement(Range));
 							ZeroElementFunction(EmptyElement, NodeScan);
-							ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 1));
+							ZeroElementFunction(EmptyElement, GetEleOrder(PairScan,  1));
 							ReleaseElementFunction(EmptyElement, AddrScan);
 							ReleaseElementFunction(EmptyElement, NextScan);
 							ReleaseElementFunction(EmptyElement, BoolScan);
@@ -7855,13 +7863,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						}
 						// 摘除成功：清扫描侧引用后跳出，落到新建路径。
 						ZeroElementFunction(EmptyElement, NodeScan);
-						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PairScan,  1));
 						break;
 					}
 				}
 				ZeroElementFunction(EmptyElement, NodeScan);
-				ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(PairScan, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(PairScan,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(PairScan,  1));
 				GetUIntElement(AddrScan) = GetUIntElement(NextScan);
 			}
 			ReleaseElementFunction(EmptyElement, AddrScan);
@@ -7905,12 +7913,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					GetUIntElement(UIntElement) = PosterTable[midR].KeySI;
 					Element KeyEle;
 					UIntToSuperIndexFunction(UIntElement, KeyEle);
-					GetEleOrder(ParaPair, 0) |= KeyEle;
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+					GetEleOrder(ParaPair,  0) |= KeyEle;
+					GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  1);
 					ElementEqualFunction(ParaPair, BoolHit);
 					Matched = GetBoolElement(BoolHit);
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 					ReleaseElementFunction(EmptyElement, KeyEle);
 				}
 				else {
@@ -7919,12 +7927,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					GetStringElement(StrEle) = PosterTable[midR].KeyText;
 					StringToStreamFunction(StrEle, StreamEle);
 					ReleaseStringFunction(EmptyElement, StrEle);
-					GetEleOrder(ParaPair, 0) |= StreamEle;
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+					GetEleOrder(ParaPair,  0) |= StreamEle;
+					GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  1);
 					ElementEqualFunction(ParaPair, BoolHit);
 					Matched = GetBoolElement(BoolHit);
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 					ReleaseElementFunction(EmptyElement, StreamEle);
 				}
 				if (!Matched) {
@@ -8006,18 +8014,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			UIntToSuperIndexFunction(UIntElement, BSDMSI);
 			GetUIntElement(UIntElement) = 3;
 			UIntNewElementOrderFunction(UIntElement, FetchOrder);
-			GetEleOrder(FetchOrder, 0) |= CtxSI;
-			GetEleOrder(FetchOrder, 1) |= BSDMSI;
-			GetEleOrder(FetchOrder, 2) |= GetEleOrder(Engine, KRSPDZ_EES);
+			GetEleOrder(FetchOrder,  0) |= CtxSI;
+			GetEleOrder(FetchOrder,  1) |= BSDMSI;
+			GetEleOrder(FetchOrder,  2) |= GetEleOrder(Engine,  KRSPDZ_EES);
 			bool HaveBsdm = false;
 			try {
 				ReadElementEnvironmentSearcherFunction(FetchOrder, BSDM);
 				HaveBsdm = !NullElementSetTest(BSDM, NullElementSet);
 			}
 			catch (...) { HaveBsdm = false; }
-			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 1));
-			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder,  1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder,  2));
 			ReleaseElementFunction(EmptyElement, FetchOrder);
 			ReleaseElementFunction(EmptyElement, CtxSI);
 			ReleaseElementFunction(EmptyElement, BSDMSI);
@@ -8027,14 +8035,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				GetUIntElement(UIntElement) = PostCandidatePageSI;
 				UIntToSuperIndexFunction(UIntElement, PageKey);
 				// 页键 → 页地址（未登记则 UINT_MAX，退化为"无候选"）。
-				GetEleOrder(ParaPair, 0) |= PageKey;
-				GetEleOrder(ParaPair, 1) |= BSDM;
+				GetEleOrder(ParaPair,  0) |= PageKey;
+				GetEleOrder(ParaPair,  1) |= BSDM;
 				NewUIntElementFunction(EmptyElement, Addr);
 				GetUIntElement(Addr) = UINT_MAX;
 				try { SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Addr); }
 				catch (...) { GetUIntElement(Addr) = UINT_MAX; }
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 
 				if (GetUIntElement(Addr) != UINT_MAX) {
 					Element Page, SelIdx;
@@ -8044,8 +8052,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					Element PgDomain;
 					GetUIntElement(UIntElement) = 2;
 					UIntNewElementOrderFunction(UIntElement, PgDomain);
-					GetEleOrder(PgDomain, 0) |= Addr;
-					GetEleOrder(PgDomain, 1) |= BSDM;
+					GetEleOrder(PgDomain,  0) |= Addr;
+					GetEleOrder(PgDomain,  1) |= BSDM;
 					try {
 						ReadBootstrapSolutionDictionariesManagerDictionariesFunction(
 							PgDomain, Page);
@@ -8054,16 +8062,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						Element PickDomain;
 						GetUIntElement(UIntElement) = 2;
 						UIntNewElementOrderFunction(UIntElement, PickDomain);
-						GetEleOrder(PickDomain, 0) |= Page;
-						GetEleOrder(PickDomain, 1) |= GetEleOrder(Domain, 1);
+						GetEleOrder(PickDomain,  0) |= Page;
+						GetEleOrder(PickDomain,  1) |= GetEleOrder(Domain,  1);
 						BootstrapBranchCandidateSelectFunction(PickDomain, SelIdx);
-						ZeroElementFunction(EmptyElement, GetEleOrder(PickDomain, 0));
-						ZeroElementFunction(EmptyElement, GetEleOrder(PickDomain, 1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PickDomain,  0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PickDomain,  1));
 						ReleaseElementFunction(EmptyElement, PickDomain);
 					}
 					catch (...) { GetUIntElement(SelIdx) = UINT_MAX; }
-					ZeroElementFunction(EmptyElement, GetEleOrder(PgDomain, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(PgDomain, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PgDomain,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PgDomain,  1));
 					ReleaseElementFunction(EmptyElement, PgDomain);
 
 					fprintf(stderr, "[PQcand] page=%u sel=%u%c",
@@ -8072,13 +8080,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					if (GetUIntElement(SelIdx) != UINT_MAX &&
 						!NullElementSetTest(Page, NullElementSet)) {
 						unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
-							Page, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter),
+							Page,  BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter), 
 							BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
 						unsigned int I2 = GetUIntElement(SelIdx);
 						if (EPg != 0) {
 							Element& SolSlot = GetEleOrder(GetEleOrder(
-								GetEleOrder(Page, BootstrapEmptyParentDictionaries_Struct::BEPD_Order),
-								I2 / EPg), (I2 % EPg) *
+								GetEleOrder(Page,  BootstrapEmptyParentDictionaries_Struct::BEPD_Order), 
+								I2 / EPg),  (I2 % EPg) *
 								BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize +
 								BootstrapEmptyParentDictionaries_Struct::BEPD_SolutionInformation);
 							if (!NullElementSetTest(SolSlot, NullElementSet)) {
@@ -8096,11 +8104,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 										(int)DcOk, (void*)SolSlot.KeySpace, SolSlot.Size, 10);
 									fflush(stderr);
 									if (!NullElementSetTest(CandidateSLM, NullElementSet)) {
-										Element& F1 = GetEleOrder(CandidateSLM, SL_FirstMap);
-										Element& S2 = GetEleOrder(CandidateSLM, SL_SecoundMap);
+										Element& F1 = GetEleOrder(CandidateSLM,  SL_FirstMap);
+										Element& S2 = GetEleOrder(CandidateSLM,  SL_SecoundMap);
 										fprintf(stderr, "[PQcand] slm first=%u second=%u%c",
-											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(F1, SLNO_Parameter), SLNO_End)),
-											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(S2, SLNO_Parameter), SLNO_End)), 10);
+											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(F1,  SLNO_Parameter),  SLNO_End)),
+											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(S2,  SLNO_Parameter),  SLNO_End)), 10);
 										fflush(stderr);
 									}
 								}
@@ -8158,8 +8166,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				NewUIntElementFunction(EmptyElement, Range);
 			}
 			GetUIntElement(Range) = UINT_MAX;
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 			ReleaseElementFunction(EmptyElement, ParaPair);
 			ReleaseElementFunction(EmptyElement, ParaOrder);
 			ReleaseElementFunction(EmptyElement, UIntElement);
@@ -8174,20 +8182,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			Element NodeIndex;
 			NewUIntElementFunction(EmptyElement, NodeIndex);
 			Element SLMNode;
-			GetEleOrder(ParaOrder, 0) |= NodeIndex;
-			GetEleOrder(ParaOrder, 1) |= GetEleOrder(SLMCopy,
+			GetEleOrder(ParaOrder,  0) |= NodeIndex;
+			GetEleOrder(ParaOrder,  1) |= GetEleOrder(SLMCopy, 
 				SolutionLanguageExplainManager_Struct::SL_SecoundMap);
 			ReadSolutionLanguageNodeOrderFunction(ParaOrder, SLMNode);
 			if (!NullElementSetTest(SLMNode, NullElementSet)) {
-				ReleaseElementFunction(EmptyElement, GetEleOrder(SLMNode, MapInformation));
-				CopyElementFunction(GetEleOrder(Domain, 1),
-					GetEleOrder(SLMNode, MapInformation));
-				GetUIntElement(GetEleOrder(SLMNode, MapActiveState)) =
+				ReleaseElementFunction(EmptyElement, GetEleOrder(SLMNode,  MapInformation));
+				CopyElementFunction(GetEleOrder(Domain,  1),
+					GetEleOrder(SLMNode,  MapInformation));
+				GetUIntElement(GetEleOrder(SLMNode,  MapActiveState)) =
 					QN_Pending | QN_Inspire;
 			}
 			ZeroElementFunction(EmptyElement, SLMNode);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 			ReleaseElementFunction(EmptyElement, NodeIndex);
 		}
 
@@ -8201,17 +8209,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			UIntToSuperIndexFunction(UIntElement, ACMSI);
 			GetUIntElement(UIntElement) = 3;
 			UIntNewElementOrderFunction(UIntElement, EESPara);
-			GetEleOrder(EESPara, 0) |= CtxSI;
-			GetEleOrder(EESPara, 1) |= ACMSI;
-			GetEleOrder(EESPara, 2) |= GetEleOrder(Engine, KRSPDZ_EES);
+			GetEleOrder(EESPara,  0) |= CtxSI;
+			GetEleOrder(EESPara,  1) |= ACMSI;
+			GetEleOrder(EESPara,  2) |= GetEleOrder(Engine,  KRSPDZ_EES);
 			try {
 				ReadElementEnvironmentSearcherFunction(EESPara, ACM);
 			}
 			catch (...) {
 			}
-			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
-			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara,  1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(EESPara,  2));
 			ReleaseElementFunction(EmptyElement, EESPara);
 			ReleaseElementFunction(EmptyElement, CtxSI);
 			ReleaseElementFunction(EmptyElement, ACMSI);
@@ -8227,8 +8235,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			try {
 				Built = BootstrapBuildInspireSolution(EmptyNodeAddress, EmptySI,
 					SLMCopy, Engine, QFMap,
-					GetEleOrder(Engine, KRSPDZ_SolutionManager), ACM,
-					GetEleOrder(Engine, KRSPDZ_EES), false, &SolView);
+					GetEleOrder(Engine,  KRSPDZ_SolutionManager), ACM,
+					GetEleOrder(Engine,  KRSPDZ_EES), false, &SolView);
 			}
 			catch (...) {
 				Built = false;
@@ -8256,44 +8264,44 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 			catch (...) {
 			}
-			if (!NullElementSetTest(GetEleOrder(SolView, Solution_Struct::Solution_AddNode),
+			if (!NullElementSetTest(GetEleOrder(SolView,  Solution_Struct::Solution_AddNode),
 					NullElementSet) &&
-				GetEleOrderSize(GetEleOrder(SolView, Solution_Struct::Solution_AddNode)) > 0) {
+				GetEleOrderSize(GetEleOrder(SolView,  Solution_Struct::Solution_AddNode)) > 0) {
 				GetUIntElement(Range) = GetUIntElement(GetEleOrder(
-					GetEleOrder(SolView, Solution_Struct::Solution_AddNode), 0));
+					GetEleOrder(SolView,  Solution_Struct::Solution_AddNode),  0));
 				BootstrapHealBuiltForget(GetUIntElement(Range));
 				// 注意：这里**不能**连带清开工黑名单。Range 此刻是新建子图的
 				// 首个节点地址（AddNode[0]），它落地说明"子图已经生产出来了"，
 				// 恰恰是占位"已被用掉"的证据；若在这里解封，同一个占位会被
 				// 反复重用，堆出多份相同子图（实证 a=8 被构建 9 次）。
 				// 唯一的解封出口是"新挂起确实落到了该地址"（见 catch 捕获路径）。
-				BsDbgScopeNotePost(GetEleOrder(Domain, 1), GetUIntElement(Range));
+				BsDbgScopeNotePost(GetEleOrder(Domain,  1), GetUIntElement(Range));
 			}
 			// spec 参数树写回：工厂将叶转成部署形态 {语境SI,信息}，
 			// 而 SMF 深匹配要求挂起节点保持 spec 形态 {绑定,名}——
 			// 部署后就地改回 Domain[3] 模板，深匹配方可按名命中。
 			if (GetUIntElement(Range) != UINT_MAX &&
 				GetEleOrderSize(Domain) > 3 &&
-				ElementOrderSetTest(GetEleOrder(Domain, 3), ElementOrderSet) &&
-				GetEleOrderSize(GetEleOrder(Domain, 3)) >= 2) {
-				Element& TSpec = GetEleOrder(Domain, 3);
+				ElementOrderSetTest(GetEleOrder(Domain,  3), ElementOrderSet) &&
+				GetEleOrderSize(GetEleOrder(Domain,  3)) >= 2) {
+				Element& TSpec = GetEleOrder(Domain,  3);
 				Element WNode;
-				GetEleOrder(ParaPair, 0) |= Range;
-				GetEleOrder(ParaPair, 1) |= QFMap;
+				GetEleOrder(ParaPair,  0) |= Range;
+				GetEleOrder(ParaPair,  1) |= QFMap;
 				SvcDiagF("[PQ] wb-pre addr=%u\n", GetUIntElement(Range)); fflush(stderr);
 				try {
 					GetQuestionFlowMapFunction(ParaPair, WNode);
 					if (!NullElementSetTest(WNode, NullElementSet)) {
 						ReleaseElementFunction(EmptyElement,
-							GetEleOrder(WNode, DomainTree));
-						DeepCopyElement(GetEleOrder(TSpec, 0),
-							GetEleOrder(WNode, DomainTree));
+							GetEleOrder(WNode,  DomainTree));
+						DeepCopyElement(GetEleOrder(TSpec,  0),
+							GetEleOrder(WNode,  DomainTree));
 						ReleaseElementFunction(EmptyElement,
-							GetEleOrder(WNode, RangeTree));
-						DeepCopyElement(GetEleOrder(TSpec, 1),
-							GetEleOrder(WNode, RangeTree));
-						GetEleOrder(ParaPair, 0) |= Range;
-						GetEleOrder(ParaPair, 1) &= WNode;
+							GetEleOrder(WNode,  RangeTree));
+						DeepCopyElement(GetEleOrder(TSpec,  1),
+							GetEleOrder(WNode,  RangeTree));
+						GetEleOrder(ParaPair,  0) |= Range;
+						GetEleOrder(ParaPair,  1) &= WNode;
 						PutQuestionFlowMapFunction(ParaPair, QFMap);
 						SvcDiagF("[PQ] wb-done\n"); fflush(stderr);
 					}
@@ -8301,8 +8309,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				catch (...) {
 					SvcDiagF("[PQ] wb-exc\n"); fflush(stderr);
 				}
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				ZeroElementFunction(EmptyElement, WNode);
 			}
 		}
@@ -8310,8 +8318,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		ReleaseElementFunction(EmptyElement, EmptyNodeAddress);
 		ReleaseElementFunction(EmptyElement, EmptySI);
 
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 		ReleaseElementFunction(EmptyElement, ParaPair);
 		ReleaseElementFunction(EmptyElement, ParaOrder);
 		ReleaseElementFunction(EmptyElement, UIntElement);
@@ -8340,7 +8348,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace QuestionNode_Struct;
 		using namespace QuestionNode_StateCode;
 
-		Element& QFMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+		Element& QFMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -8351,26 +8359,26 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		unsigned int SuccN = 0;
 		try {
 			GetUIntElement(UIntElement) = PosterAddr;
-			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) |= QFMap;
+			GetEleOrder(ParaPair,  0) |= UIntElement;
+			GetEleOrder(ParaPair,  1) |= QFMap;
 			GetQuestionFlowMapFunction(ParaPair, Poster);
 			GetUIntElement(UIntElement) = PendAddr;
-			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= UIntElement;
 			GetQuestionFlowMapFunction(ParaPair, Pend);
 			if (!NullElementSetTest(Poster, NullElementSet) &&
 				!NullElementSetTest(Pend, NullElementSet) &&
 				Pend.KeySpace != nullptr && Poster.KeySpace != nullptr &&
 				GetEleOrderSize(Pend) > MapActiveState &&
 				GetEleOrderSize(Poster) > MapActiveState &&
-				(GetEleOrder(Pend, PostQuestionOrder).KeySpace == nullptr ||
-				GetEleOrderSize(GetEleOrder(Pend, PostQuestionOrder)) == 0)) {
-				Element& PstPost = GetEleOrder(Poster, PostQuestionOrder);
+				(GetEleOrder(Pend,  PostQuestionOrder).KeySpace == nullptr ||
+				GetEleOrderSize(GetEleOrder(Pend,  PostQuestionOrder)) == 0)) {
+				Element& PstPost = GetEleOrder(Poster,  PostQuestionOrder);
 				unsigned int PairN =
 					ElementOrderSetTest(PstPost, ElementOrderSet) &&
 					PstPost.KeySpace != nullptr ? GetEleOrderSize(PstPost) / 2 : 0;
 				for (unsigned int midK = 0; midK < PairN && SuccN < 64; midK++) {
-					Element& SAddr = GetEleOrder(PstPost, midK * 2);
-					Element& SSlot = GetEleOrder(PstPost, midK * 2 + 1);
+					Element& SAddr = GetEleOrder(PstPost,  midK * 2);
+					Element& SSlot = GetEleOrder(PstPost,  midK * 2 + 1);
 					// archive objects may carry KeySpace=null empty slots; bare
 					// GetUIntElement AVs (0xC0000005) - skip bad pairs.
 					if (SAddr.KeySpace == nullptr || SAddr.Size < sizeof(unsigned int) ||
@@ -8381,7 +8389,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					unsigned int Succ = GetUIntElement(UIntElement);
 					unsigned int Slot = GetUIntElement(SSlot);
 					Element SuccNode;
-					GetEleOrder(ParaPair, 0) |= UIntElement;
+					GetEleOrder(ParaPair,  0) |= UIntElement;
 					GetQuestionFlowMapFunction(ParaPair, SuccNode);
 					if (NullElementSetTest(SuccNode, NullElementSet) ||
 						SuccNode.KeySpace == nullptr ||
@@ -8389,13 +8397,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						ZeroElementFunction(EmptyElement, SuccNode);
 						continue;
 					}
-					Element& SAnte = GetEleOrder(SuccNode, AntecedentQuestionOrder);
+					Element& SAnte = GetEleOrder(SuccNode,  AntecedentQuestionOrder);
 					bool SAnteOk = ElementOrderSetTest(SAnte, ElementOrderSet) &&
 						SAnte.KeySpace != nullptr;
 					Element& SA0 = SAnteOk &&
-						GetEleOrderSize(SAnte) > 0 ? GetEleOrder(SAnte, 0) : SuccNode;
+						GetEleOrderSize(SAnte) > 0 ? GetEleOrder(SAnte,  0) : SuccNode;
 					Element& SA1 = SAnteOk &&
-						GetEleOrderSize(SAnte) > 1 ? GetEleOrder(SAnte, 1) : SuccNode;
+						GetEleOrderSize(SAnte) > 1 ? GetEleOrder(SAnte,  1) : SuccNode;
 					bool Single = SAnteOk &&
 						SA0.KeySpace != nullptr && SA0.Size >= sizeof(unsigned int) &&
 						GetEleOrderSize(SAnte) == 2 &&
@@ -8412,11 +8420,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						SuccSlot[SuccN] = Slot;
 						SuccN++;
 						GetUIntElement(UIntElement) = Succ;
-						GetEleOrder(ParaPair, 0) |= UIntElement;
-						GetEleOrder(ParaPair, 1) &= SuccNode;
+						GetEleOrder(ParaPair,  0) |= UIntElement;
+						GetEleOrder(ParaPair,  1) &= SuccNode;
 						PutQuestionFlowMapFunction(ParaPair, QFMap);
 						ZeroElementFunction(EmptyElement, SuccNode);
-						GetEleOrder(ParaPair, 1) |= QFMap;
+						GetEleOrder(ParaPair,  1) |= QFMap;
 					}
 					else {
 						ZeroElementFunction(EmptyElement, SuccNode);
@@ -8425,8 +8433,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				if (SuccN) {
 					GetUIntElement(UIntElement) = SuccN * 2;
 					UIntNewElementOrderFunction(UIntElement,
-						GetEleOrder(Pend, PostQuestionOrder));
-					Element& PendPost = GetEleOrder(Pend, PostQuestionOrder);
+						GetEleOrder(Pend,  PostQuestionOrder));
+					Element& PendPost = GetEleOrder(Pend,  PostQuestionOrder);
 					if (PendPost.KeySpace == nullptr ||
 						GetEleOrderSize(PendPost) < SuccN * 2) {
 						SvcDiagF("[SPL] pendpost-bad p=%u pend=%u\n",
@@ -8434,22 +8442,22 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					} else
 					for (unsigned int midK = 0; midK < SuccN; midK++) {
 						NewUIntElementFunction(EmptyElement,
-							GetEleOrder(PendPost, midK * 2));
-						GetUIntElement(GetEleOrder(PendPost, midK * 2)) = SuccA[midK];
+							GetEleOrder(PendPost,  midK * 2));
+						GetUIntElement(GetEleOrder(PendPost,  midK * 2)) = SuccA[midK];
 						NewUIntElementFunction(EmptyElement,
-							GetEleOrder(PendPost, midK * 2 + 1));
-						GetUIntElement(GetEleOrder(PendPost, midK * 2 + 1)) = SuccSlot[midK];
+							GetEleOrder(PendPost,  midK * 2 + 1));
+						GetUIntElement(GetEleOrder(PendPost,  midK * 2 + 1)) = SuccSlot[midK];
 					}
 					// poster 不再直接门控后继（防其回收时提前释放 ante 槽）。
 					GetUIntElement(UIntElement) = 0;
 					UIntNewElementOrderFunction(UIntElement, PstPost);
 					GetUIntElement(UIntElement) = PosterAddr;
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) &= Poster;
+					GetEleOrder(ParaPair,  0) |= UIntElement;
+					GetEleOrder(ParaPair,  1) &= Poster;
 					PutQuestionFlowMapFunction(ParaPair, QFMap);
 					GetUIntElement(UIntElement) = PendAddr;
-					GetEleOrder(ParaPair, 0) |= UIntElement;
-					GetEleOrder(ParaPair, 1) &= Pend;
+					GetEleOrder(ParaPair,  0) |= UIntElement;
+					GetEleOrder(ParaPair,  1) &= Pend;
 					PutQuestionFlowMapFunction(ParaPair, QFMap);
 					SvcDiagF("[SPL] poster=%u pend=%u n=%u\n",
 						PosterAddr, PendAddr, SuccN); fflush(stderr);
@@ -8462,8 +8470,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					(unsigned)GetEleOrderSize(Poster),
 					(unsigned)GetEleOrderSize(Pend),
 					(int)(GetEleOrderSize(Pend) > PostQuestionOrder &&
-						GetEleOrder(Pend, PostQuestionOrder).KeySpace != nullptr &&
-						GetEleOrderSize(GetEleOrder(Pend, PostQuestionOrder)) != 0));
+						GetEleOrder(Pend,  PostQuestionOrder).KeySpace != nullptr &&
+						GetEleOrderSize(GetEleOrder(Pend,  PostQuestionOrder)) != 0));
 				fflush(stderr);
 			}
 
@@ -8474,8 +8482,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		ZeroElementFunction(EmptyElement, Poster);
 		ZeroElementFunction(EmptyElement, Pend);
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 		ReleaseElementFunction(EmptyElement, ParaPair);
 		ReleaseElementFunction(EmptyElement, UIntElement);
 	}
@@ -8525,8 +8533,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		Element& Engine = GetEleOrder(Domain, 0);
-		Element& QFMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+		Element& Engine = GetEleOrder(Domain,  0);
+		Element& QFMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
 
 		Element NodeAddress;
 		NewUIntElementFunction(EmptyElement, NodeAddress);
@@ -8537,13 +8545,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		FirstPendingQuestionFlowMapFunction(QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
-			GetEleOrder(ParaPair, 0) |= NodeAddress;
-			GetEleOrder(ParaPair, 1) |= QFMap;
+			GetEleOrder(ParaPair,  0) |= NodeAddress;
+			GetEleOrder(ParaPair,  1) |= QFMap;
 			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
 
 			Element PendingNode;
-			GetEleOrder(ParaPair, 0) |= NodeAddress;
-			GetEleOrder(ParaPair, 1) |= QFMap;
+			GetEleOrder(ParaPair,  0) |= NodeAddress;
+			GetEleOrder(ParaPair,  1) |= QFMap;
 			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
 
 			// Only posted placeholders (QN_Inspire|0x100) count as
@@ -8552,37 +8560,37 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			if (!NullElementSetTest(PendingNode, NullElementSet)) {
 				bool IsInspire = false;
 				try {
-					IsInspire = (GetUIntElement(GetEleOrder(PendingNode, MapActiveState)) & 0x107) == 0x103;
+					IsInspire = (GetUIntElement(GetEleOrder(PendingNode,  MapActiveState)) & 0x107) == 0x103;
 				}
 				catch (...) { IsInspire = false; }
 				if (!IsInspire) {
 					ZeroElementFunction(EmptyElement, PendingNode);
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 					GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
 					continue;
 				}
 			}
 
 			// 与主循环键不同 → 是待处理的启发性父问题。
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(PendingNode, MapInformation);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(PendingNode,  MapInformation);
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  1);
 			ElementEqualFunction(ParaPair, BoolElement);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 
 			bool IsSelf = GetBoolElement(BoolElement);
 			// 可选跳过集：收尾/注销等基础设施键不计入启发性工作。
 			if (!IsSelf && GetEleOrderSize(Domain) > 2 &&
-				!NullElementSetTest(GetEleOrder(Domain, 2), NullElementSet)) {
-				Element& SkipOrder = GetEleOrder(Domain, 2);
+				!NullElementSetTest(GetEleOrder(Domain,  2), NullElementSet)) {
+				Element& SkipOrder = GetEleOrder(Domain,  2);
 				unsigned int SkipCount = GetEleOrderSize(SkipOrder);
 				for (unsigned int midK = 0; midK < SkipCount; midK++) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(PendingNode, MapInformation);
-					GetEleOrder(ParaPair, 1) |= GetEleOrder(SkipOrder, midK);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(PendingNode,  MapInformation);
+					GetEleOrder(ParaPair,  1) |= GetEleOrder(SkipOrder,  midK);
 					ElementEqualFunction(ParaPair, BoolElement);
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 					if (GetBoolElement(BoolElement)) {
 						IsSelf = true;
 						break;
@@ -8613,15 +8621,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			Element PostDomain;
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, PostDomain);
-			GetEleOrder(PostDomain, 0) |= Engine;
-			GetEleOrder(PostDomain, 1) |= GetEleOrder(Domain, 1);
+			GetEleOrder(PostDomain,  0) |= Engine;
+			GetEleOrder(PostDomain,  1) |= GetEleOrder(Domain,  1);
 
 			Element PostRange;
 			NewUIntElementFunction(EmptyElement, PostRange);
 			BootstrapPostInspireQuestionFunction(PostDomain, PostRange);
 			ReleaseElementFunction(EmptyElement, PostRange);
-			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain,  1));
 			ReleaseElementFunction(EmptyElement, PostDomain);
 
 			GetBoolElement(Range) = true;
@@ -8653,21 +8661,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	{
 		using namespace KRSPDZ_MS_Parameter;
 		for (unsigned int midK = 1; midK <= 4 && midK < GetEleOrderSize(Domain); midK++) {
-			GetEleOrder(ParaPair, 0) |= NodeMI;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, midK);
+			GetEleOrder(ParaPair,  0) |= NodeMI;
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  midK);
 			ElementEqualFunction(ParaPair, BoolElement);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 			if (GetBoolElement(BoolElement)) {
 				return true;
 			}
 		}
 		for (unsigned int midK = 0; midK < KRSPDZ_MS_MapNumber; midK++) {
-			GetEleOrder(ParaPair, 0) |= NodeMI;
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(KRSPollingDrivenZero_MapSearcher, midK);
+			GetEleOrder(ParaPair,  0) |= NodeMI;
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(KRSPollingDrivenZero_MapSearcher,  midK);
 			ElementEqualFunction(ParaPair, BoolElement);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 			if (GetBoolElement(BoolElement)) {
 				return true;
 			}
@@ -8692,11 +8700,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		for (unsigned int midK = 0; midK < sizeof(InfraMapNames) / sizeof(InfraMapNames[0]); midK++) {
 			GetStringElement(NameStr) = InfraMapNames[midK];
 			StringToStreamFunction(NameStr, NameEle);
-			GetEleOrder(ParaPair, 0) |= NodeMI;
-			GetEleOrder(ParaPair, 1) |= NameEle;
+			GetEleOrder(ParaPair,  0) |= NodeMI;
+			GetEleOrder(ParaPair,  1) |= NameEle;
 			ElementEqualFunction(ParaPair, BoolElement);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 			ReleaseElementFunction(EmptyElement, NameEle);
 			if (GetBoolElement(BoolElement)) {
 				ReleaseStringFunction(EmptyElement, NameStr);
@@ -8708,14 +8716,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// Domain[9] 存在时视为基础设施键序（分派/构建/收尾/注销全键集）——
 		// 已抛出但尚未认领的键控节点不计入启发性工作。
 		if (GetEleOrderSize(Domain) > 9 &&
-			!NullElementSetTest(GetEleOrder(Domain, 9), NullElementSet)) {
-			Element& SkipOrder = GetEleOrder(Domain, 9);
+			!NullElementSetTest(GetEleOrder(Domain,  9), NullElementSet)) {
+			Element& SkipOrder = GetEleOrder(Domain,  9);
 			for (unsigned int midK = 0; midK < GetEleOrderSize(SkipOrder); midK++) {
-				GetEleOrder(ParaPair, 0) |= NodeMI;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(SkipOrder, midK);
+				GetEleOrder(ParaPair,  0) |= NodeMI;
+				GetEleOrder(ParaPair,  1) |= GetEleOrder(SkipOrder,  midK);
 				ElementEqualFunction(ParaPair, BoolElement);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				if (GetBoolElement(BoolElement)) {
 					return true;
 				}
@@ -8745,10 +8753,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		GetBoolElement(Range) = false;
 
-		Element& Engine = GetEleOrder(Domain, 0);
-		Element& QFMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
-		Element& LoopKey = GetEleOrder(Domain, 1);
-		Element& SelfKey = GetEleOrder(Domain, 4);
+		Element& Engine = GetEleOrder(Domain,  0);
+		Element& QFMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
+		Element& LoopKey = GetEleOrder(Domain,  1);
+		Element& SelfKey = GetEleOrder(Domain,  4);
 
 		Element NodeAddress;
 		NewUIntElementFunction(EmptyElement, NodeAddress);
@@ -8756,8 +8764,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		NewUIntElementFunction(EmptyElement, NextAddress);
 
 		bool HasWork = false;
-		Element& APosted = GetEleOrder(Domain, 5);
-		Element& BPosted = GetEleOrder(Domain, 7);
+		Element& APosted = GetEleOrder(Domain,  5);
+		Element& BPosted = GetEleOrder(Domain,  7);
 		// 静默期（APosted 已置）：业务节点已被 AllotPD 静默栅阻断，
 		// 滞留链上的业务节点视为已弃置，不再计入工作——否则收尾
 		// 状态机会被永不派发的残留节点卡在 postidx=1。
@@ -8767,34 +8775,34 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 挂起链：存在与循环键不同的挂起节点 → 仍有启发性工作。
 		FirstPendingQuestionFlowMapFunction(QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
-			GetEleOrder(ParaPair, 0) |= NodeAddress;
-			GetEleOrder(ParaPair, 1) |= QFMap;
+			GetEleOrder(ParaPair,  0) |= NodeAddress;
+			GetEleOrder(ParaPair,  1) |= QFMap;
 			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
 
 			Element PendingNode;
-			GetEleOrder(ParaPair, 0) |= NodeAddress;
-			GetEleOrder(ParaPair, 1) |= QFMap;
+			GetEleOrder(ParaPair,  0) |= NodeAddress;
+			GetEleOrder(ParaPair,  1) |= QFMap;
 			ReadQuestionFlowMapFunction(ParaPair, PendingNode);
 
 			bool IsLoop = false;
 			bool Settled = false;
 			if (!NullElementSetTest(PendingNode, NullElementSet)) {
 				IsLoop = BootstrapIsInfraMapName(
-					GetEleOrder(PendingNode, MapInformation),
+					GetEleOrder(PendingNode,  MapInformation),
 					Domain, ParaPair, BoolElement);
 				// Consumed placeholders keep their chain slot until
 				// SolutionReplace physically removes them -- a settled
 				// node (Processed/Success) is not outstanding work.
 				try {
 					unsigned int StW = GetUIntElement(
-						GetEleOrder(PendingNode, MapActiveState)) & 0x7;
+						GetEleOrder(PendingNode,  MapActiveState)) & 0x7;
 					Settled = (StW == QuestionNode_StateCode::QN_Processed ||
 						StW == QuestionNode_StateCode::QN_Success);
 				}
 				catch (...) { Settled = false; }
 			}
 			{
-				Element& PDMI = GetEleOrder(PendingNode, MapInformation);
+				Element& PDMI = GetEleOrder(PendingNode,  MapInformation);
 				if (!NullElementSetTest(PendingNode, NullElementSet) &&
 					!NullElementSetTest(PDMI, NullElementSet)) {
 				}
@@ -8803,12 +8811,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 			if (!IsLoop && !Settled && !QuiescePhase) {
 				Element MIEle;
-				GetEleOrder(ParaPair, 0) |= NodeAddress;
-				GetEleOrder(ParaPair, 1) |= QFMap;
+				GetEleOrder(ParaPair,  0) |= NodeAddress;
+				GetEleOrder(ParaPair,  1) |= QFMap;
 				ReadQuestionFlowMapFunction(ParaPair, MIEle);
 				ZeroElementFunction(EmptyElement, MIEle);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 				HasWork = true;
 				break;
 			}
@@ -8820,19 +8828,19 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		if (!HasWork) {
 			FirstTractableQuestionFlowMapFunction(QFMap, NodeAddress);
 			while (GetUIntElement(NodeAddress) != UINT_MAX) {
-				GetEleOrder(ParaPair, 0) |= NodeAddress;
-				GetEleOrder(ParaPair, 1) |= QFMap;
+				GetEleOrder(ParaPair,  0) |= NodeAddress;
+				GetEleOrder(ParaPair,  1) |= QFMap;
 				NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
 
 				Element TractableNode;
-				GetEleOrder(ParaPair, 0) |= NodeAddress;
-				GetEleOrder(ParaPair, 1) |= QFMap;
+				GetEleOrder(ParaPair,  0) |= NodeAddress;
+				GetEleOrder(ParaPair,  1) |= QFMap;
 				ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
 				bool IsSelf = false;
 				if (!NullElementSetTest(TractableNode, NullElementSet)) {
 					IsSelf = BootstrapIsInfraMapName(
-						GetEleOrder(TractableNode, MapInformation),
+						GetEleOrder(TractableNode,  MapInformation),
 						Domain, ParaPair, BoolElement);
 				}
 				ZeroElementFunction(EmptyElement, TractableNode);
@@ -8851,21 +8859,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		if (!HasWork) {
 			FirstUntractableQuestionFlowMapFunction(QFMap, NodeAddress);
 			while (GetUIntElement(NodeAddress) != UINT_MAX) {
-				GetEleOrder(ParaPair, 0) |= NodeAddress;
-				GetEleOrder(ParaPair, 1) |= QFMap;
+				GetEleOrder(ParaPair,  0) |= NodeAddress;
+				GetEleOrder(ParaPair,  1) |= QFMap;
 				NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
 
 				Element UntractableNode;
-				GetEleOrder(ParaPair, 0) |= NodeAddress;
-				GetEleOrder(ParaPair, 1) |= QFMap;
+				GetEleOrder(ParaPair,  0) |= NodeAddress;
+				GetEleOrder(ParaPair,  1) |= QFMap;
 				ReadQuestionFlowMapFunction(ParaPair, UntractableNode);
 
 				if (!NullElementSetTest(UntractableNode, NullElementSet) &&
-					(GetUIntElement(GetEleOrder(UntractableNode, MapActiveState)) & 0x7)
+					(GetUIntElement(GetEleOrder(UntractableNode,  MapActiveState)) & 0x7)
 						== QuestionNode_StateCode::QN_TraUntractable &&
 					!QuiescePhase &&
 					!BootstrapIsInfraMapName(
-						GetEleOrder(UntractableNode, MapInformation),
+						GetEleOrder(UntractableNode,  MapInformation),
 						Domain, ParaPair, BoolElement)) {
 					HasWork = true;
 					ZeroElementFunction(EmptyElement, UntractableNode);
@@ -8880,23 +8888,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		if (!HasWork) {
 			using namespace KRSSolutionManager_Struct;
 			using namespace Solution_Struct;
-			Element& SolMgr = GetEleOrder(Engine, KRSPDZ_SolutionManager);
-			unsigned int SolEnd = GetUIntElement(GetEleOrder(GetEleOrder(SolMgr, KRSSolutionParameter), KRSSolutionOrderEnd));
+			Element& SolMgr = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
+			unsigned int SolEnd = GetUIntElement(GetEleOrder(GetEleOrder(SolMgr,  KRSSolutionParameter),  KRSSolutionOrderEnd));
 			for (unsigned int midS = 0; midS < SolEnd && !HasWork; midS++) {
 				Element Sol;
 				GetUIntElement(UIntElement) = midS;
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= SolMgr;
+				GetEleOrder(ParaPair,  0) |= UIntElement;
+				GetEleOrder(ParaPair,  1) |= SolMgr;
 				ReadKRSSolutionManagerFunction(ParaPair, Sol);
 				if (!NullElementSetTest(Sol, NullElementSet) &&
-					GetUIntElement(GetEleOrder(Sol, SolutionState)) == SolutionStateCode::Solution_Pending &&
+					GetUIntElement(GetEleOrder(Sol,  SolutionState)) == SolutionStateCode::Solution_Pending &&
 					!QuiescePhase) {
 					HasWork = true;
 				}
 				ZeroElementFunction(EmptyElement, Sol);
 			}
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 		}
 
 		ReleaseElementFunction(EmptyElement, NextAddress);
@@ -8943,8 +8951,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			Element PostDomain;
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, PostDomain);
-			GetEleOrder(PostDomain, 0) |= Engine;
-			GetEleOrder(PostDomain, 1) |= GetEleOrder(Domain, PostKeys[midK]);
+			GetEleOrder(PostDomain,  0) |= Engine;
+			GetEleOrder(PostDomain,  1) |= GetEleOrder(Domain,  PostKeys[midK]);
 
 			Element PostRange;
 			NewUIntElementFunction(EmptyElement, PostRange);
@@ -8954,8 +8962,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			catch (Element&) {
 			}
 			ReleaseElementFunction(EmptyElement, PostRange);
-			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PostDomain,  1));
 			ReleaseElementFunction(EmptyElement, PostDomain);
 		}
 		GetBoolElement(Range) = true;
@@ -8984,7 +8992,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	}
 	bool BootstrapWaitInspireDrainFunction(Element& Domain, Element& Range)
 	{
-		Element& Engine = GetEleOrder(Domain, 0);
+		Element& Engine = GetEleOrder(Domain,  0);
 		unsigned int Stable = 0;
 		for (unsigned int midI = 0; midI < 6000; midI++) {
 			unsigned int InFlight = QuestionFlowExecInFlight(Engine);
@@ -9015,10 +9023,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	{
 		using namespace KRSPollingDrivenZero_Struct;
 
-		if (NullElementSetTest(GetEleOrder(Domain, KRSPDZ_Exit), NullElementSet)) {
-			NewBoolElementFunction(EmptyElement, GetEleOrder(Domain, KRSPDZ_Exit));
+		if (NullElementSetTest(GetEleOrder(Domain,  KRSPDZ_Exit), NullElementSet)) {
+			NewBoolElementFunction(EmptyElement, GetEleOrder(Domain,  KRSPDZ_Exit));
 		}
-		GetBoolElement(GetEleOrder(Domain, KRSPDZ_Exit)) = true;
+		GetBoolElement(GetEleOrder(Domain,  KRSPDZ_Exit)) = true;
 
 		return true;
 	}
@@ -9129,16 +9137,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 		try {
-			Element& MP = GetEleOrder(SLM, SL_MapParameter);
-			Element& PD = GetEleOrder(MP, SLPD_Parameter);
-			if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order), ElementOrderSet)) return;
-			unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
-			unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+			Element& MP = GetEleOrder(SLM,  SL_MapParameter);
+			Element& PD = GetEleOrder(MP,  SLPD_Parameter);
+			if (!ElementOrderSetTest(GetEleOrder(MP,  SLPD_Order), ElementOrderSet)) return;
+			unsigned int End = GetUIntElement(GetEleOrder(PD,  SLPD_End));
+			unsigned int Page = GetUIntElement(GetEleOrder(PD,  SLPD_PageSize));
 			if (Page == 0 || End == 0) return;
 			for (unsigned int I = 0; I < End; I++) {
-				Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
+				Element& E = GetEleOrder(GetEleOrder(MP,  SLPD_Order),  I / Page);
 				unsigned int O = (I % Page) * SLPD_OrderSize;
-				Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
+				Element& NameE = GetEleOrder(E,  O + SLPD_ParameterName);
 				if (NameE.KeySpace == nullptr || NameE.Size == 0) continue;
 				std::string Nm(NameE.KeySpace, NameE.Size);
 				while (!Nm.empty() && Nm.back() == '\0') Nm.pop_back();
@@ -9170,22 +9178,22 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 		try {
-			Element& MP = GetEleOrder(SLM, SL_MapParameter);
-			Element& PD = GetEleOrder(MP, SLPD_Parameter);
-			if (!ElementOrderSetTest(GetEleOrder(MP, SLPD_Order), ElementOrderSet)) return;
-			unsigned int PEnd = GetUIntElement(GetEleOrder(PD, SLPD_End));
-			unsigned int Page = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+			Element& MP = GetEleOrder(SLM,  SL_MapParameter);
+			Element& PD = GetEleOrder(MP,  SLPD_Parameter);
+			if (!ElementOrderSetTest(GetEleOrder(MP,  SLPD_Order), ElementOrderSet)) return;
+			unsigned int PEnd = GetUIntElement(GetEleOrder(PD,  SLPD_End));
+			unsigned int Page = GetUIntElement(GetEleOrder(PD,  SLPD_PageSize));
 			if (Page == 0 || PEnd == 0) return;
 			for (unsigned int I = 0; I < PEnd; I++) {
-				Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
+				Element& E = GetEleOrder(GetEleOrder(MP,  SLPD_Order),  I / Page);
 				unsigned int O = (I % Page) * SLPD_OrderSize;
-				Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
+				Element& NameE = GetEleOrder(E,  O + SLPD_ParameterName);
 				if (NameE.KeySpace == nullptr || NameE.Size == 0) continue;
 				BootstrapDbgScopeVarRow R;
 				R.Name.assign(NameE.KeySpace, NameE.Size);
 				while (!R.Name.empty() && R.Name.back() == '\0') R.Name.pop_back();
 				if (R.Name.empty()) continue;
-				Element& KeyE = GetEleOrder(E, O + SLPD_BaseInformation);
+				Element& KeyE = GetEleOrder(E,  O + SLPD_BaseInformation);
 				Element* KeyP = new Element();
 				if (BsDbgScopeVarKeyGuarded(KeyE, *KeyP)) {
 					R.Key = std::shared_ptr<Element>(KeyP,
@@ -9221,30 +9229,30 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace QuestionNode_Struct;
 		unsigned int PI = A / PageSize, Slot = A % PageSize;
 		if (PI >= PageCount) return;
-		Element& Page = GetEleOrder(Order, PI);
+		Element& Page = GetEleOrder(Order,  PI);
 		if (!ElementOrderSetTest(Page, ElementOrderSet) ||
 			Slot >= GetEleOrderSize(Page)) return;
-		Element& Node = GetEleOrder(Page, Slot);
+		Element& Node = GetEleOrder(Page,  Slot);
 		if (NullElementSetTest(Node, NullElementSet) ||
 			!ElementOrderSetTest(Node, ElementOrderSet) ||
 			GetEleOrderSize(Node) <= SuperIndex) return;
 		BootstrapDbgScopeNodeSnap S;
 		S.Addr = A;
-		Element& M = GetEleOrder(Node, MapInformation);
+		Element& M = GetEleOrder(Node,  MapInformation);
 		if (M.KeySpace != nullptr && M.Size > 0) {
 			S.MI.assign(M.KeySpace, M.Size);
 			while (!S.MI.empty() && S.MI.back() == 0) S.MI.pop_back();
 		}
 		if (!S.MI.empty() && BsDbgScopeInfraMI(S.MI)) return;
-		Element& SE2 = GetEleOrder(Node, MapActiveState);
+		Element& SE2 = GetEleOrder(Node,  MapActiveState);
 		if (SE2.KeySpace != nullptr && SE2.Size == sizeof(unsigned int)) {
 			S.Flags = GetUIntElement(SE2);
 		}
-		Element& AnteOrd = GetEleOrder(Node, AntecedentQuestionOrder);
+		Element& AnteOrd = GetEleOrder(Node,  AntecedentQuestionOrder);
 		if (ElementOrderSetTest(AnteOrd, ElementOrderSet)) {
 			unsigned int ASize = GetEleOrderSize(AnteOrd);
 			for (unsigned int k = 0; k + 1 < ASize; k += 2) {
-				Element& T = GetEleOrder(AnteOrd, k);
+				Element& T = GetEleOrder(AnteOrd,  k);
 				if (T.KeySpace == nullptr ||
 					T.Size != sizeof(unsigned int)) continue;
 				S.Ante.push_back(GetUIntElement(T));
@@ -9261,12 +9269,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace QuestionFlowMap_Struct;
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		try {
-			Element& Prm = GetEleOrder(QFM, QFM_Parameter);
+			Element& Prm = GetEleOrder(QFM,  QFM_Parameter);
 			if (!ElementOrderSetTest(Prm, ElementOrderSet) ||
 				GetEleOrderSize(Prm) <= QFM_End) return;
-			unsigned int PageSize = GetUIntElement(GetEleOrder(Prm, QFM_PageSize));
-			unsigned int QEnd = GetUIntElement(GetEleOrder(Prm, QFM_End));
-			Element& Order = GetEleOrder(QFM, QFM_Order);
+			unsigned int PageSize = GetUIntElement(GetEleOrder(Prm,  QFM_PageSize));
+			unsigned int QEnd = GetUIntElement(GetEleOrder(Prm,  QFM_End));
+			Element& Order = GetEleOrder(QFM,  QFM_Order);
 			unsigned int PageCount = GetEleOrderSize(Order);
 			if (PageSize == 0 || PageCount == 0) return;
 			if (Addrs != nullptr) {
@@ -9348,7 +9356,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		using namespace QuestionFlowMap_Struct;
 		try {
 			return GetUIntElement(GetEleOrder(
-				GetEleOrder(QFM, QFM_Parameter), QFM_End));
+				GetEleOrder(QFM,  QFM_Parameter),  QFM_End));
 		}
 		catch (...) { return 0; }
 	}
@@ -9530,7 +9538,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		unsigned int N = ElementOrderSetTest(AddNodes, ElementOrderSet)
 			? GetEleOrderSize(AddNodes) : 0;
 		for (unsigned int I = 0; I < N; I++) {
-			Element& A = GetEleOrder(AddNodes, I);
+			Element& A = GetEleOrder(AddNodes,  I);
 			if (A.KeySpace != nullptr && A.Size >= sizeof(unsigned int))
 				E.Nodes.push_back(GetUIntElement(A));
 		}
@@ -9585,16 +9593,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				if (BsRelTable.empty()) return;
 				for (auto& Kv : BsRelTable) Keys.push_back(Kv.first);
 			}
-			Element& QFM = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+			Element& QFM = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
 			if (NullElementSetTest(QFM, NullElementSet)) return;
 			Element Pair, Node, AU;
 			NewOrderedPairFunction(EmptyElement, Pair);
 			NewUIntElementFunction(EmptyElement, AU);
 			unsigned int QEnd = 0, QPg = 0;
 			try {
-				Element& Param = GetEleOrder(QFM, QFM_Parameter);
-				QEnd = GetUIntElement(GetEleOrder(Param, QFM_End));
-				QPg = GetUIntElement(GetEleOrder(Param, QFM_PageSize));
+				Element& Param = GetEleOrder(QFM,  QFM_Parameter);
+				QEnd = GetUIntElement(GetEleOrder(Param,  QFM_End));
+				QPg = GetUIntElement(GetEleOrder(Param,  QFM_PageSize));
 			}
 			catch (...) { return; }
 			for (auto& Key : Keys) {
@@ -9610,20 +9618,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 越界地址不读：链节点被回收/页收缩后，读已释放地址会撞硬件看门狗段。
 					if (A >= QEnd || QPg == 0) continue;
 					GetUIntElement(AU) = A;
-					GetEleOrder(Pair, 0) &= AU;
-					GetEleOrder(Pair, 1) |= QFM;
+					GetEleOrder(Pair,  0) &= AU;
+					GetEleOrder(Pair,  1) |= QFM;
 					ZeroElementFunction(EmptyElement, Node);
 					try { ReadQuestionFlowMapFunction(Pair, Node); }
 					catch (...) { ZeroElementFunction(EmptyElement, Node); }
-					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair,  1));
 					if (NullElementSetTest(Node, NullElementSet)) {
 						ZeroElementFunction(EmptyElement, Node);
 						continue;   // 节点已移除：该节点不再拖住链
 					}
 					unsigned int St = 0xFFFF;
 					try {
-						Element& SE = GetEleOrder(Node, MapActiveState);
+						Element& SE = GetEleOrder(Node,  MapActiveState);
 						if (SE.KeySpace != nullptr && SE.Size >= sizeof(unsigned int))
 							St = GetUIntElement(SE) & 0x7;
 					}
@@ -9634,7 +9642,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					// 同键后续构建被 `bk-skip busy` 挡住 —— 表现就是"链走到某个
 					// 占位就不动了"（实测 CaseView→Query 之后 Run 再也建不起来）。
 					{
-						Element& MI3 = GetEleOrder(Node,
+						Element& MI3 = GetEleOrder(Node, 
 							QuestionNode_Struct::MapInformation);
 						if (MI3.KeySpace != nullptr && MI3.Size > 0) {
 							std::string Mn(MI3.KeySpace, MI3.Size);
@@ -9717,7 +9725,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		if (NullElementSetTest(KeyEl, NullElementSet) ||
 			KeyEl.KeySpace == nullptr) return false;
 		using namespace KRSPollingDrivenZero_Struct;
-		Element& EES = GetEleOrder(Eng, KRSPDZ_EES);
+		Element& EES = GetEleOrder(Eng,  KRSPDZ_EES);
 		if (NullElementSetTest(EES, NullElementSet)) return false;
 		// â EES æ¬ä½å¿é¡»æ¯ç»æå®æ´çåºãå®çé¡µæ§½å½¢ç¶ä¸å¯¹æ¶ï¼
 		// EnvironmentSearcher ä¼æ Element* è§£å¼ç©ºåºåï¼å¨ 0x28
@@ -9741,15 +9749,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(PU0) = 3;
 			UIntNewElementOrderFunction(PU0, PD0);
 			ReleaseElementFunction(EmptyElement, PU0);
-			GetEleOrder(PD0, 0) |= CtxSI;
-			GetEleOrder(PD0, 1) |= KeyC;
-			GetEleOrder(PD0, 2) |= EES;
+			GetEleOrder(PD0,  0) |= CtxSI;
+			GetEleOrder(PD0,  1) |= KeyC;
+			GetEleOrder(PD0,  2) |= EES;
 			try { Have = ReadElementEnvironmentSearcherFunction(PD0, PV) && PV.KeySpace != nullptr; }
 			catch (...) { Have = false; }
 			ZeroElementFunction(EmptyElement, PV);
-			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 1));
-			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 2));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0,  1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0,  2));
 			ReleaseElementFunction(EmptyElement, PD0);
 		}
 		catch (...) { Have = false; }
@@ -9758,8 +9766,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				Element Pair3;
 				NewOrderedPairFunction(EmptyElement, Pair3);
 				DeepCopyElement(KeyEl, KeyC);
-				GetEleOrder(Pair3, 0) |= CtxSI;
-				GetEleOrder(Pair3, 1) |= KeyC;
+				GetEleOrder(Pair3,  0) |= CtxSI;
+				GetEleOrder(Pair3,  1) |= KeyC;
 				bool Logged = LoginElementEnvironmentSearcherFunction(Pair3, EES);
 				if (!Logged) {
 					using namespace EES_Base_Struct;
@@ -9769,13 +9777,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					NewSuperIndexSubEESFunction(SubPrm, SubEle);
 					GetUIntElement(UIntEl) = 3;
 					UIntNewElementOrderFunction(UIntEl, LoginOrd);
-					GetEleOrder(LoginOrd, SubEESSuperIndex) |= CtxSI;
-					GetEleOrder(LoginOrd, SubEESEle) &= SubEle;
+					GetEleOrder(LoginOrd,  SubEESSuperIndex) |= CtxSI;
+					GetEleOrder(LoginOrd,  SubEESEle) &= SubEle;
 					LoginSuperIndexSubEESMapSetFunction(EmptyElement,
-						GetEleOrder(LoginOrd, SubEESMap));
+						GetEleOrder(LoginOrd,  SubEESMap));
 					LoginSubEESEESFunction(LoginOrd, EES);
 					ZeroElementFunction(EmptyElement,
-						GetEleOrder(LoginOrd, SubEESSuperIndex));
+						GetEleOrder(LoginOrd,  SubEESSuperIndex));
 					ReleaseElementFunction(EmptyElement, LoginOrd);
 					ReleaseElementFunction(EmptyElement, UIntEl);
 					Logged = LoginElementEnvironmentSearcherFunction(Pair3, EES);
@@ -9787,18 +9795,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					UIntNewElementOrderFunction(PU2, PutDom);
 					ReleaseElementFunction(EmptyElement, PU2);
 					DeepCopyElement(KeyEl, KeyC);
-					GetEleOrder(PutDom, 0) |= CtxSI;
-					GetEleOrder(PutDom, 1) |= KeyC;
+					GetEleOrder(PutDom,  0) |= CtxSI;
+					GetEleOrder(PutDom,  1) |= KeyC;
 					DeepCopyElement(KeyEl, ValC);
-					GetEleOrder(PutDom, 2) &= ValC;
+					GetEleOrder(PutDom,  2) &= ValC;
 					PutElementEnvironmentSearcherFunction(PutDom, EES);
 					Have = true;
-					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom,  0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom,  1));
 					ReleaseElementFunction(EmptyElement, PutDom);
 				}
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3,  1));
 				ReleaseElementFunction(EmptyElement, Pair3);
 			}
 			catch (...) { Have = false; }
@@ -9833,11 +9841,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		GetBoolElement(Range) = false;
 		if (GetEleOrderSize(Domain) < 3 ||
-			GetEleOrder(Domain, 1).KeySpace == nullptr ||
-			GetEleOrder(Domain, 2).KeySpace == nullptr) return true;
-		Element& Nm = GetEleOrder(Domain, 1);
+			GetEleOrder(Domain,  1).KeySpace == nullptr ||
+			GetEleOrder(Domain,  2).KeySpace == nullptr) return true;
+		Element& Nm = GetEleOrder(Domain,  1);
 		std::string Key = BsSemKeyOf(Nm.KeySpace, Nm.Size);
-		unsigned int Th = GetUIntElement(GetEleOrder(Domain, 2));
+		unsigned int Th = GetUIntElement(GetEleOrder(Domain,  2));
 		BsSemEnt& E = BsSemTable[Key];
 		if (BsSemStaleReset(E))
 			BsSemLog( "[SEM] stale-reset key=%s\n", Key.c_str());
@@ -9855,14 +9863,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	{
 		{
 			unsigned int DSz = GetEleOrderSize(Domain);
-			void* K1 = DSz >= 2 ? (void*)GetEleOrder(Domain, 1).KeySpace : (void*)0;
-			unsigned int S1 = DSz >= 2 ? GetEleOrder(Domain, 1).Size : 0u;
+			void* K1 = DSz >= 2 ? (void*)GetEleOrder(Domain,  1).KeySpace : (void*)0;
+			unsigned int S1 = DSz >= 2 ? GetEleOrder(Domain,  1).Size : 0u;
 			BsSemLog( "[SEM] release-node dom=%u k1=%p sz=%u\n", DSz, K1, S1);
 		}
 		fflush(stderr);
 		if (GetEleOrderSize(Domain) >= 2 &&
-			GetEleOrder(Domain, 1).KeySpace != nullptr) {
-			BootstrapInspireSemReleaseEl(GetEleOrder(Domain, 1));
+			GetEleOrder(Domain,  1).KeySpace != nullptr) {
+			BootstrapInspireSemReleaseEl(GetEleOrder(Domain,  1));
 		}
 		return true;
 	}
@@ -9897,7 +9905,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			OrderedPairTest(Domain, OrderedPairSet)) {
 			unsigned int OrderSize = GetEleOrderSize(Domain);
 			for (unsigned int midI = 0; midI < OrderSize; midI++) {
-				BootstrapReleaseByTypeFunction(GetEleOrder(Domain, midI), Range);
+				BootstrapReleaseByTypeFunction(GetEleOrder(Domain,  midI), Range);
 			}
 			ReleaseElementFunction(EmptyElement, Domain);
 		}
@@ -9931,10 +9939,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// Buildable 叶缺失/为空 → 视为可跳过，不结算。
 		// Buildable 无论真假均结算：其构建已由 PostIf 抛出的节点承接，
 		// 父问题继续滞留挂起链只会被重复捕获、重复分派。
-		if (NullElementSetTest(GetEleOrder(Domain, 1), NullElementSet)) {
+		if (NullElementSetTest(GetEleOrder(Domain,  1), NullElementSet)) {
 			return true;
 		}
-		Element& NodeAddrEle = GetEleOrder(Domain, 2);
+		Element& NodeAddrEle = GetEleOrder(Domain,  2);
 		if (NullElementSetTest(NodeAddrEle, NullElementSet)) {
 			return true;
 		}
@@ -9945,9 +9953,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		GetUIntElement(UIntElement) = 3;
 		UIntNewElementOrderFunction(UIntElement, ParaOrder);
 
-		Element& Engine = GetEleOrder(Domain, 0);
-		Element& QFMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
-		Element& FEAddress = GetEleOrder(QFMap, QFM_FEAddress);
+		Element& Engine = GetEleOrder(Domain,  0);
+		Element& QFMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
+		Element& FEAddress = GetEleOrder(QFMap,  QFM_FEAddress);
 
 		unsigned int NodeAddress = GetUIntElement(NodeAddrEle);
 		if (NodeAddress == UINT_MAX) {
@@ -9958,23 +9966,23 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		// Get 移交节点所有权，改链后写回。
 		Element Node;
-		GetEleOrder(ParaOrder, 0) |= NodeAddrEle;
-		GetEleOrder(ParaOrder, 1) |= QFMap;
+		GetEleOrder(ParaOrder,  0) |= NodeAddrEle;
+		GetEleOrder(ParaOrder,  1) |= QFMap;
 		try {
 			GetQuestionFlowMapFunction(ParaOrder, Node);
 		}
 		catch (Element&) {
 			// 节点已被并发移除——放弃结算。
 			ZeroElementFunction(EmptyElement, Node);
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 			ReleaseElementFunction(EmptyElement, ParaOrder);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
 		}
 		if (NullElementSetTest(Node, NullElementSet)) {
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 			ReleaseElementFunction(EmptyElement, ParaOrder);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
@@ -9985,15 +9993,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 图内可替换占位（0x104）。只认 Pending 时，第二层起的占位
 		// 全部认领失败（[BK] item=0 claimed=0 逐轮重复、链停在那一层）。
 		{
-			unsigned int StNow = GetUIntElement(GetEleOrder(Node, MapActiveState));
+			unsigned int StNow = GetUIntElement(GetEleOrder(Node,  MapActiveState));
 			bool Claimable = ((StNow & 0x7) == QN_Pending) ||
 				((StNow & 0x107) == 0x104);
 			if (!Claimable) {
-				GetEleOrder(ParaOrder, 0) |= NodeAddrEle;
-				GetEleOrder(ParaOrder, 1) &= Node;
+				GetEleOrder(ParaOrder,  0) |= NodeAddrEle;
+				GetEleOrder(ParaOrder,  1) &= Node;
 				PutQuestionFlowMapFunction(ParaOrder, QFMap);
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 				ReleaseElementFunction(EmptyElement, ParaOrder);
 				ReleaseElementFunction(EmptyElement, UIntElement);
 				return true;
@@ -10004,14 +10012,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// all -- no unlink, no migration, no state change. The node stays
 		// Pending on the pending chain until SolutionReplace removes it
 		// via the solution RemoveNode field (consumption completes there).
-		GetEleOrder(ParaOrder, 0) |= NodeAddrEle;
-		GetEleOrder(ParaOrder, 1) &= Node;
+		GetEleOrder(ParaOrder,  0) |= NodeAddrEle;
+		GetEleOrder(ParaOrder,  1) &= Node;
 		PutQuestionFlowMapFunction(ParaOrder, QFMap);
 
 		GetBoolElement(Range) = true;
 
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
-		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder,  1));
 		ReleaseElementFunction(EmptyElement, ParaOrder);
 		ReleaseElementFunction(EmptyElement, UIntElement);
 
@@ -10036,12 +10044,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		GetUIntElement(Range) = 0;
 
-		Element& SolutionSI = GetEleOrder(Domain, BCIS_SolutionSI);
-		Element& Engine = GetEleOrder(Domain, BCIS_KRSPDZ);
-		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
-		Element& QuestionFlowMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
-		Element& SolutionManager = GetEleOrder(Engine, KRSPDZ_SolutionManager);
-		Element& AddressCreater = GetEleOrder(Domain, BCIS_AddressCreater);
+		Element& SolutionSI = GetEleOrder(Domain,  BCIS_SolutionSI);
+		Element& Engine = GetEleOrder(Domain,  BCIS_KRSPDZ);
+		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
+		Element& QuestionFlowMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
+		Element& SolutionManager = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
+		Element& AddressCreater = GetEleOrder(Domain,  BCIS_AddressCreater);
 
 		Element EmptyNodeAddress;
 		Element EmptyPackage;
@@ -10073,7 +10081,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	bool BootstrapDriveInspireEngineFunction(Element& Domain, Element& Range)
 	{
 		try {
-			KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, GetEleOrder(Domain, 0));
+			KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, GetEleOrder(Domain,  0));
 		}
 		catch (...) {
 			throw;
@@ -10098,10 +10106,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		GetUIntElement(Range) = 0;
 
-		Element& Engine = GetEleOrder(Domain, 1);
-		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);
-		Element& QuestionFlowMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
-		Element& SolutionManager = GetEleOrder(Engine, KRSPDZ_SolutionManager);
+		Element& Engine = GetEleOrder(Domain,  1);
+		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
+		Element& QuestionFlowMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
+		Element& SolutionManager = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
 
 		Element EmptyNodeAddress;
 		Element EmptySI;
@@ -10110,8 +10118,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		bool Built = false;
 		try {
 			Built = BootstrapBuildInspireSolution(EmptyNodeAddress, EmptySI,
-				GetEleOrder(Domain, 0), Engine, QuestionFlowMap, SolutionManager,
-				GetEleOrder(Domain, 2), EES, false);
+				GetEleOrder(Domain,  0), Engine, QuestionFlowMap, SolutionManager,
+				GetEleOrder(Domain,  2), EES, false);
 		}
 		catch (Element&) {
 			Built = false;
@@ -10141,17 +10149,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 
-		Element& PMapSet = GetEleOrder(Domain, 1);
+		Element& PMapSet = GetEleOrder(Domain,  1);
 		{
-			Element& Mi = GetEleOrder(Domain, 0);
-			Element& N0 = GetEleOrder(PMapSet, 0);
+			Element& Mi = GetEleOrder(Domain,  0);
+			Element& N0 = GetEleOrder(PMapSet,  0);
 		}
 		for (unsigned int midI = 0; midI + 1 < GetEleOrderSize(PMapSet); midI += 2) {
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
-			GetEleOrder(ParaPair, 1) |= GetEleOrder(PMapSet, midI);
+			GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(PMapSet,  midI);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement)) {
-				Range |= GetEleOrder(PMapSet, midI + 1);
+				Range |= GetEleOrder(PMapSet,  midI + 1);
 				break;
 			}
 		}
@@ -10223,11 +10231,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				Element StringEle;
 				NewStringFunction(EmptyElement, StringEle);
 				GetStringElement(StringEle) = BootstrapScriptMapTable[midI].Name;
-				StringToStreamFunction(StringEle, GetEleOrder(BootstrapScriptPMapSet, midI * 2));
+				StringToStreamFunction(StringEle, GetEleOrder(BootstrapScriptPMapSet,  midI * 2));
 				ReleaseStringFunction(EmptyElement, StringEle);
 
-				GetEleOrder(BootstrapScriptPMapSet, midI * 2 + 1).KeySpace = (char*)BootstrapScriptMapTable[midI].MapPointer;
-				GetEleOrder(BootstrapScriptPMapSet, midI * 2 + 1).Size = sizeof(Map);
+				GetEleOrder(BootstrapScriptPMapSet,  midI * 2 + 1).KeySpace = (char*)BootstrapScriptMapTable[midI].MapPointer;
+				GetEleOrder(BootstrapScriptPMapSet,  midI * 2 + 1).Size = sizeof(Map);
 			}
 
 			ReleaseElementFunction(EmptyElement, UIntElement);
@@ -10242,13 +10250,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			UIntNewElementOrderFunction(UIntElement, PMapSetMap);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 		}
-		GetEleOrder(PMapSetMap, KRSPDZ_PMapSet_Select).KeySpace = (char*)&BootstrapScriptMapSelect;
-		GetEleOrder(PMapSetMap, KRSPDZ_PMapSet_Select).Size = sizeof(Map);
+		GetEleOrder(PMapSetMap,  KRSPDZ_PMapSet_Select).KeySpace = (char*)&BootstrapScriptMapSelect;
+		GetEleOrder(PMapSetMap,  KRSPDZ_PMapSet_Select).Size = sizeof(Map);
 
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
-		GetEleOrder(ParaPair, 0) |= BootstrapScriptPMapSet;
-		GetEleOrder(ParaPair, 1) &= PMapSetMap;
+		GetEleOrder(ParaPair,  0) |= BootstrapScriptPMapSet;
+		GetEleOrder(ParaPair,  1) &= PMapSetMap;
 		SetKRSPollingDrivenZeroPrivateMapSearcherFunction(ParaPair, Range);
 
 		ReleaseElementFunction(EmptyElement, ParaPair);
@@ -10282,17 +10290,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			UIntNewElementOrderFunction(UIntElement, UIntOrder);
 			GetUIntElement(UIntNumber) = 1;
 
-			GetEleOrder(ParaOrder, 0) |= UIntFstream;
-			GetEleOrder(ParaOrder, 1) |= UIntElement;
-			GetEleOrder(ParaOrder, 2) |= UIntNumber;
+			GetEleOrder(ParaOrder,  0) |= UIntFstream;
+			GetEleOrder(ParaOrder,  1) |= UIntElement;
+			GetEleOrder(ParaOrder,  2) |= UIntNumber;
 			RecursionFstreamGetInformationStructFunction(ParaOrder, UIntOrder);
 
 			GetUIntElement(UIntElement) = GetUIntElement(UIntNumber) * sizeof(unsigned int);
 			ResizeElementFunction(UIntElement, Range);
 
-			GetEleOrder(ParaOrder, 0) |= UIntOrder;
+			GetEleOrder(ParaOrder,  0) |= UIntOrder;
 			GetUIntElement(UIntElement) = 0;
-			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			GetEleOrder(ParaOrder,  1) |= UIntElement;
 
 			RecursionPutInformationStructStreamFunction(ParaOrder, Range);
 
@@ -10360,18 +10368,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				switch (GetUIntElement(UIntElement)) {
 				case 1:
 					WinFileGetUIntFunction(InformationFstream, UIntElement);
-					New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
-					Get8BitElement(GetEleOrder(InformationOrder, midI)) = (unsigned char)GetUIntElement(UIntElement);
+					New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder,  midI));
+					Get8BitElement(GetEleOrder(InformationOrder,  midI)) = (unsigned char)GetUIntElement(UIntElement);
 
-					Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+					Size += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
 					break;
 				case 2:
 					Element StringElement;
 					NewStringFunction(EmptyElement, StringElement);
 					WinFileGetStringFunction(InformationFstream, StringElement);
-					StringToStreamFunction(StringElement, GetEleOrder(InformationOrder, midI));
+					StringToStreamFunction(StringElement, GetEleOrder(InformationOrder,  midI));
 
-					Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+					Size += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
 
 					ReleaseStringFunction(EmptyElement, StringElement);
 					break;
@@ -10383,13 +10391,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 			Offset = 0;
 			for (midI = 0; midI < OrderSize; midI++) {
-				GetEleOrder(ParaPair, 0) |= GetEleOrder(InformationOrder, midI);
+				GetEleOrder(ParaPair,  0) |= GetEleOrder(InformationOrder,  midI);
 				GetUIntElement(UIntElement) = Offset;
-				GetEleOrder(ParaPair, 1) |= UIntElement;
+				GetEleOrder(ParaPair,  1) |= UIntElement;
 				StreamPutElementFunction(ParaPair, Range);
 
-				Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
-				ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+				Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
+				ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder,  midI));
 			}
 
 			CloseFstreamFunction(EmptyElement, InformationFstream);
@@ -10437,24 +10445,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				UIntNewElementOrderFunction(UIntElement, InformationOrder);
 
 				for (midI = 0; midI < 6; midI++) {
-					NewOrderedPairFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+					NewOrderedPairFunction(EmptyElement, GetEleOrder(InformationOrder,  midI));
 					
 					GetUIntElement(UIntElement) = ISIOffset + CannedData;
-					UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, midI), 1));
+					UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder,  midI),  1));
 				}
 
 				GetUIntElement(UIntElement) = ISIOffset + SBIAOI;
-				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 0), 0));
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder,  0),  0));
 				GetUIntElement(UIntElement) = ISIOffset + SBCNMI;
-				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 1), 0));
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder,  1),  0));
 				GetUIntElement(UIntElement) = ISIOffset + SBCNSI;
-				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 2), 0));
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder,  2),  0));
 				GetUIntElement(UIntElement) = ISIOffset + SBCNII;
-				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 3), 0));
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder,  3),  0));
 				GetUIntElement(UIntElement) = ISIOffset + SBCNILI;
-				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 4), 0));
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder,  4),  0));
 				GetUIntElement(UIntElement) = ISIOffset + SBIILI;
-				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder, 5), 0));
+				UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(InformationOrder,  5),  0));
 
 				IntentionalityAscenderOrderToStreamFunction(InformationOrder, StreamElement);
 
@@ -10466,8 +10474,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out | std::ios::binary;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
@@ -10510,19 +10518,19 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			Element StreamElement;
 			StringToStreamFunction(Range, StreamElement);
 
-			GetEleOrder(ParaPair, 0) |= ShowSuperIndex;
-			GetEleOrder(ParaPair, 1) |= IntentionalityObject;
+			GetEleOrder(ParaPair,  0) |= ShowSuperIndex;
+			GetEleOrder(ParaPair,  1) |= IntentionalityObject;
 			SelectIntentionalityObjectFunction(ParaPair, UIntElement);
-			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) &= StreamElement;
+			GetEleOrder(ParaPair,  0) |= UIntElement;
+			GetEleOrder(ParaPair,  1) &= StreamElement;
 			PutIntentionalityObjectFunction(ParaPair, IntentionalityObject);
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out | std::ios::binary;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
@@ -10596,8 +10604,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					const char* CharTest = GetStringElement(midString).c_str();
 					StringToStreamFunction(midString, MapName);
 
-					ElementNameToSuperIndexRQFunction(EmptyElement, GetEleOrder(MapSuperIndexOrder, midI));
-					AimSize += GetEleOrder(MapSuperIndexOrder, midI).Size + sizeof(unsigned int);
+					ElementNameToSuperIndexRQFunction(EmptyElement, GetEleOrder(MapSuperIndexOrder,  midI));
+					AimSize += GetEleOrder(MapSuperIndexOrder,  midI).Size + sizeof(unsigned int);
 
 					ReleaseElementFunction(EmptyElement, MapName);
 					ReleaseStringFunction(EmptyElement, midString);
@@ -10614,12 +10622,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 				for (midI = 0; midI < OrderSize; midI++) {
 					GetUIntElement(UIntElement) = Offset;
-					GetEleOrder(ParaPair, 0) = GetEleOrder(MapSuperIndexOrder, midI);
-					GetEleOrder(ParaPair, 1) = UIntElement;
+					GetEleOrder(ParaPair,  0) = GetEleOrder(MapSuperIndexOrder,  midI);
+					GetEleOrder(ParaPair,  1) = UIntElement;
 					StreamPutElementFunction(ParaPair, StreamElement);
-					Offset += sizeof(unsigned int) + GetEleOrder(MapSuperIndexOrder, midI).Size;
+					Offset += sizeof(unsigned int) + GetEleOrder(MapSuperIndexOrder,  midI).Size;
 
-					ReleaseElementFunction(EmptyElement, GetEleOrder(MapSuperIndexOrder, midI));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(MapSuperIndexOrder,  midI));
 				}
 				ReleaseElementFunction(EmptyElement, MapSuperIndexOrder);
 			}
@@ -10630,20 +10638,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 			AddIntentionalityObjectFunction(SuperIndexElement, IntentionalityObject);
 
-			GetEleOrder(ParaPair, 0) |= SuperIndexElement;
-			GetEleOrder(ParaPair, 1) |= IntentionalityObject;
+			GetEleOrder(ParaPair,  0) |= SuperIndexElement;
+			GetEleOrder(ParaPair,  1) |= IntentionalityObject;
 			SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 
-			GetEleOrder(ParaPair, 0) |= UIntElement;
-			GetEleOrder(ParaPair, 1) &= StreamElement;
+			GetEleOrder(ParaPair,  0) |= UIntElement;
+			GetEleOrder(ParaPair,  1) &= StreamElement;
 			PutIntentionalityObjectFunction(ParaPair, IntentionalityObject);
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out | std::ios::binary;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			FstreamWriteIntentionalityObjectFunction(IntentionalityObject, IntentionalityFstream);
@@ -10679,21 +10687,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				GetUIntElement(UIntElement) = sizeof(unsigned int) * 12;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				unsigned int Offset;
-				unsigned int* UIntOrder = (unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace;
+				unsigned int* UIntOrder = (unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace;
 
 				Offset = 0;
 				UIntOrder[Offset] = QN_Tractable;
@@ -10706,8 +10714,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out | std::ios::binary;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -10743,35 +10751,35 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + GPIS;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBCNISI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  2));
 			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBCNISEESI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 3));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  3));
 			GetUIntElement(UIntElement) = ISIOffset + GPII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBCNIII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  1));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out | std::ios::binary;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -10807,14 +10815,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element NameAddress;
@@ -10845,36 +10853,36 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					
 					GetUIntElement(UIntElement) = GetUIntElement(UIntElement) << 1;
 					UIntLength = GetUIntElement(UIntElement);
-					UIntNewElementOrderFunction(UIntElement, GetEleOrder(UIntOrder, midI));
+					UIntNewElementOrderFunction(UIntElement, GetEleOrder(UIntOrder,  midI));
 
-					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder, midI)); midJ++) {
-						NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
-						WinFileGetUIntFunction(UIntFstream, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder,  midI)); midJ++) {
+						NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
+						WinFileGetUIntFunction(UIntFstream, GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
 						UIntNumber++;
 					}
 				}
 
 				GetUIntElement(UIntElement) = UIntNumber * sizeof(unsigned int);
 
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				UIntNumber = 0;
-				*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber) = OrderSize >> 1;
+				*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace + UIntNumber) = OrderSize >> 1;
 				UIntNumber++;
 
 				for (midI = 0; midI < OrderSize; midI++) {
-					*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber)
-						= GetEleOrderSize(GetEleOrder(UIntOrder, midI)) >> 1;
+					*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace + UIntNumber)
+						= GetEleOrderSize(GetEleOrder(UIntOrder,  midI)) >> 1;
 					UIntNumber++;
 
-					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder, midI)); midJ++) {
-						*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber)
-							= GetUIntElement(GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder,  midI)); midJ++) {
+						*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace + UIntNumber)
+							= GetUIntElement(GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
 						UIntNumber++;
 
-						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
 					}
-					ReleaseElementFunction(EmptyElement, GetEleOrder(UIntOrder, midI));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(UIntOrder,  midI));
 				}
 				ReleaseElementFunction(EmptyElement, UIntOrder);
 
@@ -10886,8 +10894,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -10923,14 +10931,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 
@@ -10940,8 +10948,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -10977,14 +10985,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 
@@ -10994,8 +11002,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11013,17 +11021,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		bool RecursionFstreamGetInformationStructFunction(Element& Domain, Element& Range)
 		{
-			WinFileGetUIntFunction(GetEleOrder(Domain, 0), GetEleOrder(Domain, 1));
-			GetUIntElement(GetEleOrder(Domain, 2))++;
+			WinFileGetUIntFunction(GetEleOrder(Domain,  0), GetEleOrder(Domain,  1));
+			GetUIntElement(GetEleOrder(Domain,  2))++;
 
-			if (GetUIntElement(GetEleOrder(Domain, 1)) == 0) {
+			if (GetUIntElement(GetEleOrder(Domain,  1)) == 0) {
 				return true;
 			}
 			else {
-				unsigned int midI, OrderSize = GetUIntElement(GetEleOrder(Domain, 1));
-				UIntNewElementOrderFunction(GetEleOrder(Domain, 1), Range);
+				unsigned int midI, OrderSize = GetUIntElement(GetEleOrder(Domain,  1));
+				UIntNewElementOrderFunction(GetEleOrder(Domain,  1), Range);
 				for (midI = 0; midI < OrderSize; midI++) {
-					RecursionFstreamGetInformationStructFunction(Domain, GetEleOrder(Range, midI));
+					RecursionFstreamGetInformationStructFunction(Domain, GetEleOrder(Range,  midI));
 				}
 			}
 
@@ -11034,24 +11042,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		bool RecursionPutInformationStructStreamFunction(Element& Domain, Element& Range)
 		{
-			if (GetEleOrderSize(GetEleOrder(Domain, 0)) == 0) {
-				*((unsigned int*)Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1))) = 0;
-				GetUIntElement(GetEleOrder(Domain, 1))++;
+			if (GetEleOrderSize(GetEleOrder(Domain,  0)) == 0) {
+				*((unsigned int*)Range.KeySpace + GetUIntElement(GetEleOrder(Domain,  1))) = 0;
+				GetUIntElement(GetEleOrder(Domain,  1))++;
 			}
 			else {
 				unsigned int midI;
 
-				*((unsigned int*)Range.KeySpace + GetUIntElement(GetEleOrder(Domain, 1))) = GetEleOrderSize(GetEleOrder(Domain, 0));
-				GetUIntElement(GetEleOrder(Domain, 1))++;
+				*((unsigned int*)Range.KeySpace + GetUIntElement(GetEleOrder(Domain,  1))) = GetEleOrderSize(GetEleOrder(Domain,  0));
+				GetUIntElement(GetEleOrder(Domain,  1))++;
 
-				Element* EleOrder = &GetEleOrder(Domain, 0);
+				Element* EleOrder = &GetEleOrder(Domain,  0);
 
 				for (midI = 0; midI < GetEleOrderSize(*EleOrder); midI++) {
-					GetEleOrder(Domain, 0) |= GetEleOrder(*EleOrder, midI);
+					GetEleOrder(Domain,  0) |= GetEleOrder(*EleOrder,  midI);
 					RecursionPutInformationStructStreamFunction(Domain, Range);
 				}
 
-				ReleaseElementFunction(EmptyElement, GetEleOrder(Domain, 0));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Domain,  0));
 			}
 
 			return true;
@@ -11079,14 +11087,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -11095,15 +11103,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 59,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapMapInformationStruct.txt", 59);
 
-				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11139,14 +11147,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element SubEESAddress;
@@ -11155,15 +11163,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(SubEESAddress.KeySpace, 65,
 					(char*)"..\\Txt..\\SolutionBootstrap\\BootstrapMapInformationSuperIndex.txt", 65);
 
-				FstreamReadInformationSubEESInformationFunction(SubEESAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationSubEESInformationFunction(SubEESAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11199,14 +11207,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element InformationAddress;
@@ -11221,8 +11229,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11258,14 +11266,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -11287,20 +11295,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				Element UIntNumber;
 				NewUIntElementFunction(EmptyElement, UIntNumber);
 
-				GetEleOrder(ParaOrder, 0) |= UIntFstream;
+				GetEleOrder(ParaOrder,  0) |= UIntFstream;
 				GetUIntElement(UIntElement) = 0;
-				GetEleOrder(ParaOrder, 1) |= UIntElement;
-				GetEleOrder(ParaOrder, 2) |= UIntNumber;
+				GetEleOrder(ParaOrder,  1) |= UIntElement;
+				GetEleOrder(ParaOrder,  2) |= UIntNumber;
 				RecursionFstreamGetInformationStructFunction(ParaOrder, UIntOrder);
 
 				GetUIntElement(UIntElement) = GetUIntElement(UIntNumber) * sizeof(unsigned int);
 				unsigned int UIntTest = GetUIntElement(UIntElement);
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-				GetEleOrder(ParaOrder, 0) |= UIntOrder;
+				GetEleOrder(ParaOrder,  0) |= UIntOrder;
 				GetUIntElement(UIntElement) = 0;
-				GetEleOrder(ParaOrder, 1) |= UIntElement;
-				RecursionPutInformationStructStreamFunction(ParaOrder, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				GetEleOrder(ParaOrder,  1) |= UIntElement;
+				RecursionPutInformationStructStreamFunction(ParaOrder, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				CloseFstreamFunction(EmptyElement, UIntFstream);
 				ReleaseFstreamFunction(EmptyElement, UIntFstream);
@@ -11310,8 +11318,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11347,14 +11355,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				unsigned int midI, OrderSize;
@@ -11377,16 +11385,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				UIntNewElementOrderFunction(UIntElement, UIntOrder);
 
 				for (midI = 0; midI < OrderSize; midI++) {
-					NewUIntElementFunction(EmptyElement, GetEleOrder(UIntOrder, midI));
-					WinFileGetUIntFunction(UIntFstream, GetEleOrder(UIntOrder, midI));
+					NewUIntElementFunction(EmptyElement, GetEleOrder(UIntOrder,  midI));
+					WinFileGetUIntFunction(UIntFstream, GetEleOrder(UIntOrder,  midI));
 				}
 
 				GetUIntElement(UIntElement) = sizeof(unsigned int) * OrderSize;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				for (midI = 0; midI < OrderSize; midI++){
-					*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + midI) = GetUIntElement(GetEleOrder(UIntOrder, midI));
-					ReleaseElementFunction(EmptyElement, GetEleOrder(UIntOrder, midI));
+					*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace + midI) = GetUIntElement(GetEleOrder(UIntOrder,  midI));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(UIntOrder,  midI));
 				}
 
 				CloseFstreamFunction(EmptyElement, UIntFstream);
@@ -11397,8 +11405,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11434,14 +11442,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				unsigned int midI, OrderSize, Offset;
@@ -11470,25 +11478,25 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					NewStringFunction(EmptyElement, String);
 					WinFileGetStringFunction(StringFstream, String);
 
-					StringToStreamFunction(String, GetEleOrder(StreamOrder, midI));
-					Offset += sizeof(unsigned int) + GetEleOrder(StreamOrder, midI).Size;
+					StringToStreamFunction(String, GetEleOrder(StreamOrder,  midI));
+					Offset += sizeof(unsigned int) + GetEleOrder(StreamOrder,  midI).Size;
 
 					ReleaseStringFunction(EmptyElement, String);
 				}
 
 				GetUIntElement(UIntElement) = Offset;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				Offset = 0;
 				for (midI = 0; midI < OrderSize; midI++) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(StreamOrder, midI);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(StreamOrder,  midI);
 					GetUIntElement(UIntElement) = Offset;
-					GetEleOrder(ParaPair, 1) |= UIntElement;
-					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+					GetEleOrder(ParaPair,  1) |= UIntElement;
+					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-					Offset += sizeof(unsigned int) + GetEleOrder(StreamOrder, midI).Size;
+					Offset += sizeof(unsigned int) + GetEleOrder(StreamOrder,  midI).Size;
 
-					ReleaseElementFunction(EmptyElement, GetEleOrder(StreamOrder, midI));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(StreamOrder,  midI));
 				}
 
 				CloseFstreamFunction(EmptyElement, StringFstream);
@@ -11499,8 +11507,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11536,14 +11544,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element InfAddress;
@@ -11569,24 +11577,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				unsigned int midI, StreamSize = 0;
 				for (midI = 0; midI < GetEleOrderSize(AimOrder); midI++) {
 					WinFileGetStringFunction(InfFstream, midString);
-					StringToStreamFunction(midString, GetEleOrder(AimOrder, midI));
+					StringToStreamFunction(midString, GetEleOrder(AimOrder,  midI));
 
-					StreamSize += GetEleOrder(AimOrder, midI).Size + sizeof(unsigned int);
+					StreamSize += GetEleOrder(AimOrder,  midI).Size + sizeof(unsigned int);
 				}
 
 				GetUIntElement(UIntElement) = StreamSize;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				unsigned int Offset = 0;
 				for (midI = 0; midI < GetEleOrderSize(AimOrder); midI++) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(AimOrder, midI);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(AimOrder,  midI);
 					GetUIntElement(UIntElement) = Offset;
-					GetEleOrder(ParaPair, 1) |= UIntElement;
-					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+					GetEleOrder(ParaPair,  1) |= UIntElement;
+					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-					Offset += sizeof(unsigned int) + GetEleOrder(AimOrder, midI).Size;
+					Offset += sizeof(unsigned int) + GetEleOrder(AimOrder,  midI).Size;
 
-					ReleaseElementFunction(EmptyElement, GetEleOrder(AimOrder, midI));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(AimOrder,  midI));
 				}
 				ReleaseElementFunction(EmptyElement, AimOrder);
 
@@ -11600,8 +11608,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11637,14 +11645,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -11665,7 +11673,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				UIntNewElementOrderFunction(UIntElement, AimOrder);
 
 				GetUIntElement(UIntElement) = GetEleOrderSize(AimOrder) * sizeof(unsigned int);
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				Element State;
 				NewUIntElementFunction(EmptyElement, State);
@@ -11673,7 +11681,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				unsigned int midI;
 				for (midI = 0; midI < GetEleOrderSize(AimOrder); midI++) {
 					WinFileGetUIntFunction(UIntFstream, State);
-					*(((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace) + midI) = GetUIntElement(State);
+					*(((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace) + midI) = GetUIntElement(State);
 				}
 
 				CloseFstreamFunction(EmptyElement, UIntFstream);
@@ -11684,8 +11692,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11721,25 +11729,25 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + GPIS;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  2));
 			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  0));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11775,14 +11783,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -11814,36 +11822,36 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 					GetUIntElement(UIntElement) = GetUIntElement(UIntElement) << 1;
 					UIntLength = GetUIntElement(UIntElement);
-					UIntNewElementOrderFunction(UIntElement, GetEleOrder(UIntOrder, midI));
+					UIntNewElementOrderFunction(UIntElement, GetEleOrder(UIntOrder,  midI));
 
-					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder, midI)); midJ++) {
-						NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
-						WinFileGetUIntFunction(UIntFstream, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder,  midI)); midJ++) {
+						NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
+						WinFileGetUIntFunction(UIntFstream, GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
 						UIntNumber++;
 					}
 				}
 
 				GetUIntElement(UIntElement) = UIntNumber * sizeof(unsigned int);
 
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				UIntNumber = 0;
-				*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber) = OrderSize >> 1;
+				*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace + UIntNumber) = OrderSize >> 1;
 				UIntNumber++;
 
 				for (midI = 0; midI < OrderSize; midI++) {
-					*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber)
-						= GetEleOrderSize(GetEleOrder(UIntOrder, midI)) >> 1;
+					*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace + UIntNumber)
+						= GetEleOrderSize(GetEleOrder(UIntOrder,  midI)) >> 1;
 					UIntNumber++;
 
-					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder, midI)); midJ++) {
-						*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1).KeySpace + UIntNumber)
-							= GetUIntElement(GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+					for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(UIntOrder,  midI)); midJ++) {
+						*((unsigned int*)GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1).KeySpace + UIntNumber)
+							= GetUIntElement(GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
 						UIntNumber++;
 
-						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder, midI), midJ));
+						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(UIntOrder,  midI),  midJ));
 					}
-					ReleaseElementFunction(EmptyElement, GetEleOrder(UIntOrder, midI));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(UIntOrder,  midI));
 				}
 				ReleaseElementFunction(EmptyElement, UIntOrder);
 
@@ -11855,8 +11863,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11892,14 +11900,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -11908,15 +11916,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 61,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeInformationStruct.txt", 61);
 
-				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -11952,14 +11960,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -11968,15 +11976,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 65,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeInformationSuperIndex.txt", 65);
 
-				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12012,14 +12020,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element InformationAddress;
@@ -12049,18 +12057,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					switch (GetUIntElement(UIntElement)) {
 					case 1:
 						WinFileGetUIntFunction(InformationFstream, UIntElement);
-						New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
-						Get8BitElement(GetEleOrder(InformationOrder, midI)) = (unsigned char)GetUIntElement(UIntElement);
+						New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder,  midI));
+						Get8BitElement(GetEleOrder(InformationOrder,  midI)) = (unsigned char)GetUIntElement(UIntElement);
 
-						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
 						break;
 					case 2:
 						Element StringElement;
 						NewStringFunction(EmptyElement, StringElement);
 						WinFileGetStringFunction(InformationFstream, StringElement);
-						StringToStreamFunction(StringElement, GetEleOrder(InformationOrder, midI));
+						StringToStreamFunction(StringElement, GetEleOrder(InformationOrder,  midI));
 
-						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
 
 						ReleaseStringFunction(EmptyElement, StringElement);
 						break;
@@ -12068,17 +12076,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				}
 
 				GetUIntElement(UIntElement) = Size;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				Offset = 0;
 				for (midI = 0; midI < OrderSize; midI++) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(InformationOrder, midI);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(InformationOrder,  midI);
 					GetUIntElement(UIntElement) = Offset;
-					GetEleOrder(ParaPair, 1) |= UIntElement;
-					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+					GetEleOrder(ParaPair,  1) |= UIntElement;
+					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-					Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
-					ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+					Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
+					ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder,  midI));
 				}
 
 				CloseFstreamFunction(EmptyElement, InformationFstream);
@@ -12089,8 +12097,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12125,35 +12133,35 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + GPIS;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBIILSI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  2));
 			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBIILSEESI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 3));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  3));
 			GetUIntElement(UIntElement) = ISIOffset + GPII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBIILII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  1));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 			
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12188,14 +12196,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -12204,15 +12212,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 65,
 					(char*)"..\\Txt\\SolutionBootstrap\\BoostrapInitializeLoginInformationStruct.txt", 65);
 
-				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12248,14 +12256,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -12264,15 +12272,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 70,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapInitializeLoginInformationSuperIndex.txt", 70);
 
-				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12308,14 +12316,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element InformationAddress;
@@ -12345,18 +12353,18 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					switch (GetUIntElement(UIntElement)) {
 					case 1:
 						WinFileGetUIntFunction(InformationFstream, UIntElement);
-						New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
-						Get8BitElement(GetEleOrder(InformationOrder, midI)) = (unsigned char)GetUIntElement(UIntElement);
+						New8BitElementFunction(EmptyElement, GetEleOrder(InformationOrder,  midI));
+						Get8BitElement(GetEleOrder(InformationOrder,  midI)) = (unsigned char)GetUIntElement(UIntElement);
 
-						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
 						break;
 					case 2:
 						Element StringElement;
 						NewStringFunction(EmptyElement, StringElement);
 						WinFileGetStringFunction(InformationFstream, StringElement);
-						StringToStreamFunction(StringElement, GetEleOrder(InformationOrder, midI));
+						StringToStreamFunction(StringElement, GetEleOrder(InformationOrder,  midI));
 
-						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
+						Size += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
 
 						ReleaseStringFunction(EmptyElement, StringElement);
 						break;
@@ -12364,17 +12372,17 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				}
 
 				GetUIntElement(UIntElement) = Size;
-				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				ResizeElementFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
 				Offset = 0;
 				for (midI = 0; midI < OrderSize; midI++) {
-					GetEleOrder(ParaPair, 0) |= GetEleOrder(InformationOrder, midI);
+					GetEleOrder(ParaPair,  0) |= GetEleOrder(InformationOrder,  midI);
 					GetUIntElement(UIntElement) = Offset;
-					GetEleOrder(ParaPair, 1) |= UIntElement;
-					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+					GetEleOrder(ParaPair,  1) |= UIntElement;
+					StreamPutElementFunction(ParaPair, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-					Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder, midI).Size;
-					ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder, midI));
+					Offset += sizeof(unsigned int) + GetEleOrder(InformationOrder,  midI).Size;
+					ReleaseElementFunction(EmptyElement, GetEleOrder(InformationOrder,  midI));
 				}
 
 				CloseFstreamFunction(EmptyElement, InformationFstream);
@@ -12385,8 +12393,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12421,35 +12429,35 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + GPIS;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBRISI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  2));
 			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBRISEESI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 3));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  3));
 			GetUIntElement(UIntElement) = ISIOffset + GPII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBRIII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  1));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12484,14 +12492,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -12500,15 +12508,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 58,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseInformationStruct.txt", 58);
 
-				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12543,14 +12551,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -12559,15 +12567,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 62,
 					(char*)"..\\Txt\\SolutionmBootstrap\\BootstrapReleaseInformationSuperIndex.txt", 62);
 
-				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12602,14 +12610,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element InformationAddress;
@@ -12618,15 +12626,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(InformationAddress.KeySpace, 62,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseInformationInformation.txt", 62);
 
-				BootstrapFstreamReadInformationInformationFunction(InformationAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				BootstrapFstreamReadInformationInformationFunction(InformationAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12661,35 +12669,35 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 4;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + GPIS;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBRLISI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 2));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  2));
 			GetUIntElement(UIntElement) = ISIOffset + GPISEES;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBRLISEESI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 2), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  2),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 3));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  3));
 			GetUIntElement(UIntElement) = ISIOffset + GPII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  0));
 			GetUIntElement(UIntElement) = ISIOffset + SBRLIII;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 3), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  3),  1));
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12724,14 +12732,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -12740,15 +12748,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 62,
 					(char*)"..\\Txt\\SolutionBoostrap\\BootstrapReleaseLogoutInformationStruct.txt", 62);
 
-				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationStructInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12783,14 +12791,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element UIntAddress;
@@ -12799,15 +12807,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(UIntAddress.KeySpace, 66,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseLogoutInformationSuperIndex.txt", 66);
 
-				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				FstreamReadInformationSubEESInformationFunction(UIntAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12842,14 +12850,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = 2;
 			UIntNewElementOrderFunction(UIntElement, IntentionalityObject);
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 0));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  0));
 			GetUIntElement(UIntElement) = ISIOffset + HDC;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject, 0), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetEleOrder(IntentionalityObject,  0),  1));
 
-			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject, 1));
+			NewOrderedPairFunction(EmptyElement, GetEleOrder(IntentionalityObject,  1));
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 0));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  0));
 
 			{
 				Element InformationAddress;
@@ -12858,15 +12866,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				memcpy_s(InformationAddress.KeySpace, 67,
 					(char*)"..\\Txt\\SolutionBootstrap\\BootstrapReleaseLogoutInformationInformation.txt", 67);
 
-				BootstrapFstreamReadInformationInformationFunction(InformationAddress, GetEleOrder(GetEleOrder(IntentionalityObject, 1), 1));
+				BootstrapFstreamReadInformationInformationFunction(InformationAddress, GetEleOrder(GetEleOrder(IntentionalityObject,  1),  1));
 			}
 
 			Element IntentionalityFstream;
 			NewFstreamFunction(EmptyElement, IntentionalityFstream);
 
 			GetUIntElement(UIntElement) = std::ios::trunc | std::ios::out;
-			GetEleOrder(ParaPair, 0) |= Address;
-			GetEleOrder(ParaPair, 1) |= UIntElement;
+			GetEleOrder(ParaPair,  0) |= Address;
+			GetEleOrder(ParaPair,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaPair, IntentionalityFstream);
 
 			SortIntentionalityObjectFunction(EmptyElement, IntentionalityObject);
@@ -12905,24 +12913,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			NewFstreamFunction(EmptyElement, DictionariesFstream);
 
 			GetUIntElement(UIntElement) = std::ios::out | std::ios::trunc | std::ios::binary;
-			GetEleOrder(ParaOrder, 0) |= FstreamAddress;
-			GetEleOrder(ParaOrder, 1) |= UIntElement;
+			GetEleOrder(ParaOrder,  0) |= FstreamAddress;
+			GetEleOrder(ParaOrder,  1) |= UIntElement;
 			OpenFstreamByParaFunction(ParaOrder, DictionariesFstream);
 
 			Element Dictionaries;
 			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, Dictionaries);
 
 			GetUIntElement(UIntElement) = 3;
-			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Dictionaries, ISID_Order));
+			UIntNewElementOrderFunction(UIntElement, GetEleOrder(Dictionaries,  ISID_Order));
 
-			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0));
-			GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 0)) = 1;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Dictionaries,  ISID_Order),  0));
+			GetUIntElement(GetEleOrder(GetEleOrder(Dictionaries,  ISID_Order),  0)) = 1;
 
 			GetUIntElement(UIntElement) = ISIOffset + SBIIAOI;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 1));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries,  ISID_Order),  1));
 
 			GetUIntElement(UIntElement) = ISIOffset + BootstrapSIID;
-			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries, ISID_Order), 2));
+			UIntToSuperIndexFunction(UIntElement, GetEleOrder(GetEleOrder(Dictionaries,  ISID_Order),  2));
 
 			SetIntentionalitySuperIndexDictionariesSuperIndexFunction(DictionariesSuperIndex, Dictionaries);
 
@@ -12936,12 +12944,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			Element StreamElement;
 			IntentionalitySuperIndexDictionariesToInformationFunction(Dictionaries, StreamElement);
 
-			GetEleOrder(ParaOrder, 0) |= SuperIndexElement;
-			GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+			GetEleOrder(ParaOrder,  0) |= SuperIndexElement;
+			GetEleOrder(ParaOrder,  1) |= DictionariesObject;
 			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) &= StreamElement;
+			GetEleOrder(ParaOrder,  0) |= UIntElement;
+			GetEleOrder(ParaOrder,  1) &= StreamElement;
 			PutIntentionalityObjectFunction(ParaOrder, DictionariesObject);
 
 			FstreamWriteIntentionalityObjectFunction(DictionariesObject, DictionariesFstream);
@@ -12991,13 +12999,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(UIntElement) = ISIOffset + CannedData;
 			UIntToSuperIndexFunction(UIntElement, CannedDataSuperIndex);
 
-			GetEleOrder(ParaOrder, 0) |= CannedDataSuperIndex;
-			GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+			GetEleOrder(ParaOrder,  0) |= CannedDataSuperIndex;
+			GetEleOrder(ParaOrder,  1) |= DictionariesObject;
 			SelectIntentionalityObjectFunction(ParaOrder, UIntElement);
 
 			Element DictionariesInformation;
-			GetEleOrder(ParaOrder, 0) |= UIntElement;
-			GetEleOrder(ParaOrder, 1) |= DictionariesObject;
+			GetEleOrder(ParaOrder,  0) |= UIntElement;
+			GetEleOrder(ParaOrder,  1) |= DictionariesObject;
 			ReadIntentionalityObjectFunction(ParaOrder, DictionariesInformation);
 
 			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, Range);

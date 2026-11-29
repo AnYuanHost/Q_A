@@ -11515,6 +11515,29 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				catch (...) { fprintf(stderr, "[CANDREG] reselect-throw%c", 10); fflush(stderr); throw; }
 			}
 			fprintf(stderr, "[CANDREG] step=page addr=%u%c", GetUIntElement(DictAddr), 10); fflush(stderr);
+			{
+				using namespace BootstrapEmptyParentDictionaries_Struct;
+				using namespace BootstrapSolutionDictionariesManager_Struct;
+				try {
+					Element& Prm2 = GetEleOrder(BSDM, BSDM_Parameter);
+					unsigned int Pg2 = GetUIntElement(GetEleOrder(Prm2, BSDM_PageSize));
+					unsigned int En2 = GetUIntElement(GetEleOrder(Prm2, BSDM_End));
+					fprintf(stderr, "[CANDREG] pg=%.*s needsz=%u end=%u%c",
+						(int)(DictSI.Size < 20 ? DictSI.Size : 20),
+						DictSI.KeySpace ? DictSI.KeySpace : "-", DictSI.Size, En2, 10);
+					unsigned int Limit = En2 < 4 ? En2 : 4u;
+					for (unsigned int R = 0; R < Limit && Pg2 != 0; R++) {
+						Element& Row = GetEleOrder(GetEleOrder(GetEleOrder(BSDM, BSDM_Order),
+							R / Pg2), (R % Pg2) * BEPD_OrderSize);
+						Element& Sl = GetEleOrder(Row, BEPD_SuperIndex);
+						fprintf(stderr, "[CANDREG]  row%u rowsz=%u slsz=%u=%.*s%c", R, Row.Size,
+							Sl.Size, (int)(Sl.Size < 20 ? Sl.Size : 20),
+							Sl.KeySpace ? Sl.KeySpace : "-", 10);
+					}
+				}
+				catch (...) { fprintf(stderr, "[CANDREG] pg-dump-throw%c", 10); }
+				fflush(stderr);
+			}
 			if (GetUIntElement(DictAddr) == UINT_MAX) {
 				ReleaseElementFunction(EmptyElement, D);
 				ReleaseElementFunction(EmptyElement, DictSI);
