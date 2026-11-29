@@ -615,9 +615,10 @@ namespace Q_A {
 						// 叶子内字节：l0 是语境段、l1 是绑定信息名。只报"空/非空"
 						// 无法区分"l1 根本没建"与"l1 建了但内容是空的"——后者在
 						// 每个节点上都复现，指向工厂赋值而不是某个方案。
-						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0(%uB) l1(%uB) leafsz=%u%c",
+						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0(%uB) l1(%uB) leafsz=%u h0=%u%c",
 							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
-							_s0sz, _s1sz, _t.Size, 10);
+							_s0sz, _s1sz, _t.Size,
+							(_s0sz >= 4 && _s0.KeySpace != nullptr) ? *(unsigned int*)_s0.KeySpace : 0u, 10);
 						fflush(stderr);
 					}
 				}
