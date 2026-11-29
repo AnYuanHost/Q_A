@@ -212,18 +212,60 @@ namespace Q_A {
     // `ZeroElementFunction` 清理，接收方内容就跟着变空。
     // 也不能用 `DeepCopyElementFunction`：它在异构节点树上会 AV。
     //
-    // 三类节点必须分开处理，判据**不能**只看 `ElementOrderSetTest`：
-    // 它的实现是 `Size % sizeof(Element) == 0`，而叶子对偶的 Size 恒为 0，
-    // 于是叶子会被判成"零项的序"整个丢掉。正确判据是：
-    //   · 有子项           -> 序，按子项递归
-    //   · 无子项 + 非空缓冲 -> 裸缓冲元素（UInt/SuperIndex/流），逐字节拷
-    //   · 无子项 + 空缓冲   -> 叶子对偶，递归拷它的两个槽
+    // 三类节点必须分开处理，判据**不能**只看 `ElementOrderSetTest`，
+    // 也不能只看 `GetEleOrderSize`：
+    //   · 叶子对偶是**特殊节点**：`Size == 0` 且 `KeySpace != nullptr`，
+    //     内容是 KeySpace 指向的两个槽。它自己的 Size 恒为 0，所以
+    //     `GetEleOrderSize` 也返回 0 —— 只按子项数判断会把每个叶子当成
+    //     "空"丢掉（实测 [CT1] N=2 dstN=2 但子项全空）。
+    //   · 裸缓冲元素（UInt/SuperIndex/流）：`Size > 0` 且 `Size` 不是
+    //     `sizeof(Element)` 的整数倍（或没有子项），逐字节拷。
+    //   · 序：`Size > 0` 且 `Size % sizeof(Element) == 0` 且有子项。
+    //
+    // 判据顺序：先认叶子对偶（两个条件同时成立），再认序，最后裸缓冲。
+    // 叶子对偶的**定义**：`Size == 0` 且 `KeySpace != nullptr`。
+    //
+    // 它的两个槽数量是构造不变式（`NewOrderedPairFunction` 恒建 2 槽），
+    // **绝不能**用 `GetEleOrderSize` 去数：`GetEleOrderSize` 就是
+    // `Size / sizeof(Element)`，而叶子的 `Size` 恒为 0，无论如何都返回 0。
+    // 旧实现先判 `Size == 0` 再拿 `GetEleOrderSize(Src) < 2` 早退，等于
+    // 把**每一个**合法叶子都当成空丢掉——这正是参数名在拷贝后全为空、
+    // 整条链路（工厂→写回→PD）看到的叶子都是空壳的根因。
+    static constexpr unsigned int LeafPairSlots = 2;
+
+    static bool IsLeafPairElement(Element& Ele)
+    {
+        return Ele.Size == 0 && Ele.KeySpace != nullptr;
+    }
+
     static void CopyTreeOwning(Element& Src, Element& Dst)
     {
         ZeroElementFunction(EmptyElement, Dst);
         if (Src.KeySpace == nullptr) return;
 
-        if (Src.Size != 0 && GetEleOrderSize(Src) > 0) {
+        // ① 叶子对偶：Size == 0 且 KeySpace != nullptr（两个条件同时成立）。
+        if (IsLeafPairElement(Src)) {
+            Element U;
+            NewUIntElementFunction(EmptyElement, U);
+            GetUIntElement(U) = LeafPairSlots;
+            UIntNewElementOrderFunction(U, Dst);
+            ReleaseElementFunction(EmptyElement, U);
+            // ★ 槽建好之后必须把 `Size` 重新压回 0。
+            //
+            // `UIntNewElementOrderFunction` 会设 `Size = 2 * sizeof(Element)`，
+            // 于是拷出来的是 `{Size=32, KeySpace=两槽}` —— 一个**普通序**，
+            // 不再是叶子对偶。下游所有按 `Size == 0` 认叶子的地方于是全部
+            // 判错（实测：拷贝后 IsLeafPair=0）。叶子的 `Size` 恒为 0 是
+            // 定义的一部分，不是可选项。
+            Dst.Size = 0;
+            for (unsigned int I = 0; I < LeafPairSlots; I++) {
+                CopyTreeOwning(((Element*)Src.KeySpace)[I], ((Element*)Dst.KeySpace)[I]);
+            }
+            return;
+        }
+
+        // ② 序：Size 是 sizeof(Element) 的整数倍且确实有子项。
+        if (Src.Size % sizeof(Element) == 0 && GetEleOrderSize(Src) > 0) {
             unsigned int N = GetEleOrderSize(Src);
             Element U;
             NewUIntElementFunction(EmptyElement, U);
@@ -236,25 +278,25 @@ namespace Q_A {
             return;
         }
 
-        if (Src.Size == 0) {
-            // 叶子对偶：内容在 KeySpace 指向的两个槽里，逐字节拷 Size
-            // 一个字节都拷不到，必须把两个槽递归拷出来再重建形态。
-            //
-            // `Size == 0 && 子项数 == 0 && KeySpace != nullptr` 是**非法**
-            // 描述符（既不是叶子也不是裸缓冲），按空处理，绝不能拿它去
-            // `GetEleOrder(Src, 0)`——那是越界读野槽。
-            unsigned int N = GetEleOrderSize(Src);
-            if (N < 2) return;
-            Element U;
-            NewUIntElementFunction(EmptyElement, U);
-            GetUIntElement(U) = 2;
-            UIntNewElementOrderFunction(U, Dst);
-            ReleaseElementFunction(EmptyElement, U);
-            CopyTreeOwning(GetEleOrder(Src, 0), GetEleOrder(Dst, 0));
-            CopyTreeOwning(GetEleOrder(Src, 1), GetEleOrder(Dst, 1));
-            return;
-        }
+        // ③ 裸缓冲元素：逐字节拷。
+        Dst.KeySpace = new char[Src.Size];
+        Dst.Size = Src.Size;
+        memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+    }
 
+    // 单个元素的深拷（接收方自己持有缓冲）。
+    //
+    // `CopyElementFunction` 只复制 {Size, KeySpace} 描述符，两个位置共用
+    // 同一块缓冲；任一侧被 ZeroElementFunction 清理，另一侧内容立刻变空。
+    // 凡是"把内容交给活得更久的对象"都必须走这里。
+    static void CopyOwned(Element& Src, Element& Dst)
+    {
+        ZeroElementFunction(EmptyElement, Dst);
+        // 只把"确实是裸缓冲"当可拷内容。Size==0 且 KeySpace!=nullptr 是
+        // **叶子对偶**（内容在两个槽里，不在这个缓冲里），拿它逐字节拷正好
+        // 拷 0 字节、却把接收方留在"KeySpace 非空、Size 0"的非法形态上。
+        if (Src.KeySpace == nullptr || Src.Size == 0) return;
+        if (Src.Size % sizeof(Element) == 0 && GetEleOrderSize(Src) > 0) return;
         Dst.KeySpace = new char[Src.Size];
         Dst.Size = Src.Size;
         memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
@@ -335,18 +377,29 @@ namespace Q_A {
         // 一律以空元素起头，`( EmptyElement )` 于是产出 {空, 参数名}。
         Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
         unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
-        // 叶子对偶**恰好**是 `{空元素, 参数名}` 两项。`N == 2` 这条必须
-        // 写死：`.lan` 解析器建多参数树时首项同样是空元素（`( a b c )`
-        // 的第 0 槽就是占位的空），只用"首项为空"判叶子会把含 3 项的序
-        // 也当叶子，只解析第 1 项、其余全部丢弃（实测 [BR] N=3 leaf=1）。
+        // 叶子对偶的判据：`Size == 0 && KeySpace != nullptr`，内容是**恒定的
+        // 两个槽** `{空元素, 参数名}`。
+        //
+        // ⚠ **绝不能**把 `NodeParameterN == 2` 写进判据。`NodeParameterN` 来自
+        // `GetEleOrderSize`（= `Size / sizeof(Element)`），而叶子的 `Size` 恒为 0，
+        // 于是叶子对偶的 `NodeParameterN` 永远是 0。旧实现的 `N == 2` 守卫让它
+        // **一次都不可能命中**（独立探针实测 IsLeafPair=0），于是每个参数叶都
+        // 掉进"普通参数序"分支被递归成空壳。`.lan` 解析器
+        // `FstreamConstructSolutionRecursionInformationFunction` 也确实是
+        // `NewOrderedPairFunction` 之后立刻 `Size = 0`，第 1 槽装名字流。
+        //
+        // 但也不能只判"首项为空"：多参数树 `( a b c )` 的首项同样是空占位，
+        // 那样会把序误判成叶子、只取第 1 项而丢掉其余。
+        // 真正的区分点是**第 1 槽是否承载名字**：叶子的第 0 槽恒空、第 1 槽非空。
         bool IsLeafPair = false;
-        if (NodeParameterN == 2 && ElementOrderSetTest(NodeParameter, ElementOrderSet)) {
-            IsLeafPair = NullElementSetTest(GetEleOrder(NodeParameter, 0), NullElementSet) &&
-                !NullElementSetTest(GetEleOrder(NodeParameter, 1), NullElementSet);
+        if (IsLeafPairElement(NodeParameter)) {
+            Element& Slot0 = ((Element*)NodeParameter.KeySpace)[0];
+            Element& Slot1 = ((Element*)NodeParameter.KeySpace)[1];
+            IsLeafPair = NullElementSetTest(Slot0, NullElementSet) &&
+                !NullElementSetTest(Slot1, NullElementSet);
         }
         if (NodeParameter.KeySpace == nullptr ||
-            NullElementSetTest(NodeParameter, NullElementSet) ||
-            NodeParameterN == 0) {
+            NullElementSetTest(NodeParameter, NullElementSet)) {
             // 真·无参数树（空 DomainTree/RangeTree——合法脚本构造）。
             // 产空叶子直接返回，避免对空 KeySpace 读槽 1 越界。
             //
@@ -359,7 +412,9 @@ namespace Q_A {
             ZeroElementFunction(EmptyElement, Range);
             return true;
         }
-        if (NodeParameterN < 2) {
+        // 非叶子的 `NodeParameter` 必定是一个序，它的子项数才是 `NodeParameterN`；
+        // 叶子对偶的 `NodeParameterN` 恒为 0，**不能**参与这里的判断。
+        if (!IsLeafPair && NodeParameterN < 2) {
             // 单项"序"不是合法形态：参数树要么是叶子对偶 {空, 名字}，
             // 要么是一个带子项的序，单项的只可能是上游被写坏的残留。
             // 同样必须产出 `{Size=0, KeySpace=nullptr}`，不能留半个序。
@@ -369,17 +424,65 @@ namespace Q_A {
         if (IsLeafPair) {
             // 叶子对偶 {空, 参数名}：落到单参数分支按名解析。
             // 这里**不能**因为 Size==0 走空元素分支。
-            GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
-            GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= EmptyElementName;
-            ElementEqualFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_Bool));
+            //
+            // ★ 先把 Range 实化成叶子对偶（两个空槽），再往槽里写。
+            //
+            // 递归的 Range 进入时是 `{Size=0, KeySpace=nullptr}`，此时
+            // `GetEleOrder(Range, 0)` 就是对空指针解引用。旧实现直接写
+            // `GetEleOrder(Range, 0) |= ...`，靠"恰好上层已经建好槽"侥幸
+            // 不崩；一旦上层改成本函数自己清零（现在正是如此），这条路径
+            // 立刻变成未定义行为。实化之后 Size 必须压回 0，叶子才是叶子。
+            {
+                Element UIntPair;
+                NewUIntElementFunction(EmptyElement, UIntPair);
+                GetUIntElement(UIntPair) = LeafPairSlots;
+                UIntNewElementOrderFunction(UIntPair, Range);
+                ReleaseElementFunction(EmptyElement, UIntPair);
+                Range.Size = 0;
+            }
+            // ★ `Domain_ParaPair` 是**整次递归共用**的临时槽，每一层都必须
+            // 先确认它已实化、再清空、再写。
+            //
+            // `|=` 只替换描述符、不释放旧内容；更关键的是这里读的是同一个
+            // `ParaPair`，上一层留下的描述符会一直挂着，下一层的 `EmptyElementName`
+            // 比较会拿上一次的残留槽去做，行为随递归顺序漂移。实测这条路径
+            // 曾直接 AV 在 +0x126。
+            Element& ParaPair = GetEleOrder(Domain, Domain_ParaPair);
+            if (ParaPair.KeySpace == nullptr ||
+                GetEleOrderSize(ParaPair) < 2) {
+                // 未实化（或只有残骸）：临时槽本身也不能假设已被建好，
+                // 否则 `GetEleOrder(ParaPair, 0)` 就是对空指针解引用。
+                Element UIntPair;
+                NewUIntElementFunction(EmptyElement, UIntPair);
+                GetUIntElement(UIntPair) = LeafPairSlots;
+                UIntNewElementOrderFunction(UIntPair, ParaPair);
+                ReleaseElementFunction(EmptyElement, UIntPair);
+            }
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+            {
+                Element& NodeName = GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+                if (NodeName.KeySpace != nullptr) {
+                    GetEleOrder(ParaPair, 0) |= NodeName;
+                }
+            }
+            GetEleOrder(ParaPair, 1) |= EmptyElementName;
+            ElementEqualFunction(ParaPair, GetEleOrder(Domain, Domain_Bool));
 
             if (GetBoolElement(GetEleOrder(Domain, Domain_Bool)) == true) {
-                GetEleOrder(Range, 1) |= EmptyElement;
+                ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
             }
             else {
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
-                SelectSolutionLanguageContextDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_UInt));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                {
+                    Element& NodeName = GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+                    if (NodeName.KeySpace != nullptr) {
+                        GetEleOrder(ParaPair, 0) |= NodeName;
+                    }
+                }
+                GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                SelectSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_UInt));
 
                 // 名不经两个字典（语境表、参数表）== 这不是参数引用。典型
                 // 就是脚本里"无参数"的节点：它的参数树是 `( EmptyElement )`，
@@ -397,25 +500,43 @@ namespace Q_A {
                     return true;
                 }
 
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
-                ReadSolutionLanguageContextDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_ZeroElement));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, Domain_UInt);
+                GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                ReadSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_ZeroElement));
 
-                CopyElementFunction(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 0));
+                // ★ 必须深拷。`CopyElementFunction` 只复制描述符
+                // {Size, KeySpace}，`Range[0]` 于是与临时槽 `Domain_ZeroElement`
+                // **共用同一块缓冲**；紧接着的 ZeroElementFunction 把临时槽
+                // 清空，共用缓冲被释放，叶子第一半（语境超索引）当场变空。
+                // 写前先清槽：`|=` 会把 Size/KeySpace 直接覆盖成源描述符，
+                // 不清的话旧内容既不释放也不再可达。
+                ZeroElementFunction(EmptyElement, GetEleOrder(Range, 0));
+                CopyOwned(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 0));
 
                 ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
 
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
-                SelectSolutionLanguageParameterDictionariesFunction(GetEleOrder(Domain, Domain_ParaPair), GetEleOrder(Domain, Domain_UInt));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                {
+                    Element& NodeName = GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+                    if (NodeName.KeySpace != nullptr) {
+                        GetEleOrder(ParaPair, 0) |= NodeName;
+                    }
+                }
+                GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
+                SelectSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_UInt));
 
                 if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
                     Element ExcElement;
                     throw ExcElement;
                 }
 
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 0) |= GetEleOrder(Domain, Domain_UInt);
-                GetEleOrder(GetEleOrder(Domain, Domain_ParaPair), 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, Domain_UInt);
+                GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ParameterDictionaries);
                 // 叶子对偶第二半 = 该参数**在语境里的键**。两族并存：
                 //   · SLPD_ContextInformation 非空 —— 部署期会把这个参数种进
                 //     语境（Common 字面量或 Login 态）。此时 .pi 解析已把
@@ -436,7 +557,10 @@ namespace Q_A {
                     (void)ReadParamBaseInformation(ParamDict, ParamIndex, LeafKey);
                 }
 
-                CopyElementFunction(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 1));
+                // 第二半同理必须深拷（语境键）。只拷描述符的话，
+                // 上面那句 ZeroElementFunction 一跑，叶子第二半也变空。
+                ZeroElementFunction(EmptyElement, GetEleOrder(Range, 1));
+                CopyOwned(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 1));
 
                 ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
             }
@@ -467,14 +591,12 @@ namespace Q_A {
             {
                 Element& Lf = GetEleOrder(Range, midI);
                 Element& NPm = GetEleOrder(Domain, Domain_NodeParameter);
-                // 判据必须连带"确实有两个槽"：`KeySpace != nullptr && Size == 0`
-                // 也会命中**非法描述符**（子项为 0），此时 `((Element*)KeySpace)[0]`
-                // 越界读野槽（实测 [PO] rgks=1 rgN=0 就是这种残骸）。
-                if (Lf.KeySpace != nullptr && Lf.Size == 0 &&
-                    GetEleOrderSize(Lf) >= 2 &&
-                    NPm.KeySpace != nullptr && NPm.Size == 0 &&
-                    GetEleOrderSize(NPm) >= 2) {
-                    // 必须真正拷一份：CopyElementFunction 是浅拷贝，
+                // 判据就是叶子对偶的定义本身（Size==0 && KeySpace!=nullptr）。
+                // **不能**再加 `GetEleOrderSize(...) >= 2`：那对叶子恒为 0，
+                // 等于把这里也写成永远不成立，第二半永远补不上（叶子成了
+                // {超索引, 空}，PD 侧取值必空）。两个槽的数量是构造不变式。
+                if (IsLeafPairElement(Lf) && IsLeafPairElement(NPm)) {
+                    // 必须真正拷一份：`CopyElementFunction` 是浅拷贝，
                     // 两个位置会共用同一块 KeySpace，之后任一侧释放
                     // 就是二次释放（实测 [MF] bad-free size=4294967296
                     // 直接把 daemon 打崩在 .pi 解析阶段）。

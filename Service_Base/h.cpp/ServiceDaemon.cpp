@@ -12,6 +12,7 @@ namespace Q_A {
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
 #include<mutex>
+#include<exception>
 #include<set>
 #include<map>
 #include<functional>
@@ -2978,7 +2979,65 @@ namespace Q_A {
 		fflush(stderr);
 	}
 
-	static void SvcTerminateThunk() { SvcFatalLog("std::terminate"); }
+	static void SvcTerminateThunk()
+	{
+		// A bare "std::terminate" line says nothing about WHERE. Two things are
+		// needed to localise it: the C++ exception still being processed (if
+		// any) and the call stack of the thread that terminated.
+		FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+		const char* What = "(no active exception)";
+		std::string WhatStore;
+		{
+			std::exception_ptr Ep = std::current_exception();
+			if (Ep) {
+				try { std::rethrow_exception(Ep); }
+				catch (const std::exception& E) { WhatStore = E.what(); What = WhatStore.c_str(); }
+				catch (...) { What = "(non-std exception)"; }
+			}
+		}
+		if (F) {
+			fprintf(F, "[%llu] [FATAL] std::terminate tid=%lu what=%s\n",
+				(unsigned long long)GetTickCount64(),
+				(unsigned long)GetCurrentThreadId(), What);
+			void* Fr[24];
+			USHORT N = CaptureStackBackTrace(0, 24, Fr, nullptr);
+			fprintf(F, "[FATAL] stack n=%u:", (unsigned int)N);
+			for (USHORT I = 0; I < N; I++) fprintf(F, " %p", Fr[I]);
+			fprintf(F, " base=%p\n", (void*)GetModuleHandleA(nullptr));
+			// Symbolise in-process: resolving these offsets offline needs the
+			// exact module base, which changes on every run.
+			{
+				HANDLE Proc = GetCurrentProcess();
+				static bool SymOnce = false;
+				if (!SymOnce) {
+					SymOnce = true;
+					SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+					SymInitialize(Proc, nullptr, TRUE);
+				}
+				for (USHORT I = 0; I < N; I++) {
+					char Buf[sizeof(SYMBOL_INFO) + 256] = { 0 };
+					SYMBOL_INFO* Si = (SYMBOL_INFO*)Buf;
+					Si->SizeOfStruct = sizeof(SYMBOL_INFO);
+					Si->MaxNameLen = 255;
+					DWORD64 Disp = 0;
+					if (SymFromAddr(Proc, (DWORD64)Fr[I], &Disp, Si)) {
+						fprintf(F, "[FATAL]   #%u %s+0x%llX\n", (unsigned int)I,
+							Si->Name, (unsigned long long)Disp);
+					}
+					else {
+						fprintf(F, "[FATAL]   #%u %p (unresolved)\n",
+							(unsigned int)I, Fr[I]);
+					}
+				}
+			}
+			fclose(F);
+		}
+		fprintf(stderr, "[FATAL] std::terminate tid=%lu what=%s\n",
+			(unsigned long)GetCurrentThreadId(), What);
+		fflush(stderr);
+		_set_abort_behavior(0, ~0u);
+		abort();
+	}
 	static void SvcPurecallThunk() { SvcFatalLog("purecall"); }
 	static void __cdecl SvcInvParamThunk(const wchar_t*, const wchar_t*,
 		const wchar_t*, unsigned int, uintptr_t)
@@ -3471,7 +3530,46 @@ int ServiceDaemonMain(bool Sandbox)
 		}
 		// SEH→C++ 异常翻译：插�?/对象读路径的访问冲突收敛到既�? catch(...)�?
 		// 不再穿�?�杀进程。引擎线程自�? SEH 钩子不受影响（线程局部优先）�?
-		_set_se_translator([](unsigned int, EXCEPTION_POINTERS*) {
+		_set_se_translator([](unsigned int Code, EXCEPTION_POINTERS* EP) {
+			// A translated SEH record says nothing on its own. Log the fault
+			// code, the faulting instruction and the stack of the thread that
+			// hit it, otherwise the only visible evidence is the downstream
+			// "std::terminate" long after the real defect.
+			{
+				FILE* F = nullptr; fopen_s(&F, "svc_engine_crash.log", "a");
+				void* Addr = (EP && EP->ExceptionRecord) ? EP->ExceptionRecord->ExceptionAddress : nullptr;
+				if (F) {
+					fprintf(F, "[SEH] code=0x%08X addr=%p tid=%lu\n", Code, Addr,
+						(unsigned long)GetCurrentThreadId());
+					void* Fr[24];
+					USHORT N = CaptureStackBackTrace(0, 24, Fr, nullptr);
+					HANDLE Proc = GetCurrentProcess();
+					static bool SymOnce2 = false;
+					if (!SymOnce2) {
+						SymOnce2 = true;
+						SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+						SymInitialize(Proc, nullptr, TRUE);
+					}
+					for (USHORT I = 0; I < N; I++) {
+						char Buf[sizeof(SYMBOL_INFO) + 256] = { 0 };
+						SYMBOL_INFO* Si = (SYMBOL_INFO*)Buf;
+						Si->SizeOfStruct = sizeof(SYMBOL_INFO);
+						Si->MaxNameLen = 255;
+						DWORD64 Disp = 0;
+						if (SymFromAddr(Proc, (DWORD64)Fr[I], &Disp, Si)) {
+							fprintf(F, "[SEH]   #%u %s+0x%llX\n", (unsigned int)I, Si->Name,
+								(unsigned long long)Disp);
+						}
+						else {
+							fprintf(F, "[SEH]   #%u %p (unresolved)\n", (unsigned int)I, Fr[I]);
+						}
+					}
+					fclose(F);
+				}
+				fprintf(stderr, "[SEH] code=0x%08X addr=%p tid=%lu\n", Code, Addr,
+					(unsigned long)GetCurrentThreadId());
+				fflush(stderr);
+			}
 			throw std::runtime_error("SEH in service op");
 		});
 		// 启动暖热：提前把 ws.sol.list 用的两个索引建好。

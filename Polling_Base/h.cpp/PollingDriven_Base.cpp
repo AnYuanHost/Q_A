@@ -380,11 +380,21 @@ namespace Q_A {
 		GetEleOrder(DomainElement, EESGetMap) |= GetEleOrder(Domain, EESGetMap);
 		GetEleOrder(DomainElement, EESOccupyMap) |= GetEleOrder(Domain, EESOccupyMap);
 
-		// 判据**不能**用 Size：叶子对偶自身的 Size 恒为 0（内容是 KeySpace
-		// 指向的两个槽），一个只有一个参数的节点其参数树就是一个叶子，
-		// 用 Size != 0 会把这种节点整株跳过 —— 一个叶子都不构造，下游原语
-		// 拿到空域。正确判据是"有子项"。
-		if (GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode)) > 0) {
+		// 判据**不能**用 Size，也不能用 GetEleOrderSize：叶子对偶自身的
+		// Size 恒为 0，其内容是 KeySpace 指向的两个槽，所以
+		// `GetEleOrderSize` 对叶子同样恒为 0。旧实现用
+		// `GetEleOrderSize(QuestionTreeNode) > 0` 分流，把**每一个**参数
+		// 叶子都判成"无子项"走下面的 else 分支，于是
+		// `[PDL] unbound-leaf l1null=1 l1sz=0` 铺满日志、绑定永远做不成。
+		//
+		// 正确判据就是叶子对偶的定义：`Size == 0 && KeySpace != nullptr`。
+		// 普通序则 `Size % sizeof(Element) == 0 && 子项数 > 0`。
+			Element& TreeNode = GetEleOrder(Domain, QuestionTreeNode);
+			bool IsOrder = (TreeNode.KeySpace != nullptr &&
+				TreeNode.Size != 0 &&
+				TreeNode.Size % sizeof(Element) == 0 &&
+				GetEleOrderSize(TreeNode) > 0);
+			if (IsOrder) {
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
 			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = OrderSize;
 			UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), Range);
@@ -584,6 +594,14 @@ namespace Q_A {
 				Element& _t = GetEleOrder(Domain, QuestionTreeNode);
 				Element& _s0 = GetEleOrder(_t, 0);
 				Element& _s1 = GetEleOrder(_t, 1);
+				// `GetEleOrder(_t, 0)` re-reads `_t.KeySpace`, which the `|=`
+				// below REPLACES (it overwrites the descriptor, it does not
+				// fill in place). Binding `_s0`/`_s1` first and reading them
+				// afterwards therefore reads through the OLD buffer - the
+				// fingerprint always reported 0B even for a bound leaf.
+				// Read the two slot sizes BEFORE touching the destination.
+				unsigned int _s0sz = _s0.Size;
+				unsigned int _s1sz = _s1.Size;
 				extern unsigned int PDZDiagLastAllotNode();
 				extern const char* PDZDiagLastAllotMI();
 				// Mirror the unbound-leaf fingerprint to stderr: the crash log is
@@ -599,7 +617,7 @@ namespace Q_A {
 						// 每个节点上都复现，指向工厂赋值而不是某个方案。
 						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0(%uB) l1(%uB) leafsz=%u%c",
 							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
-							_s0.Size, _s1.Size, _t.Size, 10);
+							_s0sz, _s1sz, _t.Size, 10);
 						fflush(stderr);
 					}
 				}
@@ -607,11 +625,11 @@ namespace Q_A {
 				if (LF) {
 					fprintf(LF, "[PDL] unbound-leaf node=%u mi=%s l0null=%d l1null=%d l1sz=%u l1=",
 						PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
-						(int)NullElementSetTest(_s0, NullElementSet),
-						(int)NullElementSetTest(_s1, NullElementSet),
-						_s1.Size);
-					if (_s1.KeySpace != nullptr) {
-						for (unsigned int bi = 0; bi < _s1.Size && bi < 16; bi++) {
+						(int)(_s0sz == 0),
+						(int)(_s1sz == 0),
+						_s1sz);
+					if (_s1sz != 0 && _s1.KeySpace != nullptr) {
+						for (unsigned int bi = 0; bi < _s1sz && bi < 16; bi++) {
 							fprintf(LF, "%02X", (unsigned char)_s1.KeySpace[bi]);
 						}
 					}
