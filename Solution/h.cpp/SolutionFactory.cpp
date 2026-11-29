@@ -182,9 +182,49 @@ namespace Q_A {
         using namespace SolutionLanguageExplainManager_Struct;
         using namespace SolutionLanguageParameterDictionaries_Struct;
 
+        {
+            Element& SrcD = GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_MapParameter);
+            unsigned int SO = GetEleOrderSize(GetEleOrder(SrcD, SLPD_Order));
+            unsigned int SE = GetUIntElement(GetEleOrder(GetEleOrder(SrcD, SLPD_Parameter), SLPD_End));
+            fprintf(stderr, "[CPD] src pages=%u end=%u", SO, SE);
+            if (SO > 0) {
+                Element& P0 = GetEleOrder(GetEleOrder(SrcD, SLPD_Order), 0);
+                fprintf(stderr, " page0 sz=%u n=%u", P0.Size, GetEleOrderSize(P0));
+                if (GetEleOrderSize(P0) > 0) {
+                    Element& R0 = GetEleOrder(P0, 0);
+                    unsigned int NameSz = 0, TypeSz = 0, CtxSz = 0;
+                    if (R0.KeySpace != nullptr && GetEleOrderSize(R0) >= 7) {
+                        NameSz = GetEleOrder(R0, SLPD_ParameterName).Size;
+                        TypeSz = GetEleOrder(R0, SLPD_BIType).Size;
+                        CtxSz = GetEleOrder(R0, SLPD_ContextInformation).Size;
+                    }
+                    fprintf(stderr, " row0 sz=%u n=%u namesz=%u typesz=%u ctxsz=%u",
+                        R0.Size, GetEleOrderSize(R0), NameSz, TypeSz, CtxSz);
+                }
+            }
+            fprintf(stderr, "%c", 10);
+            fflush(stderr);
+        }
         CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_MapParameter), GetEleOrder(
                 Range, SF_ParameterDictionaries));
+        {
+            Element& DstD = GetEleOrder(Range, SF_ParameterDictionaries);
+            unsigned int DO = GetEleOrderSize(GetEleOrder(DstD, SLPD_Order));
+            fprintf(stderr, "[CPD2] dst pages=%u", DO);
+            if (DO > 0) {
+                Element& P0 = GetEleOrder(GetEleOrder(DstD, SLPD_Order), 0);
+                fprintf(stderr, " page0 sz=%u n=%u", P0.Size, GetEleOrderSize(P0));
+                if (GetEleOrderSize(P0) > 0) {
+                    Element& R0 = GetEleOrder(P0, 0);
+                    fprintf(stderr, " row0 sz=%u n=%u namesz=%u", R0.Size, GetEleOrderSize(R0),
+                        (R0.KeySpace != nullptr && GetEleOrderSize(R0) >= 7)
+                            ? GetEleOrder(R0, SLPD_ParameterName).Size : 0u);
+                }
+            }
+            fprintf(stderr, "%c", 10);
+            fflush(stderr);
+        }
 
         CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_MPContext), GetEleOrder(
@@ -333,6 +373,34 @@ namespace Q_A {
         catch (...) { return false; }
     }
 
+    // 取参数行的**参数名**流（SLPD_ParameterName）。
+    //
+    // 语法事实：`.pi` 解析器把每个参数名以**字节流**形式存进该槽
+    // （`StringToStreamFunction` 复制 `std::string::c_str()`，Size = 长度 + 1），
+    // 与 `SelectSolutionLanguageParameterDictionaries` 比较时用的是同一个
+    // 字节流语义。**不能**把该缓冲当成 `std::string` 去读——那是未定义行为。
+    static bool ReadParamName(Element& ParamDict,
+        unsigned int Index, Element& Out)
+    {
+        using namespace SolutionLanguageParameterDictionaries_Struct;
+        try {
+            Element& PD = GetEleOrder(ParamDict, SLPD_Parameter);
+            unsigned int PageSize = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+            unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
+            if (PageSize == 0 || Index >= End) return false;
+            Element& Page = GetEleOrder(GetEleOrder(ParamDict, SLPD_Order), Index / PageSize);
+            if (!ElementOrderSetTest(Page, ElementOrderSet)) return false;
+            Element& Row = GetEleOrder(Page, (Index % PageSize) * SLPD_OrderSize);
+            if (!ElementOrderSetTest(Row, ElementOrderSet) ||
+                GetEleOrderSize(Row) <= SLPD_ParameterName) return false;
+            Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
+            if (NameE.KeySpace == nullptr || NameE.Size == 0) return false;
+            CopyOwned(NameE, Out);
+            return Out.KeySpace != nullptr;
+        }
+        catch (...) { return false; }
+    }
+
     // 取参数行的**语境键**（SLPD_ContextInformation）。该槽是部署期播种
     // 实际使用的键族指纹：非空即"这一行会被种进语境"，空即"预先存在的
     // 固定语境键"。工厂用它在"槽号"与"规范值"之间选择叶对偶的第二半。
@@ -377,6 +445,31 @@ namespace Q_A {
         // 一律以空元素起头，`( EmptyElement )` 于是产出 {空, 参数名}。
         Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
         unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
+        {
+            static unsigned int sBt = 0;
+            if (sBt < 60) {
+                sBt++;
+                // A leaf pair holds exactly two slots; an order holds
+                // N. Never index past what the descriptor supports.
+                unsigned int Slots = 0;
+                if (NodeParameter.KeySpace != nullptr) {
+                    Slots = (NodeParameter.Size == 0) ? 2 : NodeParameterN;
+                }
+                const char* kind = (NodeParameter.KeySpace == nullptr) ? "null"
+                    : (NodeParameter.Size == 0 ? "leafish" : "order");
+                fprintf(stderr, "[BT] sz=%u ks=%d N=%u slots=%u kind=%s", NodeParameter.Size,
+                    NodeParameter.KeySpace != nullptr ? 1 : 0, NodeParameterN, Slots, kind);
+                if (Slots >= 2) {
+                    Element& S0 = ((Element*)NodeParameter.KeySpace)[0];
+                    Element& S1 = ((Element*)NodeParameter.KeySpace)[1];
+                    fprintf(stderr, " s0sz=%u s0ks=%d s1sz=%u s1ks=%d",
+                        S0.Size, S0.KeySpace != nullptr ? 1 : 0,
+                        S1.Size, S1.KeySpace != nullptr ? 1 : 0);
+                }
+                fprintf(stderr, "%c", 10);
+                fflush(stderr);
+            }
+        }
         // 叶子对偶的判据：`Size == 0 && KeySpace != nullptr`，内容是**恒定的
         // 两个槽** `{空元素, 参数名}`。
         //
@@ -500,11 +593,126 @@ namespace Q_A {
                     return true;
                 }
 
-				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
-                GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, Domain_UInt);
-                GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
-                ReadSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_ZeroElement));
+                // ★ 第一半（语境超索引）必须**按该参数的语境键去查**，
+                // 不能用参数行号去索引语境字典。
+                //
+                // `SLPD_*` 与 `SLCD_*` 是两个**独立的地址空间**：
+                // `ReadSolutionLanguageContextDictionariesFunction` 的
+                // `Domain[0]` 是**语境字典里的行号**，而 `Domain_UInt` 是
+                // **参数字典里的行号**。旧实现把后者直接当者用，于是拿
+                // 参数行号去读语境行 —— 读出来是别的语境的槽，尺寸 2 字节
+                // （实测 [CE] src sz=2），根本不是超索引。
+                //
+                // 正确做法：取该参数行的 `SLPD_ContextInformation`（部署期
+                // 会话把它写成语境名/键），在语境字典里按它做二分查找，
+                // 命中行号再读 `SLCD_SuperIndex`。
+                {
+                    Element& LeafHalf = GetEleOrder(Domain, Domain_ZeroElement);
+                    Element CtxKey;
+                    ZeroElementFunction(EmptyElement, CtxKey);
+                    bool HaveKey = false;
+                    {
+                        unsigned int ParamIndex = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                        Element& ParamDict = GetEleOrder(Domain, Domain_ParameterDictionaries);
+                        Element Probe;
+                        ZeroElementFunction(EmptyElement, Probe);
+                        if (ReadParamContextKey(ParamDict, ParamIndex, Probe) &&
+                            Probe.KeySpace != nullptr && Probe.Size != 0) {
+                            CopyOwned(Probe, CtxKey);
+                            HaveKey = true;
+                        }
+                        ZeroElementFunction(EmptyElement, Probe);
+                        // 语境键为空时退回参数名本身：`.pi` 里写 Unlimited
+                        // 的行在部署期已被写回加工名，固定语境键的行则是
+                        // 直接写 SuperIndex n 的那种。
+                        if (!HaveKey) {
+                            Element NameProbe;
+                            ZeroElementFunction(EmptyElement, NameProbe);
+                            if (ReadParamName(ParamDict, ParamIndex, NameProbe)) {
+                                CopyOwned(NameProbe, CtxKey);
+                                HaveKey = (CtxKey.KeySpace != nullptr && CtxKey.Size != 0);
+                            }
+                            ZeroElementFunction(EmptyElement, NameProbe);
+                        }
+                    }
+                    {
+                        static unsigned int sCk = 0;
+                        if (sCk < 20) {
+                            sCk++;
+                            unsigned int PI = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                            Element& PD2 = GetEleOrder(Domain, Domain_ParameterDictionaries);
+                            unsigned int PS2 = 0, EN2 = 0;
+                            try {
+                                Element& Pd = GetEleOrder(PD2, SolutionLanguageParameterDictionaries_Struct::SLPD_Parameter);
+                                PS2 = GetUIntElement(GetEleOrder(Pd, SolutionLanguageParameterDictionaries_Struct::SLPD_PageSize));
+                                EN2 = GetUIntElement(GetEleOrder(Pd, SolutionLanguageParameterDictionaries_Struct::SLPD_End));
+                            } catch (...) {}
+                            if (sCk <= 3) {
+                                Element& Pd = GetEleOrder(PD2, SolutionLanguageParameterDictionaries_Struct::SLPD_Parameter);
+                                Element& Pg = GetEleOrder(GetEleOrder(PD2, SolutionLanguageParameterDictionaries_Struct::SLPD_Order), PI / (PS2 ? PS2 : 1));
+                                Element& Rw = GetEleOrder(Pg, (PI % (PS2 ? PS2 : 1)) * 7);
+                                fprintf(stderr, "[ROW] idx=%u rowsz=%u n=%u:", PI, Rw.Size, GetEleOrderSize(Rw));
+                                for (unsigned int si = 0; si < GetEleOrderSize(Rw) && si < 7; si++) {
+                                    Element& C = GetEleOrder(Rw, si);
+                                    fprintf(stderr, " [%u sz=%u ks=%d %.*s]", si, C.Size,
+                                        C.KeySpace != nullptr ? 1 : 0,
+                                        (int)(C.Size < 12 && C.Size > 0 && C.KeySpace ? C.Size : 0),
+                                        (C.KeySpace && C.Size < 12 && C.Size > 0) ? C.KeySpace : "");
+                                }
+                                fprintf(stderr, "%c", 10);
+                                fflush(stderr);
+                            }
+                            fprintf(stderr, "[CK] idx=%u pdPS=%u pdEnd=%u have=%d key=\"%.*s\"%c",
+                                PI, PS2, EN2, HaveKey ? 1 : 0,
+                                (int)(CtxKey.Size < 24 ? CtxKey.Size : 24),
+                                CtxKey.KeySpace != nullptr ? CtxKey.KeySpace : "-", 10);
+                            fflush(stderr);
+                        }
+                    }
+                    if (HaveKey) {
+                        ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                        ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                        GetEleOrder(ParaPair, 0) |= CtxKey;
+                        GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                        // 命中行号必须另存：`Domain_UInt` 仍是**参数行号**，
+                        // 后面的 `SLPD_ContextInformation` / 参数名读取都要用它。
+                        Element CtxRow;
+                        NewUIntElementFunction(EmptyElement, CtxRow);
+                        SelectSolutionLanguageContextDictionariesFunction(ParaPair, CtxRow);
+                        {
+                            static unsigned int sCd = 0;
+                            if (sCd < 12) {
+                                sCd++;
+                                Element& CD = GetEleOrder(Domain, Domain_ContextDictionaries);
+                                unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(CD, SolutionLanguageContextDictionaries_Struct::SLCD_Parameter), SolutionLanguageContextDictionaries_Struct::SLCD_PageSize));
+                                unsigned int En = GetUIntElement(GetEleOrder(GetEleOrder(CD, SolutionLanguageContextDictionaries_Struct::SLCD_Parameter), SolutionLanguageContextDictionaries_Struct::SLCD_End));
+                                fprintf(stderr, "[CD] pages=%u ps=%u end=%u hit=%u key=\"%.12s\"",
+                                    GetEleOrderSize(GetEleOrder(CD, SolutionLanguageContextDictionaries_Struct::SLCD_Order)),
+                                    Pg, En, GetUIntElement(CtxRow), CtxKey.KeySpace ? CtxKey.KeySpace : "-");
+                                if (En > 0 && Pg > 0) {
+                                    Element& Pag0 = GetEleOrder(GetEleOrder(CD, SolutionLanguageContextDictionaries_Struct::SLCD_Order), 0);
+                                    Element& R0 = GetEleOrder(Pag0, 0);
+                                    Element& N0 = GetEleOrder(R0, SolutionLanguageContextDictionaries_Struct::SLCD_Information);
+                                    fprintf(stderr, " pg0sz=%u n=%u r0sz=%u n0sz=%u n0ks=%d",
+                                        Pag0.Size, GetEleOrderSize(Pag0), R0.Size,
+                                        N0.Size, N0.KeySpace != nullptr ? 1 : 0);
+                                }
+                                fprintf(stderr, "%c", 10);
+                                fflush(stderr);
+                            }
+                        }
+                        if (GetUIntElement(CtxRow) != UINT_MAX) {
+                            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                            GetEleOrder(ParaPair, 0) |= CtxRow;
+                            GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                            ReadSolutionLanguageContextDictionariesFunction(
+                                ParaPair, LeafHalf);
+                        }
+                        ReleaseElementFunction(EmptyElement, CtxRow);
+                    }
+                    ZeroElementFunction(EmptyElement, CtxKey);
+                }
 
                 // ★ 必须深拷。`CopyElementFunction` 只复制描述符
                 // {Size, KeySpace}，`Range[0]` 于是与临时槽 `Domain_ZeroElement`
@@ -513,7 +721,30 @@ namespace Q_A {
                 // 写前先清槽：`|=` 会把 Size/KeySpace 直接覆盖成源描述符，
                 // 不清的话旧内容既不释放也不再可达。
                 ZeroElementFunction(EmptyElement, GetEleOrder(Range, 0));
+                {
+                    static unsigned int sCe = 0;
+                    if (sCe < 20) {
+                        sCe++;
+                        Element& ZE = GetEleOrder(Domain, Domain_ZeroElement);
+                        fprintf(stderr, "[CE] src sz=%u ks=%d ctxAddr=%u bool=%d", ZE.Size,
+                            ZE.KeySpace != nullptr ? 1 : 0,
+                            GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
+                            GetBoolElement(GetEleOrder(Domain, Domain_Bool)) ? 1 : 0);
+                        fprintf(stderr, "%c", 10);
+                        fflush(stderr);
+                    }
+                }
                 CopyOwned(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 0));
+                {
+                    static unsigned int sCe2 = 0;
+                    if (sCe2 < 20) {
+                        sCe2++;
+                        Element& L0 = GetEleOrder(Range, 0);
+                        fprintf(stderr, "[CE2] dst sz=%u ks=%d%c", L0.Size,
+                            L0.KeySpace != nullptr ? 1 : 0, 10);
+                        fflush(stderr);
+                    }
+                }
 
                 ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
 
@@ -563,6 +794,23 @@ namespace Q_A {
                 CopyOwned(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 1));
 
                 ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
+
+                {
+                    static unsigned int sLf = 0;
+                    if (sLf < 40) {
+                        sLf++;
+                        Element& L0 = GetEleOrder(Range, 0);
+                        Element& L1 = GetEleOrder(Range, 1);
+                        unsigned int B0 = (L0.KeySpace != nullptr && L0.Size >= 4)
+                            ? *(unsigned int*)L0.KeySpace : 0xDEADu;
+                        fprintf(stderr, "[LF] rs=%u l0sz=%u l0=%u l1sz=%u l1ks=%d l1=%.*s%c",
+                            Range.Size, L0.Size, B0, L1.Size,
+                            L1.KeySpace != nullptr ? 1 : 0,
+                            (int)(L1.Size < 16 ? L1.Size : 16),
+                            L1.KeySpace != nullptr ? L1.KeySpace : "-", 10);
+                        fflush(stderr);
+                    }
+                }
             }
             return true;
         }
