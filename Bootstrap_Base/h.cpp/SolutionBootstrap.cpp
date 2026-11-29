@@ -1402,11 +1402,21 @@ namespace Q_A {
 		if (Page.KeySpace == nullptr) return nullptr;
 		unsigned int Off = (N % Stride) * BEPD_OrderSize;
 		if (Off + BEPD_OrderSize > GetEleOrderSize(Page)) return nullptr;
-		// 行槽本身必须是**实化过的 4 槽序**。扩容/排序过程中页缓冲可能被
-		// 搬走，此时页描述符看着完好（Size 正常）但 `KeySpace` 指向已释放
-		// 内存，直接返回指针会让调用方 AV 在 `GetEleOrder(*Row, S)`。
+		// 行槽可能只被实化到"够写"的程度（构造/扩容时整页按
+		// `PageSize * OrderSize` 建满，但排序/搬移后个别槽可能只留空描述符）。
+		// 这里只要求**缓冲区可写**，不要求 Size 恰好等于满行：
+		// 空描述符 `{0,nullptr}` 是合法起点，写入方会自己建槽。
 		Element& Row = GetEleOrder(Page, Off);
-		if (Row.KeySpace == nullptr || Row.Size != sizeof(Element) * BEPD_OrderSize) return nullptr;
+		if (Row.KeySpace == nullptr) {
+			// 空槽：就地实化成满行，让调用方可以按 `GetEleOrder(Row, S)` 写。
+			Element Shape;
+			Element UIntShape;
+			NewUIntElementFunction(EmptyElement, UIntShape);
+			GetUIntElement(UIntShape) = BEPD_OrderSize;
+			UIntNewElementOrderFunction(UIntShape, Shape);
+			ReleaseElementFunction(EmptyElement, UIntShape);
+			Row &= Shape;
+		}
 		return &Row;
 	}
 
@@ -1610,8 +1620,10 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		Element ParaPair;
-		NewOrderedPairFunction(EmptyElement, ParaPair);
+		// 注意：本函数**不**再自建 `ParaPair`。查重走 `BepdFindKey`（自带临时对），
+		// 行写入走 `BepdRow`。此前这里新建了一个对却从未释放，而 `|=`
+		// 又把 `Domain[0]`／`Range` 的描述符搬进来，函数结束时该局部对象
+		// 析构会连调用方的缓冲一起释放（实测 [MF] DOUBLE-FREE(ours)）。
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
@@ -1718,7 +1730,9 @@ namespace Q_A {
 
 
 		{
+			fprintf(stderr, "[BEPDlg-r] calling BepdRow end=%u%c", End, 10); fflush(stderr);
 			Element* Row = BepdRow(Range, End);
+			fprintf(stderr, "[BEPDlg-r] row=%p%c", (void*)Row, 10); fflush(stderr);
 			// 页槽缺失/形状不足：这是**字典状态问题**，不是调用方参数问题。
 			// 直接抛出（由上层捕获并跳过该条），不要拿空指针继续 `|=`——
 			// 那会在 `CopyElementFunction` 里 AV，整条 prepare 静默失败。
@@ -1738,10 +1752,18 @@ namespace Q_A {
 			}
 			fprintf(stderr, "[BEPDlg-s2] rowsz=%u rown=%u%c", Row->Size,
 				(unsigned int)GetEleOrderSize(*Row), 10); fflush(stderr);
+			fprintf(stderr, "[BEPDlg-w] before write%c", 10); fflush(stderr);
 			CopyElementFunction(GetEleOrder(Domain,  0), GetEleOrder(*Row, BEPD_SuperIndex));
+			fprintf(stderr, "[BEPDlg-w] si ok%c", 10); fflush(stderr);
 			NewBoolElementFunction(EmptyElement, GetEleOrder(*Row, BEPD_AllowLoad));
 			GetBoolElement(GetEleOrder(*Row, BEPD_AllowLoad)) = false;
+			fprintf(stderr, "[BEPDlg-w] allow ok%c", 10); fflush(stderr);
+			// 这一句必须用**取所有权**的写法：`&=` 会把 `Domain[1]` 搬空，
+			// 而调用方（候选条目）随后还要用同一个 SLM —— 更要命的是
+			// 搬进来的是描述符，条目和引擎项共用同一块 SLM 缓冲，任一侧
+			// 释放后另一侧悬空（实测 [MF] bad-free FOREIGN）。
 			GetEleOrder(*Row, BEPD_SolutionInformation) &= GetEleOrder(Domain,  1);
+			fprintf(stderr, "[BEPDlg-w] solinfo ok%c", 10); fflush(stderr);
 		}
 
 		// Domain[2]（可选）= 该候选的父问题签名（写进 BEPD_KeyInformation）。
@@ -3141,7 +3163,7 @@ namespace Q_A {
 	// （脚本侧只能经 EES 检索信息拿到引擎——内部取其 KRSPDZ_QuestionMap 槽）。
 	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range)
 	{
-		SvcDiagF( "[CT] enter dom=%zu\n", GetEleOrderSize(Domain)); fflush(stderr);
+		fprintf(stderr, "[CT] enter dom=%u%c", (unsigned int)GetEleOrderSize(Domain), 10); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> ChainLock(QuestionFlowMapMutex);
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
@@ -3189,7 +3211,7 @@ namespace Q_A {
 		FirstPendingQuestionFlowMapFunction(*QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
 			bool TargetNode = false;
-			SvcDiagF( "[CT] pending=%u\n", GetUIntElement(NodeAddress)); fflush(stderr);
+			fprintf(stderr, "[CT] pending=%u%c", GetUIntElement(NodeAddress), 10); fflush(stderr);
 			GetEleOrder(ParaPair,  0) |= NodeAddress;
 			GetEleOrder(ParaPair,  1) |= *QFMap;
 			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
@@ -6153,10 +6175,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		Element CatchResult;
 		CatchResult |= GetEleOrder(Domain,  BCS_CatchResult);
-		SvcDiagF("[BCS] in bcr sz=%u ks=%p%c",
+		fprintf(stderr, "[BCS] in bcr sz=%u%c",
 			ElementOrderSetTest(CatchResult, ElementOrderSet) ?
-				GetEleOrderSize(CatchResult) : 0,
-			(void*)CatchResult.KeySpace, 10);
+				(unsigned int)GetEleOrderSize(CatchResult) : 0u, 10);
 		fflush(stderr);
 
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
