@@ -10,6 +10,10 @@
 
 ***
 
+## [解决方案脚本语言手册](Solution_Language_Manual.md)
+
+***
+
 ## [相关文本资料](TextualMaterial/Catalogue.md)
 
 ***
