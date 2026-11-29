@@ -11596,29 +11596,6 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				catch (...) { fprintf(stderr, "[CANDREG] reselect-throw%c", 10); fflush(stderr); throw; }
 			}
 			fprintf(stderr, "[CANDREG] step=page addr=%u%c", GetUIntElement(DictAddr), 10); fflush(stderr);
-			{
-				using namespace BootstrapEmptyParentDictionaries_Struct;
-				using namespace BootstrapSolutionDictionariesManager_Struct;
-				try {
-					Element& Prm2 = GetEleOrder(BSDM, BSDM_Parameter);
-					unsigned int Pg2 = GetUIntElement(GetEleOrder(Prm2, BSDM_PageSize));
-					unsigned int En2 = GetUIntElement(GetEleOrder(Prm2, BSDM_End));
-					fprintf(stderr, "[CANDREG] pg=%.*s needsz=%u end=%u%c",
-						(int)(DictSI.Size < 20 ? DictSI.Size : 20),
-						DictSI.KeySpace ? DictSI.KeySpace : "-", DictSI.Size, En2, 10);
-					unsigned int Limit = En2 < 4 ? En2 : 4u;
-					for (unsigned int R = 0; R < Limit && Pg2 != 0; R++) {
-						Element& Row = GetEleOrder(GetEleOrder(GetEleOrder(BSDM, BSDM_Order),
-							R / Pg2), (R % Pg2) * BEPD_OrderSize);
-						Element& Sl = GetEleOrder(Row, BEPD_SuperIndex);
-						fprintf(stderr, "[CANDREG]  row%u rowsz=%u slsz=%u=%.*s%c", R, Row.Size,
-							Sl.Size, (int)(Sl.Size < 20 ? Sl.Size : 20),
-							Sl.KeySpace ? Sl.KeySpace : "-", 10);
-					}
-				}
-				catch (...) { fprintf(stderr, "[CANDREG] pg-dump-throw%c", 10); }
-				fflush(stderr);
-			}
 			if (GetUIntElement(DictAddr) == UINT_MAX) {
 				ReleaseElementFunction(EmptyElement, D);
 				ReleaseElementFunction(EmptyElement, DictSI);
@@ -11669,9 +11646,16 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 			unsigned int En2 = GetUIntElement(GetEleOrder(Prm, BEPD_End));
 			Element KeyBytes;
 			DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size(), KeyBytes);
-			for (unsigned int MI2 = 0; Pg2 != 0 && MI2 < En2; MI2++) {
-				Element& SlotSI = GetEleOrder(GetEleOrder(GetEleOrder(CandDict, BEPD_Order),
-					MI2 / Pg2), (MI2 % Pg2) * BEPD_OrderSize + BEPD_SuperIndex);
+			// 行寻址必须与 BEPD 的**扁平布局**一致：
+			//   页号 = N / (PageSize * OrderSize)
+			//   行内 = (N % (PageSize * OrderSize)) * OrderSize
+			// 旧写法 `N / PageSize` + `(N % PageSize) * OrderSize` 差一层，
+			// 回查永远拿不到刚登录的那条（实测 logged=1 但 cand=UINT_MAX）。
+			unsigned int Stride2 = Pg2 * BEPD_OrderSize;
+			for (unsigned int MI2 = 0; Stride2 != 0 && MI2 < En2; MI2++) {
+				Element& Page2 = GetEleOrder(GetEleOrder(CandDict, BEPD_Order), MI2 / Stride2);
+				Element& Row2 = GetEleOrder(Page2, (MI2 % Stride2) * BEPD_OrderSize);
+				Element& SlotSI = GetEleOrder(Row2, BEPD_SuperIndex);
 				unsigned int SIv = 0;
 				try {
 					Element SIU;

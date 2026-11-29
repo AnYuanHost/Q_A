@@ -1618,7 +1618,11 @@ namespace Q_A {
 		// 按键查重：已存在则拒绝（由上层按需先 Logout）。
 		{
 			unsigned int Found = UINT_MAX;
-			if (BepdFindKey(Range, GetEleOrder(Domain,  0), &Found)) {
+			bool Dup = BepdFindKey(Range, GetEleOrder(Domain,  0), &Found);
+			fprintf(stderr, "[BEPDlg-dup] dup=%d found=%u end=%u%c", Dup ? 1 : 0, Found,
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)), 10);
+			fflush(stderr);
+			if (Dup) {
 				Element ExcElement;
 				throw ExcElement;
 			}
